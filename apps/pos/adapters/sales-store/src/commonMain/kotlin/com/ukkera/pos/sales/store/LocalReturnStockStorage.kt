@@ -32,7 +32,7 @@ internal suspend fun readReturnStockState(view: CommandReadView, returnId: Domai
         ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
     requireLocalSalesSource(actual.identity.producer == StreamedProducerIdentityV2(identity.operationId,
         LocalReturnStockProfileV1.COMMAND, identity.actorId, identity.semanticDigest))
-    commerceRepository(view).requireRelationalProducer(view, actual)
+    requireReturnStockProducer(view, actual)
     requireCommerceWrite(actual, row)
     requireCommerceWrite(actual, link)
     return LocalSalesRow(row, value)

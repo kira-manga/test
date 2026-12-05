@@ -2,6 +2,7 @@ package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.*
 import com.ukkera.pos.recovery.RecoveryResourceKey
+import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.sales.*
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.sha256
@@ -111,6 +112,12 @@ internal suspend fun readReturnStockAcceptance(view: CommandReadView, saleId: Do
 internal fun returnStockAcceptanceResources(state: LocalReturnCaseStateV1, saleId: DomainId, returnId: DomainId): Set<RecoveryResourceKey> =
     returnCaseResources(state.ownerId, state.caseId) + state.events.map { entitlementResource(DomainId(it.value)) } +
         entitlementResource(saleId) + entitlementResource(returnId)
+
+internal fun returnStockAdmissionResources(request: LocalReturnStockRequestV1, actorId: DomainId): Set<RecoveryResourceKey> =
+    setOf(entitlementResource(request.returnId), entitlementResource(request.saleId), orderResource(request.caseId),
+        RecoveryResourceKey(RecoveryResourceKind.STOCK, request.issueId),
+        RecoveryResourceKey(RecoveryResourceKind.STOCK, request.restorationId),
+        RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, actorId))
 
 /** Exactly qualified direct sources, never copied historic views or current grants. */
 internal suspend fun captureReturnStockAcceptance(view: CommandReadView, sink: StreamedCommandSink,

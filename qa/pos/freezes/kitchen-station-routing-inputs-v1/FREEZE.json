@@ -1,0 +1,107 @@
+{
+  "version": "kitchen-station-routing-inputs-v1",
+  "status": "FROZEN_PUBLIC_INPUT_CASES_NOT_RUN",
+  "frozenCaseIds": [
+    "KRT-P01",
+    "KRT-P02",
+    "KRT-P03",
+    "KRT-P04",
+    "KRT-P05"
+  ],
+  "retainedUnacceptedCaseIds": [
+    "KRT-S01",
+    "KRT-S02",
+    "KRT-S03",
+    "KRT-B01",
+    "KRT-I01",
+    "KRT-I02"
+  ],
+  "scope": "Only independently specified public constructor/normalizer/codec/query-identity relations. Broader staging/handler/Master/persistence/RPC/native cases are preserved but not accepted/frozen for execution by this release.",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 1136,
+      "sha256": "206e4459c91bd605c3e0556525e27e381d23bb7539f45c813516717759741c53"
+    },
+    {
+      "path": "cases-v1.md",
+      "bytes": 23592,
+      "sha256": "c510e26a610f344affdffc2b031931ae2276517e9dae9dcb0156419220cc714b"
+    },
+    {
+      "path": "fixtures-v1.json",
+      "bytes": 45193,
+      "sha256": "79f3c4732fe370cc6dcc3202eac1c06d2d0e4fb0b7de1a070073b90918450fc3"
+    },
+    {
+      "path": "source-manifest-v1.json",
+      "bytes": 7100,
+      "sha256": "6115c714702682bd75dcca2101464f41709864d6c3fd0b9a421a41f6ed76227f"
+    },
+    {
+      "path": "candidate-seal-v1.json",
+      "bytes": 893,
+      "sha256": "6b6c3d39078e4f454e69252d122c833143fe7d750d20d8929a77eb3b0871220c"
+    }
+  ],
+  "publicInputs": [
+    {
+      "path": "qa/pos/AGENTS.md",
+      "sha256": "f82ce2df7d83bdb421d9d731d011fe5e709e73292ddb2c19d9aa714d23a4b3c2"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-KITCHEN-ROUTING-BEHAVIOR.md",
+      "sha256": "5a69c3880e1957a0ba43b7e499046a2583ea50c252123655c59bccc97e3a9a16"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-KITCHEN-ROUTING-DECLARATIONS.md",
+      "sha256": "bb0423c9c77b696bebb10b70858c9c30b96acc51f278c2372b6f005995f3b09f"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-KITCHEN-STATION-BEHAVIOR.md",
+      "sha256": "c89a0253cb89a6f5c96099a1b3b9a86c768749c4a2a42c32b24c73aba43c96e1"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-KITCHEN-STATION-DECLARATIONS.md",
+      "sha256": "923e2dbd688230d0fd2abdc074b5ecfbec1035a7bdd1b9696b02fbf16f26a59c"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-STATION-PERMISSION-INPUTS.md",
+      "sha256": "c70f1c2c534e249158923dbadf29586d6a3d18e3d7be1aae5d3c252ef4dfacbd"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    }
+  ],
+  "executionPolicy": "Candidate annotations are retained byte-for-byte. This freeze selects only P01-P05 before harness wiring/execution. Preserve every selected fixture and expected result; raw-request rows require an existing genuine normalizer boundary. Unsupported assertions remain BLOCKED/NOT_RUN. No invented authority, protected-data factory or observer may replace production prerequisites. No whole original acceptance scenario is passing by publication.",
+  "owningIssues": [
+    30,
+    42,
+    59
+  ]
+}

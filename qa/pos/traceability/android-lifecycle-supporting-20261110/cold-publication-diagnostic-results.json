@@ -1,0 +1,184 @@
+{
+  "run_id": 42803503548,
+  "artifact_id": 13757650906,
+  "artifact_name": "pos-android-cold-original-api35-42803503548-1",
+  "application_source_revision": "ec136848d8fe5c1cec172484de1c4f951d75957a",
+  "runtime_tests_source_revision": "4f40e3ff6c8bec979c3a16d87ec99fe562d06793",
+  "auxiliary_revision": "6b70883a68b2494c9e57b2f36c11f9bb19d79e23",
+  "api": 35,
+  "abi": "x86_64",
+  "aot_compile": true,
+  "apk_pair": {
+    "source_revision": "ec136848d8fe5c1cec172484de1c4f951d75957a",
+    "runtime_tests_source_revision": "4f40e3ff6c8bec979c3a16d87ec99fe562d06793",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "f92225ad235297c9b8e2efcd0e1f6dd53e900b005877c616c740e5085eb2413c",
+      "bytes": 34218670
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "e463da33d91566eb82547d0f8c0afec9401957eb80c6f31816bd44e11f867c96",
+      "bytes": 5406403
+    }
+  },
+  "retained_files": [
+    {
+      "file": "native-cold-output/abi-list.txt",
+      "bytes": 17,
+      "sha256": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14"
+    },
+    {
+      "file": "native-cold-output/abi.txt",
+      "bytes": 7,
+      "sha256": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62"
+    },
+    {
+      "file": "native-cold-output/aot-com.ukkera.pos.local.testing.test.txt",
+      "bytes": 8,
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0"
+    },
+    {
+      "file": "native-cold-output/aot-com.ukkera.pos.local.testing.txt",
+      "bytes": 8,
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0"
+    },
+    {
+      "file": "native-cold-output/api-level.txt",
+      "bytes": 3,
+      "sha256": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5"
+    },
+    {
+      "file": "native-cold-output/app-package.txt",
+      "bytes": 8738,
+      "sha256": "6f98821d0b6871affda6f045ded3e670a2d557671daf40edac4c49aac7234f1c"
+    },
+    {
+      "file": "native-cold-output/app-signature.txt",
+      "bytes": 1040,
+      "sha256": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1"
+    },
+    {
+      "file": "native-cold-output/cold-original-summary.json",
+      "bytes": 1075,
+      "sha256": "d0d5c3c58e1108138a810b5e0fdd60ee10a073fcd50a9410048927268ff690ff"
+    },
+    {
+      "file": "native-cold-output/cold-original.txt",
+      "bytes": 513,
+      "sha256": "2cdd318b1c8b4e305ae015d0e124da0b3878d9a2a4138c0ea9c869452ca2752c"
+    },
+    {
+      "file": "native-cold-output/crash-log.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "native-cold-output/evidence-adb-context.txt",
+      "bytes": 24,
+      "sha256": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb"
+    },
+    {
+      "file": "native-cold-output/failure-crash-log.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "native-cold-output/failure.txt",
+      "bytes": 40,
+      "sha256": "d70f3e3998af34be153d8d6230b8bd69a7027c8c9969236d3ac1a82f47c23d14"
+    },
+    {
+      "file": "native-cold-output/input-apk-sha256.txt",
+      "bytes": 214,
+      "sha256": "1aded7546e26bb1934ae6a547938fe6629d0b0af6bced2fcfb119ddc1197fb95"
+    },
+    {
+      "file": "native-cold-output/native-owner-log.txt",
+      "bytes": 133612,
+      "sha256": "7c8c3c9340fb071d27254735a07b001405fc9bf418486e636b94767f64743b22"
+    },
+    {
+      "file": "native-cold-output/process-exit.json",
+      "bytes": 312,
+      "sha256": "453f97266504239704840733f53858f6d537542ac5dc487235dbac342620691b"
+    },
+    {
+      "file": "native-cold-output/provenance.json",
+      "bytes": 587,
+      "sha256": "920528b7d74af1dde5d37b7fca60a2792b3be39b8fe8ef4250d1ba2b3cd0b324"
+    },
+    {
+      "file": "native-cold-output/test-package.txt",
+      "bytes": 3651,
+      "sha256": "3a5004952eb96a2c36bb3ada040c5046d10df5167ddaff0df8c472c3e8bcfa35"
+    },
+    {
+      "file": "native-cold-output/test-signature.txt",
+      "bytes": 1023,
+      "sha256": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+    },
+    {
+      "file": "testing-inputs/apk-pair.json",
+      "bytes": 671,
+      "sha256": "1b286de0396b83e3d036b6859c09dea36b3dcf946956fdeb35ac670fa046e703"
+    },
+    {
+      "file": "testing-inputs/artifact.json",
+      "bytes": 1232,
+      "sha256": "7e3ac75e50e5fb05ca4169d283339d81b842f58e371ba725fa531eb92d874931"
+    },
+    {
+      "file": "testing-inputs/ukkera-pos-runtime-tests.apk",
+      "bytes": 5406403,
+      "sha256": "e463da33d91566eb82547d0f8c0afec9401957eb80c6f31816bd44e11f867c96"
+    },
+    {
+      "file": "testing-inputs/ukkera-pos-testing.apk",
+      "bytes": 34218670,
+      "sha256": "f92225ad235297c9b8e2efcd0e1f6dd53e900b005877c616c740e5085eb2413c"
+    }
+  ],
+  "segment": "COS-001 same-device backend baseline with fixed publication phase diagnostics",
+  "result": "PROCESS_CRASHED_NOT_VERIFIED",
+  "methods": {
+    "started": 1,
+    "completed": 0,
+    "passed": 0,
+    "failed": 0
+  },
+  "process_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 4122,
+        "reason": 2,
+        "subreason": 0,
+        "status": 9,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0,
+        "reason_name": "SIGNALED"
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "events": [
+    "BOUNDED_NATIVE_SCOPE",
+    "NATIVE_SETUP_STARTED",
+    "ORIGINAL_SETUP_REOBSERVED",
+    "SETUP_DELIVERY_ACK_NOT_RUN_CONTRACT_UNSPECIFIED",
+    "ACTUAL_OWNED_CLOSE_CONFIRMED_NOT_BUSINESS_SERVICE_STOP"
+  ],
+  "observations": [
+    "Both paired APKs AOT compilation returned Success.",
+    "Original setup and actual owned close were observed. Operational client open and fresh employee authentication were not reached in this attempt.",
+    "Native traversal end and actual read close returned; the last retained phase is history-read-reobserve-started. The OS records signal 9.",
+    "No publication phase marker was reached, so this attempt does not localize the preceding run publication failure. No failure root cause is claimed."
+  ],
+  "budget": "Original shared 30000-ms runRoomWork budget unchanged; no extension, split or renewal.",
+  "limits": "No completed cold-original method, financial command, current-original refresh, or cleanup acceptance. Earlier successes and failures remain source-bound and retained."
+}

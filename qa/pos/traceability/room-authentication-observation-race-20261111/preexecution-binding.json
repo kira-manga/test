@@ -1,0 +1,22 @@
+{
+  "schema": "pos-room-authentication-observation-race-binding/v1",
+  "base_revision": "ec99a2490a25f92261a9530ede35d68d332b9cd9",
+  "declared_at_utc": "2026-11-11T14:44:33.276764+00:00",
+  "harness_sha256": {
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/sessionterminalroomv1/RoomAuthenticationObservationRaceFrozenSlicesTest.kt": "dc252205aed2d9e0a7ad97aefcc815eef5a2224dff772edfeb77564f2cdbb212",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/sessionterminalroomv1/RoomAuthenticationClientRetirementFrozenSlicesTest.kt": "a94c2aefd8d7979f97601afa71eaba274194f513dbd94f2b7957abb4e4589601"
+  },
+  "frozen_sources_sha256": {
+    "qa/pos/freezes/session-terminal-cleanup-v1/cases.md": "0518f113ba660b3de29bfa9ffb5145028d00b3506da85d481f50d153ee881d7a",
+    "qa/pos/freezes/session-terminal-cleanup-v1/fixtures.json": "086206862cdcf58d2a42ea2cf7619ba9f0ce3154e2263ead2e51523f93d49768",
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100"
+  },
+  "assigned_observables": {
+    "stcS10_logoutAfterCredentialAcquisitionRetiresBeforeAnotherObservation": "STC-S10: actual session revocation denies new work and terminal scopes end; old root is checked locally before another observation can retire it. Only auth/client slice; no private/financial/native fixture.",
+    "stcS11_callerCancellationCannotDiscardActualSecondObservationDenial": "STC-S11: cancellation of the UI wait does not undo accepted terminal invalidation. The second actual Room Denied result is held at a controlled delivery barrier; caller cancels before it is released. Only auth/client slice."
+  },
+  "schedule": "First current result genuinely succeeds through Room; hold before second endpoint observation; actual logout commits; second endpoint observation returns actual Denied. Optional caller cancellation occurs after actual Denied but before noncancellable test-only delivery. No response is fabricated. Gates release in inner finally even when an assertion fails.",
+  "unchanged": "Production code, test dependencies, original four test methods, independent frozen inputs/expectations and shared 30000-ms native budget. Fixture visibility and optional delivery gates are test-only.",
+  "full_frozen_cases_qualified": false,
+  "remaining_limits": "Controlled schema and synthetic provisioning, JCA keys, peers, clocks and scheduling. Empty financial-intent journal; no private subscriptions, native custody/history, RPC auth or owner acceptance."
+}

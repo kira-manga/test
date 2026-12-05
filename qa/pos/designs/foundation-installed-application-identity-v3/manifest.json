@@ -1,0 +1,150 @@
+{
+  "design_id": "foundation-installed-application-identity-v3",
+  "version": 3,
+  "status": "FROZEN_SPECIFICATION_NOT_RUN",
+  "runtime_status": "NOT_RUN",
+  "policy_status": "P1_PENDING",
+  "base_commit": "afdd78b427017e7824c10c77a6385cb762a79801",
+  "predecessor_base_commit": "f381fe9183e5d544355e6c7518290e802a235e6b",
+  "supersedes": "foundation-installed-application-identity-v2 (nine files preserved; all nine hashes recorded below, including the v2 manifest hash)",
+  "counts": {
+    "cases": 36,
+    "fixtures": 24,
+    "targets": 19,
+    "preparations": 6,
+    "signing_vectors": 6,
+    "cap_controls": 8,
+    "canonical_vectors": 42,
+    "legacy_mutations": 40,
+    "v2_mutations": 220,
+    "factory_mutations": 11,
+    "cross_version_mutations": 12,
+    "observation_cases": 25,
+    "mutations_total": 308
+  },
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 34355,
+      "sha256": "3610910fa6106dedbae3cce2bbd9fb7e13e9ccaa960b48d5a7a9be43a319a720"
+    },
+    {
+      "path": "CONTRACT.md",
+      "bytes": 70377,
+      "sha256": "192d7b20192478b816edd0d964035668aba14356987a45229a6e99b7965e66e2"
+    },
+    {
+      "path": "PLATFORM-TRUST.md",
+      "bytes": 13105,
+      "sha256": "d563c8ed108164a7b0979c2de80fb78f30ce5dd5d75dec8c64f572066b1c8b23"
+    },
+    {
+      "path": "IOS-ADJUDICATION.md",
+      "bytes": 18032,
+      "sha256": "e7526a6fd5e1b3fd34b1e18ffe195067630d067f2ee35a5a1cc17be670808691"
+    },
+    {
+      "path": "P1-DECISION-RECORD.md",
+      "bytes": 6490,
+      "sha256": "7c4b4295d107080acbce1f27a1ccc5fd9634937d9c42861a639f1851818ad4b7"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 60471,
+      "sha256": "d69db5cea783d2346716e17884cd16e96c13e3dec7dbb3a64b83db8c320386c2"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 51893,
+      "sha256": "f30c27d6e445820a368bf4358f6c9ac2d2177b1ad3de50deb57f7986adefbe87"
+    },
+    {
+      "path": "vectors.json",
+      "bytes": 1079483,
+      "sha256": "a0ce0f77ebcea64460e3589f497f19552b83f7be8e073833ba60fa7cae449bd4"
+    },
+    {
+      "path": "validate.py",
+      "bytes": 57009,
+      "sha256": "3c73a17440486e91567dacd35f521e6fd6fa9950201c967c291cca4bc9ed7d5f"
+    },
+    {
+      "path": "STATIC-CHECKS.md",
+      "bytes": 12751,
+      "sha256": "7b6bdfd9923eaa393b691d0f776a71350502a344a13dbf9335e76a906f799022"
+    }
+  ],
+  "preserved_v2": [
+    {
+      "path": "README.md",
+      "sha256": "874b65c2d360e772f5779594949416232f112840d36d75d8a0f0ea9bbf6d241e"
+    },
+    {
+      "path": "CONTRACT.md",
+      "sha256": "2572163a9e0d71dee69e6fb7c35142dafccc040428e2a411dbf6f681fb778f64"
+    },
+    {
+      "path": "IOS-ADJUDICATION.md",
+      "sha256": "e9279eb8bc02a7f099af9692c2037bf2c46ce1e337c8547aa8dcf2d3cec38d28"
+    },
+    {
+      "path": "cases.md",
+      "sha256": "5164184d62053f86101e20c531175073806ab25d07b9092995ba0e045f1df091"
+    },
+    {
+      "path": "fixtures.json",
+      "sha256": "e1a914e0d472a359c8d66a2ac1b7f7588ee20b13b01721faf960e613d155701d"
+    },
+    {
+      "path": "vectors.json",
+      "sha256": "a240aa6f63539fb5a48cd8e06bbfcfd8b0b4ddeff0e5cd563c18e480c733eb7a"
+    },
+    {
+      "path": "validate.py",
+      "sha256": "a1b8505a13dea67223815aca9b583d4849f9ae8bb910e190711adddc366cd0a8"
+    },
+    {
+      "path": "STATIC-CHECKS.md",
+      "sha256": "f0e1ac44dad9ac734274038c4be86135b9e142986025b6eac37d5c37b1abf20e"
+    },
+    {
+      "path": "manifest.json",
+      "sha256": "142e702614a67487a29003617b5b35ee07be9510d81ef4ae4739cd930690e56b"
+    }
+  ],
+  "preserved_v1": [
+    {
+      "path": "README.md",
+      "sha256": "a3c16876afcd408cde1300f977062055c7b1f1329eae43141037ff4c05c2cf2d"
+    },
+    {
+      "path": "CONTRACT.md",
+      "sha256": "ed878eba9f243eb66685d19cdad98e31cdfd6a7aab74423a28fda2ce8e2eadb4"
+    },
+    {
+      "path": "STATIC-CHECKS.md",
+      "sha256": "7b9f1567347aeeb8b4a8516816582d9c4bb33bfb1edca4bf0036d90590d17e44"
+    },
+    {
+      "path": "cases.md",
+      "sha256": "3fd899c92614de893eb255f87b3d40253ef748377d4d13b84692d3e776eb6ff3"
+    },
+    {
+      "path": "fixtures.json",
+      "sha256": "2af7e93281f42d2e68beeb07cf25b88cc631259ae659ad4acb8149e545e39301"
+    },
+    {
+      "path": "manifest.json",
+      "sha256": "152762e1208c4885dabc1e8ae440d258e779ab7ea83204f32d0e1c150cd35edc"
+    },
+    {
+      "path": "validate.py",
+      "sha256": "23ae3a71e510e6165420204c4a6317fc4c90baf85127637af7affc2c0948fd74"
+    },
+    {
+      "path": "vectors.json",
+      "sha256": "75d8de15bb18c77b74eff6fd0e0073151b709fc8d8913c4d11d151492ba1af19"
+    }
+  ],
+  "notes": "Static counts and data-file hashes only. Runtime, native, device, signature verification, signer trust and owner acceptance remain NOT RUN. P1 remains pending. manifest.sha256 records this manifest's hash outside the manifest."
+}

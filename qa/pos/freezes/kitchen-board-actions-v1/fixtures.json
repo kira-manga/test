@@ -1,0 +1,620 @@
+{
+  "version": "kitchen-board-actions/v1",
+  "status": "NOT_RUN",
+  "schemaBinding": "UNBOUND",
+  "semantics": "Synthetic public-behavior records, not serialized production DTOs. Revision numbers are independent initial inputs, not an asserted increment algorithm. Outside-pair cancellation labels denote original business states; bind their existing canonical representation before freezing execution.",
+  "ids": {
+    "organization": "10000000-0000-4000-8000-000000000001",
+    "company": "10000000-0000-4000-8000-000000000002",
+    "branch": "10000000-0000-4000-8000-000000000003",
+    "otherBranch": "10000000-0000-4000-8000-000000000004",
+    "stationA": "20000000-0000-4000-8000-000000000001",
+    "stationB": "20000000-0000-4000-8000-000000000002",
+    "unassignedStation": "20000000-0000-4000-8000-000000000099",
+    "order": "30000000-0000-4000-8000-000000000001",
+    "otherOrder": "30000000-0000-4000-8000-000000000099",
+    "portionP1": "40000000-0000-4000-8000-000000000001",
+    "portionP2": "40000000-0000-4000-8000-000000000002",
+    "otherPortion": "40000000-0000-4000-8000-000000000099",
+    "cursorA": "50000000-0000-4000-8000-000000000010",
+    "taskP1A": "50000000-0000-4000-8000-000000000011",
+    "taskP1B": "50000000-0000-4000-8000-000000000012",
+    "taskP2A": "50000000-0000-4000-8000-000000000021",
+    "taskP2B": "50000000-0000-4000-8000-000000000022",
+    "otherTask": "50000000-0000-4000-8000-000000000099",
+    "actorA": "60000000-0000-4000-8000-000000000001",
+    "actorB": "60000000-0000-4000-8000-000000000002",
+    "actorC": "60000000-0000-4000-8000-000000000003",
+    "orderOwner": "60000000-0000-4000-8000-000000000004",
+    "deviceA": "70000000-0000-4000-8000-000000000001",
+    "deviceB": "70000000-0000-4000-8000-000000000002",
+    "originalStartA": "80000000-0000-4000-8000-000000000001",
+    "originalReadyA": "80000000-0000-4000-8000-000000000002",
+    "originalStartB": "80000000-0000-4000-8000-000000000003",
+    "originalReadyB": "80000000-0000-4000-8000-000000000004",
+    "originalSend": "80000000-0000-4000-8000-000000000010"
+  },
+  "F-AUTH": {
+    "scope": {
+      "organization": "10000000-0000-4000-8000-000000000001",
+      "company": "10000000-0000-4000-8000-000000000002",
+      "branch": "10000000-0000-4000-8000-000000000003"
+    },
+    "currentEmployee": "60000000-0000-4000-8000-000000000001",
+    "currentDevice": "70000000-0000-4000-8000-000000000001",
+    "sessionMeaning": "Current authenticated admitted employee A; no production credential is specified.",
+    "grants": {
+      "readAssignedStationTask": true,
+      "startAssignedStationTask": true,
+      "readyAssignedStationTask": true
+    },
+    "assignedStations": [
+      "20000000-0000-4000-8000-000000000001",
+      "20000000-0000-4000-8000-000000000002"
+    ],
+    "otherEmployee": {
+      "id": "60000000-0000-4000-8000-000000000002",
+      "ordinaryAccessToAOriginal": false,
+      "taskAccessToTestStations": false
+    },
+    "concurrentStationActor": {
+      "id": "60000000-0000-4000-8000-000000000003",
+      "readStartReadyAssignedTask": true
+    },
+    "deniedVariants": [
+      "readPermissionRevokedWithoutClientNotification",
+      "startPermissionRevokedAfterStage",
+      "sessionRevokedDuringPartition",
+      "otherBranch",
+      "unassignedStation",
+      "deviceRetiredAfterStageWithExistingRPC"
+    ],
+    "privateProjectionCanaries": {
+      "ownerOnlyPriceMinor": 9900,
+      "ownerOnlyCustomerNote": "SYNTHETIC OWNER-ONLY CANARY"
+    },
+    "expectedCanaryExposureToKitchenOrOtherEmployee": false
+  },
+  "F-SELECTORS": {
+    "first": {
+      "stationId": "20000000-0000-4000-8000-000000000001",
+      "afterTaskId": null
+    },
+    "paged": {
+      "stationId": "20000000-0000-4000-8000-000000000001",
+      "afterTaskId": "50000000-0000-4000-8000-000000000010"
+    },
+    "otherStation": {
+      "stationId": "20000000-0000-4000-8000-000000000002",
+      "afterTaskId": null
+    },
+    "task": {
+      "stationId": "20000000-0000-4000-8000-000000000001",
+      "taskId": "50000000-0000-4000-8000-000000000011"
+    }
+  },
+  "F-BOARD-Q": {
+    "selector": {
+      "stationId": "20000000-0000-4000-8000-000000000001",
+      "afterTaskId": null
+    },
+    "selectedRow": {
+      "stationId": "20000000-0000-4000-8000-000000000001",
+      "taskId": "50000000-0000-4000-8000-000000000011",
+      "orderId": "30000000-0000-4000-8000-000000000001",
+      "portionId": "40000000-0000-4000-8000-000000000001",
+      "orderStorageRevision": 41,
+      "preparationDomainRevision": 17,
+      "taskState": "QUEUED",
+      "preparation": "QUEUED"
+    },
+    "freshTaskReply": {
+      "kind": "Task",
+      "coordinates": {
+        "stationId": "20000000-0000-4000-8000-000000000001",
+        "taskId": "50000000-0000-4000-8000-000000000011",
+        "orderId": "30000000-0000-4000-8000-000000000001",
+        "portionId": "40000000-0000-4000-8000-000000000001",
+        "orderStorageRevision": 41,
+        "preparationDomainRevision": 17,
+        "taskState": "QUEUED",
+        "preparation": "QUEUED"
+      }
+    },
+    "expectedShortcutSet": [
+      "FOOD_STATION_START"
+    ],
+    "expectedReview": {
+      "operation": "FOOD_STATION_START",
+      "coordinates": {
+        "stationId": "20000000-0000-4000-8000-000000000001",
+        "taskId": "50000000-0000-4000-8000-000000000011",
+        "orderId": "30000000-0000-4000-8000-000000000001",
+        "portionId": "40000000-0000-4000-8000-000000000001",
+        "orderStorageRevision": 41,
+        "preparationDomainRevision": 17,
+        "taskState": "QUEUED",
+        "preparation": "QUEUED"
+      }
+    },
+    "unpaid": true,
+    "sent": true
+  },
+  "F-BOARD-R": {
+    "selector": {
+      "stationId": "20000000-0000-4000-8000-000000000001",
+      "afterTaskId": "50000000-0000-4000-8000-000000000010"
+    },
+    "selectedRow": {
+      "stationId": "20000000-0000-4000-8000-000000000001",
+      "taskId": "50000000-0000-4000-8000-000000000011",
+      "orderId": "30000000-0000-4000-8000-000000000001",
+      "portionId": "40000000-0000-4000-8000-000000000001",
+      "orderStorageRevision": 42,
+      "preparationDomainRevision": 18,
+      "taskState": "STARTED",
+      "preparation": "PREPARING"
+    },
+    "freshTaskReply": {
+      "kind": "Task",
+      "coordinates": {
+        "stationId": "20000000-0000-4000-8000-000000000001",
+        "taskId": "50000000-0000-4000-8000-000000000011",
+        "orderId": "30000000-0000-4000-8000-000000000001",
+        "portionId": "40000000-0000-4000-8000-000000000001",
+        "orderStorageRevision": 42,
+        "preparationDomainRevision": 18,
+        "taskState": "STARTED",
+        "preparation": "PREPARING"
+      }
+    },
+    "expectedShortcutSet": [
+      "FOOD_STATION_READY"
+    ],
+    "expectedReview": {
+      "operation": "FOOD_STATION_READY",
+      "coordinates": {
+        "stationId": "20000000-0000-4000-8000-000000000001",
+        "taskId": "50000000-0000-4000-8000-000000000011",
+        "orderId": "30000000-0000-4000-8000-000000000001",
+        "portionId": "40000000-0000-4000-8000-000000000001",
+        "orderStorageRevision": 42,
+        "preparationDomainRevision": 18,
+        "taskState": "STARTED",
+        "preparation": "PREPARING"
+      }
+    },
+    "unpaid": true,
+    "sent": true
+  },
+  "F-LEDGER": {
+    "initialStock": {
+      "breadUnits": 10,
+      "meatGrams": 1500
+    },
+    "recipePerPortion": {
+      "breadUnits": 1,
+      "meatGrams": 150
+    },
+    "sentPortions": 2,
+    "sendOriginalId": "80000000-0000-4000-8000-000000000010",
+    "issuedAllocationPerPortion": [
+      {
+        "portionId": "40000000-0000-4000-8000-000000000001",
+        "breadUnits": 1,
+        "meatGrams": 150
+      },
+      {
+        "portionId": "40000000-0000-4000-8000-000000000002",
+        "breadUnits": 1,
+        "meatGrams": 150
+      }
+    ],
+    "postSendStock": {
+      "breadUnits": 8,
+      "meatGrams": 1200
+    },
+    "issuedTotals": {
+      "breadUnits": 2,
+      "meatGrams": 300
+    },
+    "reservedTotals": {
+      "breadUnits": 0,
+      "meatGrams": 0
+    },
+    "collectedMinor": 0,
+    "physicalCashMovementMinor": 0,
+    "arithmetic": "10 - 2 * 1 = 8 bread; 1500 - 2 * 150 = 1200 g meat. Start/Ready produce zero additional ingredient or money delta.",
+    "productionPrerequisite": "Actual authorized original Send and retained task/issue lineage through genuine current Master execution support. Configuration flags, proposed jobs and synthetic point-storage bytes do not satisfy this prerequisite."
+  },
+  "F-MULTI": {
+    "orderId": "30000000-0000-4000-8000-000000000001",
+    "orderStorageRevision": 41,
+    "preparationDomainRevision": 17,
+    "requiredStationsPerPortion": [
+      "20000000-0000-4000-8000-000000000001",
+      "20000000-0000-4000-8000-000000000002"
+    ],
+    "portionStates": {
+      "P1": "QUEUED",
+      "P2": "QUEUED"
+    },
+    "tasks": [
+      {
+        "stationId": "20000000-0000-4000-8000-000000000001",
+        "taskId": "50000000-0000-4000-8000-000000000011",
+        "orderId": "30000000-0000-4000-8000-000000000001",
+        "portionId": "40000000-0000-4000-8000-000000000001",
+        "orderStorageRevision": 41,
+        "preparationDomainRevision": 17,
+        "taskState": "QUEUED",
+        "preparation": "QUEUED"
+      },
+      {
+        "stationId": "20000000-0000-4000-8000-000000000002",
+        "taskId": "50000000-0000-4000-8000-000000000012",
+        "orderId": "30000000-0000-4000-8000-000000000001",
+        "portionId": "40000000-0000-4000-8000-000000000001",
+        "orderStorageRevision": 41,
+        "preparationDomainRevision": 17,
+        "taskState": "QUEUED",
+        "preparation": "QUEUED"
+      },
+      {
+        "stationId": "20000000-0000-4000-8000-000000000001",
+        "taskId": "50000000-0000-4000-8000-000000000021",
+        "orderId": "30000000-0000-4000-8000-000000000001",
+        "portionId": "40000000-0000-4000-8000-000000000002",
+        "orderStorageRevision": 41,
+        "preparationDomainRevision": 17,
+        "taskState": "QUEUED",
+        "preparation": "QUEUED"
+      },
+      {
+        "stationId": "20000000-0000-4000-8000-000000000002",
+        "taskId": "50000000-0000-4000-8000-000000000022",
+        "orderId": "30000000-0000-4000-8000-000000000001",
+        "portionId": "40000000-0000-4000-8000-000000000002",
+        "orderStorageRevision": 41,
+        "preparationDomainRevision": 17,
+        "taskState": "QUEUED",
+        "preparation": "QUEUED"
+      }
+    ],
+    "expectedCuts": [
+      {
+        "originalId": "80000000-0000-4000-8000-000000000001",
+        "operation": "FOOD_STATION_START",
+        "task": "taskP1A",
+        "P1A": "STARTED",
+        "P1B": "QUEUED",
+        "P1": "PREPARING",
+        "P2": "QUEUED"
+      },
+      {
+        "originalId": "80000000-0000-4000-8000-000000000003",
+        "operation": "FOOD_STATION_START",
+        "task": "taskP1B",
+        "P1A": "STARTED",
+        "P1B": "STARTED",
+        "P1": "PREPARING",
+        "P2": "QUEUED"
+      },
+      {
+        "originalId": "80000000-0000-4000-8000-000000000002",
+        "operation": "FOOD_STATION_READY",
+        "task": "taskP1A",
+        "P1A": "READY",
+        "P1B": "STARTED",
+        "P1": "PREPARING",
+        "P2": "QUEUED"
+      },
+      {
+        "originalId": "80000000-0000-4000-8000-000000000004",
+        "operation": "FOOD_STATION_READY",
+        "task": "taskP1B",
+        "P1A": "READY",
+        "P1B": "READY",
+        "P1": "READY",
+        "P2": "QUEUED"
+      }
+    ],
+    "expectedAdditionalIssueReservationPaymentCash": 0
+  },
+  "F-ELIGIBILITY": [
+    {
+      "variant": "queued-queued",
+      "taskState": "QUEUED",
+      "preparation": "QUEUED",
+      "expectedShortcutSet": [
+        "FOOD_STATION_START"
+      ],
+      "openTask": true
+    },
+    {
+      "variant": "started-preparing",
+      "taskState": "STARTED",
+      "preparation": "PREPARING",
+      "expectedShortcutSet": [
+        "FOOD_STATION_READY"
+      ],
+      "openTask": true
+    },
+    {
+      "variant": "remaining-station-queued-preparing",
+      "taskState": "QUEUED",
+      "preparation": "PREPARING",
+      "expectedShortcutSet": [],
+      "openTask": true,
+      "legitimateDetailStartPreserved": true
+    },
+    {
+      "variant": "ready-ready",
+      "taskStateMeaning": "READY",
+      "preparationMeaning": "READY",
+      "expectedShortcutSet": [],
+      "openTask": true
+    },
+    {
+      "variant": "cancellation-pending",
+      "taskStateMeaning": "CANCELLATION_PENDING",
+      "preparationMeaning": "CANCEL_REQUESTED",
+      "expectedShortcutSet": [],
+      "openTask": true
+    },
+    {
+      "variant": "cancelled",
+      "taskStateMeaning": "CANCELLED",
+      "preparationMeaning": "DISCARDED_AFTER_START",
+      "expectedShortcutSet": [],
+      "openTask": true
+    }
+  ],
+  "F-MISMATCH": [
+    {
+      "variant": "station",
+      "base": "F-BOARD-Q",
+      "field": "stationId",
+      "replaceWith": "20000000-0000-4000-8000-000000000002"
+    },
+    {
+      "variant": "task",
+      "base": "F-BOARD-Q",
+      "field": "taskId",
+      "replaceWith": "50000000-0000-4000-8000-000000000099"
+    },
+    {
+      "variant": "order",
+      "base": "F-BOARD-Q",
+      "field": "orderId",
+      "replaceWith": "30000000-0000-4000-8000-000000000099"
+    },
+    {
+      "variant": "portion",
+      "base": "F-BOARD-Q",
+      "field": "portionId",
+      "replaceWith": "40000000-0000-4000-8000-000000000099"
+    },
+    {
+      "variant": "order-revision",
+      "base": "F-BOARD-Q",
+      "field": "orderStorageRevision",
+      "replaceWith": 42
+    },
+    {
+      "variant": "preparation-revision",
+      "base": "F-BOARD-Q",
+      "field": "preparationDomainRevision",
+      "replaceWith": 18
+    },
+    {
+      "variant": "task-state",
+      "base": "F-BOARD-Q",
+      "field": "taskState",
+      "replaceWith": "STARTED"
+    },
+    {
+      "variant": "preparation-state",
+      "base": "F-BOARD-Q",
+      "field": "preparation",
+      "replaceWith": "PREPARING"
+    },
+    {
+      "variant": "ready-order-revision",
+      "base": "F-BOARD-R",
+      "field": "orderStorageRevision",
+      "replaceWith": 43
+    }
+  ],
+  "F-READ-FAILURE": [
+    {
+      "variant": "wrong-form",
+      "reply": {
+        "kind": "StationTasks",
+        "selector": {
+          "stationId": "20000000-0000-4000-8000-000000000001",
+          "afterTaskId": null
+        },
+        "rows": [
+          {
+            "stationId": "20000000-0000-4000-8000-000000000001",
+            "taskId": "50000000-0000-4000-8000-000000000011",
+            "orderId": "30000000-0000-4000-8000-000000000001",
+            "portionId": "40000000-0000-4000-8000-000000000001",
+            "orderStorageRevision": 41,
+            "preparationDomainRevision": 17,
+            "taskState": "QUEUED",
+            "preparation": "QUEUED"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "missing-task",
+      "reply": {
+        "kind": "Task",
+        "coordinates": null
+      }
+    },
+    {
+      "variant": "malformed-coordinate",
+      "reply": {
+        "kind": "Task",
+        "coordinates": {
+          "stationId": "20000000-0000-4000-8000-000000000001",
+          "taskId": "50000000-0000-4000-8000-000000000011",
+          "orderId": "30000000-0000-4000-8000-000000000001",
+          "portionId": "40000000-0000-4000-8000-000000000001",
+          "orderStorageRevision": 41,
+          "preparationDomainRevision": null,
+          "taskState": "QUEUED",
+          "preparation": "QUEUED"
+        }
+      }
+    },
+    {
+      "variant": "unavailable",
+      "replyMeaning": "Protected Task read unavailable, not an authoritative matching success"
+    },
+    {
+      "variant": "denied",
+      "reply": {
+        "kind": "Denied",
+        "code": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "variant": "expired-session",
+      "reply": {
+        "kind": "Denied",
+        "code": "SESSION_EXPIRED"
+      }
+    }
+  ],
+  "F-RETURN-PAGE": {
+    "selectors": [
+      "first",
+      "paged"
+    ],
+    "kind": "StationTasks",
+    "rows": [
+      {
+        "stationId": "20000000-0000-4000-8000-000000000001",
+        "taskId": "50000000-0000-4000-8000-000000000011",
+        "orderId": "30000000-0000-4000-8000-000000000001",
+        "portionId": "40000000-0000-4000-8000-000000000001",
+        "orderStorageRevision": 42,
+        "preparationDomainRevision": 18,
+        "taskState": "STARTED",
+        "preparation": "PREPARING"
+      },
+      {
+        "stationId": "20000000-0000-4000-8000-000000000001",
+        "taskId": "50000000-0000-4000-8000-000000000021",
+        "orderId": "30000000-0000-4000-8000-000000000001",
+        "portionId": "40000000-0000-4000-8000-000000000002",
+        "orderStorageRevision": 42,
+        "preparationDomainRevision": 18,
+        "taskState": "QUEUED",
+        "preparation": "QUEUED"
+      }
+    ],
+    "expectedAutomaticReview": null,
+    "expectedAutomaticCommandCount": 0,
+    "failedReadUsesCachedPageAsCurrent": false
+  },
+  "F-CANCELLED-ISSUED": {
+    "taskCoordinatesMeaning": {
+      "stationId": "20000000-0000-4000-8000-000000000001",
+      "taskId": "50000000-0000-4000-8000-000000000011",
+      "orderId": "30000000-0000-4000-8000-000000000001",
+      "portionId": "40000000-0000-4000-8000-000000000001",
+      "orderStorageRevision": 43,
+      "preparationDomainRevision": 19,
+      "taskState": "CANCELLED",
+      "preparation": "DISCARDED_AFTER_START"
+    },
+    "portionMeaning": "P1 already cancelled after acknowledged start; original ingredients remain issued",
+    "currentStock": {
+      "breadUnits": 8,
+      "meatGrams": 1200
+    },
+    "productionPreparation": "Retained authorized after-start cancellation state; no before-start restoration is executed by this case."
+  },
+  "F-ORIGINAL-STAGED": {
+    "operationId": "80000000-0000-4000-8000-000000000001",
+    "operation": "FOOD_STATION_START",
+    "actorId": "60000000-0000-4000-8000-000000000001",
+    "coordinates": {
+      "stationId": "20000000-0000-4000-8000-000000000001",
+      "taskId": "50000000-0000-4000-8000-000000000011",
+      "orderId": "30000000-0000-4000-8000-000000000001",
+      "portionId": "40000000-0000-4000-8000-000000000001",
+      "orderStorageRevision": 41,
+      "preparationDomainRevision": 17,
+      "taskState": "QUEUED",
+      "preparation": "QUEUED"
+    },
+    "stateMeaning": "STAGED_NOT_SUBMITTED",
+    "priorSubmitCount": 0,
+    "originatingSelector": {
+      "stationId": "20000000-0000-4000-8000-000000000001",
+      "afterTaskId": "50000000-0000-4000-8000-000000000010"
+    },
+    "navigationAllocatesAdditionalId": false,
+    "navigationSubmits": false
+  },
+  "F-ORIGINAL-UNKNOWN": {
+    "operationId": "80000000-0000-4000-8000-000000000002",
+    "operation": "FOOD_STATION_READY",
+    "actorId": "60000000-0000-4000-8000-000000000001",
+    "coordinates": {
+      "stationId": "20000000-0000-4000-8000-000000000001",
+      "taskId": "50000000-0000-4000-8000-000000000011",
+      "orderId": "30000000-0000-4000-8000-000000000001",
+      "portionId": "40000000-0000-4000-8000-000000000001",
+      "orderStorageRevision": 42,
+      "preparationDomainRevision": 18,
+      "taskState": "STARTED",
+      "preparation": "PREPARING"
+    },
+    "stateMeaning": "OUTCOME_UNKNOWN",
+    "priorSubmitCount": 1,
+    "originatingSelector": {
+      "stationId": "20000000-0000-4000-8000-000000000001",
+      "afterTaskId": "50000000-0000-4000-8000-000000000010"
+    },
+    "navigationAllocatesAdditionalId": false,
+    "navigationSubmits": false,
+    "resultMeaning": "Original result may be committed; current permitted original lookup/retry resolves it without creating a new Ready."
+  },
+  "F-FAULTS": {
+    "coordination": "Deterministic read/transaction/response/lifetime barriers; no sleep-based race oracle.",
+    "variantIds": [
+      "Start-after-commit",
+      "Ready-after-commit",
+      "Start-before-commit"
+    ],
+    "afterCommitExpectedTransitions": 1,
+    "beforeCommitExpectedTransitions": 0,
+    "afterSameOriginalHealthyResubmitExpectedTransitions": 1,
+    "changedPayloadAfterCommittedOriginal": {
+      "sameActorAndScope": true,
+      "changedField": "orderStorageRevision",
+      "replacementRule": "original expected revision plus one",
+      "expectedFailureMeaning": "OPERATION_PAYLOAD_MISMATCH",
+      "expectedAdditionalTransitions": 0
+    },
+    "immutableOriginalFields": [
+      "operationId",
+      "operation",
+      "originatingActor",
+      "selectedTaskCoordinates",
+      "canonicalPayload",
+      "storedResult",
+      "affectedIds"
+    ],
+    "restartRequiresFreshAuthentication": true,
+    "explicitReturnRetainsSelector": true
+  }
+}

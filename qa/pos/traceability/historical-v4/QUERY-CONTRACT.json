@@ -1,0 +1,10 @@
+{
+  "central": "CENTRAL_ONLY_DEFERRED_NOT_PASS rows retain exact original definitions; mixed local parts remain required",
+  "expectations": "Resolve unchanged frozen assertion and full case refs; this overlay authors no inputs, assertions or expected values",
+  "historical_query": "Resolve BASELINE.json external admitted v3; never combine outcomes across source hashes",
+  "new_source": "All645 cases/2343 assertions NOT_RUN, all30 platform profiles NOT_RUN/NOT_VERIFIED; compiled is not tested",
+  "requirement_anchors": "Union baseline joins/REQUIREMENT-CASE.csv with joins/PHYSICAL-REQUIREMENT-CASE.csv. Anchors do not certify coverage.",
+  "residuals": "All old residuals/variants via baseline plus exact physical-originals and frozen variants/fixtures/oracles. No pass/waiver/feature-removal inferred.",
+  "source_scope": "4add67deee1863777d8297ed2db66ba0d4414dc2a65fc8b6f5445111e34b3ff4",
+  "status": "PROPOSED_METADATA_PENDING_INDEPENDENT_REVIEW"
+}

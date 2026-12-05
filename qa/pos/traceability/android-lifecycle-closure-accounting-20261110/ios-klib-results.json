@@ -1,0 +1,30 @@
+{
+  "source_revision": "a476d536ee79d9d41c2cd31dac0cefe57ed35e2c",
+  "result": "PASS_DATABASE_IOS_DEVICE_AND_SIMULATOR_KLIB_COMPILATION_ONLY",
+  "commands": [
+    ":core:database:compileKotlinIosArm64 :core:database:compileKotlinIosSimulatorArm64"
+  ],
+  "output_trees": [
+    {
+      "module": "database",
+      "target": "iosArm64",
+      "files": 225,
+      "bytes": 13007381,
+      "file_manifest_sha256": "6453f8f93681be32abdca9d8c410717d919f9e9420fa4d1b16f423e6d0bf8240"
+    },
+    {
+      "module": "database",
+      "target": "iosSimulatorArm64",
+      "files": 225,
+      "bytes": 13007517,
+      "file_manifest_sha256": "895a9fe3226765780907a79e8ff4c5b0f31b05131c792980d77ffa25489a5336"
+    }
+  ],
+  "source_files": [
+    {
+      "file": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryScanner.kt",
+      "sha256": "7dd1ea63dad5063fbf68b240977782c67c0e76f9d9f710a81949baea28a7bd69"
+    }
+  ],
+  "limits": "Only Kotlin/Native klib compilation. No framework/Swift/Xcode link, simulator/device execution, signing, custody or acceptance."
+}

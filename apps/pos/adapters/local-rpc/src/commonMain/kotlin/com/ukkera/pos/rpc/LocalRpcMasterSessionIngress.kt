@@ -529,7 +529,8 @@ internal class LocalRpcMasterSessionIngress(
             return null
         } finally {
             trace.finish()
-            if (!accepted) reportLocalMasterRpcReadFailure(stage, diagnosticFailure)
+            if (!accepted) reportLocalMasterRpcReadFailure(stage, diagnosticFailure ?:
+                if (stage == LocalMasterRpcReadStage.RESOURCE_RETENTION) Throwable() else null)
             bearer?.destroy()
             withContext(NonCancellable) {
                 unretained?.let { binding ->
@@ -561,7 +562,7 @@ internal class LocalRpcMasterSessionIngress(
         shared.response, shared.applicationError, shared.retrySafety,
         shared.requestLimitBytes, shared.responseLimitBytes, shared.errorLimitBytes)
 
-    private suspend fun authenticateBusiness(context: RpcAuthenticationContext,
+    internal suspend fun authenticateBusiness(context: RpcAuthenticationContext,
         request: LocalMasterRpcOwnedRequestV1, access: LocalMasterRpcBusinessAccess,
         procedureNameOverride: String? = null, requestBinding: PayloadDigest? = null): RpcAuthorizationScope? {
         if (!request.claimForCallback()) return null
@@ -681,7 +682,8 @@ internal class LocalRpcMasterSessionIngress(
         catch (failure: Exception) { diagnosticFailure = failure; currentCoroutineContext().ensureActive(); return null }
         finally {
             trace.finish()
-            if (!accepted) reportLocalMasterRpcReadFailure(stage, diagnosticFailure)
+            if (!accepted) reportLocalMasterRpcReadFailure(stage, diagnosticFailure ?:
+                if (stage == LocalMasterRpcReadStage.RESOURCE_RETENTION) Throwable() else null)
             bearer?.destroy()
             withContext(NonCancellable) {
                 unretained?.let { binding ->
@@ -702,7 +704,7 @@ internal class LocalRpcMasterSessionIngress(
     }
 
 
-    private suspend fun authenticateChanges(context: RpcAuthenticationContext, request: LocalMasterRpcOwnedRequestV1,
+    internal suspend fun authenticateChanges(context: RpcAuthenticationContext, request: LocalMasterRpcOwnedRequestV1,
         profile: LocalMasterRpcWorkflowProfile, selections: List<ReadRequest>, procedure: String,
         arguments: PayloadDigest): RpcAuthorizationScope? {
         if (!request.claimForCallback()) return null
@@ -727,8 +729,6 @@ internal class LocalRpcMasterSessionIngress(
             if (isRetired() || !changesProcedure(profile, procedure) || selections.size !in 1..32 ||
                 selections.sumOf { it.payload.size.toLong() } > 65_536) return null
             discardExpiredEntries()
-            stage = LocalMasterRpcReadStage.SESSION_EPOCH
-            val epoch = registration.captureSessionEpoch() ?: return null
             stage = LocalMasterRpcReadStage.PEER
             val peer = registration.register(context.physicalSession) ?: return null
             if (isRetired() || !peer.isCurrent() || context.peer != context.physicalSession.peer) return null
@@ -778,14 +778,14 @@ internal class LocalRpcMasterSessionIngress(
             }
             stage = LocalMasterRpcReadStage.ORIGINAL_BINDING
             val original = binding.originalIdentityFor(base) ?: return null
-            // Only a new resource enters the census under this captured epoch. Reused
-            // resources remain continuously fenced; authorizeChangesBusiness below rejoins
-            // the exact retained entry and freshly checks its original and protected query.
-            // Re-registering it would reject an unrelated write during verification even
-            // though that write preserved this actual resource. A retired entry cannot pass
-            // the registry's retained-resource check or be installed again here.
+            // New query resources stage exact denial metadata BEFORE a fresh protected
+            // principal read owned by the registry. Relevant writes retire the candidate;
+            // unrelated writes cannot invalidate that fresh read via a global epoch.
+            // Reused resources remain continuously fenced and the protected query below
+            // still checks current original identity and permissions on its own writer.
             stage = LocalMasterRpcReadStage.RESOURCE_RETENTION
-            if (existing == null && !registration.retainResourceApplicationSession(epoch, base.session, original)) return null
+            if (existing == null && !registration.retainVerifiedQueryApplicationSession(
+                    credentials, base.session, peer, original)) return null
             stage = LocalMasterRpcReadStage.QUERY_AUTHORIZATION
             val authorization = registration.authorizeChangesBusiness(credentials, profile, selections, peer, base.session)
             val captured = when (authorization.result) {
@@ -833,7 +833,8 @@ internal class LocalRpcMasterSessionIngress(
         catch (failure: Exception) { diagnosticFailure = failure; currentCoroutineContext().ensureActive(); return null }
         finally {
             trace.finish()
-            if (!accepted) reportLocalMasterRpcReadFailure(stage, diagnosticFailure)
+            if (!accepted) reportLocalMasterRpcReadFailure(stage, diagnosticFailure ?:
+                if (stage == LocalMasterRpcReadStage.RESOURCE_RETENTION) Throwable() else null)
             bearer?.destroy()
             withContext(NonCancellable) {
                 unretained?.let { binding ->
@@ -853,7 +854,7 @@ internal class LocalRpcMasterSessionIngress(
         }
     }
 
-    private suspend fun authorizeChanges(context: RpcAuthorizationContext): Boolean = withCallback({ false }) {
+    internal suspend fun authorizeChanges(context: RpcAuthorizationContext): Boolean = withCallback({ false }) {
         val phase = when (context.operation) {
             RpcAuthorizationOperation.Invoke -> LocalMasterRpcReadTracePhase.AUTHORIZE_INVOKE
             RpcAuthorizationOperation.Execute -> LocalMasterRpcReadTracePhase.AUTHORIZE_EXECUTE
@@ -872,12 +873,12 @@ internal class LocalRpcMasterSessionIngress(
             if (!changesProcedure(profile, context.procedureName)) return@withCallback false
             val scope = LocalRpcChangesScope.parse(context.scope.resource, context.procedureName) ?: return@withCallback false
             stage = LocalMasterRpcReadStage.AUTHORIZATION_CREDENTIALS
-            // The LAN protected endpoint freshly verifies the exact retained original
-            // after its actual queue wait. Avoid a second native employee verification
-            // before that SAME check; this loan is only DATA and cannot authorize output.
-            val credentials = (if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
-                entry.binding.retainedCredentialsForProtectedOriginalCheck(context)
-            else entry.binding.currentOriginalCredentials(context)) ?: return@withCallback false
+            // The protected endpoint freshly authenticates and joins the exact retained
+            // original resource session after its actual queue wait for every profile.
+            // Avoid a second native employee verification before that SAME check; this
+            // loan is only DATA and cannot authorize output.
+            val credentials = entry.binding.retainedCredentialsForProtectedOriginalCheck(context)
+                ?: return@withCallback false
             try {
                 // SDK ApplicationError/Failure/Receipt cannot carry a business projection. A
                 // no-data scope can never authorize Success, regardless of later query eligibility.
@@ -939,7 +940,7 @@ internal class LocalRpcMasterSessionIngress(
         left.sessionId == right.sessionId && left.sessionGeneration == right.sessionGeneration &&
         left.admissionRevision == right.admissionRevision && left.authenticationPurpose == right.authenticationPurpose
 
-    private suspend fun authorizeBusiness(context: RpcAuthorizationContext): Boolean = withCallback({ false }) {
+    internal suspend fun authorizeBusiness(context: RpcAuthorizationContext): Boolean = withCallback({ false }) {
         val phase = when (context.operation) {
             RpcAuthorizationOperation.Invoke -> LocalMasterRpcReadTracePhase.AUTHORIZE_INVOKE
             RpcAuthorizationOperation.Execute -> LocalMasterRpcReadTracePhase.AUTHORIZE_EXECUTE
@@ -960,9 +961,10 @@ internal class LocalRpcMasterSessionIngress(
             if (access.profile != profile || context.procedureName != operation.procedure || context.procedureVersion != 1 ||
                 !entry.peer.isCurrent()) return@withCallback false
             stage = LocalMasterRpcReadStage.AUTHORIZATION_CREDENTIALS
-            val credentials = (if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
-                entry.binding.retainedCredentialsForProtectedOriginalCheck(context)
-            else entry.binding.currentOriginalCredentials(context)) ?: return@withCallback false
+            // The protected endpoint freshly authenticates and joins the exact retained
+            // original resource session after its actual queue wait for every profile.
+            val credentials = entry.binding.retainedCredentialsForProtectedOriginalCheck(context)
+                ?: return@withCallback false
             try {
                 val recovery = context.operation != RpcAuthorizationOperation.Invoke && context.operation != RpcAuthorizationOperation.Execute
                 stage = LocalMasterRpcReadStage.AUTHORIZATION_CURRENT
@@ -1378,7 +1380,7 @@ internal class LocalRpcMasterSessionIngress(
         }
     }
 
-    private fun procedureName(access: LocalMasterRpcBusinessAccess): String = when (access.profile) {
+    internal fun procedureName(access: LocalMasterRpcBusinessAccess): String = when (access.profile) {
         LocalMasterRpcWorkflowProfile.SUPPLIERS -> when (access) {
             is LocalMasterRpcBusinessAccess.Read -> LocalMasterClientRpcProtocolV1.READ.name
             is LocalMasterRpcBusinessAccess.Execute -> LocalMasterClientRpcProtocolV1.EXECUTE.name

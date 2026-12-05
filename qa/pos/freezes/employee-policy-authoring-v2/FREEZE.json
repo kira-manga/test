@@ -1,0 +1,62 @@
+{
+  "version": 2,
+  "status": "FROZEN_BEFORE_EXECUTION",
+  "frozenUTC": "2026-11-01T05:46:23.281284+00:00",
+  "previousVersion": "qa/pos/freezes/employee-policy-authoring-v1",
+  "counts": {
+    "groups": 45,
+    "vectors": 174,
+    "controlledGroups": 26,
+    "controlledVectors": 113,
+    "productionGroups": 14,
+    "productionVectors": 56,
+    "ownerGroups": 5,
+    "ownerVectors": 5
+  },
+  "files": {
+    "rationale.md": {
+      "source": "qa/pos/designs/employee-policy-authoring-vocabulary-correction/rationale.md",
+      "sha256": "10c26397d9307e02cafc2520b8e4487103b2b395c62d824b30b24249cc5a2dae"
+    },
+    "cases.md": {
+      "source": "qa/pos/designs/employee-policy-authoring-vocabulary-correction/cases.md",
+      "sha256": "993b5b7293fc1b3ccedc5ae1c0f43e16e340497c5ba8c6d194d099669bba9910"
+    },
+    "fixtures.json": {
+      "source": "qa/pos/designs/employee-policy-authoring-vocabulary-correction/fixtures.json",
+      "sha256": "8dcfbc8c4e3c12efe4c6dd82fe32b65c9913fafd5c103bd065d10694d1db052c"
+    },
+    "bindings.md": {
+      "source": "qa/pos/designs/employee-policy-authoring-vocabulary-correction/bindings.md",
+      "sha256": "c1aff725486e0e959e725467e4aad9c69d54a969b7a7ce56e6665f6c71f393ae"
+    },
+    "requirement-map.md": {
+      "source": "qa/pos/designs/employee-policy-authoring-vocabulary-correction/requirement-map.md",
+      "sha256": "939888d0aff85d4d489ea63c5863a159d521b7231b4d2d609b537a20cdd76070"
+    },
+    "DESIGN.md": {
+      "source": "qa/pos/designs/employee-policy-authoring-vocabulary-correction/README.md",
+      "sha256": "0660a38503c3c4e1cd94d4bf368f73885d740941669b1b90ff02e82803a049a9"
+    },
+    "correction.json": {
+      "source": "qa/pos/designs/employee-policy-authoring-vocabulary-correction/correction.json",
+      "sha256": "e79460b1919c7d0c9927747cd3cfe3af3a9caffa163cb7d8cf2a0efcf7cd3c3b"
+    },
+    "outcome-slots.json": {
+      "source": "qa/pos/designs/employee-policy-authoring-vocabulary-correction/outcome-slots.json",
+      "sha256": "a78b4ea9d0a3fdb17f3debee26612f7f9b4f43bbdeb6935a421467f53c1bb2d4"
+    },
+    "case-index.json": {
+      "source": "qa/pos/designs/employee-policy-authoring-vocabulary-correction/case-index.json",
+      "sha256": "c0f326874dc09e0ad1acb54e092821306edb01bdd5a69ab63ce8274cfb25e988"
+    },
+    "LOCAL-EMPLOYEE-POLICY-AUTHORING.md": {
+      "source": "qa/pos/designs/employee-policy-authoring-vocabulary-correction/LOCAL-EMPLOYEE-POLICY-AUTHORING.md",
+      "sha256": "7ed1a4db2b6b8cae9f2d4d88dabc0c5dfffbfce7de65cda3dd5244005db33fac"
+    }
+  },
+  "correction": "rationale.md",
+  "scope": "Twelve ORDER_READ verbs corrected from unsupported READ to PERFORM; unsupported READ retained as negative subruns. All other original fixtures and assertions retained.",
+  "vocabularyContract": "qa/pos/contracts/LOCAL-EMPLOYEE-POLICY-VOCABULARY.md",
+  "execution": "NOT RUN"
+}

@@ -1,0 +1,1346 @@
+{
+  "namespace": "569c096d-d449-445f-a610-f0f3c89609a0",
+  "rule": "UUIDv5(namespace, family_id + /step/ + decimalStep) gives frozen synthetic operation IDs; aliases use UUIDv5(namespace,family_id+/alias/+alias) except any explicitly ordered literal line/rule IDs in fixture. These deterministic fixtures do not qualify production cryptographic ID generation.",
+  "operation_ids": {
+    "CASH-01/step/1": "c2f73f7b-bffe-545b-a023-ad1f45810f9d",
+    "CASH-02/step/1": "cc893d6a-4ba9-57fb-95dc-4746e1fa515a",
+    "CASH-03/step/1": "6b52ede4-6aa9-5f02-99b3-862891c2edb1",
+    "CASH-03/step/2": "540b3cd6-3264-5f30-b26c-6831bb583b1b",
+    "CASH-03/step/3": "f7c7f29c-a3a0-537f-9fd1-224e7e2e7070",
+    "CASH-03/step/4": "c570696b-454a-55dc-a192-4850858b2d39",
+    "CASH-03/step/5": "a3cddbc8-90e2-573c-84bf-80f7f1cb0898",
+    "CASH-03/step/6": "f017fdb7-1356-51e0-b50f-edfff9cb503c",
+    "CASH-03/step/7": "c1d81eba-f1c6-5d3a-9cd3-c03b321f4a01",
+    "CASH-03/step/8": "8cd0f652-80f0-561a-806e-9586bfa1c648",
+    "CASH-03/step/9": "c208602b-9c50-5563-a25d-f6d4594acb62",
+    "CASH-04/step/1": "6e58d6a3-01c3-55eb-b5c1-2ed177eb04fc",
+    "CASH-04/step/2": "8586537e-2b80-5625-bafc-6767f4db8123",
+    "CASH-04/step/3": "48a3d2cc-2251-52fe-82c7-c5a375d18fe6",
+    "CASH-05/step/1": "398cfb8d-5575-528e-8211-4ddb7e9094f4",
+    "CASH-05/step/2": "f52849de-22b0-50e4-99a5-aff14af5da50",
+    "CASH-05/step/3": "73719a7a-3cc3-5205-8c9f-c0f2d490bc7a",
+    "CASH-05/step/4": "606eed3f-5fc2-5a89-99f7-698dd29cd002",
+    "CASH-05/step/5": "0d9b8835-e745-5200-acd4-cc52f792b633",
+    "CASH-07/step/1": "6c31995b-76f2-5bf3-9aee-4db9e25d558f",
+    "CASH-07/step/2": "208ec693-dfbd-5556-aae9-a7cb60ecfb9e",
+    "CASH-08/step/1": "2dd75b03-c2d7-524b-b90b-f590f73c70d4",
+    "CASH-08/step/2": "eaec0c04-14b6-5e5b-8f39-e6bc23b29eff",
+    "CASH-08/step/3": "9699e2be-5e37-5200-a35f-66d6f7d95a73",
+    "CASH-08/step/5": "9c3292a1-d111-5491-82f2-8443aaca4edd",
+    "CASH-09/step/2": "6e9dac5a-2940-55c2-95ef-63d84323dddb",
+    "CASH-09/step/3": "7149bc0f-1129-562e-9277-bc8ad8b2463b",
+    "CASH-10/step/1": "d46bdba3-e3b6-5129-9775-360d18178c71",
+    "CASH-10/step/2": "e915fd42-eb38-5a2b-81ce-733a46d3ed90",
+    "CASH-11/step/1": "ba8ad9e6-bdce-5f22-a52f-3f220b907db5",
+    "CASH-11/step/3": "cce350f3-f795-558d-b774-099bb8d1c754",
+    "CASH-11/step/5": "1f610988-0a8c-5efc-85b3-a67e0b64f100",
+    "CASH-12/step/1": "27495885-371d-5cb3-822a-772cc46d0071",
+    "CASH-12/step/2": "784002bb-c1f3-513b-b136-f535ae64d6d5",
+    "CASH-12/step/3": "5ef84d85-2dea-5d05-bbc5-f16924884465",
+    "CASH-12/step/4": "0f445788-ba57-5f63-a798-1d641f6030fe",
+    "OWN-01/step/2": "b2bc926d-bf63-5585-8c29-5e68bb1dd1ac",
+    "OWN-01/step/3": "d0f17a2f-8cc8-52e0-b0ca-6d5a4b4fd13f",
+    "OWN-02/step/5": "4bb53aa1-e9f5-5fb5-bada-8b310264ea68",
+    "OWN-03/step/4": "0d0425b4-d776-541a-86c5-1b38c3ef46d6",
+    "OWN-04/step/1": "e4e455be-f916-58c9-a2da-2a0ce35068d5",
+    "OWN-04/step/3": "eacde054-8838-51e0-94dc-11f7dbdd7658",
+    "OWN-04/step/4": "27ae5cdc-7bbf-5275-b7ef-5e364ea7bc96",
+    "OWN-06/step/1": "a6237ad8-b2b9-5e9c-81e7-553d53f2b932",
+    "OWN-08/step/1": "17e83871-4ad6-505f-a134-dcf706b6c6c7",
+    "OWN-08/step/2": "bef37f5e-7712-5282-be8e-c2fe87bdc970",
+    "OWN-09/step/1": "f86cbe23-8de9-57b4-8337-efb6d0efa8ec",
+    "OWN-09/step/2": "d8c6ce2a-e0a8-5329-9691-79a9dd762f2c",
+    "OWN-09/step/3": "1666412c-27c1-5d39-b9a1-5643f2ece5c6",
+    "OWN-09/step/4": "6cb4ff7c-5135-5eb6-a921-22a98979a119",
+    "OWN-10/step/3": "4d22f0c8-48fc-50b8-a6d0-64c6dceedc21",
+    "OWN-11/step/1": "d36ade9d-c0ee-5078-9728-d556e3abfef3",
+    "OWN-11/step/2": "ae5d6b55-c432-56f2-a07a-9c490a2ee271",
+    "OWN-11/step/3": "a4a0ecd2-e9e3-5340-8de3-cfe383faa084",
+    "OWN-11/step/4": "95af50f5-0869-52aa-957c-662924a68931",
+    "KIT-01/step/1": "1b28b7f3-5be5-567a-9038-f4346d1acc6b",
+    "KIT-02/step/1": "910c9123-d35a-5291-9b36-e50105a6bbff",
+    "KIT-02/step/5": "910c9123-d35a-5291-9b36-e50105a6bbff",
+    "KIT-03/step/1": "9d4a386e-7c8a-5506-ac1f-86cf62639256",
+    "KIT-03/step/2": "6b0719e4-9840-5690-afa2-2dd9c8f5b73f",
+    "KIT-04/step/1": "9595ec96-9b61-5058-8a91-8851c6f04404",
+    "KIT-04/step/2": "f26d81a8-0f1c-5874-9af0-ace10ea983f4",
+    "KIT-05/step/1": "e254d011-ba99-532c-a7c9-af4d7d40b803",
+    "KIT-05/step/2": "fadebb8f-cf8b-5a80-9712-fb84ecc12523",
+    "KIT-05/step/3": "0b7f938b-17f4-552c-ae9f-904a40fdb0c8",
+    "KIT-07/step/1": "68c4b146-74f2-5c7a-ad91-b67b0d386090",
+    "KIT-07/step/2": "4d2d2472-016c-5709-b272-fb424d333649",
+    "KIT-08/step/1": "3d80b4a5-6127-5dc7-9cf8-eb4b2d05cad8",
+    "KIT-08/step/2": "8ae87e6d-be09-507e-83d0-07d981a3d7b2",
+    "KIT-08/step/3": "d2f08aef-e7fe-5e2e-aa5b-9f95be8ac0fa",
+    "KIT-09/step/1": "3e610417-bda7-51fd-a47b-b5cc1843c1f1",
+    "KIT-09/step/2": "7d4a24ad-6d74-5d55-99e6-d31018293f7c",
+    "KIT-10/step/1": "cb2d6150-7d3b-59c6-b876-398cd02f5839",
+    "KIT-10/step/2": "90a7133a-ea42-545a-8ae0-e4d312059cab",
+    "KIT-10/step/3": "1c4fadbe-ff4d-51e1-a416-495f1b09ef62",
+    "KIT-10/step/4": "f174bbad-27ce-5697-976b-5289501bf9c0",
+    "KIT-11/step/1": "3b6318b6-0872-5209-9a9d-5a9609530292",
+    "KIT-11/step/2": "e628a71d-efa4-5eb4-9406-c70fc12bf09a",
+    "KIT-11/step/3": "cc4fe46b-25bf-582d-a2de-59878b0dc72a",
+    "KIT-11/step/4": "7c77da9e-bc69-5ff2-b665-ad55f008291e",
+    "KIT-12/step/1": "35392eae-c2bc-5a39-8944-fb1173ff1426",
+    "KIT-12/step/2": "b6d149cf-0892-5af7-b0a9-d96ee5f0dbae",
+    "KIT-12/step/3": "995bfb73-1a72-5e5d-82ce-d5e141c9fdb0",
+    "KIT-13/step/1": "602bf173-4b92-596d-8966-5490c9b46882",
+    "KIT-13/step/2": "c037834d-41f7-503b-a107-3b44bb14b9fe",
+    "KIT-13/step/3": "21042216-bcb4-53ec-bce5-b372fbaa0525",
+    "KIT-13/step/4": "eba77ff6-4f15-5571-83ae-da240400b8ce",
+    "KIT-14/step/1": "bb0d94ba-a35e-5231-a55b-448c7c8e6005",
+    "KIT-14/step/2": "721dc5ab-1a74-5225-b4fa-c22307d807ea",
+    "KIT-14/step/3": "d4773d91-6333-5aef-8166-4d78ca6090cd",
+    "KIT-14/step/4": "9f1dbca2-3f9d-58e2-bb0a-ee5e823cb723",
+    "KIT-15/step/1": "0d78846f-9e2c-5279-a819-88b2c41d2b5a",
+    "KIT-15/step/2": "33a0c67e-7fe2-5e85-8263-3046e048e4dd",
+    "KIT-15/step/4": "e787dfa0-007a-5634-a720-2277dae3dc82",
+    "PAY-01/step/1": "a3f72031-c221-5f7e-aa95-9c88c6a31959",
+    "PAY-01/step/2": "694e4022-6075-52d1-830f-c71fdafb8e09",
+    "PAY-01/step/3": "5b169f39-9620-5b4c-835d-198fbd75a73e",
+    "PAY-02/step/1": "0ce972c3-88b8-577d-b621-c7f526243709",
+    "PAY-02/step/2": "2cab31ca-1e5e-5705-8859-8a5d2f0fd91e",
+    "PAY-02/step/3": "b3c2bec5-953c-5e50-931e-6ac99782bd6d",
+    "PAY-02/step/4": "92c65a8a-61f7-5ccb-9c2e-f7ca9db2934f",
+    "PAY-03/step/1": "8c468ad2-9222-58b5-8544-b2c2c07019e9",
+    "PAY-03/step/2": "d0b6cafb-51c0-57a3-81a4-393b0027c384",
+    "PAY-03/step/3": "617689ad-e97b-5ae3-994d-07db29539011",
+    "PAY-04/step/1": "c406e17f-d121-51ed-8eef-428760ab47ed",
+    "PAY-05/step/1": "661e9a45-ba01-5677-942f-3c9012513c09",
+    "PAY-05/step/2": "a6cd7c58-9b9b-5322-a5ec-6e09b16e92c2",
+    "PAY-06/step/1": "7bf0897f-44b5-519a-831c-a9909b5a5626",
+    "PAY-07/step/1": "b912ec0d-e2a1-5ddc-bc49-9f66a698837b",
+    "PAY-08/step/1": "3dcf5d95-74e8-51e1-913c-89a0d2d69c58",
+    "PAY-08/step/2": "b667d3f5-ad8b-5a8f-804c-3917e959f0f6",
+    "PAY-08/step/3": "ed51013e-91c5-52ea-84f5-8f6de5bf632b",
+    "PAY-08/step/4": "f1758678-b2ee-5f81-9370-686c616cc66a",
+    "PAY-08/step/5": "3e1dfe1b-b6fa-5c27-95af-2f8b812bbabe",
+    "PAY-09/step/1": "1a498d3d-6258-5bd5-8013-6b0d2a37cacf",
+    "PAY-09/step/2": "31b5a49f-374f-55fa-bd1f-39d8455ae6cf",
+    "PAY-09/step/3": "4105ecce-1bca-5bcb-bc00-1f7a010db792",
+    "PAY-10/step/1": "a40f4978-c4fa-5844-a9a6-5b33b006e22b",
+    "PAY-11/step/1": "4ed23165-bdf3-5bab-a691-bf5a32f91ec6",
+    "PAY-11/step/2": "0bfd11d7-2ccb-5e5f-be96-0052edeec5b7",
+    "PAY-11/step/3": "900cb065-83f8-55b2-ae71-e7bcb0af64f8",
+    "PAY-11/step/4": "61d6eee4-2810-5b8d-9d67-063c46619095",
+    "PAY-11/step/5": "3fb71e98-a02c-5f7f-8eba-c59c827f41dd",
+    "PAY-12/step/1": "1a6e8ca9-844e-5228-bdba-c0de8ba9584a",
+    "PAY-12/step/2": "f7b6a0db-601b-57cd-b6e9-cb1d1dfa5eff",
+    "PAY-13/step/1": "de0eb6ad-608c-568c-a30e-22115f2d0d67",
+    "PAY-13/step/2": "1731521d-173a-5a0f-81f5-d56a063d3c14",
+    "PAY-14/step/1": "a5cc3804-3f2f-58d5-93c7-0a3c75df157d",
+    "PAY-14/step/2": "c03fd0a6-4edb-57bc-942f-c8f2b1d06595",
+    "PAY-14/step/3": "8817f7b3-cf86-54cd-a328-0bee5dcdb7d5",
+    "RET-01/step/2": "b0bb5ae0-da5b-5af4-bb09-ba82b074488e",
+    "RET-01/step/3": "1ff4f57c-2159-53ae-a72b-ad77254da779",
+    "RET-02/step/1": "ecc7a9e3-1683-5909-8973-c9ed1ec6e5a8",
+    "RET-02/step/2": "5fffe83d-24d4-5d68-8e1c-88e81b4c06fa",
+    "RET-04/step/1": "29526677-31fa-5ac0-89ea-9202e840b2ed",
+    "RET-04/step/2": "1f75557c-4446-5da4-96dc-4c532b90aaae",
+    "RET-04/step/4": "da75713f-977c-5a92-bece-698f832b40ca",
+    "RET-04/step/5": "5734d2f2-59bc-5d07-b8bd-117a73028efa",
+    "RET-05/step/1": "2877caef-f59a-5a78-bc84-4e55b6d0b41c",
+    "RET-05/step/2": "402f17c5-0fc7-5755-85d6-3c4eeab9ef20",
+    "RET-05/step/3": "b8717d70-9069-5487-b4ae-88423595b5b4",
+    "RET-05/step/4": "3f0fb251-96d6-5315-a6d5-186449a71c7a",
+    "RET-05/step/5": "fc4fc54c-fb27-5971-8337-6fc2bee86c8c",
+    "RET-06/step/1": "3e7a171d-717a-5f70-809a-b6bfc0c3bc8c",
+    "RET-06/step/2": "f0226648-e760-51fa-b691-466660c28495",
+    "RET-06/step/3": "5b723fb1-ecce-5662-9ca3-54afc19df1d4",
+    "RET-06/step/4": "159f85a2-7f98-5de7-af85-cae28df447e1",
+    "RET-06/step/5": "e3e4ac34-fd79-5112-830e-0cfe0021809b",
+    "RET-07/step/1": "ab1e3bb5-454c-5517-a64e-c91bc974cb05",
+    "RET-07/step/2": "8496b6dc-7505-5663-8301-ba56baae8f47",
+    "RET-08/step/1": "be093221-0726-5548-be95-b2903712a534",
+    "RET-08/step/2": "5c628097-e357-5df3-be2b-67559bc8304f",
+    "RET-09/step/1": "6d5ddfdf-1f3b-51e5-8b5d-5193b5eb199e",
+    "RET-09/step/2": "f0427d5d-b9de-5dd9-9aa3-dc1d415ab8d2",
+    "RET-10/step/1": "b7f119eb-b275-5976-942f-aacfbe49ed29",
+    "RET-10/step/2": "d61f8d12-8fec-503b-b238-8431f31d69a8",
+    "RET-11/step/1": "0f002b10-d3d2-5be7-88bf-3dd023842439",
+    "RET-11/step/2": "c7cfa6be-84e6-5dce-be61-9b13916c02b6",
+    "RET-12/step/1": "42fbc552-ca97-5242-9f5a-d7b9de41e8b4",
+    "RET-12/step/2": "c8145adb-43fa-5cdc-8d84-fb382ad9009e",
+    "RET-13/step/1": "7ac7a10f-0f62-5a99-9cb8-9e69002307c6",
+    "RET-13/step/2": "2c0d663b-dba8-540e-b64a-1d1b6530950f",
+    "RET-13/step/3": "8e155675-6e7d-516f-beb4-e086f2a94454",
+    "TAX-01/step/1": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+    "TAX-01/step/2": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+    "TAX-01/step/3": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+    "TAX-02/step/1": "9e782c36-974e-5ffe-a627-e3ba3bd6bef2",
+    "TAX-03/step/1": "560f8f86-4f6b-5cb0-8089-8360cfdc151c",
+    "TAX-03/step/2": "ab4b0900-54ab-5338-8741-a6ed4de752d9",
+    "TAX-03/step/3": "9cd01109-169e-5b9f-b5f1-0f5830e473ad",
+    "TAX-03/step/4": "8f0a21b5-779d-5c13-8b7f-0cf3af242a41",
+    "TAX-04/step/2": "bc64bc8f-0b28-54c8-b701-991c4ed9d95b",
+    "TAX-04/step/3": "322a4bc4-0172-563a-a755-d43e2b82e75b",
+    "TAX-04/step/4": "04fb5181-4430-50a1-bb13-77b42c51166e",
+    "TAX-04/step/5": "52f8102f-f116-573b-a8e4-94d9e9375957",
+    "TAX-05/step/1": "a7fc3bac-09ec-5412-ba1c-641290470991",
+    "TAX-05/step/2": "beb14271-ade8-5af4-a8a6-ed0b59cf2307",
+    "TAX-05/step/3": "49a265f1-9ea0-5cca-bb67-13f9cd38c4af",
+    "TAX-05/step/4": "ad293316-9aba-57b8-89a7-e24f58c45956",
+    "TAX-07/step/1": "eadc947a-6c44-571f-8fcf-e8ecd12d4dd8",
+    "TAX-07/step/3": "82778f7a-7daa-5b7d-bdfb-2d8fba4f4132",
+    "TAX-08/step/1": "e8ebe197-a8bc-5238-8a8f-5ed1fbc5e6e4",
+    "TAX-09/step/2": "0ad862d2-f110-5400-80b5-3e3b5da2a168",
+    "TAX-09/step/3": "e478612d-d5c7-59c8-a287-654c83258c07",
+    "TAX-09/step/4": "a085b47e-da5c-5c2c-8ade-60c135c02bc5",
+    "PRC-01/step/3": "3645ef85-e51d-5adf-8daf-fb2ce19cbd4e",
+    "PRC-02/step/2": "7fb63bd2-c9e6-5f7c-aac7-202d5ded3067",
+    "PRC-03/step/2": "7d5118a0-a650-53eb-b1c8-a506f7da3896",
+    "PRC-03/step/3": "38256a1d-f6cb-5830-9a45-e7f38e19ce5f",
+    "PRC-04/step/2": "389eb0a6-c3c5-5e06-9609-8bf085aa2749",
+    "PRC-04/step/3": "55fa18d5-755b-568a-ac6e-9e8592aeeebe",
+    "PRC-05/step/1": "4b7f7359-8b79-57e5-bcd0-d5f0fe456eb9",
+    "PRC-05/step/2": "7ea7a8cb-783f-58c8-b8f6-715d9487df8b",
+    "PRC-06/step/1": "3ab2b9f7-6ea4-5ef0-8270-e013243dda66",
+    "STK-01/step/1": "cbc6e503-b37c-580a-aac6-caf118c08a2b",
+    "STK-01/step/2": "1aa0e8f6-3b10-58b8-b437-c2374c43b36f",
+    "STK-01/step/3": "30cf134e-3253-5208-870d-4e4c3dacb790",
+    "STK-02/step/2": "4e9e841d-91cc-57d1-9a3a-26f88056483a",
+    "STK-02/step/3": "a9faad92-47c4-5645-a04a-8c597e732087",
+    "STK-03/step/1": "fa321cbc-bb23-55fa-947d-4eaae0283349",
+    "STK-03/step/2": "930f0a83-f2d2-5c46-bd2c-06df25603cd8",
+    "STK-04/step/2": "83cf612e-9b32-5e70-90ab-6526b524f889",
+    "STK-04/step/3": "13fe13c8-4c55-513f-b705-481512e674ba",
+    "STK-05/step/3": "c5af535b-7868-5538-b152-db9e11b5ded1",
+    "STK-05/step/5": "990faf53-d2e3-5efe-845b-acaa705179f6",
+    "STK-06/step/1": "80eab96d-9dd8-5e6b-b137-36cb5476fcab",
+    "STK-06/step/2": "0a28f1fb-ca6d-5538-9a4e-325a2931b882",
+    "STK-06/step/3": "0a28f1fb-ca6d-5538-9a4e-325a2931b882",
+    "STK-06/step/4": "0044ff1a-62f7-5682-a188-6f40d01f1a03",
+    "STK-07/step/1": "81b4cf3d-a217-5c35-b09e-b70fca964547",
+    "STK-07/step/2": "0a66d9ee-f309-578d-85dd-45115b3c7ae5",
+    "STK-07/step/3": "f3e90f2b-5a41-53af-877a-03f6a58e2051",
+    "STK-07/step/4": "0976f873-3d75-53c9-a01f-9e36c310e82e",
+    "STK-07/step/5": "b9f2afcc-cc37-5165-98b2-7820c6534d8c",
+    "STK-08/step/3": "f75bebed-55bb-5202-b4ba-4812612aca6e",
+    "STK-09/step/1": "72738561-16ed-56e8-ad42-4d0e3c4a41d9",
+    "STK-09/step/2": "13a984b7-e0c0-5c63-9074-22b3289b4e66",
+    "STK-09/step/3": "170de528-fbe4-50d3-a478-54089b36de3a",
+    "CAT-01/step/1": "2e17d853-0d50-5d54-aa49-40210e4d5efd",
+    "CAT-01/step/2": "d9f12385-d2e8-54ec-9eef-b0dd69f96d52",
+    "CAT-01/step/3": "ddb254b0-d3ad-5404-b101-78ee6a7d0531",
+    "CAT-01/step/4": "f7776b07-1cb9-51a2-9b11-d7b268f4a981",
+    "CAT-02/step/1": "210ff2f8-9fcc-55a1-ae51-9d1854f3a632",
+    "CAT-02/step/2": "2a290fca-aa70-5011-8516-e7c5e22ed725",
+    "CAT-02/step/3": "47e06596-d0f1-58af-ac8d-02a8ab36e8ff",
+    "CAT-03/step/3": "17d9e9fe-e4ab-5ee9-bc37-26951d8401a5",
+    "CAT-03/step/4": "e759c2a3-fe78-5b4c-8ea7-fac8d6bf2b3e",
+    "CAT-04/step/1": "a651ef85-116c-5aa3-aee9-ae77d2b967ac",
+    "CAT-04/step/2": "ab665dc3-fc9d-58a0-8145-2e87479178ea",
+    "CAT-04/step/3": "ac68cd95-4bfb-577a-8246-531759467c3b",
+    "CAT-04/step/4": "9296821d-8eb0-50c3-ba3c-bbfd497549b2",
+    "CAT-04/step/5": "aa8e707d-edbb-5d22-9389-da52ceabd2e3",
+    "CAT-04/step/6": "7463380f-8c4a-5af2-bcc5-ef179f4bbe66",
+    "CAT-05/step/1": "eac2f44e-bab1-5d79-a75d-b1c0f916643f",
+    "CAT-05/step/2": "55e99d82-88bd-566b-975e-22481adcb557",
+    "CAT-05/step/3": "55e99d82-88bd-566b-975e-22481adcb557",
+    "CAT-06/step/1": "cdc5d865-2b42-5e71-a778-c7470dfb3a55",
+    "CAT-06/step/2": "aa73cb32-befe-56ac-849c-9f265720cab4",
+    "CAT-06/step/3": "aaf99211-7d58-5e93-8d6a-44d2ef18c1c4",
+    "CAT-06/step/4": "a8b4b36f-457c-5375-912b-dcf99243d2bf",
+    "CAT-06/step/5": "ab2e41b6-1126-5e4e-95a1-5f9a7427259e",
+    "CAT-07/step/1": "725bcd27-24bd-5e53-84f8-f77fa6a645c0",
+    "CAT-07/step/2": "b634f7ba-3bb4-54a3-8003-877a3148311f",
+    "CAT-07/step/3": "6c962d0e-7952-504e-a8c1-5e98e78f1884",
+    "CAT-07/step/4": "f380e04a-1f5d-5cfe-a172-7d77d461dc24",
+    "CAT-07/step/5": "2eb08376-e3f0-5a2c-927a-f98b9a6538db",
+    "CAT-08/step/1": "34edcee8-d36e-5929-8d6e-a75c282681c5",
+    "CAT-08/step/2": "0141152e-b4fc-54c9-83fe-9ae60e8e20e8",
+    "CAT-09/step/1": "b4f96a01-1c24-56be-833d-83615116d3a3",
+    "CAT-09/step/2": "f0b51300-a0af-5803-8a05-01c29aa9d0d2",
+    "CAT-09/step/3": "ad7497c1-93af-5d99-a8f5-558458fc83d1",
+    "CAT-09/step/4": "b39d165d-99ef-5728-ac71-cec17745aa41",
+    "CAT-10/step/1": "c1d62745-946a-5078-a36f-36469eae057d",
+    "CAT-10/step/2": "f6ceeb0b-1cc2-5224-81cb-20727c8b6483",
+    "CAT-10/step/3": "c60b9788-53b7-531f-8b76-5f13cce3e485",
+    "CAT-10/step/4": "f6ceeb0b-1cc2-5224-81cb-20727c8b6483",
+    "PUR-01/step/1": "08735771-7a91-5333-a459-9e141a5f1e42",
+    "PUR-02/step/1": "02c60f6c-1693-5391-bc27-2b21f423264c",
+    "PUR-02/step/3": "e76cf88e-16f5-5e8f-8b00-ab58f52d9b8e",
+    "PUR-03/step/1": "c854977f-6437-5b7c-b003-43e1fdd88cc8",
+    "PUR-03/step/2": "bc6b0259-7f4b-5976-99d4-bbac15fc4a35",
+    "PUR-03/step/3": "78e9753b-af40-5635-bfec-45c9d220733a",
+    "PUR-03/step/4": "81cdbfe3-0dde-50a0-ad8a-d17a24808bca",
+    "PUR-03/step/5": "4680ae7c-b659-54af-a583-20ca7fe4fba3",
+    "PUR-05/step/1": "3fe3e406-a435-55db-a16a-34dc0fae7d05",
+    "PUR-05/step/3": "25e55aa4-2fe8-551e-88d2-b9fb634217d4",
+    "PUR-06/step/1": "185b0f07-cfc5-5022-9495-e5337fe0aa60",
+    "PUR-06/step/2": "973d5f95-9855-5bc4-8283-648637c4aa96",
+    "PUR-06/step/3": "ff0848f1-9f82-585e-a767-d9d222b103f9",
+    "PUR-07/step/1": "4b034623-84c3-572a-aa87-0c0dfbbdd676",
+    "PUR-07/step/2": "26eae351-ce57-57ae-bd26-4ff3835545e8",
+    "PUR-07/step/3": "cc18e8f5-15d2-55f8-ad1d-c62805c14039",
+    "PUR-07/step/4": "7050ff05-9533-50fe-aa6a-d5d25ea4cc40",
+    "PUR-08/step/1": "bfebb1b4-761c-5066-9dbb-397520332529",
+    "PUR-08/step/2": "86c6b532-7a31-5c3e-99ff-70af5756a1ce",
+    "PUR-09/step/1": "56b7309c-c5c4-5a3e-ae20-5a97fb06b6a5",
+    "PUR-09/step/2": "53c5923c-ecba-5377-b394-6c04a2e1f2e6",
+    "PUR-09/step/3": "bfa6b6b2-f0b7-5307-aeac-d1b6d5fabc4e",
+    "PUR-10/step/1": "b950188e-c68a-51e7-bb21-bbc1b860c35d",
+    "PUR-10/step/2": "10805d3a-8c4c-5f57-934f-d2765b759baa",
+    "PUR-10/step/3": "fc9b0d4a-4867-5965-aa4a-690f42328b38",
+    "PUR-11/step/1": "b556cbea-84ec-5db6-a6d2-e30910e1ca98",
+    "PUR-11/step/2": "5061a41c-5334-5209-a05b-177db06e6345",
+    "PUR-12/step/1": "23126a1e-e1a5-53a9-a4da-639e1306fd87",
+    "PUR-12/step/3": "d2a3220b-bb33-5a84-a02f-7b68ef86ba64",
+    "PUR-13/step/1": "8dc1e8d7-1e63-565a-bc4f-847fdea401b6",
+    "PUR-13/step/3": "fbc3c323-3c0b-5e4c-9eb0-ccdcb6482f6c",
+    "PUR-14/step/1": "93e004b7-260f-5994-b259-7ea77241580b",
+    "PUR-15/step/1": "2e30bd94-9541-5c69-9e1b-403b62fd64f6",
+    "PUR-16/step/4": "9c3eff58-717b-5be1-bbd5-87a0bc936c74",
+    "PUR-16/step/6": "52b0b94b-64e4-588a-80ac-e51611f1c949",
+    "X-RESTAURANT-REHEARSAL/step/1": "5fea43f0-02f4-58e1-b042-97f8e563e1e5",
+    "X-RESTAURANT-REHEARSAL/step/2": "9b3657df-b2c6-5e79-994c-cc4b7286e9bc",
+    "X-RESTAURANT-REHEARSAL/step/3": "b7bec7d2-1091-5dd5-af2e-a9963284c77f",
+    "X-RESTAURANT-REHEARSAL/step/4": "b3a45d4f-e541-59cc-af86-9464d7fd7b7a",
+    "X-RESTAURANT-REHEARSAL/step/5": "fbc30b78-0c0e-5d1b-9c73-0243b5a9d6c9",
+    "X-RESTAURANT-REHEARSAL/step/6": "004548ef-032a-577d-ba0d-dfcec5cd403d",
+    "X-RESTAURANT-REHEARSAL/step/7": "71a9ad90-b69f-5d9e-b77b-4abe92c0dbfa",
+    "X-RESTAURANT-REHEARSAL/step/8": "71523ffb-65c4-558c-bd92-eaf0c397a170",
+    "X-RESTAURANT-REHEARSAL/step/9": "29ffd003-8a34-52d4-ab0d-9a721abae367",
+    "X-RESTAURANT-REHEARSAL/step/10": "51de28af-23c6-5713-a800-dc3a4324dceb",
+    "X-RESTAURANT-REHEARSAL/step/11": "b01fef26-e583-5409-8724-820559692814",
+    "X-RESTAURANT-REHEARSAL/step/12": "1c51f604-3f01-5cc2-afaf-c5478f5f5cc8",
+    "X-RESTAURANT-REHEARSAL/step/13": "f1a95050-923e-5a1f-850d-05eb5cb7e074",
+    "X-RESTAURANT-REHEARSAL/step/14": "ed802b73-678c-5586-a228-19223e3d986f",
+    "X-RESTAURANT-REHEARSAL/step/15": "70c5dc8f-fccc-537c-84ee-63f484b2ae7f",
+    "X-RESTAURANT-REHEARSAL/step/16": "a6fb8882-3782-5571-ac11-0872268d1a7f",
+    "X-RESTAURANT-REHEARSAL/step/17": "e133daed-8b98-5c14-a98b-a8811143d87e",
+    "X-RESTAURANT-REHEARSAL/step/18": "60518179-3a8a-5bb1-89b5-85be5084e10e",
+    "X-RESTAURANT-REHEARSAL/step/19": "bd192499-9af4-5865-9c93-e485231b39c4",
+    "X-RESTAURANT-REHEARSAL/step/20": "55a55841-290c-5d63-8e27-84e7816442c5",
+    "X-RESTAURANT-REHEARSAL/step/21": "9b3e67f2-b3cd-5b14-8f6d-64774291fbef",
+    "X-RESTAURANT-REHEARSAL/step/22": "9224b1ce-23ae-5c40-9673-3041a97e91a1",
+    "X-CLOTHING-REHEARSAL/step/2": "77f7f862-c822-5cb6-a2f6-1ff4ea1e5685",
+    "X-CLOTHING-REHEARSAL/step/3": "fe83f661-4b36-5f85-882c-61cc9098252b",
+    "X-CLOTHING-REHEARSAL/step/4": "64354061-2ddb-515b-94b2-00d36765678c",
+    "X-CLOTHING-REHEARSAL/step/5": "e0c274eb-7a42-543e-95da-2150b0314873",
+    "X-CLOTHING-REHEARSAL/step/6": "614b2767-ee2f-5112-8e69-e1c197e1ef84",
+    "X-CLOTHING-REHEARSAL/step/7": "6cb5a039-dbc3-5944-a75f-7b3a867cf1d8",
+    "X-CLOTHING-REHEARSAL/step/8": "bd42319a-754a-5cd1-886e-86ed62199712",
+    "X-CLOTHING-REHEARSAL/step/9": "42136b60-81c9-537e-a1ab-fe5fe87de429",
+    "X-SUPERMARKET-REHEARSAL/step/3": "28feec24-40d4-57c7-ad96-691e9c12704b",
+    "X-SUPERMARKET-REHEARSAL/step/4": "21ca9655-3f04-5c8c-9382-48ee95abae49",
+    "X-SUPERMARKET-REHEARSAL/step/5": "c20b432b-b563-5f10-ba31-59e89def8466",
+    "X-SUPERMARKET-REHEARSAL/step/7": "0c198884-c3a8-5fc0-8b08-3e2fbcf47c85",
+    "X-SUPERMARKET-REHEARSAL/step/8": "4a7ab880-b2cf-5208-a8b1-aa07f01eaf06",
+    "X-SUPERMARKET-REHEARSAL/step/9": "7555d593-a6e3-554f-a2a8-8148835cf8cd",
+    "X-SUPERMARKET-REHEARSAL/step/10": "6395cced-7ede-5af4-9df4-91b7fd137ef3",
+    "X-SUPERMARKET-REHEARSAL/step/11": "76c2c515-9f6c-5f24-a8e7-17829e5ee92f",
+    "X-PROCUREMENT-REHEARSAL/step/1": "9f140379-ef60-535f-87d2-0c560524ada4",
+    "X-PROCUREMENT-REHEARSAL/step/2": "683e586b-9c71-5e35-8ab4-741bf450e378",
+    "X-PROCUREMENT-REHEARSAL/step/3": "441353d0-7ddb-5e2c-a1fe-fe9a1ca6bcd9",
+    "X-PROCUREMENT-REHEARSAL/step/4": "81ca1234-f008-58b3-bc77-7235bfed9ef1",
+    "X-PROCUREMENT-REHEARSAL/step/5": "17b14019-9c1f-5b01-b69a-4654a9f7d869",
+    "X-PROCUREMENT-REHEARSAL/step/6": "864db340-5083-5049-a977-27094e3c2357",
+    "X-PROCUREMENT-REHEARSAL/step/7": "4983c547-4e09-5fdf-acfe-4f9210dd36a6",
+    "X-PROCUREMENT-REHEARSAL/step/8": "b89c9446-4c8d-5144-bae7-08c8bcffa07f",
+    "X-PROCUREMENT-REHEARSAL/step/9": "6d1b7f59-f1ae-53e7-a1e9-c7dd28e9700a",
+    "X-SETUP-OPENINGS/step/1": "872ac212-f479-5686-8992-bf5901d3dc98",
+    "X-SETUP-OPENINGS/step/2": "1995ca04-72fc-5ff2-9570-5d5ae7501802",
+    "X-SETUP-OPENINGS/step/3": "a18f3dcc-e4c8-576c-9266-b7aec3993020",
+    "X-SETUP-OPENINGS/step/4": "6709e41a-537b-5010-bfd8-b1ff74ad83f1",
+    "X-SETUP-OPENINGS/step/5": "937cb37c-2726-5262-b94b-e9e5543c2b08",
+    "X-SETUP-OPENINGS/step/6": "cc22f59a-1ed3-58fd-9e10-a84dd2521cfd",
+    "X-SETUP-OPENINGS/step/7": "466b14a4-b06c-5dd3-8ef7-a824a986edd5",
+    "X-COMMERCIAL-GRANTS/step/1": "5c0cd9a5-e305-5f1b-98f9-1dd1cf34a964",
+    "X-COMMERCIAL-GRANTS/step/2": "76536671-b138-5676-9c16-8d3cff5c3f1d",
+    "X-COMMERCIAL-GRANTS/step/3": "cdfa50d8-241e-5cae-b243-347b226bc244",
+    "X-COMMERCIAL-GRANTS/step/4": "2b1cb0f2-9fc1-52d3-b282-6af6517ef941",
+    "X-COMMERCIAL-GRANTS/step/5": "f5acb1cf-354a-57db-8b43-435d9a111a21",
+    "X-COMMERCIAL-GRANTS/step/6": "eaa78bb5-e0cd-5143-b452-eaadff013a97",
+    "X-COMMERCIAL-GRANTS/step/7": "cb6946fa-5dec-5a44-8194-455c23ffefde",
+    "X-ALERT-REPORT-SCOPE/step/1": "5836ca2c-a226-57df-bcf7-236012f73e08",
+    "X-ALERT-REPORT-SCOPE/step/2": "ec930f5b-aecb-52b5-85d0-cd1985e2de76",
+    "X-ALERT-REPORT-SCOPE/step/3": "7570ba28-0534-59c8-9863-64f8d706b348",
+    "X-ALERT-REPORT-SCOPE/step/4": "15b580f4-a8e4-5f82-bb25-8bde372a6471",
+    "X-ALERT-REPORT-SCOPE/step/5": "f41ef8c0-27f2-5ecd-b4da-e2a8115572a6",
+    "X-PROCUREMENT-PLANNING/step/1": "c13c977c-103a-5eb1-a245-649e4e06973b",
+    "X-PROCUREMENT-PLANNING/step/2": "3703d394-5cd2-5fd9-bffe-0535c83a6df6",
+    "X-PROCUREMENT-PLANNING/step/3": "3a34eb80-6f64-5499-895e-f3962e7cfafd",
+    "X-PROCUREMENT-PLANNING/step/4": "cf7ecf8e-b889-5854-8bb5-8bc94d262b27",
+    "X-SUPPLIER-ADVANCE-OVERPAY/step/1": "926c4752-0008-5639-ae68-f23d3c5dcdc9",
+    "X-SUPPLIER-ADVANCE-OVERPAY/step/2": "fd728cb8-fd08-575a-b699-9a2ab1af4f1c",
+    "X-SUPPLIER-ADVANCE-OVERPAY/step/3": "4a3bebec-3a72-5990-ac2d-501c52717117",
+    "X-RECEIPT-CORRECTION/step/1": "874e2791-df48-5157-bf02-70fa9ac89d75",
+    "X-RECEIPT-CORRECTION/step/2": "9f643d63-368c-5570-89ab-22a2c42148c8",
+    "X-RECEIPT-CORRECTION/step/3": "9537c40d-ea7b-5ef9-9c3b-5a5453e33048",
+    "X-EXACT-SCALARS/step/1": "26903a11-7918-5046-ab02-7b5944eb97f4",
+    "X-EXACT-SCALARS/step/3": "141ea151-3222-558a-92b6-aaa6fe42def7",
+    "X-RECEIPT-PRINT/step/1": "e87dcc08-2cc1-5bbe-9c13-e2a4013b8731",
+    "X-RECEIPT-PRINT/step/2": "efa5a31f-0fe3-525c-86d8-f3b80b099b0d",
+    "X-RECEIPT-PRINT/step/6": "592c0f57-d903-56cf-9609-25231a841534",
+    "X-BUSINESS-DAY/step/1": "3969b5aa-2de9-578d-81c6-67bd44b7b69c",
+    "X-BUSINESS-DAY/step/2": "8703172a-cb0a-54c5-8cc9-0a762e17c018",
+    "X-CAFE-MODIFIERS-HOLD/step/1": "4562acac-b112-5df4-96db-df2a2bf42b79",
+    "X-CAFE-MODIFIERS-HOLD/step/2": "8b40fa2c-c779-5831-a004-cf0a9959173f",
+    "X-CAFE-MODIFIERS-HOLD/step/3": "d4ead57c-1d20-5608-bd38-5e7ca90a3794",
+    "X-CAFE-MODIFIERS-HOLD/step/4": "db49538a-87b7-51a4-820a-691c7540783c",
+    "X-CAFE-MODIFIERS-HOLD/step/5": "3aca70dc-286c-5787-bb29-43ba48c5aefb",
+    "X-CAFE-MODIFIERS-HOLD/step/6": "65e97eb5-8087-50ae-92e9-a567aaad7bee",
+    "X-CAFE-MODIFIERS-HOLD/step/7": "215aa6eb-64c8-5d22-bccb-23edafcc977c",
+    "X-NONSTOCK-SERVICE/step/1": "af4bb37a-f0c9-540c-8767-e463d9a9f807",
+    "X-NONSTOCK-SERVICE/step/2": "fe7b034b-0d7d-51c7-8f17-32cec87c3443",
+    "X-NONSTOCK-SERVICE/step/3": "4bc2daa5-f176-58c5-a4e6-2c9d38703ba9",
+    "X-NONSTOCK-SERVICE/step/4": "46b7968c-51ed-5789-b6f7-dbb562f96e50",
+    "X-NONSTOCK-SERVICE/step/5": "b3a44d37-c232-5f9c-b984-da003441bdc4",
+    "X-OFFLINE-SOAK/step/3": "400c08bc-a84e-5de6-a0ee-3f406d304b2d",
+    "X-PAYMENT-CONCURRENCY/step/2": "3f3c4ea6-621d-5aaa-a37c-ba3a91b6bf83",
+    "X-ORIGINAL-TENDER-REFUNDS/step/1": "a837d802-38c3-53da-8a84-8bad0b1fcbe3",
+    "X-ORIGINAL-TENDER-REFUNDS/step/2": "52fb061b-5d28-5129-8954-1fe1634c49a1",
+    "X-ORIGINAL-TENDER-REFUNDS/step/3": "20917101-24da-5822-8583-ada61f0d4e96",
+    "X-ORIGINAL-TENDER-REFUNDS/step/4": "424312aa-d5bb-51dd-8a62-7c8e3903e878",
+    "X-ORIGINAL-TENDER-REFUNDS/step/5": "80e5c0db-6666-5303-a8e2-2dbe0c29f128",
+    "X-ORIGINAL-TENDER-REFUNDS/step/6": "573a17a1-6956-56f1-9f01-bfc4f103c94a",
+    "X-ORIGINAL-TENDER-REFUNDS/step/7": "e8719ed5-1bb8-5f16-8bce-26888244a6b2",
+    "X-WEIGHTED-PARTIAL-RETURN/step/1": "bccd1cf3-ce36-50a0-b48a-5045dd55172f",
+    "X-WEIGHTED-PARTIAL-RETURN/step/2": "70805601-d69d-5fdb-836e-e98eae0ba4c3",
+    "X-WEIGHTED-PARTIAL-RETURN/step/3": "cbc859da-7f90-595e-b4c7-6186ddfd3f76",
+    "X-WEIGHTED-PARTIAL-RETURN/step/4": "717630d8-ac75-5d37-aed2-d85037f5e843"
+  },
+  "ordered_alias_ids": {
+    "CASH-01": {
+      "L1": "a5a980e3-12bb-506d-96fd-000000000001",
+      "L2": "a5a980e3-12bb-506d-96fd-000000000002",
+      "L3": "a5a980e3-12bb-506d-96fd-000000000003",
+      "RULE-A": "a5a980e3-12bb-506d-96fd-0000000003e9",
+      "RULE-B": "a5a980e3-12bb-506d-96fd-0000000003ea"
+    },
+    "CASH-02": {
+      "L1": "15afafde-f403-5533-8a63-000000000001",
+      "L2": "15afafde-f403-5533-8a63-000000000002",
+      "L3": "15afafde-f403-5533-8a63-000000000003",
+      "RULE-A": "15afafde-f403-5533-8a63-0000000003e9",
+      "RULE-B": "15afafde-f403-5533-8a63-0000000003ea"
+    },
+    "CASH-03": {
+      "L1": "3b86d523-86da-5915-bc4c-000000000001",
+      "L2": "3b86d523-86da-5915-bc4c-000000000002",
+      "L3": "3b86d523-86da-5915-bc4c-000000000003",
+      "RULE-A": "3b86d523-86da-5915-bc4c-0000000003e9",
+      "RULE-B": "3b86d523-86da-5915-bc4c-0000000003ea"
+    },
+    "CASH-04": {
+      "L1": "f35e6bae-f09e-5b1e-8a70-000000000001",
+      "L2": "f35e6bae-f09e-5b1e-8a70-000000000002",
+      "L3": "f35e6bae-f09e-5b1e-8a70-000000000003",
+      "RULE-A": "f35e6bae-f09e-5b1e-8a70-0000000003e9",
+      "RULE-B": "f35e6bae-f09e-5b1e-8a70-0000000003ea"
+    },
+    "CASH-05": {
+      "L1": "0c2b0751-0228-5eb7-ba38-000000000001",
+      "L2": "0c2b0751-0228-5eb7-ba38-000000000002",
+      "L3": "0c2b0751-0228-5eb7-ba38-000000000003",
+      "RULE-A": "0c2b0751-0228-5eb7-ba38-0000000003e9",
+      "RULE-B": "0c2b0751-0228-5eb7-ba38-0000000003ea"
+    },
+    "CASH-06": {
+      "L1": "1e0fa3ef-4149-56f1-91fb-000000000001",
+      "L2": "1e0fa3ef-4149-56f1-91fb-000000000002",
+      "L3": "1e0fa3ef-4149-56f1-91fb-000000000003",
+      "RULE-A": "1e0fa3ef-4149-56f1-91fb-0000000003e9",
+      "RULE-B": "1e0fa3ef-4149-56f1-91fb-0000000003ea"
+    },
+    "CASH-07": {
+      "L1": "c57c1f00-825a-5205-88e0-000000000001",
+      "L2": "c57c1f00-825a-5205-88e0-000000000002",
+      "L3": "c57c1f00-825a-5205-88e0-000000000003",
+      "RULE-A": "c57c1f00-825a-5205-88e0-0000000003e9",
+      "RULE-B": "c57c1f00-825a-5205-88e0-0000000003ea"
+    },
+    "CASH-08": {
+      "L1": "1666ac7a-4224-53fe-8357-000000000001",
+      "L2": "1666ac7a-4224-53fe-8357-000000000002",
+      "L3": "1666ac7a-4224-53fe-8357-000000000003",
+      "RULE-A": "1666ac7a-4224-53fe-8357-0000000003e9",
+      "RULE-B": "1666ac7a-4224-53fe-8357-0000000003ea"
+    },
+    "CASH-09": {
+      "L1": "9c1f04c7-c44a-5ed4-bd5e-000000000001",
+      "L2": "9c1f04c7-c44a-5ed4-bd5e-000000000002",
+      "L3": "9c1f04c7-c44a-5ed4-bd5e-000000000003",
+      "RULE-A": "9c1f04c7-c44a-5ed4-bd5e-0000000003e9",
+      "RULE-B": "9c1f04c7-c44a-5ed4-bd5e-0000000003ea"
+    },
+    "CASH-10": {
+      "L1": "4c654946-b98c-5061-b297-000000000001",
+      "L2": "4c654946-b98c-5061-b297-000000000002",
+      "L3": "4c654946-b98c-5061-b297-000000000003",
+      "RULE-A": "4c654946-b98c-5061-b297-0000000003e9",
+      "RULE-B": "4c654946-b98c-5061-b297-0000000003ea"
+    },
+    "CASH-11": {
+      "L1": "71b2cc68-9fb4-55bc-8740-000000000001",
+      "L2": "71b2cc68-9fb4-55bc-8740-000000000002",
+      "L3": "71b2cc68-9fb4-55bc-8740-000000000003",
+      "RULE-A": "71b2cc68-9fb4-55bc-8740-0000000003e9",
+      "RULE-B": "71b2cc68-9fb4-55bc-8740-0000000003ea"
+    },
+    "CASH-12": {
+      "L1": "9c76bdf7-1b10-5cb7-9f5f-000000000001",
+      "L2": "9c76bdf7-1b10-5cb7-9f5f-000000000002",
+      "L3": "9c76bdf7-1b10-5cb7-9f5f-000000000003",
+      "RULE-A": "9c76bdf7-1b10-5cb7-9f5f-0000000003e9",
+      "RULE-B": "9c76bdf7-1b10-5cb7-9f5f-0000000003ea"
+    },
+    "OWN-01": {
+      "L1": "ebe13bb4-ecf3-5cba-94f3-000000000001",
+      "L2": "ebe13bb4-ecf3-5cba-94f3-000000000002",
+      "L3": "ebe13bb4-ecf3-5cba-94f3-000000000003",
+      "RULE-A": "ebe13bb4-ecf3-5cba-94f3-0000000003e9",
+      "RULE-B": "ebe13bb4-ecf3-5cba-94f3-0000000003ea"
+    },
+    "OWN-02": {
+      "L1": "afa2a2d9-82d7-5ed8-b8b8-000000000001",
+      "L2": "afa2a2d9-82d7-5ed8-b8b8-000000000002",
+      "L3": "afa2a2d9-82d7-5ed8-b8b8-000000000003",
+      "RULE-A": "afa2a2d9-82d7-5ed8-b8b8-0000000003e9",
+      "RULE-B": "afa2a2d9-82d7-5ed8-b8b8-0000000003ea"
+    },
+    "OWN-03": {
+      "L1": "4aaad6ac-a10a-58b2-9a5e-000000000001",
+      "L2": "4aaad6ac-a10a-58b2-9a5e-000000000002",
+      "L3": "4aaad6ac-a10a-58b2-9a5e-000000000003",
+      "RULE-A": "4aaad6ac-a10a-58b2-9a5e-0000000003e9",
+      "RULE-B": "4aaad6ac-a10a-58b2-9a5e-0000000003ea"
+    },
+    "OWN-04": {
+      "L1": "1addfd27-0f8c-5c17-8d64-000000000001",
+      "L2": "1addfd27-0f8c-5c17-8d64-000000000002",
+      "L3": "1addfd27-0f8c-5c17-8d64-000000000003",
+      "RULE-A": "1addfd27-0f8c-5c17-8d64-0000000003e9",
+      "RULE-B": "1addfd27-0f8c-5c17-8d64-0000000003ea"
+    },
+    "OWN-05": {
+      "L1": "e1886475-f47e-52ae-bd11-000000000001",
+      "L2": "e1886475-f47e-52ae-bd11-000000000002",
+      "L3": "e1886475-f47e-52ae-bd11-000000000003",
+      "RULE-A": "e1886475-f47e-52ae-bd11-0000000003e9",
+      "RULE-B": "e1886475-f47e-52ae-bd11-0000000003ea"
+    },
+    "OWN-06": {
+      "L1": "63050bcd-24e0-5d43-bb50-000000000001",
+      "L2": "63050bcd-24e0-5d43-bb50-000000000002",
+      "L3": "63050bcd-24e0-5d43-bb50-000000000003",
+      "RULE-A": "63050bcd-24e0-5d43-bb50-0000000003e9",
+      "RULE-B": "63050bcd-24e0-5d43-bb50-0000000003ea"
+    },
+    "OWN-07": {
+      "L1": "bd1aa827-970e-599f-99ac-000000000001",
+      "L2": "bd1aa827-970e-599f-99ac-000000000002",
+      "L3": "bd1aa827-970e-599f-99ac-000000000003",
+      "RULE-A": "bd1aa827-970e-599f-99ac-0000000003e9",
+      "RULE-B": "bd1aa827-970e-599f-99ac-0000000003ea"
+    },
+    "OWN-08": {
+      "L1": "2a46bbc6-9b0c-525b-a610-000000000001",
+      "L2": "2a46bbc6-9b0c-525b-a610-000000000002",
+      "L3": "2a46bbc6-9b0c-525b-a610-000000000003",
+      "RULE-A": "2a46bbc6-9b0c-525b-a610-0000000003e9",
+      "RULE-B": "2a46bbc6-9b0c-525b-a610-0000000003ea"
+    },
+    "OWN-09": {
+      "L1": "2b1f6aaa-a333-5d19-aea9-000000000001",
+      "L2": "2b1f6aaa-a333-5d19-aea9-000000000002",
+      "L3": "2b1f6aaa-a333-5d19-aea9-000000000003",
+      "RULE-A": "2b1f6aaa-a333-5d19-aea9-0000000003e9",
+      "RULE-B": "2b1f6aaa-a333-5d19-aea9-0000000003ea"
+    },
+    "OWN-10": {
+      "L1": "fd6ef98c-7d16-5891-93bd-000000000001",
+      "L2": "fd6ef98c-7d16-5891-93bd-000000000002",
+      "L3": "fd6ef98c-7d16-5891-93bd-000000000003",
+      "RULE-A": "fd6ef98c-7d16-5891-93bd-0000000003e9",
+      "RULE-B": "fd6ef98c-7d16-5891-93bd-0000000003ea"
+    },
+    "OWN-11": {
+      "L1": "02cd6cc1-f71c-583f-b45a-000000000001",
+      "L2": "02cd6cc1-f71c-583f-b45a-000000000002",
+      "L3": "02cd6cc1-f71c-583f-b45a-000000000003",
+      "RULE-A": "02cd6cc1-f71c-583f-b45a-0000000003e9",
+      "RULE-B": "02cd6cc1-f71c-583f-b45a-0000000003ea"
+    },
+    "KIT-01": {
+      "L1": "d10b8e71-3443-5266-a810-000000000001",
+      "L2": "d10b8e71-3443-5266-a810-000000000002",
+      "L3": "d10b8e71-3443-5266-a810-000000000003",
+      "RULE-A": "d10b8e71-3443-5266-a810-0000000003e9",
+      "RULE-B": "d10b8e71-3443-5266-a810-0000000003ea"
+    },
+    "KIT-02": {
+      "L1": "51614443-e42a-5ee4-a731-000000000001",
+      "L2": "51614443-e42a-5ee4-a731-000000000002",
+      "L3": "51614443-e42a-5ee4-a731-000000000003",
+      "RULE-A": "51614443-e42a-5ee4-a731-0000000003e9",
+      "RULE-B": "51614443-e42a-5ee4-a731-0000000003ea"
+    },
+    "KIT-03": {
+      "L1": "df0571be-9cb9-5c92-b1a6-000000000001",
+      "L2": "df0571be-9cb9-5c92-b1a6-000000000002",
+      "L3": "df0571be-9cb9-5c92-b1a6-000000000003",
+      "RULE-A": "df0571be-9cb9-5c92-b1a6-0000000003e9",
+      "RULE-B": "df0571be-9cb9-5c92-b1a6-0000000003ea"
+    },
+    "KIT-04": {
+      "L1": "9ab4e6b1-cc15-5256-a74e-000000000001",
+      "L2": "9ab4e6b1-cc15-5256-a74e-000000000002",
+      "L3": "9ab4e6b1-cc15-5256-a74e-000000000003",
+      "RULE-A": "9ab4e6b1-cc15-5256-a74e-0000000003e9",
+      "RULE-B": "9ab4e6b1-cc15-5256-a74e-0000000003ea"
+    },
+    "KIT-05": {
+      "L1": "0983025b-c92a-5557-b8f0-000000000001",
+      "L2": "0983025b-c92a-5557-b8f0-000000000002",
+      "L3": "0983025b-c92a-5557-b8f0-000000000003",
+      "RULE-A": "0983025b-c92a-5557-b8f0-0000000003e9",
+      "RULE-B": "0983025b-c92a-5557-b8f0-0000000003ea"
+    },
+    "KIT-06": {
+      "L1": "d6197952-c61a-54f7-87a3-000000000001",
+      "L2": "d6197952-c61a-54f7-87a3-000000000002",
+      "L3": "d6197952-c61a-54f7-87a3-000000000003",
+      "RULE-A": "d6197952-c61a-54f7-87a3-0000000003e9",
+      "RULE-B": "d6197952-c61a-54f7-87a3-0000000003ea"
+    },
+    "KIT-07": {
+      "L1": "e96a0764-1154-5b19-89ce-000000000001",
+      "L2": "e96a0764-1154-5b19-89ce-000000000002",
+      "L3": "e96a0764-1154-5b19-89ce-000000000003",
+      "RULE-A": "e96a0764-1154-5b19-89ce-0000000003e9",
+      "RULE-B": "e96a0764-1154-5b19-89ce-0000000003ea"
+    },
+    "KIT-08": {
+      "L1": "43855979-bdb4-545c-80ac-000000000001",
+      "L2": "43855979-bdb4-545c-80ac-000000000002",
+      "L3": "43855979-bdb4-545c-80ac-000000000003",
+      "RULE-A": "43855979-bdb4-545c-80ac-0000000003e9",
+      "RULE-B": "43855979-bdb4-545c-80ac-0000000003ea"
+    },
+    "KIT-09": {
+      "L1": "f5fb036e-7619-542f-be74-000000000001",
+      "L2": "f5fb036e-7619-542f-be74-000000000002",
+      "L3": "f5fb036e-7619-542f-be74-000000000003",
+      "RULE-A": "f5fb036e-7619-542f-be74-0000000003e9",
+      "RULE-B": "f5fb036e-7619-542f-be74-0000000003ea"
+    },
+    "KIT-10": {
+      "L1": "4d739961-eca1-5248-8ec6-000000000001",
+      "L2": "4d739961-eca1-5248-8ec6-000000000002",
+      "L3": "4d739961-eca1-5248-8ec6-000000000003",
+      "RULE-A": "4d739961-eca1-5248-8ec6-0000000003e9",
+      "RULE-B": "4d739961-eca1-5248-8ec6-0000000003ea"
+    },
+    "KIT-11": {
+      "L1": "cc25fd2a-494e-5f36-b668-000000000001",
+      "L2": "cc25fd2a-494e-5f36-b668-000000000002",
+      "L3": "cc25fd2a-494e-5f36-b668-000000000003",
+      "RULE-A": "cc25fd2a-494e-5f36-b668-0000000003e9",
+      "RULE-B": "cc25fd2a-494e-5f36-b668-0000000003ea"
+    },
+    "KIT-12": {
+      "L1": "90a0f021-5e1d-5748-a55f-000000000001",
+      "L2": "90a0f021-5e1d-5748-a55f-000000000002",
+      "L3": "90a0f021-5e1d-5748-a55f-000000000003",
+      "RULE-A": "90a0f021-5e1d-5748-a55f-0000000003e9",
+      "RULE-B": "90a0f021-5e1d-5748-a55f-0000000003ea"
+    },
+    "KIT-13": {
+      "L1": "c3640dc5-1cae-5bf7-bbb4-000000000001",
+      "L2": "c3640dc5-1cae-5bf7-bbb4-000000000002",
+      "L3": "c3640dc5-1cae-5bf7-bbb4-000000000003",
+      "RULE-A": "c3640dc5-1cae-5bf7-bbb4-0000000003e9",
+      "RULE-B": "c3640dc5-1cae-5bf7-bbb4-0000000003ea"
+    },
+    "KIT-14": {
+      "L1": "09efcc3c-4108-5d6f-be34-000000000001",
+      "L2": "09efcc3c-4108-5d6f-be34-000000000002",
+      "L3": "09efcc3c-4108-5d6f-be34-000000000003",
+      "RULE-A": "09efcc3c-4108-5d6f-be34-0000000003e9",
+      "RULE-B": "09efcc3c-4108-5d6f-be34-0000000003ea"
+    },
+    "KIT-15": {
+      "L1": "699e73b6-f1c4-594d-bf7c-000000000001",
+      "L2": "699e73b6-f1c4-594d-bf7c-000000000002",
+      "L3": "699e73b6-f1c4-594d-bf7c-000000000003",
+      "RULE-A": "699e73b6-f1c4-594d-bf7c-0000000003e9",
+      "RULE-B": "699e73b6-f1c4-594d-bf7c-0000000003ea"
+    },
+    "PAY-01": {
+      "L1": "cad7cf16-bf0d-57a6-918c-000000000001",
+      "L2": "cad7cf16-bf0d-57a6-918c-000000000002",
+      "L3": "cad7cf16-bf0d-57a6-918c-000000000003",
+      "RULE-A": "cad7cf16-bf0d-57a6-918c-0000000003e9",
+      "RULE-B": "cad7cf16-bf0d-57a6-918c-0000000003ea"
+    },
+    "PAY-02": {
+      "L1": "3f27a87d-9b0d-5c1f-a39b-000000000001",
+      "L2": "3f27a87d-9b0d-5c1f-a39b-000000000002",
+      "L3": "3f27a87d-9b0d-5c1f-a39b-000000000003",
+      "RULE-A": "3f27a87d-9b0d-5c1f-a39b-0000000003e9",
+      "RULE-B": "3f27a87d-9b0d-5c1f-a39b-0000000003ea"
+    },
+    "PAY-03": {
+      "L1": "87df039a-5b2b-508c-a79f-000000000001",
+      "L2": "87df039a-5b2b-508c-a79f-000000000002",
+      "L3": "87df039a-5b2b-508c-a79f-000000000003",
+      "RULE-A": "87df039a-5b2b-508c-a79f-0000000003e9",
+      "RULE-B": "87df039a-5b2b-508c-a79f-0000000003ea"
+    },
+    "PAY-04": {
+      "L1": "25af3b28-fff2-54b1-bf5c-000000000001",
+      "L2": "25af3b28-fff2-54b1-bf5c-000000000002",
+      "L3": "25af3b28-fff2-54b1-bf5c-000000000003",
+      "RULE-A": "25af3b28-fff2-54b1-bf5c-0000000003e9",
+      "RULE-B": "25af3b28-fff2-54b1-bf5c-0000000003ea"
+    },
+    "PAY-05": {
+      "L1": "1acafcc8-7b7a-5068-90ca-000000000001",
+      "L2": "1acafcc8-7b7a-5068-90ca-000000000002",
+      "L3": "1acafcc8-7b7a-5068-90ca-000000000003",
+      "RULE-A": "1acafcc8-7b7a-5068-90ca-0000000003e9",
+      "RULE-B": "1acafcc8-7b7a-5068-90ca-0000000003ea"
+    },
+    "PAY-06": {
+      "L1": "4748edfd-289f-5cea-bb35-000000000001",
+      "L2": "4748edfd-289f-5cea-bb35-000000000002",
+      "L3": "4748edfd-289f-5cea-bb35-000000000003",
+      "RULE-A": "4748edfd-289f-5cea-bb35-0000000003e9",
+      "RULE-B": "4748edfd-289f-5cea-bb35-0000000003ea"
+    },
+    "PAY-07": {
+      "L1": "6b88e4ec-9ab1-5b75-9457-000000000001",
+      "L2": "6b88e4ec-9ab1-5b75-9457-000000000002",
+      "L3": "6b88e4ec-9ab1-5b75-9457-000000000003",
+      "RULE-A": "6b88e4ec-9ab1-5b75-9457-0000000003e9",
+      "RULE-B": "6b88e4ec-9ab1-5b75-9457-0000000003ea"
+    },
+    "PAY-08": {
+      "L1": "11bf1104-7f12-5b9d-9788-000000000001",
+      "L2": "11bf1104-7f12-5b9d-9788-000000000002",
+      "L3": "11bf1104-7f12-5b9d-9788-000000000003",
+      "RULE-A": "11bf1104-7f12-5b9d-9788-0000000003e9",
+      "RULE-B": "11bf1104-7f12-5b9d-9788-0000000003ea"
+    },
+    "PAY-09": {
+      "L1": "6df56a54-ab04-55ed-aeb6-000000000001",
+      "L2": "6df56a54-ab04-55ed-aeb6-000000000002",
+      "L3": "6df56a54-ab04-55ed-aeb6-000000000003",
+      "RULE-A": "6df56a54-ab04-55ed-aeb6-0000000003e9",
+      "RULE-B": "6df56a54-ab04-55ed-aeb6-0000000003ea"
+    },
+    "PAY-10": {
+      "L1": "794659ee-c8a2-5e8d-b0ee-000000000001",
+      "L2": "794659ee-c8a2-5e8d-b0ee-000000000002",
+      "L3": "794659ee-c8a2-5e8d-b0ee-000000000003",
+      "RULE-A": "794659ee-c8a2-5e8d-b0ee-0000000003e9",
+      "RULE-B": "794659ee-c8a2-5e8d-b0ee-0000000003ea"
+    },
+    "PAY-11": {
+      "L1": "afec9eaf-8bd0-59ab-b766-000000000001",
+      "L2": "afec9eaf-8bd0-59ab-b766-000000000002",
+      "L3": "afec9eaf-8bd0-59ab-b766-000000000003",
+      "RULE-A": "afec9eaf-8bd0-59ab-b766-0000000003e9",
+      "RULE-B": "afec9eaf-8bd0-59ab-b766-0000000003ea"
+    },
+    "PAY-12": {
+      "L1": "e32639a2-1315-5d81-b41e-000000000001",
+      "L2": "e32639a2-1315-5d81-b41e-000000000002",
+      "L3": "e32639a2-1315-5d81-b41e-000000000003",
+      "RULE-A": "e32639a2-1315-5d81-b41e-0000000003e9",
+      "RULE-B": "e32639a2-1315-5d81-b41e-0000000003ea"
+    },
+    "PAY-13": {
+      "L1": "67b44bf3-49ce-5eba-99b5-000000000001",
+      "L2": "67b44bf3-49ce-5eba-99b5-000000000002",
+      "L3": "67b44bf3-49ce-5eba-99b5-000000000003",
+      "RULE-A": "67b44bf3-49ce-5eba-99b5-0000000003e9",
+      "RULE-B": "67b44bf3-49ce-5eba-99b5-0000000003ea"
+    },
+    "PAY-14": {
+      "L1": "5ede3998-9c2c-5ded-a7b2-000000000001",
+      "L2": "5ede3998-9c2c-5ded-a7b2-000000000002",
+      "L3": "5ede3998-9c2c-5ded-a7b2-000000000003",
+      "RULE-A": "5ede3998-9c2c-5ded-a7b2-0000000003e9",
+      "RULE-B": "5ede3998-9c2c-5ded-a7b2-0000000003ea"
+    },
+    "RET-01": {
+      "L1": "07c5609e-a6a7-5e02-98de-000000000001",
+      "L2": "07c5609e-a6a7-5e02-98de-000000000002",
+      "L3": "07c5609e-a6a7-5e02-98de-000000000003",
+      "RULE-A": "07c5609e-a6a7-5e02-98de-0000000003e9",
+      "RULE-B": "07c5609e-a6a7-5e02-98de-0000000003ea"
+    },
+    "RET-02": {
+      "L1": "dafd8db4-1f3e-56a5-ab7e-000000000001",
+      "L2": "dafd8db4-1f3e-56a5-ab7e-000000000002",
+      "L3": "dafd8db4-1f3e-56a5-ab7e-000000000003",
+      "RULE-A": "dafd8db4-1f3e-56a5-ab7e-0000000003e9",
+      "RULE-B": "dafd8db4-1f3e-56a5-ab7e-0000000003ea"
+    },
+    "RET-03": {
+      "L1": "7b71622a-09f8-5b62-b4ec-000000000001",
+      "L2": "7b71622a-09f8-5b62-b4ec-000000000002",
+      "L3": "7b71622a-09f8-5b62-b4ec-000000000003",
+      "RULE-A": "7b71622a-09f8-5b62-b4ec-0000000003e9",
+      "RULE-B": "7b71622a-09f8-5b62-b4ec-0000000003ea"
+    },
+    "RET-04": {
+      "L1": "3657b14c-7586-5e46-805d-000000000001",
+      "L2": "3657b14c-7586-5e46-805d-000000000002",
+      "L3": "3657b14c-7586-5e46-805d-000000000003",
+      "RULE-A": "3657b14c-7586-5e46-805d-0000000003e9",
+      "RULE-B": "3657b14c-7586-5e46-805d-0000000003ea"
+    },
+    "RET-05": {
+      "L1": "adcc0bd0-0cef-586e-abff-000000000001",
+      "L2": "adcc0bd0-0cef-586e-abff-000000000002",
+      "L3": "adcc0bd0-0cef-586e-abff-000000000003",
+      "RULE-A": "adcc0bd0-0cef-586e-abff-0000000003e9",
+      "RULE-B": "adcc0bd0-0cef-586e-abff-0000000003ea"
+    },
+    "RET-06": {
+      "L1": "547226cc-d982-551a-8ed3-000000000001",
+      "L2": "547226cc-d982-551a-8ed3-000000000002",
+      "L3": "547226cc-d982-551a-8ed3-000000000003",
+      "RULE-A": "547226cc-d982-551a-8ed3-0000000003e9",
+      "RULE-B": "547226cc-d982-551a-8ed3-0000000003ea"
+    },
+    "RET-07": {
+      "L1": "91f68568-1faa-575d-ac9d-000000000001",
+      "L2": "91f68568-1faa-575d-ac9d-000000000002",
+      "L3": "91f68568-1faa-575d-ac9d-000000000003",
+      "RULE-A": "91f68568-1faa-575d-ac9d-0000000003e9",
+      "RULE-B": "91f68568-1faa-575d-ac9d-0000000003ea"
+    },
+    "RET-08": {
+      "L1": "59317374-520c-558c-aa22-000000000001",
+      "L2": "59317374-520c-558c-aa22-000000000002",
+      "L3": "59317374-520c-558c-aa22-000000000003",
+      "RULE-A": "59317374-520c-558c-aa22-0000000003e9",
+      "RULE-B": "59317374-520c-558c-aa22-0000000003ea"
+    },
+    "RET-09": {
+      "L1": "fe8caae8-6014-5925-9deb-000000000001",
+      "L2": "fe8caae8-6014-5925-9deb-000000000002",
+      "L3": "fe8caae8-6014-5925-9deb-000000000003",
+      "RULE-A": "fe8caae8-6014-5925-9deb-0000000003e9",
+      "RULE-B": "fe8caae8-6014-5925-9deb-0000000003ea"
+    },
+    "RET-10": {
+      "L1": "dd40a828-8d74-5901-b9e7-000000000001",
+      "L2": "dd40a828-8d74-5901-b9e7-000000000002",
+      "L3": "dd40a828-8d74-5901-b9e7-000000000003",
+      "RULE-A": "dd40a828-8d74-5901-b9e7-0000000003e9",
+      "RULE-B": "dd40a828-8d74-5901-b9e7-0000000003ea"
+    },
+    "RET-11": {
+      "L1": "248d908e-5018-5dcc-b412-000000000001",
+      "L2": "248d908e-5018-5dcc-b412-000000000002",
+      "L3": "248d908e-5018-5dcc-b412-000000000003",
+      "RULE-A": "248d908e-5018-5dcc-b412-0000000003e9",
+      "RULE-B": "248d908e-5018-5dcc-b412-0000000003ea"
+    },
+    "RET-12": {
+      "L1": "31b3b524-af43-59d8-8ebf-000000000001",
+      "L2": "31b3b524-af43-59d8-8ebf-000000000002",
+      "L3": "31b3b524-af43-59d8-8ebf-000000000003",
+      "RULE-A": "31b3b524-af43-59d8-8ebf-0000000003e9",
+      "RULE-B": "31b3b524-af43-59d8-8ebf-0000000003ea"
+    },
+    "RET-13": {
+      "L1": "314374b8-1edb-521e-84c2-000000000001",
+      "L2": "314374b8-1edb-521e-84c2-000000000002",
+      "L3": "314374b8-1edb-521e-84c2-000000000003",
+      "RULE-A": "314374b8-1edb-521e-84c2-0000000003e9",
+      "RULE-B": "314374b8-1edb-521e-84c2-0000000003ea"
+    },
+    "TAX-01": {
+      "L1": "962dc5ed-d47e-5367-ad73-000000000001",
+      "L2": "962dc5ed-d47e-5367-ad73-000000000002",
+      "L3": "962dc5ed-d47e-5367-ad73-000000000003",
+      "RULE-A": "962dc5ed-d47e-5367-ad73-0000000003e9",
+      "RULE-B": "962dc5ed-d47e-5367-ad73-0000000003ea"
+    },
+    "TAX-02": {
+      "L1": "7929a370-7098-5303-961e-000000000001",
+      "L2": "7929a370-7098-5303-961e-000000000002",
+      "L3": "7929a370-7098-5303-961e-000000000003",
+      "RULE-A": "7929a370-7098-5303-961e-0000000003e9",
+      "RULE-B": "7929a370-7098-5303-961e-0000000003ea"
+    },
+    "TAX-03": {
+      "L1": "b3c7ee56-c19e-5fde-883d-000000000001",
+      "L2": "b3c7ee56-c19e-5fde-883d-000000000002",
+      "L3": "b3c7ee56-c19e-5fde-883d-000000000003",
+      "RULE-A": "b3c7ee56-c19e-5fde-883d-0000000003e9",
+      "RULE-B": "b3c7ee56-c19e-5fde-883d-0000000003ea"
+    },
+    "TAX-04": {
+      "L1": "60506061-6eec-56c1-b7be-000000000001",
+      "L2": "60506061-6eec-56c1-b7be-000000000002",
+      "L3": "60506061-6eec-56c1-b7be-000000000003",
+      "RULE-A": "60506061-6eec-56c1-b7be-0000000003e9",
+      "RULE-B": "60506061-6eec-56c1-b7be-0000000003ea"
+    },
+    "TAX-05": {
+      "L1": "134d4f4c-2109-5704-8d14-000000000001",
+      "L2": "134d4f4c-2109-5704-8d14-000000000002",
+      "L3": "134d4f4c-2109-5704-8d14-000000000003",
+      "RULE-A": "134d4f4c-2109-5704-8d14-0000000003e9",
+      "RULE-B": "134d4f4c-2109-5704-8d14-0000000003ea"
+    },
+    "TAX-06": {
+      "L1": "ad31996c-743a-551d-b421-000000000001",
+      "L2": "ad31996c-743a-551d-b421-000000000002",
+      "L3": "ad31996c-743a-551d-b421-000000000003",
+      "RULE-A": "ad31996c-743a-551d-b421-0000000003e9",
+      "RULE-B": "ad31996c-743a-551d-b421-0000000003ea"
+    },
+    "TAX-07": {
+      "L1": "9b4e56cc-4c10-56de-a0c6-000000000001",
+      "L2": "9b4e56cc-4c10-56de-a0c6-000000000002",
+      "L3": "9b4e56cc-4c10-56de-a0c6-000000000003",
+      "RULE-A": "9b4e56cc-4c10-56de-a0c6-0000000003e9",
+      "RULE-B": "9b4e56cc-4c10-56de-a0c6-0000000003ea"
+    },
+    "TAX-08": {
+      "L1": "2f3b5a6e-93ea-5f64-b827-000000000001",
+      "L2": "2f3b5a6e-93ea-5f64-b827-000000000002",
+      "L3": "2f3b5a6e-93ea-5f64-b827-000000000003",
+      "RULE-A": "2f3b5a6e-93ea-5f64-b827-0000000003e9",
+      "RULE-B": "2f3b5a6e-93ea-5f64-b827-0000000003ea"
+    },
+    "TAX-09": {
+      "L1": "08600689-8c4d-5b29-aea0-000000000001",
+      "L2": "08600689-8c4d-5b29-aea0-000000000002",
+      "L3": "08600689-8c4d-5b29-aea0-000000000003",
+      "RULE-A": "08600689-8c4d-5b29-aea0-0000000003e9",
+      "RULE-B": "08600689-8c4d-5b29-aea0-0000000003ea"
+    },
+    "PRC-01": {
+      "L1": "4c805aee-ae4f-5e6d-9150-000000000001",
+      "L2": "4c805aee-ae4f-5e6d-9150-000000000002",
+      "L3": "4c805aee-ae4f-5e6d-9150-000000000003",
+      "RULE-A": "4c805aee-ae4f-5e6d-9150-0000000003e9",
+      "RULE-B": "4c805aee-ae4f-5e6d-9150-0000000003ea"
+    },
+    "PRC-02": {
+      "L1": "e283678f-1772-5793-a5a7-000000000001",
+      "L2": "e283678f-1772-5793-a5a7-000000000002",
+      "L3": "e283678f-1772-5793-a5a7-000000000003",
+      "RULE-A": "e283678f-1772-5793-a5a7-0000000003e9",
+      "RULE-B": "e283678f-1772-5793-a5a7-0000000003ea"
+    },
+    "PRC-03": {
+      "L1": "3f7203ef-9251-5173-b2b6-000000000001",
+      "L2": "3f7203ef-9251-5173-b2b6-000000000002",
+      "L3": "3f7203ef-9251-5173-b2b6-000000000003",
+      "RULE-A": "3f7203ef-9251-5173-b2b6-0000000003e9",
+      "RULE-B": "3f7203ef-9251-5173-b2b6-0000000003ea"
+    },
+    "PRC-04": {
+      "L1": "2b4d36b6-3621-5c84-ab42-000000000001",
+      "L2": "2b4d36b6-3621-5c84-ab42-000000000002",
+      "L3": "2b4d36b6-3621-5c84-ab42-000000000003",
+      "RULE-A": "2b4d36b6-3621-5c84-ab42-0000000003e9",
+      "RULE-B": "2b4d36b6-3621-5c84-ab42-0000000003ea"
+    },
+    "PRC-05": {
+      "L1": "1f43423c-068f-5c5c-92f7-000000000001",
+      "L2": "1f43423c-068f-5c5c-92f7-000000000002",
+      "L3": "1f43423c-068f-5c5c-92f7-000000000003",
+      "RULE-A": "1f43423c-068f-5c5c-92f7-0000000003e9",
+      "RULE-B": "1f43423c-068f-5c5c-92f7-0000000003ea"
+    },
+    "PRC-06": {
+      "L1": "dd0eed26-dd1c-5ea0-8609-000000000001",
+      "L2": "dd0eed26-dd1c-5ea0-8609-000000000002",
+      "L3": "dd0eed26-dd1c-5ea0-8609-000000000003",
+      "RULE-A": "dd0eed26-dd1c-5ea0-8609-0000000003e9",
+      "RULE-B": "dd0eed26-dd1c-5ea0-8609-0000000003ea"
+    },
+    "STK-01": {
+      "L1": "608cc2c4-290f-5381-b7bd-000000000001",
+      "L2": "608cc2c4-290f-5381-b7bd-000000000002",
+      "L3": "608cc2c4-290f-5381-b7bd-000000000003",
+      "RULE-A": "608cc2c4-290f-5381-b7bd-0000000003e9",
+      "RULE-B": "608cc2c4-290f-5381-b7bd-0000000003ea"
+    },
+    "STK-02": {
+      "L1": "d4ed799b-e06e-5ceb-a0c0-000000000001",
+      "L2": "d4ed799b-e06e-5ceb-a0c0-000000000002",
+      "L3": "d4ed799b-e06e-5ceb-a0c0-000000000003",
+      "RULE-A": "d4ed799b-e06e-5ceb-a0c0-0000000003e9",
+      "RULE-B": "d4ed799b-e06e-5ceb-a0c0-0000000003ea"
+    },
+    "STK-03": {
+      "L1": "b5cf1625-1f44-50ae-a556-000000000001",
+      "L2": "b5cf1625-1f44-50ae-a556-000000000002",
+      "L3": "b5cf1625-1f44-50ae-a556-000000000003",
+      "RULE-A": "b5cf1625-1f44-50ae-a556-0000000003e9",
+      "RULE-B": "b5cf1625-1f44-50ae-a556-0000000003ea"
+    },
+    "STK-04": {
+      "L1": "90e9d8e0-bbed-5741-aa51-000000000001",
+      "L2": "90e9d8e0-bbed-5741-aa51-000000000002",
+      "L3": "90e9d8e0-bbed-5741-aa51-000000000003",
+      "RULE-A": "90e9d8e0-bbed-5741-aa51-0000000003e9",
+      "RULE-B": "90e9d8e0-bbed-5741-aa51-0000000003ea"
+    },
+    "STK-05": {
+      "L1": "31da299b-2174-5795-95de-000000000001",
+      "L2": "31da299b-2174-5795-95de-000000000002",
+      "L3": "31da299b-2174-5795-95de-000000000003",
+      "RULE-A": "31da299b-2174-5795-95de-0000000003e9",
+      "RULE-B": "31da299b-2174-5795-95de-0000000003ea"
+    },
+    "STK-06": {
+      "L1": "0674a85c-c7e5-5cee-8c5d-000000000001",
+      "L2": "0674a85c-c7e5-5cee-8c5d-000000000002",
+      "L3": "0674a85c-c7e5-5cee-8c5d-000000000003",
+      "RULE-A": "0674a85c-c7e5-5cee-8c5d-0000000003e9",
+      "RULE-B": "0674a85c-c7e5-5cee-8c5d-0000000003ea"
+    },
+    "STK-07": {
+      "L1": "e55e80b7-04ed-5b87-9f83-000000000001",
+      "L2": "e55e80b7-04ed-5b87-9f83-000000000002",
+      "L3": "e55e80b7-04ed-5b87-9f83-000000000003",
+      "RULE-A": "e55e80b7-04ed-5b87-9f83-0000000003e9",
+      "RULE-B": "e55e80b7-04ed-5b87-9f83-0000000003ea"
+    },
+    "STK-08": {
+      "L1": "c2a37f26-d698-5e75-920f-000000000001",
+      "L2": "c2a37f26-d698-5e75-920f-000000000002",
+      "L3": "c2a37f26-d698-5e75-920f-000000000003",
+      "RULE-A": "c2a37f26-d698-5e75-920f-0000000003e9",
+      "RULE-B": "c2a37f26-d698-5e75-920f-0000000003ea"
+    },
+    "STK-09": {
+      "L1": "b26c642c-06a5-5743-a46d-000000000001",
+      "L2": "b26c642c-06a5-5743-a46d-000000000002",
+      "L3": "b26c642c-06a5-5743-a46d-000000000003",
+      "RULE-A": "b26c642c-06a5-5743-a46d-0000000003e9",
+      "RULE-B": "b26c642c-06a5-5743-a46d-0000000003ea"
+    },
+    "CAT-01": {
+      "L1": "b140d7bd-c3b3-5f72-b8cb-000000000001",
+      "L2": "b140d7bd-c3b3-5f72-b8cb-000000000002",
+      "L3": "b140d7bd-c3b3-5f72-b8cb-000000000003",
+      "RULE-A": "b140d7bd-c3b3-5f72-b8cb-0000000003e9",
+      "RULE-B": "b140d7bd-c3b3-5f72-b8cb-0000000003ea"
+    },
+    "CAT-02": {
+      "L1": "8bf41d42-9332-56d3-85d2-000000000001",
+      "L2": "8bf41d42-9332-56d3-85d2-000000000002",
+      "L3": "8bf41d42-9332-56d3-85d2-000000000003",
+      "RULE-A": "8bf41d42-9332-56d3-85d2-0000000003e9",
+      "RULE-B": "8bf41d42-9332-56d3-85d2-0000000003ea"
+    },
+    "CAT-03": {
+      "L1": "ff62cfa1-0ea7-52b5-9807-000000000001",
+      "L2": "ff62cfa1-0ea7-52b5-9807-000000000002",
+      "L3": "ff62cfa1-0ea7-52b5-9807-000000000003",
+      "RULE-A": "ff62cfa1-0ea7-52b5-9807-0000000003e9",
+      "RULE-B": "ff62cfa1-0ea7-52b5-9807-0000000003ea"
+    },
+    "CAT-04": {
+      "L1": "53a0899b-84df-5b43-a85d-000000000001",
+      "L2": "53a0899b-84df-5b43-a85d-000000000002",
+      "L3": "53a0899b-84df-5b43-a85d-000000000003",
+      "RULE-A": "53a0899b-84df-5b43-a85d-0000000003e9",
+      "RULE-B": "53a0899b-84df-5b43-a85d-0000000003ea"
+    },
+    "CAT-05": {
+      "L1": "ab5dea55-8f76-5798-bcfd-000000000001",
+      "L2": "ab5dea55-8f76-5798-bcfd-000000000002",
+      "L3": "ab5dea55-8f76-5798-bcfd-000000000003",
+      "RULE-A": "ab5dea55-8f76-5798-bcfd-0000000003e9",
+      "RULE-B": "ab5dea55-8f76-5798-bcfd-0000000003ea"
+    },
+    "CAT-06": {
+      "L1": "3b7a24d7-258e-5ac5-b3da-000000000001",
+      "L2": "3b7a24d7-258e-5ac5-b3da-000000000002",
+      "L3": "3b7a24d7-258e-5ac5-b3da-000000000003",
+      "RULE-A": "3b7a24d7-258e-5ac5-b3da-0000000003e9",
+      "RULE-B": "3b7a24d7-258e-5ac5-b3da-0000000003ea"
+    },
+    "CAT-07": {
+      "L1": "6bd9712d-cd37-5d2b-b723-000000000001",
+      "L2": "6bd9712d-cd37-5d2b-b723-000000000002",
+      "L3": "6bd9712d-cd37-5d2b-b723-000000000003",
+      "RULE-A": "6bd9712d-cd37-5d2b-b723-0000000003e9",
+      "RULE-B": "6bd9712d-cd37-5d2b-b723-0000000003ea"
+    },
+    "CAT-08": {
+      "L1": "cf054b1c-0670-5b6a-a303-000000000001",
+      "L2": "cf054b1c-0670-5b6a-a303-000000000002",
+      "L3": "cf054b1c-0670-5b6a-a303-000000000003",
+      "RULE-A": "cf054b1c-0670-5b6a-a303-0000000003e9",
+      "RULE-B": "cf054b1c-0670-5b6a-a303-0000000003ea"
+    },
+    "CAT-09": {
+      "L1": "fbaacc1b-1942-518f-837f-000000000001",
+      "L2": "fbaacc1b-1942-518f-837f-000000000002",
+      "L3": "fbaacc1b-1942-518f-837f-000000000003",
+      "RULE-A": "fbaacc1b-1942-518f-837f-0000000003e9",
+      "RULE-B": "fbaacc1b-1942-518f-837f-0000000003ea"
+    },
+    "CAT-10": {
+      "L1": "3a0da4f1-8ffb-5416-9a41-000000000001",
+      "L2": "3a0da4f1-8ffb-5416-9a41-000000000002",
+      "L3": "3a0da4f1-8ffb-5416-9a41-000000000003",
+      "RULE-A": "3a0da4f1-8ffb-5416-9a41-0000000003e9",
+      "RULE-B": "3a0da4f1-8ffb-5416-9a41-0000000003ea"
+    },
+    "PUR-01": {
+      "L1": "15bda0dd-843e-5c6b-b162-000000000001",
+      "L2": "15bda0dd-843e-5c6b-b162-000000000002",
+      "L3": "15bda0dd-843e-5c6b-b162-000000000003",
+      "RULE-A": "15bda0dd-843e-5c6b-b162-0000000003e9",
+      "RULE-B": "15bda0dd-843e-5c6b-b162-0000000003ea"
+    },
+    "PUR-02": {
+      "L1": "4f188a2b-048c-5f81-a3bc-000000000001",
+      "L2": "4f188a2b-048c-5f81-a3bc-000000000002",
+      "L3": "4f188a2b-048c-5f81-a3bc-000000000003",
+      "RULE-A": "4f188a2b-048c-5f81-a3bc-0000000003e9",
+      "RULE-B": "4f188a2b-048c-5f81-a3bc-0000000003ea"
+    },
+    "PUR-03": {
+      "L1": "8ec18253-1838-5419-b173-000000000001",
+      "L2": "8ec18253-1838-5419-b173-000000000002",
+      "L3": "8ec18253-1838-5419-b173-000000000003",
+      "RULE-A": "8ec18253-1838-5419-b173-0000000003e9",
+      "RULE-B": "8ec18253-1838-5419-b173-0000000003ea"
+    },
+    "PUR-04": {
+      "L1": "760f3647-db46-5ecf-b4f3-000000000001",
+      "L2": "760f3647-db46-5ecf-b4f3-000000000002",
+      "L3": "760f3647-db46-5ecf-b4f3-000000000003",
+      "RULE-A": "760f3647-db46-5ecf-b4f3-0000000003e9",
+      "RULE-B": "760f3647-db46-5ecf-b4f3-0000000003ea"
+    },
+    "PUR-05": {
+      "L1": "a96f1d32-ed6e-5787-82b6-000000000001",
+      "L2": "a96f1d32-ed6e-5787-82b6-000000000002",
+      "L3": "a96f1d32-ed6e-5787-82b6-000000000003",
+      "RULE-A": "a96f1d32-ed6e-5787-82b6-0000000003e9",
+      "RULE-B": "a96f1d32-ed6e-5787-82b6-0000000003ea"
+    },
+    "PUR-06": {
+      "L1": "f37d82c5-717a-5dd8-bf42-000000000001",
+      "L2": "f37d82c5-717a-5dd8-bf42-000000000002",
+      "L3": "f37d82c5-717a-5dd8-bf42-000000000003",
+      "RULE-A": "f37d82c5-717a-5dd8-bf42-0000000003e9",
+      "RULE-B": "f37d82c5-717a-5dd8-bf42-0000000003ea"
+    },
+    "PUR-07": {
+      "L1": "d171ffd5-79b4-5a43-835b-000000000001",
+      "L2": "d171ffd5-79b4-5a43-835b-000000000002",
+      "L3": "d171ffd5-79b4-5a43-835b-000000000003",
+      "RULE-A": "d171ffd5-79b4-5a43-835b-0000000003e9",
+      "RULE-B": "d171ffd5-79b4-5a43-835b-0000000003ea"
+    },
+    "PUR-08": {
+      "L1": "d04551f1-b5e2-5d7c-8084-000000000001",
+      "L2": "d04551f1-b5e2-5d7c-8084-000000000002",
+      "L3": "d04551f1-b5e2-5d7c-8084-000000000003",
+      "RULE-A": "d04551f1-b5e2-5d7c-8084-0000000003e9",
+      "RULE-B": "d04551f1-b5e2-5d7c-8084-0000000003ea"
+    },
+    "PUR-09": {
+      "L1": "0b498e31-c018-5600-8f1e-000000000001",
+      "L2": "0b498e31-c018-5600-8f1e-000000000002",
+      "L3": "0b498e31-c018-5600-8f1e-000000000003",
+      "RULE-A": "0b498e31-c018-5600-8f1e-0000000003e9",
+      "RULE-B": "0b498e31-c018-5600-8f1e-0000000003ea"
+    },
+    "PUR-10": {
+      "L1": "d82777a4-4a36-5b24-b383-000000000001",
+      "L2": "d82777a4-4a36-5b24-b383-000000000002",
+      "L3": "d82777a4-4a36-5b24-b383-000000000003",
+      "RULE-A": "d82777a4-4a36-5b24-b383-0000000003e9",
+      "RULE-B": "d82777a4-4a36-5b24-b383-0000000003ea"
+    },
+    "PUR-11": {
+      "L1": "ac3bf29c-11d8-56e7-8dc8-000000000001",
+      "L2": "ac3bf29c-11d8-56e7-8dc8-000000000002",
+      "L3": "ac3bf29c-11d8-56e7-8dc8-000000000003",
+      "RULE-A": "ac3bf29c-11d8-56e7-8dc8-0000000003e9",
+      "RULE-B": "ac3bf29c-11d8-56e7-8dc8-0000000003ea"
+    },
+    "PUR-12": {
+      "L1": "9daf9593-983f-5246-a922-000000000001",
+      "L2": "9daf9593-983f-5246-a922-000000000002",
+      "L3": "9daf9593-983f-5246-a922-000000000003",
+      "RULE-A": "9daf9593-983f-5246-a922-0000000003e9",
+      "RULE-B": "9daf9593-983f-5246-a922-0000000003ea"
+    },
+    "PUR-13": {
+      "L1": "3fb33a6c-999a-5b32-b4b6-000000000001",
+      "L2": "3fb33a6c-999a-5b32-b4b6-000000000002",
+      "L3": "3fb33a6c-999a-5b32-b4b6-000000000003",
+      "RULE-A": "3fb33a6c-999a-5b32-b4b6-0000000003e9",
+      "RULE-B": "3fb33a6c-999a-5b32-b4b6-0000000003ea"
+    },
+    "PUR-14": {
+      "L1": "d07cfe48-6054-571f-968f-000000000001",
+      "L2": "d07cfe48-6054-571f-968f-000000000002",
+      "L3": "d07cfe48-6054-571f-968f-000000000003",
+      "RULE-A": "d07cfe48-6054-571f-968f-0000000003e9",
+      "RULE-B": "d07cfe48-6054-571f-968f-0000000003ea"
+    },
+    "PUR-15": {
+      "L1": "e0404a95-887b-540c-909b-000000000001",
+      "L2": "e0404a95-887b-540c-909b-000000000002",
+      "L3": "e0404a95-887b-540c-909b-000000000003",
+      "RULE-A": "e0404a95-887b-540c-909b-0000000003e9",
+      "RULE-B": "e0404a95-887b-540c-909b-0000000003ea"
+    },
+    "PUR-16": {
+      "L1": "42a8f130-22db-5abe-bc4b-000000000001",
+      "L2": "42a8f130-22db-5abe-bc4b-000000000002",
+      "L3": "42a8f130-22db-5abe-bc4b-000000000003",
+      "RULE-A": "42a8f130-22db-5abe-bc4b-0000000003e9",
+      "RULE-B": "42a8f130-22db-5abe-bc4b-0000000003ea"
+    },
+    "X-RESTAURANT-REHEARSAL": {
+      "L1": "f3ee99c4-2c3a-5766-b4aa-000000000001",
+      "L2": "f3ee99c4-2c3a-5766-b4aa-000000000002",
+      "L3": "f3ee99c4-2c3a-5766-b4aa-000000000003",
+      "RULE-A": "f3ee99c4-2c3a-5766-b4aa-0000000003e9",
+      "RULE-B": "f3ee99c4-2c3a-5766-b4aa-0000000003ea"
+    },
+    "X-CLOTHING-REHEARSAL": {
+      "L1": "22391579-044f-520c-a299-000000000001",
+      "L2": "22391579-044f-520c-a299-000000000002",
+      "L3": "22391579-044f-520c-a299-000000000003",
+      "RULE-A": "22391579-044f-520c-a299-0000000003e9",
+      "RULE-B": "22391579-044f-520c-a299-0000000003ea"
+    },
+    "X-SUPERMARKET-REHEARSAL": {
+      "L1": "068802cb-927c-5bf4-a961-000000000001",
+      "L2": "068802cb-927c-5bf4-a961-000000000002",
+      "L3": "068802cb-927c-5bf4-a961-000000000003",
+      "RULE-A": "068802cb-927c-5bf4-a961-0000000003e9",
+      "RULE-B": "068802cb-927c-5bf4-a961-0000000003ea"
+    },
+    "X-PROCUREMENT-REHEARSAL": {
+      "L1": "5a8dde26-a06b-53e3-8cbc-000000000001",
+      "L2": "5a8dde26-a06b-53e3-8cbc-000000000002",
+      "L3": "5a8dde26-a06b-53e3-8cbc-000000000003",
+      "RULE-A": "5a8dde26-a06b-53e3-8cbc-0000000003e9",
+      "RULE-B": "5a8dde26-a06b-53e3-8cbc-0000000003ea"
+    },
+    "X-SETUP-OPENINGS": {
+      "L1": "4ccaf71f-5f01-5747-bb86-000000000001",
+      "L2": "4ccaf71f-5f01-5747-bb86-000000000002",
+      "L3": "4ccaf71f-5f01-5747-bb86-000000000003",
+      "RULE-A": "4ccaf71f-5f01-5747-bb86-0000000003e9",
+      "RULE-B": "4ccaf71f-5f01-5747-bb86-0000000003ea"
+    },
+    "X-COMMERCIAL-GRANTS": {
+      "L1": "9b304ab3-f7f3-5a0c-af5f-000000000001",
+      "L2": "9b304ab3-f7f3-5a0c-af5f-000000000002",
+      "L3": "9b304ab3-f7f3-5a0c-af5f-000000000003",
+      "RULE-A": "9b304ab3-f7f3-5a0c-af5f-0000000003e9",
+      "RULE-B": "9b304ab3-f7f3-5a0c-af5f-0000000003ea"
+    },
+    "X-ALERT-REPORT-SCOPE": {
+      "L1": "02e61178-b1b1-5b10-a48d-000000000001",
+      "L2": "02e61178-b1b1-5b10-a48d-000000000002",
+      "L3": "02e61178-b1b1-5b10-a48d-000000000003",
+      "RULE-A": "02e61178-b1b1-5b10-a48d-0000000003e9",
+      "RULE-B": "02e61178-b1b1-5b10-a48d-0000000003ea"
+    },
+    "X-PROCUREMENT-PLANNING": {
+      "L1": "4330cafc-14aa-5ae7-a9d6-000000000001",
+      "L2": "4330cafc-14aa-5ae7-a9d6-000000000002",
+      "L3": "4330cafc-14aa-5ae7-a9d6-000000000003",
+      "RULE-A": "4330cafc-14aa-5ae7-a9d6-0000000003e9",
+      "RULE-B": "4330cafc-14aa-5ae7-a9d6-0000000003ea"
+    },
+    "X-SUPPLIER-ADVANCE-OVERPAY": {
+      "L1": "6e8dc5b7-1069-5178-ae06-000000000001",
+      "L2": "6e8dc5b7-1069-5178-ae06-000000000002",
+      "L3": "6e8dc5b7-1069-5178-ae06-000000000003",
+      "RULE-A": "6e8dc5b7-1069-5178-ae06-0000000003e9",
+      "RULE-B": "6e8dc5b7-1069-5178-ae06-0000000003ea"
+    },
+    "X-RECEIPT-CORRECTION": {
+      "L1": "80226da5-dcef-50e4-9784-000000000001",
+      "L2": "80226da5-dcef-50e4-9784-000000000002",
+      "L3": "80226da5-dcef-50e4-9784-000000000003",
+      "RULE-A": "80226da5-dcef-50e4-9784-0000000003e9",
+      "RULE-B": "80226da5-dcef-50e4-9784-0000000003ea"
+    },
+    "X-EXACT-SCALARS": {
+      "L1": "e55eb863-c1c5-5cd1-b391-000000000001",
+      "L2": "e55eb863-c1c5-5cd1-b391-000000000002",
+      "L3": "e55eb863-c1c5-5cd1-b391-000000000003",
+      "RULE-A": "e55eb863-c1c5-5cd1-b391-0000000003e9",
+      "RULE-B": "e55eb863-c1c5-5cd1-b391-0000000003ea"
+    },
+    "X-RECEIPT-PRINT": {
+      "L1": "d2b59e46-6065-5fb6-829a-000000000001",
+      "L2": "d2b59e46-6065-5fb6-829a-000000000002",
+      "L3": "d2b59e46-6065-5fb6-829a-000000000003",
+      "RULE-A": "d2b59e46-6065-5fb6-829a-0000000003e9",
+      "RULE-B": "d2b59e46-6065-5fb6-829a-0000000003ea"
+    },
+    "X-BUSINESS-DAY": {
+      "L1": "dd1c675e-b616-5b45-8748-000000000001",
+      "L2": "dd1c675e-b616-5b45-8748-000000000002",
+      "L3": "dd1c675e-b616-5b45-8748-000000000003",
+      "RULE-A": "dd1c675e-b616-5b45-8748-0000000003e9",
+      "RULE-B": "dd1c675e-b616-5b45-8748-0000000003ea"
+    },
+    "X-CAFE-MODIFIERS-HOLD": {
+      "L1": "484d59f0-2c4c-51ce-9e11-000000000001",
+      "L2": "484d59f0-2c4c-51ce-9e11-000000000002",
+      "L3": "484d59f0-2c4c-51ce-9e11-000000000003",
+      "RULE-A": "484d59f0-2c4c-51ce-9e11-0000000003e9",
+      "RULE-B": "484d59f0-2c4c-51ce-9e11-0000000003ea"
+    },
+    "X-NONSTOCK-SERVICE": {
+      "L1": "aada8df2-dcdb-5978-b1cb-000000000001",
+      "L2": "aada8df2-dcdb-5978-b1cb-000000000002",
+      "L3": "aada8df2-dcdb-5978-b1cb-000000000003",
+      "RULE-A": "aada8df2-dcdb-5978-b1cb-0000000003e9",
+      "RULE-B": "aada8df2-dcdb-5978-b1cb-0000000003ea"
+    },
+    "X-OFFLINE-SOAK": {
+      "L1": "f41e1a23-a76c-532b-9ab3-000000000001",
+      "L2": "f41e1a23-a76c-532b-9ab3-000000000002",
+      "L3": "f41e1a23-a76c-532b-9ab3-000000000003",
+      "RULE-A": "f41e1a23-a76c-532b-9ab3-0000000003e9",
+      "RULE-B": "f41e1a23-a76c-532b-9ab3-0000000003ea"
+    },
+    "X-PAYMENT-CONCURRENCY": {
+      "L1": "6753d9d9-850e-5c99-9fe7-000000000001",
+      "L2": "6753d9d9-850e-5c99-9fe7-000000000002",
+      "L3": "6753d9d9-850e-5c99-9fe7-000000000003",
+      "RULE-A": "6753d9d9-850e-5c99-9fe7-0000000003e9",
+      "RULE-B": "6753d9d9-850e-5c99-9fe7-0000000003ea"
+    },
+    "X-ORIGINAL-TENDER-REFUNDS": {
+      "L1": "bb5744b5-00d1-5799-bde7-000000000001",
+      "L2": "bb5744b5-00d1-5799-bde7-000000000002",
+      "L3": "bb5744b5-00d1-5799-bde7-000000000003",
+      "RULE-A": "bb5744b5-00d1-5799-bde7-0000000003e9",
+      "RULE-B": "bb5744b5-00d1-5799-bde7-0000000003ea"
+    },
+    "X-WEIGHTED-PARTIAL-RETURN": {
+      "L1": "96471599-4c56-5526-bf99-000000000001",
+      "L2": "96471599-4c56-5526-bf99-000000000002",
+      "L3": "96471599-4c56-5526-bf99-000000000003",
+      "RULE-A": "96471599-4c56-5526-bf99-0000000003e9",
+      "RULE-B": "96471599-4c56-5526-bf99-0000000003ea"
+    }
+  },
+  "ordered_alias_binding": "For largest-remainder/tie examples, assign ascending canonical UUID literals ending000000000001,000000000002,000000000003 to L1,L2,L3 or RULE-A,RULE-B within a unique family prefix. Verify declaration before execution; do not use input/database row order."
+}

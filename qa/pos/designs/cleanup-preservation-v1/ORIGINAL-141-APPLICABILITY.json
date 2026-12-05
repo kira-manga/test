@@ -1,0 +1,1316 @@
+{
+  "source": "qa/pos/requirements/original/POS_TEST_TRACEABILITY.csv",
+  "source_row_count": 141,
+  "gate_case_count": 14,
+  "rules": [
+    "All original141 IDs and original expected outcomes remain authoritative and frozen. This is applicability/cross-reference only, not rewritten cases or execution evidence.",
+    "A link indicates limited preservation checks, never full original-scenario completion or all command/fault/platform variants. Unlinked scenarios remain mandatory in the full local qualification inventory.",
+    "Every original scenario retains its local obligations. Hold central-only substeps, not entire mixed scenarios. Additional original Q-gates remain independently required.",
+    "Central-only engineering services/registration/ingestion/central reporting/fiscal submission are not executed here. The original N0 profile is not fully satisfied.",
+    "Original historical execution states were not inspected and must remain unchanged. gate_execution_status applies only to this newly designed packet; it does not reset or reclassify existing scenario evidence."
+  ],
+  "rows": [
+    {
+      "scenario_id": "CASH-01",
+      "gate_case_ids": [
+        "CP-006"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CASH-02",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CASH-03",
+      "gate_case_ids": [
+        "CP-006"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CASH-04",
+      "gate_case_ids": [
+        "CP-006"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CASH-05",
+      "gate_case_ids": [
+        "CP-006"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CASH-06",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CASH-07",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CASH-08",
+      "gate_case_ids": [
+        "CP-007"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CASH-09",
+      "gate_case_ids": [
+        "CP-006"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CASH-10",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CASH-11",
+      "gate_case_ids": [
+        "CP-006"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CASH-12",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "OWN-01",
+      "gate_case_ids": [
+        "CP-012"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "OWN-02",
+      "gate_case_ids": [
+        "CP-007",
+        "CP-012",
+        "CP-014"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "OWN-03",
+      "gate_case_ids": [
+        "CP-012"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "OWN-04",
+      "gate_case_ids": [
+        "CP-012"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "OWN-05",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "OWN-06",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "OWN-07",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "OWN-08",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "OWN-09",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "OWN-10",
+      "gate_case_ids": [
+        "CP-012"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "OWN-11",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "KIT-01",
+      "gate_case_ids": [
+        "CP-009"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "KIT-02",
+      "gate_case_ids": [
+        "CP-009"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "KIT-03",
+      "gate_case_ids": [
+        "CP-009"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "KIT-04",
+      "gate_case_ids": [
+        "CP-009"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "KIT-05",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "KIT-06",
+      "gate_case_ids": [
+        "CP-009"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "KIT-07",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "KIT-08",
+      "gate_case_ids": [
+        "CP-009"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "KIT-09",
+      "gate_case_ids": [
+        "CP-009"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "KIT-10",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "KIT-11",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "KIT-12",
+      "gate_case_ids": [
+        "CP-009"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "KIT-13",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "KIT-14",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "KIT-15",
+      "gate_case_ids": [
+        "CP-009"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "STK-01",
+      "gate_case_ids": [
+        "CP-008"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "STK-02",
+      "gate_case_ids": [
+        "CP-008"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "STK-03",
+      "gate_case_ids": [
+        "CP-008"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "STK-04",
+      "gate_case_ids": [
+        "CP-008"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "STK-05",
+      "gate_case_ids": [
+        "CP-008"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "STK-06",
+      "gate_case_ids": [
+        "CP-011"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "STK-07",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "STK-08",
+      "gate_case_ids": [
+        "CP-007"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "STK-09",
+      "gate_case_ids": [
+        "CP-010"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PAY-01",
+      "gate_case_ids": [
+        "CP-006"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PAY-02",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PAY-03",
+      "gate_case_ids": [
+        "CP-006"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PAY-04",
+      "gate_case_ids": [
+        "CP-005",
+        "CP-007"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PAY-05",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PAY-06",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PAY-07",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PAY-08",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PAY-09",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PAY-10",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PAY-11",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PAY-12",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PAY-13",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PAY-14",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "RET-01",
+      "gate_case_ids": [
+        "CP-006",
+        "CP-010"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "RET-02",
+      "gate_case_ids": [
+        "CP-010"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "RET-03",
+      "gate_case_ids": [
+        "CP-010"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "RET-04",
+      "gate_case_ids": [
+        "CP-004",
+        "CP-010"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "RET-05",
+      "gate_case_ids": [
+        "CP-010"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "RET-06",
+      "gate_case_ids": [
+        "CP-010"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "RET-07",
+      "gate_case_ids": [
+        "CP-010"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "RET-08",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "RET-09",
+      "gate_case_ids": [
+        "CP-004",
+        "CP-010"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "RET-10",
+      "gate_case_ids": [
+        "CP-010"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "RET-11",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "RET-12",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "RET-13",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "TAX-01",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Preserve local portions; actual central/coordination/fiscal service portion remains held or separately blocked where applicable.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "TAX-02",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Preserve local portions; actual central/coordination/fiscal service portion remains held or separately blocked where applicable.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "TAX-03",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Preserve local portions; actual central/coordination/fiscal service portion remains held or separately blocked where applicable.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "TAX-04",
+      "gate_case_ids": [
+        "CP-006"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "TAX-05",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "TAX-06",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "TAX-07",
+      "gate_case_ids": [
+        "CP-012"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Preserve local portions; actual central/coordination/fiscal service portion remains held or separately blocked where applicable.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "TAX-08",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Preserve local portions; actual central/coordination/fiscal service portion remains held or separately blocked where applicable.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "TAX-09",
+      "gate_case_ids": [
+        "CP-006"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "REL-01",
+      "gate_case_ids": [
+        "CP-006"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "REL-02",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Preserve local portions; actual central/coordination/fiscal service portion remains held or separately blocked where applicable.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "REL-03",
+      "gate_case_ids": [
+        "CP-007"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "REL-04",
+      "gate_case_ids": [
+        "CP-005",
+        "CP-007"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "REL-05",
+      "gate_case_ids": [
+        "CP-013"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "REL-06",
+      "gate_case_ids": [
+        "CP-013"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "REL-07",
+      "gate_case_ids": [
+        "CP-014"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "REL-08",
+      "gate_case_ids": [
+        "CP-003",
+        "CP-004",
+        "CP-005",
+        "CP-013"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "REL-09",
+      "gate_case_ids": [
+        "CP-013"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Preserve local portions; actual central/coordination/fiscal service portion remains held or separately blocked where applicable.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "REL-10",
+      "gate_case_ids": [
+        "CP-007",
+        "CP-013"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CFG-01",
+      "gate_case_ids": [
+        "CP-012"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CFG-02",
+      "gate_case_ids": [
+        "CP-012"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CFG-03",
+      "gate_case_ids": [
+        "CP-012"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CFG-04",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CFG-05",
+      "gate_case_ids": [
+        "CP-012"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Preserve local portions; actual central/coordination/fiscal service portion remains held or separately blocked where applicable.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CFG-06",
+      "gate_case_ids": [
+        "CP-012"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CFG-07",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CFG-08",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PRC-01",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PRC-02",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PRC-03",
+      "gate_case_ids": [
+        "CP-010"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PRC-04",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PRC-05",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Preserve local portions; actual central/coordination/fiscal service portion remains held or separately blocked where applicable.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PRC-06",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CAT-01",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CAT-02",
+      "gate_case_ids": [
+        "CP-004",
+        "CP-011"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CAT-03",
+      "gate_case_ids": [
+        "CP-008"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CAT-04",
+      "gate_case_ids": [
+        "CP-008"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CAT-05",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CAT-06",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CAT-07",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CAT-08",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CAT-09",
+      "gate_case_ids": [
+        "CP-008"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "CAT-10",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PUR-01",
+      "gate_case_ids": [
+        "CP-011"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PUR-02",
+      "gate_case_ids": [
+        "CP-011"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PUR-03",
+      "gate_case_ids": [
+        "CP-011"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PUR-04",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PUR-05",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PUR-06",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PUR-07",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PUR-08",
+      "gate_case_ids": [
+        "CP-011"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PUR-09",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Preserve local portions; actual central/coordination/fiscal service portion remains held or separately blocked where applicable.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PUR-10",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Preserve local portions; actual central/coordination/fiscal service portion remains held or separately blocked where applicable.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PUR-11",
+      "gate_case_ids": [
+        "CP-011"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PUR-12",
+      "gate_case_ids": [
+        "CP-011"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PUR-13",
+      "gate_case_ids": [
+        "CP-011"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PUR-14",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PUR-15",
+      "gate_case_ids": [],
+      "applicability": "RETAIN_ORIGINAL_UNCHANGED_NOT_REDESIGNED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "PUR-16",
+      "gate_case_ids": [
+        "CP-011",
+        "CP-013"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "UX-01",
+      "gate_case_ids": [
+        "CP-014"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "UX-02",
+      "gate_case_ids": [
+        "CP-014"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "UX-03",
+      "gate_case_ids": [
+        "CP-014"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "UX-04",
+      "gate_case_ids": [
+        "CP-014"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Preserve local portions; actual central/coordination/fiscal service portion remains held or separately blocked where applicable.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "UX-05",
+      "gate_case_ids": [
+        "CP-014"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "UX-06",
+      "gate_case_ids": [
+        "CP-007",
+        "CP-014"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "UX-07",
+      "gate_case_ids": [
+        "CP-007",
+        "CP-012",
+        "CP-014"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Local obligations retained; this row does not authorize central execution.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    },
+    {
+      "scenario_id": "UX-08",
+      "gate_case_ids": [
+        "CP-006"
+      ],
+      "applicability": "LIMITED_VARIANTS_REFERENCED",
+      "central_or_mixed_note": "Preserve local portions; actual central/coordination/fiscal service portion remains held or separately blocked where applicable.",
+      "gate_execution_status": "NOT_RUN",
+      "original_execution_status": "PRESERVE_EXISTING_NOT_INSPECTED"
+    }
+  ]
+}

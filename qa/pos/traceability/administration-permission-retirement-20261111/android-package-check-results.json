@@ -1,0 +1,75 @@
+{
+  "schema": "pos-administration-local-android-package/v1",
+  "source_revision": "418792d2c8c4a7914d91f10d1e8de0afd13bd3bf",
+  "working_tree_dirty": true,
+  "source_patch_sha256": "eadfe46ea1f058c9fc25a113a9d8d43851ae56c5f10e28eaedf76c89d9dfd7e3",
+  "production_source_sha256": {
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt": "661f8d3f9474db61d903d95303a42debd72a43a1c1b9ef1f67ec0d1d5722b1dd",
+    "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodHandler.kt": "f3316bdb8684c5b78b539984b8068d1c47c46b45c65333b95cc9e917477449d1",
+    "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidOwnedInstallationWork.kt": "77d58353619fe11164e8d50efe64f86defb8af7736162f01992722dbcd2f0ced",
+    "apps/pos/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalPurchasingDocumentFiles.kt": "0391cee573adbec58f2651a2854da31f81ed3fa5250a724e70f4b9cdcf68f625",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalAdministrationController.kt": "afcff83161bf3056a2be87c91875cd536ab6d74bbe8c465b70599ac0e0f274d0",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalSetupClosureController.kt": "c78665f50235b385b43aef10f10f3c3124210a81fa27eb61939d741566013f8f",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt": "fb3df3dc5972f91f999881e527f76fb81bb44d5dd668fd9685c8f2664419b6c6",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraRuntime.kt": "0bc3f241a4e3c9803592908a55063ccfa4085f4de0fe9ac15e6c3f57071d5e99",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalAdministrationScreen.kt": "138a41c4fef81abbc55b220a72c7349d1bde6563177daec821de9ceaddc7653c",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalSetupClosureScreen.kt": "e293269302ca5d214e8e3595a84af0a5273250af7ac9d6793407d73df6ca41c0",
+    "apps/pos/ui/app/src/iosMain/kotlin/com/ukkera/pos/app/files/IosLocalPurchasingDocumentFiles.kt": "b5ce08e43c8fcd722580bfb5c157d5528fd164d81e01daa5015c9a3a5e50a171",
+    "apps/pos/ui/app/src/jvmMain/kotlin/com/ukkera/pos/app/files/DesktopLocalPurchasingDocumentFiles.kt": "7138ed0781454ad46e2ca1e5799892bbc1ad00fb4ac2b5476edbca87f8931d0e",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalPurchasingDocumentCleanup.kt": "784c18d86a26705ac58e401b63b3d9972de45efe4ed849fa19029eefdecd290a"
+  },
+  "packaged_utc": "2026-11-11T10:47:37.350670+00:00",
+  "package": "com.ukkera.pos.local.testing",
+  "debuggable": false,
+  "min_sdk": 24,
+  "target_sdk": 37,
+  "abis": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+  ],
+  "app": {
+    "filename": "ukkera-pos-testing.apk",
+    "sha256": "7b957e26c40047930e00c4512f47d2c06d4123d18cf9babd9fc49a5e85715fe9",
+    "bytes": 34267822,
+    "signature_schemes_verified": {
+      "v2": true,
+      "v3": true
+    }
+  },
+  "runtime_tests": {
+    "filename": "ukkera-pos-runtime-tests.apk",
+    "sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+    "bytes": 5406403,
+    "source_revision": "51ae7d7c1cb67b42c18e36f58c84bec5d8cdfa41",
+    "rebuilt": false,
+    "executed": false,
+    "signature_schemes_verified": {
+      "v2": true,
+      "v3": false
+    }
+  },
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "signers_per_apk": 1,
+  "apk_signature_v2_verified": true,
+  "apk_signature_v3_verified": true,
+  "app_and_executor_alignment_verified": true,
+  "build_tools_version": "36.0.0",
+  "commands": [
+    "python3 tools/package_local_android.py",
+    "./gradlew :apps:android:lintVitalLocalTesting --console=plain",
+    "apksigner verify --verbose --print-certs <each APK>",
+    "zipalign -c -P 16 4 <each APK>"
+  ],
+  "original_wrapper_exit_status": 1,
+  "retention_status": 0,
+  "verification_status": 0,
+  "archive_failure": "Both Gradle invocations passed; the wrapper then refused an existing predecessor archive. Retention-only recovery copied outputs into the intended new archive without rebuild or overwrite.",
+  "limits": "Local uncommitted application source including administration permission-loss correction. Existing signing key reused. Exact retained executor not rebuilt or executed. No install, launch, instrumentation, native workflow, financial redispatch, external upload, Actions dispatch, owner or platform acceptance. Published downloads remain source59.",
+  "signature_scope": "Top-level apk_signature_v2/v3_verified fields describe the application. Exact retained executor verifies v2; v3 is absent, not a verification failure.",
+  "build_results": [
+    "BUILD SUCCESSFUL in 3m 15s",
+    "BUILD SUCCESSFUL in 22s"
+  ]
+}

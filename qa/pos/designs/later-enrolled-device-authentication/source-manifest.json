@@ -1,0 +1,396 @@
+{
+  "schema_version": 1,
+  "design_id": "later-enrolled-device-authentication",
+  "frozen_version": 1,
+  "frozen_on": "2026-11-03",
+  "execution_status": "NOT RUN",
+  "scope": "Later-enrolled branch-local staff authentication on existing admissions; current Master authority; retained account and actor/device protection through later changes/restart. Central work held.",
+  "sources": [
+    {
+      "id": "OWNER",
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "sections": [
+        "Local completion directives 1–4",
+        "Local scope",
+        "Test-design separation (mandatory)"
+      ]
+    },
+    {
+      "id": "DEVICE",
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e",
+      "sections": [
+        "Implementation completion and deferred runtime testing, all bullets"
+      ]
+    },
+    {
+      "id": "MASTER",
+      "path": "qa/pos/requirements/OWNER-MASTER-AUTHORITY.md",
+      "sha256": "32a068e5a6d1fcd984e9a0bd20a88551f83d27dc36aac157f9370097a4233db9",
+      "sections": [
+        "Master-authoritative access control, all bullets"
+      ]
+    },
+    {
+      "id": "ARCHIVE",
+      "path": "qa/pos/requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "sections": [
+        "files entries for the six assigned original requirements"
+      ]
+    },
+    {
+      "id": "TASKS",
+      "path": "qa/pos/requirements/original/POS_AGENT_TASKS.md",
+      "archived_sha256": "3d8455880262eb0653e87c5e46872336f9ac637b52691c52868e0d30ab9cc57c",
+      "sections": [
+        "T08 — device admission and local human authentication",
+        "T09 — master hosting and RPC adapters"
+      ],
+      "source_lines": [
+        98,
+        104
+      ]
+    },
+    {
+      "id": "OPS",
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "archived_sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "sections": [
+        "§1 Confirmed rules and design defaults: Employee account",
+        "§2 Accounts, ownership and everyday access"
+      ],
+      "source_lines": [
+        13,
+        24
+      ]
+    },
+    {
+      "id": "BLUE",
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "archived_sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "sections": [
+        "§1 Authorities, identities and modes in one application",
+        "§3 Persistence layout and data movement",
+        "§4.1 Directory, enrollment, administration and grants",
+        "§4.2 Local authentication and approvals",
+        "§5.1 Candidate transport-neutral envelope: trusted actor/scope",
+        "§5.2 Execution sequence",
+        "§5.3 Result/recovery statuses",
+        "§5.4 Typed error taxonomy",
+        "§6 Procedure groups and read contracts: bootstrap/auth, authorization and invalidation"
+      ],
+      "source_lines": [
+        9,
+        66,
+        87,
+        106,
+        272,
+        276,
+        287,
+        299,
+        313
+      ]
+    },
+    {
+      "id": "ARCH",
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "archived_sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "sections": [
+        "§5 Device connection and employee identity",
+        "§6 Local account provisioning and authentication",
+        "§7 Tokens and permission enforcement",
+        "§8 Switching users without data leakage or misattribution",
+        "§18 Master lifecycle, transfer and failure recovery: identity/session/reopening portions",
+        "§19 Durability and backup policy: protected local credentials/session material",
+        "§22 Implementation sequence and local acceptance: local identity/runtime checks",
+        "§23 Observable operational states: local identity/runtime rows"
+      ],
+      "source_lines": [
+        154,
+        170,
+        200,
+        224,
+        457,
+        570,
+        666,
+        705
+      ]
+    },
+    {
+      "id": "QUALITY",
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "archived_sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "sections": [
+        "§2 Non-negotiable invariants",
+        "§3 Test pyramid and harness contracts",
+        "§4 Fixtures, platform roles and execution profiles",
+        "§5 Required command expansion for every business scenario",
+        "§7 Room, storage and crash consistency gates",
+        "§9 Authentication, tenancy and transport security",
+        "§10 Fault, race, recovery and reconciliation matrix",
+        "§11 Navigation 3, Koin, Coil and application behavior: session/cold-start/DI gates",
+        "§14 Required OS, packaging and physical peripheral matrix: platform qualification",
+        "§15 Continuous verification and independent review workflow",
+        "§16 Evidence format, traceability validation and release verdict"
+      ],
+      "source_lines": [
+        28,
+        44,
+        62,
+        110,
+        147,
+        181,
+        200,
+        223,
+        295,
+        317,
+        333
+      ]
+    },
+    {
+      "id": "SCENARIOS",
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "archived_sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "sections": [
+        "Identity, order ownership and table/bill operations: OWN-01/02",
+        "Runtime, synchronization and recovery: local identity/runtime portions",
+        "Company permissions, report scope and approvals: local activation/enforcement portions",
+        "Setup, daily interface and training: UX-04/06/07 local identity portions",
+        "Completion evidence"
+      ],
+      "source_lines": [
+        26,
+        127,
+        142,
+        202,
+        215
+      ]
+    },
+    {
+      "id": "ADMIT",
+      "path": "qa/pos/contracts/LOCAL-ORIGINAL-DEVICE-ADMISSION.md",
+      "sha256": "8538d27fa3b3a32a455dc1793eaf557e02c885243af831118ef221177933d48d",
+      "sections": [
+        "Entry and authority",
+        "Atomic protected effects",
+        "Retry, interruption and recovery",
+        "Follow-on scope and verification"
+      ]
+    },
+    {
+      "id": "AUTH",
+      "path": "qa/pos/contracts/LOCAL-AUTHENTICATION-STORAGE-BEHAVIOR-v1.md",
+      "sha256": "73a537145fe6227909a986578ecedaafcb066e307d09bc53793959fbcccd519b",
+      "sections": [
+        "Credential-attempt boundary",
+        "Throttle policy and clocks",
+        "Protected record compatibility",
+        "Verification boundaries and requirements anchors"
+      ]
+    },
+    {
+      "id": "SDK",
+      "path": "qa/pos/contracts/LOCAL-NATIVE-SDK-ASSOCIATION.md",
+      "sha256": "25e8284ddcdf025594935d37b94003b5216946f49291ebec7ecca8773916e4f5",
+      "sections": [
+        "Two distinct identities",
+        "Complete original context",
+        "Persistence and recovery",
+        "Current authority and exact physical lifetime",
+        "Additive V2 descriptor profile",
+        "Boundaries requiring a separate concrete profile"
+      ]
+    }
+  ],
+  "original_fingerprint_basis": "archived_sha256 values come from qa/pos/requirements/original-manifest.json; they identify original requirements, not implementation or execution evidence.",
+  "cases": [
+    {
+      "id": "LDEA-01",
+      "sources": [
+        "OPS §1 employee account; §2",
+        "ARCH §§5–8",
+        "BLUE §§3,4.1–4.2",
+        "AUTH Credential-attempt boundary",
+        "ADMIT Atomic protected effects; Retry, interruption and recovery"
+      ],
+      "tasks": [
+        "T08",
+        "T09"
+      ],
+      "scenario_portions": [
+        "OWN-01",
+        "OWN-02",
+        "REL-01 local identity",
+        "UX-04 local provisioning",
+        "UX-07 session/master independence"
+      ],
+      "gates": [
+        "Q-SEC-03",
+        "Q-SEC-04",
+        "Q-NAV-07",
+        "Q-DI-02"
+      ],
+      "full_native_required": true
+    },
+    {
+      "id": "LDEA-02",
+      "sources": [
+        "AUTH Credential-attempt boundary; Throttle policy and clocks",
+        "BLUE §4.2",
+        "ARCH §§5–6"
+      ],
+      "tasks": [
+        "T08"
+      ],
+      "scenario_portions": [],
+      "gates": [
+        "Q-SEC-03",
+        "Q-SEC-04",
+        "Q-DB-02"
+      ],
+      "full_native_required": true
+    },
+    {
+      "id": "LDEA-03",
+      "sources": [
+        "ADMIT Entry and authority; Atomic protected effects; Retry, interruption and recovery",
+        "AUTH Credential-attempt boundary; Throttle policy and clocks",
+        "ARCH §§6–7",
+        "BLUE §§4.1–4.2"
+      ],
+      "tasks": [
+        "T08"
+      ],
+      "scenario_portions": [],
+      "gates": [
+        "Q-SEC-01",
+        "Q-SEC-03",
+        "Q-DB-02",
+        "Q-DB-03"
+      ],
+      "full_native_required": true
+    },
+    {
+      "id": "LDEA-04",
+      "sources": [
+        "MASTER all bullets",
+        "AUTH Credential-attempt boundary",
+        "ARCH §7",
+        "BLUE §§5.2,6",
+        "SDK Current authority and exact physical lifetime"
+      ],
+      "tasks": [
+        "T08",
+        "T09"
+      ],
+      "scenario_portions": [
+        "CFG-05 local activation/enforcement",
+        "CFG-06 direct request filtering/denial"
+      ],
+      "gates": [
+        "Q-SEC-01",
+        "Q-SEC-03",
+        "Q-SEC-06",
+        "Q-SEC-09"
+      ],
+      "full_native_required": true
+    },
+    {
+      "id": "LDEA-05",
+      "sources": [
+        "AUTH Credential-attempt boundary; Throttle policy and clocks",
+        "ADMIT Retry, interruption and recovery",
+        "SDK Persistence and recovery",
+        "ARCH §§18.1,18.5,19",
+        "BLUE §4.2"
+      ],
+      "tasks": [
+        "T08",
+        "T09"
+      ],
+      "scenario_portions": [
+        "REL-04 original-result retention",
+        "REL-07 same-master local recovery"
+      ],
+      "gates": [
+        "Q-SEC-03",
+        "Q-DB-03",
+        "Q-DB-04",
+        "Q-DB-06",
+        "Q-RES-02",
+        "Q-RES-10",
+        "Q-RES-12"
+      ],
+      "full_native_required": true
+    },
+    {
+      "id": "LDEA-06",
+      "sources": [
+        "AUTH Credential-attempt boundary; Protected record compatibility; Verification boundaries and requirements anchors",
+        "BLUE §§3,4.2"
+      ],
+      "tasks": [
+        "T08"
+      ],
+      "scenario_portions": [],
+      "gates": [
+        "Q-SEC-03",
+        "Q-SEC-09",
+        "Q-DB-02",
+        "Q-DB-06"
+      ],
+      "full_native_required": true
+    },
+    {
+      "id": "LDEA-DATA-01",
+      "sources": [
+        "AUTH Protected record compatibility"
+      ],
+      "tasks": [],
+      "scenario_portions": [],
+      "gates": [
+        "Q-DB-02",
+        "Q-SEC-07",
+        "Q-SEC-09"
+      ],
+      "full_native_required": false,
+      "qualification_limit": "Inert protected-record coordinate/budget compatibility only; cannot qualify native authentication/admission/transport/restart."
+    }
+  ],
+  "open_items": [
+    {
+      "id": "LDEA-D01",
+      "kind": "unspecified provisioning inventory",
+      "expectation_preserved": "Account and selected actor/device bucket must exist before each attempt; no login-time fresh bucket from missing state.",
+      "unspecified": "Eager versus separate supported provisioning and exact total inventory at later-account enrollment response."
+    },
+    {
+      "id": "LDEA-D02",
+      "kind": "unspecified policy migration",
+      "expectation_preserved": "Fixtures keep explicit throttle parameters unchanged across policy revision changes.",
+      "unspecified": "Recalculation/migration if numeric throttle parameters change."
+    },
+    {
+      "id": "LDEA-D03",
+      "kind": "unspecified explicit recovery exception",
+      "expectation_preserved": "Ordinary lifecycle changes do not implicitly erase retained penalties; no reset exception is authorized here.",
+      "unspecified": "Any separately authorized security-unblock/reset policy."
+    },
+    {
+      "id": "LDEA-D04",
+      "kind": "unspecified new-boot quantitative timing",
+      "expectation_preserved": "No wall-clock credit and no immediate bypass of retained delay.",
+      "unspecified": "Exact new-boot delay rebase and later eligibility instant."
+    },
+    {
+      "id": "LDEA-B01",
+      "kind": "execution prerequisite bindings",
+      "expectation_preserved": "Genuine production/native boundaries; no independent capability constructors or substitute authentication.",
+      "unspecified": "Supported provisioning, fault/barrier, observation, native reconstruction and safe status bindings."
+    }
+  ],
+  "evidence_rule": "All cases unexecuted. Focused scenario portions and DATA slices cannot establish complete scenario, platform, owner acceptance or production readiness.",
+  "revision_rule": "Preserve v1; any oracle correction requires a separately justified version derived from authoritative behavior."
+}

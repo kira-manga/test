@@ -1,0 +1,135 @@
+{
+  "specification": "FTA-RPC-v1",
+  "frozen_date_utc": "2026-11-04",
+  "status": "FROZEN_NOT_RUN",
+  "representation": "Synthetic semantic fixture only; not an application DTO, wire body, original-history record or saved-intent format",
+  "reset_rule": "Each case/variant begins from its specified independent durable cut. Changes establishing a race or stale cut use an independently authorized fixture path outside FOOD_TABLE_ASSIGNMENTS. Compare assignment effects to that resulting cut, not to an earlier cut.",
+  "ids": {
+    "organization": "10000000-0000-4000-8000-000000000001",
+    "food_company": "10000000-0000-4000-8000-000000000002",
+    "other_company": "10000000-0000-4000-8000-000000000003",
+    "branch": "10000000-0000-4000-8000-000000000011",
+    "other_branch": "10000000-0000-4000-8000-000000000012",
+    "other_company_branch": "10000000-0000-4000-8000-000000000013",
+    "owner": "10000000-0000-4000-8000-000000000021",
+    "other_owner": "10000000-0000-4000-8000-000000000022",
+    "manager": "10000000-0000-4000-8000-000000000023",
+    "admitted_client": "10000000-0000-4000-8000-000000000031",
+    "unadmitted_client": "10000000-0000-4000-8000-000000000032",
+    "master": "10000000-0000-4000-8000-000000000033",
+    "F1": "10000000-0000-4000-8000-000000000101",
+    "F2": "10000000-0000-4000-8000-000000000102",
+    "foreign_floor": "10000000-0000-4000-8000-000000000103",
+    "T01": "10000000-0000-4000-8000-000000000201",
+    "T02": "10000000-0000-4000-8000-000000000202",
+    "T20": "10000000-0000-4000-8000-000000000220",
+    "T21": "10000000-0000-4000-8000-000000000221",
+    "retired_table": "10000000-0000-4000-8000-000000000222",
+    "foreign_table": "10000000-0000-4000-8000-000000000223",
+    "unknown_table": "10000000-0000-4000-8000-000000000299",
+    "O1": "10000000-0000-4000-8000-000000000301",
+    "O2": "10000000-0000-4000-8000-000000000302",
+    "other_owner_order": "10000000-0000-4000-8000-000000000303",
+    "other_branch_order": "10000000-0000-4000-8000-000000000304",
+    "unknown_order": "10000000-0000-4000-8000-000000000399",
+    "O1_line": "10000000-0000-4000-8000-000000000401",
+    "O1_portion_1": "10000000-0000-4000-8000-000000000411",
+    "O1_portion_2": "10000000-0000-4000-8000-000000000412",
+    "O1_issue": "10000000-0000-4000-8000-000000000501",
+    "O1_receipt": "10000000-0000-4000-8000-000000000601",
+    "O1_collection": "10000000-0000-4000-8000-000000000701",
+    "O1_cash_session": "10000000-0000-4000-8000-000000000801",
+    "O1_original_issue_operation": "10000000-0000-4000-8000-000000000901",
+    "O2_original_assignment_operation": "10000000-0000-4000-8000-000000000905",
+    "A": "10000000-0000-4000-8000-000000000911",
+    "B": "10000000-0000-4000-8000-000000000912",
+    "C": "10000000-0000-4000-8000-000000000913",
+    "D": "10000000-0000-4000-8000-000000000914",
+    "competitor": "10000000-0000-4000-8000-000000000915",
+    "rejected_original": "10000000-0000-4000-8000-000000000916"
+  },
+  "authority": {
+    "baseline": "Actual current active local Master; admitted branch client; enabled owner with a current valid local session and activated policy; authentic native history sources",
+    "owner_grants": [
+      "Existing explicit own-check/binding read authority (exact current action/resource binding unresolved in RB03)",
+      "ORDER_EDIT/PERFORM for the selected owned orders",
+      "FLOOR_READ/PERFORM for the branch"
+    ],
+    "absent_grant": "FLOOR_CONFIGURE/ADMINISTER",
+    "cache_variant": "Client cache claims broader permissions than the current Master grants",
+    "broad_native_variant": "Explicit broader current native grants remain unable to widen FOOD_TABLE_ASSIGNMENTS",
+    "negative_variants": ["unauthenticated", "admitted_device_only", "unadmitted_device", "retired_device", "revoked_session", "expired_session", "disabled_employee", "current_deny", "wrong_branch", "other_owner", "stale_client_policy", "inactive_or_retired_master"]
+  },
+  "directory": {
+    "F1": {"branch": "branch", "names": {"english": "Floor 1", "arabic": "الطابق الأول"}, "layoutOrder": 9, "active": true, "storageRevision": 2},
+    "F2": {"branch": "branch", "names": {"english": "Closed Floor", "arabic": "طابق متوقف"}, "layoutOrder": 0, "active": false, "storageRevision": 5},
+    "F1_tables": {
+      "count": 21,
+      "id_rule": "Tnn for nn=01..21 uses UUID suffix 000000000(200+nn), preserving the first three UUID groups and variant shown in ids.T01",
+      "names_rule": "english='Table nn', arabic='طاولة nn', with the same two ASCII digits nn kept literally",
+      "floor": "F1",
+      "branch": "branch",
+      "active": true,
+      "layout_order_rule": "21 minus the integer table number: T01=20, T21=0",
+      "storage_revision_rule": "T01=3; T02..T21=1"
+    },
+    "retired_table": {"branch": "branch", "floor": "F2", "names": {"english": "Retired Table", "arabic": "طاولة متوقفة"}, "layoutOrder": 0, "active": false, "storageRevision": 4},
+    "foreign_floor": {"branch": "other_branch", "active": true, "storageRevision": 2},
+    "foreign_table": {"branch": "other_branch", "floor": "foreign_floor", "active": true, "storageRevision": 3},
+    "expected_pages": {
+      "F1_tables_first_limit20": {"tables": "T01..T20 in stable-ID order", "floor": "F1 at revision 2 from the same protected cut", "nextAfter": "T20"},
+      "F1_tables_after_T20_limit20": {"tables": ["T21"], "floor": "F1 at revision 2 from that cut", "nextAfter": null},
+      "F1_tables_after_T21_limit20": {"tables": [], "floor": "F1 at revision 2 from that cut", "nextAfter": null},
+      "unknown_table_detail": {"tables": [], "floor": null, "nextAfter": null},
+      "invalid_limits": [0, 21]
+    }
+  },
+  "orders": {
+    "O1": {
+      "branch": "branch", "activity": "restaurant_or_cafe", "channel": "DINE_IN", "owner": "owner", "storageRevision": 7,
+      "work_closed": false, "pending_handoff": false,
+      "service_reference": "Guest note 017 / ملاحظة الضيف 017",
+      "seat_notes": "Window preference / بجانب النافذة",
+      "typed_binding": "genuine absence proved by the protected native read",
+      "line": "O1_line", "quantity": "2", "portions": ["O1_portion_1", "O1_portion_2"],
+      "preparation": "two already-issued burger portions, one queued and one started; exact original task/station/recipe/allocation identities supplied by RB02/RB05",
+      "receipt": "O1_receipt", "collection": "O1_collection", "cash_session": "O1_cash_session",
+      "financial_cut": {"currency": "EGP", "subtotal_minor": "26000", "discount_minor": "1000", "charges_minor": "1000", "tax_minor": "4000", "payable_minor": "30000", "collected_minor": "10000", "remaining_minor": "20000"},
+      "stock_cut": {"bread_units": "8", "meat_g": "1200", "already_issued_bread_units": "2", "already_issued_meat_g": "300", "issue": "O1_issue", "issue_operation": "O1_original_issue_operation"}
+    },
+    "O2": {
+      "branch": "branch", "activity": "restaurant_or_cafe", "channel": "DINE_IN", "owner": "owner", "storageRevision": 9,
+      "work_closed": false, "pending_handoff": false,
+      "service_reference": "Second guest note / ملاحظة الضيف الثاني",
+      "seat_notes": "No seat allocation / دون تخصيص مقعد",
+      "typed_binding": {"floor": "F2", "table": "retired_table", "storageRevision": 8, "operation": "O2_original_assignment_operation"},
+      "conservation_cut": "A legitimate independently persisted O2 order and immutable source set, with its exact read-back fixed by RB02 before execution; no identities reused from O1"
+    },
+    "other_owner_order": {"branch": "branch", "owner": "other_owner", "channel": "DINE_IN", "storageRevision": 7},
+    "other_branch_order": {"branch": "other_branch", "owner": "owner", "channel": "DINE_IN", "storageRevision": 7}
+  },
+  "commands": {
+    "A": {"operation": "A", "order": "O1", "observed_order_revision": 7, "observed_assignment": "absent", "floor": "F1", "observed_floor_revision": 2, "table": "T01", "observed_table_revision": 3, "expected_binding": {"order": "O1", "floor": "F1", "table": "T01", "storageRevision": 1}},
+    "B": {"operation": "B", "order": "O1", "observed_order_revision": 7, "observed_assignment_revision": 1, "floor": "F1", "observed_floor_revision": 2, "table": "T02", "observed_table_revision": 1, "expected_binding": {"order": "O1", "floor": "F1", "table": "T02", "storageRevision": 2}},
+    "C": {"operation": "C", "order": "O1", "observed_order_revision": 7, "observed_assignment_revision": 2, "floor": "F1", "observed_floor_revision": 2, "table": "T02", "observed_table_revision": 1, "expected_binding": {"order": "O1", "floor": "F1", "table": "T02", "storageRevision": 3}},
+    "D": {"operation": "D", "order": "O2", "observed_order_revision": 9, "observed_assignment_revision": 8, "floor": "F1", "observed_floor_revision": 2, "table": "T01", "observed_table_revision": 3, "expected_binding": {"order": "O2", "floor": "F1", "table": "T01", "storageRevision": 9}}
+  },
+  "independent_arithmetic": {
+    "payable_minor": "26000 - 1000 + 1000 + 4000 = 30000",
+    "remaining_minor": "30000 - 10000 = 20000",
+    "bread_after_original_issue": "10 - 2 = 8",
+    "meat_after_original_issue_g": "1500 - (2 * 150) = 1200",
+    "assignment_revisions": "first=1; replacements=1+1=2, 2+1=3; O2=8+1=9",
+    "interpretation": "Stored synthetic financial snapshots and conservation anchors, not a price calculator, statutory tax rate or legal policy"
+  },
+  "shared_expectations": {
+    "C0_READ_ONLY": "No assignment execution, new assignment revision or business operation closure; original order/reference/seat notes/ownership/preparation/stock/money remain at the compared durable cut. Directory data is protected configuration, never occupancy or another owner's check data.",
+    "C1_CONSERVATION": "On success or refusal, all original order bytes and storage revision, original creator/current owner, reference, seat notes, quantities/UOM/modifiers/price/discount/tax/charges/tender/collection actors and identities, payable/collected/remaining, cash custody, stock/issue/cost allocations, portion/task states, recipes, kitchen/receipt documents and immutable originals stay unchanged. Assignment adds zero preparation tasks/issues/returns/stock movements/collections/refunds/receipts/ownership transitions/configuration revisions. Success changes only typed binding and required durable operation/audit/history/outbox closure.",
+    "C2_REFUSAL": "Zero assignment effects/revision allocation and C1 conservation. Only the normal authorized durable refusal result/required refusal audit may be retained; it must not replace an earlier operation or masquerade as success. Unauthorized reads disclose zero protected data. Exact refusal wire codes are unresolved RB04, not invented here.",
+    "C3_ORIGINAL": "Operation ID, originating actor, original typed input and canonical saved/signed representation remain exact across retry/reconnect/restart/new session. Lookup returns the qualified original result rather than the current binding; it never executes or allocates an assignment. Same operation with changed semantic input/actor cannot replace the original.",
+    "C4_ACK": "Typed original-result validation precedes durable client remembrance; successful durable remembrance precedes application acknowledgement. Malformed/foreign results or failed durable remembrance cause zero application ACK and preserve unresolved original intent. SDK transport Receipt is distinct and cannot establish this ordering by itself. Required upstream #543 ordering must be independently bound; no bypass or inferred pass."
+  },
+  "prohibited_profile_operations": ["Draft", "Add", "service_reference_edit", "kitchen_send", "kitchen_start_or_cancel_or_remake", "payment_or_finalize", "handoff", "floor_configure", "table_configure", "occupancy", "guest_or_seat_allocation", "split", "merge"],
+  "malformed_body_variants": ["invalid_version", "unknown_read_key", "unknown_command_key", "other_profile_read_key", "other_profile_command_key", "wrong_procedure_body_kind", "truncated_body", "invalid_identifier", "unknown_or_injected_grant_field", "duplicate_field", "invalid_revision_or_overflow", "over_public_bound_bytes_or_collection"],
+  "runtime_bindings": ["RB01", "RB02", "RB03", "RB04", "RB05", "RB06", "RB07", "RB08", "RB09", "RB10"]
+}

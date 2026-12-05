@@ -1,0 +1,58 @@
+{
+  "sourceFingerprint": "460c9aab46f6bfc5e3c09a52ba65c9fc99028b89e8d9a7abf540a9ae9607d179",
+  "sourceInputs": 832,
+  "baseCommit": "18f614a1941992230bab7343a008a2de6adc98da",
+  "integrator": "/root",
+  "implementation": {
+    "normalized-paid-and-food-history": "/root/normalized_checkout_delivery",
+    "definite-self-session-revocation": "/root/local_purchasing_runtime_delivery",
+    "protected-final-native-decision-and-combined-corrections": "/root"
+  },
+  "sourceReview": {
+    "protected-final-native-decision": "/root/local_purchasing_runtime_delivery challenged lead source; not independent test design or execution",
+    "all-integrated-source": "/root; includes final wall-sample ordering and COMMAND_APPLY purpose correction"
+  },
+  "testDesign": "Implementers authored or changed no cases or expected outcomes. Existing frozen independent designs remain unchanged; focused native and complete workflow cases remain unexecuted.",
+  "compile": {
+    "executor": "/root",
+    "packet": "apps/pos/.workspace/evidence/local-compile/20261027T214732.567989Z-4e4e7fbfaf884795a759cca80bb06c0e",
+    "verificationSha256": "dfbe9bd8b5ccd65638e15d438cab97d36af8ab9d743eb94b8b589820495ca3af",
+    "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+    "seconds": 333.02,
+    "sourcesUnchanged": true,
+    "targets": [
+      ":adapters:app-gateway:compileKotlinJvm",
+      ":apps:android:compileLocalTestingKotlin",
+      ":apps:desktop:compileKotlin"
+    ]
+  },
+  "historicalRegressions": {
+    "status": "NOT_YET_RUN_ON_THIS_SOURCE",
+    "reason": "Only about 25 MiB disk margin above the unchanged 8 GiB reserve; tooling helper identifies exact optional cache output candidates. No earlier pass is inherited."
+  },
+  "retainedBaselineRegister": "qa/pos/traceability/food-cash-runtime-20261027/REQUIREMENT-STATUS.csv",
+  "retainedBaselineSha256": "f70a51d5b09a630df61689e0a2fa0316d68ca04c2950d82a61369d80d8390d26",
+  "registerSha256": "79437ce4f7eb6df728e2d7b47d740e7748afb6d55314760886c993258109ac33",
+  "counts": {
+    "features": 105,
+    "scenarios": 141,
+    "gates": 79,
+    "localMixedNotRun": 318,
+    "centralDeferredNotPassed": 7
+  },
+  "completeRequirementPasses": 0,
+  "blockers": [
+    "ORIGINAL_NATIVE_ANDROID_UNKNOWN",
+    "FIRST_ACTOR_ONLY_HISTORY",
+    "POSITIVE_FOOD_PAYMENT_NOT_INTEGRATED",
+    "EMPLOYEE_DEVICE_ENROLLMENT",
+    "BUSINESS_LAN_TRANSPORT",
+    "FULL_FROZEN_ACCEPTANCE",
+    "WIDER_LOCAL_WORKFLOWS",
+    "ORIGINAL_CAPACITY",
+    "DEVICE_PLATFORM_HARDWARE_ACCESSIBILITY",
+    "DISK_HEADROOM_FOR_VERIFICATION"
+  ],
+  "centralPhase": "HELD_IMPLEMENTATION_AND_VERIFICATION",
+  "ignoredEvidenceIsNotShipped": true
+}

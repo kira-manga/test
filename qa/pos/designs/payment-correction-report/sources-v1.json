@@ -1,0 +1,33 @@
+{
+  "specification_version": 1,
+  "source_root": "qa/pos/requirements/original",
+  "sources": [
+    {
+      "path": "POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256_from_original_manifest": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "sections": ["Cash, shifts and custody: CASH-03/04/09/10", "Payments, unpaid service and delivery: PAY-01/03/10", "Pricing, tax, reports and company separation: TAX-07/09", "Company permissions, report scope and approvals: CFG-03/05/06", "Runtime, synchronization and recovery: REL-01/02/03/04/09/10", "Identity, order ownership and table/bill operations: OWN-02/03/07"]
+    },
+    {
+      "path": "POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256_from_original_manifest": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "sections": ["2. Accounts, ownership and everyday access", "4. Cash drawers, cashier sessions and business days", "4.1 Opening and active work", "4.2 Correct totals", "4.3 Closing and review", "7. Required exception handling: wrong tender", "9. Payments, delivery collection and monetary corrections"]
+    },
+    {
+      "path": "POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256_from_original_manifest": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "sections": ["4.6 Sales, tenders, returns, exchanges and deposits", "4.7 Cash sessions, safe custody and incidents", "4.9 Documents, reporting, integration and durable jobs", "5.1 Candidate transport-neutral envelope", "5.2 Execution sequence", "6. Procedure groups and read contracts"]
+    },
+    {
+      "path": "POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256_from_original_manifest": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "sections": ["1. Company head, delegation and configurable limits", "2. Reports, exports and operational alerts", "8. Everyday interface and operational recovery"]
+    },
+    {
+      "path": "POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256_from_original_manifest": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "sections": ["1. Ownership and the meaning of done", "2. Non-negotiable invariants", "3. Test pyramid and harness contracts", "4. Fixtures, platform roles and execution profiles", "5. Required command expansion for every business scenario", "9. Authentication, tenancy and transport security: Q-SEC-01/03/04/06/08", "10. Fault, race, recovery and reconciliation matrix: Q-RES-02/04/08/09/12/14", "11. Navigation 3, Koin, Coil and application behavior: Q-NAV-06/07"]
+    }
+  ],
+  "governing_directive": "qa/pos/requirements/OWNER-DIRECTIVE.md: local completion and independent verification; Test-design separation (mandatory)",
+  "unresolved_policy": "PCR-DEC-01: period assignment of corrected tender aggregates is not specified by these original sources"
+}

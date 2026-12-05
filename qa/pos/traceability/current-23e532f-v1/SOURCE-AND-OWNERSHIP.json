@@ -1,0 +1,40 @@
+{
+  "schema": "new-source-non-inheriting-traceability/v1",
+  "utc": "2026-10-26T16:01:49.320753+00:00",
+  "metadata_author": "/root",
+  "base_git_commit_before_uncommitted_exact27": "cdbaf3f50498d13dcf768dc301f9d99211aa60ff",
+  "source_fingerprint_sha256": "23e532f7f374b4b5a3f1ce849055c314284d1dcf7000cfc1d99687ddd0f0fa2f",
+  "source_input_count": 661,
+  "integrated_discovery_author": "/root/food_workflows",
+  "discovery_source_reviewer": "/root/food_r2_review",
+  "integration_operator": "/root",
+  "new_frozen_designer": "/root/handoff_test_design",
+  "new_frozen_manifest": {
+    "repository_path": "qa/pos/freezes/food-handoff-discovery-v1/FREEZE-MANIFEST.json",
+    "sha256": "3a8f69769eedac8780fdf3d98fb320e8799be65a3df3acf3eac1613681985d3a",
+    "bytes": 3827
+  },
+  "whole_case_implementers": "UNKNOWN; component responsibility is not whole-case ownership",
+  "test_executor": "NO_CURRENT_SOURCE_EXECUTION",
+  "test_or_oracle_design_by_metadata_author": false,
+  "original_test_input_or_expected_value_edits": false,
+  "historical_cuts_not_current_execution": [
+    {
+      "repository_path": "qa/pos/traceability/current-42b5051-v1/OUTPUT-MANIFEST.json",
+      "sha256": "9622138fa345adcd19b1f4d47bb4c9f584b8289c94b5f52eb895a7f2c7fd4df1",
+      "bytes": 4281
+    },
+    {
+      "repository_path": "qa/pos/traceability/current-42b5051-commerce-v1/OUTPUT-MANIFEST.json",
+      "sha256": "2096b1c2e16e25e43abad42dfa9aa22d3b7aa7a031f55acf0887030746f2aec9",
+      "bytes": 1279
+    }
+  ],
+  "historical42b_only": {
+    "partial_cases": 13,
+    "partial_assertions": 33,
+    "full_passes": 0
+  },
+  "central_implementation_and_verification": "HELD_NOT_RUN",
+  "independence_boundary": "Designer fresh context, allowlisted original requirements/public contract only; instruction-enforced, not OS-sandboxed."
+}

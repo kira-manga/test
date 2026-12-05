@@ -1,0 +1,678 @@
+{
+  "schema": "public-behavior-requirements-fixtures-v1",
+  "design": "food-pre-save-preview-supplement",
+  "version": 1,
+  "freezeStatus": "FROZEN",
+  "executionStatus": "NOT_RUN",
+  "testedRevision": null,
+  "interpretation": [
+    "Synthetic public facts, not application schemas, routes, UI layouts or implementation algorithms.",
+    "Original FQ-V1-01 and FQ-V1-02 amounts/identities/notes remain unchanged; supplements do not replace ten original whole cases.",
+    "One homogeneous commercial line with quantity 2 has eligibility serving quantity 2 and commercial-line count 1; broader tier aggregation is not specified.",
+    "Persisted order payable is distinct from the unsaved candidate-order preview.",
+    "No valid fresh save/send/collect/refund/post-send action is performed; preview, refresh, renewal and failure actions have zero committed business deltas.",
+    "Fix native bindings/current revisions before each attempt; supplied existing revision 7 is not a newly-created-check rule.",
+    "All business cases, variants and matrix cells are NOT_RUN; artifact validation is not application execution."
+  ],
+  "originalInput": {
+    "organizationId": "a0000000-0000-4000-8000-000000000001",
+    "companyId": "a0000000-0000-4000-8000-000000000002",
+    "branchId": "a0000000-0000-4000-8000-000000000004",
+    "ownerId": "b0000000-0000-4000-8000-000000000001",
+    "admittedClientId": "d0000000-0000-4000-8000-000000000001",
+    "admittedMasterId": "d0000000-0000-4000-8000-000000000002",
+    "orderId": "f0000000-0000-4000-8000-000000000001",
+    "originalCandidateLineBinding": "f3000000-0000-4000-8000-000000000001",
+    "productId": "f1000000-0000-4000-8000-000000000001",
+    "variantId": "f1000000-0000-4000-8000-000000000002",
+    "optionIds": [
+      "f1000000-0000-4000-8000-000000000003"
+    ],
+    "quantity": "2",
+    "itemNote": "no salt / بدون ملح",
+    "seatNote": "Seat 02 / المقعد 02",
+    "noteScope": "same candidate commercial line",
+    "headerOnlySeatNoteSatisfies": false,
+    "service": "DINE_IN",
+    "tableReference": "T-02",
+    "explicitEditStartingQuantity": "1",
+    "uiDefaultQuantitySpecified": false,
+    "recipeFixtureOutput": "1 burger",
+    "universalIntegerOnlyFoodRule": false
+  },
+  "baselineCut": {
+    "suppliedExistingRevision": "7",
+    "orderState": "empty unpaid unlocked unsent",
+    "savedLines": [],
+    "persistedPayableMinor": "0",
+    "availableStock": {
+      "breadEach": "20",
+      "meatGrams": "4000",
+      "cheeseEach": "20"
+    },
+    "carryingValueMinor": "7000",
+    "drawerCashMinor": "100000",
+    "reservations": "0",
+    "ingredientIssues": "0",
+    "preparationTasks": "0",
+    "payments": "0",
+    "offers": "0",
+    "allPreviewBusinessDeltas": "0"
+  },
+  "auth": {
+    "clock": "2026-10-30T09:00:00Z",
+    "originalWorkDeadline": "2026-10-30T17:00:00Z",
+    "initialPolicyRevision": "10",
+    "sameGrantRefreshRevision": "11",
+    "localDenialRevision": "12",
+    "initialIssuedSessionId": "e0000000-0000-4000-8000-000000000001",
+    "successorIssuedSessionId": "e0000000-0000-4000-8000-000000000002",
+    "renewal": "same original employee/device/branch, durable lineage, both credentials and issuance identity rotate, exact deadline unchanged",
+    "credentialsInEvidenceAllowed": false,
+    "protectedReadAndEditGrants": "Explicitly provision actual current owner/menu projection/edit rights; no recovery, financial or service grant inferred."
+  },
+  "pricingOriginal": {
+    "fixtureId": "FQP-ORIGINAL-FQ",
+    "currency": "EGP",
+    "baseRevision": "5",
+    "recipeRevision": "1",
+    "optionPriceRevision": "1",
+    "baseMinor": "10000",
+    "optionMinor": "1000",
+    "unitMinor": "11000",
+    "priceIncludesTax": true,
+    "quantityTwoCandidateLineMinor": "22000",
+    "quantityTwoCandidateOrderMinor": "22000",
+    "taxRate": "0",
+    "taxMinor": "0",
+    "discountMinor": "0",
+    "serviceChargeMinor": "0",
+    "deliveryChargeMinor": "0",
+    "packagingChargeMinor": "0",
+    "tipsMinor": "0"
+  },
+  "pricingCurrentCompatible": {
+    "fixtureId": "FQP-CURRENT-FQ",
+    "currency": "EGP",
+    "baseRevision": "6",
+    "recipeRevision": "2",
+    "baseMinor": "13000",
+    "optionMinor": "1000",
+    "unitMinor": "14000",
+    "priceIncludesTax": true,
+    "quantityTwoCandidateLineMinor": "28000",
+    "quantityTwoCandidateOrderMinor": "28000",
+    "taxRate": "0",
+    "taxMinor": "0",
+    "discountMinor": "0",
+    "serviceChargeMinor": "0",
+    "deliveryChargeMinor": "0",
+    "packagingChargeMinor": "0",
+    "tipsMinor": "0",
+    "originalIdentitiesAndOptionCompatibilityUnchanged": true,
+    "currentRecipeMeatGramsPerSuppliedBurger": "160",
+    "pendingIntentIsActivation": false
+  },
+  "tierFixture": {
+    "fixtureId": "TIER-MIN2",
+    "separateFromOriginalFqPriceFixture": true,
+    "sameOriginalProductVariantOptionAndNotes": true,
+    "scope": "one homogeneous commercial line only",
+    "channel": "DINE_IN",
+    "eligibleAtClock": "2026-10-30T09:00:00Z",
+    "standardRule": {
+      "ruleId": "FQP-TIER-STANDARD",
+      "priority": "0",
+      "baseMinor": "10000",
+      "optionMinor": "1000"
+    },
+    "tierRule": {
+      "ruleId": "FQP-TIER-MIN2",
+      "priority": "10",
+      "minimumServingQuantity": "2",
+      "baseMinor": "9000",
+      "optionMinor": "1000",
+      "unitAmountAppliesToEntireHomogeneousLine": true
+    },
+    "otherCampaignsDiscountsTaxCharges": "0",
+    "atExplicitQuantityOne": {
+      "eligibilityServingQuantity": "1",
+      "commercialLineCount": "1",
+      "unitMinor": "11000",
+      "candidateLineMinor": "11000",
+      "candidateOrderMinor": "11000"
+    },
+    "atQuantityTwo": {
+      "eligibilityServingQuantity": "2",
+      "commercialLineCount": "1",
+      "selectedRuleId": "FQP-TIER-MIN2",
+      "unitMinor": "10000",
+      "candidateLineMinor": "20000",
+      "candidateOrderMinor": "20000"
+    },
+    "crossLineAggregation": "UNBOUND / OUT_OF_SCOPE",
+    "physicalPreparationCountUsedAsTierQuantity": false
+  },
+  "taxFixtures": [
+    {
+      "fixtureId": "INCLUSIVE-14",
+      "separateFromOriginalFqTax": true,
+      "illustrativeRate": {
+        "numerator": "14",
+        "denominator": "100"
+      },
+      "baseMinor": "10400",
+      "optionMinor": "1000",
+      "selectedUnitMinor": "11400",
+      "priceIncludesTax": true,
+      "quantity": "2",
+      "netMinor": "20000",
+      "taxMinor": "2800",
+      "candidateLineMinor": "22800",
+      "candidateOrderMinor": "22800",
+      "exactGrossUnitMinor": "11400",
+      "otherAdjustmentsMinor": "0"
+    },
+    {
+      "fixtureId": "EXCLUSIVE-14",
+      "separateFromOriginalFqTax": true,
+      "illustrativeRate": {
+        "numerator": "14",
+        "denominator": "100"
+      },
+      "baseMinor": "9000",
+      "optionMinor": "1000",
+      "selectedUnitMinor": "10000",
+      "priceIncludesTax": false,
+      "quantity": "2",
+      "netMinor": "20000",
+      "taxMinor": "2800",
+      "candidateLineMinor": "22800",
+      "candidateOrderMinor": "22800",
+      "exactGrossUnitMinor": "11400",
+      "otherAdjustmentsMinor": "0"
+    },
+    {
+      "fixtureId": "LINE-TAX-HALF-UP",
+      "separateFromOriginalFqTax": true,
+      "illustrativeRate": {
+        "numerator": "14",
+        "denominator": "100"
+      },
+      "baseMinor": "9002",
+      "optionMinor": "1000",
+      "selectedUnitMinor": "10002",
+      "priceIncludesTax": false,
+      "quantity": "2",
+      "declaredProfileId": "FQP-ILLUSTRATIVE-LINE-TAX-HALF-UP-V1",
+      "declaredMonetaryBoundary": "exact aggregate homogeneous-line tax, half-up to integer minor units",
+      "profileBindingStatus": "UNBOUND",
+      "netMinor": "20004",
+      "exactUnroundedTaxMinor": "2800.56",
+      "taxMinor": "2801",
+      "candidateLineMinor": "22805",
+      "candidateOrderMinor": "22805",
+      "exactGrossUnitMinor": "11402.28",
+      "wrongMultiplyRoundedUnitPayableMinor": "22804",
+      "otherAdjustmentsMinor": "0"
+    }
+  ],
+  "protectedOriginalGuard": {
+    "fixtureId": "FQP-PROTECTED-ORIGINAL",
+    "setupOnlyNotASupplementSaveResult": true,
+    "orderId": "f0000000-0000-4000-8000-000000000007",
+    "lineId": "f3000000-0000-4000-8000-000000000007",
+    "originalProductVariantOptionIdentities": true,
+    "quantity": "2",
+    "commercialLineCount": "1",
+    "itemNote": "no salt / بدون ملح",
+    "seatNote": "Seat 02 / المقعد 02",
+    "originalUnitMinor": "11000",
+    "committedQuoteAndPayableMinor": "22000",
+    "expectedAfterIndependentFreshPreview": {
+      "committedQuoteAndPayableMinor": "22000",
+      "originalIdentityNotesActorHistoricalReferences": "unchanged",
+      "businessDeltas": "0"
+    },
+    "originalPendingOperationsIfSupplied": "Exact original operation/body/actor/session-evidence references remain protected; no automatic repeat or retagging."
+  },
+  "invalidInputs": {
+    "ZERO": "0",
+    "NEGATIVE": "-1",
+    "PRECISION-UNSUPPORTED": "Value exceeding explicitly bound SKU/UOM precision; no blanket integer-only-food rule.",
+    "OVERFLOW": "Value whose exact bounded unit-times-quantity/aggregate exceeds the declared amount limit.",
+    "MALFORMED-ID": "Invalid typed identity, distinct from original valid frozen identities.",
+    "INVALID-SERVICE": "Malformed enum or service expressly unsupported by the declared current public capability; no inferred branch allowlist."
+  },
+  "cases": [
+    {
+      "caseId": "FQP-V1-01",
+      "executionStatus": "NOT_RUN",
+      "variantCount": 4,
+      "variants": [
+        {
+          "variantId": "FQP-V1-01-ENTER-REFRESH",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-01-EDIT-REFRESH",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-01-ENTER-RENEW",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-01-EDIT-RENEW",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "caseId": "FQP-V1-02",
+      "executionStatus": "NOT_RUN",
+      "variantCount": 4,
+      "variants": [
+        {
+          "variantId": "FQP-V1-02-REFRESH",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-02-RENEW",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-02-PENDING-INTENT",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-02-LATE-ORIGINAL-SOURCE",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "caseId": "FQP-V1-03",
+      "executionStatus": "NOT_RUN",
+      "variantCount": 4,
+      "variants": [
+        {
+          "variantId": "FQP-V1-03-ENTER-TWO",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-03-EDIT-ONE-TO-TWO",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-03-REFRESH-TIER",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-03-LATE-ONE-REPLY",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "caseId": "FQP-V1-04",
+      "executionStatus": "NOT_RUN",
+      "variantCount": 3,
+      "variants": [
+        {
+          "variantId": "FQP-V1-04-INCLUSIVE-14",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-04-EXCLUSIVE-14",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-04-LINE-TAX-HALF-UP",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "caseId": "FQP-V1-05",
+      "executionStatus": "NOT_RUN",
+      "variantCount": 13,
+      "variants": [
+        {
+          "variantId": "FQP-V1-05-READ-REVOKED",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-05-EDIT-REVOKED",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-05-SESSION-REVOKED",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-05-SESSION-EXPIRED",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-05-DEVICE-REMOVED",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-05-ACCOUNT-DISABLED",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-05-PENDING-DENIAL",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-05-OTHER-EMPLOYEE",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-05-OTHER-BRANCH",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-05-OTHER-COMPANY",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-05-OTHER-DEVICE",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-05-KITCHEN-REALM",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-05-COURIER-REALM",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "caseId": "FQP-V1-06",
+      "executionStatus": "NOT_RUN",
+      "variantCount": 14,
+      "variants": [
+        {
+          "variantId": "FQP-V1-06-VARIANT-UNAVAILABLE",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-06-OPTION-INCOMPATIBLE",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-06-LOOKALIKE-ORDER",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-06-LOOKALIKE-PRODUCT",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-06-LOOKALIKE-VARIANT",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-06-LOOKALIKE-OPTION",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-06-STALE-ORDER",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-06-CHANGED-OWNER",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-06-ZERO",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-06-NEGATIVE",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-06-PRECISION-UNSUPPORTED",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-06-OVERFLOW",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-06-MALFORMED-ID",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-06-INVALID-SERVICE",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "caseId": "FQP-V1-07",
+      "executionStatus": "NOT_RUN",
+      "variantCount": 6,
+      "variants": [
+        {
+          "variantId": "FQP-V1-07-STORAGE-FAILURE",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-07-TRUNCATED-REPLY",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-07-PARTITION",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-07-CANCELED-QUERY",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-07-REVOKED-RESPONSE-CONTEXT",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-07-DUPLICATE-READ",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "caseId": "FQP-V1-08",
+      "executionStatus": "NOT_RUN",
+      "variantCount": 6,
+      "variants": [
+        {
+          "variantId": "FQP-V1-08-BACK",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-08-ESCAPE",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-08-ACCOUNT-SWITCH",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-08-CLIENT-RESTART",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-08-MASTER-RESTART",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQP-V1-08-PROTECTED-QUOTE",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    }
+  ],
+  "matrix": {
+    "allCellsExecutionStatus": "NOT_RUN",
+    "layers": [
+      "L1 independent arithmetic supplement",
+      "L2 actual durable Master",
+      "L3 protected same-device",
+      "L3 admitted LAN",
+      "L4 installed app",
+      "L5 actual saved barriers",
+      "L6 applicable native lifecycle/input"
+    ],
+    "transports": [
+      {
+        "profile": "protected same-device",
+        "executionStatus": "NOT_RUN"
+      },
+      {
+        "profile": "admitted LAN",
+        "executionStatus": "NOT_RUN"
+      }
+    ],
+    "localBaselines": [
+      {
+        "profile": "N1",
+        "executionStatus": "NOT_RUN"
+      },
+      {
+        "profile": "N2",
+        "executionStatus": "NOT_RUN"
+      }
+    ],
+    "applicableFailures": [
+      {
+        "profile": "N3",
+        "executionStatus": "NOT_RUN"
+      },
+      {
+        "profile": "N4",
+        "executionStatus": "NOT_RUN"
+      },
+      {
+        "profile": "N5",
+        "executionStatus": "NOT_RUN"
+      },
+      {
+        "profile": "N7",
+        "executionStatus": "NOT_RUN"
+      }
+    ],
+    "platformRoles": [
+      {
+        "platform": "Windows",
+        "roles": [
+          "ALL-CLIENT",
+          "ALL-MASTER"
+        ],
+        "executionStatus": "NOT_RUN"
+      },
+      {
+        "platform": "macOS",
+        "roles": [
+          "ALL-CLIENT",
+          "ALL-MASTER"
+        ],
+        "executionStatus": "NOT_RUN"
+      },
+      {
+        "platform": "Android",
+        "roles": [
+          "ALL-CLIENT",
+          "ALL-MASTER"
+        ],
+        "executionStatus": "NOT_RUN"
+      },
+      {
+        "platform": "physical iPhone",
+        "roles": [
+          "ALL-CLIENT",
+          "ALL-MASTER"
+        ],
+        "executionStatus": "NOT_RUN"
+      },
+      {
+        "platform": "physical iPad",
+        "roles": [
+          "ALL-CLIENT",
+          "ALL-MASTER"
+        ],
+        "executionStatus": "NOT_RUN"
+      }
+    ],
+    "nativeDriverStatus": "Each applicable production native driver is independently NOT_RUN.",
+    "languageInputs": [
+      {
+        "language": "Arabic RTL",
+        "input": "touch",
+        "executionStatus": "NOT_RUN"
+      },
+      {
+        "language": "Arabic RTL",
+        "input": "keyboard",
+        "executionStatus": "NOT_RUN"
+      },
+      {
+        "language": "English LTR",
+        "input": "touch",
+        "executionStatus": "NOT_RUN"
+      },
+      {
+        "language": "English LTR",
+        "input": "keyboard",
+        "executionStatus": "NOT_RUN"
+      }
+    ],
+    "centralStatus": "DEFERRED / NOT_RUN; no central implementation or verification authorized."
+  },
+  "bindingGaps": [
+    {
+      "bindingId": "B01",
+      "bindingStatus": "UNBOUND",
+      "executionStatus": "NOT_RUN"
+    },
+    {
+      "bindingId": "B02",
+      "bindingStatus": "UNBOUND",
+      "executionStatus": "NOT_RUN"
+    },
+    {
+      "bindingId": "B03",
+      "bindingStatus": "UNBOUND",
+      "executionStatus": "NOT_RUN"
+    },
+    {
+      "bindingId": "B04",
+      "bindingStatus": "UNBOUND",
+      "executionStatus": "NOT_RUN"
+    },
+    {
+      "bindingId": "B05",
+      "bindingStatus": "UNBOUND",
+      "executionStatus": "NOT_RUN"
+    },
+    {
+      "bindingId": "B06",
+      "bindingStatus": "UNBOUND",
+      "executionStatus": "NOT_RUN"
+    }
+  ],
+  "unansweredPolicies": [
+    "ineligible unstaged retention/styling/restoration",
+    "tax/fiscal boundaries other than explicitly declared fixture profiles",
+    "cross-line quantity-tier aggregation",
+    "charge and post-send customer amounts",
+    "refund/settlement disposition",
+    "branch service/other capability policy"
+  ],
+  "coverageClaim": "Eight additive preview cases only; all ten original FQ whole cases and linked original scenarios/gates remain untouched and NOT_RUN."
+}

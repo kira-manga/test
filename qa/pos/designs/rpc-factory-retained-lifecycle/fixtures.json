@@ -1,0 +1,119 @@
+{
+  "design": "rpc-factory-retained-lifecycle",
+  "version": 1,
+  "status": "FROZEN_NOT_RUN",
+  "imported_frozen_oracles": {
+    "design": "rpc-factory-identity-readback",
+    "version": 1,
+    "paths": [
+      "../rpc-factory-identity-readback/README.md",
+      "../rpc-factory-identity-readback/cases.md",
+      "../rpc-factory-identity-readback/fixtures.json"
+    ],
+    "reuse": [
+      "RFIR-SDK-01/03/04",
+      "RFIR-NATIVE-01/02",
+      "F-SDK-ORIGINAL",
+      "F-NAMES",
+      "F-EFFECTS"
+    ],
+    "rule": "Reuse the exact original field/name/mismatch/immutable-readback oracles; do not replace them with configuration or controlled tuples as genuine evidence."
+  },
+  "F_RETAINED": {
+    "qualification": "Actual retained application factory owns a genuinely created matching official Host or Client and its genuine platform resources. Direct official-SDK execution is supporting SDK evidence only; controlled wrappers/lifetimes are not production factory qualification.",
+    "roles": [
+      "Host",
+      "Client"
+    ],
+    "source_snapshot": "S0 captured from the actual original owner, independently joined to genuine owned-Kit evidence under the imported freeze",
+    "original_name": "Exact retained short English or Arabic F-NAMES value, stored separately from secure key identity",
+    "application_owner": "The original role's legitimate long-lived application/service owner; never a global scope, Activity/ViewModel or short acquisition/close caller",
+    "caller": "A distinct short-lived acquisition/read/close caller, with completion and cancellation independently scheduled",
+    "approved_lan": "Existing explicitly approved OrganizationLan and selected interface/address policy. No subnet, endpoint, port or permission approval is invented.",
+    "first_acquisition": "Explicit fresh original context captures the actual first owner before networking; no prior S0 is fabricated and no native admission is implied.",
+    "reconstruction": "Same original protected profile/AppId and separately retained exact name; compare actual new owner's facts with genuine retained S0 before trusted continuation.",
+    "missing_prerequisite": "BLOCKED_WHOLE_AFFECTED_GENUINE_CASE"
+  },
+  "F_PROFILE": {
+    "JVM": "Actual qualified JvmSecureIdentityStore; no plaintext/passwordless file default. Windows and macOS require their actual qualified native/service contexts.",
+    "Android": "Actual Keystore-backed platform identity using application context and approved lifecycle; API24+ is the SDK source floor, not a complete-app qualification.",
+    "Apple": "Actual device-only Keychain profile for iPhone/iPad; SDK iOS14 source target alone does not establish POS deployment minimum or physical qualification.",
+    "negative_variants": [
+      "missing/unavailable qualified protected store or native key accessibility",
+      "store integrity/reopen uncertainty under an explicitly qualified synthetic fault boundary",
+      "missing original reconstruction snapshot/profile",
+      "actual reconstruction mismatch using an unchanged imported RFIR mismatch oracle",
+      "missing or unapproved explicit LAN policy"
+    ],
+    "rule": "Identity-store creation allowed by a genuine first factory is not native/POS admission. Failed creation may have uncertain store/resource effects; retain them honestly rather than asserting rollback, deleting state or switching to a permissive store."
+  },
+  "F_SCHEDULES": {
+    "temporary_caller": [
+      "successful acquisition; caller completes",
+      "successful acquisition; only caller job cancels",
+      "explicit role/application owner ends"
+    ],
+    "uncertain_acquisition": [
+      "original construction begins; caller cancels before conclusive handoff",
+      "owned role may have been obtained; response/handoff is lost",
+      "native/provider or SDK cleanup is incomplete or reports failure"
+    ],
+    "close": [
+      "owned close starts; close caller cancels while original close is pending",
+      "original close exceeds the selected bounded observation deadline",
+      "actual owned cleanup reports a retained failure",
+      "repeated close observes the same original target/outcome",
+      "legitimate application-owner cancellation initiates original owned cleanup"
+    ],
+    "coordination": "Qualified observable barriers/fault cuts; never arbitrary sleeps. Preserve the original target and actual pending/failure evidence."
+  },
+  "F_OBSERVE": {
+    "required": [
+      "independent genuine factory-owned Kit/resource identity and retained original target",
+      "actual creation/cleanup outcomes and current unresolved state",
+      "constructor/owner-attributable LAN activation, discovery/advertising, invitation/enrollment, connection and serving observations",
+      "public returned capability contains no raw RpcHost/RpcClient or networking entry point",
+      "independent original identity/profile/evidence and business-state comparisons"
+    ],
+    "zero_network_events": 0,
+    "native_admission_grants": 0,
+    "employee_or_service_permission_grants": 0,
+    "business_mutations": 0,
+    "extra_factory_attempts_after_uncertainty_or_repeated_close": 0,
+    "original_evidence_overwrites": 0,
+    "cleanup_confirmation": "Only actual confirmed owned teardown establishes success; a returned snapshot, timeout, cancellation, mock callback or missing resource query is insufficient.",
+    "secrets": "No secret/private-key/token values in public observations."
+  },
+  "platform_variants": {
+    "platforms_and_roles": [
+      "Windows Host/Client",
+      "macOS Host/Client",
+      "Android Host/Client",
+      "iPhone Host/Client",
+      "iPad Host/Client"
+    ],
+    "SDK_source_baselines": [
+      "JVM17",
+      "Android API24+",
+      "iOS14+"
+    ],
+    "POS_execution_profile": "Record the approved complete-app minimum OS/CPU/native adapter and exact official artifacts. Original iOS15 deployment candidate and other qualification limits remain authoritative; no final minimum is invented.",
+    "network": [
+      "N1",
+      "N2"
+    ],
+    "failures": [
+      "N5 cancellation, interruption, unavailable keys/storage, restart and uncertain close"
+    ],
+    "mobile": "Foreground/active-app lifecycle limits; no continuous background hosting promise",
+    "results": "NOT_RUN",
+    "campaigns": {
+      "required_non_device_factory_integration": "#59",
+      "installed_runtime": "#63",
+      "owner_acceptance": "#61",
+      "native_original_master_pin": "UNRESOLVED_NOT_INVENTED"
+    },
+    "platform_role_variant_count": 10
+  },
+  "frozen_on": "2026-11-03"
+}

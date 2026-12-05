@@ -1,0 +1,180 @@
+{
+  "run_id": 42829791429,
+  "artifact_id": 13770612536,
+  "result": "COMPLETED_SELECTED_METHOD_FAILED",
+  "api": 35,
+  "abi": "x86_64",
+  "aot_compile": false,
+  "application_source_revision": "c9507d184b40c0b24ac8eef4620bdad9f14dfcfd",
+  "runtime_tests_source_revision": "5c25107ed3c3e249c38501a31c86c960efa3a6fa",
+  "auxiliary_revision": "d993eab78355008df5f1880c52072c6d564dbd16",
+  "methods": {
+    "started": 1,
+    "completed": 1,
+    "passed": 0,
+    "failed": 1
+  },
+  "instrumentation_time_seconds": 71.194,
+  "summary": {
+    "design": "foundation-android-persisted-stop-lifecycle-v2",
+    "designCommit": "5d8d96c4ee066ad9838d72b2af0cc9eb493193a8",
+    "fixture": "APS-RUN-LCR (setup-only segment; LCR-R1 arithmetic unbound)",
+    "selectedCase": "STOP_RESUME",
+    "status": "FAILED",
+    "runtime": "INSTRUMENTATION_FAILED",
+    "keyProtectionRequested": "OS_ISOLATED",
+    "syntheticOnly": true,
+    "failure_type": "java.lang.IllegalStateException",
+    "events": [
+      "UNAUTHORIZED_STOP_REFUSED_BEFORE_DURABLE_STOP",
+      "AUTHENTICATED_STOP_ACKNOWLEDGED_AND_OWNER_CLOSED",
+      "REPEAT_STOP_REFUSED_BY_CLOSED_STATE_SAME_CACHED_RETIREMENT",
+      "DURABLE_STOP_REFUSED_AUTOMATIC_RECREATION",
+      "ACTUAL_SERVICE_ON_TASK_REMOVED_ON_TRIM_MEMORY_ON_UNBIND_DISPATCHED",
+      "EXPLICIT_SETUP_OPEN_REFUSED_WITHOUT_CURRENT_ADMIN_AUTHORITY"
+    ],
+    "unbound_ids": [],
+    "raw_evidence_sha256": "cd1ab733333a838bacd6b0b4ef2d6a3a90d335f312f0e28818d280b92a724a99"
+  },
+  "process_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 2790,
+        "reason": 10,
+        "subreason": 21,
+        "status": 0,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "apk_pair": {
+    "source_revision": "c9507d184b40c0b24ac8eef4620bdad9f14dfcfd",
+    "runtime_tests_source_revision": "5c25107ed3c3e249c38501a31c86c960efa3a6fa",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "86f53b6c578db3130aefcdd57ac098d7b95835d926539784511dd0688dc89b16",
+      "bytes": 34235054
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "13713651f03e9058d02282f7215d07410edd46b15bcfc7f60144471391004957",
+      "bytes": 5406403
+    }
+  },
+  "observed_failure": "Wrong-password RESUME returned CHOOSE_ROUTE/RUNTIME_PUBLICATION_HELD. Generic assertion does not establish a writer opened. Complete history read, actual read close and re-observation returned; lifecycle stopped at NATIVE_ADMISSION before authentication. Source closure sums omit the already validated lifecycle audit rows/events.",
+  "retained_files": [
+    {
+      "file": "native-lifecycle-output/abi-list.txt",
+      "bytes": 17,
+      "sha256": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14"
+    },
+    {
+      "file": "native-lifecycle-output/abi.txt",
+      "bytes": 7,
+      "sha256": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62"
+    },
+    {
+      "file": "native-lifecycle-output/api-level.txt",
+      "bytes": 3,
+      "sha256": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5"
+    },
+    {
+      "file": "native-lifecycle-output/app-package.txt",
+      "bytes": 8674,
+      "sha256": "e75c98f89552ef7602a14e316f4c665b7d64cc42ddf35049744b1fbe7b6cf788"
+    },
+    {
+      "file": "native-lifecycle-output/app-signature.txt",
+      "bytes": 1040,
+      "sha256": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1"
+    },
+    {
+      "file": "native-lifecycle-output/crash-log.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "native-lifecycle-output/evidence-adb-context.txt",
+      "bytes": 24,
+      "sha256": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb"
+    },
+    {
+      "file": "native-lifecycle-output/failure-crash-log.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "native-lifecycle-output/failure.txt",
+      "bytes": 36,
+      "sha256": "17fd7e691967325fb0f2d09677c3bd790e6db3663c34f42eff06681fd4f34284"
+    },
+    {
+      "file": "native-lifecycle-output/input-apk-sha256.txt",
+      "bytes": 214,
+      "sha256": "b333e770ff0bcf6bac9c246c01610707f0fbb09ea66db319e70e35ea3cbe521f"
+    },
+    {
+      "file": "native-lifecycle-output/lifecycle-summary.json",
+      "bytes": 915,
+      "sha256": "b16dd5a32f02cb28e4f1991bc1fb53d59c5576b24363c2315f9527e56a60c9a4"
+    },
+    {
+      "file": "native-lifecycle-output/lifecycle.txt",
+      "bytes": 6452,
+      "sha256": "8b682cbc58255e9e73f3dd1bcb64d771700c872f1aba73ba6f6869a21a07aaa9"
+    },
+    {
+      "file": "native-lifecycle-output/native-owner-log.txt",
+      "bytes": 145145,
+      "sha256": "e9c297b3416a3b86ba9b2c1d71dbbb23226ef382e389ab016012fadd1a614d5b"
+    },
+    {
+      "file": "native-lifecycle-output/process-exit.json",
+      "bytes": 281,
+      "sha256": "8cb129f2a4a1a7eb93301fc7d93c70c84769e56ab33cf96d9798e39cc13e4c1b"
+    },
+    {
+      "file": "native-lifecycle-output/provenance.json",
+      "bytes": 600,
+      "sha256": "d42ca3a0fdd2362ea9192a6b59757091ad3d7a473d90e1be96f7beab8c6ad4b8"
+    },
+    {
+      "file": "native-lifecycle-output/test-package.txt",
+      "bytes": 3223,
+      "sha256": "53af9a12618758aa0107d05b6e0df3d2f362609b27f347607afac24ce616129a"
+    },
+    {
+      "file": "native-lifecycle-output/test-signature.txt",
+      "bytes": 1023,
+      "sha256": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+    },
+    {
+      "file": "testing-inputs/apk-pair.json",
+      "bytes": 671,
+      "sha256": "1e02a9661f60f2b6f8e45dc932a69b9c9e5d325b0a813b9c5a17e8fb44311257"
+    },
+    {
+      "file": "testing-inputs/artifact.json",
+      "bytes": 1232,
+      "sha256": "c0d9f30f248b9f7257dd99f30211d471df39eebd3c4182baaf8e1adc5c27c050"
+    },
+    {
+      "file": "testing-inputs/ukkera-pos-runtime-tests.apk",
+      "bytes": 5406403,
+      "sha256": "13713651f03e9058d02282f7215d07410edd46b15bcfc7f60144471391004957"
+    },
+    {
+      "file": "testing-inputs/ukkera-pos-testing.apk",
+      "bytes": 34235054,
+      "sha256": "86f53b6c578db3130aefcdd57ac098d7b95835d926539784511dd0688dc89b16"
+    }
+  ],
+  "limits": "Conditional/not-frozen supporting executor. No whole lifecycle/financial/platform/owner pass. Original shared 30000-ms budget unchanged. No tests/assertions/inputs/timeouts changed."
+}

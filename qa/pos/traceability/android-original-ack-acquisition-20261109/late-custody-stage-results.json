@@ -1,0 +1,217 @@
+{
+  "run_id": 42769899865,
+  "artifact_id": 13741526800,
+  "artifact_name": "pos-android-ack-api35-INSTALLATION_ONLY_CONFIRMED_READ_REPEAT-x86_64-42769899865-1",
+  "source_revision": "8b576383ea7116ddd3f64cb73ccd7f271b024741",
+  "auxiliary_revision": "c57d894",
+  "app_sha256": "1e00717705b97edf71160a36c95a1fe0e4fbc24bfb92298b10455351ef1d91bf",
+  "app_bytes": 34218670,
+  "selector": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT",
+  "api": 35,
+  "abi": "x86_64",
+  "aot": true,
+  "methods": {
+    "started": 1,
+    "completed": 0,
+    "passed": 0
+  },
+  "process_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 3811,
+        "reason": 2,
+        "subreason": 0,
+        "status": 9,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0,
+        "reason_name": "SIGNALED"
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "custody_stage_samples_millis": {
+    "namespace-before": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0
+    ],
+    "alias-census": [
+      0,
+      1,
+      1,
+      1,
+      1,
+      2,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      0,
+      3,
+      0,
+      1,
+      1
+    ],
+    "authenticated-journal": [
+      16,
+      18,
+      18,
+      18,
+      21,
+      13,
+      15,
+      15,
+      15,
+      16,
+      15,
+      14,
+      15,
+      14,
+      18,
+      15,
+      15,
+      32,
+      20,
+      15,
+      24
+    ],
+    "namespace-after": [
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0
+    ]
+  },
+  "observations": [
+    "Original setup/readback and owned close observed.",
+    "Subsequent original schema/row/cell traversal observed, without terminal read completion.",
+    "No explicit exclusion cause retained.",
+    "Intervals between sparsely sampled traversal labels span multiple calls; they are not single-call timings."
+  ],
+  "evidence": [
+    {
+      "file": "abi-list.txt",
+      "sha256": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14"
+    },
+    {
+      "file": "abi.txt",
+      "sha256": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62"
+    },
+    {
+      "file": "aot-com.ukkera.pos.local.testing.test.txt",
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0"
+    },
+    {
+      "file": "aot-com.ukkera.pos.local.testing.txt",
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0"
+    },
+    {
+      "file": "api-level.txt",
+      "sha256": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5"
+    },
+    {
+      "file": "app-package.txt",
+      "sha256": "c774b92e0630f263218bc2657d3003253e1e08929e26207ea6e6d1aa431a5e2f"
+    },
+    {
+      "file": "app-signature.txt",
+      "sha256": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1"
+    },
+    {
+      "file": "crash-log.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "evidence-adb-context.txt",
+      "sha256": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb"
+    },
+    {
+      "file": "failure-crash-log.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "failure.txt",
+      "sha256": "d4ac7b9803983237a1f34fb3f85b6c9835187f3d8042311c7004f3274bbc709f"
+    },
+    {
+      "file": "input-apk-sha256.txt",
+      "sha256": "6440a6b46c91b2ff1a8f4ead3d8e0077b1fccb4a2325191c5536365ee7b9594e"
+    },
+    {
+      "file": "native-owner-log.txt",
+      "sha256": "5ab4b3261e83bbec0e6fb7a348400bc1ad39cd4e5b196afc1881eb0f129eab2a"
+    },
+    {
+      "file": "original-ack.txt",
+      "sha256": "eadd777e430f50cf54645a4f906337446a655b3d94d427440303056e6906b34f"
+    },
+    {
+      "file": "process-exit.json",
+      "sha256": "d97450f8332f03136efb876926dc79f73c5f1f2f35b27a5045d3f3c65b6d4cf0"
+    },
+    {
+      "file": "provenance.json",
+      "sha256": "b7f11d226fb16572029b1dbe8dabe9e40c24334edd09422590a2a319d04d412b"
+    },
+    {
+      "file": "selected-segment.json",
+      "sha256": "0c6f71be062b1a5ed70d10f93f9639ffb382beb81d77a2925e259307f73acce4"
+    },
+    {
+      "file": "test-package.txt",
+      "sha256": "4aa21d72f48cd82deda165411efb89fe420c4530784bbe2f19a3101f485dc9d0"
+    },
+    {
+      "file": "test-signature.txt",
+      "sha256": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+    }
+  ],
+  "limits": [
+    "No method pass, native ACK/read completion, performance improvement or cause is established.",
+    "All original checks and the one shared 30000ms native-operation budget remain unchanged."
+  ]
+}

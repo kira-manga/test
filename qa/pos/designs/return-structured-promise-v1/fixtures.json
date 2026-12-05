@@ -1,0 +1,685 @@
+{
+  "fixtureVersion": "1",
+  "status": "CANDIDATE_FROZEN",
+  "executionStatus": "NOT_RUN",
+  "interpretation": "Base-role names are test wiring roles, not new host wire names. Only the three extension member names are the assigned public names. Missing/null authoring values are unspecified; canonical output omits those new fields.",
+  "base": {
+    "fixtureId": "F-BASE",
+    "organizationId": "1f442a0d-126b-4e5f-9c91-213dc3b10001",
+    "companyId": "27a1b5f0-7965-44ee-8a03-59c19bd10002",
+    "branchId": "383c9550-e993-4a5e-aa79-82b5b4b10003",
+    "originalPromiseId": "44d7eb61-b05d-4fd7-9b0f-a9c3d1210004",
+    "originalRevision": "5",
+    "originalCategory": "007.RETAIL",
+    "literalEnglish": "Commercial returns: see the original receipt and inspection conditions.",
+    "literalArabic": "شروط الإرجاع التجاري محفوظة في الإيصال الأصلي."
+  },
+  "validInputs": [
+    {
+      "id": "V-ABSENT",
+      "input": {},
+      "expectedExtension": {}
+    },
+    {
+      "id": "V-NULL",
+      "input": {
+        "changeOfMindReceiptWindowDays": null,
+        "defectiveReceiptWindowDays": null,
+        "defectiveResolutionDays": null
+      },
+      "expectedExtension": {}
+    },
+    {
+      "id": "V-CHANGE-MIN",
+      "input": {
+        "changeOfMindReceiptWindowDays": 14
+      },
+      "expectedExtension": {
+        "changeOfMindReceiptWindowDays": 14
+      }
+    },
+    {
+      "id": "V-DEFECT-MIN",
+      "input": {
+        "defectiveReceiptWindowDays": 30,
+        "defectiveResolutionDays": 7
+      },
+      "expectedExtension": {
+        "defectiveReceiptWindowDays": 30,
+        "defectiveResolutionDays": 7
+      }
+    },
+    {
+      "id": "V-ORIGINAL",
+      "input": {
+        "changeOfMindReceiptWindowDays": 45,
+        "defectiveReceiptWindowDays": 60,
+        "defectiveResolutionDays": 3
+      },
+      "expectedExtension": {
+        "changeOfMindReceiptWindowDays": 45,
+        "defectiveReceiptWindowDays": 60,
+        "defectiveResolutionDays": 3
+      }
+    },
+    {
+      "id": "V-MAX-DAYS",
+      "input": {
+        "changeOfMindReceiptWindowDays": 2147483647,
+        "defectiveReceiptWindowDays": 2147483647,
+        "defectiveResolutionDays": 1
+      },
+      "expectedExtension": {
+        "changeOfMindReceiptWindowDays": 2147483647,
+        "defectiveReceiptWindowDays": 2147483647,
+        "defectiveResolutionDays": 1
+      }
+    },
+    {
+      "id": "V-LATER-SHORTER",
+      "input": {
+        "changeOfMindReceiptWindowDays": 14,
+        "defectiveReceiptWindowDays": 30,
+        "defectiveResolutionDays": 7
+      },
+      "expectedExtension": {
+        "changeOfMindReceiptWindowDays": 14,
+        "defectiveReceiptWindowDays": 30,
+        "defectiveResolutionDays": 7
+      }
+    },
+    {
+      "id": "V-LATER-LONGER",
+      "input": {
+        "changeOfMindReceiptWindowDays": 90,
+        "defectiveReceiptWindowDays": 90,
+        "defectiveResolutionDays": 1
+      },
+      "expectedExtension": {
+        "changeOfMindReceiptWindowDays": 90,
+        "defectiveReceiptWindowDays": 90,
+        "defectiveResolutionDays": 1
+      }
+    }
+  ],
+  "presenceVectors": [
+    {
+      "id": "P-000",
+      "input": {},
+      "outcome": "VALID",
+      "expectedExtension": {}
+    },
+    {
+      "id": "P-100",
+      "input": {
+        "changeOfMindReceiptWindowDays": 14
+      },
+      "outcome": "VALID",
+      "expectedExtension": {
+        "changeOfMindReceiptWindowDays": 14
+      }
+    },
+    {
+      "id": "P-011",
+      "input": {
+        "defectiveReceiptWindowDays": 30,
+        "defectiveResolutionDays": 7
+      },
+      "outcome": "VALID",
+      "expectedExtension": {
+        "defectiveReceiptWindowDays": 30,
+        "defectiveResolutionDays": 7
+      }
+    },
+    {
+      "id": "P-111",
+      "input": {
+        "changeOfMindReceiptWindowDays": 14,
+        "defectiveReceiptWindowDays": 30,
+        "defectiveResolutionDays": 7
+      },
+      "outcome": "VALID",
+      "expectedExtension": {
+        "changeOfMindReceiptWindowDays": 14,
+        "defectiveReceiptWindowDays": 30,
+        "defectiveResolutionDays": 7
+      }
+    },
+    {
+      "id": "P-010",
+      "input": {
+        "defectiveReceiptWindowDays": 30
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "P-001",
+      "input": {
+        "defectiveResolutionDays": 7
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "P-110",
+      "input": {
+        "changeOfMindReceiptWindowDays": 14,
+        "defectiveReceiptWindowDays": 30
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "P-101",
+      "input": {
+        "changeOfMindReceiptWindowDays": 14,
+        "defectiveResolutionDays": 7
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "P-NULL-ALL",
+      "input": {
+        "changeOfMindReceiptWindowDays": null,
+        "defectiveReceiptWindowDays": null,
+        "defectiveResolutionDays": null
+      },
+      "outcome": "VALID",
+      "expectedExtension": {}
+    },
+    {
+      "id": "P-NULL-C",
+      "input": {
+        "changeOfMindReceiptWindowDays": null,
+        "defectiveReceiptWindowDays": 30,
+        "defectiveResolutionDays": 7
+      },
+      "outcome": "VALID",
+      "expectedExtension": {
+        "defectiveReceiptWindowDays": 30,
+        "defectiveResolutionDays": 7
+      }
+    },
+    {
+      "id": "P-NULL-DEFECT-PAIR",
+      "input": {
+        "changeOfMindReceiptWindowDays": 14,
+        "defectiveReceiptWindowDays": null,
+        "defectiveResolutionDays": null
+      },
+      "outcome": "VALID",
+      "expectedExtension": {
+        "changeOfMindReceiptWindowDays": 14
+      }
+    },
+    {
+      "id": "P-NULL-D-WITH-R",
+      "input": {
+        "defectiveReceiptWindowDays": null,
+        "defectiveResolutionDays": 7
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "P-NULL-R-WITH-D",
+      "input": {
+        "defectiveReceiptWindowDays": 30,
+        "defectiveResolutionDays": null
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "P-NULL-D-ABSENT-R",
+      "input": {
+        "defectiveReceiptWindowDays": null
+      },
+      "outcome": "VALID",
+      "expectedExtension": {}
+    },
+    {
+      "id": "P-NULL-R-ABSENT-D",
+      "input": {
+        "defectiveResolutionDays": null
+      },
+      "outcome": "VALID",
+      "expectedExtension": {}
+    }
+  ],
+  "invalidRangeVectors": [
+    {
+      "id": "I-C-BELOW",
+      "input": {
+        "changeOfMindReceiptWindowDays": 13
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-C-ZERO",
+      "input": {
+        "changeOfMindReceiptWindowDays": 0
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-C-NEGATIVE",
+      "input": {
+        "changeOfMindReceiptWindowDays": -1
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-C-OVERFLOW",
+      "input": {
+        "changeOfMindReceiptWindowDays": 2147483648
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-D-BELOW",
+      "input": {
+        "defectiveResolutionDays": 3,
+        "defectiveReceiptWindowDays": 29
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-D-ZERO",
+      "input": {
+        "defectiveResolutionDays": 3,
+        "defectiveReceiptWindowDays": 0
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-D-NEGATIVE",
+      "input": {
+        "defectiveResolutionDays": 3,
+        "defectiveReceiptWindowDays": -1
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-D-OVERFLOW",
+      "input": {
+        "defectiveResolutionDays": 3,
+        "defectiveReceiptWindowDays": 2147483648
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-R-ZERO",
+      "input": {
+        "defectiveReceiptWindowDays": 60,
+        "defectiveResolutionDays": 0
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-R-NEGATIVE",
+      "input": {
+        "defectiveReceiptWindowDays": 60,
+        "defectiveResolutionDays": -1
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-R-ABOVE",
+      "input": {
+        "defectiveReceiptWindowDays": 60,
+        "defectiveResolutionDays": 8
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-R-MAXINT",
+      "input": {
+        "defectiveReceiptWindowDays": 60,
+        "defectiveResolutionDays": 2147483647
+      },
+      "outcome": "REJECT"
+    }
+  ],
+  "invalidTypeVectors": [
+    {
+      "id": "I-TYPE-C-STRING",
+      "input": {
+        "changeOfMindReceiptWindowDays": "45"
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-TYPE-C-BOOLEAN",
+      "input": {
+        "changeOfMindReceiptWindowDays": true
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-TYPE-C-ARRAY",
+      "input": {
+        "changeOfMindReceiptWindowDays": [
+          45
+        ]
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-TYPE-C-OBJECT",
+      "input": {
+        "changeOfMindReceiptWindowDays": {
+          "days": 45
+        }
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-TYPE-C-FRACTION",
+      "input": {
+        "changeOfMindReceiptWindowDays": 45.5
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-TYPE-D-STRING",
+      "input": {
+        "defectiveResolutionDays": 3,
+        "defectiveReceiptWindowDays": "60"
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-TYPE-D-BOOLEAN",
+      "input": {
+        "defectiveResolutionDays": 3,
+        "defectiveReceiptWindowDays": true
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-TYPE-D-ARRAY",
+      "input": {
+        "defectiveResolutionDays": 3,
+        "defectiveReceiptWindowDays": [
+          60
+        ]
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-TYPE-D-OBJECT",
+      "input": {
+        "defectiveResolutionDays": 3,
+        "defectiveReceiptWindowDays": {
+          "days": 60
+        }
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-TYPE-D-FRACTION",
+      "input": {
+        "defectiveResolutionDays": 3,
+        "defectiveReceiptWindowDays": 60.5
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-TYPE-R-STRING",
+      "input": {
+        "defectiveReceiptWindowDays": 60,
+        "defectiveResolutionDays": "3"
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-TYPE-R-BOOLEAN",
+      "input": {
+        "defectiveReceiptWindowDays": 60,
+        "defectiveResolutionDays": true
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-TYPE-R-ARRAY",
+      "input": {
+        "defectiveReceiptWindowDays": 60,
+        "defectiveResolutionDays": [
+          3
+        ]
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-TYPE-R-OBJECT",
+      "input": {
+        "defectiveReceiptWindowDays": 60,
+        "defectiveResolutionDays": {
+          "days": 3
+        }
+      },
+      "outcome": "REJECT"
+    },
+    {
+      "id": "I-TYPE-R-FRACTION",
+      "input": {
+        "defectiveReceiptWindowDays": 60,
+        "defectiveResolutionDays": 3.5
+      },
+      "outcome": "REJECT"
+    }
+  ],
+  "memberVectors": {
+    "profile": "Fragments fix new member/scalar spelling only. Listing order does not select unbound whole-host canonical member position/order.",
+    "valid": [
+      {
+        "id": "M-C-14",
+        "fragment": "\"changeOfMindReceiptWindowDays\":14"
+      },
+      {
+        "id": "M-D-30",
+        "fragment": "\"defectiveReceiptWindowDays\":30"
+      },
+      {
+        "id": "M-R-7",
+        "fragment": "\"defectiveResolutionDays\":7"
+      },
+      {
+        "id": "M-C-MAX",
+        "fragment": "\"changeOfMindReceiptWindowDays\":2147483647"
+      }
+    ],
+    "noncanonicalOrUnsupported": [
+      {
+        "id": "M-C-QUOTED",
+        "fragment": "\"changeOfMindReceiptWindowDays\":\"14\"",
+        "expectation": "Not a canonical integer member; never silently accepted as equivalent."
+      },
+      {
+        "id": "M-C-FRACTION-SPELLING",
+        "fragment": "\"changeOfMindReceiptWindowDays\":14.0",
+        "expectation": "Not canonical integer spelling; raw signed-host refusal profile UNBOUND."
+      },
+      {
+        "id": "M-C-EXPONENT",
+        "fragment": "\"changeOfMindReceiptWindowDays\":14e0",
+        "expectation": "Not canonical integer spelling; raw signed-host refusal profile UNBOUND."
+      },
+      {
+        "id": "M-C-PLUS",
+        "fragment": "\"changeOfMindReceiptWindowDays\":+14",
+        "expectation": "Invalid JSON scalar; no valid value/capture."
+      },
+      {
+        "id": "M-C-LEADING-ZERO",
+        "fragment": "\"changeOfMindReceiptWindowDays\":014",
+        "expectation": "Invalid JSON scalar; no valid value/capture."
+      },
+      {
+        "id": "M-C-ALIAS",
+        "fragment": "\"change_of_mind_receipt_window_days\":14",
+        "expectation": "Unknown alias supplies no supported new member; full-host unknown-field handling UNBOUND."
+      },
+      {
+        "id": "M-C-CASE",
+        "fragment": "\"ChangeOfMindReceiptWindowDays\":14",
+        "expectation": "Wrong case supplies no supported new member; full-host unknown-field handling UNBOUND."
+      },
+      {
+        "id": "M-C-DUPLICATE",
+        "fragment": "\"changeOfMindReceiptWindowDays\":14,\"changeOfMindReceiptWindowDays\":45",
+        "expectation": "No silently selected duplicate/canonical equivalence; full-host refusal profile UNBOUND."
+      },
+      {
+        "id": "M-C-RAW-NULL",
+        "fragment": "\"changeOfMindReceiptWindowDays\":null",
+        "expectation": "Authoring null means unspecified and canonical emission omits the member. Already-signed raw-null admission remains UNBOUND; exact retained signed bytes are preserved."
+      }
+    ]
+  },
+  "revisionVectors": [
+    {
+      "id": "F-REVISION-ZERO",
+      "wireScalar": "\"0\"",
+      "outcome": "VALID",
+      "expectedRevision": "0"
+    },
+    {
+      "id": "F-REVISION-JS-PRECISION",
+      "wireScalar": "\"9007199254740993\"",
+      "outcome": "VALID",
+      "expectedRevision": "9007199254740993"
+    },
+    {
+      "id": "F-REVISION-MAX",
+      "wireScalar": "\"9223372036854775807\"",
+      "outcome": "VALID",
+      "expectedRevision": "9223372036854775807"
+    },
+    {
+      "id": "F-REVISION-NUMBER",
+      "wireScalar": "9007199254740993",
+      "outcome": "REJECT_NEW_AUTHORING"
+    },
+    {
+      "id": "F-REVISION-NEGATIVE",
+      "wireScalar": "\"-1\"",
+      "outcome": "REJECT_NEW_AUTHORING"
+    },
+    {
+      "id": "F-REVISION-PLUS",
+      "wireScalar": "\"+5\"",
+      "outcome": "REJECT_NEW_AUTHORING"
+    },
+    {
+      "id": "F-REVISION-LEADING-ZERO",
+      "wireScalar": "\"05\"",
+      "outcome": "REJECT_NEW_AUTHORING"
+    },
+    {
+      "id": "F-REVISION-OVERFLOW",
+      "wireScalar": "\"9223372036854775808\"",
+      "outcome": "REJECT_NEW_AUTHORING"
+    }
+  ],
+  "idVectors": [
+    {
+      "id": "F-ID-CANONICAL",
+      "value": "44d7eb61-b05d-4fd7-9b0f-a9c3d1210004",
+      "outcome": "VALID"
+    },
+    {
+      "id": "F-ID-UPPERCASE",
+      "value": "44D7EB61-B05D-4FD7-9B0F-A9C3D1210004",
+      "outcome": "REJECT_NEW_AUTHORING"
+    },
+    {
+      "id": "F-ID-MALFORMED",
+      "value": "44d7eb61-b05d-4fd7-9b0f",
+      "outcome": "REJECT_NEW_AUTHORING"
+    }
+  ],
+  "otherFixtures": {
+    "F-TEXT-NUMBERS": {
+      "literalEnglish": "Return within 90 days from 2026-01-01; defects 7 days. Text only: {\"changeOfMindReceiptWindowDays\":1}.",
+      "literalArabic": "نص فقط: الإرجاع خلال ١٤ يوماً، والعيوب خلال ٣٠ يوماً؛ ليست هذه حقول مدة منظمة."
+    },
+    "F-CATEGORY-OTHER": {
+      "originalCategory": "PERISHABLE.PREPARED",
+      "precondition": "Only where accepted by the existing original category syntax; no legal classification assertion. Otherwise this named input remains UNBOUND, without substitution during execution."
+    },
+    "F-TIME": {
+      "orderCreatedAt": "2026-10-01T12:00:00Z",
+      "quoteObservedAt": "2026-10-02T09:00:00Z",
+      "originalSigningObservedAt": "2026-10-02T09:30:00Z",
+      "laterLegalSourceAccessDate": "2026-10-03",
+      "claimedObservationAt": "2026-10-20T10:00:00Z",
+      "branchTimezone": "Africa/Cairo",
+      "actualCustomerReceiptEvidence": null,
+      "expectedCalculatedDeadline": "NONE_FROM_THIS_CAPTURE",
+      "expectedEligibilityQualification": "NOT_GRANTED_BY_THIS_CAPTURE"
+    },
+    "F-OPERATION": {
+      "operationId": "553c1077-dcd0-4e0e-a5db-ce38b1a10005",
+      "actorId": "6667f2d4-e18f-4a6d-af11-f28a76b10006",
+      "changedInputs": [
+        {
+          "changeOfMindReceiptWindowDays": 46,
+          "defectiveReceiptWindowDays": 60,
+          "defectiveResolutionDays": 3
+        },
+        {
+          "changeOfMindReceiptWindowDays": 45,
+          "defectiveReceiptWindowDays": 61,
+          "defectiveResolutionDays": 3
+        },
+        {
+          "changeOfMindReceiptWindowDays": 45,
+          "defectiveReceiptWindowDays": 60,
+          "defectiveResolutionDays": 4
+        }
+      ]
+    },
+    "F-SUCCESSOR": {
+      "originalRevision": "6",
+      "extensionFixture": "V-LATER-SHORTER",
+      "identityRule": "UNBOUND_EXISTING_HOST_SUCCESSOR_PROFILE"
+    },
+    "F-LEGACY-GOLDEN": {
+      "baseFixture": "F-BASE",
+      "extensionFixture": "V-ABSENT",
+      "originalSignedHostBytes": null,
+      "originalQuoteDescriptorBytes": null,
+      "inputStatus": "UNBOUND_INPUT",
+      "expectedRelation": "Retained bytes equal independently frozen original legacy input exactly: no added nulls/fields, backfill, normalization or re-signing. Assign/freeze a versioned behavior-only host profile before whole-wire execution."
+    }
+  },
+  "globalSideEffects": {
+    "successfulDocumentaryAuthoringOrCapture": {
+      "sale": 0,
+      "claim": 0,
+      "return": 0,
+      "returnEntitlementConsumption": 0,
+      "stockQuantity": 0,
+      "stockValue": 0,
+      "tender": 0,
+      "refund": 0,
+      "drawerCash": 0,
+      "customerBalance": 0,
+      "physicalAction": 0
+    },
+    "rejection": {
+      "newCompletedOriginalSignedPromise": 0,
+      "newCompletedQuoteCaptureDescriptor": 0,
+      "retainedOriginalBytes": "UNCHANGED",
+      "retainedDescriptor": "UNCHANGED",
+      "businessEffects": "ALL_ZERO_AS_ABOVE",
+      "auditOrRefusalRecording": "EXISTING_HOST_BOUNDARY_NOT_REDEFINED"
+    }
+  },
+  "unbound": [
+    "U-HOST",
+    "U-SIGN",
+    "U-RAW-NULL",
+    "U-LEGAL",
+    "U-JOIN",
+    "U-LEGACY-GOLDEN"
+  ]
+}

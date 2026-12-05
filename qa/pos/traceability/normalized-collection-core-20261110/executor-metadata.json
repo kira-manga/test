@@ -1,0 +1,11 @@
+{
+  "result": "SIGNED_NORMALIZED_COLLECTION_CORE_PAIR_NOT_EXECUTED",
+  "source_revision": "80d30efa18fe030c2df3477c0d9aedc9a18a70e6",
+  "working_tree_dirty": false,
+  "apk": "ukkera-pos-runtime-tests.apk",
+  "apk_bytes": 5406403,
+  "apk_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "build_command": ":apps:android-runtime-tests:assembleLocalTesting",
+  "limits": "Shared collection-core equality now selects the exact stock representation before comparing its ordered source list. Normalized demand compares full normalized lines; legacy allocation equality and mixed-profile refusal remain. Scope, authority, employee/native custody and all subsequent writer/admission/recheck conditions remain. No signing/format/schema or frozen executor changes; original unsplit shared30000-ms work budget unchanged. Packaging is not native or owner acceptance."
+}

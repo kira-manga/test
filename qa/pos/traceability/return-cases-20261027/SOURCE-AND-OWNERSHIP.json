@@ -1,0 +1,127 @@
+{
+  "schema": "new-source-non-inheriting-traceability/v1",
+  "utc": "2026-10-27T03:34:43.507652+00:00",
+  "metadata_author": "/root",
+  "base_git_commit": "b59d9feda3c0c45bf43e2e6239c41eefb0ed1c75",
+  "source_fingerprint_sha256": "7d53c134347d88c437e93da8633c10a0a9862dfd2c7bc6c536036cfb7b56fccd",
+  "source_input_count": 748,
+  "new_component_implementer_and_integrator": "/root",
+  "new_components": [
+    "Return-case section and receipt selectors; current return-only permission navigation",
+    "Original claim intake and append-only receipt evidence connected to production handlers",
+    "Qualification/acceptance preparation preserving exact case/entitlement/claim/decision identities",
+    "Own-work, receipt, event and refund obligation/attempt reads with revision-bound paging",
+    "Canonical retained-intent review, original-result recovery and explicit ACK navigation",
+    "Explicit return-case authority constructor input in the production registry, unavailable by default"
+  ],
+  "existing_frozen_case_links": [
+    "COM-OWN-10-I",
+    "COM-OWN-10-E",
+    "COM-RET-01-I",
+    "COM-RET-01-E",
+    "COM-RET-02-I",
+    "COM-RET-02-E",
+    "COM-RET-03-I",
+    "COM-RET-03-E",
+    "COM-RET-04-I",
+    "COM-RET-04-E",
+    "COM-RET-09-I",
+    "COM-RET-09-E",
+    "COM-RET-10-I",
+    "COM-RET-10-E",
+    "COM-RET-11-I",
+    "COM-RET-11-E",
+    "COM-RET-12-I",
+    "COM-RET-12-E",
+    "COM-RET-13-I",
+    "COM-RET-13-E"
+  ],
+  "case_links_are_complete_coverage": false,
+  "frozen_suite": "qa/pos/freezes/commerce-v1",
+  "new_test_cases_or_expected_values_authored": false,
+  "modified_test_inputs_assertions_or_expected_values": false,
+  "new_independent_test_design": "NONE; focused return gateway, null/immutable intake, receipt paging, exact decision binding, optional reads, ACK and failure recovery need independent design; the source-aware solo implementer authored no cases or expected values",
+  "independent_acceptance_executor": "NO_CURRENT_SOURCE_ACCEPTANCE_EXECUTION",
+  "existing_regression_executor": "/root",
+  "evidence": [
+    {
+      "repository_relative_local_packet": "apps/pos/.workspace/evidence/local-compile/20261027T032654.310389Z-2be54b88c76246d084416e07cd3a26a3",
+      "verification_sha256": "5aa1a350f04e14bd3fbf3603cb7fc6a33c98b7b5b32276e93503d81849b90d0f",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "application_acceptance": false,
+      "phases": [
+        {
+          "label": "essential-local-compile",
+          "status": "PASS",
+          "duration_seconds": 139.392
+        }
+      ],
+      "regressions": {}
+    },
+    {
+      "repository_relative_local_packet": "apps/pos/.workspace/evidence/local-only/20261027T033016.157564Z",
+      "verification_sha256": "b235eeda4498dadacf05c33497f9919ddc30488bb271a67e37c5359ef1d1ea32",
+      "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+      "application_acceptance": false,
+      "phases": [
+        {
+          "label": "host-regressions",
+          "status": "PASS",
+          "duration_seconds": 59.138
+        }
+      ],
+      "regressions": {
+        "domain/sales/jvmTest": {
+          "tests": 75,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "adapters/sales-store/jvmTest": {
+          "tests": 33,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "ui/app/jvmTest": {
+          "tests": 45,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    }
+  ],
+  "known_verification_blockers": [
+    "Genuine default operational runtime and protected client journals/additional-device enrollment absent",
+    "Only unavailable return-case qualification source exists; original quote/sale promised-policy capture, applicable rights and verified customer-delivery source remain missing",
+    "Physical payouts, actual stock disposition, linked exchanges/repair/escalation, legacy intake administration and complete capacity remain incomplete",
+    "No native/Room/LAN/gateway complete-case acceptance or installed/device execution; compile/regressions are not application acceptance",
+    "Two unchanged core/security protected-table expectation failures and previous 461 database native-startup fixture failures remain open; not rerun on this cut",
+    "Independent focused design/review and complete business E2E/integration/platform/peripheral qualification missing"
+  ],
+  "original_requirements": {
+    "features": 105,
+    "scenarios": 141,
+    "gates": 79,
+    "local_or_mixed_not_accepted": 318,
+    "central_only_deferred_not_pass": [
+      "Q-BE-01",
+      "Q-BE-02",
+      "Q-BE-03",
+      "Q-BE-04",
+      "Q-BE-05",
+      "Q-BE-06",
+      "Q-BE-07"
+    ]
+  },
+  "source_status_inheritance": "NONE",
+  "whole_case_implementers": "UNKNOWN where not separately established; component changes do not assign whole-case authorship",
+  "central_implementation_and_verification": "HELD_NOT_RUN",
+  "source_matrices_reused_for_structure_only": [
+    "qa/pos/traceability/current-23e532f-v1/STRUCTURAL-REFERENCES.json",
+    "qa/pos/traceability/current-23e532f-v1/FHD-REQUIREMENT-CASE.csv"
+  ],
+  "requirement_table_sha256": "53336cd133e7533b1a9557143f381f9dd6be332676ad9a341cc90fe94cc23498",
+  "independent_designer_for_existing_commerce_cases": "/root/qa_commerce"
+}

@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "freezeId": "arrival-stock-item-absence",
+  "specificationVersion": 1,
+  "executionStatus": "NOT_RUN",
+  "bindingStatus": "UNBOUND",
+  "coordinateMeaning": "Synthetic semantic labels; no signed activation, native original, authorization or successful execution is asserted",
+  "scope": {
+    "companyId": "8891f6af-3003-4a10-a40c-56830e000324",
+    "branchId": "17256bce-b955-4c06-898f-b740d9c1f3de",
+    "otherCompanyId": "4fbca744-6a3f-4b4f-bb9c-fac3db509d45",
+    "otherBranchId": "0dfae824-fff7-44a9-98d9-6e5296512712"
+  },
+  "SKU-A": "ee3fad73-3a68-4225-a5ec-701b656b3935",
+  "SKU-B": "62260de0-2d68-4b23-ae54-06023d543c9b",
+  "sourceGenerations": ["0", "7", "9223372036854775807"],
+  "invalidCoordinates": {
+    "blankSku": "",
+    "malformedSku": "not-a-domain-id",
+    "uppercaseSku": "EE3FAD73-3A68-4225-A5EC-701B656B3935",
+    "negativeGeneration": "-1"
+  },
+  "readerRange": {
+    "publishedNumericRangeBinding": "UNBOUND",
+    "itemAbsenceIntroductionRevision": "UNBOUND",
+    "expectedOutsideRange": "REFUSE_BEFORE_ACCEPTING_OBSERVATION"
+  },
+  "F-ACTIVE-NO-ITEM": {
+    "normalStockProfile": "GENUINELY_ACTIVATED",
+    "catalogSku": "SKU-A",
+    "itemRow": "ACTUALLY_ABSENT",
+    "knownOriginalMembership": "NONE_REQUIRED_FOR_THIS_READ",
+    "expectedObservation": "ITEM_SPECIFIC_ABSENCE",
+    "expectedRowOrBusinessDelta": "0"
+  },
+  "F-PRESENT-ZERO": {
+    "normalStockProfile": "GENUINELY_ACTIVATED",
+    "catalogSku": "SKU-A",
+    "itemRow": "ACTUALLY_PRESENT",
+    "itemRevision": "7",
+    "requiredPositions": "PRESENT_WITH_EXACT_ZERO_QUANTITY",
+    "requiredValue": "PRESENT_WITH_EXACT_ZERO_CARRYING_VALUE",
+    "reservedQuantity": "0",
+    "expectedObservation": "NORMAL_PRESENT",
+    "expectedRowOrBusinessDelta": "0"
+  },
+  "F-NON-STOCK": {
+    "catalogSku": "SKU-A",
+    "capability": "EXPLICIT_NON_STOCK_SERVICE",
+    "itemRow": "ACTUALLY_ABSENT",
+    "expectedObservation": "LEGACY_NON_STOCK_ABSENCE",
+    "expectedRowOrBusinessDelta": "0"
+  },
+  "F-KNOWN-MEMBERSHIP-MISSING-ITEM": {
+    "requiredOriginalItemMembership": "GENUINE_KNOWN_ITEM_REQUIRED",
+    "actualRequiredItemRow": "ABSENT",
+    "expected": "HONEST_UNAVAILABLE_OR_REFUSAL; ITEM_ABSENCE_CANNOT_SATISFY_MEMBERSHIP",
+    "nativeOriginalBinding": "UNBOUND"
+  },
+  "unrelatedCut": {
+    "SKU-B": {
+      "regularQuantity": "5",
+      "reservedQuantity": "1",
+      "availableQuantity": "4",
+      "carryingValueMinor": "7500"
+    },
+    "currency": "EGP",
+    "drawerMinor": "40000",
+    "safeMinor": "90000",
+    "supplierPayableMinor": "12000",
+    "newArrivalCustodyQuantity": "0",
+    "newPostedMoneyMinor": "0",
+    "expectedAfterEveryReadOrRefusal": "EXACTLY_UNCHANGED"
+  },
+  "nativePlatforms": ["Windows", "macOS", "Android", "iPhone", "iPad"],
+  "nativeDriversAndMinimumOS": "UNBOUND",
+  "ownerAcceptance": "UNBOUND_NOT_RUN",
+  "caseIds": ["ASIA-01", "ASIA-02", "ASIA-03", "ASIA-04", "ASIA-05", "ASIA-06", "ASIA-07", "ASIA-08"]
+}

@@ -1,3 +1,4 @@
+import java.io.File
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -54,3 +55,40 @@ kotlin {
     }
 }
 tasks.withType<Test>().configureEach { maxHeapSize = "256m" }
+providers.gradleProperty("ukkera.ios.simulator.udid").orNull?.takeIf { it.isNotBlank() }?.let { udid ->
+    tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest>().configureEach {
+        device.set(udid)
+        standalone.set(false)
+    }
+}
+tasks.matching { it.name == "linkDebugTestIosSimulatorArm64" }.configureEach {
+    doLast {
+        if (System.getProperty("os.name").lowercase().contains("mac")) {
+            val exe = (this as org.jetbrains.kotlin.gradle.tasks.KotlinNativeLink).outputFile.get()
+            val plist = File(exe.parentFile, "simulator-test.entitlements")
+            plist.writeText(
+                """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+                <plist version="1.0">
+                <dict>
+                    <key>application-identifier</key>
+                    <string>TEAM123456.com.ukkera.pos.local</string>
+                    <key>keychain-access-groups</key>
+                    <array>
+                        <string>TEAM123456.com.ukkera.pos.local</string>
+                    </array>
+                </dict>
+                </plist>
+                """.trimIndent() + "\n",
+            )
+            val proc = ProcessBuilder(
+                "codesign", "--force", "--sign", "-",
+                "--identifier", "com.ukkera.pos.local",
+                "--entitlements", plist.absolutePath,
+                exe.absolutePath,
+            ).inheritIO().start()
+            check(proc.waitFor() == 0) { "codesign failed for iOS simulator test binary: ${exe.absolutePath}" }
+        }
+    }
+}

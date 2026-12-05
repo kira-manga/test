@@ -1,0 +1,37 @@
+{
+  "schema": "pos-installed-route-metadata-execution/v1",
+  "source_revision": "418792d2c8c4a7914d91f10d1e8de0afd13bd3bf",
+  "working_tree_dirty": true,
+  "jvm_metadata_build": {
+    "started_at_utc": "2026-11-11T11:55:54.382607+00:00",
+    "finished_at_utc": "2026-11-11T11:56:17.681760+00:00",
+    "exit_status": 0,
+    "result": "BUILD SUCCESSFUL in 19s",
+    "tasks": 35,
+    "tests_executed": 0,
+    "command": "./gradlew --init-script ../../scripts/pos/route_inventory/classpath.init.gradle -PposInventoryClasspathOutput=<local-new-classpath-record> :adapters:catalog-store:posRouteInventoryClasspath --console=plain"
+  },
+  "final_metadata_probe": {
+    "started_at_utc": "2026-11-11T12:00:24.552336+00:00",
+    "finished_at_utc": "2026-11-11T12:00:32.228683+00:00",
+    "exit_status": 0,
+    "probe_sha256": "4f207406d601b739d72339f85e0379608ec2e5c29529af3bc280ae15c7ba9fdf",
+    "probe_unchanged": true,
+    "command": "javac -d <local-probe-classes> scripts/pos/route_inventory/RegistryMetadataProbe.java; java -cp <compiled-probe-and-runtime-classpath> RegistryMetadataProbe <new-metadata-file> <inspected-rejection-enum-list>",
+    "tests_executed": 0
+  },
+  "production_sources_unchanged_since_jvm_build": true,
+  "counts": {
+    "command_keys": 80,
+    "read_keys": 78,
+    "history_producer_objects": 33,
+    "commands_with_registered_history": 52,
+    "commands_without_registered_history": 28,
+    "native_original_import_domains": 5,
+    "declared_business_rpc_profiles": 13,
+    "declared_business_rpc_procedures": 39,
+    "rejection_enum_classes": 14
+  },
+  "metadata_sha256": "f9d403e6376594e30428e8f4d91e9b21f8846ea2142d178ff017958210a567b1",
+  "limits": "Actual JVM registry constructor and pure metadata getters with explicit unavailable collaborators; private registry producer/enum introspection only. Business RPC names and client/Host profile agreement are source-parsed. No handler, authority, original/history join, SQL/native operation, RPC exchange, device, package, acceptance or independent review execution."
+}

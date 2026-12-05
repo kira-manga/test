@@ -1,0 +1,33 @@
+{
+  "source_revision": "886532385aa5d890943f37a14ee27b5e61bc4a0a",
+  "recorded_at_utc": "2026-11-12T12:06:11.073827+00:00",
+  "state": "NOT_RUN",
+  "gradle_started": false,
+  "new_build_request_submitted": false,
+  "reason": "Shared resource admission remains unavailable; no request retry or bypass.",
+  "patch_check": {
+    "command": "git show --check --oneline 886532385aa5d890943f37a14ee27b5e61bc4a0a",
+    "exit_code": 0,
+    "scope": "Patch whitespace only"
+  },
+  "application_port_and_adapter_added_in_source": true,
+  "session_administration_exposes_actual_adapter_in_source": true,
+  "recovery_compares_complete_original_in_source": true,
+  "public_creation_screen_added": false,
+  "remote_creation_rpc_wiring_added": false,
+  "required_verification": [
+    "core/security, core/database, UI app and app-gateway JVM compilation/regression",
+    "affected Android and both iOS Kotlin target compilation",
+    "independent focused original ownership/password/cancellation/session-retirement qualification",
+    "journal v4 lifecycle/compatibility and complete native cold-reopen qualification"
+  ],
+  "focused_independent_cases_and_review": "ABSENT for this increment",
+  "prior_tcp_retained_payload_failure": "UNRESOLVED; no expectation change or rerun",
+  "tests_or_frozen_expectations_changed": false,
+  "persisted_or_wire_layout_changed_by_this_delta": false,
+  "native_operation_budget_changed": false,
+  "owner_package_application_revision": "a00d8303",
+  "new_source_in_owner_packages": false,
+  "new_actions_or_native_execution": false,
+  "epic_complete": false
+}

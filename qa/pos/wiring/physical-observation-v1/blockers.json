@@ -1,0 +1,139 @@
+{
+  "schema": "executor-blockers/v1",
+  "status": "NOT_RUN",
+  "blockers": [
+    {
+      "id": "B-BOOTSTRAP",
+      "classification": "INTEGRATION_PREREQUISITE",
+      "detail": "No supplied production-qualified native owner/real authority, admitted devices, actual local account credentials, installed opaque key provider and exact isolated frozen fixture bootstrap. Default desktop runtime is unavailable. Constructing an interface with accepting callbacks, raw-key wrappers or a fake principal would violate the frozen prerequisite.",
+      "affects": "All attempted POS execution, including negative tests requiring a valid-control baseline.",
+      "evidence_kind": "SOURCE_MAPPING_OR_UNSUPPLIED_PREREQUISITE_NOT_EXECUTED_FAILURE"
+    },
+    {
+      "id": "B-V3-REGISTRY",
+      "classification": "SOURCE_ROUTE_GAP",
+      "detail": "Native v3 command/read contracts exist, but LocalSalesHandlers/LocalBranchCommerceRegistry and LocalSalesService facade currently expose v1/v2 rather than the v3 native route. Do not append a test-only registry to claim the installed system.",
+      "affects": "Native start/record/resolve/apply and financial-v3 read integration.",
+      "evidence_kind": "SOURCE_MAPPING_OR_UNSUPPLIED_PREREQUISITE_NOT_EXECUTED_FAILURE"
+    },
+    {
+      "id": "B-NATIVE-INSTRUCTION",
+      "classification": "SOURCE_ROUTE_GAP",
+      "detail": "No complete installed public B4 one-shot original-session/current-action instruction and capture route is available in this inspected cut; grouped service gate defaults unavailable. Internal continuation/certificate internals are not harness APIs.",
+      "affects": "Instruction publication, captured original event, all genuine financial positive journeys.",
+      "evidence_kind": "SOURCE_MAPPING_OR_UNSUPPLIED_PREREQUISITE_NOT_EXECUTED_FAILURE"
+    },
+    {
+      "id": "B-RETENTION-IMPORT",
+      "classification": "SOURCE_ROUTE_GAP",
+      "detail": "Native existing-only redelivery primitive is not an authenticated service-owned post-logout original-fact importer/disclosure path. SQL application does not itself grant retention authority.",
+      "affects": "Sessionless retained delivery, current authorized import/application, private old-session recovery.",
+      "evidence_kind": "SOURCE_MAPPING_OR_UNSUPPLIED_PREREQUISITE_NOT_EXECUTED_FAILURE"
+    },
+    {
+      "id": "B-RESOLVER",
+      "classification": "SOURCE_ROUTE_GAP",
+      "detail": "LocalRetailPaymentJournalDomainV3/LocalRetailRefundJournalDomainV3 require resolverActorId equal originalActorId. No mapped distinct supervisor/current-grant resolution path. Preserve frozen authorized different-current-employee expectations.",
+      "affects": "Unknown resolution variants with actual authorized different current actor.",
+      "evidence_kind": "SOURCE_MAPPING_OR_UNSUPPLIED_PREREQUISITE_NOT_EXECUTED_FAILURE"
+    },
+    {
+      "id": "B-LAN",
+      "classification": "INTEGRATION_AND_ENVIRONMENT",
+      "detail": "No mapped genuine separate-device P2pKit original physical-event transport/capture/import route. forRetail concrete gate currently requires identical master/client device and installation. Interface/direct calls or integration patch metadata are not LAN evidence.",
+      "affects": "All separate-device RPC/partition/reconnect and all25 ordered platform pairs.",
+      "evidence_kind": "SOURCE_MAPPING_OR_UNSUPPLIED_PREREQUISITE_NOT_EXECUTED_FAILURE"
+    },
+    {
+      "id": "B-UI",
+      "classification": "INTEGRATION_AND_ENVIRONMENT",
+      "detail": "Existing CMP runtime/workflow gateway lacks mapped B4 native instruction lane and supplied runnable qualified live host/UI automation. Generic DTO forms, training/demo reducers and screenshots alone cannot substitute.",
+      "affects": "L5 navigation/privacy/input and actual business UI portions of every applicable case.",
+      "evidence_kind": "SOURCE_MAPPING_OR_UNSUPPLIED_PREREQUISITE_NOT_EXECUTED_FAILURE"
+    },
+    {
+      "id": "B-PLATFORM",
+      "classification": "ENVIRONMENT_AND_CAPABILITY",
+      "detail": "No named authorized Windows/macOS/Android/physical iPhone/physical iPad device, real driver/key provider, power-fault evidence and adapter matrix supplied. JVM native journal is POSIX/JCA prerequisite, not Windows/Apple qualification.",
+      "affects": "Platform/native power/lock/background/exclusive writer and hardware variants.",
+      "evidence_kind": "SOURCE_MAPPING_OR_UNSUPPLIED_PREREQUISITE_NOT_EXECUTED_FAILURE"
+    },
+    {
+      "id": "B-BUSINESS-SUBSET",
+      "classification": "SOURCE_ROUTE_GAP",
+      "detail": "Current retail quote/financial assembly is bounded base-unit retail. Exact food/service/pack/deposit/exchange/split-bill/remedy profiles must have real producers and complete public reads; no lowering numeric or scope requirements to accepted subset.",
+      "affects": "Case-specific unsupported business mutations and complete ledger/stock/receipt tuples.",
+      "evidence_kind": "SOURCE_MAPPING_OR_UNSUPPLIED_PREREQUISITE_NOT_EXECUTED_FAILURE"
+    },
+    {
+      "id": "B-FOOD",
+      "classification": "SOURCE_ROUTE_GAP",
+      "detail": "Current food registry/reads cover uncollected preparation and explicitly require collection integration; paid food, incident settlement, refunds, paid substitutions/remakes, split paid bills, COD and exceptional release are not mapped.",
+      "affects": "Restaurant/cafe financial and prepared-food journeys.",
+      "evidence_kind": "SOURCE_MAPPING_OR_UNSUPPLIED_PREREQUISITE_NOT_EXECUTED_FAILURE"
+    },
+    {
+      "id": "B-PURCHASING",
+      "classification": "SOURCE_ROUTE_GAP",
+      "detail": "Public local purchasing commands map approve PO, invoice and match; no mapped actual supplier payment, advance allocation and later-credit physical-observation producer. Invoice matching is not actual settlement.",
+      "affects": "F-PURCHASE and original supplier literal financial assertions.",
+      "evidence_kind": "SOURCE_MAPPING_OR_UNSUPPLIED_PREREQUISITE_NOT_EXECUTED_FAILURE"
+    },
+    {
+      "id": "B-RETURN-POLICY",
+      "classification": "INTEGRATION_PREREQUISITE",
+      "detail": "Real configured return policy/return-case source and category disposition/restock/remedy producer needed. Current ordinary assembly uses unavailable return-case source.",
+      "affects": "Accepted return/restock/exchange/receiptless remedy and pending-claim policy paths.",
+      "evidence_kind": "SOURCE_MAPPING_OR_UNSUPPLIED_PREREQUISITE_NOT_EXECUTED_FAILURE"
+    },
+    {
+      "id": "B-POLICY",
+      "classification": "UNCHANGED_OWNER_AMBIGUITY",
+      "detail": "Frozen AMB-01–06 remain unchanged. Require the explicitly selected closing/evidence/grant/remediation/fiscal/optional-feature profile where applicable; no automatic decision from source restrictions.",
+      "affects": "Only affected policy-dependent assertions/variants; determined safety remains required.",
+      "evidence_kind": "SOURCE_MAPPING_OR_UNSUPPLIED_PREREQUISITE_NOT_EXECUTED_FAILURE"
+    },
+    {
+      "id": "B-FAULT-EVIDENCE",
+      "classification": "EXECUTOR_MAPPING_PREREQUISITE",
+      "detail": "No actual public/external deterministic barrier mapping and independent fresh-process/read evidence packet supplied for each frozen cut. No sleeps or fabricated already-passing database rows.",
+      "affects": "Crash/commit/request/response/current-authority race variants; no unobserved cut counted.",
+      "evidence_kind": "SOURCE_MAPPING_OR_UNSUPPLIED_PREREQUISITE_NOT_EXECUTED_FAILURE"
+    },
+    {
+      "id": "B-RECOVERY",
+      "classification": "INTEGRATION_AND_ENVIRONMENT",
+      "detail": "Local backup/held restore APIs exist but no complete native-journal/client-tail/current-identity checkpoint recovery and subsequent actual sale/return/close fixture is supplied. Missing data stays unknown.",
+      "affects": "Restore/replacement/handover/full known cut and missing-tail variants.",
+      "evidence_kind": "SOURCE_MAPPING_OR_UNSUPPLIED_PREREQUISITE_NOT_EXECUTED_FAILURE"
+    },
+    {
+      "id": "B-PUBLIC-LIMITS",
+      "classification": "UNCHANGED_DECLARED_PROFILE",
+      "detail": "Original public-limit/memory/hardware profile is unresolved. Observed source constants may locate validators, never choose B or expectations to fit implementation.",
+      "affects": "V-INPUT-BOUNDS.I-06 and capacity-budget assertions.",
+      "evidence_kind": "SOURCE_MAPPING_OR_UNSUPPLIED_PREREQUISITE_NOT_EXECUTED_FAILURE"
+    },
+    {
+      "id": "B-PERFORMANCE",
+      "classification": "INTEGRATION_AND_ENVIRONMENT",
+      "detail": "Exact 24/72h frozen mix, full retained history, P1/P2 workloads and named memory budgets require real integrated native/UI/LAN runtime. Current bounded native allocation is not an allowable reduced workload.",
+      "affects": "Soak/backlog/100000-input assertions.",
+      "evidence_kind": "SOURCE_MAPPING_OR_UNSUPPLIED_PREREQUISITE_NOT_EXECUTED_FAILURE"
+    },
+    {
+      "id": "B-ALERT-PERIPHERAL",
+      "classification": "INTEGRATION_AND_ENVIRONMENT",
+      "detail": "No exact real local alert acknowledgement route or named drawer/printer/scanner/scale driver and witness supplied. Durable intent is not physical acknowledgement.",
+      "affects": "Alerts, printer/drawer/scale/scanner and fiscal-reprint evidence.",
+      "evidence_kind": "SOURCE_MAPPING_OR_UNSUPPLIED_PREREQUISITE_NOT_EXECUTED_FAILURE"
+    },
+    {
+      "id": "B-CENTRAL-HOLD",
+      "classification": "OWNER_HOLD",
+      "detail": "Actual central work, real central tokens, enrollment/publication/sync/recovery/consolidated freshness remain held until owner hands-on local approval. Retain every local portion.",
+      "affects": "Only genuinely central/external portions, never whole mixed case/gate.",
+      "evidence_kind": "SOURCE_MAPPING_OR_UNSUPPLIED_PREREQUISITE_NOT_EXECUTED_FAILURE"
+    }
+  ]
+}

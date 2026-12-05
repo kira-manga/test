@@ -1,0 +1,50 @@
+{
+  "design": "cleanup-preservation-v1",
+  "status": "FROZEN_NOT_EXECUTED",
+  "frozenAt": "2026-10-26T22:04:57.860780+00:00",
+  "baselineRevision": "068fac7d5504072f63e78b6e7ef1975088fe1aaa",
+  "candidateRevision": "UNBOUND_EXECUTOR_MUST_FREEZE_EXACT_BINDING_BEFORE_EXECUTION",
+  "designer": "/root/cleanup_test_design",
+  "cleanupImplementer": "/root",
+  "sourceReviewers": [
+    "/root/cleanup_core_review",
+    "/root/cleanup_workflows_review"
+  ],
+  "freezer": "/root",
+  "executor": "UNASSIGNED",
+  "caseCount": 14,
+  "structuralCases": 3,
+  "observableIntegrationBusinessCases": 11,
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "be94ee1a101709727bb4a00e95a8e114e3d87df377816a360e7ac34b7edce8b6",
+      "bytes": 7106
+    },
+    {
+      "path": "CASES.json",
+      "sha256": "69dea7cda0f1eabc13a5c641331949eff096a6c454399974a0b0502bb79e5495",
+      "bytes": 88791
+    },
+    {
+      "path": "READ-ATTESTATION.json",
+      "sha256": "97d9067a61171b85ce57680a23d414c08fadfa735a84ca4bbe6b99543ab9203c",
+      "bytes": 6175
+    },
+    {
+      "path": "ORIGINAL-141-APPLICABILITY.json",
+      "sha256": "10791c023d319cd1a971989dd5c855c57252ef7181915afc22600fa8c67be8ff",
+      "bytes": 53453
+    },
+    {
+      "path": "UNRESOLVED-REQUIREMENTS.md",
+      "sha256": "e60bf69c2cfb8442aa44706f71328f2ffe153b285c3d78d75d3beacf5f0649b5",
+      "bytes": 4405
+    }
+  ],
+  "rules": [
+    "Original design bytes copied without altering cases or expectations; the author README draft label is superseded only by this external freeze receipt.",
+    "Execution/binding/results are additive and separate, never changes to these frozen files.",
+    "No inherited product, platform, original141 or owner-readiness pass. Central phase remains held."
+  ]
+}

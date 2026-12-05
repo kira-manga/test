@@ -1,0 +1,6 @@
+case_id,source_method,named_supporting_bindings,native_execution_result,remaining_obligations
+NFFD-001,nffd001OriginalSetupAndBase,Original native setup and fresh authentication; 28 exact producer commands and full protected BASE readback,NOT_RUN,Native history/audit/outbox and whole business sentinels
+NFFD-002,nffd002ElevenProtectedReads,Independent original BASE; 11 exact protected query/page/detail projections and unchanged directory,NOT_RUN,Unauthorized/current-authority adversarial and admitted-RPC qualification
+NFFD-003,nffd003SelectedRevisionCasAndStale,Independent original BASE; four exact distinct floor/table CAS inputs; saved/stale results; revisions and unchanged rejected state,NOT_RUN,Native rejected history/atomicity and whole business sentinels
+NFFD-004,nffd004FixedParentWithActiveFloors,Independent original BASE; activate second floor; fixed-parent refusal; unchanged table/current parent and directory,NOT_RUN,Native history/atomicity and no unrelated business effects
+NFFD-005,nffd005OriginalAAfterConfirmedCloseReopen,Independent original BASE; A/8 then B/9; confirmed close/reopen and fresh login; original A lookup/identical retry remains A/8 while current B stays 9,NOT_RUN,Actual process-loss/fault/restore/race/RPC and full original-history proof

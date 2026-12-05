@@ -1,0 +1,48 @@
+{
+  "recordType": "CLERICAL_REORGANIZATION_OF_EXISTING_FROZEN_REQUIREMENTS_NOT_NEW_INDEPENDENT_TEST_DESIGN",
+  "requirements": {
+    "features": 105,
+    "scenarios": 141,
+    "gates": 79,
+    "localApplicable": 318,
+    "centralOnly": 7
+  },
+  "existingResilienceCases": 70,
+  "twoDevicePairs": 25,
+  "sameDeviceProfiles": 5,
+  "newTestsExecuted": 0,
+  "newIndependentDesignCompleted": false,
+  "definitionSource": "qa/pos/freezes/scope-v1",
+  "sourceSha256": {
+    "qa/pos/freezes/scope-v1/traceability.json": "649b70229cce0c6c623a79ca1badc6a6ea8ef1a122c8184a7d15f322053ff12d",
+    "qa/pos/freezes/scope-v1/feature-register.json": "ea8b55a0b9e5ba43309ce6f925cae1e94aba19381432078c2dd1a4fff9c1a95f",
+    "qa/pos/freezes/scope-v1/resilience-cases.json": "7fe27415c96f1a9d64b37f2661de691656187ff1f7dfb7a13b855bca56a39959",
+    "docs/pos/planning/REQUIREMENT-ISSUE-MAP.csv": "c1ca0e776d3a2a65ab34a704d0a14ac1af13833308ccf331c7cb604c0c25d413",
+    "docs/pos/original-handoff/POS_TEST_AND_QUALITY_PLAN.md": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+  },
+  "checks": {
+    "allScenarioTriggerAndExpectedTextCopied": true,
+    "allSourceBytesUnchanged": true,
+    "all141ScenarioTriggersOutcomesVariantsAndProfilesCopied": true,
+    "all105FeatureDefinitionsObligationsAndRehearsalsCopied": true,
+    "all79GateChecksObligationsAndVerificationNeedsCopied": true,
+    "all70ResilienceActionsInputsAndRefusalRulesCopied": true,
+    "allResilienceAssertionsPreserved": true,
+    "allResilienceFixtureStateAndResetCopied": true,
+    "all25OrderedPairsAndFiveSameDeviceProfilesCopied": true,
+    "all325RequirementOwnersAndClassificationsPreserved": true,
+    "noPassingOrExecutedResultInvented": true,
+    "catalogRelativeFilesAnchorsAndCsvTargetsValid": true
+  },
+  "outputs": {
+    "COVERAGE.csv": "2e559942d76e153cbc09f6e530f4b2425ad4728a6fb347c922fa5c9b75969572",
+    "RESULT-TEMPLATE.csv": "cad40a58945a4584cdfd1dcb8812143e9756015954733cad1775510e70ff77f3",
+    "SCENARIOS.md": "d104e626f5cb8e44c03a9f33ea877b6fd309e7b57bf1facfb6d982bfbe171729",
+    "FEATURES.md": "a1cd08e7be34b02ffaa5cfc0315b136ebec79fc33b231d4c7a7518e0eeb94f97",
+    "README.md": "507d44c1fbcda9eeb9e689f29cf5c7b9c7d1f4c60e15a98f2f0eca03ed656282",
+    "RESILIENCE.md": "e0882e268cadbaf1bdcfe1437906f2a546ddfe3362dc80ab0958c7d741488dc7",
+    "ENVIRONMENTS.md": "8352d20d864b332f176f13310c9462816b6af0747b23d82be7226266b417c792",
+    "QUALITY-AND-PLATFORMS.md": "339a6f75c92f5c98da273f5e38b9f3862ae1d0c4b8d0320caaee40c800522069"
+  },
+  "verificationKind": "DOCUMENT_REORGANIZATION_AND_TRACEABILITY_CHECKS_NOT_APPLICATION_TESTS"
+}

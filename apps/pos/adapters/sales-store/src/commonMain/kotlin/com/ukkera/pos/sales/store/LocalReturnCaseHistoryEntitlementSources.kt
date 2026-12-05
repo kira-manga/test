@@ -32,6 +32,11 @@ internal suspend fun readReturnCaseHistoryLinkedEntitlement(command: BusinessOri
         current.original === command.earlierOriginal(locator.value.producer.operationId))
     val proof = LocalReturnEntitlementProofBudget()
     val dependencies = LocalReturnCaseDependencies(proof::original)
+    // The original's own literal witness write selects the held observation; its value is then
+    // recomputed from this complete walk and compared through the full native proposal.
+    val witness = if (command.command == LocalReturnCaseProfileV1.COMMAND &&
+            command.evidence.aggregateWrites.any { it.key == LocalReturnEntitlementWitnessProfile.key(command.evidence.operationId) })
+        LocalReturnEntitlementWitnessCoverage(sale.sale.value.id).also { dependencies.cover(it.coverage) } else null
     var image = ReturnCaseHistoryEntitlementImage(currentRow.revision, currentRow.schema, currentRow.payload, currentRow.digest)
     var producer = locator.value.producer
     var expectedContributionDigest: PayloadDigest? = locator.value.contributionDigest
@@ -96,6 +101,7 @@ internal suspend fun readReturnCaseHistoryLinkedEntitlement(command: BusinessOri
             before.schema == LocalSalesStoreProfile.schema(beforeKey.kind) &&
             returnEntitlementWriteMatches(original, before.key, before.revision, before.schema, before.payload, before.digest))
         proof.resource(returnCaseResources(cut) + dependencies.snapshot() + entitlementResource(request.returnId))
+        witness?.advance(cut, original, request.returnId, contribution, claim, before)
         if (latestContribution == null) latestContribution = contribution
         image = ReturnCaseHistoryEntitlementImage(value.beforeGeneration, currentRow.schema, before.payload, before.digest)
         producer = value.previousProducer
@@ -114,14 +120,15 @@ internal suspend fun readReturnCaseHistoryLinkedEntitlement(command: BusinessOri
     check(link.scope == command.scope && link.kind == initial.key.kind && link.id == initial.key.id &&
         link.generation == initial.revision && link.digest == initial.digest &&
         StreamedProducerIdentityV2(link.operationId, CommandKey(link.command, link.version), link.actorId, link.semanticDigest) == finalized.evidence.identity.producer)
-    requireCommerceWrite(finalized.evidence, initial)
-    requireCommerceWrite(finalized.evidence, linkRow)
+    requireCommerceWrite(finalized.evidence, initial, linkRow)
     requireReturnCaseHistoryEntitlementOrder(finalized.evidence.identity.producer.operationId, finalized.evidence.identity.assignmentId,
         finalized.evidence.identity.authorityEpoch, finalized.evidence.identity.sequence.value, successor)
     proof.original(finalized.evidence)
-    proof.resource(setOf(entitlementResource(sale.sale.value.id), entitlementResource(DomainId(finalized.evidence.identity.producer.operationId.value))) +
-        priceSourcesResources(sale.sale.value.priceSourceReference) + entitlementReturnPolicyResources(sale))
-    return LocalReturnEntitlementSourceCut(locator.value.producer, producer, locator, returnCaseRequired(latestContribution), advances, proof)
+    val finalizeResources = setOf(entitlementResource(sale.sale.value.id), entitlementResource(DomainId(finalized.evidence.identity.producer.operationId.value))) +
+        priceSourcesResources(sale.sale.value.priceSourceReference) + entitlementReturnPolicyResources(sale)
+    proof.resource(finalizeResources)
+    witness?.finalize(finalized.evidence, finalizeResources, advances)
+    return LocalReturnEntitlementSourceCut(locator.value.producer, producer, locator, returnCaseRequired(latestContribution), advances, proof, witness)
 }
 
 private fun requireReturnCaseHistoryEntitlementOrder(operationId: OperationId, assignmentId: DomainId,
@@ -132,14 +139,28 @@ private fun requireReturnCaseHistoryEntitlementOrder(operationId: OperationId, a
 
 internal suspend fun prepareReturnCaseHistoryEntitlementAppend(command: BusinessOriginalProgram, original: LocalEntitlementCut,
     identity: LocalReturnCaseProductionIdentity, request: LocalReturnCaseRequestV1.Accept,
-    sources: LocalReturnCaseHistorySources): LocalReturnEntitlementAppend? {
+    cut: LocalReturnCaseCut, caseOriginals: List<RetainedCommandEvidence>): LocalReturnEntitlementAppend? {
     if (original.priceSources?.value?.normalizedStock != true) return null
     val source = original.normalizedSource ?: error("sales.return.case_history.entitlement_append_source_missing")
     val key = LocalReturnEntitlementProvenanceProfile.contribution(identity.operationId)
     check(identity.scope == command.scope && command.aggregate(key) == null &&
         command.claim(LocalReturnEntitlementProvenanceProfile.contributionClaim(identity.operationId)) == null)
     val proof = source.appendProof()
-    val cut = sources.readCase(request.caseId, LocalReturnCaseDependencies(proof::original))
+    // Accept already read this CASE at the same immutable native BEFORE cut.
+    // Charge the same original evidence in the append budget at its original point.
+    check(cut.row.value.caseId == request.caseId)
+    for (original in caseOriginals) proof.original(original)
     proof.resource(returnCaseResources(cut) + entitlementResource(request.returnId) + entitlementResource(DomainId(identity.operationId.value)))
-    return LocalReturnEntitlementAppend(source, original, identity, request.caseId, LocalReturnCaseCommandCodecV1.encode(request), proof)
+    val witness = source.witness?.takeIf { source.locator != null }?.let { coverage ->
+        check(command.aggregate(LocalReturnEntitlementWitnessProfile.key(identity.operationId)) == null)
+        val previous = coverage.latest?.takeIf { source.advances >= 2 }?.let { latest ->
+            command.aggregateSource(LocalReturnEntitlementWitnessProfile.key(latest.operationId))?.also {
+                check(it.original === command.earlierOriginal(latest.operationId))
+            }
+        }
+        returnEntitlementWitnessChange(coverage, LocalSalesScope.from(command.scope), returnEntitlementWriter(identity, request.caseId),
+            checkNotNull(source.locator).value, source.advances,
+            returnEntitlementWitnessPrevious(coverage, source.advances, previous?.row))
+    }
+    return LocalReturnEntitlementAppend(source, original, identity, request.caseId, LocalReturnCaseCommandCodecV1.encode(request), proof, witness)
 }

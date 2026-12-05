@@ -51,8 +51,10 @@ bypass, UI-only substitute or test-only checkout service counts as implementatio
   contain project facts, not private execution settings or coordination records.
 
 Central implementation and verification remain held pending owner local testing
-and separate authorization. Only ordinary `[skip ci]` commits/pushes on
-`implement/ukkera-pos-local`; no Actions, pull requests, releases or deployment.
+and separate authorization. Coordinate POS source work on `development`,
+integrate reviewed and qualified POS changes into `main` through pull requests,
+and run hosted builds, tests and installers in `kira-manga/test` (see root
+`AGENTS.md` and `docs/pos/REPOSITORY-STATUS.md`).
 
 ## Normal build workflow
 

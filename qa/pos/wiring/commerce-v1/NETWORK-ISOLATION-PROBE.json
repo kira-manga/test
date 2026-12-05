@@ -1,0 +1,15 @@
+{
+  "task": "commerce-v1 execution isolation wiring only",
+  "utc": "2026-10-24T11:12:50.153362+00:00",
+  "command": [
+    "unshare",
+    "--net",
+    "--",
+    "true"
+  ],
+  "exit_code": 0,
+  "stdout": "",
+  "stderr": "",
+  "application_started": false,
+  "fallback_allowed": false
+}

@@ -1,0 +1,52 @@
+{
+  "source_revision": "c5b080d4a45057820bb3e44c281b0b2799fc1ca3",
+  "result": "PASS_IOS_DEVICE_AND_SIMULATOR_KLIB_COMPILATION_ONLY",
+  "commands": [
+    ":core:security:compileKotlinIosSimulatorArm64 :core:security:compileKotlinIosArm64 :core:database:compileKotlinIosSimulatorArm64 :core:database:compileKotlinIosArm64"
+  ],
+  "output_trees": [
+    {
+      "module": "security",
+      "target": "iosSimulatorArm64",
+      "files": 129,
+      "bytes": 5375234,
+      "file_manifest_sha256": "f1fe5cae61fc71bc46cb6ab60e07555bb4ca5cf075ed09721f3e7d296aa00c4d"
+    },
+    {
+      "module": "security",
+      "target": "iosArm64",
+      "files": 129,
+      "bytes": 5375215,
+      "file_manifest_sha256": "687fb3231d8d6bce0fabaf241fa2c08640133fc95d10586a3f0468ba5ae97cef"
+    },
+    {
+      "module": "database",
+      "target": "iosSimulatorArm64",
+      "files": 225,
+      "bytes": 13005172,
+      "file_manifest_sha256": "feccc916032cd93f8a7a2700b4e066dd9545154ed16b27e64f652e4695c1c3eb"
+    },
+    {
+      "module": "database",
+      "target": "iosArm64",
+      "files": 225,
+      "bytes": 13005036,
+      "file_manifest_sha256": "fd8431f47a1de4c87766a82665fdf063887b2354801a48884480372b7a31a7ed"
+    }
+  ],
+  "source_files": [
+    {
+      "file": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryDao.kt",
+      "sha256": "978549fadf48661432bb278b738735cc57be23cd458e3a389cc8c124e6ed38ae"
+    },
+    {
+      "file": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/SelfOwnedNativeHistoryCustody.kt",
+      "sha256": "6c66830652e3699b73e02b13a5888be9ee91bafbc17ca4eb5f45a275bfec64f9"
+    },
+    {
+      "file": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/SelfOwnedNativeHistoryWireV2.kt",
+      "sha256": "6eb33d3121dacfd748332c371ad2912676af6130884d007c4c539130f8e32709"
+    }
+  ],
+  "limits": "Kotlin/Native klib compilation only. No Xcode/Swift/framework link, simulator/device execution, code signing, native custody, installed roles or acceptance. Simulator runtime tests cannot execute on this host."
+}

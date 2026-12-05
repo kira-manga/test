@@ -1,0 +1,39 @@
+{
+  "specification": "return-absent-expectation-v3.0",
+  "frozen_utc": "2026-10-31T21:12:51.245037+00:00",
+  "execution_status": "NOT_RUN",
+  "cases": [
+    "RAEX3-001",
+    "RAEX3-002",
+    "RAEX3-003",
+    "RAEX3-004",
+    "RAEX3-005",
+    "RAEX3-006",
+    "RAEX3-007",
+    "RAEX3-008",
+    "RAEX3-009",
+    "RAEX3-010",
+    "RAEX3-011",
+    "RAEX3-012",
+    "RAEX3-013",
+    "RAEX3-014",
+    "RAEX3-015",
+    "RAEX3-016"
+  ],
+  "public_contract": "qa/pos/contracts/LOCAL-RETURN-MISSING-RECEIPT-ASSESSMENT-v3.md",
+  "supersedes_serialization_expectations_only": "return-absent-expectation-v2.0",
+  "artifacts": [
+    {
+      "path": "README.md",
+      "sha256": "401bfcb51b1eac83897a97888d008e3af114ffcc6ba1c07363c4020115d1235a"
+    },
+    {
+      "path": "cases.md",
+      "sha256": "f31da45a31141b13836a824c84565f8313e9f9b5c3195c2d0b88132576fdaa8c"
+    },
+    {
+      "path": "fixtures.json",
+      "sha256": "db4e7d8c3f1abf3fb19b36438c60d49991c570372e3e1d7908a8dafd40b50aad"
+    }
+  ]
+}

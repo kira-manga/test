@@ -1,0 +1,304 @@
+{
+  "schema": "ukkera.sdk-linux-host-source-increment/v1",
+  "atUtc": "2026-10-28T23:44:25.804751+00:00",
+  "issue": 48,
+  "baseApplicationCommit": "cbd848fcf1c19e7ed7f68db988c80e5846af10bf",
+  "sourceRecipe": "61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427",
+  "parentConsumedRecipe": "43ad6f4356e7cdf0c149f9cca5af2bef00e50f012d79a95bf0f49492f90f5bb1",
+  "priorFailedProducer": "b5b904dc935f4559ae853a45496681e2",
+  "ownership": {
+    "schema": "ukkera.source-operation-review/v1",
+    "sourcePolicyReviewer": "/root/backup_resume",
+    "newMaterializerReviewer": "/root/unpriced_arrival_authority",
+    "model": "gpt-6.1-sol/max",
+    "implementer": "/root",
+    "newScriptSha256": "f1bddf711e6e3bd92b706e3e323f2a86705f471606509a74e996b68ef3d57145",
+    "result": "NO_CONCRETE_BLOCKER_FOUND_IN_BOUNDED_READ_ONLY_SOURCE_REVIEW",
+    "scope": "exact two-file policy/coordinate delta; recipe and full roster counts/lineage; staged target/pending/tool pins; actual called descriptor/signal/run-lock/resource helpers; one-shot failure custody",
+    "limitations": [
+      "not execution approval",
+      "not SDK/native or application qualification",
+      "consumed SDK source/Git not inspected by materializer reviewer; actual helper checks required",
+      "root property check is not independent proof of project extra-property overrides; none found in policy source review"
+    ],
+    "failedPriorCalls": [
+      "backup_resume followup: agent thread limit reached",
+      "sdk_host_recipe spawn: agent thread limit reached"
+    ],
+    "execution": "NOT_RUN"
+  },
+  "sourceChanges": {
+    "gradle.properties": {
+      "coordinateReplacement": {
+        "expectedOccurrenceCount": 1,
+        "replacement": "61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427",
+        "search": "43ad6f4356e7cdf0c149f9cca5af2bef00e50f012d79a95bf0f49492f90f5bb1"
+      },
+      "postimage": {
+        "bytes": 2231,
+        "mode": 384,
+        "sha256": "208ea9c1d782e18c8e0bf7a7715ec248213ba01fc447a230e2739f89ce0f9427"
+      },
+      "preimage": {
+        "bytes": 1933,
+        "mode": 384,
+        "sha256": "ddda4a40fc0f91fb71421aadc7674d3515f08d27abc333b9ca5cf901b00582e9"
+      },
+      "reviewedPolicyDraftSha256": "5f9e254a94a889c6f776afb07c8918f1ee057be82743ded5dfe6dda874bcd200",
+      "staged": "postimages/sdk/gradle.properties",
+      "stagedRecord": {
+        "bytes": 2231,
+        "mode": 256,
+        "sha256": "208ea9c1d782e18c8e0bf7a7715ec248213ba01fc447a230e2739f89ce0f9427"
+      }
+    },
+    "gradle/ukkera-pos-compile-repository.init.gradle": {
+      "coordinateReplacement": {
+        "expectedOccurrenceCount": 1,
+        "replacement": "61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427",
+        "search": "43ad6f4356e7cdf0c149f9cca5af2bef00e50f012d79a95bf0f49492f90f5bb1"
+      },
+      "postimage": {
+        "bytes": 5610,
+        "mode": 384,
+        "sha256": "4c11aa034743d1a19431fc6c47815a84a71f345c90c54699ff4530924b19f3c2"
+      },
+      "preimage": {
+        "bytes": 4445,
+        "mode": 384,
+        "sha256": "e8d9d645fba57ba9d62d16776a2626f5e9b3bf2d75db66c175d540b5b6148544"
+      },
+      "reviewedPolicyDraftSha256": "52bf6e95a8491da7600dbae44b8a3a890519b44ab060558e7208731738922920",
+      "staged": "postimages/sdk/gradle/ukkera-pos-compile-repository.init.gradle",
+      "stagedRecord": {
+        "bytes": 5610,
+        "mode": 256,
+        "sha256": "4c11aa034743d1a19431fc6c47815a84a71f345c90c54699ff4530924b19f3c2"
+      }
+    }
+  },
+  "registrationTargets": {
+    "integrations/p2pkit/compile-binding-61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427.json": {
+      "postimage": {
+        "bytes": 703,
+        "mode": 420,
+        "sha256": "774dc5493f9e43a78e56e31b0a5430dfdcf5729a98b83baa505961574474f127"
+      },
+      "preimage": null,
+      "staged": "postimages/pos/integrations/p2pkit/compile-binding-61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427.json",
+      "stagedRecord": {
+        "bytes": 703,
+        "mode": 256,
+        "sha256": "774dc5493f9e43a78e56e31b0a5430dfdcf5729a98b83baa505961574474f127"
+      }
+    },
+    "integrations/p2pkit/compile-full-source-roster-61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427.json": {
+      "postimage": {
+        "bytes": 556843,
+        "mode": 420,
+        "sha256": "a540d7c7def4bb945f8c97253fbfd41c0701ae3d9606a451ed869544171e02df"
+      },
+      "preimage": null,
+      "staged": "postimages/pos/integrations/p2pkit/compile-full-source-roster-61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427.json",
+      "stagedRecord": {
+        "bytes": 556843,
+        "mode": 256,
+        "sha256": "a540d7c7def4bb945f8c97253fbfd41c0701ae3d9606a451ed869544171e02df"
+      }
+    },
+    "integrations/p2pkit/compile-source-recipe-61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427.json": {
+      "postimage": {
+        "bytes": 151588,
+        "mode": 420,
+        "sha256": "b3a0c02b1736172c8f5df7bf91ae4eda9383b684db7e6df4b4348df10053590d"
+      },
+      "preimage": null,
+      "staged": "postimages/pos/integrations/p2pkit/compile-source-recipe-61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427.json",
+      "stagedRecord": {
+        "bytes": 151588,
+        "mode": 256,
+        "sha256": "b3a0c02b1736172c8f5df7bf91ae4eda9383b684db7e6df4b4348df10053590d"
+      }
+    },
+    "integrations/p2pkit/patches/sdk-linux-host-publication-61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427.json": {
+      "postimage": {
+        "bytes": 1471,
+        "mode": 420,
+        "sha256": "77a03ad8f81a0669c63981572306d100f39f63ab093661676022186712a564b5"
+      },
+      "preimage": null,
+      "staged": "postimages/pos/integrations/p2pkit/patches/sdk-linux-host-publication-61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427.json",
+      "stagedRecord": {
+        "bytes": 1471,
+        "mode": 256,
+        "sha256": "77a03ad8f81a0669c63981572306d100f39f63ab093661676022186712a564b5"
+      }
+    },
+    "integrations/p2pkit/patches/sdk-linux-host-publication-61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427.patch": {
+      "postimage": {
+        "bytes": 3150,
+        "mode": 420,
+        "sha256": "ae5054f9cd5c942563367bed96bbea861ad89ba12f984017eb969123501171e8"
+      },
+      "preimage": null,
+      "staged": "postimages/pos/integrations/p2pkit/patches/sdk-linux-host-publication-61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427.patch",
+      "stagedRecord": {
+        "bytes": 3150,
+        "mode": 256,
+        "sha256": "ae5054f9cd5c942563367bed96bbea861ad89ba12f984017eb969123501171e8"
+      }
+    },
+    "tools/local_only_guard.gradle": {
+      "postimage": {
+        "bytes": 36293,
+        "mode": 384,
+        "sha256": "5698dffafc801fe7ed9ded071a089100f64449f15630b0366b691ad7271c780b"
+      },
+      "preimage": {
+        "bytes": 36293,
+        "mode": 384,
+        "sha256": "2bd92b45e117ba85384617337bbb7658f71d4dd03c693390db8f9af6bdc1a086"
+      },
+      "staged": "postimages/pos/tools/local_only_guard.gradle",
+      "stagedRecord": {
+        "bytes": 36293,
+        "mode": 256,
+        "sha256": "5698dffafc801fe7ed9ded071a089100f64449f15630b0366b691ad7271c780b"
+      }
+    },
+    "tools/p2pkit_compile_binding.py": {
+      "postimage": {
+        "bytes": 115759,
+        "mode": 493,
+        "sha256": "98a6ebf225d2ab3c5a303d802d737b606e84d8582c386708ea3ad3a5f0496ed8"
+      },
+      "preimage": {
+        "bytes": 115759,
+        "mode": 493,
+        "sha256": "6257d32a11e26e942fb4037c752056d0f93b63e2c60161ee363bc66bcc1379cb"
+      },
+      "staged": "postimages/pos/tools/p2pkit_compile_binding.py",
+      "stagedRecord": {
+        "bytes": 115759,
+        "mode": 256,
+        "sha256": "98a6ebf225d2ab3c5a303d802d737b606e84d8582c386708ea3ad3a5f0496ed8"
+      }
+    },
+    "tools/p2pkit_observer_support.gradle": {
+      "postimage": {
+        "bytes": 21904,
+        "mode": 420,
+        "sha256": "544041a3b31f97f5e84ab393ac5e188be3e9e2dec28ea06c17f6d0fc94af7c9e"
+      },
+      "preimage": {
+        "bytes": 21904,
+        "mode": 420,
+        "sha256": "6aa28171d0afee057e523655d075aefb7b7fa9d89abbd4652db01b90fe851c74"
+      },
+      "staged": "postimages/pos/tools/p2pkit_observer_support.gradle",
+      "stagedRecord": {
+        "bytes": 21904,
+        "mode": 256,
+        "sha256": "544041a3b31f97f5e84ab393ac5e188be3e9e2dec28ea06c17f6d0fc94af7c9e"
+      }
+    },
+    "tools/p2pkit_prepare.py": {
+      "postimage": {
+        "bytes": 38648,
+        "mode": 493,
+        "sha256": "4889ced6b0f40809fcd221f581c259eef13bf857496549acb86be2c7f0a9ba3c"
+      },
+      "preimage": {
+        "bytes": 38648,
+        "mode": 493,
+        "sha256": "a5924ca519a1e9235b268398f8ce9c38b898ca3e63f7aedb94c0734be29a732c"
+      },
+      "staged": "postimages/pos/tools/p2pkit_prepare.py",
+      "stagedRecord": {
+        "bytes": 38648,
+        "mode": 256,
+        "sha256": "4889ced6b0f40809fcd221f581c259eef13bf857496549acb86be2c7f0a9ba3c"
+      }
+    }
+  },
+  "sourceMaterialization": {
+    "status": "PASS_SOURCE_MATERIALIZATION_NOT_QUALIFICATION",
+    "source_recipe": "61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427",
+    "written_files": 7121,
+    "old_source_and_git_unchanged": true,
+    "new_full_source_sha256": "3fbdfd8923e8f41a88b8215578db970b78a50f3602b5d0f5a23c81876a3d3ce1",
+    "retained_git_sha256": "8b7b7cf9925ae8bbf7b2aaf0989fb12e8696a101bf09c3f08426939bc6a9cbbb",
+    "source_files": 2482,
+    "git_files": 4639,
+    "duration_seconds": 23.487
+  },
+  "commands": {
+    "proposal": "python3 -B .workspace/sdk-linux-host-materialization-20261028/build-proposal.py",
+    "sourceCopy": "python3 -B .workspace/sdk-linux-host-materialization-20261028/materialize-source-once.py",
+    "producerStartedSeparately": "python3 -B tools/p2pkit_prepare.py producer --input-roots /root/projects/ukkera/kmp-apps-pos/apps/pos/.workspace/sdk-producer-input-selection-20261028/INPUT-SELECTION.json --offline"
+  },
+  "records": {
+    "build-proposal.py": {
+      "localPath": ".workspace/sdk-linux-host-materialization-20261028/build-proposal.py",
+      "sha256": "e6eb98c5e0b69a1a0053627a221efa15947ab5e81c5f31ba985bca41a5d34942",
+      "bytes": 14066
+    },
+    "materialize-source-once.py": {
+      "localPath": ".workspace/sdk-linux-host-materialization-20261028/materialize-source-once.py",
+      "sha256": "f1bddf711e6e3bd92b706e3e323f2a86705f471606509a74e996b68ef3d57145",
+      "bytes": 23742
+    },
+    "MATERIALIZER-PROVENANCE.json": {
+      "localPath": ".workspace/sdk-linux-host-materialization-20261028/MATERIALIZER-PROVENANCE.json",
+      "sha256": "649d5f4c88800aa03bc6ae6eda1e91110d7e46f483b74a3a89c6ed10e15f8cb9",
+      "bytes": 548
+    },
+    "MATERIALIZATION-OPERATION.json": {
+      "localPath": ".workspace/sdk-linux-host-materialization-20261028/MATERIALIZATION-OPERATION.json",
+      "sha256": "0a9d9b8bb3110aa1df0c2878aab0c7587fa611133d07559397cf8f0477bad66c",
+      "bytes": 5508
+    },
+    "MATERIALIZATION-RESULT.json": {
+      "localPath": ".workspace/sdk-linux-host-materialization-20261028/MATERIALIZATION-RESULT.json",
+      "sha256": "0aec33392293428794ab629697c6af46c1d333fcb4878651441d638fcf4f1ade",
+      "bytes": 10417
+    },
+    "SOURCE-REVIEW.json": {
+      "localPath": ".workspace/sdk-linux-host-materialization-20261028/SOURCE-REVIEW.json",
+      "sha256": "a0e16f74a7fe11ff92902b9f4b4be77cf40b60ad3c635baf689081a1c0b251f5",
+      "bytes": 1095
+    },
+    "source-proof.json": {
+      "localPath": ".workspace/sdk-linux-host-materialization-20261028/source-proof.json",
+      "sha256": "de3d95ed858465185d62ed81a6e5203d16ecde2bfba80cd7c49e11f6b3af9e4a",
+      "bytes": 1371
+    },
+    "proposal-inputs.json": {
+      "localPath": ".workspace/sdk-linux-host-materialization-20261028/proposal-inputs.json",
+      "sha256": "16e20a5009523560d7e89b827bc46042696aee73391d5b0d4f88ed508df3e4e0",
+      "bytes": 10310
+    },
+    "REGISTRATION-INTEGRATION.json": {
+      "localPath": ".workspace/sdk-linux-host-materialization-20261028/REGISTRATION-INTEGRATION.json",
+      "sha256": "2078a014920ef9b213a714f45e342f8bcf5b04ac7d54bba1ad87932d2b2ea96e",
+      "bytes": 6038
+    }
+  },
+  "producerEvidenceNotCovered": "fd2555d3349448aa920e310851aea5c0",
+  "checks": {
+    "pythonSyntax": "PASS_NO_IMPORT_OR_PRODUCER_BY_SYNTAX_CHECK",
+    "deterministicRecipeAndToolPins": "PASS_SOURCE_ONLY",
+    "allFiveBindingReceipts": "NULL",
+    "normalizedInputs": 645,
+    "fullSourceFiles": 2482,
+    "retainedGitFiles": 4639
+  },
+  "scope": {
+    "sdkQualification": "HELD",
+    "sensitiveRpc": "HELD",
+    "appleNativeAndFullDesktop": "NOT_QUALIFIED",
+    "central": "HELD",
+    "applicationAcceptance": false,
+    "issueClosure": false
+  }
+}

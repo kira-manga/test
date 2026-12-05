@@ -173,12 +173,18 @@ public class DesktopLocalSetupNativeServices(
         }
 
         override suspend fun original(): LocalSetupFreshDeviceTargetResult<LocalDevicePairingTargetReference> = run { it.original() }
+        override suspend fun recoverApprovedReference(originalPairingActionId: DomainId):
+            LocalSetupFreshDeviceTargetResult<LocalDevicePairingTargetReference> = run { it.recoverApprovedReference(originalPairingActionId) }
         override suspend fun descriptor(): LocalSetupFreshDeviceTargetResult<LocalDevicePairingTargetDescriptor> = run { it.descriptor() }
         override suspend fun acquireSdkIdentity(appId: AppId, deviceName: String): LocalSetupFreshDeviceTargetResult<LocalDevicePairingSdkIdentityV2> =
             run { it.acquireSdkIdentity(appId, deviceName) }
         override suspend fun recoverSdkIdentity(): LocalSetupFreshDeviceTargetResult<LocalDevicePairingSdkIdentityV2> = run { it.recoverSdkIdentity() }
         override suspend fun respond(challenge: LocalDevicePairingChallenge): LocalSetupFreshDeviceTargetResult<LocalDevicePairingPossession> =
             run { it.respond(challenge) }
+        override suspend fun respondReadmission(challenge: LocalDevicePairingChallenge): LocalSetupFreshDeviceTargetResult<LocalDevicePairingPossession> =
+            run { it.respondReadmission(challenge) }
+        override suspend fun recoverChallenge(originalPairingActionId: DomainId): LocalSetupFreshDeviceTargetResult<LocalDevicePairingChallenge> =
+            run { it.recoverChallenge(originalPairingActionId) }
         override suspend fun recoverPossession(originalPairingActionId: DomainId): LocalSetupFreshDeviceTargetResult<LocalDevicePairingPossession> =
             run { it.recoverPossession(originalPairingActionId) }
         override suspend fun importApprovedMaster(transfer: LocalDevicePairingMasterTransfer): LocalSetupFreshDeviceTargetResult<LocalDevicePairingApprovedMaster> =
@@ -223,6 +229,8 @@ public class DesktopLocalSetupNativeServices(
         private var selectedEndpoint: LocalSetupLanEndpoint? = null
         private var closing: Deferred<Unit>? = null
         private var recovering: Deferred<Unit>? = null
+        private var activeSettings: LocalSetupLanSettings = settings
+        private var networkReselectionRequired: Boolean = false
         private val transportChanging = AtomicBoolean(false)
         private var custody: PairedDeviceCredentialJournalCustody? = null
         private var credentials: DesktopPairedDeviceClientCredentials? = null
@@ -240,7 +248,7 @@ public class DesktopLocalSetupNativeServices(
         fun capture(value: LocalOriginalRpcClientOwner) { check(captured.complete(value)) }
         fun retainFailure(failure: Throwable) { captured.completeExceptionally(failure) }
         fun requireSelection(scope: CoroutineScope, actionId: DomainId, selection: LocalSetupLanSettings) {
-            check(retainedScope === scope && originalPairingActionId == actionId && settings.sameSelection(selection)) {
+            check(retainedScope === scope && originalPairingActionId == actionId && activeSettings.sameSelection(selection)) {
                 "Original Client attachment differs"
             }
         }
@@ -326,7 +334,7 @@ public class DesktopLocalSetupNativeServices(
                 }
                 connecting ?: owned.async(start = CoroutineStart.LAZY) {
                     val rpc = prepareOwned()
-                    if (endpoint != null) rpc.connect(settings.validateEndpoint(endpoint))
+                    if (endpoint != null) rpc.connect(activeSettings.validateEndpoint(endpoint))
                     else rpc.connectDiscovered(checkNotNull(candidateId))
                     publishAuthentication(rpc)
                 }.also {
@@ -342,7 +350,7 @@ public class DesktopLocalSetupNativeServices(
             gate.withLock { check(workCurrent() && connecting === pending) { "Original Client generation is retired" } }
             val rpc = captured.await()
             // Reobserve the same physical session; never acquire another owner or journal.
-            if (endpoint != null) rpc.connect(settings.validateEndpoint(endpoint))
+            if (endpoint != null) rpc.connect(activeSettings.validateEndpoint(endpoint))
             else rpc.connectDiscovered(checkNotNull(candidateId))
             authentication.get()?.let { check(it.isCurrent()) }
         }
@@ -390,13 +398,61 @@ public class DesktopLocalSetupNativeServices(
             }
         }
 
-        override suspend fun recoverTransport() {
+        override suspend fun recoverTransport(): Unit = recoverTransport(null)
+
+        override suspend fun retireTransportForReselection() {
             currentCoroutineContext().ensureActive()
             val pending = gate.withLock {
                 check(current() && closing == null) { "Original Client attachment is retired" }
+                if (networkReselectionRequired && recovering == null) return
                 recovering ?: run {
                     check(preparing?.isCompleted == true && preparing?.isCancelled == false &&
                         (discovering != null || connecting != null)) { "Original native preparation is unconfirmed" }
+                    val oldDiscovery = discovering
+                    val oldConnection = connecting
+                    transportChanging.set(true)
+                    try { authentication.get()?.denyNewWork() }
+                    catch (failure: Throwable) { denialFailure.compareAndSet(null, failure) }
+                    owned.async(start = CoroutineStart.LAZY) {
+                        oldDiscovery?.join()
+                        oldConnection?.join()
+                        authentication.get()?.let { old -> old.denyNewWork(); old.actualGateway.closeAndAwait() }
+                        denialFailure.get()?.let { throw it }
+                        val rpc = checkNotNull(preparing).await()
+                        rpc.retireTransportForReselection()
+                        gate.withLock {
+                            check(current() && closing == null && credentials?.isCurrent() != false) {
+                                "Recovered native Client attachment is retired"
+                            }
+                            authentication.set(null)
+                            discovering = null
+                            connecting = null
+                            selectedEndpoint = null
+                            selectedCandidateId = null
+                            networkReselectionRequired = true
+                            recovering = null
+                        }
+                    }.also { recovering = it; it.start() }
+                }
+            }
+            pending.await()
+            currentCoroutineContext().ensureActive()
+        }
+
+        override suspend fun recoverTransport(replacement: LocalSetupLanSettings?) {
+            currentCoroutineContext().ensureActive()
+            val pending = gate.withLock {
+                check(current() && closing == null) { "Original Client attachment is retired" }
+                if (replacement != null) {
+                    require(activeSettings.sameCustodyAndWorkflow(replacement)) {
+                        "Network reselection cannot change workflow or credential custody"
+                    }
+                }
+                recovering ?: run {
+                    check(preparing?.isCompleted == true && preparing?.isCancelled == false &&
+                        (networkReselectionRequired || discovering != null || connecting != null)) {
+                        "Original native preparation is unconfirmed"
+                    }
                     val oldDiscovery = discovering
                     val oldConnection = connecting
                     transportChanging.set(true) // Deny every old connection closure before draining it.
@@ -409,11 +465,28 @@ public class DesktopLocalSetupNativeServices(
                         authentication.get()?.let { old -> old.denyNewWork(); old.actualGateway.closeAndAwait() }
                         denialFailure.get()?.let { throw it }
                         val rpc = checkNotNull(preparing).await()
-                        rpc.recoverTransport()
+                        try {
+                            rpc.recoverTransport(replacement?.lan)
+                        } catch (networkUnavailable: com.ukkera.pos.rpc.LocalRpcClientRecoveryNetworkUnavailable) {
+                            gate.withLock {
+                                if (current() && closing == null) {
+                                    authentication.set(null)
+                                    discovering = null
+                                    connecting = null
+                                    selectedEndpoint = null
+                                    selectedCandidateId = null
+                                    networkReselectionRequired = true
+                                    recovering = null
+                                }
+                            }
+                            throw LocalSetupLanClientNetworkUnavailable(cause = networkUnavailable)
+                        }
                         gate.withLock {
                             check(current() && closing == null && credentials?.isCurrent() != false) {
                                 "Recovered native Client attachment is retired"
                             }
+                            if (replacement != null) activeSettings = replacement
+                            networkReselectionRequired = false
                             authentication.set(null)
                             discovering = null
                             connecting = null

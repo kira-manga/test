@@ -51,6 +51,7 @@ import com.ukkera.pos.catalog.UnitDimension
 import com.ukkera.pos.security.CompanyBusinessPublicationPhase
 import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
 import com.ukkera.pos.types.Code
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.ExactDecimal
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
@@ -468,7 +469,24 @@ internal data class CompanySkuEditor(
     val variantAxes: List<CompanyVariantAxisEditor> = emptyList(), val productAttributes: List<CompanyProductAttributeEditor> = emptyList(),
     val declareAllowedVariantCombinations: Boolean = false,
     val allowedVariantCombinations: List<List<VariantValue>> = emptyList(),
+    val containerDepositEnabled: Boolean = false,
+    val depositAmount: String = "",
+    val depositLiabilityMappingId: String = "",
+    val depositTaxCategoryId: String = "",
 ) {
+    val canAddContainerDeposit: Boolean get() = template == CompanySkuTemplate.RETAIL &&
+        tracking == LocalCompanyStockTracking.QUANTITY && quantityScale == 0 && unitDimension == UnitDimension.COUNT
+
+    private fun containerDeposit(): LocalCompanyContainerDepositDraft? {
+        val amount = parseRetailMoney(depositAmount, Currency.EGP)?.takeIf { it.minor > 0 } ?: return null
+        return try {
+            LocalCompanyContainerDepositDraft(amount, DomainId(depositLiabilityMappingId), DomainId(depositTaxCategoryId))
+        } catch (_: IllegalArgumentException) { null }
+    }
+
+    val containerDepositComplete: Boolean get() =
+        !containerDepositEnabled || canAddContainerDeposit && containerDeposit() != null
+
     val allowedVariantCombinationsComplete: Boolean get() {
         if (!defineProduct || !declareAllowedVariantCombinations) return true
         if (allowedVariantCombinations.size !in 1..LocalCompanyProductDraftProfile.MAX_ALLOWED_VARIANT_COMBINATIONS ||
@@ -502,7 +520,7 @@ internal data class CompanySkuEditor(
         productIdentity.length == 36 && variantAxes.size <= 16 && variantAxes.all { it.complete } &&
         (!defineProduct || productCategories.lines().filter { it.isNotEmpty() }.size <= 32 &&
             productAttributes.size <= 32 && productAttributes.all { it.complete }) &&
-        allowedVariantCombinationsComplete &&
+        allowedVariantCombinationsComplete && containerDepositComplete &&
         quantityScale in 0..6 && (tracking != LocalCompanyStockTracking.SERIAL || quantityScale == 0) &&
         baseUnitIdentity.length == 36 && baseUnitCode.isNotEmpty() && unitDimension != null &&
         baseMaximumScale?.let { it in 0..6 && quantityScale <= it } == true &&
@@ -539,7 +557,9 @@ internal data class CompanySkuEditor(
             changeOfMindReceiptWindowDays = optionalReturnPromiseDays(changeOfMindReceiptWindowDays),
             defectiveReceiptWindowDays = optionalReturnPromiseDays(defectiveReceiptWindowDays),
             defectiveResolutionDays = optionalReturnPromiseDays(defectiveResolutionDays)),
-        listOfNotNull(base, pack), conversions, product, variantAxes.map { it.selection() }).also { it.validatePublicationInput() }
+        listOfNotNull(base, pack), conversions, product, variantAxes.map { it.selection() },
+        containerDeposit = if (containerDepositEnabled) requireNotNull(containerDeposit()) else null)
+            .also { it.validatePublicationInput() }
     }
 }
 
@@ -566,7 +586,8 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, enabled: Boolean, edit
             FilterChip(value.template == template, { edit(value.copy(template = template, canPurchase = template == CompanySkuTemplate.INGREDIENT,
                 tracking = if (template == CompanySkuTemplate.FOOD_OUTPUT || template == CompanySkuTemplate.INGREDIENT && value.tracking == LocalCompanyStockTracking.SERIAL)
                     LocalCompanyStockTracking.QUANTITY else value.tracking, requiresExpiry = value.requiresExpiry && template != CompanySkuTemplate.FOOD_OUTPUT)) },
-                enabled = enabled && (!value.returnPromiseEnabled || template == CompanySkuTemplate.RETAIL), label = { Text(when (template) {
+                enabled = enabled && (!(value.returnPromiseEnabled || value.containerDepositEnabled) || template == CompanySkuTemplate.RETAIL),
+                label = { Text(when (template) {
                     CompanySkuTemplate.RETAIL -> label("Retail stocked SKU", "صنف مخزون للتجزئة")
                     CompanySkuTemplate.INGREDIENT -> label("Raw ingredient", "مكوّن خام")
                     CompanySkuTemplate.FOOD_OUTPUT -> label("Made-to-order output", "منتج طعام حسب الطلب")
@@ -677,7 +698,8 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, enabled: Boolean, edit
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         UnitDimension.entries.forEach { dimension ->
             FilterChip(value.unitDimension == dimension, { edit(value.copy(unitDimension = dimension)) },
-                enabled = enabled && (value.tracking != LocalCompanyStockTracking.SERIAL || dimension == UnitDimension.COUNT),
+                enabled = enabled && (!(value.tracking == LocalCompanyStockTracking.SERIAL || value.containerDepositEnabled) ||
+                    dimension == UnitDimension.COUNT),
                 label = { Text(unitDimensionText(dimension, language)) }, modifier = Modifier.touchTarget())
         }
     }
@@ -714,7 +736,8 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, enabled: Boolean, edit
         LocalCompanyStockTracking.entries.forEach { tracking ->
             FilterChip(value.tracking == tracking,
                 { edit(value.copy(tracking = tracking, requiresExpiry = value.requiresExpiry && tracking == LocalCompanyStockTracking.LOT)) },
-                enabled = enabled && (tracking != LocalCompanyStockTracking.SERIAL || value.quantityScale == 0) && when (value.template) {
+                enabled = enabled && (!value.containerDepositEnabled || tracking == LocalCompanyStockTracking.QUANTITY) &&
+                    (tracking != LocalCompanyStockTracking.SERIAL || value.quantityScale == 0) && when (value.template) {
                     CompanySkuTemplate.RETAIL -> true
                     CompanySkuTemplate.INGREDIENT -> tracking != LocalCompanyStockTracking.SERIAL
                     CompanySkuTemplate.FOOD_OUTPUT -> tracking == LocalCompanyStockTracking.QUANTITY
@@ -731,7 +754,7 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, enabled: Boolean, edit
         (0..6).forEach { scale ->
             FilterChip(value.quantityScale == scale, { edit(value.copy(quantityScale = scale)) },
                 enabled = enabled && value.baseMaximumScale?.let { scale <= it } == true &&
-                    (value.tracking != LocalCompanyStockTracking.SERIAL || scale == 0),
+                    (!(value.tracking == LocalCompanyStockTracking.SERIAL || value.containerDepositEnabled) || scale == 0),
                 label = { Text(scale.toString()) }, modifier = Modifier.touchTarget())
         }
     }
@@ -751,6 +774,24 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, enabled: Boolean, edit
             label = { Text(label("Price excludes tax", "السعر غير شامل الضريبة")) }, modifier = Modifier.touchTarget())
     }
     if (value.template == CompanySkuTemplate.RETAIL) CompanyCheck(label("Purchasable / available to authorized receiving setup", "قابل للشراء والإعداد للاستلام المصرح به"), value.canPurchase, enabled) { edit(value.copy(canPurchase = it)) }
+    if (value.template == CompanySkuTemplate.RETAIL) {
+        CompanyCheck(label("Include a refundable container deposit (whole units only)", "تضمين تأمين عبوة قابل للاسترداد — للوحدات الكاملة فقط"),
+            value.containerDepositEnabled, enabled && (value.canAddContainerDeposit || value.containerDepositEnabled)) {
+            edit(value.copy(containerDepositEnabled = it))
+        }
+        if (value.containerDepositEnabled) {
+            CompanyField(label("Deposit per container (EGP)", "مبلغ التأمين لكل عبوة بالجنيه"),
+                value.depositAmount, 32, enabled, decimal = true) { edit(value.copy(depositAmount = it)) }
+            CompanyField(label("Deposit liability mapping (lowercase UUID)", "معرف بند التزام التأمين — UUID صغير الأحرف"),
+                value.depositLiabilityMappingId, 36, enabled) { edit(value.copy(depositLiabilityMappingId = it)) }
+            CompanyField(label("Deposit tax category (lowercase UUID)", "معرف الفئة الضريبية للتأمين — UUID صغير الأحرف"),
+                value.depositTaxCategoryId, 36, enabled) { edit(value.copy(depositTaxCategoryId = it)) }
+            if (!value.containerDepositComplete) Text(label(
+                "Enter a positive amount with up to two decimal places and both mapping identifiers.",
+                "أدخل مبلغًا موجبًا بمنزلتين عشريتين على الأكثر ومعرّفي الربط."),
+                style = MaterialTheme.typography.bodySmall)
+        }
+    }
     if (value.template == CompanySkuTemplate.RETAIL) {
         CompanyCheck(label("Include an exact company commercial return promise in this signed SKU (optional)",
             "تضمين وعد إرجاع تجاري دقيق للشركة في هذا الصنف الموقع — اختياري"),
@@ -867,6 +908,12 @@ private fun CompanySkuPreview(value: LocalCompanySkuPreview) {
             promise.defectiveResolutionDays?.toString() ?: label("Unspecified", "غير محدد"))
         Notice(label("These exact terms are signed with this SKU. Unspecified periods stay unqualified. No legal dates or return eligibility are guessed; customer-receipt evidence remains separate.",
             "تُوقَّع هذه الشروط الدقيقة مع هذا الصنف. تظل المدد غير المحددة غير مؤهلة. لا تُخمَّن تواريخ قانونية أو أهلية إرجاع؛ ويظل دليل استلام العميل منفصلًا."), caution = true)
+    }
+    value.containerDeposit?.let { deposit ->
+        Text(label("Refundable container deposit", "تأمين عبوة قابل للاسترداد"), style = MaterialTheme.typography.titleSmall)
+        Text(label("Per container: ${language.money(deposit.amountPerContainer)}", "لكل عبوة: ${language.money(deposit.amountPerContainer)}"))
+        IdentifierText(label("Deposit liability mapping", "معرف بند التزام التأمين"), deposit.liabilityMappingId.value)
+        IdentifierText(label("Deposit tax category", "معرف الفئة الضريبية للتأمين"), deposit.taxCategoryId.value)
     }
     IdentifierText(label("Publication", "الإصدار"), value.publicationId.value)
     IdentifierText(label("SKU / product", "الصنف أو المنتج"), "${value.skuId.value} / ${value.productId.value}")

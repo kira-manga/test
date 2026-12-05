@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "designVersion": "v1",
+  "expectationState": "FROZEN",
+  "executionState": "NOT RUN",
+  "testedRevision": null,
+  "symbolPolicy": "Stable synthetic labels, not parseable keys, credentials, certificates or native evidence. Wiring may bind labels to valid isolated values while preserving every fixed relationship and expected result; record that binding before execution.",
+  "fixtures": {
+    "F-DATA": {
+      "evidenceClass": "UNQUALIFIED_DATA",
+      "nativeAdmission": {
+        "organization": "O_A",
+        "company": "CO_A",
+        "branch": "B_A",
+        "root": "ROOT_A",
+        "installation": "INSTALL_A",
+        "device": "DEVICE_A",
+        "keyId": "NKEY_A",
+        "algorithm": "P-256",
+        "fingerprint": "NFP_A",
+        "admissionRevision": 0,
+        "originalRequest": "REQUEST_A"
+      },
+      "sdkTransport": {
+        "canonicalAppId": "APP_A",
+        "peerId": "PEER_A",
+        "keyId": "SKEY_A",
+        "algorithm": "X25519",
+        "fingerprint": "SFP_A"
+      },
+      "fixedRelations": ["NKEY_A != SKEY_A", "NFP_A != SFP_A", "nativeAdmission is never renamed to sdkTransport"],
+      "refusalVariants": [
+        {"id": "missing-fingerprint", "change": "sdkTransport.fingerprint = null"},
+        {"id": "empty-fingerprint", "change": "sdkTransport.fingerprint = empty"},
+        {"id": "changed-app", "change": "sdkTransport.canonicalAppId = APP_B"},
+        {"id": "changed-peer", "change": "sdkTransport.peerId = PEER_B"},
+        {"id": "changed-fingerprint", "change": "sdkTransport.fingerprint = SFP_B"},
+        {"id": "native-substituted", "change": "sdkTransport.fingerprint = NFP_A"},
+        {"id": "absent-admission", "change": "target admission absent"},
+        {"id": "withdrawn-admission", "change": "target admission withdrawn"},
+        {"id": "duplicate-admission", "change": "two target admissions"},
+        {"id": "duplicate-association", "change": "two native targets associated with the exact SDK tuple"},
+        {"id": "unsupported-history", "change": "original history unsupported"}
+      ],
+      "unqualifiedExtras": ["approval certificate DATA", "supplied admission DATA", "parsed SDK descriptor DATA", "caller current=true", "copied public owner record"]
+    },
+    "F-NULL": {"sourceObservation": "no association evidence", "expectedAssociation": "UNAVAILABLE"},
+    "F-ERROR": {"sourceObservation": "ordinary source error", "diagnosticMarker": "PRIVATE_DIAGNOSTIC_MARKER", "expectedAssociation": "UNAVAILABLE", "publicMarkerPresent": false},
+    "F-CANCEL": {"sourceObservation": "pending call then caller cancellation or source cancellation", "expectedControlOutcome": "CANCELLATION_PROPAGATES", "nativeWriterRunning": false},
+    "F-LEGACY": {
+      "evidenceClass": "CONTROLLED_L1_PRINCIPAL_PEER_OBSERVATIONS_ONLY",
+      "originalPrincipal": {"organization": "O_A", "company": "CO_A", "branch": "B_A", "employee": "EMPLOYEE_A", "device": "DEVICE_A", "session": "SESSION_A", "generation": 7, "admissionRevision": 0, "purpose": "interactive"},
+      "legacyExpectedPeerFingerprint": "LFP_A",
+      "matchingObservedPeerFingerprint": "LFP_A",
+      "mismatchingObservedPeerFingerprint": "LFP_B",
+      "missingObservedPeerFingerprint": null,
+      "associationSource": "F-NULL",
+      "sdkLifetimeMs": 60000,
+      "credentialFixture": "Runtime-generated private mutable caller object; retained copy has a different object identity. No secret value is stored in this file.",
+      "changedOriginalFields": ["employee", "session", "generation", "device", "branch", "admissionRevision"],
+      "authorityLimitation": "A controlled current-principal observation cannot qualify native association, native expiry, a Host callback or production serving."
+    },
+    "F-PHYSICAL": {
+      "evidenceClass": "CONTROLLED_L1_CONTEXT_ONLY_UNLESS_FILLED_BY_GENUINE_HOST",
+      "original": {"lifetimeHandle": "H_A", "posConnectionId": "C_A", "sdkApplicationSession": "SDK_SESSION_A", "sdkKey": "SKEY_A", "generation": 7},
+      "sameKeySuccessor": {"lifetimeHandle": "H_B", "posConnectionId": "C_B", "sdkApplicationSession": "SDK_SESSION_B", "sdkKey": "SKEY_A", "generation": 7},
+      "fixedRelations": ["H_A != H_B", "C_A != C_B", "SDK_SESSION_A != SDK_SESSION_B"],
+      "untrustedInputs": ["request-body connection ID", "discovery label", "latest candidate by fingerprint", "generation alone"],
+      "retirementSchedules": ["close completes", "close remains incomplete or fails", "caller cancellation during owned cleanup", "repeated retirement while same-key successor exists"]
+    },
+    "F-GENUINE": {
+      "evidenceClass": "REQUIRES_GENUINE_ORIGINAL_PRODUCER_AND_PRODUCTION_INTEGRATION",
+      "availability": "UNAVAILABLE_TO_THIS_FIXTURE_WITHOUT_GENUINE_PREREQUISITES",
+      "originalNativeProducer": null,
+      "protectedCurrentSchemaStore": null,
+      "settledConsumedAdmission": null,
+      "immutableNativeReceipt": null,
+      "completeAdmissionEventThrottleHistory": null,
+      "actualOriginalOwnerCurrentness": null,
+      "actualAuthenticatedHostCallback": null,
+      "actualOriginalEmployeeSessionVerification": null,
+      "currentMasterResourceAuthority": null,
+      "officialSdkArtifactSelection": null,
+      "fillRule": "Only actual isolated original native/storage/SDK production paths may supply these prerequisites. DATA, mocks and caller flags never qualify them. Do not alter protected historical evidence."
+    }
+  },
+  "caseMatrix": [
+    {"id": "MRPA-S01", "slice": "missing-association", "layer": "L1", "fixtures": ["F-DATA", "F-NULL"], "expected": "UNAVAILABLE; separate unchanged native/SDK identities; zero accepting effects", "result": "NOT RUN"},
+    {"id": "MRPA-S02", "slice": "source-error", "layer": "L1", "fixtures": ["F-DATA", "F-ERROR"], "expected": "FAIL_CLOSED; no private diagnostic marker; zero accepting effects", "result": "NOT RUN"},
+    {"id": "MRPA-S03", "slice": "source-cancellation", "layer": "L1", "fixtures": ["F-DATA", "F-CANCEL"], "expected": "CANCELLATION_PROPAGATES; zero accepting effects; original evidence retained", "result": "NOT RUN"},
+    {"id": "MRPA-S04", "slice": "legacy-identity", "layer": "L1", "fixtures": ["F-LEGACY"], "expected": "Matching bounded original identity retained; missing/changed peer or principal refuses; no physical/resource grant", "result": "NOT RUN"},
+    {"id": "MRPA-S05", "slice": "legacy-physical", "layer": "L1", "fixtures": ["F-LEGACY", "F-PHYSICAL"], "expected": "Matching bounded H_A/C_A retained; mismatches and adoption by H_B refuse", "result": "NOT RUN"},
+    {"id": "MRPA-G01", "slice": "genuine-native-association", "layer": "L2/L3", "fixtures": ["F-GENUINE", "F-DATA"], "expected": "Only genuine exact settled original qualifies; tuple/census/receipt/history failures unavailable", "result": "NOT RUN"},
+    {"id": "MRPA-G02", "slice": "genuine-settlement-currentness", "layer": "L2/L3/L5", "fixtures": ["F-GENUINE"], "expected": "No publication before settlement/final currentness; uncertain and retired originals unavailable; history preserved", "result": "NOT RUN"},
+    {"id": "MRPA-G03", "slice": "genuine-host-registry-authority", "layer": "L2/L3/L5", "fixtures": ["F-GENUINE", "F-PHYSICAL"], "expected": "Exact genuine H_A/C_A and fresh original identity only; no authority shortcut or H_B adoption", "result": "NOT RUN"},
+    {"id": "MRPA-G04", "slice": "genuine-retirement-restart", "layer": "L2/L3/L5", "fixtures": ["F-GENUINE", "F-PHYSICAL"], "expected": "Irreversible local retirement and exact H_A cleanup; genuine consistent durable recovery only; no resurrection or erased effects", "result": "NOT RUN"}
+  ]
+}

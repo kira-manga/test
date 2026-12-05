@@ -1,0 +1,43 @@
+{
+  "production_source_revision": "ec18aa3d88b0798fb193fe1509dfb3936b57667a",
+  "condition": "The actual original read retains the root inspection from its normally completed full producer traversal, performs the same complete direct-source checks and exact identity/journalHash/normalized/result comparison, then returns that same inspection instead of rerunning the entire identical root traversal. No proof crosses calls or loans. Includes the prior per-projection bounded immutable producer scope; current rows/claims/ranges/selected writes and authorization remain. No stored format, native authority/custody, frozen executor/assertion or original unsplit shared30000-ms native budget changes. No exit cause or financial fix established. Preserve the observed durable original/application, unknown finalization identity and all earlier unresolved originals. Independent source/semantic qualification and whole financial/platform/Epic/owner acceptance remain open.",
+  "dispatch_count": 1,
+  "maximum_dispatches": 1,
+  "android_api": 35,
+  "android_abi": "x86_64",
+  "aot_compile": true,
+  "native_budget_millis": 30000,
+  "native_budget_extended_renewed_or_split": false,
+  "auxiliary_visibility": "PUBLIC",
+  "checks": "PASS_EXISTING_INVENTORY_SALES_DATABASE_REGRESSIONS_AND_ANDROID_BOTH_IOS_INVENTORY_COMPILATION",
+  "packaging": "PASS_CLEAN_SIGNED_PAIR_FATAL_LINT",
+  "predecessor_run_id": 42945521251,
+  "predecessor_result": "FAIL_PROCESS_EXIT_AFTER_DURABLE_ORIGINAL_AND_APPLICATION_FINALIZATION_UNOBSERVED",
+  "limits": "The actual original read retains the root inspection from its normally completed full producer traversal, performs the same complete direct-source checks and exact identity/journalHash/normalized/result comparison, then returns that same inspection instead of rerunning the entire identical root traversal. No proof crosses calls or loans. Includes the prior per-projection bounded immutable producer scope; current rows/claims/ranges/selected writes and authorization remain. No stored format, native authority/custody, frozen executor/assertion or original unsplit shared30000-ms native budget changes. No exit cause or financial fix established. Preserve the observed durable original/application, unknown finalization identity and all earlier unresolved originals. Independent source/semantic qualification and whole financial/platform/Epic/owner acceptance remain open.",
+  "check_totals": {
+    "tests": 1837,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2
+  },
+  "dex_preparation": "PASS",
+  "app_sha256": "f95f7def4060c48528d4ab485f2db925738aa0fb1dc279d5684f494dc150d6df",
+  "app_bytes": 34267822,
+  "executor_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "executor_bytes": 5406403,
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "auxiliary_snapshot_revision": "85cadc29fd5f7e9a8cf1b6e1a5b92b1c9dfc81ba",
+  "dispatch_status": "REQUESTED_RUN_ID_TO_COLLECT",
+  "android_run": {
+    "run_id": 42951088557,
+    "url": "https://github.com/kira-manga/test/actions/runs/42951088557",
+    "status": "in_progress",
+    "head_sha": "85cadc29fd5f7e9a8cf1b6e1a5b92b1c9dfc81ba"
+  },
+  "apple_run": {
+    "run_id": 42951096176,
+    "url": "https://github.com/kira-manga/test/actions/runs/42951096176",
+    "status": "in_progress",
+    "head_sha": "85cadc29fd5f7e9a8cf1b6e1a5b92b1c9dfc81ba"
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "schema": "frozen-requirements-fixtures-v1",
+  "design": "food-empty-check-v1",
+  "specificationStatus": "FROZEN_V1",
+  "executionStatus": "NOT_RUN",
+  "interpretation": [
+    "Requirements-level synthetic facts; no wire/storage/API representation is asserted.",
+    "Chosen empty-creation behavior is public-contract.md, separate from original requirements and existing SFC precondition.",
+    "Each case/variant resets independently; original dynamic IDs/native bodies are fixed once at explicit checkpoints before faults.",
+    "NEW uses actual created/read current order identity/revision, never an assigned numeric initial revision.",
+    "SFC-EXISTING retains exact frozen order ID and revision 7; do not manufacture seven edits or redefine the original fixture.",
+    "Service labels and optional check note are separate from later menu-line notes; labels are not managed occupancy.",
+    "No credentials, real business data, application execution or central run is included."
+  ],
+  "ids": {
+    "organization": "a0000000-0000-4000-8000-000000000001",
+    "foodCompany": "a0000000-0000-4000-8000-000000000002",
+    "foodBranch": "a0000000-0000-4000-8000-000000000004",
+    "otherFoodBranch": "a0000000-0000-4000-8000-000000000005",
+    "otherCompany": "a0000000-0000-4000-8000-000000000003",
+    "ownerA": "b0000000-0000-4000-8000-000000000001",
+    "ordinaryB": "b0000000-0000-4000-8000-000000000002",
+    "admittedClient": "d0000000-0000-4000-8000-000000000001",
+    "admittedMaster": "d0000000-0000-4000-8000-000000000002",
+    "menuProduct": "f1000000-0000-4000-8000-000000000001",
+    "menuVariant": "f1000000-0000-4000-8000-000000000002",
+    "menuCheeseOption": "f1000000-0000-4000-8000-000000000003",
+    "bread": "f2000000-0000-4000-8000-000000000001",
+    "meat": "f2000000-0000-4000-8000-000000000002",
+    "cheese": "f2000000-0000-4000-8000-000000000003",
+    "warehouse": "f2000000-0000-4000-8000-000000000004"
+  },
+  "scope": {
+    "activityCapabilities": "Current company profile explicitly enables the restaurant/cafe empty-check and menu workflows.",
+    "actor": "A is currently active, admitted and authorized to create/read/edit own food checks and recover original operations.",
+    "ownerAtCreation": "A determined by trusted current Master context; no handoff/reassignment fixture.",
+    "authority": "One active healthy admitted local Master; WAN/central unavailable; no standby dependency.",
+    "policyRevisionInitial": "10",
+    "locallyActivatedRevokeRevision": "12",
+    "currency": "EGP",
+    "taxRate": "0",
+    "discountMinor": "0",
+    "serviceChargeMinor": "0",
+    "deliveryChargeMinor": "0"
+  },
+  "serviceInputs": [
+    {"caseVariant": "DINE_IN", "service": "DINE_IN", "reference": "T-02", "seatNote": "Seat 02 / المقعد 02"},
+    {"caseVariant": "COUNTER", "service": "COUNTER", "reference": "Counter 01 / الكاونتر 01", "seatNote": null},
+    {"caseVariant": "TAKEAWAY", "service": "TAKEAWAY", "reference": "  Pickup 0007 / استلام 0007  ", "seatNote": "For pickup / للاستلام"}
+  ],
+  "invalidInputs": {
+    "reference": ["absent semantic reference", "", "   "],
+    "unsupportedSemanticMode": "UNSUPPORTED_MODE",
+    "note": "Native omission/null/enum/error fields must be bound rather than inferred from these fixture object names. DELIVERY is outside the chosen increment, not declared universally invalid."
+  },
+  "creationIdentityRule": {
+    "operationId": "Generate and fix each case's own actual durable application operation ID before its first state-changing request.",
+    "originalBody": "Capture the exact normal public native business body once before the fault; equality to that original is frozen.",
+    "createdCheckId": "Actual current created/read Master identity, captured once after the initial accepted commit before replay/recovery faults.",
+    "currentRevision": "Actual current version returned/read for the created check; no initial value or increment prescribed.",
+    "firstMenuSaveOperation": "Separate new business operation identity from original creation, fixed before its first request.",
+    "nativeMapping": "Record any required native-ID representation without adopting a different business identity or replacing checkpoint expected values."
+  },
+  "createdEmptyExpected": {
+    "originalCheckCountAfterOneSuccessfulConfirmation": 1,
+    "owner": "ownerA",
+    "creator": "ownerA",
+    "commercial": "unpaid",
+    "collection": "unlocked with no collection lock/allocation",
+    "preparation": "unsent",
+    "lineCount": 0,
+    "portionCount": 0,
+    "quoteCount": 0,
+    "payableMinor": "0",
+    "collectedMinor": "0",
+    "remainingMonetaryObligationMinor": "0",
+    "reservations": "0",
+    "ingredientIssueCount": 0,
+    "kitchenTaskCount": 0,
+    "collectionEffectMinor": "0",
+    "paymentCount": 0,
+    "drawerEffectMinor": "0",
+    "stockQuantityValueEffect": "0",
+    "labels": "Exact confirmed service/reference/optional check seat note; no label-to-occupancy allocation."
+  },
+  "initialStockAndMoney": {
+    "breadEach": "20",
+    "meatGrams": "4000",
+    "cheeseEach": "20",
+    "stockValueMinor": "7000",
+    "costPerBaseUnitMinor": {"breadEach": "100", "meatGram": "1", "cheeseEach": "50"},
+    "reservedQuantity": "0",
+    "ingredientIssues": [],
+    "kitchenTasks": [],
+    "drawerCashMinor": "100000",
+    "payments": [],
+    "salesCollectionsMinor": "0",
+    "businessDocuments": []
+  },
+  "sfcExistingOnly": {
+    "source": "qa/pos/freezes/shared-food-source-continuity-v1/fixtures.json:262-270",
+    "orderId": "f0000000-0000-4000-8000-000000000001",
+    "expectedOrderRevision": "7",
+    "creatorId": "b0000000-0000-4000-8000-000000000001",
+    "ownerId": "b0000000-0000-4000-8000-000000000001",
+    "commercialState": "unpaid unlocked draft",
+    "persistedLines": [],
+    "persistedPayableMinor": "0",
+    "collectionLock": null,
+    "newCreationMustNotBeForcedToThisIdentityOrRevision": true
+  },
+  "firstMenuInput": {
+    "quantity": "2",
+    "selectedOptionIds": ["f1000000-0000-4000-8000-000000000003"],
+    "itemNote": "no salt / بدون ملح",
+    "lineSeatNote": "Seat 02 / المقعد 02",
+    "originalSource": {"baseRevision": "5", "recipeRevision": "1", "baseMinor": "10000", "optionMinor": "1000", "unitMinor": "11000", "linePayableMinor": "22000"},
+    "currentCompatibleSource": {"baseRevision": "6", "recipeRevision": "2", "baseMinor": "13000", "optionMinor": "1000", "unitMinor": "14000", "linePayableMinor": "28000"},
+    "afterExplicitFirstSave": {"lineCount": 1, "quantity": "2", "stockReservationIssueTaskCollectionPaymentDrawerDeltas": "0"},
+    "checkServiceLabelsRule": "Original confirmed check service/reference/optional note retained; later lineSeatNote is a separate semantic note."
+  },
+  "zeroEffectOperations": ["opening/refreshing form without explicit confirmation", "authorized read", "rejected creation", "semantic mismatch under original operation", "identical original duplicate/recovery beyond initial creation"],
+  "independentArithmetic": [
+    "No items/portions/quotes and chosen zero-effect creation contract yields 0 payable/collection/payment/drawer delta.",
+    "20*100 + 4000*1 + 20*50 = 7000 stock carrying value; empty creation leaves every quantity/value unchanged.",
+    "10000 + 1000 = 11000; 2*11000 = 22000 minor EGP for later explicit first save.",
+    "13000 + 1000 = 14000; 2*14000 = 28000 minor EGP for fresh compatible later explicit first save.",
+    "Identical duplicate/recovery after successful original creation: 1 original check + 0 extra = 1; changed semantic input under O: 0 permitted business delta."
+  ]
+}

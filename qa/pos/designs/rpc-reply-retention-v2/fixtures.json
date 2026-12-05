@@ -1,0 +1,114 @@
+{
+  "design_version": "2.0.0",
+  "fixture_version": "rrv2-fixtures-1",
+  "status": "FROZEN_NOT_RUN",
+  "data_policy": "Synthetic local data only. Fixed opaque data below are not credentials. Provision real admitted native identities and employee sessions through genuine supported production paths.",
+  "identity_domains": {
+    "transport_original_I_A": "Exact official physical lifetime P_A, exact application scope S_A, selected named/versioned procedure and original SDK request identity U_A, bound as the public contract requires. GAP-01 must bind the actual public fields and controls before wiring.",
+    "transport_original_I_B": "Independent exact original on P_B/S_B/U_B. It must not alias I_A even when request bytes match.",
+    "P_A_successor": "Fresh physical lifetime of the same genuine Client/key, independently established after reconnect. It is never P_A, even if descriptor or generation repeats.",
+    "business_operation_O_A": "70000000-0000-4000-8000-000000000001",
+    "business_operation_O_B": "70000000-0000-4000-8000-000000000002",
+    "transport_request_uuid_U_A_if_supported": "80000000-0000-4000-8000-000000000001",
+    "transport_request_uuid_U_B_if_supported": "80000000-0000-4000-8000-000000000002",
+    "order_ORD_A_if_public_command_accepts_id": "90000000-0000-4000-8000-000000000001",
+    "order_ORD_B_if_public_command_accepts_id": "90000000-0000-4000-8000-000000000002",
+    "runtime_binding_rule": "Before any trial, bind aliases Master M, Clients C_A/C_B, employees E_A/E_B, admitted device records, session identities, physical lifetimes, exact original native allocations and any server-generated order ID to their genuine protected public outputs. Preserve exact bindings through that trial. Do not fabricate native IDs, override issued session IDs or replace originals on failure. UUID fields above apply only where the public contract permits caller-chosen identity; otherwise GAP-08 blocks the applicable binding until independently specified. Runtime-generated cryptographic identities are equality anchors, not mutable expected business outcomes."
+  },
+  "opaque_transport_fixture": {
+    "purpose": "Bounded transport-only official SDK probe using public procedure registration and real transport; it is not a POS business endpoint, admission substitute or production feature.",
+    "candidate_test_only_procedure": "qa.rpc.reply-retention.v2/1",
+    "registration_gate": "GAP-01 and GAP-02: publish actual supported official registration/retry/receipt contract before executor binding; no private API, reflection, SDK patch or POS-maintained fork.",
+    "retry_policy": "NeverReinvoke for one live original; only applicable same-original retransmission explicitly supported by the public API is exercised.",
+    "request_A_hex": "00112233445566778899aabbccddeeff",
+    "request_A_length_bytes": 16,
+    "changed_request_A_hex": "00112233445566778899aabbccddeefe",
+    "changed_request_A_length_bytes": 16,
+    "request_B_hex": "ffeeddccbbaa99887766554433221100",
+    "request_B_length_bytes": 16,
+    "replies": {
+      "B_EMPTY": {"length_bytes": 0, "bytes": "Empty byte sequence, distinct from absent/null/error"},
+      "B_SHORT": {"length_bytes": 9, "hex": "007f80ff5250433200"},
+      "B_A": {"length_bytes": 4096, "byte_at_zero_based_index_i": "i modulo 256, for 0 <= i < 4096"},
+      "B_B": {"length_bytes": 4096, "byte_at_zero_based_index_i": "255 - (i modulo 256), for 0 <= i < 4096"},
+      "B_BOUND": {"length_bytes": 65536, "byte_at_zero_based_index_i": "i modulo 256, for 0 <= i < 65536"}
+    },
+    "exact_byte_oracle": "Compare decoded opaque application payload length and every byte to the formula/hex above. Equality is not a checksum-only assertion. Canonical serialized result equality is additionally required only when its public codec is bound in GAP-02. Do not compare encrypted TCP ciphertext or invent packet/Receipt bytes.",
+    "handler_observation_H": "The fixture handler records each entry with original identity and request bytes in an independent harness-owned append-only record, outside SDK diagnostic counters, before returning the assigned constant reply. The harness must observe this public handler boundary directly; if inaccessible, report BLOCKED. Retried successful delivery requires exact expected reply bytes AND H(I_A)=1.",
+    "source_buffer_rule": "Do not mutate, clear or recycle a reply source buffer until the official public ownership contract permits that action. No assumed copying fence or private buffer instrumentation. GAP-07 covers owned reply cleanup/zeroization claims.",
+    "credentials": "Opaque request/reply arrays above are never an authenticated access bearer. Any business Read/Execute/Lookup request must use its actually issued supported 52-byte bearer with normal custody and current Master validation."
+  },
+  "production_business_fixture": {
+    "profile": "Existing RETAIL_ORDERS, pos.retail-order.execute/1 and lookup/1 under the genuine installed workflow; GAP-08 binds exact public command/result codecs before execution.",
+    "initial_state": {
+      "Master": "Genuine active original M and isolated protected production database, no WAN/central requirement",
+      "Clients": "C_A and C_B are simultaneously and genuinely admitted, trusted and authenticated; independent Client processes and protected stores",
+      "employee_E_A": "Original employee on C_A, active current session/device and exact existing create-order and original-result recovery grants",
+      "employee_E_B": "Separate current employee on C_B, no entitlement to E_A private original result unless a distinct explicit supervisor projection is independently provisioned",
+      "catalog": "One published valid base-unit retail SKU SKU_A, exact unit 1, effective quote price 10000 EGP minor per unit, tax 0, no discount/charges; genuine current installed catalog/profile and source revision",
+      "stock_base_units": 10,
+      "cash_minor": 0,
+      "existing_orders_for_O_A": 0,
+      "existing_results_for_O_A": 0,
+      "pending_original": "C_A durably stages O_A, E_A, original branch/device, exact command version/body/digest association before first dispatch"
+    },
+    "command_A": "Create exactly one unlocked retail order with two base units of SKU_A, no variant/modifier/portion detail to erase. Caller-chosen versus server-created order identity and exact v1 payload must be bound by GAP-08; do not substitute implementation-derived bytes.",
+    "expected_committed_result_R_A": {
+      "status_semantics": "COMMITTED / the selected public typed applied-create outcome",
+      "operation_id": "70000000-0000-4000-8000-000000000001",
+      "original_actor": "E_A",
+      "original_branch_device": "Exact pre-dispatch originals of C_A",
+      "order_count_for_original": 1,
+      "order_state": "Unlocked quoted order, not paid sale",
+      "SKU_A_quantity_base_units": 2,
+      "net_quote_minor": 20000,
+      "tax_minor": 0,
+      "discount_minor": 0,
+      "charges_minor": 0,
+      "total_quote_minor": 20000,
+      "stock_base_units_after": 10,
+      "reserved_or_issued_units_from_this_command": 0,
+      "cash_minor_after": 0,
+      "payment_or_paid_sale_count_from_this_command": 0,
+      "durable_original_result_count": 1,
+      "audit_journal_outbox": "Required original command/result/audit/journal/outbox identities and stored original representations remain unchanged across transport resend/Receipt/cleanup/recovery. No second business commit or replacement actor. GAP-08 binds any exact profile-specific record cardinalities and schema bytes; do not assert a made-up outbox count."
+    },
+    "result_bytes_rule": "GAP-08 must provide an independently specified public codec and complete R_A field mapping before asserting exact encoded production result bytes. Never use the first implementation output as the expected golden bytes. Compare exact original stored result representation across recovery only in addition to the independently defined typed oracle above, and only within the same defined projection/schema; fresh authorization may legitimately select a different permitted envelope.",
+    "fresh_independent_reads": "After each fault/retry, reopen actual durable stores or use a fresh authorized production read connection/process to check the original business result, order, stock, money and required audit/journal/outbox association. A cached return value is insufficient.",
+    "explicit_auth_mutation_exception": "Scheduled revocation/re-authentication changes have their own authentic identities and expected security records. They may not alter O_A actor/body/result or create money/stock/order effects. Any required rejection/security audit is reported separately under its public contract, not mistaken for a second business commit or assumed absent.",
+    "recovery_rule": "Same stable O_A and canonical original body/actor association; new current genuine auth and exact original-result route after reconnect/restart. Never automatic rekey, new charge, redispatch of a mutation from view observation, cloned native original or accepting default."
+  },
+  "barriers": {
+    "H_ENTER": "Observed entry to the transport probe public handler; fixture may hold before its return. For production, use a documented public service/storage boundary, else GAP-06 blocks the cut.",
+    "M_COMMIT": "Actual durable original Master command/result transaction has committed, independently observable from a fresh authorized connection; no reply delivery assumption.",
+    "REPLY_OFFER": "Official public API has produced/offered the terminal result for this exact original but consumer has not accepted it; GAP-01/06 must expose this cut without internal hooks.",
+    "CONSUMER_ENTER": "App-owned public result-consumer callback has received exact original payload, before any application acceptance is reported.",
+    "ACCEPT_WAIT": "Actual Client durable acceptance write is held before commit using a supported storage/fault seam; callback receipt or an in-memory flag is not commitment.",
+    "ACCEPT_COMMIT": "Exact original typed result and required protected Client association are durably written/read back atomically. An independent reopen observes that record; cursor/projection cases also preserve their required atomic data+progress association.",
+    "RECEIPT_OBSERVED": "Official supported observable terminal Receipt commitment/acceptance for exact original, with ordering relative to ACCEPT_COMMIT. GAP-01/06; encrypted packet timing alone is insufficient.",
+    "CLEANUP_PENDING": "Supported public owner observation identifies this exact reply/request cleanup as pending; not a shared allocation delta or stopped flag.",
+    "CLEANUP_COMPLETE": "Supported public per-original observation proves ended owned retained-reply custody, plus any separately specified owned request cleanup. GAP-05/07 bind its exact meaning. No heap-zeroization claim follows without a public guarantee.",
+    "AUTH_COMMIT": "Actual current Master session/device/policy revocation or deny transaction committed; serialized against business commit and protected output as required.",
+    "PHYSICAL_RETIRED": "Exact original P_A is no longer current, independently of a same-key successor; actual exact close completion is a separate observation."
+  },
+  "harness_limits": {
+    "supporting_event_wait_ms": 10000,
+    "production_integration_event_wait_ms": 60000,
+    "meaning": "Harness deadlines only, not product response/retention/cleanup SLOs. Record the last positive barrier and elapsed time. A missing required observation is not PASS; distinguish an unavailable observer/fixture blocker from an observed product invariant failure. Public protocol expiry/capacity must be separately bound, never set to one of these harness deadlines. No arbitrary sleeps coordinate a race.",
+    "clock_rule": "Use a supported public deterministic test clock only where the actual boundary permits it. Do not jump a Client wall clock to infer Master expiry. Real integration expiry runs use published policy and independent monotonic measurement."
+  },
+  "layer_variants": {
+    "T": "Real official SDK public registration with constant reply fixture; genuine TCP independent server/client processes. Proves transport only; synthetic test scope is not employee/business admission.",
+    "P": "L2+L3+L5 genuine production Master/Client original identities/admission/auth, selected existing business/application path, protected production drivers and separate processes; independent durable reads and real TCP.",
+    "A": "L4 real application adoption/UI where relevant, no developer-only accepting path. Same expectations, distinguish storage/native blockers.",
+    "D": "L6 named installed-device/platform campaign; preserve cases unchanged and record actual execution separately."
+  },
+  "required_network_variants": [
+    "N0 healthy LAN baseline",
+    "N1/N2 WAN and central unavailable; absent/unreachable optional standby",
+    "N3 one-Client partition/reconnect while other Client remains active",
+    "N4 reply loss, Receipt loss, duplicate/reordered delivery using public fault facilities",
+    "N5 Client/Master process termination and actual production storage failure at named cuts; physical power/OS suspension separate"
+  ],
+  "platform_scope": "Required non-device production automation on available supported host runners and actual production drivers; record unavailable Windows/macOS/Android/native bindings precisely. Required shipped Master/Client roles include Windows, macOS, Android, iPhone and iPad under their real lifecycle constraints. Native Apple implementation gaps are not physical-test deferrals. Installed/emulator/simulator/physical/owner results remain separate and unverified until executed."
+}

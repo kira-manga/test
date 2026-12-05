@@ -218,7 +218,7 @@ private class PaidFoodHandoffProof(private val evidence: RetainedCommandEvidence
 
 /** One exact normalized literal, while the real retained handle remains loan-bound. */
 internal suspend fun requirePaidFoodStreamedInput(original: RetainedStreamedCommand, input: FoodFinancialInputV1) {
-    check(original.identity.producer.operationId == input.operationId && original.identity.producer.command == StockStreamingCommandsV2.FOOD)
+    check(original.identity.producer.operationId == input.operationId && original.identity.producer.command in StockStreamingCommandsV2.foodWriters)
     var matched = false
     original.frames { frame ->
         if (frame is RetainedCommandFrameV2.Write && frame.value.key == input.key()) {

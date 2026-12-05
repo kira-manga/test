@@ -147,8 +147,11 @@ internal interface SelfOwnedCompanyCustody {
         record: NativeDevicePairingRecordV1)
     fun requireDevicePairingKnownUnsigned(record: NativeDevicePairingRecordV1): SelfOwnedCompanyStateView
     fun signDevicePairingEndorsement(record: NativeDevicePairingRecordV1, approval: SelfOwnedCompanyHeadApproval,
-        actualPairingsOwner: AndroidLocalCompanyDevicePairings): ByteArray
-    fun verifyDevicePairing(record: NativeDevicePairingRecordV1)
+        actualPairingsOwner: AndroidLocalCompanyDevicePairings,
+        preReadCompany: SelfOwnedCompanyStateView? = null,
+        preReadLedger: NativeDevicePairingStateV1? = null,
+        preReadSnapshot: OriginalNativeHistorySnapshot? = null): ByteArray
+    fun verifyDevicePairing(record: NativeDevicePairingRecordV1, preReadCompany: SelfOwnedCompanyStateView? = null)
     fun signUnsignedDevicePairingDisposition(record: NativeDevicePairingRecordV1,
         actualPairingsOwner: AndroidLocalCompanyDevicePairings): ByteArray
     fun verifyUnsignedDevicePairingDisposition(record: NativeDevicePairingRecordV1)
@@ -217,8 +220,14 @@ internal class AndroidCompanyCustodyV1(
     override fun requireDevicePairingKnownUnsigned(record: NativeDevicePairingRecordV1): SelfOwnedCompanyStateView =
         SelfOwnedCompanyStateView.of(authentication.requireDevicePairingKnownUnsigned(record))
     override fun signDevicePairingEndorsement(record: NativeDevicePairingRecordV1, approval: SelfOwnedCompanyHeadApproval,
-        actualPairingsOwner: AndroidLocalCompanyDevicePairings) = keys.signDevicePairingEndorsement(record, pairing(approval), actualPairingsOwner)
-    override fun verifyDevicePairing(record: NativeDevicePairingRecordV1) = keys.verifyDevicePairing(record)
+        actualPairingsOwner: AndroidLocalCompanyDevicePairings,
+        preReadCompany: SelfOwnedCompanyStateView?,
+        preReadLedger: NativeDevicePairingStateV1?,
+        preReadSnapshot: OriginalNativeHistorySnapshot?) =
+        keys.signDevicePairingEndorsement(record, pairing(approval), actualPairingsOwner,
+            preReadCompany?.let(::v1), preReadLedger, preReadSnapshot)
+    override fun verifyDevicePairing(record: NativeDevicePairingRecordV1, preReadCompany: SelfOwnedCompanyStateView?) =
+        keys.verifyDevicePairing(record, preReadCompany?.let(::v1))
     override fun signUnsignedDevicePairingDisposition(record: NativeDevicePairingRecordV1,
         actualPairingsOwner: AndroidLocalCompanyDevicePairings) = keys.signUnsignedDevicePairingDisposition(record, actualPairingsOwner)
     override fun verifyUnsignedDevicePairingDisposition(record: NativeDevicePairingRecordV1) = keys.verifyUnsignedDevicePairingDisposition(record)

@@ -1,0 +1,285 @@
+{
+  "run_id": 42774981408,
+  "artifact_id": 13743562518,
+  "artifact_name": "pos-android-ack-api35-INSTALLATION_ONLY_CONFIRMED_READ_REPEAT-x86_64-42774981408-1",
+  "source_revision": "0ef8ab1f063f25285bed877661db858c2ac8a66d",
+  "auxiliary_revision": "3f668b2c0fd233d32faf1b7a721a76240ce6164f",
+  "methods": {
+    "started": 1,
+    "completed": 0,
+    "passed": 0
+  },
+  "process_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 4146,
+        "reason": 2,
+        "subreason": 0,
+        "status": 9,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0,
+        "reason_name": "SIGNALED"
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "reader_guard_samples": {
+    "existing-context": [
+      {
+        "observation": 1,
+        "millis": 0
+      },
+      {
+        "observation": 2,
+        "millis": 0
+      },
+      {
+        "observation": 3,
+        "millis": 0
+      },
+      {
+        "observation": 4,
+        "millis": 0
+      },
+      {
+        "observation": 17,
+        "millis": 0
+      },
+      {
+        "observation": 65,
+        "millis": 0
+      },
+      {
+        "observation": 129,
+        "millis": 0
+      },
+      {
+        "observation": 257,
+        "millis": 0
+      },
+      {
+        "observation": 513,
+        "millis": 0
+      },
+      {
+        "observation": 1025,
+        "millis": 0
+      }
+    ],
+    "data-custody": [
+      {
+        "observation": 1,
+        "millis": 30
+      },
+      {
+        "observation": 2,
+        "millis": 20
+      },
+      {
+        "observation": 3,
+        "millis": 19
+      },
+      {
+        "observation": 4,
+        "millis": 28
+      },
+      {
+        "observation": 17,
+        "millis": 28
+      },
+      {
+        "observation": 65,
+        "millis": 20
+      },
+      {
+        "observation": 129,
+        "millis": 28
+      },
+      {
+        "observation": 257,
+        "millis": 27
+      },
+      {
+        "observation": 513,
+        "millis": 21
+      },
+      {
+        "observation": 1025,
+        "millis": 29
+      }
+    ],
+    "database-pin": [
+      {
+        "observation": 1,
+        "millis": 0
+      },
+      {
+        "observation": 2,
+        "millis": 1
+      },
+      {
+        "observation": 3,
+        "millis": 1
+      },
+      {
+        "observation": 4,
+        "millis": 1
+      },
+      {
+        "observation": 17,
+        "millis": 1
+      },
+      {
+        "observation": 65,
+        "millis": 1
+      },
+      {
+        "observation": 129,
+        "millis": 0
+      },
+      {
+        "observation": 257,
+        "millis": 0
+      },
+      {
+        "observation": 513,
+        "millis": 1
+      },
+      {
+        "observation": 1025,
+        "millis": 0
+      }
+    ],
+    "active-work": [
+      {
+        "observation": 1,
+        "millis": 0
+      },
+      {
+        "observation": 2,
+        "millis": 0
+      },
+      {
+        "observation": 3,
+        "millis": 0
+      },
+      {
+        "observation": 4,
+        "millis": 0
+      },
+      {
+        "observation": 17,
+        "millis": 0
+      },
+      {
+        "observation": 65,
+        "millis": 0
+      },
+      {
+        "observation": 129,
+        "millis": 0
+      },
+      {
+        "observation": 257,
+        "millis": 0
+      },
+      {
+        "observation": 513,
+        "millis": 0
+      },
+      {
+        "observation": 1025,
+        "millis": 0
+      }
+    ]
+  },
+  "observations": [
+    "Original setup/readback and actual owned close observed.",
+    "Schema/row/cell traversal continued past reader-guard observation 1025 without terminal read completion.",
+    "Sampled data-custody durations 19\u201330 ms; other sampled reader-guard stages 0\u20131 ms.",
+    "Cross-run sample differences do not establish a general performance improvement.",
+    "OS signal 9 does not alone establish its cause. No explicit exclusion cause retained.",
+    "No deadline, custody or frozen expectation was relaxed."
+  ],
+  "evidence": [
+    {
+      "file": "abi-list.txt",
+      "sha256": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14"
+    },
+    {
+      "file": "abi.txt",
+      "sha256": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62"
+    },
+    {
+      "file": "aot-com.ukkera.pos.local.testing.test.txt",
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0"
+    },
+    {
+      "file": "aot-com.ukkera.pos.local.testing.txt",
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0"
+    },
+    {
+      "file": "api-level.txt",
+      "sha256": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5"
+    },
+    {
+      "file": "app-package.txt",
+      "sha256": "f4a3ec267bb23b04775e773e07490fdecd775d2d52b45ca28fde1611484edbb6"
+    },
+    {
+      "file": "app-signature.txt",
+      "sha256": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1"
+    },
+    {
+      "file": "crash-log.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "evidence-adb-context.txt",
+      "sha256": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb"
+    },
+    {
+      "file": "failure-crash-log.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "failure.txt",
+      "sha256": "d4ac7b9803983237a1f34fb3f85b6c9835187f3d8042311c7004f3274bbc709f"
+    },
+    {
+      "file": "input-apk-sha256.txt",
+      "sha256": "0cba54c428146af8e45cd4d6bd925ec7013a1797ced10c61ce504ece6f5993bc"
+    },
+    {
+      "file": "native-owner-log.txt",
+      "sha256": "d2b54c86dda7123d5fc185bf025eece5d7c9e23dd7118453f57da1e3cc9b8a09"
+    },
+    {
+      "file": "original-ack.txt",
+      "sha256": "eadd777e430f50cf54645a4f906337446a655b3d94d427440303056e6906b34f"
+    },
+    {
+      "file": "process-exit.json",
+      "sha256": "c4587dd031234853ef3c4cdb8245de9da5bd2932dcbb69574bf65fc2af050c0c"
+    },
+    {
+      "file": "provenance.json",
+      "sha256": "efe9fe4c1fd44834844891c14237982fb0b957a14f885a83a38bfdca49836fa1"
+    },
+    {
+      "file": "selected-segment.json",
+      "sha256": "7480d7f3b889bb3ae8141d67f4f9dc77410974c6a7f52667578883715e59cade"
+    },
+    {
+      "file": "test-package.txt",
+      "sha256": "d8bd3f35d5b2cdbd7c779b88e6a2e3f88dbbbb4dbafe8fad70d986290964081a"
+    },
+    {
+      "file": "test-signature.txt",
+      "sha256": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+    }
+  ]
+}

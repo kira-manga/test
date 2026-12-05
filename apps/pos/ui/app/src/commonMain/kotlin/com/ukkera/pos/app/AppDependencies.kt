@@ -20,6 +20,10 @@ data class AppDependencies(
     val documentFiles: LocalPurchasingDocumentFiles = UnavailableLocalPurchasingDocumentFiles,
     /** Presentation/ownership mode; never authority. LIVE keeps existing production behavior. */
     val compositionMode: LocalSetupCompositionMode = LocalSetupCompositionMode.LIVE,
+    /** Minimal route-only cold-reopen checkpoint persistence; never credentials, grants or drafts. */
+    val routeCheckpointStore: PrivateRouteCheckpointStore = NoOpPrivateRouteCheckpointStore,
+    /** Production authorized UI media loader populated/read through UkkeraRuntime's session-fenced cache (#40, #199). */
+    val mediaLoader: ScopedMediaLoader = PurchasingDocumentScopedMediaLoader(),
 )
 
 data class PlatformCapabilities(

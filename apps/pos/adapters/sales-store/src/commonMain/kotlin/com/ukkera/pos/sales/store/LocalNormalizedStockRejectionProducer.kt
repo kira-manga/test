@@ -10,6 +10,7 @@ import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.sales.*
 import com.ukkera.pos.security.SecurityAction
+import com.ukkera.pos.types.Revision
 
 /** Closed Replace/Begin refusal replay. No proposal spool survives rejection, so every
  * prior factual check is made against real native BEFORE sources. A familiar outer code
@@ -21,6 +22,32 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
     val retained = (command.original as? RetainedOriginalV2.Legacy)?.evidence ?: return false
     if (retained.committed || retained.nativeOriginalProvenance != null) return false
     val request = LocalCollectionStockCodecV2.decode(command.normalized)
+    if (request is LocalCollectionStockRequestV2.CreateOrder) {
+        check(LocalCollectionStockCodecV2.encode(request) == command.normalized && retained.scope == command.scope &&
+            retained.operationId == command.operationId && retained.command == command.command &&
+            retained.originalActorId == command.actorId && retained.semanticDigest == command.semanticDigest &&
+            retained.authenticationId == command.authenticationId && retained.policyRevision == command.policyRevision &&
+            retained.normalized == command.normalized && retained.recordedAt == command.recordedAt &&
+            retained.aggregateWrites.isEmpty() && retained.claimChanges.isEmpty() && retained.jobs.isEmpty() &&
+            semanticDigest(command.scope, command.actorId, command.command, command.normalized) == command.semanticDigest)
+        val sources = OrderReassignmentRejectionSources(command)
+        command.requireRequirement(salesAuthorizationRequirement(SecurityAction.ORDER_CREATE, command.scope,
+            request.orderId, Revision(0), command.operationId, command.semanticDigest, "order.create", command.actorId, null))
+        if (!sources.requireFreshStockActivation()) return false
+        sources.work(command.actorId)
+        val rule = when {
+            !sources.acceptsNewWork(command.actorId) -> SalesRule.CLOSING_BLOCKED
+            command.aggregateSource(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_KIND, request.orderId)) != null ||
+                command.aggregateSource(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_CONTEXT_KIND, request.orderId)) != null ||
+                command.claim(LocalSalesStoreProfile.unique("order", request.orderId)) != null -> SalesRule.DUPLICATE_SOURCE_ALLOCATION
+            else -> return false
+        }
+        val expected = ProposedOutcome.Reject("sales.stock.rule_rejected",
+            LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(rule)))
+        command.requireNormalizedStockRejection(expected, setOf(orderResource(request.orderId), orderResource(command.actorId),
+            RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, command.actorId)))
+        return true
+    }
     val id = when (request) {
         is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> request.orderId
         is LocalCollectionStockRequestV2.Begin -> request.orderId
@@ -48,23 +75,37 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
     if (!order.stockRequirements.normalized) return false
     val expected = when (request) {
         is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> {
-            if (!sources.acceptsNewWork(order.ownerId)) return false
-            val quoted = quotes.quoteBefore(command, request.selection, id, order.quote.revision.next())
-            check(quoted.stockRequirements.normalized && quoted.priceSourceProfile == LocalSalesPriceSourceProfile.LOCAL_RETAIL_COMPANY_BRANCH_V2)
-            requireSelectedQuote(request.selection, quoted.quote, id, order.quote.revision.next(), true)
-            val price = checkNotNull(preparePriceSources(command.scope, command.operationId, quoted))
-            check(command.aggregateSource(price.change.key) == null)
-            prepareReturnPolicyCapture(command.scope, command.operationId, quoted)?.let {
-                check(command.aggregateSource(it.change.key) == null)
+            if (!sources.acceptsNewWork(order.ownerId)) {
+                ProposedOutcome.Reject("sales.stock.rule_rejected",
+                    LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(SalesRule.CLOSING_BLOCKED)))
+            } else {
+                val quoted = quotes.quoteBefore(command, request.selection, id, order.quote.revision.next())
+                check(quoted.stockRequirements.normalized && quoted.priceSourceProfile == LocalSalesPriceSourceProfile.LOCAL_RETAIL_COMPANY_BRANCH_V2)
+                requireSelectedQuote(request.selection, quoted.quote, id, order.quote.revision.next(), true)
+                val price = checkNotNull(preparePriceSources(command.scope, command.operationId, quoted))
+                check(command.aggregateSource(price.change.key) == null)
+                val returnPolicy = prepareReturnPolicyCapture(command.scope, command.operationId, quoted)
+                returnPolicy?.let {
+                    check(command.aggregateSource(it.change.key) == null)
+                }
+                // Replay the exact domain reducer on the verified BEFORE order so revision conflicts,
+                // owner mismatches, locked orders (PAYABLE_LOCKED) and pending-handoff refusals all
+                // qualify deterministically on cold restart without weakening any check.
+                val rule = try {
+                    Orders.replacedOrder(
+                        command.actorId, cut.order.value, request.expectedOrderRevision,
+                        quoted.quote, quoted.stockRequirements, price.reference, returnPolicy?.reference,
+                    )
+                    return false
+                } catch (violation: SalesRuleViolation) {
+                    violation.rule
+                }
+                ProposedOutcome.Reject("sales.stock.rule_rejected",
+                    LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(rule)))
             }
-            // Orders.replaceUnlockedQuote first checks the revision, before owner,
-            // editable/handoff or later transition rules. Earlier quote checks completed.
-            if (cut.order.value.revision == request.expectedOrderRevision) return false
-            ProposedOutcome.Reject("sales.stock.rule_rejected",
-                LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(SalesRule.REVISION_CONFLICT)))
         }
         is LocalCollectionStockRequestV2.Begin -> {
-            sources.openCash(request.sessionId) ?: return false
+            val session = sources.cashSession(request.sessionId)
             if (command.aggregateSource(LocalSalesStoreProfile.key(LocalSalesStoreProfile.COLLECTION_KIND, request.collectionId)) != null ||
                 command.claim(LocalSalesStoreProfile.unique("collection", request.collectionId)) != null) return false
             val lines = checkNotNull(order.stockRequirements.normalizedLines).map {
@@ -74,9 +115,23 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
             val demand = LocalStockReservationDemand(request.reservationId, CollectionBinding(order.id, order.quote.revision,
                 request.collectionId, command.actorId, CollectionExposure.UNKNOWN), order.id, order.quote.revision.next(),
                 lines, request.reservationExpiresAt)
-            if (!requireNativeRetailInsufficiency(command, demand, definitions)) return false
-            ProposedOutcome.Reject("sales.stock.unavailable",
-                LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.STOCK_REQUIRED)))
+            if (requireNativeRetailInsufficiency(command, demand, definitions)) {
+                ProposedOutcome.Reject("sales.stock.unavailable",
+                    LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.STOCK_REQUIRED)))
+            } else {
+                val rule = when {
+                    order.revision != request.expectedOrderRevision -> SalesRule.REVISION_CONFLICT
+                    order.ownerId != command.actorId -> SalesRule.OWNER_REQUIRED
+                    session.revision != request.expectedSessionRevision -> SalesRule.REVISION_CONFLICT
+                    session.custodianId != command.actorId -> SalesRule.OWNER_REQUIRED
+                    session.status != CashSessionStatus.OPEN -> SalesRule.INVALID_STATE
+                    order.collectionId != null || order.paidSaleId != null -> SalesRule.PAYABLE_LOCKED
+                    order.handoff != null -> SalesRule.HANDOFF_CONFLICT
+                    else -> return false
+                }
+                ProposedOutcome.Reject("sales.stock.rule_rejected",
+                    LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(rule)))
+            }
         }
         else -> return false
     }

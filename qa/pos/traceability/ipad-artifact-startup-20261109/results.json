@@ -1,0 +1,42 @@
+{
+  "date": "2026-11-09",
+  "harness_source_revision": "3e8bec5b391c6f60ea0a95eb410d3f2ab9af1bdc",
+  "auxiliary_revision": "8717c1a53f527699de17b9f139efa8d0bcaaba4b",
+  "workflow_run": 42695966324,
+  "attempt": 1,
+  "artifact_id": 13710065262,
+  "app_source_revision": "038c115e",
+  "input_run": 42680343828,
+  "input_artifact": 13706096880,
+  "input_package": {
+    "bytes": 25615381,
+    "path": "UkkeraPos-simulator.app.zip",
+    "sha256": "512c42221b66fdbe9e005ad5aed0784a576a6add9a7d0abf828dfe30285a9504"
+  },
+  "runtime": "iOS 26.5 Simulator",
+  "device_type": "iPad Pro 13-inch (M5) (16GB)",
+  "original_launch_pid": 2662,
+  "original_pid_visible_after_seconds": 5,
+  "result": "PASS",
+  "evidence_files": {
+    "HARNESS-REVISION.txt": "d73b5d5a13937f949209db9a0944efaa184927e48406800bdf88dcc37dd2fef1",
+    "HARNESS-SOURCE.txt": "2d596f1d75e4af35e04c6c7247b0a1ec9db0a817cb33f32f9f333fe29120d5ab",
+    "INPUT-SOURCE.txt": "ee50e0f9fefe97acc876f44c582222fb5604f976e21af7c79df0a9ea350e6189",
+    "app-log.txt": "a4abc394cfc8f54d3fa5d05e5cc936cc4fdb206e3d057400238fc67b6b236e99",
+    "boot.txt": "869d5e8bdf41b5430ecbf03a11ead31394447574cc4dad9e74d6807db0cc34df",
+    "input-check.json": "a7bd5f7910096e8c5bb6706bd0626fe06464401318aa533d2c6769c08930d02f",
+    "launch-pid.txt": "f79933dc96a73512b18a3dd239b43a1d6d21603872cc49c3cab3a799352e6426",
+    "launch.txt": "7be0fd54764d472c70fc9e4581633f0b20803c1b629b98144839fb2677085940",
+    "processes.txt": "65a0daed75629e04078e002ba8751f01ea055384b539ff1290adaeecb90a36d9",
+    "screenshot.png": "f130cbec013e7b706eba1e124918debabe403436a9bb5e4432fc5e5269ac0abb",
+    "simulator.json": "637872a1aedae1774317230add548ee724920d2ff13e3276bd2072de8893e9c0",
+    "summary.txt": "4d22e6545fb461dbdbe4fbacafc354e62511bbae0c9c2045252e45086753a3db",
+    "workflow.txt": "a75a0f97aa699708c79e895cbfd969863376669196a9eab5fc7988f83f437c10",
+    "xcode.txt": "18730ed2ae28a2c9cf0c2d5db549033a4f07089331391a7133b7b32187454fa9"
+  },
+  "limits": [
+    "Existing artifact reused; no rebuild or new test-method execution",
+    "No physical iPad, signing, setup, custody, Master/Client or owner acceptance",
+    "No interaction, rotation, accessibility or full iPad presentation qualification"
+  ]
+}

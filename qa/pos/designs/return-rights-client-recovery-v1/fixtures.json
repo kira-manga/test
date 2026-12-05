@@ -1,0 +1,1328 @@
+{
+  "designVersion": "return-rights-client-recovery-v1",
+  "lifecycle": "DRAFT_AWAITING_REVIEW",
+  "executionStatus": "NOT_RUN",
+  "testedRevision": null,
+  "executionEvidence": null,
+  "allDataSynthetic": true,
+  "interpretation": "Observation matrices are oracle descriptions, not new transport/journal/permission APIs. Signature bytes are syntactic-only, never genuine trust.",
+  "caseStates": {
+    "RRC-001": "NOT_RUN",
+    "RRC-002": "NOT_RUN",
+    "RRC-003": "NOT_RUN",
+    "RRC-004": "NOT_RUN",
+    "RRC-005": "NOT_RUN",
+    "RRC-006": "NOT_RUN",
+    "RRC-007": "NOT_RUN",
+    "RRC-008": "NOT_RUN",
+    "RRC-009": "NOT_RUN",
+    "RRC-010": "NOT_RUN",
+    "RRC-011": "NOT_RUN",
+    "RRC-012": "NOT_RUN",
+    "RRC-013": "NOT_RUN",
+    "RRC-014": "NOT_RUN",
+    "RRC-015": "NOT_RUN",
+    "RRC-016": "NOT_RUN",
+    "RRC-017": "NOT_RUN",
+    "RRC-018": "NOT_RUN"
+  },
+  "integrationStates": {
+    "RRC-G-01": "NOT_RUN",
+    "RRC-G-02": "NOT_RUN",
+    "RRC-G-03": "NOT_RUN",
+    "RRC-G-04": "NOT_RUN",
+    "RRC-G-05": "NOT_RUN",
+    "RRC-G-06": "NOT_RUN",
+    "RRC-G-CENTRAL": "NOT_RUN"
+  },
+  "ids": {
+    "organization": "00000000-0000-4000-8000-000000000001",
+    "company": "00000000-0000-4000-8000-000000000002",
+    "branch": "00000000-0000-4000-8000-000000000003",
+    "otherBranch": "00000000-0000-4000-8000-000000000004",
+    "otherCompany": "00000000-0000-4000-8000-000000000005",
+    "otherOrganization": "00000000-0000-4000-8000-000000000006",
+    "publication": "00000000-0000-4000-8000-00000000000a",
+    "policy": "00000000-0000-4000-8000-00000000000b",
+    "signingKey": "00000000-0000-4000-8000-00000000000c",
+    "largePublication": "00000000-0000-4000-8000-00000000000d",
+    "maxPublication": "00000000-0000-4000-8000-00000000000e",
+    "otherPolicy": "00000000-0000-4000-8000-00000000000f",
+    "otherSigningKey": "00000000-0000-4000-8000-000000000010",
+    "operation": "00000000-0000-4000-8000-000000000020",
+    "actor": "00000000-0000-4000-8000-000000000021",
+    "device": "00000000-0000-4000-8000-000000000022",
+    "otherActor": "00000000-0000-4000-8000-000000000023",
+    "otherDevice": "00000000-0000-4000-8000-000000000024",
+    "sku": "00000000-0000-4000-8000-000000000030"
+  },
+  "documentaryContentCeilingUtf8Bytes": 49152,
+  "definitionFixtures": {
+    "F-DEF-0": {
+      "definition": {
+        "company": {
+          "organizationId": "00000000-0000-4000-8000-000000000001",
+          "companyId": "00000000-0000-4000-8000-000000000002"
+        },
+        "publicationId": "00000000-0000-4000-8000-00000000000a",
+        "policyId": "00000000-0000-4000-8000-00000000000b",
+        "revision": "0",
+        "jurisdictionCode": "EG",
+        "legalSourceUri": "https://example.invalid/rights",
+        "legalSourceAccessDate": "2026-10-31",
+        "rules": [
+          {
+            "categoryCode": "C1",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "RECEIPT_WINDOW",
+            "receiptWindowDays": 14,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          }
+        ],
+        "continuingRightsEnglish": "Other rights continue.",
+        "continuingRightsArabic": "تستمر الحقوق الأخرى."
+      },
+      "canonicalJson": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"revision\":\"0\",\"jurisdictionCode\":\"EG\",\"legalSourceUri\":\"https://example.invalid/rights\",\"legalSourceAccessDate\":\"2026-10-31\",\"rules\":[{\"categoryCode\":\"C1\",\"reason\":\"CHANGE_OF_MIND\",\"treatment\":\"RECEIPT_WINDOW\",\"receiptWindowDays\":14,\"coveredResolutionDays\":null,\"exceptionBasis\":null}],\"continuingRightsEnglish\":\"Other rights continue.\",\"continuingRightsArabic\":\"تستمر الحقوق الأخرى.\"}",
+      "canonicalDefinitionUtf8Length": 628,
+      "domainPrefix": "ukkera.company-return-rights/v1\n",
+      "domainPrefixedUtf8Length": 660,
+      "bodyDigestSha256": "c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471",
+      "wrongBareDefinitionDigestSha256": "98b3509bdf904165e8d0441f02ba13d204f8b13f5481210a05d62654b87552c8",
+      "signedEnvelopeCanonicalJson": "{\"definition\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"revision\":\"0\",\"jurisdictionCode\":\"EG\",\"legalSourceUri\":\"https://example.invalid/rights\",\"legalSourceAccessDate\":\"2026-10-31\",\"rules\":[{\"categoryCode\":\"C1\",\"reason\":\"CHANGE_OF_MIND\",\"treatment\":\"RECEIPT_WINDOW\",\"receiptWindowDays\":14,\"coveredResolutionDays\":null,\"exceptionBasis\":null}],\"continuingRightsEnglish\":\"Other rights continue.\",\"continuingRightsArabic\":\"تستمر الحقوق الأخرى.\"},\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\",\"signatureHex\":\"abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab\"}",
+      "signedEnvelopeUtf8Length": 843,
+      "wrongEnvelopeDigestSha256": "b632b1f2b31816de64a1f6364544a9983eeed51abc4dd9f24103a36903bb7a9c",
+      "signatureProvenance": "syntactic-only synthetic bytes; no native signing or trusted verification"
+    },
+    "F-DEF-LARGE": {
+      "definition": {
+        "company": {
+          "organizationId": "00000000-0000-4000-8000-000000000001",
+          "companyId": "00000000-0000-4000-8000-000000000002"
+        },
+        "publicationId": "00000000-0000-4000-8000-00000000000d",
+        "policyId": "00000000-0000-4000-8000-00000000000b",
+        "revision": "9007199254740993",
+        "jurisdictionCode": "EG",
+        "legalSourceUri": "https://example.invalid/rights",
+        "legalSourceAccessDate": "2026-10-31",
+        "rules": [
+          {
+            "categoryCode": "C1",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "RECEIPT_WINDOW",
+            "receiptWindowDays": 14,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          }
+        ],
+        "continuingRightsEnglish": "Other rights continue.",
+        "continuingRightsArabic": "تستمر الحقوق الأخرى."
+      },
+      "canonicalJson": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000d\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"revision\":\"9007199254740993\",\"jurisdictionCode\":\"EG\",\"legalSourceUri\":\"https://example.invalid/rights\",\"legalSourceAccessDate\":\"2026-10-31\",\"rules\":[{\"categoryCode\":\"C1\",\"reason\":\"CHANGE_OF_MIND\",\"treatment\":\"RECEIPT_WINDOW\",\"receiptWindowDays\":14,\"coveredResolutionDays\":null,\"exceptionBasis\":null}],\"continuingRightsEnglish\":\"Other rights continue.\",\"continuingRightsArabic\":\"تستمر الحقوق الأخرى.\"}",
+      "canonicalDefinitionUtf8Length": 643,
+      "domainPrefix": "ukkera.company-return-rights/v1\n",
+      "domainPrefixedUtf8Length": 675,
+      "bodyDigestSha256": "4b06fe1acc3479c713ce25c321ad2934ebb579bf4851017213ea5e064c31a3bf",
+      "wrongBareDefinitionDigestSha256": "e65a0c0aaccf6727aca4e2943a2e7080b66c8d5ab65e2aca3092cde17c78d492",
+      "signedEnvelopeCanonicalJson": "{\"definition\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000d\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"revision\":\"9007199254740993\",\"jurisdictionCode\":\"EG\",\"legalSourceUri\":\"https://example.invalid/rights\",\"legalSourceAccessDate\":\"2026-10-31\",\"rules\":[{\"categoryCode\":\"C1\",\"reason\":\"CHANGE_OF_MIND\",\"treatment\":\"RECEIPT_WINDOW\",\"receiptWindowDays\":14,\"coveredResolutionDays\":null,\"exceptionBasis\":null}],\"continuingRightsEnglish\":\"Other rights continue.\",\"continuingRightsArabic\":\"تستمر الحقوق الأخرى.\"},\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\",\"signatureHex\":\"abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab\"}",
+      "signedEnvelopeUtf8Length": 858,
+      "wrongEnvelopeDigestSha256": "ca33791bafb9ea4058756cfc5ac45e3ea47bacfe3598daa2ab033fe56effca31",
+      "signatureProvenance": "syntactic-only synthetic bytes; no native signing or trusted verification"
+    },
+    "F-DEF-MAX": {
+      "definition": {
+        "company": {
+          "organizationId": "00000000-0000-4000-8000-000000000001",
+          "companyId": "00000000-0000-4000-8000-000000000002"
+        },
+        "publicationId": "00000000-0000-4000-8000-00000000000e",
+        "policyId": "00000000-0000-4000-8000-00000000000b",
+        "revision": "9223372036854775807",
+        "jurisdictionCode": "EG",
+        "legalSourceUri": "https://example.invalid/rights",
+        "legalSourceAccessDate": "2026-10-31",
+        "rules": [
+          {
+            "categoryCode": "C1",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "RECEIPT_WINDOW",
+            "receiptWindowDays": 14,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          }
+        ],
+        "continuingRightsEnglish": "Other rights continue.",
+        "continuingRightsArabic": "تستمر الحقوق الأخرى."
+      },
+      "canonicalJson": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000e\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"revision\":\"9223372036854775807\",\"jurisdictionCode\":\"EG\",\"legalSourceUri\":\"https://example.invalid/rights\",\"legalSourceAccessDate\":\"2026-10-31\",\"rules\":[{\"categoryCode\":\"C1\",\"reason\":\"CHANGE_OF_MIND\",\"treatment\":\"RECEIPT_WINDOW\",\"receiptWindowDays\":14,\"coveredResolutionDays\":null,\"exceptionBasis\":null}],\"continuingRightsEnglish\":\"Other rights continue.\",\"continuingRightsArabic\":\"تستمر الحقوق الأخرى.\"}",
+      "canonicalDefinitionUtf8Length": 646,
+      "domainPrefix": "ukkera.company-return-rights/v1\n",
+      "domainPrefixedUtf8Length": 678,
+      "bodyDigestSha256": "c8095d59bddbe83ebe64883b71cc1456ad5556fb91b04d6b4271d24a3b83f9c0",
+      "wrongBareDefinitionDigestSha256": "8f9bf6ec41593f11ea124b22ba7b5551bf40f79be73fbd3d1230919843e5b12f",
+      "signedEnvelopeCanonicalJson": "{\"definition\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000e\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"revision\":\"9223372036854775807\",\"jurisdictionCode\":\"EG\",\"legalSourceUri\":\"https://example.invalid/rights\",\"legalSourceAccessDate\":\"2026-10-31\",\"rules\":[{\"categoryCode\":\"C1\",\"reason\":\"CHANGE_OF_MIND\",\"treatment\":\"RECEIPT_WINDOW\",\"receiptWindowDays\":14,\"coveredResolutionDays\":null,\"exceptionBasis\":null}],\"continuingRightsEnglish\":\"Other rights continue.\",\"continuingRightsArabic\":\"تستمر الحقوق الأخرى.\"},\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\",\"signatureHex\":\"abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab\"}",
+      "signedEnvelopeUtf8Length": 861,
+      "wrongEnvelopeDigestSha256": "4be41d68a506328bfee805986e17a7b92e50c9fca3a3ab3007df999bbb9a5302",
+      "signatureProvenance": "syntactic-only synthetic bytes; no native signing or trusted verification"
+    }
+  },
+  "requestFixtures": {
+    "F-REQUEST-0": {
+      "canonicalJson": "{\"expectedActiveRevision\":\"0\",\"signedPublication\":\"{\\\"definition\\\":{\\\"company\\\":{\\\"organizationId\\\":\\\"00000000-0000-4000-8000-000000000001\\\",\\\"companyId\\\":\\\"00000000-0000-4000-8000-000000000002\\\"},\\\"publicationId\\\":\\\"00000000-0000-4000-8000-00000000000a\\\",\\\"policyId\\\":\\\"00000000-0000-4000-8000-00000000000b\\\",\\\"revision\\\":\\\"0\\\",\\\"jurisdictionCode\\\":\\\"EG\\\",\\\"legalSourceUri\\\":\\\"https://example.invalid/rights\\\",\\\"legalSourceAccessDate\\\":\\\"2026-10-31\\\",\\\"rules\\\":[{\\\"categoryCode\\\":\\\"C1\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"RECEIPT_WINDOW\\\",\\\"receiptWindowDays\\\":14,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null}],\\\"continuingRightsEnglish\\\":\\\"Other rights continue.\\\",\\\"continuingRightsArabic\\\":\\\"تستمر الحقوق الأخرى.\\\"},\\\"signingKeyId\\\":\\\"00000000-0000-4000-8000-00000000000c\\\",\\\"signatureHex\\\":\\\"abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab\\\"}\"}",
+      "utf8Length": 968,
+      "definitionFixture": "F-DEF-0",
+      "expectedActiveRevision": "0",
+      "expectedDecoder": "accept_exact_bytes",
+      "expectedNormalizer": "same_exact_bytes",
+      "executionStatus": "NOT_RUN"
+    },
+    "F-REQUEST-LARGE": {
+      "canonicalJson": "{\"expectedActiveRevision\":\"9007199254740993\",\"signedPublication\":\"{\\\"definition\\\":{\\\"company\\\":{\\\"organizationId\\\":\\\"00000000-0000-4000-8000-000000000001\\\",\\\"companyId\\\":\\\"00000000-0000-4000-8000-000000000002\\\"},\\\"publicationId\\\":\\\"00000000-0000-4000-8000-00000000000d\\\",\\\"policyId\\\":\\\"00000000-0000-4000-8000-00000000000b\\\",\\\"revision\\\":\\\"9007199254740993\\\",\\\"jurisdictionCode\\\":\\\"EG\\\",\\\"legalSourceUri\\\":\\\"https://example.invalid/rights\\\",\\\"legalSourceAccessDate\\\":\\\"2026-10-31\\\",\\\"rules\\\":[{\\\"categoryCode\\\":\\\"C1\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"RECEIPT_WINDOW\\\",\\\"receiptWindowDays\\\":14,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null}],\\\"continuingRightsEnglish\\\":\\\"Other rights continue.\\\",\\\"continuingRightsArabic\\\":\\\"تستمر الحقوق الأخرى.\\\"},\\\"signingKeyId\\\":\\\"00000000-0000-4000-8000-00000000000c\\\",\\\"signatureHex\\\":\\\"abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab\\\"}\"}",
+      "utf8Length": 998,
+      "definitionFixture": "F-DEF-LARGE",
+      "expectedActiveRevision": "9007199254740993",
+      "expectedDecoder": "accept_exact_bytes",
+      "expectedNormalizer": "same_exact_bytes",
+      "executionStatus": "NOT_RUN"
+    },
+    "F-REQUEST-MAX": {
+      "canonicalJson": "{\"expectedActiveRevision\":\"9223372036854775807\",\"signedPublication\":\"{\\\"definition\\\":{\\\"company\\\":{\\\"organizationId\\\":\\\"00000000-0000-4000-8000-000000000001\\\",\\\"companyId\\\":\\\"00000000-0000-4000-8000-000000000002\\\"},\\\"publicationId\\\":\\\"00000000-0000-4000-8000-00000000000e\\\",\\\"policyId\\\":\\\"00000000-0000-4000-8000-00000000000b\\\",\\\"revision\\\":\\\"9223372036854775807\\\",\\\"jurisdictionCode\\\":\\\"EG\\\",\\\"legalSourceUri\\\":\\\"https://example.invalid/rights\\\",\\\"legalSourceAccessDate\\\":\\\"2026-10-31\\\",\\\"rules\\\":[{\\\"categoryCode\\\":\\\"C1\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"RECEIPT_WINDOW\\\",\\\"receiptWindowDays\\\":14,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null}],\\\"continuingRightsEnglish\\\":\\\"Other rights continue.\\\",\\\"continuingRightsArabic\\\":\\\"تستمر الحقوق الأخرى.\\\"},\\\"signingKeyId\\\":\\\"00000000-0000-4000-8000-00000000000c\\\",\\\"signatureHex\\\":\\\"abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab\\\"}\"}",
+      "utf8Length": 1004,
+      "definitionFixture": "F-DEF-MAX",
+      "expectedActiveRevision": "9223372036854775807",
+      "expectedDecoder": "accept_exact_bytes",
+      "expectedNormalizer": "same_exact_bytes",
+      "executionStatus": "NOT_RUN"
+    },
+    "F-REQUEST-BAD-NUMERIC": {
+      "wireJson": "{\"expectedActiveRevision\":0,\"signedPublication\":\"{\\\"definition\\\":{\\\"company\\\":{\\\"organizationId\\\":\\\"00000000-0000-4000-8000-000000000001\\\",\\\"companyId\\\":\\\"00000000-0000-4000-8000-000000000002\\\"},\\\"publicationId\\\":\\\"00000000-0000-4000-8000-00000000000a\\\",\\\"policyId\\\":\\\"00000000-0000-4000-8000-00000000000b\\\",\\\"revision\\\":\\\"0\\\",\\\"jurisdictionCode\\\":\\\"EG\\\",\\\"legalSourceUri\\\":\\\"https://example.invalid/rights\\\",\\\"legalSourceAccessDate\\\":\\\"2026-10-31\\\",\\\"rules\\\":[{\\\"categoryCode\\\":\\\"C1\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"RECEIPT_WINDOW\\\",\\\"receiptWindowDays\\\":14,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null}],\\\"continuingRightsEnglish\\\":\\\"Other rights continue.\\\",\\\"continuingRightsArabic\\\":\\\"تستمر الحقوق الأخرى.\\\"},\\\"signingKeyId\\\":\\\"00000000-0000-4000-8000-00000000000c\\\",\\\"signatureHex\\\":\\\"abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab\\\"}\"}",
+      "utf8Length": 966,
+      "expectedDecoder": "refuse",
+      "expectedNormalizer": "refuse_without_repair",
+      "expectedNewJournalEntries": 0,
+      "expectedActivationSubmissions": 0,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-REQUEST-BAD-LEADING-ZERO": {
+      "wireJson": "{\"expectedActiveRevision\":\"00\",\"signedPublication\":\"{\\\"definition\\\":{\\\"company\\\":{\\\"organizationId\\\":\\\"00000000-0000-4000-8000-000000000001\\\",\\\"companyId\\\":\\\"00000000-0000-4000-8000-000000000002\\\"},\\\"publicationId\\\":\\\"00000000-0000-4000-8000-00000000000a\\\",\\\"policyId\\\":\\\"00000000-0000-4000-8000-00000000000b\\\",\\\"revision\\\":\\\"0\\\",\\\"jurisdictionCode\\\":\\\"EG\\\",\\\"legalSourceUri\\\":\\\"https://example.invalid/rights\\\",\\\"legalSourceAccessDate\\\":\\\"2026-10-31\\\",\\\"rules\\\":[{\\\"categoryCode\\\":\\\"C1\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"RECEIPT_WINDOW\\\",\\\"receiptWindowDays\\\":14,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null}],\\\"continuingRightsEnglish\\\":\\\"Other rights continue.\\\",\\\"continuingRightsArabic\\\":\\\"تستمر الحقوق الأخرى.\\\"},\\\"signingKeyId\\\":\\\"00000000-0000-4000-8000-00000000000c\\\",\\\"signatureHex\\\":\\\"abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab\\\"}\"}",
+      "utf8Length": 969,
+      "expectedDecoder": "refuse",
+      "expectedNormalizer": "refuse_without_repair",
+      "expectedNewJournalEntries": 0,
+      "expectedActivationSubmissions": 0,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-REQUEST-BAD-OUTER-ORDER": {
+      "wireJson": "{\"signedPublication\":\"{\\\"definition\\\":{\\\"company\\\":{\\\"organizationId\\\":\\\"00000000-0000-4000-8000-000000000001\\\",\\\"companyId\\\":\\\"00000000-0000-4000-8000-000000000002\\\"},\\\"publicationId\\\":\\\"00000000-0000-4000-8000-00000000000a\\\",\\\"policyId\\\":\\\"00000000-0000-4000-8000-00000000000b\\\",\\\"revision\\\":\\\"0\\\",\\\"jurisdictionCode\\\":\\\"EG\\\",\\\"legalSourceUri\\\":\\\"https://example.invalid/rights\\\",\\\"legalSourceAccessDate\\\":\\\"2026-10-31\\\",\\\"rules\\\":[{\\\"categoryCode\\\":\\\"C1\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"RECEIPT_WINDOW\\\",\\\"receiptWindowDays\\\":14,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null}],\\\"continuingRightsEnglish\\\":\\\"Other rights continue.\\\",\\\"continuingRightsArabic\\\":\\\"تستمر الحقوق الأخرى.\\\"},\\\"signingKeyId\\\":\\\"00000000-0000-4000-8000-00000000000c\\\",\\\"signatureHex\\\":\\\"abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab\\\"}\",\"expectedActiveRevision\":\"0\"}",
+      "utf8Length": 968,
+      "expectedDecoder": "refuse",
+      "expectedNormalizer": "refuse_without_repair",
+      "expectedNewJournalEntries": 0,
+      "expectedActivationSubmissions": 0,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-REQUEST-BAD-WHITESPACE": {
+      "wireJson": " {\"expectedActiveRevision\":\"0\",\"signedPublication\":\"{\\\"definition\\\":{\\\"company\\\":{\\\"organizationId\\\":\\\"00000000-0000-4000-8000-000000000001\\\",\\\"companyId\\\":\\\"00000000-0000-4000-8000-000000000002\\\"},\\\"publicationId\\\":\\\"00000000-0000-4000-8000-00000000000a\\\",\\\"policyId\\\":\\\"00000000-0000-4000-8000-00000000000b\\\",\\\"revision\\\":\\\"0\\\",\\\"jurisdictionCode\\\":\\\"EG\\\",\\\"legalSourceUri\\\":\\\"https://example.invalid/rights\\\",\\\"legalSourceAccessDate\\\":\\\"2026-10-31\\\",\\\"rules\\\":[{\\\"categoryCode\\\":\\\"C1\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"RECEIPT_WINDOW\\\",\\\"receiptWindowDays\\\":14,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null}],\\\"continuingRightsEnglish\\\":\\\"Other rights continue.\\\",\\\"continuingRightsArabic\\\":\\\"تستمر الحقوق الأخرى.\\\"},\\\"signingKeyId\\\":\\\"00000000-0000-4000-8000-00000000000c\\\",\\\"signatureHex\\\":\\\"abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab\\\"}\"}",
+      "utf8Length": 969,
+      "expectedDecoder": "refuse",
+      "expectedNormalizer": "refuse_without_repair",
+      "expectedNewJournalEntries": 0,
+      "expectedActivationSubmissions": 0,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-REQUEST-BAD-EMBEDDED-OBJECT": {
+      "wireJson": "{\"expectedActiveRevision\":\"0\",\"signedPublication\":{\"definition\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"revision\":\"0\",\"jurisdictionCode\":\"EG\",\"legalSourceUri\":\"https://example.invalid/rights\",\"legalSourceAccessDate\":\"2026-10-31\",\"rules\":[{\"categoryCode\":\"C1\",\"reason\":\"CHANGE_OF_MIND\",\"treatment\":\"RECEIPT_WINDOW\",\"receiptWindowDays\":14,\"coveredResolutionDays\":null,\"exceptionBasis\":null}],\"continuingRightsEnglish\":\"Other rights continue.\",\"continuingRightsArabic\":\"تستمر الحقوق الأخرى.\"},\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\",\"signatureHex\":\"abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab\"}}",
+      "utf8Length": 894,
+      "expectedDecoder": "refuse",
+      "expectedNormalizer": "refuse_without_repair",
+      "expectedNewJournalEntries": 0,
+      "expectedActivationSubmissions": 0,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-REQUEST-BAD-APPROVAL-FIELD": {
+      "wireJson": "{\"expectedActiveRevision\":\"0\",\"signedPublication\":\"{\\\"definition\\\":{\\\"company\\\":{\\\"organizationId\\\":\\\"00000000-0000-4000-8000-000000000001\\\",\\\"companyId\\\":\\\"00000000-0000-4000-8000-000000000002\\\"},\\\"publicationId\\\":\\\"00000000-0000-4000-8000-00000000000a\\\",\\\"policyId\\\":\\\"00000000-0000-4000-8000-00000000000b\\\",\\\"revision\\\":\\\"0\\\",\\\"jurisdictionCode\\\":\\\"EG\\\",\\\"legalSourceUri\\\":\\\"https://example.invalid/rights\\\",\\\"legalSourceAccessDate\\\":\\\"2026-10-31\\\",\\\"rules\\\":[{\\\"categoryCode\\\":\\\"C1\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"RECEIPT_WINDOW\\\",\\\"receiptWindowDays\\\":14,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null}],\\\"continuingRightsEnglish\\\":\\\"Other rights continue.\\\",\\\"continuingRightsArabic\\\":\\\"تستمر الحقوق الأخرى.\\\"},\\\"signingKeyId\\\":\\\"00000000-0000-4000-8000-00000000000c\\\",\\\"signatureHex\\\":\\\"abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab\\\"}\",\"approvalId\":null}",
+      "utf8Length": 986,
+      "expectedDecoder": "refuse",
+      "expectedNormalizer": "refuse_without_repair",
+      "expectedNewJournalEntries": 0,
+      "expectedActivationSubmissions": 0,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-REQUEST-BAD-TRUNCATED": {
+      "wireJson": "{\"expectedActiveRevision\":\"0\",\"signedPublication\":\"{\\\"definition\\\":{\\\"company\\\":{\\\"organizationId\\\":\\\"00000000-0000-4000-8000-000000000001\\\",\\\"companyId\\\":\\\"00000000-0000-4000-8000-000000000002\\\"},\\\"publicationId\\\":\\\"00000000-0000-4000-8000-00000000000a\\\",\\\"policyId\\\":\\\"00000000-0000-4000-8000-00000000000b\\\",\\\"revision\\\":\\\"0\\\",\\\"jurisdictionCode\\\":\\\"EG\\\",\\\"legalSourceUri\\\":\\\"https://example.invalid/rights\\\",\\\"legalSourceAccessDate\\\":\\\"2026-10-31\\\",\\\"rules\\\":[{\\\"categoryCode\\\":\\\"C1\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"RECEIPT_WINDOW\\\",\\\"receiptWindowDays\\\":14,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null}],\\\"continuingRightsEnglish\\\":\\\"Other rights continue.\\\",\\\"continuingRightsArabic\\\":\\\"تستمر الحقوق الأخرى.\\\"},\\\"signingKeyId\\\":\\\"00000000-0000-4000-8000-00000000000c\\\",\\\"signatureHex\\\":\\\"abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab\\\"}\"",
+      "utf8Length": 967,
+      "expectedDecoder": "refuse",
+      "expectedNormalizer": "refuse_without_repair",
+      "expectedNewJournalEntries": 0,
+      "expectedActivationSubmissions": 0,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-REQUEST-BAD-INNER-ORDER": {
+      "wireJson": "{\"expectedActiveRevision\":\"0\",\"signedPublication\":\"{\\\"definition\\\":{\\\"company\\\":{\\\"organizationId\\\":\\\"00000000-0000-4000-8000-000000000001\\\",\\\"companyId\\\":\\\"00000000-0000-4000-8000-000000000002\\\"},\\\"policyId\\\":\\\"00000000-0000-4000-8000-00000000000b\\\",\\\"publicationId\\\":\\\"00000000-0000-4000-8000-00000000000a\\\",\\\"revision\\\":\\\"0\\\",\\\"jurisdictionCode\\\":\\\"EG\\\",\\\"legalSourceUri\\\":\\\"https://example.invalid/rights\\\",\\\"legalSourceAccessDate\\\":\\\"2026-10-31\\\",\\\"rules\\\":[{\\\"categoryCode\\\":\\\"C1\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"RECEIPT_WINDOW\\\",\\\"receiptWindowDays\\\":14,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null}],\\\"continuingRightsEnglish\\\":\\\"Other rights continue.\\\",\\\"continuingRightsArabic\\\":\\\"تستمر الحقوق الأخرى.\\\"},\\\"signingKeyId\\\":\\\"00000000-0000-4000-8000-00000000000c\\\",\\\"signatureHex\\\":\\\"abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab\\\"}\"}",
+      "utf8Length": 968,
+      "expectedDecoder": "refuse",
+      "expectedNormalizer": "refuse_without_repair",
+      "expectedNewJournalEntries": 0,
+      "expectedActivationSubmissions": 0,
+      "executionStatus": "NOT_RUN"
+    }
+  },
+  "resultFixtures": {
+    "F-RESULT-APPLIED-0": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":\"1\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "validated_documentary_activation",
+      "expectedPolicyNavigationRecords": 1,
+      "expectedHistoricalQueryFixture": "F-QUERY-PUBLICATION-0",
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-APPLIED-LARGE": {
+      "savedRequestFixture": "F-REQUEST-LARGE",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000d\",\"activeRevision\":\"9007199254740994\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000d\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"9007199254740993\",\"bodyDigest\":\"4b06fe1acc3479c713ce25c321ad2934ebb579bf4851017213ea5e064c31a3bf\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "validated_documentary_activation",
+      "expectedPolicyNavigationRecords": 1,
+      "expectedHistoricalQueryFixture": "F-QUERY-PUBLICATION-LARGE",
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-REFUSAL-REVISION": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.revision_conflict",
+      "outerCommitted": false,
+      "minimalJson": "{\"code\":\"return.rights.revision_conflict\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":null,\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "validated_not_applied",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-REFUSAL-PUBLICATION": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.publication_already_used",
+      "outerCommitted": false,
+      "minimalJson": "{\"code\":\"return.rights.publication_already_used\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":null,\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "validated_not_applied",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-REFUSAL-SEQUENCE": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.policy_sequence_required",
+      "outerCommitted": false,
+      "minimalJson": "{\"code\":\"return.rights.policy_sequence_required\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":null,\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "validated_not_applied",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-RESERVED-SIGNATURE": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.signature_required",
+      "outerCommitted": false,
+      "minimalJson": "{\"code\":\"return.rights.signature_required\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":null,\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-JOIN-ORGANIZATION": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":\"1\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000006\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-JOIN-COMPANY": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":\"1\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000005\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-JOIN-COMPANY-REVISION": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":\"1\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"1\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-JOIN-KEY": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":\"1\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-000000000010\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-JOIN-BARE-DIGEST": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":\"1\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"98b3509bdf904165e8d0441f02ba13d204f8b13f5481210a05d62654b87552c8\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-JOIN-ENVELOPE-DIGEST": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":\"1\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"b632b1f2b31816de64a1f6364544a9983eeed51abc4dd9f24103a36903bb7a9c\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-JOIN-REFERENCE-PUBLICATION": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":\"1\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000d\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-JOIN-REFERENCE-POLICY": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":\"1\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000f\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-JOIN-PUBLICATION": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000d\",\"activeRevision\":\"1\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000d\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-JOIN-POLICY": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000f\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":\"1\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000f\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-FLAG-APPLIED-FALSE": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": false,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":\"1\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-FLAG-CODE-DISAGREEMENT": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.revision_conflict",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":\"1\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-FLAG-REFUSAL-TRUE": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.revision_conflict",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.revision_conflict\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":null,\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-FLAG-REFUSAL-ACTIVE": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.revision_conflict",
+      "outerCommitted": false,
+      "minimalJson": "{\"code\":\"return.rights.revision_conflict\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":\"1\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-FLAG-APPLIED-NULL": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":null,\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-FLAG-APPLIED-WRONG-REVISION": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":\"2\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-BAD-ORDER": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"code\":\"return.rights.activated_documentary_only\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":\"1\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-BAD-NUMERIC-REVISION": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":1,\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-BAD-DUPLICATE": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":\"1\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-BAD-TRUNCATED": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":\"1\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-BAD-UNKNOWN-CODE": {
+      "savedRequestFixture": "F-REQUEST-0",
+      "outerCode": "return.rights.unknown",
+      "outerCommitted": false,
+      "minimalJson": "{\"code\":\"return.rights.unknown\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"activeRevision\":null,\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000a\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"0\",\"bodyDigest\":\"c173a4240b5facfc9faa2f738ce6cb863489419e0b827ee4b311066b05da2471\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-OVERFLOW-WRAPPED": {
+      "savedRequestFixture": "F-REQUEST-MAX",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000e\",\"activeRevision\":\"0\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000e\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"9223372036854775807\",\"bodyDigest\":\"c8095d59bddbe83ebe64883b71cc1456ad5556fb91b04d6b4271d24a3b83f9c0\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-OVERFLOW-UNCHANGED": {
+      "savedRequestFixture": "F-REQUEST-MAX",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000e\",\"activeRevision\":\"9223372036854775807\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000e\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"9223372036854775807\",\"bodyDigest\":\"c8095d59bddbe83ebe64883b71cc1456ad5556fb91b04d6b4271d24a3b83f9c0\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    },
+    "F-RESULT-OVERFLOW-OUT-OF-RANGE": {
+      "savedRequestFixture": "F-REQUEST-MAX",
+      "outerCode": "return.rights.activated_documentary_only",
+      "outerCommitted": true,
+      "minimalJson": "{\"code\":\"return.rights.activated_documentary_only\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"publicationId\":\"00000000-0000-4000-8000-00000000000e\",\"activeRevision\":\"9223372036854775808\",\"reference\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-00000000000e\",\"policyId\":\"00000000-0000-4000-8000-00000000000b\",\"companyRevision\":\"9223372036854775807\",\"bodyDigest\":\"c8095d59bddbe83ebe64883b71cc1456ad5556fb91b04d6b4271d24a3b83f9c0\",\"signingKeyId\":\"00000000-0000-4000-8000-00000000000c\"}}",
+      "expectedPresentation": "generic_unvalidated_receipt",
+      "expectedPolicyNavigationRecords": 0,
+      "expectedHistoricalQueryFixture": null,
+      "expectedSignedTermsNoticesOrRuleRows": 0,
+      "expectedEligibilityDecision": false,
+      "executionStatus": "NOT_RUN"
+    }
+  },
+  "queryFixtures": {
+    "F-QUERY-PUBLICATION-0": {
+      "command": "local.return-rights.read",
+      "version": "1",
+      "canonicalJson": "{\"kind\":\"PUBLICATION\",\"id\":\"00000000-0000-4000-8000-00000000000a\"}"
+    },
+    "F-QUERY-PUBLICATION-LARGE": {
+      "command": "local.return-rights.read",
+      "version": "1",
+      "canonicalJson": "{\"kind\":\"PUBLICATION\",\"id\":\"00000000-0000-4000-8000-00000000000d\"}"
+    },
+    "F-QUERY-CURRENT": {
+      "command": "local.return-rights.read",
+      "version": "1",
+      "canonicalJson": "{\"kind\":\"CURRENT\",\"id\":null}"
+    }
+  },
+  "journalOriginalValues": {
+    "operationId": "00000000-0000-4000-8000-000000000020",
+    "actorId": "00000000-0000-4000-8000-000000000021",
+    "deviceId": "00000000-0000-4000-8000-000000000022",
+    "scope": {
+      "organizationId": "00000000-0000-4000-8000-000000000001",
+      "companyId": "00000000-0000-4000-8000-000000000002",
+      "branchId": "00000000-0000-4000-8000-000000000003"
+    },
+    "command": "local.return-rights.activate",
+    "commandVersion": "1",
+    "action": "RETURN_RIGHTS_ACTIVATE",
+    "canonicalPayloadFixture": "F-REQUEST-0",
+    "expectedActiveRevision": "0",
+    "signedEnvelopeFixture": "F-DEF-0",
+    "semanticDigest": {
+      "captureLabel": "D0",
+      "value": null,
+      "expectation": "exact original versioned semantic digest retained; not the publication body digest",
+      "assignedContractsSpecifyByteEncoding": false
+    },
+    "hasActionApprovalSelector": false,
+    "metadataIsNotANewJournalWireSchema": true
+  },
+  "actionPairingMatrix": [
+    {
+      "command": "local.return-rights.activate",
+      "version": "1",
+      "action": "RETURN_RIGHTS_ACTIVATE",
+      "savedRequestFixture": "F-REQUEST-0",
+      "expectedPairing": "match",
+      "expectedApprovalSelectorPresent": false
+    },
+    {
+      "command": "local.return-rights.activate",
+      "version": "1",
+      "action": "CATALOG_ACTIVATE",
+      "savedRequestFixture": "F-REQUEST-0",
+      "expectedPairing": "reject",
+      "expectedContinuation": false
+    },
+    {
+      "command": "local.configuration.write",
+      "version": "1",
+      "action": "RETURN_RIGHTS_ACTIVATE",
+      "savedRequestFixture": "F-REQUEST-0",
+      "expectedPairing": "reject",
+      "expectedContinuation": false
+    },
+    {
+      "command": "local.return-rights.read",
+      "version": "1",
+      "action": "RETURN_RIGHTS_ACTIVATE",
+      "savedRequestFixture": "F-REQUEST-0",
+      "expectedPairing": "reject",
+      "expectedContinuation": false
+    }
+  ],
+  "oldSkuBaseline": {
+    "action": "CATALOG_ACTIVATE",
+    "command": "local.configuration.write",
+    "version": "1",
+    "exactSkuTargetId": "00000000-0000-4000-8000-000000000030",
+    "fullPositiveExistingPayload": null,
+    "state": "NOT_RUN",
+    "boundary": "Full existing SKU/price grammar and serialized legacy journal remain an unbound compatibility obligation; no new replacement grammar is invented."
+  },
+  "invalidJournalMatrix": [
+    {
+      "id": "J-ACTION",
+      "overrides": {
+        "action": "CATALOG_ACTIVATE"
+      },
+      "expectedAdmittedAsReturnAction": false,
+      "expectedContinuation": false
+    },
+    {
+      "id": "J-COMMAND",
+      "overrides": {
+        "command": "local.configuration.write"
+      },
+      "expectedAdmittedAsReturnAction": false,
+      "expectedContinuation": false
+    },
+    {
+      "id": "J-VERSION",
+      "overrides": {
+        "commandVersion": "2"
+      },
+      "expectedAdmittedAsReturnAction": false,
+      "expectedContinuation": false
+    },
+    {
+      "id": "J-PAYLOAD",
+      "overrides": {
+        "canonicalPayloadFixture": "F-REQUEST-BAD-INNER-ORDER"
+      },
+      "expectedAdmittedAsReturnAction": false,
+      "expectedContinuation": false
+    },
+    {
+      "id": "J-COMPANY",
+      "overrides": {
+        "scope": {
+          "organizationId": "00000000-0000-4000-8000-000000000001",
+          "companyId": "00000000-0000-4000-8000-000000000005",
+          "branchId": "00000000-0000-4000-8000-000000000003"
+        }
+      },
+      "expectedAdmittedAsReturnAction": false,
+      "expectedContinuation": false
+    }
+  ],
+  "hintFixtures": {
+    "F-HINT-ALLOW-BRANCH": {
+      "commandSupported": true,
+      "journalScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "sessionScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "savedRequestFixture": "F-REQUEST-0",
+      "permission": "CATALOG_ACTIVATE",
+      "level": "ADMINISTER",
+      "grantedBranchId": "00000000-0000-4000-8000-000000000003",
+      "expectedRequestedBranchId": "00000000-0000-4000-8000-000000000003",
+      "expectedContinuation": true,
+      "positiveHintGrantsMasterAuthorityOrTrust": false
+    },
+    "F-HINT-NO-SUPPORT": {
+      "commandSupported": false,
+      "journalScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "sessionScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "savedRequestFixture": "F-REQUEST-0",
+      "permission": "CATALOG_ACTIVATE",
+      "level": "ADMINISTER",
+      "grantedBranchId": "00000000-0000-4000-8000-000000000003",
+      "expectedContinuation": false
+    }
+  },
+  "hintScopeMatrix": [
+    {
+      "id": "H-COMPANY",
+      "journalScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000005",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "sessionScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000005",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "savedRequestFixture": "F-REQUEST-0",
+      "expectedContinuation": false
+    },
+    {
+      "id": "H-ORGANIZATION",
+      "journalScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000006",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "sessionScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000006",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "savedRequestFixture": "F-REQUEST-0",
+      "expectedContinuation": false
+    },
+    {
+      "id": "H-SESSION-COMPANY",
+      "journalScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "sessionScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000005",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "savedRequestFixture": "F-REQUEST-0",
+      "expectedContinuation": false
+    }
+  ],
+  "permissionTargetMatrix": [
+    {
+      "id": "P-PUBLICATION-UNRELATED-ALLOW",
+      "journalScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "sessionScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "commandSupported": true,
+      "savedRequestFixture": "F-REQUEST-0",
+      "allowTarget": {
+        "kind": "PUBLICATION",
+        "id": "00000000-0000-4000-8000-00000000000a"
+      },
+      "explicitActualBranchDeny": false,
+      "actualBranchAllow": false,
+      "expectedRequestedBranchId": "00000000-0000-4000-8000-000000000003",
+      "expectedContinuation": false
+    },
+    {
+      "id": "P-PUBLICATION-DENY-B1",
+      "journalScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "sessionScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "commandSupported": true,
+      "savedRequestFixture": "F-REQUEST-0",
+      "allowTarget": {
+        "kind": "PUBLICATION",
+        "id": "00000000-0000-4000-8000-00000000000a"
+      },
+      "explicitActualBranchDeny": true,
+      "actualBranchAllow": false,
+      "expectedRequestedBranchId": "00000000-0000-4000-8000-000000000003",
+      "expectedContinuation": false
+    },
+    {
+      "id": "P-POLICY-UNRELATED-ALLOW",
+      "journalScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "sessionScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "commandSupported": true,
+      "savedRequestFixture": "F-REQUEST-0",
+      "allowTarget": {
+        "kind": "POLICY",
+        "id": "00000000-0000-4000-8000-00000000000b"
+      },
+      "explicitActualBranchDeny": false,
+      "actualBranchAllow": false,
+      "expectedRequestedBranchId": "00000000-0000-4000-8000-000000000003",
+      "expectedContinuation": false
+    },
+    {
+      "id": "P-POLICY-DENY-B1",
+      "journalScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "sessionScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "commandSupported": true,
+      "savedRequestFixture": "F-REQUEST-0",
+      "allowTarget": {
+        "kind": "POLICY",
+        "id": "00000000-0000-4000-8000-00000000000b"
+      },
+      "explicitActualBranchDeny": true,
+      "actualBranchAllow": false,
+      "expectedRequestedBranchId": "00000000-0000-4000-8000-000000000003",
+      "expectedContinuation": false
+    },
+    {
+      "id": "P-SKU-UNRELATED-ALLOW",
+      "journalScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "sessionScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "commandSupported": true,
+      "savedRequestFixture": "F-REQUEST-0",
+      "allowTarget": {
+        "kind": "SKU",
+        "id": "00000000-0000-4000-8000-000000000030"
+      },
+      "explicitActualBranchDeny": false,
+      "actualBranchAllow": false,
+      "expectedRequestedBranchId": "00000000-0000-4000-8000-000000000003",
+      "expectedContinuation": false
+    },
+    {
+      "id": "P-SKU-DENY-B1",
+      "journalScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "sessionScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "commandSupported": true,
+      "savedRequestFixture": "F-REQUEST-0",
+      "allowTarget": {
+        "kind": "SKU",
+        "id": "00000000-0000-4000-8000-000000000030"
+      },
+      "explicitActualBranchDeny": true,
+      "actualBranchAllow": false,
+      "expectedRequestedBranchId": "00000000-0000-4000-8000-000000000003",
+      "expectedContinuation": false
+    },
+    {
+      "id": "P-BRANCH-UNRELATED-ALLOW",
+      "journalScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "sessionScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "commandSupported": true,
+      "savedRequestFixture": "F-REQUEST-0",
+      "allowTarget": {
+        "kind": "BRANCH",
+        "id": "00000000-0000-4000-8000-000000000004"
+      },
+      "explicitActualBranchDeny": false,
+      "actualBranchAllow": false,
+      "expectedRequestedBranchId": "00000000-0000-4000-8000-000000000003",
+      "expectedContinuation": false
+    },
+    {
+      "id": "P-BRANCH-DENY-B1",
+      "journalScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "sessionScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "commandSupported": true,
+      "savedRequestFixture": "F-REQUEST-0",
+      "allowTarget": {
+        "kind": "BRANCH",
+        "id": "00000000-0000-4000-8000-000000000004"
+      },
+      "explicitActualBranchDeny": true,
+      "actualBranchAllow": false,
+      "expectedRequestedBranchId": "00000000-0000-4000-8000-000000000003",
+      "expectedContinuation": false
+    },
+    {
+      "id": "P-COMPANY-UNRELATED-ALLOW",
+      "journalScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "sessionScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "commandSupported": true,
+      "savedRequestFixture": "F-REQUEST-0",
+      "allowTarget": {
+        "kind": "COMPANY",
+        "id": "00000000-0000-4000-8000-000000000005"
+      },
+      "explicitActualBranchDeny": false,
+      "actualBranchAllow": false,
+      "expectedRequestedBranchId": "00000000-0000-4000-8000-000000000003",
+      "expectedContinuation": false
+    },
+    {
+      "id": "P-COMPANY-DENY-B1",
+      "journalScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "sessionScope": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002",
+        "branchId": "00000000-0000-4000-8000-000000000003"
+      },
+      "commandSupported": true,
+      "savedRequestFixture": "F-REQUEST-0",
+      "allowTarget": {
+        "kind": "COMPANY",
+        "id": "00000000-0000-4000-8000-000000000005"
+      },
+      "explicitActualBranchDeny": true,
+      "actualBranchAllow": false,
+      "expectedRequestedBranchId": "00000000-0000-4000-8000-000000000003",
+      "expectedContinuation": false
+    }
+  ],
+  "identityTransitionMatrix": [
+    {
+      "id": "I-OTHER-USER-NO-RECOVERY",
+      "currentActorId": "00000000-0000-4000-8000-000000000023",
+      "currentDeviceId": "00000000-0000-4000-8000-000000000022",
+      "currentNewActivationGrant": false,
+      "currentOriginalRecoveryAuthorized": false,
+      "explicitRecoveryDeny": false,
+      "expectedOriginalReceiptReleased": false
+    },
+    {
+      "id": "I-OTHER-DEVICE-ORIGINAL-OWNER",
+      "currentActorId": "00000000-0000-4000-8000-000000000021",
+      "currentDeviceId": "00000000-0000-4000-8000-000000000024",
+      "currentNewActivationGrant": false,
+      "currentOriginalRecoveryAuthorized": true,
+      "explicitRecoveryDeny": false,
+      "expectedOriginalReceiptReleased": true
+    },
+    {
+      "id": "I-EXPLICIT-DELEGATED-RECOVERY",
+      "currentActorId": "00000000-0000-4000-8000-000000000023",
+      "currentDeviceId": "00000000-0000-4000-8000-000000000024",
+      "currentNewActivationGrant": false,
+      "currentOriginalRecoveryAuthorized": true,
+      "explicitRecoveryDeny": false,
+      "expectedOriginalReceiptReleased": true
+    },
+    {
+      "id": "I-EXPLICIT-RECOVERY-DENY",
+      "currentActorId": "00000000-0000-4000-8000-000000000021",
+      "currentDeviceId": "00000000-0000-4000-8000-000000000024",
+      "currentNewActivationGrant": true,
+      "currentOriginalRecoveryAuthorized": true,
+      "explicitRecoveryDeny": true,
+      "expectedOriginalReceiptReleased": false
+    }
+  ],
+  "recoveryWorkflow": {
+    "originalJournal": "journalOriginalValues",
+    "currentPointerRevisionAfterReconnect": "5",
+    "routingEpochBefore": "1",
+    "routingEpochAfter": "2",
+    "transportRequestIdOrIncarnationMayChange": true,
+    "originalFieldsAndCapturedDigestMustRemainExact": true,
+    "variants": [
+      {
+        "lookupOutcome": "OUTCOME_UNKNOWN",
+        "expectedActivationSubmissions": 0,
+        "expectedState": "original_pending_preserved"
+      },
+      {
+        "lookupOutcome": "IN_PROGRESS",
+        "expectedActivationSubmissions": 0,
+        "expectedState": "original_pending_preserved"
+      },
+      {
+        "lookupOutcome": "NOT_RECORDED",
+        "currentOriginalResubmissionPermitted": true,
+        "expectedActivationSubmissions": 1,
+        "expectedSubmissionRequestFixture": "F-REQUEST-0",
+        "expectedOperationId": "00000000-0000-4000-8000-000000000020",
+        "expectedActorId": "00000000-0000-4000-8000-000000000021",
+        "expectedSavedDeviceId": "00000000-0000-4000-8000-000000000022",
+        "expectedCAS": "0"
+      },
+      {
+        "lookupOutcome": "NOT_RECORDED",
+        "currentOriginalResubmissionPermitted": false,
+        "expectedActivationSubmissions": 0,
+        "expectedState": "original_pending_preserved"
+      },
+      {
+        "lookupOutcome": "COMMITTED",
+        "recordedReplyFixture": "F-RESULT-APPLIED-0",
+        "expectedActivationSubmissions": 0,
+        "expectedPresentedActiveRevision": "1"
+      },
+      {
+        "lookupOutcome": "REJECTED",
+        "recordedReplyFixture": "F-RESULT-REFUSAL-REVISION",
+        "expectedActivationSubmissions": 0,
+        "expectedState": "original_not_applied"
+      }
+    ]
+  },
+  "historicalReadMatrix": [
+    {
+      "id": "HISTORY-AFTER-REPLACEMENT",
+      "selectedReceiptFixture": "F-RESULT-APPLIED-0",
+      "currentPublicationId": "00000000-0000-4000-8000-00000000000d",
+      "currentPointerRevision": "5",
+      "currentDisclosureAuthorized": true,
+      "expectedFreshQueryFixture": "F-QUERY-PUBLICATION-0",
+      "expectedReadBoundary": "fresh_protected_reader",
+      "expectedPublicationIdentityIfGenuineReadSucceeds": "00000000-0000-4000-8000-00000000000a",
+      "genuineContentResultClaimed": false
+    },
+    {
+      "id": "HISTORY-DISCLOSURE-REVOKED",
+      "selectedReceiptFixture": "F-RESULT-APPLIED-0",
+      "currentPublicationId": "00000000-0000-4000-8000-00000000000d",
+      "currentPointerRevision": "5",
+      "currentDisclosureAuthorized": false,
+      "narrowOriginalReceiptRecoveryAuthorized": true,
+      "expectedFreshQueryFixture": "F-QUERY-PUBLICATION-0",
+      "expectedReadBoundary": "fresh_protected_reader_denies",
+      "expectedPolicyContentReleased": false
+    }
+  ],
+  "receiptCompletionMatrix": [
+    {
+      "replyFixture": "F-RESULT-APPLIED-0",
+      "action": "CLOSE",
+      "duplicateCallback": false,
+      "expectedNewActivationSubmissions": 0,
+      "expectedPolicyContentReads": 0,
+      "expectedAuthoringPreparations": 0,
+      "expectedPermissionGrants": 0,
+      "originalJournalImmutableFieldsRetained": true
+    },
+    {
+      "replyFixture": "F-RESULT-APPLIED-0",
+      "action": "CLOSE",
+      "duplicateCallback": true,
+      "expectedNewActivationSubmissions": 0,
+      "expectedPolicyContentReads": 0,
+      "expectedAuthoringPreparations": 0,
+      "expectedPermissionGrants": 0,
+      "originalJournalImmutableFieldsRetained": true
+    },
+    {
+      "replyFixture": "F-RESULT-APPLIED-0",
+      "action": "ACK",
+      "duplicateCallback": false,
+      "expectedNewActivationSubmissions": 0,
+      "expectedPolicyContentReads": 0,
+      "expectedAuthoringPreparations": 0,
+      "expectedPermissionGrants": 0,
+      "originalJournalImmutableFieldsRetained": true
+    },
+    {
+      "replyFixture": "F-RESULT-APPLIED-0",
+      "action": "ACK",
+      "duplicateCallback": true,
+      "expectedNewActivationSubmissions": 0,
+      "expectedPolicyContentReads": 0,
+      "expectedAuthoringPreparations": 0,
+      "expectedPermissionGrants": 0,
+      "originalJournalImmutableFieldsRetained": true
+    },
+    {
+      "replyFixture": "F-RESULT-REFUSAL-REVISION",
+      "action": "CLOSE",
+      "duplicateCallback": false,
+      "expectedNewActivationSubmissions": 0,
+      "expectedPolicyContentReads": 0,
+      "expectedAuthoringPreparations": 0,
+      "expectedPermissionGrants": 0,
+      "originalJournalImmutableFieldsRetained": true
+    },
+    {
+      "replyFixture": "F-RESULT-REFUSAL-REVISION",
+      "action": "CLOSE",
+      "duplicateCallback": true,
+      "expectedNewActivationSubmissions": 0,
+      "expectedPolicyContentReads": 0,
+      "expectedAuthoringPreparations": 0,
+      "expectedPermissionGrants": 0,
+      "originalJournalImmutableFieldsRetained": true
+    },
+    {
+      "replyFixture": "F-RESULT-REFUSAL-REVISION",
+      "action": "ACK",
+      "duplicateCallback": false,
+      "expectedNewActivationSubmissions": 0,
+      "expectedPolicyContentReads": 0,
+      "expectedAuthoringPreparations": 0,
+      "expectedPermissionGrants": 0,
+      "originalJournalImmutableFieldsRetained": true
+    },
+    {
+      "replyFixture": "F-RESULT-REFUSAL-REVISION",
+      "action": "ACK",
+      "duplicateCallback": true,
+      "expectedNewActivationSubmissions": 0,
+      "expectedPolicyContentReads": 0,
+      "expectedAuthoringPreparations": 0,
+      "expectedPermissionGrants": 0,
+      "originalJournalImmutableFieldsRetained": true
+    },
+    {
+      "replyFixture": "F-RESULT-RESERVED-SIGNATURE",
+      "action": "CLOSE",
+      "duplicateCallback": false,
+      "expectedNewActivationSubmissions": 0,
+      "expectedPolicyContentReads": 0,
+      "expectedAuthoringPreparations": 0,
+      "expectedPermissionGrants": 0,
+      "originalJournalImmutableFieldsRetained": true
+    },
+    {
+      "replyFixture": "F-RESULT-RESERVED-SIGNATURE",
+      "action": "CLOSE",
+      "duplicateCallback": true,
+      "expectedNewActivationSubmissions": 0,
+      "expectedPolicyContentReads": 0,
+      "expectedAuthoringPreparations": 0,
+      "expectedPermissionGrants": 0,
+      "originalJournalImmutableFieldsRetained": true
+    },
+    {
+      "replyFixture": "F-RESULT-RESERVED-SIGNATURE",
+      "action": "ACK",
+      "duplicateCallback": false,
+      "expectedNewActivationSubmissions": 0,
+      "expectedPolicyContentReads": 0,
+      "expectedAuthoringPreparations": 0,
+      "expectedPermissionGrants": 0,
+      "originalJournalImmutableFieldsRetained": true
+    },
+    {
+      "replyFixture": "F-RESULT-RESERVED-SIGNATURE",
+      "action": "ACK",
+      "duplicateCallback": true,
+      "expectedNewActivationSubmissions": 0,
+      "expectedPolicyContentReads": 0,
+      "expectedAuthoringPreparations": 0,
+      "expectedPermissionGrants": 0,
+      "originalJournalImmutableFieldsRetained": true
+    }
+  ],
+  "unchangedBusinessEffectsRequiredAtGenuineLayer": [
+    "sale",
+    "claim",
+    "return",
+    "entitlement",
+    "stock",
+    "tender",
+    "refund",
+    "physical_action",
+    "cash",
+    "customer_balance",
+    "sale_promised_policy"
+  ],
+  "noCentralOrOwnerAcceptanceClaim": true
+}

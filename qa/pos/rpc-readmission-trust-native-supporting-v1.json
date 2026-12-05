@@ -1,0 +1,38 @@
+{
+  "version": "rpc-readmission-trust-native-supporting-v1.0.0",
+  "classification": "Self-authored NOT independent, actual Linux SOFTWARE native/SDK/Room projection; no TCP/installed/hardware/whole campaign claim",
+  "frozen_utc": "2026-11-19T06:05:10.834495+00:00",
+  "requirements": [
+    "docs/pos/DEVICE-READMISSION.md",
+    "qa/pos/contracts/LOCAL-ORIGINAL-DEVICE-ADMISSION.md"
+  ],
+  "cases": [
+    {
+      "id": "RTN01",
+      "actions": [
+        "Genuine initial A0/native original import, actual current withdrawal A1, same-target fresh native reinstatement A2, repeated withdrawal A3 and genuine A4 reinstatement.",
+        "Fresh actual Master trust reads at every step, false/foreign expectation checks, full native close/existing-only reopen."
+      ],
+      "expected": [
+        "Pins exactly A when admitted, empty after each withdrawal; repeated origins never become duplicate device pins.",
+        "Complete retained native origins/each immutable event/current whole protected census required; source cannot use current row or declaration alone.",
+        "Cold OPERATIONAL with same pin/receipts; exact assertion of empty pins while Aactive fails closed without mutating native census."
+      ]
+    },
+    {
+      "id": "RTN02",
+      "actions": [
+        "Genuine initial A0+withdrawal A1, explicit distinct B replacement initial0, retained-original retries, fresh trust reads and actual native cold reopen."
+      ],
+      "expected": [
+        "Only B is trusted; A stays withdrawn/rev1; no old key/SDK substitution; exact native original receipts preserved.",
+        "Same actual native cold protected source returns same complete set and refuses another AppId without new membership."
+      ]
+    }
+  ],
+  "unchanged": [
+    "Native current authority and custody/complete history/source/clock/settlement checks",
+    "Existing wire/schema/native16-row/128-chunk/1MiB bounds",
+    "Original/native/SDK deadlines, no cached grants or accepting source provider"
+  ]
+}

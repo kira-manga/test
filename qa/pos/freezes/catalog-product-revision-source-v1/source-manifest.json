@@ -1,0 +1,139 @@
+{
+  "design_version": "CPR-FROZEN-1",
+  "status": "NOT_RUN",
+  "freeze_state": "FROZEN",
+  "purpose": "Frozen specified expectations for authenticated catalog product source and original preservation; not execution evidence",
+  "inputs": [
+    {
+      "citation_key": "C",
+      "path": "../../requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "bytes": 27227,
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "read_scope": "full",
+      "source_kind": "unmodified_original_requirement"
+    },
+    {
+      "citation_key": "B",
+      "path": "../../requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "read_scope": "full",
+      "source_kind": "unmodified_original_requirement"
+    },
+    {
+      "citation_key": "P",
+      "path": "../../requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "bytes": 20582,
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7",
+      "read_scope": "full",
+      "source_kind": "unmodified_original_requirement"
+    },
+    {
+      "citation_key": "A",
+      "path": "../../requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "bytes": 87355,
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "read_scope": "full",
+      "source_kind": "unmodified_original_requirement"
+    },
+    {
+      "citation_key": "AC",
+      "path": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "read_scope": "full",
+      "source_kind": "unmodified_original_requirement"
+    },
+    {
+      "citation_key": "Q",
+      "path": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "read_scope": "full",
+      "source_kind": "unmodified_original_requirement"
+    },
+    {
+      "citation_key": "O",
+      "path": "../../requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "bytes": 47570,
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "read_scope": "targeted requirement search and lines 260–335",
+      "source_kind": "unmodified_original_requirement"
+    },
+    {
+      "citation_key": "D",
+      "path": "../../requirements/original/POS_OPEN_DECISIONS_REVIEW.md",
+      "bytes": 14941,
+      "sha256": "504b450c9c4f24fe3fba1fee0441b69a734a915d95a1ea29aab2de21bafce0a4",
+      "read_scope": "targeted requirement search and lines 88–105",
+      "source_kind": "unmodified_original_requirement"
+    },
+    {
+      "citation_key": "OWNER-DIRECTIVE.md",
+      "path": "../../requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "read_scope": "full",
+      "source_kind": "requirements_control"
+    },
+    {
+      "citation_key": "OWNER-DEVICE-VERIFICATION.md",
+      "path": "../../requirements/OWNER-DEVICE-VERIFICATION.md",
+      "bytes": 1778,
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e",
+      "read_scope": "full",
+      "source_kind": "requirements_control"
+    },
+    {
+      "citation_key": "original-manifest.json",
+      "path": "../../requirements/original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "read_scope": "full",
+      "source_kind": "requirements_control"
+    }
+  ],
+  "supplement": {
+    "citation_key": "S",
+    "path": "behavior-contract.md",
+    "sha256": "07a42da7000299f11ff31bc116c2208d6f3f40b103fe8f4af0c2d1bb04320689",
+    "source_kind": "proposed_observable_contract_supplement",
+    "note": "Additional observable product behavior, separate from original quotations; specified expectations frozen; unbound lanes remain explicit"
+  },
+  "case_ids": [
+    "CPR-001",
+    "CPR-002",
+    "CPR-003",
+    "CPR-004",
+    "CPR-005",
+    "CPR-006",
+    "CPR-007",
+    "CPR-008",
+    "CPR-009",
+    "CPR-010",
+    "CPR-011",
+    "CPR-012",
+    "CPR-013",
+    "CPR-014",
+    "CPR-015",
+    "CPR-016",
+    "CPR-017",
+    "CPR-018",
+    "CPR-019",
+    "CPR-020",
+    "CPR-021",
+    "CPR-022",
+    "CPR-023",
+    "CPR-024",
+    "CPR-025"
+  ],
+  "case_scope_note": "Enabling connected source and preservation assertions only; scenario references are contributions, not full purchasing/inventory acceptance",
+  "central_state": "IMPLEMENTATION_AND_VERIFICATION_DEFERRED",
+  "device_state": "SEPARATELY_DEFERRED_NOT_RUN",
+  "native_binding_state": "Actual authenticated root outputs/completed cuts and supported compatibility artifacts required; no root proof supplied by semantic fixtures",
+  "expectation_partitions": {
+    "bounded_product_content_version_variant": "SPECIFIED; ready for lead semantic freeze, no native execution claim",
+    "native_provider_history_signature_compatibility_bindings": "INTEGRATION_PREREQUISITE",
+    "catalog_publication_mapping_full_procurement_successor_coordinates": "UNBOUND"
+  }
+}

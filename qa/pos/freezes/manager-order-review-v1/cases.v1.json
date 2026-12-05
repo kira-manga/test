@@ -1,0 +1,1390 @@
+{
+  "version": "v1",
+  "status": "NOT_RUN",
+  "scope": "#25 / LF-ORDER-02 / OWN-06 manager retail target-review prerequisite only",
+  "case_count": 29,
+  "global_oracles": {
+    "B0": "Exact zero business-state delta specified by F_BUSINESS_CUT, including rejected reads. Existing ordinary security-denial recording is allowed separately.",
+    "P0": "A result is exactly the reused existing projection. It supplies no fabricated missing history, reassignment/transfer eligibility, reason-for-read, recipient selection or authority to resolve money.",
+    "E0": "No implementation result-code spelling, wire property/null representation, digest algorithm or current-session construction is invented."
+  },
+  "cases": [
+    {
+      "id": "MRR-001",
+      "name": "Separate key and version compatibility",
+      "status": "NOT_RUN",
+      "layers": [
+        "L0",
+        "L3"
+      ],
+      "sources": [
+        "C-01",
+        "C-02",
+        "O-BLUEPRINT-10"
+      ],
+      "fixtures": [
+        "F_L",
+        "F_AUTH_CURRENT",
+        "G_L"
+      ],
+      "inputs": {
+        "positive": {
+          "key": "sales.order.manager-review",
+          "version": 1,
+          "typed_input": {
+            "orderId": "22222222-2222-4222-8222-222222220101"
+          }
+        },
+        "unsupported_variant": {
+          "key": "sales.order.manager-review",
+          "version": 2
+        },
+        "old_keys": [
+          {
+            "key": "sales.order.read",
+            "version": 1
+          },
+          {
+            "key": "sales.order.read",
+            "version": 2
+          }
+        ]
+      },
+      "actions": [
+        "Invoke each named route using its independently supplied original version contract. Inspect negotiated identity and canonical result."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "The positive request yields exactly one existing LocalProfiledOrderV2 for F_L, profile LEGACY_BOUNDED, and no continuation.",
+        "The manager key version 2 is not silently accepted as version 1; unsupported-version result encoding is not invented.",
+        "Old keys/versions retain their own canonical schemas and access rules; no manager behavior is aliased into either."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-CODEC",
+        "U-OLD-READ",
+        "U-RUNTIME"
+      ]
+    },
+    {
+      "id": "MRR-002",
+      "name": "Canonical typed input, result and digest vectors",
+      "status": "NOT_RUN",
+      "layers": [
+        "L0",
+        "L3"
+      ],
+      "sources": [
+        "C-02",
+        "C-03",
+        "C-05",
+        "C-06",
+        "O-BLUEPRINT-02"
+      ],
+      "fixtures": [
+        "F_L",
+        "F_N",
+        "F_A"
+      ],
+      "inputs": {
+        "typed_targets": [
+          "22222222-2222-4222-8222-222222220101",
+          "22222222-2222-4222-8222-222222220102",
+          "22222222-2222-4222-8222-222222220104"
+        ],
+        "raw_vectors": "UNBOUND independent canonical/accepted-equivalent vectors for those exact typed inputs and canonical present/empty results."
+      },
+      "actions": [
+        "Compare serialization, parsing and normalization against independently frozen public-contract vectors.",
+        "Use the matching target-bound normalized digest for each accepted equivalent input."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "All accepted forms normalize to the same typed single orderId and identical normalized digest for the same request.",
+        "Canonical result exactly reuses the existing LocalProfiledOrderV2/result schema: one target on present sources, no orders on genuine authorized absence, no continuation in either.",
+        "Expected bytes/digests are supplied independently before execution; production encode/decode roundtrip alone is insufficient."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-CODEC"
+      ]
+    },
+    {
+      "id": "MRR-003",
+      "name": "Strict input shape rejects caller authority",
+      "status": "NOT_RUN",
+      "layers": [
+        "L0",
+        "L3"
+      ],
+      "sources": [
+        "C-02",
+        "C-03",
+        "Q-SEC-07"
+      ],
+      "fixtures": [
+        "F_L",
+        "F_AUTH_CURRENT"
+      ],
+      "inputs": {
+        "invalid_fields": [
+          {},
+          {
+            "orderId": null
+          },
+          {
+            "orderId": 17
+          },
+          {
+            "orderId": ""
+          }
+        ],
+        "extra_field_variants": [
+          {
+            "field": "employee",
+            "value": "33333333-3333-4333-8333-333333330002"
+          },
+          {
+            "field": "owner",
+            "value": "33333333-3333-4333-8333-333333330002"
+          },
+          {
+            "field": "branch",
+            "value": "11111111-1111-4111-8111-111111110002"
+          },
+          {
+            "field": "role",
+            "value": "manager"
+          },
+          {
+            "field": "permission",
+            "value": "ORDER_REASSIGN"
+          },
+          {
+            "field": "recipient",
+            "value": "33333333-3333-4333-8333-333333330004"
+          }
+        ],
+        "duplicate_field_variant": {
+          "first_orderId": "22222222-2222-4222-8222-222222220101",
+          "second_orderId": "22222222-2222-4222-8222-222222220102"
+        }
+      },
+      "actions": [
+        "Submit each invalid/extra-field variant with otherwise matching current authority.",
+        "Submit the independently encoded duplicate-field frame."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "Only one valid typed orderId is accepted. Invalid fields, caller authority fields and duplicate-target ambiguity fail closed under the strict public codec.",
+        "No employee/owner/branch/role/permission/recipient from a body grants authority or chooses a source.",
+        "The successful normal input requires no reason-for-read field; OWN-06 transition reasons are outside this route."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-CODEC"
+      ]
+    },
+    {
+      "id": "MRR-004",
+      "name": "2048-byte bound counts encoded bytes",
+      "status": "NOT_RUN",
+      "layers": [
+        "L0",
+        "L3"
+      ],
+      "sources": [
+        "C-02",
+        "Q-SEC-07"
+      ],
+      "fixtures": [
+        "F_L"
+      ],
+      "inputs": {
+        "byte_lengths": [
+          2047,
+          2048,
+          2049
+        ],
+        "multibyte_variant": "Independent frame with fewer than 2049 characters but more than 2048 UTF-8 bytes.",
+        "exact_frames": "UNBOUND; do not invent accepted padding/identifier grammar."
+      },
+      "actions": [
+        "Exercise independently frozen exact-length raw vectors at the input boundary before normalization."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "Every input greater than 2048 bytes fails closed with no disclosure.",
+        "Inputs at or below 2048 bytes are not rejected solely as oversized; all other strict input validation still applies.",
+        "A 2048-byte acceptance claim requires an independently valid vector; a malformed oversized frame alone does not establish the byte-limit gate."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-CODEC",
+        "U-BOUND"
+      ]
+    },
+    {
+      "id": "MRR-005",
+      "name": "Authorized foreign owner, actual legacy source",
+      "status": "NOT_RUN",
+      "layers": [
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "sources": [
+        "C-03",
+        "C-04",
+        "C-05",
+        "O-OWN-06"
+      ],
+      "fixtures": [
+        "F_L",
+        "F_AUTH_CURRENT",
+        "G_L"
+      ],
+      "inputs": {
+        "typed_input": {
+          "orderId": "22222222-2222-4222-8222-222222220101"
+        },
+        "trusted_requester": "33333333-3333-4333-8333-333333330002",
+        "current_owner": "33333333-3333-4333-8333-333333330001"
+      },
+      "actions": [
+        "Read F_L with current exact G_L."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "Exactly one LocalProfiledOrderV2 describes F_L, with explicit LEGACY_BOUNDED, owner OWNER and business revision 7; no continuation.",
+        "Every existing projected name, selection, original quote component and null reference equals the independent F_L oracle. Foreign ownership alone does not deny this explicitly authorized read."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-TARGET",
+        "U-CODEC",
+        "U-STORAGE"
+      ]
+    },
+    {
+      "id": "MRR-006",
+      "name": "Authorized foreign owner, actual normalized source",
+      "status": "NOT_RUN",
+      "layers": [
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "sources": [
+        "C-03",
+        "C-04",
+        "C-05",
+        "O-OWN-06"
+      ],
+      "fixtures": [
+        "F_N",
+        "F_AUTH_CURRENT",
+        "G_N"
+      ],
+      "inputs": {
+        "typed_input": {
+          "orderId": "22222222-2222-4222-8222-222222220102"
+        },
+        "trusted_requester": "33333333-3333-4333-8333-333333330002",
+        "current_owner": "33333333-3333-4333-8333-333333330001"
+      },
+      "actions": [
+        "Read F_N with current exact G_N."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "Exactly one LocalProfiledOrderV2 describes F_N, with explicit NORMALIZED, owner OWNER and business revision 23; no continuation.",
+        "Names, selection, original quote and existing collection/sale references exactly equal F_N. It is not converted to legacy or reconstructed with accepting defaults."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-TARGET",
+        "U-CODEC",
+        "U-STORAGE"
+      ]
+    },
+    {
+      "id": "MRR-007",
+      "name": "Discriminator follows each stored target",
+      "status": "NOT_RUN",
+      "layers": [
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "sources": [
+        "C-05",
+        "C-09"
+      ],
+      "fixtures": [
+        "F_L",
+        "F_N",
+        "F_AUTH_CURRENT"
+      ],
+      "inputs": {
+        "sequence": [
+          "22222222-2222-4222-8222-222222220102",
+          "22222222-2222-4222-8222-222222220101",
+          "22222222-2222-4222-8222-222222220102"
+        ],
+        "grants": [
+          "G_N",
+          "G_L",
+          "G_N"
+        ]
+      },
+      "actions": [
+        "Read the sequence in one mixed-source local runtime, preserving each target source."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "Result profiles are exactly NORMALIZED, LEGACY_BOUNDED, NORMALIZED, with one matching order each and no continuation.",
+        "A branch/activity/default or previous result cannot substitute the profile, data or revision of another target."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-STORAGE",
+        "U-RUNTIME"
+      ]
+    },
+    {
+      "id": "MRR-008",
+      "name": "Read preserves original quote and references",
+      "status": "NOT_RUN",
+      "layers": [
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "sources": [
+        "C-05",
+        "C-08",
+        "O-POLICY-03",
+        "O-BLUEPRINT-04"
+      ],
+      "fixtures": [
+        "F_L",
+        "F_N"
+      ],
+      "inputs": {
+        "legacy_quote_minor": "20000",
+        "legacy_current_unit_price_decimal": "150",
+        "normalized_quote_minor": "3500",
+        "normalized_current_unit_price_decimal": "20",
+        "existing_reference_variants": [
+          "F_L null references",
+          "F_N COLLECTION_REF and SALE_REF",
+          "F_H existing HANDOFF_REF where its valid retail projection is independently supplied"
+        ]
+      },
+      "actions": [
+        "Read valid sources under exact current review grants; compare each existing field to its independent source projection."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "Legacy original payable remains EGP minor 20000; normalized base 3750 minus original discount 250 remains payable 3500; no current-catalog repricing occurs.",
+        "Names/selection/current owner/business revision and all existing collection/sale/handoff references are preserved exactly.",
+        "The result supplies no invented creator/prior-collector/cash-custody/unknown-payment history and establishes no transfer or money eligibility."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-CODEC",
+        "U-STORAGE",
+        "U-OLD-READ"
+      ]
+    },
+    {
+      "id": "MRR-009",
+      "name": "Manager title and other grants do not authorize review",
+      "status": "NOT_RUN",
+      "layers": [
+        "L1",
+        "L3"
+      ],
+      "sources": [
+        "C-03",
+        "C-04",
+        "O-POLICY-01"
+      ],
+      "fixtures": [
+        "F_L"
+      ],
+      "inputs": {
+        "authority_variants": [
+          "Manager title only, no current ORDER_REASSIGN/PERFORM grant",
+          "ORDER_READ only",
+          "ORDER_HANDOFF only",
+          "ORDER_REASSIGN without PERFORM",
+          "Owner of F_L with only ordinary owner-read authority"
+        ]
+      },
+      "actions": [
+        "Request LEGACY_ORDER under each named logical current authority state."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "Each variant fails closed with no successful order/absence result and no target disclosure; ordinary ownership or title is insufficient.",
+        "No alternative permission mode enum or denial code is invented."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-TARGET"
+      ]
+    },
+    {
+      "id": "MRR-010",
+      "name": "Exact target domain and identifier",
+      "status": "NOT_RUN",
+      "layers": [
+        "L1",
+        "L3"
+      ],
+      "sources": [
+        "C-03",
+        "Q-SEC-05"
+      ],
+      "fixtures": [
+        "F_L",
+        "F_N",
+        "F_AUTH_CURRENT"
+      ],
+      "inputs": {
+        "typed_input": {
+          "orderId": "22222222-2222-4222-8222-222222220101"
+        },
+        "grant_variants": [
+          "G_L except target_id=NORMALIZED_ORDER",
+          "G_L except target domain is not the existing order domain while target_id remains LEGACY_ORDER"
+        ]
+      },
+      "actions": [
+        "Request F_L with each mismatched bound target."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "Neither grant authorizes F_L; no successful disclosure or accepting absent result.",
+        "Same branch, owner, id text or a matching purpose cannot repair a target-domain/identifier mismatch."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-TARGET"
+      ]
+    },
+    {
+      "id": "MRR-011",
+      "name": "Business revision is exact; raw driver generation is not authority",
+      "status": "NOT_RUN",
+      "layers": [
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "sources": [
+        "C-03",
+        "C-05",
+        "Q-SEC-05"
+      ],
+      "fixtures": [
+        "F_L",
+        "F_N",
+        "F_AUTH_CURRENT"
+      ],
+      "inputs": {
+        "legacy": {
+          "business_revision": "7",
+          "grant_revision_variants": [
+            "7",
+            "0",
+            "6",
+            "8",
+            "9001"
+          ]
+        },
+        "normalized": {
+          "business_revision": "23",
+          "grant_revision_variants": [
+            "23",
+            "0",
+            "22",
+            "24",
+            "8001"
+          ]
+        },
+        "9001_and_8001_meaning": "Exact wrong authorization revision inputs only, not claimed native raw generations.",
+        "native_driver_generation_pair": "UNBOUND U-STORAGE; a separate independently allowed native fixture must establish any actual business-revision/raw-generation pair."
+      },
+      "actions": [
+        "Read each source with an otherwise exact grant for each listed revision."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "Only business revision 7 for F_L and 23 for F_N authorizes their present results; zero, stale, future and other wrong revision values fail closed.",
+        "Returned order-view revisions are 7 and 23. Raw storage generation is not the required authorization revision.",
+        "If an independently allowed native fixture establishes actual raw generation G different from business revision B, the target remains bound to B; a grant for G cannot substitute for B. No arbitrary numerical native coexistence pair is frozen here."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-TARGET",
+        "U-STORAGE"
+      ]
+    },
+    {
+      "id": "MRR-012",
+      "name": "Exact normalized request digest",
+      "status": "NOT_RUN",
+      "layers": [
+        "L1",
+        "L3"
+      ],
+      "sources": [
+        "C-02",
+        "C-03",
+        "Q-SEC-05"
+      ],
+      "fixtures": [
+        "F_L",
+        "F_AUTH_CURRENT"
+      ],
+      "inputs": {
+        "typed_input": {
+          "orderId": "22222222-2222-4222-8222-222222220101"
+        },
+        "grant_variants": [
+          "G_L with D_L",
+          "G_L with independent D_N != D_L",
+          "G_L without normalized request digest"
+        ]
+      },
+      "actions": [
+        "Use each grant without changing target, business revision or purpose."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "Only the exact D_L grants F_L disclosure. Unequal or missing digests fail closed.",
+        "Accepted equivalent encodings of the same typed request use the independently defined normalized D_L, not a raw-frame or platform object-string digest."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-TARGET",
+        "U-CODEC"
+      ]
+    },
+    {
+      "id": "MRR-013",
+      "name": "Exact review purpose",
+      "status": "NOT_RUN",
+      "layers": [
+        "L1",
+        "L3"
+      ],
+      "sources": [
+        "C-03"
+      ],
+      "fixtures": [
+        "F_L",
+        "F_AUTH_CURRENT"
+      ],
+      "inputs": {
+        "typed_input": {
+          "orderId": "22222222-2222-4222-8222-222222220101"
+        },
+        "grant_purposes": [
+          "order.manager-review",
+          "order.read",
+          "order.handoff",
+          "absent purpose"
+        ]
+      },
+      "actions": [
+        "Hold action, mode, target, business revision and digest exact; vary only bound purpose."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "Only order.manager-review authorizes this disclosure. Other or missing purposes fail closed without target data."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-TARGET"
+      ]
+    },
+    {
+      "id": "MRR-014",
+      "name": "Current trusted employee/session/device/policy controls disclosure",
+      "status": "NOT_RUN",
+      "layers": [
+        "L3",
+        "L5"
+      ],
+      "sources": [
+        "C-03",
+        "Q-SEC-01",
+        "Q-SEC-03",
+        "Q-SEC-06",
+        "O-POLICY-01"
+      ],
+      "fixtures": [
+        "F_L",
+        "F_AUTH_CURRENT"
+      ],
+      "inputs": {
+        "negative_preconditions": [
+          "No trusted authenticated local employee",
+          "Employee disabled",
+          "Current session revoked",
+          "Current session expired",
+          "Device not admitted",
+          "Device retired/revoked",
+          "ORDER_REASSIGN/PERFORM removed or explicitly denied in the locally activated current policy"
+        ],
+        "client_cache": "Client still holds formerly valid G_L and misses the change notification."
+      },
+      "actions": [
+        "Complete the negative authority-state change under the actual Master before a fresh protected read is admitted.",
+        "Submit the same one-field target request without a caller authority override."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "Each current negative state prevents target disclosure. Former grants, client caches and missed notifications do not grant authority.",
+        "Only actual locally activated changes are asserted; no claim of instantaneous central revocation at an isolated branch is made."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-RUNTIME"
+      ]
+    },
+    {
+      "id": "MRR-015",
+      "name": "Trusted branch scope cannot be overridden",
+      "status": "NOT_RUN",
+      "layers": [
+        "L2",
+        "L3"
+      ],
+      "sources": [
+        "C-02",
+        "C-03",
+        "O-OWN-01",
+        "O-OPS-02",
+        "O-BLUEPRINT-02"
+      ],
+      "fixtures": [
+        "F_BRANCH_B",
+        "F_AUTH_CURRENT"
+      ],
+      "inputs": {
+        "typed_input": {
+          "orderId": "22222222-2222-4222-8222-222222220107"
+        },
+        "trusted_branch": "11111111-1111-4111-8111-111111110001",
+        "foreign_source_branch": "11111111-1111-4111-8111-111111110002",
+        "foreign_grant": "Permission bound to foreign branch target at business revision 17; no current BRANCH_A target-at-zero grant."
+      },
+      "actions": [
+        "Invoke from the current BRANCH_A session, including invalid caller branch-field attempt covered by MRR-003."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "No BRANCH_B order data is disclosed and no foreign grant enlarges BRANCH_A scope.",
+        "A guessed id is not authority; no successful absence is accepted without a matching current branch-scoped revision-zero grant."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-TARGET",
+        "U-STORAGE"
+      ]
+    },
+    {
+      "id": "MRR-016",
+      "name": "New grant never unlocks old owner-private reads",
+      "status": "NOT_RUN",
+      "layers": [
+        "L0",
+        "L3"
+      ],
+      "sources": [
+        "C-01",
+        "C-04",
+        "O-OWN-03",
+        "O-OPS-02"
+      ],
+      "fixtures": [
+        "F_L",
+        "F_AUTH_CURRENT",
+        "G_L"
+      ],
+      "inputs": {
+        "old_routes": [
+          {
+            "key": "sales.order.read",
+            "version": 1
+          },
+          {
+            "key": "sales.order.read",
+            "version": 2
+          }
+        ],
+        "requester": "33333333-3333-4333-8333-333333330002",
+        "owner": "33333333-3333-4333-8333-333333330001",
+        "recipient_condition": "Requester is not the source intended recipient.",
+        "old_requests": "UNBOUND independent unchanged direct-target old requests."
+      },
+      "actions": [
+        "Call each old route with only G_L and no applicable old owner/recipient authorization."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "Both old routes continue denying owner-private access to F_L; manager-review permission grants no old-route access.",
+        "Old route schemas, versions and canonical digests remain unchanged."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-OLD-READ",
+        "U-AUTH",
+        "U-RUNTIME"
+      ]
+    },
+    {
+      "id": "MRR-017",
+      "name": "Old owner and intended-recipient reads remain unchanged",
+      "status": "NOT_RUN",
+      "layers": [
+        "L0",
+        "L3"
+      ],
+      "sources": [
+        "C-01",
+        "C-04",
+        "O-OWN-03",
+        "O-OPS-02"
+      ],
+      "fixtures": [
+        "F_L",
+        "F_H"
+      ],
+      "inputs": {
+        "old_versions": [
+          1,
+          2
+        ],
+        "owner_variant": {
+          "requester": "33333333-3333-4333-8333-333333330001",
+          "target": "22222222-2222-4222-8222-222222220101",
+          "review_grant": "none"
+        },
+        "recipient_variant": {
+          "requester": "33333333-3333-4333-8333-333333330004",
+          "target": "22222222-2222-4222-8222-222222220103",
+          "review_grant": "none"
+        },
+        "exact_old_requests_and_preconditions": "UNBOUND original behavior-only old contracts; do not invent handoff eligibility."
+      },
+      "actions": [
+        "Use actual unchanged old owner/intended-recipient authority and frozen original canonical requests at each version."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "Each old read satisfying its original owner/intended-recipient conditions still returns precisely its original permitted projection/schema, without requiring ORDER_REASSIGN.",
+        "No ownership change or handoff acceptance is performed. This case cannot establish new transfer eligibility."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-OLD-READ",
+        "U-AUTH",
+        "U-RUNTIME"
+      ]
+    },
+    {
+      "id": "MRR-018",
+      "name": "Genuine absence requires target-bound revision-zero authorization",
+      "status": "NOT_RUN",
+      "layers": [
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "sources": [
+        "C-03",
+        "C-06"
+      ],
+      "fixtures": [
+        "F_A",
+        "F_AUTH_CURRENT",
+        "G_A"
+      ],
+      "inputs": {
+        "typed_input": {
+          "orderId": "22222222-2222-4222-8222-222222220104"
+        },
+        "matching_business_revision": "0",
+        "digest": "D_A",
+        "purpose": "order.manager-review"
+      },
+      "actions": [
+        "Independently establish no retail root, incomplete children, incompatible source or FOOD source for F_A; invoke with exact G_A."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "The successful result uses the same canonical result shape as present reads, with exactly zero orders and no continuation.",
+        "Empty output is granted only with exact target/domain, revision zero, D_A, purpose and current authority; no not-found disclosure bypass is permitted."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-TARGET",
+        "U-CODEC",
+        "U-STORAGE"
+      ]
+    },
+    {
+      "id": "MRR-019",
+      "name": "Absence does not bypass permission or revision",
+      "status": "NOT_RUN",
+      "layers": [
+        "L1",
+        "L3"
+      ],
+      "sources": [
+        "C-03",
+        "C-06"
+      ],
+      "fixtures": [
+        "F_A",
+        "F_AUTH_CURRENT"
+      ],
+      "inputs": {
+        "typed_input": {
+          "orderId": "22222222-2222-4222-8222-222222220104"
+        },
+        "grant_variants": [
+          "No current grant",
+          "G_A except business revision=1",
+          "G_A except target_id=LEGACY_ORDER",
+          "G_A except normalized digest=D_L",
+          "G_A except purpose=order.read"
+        ]
+      },
+      "actions": [
+        "Read F_A under each mismatched/absent grant."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "Every variant fails closed with no successful empty-order result. Absence is not an alternate unprotected read path."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-TARGET",
+        "U-CODEC"
+      ]
+    },
+    {
+      "id": "MRR-020",
+      "name": "Present source without a valid explicit discriminator fails closed",
+      "status": "NOT_RUN",
+      "layers": [
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "sources": [
+        "C-05",
+        "C-06",
+        "Q-SEC-07"
+      ],
+      "fixtures": [
+        "F_BAD"
+      ],
+      "inputs": {
+        "typed_input": {
+          "orderId": "22222222-2222-4222-8222-222222220105"
+        },
+        "source_variants": [
+          "missing_discriminator",
+          "invalid_discriminator"
+        ],
+        "stored_business_revision": "13"
+      },
+      "actions": [
+        "Independently prove the source root exists; request each malformed profile variant under otherwise sufficient current target authority."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "No valid order result and no successful empty-order result; the source is not treated as absent or silently assigned LEGACY_BOUNDED/NORMALIZED.",
+        "No repair/default/eligibility claim is emitted and no business data changes."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-STORAGE"
+      ]
+    },
+    {
+      "id": "MRR-021",
+      "name": "Incomplete source fails closed",
+      "status": "NOT_RUN",
+      "layers": [
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "sources": [
+        "C-06",
+        "Q-DB-02"
+      ],
+      "fixtures": [
+        "F_BAD"
+      ],
+      "inputs": {
+        "typed_input": {
+          "orderId": "22222222-2222-4222-8222-222222220105"
+        },
+        "source_variant": "incomplete",
+        "stored_business_revision": "13"
+      },
+      "actions": [
+        "Prepare the independently specified missing required quote/selection/order component while retaining an identifiable source root."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "No successful projection or empty result. Missing components are not fabricated, repriced or repaired by the read."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-STORAGE"
+      ]
+    },
+    {
+      "id": "MRR-022",
+      "name": "Incompatible source fails closed",
+      "status": "NOT_RUN",
+      "layers": [
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "sources": [
+        "C-06",
+        "O-BLUEPRINT-10",
+        "Q-RES-13"
+      ],
+      "fixtures": [
+        "F_BAD"
+      ],
+      "inputs": {
+        "typed_input": {
+          "orderId": "22222222-2222-4222-8222-222222220105"
+        },
+        "source_variant": "incompatible",
+        "stored_business_revision": "13"
+      },
+      "actions": [
+        "Prepare an independently defined unsupported source-format version that remains identifiable as present."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "No successful projection/absence or downgrade-to-legacy result; unsupported format does not become a repaired retail order."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-STORAGE"
+      ]
+    },
+    {
+      "id": "MRR-023",
+      "name": "Unjoined source is present-invalid, never absent",
+      "status": "NOT_RUN",
+      "layers": [
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "sources": [
+        "C-06",
+        "Q-DB-02"
+      ],
+      "fixtures": [
+        "F_BAD"
+      ],
+      "inputs": {
+        "typed_input": {
+          "orderId": "22222222-2222-4222-8222-222222220105"
+        },
+        "source_variant": "unjoined",
+        "stored_business_revision": "13"
+      },
+      "actions": [
+        "Remove the independently identified required joined record while preserving the source root and its reference.",
+        "Inspect independent committed root/reference evidence, not only the same projection query."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "The route fails closed with neither an order nor a successful empty-order result.",
+        "An empty inner-join/projection lookup cannot hide the present broken source as genuine absence."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-STORAGE"
+      ]
+    },
+    {
+      "id": "MRR-024",
+      "name": "FOOD-only id never discloses or becomes retail",
+      "status": "NOT_RUN",
+      "layers": [
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "sources": [
+        "C-06",
+        "C-07",
+        "C-09"
+      ],
+      "fixtures": [
+        "F_FOOD"
+      ],
+      "inputs": {
+        "typed_input": {
+          "orderId": "22222222-2222-4222-8222-222222220106"
+        },
+        "authority_variants": [
+          "Exact current retail-target grant at revision zero, if the route uses retail absence",
+          "Grant bound only to FOOD business revision 31"
+        ]
+      },
+      "actions": [
+        "Prove FOOD source presence and retail-source absence independently; invoke the manager retail route."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "No FOOD record/fields or valid LocalProfiledOrderV2 is exposed; no cross-activity capability is claimed.",
+        "If a successful retail-absence result is used, it has zero orders/no continuation and requires exact retail target-bound revision-zero authorization.",
+        "Whether the first variant returns authorized empty or a typed failure is not defined by the supplied public contract (U-FOOD-OUTCOME); neither an outcome code nor a pass for that unresolved choice is invented. FOOD revision 31 is not a present retail business revision."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-TARGET",
+        "U-STORAGE",
+        "U-FOOD-OUTCOME"
+      ]
+    },
+    {
+      "id": "MRR-025",
+      "name": "No business writes on every outcome",
+      "status": "NOT_RUN",
+      "layers": [
+        "L2",
+        "L3"
+      ],
+      "sources": [
+        "C-08",
+        "Q-LAYERS",
+        "Q-DB-04"
+      ],
+      "fixtures": [
+        "F_BUSINESS_CUT",
+        "F_L",
+        "F_N",
+        "F_A",
+        "F_BAD",
+        "F_FOOD"
+      ],
+      "inputs": {
+        "outcomes_to_cover": [
+          "Authorized present legacy",
+          "Authorized present normalized",
+          "Authorized absence",
+          "Denied present/absence",
+          "Invalid/incomplete/incompatible/unjoined",
+          "FOOD-only"
+        ]
+      },
+      "actions": [
+        "Capture an independent committed business cut before each read and from a fresh connection afterward."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "Exact delta zero for commands/results, orders/owners/business revisions, handoffs, payments, stock/reservations/movements, cash/custody, journal, business audit and outbox.",
+        "Success creates no command identity or result-recovery record. Existing ordinary security-denial recording is permitted separately; total database write-count zero is not asserted."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-STORAGE",
+        "U-RUNTIME"
+      ]
+    },
+    {
+      "id": "MRR-026",
+      "name": "Lost reply, duplicate delivery and cancellation never create effects or cached authority",
+      "status": "NOT_RUN",
+      "layers": [
+        "L3",
+        "L5"
+      ],
+      "sources": [
+        "C-03",
+        "C-08",
+        "Q-SEC-06",
+        "Q-N4",
+        "Q-RES-04"
+      ],
+      "fixtures": [
+        "F_L",
+        "F_AUTH_CURRENT",
+        "G_L",
+        "F_BUSINESS_CUT"
+      ],
+      "inputs": {
+        "typed_input": {
+          "orderId": "22222222-2222-4222-8222-222222220101"
+        },
+        "variants": [
+          "Drop first successful response then retry with unchanged source/current authority",
+          "Duplicate the same read delivery",
+          "Cancel client wait after request submission",
+          "Remove current grant before fresh retry, while the client still retains formerly valid authority"
+        ]
+      },
+      "actions": [
+        "Use deterministic delivery/cancellation barriers; leave business fixture values unchanged."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "With unchanged current authorized source, each delivered result has the same one F_L projection/profile/revision and no continuation; business delta stays zero.",
+        "Cancellation does not issue any business mutation or authorize stale data.",
+        "A fresh retry after locally activated revocation denies disclosure. An earlier successful read is not a durable command result or continuing permission. No mandatory cached-result/transport status is invented."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-RUNTIME",
+        "U-STORAGE"
+      ]
+    },
+    {
+      "id": "MRR-027",
+      "name": "Actual durable sources survive normal Master restart",
+      "status": "NOT_RUN",
+      "layers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "sources": [
+        "C-03",
+        "C-05",
+        "C-08",
+        "Q-DB-04",
+        "Q-N5"
+      ],
+      "fixtures": [
+        "F_L",
+        "F_N",
+        "F_AUTH_CURRENT",
+        "F_BUSINESS_CUT"
+      ],
+      "inputs": {
+        "source_revisions": {
+          "LEGACY_ORDER": "7",
+          "NORMALIZED_ORDER": "23"
+        },
+        "current_authority_after_restart": "An actually valid local session/device/policy under the existing authentication contract; construction UNBOUND."
+      },
+      "actions": [
+        "Persist independent fixtures using actual production storage. Restart the same local Master/runtime and reopen through actual production composition.",
+        "Use current valid target-bound authority and independently verify that a revoked session does not become authority."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "Reads return the same durable stored F_L/F_N data and explicit profile/business revisions without creating any business effect.",
+        "No bearer/session validity or actor is fabricated to make restart pass. This read test does not claim OWN-06 reassignment/recovery completion."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-STORAGE",
+        "U-RUNTIME"
+      ]
+    },
+    {
+      "id": "MRR-028",
+      "name": "Provisioned local reads work without WAN or standby",
+      "status": "NOT_RUN",
+      "layers": [
+        "L3",
+        "L5"
+      ],
+      "sources": [
+        "C-03",
+        "C-09",
+        "O-ARCH-09",
+        "Q-N1",
+        "Q-N2",
+        "Q-SEC-02"
+      ],
+      "fixtures": [
+        "F_L",
+        "F_N",
+        "F_AUTH_CURRENT"
+      ],
+      "inputs": {
+        "profiles": [
+          "N1: WAN/central unavailable; LAN and current local Master healthy",
+          "N2: same plus no standby configured/reachable"
+        ],
+        "provisioning": "Existing legitimate synthetic local employee/device/policy data; no mock central or default administrator."
+      },
+      "actions": [
+        "Disable WAN/central availability in an isolated test environment. Use the actual same-device adapter and real LAN RPC on provisioned devices."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "Current exact local grants return the same F_L/F_N projection/profile/revision; current local denials stay denied.",
+        "No central permission recheck, cloud lease, new authority or standby acknowledgment is required by this local read. Central testing remains held."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-RUNTIME",
+        "U-STORAGE"
+      ]
+    },
+    {
+      "id": "MRR-029",
+      "name": "Production roster and stock-loan facade expose the same protected route",
+      "status": "NOT_RUN",
+      "layers": [
+        "L0",
+        "L3"
+      ],
+      "sources": [
+        "C-01",
+        "C-09",
+        "Q-LAYERS",
+        "Q-PLATFORMS",
+        "Q-SEC-01",
+        "Q-SEC-02"
+      ],
+      "fixtures": [
+        "F_L",
+        "F_N",
+        "F_A",
+        "F_BAD",
+        "F_AUTH_CURRENT"
+      ],
+      "inputs": {
+        "route": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "boundaries": [
+          "Actual current Master service read roster",
+          "Protected same-device local adapter",
+          "Actual P2pKit LAN RPC"
+        ],
+        "platform_roles": [
+          "Windows",
+          "macOS",
+          "Android",
+          "physical iPhone",
+          "physical iPad"
+        ]
+      },
+      "actions": [
+        "A separate reviewer verifies actual production composition installs this handler through the same stock-loan facade used by the old retail reads.",
+        "Invoke the registered route through actual protected adapter/RPC with present, absent, invalid and denied fixtures; compare only independently frozen oracles."
+      ],
+      "assertions_and_exact_expected_outcomes": [
+        "The actual distinct v1 route is installed, reaches actual stored retail sources through the required facade, and enforces actual current Master authority.",
+        "Each boundary satisfies the same frozen present/profile, zero-authorized-absence, fail-closed and business-zero-delta assertions.",
+        "Controlled handler doubles, in-memory repositories, a custom ad-hoc roster or local loopback stand-ins cannot satisfy this production requirement. Unavailable platform/dependency/provisioning facts remain unverified."
+      ],
+      "global_oracles": [
+        "B0: business-state delta is zero",
+        "P0: no fabricated history, eligibility, recipient or money authority"
+      ],
+      "unbound_before_full_execution": [
+        "U-AUTH",
+        "U-STORAGE",
+        "U-RUNTIME",
+        "U-CODEC"
+      ]
+    }
+  ]
+}

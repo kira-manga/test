@@ -1,0 +1,591 @@
+{
+  "design_version": "0.1.0-candidate",
+  "design_state": "UNFROZEN",
+  "execution_state": "NOT_RUN",
+  "fixture_kind": "synthetic_business_labels_not_production_dto_or_trust_format",
+  "reset_rule": "Each case and amount/scope/fault variant starts independently unless that case explicitly preserves a prior committed result.",
+  "scalar_rules": {
+    "currency": "EGP",
+    "money": "integer minor-unit decimal strings; 100 minor units per EGP",
+    "revision": "bounded nonnegative 64-bit decimal strings; ordered revision/dependencies, never wall time",
+    "quantity": "exact decimal base-unit strings; these stocked fixtures use whole units",
+    "unit_cost": "exact decimal EGP strings, not floating point",
+    "ids": "fixed synthetic canonical lower-case UUIDs; map labels through the qualified public boundary"
+  },
+  "synthetic_domain_and_operation_ids": {
+    "ORG-1": "214f570c-178f-4f55-904b-11c7c07489f6",
+    "COMPANY-A": "d74b0196-c28a-4078-8484-037e1a6a1963",
+    "COMPANY-B": "b608ed01-4d18-4fbf-945b-e85451460e2a",
+    "BR-A1": "ef4ccd6c-ae9c-497b-88d0-1852158d3d17",
+    "BR-A2": "a25daf89-accb-4ee4-9c7c-73da4fc91d21",
+    "BR-B1": "bbd899bc-776a-45ba-bedd-a1606374ad6b",
+    "WH-A1": "9c0a9b6f-365b-412e-8070-7a85608776c4",
+    "SKU-A1": "bec10405-855a-4495-81a4-72136ac7c27d",
+    "SKU-A2": "ee2c0897-b39b-4730-bb8a-6011a420303f",
+    "SKU-B1": "4dea9197-7851-4bdb-9fa9-7a8c859ffd3d",
+    "SUP-A1": "d72e9638-7820-441a-97bf-6bd5da295f9e",
+    "SUP-A2": "353ce705-8fd0-4324-80f3-12ccc5521ffb",
+    "SUP-B1": "323a2c5f-84d4-46f4-b2de-026f41befdfa",
+    "CAT-A1": "76ba57ad-83bf-4589-a993-199ddd13522b",
+    "CAT-A2": "c396f26a-4a41-4701-a932-1beacd1b0be6",
+    "CAT-B1": "95c431a5-65a4-4e92-8173-bcffb905d672",
+    "HEAD-A": "8e017bd7-9504-4da8-80e4-c270f25bff0b",
+    "HEAD-B": "89606e6b-0306-4e79-8ad3-d77396ce8201",
+    "REQUESTER-A1": "04295370-7add-4c3b-b24d-b3303ee810a3",
+    "APPROVER-A1": "3b4fd9b1-95ac-4509-8770-abfbf7a99c16",
+    "APPROVER-A2": "492ba7b6-6d90-4db6-96cb-baedb725c948",
+    "APPROVER-ALT-A1": "bb911893-982e-4cce-9698-2bcdb2eb6327",
+    "REVIEWER-A1": "cedc642b-de5c-4ee3-88c9-74275c3c82b2",
+    "BRANCH-ADMIN-A1": "cca4ad26-6136-43ef-8443-e6a2de750804",
+    "RECOVERY-SUPERVISOR-A1": "de98f299-5342-48f7-b6f6-d7f21f291ac5",
+    "SELF-A1": "3ff94e17-b120-4d31-81c0-7f63dd2ca375",
+    "DEVICE-MASTER-A1": "43688a1d-f6fe-4427-9e2f-e52ac5d6a74d",
+    "DEVICE-CLIENT-A1": "935202db-1d18-466e-b605-5c6e63883197",
+    "DEVICE-CLIENT-A2": "416db635-fe21-4862-9be1-e7a309104c8a",
+    "DEVICE-UNADMITTED": "1d159469-f558-4530-a6bb-c50d601c002c",
+    "POL-11": "4c239fdc-796b-4213-9b5f-56f66a9c5aa2",
+    "POL-12-LIMIT": "8ae856f7-9d74-4a56-9a94-a4ea4d1a6860",
+    "POL-12-REVOKE": "8a6990c2-72ba-4910-a10f-70287dcd32a4",
+    "POL-12-SCOPE": "4e71db59-0d67-49f3-bf33-eb801641a41b",
+    "POL-12-ATOMIC": "1cdd0966-a40b-49ec-b241-b563a818322d",
+    "POL-12-MISSING": "d2f48867-4670-4366-943f-f65f0a0e2953",
+    "POL-12-NONE": "e4f5db01-36ce-4a34-bb18-55b6bbf578b8",
+    "POL-12-CENTRAL-REQUIRED": "3ab5e61c-4cb7-4001-989e-c6c7d290c2d9",
+    "POL-13-LIMIT": "2f8d7681-59b2-46f0-9288-a65b47fee534",
+    "POL-10-STALE": "69b1f676-915a-41b0-825b-d58e2121272f",
+    "ALLOCATION-A1": "d9fc903c-a227-4355-bd25-c216b0f3f10d",
+    "ALLOCATION-A2": "207e5fd3-9eb7-476f-9a34-e48d4f768f38",
+    "REQ-99999": "b6e5808c-ef5f-4e10-8a7c-7b041c1a7e86",
+    "REQ-100000": "fc9b9e37-1b29-47ed-894a-4960919d2220",
+    "REQ-100001": "0f15e400-abd2-45f1-a291-79395c1518b9",
+    "REQ-800": "de9b7e18-e413-4932-a28f-b6e31ab976e6",
+    "REQ-600": "8e9f890b-e704-45b4-8c22-a1bfed1506d1",
+    "REQ-SCOPE-500": "d79e7fc9-30bf-4137-9e76-56194b95a0d1",
+    "REQ-NONE-999900": "c7ee6e22-5ab5-4d79-b4ad-f2064f7a422b",
+    "APPROVAL-600": "b21c7142-caf8-4bd0-b3a0-ed7078932d7d",
+    "OP-ACT-001": "f24700c6-a96c-4dbb-9005-3e8fbc37024e",
+    "OP-ACT-002": "348a8673-bf93-4b05-82d1-d2ea274f8276",
+    "OP-PUR-001": "38946b5e-f12c-49b7-8d55-24e063051914",
+    "OP-PUR-002": "e68b34c5-6051-426e-83d5-2fc8a41f7c67",
+    "OP-RECOVERY-001": "2ae1aed4-0291-424d-8b5c-323a245a4181",
+    "WH-A2": "91134527-3aac-4fb3-84aa-520c0164a71f",
+    "REQUESTER-A2": "36e9d118-af1e-490c-9805-8346c6a9f977",
+    "DEVICE-MASTER-A2": "4d65050b-9456-4b21-88af-b3ccfa674410",
+    "REQ-A2-800": "3d961646-1734-46ae-b56b-6a67e6ed477c",
+    "REQ-800-FRESH": "cf4cbb71-c1a2-43cd-bf70-4e43efb4b6da",
+    "REQ-400": "911b25e3-6e06-4258-a8ae-94ea63721be7",
+    "POL-13-CATCHUP": "0adb45e1-d01b-495e-aacb-dc958704bb60",
+    "POL-12-INTERMEDIATE": "e0dbbd29-486f-4839-8293-3864b01c0e65",
+    "ORG-OTHER": "4166fabe-9910-447b-ba4b-94629023dd58",
+    "REQUESTER-B1": "903a6fae-8570-459e-9ce6-07945838a678",
+    "APPROVER-B1": "dbd6b814-97f3-4b84-bafe-162c95a724a3",
+    "POL-B11": "90ca585d-822b-494b-9ac4-2a189691b4a1",
+    "WH-B1": "443044e4-fc71-4878-8636-de2fdfc19cc8",
+    "REQ-B1-600": "4fc0f6b6-ca7d-4f66-b0b6-a3e919ee06c5"
+  },
+  "structure": {
+    "ORG-1": {
+      "companies": [
+        "COMPANY-A",
+        "COMPANY-B"
+      ]
+    },
+    "COMPANY-A": {
+      "activity": "clothing",
+      "branches": [
+        "BR-A1",
+        "BR-A2"
+      ],
+      "suppliers": [
+        "SUP-A1",
+        "SUP-A2"
+      ],
+      "categories": [
+        "CAT-A1",
+        "CAT-A2"
+      ]
+    },
+    "COMPANY-B": {
+      "activity": "restaurant",
+      "branches": [
+        "BR-B1"
+      ],
+      "suppliers": [
+        "SUP-B1"
+      ],
+      "categories": [
+        "CAT-B1"
+      ]
+    },
+    "SKU-A1": {
+      "company": "COMPANY-A",
+      "category": "CAT-A1",
+      "base_unit": "unit",
+      "can_purchase": true
+    },
+    "SKU-A2": {
+      "company": "COMPANY-A",
+      "category": "CAT-A2",
+      "base_unit": "unit",
+      "can_purchase": true
+    },
+    "SKU-B1": {
+      "company": "COMPANY-B",
+      "category": "CAT-B1",
+      "base_unit": "unit",
+      "can_purchase": true
+    },
+    "ORG-OTHER": {
+      "companies": [],
+      "use": "Valid unrelated organization identity; COMPANY-A must still resolve to ORG-1."
+    }
+  },
+  "qualification_prerequisites": {
+    "local_branch": "Already provisioned BR-A1 with a persisted active master assignment, admitted devices, local accounts and usable authentication. No cloud lease or optional standby is required.",
+    "application_actor": "Use the qualified current application boundary under C01/C02. Do not assume a branch employee or central human credential is a master-service identity.",
+    "company_origin": "Qualified authenticated COMPANY-A input; no proof bytes, keys, signature format or issuer implementation prescribed here.",
+    "components": "Logical purchasing-permissions and protected-report-grants components are both declared required for POL-12-ATOMIC. Bind exact manifest component/dependency/hash/schema representation under C01/C02.",
+    "report_data": "An approved REQ-800 fixture may expose original purchase unit cost EGP 200.00 and commitment EGP 800.00 to REVIEWER-A1 before revocation. Quantity-only reads cannot include these cost fields.",
+    "session_values": "Use actual qualified local sessions, not copied literals. Never record bearer values in the design or evidence.",
+    "central": "Actual company publication/IAM/dashboard behavior is CENTRAL_HELD, not provided by a fake local central service.",
+    "authorized_observer": "Explicitly authorized scoped READ-CURRENT observer for policy/application/result/audit projections; not an invented unauthenticated diagnostic path.",
+    "stock_and_cash_fixture_cut": "Establish existing stock/cash with real qualified setup workflows and retain their original ledgers. Expected zero movement counts mean no new movements from the case, never a ledger-free stock balance."
+  },
+  "B0": {
+    "branch": "BR-A1",
+    "active_policy": "POL-11",
+    "active_revision": "11",
+    "stock": {
+      "sku": "SKU-A1",
+      "warehouse": "WH-A1",
+      "custody": "10",
+      "sellable": "10",
+      "reserved": "0"
+    },
+    "expected_drawer_cash_minor": "100000",
+    "supplier_payable_minor": "0",
+    "approved_purchase_commitments_minor": "0",
+    "receipt_count": 0,
+    "supplier_invoice_count": 0,
+    "supplier_settlement_count": 0,
+    "prepared_request_state": "PendingApproval",
+    "prepared_request_revision": "1",
+    "purchase_tax_minor": "0",
+    "purchase_discount_minor": "0",
+    "freight_minor": "0",
+    "no_received_goods_or_actual_payment_in_any_approval_case": true,
+    "new_stock_movement_count": 0,
+    "new_cash_movement_count": 0,
+    "movement_count_scope": "New effects after the qualified fixture cut; retain actual prior setup/opening ledger records."
+  },
+  "accounts": {
+    "HEAD-A": {
+      "context": "central_company_administration",
+      "company": "COMPANY-A",
+      "can_publish_company_policy": true,
+      "central_execution": "CENTRAL_HELD"
+    },
+    "HEAD-B": {
+      "context": "central_company_administration",
+      "company": "COMPANY-B",
+      "can_publish_company_policy": true,
+      "central_execution": "CENTRAL_HELD"
+    },
+    "REQUESTER-A1": {
+      "branch": "BR-A1",
+      "can_request_purchase": true,
+      "can_approve_purchase": false
+    },
+    "APPROVER-A1": {
+      "branch": "BR-A1",
+      "can_approve_purchase_under_POL_11": true
+    },
+    "APPROVER-A2": {
+      "branch": "BR-A2",
+      "separate_account_from_APPROVER_A1": true
+    },
+    "APPROVER-ALT-A1": {
+      "branch": "BR-A1",
+      "use": "explicitly provisioned current bounded approver when required by a case"
+    },
+    "REVIEWER-A1": {
+      "branch": "BR-A1",
+      "quantity_read": true,
+      "purchase_cost_read_under_POL_11": true,
+      "cost_subscription_under_POL_11": true,
+      "export": false
+    },
+    "BRANCH-ADMIN-A1": {
+      "branch": "BR-A1",
+      "delegation": "stricter local purchasing limits only; no company publication, self-elevation or other branch administration"
+    },
+    "RECOVERY-SUPERVISOR-A1": {
+      "branch": "BR-A1",
+      "grant": "explicit scoped recovery/read of the original operation and protected purchase result, with audit; no change to original actor"
+    },
+    "SELF-A1": {
+      "branch": "BR-A1",
+      "case_specific_named_exception": "purchase approval of own request only, at most EGP 200.00; no policy administration or other approval action"
+    },
+    "REQUESTER-A2": {
+      "branch": "BR-A2",
+      "can_request_purchase": true,
+      "can_approve_purchase": false,
+      "separate_branch_local_identity": true
+    },
+    "REQUESTER-B1": {
+      "branch": "BR-B1",
+      "company": "COMPANY-B",
+      "can_request_purchase": true
+    },
+    "APPROVER-B1": {
+      "branch": "BR-B1",
+      "company": "COMPANY-B",
+      "use": "Qualified foreign-tenant fixture only; no COMPANY-A permission."
+    }
+  },
+  "policies": {
+    "POL-11": {
+      "company": "COMPANY-A",
+      "target_branches": [
+        "BR-A1",
+        "BR-A2"
+      ],
+      "revision": "11",
+      "amount_ceiling_minor": "100000",
+      "authorized_purchase_approvers": [
+        "APPROVER-A1",
+        "APPROVER-A2"
+      ],
+      "allowed_suppliers": [
+        "SUP-A1"
+      ],
+      "allowed_categories": [
+        "CAT-A1"
+      ],
+      "requester_and_approver_distinct": true,
+      "cost_reader_and_subscriber": [
+        "REVIEWER-A1"
+      ],
+      "cost_exporters": [],
+      "branch_admin_may_set_stricter_limit_at_BR_A1": true
+    },
+    "POL-12-LIMIT": {
+      "inherits_business_scope_from": "POL-11",
+      "revision": "12",
+      "amount_ceiling_minor": "60000",
+      "required_predecessor_revision": "11"
+    },
+    "POL-12-REVOKE": {
+      "inherits_business_scope_from": "POL-11",
+      "revision": "12",
+      "remove_purchase_approve_from": [
+        "APPROVER-A1"
+      ],
+      "remove_cost_read_and_subscribe_from": [
+        "REVIEWER-A1"
+      ],
+      "retain_quantity_read_for": [
+        "REVIEWER-A1"
+      ],
+      "required_predecessor_revision": "11"
+    },
+    "POL-12-SCOPE": {
+      "inherits_business_scope_from": "POL-11",
+      "revision": "12",
+      "allowed_suppliers": [
+        "SUP-A2"
+      ],
+      "allowed_categories": [
+        "CAT-A2"
+      ],
+      "required_predecessor_revision": "11"
+    },
+    "POL-12-ATOMIC": {
+      "inherits_business_scope_from": "POL-11",
+      "revision": "12",
+      "amount_ceiling_minor": "60000",
+      "remove_cost_read_and_subscribe_from": [
+        "REVIEWER-A1"
+      ],
+      "retain_quantity_read_for": [
+        "REVIEWER-A1"
+      ],
+      "required_components": [
+        "purchasing-permissions",
+        "protected-report-grants"
+      ],
+      "required_predecessor_revision": "11"
+    },
+    "POL-12-MISSING": {
+      "inherits_business_scope_from": "POL-11",
+      "revision": "12",
+      "amount_ceiling_selection": "missing",
+      "no_monetary_ceiling_explicitly_selected": false
+    },
+    "POL-12-NONE": {
+      "inherits_business_scope_from": "POL-11",
+      "revision": "12",
+      "no_monetary_ceiling_explicitly_selected_by_authorized_company_head": true
+    },
+    "POL-12-CENTRAL-REQUIRED": {
+      "inherits_business_scope_from": "POL-11",
+      "revision": "12",
+      "central_approval_required_for_fixture_request": true,
+      "central_approval_arrived": false
+    },
+    "POL-13-LIMIT": {
+      "inherits_business_scope_from": "POL-12-LIMIT",
+      "revision": "13",
+      "amount_ceiling_minor": "40000",
+      "required_predecessor_revision": "12"
+    },
+    "POL-10-STALE": {
+      "inherits_business_scope_from": "POL-11",
+      "revision": "10",
+      "never_previously_applied_in_case": true,
+      "use": "new stale delivery after revision 12; cannot roll back active policy"
+    },
+    "POL-12-INTERMEDIATE": {
+      "inherits_business_scope_from": "POL-11",
+      "revision": "12",
+      "delivered_to_branch_before_offline": false,
+      "validity_ended_before_reconnection": "Logical precondition requiring C07 to define business/proof meaning and trusted evaluation; no scalar timestamp, duration, signature or validity format prescribed."
+    },
+    "POL-13-CATCHUP": {
+      "company": "COMPANY-A",
+      "target_branches": [
+        "BR-A1"
+      ],
+      "revision": "13",
+      "amount_ceiling_minor": "40000",
+      "allowed_suppliers": [
+        "SUP-A1"
+      ],
+      "allowed_categories": [
+        "CAT-A1"
+      ],
+      "authorized_purchase_approver": "APPROVER-A1",
+      "cost_read_and_subscribe_removed_from": [
+        "REVIEWER-A1"
+      ],
+      "quantity_read_retained": true,
+      "completeness_and_origin": "Newer complete authenticated business snapshot under C01/C02; full/incremental predecessor acceptability remains unresolved under C07.",
+      "exact_skip_or_chain_dependencies": "UNRESOLVED_C07"
+    },
+    "POL-B11": {
+      "company": "COMPANY-B",
+      "target_branches": [
+        "BR-B1"
+      ],
+      "revision": "11",
+      "qualified_foreign_tenant_fixture": true,
+      "no_company_A_authority": true
+    }
+  },
+  "branch_allocations": {
+    "ALLOCATION-A1": {
+      "company": "COMPANY-A",
+      "branch": "BR-A1",
+      "fixed_quantity": "3",
+      "fixed_spend_ceiling_minor": "60000",
+      "remaining_quantity": "3",
+      "remaining_spend_minor": "60000",
+      "other_branch_release_acknowledged": false
+    },
+    "ALLOCATION-A2": {
+      "company": "COMPANY-A",
+      "branch": "BR-A2",
+      "fixed_quantity": "2",
+      "fixed_spend_ceiling_minor": "40000",
+      "remaining_quantity": "2",
+      "remaining_spend_minor": "40000",
+      "release_to_BR_A1_acknowledged": false
+    }
+  },
+  "requests": {
+    "REQ-99999": {
+      "supplier": "SUP-A1",
+      "sku": "SKU-A1",
+      "quantity": "1",
+      "unit_cost_egp": "999.99",
+      "total_minor": "99999"
+    },
+    "REQ-100000": {
+      "supplier": "SUP-A1",
+      "sku": "SKU-A1",
+      "quantity": "1",
+      "unit_cost_egp": "1000.00",
+      "total_minor": "100000"
+    },
+    "REQ-100001": {
+      "supplier": "SUP-A1",
+      "sku": "SKU-A1",
+      "quantity": "1",
+      "unit_cost_egp": "1000.01",
+      "total_minor": "100001"
+    },
+    "REQ-800": {
+      "supplier": "SUP-A1",
+      "sku": "SKU-A1",
+      "quantity": "4",
+      "unit_cost_egp": "200.00",
+      "total_minor": "80000"
+    },
+    "REQ-600": {
+      "supplier": "SUP-A1",
+      "sku": "SKU-A1",
+      "quantity": "3",
+      "unit_cost_egp": "200.00",
+      "total_minor": "60000"
+    },
+    "REQ-SCOPE-500": {
+      "supplier": "SUP-A2",
+      "sku": "SKU-A2",
+      "quantity": "1",
+      "unit_cost_egp": "500.00",
+      "total_minor": "50000"
+    },
+    "REQ-NONE-999900": {
+      "supplier": "SUP-A1",
+      "sku": "SKU-A1",
+      "quantity": "1",
+      "unit_cost_egp": "9999.00",
+      "total_minor": "999900"
+    },
+    "REQ-A2-800": {
+      "supplier": "SUP-A1",
+      "sku": "SKU-A1",
+      "quantity": "4",
+      "unit_cost_egp": "200.00",
+      "total_minor": "80000",
+      "branch": "BR-A2",
+      "requester": "REQUESTER-A2"
+    },
+    "REQ-800-FRESH": {
+      "supplier": "SUP-A1",
+      "sku": "SKU-A1",
+      "quantity": "4",
+      "unit_cost_egp": "200.00",
+      "total_minor": "80000",
+      "state": "PendingApproval",
+      "revision": "1",
+      "purpose": "Fresh actionable request separate from an already Approved REQ-800 used for protected report/history observations."
+    },
+    "REQ-400": {
+      "supplier": "SUP-A1",
+      "sku": "SKU-A1",
+      "quantity": "2",
+      "unit_cost_egp": "200.00",
+      "total_minor": "40000"
+    },
+    "REQ-B1-600": {
+      "company": "COMPANY-B",
+      "branch": "BR-B1",
+      "requester": "REQUESTER-B1",
+      "supplier": "SUP-B1",
+      "sku": "SKU-B1",
+      "quantity": "3",
+      "unit_cost_egp": "200.00",
+      "total_minor": "60000",
+      "state": "PendingApproval",
+      "revision": "1"
+    }
+  },
+  "request_defaults": {
+    "company": "COMPANY-A",
+    "branch": "BR-A1",
+    "requester": "REQUESTER-A1",
+    "state": "PendingApproval",
+    "revision": "1",
+    "reason": "synthetic replenishment",
+    "tax_minor": "0",
+    "discount_minor": "0",
+    "freight_minor": "0"
+  },
+  "APPROVAL-600": {
+    "requester": "REQUESTER-A1",
+    "approver": "APPROVER-A1",
+    "company": "COMPANY-A",
+    "branch": "BR-A1",
+    "action": "qualified guarded purchasing action",
+    "document": "REQ-600",
+    "document_revision": "1",
+    "quantity": "3",
+    "amount_minor": "60000",
+    "reason": "synthetic replenishment",
+    "policy_revision_when_granted": "11",
+    "state": "unconsumed",
+    "proof": "qualified public approval binding; no invented proof format"
+  },
+  "fault_schedules": {
+    "before_activation_commit": "Fault after validation/staging or a meaningful activation write, before durable commit; restart from a fresh process.",
+    "after_activation_commit_before_response": "Durable activation commits; response is lost; restart and recover the original operation.",
+    "before_purchase_commit": "Fault after a meaningful purchasing write, before durable command commit; restart and retry same original operation.",
+    "after_purchase_commit_before_response": "Approved commitment/result/audit/outbox commit; response is lost; preserve original actor and operation through policy activation/restart.",
+    "lost_application_ACK": "Local application/result outbox commits; delivery or ACK is lost; retransmit the same logical outcome. Actual central ACK verification stays CENTRAL_HELD.",
+    "approval_before_activation": "Approve EGP 800.00 durably under revision 11, then activate the EGP 600.00 ceiling at revision 12.",
+    "activation_before_approval": "Activate revision 12 durably, then submit the fresh EGP 800.00 approval command originally prepared under revision 11.",
+    "client_partition": "Retain unsent/unknown client operation under its original actor; master serves other admitted clients and activates policy; reconnect with current admission/session checks."
+  },
+  "independent_calculations": [
+    "1 \u00d7 999.99 EGP = 99,999 minor units; below 100,000.",
+    "1 \u00d7 1,000.00 EGP = 100,000 minor units; exactly equal to the authorized ceiling.",
+    "1 \u00d7 1,000.01 EGP = 100,001 minor units; exceeds that ceiling by one minor unit.",
+    "4 \u00d7 200.00 EGP = 80,000 minor units; within revision 11 ceiling 100,000 but exceeds revision 12 ceiling 60,000 by 20,000.",
+    "3 \u00d7 200.00 EGP = 60,000 minor units; exactly at the revision 12 ceiling and BR-A1 allocation.",
+    "Local stricter EGP 700.00 = 70,000 minor units; 80,000 exceeds it and 60,000 remains within it.",
+    "A PO approval is a commitment only: expected stock, payable and actual cash deltas are all zero.",
+    "2 \u00d7 200.00 EGP = 40,000 minor units; exactly at the conditional revision-13 catch-up ceiling."
+  ],
+  "B0-A2": {
+    "branch": "BR-A2",
+    "active_policy": "POL-11",
+    "active_revision": "11",
+    "stock": {
+      "sku": "SKU-A1",
+      "warehouse": "WH-A2",
+      "custody": "10",
+      "sellable": "10",
+      "reserved": "0"
+    },
+    "expected_drawer_cash_minor": "100000",
+    "supplier_payable_minor": "0",
+    "approved_purchase_commitments_minor": "0",
+    "receipt_count": 0,
+    "supplier_invoice_count": 0,
+    "supplier_settlement_count": 0,
+    "prepared_request_state": "PendingApproval",
+    "prepared_request_revision": "1",
+    "purchase_tax_minor": "0",
+    "purchase_discount_minor": "0",
+    "freight_minor": "0",
+    "no_received_goods_or_actual_payment_in_any_approval_case": true,
+    "requester": "REQUESTER-A2",
+    "approver": "APPROVER-A2",
+    "independent_database_and_operation_scope": true,
+    "new_stock_movement_count": 0,
+    "new_cash_movement_count": 0,
+    "movement_count_scope": "New effects after the qualified fixture cut; retain actual prior setup/opening ledger records."
+  },
+  "export_revocation_variant": {
+    "reset": "Independent from base POL-11/POL-12-REVOKE fixture; qualify its exact released grants under C01/C04.",
+    "before_activation": {
+      "additional_cost_export_grant_to": "REVIEWER-A1"
+    },
+    "after_activation": {
+      "remove_cost_export_grant_from": "REVIEWER-A1"
+    },
+    "expected": "One authorized preactivation export; fresh exports denied after activation; already delivered file is not made remotely unreadable."
+  },
+  "CATCHUP-11-12-13": {
+    "old_active": "POL-11",
+    "old_configuration_still_valid": true,
+    "offline_intermediate": "POL-12-INTERMEDIATE",
+    "newer": "POL-13-CATCHUP",
+    "edge": "Branch missed multiple releases; intermediate validity ended before reconnect.",
+    "final_acceptance_oracle": "UNRESOLVED_C07; ordered atomic authenticated activation and preservation of old valid state are required; do not guess skip/chain semantics.",
+    "newer_eligible_control": "REQ-400",
+    "newer_over_limit_control": "REQ-800-FRESH"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "status": "FROZEN_BEFORE_CORRECTED_EXECUTION",
+  "correction": "Restore exact predecessor profile inputs; assertions and expected values unchanged.",
+  "bindings": [
+    {
+      "case": "RO-S-01",
+      "predecessor_commit": "ee1b2281f3392f1fe775ad9f7d0c6bd37045c401",
+      "test_path": "apps/pos/adapters/catalog-store/src/commonTest/kotlin/com/ukkera/pos/catalog/store/independent/retailorderrpcworkflowv1/RetailOrderRpcSkuSelectorSupportingTest.kt",
+      "predecessor_test_sha256": "4f0d119f9467dd0f3ff089faf8c60d564fc77e3eba69eb567dd45d8427ec6091",
+      "precorrection_test_sha256": "4f0d119f9467dd0f3ff089faf8c60d564fc77e3eba69eb567dd45d8427ec6091",
+      "predecessor_enum_sha256": "4c1e57320b242399930cf651b4d8064d502e14916cee63ca58abadde8619daee",
+      "predecessor_enum_declaration": "enum class LocalMasterRpcWorkflowProfile { SUPPLIERS, WAREHOUSES, REPORTS, STOCK_TRANSFERS, KITCHEN, RETAIL_ORDERS }",
+      "predecessor_inventory": [
+        "SUPPLIERS",
+        "WAREHOUSES",
+        "REPORTS",
+        "STOCK_TRANSFERS",
+        "KITCHEN",
+        "RETAIL_ORDERS"
+      ],
+      "immutable_case_path": "qa/pos/designs/retail-order-rpc-workflow/cases.md",
+      "immutable_case_sha256": "2e3065dba2ec85adacaab5699eba8db8f79b19576edc204c1e278e020cefd524"
+    },
+    {
+      "case": "FCP3-009",
+      "predecessor_commit": "0df3e184cd55c7bb7405b4e4f5b419af7c461bcd",
+      "test_path": "apps/pos/adapters/catalog-store/src/commonTest/kotlin/com/ukkera/pos/catalog/store/independent/foodcurrentpayablev3/FoodCurrentPayableV3RegistrySlicesTest.kt",
+      "predecessor_test_sha256": "38d266e9e38dc57a1a85adf55c4d4f112a3a2d160583baf73b887bc9bffb6789",
+      "precorrection_test_sha256": "38d266e9e38dc57a1a85adf55c4d4f112a3a2d160583baf73b887bc9bffb6789",
+      "predecessor_enum_sha256": "a540b1838f768c6c7540858bc907b201f0233df336281addef3e30c1a3f3fa38",
+      "predecessor_enum_declaration": "enum class LocalMasterRpcWorkflowProfile {\n    SUPPLIERS, WAREHOUSES, REPORTS, STOCK_TRANSFERS, KITCHEN, RETAIL_ORDERS, PAYMENT_CORRECTIONS, CUSTOMER_RECEIPTS, FOOD_CHECKS, FOOD_TABLE_ASSIGNMENTS,\n    INVOICE_CAPTURE,\n    INVOICE_MATCHING,\n}",
+      "predecessor_inventory": [
+        "SUPPLIERS",
+        "WAREHOUSES",
+        "REPORTS",
+        "STOCK_TRANSFERS",
+        "KITCHEN",
+        "RETAIL_ORDERS",
+        "PAYMENT_CORRECTIONS",
+        "CUSTOMER_RECEIPTS",
+        "FOOD_CHECKS",
+        "FOOD_TABLE_ASSIGNMENTS",
+        "INVOICE_CAPTURE",
+        "INVOICE_MATCHING"
+      ],
+      "immutable_case_path": "qa/pos/designs/food-current-payable-v3/cases.md",
+      "immutable_case_sha256": "e976b254323a7f26e9bc0557b6017322b7f773e5d4d9de2116845acb0e567a3e"
+    }
+  ]
+}

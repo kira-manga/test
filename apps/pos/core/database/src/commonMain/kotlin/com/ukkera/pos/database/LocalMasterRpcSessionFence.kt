@@ -181,6 +181,9 @@ internal class LocalMasterRpcSessionFence {
         // Inert, immutable expected result binding, staged BEFORE fresh principal work.
         // It selects denial only; it never authenticates or grants a business resource.
         val resultCandidate: LocalMasterRpcSessionIdentity? = null,
+        // Denial-only resource identity staged BEFORE a fresh protected principal read.
+        // identity stays null until completion, so this cannot serve a resource.
+        val resourceCandidate: LocalMasterRpcSessionIdentity? = null,
         val active: MutableStateFlow<Boolean> = MutableStateFlow(true),
     )
     private val sessions = mutableListOf<Entry>()
@@ -241,22 +244,86 @@ internal class LocalMasterRpcSessionFence {
         resourceDisclosure: Boolean,
     ): Boolean {
         currentCoroutineContext().ensureActive()
-        if (!session.isActive || identity.purpose != AuthenticationPurpose.INTERACTIVE ||
-            session.principal != identity.actorId.value || session.sessionId != identity.sessionId.value) return false
+        val sdkActive = session.isActive
+        if (!sdkActive || identity.purpose != AuthenticationPurpose.INTERACTIVE ||
+            session.principal != identity.actorId.value || session.sessionId != identity.sessionId.value) {
+            reportLocalMasterRpcReadFailure(if (!sdkActive)
+                LocalMasterRpcReadStage.RESOURCE_SDK_INACTIVE else LocalMasterRpcReadStage.RESOURCE_IDENTITY_CONFLICT, null)
+            return false
+        }
+        var refusal: LocalMasterRpcReadStage? = null
         val retained = gate.withLock {
-            if (denied.value || origin.value !== token || !observed.matches(this, token, epoch)) false
+            if (denied.value || origin.value !== token) {
+                refusal = LocalMasterRpcReadStage.RESOURCE_REGISTRATION_DENIED
+                false
+            } else if (!observed.matches(this, token, epoch)) {
+                refusal = LocalMasterRpcReadStage.RESOURCE_EPOCH_CHANGED
+                false
+            }
             else {
                 val existing = sessions.firstOrNull { it.session === session }
                 when {
                     existing != null -> existing.exchangeDevice == null && existing.identity == identity &&
-                        existing.resourceDisclosure == resourceDisclosure && existing.active.value
-                    sessions.size >= MAXIMUM_SESSIONS -> false
+                        existing.resourceDisclosure == resourceDisclosure && existing.active.value.also { active ->
+                            if (!active) refusal = LocalMasterRpcReadStage.RESOURCE_IDENTITY_CONFLICT
+                        }
+                    sessions.size >= MAXIMUM_SESSIONS -> {
+                        refusal = LocalMasterRpcReadStage.RESOURCE_CENSUS_FULL
+                        false
+                    }
                     else -> { sessions.add(Entry(session, identity, resourceDisclosure = resourceDisclosure)); true }
                 }
             }
         }
+        if (!retained) reportLocalMasterRpcReadFailure(
+            refusal ?: LocalMasterRpcReadStage.RESOURCE_IDENTITY_CONFLICT, null)
         currentCoroutineContext().ensureActive()
-        return retained && session.isActive
+        return retained && session.isActive.also { active ->
+            if (!active) reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.RESOURCE_SDK_INACTIVE, null)
+        }
+    }
+
+    /** Stage an exact SDK object for selective denial, never for disclosure. The registry
+     * must freshly verify its principal AFTER this call and before completing it. */
+    internal suspend fun prepareResourceApplicationSession(token: Any, session: RpcApplicationSession,
+        candidate: LocalMasterRpcSessionIdentity): Boolean {
+        currentCoroutineContext().ensureActive()
+        if (!session.isActive || candidate.purpose != AuthenticationPurpose.INTERACTIVE ||
+            session.principal != candidate.actorId.value || session.sessionId != candidate.sessionId.value) return false
+        val prepared = gate.withLock {
+            if (denied.value || origin.value !== token) false else {
+                val existing = sessions.firstOrNull { it.session === session }
+                when {
+                    existing != null -> existing.active.value && existing.resourceDisclosure &&
+                        existing.exchangeDevice == null && existing.resourceCandidate == candidate && existing.identity == null
+                    sessions.size >= MAXIMUM_SESSIONS -> false
+                    else -> { sessions.add(Entry(session, null, resourceDisclosure = true, resourceCandidate = candidate)); true }
+                }
+            }
+        }
+        currentCoroutineContext().ensureActive()
+        return prepared && session.isActive && !denied.value
+    }
+
+    /** Complete only the staged identity after the registry's fresh protected read.
+     * An intervening relevant mutation irreversibly cuts the candidate; unrelated
+     * epoch changes cannot turn that fresh read into a false authentication refusal. */
+    internal suspend fun completeResourceApplicationSession(token: Any, session: RpcApplicationSession,
+        identity: LocalMasterRpcSessionIdentity): Boolean {
+        currentCoroutineContext().ensureActive()
+        if (!session.isActive || identity.purpose != AuthenticationPurpose.INTERACTIVE ||
+            session.principal != identity.actorId.value || session.sessionId != identity.sessionId.value) return false
+        val completed = gate.withLock {
+            val index = sessions.indexOfFirst { it.session === session }
+            if (denied.value || origin.value !== token || index < 0) false else {
+                val existing = sessions[index]
+                if (!existing.active.value || !existing.resourceDisclosure || existing.exchangeDevice != null ||
+                    existing.resourceCandidate != identity || existing.identity != null) false
+                else { sessions[index] = existing.copy(identity = identity); true }
+            }
+        }
+        currentCoroutineContext().ensureActive()
+        return completed && session.isActive && !denied.value
     }
 
     /** Exact existing resource entry only; a candidate or identity-only SDK scope cannot qualify. */
@@ -530,7 +597,8 @@ internal class LocalMasterRpcSessionFence {
                     it.pendingExchangeOrigin != null && invalidation !== LocalMasterRpcSessionInvalidation.None &&
                         invalidation !is LocalMasterRpcSessionInvalidation.Account &&
                         invalidation !is LocalMasterRpcSessionInvalidation.Policy ||
-                    it.resultCandidate?.let(invalidation::invalidatesResource) == true
+                    it.resultCandidate?.let(invalidation::invalidatesResource) == true ||
+                    it.resourceCandidate?.let(invalidation::invalidatesResource) == true
             }.map { it.session }
         }
         revokeCaptured(captured)

@@ -47,7 +47,7 @@ internal suspend fun returnReceiptWorkflow(access: GatewayAccess, query: LocalWo
         val portion = returnReceiptPortion(access, saleId, ref.id, expected) ?: return returnNotAvailable(query.workflow)
         return LocalWorkflowPage(query.workflow, listOf(LocalRecord(LocalRecordReference(LocalRecordKind.SALE, saleId),
             text("Original receipt", "الإيصال الأصلي")), returnReceiptLineRecord(saleId, expected, portion, selectable = false)),
-            listOfNotNull(returnIntakeForm(access, saleId, portion)), text(
+            listOfNotNull(returnIntakeForm(access, saleId, portion), depositCollectForm(access, saleId, portion.portionId)), text(
                 "The selected original units prefill the claim; enter the quantity actually claimed. Even exhausted entitlement does not erase intake. The master separately assesses remaining rights and original paid allocations.",
                 "تملأ الوحدات الأصلية المختارة بيانات المطالبة؛ أدخل الكمية المطالب بها فعليًا. استنفاد الاستحقاق لا يمحو تسجيل المطالبة. يقيّم الجهاز الرئيسي الحقوق المتبقية وتخصيصات الدفع الأصلية بشكل منفصل."))
     }
@@ -66,8 +66,10 @@ internal suspend fun returnReceiptWorkflow(access: GatewayAccess, query: LocalWo
     return LocalWorkflowPage(query.workflow, listOf(LocalRecord(LocalRecordReference(LocalRecordKind.SALE, id),
         text("Original return receipt projection", "بيانات إيصال المرتجع الأصلي"), values = listOf(
             recordValue(fieldLabel(LocalField.EXPECTED_ENTITLEMENT_REVISION), literal(receipt.entitlementRevision.value.toString()))), selectable = false)) +
-        receipt.lines.map { returnReceiptLineRecord(id, receipt.entitlementRevision, it) } + listOfNotNull(customerReceiptLink(access, id, documentary = true)),
-        listOfNotNull(returnIntakeForm(access, id)), text(
+        receipt.lines.map { returnReceiptLineRecord(id, receipt.entitlementRevision, it) } +
+        saleDepositsRecords(access, id) +
+        listOfNotNull(customerReceiptLink(access, id, documentary = true)),
+        listOfNotNull(returnIntakeForm(access, id), depositCollectForm(access, id)), text(
             "Only original portions and remaining entitlement are disclosed, not another cashier's private orders or stock costs. Original refundable value is for the full original portion, NOT a quote for the quantity now claimed. Select a portion to record its actual claim. ${readCut(reply).english}",
             "تُعرض الأجزاء الأصلية والاستحقاق المتبقي فقط، دون طلبات كاشير آخر الخاصة أو تكاليف المخزون. القيمة الأصلية القابلة للرد تخص كامل الجزء الأصلي، وليست تسعيرًا للكمية المطالب بها الآن. اختر جزءًا لتسجيل المطالبة الفعلية. ${readCut(reply).arabic}"),
         receipt.nextAfterPortionId?.let { returnPageCursor(prefix, receipt.entitlementRevision, it.value) })
@@ -114,7 +116,12 @@ internal suspend fun returnCaseFinance(access: GatewayAccess, query: LocalWorkfl
             recordValue(text("Refund still due", "مبلغ الرد الذي ما زال مستحقًا"), moneyText(value.due)),
             recordValue(text("Requested disposition — not a stock posting", "التصرف المطلوب — ليس ترحيل مخزون"), literal(value.requestedDisposition)),
             recordValue(text("Original tender obligations / attempts", "التزامات وسائل الدفع الأصلية / المحاولات"),
-                literal("${value.obligations.size} / ${value.attempts.size}"))), selectable = false)) + page, listOfNotNull(exchangeForm(access, value)), text(
+                literal("${value.obligations.size} / ${value.attempts.size}"))) + listOfNotNull(
+            value.stockDispositionStatus?.let { recordValue(text("Inspected stock disposition status", "حالة التصرف بالمخزون المفحوص"), returnStockStatusLabel(it)) },
+            value.stockPostedQuantity?.let { recordValue(text("Inspected stock posted quantity", "كمية المخزون المفحوص المرحلة"), quantityText(it)) },
+            value.stockRemainingQuantity?.let { recordValue(text("Inspected stock remaining quantity", "كمية المخزون المفحوص المتبقية"), quantityText(it)) },
+            value.completionStatus?.let { recordValue(text("Return completion status (stock + refund)", "حالة اكتمال المرتجع (المخزون + الرد)"), returnCompletionLabel(it)) },
+        ), selectable = false)) + page, listOfNotNull(exchangeForm(access, value)), text(
             "Acceptance is not payment or stock release. Unknown/pending attempts retain their original identities; do not create another payout. This read does not initiate a physical refund. ${readCut(reply).english}",
             "القبول ليس دفعًا أو إتاحة مخزون. تحتفظ المحاولات المعلقة أو غير المحسومة بمعرفاتها الأصلية؛ لا تنشئ صرفًا آخر. هذه القراءة لا تبدأ ردًا فعليًا. ${readCut(reply).arabic}"),
         if (offset + page.size < total) returnPageCursor(prefix, value.revision, (offset + page.size).toString()) else null)
@@ -138,3 +145,20 @@ private fun returnAttemptRecord(value: LocalRefundAttemptViewV1): LocalRecord = 
         value.cashSessionRevision?.let { add(recordValue(fieldLabel(LocalField.EXPECTED_SESSION_REVISION), literal(it.value.toString()))) }
         value.activeRecordingProtocolVersion?.let { add(recordValue(text("Original observation protocol", "بروتوكول الإفادة الأصلي"), literal(it.toString()))) }
     }, selectable = false)
+
+internal fun returnStockStatusLabel(status: LocalReturnStockStatusV1): LocalText = when (status) {
+    LocalReturnStockStatusV1.PENDING -> text("Pending stock disposition", "التصرف بالمخزون قيد الانتظار")
+    LocalReturnStockStatusV1.PARTIALLY_POSTED -> text("Partially posted stock disposition", "رُحّل جزء من تصرف المخزون")
+    LocalReturnStockStatusV1.POSTED -> text("Stock disposition fully posted", "اكتمل ترحيل تصرف المخزون")
+}
+
+internal fun returnCompletionLabel(status: LocalReturnCompletionStatusV1): LocalText = when (status) {
+    LocalReturnCompletionStatusV1.PENDING_STOCK_AND_REFUND ->
+        text("Open — stock disposition and refund both pending", "مفتوح — التصرف بالمخزون ورد المبلغ كلاهما معلق")
+    LocalReturnCompletionStatusV1.STOCK_POSTED_REFUND_PENDING ->
+        text("Open — stock posted; refund payout still pending", "مفتوح — تم ترحيل المخزون؛ رد المبلغ ما زال معلقًا")
+    LocalReturnCompletionStatusV1.REFUND_SETTLED_STOCK_PENDING ->
+        text("Open — refund settled; stock disposition still pending", "مفتوح — تمت تسوية الرد؛ التصرف بالمخزون ما زال معلقًا")
+    LocalReturnCompletionStatusV1.COMPLETE ->
+        text("Complete — inspected stock disposition posted and refund settled", "مكتمل — تم ترحيل تصرف المخزون المفحوص وتسوية رد المبلغ")
+}

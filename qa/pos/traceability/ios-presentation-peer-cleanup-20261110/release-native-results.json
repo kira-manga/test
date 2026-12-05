@@ -1,0 +1,42 @@
+{
+  "run_id": 42861638887,
+  "run_url": "https://github.com/kira-manga/test/actions/runs/42861638887",
+  "artifact_id": 13787303446,
+  "artifact_name": "pos-ios-native-42861638887-1",
+  "metadata": {
+    "aux_snapshot_revision": "a606956de37c1da1064ee47d1995d6fa34bb1da8",
+    "build_simulator": "1",
+    "build_status": "success",
+    "device_archive": "unsigned-not-installable",
+    "device_archive_configuration": "Release",
+    "iphoneos_sdk": "26.5",
+    "iphonesimulator_sdk": "26.5",
+    "run_attempt": "1",
+    "run_id": "42861638887",
+    "simulator_device": "iPhone 17 Pro",
+    "simulator_runtime": "com.apple.CoreSimulator.SimRuntime.iOS-26-5",
+    "simulator_smoke": "passed",
+    "source_revision": "72af8eb1",
+    "workflow": "POS iOS native build (manual, auxiliary)",
+    "xcode_build": "17F113",
+    "xcode_version": "26.6"
+  },
+  "manifest_sha256": "1129af220cc36239ff04a7fb010e6ac355f591dc956aeebc31bae13c5e102072",
+  "verified_manifest_entries": 42,
+  "verified_checksum_entries": 43,
+  "result": "PASS_APPLE_LINK_PACKAGE_AND_SIMULATOR_STARTUP",
+  "source_revision_full": "72af8eb176535d0809595149370789061c479809",
+  "packages": [
+    {
+      "bytes": 25629603,
+      "path": "UkkeraPos-simulator.app.zip",
+      "sha256": "a810068ac07fca859597efee8ece7e025b763f2b396fec727c52e9bc7f009590"
+    },
+    {
+      "bytes": 27553121,
+      "path": "UkkeraPos-unsigned-device.xcarchive.zip",
+      "sha256": "c53266ef39738086dc39ce05d5d3f56bef9fa406f89b60f7258f89837a5de8ad"
+    }
+  ],
+  "limits": "Release archive is unsigned and cannot install on physical hardware. Simulator startup is bounded exact-PID evidence only. No Kotlin tests requested in this packaging run. Includes shutdown fix274c8346 and stock optimization72af8eb1, but predates foreground fix962bb3a8; final changed-source Debug run42867498835 remains queued."
+}

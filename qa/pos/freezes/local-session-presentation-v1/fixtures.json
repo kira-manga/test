@@ -1,0 +1,354 @@
+{
+  "packet": "local-session-presentation-v1",
+  "status": "DESIGNED / NOT FROZEN / NOT RUN",
+  "fixture_version": "LSP-FIXTURES-1",
+  "authority": "Synthetic required inputs, not installed accounts, credentials, trust, authority proofs, native fixtures or evidence.",
+  "provisioning_rules": [
+    "Use isolated, clearly identified local qualification data through supported public provisioning or an already approved qualification seed. No live accounts/data, copied secrets, raw private-registry edits or insecure default head/admin.",
+    "An enabled local employee credential, admitted device, current master and locally usable bounded approver/recovery delegation must actually exist before a run. A file label never grants them.",
+    "The central phase is held. Do not create a fake central endpoint, new remote registration or native availability proof to meet a precondition.",
+    "Each case/variant starts independently with a fresh recorded durable cut. When production allocates IDs, record the nonsecret symbol map from actual outputs; fixed amounts, ownership and equality expectations stay unchanged.",
+    "No real external charge/refund or printer action is authorized by this packet. External physical events are explicitly synthetic manual-attestation inputs."
+  ],
+  "source_refs": [
+    "OWNER-2",
+    "OWNER-TEST-SEPARATION",
+    "ACCEPTANCE-SETUP",
+    "QUALITY-FIXTURES",
+    "QUALITY-NETWORK",
+    "QUALITY-PLATFORMS",
+    "BLUEPRINT-IDS",
+    "BLUEPRINT-PENDING"
+  ],
+  "identity_symbols": {
+    "ORG-1": "Isolated organization containing clothing company COMPANY-1 and restaurant COMPANY-2.",
+    "ORG-2": "Unrelated isolated organization; no ORG-1 account grant crosses into it.",
+    "BRANCH-A": "Branch of COMPANY-1, with the current admitted local master MASTER-CURRENT.",
+    "BRANCH-B": "Other branch of COMPANY-1; separate local credentials, drawers, accounts and private orders.",
+    "BRANCH-R": "Branch of restaurant COMPANY-2; separate catalog/accounts/policies.",
+    "ACTOR-A": "Enabled BRANCH-A local cashier; owns ORDER-A and DRAWER-A. Explicit report-cost, catalog-publication and action-request grants are seeded only in cases requiring them; no default permission is inferred.",
+    "ACTOR-B": "Different enabled BRANCH-A cashier; owns ORDER-B and DRAWER-B. No ordinary access to A private orders, costs or recovery evidence.",
+    "ACTOR-A-B": "Same human as A, separate enabled BRANCH-B local account/credential with its own explicitly assigned permissions; display-name equality is not identity equality.",
+    "ACTOR-A-R": "Same human, separately enabled account in BRANCH-R/COMPANY-2; no COMPANY-1 grant follows it.",
+    "HEAD-H": "Required separately authenticated, previously provisioned local company head signing proof for local company catalog publication. It is not a central session, branch cashier replacement or fabricated native proof.",
+    "LOCAL-DELEGATE": "Named local account with already usable company-bounded delegation for the tested policy/account change only.",
+    "SUPERVISOR-S": "Account with an explicit scoped recovery permission for A original unresolved operation and an audit requirement; no automatic ownership or drawer transfer.",
+    "DEVICE-1": "Admitted client/UI device in BRANCH-A; may be same device as master only with the protected local adapter.",
+    "DEVICE-2": "Second admitted BRANCH-A client for account move/concurrency and service-independence checks.",
+    "MASTER-RETIRED": "Only available after a real qualified controlled local retirement/replacement fixture; no mock epoch or discovery-created authority.",
+    "SESSION-A-OLD": "A actual pre-renewal local authentication context.",
+    "SESSION-A-CURRENT": "A successfully validated current local authentication context after legitimate renewal, possibly with updated active policy.",
+    "SESSION-B-CURRENT": "B own valid local authentication context after explicit login.",
+    "AUTHORITY-CURRENT": "Actual verified admitted current master identity/authority context; never guessed from LAN address or heartbeat."
+  },
+  "id_slots": {
+    "rule": "Preferred valid synthetic operation UUID inputs if the public surface exposes operation IDs. Otherwise capture actual initiating-app IDs before first submission and bind these symbols to them. Each independent run has its own symbol map. Domain/session/authority IDs are obtained from actual qualified provisioning, not fabricated by this table.",
+    "OP-PAY-ORIGINAL": "50a00000-0000-4000-8000-000000000101",
+    "LOCK-PAY-ORIGINAL": "50a00000-0000-4000-8000-000000000102",
+    "ATTEMPT-PAY-ORIGINAL": "50a00000-0000-4000-8000-000000000103",
+    "OP-SALE-ORIGINAL": "50a00000-0000-4000-8000-000000000104",
+    "OP-HEAD-ORIGINAL": "50a00000-0000-4000-8000-000000000201",
+    "OP-KITCHEN-ORIGINAL": "50a00000-0000-4000-8000-000000000301",
+    "OP-REFUND-ORIGINAL": "50a00000-0000-4000-8000-000000000401",
+    "OP-RETURN-ORIGINAL": "50a00000-0000-4000-8000-000000000402",
+    "OP-NEW-EXPLICIT": "50a00000-0000-4000-8000-000000000501",
+    "OP-REFRESH-ATTEMPT": "Optional authentication correlation identity captured separately; never a business-operation deduplication substitute."
+  },
+  "fixtures": [
+    {
+      "id": "LSP-F-BASE",
+      "preconditions": "Actual already provisioned local identities and an active healthy master, under isolated synthetic qualification.",
+      "inputs": {
+        "currency": "EGP",
+        "currency_minor_digits": 2,
+        "synthetic_tax_rate": "0",
+        "charges_minor": "0",
+        "sku": "RETAIL-R1",
+        "sku_price_minor": "10000",
+        "sku_unit_cost_minor": "2000",
+        "initial_physical_quantity": "2",
+        "initial_inventory_value_minor": "4000",
+        "drawer_a_opening_minor": "100000",
+        "drawer_b_opening_minor": "50000",
+        "opening_sales_and_collections_minor": "0",
+        "a_private_marker": "PRIVATE-A-LSP-DRAFT",
+        "b_private_marker": "PRIVATE-B-LSP-DRAFT",
+        "a_private_report_fields": {
+          "unit_cost_minor": "2000",
+          "unit_margin_minor": "8000"
+        },
+        "safe_search": "LSP 000031",
+        "safe_reason": "LSP bounded approval reason"
+      },
+      "expected": {
+        "stock_quantity": "2",
+        "stock_value_minor": "4000",
+        "a_cash_minor": "100000",
+        "b_cash_minor": "50000",
+        "sales_minor": "0",
+        "new_payment_records": 0,
+        "new_sales": 0,
+        "new_kitchen_tasks": 0,
+        "new_cash_movements": 0,
+        "new_returns": 0,
+        "new_refund_records": 0
+      },
+      "calculation": "2 units * EGP 20.00 = EGP 40.00 stock value. EGP 100.00 selling price - EGP 20.00 cost = EGP 80.00 margin. EGP 1,000.00 and 500.00 opening floats are custody, not revenue.",
+      "source_refs": [
+        "ACCEPTANCE-SETUP",
+        "ACCEPTANCE-CASH-06",
+        "ACCEPTANCE-OWN",
+        "QUALITY-FIXTURES",
+        "BLUEPRINT-IDS"
+      ]
+    },
+    {
+      "id": "LSP-F-ACTIVE-SAFE",
+      "inputs": "A is still in one active authorized workflow; enter PRIVATE-A-LSP-DRAFT in a permitted note/reason and LSP 000031 in search. Save only through the supported protected draft checkpoint; no business command has been submitted for these edits. Capture the supported safe fields before renewal.",
+      "expected": "During legitimate same-actor renewal without departure or permission removal, checkpointed safe input is recoverable in that same active workflow. No submission, payment, approval, export or new business ID is triggered by renewal.",
+      "boundary": "Head credentials, tokens, copied permissions, sensitive revoked report fields and a different actor/branch workflow are never safe retained input. The exact additional optional fields are AMB-005.",
+      "source_refs": [
+        "PB-04",
+        "COMPANY-UX",
+        "QUALITY-UI-TRANSITION"
+      ]
+    },
+    {
+      "id": "LSP-F-TRANSIENT",
+      "inputs": "A fresh workflow contains PRIVATE-A-LSP-DRAFT, search LSP 000031, an unsent cart choice RETAIL-R1 quantity 1, an open inline prompt and an operation confirmation choice. Do not save or submit this workflow. An actual confirmed departure discards it.",
+      "expected": "Generic reentry creates clean presentation: no private marker/search/cart/confirmation/password/error from that departed workflow. Existing authorized shared catalog can load; explicit protected opening of an independently saved draft is a different action.",
+      "source_refs": [
+        "PB-05",
+        "PB-06",
+        "QUALITY-NAVIGATION",
+        "QUALITY-SCOPES"
+      ]
+    },
+    {
+      "id": "LSP-F-PAY-PENDING",
+      "preconditions": "ORDER-A belongs to A. A counted drawer session already exists. The supported public collection workflow has pinned one retail unit, a payable of EGP 100.00, LOCK-PAY-ORIGINAL and one reservation of quantity 1. This fixture records a synthetic external-terminal event only; no real bank/terminal is contacted.",
+      "semantic_request": {
+        "operation": "OP-PAY-ORIGINAL",
+        "expected_actor": "ACTOR-A",
+        "expected_branch": "BRANCH-A",
+        "order": "ORDER-A",
+        "pinned_order_and_payable_revision": "capture before first submission",
+        "collection_lock": "LOCK-PAY-ORIGINAL",
+        "attempt": "ATTEMPT-PAY-ORIGINAL",
+        "tender": "EXTERNAL_CARD",
+        "amount_minor": "10000",
+        "currency": "EGP",
+        "outcome": "CONFIRMED_BY_CASHIER",
+        "terminal_reference": "SYNTHETIC-LSP-000031"
+      },
+      "semantic_request_note": "This is an independent semantic fixture, not a proposed wire schema. Actor/scope derive from trusted authentication. Capture BODY-PAY-ORIGINAL before first submission; transport credentials are observed only in redacted correlation form.",
+      "before_payment_record_commit": {
+        "known_pos_collection_minor": "0",
+        "synthetic_external_physical_event_minor": "10000",
+        "new_payment_records": 0,
+        "new_sales": 0,
+        "stock_quantity": "2",
+        "reserved_quantity": "1",
+        "stock_value_minor": "4000",
+        "a_cash_minor": "100000",
+        "refunds_minor": "0"
+      },
+      "after_payment_record_commit": {
+        "known_pos_collection_minor": "10000",
+        "new_payment_records": 1,
+        "new_sales": 0,
+        "stock_quantity": "2",
+        "reserved_quantity": "1",
+        "stock_value_minor": "4000",
+        "a_cash_minor": "100000",
+        "new_cash_movements": 0,
+        "refunds_minor": "0",
+        "actor": "ACTOR-A",
+        "operation": "OP-PAY-ORIGINAL",
+        "attempt": "ATTEMPT-PAY-ORIGINAL"
+      },
+      "expected": "Unknown response preserves the original request, actor, lock/attempt and synthetic physical evidence. Payment recording alone never auto-finalizes the retail sale; no stock consumption is expected until the separately explicit sale-finalization action.",
+      "source_refs": [
+        "ACCEPTANCE-PAY-04",
+        "ACCEPTANCE-REL",
+        "ACCEPTANCE-UX",
+        "BLUEPRINT-PENDING",
+        "BLUEPRINT-RESULTS",
+        "OPERATIONAL-PAYMENTS"
+      ]
+    },
+    {
+      "id": "LSP-F-SALE-COMPLETE",
+      "preconditions": "From the independently reset payment fixture, explicitly complete the supported sale workflow once under OP-SALE-ORIGINAL. Capture the original payment, sale/receipt, stock issue, audit and outbox identities before response suppression.",
+      "expected": {
+        "sales_count": 1,
+        "sold_quantity": "1",
+        "sale_payable_minor": "10000",
+        "external_collection_minor": "10000",
+        "payment_records_count": 1,
+        "a_cash_minor": "100000",
+        "new_cash_movements": 0,
+        "stock_quantity": "1",
+        "reserved_quantity": "0",
+        "stock_value_minor": "2000",
+        "issued_cost_minor": "2000",
+        "sale_actor": "ACTOR-A",
+        "payment_actor": "ACTOR-A",
+        "sale_operation": "OP-SALE-ORIGINAL",
+        "payment_operation": "OP-PAY-ORIGINAL"
+      },
+      "calculation": "2 - 1 = 1 retail unit remaining. EGP 40.00 - EGP 20.00 = EGP 20.00 remaining value. External EGP 100.00 does not change the EGP 1,000.00 physical drawer. One recorded tender plus one explicitly finalized sale remain separate facts.",
+      "source_refs": [
+        "ACCEPTANCE-REL",
+        "ACCEPTANCE-PAY-04",
+        "BLUEPRINT-RESULTS",
+        "QUALITY-INVARIANTS"
+      ]
+    },
+    {
+      "id": "LSP-F-HEAD",
+      "binding_status": "UNRESOLVED (#59): the complete originally reviewed public SKU field schema/payload and native/local signing proof fixture were not supplied in the permitted inputs.",
+      "preconditions": "Actual local company catalog create-or-update publication. A remains the enabled local employee with separately valid catalog-publication grants; local HEAD-H proves the required head login/password authorization for the reviewed action only. Both checks must succeed. No central administration or invented authority/proof meets this fixture.",
+      "named_exact_review_payload": "REVIEW-SKU-ORIGINAL",
+      "required_review_tuple": {
+        "operation_identity": "OP-HEAD-ORIGINAL",
+        "company_and_local_scope": "original scope from the actual qualified local catalog review",
+        "selected_sku_identity": "SKU-HEAD-ORIGINAL",
+        "expected_business_revision": "REV-SKU-HEAD-ORIGINAL",
+        "full_originally_reviewed_business_definition": "REVIEW-SKU-ORIGINAL: required exact immutable business payload, no fields/units/serialization invented here"
+      },
+      "proof_inputs": "GOOD-HEAD-PROOF, BAD-HEAD-PROOF and corrected GOOD-HEAD-PROOF come from an actual privately supplied synthetic head credential/native qualification fixture. No credential/proof bytes belong in evidence.",
+      "expected_bad": "No publication/create/update/catalog activation or business side effect; original company/local scope, SKU, business revision and full reviewed definition remain unchanged. A employee identity/grants remain valid. No automatic new request/body, head login, employee logout or retry.",
+      "expected_good": "One accepted local publication of the exact original review tuple, attributed to employee A and separately authorized by the actual local head. Create adds exactly one selected SKU; update adds zero SKUs and changes only the originally reviewed selected definition/version. No cash/stock movement, sale, payment, permission escalation or central publication is produced by catalog publication.",
+      "explicit_corrected_proof_retry": "After a genuine head-proof refusal with no accepted business effect, an explicit user proof correction/retry retains OP-HEAD-ORIGINAL and every semantic business member of REVIEW-SKU-ORIGINAL. Only transient proof changes. No automatic retry before that action.",
+      "changed_review_payload": "REVIEW-SKU-CHANGED is a separately required exact frozen public fixture, differing in reviewed business content; it is also unresolved (#59). A changed semantic definition cannot reuse OP-HEAD-ORIGINAL or its old bound signing proof.",
+      "binding_rule": "Lead must independently bind the actual immutable original review tuple, full payload bytes/digest and native proof qualification before an execution can claim PASS. Executor cannot fill omitted fields from implementation or manufacture proof. If that input would change expected business semantics, supply a new independently designed version; preserve this draft.",
+      "source_refs": [
+        "PB-01",
+        "PB-03",
+        "PB-08",
+        "PB-09",
+        "ACCEPTANCE-CFG",
+        "ACCEPTANCE-CAT",
+        "ACCEPTANCE-TAX-07",
+        "COMPANY-POLICY",
+        "BLUEPRINT-ENVELOPE",
+        "QUALITY-APPROVAL",
+        "PB-10"
+      ],
+      "expected_after_head_refusal_secrets": "Secret head password/proof is cleared from active input/transient proof state, never checkpointed as safe input and never restored by renewal/reentry. Original nonsecret review tuple is retained; another attempt requires explicit new secret entry."
+    },
+    {
+      "id": "LSP-F-POLICY",
+      "preconditions": "A initially has the explicitly seeded local cost/margin report read+subscribe grant and a separate allowed cashier action. LOCAL-DELEGATE can locally remove that existing report grant within already configured company delegation. Use actual public local activation; do not forge central packages.",
+      "inputs": "Capture POLICY-OLD, locally activate POLICY-CURRENT removing cost/margin/export access, retain only explicitly permitted ordinary cashier actions. Capture the actual activation cut and independent grant read.",
+      "expected": "After local activation, existing employee identity can remain valid but commands, protected reads, subscriptions, exports and cached sensitive fields use current grants. Revoked cost/margin fields are absent; allowed quantities/current safe cashier workflow remain allowed. Old policy references do not authorize access.",
+      "central_boundary": "The central issue/delivery/pending-status part of CFG-05 is on hold; this fixture tests the local activation/enforcement part only.",
+      "source_refs": [
+        "ACCEPTANCE-CFG",
+        "COMPANY-POLICY",
+        "COMPANY-REPORTS",
+        "QUALITY-SECURITY",
+        "BLUEPRINT-READS"
+      ]
+    },
+    {
+      "id": "LSP-F-KITCHEN",
+      "preconditions": "Actual restaurant BRANCH-R local owner/employee, admitted device and kitchen public workflow; no cancellation/restoration workflow is part of this fixture.",
+      "inputs": {
+        "bread_quantity": "10",
+        "bread_unit_cost_minor": "100",
+        "meat_quantity_grams": "1500",
+        "meat_cost_minor_per_gram": "1",
+        "portions": "2",
+        "bread_per_portion": "1",
+        "meat_grams_per_portion": "150",
+        "operation": "OP-KITCHEN-ORIGINAL"
+      },
+      "expected_after_one_send": {
+        "bread_quantity": "8",
+        "meat_quantity_grams": "1200",
+        "portion_tasks": 2,
+        "issued_bread_quantity": "2",
+        "issued_meat_grams": "300",
+        "remaining_inventory_value_minor": "2000",
+        "issued_cost_minor": "500",
+        "collected_minor": "0",
+        "new_cash_movements": 0
+      },
+      "calculation": "10 - 2 = 8 bread; 1500 - 2*150 = 1200 g meat. Initial value 10*100 + 1500*1 = 2500 minor; issued 2*100 + 300*1 = 500; remaining 2000. Retry/recovery cannot create another task, issue, ticket identity or deduction.",
+      "source_refs": [
+        "ACCEPTANCE-KIT-02",
+        "ACCEPTANCE-UX",
+        "QUALITY-UI-TRANSITION",
+        "BLUEPRINT-PENDING"
+      ]
+    },
+    {
+      "id": "LSP-F-REFUND",
+      "preconditions": "Use a separately reset original completed retail sale of one unit for EGP 100.00, paid externally by A. An authorized local return operator accepts quantity 1 as damaged/quarantined under OP-RETURN-ORIGINAL, and an external refund of EGP 100.00 remains outcome-unknown under OP-REFUND-ORIGINAL.",
+      "expected": {
+        "original_sold_quantity": "1",
+        "remaining_return_entitlement_quantity": "0",
+        "unresolved_refund_minor": "10000",
+        "verified_refund_paid_minor": "0",
+        "sellable_stock_quantity": "1",
+        "quarantined_return_quantity": "1",
+        "a_cash_minor": "100000",
+        "new_cash_movements": 0,
+        "original_sale_cost_minor": "2000"
+      },
+      "boundary": "Unknown physical refund must be labelled unknown; verified POS payout stays zero until explicit reconciliation. Later valuation/disposal of quarantine is outside this fixture. Accepted entitlement and immutable original sale cost survive presentation cleanup.",
+      "source_refs": [
+        "ACCEPTANCE-RET-04",
+        "ACCEPTANCE-UX",
+        "BLUEPRINT-PENDING",
+        "BLUEPRINT-RESULTS"
+      ],
+      "original_return_actor": "ACTOR-A (explicit local return/refund grant required for this fixture)",
+      "original_refund_actor": "ACTOR-A"
+    },
+    {
+      "id": "LSP-F-AUTHORITY",
+      "preconditions": "A separately qualified actual local controlled master transition with usable named recovery delegation, verified independent copy and retirement/isolation of the old authority. Required only for LSP-030. No synthesized epoch, fake certificate, copied bearer secret or mock native device meets this precondition.",
+      "expected": "A freshly reauthenticated caller can explicitly recover an operation retained in the verified cut under its original ID and actor. The retired gateway/authority cannot start new work. Missing tail is an explicit reconciliation gap, never NOT_RECORDED permission to fork a paid operation.",
+      "source_refs": [
+        "ACCEPTANCE-REL",
+        "QUALITY-AUTHORITY",
+        "BLUEPRINT-AUTHORITY"
+      ],
+      "incomplete_variant_fixed_cut": "LSP-030-V01 requires an actual consistent supported copy at LSP-F-PAY-PENDING.before_payment_record_commit, with declared missing original completed checkout tail and protected client physical-payment evidence. No fabricated authority/copy/zero-loss fixture."
+    }
+  ],
+  "observation_contracts": {
+    "OBS-UI": "Record action effects, current actor/workflow identity, enabled/disabled protected actions, field semantics, dialogs/errors/toasts/navigation and recovery choices. Check every observed UI commit/frame after cleanup or replacement; a single later screenshot is insufficient to rule out protected flashes.",
+    "OBS-BOUNDARY": "Observe the actual initiating application calls and actual protected local-adapter or encrypted LAN-RPC boundary. Record only nonsecret operation/actor/scope/revision/correlation identifiers and semantic request fields. Authentication secrets/proof bytes never enter logs or this packet.",
+    "OBS-DURABLE": "Use actual production persistence/auth/read paths with a fresh independent committed read. Inspect payment/sale/issue/refund/approval/audit/results/outboxes and policy/session projections as applicable; a returned success or mocked call count is insufficient.",
+    "OBS-SCHEDULE": "Name and save event cuts: original submission, receive/commit, response withheld, departure/replacement, renewal/activation/revocation accepted, and explicit retry/recovery. Use deterministic boundary control or reproducible supervised steps, not an arbitrary delay as the oracle.",
+    "OBS-IDENTITY": "Capture the original semantic business request and its operation/child IDs before first submission. Compare fields independently rather than recomputing expected content using application canonicalization code."
+  },
+  "shared_assertions": {
+    "PINNED-REQUEST": "Original operation ID, child lock/attempt/task/source IDs, originating account and tenant/branch, target revisions, quantity, amount, currency, tender, evidence and semantic business body are unchanged by renewal, reconnect, UI recreation or recovery. A transport session/connection/routing change alone is not a new semantic request.",
+    "NO-AUTO-SUBMIT": "After the named renewal/refusal/departure/recreation cut, initiating-app new protected mutation/approval/charge/refund/kitchen-send invocations equal zero until the explicitly scheduled user action. Original in-flight delivery or committed effects are classified separately; no automatic resubmission under either the same or a new ID.",
+    "NO-BUSINESS-EFFECT": "Between the rejection/cancel/read-only observation cuts, existing money/stock/cost/reservation/custody/entitlement/posted-document/approval-consumption/target-policy state is unchanged and new business effects equal zero. A security attempt, throttle/revocation intent, audit or stable rejected-operation record may persist; it is not a business mutation.",
+    "NO-PRIVATE-FRAME": "From accepted employee cleanup or actual replacement until a separately explicit current authorized protected reread/resume, no observed frame/semantic state exposes the previous private note/search/cart/customer/report fields, token/permission snapshot, unmasked proof, operation detail, error/dialog/confirmation or unauthorized media. A later explicit protected reread may display only its authorized current projection; it never restores old tokens/head secret/retired grants or permits departed callbacks to populate the current UI. Allowed shared catalog/public auth have current scope.",
+    "CURRENT-AUTHORITY": "Every newly initiated protected action/reread uses the currently authenticated and authorized local employee context and actual verified active master. A stale callback/gateway does not start new work; current-token possession or display-name equality alone never imports a retired grant.",
+    "RECOVERY-ONLY": "Presentation cleanup cannot delete, relabel, compensate, auto-finalize or auto-replay original completed/unknown business evidence. Recovery detail comes only after explicit currently protected reread/reconciliation by the original authorized account or a separately scoped audited supervisor. A read itself changes no business totals."
+  },
+  "network_plan": {
+    "DEFAULT-N2": "WAN/central unavailable, no configured/reachable standby, local master and LAN healthy. No central stack or fake service is started for this packet.",
+    "N3": "Controlled client-master partition; other client stays connected. No independent client financial finalization or timeout promotion.",
+    "N4": "Selected original requests/responses duplicated/reordered/lost at named boundaries; concurrent callers; no silent application retries.",
+    "N5": "Actual client/master process termination/recreation at the specified cut; relevant production SQLite driver and supported OS lifecycle.",
+    "N7-LOCAL": "Actual authorized local policy activation/revocation. Central transport/application status is deferred.",
+    "N6-QUALIFIED": "Only the real previously qualified local controlled-authority fixture; held/absent prerequisites are BLOCKED, not simulated passes."
+  },
+  "platform_plan": {
+    "P-LOCAL-ALL": "For LSP-001/006/007/011/018/020/025/029/031/032, repeat critical local-auth/presentation boundaries on Windows, macOS, Android, physical iPhone, physical iPad with an actual supported protected same-device adapter and production driver. iPhone and iPad are separate roles.",
+    "P-LAN-ALL": "Repeat the same critical cases as admitted clients over actual offline encrypted LAN RPC, with every required client platform and every required master platform represented in independently recorded runs. Add LSP-003/008/009/021/027/028/030 for the applicable concurrency/uncertainty/authority fixtures. This is a packet plan, not a claim that all 25 full checkout pairs were exercised.",
+    "P-BACK": "LSP-018/019/020/023/033: Android toolbar/system/predictive Back, Desktop toolbar/Escape/Back, physical iPhone/iPad toolbar and supported native swipe. Arabic RTL and English LTR; full leave versus reversed/cancelled gesture; repeated input; compact/expanded iPad where applicable.",
+    "P-LIFECYCLE": "LSP-024/031/032: Android foreground/background/manual lock/force-stop/reopen; physical iPhone and iPad foreground/manual lock/background/termination/reopen; Windows/macOS client UI close and qualified service independence. Do not infer OS behavior from JVM or simulator tests.",
+    "P-OTHER": "Other cases require L2/L3 production boundary plus application L4 on every available affected platform, with named risk-based pairwise LAN roles and explicit remaining required platform gaps. No unnamed platform is automatically NOT APPLICABLE.",
+    "UNVERIFIED": "Every platform/native/hardware run in this design is NOT RUN. No native fixture, device, test command, availability or successful execution is asserted."
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "sourceFingerprint": "391925e65d56a006297e805ca18c5edbf936b70bf976afc2bce8973e0ffdaf14",
+  "baseCommit": "eea74c02a7f27c0f4d48c18c777b72bbc622828c",
+  "files": [
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalCredentialAdministration.kt",
+      "sha256": "6e2f31cf0be2ecb9bef1e337fcb1d2aabb2b59717efbf81cab119929b9c8069b",
+      "bytes": 38297,
+      "author": "/root/opening_stock_delivery",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "original-cohost device-revocation history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalDeviceRevocationFrame.kt",
+      "sha256": "15c4c1200ccb1d87bdaeecc3a4cae3d7a11fd849443ddf0a51c2a9e841de189a",
+      "bytes": 12677,
+      "author": "/root/opening_stock_delivery",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "original-cohost device-revocation history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalSecurityStore.kt",
+      "sha256": "c4eef6dbc4db5f2fef4c8eaf537db4eb27314647548170030d12b5fd7cb925ef",
+      "bytes": 74348,
+      "author": "/root/opening_stock_delivery",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "original-cohost device-revocation history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomRuntimeHistoryFrame.kt",
+      "sha256": "710e5db58b1ef7de06fefb19ec40b492b4b418b33bb63cf87fa518299b2ea515",
+      "bytes": 67119,
+      "author": "/root/opening_stock_delivery",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "original-cohost device-revocation history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeOriginalAuthenticationReplay.kt",
+      "sha256": "81d0d129ab338e8b918647bd68d46a34ea499171975bbab13f65064f60528356",
+      "bytes": 42490,
+      "author": "/root/opening_stock_delivery",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "original-cohost device-revocation history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeAuthenticationReplay.kt",
+      "sha256": "aaa4b0ca42b5ebcc487c2d25e2cb5b93356e83f63775f55c295c4cf8e4213900",
+      "bytes": 40834,
+      "author": "/root/opening_stock_delivery",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "original-cohost device-revocation history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeEnrollmentHistoryJoin.kt",
+      "sha256": "fdef849a9216e09a70775a207fa640d149806f41325d0080d4155e9b6f80346c",
+      "bytes": 42082,
+      "author": "/root/opening_stock_delivery",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "original-cohost device-revocation history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryScanner.kt",
+      "sha256": "5e686fd438b2bb9915b4c1cb6f202cc102e00510b39b098b0f90fbbe57086568",
+      "bytes": 163492,
+      "author": "/root/opening_stock_delivery",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "original-cohost device-revocation history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistorySchemaV2.kt",
+      "sha256": "3d081c18b62ac996348991f742484527079f0eff4f980c7907f44f42efe667ce",
+      "bytes": 14214,
+      "author": "/root/opening_stock_delivery",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "original-cohost device-revocation history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeDeviceRevocationEvidence.kt",
+      "sha256": "5ae428b40d7b4e77b61817185be47b348a7761c9d328f5a59918c3475c17ae1d",
+      "bytes": 18720,
+      "author": "/root/opening_stock_delivery",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "original-cohost device-revocation history"
+    },
+    {
+      "path": "apps/pos/integrations/p2pkit/compile-binding-45139a7fd28a4c5d7f415b08c71734ff18d1ce8de96cf544e624edb0330fa619.json",
+      "sha256": "8b082658bb9e08ea55d206c8fb82a653c321f7d7cbd1063cc9f5ab7926585f02",
+      "bytes": 703,
+      "author": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "SDK core feature/cache and new source recipe"
+    },
+    {
+      "path": "apps/pos/integrations/p2pkit/compile-full-source-roster-45139a7fd28a4c5d7f415b08c71734ff18d1ce8de96cf544e624edb0330fa619.json",
+      "sha256": "da6b63451fb2ae7d63af52e223e009f589400d6f6272cbec02e4148bdcda7045",
+      "bytes": 556402,
+      "author": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "SDK core feature/cache and new source recipe"
+    },
+    {
+      "path": "apps/pos/integrations/p2pkit/compile-source-recipe-45139a7fd28a4c5d7f415b08c71734ff18d1ce8de96cf544e624edb0330fa619.json",
+      "sha256": "de2f38f137772ec2a8bd315b25b8eba5067c4242bd544d88104e4ca76089fb1b",
+      "bytes": 150931,
+      "author": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "SDK core feature/cache and new source recipe"
+    },
+    {
+      "path": "apps/pos/integrations/p2pkit/patches/sdk-core-cache-correction-45139a7fd28a4c5d7f415b08c71734ff18d1ce8de96cf544e624edb0330fa619.json",
+      "sha256": "784e2232efdd0162f0186e14431659f6b899d2d0265073e6568b08cbfad3f395",
+      "bytes": 4106,
+      "author": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "SDK core feature/cache and new source recipe"
+    },
+    {
+      "path": "apps/pos/integrations/p2pkit/patches/sdk-core-expect-actual-cdd2f87bcf6f40d659375ebea98a10434e52556e5e3ef191aa63c41e1cee7c4b.patch",
+      "sha256": "cdd2f87bcf6f40d659375ebea98a10434e52556e5e3ef191aa63c41e1cee7c4b",
+      "bytes": 393,
+      "author": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "SDK core feature/cache and new source recipe"
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_compile_binding.py",
+      "sha256": "bd707e44b773895c7c16f647926aceb67664fc2651eeb6d8c36ee31b351e3ba8",
+      "bytes": 91891,
+      "author": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "SDK core feature/cache and new source recipe"
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_observer_support.gradle",
+      "sha256": "e228be0ba6a46583eeeeba6c8be82790a10db4ed09378d507a466402e1de9f9d",
+      "bytes": 21904,
+      "author": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "SDK core feature/cache and new source recipe"
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_prepare.py",
+      "sha256": "f3c273923bf377fc49869a2d2a14d5afbfa48808eaad0dd959002e50e00f4011",
+      "bytes": 37593,
+      "author": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "SDK core feature/cache and new source recipe"
+    },
+    {
+      "path": "apps/pos/tools/local_only_guard.gradle",
+      "sha256": "014e7c536467f76a935618664c504be0a137f08d8c427a6e59048f1010116347",
+      "bytes": 36293,
+      "author": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "SDK core feature/cache and new source recipe"
+    },
+    {
+      "path": "apps/pos/integrations/p2pkit/README.md",
+      "sha256": "18beabf7f9dd2ef1774aa48e64258c5706b2ada4365560fd64585cd55dde3df8",
+      "bytes": 7273,
+      "author": "/root",
+      "sourceReviewer": null,
+      "scope": "lead SDK reproduction/status documentation"
+    }
+  ],
+  "meaning": "EXACT_INTEGRATED_SOURCE_AND_DOCUMENTATION_NOT_INDEPENDENT_ACCEPTANCE"
+}

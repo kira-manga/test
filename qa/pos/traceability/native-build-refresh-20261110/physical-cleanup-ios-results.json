@@ -1,0 +1,44 @@
+{
+  "run_id": 42784260284,
+  "artifact_id": 13748917483,
+  "result": "PASS",
+  "scope": "Simulator link, exact-PID iPhone startup and unsigned Release device archive packaging. No new simulator Kotlin test run; physical archive not installable.",
+  "metadata": {
+    "aux_snapshot_revision": "03d3dcab30b92bd46b462ac5bed94ed029482bd4",
+    "build_simulator": "1",
+    "build_status": "success",
+    "device_archive": "unsigned-not-installable",
+    "device_archive_configuration": "Release",
+    "iphoneos_sdk": "26.5",
+    "iphonesimulator_sdk": "26.5",
+    "run_attempt": "1",
+    "run_id": "42784260284",
+    "simulator_device": "iPhone 17 Pro",
+    "simulator_runtime": "com.apple.CoreSimulator.SimRuntime.iOS-26-5",
+    "simulator_smoke": "passed",
+    "source_revision": "0ea09405fd31d89853a7e8ecba088822feea5c63",
+    "workflow": "POS iOS native build (manual, auxiliary)",
+    "xcode_build": "17F113",
+    "xcode_version": "26.6"
+  },
+  "verified_manifest_entries": 42,
+  "manifest_sha256": "c49633b641aafcc14d76cf1285fb4a2395db634454d6e13142cb043788179b59",
+  "packages": [
+    {
+      "bytes": 25624913,
+      "path": "UkkeraPos-simulator.app.zip",
+      "sha256": "e1d0dfcb692e622adff59175ef758d4e1ecc71cdbfb8715d122ada45c1a088f5"
+    },
+    {
+      "bytes": 27544043,
+      "path": "UkkeraPos-unsigned-device.xcarchive.zip",
+      "sha256": "9ede8636803a1b499c06e6267d51c02fabd0e9ef6c75ef9b2e409dd6e435a1ca"
+    }
+  ],
+  "simulator_tests": {
+    "status": "NOT_RUN",
+    "reason": "Unchanged security/types/pricing source already executed at 53f496da; this job requested packaging/startup only.",
+    "prior_source": "53f496dab49cd36410be799c751674afc52391c5",
+    "prior_result": "session-peer-ios-results.json"
+  }
+}

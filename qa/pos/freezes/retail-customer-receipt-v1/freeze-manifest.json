@@ -1,0 +1,26 @@
+{
+  "specification": "retail-customer-receipt/v1",
+  "frozenOn": "2026-11-01",
+  "sourceDesign": "qa/pos/designs/retail-customer-receipt-v1",
+  "status": "NOT_RUN",
+  "caseCount": 40,
+  "artifacts": [
+    {
+      "file": "README.md",
+      "sha256": "38a67712c4852187a0dd053db0640711c65f37b2257d88809458e12cf1d607b7",
+      "bytes": 10475
+    },
+    {
+      "file": "cases.md",
+      "sha256": "8702f62a5f9b49503819e6e6e424545f73fedb1ab6507b131302629233279daf",
+      "bytes": 30520
+    },
+    {
+      "file": "fixtures.json",
+      "sha256": "143bb29fed2de75820bdf50f3a5b24be17cf4264792f60d6d66b490ab7d3df6d",
+      "bytes": 67084
+    }
+  ],
+  "correctionRule": "Preserve v1. Any correction requires a separately derived version and requirements rationale before execution.",
+  "limitations": "Capacity byte-fit vectors remain UNBOUND. No case, layer or platform has run."
+}

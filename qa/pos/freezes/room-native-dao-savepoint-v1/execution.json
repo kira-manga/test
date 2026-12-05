@@ -1,0 +1,32 @@
+{
+  "freeze_revision": "ee33ede2",
+  "result": "BUILD SUCCESSFUL",
+  "duration": "4m26s",
+  "tests": 7,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "xml_sha256": "79066c8cfb83cf19a29500caca11528322d55efbaadd7d8059005274ed3fbb81",
+  "command": ":core:database:jvmTest --tests com.ukkera.pos.database.RoomNativeDaoScopeCompatibilityTest",
+  "scope": "Actual generated Room DAO/Transactor/BundledSQLiteDriver in controlled JVM fixture; same production scope DATA state machine. Not native Android actor/frame/custody, installation, ACK or independent review.",
+  "tested_source_context": "ee33ede2 plus the two additive files below, before Android adapter wiring changed.",
+  "tested_source_sha256": {
+    "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/NativeHistoryRoomDaoScopeV1.kt": "3dbd43a47a8afbd43e97e0226616c28047f9561c95bfc071b0d87ae1bf72f98f",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/RoomNativeDaoScopeCompatibilityTest.kt": "b046b0d4a6edb447eda8f236bf6376618aa2d32a7a3b508592c0b68f371219dd"
+  },
+  "native_source_compile": {
+    "result": "BUILD SUCCESSFUL",
+    "duration": "3m3s",
+    "tasks": 35,
+    "executed": 11,
+    "up_to_date": 24,
+    "selectors": [
+      ":core:security:compileAndroidMain",
+      ":core:security:compileKotlinIosArm64",
+      ":core:security:compileKotlinIosSimulatorArm64",
+      ":core:database:compileKotlinIosArm64",
+      ":core:database:compileKotlinIosSimulatorArm64"
+    ],
+    "scope": "Source compilation only; no Android installed or iOS runtime execution."
+  }
+}

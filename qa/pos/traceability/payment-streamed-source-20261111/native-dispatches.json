@@ -1,0 +1,48 @@
+{
+  "production_source_revision": "dbd8944046ec3b42e9cf8908a134fa34d0f9f2d0",
+  "condition": "Each finite financial-original source is still obtained through the actual original lookup with the existing scope/order/cumulative lookup-byte checks. Sources selecting the same streamed producer must match its full retained identity, journal hash, normalized request and result. The full producer is then qualified once and the finite selected source rows are matched during one entire frame traversal. Every selected generation/schema/payload/digest remains exact; conflicting selections, duplicate matching writes and missing writes refuse. No producer pass is inferred from grouping and no state survives this one financial-original proof. Current permissions/data/native custody and the original unsplit shared30000-ms budget remain unchanged.",
+  "dispatch_count": 1,
+  "maximum_dispatches": 1,
+  "android_api": 35,
+  "android_abi": "x86_64",
+  "aot_compile": true,
+  "native_budget_millis": 30000,
+  "native_budget_extended_renewed_or_split": false,
+  "auxiliary_visibility": "PUBLIC",
+  "checks": "PASS_EXISTING_SALES_DATABASE_REGRESSIONS_AND_ANDROID_BOTH_IOS_COMPILATION",
+  "packaging": "PASS_CLEAN_SIGNED_PAIR_FATAL_LINT",
+  "predecessor_run_id": 42931770736,
+  "predecessor_result": "FAIL_PROCESS_EXIT_DURING_RETAINED_INSTRUCTION_DOMAIN_AUTHORIZATION",
+  "limits": "Source-backed repeated producer/frame work reduction, not an established explanation or fix for any prior process exit. Every unknown original remains unresolved. Independent qualification/review, whole native financial workflow, platform/Epic and owner acceptance remain open.",
+  "predecessor_methods_completed": 0,
+  "check_totals": {
+    "tests": 1654,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2
+  },
+  "dex_preparation": "PASS",
+  "app_sha256": "5a10cd2e8baf48843f5c7009a5d557992f1e05013705219fcc3389613d6b5943",
+  "app_bytes": 34251438,
+  "executor_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "executor_bytes": 5406403,
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "auxiliary_snapshot_revision": "efa04dfd49956581c71b8720bbdb5a0f34fe9639",
+  "dispatch_status": "BOTH_TERMINAL_COLLECTED_ANDROID_START_UNCERTAIN_APPLE_REGRESSIONS_PASS",
+  "android_run": {
+    "run_id": 42935013259,
+    "url": "https://github.com/kira-manga/test/actions/runs/42935013259",
+    "created_at": "2026-11-11T00:54:39Z",
+    "status": "completed",
+    "conclusion": "failure",
+    "result": "FAIL_START_STORAGE_UNCERTAIN_NATIVE_CLOSE_UNCONFIRMED"
+  },
+  "apple_run": {
+    "run_id": 42935021614,
+    "url": "https://github.com/kira-manga/test/actions/runs/42935021614",
+    "created_at": "2026-11-11T00:54:43Z",
+    "status": "completed",
+    "conclusion": "success",
+    "result": "PASS_EXISTING_NATIVE_SIMULATOR_REGRESSIONS_ONLY"
+  }
+}

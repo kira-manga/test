@@ -1,0 +1,214 @@
+{
+  "specification": "supplier-invoice-discrepancy-capture-v1",
+  "version": "1.0",
+  "execution_status": "NOT RUN",
+  "vocabulary_notice": "All keys and symbolic labels are fixture descriptions, not API or database fields. Bind them to the documented production contract without inventing defaults or weakening expectations.",
+  "numeric_conventions": {
+    "currency": "EGP",
+    "money_minor_unit_decimals": 2,
+    "all_decimals": "Exact decimal strings; no binary floating-point or implicit quantity rounding.",
+    "tax_and_discount": "Explicit synthetic purchasing configuration: zero purchase tax and zero discount on these claims. No fiscal, sale-tax, exemption or legal-policy conclusion is implied.",
+    "reference_preservation": "Preserve the literal original reference, leading zeroes and Unicode; any normalized duplicate key is separate and uses the actual documented normalization version."
+  },
+  "runtime_binding_requirements": {
+    "status": "UNBOUND — no execution performed",
+    "before_actions": [
+      "Record the actual assigned organization, company, branch, supplier, employee and device identifiers, with the fixture label mapped to each; never submit a display label as if it were a real ID.",
+      "Record actual product/variant and purchase/base-unit identities plus every applicable catalog/conversion revision from authorized fixture reads. A missing optional variant is explicitly absent, not a guessed variant.",
+      "Record actual PO identity, line identities, approved revision, allocation identities/revisions and their branch ownership. Record selected allocation as absent when none is declared; do not replace absence with the first line.",
+      "Record the active local authority and activated policy references/revisions and the non-secret actor/session/device identity references. Do not copy credentials or bearer tokens into evidence.",
+      "Record each applicable expected resource revision from current authoritative reads. Do not assume initial revision zero, equality between different resources or a fixed increment."
+    ],
+    "submission_and_result": [
+      "Capture the actual durable initiating operation identity before first submission, exact semantic input and original actor; retain these across uncertain outcomes and retries.",
+      "Capture the actual returned invoice and invoice-line identities, every affected revision, result/snapshot contract version and journal cursor exposed by the documented contract.",
+      "Read the persisted invoice independently using the assigned identity; compare its actual terms, links and revisions with the frozen fixture and original result, not an alias self-comparison.",
+      "For capture with no allocation or approval, record observed absence explicitly. Do not assign fictional allocation, receipt, payment or approval IDs.",
+      "Retain original-result identities/revisions separately from later catalog/PO/current-view revisions. A retry must recover the original result, not a recalculated current revision."
+    ],
+    "failure_rule": "A required binding or observation unavailable through the supported contract is BLOCKED with its precise missing contract need, not PASS. Null or guessed values cannot satisfy an identity/revision assertion."
+  },
+  "BASE": {
+    "identities": {
+      "organization": "O1",
+      "company": "C1",
+      "recording_and_posting_branch": "B1",
+      "supplier": "S1",
+      "other_branch_same_company": "B2",
+      "other_company": "C2",
+      "other_company_supplier": "S2",
+      "other_company_product": "FOREIGN_PRODUCT",
+      "capture_employee": "CAPTURE_AUTHOR",
+      "distinct_employee_without_capture_or_lookup": "OTHER_EMPLOYEE",
+      "separately_authorized_recovery_reader": "RECOVERY_READER"
+    },
+    "authority": {
+      "master": "Provisioned, admitted, active B1 authority with genuine local persistence.",
+      "capture_grant": "Explicit B1 supplier-invoice capture and necessary cost reads for S1 and the listed goods, covering claims through EGP 1000.00.",
+      "excluded_grants": ["PO amendment", "receiving", "substitution approval", "variance approval", "supplier settlement", "advance allocation", "credit adjustment"],
+      "sessions": "Current admitted branch-local employee session; no inherited central-administrator or service-account permission.",
+      "recovery_reader": "Explicit separate permission to read/recover the original operation without changing its actor; not an unlimited capture/payment grant.",
+      "policy_updates": "Use validated synthetic local activation fixtures. Record actual assigned revisions; no central service or synchronization is required."
+    },
+    "products": {
+      "A": {
+        "description": "Synthetic still water 500 ml",
+        "variant": "Explicitly none",
+        "base_unit": "EA",
+        "base_quantity_fraction_digits": 0,
+        "purchasable": true,
+        "stock_tracked": true,
+        "serial_tracked": false,
+        "initial_carton_base_units": "12",
+        "supported_tray_base_units": "6"
+      },
+      "B": {
+        "description": "Synthetic sparkling water 500 ml",
+        "variant": "Explicitly none",
+        "base_unit": "EA",
+        "base_quantity_fraction_digits": 0,
+        "purchasable": true,
+        "stock_tracked": true,
+        "serial_tracked": false,
+        "carton_base_units": "12"
+      },
+      "C": {
+        "description": "Synthetic bulk rice",
+        "variant": "Explicitly none",
+        "base_unit": "G",
+        "base_quantity_fraction_digits": 0,
+        "purchase_unit": "KG",
+        "purchase_quantity_fraction_digits": 3,
+        "purchase_to_base_ratio": {"numerator": "1000", "denominator": "1"},
+        "purchasable": true,
+        "stock_tracked": true,
+        "serial_tracked": false
+      }
+    },
+    "original_po": {
+      "label": "PO-A",
+      "supplier": "S1",
+      "branch": "B1",
+      "workflow_state": "Approved ordered commitment; no receipt or invoice for this PO",
+      "line_label": "PO-A-LINE-A",
+      "allocation_label": "PO-A-B1-ALLOWANCE",
+      "product": "A",
+      "supplier_item_reference": "PO-000042",
+      "purchase_unit": "CARTON",
+      "base_unit": "EA",
+      "conversion": {"numerator": "12", "denominator": "1"},
+      "purchase_quantity": "2",
+      "unit_cost_egp": "120",
+      "expected_base_quantity": "24",
+      "expected_claim_basis_minor": "24000",
+      "remaining_allocation_base_quantity": "24",
+      "consumed_allocation_base_quantity": "0",
+      "approved_substitutions": [],
+      "accepted_billable_receipts": []
+    },
+    "foreign_allocation": {
+      "label": "OTHER-BRANCH-ALLOWANCE",
+      "company": "C1",
+      "branch": "B2",
+      "remaining_base_quantity": "10",
+      "authority_rule": "Cannot be selected or consumed as B1's invoice/receipt allocation."
+    },
+    "unchanged_business_cut": {
+      "stock": {
+        "A": {"base_unit": "EA", "physical": "100", "sellable": "100", "reserved": "0", "quarantined": "0", "rejected_held": "0", "carrying_value_minor": "100000"},
+        "B": {"base_unit": "EA", "physical": "40", "sellable": "40", "reserved": "0", "quarantined": "0", "rejected_held": "0", "carrying_value_minor": "80000"},
+        "C": {"base_unit": "G", "physical": "10000", "sellable": "10000", "reserved": "0", "quarantined": "0", "rejected_held": "0", "carrying_value_minor": "40000"}
+      },
+      "drawer_cash_minor": "500000",
+      "actual_supplier_settlement_minor": "0",
+      "allocated_advance_minor": "0",
+      "applied_credit_minor": "0",
+      "tested_po_received_base_quantity": "0",
+      "tested_po_accepted_base_quantity": "0",
+      "tested_po_billed_receipt_allocation_base_quantity": "0",
+      "receipt_documents_for_tested_claim": 0,
+      "settlement_documents_for_tested_claim": 0,
+      "variance_or_substitution_approvals_for_tested_claim": 0,
+      "price_rule": "Record and compare the actual effective selling-price snapshot; none of these captures may change it.",
+      "claim_rule": "Initial tested supplier claim count is zero. Each successful distinct capture adds one actual claim with the stated total; retry adds zero. Claim recording is not approval, cash movement or another payable posting."
+    }
+  },
+  "claim_common": {
+    "supplier": "S1",
+    "company": "C1",
+    "posting_branch": "B1",
+    "supplier_document_date": "2026-11-05",
+    "purchase_tax_minor": "0",
+    "discount_minor": "0",
+    "receipt_allocation": "Explicitly absent; no receipt has arrived",
+    "approval": "Explicitly absent",
+    "payment": "Explicitly absent",
+    "expected_status_meaning": "Actual supplier claim retained; unmatched and not approved/settled. Exact application labels must come from its public contract."
+  },
+  "OTHER_UNIT": {
+    "supplier_reference": "000073-A/فاتورة",
+    "po_context": "PO-A, documentary context only; no approved mapping or receipt allocation",
+    "lines": [
+      {"product": "A", "supplier_item_reference": "00000042-A", "purchase_unit": "TRAY", "base_unit": "EA", "conversion": {"numerator": "6", "denominator": "1"}, "purchase_quantity": "5", "unit_cost_egp": "50.25", "expected_base_quantity": "30", "expected_line_minor": "25125"}
+    ],
+    "expected_invoice_minor": "25125",
+    "independent_calculation": "5 × 6 = 30 EA; 5 × 50.25 = 251.25 EGP; 251.25 × 100 = 25125 minor units."
+  },
+  "CHANGED_CONVERSION": {
+    "supplier_reference": "000073-B/فاتورة",
+    "po_context": "PO-A, documentary context only; no approved mapping or receipt allocation",
+    "lines": [
+      {"product": "A", "supplier_item_reference": "00000042-B", "purchase_unit": "CARTON", "base_unit": "EA", "conversion": {"numerator": "10", "denominator": "1"}, "purchase_quantity": "3", "unit_cost_egp": "90.25", "expected_base_quantity": "30", "expected_line_minor": "27075"}
+    ],
+    "expected_invoice_minor": "27075",
+    "independent_calculation": "3 × 10 = 30 EA, not 3 × 12 = 36 EA; 3 × 90.25 = 270.75 EGP = 27075 minor units.",
+    "conversion_rule": "10 EA/CARTON is the supplier's explicitly entered actual claim, not a rewrite or approval of the original 12-EA PO/catalog conversion."
+  },
+  "UNALLOCATED_MIXED": {
+    "supplier_reference": "000073-C/فاتورة",
+    "po_context_variants": ["PO-A as documentary reference, no selected line or allocation", "Explicitly no PO context, no selected line or allocation"],
+    "lines": [
+      {"product": "B", "supplier_item_reference": "00000043-B", "purchase_unit": "CARTON", "base_unit": "EA", "conversion": {"numerator": "12", "denominator": "1"}, "purchase_quantity": "2", "unit_cost_egp": "120", "expected_base_quantity": "24", "expected_line_minor": "24000"},
+      {"product": "C", "supplier_item_reference": "00000007-C", "purchase_unit": "KG", "base_unit": "G", "conversion": {"numerator": "1000", "denominator": "1"}, "purchase_quantity": "2.5", "unit_cost_egp": "40", "expected_base_quantity": "2500", "expected_line_minor": "10000"}
+    ],
+    "expected_invoice_minor": "34000",
+    "independent_calculation": "B: 2 × 12 = 24 EA and 2 × 120 = 240 EGP. C: 2.5 × 1000 = 2500 G and 2.5 × 40 = 100 EGP. Total = 340 EGP = 34000 minor units. Never add EA and G as one stock quantity."
+  },
+  "CONFORMING": {
+    "supplier_reference": "000073-D/فاتورة",
+    "po_context": "Employee deliberately selects and reviews PO-A-LINE-A's original ordered terms through the ordinary conforming entry; no receipt allocation exists",
+    "lines": [
+      {"product": "A", "supplier_item_reference": "PO-000042", "purchase_unit": "CARTON", "base_unit": "EA", "conversion": {"numerator": "12", "denominator": "1"}, "purchase_quantity": "2", "unit_cost_egp": "120", "expected_base_quantity": "24", "expected_line_minor": "24000"}
+    ],
+    "expected_invoice_minor": "24000",
+    "independent_calculation": "2 × 12 = 24 EA; 2 × 120 = 240 EGP = 24000 minor units."
+  },
+  "INVALID_INPUTS": [
+    {"label": "ZERO_QUANTITY", "based_on": "OTHER_UNIT", "change": "Purchase quantity 0", "expected": "Reject invalid positive quantity, no committed converted goods line or business effect"},
+    {"label": "ZERO_DENOMINATOR", "based_on": "OTHER_UNIT", "change": "Conversion 6/0", "expected": "Reject invalid conversion, no fallback to 12/1 and no business effect"},
+    {"label": "INCOMPATIBLE_DIMENSION", "based_on": "OTHER_UNIT", "change": "Purchase unit KG and base unit EA with ratio 1000/1 for A; no product-specific dimensional evidence", "expected": "Reject incompatible typed conversion, no inferred mass-to-count mapping or business effect"},
+    {"label": "UNSUPPORTED_PRECISION", "based_on": "UNALLOCATED_MIXED", "change": "C purchase quantity 2.5001 KG; fixture permits only 3 fractional KG digits and whole G", "expected": "Reject precision; do not silently round to 2.500 KG or commit the other line alone"},
+    {"label": "FOREIGN_PRODUCT", "based_on": "OTHER_UNIT", "change": "Actual assigned FOREIGN_PRODUCT identity from C2", "expected": "Reject cross-company reference without disclosure or business effect"},
+    {"label": "FOREIGN_SUPPLIER", "based_on": "OTHER_UNIT", "change": "Actual assigned S2 supplier identity from C2", "expected": "Reject cross-company supplier without disclosure or business effect"},
+    {"label": "OTHER_BRANCH_ALLOCATION", "based_on": "OTHER_UNIT", "change": "Explicitly select the actual assigned OTHER-BRANCH-ALLOWANCE identity from B2", "expected": "Reject branch allocation misuse; B1 and B2 allowances remain unchanged"}
+  ],
+  "LATER_AUTHORIZED_CONTEXT": {
+    "precondition": "Separate authorized fixture provisioning/transition, not an action granted to CAPTURE_AUTHOR. Record actual new identities/revisions and the transition's own outcome.",
+    "product_A_future_description": "Synthetic still water 500 ml — later description",
+    "product_A_future_carton_base_units": "8",
+    "later_approved_po_terms": {"product": "A", "purchase_unit": "CARTON", "base_unit": "EA", "conversion": {"numerator": "8", "denominator": "1"}, "purchase_quantity": "2", "unit_cost_egp": "135", "expected_base_quantity": "16", "expected_order_minor": "27000"},
+    "expected_historical_po": "Original assigned revision still records 2 × 12 = 24 EA and 24000 minor units.",
+    "expected_historical_invoice": "CHANGED_CONVERSION remains 3 × 10 = 30 EA and 27075 minor units with its original supplier references and assigned identities/revisions.",
+    "constraint": "Do not overwrite the earlier approved PO, invoice or catalog snapshot. The later transition does not count as a capture side effect."
+  },
+  "case_fixture_map": {
+    "SIDC-01": ["BASE", "OTHER_UNIT", "CHANGED_CONVERSION"],
+    "SIDC-02": ["BASE", "UNALLOCATED_MIXED"],
+    "SIDC-03": ["BASE", "INVALID_INPUTS"],
+    "SIDC-04": ["BASE", "OTHER_UNIT"],
+    "SIDC-05": ["BASE", "CHANGED_CONVERSION"],
+    "SIDC-06": ["BASE", "UNALLOCATED_MIXED"],
+    "SIDC-07": ["BASE", "CHANGED_CONVERSION", "LATER_AUTHORIZED_CONTEXT"],
+    "SIDC-08": ["BASE", "CONFORMING"]
+  }
+}

@@ -154,9 +154,19 @@ public object LocalStockQueries {
             }
             if (row.position.serialId == null) localStockCheck(row.serialCode == null && row.serialRegistrationStatus == null)
             else {
-                requireStockSerialCode(row.serialCode ?: throw LocalStockRejected(LocalStockFailure.MALFORMED))
                 val status = stockEnum<StockSerialRegistrationStatus>(row.serialRegistrationStatus
                     ?: throw LocalStockRejected(LocalStockFailure.MALFORMED))
+                if (row.serialCode != null) {
+                    requireStockSerialCode(row.serialCode)
+                } else {
+                    // Genuine pre-#539 serialized quarantine replacements lacked a serialCode;
+                    // never permit a missing serialCode on released or sellable stock.
+                    localStockCheck(
+                        status == StockSerialRegistrationStatus.LOCAL_PENDING_REGISTRATION &&
+                            row.available.scaled == 0L &&
+                            row.position.custody != com.ukkera.pos.inventory.StockCustody.RELEASED.name,
+                    )
+                }
                 val one = stockSerialUnit(row.onHand)
                 localStockCheck(listOf(row.onHand, row.reserved, row.available, requireNotNull(row.heldQuantity),
                     requireNotNull(row.heldShortageQuantity)).all { it.scaled == 0L || it == one })

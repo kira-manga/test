@@ -1,0 +1,160 @@
+{
+  "state": "WIRING_READ_OBSERVATIONS_NOT_TESTED_SOURCE_SEAL",
+  "executor": "/root/android_checkout_executor",
+  "observed_utc": "2026-10-27T15:09:44.102001+00:00",
+  "lead_source_state": "Lead said production sources are no longer moving; exact APK/tested-source seal remains lead-owned.",
+  "freeze_sha256": "603bdf454594e4f820ab1608a8e29ff36627f031e18e9f5a5471566772b5c693",
+  "production_observations": [
+    {
+      "path": "apps/pos/apps/android/src/main/kotlin/com/ukkera/pos/android/MainActivity.kt",
+      "bytes": 5615,
+      "sha256": "608a77f16c56d4c84ed07ff912936fe1730dd3f68e42d7971bd3b267921768e1",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/apps/android/src/main/kotlin/com/ukkera/pos/android/AndroidLocalBranchService.kt",
+      "bytes": 8807,
+      "sha256": "e0bed93441e6fb34ccdf03c6bf32c749958147585eb8c4eee0dc3466f99f3d5b",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/apps/android/src/main/kotlin/com/ukkera/pos/android/AndroidSetupConnection.kt",
+      "bytes": 5445,
+      "sha256": "5467c3cd68ce932003b3876a5678d8e2444b538d83d1e913fa4e7814c4c0f29c",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/apps/android/src/main/kotlin/com/ukkera/pos/android/AndroidLocalSetupOwner.kt",
+      "bytes": 59051,
+      "sha256": "896b9232884da22ca991a142c295c6e9d51bc58cb0423bd58a64e7f240a9b491",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/apps/android/build.gradle.kts",
+      "bytes": 1540,
+      "sha256": "80bfa9dfa2c7a42875fe10d55a0a2f19c99639c68b928d28560de22babe84ffd",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt",
+      "bytes": 9206,
+      "sha256": "0e4bc91fc90af40c7ffeb65e02dc9219ec0f70b72d7280fbcb165794a08ad030",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "bytes": 31213,
+      "sha256": "8e34edc49fdd5f7e127462d75eaea67a966aa3c7abb9e97db05641bc366c5ff0",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalRetailPhysicalContracts.kt",
+      "bytes": 8885,
+      "sha256": "54dc39a8beae919715c44b65d0bbc3089f95660741180dd9b8f610aa16d74145",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/setup/LocalSetupContract.kt",
+      "bytes": 10990,
+      "sha256": "a4cdcc7a0512d8ebaf0fc599c22dcc929d3c68767d323feb0716bf6f4e0e68b0",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/setup/LocalSetupFirstAccountInputs.kt",
+      "bytes": 21411,
+      "sha256": "d7afb29ada1028f10a35f26c2473f546523d3a509cfce6231b33dab7ee92c5c2",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/setup/LocalEntryScreen.kt",
+      "bytes": 6224,
+      "sha256": "ddf37c555d0fdcd6a041a8cba5bf6e1ad448d2f0182e75de3e3b30bad2b10294",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/composeResources/values/strings.xml",
+      "bytes": 57658,
+      "sha256": "32105de925325f082cf1360e96ae95145e93908e98fc9b35d7bdeb26613cb5f9",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/ui/app/build.gradle.kts",
+      "bytes": 2517,
+      "sha256": "b462a180ca82ac09892d6f5344fd3ec16a6c2b99b27da1752c63df15ac2ecc51",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Authorization.kt",
+      "bytes": 23675,
+      "sha256": "f158bb97313df9acf4b0e15c017399d7217c08c496cf64d296bed6d0ae055768",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAuthentication.kt",
+      "bytes": 14218,
+      "sha256": "c98d80ad0919e9cc08900f7036fb57fcad0ec7cc5ed47f2a4e7305d3cca656a3",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/ProtectedLocalStorage.kt",
+      "bytes": 18819,
+      "sha256": "6e5b14a88ac269d0e450d3ebd5ce3bd426083f0ba090843a74850ca9468666de",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalBranchInstallationV2.kt",
+      "bytes": 57281,
+      "sha256": "4a5889918b49245d85167260f44d0b0cbb603b35664d99074c373a178ab4ddd2",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Throttle.kt",
+      "bytes": 14709,
+      "sha256": "c0142b8f3be9348053856047f65a21a6f460d4d558a03ef90affc6295758a2ab",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Scope.kt",
+      "bytes": 1029,
+      "sha256": "0636c9ec67e08304a59a78f6b8ea71b19f2d91eec421a04633b4df5412388880",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Session.kt",
+      "bytes": 13527,
+      "sha256": "74070c27347ce90e2da0870ccd9bc558adcf57ae974c02bfd44080b52237835c",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Approval.kt",
+      "bytes": 11931,
+      "sha256": "d8d29fa800503ef9755131641a78fc5869cffbd9ae31229275089d944d3aab19",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/SelfOwnedInstallationProfileV1.kt",
+      "bytes": 4877,
+      "sha256": "c4d0a5bb93eab10a0872ef1a3241366839f80fafd33641251f8de6d7aa26d252",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/core/types/src/commonMain/kotlin/com/ukkera/pos/types/Identifiers.kt",
+      "bytes": 4633,
+      "sha256": "3f2caa32fb46f699006131e62fbeb24e77157a1e5fd73ea935d08998bc8e8e2f",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalStockWorkflow.kt",
+      "bytes": 29570,
+      "sha256": "be140ea8d864e4cf0705ce38b5a9aed6523cc80d1a8846ca77998ded577329e5",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    },
+    {
+      "path": "apps/pos/gradle/libs.versions.toml",
+      "bytes": 3475,
+      "sha256": "4aa1e3b79e8bb18939bc416a74c37bc701de5402c175c98ce009bb57c6f578a6",
+      "purpose": "Public production contract/composition/type binding for unchanged frozen case wiring or explicitly selected nonacceptance setup diagnostic; no implementation-test oracle."
+    }
+  ],
+  "constraints": "No production writes, tests/oracles, Git, network, central execution, delegation or paused restoration-design content access. Directory enumeration was used for instruction/type-path discovery only. This successor manifest covers its current production reads; predecessor source-name observations remain in public-binding-v1.json."
+}

@@ -142,6 +142,8 @@ public class JvmEncryptedClientCredentialJournal private constructor(
         owner.scope.companyId.value, owner.scope.branchId.value, owner.deviceId.value, journalId.value, keyId.value,
         "binary-manifest").joinToString("\n").encodeToByteArray()
 
+    private val aesGcmCipher: ThreadLocal<Cipher> = ThreadLocal.withInitial { Cipher.getInstance("AES/GCM/NoPadding") }
+
     private fun readState(): StoredClientCredentials {
         val bytes = credentialReadFile(directory.resolve(CREDENTIAL_FILE), MAX_CLIENT_CREDENTIAL_BYTES + CREDENTIAL_OVERHEAD)
         return bytes.useWiped { encrypted ->
@@ -152,7 +154,7 @@ public class JvmEncryptedClientCredentialJournal private constructor(
             val buffer = ByteBuffer.wrap(encrypted)
             check(buffer.int == CREDENTIAL_MAGIC)
             val nonce = ByteArray(12).also(buffer::get)
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            val cipher = aesGcmCipher.get()
             cipher.init(Cipher.DECRYPT_MODE, view.key, GCMParameterSpec(128, nonce))
             aad().useWiped(cipher::updateAAD)
             val plain = cipher.doFinal(encrypted, 16, encrypted.size - 16)
@@ -171,7 +173,7 @@ public class JvmEncryptedClientCredentialJournal private constructor(
         val view = currentCustody()
         encodeCredentials(value, owner, journalId, keyId).useWiped { plaintext ->
             val nonce = ByteArray(12).also(random::nextBytes)
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            val cipher = aesGcmCipher.get()
             cipher.init(Cipher.ENCRYPT_MODE, view.key, GCMParameterSpec(128, nonce))
             aad().useWiped(cipher::updateAAD)
             val ciphertext = cipher.doFinal(plaintext)

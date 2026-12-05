@@ -293,7 +293,7 @@ internal object RuntimeRetainedSessionRevocationEvidenceCodec {
     catch (_: Exception) { throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.MALFORMED) }
 }
 
-private fun retainedSessionIssuancesMatch(session: LocalSessionRecord, credentialRevision: Revision,
+internal fun retainedSessionIssuancesMatch(session: LocalSessionRecord, credentialRevision: Revision,
     admissionRevision: Revision, access: LocalAccessIssuance, refresh: LocalRefreshIssuance): Boolean =
     access.scope == session.scope && access.actorId == session.actorId && access.sessionId == session.sessionId &&
         access.deviceId == session.deviceId && access.generation == session.generation &&

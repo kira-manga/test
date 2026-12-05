@@ -1,0 +1,150 @@
+{
+  "schema": "master-bound-device-pairing.freeze.v1",
+  "frozen_version": "1.0.0",
+  "created_utc": "2026-11-03T21:20:52.428847+00:00",
+  "execution_status": "NOT RUN",
+  "case_ids": [
+    "MBP-01",
+    "MBP-02",
+    "MBP-03",
+    "MBP-04",
+    "MBP-05",
+    "MBP-06",
+    "MBP-07",
+    "MBP-08",
+    "MBP-09",
+    "MBP-10"
+  ],
+  "case_count": 10,
+  "listed_variant_family_ids": [
+    "MBP-01-V1",
+    "MBP-01-V2",
+    "MBP-01-NO-MASTER",
+    "MBP-02-EXACT",
+    "MBP-02-MISSING",
+    "MBP-02-LEGACY",
+    "MBP-02-MEMBER-MISMATCH",
+    "MBP-02-STALE-CURRENT",
+    "MBP-02-WRONG-NAMESPACE",
+    "MBP-03-REVIEWED",
+    "MBP-03-NO-CONSENT",
+    "MBP-03-CHANGE-MASTER",
+    "MBP-03-CHANGE-TARGET",
+    "MBP-04-LOCAL",
+    "MBP-04-OFFLINE",
+    "MBP-05-JOIN-AXIS",
+    "MBP-05-ROOT-SIGNATURE",
+    "MBP-05-ENDORSEMENT-SIGNATURE",
+    "MBP-05-UNAPPROVED",
+    "MBP-05-NONCANONICAL",
+    "MBP-05-MASTER-IS-TARGET",
+    "MBP-06-SERIAL",
+    "MBP-06-CONCURRENT",
+    "MBP-06-LOST-REPLY",
+    "MBP-06-RESTART",
+    "MBP-07-MISSING",
+    "MBP-07-PARTIAL",
+    "MBP-07-ALTERED",
+    "MBP-07-LEGACY",
+    "MBP-07-OTHER-ACTION",
+    "MBP-07-UNKNOWN-OUTCOME",
+    "MBP-07-UNKNOWN-CUSTODY",
+    "MBP-07-LOST-OWNERSHIP",
+    "MBP-07-CAPACITY-REFUSAL",
+    "MBP-08-DATA-ONLY",
+    "MBP-08-VERIFIED-SELECTION",
+    "MBP-09-ROUNDTRIP",
+    "MBP-09-MALFORMED",
+    "MBP-09-PARTIAL",
+    "MBP-09-ALTERED",
+    "MBP-09-OVERSIZED",
+    "MBP-10-NO-CP",
+    "MBP-10-REVIEW-ONLY",
+    "MBP-10-SAVED-LABEL",
+    "MBP-10-EXPLICIT-VERIFIED",
+    "MBP-10-RECOVERY-MISSING"
+  ],
+  "listed_variant_family_count": 46,
+  "parameter_expansions_execution_status": "NOT RUN",
+  "sources": [
+    {
+      "path": "qa/pos/AGENTS.md",
+      "bytes": 2512,
+      "sha256": "3f7f4be4a9016b273c4c0325f5b8a40dda0f3334851124ed357b39bc1faa5f37"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    },
+    {
+      "path": "qa/pos/contracts/master-bound-device-pairing-v1.md",
+      "bytes": 3885,
+      "sha256": "163de13af0478ba9853e8f1a01f0e6c32c1ee7e716e2209dc19b92eecb9a9966"
+    },
+    {
+      "path": "qa/pos/contracts/master-original-data-v1.md",
+      "bytes": 3075,
+      "sha256": "aa213ee329c6edc6e78eea0d6ba79c2bef5c14a630adc6de59878f4c9b6d7681"
+    },
+    {
+      "path": "qa/pos/contracts/new-device-branch-namespace-v1.md",
+      "bytes": 2654,
+      "sha256": "345fe42ab8a0b688a52adc3d01ffc7bc1c711439e994e3615184309f87600087"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_AGENT_TASKS.md",
+      "bytes": 37013,
+      "sha256": "3d8455880262eb0653e87c5e46872336f9ac637b52691c52868e0d30ab9cc57c"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "qa/pos/designs/master-bound-device-pairing/README.md",
+      "bytes": 9047,
+      "sha256": "71eb29d07721cc0c8577a9401d28e1b9f3c6022d768790ed55cad83acd8ad678"
+    },
+    {
+      "path": "qa/pos/designs/master-bound-device-pairing/cases-v1.md",
+      "bytes": 16288,
+      "sha256": "885e85663a6be2627a45d89496e2570bc212031a2e6a44078b6ab76efdda01bc"
+    },
+    {
+      "path": "qa/pos/designs/master-bound-device-pairing/fixtures-v1.json",
+      "bytes": 36435,
+      "sha256": "0e5b6027531dd74d84dc13ac9a1743a408340e7f31edaa9ffc8905175ccfca70"
+    }
+  ],
+  "genuine_native_material_provided": false,
+  "tested_source_revision": null,
+  "application_native_and_installed_outcomes": "NOT RUN; this is a requirements freeze only",
+  "gates": {
+    "49": "NOT RUN",
+    "59": "NOT RUN",
+    "63": "NOT RUN",
+    "61": "NOT RUN"
+  },
+  "central_implementation_and_verification": "HELD",
+  "unresolved_native_codec_and_platform_prerequisites": "README.md: Unresolved prerequisites — do not improvise",
+  "preservation_rule": "Preserve this freeze and all earlier original/frozen inputs, assertions and outcomes. Corrections require a separately versioned independently derived rationale."
+}

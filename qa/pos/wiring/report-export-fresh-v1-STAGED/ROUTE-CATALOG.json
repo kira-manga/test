@@ -1,0 +1,1313 @@
+{
+  "created_utc": "2026-10-24T18:52:59.201632+00:00",
+  "scope": "LOCAL_ONLY",
+  "executor": "/root/qa_auth",
+  "designer": "/root/qa_export_fresh",
+  "status": "NOT_RUN",
+  "phase": "SOURCE_AWARE_EXECUTOR_WIRING_PLANNING_ONLY",
+  "freeze_manifest_sha256": "5229c64b140b9c93a76d4c1c06109b5ab06af2492ec98657b7548f937250c5fc",
+  "design_version": "report-export-fresh-v1.1-amendment-1",
+  "baseline_source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+  "eventual_tested_combined_source_manifest": null,
+  "candidate_export_stage": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2",
+  "candidate_stage_source_manifest_sha256": "1157b31e97fe4273ec9db22c9934c271bf0d6441674d4abf087e151b2e631ede",
+  "candidate_source_is_integration_or_execution_evidence": false,
+  "application_execution_count": 0,
+  "assertion_evaluation_count": 0,
+  "complete_case_pass_count": 0,
+  "complete_original_scenario_pass_count": 0,
+  "coverage_import": "NONE",
+  "central": "HELD_PENDING_OWNER_HANDS_ON_AND_EXPLICIT_APPROVAL",
+  "frozen_copy_rule": "All frozen_* JSON objects are exact value copies under original file SHA-256 + JSON pointer; no input, expected result, action order, variant, assertion, status or attribution inside them is modified.",
+  "schema": "report-export-executor-route-catalog/v1",
+  "routes": [
+    {
+      "id": "R-SERVICE",
+      "boundary": "Real grouped JVM master service / supervised authenticated ingress",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+          "sha256": "e460dbc68a78ab454935c631292dd88715f606143c1f69a477db17d3ce792ec6",
+          "line_start": 70,
+          "line_end": 83,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "1de65236e96cf0531eef3aae27ca217a08fc36a938c69fa0bcadf52daa5ed8e6"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+          "sha256": "e460dbc68a78ab454935c631292dd88715f606143c1f69a477db17d3ce792ec6",
+          "line_start": 142,
+          "line_end": 179,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "95cae6cf65ce3a9479dd2d57c028f7e456043e5a7e127aef5027812953d49237"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+          "sha256": "2bc00124dc216d20a3cde1878c16667c09104b4da2d2e685437167a337d2d949",
+          "line_start": 115,
+          "line_end": 143,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "b3748aad1fa00fdf6580fcd10734576660b4ac9a0e23f7ac8091762682d8d238"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+          "sha256": "4ebaf0b0e35beab4a1bf3f4016c98577fd0e739ca9f867d068d8b918c552ebf0",
+          "line_start": 41,
+          "line_end": 78,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "894eac077adf5888e78b91e354fbe9ba26cb823ffc294174501c21eb802e49aa"
+        }
+      ],
+      "wiring_observation_not_oracle": "openLocalMasterService builds real MasterRoomDatabase, LocalMasterSecurity, AtomicMasterStore and LocalMasterEndpoint in one composition. LocalSalesService.execute/lookup/read delegates to that endpoint; install actual report handlers in the same registry.",
+      "remaining_prerequisites": [
+        "Actual qualified security/runtime/peer/key/provisioning/retirement providers and writer authority are required, not supplied by this factory.",
+        "Capture the eventual exact combined production source and reviewed executor; no historical compile result qualifies this packet.",
+        "A direct handler/internal-kernel test is not the grouped public-service route."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-PROVISION",
+      "boundary": "Authorized synthetic local branch/device/account provisioning",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt",
+          "sha256": "dd22a20602aebbd1dec7164c44d88a3868d097f596d15fb80ebdd54d7a7e906d",
+          "line_start": 8,
+          "line_end": 55,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "b2fb664cd88c1ac2c394d7052f0192aa8e13007cdeb4bafcb96cb54c3ffbab34"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalBranchInitializer.kt",
+          "sha256": "d5a927f54385d8e08679aa70ccbefc1a714190d7ea71d4c5a34aa3f34e54179b",
+          "line_start": 16,
+          "line_end": 57,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalBranchInitializer.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "281cfbc84b94ae0117eba21f0142457f1c02b15612e5e60bf809eb1b2b78a7c2"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalCredentialAdministration.kt",
+          "sha256": "4c24f7064d75e185b5653859489b5c21641c6a688e54881c5761d59b578b8350",
+          "line_start": 28,
+          "line_end": 40,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalCredentialAdministration.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "9d5328ed2435ce3f6aa94bae046353d72f4015e8df2f190fdd3bf185b91b5a02"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+          "sha256": "2bc00124dc216d20a3cde1878c16667c09104b4da2d2e685437167a337d2d949",
+          "line_start": 185,
+          "line_end": 219,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "3e6aab4836cee304ae0e1e0697f23fa11f6e94b8bdfb42893743879316a21c62"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/LocalMasterHostPorts.kt",
+          "sha256": "6e2c37dd23ffa2dc6b10fc95bb84668ae8e8527dffb8876f705b09697abfa448",
+          "line_start": 85,
+          "line_end": 113,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/LocalMasterHostPorts.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "cb9c2fde1eb8743335ec80c5288e07f510e6fb5d2d4a63a289d4ee84635fb6d3"
+        }
+      ],
+      "wiring_observation_not_oracle": "LocalMasterSecurityDependencies and actual Room initializer/credential administration are source-located. Endpoint exposes provisionAccount/admitDevice/activatePolicy and identity-bound lookups; these are gated ceremonies, not fixture constructors.",
+      "remaining_prerequisites": [
+        "Versioned legitimate local qualification provisioning using frozen identities/grants and a controlled qualification clock.",
+        "Actual key protection, entropy/password hashing, admitted peer/current environment, installed authority and process custody; no always-accepting provider.",
+        "Keep every frozen precondition; never create protected authority rows directly to claim authentication."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-POLICY",
+      "boundary": "Current authorization, policy activation and session/account invalidation",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+          "sha256": "2bc00124dc216d20a3cde1878c16667c09104b4da2d2e685437167a337d2d949",
+          "line_start": 210,
+          "line_end": 242,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "fbcd536beebfde58856f525478c9688dabe4a5694b4733436f884e08efaf787f"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalCredentialAdministration.kt",
+          "sha256": "4c24f7064d75e185b5653859489b5c21641c6a688e54881c5761d59b578b8350",
+          "line_start": 295,
+          "line_end": 332,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalCredentialAdministration.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "0033000085771c1ee33efb97db5ecec4d26073884217e7a48c62077ad9a4030f"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt",
+          "sha256": "dd22a20602aebbd1dec7164c44d88a3868d097f596d15fb80ebdd54d7a7e906d",
+          "line_start": 35,
+          "line_end": 55,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "d3d0efc35154d6df51b0e352a44c288e74abaac0ee68c05ec75a19cd669b88d4"
+        }
+      ],
+      "wiring_observation_not_oracle": "activatePolicy/revokeSession/disableAccount route to real protected administration; the grouped store reads the same Room-backed current authorization source. These operations need real current provisioning/operator authorization.",
+      "remaining_prerequisites": [
+        "Exact G11/G10/G01/G00/G_DENY and recovery-grant/deny inputs through authorized local setup.",
+        "Deterministic activation/read/disclosure schedules and current-session evidence.",
+        "No central publisher or fake central package service."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-REPORT-READ",
+      "boundary": "sales.branch-report.read/v1 / fresh protected report page",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportContract.kt",
+          "sha256": "55f57b872e8b8f8194831a2b9b70efef8863761914ff5a57577925d374a455f2",
+          "line_start": 15,
+          "line_end": 83,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportContract.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "0fb2475e1a70109d867bb6dc433ffefab75cfe6d8eecfafb548c1f386e1b1e16"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportReads.kt",
+          "sha256": "551dfc4f9a56bb98853f56c3b3bdaaa8e087d2a2a78fd6acf67cd52337162bd2",
+          "line_start": 22,
+          "line_end": 66,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportReads.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "1eda38aa1831d37f9c20cf9b7c0ae6339c4f6fd4a9192cb413ee8f20601c8e3f"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ReadContract.kt",
+          "sha256": "3598d0b8d3ca617093ed04c018cb6bae0c076e909d2448c402957aee68a580af",
+          "line_start": 44,
+          "line_end": 65,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ReadContract.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "a0e0c247718e0f2af540d0c92f5a44ab61286b9654f0ea2070163f6c42c4bf52"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+          "sha256": "4ebaf0b0e35beab4a1bf3f4016c98577fd0e739ca9f867d068d8b918c552ebf0",
+          "line_start": 53,
+          "line_end": 77,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "032ab525e823f336aef686b4650015e3bdf85e21672cb8dfbf11201e8033e94c"
+        }
+      ],
+      "wiring_observation_not_oracle": "LocalBranchReportReadCodec.request(LocalBranchReportQueryV1(section,after,limit,delivery)) through LocalMasterEndpoint.read; handler reads actual source/claims/retained evidence. Record OUTER ReadReply.Data.branchRevision and observedAt at this action, not the audit revision or displayed cut.",
+      "remaining_prerequisites": [
+        "Authentic five-section fixtures, not seeded projection rows.",
+        "D-METRICS/D-ENCODING/source-unavailable public mappings remain open.",
+        "VIEW/PERFORM and EXPORT/PERFORM+EXPORT checks and all frozen actor/scope variants remain."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-CSV",
+      "boundary": "LocalBranchReportCsvV1.encodePage",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportCsv.kt",
+          "sha256": "f36265b66a5d756a3003f6ebaa48c5c809b38fcfd00b8e6a7ea872a4b84ae5b6",
+          "line_start": 14,
+          "line_end": 38,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportCsv.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "47fb226d3be3c2bbf42089290434cf3a9ad1fe93468a1b47ff3283aea85fab0d"
+        }
+      ],
+      "wiring_observation_not_oracle": "Actual encoder accepts a captured EXPORT page plus actual outer cut/time. Source formatting is only a binding observation; native byte fixtures are not report-encoder goldens.",
+      "remaining_prerequisites": [
+        "D-CSV behavior-only grammar and independently frozen byte oracle.",
+        "D-METRICS field meanings; exact minor-unit fixtures remain unchanged.",
+        "Never derive expected bytes by calling the production encoder on expected DTOs."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-EXPORT-COMMAND",
+      "boundary": "sales.branch-report-export/v1 / Begin and Finish",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportContractV1.kt",
+          "sha256": "30f2998294bdd592a9af2565f6feae54c95d3a3fb9d22f6ab68b4c19018a410e",
+          "line_start": 16,
+          "line_end": 122,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportContractV1.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "6cd8d78ec00f9738ad8131374d48f41f4acc8027b3a14c9ab5dcb5011a988b9c"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportHandlersV1.kt",
+          "sha256": "3f6ba78e93906bc06620458689e615486279ad59a8e688ffbb1ccf626f2809bb",
+          "line_start": 12,
+          "line_end": 54,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportHandlersV1.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "8598cd3dab9babafe00b52da2e9387e8cf3d44be6bdb7e6ff3bf88580434c60b"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportStorageV1.kt",
+          "sha256": "b34adde3da4c53c07e90e2a5e6d7e9319d26e5fc2f78566989e3b104ce644b54",
+          "line_start": 17,
+          "line_end": 83,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportStorageV1.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "c94027fe3d90606c1d9a5527d5eb5dd4474aba766a90bc39ad426a633bd174da"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+          "sha256": "4ebaf0b0e35beab4a1bf3f4016c98577fd0e739ca9f867d068d8b918c552ebf0",
+          "line_start": 44,
+          "line_end": 69,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "a5e84db2a174e861e0c15edb7c621ee93f1c5f5d755011ac3a45c569b1ef16af"
+        }
+      ],
+      "wiring_observation_not_oracle": "LocalBranchReportExportCodecV1.command(originalOperationId, Begin|Finish) through actual endpoint/service and registered handler. Actor/scope come from authentication, never extra wire fields. Current EXPORT/original actor and no action-approval route are distinct from recorded historical recovery.",
+      "remaining_prerequisites": [
+        "Exact frozen IDs and semantic bodies durably staged before first dispatch.",
+        "D-ERRORS discriminants, D-ENCODING wire examples and D-DIGEST representation remain public gates where used.",
+        "CLIENT_ATTESTED_PUBLISHED is metadata attestation only; cannot certify native file IO."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-EXPORT-READ",
+      "boundary": "sales.branch-report-export.read/v1 / dedicated export-ID metadata read",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportContractV1.kt",
+          "sha256": "30f2998294bdd592a9af2565f6feae54c95d3a3fb9d22f6ab68b4c19018a410e",
+          "line_start": 103,
+          "line_end": 121,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportContractV1.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "66375090a0d2bd5d4ec55b1b332f0ede7e676f6c1176d1d91fe87d540c7a4beb"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportHandlersV1.kt",
+          "sha256": "3f6ba78e93906bc06620458689e615486279ad59a8e688ffbb1ccf626f2809bb",
+          "line_start": 57,
+          "line_end": 85,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportHandlersV1.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "0f16e7c13d29a6673a000abb95620c47c8c2a90f90dbe11f5610ffbc10eea696"
+        }
+      ],
+      "wiring_observation_not_oracle": "LocalBranchReportExportCodecV1.read(exportId) via authenticated current read. Source filters owner and requires current EXPORT; this is NOT operation-identity recovery.",
+      "remaining_prerequisites": [
+        "D-ERRORS public non-disclosure choice and metadata projection mapping.",
+        "Independent readback of original audit state/identity at frozen checkpoints.",
+        "No file existence/absence or reusable file authority can be inferred from this route."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-OPERATION-RECOVERY",
+      "boundary": "Original operation-identity lookup / exact recorded replay",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+          "sha256": "2bc00124dc216d20a3cde1878c16667c09104b4da2d2e685437167a337d2d949",
+          "line_start": 136,
+          "line_end": 143,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "cd1f63402ff9e8ad44920ac65d6df13a7677336ebea6f9bdc4dad70539520507"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+          "sha256": "77b232a9387de71941a3ab6ca4590cc70beaa3c19651e33c5fa08c39234ed8d2",
+          "line_start": 214,
+          "line_end": 235,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "03c69326ba9a7fe00442ba75e4dff1202f8c1ec5414b62ab59c41fe222a2b22b"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+          "sha256": "77b232a9387de71941a3ab6ca4590cc70beaa3c19651e33c5fa08c39234ed8d2",
+          "line_start": 353,
+          "line_end": 415,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "72106a3ac94a3c23ee1058e79c42c37d605106001be48bf9627613b0e7c69846"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/security/src/commonMain/kotlin/com/ukkera/pos/security/ResultRecovery.kt",
+          "sha256": "3a19554b7bcf289cb144a2abb1219700c73ed6defe70980ca8012df5151a0125",
+          "line_start": 1,
+          "line_end": 110,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/ResultRecovery.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "81a89bd9b1edaa3a8a1430854cdc2bcbdfa7c92c1253292e64882556312a9881"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CommandContract.kt",
+          "sha256": "6d18b2a2e7f52d133d4525373b161c1201f71765be03d6cb2ca39a97f69af0df",
+          "line_start": 249,
+          "line_end": 274,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CommandContract.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "8b51840be7b1b999f10ef8cf6f438af86f320df6e882ba6a3fb053d7d73400fe"
+        }
+      ],
+      "wiring_observation_not_oracle": "endpoint.lookup(credentials, original OperationIdentity) and exact recorded command replay use retained original evidence and ResultRecoveryPolicy, not a raw result-table read. Supervisor lookup writes result.supervisor-read audit in the same transaction. A conclusively absent result still requires current rights for NEW work.",
+      "remaining_prerequisites": [
+        "D-RECOVERY-AUTH invocation/result/audit evidence mapping and legitimate current principal setup.",
+        "Exact staged operation branch/original actor/semantic digest; transport retry identity is not command identity.",
+        "RXF-092 needs genuine recovery-audit storage failure, not a fake audit callback."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-PERSISTENCE",
+      "boundary": "Actual production Room / BundledSQLite / durable independent observation",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterRoomDatabase.kt",
+          "sha256": "3acd953330f527d9cd2eecb540b529e5cb2e49c9e4e1ee14605391e1584d2eae",
+          "line_start": 17,
+          "line_end": 135,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterRoomDatabase.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "26a65bfcae5fe7bb9c96cb6a88e92c19e268390ec133532b4064e6c0f7c48b1f"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterRoomDatabase.kt",
+          "sha256": "3acd953330f527d9cd2eecb540b529e5cb2e49c9e4e1ee14605391e1584d2eae",
+          "line_start": 256,
+          "line_end": 277,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterRoomDatabase.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "bbe381cd07f28497573e19019def2a4fdcd2b3f2efb45a63ff38a7835448af2f"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/DurableRoomProfile.kt",
+          "sha256": "2bf63eb79ef75575e3783db833f79a79025c48ff2b98b2a7b30688e00ba9c058",
+          "line_start": 16,
+          "line_end": 42,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/DurableRoomProfile.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "aaae014cbfa984a04015295aa308c674fb212f9236e1f7f30d22a692fa708446"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportStorageV1.kt",
+          "sha256": "b34adde3da4c53c07e90e2a5e6d7e9319d26e5fc2f78566989e3b104ce644b54",
+          "line_start": 91,
+          "line_end": 144,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportStorageV1.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "759f51adca795cc44b2a0cf701dc8bc2998a4dfdfed7243298070e7a327df67b"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RetainedCommandEvidence.kt",
+          "sha256": "03dc53b85ab5c66d719d5a7fdc86d8d76690e9128e05dd2817854f697232dc0a",
+          "line_start": 22,
+          "line_end": 77,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RetainedCommandEvidence.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "e073ed4a4c1468369ef073172dc7ba9b5162f643a30a65e5448ad16f565b5ab8"
+        }
+      ],
+      "wiring_observation_not_oracle": "Proposed observation targets: branch_authority (scope/epoch/revision/sequence); operation_result (scope/operationId/actorId/command/digest/outcome/result and coordinates); aggregate_state (scope/kind/id/storage revision/schema/payload); unique_claim; journal_envelope; audit_event; outbox_intent. Export kind local.report-export.audit, schema /v1, owner namespace local.report-export.owner. Logical audit revision must not be confused with aggregate storage generation or global cut.",
+      "remaining_prerequisites": [
+        "Fresh independent actual connection/process observer not implemented; exact authorized read-only access/custody must be reviewed.",
+        "Measure actual driver/schema/journal_mode=TRUNCATE/synchronous=FULL/foreign_keys and real reopen, not source-only settings.",
+        "Observe whole side-effect surface and retained checkpoints; source-consistency checks alone are not complete-history/rollback/native-file proof."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-GATEWAY-EXPORT",
+      "boundary": "Candidate real report export workflow and transport gateway",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+          "sha256": "99cf4a658155e491c2f20329ce72c457bc4ee58b71725cea3739bd9506b759b6",
+          "line_start": 41,
+          "line_end": 85,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "f3a1dca9640384aa597221f24618c84dafaaeec8fa16c4b5ab2553ebf8a8a52a"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+          "sha256": "99cf4a658155e491c2f20329ce72c457bc4ee58b71725cea3739bd9506b759b6",
+          "line_start": 121,
+          "line_end": 200,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "f9f01cd706d2ca9fb345c86546383fb950f5cf3046cfc228145c873550731273"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+          "sha256": "99cf4a658155e491c2f20329ce72c457bc4ee58b71725cea3739bd9506b759b6",
+          "line_start": 222,
+          "line_end": 267,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "2799d39b4fc0ffc054211f0f0463a85afc06786a6c4de0a65ad9911d2d958930"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+          "sha256": "99cf4a658155e491c2f20329ce72c457bc4ee58b71725cea3739bd9506b759b6",
+          "line_start": 309,
+          "line_end": 325,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "157b7cfa3f893b55c7deda3afb6da3f85fc35162a037aebde99a651b930cdfba"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+          "sha256": "99cf4a658155e491c2f20329ce72c457bc4ee58b71725cea3739bd9506b759b6",
+          "line_start": 374,
+          "line_end": 379,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "d855ee8090120969cb4bf6c158e33357a34f9e9867f281ca09f53874fe0107e9"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+          "sha256": "96a6a7e00d2696aa1cc6f56d8834aa907246e6902860d65c83f5aca0c2b94a9d",
+          "line_start": 76,
+          "line_end": 114,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "47a57a128c9616d207c4331c3e16516cbb09ad995c8e3f5dccfc2d66d6fee626"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+          "sha256": "96a6a7e00d2696aa1cc6f56d8834aa907246e6902860d65c83f5aca0c2b94a9d",
+          "line_start": 350,
+          "line_end": 365,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "3da34edfead218d9f78b9b8c141735544179ef8cfc1078fe9b4bc0b1cfdddd51"
+        }
+      ],
+      "wiring_observation_not_oracle": "Candidate choose -> durably staged Begin -> fresh EXPORT read -> encode -> protected spool -> native publish -> Finish. Recovery uses original staged metadata; it is not a new chooser/read/regenerate/republish sequence. This is captured export-v2 stage code, not a tested combined build.",
+      "remaining_prerequisites": [
+        "Exact native UUID injection seam absent; no rewriting generated receipt IDs.",
+        "Candidate reportQuery fixes limit=5; frozen limit2 flow remains unmapped.",
+        "Qualified installed composition, native capability, public mappings, deterministic observers and new combined source capture."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-NATIVE-JOURNAL",
+      "boundary": "Candidate protected original receipt/operation/body staging",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+          "sha256": "fdc246ac4d81f32d961f13d93238d0726f9922f2aa05afa53cc0079d64792712",
+          "line_start": 117,
+          "line_end": 178,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "2cc28f4fee0532919cc7409e59cce99bda218cc86d8d31a63bf6fe7505292e9c"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+          "sha256": "fdc246ac4d81f32d961f13d93238d0726f9922f2aa05afa53cc0079d64792712",
+          "line_start": 232,
+          "line_end": 258,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "49d2496ca410b644b03daacfe41dafc70f55bae1d222c0e8c902325750047d01"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+          "sha256": "fdc246ac4d81f32d961f13d93238d0726f9922f2aa05afa53cc0079d64792712",
+          "line_start": 346,
+          "line_end": 389,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "bdecd382a86f15130d2b4578bddf661700d30ba4aff6d4e8c01eb660badbc0d4"
+        }
+      ],
+      "wiring_observation_not_oracle": "Native receipt retains export/receipt/Begin/Finish/recovery operation identities, owner/query, source and staged canonical command metadata. choose generates IDs internally; prepareAudit persists original bytes before service dispatch. This is not the generic financial intent journal and not a permission token.",
+      "remaining_prerequisites": [
+        "Frozen deterministic qualification IDs cannot currently be supplied through choose; receipt/DB rewriting is forbidden.",
+        "Actual native custody/read-after-kill evidence is not provided by a serializable receipt type.",
+        "Protected local pending journal for any direct service slice must be explicitly reviewed; do not label an ordinary temporary file as production-native acceptance."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-NATIVE-PUBLISH",
+      "boundary": "Candidate actual chooser / protected spool / no-overwrite disclosure",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+          "sha256": "fdc246ac4d81f32d961f13d93238d0726f9922f2aa05afa53cc0079d64792712",
+          "line_start": 225,
+          "line_end": 279,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "f0906d0119c086892f6ef532b5c49c9c95eed1b911fe739154b65fcc56d0427c"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+          "sha256": "fdc246ac4d81f32d961f13d93238d0726f9922f2aa05afa53cc0079d64792712",
+          "line_start": 282,
+          "line_end": 334,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "23e6423171fb65e1c0db24bd448c6149af02ea2a91c51c1ed39e043fabb98cee"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+          "sha256": "fdc246ac4d81f32d961f13d93238d0726f9922f2aa05afa53cc0079d64792712",
+          "line_start": 454,
+          "line_end": 460,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "3e13ced71350f5273cbfdd1ec45819e86827162ac7fa4830ac5fb4cacd5ea302"
+        }
+      ],
+      "wiring_observation_not_oracle": "spool validates exact caller bytes/digest/count and uses actual platform disk; publish samples same-instance owner before native commit-start and records native result separately from audit. Failed/unbound native paths do not count as saved.",
+      "remaining_prerequisites": [
+        "D-NATIVE native profile/completion/identity contract and OS readback.",
+        "Arabic frozen filename is outside captured ASCII-only predicate; no silent ASCII substitution.",
+        "Actual storage, lifecycle and disclosure fault coordination; no boolean-success/mock file port.",
+        "Native max64 exports/32 snapshots/65536-byte source constants are observations, not newly approved capacity oracles."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-NATIVE-RECOVERY",
+      "boundary": "Candidate retained original native destination inspection",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+          "sha256": "fdc246ac4d81f32d961f13d93238d0726f9922f2aa05afa53cc0079d64792712",
+          "line_start": 385,
+          "line_end": 436,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "4da92793d77c71c3ce9e90ec60421dd50fc7965bfc8297f2b34a4675ea1929b6"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+          "sha256": "99cf4a658155e491c2f20329ce72c457bc4ee58b71725cea3739bd9506b759b6",
+          "line_start": 204,
+          "line_end": 267,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "f7c6071d5d7fc823374d7dd55b846d663722358d434ba927cf26c85ae15c5f73"
+        }
+      ],
+      "wiring_observation_not_oracle": "retained/history/inspect operate on original receipts; inspected native presence is separate from historical phase and current EXPORT metadata read. Candidate may append private recovery lifecycle evidence; it cannot be replaced by equality of a private spool or a master PUBLISHED flag.",
+      "remaining_prerequisites": [
+        "Actual exact destination identity, native custody, original source/digest/count and independent completed-publication evidence.",
+        "Every frozen tamper/wrong-device/missing-destination variant and no republish requirement retained.",
+        "No backup/restore/rollback-proof completeness qualification follows from hash-chained snapshots."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-UI",
+      "boundary": "Candidate actual Compose controls, lifecycle and result rendering",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+          "sha256": "bc60ef9bde8dcb271c683f081502d728ebe18afacc4e8a0b80995ba27b00f85e",
+          "line_start": 192,
+          "line_end": 286,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "e3e10a76cef27b35b0fe9fe6d6f86f331f51f2fa596c5562d5d594eb1df12873"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportExportPresentation.kt",
+          "sha256": "1fb9903be7311703b8c2f8366480e2015291fc34a120e3e7ed9bf62d7776dd83",
+          "line_start": 5,
+          "line_end": 31,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportExportPresentation.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "5f9391e6b5ccc12d310d513a2b72d8ed07b7d9e9998aea82e792c5e269db1195"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalBranchReportScreen.kt",
+          "sha256": "37136a5e3d4de2e9d0b64cea6c3ad799ae9ee96e7529cdde6162d27c61988b7f",
+          "line_start": 1,
+          "line_end": 90,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalBranchReportScreen.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "e3761ad630c537e85b2073df1d7a62b4194f98cc4a3256732ebae2cdd9295309"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportWorkflow.kt",
+          "sha256": "5865c2002cffc3d7948040c345daf573002939cbfb748336c085eb0714e7b0d3",
+          "line_start": 20,
+          "line_end": 48,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportWorkflow.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "684835a64e806e3d8b776e9fc7487a0bf350ff27741687bf92854d4e522b5fd4"
+        }
+      ],
+      "wiring_observation_not_oracle": "LocalWorkflowController.exportBranchReport/history/recover/cancel binds actual gateway and native files; report screen renders candidate outcomes. Baseline report VIEW gateway and candidate export flow both fix a five-row UI selection.",
+      "remaining_prerequisites": [
+        "D-UI semantic/accessibility identifiers, approved Arabic/English wording and measurable accessibility profile.",
+        "Installed real client composition/OS controls; no reducer/demo screenshot as E2E.",
+        "RXF-044 exact limit2 UI selection unavailable; RXF-039 deliberate parallel intents require a reviewed actual scheduling path distinct from duplicate taps."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-DESKTOP",
+      "boundary": "Candidate Linux/POSIX native desktop binding, not Windows/macOS acceptance",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/jvmMain/kotlin/com/ukkera/pos/app/files/DesktopLocalBranchReportFiles.kt",
+          "sha256": "7e3a658f72817c24d81abad4838093cc1b86529fb7d11b4cf0da189cdb04ec3c",
+          "line_start": 49,
+          "line_end": 90,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/jvmMain/kotlin/com/ukkera/pos/app/files/DesktopLocalBranchReportFiles.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "c3343a33396f43d9a2a5c990eddbb7023fb3f830e8e56bc5e05a8e8990c57a83"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/jvmMain/kotlin/com/ukkera/pos/app/files/DesktopLocalBranchReportFiles.kt",
+          "sha256": "7e3a658f72817c24d81abad4838093cc1b86529fb7d11b4cf0da189cdb04ec3c",
+          "line_start": 405,
+          "line_end": 428,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/jvmMain/kotlin/com/ukkera/pos/app/files/DesktopLocalBranchReportFiles.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "a7880555ff2c249498fef2a7ae5b4750b608164eac377258d23e6bcccee3963b"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/apps/desktop/src/main/kotlin/com/ukkera/pos/desktop/Main.kt",
+          "sha256": "e141a33e6d5745480d0897f3867c6269ca9c90b1677c113fa9c60b9224d21087",
+          "line_start": 22,
+          "line_end": 48,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/apps/desktop/src/main/kotlin/com/ukkera/pos/desktop/Main.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "606fed7a8f0ea6ba6973fa591d18612556bfcce76fd99c6217ffc0a812772f71"
+        }
+      ],
+      "wiring_observation_not_oracle": "runUkkeraDesktop binds a real Window/native bridge; main remains unconfigured. Candidate checks Linux and actual ext4/xfs/btrfs writable mount plus block-device/POSIX evidence; selected directory is the owned published directory, not arbitrary Downloads/cloud.",
+      "remaining_prerequisites": [
+        "Windows and macOS are required but unsupported by this captured native implementation.",
+        "No current container storage probe was performed; do not assume overlay/tmpfs/network/FUSE qualifies.",
+        "Actual installed process/custody/chooser/fsync/hard-link and independent OS readback remain."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-ANDROID",
+      "boundary": "Candidate Android native local document binding / read-only provider",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportFiles.kt",
+          "sha256": "c0f33bc753d4ca60e634fe8063a54b8bfd98c3515506e90494d707c5274be830",
+          "line_start": 54,
+          "line_end": 105,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportFiles.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "caf41527430e0b6efc25a787c2a6c50882e596df5fef2d215589d1ac604805e5"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportFiles.kt",
+          "sha256": "c0f33bc753d4ca60e634fe8063a54b8bfd98c3515506e90494d707c5274be830",
+          "line_start": 392,
+          "line_end": 457,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportFiles.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "ed5cd74e1ce1c0be8d8688db5e48127ce3d455d22fdc2e4aa5ab39a5b1a2647f"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportDocumentsProvider.kt",
+          "sha256": "454f866442df52c0ae729c75e3757c3a009cca7c9d38ae25b1351abd33dc2df6",
+          "line_start": 35,
+          "line_end": 67,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportDocumentsProvider.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "1abaf05f4edda6ecadcdacba7c83c94b1f0f4de34d1d207519a35136b87072ba"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/apps/android/src/main/kotlin/com/ukkera/pos/android/MainActivity.kt",
+          "sha256": "0077b0b3748f7699d5b6e7391470cf6a971e0c115c1efdb818f2b6b59d3f6f2b",
+          "line_start": 16,
+          "line_end": 58,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/apps/android/src/main/kotlin/com/ukkera/pos/android/MainActivity.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "ec7cdf63d02ab8a0436e00af67cfe60d3aec974dd3743d2098733802e8c27a73"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/apps/android/src/main/AndroidManifest.xml",
+          "sha256": "7e3f57a5f39c46c64bda63f4ad2df0e48345cf992d71d9c92e3ce49e0f3d66e3",
+          "line_start": 1,
+          "line_end": 22,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/apps/android/src/main/AndroidManifest.xml",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "73ae3b9bf4f4ae595dc7694b85031ca1242729decd97232569ba6bf966cb1a20"
+        }
+      ],
+      "wiring_observation_not_oracle": "Actual foreground Activity/Application context and API27+ native constants; internal no-backup subtree with read-only DocumentsProvider gated by MANAGE_DOCUMENTS and PUBLISHED verification. Pre-existing framework no_backup parent must be UID/GID-bound 0700/0771; export must not mkdir/chmod/repair that parent. PosApplication.clientDependencies is unconfigured and client-only.",
+      "remaining_prerequisites": [
+        "API24-26 remains required and unimplemented; app minSdk is not silently raised.",
+        "Named real Android phone/tablet storage/provider/lifecycle/accessibility, installed signature and custody evidence.",
+        "Qualified master foreground service and local client connection are not supplied here."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-TRANSPORT",
+      "boundary": "Actual protected same-device / admitted P2pKit LAN RPC",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClient.kt",
+          "sha256": "8dd9491ea9ffa8e4cacfb40575f26be0d1beacc3313c20f583b616c4f99898ad",
+          "line_start": 14,
+          "line_end": 40,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClient.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "e7be9378890f8f9372b2d945da4f9403ace909e2c82f79c9b51b5bfdd2e89eb8"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+          "sha256": "2bc00124dc216d20a3cde1878c16667c09104b4da2d2e685437167a337d2d949",
+          "line_start": 115,
+          "line_end": 143,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "b3748aad1fa00fdf6580fcd10734576660b4ac9a0e23f7ac8091762682d8d238"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/LocalMasterHostPorts.kt",
+          "sha256": "6e2c37dd23ffa2dc6b10fc95bb84668ae8e8527dffb8876f705b09697abfa448",
+          "line_start": 139,
+          "line_end": 183,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/LocalMasterHostPorts.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "1d565090e44306822db47a7c8bf69e81ce1324ede2cc736044e79400e1d35848"
+        }
+      ],
+      "wiring_observation_not_oracle": "LocalMasterEndpoint implements same-device LocalMasterClient; interface/health/caller connection IDs do not authenticate or qualify remote transport. No actual admitted LAN adapter is qualified by the selected captures.",
+      "remaining_prerequisites": [
+        "Capture and review the eventual real P2pKit adapter and authentic peer/device/session binding for each named pair.",
+        "Actual N2/offline/WAN-absent schedules and response loss, no loopback/fake RPC/central relay substitution.",
+        "All25 master/client pairs retain independent obligations."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-FAULTS",
+      "boundary": "Frozen real transaction/response/native/lifecycle schedules",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+          "sha256": "77b232a9387de71941a3ab6ca4590cc70beaa3c19651e33c5fa08c39234ed8d2",
+          "line_start": 44,
+          "line_end": 54,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "926fdb717cc2278bffeeaa9ec0f92b1b7414c24763e48185006500c096e84fb7"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+          "sha256": "77b232a9387de71941a3ab6ca4590cc70beaa3c19651e33c5fa08c39234ed8d2",
+          "line_start": 437,
+          "line_end": 497,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "b34eebcde6b9079346b6a779e20242a9f6d91ec661a647c3867cd2e1917baa2e"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+          "sha256": "77b232a9387de71941a3ab6ca4590cc70beaa3c19651e33c5fa08c39234ed8d2",
+          "line_start": 826,
+          "line_end": 828,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "dfc08758f2386c572a7cfa553e6a239f4bcb6f6f0011f8bd91b68f026ad8ba3d"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+          "sha256": "e460dbc68a78ab454935c631292dd88715f606143c1f69a477db17d3ce792ec6",
+          "line_start": 70,
+          "line_end": 83,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "1de65236e96cf0531eef3aae27ca217a08fc36a938c69fa0bcadf52daa5ed8e6"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+          "sha256": "e460dbc68a78ab454935c631292dd88715f606143c1f69a477db17d3ce792ec6",
+          "line_start": 142,
+          "line_end": 173,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "515d979985444c492fcebbc59a1d048bf18027fe6f8dc0ea80f539d134bcc823"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+          "sha256": "fdc246ac4d81f32d961f13d93238d0726f9922f2aa05afa53cc0079d64792712",
+          "line_start": 282,
+          "line_end": 334,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "23e6423171fb65e1c0db24bd448c6149af02ea2a91c51c1ed39e043fabb98cee"
+        }
+      ],
+      "wiring_observation_not_oracle": "Internal StoreFaultProbe points AFTER_RESULT/AFTER_EFFECTS/AFTER_JOURNAL/AFTER_AUDIT/AFTER_OUTBOX/BEFORE_COMMIT/AFTER_COMMIT exist, but grouped public service does not expose the probe. persist inserts operation_result before aggregate/claim effects. Native commit-start is a distinct OS boundary, not one of these store hooks.",
+      "remaining_prerequisites": [
+        "RXF-023.A03 after-aggregate-before-result does not exist in this captured order; do not retag AFTER_EFFECTS.",
+        "Reviewed actual public-service/native fault controls and bounded deterministic barriers are missing.",
+        "Supervisor recovery-audit write has its own failure obligation, not automatically covered by persist hooks.",
+        "No sleeps, guessed kill timing, fake store response or internal-only test as public-service/native acceptance."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-SOURCE-CASH",
+      "boundary": "Authentic cash sessions, closing and safe custody fixtures",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashContract.kt",
+          "sha256": "16d8844c7574fbc9f92063c36745c74a23dd1acfdfde3b56fd07fef874c5aad5",
+          "line_start": 15,
+          "line_end": 84,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashContract.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "5688a429d24a6651d705a412e21517a2eab9ed1624380afd690771ae9e6c535b"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+          "sha256": "4ebaf0b0e35beab4a1bf3f4016c98577fd0e739ca9f867d068d8b918c552ebf0",
+          "line_start": 1,
+          "line_end": 35,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "b29ec915cc1b8e1991460399248b0be7bcb9f45fdb3664c70e13f503c2892b67"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchCommerceRegistry.kt",
+          "sha256": "b1cad94c4e5d2f5dbb21e64384fb93a702cccb0fa009db2f2348eab7f76b3845",
+          "line_start": 26,
+          "line_end": 47,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchCommerceRegistry.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "2e41eaade8e19f81c572d7727a81b1a121be12b34a164181a352deddf211cec3"
+        }
+      ],
+      "wiring_observation_not_oracle": "Use production LocalSalesCommands.cash with ConfigureDrawer/Custodian/Safe, Open, NonSale, BeginClosing/SubmitClose, DropToSafe/ReceiveSafe as the exact fixture calls require. Frozen F-CASH/F-SAFE inputs/expected quantities and money remain unchanged.",
+      "remaining_prerequisites": [
+        "Exact public DTO/setup mapping and admitted enabled actors/drawers, real persistent command evidence.",
+        "Do not substitute current post-disposition cash values for immutable closing cut; D-METRICS remains.",
+        "No invented sale/expense for safe transfer, opening float or variance."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-SOURCE-SALES",
+      "boundary": "Authentic paid sales / collections / source revisions",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalOrderContract.kt",
+          "sha256": "09750385c611160234675bc5d9b1de4cb88e558782a8a3c626d76603231c8d1e",
+          "line_start": 29,
+          "line_end": 76,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalOrderContract.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "d91d0dc0ed146744a595113dfb2d2d69ac0b8d8401354e57028910bdaf37ff9a"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCollectionContract.kt",
+          "sha256": "093bcc6822e564928455778fd1f4a5f7c7f9e1cb70e6d266e9fd5f2a2ebbe934",
+          "line_start": 14,
+          "line_end": 76,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCollectionContract.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "ee637ca75cd685ce08ecccf3df3999e2f773b8897042f9a867c4a7f46d254c3c"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+          "sha256": "4ebaf0b0e35beab4a1bf3f4016c98577fd0e739ca9f867d068d8b918c552ebf0",
+          "line_start": 1,
+          "line_end": 55,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "d81a3ae63e1a755277a2bd3434c0e06cfdf0749241a1dc22831b729dfba5be69"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchCommerceRegistry.kt",
+          "sha256": "b1cad94c4e5d2f5dbb21e64384fb93a702cccb0fa009db2f2348eab7f76b3845",
+          "line_start": 26,
+          "line_end": 47,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchCommerceRegistry.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "2e41eaade8e19f81c572d7727a81b1a121be12b34a164181a352deddf211cec3"
+        }
+      ],
+      "wiring_observation_not_oracle": "Use actual LocalSalesCommands.order/collection (Create, Begin, StartAttempt, ReserveRecording, RecordOutcome, Finalize) with real activated catalog/pricing/tender/stock evidence. Preserve frozen document IDs, amounts, chronology and original attempt identity; no fabricated PaidSale/report-row seeding.",
+      "remaining_prerequisites": [
+        "Missing legitimate recording/physical capacity and other required source providers cannot be replaced by true/VERIFIED lambdas.",
+        "Exact F-PAID discount/tax/component source mapping and F-COLLECTION unknown/COVERED/fulfilled obligation support must be reviewed; unsupported original feature remains blocked.",
+        "No real bank/terminal/payment provider or central execution."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-SOURCE-RETURN",
+      "boundary": "Authentic return entitlement, accepted liability and actual refunds",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnContract.kt",
+          "sha256": "aa50515cca51fdd1f69f5166dcae24037db361d6a5efddb47e3838610623afd9",
+          "line_start": 16,
+          "line_end": 100,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnContract.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "9f36d2045c0d9ce1f1e63b9316ceb8a348eb38ea5be28134a5619a666f3437eb"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnContract.kt",
+          "sha256": "aa50515cca51fdd1f69f5166dcae24037db361d6a5efddb47e3838610623afd9",
+          "line_start": 106,
+          "line_end": 125,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnContract.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "2dcc123d3f4759cb16ac501d5cbea9b82a50893fc42b53ccdcf509f9ae5f0314"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseContractV1.kt",
+          "sha256": "450ade0be688ae3b53a8114d225ee9442db0eb3ce3648b610436aeaaef052bf1",
+          "line_start": 1,
+          "line_end": 78,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseContractV1.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "90bf7936183920cc3ce0125935b853bc0e780ab87dde25af8eca51446aa7d864"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+          "sha256": "4ebaf0b0e35beab4a1bf3f4016c98577fd0e739ca9f867d068d8b918c552ebf0",
+          "line_start": 41,
+          "line_end": 55,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "05ca04b242a26976b84799f5622f87d543718df4036fc80e6dd8bc550ccf588f"
+        }
+      ],
+      "wiring_observation_not_oracle": "Use actual RecordClaim/BindClaim/Accept/StartRefund/ReserveRefundRecording/RecordRefundOutcome and genuine same-branch paid entitlement. Actual return-policy/return-case and recording-capacity sources are dependencies, not fixture facts generated from expected answers.",
+      "remaining_prerequisites": [
+        "F-RETURN original component/tender allocation, quarantine and actual refunds must exist through real domain commands.",
+        "No accepting replacement of missing policy/physical-capacity providers.",
+        "Capture any future integrated source provider separately; this archive is not future capability evidence."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-SOURCE-CATALOG",
+      "boundary": "Authentic activated catalog/pricing/stock inputs",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchCommerceRegistry.kt",
+          "sha256": "b1cad94c4e5d2f5dbb21e64384fb93a702cccb0fa009db2f2348eab7f76b3845",
+          "line_start": 1,
+          "line_end": 47,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchCommerceRegistry.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "cf7d96fb30e7d9445d224acbb30bbb602700ee94240ffaaf18da759a5c590dc9"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchPricingStore.kt",
+          "sha256": "4a0bf304a758d03f9ed756870a500153fe65593efc19c32a82514431fa10eeeb",
+          "line_start": 1,
+          "line_end": 90,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchPricingStore.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "1db2060f504002eb8d05552a59cd5426d45ae9ab938ed0937db1b020576eaa1b"
+        }
+      ],
+      "wiring_observation_not_oracle": "Real LocalBranchCommerceRegistry composes catalog/pricing/stock/sales command/read handlers and transactional quote/tender adapters. It does not create the fixture, qualified writer or missing return/recording providers.",
+      "remaining_prerequisites": [
+        "Exact authorized fixture command payloads and activation provenance are not yet wired.",
+        "Every price/cost/tax source change in the frozen schedule is explicit setup, not an allowed export side effect."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-LOCAL-RECOVERY",
+      "boundary": "Required coherent LOCAL backup/restore/upgrade/handover",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/JvmMasterHost.kt",
+          "sha256": "2c0c847134bef26c0c822881bd7de4da355de9ebc48dd992156bb80a95558686",
+          "line_start": 130,
+          "line_end": 181,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/JvmMasterHost.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "91520269bb0dbde87889f7074692767467fff743ab75a796d98705c4d5a3ef5d"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/LocalMasterHostPorts.kt",
+          "sha256": "6e2c37dd23ffa2dc6b10fc95bb84668ae8e8527dffb8876f705b09697abfa448",
+          "line_start": 124,
+          "line_end": 183,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/LocalMasterHostPorts.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "7979fb968e2d1569da21e0c856cd1a5d487d3a44f2cdbfb422e4356eefcb19aa"
+        }
+      ],
+      "wiring_observation_not_oracle": "Captured host/maintenance/custody interfaces identify composition prerequisites only. A complete frozen export+native-receipt coherent backup/restore/migration/handover workflow is not mapped or qualified in this packet.",
+      "remaining_prerequisites": [
+        "D-RECOVERY approved actual local coherent checkpoint/restore/transfer/retirement and migration coverage.",
+        "No raw live DB copy, key cloning, automatic missing-tail replay or assumption that native destinations were copied.",
+        "Fresh sessions and original actor/source/operation preservation after authorized epoch change."
+      ],
+      "classification": "REQUIRED_ROUTE_OR_PROFILE_NOT_QUALIFIED",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-PLATFORM",
+      "boundary": "Required installed/physical platform and accessibility qualification",
+      "source_references": [],
+      "wiring_observation_not_oracle": "All frozen platform profiles,25 pairs, physical power/device shutdown, installers/drivers/filesystems and assistive variants are retained verbatim in OBLIGATION-RETENTION.json. No device or native platform was executed here.",
+      "remaining_prerequisites": [
+        "Windows/macOS/Android phone+tablet/physical iPhone/physical iPad, named masters and clients.",
+        "iOS native delivery needs an independently authorized public profile; no iOS-to-Android enum remapping.",
+        "Process termination is not actual power-loss evidence."
+      ],
+      "classification": "EXTERNAL_LOCAL_QUALIFICATION_PREREQUISITE",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-OBSERVATION",
+      "boundary": "Independent read-only local evidence and privacy observer",
+      "source_references": [
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterRoomDatabase.kt",
+          "sha256": "3acd953330f527d9cd2eecb540b529e5cb2e49c9e4e1ee14605391e1584d2eae",
+          "line_start": 17,
+          "line_end": 135,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterRoomDatabase.kt",
+          "source_state": "ARCHIVED_BASELINE_NOT_CURRENT",
+          "baseline_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+          "excerpt_sha256": "26a65bfcae5fe7bb9c96cb6a88e92c19e268390ec133532b4064e6c0f7c48b1f"
+        },
+        {
+          "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+          "sha256": "fdc246ac4d81f32d961f13d93238d0726f9922f2aa05afa53cc0079d64792712",
+          "line_start": 133,
+          "line_end": 178,
+          "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+          "source_state": "CAPTURED_EXPORT_V2_STAGE_NOT_INTEGRATION_OR_EXECUTION_EVIDENCE",
+          "baseline_manifest_sha256": null,
+          "excerpt_sha256": "91f578949e42c25002fc41755685e3de301bae31cd0a43b3065b6d73f8e4c637"
+        }
+      ],
+      "wiring_observation_not_oracle": "Future evidence collector must retain each frozen per-action/substep checkpoint, actual request/response/source/native identities and redacted local diagnostics. E90 covers whole side-effect surfaces and E91 actual service/native paths; comparing only final latest state cannot satisfy either.",
+      "remaining_prerequisites": [
+        "No observation collector/evaluator implemented or run here.",
+        "Read-only fresh connections/OS inspections, actual request/call counting and field allowlist checks, not only sentinel substring scans.",
+        "No secrets/transcripts/private files sent externally; lead handles task notifications."
+      ],
+      "classification": "SOURCE_BOUNDARY_LOCATED_EXECUTOR_NOT_BUILT",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-WIDER",
+      "boundary": "Retained wider LOCAL report/source/profile obligations",
+      "source_references": [],
+      "wiring_observation_not_oracle": "Five report page sections cannot stand in for period/same-cut whole-report, tender reconciliation, inventory/valuation/expiry, purchasing/payables/freight, kitchen, adjustments/exchange/deposit or accounting reports. No callable wider route is invented.",
+      "remaining_prerequisites": [
+        "D-WIDER-PROFILES and authentic source/permission/provenance; original F-WIDER numbers and all141 obligations preserved.",
+        "D-TIMEZONE/D-ACCOUNTING/D-LEGAL as applicable; missing local scope does not become central-only or N/A."
+      ],
+      "classification": "REQUIRED_PROFILE_AND_AUTHENTIC_ROUTE_NOT_MAPPED",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    },
+    {
+      "id": "R-OWNER-CENTRAL-HOLD",
+      "boundary": "Owner hands-on / central implementation AND verification hold",
+      "source_references": [],
+      "wiring_observation_not_oracle": "Documentary local review gate only. No owner hands-on approval, central work, deployment, publication, coverage import or readiness is asserted.",
+      "remaining_prerequisites": [
+        "Owner hands-on local testing and explicit approval.",
+        "Central implementation and verification remain HELD; no central fake counts as an alternative."
+      ],
+      "classification": "HELD_NO_EXECUTION",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "observed_application_result": null
+    }
+  ]
+}

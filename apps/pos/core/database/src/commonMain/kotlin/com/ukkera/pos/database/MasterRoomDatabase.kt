@@ -134,6 +134,9 @@ internal data class RetainedBlobMetadata(val byteCount: Long, val storageValid: 
 /** Current point-read preflight. Invalid storage is distinct from a missing key. */
 internal data class CurrentAggregateMetadata(val byteCount: Long, val storageValid: Boolean)
 
+/** Batched current point-read preflight; never hydrates an unbounded malformed identifier. */
+internal data class CurrentAggregateMetadataWithId(val boundedId: String?, val byteCount: Long, val storageValid: Boolean)
+
 /** The SQL query never hydrates an unbounded malformed identifier. */
 internal data class CurrentAggregateKey(val boundedId: String?)
 
@@ -149,6 +152,17 @@ internal data class ChangeJournalMetadata(
     val storageValid: Boolean,
 )
 
+internal data class OperationCommittedAtRow(
+    val operationId: String,
+    val committedAt: String,
+)
+
+internal class CommittedResultRow(
+    val sequence: Long,
+    val result: ByteArray,
+    val committedAt: String,
+)
+
 @Dao
 internal interface MasterDao {
     @Query("SELECT * FROM branch_authority WHERE scope=:scope")
@@ -161,6 +175,32 @@ internal interface MasterDao {
 
     @Query("SELECT * FROM operation_result WHERE scope=:scope AND operationId=:operationId")
     suspend fun operation(scope: String, operationId: String): OperationRow?
+
+    @Query("""
+        SELECT operationId, committedAt
+        FROM operation_result
+        WHERE scope=:scope AND outcome='committed' AND operationId IN (:operationIds)
+    """)
+    suspend fun committedOperationTimestamps(scope: String, operationIds: List<String>): List<OperationCommittedAtRow>
+
+    @Query("""
+        SELECT sequence, result, committedAt
+        FROM operation_result
+        WHERE scope=:scope AND outcome='committed' AND command IN (:commands)
+          AND sequence > :afterSequence
+          AND instr(result, :documentIdBytes) > 0
+          AND instr(result, :markerBytes) > 0
+        ORDER BY sequence ASC
+        LIMIT :limit
+    """)
+    suspend fun committedCommandResultsForDocument(
+        scope: String,
+        commands: List<String>,
+        afterSequence: Long,
+        documentIdBytes: ByteArray,
+        markerBytes: ByteArray,
+        limit: Int,
+    ): List<CommittedResultRow>
 
     // Separate point lookups intentionally expose orphans. No join or length
     // predicate may turn a malformed/oversized pair into an apparent absence.
@@ -243,6 +283,9 @@ internal interface MasterDao {
     @Query("SELECT * FROM aggregate_state WHERE scope=:scope AND kind=:kind AND id=:id")
     suspend fun aggregate(scope: String, kind: String, id: String): AggregateRow?
 
+    @Query("SELECT * FROM aggregate_state WHERE scope=:scope AND kind=:kind AND id IN (:ids)")
+    suspend fun aggregates(scope: String, kind: String, ids: List<String>): List<AggregateRow>
+
     // Do not put validity predicates in WHERE: a corrupt existing row must not
     // appear absent. Bound SQLite storage before Room can coerce/hydrate it.
     @Query("""
@@ -263,12 +306,43 @@ internal interface MasterDao {
 
     @Query("""
         SELECT CASE WHEN typeof(id)='text' AND length(CAST(id AS BLOB))=36
+          AND instr(CAST(id AS BLOB), x'00')=0
+          THEN id ELSE NULL END AS boundedId,
+        COALESCE(length(payload), -1) AS byteCount,
+        CASE WHEN typeof(payload)='blob'
+          AND typeof(scope)='text' AND length(CAST(scope AS BLOB))=110
+          AND typeof(kind)='text' AND length(CAST(kind AS BLOB)) BETWEEN 1 AND 96
+          AND typeof(id)='text' AND length(CAST(id AS BLOB))=36
+          AND typeof(revision)='integer' AND revision>=1
+          AND typeof(schema)='text' AND length(CAST(schema AS BLOB)) BETWEEN 1 AND 96
+          AND instr(CAST(schema AS BLOB), x'00')=0
+          AND typeof(payloadHash)='text' AND length(CAST(payloadHash AS BLOB))=64
+          AND instr(CAST(payloadHash AS BLOB), x'00')=0
+        THEN 1 ELSE 0 END AS storageValid
+        FROM aggregate_state WHERE scope=:scope AND kind=:kind AND id IN (:ids)
+    """)
+    suspend fun currentAggregatesMetadata(scope: String, kind: String, ids: List<String>): List<CurrentAggregateMetadataWithId>
+
+    @Query("""
+        SELECT CASE WHEN typeof(id)='text' AND length(CAST(id AS BLOB))=36
           THEN id ELSE NULL END AS boundedId
         FROM aggregate_state
-        WHERE scope=:scope AND kind=:kind AND (:after IS NULL OR id>:after)
+        WHERE scope=:scope AND kind=:kind
         ORDER BY id ASC LIMIT :limit
     """)
-    suspend fun aggregateKeys(scope: String, kind: String, after: String?, limit: Int): List<CurrentAggregateKey>
+    suspend fun aggregateKeysFirst(scope: String, kind: String, limit: Int): List<CurrentAggregateKey>
+
+    @Query("""
+        SELECT CASE WHEN typeof(id)='text' AND length(CAST(id AS BLOB))=36
+          THEN id ELSE NULL END AS boundedId
+        FROM aggregate_state
+        WHERE scope=:scope AND kind=:kind AND id>:after
+        ORDER BY id ASC LIMIT :limit
+    """)
+    suspend fun aggregateKeysAfter(scope: String, kind: String, after: String, limit: Int): List<CurrentAggregateKey>
+
+    suspend fun aggregateKeys(scope: String, kind: String, after: String?, limit: Int): List<CurrentAggregateKey> =
+        if (after == null) aggregateKeysFirst(scope, kind, limit) else aggregateKeysAfter(scope, kind, after, limit)
 
     // Existing PK(scope,namespace,key) supplies the ordered TEXT prefix index. SELECT validates
     // every selected entry, including lookahead; it is NOT a census of non-TEXT selector aliases
@@ -284,11 +358,33 @@ internal interface MasterDao {
           THEN ownerId ELSE NULL END AS boundedOwnerId
         FROM unique_claim
         WHERE scope=:scope AND namespace=:namespace AND `key`>=:prefix AND `key`<:upper
-          AND (:after IS NULL OR `key`>:after)
         ORDER BY `key` ASC LIMIT :limit
     """)
+    suspend fun claimKeysFirst(scope: String, namespace: String, prefix: String, upper: String,
+        limit: Int): List<CurrentClaimKey>
+
+    @Query("""
+        SELECT CASE WHEN typeof(scope)='text' AND length(CAST(scope AS BLOB))=110
+          AND typeof(namespace)='text' AND length(CAST(namespace AS BLOB)) BETWEEN 1 AND 96
+          AND typeof(`key`)='text' AND length(CAST(`key` AS BLOB)) BETWEEN 1 AND 256
+          AND instr(CAST(`key` AS BLOB), x'00')=0
+          THEN `key` ELSE NULL END AS boundedKey,
+        CASE WHEN typeof(ownerId)='text' AND length(CAST(ownerId AS BLOB))=36
+          AND instr(CAST(ownerId AS BLOB), x'00')=0
+          THEN ownerId ELSE NULL END AS boundedOwnerId
+        FROM unique_claim
+        WHERE scope=:scope AND namespace=:namespace AND `key`>:after AND `key`<:upper
+        ORDER BY `key` ASC LIMIT :limit
+    """)
+    suspend fun claimKeysAfter(scope: String, namespace: String, after: String, upper: String,
+        limit: Int): List<CurrentClaimKey>
+
     suspend fun claimKeys(scope: String, namespace: String, prefix: String, upper: String,
-        after: String?, limit: Int): List<CurrentClaimKey>
+        after: String?, limit: Int): List<CurrentClaimKey> = when {
+        after == null || sqliteBinaryCompare(after, prefix) < 0 -> claimKeysFirst(scope, namespace, prefix, upper, limit)
+        sqliteBinaryCompare(after, upper) >= 0 -> emptyList()
+        else -> claimKeysAfter(scope, namespace, after, upper, limit)
+    }
 
     @Insert suspend fun insertAggregate(row: AggregateRow)
 
@@ -308,6 +404,20 @@ internal interface MasterDao {
         FROM unique_claim WHERE scope=:scope AND namespace=:namespace AND `key`=:key
     """)
     suspend fun currentClaimStorageValid(scope: String, namespace: String, key: String): Boolean?
+
+    @Query("""
+        SELECT CASE WHEN typeof(scope)='text' AND length(CAST(scope AS BLOB))=110
+          AND typeof(namespace)='text' AND length(CAST(namespace AS BLOB)) BETWEEN 1 AND 96
+          AND typeof(`key`)='text' AND length(CAST(`key` AS BLOB)) BETWEEN 1 AND 256
+          AND instr(CAST(`key` AS BLOB), x'00')=0
+          THEN `key` ELSE NULL END AS boundedKey,
+        CASE WHEN typeof(ownerId)='text' AND length(CAST(ownerId AS BLOB))=36
+          AND instr(CAST(ownerId AS BLOB), x'00')=0
+          THEN ownerId ELSE NULL END AS boundedOwnerId
+        FROM unique_claim
+        WHERE scope=:scope AND namespace=:namespace AND `key` IN (:keys)
+    """)
+    suspend fun currentClaims(scope: String, namespace: String, keys: List<String>): List<CurrentClaimKey>
 
     @Insert suspend fun insertClaim(row: ClaimRow)
 
@@ -347,8 +457,8 @@ internal interface MasterDao {
         StockReservationIndexRowV2::class, StockValueIndexRowV2::class, JournalFragmentRowV2::class,
         RuntimeHistoryHeadRowV2::class, RuntimeHistoryEventRowV2::class, RuntimeHistoryRowVersionRowV2::class,
         RuntimeHistoryChunkRowV2::class, RuntimeHistoryRowTipRowV2::class, RuntimeHistoryWriteFrameRowV2::class,
-        RuntimeHistoryCaptureRowV2::class],
-    version = 7,
+        RuntimeHistoryCaptureRowV2::class, RuntimeHistoryStateNodeRow::class, RuntimeHistoryOrdinaryCommitWitnessRow::class],
+    version = RuntimeHistoryProfileV2.PROPOSED_ROOM_VERSION,
     exportSchema = true,
 )
 @ConstructedBy(MasterRoomConstructor::class)
@@ -373,4 +483,16 @@ internal abstract class MasterRoomDatabase : RoomDatabase() {
 @Suppress("KotlinNoActualForExpect")
 internal expect object MasterRoomConstructor : RoomDatabaseConstructor<MasterRoomDatabase> {
     override fun initialize(): MasterRoomDatabase
+}
+
+/** Exact SQLite BINARY (UTF-8 unsigned byte) string comparison for keyset bounds. */
+private fun sqliteBinaryCompare(left: String, right: String): Int {
+    val a = left.encodeToByteArray()
+    val b = right.encodeToByteArray()
+    val limit = minOf(a.size, b.size)
+    for (i in 0 until limit) {
+        val diff = (a[i].toInt() and 0xFF) - (b[i].toInt() and 0xFF)
+        if (diff != 0) return diff
+    }
+    return a.size - b.size
 }

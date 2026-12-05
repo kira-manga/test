@@ -1,0 +1,17 @@
+{
+  "id": "POS-LAN-STOCK-COUNT-RPC-SUPPORTING",
+  "version": "1.0.2",
+  "mapping_version": "lan-stock-count-rpc-supporting-v1",
+  "supporting_extension": "lan-stock-count-rpc-supporting-v1",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "oracle": "Self-authored supporting check, NOT independent and no change to independent cases.",
+  "independent_design_inputs": {
+    "qa/pos/designs/lan-master-client-v1/cases.json": "8686cc95967eb67d3ebf612127046b9d124aeda25a209846c58f469100b70491",
+    "qa/pos/designs/lan-master-client-v1/fixtures.json": "929f9da823f06b1e6af1c546e10218800b13a20bde7efacb90ed55265cda396c",
+    "qa/pos/designs/lan-master-client-v1/freeze.json": "d33256cba3cd4739cd9f9d08100777dc5b110b98afd4a18775d671579234d1a5"
+  },
+  "transport": "Three genuine Linux Process endpoints. One private-network interface per role. Actual software-key support custody.",
+  "objective": "Client 1 captures a real normalized count at 12 and posts 11. Both results retain the exact original identity, actor, bytes, epoch, sequence and time through lookup and retry. Client 2 sees the posted count under its own quantity-read authority, while foreign raw result delivery is denied. Master independently observes quantity 11, reservations 0, sellable quantity 0 under COUNT_REVIEW, carrying value 44000 minor EGP, and one result, journal, audit and outbox row per operation. All three processes confirm native close.",
+  "limits": "The zero-sale scenario does not qualify #111 or the frozen LAN cases. Installed platforms, historical compatibility and hard restart are separate.",
+  "revision_note": "V1.0.0 Client 2 stopped at the Client-side original-actor check. This revision observes that existing pre-send refusal explicitly and re-reads the same authorized count afterward. Stock, result, retry, close, and foreign refusal expectations are unchanged. V1.0.1 reached both Client markers. Its Master stock check incorrectly assumed every unreserved unit was sellable. V1.0.2 binds the existing normalized shortage behavior documented by stock-count-safety-20261105. The preserved original writes 11 units, COUNT_REVIEW, and carrying value 44000. The checks now require both the hold and zero available stock."
+}

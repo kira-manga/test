@@ -1,0 +1,40 @@
+{
+  "design": "food-handoff-discovery-v1",
+  "author_identity": "/root/handoff_test_design",
+  "parent_lead": "/root",
+  "authored_utc": "2026-10-26T15:54:04.879749+00:00",
+  "roles": {
+    "designer": "/root/handoff_test_design",
+    "component_implementer": "UNKNOWN_NOT_INSPECTED; lead records separately",
+    "executor": "UNASSIGNED; must be separate from designer for this handoff",
+    "freeze_authority": "/root lead, not designer",
+    "independent_execution_reviewer": "UNASSIGNED"
+  },
+  "isolation_attestation": {
+    "attested_by": "/root/handoff_test_design",
+    "boundary": "INSTRUCTION_ENFORCED_ONLY_NOT_OS_SANDBOXED",
+    "facts": [
+      "Read only the enumerated QA instructions, original requirements and one assigned hash-pinned public contract, plus my own assigned output.",
+      "Did not inspect application implementation/source/diffs/builds/tests/logs, implementation mirrors, excluded backend review/evidence, other independent designs/fixtures, or implementer discussions/reasoning.",
+      "No Git, network, dependency installation, backend work, application build/test execution, app wiring or sub-agent delegation.",
+      "All authored files are new under qa/pos/designs/food-handoff-discovery-v1. No existing frozen design or original requirement was edited.",
+      "Numeric expectations and synthetic fixtures are newly derived here from stated prices/recipes/roles, not application output or another suite.",
+      "Lead message received during work contained requirements-only clarification. No implementation evidence was supplied or inferred.",
+      "Filesystem was shared/unrestricted; this is a truthful instruction-enforced separation attestation, not proof of OS sandboxing or of another agent's access behavior."
+    ]
+  },
+  "freeze": {
+    "state": "READY_FOR_LEAD_FREEZE_NOT_FROZEN",
+    "executor_access_authorized": false,
+    "execution_authorized": false,
+    "requirements": "Lead independently hashes/reviews/versions this additive design before executor access or wiring. Preserve all earlier freezes. Optional policy recommendations are not new binding assertions. Clarification requires independently authored new additive version, not edits fitting code."
+  },
+  "claims": {
+    "application_execution_performed": false,
+    "application_success_or_failure_claimed": false,
+    "central_service_qualified": false,
+    "physical_platform_qualified": false,
+    "original_141_completion_claimed": false,
+    "authoring_checks_only": "JSON/design reference integrity, input/output hashes and independent arithmetic; not business acceptance evidence."
+  }
+}

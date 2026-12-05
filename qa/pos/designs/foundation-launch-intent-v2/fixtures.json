@@ -1,0 +1,3858 @@
+{
+  "schema": "ukkera.pos.foundation-launch-intent.fixtures/v2",
+  "specVersion": "foundation-launch-intent-v2",
+  "frozen": "2026-11-07",
+  "hashAlgorithm": "SHA-256",
+  "description": "Independent synthetic fixtures for the launch-intent record contract. All runtime expectations are NOT RUN.",
+  "encoding": {
+    "recordTextEncoding": "strict UTF-8 without BOM",
+    "lineSeparator": "LF (0x0A)",
+    "finalNewlineRequired": true,
+    "maxRecordBytes": 1024
+  },
+  "grammar": {
+    "header": "ukkera.local-master-launch/v1",
+    "headerBytes": 29,
+    "headerWithLfBytes": 30,
+    "stop": {
+      "bytes": 35,
+      "sha256": "b30fe6082055f133f13286f1a14e0f7d046b9d3faedd4b1424abc932b012e00b",
+      "payload": "STOP"
+    },
+    "run": {
+      "bytes": 478,
+      "sha256": "c03808c224057ef34f31d5deb46e301a19d03a0b8b1196ccfb27740f1170ed7f",
+      "disposition": "RUN",
+      "fieldCount": 12,
+      "fieldFormat": "8-4-4-4-12 lowercase hexadecimal",
+      "fields": [
+        {
+          "name": "allocation"
+        },
+        {
+          "name": "organization"
+        },
+        {
+          "name": "company"
+        },
+        {
+          "name": "branch"
+        },
+        {
+          "name": "installation"
+        },
+        {
+          "name": "assignment"
+        },
+        {
+          "name": "device"
+        },
+        {
+          "name": "storageInstance"
+        },
+        {
+          "name": "storageKey"
+        },
+        {
+          "name": "pepperKey"
+        },
+        {
+          "name": "targetSigningKey"
+        },
+        {
+          "name": "firstActor"
+        }
+      ],
+      "fieldBytesWithLf": 37,
+      "payloadBytes": 444
+    }
+  },
+  "coordinateOrder": [
+    "allocation",
+    "organization",
+    "company",
+    "branch",
+    "installation",
+    "assignment",
+    "device",
+    "storageInstance",
+    "storageKey",
+    "pepperKey",
+    "targetSigningKey",
+    "firstActor"
+  ],
+  "coordinateVectors": {
+    "V-A": {
+      "fields": [
+        {
+          "name": "allocation",
+          "value": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60"
+        },
+        {
+          "name": "organization",
+          "value": "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71"
+        },
+        {
+          "name": "company",
+          "value": "2b5c8e30-9d4f-4c71-ae86-3f4051627d82"
+        },
+        {
+          "name": "branch",
+          "value": "3c6d9f41-ae50-4d82-bf97-405162738e93"
+        },
+        {
+          "name": "installation",
+          "value": "4d7ea052-bf61-4e93-c0a8-516273849fa4"
+        },
+        {
+          "name": "assignment",
+          "value": "5e8fb163-c072-4fa4-d1b9-627384950ab5"
+        },
+        {
+          "name": "device",
+          "value": "6f90c274-d183-40b5-e2ca-738495061bc6"
+        },
+        {
+          "name": "storageInstance",
+          "value": "70a1d385-e294-41c6-f3db-849506172cd7"
+        },
+        {
+          "name": "storageKey",
+          "value": "81b2e496-f3a5-42d7-a4ec-950617283de8"
+        },
+        {
+          "name": "pepperKey",
+          "value": "92c3f5a7-a4b6-43e8-b5fd-061728394ef9"
+        },
+        {
+          "name": "targetSigningKey",
+          "value": "a3d406b8-b5c7-44f9-c60e-172839405f0a"
+        },
+        {
+          "name": "firstActor",
+          "value": "b4e517c9-c6d8-450a-d71f-283940516a1b"
+        }
+      ],
+      "runBytes": 478,
+      "runSha256": "c03808c224057ef34f31d5deb46e301a19d03a0b8b1196ccfb27740f1170ed7f",
+      "allFieldsDistinct": true
+    },
+    "V-B-REVERSED": {
+      "fields": [
+        {
+          "name": "allocation",
+          "value": "b4e517c9-c6d8-450a-d71f-283940516a1b"
+        },
+        {
+          "name": "organization",
+          "value": "a3d406b8-b5c7-44f9-c60e-172839405f0a"
+        },
+        {
+          "name": "company",
+          "value": "92c3f5a7-a4b6-43e8-b5fd-061728394ef9"
+        },
+        {
+          "name": "branch",
+          "value": "81b2e496-f3a5-42d7-a4ec-950617283de8"
+        },
+        {
+          "name": "installation",
+          "value": "70a1d385-e294-41c6-f3db-849506172cd7"
+        },
+        {
+          "name": "assignment",
+          "value": "6f90c274-d183-40b5-e2ca-738495061bc6"
+        },
+        {
+          "name": "device",
+          "value": "5e8fb163-c072-4fa4-d1b9-627384950ab5"
+        },
+        {
+          "name": "storageInstance",
+          "value": "4d7ea052-bf61-4e93-c0a8-516273849fa4"
+        },
+        {
+          "name": "storageKey",
+          "value": "3c6d9f41-ae50-4d82-bf97-405162738e93"
+        },
+        {
+          "name": "pepperKey",
+          "value": "2b5c8e30-9d4f-4c71-ae86-3f4051627d82"
+        },
+        {
+          "name": "targetSigningKey",
+          "value": "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71"
+        },
+        {
+          "name": "firstActor",
+          "value": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60"
+        }
+      ],
+      "runBytes": 478,
+      "runSha256": "0b334c87fb339d97767ad58a080f351ea3fdf0534b4220e0c57691393c67a827",
+      "allFieldsDistinct": true
+    },
+    "V-PERMUTE-SWAP-01-12": {
+      "fields": [
+        {
+          "name": "allocation",
+          "value": "b4e517c9-c6d8-450a-d71f-283940516a1b"
+        },
+        {
+          "name": "organization",
+          "value": "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71"
+        },
+        {
+          "name": "company",
+          "value": "2b5c8e30-9d4f-4c71-ae86-3f4051627d82"
+        },
+        {
+          "name": "branch",
+          "value": "3c6d9f41-ae50-4d82-bf97-405162738e93"
+        },
+        {
+          "name": "installation",
+          "value": "4d7ea052-bf61-4e93-c0a8-516273849fa4"
+        },
+        {
+          "name": "assignment",
+          "value": "5e8fb163-c072-4fa4-d1b9-627384950ab5"
+        },
+        {
+          "name": "device",
+          "value": "6f90c274-d183-40b5-e2ca-738495061bc6"
+        },
+        {
+          "name": "storageInstance",
+          "value": "70a1d385-e294-41c6-f3db-849506172cd7"
+        },
+        {
+          "name": "storageKey",
+          "value": "81b2e496-f3a5-42d7-a4ec-950617283de8"
+        },
+        {
+          "name": "pepperKey",
+          "value": "92c3f5a7-a4b6-43e8-b5fd-061728394ef9"
+        },
+        {
+          "name": "targetSigningKey",
+          "value": "a3d406b8-b5c7-44f9-c60e-172839405f0a"
+        },
+        {
+          "name": "firstActor",
+          "value": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60"
+        }
+      ],
+      "runBytes": 478,
+      "runSha256": "04d91d0952ef22fd14b3a945c800d8e565959db2469fd89b2fe337692ccc577b",
+      "allFieldsDistinct": true
+    },
+    "V-DELTA-01": {
+      "fields": [
+        {
+          "name": "allocation",
+          "value": "c5f628da-d7e9-460b-e820-394051627a2c"
+        },
+        {
+          "name": "organization",
+          "value": "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71"
+        },
+        {
+          "name": "company",
+          "value": "2b5c8e30-9d4f-4c71-ae86-3f4051627d82"
+        },
+        {
+          "name": "branch",
+          "value": "3c6d9f41-ae50-4d82-bf97-405162738e93"
+        },
+        {
+          "name": "installation",
+          "value": "4d7ea052-bf61-4e93-c0a8-516273849fa4"
+        },
+        {
+          "name": "assignment",
+          "value": "5e8fb163-c072-4fa4-d1b9-627384950ab5"
+        },
+        {
+          "name": "device",
+          "value": "6f90c274-d183-40b5-e2ca-738495061bc6"
+        },
+        {
+          "name": "storageInstance",
+          "value": "70a1d385-e294-41c6-f3db-849506172cd7"
+        },
+        {
+          "name": "storageKey",
+          "value": "81b2e496-f3a5-42d7-a4ec-950617283de8"
+        },
+        {
+          "name": "pepperKey",
+          "value": "92c3f5a7-a4b6-43e8-b5fd-061728394ef9"
+        },
+        {
+          "name": "targetSigningKey",
+          "value": "a3d406b8-b5c7-44f9-c60e-172839405f0a"
+        },
+        {
+          "name": "firstActor",
+          "value": "b4e517c9-c6d8-450a-d71f-283940516a1b"
+        }
+      ],
+      "runBytes": 478,
+      "runSha256": "4a913325f2be94c5da5f8ac86ca1cfde5e4fd184ed55dbef6066ad00fc9e9197",
+      "allFieldsDistinct": true
+    },
+    "V-DELTA-02": {
+      "fields": [
+        {
+          "name": "allocation",
+          "value": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60"
+        },
+        {
+          "name": "organization",
+          "value": "d6a739eb-e8fa-471c-f931-405162738b3d"
+        },
+        {
+          "name": "company",
+          "value": "2b5c8e30-9d4f-4c71-ae86-3f4051627d82"
+        },
+        {
+          "name": "branch",
+          "value": "3c6d9f41-ae50-4d82-bf97-405162738e93"
+        },
+        {
+          "name": "installation",
+          "value": "4d7ea052-bf61-4e93-c0a8-516273849fa4"
+        },
+        {
+          "name": "assignment",
+          "value": "5e8fb163-c072-4fa4-d1b9-627384950ab5"
+        },
+        {
+          "name": "device",
+          "value": "6f90c274-d183-40b5-e2ca-738495061bc6"
+        },
+        {
+          "name": "storageInstance",
+          "value": "70a1d385-e294-41c6-f3db-849506172cd7"
+        },
+        {
+          "name": "storageKey",
+          "value": "81b2e496-f3a5-42d7-a4ec-950617283de8"
+        },
+        {
+          "name": "pepperKey",
+          "value": "92c3f5a7-a4b6-43e8-b5fd-061728394ef9"
+        },
+        {
+          "name": "targetSigningKey",
+          "value": "a3d406b8-b5c7-44f9-c60e-172839405f0a"
+        },
+        {
+          "name": "firstActor",
+          "value": "b4e517c9-c6d8-450a-d71f-283940516a1b"
+        }
+      ],
+      "runBytes": 478,
+      "runSha256": "d95e8bf66c2a18fdd5583fa51e36f03456a7a5e0281871cef232601623a776b8",
+      "allFieldsDistinct": true
+    },
+    "V-DELTA-03": {
+      "fields": [
+        {
+          "name": "allocation",
+          "value": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60"
+        },
+        {
+          "name": "organization",
+          "value": "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71"
+        },
+        {
+          "name": "company",
+          "value": "e7b84afc-f90b-482d-a042-516273849c4e"
+        },
+        {
+          "name": "branch",
+          "value": "3c6d9f41-ae50-4d82-bf97-405162738e93"
+        },
+        {
+          "name": "installation",
+          "value": "4d7ea052-bf61-4e93-c0a8-516273849fa4"
+        },
+        {
+          "name": "assignment",
+          "value": "5e8fb163-c072-4fa4-d1b9-627384950ab5"
+        },
+        {
+          "name": "device",
+          "value": "6f90c274-d183-40b5-e2ca-738495061bc6"
+        },
+        {
+          "name": "storageInstance",
+          "value": "70a1d385-e294-41c6-f3db-849506172cd7"
+        },
+        {
+          "name": "storageKey",
+          "value": "81b2e496-f3a5-42d7-a4ec-950617283de8"
+        },
+        {
+          "name": "pepperKey",
+          "value": "92c3f5a7-a4b6-43e8-b5fd-061728394ef9"
+        },
+        {
+          "name": "targetSigningKey",
+          "value": "a3d406b8-b5c7-44f9-c60e-172839405f0a"
+        },
+        {
+          "name": "firstActor",
+          "value": "b4e517c9-c6d8-450a-d71f-283940516a1b"
+        }
+      ],
+      "runBytes": 478,
+      "runSha256": "c64c412c09e3e8413ff3d8f921069ca1eb1798a007cde3ca60b1218c3e0e5837",
+      "allFieldsDistinct": true
+    },
+    "V-DELTA-04": {
+      "fields": [
+        {
+          "name": "allocation",
+          "value": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60"
+        },
+        {
+          "name": "organization",
+          "value": "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71"
+        },
+        {
+          "name": "company",
+          "value": "2b5c8e30-9d4f-4c71-ae86-3f4051627d82"
+        },
+        {
+          "name": "branch",
+          "value": "f8c95b0d-a01c-493e-b153-627384950d5f"
+        },
+        {
+          "name": "installation",
+          "value": "4d7ea052-bf61-4e93-c0a8-516273849fa4"
+        },
+        {
+          "name": "assignment",
+          "value": "5e8fb163-c072-4fa4-d1b9-627384950ab5"
+        },
+        {
+          "name": "device",
+          "value": "6f90c274-d183-40b5-e2ca-738495061bc6"
+        },
+        {
+          "name": "storageInstance",
+          "value": "70a1d385-e294-41c6-f3db-849506172cd7"
+        },
+        {
+          "name": "storageKey",
+          "value": "81b2e496-f3a5-42d7-a4ec-950617283de8"
+        },
+        {
+          "name": "pepperKey",
+          "value": "92c3f5a7-a4b6-43e8-b5fd-061728394ef9"
+        },
+        {
+          "name": "targetSigningKey",
+          "value": "a3d406b8-b5c7-44f9-c60e-172839405f0a"
+        },
+        {
+          "name": "firstActor",
+          "value": "b4e517c9-c6d8-450a-d71f-283940516a1b"
+        }
+      ],
+      "runBytes": 478,
+      "runSha256": "d389691af49241ac6ef0e219074e4ad00e13141a1d67bb903453719509a5e3e4",
+      "allFieldsDistinct": true
+    },
+    "V-DELTA-05": {
+      "fields": [
+        {
+          "name": "allocation",
+          "value": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60"
+        },
+        {
+          "name": "organization",
+          "value": "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71"
+        },
+        {
+          "name": "company",
+          "value": "2b5c8e30-9d4f-4c71-ae86-3f4051627d82"
+        },
+        {
+          "name": "branch",
+          "value": "3c6d9f41-ae50-4d82-bf97-405162738e93"
+        },
+        {
+          "name": "installation",
+          "value": "09d06c1e-b12d-4a4f-c264-738495061e60"
+        },
+        {
+          "name": "assignment",
+          "value": "5e8fb163-c072-4fa4-d1b9-627384950ab5"
+        },
+        {
+          "name": "device",
+          "value": "6f90c274-d183-40b5-e2ca-738495061bc6"
+        },
+        {
+          "name": "storageInstance",
+          "value": "70a1d385-e294-41c6-f3db-849506172cd7"
+        },
+        {
+          "name": "storageKey",
+          "value": "81b2e496-f3a5-42d7-a4ec-950617283de8"
+        },
+        {
+          "name": "pepperKey",
+          "value": "92c3f5a7-a4b6-43e8-b5fd-061728394ef9"
+        },
+        {
+          "name": "targetSigningKey",
+          "value": "a3d406b8-b5c7-44f9-c60e-172839405f0a"
+        },
+        {
+          "name": "firstActor",
+          "value": "b4e517c9-c6d8-450a-d71f-283940516a1b"
+        }
+      ],
+      "runBytes": 478,
+      "runSha256": "4d80366afabba071c54010a18d7b0b9cc60cc667a789c4c276b5082c39285999",
+      "allFieldsDistinct": true
+    },
+    "V-DELTA-06": {
+      "fields": [
+        {
+          "name": "allocation",
+          "value": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60"
+        },
+        {
+          "name": "organization",
+          "value": "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71"
+        },
+        {
+          "name": "company",
+          "value": "2b5c8e30-9d4f-4c71-ae86-3f4051627d82"
+        },
+        {
+          "name": "branch",
+          "value": "3c6d9f41-ae50-4d82-bf97-405162738e93"
+        },
+        {
+          "name": "installation",
+          "value": "4d7ea052-bf61-4e93-c0a8-516273849fa4"
+        },
+        {
+          "name": "assignment",
+          "value": "1ae17d2f-c23e-4b50-d375-849506172f71"
+        },
+        {
+          "name": "device",
+          "value": "6f90c274-d183-40b5-e2ca-738495061bc6"
+        },
+        {
+          "name": "storageInstance",
+          "value": "70a1d385-e294-41c6-f3db-849506172cd7"
+        },
+        {
+          "name": "storageKey",
+          "value": "81b2e496-f3a5-42d7-a4ec-950617283de8"
+        },
+        {
+          "name": "pepperKey",
+          "value": "92c3f5a7-a4b6-43e8-b5fd-061728394ef9"
+        },
+        {
+          "name": "targetSigningKey",
+          "value": "a3d406b8-b5c7-44f9-c60e-172839405f0a"
+        },
+        {
+          "name": "firstActor",
+          "value": "b4e517c9-c6d8-450a-d71f-283940516a1b"
+        }
+      ],
+      "runBytes": 478,
+      "runSha256": "8eb2494c607a62b42f45aa53fe853fd4fb123052839a38272905edc803acf11d",
+      "allFieldsDistinct": true
+    },
+    "V-DELTA-07": {
+      "fields": [
+        {
+          "name": "allocation",
+          "value": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60"
+        },
+        {
+          "name": "organization",
+          "value": "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71"
+        },
+        {
+          "name": "company",
+          "value": "2b5c8e30-9d4f-4c71-ae86-3f4051627d82"
+        },
+        {
+          "name": "branch",
+          "value": "3c6d9f41-ae50-4d82-bf97-405162738e93"
+        },
+        {
+          "name": "installation",
+          "value": "4d7ea052-bf61-4e93-c0a8-516273849fa4"
+        },
+        {
+          "name": "assignment",
+          "value": "5e8fb163-c072-4fa4-d1b9-627384950ab5"
+        },
+        {
+          "name": "device",
+          "value": "2bf28e30-d34f-4c61-e486-950617283082"
+        },
+        {
+          "name": "storageInstance",
+          "value": "70a1d385-e294-41c6-f3db-849506172cd7"
+        },
+        {
+          "name": "storageKey",
+          "value": "81b2e496-f3a5-42d7-a4ec-950617283de8"
+        },
+        {
+          "name": "pepperKey",
+          "value": "92c3f5a7-a4b6-43e8-b5fd-061728394ef9"
+        },
+        {
+          "name": "targetSigningKey",
+          "value": "a3d406b8-b5c7-44f9-c60e-172839405f0a"
+        },
+        {
+          "name": "firstActor",
+          "value": "b4e517c9-c6d8-450a-d71f-283940516a1b"
+        }
+      ],
+      "runBytes": 478,
+      "runSha256": "b121234fc1beeeb32b320923c1d5c619c432325106a6266e9a300bc496795a88",
+      "allFieldsDistinct": true
+    },
+    "V-DELTA-08": {
+      "fields": [
+        {
+          "name": "allocation",
+          "value": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60"
+        },
+        {
+          "name": "organization",
+          "value": "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71"
+        },
+        {
+          "name": "company",
+          "value": "2b5c8e30-9d4f-4c71-ae86-3f4051627d82"
+        },
+        {
+          "name": "branch",
+          "value": "3c6d9f41-ae50-4d82-bf97-405162738e93"
+        },
+        {
+          "name": "installation",
+          "value": "4d7ea052-bf61-4e93-c0a8-516273849fa4"
+        },
+        {
+          "name": "assignment",
+          "value": "5e8fb163-c072-4fa4-d1b9-627384950ab5"
+        },
+        {
+          "name": "device",
+          "value": "6f90c274-d183-40b5-e2ca-738495061bc6"
+        },
+        {
+          "name": "storageInstance",
+          "value": "3c039f41-e450-4d72-f597-061728394193"
+        },
+        {
+          "name": "storageKey",
+          "value": "81b2e496-f3a5-42d7-a4ec-950617283de8"
+        },
+        {
+          "name": "pepperKey",
+          "value": "92c3f5a7-a4b6-43e8-b5fd-061728394ef9"
+        },
+        {
+          "name": "targetSigningKey",
+          "value": "a3d406b8-b5c7-44f9-c60e-172839405f0a"
+        },
+        {
+          "name": "firstActor",
+          "value": "b4e517c9-c6d8-450a-d71f-283940516a1b"
+        }
+      ],
+      "runBytes": 478,
+      "runSha256": "37bb6401f19bb95e94c73257bdffb1f5812f77f0cdb3f433b33bcabe240f4744",
+      "allFieldsDistinct": true
+    },
+    "V-DELTA-09": {
+      "fields": [
+        {
+          "name": "allocation",
+          "value": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60"
+        },
+        {
+          "name": "organization",
+          "value": "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71"
+        },
+        {
+          "name": "company",
+          "value": "2b5c8e30-9d4f-4c71-ae86-3f4051627d82"
+        },
+        {
+          "name": "branch",
+          "value": "3c6d9f41-ae50-4d82-bf97-405162738e93"
+        },
+        {
+          "name": "installation",
+          "value": "4d7ea052-bf61-4e93-c0a8-516273849fa4"
+        },
+        {
+          "name": "assignment",
+          "value": "5e8fb163-c072-4fa4-d1b9-627384950ab5"
+        },
+        {
+          "name": "device",
+          "value": "6f90c274-d183-40b5-e2ca-738495061bc6"
+        },
+        {
+          "name": "storageInstance",
+          "value": "70a1d385-e294-41c6-f3db-849506172cd7"
+        },
+        {
+          "name": "storageKey",
+          "value": "4d14a052-f561-4e83-a6a8-1728394052a4"
+        },
+        {
+          "name": "pepperKey",
+          "value": "92c3f5a7-a4b6-43e8-b5fd-061728394ef9"
+        },
+        {
+          "name": "targetSigningKey",
+          "value": "a3d406b8-b5c7-44f9-c60e-172839405f0a"
+        },
+        {
+          "name": "firstActor",
+          "value": "b4e517c9-c6d8-450a-d71f-283940516a1b"
+        }
+      ],
+      "runBytes": 478,
+      "runSha256": "26d0ed09b8d9e02ea9ebee8a897227a2e84afedcf6bc23203bad740c546aa5c0",
+      "allFieldsDistinct": true
+    },
+    "V-DELTA-10": {
+      "fields": [
+        {
+          "name": "allocation",
+          "value": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60"
+        },
+        {
+          "name": "organization",
+          "value": "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71"
+        },
+        {
+          "name": "company",
+          "value": "2b5c8e30-9d4f-4c71-ae86-3f4051627d82"
+        },
+        {
+          "name": "branch",
+          "value": "3c6d9f41-ae50-4d82-bf97-405162738e93"
+        },
+        {
+          "name": "installation",
+          "value": "4d7ea052-bf61-4e93-c0a8-516273849fa4"
+        },
+        {
+          "name": "assignment",
+          "value": "5e8fb163-c072-4fa4-d1b9-627384950ab5"
+        },
+        {
+          "name": "device",
+          "value": "6f90c274-d183-40b5-e2ca-738495061bc6"
+        },
+        {
+          "name": "storageInstance",
+          "value": "70a1d385-e294-41c6-f3db-849506172cd7"
+        },
+        {
+          "name": "storageKey",
+          "value": "81b2e496-f3a5-42d7-a4ec-950617283de8"
+        },
+        {
+          "name": "pepperKey",
+          "value": "5e25b163-a672-4f94-b7b9-2839405163b5"
+        },
+        {
+          "name": "targetSigningKey",
+          "value": "a3d406b8-b5c7-44f9-c60e-172839405f0a"
+        },
+        {
+          "name": "firstActor",
+          "value": "b4e517c9-c6d8-450a-d71f-283940516a1b"
+        }
+      ],
+      "runBytes": 478,
+      "runSha256": "f8e0edbb50f74e93cfde8e3b9e494a4c25b754e1bfec06af4a68edc968738cd1",
+      "allFieldsDistinct": true
+    },
+    "V-DELTA-11": {
+      "fields": [
+        {
+          "name": "allocation",
+          "value": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60"
+        },
+        {
+          "name": "organization",
+          "value": "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71"
+        },
+        {
+          "name": "company",
+          "value": "2b5c8e30-9d4f-4c71-ae86-3f4051627d82"
+        },
+        {
+          "name": "branch",
+          "value": "3c6d9f41-ae50-4d82-bf97-405162738e93"
+        },
+        {
+          "name": "installation",
+          "value": "4d7ea052-bf61-4e93-c0a8-516273849fa4"
+        },
+        {
+          "name": "assignment",
+          "value": "5e8fb163-c072-4fa4-d1b9-627384950ab5"
+        },
+        {
+          "name": "device",
+          "value": "6f90c274-d183-40b5-e2ca-738495061bc6"
+        },
+        {
+          "name": "storageInstance",
+          "value": "70a1d385-e294-41c6-f3db-849506172cd7"
+        },
+        {
+          "name": "storageKey",
+          "value": "81b2e496-f3a5-42d7-a4ec-950617283de8"
+        },
+        {
+          "name": "pepperKey",
+          "value": "92c3f5a7-a4b6-43e8-b5fd-061728394ef9"
+        },
+        {
+          "name": "targetSigningKey",
+          "value": "6f36c274-b783-40a5-c8ca-3940516274c6"
+        },
+        {
+          "name": "firstActor",
+          "value": "b4e517c9-c6d8-450a-d71f-283940516a1b"
+        }
+      ],
+      "runBytes": 478,
+      "runSha256": "776b7d282724e5854bb9c5c770bcc40e8a433c294598d46c08275eee8d72cec4",
+      "allFieldsDistinct": true
+    },
+    "V-DELTA-12": {
+      "fields": [
+        {
+          "name": "allocation",
+          "value": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60"
+        },
+        {
+          "name": "organization",
+          "value": "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71"
+        },
+        {
+          "name": "company",
+          "value": "2b5c8e30-9d4f-4c71-ae86-3f4051627d82"
+        },
+        {
+          "name": "branch",
+          "value": "3c6d9f41-ae50-4d82-bf97-405162738e93"
+        },
+        {
+          "name": "installation",
+          "value": "4d7ea052-bf61-4e93-c0a8-516273849fa4"
+        },
+        {
+          "name": "assignment",
+          "value": "5e8fb163-c072-4fa4-d1b9-627384950ab5"
+        },
+        {
+          "name": "device",
+          "value": "6f90c274-d183-40b5-e2ca-738495061bc6"
+        },
+        {
+          "name": "storageInstance",
+          "value": "70a1d385-e294-41c6-f3db-849506172cd7"
+        },
+        {
+          "name": "storageKey",
+          "value": "81b2e496-f3a5-42d7-a4ec-950617283de8"
+        },
+        {
+          "name": "pepperKey",
+          "value": "92c3f5a7-a4b6-43e8-b5fd-061728394ef9"
+        },
+        {
+          "name": "targetSigningKey",
+          "value": "a3d406b8-b5c7-44f9-c60e-172839405f0a"
+        },
+        {
+          "name": "firstActor",
+          "value": "7047d385-c894-41b6-d9db-4051627385d7"
+        }
+      ],
+      "runBytes": 478,
+      "runSha256": "226979658ec42e5bd0983d6a475eb1858820578af146b0caf6e7543d1d56f3c1",
+      "allFieldsDistinct": true
+    }
+  },
+  "matchingExpectations": {
+    "RUN-A-VALID": {
+      "V-A": true,
+      "V-B-REVERSED": false,
+      "V-PERMUTE-SWAP-01-12": false,
+      "V-DELTA-01": false,
+      "V-DELTA-02": false,
+      "V-DELTA-03": false,
+      "V-DELTA-04": false,
+      "V-DELTA-05": false,
+      "V-DELTA-06": false,
+      "V-DELTA-07": false,
+      "V-DELTA-08": false,
+      "V-DELTA-09": false,
+      "V-DELTA-10": false,
+      "V-DELTA-11": false,
+      "V-DELTA-12": false
+    },
+    "RUN-B-REVERSED-VALID": {
+      "V-B-REVERSED": true,
+      "V-A": false,
+      "V-PERMUTE-SWAP-01-12": false
+    },
+    "RUN-SWAP-01-12-VALID": {
+      "V-PERMUTE-SWAP-01-12": true,
+      "V-A": false,
+      "V-B-REVERSED": false
+    }
+  },
+  "records": {
+    "STOP-VALID": {
+      "family": "valid-stop",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\nSTOP\n"
+      },
+      "bytes": 35,
+      "sha256": "b30fe6082055f133f13286f1a14e0f7d046b9d3faedd4b1424abc932b012e00b",
+      "classification": "STOP",
+      "expectedObservation": {
+        "kind": "STOP"
+      },
+      "reason": "exact compatible STOP",
+      "caseRefs": [
+        "FLI2-READ-002",
+        "FLI2-READ-026",
+        "FLI2-RETAIN-001"
+      ]
+    },
+    "RUN-A-VALID": {
+      "family": "valid-run",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\nRUN\n0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60\n1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71\n2b5c8e30-9d4f-4c71-ae86-3f4051627d82\n3c6d9f41-ae50-4d82-bf97-405162738e93\n4d7ea052-bf61-4e93-c0a8-516273849fa4\n5e8fb163-c072-4fa4-d1b9-627384950ab5\n6f90c274-d183-40b5-e2ca-738495061bc6\n70a1d385-e294-41c6-f3db-849506172cd7\n81b2e496-f3a5-42d7-a4ec-950617283de8\n92c3f5a7-a4b6-43e8-b5fd-061728394ef9\na3d406b8-b5c7-44f9-c60e-172839405f0a\nb4e517c9-c6d8-450a-d71f-283940516a1b\n"
+      },
+      "bytes": 478,
+      "sha256": "c03808c224057ef34f31d5deb46e301a19d03a0b8b1196ccfb27740f1170ed7f",
+      "classification": "RUN",
+      "expectedObservation": {
+        "kind": "RUN",
+        "vector": "V-A"
+      },
+      "reason": "exact compatible RUN for V-A",
+      "vector": "V-A",
+      "caseRefs": [
+        "FLI2-READ-003",
+        "FLI2-MATCH-001",
+        "FLI2-RETAIN-005"
+      ]
+    },
+    "RUN-B-REVERSED-VALID": {
+      "family": "valid-run",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\nRUN\nb4e517c9-c6d8-450a-d71f-283940516a1b\na3d406b8-b5c7-44f9-c60e-172839405f0a\n92c3f5a7-a4b6-43e8-b5fd-061728394ef9\n81b2e496-f3a5-42d7-a4ec-950617283de8\n70a1d385-e294-41c6-f3db-849506172cd7\n6f90c274-d183-40b5-e2ca-738495061bc6\n5e8fb163-c072-4fa4-d1b9-627384950ab5\n4d7ea052-bf61-4e93-c0a8-516273849fa4\n3c6d9f41-ae50-4d82-bf97-405162738e93\n2b5c8e30-9d4f-4c71-ae86-3f4051627d82\n1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71\n0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60\n"
+      },
+      "bytes": 478,
+      "sha256": "0b334c87fb339d97767ad58a080f351ea3fdf0534b4220e0c57691393c67a827",
+      "classification": "RUN",
+      "expectedObservation": {
+        "kind": "RUN",
+        "vector": "V-B-REVERSED"
+      },
+      "reason": "exact compatible RUN for V-B-REVERSED",
+      "vector": "V-B-REVERSED",
+      "caseRefs": [
+        "FLI2-READ-004",
+        "FLI2-MATCH-003"
+      ]
+    },
+    "RUN-SWAP-01-12-VALID": {
+      "family": "valid-run",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\nRUN\nb4e517c9-c6d8-450a-d71f-283940516a1b\n1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71\n2b5c8e30-9d4f-4c71-ae86-3f4051627d82\n3c6d9f41-ae50-4d82-bf97-405162738e93\n4d7ea052-bf61-4e93-c0a8-516273849fa4\n5e8fb163-c072-4fa4-d1b9-627384950ab5\n6f90c274-d183-40b5-e2ca-738495061bc6\n70a1d385-e294-41c6-f3db-849506172cd7\n81b2e496-f3a5-42d7-a4ec-950617283de8\n92c3f5a7-a4b6-43e8-b5fd-061728394ef9\na3d406b8-b5c7-44f9-c60e-172839405f0a\n0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60\n"
+      },
+      "bytes": 478,
+      "sha256": "04d91d0952ef22fd14b3a945c800d8e565959db2469fd89b2fe337692ccc577b",
+      "classification": "RUN",
+      "expectedObservation": {
+        "kind": "RUN",
+        "vector": "V-PERMUTE-SWAP-01-12"
+      },
+      "reason": "exact compatible RUN for V-PERMUTE-SWAP-01-12",
+      "vector": "V-PERMUTE-SWAP-01-12",
+      "caseRefs": [
+        "FLI2-MATCH-005"
+      ]
+    },
+    "EMPTY": {
+      "family": "malformed-size",
+      "content": {
+        "kind": "hex",
+        "hex": ""
+      },
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "zero-length input",
+      "caseRefs": [
+        "FLI2-READ-006"
+      ]
+    },
+    "UTF8-LONE-CONT": {
+      "family": "malformed-utf8",
+      "content": {
+        "kind": "hex",
+        "hex": "806b6b6572612e6c6f63616c2d6d61737465722d6c61756e63682f76310a53544f500a"
+      },
+      "bytes": 35,
+      "sha256": "25e069f3d630738384e5b11d2ad22500b3af2afedb9fbfd98b582cb8b59988a9",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "lone continuation byte",
+      "caseRefs": [
+        "FLI2-READ-007"
+      ]
+    },
+    "UTF8-TRUNCATED-3BYTE": {
+      "family": "malformed-utf8",
+      "content": {
+        "kind": "hex",
+        "hex": "e2826b6572612e6c6f63616c2d6d61737465722d6c61756e63682f76310a53544f500a"
+      },
+      "bytes": 35,
+      "sha256": "f14f7abc579361f7672b71ce90ee3926b480ab4e14e28f41aed6e751aec4d95f",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "truncated 3-byte sequence",
+      "caseRefs": [
+        "FLI2-READ-007"
+      ]
+    },
+    "UTF8-OVERLONG": {
+      "family": "malformed-utf8",
+      "content": {
+        "kind": "hex",
+        "hex": "c0af6b6572612e6c6f63616c2d6d61737465722d6c61756e63682f76310a53544f500a"
+      },
+      "bytes": 35,
+      "sha256": "a5a6d8657b30a3540f1c85459e7ea48db69032bcc58c258fd9be07529d35e989",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "overlong encoding",
+      "caseRefs": [
+        "FLI2-READ-007"
+      ]
+    },
+    "UTF8-SURROGATE": {
+      "family": "malformed-utf8",
+      "content": {
+        "kind": "hex",
+        "hex": "eda0806572612e6c6f63616c2d6d61737465722d6c61756e63682f76310a53544f500a"
+      },
+      "bytes": 35,
+      "sha256": "144db92b5c0448713a667f00e5afdd2cc38c4f5207a20fa12000ffd1ccd2f0cf",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "UTF-8 surrogate",
+      "caseRefs": [
+        "FLI2-READ-007"
+      ]
+    },
+    "UTF8-FF": {
+      "family": "malformed-utf8",
+      "content": {
+        "kind": "hex",
+        "hex": "ff6b6b6572612e6c6f63616c2d6d61737465722d6c61756e63682f76310a53544f500a"
+      },
+      "bytes": 35,
+      "sha256": "58a11ccd47c576823dbe12cca5334e175caccdd305ffe2bf1e8a188d25e9394a",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "invalid byte 0xFF",
+      "caseRefs": [
+        "FLI2-READ-007"
+      ]
+    },
+    "UTF8-VALID-NONASCII-STOP": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\nSTÖP\n"
+      },
+      "bytes": 36,
+      "sha256": "ecebdb3c1f53b3fa12d2d8ea9a880dd1bea652c4fb57dfcd67884d1a17b2054b",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "valid UTF-8 but non-ASCII disposition",
+      "caseRefs": [
+        "FLI2-READ-008"
+      ]
+    },
+    "BOM-PREFIX": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "hex",
+        "hex": "efbbbf756b6b6572612e6c6f63616c2d6d61737465722d6c61756e63682f76310a53544f500a"
+      },
+      "bytes": 38,
+      "sha256": "5c0e27c7cda9c5c010164998cf1615a9e3981d45099db34ef19808277b249668",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "UTF-8 BOM before header",
+      "caseRefs": [
+        "FLI2-READ-008"
+      ]
+    },
+    "NUL-IN-STOP": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "hex",
+        "hex": "756b6b6572612e6c6f63616c2d6d61737465722d6c61756e63682f76310a5354004f500a"
+      },
+      "bytes": 36,
+      "sha256": "2ad2a31481e16e1302dc81d2a8171f8bc5c33807167d598dc74bc4ac568918f6",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "NUL in disposition",
+      "caseRefs": [
+        "FLI2-READ-008"
+      ]
+    },
+    "NUL-TRAILING": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "hex",
+        "hex": "756b6b6572612e6c6f63616c2d6d61737465722d6c61756e63682f76310a53544f500a00"
+      },
+      "bytes": 36,
+      "sha256": "a913ab82c3d3823598727b432388d0474eefdb6cc7b7723733e16933ab08741c",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "NUL after final newline",
+      "caseRefs": [
+        "FLI2-READ-008"
+      ]
+    },
+    "CRLF": {
+      "family": "malformed-line-endings",
+      "content": {
+        "kind": "builder",
+        "builder": "stopReplaceLineEnding",
+        "args": {
+          "separator": "\r\n"
+        }
+      },
+      "bytes": 37,
+      "sha256": "58e5257d4588e28000cfd4eb31e39d196ad18f7b1cae3202a850c9aaba91aba0",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "CRLF line endings",
+      "caseRefs": [
+        "FLI2-READ-009"
+      ]
+    },
+    "CR-ONLY": {
+      "family": "malformed-line-endings",
+      "content": {
+        "kind": "builder",
+        "builder": "stopReplaceLineEnding",
+        "args": {
+          "separator": "\r"
+        }
+      },
+      "bytes": 35,
+      "sha256": "d7ce1ad85d99d76ffa45207dfe3b11bd9511c7f95e9dd66c182b941e2a3e7c1b",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "CR-only line endings",
+      "caseRefs": [
+        "FLI2-READ-009"
+      ]
+    },
+    "MISSING-FINAL-LF-STOP": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\nSTOP"
+      },
+      "bytes": 34,
+      "sha256": "0af42f8a5274146be8a2a282f2250c3ef52799219266353ee7ed47bf574d609d",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "STOP missing final LF",
+      "caseRefs": [
+        "FLI2-READ-010",
+        "FLI2-RETAIN-004",
+        "FLI2-RETAIN-015"
+      ]
+    },
+    "MISSING-FINAL-LF-RUN": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\nRUN\n0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60\n1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71\n2b5c8e30-9d4f-4c71-ae86-3f4051627d82\n3c6d9f41-ae50-4d82-bf97-405162738e93\n4d7ea052-bf61-4e93-c0a8-516273849fa4\n5e8fb163-c072-4fa4-d1b9-627384950ab5\n6f90c274-d183-40b5-e2ca-738495061bc6\n70a1d385-e294-41c6-f3db-849506172cd7\n81b2e496-f3a5-42d7-a4ec-950617283de8\n92c3f5a7-a4b6-43e8-b5fd-061728394ef9\na3d406b8-b5c7-44f9-c60e-172839405f0a\nb4e517c9-c6d8-450a-d71f-283940516a1b"
+      },
+      "bytes": 477,
+      "sha256": "a1eb5cf138ba3827212968fba1929e8de04f92fdd4166a5b61afad4c99cb1f93",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "RUN missing final LF",
+      "caseRefs": [
+        "FLI2-READ-010"
+      ]
+    },
+    "EXTRA-FINAL-LF-STOP": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\nSTOP\n\n"
+      },
+      "bytes": 36,
+      "sha256": "9c1e8e794c3616db83696aac363b5bb42016644fb2db701470e1f46f5baa5f29",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "STOP extra final LF",
+      "caseRefs": [
+        "FLI2-READ-011"
+      ]
+    },
+    "EXTRA-FINAL-LF-RUN": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\nRUN\n0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60\n1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71\n2b5c8e30-9d4f-4c71-ae86-3f4051627d82\n3c6d9f41-ae50-4d82-bf97-405162738e93\n4d7ea052-bf61-4e93-c0a8-516273849fa4\n5e8fb163-c072-4fa4-d1b9-627384950ab5\n6f90c274-d183-40b5-e2ca-738495061bc6\n70a1d385-e294-41c6-f3db-849506172cd7\n81b2e496-f3a5-42d7-a4ec-950617283de8\n92c3f5a7-a4b6-43e8-b5fd-061728394ef9\na3d406b8-b5c7-44f9-c60e-172839405f0a\nb4e517c9-c6d8-450a-d71f-283940516a1b\n\n"
+      },
+      "bytes": 479,
+      "sha256": "42b9decd551c23822a5828517d527053b3ddc5765d1adc9cfebf751addf0b36a",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "RUN extra final LF",
+      "caseRefs": [
+        "FLI2-READ-011"
+      ]
+    },
+    "EXTRA-FIELD-STOP": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\nSTOP\nx\n"
+      },
+      "bytes": 37,
+      "sha256": "c079fa11c53642772894e15b03acc1aabae1eb911e9b1815449a5675c0e3a483",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "extra field after STOP",
+      "caseRefs": [
+        "FLI2-READ-012"
+      ]
+    },
+    "EXTRA-UUID-RUN": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runAppendField",
+        "args": {
+          "baseVector": "V-A",
+          "value": "c5f628da-d7e9-460b-e820-394051627a2c"
+        }
+      },
+      "bytes": 515,
+      "sha256": "e0c011a4791763f8f815023f026eb664a36159702c88deaf22568035ac1cf9f7",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "13th UUID field",
+      "caseRefs": [
+        "FLI2-READ-012"
+      ]
+    },
+    "RUN-EXTRA-BLANK-LINE": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runInsertBlankLineAfterDisposition",
+        "args": {
+          "baseVector": "V-A"
+        }
+      },
+      "bytes": 479,
+      "sha256": "d8143bb4a7647d64a6fe8a62dbe0ee3acaab24e6817640f35f1957d960d8fb18",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "blank line before fields",
+      "caseRefs": [
+        "FLI2-READ-012"
+      ]
+    },
+    "HEADER-ONLY": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\n"
+      },
+      "bytes": 30,
+      "sha256": "d93780f669469116d279a30d47ae2b43ce7360520ded08d5693778e44cb86cd5",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "header without disposition",
+      "caseRefs": [
+        "FLI2-READ-017"
+      ]
+    },
+    "UNKNOWN-VERSION-V0": {
+      "family": "malformed-version",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v0\nSTOP\n"
+      },
+      "bytes": 35,
+      "sha256": "7a345c8fc1c2bbc83cce5ba0d9cc0d05ccbd2b5fce97f149732e491290782432",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "unknown version v0",
+      "caseRefs": [
+        "FLI2-READ-013"
+      ]
+    },
+    "UNKNOWN-VERSION-V2": {
+      "family": "malformed-version",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v2\nSTOP\n"
+      },
+      "bytes": 35,
+      "sha256": "cc9ce467c91a33740d4c137ede7677ba1cd1ae7673142ad98b29ec888a81bb04",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "unknown version v2",
+      "caseRefs": [
+        "FLI2-READ-013"
+      ]
+    },
+    "UNKNOWN-DISPOSITION-HALT": {
+      "family": "malformed-disposition",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\nHALT\n"
+      },
+      "bytes": 35,
+      "sha256": "8abccb049521f4ded8e614ecd929e6f48e4dfa91e5a1b8bb1a3319081946646f",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "unknown disposition HALT",
+      "caseRefs": [
+        "FLI2-READ-014"
+      ]
+    },
+    "UNKNOWN-DISPOSITION-START": {
+      "family": "malformed-disposition",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\nSTART\n"
+      },
+      "bytes": 36,
+      "sha256": "8ad1eee4fdade1bcdaff048b91aaaf78c85aefdffcb8a37c1f76e3eed8c67d63",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "unknown disposition START",
+      "caseRefs": [
+        "FLI2-READ-014"
+      ]
+    },
+    "HEADER-UPPERCASE": {
+      "family": "malformed-case",
+      "content": {
+        "kind": "utf8",
+        "text": "UKKERA.LOCAL-MASTER-LAUNCH/V1\nSTOP\n"
+      },
+      "bytes": 35,
+      "sha256": "8ec381d277c96df886391382e07c8fc93f880d4ab77f32c655075ec2617bb3be",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "header case changed",
+      "caseRefs": [
+        "FLI2-READ-015"
+      ]
+    },
+    "STOP-LOWERCASE": {
+      "family": "malformed-case",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\nstop\n"
+      },
+      "bytes": 35,
+      "sha256": "7d9985c4f3140621bd5ceb888499c499ce0598148672bc762d3c351e30a16fd7",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "STOP case changed",
+      "caseRefs": [
+        "FLI2-READ-015"
+      ]
+    },
+    "RUN-LOWER-DISPOSITION": {
+      "family": "malformed-case",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\nRun\n0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60\n1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71\n2b5c8e30-9d4f-4c71-ae86-3f4051627d82\n3c6d9f41-ae50-4d82-bf97-405162738e93\n4d7ea052-bf61-4e93-c0a8-516273849fa4\n5e8fb163-c072-4fa4-d1b9-627384950ab5\n6f90c274-d183-40b5-e2ca-738495061bc6\n70a1d385-e294-41c6-f3db-849506172cd7\n81b2e496-f3a5-42d7-a4ec-950617283de8\n92c3f5a7-a4b6-43e8-b5fd-061728394ef9\na3d406b8-b5c7-44f9-c60e-172839405f0a\nb4e517c9-c6d8-450a-d71f-283940516a1b\n"
+      },
+      "bytes": 478,
+      "sha256": "3c903df0e2f37cb80923cc92979b10b27da47a4d83661f064b610f2557accb82",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "RUN case changed",
+      "caseRefs": [
+        "FLI2-READ-015"
+      ]
+    },
+    "HEADER-TRAILING-SPACE": {
+      "family": "malformed-whitespace",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1 \nSTOP\n"
+      },
+      "bytes": 36,
+      "sha256": "19ba3a5f9c13d4227ab265452964006665466fecc605327fd0d7d70e09ef0fb6",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "header trailing space",
+      "caseRefs": [
+        "FLI2-READ-016"
+      ]
+    },
+    "HEADER-LEADING-SPACE": {
+      "family": "malformed-whitespace",
+      "content": {
+        "kind": "utf8",
+        "text": " ukkera.local-master-launch/v1\nSTOP\n"
+      },
+      "bytes": 36,
+      "sha256": "7116ac337eb70f19c7d65622c85c88006877d3fac6fe70da90eaf0e61d7ec6da",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "header leading space",
+      "caseRefs": [
+        "FLI2-READ-016"
+      ]
+    },
+    "STOP-TRAILING-SPACE": {
+      "family": "malformed-whitespace",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\nSTOP \n"
+      },
+      "bytes": 36,
+      "sha256": "d719c714ecd0c72aeff75f25deac9b105ef515885a152dccb4cb0fffdb2a771a",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "STOP trailing space",
+      "caseRefs": [
+        "FLI2-READ-016"
+      ]
+    },
+    "STOP-LEADING-SPACE": {
+      "family": "malformed-whitespace",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\n STOP\n"
+      },
+      "bytes": 36,
+      "sha256": "08d5711ad4cfbdb1cbc92f04cd7aa1b149a93077cb03fd785ab1b320c80bab00",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "STOP leading space",
+      "caseRefs": [
+        "FLI2-READ-016"
+      ]
+    },
+    "RUN-DISPOSITION-TRAILING-SPACE": {
+      "family": "malformed-whitespace",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\nRUN \n0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60\n1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71\n2b5c8e30-9d4f-4c71-ae86-3f4051627d82\n3c6d9f41-ae50-4d82-bf97-405162738e93\n4d7ea052-bf61-4e93-c0a8-516273849fa4\n5e8fb163-c072-4fa4-d1b9-627384950ab5\n6f90c274-d183-40b5-e2ca-738495061bc6\n70a1d385-e294-41c6-f3db-849506172cd7\n81b2e496-f3a5-42d7-a4ec-950617283de8\n92c3f5a7-a4b6-43e8-b5fd-061728394ef9\na3d406b8-b5c7-44f9-c60e-172839405f0a\nb4e517c9-c6d8-450a-d71f-283940516a1b\n"
+      },
+      "bytes": 479,
+      "sha256": "22bfde7650a3a933b47261832569d163bd77a13044dfa0d5399370e6eefd8340",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "RUN trailing space",
+      "caseRefs": [
+        "FLI2-READ-016"
+      ]
+    },
+    "UUID-UPPER-01": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 1,
+          "transform": "uppercase"
+        }
+      },
+      "bytes": 478,
+      "sha256": "96e338d439655b3aa0f96823c50bb8c4f322ff2f345d7ddee5240ce5df2dee78",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "uppercase UUID field",
+      "caseRefs": [
+        "FLI2-READ-018",
+        "FLI2-RETAIN-018"
+      ]
+    },
+    "UUID-LEADING-SPACE-01": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 1,
+          "transform": "leadingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "0d5809c6215da52851b3a11882bfadc6dac9bb5065cb51c7a1011fe99bc4de17",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "leading space before UUID",
+      "caseRefs": [
+        "FLI2-READ-019"
+      ]
+    },
+    "UUID-TRAILING-SPACE-01": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 1,
+          "transform": "trailingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "a2b934b4b39a1b43c39310848a6460b29b478c352eb813581d7b0cc75313e0a9",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "trailing space after UUID",
+      "caseRefs": [
+        "FLI2-READ-020"
+      ]
+    },
+    "MISSING-FIELD-01": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runRemoveField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 1
+        }
+      },
+      "bytes": 441,
+      "sha256": "7599dbc62efb3aea05c1a6c74073fa4168fc4089c41a406b4a5b1fb1c1e66ddc",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "11 fields",
+      "caseRefs": [
+        "FLI2-READ-022"
+      ]
+    },
+    "DUP-FIELD-INPLACE-01": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runDuplicateField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 1,
+          "placement": "inPlace"
+        }
+      },
+      "bytes": 515,
+      "sha256": "0f33bb3df94638c46e48dd142e9695aa4dc60f61e9589ce151f8c374fd5e2598",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "13 fields with duplicate",
+      "caseRefs": [
+        "FLI2-READ-023"
+      ]
+    },
+    "UUID-UPPER-02": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 2,
+          "transform": "uppercase"
+        }
+      },
+      "bytes": 478,
+      "sha256": "3666abbca404ac1a37f1a2136bf44cb395224ff75ed51e448d2c82c0fa39c8b0",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "uppercase UUID field",
+      "caseRefs": [
+        "FLI2-READ-018",
+        "FLI2-RETAIN-018"
+      ]
+    },
+    "UUID-LEADING-SPACE-02": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 2,
+          "transform": "leadingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "ad2d271a6608929492ed01c74773334f1dab41eada132e1fed6c1e264457e85d",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "leading space before UUID",
+      "caseRefs": [
+        "FLI2-READ-019"
+      ]
+    },
+    "UUID-TRAILING-SPACE-02": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 2,
+          "transform": "trailingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "b0619aa3e7ae030df2502b01ce6c6a64f2b5e13d08f8db453fd8bad2a2599b30",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "trailing space after UUID",
+      "caseRefs": [
+        "FLI2-READ-020"
+      ]
+    },
+    "MISSING-FIELD-02": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runRemoveField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 2
+        }
+      },
+      "bytes": 441,
+      "sha256": "5096014765ebbc4181b017187cf60a942c413b0b8c4789286c3b0448dc3a64bf",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "11 fields",
+      "caseRefs": [
+        "FLI2-READ-022"
+      ]
+    },
+    "DUP-FIELD-INPLACE-02": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runDuplicateField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 2,
+          "placement": "inPlace"
+        }
+      },
+      "bytes": 515,
+      "sha256": "326e3f3521701f3773bc0c18b2bd3d082043603a4ed067a00fd2c82dbad9070e",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "13 fields with duplicate",
+      "caseRefs": [
+        "FLI2-READ-023"
+      ]
+    },
+    "UUID-UPPER-03": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 3,
+          "transform": "uppercase"
+        }
+      },
+      "bytes": 478,
+      "sha256": "5c3b295c823f76ea554ba70c756c760c7cbf1dc884a00d488f0fdaaed14a5b8b",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "uppercase UUID field",
+      "caseRefs": [
+        "FLI2-READ-018",
+        "FLI2-RETAIN-018"
+      ]
+    },
+    "UUID-LEADING-SPACE-03": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 3,
+          "transform": "leadingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "7ce83d0a66ec88d0f724803e581ef62a4a792afa82cc11308aafa2f5efd40db5",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "leading space before UUID",
+      "caseRefs": [
+        "FLI2-READ-019"
+      ]
+    },
+    "UUID-TRAILING-SPACE-03": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 3,
+          "transform": "trailingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "3146f7920fa6bb041fe1b8ab54b92e54752662054d226659f3e38ec73fce1cb6",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "trailing space after UUID",
+      "caseRefs": [
+        "FLI2-READ-020"
+      ]
+    },
+    "MISSING-FIELD-03": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runRemoveField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 3
+        }
+      },
+      "bytes": 441,
+      "sha256": "e2f113b6a7ea598dc61c18c85bf4808b506dae46aaf2b36caa284806ebb25283",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "11 fields",
+      "caseRefs": [
+        "FLI2-READ-022"
+      ]
+    },
+    "DUP-FIELD-INPLACE-03": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runDuplicateField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 3,
+          "placement": "inPlace"
+        }
+      },
+      "bytes": 515,
+      "sha256": "5a97d2cbdd5739441abe19f1cd3293457a77334b891169147d818b9a357d77e8",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "13 fields with duplicate",
+      "caseRefs": [
+        "FLI2-READ-023"
+      ]
+    },
+    "UUID-UPPER-04": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 4,
+          "transform": "uppercase"
+        }
+      },
+      "bytes": 478,
+      "sha256": "a9e7982e51da6ff7200a2ab9dfc3cbe84004df27f56fbf919d4b3d8ecf8bf380",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "uppercase UUID field",
+      "caseRefs": [
+        "FLI2-READ-018",
+        "FLI2-RETAIN-018"
+      ]
+    },
+    "UUID-LEADING-SPACE-04": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 4,
+          "transform": "leadingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "d4c6c6f55e9ef594b367c2c8f3cf94da96cc5d953ee8ef61bfd33943a10eb7ff",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "leading space before UUID",
+      "caseRefs": [
+        "FLI2-READ-019"
+      ]
+    },
+    "UUID-TRAILING-SPACE-04": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 4,
+          "transform": "trailingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "a6f87bfd79acc7274819059a91db223571ff51d9562ceb6bd7454929a08670d9",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "trailing space after UUID",
+      "caseRefs": [
+        "FLI2-READ-020"
+      ]
+    },
+    "MISSING-FIELD-04": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runRemoveField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 4
+        }
+      },
+      "bytes": 441,
+      "sha256": "eeee041b6270fad4c9671446388aff1d27bf119da5355e1379fc4f69d6f20a62",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "11 fields",
+      "caseRefs": [
+        "FLI2-READ-022"
+      ]
+    },
+    "DUP-FIELD-INPLACE-04": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runDuplicateField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 4,
+          "placement": "inPlace"
+        }
+      },
+      "bytes": 515,
+      "sha256": "cb2bffda15ca96153fe78197531b6005fdbc7747bf38d507c95796dadf01c8fd",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "13 fields with duplicate",
+      "caseRefs": [
+        "FLI2-READ-023"
+      ]
+    },
+    "UUID-UPPER-05": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 5,
+          "transform": "uppercase"
+        }
+      },
+      "bytes": 478,
+      "sha256": "b81193fc539f5a136d8fbea9b81315a0fd73b274746268b9b099d8606f542030",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "uppercase UUID field",
+      "caseRefs": [
+        "FLI2-READ-018",
+        "FLI2-RETAIN-018"
+      ]
+    },
+    "UUID-LEADING-SPACE-05": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 5,
+          "transform": "leadingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "72e1172314f8c7f6a831b6eff3e496a9f2f87bc4abb69bde5aad7ba8ac1a6648",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "leading space before UUID",
+      "caseRefs": [
+        "FLI2-READ-019"
+      ]
+    },
+    "UUID-TRAILING-SPACE-05": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 5,
+          "transform": "trailingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "02d99e9ec47ef08238dc40174bcb2e9fae3780e203f7347d8ed1b24d9ec16333",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "trailing space after UUID",
+      "caseRefs": [
+        "FLI2-READ-020"
+      ]
+    },
+    "MISSING-FIELD-05": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runRemoveField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 5
+        }
+      },
+      "bytes": 441,
+      "sha256": "4eed3be091dd7f9e4643d9deefbbbb2d3389d0a34acfc5641115d73f8e37d423",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "11 fields",
+      "caseRefs": [
+        "FLI2-READ-022"
+      ]
+    },
+    "DUP-FIELD-INPLACE-05": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runDuplicateField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 5,
+          "placement": "inPlace"
+        }
+      },
+      "bytes": 515,
+      "sha256": "8d46cd72a1d9e2dcf505e907971dffaee6dd0802ebc84cc83eba6a40703c6116",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "13 fields with duplicate",
+      "caseRefs": [
+        "FLI2-READ-023"
+      ]
+    },
+    "UUID-UPPER-06": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 6,
+          "transform": "uppercase"
+        }
+      },
+      "bytes": 478,
+      "sha256": "a87c857dba88cfa72d497719cb9cce8cc9e5a7a3d02b51b8d18a2c33fe63fb96",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "uppercase UUID field",
+      "caseRefs": [
+        "FLI2-READ-018",
+        "FLI2-RETAIN-018"
+      ]
+    },
+    "UUID-LEADING-SPACE-06": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 6,
+          "transform": "leadingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "4946ad135fdf199926afce99aa2d0d25afe3526e9d7a8946efd74d6b12533e46",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "leading space before UUID",
+      "caseRefs": [
+        "FLI2-READ-019"
+      ]
+    },
+    "UUID-TRAILING-SPACE-06": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 6,
+          "transform": "trailingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "d08f0c1b293abd6f36e066089f1d3c349fce6cc84f0ad6acd7fa8382fe6f2b88",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "trailing space after UUID",
+      "caseRefs": [
+        "FLI2-READ-020"
+      ]
+    },
+    "MISSING-FIELD-06": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runRemoveField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 6
+        }
+      },
+      "bytes": 441,
+      "sha256": "8b85fb3cb2ea2d513d0c3d28b3a75051a2b0a2561a7ed098621bff9b90db1682",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "11 fields",
+      "caseRefs": [
+        "FLI2-READ-022"
+      ]
+    },
+    "DUP-FIELD-INPLACE-06": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runDuplicateField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 6,
+          "placement": "inPlace"
+        }
+      },
+      "bytes": 515,
+      "sha256": "ac0d69f8faaaaf81bb02312b448f437f7057717ac8c2259a4e1c57ca92dba1e4",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "13 fields with duplicate",
+      "caseRefs": [
+        "FLI2-READ-023"
+      ]
+    },
+    "UUID-UPPER-07": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 7,
+          "transform": "uppercase"
+        }
+      },
+      "bytes": 478,
+      "sha256": "8b0eadb71ea94d14b01bea06c450689b65f70a1cb91b470ba9b03959b97211bc",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "uppercase UUID field",
+      "caseRefs": [
+        "FLI2-READ-018",
+        "FLI2-RETAIN-018"
+      ]
+    },
+    "UUID-LEADING-SPACE-07": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 7,
+          "transform": "leadingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "25f026937c6c8885b7255842ad264f5edab78a47f02ceb9179031ed2b322a0a0",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "leading space before UUID",
+      "caseRefs": [
+        "FLI2-READ-019"
+      ]
+    },
+    "UUID-TRAILING-SPACE-07": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 7,
+          "transform": "trailingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "9466763bb0029709ffa83d3bfc201673fd6b4dcb70555e9ada82b01046ae1682",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "trailing space after UUID",
+      "caseRefs": [
+        "FLI2-READ-020"
+      ]
+    },
+    "MISSING-FIELD-07": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runRemoveField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 7
+        }
+      },
+      "bytes": 441,
+      "sha256": "87934f1e4d77c15c5056ee5b9d722bf360e7a33a47dda70e280a472a8599917b",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "11 fields",
+      "caseRefs": [
+        "FLI2-READ-022"
+      ]
+    },
+    "DUP-FIELD-INPLACE-07": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runDuplicateField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 7,
+          "placement": "inPlace"
+        }
+      },
+      "bytes": 515,
+      "sha256": "00a87ff164019458ed395b5bbea0f8833389318ef460bfd587cc70d2e0309d2f",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "13 fields with duplicate",
+      "caseRefs": [
+        "FLI2-READ-023"
+      ]
+    },
+    "UUID-UPPER-08": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 8,
+          "transform": "uppercase"
+        }
+      },
+      "bytes": 478,
+      "sha256": "f13053a9de833c5f3899ce288ab42ffb9e2c9f5a5dadf7d838e743ca63ba2b09",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "uppercase UUID field",
+      "caseRefs": [
+        "FLI2-READ-018",
+        "FLI2-RETAIN-018"
+      ]
+    },
+    "UUID-LEADING-SPACE-08": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 8,
+          "transform": "leadingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "65681471b149b5340bf0d46170860eb433ca9e424df8d4bb179496f270ddbd51",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "leading space before UUID",
+      "caseRefs": [
+        "FLI2-READ-019"
+      ]
+    },
+    "UUID-TRAILING-SPACE-08": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 8,
+          "transform": "trailingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "07a8937b2163815aed25a6f40c5619256fba280f7e15e605cd36a9636043b39a",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "trailing space after UUID",
+      "caseRefs": [
+        "FLI2-READ-020"
+      ]
+    },
+    "MISSING-FIELD-08": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runRemoveField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 8
+        }
+      },
+      "bytes": 441,
+      "sha256": "13f3061a52d7c8206f581b98d8cef2b909e1d749b36a4aa42e4bd6f4e546136c",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "11 fields",
+      "caseRefs": [
+        "FLI2-READ-022"
+      ]
+    },
+    "DUP-FIELD-INPLACE-08": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runDuplicateField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 8,
+          "placement": "inPlace"
+        }
+      },
+      "bytes": 515,
+      "sha256": "15c4895ad00daa38c76ac776282056b87612c0a384965cf74b4d10f7b08c1582",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "13 fields with duplicate",
+      "caseRefs": [
+        "FLI2-READ-023"
+      ]
+    },
+    "UUID-UPPER-09": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 9,
+          "transform": "uppercase"
+        }
+      },
+      "bytes": 478,
+      "sha256": "30e1dd766be3b147b62d627a9f3fbed7a248667d836453849c9b5051980a53c8",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "uppercase UUID field",
+      "caseRefs": [
+        "FLI2-READ-018",
+        "FLI2-RETAIN-018"
+      ]
+    },
+    "UUID-LEADING-SPACE-09": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 9,
+          "transform": "leadingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "b053b4c0301ab2230e7e6f80badeb4283aaa78899d5d6f9dde01a33d0bf77aff",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "leading space before UUID",
+      "caseRefs": [
+        "FLI2-READ-019"
+      ]
+    },
+    "UUID-TRAILING-SPACE-09": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 9,
+          "transform": "trailingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "1ec6e317bcc9e1901316bddc74b2c6373cf0ad947b11628e0eaf13842a6004f2",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "trailing space after UUID",
+      "caseRefs": [
+        "FLI2-READ-020"
+      ]
+    },
+    "MISSING-FIELD-09": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runRemoveField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 9
+        }
+      },
+      "bytes": 441,
+      "sha256": "72e342b415f4834e0aa673dc7aa901873eee062e2e8f9f08b689926cc14a59e1",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "11 fields",
+      "caseRefs": [
+        "FLI2-READ-022"
+      ]
+    },
+    "DUP-FIELD-INPLACE-09": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runDuplicateField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 9,
+          "placement": "inPlace"
+        }
+      },
+      "bytes": 515,
+      "sha256": "3d508797cf24b76054d2a61eb0f9ba8cbc0b3a7f48b27dc68e091eabf088bd3a",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "13 fields with duplicate",
+      "caseRefs": [
+        "FLI2-READ-023"
+      ]
+    },
+    "UUID-UPPER-10": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 10,
+          "transform": "uppercase"
+        }
+      },
+      "bytes": 478,
+      "sha256": "2d1314e13c8c9958c7721ca9df3b46fc5069233fc7577e0284f4415ea28e3548",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "uppercase UUID field",
+      "caseRefs": [
+        "FLI2-READ-018",
+        "FLI2-RETAIN-018"
+      ]
+    },
+    "UUID-LEADING-SPACE-10": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 10,
+          "transform": "leadingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "da87995cf8a66b9f3ad3183bc73a4dc41e1e8ab28a77a681353d56df43a2cfc1",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "leading space before UUID",
+      "caseRefs": [
+        "FLI2-READ-019"
+      ]
+    },
+    "UUID-TRAILING-SPACE-10": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 10,
+          "transform": "trailingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "709ab4e52fe5c1d39487436e9bc3227f66d88ff67b6a25b7d3c7f59c48b8529f",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "trailing space after UUID",
+      "caseRefs": [
+        "FLI2-READ-020"
+      ]
+    },
+    "MISSING-FIELD-10": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runRemoveField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 10
+        }
+      },
+      "bytes": 441,
+      "sha256": "44a11a5db18ac84b8c8f19e1c4c1dda26636e75b678371921bc9902ee7bd6a18",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "11 fields",
+      "caseRefs": [
+        "FLI2-READ-022"
+      ]
+    },
+    "DUP-FIELD-INPLACE-10": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runDuplicateField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 10,
+          "placement": "inPlace"
+        }
+      },
+      "bytes": 515,
+      "sha256": "a82d51f4610a3965c2176eb3c9d3d22f8e4d142a16b22917959eae58b29ad74e",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "13 fields with duplicate",
+      "caseRefs": [
+        "FLI2-READ-023"
+      ]
+    },
+    "UUID-UPPER-11": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 11,
+          "transform": "uppercase"
+        }
+      },
+      "bytes": 478,
+      "sha256": "bb8a603bdddf4605154198ecfaf705ff17c5b6381edc4642b4088d3794781628",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "uppercase UUID field",
+      "caseRefs": [
+        "FLI2-READ-018",
+        "FLI2-RETAIN-018"
+      ]
+    },
+    "UUID-LEADING-SPACE-11": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 11,
+          "transform": "leadingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "9c1750f74e5617a2a6a9da639c8e130bce14aa6fb8bc876bb13b1c91836ba85a",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "leading space before UUID",
+      "caseRefs": [
+        "FLI2-READ-019"
+      ]
+    },
+    "UUID-TRAILING-SPACE-11": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 11,
+          "transform": "trailingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "7865191f7ab7707b84bc5fc3cee91534c861894965630b3c4814a8aac05d5083",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "trailing space after UUID",
+      "caseRefs": [
+        "FLI2-READ-020"
+      ]
+    },
+    "MISSING-FIELD-11": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runRemoveField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 11
+        }
+      },
+      "bytes": 441,
+      "sha256": "65e4c6996c5fcfe97e36bd8a842ca8f96c32389ef4f0e8c8472a037e81909bae",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "11 fields",
+      "caseRefs": [
+        "FLI2-READ-022"
+      ]
+    },
+    "DUP-FIELD-INPLACE-11": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runDuplicateField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 11,
+          "placement": "inPlace"
+        }
+      },
+      "bytes": 515,
+      "sha256": "e60fc7d378a5b8c230752a549c43eaa4bb579c28eed26034ad38b9548eebbcb8",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "13 fields with duplicate",
+      "caseRefs": [
+        "FLI2-READ-023"
+      ]
+    },
+    "UUID-UPPER-12": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 12,
+          "transform": "uppercase"
+        }
+      },
+      "bytes": 478,
+      "sha256": "b5233015c8117793ddcd586acf6c244e70fe1cac510f5baf35677e69e1aae716",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "uppercase UUID field",
+      "caseRefs": [
+        "FLI2-READ-018",
+        "FLI2-RETAIN-018"
+      ]
+    },
+    "UUID-LEADING-SPACE-12": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 12,
+          "transform": "leadingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "5a9334cb333445df64cdc8177f1637ffcc5a0a10f40f76354a28843adbac9e3a",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "leading space before UUID",
+      "caseRefs": [
+        "FLI2-READ-019"
+      ]
+    },
+    "UUID-TRAILING-SPACE-12": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runTransformField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 12,
+          "transform": "trailingSpace"
+        }
+      },
+      "bytes": 479,
+      "sha256": "6778d4bc6d96a227f5e908b5f2f4951250758f140cc05e0a368c02a40f4faacf",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "trailing space after UUID",
+      "caseRefs": [
+        "FLI2-READ-020"
+      ]
+    },
+    "MISSING-FIELD-12": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runRemoveField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 12
+        }
+      },
+      "bytes": 441,
+      "sha256": "1785a046dafb78f11709d97fecc07e0979c34c960ef5b484546fba43d4526008",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "11 fields",
+      "caseRefs": [
+        "FLI2-READ-022"
+      ]
+    },
+    "DUP-FIELD-INPLACE-12": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runDuplicateField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 12,
+          "placement": "inPlace"
+        }
+      },
+      "bytes": 515,
+      "sha256": "6f4235c99e827520ddd65a4992764a9923c882ee453ffebddd1972653ea570a2",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "13 fields with duplicate",
+      "caseRefs": [
+        "FLI2-READ-023"
+      ]
+    },
+    "DUP-FIELD-APPEND-01": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runDuplicateField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 1,
+          "placement": "append"
+        }
+      },
+      "bytes": 515,
+      "sha256": "a250e3bc01df9ddc5069b5bc62abc0c4568f618a6efb2b21f01b82fc822595c7",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "13 fields with appended duplicate",
+      "caseRefs": [
+        "FLI2-READ-024"
+      ]
+    },
+    "DUP-FIELD-APPEND-06": {
+      "family": "malformed-structure",
+      "content": {
+        "kind": "builder",
+        "builder": "runDuplicateField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 6,
+          "placement": "append"
+        }
+      },
+      "bytes": 515,
+      "sha256": "296018b61c3a5234580dbe99cd2bf9046387994ce2d1a22628846447b94cd1e8",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "13 fields with appended duplicate",
+      "caseRefs": [
+        "FLI2-READ-024"
+      ]
+    },
+    "UUID-MISSING-HYPHEN-01": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runReplaceField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 1,
+          "value": "0f3a6c1e7b2d-4a59-8c64-1d2e3f4a5b60"
+        }
+      },
+      "bytes": 477,
+      "sha256": "fc3b51bb986f669ca9a6380045a624a999649a3b3148d1c6db88706dad2fe790",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "missing hyphen",
+      "caseRefs": [
+        "FLI2-READ-021"
+      ]
+    },
+    "UUID-BRACED-01": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runReplaceField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 1,
+          "value": "{0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60}"
+        }
+      },
+      "bytes": 480,
+      "sha256": "92681f4d3eba18acd8a435e339e30ed0a26e74990e5ca9589d9893c09718449f",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "braced UUID",
+      "caseRefs": [
+        "FLI2-READ-021"
+      ]
+    },
+    "UUID-NONHEX-01": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runReplaceField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 1,
+          "value": "gf3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60"
+        }
+      },
+      "bytes": 478,
+      "sha256": "bff69a3a1aeac967299242aa64f4cee85e7a30bd9ca9bab96dd461b389d38755",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "non-hex character",
+      "caseRefs": [
+        "FLI2-READ-021"
+      ]
+    },
+    "UUID-LEN35-01": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runReplaceField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 1,
+          "value": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b6"
+        }
+      },
+      "bytes": 477,
+      "sha256": "d91dbada9ffb0af1bd3bf19e7be481152b3336c5c8d9235642dd6d514cb86ee7",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "35-character field",
+      "caseRefs": [
+        "FLI2-READ-021"
+      ]
+    },
+    "UUID-LEN37-01": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runReplaceField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 1,
+          "value": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b600"
+        }
+      },
+      "bytes": 479,
+      "sha256": "96a5fc867aa29760b8001fc9c397addeaebb31be63bb7f73da35de412c1ac448",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "37-character field",
+      "caseRefs": [
+        "FLI2-READ-021"
+      ]
+    },
+    "UUID-TAB-01": {
+      "family": "malformed-coordinate",
+      "content": {
+        "kind": "builder",
+        "builder": "runReplaceField",
+        "args": {
+          "baseVector": "V-A",
+          "fieldIndex": 1,
+          "value": "\t0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60"
+        }
+      },
+      "bytes": 479,
+      "sha256": "c1b122307aa851cb8ecbd1deba20949698fcd97585c5b7733adb8aa44ec412f3",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "tab before UUID",
+      "caseRefs": [
+        "FLI2-READ-021"
+      ]
+    },
+    "SIZE-1023": {
+      "family": "size-boundary",
+      "content": {
+        "kind": "builder",
+        "builder": "stopPlusAsciiFill",
+        "args": {
+          "targetBytes": 1023
+        }
+      },
+      "bytes": 1023,
+      "sha256": "f29127fb188172fc42a127008744c14cc4a1d8fd402c39c9fb809b7d819c086d",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "length boundary; trailing ASCII",
+      "caseRefs": [
+        "FLI2-READ-025",
+        "FLI2-RETAIN-004",
+        "FLI2-RETAIN-008"
+      ]
+    },
+    "SIZE-1024": {
+      "family": "size-boundary",
+      "content": {
+        "kind": "builder",
+        "builder": "stopPlusAsciiFill",
+        "args": {
+          "targetBytes": 1024
+        }
+      },
+      "bytes": 1024,
+      "sha256": "2decd811cd276f6e29da2f802f11900eed01ca8430dcbcf4fb17355b2ed81789",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "length boundary; trailing ASCII",
+      "caseRefs": [
+        "FLI2-READ-025",
+        "FLI2-RETAIN-004",
+        "FLI2-RETAIN-008"
+      ]
+    },
+    "SIZE-1025": {
+      "family": "size-boundary",
+      "content": {
+        "kind": "builder",
+        "builder": "stopPlusAsciiFill",
+        "args": {
+          "targetBytes": 1025
+        }
+      },
+      "bytes": 1025,
+      "sha256": "f33e443cf216649f6c61ff49a89b4aa0aad3baa007697721154adc63605df092",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "length boundary; trailing ASCII",
+      "caseRefs": [
+        "FLI2-READ-025",
+        "FLI2-RETAIN-004",
+        "FLI2-RETAIN-008"
+      ]
+    },
+    "SIZE-1MIB": {
+      "family": "size-boundary",
+      "content": {
+        "kind": "builder",
+        "builder": "stopPlusAsciiFill",
+        "args": {
+          "targetBytes": 1048576
+        }
+      },
+      "bytes": 1048576,
+      "sha256": "453cd3e14b4a603bad65138bfe4f56ab5b5f560f5947437d36622898af022fc8",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "exceeds 1024-byte maximum",
+      "caseRefs": [
+        "FLI2-READ-025",
+        "FLI2-RETAIN-004",
+        "FLI2-RETAIN-008",
+        "FLI2-RETAIN-018"
+      ]
+    },
+    "PARTIAL-STOP-HEADER": {
+      "family": "partial-write",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\n"
+      },
+      "bytes": 30,
+      "sha256": "d93780f669469116d279a30d47ae2b43ce7360520ded08d5693778e44cb86cd5",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "partial record bytes",
+      "caseRefs": [
+        "FLI2-RETAIN-011"
+      ]
+    },
+    "PARTIAL-STOP-STO": {
+      "family": "partial-write",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\nSTO"
+      },
+      "bytes": 33,
+      "sha256": "0b96d3a1d8cc6b14109de0411088ab46f17ff675b8f45532db1a5d607ef90b88",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "partial record bytes",
+      "caseRefs": [
+        "FLI2-RETAIN-011"
+      ]
+    },
+    "PARTIAL-RUN-HEADER": {
+      "family": "partial-write",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\n"
+      },
+      "bytes": 30,
+      "sha256": "d93780f669469116d279a30d47ae2b43ce7360520ded08d5693778e44cb86cd5",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "partial record bytes",
+      "caseRefs": [
+        "FLI2-RETAIN-011"
+      ]
+    },
+    "PARTIAL-RUN-DISPOSITION": {
+      "family": "partial-write",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\nRUN\n"
+      },
+      "bytes": 34,
+      "sha256": "4f33e5506545c1a0d2d9c6b123519f51b49878bd8709fa6ccebcdec4f127882f",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "partial record bytes",
+      "caseRefs": [
+        "FLI2-RETAIN-011"
+      ]
+    },
+    "PARTIAL-RUN-FIRST-PART": {
+      "family": "partial-write",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\nRUN\n0f3a6c1e"
+      },
+      "bytes": 42,
+      "sha256": "c8da58fa326c165da7f70be70550e3e3e574a1289218c3daa18b118c230a8ce1",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "partial record bytes",
+      "caseRefs": [
+        "FLI2-RETAIN-011"
+      ]
+    },
+    "PARTIAL-RUN-FIRST-FIELD": {
+      "family": "partial-write",
+      "content": {
+        "kind": "utf8",
+        "text": "ukkera.local-master-launch/v1\nRUN\n0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60\n"
+      },
+      "bytes": 71,
+      "sha256": "0fabfa5ab1ee5f27e2f7fb7df7dafef6f028c30c6aacc76e466f8062eaf13f9a",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "reason": "partial record bytes",
+      "caseRefs": [
+        "FLI2-RETAIN-011"
+      ]
+    }
+  },
+  "storageFaults": {
+    "OBSERVED-MISSING": {
+      "kind": "observedMissing",
+      "meaning": "storage observed no record"
+    },
+    "THROW-READ": {
+      "kind": "exception",
+      "label": "STORAGE-UNCERTAIN-READ"
+    },
+    "THROW-VERIFY": {
+      "kind": "exception",
+      "label": "STORAGE-UNCERTAIN-VERIFY"
+    },
+    "WRITE-THROW-BEFORE-BYTES": {
+      "kind": "writeException",
+      "phase": "beforeBytes"
+    },
+    "WRITE-THROW-AFTER-PARTIAL": {
+      "kind": "writeException",
+      "phase": "afterPartial"
+    },
+    "WRITE-THROW-AFTER-FULL-BYTES": {
+      "kind": "writeException",
+      "phase": "afterFullBytes"
+    }
+  },
+  "retentionScenarios": {
+    "RS-001": {
+      "initial": "OBSERVED-MISSING",
+      "operation": "retainStop",
+      "write": "normal",
+      "verify": "exact",
+      "expected": {
+        "outcome": "SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "STOP-VALID",
+        "finalState": "STOP-VALID"
+      }
+    },
+    "RS-002": {
+      "initial": "RUN-A-VALID",
+      "operation": "retainStop",
+      "write": "normal",
+      "verify": "exact",
+      "expected": {
+        "outcome": "SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "STOP-VALID",
+        "finalState": "STOP-VALID"
+      }
+    },
+    "RS-003": {
+      "initial": "STOP-VALID",
+      "operation": "retainStop",
+      "write": "normal",
+      "verify": "exact",
+      "expected": {
+        "outcome": "SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "STOP-VALID",
+        "finalState": "STOP-VALID"
+      }
+    },
+    "RS-004": {
+      "initial": "MISSING-FINAL-LF-STOP",
+      "operation": "retainStop",
+      "write": "normal",
+      "verify": "exact",
+      "expected": {
+        "outcome": "SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "STOP-VALID",
+        "finalState": "STOP-VALID"
+      }
+    },
+    "RS-005": {
+      "initial": "OBSERVED-MISSING",
+      "operation": "retainRunning:V-A",
+      "write": "normal",
+      "verify": "exact",
+      "expected": {
+        "outcome": "SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "RUN-A-VALID",
+        "finalState": "RUN-A-VALID"
+      }
+    },
+    "RS-006": {
+      "initial": "RUN-A-VALID",
+      "operation": "retainRunning:V-B-REVERSED",
+      "write": "normal",
+      "verify": "exact",
+      "expected": {
+        "outcome": "SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "RUN-B-REVERSED-VALID",
+        "finalState": "RUN-B-REVERSED-VALID"
+      }
+    },
+    "RS-007": {
+      "initial": "STOP-VALID",
+      "operation": "retainRunning:V-A",
+      "write": "normal",
+      "verify": "exact",
+      "expected": {
+        "outcome": "SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "RUN-A-VALID",
+        "finalState": "RUN-A-VALID"
+      }
+    },
+    "RS-008": {
+      "initial": "SIZE-1024",
+      "operation": "retainRunning:V-A",
+      "write": "normal",
+      "verify": "exact",
+      "expected": {
+        "outcome": "SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "RUN-A-VALID",
+        "finalState": "RUN-A-VALID"
+      }
+    },
+    "RS-009": {
+      "initial": "RUN-A-VALID",
+      "operation": "retainRunning:V-A",
+      "write": "normal",
+      "verify": "exact",
+      "expected": {
+        "outcome": "SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "RUN-A-VALID",
+        "finalState": "RUN-A-VALID"
+      }
+    },
+    "RS-010": {
+      "initial": "SIZE-1024",
+      "operation": "retainStop",
+      "write": "normal",
+      "verify": "exact",
+      "expected": {
+        "outcome": "SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "STOP-VALID",
+        "finalState": "STOP-VALID"
+      }
+    },
+    "RS-011": {
+      "initial": "RUN-A-VALID",
+      "operation": "retainStop",
+      "write": {
+        "kind": "throw",
+        "phase": "beforeBytes"
+      },
+      "verify": "notCalled",
+      "expected": {
+        "outcome": "NON_SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 0,
+        "writtenRecord": null,
+        "finalState": "RUN-A-VALID"
+      }
+    },
+    "RS-012": {
+      "initial": "OBSERVED-MISSING",
+      "operation": "retainRunning:V-A",
+      "write": {
+        "kind": "throw",
+        "phase": "beforeBytes"
+      },
+      "verify": "notCalled",
+      "expected": {
+        "outcome": "NON_SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 0,
+        "writtenRecord": null,
+        "finalState": "OBSERVED-MISSING"
+      }
+    },
+    "RS-013": {
+      "initial": "RUN-A-VALID",
+      "operation": "retainStop",
+      "write": {
+        "kind": "throw",
+        "phase": "afterPartial",
+        "partialRecord": "PARTIAL-STOP-HEADER"
+      },
+      "verify": "notCalled",
+      "expected": {
+        "outcome": "NON_SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 0,
+        "writtenRecord": null,
+        "finalState": "PARTIAL-STOP-HEADER"
+      }
+    },
+    "RS-014": {
+      "initial": "RUN-A-VALID",
+      "operation": "retainStop",
+      "write": {
+        "kind": "throw",
+        "phase": "afterPartial",
+        "partialRecord": "PARTIAL-STOP-STO"
+      },
+      "verify": "notCalled",
+      "expected": {
+        "outcome": "NON_SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 0,
+        "writtenRecord": null,
+        "finalState": "PARTIAL-STOP-STO"
+      }
+    },
+    "RS-015": {
+      "initial": "OBSERVED-MISSING",
+      "operation": "retainRunning:V-A",
+      "write": {
+        "kind": "throw",
+        "phase": "afterPartial",
+        "partialRecord": "PARTIAL-RUN-HEADER"
+      },
+      "verify": "notCalled",
+      "expected": {
+        "outcome": "NON_SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 0,
+        "writtenRecord": null,
+        "finalState": "PARTIAL-RUN-HEADER"
+      }
+    },
+    "RS-016": {
+      "initial": "OBSERVED-MISSING",
+      "operation": "retainRunning:V-A",
+      "write": {
+        "kind": "throw",
+        "phase": "afterPartial",
+        "partialRecord": "PARTIAL-RUN-DISPOSITION"
+      },
+      "verify": "notCalled",
+      "expected": {
+        "outcome": "NON_SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 0,
+        "writtenRecord": null,
+        "finalState": "PARTIAL-RUN-DISPOSITION"
+      }
+    },
+    "RS-017": {
+      "initial": "OBSERVED-MISSING",
+      "operation": "retainRunning:V-A",
+      "write": {
+        "kind": "throw",
+        "phase": "afterPartial",
+        "partialRecord": "PARTIAL-RUN-FIRST-PART"
+      },
+      "verify": "notCalled",
+      "expected": {
+        "outcome": "NON_SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 0,
+        "writtenRecord": null,
+        "finalState": "PARTIAL-RUN-FIRST-PART"
+      }
+    },
+    "RS-018": {
+      "initial": "OBSERVED-MISSING",
+      "operation": "retainRunning:V-A",
+      "write": {
+        "kind": "throw",
+        "phase": "afterPartial",
+        "partialRecord": "PARTIAL-RUN-FIRST-FIELD"
+      },
+      "verify": "notCalled",
+      "expected": {
+        "outcome": "NON_SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 0,
+        "writtenRecord": null,
+        "finalState": "PARTIAL-RUN-FIRST-FIELD"
+      }
+    },
+    "RS-019": {
+      "initial": "RUN-A-VALID",
+      "operation": "retainStop",
+      "write": {
+        "kind": "throw",
+        "phase": "afterFullBytes"
+      },
+      "verify": "notCalled",
+      "expected": {
+        "outcome": "NON_SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 0,
+        "writtenRecord": "STOP-VALID",
+        "finalState": "STOP-VALID"
+      }
+    },
+    "RS-020": {
+      "initial": "OBSERVED-MISSING",
+      "operation": "retainRunning:V-A",
+      "write": {
+        "kind": "throw",
+        "phase": "afterFullBytes"
+      },
+      "verify": "notCalled",
+      "expected": {
+        "outcome": "NON_SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 0,
+        "writtenRecord": "RUN-A-VALID",
+        "finalState": "RUN-A-VALID"
+      }
+    },
+    "RS-021": {
+      "initial": "OBSERVED-MISSING",
+      "operation": "retainStop",
+      "write": "normal",
+      "verify": "OBSERVED-MISSING",
+      "expected": {
+        "outcome": "NON_SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "STOP-VALID",
+        "finalState": "STOP-VALID"
+      }
+    },
+    "RS-022": {
+      "initial": "RUN-A-VALID",
+      "operation": "retainStop",
+      "write": "normal",
+      "verify": "RUN-A-VALID",
+      "expected": {
+        "outcome": "NON_SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "STOP-VALID",
+        "finalState": "STOP-VALID"
+      }
+    },
+    "RS-023": {
+      "initial": "OBSERVED-MISSING",
+      "operation": "retainStop",
+      "write": "normal",
+      "verify": "MISSING-FINAL-LF-STOP",
+      "expected": {
+        "outcome": "NON_SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "STOP-VALID",
+        "finalState": "STOP-VALID"
+      }
+    },
+    "RS-024": {
+      "initial": "OBSERVED-MISSING",
+      "operation": "retainRunning:V-A",
+      "write": "normal",
+      "verify": "RUN-B-REVERSED-VALID",
+      "expected": {
+        "outcome": "NON_SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "RUN-A-VALID",
+        "finalState": "RUN-A-VALID"
+      }
+    },
+    "RS-025": {
+      "initial": "OBSERVED-MISSING",
+      "operation": "retainRunning:V-A",
+      "write": "normal",
+      "verify": "THROW-VERIFY",
+      "expected": {
+        "outcome": "NON_SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "RUN-A-VALID",
+        "finalState": "RUN-A-VALID"
+      }
+    },
+    "RS-026": {
+      "initial": "OBSERVED-MISSING",
+      "operation": "retainRunning:V-A",
+      "write": "normal",
+      "verify": "STOP-VALID",
+      "expected": {
+        "outcome": "NON_SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "RUN-A-VALID",
+        "finalState": "RUN-A-VALID"
+      }
+    },
+    "RS-027": {
+      "initial": "OBSERVED-MISSING",
+      "operation": "retainRunning:V-A",
+      "write": "normal",
+      "verify": "SIZE-1MIB",
+      "expected": {
+        "outcome": "NON_SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "RUN-A-VALID",
+        "finalState": "RUN-A-VALID"
+      }
+    },
+    "RS-028": {
+      "initial": "OBSERVED-MISSING",
+      "operation": "retainRunning:V-A",
+      "write": "normal",
+      "verify": "UUID-UPPER-01",
+      "expected": {
+        "outcome": "NON_SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "RUN-A-VALID",
+        "finalState": "RUN-A-VALID"
+      }
+    },
+    "RS-029": {
+      "initial": "SIZE-1MIB",
+      "operation": "retainStop",
+      "write": "normal",
+      "verify": "exact",
+      "expected": {
+        "outcome": "SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "STOP-VALID",
+        "finalState": "STOP-VALID"
+      }
+    },
+    "RS-030": {
+      "initial": "SIZE-1MIB",
+      "operation": "retainRunning:V-A",
+      "write": "normal",
+      "verify": "exact",
+      "expected": {
+        "outcome": "SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "RUN-A-VALID",
+        "finalState": "RUN-A-VALID"
+      }
+    },
+    "RS-031": {
+      "initial": "MISSING-FINAL-LF-STOP",
+      "operation": "retainRunning:V-A",
+      "write": "normal",
+      "verify": "exact",
+      "expected": {
+        "outcome": "SUCCESS",
+        "writeCalls": 1,
+        "verificationReads": 1,
+        "writtenRecord": "RUN-A-VALID",
+        "finalState": "RUN-A-VALID"
+      }
+    }
+  },
+  "concurrencyScenarios": {
+    "CS-001": {
+      "operations": [
+        "retainStop",
+        "retainRunning:V-A"
+      ],
+      "storageDoubleSerializes": false,
+      "expected": {
+        "successes": 2,
+        "failures": 0,
+        "writeCalls": 2,
+        "verificationReads": 2,
+        "eventPatterns": [
+          [
+            "W:STOP-VALID",
+            "V:STOP-VALID",
+            "W:RUN-A-VALID",
+            "V:RUN-A-VALID"
+          ],
+          [
+            "W:RUN-A-VALID",
+            "V:RUN-A-VALID",
+            "W:STOP-VALID",
+            "V:STOP-VALID"
+          ]
+        ],
+        "finalStateOptions": [
+          "STOP-VALID",
+          "RUN-A-VALID"
+        ]
+      }
+    },
+    "CS-002": {
+      "operations": [
+        "retainStop",
+        "retainRunning:V-A"
+      ],
+      "firstWrite": "throw-before-bytes",
+      "storageDoubleSerializes": false,
+      "expected": {
+        "successes": 1,
+        "failures": 1,
+        "writeCalls": 2,
+        "verificationReads": 1,
+        "eventPatterns": [
+          [
+            "W:throw",
+            "W:ok",
+            "V:ok"
+          ],
+          [
+            "W:ok",
+            "V:ok",
+            "W:throw"
+          ]
+        ],
+        "finalStateOptions": [
+          "STOP-VALID",
+          "RUN-A-VALID"
+        ]
+      }
+    },
+    "CS-003": {
+      "operations": [
+        "retainRunning:V-A",
+        "retainRunning:V-B-REVERSED"
+      ],
+      "storageDoubleSerializes": false,
+      "expected": {
+        "successes": 2,
+        "failures": 0,
+        "writeCalls": 2,
+        "verificationReads": 2,
+        "eventPatterns": [
+          [
+            "W:RUN-A-VALID",
+            "V:RUN-A-VALID",
+            "W:RUN-B-REVERSED-VALID",
+            "V:RUN-B-REVERSED-VALID"
+          ],
+          [
+            "W:RUN-B-REVERSED-VALID",
+            "V:RUN-B-REVERSED-VALID",
+            "W:RUN-A-VALID",
+            "V:RUN-A-VALID"
+          ]
+        ],
+        "finalStateOptions": [
+          "RUN-A-VALID",
+          "RUN-B-REVERSED-VALID"
+        ]
+      }
+    }
+  },
+  "harnessConstraints": {
+    "storageDoubleRecordsCalls": true,
+    "storageDoubleReturnsBytesOrObservedMissingOrThrows": true,
+    "storageDoubleSerializesRecordTransitions": false,
+    "storageDoubleMayApplyPartialWrites": true,
+    "verificationResponseMayDifferFromModeledBytes": true,
+    "recordObjectMustProvideSingleObjectSerialization": true,
+    "timeoutsAreDeadlockGuardsOnly": true,
+    "noRetryInsideRetention": true,
+    "noAdditionalWriteAfterFailure": true,
+    "noRawByteRetentionApi": true
+  },
+  "staticExpectations": {
+    "validStopBytes": 35,
+    "validRunBytes": 478,
+    "headerBytes": 29,
+    "headerWithLfBytes": 30,
+    "runDispositionWithLfBytes": 4,
+    "runFieldBytesWithLf": 37,
+    "runPayloadBytes": 444,
+    "runFieldCount": 12,
+    "maxRecordBytes": 1024,
+    "sizeBoundaryInputs": [
+      1023,
+      1024,
+      1025,
+      1048576
+    ],
+    "allSizeBoundaryInputsInvalid": true
+  }
+}

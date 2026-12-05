@@ -1,0 +1,10 @@
+{
+  "run_id": 42783058208,
+  "result": "FAIL_PROVENANCE_PRECHECK",
+  "input_run_id": 42781018288,
+  "incorrect_requested_artifact_id": 13747198776,
+  "actual_artifact_id": 13747300644,
+  "reason": "Operator supplied the wrong expected artifact ID; the unchanged provenance check refused before simulator execution. Retained, not counted as native application failure or pass.",
+  "artifact_id": 13747166231,
+  "correction": "Separate run uses exact downloaded/API-verified artifact metadata. No provenance check relaxed."
+}

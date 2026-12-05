@@ -1,0 +1,240 @@
+{
+  "createdAtUtc": "2026-10-28T10:42:57.556159+00:00",
+  "baseCommit": "10ea8c9a7fe3ef3fadcfa279d22dea1fa4f8c306",
+  "sourceFingerprint": "ad17d7d42f5931b7b41cb8146f6610ff58a07f80a30d1ddc0214e87955c08a27",
+  "sourceInputCount": 959,
+  "reviewedProductionFiles": "REVIEWED-SOURCE.json",
+  "integratorAndCompilationExecutor": "/root",
+  "testDesign": {
+    "implementers": [
+      "/root/opening_stock_delivery",
+      "/root/sdk_rpc_continuation"
+    ],
+    "newLifecycleDesigner": null,
+    "newLifecycleCoverage": "INDEPENDENT_DESIGN_AND_NATIVE_ROOM_EXECUTION_REQUIRED",
+    "openingDesigner": "/root/opening_stock_test_design",
+    "openingFreeze": "qa/pos/freezes/opening-inventory-v1",
+    "openingStatus": "ALL_22_NOT_RUN_NO_COMPLIANT_NATIVE_FIXTURE",
+    "authorSawIndependentOracles": false
+  },
+  "requirementRegister": {
+    "path": "REQUIREMENT-STATUS.csv",
+    "features": 105,
+    "originalScenarios": 141,
+    "gates": 79,
+    "localMixedNotRun": 318,
+    "centralDeferredNotPass": 7,
+    "completePasses": 0
+  },
+  "runs": [
+    {
+      "packet": "apps/pos/.workspace/evidence/local-compile/20261028T093400.061990Z-12709e13a217446ab0041c4ad09fd787",
+      "verificationSha256": "d6fd083b5926007b6fa964dfe401781a6efa2c8ccf4937601c7b840f986ed792",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "sourceFingerprint": "f8911155a1a00e8d30dccf5d31c2b4443e5893f79730ce1b0bd3b43c675e36b3",
+      "sourcesUnchangedDuringRun": true,
+      "prelaunchBlocker": null,
+      "failures": [],
+      "resourcePauses": [],
+      "phases": [
+        {
+          "label": "essential-local-compile",
+          "command": [
+            "./gradlew",
+            ":adapters:app-gateway:compileKotlinJvm",
+            ":apps:desktop:compileKotlin",
+            ":apps:android:compileLocalTestingKotlin",
+            "--console=plain",
+            "--max-workers=1",
+            "--no-daemon",
+            "--no-configuration-cache",
+            "--no-configure-on-demand",
+            "--init-script",
+            "tools/local_only_guard.gradle",
+            "--offline",
+            "--no-build-cache"
+          ],
+          "status": "PASS",
+          "exitCode": 0,
+          "durationSeconds": 316.211,
+          "logSha256": "61232425049b8d4d4e74e7cd8e4816646ad655fb5ae79c7bf128f67a7215b29a"
+        }
+      ]
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-only/20261028T094244.191588Z",
+      "verificationSha256": "d287d96ee3f3af4dd793d7ee85ba2826ef191e71987e9f92196266b5c37744cb",
+      "status": "FAIL",
+      "sourceFingerprint": "f8911155a1a00e8d30dccf5d31c2b4443e5893f79730ce1b0bd3b43c675e36b3",
+      "sourcesUnchangedDuringRun": true,
+      "prelaunchBlocker": null,
+      "failures": [
+        "Local stages: RuntimeError: host-regressions exited 1"
+      ],
+      "resourcePauses": [],
+      "phases": [
+        {
+          "label": "host-regressions",
+          "command": [
+            "xvfb-run",
+            "-a",
+            "./gradlew",
+            ":core:security:jvmTest",
+            "--rerun",
+            ":core:database:jvmTest",
+            "--rerun",
+            "--console=plain",
+            "--max-workers=1",
+            "--no-daemon",
+            "--no-configuration-cache",
+            "--no-configure-on-demand",
+            "--init-script",
+            "tools/local_only_guard.gradle",
+            "--offline"
+          ],
+          "status": "FAIL",
+          "exitCode": 1,
+          "durationSeconds": 42.412,
+          "logSha256": "db5870feb3ab88eb2dec0d97ecb362301fb57a5bf8928ee66ae71642149a955d"
+        }
+      ]
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-only/20261028T094904.812054Z",
+      "verificationSha256": "618c3e025db64c8e19f41ebb19b556b180a81c88f4b1604eb692eedb4fd9fec1",
+      "status": "FAIL",
+      "sourceFingerprint": "f8911155a1a00e8d30dccf5d31c2b4443e5893f79730ce1b0bd3b43c675e36b3",
+      "sourcesUnchangedDuringRun": true,
+      "prelaunchBlocker": null,
+      "failures": [
+        "Local stages: RuntimeError: host-regressions exited 1"
+      ],
+      "resourcePauses": [
+        {
+          "pausedAt": "2026-10-28T09:49:24.341711+00:00",
+          "memoryAvailable": 2335211520,
+          "resumedAt": "2026-10-28T09:49:29.217411+00:00",
+          "durationSeconds": 4.877,
+          "resumedMemoryAvailable": 7861555200
+        }
+      ],
+      "phases": [
+        {
+          "label": "host-regressions",
+          "command": [
+            "xvfb-run",
+            "-a",
+            "./gradlew",
+            ":core:database:jvmTest",
+            "--rerun",
+            "--console=plain",
+            "--max-workers=1",
+            "--no-daemon",
+            "--no-configuration-cache",
+            "--no-configure-on-demand",
+            "--init-script",
+            "tools/local_only_guard.gradle",
+            "--offline"
+          ],
+          "status": "FAIL",
+          "exitCode": 1,
+          "durationSeconds": 70.653,
+          "logSha256": "b3a3cd6e8bf5254f1ab4ab151b0650cf7b5d6b1f85b0b1bc4bb0a0309181bdfd"
+        }
+      ]
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-compile/20261028T102328.794868Z-fe7fe420744e4ff48e58a5a21c9183b1",
+      "verificationSha256": "00ffbf350ad3a63f5673aef6d652e7c28002d00949976d9bef36c62dacaaf259",
+      "status": "FAIL",
+      "sourceFingerprint": null,
+      "sourcesUnchangedDuringRun": false,
+      "prelaunchBlocker": "HOST_MEMORY_RESERVE",
+      "failures": [
+        {
+          "type": "RuntimeError",
+          "message": "HOST_MEMORY_RESERVE"
+        },
+        {
+          "type": "SOURCE_OR_BOUND_SDK_INPUTS_CHANGED_OR_UNCAPTURED"
+        }
+      ],
+      "resourcePauses": [],
+      "phases": []
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-compile/20261028T103222.315057Z-152c0bc19890419bbac66e140beee516",
+      "verificationSha256": "ecb2c38bf2f1db05f036f5c76b88589cef6aebc700406f102fe49f8a7171aabc",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "sourceFingerprint": "ad17d7d42f5931b7b41cb8146f6610ff58a07f80a30d1ddc0214e87955c08a27",
+      "sourcesUnchangedDuringRun": true,
+      "prelaunchBlocker": null,
+      "failures": [],
+      "resourcePauses": [
+        {
+          "pausedAt": "2026-10-28T10:32:24.344892+00:00",
+          "memoryAvailable": 5569478656,
+          "resumedAt": "2026-10-28T10:32:28.880491+00:00",
+          "durationSeconds": 4.536,
+          "resumedMemoryAvailable": 9019654144
+        }
+      ],
+      "phases": [
+        {
+          "label": "essential-local-compile",
+          "command": [
+            "./gradlew",
+            ":adapters:app-gateway:compileKotlinJvm",
+            ":apps:desktop:compileKotlin",
+            ":apps:android:compileLocalTestingKotlin",
+            "--console=plain",
+            "--max-workers=1",
+            "--no-daemon",
+            "--no-configuration-cache",
+            "--no-configure-on-demand",
+            "--init-script",
+            "tools/local_only_guard.gradle",
+            "--offline",
+            "--no-build-cache"
+          ],
+          "status": "PASS",
+          "exitCode": 0,
+          "durationSeconds": 410.036,
+          "logSha256": "30d24742a9d4fad461a6123056520661f799bba1862bb090fcca68655bceec51"
+        }
+      ]
+    }
+  ],
+  "android": {
+    "path": "apps/pos/.workspace/delivery/android-local-testing/20261028T085415.872324Z/ukkera-pos-testing.apk",
+    "sha256": "3be1a42273a3d0fbea8d2acb348fc357960f76990cb86b07b329b19e6ae19ad2",
+    "bytes": 27503097,
+    "status": "OLDER_0854_CUT_PACKAGED_NOT_INSTALLED_NOT_THIS_SOURCE",
+    "newPackaging": "NOT_RUN"
+  },
+  "sdk": {
+    "sourceRecipeSha256": "88547f236d8cbd9c058a3a99ff79f421d30275de2530abe951ba53aa51dfb687",
+    "failedRuns": {
+      "3c4ebd8a0fd3475f8f28164462bb32af": "Premature included-build lifecycle API; corrected in this source",
+      "ef6a1fd681e04a849af91722e0edce9d": "Descriptive AGP version text compared as a number; corrected with strict public numeric fields",
+      "c7c452db313c46279f2c057aa6ca2068": "Frozen sample RPC Android owner omitted; separately sealed correction not yet live"
+    },
+    "priorSourcePreservation": {
+      "path": "apps/pos/.workspace/lead-sdk-fresh-source-20261028/RESULT.json",
+      "sha256": "40bfc2720187cb3ce5bda74b164a7640e499e7718ec84112a271dacbb683244a"
+    },
+    "currentFixedPathSource": "CONSUMED_BY_FAILED_C7_RUN_PRESERVE_BEFORE_ANOTHER_ATTEMPT",
+    "receiptsAccepted": false,
+    "dependenciesBound": false,
+    "operationalRpc": false
+  },
+  "metadataCollectionCorrection": "First formatter stopped on assumed CSV kind originalScenarios; actual unchanged schema uses scenarios. Corrected collector only; no source/run/test/requirement changed.",
+  "resources": {
+    "freeDiskReserveGiB": 4,
+    "actualAvailableMemoryReserveGiB": 6,
+    "ownedHeavyOperations": 1
+  },
+  "centralImplementationAndVerification": "HELD",
+  "readiness": "INCOMPLETE_NOT_OWNER_READY",
+  "rawEvidenceAndBinaries": "IGNORED_LOCAL_FILES_NOT_COMMITTED"
+}

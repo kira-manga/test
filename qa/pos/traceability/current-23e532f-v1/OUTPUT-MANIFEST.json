@@ -1,0 +1,72 @@
+{
+  "schema": "new-source-traceability-payload-manifest/v1",
+  "files": [
+    {
+      "repository_path": "qa/pos/traceability/current-23e532f-v1/COUNTS.json",
+      "sha256": "4d6937cc8ecd6b704884a4a65d5ba6104fb6e2be8e9c8de260e7aa1693288c0c",
+      "bytes": 781
+    },
+    {
+      "repository_path": "qa/pos/traceability/current-23e532f-v1/CURRENT-ASSERTION.csv",
+      "sha256": "adfda4f37a1c237c829b834839caf6562bcaee65164c94da0de30f48e0d59f65",
+      "bytes": 446641
+    },
+    {
+      "repository_path": "qa/pos/traceability/current-23e532f-v1/CURRENT-CASE.csv",
+      "sha256": "2044aa98e7eccb9d4987c84580ed30c38caeb72ff27538fff7157417149fd6cc",
+      "bytes": 196695
+    },
+    {
+      "repository_path": "qa/pos/traceability/current-23e532f-v1/CURRENT-COMPONENT-PATHS.json",
+      "sha256": "fe76eaaa53f35ad853fa9249e8c4536d0f8be72617129f6d84d96aaac61c0d9c",
+      "bytes": 64039
+    },
+    {
+      "repository_path": "qa/pos/traceability/current-23e532f-v1/CURRENT-PLATFORM.csv",
+      "sha256": "40e588569e566b113776f529288e285e03d880b398c6d71b6198bcbee7b5c369",
+      "bytes": 11392
+    },
+    {
+      "repository_path": "qa/pos/traceability/current-23e532f-v1/CURRENT-REQUIREMENT.csv",
+      "sha256": "2b09cb43aa4c25cf0cc55bd5b1882ccdd5048e63f3d7683a24eb34787dffa334",
+      "bytes": 85742
+    },
+    {
+      "repository_path": "qa/pos/traceability/current-23e532f-v1/CURRENT-SOURCE-MANIFEST.json",
+      "sha256": "ad950779ac077a6b4504336d6fe35a8c87832d06dc717561678e621e255501f3",
+      "bytes": 151156
+    },
+    {
+      "repository_path": "qa/pos/traceability/current-23e532f-v1/FEATURE-SOURCE-NAVIGATION.csv",
+      "sha256": "43a81c5e696ddf6b16c293a5d9c412b630116774c53b7c3738f9649c411aa058",
+      "bytes": 57585
+    },
+    {
+      "repository_path": "qa/pos/traceability/current-23e532f-v1/FHD-CASE-ASSERTION.csv",
+      "sha256": "d83c050d764d9a7b6f8cc2bb5e799cfb66e34e4ae14ed7b9990ba9de3b247949",
+      "bytes": 98527
+    },
+    {
+      "repository_path": "qa/pos/traceability/current-23e532f-v1/FHD-REQUIREMENT-CASE.csv",
+      "sha256": "d33ca671d5ef800fd7b0dca5f6b9b7debdf178d5fc5a70970594c55fafefa7bc",
+      "bytes": 62240
+    },
+    {
+      "repository_path": "qa/pos/traceability/current-23e532f-v1/README.md",
+      "sha256": "5477f68d3f0b93c293654e24446d77ada11ad8cf6deb3c96a20a2165aa107f36",
+      "bytes": 1899
+    },
+    {
+      "repository_path": "qa/pos/traceability/current-23e532f-v1/SOURCE-AND-OWNERSHIP.json",
+      "sha256": "ebf64777d36689884de63e7a2c0b7676f7894cc086283b0a5eb30af7d9feeb6b",
+      "bytes": 1815
+    },
+    {
+      "repository_path": "qa/pos/traceability/current-23e532f-v1/STRUCTURAL-REFERENCES.json",
+      "sha256": "9736cc6048114441e81234a9fa114d884918b48728cedd32689ab7f12fdf1c93",
+      "bytes": 6400
+    }
+  ],
+  "no_runtime_execution_or_test_design": true,
+  "freeze_values_unchanged": true
+}

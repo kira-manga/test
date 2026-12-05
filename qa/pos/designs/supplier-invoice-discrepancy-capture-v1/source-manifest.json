@@ -1,0 +1,107 @@
+{
+  "specification": "supplier-invoice-discrepancy-capture-v1",
+  "version": "1.0",
+  "frozen_date_utc": "2026-11-05",
+  "status": "FROZEN",
+  "execution_status": "NOT RUN",
+  "scope": "Local shared-application documentary capture of actual discrepant or unmatched supplier invoice goods, not PO amendment, receipt, approval, settlement or central distribution.",
+  "source_documents": [
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "use": "Local feature verification; independent frozen design; actual production paths; synthetic data; central hold"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e",
+      "use": "Separate required non-device integration and runtime/owner campaign; no relabelling defects"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7",
+      "use": "Revision 1.1, sections 1–5 and 9: actual claims; separate effects; authority; exact units; duplicates/recovery"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "use": "Revision 1.1, sections 1–2, 6, 8: current policy; scope; units; shared interface/recovery"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "use": "Revision 1.0, sections 1–3, 4.8, 5, 8, 10: identities; snapshots; purchasing; atomicity; recovery/compatibility"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "use": "Revision 1.2, sections 2 and 11: local identity and distinct receipt/invoice/payment effects"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "use": "Revision 1.2, PUR-02/06/07/09/10/16; CAT-02/03; CFG-05/06; REL-03/04/09/10; UX-05/06, scoped as cases specify"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "use": "Revision 1.0, sections 2–7, 9–12, 14, 16: layers, profiles, exact assertions, security/recovery/UI gates and evidence"
+    }
+  ],
+  "archive_integrity": "The six selected original document digests were checked against requirements/original-manifest.json. Its unrelated metadata is not reproduced.",
+  "frozen_artifacts": [
+    {
+      "path": "README.md",
+      "sha256": "249e45b3d24db473e606bf4db5c9bf1f331bd23b800ca3644829d7a26fc13bf6"
+    },
+    {
+      "path": "cases.md",
+      "sha256": "5c25ca71f13d3fac4d2bb1770a23265ee3d6a7af1281ecbafaf521b204dfb9ec"
+    },
+    {
+      "path": "fixtures.json",
+      "sha256": "ca6b90645809f2897218db3e5863e571e96acb08c97ae73afd63e409efba8796"
+    }
+  ],
+  "cases": [
+    {
+      "id": "SIDC-01",
+      "status": "NOT RUN"
+    },
+    {
+      "id": "SIDC-02",
+      "status": "NOT RUN"
+    },
+    {
+      "id": "SIDC-03",
+      "status": "NOT RUN"
+    },
+    {
+      "id": "SIDC-04",
+      "status": "NOT RUN"
+    },
+    {
+      "id": "SIDC-05",
+      "status": "NOT RUN"
+    },
+    {
+      "id": "SIDC-06",
+      "status": "NOT RUN"
+    },
+    {
+      "id": "SIDC-07",
+      "status": "NOT RUN"
+    },
+    {
+      "id": "SIDC-08",
+      "status": "NOT RUN"
+    }
+  ],
+  "documentary_checks": [
+    "JSON syntax and eight stable case/fixture mappings",
+    "Exact independent fixture arithmetic using decimal quantities and money",
+    "Selected original-source digest correspondence",
+    "Frozen content digests"
+  ],
+  "claim_limit": "Documentary checks are not application/test execution. No production behavior, integration, device profile or original scenario is marked passing.",
+  "revision_rule": "Retain frozen inputs/assertions/expectations. Corrections need a separately versioned requirements rationale; execution records remain separate."
+}

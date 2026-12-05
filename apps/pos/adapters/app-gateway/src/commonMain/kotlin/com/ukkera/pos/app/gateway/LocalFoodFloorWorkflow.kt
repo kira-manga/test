@@ -47,9 +47,14 @@ internal suspend fun foodFloorWorkflow(access: GatewayAccess, selected: LocalFoo
             val table = source.tables.singleOrNull() ?: unavailable()
             val floor = source.floor ?: unavailable()
             if (table.definition.id != selected.tableId || table.definition.floorId != floor.definition.id) unavailable()
-            body = LocalFoodUiBody.Table(floorUi(floor), tableUi(table))
+            val tableState = if (assignment == null && !access.installed.isFoodTableAssignmentsOnly)
+                readFloorTableStateForUi(access, table.definition.id) else null
+            body = LocalFoodUiBody.Table(floorUi(floor), tableUi(table), tableState?.let(::floorTableStateUi))
             next = null
-            forms = if (assignment == null) listOfNotNull(tableForm(access, floor, table))
+            forms = if (assignment == null) listOfNotNull(tableForm(access, floor, table)) +
+                if (!access.installed.isFoodTableAssignmentsOnly)
+                    floorTableOpsForms(access, floor.definition.id, table.definition.id, floor.definition.active && table.definition.active, tableState)
+                else emptyList()
                 else listOfNotNull(tableAssignmentForm(access, assignment, floor, table))
         }
         else -> invalid()

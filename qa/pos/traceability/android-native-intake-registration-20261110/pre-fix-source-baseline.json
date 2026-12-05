@@ -1,0 +1,22 @@
+{
+  "predecessor_revision": "85b67dc82954dfeefe2c734d36f0b3c2ef572e84",
+  "files": [
+    {
+      "file": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+      "sha256": "b8a5ce0229fb029401fd00ec5f858bc57fa2fd6768c2d2486c4c494d75a887d1"
+    },
+    {
+      "file": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomRuntimeHistoryOwner.kt",
+      "sha256": "5fd4defcb8f31504199dddd6de73f654d7d88c00e44803f336123be345254f67"
+    },
+    {
+      "file": "apps/pos/apps/android/src/androidTest/kotlin/com/ukkera/pos/android/independent/nativeoriginalackv4/NativeOriginalAckRecoveryTest.kt",
+      "sha256": "2097ff8cea2b66d81582fd434a5b6bf67d9e85cfa216b19340e6f776f8358d60"
+    },
+    {
+      "file": "apps/pos/apps/android/src/androidTest/kotlin/com/ukkera/pos/android/independent/nativeoriginalackv4/NativeAckHarness.kt",
+      "sha256": "d132b5c77ca2628eb8562680092b40bb341a5bff6e3de46af8ac9646b12c6c64"
+    }
+  ],
+  "limits": "Source adjudication and preserved expected behavior, not independent review or new test expectations. Original ACK class, helper assertions and 30000-ms work budget remain unchanged."
+}

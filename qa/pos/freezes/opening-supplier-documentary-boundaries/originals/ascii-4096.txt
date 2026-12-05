@@ -1,0 +1,43 @@
+SUPPLIER ORIGINAL STATEMENT
+Reference: SYN-OPEN-A-2026-010
+Amount: EGP 1250.75
+Terms: due 2026-11-30
+Details:
+001 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+002 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+003 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+004 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+005 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+006 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+007 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+008 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+009 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+010 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+011 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+012 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+013 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+014 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+015 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+016 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+017 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+018 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+019 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+020 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+021 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+022 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+023 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+024 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+025 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+026 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+027 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+028 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+029 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+030 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+031 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+032 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+033 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+034 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+035 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+036 | Prior-period balance detail retained in this original statement; no current receipt or cash payment.
+Retained original spacing:                                                                                       
+END ORIGINAL 000010

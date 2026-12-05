@@ -1,0 +1,173 @@
+{
+  "complete_case_or_assertion_passes": 0,
+  "inventory_is_not_execution": true,
+  "inventory_totals": {
+    "assertions": 2343,
+    "cases": 645,
+    "suites": 6
+  },
+  "schema": "additive-six-suite-inventory/v1",
+  "status": "PROPOSED_METADATA_PENDING_INDEPENDENT_REVIEW",
+  "suites": [
+    {
+      "adapter_id": "auth-object-assertions-v1",
+      "assertion_count": 301,
+      "authored_state_vs_freeze": "The external freeze pins authoring bytes; preserved DRAFT/DESIGN_ONLY metadata is not rewritten.",
+      "case_count": 73,
+      "case_file_ref": {
+        "bytes": 357737,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/auth-v1/cases.json",
+        "sha256": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100"
+      },
+      "complete_case_passes": 0,
+      "declared_design_version": "auth-v1",
+      "designer": "/root/qa_auth",
+      "executor": "/root/backend",
+      "freeze_does_not_execute_cases": true,
+      "freeze_manifest_members": 5,
+      "freeze_manifest_ref": {
+        "bytes": 1273,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/auth-v1/FREEZE-MANIFEST.json",
+        "sha256": "697f7732ac1b6f24bf7b854b9f605d3cf2b2c48c32b50db2285219fbe5f52018"
+      },
+      "inventory_only": true,
+      "membership_layer": "EXISTING_ACCEPTED_V1_INVENTORY",
+      "prior_draft_counted_as_suite": false,
+      "suite_id": "auth-v1",
+      "suite_instance_key": "auth-v1@697f7732ac1b6f24bf7b854b9f605d3cf2b2c48c32b50db2285219fbe5f52018"
+    },
+    {
+      "adapter_id": "commerce-string-assertions-v1",
+      "assertion_count": 890,
+      "authored_state_vs_freeze": "The external freeze pins authoring bytes; preserved DRAFT/DESIGN_ONLY metadata is not rewritten.",
+      "case_count": 268,
+      "case_file_ref": {
+        "bytes": 3358795,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/commerce-v1/cases.json",
+        "sha256": "755831e35d5fb93bc2f48828d891b34f4147b103549a97fb05e5ee9716ea9d04"
+      },
+      "complete_case_passes": 0,
+      "declared_design_version": "commerce-v1",
+      "designer": "/root/qa_commerce",
+      "executor": "/root/qa_auth",
+      "freeze_does_not_execute_cases": true,
+      "freeze_manifest_members": 16,
+      "freeze_manifest_ref": {
+        "bytes": 2901,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/commerce-v1/FREEZE-MANIFEST.json",
+        "sha256": "45b4e5cdf94f73fb51726acacfe96f742ca4a61d167ad425d5637a277a2eec0d"
+      },
+      "inventory_only": true,
+      "membership_layer": "EXISTING_ACCEPTED_V1_INVENTORY",
+      "prior_draft_counted_as_suite": false,
+      "suite_id": "commerce-v1",
+      "suite_instance_key": "commerce-v1@45b4e5cdf94f73fb51726acacfe96f742ca4a61d167ad425d5637a277a2eec0d"
+    },
+    {
+      "adapter_id": "scope-object-assertions-v1",
+      "assertion_count": 212,
+      "authored_state_vs_freeze": "The external freeze pins authoring bytes; preserved DRAFT/DESIGN_ONLY metadata is not rewritten.",
+      "case_count": 70,
+      "case_file_ref": {
+        "bytes": 354434,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/scope-v1/resilience-cases.json",
+        "sha256": "7fe27415c96f1a9d64b37f2661de691656187ff1f7dfb7a13b855bca56a39959"
+      },
+      "complete_case_passes": 0,
+      "declared_design_version": "scope-v1",
+      "designer": "/root/qa_scope",
+      "executor": "UNASSIGNED",
+      "freeze_does_not_execute_cases": true,
+      "freeze_manifest_members": 17,
+      "freeze_manifest_ref": {
+        "bytes": 3171,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/scope-v1/FREEZE-MANIFEST.json",
+        "sha256": "cb924bdf1c216bdcd8508044ad9e715b550ef3098356a58bd28263da6d1441bf"
+      },
+      "inventory_only": true,
+      "membership_layer": "EXISTING_ACCEPTED_V1_INVENTORY",
+      "prior_draft_counted_as_suite": false,
+      "suite_id": "scope-v1",
+      "suite_instance_key": "scope-v1@cb924bdf1c216bdcd8508044ad9e715b550ef3098356a58bd28263da6d1441bf"
+    },
+    {
+      "adapter_id": "bootstrap-assigned-map-v1",
+      "assertion_count": 202,
+      "authored_state_vs_freeze": "The external freeze pins authoring bytes; preserved DRAFT/DESIGN_ONLY metadata is not rewritten.",
+      "case_count": 68,
+      "case_file_ref": {
+        "bytes": 155726,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/cases.json",
+        "sha256": "720b75a252777ce8efc60c1c812dc56cd27beb8716fd9635d939987c222a648c"
+      },
+      "complete_case_passes": 0,
+      "declared_design_version": "bootstrap-fresh-v1",
+      "designer": "/root/qa_bootstrap_fresh",
+      "executor": "UNASSIGNED",
+      "freeze_does_not_execute_cases": true,
+      "freeze_manifest_members": 16,
+      "freeze_manifest_ref": {
+        "bytes": 6872,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/FREEZE-MANIFEST.json",
+        "sha256": "be1d50dc32096d01b44f25f035db96d1936dbc5a4d88a66235c54f6dfa97f609"
+      },
+      "inventory_only": true,
+      "membership_layer": "NEW_FROZEN_NOT_RUN_INVENTORY_PROPOSAL",
+      "prior_draft_counted_as_suite": false,
+      "suite_id": "bootstrap-fresh-v1",
+      "suite_instance_key": "bootstrap-fresh-v1@be1d50dc32096d01b44f25f035db96d1936dbc5a4d88a66235c54f6dfa97f609"
+    },
+    {
+      "adapter_id": "report-assigned-ids-v1.1",
+      "assertion_count": 453,
+      "authored_state_vs_freeze": "The external freeze pins authoring bytes; preserved DRAFT/DESIGN_ONLY metadata is not rewritten.",
+      "case_count": 95,
+      "case_file_ref": {
+        "bytes": 1333657,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/cases.json",
+        "sha256": "63261404d55c4ea5b1de801719b8d07bcf6211896aadc15274971cf972a124d8"
+      },
+      "complete_case_passes": 0,
+      "declared_design_version": "report-export-fresh-v1.1-amendment-1",
+      "designer": "/root/qa_export_fresh",
+      "executor": "UNASSIGNED",
+      "freeze_does_not_execute_cases": true,
+      "freeze_manifest_members": 27,
+      "freeze_manifest_ref": {
+        "bytes": 13794,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/FREEZE-MANIFEST.json",
+        "sha256": "5229c64b140b9c93a76d4c1c06109b5ab06af2492ec98657b7548f937250c5fc"
+      },
+      "inventory_only": true,
+      "membership_layer": "NEW_FROZEN_NOT_RUN_INVENTORY_PROPOSAL",
+      "prior_draft_counted_as_suite": false,
+      "suite_id": "report-export-fresh-v1",
+      "suite_instance_key": "report-export-fresh-v1@5229c64b140b9c93a76d4c1c06109b5ab06af2492ec98657b7548f937250c5fc"
+    },
+    {
+      "assertion_count": 285,
+      "authored_draft_labels_preserved": true,
+      "case_count": 71,
+      "case_file_ref": {
+        "bytes": 398667,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/physical-observation-v1/cases.json",
+        "sha256": "3ddafc9060fdf073342e53ce7043c69187c71a3ddbc3aa954a8e9c4ce85e5bb3"
+      },
+      "complete_case_passes": 0,
+      "designer": "/root/qa_physical_design",
+      "executor": "/root/qa_physical_design",
+      "executor_transition_ref": {
+        "bytes": 2179,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/physical-observation-v1/20261024T222003Z-preparation/PHASE-TRANSITION.json",
+        "sha256": "5c52532efe644954b9047f64e6ce9ca4e969e23431a46cbf5ab42e16f2226aca"
+      },
+      "freeze_manifest_ref": {
+        "bytes": 5570,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/physical-observation-v1/FREEZE-MANIFEST.json",
+        "sha256": "6faa8ea4fcaa9d934458c5a240a38fc0e6a8316528af7ad528ac055e19d98b4a"
+      },
+      "suite_id": "physical-observation-v1",
+      "suite_instance_key": "physical-observation-v1@6faa8ea4fcaa9d934458c5a240a38fc0e6a8316528af7ad528ac055e19d98b4a"
+    }
+  ]
+}

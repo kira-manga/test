@@ -1,0 +1,60 @@
+{
+  "design_id": "foundation-installed-application-identity-signing-errata-v2",
+  "erratum_of": "foundation-installed-application-identity-v3",
+  "status": "FROZEN_ERRATUM_PROPOSAL_NOT_RUN",
+  "runtime_status": "NOT_RUN",
+  "p1_status": "PENDING_LEAD_OWNER_CONFIRMATION",
+  "v3_manifest_sha256": "d0ca056f7104892a6b9ed47e76aab2c7d8adfda85e936785f2b45869d9a7c7d4",
+  "counts": {
+    "corrected_mutations": 54,
+    "retained_mutations": 24,
+    "mutations_total": 78,
+    "controls": 10,
+    "canonical_vectors_referenced": 42,
+    "canonical_parents": 18
+  },
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 15865,
+      "sha256": "79410dc7224b10e4378d96819d25d43c28acdce3fd0613847b484b19cfd8c5fd"
+    },
+    {
+      "path": "actual-static-result.json",
+      "bytes": 1210,
+      "sha256": "9293b72b8252c8462550ea1db84cebc23c42e92ab87363cc8f2ffe1f5e9a69b5"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 7922,
+      "sha256": "b0c0be81b2dea343eb4ce066404d5de8a3722e45becce054a68094a06bf9fa20"
+    },
+    {
+      "path": "corrections.md",
+      "bytes": 20504,
+      "sha256": "4be732060ff7600205d7c273125e425ff55c81d485a78267fa1855bbc63848cc"
+    },
+    {
+      "path": "parent-pins.json",
+      "bytes": 1535,
+      "sha256": "ab746e3c5bba07638540292f2fd54b625bb6361e9f507be43c2b4c2d76e265b2"
+    },
+    {
+      "path": "pins.json",
+      "bytes": 9605,
+      "sha256": "b9eb48502647ff002fdf2f8927b9e1d4121efb549afc55225e3661f4bdf48b8b"
+    },
+    {
+      "path": "validate.py",
+      "bytes": 38148,
+      "sha256": "62a7fc75d668b0d4ef24f6f3ef2c1a1d5d74c26daf6a2c79672ce18898359823"
+    },
+    {
+      "path": "vectors.json",
+      "bytes": 614836,
+      "sha256": "e4dcf2282bf7f5fa658885a0e155a78eba3c595ced21a7c86e06618a42f0218c"
+    }
+  ],
+  "notes": "All eight content files, including actual-static-result.json and parent-pins.json, are pinned. manifest.json and manifest.sha256 stay outside self-recursion. All v1/v3 and input bytes preserved; runtime/native/signature/trust/owner NOT_RUN; P1 pending.",
+  "parent_design_id": "foundation-installed-application-identity-signing-errata-v1"
+}

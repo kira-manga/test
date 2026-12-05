@@ -122,7 +122,7 @@ internal class LanPersistentTestFiles(root: Path) {
     }
 
     fun name(label: String): String = java.util.HexFormat.of().formatHex(
-        MessageDigest.getInstance("SHA-256").digest(label.toByteArray(Charsets.UTF_8))) + ".bin"
+        threadSha256.get().apply { reset() }.digest(label.toByteArray(Charsets.UTF_8))) + ".bin"
 
     fun read(name: String, maximum: Int): ByteArray? {
         require(name.matches(NATIVE_FILE_NAME))
@@ -165,6 +165,7 @@ internal class LanPersistentTestFiles(root: Path) {
     private companion object {
         val processGates = ConcurrentHashMap<Path, Any>()
         val NATIVE_FILE_NAME = Regex("[0-9a-f]{64}\\.bin")
+        val threadSha256: ThreadLocal<MessageDigest> = ThreadLocal.withInitial { MessageDigest.getInstance("SHA-256") }
     }
 }
 
@@ -250,16 +251,51 @@ internal class LanPersistentSoftwareCustody(root: Path) : DesktopKeyCustody {
         try { create(alias, 2, bytes) } finally { bytes.fill(0) }
     }
     override fun sealAes(alias: String, aad: ByteArray, plaintext: ByteArray): Pair<ByteArray, ByteArray> {
-        val bytes = secret(alias, 2); val nonce = JvmP256Primitives.randomBytes(12)
-        try { return nonce to Cipher.getInstance("AES/GCM/NoPadding").apply {
-            init(Cipher.ENCRYPT_MODE, SecretKeySpec(bytes, "AES"), GCMParameterSpec(128, nonce)); updateAAD(aad)
-        }.doFinal(plaintext) } finally { bytes.fill(0) }
+        val bytes = secret(alias, 2)
+        try { return sealWithBytes(bytes, aad, plaintext) } finally { bytes.fill(0) }
     }
     override fun openAes(alias: String, aad: ByteArray, nonce: ByteArray, ciphertext: ByteArray): ByteArray {
         val bytes = secret(alias, 2)
-        try { return Cipher.getInstance("AES/GCM/NoPadding").apply {
-            init(Cipher.DECRYPT_MODE, SecretKeySpec(bytes, "AES"), GCMParameterSpec(128, nonce)); updateAAD(aad)
-        }.doFinal(ciphertext) } finally { bytes.fill(0) }
+        try { return openWithBytes(bytes, aad, nonce, ciphertext) } finally { bytes.fill(0) }
+    }
+    override fun sealAesVerified(
+        alias: String,
+        proofAad: ByteArray,
+        proofNonce: ByteArray,
+        proofCiphertext: ByteArray,
+        expectedProofPlaintext: ByteArray,
+        aad: ByteArray,
+        plaintext: ByteArray,
+    ): Pair<ByteArray, ByteArray> {
+        val bytes = secret(alias, 2)
+        try {
+            val actual = try { openWithBytes(bytes, proofAad, proofNonce, proofCiphertext) }
+            catch (failure: SelfOwnedFailureV1) { throw failure }
+            catch (_: Exception) { selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+            try { if (!JvmP256Primitives.same(expectedProofPlaintext, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+            finally { actual.fill(0) }
+            return sealWithBytes(bytes, aad, plaintext)
+        } finally { bytes.fill(0) }
+    }
+    override fun openAesVerified(
+        alias: String,
+        proofAad: ByteArray,
+        proofNonce: ByteArray,
+        proofCiphertext: ByteArray,
+        expectedProofPlaintext: ByteArray,
+        aad: ByteArray,
+        nonce: ByteArray,
+        ciphertext: ByteArray,
+    ): ByteArray {
+        val bytes = secret(alias, 2)
+        try {
+            val actual = try { openWithBytes(bytes, proofAad, proofNonce, proofCiphertext) }
+            catch (failure: SelfOwnedFailureV1) { throw failure }
+            catch (_: Exception) { selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+            try { if (!JvmP256Primitives.same(expectedProofPlaintext, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+            finally { actual.fill(0) }
+            return openWithBytes(bytes, aad, nonce, ciphertext)
+        } finally { bytes.fill(0) }
     }
     override fun createHmac(alias: String) {
         val bytes = JvmP256Primitives.randomBytes(32)
@@ -267,28 +303,70 @@ internal class LanPersistentSoftwareCustody(root: Path) : DesktopKeyCustody {
     }
     override fun hmac(alias: String, message: ByteArray): ByteArray {
         val bytes = secret(alias, 3)
-        try { return Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(bytes, "HmacSHA256")) }.doFinal(message) }
+        try { return threadHmacSha256.get().apply { init(SecretKeySpec(bytes, "HmacSHA256")) }.doFinal(message) }
         finally { bytes.fill(0) }
     }
+    override fun hmacVerified(
+        alias: String,
+        proofMessage: ByteArray,
+        expectedProof: ByteArray,
+        message: ByteArray,
+    ): ByteArray {
+        val bytes = secret(alias, 3)
+        try {
+            val mac = threadHmacSha256.get().apply { init(SecretKeySpec(bytes, "HmacSHA256")) }
+            val actual = mac.doFinal(proofMessage)
+            try { if (!JvmP256Primitives.same(expectedProof, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+            finally { actual.fill(0) }
+            return mac.doFinal(message)
+        } finally { bytes.fill(0) }
+    }
     override fun symmetricCheck(alias: String): ByteArray? {
-        val kind = files.locked { read(alias)?.let { value ->
-            try { value.kind } finally { value.first.fill(0); value.second.fill(0) }
+        val entry = files.locked { read(alias)?.let { value ->
+            try {
+                check(value.first.size == 32 && value.second.isEmpty())
+                value.kind to value.first.copyOf()
+            } finally { value.first.fill(0); value.second.fill(0) }
         } } ?: return null
+        val (kind, bytes) = entry
         val label = DesktopKeyCustody.CHECK_LABEL.toByteArray()
-        return when (kind) {
-            2 -> {
-                val bytes = secret(alias, 2)
-                try { MessageDigest.getInstance("SHA-256").digest(Cipher.getInstance("AES/GCM/NoPadding").apply {
-                    init(Cipher.ENCRYPT_MODE, SecretKeySpec(bytes, "AES"), GCMParameterSpec(128, ByteArray(12))); updateAAD(label)
-                }.doFinal()) } finally { bytes.fill(0) }
+        return try {
+            when (kind) {
+                2 -> {
+                    val tag = Cipher.getInstance("AES/GCM/NoPadding").apply {
+                        init(Cipher.ENCRYPT_MODE, SecretKeySpec(bytes, "AES"), GCMParameterSpec(128, ByteArray(12)))
+                        updateAAD(label)
+                    }.doFinal()
+                    try { threadSha256.get().apply { reset() }.digest(tag) } finally { tag.fill(0) }
+                }
+                3 -> threadHmacSha256.get().apply { init(SecretKeySpec(bytes, "HmacSHA256")) }.doFinal(label)
+                else -> error("Not a symmetric key")
             }
-            3 -> hmac(alias, label)
-            else -> error("Not a symmetric key")
-        }
+        } finally { bytes.fill(0) }
+    }
+    private fun sealWithBytes(bytes: ByteArray, aad: ByteArray, plaintext: ByteArray): Pair<ByteArray, ByteArray> {
+        val nonce = JvmP256Primitives.randomBytes(12)
+        val cipher = threadAesGcm.get()
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(bytes, "AES"), GCMParameterSpec(128, nonce))
+        cipher.updateAAD(aad)
+        return nonce to cipher.doFinal(plaintext)
+    }
+    private fun openWithBytes(bytes: ByteArray, aad: ByteArray, nonce: ByteArray, ciphertext: ByteArray): ByteArray {
+        val cipher = threadAesGcm.get()
+        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(bytes, "AES"), GCMParameterSpec(128, nonce))
+        cipher.updateAAD(aad)
+        return cipher.doFinal(ciphertext)
+    }
+    private companion object {
+        val threadAesGcm: ThreadLocal<Cipher> = ThreadLocal.withInitial { Cipher.getInstance("AES/GCM/NoPadding") }
+        val threadHmacSha256: ThreadLocal<Mac> = ThreadLocal.withInitial { Mac.getInstance("HmacSHA256") }
+        val threadSha256: ThreadLocal<MessageDigest> = ThreadLocal.withInitial { MessageDigest.getInstance("SHA-256") }
     }
 }
 
-internal class LanLinuxOriginalOs(root: Path) : DesktopOriginalOs {
+internal class LanLinuxOriginalOs(root: Path,
+    wrapCustody: (DesktopKeyCustody) -> DesktopKeyCustody = { it },
+) : DesktopOriginalOs {
     private val data = LanProcessNativeSupport.privateDirectory(root.resolve("native-data"))
     private val linuxFiles = LinuxPosixTestFiles(data.toString())
     override val files: DesktopFiles = object : DesktopFiles by linuxFiles {
@@ -301,7 +379,7 @@ internal class LanLinuxOriginalOs(root: Path) : DesktopOriginalOs {
         }
     }
     override val platform = SelfOwnedNativePlatformV2.MACOS
-    override val custody = LanPersistentSoftwareCustody(root.resolve("software-keys"))
+    override val custody = wrapCustody(LanPersistentSoftwareCustody(root.resolve("software-keys")))
     override val keySecurity = SelfOwnedNativeSecurityV1.SOFTWARE
     override val supportedProtections = setOf(SelfOwnedKeyProtectionV1.OS_ISOLATED)
     private val identities = LanPersistentIdentityStore(root.resolve("sdk-identities"))

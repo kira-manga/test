@@ -1,0 +1,93 @@
+{
+  "run": 42737203959,
+  "attempt": 1,
+  "artifact": 13727232956,
+  "auxiliary_revision": "6ac916c04ed1fbd0c5bf116a09b9898dc51fc840",
+  "pair": {
+    "source_revision": "fac0cf70d9c5b709934fd301fe740dee7688cfb2",
+    "runtime_tests_source_revision": "6bec2af6eef6b6279948e6616f5e40e01a44e372",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "fb5d0029672476cf3b2472c86a63c3941bd3fded3ca2d80c5c2beaf8d9b98f9b",
+      "bytes": 34202286
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "41c1cb6edf03bea4aa228e87ba5b4872c3fa88fd083ac344a21c086b3f12c9b3",
+      "bytes": 5194244
+    }
+  },
+  "provenance": {
+    "harness_revision": "6ac916c04ed1fbd0c5bf116a09b9898dc51fc840",
+    "snapshot_source_revision": "fac0cf70d9c5b709934fd301fe740dee7688cfb2",
+    "expected_apk_source_revision": "fac0cf70d9c5b709934fd301fe740dee7688cfb2",
+    "expected_android_sdk": "35",
+    "repository": "kira-manga/test",
+    "workflow": "POS Android original ACK segments (manual, auxiliary)",
+    "run_id": "42737203959",
+    "run_attempt": "1",
+    "aot_compile_requested": "true"
+  },
+  "segment": {
+    "fixture": "E3-004-NATIVE-ORIGINAL-ACK-V4-C1",
+    "selectedSegment": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT",
+    "status": "STARTED_NOT_RUN",
+    "runtime": "INSTRUMENTATION_ATTEMPT",
+    "keyProtectionRequested": "OS_ISOLATED",
+    "syntheticOnly": true,
+    "failure": null,
+    "unbound": [],
+    "events": [
+      "NATIVE_SETUP_STARTED",
+      "ORIGINAL_SETUP_REOBSERVED",
+      "SETUP_DELIVERY_ACK_NOT_RUN_CONTRACT_UNSPECIFIED",
+      "ACTUAL_OWNED_CLOSE_CONFIRMED_NOT_BUSINESS_SERVICE_STOP"
+    ],
+    "native_context_refusals": [],
+    "raw_evidence_sha256": "54c16a1763fc484e1f64987efbca264b6aff393315bb2f3cbf14b1adb381d15c"
+  },
+  "os_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 4053,
+        "reason": 2,
+        "subreason": 0,
+        "status": 9,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0,
+        "reason_name": "SIGNALED"
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "started_methods": 1,
+  "completed_methods": 0,
+  "passed_methods": 0,
+  "failed_methods": 0,
+  "observed": "Fixture obtained Installed and reread exact original setup before confirming actual owner cleanup. The next independent closed native cut acquired a new original context and entered its watched Room work. Instrumentation then reported Process crashed; OS records signal 9. No method or whole ACK segment completed. Setup-delivery ACK remains explicitly unexecuted by this fixture.",
+  "diagnosis": "The last retained stage is the new closed-cut foreground control entry. The unchanged test calls readAosfNativeCut before opening the installation-only service. Thus this is not yet evidence of a Room reopen failure. No failing final-currentness predicate or original installation body refusal was observed. Exact stalled native-read boundary and exclusion cause remain unresolved.",
+  "retained_sha256": {
+    "abi.txt": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62",
+    "aot-com.ukkera.pos.local.testing.test.txt": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+    "aot-com.ukkera.pos.local.testing.txt": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+    "api-level.txt": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5",
+    "app-package.txt": "d2c78e7f5fa408d686b75d3f081ef8d03cf0f6cc8bcb44c8346e4824222a2d9d",
+    "app-signature.txt": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1",
+    "crash-log.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "evidence-adb-context.txt": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb",
+    "failure.txt": "d4ac7b9803983237a1f34fb3f85b6c9835187f3d8042311c7004f3274bbc709f",
+    "input-apk-sha256.txt": "5fdd3c2a6b5ac83be745284801b6109191d9ff26d060a3d2067e4ac67a1c82f9",
+    "native-owner-log.txt": "a849707be081467424e3801f0e0a609f6c4b3cde33e6eedc825eb067c9c782a9",
+    "original-ack.txt": "eadd777e430f50cf54645a4f906337446a655b3d94d427440303056e6906b34f",
+    "process-exit.json": "11b3655fc28e3101b9ac18aaf9ffa53699d14e47c04cd2c7f3c15bb0694bde0b",
+    "provenance.json": "62a624c199d02802fd7cceca878b3521aad5669025c2277cea5fb3a520b157a9",
+    "selected-segment.json": "d1bd54f19d74dc40edff5df82c8d6121d6e599509055a2597dc23dab24931b36",
+    "test-package.txt": "67bc54dba7c2a179ec44eb199434aa31c3b6e34b13e7bb7a6d925f3335d828eb",
+    "test-signature.txt": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "version": "catalog-unit-authority-v2",
+  "frozenAtUtc": "2026-11-01T06:28:18.257440+00:00",
+  "sourceVersion": "candidate-v2",
+  "status": "FROZEN_EXPECTATIONS_NOT_RUN",
+  "files": {
+    "README.md": {
+      "source": "qa/pos/designs/catalog-unit-authority/README.md",
+      "sha256": "cf60ae3fad32820dba5cc52d81ab2a40ba8bfdb5093d380302345ce7c34ac29c"
+    },
+    "cases.md": {
+      "source": "qa/pos/designs/catalog-unit-authority/cases.md",
+      "sha256": "ff7b0dfba30523d15f78743c2366b3e4c0a6fd621483599b33911ec901df6a02"
+    },
+    "fixtures.json": {
+      "source": "qa/pos/designs/catalog-unit-authority/fixtures.json",
+      "sha256": "d0c26d5b48f8dfaa67cc97ca5d26fcc3741810248eb5036ff679450a6c650a62"
+    },
+    "requirements-mapping.md": {
+      "source": "qa/pos/designs/catalog-unit-authority/requirements-mapping.md",
+      "sha256": "a397a0d7c0a3812d6629da93217ae05bccfe42bd0a6f6ff0f5d89c4d45324fa0"
+    },
+    "outcomes.md": {
+      "source": "qa/pos/designs/catalog-unit-authority/outcomes.md",
+      "sha256": "05f67f9392ebc01a6943c8c184d1362651685d9815776c7dbb36190cbaff8938"
+    }
+  },
+  "publicContract": {
+    "source": "qa/pos/contracts/LOCAL-CATALOG-UNIT-AUTHORITY.md",
+    "sha256": "b6b6986de374255573d7415d8053979e78232ad295aa72143013d9dd8b8cb24b"
+  },
+  "limits": "Twelve whole groups remain NOT_RUN. Bounded value/codec/isolated history assertions do not establish native authority, persisted activation, RPC, concurrency or restart."
+}

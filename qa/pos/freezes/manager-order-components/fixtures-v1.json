@@ -1,0 +1,77 @@
+{
+  "version": "v1",
+  "status": "FROZEN_BEFORE_APPLICATION_EXECUTION",
+  "application_execution": "NONE",
+  "scope": "Observable recorded pricing components in the existing read-only manager retail target review",
+  "format": "Semantic fixture supplement, not a new wire schema or a reconstructed quote",
+  "base_fixture": "qa/pos/freezes/manager-order-presentation/fixtures-v2.json",
+  "base_summary_supplement": "qa/pos/freezes/manager-order-presentation/payable-summary-supplement-v3.json",
+  "money_basis": "The unchanged synthetic two-decimal fixture units. Minor integers and decimal strings state exact monetary values; locale formatting and concrete wire encoding are not prescribed.",
+  "component_contract": {
+    "supported_kinds": ["ITEM_NET", "ITEM_TAX", "CHARGE_NET", "CHARGE_TAX"],
+    "semantic_observable_fields": ["kind", "key", "optional portion ID", "optional charge ID", "posted amount", "tax category"],
+    "identity_oracle": "For every supplied supported component occurrence, preserve the exact supplied kind, key, present/absent optional IDs, posted monetary value and tax-category value/presence together. A category or identifier unavailable in the input must not be fabricated.",
+    "cardinality_oracle": "Accessible component occurrences have exactly the supplied supported-entry multiplicity. Multiple entries of the same kind or amount are not interchangeable; each key and binding remains attached to its own posted amount/category. No component-list ordering, number of cards, layout or rendering algorithm is specified.",
+    "original_fixture_identity_limit": "The legacy and normalized semantic fixtures do not supply concrete component keys, portion IDs, charge IDs or category codes. Their tax-basis description does not establish a tax-category identity. Do not manufacture those fields from SKU, a name, a rate or the current catalog.",
+    "execution_binding_rule": "Concrete valid public-response fixtures must be recorded and frozen before application execution. Bind these exact recorded monetary expectations without changing them. If the public type cannot represent the binding, record BLOCKED; a changed oracle or new numerical charge fixture needs a separately independently derived version."
+  },
+  "legacy": {
+    "base_pointer": "fixtures-v2.json#/records/legacy",
+    "order_id": "00000000-0000-4000-8000-000000000401",
+    "owner_id": "00000000-0000-4000-8000-000000000102",
+    "business_revision": 17,
+    "stock_profile": "LEGACY_BOUNDED",
+    "exact_recorded_item_values": [
+      {"base_line_pointer": "fixtures-v2.json#/records/legacy/lines/0", "sku_id": "00000000-0000-4000-8000-000000000501", "recorded_name": "Classic linen shirt", "quantity_numeric": "2", "unit_price_minor": 12000, "merchandise_net_discount_minor": 1500, "ITEM_NET_minor": 22500, "ITEM_TAX_minor": 3150, "line_payable_minor": 25650},
+      {"base_line_pointer": "fixtures-v2.json#/records/legacy/lines/1", "sku_id": "00000000-0000-4000-8000-000000000502", "recorded_name": "Cotton scarf", "quantity_numeric": "1", "unit_price_minor": 7500, "merchandise_net_discount_minor": 0, "ITEM_NET_minor": 7500, "ITEM_TAX_minor": 1050, "line_payable_minor": 8550}
+    ],
+    "exact_quote_values": {"merchandise_subtotal_minor": 31500, "merchandise_net_discount_minor": 1500, "item_net_minor": 30000, "posted_item_tax_minor": 4200, "other_original_charges_minor": 0, "payable_minor": 34200},
+    "exact_payable_summary": {"before_discount_minor": 35910, "advertised_discount_minor": 1710, "exact_payable_minor": 34200},
+    "exact_collection_values": {"recorded_collected_minor": 10000, "recorded_remaining_minor": 24200},
+    "derivation": "Shirt: 2*12000-1500=22500 net; 22500*14/100=3150 posted tax; payable 25650. Scarf: 1*7500=7500 net; 7500*14/100=1050 tax; payable 8550. Item net=30000, tax=4200, payable=34200. Original before-discount payable=31500+4410=35910. Payable reduction=35910-34200=1710; merchandise-net discount remains 1500, with tax reduction 210.",
+    "forbidden_substitutions": {"current_catalog_payable_minor": 42750, "merchandise_subtotal_as_before_discount_minor": 31500, "merchandise_net_discount_as_advertised_payable_reduction_minor": 1500, "remaining_due_as_exact_payable_minor": 24200},
+    "component_identity_binding": "UNBOUND_FROM_BASE_FIXTURE; preserve exact identities supplied by a qualified frozen public-response fixture",
+    "charge_entry_count": "UNSPECIFIED; zero total charges does not imply a supplied CHARGE_NET/CHARGE_TAX entry or require fabricating one"
+  },
+  "normalized": {
+    "base_pointer": "fixtures-v2.json#/records/normalized",
+    "order_id": "00000000-0000-4000-8000-000000000402",
+    "owner_id": "00000000-0000-4000-8000-000000000102",
+    "business_revision": 23,
+    "stock_profile": "NORMALIZED",
+    "exact_recorded_item_values": [
+      {"base_line_pointer": "fixtures-v2.json#/records/normalized/lines/0", "sku_id": "00000000-0000-4000-8000-000000000503", "recorded_name": "Recorded woven fabric", "quantity_numeric": "1.250", "unit_price_minor": 8000, "merchandise_net_discount_minor": 0, "ITEM_NET_minor": 10000, "ITEM_TAX_minor": 1400, "line_payable_minor": 11400},
+      {"base_line_pointer": "fixtures-v2.json#/records/normalized/lines/1", "sku_id": "00000000-0000-4000-8000-000000000504", "recorded_name": "Recorded leather belt", "quantity_numeric": "2", "unit_price_minor": 4500, "merchandise_net_discount_minor": 0, "ITEM_NET_minor": 9000, "ITEM_TAX_minor": 1260, "line_payable_minor": 10260}
+    ],
+    "exact_quote_values": {"merchandise_subtotal_minor": 19000, "merchandise_net_discount_minor": 0, "item_net_minor": 19000, "posted_item_tax_minor": 2660, "other_original_charges_minor": 0, "payable_minor": 21660},
+    "exact_payable_summary": {"before_discount_minor": 21660, "advertised_discount_minor": 0, "exact_payable_minor": 21660},
+    "exact_collection_values": {"recorded_collected_minor": 21660, "recorded_remaining_minor": 0},
+    "derivation": "Fabric: 1.250*8000=10000 net; 10000*14/100=1400 tax; payable 11400. Belt: 2*4500=9000 net; 9000*14/100=1260 tax; payable 10260. Item net=19000, tax=2660, payable=21660. With no discount or original charges, before-discount payable=21660 and advertised reduction=0. Settled collection changes remaining due to zero, not the original exact payable.",
+    "forbidden_substitutions": {"current_catalog_payable_minor": 25650, "merchandise_net_as_payable_minor": 19000, "remaining_due_as_exact_payable_minor": 0},
+    "component_identity_binding": "UNBOUND_FROM_BASE_FIXTURE; preserve exact identities supplied by a qualified frozen public-response fixture",
+    "charge_entry_count": "UNSPECIFIED; zero total charges does not imply a supplied CHARGE_NET/CHARGE_TAX entry or require fabricating one"
+  },
+  "many_portions": {
+    "base_pointer": "fixtures-v2.json#/records/many_portions",
+    "order_id": "00000000-0000-4000-8000-000000000406",
+    "owner_id": "00000000-0000-4000-8000-000000000102",
+    "business_revision": 31,
+    "stock_profile": "NORMALIZED",
+    "exact_supported_portion_count": 31,
+    "exact_portion_identity_source": "fixtures-v2.json#/records/many_portions/supported_portions; unchanged full set of 31 identities, first 00000000-0000-4000-8000-000000002001 and last 00000000-0000-4000-8000-000000002031",
+    "exact_each_portion_values": {"quantity_numeric": "1", "unit_price_minor": 1000, "merchandise_net_discount_minor": 0, "item_net_minor": 1000, "item_tax_minor": 140, "line_payable_minor": 1140},
+    "exact_quote_values": {"merchandise_subtotal_minor": 31000, "merchandise_net_discount_minor": 0, "item_net_minor": 31000, "posted_item_tax_minor": 4340, "other_original_charges_minor": 0, "payable_minor": 35340},
+    "exact_payable_summary": {"before_discount_minor": 35340, "advertised_discount_minor": 0, "exact_payable_minor": 35340},
+    "derivation": "31*1000=31000 item net; 31*140=4340 tax; total=35340. Each recorded portion payable=1000+140=1140.",
+    "forbidden_repriced_payable_minor": 42408,
+    "component_count": "UNSPECIFIED; 31 supplied portions does not establish a component maximum or require exactly two components per portion",
+    "typed_qualification": "The complete unchanged 31-portion fixture must qualify the existing public result type before execution. An incompatibility blocks rather than truncates the fixture."
+  },
+  "all_four_kind_fixture_gap": {
+    "exact_assertion": "Every valid supplied ITEM_NET, ITEM_TAX, CHARGE_NET and CHARGE_TAX entry exposes its own exact supplied key, optional bindings, posted amount and tax-category facts, including zero amounts if those entries are validly supplied. Never derive new category/rate/charge facts from the item totals.",
+    "nonzero_charge_amounts": "UNBOUND; the assigned frozen fixtures explicitly have zero original charges and provide no nonzero charge component values",
+    "input_matrix_to_freeze_before_execution": ["valid supplied entry of every supported kind", "valid optional portion ID present/absent variants", "valid optional charge ID present/absent variants", "distinct supplied keys with equal amounts", "multiple tax-category entries on distinct supplied keys/bindings"],
+    "validity_limit": "Use only variants permitted by the observable public response type. Do not invent a combination, category code, key grammar or mandatory field default when those constraints are absent from the assigned inputs."
+  },
+  "exact_component_response_limit": {"status": "UNKNOWN", "maximum_entry_count": null, "maximum_response_bytes": null, "reason": "The assigned behavior contracts establish a 2048-byte request bound, singleton order target and no continuation. They do not state a component-list count or response-byte maximum. The 31-portion fixture and original capacity workloads are not such limits."}
+}

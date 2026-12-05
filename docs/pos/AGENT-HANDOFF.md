@@ -1,3 +1,5 @@
+> **Superseded (14 November 2026).** Historical record only — not current status, backlog or decisions. Start at [START-HERE](START-HERE.md); GitHub issues are authoritative.
+
 # POS development continuation guide
 
 GitHub [tracker #2](https://github.com/ukkera/kmp-apps/issues/2) is the live backlog.

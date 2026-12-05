@@ -1,0 +1,35 @@
+{
+  "source_revision": "0eab5b163dac5ec3093d260377fb710e9926d776",
+  "recorded_at_utc": "2026-11-12T11:42:24.676161+00:00",
+  "state": "NOT_RUN",
+  "gradle_started": false,
+  "new_build_request_submitted": false,
+  "reason": "Shared resource admission remains unavailable. No repeated request or bypass; no previous execution result attributed to this source.",
+  "required_existing_verification": [
+    "core/security JVM compilation and regression",
+    "core/database JVM compilation and regression",
+    "app-gateway JVM compilation and regression",
+    "affected Android and both iOS Kotlin target compilation"
+  ],
+  "focused_independent_submission_cancellation_cases": "ABSENT; no new oracle authored by implementer",
+  "prior_tcp_retained_payload_failure": "UNRESOLVED; preserved without retry or changed expectation",
+  "patch_check": {
+    "command": "git show --check --oneline 0eab5b163dac5ec3093d260377fb710e9926d776",
+    "exit_code": 0,
+    "scope": "Patch whitespace only"
+  },
+  "frozen_tests_or_oracles_changed": false,
+  "shared_service_submission_and_cancellation_contract_added": true,
+  "master_queue_forwarding_added": true,
+  "internal_first_dispatch_and_result_journal_consumer_added": true,
+  "room_public_fresh_coordinator_exposed": false,
+  "public_production_creation_or_cancellation_enabled": false,
+  "public_creation_ui_or_rpc_consumer_added": false,
+  "creation_cold_history_admitted": false,
+  "journal_v4_lifecycle_qualified": false,
+  "persisted_or_wire_layout_changed_by_this_delta": false,
+  "native_operation_budget_changed": false,
+  "owner_package_application_revision": "a00d8303",
+  "new_source_in_owner_packages": false,
+  "epic_complete": false
+}

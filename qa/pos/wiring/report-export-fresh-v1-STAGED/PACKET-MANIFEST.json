@@ -1,0 +1,182 @@
+{
+  "created_utc": "2026-10-24T18:52:59.201632+00:00",
+  "scope": "LOCAL_ONLY",
+  "executor": "/root/qa_auth",
+  "designer": "/root/qa_export_fresh",
+  "status": "NOT_RUN",
+  "phase": "SOURCE_AWARE_EXECUTOR_WIRING_PLANNING_ONLY",
+  "freeze_manifest_sha256": "5229c64b140b9c93a76d4c1c06109b5ab06af2492ec98657b7548f937250c5fc",
+  "design_version": "report-export-fresh-v1.1-amendment-1",
+  "baseline_source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+  "eventual_tested_combined_source_manifest": null,
+  "candidate_export_stage": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2",
+  "candidate_stage_source_manifest_sha256": "1157b31e97fe4273ec9db22c9934c271bf0d6441674d4abf087e151b2e631ede",
+  "candidate_source_is_integration_or_execution_evidence": false,
+  "application_execution_count": 0,
+  "assertion_evaluation_count": 0,
+  "complete_case_pass_count": 0,
+  "complete_original_scenario_pass_count": 0,
+  "coverage_import": "NONE",
+  "central": "HELD_PENDING_OWNER_HANDS_ON_AND_EXPLICIT_APPROVAL",
+  "frozen_copy_rule": "All frozen_* JSON objects are exact value copies under original file SHA-256 + JSON pointer; no input, expected result, action order, variant, assertion, status or attribution inside them is modified.",
+  "schema": "report-export-wiring-plan-packet-seal/v1",
+  "sealed_utc": "2026-10-24T18:53:00.033645+00:00",
+  "scope_note": "Metadata planning packet only. Files below exclude this seal and SHA256SUMS to avoid circular hashing; SHA256SUMS additionally covers this seal.",
+  "input_identities": {
+    "freeze": "5229c64b140b9c93a76d4c1c06109b5ab06af2492ec98657b7548f937250c5fc",
+    "baseline_archive": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+    "export_v2_source_manifest": "1157b31e97fe4273ec9db22c9934c271bf0d6441674d4abf087e151b2e631ede",
+    "export_v2_artifact_sha256_file": "3ef91528d379b27b0899c93508f1a02e6551e37df599268933c0b09286c984a3",
+    "export_v2_staged_sha256_file": "f9d1d7b33759ad88b044eac5899fdd2e5b71bb0b73e09ce268829e313c46c691"
+  },
+  "counts": {
+    "cases": 95,
+    "actions": 450,
+    "substeps": 803,
+    "assertions": 453,
+    "bindings": 76,
+    "fixtures": 11,
+    "dependencies": 24,
+    "original_scenarios": 141,
+    "engineering_gates": 79,
+    "platform_pairs": 25,
+    "routes": 27,
+    "executor_gaps": 22
+  },
+  "members": [
+    {
+      "relative_path": "ACTION-MAP.json",
+      "sha256": "73ea8fae002a82ad5755996d13829c7ec3f92bc28cf5f46f67a2cd8faefc03d5",
+      "bytes": 1894170,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "ASSERTION-MAP.json",
+      "sha256": "a5b545eaf8bb8b7781abe8024a2fecb524706440c9e53b0a05570e1fae72f3bf",
+      "bytes": 2819530,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "BINDING-MAP.json",
+      "sha256": "58a32a4c51cb945b34f76bee753ce7844ee277d91a38d245b15bc0c46f525ab6",
+      "bytes": 145174,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "CASE-MAP.json",
+      "sha256": "dc7cd4e479c9eb7295dfc748d86ea9d7be7f32506a1fc3955b3cf5138717c326",
+      "bytes": 1619136,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "CASE-ROUTE-MATRIX.tsv",
+      "sha256": "6508af83f04317aa8faf74c1c4e8768433016a88a62cf80b3bc48157587c72fb",
+      "bytes": 29757,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "EXECUTOR-GAPS.json",
+      "sha256": "4c996975699d015ca4dcc87be99c993b30d33ed4270770d86903961d2387da3d",
+      "bytes": 153679,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "FIXTURE-MAP.json",
+      "sha256": "d7b323871881b9fab28c00d9609b13c39c94bce9c7967d82d7948a0418873fcf",
+      "bytes": 54563,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "INITIAL-INPUTS.json",
+      "sha256": "8edb5a3b21f92747f6ebccd92442a955801d9d70d4e7ccf6681d59e59ad88371",
+      "bytes": 17136,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "METADATA-PREPARATION-DIAGNOSTIC.json",
+      "sha256": "53d9017406fc4090f306c400797713410a19b20c5f9f0f384bb716110834c9ce",
+      "bytes": 670,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "METADATA-VALIDATION.json",
+      "sha256": "43c7872546938f5d1da6a2126e1b46495efa58658352a4a8c388462d408b6763",
+      "bytes": 3287,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "NEXT-EXECUTION-SET.json",
+      "sha256": "74a582490de489f7d28986197ed08b2397cbff7ef9a61d6e75d5b922d99e5d41",
+      "bytes": 17235,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "OBLIGATION-RETENTION.json",
+      "sha256": "49c8a671c81c3ace4f2700dd80027e0b830b690eba20f37e23009509ee721f51",
+      "bytes": 502462,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "PHASE-TRANSITION.json",
+      "sha256": "a4a1af1ce1e9e1102ad161430c709c6d25ebeb815ace92b7bb5b2fc4105110d0",
+      "bytes": 3022,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "PUBLIC-CONTRACT-GAPS.json",
+      "sha256": "74b12eb6f74bf00348410cf55314c4bb28a74c3fd768d923e8cf93caba69f94a",
+      "bytes": 59700,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "README.md",
+      "sha256": "37ac12f4e395a332fbeebfaf9ce990a483986d7ca3bf4d204e3d945581876ebf",
+      "bytes": 5729,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "ROUTE-CATALOG.json",
+      "sha256": "955193f92b0a94e1d5e1c67f25d446d80a99ee37cdd952b32b54a31198b9d7e5",
+      "bytes": 99731,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "SOURCE-ANCHORS.json",
+      "sha256": "ddf638301687fd39a973fbbaf200e0d63624a73801f7f828c447f7f03413485a",
+      "bytes": 251973,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "SOURCE-INPUTS-CAPTURE-001.json",
+      "sha256": "bda01d130a787db64187530c09c58c7e2b860d0692f657e736f11cd1cf61c82d",
+      "bytes": 94953,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "SOURCE-INPUTS-CAPTURE-002.json",
+      "sha256": "12539b8696021b32a35ab877f32b3153f744e7bf338c575a5ca3316b43761361",
+      "bytes": 15510,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "SOURCE-READS.json",
+      "sha256": "de9f6074b3d6eb8c3e7b8590d11fdb2f2f6d758d5ef57bf338dab9cb9cec1733",
+      "bytes": 138220,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "SUBSTEP-MAP.json",
+      "sha256": "72abc89ad8b3c4651154fcdcd8dcf8e7acf1b76fcd397c5da0b69a171fe20d11",
+      "bytes": 1426267,
+      "mode": "0444"
+    },
+    {
+      "relative_path": "assemble_wiring.py",
+      "sha256": "30d9d2d2d42c07a8890bf5aab80066061211cec9040ecd3dcf3b14ead35e1f2f",
+      "bytes": 107661,
+      "mode": "0444"
+    }
+  ],
+  "no_application_or_acceptance_evidence": true,
+  "next_execution": "RXF-021 exact four actions, conditional only; no runnable harness/authorization."
+}

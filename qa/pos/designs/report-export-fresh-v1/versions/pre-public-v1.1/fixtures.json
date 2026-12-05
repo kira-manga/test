@@ -1,0 +1,859 @@
+{
+  "schema": "requirements-test-fixtures/v1",
+  "design_version": "report-export-fresh-v1",
+  "seed": "REPORT-EXPORT-REQUIREMENTS-ONLY-2026-10-24-v1",
+  "money_representation": "Exact integer EGP minor units; decimal strings at wire boundaries. No float tolerance. Each fixture resets independently.",
+  "status": "NOT_RUN",
+  "fixtures": [
+    {
+      "id": "F-IDENT",
+      "purpose": "Isolated synthetic branch/company/actor boundaries; no real enrollment claim",
+      "identities": {
+        "org_one": "1b1a0865-d77c-5e64-b159-9b22fbb1fd2c",
+        "org_two": "8b246acf-80fc-510b-b7cc-1c67af26c415",
+        "company_clothing": "47560975-d762-5f68-b816-de189a792571",
+        "company_food": "5b06b199-c6e8-54a3-ac2d-c3b3677172ac",
+        "company_other_org": "c406c8c9-2604-531a-b802-dbc55cf2519c",
+        "branch_A": "c3e01adc-4c00-5b83-8678-7f3ffe7321f7",
+        "branch_B": "e94368b1-c889-54a2-8e4f-3aae15f8eb13",
+        "branch_food_A": "cbcfc5e0-61b0-50e9-80a4-4a174d40cd59",
+        "branch_food_B": "acc3d74e-f164-5c28-98fc-c8360b69c030",
+        "branch_other_org": "b5f4dc66-11c3-5277-80b4-a1ade731b7a5",
+        "actor_A": "014094cc-0db8-578b-b7c9-61fcdf109287",
+        "actor_B": "a9bd2d5b-7f5f-566f-a356-16cd936a1540",
+        "same_human_branch_B": "7a9a926f-0a20-56dd-b02a-9e27cef54978",
+        "inventory_actor": "130e359b-dcf0-5271-a8c8-76c1449fccac",
+        "view_only_actor": "3b655ad4-8a38-5ee0-88fa-45aef90c37c1",
+        "export_only_actor": "8e0731da-51a7-598e-8471-2343acdfd91d",
+        "neither_actor": "ffb066de-3ff7-5ff3-a426-347440d27abe",
+        "central_head": "76c23a96-0023-5dd3-b009-267283ac651e",
+        "master_device": "9b117ba4-6315-5d9f-810f-a6b3ad6399aa",
+        "client_one": "135cf6d3-8bfa-503f-8b83-12c728876a8c",
+        "client_two": "4395d7e1-a5da-59f1-ae9c-c8d55628afcc",
+        "unadmitted_device": "d37a7541-b097-5f7d-88dd-43124934052a",
+        "retired_device": "bbdbe7ff-c8e0-5d2c-bc89-c778fc8ce2b9",
+        "session_A_one": "57d63654-3a7a-5b2a-a358-2ede92be86b3",
+        "session_A_two": "5f33b616-ff33-5ae8-9152-f42a1ae8186a",
+        "session_B": "7a19300e-89bc-576b-a770-4433c51e862f",
+        "drawer_A": "a4f539e4-f8cd-509d-9c95-9930d40206f8",
+        "drawer_B": "6abc78d3-187f-5b83-b7bb-6d31b561dcd5"
+      },
+      "tenancy": {
+        "org_one": {
+          "company_clothing": [
+            "branch_A",
+            "branch_B"
+          ],
+          "company_food": [
+            "branch_food_A",
+            "branch_food_B"
+          ]
+        },
+        "org_two": {
+          "company_other_org": [
+            "branch_other_org"
+          ]
+        },
+        "same_human_branch_B": "Separate enabled branch_B account; no permissions inherited from actor_A"
+      },
+      "clock": {
+        "T0": "2026-01-15T10:00:00Z",
+        "T1": "2026-01-15T10:00:01Z",
+        "T2": "2026-01-15T10:00:02Z",
+        "T3": "2026-01-15T10:00:03Z",
+        "zone": "Africa/Cairo"
+      },
+      "grant_variants": [
+        {
+          "id": "G11",
+          "BRANCH_REPORT_PERFORM": true,
+          "BRANCH_REPORT_EXPORT": true
+        },
+        {
+          "id": "G10",
+          "BRANCH_REPORT_PERFORM": true,
+          "BRANCH_REPORT_EXPORT": false
+        },
+        {
+          "id": "G01",
+          "BRANCH_REPORT_PERFORM": false,
+          "BRANCH_REPORT_EXPORT": true
+        },
+        {
+          "id": "G00",
+          "BRANCH_REPORT_PERFORM": false,
+          "BRANCH_REPORT_EXPORT": false
+        },
+        {
+          "id": "G_DENY",
+          "BRANCH_REPORT_PERFORM": true,
+          "BRANCH_REPORT_EXPORT": "EXPLICIT_DENY_OVERRIDES_ALLOW"
+        }
+      ],
+      "sensitive_grants": "Costs, margin, employee discrepancies, supplier balances and contacts are separate. Current page profile never carries these fields, even for an all-granted actor.",
+      "provisioning": "Future executor must use a clearly identified synthetic qualification provisioning capability and real local enrollment/login/session/permissions. No central service, production administrator default, raw SQL substitute, or claimed real central registration. Actual credential material generated only at execution and never added here.",
+      "sources": [
+        {
+          "source_id": "OWNER",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/OWNER-DIRECTIVE.md",
+          "section": "Local scope and synthetic qualification provisioning"
+        },
+        {
+          "source_id": "QUALITY",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+          "section": "§4.1 F-BASE/F-AUTH"
+        },
+        {
+          "source_id": "POLICY",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+          "section": "§§1,2"
+        }
+      ]
+    },
+    {
+      "id": "F-CASH",
+      "reset_independently": true,
+      "currency": "EGP",
+      "business_inputs_minor": {
+        "opening": 100000,
+        "customer_cash_received": 500000,
+        "change": 40000,
+        "cash_refunds_paid": 20000,
+        "non_sale_pay_in": 10000,
+        "non_sale_pay_out": 15000,
+        "safe_drop": 300000,
+        "external_collections": 400000,
+        "external_refunds": 0,
+        "cash_reserved": 0
+      },
+      "supporting_source_plan": [
+        {
+          "id": "FIX-CASH-A01",
+          "action": "Create a valid prior-day local refundable service receipt for 200.00, already paid; retain original entitlement. Do not include this prior-day source in today sales."
+        },
+        {
+          "id": "FIX-CASH-A02",
+          "action": "Open actor_A drawer with actual counted float 1000.00 using production cash.open."
+        },
+        {
+          "id": "FIX-CASH-A03",
+          "action": "Create/finalize a valid 4600.00 zero-tax non-stock-service sale; record cash received 5000.00 and change 400.00 once."
+        },
+        {
+          "id": "FIX-CASH-A04",
+          "action": "Create/finalize a second 4000.00 zero-tax non-stock-service sale with actual synthetic external attestation 4000.00; no bank/provider call."
+        },
+        {
+          "id": "FIX-CASH-A05",
+          "action": "Accept linked eligible refund for the prior-day receipt and actually pay 200.00 from current drawer."
+        },
+        {
+          "id": "FIX-CASH-A06",
+          "action": "Record authorized non-sale pay-in 100.00, operating pay-out 150.00 and safe drop 3000.00 with explicit custody IDs."
+        }
+      ],
+      "expected_open_row_minor": {
+        "opening": 100000,
+        "received": 500000,
+        "change": 40000,
+        "refunds": 20000,
+        "pay_ins": 10000,
+        "pay_outs": 15000,
+        "safe_drops": 300000,
+        "expected_cash": 235000,
+        "reserved_cash": 0,
+        "external_collections": 400000,
+        "external_refunds": 0
+      },
+      "independent_arithmetic": "100000 + 500000 - 40000 - 20000 + 10000 - 15000 - 300000 = 235000; actual net cash sales receipts = 460000; current paid sales = 460000 + 400000 = 860000.",
+      "closed_cut_extension": {
+        "id": "FIX-CASH-A07",
+        "action": "Establish closing cut, count 2360.00, retain 500.00, record actual safe delivery 1860.00, submit; preserve original close after later review.",
+        "expected_closing_fields_minor": {
+          "closing_expected": 235000,
+          "actual_count": 236000,
+          "variance": 1000,
+          "retained_float": 50000,
+          "safe_delivery": 186000
+        },
+        "do_not_assume": "Current post-disposition cash fields are not substituted for immutable closing-cut fields; exact named metric mapping is D-METRICS."
+      },
+      "negative_oracles": {
+        "opening_as_sales": 0,
+        "safe_drop_as_sales": 0,
+        "safe_drop_as_operating_expense": 0,
+        "external_collection_as_drawer_increase": 0,
+        "fabricated_sale_for_variance": 0,
+        "audit_export_stock_cash_sales_deltas": 0
+      },
+      "sources": [
+        {
+          "source_id": "ACCEPT",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "CASH-03/04/05/07/10/11; TAX-09; UX-02"
+        },
+        {
+          "source_id": "OPS",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+          "section": "§4.2–4.3"
+        }
+      ]
+    },
+    {
+      "id": "F-COLLECTION",
+      "reset_independently": true,
+      "currency": "EGP",
+      "inputs_minor": {
+        "fulfilled_check": 30000,
+        "locked_payable": 30000,
+        "cash_applied": 10000,
+        "external_applied": 0,
+        "external_attempt_unknown": 20000
+      },
+      "expected": {
+        "applied_collections": 10000,
+        "remaining": 20000,
+        "unresolved_attempt_count": 1,
+        "paid_document_count": 0,
+        "unpaid_incident": 20000
+      },
+      "covered_extension": {
+        "actual_later_external_confirmation": 20000,
+        "applied_collections": 30000,
+        "remaining": 0,
+        "unresolved_attempt_count": 0,
+        "collection_status": "COVERED",
+        "paid_document_count_before_explicit_finalize": 0,
+        "new_sold_quantity": 0,
+        "new_stock_issue": 0
+      },
+      "setup": "Actual local order/fulfillment/collection commands with a recorded unknown external attempt, not a projection-only inserted row. The later collection resolves the same obligation and original attempt; do not repeat charge.",
+      "sources": [
+        {
+          "source_id": "ACCEPT",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "PAY-02/04/05/06; TAX-09"
+        },
+        {
+          "source_id": "PAGE",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-BRANCH-REPORT-PAGE-v1.md",
+          "section": "Collections semantics"
+        }
+      ]
+    },
+    {
+      "id": "F-PAID",
+      "reset_independently": true,
+      "currency": "EGP",
+      "tax_example_is_not_legal_policy": true,
+      "documents": [
+        {
+          "id": "91000000-0000-4000-8000-000000000101",
+          "name": "MIXED_INCLUSIVE_EXCLUSIVE",
+          "inputs": {
+            "inclusive_gross_minor": 11400,
+            "exclusive_net_minor": 10000,
+            "illustrative_rate_numerator": 14,
+            "illustrative_rate_denominator": 100
+          },
+          "expected_minor": {
+            "before_discount_payable": 22800,
+            "advertised_reduction": 0,
+            "posted_payable": 22800,
+            "ITEM_NET": 20000,
+            "ITEM_TAX": 2800,
+            "CHARGE_NET": 0,
+            "CHARGE_TAX": 0
+          }
+        },
+        {
+          "id": "91000000-0000-4000-8000-000000000102",
+          "name": "FIXED_CHARGES_AND_DISCOUNT",
+          "inputs": {
+            "exclusive_item_net_before_minor": 10000,
+            "fixed_packaging_net_minor": 1000,
+            "fixed_delivery_net_minor": 2000,
+            "illustrative_rate_numerator": 14,
+            "illustrative_rate_denominator": 100,
+            "advertised_payable_item_discount_minor": 1140,
+            "discount_applies_to": "item only; charges fixed, not percentage based"
+          },
+          "expected_minor": {
+            "before_discount_payable": 14820,
+            "advertised_reduction": 1140,
+            "posted_payable": 13680,
+            "ITEM_NET": 9000,
+            "ITEM_TAX": 1260,
+            "CHARGE_NET": 3000,
+            "CHARGE_TAX": 420
+          },
+          "forbidden_double_discount_payable_minor": 12540
+        }
+      ],
+      "identities_and_snapshot": "Use these UUIDs through the frozen synthetic ID seam before production dispatch; persist actual immutable source documents. Names are design labels, not promised report columns.",
+      "arithmetic": [
+        "11400 / 1.14 = 10000; 10000 * 0.14 = 1400; 2 * 11400 = 22800.",
+        "Before: 10000+1400+1000+140+2000+280=14820. After: 9000+1260+3000+420=13680. 14820-1140=13680. The explanatory 1140 is not subtracted again."
+      ],
+      "sources": [
+        {
+          "source_id": "ACCEPT",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "TAX-04/05/06/09"
+        },
+        {
+          "source_id": "OPS",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+          "section": "§10"
+        },
+        {
+          "source_id": "PAGE",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-BRANCH-REPORT-PAGE-v1.md",
+          "section": "Paid documents"
+        }
+      ]
+    },
+    {
+      "id": "F-RETURN",
+      "reset_independently": true,
+      "currency": "EGP",
+      "inputs": {
+        "original_units": 2,
+        "original_unit_gross_minor": 11400,
+        "original_unit_net_minor": 10000,
+        "original_unit_tax_minor": 1400,
+        "accepted_units": 1,
+        "original_accepted_cash_allocation_minor": 5700,
+        "original_accepted_external_allocation_minor": 5700,
+        "actual_cash_refund_minor": 2000,
+        "actual_external_refund_minor": 3000,
+        "current_unit_price_minor": 15000,
+        "opening_sellable_units": 10,
+        "returned_disposition": "QUARANTINE"
+      },
+      "expected_minor": {
+        "accepted_amount": 11400,
+        "applied_refunds": 5000,
+        "remaining_liability": 6400,
+        "cash_refunds": 2000,
+        "external_refunds": 3000,
+        "ITEM_NET": 10000,
+        "ITEM_TAX": 1400,
+        "CHARGE_NET": 0,
+        "CHARGE_TAX": 0
+      },
+      "before_any_refund_expected_minor": {
+        "accepted_amount": 11400,
+        "applied_refunds": 0,
+        "remaining_liability": 11400,
+        "cash_refunds": 0,
+        "external_refunds": 0
+      },
+      "expected_quantities": {
+        "original_remaining_return_entitlement": 1,
+        "sellable_after_sale_and_quarantined_return": 8,
+        "quarantined": 1
+      },
+      "setup": "Real same-branch paid receipt, entitlement and accepted return; linked actual refund commands. Keep original component/tender allocations. Fresh report/export does not accept another return or pay a refund.",
+      "sources": [
+        {
+          "source_id": "ACCEPT",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "RET-01/03/04/09; STK-09; TAX-09"
+        },
+        {
+          "source_id": "BLUEPRINT",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+          "section": "§4.6"
+        },
+        {
+          "source_id": "PAGE",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-BRANCH-REPORT-PAGE-v1.md",
+          "section": "Accepted returns"
+        }
+      ]
+    },
+    {
+      "id": "F-SAFE",
+      "reset_independently": true,
+      "inputs_minor": {
+        "drawer_opening": 400000,
+        "actual_transfer": 300000
+      },
+      "before_ack": {
+        "transfer_amount_minor": 300000,
+        "acknowledgement_pending_count": 1,
+        "drawer_after_minor": 100000
+      },
+      "after_ack": {
+        "transfer_amount_minor": 300000,
+        "acknowledgement_pending_count": 0,
+        "drawer_after_minor": 100000
+      },
+      "both_phases": {
+        "new_sales_minor": 0,
+        "new_external_collections_minor": 0,
+        "operating_expense_minor": 0,
+        "second_cash_departure_on_ack_minor": 0
+      },
+      "sources": [
+        {
+          "source_id": "ACCEPT",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "CASH-05/11; TAX-09"
+        },
+        {
+          "source_id": "OPS",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+          "section": "§4.2"
+        },
+        {
+          "source_id": "PAGE",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-BRANCH-REPORT-PAGE-v1.md",
+          "section": "Safe transfers"
+        }
+      ]
+    },
+    {
+      "id": "F-PAGES",
+      "reset_independently": true,
+      "sections": [
+        "CASH_SESSIONS",
+        "COLLECTIONS",
+        "PAID_SALES",
+        "ACCEPTED_RETURNS",
+        "SAFE_TRANSFERS"
+      ],
+      "document_ids": [
+        "91000000-0000-4000-8000-000000000001",
+        "91000000-0000-4000-8000-000000000002",
+        "91000000-0000-4000-8000-000000000003",
+        "91000000-0000-4000-8000-000000000004",
+        "91000000-0000-4000-8000-000000000005",
+        "91000000-0000-4000-8000-000000000006",
+        "91000000-0000-4000-8000-000000000007"
+      ],
+      "creation_order": [
+        "91000000-0000-4000-8000-000000000007",
+        "91000000-0000-4000-8000-000000000002",
+        "91000000-0000-4000-8000-000000000005",
+        "91000000-0000-4000-8000-000000000001",
+        "91000000-0000-4000-8000-000000000006",
+        "91000000-0000-4000-8000-000000000003",
+        "91000000-0000-4000-8000-000000000004"
+      ],
+      "row_input_rule": "For each section independently, create seven valid production documents with these IDs and separate required drawer/actor/source identities. Logical scalar amount in row i is i*100 EGP minor units; no tax/discount/change/refunds. Cash rows have separate drawers and opening=i*100; collections have payable=i*100, applied=0, remaining=i*100; paid rows have ITEM_NET=posted=before=i*100; returns have accepted=remaining=i*100, applied=0; transfers have amount=i*100, acknowledgement pending=1. Preserve actual related source constraints.",
+      "explicit_expected_rows": [
+        {
+          "document_id": "91000000-0000-4000-8000-000000000001",
+          "design_i": 1,
+          "amount_minor": 100
+        },
+        {
+          "document_id": "91000000-0000-4000-8000-000000000002",
+          "design_i": 2,
+          "amount_minor": 200
+        },
+        {
+          "document_id": "91000000-0000-4000-8000-000000000003",
+          "design_i": 3,
+          "amount_minor": 300
+        },
+        {
+          "document_id": "91000000-0000-4000-8000-000000000004",
+          "design_i": 4,
+          "amount_minor": 400
+        },
+        {
+          "document_id": "91000000-0000-4000-8000-000000000005",
+          "design_i": 5,
+          "amount_minor": 500
+        },
+        {
+          "document_id": "91000000-0000-4000-8000-000000000006",
+          "design_i": 6,
+          "amount_minor": 600
+        },
+        {
+          "document_id": "91000000-0000-4000-8000-000000000007",
+          "design_i": 7,
+          "amount_minor": 700
+        }
+      ],
+      "limit2_pages": [
+        {
+          "after": null,
+          "rows": [
+            "91000000-0000-4000-8000-000000000001",
+            "91000000-0000-4000-8000-000000000002"
+          ],
+          "nextAfter": "91000000-0000-4000-8000-000000000002"
+        },
+        {
+          "after": "91000000-0000-4000-8000-000000000002",
+          "rows": [
+            "91000000-0000-4000-8000-000000000003",
+            "91000000-0000-4000-8000-000000000004"
+          ],
+          "nextAfter": "91000000-0000-4000-8000-000000000004"
+        },
+        {
+          "after": "91000000-0000-4000-8000-000000000004",
+          "rows": [
+            "91000000-0000-4000-8000-000000000005",
+            "91000000-0000-4000-8000-000000000006"
+          ],
+          "nextAfter": "91000000-0000-4000-8000-000000000006"
+        },
+        {
+          "after": "91000000-0000-4000-8000-000000000006",
+          "rows": [
+            "91000000-0000-4000-8000-000000000007"
+          ],
+          "nextAfter": null
+        },
+        {
+          "after": "91000000-0000-4000-8000-000000000007",
+          "rows": [],
+          "nextAfter": null
+        }
+      ],
+      "limit5_pages": [
+        {
+          "after": null,
+          "rows": [
+            "91000000-0000-4000-8000-000000000001",
+            "91000000-0000-4000-8000-000000000002",
+            "91000000-0000-4000-8000-000000000003",
+            "91000000-0000-4000-8000-000000000004",
+            "91000000-0000-4000-8000-000000000005"
+          ],
+          "nextAfter": "91000000-0000-4000-8000-000000000005"
+        },
+        {
+          "after": "91000000-0000-4000-8000-000000000005",
+          "rows": [
+            "91000000-0000-4000-8000-000000000006",
+            "91000000-0000-4000-8000-000000000007"
+          ],
+          "nextAfter": null
+        }
+      ],
+      "sources": [
+        {
+          "source_id": "PAGE",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-BRANCH-REPORT-PAGE-v1.md",
+          "section": "Ascending durable document-ID keyset pagination; 1..5; no accumulated totals"
+        },
+        {
+          "source_id": "BLUEPRINT",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+          "section": "§6"
+        }
+      ]
+    },
+    {
+      "id": "F-CUT",
+      "reset_independently": true,
+      "coordinates": {
+        "R0": "actual durable branch-revision anchor captured after fixture setup, before scenario commands",
+        "R_BEGIN": "actual global branch cut after durable Begin",
+        "R_SOURCE": "actual outer fresh EXPORT read cut after the scheduled source command",
+        "R_FINISH": "actual global cut after Finish",
+        "epoch": "independent authority epoch, not an audit revision",
+        "sequence": "independent journal sequence, not an audit revision"
+      },
+      "expected_schedule": [
+        {
+          "event": "VIEW display at T0",
+          "global_revision": "R0",
+          "audit_revision": null
+        },
+        {
+          "event": "Begin commits at T1; no other writer",
+          "global_revision": "R_BEGIN > R0",
+          "audit_revision": 0
+        },
+        {
+          "event": "explicit new production source document commits at T2",
+          "global_revision": "R_SOURCE > R_BEGIN",
+          "audit_revision": 0
+        },
+        {
+          "event": "fresh EXPORT read at T2",
+          "sourceBranchRevision": "R_SOURCE (exact actual outer read coordinate)",
+          "sourceObservedAt": "2026-01-15T10:00:02Z"
+        },
+        {
+          "event": "Finish PUBLISHED commits at T3",
+          "global_revision": "R_FINISH > R_SOURCE",
+          "audit_revision": 1,
+          "retained_sourceBranchRevision": "R_SOURCE"
+        }
+      ],
+      "worked_numeric_coordinate_example": {
+        "R0": 1000,
+        "epoch": 7,
+        "sequence_at_anchor": 400,
+        "begin_global": 1001,
+        "source_global": 1002,
+        "finish_global": 1003,
+        "begin_audit_revision": 0,
+        "finish_audit_revision": 1
+      },
+      "not_executor_inference": "The four global cuts are captured inputs to cross-boundary equality/order assertions, not production-calculated financial expected values. Their strict event order and exact source-read equality are frozen. The worked +1 coordinate example is illustrative only: the public contract says global revision advances but does not choose its numeric step. Do not infer that step from the separate epoch/sequence, force a raw DB counter to1000, or substitute an audit revision/displayed cut.",
+      "sources": [
+        {
+          "source_id": "EXPORT",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-REPORT-EXPORT-AUDIT-v1.md",
+          "section": "Required real application/native sequence; distinct coordinates"
+        },
+        {
+          "source_id": "BLUEPRINT",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+          "section": "§§2.1,7"
+        }
+      ]
+    },
+    {
+      "id": "F-NATIVE-BYTES",
+      "purpose": "Exact caller-supplied native IO/audit metadata inputs ONLY; not a guessed production report CSV dialect",
+      "blobs": [
+        {
+          "id": "B-SMALL",
+          "utf8_text": "section,currency,amount_minor\r\nPAID_SALES,EGP,22800\r\n",
+          "byte_count": 53,
+          "sha256_hex": "c54f694ff6dc60cdbf7d0f3892c105ae2a4e01ba1b25b64513441882949fdc07"
+        },
+        {
+          "id": "B-UNICODE",
+          "utf8_text": "section,label,amount_minor\r\nPAID_SALES,مبيعات,22800\r\n",
+          "byte_count": 59,
+          "unicode_codepoint_count": 53,
+          "sha256_hex": "e72d99b5b5df8228ddd9fc6d0e6cff38c1eb0f0e57d566ef4bbe0654e8d55bd2"
+        },
+        {
+          "id": "B-ONE",
+          "utf8_text": "x",
+          "byte_count": 1,
+          "sha256_hex": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+        },
+        {
+          "id": "B-MAX",
+          "exact_construction": "UTF8(\"v\\r\\n\" + repeat(\"a\",65531) + \"\\r\\n\")",
+          "byte_count": 65536,
+          "sha256_hex": "54263f0c41bce52a864fcc42730c691724cf5c5c0132f43e122fe32cda6c36e0"
+        },
+        {
+          "id": "B-EMPTY",
+          "utf8_text": "",
+          "byte_count": 0,
+          "expected": "invalid published file"
+        },
+        {
+          "id": "B-OVER",
+          "exact_construction": "UTF8(\"v\\r\\n\" + repeat(\"a\",65532) + \"\\r\\n\")",
+          "byte_count": 65537,
+          "expected": "out of profile; no truncation or successful publication"
+        }
+      ],
+      "metadata": {
+        "sourceBranchRevision": "exact actual fresh read cut R_SOURCE after Begin; never local audit revision",
+        "sourceObservedAt": "2026-01-15T10:00:01Z",
+        "contentDigest": "D-DIGEST specifies public representation; expected SHA-256 over exact bytes above",
+        "byteCount": "exact blob byte_count"
+      },
+      "native_destination_fixture": {
+        "directory": "An executor-created empty LOCAL test directory/document container selected through the real chooser; never a user directory guess",
+        "existing_name": "already-exists.csv",
+        "existing_bytes_utf8": "QA_DO_NOT_OVERWRITE\n",
+        "existing_sha256": "73424f3de168c56e629e13a00f79ef4d1daabd4b6c7f423cc3a613834ce7106b",
+        "new_name": "تقرير-فرع-A-001.csv",
+        "cloud_provider": "denied/unavailable for this profile; do not connect one"
+      },
+      "native_receipt_must_bind": [
+        "exportId",
+        "nativeReceiptId",
+        "original Begin/Finish operation identities",
+        "original actor and branch",
+        "exact source cut/time",
+        "exact CSV SHA-256 and byte count",
+        "actual local destination identity and independent completed-publication observation"
+      ],
+      "sources": [
+        {
+          "source_id": "EXPORT",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-REPORT-EXPORT-AUDIT-v1.md",
+          "section": "Begin/Finish/file bounds; genuine native sequence"
+        },
+        {
+          "source_id": "CLARIFICATION",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/PUBLIC-CLARIFICATIONS.md",
+          "section": "Recovered native receipt is not equal private staging bytes"
+        }
+      ]
+    },
+    {
+      "id": "F-LEAK",
+      "reset_independently": true,
+      "excluded_sentinels": {
+        "staff_name": "QA_PRIVATE_STAFF_9D13",
+        "private_reason": "QA_PRIVATE_REASON_73C0",
+        "payer_reference": "QA_EXTERNAL_REFERENCE_817A",
+        "customer_contact": "QA_CONTACT_NOT_REAL_22E1",
+        "margin_label": "QA_SECRET_MARGIN_450A",
+        "supplier_private_note": "QA_SUPPLIER_NOTE_348B"
+      },
+      "extra_untrusted_strings": [
+        "=1+1",
+        "+SUM(1,1)",
+        "@SUM(1,1)",
+        "line1\nline2",
+        "\"quoted\",field",
+        "موظف سري QA"
+      ],
+      "cross_scope_paid_sentinels": [
+        {
+          "scope": "branch_B",
+          "amount_minor": 999901
+        },
+        {
+          "scope": "company_food",
+          "amount_minor": 999902
+        },
+        {
+          "scope": "org_two",
+          "amount_minor": 999903
+        }
+      ],
+      "expected": "All these private/source-only fields and wrong-scope rows absent from serialized page, metadata, CSV, accessible UI, errors, notifications and diagnostics. Field allowlist inspection is required in addition to sentinel searching.",
+      "sources": [
+        {
+          "source_id": "POLICY",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+          "section": "§§1,2,8"
+        },
+        {
+          "source_id": "PAGE",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-BRANCH-REPORT-PAGE-v1.md",
+          "section": "Closed bounded row projection; no private fields"
+        },
+        {
+          "source_id": "QUALITY",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+          "section": "Q-SEC-08"
+        }
+      ]
+    },
+    {
+      "id": "F-WIDER",
+      "reset_independently": true,
+      "explicit_scenarios": {
+        "period_cut": {
+          "zone": "Africa/Cairo",
+          "business_day_cutoff_local": "04:00:00",
+          "events": [
+            {
+              "actual_posted_at": "2026-01-15T01:59:59Z",
+              "expected_business_day": "2026-01-14",
+              "minor": 11400
+            },
+            {
+              "actual_posted_at": "2026-01-15T02:00:00Z",
+              "expected_business_day": "2026-01-15",
+              "minor": 22800
+            }
+          ],
+          "forbidden_index": "original cash-session date or query current time substituted for authenticated posting time"
+        },
+        "supplier_payable": {
+          "invoice_minor": 100000,
+          "prior_allocated_advance_minor": 20000,
+          "actual_cash_today_minor": 50000,
+          "due_before_credit_minor": 30000,
+          "later_credit_minor": 10000,
+          "due_after_credit_minor": 20000
+        },
+        "valuation": {
+          "opening_quantity": 10,
+          "opening_unit_cost_minor": 2000,
+          "receipt_quantity": 10,
+          "receipt_unit_cost_minor": 3000,
+          "expected_quantity": 20,
+          "expected_value_minor": 50000,
+          "average_unit_cost_minor": 2500,
+          "after_selling10_quantity": 10,
+          "after_selling10_value_minor": 25000,
+          "supplier_return10_carrying_value_minor": 25000,
+          "supplier_claim_minor": 30000,
+          "explicit_variance_minor": 5000
+        },
+        "freight": {
+          "goods_A_minor": 10000,
+          "goods_B_minor": 10000,
+          "unrelated_service_minor": 10000,
+          "freight_minor": 3000,
+          "allocated_A_minor": 1500,
+          "allocated_B_minor": 1500,
+          "allocated_service_minor": 0
+        },
+        "kitchen": {
+          "bread_initial": 10,
+          "meat_g_initial": 1500,
+          "two_burgers_issue_bread": 2,
+          "two_burgers_issue_meat_g": 300,
+          "remaining_bread": 8,
+          "remaining_meat_g": 1200,
+          "cancel_one_verified_unstarted_remaining_bread": 9,
+          "cancel_one_verified_unstarted_remaining_meat_g": 1350,
+          "cancel_started_remaining_bread": 8,
+          "cancel_started_remaining_meat_g": 1200
+        },
+        "exchange_more": {
+          "accepted_return_minor": 10000,
+          "replacement_minor": 13000,
+          "restricted_offset_minor": 10000,
+          "actual_collection_minor": 3000,
+          "customer_balance_minor": 0
+        },
+        "exchange_less": {
+          "accepted_return_minor": 10000,
+          "replacement_minor": 8000,
+          "restricted_offset_minor": 8000,
+          "actual_refund_minor": 2000,
+          "customer_balance_minor": 0
+        },
+        "deposit": {
+          "explicit_synthetic_receipt_liability_minor": 1000,
+          "first_actual_refund_minor": 1000,
+          "remaining_entitlement": 0,
+          "retry_extra_refund_minor": 0,
+          "spendable_balance_minor": 0
+        }
+      },
+      "boundary": "Separate future qualified source profiles are required. The five-document page does not provide these complete report families, historical dates or whole-report totals. No fiscal classification or accounting mapping invented.",
+      "sources": [
+        {
+          "source_id": "ACCEPT",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "TAX-09; PUR-08/13/14/15; KIT-01/03/04; RET-05/06; CAT-10"
+        },
+        {
+          "source_id": "OPS",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+          "section": "§§4,10,11"
+        },
+        {
+          "source_id": "PURCHASE",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+          "section": "§§7,8"
+        },
+        {
+          "source_id": "PAGE",
+          "path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-BRANCH-REPORT-PAGE-v1.md",
+          "section": "Remaining reporting scope"
+        }
+      ]
+    }
+  ]
+}

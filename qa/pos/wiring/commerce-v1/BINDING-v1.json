@@ -1,0 +1,236 @@
+{
+  "schema": "independent-commerce-binding/v1",
+  "version": "commerce-cash-binding-v1",
+  "status": "APPROVED_FOR_WIRING_ONLY_NOT_EXECUTED",
+  "executor": "/root/qa_auth",
+  "frozen_suite_manifest_sha256": "45b4e5cdf94f73fb51726acacfe96f742ca4a61d167ad425d5637a277a2eec0d",
+  "frozen_cases_sha256": "755831e35d5fb93bc2f48828d891b34f4147b103549a97fb05e5ee9716ea9d04",
+  "approval": {
+    "by": "/root",
+    "recorded_utc": "2026-10-24T11:15:26.374628+00:00",
+    "basis": "Direct lead message: approved cash DTO binding preserving monetary inputs/outcomes, observed CAS prerequisites, deterministic aliases/extra opens explicitly required in frozen assertions; trust-only initial BranchRow via real Room transaction. No complete E2E claim."
+  },
+  "ownership": {
+    "designer": "/root/qa_commerce",
+    "cash_sales_implementer": "/root/sales",
+    "auth_implementer": "/root/independent_review",
+    "kernel_endpoint_implementer": "/root",
+    "executor": "/root/qa_auth",
+    "neutral_synthetic_security_ports": "/root/backend"
+  },
+  "route": {
+    "semantic": "cash.open",
+    "production_command": "sales.cash.control/1",
+    "production_dto": "LocalCashRequestV1.Open",
+    "facade": "LocalSalesService -> LocalMasterEndpoint -> AtomicMasterStore -> LocalCashHandler -> actual disk Room/SQLite",
+    "protected_query": "LocalCashReadCodec OwnCash and Drawers via same endpoint",
+    "fresh_reader": "new BundledSQLiteDriver connection, query_only=ON, explicit read transaction, actual business tables; no business writes"
+  },
+  "metadata": {
+    "business_date": "2026-10-24",
+    "evidence_occurred_at": "2026-10-24T09:00:00Z",
+    "master_clock_utc": "2026-10-24T09:00:00Z",
+    "authentication_elapsed_millis": "1000000",
+    "currency": "EGP",
+    "money_minor_digits": 2,
+    "token_access_lifetime_millis": "600000",
+    "token_work_lifetime_millis": "28800000",
+    "scope": "These synthetic DTO/trust metadata values are wiring prerequisites only, not inferred merchant policies or expiry/clock evidence."
+  },
+  "identities": {
+    "alias_rule": "UUIDv5(namespace, family_id + /step/ + decimalStep) gives frozen synthetic operation IDs; aliases use UUIDv5(namespace,family_id+/alias/+alias) except any explicitly ordered literal line/rule IDs in fixture. These deterministic fixtures do not qualify production cryptographic ID generation.",
+    "auxiliary_operation_rule": "UUIDv5(frozen namespace, family_id + /wiring/ + declared label); never replaces frozen action IDs. Additional assertion openings/fixture setup only.",
+    "namespace": "569c096d-d449-445f-a610-f0f3c89609a0"
+  },
+  "independent_resets": [
+    "V-VALID-SLICE",
+    "V-DUPLICATE-DIRECT-SLICE",
+    "V-MISMATCH-BODY-SLICE",
+    "V-MISMATCH-ACTOR-SLICE"
+  ],
+  "revision_binding": "Read actual current drawer revision and own-custodian assignment revision through protected production queries immediately before constructing a new original request. Exact retries reuse the full already-staged body, not refreshed revisions.",
+  "scope_limits": [
+    "All observations are narrow direct-production-endpoint components, not complete protected-same-device platform qualification.",
+    "Synthetic physical peer, key custody, initial provisioning, writer exclusivity and complete-history ports are assumptions, NOT qualified production evidence.",
+    "No UI/CMP, real LAN/P2pKit, process-crash/restart, storage fault, race, restore, OS custody or five-platform evidence.",
+    "Each successful assertion component remains PARTIAL; every whole case, original scenario and required variant remains NOT_RUN/PARTIAL/BLOCKED, never PASS.",
+    "No production edits, central services, actual money/data, remote publication or deployment.",
+    "No arbitrary business balance, custody, grant, security/session-row seeding. Trust-only BranchRow bootstrap is separate; actual admin/auth plus guarded configure/open commands create fixture state."
+  ],
+  "families": {
+    "CASH-01": {
+      "case_id": "COM-CASH-01-I",
+      "frozen_action": {
+        "command": "cash.open",
+        "actor": "A",
+        "inputs": {
+          "drawer": "DA",
+          "counted_opening": "1000.00",
+          "currency": "EGP",
+          "source": "safe-float-01"
+        },
+        "step": 1,
+        "operation_id": "c2f73f7b-bffe-545b-a023-ad1f45810f9d",
+        "semantic_label_only": true,
+        "duplicate_request_requirement": "Retransmit this exact ID/body/original actor; different transport ID is not a new business operation."
+      },
+      "aliases": {
+        "O1": "35f03a20-e7c7-55b9-bb59-7fac7b6e1e6e",
+        "C1": "2625c71d-718c-5ba5-8597-a8c683bf6267",
+        "C1-B1": "106413d6-8343-529f-b81d-96a6de381bdf",
+        "A": "d7ff0f30-e1f4-57ef-85c3-e10f3a4100e7",
+        "B": "4f1d6ef3-6c2a-5a76-a107-4c26f0a8f5ec",
+        "M": "9145a4ee-bf37-5370-924c-a28a6c27e6a4",
+        "DA": "7e6b8d2d-7bff-52aa-825d-ff696de533e2",
+        "DB": "a5168f37-8d30-5c1a-b526-8bf48f21a248",
+        "SA": "ad1a317d-f8f9-552e-8ce7-c28ab048cf16",
+        "SB": "b5d16431-d276-5310-a492-e8c059b85c92",
+        "SA-DB-ATTEMPT": "1d460cd5-3b65-5dab-81b1-a1e4bc11945a",
+        "safe-float-01": "773795c2-5ac0-5253-8244-17b9c900900a",
+        "safe-float-B": "1c2549ce-7137-565c-bda2-78c383e1899c",
+        "safe-float-A-fixture": "0a51d503-7379-53f7-a261-117a2fdb935e",
+        "safe-float-A-DB": "c237b4e9-cad5-527b-a011-280a00f3e569",
+        "evidence-open": "10d1a526-2860-565e-9c03-33d68493cf8d",
+        "evidence-fixture-open-A": "0d89e4a9-aa4f-586a-ad64-abf07a7bd0db",
+        "evidence-A-DB": "ce48de80-11a0-541a-9da2-427ce6ab84a7",
+        "SYN-MASTER-DEVICE": "e6438706-af36-5f23-8d3f-231e302d14a0",
+        "SYN-CONNECTION": "030e2daf-21a8-515f-85b5-a0ac1f00ddc1",
+        "SYN-ASSIGNMENT": "a57a2b3c-4e79-5103-819d-44f4be685481",
+        "SYN-BOOT": "96a2aa59-d10e-549f-9daf-c24c1b916bb0",
+        "SYN-ISSUER": "4a880599-ae0f-592e-82bd-c022d9da1ae7",
+        "SYN-STORAGE-KEY": "63ed88a2-aec0-57d5-b318-4d3eb1967481",
+        "SYN-PEPPER-KEY": "bef7ec4b-e487-5c4b-8a53-f06e3b72e811"
+      },
+      "auxiliary_operations": {
+        "admit-device": "3fc9d824-e5fb-58ce-8dbb-3eb6fcd02193",
+        "provision-M": "54a672d3-8da5-5896-9a69-c77f38143b61",
+        "provision-A": "407b063b-b85e-5963-8abc-64335c7d533f",
+        "provision-B": "53bff3c2-1759-54df-bbff-5e983e5f1614",
+        "configure-DA": "a0984e94-05ce-5b04-9d11-b963cd6ba0be",
+        "configure-DB": "1edae807-91ad-59a7-8aa6-34e6fc04f19d",
+        "configure-A": "16eeba05-e197-5f3d-8892-a403322873b6",
+        "configure-B": "5f430076-47e5-56f8-9d91-46d6cd9303eb",
+        "fixture-open-A": "65aedd07-5ff8-5a5d-b613-37322340891d",
+        "assertion-extra-open": "6c949939-13d6-5cc0-8a75-a1777765f788"
+      },
+      "session_for_original_action": "SA",
+      "original_actor": "A",
+      "different_actor": "B",
+      "setup": {
+        "account_roles": {
+          "M": "Explicit CASH_CONFIGURE/PERFORM only, limited to DA,DB,A,B fixture targets",
+          "A": "CASH_OPEN/PERFORM and CASH_READ/PERFORM, current own account",
+          "B": "CASH_OPEN/PERFORM and CASH_READ/PERFORM, current own account"
+        },
+        "opening_grant_maximum_minor": "100001",
+        "grant_note": "Narrow fixture capability ceiling covers only frozen1000.00 and1000.01 requests, not a merchant default/approval policy; complete base sales grants/workflows not qualified.",
+        "branch_trust_only": {
+          "revision": "0",
+          "sequence": "0",
+          "epoch": "0",
+          "journal_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "open_A_first": false,
+        "fixture_open_amount_source": null
+      },
+      "extra_assertion_open": {
+        "operation_label": "assertion-extra-open",
+        "actor": "A",
+        "body": "EXACT original staged Open DTO; only application operation ID differs",
+        "source_assertion_ordinal": 3,
+        "limitation": "Only different-ID rejection and durable unchanged state observed; source/session uniqueness may also reject. No claim that this alone isolates active-custody enforcement."
+      }
+    },
+    "CASH-02": {
+      "case_id": "COM-CASH-02-I",
+      "frozen_action": {
+        "command": "cash.open",
+        "actor": "B",
+        "inputs": {
+          "drawer": "DA",
+          "counted_opening": "1000.00",
+          "source": "safe-float-B"
+        },
+        "step": 1,
+        "operation_id": "cc893d6a-4ba9-57fb-95dc-4746e1fa515a",
+        "semantic_label_only": true,
+        "duplicate_request_requirement": "Retransmit this exact ID/body/original actor; different transport ID is not a new business operation."
+      },
+      "aliases": {
+        "O1": "cf992d35-9a05-5ed4-ad47-a9dd666d580b",
+        "C1": "61c1dd84-fb6c-51f4-8135-fec5acc266e7",
+        "C1-B1": "078056c5-fab3-568f-9fbd-aa20c0ea88f0",
+        "A": "23235d41-0857-5179-b656-e9ebfca366a3",
+        "B": "f60bacab-6f56-51c2-bf31-85acde436cae",
+        "M": "2fff66e1-986a-5a10-807c-1bf5ceb13a54",
+        "DA": "cab25bb7-14d7-5c03-8dbb-77b4f43139db",
+        "DB": "d629de97-c70b-5d1d-9ef7-12908be98fa3",
+        "SA": "ea3a56ef-895f-5188-bc98-2228062200cc",
+        "SB": "61293b17-7da1-5e0b-a883-a6e2820874db",
+        "SA-DB-ATTEMPT": "9f6f48bf-986d-59ce-9c40-685c96c290e2",
+        "safe-float-01": "93e891ac-a85b-5d4e-bbd1-9c72c0e3c037",
+        "safe-float-B": "c5eb0d2b-9231-57ac-8f71-00ae072257a8",
+        "safe-float-A-fixture": "d578893c-c3b4-55b2-aa8c-f5bfa0d10db8",
+        "safe-float-A-DB": "56e90a35-46dd-5034-9904-0cf3d9450338",
+        "evidence-open": "5c237bce-f6b8-5191-a4f6-9d136d903710",
+        "evidence-fixture-open-A": "22a58ec1-f950-5bb9-8a30-9e0c588edc31",
+        "evidence-A-DB": "c949d3d3-21dd-5ab1-b84f-98ba9b61d075",
+        "SYN-MASTER-DEVICE": "1fc6a9b6-35e6-57c7-8630-5019cb1d2c81",
+        "SYN-CONNECTION": "f0978e10-5ce1-53c3-b54a-3dddabb05592",
+        "SYN-ASSIGNMENT": "0466a081-9877-5b5c-9902-bbecc791a67c",
+        "SYN-BOOT": "2e91d08d-cef9-556c-b7be-069fe199f71e",
+        "SYN-ISSUER": "65a3247d-2d90-5cc9-987a-a3f1510c8f6e",
+        "SYN-STORAGE-KEY": "bed6bc43-b259-5e43-8bfb-ee0761ead2fb",
+        "SYN-PEPPER-KEY": "99eba5b6-769c-545d-a131-9d540bad9ec3"
+      },
+      "auxiliary_operations": {
+        "admit-device": "85b86706-b523-5dbd-b5e5-b346261bc328",
+        "provision-M": "72982041-6948-5b7c-b45c-d783178a5706",
+        "provision-A": "112feff1-3207-5d2b-9fa7-2062bb5d4271",
+        "provision-B": "0a942b10-732b-50d0-8a47-77787e43ed9c",
+        "configure-DA": "a32bbe35-b53d-5db0-aced-432aab47c7cc",
+        "configure-DB": "19fe189b-b6d1-5fb6-988d-321d58b8d342",
+        "configure-A": "2b6f00d6-7b0d-5d9d-a26f-9619eb10025b",
+        "configure-B": "eeb01f12-e2cf-5b57-8e18-170e9ced33f9",
+        "fixture-open-A": "697f1993-bf0b-5de7-87c4-508af26bfb2f",
+        "assertion-extra-open": "4fb5b8cb-9e25-5bcc-94c4-71892dbeb26b"
+      },
+      "session_for_original_action": "SB",
+      "original_actor": "B",
+      "different_actor": "A",
+      "setup": {
+        "account_roles": {
+          "M": "Explicit CASH_CONFIGURE/PERFORM only, limited to DA,DB,A,B fixture targets",
+          "A": "CASH_OPEN/PERFORM and CASH_READ/PERFORM, current own account",
+          "B": "CASH_OPEN/PERFORM and CASH_READ/PERFORM, current own account"
+        },
+        "opening_grant_maximum_minor": "100001",
+        "grant_note": "Narrow fixture capability ceiling covers only frozen1000.00 and1000.01 requests, not a merchant default/approval policy; complete base sales grants/workflows not qualified.",
+        "branch_trust_only": {
+          "revision": "0",
+          "sequence": "0",
+          "epoch": "0",
+          "journal_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "open_A_first": true,
+        "fixture_open_amount_source": "fixture.open_sessions[0].float"
+      },
+      "extra_assertion_open": {
+        "operation_label": "assertion-extra-open",
+        "actor": "A",
+        "drawer": "DB",
+        "session_alias": "SA-DB-ATTEMPT",
+        "opening_source_alias": "safe-float-A-DB",
+        "amount_source": "original action counted_opening",
+        "source_assertion_ordinal": 2
+      }
+    }
+  },
+  "blocked_bindings": {
+    "COM-TAX-01-I": {
+      "status": "BLOCKED",
+      "question": "CQ-PUBLIC-BINDING",
+      "reason": "Authenticated company SKU installation exists, but no branch-price override/base-company-revision production mutation was exposed at wiring inspection. Required effective12000 then15000 and late-r5 behavior unchanged; do not substitute CRUD or skip original precondition. Root acknowledged production gap and owns implementation."
+    }
+  }
+}

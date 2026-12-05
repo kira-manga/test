@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "mapping_version": "lan-founding-supervisor-supporting-v1.0.0",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "independent_design_inputs": {
+    "qa/pos/designs/lan-master-client-v1/cases.json": "8686cc95967eb67d3ebf612127046b9d124aeda25a209846c58f469100b70491",
+    "qa/pos/designs/lan-master-client-v1/fixtures.json": "929f9da823f06b1e6af1c546e10218800b13a20bde7efacb90ed55265cda396c",
+    "qa/pos/designs/lan-master-client-v1/freeze.json": "d33256cba3cd4739cd9f9d08100777dc5b110b98afd4a18775d671579234d1a5"
+  },
+  "frozen_case_links": [
+    "LAN-D04",
+    "LAN-D06",
+    "LAN-D08",
+    "LAN-A07",
+    "LAN-R04"
+  ],
+  "support_only": true,
+  "ordinary_auth_fixture_default": "UNCHANGED; explicit paymentSupporting opt-in only",
+  "source": "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/LanFoundingSupervisorSupport.kt",
+  "expected_supporting_vectors": [
+    {
+      "id": "PAY-S01",
+      "expected": "Actual admitted Client1/native paired journals accept one supplier advance Start for EGP228 from its real EGP1000 counted drawer; capture exact UNKNOWN once; UI/session retirement must not drop accepted native evidence."
+    },
+    {
+      "id": "PAY-S02",
+      "expected": "Fresh protected same-actor sign-in recovers original UNKNOWN through actual original delivery/import. Retained Start recovery returns progress with no replacement instruction."
+    },
+    {
+      "id": "PAY-S03",
+      "expected": "UNKNOWN application plus three exact original retries remains unresolved with no payout. Client2 cannot disclose or resolve the foreign original."
+    },
+    {
+      "id": "PAY-S04",
+      "expected": "Same actor with explicit current supplier resolve policy and original native Client catalogue may retain one linked CASH_PAID EGP228 resolution; exact resolution recovery and three exact accounting retries preserve the original and one payout."
+    },
+    {
+      "id": "PAY-S05",
+      "expected": "A fresh read-only native database connection sees EGP772 expected cash, EGP228 payOuts, one payout movement, exact UNKNOWN/resolution raw linkage, one retained result/journal/audit/outbox per submitted operation."
+    },
+    {
+      "id": "PAY-S06",
+      "expected": "After both payment helpers finish and BOTH production live subscriptions are mounted (initial page emitted, gateway-ready), the Master performs one genuine CASH_CONFIGURE ConfigureSafe(fresh safe id, Client1 provisioned custodian, label, EGP). WITHOUT Refresh/manual poll, Client1 (own OPEN session page) and Client2 (no-session page) each automatically observe the exact new SAFE id through LocalWorkflowQuery(CASH, search=\"safes\") destination metadata. Then both confirm UI logout/revocation, native/resource close and executor.completed."
+    }
+  ],
+  "limits": [
+    "No full frozen case qualification",
+    "Supplier advance is not either F-RETAIL paid sale",
+    "Session/UI delivery interruption is not TCP packet loss",
+    "Linux SOFTWARE OS fixture is not Windows/macOS/native-device qualification",
+    "No cross-actor native custody takeover or accepting authority/history defaults",
+    "Founding additional-device audited Review/refusal proof only, not generic additional founding ordinary/Start/physical intake",
+    "Direct actual RPC source-purpose executor, not a whole native Client UI journal workflow or foreign catalogue takeover",
+    "Existing Linux persistent SOFTWARE OS/key fixtures, not installed native platforms"
+  ],
+  "preexecution_revision_reason": "Separate SELF-AUTHORED new108 source-purpose case. Existing paid supplier TCP phase and all original amounts/identity/foreign/default live SAFE assertions remain unchanged. Only synthetic founding SUPPLIER_CASH_RESOLVE grant is ANY_OWNER. After that whole phase certainly closes, a separate existing-only Master+two-Client phase signs founding account on actual Client2 to audit Review and fresh AlreadyApplied refusal. Distinct native profile proof is required; existing founding cohost/enrolled employee lanes unchanged. No new Start, positive financial Apply, catalogue takeover or accepting default.",
+  "watchdog_policy": {
+    "process_millis": 600000,
+    "executor_millis": 660000,
+    "scope": "Bounded disposable test-process and file-barrier watchdog only. Process600000/executor660000 unchanged. CURRENT/login, individual SDK authentication/authorization, native work and physical/publication deadlines unchanged. Fixed ordinary LAN business total call budget explicitly30000ms in v1.0.6.",
+    "barrier_millis": 600000
+  },
+  "native_root_requirement": "Actual owner-qualified ancestors required by the unchanged production POSIX physical adapter; never relax ancestry checks.",
+  "explicit_client_perform_permissions": [
+    "CASH_READ",
+    "CASH_OPEN",
+    "PURCHASING_READ",
+    "INVENTORY_COST_READ",
+    "SUPPLIER_CASH_SETTLE",
+    "SUPPLIER_CASH_RESOLVE",
+    "OPERATION_RESULT_RECOVERY"
+  ],
+  "preexecution_revision_note": "v1.0.3 failures remain preserved. The Master file-exchange completion wait previously expired at180000ms and retired the live Host while Client1 had completed UNKNOWN Apply/retries. v1.0.4 bounds those test-only barriers by the already frozen600000ms process watchdog. No expected state, amount, authority, native format, RPC/native timeout, retry identity or business assertion changes. v1.0.5 preserves v1.0.4 business PASS/whole-run LIVE_VIEW failures and watchdog timeout. It wires the ordinary initial-read plus updates lifecycle at subscriber start; expected vectors, all numeric/identity/permission/duplicate assertions, actual Master updates and every deadline remain unchanged. v1.0.6 explicitly sets the supported ordinary LAN business call total budget to30000ms, composing the unchanged five-second authentication/authorization and native/core checks plus result/Receipt delivery. CURRENT/login and all physical procedure/native/publication deadlines remain unchanged. v1.0.5 initial-read wiring was frozen but not executed separately. No numeric, authority, original, duplicate, stock/cash or automatic-update expectation changes.",
+  "previous_mapping_sha256": "c00c7f82b7d6af58c79be681028239ed93dfe7514ec4d9f70dca5ea9a359268b",
+  "initial_live_view": "Only payment opt-in: at actual live Flow subscription, perform one genuine workflows.read(CASH) and emit its Available page before collecting updates. The completed payment helper already read CASH, so an updates-only stream can correctly emit no unchanged page. No Refresh/manual poll after subscription; original update/close assertions unchanged.",
+  "ordinary_lan_call_budget_millis": 30000,
+  "read_recovery": "At most3 fresh SDK read-only queries after undelivered DeadlineExceeded/UnknownOutcome. Each reauthorizes on the same original connection. Never retry after decoded DATA, explicit denial, cancellation or concrete failure; no Execute/physical/lookup replay. Whole-view coherence remains mandatory.",
+  "previous_mapping_file": "qa/pos/lan-payment-supporting-v1.0.8.json (preserved unchanged; later active-writer SQL inspection failure remains FAILED)",
+  "live_view_observable": {
+    "query": "LocalWorkflowQuery(CASH, search=\"safes\") \u2014 existing production browsingSafes branch (LocalCashWorkflow.cashWorkflow)",
+    "master_commit": "LocalCashRequestV1.ConfigureSafe(fresh id, actors.client1, \"Synthetic LAN shared safe metadata\", EGP) by the Master owner with existing CASH_CONFIGURE",
+    "expected_record": "LocalRecordKind.SAFE with the exact committed id, on both Clients",
+    "exchange_key": "master.new-safe (payment opt-in only; default/stock/business/stability keep master.new-drawer + DRAWER unchanged)",
+    "disclosure": "SafeChoices metadata only (id/label/currency/revision) under current CASH_READ; no foreign session/safe balance",
+    "unchanged": "Initial subscription read wiring (v1.0.5), all payment numeric/identity/permission/duplicate/native-ledger assertions, cash 772.00 EGP / one payout, every RPC/SDK/native/physical deadline, process/executor/barrier watchdogs, close/executor.completed requirements"
+  },
+  "preexecution_revision_reason_v1_0_8": "v1.0.7 business/financial assertions all passed but the whole run FAILED at LIVE_VIEW: after the genuine CASH_OPEN, LocalCashWorkflow.cashWorkflow correctly returns Client1's own OPEN session page (session branch) before the Drawers query, so the v1.0.7 expectation of a new DRAWER record on Client1's CASH root page could never be satisfied by valid production UI. That is a supporting harness observable defect established from current source, not a production defect. v1.0.8 changes ONLY the payment opt-in observable to the existing safes destination-metadata browse rendered on both the open-session and no-session pages, and the Master's post-mount commit to a genuine ConfigureSafe. No production code, authority, grant, deadline, amount or identity change. The v1.0.7 failed run is preserved as FAILED and is not relabelled.",
+  "frozen_at": "2026-11-16 (before first v1.0.9 execution)",
+  "preexecution_revision_reason_v1_0_9": "The independent raw read-only native SQL inspector raced the real active Master writer and failed SQLITE_BUSY after both actual Client financial assertions completed. v1.0.9 preserves all amounts, IDs, exact originals, authority, native effects, automatic Safe observations and three close requirements. Only observation ordering changes: payment.operations-complete releases the existing UI phase after both actual Client outcomes; payment.verified is withheld until the SAME independent SQL assertions run after Master and both Clients have confirmed native close and exited. No busy timeout, query retry, product/RPC/native/physical deadline or financial assertion changes. Preserve the failed v1.0.8 source/evidence.",
+  "ledger_observation_policy": {
+    "precondition": "Master, Client1 and Client2 each exited0 and recorded confirmed native close.",
+    "phase_barrier": "payment.operations-complete is only an orchestration marker, not a ledger pass.",
+    "verdict": "payment.verified then executor.completed only after the unchanged independent native ledger assertions pass.",
+    "scope_binding": "Expected original scope coordinates are retained from the real Master context, and actor from genuine original enrollment."
+  },
+  "supporting_extension": "lan-founding-supervisor-supporting-v1.0.0",
+  "expected_founding_vectors": [
+    {
+      "id": "FSD-01",
+      "expected": "Original paid supplier TCP phase fully passes: cash77200/payout22800/native unknown+resolution/exact retries/foreign CashierB denial/live SAFE updates/all3confirmedcloses. No old mapping is changed."
+    },
+    {
+      "id": "FSD-02",
+      "expected": "Existing-only second Master+Client1+Client2 processes use SAME actual original/native SDK identities/admissions; Master OPERATIONAL before new reviews. Client1 current CashierA cash77200; Client2 current firstActor on its actual additional device, genuine password auth/policy."
+    },
+    {
+      "id": "FSD-03",
+      "expected": "Founding Client2 audited supplier Review exposes exact original UNKNOWN/linked CASH_PAID22800 and original A attribution/application IDs. Fresh typed RESOLUTION Apply returns exact AlreadyApplied refusal with NO new money, not new financial application.3same-ID replays+lookup preserve every original field. Each2selected operation result/journal/audit/outbox cardinality1."
+    },
+    {
+      "id": "FSD-04",
+      "expected": "Master actual same-account password sign-in explicitDeviceMove=true under unchanged sessionPolicy1 revokes additional founding session. After genuine confirmed client transport recovery/reconnect, old token CURRENT is Denied or SDKUnauthorized (never accepted; no deadline/transport failure accepted as permission proof). Fresh CashierB current works, Client1 remains current. Exact production NotConnected/Negotiation/NotSent reconnect schedule1,2,4,8,16,30s capped7 may be used, evidence recorded, no root-cause diagnosis."
+    },
+    {
+      "id": "FSD-05",
+      "expected": "All second-stage3JVMs confirm native/resource close. Whole subsequent fresh-JVM existing-only native Master opens OPERATIONAL with same SDK identity; fresh current cohost firstActor retrieves exact Review/refusal originals. Cash77200 and exactlyone payout preserved; all selected original four-table cardinalities1. Confirm nativeclose. No reenrollment/new keys, force/grant booleans, fake historic view or owner substitution."
+    }
+  ]
+}

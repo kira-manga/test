@@ -111,24 +111,44 @@ internal suspend fun restoreStockRetailReturn(work: StockPostingBuilder, request
     work.requireOpen()
     val read = work.read; val sink = work.sink; val context = work.context
     localStockCheck(context.key == LocalStockRelationalProfileV2.RETURN_COMMAND)
-    val issue = read.issue(request.issueId) ?: missingStock()
-    requireStockRetailReturnRequest(request, issue)
-    val first = read.issueOriginal(issue.id) ?: inconsistentStock()
-    localStockCheck(first.header.purpose == ValueIssuePurpose.RETAIL &&
-        first.original.identity.producer.command == LocalStockRelationalProfileV2.COLLECTION_COMMAND,
-        LocalStockFailure.UNSUPPORTED_VALUE_LINEAGE)
+    // Held profile only: the same rooted preparation cut selects the exact latest writers and
+    // genuine first paid Collection, recorded as a typed action the verifier must close.
+    val settledIssue = sink.canSelectSettledIssuePredecessor()
+    val cutAccess = if (settledIssue) stockRetailIssueCutAccess(read) else null
+    val issue: LocalStockIssueHeader
+    if (cutAccess != null) {
+        // Same STOCK_MISSING / STALE_REVISION / lineage refusal order as the full-history path.
+        val headerRow = read.record(LocalStockRelationalProfileV2.issueKey(request.issueId)) ?: missingStock()
+        requireStockRetailReturnRequest(request, (headerRow.body as? StockRelationalBody.Issue)?.value ?: inconsistentStock())
+        val cut = requireStockRetailIssueCut(cutAccess, request.issueId, request.selections.first().allocationId)
+        issue = cut.header
+        requireStockRetailReturnRequest(request, issue)
+        work.selectSettledRetailIssue(cut)
+    } else {
+        issue = read.issue(request.issueId) ?: missingStock()
+        requireStockRetailReturnRequest(request, issue)
+        val first = read.issueOriginal(issue.id) ?: inconsistentStock()
+        localStockCheck(first.header.purpose == ValueIssuePurpose.RETAIL &&
+            first.original.identity.producer.command == LocalStockRelationalProfileV2.COLLECTION_COMMAND,
+            LocalStockFailure.UNSUPPORTED_VALUE_LINEAGE)
+    }
     val owner = read.reservation(issue.reservationId) ?: inconsistentStock()
     localStockCheck(owner.status == ReservationStatus.ISSUED && owner.issueId == issue.id &&
         owner.binding == issue.binding && owner.allocationCount == issue.allocationCount)
-    val history = stockHistoryAccess(read)
-    requireStockRetailIssueHistory(history, issue.id)
+    val history = cutAccess ?: stockHistoryAccess(read)
+    if (cutAccess == null) requireStockRetailIssueHistory(history, issue.id)
     work.acquire(LocalStockStoreProfile.sourceClaim(request.restorationId), request.restorationId)
     work.intent(stockRetailReturnIntent(request))
+    work.settledRetailIssue?.let { cut ->
+        work.intent(StockIntentV2Wire.RetailIssuePredecessor(issue.id, cut.row.generation, cut.row.producer.operationId,
+            cut.first.original.identity.producer.operationId))
+    }
     for (selection in request.selections) {
         val row = read.record(LocalStockRelationalProfileV2.issueSliceKey(issue.id, selection.allocationId)) ?: missingStock()
         val original = (row.body as? StockRelationalBody.IssueSlice)?.value ?: inconsistentStock()
         requireStockRetailReturnSelection(request, selection, original)
-        stockOriginalSliceEvent(history, row)
+        if (cutAccess != null) requireStockRetailSliceCut(cutAccess, row, issue.id)
+        else stockOriginalSliceEvent(history, row)
         val allocation = (read.record(LocalStockRelationalProfileV2.allocationKey(selection.allocationId))?.body
             as? StockRelationalBody.Allocation)?.value ?: inconsistentStock()
         localStockCheck(allocation == InventoryAllocationRecord(issue.reservationId, original.allocation))
@@ -148,17 +168,30 @@ internal suspend fun restoreStockRetailReturn(work: StockPostingBuilder, request
     sink.scratch.forEach(StockWorkingSpace.MEMBERSHIP, request.restorationId) { member ->
         val poolKey = stockDecode(member.payload, StockPoolRefWire.serializer()).key(context.scope)
         localStockCheck(member.recordId == LocalStockRelationalProfileV2.poolKey(poolKey).id)
-        val before = read.pool(poolKey) ?: inconsistentStock()
-        localStockCheck((work.body(LocalStockRelationalProfileV2.poolKey(poolKey)) as? StockRelationalBody.Pool)?.value == before)
-        requireStockPoolHistory(read, before)
-        captureStockPoolIssueMembers(read, poolKey)
+        val poolRow = read.record(LocalStockRelationalProfileV2.poolKey(poolKey)) ?: inconsistentStock()
+        val before = (poolRow.body as? StockRelationalBody.Pool)?.value ?: inconsistentStock()
+        localStockCheck((work.body(poolRow.key) as? StockRelationalBody.Pool)?.value == before)
+        val settledPredecessor = sink.canSelectSettledPoolPredecessor()
+        // The issue cut is verified only together with the settled pool predecessor.
+        if (cutAccess != null) localStockCheck(settledPredecessor)
+        if (settledPredecessor) {
+            val original = read.retainedStockOriginal(poolRow.producer.operationId)
+            val predecessor = requireRetainedPoolPredecessor(original, poolRow)
+            requireSamePoolPredecessor(read.record(predecessor.key) ?: inconsistentStock(), predecessor)
+            work.intent(StockIntentV2Wire.RetailPoolPredecessor(poolRow.key.id, predecessor.key.id))
+        } else requireStockPoolHistory(read, before, captureIssueMembership = true)
         // Observe every expired position and its live holders in this original pool. This does
         // not authorize an unrelated recall, release or branch-wide administration operation.
+        var onHand = stockZeroQuantity(before.onHand)
         read.query(StockQueryV2.Positions(poolKey.skuId, poolKey.warehouseId)) { index ->
             val position = (read.record(index.identity.key)?.body as? StockRelationalBody.Position)?.value ?: inconsistentStock()
-            if (position.key.pool == poolKey && position.safety == StockSafety.CLEAR &&
-                position.expiresAtEpochMillis?.let { it <= millis } == true) observeExpiry(position)
+            if (position.key.pool == poolKey) {
+                if (settledPredecessor) onHand += position.onHand
+                if (position.safety == StockSafety.CLEAR &&
+                    position.expiresAtEpochMillis?.let { it <= millis } == true) observeExpiry(position)
+            }
         }
+        if (settledPredecessor) localStockCheck(onHand == before.onHand, LocalStockFailure.STORAGE_INCONSISTENT)
         val group = issuePool(request.restorationId, member.recordId)
         var quantity = stockZeroQuantity(before.onHand); var value = Money(before.carryingValue.currency, 0); var count = 0L
         sink.scratch.forEach(StockWorkingSpace.COST_SLICE, group) { row ->
@@ -212,10 +245,15 @@ internal suspend fun verifyStockRetailReturnIntent(stock: LocalStockRelationalIn
     val first = stock.issueOriginal(before.id) ?: inconsistentStock()
     localStockCheck(first.header.purpose == ValueIssuePurpose.RETAIL &&
         first.original.identity.producer.command == LocalStockRelationalProfileV2.COLLECTION_COMMAND)
-    requireStockRetailIssueHistory(stockHistoryAccess(stock), before.id)
+    val cut = stock.settledRetailIssueCut(before.id)
+    if (cut == null) requireStockRetailIssueHistory(stockHistoryAccess(stock), before.id)
     val claim = stock.claim(LocalStockStoreProfile.sourceClaim(request.restorationId)) ?: inconsistentStock()
     localStockCheck(claim.action == RetainedClaimAction.ACQUIRE && claim.ownerId == request.restorationId &&
         stock.observedClaim(claim.key) == null)
+    if (cut != null) {
+        verifyStockRetailReturnCutSelections(stock, request, before)
+        return
+    }
     var selected = 0L
     stock.beforeIssueSlices(before.id) { original ->
         val allocationKey = LocalStockRelationalProfileV2.allocationKey(original.allocation.allocationId)
@@ -235,6 +273,31 @@ internal suspend fun verifyStockRetailReturnIntent(stock: LocalStockRelationalIn
     localStockCheck(selected == request.selections.size.toLong())
 }
 
+/** Settled-writer cut: exactly the selected current slices change, each from its literal BEFORE
+ * already closed by the typed selection; no other slice or allocation of this issue is written. */
+private suspend fun verifyStockRetailReturnCutSelections(stock: LocalStockRelationalInspection,
+    request: LocalStockRetailReturnRestoration, before: LocalStockIssueHeader) {
+    localStockCheck(request.selections.isNotEmpty() &&
+        request.selections.map { it.allocationId }.distinct().size == request.selections.size)
+    for (selection in request.selections) {
+        val allocationKey = LocalStockRelationalProfileV2.allocationKey(selection.allocationId)
+        val key = LocalStockRelationalProfileV2.issueSliceKey(before.id, selection.allocationId)
+        val original = (stock.before(key)?.body as? StockRelationalBody.IssueSlice)?.value ?: inconsistentStock()
+        localStockCheck((stock.before(allocationKey)?.body as? StockRelationalBody.Allocation)?.value ==
+            InventoryAllocationRecord(before.reservationId, original.allocation) && stock.write(allocationKey) == null)
+        requireStockRetailReturnSelection(request, selection, original)
+        localStockCheck((stock.write(key)?.body as? StockRelationalBody.IssueSlice)?.value ==
+            original.copy(restoredQuantity = original.restoredQuantity + selection.quantity))
+        requireStockRetailReturnSliceEffects(stock, request, selection, original)
+    }
+    stock.records { row -> when (val body = row.body) {
+        is StockRelationalBody.IssueSlice -> if (body.value.issueId == before.id)
+            localStockCheck(request.selections.any { it.allocationId == body.value.allocation.allocationId })
+        is StockRelationalBody.Allocation -> localStockCheck(body.value.reservationId != before.reservationId)
+        else -> Unit
+    } }
+}
+
 internal suspend fun verifyStockRetailReturnedSlice(stock: LocalStockRelationalInspection,
     record: StockRelationalRecordV2, slice: InventoryIssueSlice, intent: StockIntentV2Wire.RetailReturn) {
     val before = stock.before(record.key) ?: inconsistentStock()
@@ -245,7 +308,8 @@ internal suspend fun verifyStockRetailReturnedSlice(stock: LocalStockRelationalI
     localStockCheck(record.generation == before.generation.next() &&
         slice == original.copy(restoredQuantity = original.restoredQuantity + selection.quantity) &&
         stock.issue(slice.issueId)?.purpose == ValueIssuePurpose.RETAIL)
-    requireStockRetailSliceHistory(stockHistoryAccess(stock), before)
+    // The settled-writer cut closed this literal BEFORE slice against its exact latest writer.
+    if (stock.settledRetailIssueCut(slice.issueId) == null) requireStockRetailSliceHistory(stockHistoryAccess(stock), before)
     requireStockRetailReturnSliceEffects(stock, request, selection, original)
 }
 
@@ -299,7 +363,12 @@ internal suspend fun verifyStockRetailReturnEvent(stock: LocalStockRelationalIns
     val before = (stock.before(LocalStockRelationalProfileV2.poolKey(event.pool))?.body as? StockRelationalBody.Pool)?.value
         ?: inconsistentStock()
     localStockCheck(event.before == before)
-    requireReceiptPoolBefore(stockHistoryAccess(stock), event.pool, before, before.onHand)
+    val predecessorId = stockIntentId(StockIntentV2Wire.RetailPoolPredecessor(
+        LocalStockRelationalProfileV2.poolKey(event.pool).id, record.key.id))
+    val settledPredecessor = stock.intent(predecessorId) is StockIntentV2Wire.RetailPoolPredecessor
+    // The issue cut is selected only together with the settled pool predecessor.
+    if (stock.settledRetailIssueCut(intent.issueId) != null) localStockCheck(settledPredecessor)
+    if (!settledPredecessor) requireReceiptPoolBefore(stockHistoryAccess(stock), event.pool, before, before.onHand)
     val issued = stock.before(stockValueEventKey(event.pool, intent.issueId))?.body as? StockRelationalBody.ValueEvent ?: inconsistentStock()
     localStockCheck(issued.event == StockValueEventKind.ISSUE && issued.issueId == intent.issueId && issued.sourceId == intent.issueId &&
         event.ordinal > issued.ordinal)
@@ -315,15 +384,20 @@ internal suspend fun verifyStockRetailReturnEvent(stock: LocalStockRelationalIns
         }
     }
     localStockCheck(count > 0 && count == event.sliceCount && quantity == event.quantityDelta && value == event.originalValueDelta)
+    var onHand = stockZeroQuantity(before.onHand)
     stock.range(StockQueryV2.Positions(event.pool.skuId, event.pool.warehouseId)) { row ->
         val position = (row.body as? StockRelationalBody.Position)?.value ?: inconsistentStock()
-        if (position.key.pool == event.pool && position.safety == StockSafety.CLEAR &&
-            position.expiresAtEpochMillis?.let { it <= stock.recordedAt.value.toEpochMilliseconds() } == true) {
-            val expiry = StockIntentV2Wire.Safety(PositionKeyV2Wire.from(position.key), 2)
-            localStockCheck(stock.intent(stockIntentId(expiry)) == expiry &&
-                (stock.write(row.key)?.body as? StockRelationalBody.Position)?.value?.safety == StockSafety.EXPIRED)
+        if (position.key.pool == event.pool) {
+            if (settledPredecessor) onHand += position.onHand
+            if (position.safety == StockSafety.CLEAR &&
+                position.expiresAtEpochMillis?.let { it <= stock.recordedAt.value.toEpochMilliseconds() } == true) {
+                val expiry = StockIntentV2Wire.Safety(PositionKeyV2Wire.from(position.key), 2)
+                localStockCheck(stock.intent(stockIntentId(expiry)) == expiry &&
+                    (stock.write(row.key)?.body as? StockRelationalBody.Position)?.value?.safety == StockSafety.EXPIRED)
+            }
         }
     }
+    if (settledPredecessor) localStockCheck(onHand == before.onHand, LocalStockFailure.STORAGE_INCONSISTENT)
 }
 
 internal suspend fun verifyStockRetailReturnValueSlice(stock: LocalStockRelationalInspection,

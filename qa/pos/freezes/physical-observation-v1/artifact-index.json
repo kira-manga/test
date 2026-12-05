@@ -1,0 +1,99 @@
+{
+  "schema_version": "1",
+  "design_version": "physical-observation-v1",
+  "design_status": "NOT FROZEN",
+  "execution_status": "UNEXECUTED",
+  "designer": "/root/qa_physical_design",
+  "created_date_utc": "2026-10-24",
+  "index_role": "DRAFT CONTENT INDEX ONLY; NOT A FREEZE, APPROVAL OR POS EXECUTION RESULT",
+  "directory": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/physical-observation-v1",
+  "hash_algorithm": "SHA-256",
+  "hash_scope": "Exact complete file bytes",
+  "indexed_artifact_count": 12,
+  "total_document_count_including_index": 13,
+  "files": [
+    {
+      "path": "AUTHORING-REVIEW.md",
+      "bytes": 4417,
+      "sha256": "867a0fc65beb03b895fc52ba23ba11d3c2a03eab1ba8bc7ca36b4fd1357e371e"
+    },
+    {
+      "path": "CLARIFICATIONS.md",
+      "bytes": 4373,
+      "sha256": "0753484938de68018d7ef19501f3159651617d5940d25c8be5e99ed814568463"
+    },
+    {
+      "path": "GATES-AND-DEFERRALS.md",
+      "bytes": 6796,
+      "sha256": "43bf0acc4aabf7a54f5bdfda3864bf04f8d0f3af7cab7e259a847dc3db32ec3c"
+    },
+    {
+      "path": "OWNER-MANUAL-CHECKLIST.md",
+      "bytes": 3762,
+      "sha256": "084af269d360bf4ff884a12d926fe540c142fe04ab48beff569928828ccf39d2"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6452,
+      "sha256": "512fa9a4e479d8211a59fbc83f0026f070ef1e558dfa40cc4d6b277ed7f9ec5a"
+    },
+    {
+      "path": "cases.json",
+      "bytes": 398667,
+      "sha256": "3ddafc9060fdf073342e53ce7043c69187c71a3ddbc3aa954a8e9c4ce85e5bb3"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 43859,
+      "sha256": "6800d7d3deb618501acaee27bd16fa9c41aea3f509b6f9dec3bd2e0c372d332c"
+    },
+    {
+      "path": "gate-coverage.json",
+      "bytes": 66172,
+      "sha256": "438ddbc7ec7a741d83d51092f681644b02e645acc1b2e8faa5ec83763347d9e3"
+    },
+    {
+      "path": "oracles.json",
+      "bytes": 14580,
+      "sha256": "5edfb3cd768ebaf35981c79bbbc4b979bf32c23a58f0916dbee95af153057121"
+    },
+    {
+      "path": "scenario-coverage.json",
+      "bytes": 168965,
+      "sha256": "73cf3e4e0d8d5e7246e405ec7bf97efa12157e15d7328f0fe9a0a9888d2beb8c"
+    },
+    {
+      "path": "sources.json",
+      "bytes": 18082,
+      "sha256": "6087997e54f14c9645ab7cea402a34279fd6f7dcaa9c321cab06b7b5840edab6"
+    },
+    {
+      "path": "variants.json",
+      "bytes": 28573,
+      "sha256": "ad915b3e04a4bb7dbf1cc15c9dd87e87a5434d5ccb59a695e579e329fb248f98"
+    }
+  ],
+  "self_exclusion": {
+    "path": "artifact-index.json",
+    "reason": "A self-containing content digest would be recursive. Lead freeze must separately hash/version the entire package including this index."
+  },
+  "design_counts": {
+    "cases": 71,
+    "assertions": 285,
+    "ordered_steps": 284,
+    "original_scenarios": 141,
+    "scenarios_with_designed_contributions": 111,
+    "original_q_gates": 79,
+    "gates_referenced": 52,
+    "ordered_core_platform_pairs": 25
+  },
+  "provenance": "sources.json records exact permitted input paths/hashes, authoring readback paths and instruction-enforced isolation.",
+  "authoring_review": "AUTHORING-REVIEW.md records document-only reference/hash/arithmetic checks and their limits. No application, harness, build, dependency, Git or network execution occurred.",
+  "freeze_responsibility": "Lead only. Preserve this draft and earlier versions; changes after freeze require a new independently designed version.",
+  "remaining_prerequisites": [
+    "Owner policy choices AMB-01–06 where applicable",
+    "Named devices, OS, drivers, peripherals, public limits and resource budgets",
+    "Actual production-path executor mappings and independent runtime evidence",
+    "Lead versioned freeze before execution; owner hands-on local approval before central work"
+  ]
+}

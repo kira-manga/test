@@ -1,0 +1,25 @@
+{
+  "central_implementation_and_verification": "HELD",
+  "exact_live_source_stable": true,
+  "historical_v3_unchanged": true,
+  "independent_metadata_review": "PENDING",
+  "inventory": {
+    "assertions": 2343,
+    "cases": 645,
+    "suites": 6
+  },
+  "new_case_or_assertion_passes": 0,
+  "new_execution": false,
+  "original": {
+    "features": 105,
+    "gates": 79,
+    "profiles": 30,
+    "scenarios": 141
+  },
+  "physical_direct_case_anchors": 596,
+  "physical_freeze_unchanged": true,
+  "proposer": "/root",
+  "source": "4add67deee1863777d8297ed2db66ba0d4414dc2a65fc8b6f5445111e34b3ff4",
+  "test_expectations_authored_or_changed": false,
+  "utc": "2026-10-24T22:34:22.030102+00:00"
+}

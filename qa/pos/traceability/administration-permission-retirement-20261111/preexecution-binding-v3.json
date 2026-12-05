@@ -1,0 +1,18 @@
+{
+  "frozen_design": "session-terminal-cleanup-v1",
+  "cases": [
+    "STC-S10",
+    "STC-S19"
+  ],
+  "scope": "Six implementer L1 presentation/original-recovery slices using existing STC-S10/S19 invariants and controlled session/directory/journal DATA. Four corrected baseline slices retained; two additional permission-boundary continuation slices. No genuine Master/Room/native authorization, effects, or complete frozen-case qualification.",
+  "sha256": {
+    "qa/pos/freezes/session-terminal-cleanup-v1/README.md": "0ae6d0344554a0cf1b81a3d0770be8e5deec8e633434371104d5de5cd1b53d02",
+    "qa/pos/freezes/session-terminal-cleanup-v1/cases.md": "0518f113ba660b3de29bfa9ffb5145028d00b3506da85d481f50d153ee881d7a",
+    "qa/pos/freezes/session-terminal-cleanup-v1/fixtures.json": "086206862cdcf58d2a42ea2cf7619ba9f0ce3154e2263ead2e51523f93d49768",
+    "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/independent/sessionterminalcleanupv1/AdministrationPermissionLossFrozenSlicesTest.kt": "a749cb9dbc0701a6c639247073f85bb66eceef5684ce2df519fd33f97e971f66"
+  },
+  "production_source_sha256": {
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalAdministrationController.kt": "afcff83161bf3056a2be87c91875cd536ab6d74bbe8c465b70599ac0e0f274d0",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalAdministrationScreen.kt": "138a41c4fef81abbc55b220a72c7349d1bde6563177daec821de9ceaddc7653c"
+  }
+}

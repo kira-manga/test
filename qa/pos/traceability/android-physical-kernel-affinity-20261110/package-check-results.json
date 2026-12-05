@@ -1,0 +1,15 @@
+{
+  "source_revision": "b02cea7a8c69b471594370d60734642d9a44b878",
+  "working_tree_dirty": false,
+  "result": "PASS_PHYSICAL_KERNEL_AFFINITY_PAIR_PACKAGING_LINT_AND_SIGNING_ONLY",
+  "commands": [
+    ":apps:android:assembleLocalTesting (including fatal lint)",
+    ":apps:android-runtime-tests:assembleLocalTesting"
+  ],
+  "successful_builds": 2,
+  "task_summaries": [
+    "372 actionable tasks: 34 executed, 338 up-to-date",
+    "263 actionable tasks: 24 executed, 2 from cache, 237 up-to-date"
+  ],
+  "limits": "Exact original endpoint and kernel binding ownership replaces a comparison of independently generated Android service and kernel lifetime IDs. No identity/custody/employee/native check, frozen executor or original unsplit shared30000-ms native work budget changes. Packaging alone establishes no native execution, independent review or owner acceptance."
+}

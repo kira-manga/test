@@ -1,0 +1,440 @@
+{
+  "scope": "Bounded shared opening supplier-debt documentary intake, refusal-history source integration and controlled codec/workflow verification",
+  "tested_source": "Production, harness and configuration in the commit introducing this record, based on f6b901f189e86e11d9d283ece10376061f14ab0b; no relevant inputs changed during the corresponding execution.",
+  "toolchain": {
+    "jdk": "21",
+    "kotlin": "2.4.21",
+    "android_gradle_plugin": "9.3.1",
+    "android_compile_sdk": 37,
+    "p2pkit": "official 0.8.0-rc8"
+  },
+  "review": "Core/store and shared UI source reviewed; frozen test inputs and executable bindings reviewed separately from independent case design. Display, follow-up, cursor, confirmation and scope corrections accepted.",
+  "attempts": [
+    {
+      "scope": "initial affected production compilation",
+      "result": "FAIL",
+      "error": "Cross-module public nullable nextAfter smart cast in opening workflow; corrected by stable local binding without changing semantics. Core/catalog/UI JVM source compilation executed before failure. No test result from this attempt."
+    },
+    {
+      "scope": "corrected catalog/gateway focused tests plus database JVM tests",
+      "result": "FAIL_OVERALL_WITH_PASSING_FOCUSED_TASKS",
+      "executed_passes": 30,
+      "error": "Existing RoomPersistentThrottleStoreTest calls removed transaction API; database JVM test compilation failed, so database JVM tests and later platform tasks were NOT_RUN. Known #58 fixture/source mismatch unchanged."
+    },
+    {
+      "scope": "separate database common Android-host regressions, shared UI and Android/Desktop compatibility",
+      "result": "PASS",
+      "executed_regressions": 178,
+      "compilation": [
+        "core/database Android",
+        "catalog-store Android",
+        "app-gateway Android",
+        "ui/app Android",
+        "Android localTesting entry",
+        "Desktop entry"
+      ]
+    }
+  ],
+  "new_methods_passed": 17,
+  "unchanged_regression_methods_passed": 191,
+  "executed_task_counts": [
+    {
+      "module": "catalog-codec",
+      "class": "OpeningSupplierDocumentaryBoundaryCodecSlicesTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "catalog-codec",
+      "class": "OpeningSupplierObligationFrozenCodecSlicesTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "gateway",
+      "class": "OpeningSupplierDocumentaryBoundaryUiSlicesTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "gateway",
+      "class": "OpeningSupplierObligationFrozenUiSlicesTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "gateway",
+      "class": "SessionGatewayFrozenNoAccessSlicesTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "gateway",
+      "class": "SessionGatewayFrozenPolicySlicesTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "gateway",
+      "class": "SessionGatewayFrozenSlicesTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "database-common-on-android-host",
+      "class": "LocalAccessBearerSyntaxTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "database-common-on-android-host",
+      "class": "LocalAccessIssuanceCodecTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 20,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "database-common-on-android-host",
+      "class": "ProtectedLocalSecurityCodecTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 56,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "database-common-on-android-host",
+      "class": "RetainedCommandCodecTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 28,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "shared-ui",
+      "class": "AccessibilityInputUiTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "shared-ui",
+      "class": "FoodSourceContinuityControllerTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "shared-ui",
+      "class": "FulfillmentHandoverRecoveryFrozenV2Test",
+      "result": "PASS",
+      "counts": {
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "shared-ui",
+      "class": "NativeShellUiTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "shared-ui",
+      "class": "TrainingAndLocaleTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "shared-ui",
+      "class": "UkkeraRuntimeTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "shared-ui",
+      "class": "RouteRestorationRuntimeFrozenSlicesTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "shared-ui",
+      "class": "SessionRenderedFrozenNoAccessSliceTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "shared-ui",
+      "class": "SessionRuntimeFrozenNoAccessSlicesTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "shared-ui",
+      "class": "FrozenOriginalPaymentRecoverySliceTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "shared-ui",
+      "class": "SessionRuntimeFrozenPolicySlicesTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "shared-ui",
+      "class": "SessionSensitivePresentationFrozenSlicesTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "module": "shared-ui",
+      "class": "AppNavigatorTest",
+      "result": "PASS",
+      "counts": {
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  ],
+  "new_method_results": [
+    {
+      "class": "OpeningSupplierDocumentaryBoundaryCodecSlicesTest",
+      "method": "osdBnd04And05EmptyAnd4097ByteOriginalsCannotBecomeNormalizedRequests",
+      "result": "PASS",
+      "layer": "production-codec-only",
+      "whole_case_result": "NOT_RUN"
+    },
+    {
+      "class": "OpeningSupplierDocumentaryBoundaryCodecSlicesTest",
+      "method": "osdBnd04ExactMalformedUtf8CandidatesAreNotReplacementDecodedByRequestIntake",
+      "result": "PASS",
+      "layer": "production-codec-only",
+      "whole_case_result": "NOT_RUN"
+    },
+    {
+      "class": "OpeningSupplierDocumentaryBoundaryCodecSlicesTest",
+      "method": "osdBnd01And02And03AcceptedBoundaryOriginalsNormalizeWithoutByteChanges",
+      "result": "PASS",
+      "layer": "production-codec-only",
+      "whole_case_result": "NOT_RUN"
+    },
+    {
+      "class": "OpeningSupplierObligationFrozenCodecSlicesTest",
+      "method": "odi001And002And016And017ExactDocumentaryOriginalsSurviveRequestWire",
+      "result": "PASS",
+      "layer": "production-codec-only",
+      "whole_case_result": "NOT_RUN"
+    },
+    {
+      "class": "OpeningSupplierObligationFrozenCodecSlicesTest",
+      "method": "odi016MissingOrMalformedDocumentaryOriginalCannotNormalize",
+      "result": "PASS",
+      "layer": "production-codec-only",
+      "whole_case_result": "NOT_RUN"
+    },
+    {
+      "class": "OpeningSupplierObligationFrozenCodecSlicesTest",
+      "method": "odi003And017ReadWireKeepsOriginalEvidenceAndIndependentIntegerTotals",
+      "result": "PASS",
+      "layer": "production-codec-only",
+      "whole_case_result": "NOT_RUN"
+    },
+    {
+      "class": "OpeningSupplierObligationFrozenCodecSlicesTest",
+      "method": "odi016AmbiguousDuplicateAndTruncatedOrOversizedWireCannotNormalize",
+      "result": "PASS",
+      "layer": "production-codec-only",
+      "whole_case_result": "NOT_RUN"
+    },
+    {
+      "class": "OpeningSupplierObligationFrozenCodecSlicesTest",
+      "method": "odi006BuilderKeepsOriginalOperationAndDistinguishesChangedAmount",
+      "result": "PASS",
+      "layer": "production-codec-only",
+      "whole_case_result": "NOT_RUN"
+    },
+    {
+      "class": "OpeningSupplierObligationFrozenCodecSlicesTest",
+      "method": "odi016And017FrozenInvalidMinorTokensCannotNormalize",
+      "result": "PASS",
+      "layer": "production-codec-only",
+      "whole_case_result": "NOT_RUN"
+    },
+    {
+      "class": "OpeningSupplierDocumentaryBoundaryUiSlicesTest",
+      "method": "osdBnd01MaximumAsciiStagePendingAndSuppliedReadKeepExactOriginal",
+      "result": "PASS",
+      "layer": "controlled-gateway-controller-only",
+      "whole_case_result": "NOT_RUN"
+    },
+    {
+      "class": "OpeningSupplierDocumentaryBoundaryUiSlicesTest",
+      "method": "osdBnd03WhitespaceStagePendingAndSuppliedReadKeepEveryOriginalByte",
+      "result": "PASS",
+      "layer": "controlled-gateway-controller-only",
+      "whole_case_result": "NOT_RUN"
+    },
+    {
+      "class": "OpeningSupplierDocumentaryBoundaryUiSlicesTest",
+      "method": "osdBnd01OneByteStagePendingAndSuppliedReadKeepExactOriginal",
+      "result": "PASS",
+      "layer": "controlled-gateway-controller-only",
+      "whole_case_result": "NOT_RUN"
+    },
+    {
+      "class": "OpeningSupplierDocumentaryBoundaryUiSlicesTest",
+      "method": "osdBnd02MaximumUnicodeStagePendingAndSuppliedReadKeepEveryScalar",
+      "result": "PASS",
+      "layer": "controlled-gateway-controller-only",
+      "whole_case_result": "NOT_RUN"
+    },
+    {
+      "class": "OpeningSupplierObligationFrozenUiSlicesTest",
+      "method": "odi019And022ChangedOpeningDraftRequiresNewReviewAndPreservesExactDocument",
+      "result": "PASS",
+      "layer": "controlled-gateway-controller-only",
+      "whole_case_result": "NOT_RUN"
+    },
+    {
+      "class": "OpeningSupplierObligationFrozenUiSlicesTest",
+      "method": "odi019MatchingRecordedAcknowledgementFollowsOnlyOriginalOpeningDocument",
+      "result": "PASS",
+      "layer": "controlled-gateway-controller-only",
+      "whole_case_result": "NOT_RUN"
+    },
+    {
+      "class": "OpeningSupplierObligationFrozenUiSlicesTest",
+      "method": "odi003And022NoFinancialReadExposesNoOpeningDocumentAndAuthorizedProjectionRetainsExactA",
+      "result": "PASS",
+      "layer": "controlled-gateway-controller-only",
+      "whole_case_result": "NOT_RUN"
+    },
+    {
+      "class": "OpeningSupplierObligationFrozenUiSlicesTest",
+      "method": "odi019StagedAndUncertainRecoveryKeepSameOriginalBodyAndIdentity",
+      "result": "PASS",
+      "layer": "controlled-gateway-controller-only",
+      "whole_case_result": "NOT_RUN"
+    }
+  ],
+  "whole_case_results": {
+    "ODI": "all 22 NOT_RUN",
+    "ODA": "all 10 NOT_RUN; central portions DEFERRED_CENTRAL",
+    "OSD-BND": "all six cases / 20 complete variants NOT_RUN"
+  },
+  "limitations": [
+    "Controlled replies and a memory-only journal do not establish genuine Master authorization, persistence, native history or admitted RPC.",
+    "No production positive A/B/C posting, ledger zero-effects, duplicate/concurrent/revocation/restart/restore or installed language/platform behavior executed.",
+    "Database JVM regression execution blocked by known obsolete fixture; not counted as passing.",
+    "Native Android installation/instrumentation and Apple/Windows native execution NOT_RUN.",
+    "Official P2pKit callback-provenance host/client composition incomplete; upstream #531 open.",
+    "No Feature closure or current owner-ready build. Central implementation and verification held."
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "version": "kitchen-station-hint-coordinates-v1",
+  "status": "FROZEN_NOT_RUN",
+  "scope": "Additive constructor-only representations for the unchanged standalone station hint matrix; no new test cases, operations or expected outcomes.",
+  "retainedFreeze": {
+    "path": "qa/pos/freezes/kitchen-station-hints-v1/FREEZE.json",
+    "sha256": "36596512a56a219e13eda34d35a796211467bc10a97fdaf4eef968a181c499a4"
+  },
+  "files": [
+    {
+      "path": "MATRIX-FIXTURE-BINDING.v0.3.1.md",
+      "bytes": 3167,
+      "sha256": "4a661c010dd9cd8425e9687a2c7398138eb480649334a27f2ceace3282aa0e2d"
+    },
+    {
+      "path": "MATRIX-FIXTURE-BINDING.v0.3.1.json",
+      "bytes": 9471,
+      "sha256": "65d0977a7d8db75b3eeef651c0c7bb093a0f9ab2a16c689cee717a4d3de3b753"
+    },
+    {
+      "path": "MATRIX-FIXTURE-BINDING-MANIFEST.v0.3.1.json",
+      "bytes": 2192,
+      "sha256": "80ded7719033c1bc489535bbb0850289a2c9e27d8f2a392dd2570cdc10d869cb"
+    }
+  ],
+  "executionPolicy": "The copied candidate annotations are preserved unchanged. This additive freeze permits only bounded constructor/input wiring. It does not establish business UOM, actual clock/expiry, authentication, admission, persistence or RPC semantics. Existing case inputs and all expected outcomes remain unchanged.",
+  "newCases": 0,
+  "changedExpectedOutcomes": 0,
+  "newOperations": 0
+}

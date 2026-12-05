@@ -1,0 +1,46 @@
+{
+  "parent_design_id": "foundation-installed-application-identity-compatibility-errata-v1",
+  "parent_manifest_sha256": "cc19e6a96574e9d82263d9cec92c469442020e9e54445f58bc9d35af4a6f594b",
+  "files": [
+    {
+      "path": "CASES.md",
+      "bytes": 14783,
+      "sha256": "e00abd67dba1678546c6e449262e743ec7e032122d013e6425c605c26af909d9"
+    },
+    {
+      "path": "ERRATUM.md",
+      "bytes": 24822,
+      "sha256": "d8a9c7015bf6fca859e8256690a3b257ec35d55d5ab219ceccfa53e9be4eff05"
+    },
+    {
+      "path": "README.md",
+      "bytes": 8784,
+      "sha256": "c83d8be054fac37fe945c5f947852fd114f50ea2c6681bd8951847aa406ce80b"
+    },
+    {
+      "path": "STATIC-CHECKS.md",
+      "bytes": 4709,
+      "sha256": "cacdf749ff76ebb018d7114293ba086a583ad0765b67874ad62035ef250f5bb7"
+    },
+    {
+      "path": "manifest.json",
+      "bytes": 10725,
+      "sha256": "cc19e6a96574e9d82263d9cec92c469442020e9e54445f58bc9d35af4a6f594b"
+    },
+    {
+      "path": "manifest.sha256",
+      "bytes": 80,
+      "sha256": "29b125fb0a7037eab9c74f007d79caa34826f6c2d6130247160a3850f3c05a27"
+    },
+    {
+      "path": "validate.py",
+      "bytes": 60121,
+      "sha256": "c34c94dde85ec98d5e00d0a98f5b6e0cfdc2742ea2e929add83b67cab1742ef6"
+    },
+    {
+      "path": "vectors.json",
+      "bytes": 121052,
+      "sha256": "0f8808270691cf8269f361c9f8260d67e0d62452c35fa0cf8a6af5f9db81d58f"
+    }
+  ]
+}

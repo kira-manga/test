@@ -28,6 +28,12 @@ internal interface SelfOwnedCompanyNativeKeysV2 : SelfOwnedProvisionerNativeKeys
      */
     fun signRootEndorsement(message: ByteArray): ByteArray = selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
     /**
+     * Original ROOT key P-256 signature (64-byte r||s) over exactly one canonical
+     * [LocalInterBranchRouteCodecV1.signingMessage] connecting two enrolled branches of this company.
+     */
+    fun signInterBranchRouteAuthorization(message: ByteArray): ByteArray =
+        selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
+    /**
      * INSTALLATION head key signature (64-byte r||s) over exactly one HUMAN original-installation
      * approval frame whose signer is this company's INSTALLATION key. The caller re-checks its
      * retained claim and head approval before and after; the platform verifies before returning.
@@ -278,7 +284,7 @@ internal object SelfOwnedCompanyAuthorityV2 {
     private fun requireSerialCustodyOrigin(custody: NativeCompanySerialAuthorityCustodyV1,
         state: LocalCompanyAuthorityStateV2, company: LocalCompanyAuthorityBootstrapV2, keys: SelfOwnedCompanyNativeKeysV2) {
         val origin = custody.authority.origin
-        val allocation = state.original.allocations.singleOrNull() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        val allocation = state.original.allocations.singleOrNull { it.body.serial == 1L } ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         val coordinates = allocation.body.coordinates
         known(origin.company == CompanyScope(company.original.organizationId, company.original.companyId) &&
             origin.foundingActionId == company.original.actionId && origin.rootId == company.original.rootId &&

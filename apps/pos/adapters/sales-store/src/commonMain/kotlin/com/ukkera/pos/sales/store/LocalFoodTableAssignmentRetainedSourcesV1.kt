@@ -90,7 +90,7 @@ private suspend fun foodTableAssignmentRejectedFoodOriginal(view: FoodReadView,
         val identity = original.identity
         check(identity.scope == consumer.scope && identity.assignmentId == consumer.assignmentId &&
             identity.authorityEpoch == consumer.authorityEpoch && identity.sequence < consumer.sequence &&
-            identity.producer.operationId != consumer.operationId && identity.producer.command == StockStreamingCommandsV2.FOOD)
+            identity.producer.operationId != consumer.operationId && identity.producer.command in StockStreamingCommandsV2.foodWriters)
         val completed = view.foodStockProducer(identity.producer.operationId)
         check(original.identity == completed.identity && original.journalHash == completed.journalHash &&
             original.normalized == completed.normalized && original.result == completed.result)

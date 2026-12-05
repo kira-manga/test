@@ -1,0 +1,1544 @@
+{
+  "design": "retail-customer-receipt-batch-editor",
+  "designVersion": "1.1",
+  "state": "READY_FOR_REVIEW",
+  "testedRevision": null,
+  "executionSummary": {
+    "totalCases": 24,
+    "passed": 0,
+    "failed": 0,
+    "notRun": 24,
+    "concreteBindingStatus": "UNBOUND"
+  },
+  "cases": [
+    {
+      "id": "RCBE-001",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-001/ORDER-KG-FIRST",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-001/ORDER-UNIT-FIRST",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-002",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-002/N1-PROTECTED-LOCAL",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-002/N2-PROTECTED-LOCAL",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-002/N1-ADMITTED-RPC",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-002/N2-ADMITTED-RPC",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-002/PROTECTED-EVENT-QUANTITIES",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-003",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-003/MISSING-SALE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-003/BLANK-SALE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-003/MISSING-REVISION",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-003/BLANK-REVISION",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-003/MISSING-TIME",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-003/BLANK-TIME",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-003/MISSING-ZONE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-003/BLANK-ZONE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-003/REVISION-MALFORMED",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-003/REVISION-NEGATIVE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-003/REVISION-OVERFLOW",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-003/EXTRA-ROOT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-003/FORGED-ACTOR",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-003/FORGED-PRODUCER",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-003/FORGED-POLICY",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-003/MIXED-SINGLE-BATCH",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-003/SALE-REFERENCE-MISMATCH",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-004",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-004/MISSING-LINES",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-004/NONLIST-LINES",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-004/EMPTY-LINES",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-004/MISSING-ID",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-004/BLANK-ID",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-004/MISSING-UNIT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-004/BLANK-UNIT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-004/MISSING-SCALE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-004/BLANK-SCALE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-004/MISSING-QUANTITY",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-004/BLANK-QUANTITY",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-004/EXTRA-LINE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-004/UNKNOWN-ID",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-004/DUPLICATE-EQUAL",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-004/DUPLICATE-UNEQUAL",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-004/UNIT-MISMATCH",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-004/SCALE-MISMATCH",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-005",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-005/Q-UNIT-LAST",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-005/Q-UNIT-OVER",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-005/Q-KG-LAST",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-005/Q-KG-OVER",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-005/Q-ZERO",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-005/Q-NEGATIVE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-005/Q-FRACTIONAL-UNIT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-005/Q-PRECISION",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-005/Q-NAN",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-005/Q-INFINITY",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-005/Q-EXPONENT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-005/Q-OVERFLOW",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-005/Q-BLANK",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-006",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-006/ONE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-006/THIRTY-TWO",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-006/THIRTY-THREE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-006/ZERO",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-006/DUPLICATE-IN-THIRTY-TWO",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-007",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-007/TIME-BLANK",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-007/TIME-MALFORMED",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-007/ZONE-BLANK",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-007/ZONE-UNCONFIRMED",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-007/ZONE-UTC",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-007/ZONE-OTHER",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-007/AT-FINALIZE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-007/BEFORE-FINALIZE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-007/AT-COMMIT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-007/AFTER-COMMIT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-007/DELAY-CLOCK-ZONE-CHANGE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-008",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-008/PROVED-NOT-RECORDED",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-008/ORIGINAL-MISSING",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-008/ORIGINAL-CORRUPT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-008/ORIGINAL-PARTIAL",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-008/ORIGINAL-UNSUPPORTED",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-008/UNPAID",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-008/WRONG-BRANCH",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-008/ORPHAN-HEAD",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-008/ORPHAN-EVENT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-008/INCONSISTENT-HEAD",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-009",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-009/STALE-OPEN",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-009/STALE-STAGE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-009/FRESH-READ-FAILED",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-009/ORIGINAL-MISSING",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-009/FRESH-UNIT-CHANGED",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-009/FRESH-SCALE-CHANGED",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-010",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-010/PAGE-ONE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-010/PAGE-TWO",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-010/PAGE-THREE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-010/ROW-REMOVE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-010/FULLY-OBSERVED-PAGE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-011",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-011/EVENTS-63",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-011/EVENTS-64",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-011/NO-COMMAND-HINT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-011/NO-CURRENT-OWNER-HINT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-012",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-012/RETURNS-DOCUMENTARY",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-012/ORDERS-RECORD",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-012/CHECKOUT-RECORD",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-012/DENIED-RECORD-LOOKUP-ALLOWED",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-012/EXPLICIT-EVENT-PURPOSE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-013",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-013/SINGLE-V1",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-013/BATCH-V2-COMMAND-V1",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-013/SINGLE-WITH-LINES",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-013/BATCH-WITH-SINGLE-ROOT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-014",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-014/MATCHING-COMMITTED",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-014/NONCOMMITTED",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-014/UNKNOWN",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-014/MISSING",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-014/WRONG-CODE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-014/WRONG-SALE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-014/WRONG-OPERATION",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-014/WRONG-REVISION",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-014/WRONG-TIME",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-014/WRONG-ZONE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-014/ENVELOPE-PAYLOAD-CONFLICT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-014/ENGLISH",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-014/ARABIC",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-015",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-015/LOST-REPLY",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-015/CANCELLED-RESPONSE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-015/RECONNECT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-015/BACK",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-015/ACCOUNT-SWITCH",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-015/CURRENT-DENIAL",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-016",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-016/BEFORE-JOURNAL-SAVE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-016/AFTER-SAVE-BEFORE-SUBMIT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-016/BEFORE-MASTER-COMMIT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-016/AFTER-COMMIT-BEFORE-REPLY",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-016/MULTIPLE-RETRIES",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-016/OUTBOX-RETRY",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-016/REUSE-ID-CHANGED-QUANTITY",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-016/REUSE-ID-CHANGED-TIME",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-016/REUSE-ID-CHANGED-ACTOR",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-016/RECOVER-AFTER-LATER-EVENT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-017",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-017/KG-EXCEEDED",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-017/UNIT-MISMATCH",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-017/SCALE-MISMATCH",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-017/UNKNOWN-ID",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-017/DUPLICATE-ID",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-017/NONCANONICAL-COMMAND-ORDER",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-018",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-018/CAS-TWO-OPERATIONS",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-018/CAP-63-RACE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-018/ALREADY-CAP-64",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-019",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-019/OWN-RECORD",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-019/OTHER-NO-ANY-OWNER",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-019/OTHER-ANY-OWNER",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-019/PAYMENT-ONLY",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-019/HANDOFF-ONLY",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-019/LOOKUP-ONLY",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-019/SESSION-REVOKED",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-019/SESSION-EXPIRED",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-019/ACCOUNT-DISABLED",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-019/DEVICE-UNADMITTED",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-019/DEVICE-RETIRED",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-019/POLICY-DENY",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-019/REVOCATION-COMMIT-RACE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-019/RECOVERY-CURRENT-DENIAL",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-020",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-020/PARTITION-BEFORE-SUBMIT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-020/PARTITION-AFTER-UNCERTAIN-SUBMIT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-020/RECONNECT-ORIGINAL",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-020/N2-ONE-DEVICE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-021",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-021/ORIGINALS-256",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-021/ORIGINALS-257",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-021/REQUEST-8192",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-021/REQUEST-8193",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-021/AGGREGATE-65536",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-021/AGGREGATE-65537",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-022",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-022/COHERENT-LOCAL-BACKUP",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-022/PENDING-JOURNAL-CUT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-022/INCOMPLETE-CUT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-022/WRONG-BRANCH",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-022/CORRUPT-BACKUP",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-022/REPEATED-RECOVERY",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-023",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-023/ANDROID",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-023/WINDOWS",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-023/MACOS",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-023/IPHONE",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-023/IPAD",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-023/ENGLISH",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-023/ARABIC",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-023/LIFECYCLE-ACCOUNT-NAVIGATION",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-023/AVAILABLE-ASSISTIVE-INPUT",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "RCBE-024",
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND",
+      "testedRevision": null,
+      "observed": null,
+      "evidence": [],
+      "variants": [
+        {
+          "id": "RCBE-024/PARTIAL-ENTITLEMENT-CONSUMPTION",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-024/DOCUMENTARY-READ",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        },
+        {
+          "id": "RCBE-024/ORIGINAL-RECOVERY",
+          "status": "NOT_RUN",
+          "bindingStatus": "UNBOUND",
+          "observed": null,
+          "evidence": []
+        }
+      ]
+    }
+  ],
+  "supersedesDesignVersion": 1
+}

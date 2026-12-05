@@ -1,0 +1,45 @@
+# Declared business RPC procedures
+
+Source-parsed literal procedures joined to the client profile switch and Host registration call sites. No Host/Client or procedure was invoked.
+
+| Profile | Operation | Procedure | Declaration |
+|---|---|---|---|
+| `CUSTOMER_RECEIPTS` | `READ` | `pos.customer-receipt.read/v1` | [LocalMasterCustomerReceiptRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L392) |
+| `CUSTOMER_RECEIPTS` | `EXECUTE` | `pos.customer-receipt.execute/v1` | [LocalMasterCustomerReceiptRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L404) |
+| `CUSTOMER_RECEIPTS` | `LOOKUP` | `pos.customer-receipt.lookup/v1` | [LocalMasterCustomerReceiptRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L416) |
+| `FOOD_CASH_FINANCIAL` | `READ` | `pos.food-cash-financial.read/v1` | [LocalMasterFoodCashFinancialRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterFoodCashFinancialRpcProtocolV1.kt#L8) |
+| `FOOD_CASH_FINANCIAL` | `EXECUTE` | `pos.food-cash-financial.execute/v1` | [LocalMasterFoodCashFinancialRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterFoodCashFinancialRpcProtocolV1.kt#L20) |
+| `FOOD_CASH_FINANCIAL` | `LOOKUP` | `pos.food-cash-financial.lookup/v1` | [LocalMasterFoodCashFinancialRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterFoodCashFinancialRpcProtocolV1.kt#L32) |
+| `FOOD_CHECKS` | `READ` | `pos.food-check.read/v1` | [LocalMasterFoodCheckRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L431) |
+| `FOOD_CHECKS` | `EXECUTE` | `pos.food-check.execute/v1` | [LocalMasterFoodCheckRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L443) |
+| `FOOD_CHECKS` | `LOOKUP` | `pos.food-check.lookup/v1` | [LocalMasterFoodCheckRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L455) |
+| `FOOD_TABLE_ASSIGNMENTS` | `READ` | `pos.food-table-assignment.read/v1` | [LocalMasterFoodTableAssignmentRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L470) |
+| `FOOD_TABLE_ASSIGNMENTS` | `EXECUTE` | `pos.food-table-assignment.execute/v1` | [LocalMasterFoodTableAssignmentRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L482) |
+| `FOOD_TABLE_ASSIGNMENTS` | `LOOKUP` | `pos.food-table-assignment.lookup/v1` | [LocalMasterFoodTableAssignmentRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L494) |
+| `INVOICE_CAPTURE` | `READ` | `pos.invoice-capture.read/v1` | [LocalMasterInvoiceCaptureRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L119) |
+| `INVOICE_CAPTURE` | `EXECUTE` | `pos.invoice-capture.execute/v1` | [LocalMasterInvoiceCaptureRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L131) |
+| `INVOICE_CAPTURE` | `LOOKUP` | `pos.invoice-capture.lookup/v1` | [LocalMasterInvoiceCaptureRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L143) |
+| `INVOICE_MATCHING` | `READ` | `pos.invoice-matching.read/v1` | [LocalMasterInvoiceMatchingRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterInvoiceMatchingRpcProtocolV1.kt#L8) |
+| `INVOICE_MATCHING` | `EXECUTE` | `pos.invoice-matching.execute/v1` | [LocalMasterInvoiceMatchingRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterInvoiceMatchingRpcProtocolV1.kt#L20) |
+| `INVOICE_MATCHING` | `LOOKUP` | `pos.invoice-matching.lookup/v1` | [LocalMasterInvoiceMatchingRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterInvoiceMatchingRpcProtocolV1.kt#L32) |
+| `KITCHEN` | `READ` | `pos.kitchen.read/v1` | [LocalMasterKitchenRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L275) |
+| `KITCHEN` | `EXECUTE` | `pos.kitchen.execute/v1` | [LocalMasterKitchenRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L287) |
+| `KITCHEN` | `LOOKUP` | `pos.kitchen.lookup/v1` | [LocalMasterKitchenRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L299) |
+| `PAYMENT_CORRECTIONS` | `READ` | `pos.payment-correction.read/v1` | [LocalMasterPaymentCorrectionRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L353) |
+| `PAYMENT_CORRECTIONS` | `EXECUTE` | `pos.payment-correction.execute/v1` | [LocalMasterPaymentCorrectionRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L365) |
+| `PAYMENT_CORRECTIONS` | `LOOKUP` | `pos.payment-correction.lookup/v1` | [LocalMasterPaymentCorrectionRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L377) |
+| `REPORTS` | `READ` | `pos.report.read/v1` | [LocalMasterReportRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L197) |
+| `REPORTS` | `EXECUTE` | `pos.report.execute/v1` | [LocalMasterReportRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L209) |
+| `REPORTS` | `LOOKUP` | `pos.report.lookup/v1` | [LocalMasterReportRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L221) |
+| `RETAIL_ORDERS` | `READ` | `pos.retail-order.read/v1` | [LocalMasterRetailOrderRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L314) |
+| `RETAIL_ORDERS` | `EXECUTE` | `pos.retail-order.execute/v1` | [LocalMasterRetailOrderRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L326) |
+| `RETAIL_ORDERS` | `LOOKUP` | `pos.retail-order.lookup/v1` | [LocalMasterRetailOrderRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L338) |
+| `STOCK_TRANSFERS` | `READ` | `pos.stock-transfer.read/v1` | [LocalMasterStockTransferRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L236) |
+| `STOCK_TRANSFERS` | `EXECUTE` | `pos.stock-transfer.execute/v1` | [LocalMasterStockTransferRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L248) |
+| `STOCK_TRANSFERS` | `LOOKUP` | `pos.stock-transfer.lookup/v1` | [LocalMasterStockTransferRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L260) |
+| `SUPPLIERS` | `READ` | `pos.business.read/v1` | [LocalMasterClientRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L53) |
+| `SUPPLIERS` | `EXECUTE` | `pos.business.execute/v1` | [LocalMasterClientRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L65) |
+| `SUPPLIERS` | `LOOKUP` | `pos.business.lookup/v1` | [LocalMasterClientRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L77) |
+| `WAREHOUSES` | `READ` | `pos.warehouse.read/v1` | [LocalMasterWarehouseRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L158) |
+| `WAREHOUSES` | `EXECUTE` | `pos.warehouse.execute/v1` | [LocalMasterWarehouseRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L170) |
+| `WAREHOUSES` | `LOOKUP` | `pos.warehouse.lookup/v1` | [LocalMasterWarehouseRpcProtocolV1](../../../../apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClientRpcBridgeV1.kt#L182) |

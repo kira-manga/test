@@ -1,0 +1,14 @@
+case,development_status,actual_evidence,remaining
+FQR-001,BOUNDED_PASS,4 exact-set helper calls; input preservation,Genuine source/native/loader not covered
+FQR-002,BOUNDED_PASS,5 exact routed sets and 5 strict-wrapper refusals,Genuine source/native/loader not covered
+FQR-003,BOUNDED_PASS,13 exact selected optional-provenance helper sets,Genuine source/native/loader not covered
+FQR-004,BOUNDED_PASS,52 helper refusals and 2 strict-decoder refusals,Decoder rows do not call helper
+FQR-005,BOUNDED_PASS,43 helper refusals and 3 malformed-price constructor refusals,Constructor rows do not call helper
+FQR-006,PARTIAL,52 helper refusals and 9 routed constructor refusals,Three additional constructor obligations UNBOUND/contract-stage discrepancy; nine helper rows UNBOUND
+FQR-007,BOUNDED_PASS,2 exact sets with per-kind deduplication and lawful nullable references,Genuine source/native/loader not covered
+FQR-008,BOUNDED_PASS,4 exact sets; seven caller-holder mutations and twelve result mutation checks,Helper retention only; routed constructor retention is not established
+FQR-N001,UNBOUND,No genuine integration executed,Authentic loader/source/native complete union and failure fixtures
+FBO-004,BOUNDED_PASS,One real classifier call refuses missing both producers,Producer-bearing variants not bound
+FBO-009,PARTIAL,Complete inputs preserved for FBO-004 only,Other classifier schedules not bound
+FBO-001–003;005–008,UNBOUND,No genuine producer-bearing classifier call,Retained producers and independent framing/native fixtures
+FBO-010–014,UNBOUND,No genuine producer/current/original/native/queued integration,Independent genuine fixtures and exact framing/completion/failure observations

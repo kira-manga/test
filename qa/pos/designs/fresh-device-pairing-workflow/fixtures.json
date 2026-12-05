@@ -1,0 +1,752 @@
+{
+  "version": "fresh-device-pairing-workflow-v1-selected-profile-first-transfer",
+  "approval": "APPROVED first-transfer scope",
+  "freeze": "FROZEN 2026-11-02",
+  "execution": "NOT RUN",
+  "meaning": "Fixed synthetic logical correlations/boundary recipes; not production fields, native wire format, signatures or authenticated SDK identities. Every case/variant is NOT RUN.",
+  "rules": [
+    "Logical intent/original handles do not mandate additional independently persisted UUID fields.",
+    "Obtain real canonical typed I/C/P and exact actual Kit facts from the same specified native originals when wiring integration; never fabricate them from these labels.",
+    "Exact-limit recipe buffers prove only the bounded carrier length gate unless genuine native validity is separately established. Never pad a native envelope to hit a length.",
+    "Private name belongs only to retained local T acquisition metadata, absent from public I/C/P and protected Master review.",
+    "First-transfer scope excludes known-unsigned retirement/continuation implementation/tests; uncertain/expired originals remain recovery-blocked for effects."
+  ],
+  "profile": {
+    "public_encoding": "Exact existing canonical typed native binary I/C/P; this JSON is not a public transfer envelope.",
+    "document_max_bytes": {
+      "I": 16384,
+      "C": 2113536,
+      "P": 2048
+    },
+    "carrier": "Bounded full-data document import/export; no mandatory single QR/clipboard or guessed OS API.",
+    "native_retention_max_bytes": 4194304,
+    "master_original_preparation_deadline_ms": 300000,
+    "operation_watch_ms": 30000,
+    "timing_authority": "Original native Master elapsed/final-boundary/reboot/counter policy, never target-clock comparison.",
+    "capabilities": "Capability codes 0–64 exact ASCII `[A-Za-z0-9._-]` codes each 1–64 bytes.",
+    "app_id_and_private_name": "Nonblank, 1–255 valid UTF-8 bytes/characters, no normalization or prohibited controls.",
+    "target_native_operations": [
+      "prepare",
+      "open",
+      "read",
+      "acquire",
+      "recover",
+      "respond",
+      "recoverPossession"
+    ],
+    "master_client": [
+      "prepare(requestId, I)",
+      "prove(actualOriginal, P)",
+      "retained refs/native reviews"
+    ],
+    "handoff": "Only actual exact-original native TARGET_PROVED; no head/admission dispatch.",
+    "known_unsigned_retirement_continuation": "Existing native APIs unchanged; separate remaining #49 work, not this increment's acceptance."
+  },
+  "logical_handles": {
+    "organization_A": "10000000-0000-4000-8000-000000000001",
+    "company_A": "10000000-0000-4000-8000-000000000002",
+    "branch_A": "10000000-0000-4000-8000-000000000003",
+    "master_device_M": "10000000-0000-4000-8000-000000000004",
+    "master_native_key_M": "10000000-0000-4000-8000-000000000005",
+    "master_root_M": "10000000-0000-4000-8000-000000000006",
+    "master_installation_M": "10000000-0000-4000-8000-000000000007",
+    "master_authority_M": "10000000-0000-4000-8000-000000000008",
+    "target_device_T": "10000000-0000-4000-8000-000000000009",
+    "target_native_key_T": "10000000-0000-4000-8000-000000000010",
+    "target_preparation_T": "10000000-0000-4000-8000-000000000011",
+    "target_acquisition_T": "10000000-0000-4000-8000-000000000012",
+    "target_installed_application_T": "10000000-0000-4000-8000-000000000013",
+    "pairing_action_A": "10000000-0000-4000-8000-000000000014",
+    "master_request_A": "10000000-0000-4000-8000-000000000015",
+    "target_input_intent_A": "10000000-0000-4000-8000-000000000016",
+    "possession_intent_A": "10000000-0000-4000-8000-000000000017",
+    "alternate_device_U": "10000000-0000-4000-8000-000000000018",
+    "alternate_native_key_U": "10000000-0000-4000-8000-000000000019",
+    "alternate_preparation_U": "10000000-0000-4000-8000-000000000020",
+    "alternate_acquisition_U": "10000000-0000-4000-8000-000000000021",
+    "alternate_installed_application_U": "10000000-0000-4000-8000-000000000022",
+    "organization_B": "10000000-0000-4000-8000-000000000023",
+    "company_B": "10000000-0000-4000-8000-000000000024",
+    "branch_B": "10000000-0000-4000-8000-000000000025",
+    "alternate_master_root": "10000000-0000-4000-8000-000000000026",
+    "alternate_master_installation": "10000000-0000-4000-8000-000000000027",
+    "alternate_master_authority": "10000000-0000-4000-8000-000000000028",
+    "alternate_action": "10000000-0000-4000-8000-000000000029",
+    "alternate_master_request": "10000000-0000-4000-8000-000000000030"
+  },
+  "actors": {
+    "M": {
+      "role": "Actual original operational branch Master and protected owner; never target.",
+      "scope": [
+        "organization_A",
+        "company_A",
+        "branch_A"
+      ],
+      "original": [
+        "master_device_M",
+        "master_native_key_M",
+        "master_root_M",
+        "master_installation_M",
+        "master_authority_M"
+      ],
+      "sdk": "Actual original M-owned SDK, never supplied caller strings."
+    },
+    "T": {
+      "role": "Distinct fresh target, revision zero.",
+      "original": [
+        "target_device_T",
+        "target_native_key_T",
+        "target_preparation_T",
+        "target_acquisition_T",
+        "target_installed_application_T"
+      ],
+      "sdk": "SDK-T-original: exact actual Kit AppId/PeerId/fingerprint/canonical QR retained by native source."
+    },
+    "U": {
+      "role": "Distinct alternate fresh target, revision zero; equal labels/AppId do not join it to T.",
+      "original": [
+        "alternate_device_U",
+        "alternate_native_key_U",
+        "alternate_preparation_U",
+        "alternate_acquisition_U",
+        "alternate_installed_application_U"
+      ],
+      "sdk": "SDK-U-original: actual PeerId/fingerprint/canonical QR differ from T.",
+      "same_private_name_and_app_id_as_T": true
+    }
+  },
+  "target_input_base": {
+    "role": "fresh target, never Master",
+    "branch": "branch_A",
+    "capabilities": [
+      "stock.read",
+      "orders.write"
+    ],
+    "app_id": "pos.fixture.local",
+    "private_name": "FDPW private target canary"
+  },
+  "public_original_binding": {
+    "scope": [
+      "organization_A",
+      "company_A",
+      "branch_A"
+    ],
+    "master": [
+      "master_root_M",
+      "master_installation_M",
+      "master_authority_M"
+    ],
+    "target": [
+      "target_device_T",
+      "target_native_key_T",
+      "target_preparation_T",
+      "target_acquisition_T",
+      "target_installed_application_T"
+    ],
+    "revision": 0,
+    "sdk": "SDK-T-original, AppId pos.fixture.local, exact actual PeerId/fingerprint/canonical QR",
+    "capabilities": [
+      "stock.read",
+      "orders.write"
+    ],
+    "action_request": [
+      "pairing_action_A",
+      "master_request_A"
+    ],
+    "challenge_deadline": "C-A; unchanged 300000-ms original M native elapsed deadline",
+    "excluded": [
+      "private target name",
+      "invented protected Master name"
+    ]
+  },
+  "native_artifacts": {
+    "I-A": {
+      "kind": "I",
+      "max_bytes": 16384,
+      "origin": "Exact canonical native V2 I from completed original T preparation and actual T-owned SDK acquisition.",
+      "actual_native_validity_required": true
+    },
+    "C-A": {
+      "kind": "C",
+      "max_bytes": 2113536,
+      "origin": "Exact canonical original M C for I-A/master_request_A, with actual retained ref/native review.",
+      "actual_native_validity_required": true
+    },
+    "P-A": {
+      "kind": "P",
+      "max_bytes": 2048,
+      "origin": "Exact canonical original T retained P for C-A from actual original native/SDK correspondence.",
+      "actual_native_validity_required": true
+    },
+    "C-LARGE": {
+      "kind": "C",
+      "max_bytes": 2113536,
+      "origin": "Otherwise syntactically valid real original M canonical C, within document bound but not retainable in the chosen actual 4-MiB source-capacity state.",
+      "requirement": "Actual native capacity refusal or retained uncertainty; no manufactured UI result, padding or guessed storage formula.",
+      "actual_native_validity_required": true
+    }
+  },
+  "intent_ack_variants": [
+    {
+      "name": "pending",
+      "corresponding_effect_entries": 0
+    },
+    {
+      "name": "refused_or_unavailable",
+      "corresponding_effect_entries": 0
+    },
+    {
+      "name": "throw_or_cancel_before_ack",
+      "corresponding_effect_entries": 0
+    },
+    {
+      "name": "ack_for_mismatched_binding",
+      "corresponding_effect_entries": 0
+    },
+    {
+      "name": "exact_ack_then_explicit_action",
+      "corresponding_original_attempts": 1
+    }
+  ],
+  "capability_boundaries": [
+    {
+      "name": "zero_codes",
+      "codes": [],
+      "expected": "Not rejected solely for count; syntax grants nothing."
+    },
+    {
+      "name": "64_codes",
+      "recipe": {
+        "prefix": "c",
+        "decimal_index_first": 0,
+        "decimal_index_last": 63,
+        "decimal_width": 2
+      },
+      "expected": "Exactly c00 through c63; not rejected solely for count."
+    },
+    {
+      "name": "65_codes",
+      "recipe": {
+        "prefix": "c",
+        "decimal_index_first": 0,
+        "decimal_index_last": 64,
+        "decimal_width": 2
+      },
+      "expected": "Exactly c00 through c64; refuse before effects."
+    },
+    {
+      "name": "one_byte",
+      "independent_codes": [
+        "A",
+        ".",
+        "_",
+        "-",
+        "0"
+      ],
+      "expected": "Not rejected solely for code length/syntax."
+    },
+    {
+      "name": "64_bytes",
+      "recipe": {
+        "text": "A",
+        "repeat": 64
+      },
+      "expected": "Not rejected solely for code size."
+    },
+    {
+      "name": "empty_code",
+      "codes": [
+        ""
+      ],
+      "expected": "Refuse before effects."
+    },
+    {
+      "name": "65_bytes",
+      "recipe": {
+        "text": "A",
+        "repeat": 65
+      },
+      "expected": "Refuse before effects."
+    },
+    {
+      "name": "forbidden",
+      "independent_codes": [
+        "stock read",
+        "stock/read",
+        "é",
+        "\u0000"
+      ],
+      "expected": "Refuse each independently, without trim/normalization."
+    },
+    {
+      "name": "exact_case",
+      "independent_codes": [
+        "stock.Read",
+        "stock.read"
+      ],
+      "expected": "Preserve distinct exact spelling; no case-folded authority."
+    }
+  ],
+  "app_id_and_private_name_boundaries": {
+    "applies_independently_to": [
+      "AppId",
+      "private target name"
+    ],
+    "variants": [
+      {
+        "name": "one_byte",
+        "text": "x",
+        "utf8_bytes": 1,
+        "characters": 1,
+        "expected": "Not rejected solely for size."
+      },
+      {
+        "name": "255_ascii",
+        "recipe": {
+          "text": "x",
+          "repeat": 255
+        },
+        "utf8_bytes": 255,
+        "characters": 255,
+        "expected": "Not rejected solely for size."
+      },
+      {
+        "name": "255_multibyte",
+        "recipe": {
+          "text": "é",
+          "repeat": 127,
+          "suffix": "a"
+        },
+        "utf8_bytes": 255,
+        "characters": 128,
+        "expected": "Not rejected solely for size; preserve exact UTF-8."
+      },
+      {
+        "name": "256_ascii",
+        "recipe": {
+          "text": "x",
+          "repeat": 256
+        },
+        "utf8_bytes": 256,
+        "characters": 256,
+        "expected": "Refuse before effects."
+      },
+      {
+        "name": "256_multibyte",
+        "recipe": {
+          "text": "é",
+          "repeat": 128
+        },
+        "utf8_bytes": 256,
+        "characters": 128,
+        "expected": "Refuse; character count does not excuse byte overflow."
+      },
+      {
+        "name": "blank",
+        "independent_texts": [
+          "",
+          "   "
+        ],
+        "expected": "Refuse; no trim/default."
+      },
+      {
+        "name": "prohibited_control",
+        "independent_texts": [
+          "x\u0000y",
+          "x\ny",
+          "x\ry"
+        ],
+        "expected": "Refuse before effects."
+      },
+      {
+        "name": "malformed_utf8",
+        "independent_encoded_hex": [
+          "c328",
+          "c0af"
+        ],
+        "expected": "Refuse encoded boundary; no replacement decoding."
+      },
+      {
+        "name": "non_normalized_pair",
+        "independent_texts": [
+          "é",
+          "é"
+        ],
+        "expected": "Otherwise valid forms remain distinct exact bytes; no normalization."
+      }
+    ]
+  },
+  "native_v2_syntax": {
+    "purpose": "EXPLICIT_NAMED_COMPANY_HEAD_ONE_NEW_DEVICE_NATIVE_P256_SDK_X25519_PAIRING_V2",
+    "domain": "original-native-device-sdk-identity-data/v2",
+    "peer_id": "p2id2- plus 52 lowercase unpadded RFC 4648 Base32 characters encoding 32 bytes, zero residual padding bits.",
+    "fingerprint": "p2f1- plus the same canonical 52-character digest form.",
+    "qr": "Exact official p2pkit:v2:<canonical p2a1 app-binding>:<canonical p2f1 fingerprint>; QR/descriptor fingerprint identical.",
+    "invalid_variants": [
+      "legacy absent-association V1",
+      "changed purpose/domain",
+      "noncanonical Base32/case/padding",
+      "QR-fingerprint mismatch",
+      "malformed UTF-8",
+      "trailing bytes"
+    ],
+    "authority": "Syntactic validity alone proves no actual Kit/native association."
+  },
+  "document_boundaries": [
+    {
+      "kind": "I",
+      "byte_length": 16384,
+      "expected": "Pass length gate only; native validity independent, no protected effect from DATA."
+    },
+    {
+      "kind": "I",
+      "byte_length": 16385,
+      "expected": "Bounded oversized refusal before effects; no partial success."
+    },
+    {
+      "kind": "C",
+      "byte_length": 2113536,
+      "expected": "Pass length gate only; native validity independent, no protected effect from DATA."
+    },
+    {
+      "kind": "C",
+      "byte_length": 2113537,
+      "expected": "Bounded oversized refusal before effects; no partial success."
+    },
+    {
+      "kind": "P",
+      "byte_length": 2048,
+      "expected": "Pass length gate only; native validity independent, no protected effect from DATA."
+    },
+    {
+      "kind": "P",
+      "byte_length": 2049,
+      "expected": "Bounded oversized refusal before effects; no partial success."
+    }
+  ],
+  "document_io_variants": [
+    "exact full import/export",
+    "partial/truncated native data",
+    "read cancellation",
+    "write cancellation",
+    "read/write I/O error",
+    "returned I buffer mutation then same-original re-export"
+  ],
+  "mismatch_matrix": [
+    {
+      "fact": "organization",
+      "replacement": "organization_B"
+    },
+    {
+      "fact": "company",
+      "replacement": "company_B"
+    },
+    {
+      "fact": "branch",
+      "replacement": "branch_B"
+    },
+    {
+      "fact": "Master root",
+      "replacement": "alternate_master_root"
+    },
+    {
+      "fact": "Master installation",
+      "replacement": "alternate_master_installation"
+    },
+    {
+      "fact": "Master authority",
+      "replacement": "alternate_master_authority"
+    },
+    {
+      "fact": "target device",
+      "replacement": "alternate_device_U"
+    },
+    {
+      "fact": "native target key",
+      "replacement": "alternate_native_key_U"
+    },
+    {
+      "fact": "target revision zero",
+      "replacement": 1
+    },
+    {
+      "fact": "original preparation",
+      "replacement": "alternate_preparation_U"
+    },
+    {
+      "fact": "original acquisition",
+      "replacement": "alternate_acquisition_U"
+    },
+    {
+      "fact": "installed-application facts",
+      "replacement": "alternate_installed_application_U"
+    },
+    {
+      "fact": "SDK AppId",
+      "replacement": "pos.fixture.other"
+    },
+    {
+      "fact": "actual SDK PeerId",
+      "replacement": "Actual SDK-U-original PeerId."
+    },
+    {
+      "fact": "actual SDK fingerprint",
+      "replacement": "Actual SDK-U-original fingerprint."
+    },
+    {
+      "fact": "actual canonical SDK QR",
+      "replacement": "Actual SDK-U-original canonical QR."
+    },
+    {
+      "fact": "requested capabilities",
+      "replacement": [
+        "stock.read"
+      ]
+    },
+    {
+      "fact": "pairing action",
+      "replacement": "alternate_action"
+    },
+    {
+      "fact": "Master request",
+      "replacement": "alternate_master_request"
+    },
+    {
+      "fact": "original challenge/deadline",
+      "replacement": "Different genuine native C; never patch/fabricate signatures or renew C-A."
+    }
+  ],
+  "reorder_duplicate_variants": [
+    "C before completed original T preparation/acquisition",
+    "P before retained original M preparation/C",
+    "I as C/P; C/P as I",
+    "Foreign C/P from separately genuine originals",
+    "Repeated exact I/C/P before/during/after original attempt",
+    "Same operation with changed semantic payload",
+    "Concurrent duplicate/reentrant/stale callback while acknowledgement or attempt pending"
+  ],
+  "lost_reply_phases": [
+    "target preparation",
+    "target open/acquisition",
+    "Master preparation",
+    "target possession",
+    "Master proof"
+  ],
+  "recovery_source_variants": [
+    {
+      "source": "Completed exact original",
+      "expected": "Existing-only exact I/C/P/review/re-export; zero new effects."
+    },
+    {
+      "source": "Incomplete or unknown",
+      "expected": "Preserve original uncertainty; blocked for effects, no replacement/inferred rollback."
+    },
+    {
+      "source": "Missing or conflicting",
+      "expected": "Unavailable/unresolved; no accepting repair/fallback."
+    }
+  ],
+  "source_vs_ui_variants": [
+    {
+      "source": "Actual exact-original TARGET_PROVED",
+      "journal": "pending",
+      "expected": "Native-confirmed same-original handoff eligibility; zero automatic head/admission."
+    },
+    {
+      "source": "Unknown/unavailable",
+      "journal": "success",
+      "expected": "Unresolved/unavailable, no handoff eligibility."
+    },
+    {
+      "source": "Native refusal including capacity",
+      "journal": "success",
+      "expected": "No successful P/proof/TARGET_PROVED without actual source completion."
+    },
+    {
+      "source": "Proved different original",
+      "journal": "success",
+      "expected": "Refuse conflicting binding; no same-original success."
+    },
+    {
+      "source": "Public P/signature/target claim only",
+      "journal": "success",
+      "expected": "DATA only, not native TARGET_PROVED."
+    }
+  ],
+  "clock_variants": [
+    {
+      "name": "M fresh, T ahead",
+      "native_M": "Fresh under original native elapsed policy.",
+      "target_clock": "Far ahead/jumped.",
+      "expected": "No target-clock expiry comparison."
+    },
+    {
+      "name": "M expired, T behind",
+      "native_M": "Expired under original native elapsed policy.",
+      "target_clock": "Far behind/restarted.",
+      "expected": "M refuses protected advancement; no target authorization/renewal."
+    },
+    {
+      "name": "M final boundary/reboot/counter",
+      "native_M": "Allowed/refused/unavailable under existing native policy.",
+      "expected": "Actual native original authority; no target fallback/recreated deadline."
+    },
+    {
+      "name": "Watch cutoff, native outcome unknown",
+      "watch_ms": 30000,
+      "expected": "Unresolved same original; no success/rollback/close/renewal claim, later existing-only lookup."
+    }
+  ],
+  "close_variants": [
+    {
+      "actual_sdk": "Different from retained T",
+      "close_outcome": "Actual owned-resource source confirms closure.",
+      "expected": "Refuse trusted use; report confirmed close only; preserve T."
+    },
+    {
+      "actual_sdk": "Different from retained T",
+      "close_outcome": "Lost/thrown/cancelled/watch-expired/unknown.",
+      "expected": "Closure unresolved, not released/recovered; preserve original, no borrowed Kit/fresh acquisition."
+    },
+    {
+      "actual_sdk": "Different from retained T",
+      "close_outcome": "Resource appears absent/source outcome unavailable.",
+      "expected": "Absence is not closure; remain unresolved, no replacement."
+    }
+  ],
+  "cases": [
+    {
+      "id": "FDPW-001",
+      "status": "NOT RUN",
+      "fixtures": [
+        "M",
+        "T",
+        "target_input_base",
+        "I-A",
+        "C-A",
+        "P-A",
+        "exact intent acknowledgement"
+      ]
+    },
+    {
+      "id": "FDPW-002",
+      "status": "NOT RUN",
+      "fixtures": [
+        "M as target",
+        "another activated Master",
+        "input edits without actions"
+      ]
+    },
+    {
+      "id": "FDPW-003",
+      "status": "NOT RUN",
+      "fixtures": [
+        "incomplete/unknown T",
+        "SDK-U-original",
+        "native_v2_syntax"
+      ]
+    },
+    {
+      "id": "FDPW-004",
+      "status": "NOT RUN",
+      "fixtures": [
+        "target_input_intent_A",
+        "master_request_A",
+        "intent_ack_variants",
+        "pending duplicate"
+      ]
+    },
+    {
+      "id": "FDPW-005",
+      "status": "NOT RUN",
+      "fixtures": [
+        "C-A",
+        "C-LARGE",
+        "possession_intent_A",
+        "intent_ack_variants",
+        "partial/foreign C",
+        "generic consent",
+        "retained P-A"
+      ]
+    },
+    {
+      "id": "FDPW-006",
+      "status": "NOT RUN",
+      "fixtures": [
+        "P-A",
+        "source_vs_ui_variants",
+        "same-original retained review"
+      ]
+    },
+    {
+      "id": "FDPW-007",
+      "status": "NOT RUN",
+      "fixtures": [
+        "U",
+        "mismatch_matrix",
+        "reorder_duplicate_variants"
+      ]
+    },
+    {
+      "id": "FDPW-008",
+      "status": "NOT RUN",
+      "fixtures": [
+        "lost_reply_phases",
+        "recovery_source_variants",
+        "lock/Back/account-switch/restart",
+        "tempting U"
+      ]
+    },
+    {
+      "id": "FDPW-009",
+      "status": "NOT RUN",
+      "fixtures": [
+        "clock_variants",
+        "C-A",
+        "P-A"
+      ]
+    },
+    {
+      "id": "FDPW-010",
+      "status": "NOT RUN",
+      "fixtures": [
+        "capability_boundaries",
+        "app_id_and_private_name_boundaries",
+        "native_v2_syntax",
+        "document_boundaries",
+        "document_io_variants",
+        "private name canary"
+      ]
+    },
+    {
+      "id": "FDPW-011",
+      "status": "NOT RUN",
+      "fixtures": [
+        "C-LARGE",
+        "actual native 4-MiB capacity refusal/uncertainty",
+        "misleading success label"
+      ]
+    },
+    {
+      "id": "FDPW-012",
+      "status": "NOT RUN",
+      "fixtures": [
+        "SDK-U-original reconstruction instead of T",
+        "close_variants"
+      ]
+    }
+  ],
+  "evidence_limits": {
+    "controlled_ports": "NOT RUN; choreography/ordering/exact binding/length gates only.",
+    "genuine_native_sdk": "NOT RUN; actual originals/Kit/key/canonical proof/source authority required (#59).",
+    "production_sqlite_retention_history": "NOT RUN; durability/capacity/settlement are not proved by labels (#59).",
+    "android_installed": "NOT RUN; public O names API24/API31+ profiles, but actual native/document/SDK availability at those minima is unqualified (#63).",
+    "windows_macos_iphone_ipad_installed": "NOT RUN; minimum OS/architecture/official native-SDK-document adapter prerequisites unqualified here (#63).",
+    "owner_acceptance": "NOT RUN (#61); no complete #49/local-readiness claim.",
+    "central": "HELD; no implementation/verification/remote operation."
+  },
+  "future_requirement_only": {
+    "known_unsigned_retirement_continuation": "Separate remaining #49 work, excluded from acceptance cases/implementation/tests of first-transfer increment. Native APIs unchanged.",
+    "invariants": "Actual exact-original native unsigned eligibility, full review, explicit retained intent/action, unchanged IDs/deadline, no uncertain re-signing; independently design/freeze before implementation."
+  }
+}

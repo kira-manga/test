@@ -1,0 +1,63 @@
+{
+  "design_version": "2.1.0",
+  "status": "FROZEN_NOT_RUN",
+  "freeze_utc": "2026-11-15T03:26:21.601798+00:00",
+  "base_design": {
+    "path": "..",
+    "version": "2.0.0",
+    "manifest_sha256": "9d45289ebfdb9bbad3c38c965fdd32dd06df955fcdc363f4a19fcd70558dfce7",
+    "all_original_file_hashes_verified_unchanged": true
+  },
+  "additional_assigned_behavior_input": {
+    "path": "qa/pos/contracts/rpc-reply-retention-observation-v2.md",
+    "sha256": "186729215cdb13dde30fcbf6f1474a8497a2d083adff66354204620b5ce0cd52"
+  },
+  "case_ids": [
+    "RRV21-001",
+    "RRV21-002",
+    "RRV21-003",
+    "RRV21-004",
+    "RRV21-005",
+    "RRV21-006",
+    "RRV21-007",
+    "RRV21-008",
+    "RRV21-009",
+    "RRV21-010",
+    "RRV21-011",
+    "RRV21-012"
+  ],
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 4214,
+      "sha256": "42f2acd620f7289c06cb59951ebc048dd731bc17e31bb53e1c02e0b5d02dfd85"
+    },
+    {
+      "path": "observations.json",
+      "bytes": 7882,
+      "sha256": "b3d38753792e158dbf3d7e713ee654b672010d106a518f092c1dae9813ea6968"
+    },
+    {
+      "path": "CASES.md",
+      "bytes": 16757,
+      "sha256": "df6f60b564ad887322225be3b1863fe2f4e4e9f158d5ba3b4bdc57cd044202d2"
+    },
+    {
+      "path": "GAPS.md",
+      "bytes": 4093,
+      "sha256": "9f44f1146f0e2396db2745dd627cb7b704d753c8ede08f648bdc05e1df5a6972"
+    },
+    {
+      "path": "run-record-template.json",
+      "bytes": 2518,
+      "sha256": "3dcfa521e4f973a9a1c141860e73a79d3ae15da48198809e097a10cac201f034"
+    }
+  ],
+  "freeze_scope": "Cases, inherited exact fixtures, observations, separate normal/instrumented outcomes, requirements-derived rationale and remaining binding gaps; before executor wiring.",
+  "excluded": [
+    "FREEZE.json (self)",
+    "../local-provenance/ (ignored local records)"
+  ],
+  "original_test_and_prior_versions": "Original frozen test/failure unmodified and uninspected. 2.0.0 preserved and independently reportable. No previous result replaced.",
+  "execution_review_acceptance": "No application/SDK code/test execution, independent review or acceptance. All cases NOT RUN; actual APIs/observers/native bindings may remain blocked."
+}

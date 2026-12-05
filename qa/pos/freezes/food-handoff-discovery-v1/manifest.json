@@ -1,0 +1,150 @@
+{
+  "schema": "independent-additive-design-manifest-v1",
+  "design_id": "food-handoff-discovery-v1",
+  "design_version": "1.0.0",
+  "author": "/root/handoff_test_design",
+  "created_utc": "2026-10-26T15:54:04.879749+00:00",
+  "state": "READY_FOR_LEAD_FREEZE_NOT_FROZEN",
+  "application_execution_state": "NOT_RUN",
+  "implementation_result": "NO_EVIDENCE_NO_SUCCESS_OR_FAILURE_CLAIM",
+  "executor_access_authorized": false,
+  "executor": "UNASSIGNED_SEPARATE_AGENT_REQUIRED",
+  "freeze_authority": "/root lead",
+  "lead_freeze_version": null,
+  "lead_frozen_manifest_sha256": null,
+  "counts": {
+    "cases": 54,
+    "assertions": 233,
+    "global_invariants": 6,
+    "original_scenario_register": 141,
+    "original_scenarios_referenced_additively": 53,
+    "referenced_engineering_gates": 46,
+    "owner_questions": 9
+  },
+  "inputs": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "ed29f85aa0a14b887d5af4e7f2022340a4ec2691f31ecb524e4cadbee6bc94a6",
+      "bytes": 1739
+    },
+    {
+      "path": "requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "bytes": 3210
+    },
+    {
+      "path": "requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "bytes": 3368
+    },
+    {
+      "path": "contracts/LOCAL-FOOD-HANDOFF-DISCOVERY-v1.md",
+      "sha256": "bbf8910c69c93515b454901b13686ded774a45e8bd8da9149499afcf16477bbe",
+      "bytes": 5928
+    },
+    {
+      "path": "requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "bytes": 47570
+    },
+    {
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "bytes": 28478
+    },
+    {
+      "path": "requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "bytes": 27227
+    },
+    {
+      "path": "requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "bytes": 74709
+    },
+    {
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "bytes": 52836
+    }
+  ],
+  "outputs": [
+    {
+      "path": "fixtures.json",
+      "bytes": 94177,
+      "sha256": "58d1c8ae62dd5554b776aceaf764381d7519f1a2bcef52f92a9fad3547029377"
+    },
+    {
+      "path": "sources.json",
+      "bytes": 10263,
+      "sha256": "cd00c4f69440181ad478e3a68ed936945d9236d942bca3aec7dc216efd438d7d"
+    },
+    {
+      "path": "execution-matrix.json",
+      "bytes": 7453,
+      "sha256": "984c8c111a576c6d8b5b93ec3b858b26b6d69a1bfc9895708f7112d2ebb0c94d"
+    },
+    {
+      "path": "cases.json",
+      "bytes": 156517,
+      "sha256": "15103c876832285075bba0809d6ae8e65dd53d886b43aa1aa662c9a0d0eb944f"
+    },
+    {
+      "path": "ambiguities.json",
+      "bytes": 10047,
+      "sha256": "768b984bf60fffd669c65298572de965ab2c7b5a60772279ee31dfd145293cd4"
+    },
+    {
+      "path": "traceability.json",
+      "bytes": 126535,
+      "sha256": "e27f5e8c45abf93b506e004a08f625c9fbe32a54fe1f18878e0e9c8080885c29"
+    },
+    {
+      "path": "calculations.json",
+      "bytes": 4556,
+      "sha256": "d8ece4ad966f4a0915e47224de9bc65f145b0f9f583fbe1ac92ab59225e69f2d"
+    },
+    {
+      "path": "deferrals.json",
+      "bytes": 2453,
+      "sha256": "1115d9443b3b01ffb6cc03440875b2d785ac57cb1fd4134aec0361cd5ec5d583"
+    },
+    {
+      "path": "ownership.json",
+      "bytes": 2614,
+      "sha256": "ecf73b2f08595d819be61509b66e816941fce1156a302ba22f993e6945cf6e04"
+    },
+    {
+      "path": "read-inventory.json",
+      "bytes": 7848,
+      "sha256": "2587038c9c36bcc36ded752d44d0955dda074ba1f18b34f17091d1e1100a2bae"
+    },
+    {
+      "path": "README.md",
+      "bytes": 11103,
+      "sha256": "f23d322529da23052ccdb422e606f0900c6178051939dd63ef51da050c6f673c"
+    },
+    {
+      "path": "manual-checklist.md",
+      "bytes": 22292,
+      "sha256": "8b922bcc661aea0ff8603e1aedeed9a0c9422de208a216335bb62392f180e8af"
+    }
+  ],
+  "manifest_self_hash": "Excluded to avoid recursive self-hash; lead independently hashes the exact completed manifest bytes when freezing.",
+  "authoring_checks_only": [
+    "Input hash matches pinned original/assigned public contract.",
+    "Own authored JSON parses, stable unique54case IDs and unique assertion IDs.",
+    "Scenario references belong to unchanged141 original register;46 gate references link to original quality plan.",
+    "Source and ambiguity references close; every case has exact fixture/action/assertions and environment profile.",
+    "Independent Decimal/quantity calculations recorded, no application calculation function used.",
+    "No case marked PASS; no application builds/tests/execution, networking or implementation inspection."
+  ],
+  "lead_required_actions_before_executor_access": [
+    "Independently review exact requirements/outputs and recompute manifest/artifact/input hashes.",
+    "Preserve previous freezes; version/freeze this new additive design and record immutable identity.",
+    "Do not treat optional recommended policies as owner-approved assertions; preserve unconditional business requirements.",
+    "Assign separate executor/implementer/reviewer records and only then authorize production wiring/execution.",
+    "Record actual revision/environment/assertion evidence and unexecuted/deferred variants separately; never weaken assertions to fit implementation."
+  ],
+  "scope": "Local food handoff discovery and original handoff/responsibility integrity. Other activities/scenarios/prior freezes remain required. Central-only work deferred NOT_PASS; all mixed local obligations retained."
+}

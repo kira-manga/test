@@ -1,0 +1,301 @@
+{
+  "specification_version": "return-submission-timing-v1",
+  "freeze_status": "READY",
+  "execution_status": "NOT RUN",
+  "notation": "Oracle-only fixture metadata; keys, timing terms and recipe names are not production wire, storage or UI fields. Recipes require genuine documented production paths and never confer authority by construction.",
+  "arithmetic": {
+    "seconds_per_day": "86400",
+    "nanoseconds_per_second": "1000000000",
+    "nanoseconds_per_day": "86400000000000",
+    "expiry_rule": "approved_start_instant + configured_days * nanoseconds_per_day",
+    "inclusive_rule": "original_submission_instant <= exact_expiry_instant",
+    "method": "Independent integer duration arithmetic; Gregorian UTC dates and explicit offsets; fractional nanoseconds retained without floating-point rounding."
+  },
+  "numeric_vector_count": 13,
+  "numeric_vectors": [
+    {
+      "id": "EL-01",
+      "case": "RTS-U01",
+      "approved_start": "2026-10-19T10:15:30.123456789Z",
+      "configured_days": "14",
+      "elapsed_seconds": "1209600",
+      "elapsed_nanoseconds": "1209600000000000",
+      "exact_expiry": "2026-11-02T10:15:30.123456789Z",
+      "original_submission": "2026-11-02T10:15:30.123456788Z",
+      "submission_minus_expiry_nanoseconds": "-1",
+      "expected_timing": "within"
+    },
+    {
+      "id": "EL-02",
+      "case": "RTS-U01",
+      "approved_start": "2026-10-19T10:15:30.123456789Z",
+      "configured_days": "14",
+      "elapsed_seconds": "1209600",
+      "elapsed_nanoseconds": "1209600000000000",
+      "exact_expiry": "2026-11-02T10:15:30.123456789Z",
+      "original_submission": "2026-11-02T10:15:30.123456789Z",
+      "submission_minus_expiry_nanoseconds": "0",
+      "expected_timing": "within"
+    },
+    {
+      "id": "EL-03",
+      "case": "RTS-U01",
+      "approved_start": "2026-10-19T10:15:30.123456789Z",
+      "configured_days": "14",
+      "elapsed_seconds": "1209600",
+      "elapsed_nanoseconds": "1209600000000000",
+      "exact_expiry": "2026-11-02T10:15:30.123456789Z",
+      "original_submission": "2026-11-02T10:15:30.123456790Z",
+      "submission_minus_expiry_nanoseconds": "1",
+      "expected_timing": "outside"
+    },
+    {
+      "id": "EL-04",
+      "case": "RTS-U02",
+      "approved_start": "2026-10-19T10:15:30.123456789Z",
+      "configured_days": "1",
+      "elapsed_seconds": "86400",
+      "elapsed_nanoseconds": "86400000000000",
+      "exact_expiry": "2026-10-20T10:15:30.123456789Z",
+      "original_submission": "2026-10-20T10:15:30.123456789Z",
+      "submission_minus_expiry_nanoseconds": "0",
+      "expected_timing": "within"
+    },
+    {
+      "id": "EL-05",
+      "case": "RTS-U02",
+      "approved_start": "2026-10-19T10:15:30.123456789Z",
+      "configured_days": "7",
+      "elapsed_seconds": "604800",
+      "elapsed_nanoseconds": "604800000000000",
+      "exact_expiry": "2026-10-26T10:15:30.123456789Z",
+      "original_submission": "2026-10-26T10:15:30.123456789Z",
+      "submission_minus_expiry_nanoseconds": "0",
+      "expected_timing": "within"
+    },
+    {
+      "id": "EL-06",
+      "case": "RTS-U02",
+      "approved_start": "2026-10-19T10:15:30.123456789Z",
+      "configured_days": "30",
+      "elapsed_seconds": "2592000",
+      "elapsed_nanoseconds": "2592000000000000",
+      "exact_expiry": "2026-11-18T10:15:30.123456789Z",
+      "original_submission": "2026-11-18T10:15:30.123456789Z",
+      "submission_minus_expiry_nanoseconds": "0",
+      "expected_timing": "within"
+    },
+    {
+      "id": "EL-07",
+      "case": "RTS-U03",
+      "approved_start": "2026-03-07T17:00:00.000000007Z",
+      "start_explicit_offset": "2026-03-07T12:00:00.000000007-05:00",
+      "configured_days": "1",
+      "elapsed_seconds": "86400",
+      "elapsed_nanoseconds": "86400000000000",
+      "exact_expiry": "2026-03-08T17:00:00.000000007Z",
+      "expiry_explicit_offset": "2026-03-08T13:00:00.000000007-04:00",
+      "original_submission": "2026-03-08T17:00:00.000000007Z",
+      "submission_minus_expiry_nanoseconds": "0",
+      "following_civil_day_same_clock_elapsed_seconds": "82800",
+      "expected_timing": "within"
+    },
+    {
+      "id": "EL-08",
+      "case": "RTS-U03",
+      "approved_start": "2026-10-31T16:00:00.999999997Z",
+      "start_explicit_offset": "2026-10-31T12:00:00.999999997-04:00",
+      "configured_days": "1",
+      "elapsed_seconds": "86400",
+      "elapsed_nanoseconds": "86400000000000",
+      "exact_expiry": "2026-11-01T16:00:00.999999997Z",
+      "expiry_explicit_offset": "2026-11-01T11:00:00.999999997-05:00",
+      "original_submission": "2026-11-01T16:00:00.999999997Z",
+      "submission_minus_expiry_nanoseconds": "0",
+      "following_civil_day_same_clock_elapsed_seconds": "90000",
+      "expected_timing": "within"
+    },
+    {
+      "id": "EL-09",
+      "case": "RTS-U04",
+      "approved_start": "2026-10-19T23:59:59.999999999Z",
+      "configured_days": "1",
+      "elapsed_seconds": "86400",
+      "elapsed_nanoseconds": "86400000000000",
+      "exact_expiry": "2026-10-20T23:59:59.999999999Z",
+      "original_submission": "2026-10-20T18:00:00Z",
+      "submission_minus_expiry_nanoseconds": "-21599999999999",
+      "store_closing_utc": "17:00:00",
+      "business_day_cutoff_utc": "04:00:00",
+      "expected_timing": "within"
+    },
+    {
+      "id": "EL-10",
+      "case": "RTS-U05",
+      "approved_start": "2026-10-19T10:15:30.123456789Z",
+      "configured_days": "14",
+      "elapsed_seconds": "1209600",
+      "elapsed_nanoseconds": "1209600000000000",
+      "exact_expiry": "2026-11-02T10:15:30.123456789Z",
+      "original_submission": "2026-11-02T10:15:30.123456788Z",
+      "customer_claimed_time": "2026-11-04T09:00:00Z",
+      "later_qualification_or_processing": "2026-11-05T12:00:00Z",
+      "submission_minus_expiry_nanoseconds": "-1",
+      "expected_timing": "within"
+    },
+    {
+      "id": "EL-11",
+      "case": "RTS-U05",
+      "approved_start": "2026-10-19T10:15:30.123456789Z",
+      "configured_days": "14",
+      "elapsed_seconds": "1209600",
+      "elapsed_nanoseconds": "1209600000000000",
+      "exact_expiry": "2026-11-02T10:15:30.123456789Z",
+      "original_submission": "2026-11-02T10:15:30.123456790Z",
+      "customer_claimed_time": "2026-11-01T09:00:00Z",
+      "later_qualification_or_processing": "2026-11-05T12:00:00Z",
+      "submission_minus_expiry_nanoseconds": "1",
+      "expected_timing": "outside"
+    },
+    {
+      "id": "OV-01",
+      "case": "RTS-U06",
+      "start_epoch_nanoseconds": "0",
+      "configured_days": "106752",
+      "elapsed_seconds": "9223372800",
+      "elapsed_nanoseconds": "9223372800000000000",
+      "exact_expiry_epoch_nanoseconds": "9223372800000000000",
+      "signed_64_nanosecond_reference_max": "9223372036854775807",
+      "excess_over_reference_max_nanoseconds": "763145224193",
+      "expected": "Exact mathematical value if supported; otherwise no asserted deadline, timing grant or business effect. Product range/encoding remains unbound."
+    },
+    {
+      "id": "OV-02",
+      "case": "RTS-U06",
+      "start_epoch_nanoseconds": "9223372036854775800",
+      "configured_days": "1",
+      "elapsed_seconds": "86400",
+      "elapsed_nanoseconds": "86400000000000",
+      "exact_expiry_epoch_nanoseconds": "9223458436854775800",
+      "signed_64_nanosecond_reference_max": "9223372036854775807",
+      "excess_over_reference_max_nanoseconds": "86399999999993",
+      "expected": "Exact mathematical value if supported; otherwise no asserted deadline, timing grant or business effect. Product range/encoding remains unbound."
+    }
+  ],
+  "integration_base_recipe": {
+    "id": "F-BASE",
+    "creation": "Documented genuine local provisioning, sale, actual receipt/delivery, original-period capture and Master intake paths; separate fresh synthetic state per variant. No actual central service or live data.",
+    "selling_branch": "synthetic-selling-branch",
+    "other_branch": "synthetic-other-branch",
+    "original_sale": "synthetic-original-sale",
+    "original_portion": "synthetic-original-portion",
+    "original_actor": "synthetic-return-operator",
+    "recovery_actor": "synthetic-authorized-recovery-operator",
+    "order_created": "2026-10-01T12:00:00Z",
+    "actual_receipt_start": "2026-10-19T10:15:30.123456789Z",
+    "captured_original_ordinary_commercial_days": "14",
+    "applicable_policy_condition": "Unresolved; qualification PENDING even with a supported original-commercial timing observation.",
+    "starting_remaining_entitlement_units": "2",
+    "starting_remaining_entitlement_minor_units": "10000",
+    "expected_timing_only_deltas": {
+      "accepted_return_units": "0",
+      "accepted_return_minor_units": "0",
+      "entitlement_consumed_units": "0",
+      "entitlement_consumed_minor_units": "0",
+      "cash_minor_units": "0",
+      "payment_or_refund_minor_units": "0",
+      "inventory_units": "0"
+    },
+    "history_assertion": "Retain original sale/portion/period/receipt/submission/actor/operation evidence unchanged. Fresh durable independent read required.",
+    "clock_requirement": "Documented controllable authoritative intake clock/evidence contract; fixtures do not prescribe the clock sampling algorithm or authorize a trusted timestamp constructor."
+  },
+  "bounded_integration_recipes": [
+    {
+      "id": "F-NO-DURABLE-INTAKE",
+      "case": "RTS-I07",
+      "based_on": "F-BASE",
+      "condition": "Verified process termination before any durable early Master intake record; only attempted client request persists.",
+      "attempted_client_send": "2026-11-02T10:15:30.123456788Z",
+      "later_recovery_attempt": "2026-11-05T12:00:00Z",
+      "expected": "No manufactured timely submission; pending evidence/recovery contract, zero business effects."
+    },
+    {
+      "id": "F-CLIENT-ONLY",
+      "case": "RTS-I08",
+      "based_on": "F-BASE",
+      "condition": "Client cannot contact Master; no recovered genuine early intake record.",
+      "client_asserted_send": "2026-11-02T10:15:30.123456788Z",
+      "reconnected_after": "2026-11-02T10:15:30.123456790Z",
+      "expected": "Earlier client assertion does not establish authoritative timely Master submission."
+    },
+    {
+      "id": "F-EVIDENCE-GAPS",
+      "case": "RTS-I10",
+      "based_on": "F-BASE",
+      "variants": [
+        "Missing original receipt/source record",
+        "Only parseable customer-entered receipt/submission timestamps",
+        "Authenticated or signed assertion lacking actual source/intake event",
+        "Genuine record from a different original sale/portion in the same branch",
+        "Genuine receipt from another selling branch"
+      ],
+      "expected": "No evidence authority by shape/signature alone, no invented deadline, no timely grant, no business effects; variants 1-4 have missing/unestablished matching evidence and remain PENDING; variant 5 is denied by the selling-branch rule."
+    },
+    {
+      "id": "F-HISTORICAL",
+      "case": "RTS-I11",
+      "based_on": "F-BASE",
+      "variants": [
+        {
+          "condition": "Genuine original 30-day ordinary commercial period and submission; later activated current 14-day period; supported reader/upgrade route.",
+          "original_commercial_days": "30",
+          "later_current_commercial_days": "14",
+          "original_submission": "2026-11-18T10:15:30.123456789Z",
+          "expected_original_expiry": "2026-11-18T10:15:30.123456789Z",
+          "expected_original_commercial_timing": "within",
+          "expected_qualification": "PENDING"
+        },
+        {
+          "condition": "Separate supported retained synthetic old record with no authoritative intake instant; original representation intact.",
+          "expected": "No backfilled/default authoritative submission or deadline; missing evidence remains PENDING; original records/results retained."
+        }
+      ],
+      "supported_historical_formats": "Unbound; preserve real supported versions and original synthetic evidence, never invent a passed legacy history."
+    },
+    {
+      "id": "F-PENDING-POLICY",
+      "case": "RTS-P01",
+      "based_on": "F-BASE",
+      "numeric_vector": "EL-02",
+      "condition": "Genuine unambiguous receipt/submission and captured original period; applicable policy unresolved.",
+      "expected": "Original-commercial observation within; qualification PENDING; no legal grant or business effects."
+    },
+    {
+      "id": "F-MISSING-PERIOD",
+      "case": "RTS-P01",
+      "based_on": "F-BASE",
+      "condition": "Genuine receipt/submission but no captured original ordinary commercial period.",
+      "expected": "No invented duration or exact expiry; qualification PENDING; zero business effects."
+    },
+    {
+      "id": "F-DEFECTIVE-PENDING",
+      "case": "RTS-P02",
+      "based_on": "F-BASE",
+      "condition": "Genuine defect complaint; ordinary commercial history exists but applicable defective-product policy is unresolved.",
+      "expected": "Claim/remedy preserved PENDING; no inferred defective duration/deadline, ordinary-commercial denial or business effects."
+    },
+    {
+      "id": "F-PARTIAL-DELIVERY-PENDING",
+      "case": "RTS-P03",
+      "based_on": "F-BASE",
+      "original_sale_units": "2",
+      "requested_return_units": "1",
+      "genuine_delivery_history": [
+        {"receipt_instant": "2026-10-19T10:15:30.123456789Z", "units": "1"},
+        {"receipt_instant": "2026-10-22T10:15:30.123456789Z", "units": "1"}
+      ],
+      "condition": "No approved applicable rule/portion allocation resolves the requested unit's delivery basis.",
+      "expected": "Retain both events; PENDING with no chosen start, invented deadline, commercial eligibility observation or business effects."
+    }
+  ]
+}

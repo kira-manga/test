@@ -1,0 +1,45 @@
+{
+  "schema": "creator-static-current-traceability-validation/v1",
+  "status": "STATIC_METADATA_CHECKS_PASSED_NOT_INDEPENDENT_ADMISSION",
+  "started_at_utc": "2026-10-25T01:09:54.275756+00:00",
+  "completed_at_utc": "2026-10-25T01:11:48.193867+00:00",
+  "creator": "/root/qa_physical_design",
+  "original_scope": {
+    "features": 105,
+    "scenarios": 141,
+    "gates": 79,
+    "profiles": 30
+  },
+  "six_suite_cases_assertions": {
+    "suites": 6,
+    "cases": 645,
+    "assertions": 2343
+  },
+  "requirement_status_counts": {
+    "NOT_RUN": 318,
+    "DEFERRED_NOT_PASS": 7
+  },
+  "case_status_counts": {
+    "NOT_RUN": 634,
+    "PARTIAL": 11
+  },
+  "assertion_status_counts": {
+    "NOT_RUN": 2315,
+    "PARTIAL": 28
+  },
+  "profile_status": "30_NOT_RUN_NOT_VERIFIED",
+  "full_passes": 0,
+  "original_archive_files_per_copy": 19,
+  "original_archive_copies_rehashed": 2,
+  "all_v4_manifest_payload_members_rehashed": 23,
+  "all_six_freeze_payload_members_rehashed": 109,
+  "live_source_inputs_rehashed": 653,
+  "build_captured_source_inputs_rehashed": 653,
+  "auth_observations_read": 471,
+  "unique_auth_slice_observations": 39,
+  "exact_auth_slice_assertion_links": 50,
+  "frozen_expected_strings_rechecked_equal": 301,
+  "new_test_build_application_native_git_network_central_invocations": 0,
+  "no_expectation_authorship_or_changes": true,
+  "approval": "PENDING_SEPARATE_LEAD_METADATA_REVIEW_AND_INTEGRATION"
+}

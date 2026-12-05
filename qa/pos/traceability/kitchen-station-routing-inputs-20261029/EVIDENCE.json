@@ -1,0 +1,159 @@
+{
+  "scope": "Independently frozen public routing-input assertions only; not full Kitchen acceptance",
+  "sourceBase": "4f1f0c9f029ef8f26d0bcddaf3f7858cec92b777",
+  "testedApplicationInputSetSha256": "2012ba494cde11dbf2fd4b994348138cc417941c74f44a468abcabddc512bd9b",
+  "testedFiles": [
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/FrozenKitchenRoutingStockInputs.kt",
+      "sha256": "7add9b258026efefc13e27ff09b581e13d4d8cabda04497facddf06a7c9373cd"
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "sha256": "b6029a3f71379414eb3d1b19087978d472a2cc4b27a4e056de7725d8aadd4301"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/FrozenKitchenRoutingValueInputs.kt",
+      "sha256": "7ac173ded00363be5d264c568688a1ac76e14d9169ed6710347a6027735e6b08"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "sha256": "329c218c1e53975991bb79338de79930443b48832fb2e70cb0177c2823d070bc"
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockRelationalReads.kt",
+      "sha256": "e32d8ba82393f4efd3e45c214784e209555debcb1bfdf405feb6f2cc9a2c3715"
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockRelationalServices.kt",
+      "sha256": "df4806195e6dd6a74ba908c418352d354175b1ea6b2df80ede4fc236531811e5"
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockRepository.kt",
+      "sha256": "86f1ce9a8a65a05bbf68126d4acef8cafd4826db4cacefd5182fa5dec48c2ba5"
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockRelationalRepository.kt",
+      "sha256": "d1a904aa5b0dfb76f111a5501d0613c395e6c4c4ca4995edf947a974cdb9f90e"
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockAuthority.kt",
+      "sha256": "901b8a5ba80f80967e1e52080124d9d47aa3b0dc5e7ec4ccd399c1d39a6761dc"
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockPurchasingReceivingV1.kt",
+      "sha256": "06f48729d07c9184eae8c2584182cb4342f2eb81a2cadc95e4f568a90266b14f"
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockContract.kt",
+      "sha256": "e2f6ab7090160312263b9527737fec2af076ed8e43c498d426e661c5d2cb29a5"
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockWire.kt",
+      "sha256": "30dc51a0dc3d12cf40ee520f914c705dbec025a5527021bfa520f33f92b67ad9"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodContractV1.kt",
+      "sha256": "b57c3c48afc12dcf2296d33e652adb3f71645ce2492d033a461dc72253804afa"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodStockBridge.kt",
+      "sha256": "f378aee003e731443bc7d3924890a998d8317a9b4c89dbbd373ad325b78fc7a7"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ReadContract.kt",
+      "sha256": "3598d0b8d3ca617093ed04c018cb6bae0c076e909d2448c402957aee68a580af"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CommandContract.kt",
+      "sha256": "054b316e7c6da4c0424dc09fdb0d803c55ebefac60d8ebf4c5c232dd436d5ab1"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+      "sha256": "d661c9728e976f10ab5185ec62e7b573add6d95ec861d98637f0f3426daffe9a"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Authorization.kt",
+      "sha256": "56fe0184c9912d7c1a335c87dc9a19c274fe3e1c9839171f214dec4d1ff291e0"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Scope.kt",
+      "sha256": "0636c9ec67e08304a59a78f6b8ea71b19f2d91eec421a04633b4df5412388880"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Digest.kt",
+      "sha256": "d0bf9394d5844d6573a888a0d3479d4c407e5e877e265043df7de851969748bc"
+    },
+    {
+      "path": "apps/pos/core/types/src/commonMain/kotlin/com/ukkera/pos/types/Identifiers.kt",
+      "sha256": "3f2caa32fb46f699006131e62fbeb24e77157a1e5fd73ea935d08998bc8e8e2f"
+    },
+    {
+      "path": "apps/pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/FoodPreparation.kt",
+      "sha256": "530308ad85b78f960f2f140e52bd07d12a2fd2f5f3baa3951b824b5848583d97"
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/build.gradle.kts",
+      "sha256": "273516d4dc5244335c9e33d3f2e028bd6b9ee78958e27caf57f101adab88e05c"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/build.gradle.kts",
+      "sha256": "64b033e749c7461e496898a01d97d175bddfbcde79b4f01954565cea2f7279b7"
+    }
+  ],
+  "freeze": {
+    "path": "qa/pos/freezes/kitchen-station-routing-inputs-v1/FREEZE.json",
+    "bytes": 4016,
+    "sha256": "0d4ce04c7baf54468061252febda0a8defe5057ea15e9526612d292aceec6a51"
+  },
+  "sourceUnchangedDuringExecution": true,
+  "frozenExpectationsUnchanged": true,
+  "review": "Separate sealed harness review and lead review accepted the exact input/assertion bindings before execution",
+  "testLayer": "JVM public constructors, registered normalizer, Boolean/FOOD codecs and query identity; no protected Master execution",
+  "suites": [
+    {
+      "task": ":adapters:inventory-store:jvmTest",
+      "class": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest",
+      "methods": [
+        "krtP01CanonicalStationRequestConstructors[jvm]",
+        "krtP01MalformedDomainIdsRefuseConstruction[jvm]",
+        "krtP01MalformedRawRequestsRefuseNormalization[jvm]",
+        "krtP02BooleanResponseCodecRefusesFallbacks[jvm]"
+      ],
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "cb77472d868587a3bb30a1653ef126642b44d23720bc991c49d3d742465a29f6"
+    },
+    {
+      "task": ":adapters:app-gateway:jvmTest",
+      "class": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest",
+      "methods": [
+        "krtP03FoodProfilesPreserveWholePortionCoordinates[jvm]",
+        "krtP04AssignmentTargetBoundsAndOmittedDefaults[jvm]",
+        "krtP04AssignmentVariantsRemainOnlyConstructorInputs[jvm]",
+        "krtP05QueryDigestSyntaxAndFrozenRelationsOnly[jvm]"
+      ],
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "7b16093e72c68fb311fbf9d0fae7474214a4334d8ff3b51731ad8738d486aacd"
+    }
+  ],
+  "totalMethods": 8,
+  "mappedUnitSubrows": 59,
+  "completeOriginalScenarioPasses": 0,
+  "unacceptedFamilies": [
+    "KRT-S01",
+    "KRT-S02",
+    "KRT-S03",
+    "KRT-B01",
+    "KRT-I01",
+    "KRT-I02"
+  ],
+  "productionMasterNativeHistorySqliteRpc": "NOT_RUN",
+  "installedPlatformExecution": "NOT_RUN",
+  "ownerAcceptance": "NOT_RUN",
+  "centralImplementationAndVerification": "HELD"
+}

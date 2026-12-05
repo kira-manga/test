@@ -1,0 +1,1418 @@
+{
+  "schema": "ukkera.pos.foundation-launch-intent.errata.fixtures/v1",
+  "specVersion": "foundation-launch-intent-v2-errata-v1",
+  "baseSpec": {
+    "id": "E3-001-FLI-V2",
+    "commit": "6b6f9e2ba66ae62d986f619a276003a27dbca18e",
+    "branch": "spec/e3-001-foundation-launch-intent-v2",
+    "directory": "qa/pos/designs/foundation-launch-intent-v2/",
+    "files": [
+      "README.md",
+      "cases.md",
+      "fixtures.json",
+      "coverage.md"
+    ],
+    "frozen": "2026-11-07"
+  },
+  "frozen": "2026-11-07",
+  "runtimeStatus": "NOT RUN",
+  "hashAlgorithm": "SHA-256",
+  "description": "Focused v2 errata fixtures: twelve exact-twelve-field duplicate-value RUN records, the corrected first-write-ordinal concurrency scenario, explicit builder semantics and the effective precedence map. Static construction only; no runtime result is claimed.",
+  "fieldOrder": [
+    "allocation",
+    "organization",
+    "company",
+    "branch",
+    "installation",
+    "assignment",
+    "device",
+    "storageInstance",
+    "storageKey",
+    "pepperKey",
+    "targetSigningKey",
+    "firstActor"
+  ],
+  "baseVector": {
+    "id": "V-A",
+    "source": "qa/pos/designs/foundation-launch-intent-v2/fixtures.json at the base commit",
+    "fields": [
+      {
+        "name": "allocation",
+        "value": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60"
+      },
+      {
+        "name": "organization",
+        "value": "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71"
+      },
+      {
+        "name": "company",
+        "value": "2b5c8e30-9d4f-4c71-ae86-3f4051627d82"
+      },
+      {
+        "name": "branch",
+        "value": "3c6d9f41-ae50-4d82-bf97-405162738e93"
+      },
+      {
+        "name": "installation",
+        "value": "4d7ea052-bf61-4e93-c0a8-516273849fa4"
+      },
+      {
+        "name": "assignment",
+        "value": "5e8fb163-c072-4fa4-d1b9-627384950ab5"
+      },
+      {
+        "name": "device",
+        "value": "6f90c274-d183-40b5-e2ca-738495061bc6"
+      },
+      {
+        "name": "storageInstance",
+        "value": "70a1d385-e294-41c6-f3db-849506172cd7"
+      },
+      {
+        "name": "storageKey",
+        "value": "81b2e496-f3a5-42d7-a4ec-950617283de8"
+      },
+      {
+        "name": "pepperKey",
+        "value": "92c3f5a7-a4b6-43e8-b5fd-061728394ef9"
+      },
+      {
+        "name": "targetSigningKey",
+        "value": "a3d406b8-b5c7-44f9-c60e-172839405f0a"
+      },
+      {
+        "name": "firstActor",
+        "value": "b4e517c9-c6d8-450a-d71f-283940516a1b"
+      }
+    ],
+    "runBytes": 478,
+    "runSha256": "c03808c224057ef34f31d5deb46e301a19d03a0b8b1196ccfb27740f1170ed7f",
+    "allFieldsDistinct": true
+  },
+  "builderSemantics": {
+    "version": "fli2-errata-builders/v1",
+    "normativeText": "README.md section 3",
+    "commonGrammar": {
+      "encoding": "strict UTF-8 without BOM",
+      "lineSeparatorHex": "0A",
+      "finalLfRequired": true,
+      "header": "ukkera.local-master-launch/v1",
+      "headerBytes": 29,
+      "headerLineBytes": 30,
+      "stopDispositionLineBytes": 5,
+      "runDispositionLineBytes": 4,
+      "stopBytes": 35,
+      "runBytes": 478,
+      "runFieldCount": 12,
+      "runFieldValueBytes": 36,
+      "runFieldLineBytes": 37,
+      "runPayloadBytes": 444,
+      "maxRecordBytes": 1024,
+      "fieldIndexing": "one-based; 1 = allocation immediately after the RUN line; 12 = firstActor; each field value is followed by exactly one LF",
+      "fieldOrder": [
+        "allocation",
+        "organization",
+        "company",
+        "branch",
+        "installation",
+        "assignment",
+        "device",
+        "storageInstance",
+        "storageKey",
+        "pepperKey",
+        "targetSigningKey",
+        "firstActor"
+      ]
+    },
+    "builders": {
+      "utf8": {
+        "usedByV2": true,
+        "args": [
+          "text"
+        ],
+        "rule": "Encode text as strict UTF-8. Add no BOM and perform no trimming, case or line-ending normalisation. The output is exactly the encoded bytes."
+      },
+      "hex": {
+        "usedByV2": true,
+        "args": [
+          "hex"
+        ],
+        "rule": "Decode the even-length hexadecimal string to bytes. The empty string produces zero bytes. Add no prefix or suffix."
+      },
+      "stopReplaceLineEnding": {
+        "usedByV2": true,
+        "args": [
+          "separator"
+        ],
+        "rule": "Start with the exact 35-byte STOP record. Replace every LF byte (0x0A) in that record with the UTF-8 encoding of separator. The STOP record contains exactly two LFs, so CRLF produces 37 bytes and CR produces 35 bytes. The final replaced LF remains the final byte; no additional separator is appended."
+      },
+      "runTransformField": {
+        "usedByV2": true,
+        "args": [
+          "baseVector",
+          "fieldIndex",
+          "transform"
+        ],
+        "rule": "Build the canonical 478-byte RUN record for baseVector. At the one-based fieldIndex, transform only the 36-byte field value, keeping exactly one LF after it. uppercase maps ASCII a-f to A-F and changes nothing else. leadingSpace prepends one 0x20 before the value. trailingSpace appends one 0x20 after the value and before the LF. The output is 478 bytes for uppercase and 479 bytes for either space transform."
+      },
+      "runRemoveField": {
+        "usedByV2": true,
+        "args": [
+          "baseVector",
+          "fieldIndex"
+        ],
+        "rule": "Build the canonical RUN record for baseVector. Remove the entire line at the one-based fieldIndex, including its terminating LF. Keep the remaining eleven field lines in their original order and keep the final LF. The output is 441 bytes with eleven fields."
+      },
+      "runDuplicateField": {
+        "usedByV2": true,
+        "args": [
+          "baseVector",
+          "fieldIndex",
+          "placement"
+        ],
+        "rule": "Build the canonical RUN record for baseVector. Let L be the entire line at the one-based fieldIndex: the 36-byte value plus its LF. inPlace inserts a copy of L immediately after L, shifting later fields right. append appends a copy of L after the twelfth field line, after the existing final LF. Both placements produce 515 bytes with thirteen fields. For fieldIndex 12, append and inPlace produce identical bytes; this equivalence is intentional."
+      },
+      "runAppendField": {
+        "usedByV2": true,
+        "args": [
+          "baseVector",
+          "value"
+        ],
+        "rule": "Build the canonical RUN record for baseVector. Append one new line containing the exact value string, with no validation, trimming or case change, followed by one LF. The output is 478 + UTF-8 byte length(value) + 1 bytes; a 36-byte value produces 515 bytes with thirteen fields."
+      },
+      "runInsertBlankLineAfterDisposition": {
+        "usedByV2": true,
+        "args": [
+          "baseVector"
+        ],
+        "rule": "Build the canonical RUN record for baseVector. Insert exactly one LF immediately after the RUN disposition line, between the disposition LF and the first field line. The output is 479 bytes; all twelve field lines are unchanged and the final LF remains."
+      },
+      "runReplaceField": {
+        "usedByV2": true,
+        "args": [
+          "baseVector",
+          "fieldIndex",
+          "value"
+        ],
+        "rule": "Build the canonical RUN record for baseVector. Replace the entire 36-byte value at the one-based fieldIndex with the exact value string, with no validation, trimming or case change, keeping exactly one LF after it. The output is 478 - 36 + UTF-8 byte length(value) bytes and still has twelve fields."
+      },
+      "stopPlusAsciiFill": {
+        "usedByV2": true,
+        "args": [
+          "targetBytes"
+        ],
+        "rule": "Start with the exact 35-byte STOP record. Append (targetBytes - 35) repetitions of byte 0x41 (ASCII A). Stop exactly at targetBytes. Do not append an LF after the fill and do not alter the 35-byte STOP prefix. Requires targetBytes >= 35. The last byte is 0x41, not 0x0A."
+      },
+      "runReplaceFieldWithVectorField": {
+        "usedByV2": false,
+        "newInAddendum": true,
+        "args": [
+          "baseVector",
+          "destinationFieldIndex",
+          "donorFieldIndex"
+        ],
+        "rule": "Build the canonical RUN record for baseVector. Read the 36-byte donor value at the one-based donorFieldIndex from that same frozen base vector and replace the entire 36-byte value at the one-based destinationFieldIndex with it. Keep all twelve field lines in order, keep exactly one LF after every field, add no field, remove no field, and perform no trimming or normalisation. The donor line remains present and unchanged. The output is 478 bytes. The builder does not itself require destination and donor indices to differ; the frozen fixtures use distinct indices and distinct V-A values so exactly one destination changes and exactly one coordinate value is duplicated."
+      }
+    },
+    "inheritedBoundaryRecomputation": {
+      "builder": "stopPlusAsciiFill",
+      "prefixRecord": "STOP-VALID",
+      "prefixBytes": 35,
+      "prefixSha256": "b30fe6082055f133f13286f1a14e0f7d046b9d3faedd4b1424abc932b012e00b",
+      "fillByteHex": "41",
+      "fillByteAscii": "A",
+      "noFinalLfAfterFill": true,
+      "targets": [
+        {
+          "record": "SIZE-1023",
+          "targetBytes": 1023,
+          "prefixBytes": 35,
+          "fillByteHex": "41",
+          "fillBytes": 988,
+          "bytes": 1023,
+          "sha256": "f29127fb188172fc42a127008744c14cc4a1d8fd402c39c9fb809b7d819c086d",
+          "classification": "UNRESOLVED",
+          "matchesV2": true
+        },
+        {
+          "record": "SIZE-1024",
+          "targetBytes": 1024,
+          "prefixBytes": 35,
+          "fillByteHex": "41",
+          "fillBytes": 989,
+          "bytes": 1024,
+          "sha256": "2decd811cd276f6e29da2f802f11900eed01ca8430dcbcf4fb17355b2ed81789",
+          "classification": "UNRESOLVED",
+          "matchesV2": true
+        },
+        {
+          "record": "SIZE-1025",
+          "targetBytes": 1025,
+          "prefixBytes": 35,
+          "fillByteHex": "41",
+          "fillBytes": 990,
+          "bytes": 1025,
+          "sha256": "f33e443cf216649f6c61ff49a89b4aa0aad3baa007697721154adc63605df092",
+          "classification": "UNRESOLVED",
+          "matchesV2": true
+        },
+        {
+          "record": "SIZE-1MIB",
+          "targetBytes": 1048576,
+          "prefixBytes": 35,
+          "fillByteHex": "41",
+          "fillBytes": 1048541,
+          "bytes": 1048576,
+          "sha256": "453cd3e14b4a603bad65138bfe4f56ab5b5f560f5947437d36622898af022fc8",
+          "classification": "UNRESOLVED",
+          "matchesV2": true
+        }
+      ],
+      "allMatchV2": true
+    }
+  },
+  "records": {
+    "DUP-VALUE-DEST-01": {
+      "family": "malformed-coordinate-duplicate-value",
+      "content": {
+        "kind": "builder",
+        "builder": "runReplaceFieldWithVectorField",
+        "args": {
+          "baseVector": "V-A",
+          "destinationFieldIndex": 1,
+          "donorFieldIndex": 2
+        }
+      },
+      "expectedFieldValues": [
+        "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71",
+        "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71",
+        "2b5c8e30-9d4f-4c71-ae86-3f4051627d82",
+        "3c6d9f41-ae50-4d82-bf97-405162738e93",
+        "4d7ea052-bf61-4e93-c0a8-516273849fa4",
+        "5e8fb163-c072-4fa4-d1b9-627384950ab5",
+        "6f90c274-d183-40b5-e2ca-738495061bc6",
+        "70a1d385-e294-41c6-f3db-849506172cd7",
+        "81b2e496-f3a5-42d7-a4ec-950617283de8",
+        "92c3f5a7-a4b6-43e8-b5fd-061728394ef9",
+        "a3d406b8-b5c7-44f9-c60e-172839405f0a",
+        "b4e517c9-c6d8-450a-d71f-283940516a1b"
+      ],
+      "bytes": 478,
+      "sha256": "09f54d69ef7edcae812d39bdbb6b05dd8e287241966da4fce511fe73a2c06e79",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "expectedRead": {
+        "readCalls": 1,
+        "classification": "UNRESOLVED",
+        "writeCalls": 0,
+        "verificationReads": 0,
+        "createCalls": 0,
+        "deleteCalls": 0,
+        "repairCalls": 0,
+        "bytesUnchanged": true
+      },
+      "reason": "twelve canonical fields with one duplicate coordinate value: destination 01 (allocation) replaced by donor 02 (organization)",
+      "duplicateValue": {
+        "destinationIndex": 1,
+        "destinationName": "allocation",
+        "donorIndex": 2,
+        "donorName": "organization",
+        "duplicatedValue": "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71",
+        "removedValue": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60",
+        "changedPositions": [
+          1
+        ],
+        "duplicatePositions": [
+          1,
+          2
+        ],
+        "distinctFieldCount": 11
+      },
+      "caseRefs": [
+        "FLI2E-READ-001"
+      ]
+    },
+    "DUP-VALUE-DEST-02": {
+      "family": "malformed-coordinate-duplicate-value",
+      "content": {
+        "kind": "builder",
+        "builder": "runReplaceFieldWithVectorField",
+        "args": {
+          "baseVector": "V-A",
+          "destinationFieldIndex": 2,
+          "donorFieldIndex": 3
+        }
+      },
+      "expectedFieldValues": [
+        "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60",
+        "2b5c8e30-9d4f-4c71-ae86-3f4051627d82",
+        "2b5c8e30-9d4f-4c71-ae86-3f4051627d82",
+        "3c6d9f41-ae50-4d82-bf97-405162738e93",
+        "4d7ea052-bf61-4e93-c0a8-516273849fa4",
+        "5e8fb163-c072-4fa4-d1b9-627384950ab5",
+        "6f90c274-d183-40b5-e2ca-738495061bc6",
+        "70a1d385-e294-41c6-f3db-849506172cd7",
+        "81b2e496-f3a5-42d7-a4ec-950617283de8",
+        "92c3f5a7-a4b6-43e8-b5fd-061728394ef9",
+        "a3d406b8-b5c7-44f9-c60e-172839405f0a",
+        "b4e517c9-c6d8-450a-d71f-283940516a1b"
+      ],
+      "bytes": 478,
+      "sha256": "3f6023108369299bb84afb3a03b2960212db9730d2f280063d13cd50deea4dbb",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "expectedRead": {
+        "readCalls": 1,
+        "classification": "UNRESOLVED",
+        "writeCalls": 0,
+        "verificationReads": 0,
+        "createCalls": 0,
+        "deleteCalls": 0,
+        "repairCalls": 0,
+        "bytesUnchanged": true
+      },
+      "reason": "twelve canonical fields with one duplicate coordinate value: destination 02 (organization) replaced by donor 03 (company)",
+      "duplicateValue": {
+        "destinationIndex": 2,
+        "destinationName": "organization",
+        "donorIndex": 3,
+        "donorName": "company",
+        "duplicatedValue": "2b5c8e30-9d4f-4c71-ae86-3f4051627d82",
+        "removedValue": "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71",
+        "changedPositions": [
+          2
+        ],
+        "duplicatePositions": [
+          2,
+          3
+        ],
+        "distinctFieldCount": 11
+      },
+      "caseRefs": [
+        "FLI2E-READ-001"
+      ]
+    },
+    "DUP-VALUE-DEST-03": {
+      "family": "malformed-coordinate-duplicate-value",
+      "content": {
+        "kind": "builder",
+        "builder": "runReplaceFieldWithVectorField",
+        "args": {
+          "baseVector": "V-A",
+          "destinationFieldIndex": 3,
+          "donorFieldIndex": 4
+        }
+      },
+      "expectedFieldValues": [
+        "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60",
+        "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71",
+        "3c6d9f41-ae50-4d82-bf97-405162738e93",
+        "3c6d9f41-ae50-4d82-bf97-405162738e93",
+        "4d7ea052-bf61-4e93-c0a8-516273849fa4",
+        "5e8fb163-c072-4fa4-d1b9-627384950ab5",
+        "6f90c274-d183-40b5-e2ca-738495061bc6",
+        "70a1d385-e294-41c6-f3db-849506172cd7",
+        "81b2e496-f3a5-42d7-a4ec-950617283de8",
+        "92c3f5a7-a4b6-43e8-b5fd-061728394ef9",
+        "a3d406b8-b5c7-44f9-c60e-172839405f0a",
+        "b4e517c9-c6d8-450a-d71f-283940516a1b"
+      ],
+      "bytes": 478,
+      "sha256": "0b12695eec911545e5537f8177a5c47e98f1f5901c1eb619f8911a9cbf406588",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "expectedRead": {
+        "readCalls": 1,
+        "classification": "UNRESOLVED",
+        "writeCalls": 0,
+        "verificationReads": 0,
+        "createCalls": 0,
+        "deleteCalls": 0,
+        "repairCalls": 0,
+        "bytesUnchanged": true
+      },
+      "reason": "twelve canonical fields with one duplicate coordinate value: destination 03 (company) replaced by donor 04 (branch)",
+      "duplicateValue": {
+        "destinationIndex": 3,
+        "destinationName": "company",
+        "donorIndex": 4,
+        "donorName": "branch",
+        "duplicatedValue": "3c6d9f41-ae50-4d82-bf97-405162738e93",
+        "removedValue": "2b5c8e30-9d4f-4c71-ae86-3f4051627d82",
+        "changedPositions": [
+          3
+        ],
+        "duplicatePositions": [
+          3,
+          4
+        ],
+        "distinctFieldCount": 11
+      },
+      "caseRefs": [
+        "FLI2E-READ-001"
+      ]
+    },
+    "DUP-VALUE-DEST-04": {
+      "family": "malformed-coordinate-duplicate-value",
+      "content": {
+        "kind": "builder",
+        "builder": "runReplaceFieldWithVectorField",
+        "args": {
+          "baseVector": "V-A",
+          "destinationFieldIndex": 4,
+          "donorFieldIndex": 5
+        }
+      },
+      "expectedFieldValues": [
+        "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60",
+        "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71",
+        "2b5c8e30-9d4f-4c71-ae86-3f4051627d82",
+        "4d7ea052-bf61-4e93-c0a8-516273849fa4",
+        "4d7ea052-bf61-4e93-c0a8-516273849fa4",
+        "5e8fb163-c072-4fa4-d1b9-627384950ab5",
+        "6f90c274-d183-40b5-e2ca-738495061bc6",
+        "70a1d385-e294-41c6-f3db-849506172cd7",
+        "81b2e496-f3a5-42d7-a4ec-950617283de8",
+        "92c3f5a7-a4b6-43e8-b5fd-061728394ef9",
+        "a3d406b8-b5c7-44f9-c60e-172839405f0a",
+        "b4e517c9-c6d8-450a-d71f-283940516a1b"
+      ],
+      "bytes": 478,
+      "sha256": "889c9557d54ca19e0d4711630cac29d540218c3166dd55fc5696b3de3e7006b2",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "expectedRead": {
+        "readCalls": 1,
+        "classification": "UNRESOLVED",
+        "writeCalls": 0,
+        "verificationReads": 0,
+        "createCalls": 0,
+        "deleteCalls": 0,
+        "repairCalls": 0,
+        "bytesUnchanged": true
+      },
+      "reason": "twelve canonical fields with one duplicate coordinate value: destination 04 (branch) replaced by donor 05 (installation)",
+      "duplicateValue": {
+        "destinationIndex": 4,
+        "destinationName": "branch",
+        "donorIndex": 5,
+        "donorName": "installation",
+        "duplicatedValue": "4d7ea052-bf61-4e93-c0a8-516273849fa4",
+        "removedValue": "3c6d9f41-ae50-4d82-bf97-405162738e93",
+        "changedPositions": [
+          4
+        ],
+        "duplicatePositions": [
+          4,
+          5
+        ],
+        "distinctFieldCount": 11
+      },
+      "caseRefs": [
+        "FLI2E-READ-001"
+      ]
+    },
+    "DUP-VALUE-DEST-05": {
+      "family": "malformed-coordinate-duplicate-value",
+      "content": {
+        "kind": "builder",
+        "builder": "runReplaceFieldWithVectorField",
+        "args": {
+          "baseVector": "V-A",
+          "destinationFieldIndex": 5,
+          "donorFieldIndex": 6
+        }
+      },
+      "expectedFieldValues": [
+        "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60",
+        "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71",
+        "2b5c8e30-9d4f-4c71-ae86-3f4051627d82",
+        "3c6d9f41-ae50-4d82-bf97-405162738e93",
+        "5e8fb163-c072-4fa4-d1b9-627384950ab5",
+        "5e8fb163-c072-4fa4-d1b9-627384950ab5",
+        "6f90c274-d183-40b5-e2ca-738495061bc6",
+        "70a1d385-e294-41c6-f3db-849506172cd7",
+        "81b2e496-f3a5-42d7-a4ec-950617283de8",
+        "92c3f5a7-a4b6-43e8-b5fd-061728394ef9",
+        "a3d406b8-b5c7-44f9-c60e-172839405f0a",
+        "b4e517c9-c6d8-450a-d71f-283940516a1b"
+      ],
+      "bytes": 478,
+      "sha256": "6e82d29074ae84fbce2929b95609037df77b0d86cc3e029d453c878a106bd85f",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "expectedRead": {
+        "readCalls": 1,
+        "classification": "UNRESOLVED",
+        "writeCalls": 0,
+        "verificationReads": 0,
+        "createCalls": 0,
+        "deleteCalls": 0,
+        "repairCalls": 0,
+        "bytesUnchanged": true
+      },
+      "reason": "twelve canonical fields with one duplicate coordinate value: destination 05 (installation) replaced by donor 06 (assignment)",
+      "duplicateValue": {
+        "destinationIndex": 5,
+        "destinationName": "installation",
+        "donorIndex": 6,
+        "donorName": "assignment",
+        "duplicatedValue": "5e8fb163-c072-4fa4-d1b9-627384950ab5",
+        "removedValue": "4d7ea052-bf61-4e93-c0a8-516273849fa4",
+        "changedPositions": [
+          5
+        ],
+        "duplicatePositions": [
+          5,
+          6
+        ],
+        "distinctFieldCount": 11
+      },
+      "caseRefs": [
+        "FLI2E-READ-001"
+      ]
+    },
+    "DUP-VALUE-DEST-06": {
+      "family": "malformed-coordinate-duplicate-value",
+      "content": {
+        "kind": "builder",
+        "builder": "runReplaceFieldWithVectorField",
+        "args": {
+          "baseVector": "V-A",
+          "destinationFieldIndex": 6,
+          "donorFieldIndex": 7
+        }
+      },
+      "expectedFieldValues": [
+        "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60",
+        "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71",
+        "2b5c8e30-9d4f-4c71-ae86-3f4051627d82",
+        "3c6d9f41-ae50-4d82-bf97-405162738e93",
+        "4d7ea052-bf61-4e93-c0a8-516273849fa4",
+        "6f90c274-d183-40b5-e2ca-738495061bc6",
+        "6f90c274-d183-40b5-e2ca-738495061bc6",
+        "70a1d385-e294-41c6-f3db-849506172cd7",
+        "81b2e496-f3a5-42d7-a4ec-950617283de8",
+        "92c3f5a7-a4b6-43e8-b5fd-061728394ef9",
+        "a3d406b8-b5c7-44f9-c60e-172839405f0a",
+        "b4e517c9-c6d8-450a-d71f-283940516a1b"
+      ],
+      "bytes": 478,
+      "sha256": "4d513a06cd7a1af25e7d005998dbfeadfe820b296832d0492e17a293aaa3d48f",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "expectedRead": {
+        "readCalls": 1,
+        "classification": "UNRESOLVED",
+        "writeCalls": 0,
+        "verificationReads": 0,
+        "createCalls": 0,
+        "deleteCalls": 0,
+        "repairCalls": 0,
+        "bytesUnchanged": true
+      },
+      "reason": "twelve canonical fields with one duplicate coordinate value: destination 06 (assignment) replaced by donor 07 (device)",
+      "duplicateValue": {
+        "destinationIndex": 6,
+        "destinationName": "assignment",
+        "donorIndex": 7,
+        "donorName": "device",
+        "duplicatedValue": "6f90c274-d183-40b5-e2ca-738495061bc6",
+        "removedValue": "5e8fb163-c072-4fa4-d1b9-627384950ab5",
+        "changedPositions": [
+          6
+        ],
+        "duplicatePositions": [
+          6,
+          7
+        ],
+        "distinctFieldCount": 11
+      },
+      "caseRefs": [
+        "FLI2E-READ-001"
+      ]
+    },
+    "DUP-VALUE-DEST-07": {
+      "family": "malformed-coordinate-duplicate-value",
+      "content": {
+        "kind": "builder",
+        "builder": "runReplaceFieldWithVectorField",
+        "args": {
+          "baseVector": "V-A",
+          "destinationFieldIndex": 7,
+          "donorFieldIndex": 8
+        }
+      },
+      "expectedFieldValues": [
+        "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60",
+        "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71",
+        "2b5c8e30-9d4f-4c71-ae86-3f4051627d82",
+        "3c6d9f41-ae50-4d82-bf97-405162738e93",
+        "4d7ea052-bf61-4e93-c0a8-516273849fa4",
+        "5e8fb163-c072-4fa4-d1b9-627384950ab5",
+        "70a1d385-e294-41c6-f3db-849506172cd7",
+        "70a1d385-e294-41c6-f3db-849506172cd7",
+        "81b2e496-f3a5-42d7-a4ec-950617283de8",
+        "92c3f5a7-a4b6-43e8-b5fd-061728394ef9",
+        "a3d406b8-b5c7-44f9-c60e-172839405f0a",
+        "b4e517c9-c6d8-450a-d71f-283940516a1b"
+      ],
+      "bytes": 478,
+      "sha256": "28ad461afd407b88427e9dc66aa9ea3d8b58c41e6401765db51a7a05b58a9515",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "expectedRead": {
+        "readCalls": 1,
+        "classification": "UNRESOLVED",
+        "writeCalls": 0,
+        "verificationReads": 0,
+        "createCalls": 0,
+        "deleteCalls": 0,
+        "repairCalls": 0,
+        "bytesUnchanged": true
+      },
+      "reason": "twelve canonical fields with one duplicate coordinate value: destination 07 (device) replaced by donor 08 (storageInstance)",
+      "duplicateValue": {
+        "destinationIndex": 7,
+        "destinationName": "device",
+        "donorIndex": 8,
+        "donorName": "storageInstance",
+        "duplicatedValue": "70a1d385-e294-41c6-f3db-849506172cd7",
+        "removedValue": "6f90c274-d183-40b5-e2ca-738495061bc6",
+        "changedPositions": [
+          7
+        ],
+        "duplicatePositions": [
+          7,
+          8
+        ],
+        "distinctFieldCount": 11
+      },
+      "caseRefs": [
+        "FLI2E-READ-001"
+      ]
+    },
+    "DUP-VALUE-DEST-08": {
+      "family": "malformed-coordinate-duplicate-value",
+      "content": {
+        "kind": "builder",
+        "builder": "runReplaceFieldWithVectorField",
+        "args": {
+          "baseVector": "V-A",
+          "destinationFieldIndex": 8,
+          "donorFieldIndex": 9
+        }
+      },
+      "expectedFieldValues": [
+        "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60",
+        "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71",
+        "2b5c8e30-9d4f-4c71-ae86-3f4051627d82",
+        "3c6d9f41-ae50-4d82-bf97-405162738e93",
+        "4d7ea052-bf61-4e93-c0a8-516273849fa4",
+        "5e8fb163-c072-4fa4-d1b9-627384950ab5",
+        "6f90c274-d183-40b5-e2ca-738495061bc6",
+        "81b2e496-f3a5-42d7-a4ec-950617283de8",
+        "81b2e496-f3a5-42d7-a4ec-950617283de8",
+        "92c3f5a7-a4b6-43e8-b5fd-061728394ef9",
+        "a3d406b8-b5c7-44f9-c60e-172839405f0a",
+        "b4e517c9-c6d8-450a-d71f-283940516a1b"
+      ],
+      "bytes": 478,
+      "sha256": "491276fc3427fad70c87f7fcf397fc2639fe5bc3ccca38cad5816f8ec714c8d3",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "expectedRead": {
+        "readCalls": 1,
+        "classification": "UNRESOLVED",
+        "writeCalls": 0,
+        "verificationReads": 0,
+        "createCalls": 0,
+        "deleteCalls": 0,
+        "repairCalls": 0,
+        "bytesUnchanged": true
+      },
+      "reason": "twelve canonical fields with one duplicate coordinate value: destination 08 (storageInstance) replaced by donor 09 (storageKey)",
+      "duplicateValue": {
+        "destinationIndex": 8,
+        "destinationName": "storageInstance",
+        "donorIndex": 9,
+        "donorName": "storageKey",
+        "duplicatedValue": "81b2e496-f3a5-42d7-a4ec-950617283de8",
+        "removedValue": "70a1d385-e294-41c6-f3db-849506172cd7",
+        "changedPositions": [
+          8
+        ],
+        "duplicatePositions": [
+          8,
+          9
+        ],
+        "distinctFieldCount": 11
+      },
+      "caseRefs": [
+        "FLI2E-READ-001"
+      ]
+    },
+    "DUP-VALUE-DEST-09": {
+      "family": "malformed-coordinate-duplicate-value",
+      "content": {
+        "kind": "builder",
+        "builder": "runReplaceFieldWithVectorField",
+        "args": {
+          "baseVector": "V-A",
+          "destinationFieldIndex": 9,
+          "donorFieldIndex": 10
+        }
+      },
+      "expectedFieldValues": [
+        "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60",
+        "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71",
+        "2b5c8e30-9d4f-4c71-ae86-3f4051627d82",
+        "3c6d9f41-ae50-4d82-bf97-405162738e93",
+        "4d7ea052-bf61-4e93-c0a8-516273849fa4",
+        "5e8fb163-c072-4fa4-d1b9-627384950ab5",
+        "6f90c274-d183-40b5-e2ca-738495061bc6",
+        "70a1d385-e294-41c6-f3db-849506172cd7",
+        "92c3f5a7-a4b6-43e8-b5fd-061728394ef9",
+        "92c3f5a7-a4b6-43e8-b5fd-061728394ef9",
+        "a3d406b8-b5c7-44f9-c60e-172839405f0a",
+        "b4e517c9-c6d8-450a-d71f-283940516a1b"
+      ],
+      "bytes": 478,
+      "sha256": "32f949a12e89121a3c01c87e7851f7422e2ad84a04cf9edfb5fdd1ea50336895",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "expectedRead": {
+        "readCalls": 1,
+        "classification": "UNRESOLVED",
+        "writeCalls": 0,
+        "verificationReads": 0,
+        "createCalls": 0,
+        "deleteCalls": 0,
+        "repairCalls": 0,
+        "bytesUnchanged": true
+      },
+      "reason": "twelve canonical fields with one duplicate coordinate value: destination 09 (storageKey) replaced by donor 10 (pepperKey)",
+      "duplicateValue": {
+        "destinationIndex": 9,
+        "destinationName": "storageKey",
+        "donorIndex": 10,
+        "donorName": "pepperKey",
+        "duplicatedValue": "92c3f5a7-a4b6-43e8-b5fd-061728394ef9",
+        "removedValue": "81b2e496-f3a5-42d7-a4ec-950617283de8",
+        "changedPositions": [
+          9
+        ],
+        "duplicatePositions": [
+          9,
+          10
+        ],
+        "distinctFieldCount": 11
+      },
+      "caseRefs": [
+        "FLI2E-READ-001"
+      ]
+    },
+    "DUP-VALUE-DEST-10": {
+      "family": "malformed-coordinate-duplicate-value",
+      "content": {
+        "kind": "builder",
+        "builder": "runReplaceFieldWithVectorField",
+        "args": {
+          "baseVector": "V-A",
+          "destinationFieldIndex": 10,
+          "donorFieldIndex": 11
+        }
+      },
+      "expectedFieldValues": [
+        "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60",
+        "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71",
+        "2b5c8e30-9d4f-4c71-ae86-3f4051627d82",
+        "3c6d9f41-ae50-4d82-bf97-405162738e93",
+        "4d7ea052-bf61-4e93-c0a8-516273849fa4",
+        "5e8fb163-c072-4fa4-d1b9-627384950ab5",
+        "6f90c274-d183-40b5-e2ca-738495061bc6",
+        "70a1d385-e294-41c6-f3db-849506172cd7",
+        "81b2e496-f3a5-42d7-a4ec-950617283de8",
+        "a3d406b8-b5c7-44f9-c60e-172839405f0a",
+        "a3d406b8-b5c7-44f9-c60e-172839405f0a",
+        "b4e517c9-c6d8-450a-d71f-283940516a1b"
+      ],
+      "bytes": 478,
+      "sha256": "1ffcc9389141b5eb7563b52e19801f9d57f5ad14c0c07f5ab130081bdf5b45ba",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "expectedRead": {
+        "readCalls": 1,
+        "classification": "UNRESOLVED",
+        "writeCalls": 0,
+        "verificationReads": 0,
+        "createCalls": 0,
+        "deleteCalls": 0,
+        "repairCalls": 0,
+        "bytesUnchanged": true
+      },
+      "reason": "twelve canonical fields with one duplicate coordinate value: destination 10 (pepperKey) replaced by donor 11 (targetSigningKey)",
+      "duplicateValue": {
+        "destinationIndex": 10,
+        "destinationName": "pepperKey",
+        "donorIndex": 11,
+        "donorName": "targetSigningKey",
+        "duplicatedValue": "a3d406b8-b5c7-44f9-c60e-172839405f0a",
+        "removedValue": "92c3f5a7-a4b6-43e8-b5fd-061728394ef9",
+        "changedPositions": [
+          10
+        ],
+        "duplicatePositions": [
+          10,
+          11
+        ],
+        "distinctFieldCount": 11
+      },
+      "caseRefs": [
+        "FLI2E-READ-001"
+      ]
+    },
+    "DUP-VALUE-DEST-11": {
+      "family": "malformed-coordinate-duplicate-value",
+      "content": {
+        "kind": "builder",
+        "builder": "runReplaceFieldWithVectorField",
+        "args": {
+          "baseVector": "V-A",
+          "destinationFieldIndex": 11,
+          "donorFieldIndex": 12
+        }
+      },
+      "expectedFieldValues": [
+        "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60",
+        "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71",
+        "2b5c8e30-9d4f-4c71-ae86-3f4051627d82",
+        "3c6d9f41-ae50-4d82-bf97-405162738e93",
+        "4d7ea052-bf61-4e93-c0a8-516273849fa4",
+        "5e8fb163-c072-4fa4-d1b9-627384950ab5",
+        "6f90c274-d183-40b5-e2ca-738495061bc6",
+        "70a1d385-e294-41c6-f3db-849506172cd7",
+        "81b2e496-f3a5-42d7-a4ec-950617283de8",
+        "92c3f5a7-a4b6-43e8-b5fd-061728394ef9",
+        "b4e517c9-c6d8-450a-d71f-283940516a1b",
+        "b4e517c9-c6d8-450a-d71f-283940516a1b"
+      ],
+      "bytes": 478,
+      "sha256": "245630b9ac26d1db97ac71a3b4b0f6092955cb61c313bfe456f22e3e3d0d8e4c",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "expectedRead": {
+        "readCalls": 1,
+        "classification": "UNRESOLVED",
+        "writeCalls": 0,
+        "verificationReads": 0,
+        "createCalls": 0,
+        "deleteCalls": 0,
+        "repairCalls": 0,
+        "bytesUnchanged": true
+      },
+      "reason": "twelve canonical fields with one duplicate coordinate value: destination 11 (targetSigningKey) replaced by donor 12 (firstActor)",
+      "duplicateValue": {
+        "destinationIndex": 11,
+        "destinationName": "targetSigningKey",
+        "donorIndex": 12,
+        "donorName": "firstActor",
+        "duplicatedValue": "b4e517c9-c6d8-450a-d71f-283940516a1b",
+        "removedValue": "a3d406b8-b5c7-44f9-c60e-172839405f0a",
+        "changedPositions": [
+          11
+        ],
+        "duplicatePositions": [
+          11,
+          12
+        ],
+        "distinctFieldCount": 11
+      },
+      "caseRefs": [
+        "FLI2E-READ-001"
+      ]
+    },
+    "DUP-VALUE-DEST-12": {
+      "family": "malformed-coordinate-duplicate-value",
+      "content": {
+        "kind": "builder",
+        "builder": "runReplaceFieldWithVectorField",
+        "args": {
+          "baseVector": "V-A",
+          "destinationFieldIndex": 12,
+          "donorFieldIndex": 1
+        }
+      },
+      "expectedFieldValues": [
+        "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60",
+        "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71",
+        "2b5c8e30-9d4f-4c71-ae86-3f4051627d82",
+        "3c6d9f41-ae50-4d82-bf97-405162738e93",
+        "4d7ea052-bf61-4e93-c0a8-516273849fa4",
+        "5e8fb163-c072-4fa4-d1b9-627384950ab5",
+        "6f90c274-d183-40b5-e2ca-738495061bc6",
+        "70a1d385-e294-41c6-f3db-849506172cd7",
+        "81b2e496-f3a5-42d7-a4ec-950617283de8",
+        "92c3f5a7-a4b6-43e8-b5fd-061728394ef9",
+        "a3d406b8-b5c7-44f9-c60e-172839405f0a",
+        "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60"
+      ],
+      "bytes": 478,
+      "sha256": "ac15374569800b9280db9d3a693e7427b4e239f739f81cc059ae7e17d0673948",
+      "classification": "UNRESOLVED",
+      "expectedObservation": {
+        "kind": "UNRESOLVED"
+      },
+      "expectedRead": {
+        "readCalls": 1,
+        "classification": "UNRESOLVED",
+        "writeCalls": 0,
+        "verificationReads": 0,
+        "createCalls": 0,
+        "deleteCalls": 0,
+        "repairCalls": 0,
+        "bytesUnchanged": true
+      },
+      "reason": "twelve canonical fields with one duplicate coordinate value: destination 12 (firstActor) replaced by donor 01 (allocation)",
+      "duplicateValue": {
+        "destinationIndex": 12,
+        "destinationName": "firstActor",
+        "donorIndex": 1,
+        "donorName": "allocation",
+        "duplicatedValue": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60",
+        "removedValue": "b4e517c9-c6d8-450a-d71f-283940516a1b",
+        "changedPositions": [
+          12
+        ],
+        "duplicatePositions": [
+          1,
+          12
+        ],
+        "distinctFieldCount": 11
+      },
+      "caseRefs": [
+        "FLI2E-READ-001"
+      ]
+    }
+  },
+  "duplicateValuePlan": [
+    {
+      "record": "DUP-VALUE-DEST-01",
+      "destinationIndex": 1,
+      "destinationName": "allocation",
+      "donorIndex": 2,
+      "donorName": "organization",
+      "changedPositions": [
+        1
+      ],
+      "duplicatePositions": [
+        1,
+        2
+      ],
+      "duplicatedValue": "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71",
+      "removedValue": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60",
+      "distinctFieldCount": 11,
+      "bytes": 478,
+      "sha256": "09f54d69ef7edcae812d39bdbb6b05dd8e287241966da4fce511fe73a2c06e79"
+    },
+    {
+      "record": "DUP-VALUE-DEST-02",
+      "destinationIndex": 2,
+      "destinationName": "organization",
+      "donorIndex": 3,
+      "donorName": "company",
+      "changedPositions": [
+        2
+      ],
+      "duplicatePositions": [
+        2,
+        3
+      ],
+      "duplicatedValue": "2b5c8e30-9d4f-4c71-ae86-3f4051627d82",
+      "removedValue": "1a4b7d2f-8c3e-4b60-9d75-2e3f40516c71",
+      "distinctFieldCount": 11,
+      "bytes": 478,
+      "sha256": "3f6023108369299bb84afb3a03b2960212db9730d2f280063d13cd50deea4dbb"
+    },
+    {
+      "record": "DUP-VALUE-DEST-03",
+      "destinationIndex": 3,
+      "destinationName": "company",
+      "donorIndex": 4,
+      "donorName": "branch",
+      "changedPositions": [
+        3
+      ],
+      "duplicatePositions": [
+        3,
+        4
+      ],
+      "duplicatedValue": "3c6d9f41-ae50-4d82-bf97-405162738e93",
+      "removedValue": "2b5c8e30-9d4f-4c71-ae86-3f4051627d82",
+      "distinctFieldCount": 11,
+      "bytes": 478,
+      "sha256": "0b12695eec911545e5537f8177a5c47e98f1f5901c1eb619f8911a9cbf406588"
+    },
+    {
+      "record": "DUP-VALUE-DEST-04",
+      "destinationIndex": 4,
+      "destinationName": "branch",
+      "donorIndex": 5,
+      "donorName": "installation",
+      "changedPositions": [
+        4
+      ],
+      "duplicatePositions": [
+        4,
+        5
+      ],
+      "duplicatedValue": "4d7ea052-bf61-4e93-c0a8-516273849fa4",
+      "removedValue": "3c6d9f41-ae50-4d82-bf97-405162738e93",
+      "distinctFieldCount": 11,
+      "bytes": 478,
+      "sha256": "889c9557d54ca19e0d4711630cac29d540218c3166dd55fc5696b3de3e7006b2"
+    },
+    {
+      "record": "DUP-VALUE-DEST-05",
+      "destinationIndex": 5,
+      "destinationName": "installation",
+      "donorIndex": 6,
+      "donorName": "assignment",
+      "changedPositions": [
+        5
+      ],
+      "duplicatePositions": [
+        5,
+        6
+      ],
+      "duplicatedValue": "5e8fb163-c072-4fa4-d1b9-627384950ab5",
+      "removedValue": "4d7ea052-bf61-4e93-c0a8-516273849fa4",
+      "distinctFieldCount": 11,
+      "bytes": 478,
+      "sha256": "6e82d29074ae84fbce2929b95609037df77b0d86cc3e029d453c878a106bd85f"
+    },
+    {
+      "record": "DUP-VALUE-DEST-06",
+      "destinationIndex": 6,
+      "destinationName": "assignment",
+      "donorIndex": 7,
+      "donorName": "device",
+      "changedPositions": [
+        6
+      ],
+      "duplicatePositions": [
+        6,
+        7
+      ],
+      "duplicatedValue": "6f90c274-d183-40b5-e2ca-738495061bc6",
+      "removedValue": "5e8fb163-c072-4fa4-d1b9-627384950ab5",
+      "distinctFieldCount": 11,
+      "bytes": 478,
+      "sha256": "4d513a06cd7a1af25e7d005998dbfeadfe820b296832d0492e17a293aaa3d48f"
+    },
+    {
+      "record": "DUP-VALUE-DEST-07",
+      "destinationIndex": 7,
+      "destinationName": "device",
+      "donorIndex": 8,
+      "donorName": "storageInstance",
+      "changedPositions": [
+        7
+      ],
+      "duplicatePositions": [
+        7,
+        8
+      ],
+      "duplicatedValue": "70a1d385-e294-41c6-f3db-849506172cd7",
+      "removedValue": "6f90c274-d183-40b5-e2ca-738495061bc6",
+      "distinctFieldCount": 11,
+      "bytes": 478,
+      "sha256": "28ad461afd407b88427e9dc66aa9ea3d8b58c41e6401765db51a7a05b58a9515"
+    },
+    {
+      "record": "DUP-VALUE-DEST-08",
+      "destinationIndex": 8,
+      "destinationName": "storageInstance",
+      "donorIndex": 9,
+      "donorName": "storageKey",
+      "changedPositions": [
+        8
+      ],
+      "duplicatePositions": [
+        8,
+        9
+      ],
+      "duplicatedValue": "81b2e496-f3a5-42d7-a4ec-950617283de8",
+      "removedValue": "70a1d385-e294-41c6-f3db-849506172cd7",
+      "distinctFieldCount": 11,
+      "bytes": 478,
+      "sha256": "491276fc3427fad70c87f7fcf397fc2639fe5bc3ccca38cad5816f8ec714c8d3"
+    },
+    {
+      "record": "DUP-VALUE-DEST-09",
+      "destinationIndex": 9,
+      "destinationName": "storageKey",
+      "donorIndex": 10,
+      "donorName": "pepperKey",
+      "changedPositions": [
+        9
+      ],
+      "duplicatePositions": [
+        9,
+        10
+      ],
+      "duplicatedValue": "92c3f5a7-a4b6-43e8-b5fd-061728394ef9",
+      "removedValue": "81b2e496-f3a5-42d7-a4ec-950617283de8",
+      "distinctFieldCount": 11,
+      "bytes": 478,
+      "sha256": "32f949a12e89121a3c01c87e7851f7422e2ad84a04cf9edfb5fdd1ea50336895"
+    },
+    {
+      "record": "DUP-VALUE-DEST-10",
+      "destinationIndex": 10,
+      "destinationName": "pepperKey",
+      "donorIndex": 11,
+      "donorName": "targetSigningKey",
+      "changedPositions": [
+        10
+      ],
+      "duplicatePositions": [
+        10,
+        11
+      ],
+      "duplicatedValue": "a3d406b8-b5c7-44f9-c60e-172839405f0a",
+      "removedValue": "92c3f5a7-a4b6-43e8-b5fd-061728394ef9",
+      "distinctFieldCount": 11,
+      "bytes": 478,
+      "sha256": "1ffcc9389141b5eb7563b52e19801f9d57f5ad14c0c07f5ab130081bdf5b45ba"
+    },
+    {
+      "record": "DUP-VALUE-DEST-11",
+      "destinationIndex": 11,
+      "destinationName": "targetSigningKey",
+      "donorIndex": 12,
+      "donorName": "firstActor",
+      "changedPositions": [
+        11
+      ],
+      "duplicatePositions": [
+        11,
+        12
+      ],
+      "duplicatedValue": "b4e517c9-c6d8-450a-d71f-283940516a1b",
+      "removedValue": "a3d406b8-b5c7-44f9-c60e-172839405f0a",
+      "distinctFieldCount": 11,
+      "bytes": 478,
+      "sha256": "245630b9ac26d1db97ac71a3b4b0f6092955cb61c313bfe456f22e3e3d0d8e4c"
+    },
+    {
+      "record": "DUP-VALUE-DEST-12",
+      "destinationIndex": 12,
+      "destinationName": "firstActor",
+      "donorIndex": 1,
+      "donorName": "allocation",
+      "changedPositions": [
+        12
+      ],
+      "duplicatePositions": [
+        1,
+        12
+      ],
+      "duplicatedValue": "0f3a6c1e-7b2d-4a59-8c64-1d2e3f4a5b60",
+      "removedValue": "b4e517c9-c6d8-450a-d71f-283940516a1b",
+      "distinctFieldCount": 11,
+      "bytes": 478,
+      "sha256": "ac15374569800b9280db9d3a693e7427b4e239f739f81cc059ae7e17d0673948"
+    }
+  ],
+  "concurrencyScenarios": {
+    "CS-002-CORRECTED": {
+      "supersedes": "CS-002",
+      "supersededCase": "FLI2-CONC-002",
+      "effectiveCase": "FLI2E-CONC-001",
+      "operations": [
+        "retainStop",
+        "retainRunning:V-A"
+      ],
+      "initial": "OBSERVED-MISSING",
+      "storageDoubleSerializes": false,
+      "fault": {
+        "kind": "writeException",
+        "phase": "beforeBytes",
+        "ordinal": 1,
+        "scope": "first storage write attempt, whichever caller reaches it",
+        "exactlyOne": true,
+        "bytesWritten": 0
+      },
+      "stateBeforeSecondWrite": "OBSERVED-MISSING",
+      "laterWrites": "normal",
+      "laterVerification": "normal current bytes",
+      "expected": {
+        "successes": 1,
+        "failures": 1,
+        "writeCalls": 2,
+        "verificationReads": 1,
+        "failedWriteVerifications": 0,
+        "successfulWriteVerifications": 1,
+        "eventShape": [
+          "W:throw",
+          "W:target",
+          "V:target"
+        ],
+        "eventShapeNote": "W:target and V:target denote the later normal write and its matching normal verification; the exact target is fixed by the assignment.",
+        "assignments": [
+          {
+            "variant": "ORD-01",
+            "firstWriteCaller": "retainStop",
+            "failed": "retainStop",
+            "successful": "retainRunning:V-A",
+            "trace": [
+              "W:throw(STOP)",
+              "W:RUN-A-VALID",
+              "V:RUN-A-VALID"
+            ],
+            "finalState": "RUN-A-VALID"
+          },
+          {
+            "variant": "ORD-02",
+            "firstWriteCaller": "retainRunning:V-A",
+            "failed": "retainRunning:V-A",
+            "successful": "retainStop",
+            "trace": [
+              "W:throw(RUN)",
+              "W:STOP-VALID",
+              "V:STOP-VALID"
+            ],
+            "finalState": "STOP-VALID"
+          }
+        ],
+        "finalStateRule": "final state is exactly the successful caller's target; the failed caller's write writes zero bytes and has no verification read",
+        "failureRelease": "the first failed transition releases the record object; the other invocation completes without retry",
+        "forbidden": [
+          "any normal write before the throw, including the v2 success-first trace W:ok,V:ok,W:throw",
+          "any W:throw at write ordinal 2 or later",
+          "any verification read by the failed invocation",
+          "more than two writes or more than one verification read",
+          "two successes or two failures",
+          "a final state other than the successful caller target",
+          "a verification response that differs from the successful write's current bytes",
+          "retry, extra write, repair, rollback claim, authority claim or deadlock"
+        ]
+      },
+      "synchronization": "deterministic start barrier; the record object serializes write/verification transitions; the storage double records calls, bytes and faults but does not serialize; a timeout is only a deadlock guard",
+      "crossObjectOrProcessClaim": false
+    }
+  },
+  "harnessConstraints": {
+    "storageDoubleRecordsCalls": true,
+    "storageDoubleReturnsBytesOrObservedMissingOrThrows": true,
+    "storageDoubleSerializesRecordTransitions": false,
+    "storageDoubleMayApplyPartialWrites": true,
+    "correctedScenarioUsesInjectedVerificationMismatch": false,
+    "recordObjectMustProvideSingleObjectSerialization": true,
+    "timeoutsAreDeadlockGuardsOnly": true,
+    "noRetryInsideRetention": true,
+    "noAdditionalWriteAfterFailure": true,
+    "noRawByteRetentionApi": true
+  },
+  "precedence": {
+    "effectiveContract": "the four immutable v2 files at 6b6f9e2ba66ae62d986f619a276003a27dbca18e plus this addendum",
+    "superseded": [
+      {
+        "oldCase": "FLI2-CONC-002",
+        "oldScenario": "CS-002",
+        "newCase": "FLI2E-CONC-001",
+        "newScenario": "CS-002-CORRECTED",
+        "scope": "first-write-ordinal failure concurrency expectation only",
+        "oldRetained": true,
+        "oldStatus": "NOT RUN"
+      }
+    ],
+    "added": [
+      {
+        "case": "FLI2E-READ-001",
+        "records": [
+          "DUP-VALUE-DEST-01",
+          "DUP-VALUE-DEST-02",
+          "DUP-VALUE-DEST-03",
+          "DUP-VALUE-DEST-04",
+          "DUP-VALUE-DEST-05",
+          "DUP-VALUE-DEST-06",
+          "DUP-VALUE-DEST-07",
+          "DUP-VALUE-DEST-08",
+          "DUP-VALUE-DEST-09",
+          "DUP-VALUE-DEST-10",
+          "DUP-VALUE-DEST-11",
+          "DUP-VALUE-DEST-12"
+        ]
+      },
+      {
+        "case": "FLI2E-CONC-001",
+        "scenario": "CS-002-CORRECTED"
+      }
+    ],
+    "unchanged": {
+      "v2Read": "FLI2-READ-001 through FLI2-READ-027",
+      "v2Match": "FLI2-MATCH-001 through FLI2-MATCH-006",
+      "v2Retention": "FLI2-RETAIN-001 through FLI2-RETAIN-023",
+      "v2Concurrency": [
+        "FLI2-CONC-001",
+        "FLI2-CONC-003"
+      ],
+      "v2Fixtures": "all 114 records, 15 coordinate vectors, 21 matching expectations, 31 retention scenarios, CS-001 and CS-003",
+      "note": "all v2 expected results remain required and unchanged; the old FLI2-CONC-002 definition remains historical and NOT RUN"
+    }
+  },
+  "staticExpectations": {
+    "inheritedRecordCount": 114,
+    "inheritedRecordClassCounts": {
+      "STOP": 1,
+      "RUN": 3,
+      "UNRESOLVED": 110
+    },
+    "addedRecordCount": 12,
+    "effectiveRecordCount": 126,
+    "addedRecordBytes": 478,
+    "addedRecordFieldCount": 12,
+    "addedRecordCanonicalLowercaseUuidFields": true,
+    "addedRecordChangedPositionCount": 1,
+    "addedRecordDuplicateValuePairs": 1,
+    "addedRecordDistinctFieldCount": 11,
+    "addedRecordExpectedReadCalls": 12,
+    "addedRecordExpectedWriteCalls": 0,
+    "addedRecordExpectedVerificationReads": 0,
+    "inheritedVectorCount": 15,
+    "inheritedMatchingComparisonCount": 21,
+    "inheritedRetentionScenarioCount": 31,
+    "inheritedRetentionSuccessCount": 13,
+    "inheritedRetentionNonSuccessCount": 18,
+    "inheritedConcurrencyScenarioCount": 3,
+    "effectiveConcurrencyScenarioCount": 3,
+    "supersededCaseCount": 1,
+    "addedCaseCount": 2,
+    "effectiveCaseDefinitionCount": 60,
+    "allRuntimeStatuses": "NOT RUN"
+  }
+}

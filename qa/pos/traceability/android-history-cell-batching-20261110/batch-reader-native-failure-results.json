@@ -1,0 +1,148 @@
+{
+  "run_id": 42794005660,
+  "artifact_id": 13752328113,
+  "artifact_name": "pos-android-ack-api35-INSTALLATION_ONLY_CONFIRMED_READ_REPEAT-x86_64-42794005660-1",
+  "application_source_revision": "631df2012b23aefca9e7d5068314ac8e70e70054",
+  "runtime_tests_source_revision": "f999fe36d55279a9268901239c8e602bb6c85724",
+  "auxiliary_revision": "c50ee70b837e3b7b1971ab4203ce272144d2909e",
+  "methods": {
+    "started": 1,
+    "completed": 1,
+    "passed": 0,
+    "failed": 1
+  },
+  "result": "FAIL",
+  "failure": "Closed native cut did not complete every current-schema application table",
+  "native_observations": {
+    "batch_phase_observed": true,
+    "traversal_end_observed": true,
+    "actual_close_return_observed": true,
+    "first_open_marker": "09:52:32.348",
+    "traversal_end_marker": "09:52:45.758",
+    "actual_close_return_marker": "09:52:45.783",
+    "limits": "Observed stage timestamps from one execution, not measured platform capacity, full ACK qualification or owner acceptance."
+  },
+  "process_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 3348,
+        "reason": 10,
+        "subreason": 21,
+        "status": 0,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "evidence": [
+    {
+      "file": "native-ack-output/abi-list.txt",
+      "bytes": 17,
+      "sha256": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14"
+    },
+    {
+      "file": "native-ack-output/abi.txt",
+      "bytes": 7,
+      "sha256": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62"
+    },
+    {
+      "file": "native-ack-output/api-level.txt",
+      "bytes": 3,
+      "sha256": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5"
+    },
+    {
+      "file": "native-ack-output/app-package.txt",
+      "bytes": 8739,
+      "sha256": "882b66e1f5a06c0d5e7af6681eac8584d11d2cdd01dc824f4323e09165441ba3"
+    },
+    {
+      "file": "native-ack-output/app-signature.txt",
+      "bytes": 1040,
+      "sha256": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1"
+    },
+    {
+      "file": "native-ack-output/crash-log.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "native-ack-output/evidence-adb-context.txt",
+      "bytes": 24,
+      "sha256": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb"
+    },
+    {
+      "file": "native-ack-output/failure-crash-log.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "native-ack-output/failure.txt",
+      "bytes": 39,
+      "sha256": "d4ac7b9803983237a1f34fb3f85b6c9835187f3d8042311c7004f3274bbc709f"
+    },
+    {
+      "file": "native-ack-output/input-apk-sha256.txt",
+      "bytes": 214,
+      "sha256": "235a98702118535b481519b8c5bda4cf654d7413ba74c7ce6bf282ffda33ec61"
+    },
+    {
+      "file": "native-ack-output/native-owner-log.txt",
+      "bytes": 132389,
+      "sha256": "3464c3317cbc44865fa1db1e7e80642597293692b7571ae7503cadaea8602074"
+    },
+    {
+      "file": "native-ack-output/original-ack.txt",
+      "bytes": 6312,
+      "sha256": "aba5bacd96677dd3e9597814e1d9ce2cfaeac34958233479ffe00c1f987d03fb"
+    },
+    {
+      "file": "native-ack-output/process-exit.json",
+      "bytes": 281,
+      "sha256": "2c50c5fe131f60014a14fe92c8ac7fe17babf924a100e50752bfa87470b7cf86"
+    },
+    {
+      "file": "native-ack-output/provenance.json",
+      "bytes": 594,
+      "sha256": "72a3cb4e7372f7ac7b541fc28e99b745dbd5fbf930843296907e5b9275bb8c81"
+    },
+    {
+      "file": "native-ack-output/selected-segment.json",
+      "bytes": 804,
+      "sha256": "39e89381d3ff098ea1a32846de26e6d5f086855671e2fab3e7a7edbefe47a65e"
+    },
+    {
+      "file": "native-ack-output/test-package.txt",
+      "bytes": 3650,
+      "sha256": "e448fd334e01eb5cf2d29092f86a58bc1ab9f3e744debc5fe1bcc27aec82d85b"
+    },
+    {
+      "file": "native-ack-output/test-signature.txt",
+      "bytes": 1023,
+      "sha256": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+    },
+    {
+      "file": "testing-inputs/apk-pair.json",
+      "bytes": 671,
+      "sha256": "80a7826fdc6c02e3bc1cb4d0198add445c19f2d8b6047b65dd1d3efc1171a090"
+    },
+    {
+      "file": "testing-inputs/artifact.json",
+      "bytes": 1232,
+      "sha256": "fb6c048a15f1a85833a8863f0d5790258333f4a75648aaed9fed821f88e57a65"
+    },
+    {
+      "file": "testing-inputs/ukkera-pos-runtime-tests.apk",
+      "bytes": 5405848,
+      "sha256": "7026500911cd19718f12989b6c4bcde01add05f171fec8f222f85d380468cd2e"
+    },
+    {
+      "file": "testing-inputs/ukkera-pos-testing.apk",
+      "bytes": 34218670,
+      "sha256": "29b84f45479fb0c61310c0664c8fb1847866b94a5d8f9be718195b3c5c554d70"
+    }
+  ]
+}

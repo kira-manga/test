@@ -64,7 +64,7 @@ public class LocalDevicePairingPossession private constructor(canonical: ByteArr
             val target = challenge.requested.target
             val value = NativeDevicePairingPossessionV1(challenge.originalActionId, challenge.challengeDigest,
                 target.admission.deviceId, target.keyId, target.descriptorDigest, SelfOwnedOctetsV1(signature, 64),
-                challenge.requested.sdkIdentity?.descriptorDigest)
+                challenge.requested.sdkIdentity?.descriptorDigest, challenge.requested.readmission != null)
             val bytes = NativeDevicePairingWireV1.encodePossession(value)
             return try { LocalDevicePairingPossession(bytes) } finally { bytes.fill(0) }
         }
@@ -156,8 +156,24 @@ public class LocalDevicePairingUnsignedRetirement private constructor(canonical:
 /** Actual native original owner only; no public constructor, supplied signer or current callback. */
 public class LocalCompanyDevicePairings internal constructor(private val controller: NativeLocalDevicePairingController) {
     public fun belongsTo(custody: SelfOwnedNativeHistoryCustody): Boolean = controller === custody.controller
+    /** Actual keeper-selected prior-original DATA. It does not renew its old approval,
+     * prove the whole withdrawal history or authorize a new admission. */
+    public suspend fun readReadmissionOriginData(read: NativeDeviceAdmissionReadV1,
+        deviceId: DomainId): LocalCompanyAuthorityResult<LocalDeviceReadmissionOriginV1> =
+        (controller as? SelfOwnedDeviceAdmissionReadOwnerV1)?.readDeviceReadmissionOriginData(read, deviceId)
+            ?: LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
     public suspend fun prepare(requested: LocalDevicePairingDefinition, original: OriginalNativeHistorySnapshot):
         LocalCompanyAuthorityResult<LocalDevicePairingAction> = controller.prepareDevicePairing(requested, original)
+    /** The actual core owner must first complete its native/semantic source traversal.
+     * This separate lane still requires fresh target possession and named-head consent;
+     * it cannot convert a historical approval into a new admission permit. */
+    public suspend fun prepareReadmission(requested: LocalDevicePairingDefinition,
+        source: NativeDeviceReadmissionHistoryReadV1, original: OriginalNativeHistorySnapshot):
+        LocalCompanyAuthorityResult<LocalDevicePairingAction> =
+        (controller as? SelfOwnedDeviceReadmissionPairingOwnerV1)?.prepareDeviceReadmissionPairing(requested, source, original)
+            ?: LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
     public suspend fun proveTarget(action: LocalDevicePairingAction, possession: LocalDevicePairingPossession,
         original: OriginalNativeHistorySnapshot): LocalCompanyAuthorityResult<LocalDevicePairingAction> =
         controller.proveDevicePairingTarget(action, possession, original)

@@ -1,0 +1,21 @@
+{
+  "source_revision": "a76724d4e9cb67c9ecebb8e5e04c136c06f4a866",
+  "review_kind": "IMPLEMENTER_SELF_REVIEW_NOT_INDEPENDENT",
+  "scope": [
+    "LocalStockRelationalRepository.kt",
+    "LocalStockPaymentObservations.kt"
+  ],
+  "findings": [],
+  "checks_by_source": [
+    "Only observePaymentReservation enables sharing; activation opens before scope and remains fully qualified.",
+    "Actual originals.read remains before sharing; structural complete-read evidence is obtained on the active core loan.",
+    "Repeated original compares entire producer identity/scope/sequence, journal hash, immutable normalized bytes and result bytes; mismatch refuses STORAGE_INCONSISTENT.",
+    "Only normal return from original repository.requireComplete inserts an entry; failures/cancellation insert nothing.",
+    "requireDirectSources still traverses each actual original; each selected predecessor retains actual lookup, scope/order, literal-write and nonstock-source checks.",
+    "Current rows, claims, complete membership/ranges, availability, items and resource observations are unchanged.",
+    "Both normal and exceptional scope exit clear all entries in finally. No proof crosses payment reservation calls or active loans.",
+    "128 entries and8MiB bound only the optimization; overflow performs full proof without an added business admission limit.",
+    "No format, authority, currentness, native clock, original shared30000-ms budget, test executor or frozen assertion changed."
+  ],
+  "limits": "Source self-review only. Required independent qualification and source review remain open. Existing regressions do not establish native outcome or a proven cause/fix for previous uncertainty."
+}

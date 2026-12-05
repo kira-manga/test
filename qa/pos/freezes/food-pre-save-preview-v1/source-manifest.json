@@ -1,0 +1,76 @@
+{
+  "schema": "requirements-input-manifest-v1",
+  "design": "food-pre-save-preview-supplement",
+  "version": 1,
+  "capturedUtc": "2026-10-30T19:10:15.176157+00:00",
+  "executionStatus": "NOT_RUN",
+  "inputs": [
+    {
+      "path": "qa/pos/freezes/food-serving-quantity-v1/README.md",
+      "bytes": 3100,
+      "sha256": "30543c27b511bfb7f2b4e0eb3fb07c52bc4f4c275a2e6a6a699a619c26e5709f"
+    },
+    {
+      "path": "qa/pos/freezes/food-serving-quantity-v1/cases.md",
+      "bytes": 23980,
+      "sha256": "fe244985e2c730f4252b4610990d9592bf1852a7b3365a3ad994b58230a5acaa"
+    },
+    {
+      "path": "qa/pos/freezes/food-serving-quantity-v1/fixtures.json",
+      "bytes": 29301,
+      "sha256": "3f30e86fac9b1b84e57c3a03928340a0fc355023f7edff3e856d42ca586ea49d"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "bytes": 47570,
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "bytes": 27227,
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-READ-PUBLIC-BEHAVIOR-v1.1.md",
+      "bytes": 2758,
+      "sha256": "1f049864ff8e5e32530288f51a67f812b5944d511af72a944b4924ca04e088ae"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-SESSION-RENEWAL-IDENTITY-v1.md",
+      "bytes": 2107,
+      "sha256": "1e1b8e9f47f26a96d96fd2c563f064f3fcb20cea03df0d973fc2b7b3585a2a32"
+    }
+  ],
+  "assignedFrozenFilesNotPresent": [
+    "public-contract.md",
+    "requirement-map.md"
+  ],
+  "citationMap": "requirement-map.md",
+  "assignedScopeRecord": "supplement-scope.md",
+  "preservation": "Original frozen FQ files were read only; no original case, fixture, expected result or protected artifact was modified."
+}

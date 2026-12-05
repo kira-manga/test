@@ -1,0 +1,11 @@
+{
+  "result": "SIGNED_STOCK_FRAME_ASCII_PAIR_NOT_EXECUTED",
+  "source_revision": "1bc40ebaadd56639c0378b9f19b848934358c3ff",
+  "working_tree_dirty": false,
+  "apk": "ukkera-pos-runtime-tests.apk",
+  "apk_bytes": 5406403,
+  "apk_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "build_command": ":apps:android-runtime-tests:assembleLocalTesting",
+  "limits": "Stock-frame writer maps verified ASCII code units directly to identical UTF8 bytes; every nonASCII value retains the original strict encoder, including malformed-surrogate refusal. Reader maps verified nonnegative bytes directly to identical ASCII scalars; every high-bit byte retains the original strict decoder. NUL refusal, byte-length bounds, cursors, tags, canonical frames/digests, authority/custody, frozen executor/assertions and original unsplit shared30000-ms native work budget remain unchanged. Packaging is not native qualification, independent review or owner acceptance."
+}

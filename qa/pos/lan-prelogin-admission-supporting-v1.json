@@ -1,0 +1,25 @@
+{
+  "id": "POS-LAN-PRELOGIN-ADMISSION-SUPPORTING",
+  "mapping_version": "lan-prelogin-admission-supporting-v1.0.0",
+  "supporting_extension": "lan-prelogin-admission-supporting-v1.0.0",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "frozen_utc": "2026-11-19T20:35:28.863457+00:00",
+  "independent_design_inputs": {
+    "qa/pos/designs/lan-master-client-v1/cases.json": "8686cc95967eb67d3ebf612127046b9d124aeda25a209846c58f469100b70491",
+    "qa/pos/designs/lan-master-client-v1/fixtures.json": "929f9da823f06b1e6af1c546e10218800b13a20bde7efacb90ed55265cda396c",
+    "qa/pos/designs/lan-master-client-v1/freeze.json": "d33256cba3cd4739cd9f9d08100777dc5b110b98afd4a18775d671579234d1a5"
+  },
+  "authentication_design": {
+    "qa/pos/designs/remote-employee-authentication/cases.md": "11733db43b1db894b73ded18006f0a6cdb86a653f0e94917826c16efc80ea46b",
+    "qa/pos/designs/remote-employee-authentication/fixtures.json": "922509c2936525d54f02e541bd9d521d825ab5451fd75dd5e00dec0ea5f7c9ee"
+  },
+  "checks": [
+    "Bind the genuine isolated two-Client runner to REMP-R01 admitted-only observations before either Client signs in. Use an exact-format access carrier with a nonexistent zero session locator. Current returns no employee projection or credentials.",
+    "Before employee sign-in, valid typed own-cash read, snapshot, one synthetic drawer command and exact lookup refuse with no private outputs or records. Only authority refusal is accepted for these business calls.",
+    "Normal protected login on the same actual paired physical transport gives first generation 1 on both Clients. Both receive the normal Master update and all three processes confirm close. The production scope, policy, timeout and default fixture remain unchanged."
+  ],
+  "limits": [
+    "Supporting actual Linux software native/TCP variant. Independent SDK version mismatch and codec controls run separately; this case does not qualify every typed business command."
+  ]
+}

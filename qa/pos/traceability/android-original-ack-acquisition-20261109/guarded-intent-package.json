@@ -1,0 +1,38 @@
+{
+  "source_revision": "0ef8ab1f063f25285bed877661db858c2ac8a66d",
+  "working_tree_dirty": false,
+  "command": "python3 tools/package_local_android.py (runs :apps:android:assembleLocalTesting)",
+  "result": "BUILD SUCCESSFUL",
+  "tasks": {
+    "total": 372,
+    "executed": 55,
+    "up_to_date": 317
+  },
+  "fatal_lint": "PASS",
+  "package": "com.ukkera.pos.local.testing",
+  "apk_sha256": "05f8b7774dff78a039776f4a31e2c728135388e28d52600382a215b028685b73",
+  "apk_bytes": 34218670,
+  "evidence": [
+    {
+      "file": "artifact.json",
+      "sha256": "f58566a6f7ce222cc351839172a16d8c3109eaa8a2342805cf1517c567739f28"
+    },
+    {
+      "file": "badging.txt",
+      "sha256": "bb6a327a44ae92557806800169d176ef3169378e1b760de76b483cb3116357a8"
+    },
+    {
+      "file": "signature.txt",
+      "sha256": "6d50a99c127011fe911b0d68e3f83072fe2f39fe9466a32b2f785222a3f1fae0"
+    },
+    {
+      "file": "ukkera-pos-testing.apk",
+      "sha256": "05f8b7774dff78a039776f4a31e2c728135388e28d52600382a215b028685b73"
+    },
+    {
+      "file": "ukkera-pos-testing.apk.idsig",
+      "sha256": "e09e57314120a2c9534b1e342f743fa056779f946f7d9a58477915ab36024cf4"
+    }
+  ],
+  "limits": "Signed packaging and fatal lint only. Native repeat-read run 42774981408 is in progress; no result or performance improvement claimed."
+}

@@ -1,0 +1,143 @@
+{
+  "version": "v3",
+  "kind": "expected-value supplement only; no new tests or behavioral matrix",
+  "status": "FROZEN_BEFORE_APPLICATION_EXECUTION",
+  "application_execution": "NONE",
+  "base_fixture": "fixtures-v2.json",
+  "base_fixture_sha256": "dee954283dfb00eac9966f91e737670c9f2b201c635af5e70ca2af83eab47508",
+  "money_basis": "Unchanged synthetic two-decimal fixture values. Decimal strings state exact monetary values, not prescribed locale formatting or wire encoding.",
+  "summary_semantics": {
+    "Before discount": "Original payable before discounts, including original pre-discount tax/charges; not merchandise subtotal.",
+    "Advertised discount": "Reduction in original total payable: Before discount minus Exact payable; distinct from merchandise-net discount.",
+    "Exact payable": "Original final payable; not remaining tender due or a value repriced from current catalog."
+  },
+  "mappings": [
+    {
+      "fixture": "legacy",
+      "existing_case_references": [
+        "MP-v1-001"
+      ],
+      "order_id": "00000000-0000-4000-8000-000000000401",
+      "business_revision": 17,
+      "stock_profile": "LEGACY_BOUNDED",
+      "numeric_mapping_status": "BOUND_TO_EXPLICIT_FROZEN_ORIGINAL_TAX_AND_ZERO_CHARGE_FACTS",
+      "frozen_original_facts": {
+        "fixture_pointer": "/records/legacy",
+        "merchandise_subtotal_minor": 31500,
+        "merchandise_net_discount_minor": 1500,
+        "merchandise_net_after_discount_minor": 30000,
+        "original_exclusive_tax_rate_percent": 14,
+        "posted_final_tax_minor": 4200,
+        "other_original_charges_minor": 0,
+        "original_line_payable_sum_minor": 34200
+      },
+      "expected_summary": {
+        "before_discount_minor": 35910,
+        "advertised_discount_minor": 1710,
+        "exact_payable_minor": 34200,
+        "before_discount_decimal": "359.10",
+        "advertised_discount_decimal": "17.10",
+        "exact_payable_decimal": "342.00",
+        "original_tax_before_discount_minor": 4410,
+        "tax_reduction_minor": 210
+      },
+      "quote_details_to_preserve_exactly": [
+        "fixtures-v2.json#/records/legacy/quote",
+        "fixtures-v2.json#/records/legacy/lines"
+      ],
+      "source_citations": [
+        "qa/pos/contracts/LOCAL-MANAGER-ORDER-PRESENTATION-v1.md:52-60 (Recorded payable-summary semantics)",
+        "qa/pos/contracts/LOCAL-MANAGER-ORDER-PRESENTATION-v1.md:26-29 (actual recorded values; no fresh repricing)",
+        "fixtures-v2.json#/records/legacy/quote",
+        "fixtures-v2.json#/records/legacy/lines"
+      ]
+    },
+    {
+      "fixture": "normalized",
+      "existing_case_references": [
+        "MP-v1-002"
+      ],
+      "order_id": "00000000-0000-4000-8000-000000000402",
+      "business_revision": 23,
+      "stock_profile": "NORMALIZED",
+      "numeric_mapping_status": "BOUND_TO_EXPLICIT_FROZEN_ORIGINAL_TAX_AND_ZERO_CHARGE_FACTS",
+      "frozen_original_facts": {
+        "fixture_pointer": "/records/normalized",
+        "merchandise_subtotal_minor": 19000,
+        "merchandise_net_discount_minor": 0,
+        "merchandise_net_after_discount_minor": 19000,
+        "original_exclusive_tax_rate_percent": 14,
+        "posted_final_tax_minor": 2660,
+        "other_original_charges_minor": 0,
+        "original_line_payable_sum_minor": 21660
+      },
+      "expected_summary": {
+        "before_discount_minor": 21660,
+        "advertised_discount_minor": 0,
+        "exact_payable_minor": 21660,
+        "before_discount_decimal": "216.60",
+        "advertised_discount_decimal": "0.00",
+        "exact_payable_decimal": "216.60",
+        "original_tax_before_discount_minor": 2660,
+        "tax_reduction_minor": 0
+      },
+      "quote_details_to_preserve_exactly": [
+        "fixtures-v2.json#/records/normalized/quote",
+        "fixtures-v2.json#/records/normalized/lines"
+      ],
+      "source_citations": [
+        "qa/pos/contracts/LOCAL-MANAGER-ORDER-PRESENTATION-v1.md:52-60 (Recorded payable-summary semantics)",
+        "qa/pos/contracts/LOCAL-MANAGER-ORDER-PRESENTATION-v1.md:26-29 (actual recorded values; no fresh repricing)",
+        "fixtures-v2.json#/records/normalized/quote",
+        "fixtures-v2.json#/records/normalized/lines"
+      ]
+    },
+    {
+      "fixture": "many_portions",
+      "existing_case_references": [
+        "MP-v2-002"
+      ],
+      "order_id": "00000000-0000-4000-8000-000000000406",
+      "business_revision": 31,
+      "stock_profile": "NORMALIZED",
+      "numeric_mapping_status": "BOUND_TO_EXPLICIT_FROZEN_ORIGINAL_TAX_AND_ZERO_CHARGE_FACTS",
+      "frozen_original_facts": {
+        "fixture_pointer": "/records/many_portions",
+        "merchandise_subtotal_minor": 31000,
+        "merchandise_net_discount_minor": 0,
+        "merchandise_net_after_discount_minor": 31000,
+        "original_exclusive_tax_rate_percent": 14,
+        "posted_final_tax_minor": 4340,
+        "other_original_charges_minor": 0,
+        "original_line_payable_sum_minor": 35340
+      },
+      "expected_summary": {
+        "before_discount_minor": 35340,
+        "advertised_discount_minor": 0,
+        "exact_payable_minor": 35340,
+        "before_discount_decimal": "353.40",
+        "advertised_discount_decimal": "0.00",
+        "exact_payable_decimal": "353.40",
+        "original_tax_before_discount_minor": 4340,
+        "tax_reduction_minor": 0
+      },
+      "quote_details_to_preserve_exactly": [
+        "fixtures-v2.json#/records/many_portions/quote",
+        "fixtures-v2.json#/records/many_portions/lines"
+      ],
+      "source_citations": [
+        "qa/pos/contracts/LOCAL-MANAGER-ORDER-PRESENTATION-v1.md:52-60 (Recorded payable-summary semantics)",
+        "qa/pos/contracts/LOCAL-MANAGER-ORDER-PRESENTATION-v1.md:26-29 (actual recorded values; no fresh repricing)",
+        "fixtures-v2.json#/records/many_portions/quote",
+        "fixtures-v2.json#/records/many_portions/lines"
+      ]
+    }
+  ],
+  "preservation": "Every v1/v2 quote subtotal, merchandise-net discount, final tax/allocation, quantity and line payable remains required unchanged. This supplement adds separately named payable-summary expectations; it does not relabel or replace any existing fixture field.",
+  "binding_limit": "These three numerical mappings are bound because their frozen original rate and zero-charge facts are explicit. Mapping to concrete stored/public-type fields is left to the lead; no field names, fresh repricing or stored-value repair is invented. If those original facts are unavailable for a binding, mark it UNBOUND instead of substituting current rates/charges.",
+  "source_citations": [
+    "qa/pos/contracts/LOCAL-MANAGER-ORDER-PRESENTATION-v1.md:50-60 (Recorded payable-summary semantics)",
+    "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md:119-121 (TAX-03 protected snapshots, TAX-04 illustrative 14% tax, TAX-05 advertised reduction and exact allocations)",
+    "FREEZE-v2.json content_sha256.fixtures-v2.json"
+  ]
+}

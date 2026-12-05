@@ -1,0 +1,115 @@
+{
+  "baseCommit": "1667009e0b91a5f4e82e5f8b0957c3ae83301d58",
+  "sourceFingerprint": "73ed3aabf48dc10c21f618c22fbdc83c9bd5b98c0a30769f4e742df10542b948",
+  "receiptHashes": {
+    "apps/pos/.workspace/lead-source-integration-20261028/return-entitlement-integrated.json": "c15a5fa50e0e7b96e1fb690ad9869e252a0b7f4abd9d81b0c31c58fa1a58416d",
+    "apps/pos/.workspace/lead-source-integration-20261028/food-draft-current-integrated.json": "b971c6a156db7d8756814aa3a8c1a406d4920ebdef35f50a4654532568cb874a"
+  },
+  "files": [
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalNormalizedReturnSource.kt",
+      "before": "832a041da318de6902213a422d9219f6f50684cb80d3cdc345381d1f48b9e90b",
+      "after": "596492f31bea45ecf99e40a395e2ae62f3412b92a9bb1011cd1f79e83985d981",
+      "implementer": "/root/return_entitlement_continuation",
+      "sourceReviewer": "/root/case_history_source_review"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseHandler.kt",
+      "before": "e9eae906ead93e505ff833291bb6d0ca6abad9bd653eba96e65f07749df92df6",
+      "after": "58654ea67aa81717718c185ec11667f4e92b975dc30361c85d45985ce54d026a",
+      "implementer": "/root/return_entitlement_continuation",
+      "sourceReviewer": "/root/case_history_source_review"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseProvenance.kt",
+      "before": "edd1855eda1343418277413f518645b138411bdcd8f9708cc7a2171b7adfde70",
+      "after": "4160b414a7e2336c46e4522f49f6f21b0216a91f5a787bd1740ce648c0e16a95",
+      "implementer": "/root/return_entitlement_continuation",
+      "sourceReviewer": "/root/case_history_source_review"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseStorageV1.kt",
+      "before": "5e4b9649688342bd461ebcb5241f39f2400c421a3f8037df0e21daa575326b3f",
+      "after": "ef7da8cf23a970b9be089ee21079e39cbd10fa439a77ac5ce85a3fb5198981e5",
+      "implementer": "/root/return_entitlement_continuation",
+      "sourceReviewer": "/root/case_history_source_review"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnEntitlementProvenance.kt",
+      "before": null,
+      "after": "660a72300f96be25142ece801cb8e2452d8e326177b757501f74a00383e97b62",
+      "implementer": "/root/return_entitlement_continuation",
+      "sourceReviewer": "/root/case_history_source_review"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnEntitlementSources.kt",
+      "before": null,
+      "after": "7f1a05250605d3fc4adfb844321edc0d976c88f0201b0ea178396179250426d9",
+      "implementer": "/root/return_entitlement_continuation",
+      "sourceReviewer": "/root/case_history_source_review"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnStorage.kt",
+      "before": "b549c54865e4ef2be72508eabb7452c7a476a1a64783867c37fa99c7cc2a8495",
+      "after": "c41b27b338383d3343de0fafb0ce869479011632212aed13c854e1f492d22855",
+      "implementer": "/root/return_entitlement_continuation",
+      "sourceReviewer": "/root/case_history_source_review"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnHandler.kt",
+      "before": "a8eb8a88aae56d7626d1a577059f624bf357566af40e9dabf76ac2074af7f0c2",
+      "after": "d71c28b5fa1aad0c29058fa15f6c1cd64db6cae5fbd9d43706edf575977193f2",
+      "implementer": "/root/return_entitlement_continuation",
+      "sourceReviewer": "/root/case_history_source_review"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchCommerceRegistry.kt",
+      "before": "6a6f74d7b80292dd2f8ad693f20a0a48f3d0e16c064c4b71c65ee4262f2e817e",
+      "after": "daee5e00f3a42b32137edf444e00d9377f325a91f606d07ca62494c93fa447a0",
+      "implementer": "/root/android_restart_delivery",
+      "sourceReviewer": "/root/food_restart_source_review"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodCurrentHistory.kt",
+      "before": null,
+      "after": "ab9120ef765ffe9c0459aa9f4ab3314fe1a3340caa2e0a3695a37f7bac7ab4ce",
+      "implementer": "/root/android_restart_delivery",
+      "sourceReviewer": "/root/food_restart_source_review"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodOperationHistoryProducer.kt",
+      "before": "d7b6b500b57845c5584bdcaa5fc8d1f761d00ade23cc5cd4dad60280a3481fb6",
+      "after": "ec63af408f8cb1baa8b2ba7a9d2d25f95ccfefca009832ad20e253632a4335ab",
+      "implementer": "/root/android_restart_delivery",
+      "sourceReviewer": "/root/food_restart_source_review"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeBusinessHistoryJoin.kt",
+      "before": "5de672bd5cad4e91e3a5016f97191a6258d04e85d131f5e3e28d67bda69252a1",
+      "after": "64e55d90ada5b16906c8439b31f3d593114f4edbd1df87112013608dbc78d5a3",
+      "implementer": "/root/android_restart_delivery",
+      "sourceReviewer": "/root/food_restart_source_review"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoricalFoodCurrentState.kt",
+      "before": null,
+      "after": "562309ffbb96a65f1d26144e767baafd4f5bc9ab26e054093e1822db2c505077",
+      "implementer": "/root/android_restart_delivery",
+      "sourceReviewer": "/root/food_restart_source_review"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryBusinessProducer.kt",
+      "before": "6470b7b4df41e53da5b4196ebdaea909aa966b48a806f155fb44ac84003e94bf",
+      "after": "453d2484650bc598bcef3d7f93a474ba9861ef08789d7ab34f46dd0da1818c08",
+      "implementer": "/root/android_restart_delivery",
+      "sourceReviewer": "/root/food_restart_source_review"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryScanner.kt",
+      "before": "c4e8d3c4a2e294245218ed26f97665b8c947b1198150307a3338b067ba85241c",
+      "after": "4771447e688b57cf814c2f2271de131239f55dcf1121a6f64f96fccd6a6d5e2d",
+      "implementer": "/root/android_restart_delivery",
+      "sourceReviewer": "/root/food_restart_source_review"
+    }
+  ]
+}

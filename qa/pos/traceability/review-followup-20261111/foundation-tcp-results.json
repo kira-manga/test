@@ -1,0 +1,62 @@
+{
+  "schema": "pos-current-official-rpc-tcp-regression/v1",
+  "base_revision": "418792d2c8c4a7914d91f10d1e8de0afd13bd3bf",
+  "working_patch": true,
+  "required_executor_opt_in": "POS_DISPOSABLE_TCP_NAMESPACE=true",
+  "started_at_utc": "2026-11-11T10:13:44.812549+00:00",
+  "finished_at_utc": "2026-11-11T10:14:26.672677+00:00",
+  "command": [
+    "./gradlew",
+    ":core:database:jvmTest",
+    "--tests",
+    "com.ukkera.pos.database.independent.dra09officialrpc.Dra09TcpNamespaceSupportingTest",
+    "--tests",
+    "com.ukkera.pos.database.independent.dra09officialrpc.Dra09OfficialRpcBridgeSupportingTest",
+    "--console=plain"
+  ],
+  "build_result": "BUILD SUCCESSFUL in 39s",
+  "terminal_status": 0,
+  "total": {
+    "tests": 10,
+    "passed": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "name": "Dra09OfficialRpcBridgeSupportingTest[jvm]",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_file": "TEST-com.ukkera.pos.database.independent.dra09officialrpc.Dra09OfficialRpcBridgeSupportingTest.xml",
+      "xml_sha256": "f767c003d2a0d8c56df3a14aa5cb6f580b497fcf140cbedd1d0d45be66d6d688",
+      "methods": [
+        "dra0906BridgeCurrentnessLossBeforeCallSuppressesWireAdmission[jvm]",
+        "dra0903BridgeWithoutConsumerWithholdsReceiptAndReturnsValidatedData[jvm]",
+        "dra0901OfficialAcceptanceObservesExactHostAssociationBeforeReceipt[jvm]",
+        "dra0902BridgeAcceptedRecordIsDurableBeforeOfficialReceipt[jvm]",
+        "dra0904BridgeAcceptanceFailureWithholdsReceiptAndKeepsOriginalRecoverable[jvm]",
+        "dra0907BridgeTypedActorOrOperationMismatchWithholdsReceiptBeforeConsumer[jvm]",
+        "dra0908FixedV1BridgeSelectionDoesNotReachV2OnlyHost[jvm]",
+        "dra0905BridgeCallerCancellationWithholdsReceiptAndDoesNotBecomeSuccess[jvm]"
+      ]
+    },
+    {
+      "name": "Dra09TcpNamespaceSupportingTest[jvm]",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_file": "TEST-com.ukkera.pos.database.independent.dra09officialrpc.Dra09TcpNamespaceSupportingTest.xml",
+      "xml_sha256": "681af702d8bd6aa5bc8b74c6fb17a380beb144a4da0c3a184e25bd0c1fd4b225",
+      "methods": [
+        "dra0901OverTwoGenuineTcpEndpoints[jvm]",
+        "dra0902BridgeOverTwoGenuineTcpEndpoints[jvm]"
+      ]
+    }
+  ],
+  "topology": "Each TCP method uses two actual JVM processes, two disposable Linux network namespaces and a veth pair, ordinary official P2pKit rc12 JVM factories and unchanged strict OrganizationLan. The second method invokes the real POS LocalMasterClientRpcBridgeV1. The eight other methods use the official in-memory transport SPI fixture.",
+  "limits": "Supporting DR-A09-01/02 wire execution plus existing official SDK memory regressions. Identity stores, association/approval DATA and pre-established trust pins remain controlled. Not native custody, POS enrollment, real Room/business financial effects, receipt retry/crash/power-loss, installed platform or owner acceptance. Earlier full regression retains its two skipped counts; these two methods passed in this separate enabled invocation."
+}

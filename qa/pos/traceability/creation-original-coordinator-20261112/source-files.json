@@ -1,0 +1,29 @@
+{
+  "source_revision": "979fa62a36216b00c4047dd190f67b051297b8ad",
+  "base_revision": "656df943e58ec298a56213efeaa00a6f9c595bc1",
+  "implementation_commits": [
+    "979fa62a36216b00c4047dd190f67b051297b8ad"
+  ],
+  "files": [
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAdministrationService.kt",
+      "sha256": "df6e4d4e6e45e1ab35c339bd970c872053d5dc89d55f4a3e6a7b28fa1d65aee9",
+      "git_blob": "70c6ecb2086429bda423284e353bf95e04a15c0e"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalEmployeeCreationExecution.kt",
+      "sha256": "f58a1da9e1d0f7a0c2fab6170e0b6a2699f967191984d19be9deac22a43dbf20",
+      "git_blob": "fc9de424b1f1043e7b11c1304566f4474287e78f"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomRuntimeHistoryFrame.kt",
+      "sha256": "0261e1a2f00d4da83db7ba6c5e24b226926eed692c1ebba0c62d790ce2a981d7",
+      "git_blob": "2a44ada22099d19bcc9739c3c688468fbfb29b0f"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomRuntimeHistoryOwner.kt",
+      "sha256": "cdff198018932c741d686f26a488d0c6af893ed9bc541b1379459191491c0c88",
+      "git_blob": "e9ebc69f2c5f9dd3c647f3572af1429585dad109"
+    }
+  ]
+}

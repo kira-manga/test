@@ -1,0 +1,168 @@
+{
+  "schema": "bootstrap-api-catalogue/v1",
+  "status": "SOURCE_WIRING_FACTS_NOT_PUBLIC_ORACLES",
+  "source_read_manifest": "SOURCE-READ-MANIFEST.json",
+  "apis": [
+    {
+      "api_id": "P01",
+      "symbols": [
+        "InstalledOfflineInstallationContext.verifyInstalled",
+        "OfflineInstallationNativeOwner"
+      ],
+      "source_paths": [
+        "core/security/src/commonMain/kotlin/com/ukkera/pos/security/InstalledOfflineInstallationContext.kt",
+        "core/security/src/commonMain/kotlin/com/ukkera/pos/security/OfflineInstallationContracts.kt",
+        "core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalOfflineBranchInstallationVerifier.kt"
+      ],
+      "binding_boundary": "Public real cryptographic installed-evidence consumer and mandatory native owner port",
+      "limitation": "No installed/root-custody provider supplied; factory is not installer, OS supervisor, UI or approved F-PKG",
+      "execution_status": "NOT_RUN",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "api_id": "P02",
+      "symbols": [
+        "LocalMasterSecurity.createOfflineBranchInitializer",
+        "LocalBranchInitializer.initialize",
+        "LocalBranchInitializer.lookup",
+        "buildMasterRoom",
+        "MasterRoomConstructor"
+      ],
+      "source_paths": [
+        "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt",
+        "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalBranchInitializer.kt",
+        "core/database/src/commonMain/kotlin/com/ukkera/pos/database/ProtectedLocalSchema.kt",
+        "core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterRoomDatabase.kt",
+        "core/database/src/commonMain/kotlin/com/ukkera/pos/database/DurableRoomProfile.kt",
+        "core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalBranchInstallation.kt"
+      ],
+      "binding_boundary": "Actual protected Room initial installation/receipt; same-module/friend composition required",
+      "limitation": "Not whole wizard/import/opening/go-live/recovery/runtime; no public JVM service initializer exposure found",
+      "execution_status": "NOT_RUN",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "api_id": "P03",
+      "symbols": [
+        "LocalAuthenticationService.signIn",
+        "LocalAuthenticationService.refresh",
+        "LocalAuthenticationService.current",
+        "LocalAuthenticationService.logout",
+        "LocalAuthenticatedPeerSource"
+      ],
+      "source_paths": [
+        "core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAuthentication.kt",
+        "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt"
+      ],
+      "binding_boundary": "Real authentication API and grouped Room owner; candidates only",
+      "limitation": "No auth run wired here; physical peers, policy activation, real UI/LAN, 24h lifecycle and no-effects reads missing",
+      "execution_status": "NOT_RUN",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "api_id": "P04",
+      "symbols": [
+        "LocalCredentialAdministration.provisionAccount",
+        "admitDevice",
+        "lookupAccountProvisioning",
+        "lookupDeviceAdmission",
+        "activatePolicy",
+        "lookupPolicyActivation",
+        "reactivateAccount",
+        "resetCredential",
+        "revokeSession",
+        "disableAccount",
+        "revokeDevice"
+      ],
+      "source_paths": [
+        "core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAuthentication.kt",
+        "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt"
+      ],
+      "binding_boundary": "Typed real credential administration/provisioning API candidates only",
+      "limitation": "Requires genuine current delegated provisioning/pairing authority; default provider refuses; no seed or fabricated permit",
+      "execution_status": "NOT_RUN",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "api_id": "P05",
+      "symbols": [
+        "openLocalMasterService",
+        "JvmLocalMasterService.endpoint",
+        "JvmLocalMasterService.quiesceAndClose",
+        "LocalMasterRetirement.retire",
+        "openLocalMasterStore"
+      ],
+      "source_paths": [
+        "core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+        "core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmMasterStore.kt",
+        "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt"
+      ],
+      "binding_boundary": "JVM grouped real Room/auth/kernel service and retirement boundary candidates",
+      "limitation": "Not installed OS service, custody lock, lifecycle appointment, named stop intent, LAN or native capacity qualification",
+      "execution_status": "NOT_RUN",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "api_id": "P06",
+      "symbols": [
+        "quarantineStagedLocalSecurity",
+        "StagedLocalSecurityQuarantineRequest",
+        "StagedLocalSecurityQuarantineReceipt"
+      ],
+      "source_paths": [
+        "core/database/src/jvmMain/kotlin/com/ukkera/pos/database/StagedLocalSecurityQuarantine.kt"
+      ],
+      "binding_boundary": "Maintenance-only staged restored-security quarantine",
+      "limitation": "Not backup/restore/import/appointment; needs private staged file, source key access, actual stopped lease and supervisor; not wired",
+      "execution_status": "NOT_RUN",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "api_id": "P07",
+      "symbols": [
+        "LocalTokenPolicy",
+        "LocalSessionPolicy",
+        "ThrottlePolicy"
+      ],
+      "source_paths": [
+        "core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAuthentication.kt",
+        "core/security/src/commonMain/kotlin/com/ukkera/pos/security/Session.kt",
+        "core/security/src/commonMain/kotlin/com/ukkera/pos/security/Throttle.kt"
+      ],
+      "binding_boundary": "Type/configuration mapping only; never reducer acceptance",
+      "limitation": "Token lifetimes representable; full five-failure/600s composed policy not established; do not substitute implementation defaults",
+      "execution_status": "NOT_RUN",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "api_id": "P08",
+      "symbols": [
+        "DeviceProtectedLocalStorage",
+        "DeviceProtectedPepper",
+        "offlineInstallationPasswordHasher"
+      ],
+      "source_paths": [
+        "core/security/src/commonMain/kotlin/com/ukkera/pos/security/ProtectedLocalStorage.kt",
+        "core/security/src/commonMain/kotlin/com/ukkera/pos/security/Password.kt",
+        "core/security/src/jvmMain/kotlin/com/ukkera/pos/security/JvmOfflineInstallationCrypto.kt"
+      ],
+      "binding_boundary": "Real protected-operation ports and JCA Ed25519/password factory path",
+      "limitation": "Native key/root custody remains independently unqualified; unsupported defaults are refusal, not accepting emulation",
+      "execution_status": "NOT_RUN",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "api_id": "P09",
+      "symbols": [
+        "LocalMasterSecurity.createApprovalService"
+      ],
+      "source_paths": [
+        "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt"
+      ],
+      "binding_boundary": "Grouped approval factory candidate only",
+      "limitation": "No approval action implementation/read wiring inspected; actual frozen discount sale/limits/actor observations not wired",
+      "execution_status": "NOT_RUN",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    }
+  ]
+}

@@ -42,14 +42,18 @@ public class DesktopOriginalRpcHostOwner private constructor(private val owner: 
         /** Explicit advertisement configuration, retaining the original trailing-lambda API. */
         public fun retainExisting(host: SelfOwnedMasterHostOwner, applicationScope: CoroutineScope,
             original: AndroidOriginalLocalClient, lan: OrganizationLan, advertise: Boolean,
-            identityStore: () -> JvmSecureIdentityStore): DesktopOriginalRpcHostOwner {
+            identityStore: () -> JvmSecureIdentityStore): DesktopOriginalRpcHostOwner =
+            retainExistingOnPlatform(host, applicationScope, original, lan, advertise) { RpcPlatform.jvm(identityStore()) }
+
+        internal fun retainExistingOnPlatform(host: SelfOwnedMasterHostOwner, applicationScope: CoroutineScope,
+            original: AndroidOriginalLocalClient, lan: OrganizationLan, advertise: Boolean,
+            platform: () -> RpcPlatform): DesktopOriginalRpcHostOwner {
             val lifetime = LocalRpcOriginalHostOwner.retentionLifetime(applicationScope)
             require(original.belongsTo(host)) { "The original desktop Master is unavailable" }
             val resource = DesktopMasterRpcHostResource(original)
             resource.registration = original.retainRpcHostResource(resource)
             try {
-                val retained = LocalRpcOriginalHostOwner(applicationScope, lifetime, resource,
-                    { RpcPlatform.jvm(identityStore()) }, lan, advertise)
+                val retained = LocalRpcOriginalHostOwner(applicationScope, lifetime, resource, platform, lan, advertise)
                 resource.captured.complete(retained)
                 return DesktopOriginalRpcHostOwner(retained)
             } catch (failure: Throwable) {

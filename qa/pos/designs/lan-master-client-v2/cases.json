@@ -1,0 +1,1628 @@
+{
+  "schema_version": 1,
+  "suite_id": "POS-LAN-MASTER-CLIENT-SUPPLEMENT",
+  "design_version": "2.0.0",
+  "status": "FROZEN_NOT_EXECUTED",
+  "base_freeze": {
+    "path": "../lan-master-client-v1/freeze.json",
+    "sha256": "d33256cba3cd4739cd9f9d08100777dc5b110b98afd4a18775d671579234d1a5",
+    "rule": "Preserve all v1 artifacts and outcomes unchanged."
+  },
+  "sources": {
+    "S2": "qa/pos/contracts/lan-master-client-synchronization-v2.md, Changes without a business commit; One coherent bounded snapshot batch; Client presentation",
+    "LIMITS": "qa/pos/contracts/lan-change-observation-limits-v1.md, identity/concurrency, retained-limit table, capacity-only disclosure, polling/lifetime,25-Client arithmetic",
+    "S1": "qa/pos/contracts/lan-master-client-synchronization-v1.md, original semantics preserved",
+    "O": "qa/pos/requirements/OWNER-LAN-MASTER-CLIENT.md, Required observable behavior1–8; Verification and delivery",
+    "D": "qa/pos/requirements/OWNER-DIRECTIVE.md, independent design and real production paths",
+    "DEVICE": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md, implementation/runtime distinction",
+    "A": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md, named stable scenario rows",
+    "Q": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md, §§2–6 and named gates",
+    "B": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md, §§2.1/5/6/10",
+    "OPS": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md, §§3/8/10",
+    "POL": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md, §§1–4",
+    "READ": "qa/pos/contracts/LOCAL-READ-PUBLIC-BEHAVIOR-v1.1.md, all bullets",
+    "V1": "qa/pos/designs/lan-master-client-v1/freeze.json and its unchanged cases/fixtures"
+  },
+  "case_count": 44,
+  "invariants": [
+    "V1 frozen artifacts/results unchanged.",
+    "Every selection/disclosure freshly authorized; digest/cursor/neighbor/retainedselection never grants access.",
+    "Successful batch complete/request-ordered at onecut/observedAt/currentbinding; all adoption atomic/durable before publication.",
+    "Time-only exactpayloadchange atsamecut requiresfreshprojection; Unchanged requiresbothsamecut+samebytes.",
+    "Reads/polls cause0businessmutation/retry/ACK/discard; originalforms/uncertaintyevidencepreserved.",
+    "Physical-observation proposal producesquestionsonly, no frozen expected distributed-physicalsuccess."
+  ],
+  "cases": [
+    {
+      "id": "LAN2-T01",
+      "title": "Expiry changes exact projection without commit",
+      "dependencies": [
+        "v1:LAN-A02",
+        "v1:LAN-C01"
+      ],
+      "fixtures": [
+        "F2-TIME"
+      ],
+      "sources": [
+        "S2 Changes without a business commit",
+        "A STK-04, REL-02/03",
+        "OPS §8",
+        "O §4/5"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Strictly before→afterE, same actualS0"
+      ],
+      "actions": [
+        "Capture genuine stock snapshot atE-1000 andS0; move only actual authority observation clock toE+1000 while committed cut staysS0; pull exact selection. C1/C2 stay independently current and observe automatically."
+      ],
+      "expected": [
+        "Sellable10→3, physical onhand10/value10000 remain. SameS0 changed exact payload returns fresh projection/digest, neverUnchanged. Both Clients durably adopt3 before visible publication withoutRefresh/manual pull/new commit.",
+        "No stock issue, cash, sale, authority or original-identity mutation from expiry observation."
+      ],
+      "binding_questions": [
+        "LAN2-Q01",
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-T02",
+      "title": "Timed price effectiveness and expiry at stable cut",
+      "dependencies": [
+        "v1:LAN-A02"
+      ],
+      "fixtures": [
+        "F2-TIME"
+      ],
+      "sources": [
+        "S2 Changes without a business commit",
+        "POL §§3/4",
+        "OPS §§3/10",
+        "A PRC-01, TAX-03/04"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Before/effective/still-effective/expired interior samples"
+      ],
+      "actions": [
+        "Observe current fresh-price/2-unit preview atE-1000,E+1000,X-1000,X+1000; verify actualS0 unchanged. Retain independent protected quote/unknown original."
+      ],
+      "expected": [
+        "Unit gross11400→9120→9120→11400; preview net/tax/gross20000/2800/22800→16000/2240/18240→16000/2240/18240→20000/2800/22800. Changed exact payload requires fresh response at equalS0.",
+        "Protected quote22800 and original actor/body/operation remain; no silent collection/reprice/ACK. Already-activated timed rule needs no new activation/central commit to be observed."
+      ],
+      "binding_questions": [
+        "LAN2-Q01",
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-T03",
+      "title": "Unchanged needs exact cut AND exact payload",
+      "dependencies": [
+        "LAN2-T01"
+      ],
+      "fixtures": [
+        "F2-TIME",
+        "F2-STABLE"
+      ],
+      "sources": [
+        "S2 Changes without a business commit",
+        "READ",
+        "S1 Consistency and authorization"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Samecut/samebytes",
+        "Samecut/newbytes",
+        "Newcut/samebytes"
+      ],
+      "actions": [
+        "Compare sameS0/sameP-B at later time, sameS0/changed timed payload, and an unrelated real commit advancing cut whileP-B stays byte-identical. Independently validate corpus/digest association."
+      ],
+      "expected": [
+        "Only same cut+same exact projected payload permitsUnchanged; changed payload at same cut and changed cut at same payload both require fresh projection/cursor. Observation metadata is separate from stable fixture business bytes.",
+        "Cursor digest is inert progress, never authorization or permission to skip fresh projection. Reads cause0 business effects."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-T04",
+      "title": "Unchanged freshly authorizes at protected release",
+      "dependencies": [
+        "LAN2-T03",
+        "v1:LAN-A07"
+      ],
+      "fixtures": [
+        "F2-STABLE"
+      ],
+      "sources": [
+        "S2 Changes without a business commit; batch",
+        "Q Q-SEC-06",
+        "A CFG-05/06, OWN-03/07"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Employee",
+        "Session",
+        "Device",
+        "Query grant",
+        "Display audience",
+        "Wrong actor/retired lifetime"
+      ],
+      "actions": [
+        "At unchanged data/cut withdraw actual employee/session/device/query-policy/display audience before pull or after capture/before output. Miss all revocation hints; try wrong actor/retired physical lifetime."
+      ],
+      "expected": [
+        "No privateUnchanged/projection after current withdrawal;0 private output/progress. Cursor/neighbor query/cached grant cannot bypass exact current checks.",
+        "Committed original evidence remains; refusal never implies business absence or permits replacement work."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-T05",
+      "title": "Automatic polling repairs time-only changes with no hints",
+      "dependencies": [
+        "LAN2-T01",
+        "LAN2-T02"
+      ],
+      "fixtures": [
+        "F2-TIME"
+      ],
+      "sources": [
+        "S2 Client presentation",
+        "O §4/5",
+        "B §6",
+        "A REL-02/03"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "All hints absent; equalS0"
+      ],
+      "actions": [
+        "Keep C1/C2 affected permitted views mounted, drop all hints, allow no business commit, crossE andX. Do notRefresh/navigate/resubscribe/manually pull."
+      ],
+      "expected": [
+        "Application polling freshly projects/adopts exact currentF2-TIME values automatically; commit-sequence-only optimization cannot retain stale10/11400.",
+        "No fake event/mutation/auth grant. Harness timeout records unmet observation, notPASS or new latencySLA."
+      ],
+      "binding_questions": [
+        "LAN2-Q01",
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-T06",
+      "title": "Client clocks do not choose effectiveness",
+      "dependencies": [
+        "LAN2-T01",
+        "LAN2-T02"
+      ],
+      "fixtures": [
+        "F2-TIME"
+      ],
+      "sources": [
+        "B §2.1",
+        "Q Q-RES-12",
+        "S2 Changes without a business commit"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "C1+24h/C2-24h",
+        "Timezone",
+        "Delayed arrival"
+      ],
+      "actions": [
+        "Hold C1 wall+24h,C2 wall-24h/change displayed timezone, without changing protected currentness; observe before/afterE at genuineM time. Delay one old response."
+      ],
+      "expected": [
+        "Both permitted Clients use exact genuineM observation values, not local wall clock or unrelated monotonic deadline. Arrival time does not turn old response into fresh observation.",
+        "No clock change renews authority/work, creates a commit or rewrites protected quote."
+      ],
+      "binding_questions": [
+        "LAN2-Q01"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-T07",
+      "title": "Time refresh preserves form/original/evidence custody",
+      "dependencies": [
+        "LAN2-T05"
+      ],
+      "fixtures": [
+        "F2-TIME"
+      ],
+      "sources": [
+        "S2 Client presentation",
+        "A UX-06, PAY-04, OWN-02",
+        "Q Q-RES-02",
+        "V1 LAN-D06/08"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Form/staged",
+        "Unknown/evidence",
+        "Lock/account switch"
+      ],
+      "actions": [
+        "Keep edited form, durably staged unsubmitted operation and protected unknown original with synthetic paid evidence during time updates; lock/switch account in one run."
+      ],
+      "expected": [
+        "No automatic Submit/retry/reprice/ACK/discard; original actor/device/branch/key/body/operation/uncertainty and protectedquote22800 unchanged.",
+        "Forms stay owned; retired callbacks never populate successor account. This preservation test does not qualify proposed distributed physical execution."
+      ],
+      "binding_questions": [],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-T08",
+      "title": "Time-only payload/cursor durable atomicity",
+      "dependencies": [
+        "LAN2-T01"
+      ],
+      "fixtures": [
+        "F2-TIME",
+        "F2-CLIENT"
+      ],
+      "sources": [
+        "S2 Changes without a business commit; Client presentation",
+        "Q Q-DB-03/04/06",
+        "A REL-04/10"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Before adoption",
+        "Between writes",
+        "After commit/before publish"
+      ],
+      "actions": [
+        "At equalS0 fail/kill Client before adoption, between payload/cursor writes, after durable commit/before UI. Reopen genuine protected store and freshly authenticate."
+      ],
+      "expected": [
+        "Durable state all-before or all-after, never payload-only/cursor-only; afterE3 cannot publish before full durable adoption.",
+        "Automatic current recovery preserves originals and performs0 business retries. Sequence equality cannot suppress needed payload replacement; no empty-store/identity reset."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-B01",
+      "title": "Count1..32 inclusive, empty/excess malformed",
+      "dependencies": [
+        "v1:LAN-A02"
+      ],
+      "fixtures": [
+        "F2-ORDER",
+        "F2-BOUNDS"
+      ],
+      "sources": [
+        "S2 One coherent bounded snapshot batch",
+        "Q Q-SEC-07"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "0",
+        "1",
+        "31",
+        "32",
+        "33"
+      ],
+      "actions": [
+        "Submit0/1/31/32/33 distinct valid normalized selections onpos.changes.snapshot-batch v1/closedLAN_BUSINESS; all other bounds small."
+      ],
+      "expected": [
+        "1/31/32 give complete ordered authorized members at one exact cut/observedAt/current binding, each own selector/digest.0/33 give one boundedMALFORMED_REQUEST,0 partial data/progress.",
+        "Never truncate33→32 or invent successful empty batch;0 mutations."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-B02",
+      "title": "Request-ordered members retain exact selector/digest",
+      "dependencies": [
+        "LAN2-B01"
+      ],
+      "fixtures": [
+        "F2-ORDER"
+      ],
+      "sources": [
+        "S2 One coherent bounded snapshot batch",
+        "B §6"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Fixed permutation",
+        "Reverse completion",
+        "Second permutation"
+      ],
+      "actions": [
+        "Submit fixed32 permutation; vary member completion order, then change request permutation. Compare independent corpus."
+      ],
+      "expected": [
+        "Reply equals exact request permutation, each once, quantitysum528; never sort by completion/key/name or swap member selector/payload/digest.",
+        "All members common cut/observedAt/current binding; member-specific exact payload association retained."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-B03",
+      "title": "One actual observation across time boundary",
+      "dependencies": [
+        "LAN2-T01",
+        "LAN2-T02",
+        "LAN2-B01"
+      ],
+      "fixtures": [
+        "F2-TIME"
+      ],
+      "sources": [
+        "S2 Changes without a business commit; batch",
+        "READ",
+        "B §6"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Captured beforeE",
+        "Captured inside(E,X)",
+        "Separate-call control"
+      ],
+      "actions": [
+        "Batch stock/price/2-unit preview; crossE during member work at equalS0. Capture common observation beforeE or inside(E,X). As control issue separate v1expected-cut calls acrossE."
+      ],
+      "expected": [
+        "Successful coherent before tuple10/11400/22800 or inside tuple3/9120/18240 only; mixed quantity/unit/preview forbidden despite sameS0.",
+        "Equal metadata must reflect one genuine projection observation, not stamping independent clocks. Individual expected-cut calls have separate times and cannot prove common-time coherence."
+      ],
+      "binding_questions": [
+        "LAN2-Q01",
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-B04",
+      "title": "Batch one business cut during real commit",
+      "dependencies": [
+        "LAN2-B01",
+        "v1:LAN-B01"
+      ],
+      "fixtures": [
+        "F2-ORDER"
+      ],
+      "sources": [
+        "S2 batch",
+        "Q Q-DB-03, Q-RES-01",
+        "V1 F-RETAIL"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Batch cut first",
+        "Sale cut first"
+      ],
+      "actions": [
+        "Batch authorized stock/sale/cash-report members while genuineF-RETAIL sale commits between work, both barrier orders."
+      ],
+      "expected": [
+        "All beforeA12/B10/sale0/drawer100000 or all afterA11/B9/sale1/drawer122800, sale20000/2800/22800. No mixed transaction.",
+        "Same observedAt/current binding; exact request order/digests; batch causes0 mutations."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-B05",
+      "title": "Duplicate normalized selection malformed",
+      "dependencies": [
+        "LAN2-B01"
+      ],
+      "fixtures": [
+        "F2-ORDER"
+      ],
+      "sources": [
+        "S2 batch",
+        "B §6"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Identical pair",
+        "Duplicate1/32",
+        "Published equivalent pair",
+        "Distinct-ID control"
+      ],
+      "actions": [
+        "Use identical selection twice and duplicate atpositions1/32; separately publicly defined byte-different normalized equivalents. Control same query/version with distinct SKU IDs."
+      ],
+      "expected": [
+        "Duplicate normalized group→oneMALFORMED_REQUEST,0 private partial/progress; raw difference/order cannot hide duplicate.",
+        "Distinct true selections remain distinct. No invented trim/case/Unicode normalization positive."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-B06",
+      "title": "Each member authorized independently",
+      "dependencies": [
+        "LAN2-B01",
+        "v1:LAN-A07"
+      ],
+      "fixtures": [
+        "F2-ORDER"
+      ],
+      "sources": [
+        "S2 batch",
+        "A CFG-06, OWN-03/07, TAX-07",
+        "Q Q-SEC-06",
+        "READ"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Denied first",
+        "Denied middle",
+        "Denied last",
+        "Caller claims"
+      ],
+      "actions": [
+        "Put one forbidden cost/owner/branch/station member first/middle/last among valid neighbors; inject cursor/profile/actor/display-audience claims."
+      ],
+      "expected": [
+        "One bounded current refusal for entire batch;0 private partial members or partial progress. Neighbor/cursor/known ID grants nothing.",
+        "No raw table/journal/export or implied realm/resource/audience authority."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-B07",
+      "title": "Whole-batch final release reauthorization",
+      "dependencies": [
+        "LAN2-B06"
+      ],
+      "fixtures": [
+        "F2-ORDER"
+      ],
+      "sources": [
+        "S2 batch",
+        "Q Q-SEC-06, Q-RES-01",
+        "READ"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Withdraw first",
+        "Output commits first",
+        "Exact lifetime retired"
+      ],
+      "actions": [
+        "Hold after computed members/before output; commit actual employee/session/device/policy/resource/audience withdrawal. Reverse ordering, and retire exact physical lifetime while successor lives."
+      ],
+      "expected": [
+        "Withdrawal first prevents whole private output/adoption,0 partial leaks/progress; retired lifetime cannot use successor.",
+        "Output commit first not proof of receipt or recallable disclosure; subsequent access denied. Business history/evidence unaffected."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-B08",
+      "title": "Raw request bytes exact per-member/aggregate limits",
+      "dependencies": [
+        "LAN2-B01"
+      ],
+      "fixtures": [
+        "F2-BOUNDS"
+      ],
+      "sources": [
+        "S2 batch",
+        "Q Q-SEC-07"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Six F2-BOUNDS input vectors",
+        "UTF8 bytes"
+      ],
+      "actions": [
+        "Run six exact input vectors with small output/requirements; independently count raw bytes. Straddle multibyteUTF8 byte boundary if schema permits; retain stricter typed limits."
+      ],
+      "expected": [
+        "65535/65536 within global bounds only if otherwise valid;65537 per-member/aggregate→MALFORMED_REQUEST, no truncation/partial.",
+        "32×2048=65536 allowed;31×2048+2049=65537 refuses although each member≤65536. No character-count/envelope confusion or fake padded accepting corpus."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-B09",
+      "title": "Projected output exact aggregate capacity",
+      "dependencies": [
+        "LAN2-B01"
+      ],
+      "fixtures": [
+        "F2-BOUNDS"
+      ],
+      "sources": [
+        "S2 batch",
+        "Q Q-SEC-07",
+        "READ"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Five output vectors",
+        "Overflow first/middle/last"
+      ],
+      "actions": [
+        "Use five genuine independently specified output vectors; crossing-budget member first/middle/last, small inputs/requirements."
+      ],
+      "expected": [
+        "Raw output65535/65536 incl single65536 within global limits; aggregate/single65537→oneCAPACITY_EXCEEDED,0 partial private results/progress.",
+        "No prior member leaks, truncation, empty-success, implicit split or hidden cursor advance. Actual bytes, not transport allocation/characters."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-B10",
+      "title": "Authorization requirements1023/1024/1025",
+      "dependencies": [
+        "LAN2-B01"
+      ],
+      "fixtures": [
+        "F2-BOUNDS"
+      ],
+      "sources": [
+        "S2 batch",
+        "Q Q-SEC-06/07"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "31×32+31",
+        "32×32",
+        "31×32+33"
+      ],
+      "actions": [
+        "Use32 genuine typed selections with independently published nonoverlapping permitted requirements; totals1023/1024/1025, every other bound below max."
+      ],
+      "expected": [
+        "1023/1024 valid/authorized completes ordered;1025→oneCAPACITY_EXCEEDED,0 partial output/progress.",
+        "Never truncate requirements, borrow neighbor grants or accept caller declarations. Duplicate/shared accounting is explicit question, avoided in these distinct vectors."
+      ],
+      "binding_questions": [
+        "LAN2-Q02",
+        "LAN2-Q03"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-B11",
+      "title": "Encoded524288 and application-error64 bounds",
+      "dependencies": [
+        "LAN2-B01"
+      ],
+      "fixtures": [
+        "F2-BOUNDS"
+      ],
+      "sources": [
+        "S2 batch",
+        "S1 request boundary",
+        "Q Q-SEC-07"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "524287/524288/524289 request/response",
+        "63/64/65error",
+        "Truncated frame"
+      ],
+      "actions": [
+        "Test encoded524287/524288/524289 each direction using reachable valid corpus where possible; raw/requirement limits independently hold. Test truncated/contradictory frame and error63/64/65byte representations without inventing valid error codes."
+      ],
+      "expected": [
+        "Encoded≤524288 eligible only if all other constraints valid. Oversized input is boundedMALFORMED_REQUEST or published transport pre-application refusal, never accepting decode/private output.",
+        "No emitted response>524288 or error>64; no truncated successful batch. Encoded-only output overflow exactcode/framing precedence isLAN2-Q04.",
+        "Malformed/unknown error never becomes data/progress;65byteerror rejected;63/64size alone grants no validity. Unreachable positive maximum remains a reachability gap."
+      ],
+      "binding_questions": [
+        "LAN2-Q02",
+        "LAN2-Q04"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-B12",
+      "title": "Original query stricter rules/refusals unchanged",
+      "dependencies": [
+        "LAN2-B01"
+      ],
+      "fixtures": [
+        "F2-ORDER"
+      ],
+      "sources": [
+        "S2 batch",
+        "READ",
+        "B §6"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "PublishedL/L+1",
+        "Bad member positions",
+        "Storage failure"
+      ],
+      "actions": [
+        "Exercise each published stricter selectorL/L+1, unsupported version/malformed member atfirst/middle/last; fail/corrupt one real read after prior members."
+      ],
+      "expected": [
+        "Original query bounds/profile/access/refusal preserved; one bounded refusal,0 partial private data/progress, never complete-empty/Unchanged on storage corruption.",
+        "Prior complete state retained under current display policy;0 mutation/retry. Exactstricter bindings fixed publicly before run."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-B13",
+      "title": "Combined refusals do not reveal partial data",
+      "dependencies": [
+        "LAN2-B06",
+        "LAN2-B09",
+        "LAN2-B10"
+      ],
+      "fixtures": [
+        "F2-ORDER",
+        "F2-BOUNDS"
+      ],
+      "sources": [
+        "S2 batch",
+        "Q Q-SEC-06/07"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Deny+output",
+        "Deny+requirements",
+        "Deny+malformed",
+        "Reverse"
+      ],
+      "actions": [
+        "Combine deniedmember with output/requirement overflow; combine deniedmember with malformedcount/duplicate; reverse order."
+      ],
+      "expected": [
+        "Exactly one bounded refusal,0 private partial members/progress/mutations, no unauthorized existence detail.",
+        "Exactsimultaneous-failure precedence not invented:code assertion blocked onLAN2-Q04; isolatedMALFORMED_REQUEST/CAPACITY_EXCEEDED/current denial expectations remain fixed."
+      ],
+      "binding_questions": [
+        "LAN2-Q04"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-B14",
+      "title": "Batch does not widen restricted profiles/audiences",
+      "dependencies": [
+        "LAN2-B01",
+        "v1:LAN-A01"
+      ],
+      "fixtures": [
+        "F2-ORDER"
+      ],
+      "sources": [
+        "S2 Client presentation; batch",
+        "A OWN-03/07, CFG-06",
+        "Q Q-SEC-01/06"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Admission only",
+        "Narrow realm",
+        "Restricted widening",
+        "Single control",
+        "Restricted multi"
+      ],
+      "actions": [
+        "Try mainbatch from admission-only/narrowservice/wrongrealm/restricted context with suppliedprofile/audience. Control authorized restricted single route; assess restricted multiselection only via its published genuine coherent operation."
+      ],
+      "expected": [
+        "No caller constructed realm/profile/audience/current employee authority; unauthorized route/member→0 private output/progress/effects.",
+        "Restrictedsingle may keep fresh individual semantics. Restrictedmulti independent calls at same revision are insufficient for common time; missing coherent operation is a development/binding gap, never success."
+      ],
+      "binding_questions": [
+        "LAN2-Q02",
+        "LAN2-Q05"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-U01",
+      "title": "Discover full dependencies before visible completion",
+      "dependencies": [
+        "LAN2-B03"
+      ],
+      "fixtures": [
+        "F2-TIME",
+        "F2-DEPS"
+      ],
+      "sources": [
+        "S2 Client presentation",
+        "O §4/5",
+        "Q Q-NAV-06"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Two discovery levels crossingE",
+        "All known control"
+      ],
+      "actions": [
+        "Open2-unit preview; discover root→SKU→price/stock/UOM at barriers; crossE between discovery and final five-member batch. Observe every rendered/durable state."
+      ],
+      "expected": [
+        "No incomplete root/SKU/price-only result presented as complete. Final five members share onecut/observedAt/current binding; insidepreview16000/2240/18240,sellable3,UOM1.",
+        "No old10/10000price mixed; discovery causes0 mutation and infers0 grants."
+      ],
+      "binding_questions": [
+        "LAN2-Q01",
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-U02",
+      "title": "New dependency forces whole-batch reacquisition",
+      "dependencies": [
+        "LAN2-U01"
+      ],
+      "fixtures": [
+        "F2-TIME",
+        "F2-DEPS"
+      ],
+      "sources": [
+        "S2 Client presentation",
+        "Q Q-NAV-03/06",
+        "READ"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "NewB",
+        "B denied",
+        "B unavailable"
+      ],
+      "actions": [
+        "Returned data revealsQ-PRICE-B missing from old set; advance time/cut and hold oldA batch. Fetch complete new set; separately deny/unavailableB."
+      ],
+      "expected": [
+        "Do not appendB to oldroot/stock/A observations; reacquire whole bounded set before presentation. Bfixturequantity2 gives24000/3360/27360 at common newobservation.",
+        "Denied/unavailableB→honest incomplete/loading/unavailable, no partial-success/empty/fallback/progress."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-U03",
+      "title": "32 dependencies fit;33 cannot split into false coherence",
+      "dependencies": [
+        "LAN2-U01",
+        "LAN2-B01"
+      ],
+      "fixtures": [
+        "F2-DEPS",
+        "F2-ORDER"
+      ],
+      "sources": [
+        "S2 batch; Client presentation",
+        "Q Q-SEC-07"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Root+31",
+        "Root+32",
+        "Two timed subbatches"
+      ],
+      "actions": [
+        "Discoverroot+31 thenroot+32; offer two separately timed successful subbatches as attempted shortcut."
+      ],
+      "expected": [
+        "32complete permitted selections may present only after coherent durable batch.33 cannot truncate/omit/split and labelcomplete.",
+        "Ifsubmitted33→MALFORMED_REQUEST; safeClientpreflight can show explicit unavailable/capacity without incompletepresentation. No invented higher-limit operation."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-U04",
+      "title": "Poll replaces whole affected query at common time",
+      "dependencies": [
+        "LAN2-U01",
+        "LAN2-T05"
+      ],
+      "fixtures": [
+        "F2-TIME",
+        "F2-DEPS"
+      ],
+      "sources": [
+        "S2 Client presentation",
+        "O §4/5",
+        "B §6"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Some members change,equalS0,nohints"
+      ],
+      "actions": [
+        "Mount completebeforeE onC1/C2; moveonlytime, suppresshints, keepS0. Some root/UOM bytes unchanged whileprice/stock change."
+      ],
+      "expected": [
+        "Wholevisiblequery remapped from complete coherent currentbatch before publishing18240/sellable3. Unchangedmembers not reused from incompatible earlier observation.",
+        "IndividualUnchanged cannot prove all dependencies sharetime; both independentClients converge automatically,0 mutations/ACK/discard."
+      ],
+      "binding_questions": [
+        "LAN2-Q01",
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-U05",
+      "title": "Entire batch durably atomic before publication",
+      "dependencies": [
+        "LAN2-B03",
+        "LAN2-U01"
+      ],
+      "fixtures": [
+        "F2-CLIENT",
+        "F2-TIME"
+      ],
+      "sources": [
+        "S2 Client presentation",
+        "Q Q-DB-03/04/06",
+        "A REL-04/10"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Before",
+        "Betweenwrites",
+        "Unknowncommit",
+        "Aftercommit/beforeUI"
+      ],
+      "actions": [
+        "ReceiveB overdurableA; failbeforetransaction,betweenmember/cursorwrites,indeterminatecommit,afterdurablecommit/beforeUI; restartgenuineprotectedstore/freshauth."
+      ],
+      "expected": [
+        "DurableallA orallB only; everymember/cursor/digest samecut/observation/binding. NoBvisible beforeentireBcommit.",
+        "Unknowncommitremainsunresolveduntilactualrecovery, nofake success/rollback/reset. Forms/originalevidence retained,0 businessretry/ACK."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-U06",
+      "title": "Refusal/malformed response cannot partly adopt",
+      "dependencies": [
+        "LAN2-U05",
+        "LAN2-B06",
+        "LAN2-B09"
+      ],
+      "fixtures": [
+        "F2-CLIENT",
+        "F2-ORDER"
+      ],
+      "sources": [
+        "S2 batch; Client presentation",
+        "Q Q-DB-03, Q-SEC-07"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Permission",
+        "Capacity",
+        "Storage",
+        "Missing/extra/order/selector/digest"
+      ],
+      "actions": [
+        "AftercompleteA receivepermission/capacity/storage refusal; separatelymissing/extra/reordered/selector-swapped/digest-mismatchedresponse atpropercodec/faultlayer."
+      ],
+      "expected": [
+        "NoBfragmentoverwritesdurableA orpublishescompletequery. WithdrawalstillrestrictsprivateA display; durablehistoryisnotstaleaccessgrant.",
+        "Malformedassociationrejectedwithoutguessing/correction; errornotempty-success.0mutation/originalACK/discard;codec evidence notgenuinenativepositive."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-U07",
+      "title": "Older same-cut and retired lifetime replies cannot overwrite",
+      "dependencies": [
+        "LAN2-U05"
+      ],
+      "fixtures": [
+        "F2-CLIENT",
+        "F2-TIME"
+      ],
+      "sources": [
+        "S2 Client presentation",
+        "S1 Client adoption",
+        "Q Q-NAV-03/06"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "A afterB",
+        "Entry retired",
+        "Physical retired",
+        "Account/session switched"
+      ],
+      "actions": [
+        "DelaybeforeE A,adoptinsideB atsameS0,deliverA. Separatelyretireentry/physical/session anddeliveroldB while successorhealthy."
+      ],
+      "expected": [
+        "A cannotoverwritecurrentB18240/sellable3 merelybecausecutequal; oldobservationhistoricalonly.",
+        "Retiredreplycannotrepopulateview/use successorcurrentness/changeitsdurablebatch. No partialcoherence."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-U08",
+      "title": "Cancellation/loss/duplicates remain reads",
+      "dependencies": [
+        "LAN2-U05"
+      ],
+      "fixtures": [
+        "F2-TIME",
+        "F2-ORDER"
+      ],
+      "sources": [
+        "S2 batch; Client presentation",
+        "READ",
+        "A UX-06, REL-04"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Cancelbefore",
+        "Cancelduring",
+        "Lostresponse",
+        "100duplicates"
+      ],
+      "actions": [
+        "Cancelbeforeacceptance/duringwork/adoption;dropresponseandreissuefreshcurrentlyauthorizedread;deliver100duplicates.Keeppendingmonetaryoriginal."
+      ],
+      "expected": [
+        "No timeout/cancellationprovesunrelatedbusinessrollback orallowsmutationretry. Repeatedbatch isfreshread/newactualobservation,notfinancialrecovery.",
+        "Onlycompleteappropriatecurrentbatchadopted;0 businessmutation/ACK/discard; cleanupsettlesactually,neverfalsepartialsuccess."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-U09",
+      "title": "Independent Client/time recovery and same-M restart",
+      "dependencies": [
+        "LAN2-U04",
+        "LAN2-U05",
+        "v1:LAN-R01",
+        "v1:LAN-R03",
+        "v1:LAN-R04"
+      ],
+      "fixtures": [
+        "F2-TIME",
+        "F2-DEPS"
+      ],
+      "sources": [
+        "O §2/5/7",
+        "S2 Client presentation",
+        "A REL-03/04",
+        "Q Q-RES-04"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "C1partition/restart",
+        "Same-Mrestart"
+      ],
+      "actions": [
+        "PartitionC1 beforeE whileC2active;crossE no commit,restartC1 protectedstore/freshauth/reconnect.Same-M restart separately;retainpendingoriginals."
+      ],
+      "expected": [
+        "C2 automaticallycoherent18240/sellable3;C1 aftercurrenttrustedrecoverygetscompletecurrentbatch withoutRefresh/replay.",
+        "No cursor/digest authority,identityreset,partialadoption,missedtimeupdate,lostoriginalorsecondwriter. Processrestartnotpowerlossqualification."
+      ],
+      "binding_questions": [
+        "LAN2-Q01",
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-U10",
+      "title": "Native/UI evidence supplement remains unexecuted",
+      "dependencies": [
+        "LAN2-U09"
+      ],
+      "fixtures": [
+        "F2-TIME"
+      ],
+      "sources": [
+        "O Verification",
+        "DEVICE",
+        "Q §14, Q-SEC-08",
+        "V1 platformmatrix"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "A-W-M",
+        "W-A-M",
+        "M-A-W",
+        "A-A-A",
+        "W-W-W",
+        "M-M-M"
+      ],
+      "actions": [
+        "RuncriticalT01/T02/T05/B03/U01/U04/U05/U07/U09 onapplicablev1 sixAndroid/Windows/macOSrigs,oneM/twoindependentClients;recordexactnativeOS/artifact/provider/clock/faultbinding. Physicalowneronlyactualscheduledruleobservations;excludeproposalpositivequalification."
+      ],
+      "expected": [
+        "Frozenassertionsmustholdatclaimedgenuineboundary;Linux/JVM/codec notnative/physical acceptance.",
+        "Outcomesbyactualrun,allthisdesignNOT_RUN. No secrets/unauthorizedfields inevidence. Physicalproposalprovidesquestionsonly."
+      ],
+      "binding_questions": [
+        "LAN2-Q01",
+        "LAN2-Q02",
+        "LAN2-Q05"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-R01",
+      "title": "Per-session distinct selectors127/128/129",
+      "dependencies": [
+        "LAN2-B01"
+      ],
+      "fixtures": [
+        "F2-RESOURCES"
+      ],
+      "sources": [
+        "LIMITS retainedtable",
+        "Q Q-SEC-07"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "127",
+        "128",
+        "129"
+      ],
+      "actions": [
+        "Usefour32-membergroups/smallpayloads toretain127then128distinctselectors withinoneactualobservationsession;attempt129thselectioninfifthset. Set/byteboundsremainlow."
+      ],
+      "expected": [
+        "127/128fit ifauthorized;129→boundedCAPACITY_EXCEEDED,noDATA/cursor/partialadoption/eviction. Existing128immutablebindingsusableonlywithfreshqueryauthority.",
+        "Capacityneverrepeatsmutationorretiresuncertaincustody."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-R02",
+      "title": "Per-session immutable sets127/128/129",
+      "dependencies": [
+        "LAN2-R01"
+      ],
+      "fixtures": [
+        "F2-RESOURCES"
+      ],
+      "sources": [
+        "LIMITS retainedtable; immutableorderedgroup"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "127",
+        "128",
+        "129",
+        "Exactsetreuse"
+      ],
+      "actions": [
+        "Retain127nonemptyascendingsubsetsof7selectors;addreversepairfor128andanotherreversepairfor129. Repeatexistingorderedgroupascontrol."
+      ],
+      "expected": [
+        "127/128setfit;129newset→CAPACITY_EXCEEDED/noDATA/adoption. Only7selectors/448rawbytesretained; exactgroupreuseconsumesnonewset.",
+        "Orderispartofimmutablegroupidentity;noevict/resetofoldrequestorunresolvedwork."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-R03",
+      "title": "Per-session raw262144 inclusive distinct retention",
+      "dependencies": [
+        "LAN2-B08"
+      ],
+      "fixtures": [
+        "F2-RESOURCES"
+      ],
+      "sources": [
+        "LIMITS retainedtable; rawpayloadreuse"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "262143",
+        "262144",
+        "262145"
+      ],
+      "actions": [
+        "Useexactlocal_bytes_recipebelow/at/overvectorsinseparateresets. Everyseparatebatchinput≤65536,≤5selectors/sets. Independentlymeasuregenuinecorpusbytes."
+      ],
+      "expected": [
+        "262143/262144fitotherconstraints;262145→CAPACITY_EXCEEDED/noDATA/cursor/partialretention/adoption. Rawbytesnotcharacters/envelopeoverhead.",
+        "Per-readmalformedinputnotmislabelledretentioncapacity; nofakevalidpadding."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-R04",
+      "title": "Global distinct selectors4096 inclusive",
+      "dependencies": [
+        "LAN2-R01"
+      ],
+      "fixtures": [
+        "F2-RESOURCES"
+      ],
+      "sources": [
+        "LIMITS globalretainedtable"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "4095",
+        "4096",
+        "4097"
+      ],
+      "actions": [
+        "Use32genuinedistinctcurrentobssessions atlocal≤128selectors;4095=31×128+127,4096=32×128. Attempt4097infresh33rdsession;globalsets/rawbelowlimits."
+      ],
+      "expected": [
+        "4095/4096fit ifgenuinelysupported/current;4097→CAPACITY_EXCEEDED/noDATA/partialadoption. Nounresolvedentryevicted,originalsessionsunchanged.",
+        "No fabricatedsessions/authority toreachbound; unavailablegenuineconcurrencybindingrecorded,notupperboundaryPASS."
+      ],
+      "binding_questions": [
+        "LAN2-Q02",
+        "LAN2-Q06"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-R05",
+      "title": "Global sets4096 inclusive independent of selectors",
+      "dependencies": [
+        "LAN2-R02"
+      ],
+      "fixtures": [
+        "F2-RESOURCES"
+      ],
+      "sources": [
+        "LIMITS globalretainedtable"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "4095",
+        "4096",
+        "4097"
+      ],
+      "actions": [
+        "Use32sessions eachset_recipe128groups/7selectors;4095then4096sets. Fresh33rdsessionattempts4097th. Distinctselectors/rawbelowglobalcapsandlocalcaps."
+      ],
+      "expected": [
+        "4095/4096fit;4097→CAPACITY_EXCEEDED/noDATA/progress. Sameexistinggroupreuseisnotnewretention; no setcontent/order substitution.",
+        "OneMasterglobalaccountingincludesallactualsessionswithoutborrowingcurrentauthority."
+      ],
+      "binding_questions": [
+        "LAN2-Q02",
+        "LAN2-Q06"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-R06",
+      "title": "Global raw8388608 inclusive",
+      "dependencies": [
+        "LAN2-R03"
+      ],
+      "fixtures": [
+        "F2-RESOURCES"
+      ],
+      "sources": [
+        "LIMITS globalretainedtable"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "8388607",
+        "8388608",
+        "8388609"
+      ],
+      "actions": [
+        "Useglobal_bytes_recipeexact8388607/8388608/8388609 withallpayloads/localsbelowlimitsanddistinctnormalizedselectorsacrosssessions;≤133selectors/sets."
+      ],
+      "expected": [
+        "8388607/8388608fit;8388609→CAPACITY_EXCEEDED/noDATA/partialadoption. Nosilentcrosssessionquotareset,evictionorover-allocation.",
+        "RawselectorbytesareseparatefromRPC/projection/nativeheap; withinretentionlimitdoesnotproveoverallmemorybudget."
+      ],
+      "binding_questions": [
+        "LAN2-Q02",
+        "LAN2-Q06"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-R07",
+      "title": "Exact selector reuse deduplicates raw retention",
+      "dependencies": [
+        "LAN2-R02"
+      ],
+      "fixtures": [
+        "F2-RESOURCES"
+      ],
+      "sources": [
+        "LIMITS set/memberidentity; rawreuse"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Sameacrosssets",
+        "10000exactpolls",
+        "Neworder/samemembers"
+      ],
+      "actions": [
+        "Reuse7sameexactselectorsacross127/128orderedsets;repeatset/poll10000timeswithinonehealthyboundedlifetime. Reverseorderonceasnewsetwhilememberssame."
+      ],
+      "expected": [
+        "Rawselectionbytesremain448,selectors7;neworderedsetcountonlywheregroupdifferent. Reusecannotadoptchangedcontentundermatchingdigest.",
+        "10000pollsnoever-growingselector/set/rawquotas; eachcallfreshqueryauthorizationanddistinctrequestidentity,nocachedgrant."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-R08",
+      "title": "Concurrent same-selector calls keep original immutable binding",
+      "dependencies": [
+        "LAN2-R07"
+      ],
+      "fixtures": [
+        "F2-RESOURCES",
+        "F2-STABLE"
+      ],
+      "sources": [
+        "LIMITS identity/concurrency",
+        "S2 freshprojection"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "ConcurrentR1/R2",
+        "CancelR2",
+        "DifferentbodyR3",
+        "Mutatedbuffer/digest"
+      ],
+      "actions": [
+        "HoldR1whileR2sameexactselectorhasdistinctoriginalrequestID;complete/cancelR2thenR1. SubmitR3samequeryname/differentbody;trycallerbuffer/contentmutationanddigestsubstitutionatappropriatelayer."
+      ],
+      "expected": [
+        "R2cannotreplace/revokeR1becausequerysame;eachcallkeepsownimmutableargs/identity/currentchecks/capturedobservation. R3cannotadoptR1binding/result.",
+        "Sharedretentionnotsharedexecution/authority; callercontent/digestcannotretargetanotheracceptedrequest.0 businessmutation."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-R09",
+      "title": "Capacity-only refusal uses current original identity, noDATA",
+      "dependencies": [
+        "LAN2-R01",
+        "LAN2-R04",
+        "LAN2-T04"
+      ],
+      "fixtures": [
+        "F2-RESOURCES"
+      ],
+      "sources": [
+        "LIMITS capacity-onlydisclosure",
+        "Q Q-SEC-06"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Currentidentitysaturated",
+        "Querygrantremoved",
+        "Expired/revoked/wrongidentity",
+        "Physicalsuccessor",
+        "Malformedinput"
+      ],
+      "actions": [
+        "Saturatelocal/globalquota;requestunretainedvalidselectionascurrentoriginalidentity,thenasexpired/revoked/wrongactor/device/physicalsuccessor. Also removequerypermissionwhilekeepingidentitycurrent."
+      ],
+      "expected": [
+        "CurrentoriginalidentitycanreceiveonlyboundedCAPACITY_EXCEEDEDcapacity-onlyprojection: noDATA/privateprojection/cursor/result/existencedetail/adoption.",
+        "Withoutcurrentexactidentity/physicalcontextnoper-capacitybypass; boundedcurrentidentitydenial/noDATA. Capacity-onlydoesnotgrantunretainedselection/queryaccess; retainedDATAstillneedsexactcurrentqueryauthorization.",
+        "Malformed/oversizedinputseparatelyrefused; no mutation/retry orfalsecleanup."
+      ],
+      "binding_questions": [
+        "LAN2-Q02"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-R10",
+      "title": "Healthy polling does not issue new auth per poll",
+      "dependencies": [
+        "LAN2-R07",
+        "v1:LAN-A05"
+      ],
+      "fixtures": [
+        "F2-RESOURCES",
+        "F2-STABLE"
+      ],
+      "sources": [
+        "LIMITS polling/lifetime",
+        "Q Q-SEC-03/07",
+        "V1 authentication"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "10000withinhealthylifetime",
+        "Actualobservationexpiry/replacement",
+        "Unknowncleanup/Receipt/cancellation"
+      ],
+      "actions": [
+        "Withinoneknown-currentobservationlifetime,pollunchangedboundedset10000times;observeactualemployee/authissuancecountsandretention. Separatelyexpirelifetimeandperformproperfreshlyauthenticatedobservationreplacementafterexactcleanup."
+      ],
+      "expected": [
+        "10000healthypollsissue0newemployee/authsessionsperpoll;fixedoriginalemployee/sessionremains,retainedresourcesbounded. Freshcurrentchecksarenotcredentialissuance.",
+        "Legitimatefiniteobservationrenewalmayrequirefreshcurrentbinding,neverdevice-reenrollment/newdurableoperationjournal/per-pollissuance. Unknowncleanup/pendingworknotexpiredbyReceipt/callerwait."
+      ],
+      "binding_questions": [
+        "LAN2-Q06"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-R11",
+      "title": "25×32 batch arithmetic does not claim performance",
+      "dependencies": [
+        "LAN2-B08"
+      ],
+      "fixtures": [
+        "F2-RESOURCES"
+      ],
+      "sources": [
+        "LIMITS25-Clientparagraph",
+        "Q §13, Q-PERF-01/05/06",
+        "V1 LAN-L05"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "25genuinebatches",
+        "Wrongper-member65536control"
+      ],
+      "actions": [
+        "Retainone32-selectionbatch/65536aggregaterawbytesoneach25genuineindependentClients(eachmember2048bytes). Recordactualretentionandseparateperformance/outcomes. Negativecontroluses32members each65536bytes."
+      ],
+      "expected": [
+        "PerClient32selectors/1set/65536bytesfit128/128/262144. Global800selectors/25sets/1638400bytesfit4096/4096/8388608;headroom3296/4071/6750208.",
+        "Negativecontrolperbatch2097152rawbytesviolates65536aggregate→MALFORMED_REQUEST;25×32×65536=52428800isnotthedeclaredfit.",
+        "Arithmetic/retentionfitisnot5TPS/latency/P2/nativeheap/physicalacceptance;originalperformancegatesretainseparateactualevidence."
+      ],
+      "binding_questions": [
+        "LAN2-Q02",
+        "LAN2-Q06"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN2-R12",
+      "title": "Saturation and expiry never evict unknown custody or partly retain",
+      "dependencies": [
+        "LAN2-R09",
+        "LAN2-R10",
+        "LAN2-U05"
+      ],
+      "fixtures": [
+        "F2-RESOURCES",
+        "F2-CLIENT"
+      ],
+      "sources": [
+        "LIMITS capacity/lifetime",
+        "S2 Clientpresentation",
+        "Q Q-RES-02"
+      ],
+      "layer": "L2+L3+L5; real UI/native variants where identified",
+      "variants": [
+        "Partialfitbatch",
+        "Elapsedwait/Receipt",
+        "Revoked/unknownclose",
+        "Freshreplacementafteractualcleanup"
+      ],
+      "actions": [
+        "Atselectors/sets/rawcapacityrequestabatchthatwouldpartlyfit;cancel/wait/assumetransportReceiptwhileknownnativeworkcleanupunsettled. Revokeobssessionandattemptfreshreplacement."
+      ],
+      "expected": [
+        "Onecapacityrefusal,noDATA/cursor/partialClientadoption;existingexactbindings/unknownbusiness/nativeevidencepreserved. NopartialretentionmayauthorizeotherwiseunretainedDATA.",
+        "Expiry/cancellation/Receiptdoesnotproveclose,nopendingevictionorfreshownerreset. Exactexpired/revoked/physicalretirementsettlesbeforeanypermittedreplacement; freshreadneverretriesmutation."
+      ],
+      "binding_questions": [
+        "LAN2-Q06"
+      ],
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "actual_outcome": null,
+      "evidence": []
+    }
+  ]
+}
+

@@ -3,7 +3,9 @@ package com.ukkera.pos.database
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.OperationId
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.CoroutineContext
 
 /** One complete source-owned DATA transcript and its index. Earlier originals are
  * rejoined by a separate chronological scanner, not reconstructed from a joined flag.
@@ -13,10 +15,32 @@ internal class RuntimeHistoryColdReplay(
     val index: RuntimeHistoryColdIndex,
     private val producer: RuntimeHistoryBusinessProducer,
     private val stockCodec: StockCanonicalProjectionV2,
+    val readmissionSource: NativeDeviceReadmissionHistoryReadV1? = null,
 ) : RuntimeHistoryColdOriginalRejoin {
     val session: SelfOwnedNativeHistoryReadSession get() = transcript.session
 
-    init { historyShapeV2(index.session === session) }
+    init { historyShapeV2(index.session === session && (readmissionSource == null || readmissionSource.session === session)) }
+
+    class CheckedCensus(val first: Long, val passEnd: Long, val rows: Long, val encodedBytes: Long,
+        val receiptEvents: Long)
+
+    private val checkedCensus = mutableMapOf<RuntimeHistoryTableV2, CheckedCensus>()
+
+    // The enclosing scanner supplies these positions only after consuming each
+    // complete table and its boundary from this same sealed native transcript.
+    // Earlier-original replays share only the checked, unprotected census
+    // ranges. A FOOD row still needs its own census interpreter in the fork.
+    fun recordCensus(table: RuntimeHistoryTableV2, first: Long, passEnd: Long, rows: Long, encodedBytes: Long,
+        receiptEvents: Long, foodCensusHeld: Boolean) {
+        val aggregate = table == RuntimeHistoryTableV2.AGGREGATE
+        val businessRows = aggregate || table == RuntimeHistoryTableV2.CLAIM
+        if (!reusesFixedCensus(table) && (!businessRows || foodCensusHeld)) return
+        historyShapeV2(first in 1..passEnd && passEnd <= transcript.itemCount && rows == passEnd - first &&
+            encodedBytes >= 0L && (!aggregate || receiptEvents in 0L..rows) && table !in checkedCensus)
+        checkedCensus[table] = CheckedCensus(first, passEnd, rows, encodedBytes, if (aggregate) receiptEvents else 0L)
+    }
+
+    fun census(table: RuntimeHistoryTableV2): CheckedCensus? = checkedCensus[table]
 
     override suspend fun byOperation(requestingJoin: RuntimeBusinessHistoryJoin,
         before: RuntimeBusinessHistoryJoin.CommandCapture, operationId: OperationId): RuntimeHistoryColdOriginalLoan? {
@@ -35,46 +59,161 @@ internal class RuntimeHistoryColdReplay(
         requestingJoin.requireColdRejoinRequest(before)
         historyShapeV2(sequence > 1L && sequence < before.header.sequence && before.scope ==
             session.original.record.allocation.coordinates.scope)
-        val range = index.eventRange(sequence) ?: return null
-        val target = readTarget(range)
-        var transferred = false
-        var failure: Throwable? = null
-        try {
-            historyShapeV2(target.header.sequence == sequence && target.header.commandEpoch == before.header.commandEpoch &&
-                target.header.assignmentId == before.header.assignmentId && target.header.scope == before.header.scope)
-            val loan = RuntimeHistoryScanner.replayEarlierOrdinary(this, producer, stockCodec, target)
-            transferred = true
-            return loan
-        } catch (caught: Throwable) { failure = caught; throw caught }
-        finally { if (!transferred) closeAfter(failure) { target.close() } }
+        return acquireOriginal(sequence) { header, _ ->
+            historyShapeV2(header.commandEpoch == before.header.commandEpoch &&
+                header.assignmentId == before.header.assignmentId && header.scope == before.header.scope)
+        }
     }
 
     override suspend fun byCurrentFoodSequence(requestingJoin: RuntimeBusinessHistoryJoin,
         sequence: Long): RuntimeHistoryColdOriginalLoan? {
         val head = requestingJoin.requireColdCurrentFoodRejoin(this, session)
         historyShapeV2(sequence > 1L && sequence <= head.historySequence)
-        val range = index.eventRange(sequence) ?: return null
-        val target = readTarget(range)
-        var transferred = false
-        var failure: Throwable? = null
-        try {
-            val header = target.header
-            val coordinates = session.original.record.allocation.coordinates
-            historyShapeV2(header.sequence == sequence && header.scope == coordinates.scope.storageKey() &&
+        val coordinates = session.original.record.allocation.coordinates
+        return acquireOriginal(sequence) { header, eventDigest ->
+            historyShapeV2(header.scope == coordinates.scope.storageKey() &&
                 header.assignmentId == coordinates.assignmentId && header.commandEpoch == head.commandEpoch &&
                 header.installationGenesisDigest == head.installationGenesisDigest &&
                 header.commandSequence <= head.commandSequence)
             if (sequence == head.historySequence) historyShapeV2(
-                NativeHistoryRecordedHeadV2(header.sequence, target.eventDigest, header.installationGenesisDigest,
+                NativeHistoryRecordedHeadV2(header.sequence, eventDigest, header.installationGenesisDigest,
                     header.commandEpoch, header.commandSequence, header.commandDigest,
                     header.roleCommitment, header.recoveryCommitment) == head)
-            // Replay retains the genuine authorization/source owner for this loan.
-            // Its earlier-original path cannot publish main coverage or admission.
-            val loan = RuntimeHistoryScanner.replayEarlierOrdinary(this, producer, stockCodec, target)
-            transferred = true
-            return loan
+        }
+    }
+
+    private class SharedOriginal(val owner: RuntimeHistoryColdReplayLoan, val context: CoroutineContext) {
+        var borrowers = 0
+    }
+    private val activeOriginals = mutableMapOf<Long, SharedOriginal>()
+    // These are live proof owners from this one read. Each idle owner has
+    // released its earlier loans. The shared byte, command and version budget
+    // retires the oldest idle owner when a new reservation needs its space.
+    private val idleOriginals = linkedMapOf<Long, SharedOriginal>()
+
+    init {
+        val memory = transcript.records.memory
+        historyShapeV2(memory.reclaimIdleOriginal == null)
+        memory.reclaimIdleOriginal = ::retireOldestIdleOriginal
+    }
+
+    // Callers must first prove that their requesting command is still active
+    // and that this sequence belongs to their exact earlier cut. Only a fully
+    // joined, still-live owner in this same native read can be borrowed again.
+    private suspend fun acquireOriginal(sequence: Long,
+        requireSource: (RuntimeHistoryEventHeaderV2, PayloadDigest) -> Unit): RuntimeHistoryColdOriginalLoan? {
+        val context = currentCoroutineContext()
+        activeOriginals[sequence]?.let { active ->
+            if (active.context == context) {
+                val capture = active.owner.capture
+                historyShapeV2(active.owner.session === session && capture.joined && capture.header.sequence == sequence)
+                requireSource(capture.header, capture.eventDigest)
+                return borrowOriginal(sequence, active)
+            }
+            retireIdleOriginal(sequence, active)
+        }
+        val range = index.eventRange(sequence) ?: return null
+        val target = readTarget(range)
+        var failure: Throwable? = null
+        val owner = try {
+            historyShapeV2(target.header.sequence == sequence)
+            requireSource(target.header, target.eventDigest)
+            RuntimeHistoryScanner.replayEarlierOrdinary(this, producer, stockCodec, target)
+        } catch (caught: Throwable) {
+            failure = caught
+            throw caught
+        } finally {
+            if (failure != null) closeAfter(failure) { target.close() }
+        }
+        return try {
+            historyShapeV2(owner.session === session && owner.capture.joined &&
+                owner.capture.header.sequence == sequence && sequence !in activeOriginals)
+            val shared = SharedOriginal(owner, context)
+            activeOriginals[sequence] = shared
+            borrowOriginal(sequence, shared)
+        } catch (caught: Throwable) {
+            if (activeOriginals[sequence]?.owner === owner) activeOriginals.remove(sequence)
+            closeAfter(caught) { owner.close() }
+            throw caught
+        }
+    }
+
+    private fun borrowOriginal(sequence: Long, shared: SharedOriginal): RuntimeHistoryColdOriginalLoan {
+        historyShapeV2(activeOriginals[sequence] === shared)
+        historyCapacityV2(shared.borrowers < Int.MAX_VALUE)
+        idleOriginals.remove(sequence)
+        val borrower = object : RuntimeHistoryColdOriginalLoan {
+            private var closed = false
+            private fun active(): RuntimeHistoryColdOriginalLoan {
+                historyShapeV2(!closed && activeOriginals[sequence] === shared)
+                return shared.owner
+            }
+
+            override val session: SelfOwnedNativeHistoryReadSession get() = active().session
+            override val capture: RuntimeBusinessHistoryJoin.CommandCapture get() = active().capture
+            override val original: RetainedOriginalV2 get() = active().original
+
+            override suspend fun close(): Unit = withContext(NonCancellable) {
+                if (closed) return@withContext
+                historyShapeV2(activeOriginals[sequence] === shared && shared.borrowers > 0)
+                closed = true
+                shared.borrowers--
+                if (shared.borrowers == 0) {
+                    try { shared.owner.settleEarlierLoans() }
+                    catch (failure: Throwable) {
+                        activeOriginals.remove(sequence)
+                        closeAfter(failure) { shared.owner.close() }
+                        throw failure
+                    }
+                    idleOriginals[sequence] = shared
+                }
+            }
+        }
+        shared.borrowers++
+        return borrower
+    }
+
+    suspend fun retainCompletedRetailOriginal(owner: RuntimeHistoryColdReplayLoan) {
+        var retained = false
+        var failure: Throwable? = null
+        try {
+            val context = currentCoroutineContext()
+            val capture = owner.capture
+            val sequence = capture.header.sequence
+            historyShapeV2(owner.session === session && capture.joined &&
+                sequence > 1L && sequence !in activeOriginals && sequence !in idleOriginals)
+            val shared = SharedOriginal(owner, context)
+            activeOriginals[sequence] = shared
+            idleOriginals[sequence] = shared
+            retained = true
         } catch (caught: Throwable) { failure = caught; throw caught }
-        finally { if (!transferred) closeAfter(failure) { target.close() } }
+        finally { if (!retained) closeAfter(failure) { owner.close() } }
+    }
+
+    private fun retireIdleOriginal(sequence: Long, shared: SharedOriginal) {
+        historyShapeV2(shared.borrowers == 0 && idleOriginals[sequence] === shared && activeOriginals[sequence] === shared)
+        idleOriginals.remove(sequence)
+        activeOriginals.remove(sequence)
+        shared.owner.retireSettled()
+    }
+
+    private fun retireOldestIdleOriginal(): Boolean {
+        val entry = idleOriginals.entries.firstOrNull() ?: return false
+        retireIdleOriginal(entry.key, entry.value)
+        return true
+    }
+
+    fun closeOriginalLoans() {
+        transcript.records.memory.reclaimIdleOriginal = null
+        var failure: Throwable? = null
+        for ((sequence, shared) in idleOriginals.toList()) {
+            try { retireIdleOriginal(sequence, shared) }
+            catch (caught: Throwable) {
+                if (failure == null) failure = caught else if (failure !== caught) failure.addSuppressed(caught)
+            }
+        }
+        failure?.let { throw it }
+        historyShapeV2(activeOriginals.isEmpty())
     }
 
     /** Decoded target coordinates only. The later scanner consumes the actual C1,
@@ -87,8 +226,9 @@ internal class RuntimeHistoryColdReplay(
         val header = try { RuntimeHistoryCodecV2.decodeHeader(event.header) }
         finally { event.header.fill(0) }
         if (header.purpose != RuntimeWritePurposeV2.COMMAND_APPLY) unavailable()
-        val bytes = RuntimeHistoryColdScanMemory.eventBytes(header)
-        transcript.records.memory.reserve(bytes)
+        val memory = transcript.records.memory
+        var ownedBytes = RuntimeHistoryColdScanMemory.eventBytes(header)
+        memory.reserve(ownedBytes)
         var retained = false
         var capsule: RuntimeHistoryCapsule? = null
         var nativeOriginal: RuntimeNativeOriginalImportEvidenceV1? = null
@@ -122,8 +262,14 @@ internal class RuntimeHistoryColdReplay(
             // cursor cleanup fails, no unreachable target may retain that budget.
             rows.close(); cursor = null
             actual.clear(); capsule = null
+            // Only the header and parsed evidence survive the target read. Keep
+            // their charge while the earlier scanner owns its own working copy.
+            val targetBytes = RuntimeHistoryColdScanMemory.earlierTargetBytes(header)
+            historyShapeV2(targetBytes <= ownedBytes)
+            memory.release(ownedBytes - targetBytes)
+            ownedBytes = targetBytes
             return RuntimeHistoryColdReplayTarget(header, PayloadDigest(event.eventDigest), evidence, range.afterLast,
-                transcript.records.memory, bytes, nativeOriginal).also { retained = true }
+                memory, ownedBytes, nativeOriginal).also { retained = true }
         } catch (caught: Throwable) { failure = caught; throw caught }
         finally {
             try { closeAfter(failure) { cursor?.close() } }
@@ -132,7 +278,7 @@ internal class RuntimeHistoryColdReplay(
                 if (!retained) {
                     nativeOriginal?.canonicalRequirement?.bytes()?.fill(0)
                     nativeOriginal?.certificate?.bytes()?.fill(0)
-                    transcript.records.memory.release(bytes)
+                    memory.release(ownedBytes)
                 }
             }
         }
@@ -147,6 +293,13 @@ internal class RuntimeHistoryColdReplay(
 
     private fun malformed(): Nothing = throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.MALFORMED)
     private fun unavailable(): Nothing = throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.UNRESOLVED_PROTOCOL)
+
+    internal companion object {
+        private val REUSABLE_CENSUS = setOf(RuntimeHistoryTableV2.OPERATION, RuntimeHistoryTableV2.JOURNAL, RuntimeHistoryTableV2.AUDIT,
+            RuntimeHistoryTableV2.OUTBOX, RuntimeHistoryTableV2.JOURNAL_FRAGMENT, RuntimeHistoryTableV2.EVENT,
+            RuntimeHistoryTableV2.ROW_VERSION, RuntimeHistoryTableV2.ROW_TIP, RuntimeHistoryTableV2.CHUNK)
+        fun reusesFixedCensus(table: RuntimeHistoryTableV2): Boolean = table in REUSABLE_CENSUS
+    }
 }
 
 /** A bounded owned DATA target, not a historical authorization or native read proof.

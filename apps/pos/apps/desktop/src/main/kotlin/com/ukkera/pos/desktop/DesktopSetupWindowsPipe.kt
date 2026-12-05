@@ -1,5 +1,7 @@
 package com.ukkera.pos.desktop
 
+import com.ukkera.pos.security.LocalTrainingCompositionSlot
+
 import com.sun.jna.Memory
 import com.sun.jna.Native
 import com.sun.jna.Pointer
@@ -28,11 +30,12 @@ import java.util.concurrent.locks.ReentrantReadWriteLock
 internal object DesktopSetupWindowsPipe {
     const val NAME: String = "\\\\.\\pipe\\UkkeraPOSTestMaster.setup"
 
-    fun listen(expectedClientFamily: String): DesktopSetupIpcEndpoint = Endpoint(expectedClientFamily)
+    fun listen(expectedClientFamily: String, slot: LocalTrainingCompositionSlot? = null): DesktopSetupIpcEndpoint =
+        Endpoint(expectedClientFamily, NAME + desktopMasterConsoleSuffix(slot))
 
-    fun connect(expectedServerFamily: String): DesktopSetupIpcConnection {
+    fun connect(expectedServerFamily: String, slot: LocalTrainingCompositionSlot? = null): DesktopSetupIpcConnection {
         DesktopWindowsConsolePeerAccess.grantUi(expectedServerFamily)
-        val raw = Win.kernel.CreateFileW(WString(NAME), DesktopMasterConsoleAccess.CLIENT_ACCESS, 0, null, OPEN_EXISTING,
+        val raw = Win.kernel.CreateFileW(WString(NAME + desktopMasterConsoleSuffix(slot)), DesktopMasterConsoleAccess.CLIENT_ACCESS, 0, null, OPEN_EXISTING,
             FILE_FLAG_OVERLAPPED or SECURITY_SQOS_PRESENT or SECURITY_IDENTIFICATION, null)
         if (invalid(raw)) throw ConnectFailure(Native.getLastError())
         val handle = PipeHandle(raw!!)
@@ -135,11 +138,139 @@ internal object DesktopSetupWindowsPipe {
         } finally { Win.kernel.CloseHandle(raw) }
     }
 
-    private class Endpoint(private val expectedClient: String) : DesktopSetupIpcEndpoint {
+    internal class WindowsPipeEndpointLifecycle<H : AutoCloseable>(
+        private val createHandle: (first: Boolean) -> H,
+        private val connectServer: (H) -> Unit,
+        private val verifyPeer: (H) -> Unit,
+        private val wrapConnection: (H) -> DesktopSetupIpcConnection,
+        private val freeDescriptor: () -> Unit,
+        private val onPeerRefusal: (PeerFailure) -> Unit = {},
+    ) : DesktopSetupIpcEndpoint {
+        private var closed = false
+        private var pending: H?
+        private val unclosedHandles = LinkedHashSet<H>()
+        @Volatile private var closing = false
+        private var descriptorFreed = false
+
+        init {
+            pending = try {
+                createHandle(true)
+            } catch (failure: Throwable) {
+                freeDescriptor()
+                descriptorFreed = true
+                throw failure
+            }
+        }
+
+        internal fun retainedUnclosedCountForTesting(): Int = synchronized(this) {
+            unclosedHandles.size + (if (pending != null) 1 else 0)
+        }
+
+        internal fun isDescriptorFreedForTesting(): Boolean = synchronized(this) { descriptorFreed }
+
+        override fun accept(): DesktopSetupIpcConnection {
+            while (true) {
+                val current = synchronized(this) {
+                    if (closing || closed) throw IOException("closed")
+                    pending ?: createHandle(false).also { pending = it }
+                }
+                connectServer(current)
+                val shouldCloseImmediately = synchronized(this) {
+                    if (pending === current) pending = null
+                    unclosedHandles.add(current)
+                    if (closing || closed) {
+                        true
+                    } else {
+                        // Keep the name owned while this peer is served.
+                        pending = runCatching { createHandle(false) }.getOrNull()
+                        false
+                    }
+                }
+                if (shouldCloseImmediately) {
+                    try {
+                        current.close()
+                        synchronized(this) { unclosedHandles.remove(current) }
+                    } catch (closeFailure: Throwable) {
+                        // Keep handle in unclosedHandles so close() retries and prevents false Confirmed stop.
+                        throw IOException("closed", closeFailure)
+                    }
+                    throw IOException("closed")
+                }
+                val failure = runCatching { verifyPeer(current) }.exceptionOrNull()
+                if (failure == null) {
+                    val handedOff = synchronized(this) {
+                        if (closing || closed) {
+                            false
+                        } else {
+                            unclosedHandles.remove(current)
+                            true
+                        }
+                    }
+                    if (handedOff) return wrapConnection(current)
+                    try {
+                        current.close()
+                        synchronized(this) { unclosedHandles.remove(current) }
+                    } catch (closeFailure: Throwable) {
+                        throw IOException("closed", closeFailure)
+                    }
+                    throw IOException("closed")
+                }
+                if (failure is PeerFailure) onPeerRefusal(failure)
+                try {
+                    current.close()
+                    synchronized(this) { unclosedHandles.remove(current) }
+                } catch (closeFailure: Throwable) {
+                    // Retain ownership of the unclosed rejected handle so close() retries it and fails closed.
+                    throw closeFailure
+                }
+            }
+        }
+
+        override fun close() {
+            val targets = synchronized(this) {
+                if (closed) return
+                closing = true
+                val list = LinkedHashSet<H>()
+                pending?.let { list.add(it) }
+                list.addAll(unclosedHandles)
+                list.toList()
+            }
+            val closeErrors = mutableListOf<Throwable>()
+            for (handle in targets) {
+                try {
+                    handle.close()
+                    synchronized(this) {
+                        if (pending === handle) pending = null
+                        unclosedHandles.remove(handle)
+                    }
+                } catch (failure: Throwable) {
+                    closeErrors += failure
+                }
+            }
+            synchronized(this) {
+                if (closeErrors.isEmpty() && pending == null && unclosedHandles.isEmpty()) {
+                    if (!descriptorFreed) {
+                        freeDescriptor()
+                        descriptorFreed = true
+                    }
+                    closed = true
+                }
+            }
+            if (closeErrors.isNotEmpty()) {
+                val summary = IOException(
+                    "Windows setup pipe endpoint close failed (${closeErrors.size})",
+                    closeErrors.first(),
+                )
+                closeErrors.drop(1).forEach(summary::addSuppressed)
+                throw summary
+            }
+        }
+    }
+
+    private class Endpoint(private val expectedClient: String, private val name: String) : DesktopSetupIpcEndpoint {
         private val descriptor: Pointer
         private val attributes = Memory(24)
-        private var closed = false
-        private var pending: PipeHandle?
+        private val lifecycle: WindowsPipeEndpointLifecycle<PipeHandle>
 
         init {
             val sd = PointerByReference()
@@ -149,68 +280,58 @@ internal object DesktopSetupWindowsPipe {
             }
             descriptor = sd.value
             attributes.clear(); attributes.setInt(0, 24); attributes.setPointer(8, descriptor); attributes.setInt(16, 0)
-            pending = try { create(first = true) } catch (failure: Throwable) { Win.kernel.LocalFree(descriptor); throw failure }
+            lifecycle = WindowsPipeEndpointLifecycle(
+                createHandle = ::create,
+                connectServer = { it.connectServer() },
+                verifyPeer = ::verifyClientPeer,
+                wrapConnection = ::PipeConnection,
+                freeDescriptor = { Win.kernel.LocalFree(descriptor) },
+                onPeerRefusal = ::recordPeerRefusalForProbe,
+            )
         }
 
         private fun create(first: Boolean): PipeHandle {
             val mode = PIPE_ACCESS_DUPLEX or FILE_FLAG_OVERLAPPED or (if (first) FILE_FLAG_FIRST_PIPE_INSTANCE else 0)
-            val raw = Win.kernel.CreateNamedPipeW(WString(NAME), mode, PIPE_REJECT_REMOTE_CLIENTS, 2, 65536, 65536, 0, attributes)
+            val raw = Win.kernel.CreateNamedPipeW(WString(name), mode, PIPE_REJECT_REMOTE_CLIENTS, 2, 65536, 65536, 0, attributes)
             if (invalid(raw)) throw IOException("Cannot own the setup console pipe (${Native.getLastError()})")
             return PipeHandle(raw!!)
         }
 
-        override fun accept(): DesktopSetupIpcConnection {
-            while (true) {
-                val current = synchronized(this) {
-                    if (closed) throw IOException("closed")
-                    pending ?: create(first = false).also { pending = it }
-                }
-                current.connectServer()
-                synchronized(this) {
-                    pending = null
-                    if (closed) { current.close(); throw IOException("closed") }
-                    // Keep the name owned while this peer is served.
-                    pending = runCatching { create(first = false) }.getOrNull()
-                }
-                val pid = IntByReference()
-                val failure = runCatching {
-                    val observed = current.use { raw ->
-                        val result = Win.kernel.GetNamedPipeClientProcessId(raw, pid)
-                        result to (if (result == 0) Native.getLastError() else 0)
-                    }
-                    if (observed.first == 0) throw PeerFailure(PeerStep.PIPE_CLIENT_PID, observed.second)
-                    if (observedPackageFamily(pid.value) != expectedClient)
-                        throw PeerFailure(PeerStep.PACKAGE_MISMATCH, 0)
-                }.exceptionOrNull()
-                if (failure == null) return PipeConnection(current)
-                if (failure is PeerFailure) recordPeerRefusalForProbe(failure)
-                current.close()
+        private fun verifyClientPeer(current: PipeHandle) {
+            val pid = IntByReference()
+            val observed = current.use { raw ->
+                val result = Win.kernel.GetNamedPipeClientProcessId(raw, pid)
+                result to (if (result == 0) Native.getLastError() else 0)
             }
+            if (observed.first == 0) throw PeerFailure(PeerStep.PIPE_CLIENT_PID, observed.second)
+            if (observedPackageFamily(pid.value) != expectedClient)
+                throw PeerFailure(PeerStep.PACKAGE_MISMATCH, 0)
         }
 
-        override fun close() {
-            val waiting = synchronized(this) {
-                if (closed) return
-                closed = true
-                pending.also { pending = null }
-            }
-            waiting?.close()
-            Win.kernel.LocalFree(descriptor)
-        }
+        override fun accept(): DesktopSetupIpcConnection = lifecycle.accept()
+        override fun close() = lifecycle.close()
     }
 
     /**
      * One overlapped handle. Operations run under a shared lock; [close] cancels outstanding I/O and
-     * waits for those operations to leave before closing, so a handle value is never reused under them.
+     * waits within a bounded deadline for those operations to leave before closing, so a handle value
+     * is never reused under them and close failures remain observable/retryable.
      */
-    private class PipeHandle(private val raw: Pointer) : AutoCloseable {
+    internal class PipeHandle(
+        private val raw: Pointer,
+        private val closeTimeoutMillis: Long = DEFAULT_CLOSE_TIMEOUT_MILLIS,
+        private val cancelIo: (Pointer) -> Int = { handle -> Win.kernel.CancelIoEx(handle, null) },
+        private val closeHandle: (Pointer) -> Int = { handle -> Win.kernel.CloseHandle(handle) },
+        private val lastError: () -> Int = { Native.getLastError() },
+    ) : AutoCloseable {
         private val lock = ReentrantReadWriteLock()
+        @Volatile private var closing = false
         @Volatile private var closed = false
 
         fun <T> use(block: (Pointer) -> T): T {
             lock.readLock().lock()
             try {
-                if (closed) throw IOException("closed")
+                if (closing || closed) throw IOException("closed")
                 return block(raw)
             } finally { lock.readLock().unlock() }
         }
@@ -247,9 +368,36 @@ internal object DesktopSetupWindowsPipe {
 
         override fun close() {
             if (closed) return
-            closed = true
-            while (!lock.writeLock().tryLock(50, TimeUnit.MILLISECONDS)) Win.kernel.CancelIoEx(raw, null)
-            try { Win.kernel.CloseHandle(raw) } finally { lock.writeLock().unlock() }
+            closing = true
+            val deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(closeTimeoutMillis.coerceAtLeast(1L))
+            var acquired = false
+            while (!acquired) {
+                val remainingMs = TimeUnit.NANOSECONDS.toMillis(deadlineNanos - System.nanoTime())
+                if (remainingMs <= 0L) {
+                    throw IOException("Timed out after ${closeTimeoutMillis}ms waiting to close Windows setup pipe handle")
+                }
+                val stepMs = minOf(50L, remainingMs)
+                try {
+                    acquired = lock.writeLock().tryLock(stepMs, TimeUnit.MILLISECONDS)
+                } catch (interrupted: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    throw IOException("Interrupted waiting to close Windows setup pipe handle", interrupted)
+                }
+                if (!acquired) cancelIo(raw)
+            }
+            try {
+                if (closed) return
+                if (closeHandle(raw) == 0) {
+                    throw IOException("CloseHandle failed for Windows setup pipe (${lastError()})")
+                }
+                closed = true
+            } finally {
+                lock.writeLock().unlock()
+            }
+        }
+
+        companion object {
+            const val DEFAULT_CLOSE_TIMEOUT_MILLIS: Long = 2_000L
         }
     }
 

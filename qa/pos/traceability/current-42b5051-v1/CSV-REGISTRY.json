@@ -1,0 +1,144 @@
+{
+  "schema": "current-source-overlay-csv-registry/v1",
+  "JSON_cells": "json.loads, never eval",
+  "tables": [
+    {
+      "path": "joins/CURRENT-REQUIREMENT.csv",
+      "fields": [
+        "source_fingerprint_sha256",
+        "requirement_key",
+        "kind",
+        "requirement_id",
+        "classification",
+        "local_applicable",
+        "current_status",
+        "complete_requirement_pass",
+        "central_implementation_and_verification",
+        "definition_table_id",
+        "definition_key",
+        "case_anchor_table_id",
+        "case_anchor_key",
+        "case_anchors_are_complete_coverage",
+        "local_and_mixed_obligations_retained",
+        "full_requirement_evidence",
+        "feature_navigation_key",
+        "blocker_ids",
+        "source_inheritance"
+      ],
+      "rows": 325,
+      "sha256": "2db4756a51f537283f54984820d3fcc3b292fea9e153cda14d234dfd97b4e630",
+      "bytes": 85742
+    },
+    {
+      "path": "joins/CURRENT-CASE.csv",
+      "fields": [
+        "source_fingerprint_sha256",
+        "case_key",
+        "suite_id",
+        "current_status",
+        "whole_case_pass",
+        "slice_ids",
+        "result_evidence_id",
+        "result_json_pointer",
+        "frozen_designer",
+        "whole_case_implementers",
+        "historical_assigned_executor",
+        "historical_harness_author_for_linked_slices",
+        "actual_operator_of_linked_slices",
+        "blocker_ids",
+        "source_inheritance"
+      ],
+      "rows": 645,
+      "sha256": "948d00dbb512451199117d3a4b4c508e6fe4034185c05d496881fe76cf90a7b6",
+      "bytes": 157071
+    },
+    {
+      "path": "joins/CURRENT-ASSERTION.csv",
+      "fields": [
+        "source_fingerprint_sha256",
+        "case_key",
+        "assertion_key",
+        "current_status",
+        "full_assertion_pass",
+        "slice_ids",
+        "frozen_structure_table_id",
+        "source_inheritance"
+      ],
+      "rows": 2343,
+      "sha256": "966210d51efe063337d40dba2d8d67decc9f81b96c53530c2de2a338e7f49705",
+      "bytes": 405552
+    },
+    {
+      "path": "joins/CURRENT-SLICE-ASSERTION.csv",
+      "fields": [
+        "source_fingerprint_sha256",
+        "slice_id",
+        "case_key",
+        "assertion_key",
+        "native_assertion_id",
+        "outcome",
+        "coverage_status",
+        "full_assertion_pass",
+        "full_case_pass",
+        "result_evidence_id",
+        "result_json_pointer",
+        "frozen_evidence_id",
+        "frozen_assertion_json_pointer",
+        "remaining_obligations_json_pointer",
+        "observation_evidence_id",
+        "observations_jsonl_line_1_based",
+        "observation_sequence",
+        "companion_evidence_id",
+        "companion_json_pointer",
+        "separate_lead_audit_evidence_id",
+        "actual_operator"
+      ],
+      "rows": 50,
+      "sha256": "43370382e6a5f79cae3a008f1d3137d2d670ac0ce551a2fdf9615ef78c7f9b77",
+      "bytes": 22495
+    },
+    {
+      "path": "joins/CURRENT-PLATFORM.csv",
+      "fields": [
+        "source_fingerprint_sha256",
+        "profile_id",
+        "profile_kind",
+        "distinct_devices",
+        "protected_same_device_required",
+        "frozen_ref",
+        "explicit_case_anchor",
+        "anchor_is_exhaustive_applicability",
+        "execution_status",
+        "hardware_status",
+        "complete_profile_pass",
+        "evidence",
+        "source_inheritance"
+      ],
+      "rows": 30,
+      "sha256": "2a4452df81eb1dacf898c9234de57ebe8fcb483e1346f7c203d2de9953d64c12",
+      "bytes": 11392
+    },
+    {
+      "path": "joins/FEATURE-SOURCE-NAVIGATION.csv",
+      "fields": [
+        "source_fingerprint_sha256",
+        "feature_id",
+        "requirement_key",
+        "name_verbatim",
+        "classification",
+        "current_requirement_status",
+        "frozen_feature_repository_path",
+        "frozen_feature_sha256",
+        "frozen_feature_json_pointer",
+        "component_navigation_ids",
+        "blocker_ids",
+        "definition_scenario_ids_verbatim",
+        "definition_gate_ids_verbatim",
+        "complete_implementation_or_coverage_claim"
+      ],
+      "rows": 105,
+      "sha256": "6120e1436667fb18ab6a633bc3667802fa45320a0e8ef0b57c6f6ca92bd9b4a5",
+      "bytes": 57585
+    }
+  ]
+}

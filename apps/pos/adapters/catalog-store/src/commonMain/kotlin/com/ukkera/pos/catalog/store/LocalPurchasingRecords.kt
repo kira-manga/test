@@ -84,6 +84,8 @@ internal sealed interface PurchasingBody {
     data class SettlementAttempt(val value: PurchasingSupplierAttempt) : PurchasingBody
     @Serializable @SerialName("SUPPLIER_PAYMENT")
     data class SupplierPayment(val value: PurchasingSupplierPayment) : PurchasingBody
+    @Serializable @SerialName("NON_CASH_SETTLEMENT")
+    data class NonCashSettlement(val value: PurchasingNonCashSettlement) : PurchasingBody
     @Serializable @SerialName("SUPPLIER_ADVANCE")
     data class SupplierAdvance(val value: PurchasingSupplierAdvance) : PurchasingBody
     @Serializable @SerialName("ADVANCE_ALLOCATIONS")
@@ -92,7 +94,8 @@ internal sealed interface PurchasingBody {
     data class SettlementAllocation(val value: PurchasingSupplierAllocation) : PurchasingBody
     @Serializable @SerialName("INVOICE_SETTLEMENTS")
     data class InvoiceSettlements(val invoiceId: DomainId, val allocationIds: List<DomainId>,
-        val settlementIds: List<DomainId>, val lastEventId: DomainId) : PurchasingBody
+        val settlementIds: List<DomainId>, val lastEventId: DomainId,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val nonCashSettlementIds: List<DomainId> = emptyList()) : PurchasingBody
     @Serializable @SerialName("SETTLEMENT_EVENT")
     data class SettlementEvent(val value: PurchasingSettlementEvent) : PurchasingBody
 }

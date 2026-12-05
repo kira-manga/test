@@ -1,0 +1,52 @@
+{
+  "version": "fulfillment-handover-public-slices-v2",
+  "frozenAtUtc": "2026-10-29T17:00:01.987905+00:00",
+  "scope": "Six bounded controlled-presentation assertion slices; not complete business/native/persistence/admitted-RPC or platform acceptance.",
+  "sliceCount": 6,
+  "assertionCount": 18,
+  "controlledVariantCount": 37,
+  "retainedWholeCaseCount": 11,
+  "retainedOriginalExpectedClauseCount": 46,
+  "executionAtFreeze": "NOT_RUN",
+  "review": "Original 11 whole cases and all 46 exact expected clauses preserved; fixed UUID/scalar inputs, finite schedules and 18 unique assertions reviewed against assigned behavior/declarations. No test inputs or expected outcomes changed during packaging.",
+  "candidateStatusNote": "Candidate headers retain their original REVIEW_PENDING text as immutable design history; this external manifest records the approved bounded freeze only. Whole-case binding gaps remain.",
+  "files": [
+    {
+      "path": "cases.json",
+      "bytes": 60666,
+      "sha256": "2218ae3066f2699c1f9687e3b329a654861371f11688c98f8377228e918eaea0"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 57360,
+      "sha256": "bd52a8edfb29fccc7266060ea9c934c2833bca4752b04455382df2a968013f48"
+    },
+    {
+      "path": "fulfillment-handover-public-behavior.md",
+      "bytes": 3212,
+      "sha256": "c3df38be1659cf63c438cb47e68ada4bc204128564a18431b0669627b39ce6f6"
+    },
+    {
+      "path": "public-bindings.md",
+      "bytes": 27379,
+      "sha256": "df385b7b084cd8bcc21ed4d5c3d87d790a2edf603e5826097300071c39d0c38e"
+    },
+    {
+      "path": "requirements-map.csv",
+      "bytes": 3492,
+      "sha256": "c2a1ea0d2cb3f4d4c62224247c95013c47ec6bd13424e94059d4e2176e5950a7"
+    },
+    {
+      "path": "specification.md",
+      "bytes": 5983,
+      "sha256": "70f64880101308795251b14660aaec9f2616d4b381c45217b16959bacad87d63"
+    }
+  ],
+  "remainingDesignBindings": [
+    "Complete qualifying-portion/action-grant/finalized-paid evidence rule.",
+    "Current UI Collection-to-selected-owned-Order/channel and revision/endpoint-join semantics.",
+    "Initial handover UI form version/field/target/revision mapping.",
+    "Structured original-actor observation for pending/result/stored body."
+  ],
+  "developmentComplete": false
+}

@@ -1,0 +1,33 @@
+{
+  "id": "POS-DURABLE-CASH-INTENT-NATIVE-SUPPORTING",
+  "mapping_version": "durable-cash-intent-native-supporting-v1.0.0",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "frozen_utc": "2026-11-19T20:49:29.234169+00:00",
+  "original_inputs": {
+    "qa/pos/freezes/local-checkout-restart-v1/cases.md": "333cc0f87da89f20a90e32de57cd1932d60736b102b69daacb2f456fbd72ea64",
+    "qa/pos/freezes/local-checkout-restart-v1/fixtures.json": "39305e7b56b511053cf85681e90d69252cd2f47ea076cbaf3b98e4d8224cc9f0"
+  },
+  "supporting_cases": [
+    "LCR-006",
+    "LCR-008",
+    "LCR-009"
+  ],
+  "command": "sales.cash.control/1 NonSale NON_SALE_PAY_IN",
+  "facts": {
+    "opening_minor_egp": 100000,
+    "pay_in_minor_egp": 11400,
+    "expected_minor_egp": 111400
+  },
+  "checks": [
+    "Stage through the existing signed-in Client gateway. Prove exact STAGED identity and display from the existing-only encrypted journal after closing and reopening before first dispatch. The protected Master classifies that original as absent and all four SQL record families contain zero entries for it.",
+    "Submit the retained ID once. Pause the genuine same-device handler inside the actual writer before its business prepare, observe no durable effects, and cancel the accepted caller while the handler still owns the work. Let that same work finish. No new operation or resubmit is used to recover the committed result.",
+    "The independent read-only SQL observer finds one result, journal envelope, audit event and outbox row. The protected read finds 111400 EGP minor and cash revision 1. A changed amount using the same ID is refused.",
+    "Close Client and Master. Existing-only reopen and fresh sign-in recover the applied original and its unacknowledged state. Exact retry has identical display/record and cannot repeat cash. Explicit acknowledgement removes it from pending, with the Master original intact.",
+    "One separately staged stale revision is durably rejected. Lookup and retry return that exact rejection, cash and cash revision stay unchanged, and no invalid id is portrayed as a committed or durably rejected result."
+  ],
+  "limits": [
+    "Real same-device gateway, native POSIX journal, production Room and whole Master history with Linux software keys. Cancellation is of an accepted application waiter before it sees a result. It does not claim opaque TCP packet loss, device acceptance or an independent full checkout replay.",
+    "Use existing AtomicMasterStore failure and concurrent retry controls, native cash concurrency/foreign controls, and native journal force/receipt tests as separate evidence for those exact boundaries."
+  ]
+}

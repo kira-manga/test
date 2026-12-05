@@ -1,0 +1,16 @@
+{
+  "source_revision": "f999fe36d55279a9268901239c8e602bb6c85724",
+  "status": "SIGNED_COMPILED_NOT_EXECUTED",
+  "apk_bytes": 5405848,
+  "apk_sha256": "7026500911cd19718f12989b6c4bcde01add05f171fec8f222f85d380468cd2e",
+  "command": ":apps:android-runtime-tests:assembleLocalTesting",
+  "gradle_result": "BUILD SUCCESSFUL",
+  "gradle_tasks": {
+    "total": 263,
+    "executed": 28,
+    "from_cache": 2,
+    "up_to_date": 233
+  },
+  "native_ack_class_sha256": "2097ff8cea2b66d81582fd434a5b6bf67d9e85cfa216b19340e6f776f8358d60",
+  "executor_change": "Only closed-cut chunk retrieval uses the bounded production batch API. Original per-chunk checks, fingerprint inputs, counts, close/reobservation and ACK class unchanged. The test APK differs from the retained predecessor."
+}

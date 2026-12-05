@@ -1,0 +1,107 @@
+{
+  "date": "2026-11-10",
+  "source_revision": "33fc47cdf382515735e3c78f58966a643869ec88",
+  "diagnostic_implementation": "5b55e0e9",
+  "run_id": 42767063563,
+  "artifact_id": 13739958114,
+  "artifact_name": "pos-android-ack-api35-INSTALLATION_ONLY_CONFIRMED_READ_REPEAT-x86_64-42767063563-1",
+  "api": 35,
+  "abi": "x86_64",
+  "aot": true,
+  "selector": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT",
+  "methods_started": 1,
+  "methods_completed": 0,
+  "methods_passed": 0,
+  "process_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 4246,
+        "reason": 2,
+        "subreason": 0,
+        "status": 9,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0,
+        "reason_name": "SIGNALED"
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "apk_sha256": "c83445ab00529a27f0e8e06d3ef997137b911f2041561d93662d74c9bb51394f",
+  "apk_bytes": 34218670,
+  "package_result": "PASS_WITH_FATAL_LINT",
+  "package_tasks": 372,
+  "package_executed_tasks": 56,
+  "early_sample_stage_durations_millis": {
+    "namespace-before": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1
+    ],
+    "alias-census": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0
+    ],
+    "authenticated-journal": [
+      20,
+      16,
+      19,
+      20,
+      21,
+      15,
+      15,
+      21,
+      26,
+      16,
+      16,
+      26
+    ],
+    "namespace-after": [
+      0,
+      1,
+      1,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ]
+  },
+  "evidence_sha256": {
+    "native-owner-log.txt": "e7994553a0a620cbe5005f2b90cc403681b971398798baa4864a2bfdcbec0465",
+    "original-ack.txt": "eadd777e430f50cf54645a4f906337446a655b3d94d427440303056e6906b34f",
+    "process-exit.json": "4d78e7116d33be789dda6e3ecdd89db241c846e4b3e67f18b9075fa67bc5d0b5",
+    "provenance.json": "4fcfebb329159a6d2ebcaf114908871b014961e768809dcbeb5c345a6bcf4f2c"
+  },
+  "limits": [
+    "First four data-currentness calls per owner only were sampled; later expensive traversal work was not profiled by those samples.",
+    "Authenticated-journal samples of 15\u201326ms do not identify the later traversal cost.",
+    "No terminal closed-read or explicit exclusion cause retained; signal 9 is not an inferred deadline cause.",
+    "No complete read/setup/ACK, performance improvement, authority or independent-review pass."
+  ]
+}

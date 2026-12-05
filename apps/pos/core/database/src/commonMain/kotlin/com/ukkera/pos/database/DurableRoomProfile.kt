@@ -25,6 +25,7 @@ internal fun <T : RoomDatabase> buildDurableRoom(
         .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
         .setSingleConnectionPool()
         .setQueryCoroutineContext(owned?.contextForActualBuilder(driver) ?: Dispatchers.Default)
+        .addCallback(DurableRoomTuningCallback)
         .addCallback(ImmutableFactsCallback)
         .build()
     owned?.afterActualBuilder(driver)
@@ -43,6 +44,13 @@ internal suspend fun requireDurableWriter(connection: Transactor) {
         while (it.step()) if (it.getText(1) == "main") persistentMain = it.getText(2).isNotEmpty()
         persistentMain
     }) { "Master financial storage must be file-backed" }
+}
+
+/** Connection-local SQLite page cache tuning only; never changes temp_store, TRUNCATE/FULL durability or schema checks. */
+private object DurableRoomTuningCallback : RoomDatabase.Callback() {
+    override suspend fun onOpen(connection: SQLiteConnection) {
+        connection.prepare("PRAGMA cache_size=-32768").use { it.step() }
+    }
 }
 
 /** Immutable financial facts cannot be rewritten even through an accidental internal DAO. */

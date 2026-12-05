@@ -92,7 +92,7 @@ public class LocalFoodOperationHistoryProducer(private val stock: LocalStockRepo
             val value = foodStoredEnvelope(row.schema, row.payload)
             check(value.scope == command.scope && value.kind == key.kind && value.id == orderId && value.revision == row.revision)
             check(producer(source.original).operationId == value.operationId &&
-                producer(source.original).command == StockStreamingCommandsV2.FOOD)
+                producer(source.original).command in StockStreamingCommandsV2.foodWriters)
             val order = value.body as? FoodBodyV1.Order ?: unavailable()
             check(order.closedByOperationId == null)
             order.ownerId

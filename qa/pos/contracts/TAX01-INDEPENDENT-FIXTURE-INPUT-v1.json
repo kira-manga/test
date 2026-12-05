@@ -1,0 +1,525 @@
+{
+  "schema": "requirements-only-independent-fixture-input/v1",
+  "purpose": "Requirements-only fixture-detail amendment for original TAX-01. Entire existing independently frozen actions/expected outcomes/variant obligations are preserved below; no implementation source, observations or reasoning are inputs.",
+  "source": {
+    "path": "freezes/commerce-v1/cases.json",
+    "sha256": "755831e35d5fb93bc2f48828d891b34f4147b103549a97fb05e5ee9716ea9d04",
+    "designer": "/root/qa_commerce (requirements-only at original design freeze)"
+  },
+  "shared_fixture": "fixtures.json",
+  "mandatory_variants": "variant-matrix.json",
+  "cases": [
+    {
+      "family_id": "TAX-01",
+      "title": "Relevant company revision defeats old branch price",
+      "design_version": "commerce-v1",
+      "status": "NOT RUN",
+      "designer": "/root/qa_commerce (fresh requirements-only independent designer)",
+      "implementer": null,
+      "executor": null,
+      "scenario_ids": [
+        "TAX-01"
+      ],
+      "gate_ids": [
+        "Q-DB-03",
+        "Q-DB-04",
+        "Q-RES-02",
+        "Q-SEC-02",
+        "Q-SEC-06"
+      ],
+      "source_requirements": [
+        {
+          "file": "POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "TAX-01"
+        },
+        {
+          "file": "POS_TEST_AND_QUALITY_PLAN.md",
+          "section": "§§2–7; §10; §16"
+        },
+        {
+          "file": "POS_OPERATIONAL_SPECIFICATION.md",
+          "section": "§3"
+        },
+        {
+          "file": "POS_COMPANY_POLICIES_AND_CATALOG.md",
+          "section": "§3"
+        }
+      ],
+      "original_scenarios": [
+        {
+          "scenario_id": "TAX-01",
+          "trigger": "Company 100/revision 5; branch 120/revision 5; company 150/revision 6",
+          "required_observable_result": "Activating revision 6 makes effective price 150; late old branch update cannot restore 120",
+          "original_required_layers": "L1;L2;L3;L4;L5",
+          "original_platform_roles": "ALL-MASTER;ALL-CLIENT;CMP-ADMIN;CENTRAL",
+          "original_network_profiles": "BASE-OFFLINE;N4;N5;N7"
+        }
+      ],
+      "fixture": {
+        "base": "BASE-v1",
+        "independent_reset": true,
+        "product": "SKU-P",
+        "company_rev5_price": "100.00",
+        "authorized_branch_override": "120.00 based on5",
+        "company_rev6_price": "150.00"
+      },
+      "actions": [
+        {
+          "command": "price.setBranch",
+          "actor": "M",
+          "inputs": {
+            "sku": "SKU-P",
+            "price": "120.00",
+            "base_company_revision": "5"
+          },
+          "step": 1,
+          "operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+          "semantic_label_only": true,
+          "duplicate_request_requirement": "Retransmit this exact ID/body/original actor; different transport ID is not a new business operation."
+        },
+        {
+          "command": "configuration.activateAuthenticatedLocalPackage",
+          "actor": "M",
+          "inputs": {
+            "release": "SYN-price-SKU-P-r6-150"
+          },
+          "step": 2,
+          "operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+          "semantic_label_only": true,
+          "duplicate_request_requirement": "Retransmit this exact ID/body/original actor; different transport ID is not a new business operation."
+        },
+        {
+          "command": "price.setBranch",
+          "actor": "M",
+          "inputs": {
+            "sku": "SKU-P",
+            "price": "120.00",
+            "base_company_revision": "5"
+          },
+          "step": 3,
+          "operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+          "semantic_label_only": true,
+          "duplicate_request_requirement": "Retransmit this exact ID/body/original actor; different transport ID is not a new business operation."
+        },
+        {
+          "command": "price.query",
+          "actor": "A",
+          "inputs": {
+            "sku": "SKU-P"
+          },
+          "step": 4,
+          "operation_id": null,
+          "semantic_label_only": true
+        }
+      ],
+      "assertions": [
+        "Before activation effective12000; after relevant r6 activation effective15000. Late r5 edit conflicts/superseded and cannot restore12000.",
+        "Superseded change/audit retained; actual local applied version visible; offline unseen central intent never pretended applied.",
+        "New authorized override bound to r6 may be proposed if policy permits; no unrestricted branch edit."
+      ],
+      "numeric_expected": {
+        "before_minor": "12000",
+        "after_minor": "15000"
+      },
+      "failure_network_platform_needs": {
+        "local_profiles": [
+          "N1 WAN/central unavailable; healthy LAN",
+          "N2 WAN unavailable; no standby",
+          "N3 per-client LAN partition",
+          "N4 duplicate/reorder/lost response/concurrent requests",
+          "N5 process restart/storage failure"
+        ],
+        "original_N0": "HELD to extent it requires live central. A healthy-LAN local run is not evidence central-online path was exercised.",
+        "policy_profiles": "N7 authentic local synthetic configuration activation only when case requires it; no fake central publisher",
+        "physical_profiles": [],
+        "fault_directives": "Fault declarations are pre-armed before named target dispatch at the exact cut, not performed after an already successful response.",
+        "platforms": [
+          "Windows",
+          "macOS",
+          "Android",
+          "physical iPhone",
+          "physical iPad"
+        ],
+        "required_roles": "Every required platform as master AND client; each production SQLite driver. Critical checkout/return/close across all25 ordered pairs. Wider scenarios risk-based pairwise only if reviewed; uncertainty/recovery/permission/lifecycle explicit variants cannot be dropped.",
+        "hardware_unavailable_verdict": "NOT RUN or BLOCKED with named missing prerequisite; not PASS from simulator/build/fake adapter."
+      },
+      "owner_ambiguities": [],
+      "binding_ambiguity": "CQ-PUBLIC-BINDING",
+      "scope": {
+        "local": "Already-provisioned authenticated synthetic releases activated by real local configuration path; effective catalog, branch overrides, locked snapshots and UI verified",
+        "central": "Company authoring/publication/delivery/central projections held until owner approval; a local pass is not full central scenario completion"
+      },
+      "required_failure_variants_reference": "variant-matrix.json",
+      "per_command_variant_targets": [
+        {
+          "step": 1,
+          "command": "price.setBranch",
+          "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+          "exact_retry": "same inputs and authenticated original actor as action",
+          "same_id_different_body": {
+            "field": "price",
+            "original": "120.00",
+            "changed": "120.01"
+          },
+          "same_id_different_actor": "B or another distinct branch account without explicit original-operation recovery grant; must not adopt/relabel",
+          "required_variants": [
+            "V-DUPLICATE",
+            "V-MISMATCH",
+            "V-DENIED",
+            "V-BOUNDARY",
+            "V-STALE",
+            "V-LOST-REQUEST",
+            "V-PRE-COMMIT",
+            "V-POST-COMMIT",
+            "V-CANCEL-UI",
+            "V-LAN-PARTITION",
+            "V-CURRENT-GRANT",
+            "V-RACE",
+            "V-RESTORE"
+          ],
+          "compound_expansion": "If semantic action spans multiple actual transactions, assign deterministic child operation IDs under this parent and apply variants to EACH real boundary. Read-only substeps are access/bounds-only. Freeze mapping before execution."
+        },
+        {
+          "step": 2,
+          "command": "configuration.activateAuthenticatedLocalPackage",
+          "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+          "exact_retry": "same inputs and authenticated original actor as action",
+          "same_id_different_body": {
+            "field": "release",
+            "original": "SYN-price-SKU-P-r6-150",
+            "changed": "SYN-price-SKU-P-r6-150-DIFFERENT-SEMANTIC-VALUE"
+          },
+          "same_id_different_actor": "B or another distinct branch account without explicit original-operation recovery grant; must not adopt/relabel",
+          "required_variants": [
+            "V-DUPLICATE",
+            "V-MISMATCH",
+            "V-DENIED",
+            "V-BOUNDARY",
+            "V-STALE",
+            "V-LOST-REQUEST",
+            "V-PRE-COMMIT",
+            "V-POST-COMMIT",
+            "V-CANCEL-UI",
+            "V-LAN-PARTITION",
+            "V-CURRENT-GRANT",
+            "V-RACE",
+            "V-RESTORE"
+          ],
+          "compound_expansion": "If semantic action spans multiple actual transactions, assign deterministic child operation IDs under this parent and apply variants to EACH real boundary. Read-only substeps are access/bounds-only. Freeze mapping before execution."
+        },
+        {
+          "step": 3,
+          "command": "price.setBranch",
+          "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+          "exact_retry": "same inputs and authenticated original actor as action",
+          "same_id_different_body": {
+            "field": "price",
+            "original": "120.00",
+            "changed": "120.01"
+          },
+          "same_id_different_actor": "B or another distinct branch account without explicit original-operation recovery grant; must not adopt/relabel",
+          "required_variants": [
+            "V-DUPLICATE",
+            "V-MISMATCH",
+            "V-DENIED",
+            "V-BOUNDARY",
+            "V-STALE",
+            "V-LOST-REQUEST",
+            "V-PRE-COMMIT",
+            "V-POST-COMMIT",
+            "V-CANCEL-UI",
+            "V-LAN-PARTITION",
+            "V-CURRENT-GRANT",
+            "V-RACE",
+            "V-RESTORE"
+          ],
+          "compound_expansion": "If semantic action spans multiple actual transactions, assign deterministic child operation IDs under this parent and apply variants to EACH real boundary. Read-only substeps are access/bounds-only. Freeze mapping before execution."
+        }
+      ],
+      "specific_variants": [],
+      "rejected_operation_assertion": "No target business document/stock/value/cash/tender/entitlement/custody/allocation/job mutation. Rejection/security audit and original protected pending physical evidence may remain; previously committed stages not rolled back.",
+      "historical_assertion": "Compare canonical original snapshots/counts/costs/actors/document/source IDs before and after later action/retry/restart. Append adjustments rather than rewrite posted facts.",
+      "evidence_required": [
+        "exact source/build/artifact/driver/schema/protocol/config identity and fixture hash",
+        "authorized command/response correlation and operation identity; no credential secrets",
+        "fresh-connection committed ledger/source/result/audit/journal/outbox reads",
+        "real local adapter and real LAN transport traces with WAN disabled",
+        "authorship/executor/reviewer recorded separately; every variant observed result/status/blocker",
+        "UI recording/screenshots supplemental; never substitute rule-only or demo repository"
+      ],
+      "freeze_state": "DRAFT_READY_FOR_LEAD_FREEZE; not executed or frozen by designer",
+      "case_id": "COM-TAX-01-I",
+      "layer": "L2+L3+L5",
+      "required_execution_modes": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ]
+    },
+    {
+      "family_id": "TAX-01",
+      "title": "Relevant company revision defeats old branch price",
+      "design_version": "commerce-v1",
+      "status": "NOT RUN",
+      "designer": "/root/qa_commerce (fresh requirements-only independent designer)",
+      "implementer": null,
+      "executor": null,
+      "scenario_ids": [
+        "TAX-01"
+      ],
+      "gate_ids": [
+        "Q-DB-03",
+        "Q-DB-04",
+        "Q-RES-02",
+        "Q-SEC-02",
+        "Q-SEC-06"
+      ],
+      "source_requirements": [
+        {
+          "file": "POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "TAX-01"
+        },
+        {
+          "file": "POS_TEST_AND_QUALITY_PLAN.md",
+          "section": "§§2–7; §10; §16"
+        },
+        {
+          "file": "POS_OPERATIONAL_SPECIFICATION.md",
+          "section": "§3"
+        },
+        {
+          "file": "POS_COMPANY_POLICIES_AND_CATALOG.md",
+          "section": "§3"
+        }
+      ],
+      "original_scenarios": [
+        {
+          "scenario_id": "TAX-01",
+          "trigger": "Company 100/revision 5; branch 120/revision 5; company 150/revision 6",
+          "required_observable_result": "Activating revision 6 makes effective price 150; late old branch update cannot restore 120",
+          "original_required_layers": "L1;L2;L3;L4;L5",
+          "original_platform_roles": "ALL-MASTER;ALL-CLIENT;CMP-ADMIN;CENTRAL",
+          "original_network_profiles": "BASE-OFFLINE;N4;N5;N7"
+        }
+      ],
+      "fixture": {
+        "base": "BASE-v1",
+        "independent_reset": true,
+        "product": "SKU-P",
+        "company_rev5_price": "100.00",
+        "authorized_branch_override": "120.00 based on5",
+        "company_rev6_price": "150.00"
+      },
+      "actions": [
+        {
+          "command": "price.setBranch",
+          "actor": "M",
+          "inputs": {
+            "sku": "SKU-P",
+            "price": "120.00",
+            "base_company_revision": "5"
+          },
+          "step": 1,
+          "operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+          "semantic_label_only": true,
+          "duplicate_request_requirement": "Retransmit this exact ID/body/original actor; different transport ID is not a new business operation."
+        },
+        {
+          "command": "configuration.activateAuthenticatedLocalPackage",
+          "actor": "M",
+          "inputs": {
+            "release": "SYN-price-SKU-P-r6-150"
+          },
+          "step": 2,
+          "operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+          "semantic_label_only": true,
+          "duplicate_request_requirement": "Retransmit this exact ID/body/original actor; different transport ID is not a new business operation."
+        },
+        {
+          "command": "price.setBranch",
+          "actor": "M",
+          "inputs": {
+            "sku": "SKU-P",
+            "price": "120.00",
+            "base_company_revision": "5"
+          },
+          "step": 3,
+          "operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+          "semantic_label_only": true,
+          "duplicate_request_requirement": "Retransmit this exact ID/body/original actor; different transport ID is not a new business operation."
+        },
+        {
+          "command": "price.query",
+          "actor": "A",
+          "inputs": {
+            "sku": "SKU-P"
+          },
+          "step": 4,
+          "operation_id": null,
+          "semantic_label_only": true
+        }
+      ],
+      "assertions": [
+        "Before activation effective12000; after relevant r6 activation effective15000. Late r5 edit conflicts/superseded and cannot restore12000.",
+        "Superseded change/audit retained; actual local applied version visible; offline unseen central intent never pretended applied.",
+        "New authorized override bound to r6 may be proposed if policy permits; no unrestricted branch edit."
+      ],
+      "numeric_expected": {
+        "before_minor": "12000",
+        "after_minor": "15000"
+      },
+      "failure_network_platform_needs": {
+        "local_profiles": [
+          "N1 WAN/central unavailable; healthy LAN",
+          "N2 WAN unavailable; no standby",
+          "N3 per-client LAN partition",
+          "N4 duplicate/reorder/lost response/concurrent requests",
+          "N5 process restart/storage failure"
+        ],
+        "original_N0": "HELD to extent it requires live central. A healthy-LAN local run is not evidence central-online path was exercised.",
+        "policy_profiles": "N7 authentic local synthetic configuration activation only when case requires it; no fake central publisher",
+        "physical_profiles": [],
+        "fault_directives": "Fault declarations are pre-armed before named target dispatch at the exact cut, not performed after an already successful response.",
+        "platforms": [
+          "Windows",
+          "macOS",
+          "Android",
+          "physical iPhone",
+          "physical iPad"
+        ],
+        "required_roles": "Every required platform as master AND client; each production SQLite driver. Critical checkout/return/close across all25 ordered pairs. Wider scenarios risk-based pairwise only if reviewed; uncertainty/recovery/permission/lifecycle explicit variants cannot be dropped.",
+        "hardware_unavailable_verdict": "NOT RUN or BLOCKED with named missing prerequisite; not PASS from simulator/build/fake adapter."
+      },
+      "owner_ambiguities": [],
+      "binding_ambiguity": "CQ-PUBLIC-BINDING",
+      "scope": {
+        "local": "Already-provisioned authenticated synthetic releases activated by real local configuration path; effective catalog, branch overrides, locked snapshots and UI verified",
+        "central": "Company authoring/publication/delivery/central projections held until owner approval; a local pass is not full central scenario completion"
+      },
+      "required_failure_variants_reference": "variant-matrix.json",
+      "per_command_variant_targets": [
+        {
+          "step": 1,
+          "command": "price.setBranch",
+          "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+          "exact_retry": "same inputs and authenticated original actor as action",
+          "same_id_different_body": {
+            "field": "price",
+            "original": "120.00",
+            "changed": "120.01"
+          },
+          "same_id_different_actor": "B or another distinct branch account without explicit original-operation recovery grant; must not adopt/relabel",
+          "required_variants": [
+            "V-DUPLICATE",
+            "V-MISMATCH",
+            "V-DENIED",
+            "V-BOUNDARY",
+            "V-STALE",
+            "V-LOST-REQUEST",
+            "V-PRE-COMMIT",
+            "V-POST-COMMIT",
+            "V-CANCEL-UI",
+            "V-LAN-PARTITION",
+            "V-CURRENT-GRANT",
+            "V-RACE",
+            "V-RESTORE"
+          ],
+          "compound_expansion": "If semantic action spans multiple actual transactions, assign deterministic child operation IDs under this parent and apply variants to EACH real boundary. Read-only substeps are access/bounds-only. Freeze mapping before execution."
+        },
+        {
+          "step": 2,
+          "command": "configuration.activateAuthenticatedLocalPackage",
+          "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+          "exact_retry": "same inputs and authenticated original actor as action",
+          "same_id_different_body": {
+            "field": "release",
+            "original": "SYN-price-SKU-P-r6-150",
+            "changed": "SYN-price-SKU-P-r6-150-DIFFERENT-SEMANTIC-VALUE"
+          },
+          "same_id_different_actor": "B or another distinct branch account without explicit original-operation recovery grant; must not adopt/relabel",
+          "required_variants": [
+            "V-DUPLICATE",
+            "V-MISMATCH",
+            "V-DENIED",
+            "V-BOUNDARY",
+            "V-STALE",
+            "V-LOST-REQUEST",
+            "V-PRE-COMMIT",
+            "V-POST-COMMIT",
+            "V-CANCEL-UI",
+            "V-LAN-PARTITION",
+            "V-CURRENT-GRANT",
+            "V-RACE",
+            "V-RESTORE"
+          ],
+          "compound_expansion": "If semantic action spans multiple actual transactions, assign deterministic child operation IDs under this parent and apply variants to EACH real boundary. Read-only substeps are access/bounds-only. Freeze mapping before execution."
+        },
+        {
+          "step": 3,
+          "command": "price.setBranch",
+          "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+          "exact_retry": "same inputs and authenticated original actor as action",
+          "same_id_different_body": {
+            "field": "price",
+            "original": "120.00",
+            "changed": "120.01"
+          },
+          "same_id_different_actor": "B or another distinct branch account without explicit original-operation recovery grant; must not adopt/relabel",
+          "required_variants": [
+            "V-DUPLICATE",
+            "V-MISMATCH",
+            "V-DENIED",
+            "V-BOUNDARY",
+            "V-STALE",
+            "V-LOST-REQUEST",
+            "V-PRE-COMMIT",
+            "V-POST-COMMIT",
+            "V-CANCEL-UI",
+            "V-LAN-PARTITION",
+            "V-CURRENT-GRANT",
+            "V-RACE",
+            "V-RESTORE"
+          ],
+          "compound_expansion": "If semantic action spans multiple actual transactions, assign deterministic child operation IDs under this parent and apply variants to EACH real boundary. Read-only substeps are access/bounds-only. Freeze mapping before execution."
+        }
+      ],
+      "specific_variants": [],
+      "rejected_operation_assertion": "No target business document/stock/value/cash/tender/entitlement/custody/allocation/job mutation. Rejection/security audit and original protected pending physical evidence may remain; previously committed stages not rolled back.",
+      "historical_assertion": "Compare canonical original snapshots/counts/costs/actors/document/source IDs before and after later action/retry/restart. Append adjustments rather than rewrite posted facts.",
+      "evidence_required": [
+        "exact source/build/artifact/driver/schema/protocol/config identity and fixture hash",
+        "authorized command/response correlation and operation identity; no credential secrets",
+        "fresh-connection committed ledger/source/result/audit/journal/outbox reads",
+        "real local adapter and real LAN transport traces with WAN disabled",
+        "authorship/executor/reviewer recorded separately; every variant observed result/status/blocker",
+        "UI recording/screenshots supplemental; never substitute rule-only or demo repository"
+      ],
+      "freeze_state": "DRAFT_READY_FOR_LEAD_FREEZE; not executed or frozen by designer",
+      "case_id": "COM-TAX-01-E",
+      "layer": "L4",
+      "required_execution_modes": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ]
+    }
+  ]
+}

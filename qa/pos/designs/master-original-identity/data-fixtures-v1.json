@@ -1,0 +1,449 @@
+{
+  "specification": "master-original-data-supplement",
+  "version": "1.0.0",
+  "execution_state": "NOT RUN",
+  "scope": "DATA only. Standards-valid synthetic public inputs and dynamic real public snapshot/allocation composition supply no key-custody or native execution result.",
+  "synthetic_scope": {
+    "organization_uuid": "6135872a-06db-4b42-a397-d9f54c783620",
+    "company_uuid": "a779e735-0434-4c20-a674-9fa4618de00a",
+    "branch_uuid": "0483be19-4280-471c-8a39-a8302ad1f204",
+    "device_uuid_A": "d82e1682-6062-4ca7-9f19-1a1fce9533b7",
+    "device_uuid_B": "9e2c4f68-bcf8-472b-857a-9a4a1ef410ae",
+    "acquisition_uuid_A": "50727f9d-bc3c-4fb9-a0a1-eb33c81fdce9",
+    "acquisition_uuid_B": "2a913f48-af14-41f8-a9fd-74daa3d2f5a0",
+    "other_branch_uuid": "9bab4d07-0aa3-4b3d-986c-2fa9c1a9283b",
+    "other_company_uuid": "ef088ebd-efc8-4c6c-86d6-6a82af9b086c",
+    "other_organization_uuid": "0c6722c6-c2d6-4bcc-9d65-ef7d31ab904c",
+    "other_company_branch_uuid": "c9c7c6b0-d4d7-4023-8e39-bf2b57a3ce3e",
+    "other_organization_company_uuid": "e129f706-fab7-4a3b-bdd9-8c59c801910c",
+    "other_organization_branch_uuid": "a92f4374-90b5-46d0-85b2-cf0d0f972bfb"
+  },
+  "namespace_expected": {
+    "same_branch_AppId": "ukkera-pos.rpc.branch.v1:6135872a-06db-4b42-a397-d9f54c783620:a779e735-0434-4c20-a674-9fa4618de00a:0483be19-4280-471c-8a39-a8302ad1f204",
+    "same_branch_AppId_utf8_bytes": 135,
+    "other_branch_AppId": "ukkera-pos.rpc.branch.v1:6135872a-06db-4b42-a397-d9f54c783620:a779e735-0434-4c20-a674-9fa4618de00a:9bab4d07-0aa3-4b3d-986c-2fa9c1a9283b",
+    "other_company_AppId": "ukkera-pos.rpc.branch.v1:6135872a-06db-4b42-a397-d9f54c783620:ef088ebd-efc8-4c6c-86d6-6a82af9b086c:c9c7c6b0-d4d7-4023-8e39-bf2b57a3ce3e",
+    "other_organization_AppId": "ukkera-pos.rpc.branch.v1:0c6722c6-c2d6-4bcc-9d65-ef7d31ab904c:e129f706-fab7-4a3b-bdd9-8c59c801910c:a92f4374-90b5-46d0-85b2-cf0d0f972bfb",
+    "default_name_A": "Master d82e1682-6062-4ca7-9f19-1a1fce9533b7",
+    "default_name_B": "Master 9e2c4f68-bcf8-472b-857a-9a4a1ef410ae",
+    "default_name_utf8_bytes": 43,
+    "offered_reconstruction_label": "Replacement Label",
+    "reconstruction_expected": "exact acquired retained name; never the newly offered label"
+  },
+  "dynamic_capture_inputs": {
+    "A0": "Complete original native allocation and its actual twelve reserved identifiers, composed by separate executor from real production or its independently documented public valid fixture contract. No fabricated field list.",
+    "S0": "Actual valid authenticated-v2 public SDK snapshot: AppId, PeerId, fingerprint, canonical QR and exact name. Capture and independently validate public syntax/QR using the SDK contract before DATA execution.",
+    "O0": "Complete immutable Original DATA combining acquisition ID, A0, native application descriptor, S0 four public values and exact acquired name. Freeze first genuine values before comparison/mutation runs.",
+    "A1_S1_O1": "Independently valid other original with its own complete allocation and public SDK snapshot. Require differing PeerId/fingerprint/QR for respective mismatch tests. Never clone private keys.",
+    "B0": "Complete canonical Original DATA wire baseline from O0 under the independently specified public framing; byte length L <= 16384. No guessed byte offsets.",
+    "H6": "Authentic first native revision-6 fixture with O0 bound to A0; native authentication is separate from candidate DATA construction.",
+    "H2_H3_H4_H5": "Valid separate preserved legacy history/Client fixtures with publicly specified schema/bytes. No original-dependent profile inferred from absent original.",
+    "G_valid_G_invalid": "Independently requirements-defined valid/invalid existing lifecycle/capacity/history transitions. Public fields/bounds/schedules remain U3; production acceptance must never define their expected outcomes."
+  },
+  "four_field_comparison_cases": [
+    {
+      "input": "S0 all four unchanged",
+      "matches": true
+    },
+    {
+      "input": "only AppId replaced with valid other-scope AppId",
+      "matches": false
+    },
+    {
+      "input": "only PeerId replaced with valid S1 PeerId",
+      "matches": false
+    },
+    {
+      "input": "only fingerprint replaced with valid S1 fingerprint",
+      "matches": false
+    },
+    {
+      "input": "only QR replaced with valid canonical S1 QR",
+      "matches": false
+    }
+  ],
+  "name_comparison_cases": [
+    {
+      "input": "exact retained name",
+      "matches_name": true,
+      "unchanged_four_field_match": true
+    },
+    {
+      "input": "Replacement Label, required to differ from retained name",
+      "matches_name": false,
+      "unchanged_four_field_match": true
+    },
+    {
+      "input": "one leading ASCII space added to retained name",
+      "matches_name": false,
+      "unchanged_four_field_match": true
+    },
+    {
+      "input": "one trailing ASCII space added to retained name",
+      "matches_name": false,
+      "unchanged_four_field_match": true
+    }
+  ],
+  "name_text_cases": [
+    {
+      "id": "one_ascii",
+      "name": "A",
+      "utf8_bytes": 1,
+      "accept_text": true,
+      "scope": "DATA candidate name only; all remaining original/descriptor/QR consistency requirements must be satisfied independently"
+    },
+    {
+      "id": "ascii_at_limit",
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "utf8_bytes": 255,
+      "accept_text": true,
+      "scope": "DATA candidate name only; all remaining original/descriptor/QR consistency requirements must be satisfied independently"
+    },
+    {
+      "id": "two_byte_at_limit",
+      "name": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9A",
+      "utf8_bytes": 255,
+      "accept_text": true,
+      "scope": "DATA candidate name only; all remaining original/descriptor/QR consistency requirements must be satisfied independently"
+    },
+    {
+      "id": "three_byte_at_limit",
+      "name": "\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60",
+      "utf8_bytes": 255,
+      "accept_text": true,
+      "scope": "DATA candidate name only; all remaining original/descriptor/QR consistency requirements must be satisfied independently"
+    },
+    {
+      "id": "four_byte_at_limit",
+      "name": "\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddeaABC",
+      "utf8_bytes": 255,
+      "accept_text": true,
+      "scope": "DATA candidate name only; all remaining original/descriptor/QR consistency requirements must be satisfied independently"
+    },
+    {
+      "id": "spaced_nonblank",
+      "name": " Master \u03a9 ",
+      "utf8_bytes": 11,
+      "accept_text": true,
+      "scope": "DATA candidate name only; all remaining original/descriptor/QR consistency requirements must be satisfied independently"
+    },
+    {
+      "id": "nfc",
+      "name": "\u00e9",
+      "utf8_bytes": 2,
+      "accept_text": true,
+      "scope": "DATA candidate name only; all remaining original/descriptor/QR consistency requirements must be satisfied independently"
+    },
+    {
+      "id": "nfd",
+      "name": "e\u0301",
+      "utf8_bytes": 3,
+      "accept_text": true,
+      "scope": "DATA candidate name only; all remaining original/descriptor/QR consistency requirements must be satisfied independently"
+    },
+    {
+      "id": "ascii_oversize",
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "utf8_bytes": 256,
+      "accept_text": false,
+      "scope": "DATA candidate name only; all remaining original/descriptor/QR consistency requirements must be satisfied independently"
+    },
+    {
+      "id": "two_byte_oversize",
+      "name": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9",
+      "utf8_bytes": 256,
+      "accept_text": false,
+      "scope": "DATA candidate name only; all remaining original/descriptor/QR consistency requirements must be satisfied independently"
+    },
+    {
+      "id": "three_byte_oversize",
+      "name": "\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60\u4f60",
+      "utf8_bytes": 258,
+      "accept_text": false,
+      "scope": "DATA candidate name only; all remaining original/descriptor/QR consistency requirements must be satisfied independently"
+    },
+    {
+      "id": "four_byte_oversize",
+      "name": "\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea\ud83e\uddea",
+      "utf8_bytes": 256,
+      "accept_text": false,
+      "scope": "DATA candidate name only; all remaining original/descriptor/QR consistency requirements must be satisfied independently"
+    },
+    {
+      "id": "empty",
+      "name": "",
+      "utf8_bytes": 0,
+      "accept_text": false,
+      "scope": "DATA candidate name only; all remaining original/descriptor/QR consistency requirements must be satisfied independently"
+    },
+    {
+      "id": "ascii_space_only",
+      "name": "   ",
+      "utf8_bytes": 3,
+      "accept_text": false,
+      "scope": "DATA candidate name only; all remaining original/descriptor/QR consistency requirements must be satisfied independently"
+    },
+    {
+      "id": "lone_high_surrogate",
+      "name": "\ud800",
+      "utf8_bytes": null,
+      "accept_text": false,
+      "scope": "DATA candidate name only; all remaining original/descriptor/QR consistency requirements must be satisfied independently"
+    },
+    {
+      "id": "lone_low_surrogate",
+      "name": "\udc00",
+      "utf8_bytes": null,
+      "accept_text": false,
+      "scope": "DATA candidate name only; all remaining original/descriptor/QR consistency requirements must be satisfied independently"
+    }
+  ],
+  "forbidden_name_codepoints": {
+    "C0": [
+      "U+0000",
+      "U+0001",
+      "U+0002",
+      "U+0003",
+      "U+0004",
+      "U+0005",
+      "U+0006",
+      "U+0007",
+      "U+0008",
+      "U+0009",
+      "U+000A",
+      "U+000B",
+      "U+000C",
+      "U+000D",
+      "U+000E",
+      "U+000F",
+      "U+0010",
+      "U+0011",
+      "U+0012",
+      "U+0013",
+      "U+0014",
+      "U+0015",
+      "U+0016",
+      "U+0017",
+      "U+0018",
+      "U+0019",
+      "U+001A",
+      "U+001B",
+      "U+001C",
+      "U+001D",
+      "U+001E",
+      "U+001F"
+    ],
+    "C1": [
+      "U+0080",
+      "U+0081",
+      "U+0082",
+      "U+0083",
+      "U+0084",
+      "U+0085",
+      "U+0086",
+      "U+0087",
+      "U+0088",
+      "U+0089",
+      "U+008A",
+      "U+008B",
+      "U+008C",
+      "U+008D",
+      "U+008E",
+      "U+008F",
+      "U+0090",
+      "U+0091",
+      "U+0092",
+      "U+0093",
+      "U+0094",
+      "U+0095",
+      "U+0096",
+      "U+0097",
+      "U+0098",
+      "U+0099",
+      "U+009A",
+      "U+009B",
+      "U+009C",
+      "U+009D",
+      "U+009E",
+      "U+009F"
+    ],
+    "Bidi_Control": [
+      "U+061C",
+      "U+200E",
+      "U+200F",
+      "U+202A",
+      "U+202B",
+      "U+202C",
+      "U+202D",
+      "U+202E",
+      "U+2066",
+      "U+2067",
+      "U+2068",
+      "U+2069"
+    ],
+    "mutation_rule": "Insert each listed code point separately between ASCII A and B; every candidate rejects. All other DATA consistency fields remain valid.",
+    "DEL_U007F": "UNSPECIFIED U4"
+  },
+  "invalid_utf8_field_bytes": [
+    {
+      "id": "overlong_slash",
+      "hex": "c0af",
+      "accept": false
+    },
+    {
+      "id": "utf8_surrogate",
+      "hex": "eda080",
+      "accept": false
+    },
+    {
+      "id": "incomplete_four_byte_scalar",
+      "hex": "f09fa7",
+      "accept": false
+    }
+  ],
+  "canonical_wire_mutations": [
+    {
+      "id": "proper_prefixes",
+      "input": "B0[0:n], every n from 0 through L-1",
+      "decode_complete_original": false
+    },
+    {
+      "id": "trailing_zero",
+      "input": "B0 followed by 00",
+      "decode_complete_original": false
+    },
+    {
+      "id": "trailing_ff",
+      "input": "B0 followed by ff",
+      "decode_complete_original": false
+    },
+    {
+      "id": "trailing_second_original",
+      "input": "B0 followed by B0",
+      "decode_complete_original": false
+    },
+    {
+      "id": "first_oversize",
+      "input_bytes": 16385,
+      "input_rule": "exactly 16385 zero bytes",
+      "decode_complete_original": false
+    },
+    {
+      "id": "at_ceiling_malformed",
+      "input_bytes": 16384,
+      "input_rule": "exactly 16384 zero bytes or padding that violates public canonical framing",
+      "decode_complete_original": false
+    },
+    {
+      "id": "wrong_domain_noncanonical_lengths",
+      "input_rule": "public-framing-defined wrong domain, invalid/noncanonical lengths or inconsistent payload; U1 before concrete offsets can be fixed",
+      "decode_complete_original": false
+    }
+  ],
+  "acquisition_collision_cases": {
+    "input_rule": "Set acquisition ID to each of A0 actual twelve reserved IDs, one at a time",
+    "variant_count": 12,
+    "accept_complete_original": false,
+    "positive_rule": "Valid canonical acquisition UUID distinct from all twelve; complete native/public DATA otherwise valid"
+  },
+  "history_cases": {
+    "revision6_requires_original": true,
+    "revision6_requires_same_allocation": true,
+    "legacy_revisions": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "legacy_to_6_with_added_complete_original": "REJECT for each legacy revision",
+    "revision6_to_legacy": "REJECT for each legacy revision",
+    "otherwise_valid_successor_exact_original": "ACCEPT DATA relation only; native authenticated retention prerequisite remains separate",
+    "successor_otherwise_valid_original_changed_dropped_or_replaced": "REJECT; unchanged predecessor model state",
+    "original_components": [
+      "acquisition identifier",
+      "complete original native allocation",
+      "native application descriptor",
+      "SDK AppId",
+      "PeerId",
+      "public fingerprint",
+      "canonical pairing QR",
+      "exact acquired device name"
+    ],
+    "existing_guard_composition": [
+      {
+        "existing_guards_valid": true,
+        "exact_original_preserved": true,
+        "accept": true
+      },
+      {
+        "existing_guards_valid": false,
+        "exact_original_preserved": true,
+        "accept": false
+      },
+      {
+        "existing_guards_valid": true,
+        "exact_original_preserved": false,
+        "accept": false
+      },
+      {
+        "existing_guards_valid": false,
+        "exact_original_preserved": false,
+        "accept": false
+      }
+    ],
+    "legacy_absence_meaning": "unsupported original-dependent Master profile; not proof acquisition never happened",
+    "constructor_decoder_provenance": "cannot authenticate genuine first native record or authorize repair"
+  },
+  "limits": {
+    "text_max_utf8_bytes": 255,
+    "original_max_bytes": 16384,
+    "first_oversized_original_bytes": 16385,
+    "branch_AppId_bytes": 135,
+    "default_Master_name_bytes": 43,
+    "required_C0_count": 32,
+    "required_C1_count": 32,
+    "Bidi_Control_count": 12
+  },
+  "case_ids": [
+    "MOID-01",
+    "MOID-02",
+    "MOID-03",
+    "MOID-04",
+    "MOID-05",
+    "MOID-06",
+    "MOID-07",
+    "MOID-08",
+    "MOID-09",
+    "MOID-10"
+  ],
+  "unresolved": [
+    "U1 public authenticated-v2/QR and wire framing schema",
+    "U2 complete allocation/descriptor field schema",
+    "U3 existing guard facts/schedules",
+    "U4 DEL inclusion policy"
+  ],
+  "synthetic_hierarchy": [
+    {
+      "organization": "6135872a-06db-4b42-a397-d9f54c783620",
+      "company": "a779e735-0434-4c20-a674-9fa4618de00a",
+      "branches": [
+        "0483be19-4280-471c-8a39-a8302ad1f204",
+        "9bab4d07-0aa3-4b3d-986c-2fa9c1a9283b"
+      ]
+    },
+    {
+      "organization": "6135872a-06db-4b42-a397-d9f54c783620",
+      "company": "ef088ebd-efc8-4c6c-86d6-6a82af9b086c",
+      "branches": [
+        "c9c7c6b0-d4d7-4023-8e39-bf2b57a3ce3e"
+      ]
+    },
+    {
+      "organization": "0c6722c6-c2d6-4bcc-9d65-ef7d31ab904c",
+      "company": "e129f706-fab7-4a3b-bdd9-8c59c801910c",
+      "branches": [
+        "a92f4374-90b5-46d0-85b2-cf0d0f972bfb"
+      ]
+    }
+  ]
+}

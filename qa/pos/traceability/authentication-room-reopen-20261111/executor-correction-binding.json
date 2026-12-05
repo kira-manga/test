@@ -1,0 +1,90 @@
+{
+  "failed_execution": {
+    "source_revision": "65323d0af3cb50ed1ed7d0a85052a2aa7619aeca",
+    "counts": {
+      "tests": 19,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0
+    },
+    "suites": [
+      {
+        "suite": "AuthV1StoredServiceFrozenSlicesTest[jvm]",
+        "xml": "TEST-com.ukkera.pos.database.AuthV1StoredServiceFrozenSlicesTest.xml",
+        "sha256": "88b93c6931c2d83761ef5f685f3e46511d84a1ff17b791341aae6221026853a6",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "RoomAdministrationClientRetirementFrozenSlicesTest[jvm]",
+        "xml": "TEST-com.ukkera.pos.database.RoomAdministrationClientRetirementFrozenSlicesTest.xml",
+        "sha256": "c88711946d687ebd4dc21ecc1d38ce775f3204f9d39a0495e5fb4358d20167df",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "RoomAuthenticationClientRetirementFrozenSlicesTest[jvm]",
+        "xml": "TEST-com.ukkera.pos.database.RoomAuthenticationClientRetirementFrozenSlicesTest.xml",
+        "sha256": "78a4c3e0f29ac5d217c965c7f5293be0d8c3b6d47684bdc121f98dae5d97e659",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "RoomAuthenticationObservationRaceFrozenSlicesTest[jvm]",
+        "xml": "TEST-com.ukkera.pos.database.RoomAuthenticationObservationRaceFrozenSlicesTest.xml",
+        "sha256": "00378ed4943bc136ea282066785678ccda8f8c92ab1c890048deebd70fb8ca06",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "RoomAuthenticationReopenFrozenSlicesTest[jvm]",
+        "xml": "TEST-com.ukkera.pos.database.RoomAuthenticationReopenFrozenSlicesTest.xml",
+        "sha256": "112ef234d4349e47da11ac3b8810719dcd10b799f8a6ffe0ed127e2d9b4e4822",
+        "tests": 2,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "RoomAuthenticationTcpFrozenSlicesTest[jvm]",
+        "xml": "TEST-com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest.xml",
+        "sha256": "0bae6841ac1343d9740cc42d1a4d73b288776a094a77431f616d3d42373bd3ec",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "build_log_sha256": "cfb8b43c7588ded868f3b230d26f222d666137823e8d11e6690988c8faa6ba93"
+  },
+  "preserved_frozen_and_contract_files": {
+    "qa/pos/designs/remote-employee-authentication/cases.md": "11733db43b1db894b73ded18006f0a6cdb86a653f0e94917826c16efc80ea46b",
+    "qa/pos/designs/remote-employee-authentication/fixtures.json": "922509c2936525d54f02e541bd9d521d825ab5451fd75dd5e00dec0ea5f7c9ee",
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/wiring/auth-v1/wiring-v3.json": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be",
+    "qa/pos/contracts/LOCAL-AUTHENTICATION-STORAGE-BEHAVIOR-v1.md": "73a537145fe6227909a986578ecedaafcb066e307d09bc53793959fbcccd519b"
+  },
+  "prior_executor_files": {
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1Fixture.kt": "336d54e1c74c0df6f82d803e10526e52b41741d8750618f92832cc649fd6c3c2",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpThrottleSlice.kt": "fdc1ce9ae74432f8eb95a6bd6a5481a70309f75da4b6cba08670ca0c163535eb",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomreopen/RoomAuthenticationReopenFrozenSlicesTest.kt": "3707ded481a656ffca3623a472a0ab973599609ead61377fcc26fb9f377df6f0"
+  },
+  "corrected_executor_files": {
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1Fixture.kt": "336d54e1c74c0df6f82d803e10526e52b41741d8750618f92832cc649fd6c3c2",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpThrottleSlice.kt": "fdc1ce9ae74432f8eb95a6bd6a5481a70309f75da4b6cba08670ca0c163535eb",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomreopen/RoomAuthenticationReopenFrozenSlicesTest.kt": "5b1d116b1dfe43427e6ece22adaf467cb8d5cd9db8ea9bf1e9982bfc160253a6"
+  },
+  "rationale": [
+    "REMP-R10 and the public persistence contract require retained protection, not an unchanged internal row revision after a denied observation. The corrected executor preserves exact bucket key/failure/clock/delay/attempt comparisons while allowing the storage revision to advance.",
+    "REMP-R10 requires same-boot rollback to refuse authentication. It does not prescribe LocalAuthenticationResult.Denied rather than Unavailable for an unproven clock. Both are non-accepting; verifier-count, retained-delay, no-active-attempt and later eligible-success requirements remain."
+  ],
+  "production_or_frozen_expectation_changed": false
+}

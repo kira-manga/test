@@ -23,6 +23,16 @@ public class LocalOriginalRpcClientUnavailable internal constructor(
 ) : IllegalStateException("Original SDK DATA is unavailable")
 
 /**
+ * Previous physical Client role confirmed CLOSED, but constructing or acquiring the next
+ * transport generation on the selected local network failed. Native identity and the approved
+ * Master pin remain retained so recovery can proceed after explicit local network reselection.
+ */
+public class LocalRpcClientRecoveryNetworkUnavailable(
+    message: String = "Previous Client transport confirmed closed; selected local network is unavailable",
+    cause: Throwable? = null,
+) : IllegalStateException(message, cause)
+
+/**
  * Shared (Android/desktop) existing-original to official Client handoff. Successful retention
  * transfers the exact target into one process-held composition slot; a second handoff is refused
  * until actual owned close. The platform supplies only its official RpcPlatform and OS network
@@ -46,7 +56,11 @@ public class LocalOriginalRpcClientOwner private constructor(
     public fun transportConnectedNow(): Boolean = retained.transportConnectedNow()
     public suspend fun connect(endpoint: RpcEndpoint) { requireNetwork(); retained.connect(endpoint) }
     /** Retain native custody, confirm old-role close, then recover the same identity disconnected. */
-    public suspend fun recoverTransport(): RpcLocalIdentity { requireNetwork(); return retained.recoverTransport() }
+    public suspend fun recoverTransport(replacementLan: OrganizationLan? = null): RpcLocalIdentity {
+        requireNetwork(); return retained.recoverTransport(replacementLan)
+    }
+    /** Confirm old-role close while retaining native custody and approved Master pin for network reselection. */
+    public suspend fun retireTransportForReselection() { retained.retireTransportForReselection() }
     override suspend fun authenticationService(): LocalRpcRemoteAuthenticationService { requireNetwork(); return retained.authenticationService() }
     public suspend fun supplierClient(): LocalRpcRemoteSupplierClient { requireNetwork(); return retained.supplierClient() }
     public suspend fun directoryClient(profile: LocalMasterRpcWorkflowProfile): LocalRpcRemoteDirectoryClient {

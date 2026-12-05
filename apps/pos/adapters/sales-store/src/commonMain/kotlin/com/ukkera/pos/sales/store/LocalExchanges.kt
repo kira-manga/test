@@ -158,7 +158,7 @@ public class LocalExchangeHandler(
     }
 }
 
-private fun exchangeRefused(reason: LocalExchangeRefusalV1): ProposedOutcome =
+internal fun exchangeRefused(reason: LocalExchangeRefusalV1): ProposedOutcome.Reject =
     ProposedOutcome.Reject("sales.exchange.refused", LocalExchangeCodec.result(LocalExchangeResultV1.Refused(reason)))
 
 private fun exchangeUnavailable(context: CommandContext, request: LocalExchangeRequestV1): PreparedMutation =
@@ -256,6 +256,20 @@ internal fun exchangeOutcome(branchScope: com.ukkera.pos.security.BranchScope, o
     cut: LocalCollectionCut, oldLink: StoredAggregate, acceptedAfter: com.ukkera.pos.sales.AcceptedReturn,
     collectionAfter: com.ukkera.pos.sales.CollectionLock, record: ExchangeOffsetRecorded,
     readEvidence: List<AggregateChange>, now: UtcInstant): ProposedOutcome.Apply {
+    val scalar = exchangeScalarOutcome(branchScope, operationId, actorId, semanticDigest, request, returned,
+        cut, oldLink, acceptedAfter, collectionAfter, record, now)
+    return ProposedOutcome.Apply(scalar.result, scalar.changes + readEvidence, scalar.claims)
+}
+
+/** Inert scalar encoding only. Read-observation writes are supplied by the actual live
+ * capture or positive original proof; this bundle never declares or mints observations. */
+internal class ExchangeScalarOutcome(val result: StoredBytes, val changes: List<AggregateChange>, val claims: List<ClaimChange>)
+
+internal fun exchangeScalarOutcome(branchScope: com.ukkera.pos.security.BranchScope, operationId: OperationId,
+    actorId: DomainId, semanticDigest: com.ukkera.pos.security.PayloadDigest,
+    request: LocalExchangeRequestV1, returned: LocalReturnCut, cut: LocalCollectionCut, oldLink: StoredAggregate,
+    acceptedAfter: com.ukkera.pos.sales.AcceptedReturn, collectionAfter: com.ukkera.pos.sales.CollectionLock,
+    record: ExchangeOffsetRecorded, now: UtcInstant): ExchangeScalarOutcome {
     val scope = LocalSalesScope.from(branchScope)
     val document = collectionWrite(collectionAfter, cut.collection.stored)
     val changes = mutableListOf(
@@ -270,13 +284,12 @@ internal fun exchangeOutcome(branchScope: com.ukkera.pos.security.BranchScope, o
     if (!acceptedAfter.unresolved && acceptedAfter.due.minor == 0L && request.returnId in returned.work.value.returnIds) {
         changes += changedWork(returned.work, returnIds = returned.work.value.returnIds - request.returnId).second
     }
-    changes += readEvidence
     val claims = listOf(ClaimChange.Acquire(LocalExchangeCodec.claim(request.exchangeId), request.returnId)) +
         request.slices.sortedBy { it.attemptId.value }.flatMap { slice -> listOf(
             ClaimChange.Acquire(LocalSalesStoreProfile.unique("refund_attempt", slice.attemptId), request.returnId),
             ClaimChange.Acquire(LocalSalesStoreProfile.unique("refund_record", slice.attemptId), request.returnId),
             ClaimChange.Acquire(LocalSalesStoreProfile.unique("payment_attempt", slice.attemptId), request.collectionId),
             ClaimChange.Acquire(LocalSalesStoreProfile.unique("payment_record", slice.attemptId), request.collectionId)) }
-    return ProposedOutcome.Apply(LocalExchangeCodec.result(LocalExchangeResultV1.Applied(request.exchangeId, request.returnId,
+    return ExchangeScalarOutcome(LocalExchangeCodec.result(LocalExchangeResultV1.Applied(request.exchangeId, request.returnId,
         acceptedAfter.revision, acceptedAfter.due, request.collectionId, collectionAfter.revision, record.amount)), changes, claims)
 }

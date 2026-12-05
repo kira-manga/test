@@ -1,0 +1,153 @@
+{
+  "run_id": 42796242082,
+  "artifact_id": 13753637104,
+  "artifact_name": "pos-android-ack-api35-CONFIRMED_CLOSE_REOPEN_REPEAT-x86_64-42796242082-1",
+  "application_source_revision": "631df2012b23aefca9e7d5068314ac8e70e70054",
+  "runtime_tests_source_revision": "4f40e3ff6c8bec979c3a16d87ec99fe562d06793",
+  "auxiliary_revision": "dd263e932df73a9efbf34fcc3db744bafae78589",
+  "segment": "CONFIRMED_CLOSE_REOPEN_REPEAT",
+  "methods": {
+    "started": 1,
+    "completed": 1,
+    "passed": 0,
+    "failed": 1
+  },
+  "result": "FAIL",
+  "failure": {
+    "type": "java.lang.IllegalStateException",
+    "message": "Actual original owner close is unconfirmed"
+  },
+  "prior_exception": "NativeHistoryUnavailable(native_retired), suppressed by unconfirmed cleanup close",
+  "instrumentation_time_seconds": 121.542,
+  "events": [
+    "NATIVE_SETUP_STARTED",
+    "ORIGINAL_SETUP_REOBSERVED",
+    "SETUP_DELIVERY_ACK_NOT_RUN_CONTRACT_UNSPECIFIED",
+    "ACTUAL_OWNED_CLOSE_CONFIRMED_NOT_BUSINESS_SERVICE_STOP",
+    "NATIVE_ACK_OWNER_OPENED"
+  ],
+  "observations": [
+    "Closed native cut reached traversal end and actual close before operational opening.",
+    "Room-open driver and lazy schema stages returned.",
+    "Operational owner-open event observed; no public ACK-read event followed.",
+    "No process signal9 reported; test completed with an assertion failure."
+  ],
+  "source_adjudication": {
+    "classification": "Impossible first native-original intake bind (production registration order defect); source-certain, runtime originating exception is masked by retirement/cleanup.",
+    "facts": [
+      "enqueueRetainedNativeOriginals calls owner.bindNativeOriginalIntake before setting nativeOriginalInstalled.",
+      "bindNativeOriginalIntake requires store.acceptsNativeOriginal.",
+      "acceptsNativeOriginal requires nativeOriginalInstalled true.",
+      "First scheduler scan therefore cannot complete registration, retires endpoint, and suppresses ordinary ingress.",
+      "Endpoint awaitQuiescence refuses retired services, so cleanup cannot confirm close."
+    ],
+    "proposed_fix": "Separate exact existing intake ownership from installed admission. Only the first bind uses exact ownership; enqueue/import still require nativeOriginalInstalled and every prior owner/source/service match."
+  },
+  "retained_files": [
+    {
+      "file": "native-ack-output/abi-list.txt",
+      "bytes": 17,
+      "sha256": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14"
+    },
+    {
+      "file": "native-ack-output/abi.txt",
+      "bytes": 7,
+      "sha256": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62"
+    },
+    {
+      "file": "native-ack-output/api-level.txt",
+      "bytes": 3,
+      "sha256": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5"
+    },
+    {
+      "file": "native-ack-output/app-package.txt",
+      "bytes": 8678,
+      "sha256": "4bc93089262fd259935a41a3daa002ab1e517376fd69a93075e090872d4fcf45"
+    },
+    {
+      "file": "native-ack-output/app-signature.txt",
+      "bytes": 1040,
+      "sha256": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1"
+    },
+    {
+      "file": "native-ack-output/crash-log.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "native-ack-output/evidence-adb-context.txt",
+      "bytes": 24,
+      "sha256": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb"
+    },
+    {
+      "file": "native-ack-output/failure-crash-log.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "native-ack-output/failure.txt",
+      "bytes": 39,
+      "sha256": "d4ac7b9803983237a1f34fb3f85b6c9835187f3d8042311c7004f3274bbc709f"
+    },
+    {
+      "file": "native-ack-output/input-apk-sha256.txt",
+      "bytes": 214,
+      "sha256": "01378d19711b371cb0fe3ac35a93f42fb2ad463d7d894130b6722543f9ff3247"
+    },
+    {
+      "file": "native-ack-output/native-owner-log.txt",
+      "bytes": 187624,
+      "sha256": "17409017d82939dfc26cd3764271f347734436f20618802b22e5bd922c0d532a"
+    },
+    {
+      "file": "native-ack-output/original-ack.txt",
+      "bytes": 9195,
+      "sha256": "63426a566b8456fe39da677f8395a80bffd2573959f6c587ce35be7cb6675ff5"
+    },
+    {
+      "file": "native-ack-output/process-exit.json",
+      "bytes": 281,
+      "sha256": "92203cb10017db269bbffb53d5fbc4e663eada8d7331c1b61b307f31bba3ce54"
+    },
+    {
+      "file": "native-ack-output/provenance.json",
+      "bytes": 594,
+      "sha256": "bb168ed205545b82fa91c4094a74114401bbf27bb6473d8fc2ae159179f84727"
+    },
+    {
+      "file": "native-ack-output/selected-segment.json",
+      "bytes": 732,
+      "sha256": "a47698ac0e4d9c30550de3231299ecdae89ed99c70c6d3cf36b6d67a6d4ac959"
+    },
+    {
+      "file": "native-ack-output/test-package.txt",
+      "bytes": 3651,
+      "sha256": "1b4e62d94287c604585dc4701c8f5ec52c6f009ca3d448a7e7a829bd2a8936bf"
+    },
+    {
+      "file": "native-ack-output/test-signature.txt",
+      "bytes": 1023,
+      "sha256": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+    },
+    {
+      "file": "testing-inputs/apk-pair.json",
+      "bytes": 671,
+      "sha256": "ae94edae144600b73778ed336c32c20159cf1401c273de6359059a069a89e732"
+    },
+    {
+      "file": "testing-inputs/artifact.json",
+      "bytes": 1232,
+      "sha256": "fb6c048a15f1a85833a8863f0d5790258333f4a75648aaed9fed821f88e57a65"
+    },
+    {
+      "file": "testing-inputs/ukkera-pos-runtime-tests.apk",
+      "bytes": 5406403,
+      "sha256": "e463da33d91566eb82547d0f8c0afec9401957eb80c6f31816bd44e11f867c96"
+    },
+    {
+      "file": "testing-inputs/ukkera-pos-testing.apk",
+      "bytes": 34218670,
+      "sha256": "29b84f45479fb0c61310c0664c8fb1847866b94a5d8f9be718195b3c5c554d70"
+    }
+  ]
+}

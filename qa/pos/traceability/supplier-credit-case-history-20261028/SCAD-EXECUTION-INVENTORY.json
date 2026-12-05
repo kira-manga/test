@@ -1,0 +1,918 @@
+{
+  "schema": 1,
+  "designId": "supplier-credit-adjustment-v1",
+  "freezeVersion": 1,
+  "observedAtUtc": "2026-10-28T03:52:12.788324+00:00",
+  "owners": {
+    "lead": "/root",
+    "designer": "/root/supplier_credit_test_design",
+    "supplierCreditImplementer": "/root/supplier_credit_continuation",
+    "executor": "/root/supplier_credit_test_executor",
+    "advancesSettlementImplementer": "Assigned separately by lead; no identity invented"
+  },
+  "status": "BLOCKED_EXECUTION_MAP_NOT_HARNESS",
+  "executionStatus": "NOT_RUN",
+  "frozenArtifacts": {
+    "DESIGN.md": {
+      "sha256": "011b48f8694e4cc68332225707c5d51526f1fda0fe77af2f1c51d39a83257af8",
+      "bytes": 42275
+    },
+    "OWNER-QUESTIONS.md": {
+      "sha256": "1e11f34b0b02a82cc02b4455807b6445179697cc1cf8f333849740f3535c7824",
+      "bytes": 8610
+    },
+    "manifest.json": {
+      "sha256": "e8748b17557ff2175730be44c130383c0d47fece720b1ab0de4ffb72ec7b9335",
+      "bytes": 10412
+    },
+    "FREEZE.json": {
+      "sha256": "fd92b2b5c033e4f06ce8597c803fb189c1f8bfec6d18fa52c2e2d163dca8bb20",
+      "bytes": 1651
+    }
+  },
+  "originalCaseCount": 12,
+  "completeCasesRun": 0,
+  "completeCasesPassed": 0,
+  "partialAcceptanceClaims": 0,
+  "allOriginalFamiliesRetained": true,
+  "locallyAuthoredNumericInputsOrExpectedResults": false,
+  "ownerDecisionsUnresolved": [
+    "Q-SCAD-01",
+    "Q-SCAD-02",
+    "Q-SCAD-03",
+    "Q-SCAD-04",
+    "Q-SCAD-05"
+  ],
+  "fixtureAliases": {
+    "F-SCAD-AUTH": "UNBOUND",
+    "F-SCAD-CORE": "UNBOUND",
+    "F-SCAD-SOURCE": "UNBOUND",
+    "F-SCAD-UNMATCHED": "UNBOUND",
+    "F-SCAD-RETURN": "UNBOUND"
+  },
+  "activityProfiles": {
+    "clothing": "NOT_RUN",
+    "restaurant": "NOT_RUN",
+    "cafe": "NOT_RUN",
+    "supermarket": "NOT_RUN"
+  },
+  "requiredPlatformEvidence": {
+    "Windows": "NOT_RUN_UNVERIFIED",
+    "macOS": "NOT_RUN_UNVERIFIED",
+    "Android": "NOT_RUN_UNVERIFIED",
+    "physical iPhone": "NOT_RUN_UNVERIFIED",
+    "physical iPad": "NOT_RUN_UNVERIFIED"
+  },
+  "sameDeviceBoundary": "SOURCE_MAPPED_NOT_QUALIFIED_NOT_RUN",
+  "admittedLocalRpcBoundary": "NOT_QUALIFIED_NOT_RUN",
+  "productionSqliteDriverEvidence": "NOT_RUN_UNVERIFIED",
+  "centralImplementationAndVerification": "HELD",
+  "caseInventory": [
+    {
+      "caseId": "SCAD-01",
+      "executionStatus": "NOT_RUN",
+      "blockingState": "BLOCKED_PRODUCTION_PREREQUISITES",
+      "originalFrozenCaseMetadata": {
+        "id": "SCAD-01",
+        "name": "Invoice advance cash credit partial settlement",
+        "scenarios": [
+          "PUR-01",
+          "PUR-08",
+          "PUR-12",
+          "TAX-09"
+        ],
+        "gates": [
+          "Q-DB-03",
+          "Q-RES-02"
+        ],
+        "layers": [
+          "L2",
+          "L3-local",
+          "L4"
+        ],
+        "profiles": [
+          "N1",
+          "N2"
+        ]
+      },
+      "inputsAndAssertions": {
+        "authority": "UNCHANGED_FROZEN_DESIGN",
+        "source": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:75",
+        "locallyAuthoredOracle": false
+      },
+      "frozenFixtureReferences": [
+        "F-SCAD-AUTH",
+        "F-SCAD-CORE",
+        "F-SCAD-SOURCE"
+      ],
+      "fixtureBindingStatus": "UNBOUND_NO_SEED_OR_UUID_MAPPING_CREATED",
+      "frozenSubstepInventoryLabels": [
+        "Original invoice/advance/current cash read",
+        "Agreed credit",
+        "Fresh session/connection reread",
+        "Two distinct actual subsequent settlements",
+        "Statement/UI/stock/history/drawer observations"
+      ],
+      "productionBlockerIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B10"
+      ],
+      "ownerDependentSubsets": [],
+      "noEffectAndHistoryRule": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:61",
+      "completeCasePass": false,
+      "executedCommands": [],
+      "evidence": []
+    },
+    {
+      "caseId": "SCAD-02",
+      "executionStatus": "NOT_RUN",
+      "blockingState": "BLOCKED_PRODUCTION_PREREQUISITES",
+      "originalFrozenCaseMetadata": {
+        "id": "SCAD-02",
+        "name": "Agreed upward correction and immutable originals",
+        "scenarios": [
+          "PUR-07",
+          "PUR-08",
+          "PUR-12"
+        ],
+        "gates": [
+          "Q-DB-03"
+        ],
+        "layers": [
+          "L2",
+          "L3-local",
+          "L4",
+          "L5"
+        ],
+        "profiles": [
+          "N1",
+          "N2",
+          "N4",
+          "N5"
+        ],
+        "decision": "Q-SCAD-01 labels/sign only; financial increase intent explicit"
+      },
+      "inputsAndAssertions": {
+        "authority": "UNCHANGED_FROZEN_DESIGN",
+        "source": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:85",
+        "locallyAuthoredOracle": false
+      },
+      "frozenFixtureReferences": [
+        "F-SCAD-AUTH",
+        "F-SCAD-CORE",
+        "F-SCAD-SOURCE"
+      ],
+      "fixtureBindingStatus": "UNBOUND_NO_SEED_OR_UUID_MAPPING_CREATED",
+      "frozenSubstepInventoryLabels": [
+        "Three distinct linked financial facts",
+        "Invoice gross overwrite denial",
+        "Posted credit deletion denial",
+        "Agreement reuse as history edit denial",
+        "Upward-boundary duplicate/source/concurrency/pre-post-commit overlays"
+      ],
+      "productionBlockerIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B10"
+      ],
+      "ownerDependentSubsets": [
+        {
+          "decision": "Q-SCAD-01",
+          "subset": "Direction label/type and entered sign; financial increase intent remains explicit",
+          "executionStatus": "BLOCKED_PENDING_OWNER_DECISION",
+          "source": "qa/pos/designs/supplier-credit-adjustment-v1/OWNER-QUESTIONS.md"
+        }
+      ],
+      "noEffectAndHistoryRule": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:61",
+      "completeCasePass": false,
+      "executedCommands": [],
+      "evidence": [],
+      "additionalFrozenMonetaryOverlayReference": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:63"
+    },
+    {
+      "caseId": "SCAD-03",
+      "executionStatus": "NOT_RUN",
+      "blockingState": "BLOCKED_PRODUCTION_PREREQUISITES",
+      "originalFrozenCaseMetadata": {
+        "id": "SCAD-03",
+        "name": "Agreement delegation version-bound approval",
+        "scenarios": [
+          "PUR-07",
+          "CFG-02",
+          "CFG-03",
+          "CFG-04",
+          "CFG-08"
+        ],
+        "gates": [
+          "Q-SEC-05",
+          "Q-SEC-06",
+          "Q-DB-03",
+          "Q-RES-02"
+        ],
+        "layers": [
+          "L2",
+          "L3-local",
+          "L4",
+          "L5"
+        ],
+        "profiles": [
+          "N1",
+          "N2",
+          "N4",
+          "N5",
+          "N7"
+        ],
+        "decision": "Q-SCAD-04 required evidence definition"
+      },
+      "inputsAndAssertions": {
+        "authority": "UNCHANGED_FROZEN_DESIGN",
+        "source": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:93",
+        "locallyAuthoredOracle": false
+      },
+      "frozenFixtureReferences": [
+        "F-SCAD-AUTH",
+        "F-SCAD-CORE"
+      ],
+      "fixtureBindingStatus": "UNBOUND_NO_SEED_OR_UUID_MAPPING_CREATED",
+      "frozenSubstepInventoryLabels": [
+        "All five original denial groups",
+        "Unchanged separate AP1 approval offline",
+        "Explicit bounded named self-approval",
+        "Authorized credit boundary duplicate/source/concurrency/pre-post-commit overlays",
+        "Originating P1 and original AP1 approval retention"
+      ],
+      "productionBlockerIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B10"
+      ],
+      "ownerDependentSubsets": [
+        {
+          "decision": "Q-SCAD-04",
+          "subset": "Exact mandatory agreed-source evidence definition",
+          "executionStatus": "BLOCKED_PENDING_OWNER_DECISION",
+          "source": "qa/pos/designs/supplier-credit-adjustment-v1/OWNER-QUESTIONS.md"
+        }
+      ],
+      "noEffectAndHistoryRule": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:61",
+      "completeCasePass": false,
+      "executedCommands": [],
+      "evidence": [],
+      "additionalFrozenMonetaryOverlayReference": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:63"
+    },
+    {
+      "caseId": "SCAD-04",
+      "executionStatus": "NOT_RUN",
+      "blockingState": "BLOCKED_PRODUCTION_PREREQUISITES",
+      "originalFrozenCaseMetadata": {
+        "id": "SCAD-04",
+        "name": "Cross-scope permissions cash and read separation",
+        "scenarios": [
+          "OWN-01",
+          "TAX-07",
+          "PUR-09",
+          "CFG-03",
+          "CFG-06"
+        ],
+        "gates": [
+          "Q-SEC-01",
+          "Q-SEC-04",
+          "Q-SEC-06",
+          "Q-SEC-09"
+        ],
+        "layers": [
+          "L2",
+          "L3-local",
+          "L4",
+          "L5"
+        ],
+        "profiles": [
+          "N1",
+          "N2"
+        ]
+      },
+      "inputsAndAssertions": {
+        "authority": "UNCHANGED_FROZEN_DESIGN",
+        "source": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:101",
+        "locallyAuthoredOracle": false
+      },
+      "frozenFixtureReferences": [
+        "F-SCAD-AUTH",
+        "F-SCAD-CORE"
+      ],
+      "fixtureBindingStatus": "UNBOUND_NO_SEED_OR_UUID_MAPPING_CREATED",
+      "frozenSubstepInventoryLabels": [
+        "All original cross-scope/device/session/role denials",
+        "Direct correction/read/recovery requests",
+        "List/subscription/cache/export/result disclosure",
+        "Correction without cash grant",
+        "Separate cash request denial",
+        "Unrelated branch/company/organization/drawer preservation"
+      ],
+      "productionBlockerIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B07",
+        "B10"
+      ],
+      "ownerDependentSubsets": [],
+      "noEffectAndHistoryRule": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:61",
+      "completeCasePass": false,
+      "executedCommands": [],
+      "evidence": []
+    },
+    {
+      "caseId": "SCAD-05",
+      "executionStatus": "NOT_RUN",
+      "blockingState": "BLOCKED_PRODUCTION_PREREQUISITES",
+      "originalFrozenCaseMetadata": {
+        "id": "SCAD-05",
+        "name": "Operation duplicates and distinct source conservation",
+        "scenarios": [
+          "PUR-08",
+          "PUR-09",
+          "REL-04"
+        ],
+        "gates": [
+          "Q-RES-02",
+          "Q-DB-03"
+        ],
+        "layers": [
+          "L2",
+          "L3-local",
+          "L4",
+          "L5"
+        ],
+        "profiles": [
+          "N4",
+          "N5"
+        ],
+        "decision": "Q-SCAD-04 reference-only duplicate policy; same-source conservation unconditional"
+      },
+      "inputsAndAssertions": {
+        "authority": "UNCHANGED_FROZEN_DESIGN",
+        "source": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:109",
+        "locallyAuthoredOracle": false
+      },
+      "frozenFixtureReferences": [
+        "F-SCAD-AUTH",
+        "F-SCAD-CORE",
+        "F-SCAD-SOURCE"
+      ],
+      "fixtureBindingStatus": "UNBOUND_NO_SEED_OR_UUID_MAPPING_CREATED",
+      "frozenSubstepInventoryLabels": [
+        "Original cash/advance submission replay before and after credit",
+        "Same O5/actor/content transport/connection/restart replay",
+        "Changed amount/direction/invoice/source/actor under same O5",
+        "New operation reallocation of consumed N1",
+        "Genuinely distinct N2",
+        "Original result/actor/business identity conservation",
+        "Reference-only note duplicate subset"
+      ],
+      "productionBlockerIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B10"
+      ],
+      "ownerDependentSubsets": [
+        {
+          "decision": "Q-SCAD-04",
+          "subset": "Reference-only duplicate-note normalization; same identified source and operation conservation remain unconditional",
+          "executionStatus": "BLOCKED_PENDING_OWNER_DECISION",
+          "source": "qa/pos/designs/supplier-credit-adjustment-v1/OWNER-QUESTIONS.md"
+        }
+      ],
+      "noEffectAndHistoryRule": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:61",
+      "completeCasePass": false,
+      "executedCommands": [],
+      "evidence": []
+    },
+    {
+      "caseId": "SCAD-06",
+      "executionStatus": "NOT_RUN",
+      "blockingState": "BLOCKED_PRODUCTION_PREREQUISITES",
+      "originalFrozenCaseMetadata": {
+        "id": "SCAD-06",
+        "name": "Minor units exact large values tax invalid money",
+        "scenarios": [
+          "PUR-08",
+          "PUR-12",
+          "PUR-15",
+          "TAX-04",
+          "TAX-05"
+        ],
+        "gates": [
+          "Q-SEC-07"
+        ],
+        "layers": [
+          "L2",
+          "L3-local",
+          "L4"
+        ],
+        "profiles": [
+          "N1",
+          "N2"
+        ],
+        "decision": "Q-SCAD-01 sign/zero; Q-SCAD-05 agreed tax/cost policy"
+      },
+      "inputsAndAssertions": {
+        "authority": "UNCHANGED_FROZEN_DESIGN",
+        "source": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:117",
+        "locallyAuthoredOracle": false
+      },
+      "frozenFixtureReferences": [
+        "F-SCAD-AUTH",
+        "SCAD-06 inline small-money fixture",
+        "SCAD-06 inline large-value fixture",
+        "SCAD-06 inline tax fixture"
+      ],
+      "fixtureBindingStatus": "UNBOUND_NO_SEED_OR_UUID_MAPPING_CREATED",
+      "frozenSubstepInventoryLabels": [
+        "Small exact minor-unit credit",
+        "English/Arabic two-decimal entry/display",
+        "Explicit upward correction",
+        "Large exact integer storage/transport/read round trip without physical large payment",
+        "Original declared tax snapshot and unrelated current configuration",
+        "Every original invalid-money input",
+        "Zero/signed input decision subset"
+      ],
+      "productionBlockerIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B07",
+        "B10"
+      ],
+      "ownerDependentSubsets": [
+        {
+          "decision": "Q-SCAD-01",
+          "subset": "Upward direction label/sign and zero/signed input",
+          "executionStatus": "BLOCKED_PENDING_OWNER_DECISION",
+          "source": "qa/pos/designs/supplier-credit-adjustment-v1/OWNER-QUESTIONS.md"
+        },
+        {
+          "decision": "Q-SCAD-05",
+          "subset": "Agreed tax/cost policy",
+          "executionStatus": "BLOCKED_PENDING_OWNER_DECISION",
+          "source": "qa/pos/designs/supplier-credit-adjustment-v1/OWNER-QUESTIONS.md"
+        }
+      ],
+      "noEffectAndHistoryRule": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:61",
+      "completeCasePass": false,
+      "executedCommands": [],
+      "evidence": []
+    },
+    {
+      "caseId": "SCAD-07",
+      "executionStatus": "NOT_RUN",
+      "blockingState": "BLOCKED_PRODUCTION_PREREQUISITES",
+      "originalFrozenCaseMetadata": {
+        "id": "SCAD-07",
+        "name": "Source race independent credits cash concurrency",
+        "scenarios": [
+          "PUR-08"
+        ],
+        "gates": [
+          "Q-RES-01",
+          "Q-RES-02",
+          "Q-DB-03"
+        ],
+        "layers": [
+          "L2",
+          "L3-local",
+          "L5"
+        ],
+        "profiles": [
+          "N4"
+        ]
+      },
+      "inputsAndAssertions": {
+        "authority": "UNCHANGED_FROZEN_DESIGN",
+        "source": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:129",
+        "locallyAuthoredOracle": false
+      },
+      "frozenFixtureReferences": [
+        "F-SCAD-AUTH",
+        "F-SCAD-CORE",
+        "F-SCAD-SOURCE"
+      ],
+      "fixtureBindingStatus": "UNBOUND_NO_SEED_OR_UUID_MAPPING_CREATED",
+      "frozenSubstepInventoryLabels": [
+        "Actual K1/K2 same complete source race",
+        "Distinct agreed source race with allowed serial/stale outcomes",
+        "Explicit refreshed correctly versioned new request after stale rejection",
+        "Credit versus separately evidenced actual cash settlement",
+        "Saved simultaneous schedules and truthful source/result/history conservation"
+      ],
+      "productionBlockerIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07"
+      ],
+      "ownerDependentSubsets": [],
+      "noEffectAndHistoryRule": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:61",
+      "completeCasePass": false,
+      "executedCommands": [],
+      "evidence": []
+    },
+    {
+      "caseId": "SCAD-08",
+      "executionStatus": "NOT_RUN",
+      "blockingState": "BLOCKED_PRODUCTION_PREREQUISITES",
+      "originalFrozenCaseMetadata": {
+        "id": "SCAD-08",
+        "name": "Unmatched pre-invoice and accepted return claim",
+        "scenarios": [
+          "PUR-02",
+          "PUR-07",
+          "PUR-11",
+          "PUR-12",
+          "PUR-15"
+        ],
+        "gates": [
+          "Q-DB-03"
+        ],
+        "layers": [
+          "L2",
+          "L3-local",
+          "L4",
+          "L5"
+        ],
+        "profiles": [
+          "N1",
+          "N2",
+          "N4",
+          "N5"
+        ],
+        "decision": "Q-SCAD-03 timing, Q-SCAD-05 linked cost/variance recognition; original 250/300/50 values unconditional"
+      },
+      "inputsAndAssertions": {
+        "authority": "UNCHANGED_FROZEN_DESIGN",
+        "source": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:137",
+        "locallyAuthoredOracle": false
+      },
+      "frozenFixtureReferences": [
+        "F-SCAD-AUTH",
+        "F-SCAD-UNMATCHED",
+        "F-SCAD-RETURN",
+        "SCAD-08 inline pre-invoice claim fixture"
+      ],
+      "fixtureBindingStatus": "UNBOUND_NO_SEED_OR_UUID_MAPPING_CREATED",
+      "frozenSubstepInventoryLabels": [
+        "Agreed source before physical arrival",
+        "Actual accepted receipt and authorized matching/allocation",
+        "Source before genuine invoice and later explicit allocation",
+        "Accepted-return credit with immutable issue/receipt/dispatch history",
+        "One explicitly linked cost variance",
+        "Accepted-return credit duplicate/source/concurrency/pre-post-commit overlays"
+      ],
+      "productionBlockerIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B08",
+        "B10"
+      ],
+      "ownerDependentSubsets": [
+        {
+          "decision": "Q-SCAD-03",
+          "subset": "Pre-match and pre-invoice recognition/allocation timing",
+          "executionStatus": "BLOCKED_PENDING_OWNER_DECISION",
+          "source": "qa/pos/designs/supplier-credit-adjustment-v1/OWNER-QUESTIONS.md"
+        },
+        {
+          "decision": "Q-SCAD-05",
+          "subset": "Linked cost/variance recognition timing; original accepted-return values remain mandatory",
+          "executionStatus": "BLOCKED_PENDING_OWNER_DECISION",
+          "source": "qa/pos/designs/supplier-credit-adjustment-v1/OWNER-QUESTIONS.md"
+        }
+      ],
+      "noEffectAndHistoryRule": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:61",
+      "completeCasePass": false,
+      "executedCommands": [],
+      "evidence": [],
+      "additionalFrozenMonetaryOverlayReference": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:63"
+    },
+    {
+      "caseId": "SCAD-09",
+      "executionStatus": "NOT_RUN",
+      "blockingState": "BLOCKED_PRODUCTION_PREREQUISITES",
+      "originalFrozenCaseMetadata": {
+        "id": "SCAD-09",
+        "name": "Commit faults lost response cancellation restart",
+        "scenarios": [
+          "PUR-08",
+          "PUR-16",
+          "REL-03",
+          "REL-04",
+          "REL-07",
+          "REL-10",
+          "UX-06"
+        ],
+        "gates": [
+          "Q-DB-03",
+          "Q-DB-04",
+          "Q-DB-06",
+          "Q-RES-02",
+          "Q-RES-04"
+        ],
+        "layers": [
+          "L2",
+          "L3-local",
+          "L4",
+          "L5",
+          "L6"
+        ],
+        "profiles": [
+          "N3",
+          "N4",
+          "N5"
+        ]
+      },
+      "inputsAndAssertions": {
+        "authority": "UNCHANGED_FROZEN_DESIGN",
+        "source": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:147",
+        "locallyAuthoredOracle": false
+      },
+      "frozenFixtureReferences": [
+        "F-SCAD-AUTH",
+        "F-SCAD-CORE",
+        "F-SCAD-SOURCE"
+      ],
+      "fixtureBindingStatus": "UNBOUND_NO_SEED_OR_UUID_MAPPING_CREATED",
+      "frozenSubstepInventoryLabels": [
+        "Request not reaching master",
+        "Validation/pre-commit storage failure including meaningful partial-write/low-space cuts",
+        "Commit completed and response dropped",
+        "Committed master killed/restarted before reply",
+        "Client Back/cancellation/termination while original outcome is unknown",
+        "Same O9/content recovery with WAN/standby absent",
+        "Fresh authoritative connection/process observations",
+        "Actual per-platform OS lifecycle evidence"
+      ],
+      "productionBlockerIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B10"
+      ],
+      "ownerDependentSubsets": [],
+      "noEffectAndHistoryRule": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:61",
+      "completeCasePass": false,
+      "executedCommands": [],
+      "evidence": []
+    },
+    {
+      "caseId": "SCAD-10",
+      "executionStatus": "NOT_RUN",
+      "blockingState": "BLOCKED_PRODUCTION_PREREQUISITES",
+      "originalFrozenCaseMetadata": {
+        "id": "SCAD-10",
+        "name": "Revocation approval account switch recovery",
+        "scenarios": [
+          "CFG-02",
+          "CFG-05",
+          "CFG-06",
+          "OWN-02",
+          "REL-04",
+          "UX-06",
+          "UX-07"
+        ],
+        "gates": [
+          "Q-SEC-03",
+          "Q-SEC-04",
+          "Q-SEC-05",
+          "Q-SEC-06",
+          "Q-SEC-09",
+          "Q-RES-01",
+          "Q-RES-02"
+        ],
+        "layers": [
+          "L2",
+          "L3-local",
+          "L4",
+          "L5"
+        ],
+        "profiles": [
+          "N4",
+          "N7"
+        ]
+      },
+      "inputsAndAssertions": {
+        "authority": "UNCHANGED_FROZEN_DESIGN",
+        "source": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:157",
+        "locallyAuthoredOracle": false
+      },
+      "frozenFixtureReferences": [
+        "F-SCAD-AUTH",
+        "F-SCAD-CORE",
+        "F-SCAD-SOURCE"
+      ],
+      "fixtureBindingStatus": "UNBOUND_NO_SEED_OR_UUID_MAPPING_CREATED",
+      "frozenSubstepInventoryLabels": [
+        "Activated correction/read/report policy revocation versus financial commit",
+        "Session revocation versus financial commit",
+        "Undelivered policy intent versus actual local activation distinction",
+        "Changed/stale approval reuse",
+        "Post-commit lost reply then P1 sign-out/U1 sign-in",
+        "Fresh explicitly scoped R1/AP1 recovery retaining original actor/approver",
+        "Expired/revoked token and unauthorized disclosure/mutation denial"
+      ],
+      "productionBlockerIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B10"
+      ],
+      "ownerDependentSubsets": [],
+      "noEffectAndHistoryRule": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:61",
+      "completeCasePass": false,
+      "executedCommands": [],
+      "evidence": []
+    },
+    {
+      "caseId": "SCAD-11",
+      "executionStatus": "NOT_RUN",
+      "blockingState": "BLOCKED_PRODUCTION_PREREQUISITES",
+      "originalFrozenCaseMetadata": {
+        "id": "SCAD-11",
+        "name": "Coherent local restore copy coverage continuing work",
+        "scenarios": [
+          "PUR-16",
+          "REL-04",
+          "REL-09",
+          "REL-10"
+        ],
+        "gates": [
+          "Q-DB-02",
+          "Q-DB-09",
+          "Q-DB-10",
+          "Q-RES-08",
+          "Q-RES-09",
+          "Q-RES-10",
+          "Q-RES-14"
+        ],
+        "layers": [
+          "L2",
+          "L4",
+          "L5",
+          "L6"
+        ],
+        "profiles": [
+          "N2",
+          "N5",
+          "N6"
+        ]
+      },
+      "inputsAndAssertions": {
+        "authority": "UNCHANGED_FROZEN_DESIGN",
+        "source": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:167",
+        "locallyAuthoredOracle": false
+      },
+      "frozenFixtureReferences": [
+        "F-SCAD-AUTH",
+        "F-SCAD-CORE",
+        "SCAD-11 inline unresolved-claim/outbox recovery cut"
+      ],
+      "fixtureBindingStatus": "UNBOUND_NO_SEED_OR_UUID_MAPPING_CREATED",
+      "frozenSubstepInventoryLabels": [
+        "Supported coherent local backup/recovery cut",
+        "Qualified compatible target and actual old-writer isolation",
+        "Original documents/allocations/claim/actors/results/outbox restoration",
+        "Authorized original-operation lookup/retry",
+        "Genuinely new continued-writing credit",
+        "Corrupt/truncated/wrong-key/wrong-branch restore denial",
+        "Supported older copy before credit with truthful missing-tail reconciliation"
+      ],
+      "productionBlockerIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B07",
+        "B09",
+        "B10"
+      ],
+      "ownerDependentSubsets": [],
+      "noEffectAndHistoryRule": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:61",
+      "completeCasePass": false,
+      "executedCommands": [],
+      "evidence": []
+    },
+    {
+      "caseId": "SCAD-12",
+      "executionStatus": "NOT_RUN",
+      "blockingState": "BLOCKED_PRODUCTION_PREREQUISITES",
+      "originalFrozenCaseMetadata": {
+        "id": "SCAD-12",
+        "name": "Zero payable excess credit fully settled invoice",
+        "scenarios": [
+          "PUR-08",
+          "PUR-12",
+          "PUR-16"
+        ],
+        "gates": [
+          "Q-DB-03",
+          "Q-RES-02"
+        ],
+        "layers": [
+          "L2",
+          "L3-local",
+          "L4",
+          "L5"
+        ],
+        "profiles": [
+          "N1",
+          "N2",
+          "N4",
+          "N5"
+        ],
+        "decision": "Q-SCAD-02 excess/residual/settled policy; exact due300 credit300 zero boundary unconditional"
+      },
+      "inputsAndAssertions": {
+        "authority": "UNCHANGED_FROZEN_DESIGN",
+        "source": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:177",
+        "locallyAuthoredOracle": false
+      },
+      "frozenFixtureReferences": [
+        "F-SCAD-AUTH",
+        "F-SCAD-CORE",
+        "SCAD-12 inline excess/later-invoice/fully-settled fixtures"
+      ],
+      "fixtureBindingStatus": "UNBOUND_NO_SEED_OR_UUID_MAPPING_CREATED",
+      "frozenSubstepInventoryLabels": [
+        "Exact due-sized credit reaches zero and original-ID retry",
+        "Excess agreed source and explicit residual retention",
+        "Actual supplier cash refund and explicit later-invoice allocation",
+        "Fully settled invoice with later agreed credit",
+        "Residual refund/allocation duplicate/source/concurrency/pre-post-commit overlays",
+        "Unresolved actual cash custody when physical receipt precedes unavailable commit"
+      ],
+      "productionBlockerIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B10"
+      ],
+      "ownerDependentSubsets": [
+        {
+          "decision": "Q-SCAD-02",
+          "subset": "Excess/residual/settled recognition model and its conservation follow-through; exact zero boundary remains unconditional",
+          "executionStatus": "BLOCKED_PENDING_OWNER_DECISION",
+          "source": "qa/pos/designs/supplier-credit-adjustment-v1/OWNER-QUESTIONS.md"
+        }
+      ],
+      "noEffectAndHistoryRule": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:61",
+      "completeCasePass": false,
+      "executedCommands": [],
+      "evidence": [],
+      "additionalFrozenMonetaryOverlayReference": "qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md:63"
+    }
+  ],
+  "historicalFailures": "Security/database fixture failures retained; neither rerun nor relabeled by this executor",
+  "runCommand": null,
+  "runCommandUnavailableReason": "No lawful qualified production fixture plus runnable harness consumer exists for this assignment; no runner or legacy-schema bypass was created"
+}

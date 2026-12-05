@@ -1,0 +1,31 @@
+{
+  "production_source_revision": "80d30efa18fe030c2df3477c0d9aedc9a18a70e6",
+  "auxiliary_snapshot_revision": "5fb23f1b8b54399ec805946462cbd6b15f0dc049",
+  "auxiliary_visibility": "PUBLIC",
+  "android": {
+    "workflow": "pos-android-cold-original.yml",
+    "run_id": 42915474141,
+    "run_url": "https://github.com/kira-manga/test/actions/runs/42915474141",
+    "api": 35,
+    "abi": "x86_64",
+    "aot_compile": true,
+    "dispatch_count": 1,
+    "maximum_dispatches": 1,
+    "result": "FAIL_START_STORAGE_UNCERTAIN_NATIVE_CLEANUP_UNCONFIRMED",
+    "artifact_id": 13809242529
+  },
+  "apple": {
+    "workflow": "pos-stock-native.yml",
+    "run_id": 42915481661,
+    "run_url": "https://github.com/kira-manga/test/actions/runs/42915481661",
+    "tasks": [
+      ":adapters:inventory-store:iosSimulatorArm64Test",
+      ":adapters:sales-store:iosSimulatorArm64Test"
+    ],
+    "dispatch_count": 1,
+    "maximum_dispatches": 1,
+    "result": "PASS_EXISTING_NATIVE_SIMULATOR_REGRESSIONS_ONLY",
+    "artifact_id": 13810590602
+  },
+  "limits": "One run per changed-source condition on each target. Existing tests, frozen inputs/assertions/pass gates and Android original unsplit shared30000-ms native work budget unchanged. All prior unknown originals remain unresolved. No native pass, independent review, platform/Epic completion or owner acceptance claimed."
+}

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "freezeId": "arrival-stock-item-absence",
+  "specificationVersion": 1,
+  "frozenAtUtc": "2026-11-01T19:33:28.088463Z",
+  "executionStatus": "NOT_RUN",
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "05cb71ba9527a189d063e279726cfd12fc3b3938f1f6e8255aa04eab6c64f770"
+    },
+    {
+      "path": "cases.md",
+      "sha256": "9dcfda8ac73098cf829eb21b6b8cc6ec9be2d4ef70bf68b0a304e01632b87c82"
+    },
+    {
+      "path": "fixtures.json",
+      "sha256": "8f656d3859ea654a13a2832ff0662cbb6f131c8a157431a2ccf45efabc52f51e"
+    },
+    {
+      "path": "source-manifest.json",
+      "sha256": "967e1ed9dcff25bfc5bce282b6b23fee7f542b0733d84a27e68fbfb392028872"
+    }
+  ],
+  "semanticOutcomePolicy": "Frozen before production source inspection; harness binding may not change expected outcomes"
+}

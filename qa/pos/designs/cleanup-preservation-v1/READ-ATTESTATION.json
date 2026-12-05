@@ -1,0 +1,105 @@
+{
+  "designer": "/root/cleanup_test_design",
+  "packet": "cleanup-preservation-v1",
+  "date_utc": "2026-10-26",
+  "isolation_kind": "Instruction-enforced read/write boundary, not an OS-enforced sandbox",
+  "reads": [
+    {
+      "path": "qa/pos/AGENTS.md",
+      "bytes": 1739,
+      "sha256": "ed29f85aa0a14b887d5af4e7f2022340a4ec2691f31ecb524e4cadbee6bc94a6",
+      "read_scope": "Full QA isolation instructions"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "read_scope": "Full original owner directive"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "read_scope": "Full original19 manifest, including metadata only for prohibited entries"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "read_scope": "Full original141 acceptance register",
+      "original_manifest_sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "matches_original_manifest": true
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "read_scope": "Heading inventory; sections 1\u20137, 9\u201312, 14\u201316 and focused rereads of 6,7,9\u201311,14\u201316. Some broad terminal output was truncated; citations relied on visible focused extracts.",
+      "original_manifest_sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "matches_original_manifest": true
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "read_scope": "Heading inventory; sections 1\u20133, 5,7\u20138,10\u201311; focused scalar/command/recovery/version extracts",
+      "original_manifest_sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "matches_original_manifest": true
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "bytes": 47570,
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "read_scope": "Heading inventory; sections2\u20134,6,8\u201310 including focused original kitchen extract; some broad output truncated and critical assertions corroborated in original acceptance register.",
+      "original_manifest_sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "matches_original_manifest": true
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "bytes": 27227,
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "read_scope": "Heading inventory; sections1\u20132,4\u20138, including focused original catalog/promotion/return extracts; no implementation input.",
+      "original_manifest_sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "matches_original_manifest": true
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "bytes": 20582,
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7",
+      "read_scope": "Heading inventory; sections 1\u20138",
+      "original_manifest_sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7",
+      "matches_original_manifest": true
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPEN_DECISIONS_REVIEW.md",
+      "bytes": 14941,
+      "sha256": "504b450c9c4f24fe3fba1fee0441b69a734a915d95a1ea29aab2de21bafce0a4",
+      "read_scope": "Heading inventory; sections 1\u20135",
+      "original_manifest_sha256": "504b450c9c4f24fe3fba1fee0441b69a734a915d95a1ea29aab2de21bafce0a4",
+      "matches_original_manifest": true
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "bytes": 88119,
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "read_scope": "Parsed original CSV column names, row count and IDs to confirm original141 inventory; no implementation references/evidence supplied or read elsewhere",
+      "original_manifest_sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "matches_original_manifest": true
+    }
+  ],
+  "provided_nonfile_input": "Fresh lead task containing current owner cleanup requirement, baseline068fac7, identity-preservation public contract and central implementation/testing hold. No implementer reasoning or filename-specific cleanup plan received.",
+  "not_read": [
+    "Any application AGENTS.md",
+    "Implementation/source/diffs/current tests/build logs",
+    "Other designers/output/freezes or executor/implementer reasoning",
+    "docs/pos cleanup or architecture documents",
+    ".workspace",
+    "qa/pos/requirements/original/BACKEND_ARCHITECTURE_REVIEW.md",
+    "qa/pos/requirements/original/backend-review/generator-verification.json",
+    "Any public contracts directory (none assigned)"
+  ],
+  "commands_used": "Read-only cat/sed/Python extraction and SHA-256 of allowed requirement paths; authoring JSON/Markdown in assigned output. No application builds/tests, Git, network, dependencies, backend work or subagents.",
+  "writes_only": "qa/pos/designs/cleanup-preservation-v1/",
+  "hash_note": "Hashes describe the requirement bytes independently read, not implementation qualification. The two prohibited originals were NOT opened or hashed by this designer; their manifest metadata was visible. CP-001 assigns all19 checking to a later permitted executor.",
+  "no_execution_claim": "Every gate variant is NOT_RUN. No baseline/candidate was inspected, built, executed or compared by this designer. Lead performs freeze before execution."
+}

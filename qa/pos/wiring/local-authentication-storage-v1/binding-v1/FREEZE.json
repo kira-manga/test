@@ -1,0 +1,86 @@
+{
+  "compiler_classpath": [
+    {
+      "path": "/root/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.4.21/3cd9c37c505fb9879e03ebeaf91d9c9500ab6eca/kotlin-compiler-embeddable-2.4.21.jar",
+      "sha256": "ef19419c765e7ac8404465fa026ca8fc4dbb8a822de0fc79aa53c8dce29f1d02"
+    },
+    {
+      "path": "/root/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-build-tools-api/2.4.21/f5fd68c20ba38519b91ab2411b004a1730453d6f/kotlin-build-tools-api-2.4.21.jar",
+      "sha256": "c5cd6a49bd072b529ae10809111c16a7aa0f92147e95d288354017fd65799461"
+    },
+    {
+      "path": "/root/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar",
+      "sha256": "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3"
+    },
+    {
+      "path": "/root/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-script-runtime/2.4.21/abc7ff9f7e229cb6bdfadad81e93c871e6cdde41/kotlin-script-runtime-2.4.21.jar",
+      "sha256": "a658cf5902a1525a06c264a5e42b437e97a6679ddeef8ca641246f270cf6a013"
+    },
+    {
+      "path": "/root/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-reflect/1.6.10/1cbe9c92c12a94eea200d23c2bbaedaf3daf5132/kotlin-reflect-1.6.10.jar",
+      "sha256": "3277ac102ae17aad10a55abec75ff5696c8d109790396434b496e75087854203"
+    },
+    {
+      "path": "/root/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-daemon-embeddable/2.4.21/5d9b0394b3ff65cd3dd33c6c31a2956b1d59885a/kotlin-daemon-embeddable-2.4.21.jar",
+      "sha256": "7b3ef24674e5bcffcadfc4e43202ea314194939ecbcdd90a4770b2f1b04e0d07"
+    },
+    {
+      "path": "/root/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.8.0/ac1dc37a30a93150b704022f8d895ee1bd3a36b3/kotlinx-coroutines-core-jvm-1.8.0.jar",
+      "sha256": "9860906a1937490bf5f3b06d2f0e10ef451e65b95b269f22daf68a3d1f5065c5"
+    },
+    {
+      "path": "/root/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/13.0/919f0dfe192fb4e063e7dacadee7f8bb9a2672a9/annotations-13.0.jar",
+      "sha256": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+    }
+  ],
+  "complete_cases_passed": 0,
+  "design_freeze_sha256": "b866af0f2e05499bedd2ab17ac5c39e2f7c933cf980be2f97fdd75bd8b54c09e",
+  "designer": "/root/authentication_storage_test_design",
+  "executor": "/root/authentication_storage_executor",
+  "frozen_at_utc": "2026-10-27T18:25:52.686937+00:00",
+  "implementers": [
+    "/root/independent_review",
+    "/root"
+  ],
+  "java": {
+    "path": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+    "sha256": "377196a32c5e4442b604bbf36add1c49cfe8680cd27edd693b60872e58895e9e"
+  },
+  "maximum_heap_mib": 256,
+  "members": {
+    "BINDING-MAPPING.json": "f964777807a810be79edf3cfa0bb985f9993e95a32421b4e7351c53c43a97044",
+    "LocalAuthenticationStorageL0.kt": "accb477bba2fe6c821ba376cea9c3b0d2175c77229ae47562b59fdb9b3dda689",
+    "README.md": "02d04fddfdc78df892817dd67f32e0315bcdeea723870a7a799a48b39807a744",
+    "execute_l0.py": "3fd68d5261b6fdb06ca3b0e562c6b08f6e7f515ec907290585a1a0e303cf794f"
+  },
+  "runtime_classpath": [
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/apps/pos/.workspace/authentication-storage-execution-20261027/baseline/production-jars/types-jvm-0.1.0-local.jar",
+      "sha256": "c1f02f6403dee0c6da2f28b537cc2a7e34bae9eb9046606443cb1eb44f4fab0f"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/apps/pos/.workspace/authentication-storage-execution-20261027/baseline/production-jars/security-jvm-0.1.0-local.jar",
+      "sha256": "871b34ab53dc945340106dc596177fb3d1d7c9e17e976f25d012e24c392c477d"
+    },
+    {
+      "path": "/root/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar",
+      "sha256": "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3"
+    },
+    {
+      "path": "/root/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-serialization-core-jvm/1.12.0/60e7a99e653c96101a80f817b57bf698e40bf66c/kotlinx-serialization-core-jvm-1.12.0.jar",
+      "sha256": "bcfddcac76159058ba0953af05938c17111d238cd41be7191874656454d62f1a"
+    },
+    {
+      "path": "/root/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-serialization-json-jvm/1.12.0/3e4ae142f2e099c52e99d2ea8256f6ad1b9518ce/kotlinx-serialization-json-jvm-1.12.0.jar",
+      "sha256": "879eb73e46cb63253ab0fa7cca4448f5c96bca1a16ff377abcb71ebab60e0631"
+    },
+    {
+      "path": "/root/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.11.0/3d57dc678bd8d72a60e7adf0eca5c54e3f4f4b79/kotlinx-coroutines-core-jvm-1.11.0.jar",
+      "sha256": "d1d75aa01dffbb4d1c520e67e4c4e7f5f6174718e7cb4632412503f2f0e604fa"
+    }
+  ],
+  "schema": "lats-l0-execution-binding-freeze/v1",
+  "source_artifact_binding_sha256": "4667313cf6c8cd6025dcb18173b883e0ad8f4ec7fed1718e89d47166415548ca",
+  "source_sha256": "75a5f3243cdd3636a63f848ae6e96f321803cb18ac333176dc364eaf65ee9bce",
+  "status": "FROZEN_NOT_EXECUTED"
+}

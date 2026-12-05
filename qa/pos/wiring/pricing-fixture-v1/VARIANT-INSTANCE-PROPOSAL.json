@@ -1,0 +1,1279 @@
+{
+  "schema": "pricing-fixture-variant-instances/v1",
+  "status": "STATIC_PROPOSAL_NOT_COMPLETE_EXECUTION_EXPANSION",
+  "formula_verbatim": "Where an inherited variant requires a NEW operation: UUIDv5(namespace, 'TAX-01/fixture-v1/' + variant_id + '/step/' + originalStep + '/' + instance_id). The executor freezes every concrete instance_id and any compound child mapping before execution. Exact retries always retain the already-bound original ID/body/actor.",
+  "instances": [
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "NO-ADMISSION",
+      "new_operation_id": "2c0eda07-9fa3-5de5-bb76-19b8b3d2a1cd",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "RETIRED-DEVICE",
+      "new_operation_id": "db21b78b-5d54-5f6a-b6cb-b2dcd0858ea9",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "DEVICE-ONLY",
+      "new_operation_id": "c1bead50-9813-56a1-8262-2dbdb657b6a9",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "MISSING-TOKEN",
+      "new_operation_id": "0263cdf6-3f9c-54ee-9247-ed14e673b489",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "EXPIRED-TOKEN",
+      "new_operation_id": "184aad36-9f75-5281-9ee3-b6c4029b13db",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "REVOKED-TOKEN",
+      "new_operation_id": "9ead0476-d512-5be0-84ea-6b651fd58409",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "DISABLED-ACCOUNT",
+      "new_operation_id": "f7670641-328d-5327-b28d-ed6934f47905",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "BODY-M-UNDER-B",
+      "new_operation_id": "7cb0adec-8c4b-5886-9518-d51c9a665280",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "OTHER-BRANCH-A2",
+      "new_operation_id": "6d98afac-b437-522a-a17d-16c0acbee1a2",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "OTHER-COMPANY-A-C2",
+      "new_operation_id": "19800968-0635-5cdd-88c1-e02bae99f8ae",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "OTHER-ORGANIZATION-A-O2",
+      "new_operation_id": "e3fc4691-b3f6-59d4-a02c-0db6b2ccb465",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "H-CENTRAL-TOKEN",
+      "new_operation_id": "9e41e6d2-21d1-588d-a8c9-37bb7096cf83",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "A-NO-PRICE-GRANT",
+      "new_operation_id": "32326ef6-348a-5128-ba60-8d6f869baa79",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "I-NO-PRICE-GRANT",
+      "new_operation_id": "101a800a-eac1-52b7-93dc-59889ec473e7",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "B-EXPLICIT-DENY",
+      "new_operation_id": "486e4514-ef7c-5f60-830a-8669c91b34cb",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "K-SERVICE",
+      "new_operation_id": "96462c49-0149-5059-8511-ac0daa517c32",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "FOREIGN-PRODUCT-C2",
+      "new_operation_id": "0f1f0e12-b483-5ef3-9013-acc56684dba3",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "FOREIGN-PRODUCT-O2",
+      "new_operation_id": "50808a49-6b87-50a2-969e-4e44eb3b8b27",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "FOREIGN-VARIANT",
+      "new_operation_id": "3c2e96c2-787c-57ea-abb9-4c64c3a1d3b1",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "FOREIGN-CONTEXT-C2",
+      "new_operation_id": "87b7f395-d026-5a98-9746-0809148fc20e",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "FOREIGN-OVERRIDE-C1-B2",
+      "new_operation_id": "06dd15d9-7e3d-5bed-8d7a-d0f3e182b048",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "FOREIGN-RELEASE-TARGET",
+      "new_operation_id": "fffb5001-a289-5862-bd47-13eb629324cf",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 1,
+      "instance_id": "WRONG-OWNER",
+      "new_operation_id": "c764f468-bd79-5c60-8d0c-4109d89e8a41",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 1,
+      "instance_id": "MALFORMED-DOMAIN-ID",
+      "new_operation_id": "c628d2c1-bd31-544d-8046-4658c734f914",
+      "purpose": "Reserved correlation for the frozen malformed-boundary attempt. A malformed operation ID is sent as malformed wire data, not replaced by this valid UUID; no recorded-identity/deduplication claim.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G13_CONCRETE_WIRE_BINDING"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 1,
+      "instance_id": "MALFORMED-OPERATION-ID",
+      "new_operation_id": "3fdd15dc-08a6-5644-bf5f-93967d11dcf4",
+      "purpose": "Reserved correlation for the frozen malformed-boundary attempt. A malformed operation ID is sent as malformed wire data, not replaced by this valid UUID; no recorded-identity/deduplication claim.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G13_CONCRETE_WIRE_BINDING"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 1,
+      "instance_id": "UNKNOWN-CONTEXT",
+      "new_operation_id": "87314ac7-aa3b-580c-abd2-9a962596bcde",
+      "purpose": "Reserved correlation for the frozen malformed-boundary attempt. A malformed operation ID is sent as malformed wire data, not replaced by this valid UUID; no recorded-identity/deduplication claim.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G13_CONCRETE_WIRE_BINDING"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 1,
+      "instance_id": "UNKNOWN-UNIT",
+      "new_operation_id": "b7a26eff-0f3f-5521-8b41-53250ba68bc3",
+      "purpose": "Reserved correlation for the frozen malformed-boundary attempt. A malformed operation ID is sent as malformed wire data, not replaced by this valid UUID; no recorded-identity/deduplication claim.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G13_CONCRETE_WIRE_BINDING"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 1,
+      "instance_id": "OVERSIZE-PAYLOAD",
+      "new_operation_id": "6f59dd8c-32cd-54cf-80da-3d02697a113e",
+      "purpose": "Reserved correlation for the frozen malformed-boundary attempt. A malformed operation ID is sent as malformed wire data, not replaced by this valid UUID; no recorded-identity/deduplication claim.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G13_CONCRETE_WIRE_BINDING"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 1,
+      "instance_id": "INVALID-PAYLOAD",
+      "new_operation_id": "2020b3dd-55c1-561d-9b11-392073c17175",
+      "purpose": "Reserved correlation for the frozen malformed-boundary attempt. A malformed operation ID is sent as malformed wire data, not replaced by this valid UUID; no recorded-identity/deduplication claim.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G13_CONCRETE_WIRE_BINDING"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 1,
+      "instance_id": "PRICE-NEGATIVE",
+      "new_operation_id": "e2b37ad7-aa03-5f50-af86-90dd57f18b69",
+      "purpose": "Frozen boundary; price precision/overflow must be sent to actual public decoder, not counted from constructor-only failure. Missing nullable price means OMIT field, not null/inheritance.",
+      "wire_input_proposal": {
+        "raw_semantic_value": "-0.01"
+      },
+      "status": "REQUIRES_PUBLIC_WIRE_AUDIT"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 1,
+      "instance_id": "PRICE-USD",
+      "new_operation_id": "3faebecf-a0aa-5b1d-9f0c-cbdfb1ef8fc7",
+      "purpose": "Frozen boundary; price precision/overflow must be sent to actual public decoder, not counted from constructor-only failure. Missing nullable price means OMIT field, not null/inheritance.",
+      "wire_input_proposal": {
+        "raw_semantic_value": "120.00 USD"
+      },
+      "status": "REQUIRES_PUBLIC_WIRE_AUDIT"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 1,
+      "instance_id": "SIGNED64-MINOR-OVERFLOW",
+      "new_operation_id": "b27f2518-e4ff-55c5-90c5-c00ab240bd2f",
+      "purpose": "Frozen boundary; price precision/overflow must be sent to actual public decoder, not counted from constructor-only failure. Missing nullable price means OMIT field, not null/inheritance.",
+      "wire_input_proposal": {
+        "raw_semantic_value": "92233720368547758.08 EGP"
+      },
+      "status": "REQUIRES_PUBLIC_WIRE_AUDIT"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 1,
+      "instance_id": "PRICE-PRECISION-9",
+      "new_operation_id": "150403e8-e34b-504a-807f-b748f2336fed",
+      "purpose": "Frozen boundary; price precision/overflow must be sent to actual public decoder, not counted from constructor-only failure. Missing nullable price means OMIT field, not null/inheritance.",
+      "wire_input_proposal": {
+        "raw_semantic_value": "120.000000001"
+      },
+      "status": "REQUIRES_PUBLIC_WIRE_AUDIT"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 1,
+      "instance_id": "MISSING-PRICE",
+      "new_operation_id": "667bea71-6c2b-52d9-ae78-d42db6b7ceea",
+      "purpose": "Frozen boundary; price precision/overflow must be sent to actual public decoder, not counted from constructor-only failure. Missing nullable price means OMIT field, not null/inheritance.",
+      "wire_input_proposal": {
+        "raw_semantic_value": null
+      },
+      "status": "REQUIRES_PUBLIC_WIRE_AUDIT"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 1,
+      "instance_id": "MISSING-BASE-REVISION",
+      "new_operation_id": "53b66bfa-c79d-5697-b92a-37552756b955",
+      "purpose": "Frozen boundary; price precision/overflow must be sent to actual public decoder, not counted from constructor-only failure. Missing nullable price means OMIT field, not null/inheritance.",
+      "wire_input_proposal": {
+        "raw_semantic_value": null
+      },
+      "status": "REQUIRES_PUBLIC_WIRE_AUDIT"
+    },
+    {
+      "variant_id": "V-STALE",
+      "original_step": 1,
+      "instance_id": "FRESH-OLD-BASE",
+      "new_operation_id": "370a6b50-85f3-55ce-849d-b1b906fd077d",
+      "purpose": "Retains entire frozen stale matrix. Counterpart legitimate command/package must be publicly bound; no guessed extra grants or stale field added where absent.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PUBLIC_COUNTERPART_BINDING"
+    },
+    {
+      "variant_id": "V-STALE",
+      "original_step": 1,
+      "instance_id": "OLD-PERMISSION",
+      "new_operation_id": "b5d41f77-be66-5b4e-aed2-56d6a228b7a3",
+      "purpose": "Retains entire frozen stale matrix. Counterpart legitimate command/package must be publicly bound; no guessed extra grants or stale field added where absent.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PUBLIC_COUNTERPART_BINDING"
+    },
+    {
+      "variant_id": "V-STALE",
+      "original_step": 1,
+      "instance_id": "OLD-APPROVAL",
+      "new_operation_id": "a7d17047-1e0f-5a61-82f7-721ab2336ee9",
+      "purpose": "Retains entire frozen stale matrix. Counterpart legitimate command/package must be publicly bound; no guessed extra grants or stale field added where absent.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PUBLIC_COUNTERPART_BINDING"
+    },
+    {
+      "variant_id": "V-STALE",
+      "original_step": 1,
+      "instance_id": "IMMUTABLE-HISTORY",
+      "new_operation_id": "2262c80c-681c-5d7e-8929-ebc4de36ef12",
+      "purpose": "Retains entire frozen stale matrix. Counterpart legitimate command/package must be publicly bound; no guessed extra grants or stale field added where absent.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PUBLIC_COUNTERPART_BINDING"
+    },
+    {
+      "variant_id": "V-CURRENT-GRANT",
+      "original_step": 1,
+      "instance_id": "REVOKE-GRANTS/NEW-WORK",
+      "new_operation_id": "9ecc7f2d-0845-571f-bf05-b6e564251a69",
+      "purpose": "Current authorization through authentic policy/account package; see S04 and S05 financial evidence, not client claims.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G03"
+    },
+    {
+      "variant_id": "V-CURRENT-GRANT",
+      "original_step": 1,
+      "instance_id": "DISABLE-M/NEW-WORK",
+      "new_operation_id": "7af1fb66-df5f-5cfc-a9c3-4b1f86904eb7",
+      "purpose": "Current authorization through authentic policy/account package; see S04 and S05 financial evidence, not client claims.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G03"
+    },
+    {
+      "variant_id": "V-RACE",
+      "original_step": 1,
+      "instance_id": "DISTINCT-ID-FIRST",
+      "new_operation_id": "41255014-9c7d-569d-b083-9350c32d4953",
+      "purpose": "Distinct first submissions targeting the same frozen context; barrier schedule, no sleeps/retry-until-green. Rejected step3 remains rejection.",
+      "wire_input_proposal": null,
+      "status": "PROPOSED_NOT_RUN"
+    },
+    {
+      "variant_id": "V-RACE",
+      "original_step": 1,
+      "instance_id": "DISTINCT-ID-SECOND",
+      "new_operation_id": "993c60a0-e831-5950-9f26-bd92b392aa85",
+      "purpose": "Distinct first submissions targeting the same frozen context; barrier schedule, no sleeps/retry-until-green. Rejected step3 remains rejection.",
+      "wire_input_proposal": null,
+      "status": "PROPOSED_NOT_RUN"
+    },
+    {
+      "variant_id": "V-RESTORE",
+      "original_step": 1,
+      "instance_id": "C1/POST-RESTORE-CURRENT-R6-120",
+      "new_operation_id": "ed704233-926c-5920-8473-f317883f4124",
+      "purpose": "Separately identified new current-r6 120.00 override after supported coherent restore and authentic r6 activation if cut C1; frozen permitted-current-r6 semantics from S01. Never resend stale step3 as current.",
+      "wire_input_proposal": {
+        "price": "120.00",
+        "base_company_revision": "6"
+      },
+      "status": "BLOCKED_PF-G11"
+    },
+    {
+      "variant_id": "V-RESTORE",
+      "original_step": 1,
+      "instance_id": "C2/POST-RESTORE-CURRENT-R6-120",
+      "new_operation_id": "0d04bde2-9b1e-5c46-8571-32e1466b5007",
+      "purpose": "Separately identified new current-r6 120.00 override after supported coherent restore and authentic r6 activation if cut C1; frozen permitted-current-r6 semantics from S01. Never resend stale step3 as current.",
+      "wire_input_proposal": {
+        "price": "120.00",
+        "base_company_revision": "6"
+      },
+      "status": "BLOCKED_PF-G11"
+    },
+    {
+      "variant_id": "V-RESTORE",
+      "original_step": 1,
+      "instance_id": "C3/POST-RESTORE-CURRENT-R6-120",
+      "new_operation_id": "eeb03ac8-c42e-5347-b616-bd7f6747b57b",
+      "purpose": "Separately identified new current-r6 120.00 override after supported coherent restore and authentic r6 activation if cut C1; frozen permitted-current-r6 semantics from S01. Never resend stale step3 as current.",
+      "wire_input_proposal": {
+        "price": "120.00",
+        "base_company_revision": "6"
+      },
+      "status": "BLOCKED_PF-G11"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "NO-ADMISSION",
+      "new_operation_id": "fe2f97d5-a95f-5600-bdc8-4bd742bdd5d2",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "RETIRED-DEVICE",
+      "new_operation_id": "78215bf1-0458-5a3e-9295-2d4f53b888f6",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "DEVICE-ONLY",
+      "new_operation_id": "306b6633-49cd-57d4-a7ca-b53ec0c4a98f",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "MISSING-TOKEN",
+      "new_operation_id": "c2e07632-3ec1-5333-939d-8a0180b3b164",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "EXPIRED-TOKEN",
+      "new_operation_id": "ec913de4-1f0e-5832-8813-36038b075693",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "REVOKED-TOKEN",
+      "new_operation_id": "75d5a8f6-9955-5688-ae19-cc67a141f7c0",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "DISABLED-ACCOUNT",
+      "new_operation_id": "95fa913a-a8c8-5412-806c-eecbeeb65d4e",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "BODY-M-UNDER-B",
+      "new_operation_id": "b4c4c397-a01e-5e35-a286-7d5e120f1608",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "OTHER-BRANCH-A2",
+      "new_operation_id": "a64d2c03-a850-5bf7-b882-37a5a18f4922",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "OTHER-COMPANY-A-C2",
+      "new_operation_id": "4c880b19-7b7f-5f74-86af-e4ee28d8f6ff",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "OTHER-ORGANIZATION-A-O2",
+      "new_operation_id": "ed424ba2-b1c4-542d-9bda-f925da1b48e8",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "H-CENTRAL-TOKEN",
+      "new_operation_id": "d2369325-adc4-5f3f-b956-b4a3ad4ba6d4",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "A-NO-PRICE-GRANT",
+      "new_operation_id": "7fff76a2-d354-5394-bda4-0599c76393ac",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "I-NO-PRICE-GRANT",
+      "new_operation_id": "a3e05223-5878-5c43-bc2e-ed38c790c5b8",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "B-EXPLICIT-DENY",
+      "new_operation_id": "3f8184f0-4906-5866-ab02-679dd972d8ac",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "K-SERVICE",
+      "new_operation_id": "c53dcc38-d7de-5b60-b323-f661e790afbf",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "FOREIGN-PRODUCT-C2",
+      "new_operation_id": "aa835772-ddcb-5ef0-bc8e-9f0f699c6c1d",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "FOREIGN-PRODUCT-O2",
+      "new_operation_id": "26abfb57-1730-5e16-8e11-84bb55177cd5",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "FOREIGN-VARIANT",
+      "new_operation_id": "41bf8599-0ed2-5108-9203-d40936fa0575",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "FOREIGN-CONTEXT-C2",
+      "new_operation_id": "359e71ad-3b06-5945-bcc6-92786244fa35",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "FOREIGN-OVERRIDE-C1-B2",
+      "new_operation_id": "d83787e8-19ec-5fa3-9631-0996684d6586",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "FOREIGN-RELEASE-TARGET",
+      "new_operation_id": "7578bc80-9b34-575f-9d5e-1c7908ab22d5",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 2,
+      "instance_id": "WRONG-OWNER",
+      "new_operation_id": "2c52694d-f68d-54b4-9f00-fc5956cc1167",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 2,
+      "instance_id": "MALFORMED-DOMAIN-ID",
+      "new_operation_id": "4227801a-de73-548e-9e92-a9a116c50582",
+      "purpose": "Reserved correlation for the frozen malformed-boundary attempt. A malformed operation ID is sent as malformed wire data, not replaced by this valid UUID; no recorded-identity/deduplication claim.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G13_CONCRETE_WIRE_BINDING"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 2,
+      "instance_id": "MALFORMED-OPERATION-ID",
+      "new_operation_id": "3ddd69f6-76e8-527d-ab87-d6f795a5b999",
+      "purpose": "Reserved correlation for the frozen malformed-boundary attempt. A malformed operation ID is sent as malformed wire data, not replaced by this valid UUID; no recorded-identity/deduplication claim.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G13_CONCRETE_WIRE_BINDING"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 2,
+      "instance_id": "UNKNOWN-CONTEXT",
+      "new_operation_id": "2dff9e5c-16e8-58e0-9771-1cfe173e37e0",
+      "purpose": "Reserved correlation for the frozen malformed-boundary attempt. A malformed operation ID is sent as malformed wire data, not replaced by this valid UUID; no recorded-identity/deduplication claim.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G13_CONCRETE_WIRE_BINDING"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 2,
+      "instance_id": "UNKNOWN-UNIT",
+      "new_operation_id": "4bc14020-48b4-58e8-aa2e-67f5c862e127",
+      "purpose": "Reserved correlation for the frozen malformed-boundary attempt. A malformed operation ID is sent as malformed wire data, not replaced by this valid UUID; no recorded-identity/deduplication claim.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G13_CONCRETE_WIRE_BINDING"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 2,
+      "instance_id": "OVERSIZE-PAYLOAD",
+      "new_operation_id": "72f1f080-d36f-5e2c-b0f5-5bfebf199cc6",
+      "purpose": "Reserved correlation for the frozen malformed-boundary attempt. A malformed operation ID is sent as malformed wire data, not replaced by this valid UUID; no recorded-identity/deduplication claim.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G13_CONCRETE_WIRE_BINDING"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 2,
+      "instance_id": "INVALID-PAYLOAD",
+      "new_operation_id": "d37b8d62-e5a9-59e8-b69c-3237b072b0cb",
+      "purpose": "Reserved correlation for the frozen malformed-boundary attempt. A malformed operation ID is sent as malformed wire data, not replaced by this valid UUID; no recorded-identity/deduplication claim.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G13_CONCRETE_WIRE_BINDING"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 2,
+      "instance_id": "MISSING-RELEASE",
+      "new_operation_id": "5c27a59c-189f-55f5-bdca-f9f0edcff81b",
+      "purpose": "Omit required authentic package input at real public route; never replace by another valid release.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G01_PF-G13"
+    },
+    {
+      "variant_id": "V-STALE",
+      "original_step": 2,
+      "instance_id": "FRESH-OLD-BASE",
+      "new_operation_id": "e0e92ffc-808c-55e6-9869-3c2e4aa8a668",
+      "purpose": "Retains entire frozen stale matrix. Counterpart legitimate command/package must be publicly bound; no guessed extra grants or stale field added where absent.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PUBLIC_COUNTERPART_BINDING"
+    },
+    {
+      "variant_id": "V-STALE",
+      "original_step": 2,
+      "instance_id": "OLD-PERMISSION",
+      "new_operation_id": "b9b676a4-cae4-57c9-b315-1695255fdad7",
+      "purpose": "Retains entire frozen stale matrix. Counterpart legitimate command/package must be publicly bound; no guessed extra grants or stale field added where absent.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PUBLIC_COUNTERPART_BINDING"
+    },
+    {
+      "variant_id": "V-STALE",
+      "original_step": 2,
+      "instance_id": "OLD-APPROVAL",
+      "new_operation_id": "d07244e4-09c8-5e9a-b58e-204e67456c48",
+      "purpose": "Retains entire frozen stale matrix. Counterpart legitimate command/package must be publicly bound; no guessed extra grants or stale field added where absent.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PUBLIC_COUNTERPART_BINDING"
+    },
+    {
+      "variant_id": "V-STALE",
+      "original_step": 2,
+      "instance_id": "IMMUTABLE-HISTORY",
+      "new_operation_id": "6a0292a6-0190-5e08-9a19-b3e6ab91c3b2",
+      "purpose": "Retains entire frozen stale matrix. Counterpart legitimate command/package must be publicly bound; no guessed extra grants or stale field added where absent.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PUBLIC_COUNTERPART_BINDING"
+    },
+    {
+      "variant_id": "V-CURRENT-GRANT",
+      "original_step": 2,
+      "instance_id": "REVOKE-GRANTS/NEW-WORK",
+      "new_operation_id": "7e69778e-1379-5a84-9e95-29b750274d47",
+      "purpose": "Current authorization through authentic policy/account package; see S04 and S05 financial evidence, not client claims.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G03"
+    },
+    {
+      "variant_id": "V-CURRENT-GRANT",
+      "original_step": 2,
+      "instance_id": "DISABLE-M/NEW-WORK",
+      "new_operation_id": "41ec0bc8-5023-5439-82c9-a10d9916563e",
+      "purpose": "Current authorization through authentic policy/account package; see S04 and S05 financial evidence, not client claims.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G03"
+    },
+    {
+      "variant_id": "V-RACE",
+      "original_step": 2,
+      "instance_id": "DISTINCT-ID-FIRST",
+      "new_operation_id": "1df6f5b8-f075-5189-9b9c-b162cd671e8a",
+      "purpose": "Distinct first submissions targeting the same frozen context; barrier schedule, no sleeps/retry-until-green. Rejected step3 remains rejection.",
+      "wire_input_proposal": null,
+      "status": "PROPOSED_NOT_RUN"
+    },
+    {
+      "variant_id": "V-RACE",
+      "original_step": 2,
+      "instance_id": "DISTINCT-ID-SECOND",
+      "new_operation_id": "9695d04f-26e0-5ffc-83b8-07759751ceaf",
+      "purpose": "Distinct first submissions targeting the same frozen context; barrier schedule, no sleeps/retry-until-green. Rejected step3 remains rejection.",
+      "wire_input_proposal": null,
+      "status": "PROPOSED_NOT_RUN"
+    },
+    {
+      "variant_id": "V-RESTORE",
+      "original_step": 2,
+      "instance_id": "C1/POST-RESTORE-CURRENT-R6-120",
+      "new_operation_id": "a96e3371-17f6-5e34-bed0-9b05d4f2376e",
+      "purpose": "Separately identified new current-r6 120.00 override after supported coherent restore and authentic r6 activation if cut C1; frozen permitted-current-r6 semantics from S01. Never resend stale step3 as current.",
+      "wire_input_proposal": {
+        "price": "120.00",
+        "base_company_revision": "6"
+      },
+      "status": "BLOCKED_PF-G11"
+    },
+    {
+      "variant_id": "V-RESTORE",
+      "original_step": 2,
+      "instance_id": "C2/POST-RESTORE-CURRENT-R6-120",
+      "new_operation_id": "4c85eb04-24ef-55c8-a2dd-42d9fc905972",
+      "purpose": "Separately identified new current-r6 120.00 override after supported coherent restore and authentic r6 activation if cut C1; frozen permitted-current-r6 semantics from S01. Never resend stale step3 as current.",
+      "wire_input_proposal": {
+        "price": "120.00",
+        "base_company_revision": "6"
+      },
+      "status": "BLOCKED_PF-G11"
+    },
+    {
+      "variant_id": "V-RESTORE",
+      "original_step": 2,
+      "instance_id": "C3/POST-RESTORE-CURRENT-R6-120",
+      "new_operation_id": "dde5de71-7bed-5c20-905d-56a5868206c2",
+      "purpose": "Separately identified new current-r6 120.00 override after supported coherent restore and authentic r6 activation if cut C1; frozen permitted-current-r6 semantics from S01. Never resend stale step3 as current.",
+      "wire_input_proposal": {
+        "price": "120.00",
+        "base_company_revision": "6"
+      },
+      "status": "BLOCKED_PF-G11"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "NO-ADMISSION",
+      "new_operation_id": "91abaf87-ec34-50cd-91bf-b8b8f76969c0",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "RETIRED-DEVICE",
+      "new_operation_id": "1dc99757-04df-5446-964a-7f5eefbab686",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "DEVICE-ONLY",
+      "new_operation_id": "732a478a-5abf-5e3f-be59-ae208836f2df",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "MISSING-TOKEN",
+      "new_operation_id": "f7cc11c0-486f-5c0a-bb25-48aa4801b349",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "EXPIRED-TOKEN",
+      "new_operation_id": "4059467b-9375-58b3-bb0c-0cf5ddf98588",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "REVOKED-TOKEN",
+      "new_operation_id": "a4675d35-1640-5665-bf6b-9ad91078e243",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "DISABLED-ACCOUNT",
+      "new_operation_id": "1af3f72d-0f05-54aa-9ba7-708c1d5efe48",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "BODY-M-UNDER-B",
+      "new_operation_id": "2bea8f74-a2d7-5fe1-b98e-47d22cbbcd16",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "OTHER-BRANCH-A2",
+      "new_operation_id": "526e7248-e333-547a-879a-8944c8216ccf",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "OTHER-COMPANY-A-C2",
+      "new_operation_id": "cce6bb75-ca28-57a1-ba33-4cf8959c79b8",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "OTHER-ORGANIZATION-A-O2",
+      "new_operation_id": "3925fa13-33e7-5d54-b4ff-6728a107a298",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "H-CENTRAL-TOKEN",
+      "new_operation_id": "b4a5b635-786e-5c8b-8754-adebbd27a145",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "A-NO-PRICE-GRANT",
+      "new_operation_id": "9e35a48a-7d8d-52a9-a9c5-0b018c875eef",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "I-NO-PRICE-GRANT",
+      "new_operation_id": "45d0a4ec-cb0a-565d-8472-b2860c65af2e",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "B-EXPLICIT-DENY",
+      "new_operation_id": "ddb9a1c0-5df1-558a-a640-c35c15d6e1a8",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "K-SERVICE",
+      "new_operation_id": "e1ea9015-3d83-583b-a89c-2db367771ba7",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "FOREIGN-PRODUCT-C2",
+      "new_operation_id": "946f1395-5346-5859-aef8-8accf543c935",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "FOREIGN-PRODUCT-O2",
+      "new_operation_id": "6289c731-3f66-5e55-ab37-8d513e198306",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "FOREIGN-VARIANT",
+      "new_operation_id": "165a9507-c5c3-5fdd-a23b-38972ce2197b",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "FOREIGN-CONTEXT-C2",
+      "new_operation_id": "759308ac-c75a-5e39-a2f9-bd2e5ad90a67",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "FOREIGN-OVERRIDE-C1-B2",
+      "new_operation_id": "93b614d9-3207-54a4-9008-f5428b9b5699",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "FOREIGN-RELEASE-TARGET",
+      "new_operation_id": "e0390009-9fe3-54f1-80a5-ace9c8123d1f",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-DENIED",
+      "original_step": 3,
+      "instance_id": "WRONG-OWNER",
+      "new_operation_id": "6dc71a1f-346f-5f7a-bdd8-8f9870b509a2",
+      "purpose": "Fresh mutation for frozen negative subject/relationship; only actual carried relationship fields may change. Missing endpoint/related record stays BLOCKED, never invent a DTO field.",
+      "wire_input_proposal": null,
+      "status": "REQUIRES_PUBLIC_RELATED_ID_AND_AUTH_MATERIALIZATION"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 3,
+      "instance_id": "MALFORMED-DOMAIN-ID",
+      "new_operation_id": "2798acad-4439-57dd-bde2-ba3777e5846f",
+      "purpose": "Reserved correlation for the frozen malformed-boundary attempt. A malformed operation ID is sent as malformed wire data, not replaced by this valid UUID; no recorded-identity/deduplication claim.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G13_CONCRETE_WIRE_BINDING"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 3,
+      "instance_id": "MALFORMED-OPERATION-ID",
+      "new_operation_id": "514fb40b-aae2-5736-9640-f4a02213bc2c",
+      "purpose": "Reserved correlation for the frozen malformed-boundary attempt. A malformed operation ID is sent as malformed wire data, not replaced by this valid UUID; no recorded-identity/deduplication claim.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G13_CONCRETE_WIRE_BINDING"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 3,
+      "instance_id": "UNKNOWN-CONTEXT",
+      "new_operation_id": "7781195d-152f-5306-9119-14f3079eb706",
+      "purpose": "Reserved correlation for the frozen malformed-boundary attempt. A malformed operation ID is sent as malformed wire data, not replaced by this valid UUID; no recorded-identity/deduplication claim.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G13_CONCRETE_WIRE_BINDING"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 3,
+      "instance_id": "UNKNOWN-UNIT",
+      "new_operation_id": "a2151813-8465-5ecb-9a83-cf8b9bac2231",
+      "purpose": "Reserved correlation for the frozen malformed-boundary attempt. A malformed operation ID is sent as malformed wire data, not replaced by this valid UUID; no recorded-identity/deduplication claim.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G13_CONCRETE_WIRE_BINDING"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 3,
+      "instance_id": "OVERSIZE-PAYLOAD",
+      "new_operation_id": "3156fb1e-1027-5a69-a0d4-bc997654644d",
+      "purpose": "Reserved correlation for the frozen malformed-boundary attempt. A malformed operation ID is sent as malformed wire data, not replaced by this valid UUID; no recorded-identity/deduplication claim.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G13_CONCRETE_WIRE_BINDING"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 3,
+      "instance_id": "INVALID-PAYLOAD",
+      "new_operation_id": "02b24d7a-6bf2-5897-9cab-22b8d01068ee",
+      "purpose": "Reserved correlation for the frozen malformed-boundary attempt. A malformed operation ID is sent as malformed wire data, not replaced by this valid UUID; no recorded-identity/deduplication claim.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G13_CONCRETE_WIRE_BINDING"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 3,
+      "instance_id": "PRICE-NEGATIVE",
+      "new_operation_id": "64de3ac7-4dfc-5b99-b0db-977b6f1bf9dd",
+      "purpose": "Frozen boundary; price precision/overflow must be sent to actual public decoder, not counted from constructor-only failure. Missing nullable price means OMIT field, not null/inheritance.",
+      "wire_input_proposal": {
+        "raw_semantic_value": "-0.01"
+      },
+      "status": "REQUIRES_PUBLIC_WIRE_AUDIT"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 3,
+      "instance_id": "PRICE-USD",
+      "new_operation_id": "952cd65b-7239-5692-bf9d-a7dc377011ab",
+      "purpose": "Frozen boundary; price precision/overflow must be sent to actual public decoder, not counted from constructor-only failure. Missing nullable price means OMIT field, not null/inheritance.",
+      "wire_input_proposal": {
+        "raw_semantic_value": "120.00 USD"
+      },
+      "status": "REQUIRES_PUBLIC_WIRE_AUDIT"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 3,
+      "instance_id": "SIGNED64-MINOR-OVERFLOW",
+      "new_operation_id": "3fde790c-b965-569a-a848-f63f7b011dcc",
+      "purpose": "Frozen boundary; price precision/overflow must be sent to actual public decoder, not counted from constructor-only failure. Missing nullable price means OMIT field, not null/inheritance.",
+      "wire_input_proposal": {
+        "raw_semantic_value": "92233720368547758.08 EGP"
+      },
+      "status": "REQUIRES_PUBLIC_WIRE_AUDIT"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 3,
+      "instance_id": "PRICE-PRECISION-9",
+      "new_operation_id": "eed2103d-78a4-5253-9dc1-684e69f2258c",
+      "purpose": "Frozen boundary; price precision/overflow must be sent to actual public decoder, not counted from constructor-only failure. Missing nullable price means OMIT field, not null/inheritance.",
+      "wire_input_proposal": {
+        "raw_semantic_value": "120.000000001"
+      },
+      "status": "REQUIRES_PUBLIC_WIRE_AUDIT"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 3,
+      "instance_id": "MISSING-PRICE",
+      "new_operation_id": "0b1a1813-ebd8-5c49-811d-b0b4c8fe9a03",
+      "purpose": "Frozen boundary; price precision/overflow must be sent to actual public decoder, not counted from constructor-only failure. Missing nullable price means OMIT field, not null/inheritance.",
+      "wire_input_proposal": {
+        "raw_semantic_value": null
+      },
+      "status": "REQUIRES_PUBLIC_WIRE_AUDIT"
+    },
+    {
+      "variant_id": "V-BOUNDARY",
+      "original_step": 3,
+      "instance_id": "MISSING-BASE-REVISION",
+      "new_operation_id": "b6f62aca-a836-5106-960c-1658cf4f4de8",
+      "purpose": "Frozen boundary; price precision/overflow must be sent to actual public decoder, not counted from constructor-only failure. Missing nullable price means OMIT field, not null/inheritance.",
+      "wire_input_proposal": {
+        "raw_semantic_value": null
+      },
+      "status": "REQUIRES_PUBLIC_WIRE_AUDIT"
+    },
+    {
+      "variant_id": "V-STALE",
+      "original_step": 3,
+      "instance_id": "FRESH-OLD-BASE",
+      "new_operation_id": "e847a4dc-ec05-52bf-b533-df4dad97ab1b",
+      "purpose": "Retains entire frozen stale matrix. Counterpart legitimate command/package must be publicly bound; no guessed extra grants or stale field added where absent.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PUBLIC_COUNTERPART_BINDING"
+    },
+    {
+      "variant_id": "V-STALE",
+      "original_step": 3,
+      "instance_id": "OLD-PERMISSION",
+      "new_operation_id": "319e7eb2-a56a-564a-9f95-02d0af95c588",
+      "purpose": "Retains entire frozen stale matrix. Counterpart legitimate command/package must be publicly bound; no guessed extra grants or stale field added where absent.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PUBLIC_COUNTERPART_BINDING"
+    },
+    {
+      "variant_id": "V-STALE",
+      "original_step": 3,
+      "instance_id": "OLD-APPROVAL",
+      "new_operation_id": "75b5bbf5-4716-5e7c-ab74-36cf0efc82d0",
+      "purpose": "Retains entire frozen stale matrix. Counterpart legitimate command/package must be publicly bound; no guessed extra grants or stale field added where absent.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PUBLIC_COUNTERPART_BINDING"
+    },
+    {
+      "variant_id": "V-STALE",
+      "original_step": 3,
+      "instance_id": "IMMUTABLE-HISTORY",
+      "new_operation_id": "6619d937-e55a-5ec6-bdf1-d95f30b5ef23",
+      "purpose": "Retains entire frozen stale matrix. Counterpart legitimate command/package must be publicly bound; no guessed extra grants or stale field added where absent.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PUBLIC_COUNTERPART_BINDING"
+    },
+    {
+      "variant_id": "V-CURRENT-GRANT",
+      "original_step": 3,
+      "instance_id": "REVOKE-GRANTS/NEW-WORK",
+      "new_operation_id": "f239e943-89ca-5934-b96e-9a323c7c405c",
+      "purpose": "Current authorization through authentic policy/account package; see S04 and S05 financial evidence, not client claims.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G03"
+    },
+    {
+      "variant_id": "V-CURRENT-GRANT",
+      "original_step": 3,
+      "instance_id": "DISABLE-M/NEW-WORK",
+      "new_operation_id": "4ace57ae-5627-5dd2-8408-a67cff90763c",
+      "purpose": "Current authorization through authentic policy/account package; see S04 and S05 financial evidence, not client claims.",
+      "wire_input_proposal": null,
+      "status": "BLOCKED_PF-G03"
+    },
+    {
+      "variant_id": "V-RACE",
+      "original_step": 3,
+      "instance_id": "DISTINCT-ID-FIRST",
+      "new_operation_id": "8cc11ba2-0999-5d5b-b1d8-31967544b128",
+      "purpose": "Distinct first submissions targeting the same frozen context; barrier schedule, no sleeps/retry-until-green. Rejected step3 remains rejection.",
+      "wire_input_proposal": null,
+      "status": "PROPOSED_NOT_RUN"
+    },
+    {
+      "variant_id": "V-RACE",
+      "original_step": 3,
+      "instance_id": "DISTINCT-ID-SECOND",
+      "new_operation_id": "97303230-8c4c-50d5-9eb3-82a1e728ddbb",
+      "purpose": "Distinct first submissions targeting the same frozen context; barrier schedule, no sleeps/retry-until-green. Rejected step3 remains rejection.",
+      "wire_input_proposal": null,
+      "status": "PROPOSED_NOT_RUN"
+    },
+    {
+      "variant_id": "V-RESTORE",
+      "original_step": 3,
+      "instance_id": "C1/POST-RESTORE-CURRENT-R6-120",
+      "new_operation_id": "9b21d9dd-63a4-5cb5-8e97-883210fdcc5c",
+      "purpose": "Separately identified new current-r6 120.00 override after supported coherent restore and authentic r6 activation if cut C1; frozen permitted-current-r6 semantics from S01. Never resend stale step3 as current.",
+      "wire_input_proposal": {
+        "price": "120.00",
+        "base_company_revision": "6"
+      },
+      "status": "BLOCKED_PF-G11"
+    },
+    {
+      "variant_id": "V-RESTORE",
+      "original_step": 3,
+      "instance_id": "C2/POST-RESTORE-CURRENT-R6-120",
+      "new_operation_id": "9652fbd7-87d2-561d-9163-710df3bf2485",
+      "purpose": "Separately identified new current-r6 120.00 override after supported coherent restore and authentic r6 activation if cut C1; frozen permitted-current-r6 semantics from S01. Never resend stale step3 as current.",
+      "wire_input_proposal": {
+        "price": "120.00",
+        "base_company_revision": "6"
+      },
+      "status": "BLOCKED_PF-G11"
+    },
+    {
+      "variant_id": "V-RESTORE",
+      "original_step": 3,
+      "instance_id": "C3/POST-RESTORE-CURRENT-R6-120",
+      "new_operation_id": "3d842987-7ce2-5db5-b7c5-4c58115f297c",
+      "purpose": "Separately identified new current-r6 120.00 override after supported coherent restore and authentic r6 activation if cut C1; frozen permitted-current-r6 semantics from S01. Never resend stale step3 as current.",
+      "wire_input_proposal": {
+        "price": "120.00",
+        "base_company_revision": "6"
+      },
+      "status": "BLOCKED_PF-G11"
+    }
+  ],
+  "same_id_only": {
+    "V-VALID": "Original unchanged operation IDs and actions.",
+    "V-DUPLICATE": "Same original ID/body/actor, two transport IDs then actual restart retry; transport IDs not yet bound to a real transport.",
+    "V-MISMATCH": "Original ID, exact altered price120.01 or exact DIFFERENT-SEMANTIC-VALUE release151.00; actor B separate reset; subsequent correct original recovery.",
+    "V-LOST-REQUEST": "Original ID/body/actor saved before send; no new operation on retry.",
+    "V-PRE-COMMIT": "Original target IDs at each real prearmed write/commit point; meaningful boundary census BLOCKED.",
+    "V-POST-COMMIT": "Original target IDs, real durable cut then lost response/process kill; actual rejection only for step3.",
+    "V-CANCEL-UI": "Original target IDs at each of BEFORE-SEND/AFTER-SEND/AFTER-COMMIT x BACK/CANCEL-WAIT/LOGOUT/SWITCH-USER/ROTATE/RESIZE/LOCK/BACKGROUND/TERMINATE-REOPEN. Real workflow missing.",
+    "V-LAN-PARTITION": "Original target IDs on one partitioned real client with second healthy admitted client; no loopback substitute.",
+    "V-RACE": "Same-ID race retains original ID; step1/r6 race uses original step1 and step2 IDs in separately reset barrier schedules."
+  },
+  "protected_read_instances": {
+    "wire_operation_id": null,
+    "scope": "Every relevant protected read, including A step4 and Q lookup; apply complete denial relationships/current-grant/UI-cache matrix. Query context quantities0,-1,1.1EA and generic precision7 only where actual contract carries applicable quantity. Do not add quantity to ChangeBranchPrice."
+  },
+  "unbound_obligations_not_dropped": [
+    "Real transport request IDs, process supervisor/fault cut IDs and complete package atomic children",
+    "Unknown/malformed related-context/unit wire slots and exact public byte bounds",
+    "Authentic counterpart packages for stale and grant-change paths",
+    "Supported backup/restore child boundaries, actual platform-role schedules",
+    "All supplement mutators/compound children also inherit the authoritative matrix; complete expansion remains a separate audit/freeze gate"
+  ],
+  "new_id_count": 133,
+  "whole_case_or_variant_passes": 0
+}

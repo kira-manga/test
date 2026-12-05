@@ -128,9 +128,15 @@ class IosAppHost private constructor(
                 reports = if (dependencies.branchReportFiles === UnavailableLocalBranchReportFiles)
                     IosLocalBranchReportFiles(if (dependencies.compositionMode == LocalSetupCompositionMode.TRAINING)
                         IosLocalBranchReportStorageV1.TRAINING else IosLocalBranchReportStorageV1.LIVE) else null
+                val routeCheckpointStore = if (
+                    dependencies.compositionMode == LocalSetupCompositionMode.LIVE &&
+                    dependencies.routeCheckpointStore === NoOpPrivateRouteCheckpointStore
+                ) IosPrivateRouteCheckpointStore() else dependencies.routeCheckpointStore
                 Composition(UkkeraRuntime(dependencies.copy(
                     documentFiles = documents ?: dependencies.documentFiles,
                     branchReportFiles = reports ?: dependencies.branchReportFiles,
+                    routeCheckpointStore = routeCheckpointStore,
+                    mediaLoader = dependencies.mediaLoader,
                 )), documents, reports)
             } catch (failure: Throwable) {
                 val cleanup = LocalSessionCleanup()

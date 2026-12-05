@@ -1,0 +1,71 @@
+{
+  "run": 42712033236,
+  "attempt": 1,
+  "auxiliary_revision": "a3b28e0c85119e677a8d04b08bbc2909761f4961",
+  "pair": {
+    "source_revision": "c4c292bbd919eeae09f7ac4b209134fba69039f9",
+    "runtime_tests_source_revision": "6bec2af6eef6b6279948e6616f5e40e01a44e372",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "b4d8a6aaf4b5fe656cdd130c8a55029c00f456de691eed57d7e4ed80a3c57970",
+      "bytes": 34202286
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "41c1cb6edf03bea4aa228e87ba5b4872c3fa88fd083ac344a21c086b3f12c9b3",
+      "bytes": 5194244
+    }
+  },
+  "segment": {
+    "fixture": "E3-004-NATIVE-ORIGINAL-ACK-V4-C1",
+    "selectedSegment": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT",
+    "status": "FAILED",
+    "runtime": "INSTRUMENTATION_FAILED",
+    "keyProtectionRequested": "OS_ISOLATED",
+    "syntheticOnly": true,
+    "failure": {
+      "type": "java.lang.IllegalStateException",
+      "message": "Actual original installation did not settle"
+    },
+    "unbound": [],
+    "events": [
+      "NATIVE_SETUP_STARTED",
+      "ACTUAL_OWNED_CLOSE_CONFIRMED_NOT_BUSINESS_SERVICE_STOP"
+    ],
+    "native_context_refusals": [],
+    "raw_evidence_sha256": "6dd2f898683568686624002f7ac2bb18d42d3a30ecf89a41b29c2f51d4ae8263"
+  },
+  "tests": 1,
+  "failures": 1,
+  "originating_failure": "STATE_UNCERTAIN at AndroidSelfOwnedDatabaseNamespace.checkNames:341 (exact database filename census)",
+  "pinned_dependency": {
+    "coordinate": "androidx.room3:room3-runtime-android:3.0.3",
+    "aar_sha256": "5771ff62b70e3de1826ff12eee2c31e9d773b59d7b8464ad8d506048f0bbb31b",
+    "classes_jar_sha256": "8ad4d7f0a689efcbaf28802de3e667b8e511b112ec4e68eda659f633a4423e6b",
+    "observed_bytecode": [
+      "BaseRoomConnectionManager.openLocked passes resolved database filename to ExclusiveMutex with filesystem locking enabled during initialization",
+      "ExclusiveMutex.Companion.getFileLock constructs concurrent.FileLock with that filename",
+      "FileLock constructor appends .lck; lock uses FileOutputStream; unlock closes the channel without deleting the empty file"
+    ]
+  },
+  "correction": "Recognize only exact master.db.lck as Room coordination metadata, enforce existing regular-file, private-mode, uid, single-link, device checks plus zero length. All other unknown entries still refuse. Native namespace lease/history authority unchanged.",
+  "successor": "PENDING",
+  "retained_sha256": {
+    "test-signature.txt": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006",
+    "abi.txt": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62",
+    "failure.txt": "d4ac7b9803983237a1f34fb3f85b6c9835187f3d8042311c7004f3274bbc709f",
+    "test-package.txt": "e5a1bb88112a21ce5cf284ba43d12e7731959441cba4b3268e2f1856c4e9861c",
+    "provenance.json": "4d9c2a0eaf9a2fda9df877410b297befe0020603d51b601523c1672a6955463e",
+    "input-apk-sha256.txt": "a799a25e89e57edb390003b77065ecaa2cc3efa3c9ed5944e4cb9ae469ab0a99",
+    "api-level.txt": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5",
+    "selected-segment.json": "7ac405df4846ad0aa4b6925bee45b1feca682186fbde45994af96fdcff490755",
+    "original-ack.txt": "7a6688d5fc1084bfbc9da6b9b877deae124ca637e9da7150f8a27ac343792eae",
+    "evidence-adb-context.txt": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb",
+    "crash-log.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app-package.txt": "c1187b6a6e14ae83840d68f24593d947ed5fa232b3e2c1ef35d76fa8d1b0c386",
+    "native-owner-log.txt": "e8ec45d08bd0e76ecbdbc0491a289f4cbf802bb778b08693e3e462765ad39520",
+    "app-signature.txt": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1"
+  }
+}

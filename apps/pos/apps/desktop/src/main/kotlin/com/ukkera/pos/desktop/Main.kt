@@ -10,6 +10,8 @@ import com.ukkera.pos.app.setup.LocalEntryScreen
 import com.ukkera.pos.app.setup.LocalSetupConnectionPhase
 import com.ukkera.pos.app.setup.LocalSetupConnectionScreen
 import com.ukkera.pos.app.setup.LocalSetupScreen
+import com.ukkera.pos.app.setup.LocalSetupModeSelectionScreen
+import com.ukkera.pos.security.LocalTrainingCompositionSlot
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.dp
@@ -56,7 +58,7 @@ fun main(args: Array<String>) {
     runUkkeraDesktop(composition?.let { dependencies.copy(branchGateway = it.localClient) } ?: dependencies, args, composition)
 }
 
-private enum class DesktopEntryRoute { CHOICE, SETUP, MASTER, EMPLOYEE }
+private enum class DesktopEntryRoute { CHOICE, SETUP, MASTER_MODE, MASTER, EMPLOYEE }
 
 /**
  * Typed launcher for the actual root-composed client. Never opens/stops a master or invents a
@@ -71,6 +73,7 @@ internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>
     val presentation by runtime.presentation.collectAsState()
     val scope = rememberCoroutineScope()
     var route by remember { mutableStateOf(DesktopEntryRoute.CHOICE) }
+    var trainingSlot by remember { mutableStateOf<LocalTrainingCompositionSlot?>(null) }
     var closing by remember { mutableStateOf(false) }
     var masterRuntime by remember { mutableStateOf<com.ukkera.pos.app.UkkeraRuntime?>(null) }
     val exit: () -> Unit = {
@@ -96,8 +99,14 @@ internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>
         composition?.requestRetirement()
         host.close()
     } }
+    val arabic = presentation.language == AppLanguage.ARABIC
+    val title = if (arabic) "Ukkera POS · تحقق محلي" else "Ukkera POS · Local qualification"
+    val trainingTitle = trainingSlot?.takeIf { route == DesktopEntryRoute.MASTER }?.let { slot ->
+        val number = slot.ordinal + 1
+        if (arabic) " · تدريب اصطناعي $number" else " · Synthetic training $number"
+    }.orEmpty()
     Window(
-        title = if (presentation.language == AppLanguage.ARABIC) "Ukkera POS · تحقق محلي" else "Ukkera POS · Local qualification",
+        title = title + trainingTitle,
         state = rememberWindowState(width = 1320.dp, height = 860.dp),
         onCloseRequest = {
             val activeRuntime = masterRuntime ?: runtime
@@ -114,13 +123,17 @@ internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>
         when (route) {
             DesktopEntryRoute.CHOICE -> LocalEntryScreen(language, changeLanguage,
                 onSetup = { route = DesktopEntryRoute.SETUP }, onEmployee = { route = DesktopEntryRoute.EMPLOYEE },
-                onMasterService = composition?.let { { route = DesktopEntryRoute.MASTER } })
-            DesktopEntryRoute.MASTER -> DesktopMasterConsole(composition!!, language, changeLanguage, window,
-                onRuntime = { masterRuntime = it }, onBack = { route = DesktopEntryRoute.CHOICE })
+                onMasterService = composition?.let { { route = DesktopEntryRoute.MASTER_MODE } })
+            DesktopEntryRoute.MASTER_MODE -> LocalSetupModeSelectionScreen(language, changeLanguage,
+                onLive = { trainingSlot = null; route = DesktopEntryRoute.MASTER },
+                onTraining = { slot -> trainingSlot = slot; route = DesktopEntryRoute.MASTER },
+                onBack = { route = DesktopEntryRoute.CHOICE })
+            DesktopEntryRoute.MASTER -> DesktopMasterConsole(composition!!, language, changeLanguage, window, trainingSlot,
+                onRuntime = { masterRuntime = it }, onBack = { route = DesktopEntryRoute.MASTER_MODE })
             DesktopEntryRoute.SETUP -> if (composition == null) {
                 // Unpackaged/unsigned process: no native custody exists, never a demonstration fallback.
                 LocalSetupConnectionScreen(LocalSetupConnectionPhase.UNAVAILABLE, language, changeLanguage,
-                    onRetry = {}, onBack = { route = DesktopEntryRoute.CHOICE })
+                    onRetry = null, onBack = { route = DesktopEntryRoute.CHOICE })
             } else {
                 LocalSetupScreen(remember(composition) { composition.setup() }, language, changeLanguage,
                     onBack = { route = DesktopEntryRoute.CHOICE })

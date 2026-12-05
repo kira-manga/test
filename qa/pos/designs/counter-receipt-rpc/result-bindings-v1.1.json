@@ -1,0 +1,136 @@
+{
+  "design": "counter-receipt-rpc",
+  "version": "v1.1-supplement",
+  "baseVersion": "v1",
+  "status": "FROZEN_NOT_RUN",
+  "publicSource": {
+    "path": "qa/pos/contracts/LOCAL-RETAIL-CUSTOMER-RECEIPT-RESULT-CODES.md",
+    "section": "Counter receipt — public result-code binding; bullets1–3 and final paragraph",
+    "sha256": "151f77787caf922b69ac5551958d78a07889ba5188727681d4b87e2946a2c87f"
+  },
+  "binding": {
+    "commandResultVersion": "1",
+    "applicationForms": [
+      "single-portion v1",
+      "multi-portion v2"
+    ],
+    "Applied": {
+      "committed": true,
+      "code": "committed",
+      "payload": "documented matching Applied"
+    },
+    "durableOrdinaryRefusal": {
+      "committed": false,
+      "code": "sales.customer_receipt.refused",
+      "payload": "documented matching Refused"
+    }
+  },
+  "primaryExistingCase": "CRRPC-V1-019",
+  "existingAppliedCases": [
+    "CRRPC-V1-015",
+    "CRRPC-V1-016",
+    "CRRPC-V1-020",
+    "CRRPC-V1-021",
+    "CRRPC-V1-022",
+    "CRRPC-V1-023",
+    "CRRPC-V1-024",
+    "CRRPC-V1-025",
+    "CRRPC-V1-026",
+    "CRRPC-V1-027",
+    "CRRPC-V1-028",
+    "CRRPC-V1-031",
+    "CRRPC-V1-032"
+  ],
+  "existingDurableOrdinaryRefusalCases": [
+    "CRRPC-V1-017",
+    "CRRPC-V1-018",
+    "CRRPC-V1-021",
+    "CRRPC-V1-025",
+    "CRRPC-V1-026"
+  ],
+  "applicability": "Bind only recorded Applied/ordinary Refused envelopes already asserted by these unchanged cases. No coercion of transport, permission, cancellation, unknown-outcome, pre-dispatch or operation-identity failures.",
+  "vectors": [
+    {
+      "id": "CRRPC-BIND-V1.1-001",
+      "committed": true,
+      "code": "committed",
+      "payload": "matching documented Applied",
+      "expected": "receipt recorded success, only when all existing identity/current-authority/durability requirements hold"
+    },
+    {
+      "id": "CRRPC-BIND-V1.1-002",
+      "committed": false,
+      "code": "sales.customer_receipt.refused",
+      "payload": "matching documented Refused",
+      "expected": "durable ordinary receipt refusal; no receipt or business effects under existing case oracle"
+    },
+    {
+      "id": "CRRPC-BIND-V1.1-003",
+      "committed": true,
+      "code": "COMMITTED",
+      "payload": "matching documented Applied",
+      "expected": "unavailable; exact code mismatch; never successful receipt or success ACK"
+    },
+    {
+      "id": "CRRPC-BIND-V1.1-004",
+      "committed": false,
+      "code": "committed",
+      "payload": "matching documented Applied",
+      "expected": "unavailable; committed flag/code mismatch; never successful receipt"
+    },
+    {
+      "id": "CRRPC-BIND-V1.1-005",
+      "committed": true,
+      "code": "sales.customer_receipt.refused",
+      "payload": "documented Refused",
+      "expected": "unavailable; committed flag/code mismatch; never successful receipt"
+    },
+    {
+      "id": "CRRPC-BIND-V1.1-006",
+      "committed": false,
+      "code": "sales.customer_receipt.refused",
+      "payload": "documented Applied",
+      "expected": "unavailable; recorded-refusal payload mismatch; never successful receipt"
+    },
+    {
+      "id": "CRRPC-BIND-V1.1-007",
+      "committed": true,
+      "code": "committed",
+      "payload": "missing or documented Refused",
+      "expected": "unavailable; missing/wrong Applied payload; never successful receipt"
+    },
+    {
+      "id": "CRRPC-BIND-V1.1-008",
+      "committed": true,
+      "code": "committed",
+      "payload": "Applied with mismatched original operation/actor, sale, new head revision, receivedAt, Cairo zone or recordedAt",
+      "expected": "unavailable; reject each mismatch independently; no success ACK/substituted event navigation"
+    },
+    {
+      "id": "CRRPC-BIND-V1.1-009",
+      "committed": "missing or flag/code alone",
+      "code": "missing or code/flag alone",
+      "payload": "missing/incomplete",
+      "expected": "unavailable; no receipt success or substituted durable ordinary refusal"
+    },
+    {
+      "id": "CRRPC-BIND-V1.1-010",
+      "response": "transport failure, permission denial, cancellation or unknown outcome",
+      "expected": "retain distinct existing failure/recovery semantics; never coerce to committed/Applied or durable ordinary Refused; preserve original identity as existing cases require"
+    }
+  ],
+  "unchangedRequirements": [
+    "current Master scope/employee/session/device/policy/collector authority",
+    "original operation/body/actor and recovery identity",
+    "exact observed UTC/Cairo versus Master commit time",
+    "immutable partial event/CAS/quantity/no-business-effect oracles",
+    "atomic durable event/head/result/audit/outbox and real initiating journal",
+    "Stage/Submit/recovery/ACK separation"
+  ],
+  "resolved": "exact positive/ordinary-refusal public envelope literals for CRRPC-V1-019 and applicable existing recorded-result assertions",
+  "stillUnresolved": [
+    "public byte accounting and reachable exact valid request/head byte edges for025–026",
+    "exact257-original unsupported producer refusal binding for026"
+  ],
+  "executionStatus": "NOT_RUN; native custody, production persistence/admitted RPC, upstream durability and device acceptance remain unverified"
+}

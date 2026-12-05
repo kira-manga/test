@@ -1,0 +1,69 @@
+{
+  "schema": "public-requirement-input-manifest-v1",
+  "design": "food-advisory-route-independent",
+  "version": 1,
+  "executionStatus": "NOT_RUN",
+  "inputs": [
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-FOOD-KITCHEN-AVAILABILITY.md",
+      "bytes": 1028,
+      "sha256": "79fb3fa01842cfe4b7b69dd55df0d3a3d560606975337db5012d6966c59d424a"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "bytes": 47570,
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "bytes": 27227,
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b"
+    },
+    {
+      "path": "qa/pos/freezes/food-pre-save-preview-v1/README.md",
+      "bytes": 2776,
+      "sha256": "9edc7e3f4eaa1f4ce9c3c728ef4340646929630d6b678dc6ec38da8612108535"
+    },
+    {
+      "path": "qa/pos/freezes/food-pre-save-preview-v1/supplement-scope.md",
+      "bytes": 1711,
+      "sha256": "8ca9859650d78c093b11db9465561c9d2d1c41d825e6b2696efb5fbe436b2db3"
+    },
+    {
+      "path": "qa/pos/freezes/food-pre-save-preview-v1/cases.md",
+      "bytes": 16559,
+      "sha256": "981cf6e09d058aa706e46a763024076590da846c9bd604cd38ddda9f84dca75c"
+    },
+    {
+      "path": "qa/pos/freezes/food-pre-save-preview-v1/fixtures.json",
+      "bytes": 20098,
+      "sha256": "72f247829dfb4b822020e898f6db32e4f0ef0d5af929aaf121bfb64d551d38d5"
+    }
+  ],
+  "publicContract": {
+    "path": "public-contract.md",
+    "bytes": 6817,
+    "sha256": "2f876ad1c8230ac7349591a034661f17a976796f9a61cd6a77e8e22d107b0379"
+  },
+  "interpretation": "Public requirement byte provenance only. No application source, execution output or public identity/coordination attribution."
+}

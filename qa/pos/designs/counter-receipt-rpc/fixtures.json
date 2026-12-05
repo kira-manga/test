@@ -1,0 +1,648 @@
+{
+  "designVersion": "counter-receipt-rpc-v1",
+  "status": "FROZEN_NOT_RUN",
+  "dataClassification": "synthetic qualification data only; no credentials or live accounts",
+  "purpose": "Independent planned facts and arithmetic, not an executed fixture/database or proof of physical handover.",
+  "ids": {
+    "organization": "10000000-0000-4000-8000-000000000001",
+    "otherOrganization": "10000000-0000-4000-8000-000000000002",
+    "retailCompany": "20000000-0000-4000-8000-000000000001",
+    "otherCompany": "20000000-0000-4000-8000-000000000002",
+    "branch": "30000000-0000-4000-8000-000000000001",
+    "otherBranch": "30000000-0000-4000-8000-000000000002",
+    "sale": "40000000-0000-4000-8000-000000000001",
+    "otherSale": "40000000-0000-4000-8000-000000000002",
+    "OWNER": "50000000-0000-4000-8000-000000000001",
+    "OTHER": "50000000-0000-4000-8000-000000000002",
+    "ANY_OWNER": "50000000-0000-4000-8000-000000000003",
+    "LOOKUP": "50000000-0000-4000-8000-000000000004",
+    "NO_GRANT": "50000000-0000-4000-8000-000000000005",
+    "BOTH": "50000000-0000-4000-8000-000000000006",
+    "ITEM": "60000000-0000-4000-8000-000000000001",
+    "KG": "60000000-0000-4000-8000-000000000002",
+    "E1": "70000000-0000-4000-8000-000000000001",
+    "E2": "70000000-0000-4000-8000-000000000002",
+    "E3": "70000000-0000-4000-8000-000000000003",
+    "E1_RIVAL": "70000000-0000-4000-8000-000000000004",
+    "UNKNOWN_OPERATION": "70000000-0000-4000-8000-000000000063",
+    "MASTER_DEVICE": "80000000-0000-4000-8000-000000000001",
+    "CLIENT_DEVICE": "80000000-0000-4000-8000-000000000002",
+    "NEW_CLIENT_DEVICE": "80000000-0000-4000-8000-000000000003",
+    "OWNER_SESSION": "90000000-0000-4000-8000-000000000001",
+    "CASH_SESSION": "a0000000-0000-4000-8000-000000000001",
+    "FINALIZE_OPERATION": "70000001-0000-4000-8000-000000000001"
+  },
+  "baseSale": {
+    "preparation": "Create a genuine normalized same-branch paid RETAIL original with original collector OWNER through separately authorized actual production preparation. Set confirmed Africa/Cairo. Do not inject fake successful Finalize or execute Finalize/payment bodies through CUSTOMER_RECEIPTS. Reset independently for each case unless sequential E1/E2/E3 is explicit.",
+    "saleId": "40000000-0000-4000-8000-000000000001",
+    "organizationId": "10000000-0000-4000-8000-000000000001",
+    "companyId": "20000000-0000-4000-8000-000000000001",
+    "branchId": "30000000-0000-4000-8000-000000000001",
+    "originalCollector": "50000000-0000-4000-8000-000000000001",
+    "currentOrderOwnerAfterExplicitLaterHandoff": "50000000-0000-4000-8000-000000000002",
+    "paidFinalizeOperation": "70000001-0000-4000-8000-000000000001",
+    "paidFinalizeAt": "2026-11-01T20:00:00Z",
+    "receiptTimeZoneId": "Africa/Cairo",
+    "producerHead": "authoritatively proved absent",
+    "originalPortions": [
+      {
+        "portionId": "60000000-0000-4000-8000-000000000001",
+        "unit": "ITEM",
+        "quantityScale": 0,
+        "soldQuantity": "5",
+        "originalUnitPriceMinor": "10000",
+        "originalIssuedUnitCostMinor": "4000"
+      },
+      {
+        "portionId": "60000000-0000-4000-8000-000000000002",
+        "unit": "KG",
+        "quantityScale": 3,
+        "soldQuantity": "1.250",
+        "originalUnitPriceMinorPerBaseUnit": "20000",
+        "originalIssuedUnitCostMinorPerBaseUnit": "10000"
+      }
+    ],
+    "moneyProfile": "EGP, no tax/discount/charge for this synthetic baseline; exact original production allocations retained."
+  },
+  "businessBaseline": {
+    "snapshotAt": "after authentic paid Finalize, before receipt observation",
+    "saleGrossMinor": "75000",
+    "salePaidMinor": "75000",
+    "saleIssuedCostMinor": "32500",
+    "currency": "EGP",
+    "stock": [
+      {
+        "portionId": "60000000-0000-4000-8000-000000000001",
+        "onHand": "95",
+        "reserved": "0",
+        "unit": "ITEM",
+        "valueMinor": "380000"
+      },
+      {
+        "portionId": "60000000-0000-4000-8000-000000000002",
+        "onHand": "8.750",
+        "reserved": "0.000",
+        "unit": "KG",
+        "valueMinor": "87500"
+      }
+    ],
+    "cash": {
+      "cashSessionId": "a0000000-0000-4000-8000-000000000001",
+      "custodian": "50000000-0000-4000-8000-000000000001",
+      "openingMinor": "100000",
+      "netOriginalSaleReceiptMinor": "75000",
+      "expectedPhysicalMinor": "175000",
+      "refundPaidMinor": "0"
+    },
+    "entitlement": {
+      "ITEM": "5",
+      "KG": "1.250",
+      "refundableMinor": "75000",
+      "availableOriginalTenderMinor": "75000"
+    },
+    "acceptedReturns": 0,
+    "refundDueMinor": "0",
+    "kitchenTasks": 0,
+    "ingredientIssues": 0,
+    "invariant": "Receipt success/refusal changes none of these values, original sale/payment/stock/entitlement revisions or original snapshot bytes. Security/receipt audit/outbox facts are inspected separately.",
+    "independentArithmetic": [
+      "5*10000=50000; 1.250*20000=25000; gross=75000",
+      "5*4000=20000; 1.250*10000=12500; original issued cost=32500",
+      "95*4000=380000; 8.750*10000=87500; stock value=467500",
+      "100000+75000=175000 cash expected"
+    ]
+  },
+  "observations": {
+    "E1": {
+      "operationId": "70000000-0000-4000-8000-000000000001",
+      "actor": "50000000-0000-4000-8000-000000000001",
+      "command": "sales.customer-receipt.write",
+      "commandVersion": "1",
+      "payload": {
+        "saleId": "40000000-0000-4000-8000-000000000001",
+        "expectedHeadRevision": "0",
+        "receivedAt": "2026-11-01T20:30:00Z",
+        "receiptTimeZoneId": "Africa/Cairo",
+        "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+        "portions": [
+          {
+            "portionId": "60000000-0000-4000-8000-000000000001",
+            "quantity": {
+              "unit": "ITEM",
+              "scale": 0,
+              "value": "2"
+            }
+          },
+          {
+            "portionId": "60000000-0000-4000-8000-000000000002",
+            "quantity": {
+              "unit": "KG",
+              "scale": 3,
+              "value": "0.500"
+            }
+          }
+        ]
+      },
+      "note": "Declarative semantic request recipe only, not a prescribed executable wire object. The quantity unit/scale/value descriptor states independently frozen values; bind them to the assigned compatible quantity serialization without adding/changing command fields, rounding or schema/version changes. Actor belongs to trusted transport/session context, never to the business payload.",
+      "masterCommitAt": "2026-11-01T20:35:00Z",
+      "expectedNewHeadRevision": "1",
+      "expectedCumulative": {
+        "ITEM": "2",
+        "KG": "0.500"
+      },
+      "expectedRemaining": {
+        "ITEM": "3",
+        "KG": "0.750"
+      }
+    },
+    "E2": {
+      "operationId": "70000000-0000-4000-8000-000000000002",
+      "actor": "50000000-0000-4000-8000-000000000001",
+      "command": "sales.customer-receipt.write",
+      "commandVersion": "1",
+      "payload": {
+        "saleId": "40000000-0000-4000-8000-000000000001",
+        "expectedHeadRevision": "1",
+        "receivedAt": "2026-11-02T22:30:00Z",
+        "receiptTimeZoneId": "Africa/Cairo",
+        "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+        "portions": [
+          {
+            "portionId": "60000000-0000-4000-8000-000000000001",
+            "quantity": {
+              "unit": "ITEM",
+              "scale": 0,
+              "value": "1"
+            }
+          },
+          {
+            "portionId": "60000000-0000-4000-8000-000000000002",
+            "quantity": {
+              "unit": "KG",
+              "scale": 3,
+              "value": "0.250"
+            }
+          }
+        ]
+      },
+      "note": "Declarative semantic request recipe only, not a prescribed executable wire object. The quantity unit/scale/value descriptor states independently frozen values; bind them to the assigned compatible quantity serialization without adding/changing command fields, rounding or schema/version changes. Actor belongs to trusted transport/session context, never to the business payload.",
+      "masterCommitAt": "2026-11-03T00:05:00Z",
+      "expectedNewHeadRevision": "2",
+      "expectedCumulative": {
+        "ITEM": "3",
+        "KG": "0.750"
+      },
+      "expectedRemaining": {
+        "ITEM": "2",
+        "KG": "0.500"
+      },
+      "observedCairoDisplay": "2026-11-03 00:30:00 +02:00"
+    },
+    "E3": {
+      "operationId": "70000000-0000-4000-8000-000000000003",
+      "actor": "50000000-0000-4000-8000-000000000001",
+      "command": "sales.customer-receipt.write",
+      "commandVersion": "1",
+      "payload": {
+        "saleId": "40000000-0000-4000-8000-000000000001",
+        "expectedHeadRevision": "2",
+        "receivedAt": "2026-11-03T01:00:00Z",
+        "receiptTimeZoneId": "Africa/Cairo",
+        "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+        "portions": [
+          {
+            "portionId": "60000000-0000-4000-8000-000000000001",
+            "quantity": {
+              "unit": "ITEM",
+              "scale": 0,
+              "value": "2"
+            }
+          },
+          {
+            "portionId": "60000000-0000-4000-8000-000000000002",
+            "quantity": {
+              "unit": "KG",
+              "scale": 3,
+              "value": "0.500"
+            }
+          }
+        ]
+      },
+      "note": "Declarative semantic request recipe only, not a prescribed executable wire object. The quantity unit/scale/value descriptor states independently frozen values; bind them to the assigned compatible quantity serialization without adding/changing command fields, rounding or schema/version changes. Actor belongs to trusted transport/session context, never to the business payload.",
+      "masterCommitAt": "2026-11-03T01:05:00Z",
+      "expectedNewHeadRevision": "3",
+      "expectedCumulative": {
+        "ITEM": "5",
+        "KG": "1.250"
+      },
+      "expectedRemaining": {
+        "ITEM": "0",
+        "KG": "0.000"
+      }
+    },
+    "E1_RIVAL": {
+      "operationId": "70000000-0000-4000-8000-000000000004",
+      "actor": "50000000-0000-4000-8000-000000000001",
+      "command": "sales.customer-receipt.write",
+      "commandVersion": "1",
+      "payload": {
+        "saleId": "40000000-0000-4000-8000-000000000001",
+        "expectedHeadRevision": "0",
+        "receivedAt": "2026-11-01T20:30:00Z",
+        "receiptTimeZoneId": "Africa/Cairo",
+        "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+        "portions": [
+          {
+            "portionId": "60000000-0000-4000-8000-000000000001",
+            "quantity": {
+              "unit": "ITEM",
+              "scale": 0,
+              "value": "1"
+            }
+          },
+          {
+            "portionId": "60000000-0000-4000-8000-000000000002",
+            "quantity": {
+              "unit": "KG",
+              "scale": 3,
+              "value": "0.250"
+            }
+          }
+        ]
+      },
+      "note": "Declarative semantic request recipe only, not a prescribed executable wire object. The quantity unit/scale/value descriptor states independently frozen values; bind them to the assigned compatible quantity serialization without adding/changing command fields, rounding or schema/version changes. Actor belongs to trusted transport/session context, never to the business payload.",
+      "masterCommitAt": "2026-11-01T20:35:00Z",
+      "expectedIfSoleWinner": {
+        "revision": "1",
+        "ITEM": "1",
+        "KG": "0.250",
+        "eventCount": 1
+      }
+    },
+    "clockPreparation": "Deterministic Master clock where the real test environment exposes a qualified clock boundary; otherwise capture actual recordedAt and assert exact retained original value plus valid inclusive bounds. Do not manipulate production or use a clock jump to fake physical observation."
+  },
+  "selectorMatrix": {
+    "default": "RECORD",
+    "permitted": [
+      "RECORD",
+      "RETURN_LOOKUP"
+    ],
+    "invalid": [
+      "RETURNS",
+      "record",
+      "RETURN",
+      "ANY_OWNER",
+      "",
+      "UNKNOWN"
+    ],
+    "sessions": [
+      {
+        "account": "OWNER",
+        "grants": [
+          "CUSTOMER_RECEIPT_RECORD/PERFORM/OWN"
+        ],
+        "RECORD": "ALLOW_OWN",
+        "RETURN_LOOKUP": "DENY"
+      },
+      {
+        "account": "OTHER",
+        "grants": [
+          "CUSTOMER_RECEIPT_RECORD/PERFORM/OWN"
+        ],
+        "RECORD": "DENY_ORIGINAL_COLLECTOR_REQUIRED",
+        "RETURN_LOOKUP": "DENY"
+      },
+      {
+        "account": "ANY_OWNER",
+        "grants": [
+          "CUSTOMER_RECEIPT_RECORD/PERFORM/ANY_OWNER"
+        ],
+        "RECORD": "ALLOW_SAME_BRANCH",
+        "RETURN_LOOKUP": "DENY"
+      },
+      {
+        "account": "LOOKUP",
+        "grants": [
+          "RETURN_RECEIPT_LOOKUP/PERFORM/EXPLICIT_SAME_BRANCH_DOCUMENTARY_SCOPE"
+        ],
+        "RECORD": "DENY",
+        "RETURN_LOOKUP": "ALLOW_READ_ONLY"
+      },
+      {
+        "account": "BOTH",
+        "grants": [
+          "CUSTOMER_RECEIPT_RECORD/PERFORM/ANY_OWNER",
+          "RETURN_RECEIPT_LOOKUP/PERFORM/EXPLICIT_SAME_BRANCH_DOCUMENTARY_SCOPE"
+        ],
+        "RECORD": "ALLOW_SAME_BRANCH",
+        "RETURN_LOOKUP": "ALLOW_READ_ONLY"
+      },
+      {
+        "account": "NO_GRANT",
+        "grants": [],
+        "RECORD": "DENY",
+        "RETURN_LOOKUP": "DENY"
+      }
+    ],
+    "note": "Grant strings are independent semantic fixture descriptions, not new production permission serialization or an inferred grant. Every ALLOW also requires all current scope/account/session/device/Master guards."
+  },
+  "authorityDenials": [
+    "no employee session",
+    "expired session",
+    "revoked session",
+    "disabled account",
+    "wrong branch account",
+    "wrong company or organization context",
+    "unadmitted device",
+    "retired/revoked device",
+    "invalid pinned device/host identity",
+    "current explicit permission deny",
+    "receipt grant removed after stale Client allow",
+    "invalid/nonactivated policy",
+    "stale/sealed/retired Master for mutation",
+    "central company-admin identity only",
+    "Master service identity only"
+  ],
+  "evidenceFailures": [
+    "sale missing",
+    "Finalize missing/unpaid/unknown",
+    "Finalize after alleged receipt",
+    "partial/corrupt original snapshot",
+    "unsupported unit normalization",
+    "FOOD/service/pack/COD/unpaid exceptional release original",
+    "orphan head without verified original",
+    "head missing but orphan event present",
+    "event missing for head latest pointer",
+    "head/event sale or operation mismatch",
+    "inconsistent sums/revision/event count",
+    "foreign-branch sale/portion/event"
+  ],
+  "batchInput": {
+    "form": "RETAIL_CUSTOMER_RECEIPT",
+    "formVersion": "2",
+    "SALE_ID": "40000000-0000-4000-8000-000000000001",
+    "EXPECTED_CUSTOMER_RECEIPT_REVISION": "0",
+    "CUSTOMER_RECEIVED_AT": "2026-11-01T20:30:00Z",
+    "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+    "LINES": [
+      {
+        "PORTION_ID": "60000000-0000-4000-8000-000000000002",
+        "UNIT": "KG",
+        "QUANTITY_SCALE": "3",
+        "QUANTITY": "0.500"
+      },
+      {
+        "PORTION_ID": "60000000-0000-4000-8000-000000000001",
+        "UNIT": "ITEM",
+        "QUANTITY_SCALE": "0",
+        "QUANTITY": "2"
+      }
+    ],
+    "expectedWirePortionOrder": [
+      "60000000-0000-4000-8000-000000000001",
+      "60000000-0000-4000-8000-000000000002"
+    ],
+    "expectedOperationCount": 1,
+    "noDefaults": [
+      "quantities",
+      "actual receivedAt",
+      "explicit Cairo confirmation",
+      "fresh revised CAS"
+    ]
+  },
+  "page33": {
+    "preparation": "Genuinely finalized distinct normalized RETAIL original portions; each sold1 ITEM with independent original identity, head absent. Never remove originals to fit a page.",
+    "originalIds": [
+      "61000000-0000-4000-8000-000000000001",
+      "61000000-0000-4000-8000-000000000002",
+      "61000000-0000-4000-8000-000000000003",
+      "61000000-0000-4000-8000-000000000004",
+      "61000000-0000-4000-8000-000000000005",
+      "61000000-0000-4000-8000-000000000006",
+      "61000000-0000-4000-8000-000000000007",
+      "61000000-0000-4000-8000-000000000008",
+      "61000000-0000-4000-8000-000000000009",
+      "61000000-0000-4000-8000-00000000000a",
+      "61000000-0000-4000-8000-00000000000b",
+      "61000000-0000-4000-8000-00000000000c",
+      "61000000-0000-4000-8000-00000000000d",
+      "61000000-0000-4000-8000-00000000000e",
+      "61000000-0000-4000-8000-00000000000f",
+      "61000000-0000-4000-8000-000000000010",
+      "61000000-0000-4000-8000-000000000011",
+      "61000000-0000-4000-8000-000000000012",
+      "61000000-0000-4000-8000-000000000013",
+      "61000000-0000-4000-8000-000000000014",
+      "61000000-0000-4000-8000-000000000015",
+      "61000000-0000-4000-8000-000000000016",
+      "61000000-0000-4000-8000-000000000017",
+      "61000000-0000-4000-8000-000000000018",
+      "61000000-0000-4000-8000-000000000019",
+      "61000000-0000-4000-8000-00000000001a",
+      "61000000-0000-4000-8000-00000000001b",
+      "61000000-0000-4000-8000-00000000001c",
+      "61000000-0000-4000-8000-00000000001d",
+      "61000000-0000-4000-8000-00000000001e",
+      "61000000-0000-4000-8000-00000000001f",
+      "61000000-0000-4000-8000-000000000020",
+      "61000000-0000-4000-8000-000000000021"
+    ],
+    "soldPerOriginal": "1",
+    "unit": "ITEM",
+    "scale": 0,
+    "expectedPageCounts": [
+      16,
+      16,
+      1
+    ],
+    "expectedPageFirstIds": [
+      "61000000-0000-4000-8000-000000000001",
+      "61000000-0000-4000-8000-000000000011",
+      "61000000-0000-4000-8000-000000000021"
+    ],
+    "observedHeadRevision": "0",
+    "expectedEditorPrefill": "remaining originals from only chosen page, quantity blank"
+  },
+  "quantityVariants": [
+    {
+      "input": "0",
+      "expect": "invalid quantity/no effect"
+    },
+    {
+      "input": "-1",
+      "expect": "invalid quantity/no effect"
+    },
+    {
+      "input": "ITEM 0.5 at scale0",
+      "expect": "unit precision invalid/no rounding"
+    },
+    {
+      "input": "KG 0.0001 at scale3",
+      "expect": "unsupported precision/no rounding"
+    },
+    {
+      "input": "NaN/Infinity/exponent notation abuse",
+      "expect": "typed malformed/invalid quantity"
+    },
+    {
+      "input": "scaled integer 9223372036854775808",
+      "expect": "overflow refusal before effect"
+    },
+    {
+      "input": "after E2, p1 quantity3 at revision2",
+      "expect": "quantity exceeded; 3+3=6>5; head2 remains"
+    },
+    {
+      "input": "after E2, E3 exact fill",
+      "expect": "head3; totals5 and1.250; remaining0 and0.000"
+    }
+  ],
+  "timeVariants": {
+    "zone": "Africa/Cairo",
+    "T0": "2026-11-01T20:00:00Z",
+    "T1": "2026-11-01T20:30:00Z",
+    "commit": "2026-11-01T20:35:00Z",
+    "beforeFinalize": "2026-11-01T19:59:59Z",
+    "afterCommit": "2026-11-01T20:35:01Z",
+    "wrongZone": "UTC",
+    "midnightObservation": "2026-11-02T22:30:00Z",
+    "midnightExpectedCairo": "2026-11-03 00:30:00 +02:00",
+    "inclusiveValidBounds": [
+      "at paid Finalize",
+      "at actual Master commit"
+    ],
+    "noTimeInference": true
+  },
+  "capacityRecipes": {
+    "requestPortions": {
+      "valid": [
+        1,
+        32
+      ],
+      "invalid": [
+        0,
+        33
+      ],
+      "unit": "ITEM",
+      "soldPerOriginal": "1",
+      "quantityPerSelectedOriginal": "1",
+      "originalIdsRecipe": "canonical UUID 61000000-0000-4000-8000-{index as 12 lowercase hexadecimal digits}, ascending indices"
+    },
+    "originalCount": {
+      "inclusiveLimit": 256,
+      "oversized": 257,
+      "preparation": "genuine finalized normalized originals; unsupported producer source is not a truncated/empty head"
+    },
+    "eventCount": {
+      "inclusiveLimit": 64,
+      "oneOriginalSoldQuantity": "65",
+      "observationQuantity": "1",
+      "initialAcceptedEvents": 63,
+      "nextExpectedAcceptedNumber": 64,
+      "thenExpectedRefusedNumber": 65,
+      "expectedCumulativeAfterRefusal": "64",
+      "expectedRemainingAfterRefusal": "1",
+      "eventIdsRecipe": "canonical UUID 71000000-0000-4000-8000-{index as 12 lowercase hexadecimal digits}, indices1..65",
+      "precondition": "all accepted request/head bytes satisfy independent byte caps; use genuinely accepted observations, not fabricated durable events"
+    },
+    "bytes": {
+      "requestInclusiveLimit": 8192,
+      "requestOversized": 8193,
+      "aggregateInclusiveLimit": 65536,
+      "aggregateOversized": 65537,
+      "publicAccountingBinding": "UNASSIGNED",
+      "exactValidBoundaryFixtures": "BLOCKED_PENDING_PUBLIC_DEFINITION",
+      "noUnsupportedPadding": true
+    }
+  },
+  "resultEnvelopeRecipes": {
+    "genericCommittedStatus": "COMMITTED",
+    "canonicalReceiptCommittedCode": "UNASSIGNED_PUBLIC_BINDING_REQUIRED",
+    "validPayload": "actual original committed sale/event/new head revision/original receivedAt/Cairo/recordedAt",
+    "notSuccess": [
+      "denied",
+      "rejected",
+      "held",
+      "cancelled",
+      "unknown",
+      "in-progress",
+      "not-recorded",
+      "missing",
+      "uncommitted",
+      "committed code with rejection payload",
+      "noncommitted code with committed-looking payload",
+      "mismatched sale/operation/time/zone/revision",
+      "absent canonical code or committed payload"
+    ]
+  },
+  "revocationSchedules": [
+    "activated current revocation before protected data release/transaction commit: DENY with no new observation",
+    "protected release/commit before activated revocation: original authorized result retained; all later protected actions recheck and DENY while revoked"
+  ],
+  "networkProfiles": [
+    "N1 WAN/central unavailable healthy LAN",
+    "N2 WAN unavailable no standby",
+    "N3 Client-Master partition and endpoint change under pinned identity",
+    "N4 duplicate/reordered/truncated RPC and lost reply/ACK",
+    "N5 process/IO/storage/lifecycle fault",
+    "N6 approved restoration/retired Master, local only; central execution deferred"
+  ],
+  "platforms": {
+    "masterAndClient": [
+      "Windows",
+      "macOS",
+      "Android",
+      "iPhone",
+      "iPad"
+    ],
+    "languages": [
+      "English LTR",
+      "Arabic RTL"
+    ],
+    "minimumOS": "record explicitly approved product/platform requirement before execution; no fabricated device result",
+    "runtimeCampaign": "NOT_RUN; emulator/simulator/physical/owner outcomes remain separate"
+  },
+  "restorationRecipes": {
+    "coherentCut": "after E2 with head2/E1/E2/original results/audit/outboxes and complete original paid evidence",
+    "missingTailCut": "after E1, E2 outcome unavailable until explicit reconciliation; never backfill/fabricate or assume physical nonreceipt",
+    "rejected": [
+      "wrong branch",
+      "corrupt/truncated/tampered",
+      "wrong key",
+      "unsupported schema"
+    ],
+    "identity": "genuinely admitted replacement device and fresh authorized sessions; no old private-key cloning/token resurrection"
+  },
+  "verificationStatus": "All fixtures are planned synthetic requirements inputs, NOT executed preparation or passing evidence.",
+  "fullyConsumedRightsSeed": {
+    "preparation": "After E1/E2, through a separately authorized and independently qualified genuine production return path, accept all original5 ITEM and1.250 KG into quarantine with original refundable allocations and no refund paid. This receipt producer/Returns documentary workspace must not qualify or post that return. If the genuine preparation path is unavailable, this variant is BLOCKED, not simulated as accepted.",
+    "acceptedOriginalReturnQuantities": {
+      "ITEM": "5",
+      "KG": "1.250"
+    },
+    "remainingReturnEntitlement": {
+      "ITEM": "0",
+      "KG": "0.000",
+      "refundableMinor": "0"
+    },
+    "refundDueMinor": "75000",
+    "actualRefundPaidMinor": "0",
+    "cashExpectedPhysicalMinor": "175000",
+    "sellableStockUnchanged": {
+      "ITEM": "95",
+      "KG": "8.750"
+    },
+    "quarantineFromAcceptedReturn": {
+      "ITEM": "5",
+      "KG": "1.250"
+    },
+    "receiptHeadUnchanged": {
+      "revision": "2",
+      "eventCount": 2,
+      "cumulativeITEM": "3",
+      "cumulativeKG": "0.750",
+      "latestOperationId": "70000000-0000-4000-8000-000000000002"
+    },
+    "receiptReadInvariant": "Capture the independently prepared complete post-return business cut before Head/Event reads and preserve it exactly. Original sold quantities/collector/paid time and receipt E1/E2 remain immutable. This fixture supplies no automatic or positive return qualification."
+  }
+}

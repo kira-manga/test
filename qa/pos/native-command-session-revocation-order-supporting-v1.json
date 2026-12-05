@@ -1,0 +1,20 @@
+{
+  "id": "POS-NATIVE-COMMAND-SESSION-REVOCATION-ORDER-SUPPORTING",
+  "mapping_version": "native-command-session-revocation-order-supporting-v1.0.0",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "frozen_utc": "2026-11-19T21:47:35.597692+00:00",
+  "original_inputs": {
+    "qa/pos/freezes/local-checkout-restart-v1/cases.md": "333cc0f87da89f20a90e32de57cd1932d60736b102b69daacb2f456fbd72ea64",
+    "qa/pos/designs/local-rpc-physical-session/cases.md": "a2d5c705de16216d3c327b54c32e0f7de3b7e5b47da5e94a9bfcf1bb3aff77f4"
+  },
+  "checks": [
+    "Use genuine native Room and a signed-in owner with a separate current session of the same original actor. Hold the first real counted pay-in inside the protected writer before preparation and verify zero durable rows for it.",
+    "Enqueue actual logout/revocation of the submitting session while the command owns its writer. The revocation has not completed before that writer releases. Cancel the waiting caller, then release the accepted native command and wait for the session revocation.",
+    "The revoked credential cannot look up the committed original or execute a second original. No record families are added for the second operation. The still current session recovers the exact committed actor/body with one result/effect/journal/audit/outbox and no new business prepare.",
+    "Existing-only native Master reopen and fresh authentication recover the byte-identical committed original and one counted pay-in. Expected cash 111400 minor EGP, cash revision 1."
+  ],
+  "limits": [
+    "A scheduling seam in the genuine native handler selects command-first with a real competing logout. The second request is attempted after confirmed revocation. Separate protected writer fixtures cover interleavings and employee/device/policy cases. This file does not claim every E3-057 or owner execution schedule."
+  ]
+}

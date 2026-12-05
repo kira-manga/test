@@ -1,0 +1,85 @@
+{
+  "run": 42722144115,
+  "attempt": 1,
+  "artifact": 13721496812,
+  "auxiliary_revision": "fee26a1a51ac62e4133501ebf51eb4b787b9d978",
+  "pair": {
+    "source_revision": "f98ffda7740c34768416c618148e561d64801db3",
+    "runtime_tests_source_revision": "6bec2af6eef6b6279948e6616f5e40e01a44e372",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "7d9850cbceee7e2c5daadaecd2fa6133b72b23315e1436a9b038a6838aa5f1f0",
+      "bytes": 34202286
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "41c1cb6edf03bea4aa228e87ba5b4872c3fa88fd083ac344a21c086b3f12c9b3",
+      "bytes": 5194244
+    }
+  },
+  "segment": {
+    "fixture": "E3-004-NATIVE-ORIGINAL-ACK-V4-C1",
+    "selectedSegment": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT",
+    "status": "STARTED_NOT_RUN",
+    "runtime": "INSTRUMENTATION_ATTEMPT",
+    "keyProtectionRequested": "OS_ISOLATED",
+    "syntheticOnly": true,
+    "failure": null,
+    "unbound": [],
+    "events": [
+      "NATIVE_SETUP_STARTED"
+    ],
+    "native_context_refusals": [],
+    "raw_evidence_sha256": "af2e648534f0bd62320c39f611134a649008f9a5ccaaab86b6b57db0ce2cb146"
+  },
+  "os_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 3217,
+        "reason": 2,
+        "subreason": 0,
+        "status": 9,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0,
+        "reason_name": "SIGNALED"
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "started_methods": 1,
+  "completed_methods": 0,
+  "static_fault": {
+    "type": "SQLException",
+    "locations": [
+      "AndroidSelfOwnedRoomDriver$OwnedConnection.prepare:661",
+      "AndroidSelfOwnedRoomDriver$OwnedConnection.execute:682",
+      "AndroidSelfOwnedRoomDriver$OwnedConnection.installCaptureSpool:684",
+      "AndroidSelfOwnedRoomDriver.finishOriginalRoomOpen$lambda$0:606",
+      "AndroidOwnedRoomCoroutines.nativeSql:285"
+    ]
+  },
+  "diagnosis": "Actual compiled production captureObjects generates duplicate ordinal columns for TEMP image spools 7 (OUTBOX) and 22 (JOURNAL_FRAGMENT), confirmed using disposable SQLite. This is supporting SQL diagnosis, not a completed native method.",
+  "scope": "No setup/ACK pass; signal sender remains unidentified. Original ownership, deadlines and exclusions retained.",
+  "retained_sha256": {
+    "abi.txt": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62",
+    "api-level.txt": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5",
+    "app-package.txt": "e430dc6671686e9ce9b32db4ca18f93c122547c2a87299e81995f94ac0a0b64c",
+    "app-signature.txt": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1",
+    "crash-log.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "evidence-adb-context.txt": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb",
+    "failure.txt": "d4ac7b9803983237a1f34fb3f85b6c9835187f3d8042311c7004f3274bbc709f",
+    "input-apk-sha256.txt": "3bcc83dc7a24dd5c0538ea351ec430b4dc74ce4a7b056ec6d0039d0c940fe392",
+    "native-owner-log.txt": "60c7fab272519e7388f31f661c0457d66ea0557a02247a17a60083c91aab0a58",
+    "original-ack.txt": "eadd777e430f50cf54645a4f906337446a655b3d94d427440303056e6906b34f",
+    "process-exit.json": "84cac3e57d3453bf768858314d7431fb3250fdc2879967438d487e858bfaa5d7",
+    "provenance.json": "ad9c33572df16388e9bdd259953a7f5d28c2748a985c625fac6f1326a50ca7c9",
+    "selected-segment.json": "a295418c50cd6b2f16610e198ef39c1ac993f458a6970b6a543efaea808c8095",
+    "test-package.txt": "49587e7109d65ea2039fd3b1777dc3d4d835b0e233dc1d8195f2998810f665a3",
+    "test-signature.txt": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+  }
+}

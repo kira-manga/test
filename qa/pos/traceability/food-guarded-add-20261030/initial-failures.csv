@@ -1,0 +1,2 @@
+method,actual_initial_result,production_correction,frozen_expectations
+gfa005MeasuredFormOneAndTwoPreviewExactlyOnePointTwoFiveKgAtMinor3125,"FAIL: expected Available, got Unavailable for 1.25 at scale6",Replace textual comparison with exact Quantity.parse at the recipe unit/scale,UNCHANGED: 1.25 kg; 3125 minor; form1/form2

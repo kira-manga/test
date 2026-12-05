@@ -118,6 +118,7 @@ internal fun requireOpeningSupplierObligationProducer(evidence: RetainedCommandE
         record.scope == evidence.scope && record.request == request && record.operationId == evidence.operationId &&
         record.actorId == evidence.originalActorId && record.recordedAt == evidence.recordedAt && record.policyRevision == evidence.policyRevision)
     val claims = openingSupplierObligationClaims(evidence.scope, request)
+        .sortedWith(compareBy({ it.key.namespace }, { it.key.key }))
     check(evidence.claimChanges.size == claims.size && evidence.claimChanges.zip(claims).all { (actual, expected) ->
         actual.action == RetainedClaimAction.ACQUIRE && actual.key == expected.key && actual.ownerId == expected.ownerId })
     return record

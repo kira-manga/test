@@ -338,8 +338,13 @@ actual close, the completed-first/untouched-second enrollment continuation and
 native-fenced exact prepared-write recovery (including a proved temporary prefix
 or interrupted archive link). Missing write-ahead/successor, inconsistent/legacy
 cuts and partial initial enrollment remain held. Room mode changes are atomically
-visible to the cohost, not a plain cross-thread field. The same native root now supplies exact catalog-publication trust, and the
-master-owned gate connects original payment-only recording; see
+visible to the cohost, not a plain cross-thread field. Android V1 and desktop V2
+business publications use the common `LocalCompanyBusinessPublicationCore` for
+prepare, named-head approval, review and exact recovery. Native ports own storage,
+keys and clocks; the actual service supplies root-verified publication trust to the
+commerce registry. Desktop V2 adds its company-bound encrypted business ledger and
+mandatory serial marker, preserving shared document bytes and current protected
+requester checks. The master-owned gate connects original payment-only recording; see
 [NATIVE-LOCAL-CHECKOUT.md](NATIVE-LOCAL-CHECKOUT.md). Additional employee/device
 journals, broader physical authorities, transport and general interrupted/restart
 recovery remain required. Do not substitute demo data or

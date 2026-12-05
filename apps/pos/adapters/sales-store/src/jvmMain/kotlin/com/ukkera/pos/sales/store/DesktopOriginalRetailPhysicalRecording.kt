@@ -5,13 +5,15 @@ import com.ukkera.pos.database.SelfOwnedMasterHostOwner
 import com.ukkera.pos.security.DesktopMasterClientJournalCustody
 import com.ukkera.pos.security.LocalSetupCompositionMode
 import java.nio.channels.FileChannel
+import java.nio.file.DirectoryStream
 import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
+import java.nio.file.SecureDirectoryStream
 import java.nio.file.StandardOpenOption
-import java.nio.file.attribute.PosixFileAttributes
+import java.nio.file.attribute.PosixFileAttributeView
 import java.nio.file.attribute.PosixFilePermission
 import java.nio.file.attribute.PosixFilePermissions
 import kotlinx.coroutines.Dispatchers
@@ -37,8 +39,14 @@ import kotlinx.coroutines.ensureActive
  */
 public object DesktopOriginalRetailPhysicalRecording {
     /** Bound once before master activation. This backend is not an authorizing core SPI. */
-    public fun createBackend(owner: LocalPhysicalJournalExecutionOwner): LocalOriginalPhysicalJournalBackend =
-        LocalOriginalPhysicalJournalBackend.awaitingOriginal(owner, Dispatchers.IO, Dispatchers.IO)
+    public fun createBackend(
+        owner: LocalPhysicalJournalExecutionOwner,
+        retailImportSettlementWitnessOptIn: Boolean = false,
+        authoritativeArchiveReopenOptIn: Boolean = false,
+    ): LocalOriginalPhysicalJournalBackend =
+        LocalOriginalPhysicalJournalBackend.awaitingOriginal(
+            owner, Dispatchers.IO, Dispatchers.IO,
+            retailImportSettlementWitnessOptIn, authoritativeArchiveReopenOptIn)
 
     public suspend fun acquire(host: SelfOwnedMasterHostOwner, original: AndroidOriginalLocalClient,
         backend: LocalOriginalPhysicalJournalBackend, custody: DesktopMasterClientJournalCustody,
@@ -55,32 +63,79 @@ public object DesktopOriginalRetailPhysicalRecording {
         val stillOwned = { original.belongsTo(host) && original.physicalEndpoint(backend.registeredOwner) != null }
         val storageRoot = custody.parentDirectory.resolve(profile.containerName)
         val cipher = { DesktopMasterPhysicalSpoolCipher(custody, keyName) }
+        val discoveryPinBaseName = if (backend.retailImportSettlementWitnessOptIn) {
+            val pinIndexId = LocalOriginalRetailPhysicalAcquisition.originalPhysicalCatalogueId(
+                original, "discovery-index-pin-namespace", profile.catalogueIdDomain)
+            val pinKeyId = LocalOriginalRetailPhysicalAcquisition.originalPhysicalCatalogueId(
+                original, "discovery-index-pin-key", profile.catalogueIdDomain)
+            profile.discoveryPinNamespace + pinIndexId.value + "/" + pinKeyId.value
+        } else null
+        val maxGenerations = if (backend.authoritativeArchiveReopenOptIn) {
+            LocalPhysicalJournalFormatV2.MAX_CATALOGUE_GENERATIONS
+        } else {
+            LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS
+        }
         return LocalOriginalRetailPhysicalAcquisition.acquire(original, backend, enroll, profile.recording, keyId, stillOwned,
             namespace = { owners, _ ->
                 DesktopMasterPhysicalNamespace(custody, original, owners, enroll, keyName, storageRoot, stillOwned)
             },
             openCatalogue = { owner ->
-                if (enroll) JvmPreallocatedPhysicalJournal.createCatalogue(storageRoot, owner, cipher)
-                else JvmPreallocatedPhysicalJournal.openCatalogue(storageRoot, owner, cipher)
-            })
+                if (enroll) JvmPreallocatedPhysicalJournal.createCatalogue(storageRoot, owner, cipher, maxGenerations)
+                else JvmPreallocatedPhysicalJournal.openCatalogue(storageRoot, owner, cipher, maxGenerations)
+            },
+            openShadowDiscoveryIndex = if (discoveryPinBaseName != null) {
+                { master, client ->
+                    DesktopPhysicalDiscoveryIndex.acquire(
+                        custody = custody,
+                        original = original,
+                        dataKeyName = keyName,
+                        pinBaseName = discoveryPinBaseName,
+                        containerName = profile.discoveryContainerName,
+                        master = master,
+                        client = client,
+                        enroll = enroll,
+                    )
+                }
+            } else null,
+            preflightDiscoveryIndex = if (!enroll && discoveryPinBaseName != null && backend.authoritativeArchiveReopenOptIn) {
+                { masterBinding, clientBinding ->
+                    DesktopPhysicalDiscoveryIndex.preflightOpenForAuthoritativeReopen(
+                        custody = custody,
+                        original = original,
+                        dataKeyName = keyName,
+                        pinBaseName = discoveryPinBaseName,
+                        containerName = profile.discoveryContainerName,
+                        masterBinding = masterBinding,
+                        clientBinding = clientBinding,
+                    )
+                }
+            } else null,
+            openCatalogueWithSealed = if (!enroll && discoveryPinBaseName != null && backend.authoritativeArchiveReopenOptIn) {
+                { owner, sealedClosed, pinnedTip ->
+                    JvmPreallocatedPhysicalJournal.openCatalogueWithSealedGenerations(
+                        storageRoot, owner, cipher, sealedClosed, maxGenerations, pinnedTip)
+                }
+            } else null)
     }
 }
 
 private class DesktopPhysicalProfile(val recording: OriginalPhysicalRecordingProfile, val containerName: String,
-    val keyNamespace: String) {
+    val keyNamespace: String, val discoveryContainerName: String, val discoveryPinNamespace: String) {
     val catalogueIdDomain: String get() = recording.catalogueIdDomain
     /** Windows hosts use the NTFS profile; the catalogue domain is unchanged (same IDs, different native files). */
     fun forHost(windows: Boolean): DesktopPhysicalProfile = if (!windows) this else DesktopPhysicalProfile(
         OriginalPhysicalRecordingProfile(recording.catalogueIdDomain, LocalPhysicalSpoolStorageProfileV1.JVM_WINDOWS_NTFS_FULL_WRITE_FLUSH_V1),
-        containerName, keyNamespace)
+        containerName, keyNamespace, discoveryContainerName, discoveryPinNamespace)
 }
 
 private val DESKTOP_LIVE_PROFILE = DesktopPhysicalProfile(OriginalPhysicalRecordingProfile(
     "ukkera.desktop.original-retail-physical-catalogue/v1", LocalPhysicalSpoolStorageProfileV1.JVM_POSIX_FULL_WRITE_FORCE_V1),
-    "ukkera-desktop-master-physical-journals-v1", "ukkera.desktop-master.physical-journal-key.v1/")
+    "ukkera-desktop-master-physical-journals-v1", "ukkera.desktop-master.physical-journal-key.v1/",
+    "ukkera-desktop-master-physical-discovery-index-v1", "ukkera.desktop-master.physical-discovery-pin.v1/")
 private val DESKTOP_TRAINING_PROFILE = DesktopPhysicalProfile(OriginalPhysicalRecordingProfile(
     "ukkera.desktop.original-retail-physical-catalogue.training/v1", LocalPhysicalSpoolStorageProfileV1.JVM_POSIX_FULL_WRITE_FORCE_V1),
-    "ukkera-desktop-master-physical-journals-training-v1", "ukkera.desktop-master.physical-journal-key.training.v1/")
+    "ukkera-desktop-master-physical-journals-training-v1", "ukkera.desktop-master.physical-journal-key.training.v1/",
+    "ukkera-desktop-master-physical-discovery-index-training-v1", "ukkera.desktop-master.physical-discovery-pin.training.v1/")
 
 /**
  * The service custody's existing non-exportable AES-256-GCM key: random 12-byte IV, 128-bit tag,
@@ -176,9 +231,10 @@ private class DesktopMasterPhysicalNamespace(
             if (enroll) { create(catalogue, installation); create(role, catalogue) }
             else { hold(catalogue); hold(role) }
             val leaves = listOf("anchor", "catalogue") + (0 until LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES).map(::desktopSlotName)
-            for (name in leaves) {
-                val leaf = role.resolve(name)
-                if (enroll) create(leaf, role) else hold(leaf)
+            when {
+                enroll -> leaves.forEach { create(role.resolve(it), role) }
+                windows -> leaves.forEach { hold(role.resolve(it)) }
+                else -> holdExistingPosixLeaves(role, leaves)
             }
             requireEntries(catalogue, setOf(owner.role.name.lowercase()))
             requireEntries(role, leaves.toSet())
@@ -192,25 +248,130 @@ private class DesktopMasterPhysicalNamespace(
     }
 
     override fun requireCensus(owner: LocalPhysicalCatalogueBinding, census: LocalPhysicalCatalogueNativeCensus) {
-        check(owner in owners)
-        val role = container.resolve("physical-journal-v1").resolve(owner.installationId.value)
-            .resolve(owner.catalogueId.value).resolve(owner.role.name.lowercase())
-        requireEntries(role.resolve("anchor"), census.anchorFilenames)
-        requireEntries(role.resolve("catalogue"), census.catalogueFilenames)
-        for (index in 0 until LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES) {
-            requireEntries(role.resolve(desktopSlotName(index)), census.journalFilenames[index] ?: emptySet())
+        val role = roleDirectory(owner)
+        val namesByDirectory = buildMap {
+            put("anchor", census.anchorFilenames)
+            put("catalogue", census.catalogueFilenames)
+            for (index in 0 until LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES) {
+                put(desktopSlotName(index), census.journalFilenames[index].orEmpty())
+            }
         }
+        if (!windows && !enroll && verifyCensusThroughOpenRole(role, namesByDirectory)) return
+        for ((name, names) in namesByDirectory) requireEntries(role.resolve(name), names)
+    }
+
+    /** Bind each exact filename census to an already observed directory, relative to the
+     * open role. The complete namespace and native custody bracket the read-only scan. */
+    private fun verifyCensusThroughOpenRole(role: Path, namesByDirectory: Map<String, Set<String>>): Boolean {
+        requireCurrent()
+        val roleKey = stamps.getValue(role).posixFileKey ?: return false
+        if (namesByDirectory.keys.any { stamps.getValue(role.resolve(it)).posixFileKey == null }) return false
+        val verified = Files.newDirectoryStream(role).use { stream ->
+            val directory = stream as? SecureDirectoryStream<Path> ?: return@use false
+            requireOpenPosixDirectory(directory, roleKey)
+            for ((name, expected) in namesByDirectory) {
+                check(!Thread.currentThread().isInterrupted && stillOwned())
+                custody.requireCurrent()
+                val path = role.resolve(name)
+                val stamp = stamps.getValue(path)
+                check(stamp.matches(path))
+                directory.newDirectoryStream(path.fileName, LinkOption.NOFOLLOW_LINKS).use { entries ->
+                    val fileKey = checkNotNull(stamp.posixFileKey)
+                    requireOpenPosixDirectory(entries, fileKey)
+                    requireExactEntries(entries, expected)
+                    requireOpenPosixDirectory(entries, fileKey)
+                }
+                check(stamp.matches(path))
+                custody.requireCurrent()
+                check(!Thread.currentThread().isInterrupted && stillOwned())
+            }
+            requireOpenPosixDirectory(directory, roleKey)
+            true
+        }
+        if (verified) requireCurrent()
+        return verified
+    }
+
+    private fun requireOpenPosixDirectory(directory: SecureDirectoryStream<Path>, expectedKey: Any) {
+        val attributes = checkNotNull(directory.getFileAttributeView(PosixFileAttributeView::class.java)).readAttributes()
+        check(attributes.isDirectory && attributes.fileKey() == expectedKey && attributes.permissions() == OWNER_ONLY)
+    }
+
+    override fun nextGenerationAbsent(owner: LocalPhysicalCatalogueBinding, tip: Int, limit: Int): Boolean? {
+        if (windows) return null
+        val role = roleDirectory(owner)
+        check(tip in 0 until limit)
+        if (tip == limit - 1) return true
+        requireCurrent()
+        val next = tip + 1
+        val noSuccessor = absent(role.resolve("anchor").resolve(PhysicalNativeLayoutV1.ANCHOR.generationFilename(next, limit))) &&
+            absent(role.resolve("catalogue").resolve(PhysicalNativeLayoutV1.CATALOGUE.generationFilename(next, limit))) &&
+            (0 until LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES).all { slot ->
+                absent(role.resolve(desktopSlotName(slot)).resolve(PhysicalNativeLayoutV1.JOURNAL.generationFilename(next, limit)))
+            }
+        requireCurrent()
+        return noSuccessor
+    }
+
+    override fun requireSelectedCensus(
+        owner: LocalPhysicalCatalogueBinding,
+        census: LocalPhysicalCatalogueNativeCensus,
+        generations: Set<Int>,
+        tip: Int,
+        limit: Int,
+    ) {
+        check(!windows && tip in generations && nextGenerationAbsent(owner, tip, limit) == true)
+        val role = roleDirectory(owner)
+        for (generation in generations) {
+            val anchor = PhysicalNativeLayoutV1.ANCHOR.generationFilename(generation, limit)
+            val catalogue = PhysicalNativeLayoutV1.CATALOGUE.generationFilename(generation, limit)
+            val journal = PhysicalNativeLayoutV1.JOURNAL.generationFilename(generation, limit)
+            check(anchor in census.anchorFilenames && catalogue in census.catalogueFilenames)
+            check(!absent(role.resolve("anchor").resolve(anchor)) && !absent(role.resolve("catalogue").resolve(catalogue)))
+            for (slot in 0 until LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES) {
+                val expected = journal in census.journalFilenames[slot].orEmpty()
+                check(absent(role.resolve(desktopSlotName(slot)).resolve(journal)) != expected)
+            }
+        }
+        check(nextGenerationAbsent(owner, tip, limit) == true)
+        requireCurrent()
+    }
+
+    private fun roleDirectory(owner: LocalPhysicalCatalogueBinding): Path {
+        check(owner in owners)
+        return container.resolve("physical-journal-v1").resolve(owner.installationId.value)
+            .resolve(owner.catalogueId.value).resolve(owner.role.name.lowercase())
     }
 
     override fun requireCurrent() {
         check(!closing && !Thread.currentThread().isInterrupted && stillOwned() &&
             (!enroll || original.permitsFirstEnrollment()))
         custody.requireCurrent()
-        for ((path, stamp) in stamps) check(DirectoryStamp.of(path) == stamp)
+        for ((path, stamp) in stamps) check(stamp.matches(path))
     }
 
     private fun hold(path: Path, parentDirectory: Boolean = false) {
         requireCurrent()
+        holdDirectory(path, parentDirectory)
+        requireCurrent()
+    }
+
+    /** Existing directories only. No catalogue file or key is opened until the complete
+     * namespace is reobserved. Each selected leaf and its direct parent are checked during
+     * the batch as well. The complete set must match at the end of this synchronous cut. */
+    private fun holdExistingPosixLeaves(role: Path, leaves: List<String>) {
+        requireCurrent()
+        val parentStamp = checkNotNull(stamps[role])
+        for (name in leaves) {
+            check(parentStamp.matches(role))
+            val leaf = role.resolve(name)
+            holdDirectory(leaf, parentDirectory = false)
+            check(checkNotNull(stamps[leaf]).matches(leaf))
+        }
+        requireCurrent()
+    }
+
+    private fun holdDirectory(path: Path, parentDirectory: Boolean) {
         check(path.isAbsolute && path.normalize() == path && path.toRealPath() == path && path !in stamps)
         val stamp = DirectoryStamp.of(path)
         if (parentDirectory) {
@@ -220,7 +381,6 @@ private class DesktopMasterPhysicalNamespace(
             check(stamp.owner == checkNotNull(owner) && stamp.ownerOnly)
         }
         stamps[path] = stamp
-        requireCurrent()
     }
 
     private fun create(path: Path, parentPath: Path) {
@@ -238,21 +398,23 @@ private class DesktopMasterPhysicalNamespace(
         check(path in stamps)
         // NTFS directory metadata is journaled; Java cannot flush a Windows directory handle.
         if (!windows) FileChannel.open(path, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS).use { it.force(true) }
-        check(DirectoryStamp.of(path) == stamps[path])
+        check(checkNotNull(stamps[path]).matches(path))
     }
 
     private fun requireEntries(path: Path, expected: Set<String>) {
         requireCurrent()
         check(path in stamps)
+        Files.newDirectoryStream(path).use { entries -> requireExactEntries(entries, expected) }
+        requireCurrent()
+    }
+
+    private fun requireExactEntries(entries: DirectoryStream<Path>, expected: Set<String>) {
         val names = mutableSetOf<String>()
-        Files.newDirectoryStream(path).use { entries ->
-            for (entry in entries) {
-                val name = entry.fileName.toString()
-                check(names.size < expected.size && name in expected && names.add(name))
-            }
+        for (entry in entries) {
+            val name = entry.fileName.toString()
+            check(names.size < expected.size && name in expected && names.add(name))
         }
         check(names == expected)
-        requireCurrent()
     }
 
     private val windows: Boolean = windowsPhysicalProfile(parent)
@@ -274,7 +436,31 @@ private val OWNER_ONLY: Set<PosixFilePermission> = PosixFilePermissions.fromStri
 private fun desktopSlotName(index: Int): String = "slot-${index.toString().padStart(3, '0')}"
 
 /** POSIX: device/inode, uid and exact mode bits. Windows: volume serial/file ID and owner SID (no reparse point). */
-private data class DirectoryStamp(val key: String, val owner: String, val ownerOnly: Boolean, val noForeignWrite: Boolean) {
+private data class DirectoryStamp(
+    val key: String,
+    val owner: String,
+    val ownerOnly: Boolean,
+    val noForeignWrite: Boolean,
+    val posixFileKey: Any? = null,
+    val posix: Boolean = false,
+    val posixDev: Long = 0L,
+    val posixIno: Long = 0L,
+    val posixUid: Long = 0L,
+) {
+    fun matches(path: Path): Boolean {
+        if (!posix) return of(path) == this
+        val attributes = Files.readAttributes(path, "unix:dev,ino,uid,mode", LinkOption.NOFOLLOW_LINKS)
+        val mode = (attributes["mode"] as? Number)?.toInt() ?: return false
+        if ((mode and 0xf000) != 0x4000) return false // S_IFMT == S_IFDIR
+        val device = (attributes["dev"] as? Number)?.toLong() ?: return false
+        val inode = (attributes["ino"] as? Number)?.toLong() ?: return false
+        val uid = (attributes["uid"] as? Number)?.toLong() ?: return false
+        val permissions = mode and 0b111_111_111
+        return device == posixDev && inode == posixIno && uid == posixUid &&
+            (permissions == 0b111_000_000) == ownerOnly &&
+            ((permissions and 0b000_010_010) == 0) == noForeignWrite
+    }
+
     companion object {
         fun of(path: Path): DirectoryStamp {
             if (windowsPhysicalProfile(path)) {
@@ -283,14 +469,21 @@ private data class DirectoryStamp(val key: String, val owner: String, val ownerO
                 // Access is the inherited protected service DACL, verified on the custody directory itself.
                 return DirectoryStamp("ntfs:%016x:%s".format(observed.volumeSerial, observed.fileId), observed.ownerSid, true, true)
             }
-            val attributes = Files.readAttributes(path, PosixFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
-            check(attributes.isDirectory && !attributes.isSymbolicLink && !attributes.isOther)
-            val key = attributes.fileKey() ?: error("physical.desktop.directory_identity")
-            val uid = (Files.getAttribute(path, "unix:uid", LinkOption.NOFOLLOW_LINKS) as? Number)?.toLong()
-                ?: error("physical.desktop.directory_owner")
-            val permissions = attributes.permissions()
-            return DirectoryStamp("${key.javaClass.name}:$key", uid.toString(), permissions == OWNER_ONLY,
-                PosixFilePermission.GROUP_WRITE !in permissions && PosixFilePermission.OTHERS_WRITE !in permissions)
+            val attributes = Files.readAttributes(path, "unix:dev,ino,uid,mode,fileKey", LinkOption.NOFOLLOW_LINKS)
+            val mode = (attributes.getValue("mode") as Number).toInt()
+            check((mode and 0xf000) == 0x4000) // S_IFMT == S_IFDIR
+            val device = (attributes.getValue("dev") as Number).toLong()
+            val inode = (attributes.getValue("ino") as Number).toLong()
+            val uid = (attributes.getValue("uid") as Number).toLong()
+            val permissions = mode and 0b111_111_111
+            return DirectoryStamp("posix:$device:$inode", uid.toString(),
+                ownerOnly = permissions == 0b111_000_000,
+                noForeignWrite = (permissions and 0b000_010_010) == 0,
+                posixFileKey = attributes["fileKey"],
+                posix = true,
+                posixDev = device,
+                posixIno = inode,
+                posixUid = uid)
         }
     }
 }

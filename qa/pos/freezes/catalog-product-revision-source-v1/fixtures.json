@@ -1,0 +1,1092 @@
+{
+  "design_version": "CPR-FROZEN-1",
+  "fixture_version": "CPR-FIXTURE-1",
+  "status": "NOT_RUN",
+  "freeze_state": "FROZEN",
+  "representation": "Semantic test inputs and outcomes; not a wire format, native publication identity, signed artifact, credential or database",
+  "seed_rule": "Every case resets independently. Native integration seeds must be authenticated genuine completed publications; a mocked history cannot satisfy that boundary.",
+  "ids": {
+    "O1": "10000000-0000-4000-8000-000000000001",
+    "O2": "10000000-0000-4000-8000-000000000002",
+    "C_CLOTHING": "20000000-0000-4000-8000-000000000001",
+    "C_FOOD": "20000000-0000-4000-8000-000000000002",
+    "C_UNRELATED": "20000000-0000-4000-8000-000000000003",
+    "K_CLOTHING": "30000000-0000-4000-8000-000000000001",
+    "K_FOOD": "30000000-0000-4000-8000-000000000002",
+    "B1": "40000000-0000-4000-8000-000000000001",
+    "B2": "40000000-0000-4000-8000-000000000002",
+    "B_FOOD": "40000000-0000-4000-8000-000000000003",
+    "P_NEW": "50000000-0000-4000-8000-000000000001",
+    "P_SHIRT": "50000000-0000-4000-8000-000000000002",
+    "P_PACK": "50000000-0000-4000-8000-000000000003",
+    "P_SUCCESSOR": "50000000-0000-4000-8000-000000000004",
+    "P_FOOD": "50000000-0000-4000-8000-000000000005",
+    "S_NEW": "60000000-0000-4000-8000-000000000001",
+    "S_BLUE_M": "60000000-0000-4000-8000-000000000002",
+    "S_BLACK_S": "60000000-0000-4000-8000-000000000003",
+    "S_PACK": "60000000-0000-4000-8000-000000000004",
+    "S_SUCCESSOR": "60000000-0000-4000-8000-000000000005",
+    "S_FOOD": "60000000-0000-4000-8000-000000000006",
+    "SUPPLIER_C1": "70000000-0000-4000-8000-000000000001",
+    "SUPPLIER_C2": "70000000-0000-4000-8000-000000000002",
+    "PO_ORIGINAL": "71000000-0000-4000-8000-000000000001",
+    "PO_FUTURE": "71000000-0000-4000-8000-000000000002",
+    "OP_ORIGINAL": "80000000-0000-4000-8000-000000000001",
+    "OP_EDIT": "80000000-0000-4000-8000-000000000002",
+    "OP_OTHER": "80000000-0000-4000-8000-000000000003",
+    "U_OPERATOR_B1": "90000000-0000-4000-8000-000000000001",
+    "U_OTHER_B1": "90000000-0000-4000-8000-000000000002",
+    "U_SAME_PERSON_B2": "90000000-0000-4000-8000-000000000003",
+    "U_SUPERVISOR_B1": "90000000-0000-4000-8000-000000000004",
+    "U_QUANTITY_ONLY_B1": "90000000-0000-4000-8000-000000000005",
+    "CAT_CLOTHING": "a1000000-0000-4000-8000-000000000001",
+    "CAT_TOPS": "a1000000-0000-4000-8000-000000000002",
+    "CAT_SEASONAL": "a1000000-0000-4000-8000-000000000003",
+    "CAT_RETAIL": "a1000000-0000-4000-8000-000000000004",
+    "AXIS_COLOR": "a2000000-0000-4000-8000-000000000001",
+    "AXIS_SIZE": "a2000000-0000-4000-8000-000000000002"
+  },
+  "scope": {
+    "O1": [
+      "C_CLOTHING",
+      "C_FOOD"
+    ],
+    "O2": [
+      "C_UNRELATED"
+    ],
+    "C_CLOTHING": {
+      "catalog": "K_CLOTHING",
+      "branches": [
+        "B1",
+        "B2"
+      ]
+    },
+    "C_FOOD": {
+      "catalog": "K_FOOD",
+      "branches": [
+        "B_FOOD"
+      ]
+    },
+    "catalog_to_native_publication_id_mapping": "UNQUALIFIED_CPR_Q01",
+    "example_catalog_publication_revision": "101",
+    "example_sku_native_version": "41",
+    "example_product_revision": "7",
+    "example_company_price_revision": "5",
+    "example_uom_revision": "2",
+    "revision_note": "These different values distinguish record concepts. No value is calculated from another coordinate. Native publication IDs and cuts are captured exactly from actual completed fixtures."
+  },
+  "authentication": {
+    "root_signer": "Provisioned synthetic trusted publication signer; real signature verification required; no key or signature bytes are contained here",
+    "branch_writer": "Provisioned B1 active Master, admitted device and current branch-local employee session",
+    "operator": {
+      "user": "U_OPERATOR_B1",
+      "branch": "B1",
+      "permission_state": "Explicitly delegated product-source use, purchasing and receiving; current policy activated"
+    },
+    "other": {
+      "user": "U_OTHER_B1",
+      "branch": "B1",
+      "permission_state": "No original-operation recovery ownership"
+    },
+    "supervisor": {
+      "user": "U_SUPERVISOR_B1",
+      "branch": "B1",
+      "permission_state": "Explicit original-operation recovery grant; no actor reassignment"
+    },
+    "quantity_only": {
+      "user": "U_QUANTITY_ONLY_B1",
+      "branch": "B1",
+      "permission_state": "Quantity/source projection only, no supplier cost/export"
+    },
+    "denied_variants": [
+      "unadmitted_device",
+      "admitted_device_without_employee_session",
+      "expired_session",
+      "revoked_session",
+      "disabled_employee",
+      "central_human_token_only",
+      "master_service_credential_only",
+      "wrong_branch_employee",
+      "client_asserted_permission_only"
+    ]
+  },
+  "bodies": {
+    "NEW_0": {
+      "product_id": "P_NEW",
+      "product_revision": "0",
+      "categories": [
+        "a1000000-0000-4000-8000-000000000004"
+      ],
+      "axes": [],
+      "attributes": [
+        {
+          "key": "note",
+          "type": "text",
+          "value": "synthetic"
+        }
+      ],
+      "status": "active",
+      "names": {
+        "english": "Plain stocked item",
+        "arabic": ""
+      }
+    },
+    "SHIRT_7": {
+      "product_id": "P_SHIRT",
+      "product_revision": "7",
+      "categories": [
+        "a1000000-0000-4000-8000-000000000001",
+        "a1000000-0000-4000-8000-000000000002"
+      ],
+      "axes": [
+        {
+          "axis": "a2000000-0000-4000-8000-000000000001",
+          "values": [
+            "blue",
+            "black"
+          ]
+        },
+        {
+          "axis": "a2000000-0000-4000-8000-000000000002",
+          "values": [
+            "s",
+            "m"
+          ]
+        }
+      ],
+      "attributes": [
+        {
+          "key": "material",
+          "type": "text",
+          "value": "cotton"
+        },
+        {
+          "key": "wash_temperature",
+          "type": "decimal",
+          "value": "30"
+        },
+        {
+          "key": "note",
+          "type": "text",
+          "value": "synthetic"
+        }
+      ],
+      "status": "active",
+      "names": {
+        "english": "Cotton shirt",
+        "arabic": ""
+      }
+    },
+    "SHIRT_8_NAME_EDIT": {
+      "base": "SHIRT_7",
+      "product_revision": "8",
+      "replace": {
+        "names": {
+          "english": "Summer cotton shirt",
+          "arabic": ""
+        }
+      }
+    },
+    "SHIRT_8_CATEGORY_EDIT": {
+      "base": "SHIRT_7",
+      "product_revision": "8",
+      "replace": {
+        "categories": [
+          "a1000000-0000-4000-8000-000000000001",
+          "a1000000-0000-4000-8000-000000000002",
+          "a1000000-0000-4000-8000-000000000003"
+        ]
+      }
+    },
+    "SHIRT_8_AXIS_EDIT": {
+      "base": "SHIRT_7",
+      "product_revision": "8",
+      "replace": {
+        "axes": [
+          {
+            "axis": "a2000000-0000-4000-8000-000000000001",
+            "values": [
+              "blue",
+              "black",
+              "green"
+            ]
+          },
+          {
+            "axis": "a2000000-0000-4000-8000-000000000002",
+            "values": [
+              "s",
+              "m"
+            ]
+          }
+        ]
+      }
+    },
+    "SHIRT_8_ATTRIBUTE_EDIT": {
+      "base": "SHIRT_7",
+      "product_revision": "8",
+      "replace": {
+        "attributes": [
+          {
+            "key": "material",
+            "type": "text",
+            "value": "linen"
+          },
+          {
+            "key": "wash_temperature",
+            "type": "decimal",
+            "value": "30"
+          },
+          {
+            "key": "note",
+            "type": "text",
+            "value": "synthetic"
+          }
+        ]
+      }
+    },
+    "SHIRT_8_STATUS_EDIT": {
+      "base": "SHIRT_7",
+      "product_revision": "8",
+      "replace": {
+        "status": "archived"
+      },
+      "note": "Semantic status label; exact enum/activation effects need CPR-Q06."
+    },
+    "PACK_7": {
+      "product_id": "P_PACK",
+      "product_revision": "7",
+      "names": {
+        "english": "Packed drink",
+        "arabic": ""
+      },
+      "categories": [
+        "a1000000-0000-4000-8000-000000000004"
+      ],
+      "axes": [],
+      "attributes": [],
+      "status": "active"
+    },
+    "SHIRT_PRIOR_0": {
+      "product_id": "P_SHIRT",
+      "product_revision": "0",
+      "categories": [
+        "a1000000-0000-4000-8000-000000000001",
+        "a1000000-0000-4000-8000-000000000002"
+      ],
+      "axes": [
+        {
+          "axis": "a2000000-0000-4000-8000-000000000001",
+          "values": [
+            "blue",
+            "black"
+          ]
+        },
+        {
+          "axis": "a2000000-0000-4000-8000-000000000002",
+          "values": [
+            "s",
+            "m"
+          ]
+        }
+      ],
+      "attributes": [
+        {
+          "key": "material",
+          "type": "text",
+          "value": "cotton"
+        },
+        {
+          "key": "wash_temperature",
+          "type": "decimal",
+          "value": "30"
+        },
+        {
+          "key": "note",
+          "type": "text",
+          "value": "synthetic"
+        }
+      ],
+      "status": "active",
+      "names": {
+        "english": "Cotton shirt revision 0",
+        "arabic": ""
+      }
+    },
+    "SHIRT_PRIOR_1": {
+      "product_id": "P_SHIRT",
+      "product_revision": "1",
+      "categories": [
+        "a1000000-0000-4000-8000-000000000001",
+        "a1000000-0000-4000-8000-000000000002"
+      ],
+      "axes": [
+        {
+          "axis": "a2000000-0000-4000-8000-000000000001",
+          "values": [
+            "blue",
+            "black"
+          ]
+        },
+        {
+          "axis": "a2000000-0000-4000-8000-000000000002",
+          "values": [
+            "s",
+            "m"
+          ]
+        }
+      ],
+      "attributes": [
+        {
+          "key": "material",
+          "type": "text",
+          "value": "cotton"
+        },
+        {
+          "key": "wash_temperature",
+          "type": "decimal",
+          "value": "30"
+        },
+        {
+          "key": "note",
+          "type": "text",
+          "value": "synthetic"
+        }
+      ],
+      "status": "active",
+      "names": {
+        "english": "Cotton shirt revision 1",
+        "arabic": ""
+      }
+    },
+    "SHIRT_PRIOR_2": {
+      "product_id": "P_SHIRT",
+      "product_revision": "2",
+      "categories": [
+        "a1000000-0000-4000-8000-000000000001",
+        "a1000000-0000-4000-8000-000000000002"
+      ],
+      "axes": [
+        {
+          "axis": "a2000000-0000-4000-8000-000000000001",
+          "values": [
+            "blue",
+            "black"
+          ]
+        },
+        {
+          "axis": "a2000000-0000-4000-8000-000000000002",
+          "values": [
+            "s",
+            "m"
+          ]
+        }
+      ],
+      "attributes": [
+        {
+          "key": "material",
+          "type": "text",
+          "value": "cotton"
+        },
+        {
+          "key": "wash_temperature",
+          "type": "decimal",
+          "value": "30"
+        },
+        {
+          "key": "note",
+          "type": "text",
+          "value": "synthetic"
+        }
+      ],
+      "status": "active",
+      "names": {
+        "english": "Cotton shirt revision 2",
+        "arabic": ""
+      }
+    },
+    "SHIRT_PRIOR_3": {
+      "product_id": "P_SHIRT",
+      "product_revision": "3",
+      "categories": [
+        "a1000000-0000-4000-8000-000000000001",
+        "a1000000-0000-4000-8000-000000000002"
+      ],
+      "axes": [
+        {
+          "axis": "a2000000-0000-4000-8000-000000000001",
+          "values": [
+            "blue",
+            "black"
+          ]
+        },
+        {
+          "axis": "a2000000-0000-4000-8000-000000000002",
+          "values": [
+            "s",
+            "m"
+          ]
+        }
+      ],
+      "attributes": [
+        {
+          "key": "material",
+          "type": "text",
+          "value": "cotton"
+        },
+        {
+          "key": "wash_temperature",
+          "type": "decimal",
+          "value": "30"
+        },
+        {
+          "key": "note",
+          "type": "text",
+          "value": "synthetic"
+        }
+      ],
+      "status": "active",
+      "names": {
+        "english": "Cotton shirt revision 3",
+        "arabic": ""
+      }
+    },
+    "SHIRT_PRIOR_4": {
+      "product_id": "P_SHIRT",
+      "product_revision": "4",
+      "categories": [
+        "a1000000-0000-4000-8000-000000000001",
+        "a1000000-0000-4000-8000-000000000002"
+      ],
+      "axes": [
+        {
+          "axis": "a2000000-0000-4000-8000-000000000001",
+          "values": [
+            "blue",
+            "black"
+          ]
+        },
+        {
+          "axis": "a2000000-0000-4000-8000-000000000002",
+          "values": [
+            "s",
+            "m"
+          ]
+        }
+      ],
+      "attributes": [
+        {
+          "key": "material",
+          "type": "text",
+          "value": "cotton"
+        },
+        {
+          "key": "wash_temperature",
+          "type": "decimal",
+          "value": "30"
+        },
+        {
+          "key": "note",
+          "type": "text",
+          "value": "synthetic"
+        }
+      ],
+      "status": "active",
+      "names": {
+        "english": "Cotton shirt revision 4",
+        "arabic": ""
+      }
+    },
+    "SHIRT_PRIOR_5": {
+      "product_id": "P_SHIRT",
+      "product_revision": "5",
+      "categories": [
+        "a1000000-0000-4000-8000-000000000001",
+        "a1000000-0000-4000-8000-000000000002"
+      ],
+      "axes": [
+        {
+          "axis": "a2000000-0000-4000-8000-000000000001",
+          "values": [
+            "blue",
+            "black"
+          ]
+        },
+        {
+          "axis": "a2000000-0000-4000-8000-000000000002",
+          "values": [
+            "s",
+            "m"
+          ]
+        }
+      ],
+      "attributes": [
+        {
+          "key": "material",
+          "type": "text",
+          "value": "cotton"
+        },
+        {
+          "key": "wash_temperature",
+          "type": "decimal",
+          "value": "30"
+        },
+        {
+          "key": "note",
+          "type": "text",
+          "value": "synthetic"
+        }
+      ],
+      "status": "active",
+      "names": {
+        "english": "Cotton shirt revision 5",
+        "arabic": ""
+      }
+    },
+    "SHIRT_PRIOR_6": {
+      "product_id": "P_SHIRT",
+      "product_revision": "6",
+      "categories": [
+        "a1000000-0000-4000-8000-000000000001",
+        "a1000000-0000-4000-8000-000000000002"
+      ],
+      "axes": [
+        {
+          "axis": "a2000000-0000-4000-8000-000000000001",
+          "values": [
+            "blue",
+            "black"
+          ]
+        },
+        {
+          "axis": "a2000000-0000-4000-8000-000000000002",
+          "values": [
+            "s",
+            "m"
+          ]
+        }
+      ],
+      "attributes": [
+        {
+          "key": "material",
+          "type": "text",
+          "value": "cotton"
+        },
+        {
+          "key": "wash_temperature",
+          "type": "decimal",
+          "value": "30"
+        },
+        {
+          "key": "note",
+          "type": "text",
+          "value": "synthetic"
+        }
+      ],
+      "status": "active",
+      "names": {
+        "english": "Cotton shirt revision 6",
+        "arabic": ""
+      }
+    },
+    "PACK_PRIOR_0": {
+      "product_id": "P_PACK",
+      "product_revision": "0",
+      "names": {
+        "english": "Packed drink revision 0",
+        "arabic": ""
+      },
+      "categories": [
+        "a1000000-0000-4000-8000-000000000004"
+      ],
+      "axes": [],
+      "attributes": [],
+      "status": "active"
+    },
+    "PACK_PRIOR_1": {
+      "product_id": "P_PACK",
+      "product_revision": "1",
+      "names": {
+        "english": "Packed drink revision 1",
+        "arabic": ""
+      },
+      "categories": [
+        "a1000000-0000-4000-8000-000000000004"
+      ],
+      "axes": [],
+      "attributes": [],
+      "status": "active"
+    },
+    "PACK_PRIOR_2": {
+      "product_id": "P_PACK",
+      "product_revision": "2",
+      "names": {
+        "english": "Packed drink revision 2",
+        "arabic": ""
+      },
+      "categories": [
+        "a1000000-0000-4000-8000-000000000004"
+      ],
+      "axes": [],
+      "attributes": [],
+      "status": "active"
+    },
+    "PACK_PRIOR_3": {
+      "product_id": "P_PACK",
+      "product_revision": "3",
+      "names": {
+        "english": "Packed drink revision 3",
+        "arabic": ""
+      },
+      "categories": [
+        "a1000000-0000-4000-8000-000000000004"
+      ],
+      "axes": [],
+      "attributes": [],
+      "status": "active"
+    },
+    "PACK_PRIOR_4": {
+      "product_id": "P_PACK",
+      "product_revision": "4",
+      "names": {
+        "english": "Packed drink revision 4",
+        "arabic": ""
+      },
+      "categories": [
+        "a1000000-0000-4000-8000-000000000004"
+      ],
+      "axes": [],
+      "attributes": [],
+      "status": "active"
+    },
+    "PACK_PRIOR_5": {
+      "product_id": "P_PACK",
+      "product_revision": "5",
+      "names": {
+        "english": "Packed drink revision 5",
+        "arabic": ""
+      },
+      "categories": [
+        "a1000000-0000-4000-8000-000000000004"
+      ],
+      "axes": [],
+      "attributes": [],
+      "status": "active"
+    },
+    "PACK_PRIOR_6": {
+      "product_id": "P_PACK",
+      "product_revision": "6",
+      "names": {
+        "english": "Packed drink revision 6",
+        "arabic": ""
+      },
+      "categories": [
+        "a1000000-0000-4000-8000-000000000004"
+      ],
+      "axes": [],
+      "attributes": [],
+      "status": "active"
+    },
+    "SUCCESSOR_0": {
+      "product_id": "P_SUCCESSOR",
+      "product_revision": "0",
+      "names": {
+        "english": "New packed drink",
+        "arabic": ""
+      },
+      "categories": [
+        "a1000000-0000-4000-8000-000000000004"
+      ],
+      "axes": [],
+      "attributes": [],
+      "status": "active"
+    }
+  },
+  "sku_selection": {
+    "S_BLUE_M": {
+      "product": "P_SHIRT",
+      "body": "SHIRT_7",
+      "sku_code": "SHIRT-BLUE-M-01",
+      "barcode": "0000000000002",
+      "variantValues": [
+        {
+          "axis": "a2000000-0000-4000-8000-000000000001",
+          "value": "blue"
+        },
+        {
+          "axis": "a2000000-0000-4000-8000-000000000002",
+          "value": "m"
+        }
+      ]
+    },
+    "S_BLACK_S": {
+      "product": "P_SHIRT",
+      "body": "SHIRT_7",
+      "sku_code": "SHIRT-BLACK-S-01",
+      "barcode": "0000000000003",
+      "variantValues": [
+        {
+          "axis": "a2000000-0000-4000-8000-000000000001",
+          "value": "black"
+        },
+        {
+          "axis": "a2000000-0000-4000-8000-000000000002",
+          "value": "s"
+        }
+      ]
+    },
+    "S_PACK": {
+      "product": "P_PACK",
+      "sku_code": "000012",
+      "barcode": "0000000000012",
+      "purchase_unit": "carton",
+      "base_unit": "unit",
+      "body": "PACK_7",
+      "variantValues": []
+    },
+    "S_SUCCESSOR": {
+      "product": "P_SUCCESSOR",
+      "sku_code": "000013",
+      "barcode": "0000000000013",
+      "base_unit": "unit",
+      "successor_graph": "UNSPECIFIED_CPR_Q05",
+      "variantValues": [],
+      "body": "SUCCESSOR_0"
+    },
+    "S_FOOD": {
+      "company": "C_FOOD",
+      "product": "P_FOOD",
+      "sku_code": "FOOD-01"
+    },
+    "editor_rule": "One explicit valid combination per SKU, signed in exact order; no Cartesian generation. New simple products have variantValues=[]."
+  },
+  "history_profiles": {
+    "EMPTY_AUTHENTICATED": {
+      "product": "P_NEW",
+      "known_empty": true,
+      "authentication_verified": true,
+      "completion_verified": true,
+      "expected_first_revision": "0"
+    },
+    "LATEST_7_COMPLETED": {
+      "product": "P_SHIRT",
+      "latest_completed_revision": "7",
+      "body": "SHIRT_7",
+      "seed_requirement": "Bind every explicit prior body0..7 to its genuine authenticated native completion; preserve its exact original output/cut. Then bind the two original SKU publications sharing SHIRT_7. No raw nonzero body, invented root proof or imported authority substitutes for the baseline.",
+      "prior_completed_product_versions": [
+        {
+          "product": "P_SHIRT",
+          "product_revision": "0",
+          "body": "SHIRT_PRIOR_0",
+          "baseline_or_edit": "new genuine authenticated empty-history baseline",
+          "native_completed_identity_and_cut": "REQUIRED_ACTUAL_BOUND_COMPLETION",
+          "authentic_root_evidence": "REQUIRED_ACTUAL_SIGNED_OUTPUT_NOT_FABRICATED"
+        },
+        {
+          "product": "P_SHIRT",
+          "product_revision": "1",
+          "body": "SHIRT_PRIOR_1",
+          "baseline_or_edit": "explicit metadata edit from completed 0",
+          "native_completed_identity_and_cut": "REQUIRED_ACTUAL_BOUND_COMPLETION",
+          "authentic_root_evidence": "REQUIRED_ACTUAL_SIGNED_OUTPUT_NOT_FABRICATED"
+        },
+        {
+          "product": "P_SHIRT",
+          "product_revision": "2",
+          "body": "SHIRT_PRIOR_2",
+          "baseline_or_edit": "explicit metadata edit from completed 1",
+          "native_completed_identity_and_cut": "REQUIRED_ACTUAL_BOUND_COMPLETION",
+          "authentic_root_evidence": "REQUIRED_ACTUAL_SIGNED_OUTPUT_NOT_FABRICATED"
+        },
+        {
+          "product": "P_SHIRT",
+          "product_revision": "3",
+          "body": "SHIRT_PRIOR_3",
+          "baseline_or_edit": "explicit metadata edit from completed 2",
+          "native_completed_identity_and_cut": "REQUIRED_ACTUAL_BOUND_COMPLETION",
+          "authentic_root_evidence": "REQUIRED_ACTUAL_SIGNED_OUTPUT_NOT_FABRICATED"
+        },
+        {
+          "product": "P_SHIRT",
+          "product_revision": "4",
+          "body": "SHIRT_PRIOR_4",
+          "baseline_or_edit": "explicit metadata edit from completed 3",
+          "native_completed_identity_and_cut": "REQUIRED_ACTUAL_BOUND_COMPLETION",
+          "authentic_root_evidence": "REQUIRED_ACTUAL_SIGNED_OUTPUT_NOT_FABRICATED"
+        },
+        {
+          "product": "P_SHIRT",
+          "product_revision": "5",
+          "body": "SHIRT_PRIOR_5",
+          "baseline_or_edit": "explicit metadata edit from completed 4",
+          "native_completed_identity_and_cut": "REQUIRED_ACTUAL_BOUND_COMPLETION",
+          "authentic_root_evidence": "REQUIRED_ACTUAL_SIGNED_OUTPUT_NOT_FABRICATED"
+        },
+        {
+          "product": "P_SHIRT",
+          "product_revision": "6",
+          "body": "SHIRT_PRIOR_6",
+          "baseline_or_edit": "explicit metadata edit from completed 5",
+          "native_completed_identity_and_cut": "REQUIRED_ACTUAL_BOUND_COMPLETION",
+          "authentic_root_evidence": "REQUIRED_ACTUAL_SIGNED_OUTPUT_NOT_FABRICATED"
+        },
+        {
+          "product": "P_SHIRT",
+          "product_revision": "7",
+          "body": "SHIRT_7",
+          "baseline_or_edit": "explicit metadata edit from completed 6",
+          "native_completed_identity_and_cut": "REQUIRED_ACTUAL_BOUND_COMPLETION",
+          "authentic_root_evidence": "REQUIRED_ACTUAL_SIGNED_OUTPUT_NOT_FABRICATED"
+        }
+      ],
+      "binding_state": "INTEGRATION_PREREQUISITE; bounded semantic assertions specified; scalar latest=7 alone is insufficient native authority"
+    },
+    "LATEST_8_COMPLETED": {
+      "product": "P_SHIRT",
+      "latest_completed_revision": "8",
+      "body": "SHIRT_8_NAME_EDIT",
+      "retained_original": "Original SHIRT_7 publications and cuts preserved",
+      "seed_requirement": "Start with the actual bound LATEST_7_COMPLETED baseline/completions0..7, then explicitly complete SHIRT_8_NAME_EDIT at its actual native output/cut. A scalar latest=8 or raw body8 is not native authority."
+    },
+    "NOT_KNOWN_EMPTY": [
+      "history_unavailable",
+      "history_unreadable",
+      "history_unauthenticated",
+      "history_partial_or_completion_unverified",
+      "authentic_raw_revision_7_without_completed_baseline",
+      "claimed_versions_0_1_3_with_missing_2"
+    ],
+    "LEGACY_SUPPORTED": {
+      "artifact": "REQUIRED_CPR_Q03",
+      "complete_product_body": "ABSENT_IN_ORIGINAL_REPRESENTATION",
+      "product_revision_authority": "UNAVAILABLE",
+      "note": "Do not fabricate an existing legacy artifact or a passed migration. Bind to an actual supported golden format before native integration execution; specified semantic expectations may be frozen independently.",
+      "omitted_additive_fields": [
+        "productDefinition",
+        "variantValues"
+      ],
+      "used_identity_revision_zero_upgrade": "FORBIDDEN_IMPLICIT_UPGRADE; controlled migration required"
+    },
+    "PACK_LATEST_7_COMPLETED": {
+      "product": "P_PACK",
+      "latest_completed_revision": "7",
+      "body": "PACK_7",
+      "prior_completed_product_versions": [
+        {
+          "product": "P_PACK",
+          "product_revision": "0",
+          "body": "PACK_PRIOR_0",
+          "baseline_or_edit": "new genuine authenticated empty-history baseline",
+          "native_completed_identity_and_cut": "REQUIRED_ACTUAL_BOUND_COMPLETION",
+          "authentic_root_evidence": "REQUIRED_ACTUAL_SIGNED_OUTPUT_NOT_FABRICATED"
+        },
+        {
+          "product": "P_PACK",
+          "product_revision": "1",
+          "body": "PACK_PRIOR_1",
+          "baseline_or_edit": "explicit metadata edit from completed 0",
+          "native_completed_identity_and_cut": "REQUIRED_ACTUAL_BOUND_COMPLETION",
+          "authentic_root_evidence": "REQUIRED_ACTUAL_SIGNED_OUTPUT_NOT_FABRICATED"
+        },
+        {
+          "product": "P_PACK",
+          "product_revision": "2",
+          "body": "PACK_PRIOR_2",
+          "baseline_or_edit": "explicit metadata edit from completed 1",
+          "native_completed_identity_and_cut": "REQUIRED_ACTUAL_BOUND_COMPLETION",
+          "authentic_root_evidence": "REQUIRED_ACTUAL_SIGNED_OUTPUT_NOT_FABRICATED"
+        },
+        {
+          "product": "P_PACK",
+          "product_revision": "3",
+          "body": "PACK_PRIOR_3",
+          "baseline_or_edit": "explicit metadata edit from completed 2",
+          "native_completed_identity_and_cut": "REQUIRED_ACTUAL_BOUND_COMPLETION",
+          "authentic_root_evidence": "REQUIRED_ACTUAL_SIGNED_OUTPUT_NOT_FABRICATED"
+        },
+        {
+          "product": "P_PACK",
+          "product_revision": "4",
+          "body": "PACK_PRIOR_4",
+          "baseline_or_edit": "explicit metadata edit from completed 3",
+          "native_completed_identity_and_cut": "REQUIRED_ACTUAL_BOUND_COMPLETION",
+          "authentic_root_evidence": "REQUIRED_ACTUAL_SIGNED_OUTPUT_NOT_FABRICATED"
+        },
+        {
+          "product": "P_PACK",
+          "product_revision": "5",
+          "body": "PACK_PRIOR_5",
+          "baseline_or_edit": "explicit metadata edit from completed 4",
+          "native_completed_identity_and_cut": "REQUIRED_ACTUAL_BOUND_COMPLETION",
+          "authentic_root_evidence": "REQUIRED_ACTUAL_SIGNED_OUTPUT_NOT_FABRICATED"
+        },
+        {
+          "product": "P_PACK",
+          "product_revision": "6",
+          "body": "PACK_PRIOR_6",
+          "baseline_or_edit": "explicit metadata edit from completed 5",
+          "native_completed_identity_and_cut": "REQUIRED_ACTUAL_BOUND_COMPLETION",
+          "authentic_root_evidence": "REQUIRED_ACTUAL_SIGNED_OUTPUT_NOT_FABRICATED"
+        },
+        {
+          "product": "P_PACK",
+          "product_revision": "7",
+          "body": "PACK_7",
+          "baseline_or_edit": "explicit metadata edit from completed 6",
+          "native_completed_identity_and_cut": "REQUIRED_ACTUAL_BOUND_COMPLETION",
+          "authentic_root_evidence": "REQUIRED_ACTUAL_SIGNED_OUTPUT_NOT_FABRICATED"
+        }
+      ],
+      "binding_state": "INTEGRATION_PREREQUISITE; actual native completions0..7, not scalar authority"
+    },
+    "SUCCESSOR_AUTHENTICATED_EMPTY": {
+      "product": "P_SUCCESSOR",
+      "known_empty": true,
+      "authentication_verified": true,
+      "completion_verified": true,
+      "expected_first_revision": "0",
+      "native_completion_binding": "REQUIRED_ACTUAL_BOUND_COMPLETION_NOT_FABRICATED"
+    }
+  },
+  "mutation_schedule": {
+    "captured_body": "SHIRT_7",
+    "captured_sku": "S_BLUE_M",
+    "after_capture_user_edits": {
+      "append_category": "a1000000-0000-4000-8000-000000000003",
+      "append_color_value": "green",
+      "replace_material": "linen",
+      "names": {
+        "english": "Mutable later draft",
+        "arabic": "draft second name"
+      },
+      "variantValues": [
+        {
+          "axis": "a2000000-0000-4000-8000-000000000001",
+          "value": "black"
+        },
+        {
+          "axis": "a2000000-0000-4000-8000-000000000002",
+          "value": "s"
+        }
+      ]
+    },
+    "expected_captured_result": "Exactly SHIRT_7 and original blue/m selection; every later user edit remains outside the original review/save operation"
+  },
+  "receiving": {
+    "baseline": {
+      "sellable_units": "0",
+      "owned_value_egp_minor": "0",
+      "held_units": "0",
+      "reserved_units": "0",
+      "cash_delta_egp_minor": "0",
+      "invoice_count": 0,
+      "settlement_count": 0
+    },
+    "original": {
+      "po": "PO_ORIGINAL",
+      "operation": "OP_ORIGINAL",
+      "sku": "S_PACK",
+      "product": "P_PACK",
+      "ordered_cartons": "2",
+      "conversion_numerator": "12",
+      "conversion_denominator": "1",
+      "expected_base_units": "24",
+      "base_unit_cost_egp": "2.00",
+      "tax_egp_minor": "0",
+      "expected_owned_value_egp_minor": "4800",
+      "accepted_released_units": "24",
+      "held_units": "0",
+      "remaining_po_units": "0",
+      "invoice_present": false,
+      "settlement_present": false,
+      "history_profile": "PACK_LATEST_7_COMPLETED"
+    },
+    "future": {
+      "po": "PO_FUTURE",
+      "operation": "OP_OTHER",
+      "sku": "S_PACK",
+      "product": "P_PACK",
+      "ordered_cartons": "2",
+      "conversion_numerator": "10",
+      "conversion_denominator": "1",
+      "expected_base_units": "20",
+      "base_unit_cost_egp": "2.00",
+      "tax_egp_minor": "0",
+      "expected_owned_value_egp_minor": "4000",
+      "accepted_released_units": "20",
+      "held_units": "0",
+      "remaining_po_units": "0"
+    },
+    "cumulative_after_both": {
+      "sellable_units": "44",
+      "owned_value_egp_minor": "8800",
+      "average_cost_egp": "2.00",
+      "cash_delta_egp_minor": "0",
+      "invoice_count": 0,
+      "settlement_count": 0
+    },
+    "wrong_sku_held_baseline": {
+      "actual_sku": "S_SUCCESSOR",
+      "held_units": "24",
+      "sellable_units": "0",
+      "accepted_po_units": "0",
+      "remaining_original_po_units": "24",
+      "ownership": "supplier_owned",
+      "owned_value_egp_minor": "0"
+    },
+    "original_capture": [
+      "native_publication_identity",
+      "native_completed_cut",
+      "original_signed_bytes",
+      "complete_product_body",
+      "sku_identity_and_native_version",
+      "selected_variant_values",
+      "operation_semantic_digest_and_version",
+      "receipt_id_and_lines",
+      "result_id_and_schema_version",
+      "actor",
+      "journal_cursor",
+      "stock_movement_ids",
+      "outbox_ids"
+    ]
+  },
+  "fault_schedules": {
+    "before_commit": "Use deterministic fault/barrier after snapshot capture or meaningful persistence writes, before root completion; fresh-process reads show no new completed root output or operational authority/business effects. A separate refusal after legitimate root completion retains that immutable output.",
+    "after_commit_before_response": "Durable completion barrier confirmed; suppress reply, terminate same Master, reopen with same active authority and recover original operation",
+    "revocation_before_commit": "Activate denial/revocation before the guarded business commit reaches current authorization check; command rejects with baseline unchanged",
+    "commit_before_revocation": "Durable authorized commit precedes revocation; preserve original result/effects; new unauthorized work rejects"
+  },
+  "not_claimed": [
+    "valid signatures or provisioned credentials in this file",
+    "an existing legacy wire/schema version",
+    "catalog publication-ID mapping",
+    "a successor graph",
+    "a full fresh-old-PO version contract",
+    "central/device/peripheral execution",
+    "application test execution"
+  ],
+  "labels": {
+    "a1000000-0000-4000-8000-000000000001": "clothing",
+    "a1000000-0000-4000-8000-000000000002": "tops",
+    "a1000000-0000-4000-8000-000000000003": "seasonal",
+    "a1000000-0000-4000-8000-000000000004": "retail",
+    "a2000000-0000-4000-8000-000000000001": "color",
+    "a2000000-0000-4000-8000-000000000002": "size"
+  },
+  "signed_body_rules": {
+    "names": {
+      "english": "independent literal string",
+      "arabic": "independent literal string",
+      "minimum": "at least one nonblank",
+      "maximum_each": "160; boundary cases use unambiguous ASCII/BMP strings"
+    },
+    "product_lists": "ordered exact signed content; same-version reorder is changed content",
+    "decimal_attribute_30": "exact Decimal30, not money",
+    "root_activation_split": "Legitimately completed root output is retained immutable evidence even if operationally rejected. Preparation failure has no new root completion.",
+    "baseline_continuity": "Local-native new product requires real completed revision0 baseline; explicit edits advance latest completed.next. Authentic raw nonzero body missing baseline is retained evidence but not history/import authority."
+  },
+  "expectation_partitions": {
+    "bounded_product_content_version_variant": "SPECIFIED; ready for lead semantic freeze, no native execution claim",
+    "native_provider_history_signature_compatibility_bindings": "INTEGRATION_PREREQUISITE",
+    "catalog_publication_mapping_full_procurement_successor_coordinates": "UNBOUND"
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "version": 2,
+  "status": "CANDIDATE_NOT_FROZEN_NOT_EXECUTED",
+  "previous_version": "qa/pos/freezes/employee-policy-authoring-v1",
+  "rationale": "rationale.md",
+  "scope": "Public action/verb vocabulary only; no implementation finding or changed business oracle",
+  "counts": {
+    "cases": 45,
+    "vectors": 174,
+    "by_kind": {
+      "controlled": {
+        "cases": 26,
+        "vectors": 113
+      },
+      "production": {
+        "cases": 14,
+        "vectors": 56
+      },
+      "owner_manual": {
+        "cases": 5,
+        "vectors": 5
+      }
+    }
+  },
+  "fixture_permission_verb_changes": [
+    {
+      "path": "/initial_policy/grants/2/permission/verb",
+      "from": "READ",
+      "to": "PERFORM"
+    },
+    {
+      "path": "/replacement_policy/grants/2/permission/verb",
+      "from": "READ",
+      "to": "PERFORM"
+    },
+    {
+      "path": "/profiles/minimum_values/grants/2/permission/verb",
+      "from": "READ",
+      "to": "PERFORM"
+    },
+    {
+      "path": "/profiles/maximum_values/grants/2/permission/verb",
+      "from": "READ",
+      "to": "PERFORM"
+    },
+    {
+      "path": "/profiles/null_approval/grants/2/permission/verb",
+      "from": "READ",
+      "to": "PERFORM"
+    },
+    {
+      "path": "/profiles/zero_ceilings/grants/2/permission/verb",
+      "from": "READ",
+      "to": "PERFORM"
+    },
+    {
+      "path": "/profiles/explicit_no_ceiling/grants/2/permission/verb",
+      "from": "READ",
+      "to": "PERFORM"
+    },
+    {
+      "path": "/profiles/missing_monetary_limit/grants/2/permission/verb",
+      "from": "READ",
+      "to": "PERFORM"
+    },
+    {
+      "path": "/profiles/explicit_deny/grants/2/permission/verb",
+      "from": "READ",
+      "to": "PERFORM"
+    },
+    {
+      "path": "/profiles/explicit_deny/grants/3/permission/verb",
+      "from": "READ",
+      "to": "PERFORM"
+    },
+    {
+      "path": "/profiles/cap_one_after_eight/grants/2/permission/verb",
+      "from": "READ",
+      "to": "PERFORM"
+    },
+    {
+      "path": "/profiles/competing_replacement/grants/2/permission/verb",
+      "from": "READ",
+      "to": "PERFORM"
+    }
+  ],
+  "added_rejection_fixture": {
+    "path": "/grant_invalid/unknown_verb_read",
+    "value": {
+      "action": "ORDER_READ",
+      "verb": "READ"
+    },
+    "patch_target": "/replacement_policy/grants/2/permission",
+    "existing_vectors": [
+      "EPA-C05/unknown_permission",
+      "EPA-P02/unknown_permission"
+    ],
+    "subrun_suffix": "unknown_verb_read",
+    "original_unknown_action_retained": true,
+    "all_other_input_values_unchanged": true,
+    "status": "NOT RUN"
+  },
+  "public_contract_candidate": {
+    "file": "LOCAL-EMPLOYEE-POLICY-AUTHORING.md",
+    "source": "qa/pos/contracts/LOCAL-EMPLOYEE-POLICY-AUTHORING.md",
+    "single_replacement": {
+      "from": "ORDER_READ/READ",
+      "to": "ORDER_READ/PERFORM"
+    },
+    "all_other_content_unchanged": true
+  },
+  "unchanged_obligations": [
+    "All original case IDs, variant IDs, actions, assertions and numeric outcomes",
+    "All other complete policy and grant inputs, deny and ownership rules",
+    "Current native/Master employee, session, device and activated-policy authority",
+    "Production durable persistence and admitted local communication",
+    "Original identity, unknown outcomes, native retained history, restart/recovery",
+    "Platform/driver/network/failure variants and owner acceptance separation"
+  ],
+  "candidate_files": [
+    "README.md",
+    "cases.md",
+    "case-index.json",
+    "fixtures.json",
+    "outcome-slots.json",
+    "requirement-map.md",
+    "bindings.md",
+    "rationale.md",
+    "correction.json",
+    "LOCAL-EMPLOYEE-POLICY-AUTHORING.md"
+  ]
+}

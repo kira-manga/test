@@ -54,32 +54,57 @@ internal class RuntimeActionApprovalHistoryActorFacts private constructor(
      * ACCOUNT/POLICY/ADMISSION/access prefix; parsed creation facts cannot substitute for it.
      * This neither registers a new actor nor accepts a target seed or native history family. */
     fun employeeCreation(selected: SelfOwnedNativeHistoryReadSession, cut: RuntimeHistoryEventHeaderV2,
-        evidence: RuntimeDelegatedEmployeeCreationEvidenceV1, observed: LocalAuthenticationObservation): Boolean {
+        evidence: RuntimeDelegatedEmployeeCreationEvidenceV1, finalObservation: LocalAuthenticationObservation,
+        additionalAdmission: NativeDeviceAdmissionHistorySource?, chronologicalAdmissionDigest: PayloadDigest?): Boolean {
         evidence.validateStructure()
-        if (!interactiveAccess(selected, cut, evidence.authorization, observed)) return false
+        val supplied = evidence.authorization
+        val device = if (supplied.deviceId == admission.deviceId) {
+            historyShapeV2(additionalAdmission == null)
+            admission
+        } else {
+            val origin = additionalAdmission ?: return false
+            val observed = origin.requested.admission
+            historyShapeV2(selected === session && cut == header && selected.hasDeviceAdmissionHistoryTraversal &&
+                selected.deviceAdmissions.any { it === origin } && origin.originalCohostDeviceId == admission.deviceId &&
+                origin.requested.request.scope == account.scope && origin.requested.request.targetId == supplied.deviceId &&
+                observed.scope == account.scope && observed.deviceId == supplied.deviceId && observed.admitted &&
+                origin.child.historySequence in 2L until cut.sequence && origin.child.commandSequence <= cut.commandSequence &&
+                origin.child.commandEpoch == cut.commandEpoch && origin.child.installationGenesisDigest == cut.installationGenesisDigest &&
+                origin.evidence.images.first().plaintextDigest == chronologicalAdmissionDigest &&
+                digest(ProtectedLocalSecurityCodec.encodeAdmission(observed)) == chronologicalAdmissionDigest)
+            observed
+        }
+        val admissionDigest = if (additionalAdmission == null) dependencies.admission
+            else checkNotNull(chronologicalAdmissionDigest)
+        val access = supplied.access
+        val observations = listOf(LocalAuthenticationObservation(access.issuerContextId, access.observedAt),
+            LocalAuthenticationObservation(access.issuerContextId, evidence.at),
+            LocalAuthenticationObservation(evidence.preflightContextId, evidence.preflightAt), finalObservation)
+        if (!observations.all { interactiveAccess(selected, cut, supplied, it, device, admissionDigest) }) return false
         val original = evidence.original()
         return LocalEmployeeDelegationReviewV1.historicalFailure(policy, account.actorId, original) == null &&
             policy.employeeCreationConfiguration?.permits(original.copyRequestedDefinition().definition) == true
     }
 
     private fun interactiveAccess(selected: SelfOwnedNativeHistoryReadSession, cut: RuntimeHistoryEventHeaderV2,
-        supplied: RuntimeCommandAuthorizationSnapshotV1, observed: LocalAuthenticationObservation): Boolean {
+        supplied: RuntimeCommandAuthorizationSnapshotV1, observed: LocalAuthenticationObservation,
+        device: LocalDeviceAdmission = admission, admissionDigest: PayloadDigest = dependencies.admission): Boolean {
         historyShapeV2(selected === session && cut == header)
-        if (supplied.scope != account.scope || supplied.actorId != account.actorId || supplied.deviceId != admission.deviceId ||
+        if (supplied.scope != account.scope || supplied.actorId != account.actorId || supplied.deviceId != device.deviceId ||
             supplied.principalKind != PrincipalKind.LOCAL_EMPLOYEE || supplied.authenticationPurpose != AuthenticationPurpose.INTERACTIVE) return false
         val access = issuances[supplied.sessionId] ?: return false
-        val identity = VerifiedLocalIdentity(account.actorId, account.scope, admission.deviceId, supplied.sessionId,
+        val identity = VerifiedLocalIdentity(account.actorId, account.scope, device.deviceId, supplied.sessionId,
             supplied.generation, supplied.admissionRevision, AuthenticationPurpose.INTERACTIVE)
         historyShapeV2(supplied.accountRevision == account.revision && supplied.credentialRevision == credentialRevision &&
-            supplied.policyRevision == policy.revision && supplied.admissionRevision == admission.revision &&
+            supplied.policyRevision == policy.revision && supplied.admissionRevision == device.revision &&
             supplied.dependencies == RuntimeCommandAuthorizationDependenciesV1(dependencies.account, dependencies.policy,
-                dependencies.admission, digest(ProtectedLocalSecurityCodec.encodeIssuance(access))) &&
+                admissionDigest, digest(ProtectedLocalSecurityCodec.encodeIssuance(access))) &&
             supplied.access.issuerContextId == access.issuerContextId && supplied.access.issuedAt == access.issuedAt &&
             supplied.access.expiresAtElapsedMillis == access.expiresAtElapsedMillis &&
             supplied.access.credentialRevisionAtIssue == access.credentialRevisionAtIssue &&
             supplied.access.admissionRevisionAtIssue == access.admissionRevisionAtIssue)
         historyShapeV2(LocalAccessEligibility.matchesCurrentFacts(identity, access, account, credentialRevision,
-            credentialPresent, admission, observed.issuerContextId, observed.moment))
+            credentialPresent, device, observed.issuerContextId, observed.moment))
         return true
     }
 

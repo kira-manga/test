@@ -1,0 +1,55 @@
+{
+  "schema": "lead-current-traceability-metadata-audit/v2",
+  "actor": "/root",
+  "candidate_author": "/root/qa_physical_design",
+  "application_acceptance": false,
+  "full_passes": 0,
+  "new_application_execution": false,
+  "new_tests_or_expected_results": false,
+  "central_implementation_and_verification": "HELD_NOT_RUN",
+  "candidate_payload_members_rehashed": 24,
+  "strict_inputs_rehashed": 1513,
+  "mutable_checkpoints_excluded_from_frozen_input_equality": [
+    "apps/pos/INTEGRATION_STATUS.md",
+    "apps/pos/TASK_BOARD.md"
+  ],
+  "fresh_local_source": {
+    "sha256": "42b5051f566e19ffa01f2d218c1b3e72c74e541e17a69a13b6565c575c0c7069",
+    "inputs": 653,
+    "includes_extra_missing_input_detection": true,
+    "external_dependency_os_toolchain_coverage": "NOT_COMPREHENSIVELY_CAPTURED"
+  },
+  "status": "ADMISSIBLE_SOURCE_SPECIFIC_METADATA_NOT_APPLICATION_ACCEPTANCE",
+  "requirement_counts": {
+    "features": 105,
+    "scenarios": 141,
+    "gates": 79
+  },
+  "cases": {
+    "PARTIAL": 11,
+    "NOT_RUN": 634
+  },
+  "assertions": {
+    "PARTIAL": 28,
+    "NOT_RUN": 2315
+  },
+  "auth_expected_strings_equal": 301,
+  "slice_links": 50,
+  "slices": 39,
+  "central_only_deferred": [
+    "Q-BE-01",
+    "Q-BE-02",
+    "Q-BE-03",
+    "Q-BE-04",
+    "Q-BE-05",
+    "Q-BE-06",
+    "Q-BE-07"
+  ],
+  "platforms_not_run": 30,
+  "original_definitions": "Exact structural references retained; no historical execution inherited",
+  "full_runtime_packet_readback": "Not repeated here; separate pinned lead/operator auth audit retained",
+  "source_navigation": "Navigation only, not a completeness or per-file ownership certification",
+  "candidate_manifest_sha256": "9622138fa345adcd19b1f4d47bb4c9f584b8289c94b5f52eb895a7f2c7fd4df1",
+  "candidate_seal_sha256": "2357491ecf8da5dc9c2f9b8abda312a0034e2d7fd7459e528e04b377c0837239",
+  "completed_at_utc": "2026-10-25T01:24:22.854171+00:00"
+}

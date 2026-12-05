@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "MACKC-001",
+      "expected": "Non-macOS methods explicitly skip; macOS opens the concrete real SDK store."
+    },
+    {
+      "id": "MACKC-002",
+      "expected": "A fresh exact namespace reads null and deleting absence returns false twice."
+    },
+    {
+      "id": "MACKC-003",
+      "expected": "Empty, all-byte cycle and 65536-byte synthetic values round-trip exactly."
+    },
+    {
+      "id": "MACKC-004",
+      "expected": "A second putIfAbsent preserves and returns the first exact winner."
+    },
+    {
+      "id": "MACKC-005",
+      "expected": "Mutation of caller input or returned arrays never mutates retained bytes."
+    },
+    {
+      "id": "MACKC-006",
+      "expected": "Exact delete removes that record; repeated deletion is false; recreation works."
+    },
+    {
+      "id": "MACKC-007",
+      "expected": "Eight concurrent same-process puts converge on one submitted value with distinct result arrays."
+    },
+    {
+      "id": "MACKC-008",
+      "expected": "Two live concrete store instances observe the same exact record and deletion."
+    },
+    {
+      "id": "MACKC-009",
+      "expected": "Distinct delimiter-shaped namespaces stay isolated; deleting one preserves the others."
+    }
+  ]
+}

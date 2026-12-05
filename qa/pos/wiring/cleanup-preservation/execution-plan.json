@@ -1,0 +1,192 @@
+{
+  "role": "Independent post-freeze execution wiring, not test design",
+  "designer": "/root/cleanup_test_design",
+  "implementer": "/root",
+  "executor": "/root/cleanup_executor",
+  "design": "qa/pos/freezes/cleanup-preservation-v1/CASES.json",
+  "designSha256": "69dea7cda0f1eabc13a5c641331949eff096a6c454399974a0b0502bb79e5495",
+  "status": "PRE_EXECUTION_BINDING_PLAN",
+  "runtimePolicy": "No runtime command is authorized or implemented by these scripts. Freeze the saved candidate first. Missing actual fixtures/platforms remain BLOCKED; no substituted tests or weakened expectations.",
+  "structuralSlices": [
+    {
+      "id": "ORIGINAL19",
+      "case": "CP-001",
+      "variant": "ARCHIVE_AND_FREEZES",
+      "assertion": 1,
+      "boundary": "Read-only Git baseline/candidate archives and archived original manifests",
+      "operation": "Exact membership, byte count and SHA-256 against the original 19-file manifest in both original archive locations. No content normalization."
+    },
+    {
+      "id": "ORIGINAL141",
+      "case": "CP-001",
+      "variant": "ARCHIVE_AND_FREEZES",
+      "assertion": 2,
+      "boundary": "Read-only original acceptance Markdown and traceability CSV",
+      "operation": "Exactly 141 unique matching scenario IDs, original archive byte preservation and unchanged historical traceability files. No original execution state is assigned."
+    },
+    {
+      "id": "HISTORICAL_MATERIAL",
+      "case": "CP-001",
+      "variant": "ARCHIVE_AND_FREEZES",
+      "assertion": 3,
+      "boundary": "Every baseline QA file plus complete existing qa/pos/executions opaque-file inventory",
+      "operation": "Preserve original hashes, include every prior freeze; compare opaque ignored historical evidence to its pre-run inventory. Missing originals block, never pass an empty set."
+    },
+    {
+      "id": "EXECUTION_BOUNDARY",
+      "case": "CP-001",
+      "variant": "ARCHIVE_AND_FREEZES",
+      "assertion": 4,
+      "boundary": "This exact bounded Python executor only",
+      "operation": "Record source inspection/byte hashing only, zero application/database/network/central execution, no credentials loaded or production data used as fixtures. Historical evidence is hashed opaquely, not opened as a live store."
+    },
+    {
+      "id": "TOTAL_SOURCE_MAP",
+      "case": "CP-002",
+      "variant": "CLASSIFY_AND_MAP",
+      "assertions": [1, 2, 3, 4, 5],
+      "boundary": "Exact saved source, source-set/build/registration files, cleanup map and preexisting independent source-review packets",
+      "operation": "Check source-path mapping, every versioned filename classification, retained review-source hashes, build/registration identities and the explicit Android private-service manifest mapping. Bind the independent core/workflow classifications and applied union source review rather than inferring reachability from compilation or grep.",
+      "completeAssertionPolicy": "The independently authored applied union source review in saved docs/pos/CLEANUP-SOURCE-REVIEW.md plus exact source-map and original review-input hashes supplies source-review evidence. Missing/incomplete evidence blocks the affected assertion. This is STRUCTURAL_ONLY, not behavior equivalence."
+    },
+    {
+      "id": "RETAINED_CORPUS_BYTES",
+      "case": "CP-003",
+      "variant": "FROZEN_CORPUS",
+      "assertions": [1, 3, 4],
+      "boundary": "All retained schema files and baseline frozen material, plus the opaque historical file inventory",
+      "operation": "Exact hash/length preservation only; no number coercion, ordering, byte rewriting, regenerated goldens or data-schema execution.",
+      "completeAssertionPolicy": "Assertion1 remains BLOCKED for its complete supported-reader/identity clause; material preservation may be recorded only as a partial observation"
+    },
+    {
+      "id": "COMPLETE_DURABLE_IDENTITY_MAPPING",
+      "case": "CP-003",
+      "variant": "FROZEN_CORPUS",
+      "assertion": 2,
+      "boundary": "All actual source-derived serializers, defaults, enum descriptors, routes, errors, hashes and supported reader ranges",
+      "operation": "Keep BLOCKED absent complete approved contract membership/source mapping. Full-source hashes or selective strings are not a substitute for every durable/public identity."
+    }
+  ],
+  "sourceBindings": [
+    {
+      "id": "JVM_LEGACY_PROFILE_HOLD",
+      "baselinePath": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ProtectedLocalSchema.kt",
+      "relatedBaselinePaths": [
+        "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryProfileV2.kt",
+        "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterRoomDatabase.kt",
+        "apps/pos/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt"
+      ],
+      "observation": "The ordinary JVM opener calls the explicit legacy profile guard; its condition requires PROPOSED_ROOM_VERSION==6 while the retained profile and MasterRoomDatabase declare7. Owned Android startup is a different path. No 6-to7 migration exists in this composition.",
+      "baselineAnchor": "internal fun requireLegacyMasterRoomProfileV1()",
+      "candidateAnchor": "internal fun requireLegacyMasterRoomProfile()",
+      "status": "SOURCE_PREREQUISITE_ONLY_NOT_A_RUNTIME_FAILURE_OR_PASS"
+    },
+    {
+      "id": "NO_DEFAULT_OPERATIONAL_GATEWAY",
+      "baselinePath": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt",
+      "relatedBaselinePaths": [
+        "apps/pos/apps/desktop/src/main/kotlin/com/ukkera/pos/desktop/Main.kt",
+        "apps/pos/apps/android/src/main/kotlin/com/ukkera/pos/android/MainActivity.kt"
+      ],
+      "observation": "Default branchGateway and enrollmentGateway are Unavailable values; default launcher composition does not supply the real already-provisioned branch/account/transport fixture required by the frozen workflow cases.",
+      "status": "SOURCE_PREREQUISITE_ONLY_NOT_INSTALLED_APP_EXECUTION"
+    },
+    {
+      "id": "ANDROID_SETUP_AND_CLIENT_ENROLLMENT",
+      "baselinePath": "apps/pos/apps/android/src/main/kotlin/com/ukkera/pos/android/AndroidLocalSetupOwnerV1.kt",
+      "relatedBaselinePaths": [
+        "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/setup/LocalSetupContractV1.kt",
+        "apps/pos/adapters/app-gateway/src/androidMain/kotlin/com/ukkera/pos/app/gateway/AndroidLocalClientJournalOwnerV1.kt"
+      ],
+      "observation": "Setup retains FULL_INSTALLATION_HELD after original native/receipt reads; its contract explicitly has no first-account definition submission producer. Native client-journal reopening is private existing-only IO; the genuine once-enrollment/key-intent factory is explicitly absent. Executor must not create it or infer authority from a copied store.",
+      "status": "SOURCE_PREREQUISITE_ONLY_NOT_ANDROID_EXECUTION"
+    },
+    {
+      "id": "HISTORY_REOPEN_HOLDS",
+      "baselinePath": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryScannerV1.kt",
+      "relatedBaselinePaths": [
+        "apps/pos/core/database/src/androidMain/kotlin/com/ukkera/pos/database/AndroidRuntimeHistoryStartupV1.kt",
+        "apps/pos/core/database/src/androidMain/kotlin/com/ukkera/pos/database/AndroidSelfOwnedMasterServiceV1.kt"
+      ],
+      "observation": "Real traversal retains holds for native/issuer terminal completion, non-installation authorization, stock producer joins, recovery crosswalks and food typed census. An original-installation selection or class rename is not a general business-history reopen fixture.",
+      "status": "SOURCE_PREREQUISITE_ONLY_NOT_SCANNER_EXECUTION"
+    },
+    {
+      "id": "PRODUCTION_COMMERCE_BOUNDARY",
+      "baselinePath": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchCommerceRegistry.kt",
+      "relatedBaselinePaths": [
+        "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+        "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointBranchGateway.kt",
+        "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt"
+      ],
+      "observation": "These are real handler/service/gateway interfaces, not new test substitutes. Registry installation supplies no DB, writer appointment, account, key, policy or physical-custody qualification. No admitted fixture/runtime/physical source is bound here; arbitrary fake providers would not satisfy the frozen procedures.",
+      "status": "CANDIDATE_WIRING_PATHS_ONLY_NO_APPLICATION_RUN"
+    },
+    {
+      "id": "BACKUP_AND_REPLACEMENT_PROFILE",
+      "baselinePath": "apps/pos/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/LocalMasterHostPorts.kt",
+      "relatedBaselinePaths": [
+        "apps/pos/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/JvmStoppedMaintenance.kt",
+        "apps/pos/adapters/recovery-store/src/jvmMain/kotlin/com/ukkera/pos/recovery/store/JvmLocalBackupStore.kt"
+      ],
+      "observation": "The real local host/replacement path requires a matching schema6 backup profile and protected supervisor/recovery identity. No consistent baseline H-RETAIL checkpoint, full recovery component manifest, delegated identity or old-writer containment is bound for this run.",
+      "status": "SOURCE_PREREQUISITE_ONLY_NOT_BACKUP_RECOVERY_EXECUTION"
+    },
+    {
+      "id": "PLATFORM_AND_ARTIFACTS",
+      "baselinePath": "apps/pos/apps/ios/README.md",
+      "relatedBaselinePaths": [
+        "apps/pos/apps/android/build.gradle.kts",
+        "apps/pos/apps/desktop/build.gradle.kts",
+        "apps/pos/core/database/build.gradle.kts",
+        "apps/pos/ui/app/build.gradle.kts"
+      ],
+      "observation": "Configured JVM/Android/iOS targets remain in the source inventory. This worker is Linux x86_64. No tested baseline/candidate installed artifact, Windows/macOS runner, Android device identity, physical iPhone/iPad, scanner/printer/scale or platform fault profile is assigned. SDK availability is not device availability or qualification. iOS documentation explicitly has no master host/LAN/keychain/peripheral adapter.",
+      "status": "REQUIRED_PLATFORMS_RETAINED_UNVERIFIED"
+    }
+  ],
+  "blockers": [
+    {
+      "id": "RUNTIME_PREREQUISITES",
+      "codes": ["NO_PRODUCTION_LOCAL_PATH", "MISSING_AUTHORIZED_FIXTURE", "MISSING_PLATFORM_OR_HARDWARE"],
+      "sourceBindings": ["JVM_LEGACY_PROFILE_HOLD", "NO_DEFAULT_OPERATIONAL_GATEWAY", "ANDROID_SETUP_AND_CLIENT_ENROLLMENT", "PRODUCTION_COMMERCE_BOUNDARY", "PLATFORM_AND_ARTIFACTS"],
+      "cases": ["CP-004", "CP-005", "CP-006", "CP-007", "CP-008", "CP-009", "CP-010", "CP-011", "CP-012", "CP-013", "CP-014"],
+      "reason": "Both revisions lack a bound executable, independently authorized synthetic production-local fixture path. Existing source APIs/builds are not an execution environment. No new helpers, providers, enrollment, in-memory substitution or balance edits are permitted.",
+      "statusAtBinding": "BLOCKED"
+    },
+    {
+      "id": "OLD_RUNTIME_CORPUS",
+      "codes": ["HISTORICAL_CORPUS_MISSING", "MISSING_AUTHORIZED_FIXTURE", "MISSING_FAULT_CONTROL"],
+      "sourceBindings": ["JVM_LEGACY_PROFILE_HOLD", "HISTORY_REOPEN_HOLDS", "BACKUP_AND_REPLACEMENT_PROFILE"],
+      "cases": ["CP-004", "CP-005", "CP-013", "CP-014"],
+      "reason": "Opaque old evidence and schemas are inventoried, but are not newly produced baseline H-RETAIL, complete saved request/result/checkpoint or route/draft fixtures under this frozen design. Exact supported version/fault schedules and full recovery coverage are unbound. Historical partial fixtures must not be relabelled as this case's corpus.",
+      "statusAtBinding": "BLOCKED"
+    },
+    {
+      "id": "CONTROLLED_FAULTS_AND_NETWORK",
+      "codes": ["MISSING_FAULT_CONTROL", "MISSING_AUTHORIZED_FIXTURE"],
+      "sourceBindings": ["PRODUCTION_COMMERCE_BOUNDARY", "HISTORY_REOPEN_HOLDS"],
+      "cases": ["CP-004", "CP-005", "CP-006", "CP-007", "CP-008", "CP-009", "CP-010", "CP-011", "CP-012", "CP-013", "CP-014"],
+      "reason": "No active genuine protected same-device/LAN RPC pair, after-commit loss barrier, process/storage fault controller or reservation expiry profile is bound. The frozen schedules cannot be replaced with pure-rule or reducer tests.",
+      "statusAtBinding": "BLOCKED"
+    },
+    {
+      "id": "COMPLETE_STRUCTURAL_REVIEW",
+      "codes": ["UNRESOLVED_CONTRACT_OR_SCOPE"],
+      "sourceBindings": [],
+      "cases": ["CP-003"],
+      "reason": "The independently reviewed source transformation includes serialized identity preservation, but an exhaustive approved historical public contract/golden membership and source mapping (including default/error/reader-range and actual retained data families) is not established merely by whole-source or opaque-file hashes. Record bounded observations; leave incomplete conjunctive assertions BLOCKED.",
+      "statusAtBinding": "BLOCKED"
+    },
+    {
+      "id": "CENTRAL_OWNER_HOLD",
+      "codes": ["OWNER_CENTRAL_HOLD"],
+      "sourceBindings": [],
+      "cases": ["CP-012"],
+      "reason": "Only validated local policy activation could be tested. Central authoring/delivery/reconnection is explicitly held; no fake central may fill the fixture gap.",
+      "statusAtBinding": "BLOCKED"
+    }
+  ],
+  "requiredVariantRetention": "Every frozen variant and assertion remains in the result packet, for baseline and candidate separately. CP006 keeps all25 ordered pairs and all5 protected single-device roles. Missing input/device/fault variants remain BLOCKED, not NOT_APPLICABLE.",
+  "oraclePolicy": "Read exact assertions only from the hashed freeze at execution. Do not add expected business numbers, modify the frozen packet, or reset original141 statuses. Source observations explain prerequisites, not requirement satisfaction."
+}

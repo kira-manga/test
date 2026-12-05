@@ -1,0 +1,716 @@
+{
+  "schema": 1,
+  "status": "NOT_RUN",
+  "frozen_version": "1.0.0",
+  "design_sha256": {
+    "cases.json": "cd02eae2fb983520da22153f6b7d7d39126372c2a203aefa682d204be28a59a6"
+  },
+  "source_sha256": {
+    "tools/p2pkit_observer_support.gradle": "d627ad8062c632c4034e4dd0a2053e0394bb1b6a5090fd5df212a9c745a52b3f",
+    "tools/p2pkit_producer_observer.gradle": "2bc2b4e34101c2e55088dd96186bc6c39229b69a4d6911746b695400540da4e4",
+    "tools/p2pkit_prepare.py": "f102ab49cca96b205117ccee4db21349b925133c8c4384f9df82030f9189378d",
+    "tools/p2pkit_compile_binding.py": "d3ad14747681fa89d1d87f475489595d23da60635dec04dba9be63e2c88bd567"
+  },
+  "representation": {
+    "artifact_protocol": "producer-artifact-view-observation-v4",
+    "artifact_schema": 4,
+    "finalization_protocol": "producer-observer-process-finalization-v1",
+    "journal_protocol": "producer-resolution-occurrence-journal-v1",
+    "fixture_roles": "M-A, M-B and M-E map to synthetic module identities and exact frozen bytes. P-C maps to a synthetic PROJECT identity; L-D maps to a synthetic COMPONENT identity. Their opaque frozen bytes are retained in separate fixture files but are not attested by the public nonmodule format.",
+    "caller_roles": "C1 and R1 map to synthetic compile/runtime configuration records under a permitted public Android owner. Public identity-proof fields are declared synthetic inputs to the collector, never evidence that a genuine Component callback occurred.",
+    "resolved_edges": "The explicit F-SEMANTIC M-A depends on M-B relationship is retained once in C1 and once in R1. M-A maps to fixture.sdk:m-a:1, requested and selected M-B map to fixture.sdk:m-b:1, and the ordinary dependency maps to constraint=false. No root, runtime-only or additional artifact-derived edge is inferred.",
+    "selected_variant_mapping": {
+      "COMPILE_CLASSPATH": {
+        "com.android.build.api.attributes.AgpVersionAttr": "9.3.1",
+        "org.jetbrains.kotlin.platform.type": "androidJvm",
+        "org.gradle.usage": "java-api"
+      },
+      "RUNTIME_CLASSPATH": {
+        "com.android.build.api.attributes.AgpVersionAttr": "9.3.1",
+        "org.jetbrains.kotlin.platform.type": "androidJvm",
+        "org.gradle.usage": "java-runtime"
+      },
+      "authority": "DECLARED_SYNTHETIC_STRING_ATTRIBUTE_INPUTS_ONLY_NOT_ORIGINAL_SELECTED_VARIANT_AUTHORITY",
+      "gap": "The frozen semantic relation does not identify an actual original requested selector, selected variant attribute set or artifact declaration. The declared synthetic maps reuse the existing unchanged caller attribute values; equality does not prove real variant selection. Original selected-variant identity and byte-parent binding remain unbound."
+    },
+    "unmapped_resolved_relations": "F-SCHEDULE and the explicit late-work row supply no concrete resolved relationship. Their empty edge lists are format/count projections only, not evidence of a clean complete original graph. Other original edges remain unbound, not inferred from selected components or artifact inventories.",
+    "source_identity": "The source recipe field uses the collector's fixed protocol identity only inside isolated synthetic fixtures; no original or consumed operation is executed.",
+    "schedule": "The N1/N2/N3/N4 artifact-observation projection retains all four occurrences, equal configuration labels and repeated original frozen bytes. It does not replace the seven ordered frozen semantic stages with a fabricated execution."
+  },
+  "contract_questions": [
+    {
+      "number": 1,
+      "status": "PARTIAL_MAPPING_BLOCKED_ORIGINAL",
+      "answer": "Public Component compile/runtime roles, two Android observer views and the explicit synthetic M-A-to-M-B relation are representable. Original caller identities, complete original edges, exact selected-variant authority, required occurrence/artifact inventory and project/local byte proofs remain unbound."
+    },
+    {
+      "number": 2,
+      "status": "PARTIAL_MAPPING_BLOCKED_SCHEDULE",
+      "answer": "Numbered starts, snapshots, deferred artifact records and a terminal record are representable. Mapping true original repeats and the frozen nested completion order to supported original operations is unbound; cached access is never synthesized as a true repeat."
+    },
+    {
+      "number": 3,
+      "status": "PARTIAL_MAPPING",
+      "answer": "The exact sealed v4 artifact grammar includes five-field successful edges and selected variant attributes; v1 journal/finalization grammar is unchanged. Candidate/journal/process-exit byte references include the new fields and can be checked at the component layer. Declared synthetic edges/attributes do not establish complete original graph/variant/nonmodule-byte/process provenance."
+    },
+    {
+      "number": 4,
+      "status": "PARTIAL_MAPPING_BLOCKED_OTHER_BOUNDS",
+      "answer": "The public json_object parser limit is 16777216 bytes; its exact B/B+1 mapping is frozen below. Other source-exposed maxima are listed without inventing valid input families or claiming overflow coverage."
+    },
+    {
+      "number": 5,
+      "status": "BLOCKED_HISTORICAL_READABILITY",
+      "answer": "Fresh v4 artifact validation rejects historical v3 by its strict schema/protocol gate without rewriting it. The unchanged old-schema slice still projects artifact schema 2, not an actual historical v3 run. Original historical readability and prior outcomes remain separately preserved; synthetic rejection does not establish them."
+    },
+    {
+      "number": 6,
+      "status": "PARTIAL_MAPPING_BLOCKED_PROCESS",
+      "answer": "Synthetic process-exit records bind run, group, owner, zero exit and an empty live-writer list. The exact unreaped owned instance, writer cessation, numeric identifier reuse and scoped cleanup require real process tests and remain unrun."
+    },
+    {
+      "number": 7,
+      "status": "BLOCKED_NO_FRESH_OPERATION",
+      "answer": "No safe fresh unconsumed original SDK/Gradle operation is bound. The consumed operation and original evidence are preserved; this harness grants no execution authorization."
+    }
+  ],
+  "bounds": [
+    {
+      "measure": "JSON input bytes",
+      "maximum": 16777216,
+      "public_entry": "json_object/MAX_JSON",
+      "status": "WIRED_NOT_RUN",
+      "family": "The frozen F-SEMANTIC object encoded as valid UTF-8 JSON, extended only with legal trailing JSON whitespace to exactly B and then one extra whitespace byte to B+1. This tests parser eligibility, not producer qualification."
+    },
+    {
+      "measure": "resolution occurrences",
+      "maximum": 20000,
+      "public_entry": "producer_artifact_observation",
+      "status": "BLOCKED_VALID_INPUT_FAMILY_UNBOUND"
+    },
+    {
+      "measure": "artifact observations across public views",
+      "maximum": 200000,
+      "public_entry": "producer_artifact_observation",
+      "status": "BLOCKED_VALID_INPUT_FAMILY_UNBOUND"
+    },
+    {
+      "measure": "selected component occurrences",
+      "maximum": 200000,
+      "public_entry": "producer_artifact_observation",
+      "status": "BLOCKED_VALID_INPUT_FAMILY_UNBOUND"
+    },
+    {
+      "measure": "successful resolved dependency edge occurrences",
+      "maximum": 200000,
+      "public_entry": "producer_artifact_observation",
+      "status": "BLOCKED_VALID_INPUT_FAMILY_UNBOUND"
+    },
+    {
+      "measure": "original public resolved/unresolved dependencies per graph snapshot",
+      "maximum": 220000,
+      "public_entry": "graphSnapshot",
+      "status": "BLOCKED_ORIGINAL_GRAPH_INPUT_FAMILY_UNBOUND"
+    },
+    {
+      "measure": "failure occurrences",
+      "maximum": 20000,
+      "public_entry": "producer_artifact_observation",
+      "status": "BLOCKED_VALID_INPUT_FAMILY_UNBOUND"
+    },
+    {
+      "measure": "identity characters",
+      "maximum": 8192,
+      "public_entry": "producer_artifact_observation",
+      "status": "BLOCKED_PUBLIC_CALLER_IDENTITY_MAPPING_UNBOUND"
+    },
+    {
+      "measure": "single diagnostic stack trace UTF-8 bytes",
+      "maximum": 1048576,
+      "public_entry": "producer_artifact_observation",
+      "status": "BLOCKED_COMPLETE_VALID_DIAGNOSTIC_FAMILY_UNBOUND"
+    },
+    {
+      "measure": "single diagnostic message plus trace UTF-8 bytes",
+      "maximum": 2097152,
+      "public_entry": "producer_artifact_observation",
+      "status": "BLOCKED_COMPLETE_VALID_DIAGNOSTIC_FAMILY_UNBOUND"
+    },
+    {
+      "measure": "aggregate diagnostic UTF-8 bytes",
+      "maximum": 8388608,
+      "public_entry": "producer_artifact_observation",
+      "status": "BLOCKED_COMPLETE_VALID_DIAGNOSTIC_FAMILY_UNBOUND"
+    },
+    {
+      "measure": "journal bytes",
+      "maximum": 33554432,
+      "public_entry": "producer_candidate_journal",
+      "status": "BLOCKED_VALID_JOURNAL_FAMILY_UNBOUND"
+    },
+    {
+      "measure": "journal events",
+      "maximum": 80003,
+      "public_entry": "producer_candidate_journal",
+      "status": "BLOCKED_VALID_JOURNAL_FAMILY_UNBOUND"
+    },
+    {
+      "measure": "journal event JSON bytes",
+      "maximum": 16777216,
+      "public_entry": "openProducerJournal/json_object",
+      "status": "BLOCKED_PRODUCER_EVENT_FAMILY_UNBOUND"
+    },
+    {
+      "measure": "representable numeric totals",
+      "maximum": null,
+      "status": "BLOCKED_NO_SEPARATE_PUBLIC_NUMERIC_LIMIT"
+    }
+  ],
+  "cases": [
+    {
+      "id": "SDK-OBS-001",
+      "remaining": "The declared synthetic M-A-to-M-B relationship is supplied, but complete original graph/selected-variant authority, full nine-artifact/18-byte qualification, original occurrence/artifact inventory and a genuine complete original zero-exit acceptance remain unverified."
+    },
+    {
+      "id": "SDK-OBS-002",
+      "remaining": "Known inventory denominator and actual producer/compiler/publication behavior are unverified. C1-only self-consistent proof is tested without inventing an R1 callback."
+    },
+    {
+      "id": "SDK-OBS-003",
+      "remaining": "The declared synthetic edge and variant attribute maps do not bind complete original graph/selected-variant identity or required artifact declarations. Original module-byte inventory, all project/local bytes, unchanged locks/verification/source and genuine caller behavior remain unverified."
+    },
+    {
+      "id": "SDK-OBS-004",
+      "remaining": "Required denominator reporting and authoritative ambiguous-artifact selection are unbound. Unknown-format rejection alone is not the case."
+    },
+    {
+      "id": "SDK-OBS-005",
+      "remaining": "Original authority for precisely two optional inputs is unbound. The pinned cinterop contract requires additional original metadata/KGP inputs; adding them would change this fixed fixture."
+    },
+    {
+      "id": "SDK-OBS-006",
+      "remaining": "All seven semantic stages, true original nested/deferred/repeated resolutions, exact nonmodule bytes and listener behavior require supported original operation bindings."
+    },
+    {
+      "id": "SDK-OBS-007",
+      "remaining": "Public reporting of the fixed missing inventory and actual producer behavior are unverified."
+    },
+    {
+      "id": "SDK-OBS-008",
+      "remaining": "All four real injection boundaries and their swallowed-exception variants remain unrun. A synthetic failure-envelope rejection does not execute an exception."
+    },
+    {
+      "id": "SDK-OBS-009",
+      "remaining": "Actual late work, every observation point, late required denominator and retained failure publication are unverified."
+    },
+    {
+      "id": "SDK-OBS-010",
+      "remaining": "Actual live candidates, prior genuine acceptance and the normally completed genuine control are unbound."
+    },
+    {
+      "id": "SDK-OBS-011",
+      "remaining": "Production verifier adapter, original nonmodule bytes, live/persistence fault injection and full finalization/publication remain unverified."
+    },
+    {
+      "id": "SDK-OBS-012",
+      "remaining": "Full trusted original proof provenance, denominator reporting and the genuine repeated-resolution positive schedule are unverified."
+    },
+    {
+      "id": "SDK-OBS-013",
+      "remaining": "Every bound other than the JSON parser-byte projection, representational limits, required overflow accounting and real writer behavior remain blocked/unrun."
+    },
+    {
+      "id": "SDK-OBS-014",
+      "remaining": "Exact live process ownership, mixed original origins, reused numeric identifiers and genuine positive control remain unverified."
+    },
+    {
+      "id": "SDK-OBS-015",
+      "remaining": "Actual exit/wrapper outcomes, proven owned writer cessation and genuine positive control remain unverified; schema declarations do not prove lifecycle."
+    },
+    {
+      "id": "SDK-OBS-016",
+      "remaining": "All real scoped-cleanup, unrelated-process liveness, identifier-reuse and unprovable-ownership variants remain unrun; no process is launched or signaled."
+    },
+    {
+      "id": "SDK-OBS-017",
+      "remaining": "Original historical format readability, three genuine historical byte sequences, mixed failure preservation and fresh original acceptance remain unbound."
+    },
+    {
+      "id": "SDK-OBS-018",
+      "remaining": "Only a limited synthetic report can be produced. Genuine dependency observation and all SDK/RPC/native/application/business gates remain unverified; central remains HELD."
+    }
+  ],
+  "slices": [
+    {
+      "id": "001-counts",
+      "case": "SDK-OBS-001",
+      "variant": "synthetic count projection",
+      "expected_projection": "ACCEPT",
+      "frozen_assertion_indexes": [
+        1
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "001-finalization",
+      "case": "SDK-OBS-001",
+      "variant": "synthetic finalization grammar control",
+      "expected_projection": "ACCEPT",
+      "frozen_assertion_indexes": [
+        1,
+        3
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "002-no-observation",
+      "case": "SDK-OBS-002",
+      "variant": "A: no graph or byte observation",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "002-no-bytes",
+      "case": "SDK-OBS-002",
+      "variant": "B: graphs without required observations",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "002-c1-only",
+      "case": "SDK-OBS-002",
+      "variant": "C: C1 only; no invented R1 callback",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1,
+        2
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "003-omit-project",
+      "case": "SDK-OBS-003",
+      "variant": "single C1 P-C omission",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1,
+        2
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "003-omit-local",
+      "case": "SDK-OBS-003",
+      "variant": "single C1 L-D omission",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1,
+        2
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "003-omit-module",
+      "case": "SDK-OBS-003",
+      "variant": "single C1 transitive M-B omission",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1,
+        2
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "003-smaller-module",
+      "case": "SDK-OBS-003",
+      "variant": "C1 M-A smaller byte substitute",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1,
+        3
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "003-changed-caller",
+      "case": "SDK-OBS-003",
+      "variant": "changed observed C1 caller usage",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        3
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "004-unsupported",
+      "case": "SDK-OBS-004",
+      "variant": "C1 M-B missing supported byte fields",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1,
+        3
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "004-unknown-added",
+      "case": "SDK-OBS-004",
+      "variant": "one added required unknown identity",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        2,
+        3
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "006-multiplicity",
+      "case": "SDK-OBS-006",
+      "variant": "four-occurrence count projection only",
+      "expected_projection": "ACCEPT",
+      "frozen_assertion_indexes": [
+        1,
+        2
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "007-unfinished",
+      "case": "SDK-OBS-007",
+      "variant": "A: R1 started but unfinished",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "007-unknown-failure",
+      "case": "SDK-OBS-007",
+      "variant": "B: unclassified required R1 failure",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        2
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "008-failure-envelope",
+      "case": "SDK-OBS-008",
+      "variant": "synthetic retained observer failure envelope only",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1,
+        2
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "009-before-exit",
+      "case": "SDK-OBS-009",
+      "variant": "finalization before observed producer exit",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "009-late",
+      "case": "SDK-OBS-009",
+      "variant": "new L1 proof after original terminal record",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        2,
+        3
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "010-partial-candidate",
+      "case": "SDK-OBS-010",
+      "variant": "C1-only nonaccepting candidate envelope",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1,
+        2
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "010-complete-candidate",
+      "case": "SDK-OBS-010",
+      "variant": "complete-looking nonaccepting candidate envelope",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1,
+        2
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "011-missing",
+      "case": "SDK-OBS-011",
+      "variant": "missing candidate evidence copy",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "011-prefix",
+      "case": "SDK-OBS-011",
+      "variant": "proper journal byte-prefix",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "011-no-terminal",
+      "case": "SDK-OBS-011",
+      "variant": "absent final completeness proof",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "011-artifact-byte",
+      "case": "SDK-OBS-011",
+      "variant": "one altered M-A byte against original record",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1,
+        3
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "011-evidence-byte",
+      "case": "SDK-OBS-011",
+      "variant": "one altered candidate evidence byte",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1,
+        3
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "012-completion-first",
+      "case": "SDK-OBS-012",
+      "variant": "A: completion proof moved ahead",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "012-swap",
+      "case": "SDK-OBS-012",
+      "variant": "B: swap two original proof units",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "012-duplicate-unit",
+      "case": "SDK-OBS-012",
+      "variant": "C: repeat same-occurrence proof",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1,
+        2
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "012-duplicate-run",
+      "case": "SDK-OBS-012",
+      "variant": "D: append a complete duplicate proof",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1,
+        2
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "013-json-B",
+      "case": "SDK-OBS-013",
+      "variant": "JSON parser bytes exactly B",
+      "expected_projection": "ACCEPT",
+      "frozen_assertion_indexes": [
+        1
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "013-json-B-plus-one",
+      "case": "SDK-OBS-013",
+      "variant": "JSON parser bytes exactly B+1",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        2
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "014-source",
+      "case": "SDK-OBS-014",
+      "variant": "different candidate source identity",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "014-run",
+      "case": "SDK-OBS-014",
+      "variant": "different candidate run identity",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "014-process",
+      "case": "SDK-OBS-014",
+      "variant": "different declared producer outcome identity",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1,
+        2
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "015-exit-one",
+      "case": "SDK-OBS-015",
+      "variant": "declared producer exit 1",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "015-exit-seven",
+      "case": "SDK-OBS-015",
+      "variant": "declared producer exit 7",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "015-terminated",
+      "case": "SDK-OBS-015",
+      "variant": "declared signal termination",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "015-not-observed",
+      "case": "SDK-OBS-015",
+      "variant": "no observed producer outcome",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "015-wrapper-zero",
+      "case": "SDK-OBS-015",
+      "variant": "zero wrapper around nonzero producer",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1,
+        2
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "015-live-writer",
+      "case": "SDK-OBS-015",
+      "variant": "declared remaining owned writer",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1,
+        2
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    },
+    {
+      "id": "017-old-schema",
+      "case": "SDK-OBS-017",
+      "variant": "older artifact schema cannot be fresh proof",
+      "expected_projection": "REJECT",
+      "frozen_assertion_indexes": [
+        1
+      ],
+      "status": "WIRED_NOT_RUN",
+      "coverage": "ASSERTION_SLICE_ONLY; each indexed full frozen assertion retains unverified parts in the case remainder"
+    }
+  ]
+}

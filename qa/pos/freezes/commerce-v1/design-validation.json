@@ -1,0 +1,116 @@
+{
+  "status": "DESIGN-STRUCTURE-AND-INDEPENDENT-ARITHMETIC-ONLY",
+  "no_application_execution": true,
+  "families": 134,
+  "cases": 268,
+  "primary_original_scenarios": 115,
+  "primary_missing": [],
+  "duplicate_case_ids": [],
+  "arithmetic_checks": [
+    {
+      "name": "cash2350",
+      "expected": "2350",
+      "independently_computed": "2350"
+    },
+    {
+      "name": "actualClosing1860",
+      "expected": "1860",
+      "independently_computed": "1860"
+    },
+    {
+      "name": "burger14",
+      "expected": "14",
+      "independently_computed": "14.00"
+    },
+    {
+      "name": "mixedDiscount270",
+      "expected": "270",
+      "independently_computed": "270.00"
+    },
+    {
+      "name": "mixedNet24480",
+      "expected": "244.80",
+      "independently_computed": "244.80"
+    },
+    {
+      "name": "mixedRemaining16740",
+      "expected": "167.40",
+      "independently_computed": "167.40"
+    },
+    {
+      "name": "dineIn12540",
+      "expected": "125.40",
+      "independently_computed": "125.4000"
+    },
+    {
+      "name": "delivery13680",
+      "expected": "136.80",
+      "independently_computed": "136.80"
+    },
+    {
+      "name": "supplier200",
+      "expected": "200",
+      "independently_computed": "200"
+    },
+    {
+      "name": "supplierMismatch60",
+      "expected": "60",
+      "independently_computed": "60"
+    },
+    {
+      "name": "lateCostConservation",
+      "expected": "230",
+      "independently_computed": "230"
+    },
+    {
+      "name": "transferTotal330",
+      "expected": "330",
+      "independently_computed": "330"
+    },
+    {
+      "name": "reportClosing740",
+      "expected": "740",
+      "independently_computed": "740"
+    },
+    {
+      "name": "restaurantCost140",
+      "expected": "140",
+      "independently_computed": "140"
+    },
+    {
+      "name": "clothingNet220",
+      "expected": "220",
+      "independently_computed": "220"
+    },
+    {
+      "name": "supermarketStock228",
+      "expected": "228",
+      "independently_computed": "228"
+    },
+    {
+      "name": "supermarketCash1345",
+      "expected": "1345",
+      "independently_computed": "1345"
+    },
+    {
+      "name": "procurementDue42",
+      "expected": "42",
+      "independently_computed": "42"
+    },
+    {
+      "name": "soakDrawer217000",
+      "expected": "217000",
+      "independently_computed": "217000"
+    },
+    {
+      "name": "soakRetail12960",
+      "expected": "12960",
+      "independently_computed": "12960"
+    },
+    {
+      "name": "soakSupplier288000",
+      "expected": "288000",
+      "independently_computed": "288000"
+    }
+  ]
+}

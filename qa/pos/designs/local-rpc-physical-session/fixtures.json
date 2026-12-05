@@ -1,0 +1,223 @@
+{
+  "schema_version": 1,
+  "design_version": "physical-session-v1",
+  "status": "FROZEN_NOT_RUN",
+  "data_class": "synthetic_local_only",
+  "case_ids": [
+    "PHS-01", "PHS-02", "PHS-03", "PHS-04", "PHS-05",
+    "PHS-06", "PHS-07", "PHS-08", "PHS-09", "PHS-10",
+    "PHS-11", "PHS-12", "PHS-13", "PHS-14", "PHS-15"
+  ],
+  "credential_policy": {
+    "values": "No bearer, password, PIN, private key or copied credential is stored here.",
+    "execution": "Provision fresh synthetic local credentials in protected storage; expose only ownership/erasure observations, never secret contents.",
+    "caller_storage": "A separately caller-owned mutable synthetic credential buffer.",
+    "retained_copy": "Private binding-owned copy; nonserializable, redacted, released on failed binding or retirement."
+  },
+  "original": {
+    "organization": "O-PHS-1",
+    "company": "C-PHS-1",
+    "branch": "B-PHS-1",
+    "employee": "E-PHS-A",
+    "device": "D-PHS-1",
+    "auth_session": "S-A0",
+    "pos_session_generation": 3,
+    "admission_revision": 11,
+    "purpose": "interactive_local_employee",
+    "policy_revision": 20,
+    "sdk_application_session": "APP-A",
+    "sdk_physical_lifetime": "L-A",
+    "sdk_callback_context": "X-A",
+    "trusted_pos_peer": "PEER-A",
+    "peer_fingerprint": "SYNTHETIC-KEY-PHS-1",
+    "sdk_generation": 7,
+    "sdk_lifetime_seconds": 30,
+    "original_work_deadline_seconds": 60,
+    "initial_authority": "enabled, unrevoked, unexpired, exact original identity",
+    "initial_native_evidence": "qualified currentness and continuity for the exact original lifetime"
+  },
+  "same_key_successor": {
+    "device": "D-PHS-1",
+    "branch": "B-PHS-1",
+    "peer_fingerprint": "SYNTHETIC-KEY-PHS-1",
+    "sdk_generation": 7,
+    "sdk_physical_lifetime": "L-B",
+    "sdk_callback_context": "X-B",
+    "trusted_pos_peer": "PEER-B",
+    "sdk_application_session": "APP-B",
+    "independence": "A distinct SDK-owned authenticated lifetime, never an alias for L-A.",
+    "native_limit": "Obtain only through a genuine supported SDK callback in native/RPC execution. These labels and a controlled seam cannot grant native currentness."
+  },
+  "session_successors": {
+    "renewed_A": {
+      "employee": "E-PHS-A",
+      "auth_session": "S-A1",
+      "device": "D-PHS-1",
+      "branch": "B-PHS-1",
+      "pos_session_generation": 4,
+      "admission_revision": 11,
+      "original_work_deadline_seconds": 60,
+      "lineage": "Authoritative durable rotation from S-A0; both token/session issuance identities rotate."
+    },
+    "new_employee_B": {
+      "employee": "E-PHS-B",
+      "auth_session": "S-B0",
+      "device": "D-PHS-1",
+      "branch": "B-PHS-1",
+      "pos_session_generation": 4,
+      "admission_revision": 11,
+      "recovery_permission_for_A": "none"
+    }
+  },
+  "binding_refusal_variants": [
+    {"id": "no-callback-lifetime", "change": "Actual SDK callback lifetime absent."},
+    {"id": "no-trusted-peer", "change": "Trusted native POS peer absent."},
+    {"id": "wrong-fingerprint", "change": "Actual authenticated peer fingerprint is SYNTHETIC-KEY-PHS-OTHER."},
+    {"id": "mixed-lifetimes-same-key", "change": "L-A combined with peer/context belonging to L-B, despite equal fingerprint and SDK generation."},
+    {"id": "descriptor-only", "change": "Matching descriptor/latest-fingerprint result supplied without actual authenticated callback association."},
+    {"id": "body-or-discovery-only", "change": "Body IDs/discovery/login labels claim the original context; native evidence absent."}
+  ],
+  "successor_attempts": [
+    "original-bound identity check with X-B",
+    "original request execution with X-B",
+    "private original result delivery to X-B",
+    "original control/status access with X-B"
+  ],
+  "handler_refusal_variants": [
+    "no original scoped login",
+    "no actual physical context",
+    "descriptor-only legacy/device entry",
+    "original scoped login combined with X-B",
+    "X-A original operation combined with X-B delivery/control context"
+  ],
+  "principal_refusal_variants": [
+    {"id": "null", "change": "Current principal unavailable/null."},
+    {"id": "revoked", "change": "Original session revoked in current authority."},
+    {"id": "disabled", "change": "Original employee disabled."},
+    {"id": "expired", "change": "Original session expired."},
+    {"id": "wrong-purpose", "change": "Credential resolves to a noninteractive service-purpose principal."},
+    {"id": "employee", "change": "Employee E-PHS-B returned in place of E-PHS-A."},
+    {"id": "session", "change": "Session S-A1 returned in place of S-A0."},
+    {"id": "device", "change": "Device D-PHS-2 returned in place of D-PHS-1."},
+    {"id": "branch", "change": "Branch B-PHS-2 returned in place of B-PHS-1."},
+    {"id": "pos-generation", "change": "POS session generation 4 returned in place of 3."},
+    {"id": "admission", "change": "Admission revision 12 returned in place of 11."}
+  ],
+  "invalid_sdk_bounds": ["unspecified", "zero", "negative", "infinite"],
+  "currentness_refusal_variants": [
+    "missing native currentness evidence",
+    "changed physical peer",
+    "changed authenticated lifetime",
+    "original native lifetime not current",
+    "original native continuity not qualified"
+  ],
+  "expiry_windows": [
+    {
+      "id": "native-first",
+      "sdk_deadline_seconds": 30,
+      "qualified_native_deadline_seconds": 20,
+      "work_deadline_seconds": 60,
+      "eligible_identity_check_at_seconds": 19,
+      "refuse_identity_check_at_seconds": 20,
+      "reason": "Native evidence is expired even though the finite SDK bound has not elapsed."
+    },
+    {
+      "id": "sdk-first",
+      "sdk_deadline_seconds": 30,
+      "qualified_native_deadline_seconds": 60,
+      "work_deadline_seconds": 60,
+      "eligible_identity_check_at_seconds": 29,
+      "refuse_identity_check_at_seconds": 30,
+      "reason": "The finite SDK bound has elapsed even if native evidence is otherwise current."
+    }
+  ],
+  "policy_activation": {
+    "before_revision": 20,
+    "after_revision": 21,
+    "resource": "OWNER-PRIVATE-RESOURCE-A",
+    "before": "original employee explicitly permitted",
+    "after": "current local policy explicitly denies this protected resource action",
+    "identity_fields_changed": false,
+    "permission_hint": "stale client allow; not authority"
+  },
+  "session_transition_variants": [
+    "successful transactional S-A0 to S-A1 rotation with original work lineage/deadline",
+    "lost or ambiguous refresh response; no successful renewal assumption",
+    "A logout followed by B login on the same admitted device and late original events"
+  ],
+  "confirmed_original": {
+    "target": "L-A",
+    "native_outcome": "Exact original lifetime teardown confirmed by SDK/native evidence.",
+    "successor_targeted": false,
+    "local_login": "irreversibly unavailable",
+    "retained_owned_credentials": 0,
+    "original_sdk_application_authority": "revoked"
+  },
+  "unconfirmed_close_variants": [
+    {"id": "terminal-failure", "native_outcome": "Retained terminal exact-A close failure; no A confirmation."},
+    {"id": "pending-no-confirmation", "native_outcome": "A remains open/closing or unconfirmed at a bounded observation point."},
+    {"id": "successor-only-confirmation", "native_outcome": "B is independently confirmed closed while A remains unconfirmed; B's closure cannot confirm A."}
+  ],
+  "cleanup_after_caller_cancellation": [
+    "Owned exact-A cleanup continues and eventually yields confirmed A closure.",
+    "Owned exact-A cleanup continues and retains its actual terminal failure/incomplete outcome."
+  ],
+  "business_originals": {
+    "common": {
+      "currency": "EGP",
+      "opening_cash_minor": 100000,
+      "initial_stock_units": 10,
+      "sale_quantity_units": 1,
+      "unit_price_minor": 10000,
+      "fixture_tax_minor": 0,
+      "sale_total_minor": 10000,
+      "cash_payment_minor": 10000,
+      "operation": "OP-PHS-A-1",
+      "original_actor": "E-PHS-A",
+      "historical_auth_session": "S-A0",
+      "original_device": "D-PHS-1",
+      "original_context": "X-A/L-A",
+      "new_employee_recovery_grant": "none",
+      "scope": "Independent synthetic local fixture; no real payment or fiscal claim."
+    },
+    "committed_reply_lost": {
+      "state": "One sale committed before response loss; original client operation still unknown until scoped recovery.",
+      "expected_cash_minor": 110000,
+      "expected_stock_units": 9,
+      "expected_sale_count": 1,
+      "expected_cash_tender_count": 1,
+      "expected_committed_result_count": 1,
+      "retirement_business_deltas": 0,
+      "expected_actor": "E-PHS-A",
+      "expected_historical_session": "S-A0"
+    },
+    "physically_paid_unresolved_precommit": {
+      "state": "Actual synthetic payment attestation exists; fixture's POS ledger is known precommit, client must not infer a committed result.",
+      "expected_cash_minor": 100000,
+      "expected_stock_units": 10,
+      "expected_sale_count": 0,
+      "expected_committed_result_count": 0,
+      "retained_unresolved_attestation_minor": 10000,
+      "retirement_business_deltas": 0,
+      "expected_actor": "E-PHS-A",
+      "expected_historical_session": "S-A0",
+      "automatic_recharge_or_resale": false
+    }
+  },
+  "rejected_business_delta_vector": {
+    "new_orders": 0,
+    "sales": 0,
+    "tenders_or_cash_movements": 0,
+    "stock_units": 0,
+    "preparation_issues_or_tickets": 0,
+    "new_committed_results": 0,
+    "private_payloads_disclosed": 0
+  },
+  "execution_prerequisites": {
+    "controlled": "Declared principal/currentness/capability/close observation seams with deterministic bounded barriers; unit evidence only.",
+    "genuine": "Official matching SDK artifacts; actual authenticated callback lifetimes; protected production POS native admission; exact close outcome; real Master registry/policy/operation persistence and independent committed reads.",
+    "platforms": ["Windows", "macOS", "Android", "iPhone", "iPad"],
+    "minimum_os": "Not selected by this design; each actual run must record qualified minimum OS, native provider, architecture and device prerequisites.",
+    "central": "Implementation and verification remain held."
+  }
+}

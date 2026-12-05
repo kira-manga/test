@@ -1,0 +1,29 @@
+case_id,bounded_binding,bounded_execution,whole_case_outcome,remaining_obligations
+FCUP-001,Domain currentSequence: original A/current 22000; UI knownCurrentAmounts F0,PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,genuine Add/owner Master/persistence/RPC and effects UNBOUND
+FCUP-002,Domain currentSequence: modeled pre-send cancellation current 11000/A22000,PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,"legal durable C, production source custody/effects UNBOUND"
+FCUP-003,Domain knownZeroPreservesOriginalCancelledServings: current0/A22000; UI known zero,PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,lawful open FZ creation/read and lifecycle UNBOUND
+FCUP-004,Domain currentSequence: changed external inputs keep current11000/A22000,PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,actual activated catalog and owner refresh UNBOUND
+FCUP-005,Domain currentSequence: B28000/current39000/original A22000 and sum50000,PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,"real N, genuine A/B original timestamps/producers and atomic effects UNBOUND"
+FCUP-006,Gateway eachBoundedVisiblePage and UI changingTheVisiblePortion retain supplied current39000/history50000,PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,actual complete-order source/history pagination closure and every original contribution UNBOUND
+FCUP-007,No legal-command/retry/over-cancellation harness binding,UNBOUND,NOT_RUN,"original C recovery, excess/stale refusal and durable effects UNBOUND"
+FCUP-008,None,UNBOUND,NOT_RUN,"native pre/post-commit fault hooks, restarts, original-result custody UNBOUND"
+FCUP-009,Fixed client page identity only; no concurrent-commit subassertion,PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,production races/one committed cut and refusal policy UNBOUND
+FCUP-010,None,UNBOUND,NOT_RUN,actual current owner/device/session/permission/handoff/cache/subscription protection UNBOUND
+FCUP-011,Domain missingOffPageOriginal: omitted P4 membership refuses,PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,native missing/corrupt/mismatched source/I/O custody and no effects UNBOUND
+FCUP-012,Domain sentCollectionAndClosedBoundaries null/quotes unchanged,PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,lawful sent/charge/waiver/refund/paid/unknown financial fixtures and original collection preservation UNBOUND
+FCUP-013,Domain nonnegative known zero only,PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,M/admissible M fixture/overflowing real Add atomic refusal UNBOUND
+FCUP-014,Exact EGP in domain/codec/UI bound known amounts,PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,actual projection/restart variants and incompatible original pricing lookup UNBOUND; admitted alternate X absent
+FCPV2-001,"Codec allEightNullableAndOptionalFieldVariants: 8 known/null variants, mandatory field, optionality, exact Money/roundtrip",PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,"bounded C input binding only, no Master authorization implied"
+FCPV2-002,Codec missingUnknownAndMalformedFields: (a)-(f) deterministic removals/token/constituent mutations and explicit-null distinction,PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,exact bound Money mutations are C; no native refusal/effects claim
+FCPV2-003,Codec unchanged literal selector/version keys and old result exclusion/shape roundtrip,PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,independent pre-V2 result goldens/all old observations and real old-version reads UNBOUND
+FCPV2-004,Registry key advertisement/uniqueness; Gateway V2 precedence and absent-V2 historical-only fixtures,PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,actual runtime registry/service query and protected request serving UNBOUND
+FCPV2-005,Gateway three failure variants refuse/no old request fallback; previous V1 remains separate,PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,actual cached/controller/transport/native protected failure and same-version retry policy UNBOUND
+FCPV2-006,Domain F0/F1/repricing/F2/FZ sequence and vacuous empty0,PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,"genuine setup/C/N, source custody and lawfully open FZ UNBOUND"
+FCPV2-007,"UI known/current/original/historical English/Arabic helper semantics, model null/zero distinction",PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,actual shared screen selection/render/controller/platform/workflow UNBOUND
+FCPV2-008,Domain sent member/collection ID/closed and closed-empty null subset,PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,"six lawful financial boundary fixtures, existing policy observations/effects and source/authority closure UNBOUND"
+FCPV2-009,Gateway P1/P3/P4 page size1/current39000/O/fixed revision; UI model copies retain provided amounts,PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,actual Master whole-order membership/closure and cut transitions UNBOUND
+FCPV2-010,None,UNBOUND,NOT_RUN,actual wrong-order/revision/currency fault/result injection; alternative admitted X UNBOUND
+FCPV2-011,Domain omitted original P4 membership refuses,PASS_BOUND_SUBASSERTIONS_ONLY,NOT_RUN,"lawful native history/fault custody, source/authority refusal rather than null UNBOUND"
+FCPV2-012,None,UNBOUND,NOT_RUN,cancellation wire/original C/stale/excess durable bindings UNBOUND
+FCPV2-013,None; no assertion mandates advisory false/clearance,UNBOUND,NOT_RUN,actual advisory attribution/V1 preservation/unresolved-decision financial fixture UNBOUND
+FCPV2-014,No native authorization/effects acceptance harness,UNBOUND,NOT_RUN,genuine current authority/handoff/cache/subscription/denied-action/effects observations UNBOUND

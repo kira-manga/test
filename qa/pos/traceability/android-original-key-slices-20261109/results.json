@@ -1,0 +1,80 @@
+{
+  "scope": "Two unchanged native selectors across API 24,35,37; no full-case or hardware qualification",
+  "runs": [
+    {
+      "artifact": "pos-android-native-keys-api24-42687218267-1",
+      "results": [
+        {
+          "selector_index": 0,
+          "sha256": "957b87142700825acda8531efe49f4fdce16f7b403e33286a6df3c4df01cccd6",
+          "ok_one_test": true
+        },
+        {
+          "selector_index": 1,
+          "sha256": "c939398d8b7b145a9f0fe4deba8ebab73b43142f6a9909065b101a0eda80094a",
+          "ok_one_test": true
+        }
+      ],
+      "provenance": {
+        "harness_revision": "d434762380b9a70500b08eb1c8f6daabad8aa43a",
+        "snapshot_source_revision": "4bc278ae5926d1728ac94a6bc57cc76a99781a92",
+        "expected_apk_source_revision": "afc7f369c866f1e74581c683fdb7a336beb24e9e",
+        "expected_android_sdk": "24",
+        "repository": "kira-manga/test",
+        "workflow": "POS Android frozen native I/O slices (manual, auxiliary)",
+        "run_id": "42687218267",
+        "run_attempt": "1"
+      }
+    },
+    {
+      "artifact": "pos-android-native-keys-api35-42687218267-1",
+      "results": [
+        {
+          "selector_index": 0,
+          "sha256": "2a168cecfdae385dd619215602e7c6006ba3599a268ac45658c453ba29b92151",
+          "ok_one_test": true
+        },
+        {
+          "selector_index": 1,
+          "sha256": "c72daf366617d681e5945ba9085a53efa4c9b7ad4a1d21b622d3df2264b1415b",
+          "ok_one_test": true
+        }
+      ],
+      "provenance": {
+        "harness_revision": "d434762380b9a70500b08eb1c8f6daabad8aa43a",
+        "snapshot_source_revision": "4bc278ae5926d1728ac94a6bc57cc76a99781a92",
+        "expected_apk_source_revision": "afc7f369c866f1e74581c683fdb7a336beb24e9e",
+        "expected_android_sdk": "35",
+        "repository": "kira-manga/test",
+        "workflow": "POS Android frozen native I/O slices (manual, auxiliary)",
+        "run_id": "42687218267",
+        "run_attempt": "1"
+      }
+    },
+    {
+      "artifact": "pos-android-native-keys-api37.0-42687218267-1",
+      "results": [
+        {
+          "selector_index": 0,
+          "sha256": "b2345803a6f08787e699141ca310bfd2afc9e287719e28560a6105b2466dde9e",
+          "ok_one_test": true
+        },
+        {
+          "selector_index": 1,
+          "sha256": "f17cf09af2b7548226228b3b6ebaa968b69c2696a0645a2148e7e7a24d1a008e",
+          "ok_one_test": true
+        }
+      ],
+      "provenance": {
+        "harness_revision": "d434762380b9a70500b08eb1c8f6daabad8aa43a",
+        "snapshot_source_revision": "4bc278ae5926d1728ac94a6bc57cc76a99781a92",
+        "expected_apk_source_revision": "afc7f369c866f1e74581c683fdb7a336beb24e9e",
+        "expected_android_sdk": "37",
+        "repository": "kira-manga/test",
+        "workflow": "POS Android frozen native I/O slices (manual, auxiliary)",
+        "run_id": "42687218267",
+        "run_attempt": "1"
+      }
+    }
+  ]
+}

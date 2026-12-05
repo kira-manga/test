@@ -28,7 +28,10 @@ import kotlin.test.*
  * Linux software OS support only; not a TCP/distributed Client-root or platform qualification.
  * Bound to blueprint section5.3 and frozen LAN-A07/D04/D06; no original expectations changed.
  */
-internal class FoodRefundResolverNativeFixture(private val stationId: DomainId) {
+internal class FoodRefundResolverNativeFixture(
+    private val stationId: DomainId,
+    private val extraOwnerActions: Set<SecurityAction> = emptySet(),
+) {
     val base = Files.createTempDirectory(Path.of(System.getProperty("user.home")), ".food-refund-resolver-native-test-",
         PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")))
     private val os = LinuxTestOs(base, N.binding(N.macIdentity)) { System.err.println("Desktop native fixture $it") }
@@ -68,7 +71,10 @@ internal class FoodRefundResolverNativeFixture(private val stationId: DomainId) 
     lateinit var publications: LocalCompanyBusinessPublications
         private set
 
-    suspend fun install(signatures: CompanyPublicationSignatureVerifier? = null) {
+    suspend fun install(
+        signatures: CompanyPublicationSignatureVerifier? = null,
+        overrideCommands: ((LocalBranchCommerceRegistry) -> List<MasterCommandHandler>)? = null,
+    ) {
         val founding = LocalCompanyFoundingFactsV1(SelfOwnedCompanyFactsV1("Synthetic Deposits", "Synthetic Person",
             "installer.one", SelfOwnedKeyProtectionV1.OS_ISOLATED), "Synthetic Head", "head.one",
             LocalCompanyHeadLifetimeV1.UNTIL_LOCAL_DISABLE, LocalCompanyHeadPurposeV1.entries.toSet())
@@ -92,7 +98,7 @@ internal class FoodRefundResolverNativeFixture(private val stationId: DomainId) 
             SecurityAction.CASH_CLOSE, SecurityAction.COLLECTION_ATTEST, SecurityAction.SUPPLIER_ADMINISTRATION,
             SecurityAction.PURCHASING_READ, SecurityAction.SUPPLIER_CASH_SETTLE,
             SecurityAction.CATALOG_READ, SecurityAction.KITCHEN_TASK,
-            SecurityAction.COLLECTION_RESOLVE)
+            SecurityAction.COLLECTION_RESOLVE) + extraOwnerActions
         val grants = actions.flatMap { action -> listOf(PermissionVerb.PERFORM, PermissionVerb.ADMINISTER).map { verb ->
             PermissionGrant(Permission(action, verb), scope, GrantEffect.ALLOW,
                 PermissionLimits(Money(Currency.EGP, 1_000_000), 10_000), OwnerAccess.OWN_ONLY, actor,
@@ -108,7 +114,7 @@ internal class FoodRefundResolverNativeFixture(private val stationId: DomainId) 
         assertIs<LocalMasterInstallationOutcome.Installed>(installed)
         assertTrue(installing.quiesceAndClose())
         service = null
-        openOperational(signatures)
+        openOperational(signatures, overrideCommands)
         // The frozen installation v2 vocabulary predates activity activation. Use the
         // existing real next-revision head approval/sole-writer policy activation instead
         // of rewriting that format or bypassing current branch administration authority.
@@ -127,7 +133,10 @@ internal class FoodRefundResolverNativeFixture(private val stationId: DomainId) 
         login()
     }
 
-    private suspend fun openOperational(signatures: CompanyPublicationSignatureVerifier?) {
+    private suspend fun openOperational(
+        signatures: CompanyPublicationSignatureVerifier?,
+        overrideCommands: ((LocalBranchCommerceRegistry) -> List<MasterCommandHandler>)? = null,
+    ) {
         System.err.println("Desktop native fixture operational open entered")
         val reopened = assertIs<SelfOwnedNativeOpenResult.Opened>(DesktopSelfOwnedInstallationOwner.open(os, profile))
         publications = assertIs<LocalCompanyAuthorityResult.Value<LocalCompanyBusinessPublications>>(
@@ -138,7 +147,8 @@ internal class FoodRefundResolverNativeFixture(private val stationId: DomainId) 
         val registry = LocalBranchCommerceRegistry(signatureSource, LocalCatalogReturnPolicySource(signatureSource),
             UnavailableSalesRecordingCapacity, UnavailableSalesPhysicalRecordingCapacityV2,
             retailParticipants = physical, nativePublications = publications)
-        val opened = factory.fromOriginalContext(reopened.context, registry.commands, registry.reads, physical,
+        val commands = overrideCommands?.invoke(registry) ?: registry.commands
+        val opened = factory.fromOriginalContext(reopened.context, commands, registry.reads, physical,
             registry.nativeOriginalImports, registry.stockProjection, registry.historyProducer)
         val operational = assertIs<AndroidSelfOwnedMasterOpenResult.Opened>(opened, "Operational open: $opened")
         service = operational.service
@@ -176,11 +186,11 @@ internal class FoodRefundResolverNativeFixture(private val stationId: DomainId) 
     suspend fun uiOwner(): BranchUiSession = assertIs<SignInResult.Authenticated<*>>(
         checkNotNull(runtime).branchGateway.signIn("owner.one", "synthetic-owner-pass-2026".toCharArray(), false)).session as BranchUiSession
 
-    suspend fun enrollSupervisor() {
+    suspend fun enrollSupervisor(extraSupervisorGrants: List<PermissionGrant> = emptyList()) {
         val grants = setOf(SecurityAction.COLLECTION_RESOLVE, SecurityAction.REFUND_RESOLVE, SecurityAction.SUPPLIER_CASH_RESOLVE,
             SecurityAction.OPERATION_RESULT_RECOVERY).map { action -> PermissionGrant(Permission(action, PermissionVerb.PERFORM),
                 scope, GrantEffect.ALLOW, PermissionLimits(Money(Currency.EGP, 1_000_000), 10_000),
-                if (action == SecurityAction.OPERATION_RESULT_RECOVERY) OwnerAccess.OWN_ONLY else OwnerAccess.ANY_OWNER, supervisor) }
+                if (action == SecurityAction.OPERATION_RESULT_RECOVERY) OwnerAccess.OWN_ONLY else OwnerAccess.ANY_OWNER, supervisor) } + extraSupervisorGrants
         val definition = LocalAccountProvisioning(supervisor, LocalLoginIdentifier("supervisor.two"),
             ActivatedLocalPolicy(scope, supervisor, Revision(0), grants, LocalSessionPolicy(2), ThrottlePolicy(), approvalPolicy = null),
             LocalTokenPolicy(30L * 60_000L, 8L * 3_600_000L), setOf(coordinates.deviceId))
@@ -215,6 +225,14 @@ internal class FoodRefundResolverNativeFixture(private val stationId: DomainId) 
     suspend fun lookupAs(credentials: LocalGatewayCredentials, identity: com.ukkera.pos.recovery.OperationIdentity): LookupReply =
         client.lookup(credentials, identity)
     suspend fun read(request: ReadRequest): ReadReply = client.read(credentials, request)
+    suspend fun readAs(creds: LocalGatewayCredentials, request: ReadRequest): ReadReply = client.read(creds, request)
+    suspend fun authorizeRpcBusinessAs(
+        creds: LocalGatewayCredentials,
+        access: LocalMasterRpcBusinessAccess,
+        requireRecovery: Boolean = false,
+    ): LocalMasterRpcAccessResult =
+        (client as? LocalMasterEndpoint ?: error("Actual protected endpoint required"))
+            .authorizeRpcBusiness(creds, access, requireRecovery = requireRecovery)
 
     /** Only this fixture's genuine, uniquely located database; never an application connection. */
     private fun databasePath(): String {
@@ -244,6 +262,10 @@ internal class FoodRefundResolverNativeFixture(private val stationId: DomainId) 
         for table in ['operation_result', 'journal_envelope', 'audit_event', 'outbox_intent']:
             print(table + '=' + str(db.execute('SELECT COUNT(*) FROM ' + table + ' WHERE operationId=?', (sys.argv[2],)).fetchone()[0]))
     """.trimIndent(), operation.value).associate { it.substringBefore('=') to it.substringAfter('=').toLong() }
+
+    fun aggregateKindCount(kind: String): Long = sqlite("""
+        print(db.execute('SELECT COUNT(*) FROM aggregate_state WHERE scope=? AND kind=?', sys.argv[2:]).fetchone()[0])
+    """.trimIndent(), scope.storageKey(), kind).single().toLong()
 
     fun expectedCash(sessionId: DomainId): Money {
         val rows = sqlite("""

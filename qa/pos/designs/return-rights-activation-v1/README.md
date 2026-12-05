@@ -1,0 +1,17 @@
+# Return-rights documentary activation — independent design v1
+
+Scope: protected local activation/persistence/current and direct history reads plus separately authorized minimal original-operation recovery for #53/#35. This design derives behavior from the assigned [activation](../../contracts/LOCAL-RETURN-RIGHTS-ACTIVATION.md) and [publication](../../contracts/LOCAL-RETURN-RIGHTS-PUBLICATION.md) contracts and original requirements.
+
+**35 cases / 141 named variants / 5 separate obligations.** Prepared for freeze; all application/native/platform outcomes are `NOT_RUN`. Freeze [README.md](README.md), [cases.md](cases.md) and [fixtures.json](fixtures.json) together before separate execution. Artifact consistency is not application acceptance.
+
+The request has ordered expectedActiveRevision and signedPublication fields; signedPublication is a JSON string containing the exact canonical signed envelope. Query CURRENT includes id:null; PUBLICATION uses an exact UUID. Requests, queries and results are strict canonical JSON. Reference bodyDigest is lowercase SHA-256 of exact `ukkera.company-return-rights/v1` + one LF + canonical definition JSON. The initial F-RRA-D0 definition is 840 bytes, signing content 872 bytes and syntax envelope 1055 bytes; its digest is `53086e52c0a7759830bce64452202ba16b66f85768218a5fee3769081da28019`.
+
+Initial clean absence uses expected active revision 0 and commits active revision 1. Replacements use actual current CAS and exactly the next revision of the same company policy ID; active storage revision increments once while every immutable publication stays at generation 1. Earlier direct history returns its original signed bytes, active revision, operation/actor/permission/time even after current pointer advances.
+
+Current Master activation/content authority is checked independently from employee/session/device/branch/Master identity and genuine company RETURN_RIGHTS signing trust. Losing activation authority denies current/history content. Existing separately authorized recovery may still return the original minimal code/IDs/activeRevision/reference after validating current ownership/delegation and explicit denies; it never contains signed terms or permits new activation/signing.
+
+Unknown/negative native trust is a non-durable SOURCE_UNAVAILABLE hold because this version lacks an authentically retainable negative-trust producer. No durable signature_required refusal, held claim or applied activation may be fabricated. Completing that producer remains an explicit outstanding obligation. Corrupt/partial/producerless state is unavailable, never false absence or permission to recreate/overwrite.
+
+Cases cover original-operation duplicates/changed payload/lost response, CAS races and revocation-before-commit/release, precommit all-or-none and postcommit recovery, exact retained source/reference/producer validation, bounded inner bytes despite outer escaping, supported local restore and zero business/qualification effects. Static zero-signature PUBLISHED/result goldens are format oracles only. Positive tests must substitute actual native-generated key/signature consistently and produce state through the genuine protected transaction.
+
+L0/L1 never substitutes for production Master/SQLite/native/admitted RPC/app/fault/device layers. Required platform/network/owner evidence remains separate; no central registration/distribution, positive return qualification or complete RET/CFG scenario result is inferred. No owner decision is needed to freeze this bounded design.

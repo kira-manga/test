@@ -1,4 +1,316 @@
-# Local installation and testing — 12 November 2026
+# Local Backend test installers — 18 November 2026
+
+The three installed-application integrations are implemented: native Client payment
+journals, desktop Master employee administration, and secure Windows console access.
+These packages are ready for the owner's physical-device testing. Full installed
+Master/Client acceptance remains pending for every combination below.
+
+| Platform | Package | Download |
+|---|---|---|
+| Android | Retained-signer `ukkera-pos-testing.apk` | Supplied directly with this delivery; SHA-256 below |
+| Windows x64 | Signed `UkkeraPOS-Test-0.1.39.0.msix` | [Windows ZIP](https://github.com/kira-manga/test/actions/runs/44257616578/artifacts/14406888517) |
+| Apple Silicon Mac | Signed `UkkeraPOS-1.0.0.dmg` | [ARM64 ZIP](https://github.com/kira-manga/test/actions/runs/44241491667/artifacts/14400014461) |
+| Intel Mac | Signed `UkkeraPOS-1.0.0.dmg` | [Intel ZIP](https://github.com/kira-manga/test/actions/runs/44241491667/artifacts/14399848439) |
+
+Reviewed integration source: **`e450ac51708ac9a2684187867e82467109b733d4`** on
+`implement/ukkera-pos-local`. Windows uses that source and auxiliary build
+`8c60b89d04c139cd7733711798efc1cb141bb9cb`, native run **39**. Android and both Mac
+packages use **`825aafa79669efb20edbbf56b816ed076c5f1a96`**; subsequent changes are
+Windows-only. Mac auxiliary build is `844d1e766b5b717f330052a89fc80d67cd193796`,
+native run **33**, both Mac jobs passed; that run's overall failure was the older
+Windows access probe. Original source markers and manifests are retained, not
+relabeled. Existing signing identities and workflow infrastructure are unchanged.
+
+## Install
+
+**Android:** update the retained-signer `com.ukkera.pos.local.testing` app. If using
+ADB, `adb install -r ukkera-pos-testing.apk` preserves its existing app data.
+APK SHA-256: `90bb897f296ab583ec24077210a183400d7ea01b86eaefaeffcb232df4392112`.
+Retained signer SHA-256:
+`ae3ac7d57bcca7b8678727bf714bacc52d214d2a11e70f39814207dceb45a693`.
+This fresh APK passed assembly, lint, non-debuggability, v2/v3 signing and 16-KiB
+ZIP/native alignment checks. Fresh installed UI/business execution is pending.
+Earlier hosted-startup results apply to the earlier APK, not this new file.
+
+**Windows:** use the signed MSIX; the separate MSI is unsigned and does not provide
+the intended packaged identity. Administrator approval is needed to trust the test
+certificate and install the service. **Launch the installed app normally afterward.**
+Place the supplied public `UkkeraPOS-Test-Signing.cer` beside the extracted MSIX;
+its SHA-256 is `998f39e61839e620384736fab82fec773e827314580fb69bfaccf66446026f6c`.
+From elevated PowerShell:
+
+```powershell
+Import-Certificate -FilePath .\UkkeraPOS-Test-Signing.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+Add-AppxPackage -Path .\UkkeraPOS-Test-0.1.39.0.msix
+```
+
+The native runner verified the same package identity, native key/journal reopening,
+automatic LocalService host, and console handshake from an actual non-elevated,
+non-administrator MEDIUM-integrity packaged primary process. Foreign package and
+pipe-ownership/ACL permissions are denied; required process/token identity queries do
+not grant process control, memory access, token duplication or impersonation. Complete GUI/business testing on your
+Windows machine remains pending.
+
+**Mac:** choose ARM64 for Apple Silicon or x64 for Intel. Quit the previous UI,
+mount the DMG and copy UkkeraPOS to Applications. Both packages passed strict
+signature/designated-requirement, architecture, native Client key/journal reopen,
+startup and actual LaunchAgent-to-console checks. The app is signed but **not
+notarized**: if blocked, use System Settings → Privacy & Security → Open Anyway.
+Keep Gatekeeper enabled. Install/restart the per-user Master service from its
+console after updating; it runs in the logged-in user's session.
+
+Preserve native data, keys and unresolved operation IDs during updates. Never
+reset an uncertain journal or issue a new payment just to work around a lost reply.
+
+## Run the same UI procedure for each pairing
+
+1. Put all devices on the same private LAN; allow requested local-network access.
+   Choose one Master for this test. Android: Setup → **LIVE production setup**.
+   Mac/Windows: **Administer this computer's Master service**. On Mac, install the
+   Master service when prompted. Windows starts its installed service automatically.
+2. Create a synthetic company/branch and first employee through setup. Retain the
+   setup originals, choose explicit employee permissions/session policy, and enroll
+   new native journals. Use **Master employee administration** on desktop for
+   company/catalog publication, setup completion, People, Devices and Sessions.
+   Complete the catalog/opening/go-live prerequisites appropriate to the workflow.
+3. Start the Master LAN host on the reviewed private interface. Prepare each Client
+   through its own setup, discover/select that Master, and exchange identity I,
+   challenge C, possession P and the separately head-approved/admitted root using
+   the UI file import/export actions. Discovery alone does not grant admission.
+4. Choose **Branch business operations** on each Client. Enroll a new allocation or
+   reopen existing journals as appropriate. Sign in with a separately authorized
+   employee. Desktop administration is separate from the paired Client till UI.
+5. Run an ordinary Client command and verify it on Master/another Client. Configure
+   real test stock/cash prerequisites, then test a payment, refund and supplier
+   operation. Interrupt a reply, recover/retry the **same original operation ID**,
+   and verify one financial effect. Check live updates, stale-conflict refusal,
+   current permission/session revocation, disconnect/reconnect and Client/Master
+   restart. Record the first failed step with its operation ID and package source.
+6. Repeat the matrix. A same-platform pair needs two devices or independent OS
+   instances. Rotate independent synthetic Masters using separate test instances;
+   an existing Client remains pinned to its approved Master. Changing an IP is
+   not a migration. A separate Windows user does not create a second system-wide
+   Master service.
+
+| Master | Android Client | macOS Client | Windows Client |
+|---|---|---|---|
+| Android | Owner test pending (#317) | Owner test pending (#316) | Owner test pending (#315) |
+| macOS | Owner test pending (#312) | Owner test pending (#311) | Owner test pending (#310) |
+| Windows | Owner test pending (#307) | Owner test pending (#306) | Owner test pending (#305) |
+
+Android Master uses a foreground service; after a device reboot, reopen the app and
+resume the retained service. Mac hosting requires that user's logged-in session.
+The UI shows its own transport state and admitted-device/session records; a full
+live-peer dashboard and branch migration were outside these three fixes.
+
+## What was verified
+
+64 focused gateway methods passed, including genuine native/Room service-owned
+employee login, catalog signing/activation, setup/admin reads, stale-review refusal
+and current-session revocation. Five desktop checks passed locally; one
+Windows-only check was skipped on Linux and executed on the native runner.
+Android and desktop compilation and Android lint passed. The unchanged actual
+Master + two-Client TCP supplier case passed with the installed Client selector:
+UNKNOWN/original recovery, linked resolution, exact retries, foreign denial, one
+payout, cash 772.00 EGP, automatic updates on both Clients and all three confirmed
+closes. These are bounded self-authored supporting checks with Linux SOFTWARE
+custody, not independent/full-financial or physical-device acceptance.
+
+See the [integration checkpoint](checkpoints/2026-11-18-installed-ui-integration.md)
+for implementation and evidence limits. No full-product completion or physical
+nine-pair pass is claimed. The next step is owner device testing; no further
+feature development is part of this delivery.
+
+<details>
+<summary>Historical installation guides — earlier sources and outcomes through 17 November</summary>
+
+# Current test installers — 17 November 2026
+
+All current packages contain reviewed source **`46b89828ea133d9d5f7f802f2fa5546bbe3c31a6`** on
+`implement/ukkera-pos-local`. They are **synthetic installation/startup test candidates**.
+Development Complete and Owner Acceptance Complete are not claimed.
+
+Before attempting complete UI-driven Master/Client tests, read the
+[18-November installed Local Backend audit](checkpoints/2026-11-18-installed-local-backend-audit.md).
+Installed Client payment binding and desktop full-Master UI exposure still need
+application integration. Windows Master-console access also needs its intended
+OS security context verified. Basic setup/pairing can be attempted; none of the nine
+Android/macOS/Windows installed combinations has end-to-end verification.
+
+| Platform | Package | Download |
+|---|---|---|
+| Android | Non-debuggable `ukkera-pos-testing.apk` | Delivered directly to the owner; SHA-256 below and #340 |
+| Windows x64 | Signed `UkkeraPOS-Test-0.1.29.0.msix` | [Windows ZIP](https://github.com/kira-manga/test/actions/runs/44199867134/artifacts/14380918655) |
+| Apple Silicon Mac | Signed `UkkeraPOS-1.0.0.dmg` | [ARM64 ZIP](https://github.com/kira-manga/test/actions/runs/44199867134/artifacts/14381971204) |
+| Intel Mac | Signed `UkkeraPOS-1.0.0.dmg` | [Intel ZIP](https://github.com/kira-manga/test/actions/runs/44199867134/artifacts/14381907552) |
+
+The existing [native workflow](https://github.com/kira-manga/test/actions/runs/44199867134) passed Windows and both Mac jobs.
+Its actual POS/script inputs matched the reviewed source; auxiliary build commit
+is `4139be6c93e63a6081c6a31278917d20004f1fcb`. Workflows, packaging configurations and signers were reused.
+The app version alone does not identify source: inspect the included source marker,
+manifest and SHA256SUMS. Actions artifacts expire on **1 December 2026**; exact local
+copies and the older delivery remain preserved.
+
+## Installation and observed checks
+
+**Android:** install as an update to `com.ukkera.pos.local.testing` when the retained-
+signer test app is already present. Retained signer SHA-256:
+`ae3ac7d57bcca7b8678727bf714bacc52d214d2a11e70f39814207dceb45a693`.
+APK SHA-256: `9e8dab59bcd9bd4fa7e5f10c44f0091e7a3989552d11c06b10c0f41e2b7854a4`.
+Assembly, lint, v2/v3 signatures, 16-KiB ZIP alignment and all eight 64-bit native
+ELF load alignments passed. On 18 November, this exact APK also installed and passed
+bounded process startup on hosted API 24/35/37 x86_64 emulators and API 35 with an
+observed 16-KiB page size. The original PID matched after five seconds. These are
+zero-instrumentation startup checks, not rendered UI, setup, native custody, login,
+LAN, financial or owner acceptance. See the [exact results](checkpoints/2026-11-18-android-startup-verification.md).
+Declared API24 minimum is not full native-key-policy/API24 compatibility qualification.
+
+**Windows:** use MSIX for package identity and the automatic Master service. The
+separate MSI in the ZIP is unsigned. Administrator installation is required.
+Place the [retained public certificate](https://github.com/kira-manga/test/blob/4139be6c93e63a6081c6a31278917d20004f1fcb/apps/pos/apps/desktop/packaging/windows/UkkeraPOS-Test-Signing.cer)
+beside the extracted MSIX. Certificate SHA-256:
+`998f39e61839e620384736fab82fec773e827314580fb69bfaccf66446026f6c`.
+
+```powershell
+Import-Certificate -FilePath .\UkkeraPOS-Test-Signing.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+Add-AppxPackage -Path .\UkkeraPOS-Test-0.1.29.0.msix
+```
+
+The native runner installed this exact signed MSIX, checked package identity,
+reopened Client keys/journals and observed the automatic LocalService Master host
+running. The embedded certificate matches the retained public certificate. Full
+installed Windows POS and actual cross-device workflows remain unverified.
+
+**Mac:** choose ARM64 for Apple Silicon or x64 for Intel, mount the DMG and copy
+UkkeraPOS to Applications. Both signed builds passed strict signature/designated-
+requirement, architecture, image, identity, native Client key/journal reopen and
+startup checks. Master service identity is configured and its LaunchAgent is
+bundled; complete installed Master workflows were not run.
+The app is **not notarized**. If macOS blocks this exact test app, use the normal
+System Settings → Privacy & Security → Open Anyway flow. Keep Gatekeeper enabled.
+
+Preserve existing test data and unresolved original operation IDs when updating.
+Do not reset native storage or create replacement financial operations to work
+around uncertain replies. Record source/hash, OS/device, action and actual outcome
+against the owning task and #63. Do not upload native stores or secrets.
+
+## Runtime evidence and remaining requirements
+
+The [combined runtime verification](checkpoints/2026-11-17-combined-runtime-verification.md)
+passed **2,924 selected checks**, with 15 existing opt-in skips and zero failures/errors.
+Five genuine process cases passed: stock with native cold replay, supplier payment,
+concurrent cash, three-round session updates and financial SIGKILL/restart recovery.
+Metadata reconnect/restart, actual foreign-Client native interruption/recovery and
+three FOOD native/cold cases passed separately on identical production code.
+These supporting fixtures are self-authored, NOT independent, with Linux SOFTWARE
+custody; they do not establish whole frozen or installed-platform acceptance.
+
+**Scope clarification, 18 November 2026:** the owner confirms development-only
+status with no production deployment or historical production payment data.
+[#107](https://github.com/ukkera/kmp-apps/issues/107) closes for its implemented,
+verified supported history joins; nonexistent production V1/V2 recovery is not
+applicable. Existing formats and current unresolved-operation/upgrade recovery
+remain required; see the [compatibility decision](planning/DEVELOPMENT-ONLY-COMPATIBILITY.md).
+No package bytes, signer or runtime code changed for this clarification.
+The historical intermittent post-partition `NotConnected` cause remains unproven
+although current reconnect/restart passes.
+Broader financial/frozen, iOS, installed-device/peripheral and owner campaigns retain
+their owning tasks. See the [delivery checkpoint](checkpoints/2026-11-17-refreshed-test-installers.md)
+and [current state](CURRENT-STATUS.md).
+
+<details>
+<summary>Historical installation guides through 16 November 2026 — earlier sources and outcomes</summary>
+
+The following text is preserved history. Its old downloads and failures do not
+describe the current packages listed above.
+
+# Current test installers — 16 November 2026
+
+All current candidates below were packaged from **`3d7b4ca454426d8368b587d16d9a1cdbbc4f61bc`**, a clean
+`implement/ukkera-pos-local` source. These are **installation/startup test candidates**;
+full LAN, business, device and owner acceptance is incomplete. Use synthetic data.
+
+| Platform | Current package | Download |
+|---|---|---|
+| Android | `ukkera-pos-testing.apk` | Delivered directly to the owner; SHA-256 below and #340 |
+| Windows x64 | signed `UkkeraPOS-Test-0.1.28.0.msix` | [Windows ZIP](https://github.com/kira-manga/test/actions/runs/43874529324/artifacts/14229083983) |
+| Apple Silicon Mac | signed `UkkeraPOS-1.0.0.dmg` | [ARM64 ZIP](https://github.com/kira-manga/test/actions/runs/43874529324/artifacts/14230387859) |
+| Intel Mac | signed `UkkeraPOS-1.0.0.dmg` | [Intel ZIP](https://github.com/kira-manga/test/actions/runs/43874529324/artifacts/14230347816) |
+
+Sign in to GitHub, download the matching ZIP and extract it. The native workflow
+[43874529324](https://github.com/kira-manga/test/actions/runs/43874529324) passed all three native jobs. Existing workflows
+and signers were reused; the auxiliary build snapshot is `b0e8b179`.
+The Windows ZIP also contains an **unsigned MSI**; use MSIX for the packaged
+identity and Master service. The app version alone does not identify the source:
+check the included source marker, manifest and SHA256SUMS. Actions artifacts have
+14-day retention; exact local delivery copies are preserved.
+
+## Installation
+
+**Android:** install the APK as an update to `com.ukkera.pos.local.testing` when
+that retained-signer test app is already present. The APK is non-debuggable,
+16-KiB aligned and v2/v3 signed. Retained signer SHA-256:
+`ae3ac7d57bcca7b8678727bf714bacc52d214d2a11e70f39814207dceb45a693`.
+APK SHA-256: `f3843a487eb2bfed0a817aea780dc13eaa2da443c8db6b501ba5ea73cdce5948`.
+Assembly and lint passed; the host unit task had **NO-SOURCE**. Installation and
+execution on Android were not performed. Declared API24 minimum is not native
+key-policy or full API24 compatibility qualification.
+
+**Windows:** the MSIX includes a service and needs an administrator installation.
+Put the repository's [public test certificate](https://github.com/kira-manga/test/blob/b0e8b1790a9dec1e022b440e8db42e1cf27cb833/apps/pos/apps/desktop/packaging/windows/UkkeraPOS-Test-Signing.cer)
+beside the extracted MSIX. Its SHA-256 is
+`998f39e61839e620384736fab82fec773e827314580fb69bfaccf66446026f6c`.
+From elevated PowerShell in that directory:
+
+```powershell
+Import-Certificate -FilePath .\UkkeraPOS-Test-Signing.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+Add-AppxPackage -Path .\UkkeraPOS-Test-0.1.28.0.msix
+```
+
+No private certificate/key/password is distributed. The actual native runner
+installed this signed MSIX, verified its OS package identity, reopened Client
+keys/journals and observed its automatic LocalService Master host running.
+Full Windows POS interactions and cross-device workflows remain unverified.
+
+**Mac:** choose ARM64 for Apple Silicon or x64 for Intel. Mount the DMG and copy
+UkkeraPOS to Applications. Both native builds passed strict signature/designated-
+requirement verification, Client native key/journal reopen, architecture/image
+checks and startup smoke. The Master service identity is configured and its
+LaunchAgent template is bundled; complete installed Master workflows were not run.
+The app is **not notarized**. If macOS blocks this exact downloaded test app,
+use its normal System Settings → Privacy & Security → Open Anyway flow.
+Keep Gatekeeper enabled; do not remove quarantine as a workaround.
+
+Preserve existing test data and unresolved original operation IDs when updating.
+Do not uninstall/reset native storage or create a replacement financial operation
+to work around an uncertain reply. Record source/hash, OS/device, exact action and
+actual outcome against the owning task and #63. Do not upload native stores or secrets.
+
+## What the current checks establish
+
+909 scoped methods passed with zero failures/errors/skips, plus Android/shared
+JVM desktop compilation. Both continuously mounted genuine Clients automatically
+observed three Master commits and all three processes confirmed close.
+The payment business portion verified UNKNOWN recovery, foreign denial, fixed
+linked resolution, exact retries and one payout/cash **772.00 EGP**. Its later
+Client1 UI assertion is invalid for an active cash-session page and timed out;
+the whole case is **not passed** (#112).
+
+Stock reply/authorization remains open (#103/#111); the latest metadata-restart
+attempt failed initial SDK negotiation before restart assertions (#114). Financial
+restart (#113), finite legacy ancestors, broader FOOD/additional-device and real
+platform/owner campaigns remain required. These candidates are not a completed
+checkout, whole-product or owner-accepted release. See
+[CURRENT-STATUS.md](CURRENT-STATUS.md) and the
+[delivery checkpoint](checkpoints/2026-11-16-test-installer-delivery.md).
+
+---
+
+The sections below are retained historical source-specific instructions and results.
+Their old downloads, limits and unconfigured-service descriptions do not describe
+these current candidates. Use the current table and status above.
+
+# Historical installation and testing — 12 November 2026
 
 These are synthetic local qualification builds. Epic 3 development and owner
 acceptance remain incomplete. Android has native setup/service integration;
@@ -698,3 +1010,7 @@ Use an authorized synthetic employee and the ordinary installed setup screen.
 
 The three API startup checks do not execute this manual checklist. Desktop/iOS
 bootstrap packages cannot currently perform the production setup steps.
+
+</details>
+
+</details>

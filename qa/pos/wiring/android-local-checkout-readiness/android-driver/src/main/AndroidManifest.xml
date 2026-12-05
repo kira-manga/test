@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:allowBackup="false" android:label="Frozen ALCR executor" />
+    <instrumentation
+        android:name="com.ukkera.pos.independentqa.alcr.AlcrInstrumentation"
+        android:targetPackage="com.ukkera.pos.local.testing"
+        android:functionalTest="true"
+        android:handleProfiling="false" />
+</manifest>

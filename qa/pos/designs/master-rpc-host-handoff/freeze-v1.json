@@ -1,0 +1,106 @@
+{
+  "specification": "master-rpc-host-handoff",
+  "version": "1.0.0",
+  "state": "FROZEN",
+  "frozen_utc": "2026-11-03T20:38:29.218520+00:00",
+  "execution_state": "NOT RUN",
+  "whole_case_ids": [
+    "MHH-01",
+    "MHH-02",
+    "MHH-03",
+    "MHH-04",
+    "MHH-05",
+    "MHH-06",
+    "MHH-07"
+  ],
+  "supporting_variant_ids": [
+    "MHH-01-P1",
+    "MHH-02-P1",
+    "MHH-02-P2",
+    "MHH-04-P1",
+    "MHH-05-P1",
+    "MHH-05-P2",
+    "MHH-06-P1",
+    "MHH-06-P2",
+    "MHH-07-P1",
+    "MHH-07-P2"
+  ],
+  "scope": "Requirements-only retained Master-to-official-Host handoff/lifetime/close ordering, with bounded portable negative supporting variants. No whole native case, original custody, actual factory close, service-slot/loan, admission/LAN/persistence/restart qualification claim.",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 14599,
+      "sha256": "89a1d0300d82422f677ea5c9bf6731e92b4d6fada251879d77efad8d4863c0da"
+    },
+    {
+      "path": "fixtures-v1.json",
+      "bytes": 22155,
+      "sha256": "fde5d5960e54264cff6f346b4442bae3274cf8f5b94459b7d595a1968c95636d"
+    }
+  ],
+  "requirement_sources": [
+    {
+      "path": "qa/pos/contracts/master-rpc-host-handoff-v1.md",
+      "bytes": 2611,
+      "sha256": "097b61b7b95166c5ce83df6d54d943ee0d84f002e3ed1313716af1e0a22a1570"
+    },
+    {
+      "path": "qa/pos/contracts/master-original-data-v1.md",
+      "bytes": 3075,
+      "sha256": "aa213ee329c6edc6e78eea0d6ba79c2bef5c14a630adc6de59878f4c9b6d7681"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "bytes": 46953,
+      "sha256": "a93c23e7a3c152e7ab16d3a00c5a337aa9af1c7dd5256f893610e7040e9ef6ba"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "bytes": 1778,
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e"
+    }
+  ],
+  "fixed_expectations": {
+    "accepted_retained_Host_resources_per_service_lifetime": 1,
+    "admitted_original_reads_per_shared_acquisition": 1,
+    "successful_exact_official_factory_constructions": 1,
+    "replacement_acquisitions": 0,
+    "publication_after_close": 0,
+    "native_participant_close_release_before_successful_actual_Host_cleanup": 0,
+    "derived_original_branch_AppId_utf8_bytes": 135
+  },
+  "dynamic_original_binding": "Already-existing genuine synthetic current authenticated record6 O1, same complete allocation/descriptor/branch namespace, exact original bytes and all public SDK identity/name values. Candidate DATA/missing legacy record/null handle cannot prove original provenance or no prior native initial/partial Kit. Do not manufacture O1 by initial/partial Kit creation in this same operational lifetime.",
+  "actual_close_gate": "Drain exact retained R1/same A1 outside installation slot/native-Room loan; actual close of exact returned official F1 precedes native participant close/release. Unknown construction/close stays retained and unavailable; stopped/null-handle reports do not satisfy actual close.",
+  "authority_separation": "SDK yield or client facade close cannot close/retire authoritative Master/Room/history/custody/keys/namespace/lease. Reconstruction does not activate networking or grant employee/device/business authority.",
+  "native_fixture_availability": "NOT PROVIDED by requirements-only inputs. Genuine native cases remain NOT RUN pending valid separate prerequisite binding; no environment-availability claim is made.",
+  "supporting_result_boundary": "Supporting results are separate from whole native case status. No simulated O1/F1, controlled stopped state, resource callback or candidate DATA may establish positive native reconstruction/custody/actual factory close/service-slot behavior. Whole cases remain unverified until all genuine applicable expectations execute.",
+  "unresolved_prerequisite_ids": [
+    "MHU-01",
+    "MHU-02",
+    "MHU-03",
+    "MHU-04",
+    "MHU-05",
+    "MHU-06"
+  ],
+  "evidence_campaigns": {
+    "genuine_non_device_production": "#59",
+    "installed_device": "#63; Android API24/API31+ and other applicable supported platforms"
+  },
+  "prior_freezes": "Earlier identity, DATA and namespace freezes/inputs/assertions/results remain unchanged.",
+  "revision_policy": "Freeze before execution; preserve prior identity/DATA/namespace freezes and all results. Corrections need a separately versioned requirements-derived rationale; never weaken earlier expected results."
+}

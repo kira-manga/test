@@ -280,7 +280,18 @@ internal fun offlinePublicKeySyntax(value: String): Boolean =
 
 internal fun offlinePublicKeyBytes(value: String): ByteArray {
     check(offlinePublicKeySyntax(value))
-    return ByteArray(32) { index -> value.substring(index * 2, index * 2 + 2).toInt(16).toByte() }
+    return ByteArray(32) { index ->
+        val hi = hexDigitValue(value[index * 2])
+        val lo = hexDigitValue(value[index * 2 + 1])
+        ((hi shl 4) or lo).toByte()
+    }
+}
+
+private fun hexDigitValue(c: Char): Int = when (c) {
+    in '0'..'9' -> c.code - '0'.code
+    in 'a'..'f' -> c.code - 'a'.code + 10
+    in 'A'..'F' -> c.code - 'A'.code + 10
+    else -> throw NumberFormatException("Invalid hex char: $c")
 }
 
 /** Unsigned 32-bit big-endian field count followed by each unsigned length and exact bytes. */

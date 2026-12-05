@@ -1,0 +1,60 @@
+{
+  "schema": "pos-room-authentication-observation-race-results/v1",
+  "base_revision": "ec99a2490a25f92261a9530ede35d68d332b9cd9",
+  "binding": "preexecution-binding.json",
+  "started_at_utc": "2026-11-11T14:44:57.613727+00:00",
+  "finished_at_utc": "2026-11-11T14:46:49.782854+00:00",
+  "exit_status": 0,
+  "changed_sources_during_execution": [],
+  "suite_count": 2,
+  "totals": {
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_race_methods": 2,
+  "unchanged_original_methods": 4,
+  "xml": [
+    {
+      "file": "TEST-com.ukkera.pos.database.RoomAuthenticationClientRetirementFrozenSlicesTest.xml",
+      "sha256": "914f190805ab5653e823e16a65b696f4cfdf90729774cf9cfda83cfbfcecf47e",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        "stcS01_reachableMasterLogoutRevokesActualTokensAndRetiresOldClientRoot[jvm]",
+        "stcS04_concurrentDenialCallersCannotRestoreTheLoggedOutRootOrEndOtherUser[jvm]",
+        "authV1E005_stcS10_explicitDeviceMoveKeepsSuccessorCurrentButCannotRebindOldRoot[jvm]",
+        "stcS09_externalRefreshRotationCannotRepairAnOldClientCredentialBinding[jvm]"
+      ]
+    },
+    {
+      "file": "TEST-com.ukkera.pos.database.RoomAuthenticationObservationRaceFrozenSlicesTest.xml",
+      "sha256": "6a579a3855872c122fc3f073b53965a01f8594d09120f03db7f1507b53648026",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        "stcS11_callerCancellationCannotDiscardActualSecondObservationDenial[jvm]",
+        "stcS10_logoutAfterCredentialAcquisitionRetiresBeforeAnotherObservation[jvm]"
+      ]
+    }
+  ],
+  "command": [
+    ":core:database:jvmTest",
+    "--tests",
+    "com.ukkera.pos.database.RoomAuthenticationObservationRaceFrozenSlicesTest",
+    "--tests",
+    "com.ukkera.pos.database.RoomAuthenticationClientRetirementFrozenSlicesTest",
+    "--console=plain"
+  ],
+  "production_changed": false,
+  "test_dependencies_changed": false,
+  "original_four_method_bodies_changed": false,
+  "frozen_expectations_changed": false,
+  "full_frozen_cases_qualified": false,
+  "limits": "Controlled schema and synthetic provisioning, JCA keys, peers, clocks and scheduling. Empty financial-intent journal; no private subscriptions, native custody/history, RPC auth or owner acceptance."
+}

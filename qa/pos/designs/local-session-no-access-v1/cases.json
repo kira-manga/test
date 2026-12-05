@@ -1,0 +1,752 @@
+{
+  "schema_version": "1",
+  "design_id": "local-session-no-access-v1",
+  "design_version": "1.0.0",
+  "fixture_version": "1.0.0",
+  "frozen_expectation_status": "FROZEN_BEFORE_EXECUTION",
+  "execution_status": "NOT RUN",
+  "tested_revision": null,
+  "focus": "#50 valid enabled local employee with every operational area removed by actual current local policy",
+  "source_registry": {
+    "QA-DESIGN": {
+      "path": "qa/pos/AGENTS.md",
+      "sections": "Permitted design inputs; Required test specification",
+      "lines": "6-41"
+    },
+    "OWNER-VERIFY": {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sections": "Local scope; Test-design separation",
+      "lines": "10-21"
+    },
+    "ARCH-AUTH": {
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sections": "5 Device connection and employee identity; 6 Local account provisioning and authentication; 7 Tokens and permission enforcement",
+      "lines": "154-222"
+    },
+    "ARCH-ISOLATION": {
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sections": "8 Switching users without data leakage or misattribution",
+      "lines": "224-243"
+    },
+    "ARCH-POLICY": {
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sections": "9 Administration-defined roles with useful defaults",
+      "lines": "245-270"
+    },
+    "ARCH-CUSTODY": {
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sections": "10 Cash sessions are separate from login sessions; 18.1 Distinguish closing a screen from stopping the branch",
+      "lines": "272-280;463-489"
+    },
+    "ARCH-PAYMENT": {
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sections": "11 Authoritative local command execution; 12 Cash and externally performed electronic payments",
+      "lines": "282-334"
+    },
+    "ARCH-PROJECTIONS": {
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sections": "16 Client projections, realtime hints and peripherals",
+      "lines": "409-423"
+    },
+    "POLICY-ACTIVATION": {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sections": "1 Company head, delegation and configurable limits",
+      "lines": "5-25"
+    },
+    "POLICY-READS": {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sections": "2 Reports, exports and operational alerts",
+      "lines": "27-35"
+    },
+    "BLUEPRINT-IDENTITIES": {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sections": "2.1 Required scalar contracts",
+      "lines": "27-41"
+    },
+    "BLUEPRINT-PENDING": {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sections": "4.2 Local authentication and approvals",
+      "lines": "106-115"
+    },
+    "BLUEPRINT-RESULTS": {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sections": "5.1 Candidate transport-neutral envelope; 5.2 Execution sequence; 5.3 Result/recovery statuses; 5.4 Typed error taxonomy",
+      "lines": "248-311"
+    },
+    "BLUEPRINT-READS": {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sections": "6 Procedure groups and read contracts",
+      "lines": "313-329"
+    },
+    "SCENARIOS": {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sections": "Cash, shifts and custody; Identity, order ownership and table/bill operations; Payments, unpaid service and delivery; Runtime, synchronization and recovery; Company permissions, report scope and approvals; Setup, daily interface and training; Completion evidence",
+      "lines": "9-39;76-86;127-153;202-217"
+    },
+    "QUALITY-LAYERS": {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sections": "2 Non-negotiable invariants; 3 Test pyramid and harness contracts; 4 Fixtures, platform roles and execution profiles",
+      "lines": "28-108"
+    },
+    "QUALITY-SECURITY": {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sections": "9 Authentication, tenancy and transport security",
+      "lines": "181-195"
+    },
+    "QUALITY-RECOVERY": {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sections": "10 Fault, race, recovery and reconciliation matrix",
+      "lines": "200-218"
+    },
+    "QUALITY-NAV": {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sections": "11 Navigation 3, Koin, Coil and application behavior",
+      "lines": "229-244"
+    },
+    "SESSION-PUBLIC": {
+      "path": "qa/pos/freezes/local-session-presentation-v1/PUBLIC-BEHAVIOR-INPUT.md",
+      "sections": "PB-02, PB-04, PB-05, PB-06, PB-07",
+      "lines": "7;14-19"
+    },
+    "READ-PUBLIC": {
+      "path": "qa/pos/contracts/LOCAL-READ-PUBLIC-BEHAVIOR-v1.1.md",
+      "sections": "Current session/policy; scoped reads; independent read identity; disclosure/cancellation; authoritative freshness",
+      "lines": "5-11"
+    }
+  },
+  "public_open_mappings": [
+    {
+      "id": "OM-01",
+      "question": "For an enabled employee with zero operational grants, is a fresh local login admitted, and precisely which authentication-only self-status and explicit renewal projection remains allowed?",
+      "sources": [
+        "ARCH-AUTH",
+        "ARCH-POLICY",
+        "BLUEPRINT-READS",
+        "READ-PUBLIC"
+      ],
+      "fixed_boundary": "The already-valid, unrevoked fixture session is not expired, disabled or logged out merely because operational authorization becomes empty. A protected PERMISSION_DENIED is not evidence of authentication failure. Authentication-only controls cannot disclose operational records or grant actions.",
+      "unresolved_result": "The original proposals name auth.login, auth.me and auth.refresh but do not explicitly settle their zero-grant admission and complete projection. No successful fresh zero-grant login/renewal, required wire signature or new status permission is invented here.",
+      "execution_rule": "Run fixed existing-session isolation and logout branches separately. Keep positive zero-grant first-login/status/renewal admission branches UNRESOLVED until a behavior-only public mapping supplies the admission rule and projection; do not count the whole case as passed."
+    },
+    {
+      "id": "OM-02",
+      "question": "What explicit caller-authorized projection and current grant resolve the original employee monetary obligation after all operational grants have been removed?",
+      "sources": [
+        "BLUEPRINT-PENDING",
+        "BLUEPRINT-RESULTS",
+        "BLUEPRINT-READS"
+      ],
+      "fixed_boundary": "Original request identity, semantic content, attestation, result and actor remain durable and protected. Neither zero-grant authentication nor another ordinary employee grants protected result access, resubmission, refund, acknowledgement, reassignment or master recovery.",
+      "unresolved_result": "Original requirements require a permitted monetary-resolution route and original-account or scoped-supervisor recovery access, but do not specify the exact post-removal projection/grant. This design does not authorize such a grant or specify its complete native schema.",
+      "execution_rule": "Verify preservation through actual protected storage and existing denied boundaries. Keep positive post-removal product recovery/reread UNRESOLVED until the narrow public authority/projection is supplied. Storage inspection as qualification evidence must not become a UI permission."
+    }
+  ],
+  "shared_execution_contract": {
+    "COMMON-UI": "Supporting actual common application UI semantics/rendering/navigation/input evidence with behavior-only timing controls. It does not prove durable storage/RPC or physical-platform acceptance.",
+    "L2": "Actual production master registry/business records and protected client pending journal through fresh storage connections and real restart where assigned; no in-memory stand-in.",
+    "L3": "Actual protected same-device adapter and admitted encrypted local P2pKit RPC/current local authorization. Only registered named/versioned typed queries and actual exposed methods are used.",
+    "L4": "Installed local app to real local master. Central-only dependencies remain on hold; no fake central or test permission shortcut is authorized.",
+    "platforms": "Required ALL-MASTER and ALL-CLIENT platforms from QUALITY-LAYERS: Windows, macOS, Android, physical iPhone and physical iPad. Every unexecuted driver/device/input/gesture variant remains NOT RUN, not inferred from a common UI or JVM run.",
+    "languages_and_surfaces": "English LTR and Arabic RTL, compact/expanded, supported touch/keyboard/input/Back paths. Use semantic data/state assertions; screenshots supplement them.",
+    "reproducibility": "Reset each outcome/schedule/auth-control branch independently. Use fixed fixture clock/identities/activated policy revisions and deterministic failure barriers; preserve failing schedule and expected outcome.",
+    "public_binding_limits": "Original auth/command family names are public proposals, not promises of native method signatures. Bind complete actual public schemas/query registrations and UI surfaces before execution; missing bindings remain explicit gaps.",
+    "source_scenario_rollup": "These focused local assertions trace applicable original scenarios/gates without closing all original row variants, central obligations or physical qualification.",
+    "no_expected_result_edits": "Execution cannot weaken this frozen oracle. Any independent requirements correction requires a separately versioned rationale and retained original version."
+  },
+  "cases": [
+    {
+      "id": "LSNA-01",
+      "title": "All operational grants disappear while the employee session remains valid",
+      "execution_status": "NOT RUN",
+      "original_scenario_refs": [
+        "CFG-03",
+        "CFG-05",
+        "CFG-06",
+        "CFG-07"
+      ],
+      "engineering_gate_refs": [
+        "Q-SEC-06",
+        "Q-SEC-08",
+        "Q-NAV-05"
+      ],
+      "source_refs": [
+        "ARCH-AUTH",
+        "ARCH-POLICY",
+        "ARCH-PROJECTIONS",
+        "POLICY-ACTIVATION",
+        "POLICY-READS",
+        "SESSION-PUBLIC",
+        "READ-PUBLIC"
+      ],
+      "fixture_refs": [
+        "accounts.employee_a",
+        "policies.P10",
+        "policies.P11",
+        "presentation",
+        "business_cuts.B-SHELL"
+      ],
+      "required_layers": [
+        "COMMON-UI",
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "network_failure_variants": [
+        "N1/N2: healthy local master, WAN unavailable",
+        "N7: actual local P10-to-P11 activation"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "action": "Reset B-SHELL. Authenticate A under P10 on the admitted device and verify the production registry shows enabled, current, unexpired, unrevoked session A.",
+          "expected": "A has only the explicitly granted P10 behavior. Observe the original private cart quantity 3, cost report unit cost 6100/valuation 61000, and own cash summary through permitted entry paths; no new business request is sent."
+        },
+        {
+          "step": 2,
+          "action": "Using the bounded policy administrator, validate and atomically activate P11 at the current master; leave account activity, credential and session revocation/expiry unchanged.",
+          "expected": "The authoritative policy revision is 11 and A effective operational grants/projections/exports/alert rights are empty. Existing cashier-role/default labels do not recreate a grant."
+        },
+        {
+          "step": 3,
+          "action": "Deliver the genuine policy update or perform the permitted fresh authorization observation that lets this UI learn P11.",
+          "expected": "On that observation, the active protected screen, private transient cart/search, private report, subscriptions and protected navigation/confirmation presentation are retired. No protected data is visible in the common UI, accessibility semantics or rendered frames."
+        },
+        {
+          "step": 4,
+          "action": "Inspect the reachable session-control surface and try each formerly available operational area through its actual existing navigation entry.",
+          "expected": "Show safe information that this employee has no available operational area. The valid employee is not represented as expired, disabled or explicitly logged out. No operational area, protected record, cost/export, alert content, approval or recovery action becomes available."
+        },
+        {
+          "step": 5,
+          "action": "Read the current registry and business cut independently through real storage; observe production requests caused by the transition.",
+          "expected": "A remains enabled and its originally valid session is not revoked by permission loss. Automatic mutation/retry/refund/acknowledgement requests are 0; B-SHELL business/custody and current master authority are unchanged."
+        }
+      ],
+      "observable_assertions": [
+        "Distinguish PERMISSION_DENIED/current empty grants from SESSION_EXPIRED, ACCOUNT_DISABLED and actual logout.",
+        "A safe no-access surface has no selected operational area or retired private content/history.",
+        "Cleanup occurs when the UI learns current denial; the specification does not claim an isolated client instantly knows an undelivered policy change.",
+        "There is no default-role, paired-device, head/service-identity or recovery-delegation fallback."
+      ],
+      "no_side_effect_outcome": {
+        "automatic_business_dispatches": 0,
+        "new_sale_stock_cash_refund_or_ack_effects": 0,
+        "custody_and_historical_actor_change": false,
+        "master_stopped_transferred_or_replaced": false,
+        "exceptions": "Only explicitly requested authentication changes, actual policy activation, required security/export audit and permitted deterministic rejection records may differ from the frozen business cut."
+      },
+      "public_mapping_refs": [
+        "OM-01"
+      ],
+      "layer_evidence": {
+        "COMMON-UI": "Semantic/rendered-frame assertions prove protected presentation retirement and valid-session versus denied-area status.",
+        "L2": "Fresh production registry/business-cut reads prove current policy, session validity and no business effects.",
+        "L3": "Actual boundary recheck proves local authority; a canned UI policy object alone is insufficient.",
+        "L4": "Installed user flow proves that all previously granted area entry paths reach the safe denied state."
+      }
+    },
+    {
+      "id": "LSNA-02",
+      "title": "Retired private history, confirmation and late work cannot alter the no-access replacement",
+      "execution_status": "NOT RUN",
+      "original_scenario_refs": [
+        "CFG-05",
+        "UX-06"
+      ],
+      "engineering_gate_refs": [
+        "Q-NAV-03",
+        "Q-NAV-04",
+        "Q-NAV-05",
+        "Q-NAV-08",
+        "Q-NAV-09",
+        "Q-SEC-06"
+      ],
+      "source_refs": [
+        "ARCH-ISOLATION",
+        "ARCH-PROJECTIONS",
+        "BLUEPRINT-READS",
+        "SESSION-PUBLIC",
+        "READ-PUBLIC",
+        "QUALITY-NAV"
+      ],
+      "fixture_refs": [
+        "policies.P10",
+        "policies.P11",
+        "presentation.private_cart",
+        "presentation.private_report",
+        "presentation.pending_confirmation",
+        "business_cuts.B-SHELL"
+      ],
+      "required_layers": [
+        "COMMON-UI",
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "network_failure_variants": [
+        "N4: reply/error delivery delayed and reordered",
+        "N7: local policy activation",
+        "Rapid departure/return with no arbitrary timing threshold"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "action": "Reset under P10. Visit own cash summary and cost report, enter the unsent quantity-3 cart, and open the production dirty-workflow leave/discard confirmation. Freeze the original pending confirmation completion and a real protected read reply at their delivery boundaries.",
+          "expected": "The original UI has protected history and private input. No new product dialog/API is introduced and no protected business command is fabricated."
+        },
+        {
+          "step": 2,
+          "action": "In the success variant, complete the original permitted report read under P10 and hold its response before client delivery. In the error variant, obtain and hold an actual safe failed read response from the original departed work.",
+          "expected": "The held success contains the fixture cost projection; the failed response is the production safe error, not an invented authentication denial or unrestricted private error detail."
+        },
+        {
+          "step": 3,
+          "action": "Activate P11 and make the UI observe it, as in LSNA-01, while those original deliveries remain held.",
+          "expected": "The former workflow and confirmation are retired and the no-access replacement is reachable under the still-valid session."
+        },
+        {
+          "step": 4,
+          "action": "Release the old success/error and the original confirmation completion after retirement, with success-before-confirmation and confirmation-before-error schedules run from separate resets.",
+          "expected": "Neither old result, error nor confirm/cancel completion reveals a cost frame, restores the cart, opens a former dialog, changes the replacement session status, navigates to former protected history or dispatches work."
+        },
+        {
+          "step": 5,
+          "action": "Use each supported existing Back path, former tab/reselection and registered alert entry. Leave and return immediately, then repeat after the old read delivery.",
+          "expected": "All Back/input paths remain safe with identical authorization. Private cart quantity/search, cost view and confirmation do not return. The original alert is rechecked and does not disclose its private contents or acknowledge its obligation."
+        },
+        {
+          "step": 6,
+          "action": "Observe the production outbound stream and current business cut.",
+          "expected": "No automatic protected mutation, retry, result recovery, refund or acknowledgement occurs. B-SHELL is unchanged."
+        }
+      ],
+      "observable_assertions": [
+        "No protected rendered frame or accessibility content appears after current denial is observed, including a blocked Back transition.",
+        "Stale original work cannot replace the safe no-access status or later workflow; handler completion order does not change the result.",
+        "No private input/history/confirmation is recovered because navigation was fast.",
+        "Use only registered product navigation/notification grammars; no invented deep link or direct UI implementation method is an oracle."
+      ],
+      "no_side_effect_outcome": {
+        "automatic_business_dispatches": 0,
+        "new_sale_stock_cash_refund_or_ack_effects": 0,
+        "custody_and_historical_actor_change": false,
+        "master_stopped_transferred_or_replaced": false,
+        "exceptions": "Only explicitly requested authentication changes, actual policy activation, required security/export audit and permitted deterministic rejection records may differ from the frozen business cut."
+      },
+      "platform_variants": [
+        "English LTR and Arabic RTL; compact and expanded surfaces",
+        "Android toolbar/system/predictive Back where supported",
+        "Desktop toolbar/Escape/Back",
+        "Physical iPhone/iPad toolbar and supported swipe Back; gesture cancel/reversal remains separate recorded evidence"
+      ],
+      "layer_evidence": {
+        "COMMON-UI": "Exercise the actual common presentation/navigation/event path with semantic assertions and deterministic delivery barriers. This proves lifecycle behavior only.",
+        "L3": "At least one real protected production reply/error crosses the actual boundary under the held schedules.",
+        "L4": "Installed navigation/input evidence must record supported platform paths; common UI success does not qualify unrun native gestures.",
+        "L2": "Fresh production business-cut reads confirm stale confirmation/reply delivery leaves B-SHELL unchanged; common UI rendering alone does not prove no durable effects."
+      }
+    },
+    {
+      "id": "LSNA-03",
+      "title": "The current master denies stale or disconnected UI requests under the zero-grant policy",
+      "execution_status": "NOT RUN",
+      "original_scenario_refs": [
+        "CFG-03",
+        "CFG-05",
+        "CFG-06",
+        "CFG-07",
+        "REL-03"
+      ],
+      "engineering_gate_refs": [
+        "Q-SEC-06",
+        "Q-SEC-09",
+        "Q-RES-04"
+      ],
+      "source_refs": [
+        "ARCH-AUTH",
+        "ARCH-POLICY",
+        "ARCH-PROJECTIONS",
+        "POLICY-ACTIVATION",
+        "POLICY-READS",
+        "BLUEPRINT-RESULTS",
+        "BLUEPRINT-READS",
+        "READ-PUBLIC"
+      ],
+      "fixture_refs": [
+        "policies.P10",
+        "policies.P11",
+        "typed_negative_edit",
+        "durable_order",
+        "business_cuts.B-SHELL",
+        "devices_and_authority"
+      ],
+      "required_layers": [
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "network_failure_variants": [
+        "N3: client-master partition/reconnect",
+        "N4: lost policy hint and duplicate denied request",
+        "N7: actual local activation",
+        "Same-device protected adapter and remote encrypted P2pKit RPC"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "action": "Reset B-SHELL under P10, then partition the remote client or hold the policy hint. Activate P11 on the healthy current master while client UI still holds its P10 snapshot.",
+          "expected": "The master has empty current operational grants and valid A session. An undelivered hint does not preserve old server rights; the client may not claim authoritative current access from its old snapshot."
+        },
+        {
+          "step": 2,
+          "action": "While disconnected, try the existing protected order-edit confirmation or other actual protected submit affordance without restoring the connection.",
+          "expected": "No independent client financial/stock/business finalization or replacement master is created. Pending intent is not success. A private draft may remain scoped while the client has not learned revocation; no instant unknown-policy wipe is assumed."
+        },
+        {
+          "step": 3,
+          "action": "Reconnect while keeping the UI policy hint held. Using the actual production typed boundary with A current valid credentials, request its formerly permitted own-order list/direct read/subscription, quantity read, cost report/export and alert opening. Attempt only actual registered query names/versions and exposed forms.",
+          "expected": "Every operation lacking current P11 authorization is denied safely with the public PERMISSION_DENIED classification, not SESSION_EXPIRED or ACCOUNT_DISABLED. Bind transport encoding to that permission outcome without substituting another authentication error. No full, partial, cached, related-record or export payload is disclosed. Subscription/current-cache reuse is not authority."
+        },
+        {
+          "step": 4,
+          "action": "Send the fixed complete typed order.edit with original operation identity, expected revision 18 and reviewed quantity 1-to-2 change. Repeat the same identity/body once; include the old P10 policy/role snapshot only where the actual public input allows it.",
+          "expected": "Both requests are denied under master P11; caller role/policy assertions cannot become effective rights. Original durable order revision 18 and quantity 1 remain. No new order, sale, collection, stock/cash movement, refund or acknowledgement is produced; required denial audit/result storage is allowed."
+        },
+        {
+          "step": 5,
+          "action": "Deliver a previously allowed protected read whose context was revoked/cancelled before disclosure, then permit the UI to learn the actual P11 result.",
+          "expected": "The service never leaks provisional private data after revoked ownership/current authorization fails. The UI clears retired private data on learning denial and shows the no-access state, while A authentication and master authority remain current."
+        },
+        {
+          "step": 6,
+          "action": "Inspect fresh production stored records and outbound business attempts at both adapters.",
+          "expected": "The frozen B-SHELL business values are identical and only one current master exists. Explicit negative test requests are distinct from forbidden automatic new work."
+        }
+      ],
+      "observable_assertions": [
+        "Direct requests fail current master authorization even when menus/tokens/client snapshots claim former permission.",
+        "Quantity visibility cannot recreate cost/export rights, and normalized reads cannot mutate or approve.",
+        "No timeout, partition, admitted device, cached permission or generic manager role appoints a new authority.",
+        "Do not invent unknown endpoints solely for the negative test; publish unresolved actual query bindings separately."
+      ],
+      "no_side_effect_outcome": {
+        "automatic_business_dispatches": 0,
+        "new_sale_stock_cash_refund_or_ack_effects": 0,
+        "custody_and_historical_actor_change": false,
+        "master_stopped_transferred_or_replaced": false,
+        "exceptions": "Only explicitly requested authentication changes, actual policy activation, required security/export audit and permitted deterministic rejection records may differ from the frozen business cut."
+      },
+      "layer_evidence": {
+        "L2": "Production transaction/recheck and fresh ledger/result reads prove denial has no business effects.",
+        "L3": "Run actual protected same-device adapter and admitted encrypted RPC with stale/partitioned UI state. Pure permission predicates or mocked call counts are insufficient.",
+        "L4": "Observed installed stale affordance is denied and then retires private presentation without false authentication failure."
+      }
+    },
+    {
+      "id": "LSNA-04",
+      "title": "Safe authentication controls distinguish valid no-access, explicit logout and real invalid access",
+      "execution_status": "NOT RUN",
+      "original_scenario_refs": [
+        "CFG-05",
+        "CASH-06",
+        "UX-07"
+      ],
+      "engineering_gate_refs": [
+        "Q-SEC-03",
+        "Q-NAV-07",
+        "Q-DI-02"
+      ],
+      "source_refs": [
+        "ARCH-AUTH",
+        "ARCH-ISOLATION",
+        "ARCH-CUSTODY",
+        "BLUEPRINT-RESULTS",
+        "BLUEPRINT-READS",
+        "SESSION-PUBLIC",
+        "READ-PUBLIC"
+      ],
+      "fixture_refs": [
+        "accounts.employee_a",
+        "policies.P11",
+        "clock",
+        "business_cuts.B-SHELL"
+      ],
+      "required_layers": [
+        "COMMON-UI",
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "network_failure_variants": [
+        "N1/N2: auth controls without WAN",
+        "N3: explicit logout while partitioned",
+        "Actual expiry/account-disable controls from independent resets"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "action": "Reset valid A under P10 and activate/observe P11 without changing authentication, as in LSNA-01.",
+          "expected": "The safe session-control surface is reachable with current no-area status. No operational menu, record, approval or recovery privilege is fabricated."
+        },
+        {
+          "step": 2,
+          "action": "Intentionally request one existing session-status observation and one explicit local session refresh through their actually allowed authentication-only public binding. Do not tap any business retry/confirmation.",
+          "expected": "The request/result remains on the authentication plane. It may update only publicly authorized safe self-session metadata. It does not submit the original cart/payment, reopen a retired view/history, grant an area, disclose branch business records or relabel PERMISSION_DENIED as expired/disabled/logout. Positive zero-grant admission is OM-01 until clarified."
+        },
+        {
+          "step": 3,
+          "action": "In the connected logout variant, explicitly choose the actual Logout action.",
+          "expected": "Local private/authentication state clears immediately and the current master revokes that employee session. Protected work is inaccessible; the cash session remains Open with A custody and 100000 minor expected cash; master service remains active."
+        },
+        {
+          "step": 4,
+          "action": "From an independent reset, partition the client and explicitly choose Logout, then restore the same current master connection.",
+          "expected": "Local authentication/private UI closes immediately. Pending remote revocation is described truthfully while disconnected; no fabricated completed remote revocation is claimed. The original revocation intent is applied on permitted reconnect without adopting/replaying pending business work."
+        },
+        {
+          "step": 5,
+          "action": "From separate resets, actually expire the session at the fixed expiry-control instant, and actually disable A using the bounded local administrator.",
+          "expected": "These are genuine authentication/account failures and remove protected access with truthful expiry/disabled or reauthentication presentation. Their outcomes are distinguishable from the enabled, valid P11 permission-loss branch."
+        },
+        {
+          "step": 6,
+          "action": "Compare fresh production registry, business cut and master role after every branch.",
+          "expected": "Only the deliberately executed auth-policy transition changes authentication. No branch automatically opens/closes/transfers custody, retries payment, issues stock, refunds, acknowledges an obligation or stops/replaces master."
+        }
+      ],
+      "observable_assertions": [
+        "Explicit refresh does not derive new permission from credential success or a stale former policy list.",
+        "Actual logout/revocation/expiry/disable remove private access; an operational denial alone does not manufacture these states.",
+        "Do not invent a settings, request-access, recovery grant, admin console or protected status query as a fallback.",
+        "Fresh login starting already at P11, exact allowed self-status fields and explicit zero-grant renewal success are open public mappings, not assumed passing branches."
+      ],
+      "no_side_effect_outcome": {
+        "automatic_business_dispatches": 0,
+        "new_sale_stock_cash_refund_or_ack_effects": 0,
+        "custody_and_historical_actor_change": false,
+        "master_stopped_transferred_or_replaced": false,
+        "exceptions": "Only explicitly requested authentication changes, actual policy activation, required security/export audit and permitted deterministic rejection records may differ from the frozen business cut."
+      },
+      "public_mapping_refs": [
+        "OM-01"
+      ],
+      "verdict_rule": "Fixed valid-session/denial separation, explicit logout and actual invalid-auth controls can be executed independently. The case remains partially UNRESOLVED if any zero-grant positive admission/projection branch lacks the public mapping.",
+      "layer_evidence": {
+        "COMMON-UI": "Real session-control UI semantics and accurate state/message classification.",
+        "L2": "Actual session-registry changes and preserved cash/master state.",
+        "L3": "Local auth boundary and truthful disconnected revocation intent; no cloud stand-in.",
+        "L4": "Installed explicit user actions distinguish the three real states."
+      }
+    },
+    {
+      "id": "LSNA-05",
+      "title": "A later actual regrant starts fresh permitted work without restoring retired private drafts or history",
+      "execution_status": "NOT RUN",
+      "original_scenario_refs": [
+        "CFG-05",
+        "CFG-06",
+        "UX-06"
+      ],
+      "engineering_gate_refs": [
+        "Q-SEC-06",
+        "Q-NAV-03",
+        "Q-NAV-05",
+        "Q-NAV-09"
+      ],
+      "source_refs": [
+        "ARCH-AUTH",
+        "ARCH-POLICY",
+        "ARCH-PROJECTIONS",
+        "POLICY-ACTIVATION",
+        "POLICY-READS",
+        "BLUEPRINT-READS",
+        "SESSION-PUBLIC",
+        "READ-PUBLIC"
+      ],
+      "fixture_refs": [
+        "policies.P10",
+        "policies.P11",
+        "policies.P12",
+        "presentation.private_cart",
+        "presentation.private_report",
+        "durable_order",
+        "business_cuts.B-SHELL"
+      ],
+      "required_layers": [
+        "COMMON-UI",
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "network_failure_variants": [
+        "N1/N2: local activation and fresh permitted read",
+        "N4: original late result released before/after new workflow",
+        "N7: real P11-to-P12 activation"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "action": "Reset under P10; prepare the private quantity-3 cart/search, protected cost history and old pending read/confirmation. Activate and observe P11, then leave the original workflow.",
+          "expected": "All former private transient presentation/history/confirmation is retired. A remains enabled and valid without operational grants."
+        },
+        {
+          "step": 2,
+          "action": "Without activating any new policy, perform the permitted session-refresh observation or return to the former area.",
+          "expected": "P11 still grants no area. Refresh, reentry and old successful authentication do not restore P10 rights or the private draft."
+        },
+        {
+          "step": 3,
+          "action": "Using the bounded local policy administrator, actually validate and activate P12 on the current master; obtain its current permitted authorization observation.",
+          "expected": "Only the explicit P12 own-order and quantity-read grants become available. Cost, export, payment/cash, approval, alerts and recovery remain denied. No old token/UI snapshot substitutes for actual activation."
+        },
+        {
+          "step": 4,
+          "action": "Explicitly open a new permitted cart/order workflow, then explicitly request the production quantity-only SKU projection.",
+          "expected": "The new private cart has no restored NA-SKU-A quantity-3 line/search or old pending confirmation/history. The fresh permitted projection shows the fixed SKU/0007 barcode/10 base units as applicable to its defined public fields and contains no cost or valuation fields."
+        },
+        {
+          "step": 5,
+          "action": "Explicitly reread the pre-existing durable A-owned order if the bound P12 projection supports it; then use Back and release the old P10 report/error/confirmation completion in separate schedules.",
+          "expected": "A protected fresh read may show that durable order with its original owner/revision/quantity 1; this is distinct from restoring the unsent cart. Old cost/history/draft/confirmation/callbacks do not alter the new workflow or reveal denied data."
+        },
+        {
+          "step": 6,
+          "action": "Inspect fresh production records and requests after regrant and navigation.",
+          "expected": "B-SHELL business/cash/master values remain unchanged. No retired command or original unresolved payment is automatically submitted, retried, recovered, refunded or acknowledged."
+        }
+      ],
+      "observable_assertions": [
+        "Regrant requires current authoritative policy P12, and only its narrowly selected behavior becomes available.",
+        "Previously retired private transient input/history/confirmation does not reappear even when A returns to the same formerly permitted workflow immediately.",
+        "Durable committed records are preserved and can appear only through an explicit currently protected reread; they are not erased to satisfy UI cleanup.",
+        "Late work from P10 cannot modify the fresh P12 presentation or restore P10 cost/export authority."
+      ],
+      "no_side_effect_outcome": {
+        "automatic_business_dispatches": 0,
+        "new_sale_stock_cash_refund_or_ack_effects": 0,
+        "custody_and_historical_actor_change": false,
+        "master_stopped_transferred_or_replaced": false,
+        "exceptions": "Only explicitly requested authentication changes, actual policy activation, required security/export audit and permitted deterministic rejection records may differ from the frozen business cut."
+      },
+      "public_mapping_refs": [
+        "OM-01"
+      ],
+      "layer_evidence": {
+        "COMMON-UI": "Empty fresh private workflow and no retired route/dialog restoration after actual regrant.",
+        "L2": "P12 activation and unchanged durable order/custody/business cut.",
+        "L3": "Fresh current-permission typed read shows quantity and denies retired sensitive fields.",
+        "L4": "Installed user-driven reentry and actual regrant sequence; no automatic continuation."
+      }
+    },
+    {
+      "id": "LSNA-06",
+      "title": "Permission loss and logout preserve original unknown monetary evidence without recovery authority or replay",
+      "execution_status": "NOT RUN",
+      "original_scenario_refs": [
+        "OWN-02",
+        "PAY-04",
+        "REL-03",
+        "REL-04",
+        "REL-08",
+        "UX-06",
+        "UX-07",
+        "CASH-06"
+      ],
+      "engineering_gate_refs": [
+        "Q-SEC-04",
+        "Q-NAV-07",
+        "Q-RES-02",
+        "Q-RES-09"
+      ],
+      "source_refs": [
+        "ARCH-ISOLATION",
+        "ARCH-CUSTODY",
+        "ARCH-PAYMENT",
+        "BLUEPRINT-PENDING",
+        "BLUEPRINT-RESULTS",
+        "SESSION-PUBLIC",
+        "READ-PUBLIC",
+        "QUALITY-RECOVERY"
+      ],
+      "fixture_refs": [
+        "accounts.employee_a",
+        "accounts.employee_b",
+        "policies.P10",
+        "policies.P11",
+        "original_partial_payment",
+        "pending_outcome_variants.U-COMMITTED-LOST-REPLY",
+        "pending_outcome_variants.U-REQUEST-NOT-DELIVERED",
+        "business_cuts.B-COMMITTED-PARTIAL",
+        "business_cuts.B-UNRESOLVED-REQUEST"
+      ],
+      "required_layers": [
+        "COMMON-UI",
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "network_failure_variants": [
+        "N4: lost original response and lost original request, independently reset",
+        "N3: cleanup/account switch without master connection",
+        "N5: real client process restart and same-current-master restart with durable storage retained",
+        "N1/N2: no central or standby requirement"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "action": "For each independent outcome variant, reset under P10 and prepare the exact original 5700-minor partial-payment tuple. Save its original complete request/digest and attestation in the actual protected client journal before sending it once.",
+          "expected": "Originating actor is A; company/branch/order/payable revision/cash session/operation/attempt/lock and reviewed amount remain fixed. There is no real bank charge/refund and the attestation is not independent bank verification."
+        },
+        {
+          "step": 2,
+          "action": "Run U-COMMITTED-LOST-REPLY or U-REQUEST-NOT-DELIVERED exactly as the fixture specifies; freeze actual durable storage and business cut before removal.",
+          "expected": "Client reports original OUTCOME_UNKNOWN. Committed variant has exactly one 5700-minor external collection and 5700 minor locally uncollected. Undelivered variant has zero recorded external collection and 11400 minor locally uncollected while preserving the original external attestation. Both drawer balances are 100000 minor and stock remains 10 units."
+        },
+        {
+          "step": 3,
+          "action": "Activate and observe P11, clear retired presentation, use only safe auth-plane controls, then explicitly logout. Where partitioned, keep truthful original revocation/recovery intent.",
+          "expected": "Private presentation clears; pending command/result/attestation is not deleted or changed. No automatic lookup/resubmission, new operation ID/body, actor change, sale, stock issue, cash movement, external charge/refund or alert acknowledgement occurs."
+        },
+        {
+          "step": 4,
+          "action": "Authenticate B on the same admitted UI using B own authorized session and open only B permitted ordinary workspace. Attempt an original-operation lookup only if the actually exposed production boundary exists, with no scoped supervisor/recovery grant.",
+          "expected": "A original private data and operation result are absent from B ordinary UI. Identity B cannot adopt A command, get unrestricted result access or move A cash custody. A previously permitted/currently empty session also gains no recovery authority solely from authentication. An absent recovery mapping is OM-02, never an invented grant."
+        },
+        {
+          "step": 5,
+          "action": "Terminate and restart the real client process; separately restart the same still-current healthy local master with retained production storage. Reauthenticate only under actually authorized local admission; inspect journal/results/cuts from fresh protected storage connections.",
+          "expected": "Original unresolved request, canonical semantic content, attestation, stored result if committed, historical actor A, custody, audit/journal/outbox identities survive. No bearer token or retired private route/draft/history is resurrected. Recovered master remains the same current authority rather than a timeout-appointed replacement."
+        },
+        {
+          "step": 6,
+          "action": "Observe all post-cleanup production sends and compare independent stored results/ledgers to the frozen variant cut.",
+          "expected": "Original payment send count remains one; no automatic original/new payment execution or result-recovery dispatch is caused by auth refresh, logout, B login, restart or regrant. Committed variant remains one collection/5700 remaining; undelivered variant retains its evidence with no locally invented payment/refund. A permitted future monetary-resolution route remains required and open under OM-02."
+        }
+      ],
+      "observable_assertions": [
+        "UI cleanup cannot delete, silently resolve, refund, acknowledge or relabel the original monetary obligation/evidence.",
+        "Read/recovery identities do not authorize a mutation; a lost read reply is not permission to repeat financial collection.",
+        "No supervisor, full cashier, company-head, service or master recovery authority is fabricated for A or B.",
+        "Actual protected storage persistence and real boundary evidence are mandatory. In-memory journals, fixture-only state transitions and mocked request counts cannot prove durability.",
+        "The exact post-removal protected recovery projection/grant must be supplied separately; preservation alone does not close that required monetary-resolution mapping."
+      ],
+      "no_side_effect_outcome": {
+        "automatic_business_dispatches": 0,
+        "new_sale_stock_cash_refund_or_ack_effects": 0,
+        "custody_and_historical_actor_change": false,
+        "master_stopped_transferred_or_replaced": false,
+        "exceptions": "Only explicitly requested authentication changes, actual policy activation, required security/export audit and permitted deterministic rejection records may differ from the frozen business cut."
+      },
+      "public_mapping_refs": [
+        "OM-02"
+      ],
+      "verdict_rule": "The two frozen preservation/no-replay branches can be executed; positive post-removal product recovery remains UNRESOLVED pending the narrow public authority/projection. Restart/protected-storage tests are NOT RUN until actual production paths execute.",
+      "layer_evidence": {
+        "COMMON-UI": "Sensitive unknown-outcome presentation clears without offering ungranted protected actions.",
+        "L2": "Fresh production master/client storage after actual process restart proves original request/evidence/result/actor and exact numeric cut remain durable.",
+        "L3": "Real lost-request/reply fault schedules and protected current-authority result/denial boundary; no replay or new authority.",
+        "L4": "Installed permission-loss/logout/B-login/reopen sequence proves private-state separation while monetary facts survive."
+      }
+    }
+  ]
+}

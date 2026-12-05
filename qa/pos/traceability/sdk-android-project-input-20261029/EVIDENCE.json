@@ -1,0 +1,40 @@
+{
+  "scope": "Original Android project compile-JAR and boot/API input source bindings; not SDK acceptance.",
+  "baseCommit": "8e645f1836efb52fc73e882417db215fa0758ca3",
+  "integratedSource": "The commit containing this record contains the exact listed source files.",
+  "sources": [
+    {
+      "path": "apps/pos/tools/p2pkit_compile_binding.py",
+      "sha256": "161617da906108035d9e0ceab075bf9d41bfdd05d14cb14906c12abaa847ac41"
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_producer_observer.gradle",
+      "sha256": "de17f1212bd8972f7b5b2c1defbb05bbd4072974e7e135345374fdd338b867ff"
+    }
+  ],
+  "sourceReview": {
+    "result": "ACCEPT for corrected source; no remaining blocking finding in this bounded review.",
+    "correctedFinding": "Boot/API rows now join immutable same-run request identity, bytes, captured root paths and FILE rosters before both accepting observer boundaries.",
+    "scope": "Public project selection, compiler/component/boot composition, outgoing artifact/task/output identities, complete member-byte correspondence, four snapshots and both accepting boundaries.",
+    "preservedCoreBindings": 24
+  },
+  "syntax": {
+    "pythonAst": "PASS on exact integrated bytes; collector not imported or executed.",
+    "groovyParseAndConversion": "PASS on exact integrated bytes.",
+    "groovyVersion": "4.0.32",
+    "observerBodyEvaluated": false,
+    "observerTypeCompilation": "NOT_RUN",
+    "sourceHashesUnchanged": true
+  },
+  "verificationLimits": {
+    "matcherAndPublicGetterBehavior": "NOT_RUN",
+    "producerLifecycleAndProcess": "NOT_RUN",
+    "genuinePositiveAndNegativeOriginalFixtures": "MISSING",
+    "publicFinalizationBindings": "PUB-ORIG-01 through PUB-ORIG-04 unresolved",
+    "otherRequiredInputRoles": "INCOMPLETE",
+    "sdkAndAdmittedRpc": "NOT_RUN",
+    "acceptedSdkReceipt": false,
+    "developmentComplete": false
+  },
+  "preservedHistory": "Earlier source-specific results and the rejected first correction remain preserved. No consumed SDK operation was replayed."
+}

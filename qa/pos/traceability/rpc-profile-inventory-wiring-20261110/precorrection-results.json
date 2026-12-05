@@ -1,0 +1,1232 @@
+{
+  "source_revision": "e1d9027730bca2f1a55581fe98bff2ef07de7781",
+  "tests": 1198,
+  "failures": 2,
+  "modules": [
+    {
+      "module": "core/types",
+      "tests": 66,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "name": "AllocationTest[jvm]",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "65f3c1453cb67937a86dea0dd84cc85d2003096573d1765349b496ff826c48a4",
+          "failed_methods": []
+        },
+        {
+          "name": "BusinessTimeTest[jvm]",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "50658ed182dc6bad7dc50995069b7a2d461f1c267a7cded8e5c6fd01e64e0e0f",
+          "failed_methods": []
+        },
+        {
+          "name": "CodesTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "7da2c2b07370de66a8de3546b9ee139e625ed93b4ea2010ebf5734497c866bce",
+          "failed_methods": []
+        },
+        {
+          "name": "ExactDecimalTest[jvm]",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "b7aade9b85118a4ed21da772476f676b5bad13a41d15a45df36c73a558d62e59",
+          "failed_methods": []
+        },
+        {
+          "name": "ExactRationalTest[jvm]",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "577c57dc1aeeb5e6ded8a585ce0323e90f7910e049fa948d4fa9af8e36baa276",
+          "failed_methods": []
+        },
+        {
+          "name": "IdentifiersTest[jvm]",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "f76bb4a3ffabe4a025725b2841b2f1fa6cfd16bc4662e89ec2860e25d2cf4d49",
+          "failed_methods": []
+        },
+        {
+          "name": "IndependentArithmeticOracleTest[jvm]",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "fc32fb7b0171661c546db939be1ae7fabdd7e353abb922c28655abac7af5ed82",
+          "failed_methods": []
+        },
+        {
+          "name": "IndependentBackendWireOracleTest[jvm]",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "39d31d1b27ebe7ee5b94e1888edcd8f7b0fd8cf54f4261f144e389a67cdc4733",
+          "failed_methods": []
+        },
+        {
+          "name": "IndependentTimeAndIdOracleTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "7558e4f0743fea0067f2a2f13eaa14c1bc24a523322cadb8c5dc96fe345ae118",
+          "failed_methods": []
+        },
+        {
+          "name": "MoneyTest[jvm]",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "f9d597e977a02771223c1d9d88f0fdbf26a6a6a2fcf96eeb266504a264259667",
+          "failed_methods": []
+        },
+        {
+          "name": "QuantityTest[jvm]",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "cbf48c989ce31b9cfa63116d1ca8c838bacaf60500009f9ee4c4de342cdf63f8",
+          "failed_methods": []
+        },
+        {
+          "name": "UnitAmountsAndRatesTest[jvm]",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "6bcdb7b0344962c59f864fbee8c0c8cd1ec8210c0a7363a5b9016c1562a70b7c",
+          "failed_methods": []
+        }
+      ]
+    },
+    {
+      "module": "core/recovery",
+      "tests": 55,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "name": "AuthorityLifecycleTest[jvm]",
+          "tests": 16,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "6a3214b55fa9253cd5c8021e984ce0e97518d843a10e880b95911c901f4148dc",
+          "failed_methods": []
+        },
+        {
+          "name": "HistoryCoverageTest[jvm]",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "84887f7ca67aa84b5d82c7954024b1efc33bddc13d16b5f87ed583404ca717ad",
+          "failed_methods": []
+        },
+        {
+          "name": "RecoveryAdmissionTest[jvm]",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "3fbdbc0001d24b93c8c19ee6477292c954958c0dc329cb7e53edc50ab36c7300",
+          "failed_methods": []
+        },
+        {
+          "name": "RecoveryFixtureFileTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "73945b8a9019dd61522bcf55a7ea95f8ba9f189c77c40d20dbf101187785a474",
+          "failed_methods": []
+        },
+        {
+          "name": "RecoveryHoldBarrierTest[jvm]",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "c5fe373fa8d838ced406b2b1111e105aecd6004546f048214e391470a3031ee4",
+          "failed_methods": []
+        }
+      ]
+    },
+    {
+      "module": "domain/catalog",
+      "tests": 75,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "name": "CatalogActivationPolicyTest[jvm]",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "5c129787d80ea337fa9f3e5a75cd812d16bd55f34cc582d4f34e1dfb133d4aa7",
+          "failed_methods": []
+        },
+        {
+          "name": "CatalogCompositionHistoryTest[jvm]",
+          "tests": 16,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "f14e17776ef96ceeca4e9cc77a28cbd2ba9a0b21e2a166b5fbea7ac71847aab0",
+          "failed_methods": []
+        },
+        {
+          "name": "CatalogDefinitionsTest[jvm]",
+          "tests": 19,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "160b0b69e92399e891887f45eb549aab79b807f861f550011ef35ad42240263c",
+          "failed_methods": []
+        },
+        {
+          "name": "CatalogOverrideHistoryTest[jvm]",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "69f1b118c58c38232b9b9ca78095352f3bc794d3e1f3f9db68e2aea717f82517",
+          "failed_methods": []
+        },
+        {
+          "name": "CatalogPriceSelectionTest[jvm]",
+          "tests": 17,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "19b253f2df89ffd466d196c4b7d812895c6812a630a7f74b6b3a46960c59af3e",
+          "failed_methods": []
+        }
+      ]
+    },
+    {
+      "module": "domain/inventory",
+      "tests": 207,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "name": "SupplierInvoiceCaptureV2FrozenExpectationTest[jvm]",
+          "tests": 18,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "a142d1d08d59f770be9179712c3fd650f561b5707bb3d06f1581730a5e7723e1",
+          "failed_methods": []
+        },
+        {
+          "name": "IndependentValuationOracleTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "99c4d2979f0dcd74afde24a944ff3d4f9f0d73b116fab983de1c47cd49ae771e",
+          "failed_methods": []
+        },
+        {
+          "name": "InventoryAtomicPlanTest[jvm]",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "6d69cf7555b0c7da0f10c3147142356160ad10adee69310820e8447055d0cce7",
+          "failed_methods": []
+        },
+        {
+          "name": "InventoryPostingCodecTest[jvm]",
+          "tests": 28,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "1b65a05a92ef3beb44f8e512f17e857e9e6e98906800bbc680af97c3f579b95d",
+          "failed_methods": []
+        },
+        {
+          "name": "InventoryPostingCrosswalkTest[jvm]",
+          "tests": 38,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "0afab42f66786ad5bef868c055894ed3da0943c17f2073bef81b2a412aace836",
+          "failed_methods": []
+        },
+        {
+          "name": "InventoryPostingIndependentTest[jvm]",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "4dbea098ebc555098115f0d5ad720b8b7709fc5810af0162533a8f0aa91425ce",
+          "failed_methods": []
+        },
+        {
+          "name": "InventoryPostingProfileTest[jvm]",
+          "tests": 25,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "c93f58560c83840aec9b44efd766532ba8ea59ed0922ceed73b029c285516b0a",
+          "failed_methods": []
+        },
+        {
+          "name": "InventorySnapshotCodecIndexTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "7d966bc722e65d89323a82cf11a7bf3254e08ebda5f824088a6aa2b95bec91b1",
+          "failed_methods": []
+        },
+        {
+          "name": "InventorySnapshotCodecTest[jvm]",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "964cd5ee89e85b8b539012f73f02fc1e56eaeb825a6c22d2bb73c473433eedba",
+          "failed_methods": []
+        },
+        {
+          "name": "InventorySnapshotTamperingTest[jvm]",
+          "tests": 23,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "91ba82ddf8d153e33712e7b2afeccc9466e4d760a86c11b58839a76ef4288b6a",
+          "failed_methods": []
+        },
+        {
+          "name": "KitchenInventoryTest[jvm]",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "28a478f3366bc2461ead2d12a938cb389b087e1d0ae4c15ecc274b48328ce361",
+          "failed_methods": []
+        },
+        {
+          "name": "MovingAverageTest[jvm]",
+          "tests": 17,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "47d74745bfe6ba655162833162bfb3a5273109fc44e4fa93cab3cd35e870cbef",
+          "failed_methods": []
+        },
+        {
+          "name": "ReservationSafetyTest[jvm]",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "a96217e4842c1068205eb7db768d24b69ea8ba38b40d6796b498701ab25abb40",
+          "failed_methods": []
+        }
+      ]
+    },
+    {
+      "module": "domain/pricing",
+      "tests": 80,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "name": "IndependentPricingOracleTest[jvm]",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "3c45b93ee287e5dcb78b0ab0f3fa1ec3f509546fa5c2c7c96baee409d6539e4a",
+          "failed_methods": []
+        },
+        {
+          "name": "IndependentPromotionOracleTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "eff5eeab439f44b59342ac7256664d7f089f7eb5b51b957cde4615336681a597",
+          "failed_methods": []
+        },
+        {
+          "name": "OperationalPricingEngineTest[jvm]",
+          "tests": 26,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "be34959cf060610a08eaefd5f455a93b30d6352f0d09a04a281cf498df49a43d",
+          "failed_methods": []
+        },
+        {
+          "name": "PromotionSelectorTest[jvm]",
+          "tests": 31,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "954991f2f334db05183b19cd97fdada62d6f3a815aea4c2d9395a033be958ce5",
+          "failed_methods": []
+        },
+        {
+          "name": "StoredPricingSnapshotCodecTest[jvm]",
+          "tests": 12,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "39a4f9fef0be44436bfe27353a8f47a65c2b5f2375a3cbf7f0160af2e5491d44",
+          "failed_methods": []
+        },
+        {
+          "name": "StoredReturnAllocationTest[jvm]",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "5afd924878e2069f3b0c149dbaf8f7a52b2acb29718793af8ff19bba750a0043",
+          "failed_methods": []
+        }
+      ]
+    },
+    {
+      "module": "domain/sales",
+      "tests": 134,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "name": "Pay10NormalizedExternalOriginalSupportingTest[jvm]",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "576b938d5f6b94524d78eda27b359f0499f8d17206991df70b01d98b03e44018",
+          "failed_methods": []
+        },
+        {
+          "name": "Pay10ClassificationCorrectionReducerSupportingTest[jvm]",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "b5d5bc5f8cdcc6d093ed0407f46e8927c2a01f9ea38f895357f14a592253b8a9",
+          "failed_methods": []
+        },
+        {
+          "name": "FoodCurrentPayableV3PostingResolutionSlicesTest[jvm]",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "9b92f4e853fa2622c6bc54500a43860397a0cf359bde4eaa68cb32f289cd378c",
+          "failed_methods": []
+        },
+        {
+          "name": "CashSessionsTest[jvm]",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "f133661ab581b7e3f4224749333af2bbc858be044fe6f04f5a3faa6e19c2a116",
+          "failed_methods": []
+        },
+        {
+          "name": "CollectionsTest[jvm]",
+          "tests": 12,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "1ba42996326457938617c516c62ce3640745bc14d34e920a087f5197bbed1ec9",
+          "failed_methods": []
+        },
+        {
+          "name": "PaidSaleSnapshotCodecTest[jvm]",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "85d19777f2a452cf9cb9b683cbe0ce35ba7bb358b9fa9ac17f3f56d9a697b967",
+          "failed_methods": []
+        },
+        {
+          "name": "ReturnsTest[jvm]",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "f0cd9c54b5d75f6552d30610a8257793cca0c0b40d85a9ec57f82339718440c6",
+          "failed_methods": []
+        },
+        {
+          "name": "SalesHistoricalCollectionCodecTest[jvm]",
+          "tests": 27,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "082d0daada3530295f9cfbf602d3cf4607ec2287bf8d917ed6b225daf2c1749c",
+          "failed_methods": []
+        },
+        {
+          "name": "SalesSnapshotCodecTest[jvm]",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "f760575adabec86634e74627d7f6a48de727214dc2fd1f654fee33274c577157",
+          "failed_methods": []
+        },
+        {
+          "name": "CashClosingBeforeFrozenTest[jvm]",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "b6c7d6ab35961c7f3c017bc3e6d100c1abd345fdf60f48d5910b2564b22b13b4",
+          "failed_methods": []
+        },
+        {
+          "name": "FoodCurrentPayableFrozenDomainSlicesTest[jvm]",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "c78c54dcf331ca096f57344ec0720bc25c4a5dbde7da6a78a423f6effec9637f",
+          "failed_methods": []
+        },
+        {
+          "name": "FoodCurrentPayableV3DomainSlicesTest[jvm]",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "da8679ac99b6afd84357b32e4e968a4ec7563463b2025858fe6316d3eb05c2f1",
+          "failed_methods": []
+        },
+        {
+          "name": "ManagerReassignmentDomainSlicesTest[jvm]",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "39fc8f6be4de7cc16a4f8132bacb64fd3b63965bdd63d59ed82d7a10a0fa3b07",
+          "failed_methods": []
+        },
+        {
+          "name": "ElapsedReturnWindowFrozenTimingSlicesTest[jvm]",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "f3b617c09faff9be8d9c1d136bc29b508c90cea3c192d070c10f91b4362801f4",
+          "failed_methods": []
+        }
+      ]
+    },
+    {
+      "module": "adapters/inventory-store",
+      "tests": 183,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "name": "StockTransferRpcV1ReadSupportingTest[jvm]",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "0eef6d19f2313294812172d382ec07a343f4e4e62035166ee3aa3c384e6850c8",
+          "failed_methods": []
+        },
+        {
+          "name": "StockTransferRpcV2HandlerSupportingTest[jvm]",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "58f4dc4882819c1482f8afb4f14c2010b21746269df7c34560ba500267a8c8e3",
+          "failed_methods": []
+        },
+        {
+          "name": "UnpricedArrivalDirectV2PhysicalSlicesTest[jvm]",
+          "tests": 16,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "d8d932836914fcfb8d40b8a35dd0108ff0ac400f6209b3d1cf95c7e88ca3a9c7",
+          "failed_methods": []
+        },
+        {
+          "name": "UnpricedArrivalDirectV2ContractSlicesTest[jvm]",
+          "tests": 16,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "bbe8165509a40ee914c3332e8872c103ec9b6048eead062d4d685aade31d8ec0",
+          "failed_methods": []
+        },
+        {
+          "name": "FoodCashFinancialRpcProfileDiscoverySupportingTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "8bc012b74f78541c68347135e11d20073a90e51c7f46ab759ad832fdfcf4d14b",
+          "failed_methods": []
+        },
+        {
+          "name": "KitchenRpcStationProfileSupportingTest[jvm]",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "2b5dcaf14b1a8fed184015c3e0ed040fa0dae8d9a33f5398da355ec09fd2d8db",
+          "failed_methods": []
+        },
+        {
+          "name": "StockCountSafetyPreservationV1SupportingTest[jvm]",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "982ff698c6484bf9b3f1cd171ae20a134cd74edb19b61f91b9303160b9f87274",
+          "failed_methods": []
+        },
+        {
+          "name": "ReturnStockDispositionFrozenInventorySlicesTest[jvm]",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "d4e9c2c2b805343a9cd53a447133adab520b1cb6b6cca463ff3124c87d8bff5d",
+          "failed_methods": []
+        },
+        {
+          "name": "InventoryReceiptCompanionCodecTest[jvm]",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "e9b18823b8551cb13cd6811ce4f25e13e29628469884cff9192a55712a646d7e",
+          "failed_methods": []
+        },
+        {
+          "name": "InventoryReceiptPairValidationTest[jvm]",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "06ea2c68545ce3a867a6c1594a0d0618bf46f2dfcc462ab3b61617d50059f556",
+          "failed_methods": []
+        },
+        {
+          "name": "InventoryReceiptTranslationTest[jvm]",
+          "tests": 21,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "7d97b285171e4520b44b5694ad61a409d750eb42dc11cf783aedfb5a23a13b23",
+          "failed_methods": []
+        },
+        {
+          "name": "InventoryRetailBoundsTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "4ce4ebae05e504ea972ab234c96571664a0a17e726b27193b675a53da6ba5e7a",
+          "failed_methods": []
+        },
+        {
+          "name": "InventoryRetailCodecTest[jvm]",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "96937f4faf23dfac08b5b3dd3160da7816b227e6866cecea22be592b71d04cbb",
+          "failed_methods": []
+        },
+        {
+          "name": "InventoryRetailContributionTest[jvm]",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "83fc5c8e1a0515be127de344e2d282e5420885811fb0a09490f93470a248b62f",
+          "failed_methods": []
+        },
+        {
+          "name": "InventoryRetailLegacyWireCompatibilityTest[jvm]",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "10f8a135df2acaeac10e09999c255b27ef9f63bc4739becc66d0f470ba5fe35f",
+          "failed_methods": []
+        },
+        {
+          "name": "InventoryRetailPairValidationTest[jvm]",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "01a4f19701a80f21c2969e2e4758b559bcdba46dedf38cff7160580e23dd9215",
+          "failed_methods": []
+        },
+        {
+          "name": "InventoryRetailProducerValidationTest[jvm]",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "e279f5c40bebd5f6090b7f23dce37da9e4a42ff7010f91d6bbb86efa67fadce3",
+          "failed_methods": []
+        },
+        {
+          "name": "ReceivingQuantityV3Test[jvm]",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "cd2be79789daa7c2d8805b0cf9773f5fa51e0badb6e6ac608696dbe816dadedc",
+          "failed_methods": []
+        },
+        {
+          "name": "KitchenRoutingStockFrozenSlicesTest[jvm]",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "abd679f766eaf6632140c6f5b5c7c0e18de537990e84f5e8dc4e4fd218035c5f",
+          "failed_methods": []
+        }
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "tests": 398,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "name": "FoodTableAssignmentRpcFrozenFloorSupportTest[jvm]",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "143fbda380c75e467db8a9883778e77a9608fff79228126c3633cbc1d7105cd9",
+          "failed_methods": []
+        },
+        {
+          "name": "PricingOriginalWorkflowV1PortableSlicesTest[jvm]",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "f80cdccf61dcf1df9519dae2ab2ad6fa05e0ed37b1de5bfa7bc885dd7d9ece3a",
+          "failed_methods": []
+        },
+        {
+          "name": "ReturnRightsPublicationFrozenSlicesTest[jvm]",
+          "tests": 36,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "e818df7e921c36a85d9f0419c10e6b0dad47a67800de6dc3caa52e3a5e923110",
+          "failed_methods": []
+        },
+        {
+          "name": "FoodPreviewNormalizationSafetyFrozenPublicSlicesTest[jvm]",
+          "tests": 22,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "c4130d2f29db790955aef7ba50cacfb852282ce66b626b1c0dbaf3f3ee4ec5a7",
+          "failed_methods": []
+        },
+        {
+          "name": "OpeningSupplierDocumentaryBoundaryCodecSlicesTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "51c53324bc33d3d9acca364eaf3c64a2113b6291490afdf5cd481a1307e19be5",
+          "failed_methods": []
+        },
+        {
+          "name": "ReturnPromiseModelCompatibilityFrozenTest[jvm]",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "87381a7e118425f135f6ba8210b98805cc50add8537c13ccfdde1499b60f462b",
+          "failed_methods": []
+        },
+        {
+          "name": "UnpricedArrivalDirectV2DocumentSlicesTest[jvm]",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "1a0f7e2955cbfe1148009bd8d505ea0373364e96f0c7d247f82932471b98e020",
+          "failed_methods": []
+        },
+        {
+          "name": "LocalSerialRegistrationSourceCancellationTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "d691c81b98c495fd6b10225e27e09063eff70e3bb66a812dcd9e0e93e41a67a8",
+          "failed_methods": []
+        },
+        {
+          "name": "ArrivalApprovalFrozenDocumentarySlicesTest[jvm]",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "8426158d443653a2bda3147fb3ef0cb907c239d312b354027a5683e0a8a4ba76",
+          "failed_methods": []
+        },
+        {
+          "name": "FoodAdvisoryFrozenPublicSlicesTest[jvm]",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "1b147b40a436a5fe04295d26db1e5850354f381144670176ec6546cc2415841c",
+          "failed_methods": []
+        },
+        {
+          "name": "FoodRecipeQuotationFrozenEarlyRefusalSlicesTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "dbc818c02622438d06e8f921035217f81f7cb10126f26997a913ff4a0b75a81d",
+          "failed_methods": []
+        },
+        {
+          "name": "RetailOrderRpcSkuSelectorSupportingTest[jvm]",
+          "tests": 3,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "b50eaaed4a17ed1b16a905df7c9ff92fc10f90d1d30178932bf784f1847447ea",
+          "failed_methods": [
+            {
+              "name": "roS01EveryOtherDeclaredConfigurationSelectorIsOutsideRetailOrders[jvm]",
+              "message": "java.lang.AssertionError: INVOICE_CAPTURE"
+            }
+          ]
+        },
+        {
+          "name": "PurchaseApprovalEvaluationSupportingTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "6f4db7595bb464c6a20f21c031d42eef2adb85f4e8813642276a19e0707aa763",
+          "failed_methods": []
+        },
+        {
+          "name": "FoodServingQuantityFrozenCatalogSlicesTest[jvm]",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "87d6315484696377b03221120369100914519fb5171a4cc35f09cab531222b9d",
+          "failed_methods": []
+        },
+        {
+          "name": "SupplierReferenceV2RegistrySlicesTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "343d9c672a39dfa8d557218d1e5e144cf4bf331bf04e2be6c1024aa14280e387",
+          "failed_methods": []
+        },
+        {
+          "name": "LocalSetupCheckpointProvenanceSupportingTest[jvm]",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "cef273214e603564de8d7db8c15218c57f4961c0b34444d63507a73a599e0753",
+          "failed_methods": []
+        },
+        {
+          "name": "CatalogReleaseSourceFrozenVariantContentTest[jvm]",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "f7151fc63030d57eb64392768b22e0eb04bc9b38e10bd278242fada1a7a0203f",
+          "failed_methods": []
+        },
+        {
+          "name": "SetupAcknowledgementsRegistrySupportingTest[jvm]",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "930be52774b2f91c7784e9116846fea3df74c24518b0ab3b4ab63102c8b3bcae",
+          "failed_methods": []
+        },
+        {
+          "name": "ReturnRightsActivationFrozenSlicesTest[jvm]",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "0f34f68bf6b53b2eb5e78ed9923ce27ce66369b2a15d697e6fdb8236198e2e63",
+          "failed_methods": []
+        },
+        {
+          "name": "FoodRecipeQuotationFrozenPublicSlicesTest[jvm]",
+          "tests": 25,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "5fa63f1801728f877bf4150e43b7ec71833e3248f81c93bf9a7602e644ab8e16",
+          "failed_methods": []
+        },
+        {
+          "name": "FoodCurrentPayableFrozenRegistrySlicesTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "1ddcd892f24773b879e77c1ae23e88b9fc1b5de6bfad5f481355ce13b28e6e05",
+          "failed_methods": []
+        },
+        {
+          "name": "FinitePurchaseHistoryPlannerSupportingTest[jvm]",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "86ee9c7a8d269330925d86fd95c7ef29c64890d598e0013865f44d5cc191931c",
+          "failed_methods": []
+        },
+        {
+          "name": "FoodRecipeQuotationVerificationBindingV1Test[jvm]",
+          "tests": 16,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "93e3de323e462a7a8d8f46fe8a72e42ae9020be2701a45f5d82995d7f0374eb8",
+          "failed_methods": []
+        },
+        {
+          "name": "NativeFoodFloorCasFrozenCatalogSlicesTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "abbf580b3159426ad318e92cb61cfbf3fc534918b919376384a673c7c83e706b",
+          "failed_methods": []
+        },
+        {
+          "name": "FoodFloorDirectoryFrozenCatalogSlicesTest[jvm]",
+          "tests": 12,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "9683f5be706e4595df98bab9f6102646d974e359c21f9a77ad04464c83235418",
+          "failed_methods": []
+        },
+        {
+          "name": "OpeningSupplierObligationFrozenCodecSlicesTest[jvm]",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "507f798be044af7443c9a8e23dfe4db702f4aae48125b59b45811c51c9b6488b",
+          "failed_methods": []
+        },
+        {
+          "name": "CatalogProductVersionFrozenContentTest[jvm]",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "f8bf33a1e31ddbf12ee7df66348e5a51e1775a7e943d751b5275ad2abb1fabe4",
+          "failed_methods": []
+        },
+        {
+          "name": "LocalSetupCheckpointRowsReadSupportingTest[jvm]",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "8f85d0b1d7ca9c7db1e9c81dfaf0849de912d434469e11134078a033df6dc46c",
+          "failed_methods": []
+        },
+        {
+          "name": "CatalogProductVersionFrozenHistoryTest[jvm]",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "d44eda6a2955c1bdd7c5e2b17685f09d116c9e20ffdf8570ccf23b291fd0d531",
+          "failed_methods": []
+        },
+        {
+          "name": "FoodKitchenExecutionFrozenCatalogSlicesTest[jvm]",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "a6802ffd6480155affb9872c2b2112096101736f7e0666f6098bb986cac93310",
+          "failed_methods": []
+        },
+        {
+          "name": "FoodQuotationDiscoveryFrozenRegistrySeamTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "cfdcbbfce85194355239cdc9927e263e96674f052e524f567bb86db4e0e2d060",
+          "failed_methods": []
+        },
+        {
+          "name": "LocalSetupCheckpointHandlerSupportingTest[jvm]",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "40ad8072229af45807955ab31d63eeaa7ffaa01f805c8ab26e9fe9b46252fca7",
+          "failed_methods": []
+        },
+        {
+          "name": "PurchaseDirectBaseMatchSupportingTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "6dc575daf236a5fe67186b61d0d8d980217bfe065dedf58eff915ae2b2e83445",
+          "failed_methods": []
+        },
+        {
+          "name": "FoodRecipeQuotationKeyBindingFrozenPublicSlicesTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "4139ade77270b78d84680df64a5113279ca4c96c6bda9c6d13e0e4dbf74ec506",
+          "failed_methods": []
+        },
+        {
+          "name": "KitchenRpcStationDirectorySupportingTest[jvm]",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "2f817514db7a08864793fa1539a0f38f50f3a3e78baa50831c878388661b6893",
+          "failed_methods": []
+        },
+        {
+          "name": "InitialBranchActivityFrozenSlicesTest[jvm]",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "25a8cc8034a82223772b9cad3b31e68b609b7448d06eb6eec9960b587d04d0d7",
+          "failed_methods": []
+        },
+        {
+          "name": "CatalogReleaseSourceFrozenProposalTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "4dda9397af1b8b41db2faa1ae729658b8107edfadf0c012e96e51b59d472367c",
+          "failed_methods": []
+        },
+        {
+          "name": "PurchasingDocumentaryV2FrozenUnitTest[jvm]",
+          "tests": 16,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "4875fc265a4c3f7a108b61a78931e3c7aaaa9f870063ed87b802fab96f679c08",
+          "failed_methods": []
+        },
+        {
+          "name": "CatalogReleaseSourceFrozenContentTest[jvm]",
+          "tests": 16,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "bae1aecebb49f6dfd55829c3c820db02ba1be78581edb9e69c2eef60e52e78a0",
+          "failed_methods": []
+        },
+        {
+          "name": "SupplierReferenceV2PaginationSlicesTest[jvm]",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "46793f34d2fd6eb66e2b658cf03df0b671a03db3f2417cafaae77b41fede5707",
+          "failed_methods": []
+        },
+        {
+          "name": "CompanyActivityPublicationFrozenSlicesTest[jvm]",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "5ef9d08e5b2453372ea406ef273aa7298eec644740fb0a86694bb57ff162f184",
+          "failed_methods": []
+        },
+        {
+          "name": "FoodCurrentPayableV3RegistrySlicesTest[jvm]",
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "f9eced34c63d14dc49b25d11905229c629948a5c983eddbbb77a5e3656978659",
+          "failed_methods": [
+            {
+              "name": "fcp3009_productionCompositionAndClosedFoodChecksProfileExplicitlyAcceptV3[jvm]",
+              "message": "java.lang.AssertionError: FCP3-009 no unrelated profile classification"
+            }
+          ]
+        },
+        {
+          "name": "LocalSerialRegistrationFrozenMasterBoundaryTest[jvm]",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "5a63b69e7be0c0f485343909de971e783c80278ab9bd0f05cb731c49c7233173",
+          "failed_methods": []
+        },
+        {
+          "name": "CapturedInvoiceMatchingPlannerSupportingTest[jvm]",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "2878153c63f20f366fee369abcfe69fe0bd9d985ba4e55a2ef3ea628f03be825",
+          "failed_methods": []
+        },
+        {
+          "name": "ReturnStructuredPromiseFrozenCatalogSlicesTest[jvm]",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "20679a4e7fa387865923e55f8e101631e0c440fb3a4632d4bacd342ca5b0c33a",
+          "failed_methods": []
+        },
+        {
+          "name": "ArrivalApprovalFrozenRouteSlicesTest[jvm]",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "378149ccadcd2e20741b34228ffbcd175465c5195eebfcc4dec0c53cc5a21c36",
+          "failed_methods": []
+        },
+        {
+          "name": "CatalogSuccessorV1HistoryTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "a96365c6a949db9440ea0788ad270b900cf95fa42e8bb77e12afae14c5f7b8e3",
+          "failed_methods": []
+        },
+        {
+          "name": "CatalogSuccessorV1SnapshotTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "91064140170832e877ef8bf8c2e600d571bf3606680b0e4b7280d46261ada7ef",
+          "failed_methods": []
+        },
+        {
+          "name": "CatalogPublicationCodecV3Test[jvm]",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "9654d960911c3a4761f2d79e1aafcfb926939b9e31817ed96907de3de59e48c2",
+          "failed_methods": []
+        },
+        {
+          "name": "CatalogUnitHistoryV3Test[jvm]",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "c3051315de6524f09927c29863f7f0eb5b21a77fd54c206c5738b75333d988e6",
+          "failed_methods": []
+        },
+        {
+          "name": "CatalogUnitValuesV3Test[jvm]",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "d0bdc24fe98f9e531cfd414f5d7ca7e9f283025dd8793ec4229b06b8204c8c55",
+          "failed_methods": []
+        },
+        {
+          "name": "SupplierReferenceV2CodecSlicesTest[jvm]",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "60c93a0f1d8645ffb2087f1d5fa2d08989001ffe215685e8f8409a988bf38908",
+          "failed_methods": []
+        },
+        {
+          "name": "SupplierReferenceV2HandlerSlicesTest[jvm]",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "18b5234d54bdb11538f63cdd5ec8a34e6cac27121a8f95bf4d3035c09efc5423",
+          "failed_methods": []
+        }
+      ]
+    }
+  ]
+}

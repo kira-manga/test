@@ -1,0 +1,246 @@
+{
+  "format_version": 1,
+  "design_version": "stock-transfer-rpc-workflow-v2",
+  "freeze_state": "FROZEN",
+  "frozen_at_utc": "2026-11-04T08:54:22Z",
+  "tested_revision": null,
+  "observed_environment": null,
+  "execution_started": false,
+  "overall_state": "NOT RUN",
+  "observed_result": null,
+  "evidence": [],
+  "note": "Design only. No application, support harness, production/native service or device case has been executed. A group is not PASS until all required unchanged case/layer/profile runs pass.",
+  "groups": [
+    {
+      "group_id": "ST-RPC-GS1",
+      "state": "NOT RUN",
+      "case_ids": [
+        "ST-RPC-S01",
+        "ST-RPC-S02"
+      ]
+    },
+    {
+      "group_id": "ST-RPC-GS2",
+      "state": "NOT RUN",
+      "case_ids": [
+        "ST-RPC-S03",
+        "ST-RPC-S04"
+      ]
+    },
+    {
+      "group_id": "ST-RPC-GS3",
+      "state": "NOT RUN",
+      "case_ids": [
+        "ST-RPC-S05",
+        "ST-RPC-S06"
+      ]
+    },
+    {
+      "group_id": "ST-RPC-GP1",
+      "state": "NOT RUN",
+      "case_ids": [
+        "ST-RPC-P01"
+      ]
+    },
+    {
+      "group_id": "ST-RPC-GP2",
+      "state": "NOT RUN",
+      "case_ids": [
+        "ST-RPC-P02"
+      ]
+    },
+    {
+      "group_id": "ST-RPC-GP3",
+      "state": "NOT RUN",
+      "case_ids": [
+        "ST-RPC-P03"
+      ]
+    },
+    {
+      "group_id": "ST-RPC-GP4",
+      "state": "NOT RUN",
+      "case_ids": [
+        "ST-RPC-P04"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "ST-RPC-S01",
+      "group_id": "ST-RPC-GS1",
+      "evidence_boundary": "SUPPORT ONLY",
+      "state": "NOT RUN",
+      "observed_result": null,
+      "tested_revision": null,
+      "runs": [],
+      "variants": {
+        "S01-FIXED": "NOT RUN",
+        "S01-PROFILE": "NOT RUN",
+        "S01-LEGACY": "NOT RUN",
+        "S01-NONTRANSFER": "NOT RUN",
+        "S01-CARRIER": "NOT RUN",
+        "S01-LIMITS": "NOT RUN",
+        "S01-COMPATIBILITY": "NOT RUN"
+      }
+    },
+    {
+      "case_id": "ST-RPC-S02",
+      "group_id": "ST-RPC-GS1",
+      "evidence_boundary": "SUPPORT ONLY",
+      "state": "NOT RUN",
+      "observed_result": null,
+      "tested_revision": null,
+      "runs": [],
+      "variants": {
+        "S02-ALLOWLIST": "NOT RUN",
+        "S02-WAREHOUSES": "NOT RUN",
+        "S02-NONWAREHOUSE": "NOT RUN",
+        "S02-UNRELATED": "NOT RUN",
+        "S02-MISSING": "NOT RUN",
+        "S02-MALFORMED": "NOT RUN",
+        "S02-QUANTITYCOST": "NOT RUN"
+      }
+    },
+    {
+      "case_id": "ST-RPC-S03",
+      "group_id": "ST-RPC-GS2",
+      "evidence_boundary": "SUPPORT ONLY",
+      "state": "NOT RUN",
+      "observed_result": null,
+      "tested_revision": null,
+      "runs": [],
+      "variants": {
+        "S03-SAVEFIRST": "NOT RUN",
+        "S03-UNCERTAINTY": "NOT RUN",
+        "S03-ORIGINALRECOVERY": "NOT RUN",
+        "S03-ADOPTION": "NOT RUN",
+        "S03-MISMATCH": "NOT RUN"
+      }
+    },
+    {
+      "case_id": "ST-RPC-S04",
+      "group_id": "ST-RPC-GS2",
+      "evidence_boundary": "SUPPORT ONLY",
+      "state": "NOT RUN",
+      "observed_result": null,
+      "tested_revision": null,
+      "runs": [],
+      "variants": {
+        "S04-MATCH": "NOT RUN",
+        "S04-MISMATCH": "NOT RUN",
+        "S04-NOTIFICATION": "NOT RUN",
+        "S04-NONTERMINAL": "NOT RUN",
+        "S04-RETENTION": "NOT RUN",
+        "S04-ACKFAIL": "NOT RUN",
+        "S04-ACKLOSS": "NOT RUN",
+        "S04-DUPLICATE": "NOT RUN"
+      }
+    },
+    {
+      "case_id": "ST-RPC-S05",
+      "group_id": "ST-RPC-GS3",
+      "evidence_boundary": "SUPPORT ONLY",
+      "state": "NOT RUN",
+      "observed_result": null,
+      "tested_revision": null,
+      "runs": [],
+      "variants": {
+        "S05-DESTINATIONS": "NOT RUN",
+        "S05-IMMUTABLE": "NOT RUN",
+        "S05-INPUT": "NOT RUN",
+        "S05-NAVIGATION": "NOT RUN",
+        "S05-SWITCH": "NOT RUN",
+        "S05-MISSING": "NOT RUN"
+      }
+    },
+    {
+      "case_id": "ST-RPC-S06",
+      "group_id": "ST-RPC-GS3",
+      "evidence_boundary": "SUPPORT ONLY",
+      "state": "NOT RUN",
+      "observed_result": null,
+      "tested_revision": null,
+      "runs": [],
+      "variants": {
+        "S06-QUANTITY": "NOT RUN",
+        "S06-COST": "NOT RUN",
+        "S06-NOMUTATION": "NOT RUN",
+        "S06-NOQUANTITY": "NOT RUN",
+        "S06-NORECOVERY": "NOT RUN",
+        "S06-OTHERACTOR": "NOT RUN"
+      }
+    },
+    {
+      "case_id": "ST-RPC-P01",
+      "group_id": "ST-RPC-GP1",
+      "evidence_boundary": "WHOLE PRODUCTION",
+      "state": "NOT RUN",
+      "observed_result": null,
+      "tested_revision": null,
+      "runs": [],
+      "variants": {
+        "P01-LOCAL": "NOT RUN",
+        "P01-SELECTEDRPC": "NOT RUN",
+        "P01-REFUSALS": "NOT RUN",
+        "P01-DISCLOSURE": "NOT RUN",
+        "P01-DUPLICATE": "NOT RUN"
+      }
+    },
+    {
+      "case_id": "ST-RPC-P02",
+      "group_id": "ST-RPC-GP2",
+      "evidence_boundary": "WHOLE PRODUCTION",
+      "state": "NOT RUN",
+      "observed_result": null,
+      "tested_revision": null,
+      "runs": [],
+      "variants": {
+        "P02-AUTHORITY": "NOT RUN",
+        "P02-CUSTODY": "NOT RUN",
+        "P02-REVOCATIONCUT": "NOT RUN",
+        "P02-NOMUTATION": "NOT RUN",
+        "P02-NOQUANTITY": "NOT RUN",
+        "P02-NORECOVERY": "NOT RUN",
+        "P02-COSTREMOVAL": "NOT RUN",
+        "P02-NOTIFICATION": "NOT RUN"
+      }
+    },
+    {
+      "case_id": "ST-RPC-P03",
+      "group_id": "ST-RPC-GP3",
+      "evidence_boundary": "WHOLE PRODUCTION",
+      "state": "NOT RUN",
+      "observed_result": null,
+      "tested_revision": null,
+      "runs": [],
+      "variants": {
+        "P03-SAVEFIRST": "NOT RUN",
+        "P03-ATOMICWRITES": "NOT RUN",
+        "P03-COMMITUNKNOWN": "NOT RUN",
+        "P03-LOSTREQUEST": "NOT RUN",
+        "P03-LOSTREPLY": "NOT RUN",
+        "P03-CANCELBACK": "NOT RUN",
+        "P03-RESTART": "NOT RUN",
+        "P03-RESULTRETENTION": "NOT RUN",
+        "P03-ACK": "NOT RUN",
+        "P03-DUPLICATE": "NOT RUN",
+        "P03-MISMATCH": "NOT RUN"
+      }
+    },
+    {
+      "case_id": "ST-RPC-P04",
+      "group_id": "ST-RPC-GP4",
+      "evidence_boundary": "WHOLE PRODUCTION",
+      "state": "NOT RUN",
+      "observed_result": null,
+      "tested_revision": null,
+      "runs": [],
+      "variants": {
+        "P04-ABSENT": "NOT RUN",
+        "P04-NOFALLBACK": "NOT RUN",
+        "P04-RESTART": "NOT RUN",
+        "P04-COMPATIBILITY": "NOT RUN"
+      }
+    }
+  ]
+}

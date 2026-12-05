@@ -1,0 +1,82 @@
+{
+  "schema": "new-source-non-inheriting-traceability/v1",
+  "utc": "2026-10-27T01:40:46.413956+00:00",
+  "metadata_author": "/root",
+  "base_git_commit": "565819178765e4d688762206950d9ed9495521e1",
+  "source_fingerprint_sha256": "0f25bc17d8f46f7d84ff549cacfd68c6dcd5b0c947e386bd837b22b703afa477",
+  "source_input_count": 739,
+  "new_component_implementer_and_integrator": "/root",
+  "new_components": [
+    "Complete first-account UI/controller/native-installer connection",
+    "Actual transferred receipt/master owner close",
+    "Installation job/close serialization and admitted-read drainage",
+    "Same-owner original acknowledgement continuation",
+    "Verified installation receipt display while master role is STOP"
+  ],
+  "independent_designer_for_existing_auth_cases": "/root/qa_auth",
+  "existing_frozen_case_links": [
+    "QA-AUTH-E001",
+    "QA-AUTH-E003",
+    "QA-AUTH-E020",
+    "QA-AUTH-I035",
+    "QA-AUTH-I037"
+  ],
+  "case_links_are_complete_coverage": false,
+  "frozen_suite": "qa/pos/freezes/auth-v1",
+  "new_test_cases_or_expected_values_authored": false,
+  "modified_test_inputs_assertions_or_expected_values": false,
+  "new_independent_test_design": "NONE; missing focused native setup/lifecycle/ACK design recorded, not implemented by the source-aware lead",
+  "independent_acceptance_executor": "NO_CURRENT_SOURCE_ACCEPTANCE_EXECUTION",
+  "existing_regression_executor": "/root",
+  "evidence": [
+    {
+      "repository_relative_local_packet": "apps/pos/.workspace/evidence/local-compile/20261027T012822.715881Z-a2ed77776f174894a7933002861ce2e0",
+      "verification_sha256": "c0386c5a035b9b2284902160ba3f1cfc2a0f1396ca9674aa08386bd3593c6f9a",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "application_acceptance": false
+    },
+    {
+      "repository_relative_local_packet": "apps/pos/.workspace/evidence/local-only/20261027T013502.988325Z",
+      "verification_sha256": "bfebd9349e98138814250e0b79bfea9c13af02c2b51e1470ad2ed7f3886af9e4",
+      "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+      "application_acceptance": false
+    },
+    {
+      "repository_relative_local_packet": "apps/pos/.workspace/evidence/local-only/20261027T013648.504778Z",
+      "verification_sha256": "550e5f1fafd69833cc91082423b0a0eb6222b90c0882d89486331b5312769183",
+      "status": "FAIL",
+      "application_acceptance": false
+    }
+  ],
+  "known_verification_blockers": [
+    "No installed/native first-account or acknowledgement acceptance execution",
+    "Full non-C1 and interrupted-installation restart reconciliation missing",
+    "Protected client-journal enrollment and genuine default operational registry/publication missing",
+    "Two pre-existing core/security protected-table expectations fail unchanged (5 versus 10 tables)",
+    "Database owned-schema/native-startup fixture hold remains; no bypass or fresh database pass",
+    "Missing independent design/review and physical platform/peripheral qualification"
+  ],
+  "original_requirements": {
+    "features": 105,
+    "scenarios": 141,
+    "gates": 79,
+    "local_or_mixed_not_accepted": 318,
+    "central_only_deferred_not_pass": [
+      "Q-BE-01",
+      "Q-BE-02",
+      "Q-BE-03",
+      "Q-BE-04",
+      "Q-BE-05",
+      "Q-BE-06",
+      "Q-BE-07"
+    ]
+  },
+  "source_status_inheritance": "NONE",
+  "whole_case_implementers": "UNKNOWN where not separately established; component changes do not assign whole-case authorship",
+  "central_implementation_and_verification": "HELD_NOT_RUN",
+  "source_matrices_reused_for_structure_only": [
+    "qa/pos/traceability/current-23e532f-v1/STRUCTURAL-REFERENCES.json",
+    "qa/pos/traceability/current-23e532f-v1/FHD-REQUIREMENT-CASE.csv"
+  ],
+  "requirement_table_sha256": "4540f17d4f1b5725c8f48906106b91c95bffbc95b1e4fc16b6827ff61303db8b"
+}

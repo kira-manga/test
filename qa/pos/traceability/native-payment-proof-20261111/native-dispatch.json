@@ -1,0 +1,42 @@
+{
+  "production_source_revision": "99e8ba9e74b41406871d398193aaeaac1adac71d",
+  "condition": "One native normalized-payment existing-original verification now shares the existing private finite financial ancestry proof on the same writer loan. Every actual original lookup, full identity/hash/write/native-provenance comparison and current read remains. Each top-level reader drains ancestry before returning; the proof clears in finally. Existing cumulative4096-original/64MiB bounds remain. Plain and refund paths remain. No format, custody, executor/assertion or original unsplit shared30000-ms native-budget change. No controlled speedup, exit cause or financial fix inferred; every prior unresolved original remains held. Implementer inspection is not independent review or qualification.",
+  "checks": "PASS_EXISTING_SALES_DATABASE_REGRESSIONS_AND_ANDROID_BOTH_IOS_SALES_COMPILATION",
+  "packaging": "PASS_APPLICATION_FATAL_LINT_AND_EXACT_RETAINED_FROZEN_EXECUTOR",
+  "dispatch_count": 1,
+  "maximum_dispatches": 1,
+  "native_budget_millis": 30000,
+  "native_budget_extended_renewed_or_split": false,
+  "auxiliary_visibility": "PUBLIC",
+  "predecessor_run_id": 42954657696,
+  "diagnostic_run_id": 42957042109,
+  "check_totals": {
+    "tests": 1654,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2
+  },
+  "dex_preparation": "PASS_POS_PINNED_9_7_0",
+  "app_sha256": "9aa9dcde1b1971a62974b520879e87237be726e0f92db20d3b1ca256457c9ae9",
+  "executor_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "executor_source_revision": "51ae7d7c1cb67b42c18e36f58c84bec5d8cdfa41",
+  "rejected_rebuilt_executor_sha256": "d122a297730700d0608e782ee9504a800f8e0c342637acabd5981d8b35a70dc3",
+  "rejected_pair_auxiliary_snapshot": "5548841ac785dad06cbd32ef93dffb567b36ec59",
+  "rejected_pair_dispatched": false,
+  "auxiliary_snapshot_revision": "991dfadd694996b1540c8fcceae8a8655ec375b0",
+  "dispatch_status": "BOTH_RUNS_COLLECTED_ANDROID_FAILED_APPLE_BOUNDED_PASS",
+  "android_run_id": 42962802720,
+  "android_run_url": "https://github.com/kira-manga/test/actions/runs/42962802720",
+  "android_status_at_binding": "in_progress",
+  "apple_run_id": 42962810727,
+  "apple_run_url": "https://github.com/kira-manga/test/actions/runs/42962810727",
+  "apple_status_at_binding": "in_progress",
+  "apple_result": "PASS_EXISTING_NATIVE_SIMULATOR_REGRESSIONS_ONLY",
+  "apple_test_totals": {
+    "tests": 562,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "android_result": "FAIL_PROCESS_EXIT_AFTER_DURABLE_ORIGINAL_AND_APPLICATION_FINALIZATION_UNOBSERVED"
+}

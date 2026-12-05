@@ -1,0 +1,1503 @@
+{
+  "version": "delivery-prepaid-candidate-1",
+  "status": "DRAFT_METADATA_READY_FOR_FREEZE_NOT_FROZEN_NOT_RUN",
+  "syntheticOnly": true,
+  "fixtureBoundary": "Business fixture vocabulary is design-only unless expressly identified as an assigned public contract field. No seed API, database schema, procedure binding, credential, signed claim or successful execution is asserted.",
+  "money": {
+    "currency": "EGP",
+    "minorDigits": 2,
+    "comparison": "Exact integer minor units; no floating-point tolerance",
+    "illustrativeTaxRate": {
+      "numerator": "14",
+      "denominator": "100",
+      "meaning": "Synthetic arithmetic fixture, not an Egyptian legal tax classification"
+    }
+  },
+  "clock": {
+    "businessTimezone": "Africa/Cairo",
+    "createdAtUtc": "2026-11-01T07:00:00Z",
+    "cashCollectedAtUtc": "2026-11-01T07:10:00Z",
+    "deliveredAtUtc": "2026-11-01T08:00:00Z",
+    "laterShiftCollectionAtUtc": "2026-11-02T07:10:00Z"
+  },
+  "scope": {
+    "organizationId": "d3000000-0000-4000-8000-000000000001",
+    "foodCompanyId": "d3000000-0000-4000-8000-000000000002",
+    "foodBranchId": "d3000000-0000-4000-8000-000000000003",
+    "otherFoodBranchId": "d3000000-0000-4000-8000-000000000004",
+    "retailCompanyId": "d3000000-0000-4000-8000-000000000005",
+    "retailBranchId": "d3000000-0000-4000-8000-000000000006"
+  },
+  "actors": {
+    "ownerCashier": {
+      "actorId": "d3000000-0000-4000-8000-000000000010",
+      "sessionId": "d3000000-0000-4000-8000-000000000030",
+      "deviceId": "d3000000-0000-4000-8000-000000000021",
+      "cashSessionId": "d3000000-0000-4000-8000-000000000040",
+      "drawerId": "d3000000-0000-4000-8000-000000000042",
+      "semanticGrants": [
+        "Own FOOD draft/Add/read",
+        "Own admitted cash collection"
+      ],
+      "productionPermissionNames": "UNBOUND"
+    },
+    "otherCashier": {
+      "actorId": "d3000000-0000-4000-8000-000000000011",
+      "sessionId": "d3000000-0000-4000-8000-000000000031",
+      "deviceId": "d3000000-0000-4000-8000-000000000022",
+      "cashSessionId": "d3000000-0000-4000-8000-000000000041",
+      "drawerId": "d3000000-0000-4000-8000-000000000043",
+      "semanticGrants": [
+        "Own FOOD draft/Add/read",
+        "Own admitted cash collection"
+      ],
+      "noOrdinaryAccessToOwnerOrder": true,
+      "productionPermissionNames": "UNBOUND"
+    },
+    "assignedCourier": {
+      "actorId": "d3000000-0000-4000-8000-000000000012",
+      "sessionId": "d3000000-0000-4000-8000-000000000032",
+      "deviceId": "d3000000-0000-4000-8000-000000000023",
+      "semanticGrants": [
+        "Limited assigned delivery projection"
+      ],
+      "noCashierDrawerGrant": true,
+      "productionPermissionNames": "UNBOUND"
+    },
+    "stationService": {
+      "actorId": "d3000000-0000-4000-8000-000000000013",
+      "semanticGrants": [
+        "Limited assigned GRILL preparation projection"
+      ],
+      "noCashierOrApproverGrant": true,
+      "productionIdentityBinding": "UNBOUND"
+    },
+    "supervisor": {
+      "actorId": "d3000000-0000-4000-8000-000000000014",
+      "semanticGrants": [
+        "Only explicitly delegated supervised resolution"
+      ],
+      "productionPermissionNames": "UNBOUND"
+    },
+    "samePersonOtherBranch": {
+      "actorId": "d3000000-0000-4000-8000-000000000015",
+      "sessionId": "d3000000-0000-4000-8000-000000000033",
+      "branchId": "d3000000-0000-4000-8000-000000000004",
+      "separateAccount": true
+    }
+  },
+  "master": {
+    "deviceId": "d3000000-0000-4000-8000-000000000020",
+    "activeWriterCount": 1,
+    "provisioning": "Already provisioned isolated local qualification fixture; no central registration completion claim",
+    "storageAndTransportBindings": "UNBOUND; executor must use actual protected same-device Master and admitted RPC with durable production storage"
+  },
+  "authority": {
+    "appliedActivityRevision": "11",
+    "appliedEnabledActivities": [
+      "RESTAURANT",
+      "CAFE"
+    ],
+    "channelPolicy": {
+      "enabledChannels": [
+        "DELIVERY",
+        "TAKEAWAY",
+        "DINE_IN"
+      ],
+      "courierCollectionEnabled": false
+    },
+    "evidence": "Actual authentic branch-applied profile and complete activation original must be supplied through an authorized fixture contract; no caller flag or synthetic signature substitutes",
+    "onlyKitchenUnavailable": {
+      "activityAuthentic": true,
+      "sessionCurrent": true,
+      "deviceAdmitted": true,
+      "ownOperationPermitted": true,
+      "catalogRecipeAuthentic": true,
+      "kitchenExecution": "UNAVAILABLE"
+    },
+    "unavailableActivityVariants": [
+      "NO_APPLIED_SOURCE",
+      "EXPLICIT_AUTHENTIC_EMPTY_ACTIVITY_SET",
+      "ONLY_CAFE_WHEN_RESTAURANT_REQUESTED",
+      "ONLY_RESTAURANT_WHEN_CAFE_REQUESTED",
+      "UNTRUSTED_SOURCE"
+    ],
+    "malformedActivityVariants": [
+      "CORRUPT_RETAINED_SOURCE",
+      "INCONSISTENT_RETAINED_SOURCE"
+    ],
+    "revokedVariants": [
+      "EMPLOYEE_DISABLED",
+      "SESSION_EXPIRED",
+      "SESSION_REVOKED",
+      "DEVICE_NOT_ADMITTED",
+      "OWN_FOOD_OPERATION_PERMISSION_REMOVED",
+      "OWN_CHECK_READ_PERMISSION_REMOVED"
+    ],
+    "restoredAuthorizedVariant": "Fresh permitted session/device with unchanged original actor; no restored bearer-token assumption"
+  },
+  "catalog": {
+    "catalogRevision": "40",
+    "priceRevision": "12",
+    "warehouseId": "d3000000-0000-4000-8000-000000000050",
+    "grillStationId": "d3000000-0000-4000-8000-000000000051",
+    "packingStationId": "d3000000-0000-4000-8000-000000000052",
+    "breadItemId": "d3000000-0000-4000-8000-000000000053",
+    "meatItemId": "d3000000-0000-4000-8000-000000000054",
+    "burgerItemId": "d3000000-0000-4000-8000-000000000055",
+    "burgerRecipeId": "d3000000-0000-4000-8000-000000000056",
+    "recipeRevision": "7",
+    "defaultChoiceId": "d3000000-0000-4000-8000-000000000057",
+    "servingUnitId": "d3000000-0000-4000-8000-000000000058",
+    "gramUnitId": "d3000000-0000-4000-8000-000000000059",
+    "recipePerServing": {
+      "breadEach": "1",
+      "meatGrams": "150",
+      "modifierIds": [],
+      "itemNote": ""
+    },
+    "requiredStationRoutes": [
+      "d3000000-0000-4000-8000-000000000051"
+    ],
+    "requiredDeliveryRouteReference": "ROUTE-SYN-DEL-030",
+    "configuredStationsAreNotExecutionSupport": true,
+    "routeGapVariant": {
+      "requiredStationRoutes": [
+        "d3000000-0000-4000-8000-000000000051",
+        "d3000000-0000-4000-8000-000000000052"
+      ],
+      "missingInstalledExecutionFor": [
+        "d3000000-0000-4000-8000-000000000052"
+      ],
+      "expectedFreshReserveIssueOrPaymentInstruction": false
+    },
+    "routeLessQuoteVariant": {
+      "warehouseStationRoutePrerequisites": "ABSENT",
+      "acceptance": "UNBOUND_Q07; no accepting fallback prescribed"
+    },
+    "startingSellable": {
+      "breadEach": "10",
+      "meatGrams": "1500",
+      "breadReservedEach": "0",
+      "meatReservedGrams": "0",
+      "quarantineEach": "0"
+    }
+  },
+  "serviceIntents": {
+    "fieldBinding": "DD: request.deliveryDetails with recipient/contact/address; canonical current draft request/service ordering and named command now bound. No seed schema is implied.",
+    "delivery": {
+      "channel": "DELIVERY",
+      "recipient": "Synthetic Delivery Recipient 30",
+      "contact": "delivery-30@example.invalid",
+      "address": "30 Synthetic Lane, Local Qualification District",
+      "fulfillmentReference": "DEL-SYN-030",
+      "deliveryZoneReference": "ZONE-SYN-A",
+      "pickupReference": null
+    },
+    "deliveryArabic": {
+      "channel": "DELIVERY",
+      "recipient": "عميل توصيل تجريبي ٣٠",
+      "contact": "delivery-30@example.invalid",
+      "address": "٣٠ شارع تجريبي، منطقة اختبار محلية",
+      "fulfillmentReference": "DEL-SYN-030",
+      "deliveryZoneReference": "ZONE-SYN-A",
+      "pickupReference": null
+    },
+    "takeaway": {
+      "channel": "TAKEAWAY",
+      "pickupReference": "PU-SYN-030",
+      "deliveryRecipient": null,
+      "deliveryContact": null,
+      "deliveryAddress": null,
+      "deliveryReference": null
+    },
+    "dineIn": {
+      "channel": "DINE_IN",
+      "tableReference": "TABLE-SYN-030",
+      "deliveryRecipient": null,
+      "deliveryContact": null,
+      "deliveryAddress": null,
+      "deliveryReference": null
+    },
+    "incompleteDeliveryVariants": [
+      {
+        "variant": "MISSING_RECIPIENT",
+        "recipient": null,
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      {
+        "variant": "MISSING_CONTACT",
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": null,
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      {
+        "variant": "MISSING_ADDRESS",
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "delivery-30@example.invalid",
+        "address": null
+      },
+      {
+        "variant": "EMPTY_RECIPIENT",
+        "recipient": "",
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      {
+        "variant": "EMPTY_CONTACT",
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      {
+        "variant": "EMPTY_ADDRESS",
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "delivery-30@example.invalid",
+        "address": ""
+      }
+    ],
+    "incompleteDraftSaveRule": "REJECT: DELIVERY requires complete nonblank valid deliveryDetails before staging, with independent Master validation; DD Metadata and public input",
+    "deliveryReferenceInputRule": "No extra user-entered reference is mandatory. Missing DELIVERY reference may use allocated order ID as neutral labels-only reference; preserve original reference identity. DD Metadata and public input",
+    "missingDeliveryReferenceVariant": {
+      "fulfillmentReference": null,
+      "saveOutcome": "VALID_WITH_VALID_DELIVERY_DETAILS",
+      "permittedNeutralLabel": "d3000000-0000-4000-8000-000000000100",
+      "noMandatoryExtraUserInput": true
+    }
+  },
+  "orderIds": {
+    "deliveryRestaurant": "d3000000-0000-4000-8000-000000000100",
+    "deliveryCafe": "d3000000-0000-4000-8000-000000000101",
+    "takeaway": "d3000000-0000-4000-8000-000000000102",
+    "dineIn": "d3000000-0000-4000-8000-000000000103",
+    "otherBranch": "d3000000-0000-4000-8000-000000000104",
+    "otherOwner": "d3000000-0000-4000-8000-000000000105",
+    "mixedIssuedUnsent": "d3000000-0000-4000-8000-000000000106",
+    "retainedLegacy": "d3000000-0000-4000-8000-000000000107",
+    "reservedUnsent": "d3000000-0000-4000-8000-000000000108",
+    "retainedCashStart": "d3000000-0000-4000-8000-000000000109"
+  },
+  "portionIds": {
+    "selectedFirst": "d3000000-0000-4000-8000-000000000110",
+    "selectedSecond": "d3000000-0000-4000-8000-000000000111",
+    "mixedIssued": "d3000000-0000-4000-8000-000000000120",
+    "mixedUnsent": "d3000000-0000-4000-8000-000000000121"
+  },
+  "operationIds": {
+    "create": "d3000000-0000-4000-8000-000000000300",
+    "add": "d3000000-0000-4000-8000-000000000301",
+    "send": "d3000000-0000-4000-8000-000000000302",
+    "beginCollection": "d3000000-0000-4000-8000-000000000303",
+    "cashStart": "d3000000-0000-4000-8000-000000000304",
+    "paymentFact": "d3000000-0000-4000-8000-000000000305",
+    "deliveryFact": "d3000000-0000-4000-8000-000000000306",
+    "courierRemittance": "d3000000-0000-4000-8000-000000000307",
+    "secondIndependentCreate": "d3000000-0000-4000-8000-000000000308",
+    "revisionRaceOtherAdd": "d3000000-0000-4000-8000-000000000309",
+    "referenceChangeSameId": "d3000000-0000-4000-8000-000000000310"
+  },
+  "originalIdentity": {
+    "currentCreateFormVersion": 2,
+    "currentCreateDiscriminator": "ACTIVITY_PROTECTED",
+    "completeCreateRequestSchema": "DD Existing command and selector binding: sales.food.stock v2 ACTIVITY_PROTECTED; request orderId/activity/service/deliveryDetails; complete current canonical fixture provided",
+    "currentAddFormVersion": 2,
+    "currentAddDiscriminator": "ACTIVITY_PROTECTED_ADD",
+    "legacyCreateFormVersion": 1,
+    "legacyCreateDiscriminator": "CREATE_DRAFT",
+    "legacyAddFormVersion": 1,
+    "legacyStockAddDiscriminators": {
+      "outer": "PREPARATION",
+      "request": "ADD"
+    },
+    "legacyFoodWriteVersion": 1,
+    "legacyFoodWriteDiscriminator": "ADD",
+    "retryExpected": "Exact originally staged form version, actor, operation ID, semantic request bytes/digest and service/selection identity; no rekey, rewrap, requote or reexecution",
+    "recoveredResultExpected": "Literal immutable recorded original, including exact saved revision and source lineage; current read revision is separate",
+    "digestBytesAndRecoveryEnvelope": "Canonical draft/Add payload bytes bound above; exact semantic digest/common recorded-result and recovery envelope/procedure remain UNBOUND_Q03. Preserve actual original unchanged."
+  },
+  "guardedAddPublicPayload": {
+    "type": "ACTIVITY_PROTECTED_ADD",
+    "request": {
+      "orderId": "d3000000-0000-4000-8000-000000000100",
+      "expectedOrderRevision": "20",
+      "expectedCatalogRevision": "40",
+      "portions": [
+        {
+          "portionId": "d3000000-0000-4000-8000-000000000110",
+          "itemId": "d3000000-0000-4000-8000-000000000055",
+          "recipeId": "d3000000-0000-4000-8000-000000000056",
+          "expectedRecipeRevision": "7",
+          "choiceId": "d3000000-0000-4000-8000-000000000057",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "d3000000-0000-4000-8000-000000000058",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": ""
+        },
+        {
+          "portionId": "d3000000-0000-4000-8000-000000000111",
+          "itemId": "d3000000-0000-4000-8000-000000000055",
+          "recipeId": "d3000000-0000-4000-8000-000000000056",
+          "expectedRecipeRevision": "7",
+          "choiceId": "d3000000-0000-4000-8000-000000000057",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "d3000000-0000-4000-8000-000000000058",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": ""
+        }
+      ]
+    }
+  },
+  "addBoundaryVariants": {
+    "source": "GA Public payload fields; Q §5",
+    "quantityZero": {
+      "scaled": "0",
+      "scale": 0
+    },
+    "quantityNegative": {
+      "scaled": "-1",
+      "scale": 0
+    },
+    "duplicatePreparationId": [
+      "d3000000-0000-4000-8000-000000000110",
+      "d3000000-0000-4000-8000-000000000110"
+    ],
+    "emptySelection": [],
+    "oversizedSelectionCount": 9,
+    "numericRevisionTokenInsteadOfString": 20,
+    "noncanonicalRevision": "020",
+    "expectedCatalogStale": "39",
+    "expectedRecipeStale": "6",
+    "wrongRevision": "19",
+    "malformedId": "not-a-uuid",
+    "exactFailureCodes": "UNBOUND_Q03; normalization/admission must not create effects"
+  },
+  "prices": {
+    "source": "P §10; C §3; S TAX-06; independently calculated illustrative fixture",
+    "perBurger": {
+      "inclusion": "EXCLUSIVE",
+      "itemNetMinor": "10000",
+      "itemTaxMinor": "1400",
+      "itemGrossMinor": "11400"
+    },
+    "twoBurgers": {
+      "itemNetMinor": "20000",
+      "itemTaxMinor": "2800",
+      "itemGrossMinor": "22800",
+      "quantityServings": "2"
+    },
+    "channelRules": {
+      "itemChannelOverrideEnabled": false,
+      "delivery": {
+        "zoneReference": "ZONE-SYN-A",
+        "feeNetMinor": "2000",
+        "feeTaxMinor": "280",
+        "feeGrossMinor": "2280",
+        "serviceChargeMinor": "0"
+      },
+      "takeaway": {
+        "deliveryFeeMinor": "0",
+        "serviceChargeMinor": "0"
+      },
+      "dineIn": {
+        "servicePercentNumerator": "5",
+        "servicePercentDenominator": "100",
+        "eligibleItemNetBaseMinor": "20000",
+        "serviceNetMinor": "1000",
+        "serviceTaxMinor": "140",
+        "serviceGrossMinor": "1140",
+        "deliveryFeeMinor": "0"
+      }
+    },
+    "totals": {
+      "delivery": {
+        "netMinor": "22000",
+        "taxMinor": "3080",
+        "payableMinor": "25080"
+      },
+      "takeaway": {
+        "netMinor": "20000",
+        "taxMinor": "2800",
+        "payableMinor": "22800"
+      },
+      "dineIn": {
+        "netMinor": "21000",
+        "taxMinor": "2940",
+        "payableMinor": "23940"
+      }
+    },
+    "chargeAllocationRule": "One explicit DELIVERY fee per fixture check; no duplicate fee/tax on Add/retry. No tip, discount, deposit, packaging or exchange offset enabled.",
+    "phaseBoundary": "Current bounded Add proves only exact item quotation (two burgers gross 22800), not resolved delivery fee/tax/final payable. Channel fee totals are conditional remaining full-workflow fixtures, not blocked-draft payable.",
+    "conditionalOneServingDeliveryTotal": {
+      "itemGrossMinor": "11400",
+      "deliveryFeeGrossMinor": "2280",
+      "finalPayableMinor": "13680",
+      "phase": "REMAINING_FULL_WORKFLOW_ONLY"
+    }
+  },
+  "cash": {
+    "openingFloatMinor": "100000",
+    "otherDrawerOpeningMinor": "100000",
+    "fullCash": {
+      "receivedMinor": "30000",
+      "changeMinor": "4920",
+      "netCollectedMinor": "25080",
+      "expectedOwnerDrawerMinor": "125080",
+      "expectedOtherDrawerMinor": "100000"
+    },
+    "fullExternal": {
+      "configuredTender": "Synthetic manually attested external tender",
+      "terminalReference": "TERM-SYN-030",
+      "externalReference": "EXT-SYN-030",
+      "confirmedCollectedMinor": "25080",
+      "expectedOwnerDrawerMinor": "100000",
+      "providerVerificationCallCount": 0
+    },
+    "partial": {
+      "firstCollectedMinor": "10000",
+      "remainingMinor": "15080",
+      "firstDrawerMinor": "110000",
+      "laterShiftOpeningMinor": "100000",
+      "laterCollectedMinor": "15080",
+      "laterDrawerMinor": "115080",
+      "combinedActualCollectionsMinor": "25080"
+    },
+    "courier": {
+      "collectionEnabledBySeparateAuthorizedFixture": false,
+      "receivedMinor": "30000",
+      "changeMinor": "4920",
+      "netCustodyMinor": "25080",
+      "drawerBeforeRemitMinor": "100000",
+      "drawerAfterActualRemitMinor": "125080",
+      "courierAfterActualRemitMinor": "0",
+      "remittanceIsSale": false
+    },
+    "unresolvedPhysicalFact": {
+      "originalAttemptId": "d3000000-0000-4000-8000-000000000230",
+      "originalOperationId": "d3000000-0000-4000-8000-000000000305",
+      "originalActorId": "d3000000-0000-4000-8000-000000000010",
+      "cashSessionId": "d3000000-0000-4000-8000-000000000040",
+      "actualNetAmountMinor": "25080",
+      "newPhysicalInstructionCount": 0,
+      "rule": "Preserve retained real fact/custody; fresh kitchen unavailability cannot discard it or authorize another collection"
+    }
+  },
+  "states": {
+    "emptyExisting": {
+      "fixtureId": "F_EMPTY_EXISTING",
+      "orderId": "d3000000-0000-4000-8000-000000000100",
+      "storageRevision": "20",
+      "activity": "RESTAURANT",
+      "serviceIntent": "delivery",
+      "ownerId": "d3000000-0000-4000-8000-000000000010",
+      "portions": [],
+      "collection": "UNPAID",
+      "collectedMinor": "0",
+      "breadOnHandEach": "10",
+      "breadReservedEach": "0",
+      "breadAvailableEach": "10",
+      "meatOnHandGrams": "1500",
+      "meatReservedGrams": "0",
+      "meatAvailableGrams": "1500",
+      "ingredientIssueCount": 0,
+      "kitchenTaskCount": 0,
+      "paymentAttemptCount": 0,
+      "ownerDrawerMinor": "100000",
+      "deliveredQuantity": "0"
+    },
+    "blockedTwoPortions": {
+      "fixtureId": "F_BLOCKED_TWO",
+      "orderId": "d3000000-0000-4000-8000-000000000100",
+      "storageRevision": "30",
+      "activity": "RESTAURANT",
+      "serviceIntent": "delivery",
+      "ownerId": "d3000000-0000-4000-8000-000000000010",
+      "portionIds": [
+        "d3000000-0000-4000-8000-000000000110",
+        "d3000000-0000-4000-8000-000000000111"
+      ],
+      "preparation": "NOT_SENT",
+      "issueIds": [
+        null,
+        null
+      ],
+      "collection": "UNPAID",
+      "collectedMinor": "0",
+      "breadOnHandEach": "10",
+      "breadReservedEach": "0",
+      "breadAvailableEach": "10",
+      "meatOnHandGrams": "1500",
+      "meatReservedGrams": "0",
+      "meatAvailableGrams": "1500",
+      "ingredientIssueCount": 0,
+      "kitchenTaskCount": 0,
+      "paymentAttemptCount": 0,
+      "ownerDrawerMinor": "100000",
+      "deliveredQuantity": "0",
+      "quotedItemGrossMinor": "22800",
+      "finalDeliveryPayable": "UNBOUND_UNFINISHED_DELIVERY_CHARGES_TAX_FULFILLMENT",
+      "remainingFinalDeliveryAmount": "UNBOUND_UNFINISHED_FINAL_PAYABLE"
+    },
+    "mixedIssuedUnsent": {
+      "fixtureId": "F_MIXED",
+      "orderId": "d3000000-0000-4000-8000-000000000106",
+      "storageRevision": "50",
+      "ownerId": "d3000000-0000-4000-8000-000000000010",
+      "activity": "RESTAURANT",
+      "serviceIntent": "delivery",
+      "portions": [
+        {
+          "portionId": "d3000000-0000-4000-8000-000000000120",
+          "preparation": "QUEUED",
+          "issueId": "d3000000-0000-4000-8000-000000000221"
+        },
+        {
+          "portionId": "d3000000-0000-4000-8000-000000000121",
+          "preparation": "NOT_SENT",
+          "issueId": null
+        }
+      ],
+      "retainedKitchenTaskId": "d3000000-0000-4000-8000-000000000220",
+      "unsentPortionCount": 1,
+      "collectedMinor": "0",
+      "breadOnHandEach": "9",
+      "breadReservedEach": "0",
+      "breadAvailableEach": "9",
+      "meatOnHandGrams": "1350",
+      "meatReservedGrams": "0",
+      "meatAvailableGrams": "1350",
+      "ingredientIssueCount": 1,
+      "kitchenTaskCount": 1,
+      "paymentAttemptCount": 0,
+      "ownerDrawerMinor": "100000",
+      "deliveredQuantity": "0",
+      "evidenceRequirement": "Real retained issued original supplied through the specified qualification contract; current installed support remains UNAVAILABLE"
+    },
+    "reservedUnsent": {
+      "fixtureId": "F_RESERVED_UNSENT",
+      "orderId": "d3000000-0000-4000-8000-000000000108",
+      "storageRevision": "60",
+      "ownerId": "d3000000-0000-4000-8000-000000000010",
+      "activity": "RESTAURANT",
+      "serviceIntent": "delivery",
+      "portionIds": [
+        "d3000000-0000-4000-8000-000000000110",
+        "d3000000-0000-4000-8000-000000000111"
+      ],
+      "preparation": "NOT_SENT",
+      "breadOnHandEach": "10",
+      "breadReservedEach": "2",
+      "breadAvailableEach": "8",
+      "meatOnHandGrams": "1500",
+      "meatReservedGrams": "300",
+      "meatAvailableGrams": "1200",
+      "ingredientIssueCount": 0,
+      "kitchenTaskCount": 0,
+      "collectedMinor": "0",
+      "ownerDrawerMinor": "100000",
+      "reservationIds": [
+        "d3000000-0000-4000-8000-000000000210",
+        "d3000000-0000-4000-8000-000000000211"
+      ],
+      "evidenceRequirement": "Preexisting retained reservation original; no fresh unsupported reservation is used to seed this state"
+    },
+    "retainedCashStart": {
+      "fixtureId": "F_RETAINED_CASH_START",
+      "orderId": "d3000000-0000-4000-8000-000000000109",
+      "storageRevision": "70",
+      "originalStartOperationId": "d3000000-0000-4000-8000-000000000304",
+      "originalAttemptId": "d3000000-0000-4000-8000-000000000230",
+      "originalActorId": "d3000000-0000-4000-8000-000000000010",
+      "cashSessionId": "d3000000-0000-4000-8000-000000000040",
+      "unsentPortionCount": 2,
+      "collection": "LOCKED_UNRESOLVED",
+      "initialPhysicalInstructionAuthorized": false,
+      "newPhysicalInstructionCount": 0,
+      "freshAttemptCount": 0,
+      "existingAttemptCount": 1,
+      "netKnownCollectedMinor": "0",
+      "ownerDrawerMinor": "100000",
+      "breadReservedEach": "2",
+      "meatReservedGrams": "300",
+      "evidenceRequirement": "Retained committed Start and original custody/evidence supplied through the public qualification binding; no auto-release/refund or financial fact invented"
+    }
+  },
+  "remainingWorkflowExpectations": {
+    "genuineSupportPrerequisite": "UNBOUND_Q08: actual Master-owned execution plus all actual DELIVERY fulfillment prerequisites must be qualified. Kitchen support alone, configured routes and item quotation do not admit operational delivery under DD.",
+    "reservedBeforeCollection": {
+      "breadOnHandEach": "10",
+      "breadReservedEach": "2",
+      "breadAvailableEach": "8",
+      "meatOnHandGrams": "1500",
+      "meatReservedGrams": "300",
+      "meatAvailableGrams": "1200",
+      "ingredientIssueCount": 0,
+      "kitchenTaskCount": 0,
+      "deliveredQuantity": "0"
+    },
+    "paidUnsent": {
+      "actualCollectedMinor": "25080",
+      "remainingMinor": "0",
+      "breadOnHandEach": "10",
+      "breadReservedEach": "2",
+      "breadAvailableEach": "8",
+      "meatOnHandGrams": "1500",
+      "meatReservedGrams": "300",
+      "meatAvailableGrams": "1200",
+      "ingredientIssueCount": 0,
+      "kitchenTaskCount": 0,
+      "deliveredQuantity": "0",
+      "pendingPreparation": true
+    },
+    "sentOnce": {
+      "breadOnHandEach": "8",
+      "breadReservedEach": "0",
+      "breadAvailableEach": "8",
+      "meatOnHandGrams": "1200",
+      "meatReservedGrams": "0",
+      "meatAvailableGrams": "1200",
+      "issuedPortionCount": 2,
+      "kitchenTaskCount": 2,
+      "soldServings": "2",
+      "actualCollectedMinor": "25080",
+      "deliveredQuantity": "0",
+      "originalGeneratedIds": "UNBOUND_Q03; capture actual IDs once and require exact equality on retry/restart"
+    },
+    "deliveredPrepaid": {
+      "deliveredQuantity": "2",
+      "actualCollectedMinor": "25080",
+      "remainingMinor": "0",
+      "courierCustomerCollectionMinor": "0",
+      "courierCustomerCashCustodyMinor": "0",
+      "additionalCashMovementMinor": "0",
+      "additionalSaleCount": 0,
+      "actualDeliveryDateUtc": "2026-11-01T08:00:00Z"
+    },
+    "refusedPrepared": {
+      "deliveredQuantity": "0",
+      "failedQuantity": "2",
+      "breadOnHandEach": "8",
+      "meatOnHandGrams": "1200",
+      "automaticRestockEach": "0",
+      "automaticRefundMinor": "0",
+      "ownerDrawerBeforeExplicitDecisionMinor": "125080",
+      "actualCollectedBeforeExplicitDecisionMinor": "25080",
+      "unperformedDeliveryFeeGrossMinor": "2280",
+      "refundDecision": "UNBOUND_Q10; record performance/reason and explicit authorized refund/fee/food-disposition decision, never assume the entire order refund"
+    },
+    "laterIncidentCollection": {
+      "fulfilledServings": "2",
+      "initialActualCollectedMinor": "10000",
+      "unpaidIncidentMinor": "15080",
+      "laterActualCollectedMinor": "15080",
+      "remainingIncidentMinor": "0",
+      "additionalSaleCount": 0,
+      "additionalIngredientIssueCount": 0,
+      "automaticCashierDebtMinor": "0"
+    },
+    "explicitFullCashRefundVariant": {
+      "precondition": "Separately explicitly authorized full refund of actual cash collection, with reason, original allocation and supported policy; not a default failure rule",
+      "refundMinor": "25080",
+      "ownerDrawerAfterActualRefundMinor": "100000",
+      "breadOnHandEach": "8",
+      "meatOnHandGrams": "1200",
+      "automaticIngredientRestock": false
+    }
+  },
+  "diagnostics": {
+    "namedProcedure": "sales.food.check-kitchen.read",
+    "version": 1,
+    "blockedTwoSelector": {
+      "type": "ORDER",
+      "orderId": "d3000000-0000-4000-8000-000000000100",
+      "afterPortionId": null,
+      "limit": 1
+    },
+    "mixedSelector": {
+      "type": "ORDER",
+      "orderId": "d3000000-0000-4000-8000-000000000106",
+      "afterPortionId": null,
+      "limit": 1
+    },
+    "pageContinuationVariant": {
+      "type": "ORDER",
+      "orderId": "d3000000-0000-4000-8000-000000000106",
+      "afterPortionId": "d3000000-0000-4000-8000-000000000120",
+      "limit": 1
+    },
+    "expectedNonemptyUnavailable": {
+      "orderId": "d3000000-0000-4000-8000-000000000100",
+      "orderStorageRevision": "30",
+      "unsentPortionCount": 2,
+      "status": "UNAVAILABLE"
+    },
+    "expectedMixedUnavailable": {
+      "orderId": "d3000000-0000-4000-8000-000000000106",
+      "orderStorageRevision": "50",
+      "unsentPortionCount": 1,
+      "status": "UNAVAILABLE"
+    },
+    "emptyCheckExactStatus": "UNBOUND_Q06; zero count and no future capability inference remain required",
+    "observationAbsenceMeaning": "UNKNOWN; never available",
+    "unknownStatusMeaning": "UNKNOWN; never available",
+    "noUnsentMeaning": "Zero unsent work in that current order cut, never support for later Add",
+    "failedAdvertisedReadFallback": false,
+    "readBusinessEffectCount": 0,
+    "completeFoodAndScalarEncoding": "Delivery observation coordinate/order/revision encoding bound by DD; complete unchanged legacy food/result and unstated envelope/auth/evidence schemas remain UNBOUND_Q03",
+    "expectedBlockedDeliveryObservation": {
+      "orderId": "d3000000-0000-4000-8000-000000000100",
+      "orderStorageRevision": "30",
+      "details": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      }
+    },
+    "deliveryObservationRule": "DD: DELIVERY requires exact delivery observation from the same protected current cut; non-delivery omits it. Missing/malformed/mismatched details makes check unavailable, with no failed-read fallback.",
+    "currentWrapperName": "sales.food.check-kitchen.read v1 root ORDER selector; wrapper ordered food then optional kitchen then optional delivery; absent optional observations omitted",
+    "wholeCheckSelector": {
+      "type": "ORDER",
+      "orderId": "d3000000-0000-4000-8000-000000000100",
+      "afterPortionId": null,
+      "limit": 8
+    },
+    "canonicalWholeCheckSelectorJson": "{\"type\":\"ORDER\",\"orderId\":\"d3000000-0000-4000-8000-000000000100\",\"afterPortionId\":null,\"limit\":8}",
+    "expectedCurrentWrapperKeyOrder": [
+      "food",
+      "kitchen",
+      "delivery"
+    ],
+    "deliveryRevisionEncoding": "Canonical decimal integer JSON string; fixture value \"30\"",
+    "expectedCanonicalDeliveryObservationJson": "{\"orderId\":\"d3000000-0000-4000-8000-000000000100\",\"orderStorageRevision\":\"30\",\"details\":{\"recipient\":\"Synthetic Delivery Recipient 30\",\"contact\":\"delivery-30@example.invalid\",\"address\":\"30 Synthetic Lane, Local Qualification District\"}}"
+  },
+  "privacyCanaries": {
+    "unrelatedOrderId": "d3000000-0000-4000-8000-000000000105",
+    "unrelatedBranchId": "d3000000-0000-4000-8000-000000000004",
+    "unrelatedRecipient": "Synthetic Hidden Recipient",
+    "unrelatedContact": "hidden-30@example.invalid",
+    "unrelatedAddress": "Hidden Synthetic Address, Other Branch",
+    "privateOwnerNote": "SYN-PRIVATE-OWNER-NOTE-030",
+    "unrelatedMarginMinor": "3500",
+    "rule": "Current DD deliveryDetails is owner-only in the private own-check page: absent from station, list, incoming handoff/responsibility and generic service projections, and never copied into labels/itemNote/seatNote. New accepted owner obtains a fresh authorized own-check read. Future operational courier field allowlist remains UNBOUND_Q10; no current projection bypass."
+  },
+  "sideEffectOracle": {
+    "draftAndAddExpected": {
+      "freshReservationCount": 0,
+      "ingredientIssueCount": 0,
+      "kitchenTaskCount": 0,
+      "physicalInstructionCount": 0,
+      "paymentAttemptCount": 0,
+      "actualCollectionMinor": "0",
+      "cashMovementMinor": "0",
+      "deliveredQuantity": "0"
+    },
+    "refusalExpected": "Exact pre-attempt business state and retained original IDs/revisions remain unchanged. Nonrecording CURRENT_SOURCE_UNAVAILABLE adds no committed success or business rejection original. Permitted security audit is not a business stock/money effect.",
+    "replayExpected": "No additional order, portion, reservation, issue, kitchen task, physical payment instruction, collection, sale or custody transfer; literal original result and actor remain equal."
+  },
+  "sourceCitations": [
+    "P §§2, 5, 6–6.1, 7, 9–11",
+    "B §§4.4, 4.6–4.7, 5, 6, 10",
+    "C §§2–3, 5, 7–8",
+    "S KIT-01/02/12/15, PAY-01/02/03/04/05/06/08/09, CASH-03/06, OWN-01/02/03/07/11, TAX-06/07/09, REL-03/04/08/09/10",
+    "Q §§3–6, Q-DB-02/03/04/06/08/09/10, Q-SEC-01/04/06/08/09, Q-RES-02/09/10/13, Q-NAV-06/07, Q-UX-01/02",
+    "K owner decision",
+    "AA Current authority, Drafts and kitchen capability, Original evidence and compatibility, Initial guarded empty-draft integration",
+    "GA Observable behavior, Additive public representation, Public payload fields",
+    "KA Authority and exact work, Required ingress, Permitted drafts and recovery, Current own-check diagnostic read",
+    "LR all protected-read requirements",
+    "DD Current permitted workflow, Metadata and public input, Durable and current-read contract, Completion evidence",
+    "DD Existing command and selector binding (explicit named versions, canonical request/service/details/order selector/wrapper/observation ordering and decimal-string revision)"
+  ],
+  "draftMetadataInputFragment": {
+    "deliveryDetails": {
+      "recipient": "Synthetic Delivery Recipient 30",
+      "contact": "delivery-30@example.invalid",
+      "address": "30 Synthetic Lane, Local Qualification District"
+    }
+  },
+  "deliveryForm": {
+    "version": 2,
+    "channel": "DELIVERY",
+    "fields": {
+      "FOOD_DELIVERY_RECIPIENT": "Synthetic Delivery Recipient 30",
+      "FOOD_DELIVERY_CONTACT": "delivery-30@example.invalid",
+      "FOOD_DELIVERY_ADDRESS": "30 Synthetic Lane, Local Qualification District"
+    },
+    "fieldValuesNotCopiedToServiceLabelsOrNotes": true,
+    "oldQuotedCreateIsDeliveryEntry": false
+  },
+  "deliveryMetadataTechnicalRules": {
+    "source": "DD Metadata and public input",
+    "limitsUtf16": {
+      "recipient": 160,
+      "contact": 160,
+      "address": 600
+    },
+    "requiredExactlyWhenChannel": "DELIVERY",
+    "otherChannelsOmitObject": true,
+    "nonblank": true,
+    "validUnicode": true,
+    "forbiddenAsciiControlCodepoints": [
+      "U+0000",
+      "U+0001",
+      "U+0002",
+      "U+0003",
+      "U+0004",
+      "U+0005",
+      "U+0006",
+      "U+0007",
+      "U+0008",
+      "U+0009",
+      "U+000A",
+      "U+000B",
+      "U+000C",
+      "U+000D",
+      "U+000E",
+      "U+000F",
+      "U+0010",
+      "U+0011",
+      "U+0012",
+      "U+0013",
+      "U+0014",
+      "U+0015",
+      "U+0016",
+      "U+0017",
+      "U+0018",
+      "U+0019",
+      "U+001A",
+      "U+001B",
+      "U+001C",
+      "U+001D",
+      "U+001E",
+      "U+001F",
+      "U+007F"
+    ],
+    "controlCrossProduct": {
+      "fields": [
+        "recipient",
+        "contact",
+        "address"
+      ],
+      "exactValuePattern": "A + exactly the listed code point + B; other fields equal draftMetadataInputFragment",
+      "expected": "REJECT_BEFORE_STAGING_AND_INDEPENDENT_MASTER_REFUSAL_WITH_ZERO_EFFECTS",
+      "stableCaseIdPattern": "FDP-D03-C-{FIELD_UPPERCASE}-{FOUR_HEX_CODEPOINT}; fields RECIPIENT/CONTACT/ADDRESS, code points 0000 through 001F plus 007F"
+    },
+    "wholeMessageByteLimits": "Existing request/response limits remain; exact byte ceiling is not supplied, UNBOUND_Q03. Current canonical command/selector bindings are otherwise explicit.",
+    "contactPhoneOrE164Restriction": false,
+    "normalization": "Preserve every valid entered value; no invented customer identity, transliteration or trimming"
+  },
+  "deliveryMetadataVariants": [
+    {
+      "caseId": "FDP-D03-V01",
+      "label": "ABSENT_OBJECT",
+      "channel": "DELIVERY",
+      "deliveryDetails": null,
+      "expected": "REJECT",
+      "metadataPresence": "ABSENT"
+    },
+    {
+      "caseId": "FDP-D03-V02",
+      "label": "NULL_OBJECT",
+      "channel": "DELIVERY",
+      "deliveryDetails": null,
+      "expected": "REJECT",
+      "metadataPresence": "EXPLICIT_NULL"
+    },
+    {
+      "caseId": "FDP-D03-V03",
+      "label": "MISSING_RECIPIENT",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "REJECT"
+    },
+    {
+      "caseId": "FDP-D03-V04",
+      "label": "MISSING_CONTACT",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "REJECT"
+    },
+    {
+      "caseId": "FDP-D03-V05",
+      "label": "MISSING_ADDRESS",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "delivery-30@example.invalid"
+      },
+      "expected": "REJECT"
+    },
+    {
+      "caseId": "FDP-D03-V06",
+      "label": "EMPTY_RECIPIENT",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "",
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "REJECT"
+    },
+    {
+      "caseId": "FDP-D03-V07",
+      "label": "SPACE_ONLY_RECIPIENT",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "   ",
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "REJECT"
+    },
+    {
+      "caseId": "FDP-D03-V08",
+      "label": "EMPTY_CONTACT",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "REJECT"
+    },
+    {
+      "caseId": "FDP-D03-V09",
+      "label": "SPACE_ONLY_CONTACT",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "   ",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "REJECT"
+    },
+    {
+      "caseId": "FDP-D03-V10",
+      "label": "EMPTY_ADDRESS",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "delivery-30@example.invalid",
+        "address": ""
+      },
+      "expected": "REJECT"
+    },
+    {
+      "caseId": "FDP-D03-V11",
+      "label": "SPACE_ONLY_ADDRESS",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "delivery-30@example.invalid",
+        "address": "   "
+      },
+      "expected": "REJECT"
+    },
+    {
+      "caseId": "FDP-D03-V12",
+      "label": "ASCII_RECIPIENT_160_UNITS",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "VALIDATES",
+      "field": "recipient",
+      "utf16CodeUnits": 160
+    },
+    {
+      "caseId": "FDP-D03-V13",
+      "label": "ASCII_RECIPIENT_161_UNITS",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "REJECT",
+      "field": "recipient",
+      "utf16CodeUnits": 161
+    },
+    {
+      "caseId": "FDP-D03-V14",
+      "label": "ASCII_CONTACT_160_UNITS",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "VALIDATES",
+      "field": "contact",
+      "utf16CodeUnits": 160
+    },
+    {
+      "caseId": "FDP-D03-V15",
+      "label": "ASCII_CONTACT_161_UNITS",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "REJECT",
+      "field": "contact",
+      "utf16CodeUnits": 161
+    },
+    {
+      "caseId": "FDP-D03-V16",
+      "label": "ASCII_ADDRESS_600_UNITS",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "delivery-30@example.invalid",
+        "address": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": "VALIDATES",
+      "field": "address",
+      "utf16CodeUnits": 600
+    },
+    {
+      "caseId": "FDP-D03-V17",
+      "label": "ASCII_ADDRESS_601_UNITS",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "delivery-30@example.invalid",
+        "address": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": "REJECT",
+      "field": "address",
+      "utf16CodeUnits": 601
+    },
+    {
+      "caseId": "FDP-D03-V18",
+      "label": "SUPPLEMENTARY_RECIPIENT_160_UNITS",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀",
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "VALIDATES",
+      "field": "recipient",
+      "utf16CodeUnits": 160
+    },
+    {
+      "caseId": "FDP-D03-V19",
+      "label": "SUPPLEMENTARY_RECIPIENT_162_UNITS",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀",
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "REJECT",
+      "field": "recipient",
+      "utf16CodeUnits": 162
+    },
+    {
+      "caseId": "FDP-D03-V20",
+      "label": "SUPPLEMENTARY_CONTACT_160_UNITS",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "VALIDATES",
+      "field": "contact",
+      "utf16CodeUnits": 160
+    },
+    {
+      "caseId": "FDP-D03-V21",
+      "label": "SUPPLEMENTARY_CONTACT_162_UNITS",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "REJECT",
+      "field": "contact",
+      "utf16CodeUnits": 162
+    },
+    {
+      "caseId": "FDP-D03-V22",
+      "label": "SUPPLEMENTARY_ADDRESS_600_UNITS",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "delivery-30@example.invalid",
+        "address": "🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀"
+      },
+      "expected": "VALIDATES",
+      "field": "address",
+      "utf16CodeUnits": 600
+    },
+    {
+      "caseId": "FDP-D03-V23",
+      "label": "SUPPLEMENTARY_ADDRESS_602_UNITS",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "delivery-30@example.invalid",
+        "address": "🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀"
+      },
+      "expected": "REJECT",
+      "field": "address",
+      "utf16CodeUnits": 602
+    },
+    {
+      "caseId": "FDP-D03-V24",
+      "label": "ARABIC_EXACT",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "عميل توصيل تجريبي ٣٠",
+        "contact": "delivery-30@example.invalid",
+        "address": "٣٠ شارع تجريبي، منطقة اختبار محلية"
+      },
+      "expected": "VALIDATES_AND_PRESERVES_EXACT_VALUE"
+    },
+    {
+      "caseId": "FDP-D03-V25",
+      "label": "PRESERVE_NONBLANK_SPACES",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "  Synthetic Delivery Recipient 30  ",
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "VALIDATES_AND_PRESERVES_EXACT_VALUE"
+    },
+    {
+      "caseId": "FDP-D03-V26",
+      "label": "COMPOSED_UNICODE",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Café Recipient",
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "VALIDATES_AND_PRESERVES_EXACT_VALUE"
+    },
+    {
+      "caseId": "FDP-D03-V27",
+      "label": "DECOMPOSED_UNICODE",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Café Recipient",
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "VALIDATES_AND_PRESERVES_EXACT_VALUE"
+    },
+    {
+      "caseId": "FDP-D03-V28",
+      "label": "NON_ASCII_CONTROL_NOT_ASCII_BAN",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "AB",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "VALIDATES_AND_PRESERVES_EXACT_VALUE"
+    },
+    {
+      "caseId": "FDP-D03-V29",
+      "label": "LONE_HIGH_SURROGATE_RECIPIENT",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "REJECT",
+      "replaceField": "recipient",
+      "exactRawJsonStringToken": "\"\\ud800\"",
+      "reason": "Invalid Unicode; raw token denotes attempted input, not a valid stored value"
+    },
+    {
+      "caseId": "FDP-D03-V30",
+      "label": "LONE_LOW_SURROGATE_RECIPIENT",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "REJECT",
+      "replaceField": "recipient",
+      "exactRawJsonStringToken": "\"\\udc00\"",
+      "reason": "Invalid Unicode; raw token denotes attempted input, not a valid stored value"
+    },
+    {
+      "caseId": "FDP-D03-V31",
+      "label": "LONE_HIGH_SURROGATE_CONTACT",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "REJECT",
+      "replaceField": "contact",
+      "exactRawJsonStringToken": "\"\\ud800\"",
+      "reason": "Invalid Unicode; raw token denotes attempted input, not a valid stored value"
+    },
+    {
+      "caseId": "FDP-D03-V32",
+      "label": "LONE_LOW_SURROGATE_CONTACT",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "REJECT",
+      "replaceField": "contact",
+      "exactRawJsonStringToken": "\"\\udc00\"",
+      "reason": "Invalid Unicode; raw token denotes attempted input, not a valid stored value"
+    },
+    {
+      "caseId": "FDP-D03-V33",
+      "label": "LONE_HIGH_SURROGATE_ADDRESS",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "REJECT",
+      "replaceField": "address",
+      "exactRawJsonStringToken": "\"\\ud800\"",
+      "reason": "Invalid Unicode; raw token denotes attempted input, not a valid stored value"
+    },
+    {
+      "caseId": "FDP-D03-V34",
+      "label": "LONE_LOW_SURROGATE_ADDRESS",
+      "channel": "DELIVERY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "REJECT",
+      "replaceField": "address",
+      "exactRawJsonStringToken": "\"\\udc00\"",
+      "reason": "Invalid Unicode; raw token denotes attempted input, not a valid stored value"
+    }
+  ],
+  "conditionalMetadataVariants": [
+    {
+      "caseId": "FDP-D19-V01",
+      "channel": "TAKEAWAY",
+      "deliveryDetailsPresence": "ABSENT",
+      "expected": "VALIDATES_WITH_EXISTING_TAKEAWAY_FIELDS"
+    },
+    {
+      "caseId": "FDP-D19-V02",
+      "channel": "DINE_IN",
+      "deliveryDetailsPresence": "ABSENT",
+      "expected": "VALIDATES_WITH_EXISTING_DINE_IN_FIELDS"
+    },
+    {
+      "caseId": "FDP-D19-V03",
+      "channel": "TAKEAWAY",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "REJECT_PRESENT_INAPPLICABLE_OBJECT_NO_EFFECTS"
+    },
+    {
+      "caseId": "FDP-D19-V04",
+      "channel": "DINE_IN",
+      "deliveryDetails": {
+        "recipient": "Synthetic Delivery Recipient 30",
+        "contact": "delivery-30@example.invalid",
+        "address": "30 Synthetic Lane, Local Qualification District"
+      },
+      "expected": "REJECT_PRESENT_INAPPLICABLE_OBJECT_NO_EFFECTS"
+    },
+    {
+      "caseId": "FDP-D19-V05",
+      "channelChange": "DELIVERY_TO_TAKEAWAY",
+      "expectedStagedMetadataPresence": "ABSENT",
+      "pendingOriginalUnchanged": true
+    },
+    {
+      "caseId": "FDP-D19-V06",
+      "channelChange": "DELIVERY_TO_DINE_IN",
+      "expectedStagedMetadataPresence": "ABSENT",
+      "pendingOriginalUnchanged": true
+    }
+  ],
+  "ownCheckMetadataVariants": [
+    {
+      "caseId": "FDP-D20-V01",
+      "condition": "EXACT_MATCHING_REQUIRED_DELIVERY_OBSERVATION",
+      "expected": "USABLE_PRIVATE_OWN_CHECK_UNPAID_BLOCKED_ITEM_QUOTE_ONLY"
+    },
+    {
+      "caseId": "FDP-D20-V02",
+      "condition": "DELIVERY_OBSERVATION_ABSENT",
+      "expected": "UNAVAILABLE_NOT_USABLE_NO_FALLBACK"
+    },
+    {
+      "caseId": "FDP-D20-V03",
+      "condition": "MALFORMED_DETAILS",
+      "expected": "UNAVAILABLE_NOT_USABLE_NO_FALLBACK"
+    },
+    {
+      "caseId": "FDP-D20-V04",
+      "condition": "FOREIGN_ORDER_ID",
+      "expected": "UNAVAILABLE_NOT_USABLE_NO_FALLBACK"
+    },
+    {
+      "caseId": "FDP-D20-V05",
+      "condition": "DIFFERENT_ORDER_STORAGE_REVISION",
+      "expected": "UNAVAILABLE_NOT_USABLE_NO_FALLBACK"
+    },
+    {
+      "caseId": "FDP-D20-V06",
+      "condition": "DELIVERY_OBSERVATION_ON_NON_DELIVERY_CHECK",
+      "expected": "NOT_A_VALID_NON_DELIVERY_OBSERVATION_NO_PRIVATE_LEAK"
+    },
+    {
+      "caseId": "FDP-D20-V07",
+      "condition": "DENIAL_SESSION_ATTACHMENT_OR_NAVIGATION_CHANGE",
+      "expected": "RETIRE_PRIVATE_OBSERVATION_AND_OLD_CALLBACKS"
+    },
+    {
+      "caseId": "FDP-D20-V08",
+      "condition": "NEW_OWNER_AFTER_ACTUAL_ACCEPTED_HANDOFF",
+      "expected": "FRESH_CURRENT_AUTHORIZED_OWN_CHECK_READ_NOT_INCOMING_PROJECTION_DETAILS"
+    }
+  ],
+  "compatibility": {
+    "source": "DD Durable and current-read contract",
+    "nonDeliveryCanonicalBytes": "Exact existing non-delivery originals/serialized bytes unchanged; newly nullable metadata omitted, not emitted as added null keys",
+    "currentNonDeliveryInputFragment": {},
+    "currentNonDeliveryWrapperHasDeliveryKey": false,
+    "legacyFoodReadAndResultFieldsUnchanged": true,
+    "unsupportedOlderClientMayRefuseDelivery": true,
+    "noRelaxedStrictDecoding": true,
+    "noDiscardedPendingIntent": true,
+    "safeDowngradePromise": false,
+    "roomMigrationImplied": false,
+    "canonicalNonDeliveryDraftPayloads": {
+      "takeaway": {
+        "payload": {
+          "type": "ACTIVITY_PROTECTED",
+          "request": {
+            "orderId": "d3000000-0000-4000-8000-000000000102",
+            "activity": "RESTAURANT",
+            "service": {
+              "channel": "TAKEAWAY",
+              "reference": "PU-SYN-030",
+              "seatNote": ""
+            }
+          }
+        },
+        "canonicalPayloadJson": "{\"type\":\"ACTIVITY_PROTECTED\",\"request\":{\"orderId\":\"d3000000-0000-4000-8000-000000000102\",\"activity\":\"RESTAURANT\",\"service\":{\"channel\":\"TAKEAWAY\",\"reference\":\"PU-SYN-030\",\"seatNote\":\"\"}}}",
+        "deliveryDetailsKeyPresent": false
+      },
+      "dineIn": {
+        "payload": {
+          "type": "ACTIVITY_PROTECTED",
+          "request": {
+            "orderId": "d3000000-0000-4000-8000-000000000103",
+            "activity": "RESTAURANT",
+            "service": {
+              "channel": "DINE_IN",
+              "reference": "TABLE-SYN-030",
+              "seatNote": ""
+            }
+          }
+        },
+        "canonicalPayloadJson": "{\"type\":\"ACTIVITY_PROTECTED\",\"request\":{\"orderId\":\"d3000000-0000-4000-8000-000000000103\",\"activity\":\"RESTAURANT\",\"service\":{\"channel\":\"DINE_IN\",\"reference\":\"TABLE-SYN-030\",\"seatNote\":\"\"}}}",
+        "deliveryDetailsKeyPresent": false
+      }
+    }
+  },
+  "deliveryPrerequisites": {
+    "currentBoundedDraftScope": "Only Draft/Add and private current metadata; assignment required before operational dispatch, not invented on save",
+    "freshOperationalPreparationCollectionInstruction": "Unavailable until actual delivery execution and fulfillment prerequisites are implemented and qualified",
+    "positiveKitchenAloneIsSufficient": false,
+    "itemQuoteEstablishesFinalFeeTaxPaymentOrFulfillment": false,
+    "publicOperationalRefusalCode": "UNBOUND_Q03; do not invent a successful operation or bind it to a kitchen-only diagnosis"
+  },
+  "freezeReadySubset": {
+    "caseIds": [
+      "FDP-D01",
+      "FDP-D02",
+      "FDP-D03",
+      "FDP-D04",
+      "FDP-D06",
+      "FDP-D19",
+      "FDP-D20",
+      "FDP-D21",
+      "FDP-D22"
+    ],
+    "meaning": "Requirements-derived bounded Draft/Add metadata/conditional input/canonical compatibility/privacy/recovery oracles READY_FOR_FREEZE; not frozen or run. Current command and selector canonical bindings explicit. Unstated common result/recovery/evidence/auth and operational schemas remain UNBOUND_Q03; full prepaid/COD unfinished."
+  },
+  "draftCommandBinding": {
+    "source": "DD Existing command and selector binding; harness descriptor, not a new transport envelope",
+    "command": "sales.food.stock",
+    "version": 2,
+    "canonicalPayload": {
+      "type": "ACTIVITY_PROTECTED",
+      "request": {
+        "orderId": "d3000000-0000-4000-8000-000000000100",
+        "activity": "RESTAURANT",
+        "service": {
+          "channel": "DELIVERY",
+          "reference": "DEL-SYN-030",
+          "seatNote": ""
+        },
+        "deliveryDetails": {
+          "recipient": "Synthetic Delivery Recipient 30",
+          "contact": "delivery-30@example.invalid",
+          "address": "30 Synthetic Lane, Local Qualification District"
+        }
+      }
+    },
+    "canonicalPayloadJson": "{\"type\":\"ACTIVITY_PROTECTED\",\"request\":{\"orderId\":\"d3000000-0000-4000-8000-000000000100\",\"activity\":\"RESTAURANT\",\"service\":{\"channel\":\"DELIVERY\",\"reference\":\"DEL-SYN-030\",\"seatNote\":\"\"},\"deliveryDetails\":{\"recipient\":\"Synthetic Delivery Recipient 30\",\"contact\":\"delivery-30@example.invalid\",\"address\":\"30 Synthetic Lane, Local Qualification District\"}}}",
+    "neutralReferenceCanonicalPayload": {
+      "type": "ACTIVITY_PROTECTED",
+      "request": {
+        "orderId": "d3000000-0000-4000-8000-000000000100",
+        "activity": "RESTAURANT",
+        "service": {
+          "channel": "DELIVERY",
+          "reference": "d3000000-0000-4000-8000-000000000100",
+          "seatNote": ""
+        },
+        "deliveryDetails": {
+          "recipient": "Synthetic Delivery Recipient 30",
+          "contact": "delivery-30@example.invalid",
+          "address": "30 Synthetic Lane, Local Qualification District"
+        }
+      }
+    },
+    "neutralReferenceCanonicalPayloadJson": "{\"type\":\"ACTIVITY_PROTECTED\",\"request\":{\"orderId\":\"d3000000-0000-4000-8000-000000000100\",\"activity\":\"RESTAURANT\",\"service\":{\"channel\":\"DELIVERY\",\"reference\":\"d3000000-0000-4000-8000-000000000100\",\"seatNote\":\"\"},\"deliveryDetails\":{\"recipient\":\"Synthetic Delivery Recipient 30\",\"contact\":\"delivery-30@example.invalid\",\"address\":\"30 Synthetic Lane, Local Qualification District\"}}}",
+    "guardedAddCommand": "sales.food.stock",
+    "guardedAddVersion": 2,
+    "guardedAddCanonicalPayloadJson": "{\"type\":\"ACTIVITY_PROTECTED_ADD\",\"request\":{\"orderId\":\"d3000000-0000-4000-8000-000000000100\",\"expectedOrderRevision\":\"20\",\"expectedCatalogRevision\":\"40\",\"portions\":[{\"portionId\":\"d3000000-0000-4000-8000-000000000110\",\"itemId\":\"d3000000-0000-4000-8000-000000000055\",\"recipeId\":\"d3000000-0000-4000-8000-000000000056\",\"expectedRecipeRevision\":\"7\",\"choiceId\":\"d3000000-0000-4000-8000-000000000057\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"d3000000-0000-4000-8000-000000000058\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\"},{\"portionId\":\"d3000000-0000-4000-8000-000000000111\",\"itemId\":\"d3000000-0000-4000-8000-000000000055\",\"recipeId\":\"d3000000-0000-4000-8000-000000000056\",\"expectedRecipeRevision\":\"7\",\"choiceId\":\"d3000000-0000-4000-8000-000000000057\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"d3000000-0000-4000-8000-000000000058\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\"}]}}"
+  }
+}

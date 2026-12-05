@@ -1,0 +1,72 @@
+{
+  "specification": "master-original-data-supplement",
+  "version": "1.0.0",
+  "state": "FROZEN",
+  "frozen_utc": "2026-11-03T20:07:50.224347+00:00",
+  "execution_state": "NOT RUN",
+  "case_ids": [
+    "MOID-01",
+    "MOID-02",
+    "MOID-03",
+    "MOID-04",
+    "MOID-05",
+    "MOID-06",
+    "MOID-07",
+    "MOID-08",
+    "MOID-09",
+    "MOID-10"
+  ],
+  "scope": "DATA only; no whole native acquisition/persistence/custody/close/transport qualification claim.",
+  "files": [
+    {
+      "path": "data-supplement-v1.md",
+      "bytes": 13763,
+      "sha256": "bc56a7a45be68b819dfac6b6f06148b741a27b4a8a163fcc1521b1832f45bf22"
+    },
+    {
+      "path": "data-fixtures-v1.json",
+      "bytes": 19961,
+      "sha256": "9496bae9d122c996bee6d7eda8bb5907485b483d70989c8da0821cb3e44d5146"
+    }
+  ],
+  "requirement_sources": [
+    {
+      "path": "qa/pos/contracts/master-original-data-v1.md",
+      "bytes": 3075,
+      "sha256": "aa213ee329c6edc6e78eea0d6ba79c2bef5c14a630adc6de59878f4c9b6d7681"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "bytes": 1778,
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e"
+    }
+  ],
+  "retained_identity_v1": {
+    "path": "freeze-v1.json",
+    "bytes": 2749,
+    "sha256": "0013b110d2529201e71fde6ce28ee9743830e603a41caab5f45cf1ba03f9ead2"
+  },
+  "dynamic_input_binding": "Actual valid public SDK snapshot/complete original native allocation and first canonical bytes are captured and retained before DATA mutation/comparison execution; no invalid opaque-key positive fixture or implementation-defined expected result.",
+  "unresolved": [
+    "U1 authenticated-v2/QR and Original wire public framing",
+    "U2 complete native allocation/descriptor field schema",
+    "U3 existing lifecycle/capacity/history guard facts",
+    "U4 DEL U+007F exclusion policy"
+  ],
+  "revision_policy": "Keep identity v1 unchanged. Retain this DATA version and all outcomes; clarify gaps through a separately versioned requirements-only rationale before changed assertions execute."
+}

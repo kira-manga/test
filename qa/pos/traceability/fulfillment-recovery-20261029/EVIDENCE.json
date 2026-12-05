@@ -1,0 +1,26 @@
+{
+  "sourceRevision": "5ad392218755d8fc78bc9c1021bf2b55401b1bd8",
+  "freeze": "fulfillment-handover-public-slices-v2",
+  "freezeSha256": "e0745415b3c8154f7d155ad72da3d707dada489fbb994f6b3e062129168bf6c8",
+  "case": "FUL-HPR-010-V2-S01",
+  "verification": "JVM real shared runtime/controller/screen with controlled public replies; continuous consumer state and rendered semantics checkpoints",
+  "tests": 3,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "suites": [
+    {
+      "class": "com.ukkera.pos.app.FulfillmentHandoverRecoveryFrozenV2Test",
+      "methods": [
+        "fulHpr010_accessDeniedUnknown_boundedConsumerAndCheckpoints[jvm]",
+        "fulHpr010_originalApplied_boundedConsumerAndCheckpoints[jvm]",
+        "fulHpr010_originalRejected_boundedConsumerAndCheckpoints[jvm]"
+      ],
+      "sha256": "f7665a53a083d7bb2cdd35524559966bfe1922b9aa397754edf540b5561bd2a2"
+    }
+  ],
+  "sourceConfigurationSha256": "8d30cbab37ec31e2fe908f936cc09ea82e4ec63cd87926a92dfb319c6a744dbb",
+  "sourceUnchanged": true,
+  "freezeUnchanged": true,
+  "scopeLimit": "Supported method-level observations pass; no exhaustive transient rendered-frame, real master authority, production gateway eligibility, persistence, admitted RPC, native execution, original-actor/storage body or whole-case/feature pass."
+}

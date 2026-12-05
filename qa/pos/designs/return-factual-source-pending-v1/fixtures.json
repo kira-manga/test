@@ -1,0 +1,783 @@
+{
+  "designId": "return-factual-source-pending-v1",
+  "fixtureVersion": "1",
+  "executionStatus": "NOT RUN",
+  "syntheticOnly": true,
+  "fixtureInterpretation": "Documentary values and producer recipes. No fixture supplies employee/device/company trust, an authentic signature, a genuine BEFORE witness, permission or positive legal eligibility.",
+  "identifiers": {
+    "organization": "a5300000-0000-4000-8000-000000000001",
+    "company": "a5300000-0000-4000-8000-000000000002",
+    "branch": "a5300000-0000-4000-8000-000000000003",
+    "otherBranch": "a5300000-0000-4000-8000-000000000004",
+    "otherCompany": "a5300000-0000-4000-8000-000000000005",
+    "collector": "a5300000-0000-4000-8000-000000000010",
+    "otherActor": "a5300000-0000-4000-8000-000000000011",
+    "sale": "a5300000-0000-4000-8000-000000000101",
+    "absentSale": "a5300000-0000-4000-8000-000000000102",
+    "portionA": "a5300000-0000-4000-8000-000000000201",
+    "portionB": "a5300000-0000-4000-8000-000000000202",
+    "unknownPortion": "a5300000-0000-4000-8000-000000000203",
+    "receiptOperationA": "a5300000-0000-4000-8000-000000000301",
+    "receiptOperationB": "a5300000-0000-4000-8000-000000000302",
+    "qualifyOperation": "a5300000-0000-4000-8000-000000000401",
+    "rightsOperationA": "a5300000-0000-4000-8000-000000000402",
+    "rightsOperationB": "a5300000-0000-4000-8000-000000000403",
+    "promisePolicy": "a5300000-0000-4000-8000-000000000500",
+    "rightsPolicy": "a5300000-0000-4000-8000-000000000510",
+    "publicationA": "a5300000-0000-4000-8000-000000000511",
+    "publicationB": "a5300000-0000-4000-8000-000000000512",
+    "case": "c1530000-0000-4000-8000-000000000001"
+  },
+  "F-PROMISE": {
+    "prefixUtf8Text": "ukkera.retail-return-promise/v1",
+    "prefixTerminatorHex": "0a",
+    "digestAlgorithm": "SHA-256",
+    "goldens": [
+      {
+        "id": "literal_only",
+        "promise": {
+          "policyId": "a5300000-0000-4000-8000-000000000500",
+          "policyRevision": "5",
+          "categoryCode": "CLOTHING",
+          "englishTerms": "Change of mind within 30 days.",
+          "arabicTerms": "تغيير الرأي خلال ٣٠ يوماً."
+        },
+        "canonicalPromiseJson": "{\"policyId\":\"a5300000-0000-4000-8000-000000000500\",\"policyRevision\":\"5\",\"categoryCode\":\"CLOTHING\",\"englishTerms\":\"Change of mind within 30 days.\",\"arabicTerms\":\"تغيير الرأي خلال ٣٠ يوماً.\"}",
+        "expectedPromiseDigest": "c65f39d1c4634644dd9f669696a708523c87891ca2d7046ea652a9146b505655",
+        "canonicalDescriptorJson": "{\"policyId\":\"a5300000-0000-4000-8000-000000000500\",\"policyRevision\":\"5\",\"categoryCode\":\"CLOTHING\",\"promiseDigest\":\"c65f39d1c4634644dd9f669696a708523c87891ca2d7046ea652a9146b505655\"}",
+        "nativeTrustEstablished": false
+      },
+      {
+        "id": "extended",
+        "promise": {
+          "policyId": "a5300000-0000-4000-8000-000000000500",
+          "policyRevision": "5",
+          "categoryCode": "CLOTHING",
+          "englishTerms": "Change of mind within 30 days.",
+          "arabicTerms": "تغيير الرأي خلال ٣٠ يوماً.",
+          "changeOfMindReceiptWindowDays": 30,
+          "defectiveReceiptWindowDays": 30,
+          "defectiveResolutionDays": 7
+        },
+        "canonicalPromiseJson": "{\"policyId\":\"a5300000-0000-4000-8000-000000000500\",\"policyRevision\":\"5\",\"categoryCode\":\"CLOTHING\",\"englishTerms\":\"Change of mind within 30 days.\",\"arabicTerms\":\"تغيير الرأي خلال ٣٠ يوماً.\",\"changeOfMindReceiptWindowDays\":30,\"defectiveReceiptWindowDays\":30,\"defectiveResolutionDays\":7}",
+        "expectedPromiseDigest": "c7aabc0978890c9ec4cc7bf9ea2bb0061c98afe57bf3a95c2acfa4d43040e0e8",
+        "canonicalDescriptorJson": "{\"policyId\":\"a5300000-0000-4000-8000-000000000500\",\"policyRevision\":\"5\",\"categoryCode\":\"CLOTHING\",\"promiseDigest\":\"c7aabc0978890c9ec4cc7bf9ea2bb0061c98afe57bf3a95c2acfa4d43040e0e8\",\"changeOfMindReceiptWindowDays\":30,\"defectiveReceiptWindowDays\":30,\"defectiveResolutionDays\":7}",
+        "nativeTrustEstablished": false
+      }
+    ],
+    "validDayVectors": [
+      {
+        "changeOfMindReceiptWindowDays": 14
+      },
+      {
+        "changeOfMindReceiptWindowDays": 2147483647
+      },
+      {
+        "defectiveReceiptWindowDays": 30,
+        "defectiveResolutionDays": 1
+      },
+      {
+        "defectiveReceiptWindowDays": 2147483647,
+        "defectiveResolutionDays": 7
+      }
+    ],
+    "invalidDayVectors": [
+      {
+        "changeOfMindReceiptWindowDays": 13
+      },
+      {
+        "changeOfMindReceiptWindowDays": 2147483648
+      },
+      {
+        "defectiveReceiptWindowDays": 29,
+        "defectiveResolutionDays": 7
+      },
+      {
+        "defectiveReceiptWindowDays": 30
+      },
+      {
+        "defectiveResolutionDays": 7
+      },
+      {
+        "defectiveReceiptWindowDays": 30,
+        "defectiveResolutionDays": 0
+      },
+      {
+        "defectiveReceiptWindowDays": 30,
+        "defectiveResolutionDays": 8
+      }
+    ],
+    "mismatchVariants": [
+      "different policy ID",
+      "policy revision 6 instead of original 5",
+      "different category",
+      "descriptor day 14 instead of original 30",
+      "different bound original bytes",
+      "correct digest syntax without genuine original capture"
+    ]
+  },
+  "F-QUALIFY-WIRE": {
+    "omittedJson": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":\"11\"}",
+    "decodedOmittedEntitlementRevision": null,
+    "suppliedSevenJson": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":\"11\",\"expectedEntitlementRevision\":\"7\"}",
+    "suppliedZeroJson": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":\"11\",\"expectedEntitlementRevision\":\"0\"}",
+    "suppliedMaximumJson": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":\"11\",\"expectedEntitlementRevision\":\"9223372036854775807\"}",
+    "invalidBodies": [
+      {
+        "id": "explicit_null",
+        "json": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":\"11\",\"expectedEntitlementRevision\":null}"
+      },
+      {
+        "id": "numeric_case_revision",
+        "json": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":11}"
+      },
+      {
+        "id": "numeric_entitlement_revision",
+        "json": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":\"11\",\"expectedEntitlementRevision\":7}"
+      },
+      {
+        "id": "leading_zero",
+        "json": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":\"11\",\"expectedEntitlementRevision\":\"07\"}"
+      },
+      {
+        "id": "negative",
+        "json": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":\"11\",\"expectedEntitlementRevision\":\"-1\"}"
+      },
+      {
+        "id": "plus",
+        "json": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":\"11\",\"expectedEntitlementRevision\":\"+7\"}"
+      },
+      {
+        "id": "exponent",
+        "json": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":\"11\",\"expectedEntitlementRevision\":\"7e0\"}"
+      },
+      {
+        "id": "fraction",
+        "json": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":\"11\",\"expectedEntitlementRevision\":\"7.0\"}"
+      },
+      {
+        "id": "empty",
+        "json": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":\"11\",\"expectedEntitlementRevision\":\"\"}"
+      },
+      {
+        "id": "overflow",
+        "json": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":\"11\",\"expectedEntitlementRevision\":\"9223372036854775808\"}"
+      },
+      {
+        "id": "unknown_field",
+        "json": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":\"11\",\"trusted\":true}"
+      },
+      {
+        "id": "duplicate_case_revision",
+        "json": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":\"11\",\"expectedCaseRevision\":\"11\"}"
+      },
+      {
+        "id": "alternate_order",
+        "json": "{\"type\":\"QUALIFY\",\"expectedCaseRevision\":\"11\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\"}"
+      },
+      {
+        "id": "whitespace",
+        "json": "{\"type\": \"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":\"11\"}"
+      },
+      {
+        "id": "wrong_revision_type",
+        "json": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":false}"
+      }
+    ],
+    "bodyScope": "Existing QUALIFY normalized body only; no invented transport envelope, case setup or result schema."
+  },
+  "F-SALE": {
+    "recipe": "Use genuine signed-catalog/quote/retail collection and Finalize producers in the isolated provisioned selling branch. Record the original captured promise and durable provenance; do not insert authoritative rows.",
+    "saleId": "a5300000-0000-4000-8000-000000000101",
+    "categoryCode": "CLOTHING",
+    "currency": "EGP",
+    "orderCreatedAt": "2026-10-01T12:00:00Z",
+    "paidFinalizeAt": "2026-10-20T11:30:00Z",
+    "collectorId": "a5300000-0000-4000-8000-000000000010",
+    "capturedPromiseGolden": "extended",
+    "portions": [
+      {
+        "portionId": "a5300000-0000-4000-8000-000000000201",
+        "baseUnit": "EA",
+        "precision": 0,
+        "originalSoldQuantity": "1",
+        "originalPaidAllocationMinor": "5000"
+      },
+      {
+        "portionId": "a5300000-0000-4000-8000-000000000202",
+        "baseUnit": "EA",
+        "precision": 0,
+        "originalSoldQuantity": "1",
+        "originalPaidAllocationMinor": "5000"
+      }
+    ],
+    "originalTotalQuantity": "2",
+    "originalPayableMinor": "10000",
+    "originalTenderAllocationMinor": "10000",
+    "sentinelRecipe": "Synthetic opening 10 EA at 2000 minor each, drawer opening 100000 minor and genuine cash-paid sale 10000 minor consuming 2 EA once. Sentinel arithmetic is for fixture conservation, not a legal price/tax choice.",
+    "afterFinalizeSentinels": {
+      "sellableQuantity": "8",
+      "stockCarryingValueMinor": "16000",
+      "reservedQuantity": "0",
+      "quarantinedQuantity": "0",
+      "salePayableMinor": "10000",
+      "cashCollectedMinor": "10000",
+      "drawerExpectedMinor": "110000",
+      "refundDueMinor": "0",
+      "refundedMinor": "0",
+      "customerSpendableBalanceExists": false,
+      "remainingEntitlementQuantity": "2",
+      "remainingEntitlementMinor": "10000"
+    },
+    "afterSeparateGenuineOnePortionConsumption": {
+      "remainingEntitlementQuantity": "1",
+      "remainingEntitlementMinor": "5000",
+      "originalSoldQuantityStill": "2",
+      "originalPaidAllocationMinorStill": [
+        "5000",
+        "5000"
+      ],
+      "originalTotalMinorStill": "10000"
+    },
+    "laterCurrentCommercialWindowDays": 14,
+    "laterCurrentPromisePolicyRevision": "6",
+    "laterCurrentTotalPriceMinor": "15000",
+    "lateChangeOracle": "Historical source and allocations remain original; current price and period are never substituted. Any independent acceptance effects have a separately captured baseline."
+  },
+  "F-RECEIPT": {
+    "command": "sales.customer-receipt.write",
+    "commandVersion": "1",
+    "readCommand": "sales.customer-receipt.read",
+    "readVersion": "1",
+    "accessPurposeForReturn": "RETURN_LOOKUP",
+    "recordPermission": "CUSTOMER_RECEIPT_RECORD/PERFORM",
+    "documentaryPermission": "RETURN_RECEIPT_LOOKUP/PERFORM",
+    "initialObservedHeadRevision": "0",
+    "initialReadWhenOriginalVerifiedAndHeadProvedAbsent": "NotRecorded(original)",
+    "observations": [
+      {
+        "operationId": "a5300000-0000-4000-8000-000000000301",
+        "request": {
+          "saleId": "a5300000-0000-4000-8000-000000000101",
+          "expectedHeadRevision": "0",
+          "receivedAt": "2026-10-20T12:00:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "a5300000-0000-4000-8000-000000000201",
+              "quantity": "1"
+            }
+          ]
+        },
+        "masterRecordedAt": "2026-10-20T12:00:10Z"
+      },
+      {
+        "operationId": "a5300000-0000-4000-8000-000000000302",
+        "request": {
+          "saleId": "a5300000-0000-4000-8000-000000000101",
+          "expectedHeadRevision": "1",
+          "receivedAt": "2026-10-20T12:00:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "a5300000-0000-4000-8000-000000000202",
+              "quantity": "1"
+            }
+          ]
+        },
+        "masterRecordedAt": "2026-10-20T12:00:20Z"
+      }
+    ],
+    "expectedCompleteHead": {
+      "headRevision": "2",
+      "eventCount": 2,
+      "cumulativeRecordedQuantity": "2",
+      "originalSoldQuantities": [
+        "1",
+        "1"
+      ],
+      "recordedQuantities": [
+        "1",
+        "1"
+      ]
+    },
+    "invalidObservationVectors": [
+      {
+        "id": "before_paid_finalize",
+        "receivedAt": "2026-10-20T11:29:59.999Z"
+      },
+      {
+        "id": "future_to_commit",
+        "receivedAt": "2026-10-20T12:00:10.001Z",
+        "masterRecordedAt": "2026-10-20T12:00:10Z"
+      },
+      {
+        "id": "missing_observed_time",
+        "receivedAt": null
+      },
+      {
+        "id": "device_default_zone",
+        "receiptTimeZoneId": null
+      },
+      {
+        "id": "wrong_unit",
+        "baseUnit": "KG"
+      },
+      {
+        "id": "wrong_precision",
+        "precision": 3
+      },
+      {
+        "id": "fraction_for_whole_unit",
+        "quantity": "1.1"
+      },
+      {
+        "id": "zero",
+        "quantity": "0"
+      },
+      {
+        "id": "negative",
+        "quantity": "-1"
+      },
+      {
+        "id": "excess_original",
+        "quantity": "2"
+      },
+      {
+        "id": "unknown_portion",
+        "portionId": "a5300000-0000-4000-8000-000000000203"
+      },
+      {
+        "id": "duplicate_portion",
+        "portionIds": [
+          "a5300000-0000-4000-8000-000000000201",
+          "a5300000-0000-4000-8000-000000000201"
+        ]
+      },
+      {
+        "id": "cumulative_excess",
+        "alreadyObservedQuantity": "1",
+        "additionalQuantity": "1",
+        "originalSoldQuantity": "1"
+      },
+      {
+        "id": "checked_overflow",
+        "inputDescription": "A positive command value or exact intermediate outside the production quantity scalar range; do not wrap or silently round."
+      }
+    ],
+    "capacityContract": {
+      "requestMinimumDistinctPortions": 1,
+      "requestMaximumDistinctPortions": 32,
+      "maximumOriginalPortions": 256,
+      "maximumObservationEvents": 64,
+      "maximumRequestBytes": 8192,
+      "maximumAggregateBytes": 65536
+    },
+    "rawVectorScope": "Optional source-validation inputs are descriptive, not a claimed canonical full receipt wire golden or a substitute for the genuine Master event producer."
+  },
+  "F-MULTI-DATE": {
+    "recipe": "Record genuine distinct original portion observations at the two pinned dates; preserve exact events and original quantities.",
+    "observations": [
+      {
+        "portionId": "a5300000-0000-4000-8000-000000000201",
+        "quantity": "1",
+        "receivedAt": "2026-10-20T12:00:00Z",
+        "receiptTimeZoneId": "Africa/Cairo"
+      },
+      {
+        "portionId": "a5300000-0000-4000-8000-000000000202",
+        "quantity": "1",
+        "receivedAt": "2026-10-25T12:00:00Z",
+        "receiptTimeZoneId": "Africa/Cairo"
+      }
+    ],
+    "mixedReturnQuantity": "2",
+    "latestDateCannotReplaceBoth": "2026-10-25T12:00:00Z",
+    "applicablePartialDeliveryAllocationApproved": false,
+    "expectedBehavior": "Pending evidence/policy review; no invented common receipt date or positive qualification."
+  },
+  "F-RIGHTS": {
+    "recipe": "Authentic original company owner signs this synthetic documentary definition through the genuine native RETURN_RIGHTS publication ceremony. Activate under the current protected branch Master permission and retain exact signed bytes and original producer. No prebuilt signature or accepting verifier is supplied.",
+    "definition": {
+      "company": {
+        "organizationId": "a5300000-0000-4000-8000-000000000001",
+        "companyId": "a5300000-0000-4000-8000-000000000002"
+      },
+      "publicationId": "a5300000-0000-4000-8000-000000000511",
+      "policyId": "a5300000-0000-4000-8000-000000000510",
+      "revision": "0",
+      "jurisdictionCode": "EG",
+      "legalSourceUri": "https://cpa.gov.eg/ar-EG/اسئلة-متكررة",
+      "legalSourceAccessDate": "2026-10-21",
+      "rules": [
+        {
+          "categoryCode": "CLOTHING",
+          "reason": "CHANGE_OF_MIND",
+          "treatment": "RECEIPT_WINDOW",
+          "receiptWindowDays": 14,
+          "coveredResolutionDays": null,
+          "exceptionBasis": null
+        },
+        {
+          "categoryCode": "CLOTHING",
+          "reason": "DEFECTIVE_OR_DAMAGED",
+          "treatment": "RECEIPT_WINDOW",
+          "receiptWindowDays": 30,
+          "coveredResolutionDays": 7,
+          "exceptionBasis": null
+        },
+        {
+          "categoryCode": "PREPARED_FOOD",
+          "reason": "CHANGE_OF_MIND",
+          "treatment": "CATEGORY_EXCEPTION_REVIEW",
+          "receiptWindowDays": null,
+          "coveredResolutionDays": null,
+          "exceptionBasis": "PERISHABLE_OR_PREPARED_FOOD"
+        },
+        {
+          "categoryCode": "PREPARED_FOOD",
+          "reason": "DEFECTIVE_OR_DAMAGED",
+          "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+          "receiptWindowDays": null,
+          "coveredResolutionDays": null,
+          "exceptionBasis": null
+        },
+        {
+          "categoryCode": "UNCLASSIFIED",
+          "reason": "CHANGE_OF_MIND",
+          "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+          "receiptWindowDays": null,
+          "coveredResolutionDays": null,
+          "exceptionBasis": null
+        }
+      ],
+      "continuingRightsEnglish": "Rights continue under the applicable policy.",
+      "continuingRightsArabic": "تستمر الحقوق وفق السياسة المنطبقة."
+    },
+    "canonicalDefinitionJson": "{\"company\":{\"organizationId\":\"a5300000-0000-4000-8000-000000000001\",\"companyId\":\"a5300000-0000-4000-8000-000000000002\"},\"publicationId\":\"a5300000-0000-4000-8000-000000000511\",\"policyId\":\"a5300000-0000-4000-8000-000000000510\",\"revision\":\"0\",\"jurisdictionCode\":\"EG\",\"legalSourceUri\":\"https://cpa.gov.eg/ar-EG/اسئلة-متكررة\",\"legalSourceAccessDate\":\"2026-10-21\",\"rules\":[{\"categoryCode\":\"CLOTHING\",\"reason\":\"CHANGE_OF_MIND\",\"treatment\":\"RECEIPT_WINDOW\",\"receiptWindowDays\":14,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"CLOTHING\",\"reason\":\"DEFECTIVE_OR_DAMAGED\",\"treatment\":\"RECEIPT_WINDOW\",\"receiptWindowDays\":30,\"coveredResolutionDays\":7,\"exceptionBasis\":null},{\"categoryCode\":\"PREPARED_FOOD\",\"reason\":\"CHANGE_OF_MIND\",\"treatment\":\"CATEGORY_EXCEPTION_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":\"PERISHABLE_OR_PREPARED_FOOD\"},{\"categoryCode\":\"PREPARED_FOOD\",\"reason\":\"DEFECTIVE_OR_DAMAGED\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"UNCLASSIFIED\",\"reason\":\"CHANGE_OF_MIND\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null}],\"continuingRightsEnglish\":\"Rights continue under the applicable policy.\",\"continuingRightsArabic\":\"تستمر الحقوق وفق السياسة المنطبقة.\"}",
+    "activateCommand": "local.return-rights.activate",
+    "readCommand": "local.return-rights.read",
+    "version": "1",
+    "requiredPermission": "CATALOG_ACTIVATE/ADMINISTER",
+    "initialExpectedActiveRevision": "0",
+    "initialCompanyPolicyRevision": "0",
+    "firstExpectedActiveStorageRevision": "1",
+    "materializationStorageGeneration": "1",
+    "replacement": {
+      "publicationId": "a5300000-0000-4000-8000-000000000512",
+      "samePolicyId": "a5300000-0000-4000-8000-000000000510",
+      "companyPolicyRevision": "1",
+      "expectedActiveRevision": "1",
+      "expectedNewActiveRevision": "2"
+    },
+    "publishedReadObligations": [
+      "Exact signed envelope retained as a JSON string",
+      "Exact organization/company/branch scope",
+      "Matching publication/policy/company revision/body digest/signing key tuple",
+      "Original operation/actor/permission-policy revision/recorded time",
+      "Genuine retained activation writes/result/producer",
+      "Historical publication does not have to equal current pointer"
+    ],
+    "absentAndUnavailableActivationValue": null,
+    "negativeOrUnknownNativeTrustExpectedBehavior": "SOURCE_UNAVAILABLE non-durable hold; no activation and no fabricated durable signature refusal",
+    "publishedStatus": "PUBLISHED",
+    "absentStatus": "ABSENT",
+    "unavailableStatus": "SOURCE_UNAVAILABLE",
+    "documentaryAppliedCode": "return.rights.activated_documentary_only",
+    "noTrustFromSyntax": {
+      "publicationDefinitionLimitBytes": 49152,
+      "signedEnvelopeLimitBytes": 49152,
+      "signatureLowercaseHexLength": 128,
+      "bodyDigestLowercaseHexLength": 64,
+      "maximumSourceUriCharacters": 2048,
+      "sourceReferenceNeverFetchedAsTrust": true
+    },
+    "scopeLimit": "Synthetic classifications in a signed documentary definition are not legal truth or genuine application of those rules to a sale."
+  },
+  "F-CASE": {
+    "recipe": "Produce an authorized currently pending bound case through the genuine existing local case workflow. Reach observed case revision 11 through genuine case history. Setup/binding and entitlement witness constructors are not specified by these fixtures.",
+    "caseId": "c1530000-0000-4000-8000-000000000001",
+    "observedCaseRevision": "11",
+    "originalOperationId": "a5300000-0000-4000-8000-000000000401",
+    "absentOriginal": {
+      "boundSaleId": "a5300000-0000-4000-8000-000000000102",
+      "requireMasterProof": "No genuine original receipt and no contradictory original/entitlement claims under the protected transaction. Request omission and optional lookup failure are insufficient.",
+      "expectedAssessment": "ASSESSMENT_PENDING",
+      "expectedState": "PENDING",
+      "expectedReason": "ORIGINAL_RECEIPT_REQUIRED",
+      "expectedReview": "EVIDENCE_OR_POLICY_REVIEW",
+      "expectedEntitlementRevision": null,
+      "observedEntitlementRevision": null,
+      "entitlementBeforeDigest": null,
+      "createEntitlementRowOrWitness": false,
+      "createExpiryOrEligibility": false
+    },
+    "presentOriginal": {
+      "boundSaleId": "a5300000-0000-4000-8000-000000000101",
+      "genuineObservedEntitlementRevision": "7",
+      "omittedExpectedOutcome": "REVISION_CONFLICT",
+      "staleExpectations": [
+        "0",
+        "6"
+      ],
+      "correctExpectation": "7",
+      "missingQualificationAuthorityExpectedReason": "QUALIFICATION_SOURCE_REQUIRED"
+    },
+    "unboundExpectedOutcome": "RECEIPT_BINDING_REQUIRED",
+    "postAssessmentRevisionOracle": "No exact new case revision specified by MR; do not manufacture one. Recover the original result and compare unchanged history on duplicate delivery.",
+    "forbiddenNewBusinessEffects": [
+      "entitlement row for absent original",
+      "entitlement BEFORE witness for absent original",
+      "eligibility",
+      "expiry decision",
+      "accepted return",
+      "entitlement consumption",
+      "stock movement",
+      "valuation change",
+      "cash/tender/payment",
+      "refund",
+      "physical action",
+      "spendable customer balance"
+    ]
+  },
+  "F-TIME": {
+    "startingInstant": "2026-10-20T12:00:00Z",
+    "zoneId": "Africa/Cairo",
+    "orderCreationCannotBeStartingInstant": "2026-10-01T12:00:00Z",
+    "paidFinalizeCannotReplaceReceipt": "2026-10-20T11:30:00Z",
+    "fourteenDays": {
+      "days": 14,
+      "elapsedHours": 336,
+      "elapsedSeconds": 1209600,
+      "expiry": "2026-11-03T12:00:00Z",
+      "boundaryVectors": [
+        {
+          "submittedAt": "2026-11-03T11:59:59.999Z",
+          "withinThisConfiguredWindow": true
+        },
+        {
+          "submittedAt": "2026-11-03T12:00:00Z",
+          "withinThisConfiguredWindow": true
+        },
+        {
+          "submittedAt": "2026-11-03T12:00:00.001Z",
+          "withinThisConfiguredWindow": false
+        }
+      ]
+    },
+    "thirtyDays": {
+      "days": 30,
+      "elapsedHours": 720,
+      "elapsedSeconds": 2592000,
+      "expiry": "2026-11-19T12:00:00Z"
+    },
+    "timelySubmissionLaterProcessing": {
+      "authoritativeSubmittedAt": "2026-11-03T12:00:00Z",
+      "processedAt": "2026-11-04T12:00:00Z",
+      "withinFourteenDayWindow": true
+    },
+    "overflowVector": {
+      "startingInstantDescription": "The latest supported authoritative instant whose addition of a valid positive day duration exceeds the supported instant representation.",
+      "configuredDays": 2147483647,
+      "expectedBehavior": "No wrapped/truncated extended deadline or positive eligibility; explicit checked failure or unresolved result.",
+      "exactInstantScalarNotInvented": true
+    },
+    "timezoneScope": "Compare authoritative UTC instants under the installed supported IANA timezone rules. No Cairo DST transition date/offset or ambiguous-local-time policy is invented here.",
+    "arithmeticOnly": true,
+    "legalEligibilityEstablished": false
+  },
+  "F-REVIEW": {
+    "pendingVariants": [
+      "unknown original category applicability",
+      "no matching protected category/reason rule",
+      "missing authored promise-day fields",
+      "missing genuine qualification authority",
+      "missing or untrusted receipt instant",
+      "missing or unconfirmed IANA timezone",
+      "customer-entered submission/delivery date without authoritative evidence",
+      "unresolved defective-product policy",
+      "unresolved partial-delivery quantity/date attribution",
+      "unsupported jurisdiction",
+      "evidence/policy review treatment"
+    ],
+    "distinctReasons": [
+      "CHANGE_OF_MIND",
+      "WRONG_SUPPLIED_ITEM",
+      "DEFECTIVE_OR_DAMAGED",
+      "MERCHANT_PREPARATION_ERROR",
+      "QUALITY_COMPLAINT",
+      "FAILED_DELIVERY",
+      "UNPERFORMED_SERVICE"
+    ],
+    "changeOfMindExceptionBases": [
+      "PERISHABLE_OR_PREPARED_FOOD",
+      "CORRECTLY_SUPPLIED_CUSTOMER_SPECIFIED_GOODS",
+      "VERIFIED_OPENED_HYGIENE_SENSITIVE_PACKAGING"
+    ],
+    "exceptionCannotSuppress": [
+      "DEFECTIVE_OR_DAMAGED",
+      "WRONG_SUPPLIED_ITEM",
+      "MERCHANT_PREPARATION_ERROR"
+    ],
+    "requiredPreservation": [
+      "original promise and more favorable rights",
+      "exact requested remedy",
+      "immutable source/submission history",
+      "claim and unresolved obligation",
+      "longest applicable evidence retention"
+    ],
+    "noAutomaticAccept": true,
+    "noPositiveEligibility": true,
+    "noInventedExpiryDecision": true
+  },
+  "F-SOURCE-DAMAGE": {
+    "recipe": "Use controlled fault injection against genuine producer-backed synthetic state. Damage fixtures do not manufacture a positive authority/trust proof.",
+    "receiptVariants": [
+      {
+        "id": "verified_original_proved_no_head",
+        "state": "Genuine original; no head/event/contradictory claim",
+        "expectedBehavior": "NotRecorded(original), observed revision 0; no inference that goods were not received"
+      },
+      {
+        "id": "missing_original",
+        "state": "No verified original sale evidence",
+        "expectedBehavior": "Original unavailable, not no-observation on a verified original"
+      },
+      {
+        "id": "partial_original",
+        "state": "Missing original portion or paid Finalize provenance",
+        "expectedBehavior": "Unavailable/failure, not proved absence"
+      },
+      {
+        "id": "corrupt_original",
+        "state": "Original immutable bytes inconsistent",
+        "expectedBehavior": "Unavailable/failure, not proved absence"
+      },
+      {
+        "id": "unsupported_original",
+        "state": "FOOD/service or unsupported original normalization",
+        "expectedBehavior": "Unavailable/unsupported original, no RETAIL observation"
+      },
+      {
+        "id": "orphan_head",
+        "state": "Head without genuine original producer/source",
+        "expectedBehavior": "Unavailable, not revision-0 original"
+      },
+      {
+        "id": "orphan_event",
+        "state": "Event exists but head absent",
+        "expectedBehavior": "Unavailable, not no-observation"
+      },
+      {
+        "id": "missing_event",
+        "state": "Head latest locator refers to an absent event",
+        "expectedBehavior": "Unavailable, not completed receipt"
+      },
+      {
+        "id": "wrong_event_producer",
+        "state": "Stored event locator or operation/actor disagrees with genuine retained producer/result",
+        "expectedBehavior": "Unavailable, no fabricated historical event"
+      },
+      {
+        "id": "aggregate_mismatch",
+        "state": "Head claims cumulative 2 EA but preserved events sum to 1 EA",
+        "expectedBehavior": "Unavailable, no zero/completed fallback"
+      }
+    ],
+    "originalVariants": [
+      "another sale ID",
+      "another original portion ID",
+      "other selling branch",
+      "other company",
+      "wrong original collector/provenance",
+      "promise reference differs from captured original",
+      "entitlement source does not close to original receipt",
+      "corrupt or partial original/entitlement claims"
+    ],
+    "activationVariants": [
+      {
+        "id": "genuine_absence",
+        "state": "No current pointer and no contradictory publication/policy claims",
+        "expectedStatus": "ABSENT"
+      },
+      {
+        "id": "producerless_pointer",
+        "state": "Pointer present without genuine retained activation producer",
+        "expectedStatus": "SOURCE_UNAVAILABLE"
+      },
+      {
+        "id": "partial_materialization",
+        "state": "Missing exact source bytes or producer/writes/result closure",
+        "expectedStatus": "SOURCE_UNAVAILABLE"
+      },
+      {
+        "id": "contradictory_absence",
+        "state": "Pointer missing while authentic claimed activation state exists",
+        "expectedStatus": "SOURCE_UNAVAILABLE"
+      },
+      {
+        "id": "wrong_scope",
+        "state": "Source/reference/activation belongs to another company or branch",
+        "expectedStatus": "SOURCE_UNAVAILABLE"
+      },
+      {
+        "id": "reference_mismatch",
+        "state": "Reference publication/policy/revision/key/digest differs from retained signed envelope",
+        "expectedStatus": "SOURCE_UNAVAILABLE"
+      },
+      {
+        "id": "wrong_domain_or_tampered_bytes",
+        "state": "Native verification does not establish exact RETURN_RIGHTS content trust",
+        "expectedStatus": "SOURCE_UNAVAILABLE"
+      },
+      {
+        "id": "negative_or_unknown_trust",
+        "state": "Boolean negative/unknown native trust without authentically retained negative producer",
+        "expectedStatus": "SOURCE_UNAVAILABLE"
+      }
+    ]
+  },
+  "caseIds": [
+    "RFSP-01",
+    "RFSP-02",
+    "RFSP-03",
+    "RFSP-04",
+    "RFSP-05",
+    "RFSP-06",
+    "RFSP-07",
+    "RFSP-08",
+    "RFSP-09",
+    "RFSP-10",
+    "RFSP-11",
+    "RFSP-12",
+    "RFSP-13",
+    "RFSP-14"
+  ],
+  "constructionGaps": [
+    "G1",
+    "G2",
+    "G3",
+    "G4"
+  ],
+  "networkProfiles": {
+    "N1": "WAN/central unavailable, healthy LAN/Master",
+    "N2": "N1 with no standby",
+    "N3": "Client-Master partition; no alternate writer",
+    "N4": "Duplicate/concurrent/stale/reordered/lost responses",
+    "N5": "Storage/write/commit failure and process restart",
+    "N6": "Coherent or damaged synthetic local restore under authorized recovery",
+    "N7": "Delayed/revoked local policy/permission activation"
+  },
+  "platforms": [
+    "Windows",
+    "macOS",
+    "Android",
+    "iPhone",
+    "iPad"
+  ],
+  "minimumOsVersions": "Not specified by assigned inputs; actual production target qualification required.",
+  "centralExecution": "HELD",
+  "nativeDeviceOwnerAcceptance": "NOT RUN"
+}

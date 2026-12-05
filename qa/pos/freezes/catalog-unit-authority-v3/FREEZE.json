@@ -1,0 +1,34 @@
+{
+  "version": "catalog-unit-authority-v3",
+  "frozenAtUtc": "2026-11-01T06:33:28.463756+00:00",
+  "sourceVersion": "candidate-v3",
+  "status": "FROZEN_EXPECTATIONS_NOT_RUN",
+  "files": {
+    "README.md": {
+      "source": "qa/pos/designs/catalog-unit-authority/README.md",
+      "sha256": "34f776528d04e6ebcf321b2048be157e31bab39565b8f2ef88fc41b6e6a6a18c"
+    },
+    "cases.md": {
+      "source": "qa/pos/designs/catalog-unit-authority/cases.md",
+      "sha256": "843043cb041922b93a5392f5acc6d40e6da23ff4d224c7bd7b08f917cae92526"
+    },
+    "fixtures.json": {
+      "source": "qa/pos/designs/catalog-unit-authority/fixtures.json",
+      "sha256": "fca135a59b47fb100eea3e2f1579a940330d49b46658374c7e1e08cb5d18652e"
+    },
+    "requirements-mapping.md": {
+      "source": "qa/pos/designs/catalog-unit-authority/requirements-mapping.md",
+      "sha256": "6a7132286297af6d9f0a03661b29df2eb3248d96eba8349e6efd04f968b78916"
+    },
+    "outcomes.md": {
+      "source": "qa/pos/designs/catalog-unit-authority/outcomes.md",
+      "sha256": "e19c7c2d3421721d0ff37c7064c50e92ca9b2c22d981bd4ff8b55095d3fcbfdd"
+    },
+    "LOCAL-CATALOG-UNIT-AUTHORITY.md": {
+      "source": "qa/pos/contracts/LOCAL-CATALOG-UNIT-AUTHORITY.md",
+      "sha256": "90834f6f1ca1caf75a1e0f9dfd5925c501a9e16f309f0e79fb5d30638b6d44e3"
+    }
+  },
+  "supersedes": "catalog-unit-authority-v2 canonical Revision grammar only; former freeze remains unchanged NOT_RUN",
+  "limits": "12 whole groups and all native/durable/RPC/restart variants remain NOT_RUN."
+}

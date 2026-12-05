@@ -1,0 +1,15 @@
+{
+  "source_revision": "c09ca7836e49feb70f96e2db7c28c56159dd69e0",
+  "source_files": {
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalSetupClosureController.kt": "1e8a2af981dc5618878d1dec49fbe567ec1a4fb6d1d8e4bdf4dc6c15766efe85",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraRuntime.kt": "d3ee3389bc76b37def1324743b96de08daff4f04ad8ae2aad68bc0def4548637",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalSetupClosureScreen.kt": "3c453b26395bc11ec8ff33357eb28a4e853578dee7d5e99b646cea30157e56bf",
+    "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/independent/setupcheckpointrowsv1/LocalSetupClosureRetainedDraftSupportingTest.kt": "30cc0faa21accf8ff277374aca6592af9c7495631214dbaba5ba14689b2d3edc"
+  },
+  "unchanged_frozen_inputs": {
+    "qa/pos/freezes/session-terminal-cleanup-v1/cases.md": "0518f113ba660b3de29bfa9ffb5145028d00b3506da85d481f50d153ee881d7a",
+    "qa/pos/freezes/session-terminal-cleanup-v1/fixtures.json": "086206862cdcf58d2a42ea2cf7619ba9f0ce3154e2263ead2e51523f93d49768",
+    "qa/pos/freezes/local-setup-retained-row-read-v2/expectation.md": "5b630cb18378cd9971481fc2e7ddf772af3c3543f2d2c3cbce5d716cf4680146"
+  },
+  "limits": "Source binding only. Implementer source inspection/harness wiring, not independent source review or native acceptance."
+}

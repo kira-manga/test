@@ -1,0 +1,426 @@
+{
+  "designId": "return-factual-source-pending-v1",
+  "version": "1",
+  "status": "FROZEN",
+  "frozenOn": "2026-11-02",
+  "executionStatus": "NOT RUN",
+  "scope": "Bounded local factual-source integrity, documentary rights/receipt history and fail-closed or pending return assessment; no entire-feature completion claim.",
+  "sources": [
+    {
+      "id": "OD",
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "bytes": 3210,
+      "sectionsUsed": [
+        "Local scope",
+        "Test-design separation"
+      ]
+    },
+    {
+      "id": "OW",
+      "path": "qa/pos/requirements/OWNER-RETURN-ELAPSED-WINDOWS.md",
+      "sha256": "f082f2adfc519fda0423b590c37a35d31a4a55c61698f9caf2ae9af86d6d897a",
+      "bytes": 2034,
+      "sectionsUsed": [
+        "Rules 1–5",
+        "Required timing/source-history tests"
+      ]
+    },
+    {
+      "id": "DV",
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e",
+      "bytes": 1778,
+      "sectionsUsed": [
+        "Implementation completion and separate deferred runtime verification"
+      ]
+    },
+    {
+      "id": "POL",
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "bytes": 27227,
+      "sectionsUsed": [
+        "§§1–2: current permissions and bounded historical lookup",
+        "§4: original 50/50 promotion allocation",
+        "§5: returns, evidence and continuing rights",
+        "§7: EGP/Africa-Cairo confirmation",
+        "§9: CPA URI and 21 October 2026 access date"
+      ]
+    },
+    {
+      "id": "OPS",
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "bytes": 47570,
+      "sectionsUsed": [
+        "§5: independent fulfillment/settlement states",
+        "§8.1: original proof, entitlement, inspection and receiptless boundary",
+        "§8.3: same-selling-branch boundary",
+        "§10: exact monetary snapshots"
+      ]
+    },
+    {
+      "id": "BP",
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "bytes": 74709,
+      "sectionsUsed": [
+        "§§1–3: authority, scalars, scope and immutable sources",
+        "§§4.3–4.4: policy/portion/fulfillment identity",
+        "§4.6: sales and return entitlement",
+        "§§5.2–5.4: transactions, result recovery and fail-closed errors",
+        "§8: complete coherent local recovery",
+        "§10: original formats and operation compatibility"
+      ]
+    },
+    {
+      "id": "AC",
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "bytes": 28478,
+      "sectionsUsed": [
+        "RET-01/02/09/10/11/12/13",
+        "REL-03/04/08/09",
+        "CFG-05/06"
+      ]
+    },
+    {
+      "id": "Q",
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "bytes": 52836,
+      "sectionsUsed": [
+        "§§2–7: independent invariants, layers, failure profiles and storage gates",
+        "§§9–10: security and recovery gates",
+        "§14: unspecified minimum OS and required platform scope",
+        "§16: unexecuted status and evidence limits"
+      ]
+    },
+    {
+      "id": "TR",
+      "path": "qa/pos/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "bytes": 88119,
+      "sectionsUsed": [
+        "Original RET-01/02/09/10/11/12/13 and CFG-05/06 rows; no status edits"
+      ]
+    },
+    {
+      "id": "PROM",
+      "path": "qa/pos/contracts/LOCAL-RETAIL-RETURN-PROMISE.md",
+      "sha256": "ac0f983cf9820a957ad7ac9c5d828c5c03be9327899b02f3a0ed6696ce5ef634",
+      "bytes": 2563,
+      "sectionsUsed": [
+        "Ordered literal-only and extended model members",
+        "Independent canonical JSON/SHA-256 boundary",
+        "Explicit exclusion of genuine original/native acceptance proof"
+      ]
+    },
+    {
+      "id": "REC",
+      "path": "qa/pos/contracts/LOCAL-RETAIL-CUSTOMER-RECEIPT.md",
+      "sha256": "375e33e61ede73973db8ce0e252969723683d2c84da9ad3977f3e872391ac1f4",
+      "bytes": 9143,
+      "sectionsUsed": [
+        "Public write contract",
+        "Success, failure and recovery",
+        "Protected read contract",
+        "Shared workflow and required source-history verification"
+      ]
+    },
+    {
+      "id": "PUB",
+      "path": "qa/pos/contracts/LOCAL-RETURN-RIGHTS-PUBLICATION.md",
+      "sha256": "1ef96076023a170556abce43daae78957e7690cb453406107a47ae22bd151b1c",
+      "bytes": 9504,
+      "sectionsUsed": [
+        "Published definition and reason/treatment bounds",
+        "Version-one documentary reference/wire boundary",
+        "Authority, activation and retained source closure"
+      ]
+    },
+    {
+      "id": "ACT",
+      "path": "qa/pos/contracts/LOCAL-RETURN-RIGHTS-ACTIVATION.md",
+      "sha256": "8d4d4cd76e46436f300ccb4b1de9d7b3c09c481d6dcf023342f366939eb33127",
+      "bytes": 7673,
+      "sectionsUsed": [
+        "Public commands and reads",
+        "Atomic persistence and recovery",
+        "Explicit unknown/negative-trust hold",
+        "Read status/reference fields and acceptance obligations"
+      ]
+    },
+    {
+      "id": "MR",
+      "path": "qa/pos/contracts/LOCAL-RETURN-MISSING-RECEIPT-ASSESSMENT-v3.md",
+      "sha256": "cd2b50d3d952a9b866e8fb4638b9a0292e54c1882e2826f632a0b4ecfc24751d",
+      "bytes": 5973,
+      "sectionsUsed": [
+        "Request and compatibility",
+        "Authoritative absent/present/corrupt outcomes",
+        "Shared workflow and genuine history closure"
+      ]
+    }
+  ],
+  "frozenArtifacts": [
+    {
+      "path": "README.md",
+      "sha256": "4df620047555150380cef7bbebb66db943a71e5dc931e9d0a412d9589b881224",
+      "bytes": 7232
+    },
+    {
+      "path": "cases.md",
+      "sha256": "8d2aed66c171cb659c8fbdf9ce9aec11d76bce930825462fe687fbd994048dc0",
+      "bytes": 20484
+    },
+    {
+      "path": "fixtures.json",
+      "sha256": "16b44c4a5c000fe3a8fcc57fad64d9b859c9224dc7849ef3b5e33a41505fceb1",
+      "bytes": 32945
+    }
+  ],
+  "selfHashRule": "The manifest does not contain a recursive hash of itself. Its complete content identity may be recorded with execution evidence without changing this frozen file.",
+  "caseSources": {
+    "RFSP-01": [
+      "PROM",
+      "BP",
+      "POL",
+      "AC",
+      "TR"
+    ],
+    "RFSP-02": [
+      "MR",
+      "BP"
+    ],
+    "RFSP-03": [
+      "REC",
+      "BP",
+      "POL",
+      "AC",
+      "TR"
+    ],
+    "RFSP-04": [
+      "REC",
+      "MR",
+      "ACT",
+      "OPS",
+      "Q"
+    ],
+    "RFSP-05": [
+      "REC",
+      "OW",
+      "BP",
+      "AC",
+      "TR"
+    ],
+    "RFSP-06": [
+      "PROM",
+      "REC",
+      "POL",
+      "OPS",
+      "BP",
+      "AC",
+      "TR"
+    ],
+    "RFSP-07": [
+      "PUB",
+      "ACT",
+      "BP",
+      "AC",
+      "TR"
+    ],
+    "RFSP-08": [
+      "MR",
+      "POL",
+      "OPS",
+      "AC",
+      "TR",
+      "Q"
+    ],
+    "RFSP-09": [
+      "MR",
+      "BP",
+      "Q"
+    ],
+    "RFSP-10": [
+      "OW",
+      "PUB",
+      "ACT",
+      "REC",
+      "PROM",
+      "POL",
+      "AC",
+      "TR"
+    ],
+    "RFSP-11": [
+      "OW",
+      "REC",
+      "POL",
+      "BP",
+      "AC",
+      "TR"
+    ],
+    "RFSP-12": [
+      "REC",
+      "ACT",
+      "MR",
+      "BP",
+      "AC",
+      "Q"
+    ],
+    "RFSP-13": [
+      "REC",
+      "ACT",
+      "MR",
+      "BP",
+      "POL",
+      "AC",
+      "TR",
+      "Q"
+    ],
+    "RFSP-14": [
+      "ACT",
+      "REC",
+      "MR",
+      "BP",
+      "OPS",
+      "AC",
+      "Q"
+    ]
+  },
+  "requirementMapping": {
+    "RET-01": [
+      "RFSP-03",
+      "RFSP-06",
+      "RFSP-07"
+    ],
+    "RET-02": [
+      "RFSP-06",
+      "RFSP-13"
+    ],
+    "RET-09": [
+      "RFSP-01",
+      "RFSP-03",
+      "RFSP-06",
+      "RFSP-07"
+    ],
+    "RET-10": [
+      "RFSP-08",
+      "RFSP-10",
+      "RFSP-13"
+    ],
+    "RET-11": [
+      "RFSP-03",
+      "RFSP-05",
+      "RFSP-08",
+      "RFSP-10",
+      "RFSP-11"
+    ],
+    "RET-12": [
+      "RFSP-10"
+    ],
+    "RET-13": [
+      "RFSP-01",
+      "RFSP-03",
+      "RFSP-05",
+      "RFSP-06",
+      "RFSP-07",
+      "RFSP-10"
+    ],
+    "REL-03": [
+      "RFSP-12"
+    ],
+    "REL-04": [
+      "RFSP-12",
+      "RFSP-14"
+    ],
+    "REL-08": [
+      "RFSP-12",
+      "RFSP-14"
+    ],
+    "REL-09": [
+      "RFSP-14"
+    ],
+    "CFG-05": [
+      "RFSP-07",
+      "RFSP-13"
+    ],
+    "CFG-06": [
+      "RFSP-07",
+      "RFSP-13"
+    ],
+    "Q-DB-02": [
+      "RFSP-04",
+      "RFSP-14"
+    ],
+    "Q-DB-03": [
+      "RFSP-08",
+      "RFSP-09",
+      "RFSP-12",
+      "RFSP-14"
+    ],
+    "Q-DB-04": [
+      "RFSP-14"
+    ],
+    "Q-DB-06": [
+      "RFSP-04"
+    ],
+    "Q-DB-09": [
+      "RFSP-14"
+    ],
+    "Q-DB-10": [
+      "RFSP-14"
+    ],
+    "Q-RES-01": [
+      "RFSP-09"
+    ],
+    "Q-RES-02": [
+      "RFSP-12"
+    ],
+    "Q-RES-08": [
+      "RFSP-14"
+    ],
+    "Q-RES-09": [
+      "RFSP-14"
+    ],
+    "Q-RES-10": [
+      "RFSP-14"
+    ],
+    "Q-SEC-01": [
+      "RFSP-13"
+    ],
+    "Q-SEC-04": [
+      "RFSP-13"
+    ],
+    "Q-SEC-06": [
+      "RFSP-13"
+    ],
+    "Q-SEC-09": [
+      "RFSP-13"
+    ]
+  },
+  "mappingLimit": "Mappings identify partial source/pending coverage of the original scenario or gate, not complete scenario execution or PASS.",
+  "bindableLayers": {
+    "L0_L1_value": "Exact original promise/descriptor JSON and SHA-256, QUALIFY body encoding, independent quantity/money/time fixture values.",
+    "L1_sourceValidation": "Conditional original/portion/promise/receipt/policy/history relationships and refusal to promote incomplete facts; no synthetic native trust claim.",
+    "L2_L3_documentary": "Named receipt/rights commands and reads on genuine production Master/native/SQLite/protected-adapter/admitted-RPC paths after genuine producer setup.",
+    "L2_L3_assessment": "Public QUALIFY body/outcomes; genuine existing case/binding and original entitlement prerequisites require production construction (G2).",
+    "positiveQualification": "No assigned complete public constructor/result; documentary completeness does not grant eligibility (G3)."
+  },
+  "constructionGaps": {
+    "G1": "Complete genuine signed-SKU/quote/paid-Finalize original promise capture constructors are not supplied by the model contract.",
+    "G2": "Existing pending-case/binding and entitlement/witness construction plus post-assessment result/revision shape are not fully specified.",
+    "G3": "Positive transaction-backed qualification source and its public constructor/result are not assigned.",
+    "G4": "Authentic durable negative-trust proof is explicitly outstanding; preserve non-durable unknown/negative trust hold."
+  },
+  "verificationLimits": [
+    "No application or central execution",
+    "No native signature or genuine history established by these synthetic goldens",
+    "No universal legal classification or defective/partial-delivery policy inference",
+    "No minimum OS/architecture/device-model assumption",
+    "Deferred runtime and owner acceptance remain unexecuted",
+    "Freeze hashes are content identities, not business trust proofs"
+  ]
+}

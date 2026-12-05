@@ -1,0 +1,251 @@
+{
+  "suite_id": "POS-LAN-MASTER-CLIENT",
+  "design_version": "1.0.0",
+  "frozen_utc": "2026-11-15T03:18:43.872808+00:00",
+  "status": "FROZEN_NOT_EXECUTED",
+  "case_count": 68,
+  "expectation_authority": "Assigned original requirements, owner directives and behavior-only public contracts; original semantics preserved.",
+  "artifacts": [
+    {
+      "path": "README.md",
+      "bytes": 12030,
+      "sha256": "df8298c28fb4d79164401f19cf2818ea7c14aff2720ed5ee3de12c666f343855"
+    },
+    {
+      "path": "cases.json",
+      "bytes": 125910,
+      "sha256": "8686cc95967eb67d3ebf612127046b9d124aeda25a209846c58f469100b70491"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 17709,
+      "sha256": "929f9da823f06b1e6af1c546e10218800b13a20bde7efacb90ed55265cda396c"
+    },
+    {
+      "path": "contract-questions.md",
+      "bytes": 8000,
+      "sha256": "f944dd08040e8b2396f82c9c3268d30925cc58d614d1ae3e0f0adff552e8d0eb"
+    },
+    {
+      "path": "manual-plan.md",
+      "bytes": 9638,
+      "sha256": "d07ed471a9aeddd32b28eb7e50f789d2d231fe57fe6bd11bbef5b4c68962756d"
+    }
+  ],
+  "allowed_input_identities": [
+    {
+      "path": "qa/pos/AGENTS.md",
+      "bytes": 2512,
+      "sha256": "3f7f4be4a9016b273c4c0325f5b8a40dda0f3334851124ed357b39bc1faa5f37"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-AUTHENTICATION-STORAGE-BEHAVIOR-v1.md",
+      "bytes": 6429,
+      "sha256": "73a537145fe6227909a986578ecedaafcb066e307d09bc53793959fbcccd519b"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-FRESH-DEVICE-PAIRING-WORKFLOW.md",
+      "bytes": 11216,
+      "sha256": "f9e5b8c02f2e83dc1bc2fcab4d9b997d8bba0e6ba638d190b7d0306d484d7b56"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-NATIVE-SDK-ASSOCIATION.md",
+      "bytes": 6915,
+      "sha256": "25e8284ddcdf025594935d37b94003b5216946f49291ebec7ecca8773916e4f5"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-ORIGINAL-DEVICE-ADMISSION.md",
+      "bytes": 5155,
+      "sha256": "8538d27fa3b3a32a455dc1793eaf557e02c885243af831118ef221177933d48d"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-READ-PUBLIC-BEHAVIOR-v1.1.change.json",
+      "bytes": 508,
+      "sha256": "396274e2076b50e881cf7502bbe95ddd71d419f221027c75e2ed3201a6a65efa"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-READ-PUBLIC-BEHAVIOR-v1.1.md",
+      "bytes": 2758,
+      "sha256": "1f049864ff8e5e32530288f51a67f812b5944d511af72a944b4924ca04e088ae"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-RETAINED-DEVICE-ADMISSION-WORKFLOW.md",
+      "bytes": 2890,
+      "sha256": "96ac2d6004b92bb95f5b0f625cad3f5481b9878ffd891f4fb8888db0d2e92516"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-RPC-IDENTITY-v1.md",
+      "bytes": 2980,
+      "sha256": "2bc86e9eb1d21080dd91f02f42733283ed17371e3658d19b8e8b08139822f228"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-RPC-PHYSICAL-SESSION.md",
+      "bytes": 2934,
+      "sha256": "eabe9ecddeeda93ddf90e74e140807d736de226dec19ee64ca6bfd70dd98ede5"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-SESSION-RENEWAL-IDENTITY-v1.md",
+      "bytes": 2107,
+      "sha256": "1e1b8e9f47f26a96d96fd2c563f064f3fcb20cea03df0d973fc2b7b3585a2a32"
+    },
+    {
+      "path": "qa/pos/contracts/client-original-publication-v1.md",
+      "bytes": 2037,
+      "sha256": "814fb7ff8cb1823a181eb6f48d609597b3abde1320ed65186130be8977d325a1"
+    },
+    {
+      "path": "qa/pos/contracts/client-selected-master-trust-v1.md",
+      "bytes": 3714,
+      "sha256": "657a97d0c2b8f3c15da3920b01f12551c1c5fc1d1fab44b3fa0537425aa3f7ae"
+    },
+    {
+      "path": "qa/pos/contracts/lan-master-client-synchronization-v1.md",
+      "bytes": 5294,
+      "sha256": "9eb0352075513504fdc413e19e7eddc3608bee0c74353abaf08527e8222c1b77"
+    },
+    {
+      "path": "qa/pos/contracts/lan-master-discovery-v1.md",
+      "bytes": 1909,
+      "sha256": "b76af6b188b4d502bac3c38978f218adb625d46d3e4ce39d9eacfb54deef6ca2"
+    },
+    {
+      "path": "qa/pos/contracts/local-application-authentication-attachment-v1.md",
+      "bytes": 4456,
+      "sha256": "e699b12bccf890509d8dd205c16e0d87045d74be1fe8571d34c3c01ed4795d72"
+    },
+    {
+      "path": "qa/pos/contracts/local-application-lan-attachment.md",
+      "bytes": 2576,
+      "sha256": "34dd7c8d4d59f7e37f9873d5f41674178b6641f3a212237c858e19c035a67bac"
+    },
+    {
+      "path": "qa/pos/contracts/local-food-check-rpc-workflow.md",
+      "bytes": 5178,
+      "sha256": "5c227d02357817573db61a4baea254b3ebe843e4b806e33c4f59ddb8b683b0f2"
+    },
+    {
+      "path": "qa/pos/contracts/local-kitchen-rpc-workflow.md",
+      "bytes": 5475,
+      "sha256": "64b04481173688314b120a4ebebf693ff0c73d620f887f021466cabf1cf3c33c"
+    },
+    {
+      "path": "qa/pos/contracts/local-retail-order-rpc-workflow.md",
+      "bytes": 4736,
+      "sha256": "c2e6ff007ad10b58dc917a1365a6f80259ee1f666d83e9ba701833610901bafc"
+    },
+    {
+      "path": "qa/pos/contracts/local-rpc-authentication-current-v2.md",
+      "bytes": 3534,
+      "sha256": "6d8d4a5dd364a86f4ce6b6e03a29e9c331ebc710ec8f3e8ab2a27f0fd41dac90"
+    },
+    {
+      "path": "qa/pos/contracts/local-rpc-authentication-exchange-v1.md",
+      "bytes": 3418,
+      "sha256": "2b4f5b84eadbce3612fae8ba957b7b3f5d1714aa2de31d39c4516b679865ea72"
+    },
+    {
+      "path": "qa/pos/contracts/local-rpc-current-identity-v1.md",
+      "bytes": 2047,
+      "sha256": "a87010dc5db9de6aed2b1cbe3cbfb95bdc0ce439231fb17ccb92efbec39107d4"
+    },
+    {
+      "path": "qa/pos/contracts/local-stock-transfer-rpc-workflow.md",
+      "bytes": 4549,
+      "sha256": "1aee50153312a9e89ed497645b9851366ee592265358a012859dd92e97492189"
+    },
+    {
+      "path": "qa/pos/contracts/master-bound-device-pairing-v1.md",
+      "bytes": 3885,
+      "sha256": "163de13af0478ba9853e8f1a01f0e6c32c1ee7e716e2209dc19b92eecb9a9966"
+    },
+    {
+      "path": "qa/pos/contracts/master-original-data-v1.md",
+      "bytes": 3075,
+      "sha256": "aa213ee329c6edc6e78eea0d6ba79c2bef5c14a630adc6de59878f4c9b6d7681"
+    },
+    {
+      "path": "qa/pos/contracts/master-rpc-host-handoff-v1.md",
+      "bytes": 2611,
+      "sha256": "097b61b7b95166c5ce83df6d54d943ee0d84f002e3ed1313716af1e0a22a1570"
+    },
+    {
+      "path": "qa/pos/contracts/master-rpc-peer-association-v1.md",
+      "bytes": 2629,
+      "sha256": "49ec81a8f8c4dc6957c90611ca53cb933f954abd3bbc0fb57dc1ec64dcb7d9df"
+    },
+    {
+      "path": "qa/pos/contracts/setup-acknowledgements-support-v1.md",
+      "bytes": 4514,
+      "sha256": "452e5799bbdec142e7b7b4224599f8f40e730f08b1862a9df8ab4ca7e6f99b2a"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "bytes": 1778,
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-LAN-MASTER-CLIENT.md",
+      "bytes": 3797,
+      "sha256": "809c950fe78cad457b49a5805d2a6c8fcc995a39ce2bba78d2403863e7e82154"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_AGENT_TASKS.md",
+      "bytes": 37013,
+      "sha256": "3d8455880262eb0653e87c5e46872336f9ac637b52691c52868e0d30ab9cc57c"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "bytes": 47570,
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "bytes": 87355,
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    }
+  ],
+  "design_only_checks": {
+    "result": "PASS",
+    "scope": [
+      "JSON parsing and required case fields",
+      "68 unique stable IDs and acyclic dependency references",
+      "Fixture and question references",
+      "Unexecuted result fields",
+      "Local document links",
+      "Independent exact arithmetic for retail/tax/weighted/recipe/transfer/return/24h/P1/P2 fixtures"
+    ],
+    "application_code_executed": false,
+    "production_test_results": null
+  },
+  "tested_source_revision": null,
+  "execution_results": null,
+  "independent_review": null,
+  "owner_acceptance": null,
+  "execution_rule": "Freeze concrete public selector/fixture/actual-original mappings before execution. Executor may wire production paths without editing assertions. Corrections are separately versioned and preserve this version/results.",
+  "isolation_evidence": "Allowed reads and actual procedural/shared-workspace isolation are recorded in private outside-worktree provenance, not public coordination records."
+}

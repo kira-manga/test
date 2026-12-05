@@ -1,0 +1,18 @@
+{
+  "version": "native-cold-workspace-stream-supporting-v1.0.1",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "provenance": "SELF_AUTHORED_BINDING_TO_FROZEN_STREAM_NOT_INDEPENDENT_REVIEW",
+  "issue": "https://github.com/ukkera/kmp-apps/issues/280",
+  "cases": ["CHB-W01", "CHB-W02"],
+  "source_cases_sha256": "68c719f2f4cad190e06f41196b71fc6d484d2aaab611f4d75596cd240074b7ce",
+  "selector": "com.ukkera.pos.database.coldhistory.NativeColdHistoryWorkspaceSupportingTest.completeStreamAndCancelledWorkspaceCutsPreserveOriginal",
+  "source": "An actual installed original C1 in an isolated Linux software-backed native fixture. Only the genuine original read session creates the production private DATA workspace. No business suffix is seeded.",
+  "stream": "128 full 8192-byte chunks and a final 13 bytes, 1048589 total. At zero-based absolute byte offset i, the expected value is i modulo 251.",
+  "expected": [
+    "Every fresh workspace starts empty in an owner-only directory. Every completed stream returns exact bytes in exact sequential order through the bounded cursor and reaches EOF.",
+    "Cancel the caller after 32 accepted append chunks and separately after 32 replayed chunks. Neither cut returns a successful full stream. The owning test scope observes actual workspace close and zero owned scratch directories.",
+    "A new workspace completes the exact full stream after each cancellation. The unchanged original native scan, actual read close and fresh binding retain the same digest and receipt. The original Master still opens operational.",
+    "A controlled AccessDeniedException on the actual workspace's directory creation yields native unavailable. The failure retains no scratch directory. After actual custody teardown, a fresh original context completes the same full stream and returns the original receipt."
+  ],
+  "limits": "Linux software-backed workspace and same-process owned close/reopen. Cancellation cuts are between completed native chunks. The create refusal is injected at the software adapter's private directory API. In-flight native cancellation, real disk-full/read failures, unconfirmed close, second physical identity, declared resource-profile measurements, complete growing business history and G513 need separate execution."
+}

@@ -1,0 +1,58 @@
+{
+  "run": 42746725676,
+  "attempt": 1,
+  "artifact": 13731828272,
+  "pair": {
+    "source_revision": "31023e6df02238ac079da4f0d5ebf431b87e35fc",
+    "runtime_tests_source_revision": "6bec2af6eef6b6279948e6616f5e40e01a44e372",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "f5428496dc072a5f48d228229649c856617c5630aac86ef21f277ec47ef1ec15",
+      "bytes": 34202286
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "41c1cb6edf03bea4aa228e87ba5b4872c3fa88fd083ac344a21c086b3f12c9b3",
+      "bytes": 5194244
+    }
+  },
+  "provenance": {
+    "harness_revision": "74c3b5b24063f61ea4c1e3c09a0811fe26213bf7",
+    "snapshot_source_revision": "18d2d90d8cbb49ebceace7041e937d7aeec6b0a7",
+    "expected_apk_source_revision": "31023e6df02238ac079da4f0d5ebf431b87e35fc",
+    "expected_android_sdk": "35",
+    "repository": "kira-manga/test",
+    "workflow": "POS Android original ACK segments (manual, auxiliary)",
+    "run_id": "42746725676",
+    "run_attempt": "1",
+    "aot_compile_requested": "true",
+    "runner_os": "macOS",
+    "runner_arch": "X64",
+    "runner_image": "macos15"
+  },
+  "counts": {
+    "started": 0,
+    "completed": 0,
+    "passed": 0,
+    "completed_failures": 0
+  },
+  "failure": {
+    "phase": "install",
+    "command_exit_status": 1,
+    "diagnostic": "adb: failed to install testing-inputs/ukkera-pos-testing.apk: cmd: Failure calling service package: Broken pipe (32)",
+    "native_tests": "NOT_RUN",
+    "limits": "Host emulator booted after 649050 ms and the package service refused APK install before AOT or instrumentation. No Android application behavior, native read latency, watchdog cause or production defect was observed by this comparison."
+  },
+  "evidence_sha256": {
+    "abi.txt": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62",
+    "api-level.txt": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5",
+    "app-signature.txt": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1",
+    "failure.txt": "24742980aa325308c984056973dc7334dfb1639692aaf49630197d605546018b",
+    "input-apk-sha256.txt": "7b32c1a225f68d341ba99c793c1819027ac961b9ec21bb56c209ea85548fe96b",
+    "provenance.json": "b8e91bea24050aa1df06a78d2a181628243e429f099509edb51bd0a34ecdf2c8",
+    "test-signature.txt": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+  },
+  "retry_policy": "Do not repeat the unchanged macOS run. Its environment/install failure remains preserved; Linux changed-source verification proceeds independently."
+}

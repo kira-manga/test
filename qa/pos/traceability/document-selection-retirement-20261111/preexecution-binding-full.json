@@ -1,0 +1,20 @@
+{
+  "base_revision": "18d193b20460c7bf78a399e86c882b419b382a9c",
+  "frozen_design": "session-terminal-cleanup-v1",
+  "cases": [
+    "STC-S03",
+    "STC-S08",
+    "STC-S12",
+    "STC-S15"
+  ],
+  "scope": "Supporting L1 shared registry/runtime slices only. Existing frozen late response and cleanup failure-then-success schedules. Controlled native file completions and session projections; no native dialog, descriptor, stored authentication, financial operation, RPC, or full-case qualification. Implementer wiring using unchanged independent expectations; no new independent design or review.",
+  "selection": "com.ukkera.pos.app.independent.sessionterminalcleanupv1.DocumentCleanupFrozenLifecycleSlicesTest",
+  "sha256": {
+    "qa/pos/freezes/session-terminal-cleanup-v1/README.md": "0ae6d0344554a0cf1b81a3d0770be8e5deec8e633434371104d5de5cd1b53d02",
+    "qa/pos/freezes/session-terminal-cleanup-v1/cases.md": "0518f113ba660b3de29bfa9ffb5145028d00b3506da85d481f50d153ee881d7a",
+    "qa/pos/freezes/session-terminal-cleanup-v1/fixtures.json": "086206862cdcf58d2a42ea2cf7619ba9f0ce3154e2263ead2e51523f93d49768",
+    "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/independent/sessionterminalcleanupv1/DocumentCleanupFrozenLifecycleSlicesTest.kt": "eb66a98262610d195db573447f9e14d4cf1b5575be2287e46a9e290a5b39fc28",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalPurchasingDocumentCleanup.kt": "e516cbf524caa7fd167d2e2b5a6933356b1a17d93c16c096592fcbb99831b1c3",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraRuntime.kt": "0bc3f241a4e3c9803592908a55063ccfa4085f4de0fe9ac15e6c3f57071d5e99"
+  }
+}

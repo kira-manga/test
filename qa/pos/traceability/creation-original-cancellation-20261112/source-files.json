@@ -1,0 +1,86 @@
+{
+  "source_revision": "e0529db547691ffffb0aa74d67f180c2842bea35",
+  "parent_revision": "8e921292d89ee30e89a0befc3625d75bfffa0fc9",
+  "files": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEmployeeCreationOriginalJournal.kt",
+      "git_blob": "42a84e1296244f1d28a8cd4735fd10344c8d1223",
+      "sha256": "1c9e60d46edd1988abce6848db15b6196045f9310b96ddd0b122c8d5d513fa52"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointAdministrationGateway.kt",
+      "git_blob": "64490b884cb22e9880ceb10de4b48d54539375b6",
+      "sha256": "1fb66924b75a88cfee8b5da129f439b12249215935ece2d7a34054a839c6a9ab"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalStoredEmployeeCreation.kt",
+      "git_blob": "c4c5301596edec5661a135c689ca91d055ecf071",
+      "sha256": "59d0275a60c9377a7fed37d5db3f97cbbf3b28b5439c9ffda1b86f94abb9ce26"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAuthenticationCodec.kt",
+      "git_blob": "0f826799770cde384cd862abb81cbd38656696ba",
+      "sha256": "de11e1da25ff2eeee5c9726b85df3f64fcb39b82a4a9709f1470a2eced5df123"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/PhysicalInstructionPublicationRegistry.kt",
+      "git_blob": "8f2f956cd787030c3ec5ea46920ca364deb77e78",
+      "sha256": "9bac5411e516ae1f0287bdde71710cba79478143870c6e20f49499d56b45971c"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAdministrationObservationFrame.kt",
+      "git_blob": "0162d011496c10ee27fcc2382b7ab6718f15c40a",
+      "sha256": "1f9104f4c34a87a4a5d2c4b015c84eee0555bd86fa035ab8d2594751621e82bd"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAdministrationService.kt",
+      "git_blob": "cd5411cb3e5ee9487e723df777fe5b8306bb9b3e",
+      "sha256": "08304b6a3ff8428a6c4a4e8dcc6e12a0f98c91af341a1b5e51faa65a0818ac1a"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalEmployeeCreationCancellationExecution.kt",
+      "git_blob": "0da51cb2a61c577e2a713cf3b4ac5dc89ddfa237",
+      "sha256": "c1b87229ecee4c3fe852dca220082277df5dadcaa90c8e6cdcd1bbaf49ab545e"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalEmployeeCreationExecution.kt",
+      "git_blob": "144681ae3dad82d1e3b49859e6f997b9c3e86ba3",
+      "sha256": "493d71e295c2bfb03dff6b1ea5f80b532672b554536fea5313e9bc5870341931"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalSecurityStore.kt",
+      "git_blob": "87f59dc67e0a0677829c79b723c6d1a52f3fea93",
+      "sha256": "88a77ba5dfba774f5ae017cda7e074c0a0282dd244073ff7e28d9405b2f8e987"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomRuntimeHistoryFrame.kt",
+      "git_blob": "d08416ef385e374626ce0f8714ffff4d35658509",
+      "sha256": "b909d62322dd9a5063893c07bbeebd4412de56ae29a1eed441ff2fcf44d1b055"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomRuntimeHistoryOwner.kt",
+      "git_blob": "e78a99c2c0f8b2642e41ec71825273146ce59bf8",
+      "sha256": "462d5b479e2bc49ef50de130588f48bc86538a0d8e23fede0ba89ef0503c3b53"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeCreationCancellationEvidence.kt",
+      "git_blob": "562d8af1d7cbbdba327ea9fb35aa9ee0bd476e45",
+      "sha256": "4aa45a384c51265a294a7d40058dc03d5f1890c64fa9d789f4c8f01a4ce94d4d"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryScanner.kt",
+      "git_blob": "0164e80ad6cbb11e3dabc9551df9ae04b0bfdc93",
+      "sha256": "6bc54676ee35c26a80143fd46380874f6c481466b16dc0cd71705c885c2081bd"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAuthenticationRecords.kt",
+      "git_blob": "69b1a9252b7960fe6e43970f82ce6f68751f741e",
+      "sha256": "985e4702c872af523a0e90330d498a0e88b9c814cc7709e92f0749962ed45a3e"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalDelegatedEmployeeCreationV1.kt",
+      "git_blob": "aab9bf72cf69033701c9d4fbcfb17f12b5aef00e",
+      "sha256": "52b0409e5c340356b899bb5f6c08be15ea39843914fe810d41c48ed574b24db2"
+    }
+  ]
+}

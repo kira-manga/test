@@ -1,0 +1,66 @@
+{
+  "schema": "independent-fixture-freeze/v1",
+  "version": "pricing-fixture-v1",
+  "frozen_at": "2026-10-24T14:28:14.164087+00:00",
+  "freeze_owner": "/root",
+  "designer": "/root/qa_pricing_fixture",
+  "original_designer": "/root/qa_commerce",
+  "designer_fresh_context": true,
+  "isolation": "Instruction-enforced requirements/contracts-only; not OS sandbox; attestation and exact read hashes in RATIONALE.md",
+  "status": "FROZEN_NOT_RUN",
+  "files": {
+    "fixture.json": {
+      "sha256": "ed3823cd8e07fdc19ee315bf2b2665ce0d4f7afa51f58a460d1b8a7dd8b55384",
+      "bytes": 52786
+    },
+    "RATIONALE.md": {
+      "sha256": "749c63699a39393fa1fe9e2042d882e96c0ba5ceaa1621efa63234bd8f5f31f6",
+      "bytes": 15399
+    }
+  },
+  "inputs": [
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/TAX01-INDEPENDENT-FIXTURE-INPUT-v1.json",
+      "sha256": "71dffc4d0d3744c761a15422aa17be4b3141823e3a4ccf87ca40f2942da9cacf"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/TAX01-INDEPENDENT-FIXTURES-v1.json",
+      "sha256": "7dfa36f7f0de1236443a85fdbce47c8f8419ed9d0d0f91744dfa7c6a26b4eb35"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json",
+      "sha256": "375798af0df187fb79125998e17ee919daa166d27ff7d32b9843773f55f03561"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/TAX01-INDEPENDENT-IDS-v1.json",
+      "sha256": "1deffdba89d1407d3433a736b3cc62be5dac55d8833af5b9581b65b343761760"
+    }
+  ],
+  "retained_original_cases": [
+    "COM-TAX-01-I",
+    "COM-TAX-01-E"
+  ],
+  "unchanged_actions": 4,
+  "unchanged_variants_per_mutator": 13,
+  "supplement_case_ids": [
+    "TAX01-FIX-S01",
+    "TAX01-FIX-S02",
+    "TAX01-FIX-S03",
+    "TAX01-FIX-S04",
+    "TAX01-FIX-S05"
+  ],
+  "implementation_authorship": "Not part of this design; record current source-cut ownership when wired",
+  "executor": null,
+  "execution_gate": "Actual cryptographic/credential/public-wire bindings must be separately materialized, independently reviewed and sealed before execution; no accepting mocks or inferred expected results",
+  "artifact_consistency_checks": [
+    "Exact delivered file hashes",
+    "All4 public input hashes",
+    "Original action/ID/actor/inputs unchanged in both original cases",
+    "Numeric expectations unchanged",
+    "All13 original per-mutator variant lists unchanged"
+  ],
+  "accepted_traceability_import": false,
+  "central_backend": "HELD_NOT_RUN",
+  "merchant_defaults": "No synthetic setting is a real merchant default",
+  "prior_case_file_metadata": "Preserved byte-for-byte; this external freeze receipt supersedes DRAFT markers without rewriting authored cases"
+}

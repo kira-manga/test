@@ -1,0 +1,56 @@
+{
+  "source_revision": "f2666725bf2db07b8d5f48600a388c8136cd8f73",
+  "working_tree_dirty_at_invocation": false,
+  "result": "PASS_FROZEN_BRIDGE_CASE_OVER_GENUINE_TWO_ENDPOINT_TCP_AND_EXISTING_MEMORY_REGRESSIONS",
+  "commands": [
+    ":core:database:jvmTest --tests com.ukkera.pos.database.independent.dra09officialrpc.Dra09TcpNamespaceSupportingTest.dra0902BridgeOverTwoGenuineTcpEndpoints --tests com.ukkera.pos.database.independent.dra09officialrpc.Dra09OfficialRpcBridgeSupportingTest"
+  ],
+  "required_executor_opt_in": "POS_DISPOSABLE_TCP_NAMESPACE=true",
+  "counts": {
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "tcp_bridge_methods": 1,
+  "preserved_memory_methods": 8,
+  "xml": [
+    {
+      "file": "TEST-com.ukkera.pos.database.independent.dra09officialrpc.Dra09OfficialRpcBridgeSupportingTest.xml",
+      "sha256": "ea032209af649051a5f2dde71dbbec6b38d91b1942163b8c4dc9c7e8dc194bf0",
+      "timestamp": "2026-11-10T18:29:24.737Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        "dra0906BridgeCurrentnessLossBeforeCallSuppressesWireAdmission[jvm]",
+        "dra0903BridgeWithoutConsumerWithholdsReceiptAndReturnsValidatedData[jvm]",
+        "dra0901OfficialAcceptanceObservesExactHostAssociationBeforeReceipt[jvm]",
+        "dra0902BridgeAcceptedRecordIsDurableBeforeOfficialReceipt[jvm]",
+        "dra0904BridgeAcceptanceFailureWithholdsReceiptAndKeepsOriginalRecoverable[jvm]",
+        "dra0907BridgeTypedActorOrOperationMismatchWithholdsReceiptBeforeConsumer[jvm]",
+        "dra0908FixedV1BridgeSelectionDoesNotReachV2OnlyHost[jvm]",
+        "dra0905BridgeCallerCancellationWithholdsReceiptAndDoesNotBecomeSuccess[jvm]"
+      ]
+    },
+    {
+      "file": "TEST-com.ukkera.pos.database.independent.dra09officialrpc.Dra09TcpNamespaceSupportingTest.xml",
+      "sha256": "8a7546e265d6a0bdb9a894b8bc0f7c69a61e4f7a5491ff052c9ea8f1183c3586",
+      "timestamp": "2026-11-10T18:29:36.208Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        "dra0902BridgeOverTwoGenuineTcpEndpoints[jvm]"
+      ]
+    }
+  ],
+  "task_summaries": [
+    "38 actionable tasks: 14 executed, 24 up-to-date"
+  ],
+  "topology": "Two separate JVM processes in disposable network namespaces, joined by a veth pair; ordinary RpcPlatform.jvm factories, strict OrganizationLan, real TCP. No reflection/transport SPI override/same-host hairpin exemption.",
+  "observed": "Actual POS bridge selected pos.business.execute/v1; exact recorded operation/actor/4096-byte result; one execute/no lookup; Succeeded Host entry and retained result during suspended acceptance; forced durable marker before Receipt; Host retained body reduction; bridge current and one successful Client call.",
+  "limits": "Existing frozen DR-A09-02 supporting execution only, plus fixture regressions. Identity stores, association/approval DATA and pre-established trust pins remain controlled. No native custody, pairing/enrollment, actual business mutation/Room, installed platform, crash/power-loss or independent-review/owner-acceptance result. DR-A09-01 TCP was not repeated."
+}

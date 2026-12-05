@@ -1,0 +1,9 @@
+{
+  "predecessor_revision": "f6e34d8074e6f2220eddfbff46c3f1a53d827754",
+  "predecessor_result": "BUILD_FAILED_COMPILE_TEST_LAUNCHER_NAME_SHADOWING",
+  "tcp_methods_executed": 0,
+  "correction": "Explicit ProcessBuilder receiver for command access; no oracle or production change.",
+  "corrected_executor_sha256": {
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/dra09officialrpc/Dra09TcpNamespaceSupportingTest.kt": "ae02388c51ad52a94eaf2e724bd9f68d3b153bf7a5da02be950320346f7bc506"
+  }
+}

@@ -1,0 +1,20 @@
+case,whole_case_status,limit
+GFA-001,NOT_RUN,Bounded codec golden methods pass; no actual Master
+GFA-002,NOT_RUN,Optional default codec and nondefault DTO serde pass; commercial normalization UNBOUND
+GFA-003,NOT_RUN,Controlled client staging methods pass; durable Master/RPC UNBOUND
+GFA-004,NOT_RUN,Legacy codec/reconstruction methods pass; original production admission UNBOUND
+GFA-005,NOT_RUN,Bounded exact preview methods pass; authoritative pricing and controller lifecycle UNBOUND
+GFA-006,NOT_RUN,DTO/reconstruction methods pass; genuine source changes/restart/recovery UNBOUND
+GFA-007,NOT_RUN,Malformed public codec vectors pass; production ingress UNBOUND
+GFA-008,NOT_RUN,Bounded IDs/quantity/overflow methods pass; native persistence UNBOUND
+GFA-009,NOT_RUN,Renderer projection method passes; independently observed commit UNBOUND
+GFA-010,NOT_RUN,Renderer rejection method passes; actual recorded-conflict policy UNBOUND
+GFA-011,NOT_RUN,Malformed renderer projections pass; actual result wire/persistence UNBOUND
+GFA-012,NOT_RUN,Saved-intent refusal methods pass; native storage/lifecycle/disclosure UNBOUND
+GFA-013,NOT_RUN,Genuine production Master/persistence/admitted-RPC family UNBOUND
+GFA-014,NOT_RUN,Genuine production Master/persistence/admitted-RPC family UNBOUND
+GFA-015,NOT_RUN,Genuine production Master/persistence/admitted-RPC family UNBOUND
+GFA-016,NOT_RUN,Genuine production Master/persistence/admitted-RPC family UNBOUND
+GFA-017,NOT_RUN,Genuine production Master/persistence/admitted-RPC family UNBOUND
+GFA-018,NOT_RUN,Genuine production Master/persistence/admitted-RPC family UNBOUND
+GFA-019,NOT_RUN,Genuine production Master/persistence/admitted-RPC family UNBOUND

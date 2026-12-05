@@ -1,0 +1,35 @@
+{
+  "rule": "DEFERRED_NOT_PASS is not PASS/NOT_APPLICABLE. Local portions are retained. No central work, remote push/publication, deployment or live migration is authorized.",
+  "items": [
+    {
+      "id": "FHD-DEF-CENTRAL-ENROLLMENT",
+      "classification": "CENTRAL_ONLY_DEFERRED_NOT_PASS",
+      "obligation": "Actual central human/company/branch registration and central credential/grant issuance.",
+      "retained_local": "Already-provisioned local identity, device admission/session/permission enforcement and recovery in FHD-006/FHD-016/FHD-023/FHD-043/FHD-052/FHD-054. Synthetic qualification provisioning is not central success."
+    },
+    {
+      "id": "FHD-DEF-CENTRAL-PUBLICATION",
+      "classification": "CENTRAL_ONLY_DEFERRED_NOT_PASS",
+      "obligation": "Live central company policy/catalog authoring/publication/download and central acknowledgment.",
+      "retained_local": "Current activated local revision, pending-vs-active scope, protected snapshots, invalid activation safety in FHD-015/FHD-023/FHD-046/FHD-049."
+    },
+    {
+      "id": "FHD-DEF-CENTRAL-INGESTION",
+      "classification": "CENTRAL_ONLY_DEFERRED_NOT_PASS",
+      "obligation": "Real central generated backend/Go/Mongo ingestion, cross-branch consolidated reports, central outbox acknowledgments and recovery-package production/retrieval.",
+      "retained_local": "Durable local result/journal/outbox identity, offline operation, restart/restore from prepared local independent copy in FHD-027..FHD-054; local evidence cannot assert central catch-up or full cloud recovery coverage."
+    },
+    {
+      "id": "FHD-DEF-FISCAL-EXTERNAL",
+      "classification": "EXTERNAL_LAUNCH_PREREQUISITE_NOT_PASS",
+      "obligation": "Launch-company fiscal/legal classification, official integration credentials/sandbox, real terminal/peripheral qualification where required.",
+      "retained_local": "Synthetic14% arithmetic, local manual external attestations, business receipts/custody and no false fiscal/provider claim. Not labeled central-only merely because external."
+    },
+    {
+      "id": "FHD-DEF-PHYSICAL",
+      "classification": "ENVIRONMENT_UNEXECUTED_NOT_PASS",
+      "obligation": "All required named OS/device/driver/assistive/peripheral variants lacking actual execution evidence.",
+      "retained_local": "Frozen E2E/INT/PHYSICAL matrices remain obligations; physical iPhone/iPad cannot be replaced by JVM or simulator-only checks."
+    }
+  ]
+}

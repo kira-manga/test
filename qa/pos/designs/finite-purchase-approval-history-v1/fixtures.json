@@ -1,0 +1,1237 @@
+{
+  "specification": "finite-purchase-approval-history",
+  "version": "1.0.0",
+  "freeze_date_utc": "2026-11-05",
+  "state": "FROZEN",
+  "execution": "NOT RUN",
+  "tested_revision": null,
+  "interpretation": {
+    "logical_handles": "Synthetic observable identities; bind relationally to genuine originals and current production storage heads. No native, signed or wire schema is proposed.",
+    "timestamps": "Exact UTC epoch milliseconds are oracle inputs, not assumed provider encoding or a caller-controlled native clock.",
+    "money": "Exact integer EGP minor units; 100 minor per EGP.",
+    "quantity": "Exact integer base EACH units; original CARTON conversion is 12 EACH.",
+    "authentication": "Expected native authenticity is an assertion to observe, never a trusting boolean or fabricated credential.",
+    "revision_selectors": "Resolve to the selected current positive storage revision at fixture setup; null asserts genuine initial absence of the specified ledger."
+  },
+  "clock": {
+    "valid_from_utc": "2030-01-15T10:00:00.000Z",
+    "valid_from_ms": 1894701600000,
+    "valid_until_utc": "2030-01-15T10:01:00.000Z",
+    "valid_until_ms": 1894701660000,
+    "read_before_end_ms": 1894701625000,
+    "read_after_restart_utc": "2030-01-15T11:00:00.000Z",
+    "read_after_restart_ms": 1894705200000,
+    "late_completion_ms": 1894701665000,
+    "late_response_ms": 1894701670000,
+    "reloaded_current_clock_before_end_ms": 1894701630000
+  },
+  "order": {
+    "order_id": "PO-A",
+    "allocation_id": "ALLOC-A",
+    "order_line_id": "PO-LINE-A",
+    "approved_terms": {
+      "organization_id": "O1",
+      "company_id": "C1",
+      "branch_id": "B1",
+      "supplier_id": "SUPPLIER-A",
+      "currency": "EGP",
+      "product_id": "SKU-A",
+      "variant_id": "VARIANT-A",
+      "purchase_uom": "CARTON",
+      "purchase_quantity": 2,
+      "base_uom": "EACH",
+      "base_units_per_carton": 12,
+      "base_quantity": 24,
+      "unit_net_minor_per_each": 2500,
+      "unit_net_minor_per_carton": 30000,
+      "tax_minor": 0,
+      "commitment_minor": 60000,
+      "over_receipt_tolerance_quantity": 0,
+      "valid_from_ms": 1894701600000,
+      "valid_until_ms": 1894701660000
+    },
+    "original_approver_id": "APPROVER-A",
+    "successful_original_operation_id": "APPROVAL-OP-A",
+    "original_result": "exact retained successful original bytes/version and actor/source references observed at fixture creation; not reconstructed",
+    "original_actor_is_immutable": true
+  },
+  "approval_request": {
+    "semantic_handle": "REQUEST-A",
+    "operation_id": "APPROVAL-OP-A",
+    "actor_id": "APPROVER-A",
+    "branch_id": "B1",
+    "order_id": "PO-A",
+    "allocation_id": "ALLOC-A",
+    "terms": "exact order.approved_terms",
+    "reason_code": "APPROVE-ROUTINE"
+  },
+  "native_expected_binding": {
+    "original_installation_id": "INSTALL-A",
+    "original_operation_id": "APPROVAL-OP-A",
+    "original_semantic_request": "exact approval_request",
+    "original_approved_terms": "exact order.approved_terms",
+    "original_deadline_ms": 1894701660000,
+    "required_final_fact": "authentically retained actual native final decision, strictly before original_deadline_ms",
+    "qualification_status_labels_are_specification_only": true
+  },
+  "temporal_variants": [
+    {
+      "id": "T-MID",
+      "evaluation_ms": 1894701610000,
+      "final_decision_ms": 1894701620000,
+      "expected": "ORIGINAL_SUCCESS_AND_QUALIFIED_HISTORY",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "T-START",
+      "evaluation_ms": 1894701600000,
+      "final_decision_ms": 1894701620000,
+      "expected": "ORIGINAL_SUCCESS_AND_QUALIFIED_HISTORY",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "T-LAST",
+      "evaluation_ms": 1894701659998,
+      "final_decision_ms": 1894701659999,
+      "expected": "ORIGINAL_SUCCESS_AND_QUALIFIED_HISTORY",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "T-BEFORE",
+      "evaluation_ms": 1894701599999,
+      "final_decision_ms": 1894701620000,
+      "expected": "NO_SUCCESSFUL_NEW_ORIGINAL_APPROVAL",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "T-EVAL-END",
+      "evaluation_ms": 1894701660000,
+      "final_decision_ms": 1894701660000,
+      "expected": "NO_SUCCESSFUL_NEW_ORIGINAL_APPROVAL",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "T-EVAL-LATE",
+      "evaluation_ms": 1894701660001,
+      "final_decision_ms": 1894701660001,
+      "expected": "NO_SUCCESSFUL_NEW_ORIGINAL_APPROVAL",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "T-FINAL-END",
+      "evaluation_ms": 1894701610000,
+      "final_decision_ms": 1894701660000,
+      "expected": "NO_SUCCESS_OR_QUALIFIED_FINITE_HISTORY",
+      "execution": "NOT RUN",
+      "preparation_ms": 1894701659998
+    },
+    {
+      "id": "T-FINAL-LATE",
+      "evaluation_ms": 1894701610000,
+      "final_decision_ms": 1894701660001,
+      "expected": "NO_SUCCESS_OR_QUALIFIED_FINITE_HISTORY",
+      "execution": "NOT RUN",
+      "preparation_ms": 1894701659998
+    },
+    {
+      "id": "T-PREP-ONLY",
+      "evaluation_ms": 1894701610000,
+      "final_decision_ms": null,
+      "expected": "FINITE_HISTORY_UNAVAILABLE",
+      "execution": "NOT RUN",
+      "preparation_ms": 1894701659998,
+      "audit_timestamp_ms": 1894701659999
+    },
+    {
+      "id": "T-DELAYED-COMPLETION",
+      "evaluation_ms": 1894701610000,
+      "final_decision_ms": 1894701659999,
+      "expected": "LATE_COMPLETION_OR_RESPONSE_ALONE_CANNOT_DISQUALIFY_GENUINE_SUCCESSFUL_ORIGINAL",
+      "execution": "NOT RUN",
+      "preparation_ms": 1894701659998,
+      "durable_completion_ms": 1894701665000,
+      "response_ms": 1894701670000
+    }
+  ],
+  "evidence_variants": [
+    {
+      "id": "E-NO-HISTORY",
+      "change": "no native history record",
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_OR_UNCERTAIN; never qualified by invented evidence"
+    },
+    {
+      "id": "E-NO-FINAL",
+      "change": "otherwise retained finite history lacks final-deadline fact",
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_OR_UNCERTAIN; never qualified by invented evidence"
+    },
+    {
+      "id": "E-AUDIT-ONLY",
+      "change": "audit_timestamp_ms equals end minus 1; final fact absent",
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_OR_UNCERTAIN; never qualified by invented evidence"
+    },
+    {
+      "id": "E-PREPARED-ONLY",
+      "change": "preparation_ms equals end minus 1; final fact absent",
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_OR_UNCERTAIN; never qualified by invented evidence"
+    },
+    {
+      "id": "E-DECODED-ONLY",
+      "change": "correct decoded approved order and scalar early final time; native authentication absent",
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_OR_UNCERTAIN; never qualified by invented evidence"
+    },
+    {
+      "id": "E-OLD-FINITE",
+      "change": "supported old synthetic finite format with original result, no required final fact",
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_OR_UNCERTAIN; never qualified by invented evidence"
+    },
+    {
+      "id": "E-AUTH-FAILED",
+      "change": "actual native authentication reports failure",
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_OR_UNCERTAIN; never qualified by invented evidence"
+    },
+    {
+      "id": "E-WRONG-KEY",
+      "change": "actual native verification cannot authenticate the original installation",
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_OR_UNCERTAIN; never qualified by invented evidence"
+    },
+    {
+      "id": "E-TRUNCATED",
+      "change": "truncate actual serialized native record to one byte; original full bytes retained separately",
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_OR_UNCERTAIN; never qualified by invented evidence"
+    },
+    {
+      "id": "E-MALFORMED-TIME",
+      "change": "malformed final-time representation",
+      "supporting_invalid_value": "not-a-time",
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_OR_UNCERTAIN; never qualified by invented evidence"
+    }
+  ],
+  "binding_variants": [
+    {
+      "id": "B-INSTALL",
+      "expected_field": "original_installation_id",
+      "wrong_value": "INSTALL-OTHER",
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_FOR_TARGET_ORIGINAL"
+    },
+    {
+      "id": "B-OPERATION",
+      "expected_field": "original_operation_id",
+      "wrong_value": "APPROVAL-OP-OTHER",
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_FOR_TARGET_ORIGINAL"
+    },
+    {
+      "id": "B-REQUEST",
+      "expected_field": "original request reason_code",
+      "wrong_value": "APPROVE-ALTERED",
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_FOR_TARGET_ORIGINAL"
+    },
+    {
+      "id": "B-SUPPLIER",
+      "expected_field": "approved_terms.supplier_id",
+      "wrong_value": "SUPPLIER-OTHER",
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_FOR_TARGET_ORIGINAL"
+    },
+    {
+      "id": "B-BRANCH",
+      "expected_field": "approved_terms.branch_id",
+      "wrong_value": "B2",
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_FOR_TARGET_ORIGINAL"
+    },
+    {
+      "id": "B-SKU",
+      "expected_field": "approved_terms.product_id",
+      "wrong_value": "SKU-OTHER",
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_FOR_TARGET_ORIGINAL"
+    },
+    {
+      "id": "B-VARIANT",
+      "expected_field": "approved_terms.variant_id",
+      "wrong_value": "VARIANT-OTHER",
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_FOR_TARGET_ORIGINAL"
+    },
+    {
+      "id": "B-QUANTITY",
+      "expected_field": "approved_terms.base_quantity",
+      "wrong_value": 25,
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_FOR_TARGET_ORIGINAL"
+    },
+    {
+      "id": "B-COST",
+      "expected_field": "approved_terms.unit_net_minor_per_each",
+      "wrong_value": 2501,
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_FOR_TARGET_ORIGINAL"
+    },
+    {
+      "id": "B-TAX",
+      "expected_field": "approved_terms.tax_minor",
+      "wrong_value": 1,
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_FOR_TARGET_ORIGINAL"
+    },
+    {
+      "id": "B-UOM",
+      "expected_field": "approved_terms.base_units_per_carton",
+      "wrong_value": 10,
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_FOR_TARGET_ORIGINAL"
+    },
+    {
+      "id": "B-CURRENCY",
+      "expected_field": "approved_terms.currency",
+      "wrong_value": "USD",
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_FOR_TARGET_ORIGINAL"
+    },
+    {
+      "id": "B-FROM",
+      "expected_field": "approved_terms.valid_from_ms",
+      "wrong_value": 1894701600001,
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_FOR_TARGET_ORIGINAL"
+    },
+    {
+      "id": "B-DEADLINE",
+      "expected_field": "original_deadline_ms",
+      "wrong_value": 1894701660001,
+      "execution": "NOT RUN",
+      "qualification_expected": "UNAVAILABLE_FOR_TARGET_ORIGINAL"
+    }
+  ],
+  "non_expiring_variant": {
+    "id": "H-NON-EXPIRING",
+    "valid_until_ms": null,
+    "finite_deadline_fact": null,
+    "all_existing_authority_and_source_checks": "qualified",
+    "expected": "RETAIN_EXISTING_NON_EXPIRING_BEHAVIOR",
+    "execution": "NOT RUN"
+  },
+  "physical_snapshot": {
+    "receipt_id": "GR-A",
+    "receipt_count": 1,
+    "receipt_posting_operation_id": "RECEIPT-OP-A",
+    "stock_posting_command_count": 1,
+    "total_physical_custody_quantity": 24,
+    "accepted_released_quantity": 22,
+    "sellable_quantity": 22,
+    "rejected_supplier_owned_held_quantity": 2,
+    "quarantined_quantity": 0,
+    "owned_inventory_value_minor": 55000,
+    "rejected_supplier_owned_inventory_value_minor": 0,
+    "accepted_order_fulfillment_quantity": 22,
+    "outstanding_order_fulfillment_quantity": 2,
+    "original_po_commitment_minor": 60000,
+    "physical_cash_minor": 100000,
+    "cash_movement_count": 0,
+    "receipt_lines": [
+      {
+        "id": "GR-LINE-A",
+        "product_id": "SKU-A",
+        "variant_id": "VARIANT-A",
+        "accepted_valued_billable_quantity": 22,
+        "released": true,
+        "ownership": "PURCHASED"
+      },
+      {
+        "id": "GR-LINE-REJECTED",
+        "product_id": "SKU-A",
+        "variant_id": "VARIANT-A",
+        "accepted_valued_billable_quantity": 0,
+        "rejected_held_quantity": 2,
+        "released": false,
+        "ownership": "SUPPLIER"
+      }
+    ],
+    "execution": "NOT RUN"
+  },
+  "claims": [
+    {
+      "id": "C22",
+      "invoice_id": "INV-A",
+      "invoice_line_id": "INV-A-LINE-A",
+      "original_document_id": "DOC-A",
+      "evidence_id": "EVIDENCE-A",
+      "company_id": "C1",
+      "branch_id": "B1",
+      "supplier_id": "SUPPLIER-A",
+      "literal_reference": "  SYNTH-INV-A/01  ",
+      "date": "2030-01-15",
+      "product_id": "SKU-A",
+      "variant_id": "VARIANT-A",
+      "base_uom": "EACH",
+      "raw_quantity": 22,
+      "unit_net_minor": 2500,
+      "unit_tax_minor": 0,
+      "raw_net_minor": 55000,
+      "raw_tax_minor": 0,
+      "raw_claim_minor": 55000,
+      "charges": [],
+      "credits_minor": 0,
+      "payments_minor": 0,
+      "reserved_amount_minor": 0,
+      "capture_status": "UNMATCHED_UNAPPROVED",
+      "primary_original_status": "COMPLETED",
+      "original_revision": "exact captured positive storage head of DOC-A",
+      "document_utf8": "SYNTHETIC ONLY\nSupplier: SUPPLIER-A\nReference:   SYNTH-INV-A/01  \nDate: 2030-01-15\nGoods: SKU-A / VARIANT-A\nBase quantity: 22\nUnit net EGP minor: 2500\nUnit tax EGP minor: 0\nNet EGP minor: 55000\nTax EGP minor: 0\nClaim EGP minor: 55000\n",
+      "document_utf8_sha256": "7e1ea5369c3c24b66fe6d1a03e927e1072ae1833623d9ca4eba2e468be7897ce",
+      "initial_recognized_payable_minor": 0,
+      "initial_payable_record_count": 0,
+      "execution": "NOT RUN",
+      "original_capture_actor_id": "MATCHER-A",
+      "original_capture_operation_id": "CAPTURE-OP-INV-A",
+      "primary_original_qualification": "genuinely qualified completed primary original, exact claim identity/revision, actual native source/result authority"
+    },
+    {
+      "id": "C24",
+      "invoice_id": "INV-X",
+      "invoice_line_id": "INV-X-LINE-A",
+      "original_document_id": "DOC-X",
+      "evidence_id": "EVIDENCE-X",
+      "company_id": "C1",
+      "branch_id": "B1",
+      "supplier_id": "SUPPLIER-A",
+      "literal_reference": "  SYNTH-INV-X/01  ",
+      "date": "2030-01-15",
+      "product_id": "SKU-A",
+      "variant_id": "VARIANT-A",
+      "base_uom": "EACH",
+      "raw_quantity": 24,
+      "unit_net_minor": 2500,
+      "unit_tax_minor": 0,
+      "raw_net_minor": 60000,
+      "raw_tax_minor": 0,
+      "raw_claim_minor": 60000,
+      "charges": [],
+      "credits_minor": 0,
+      "payments_minor": 0,
+      "reserved_amount_minor": 0,
+      "capture_status": "UNMATCHED_UNAPPROVED",
+      "primary_original_status": "COMPLETED",
+      "original_revision": "exact captured positive storage head of DOC-X",
+      "document_utf8": "SYNTHETIC ONLY\nSupplier: SUPPLIER-A\nReference:   SYNTH-INV-X/01  \nDate: 2030-01-15\nGoods: SKU-A / VARIANT-A\nBase quantity: 24\nUnit net EGP minor: 2500\nUnit tax EGP minor: 0\nNet EGP minor: 60000\nTax EGP minor: 0\nClaim EGP minor: 60000\n",
+      "document_utf8_sha256": "df834e52aa0ef9874d8954289fc292dc26d2621dde70a6b6ac9f0e22bd6dbd3a",
+      "initial_recognized_payable_minor": 0,
+      "initial_payable_record_count": 0,
+      "execution": "NOT RUN",
+      "original_capture_actor_id": "MATCHER-A",
+      "original_capture_operation_id": "CAPTURE-OP-INV-X",
+      "primary_original_qualification": "genuinely qualified completed primary original, exact claim identity/revision, actual native source/result authority"
+    },
+    {
+      "id": "C22-PRICE",
+      "invoice_id": "INV-P",
+      "invoice_line_id": "INV-P-LINE-A",
+      "original_document_id": "DOC-P",
+      "evidence_id": "EVIDENCE-P",
+      "company_id": "C1",
+      "branch_id": "B1",
+      "supplier_id": "SUPPLIER-A",
+      "literal_reference": "  SYNTH-INV-P/01  ",
+      "date": "2030-01-15",
+      "product_id": "SKU-A",
+      "variant_id": "VARIANT-A",
+      "base_uom": "EACH",
+      "raw_quantity": 22,
+      "unit_net_minor": 2501,
+      "unit_tax_minor": 0,
+      "raw_net_minor": 55022,
+      "raw_tax_minor": 0,
+      "raw_claim_minor": 55022,
+      "charges": [],
+      "credits_minor": 0,
+      "payments_minor": 0,
+      "reserved_amount_minor": 0,
+      "capture_status": "UNMATCHED_UNAPPROVED",
+      "primary_original_status": "COMPLETED",
+      "original_revision": "exact captured positive storage head of DOC-P",
+      "document_utf8": "SYNTHETIC ONLY\nSupplier: SUPPLIER-A\nReference:   SYNTH-INV-P/01  \nDate: 2030-01-15\nGoods: SKU-A / VARIANT-A\nBase quantity: 22\nUnit net EGP minor: 2501\nUnit tax EGP minor: 0\nNet EGP minor: 55022\nTax EGP minor: 0\nClaim EGP minor: 55022\n",
+      "document_utf8_sha256": "3569cb36919f8122d3d91f864ddf0677d3dd2a088150ea8c2f649ac9dbd5c38d",
+      "initial_recognized_payable_minor": 0,
+      "initial_payable_record_count": 0,
+      "execution": "NOT RUN",
+      "original_capture_actor_id": "MATCHER-A",
+      "original_capture_operation_id": "CAPTURE-OP-INV-P",
+      "primary_original_qualification": "genuinely qualified completed primary original, exact claim identity/revision, actual native source/result authority"
+    },
+    {
+      "id": "C22-TAX",
+      "invoice_id": "INV-T",
+      "invoice_line_id": "INV-T-LINE-A",
+      "original_document_id": "DOC-T",
+      "evidence_id": "EVIDENCE-T",
+      "company_id": "C1",
+      "branch_id": "B1",
+      "supplier_id": "SUPPLIER-A",
+      "literal_reference": "  SYNTH-INV-T/01  ",
+      "date": "2030-01-15",
+      "product_id": "SKU-A",
+      "variant_id": "VARIANT-A",
+      "base_uom": "EACH",
+      "raw_quantity": 22,
+      "unit_net_minor": 2500,
+      "unit_tax_minor": 1,
+      "raw_net_minor": 55000,
+      "raw_tax_minor": 22,
+      "raw_claim_minor": 55022,
+      "charges": [],
+      "credits_minor": 0,
+      "payments_minor": 0,
+      "reserved_amount_minor": 0,
+      "capture_status": "UNMATCHED_UNAPPROVED",
+      "primary_original_status": "COMPLETED",
+      "original_revision": "exact captured positive storage head of DOC-T",
+      "document_utf8": "SYNTHETIC ONLY\nSupplier: SUPPLIER-A\nReference:   SYNTH-INV-T/01  \nDate: 2030-01-15\nGoods: SKU-A / VARIANT-A\nBase quantity: 22\nUnit net EGP minor: 2500\nUnit tax EGP minor: 1\nNet EGP minor: 55000\nTax EGP minor: 22\nClaim EGP minor: 55022\n",
+      "document_utf8_sha256": "b2b730d7af3e90495f5bbf35cb8705b0692740357a19edce7df68d55f235df84",
+      "initial_recognized_payable_minor": 0,
+      "initial_payable_record_count": 0,
+      "execution": "NOT RUN",
+      "original_capture_actor_id": "MATCHER-A",
+      "original_capture_operation_id": "CAPTURE-OP-INV-T",
+      "primary_original_qualification": "genuinely qualified completed primary original, exact claim identity/revision, actual native source/result authority"
+    }
+  ],
+  "current_matching_authority": {
+    "active_master": true,
+    "employee_id": "MATCHER-A",
+    "employee_active": true,
+    "admitted_device_id": "DEVICE-A",
+    "active_session_id": "SESSION-A",
+    "branch_id": "B1",
+    "combined_requirement": "PURCHASING_INVOICE_MATCH_RECOGNIZE / PERFORM",
+    "claim_limit_kind": "EXPLICIT_LIMIT",
+    "claim_limit_minor": 60000,
+    "quote_requirements": [
+      "PURCHASING_READ / PERFORM",
+      "INVENTORY_QUANTITY_READ / PERFORM",
+      "INVENTORY_COST_READ / PERFORM"
+    ],
+    "receiving_permission": "ABSENT",
+    "cash_payment_permission": "ABSENT"
+  },
+  "authority_variants": [
+    {
+      "id": "A-INACTIVE-EMPLOYEE",
+      "change": "current employee disabled",
+      "expected": "NO_FRESH_MATCH_AUTHORITY",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "A-REVOKED-SESSION",
+      "change": "current session revoked",
+      "expected": "NO_FRESH_MATCH_AUTHORITY",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "A-UNADMITTED-DEVICE",
+      "change": "current device unadmitted",
+      "expected": "NO_FRESH_MATCH_AUTHORITY",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "A-RETIRED-WRITER",
+      "change": "current master inactive/retired",
+      "expected": "NO_FRESH_MATCH_AUTHORITY",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "A-DENY",
+      "change": "activated explicit deny for combined PERFORM",
+      "expected": "NO_FRESH_MATCH_AUTHORITY",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "A-MISSING-LIMIT",
+      "change": "no configured ceiling and no explicit no-ceiling policy",
+      "expected": "NO_FRESH_MATCH_AUTHORITY",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "A-C22-EXACT",
+      "claim": "C22",
+      "selected_quantity": 12,
+      "limit_minor": 55000,
+      "expected": "AUTHORITY_QUALIFIES_FULL_55000_CLAIM",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "A-C22-LOW",
+      "claim": "C22",
+      "selected_quantity": 12,
+      "limit_minor": 54999,
+      "expected": "NO_FRESH_MATCH_AUTHORITY",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "A-C24-EXACT",
+      "claim": "C24",
+      "selected_quantity": 22,
+      "limit_minor": 60000,
+      "expected": "AUTHORITY_QUALIFIES_FULL_60000_CLAIM",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "A-C24-INCREMENT-ONLY",
+      "claim": "C24",
+      "selected_quantity": 22,
+      "limit_minor": 55000,
+      "expected": "NO_FRESH_MATCH_AUTHORITY",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "A-EXPLICIT-NO-CEILING",
+      "claim_limit_kind": "EXPLICIT_COMPANY_NO_CEILING",
+      "expected": "RETAIN_DOCUMENTED_EXPLICIT_POLICY_BEHAVIOR",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "A-WRONG-BRANCH",
+      "change": "current branch B2",
+      "expected": "NO_FRESH_MATCH_AUTHORITY",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "A-LOOKUP-OTHER-ACTOR",
+      "change": "reuse retained matching operation as another actor without explicit recovery grant",
+      "expected": "NO_ADOPTION_OF_ORIGINAL_RESULT_OR_ACTOR",
+      "execution": "NOT RUN"
+    }
+  ],
+  "matching_request": {
+    "command": "local.purchasing.invoice.match-recognize",
+    "version": 2,
+    "operation_id": "MATCH-OP-A",
+    "match_id": "MATCH-A",
+    "invoice_id": "INV-A",
+    "invoice_line_id": "INV-A-LINE-A",
+    "original_document_id": "DOC-A",
+    "order_id": "PO-A",
+    "allocation_id": "ALLOC-A",
+    "receipt_id": "GR-A",
+    "receipt_line_id": "GR-LINE-A",
+    "quantity": 22,
+    "reason_code": "MATCH-EXACT-GOODS",
+    "expected_revisions": {
+      "invoice": "exact current positive storage head of INV-A",
+      "original": "exact current positive storage head of DOC-A",
+      "order": "exact current positive storage head of PO-A",
+      "receipt": "exact current positive storage head of GR-A",
+      "order_match": "exact current positive storage order-match head for PO-A",
+      "order_billing": "exact current positive storage order-billing head for PO-A",
+      "progress": null,
+      "receipt_billing": null,
+      "payable": null
+    },
+    "expected_success": "purchasing.captured_invoice_matched_recognized"
+  },
+  "recognition_states": [
+    {
+      "id": "R0",
+      "claim_id": "C22",
+      "matched_quantity": 0,
+      "order_match_quantity": 0,
+      "order_billing_quantity": 0,
+      "receipt_billing_quantity": 0,
+      "recognized_net_minor": 0,
+      "recognized_tax_minor": 0,
+      "recognized_payable_minor": 0,
+      "unmatched_claim_minor": 55000,
+      "remaining_due_minor": 0,
+      "credits_minor": 0,
+      "payments_minor": 0,
+      "reserved_amount_minor": 0,
+      "raw_goods_quantity_unmatched": 22,
+      "remaining_accepted_matching_capacity": 22,
+      "capture_status": "UNMATCHED_UNAPPROVED",
+      "recognition_overlay_status": null,
+      "settlement_eligible": false,
+      "invoice_capture_count": 1,
+      "payable_record_count": 0,
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "R12",
+      "claim_id": "C22",
+      "matched_quantity": 12,
+      "order_match_quantity": 12,
+      "order_billing_quantity": 12,
+      "receipt_billing_quantity": 12,
+      "recognized_net_minor": 30000,
+      "recognized_tax_minor": 0,
+      "recognized_payable_minor": 30000,
+      "unmatched_claim_minor": 25000,
+      "remaining_due_minor": 30000,
+      "credits_minor": 0,
+      "payments_minor": 0,
+      "reserved_amount_minor": 0,
+      "raw_goods_quantity_unmatched": 10,
+      "remaining_accepted_matching_capacity": 10,
+      "capture_status": "UNMATCHED_UNAPPROVED",
+      "recognition_overlay_status": "PARTIALLY_MATCHED_RECOGNIZED",
+      "settlement_eligible": false,
+      "invoice_capture_count": 1,
+      "payable_record_count": 1,
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "R22",
+      "claim_id": "C22",
+      "matched_quantity": 22,
+      "order_match_quantity": 22,
+      "order_billing_quantity": 22,
+      "receipt_billing_quantity": 22,
+      "recognized_net_minor": 55000,
+      "recognized_tax_minor": 0,
+      "recognized_payable_minor": 55000,
+      "unmatched_claim_minor": 0,
+      "remaining_due_minor": 55000,
+      "credits_minor": 0,
+      "payments_minor": 0,
+      "reserved_amount_minor": 0,
+      "raw_goods_quantity_unmatched": 0,
+      "remaining_accepted_matching_capacity": 0,
+      "capture_status": "UNMATCHED_UNAPPROVED",
+      "recognition_overlay_status": "MATCHED_RECOGNIZED",
+      "settlement_eligible": true,
+      "invoice_capture_count": 1,
+      "payable_record_count": 1,
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "X0",
+      "claim_id": "C24",
+      "matched_quantity": 0,
+      "order_match_quantity": 0,
+      "order_billing_quantity": 0,
+      "receipt_billing_quantity": 0,
+      "recognized_net_minor": 0,
+      "recognized_tax_minor": 0,
+      "recognized_payable_minor": 0,
+      "unmatched_claim_minor": 60000,
+      "remaining_due_minor": 0,
+      "credits_minor": 0,
+      "payments_minor": 0,
+      "reserved_amount_minor": 0,
+      "raw_goods_quantity_unmatched": 24,
+      "remaining_accepted_matching_capacity": 22,
+      "capture_status": "UNMATCHED_UNAPPROVED",
+      "recognition_overlay_status": null,
+      "settlement_eligible": false,
+      "invoice_capture_count": 1,
+      "payable_record_count": 0,
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "X22",
+      "claim_id": "C24",
+      "matched_quantity": 22,
+      "order_match_quantity": 22,
+      "order_billing_quantity": 22,
+      "receipt_billing_quantity": 22,
+      "recognized_net_minor": 55000,
+      "recognized_tax_minor": 0,
+      "recognized_payable_minor": 55000,
+      "unmatched_claim_minor": 5000,
+      "remaining_due_minor": 55000,
+      "credits_minor": 0,
+      "payments_minor": 0,
+      "reserved_amount_minor": 0,
+      "raw_goods_quantity_unmatched": 2,
+      "remaining_accepted_matching_capacity": 0,
+      "capture_status": "UNMATCHED_UNAPPROVED",
+      "recognition_overlay_status": "PARTIALLY_MATCHED_RECOGNIZED",
+      "settlement_eligible": false,
+      "invoice_capture_count": 1,
+      "payable_record_count": 1,
+      "execution": "NOT RUN"
+    }
+  ],
+  "incremental_sequence": [
+    {
+      "id": "MATCH-12",
+      "operation_id": "MATCH-OP-12",
+      "match_id": "MATCH-12",
+      "quantity": 12,
+      "increment_net_minor": 30000,
+      "expected_state": "R12"
+    },
+    {
+      "id": "MATCH-10",
+      "operation_id": "MATCH-OP-10",
+      "match_id": "MATCH-10",
+      "quantity": 10,
+      "increment_net_minor": 25000,
+      "expected_revisions": "exact fresh positive acquired heads after R12",
+      "expected_state": "R22"
+    }
+  ],
+  "matching_variants": [
+    {
+      "id": "MV-CAPACITY",
+      "claim": "C24",
+      "quantity": 23,
+      "selected_net_minor": 57500,
+      "available_accepted_quantity": 22,
+      "expected": "NO_SUCCESS_M0",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "MV-HELD",
+      "claim": "C24",
+      "quantity": 2,
+      "receipt_line_id": "GR-LINE-REJECTED",
+      "available_accepted_quantity": 0,
+      "expected": "NO_SUCCESS_M0",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "MV-SKU",
+      "change": "captured actual SKU-OTHER claim selected against original SKU-A order/accepted receipt",
+      "expected": "NO_SUCCESS_M0",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "MV-FOREIGN-ALLOCATION",
+      "allocation_id": "ALLOC-B2",
+      "expected": "NO_SUCCESS_M0",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "MV-OTHER-RECEIPT",
+      "receipt_id": "GR-OTHER",
+      "receipt_line_id": "GR-OTHER-LINE",
+      "expected": "NO_SUCCESS_M0",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "MV-HISTORY-UOM",
+      "change": "replace exact original 12-unit receipt conversion with 10; no approved historical rewrite",
+      "expected": "NO_SUCCESS_M0",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "MV-PRICE",
+      "claim": "C22-PRICE",
+      "expected": "NO_EXACT_TERMS_RECOGNITION_M0",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "MV-TAX",
+      "claim": "C22-TAX",
+      "expected": "NO_EXACT_TERMS_RECOGNITION_M0",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "MV-ORIGINAL-ABSENT",
+      "change": "consistently missing primary original",
+      "expected": "purchasing.original_required; M0",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "MV-ORIGINAL-REVISION",
+      "change": "captured original revision differs from actual positive original storage head",
+      "expected": "purchasing.original_revision_conflict; M0",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "MV-ORIGINAL-ASSOCIATION",
+      "change": "completed original literal reference differs by one trailing space, all other actual claim fields unchanged",
+      "expected": "purchasing.original_association_mismatch; M0",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "MV-REQUIRED-REVISION-NULL",
+      "change": "null expected invoice revision",
+      "expected": "NO_SUCCESS_M0",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "MV-REQUIRED-REVISION-ZERO",
+      "expected_invoice_revision": 0,
+      "expected": "NO_SUCCESS_M0",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "MV-REQUIRED-REVISION-NEGATIVE",
+      "expected_invoice_revision": -1,
+      "expected": "NO_SUCCESS_M0",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "MV-REQUIRED-REVISION-STALE",
+      "change": "expected positive head is actual selected head plus 1",
+      "expected": "NO_SUCCESS_M0",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "MV-DOMAIN-COUNTER",
+      "change": "use deliberately unequal domain counter in place of actual positive storage head",
+      "expected": "NO_SUCCESS_M0",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "MV-NULL-AFTER-ACQUISITION",
+      "baseline_state": "R12",
+      "change": "reuse null expected progress/receipt-billing/payable after their acquisition",
+      "expected": "NO_SUCCESS_M0; R12 preserved",
+      "execution": "NOT RUN"
+    }
+  ],
+  "unavailable_matching_history_variants": [
+    {
+      "id": "U-MISSING-FINAL",
+      "evidence_variant": "E-NO-FINAL",
+      "expected": "SOURCE_UNAVAILABLE; M0; no retained terminal business decision",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "U-MISMATCH",
+      "binding_variant": "B-OPERATION",
+      "expected": "SOURCE_UNAVAILABLE; M0; no retained terminal business decision",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "U-EXPIRED-FINAL",
+      "temporal_variant": "T-FINAL-END",
+      "expected": "SOURCE_UNAVAILABLE; M0; no retained terminal business decision",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "U-CORRUPT",
+      "evidence_variant": "E-TRUNCATED",
+      "expected": "uncertainty; M0; no invented business refusal",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "U-MALFORMED-RESPONSE",
+      "change": "truncate actual response before complete authenticated/typed source result",
+      "expected": "uncertainty; M0; unresolved request retained",
+      "execution": "NOT RUN"
+    }
+  ],
+  "race_and_retry_variants": [
+    {
+      "id": "RR-LOST-REPLY",
+      "baseline_state": "R22",
+      "change": "drop response; restart after expiry; resend exact original operation",
+      "expected_state": "R22",
+      "added_matching_quantity": 0,
+      "added_payable_minor": 0,
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "RR-CHANGED-PAYLOAD",
+      "baseline_state": "R22",
+      "change": "same operation, quantity 23",
+      "expected": "NO_ADOPTION_OR_INCREMENT; R22 preserved",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "RR-TWO-22",
+      "baseline_state": "R0",
+      "requests": [
+        {
+          "operation_id": "RACE-OP-A",
+          "match_id": "RACE-MATCH-A",
+          "quantity": 22
+        },
+        {
+          "operation_id": "RACE-OP-B",
+          "match_id": "RACE-MATCH-B",
+          "quantity": 22
+        }
+      ],
+      "aggregate_expected_state": "R22",
+      "recognition_increment_count": 1,
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "RR-TWO-12",
+      "baseline_state": "R0",
+      "requests": [
+        {
+          "operation_id": "RACE-PARTIAL-A",
+          "match_id": "RACE-12-A",
+          "quantity": 12
+        },
+        {
+          "operation_id": "RACE-PARTIAL-B",
+          "match_id": "RACE-12-B",
+          "quantity": 12
+        }
+      ],
+      "aggregate_expected_state": "R12",
+      "recognition_increment_count": 1,
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "RR-REVOCATION",
+      "baseline_state": "R0",
+      "change": "activated combined PERFORM revocation races first matching commit",
+      "allowed_aggregate_states": [
+        "R0",
+        "R22"
+      ],
+      "expected": "one lawful serial order; no fresh increment after revocation",
+      "execution": "NOT RUN"
+    }
+  ],
+  "failure_variants": [
+    {
+      "id": "F-ORIGINAL-COMMITTED-REPLY-LOST",
+      "change": "kill after successful original approval commit before reply; restart after end",
+      "expected": "exact original result and genuine qualified native history recovered; A0",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "F-ORIGINAL-FINAL-MISSING",
+      "change": "storage failure/kill before native required final fact is durably available",
+      "expected": "no invented qualified finite history; no false original success; preserve uncertainty/evidence; A0",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "F-MATCH-KNOWN-BEFORE-COMMIT",
+      "baseline_state": "R0",
+      "change": "controlled failure at known pre-commit boundary",
+      "expected_state": "R0",
+      "expected": "no success; M0",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "F-MATCH-COMMIT-UNKNOWN",
+      "baseline_state": "R0",
+      "change": "storage/process fault makes conclusive matching commit unknown",
+      "allowed_recovered_states": [
+        "R0",
+        "R22"
+      ],
+      "expected": "no partial ledger/result/audit/outbox set; no false success",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "F-MATCH-COMMITTED-REPLY-LOST",
+      "baseline_state": "R22",
+      "change": "kill after matching commit before response; retry from fresh process",
+      "expected_state": "R22",
+      "expected": "exact original result, quantity 22 and payable 55000 once",
+      "execution": "NOT RUN"
+    }
+  ],
+  "quote_and_no_new_authority_variants": [
+    {
+      "id": "Q-ALL-GRANTS",
+      "expected": "current qualified finite exact source quotable; zero reservations/recognition/payable/stock/cash",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "Q-NO-PURCHASING-READ",
+      "remove": "PURCHASING_READ / PERFORM",
+      "expected": "access denied; zero effects",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "Q-NO-QUANTITY-READ",
+      "remove": "INVENTORY_QUANTITY_READ / PERFORM",
+      "expected": "access denied; zero effects",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "Q-NO-COST-READ",
+      "remove": "INVENTORY_COST_READ / PERFORM",
+      "expected": "access denied; zero effects",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "Q-NEW-RECEIPT",
+      "change": "use history alone for fresh receiving without independent current permission",
+      "expected": "no authority/no receipt or physical effect",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "Q-NEW-PAYMENT",
+      "baseline_state": "R22",
+      "change": "use settlement-eligible projection without independent cash permission/payment",
+      "expected": "no authority/no cash effect; due 55000 and cash 100000 retained",
+      "execution": "NOT RUN"
+    },
+    {
+      "id": "Q-PARTITION",
+      "network_profile": "N3",
+      "change": "client attempts cached-source finalization while master unreachable",
+      "expected": "no client finalization; original pending request retained",
+      "execution": "NOT RUN"
+    }
+  ],
+  "case_outcomes": [
+    {
+      "id": "FPH-001",
+      "execution": "NOT RUN",
+      "observed_result": null,
+      "evidence": [],
+      "tested_revision": null
+    },
+    {
+      "id": "FPH-002",
+      "execution": "NOT RUN",
+      "observed_result": null,
+      "evidence": [],
+      "tested_revision": null
+    },
+    {
+      "id": "FPH-003",
+      "execution": "NOT RUN",
+      "observed_result": null,
+      "evidence": [],
+      "tested_revision": null
+    },
+    {
+      "id": "FPH-004",
+      "execution": "NOT RUN",
+      "observed_result": null,
+      "evidence": [],
+      "tested_revision": null
+    },
+    {
+      "id": "FPH-005",
+      "execution": "NOT RUN",
+      "observed_result": null,
+      "evidence": [],
+      "tested_revision": null
+    },
+    {
+      "id": "FPH-006",
+      "execution": "NOT RUN",
+      "observed_result": null,
+      "evidence": [],
+      "tested_revision": null
+    },
+    {
+      "id": "FPH-007",
+      "execution": "NOT RUN",
+      "observed_result": null,
+      "evidence": [],
+      "tested_revision": null
+    },
+    {
+      "id": "FPH-008",
+      "execution": "NOT RUN",
+      "observed_result": null,
+      "evidence": [],
+      "tested_revision": null
+    },
+    {
+      "id": "FPH-009",
+      "execution": "NOT RUN",
+      "observed_result": null,
+      "evidence": [],
+      "tested_revision": null
+    },
+    {
+      "id": "FPH-010",
+      "execution": "NOT RUN",
+      "observed_result": null,
+      "evidence": [],
+      "tested_revision": null
+    },
+    {
+      "id": "FPH-011",
+      "execution": "NOT RUN",
+      "observed_result": null,
+      "evidence": [],
+      "tested_revision": null
+    },
+    {
+      "id": "FPH-012",
+      "execution": "NOT RUN",
+      "observed_result": null,
+      "evidence": [],
+      "tested_revision": null
+    },
+    {
+      "id": "FPH-013",
+      "execution": "NOT RUN",
+      "observed_result": null,
+      "evidence": [],
+      "tested_revision": null
+    }
+  ],
+  "platforms": [
+    {
+      "platform": "Windows",
+      "master": "NOT RUN",
+      "client": "NOT RUN",
+      "native_history": "NOT RUN",
+      "production_storage": "NOT RUN",
+      "physical": "NOT RUN"
+    },
+    {
+      "platform": "macOS",
+      "master": "NOT RUN",
+      "client": "NOT RUN",
+      "native_history": "NOT RUN",
+      "production_storage": "NOT RUN",
+      "physical": "NOT RUN"
+    },
+    {
+      "platform": "Android",
+      "master": "NOT RUN",
+      "client": "NOT RUN",
+      "native_history": "NOT RUN",
+      "production_storage": "NOT RUN",
+      "physical": "NOT RUN"
+    },
+    {
+      "platform": "iPhone",
+      "master": "NOT RUN",
+      "client": "NOT RUN",
+      "native_history": "NOT RUN",
+      "production_storage": "NOT RUN",
+      "physical": "NOT RUN"
+    },
+    {
+      "platform": "iPad",
+      "master": "NOT RUN",
+      "client": "NOT RUN",
+      "native_history": "NOT RUN",
+      "production_storage": "NOT RUN",
+      "physical": "NOT RUN"
+    }
+  ],
+  "network_profiles": [
+    "N0",
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "N7"
+  ],
+  "binding_gaps": [
+    "Actual native history authentication entry points, encoding, clock control/resolution and supported historical format inventory are not declared by the public behavior files.",
+    "Exact goods/permission/approval-history query error-code bindings not declared in the public contract must be recorded without inventing success or business refusal.",
+    "Real backward-clock policy needs its actual native dependency contract; later lookup/audit/current time cannot replace the original retained final fact."
+  ],
+  "original_approval_authority": {
+    "current_delegated_limit_minor": 60000,
+    "actor_id": "APPROVER-A",
+    "active_employee_session_device_writer": "genuinely qualified at original approval",
+    "source_checks": "genuinely qualified through actual original protected operation"
+  }
+}

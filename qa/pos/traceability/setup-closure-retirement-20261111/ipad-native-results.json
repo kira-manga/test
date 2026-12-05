@@ -1,0 +1,86 @@
+{
+  "source_revision": "59eb79f7559c1d5251a24bc11e651c74d7fb9a13",
+  "run_id": 42986166153,
+  "artifact_id": 13839419401,
+  "artifact_name": "pos-ipad-smoke-42986166153-1",
+  "input": {
+    "bytes": 25634429,
+    "path": "UkkeraPos-simulator.app.zip",
+    "sha256": "4fe2c43914eceb730eb6c50c29ab0370d8233f5c5359fd257efb49ff106e98d9",
+    "source_revision": "59eb79f7559c1d5251a24bc11e651c74d7fb9a13",
+    "input_run_id": 42980098590,
+    "input_artifact_id": 13839012493,
+    "input_artifact_name": "pos-ios-native-42980098590-1"
+  },
+  "simulator": {
+    "created": true,
+    "device_name": "iPad Pro 13-inch (M5) (16GB)",
+    "device_type": "com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-16GB",
+    "name": "UkkeraPOS CI 1661",
+    "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-26-5",
+    "runtime_version": "26.5"
+  },
+  "result": "PASS_EXACT_RETAINED_PACKAGE_IPAD_ORIGINAL_PID_STARTUP",
+  "launch_pid": 4785,
+  "minimum_startup_seconds": 5,
+  "kotlin_test_methods": 0,
+  "evidence": [
+    {
+      "file": "HARNESS-REVISION.txt",
+      "sha256": "78a1c79d172d10bcf50cb9a606e47567bcd442cb946d9afc04d25141877483fe"
+    },
+    {
+      "file": "HARNESS-SOURCE.txt",
+      "sha256": "76a0da3d476f3f07ea4abb761c1f51da00bbce39ef676a3fb061c4d0e2b074c4"
+    },
+    {
+      "file": "INPUT-SOURCE.txt",
+      "sha256": "9959eafd0358f40a4d192c7d927e3f867d25df38b38cc5f396ad06960239fc45"
+    },
+    {
+      "file": "app-log.txt",
+      "sha256": "9eb5097badcfe79d60b540464aacefab030adef9a8165a47408d2591f6cf1c2a"
+    },
+    {
+      "file": "boot.txt",
+      "sha256": "ef5616a5487cea6e0a7fa8e56eb9e2bfdbf62ddd88443e3a9d1b9f7f9959ef62"
+    },
+    {
+      "file": "input-check.json",
+      "sha256": "00a03bdf813b78fdcea27ab80ca6d82134215f7bb2276d32d445f0ec55b8bab2"
+    },
+    {
+      "file": "launch-pid.txt",
+      "sha256": "75bc86d832cd43dc4fe35aac0fca79ea2d98c369aa2e395fed0f9a58656a715d"
+    },
+    {
+      "file": "launch.txt",
+      "sha256": "a563269caee4737b49df1cd154a47955725cff11dc5a6b8c857bc046bfdad2bb"
+    },
+    {
+      "file": "processes.txt",
+      "sha256": "d71737dacc4b89fa9cd699cef219aba23ff113d77719f1dddf4dcc47f0c0c7bf"
+    },
+    {
+      "file": "screenshot.png",
+      "sha256": "557ccfb7c86129ae482804cb54698e3e2b1bdd179f376ad02dba753b9a910a76"
+    },
+    {
+      "file": "simulator.json",
+      "sha256": "4451602c2ad020b1cf0e9557d61c038af886806910538357500174b85157af9c"
+    },
+    {
+      "file": "summary.txt",
+      "sha256": "4d22e6545fb461dbdbe4fbacafc354e62511bbae0c9c2045252e45086753a3db"
+    },
+    {
+      "file": "workflow.txt",
+      "sha256": "47848996ca135d3b558c72cd7b801cf7104686cd0387d4f628d54e26fce53e19"
+    },
+    {
+      "file": "xcode.txt",
+      "sha256": "18730ed2ae28a2c9cf0c2d5db549033a4f07089331391a7133b7b32187454fa9"
+    }
+  ],
+  "limits": "Exact retained ARM64 Simulator ZIP, no rebuild. Visually inspected English unconfigured workspace chooser. No setup, signing, custody, Master/Client, physical iPad or owner acceptance."
+}

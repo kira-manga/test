@@ -36,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,8 +57,10 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -74,7 +77,8 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun CashierScreen(training: TrainingWorkspace, state: EntryPresentation,
-    change: ((EntryPresentation) -> EntryPresentation) -> Unit, review: () -> Unit) {
+    change: ((EntryPresentation) -> EntryPresentation) -> Unit, review: () -> Unit,
+    registerSearchShortcut: ((() -> Unit)?) -> Unit = {}) {
     val basket by training.basket.collectAsState()
     val searchFocus = remember { FocusRequester() }
     val catalogScroll = rememberLazyListState()
@@ -101,14 +105,21 @@ internal fun CashierScreen(training: TrainingWorkspace, state: EntryPresentation
     val products = training.search(state.query, state.category)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val split = maxWidth.value / LocalDensity.current.fontScale >= 850
+        val focusSearch: () -> Unit = {
+            screenScope.launch {
+                // The compact field can be disposed by the lazy list. scrollToItem remeasures
+                // and composes it before focus is requested; no delay or detached target.
+                if (!split) catalogScroll.scrollToItem(1) // heading, then search
+                searchFocus.requestFocus()
+            }
+        }
+        DisposableEffect(registerSearchShortcut, split) {
+            registerSearchShortcut(focusSearch)
+            onDispose { registerSearchShortcut(null) }
+        }
         val screenModifier = Modifier.fillMaxSize().onPreviewKeyEvent { event ->
             if (event.type == KeyEventType.KeyDown && event.key == Key.K && (event.isCtrlPressed || event.isMetaPressed)) {
-                screenScope.launch {
-                    // The compact field can be disposed by the lazy list. scrollToItem remeasures
-                    // and composes it before focus is requested; no delay or detached target.
-                    if (!split) catalogScroll.scrollToItem(1) // heading, then search
-                    searchFocus.requestFocus()
-                }
+                focusSearch()
                 true
             } else false
         }
@@ -206,7 +217,10 @@ private fun ProductRow(product: TrainingProduct, add: () -> Unit) {
     val language = LocalAppLanguage.current
     val addLabel = copy(Copy.ADD_ITEM, language.text(product.name))
     Surface(onClick = add, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline),
-        modifier = Modifier.fillMaxWidth().visibleKeyboardFocus().semantics { contentDescription = addLabel }) {
+        modifier = Modifier.fillMaxWidth().visibleKeyboardFocus().semantics {
+            role = Role.Button
+            contentDescription = addLabel
+        }) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(language.text(product.name), style = MaterialTheme.typography.titleMedium)
             Text(language.text(product.detail), style = MaterialTheme.typography.bodySmall, color = Muted)
@@ -234,7 +248,10 @@ private fun ProductTile(product: TrainingProduct, add: () -> Unit) {
     val name = language.text(product.name)
     val addLabel = copy(Copy.ADD_ITEM, name)
     Surface(onClick = add, shape = RoundedCornerShape(15.dp), border = BorderStroke(1.dp, Outline),
-        modifier = Modifier.fillMaxWidth().visibleKeyboardFocus().semantics { contentDescription = addLabel }) {
+        modifier = Modifier.fillMaxWidth().visibleKeyboardFocus().semantics {
+            role = Role.Button
+            contentDescription = addLabel
+        }) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Surface(color = when (product.category) {

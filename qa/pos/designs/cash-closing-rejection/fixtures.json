@@ -1,0 +1,56 @@
+{
+  "version": "CCJR-v1",
+  "status": "FROZEN_DESIGN_NOT_RUN",
+  "representation": "Semantic fixture data, not canonical wire bytes or genuine native evidence",
+  "currency": "EGP",
+  "actors": {
+    "E_A": "enabled enrolled branch employee; drawer D1 custodian; expressly granted ordinary own-drawer actions",
+    "E_B": "distinct enrolled branch employee; drawer D2 custodian; no D1 ownership",
+    "E_R": "distinct enrolled reviewer; personally authenticated; explicit D1 branch review/recovery scope where the case requires it",
+    "E_S": "distinct enrolled safe receiving custodian; personally authenticated; receive action expressly granted; designated T1 recipient",
+    "FND": "distinct founding identity; independently provisioned authority; never a substitute for E_A or an inherited employee session"
+  },
+  "scope": {
+    "primary": "synthetic organization O1 / company C1 / branch B1",
+    "wrong_branch": "B2",
+    "wrong_company": "C2",
+    "wrong_organization": "O2",
+    "primary_drawer": "D1",
+    "other_drawer": "D2"
+  },
+  "cash_minor_units": {
+    "opening": "100000",
+    "received": "500000",
+    "change_given": "40000",
+    "refunds_paid": "20000",
+    "authorized_pay_in": "10000",
+    "authorized_pay_out": "15000",
+    "safe_drop": "300000",
+    "external_tenders_separate": "400000",
+    "expected_at_close_cut": "235000",
+    "first_count_C1": "235500",
+    "recount_C2": "236000",
+    "first_count_variance": "500",
+    "final_variance": "1000",
+    "retained_float": "50000",
+    "closing_transfer_T1": "186000"
+  },
+  "recount_reason": "Corrected denomination entry; preserve first count and append recount",
+  "stages": {
+    "OPEN": "S1 is Open, ledger intact, no count, disposition or submitted report",
+    "CLOSING_NO_COUNT": "S1 is Closing, fixed genuine ledger cut, no count or disposition; unknown collections and order handoff already resolved",
+    "CLOSING_COUNTED": "S1 is Closing; C1 and C2 retained with their actual actors, sequence and reason; no delivery inferred",
+    "CLOSING_DELIVERED": "CLOSING_COUNTED plus actual T1 delivery 186000 referencing C2 and retained 50000; safe receipt unresolved",
+    "SUBMITTED_RECEIPT_PENDING": "actual count and disposition genuinely submitted; immutable close report exists; T1 receiving custody is explicitly unresolved pending designated E_S receipt",
+    "SUBMITTED": "actual count, disposition and custody handled; immutable close report exists; original transfer and real E_S ACK share T1 identity",
+    "REVIEWED_NEXT_SHIFT": "SUBMITTED plus append-only review; new correctly counted S2 belongs to E_B; S1 counts/cut/transfer/ACK remain unchanged"
+  },
+  "original_time": {
+    "before": "2026-11-03T04:00:00Z",
+    "deadline_when_present": "2026-11-03T04:01:00Z",
+    "recovery_after_deadline": "2026-11-04T04:00:00Z",
+    "rule": "Native attempt and applicable deadline must be bound from actual original evidence; replay time is not substituted"
+  },
+  "identity_rule": "Allocate stable canonical lowercase UUID operation/resource identities when wiring; each independent attempt has its own operation ID; a retry retains original branch/actor/content",
+  "refusal_code_rule": "Bind the documented singular guard to its real canonical native error code before execution; preserve that exact original result; do not choose overlapping-guard precedence here"
+}

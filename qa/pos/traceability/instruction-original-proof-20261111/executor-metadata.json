@@ -1,0 +1,11 @@
+{
+  "result": "SIGNED_INSTRUCTION_ORIGINAL_PROOF_PAIR_NOT_EXECUTED",
+  "source_revision": "9087e1171a9f3859e3a22fc7756f6943beb5bb5a",
+  "working_tree_dirty": false,
+  "apk": "ukkera-pos-runtime-tests.apk",
+  "apk_bytes": 5406403,
+  "apk_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "build_command": ":apps:android-runtime-tests:assembleLocalTesting",
+  "limits": "One collection-instruction authorization shares completion only for exact fully qualified immutable originals on the same active writer loan; actual repeat lookups/full identity comparisons remain, and the entire private proof is discarded before typed requirement return or failure. Authority, custody, stock/business semantics, frozen executor and original unsplit shared30000-ms native budget unchanged. Packaging is not native or owner acceptance."
+}

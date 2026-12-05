@@ -1,0 +1,176 @@
+{
+  "recordType": "SDK_SOURCE_INCREMENT_AND_ACTUAL_FAILED_PRODUCER_NOT_APPLICATION_ACCEPTANCE",
+  "baseCommit": "27861402e5e3dd52c3f3bc36dffcbcb00825b044",
+  "issues": [
+    48,
+    16,
+    3,
+    2
+  ],
+  "recipe": "1297f5822123278fda1008907ae9ed25226de5ed91c58147ad16085bbea43f90",
+  "runId": "eb4c9da12c8c4fbf82fdb8a17908af07",
+  "ownership": {
+    "implementerIntegratorExecutor": "/root",
+    "sourceReviewer": "/root/unpriced_arrival_authority",
+    "reviewModel": "gpt-6.1-sol/max",
+    "independentTestsDesignedOrRunHere": false
+  },
+  "sourceRegistration": {
+    "integrations/p2pkit/compile-binding-1297f5822123278fda1008907ae9ed25226de5ed91c58147ad16085bbea43f90.json": {
+      "bytes": 703,
+      "mode": 420,
+      "sha256": "dfdd2acbfb350292bec77e77aff37b19ea39bdff4d29f17b195eb8fd5b842554"
+    },
+    "integrations/p2pkit/compile-full-source-roster-1297f5822123278fda1008907ae9ed25226de5ed91c58147ad16085bbea43f90.json": {
+      "bytes": 556946,
+      "mode": 420,
+      "sha256": "437afa6fd88c2431785cc59c5f0fdded9152a8fd1c3330e5b7d930cc1bc6c2d8"
+    },
+    "integrations/p2pkit/compile-source-recipe-1297f5822123278fda1008907ae9ed25226de5ed91c58147ad16085bbea43f90.json": {
+      "bytes": 151691,
+      "mode": 420,
+      "sha256": "e912599213c036d6c3ce088fcbbba0cd9044ffae401182ee99d2ef8d65c2132b"
+    },
+    "integrations/p2pkit/patches/sdk-output-lifecycle-1297f5822123278fda1008907ae9ed25226de5ed91c58147ad16085bbea43f90.json": {
+      "bytes": 1444,
+      "mode": 420,
+      "sha256": "4e689f82bb1652d07d34f396500622d6ec8a19a47ab7e4a4e23af39162ec9be4"
+    },
+    "integrations/p2pkit/patches/sdk-output-lifecycle-1297f5822123278fda1008907ae9ed25226de5ed91c58147ad16085bbea43f90.patch": {
+      "bytes": 2581,
+      "mode": 420,
+      "sha256": "b803aaa6b7ad04e277ac66f0ef00613a3dcea00102438ceff4b9f26d81c4e498"
+    },
+    "tools/local_only_guard.gradle": {
+      "bytes": 36293,
+      "mode": 384,
+      "sha256": "723cf0b3dc1869f3f88890093b39e8064192e7b1aad9adf035cf7c82adced024"
+    },
+    "tools/p2pkit_compile_binding.py": {
+      "bytes": 115759,
+      "mode": 493,
+      "sha256": "b526e1c5eda074e05b4ded13199a7bc1578695e2ae21837753fa76be465c9814"
+    },
+    "tools/p2pkit_observer_support.gradle": {
+      "bytes": 21904,
+      "mode": 420,
+      "sha256": "54dc94b49f0976f0f9b23237f21e6ccf183f19875d048559ee80402508a722bf"
+    },
+    "tools/p2pkit_prepare.py": {
+      "bytes": 38648,
+      "mode": 493,
+      "sha256": "7537c355268601618e0026f210e0a83def9d2c48179dd2083cf0f96a451a5e9a"
+    }
+  },
+  "review": {
+    "schema": "ukkera.source-operation-review/v1",
+    "sourcePolicyAndMaterializerReviewer": "/root/unpriced_arrival_authority",
+    "model": "gpt-6.1-sol/max",
+    "implementer": "/root",
+    "newScriptSha256": "d068579a4ac5756a1a9842adcd0cd0b25627f96fcbb85c966b3bd0f700c55be6",
+    "result": "NO_CONCRETE_BLOCKER_FOUND_IN_BOUNDED_READ_ONLY_SOURCE_REVIEW",
+    "scope": "full copier, adaptation, builder, init postimage, normalized/full roster paths, nine staged POS targets/four live preimages, null receipts and derived-only pins",
+    "limitations": [
+      "not runtime/integration/SDK qualification",
+      "reviewer did not inspect consumed SDK source/Git; 4639 Git count is manifest agreement, actual copier must verify",
+      "reviewer relied on lead actual Gradle lifecycle evidence; not continuous OS attestation",
+      "no copier/producer/helper execution or module loading by reviewer"
+    ],
+    "execution": "NOT_RUN"
+  },
+  "materialization": {
+    "duration_seconds": 23.237,
+    "git_files": 4639,
+    "old_source_and_git_unchanged": true,
+    "operation_sha256": "5c22ea30e8656a5bf6004ffd554d6119914c92d2324607193254a350b193b24d",
+    "status": "PASS_SOURCE_MATERIALIZATION_NOT_QUALIFICATION"
+  },
+  "producer": {
+    "startedAtUtc": "2026-10-29T00:06:19.521541+00:00",
+    "finishedAtUtc": "2026-10-29T00:11:05.581865+00:00",
+    "status": "FAIL_PREPARATION_NOT_QUALIFICATION",
+    "failures": [
+      {
+        "message": "P2pKit compile binding: required/unclassified resolution failure remains unacceptable",
+        "type": "ValueError"
+      }
+    ],
+    "sdkQualification": "HELD",
+    "centralBackend": "HELD",
+    "resourcePolicy": {
+      "balloonPagesAreNotAvailableMemory": true,
+      "balloonResponse": "PAUSE_OWNED_BUILD_UNTIL_ACTUAL_MEMORY_RECOVERS",
+      "diskReserveBytes": 4294967296,
+      "maximumPauseSeconds": 30,
+      "memoryReserveBytes": 2147483648
+    }
+  },
+  "gradle": {
+    "result": "BUILD SUCCESSFUL",
+    "duration": "2m 57s",
+    "executedTasks": 156,
+    "notProducerQualification": true
+  },
+  "records": [
+    {
+      "path": "apps/pos/.workspace/sdk-output-lifecycle-materialization-20261029/SOURCE-REVIEW.json",
+      "sha256": "b9ff2fc5db6ea6e280778f48725138c99c1d5ea2bb0f2987f8382b1ac21c20d9",
+      "bytes": 912
+    },
+    {
+      "path": "apps/pos/.workspace/sdk-output-lifecycle-materialization-20261029/MATERIALIZATION-OPERATION.json",
+      "sha256": "5c22ea30e8656a5bf6004ffd554d6119914c92d2324607193254a350b193b24d",
+      "bytes": 5495
+    },
+    {
+      "path": "apps/pos/.workspace/sdk-output-lifecycle-materialization-20261029/MATERIALIZATION-RESULT.json",
+      "sha256": "a5a00e013f61f18026c362244de768e78f7e67f87231a31adaa7c6f733c29101",
+      "bytes": 10417
+    },
+    {
+      "path": "apps/pos/.workspace/sdk-output-lifecycle-materialization-20261029/REGISTRATION-INTEGRATION.json",
+      "sha256": "3dcfe1d222a2ebf2cfd4d8404e71a3732adfddf46f04d8c64994bd6f778466fd",
+      "bytes": 5972
+    },
+    {
+      "path": "apps/pos/.workspace/sdk-builds/1297f5822123278fda1008907ae9ed25226de5ed91c58147ad16085bbea43f90/preparation/eb4c9da12c8c4fbf82fdb8a17908af07/preparation.json",
+      "sha256": "a7a0058351aabdb810cb30c6f65ba5585c0e71867e23558f378d6d3b3a44825c",
+      "bytes": 5657
+    },
+    {
+      "path": "apps/pos/.workspace/sdk-builds/1297f5822123278fda1008907ae9ed25226de5ed91c58147ad16085bbea43f90/preparation/eb4c9da12c8c4fbf82fdb8a17908af07/gradle.log",
+      "sha256": "76cedded2b5e1c202a4092d4feb0ee4f2e02c27a4017367ffe6b1b7b0575037f",
+      "bytes": 12774
+    },
+    {
+      "path": "apps/pos/.workspace/sdk-builds/1297f5822123278fda1008907ae9ed25226de5ed91c58147ad16085bbea43f90/preparation/eb4c9da12c8c4fbf82fdb8a17908af07/producer-observer.json",
+      "sha256": "bccbf7b95e38608de426bdfad57911b81e5020dad68a8e230060ff0ea6d730f5",
+      "bytes": 6795347
+    },
+    {
+      "path": "apps/pos/.workspace/sdk-builds/1297f5822123278fda1008907ae9ed25226de5ed91c58147ad16085bbea43f90/preparation/eb4c9da12c8c4fbf82fdb8a17908af07/producer-buildsrc-observer.json",
+      "sha256": "76f19f82390aae5ca831c698612329c3fee7d935bf0100612b13825d226e3ce0",
+      "bytes": 39756
+    },
+    {
+      "path": "apps/pos/.workspace/sdk-builds/1297f5822123278fda1008907ae9ed25226de5ed91c58147ad16085bbea43f90/preparation/eb4c9da12c8c4fbf82fdb8a17908af07/request.json",
+      "sha256": "36648f79a4d405ab5cd018a5ac612457eea025fbc903ad3705d62983721cdd8e",
+      "bytes": 9517654
+    },
+    {
+      "path": "apps/pos/.workspace/sdk-builds/1297f5822123278fda1008907ae9ed25226de5ed91c58147ad16085bbea43f90/preparation/eb4c9da12c8c4fbf82fdb8a17908af07/launch.json",
+      "sha256": "cceb2efbc87c782873d3bc85d4f5ed357e94fe681fce6ed8bfcdd48529f226a7",
+      "bytes": 2823
+    },
+    {
+      "path": "apps/pos/.workspace/sdk-builds/1297f5822123278fda1008907ae9ed25226de5ed91c58147ad16085bbea43f90/preparation/eb4c9da12c8c4fbf82fdb8a17908af07/finalizing.json",
+      "sha256": "ba87299645782ea5f6322bb27e6f5e23479a6714d3fee860b89f209dc190caff",
+      "bytes": 5510
+    }
+  ],
+  "binding": "PENDING_ALL_RECEIPTS_NULL",
+  "resolver": "NOT_RUN",
+  "applicationAcceptance": "NOT_RUN",
+  "ownerAcceptance": "NOT_RUN",
+  "protection": "Consumed source, Git, outputs and failures preserved; no replay."
+}

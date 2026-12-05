@@ -3,8 +3,10 @@ package com.ukkera.pos.app.gateway.setup
 import com.ukkera.pos.recovery.store.FileMasterBackupVault
 import com.ukkera.pos.recovery.store.FileMasterRestoreTarget
 import com.ukkera.pos.recovery.store.FileMasterStateSnapshot
+import com.ukkera.pos.recovery.store.JcaSqliteHeldCandidateMigrationRunner
 import com.ukkera.pos.recovery.store.MasterBackupKeyCustody
 import com.ukkera.pos.recovery.store.MasterBackupVault
+import com.ukkera.pos.recovery.store.MasterHeldCandidateMigrationRunner
 import com.ukkera.pos.recovery.store.MasterRestoreTarget
 import com.ukkera.pos.recovery.store.MasterStateBackupConfiguration
 import com.ukkera.pos.recovery.store.MasterStateCaptureFacts
@@ -28,6 +30,8 @@ public class JcaLocalSetupMasterBackups(
 ) : LocalSetupMasterBackups {
     override val vault: MasterBackupVault = FileMasterBackupVault(archiveDirectory)
     override val restoreTarget: MasterRestoreTarget = FileMasterRestoreTarget(restoreDirectory)
+    override val migrationRunner: MasterHeldCandidateMigrationRunner =
+        JcaSqliteHeldCandidateMigrationRunner.forRoom10(restoreDirectory)
 
     init {
         val restore = restoreDirectory.absoluteFile.normalize()

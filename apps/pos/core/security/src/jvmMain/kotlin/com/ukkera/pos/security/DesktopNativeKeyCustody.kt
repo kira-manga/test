@@ -21,24 +21,85 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
     override fun createHmac(alias: String) = create(HMAC, alias)
 
     override fun sealAes(alias: String, aad: ByteArray, plaintext: ByteArray): Pair<ByteArray, ByteArray> = use(AES, alias) { secret ->
-        val nonce = ByteArray(12).also(random::nextBytes)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(secret, "AES"), GCMParameterSpec(128, nonce))
-        cipher.updateAAD(aad)
-        nonce to cipher.doFinal(plaintext)
+        sealWithKey(SecretKeySpec(secret, "AES"), aad, plaintext)
     }
 
     override fun openAes(alias: String, aad: ByteArray, nonce: ByteArray, ciphertext: ByteArray): ByteArray = use(AES, alias) { secret ->
-        desktopKnown(nonce.size == 12 && ciphertext.size >= 16)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(secret, "AES"), GCMParameterSpec(128, nonce))
-        cipher.updateAAD(aad)
-        try { cipher.doFinal(ciphertext) } catch (_: java.security.GeneralSecurityException) {
-            selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-        }
+        openWithKey(SecretKeySpec(secret, "AES"), aad, nonce, ciphertext, SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+    }
+
+    override fun sealAesVerified(
+        alias: String,
+        proofAad: ByteArray,
+        proofNonce: ByteArray,
+        proofCiphertext: ByteArray,
+        expectedProofPlaintext: ByteArray,
+        aad: ByteArray,
+        plaintext: ByteArray,
+    ): Pair<ByteArray, ByteArray> = use(AES, alias) { secret ->
+        val key = SecretKeySpec(secret, "AES")
+        val actual = openWithKey(key, proofAad, proofNonce, proofCiphertext, SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
+        try { if (!JvmP256Primitives.same(expectedProofPlaintext, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+        finally { actual.fill(0) }
+        sealWithKey(key, aad, plaintext)
+    }
+
+    override fun openAesVerified(
+        alias: String,
+        proofAad: ByteArray,
+        proofNonce: ByteArray,
+        proofCiphertext: ByteArray,
+        expectedProofPlaintext: ByteArray,
+        aad: ByteArray,
+        nonce: ByteArray,
+        ciphertext: ByteArray,
+    ): ByteArray = use(AES, alias) { secret ->
+        val key = SecretKeySpec(secret, "AES")
+        val actual = openWithKey(key, proofAad, proofNonce, proofCiphertext, SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
+        try { if (!JvmP256Primitives.same(expectedProofPlaintext, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+        finally { actual.fill(0) }
+        openWithKey(key, aad, nonce, ciphertext, SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
     }
 
     override fun hmac(alias: String, message: ByteArray): ByteArray = use(HMAC, alias) { secret -> mac(secret, message) }
+
+    override fun hmacVerified(
+        alias: String,
+        proofMessage: ByteArray,
+        expectedProof: ByteArray,
+        message: ByteArray,
+    ): ByteArray = use(HMAC, alias) { secret ->
+        val mac = threadHmacSha256.get()
+        mac.init(SecretKeySpec(secret, "HmacSHA256"))
+        val actual = mac.doFinal(proofMessage)
+        try { if (!JvmP256Primitives.same(expectedProof, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+        finally { actual.fill(0) }
+        mac.doFinal(message)
+    }
+
+    private fun sealWithKey(key: SecretKeySpec, aad: ByteArray, plaintext: ByteArray): Pair<ByteArray, ByteArray> {
+        val nonce = ByteArray(12).also(random::nextBytes)
+        val cipher = threadAesGcm.get()
+        cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, nonce))
+        cipher.updateAAD(aad)
+        return nonce to cipher.doFinal(plaintext)
+    }
+
+    private fun openWithKey(
+        key: SecretKeySpec,
+        aad: ByteArray,
+        nonce: ByteArray,
+        ciphertext: ByteArray,
+        authFailure: SelfOwnedInstallationFailureV1,
+    ): ByteArray {
+        desktopKnown(nonce.size == 12 && ciphertext.size >= 16)
+        val cipher = threadAesGcm.get()
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, nonce))
+        cipher.updateAAD(aad)
+        return try { cipher.doFinal(ciphertext) } catch (_: java.security.GeneralSecurityException) {
+            selfOwnedFail(authFailure)
+        }
+    }
 
     override fun symmetricCheck(alias: String): ByteArray? {
         val label = DesktopKeyCustody.CHECK_LABEL.toByteArray(Charsets.US_ASCII)
@@ -48,7 +109,7 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
                 cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(secret, "AES"), GCMParameterSpec(128, ByteArray(12)))
                 cipher.updateAAD(label)
                 val tag = cipher.doFinal()
-                return try { MessageDigest.getInstance("SHA-256").digest(tag) } finally { tag.fill(0) }
+                return try { threadSha256.get().apply { reset() }.digest(tag) } finally { tag.fill(0) }
             } finally { secret.fill(0) }
         }
         read(HMAC, alias)?.let { secret -> try { return mac(secret, label) } finally { secret.fill(0) } }
@@ -56,7 +117,7 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
     }
 
     private fun mac(secret: ByteArray, message: ByteArray): ByteArray =
-        Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(secret, "HmacSHA256")) }.doFinal(message)
+        threadHmacSha256.get().apply { init(SecretKeySpec(secret, "HmacSHA256")) }.doFinal(message)
 
     private fun namespace(kind: String, alias: String): String {
         desktopKnown(alias.length in 1..200 && alias.all { it.code in 0x21..0x7e })
@@ -89,6 +150,9 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
     private companion object {
         const val AES = "aes"
         const val HMAC = "hmac"
+        val threadAesGcm: ThreadLocal<Cipher> = ThreadLocal.withInitial { Cipher.getInstance("AES/GCM/NoPadding") }
+        val threadHmacSha256: ThreadLocal<Mac> = ThreadLocal.withInitial { Mac.getInstance("HmacSHA256") }
+        val threadSha256: ThreadLocal<MessageDigest> = ThreadLocal.withInitial { MessageDigest.getInstance("SHA-256") }
     }
 }
 

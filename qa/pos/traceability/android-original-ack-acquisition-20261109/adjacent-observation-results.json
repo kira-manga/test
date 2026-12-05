@@ -1,0 +1,49 @@
+{
+  "date": "2026-11-10",
+  "source_revision": "66207b668c763ba8ededefd079e0e7a0bb6788a7",
+  "source_files": {
+    "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidKeyStoreKeyMaterial.kt": "7c4b74b8bb378dd2d712a098c892d03972ff471e9e11bc17b1460d3ca684af33",
+    "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidSelfOwnedInstallationOwner.kt": "a60c205dbffbf6215a0fe3d669ca7609f364e5c4ea58fdd51c5e57c148072061",
+    "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidSelfOwnedInstallationSigning.kt": "0931f3c81fb90d189ebad33cfcb6836d15011f3ba358886b3fb0d4ee1c07132b"
+  },
+  "change": "Remove immediate standalone installed-app observations directly before journal.intent()/namespace.assertContinuity(), which already make fresh before/after observations. No native metadata, key possession, alias, source, post-use or deadline check is removed.",
+  "compile": {
+    "task": ":core:security:compileAndroidMain",
+    "result": "PASS",
+    "tasks": 13,
+    "executed": 3
+  },
+  "package": {
+    "result": "PASS_WITH_FATAL_LINT",
+    "tasks": 372,
+    "executed": 45,
+    "working_tree_dirty": false,
+    "apk_sha256": "4a37f6f3b785acd44a31ec909ff453fbd889f9e6cef9bb22fb456319549b953d",
+    "apk_bytes": 34202286
+  },
+  "native_closed_read": {
+    "run_id": 42763653305,
+    "status": "FAILED_PROCESS_SIGNALED",
+    "selector": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT",
+    "api": 35,
+    "abi": "x86_64",
+    "aot": true,
+    "auxiliary_revision": "30f4e62ae05c41406bb21d5faf058ffc182e2872",
+    "methods_started": 1,
+    "methods_completed": 0,
+    "methods_passed": 0,
+    "process_exit": {
+      "pid": 4371,
+      "reason": 2,
+      "reason_name": "SIGNALED",
+      "status": 9
+    },
+    "observation": "Original setup readback and actual owned close observed, followed by schema/row/cell traversal. No terminal read marker or explicit exclusion cause retained."
+  },
+  "limits": [
+    "No full read/setup/ACK pass or performance claim; this run ended in signal 9 without an explicit exclusion cause.",
+    "No new test oracle, deadline renewal, accepting fallback, role-key export or retained currentness cache.",
+    "All earlier failures and source boundaries remain preserved.",
+    "Independent review remains pending."
+  ]
+}

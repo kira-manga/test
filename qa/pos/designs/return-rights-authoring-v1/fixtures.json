@@ -1,0 +1,697 @@
+{
+  "designVersion": "return-rights-authoring-v1",
+  "outcome": "NOT_RUN",
+  "origin": "New synthetic fixtures derived only from permitted requirements and public behavior contracts; no fixed signed fixture was supplied by those contracts.",
+  "canonicalRules": {
+    "domain": "ukkera.company-return-rights/v1\n",
+    "definitionFieldOrder": [
+      "company",
+      "publicationId",
+      "policyId",
+      "revision",
+      "jurisdictionCode",
+      "legalSourceUri",
+      "legalSourceAccessDate",
+      "rules",
+      "continuingRightsEnglish",
+      "continuingRightsArabic"
+    ],
+    "ruleFieldOrder": [
+      "categoryCode",
+      "reason",
+      "treatment",
+      "receiptWindowDays",
+      "coveredResolutionDays",
+      "exceptionBasis"
+    ],
+    "encoding": "Literal UTF-8, compact ordered JSON, explicit null optionals; no application codec was run.",
+    "contentCeilingBytes": 49152,
+    "envelopeFieldOrder": [
+      "definition",
+      "signingKeyId",
+      "signatureHex"
+    ],
+    "activateRequestFieldOrder": [
+      "expectedActiveRevision",
+      "signedPublication"
+    ],
+    "activateCommand": "local.return-rights.activate",
+    "activateVersion": 1,
+    "activateAction": "RETURN_RIGHTS_ACTIVATE",
+    "currentQuery": "{\"kind\":\"CURRENT\",\"id\":null}",
+    "historicalQueryD0": "{\"kind\":\"PUBLICATION\",\"id\":\"30000000-0000-4000-8000-000000000001\"}"
+  },
+  "identities": {
+    "organization": "10000000-0000-4000-8000-000000000001",
+    "companyC1": "20000000-0000-4000-8000-000000000001",
+    "otherCompanyC2": "20000000-0000-4000-8000-000000000002",
+    "branchB1": {
+      "organizationId": "10000000-0000-4000-8000-000000000001",
+      "companyId": "20000000-0000-4000-8000-000000000001",
+      "branchId": "21000000-0000-4000-8000-000000000001"
+    },
+    "branchB2": {
+      "organizationId": "10000000-0000-4000-8000-000000000001",
+      "companyId": "20000000-0000-4000-8000-000000000001",
+      "branchId": "21000000-0000-4000-8000-000000000002"
+    },
+    "employeeE1": "50000000-0000-4000-8000-000000000001",
+    "otherEmployeeE2": "50000000-0000-4000-8000-000000000002",
+    "deviceD1": "51000000-0000-4000-8000-000000000001",
+    "replacementDeviceD2": "51000000-0000-4000-8000-000000000002",
+    "companyHead": "52000000-0000-4000-8000-000000000001",
+    "activationOperationO0": "60000000-0000-4000-8000-000000000001",
+    "activationOperationO1": "60000000-0000-4000-8000-000000000002",
+    "activationOperationO2": "60000000-0000-4000-8000-000000000003",
+    "permissionPolicyRevision": "12",
+    "replacementPermissionPolicyRevision": "13",
+    "recordedAt": "2026-10-31T12:00:00Z"
+  },
+  "protectedConfiguration": {
+    "categoryCodes": [
+      "SYNTH_GOODS",
+      "SYNTH_PREPARED",
+      "SYNTH_SERVICE"
+    ],
+    "configuredRulePairs": [
+      {
+        "categoryCode": "SYNTH_GOODS",
+        "reason": "CHANGE_OF_MIND"
+      },
+      {
+        "categoryCode": "SYNTH_GOODS",
+        "reason": "DEFECTIVE_OR_DAMAGED"
+      },
+      {
+        "categoryCode": "SYNTH_GOODS",
+        "reason": "WRONG_SUPPLIED_ITEM"
+      },
+      {
+        "categoryCode": "SYNTH_PREPARED",
+        "reason": "CHANGE_OF_MIND"
+      },
+      {
+        "categoryCode": "SYNTH_PREPARED",
+        "reason": "DEFECTIVE_OR_DAMAGED"
+      },
+      {
+        "categoryCode": "SYNTH_PREPARED",
+        "reason": "MERCHANT_PREPARATION_ERROR"
+      },
+      {
+        "categoryCode": "SYNTH_PREPARED",
+        "reason": "QUALITY_COMPLAINT"
+      },
+      {
+        "categoryCode": "SYNTH_SERVICE",
+        "reason": "FAILED_DELIVERY"
+      },
+      {
+        "categoryCode": "SYNTH_SERVICE",
+        "reason": "UNPERFORMED_SERVICE"
+      }
+    ],
+    "fixtureOnly": "These are preprovisioned synthetic protected mappings. The UI may not make arbitrary categories authoritative, and no actual sale is classified by this documentary fixture.",
+    "employeeAuthority": "Current protected Catalog policy access and branchB1 CATALOG_ACTIVATE/ADMINISTER under a live admitted session; this is not company-head signing authority.",
+    "headAuthority": "Actual independently authenticated original native company-publication owner for companyC1."
+  },
+  "definitions": {
+    "D0": {
+      "value": {
+        "company": {
+          "organizationId": "10000000-0000-4000-8000-000000000001",
+          "companyId": "20000000-0000-4000-8000-000000000001"
+        },
+        "publicationId": "30000000-0000-4000-8000-000000000001",
+        "policyId": "40000000-0000-4000-8000-000000000001",
+        "revision": "0",
+        "jurisdictionCode": "EG",
+        "legalSourceUri": "https://cpa.gov.eg/ar-EG/اسئلة-متكررة",
+        "legalSourceAccessDate": "2026-10-21",
+        "rules": [
+          {
+            "categoryCode": "SYNTH_GOODS",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "RECEIPT_WINDOW",
+            "receiptWindowDays": 14,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_GOODS",
+            "reason": "DEFECTIVE_OR_DAMAGED",
+            "treatment": "RECEIPT_WINDOW",
+            "receiptWindowDays": 30,
+            "coveredResolutionDays": 7,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_GOODS",
+            "reason": "WRONG_SUPPLIED_ITEM",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_PREPARED",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "CATEGORY_EXCEPTION_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": "PERISHABLE_OR_PREPARED_FOOD"
+          },
+          {
+            "categoryCode": "SYNTH_PREPARED",
+            "reason": "DEFECTIVE_OR_DAMAGED",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_PREPARED",
+            "reason": "MERCHANT_PREPARATION_ERROR",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_PREPARED",
+            "reason": "QUALITY_COMPLAINT",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_SERVICE",
+            "reason": "FAILED_DELIVERY",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_SERVICE",
+            "reason": "UNPERFORMED_SERVICE",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          }
+        ],
+        "continuingRightsEnglish": "This documentary policy does not remove continuing customer rights or establish eligibility for any sale.",
+        "continuingRightsArabic": "هذه السياسة وثيقة ولا تلغي حقوق العميل المستمرة ولا تثبت أهلية أي عملية بيع."
+      },
+      "canonicalJson": "{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000001\"},\"publicationId\":\"30000000-0000-4000-8000-000000000001\",\"policyId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"jurisdictionCode\":\"EG\",\"legalSourceUri\":\"https://cpa.gov.eg/ar-EG/اسئلة-متكررة\",\"legalSourceAccessDate\":\"2026-10-21\",\"rules\":[{\"categoryCode\":\"SYNTH_GOODS\",\"reason\":\"CHANGE_OF_MIND\",\"treatment\":\"RECEIPT_WINDOW\",\"receiptWindowDays\":14,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_GOODS\",\"reason\":\"DEFECTIVE_OR_DAMAGED\",\"treatment\":\"RECEIPT_WINDOW\",\"receiptWindowDays\":30,\"coveredResolutionDays\":7,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_GOODS\",\"reason\":\"WRONG_SUPPLIED_ITEM\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_PREPARED\",\"reason\":\"CHANGE_OF_MIND\",\"treatment\":\"CATEGORY_EXCEPTION_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":\"PERISHABLE_OR_PREPARED_FOOD\"},{\"categoryCode\":\"SYNTH_PREPARED\",\"reason\":\"DEFECTIVE_OR_DAMAGED\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_PREPARED\",\"reason\":\"MERCHANT_PREPARATION_ERROR\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_PREPARED\",\"reason\":\"QUALITY_COMPLAINT\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_SERVICE\",\"reason\":\"FAILED_DELIVERY\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_SERVICE\",\"reason\":\"UNPERFORMED_SERVICE\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null}],\"continuingRightsEnglish\":\"This documentary policy does not remove continuing customer rights or establish eligibility for any sale.\",\"continuingRightsArabic\":\"هذه السياسة وثيقة ولا تلغي حقوق العميل المستمرة ولا تثبت أهلية أي عملية بيع.\"}",
+      "canonicalDefinitionUtf8Bytes": 2286,
+      "domainPrefixedUtf8Bytes": 2318,
+      "domainPrefixedUtf8Sha256": "e0d79ea28bf4a00ff1fe30d0a774c26a85350ae35e784a8836e0cc5f178c5976",
+      "canonicalEnvelopeUtf8BytesWithGenuineKeyAndSignature": 2501
+    },
+    "D1": {
+      "value": {
+        "company": {
+          "organizationId": "10000000-0000-4000-8000-000000000001",
+          "companyId": "20000000-0000-4000-8000-000000000001"
+        },
+        "publicationId": "30000000-0000-4000-8000-000000000002",
+        "policyId": "40000000-0000-4000-8000-000000000001",
+        "revision": "1",
+        "jurisdictionCode": "EG",
+        "legalSourceUri": "https://cpa.gov.eg/ar-EG/اسئلة-متكررة",
+        "legalSourceAccessDate": "2026-10-21",
+        "rules": [
+          {
+            "categoryCode": "SYNTH_GOODS",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "RECEIPT_WINDOW",
+            "receiptWindowDays": 21,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_GOODS",
+            "reason": "DEFECTIVE_OR_DAMAGED",
+            "treatment": "RECEIPT_WINDOW",
+            "receiptWindowDays": 30,
+            "coveredResolutionDays": 7,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_GOODS",
+            "reason": "WRONG_SUPPLIED_ITEM",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_PREPARED",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "CATEGORY_EXCEPTION_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": "PERISHABLE_OR_PREPARED_FOOD"
+          },
+          {
+            "categoryCode": "SYNTH_PREPARED",
+            "reason": "DEFECTIVE_OR_DAMAGED",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_PREPARED",
+            "reason": "MERCHANT_PREPARATION_ERROR",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_PREPARED",
+            "reason": "QUALITY_COMPLAINT",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_SERVICE",
+            "reason": "FAILED_DELIVERY",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_SERVICE",
+            "reason": "UNPERFORMED_SERVICE",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          }
+        ],
+        "continuingRightsEnglish": "This documentary policy does not remove continuing customer rights or establish eligibility for any sale.",
+        "continuingRightsArabic": "هذه السياسة وثيقة ولا تلغي حقوق العميل المستمرة ولا تثبت أهلية أي عملية بيع."
+      },
+      "canonicalJson": "{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000001\"},\"publicationId\":\"30000000-0000-4000-8000-000000000002\",\"policyId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"1\",\"jurisdictionCode\":\"EG\",\"legalSourceUri\":\"https://cpa.gov.eg/ar-EG/اسئلة-متكررة\",\"legalSourceAccessDate\":\"2026-10-21\",\"rules\":[{\"categoryCode\":\"SYNTH_GOODS\",\"reason\":\"CHANGE_OF_MIND\",\"treatment\":\"RECEIPT_WINDOW\",\"receiptWindowDays\":21,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_GOODS\",\"reason\":\"DEFECTIVE_OR_DAMAGED\",\"treatment\":\"RECEIPT_WINDOW\",\"receiptWindowDays\":30,\"coveredResolutionDays\":7,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_GOODS\",\"reason\":\"WRONG_SUPPLIED_ITEM\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_PREPARED\",\"reason\":\"CHANGE_OF_MIND\",\"treatment\":\"CATEGORY_EXCEPTION_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":\"PERISHABLE_OR_PREPARED_FOOD\"},{\"categoryCode\":\"SYNTH_PREPARED\",\"reason\":\"DEFECTIVE_OR_DAMAGED\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_PREPARED\",\"reason\":\"MERCHANT_PREPARATION_ERROR\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_PREPARED\",\"reason\":\"QUALITY_COMPLAINT\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_SERVICE\",\"reason\":\"FAILED_DELIVERY\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_SERVICE\",\"reason\":\"UNPERFORMED_SERVICE\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null}],\"continuingRightsEnglish\":\"This documentary policy does not remove continuing customer rights or establish eligibility for any sale.\",\"continuingRightsArabic\":\"هذه السياسة وثيقة ولا تلغي حقوق العميل المستمرة ولا تثبت أهلية أي عملية بيع.\"}",
+      "canonicalDefinitionUtf8Bytes": 2286,
+      "domainPrefixedUtf8Bytes": 2318,
+      "domainPrefixedUtf8Sha256": "68333cceb2a7b8244041082e6a11f603dd9340a9e654d7d49eb6a0b957b37c6b",
+      "canonicalEnvelopeUtf8BytesWithGenuineKeyAndSignature": 2501
+    },
+    "D2": {
+      "value": {
+        "company": {
+          "organizationId": "10000000-0000-4000-8000-000000000001",
+          "companyId": "20000000-0000-4000-8000-000000000001"
+        },
+        "publicationId": "30000000-0000-4000-8000-000000000003",
+        "policyId": "40000000-0000-4000-8000-000000000001",
+        "revision": "2",
+        "jurisdictionCode": "EG",
+        "legalSourceUri": "https://cpa.gov.eg/ar-EG/اسئلة-متكررة",
+        "legalSourceAccessDate": "2026-10-21",
+        "rules": [
+          {
+            "categoryCode": "SYNTH_GOODS",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "RECEIPT_WINDOW",
+            "receiptWindowDays": 28,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_GOODS",
+            "reason": "DEFECTIVE_OR_DAMAGED",
+            "treatment": "RECEIPT_WINDOW",
+            "receiptWindowDays": 30,
+            "coveredResolutionDays": 7,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_GOODS",
+            "reason": "WRONG_SUPPLIED_ITEM",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_PREPARED",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "CATEGORY_EXCEPTION_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": "PERISHABLE_OR_PREPARED_FOOD"
+          },
+          {
+            "categoryCode": "SYNTH_PREPARED",
+            "reason": "DEFECTIVE_OR_DAMAGED",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_PREPARED",
+            "reason": "MERCHANT_PREPARATION_ERROR",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_PREPARED",
+            "reason": "QUALITY_COMPLAINT",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_SERVICE",
+            "reason": "FAILED_DELIVERY",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_SERVICE",
+            "reason": "UNPERFORMED_SERVICE",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          }
+        ],
+        "continuingRightsEnglish": "This documentary policy does not remove continuing customer rights or establish eligibility for any sale.",
+        "continuingRightsArabic": "هذه السياسة وثيقة ولا تلغي حقوق العميل المستمرة ولا تثبت أهلية أي عملية بيع."
+      },
+      "canonicalJson": "{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000001\"},\"publicationId\":\"30000000-0000-4000-8000-000000000003\",\"policyId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"2\",\"jurisdictionCode\":\"EG\",\"legalSourceUri\":\"https://cpa.gov.eg/ar-EG/اسئلة-متكررة\",\"legalSourceAccessDate\":\"2026-10-21\",\"rules\":[{\"categoryCode\":\"SYNTH_GOODS\",\"reason\":\"CHANGE_OF_MIND\",\"treatment\":\"RECEIPT_WINDOW\",\"receiptWindowDays\":28,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_GOODS\",\"reason\":\"DEFECTIVE_OR_DAMAGED\",\"treatment\":\"RECEIPT_WINDOW\",\"receiptWindowDays\":30,\"coveredResolutionDays\":7,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_GOODS\",\"reason\":\"WRONG_SUPPLIED_ITEM\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_PREPARED\",\"reason\":\"CHANGE_OF_MIND\",\"treatment\":\"CATEGORY_EXCEPTION_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":\"PERISHABLE_OR_PREPARED_FOOD\"},{\"categoryCode\":\"SYNTH_PREPARED\",\"reason\":\"DEFECTIVE_OR_DAMAGED\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_PREPARED\",\"reason\":\"MERCHANT_PREPARATION_ERROR\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_PREPARED\",\"reason\":\"QUALITY_COMPLAINT\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_SERVICE\",\"reason\":\"FAILED_DELIVERY\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_SERVICE\",\"reason\":\"UNPERFORMED_SERVICE\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null}],\"continuingRightsEnglish\":\"This documentary policy does not remove continuing customer rights or establish eligibility for any sale.\",\"continuingRightsArabic\":\"هذه السياسة وثيقة ولا تلغي حقوق العميل المستمرة ولا تثبت أهلية أي عملية بيع.\"}",
+      "canonicalDefinitionUtf8Bytes": 2286,
+      "domainPrefixedUtf8Bytes": 2318,
+      "domainPrefixedUtf8Sha256": "b1b743b0bafb9be168bf143731bb6f9d758c2ded00abe8f1638bf2f99ec30132",
+      "canonicalEnvelopeUtf8BytesWithGenuineKeyAndSignature": 2501
+    },
+    "D1_COMPETING": {
+      "value": {
+        "company": {
+          "organizationId": "10000000-0000-4000-8000-000000000001",
+          "companyId": "20000000-0000-4000-8000-000000000001"
+        },
+        "publicationId": "30000000-0000-4000-8000-000000000004",
+        "policyId": "40000000-0000-4000-8000-000000000001",
+        "revision": "1",
+        "jurisdictionCode": "EG",
+        "legalSourceUri": "https://cpa.gov.eg/ar-EG/اسئلة-متكررة",
+        "legalSourceAccessDate": "2026-10-21",
+        "rules": [
+          {
+            "categoryCode": "SYNTH_GOODS",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "RECEIPT_WINDOW",
+            "receiptWindowDays": 21,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_GOODS",
+            "reason": "DEFECTIVE_OR_DAMAGED",
+            "treatment": "RECEIPT_WINDOW",
+            "receiptWindowDays": 30,
+            "coveredResolutionDays": 7,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_GOODS",
+            "reason": "WRONG_SUPPLIED_ITEM",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_PREPARED",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "CATEGORY_EXCEPTION_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": "PERISHABLE_OR_PREPARED_FOOD"
+          },
+          {
+            "categoryCode": "SYNTH_PREPARED",
+            "reason": "DEFECTIVE_OR_DAMAGED",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_PREPARED",
+            "reason": "MERCHANT_PREPARATION_ERROR",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_PREPARED",
+            "reason": "QUALITY_COMPLAINT",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_SERVICE",
+            "reason": "FAILED_DELIVERY",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "SYNTH_SERVICE",
+            "reason": "UNPERFORMED_SERVICE",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          }
+        ],
+        "continuingRightsEnglish": "This documentary policy does not remove continuing customer rights or establish eligibility for any sale. Competing documentary revision.",
+        "continuingRightsArabic": "هذه السياسة وثيقة ولا تلغي حقوق العميل المستمرة ولا تثبت أهلية أي عملية بيع."
+      },
+      "canonicalJson": "{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000001\"},\"publicationId\":\"30000000-0000-4000-8000-000000000004\",\"policyId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"1\",\"jurisdictionCode\":\"EG\",\"legalSourceUri\":\"https://cpa.gov.eg/ar-EG/اسئلة-متكررة\",\"legalSourceAccessDate\":\"2026-10-21\",\"rules\":[{\"categoryCode\":\"SYNTH_GOODS\",\"reason\":\"CHANGE_OF_MIND\",\"treatment\":\"RECEIPT_WINDOW\",\"receiptWindowDays\":21,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_GOODS\",\"reason\":\"DEFECTIVE_OR_DAMAGED\",\"treatment\":\"RECEIPT_WINDOW\",\"receiptWindowDays\":30,\"coveredResolutionDays\":7,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_GOODS\",\"reason\":\"WRONG_SUPPLIED_ITEM\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_PREPARED\",\"reason\":\"CHANGE_OF_MIND\",\"treatment\":\"CATEGORY_EXCEPTION_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":\"PERISHABLE_OR_PREPARED_FOOD\"},{\"categoryCode\":\"SYNTH_PREPARED\",\"reason\":\"DEFECTIVE_OR_DAMAGED\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_PREPARED\",\"reason\":\"MERCHANT_PREPARATION_ERROR\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_PREPARED\",\"reason\":\"QUALITY_COMPLAINT\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_SERVICE\",\"reason\":\"FAILED_DELIVERY\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null},{\"categoryCode\":\"SYNTH_SERVICE\",\"reason\":\"UNPERFORMED_SERVICE\",\"treatment\":\"EVIDENCE_OR_POLICY_REVIEW\",\"receiptWindowDays\":null,\"coveredResolutionDays\":null,\"exceptionBasis\":null}],\"continuingRightsEnglish\":\"This documentary policy does not remove continuing customer rights or establish eligibility for any sale. Competing documentary revision.\",\"continuingRightsArabic\":\"هذه السياسة وثيقة ولا تلغي حقوق العميل المستمرة ولا تثبت أهلية أي عملية بيع.\"}",
+      "canonicalDefinitionUtf8Bytes": 2318,
+      "domainPrefixedUtf8Bytes": 2350,
+      "domainPrefixedUtf8Sha256": "a74aabbdfd2ecc220bea3913b7a43dab8cd873029822ecca1d176b5e7544c55b",
+      "canonicalEnvelopeUtf8BytesWithGenuineKeyAndSignature": 2533
+    }
+  },
+  "boundaryDefinitions": {
+    "OVER_48_KIB": {
+      "construction": {
+        "definitionBase": "D0",
+        "publicationId": "30000000-0000-4000-8000-000000000005",
+        "ruleCount": 128,
+        "categoryCodeRule": "G followed by exactly 92 X characters, followed by the three-digit zero-padded decimal index 000 through 127",
+        "reason": "QUALITY_COMPLAINT",
+        "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+        "receiptWindowDays": null,
+        "coveredResolutionDays": null,
+        "exceptionBasis": null,
+        "bothNoticeCharacter": "文",
+        "eachNoticeRepeatCount": 2048,
+        "legalSourcePrefix": "https://cpa.gov.eg/",
+        "legalSourceCharacter": "文",
+        "legalSourceRepeatCount": 2029,
+        "ruleOrder": "Ascending category code; all other definition fields retain D0 order and value"
+      },
+      "canonicalDefinitionUtf8Bytes": 52190,
+      "domainPrefixedUtf8Bytes": 52222,
+      "domainPrefixedUtf8Sha256": "862ffaa6c374015f20574a3aa12d2c0f262ed42b7d6a085153cf585bcc520864",
+      "canonicalEnvelopeUtf8BytesWithGenuineKeyAndSignature": 52405,
+      "sizeOnly": "The key/signature lengths are the fixed public syntax lengths, not fabricated signing authority. This fixture is for bounded contract validation, not actual catalog classification."
+    },
+    "ENVELOPE_ONLY_OVER_48_KIB": {
+      "construction": {
+        "definitionBase": "D0",
+        "publicationId": "30000000-0000-4000-8000-000000000006",
+        "ruleCount": 128,
+        "categoryCodeRule": "G followed by exactly 92 X characters, followed by the three-digit zero-padded decimal index 000 through 127",
+        "reason": "QUALITY_COMPLAINT",
+        "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+        "receiptWindowDays": null,
+        "coveredResolutionDays": null,
+        "exceptionBasis": null,
+        "bothNoticeCharacter": "文",
+        "eachNoticeRepeatCount": 2048,
+        "legalSourcePrefix": "https://cpa.gov.eg/",
+        "legalSourceCharacter": "文",
+        "legalSourceRepeatCount": 950,
+        "ruleOrder": "Ascending category code; all other definition fields retain D0 order and value"
+      },
+      "canonicalDefinitionUtf8Bytes": 48953,
+      "domainPrefixedUtf8Bytes": 48985,
+      "domainPrefixedUtf8Sha256": "3a97d6d0ac5c4e5000e5ca8381791ce05424c500aae6c11c8eb9cda4ac92c4c9",
+      "canonicalEnvelopeUtf8BytesWithGenuineKeyAndSignature": 49168,
+      "sizeOnly": "The key/signature lengths are the fixed public syntax lengths, not fabricated signing authority. This fixture is for bounded contract validation, not actual catalog classification."
+    }
+  },
+  "invalidDraftEdits": [
+    {
+      "name": "missing-publication",
+      "field": "publicationId",
+      "value": ""
+    },
+    {
+      "name": "noncanonical-publication",
+      "field": "publicationId",
+      "value": "30000000-0000-4000-8000-00000000000A"
+    },
+    {
+      "name": "unsupported-jurisdiction",
+      "field": "jurisdictionCode",
+      "value": "ZZ"
+    },
+    {
+      "name": "invalid-date",
+      "field": "legalSourceAccessDate",
+      "value": "2026-02-30"
+    },
+    {
+      "name": "userinfo-source",
+      "field": "legalSourceUri",
+      "value": "https://publisher@cpa.gov.eg/ar-EG/اسئلة-متكررة"
+    },
+    {
+      "name": "zero-source-port",
+      "field": "legalSourceUri",
+      "value": "https://cpa.gov.eg:0/ar-EG/اسئلة-متكررة"
+    },
+    {
+      "name": "blank-arabic",
+      "field": "continuingRightsArabic",
+      "value": " "
+    },
+    {
+      "name": "empty-rules",
+      "field": "rules",
+      "value": []
+    },
+    {
+      "name": "duplicate-pair",
+      "edit": "append an exact detached copy of D0.rules[0]"
+    },
+    {
+      "name": "short-change-of-mind",
+      "ruleIndex": 0,
+      "field": "receiptWindowDays",
+      "value": 13
+    },
+    {
+      "name": "short-defect",
+      "ruleIndex": 1,
+      "field": "receiptWindowDays",
+      "value": 29
+    },
+    {
+      "name": "long-defect-resolution",
+      "ruleIndex": 1,
+      "field": "coveredResolutionDays",
+      "value": 8
+    },
+    {
+      "name": "defect-exception",
+      "ruleIndex": 1,
+      "fields": {
+        "treatment": "CATEGORY_EXCEPTION_REVIEW",
+        "receiptWindowDays": null,
+        "coveredResolutionDays": null,
+        "exceptionBasis": "PERISHABLE_OR_PREPARED_FOOD"
+      }
+    },
+    {
+      "name": "invented-failed-delivery-period",
+      "ruleIndex": 7,
+      "fields": {
+        "treatment": "RECEIPT_WINDOW",
+        "receiptWindowDays": 14
+      }
+    }
+  ],
+  "originalNativeBindings": {
+    "N0": "Genuine original native RETURN_RIGHTS proposal/review/completed output for exact D0 and companyC1; original root, key, native action identity and exact envelope S0 are captured through protected native access.",
+    "N1": "Genuine original native RETURN_RIGHTS output for D1; exact envelope S1.",
+    "N2": "Genuine original native RETURN_RIGHTS output for D2; exact envelope S2.",
+    "NO_FAKE_SIGNATURE": "No signed envelope or key acceptance is manufactured by this fixture. Missing original native trust/signing support leaves those cases unexecuted.",
+    "secret": "Use a runtime-generated synthetic head credential solely in the native ceremony. Do not retain its value in fixture files, screenshots, journals, logs or evidence.",
+    "bindingOracle": "The independently protected original company-publication owner record, not a UI projection/current policy or a caller-appointed verifier."
+  },
+  "savedJournalJ0": {
+    "scope": {
+      "organizationId": "10000000-0000-4000-8000-000000000001",
+      "companyId": "20000000-0000-4000-8000-000000000001",
+      "branchId": "21000000-0000-4000-8000-000000000001"
+    },
+    "actorId": "50000000-0000-4000-8000-000000000001",
+    "deviceId": "51000000-0000-4000-8000-000000000001",
+    "operationId": "60000000-0000-4000-8000-000000000001",
+    "command": "local.return-rights.activate",
+    "version": 1,
+    "action": "RETURN_RIGHTS_ACTIVATE",
+    "expectedActiveRevision": "0",
+    "signedPublicationBinding": "S0: exact authentic N0 envelope",
+    "canonicalPayloadRule": "Compact ordered JSON: expectedActiveRevision as the string 0, signedPublication as a JSON string whose decoded contents are byte-for-byte S0.",
+    "semanticDigestRule": "Retain the exact original journal semantic digest across recovery; do not recalculate from current session, pointer, connection or replacement actor."
+  },
+  "revisionExpectations": {
+    "D0CompanyRevision": "0",
+    "genuineInitialAbsenceExpectedCAS": "0",
+    "O0AppliedActiveRevision": "1",
+    "D1CompanyRevision": "1",
+    "D1ExpectedCASAfterO0": "1",
+    "O1AppliedActiveRevision": "2",
+    "D2CompanyRevision": "2",
+    "D2ExpectedCASAfterO1": "2",
+    "O2AppliedActiveRevision": "3",
+    "eachPublicationStorageGeneration": "1",
+    "exhaustedActiveRevision": "9223372036854775807",
+    "invalidSuccessAfterExhaustion": "9223372036854775808",
+    "immutableJ0CASAfterPointerAdvancesTo2": "0",
+    "refusalActiveRevision": null
+  },
+  "businessCut": {
+    "sellableGoodsUnits": "20.000000",
+    "quarantinedGoodsUnits": "2.000000",
+    "drawerCurrency": "EGP",
+    "drawerMinor": "100000",
+    "saleGrossMinor": "50000",
+    "remainingReturnQuantity": "3.000000",
+    "remainingReturnMinor": "15000",
+    "refundDueMinor": "2500",
+    "unresolvedClaimCount": 1,
+    "customerBalanceMinor": "0",
+    "promisedSalePolicy": "Immutable original sale policy bytes P-SALE; independently retained by the synthetic fixture.",
+    "actualCustomerReceivedAt": null,
+    "actualClassificationEvidence": null,
+    "expectedDeltasAtPrepareApproveRecoverStageActivate": "All listed money/stock/sale/entitlement/claim/physical-effect deltas are exactly zero. Documentary operation/audit/outbox writes are tested separately."
+  },
+  "expectedResultCodes": {
+    "applied": "return.rights.activated_documentary_only",
+    "staleCAS": "return.rights.revision_conflict",
+    "publicationReuse": "return.rights.publication_already_used",
+    "policySequence": "return.rights.policy_sequence_required",
+    "negativeOrUnknownTrust": "SOURCE_UNAVAILABLE, non-durable hold; no fabricated durable signature refusal",
+    "genericReturnRightsPreparation": "NOT_IMPLEMENTED"
+  }
+}

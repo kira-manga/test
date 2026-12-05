@@ -1,0 +1,127 @@
+{
+  "design": "paired-actor-intent-disposition",
+  "freeze_version": 1,
+  "specification_state": "FROZEN",
+  "frozen_utc": "2026-11-04T04:50:28.492800Z",
+  "scope": [
+    "#49",
+    "#50",
+    "#59"
+  ],
+  "required_behavior": "Independent immutable device/actor opening selections, truthful original allocation classification and separate genuine native custody/currentness.",
+  "input_kind": "Requirements and assigned behavior-only public contracts; no application source used as an oracle.",
+  "sources": [
+    {
+      "path": "qa/pos/AGENTS.md",
+      "bytes": 2512,
+      "sha256": "3f7f4be4a9016b273c4c0325f5b8a40dda0f3334851124ed357b39bc1faa5f37"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "bytes": 1778,
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-MASTER-AUTHORITY.md",
+      "bytes": 1452,
+      "sha256": "32a068e5a6d1fcd984e9a0bd20a88551f83d27dc36aac157f9370097a4233db9"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-ANDROID-COMPATIBILITY.md",
+      "bytes": 3253,
+      "sha256": "835d051bc011aa7632c6496a5ae0a562815a63adf9fabe6bb7ee7614f3374535"
+    },
+    {
+      "path": "qa/pos/contracts/local-paired-actor-intent-disposition-v1.md",
+      "bytes": 3592,
+      "sha256": "dd22a920e3525a578b49f621b6df98a2c76c65ab19fe5b3c8c30bb4df1a75e7c"
+    },
+    {
+      "path": "qa/pos/contracts/local-application-authentication-attachment-v1.md",
+      "bytes": 4456,
+      "sha256": "e699b12bccf890509d8dd205c16e0d87045d74be1fe8571d34c3c01ed4795d72"
+    },
+    {
+      "path": "qa/pos/contracts/local-rpc-authentication-exchange-v1.md",
+      "bytes": 3418,
+      "sha256": "2b4f5b84eadbce3612fae8ba957b7b3f5d1714aa2de31d39c4516b679865ea72"
+    },
+    {
+      "path": "qa/pos/contracts/local-supplier-rpc-workflow-v1.md",
+      "bytes": 6424,
+      "sha256": "b14cdb011b44fb8c7fdb5d306bee69d0408a99ebce4160f9e144956209746493"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "bytes": 87355,
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    },
+    {
+      "path": "qa/pos/designs/supplier-rpc-workflow/README.md",
+      "bytes": 7814,
+      "sha256": "5636ecfe210c299ff95b26573d47160d8c9522c7e0de9733a68251d063988730"
+    }
+  ],
+  "frozen_artifacts": [
+    {
+      "path": "qa/pos/designs/paired-actor-intent-disposition/README.md",
+      "bytes": 5792,
+      "sha256": "0d2f8ac21e74d3e238c4fa256dc1dbe2484134a317dba8f0e022509a81b3b4f1"
+    },
+    {
+      "path": "qa/pos/designs/paired-actor-intent-disposition/cases.md",
+      "bytes": 13471,
+      "sha256": "da0175959a9111034614df8d05ad6dcf9113780d0dcd340a9e05493087d12d70"
+    },
+    {
+      "path": "qa/pos/designs/paired-actor-intent-disposition/fixtures.json",
+      "bytes": 62672,
+      "sha256": "51d2bada6cc4a264b46e05875680696c628f131b0abb43f159bc429ee0e3e074"
+    }
+  ],
+  "case_group_count": 14,
+  "support_case_group_count": 6,
+  "separate_native_case_group_count": 8,
+  "explicit_support_fixture_variant_count": 178,
+  "support_fixture_breakdown": {
+    "classification_variants": 60,
+    "selection_comparison_variants": 81,
+    "legacy_variants": 3,
+    "interactive_review_variants": 16,
+    "authentication_only_variants": 10,
+    "changed_selection_late_result_variants": 8
+  },
+  "initial_case_and_variant_status": "NOT RUN",
+  "tested_implementation_revision": null,
+  "execution_results": null,
+  "preserved_supplier_questions": [
+    "Q01",
+    "Q02",
+    "Q03",
+    "Q04",
+    "Q05"
+  ],
+  "evidence_boundaries": [
+    "SUPPORT cannot qualify native/RPC/STORE",
+    "Native cases require genuine protected complete ledger and fresh actual Current",
+    "Installed DEVICE execution remains #63",
+    "Owner acceptance remains #61",
+    "Central implementation and verification remain held"
+  ],
+  "revision_rule": "Preserve v1 inputs/assertions/outcomes. Corrections require independently derived next-version rationale retaining v1 and earlier results; execution evidence is separate."
+}

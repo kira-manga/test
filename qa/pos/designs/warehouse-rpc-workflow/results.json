@@ -1,0 +1,43 @@
+{
+  "design_version": "warehouse-rpc-workflow/v1",
+  "frozen_on": "2026-11-04",
+  "tested_revision": null,
+  "status": "NOT RUN",
+  "observed_results": null,
+  "evidence": [],
+  "status_rule": "Every named variant and applicable platform is NOT RUN. Supporting checks cannot promote genuine workflow qualification. Any later execution must identify concrete variants, exact revision, real dependencies and actual evidence.",
+  "cases": [
+    {"id": "WH-RPC-001", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-002", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-003", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-004", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-005", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-006", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-007", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-008", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-009", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-010", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-011", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-012", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-013", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-014", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-015", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-016", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-017", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-018", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-019", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-020", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-021", "support": "NOT RUN", "qualification": "NOT RUN"},
+    {"id": "WH-RPC-022", "support": "NOT RUN", "qualification": "NOT RUN"}
+  ],
+  "genuine_gaps": [
+    "Required non-device application/production-service and admitted RPC execution",
+    "Current Master/resource/owner authorization and real revocation/output fences",
+    "Exact native protected credential and durable intent custody on every required platform",
+    "Atomic production persistence, actual process termination/reopening and retained original recovery",
+    "Original source cleanup/census/confirmed close on admitted communication",
+    "Emulator/simulator/installed-device campaign #63 and owner acceptance #61",
+    "Separate full stock/transfer/controlled-retirement/backup/restore/peripheral obligations",
+    "Central implementation and verification remain held"
+  ]
+}

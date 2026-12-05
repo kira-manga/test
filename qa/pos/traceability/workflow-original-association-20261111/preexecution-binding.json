@@ -1,0 +1,15 @@
+{
+  "schema": "pos-workflow-original-association-binding/v1",
+  "recorded_at_utc": "2026-11-11T12:52:24.580331+00:00",
+  "case_id": "MRSR-01",
+  "subset": "Steps 1/2 refusal-with-unchanged-identity and step 4 changed employee/session/generation/device/branch at the client second-current observation. Actual branch/workflow adapters, exact attachment lifetime and encrypted JVM journals; controlled Master replies. This is implementer wiring of prior independent observables, not independently authored tests or full MRSR qualification.",
+  "source_sha256": {
+    "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/independent/sessionterminalv1/WorkflowOriginalAssociationFrozenSlicesTest.kt": "2928de9eb18fb4d31d2403d6376a1cc792d60ad7fb164bedb72644dfbef2b662",
+    "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/independent/sessionpresentationv1/SessionGatewayFixture.kt": "de5712ad20d2e7f4427b74dcf79e75054c8e0aa9eef92c92781b029fd5515fff",
+    "qa/pos/designs/master-rpc-session-revocation/freeze-v1.json": "69a587e5a501f3bc03d8ac1bdf33b7e348176dd240cc1bfb9c6f831999273297",
+    "qa/pos/designs/master-rpc-session-revocation/cases-v1.md": "0d72a2d9d74c9b8b7bfac994b612aa59ccd8820b87cd86d06a6dcf86d20de7a8",
+    "qa/pos/designs/master-rpc-session-revocation/README.md": "3a4ebf33cb383aa1ea1f7c9895279ecefbafb7faaf7c7bab5bf291e958517ac5",
+    "qa/pos/designs/master-rpc-session-revocation/fixtures-v1.json": "4cc99bc8d7af92a1f7268e7bf0d4c66e5ccd0ad196bde06fe9f861b2f4612aa4"
+  },
+  "exclusions": "No actual Master authorization/admission, SDK physical lifetime, native identity/custody, business success, financial effects or complete frozen-case execution."
+}

@@ -1,19 +1,24 @@
 package com.ukkera.pos.app.setup
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +42,7 @@ import com.ukkera.pos.security.LocalDevicePairingPhase
 import com.ukkera.pos.types.DomainId
 
 /** Original DATA review and separate explicit decisions. The actual native Master owns effects. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, view: LocalSetupView,
     language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, modifier: Modifier, onBack: (() -> Unit)?) {
@@ -47,10 +53,37 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
     val canReturn = blockedId == null && (selected == null || !selected.headAttempted && !selected.admissionAttempted ||
         selected.stage == LocalSetupDeviceAdmissionStage.APPROVED && !selected.admissionAttempted ||
         selected.stage in setOf(LocalSetupDeviceAdmissionStage.APPLIED, LocalSetupDeviceAdmissionStage.KNOWN_NO_EFFECT))
+    val listState = rememberLazyListState()
+    val confirm = selected?.takeIf { enabled && it.stage == LocalSetupDeviceAdmissionStage.APPROVED &&
+        it.requested?.sdkIdentity != null && !it.admissionAttempted }
+    val showStatus = view.work != null || view.problem != null
+    LaunchedEffect(confirm?.reviewId, showStatus) {
+        if (confirm != null) {
+            val censusCount = confirm.requested?.retainedAdmissions.orEmpty().size
+            // The general header and selected review are both single list items.
+            val statusCount = if (showStatus) 1 else 0
+            listState.scrollToItem(statusCount + 2 + originals.size + censusCount)
+        }
+    }
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
-            LazyColumn(modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                item {
+            LazyColumn(modifier.fillMaxSize().padding(24.dp), state = listState,
+                verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                if (showStatus) {
+                    stickyHeader(key = "admission-status") {
+                        Surface(Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                view.work?.let {
+                                    CircularProgressIndicator()
+                                    Text(workText(it), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                                }
+                                view.problem?.let { Notice(problemText(it), caution = true,
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
+                            }
+                        }
+                    }
+                }
+                item(key = "admission-header") {
                     LocalSetupCompositionNotice(controller)
                     onBack?.let { back -> OutlinedButton(onClick = { controller.lockPresentation(); back() },
                         modifier = Modifier.touchTarget()) { Text(t("Device choices", "خيارات الجهاز")) } }
@@ -70,12 +103,6 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                         ReviewField(t("Original cohost device", "الجهاز المضيف الأصلي"), native.deviceId.value)
                         ReviewField(t("Branch", "الفرع"), native.branchId.value)
                     }
-                    view.work?.let {
-                        CircularProgressIndicator()
-                        Text(workText(it), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                    }
-                    view.problem?.let { Notice(problemText(it), caution = true,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
                     SectionHeading(t("Actual retained native originals", "الأصول الفعلية المحفوظة"))
                     Notice(t("These are original pairing actions, not a current admitted-device directory or a transport grant. Application attempt markers preserve uncertainty; they do not prove a native outcome.",
                         "هذه إجراءات اقتران أصلية، وليست دليل الأجهزة المقبولة حاليًا أو تصريح نقل. تحفظ علامات محاولة التطبيق عدم اليقين؛ ولا تثبت نتيجة أصلية."))
@@ -98,9 +125,23 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                     OutlinedButton(onClick = { controller.inspectDeviceAdmission(original.originalActionId) },
                         enabled = enabled && (blockedId == null || blockedId == original.originalActionId),
                         modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Inspect only this original", "فحص هذا الأصل فقط")) }
+                    if (original.phase == LocalDevicePairingPhase.APPROVED) {
+                        OutlinedButton(onClick = { controller.beginDeviceReadmission(original.deviceId,
+                            com.ukkera.pos.security.LocalDeviceReadmissionModeV1.REINSTATE_ORIGINAL) },
+                            enabled = enabled && blockedId == null,
+                            modifier = Modifier.fillMaxWidth().touchTarget()) {
+                            Text(t("Review reinstating this device", "مراجعة إعادة قبول هذا الجهاز"))
+                        }
+                        OutlinedButton(onClick = { controller.beginDeviceReadmission(original.deviceId,
+                            com.ukkera.pos.security.LocalDeviceReadmissionModeV1.REPLACE_ORIGINAL) },
+                            enabled = enabled && blockedId == null,
+                            modifier = Modifier.fillMaxWidth().touchTarget()) {
+                            Text(t("Review an explicit replacement", "مراجعة جهاز بديل صريح"))
+                        }
+                    }
                 }
                 if (selected != null) {
-                    item {
+                    item(key = "admission-selected-original") {
                         SectionHeading(t("Selected complete original", "الأصل الكامل المحدد"))
                         ReviewField(t("Original action", "الإجراء الأصلي"), selected.originalActionId.value)
                         ReviewField(t("Original request", "الطلب الأصلي"), selected.originalRequestId.value)
@@ -110,8 +151,13 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                         Notice(deviceAdmissionStageText(selected.stage), caution = selected.stage in setOf(
                             LocalSetupDeviceAdmissionStage.ORIGINAL_UNAVAILABLE, LocalSetupDeviceAdmissionStage.TARGET_NOT_READY,
                             LocalSetupDeviceAdmissionStage.APPROVAL_UNRESOLVED, LocalSetupDeviceAdmissionStage.ADMISSION_UNRESOLVED))
-                        selected.outcome?.takeIf { it != LocalSetupDeviceAdmissionOutcome.APPLIED && it != LocalSetupDeviceAdmissionOutcome.KNOWN_NO_EFFECT }
-                            ?.let { Notice(deviceAdmissionOutcomeText(it), caution = true) }
+                        selected.outcome?.let { outcome ->
+                            Notice(
+                                deviceAdmissionOutcomeText(outcome),
+                                caution = outcome != LocalSetupDeviceAdmissionOutcome.APPLIED &&
+                                    outcome != LocalSetupDeviceAdmissionOutcome.KNOWN_NO_EFFECT,
+                            )
+                        }
                         selected.eventId?.let { ReviewField(t("Recorded original admission event", "حدث القبول الأصلي المسجّل"), it.value) }
                         ReviewField(t("Application head-attempt marker", "علامة محاولة اعتماد الرئيس في التطبيق"),
                             if (selected.headAttempted) t("Retained / possibly started", "محفوظة / ربما بدأت") else t("Not retained by this workflow", "غير محفوظة بهذا المسار"), code = false)
@@ -131,7 +177,15 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                             ReviewField(t("Protected request target", "هدف الطلب المحمي"), requested.request.targetId.value)
                             ReviewField(t("Complete definition digest", "بصمة التعريف الكامل"), requested.definitionDigest.value)
                             ReviewField(t("Exact protected admission request digest", "بصمة طلب القبول المحمي الدقيقة"), requested.request.contentDigest.value)
-                            DeviceAdmissionData(requested.admission, t("Requested revision-zero admission", "القبول المطلوب بالمراجعة صفر"))
+                            DeviceAdmissionData(requested.admission, if (requested.readmission == null)
+                                t("Requested revision-zero admission", "القبول المطلوب بالمراجعة صفر")
+                                else t("Requested readmission", "إعادة القبول المطلوبة"))
+                            requested.readmission?.let { input ->
+                                ReviewField(t("Explicit readmission mode", "نمط إعادة القبول الصريح"), input.mode.name)
+                                DeviceAdmissionData(input.retiredAdmission, t("Retained withdrawn original", "الأصل المسحوب المحفوظ"))
+                                Notice(t("Fresh target possession and named-head consent are required. Existing journals, penalties and old revoked sessions are preserved.",
+                                    "يلزم إثبات حيازة جديد واعتماد رئيس الشركة المسمّى. تُحفظ السجلات والعقوبات والجلسات القديمة المسحوبة."))
+                            }
                             ReviewField(t("Native target descriptor digest", "بصمة وصف الهدف الأصلي"), requested.target.descriptorDigest.value)
                             ReviewField(t("Native P-256 public point", "النقطة العامة P-256 الأصلية"), deviceAdmissionPublicHex(requested.target.copyPublicPoint()))
                             val sdk = requested.sdkIdentity
@@ -162,7 +216,7 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                     itemsIndexed(selected.requested?.retainedAdmissions.orEmpty(), key = { _, admission -> "census-${admission.deviceId.value}" }) { index, admission ->
                         DeviceAdmissionData(admission, t("Retained admission ", "القبول المحفوظ ") + (index + 1))
                     }
-                    item {
+                    item(key = "admission-actions") {
                         when (selected.stage) {
                             LocalSetupDeviceAdmissionStage.HEAD_REVIEW -> if (selected.requested?.sdkIdentity != null && selected.headLogin != null)
                                 DeviceAdmissionHeadApproval(selected, enabled, controller::approveDeviceAdmission)

@@ -1,0 +1,305 @@
+{
+  "format_version": 1,
+  "freeze_id": "food-recipe-quotation-v1",
+  "frozen_utc": "2026-10-31T10:00:57.108372+00:00",
+  "specification_state": "FROZEN",
+  "record_status": "NOT_RUN",
+  "binding_status": "UNBOUND",
+  "owning_issue": 28,
+  "scope": "Route-free recipe quotation facts and source preparation prerequisite; no new durable Add or fulfillment.",
+  "frozen_content_sha256": "787d3fd17389cbf6beec2192fe0fc5b9ce19397a7bb526c7eb5bd6403c6da2a9",
+  "identity_algorithm": "SHA-256 of UTF-8 JSON with keys sorted, compact separators, Unicode unescaped, containing freeze_id, approved_inputs and artifacts exactly as listed.",
+  "approved_inputs": [
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "bytes": 47570,
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "bytes": 27227,
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-FOOD-KITCHEN-AVAILABILITY.md",
+      "bytes": 1028,
+      "sha256": "79fb3fa01842cfe4b7b69dd55df0d3a3d560606975337db5012d6966c59d424a"
+    },
+    {
+      "path": "qa/pos/contracts/FOOD-RECIPE-QUOTATION.md",
+      "bytes": 6309,
+      "sha256": "1d2ce29509812b6bf4ade047bbf969be8946edaa35118371b3c9e1b339e169bf"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "qa/pos/freezes/food-recipe-quotation-v1/README.md",
+      "bytes": 5634,
+      "sha256": "8c519e8dd2f2acc80ef6e762071fcb867c114cf96f0e53286043dc55f35c91a5"
+    },
+    {
+      "path": "qa/pos/freezes/food-recipe-quotation-v1/cases.md",
+      "bytes": 21253,
+      "sha256": "a5b1b39e383080782c484fee9cebf00731eccfbccdad338ce696f1324110728e"
+    },
+    {
+      "path": "qa/pos/freezes/food-recipe-quotation-v1/fixtures.json",
+      "bytes": 52176,
+      "sha256": "8d5184018fe37d4d7313bc7164d17cbbf65c39a6229746d9f1a5b148216f460d"
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "FRQ-001",
+      "slice": "PUBLIC",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-002",
+      "slice": "PUBLIC",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-003",
+      "slice": "PUBLIC",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-004",
+      "slice": "PUBLIC",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-005",
+      "slice": "PUBLIC",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-006",
+      "slice": "PUBLIC",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-007",
+      "slice": "PUBLIC",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-008",
+      "slice": "PUBLIC",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-009",
+      "slice": "PUBLIC",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-010",
+      "slice": "SOURCE",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-011",
+      "slice": "SOURCE",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-012",
+      "slice": "SOURCE",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-013",
+      "slice": "SOURCE",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-014",
+      "slice": "SOURCE",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-015",
+      "slice": "SOURCE",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-016",
+      "slice": "SOURCE",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-017",
+      "slice": "SOURCE",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-018",
+      "slice": "SOURCE",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-019",
+      "slice": "SOURCE",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-020",
+      "slice": "SOURCE",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-021",
+      "slice": "SOURCE",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-022",
+      "slice": "INTEGRATION",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-023",
+      "slice": "INTEGRATION",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-024",
+      "slice": "INTEGRATION",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-025",
+      "slice": "INTEGRATION",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "case_id": "FRQ-026",
+      "slice": "INTEGRATION",
+      "record_status": "NOT_RUN",
+      "binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    }
+  ],
+  "execution": {
+    "record_status": "NOT_RUN",
+    "application_or_build_execution_performed": false,
+    "source_fixture_bound": false,
+    "master_persistence_rpc_native_bound": false,
+    "result_count": 0
+  },
+  "preservation": "Cases, semantic fixtures, assertions and expected outcomes were frozen before source/executor results. Preserve this version; corrections require a separately versioned rationale."
+}

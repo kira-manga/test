@@ -1,0 +1,30 @@
+case,whole_case_result,supporting_result,remaining
+FFD-001,NOT_RUN,BOUNDED_SLICES_PASS,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-002,NOT_RUN,BOUNDED_SLICES_PASS,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-003,NOT_RUN,BOUNDED_SLICES_PASS,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-004,NOT_RUN,BOUNDED_SLICES_PASS,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-005,NOT_RUN,BOUNDED_SLICES_PASS,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-006,NOT_RUN,BOUNDED_SLICES_PASS,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-007,NOT_RUN,BOUNDED_SLICES_PASS,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-008,NOT_RUN,BOUNDED_SLICES_PASS,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-009,NOT_RUN,NOT_REPRESENTED,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-010,NOT_RUN,BOUNDED_SLICES_PASS,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map. Different-second-replacement action is unrepresented; same-input stale fragment only.
+FFD-011,NOT_RUN,BOUNDED_SLICES_PASS,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-012,NOT_RUN,NOT_REPRESENTED,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-013,NOT_RUN,NOT_REPRESENTED,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-014,NOT_RUN,NOT_REPRESENTED,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-015,NOT_RUN,NOT_REPRESENTED,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-016,NOT_RUN,BOUNDED_SLICES_PASS,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-017,NOT_RUN,NOT_REPRESENTED,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-018,NOT_RUN,NOT_REPRESENTED,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-019,NOT_RUN,BOUNDED_SLICES_PASS,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-020,NOT_RUN,NOT_REPRESENTED,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-021,NOT_RUN,NOT_REPRESENTED,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-022,NOT_RUN,NOT_REPRESENTED,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-023,NOT_RUN,NOT_REPRESENTED,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-024,NOT_RUN,NOT_REPRESENTED,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-025,NOT_RUN,BOUNDED_SLICES_PASS,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-026,NOT_RUN,BOUNDED_SLICES_PASS,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-027,NOT_RUN,NOT_REPRESENTED,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-028,NOT_RUN,BOUNDED_SLICES_PASS,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.
+FFD-029,NOT_RUN,BOUNDED_SLICES_PASS,Whole production assertions and exact binding gaps remain unexecuted; see unchanged freeze and exact slice-method map.

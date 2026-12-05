@@ -1,0 +1,110 @@
+{
+  "design": "return-submission-timing-v1",
+  "specification_date": "2026-11-02",
+  "freeze_status": "READY",
+  "tracking": {"implementation_issue": 53, "parent_epic": 27, "applicable_policy_facts": 60, "device_owner_campaign": 61},
+  "execution": {"status": "NOT RUN", "tested_revision": null, "outcomes": []},
+  "counts": {"cases": 21, "unit_cases": 6, "genuine_integration_cases": 12, "pending_policy_cases": 3, "finite_numeric_vectors": 13},
+  "provided_behavioral_scope": {
+    "reference": "Return-submission timing acceptance scope for #53, 2 November 2026",
+    "source_kind": "Supplied observable acceptance criteria; not a quotation from a repository file",
+    "requirements": [
+      "The original Master-recorded intake submission instant is immutable and distinct from customer-entered claimed time and later processing.",
+      "A captured original ordinary commercial period with genuine unambiguous receipt/submission evidence supports a clearly labelled original-commercial timing observation: duration, start, exact expiry, original submission and within/outside/unsupported timing.",
+      "The observation alone never establishes legal applicability/eligibility or produces money, stock or entitlement effects; unknown applicable policy keeps qualification PENDING.",
+      "Missing period/evidence and unresolved defective or partial-delivery policy remain PENDING without invented deadlines.",
+      "Genuine source/intake evidence cannot be granted by timestamp shape, signatures or a trusted-record constructor alone; existing intact historical evidence is not silently rewritten.",
+      "No production output fields, wire shapes, legal categories or authorizing constructors are prescribed."
+    ]
+  },
+  "requirement_sources": [
+    {
+      "id": "OD",
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "sections": ["Local scope and synthetic provisioning", "Test-design separation", "Genuine business/integration evidence", "Duplicate, concurrency, failure, permission and recovery variants"]
+    },
+    {
+      "id": "OW",
+      "path": "qa/pos/requirements/OWNER-RETURN-ELAPSED-WINDOWS.md",
+      "sha256": "f082f2adfc519fda0423b590c37a35d31a4a55c61698f9caf2ae9af86d6d897a",
+      "sections": ["Rules 1-5", "Approved timing convention and scope limits", "Required boundary, configuration, UTC/DST, evidence, pending-policy and overflow tests"]
+    },
+    {
+      "id": "DV",
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e",
+      "sections": ["Required unit and non-device production integration", "Separate emulator/simulator/physical/owner campaign", "Unrun/blocked/failed are not passing", "Frozen expectations and central hold"]
+    },
+    {
+      "id": "ACC",
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "sections": ["Returns and exchanges: RET-01, RET-02, RET-03, RET-11, RET-12, RET-13", "Reliability: REL-01, REL-08", "Execution record and duplicate/concurrent/lost-response requirements"]
+    },
+    {
+      "id": "OP",
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "sections": ["8.1 Returns", "8.3 Cross-branch return boundary"]
+    },
+    {
+      "id": "POL",
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "sections": ["5. Returns, complaints and customer remedies", "Original promised/applicable rights, actual receipt, claimed date, evidence, retention and separate remedy paths"]
+    },
+    {
+      "id": "BP",
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "sections": ["4.3 Original return policy context", "4.6 Sales, tenders, returns, exchanges and deposits", "4.7 Business day/cash history", "5.2-5.3 Durable operation identity/recovery", "8. Authority and complete recovery records", "10. Versioning, migrations and compatibility"]
+    },
+    {
+      "id": "Q",
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "sections": ["2. Non-negotiable invariants", "3. Test layers and genuine dependencies", "4. F-RETURN/F-RECOVERY, N1 and platform roles", "5. Boundary/duplicate/concurrent/commit/recovery variants", "6. Exact independent arithmetic", "7. Q-DB-01/02/03/04/08/09/10", "9. Q-SEC-01/02/06/07/09"]
+    }
+  ],
+  "additional_original_context_consulted": [
+    {
+      "path": "qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7",
+      "scope": "Requirement keyword excerpts only; supplier receiving/return material does not define customer-return timing expectations in this specification."
+    }
+  ],
+  "case_mapping": [
+    {"case": "RTS-U01", "scenarios": ["RET-11"], "sources": ["OW rules 1-3", "Q section 6"], "boundaries": ["B1"]},
+    {"case": "RTS-U02", "scenarios": ["RET-13"], "sources": ["OW rules 1/2/5", "POL section 5"], "boundaries": ["B1"]},
+    {"case": "RTS-U03", "scenarios": ["RET-11"], "sources": ["OW UTC/DST requirement", "POL section 5"], "boundaries": ["B1"]},
+    {"case": "RTS-U04", "scenarios": ["RET-11"], "sources": ["OW rule 2", "BP section 4.7"], "boundaries": ["B1"]},
+    {"case": "RTS-U05", "scenarios": ["RET-11"], "sources": ["OW rule 3", "OP section 8.1", "POL section 5"], "boundaries": ["B1", "B2"]},
+    {"case": "RTS-U06", "scenarios": ["RET-11"], "gates": ["Q-SEC-07"], "sources": ["OW overflow requirement", "Q sections 5/6"], "boundaries": ["B1", "B5"]},
+    {"case": "RTS-I01", "scenarios": ["RET-11", "RET-13"], "sources": ["OW rules 1-5", "OP section 8.1", "POL section 5", "BP section 4.6", "Q F-RETURN", "provided behavioral scope"], "boundaries": ["B1", "B2", "B3", "B4"]},
+    {"case": "RTS-I02", "scenarios": ["RET-11"], "sources": ["OW rule 3", "OP section 8.1", "POL section 5", "OD genuine integration"], "boundaries": ["B2", "B3", "B4"]},
+    {"case": "RTS-I03", "scenarios": ["RET-11"], "sources": ["OW rule 3", "OP section 8.1", "POL section 5"], "boundaries": ["B2", "B3", "B4"]},
+    {"case": "RTS-I04", "scenarios": ["RET-11", "RET-03"], "gates": ["Q-DB-03"], "sources": ["OW rule 3", "OD lost response", "Q section 5", "BP sections 5.2-5.3"], "boundaries": ["B2", "B4", "B6"]},
+    {"case": "RTS-I05", "scenarios": ["RET-11", "REL-08"], "gates": ["Q-DB-03", "Q-DB-04"], "sources": ["OW rule 3", "OD restart", "Q section 5", "BP section 10"], "boundaries": ["B2", "B6"]},
+    {"case": "RTS-I06", "scenarios": ["RET-03"], "gates": ["Q-DB-03"], "sources": ["Q invariant 3", "Q section 5", "BP section 5.2"], "boundaries": ["B2", "B6"]},
+    {"case": "RTS-I07", "scenarios": ["RET-11", "REL-08"], "gates": ["Q-DB-03"], "sources": ["OW rule 3", "Q section 5", "OP section 8.1", "BP section 5.3"], "boundaries": ["B2", "B3", "B6"]},
+    {"case": "RTS-I08", "scenarios": ["RET-01", "REL-01"], "gates": ["Q-SEC-02"], "sources": ["OW rule 3", "Q N1", "Q invariant 1"], "boundaries": ["B2", "B3", "B6"]},
+    {"case": "RTS-I09", "scenarios": ["RET-13"], "gates": ["Q-SEC-06"], "sources": ["OW preservation", "Q invariants 2/8", "BP sections 5.2-5.3"], "boundaries": ["B2", "B4", "B6"]},
+    {"case": "RTS-I10", "scenarios": ["RET-02", "RET-11"], "gates": ["Q-SEC-01", "Q-SEC-09"], "sources": ["OW rule 3", "POL section 5", "OP sections 8.1/8.3", "Q F-RETURN"], "boundaries": ["B2", "B3", "B4", "B6"]},
+    {"case": "RTS-I11", "scenarios": ["RET-13", "REL-08"], "gates": ["Q-DB-01", "Q-DB-02", "Q-DB-08"], "sources": ["OW preservation", "POL section 5", "BP section 10"], "boundaries": ["B2", "B3", "B4", "B6"]},
+    {"case": "RTS-I12", "scenarios": ["REL-08", "RET-11"], "gates": ["Q-DB-09", "Q-DB-10"], "sources": ["OW rule 3", "Q F-RECOVERY", "BP sections 8/10", "OD backup restore"], "boundaries": ["B2", "B3", "B6"]},
+    {"case": "RTS-P01", "scenarios": ["RET-13"], "sources": ["OW rules 4/5 and scope limit", "POL section 5", "provided behavioral scope"], "boundaries": ["B3", "B4", "B7"]},
+    {"case": "RTS-P02", "scenarios": ["RET-12", "RET-13"], "sources": ["OW rule 4", "POL section 5"], "boundaries": ["B7"]},
+    {"case": "RTS-P03", "scenarios": ["RET-11"], "sources": ["OW rule 4", "POL section 5", "BP section 4.6"], "boundaries": ["B3", "B7"]}
+  ],
+  "binding_summary": {
+    "bindable_assertions": ["Exact elapsed/inclusive numeric oracles", "Immutable original Master intake and independent claimed/processing times", "Genuine matched source/evidence requirement", "Bounded labelled commercial timing while legal qualification stays PENDING", "No timing-only business effects or overflow grant", "Original promises/history/identity survive supported recovery with current authorization"],
+    "unbound_contracts": ["Registered intake/recovery/read/UI projections", "Authoritative clock/evidence sample point", "Temporal precision/encoding and supported bounds", "Genuine delivery/source/period recording and provenance contracts", "Unsupported-timing representation", "Historical versions/backup/platform prerequisites", "Applicable legal/category/reason policy, defective/partial-delivery rules and configuration validation bounds"]
+  },
+  "frozen_artifacts": [
+    {"path": "README.md", "sha256": "15f9948ca9a249ee1158e6140d984ef37cd0a74db4628003890a0cb187952f70"},
+    {"path": "cases.md", "sha256": "784ef42ae9eee0ca6129d44421db6988bde7a87b09d607792c7005e85562904a"},
+    {"path": "fixtures.json", "sha256": "6bc53731d2667332c8cd77c02147d72ae1952c1d0f2a2c192febaa8c2f7ba2a3"}
+  ],
+  "freeze_rule": "The manifest records SHA-256 digests of the other three v1 artifacts. It is not self-hashed. Preserve v1 cases, inputs, assertions and expectations before application execution; corrections require a separately justified new version."
+}

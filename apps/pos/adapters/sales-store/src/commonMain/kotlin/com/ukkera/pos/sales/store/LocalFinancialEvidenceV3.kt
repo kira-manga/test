@@ -16,6 +16,7 @@ import com.ukkera.pos.database.StoredAggregate
 import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.database.semanticDigest
 import com.ukkera.pos.database.StockReadEvidenceV1
+import com.ukkera.pos.database.StockReadObservations
 import com.ukkera.pos.database.StreamedProducerIdentityV2
 import com.ukkera.pos.database.StockRelationalKindsV2
 import com.ukkera.pos.inventory.store.LocalStockPaymentObservations
@@ -184,7 +185,13 @@ private fun requireRetailStartShapeV3(shape: RetailOperationShapeV3,
  * composite caller additionally closes it against the GENUINE complete stock posting. */
 internal fun requireRetailStartEnvelopeV3(origin: RetainedCommandEvidence,
     slot: LocalRetailJournalSlotV3,
-    tenderPolicies: HistoricalSalesTenderPolicySourceV1 = UnavailableHistoricalSalesTenderPolicySourceV1): LocalRetailStartEnvelopeV3 {
+    tenderPolicies: HistoricalSalesTenderPolicySourceV1 = UnavailableHistoricalSalesTenderPolicySourceV1): LocalRetailStartEnvelopeV3 =
+    requireRetailRetainedStartV3(origin, slot, tenderPolicies).first
+
+/** The observations are decoded from the very same retained writes checked by
+ * the envelope, and are returned only after the full effects check succeeds. */
+private fun requireRetailRetainedStartV3(origin: RetainedCommandEvidence, slot: LocalRetailJournalSlotV3,
+    tenderPolicies: HistoricalSalesTenderPolicySourceV1): Pair<LocalRetailStartEnvelopeV3, StockReadObservations?> {
     check(origin.nativeOriginalProvenance == null) // Native v2 is ORIGINAL only; never Start authority.
     requireRetailRetainedHeaderV3(origin)
     val result = LocalFinancialResultCodecV3.decode(origin.result) as? LocalFinancialResultV3.AttemptStarted
@@ -194,22 +201,30 @@ internal fun requireRetailStartEnvelopeV3(origin: RetainedCommandEvidence,
     check(start.slot == slot && origin.assignmentId == slot.domain.authority.assignmentId &&
         origin.authorityEpoch == slot.domain.authority.epoch &&
         (result.mustCommitBefore == null || origin.recordedAt < result.mustCommitBefore))
-    when (slot.target.kind) {
-        SalesRecordingKind.PAYMENT_ATTESTATION -> requireRetailPaymentStartEffectsV3(shape, start)
-        SalesRecordingKind.REFUND_ATTESTATION -> requireRetailRefundStartEffectsV3(shape, start)
+    val observations = when (slot.target.kind) {
+        SalesRecordingKind.PAYMENT_ATTESTATION -> requireRetailPaymentStartEffectsV3(shape, start, origin)
+        SalesRecordingKind.REFUND_ATTESTATION -> {
+            requireRetailRefundStartEffectsV3(shape, start)
+            null
+        }
     }
-    return start
+    return start to observations
 }
 
 internal fun requireRetailStartEvidenceV3(origin: RetainedCommandEvidence, slot: LocalRetailJournalSlotV3,
     tenderPolicies: HistoricalSalesTenderPolicySourceV1 = UnavailableHistoricalSalesTenderPolicySourceV1) {
-    requireRetailStartEnvelopeV3(origin, slot, tenderPolicies)
-    when (slot.target.kind) {
-        // Genuine retained posting is required. No reconstructed evidence is passed to stock.
-        SalesRecordingKind.PAYMENT_ATTESTATION -> if (StockReadEvidenceV1.read(origin) == null)
-            LocalCollectionCompositeVerifier(tenderPolicies).requireComplete(origin) // Normalized literal proof was closed by the envelope above.
-        SalesRecordingKind.REFUND_ATTESTATION -> Unit // Full non-stock shape was checked above.
+    val (_, observations) = requireRetailRetainedStartV3(origin, slot, tenderPolicies)
+    if (slot.target.kind == SalesRecordingKind.PAYMENT_ATTESTATION && observations == null) {
+        // Legacy payment retains its complete typed posting verification.
+        LocalCollectionCompositeVerifier(tenderPolicies).requireComplete(origin)
     }
+}
+
+internal fun requireNormalizedRetailStartObservationsV3(origin: RetainedCommandEvidence, slot: LocalRetailJournalSlotV3,
+    tenderPolicies: HistoricalSalesTenderPolicySourceV1): StockReadObservations {
+    check(slot.target.kind == SalesRecordingKind.PAYMENT_ATTESTATION)
+    val (_, observations) = requireRetailRetainedStartV3(origin, slot, tenderPolicies)
+    return checkNotNull(observations) { "sales.stock.payment_read_required" }
 }
 
 internal fun requireRetailHeldEvidenceV3(origin: RetainedCommandEvidence) {
@@ -300,7 +315,8 @@ private fun requireRetailHeldShapeV3(shape: RetailOperationShapeV3, result: Loca
     requireRetailStockShapeV3(shape, request, result.stockItems, cut.collection, cut.sourceKeys)
 }
 
-private fun requireRetailPaymentStartEffectsV3(shape: RetailOperationShapeV3, start: LocalRetailStartEnvelopeV3) {
+private fun requireRetailPaymentStartEffectsV3(shape: RetailOperationShapeV3, start: LocalRetailStartEnvelopeV3,
+    original: RetainedCommandEvidence? = null): StockReadObservations? {
     val request = LocalCollectionCommandCodecV3.decode(shape.body) as? LocalCollectionRequestV3.Start ?: error("sales.journal.payment_start")
     val cut = retailCollectionStartBeforeV3(shape, request)
     val before = cut.collection
@@ -334,19 +350,24 @@ private fun requireRetailPaymentStartEffectsV3(shape: RetailOperationShapeV3, st
     check(start.slot.domain.financialResources.containsAll(minimum))
     if (attempt.tender == Tender.Cash) check(start.slot.domain.financialResources.toSet() == minimum)
     val businessKeys = cut.sourceKeys + setOf(documentKey, cashKey) + start.gatedChanges.map { it.key }
-    if (before.stockRequirements.normalized) {
-        requireRetailNormalizedStartEffectsV3(shape, request, start, cut, attempt.tender, document, businessKeys)
+    return if (before.stockRequirements.normalized) {
+        val observed = requireRetailNormalizedStartEffectsV3(shape, request, start, cut, attempt.tender, document, businessKeys, original)
         val tenderResources = (attempt.tender as? Tender.External)?.let { setOf(recordingAuthority(it.tenderId)) }.orEmpty()
         check(start.slot.domain.financialResources.toSet() == minimum + tenderResources)
-    } else requireRetailStockShapeV3(shape, request, start.result.stockItems, before, businessKeys)
+        observed
+    } else {
+        requireRetailStockShapeV3(shape, request, start.result.stockItems, before, businessKeys)
+        null
+    }
 }
 
 /** Full literal SQL membership/EOF read proof; ordinary v1 writes preserve ALL normalized stock. */
 private fun requireRetailNormalizedStartEffectsV3(shape: RetailOperationShapeV3, request: LocalCollectionRequestV3.Start,
     start: LocalRetailStartEnvelopeV3, cut: RetailCollectionCutV3, tender: Tender,
-    document: AggregateChange, businessKeys: Set<AggregateKey>) {
+    document: AggregateChange, businessKeys: Set<AggregateKey>, original: RetainedCommandEvidence?): StockReadObservations {
     val producer = StreamedProducerIdentityV2(shape.operationId, shape.command, shape.actorId, shape.digest)
-    val observed = StockReadEvidenceV1.decodeChanges(shape.scope, producer, shape.changes) ?: error("sales.stock.payment_read_required")
+    val observed = (if (original == null) StockReadEvidenceV1.decodeChanges(shape.scope, producer, shape.changes)
+        else StockReadEvidenceV1.read(original)) ?: error("sales.stock.payment_read_required")
     val sources = NormalizedPaymentSources(observed)
     val collectionRow = sources.collection(cut.collection, cut.order, cut.cash)
     sources.tender(tender, shape.tenderPolicies)
@@ -364,6 +385,7 @@ private fun requireRetailNormalizedStartEffectsV3(shape: RetailOperationShapeV3,
     check(shape.changes.size == keys.size && shape.changes.map { it.key }.toSet() == keys && shape.changes.size <= 128 &&
         shape.changes.none { it.key.kind in StockRelationalKindsV2.all || it.key.kind in LocalStockStoreProfile.inventoryKinds } &&
         shape.changes.all { it.payload.size <= 65_536 } && shape.changes.sumOf { it.payload.size.toLong() } + shape.result.size <= 1_048_576L)
+    return observed
 }
 
 /** The SAME trusted stock repository produced these rows. This checks the complete returned

@@ -1,0 +1,59 @@
+{
+  "run": 42701569005,
+  "attempt": 1,
+  "auxiliary_revision": "a1b743d3d84a92d5aaf2b3fbb6724e4a55829549",
+  "harness_revision": "c3e8b22e24fe8caed74b5ddcf946f0c55c111b55",
+  "segments": [
+    {
+      "fixture": "E3-004-NATIVE-ORIGINAL-ACK-V4-C1",
+      "selectedSegment": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT",
+      "status": "FAILED",
+      "runtime": "INSTRUMENTATION_FAILED",
+      "keyProtectionRequested": "OS_ISOLATED",
+      "syntheticOnly": true,
+      "failure": {
+        "type": "java.lang.IllegalStateException",
+        "message": "An unresolved acquisition does not prove owner closure"
+      },
+      "unbound": [],
+      "events": [
+        "NATIVE_SETUP_STARTED"
+      ],
+      "raw_evidence_sha256": "db7ec9a5acaf894f76f53de62332ce4f96e7a9da08a29e73a981db3e99eb5f1a",
+      "instrumentation_sha256": "6ef7b1418a96cb200ad8291b211cf70c1e9968ec382c446f7adcebc2087f47d4",
+      "tests": 1,
+      "failures": 1
+    },
+    {
+      "fixture": "E3-004-NATIVE-ORIGINAL-ACK-V4-C1",
+      "selectedSegment": "CONFIRMED_CLOSE_REOPEN_REPEAT",
+      "status": "FAILED",
+      "runtime": "INSTRUMENTATION_FAILED",
+      "keyProtectionRequested": "OS_ISOLATED",
+      "syntheticOnly": true,
+      "failure": {
+        "type": "java.lang.IllegalStateException",
+        "message": "An unresolved acquisition does not prove owner closure"
+      },
+      "unbound": [],
+      "events": [
+        "NATIVE_SETUP_STARTED"
+      ],
+      "raw_evidence_sha256": "8196616548e41c50188673b688a54004edca20726fe0e8bcb0ca5b0a270a992d",
+      "instrumentation_sha256": "f043ae0945e04e2ce25471329ba183a90b7520bafe4cc4bcfe678bf48d47d0f1",
+      "tests": 1,
+      "failures": 1
+    }
+  ],
+  "scope": "Both failed in shared native fixture acquisition before the selected ACK branch. No ACK case pass or production cause established.",
+  "artifacts": [
+    {
+      "id": 13710214704,
+      "segment": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT"
+    },
+    {
+      "id": 13711423333,
+      "segment": "CONFIRMED_CLOSE_REOPEN_REPEAT"
+    }
+  ]
+}

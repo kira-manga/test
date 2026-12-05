@@ -226,7 +226,7 @@ internal class DesktopClientJournalNative(
         val path = directory.resolve(name)
         createPrivateFile(path).use { channel ->
             writeAll(channel, bytes, 0)
-            channel.force(true)
+            channel.force(false)
         }
         syncDirectory(directory)
         val after = stamp(path)
@@ -253,7 +253,7 @@ internal class DesktopClientJournalNative(
             val prefix = readExact(owned, created.size.toInt())
             try { known(prefix.indices.all { prefix[it] == ciphertext[it] }) } finally { prefix.fill(0) }
             writeAll(owned, ciphertext, created.size.toInt())
-            owned.force(true)
+            owned.force(false)
         }
         syncDirectory(directory)
         val written = stamp(temporary)
@@ -270,7 +270,7 @@ internal class DesktopClientJournalNative(
             val linked = stamp(destination)
             known(linked.links == 2 && linked.sameFile(stamp(temporary)))
             Files.delete(temporary)
-            syncDirectory(directory); syncDirectory(archiveDirectory)
+            syncDirectory(directory)
         } else {
             Files.move(temporary, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             syncDirectory(directory)

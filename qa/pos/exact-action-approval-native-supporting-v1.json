@@ -1,0 +1,28 @@
+{
+  "id": "POS-EXACT-ACTION-APPROVAL-NATIVE-SUPPORTING",
+  "mapping_version": "exact-action-approval-native-supporting-v1.0.0",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "frozen_utc": "2026-11-19T18:58:56.482886+00:00",
+  "original_inputs": {
+    "qa/pos/freezes/approval-provenance-v1/cases.md": "8529e3b8c35564beb8ae2a7f87f372397ee36cfb8f4f0146c974c77562c95fbf",
+    "qa/pos/designs/action-approval-original-history/FREEZE.json": "4da9edee8c7a94b7f7a24a88a2745daa38f7fae29edc3c0c697e6f5ebc095c4d",
+    "qa/pos/designs/arrival-approval-workflow/FREEZE.json": "74a49495b41b17f4f5135ed27e37e7acfa4c9f1cc045ff32ebe9d482ef9bc129"
+  },
+  "parameters": {
+    "opening_cash_minor": 100000,
+    "approved_pay_in_minor": 11400,
+    "approver_ceiling_minor": 12000,
+    "requester_ceiling_minor": 20000,
+    "currency": "EGP"
+  },
+  "checks": [
+    "On a genuine native and Room Master, register personally authenticated requester and separate approver. Prepare an exact non-sale pay-in on the requestor cash session. Match branch, target, revision, original operation, normalized semantic digest, kind and amount.",
+    "Absent named-self rule rejects own approval; wrong manager password and an amount above the manager ceiling leave no issued approval or effects. A separate personally authenticated manager issues once. Exact duplicate recovers the same receipt.",
+    "Direct submission without approval and approved submissions with changed amount, version or reason are refused without effects. The exact approved original is applied once, replay and lookup retain one result and consumed original.",
+    "After a later matching original is issued, activate manager policy revision 1 removing approval. That original cannot perform the next pay-in. After requestor policy revision 1 adds the exact named-self rule, a fresh personally authenticated request can issue its bounded own approval. Issuance alone moves no cash. Confirm Master close."
+  ],
+  "limits": [
+    "Supporting same-device actual Master and native/history producer. No remote approval RPC, whole frozen line-item cases, installed acceptance or cold-approval-history qualification."
+  ]
+}

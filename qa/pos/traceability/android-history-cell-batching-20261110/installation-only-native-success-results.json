@@ -1,0 +1,152 @@
+{
+  "run_id": 42795403725,
+  "artifact_id": 13754730042,
+  "artifact_name": "pos-android-ack-api35-INSTALLATION_ONLY_CONFIRMED_READ_REPEAT-x86_64-42795403725-1",
+  "application_source_revision": "631df2012b23aefca9e7d5068314ac8e70e70054",
+  "runtime_tests_source_revision": "4f40e3ff6c8bec979c3a16d87ec99fe562d06793",
+  "auxiliary_revision": "dd263e932df73a9efbf34fcc3db744bafae78589",
+  "api": 35,
+  "abi": "x86_64",
+  "aot_compile": false,
+  "segment": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT",
+  "methods": {
+    "started": 1,
+    "completed": 1,
+    "passed": 1,
+    "failed": 0
+  },
+  "result": "PASS_BOUNDED_SEGMENT",
+  "instrumentation_time_seconds": 141.851,
+  "observations": [
+    "Actual original closed-native cuts complete before and after installation-only read/repeat.",
+    "Each cut validates complete application and all-native census sets; original metadata, counts and fingerprints remain enforced.",
+    "Saved original setup/receipt and public confirmed ACK are reobserved; two completion observations preserve installation-only held mode.",
+    "No second writer; actual confirmed close; before/after native read cut and ACK state equality pass.",
+    "Final zero-delta event and normal one-method instrumentation completion are observed."
+  ],
+  "budget": "Original shared 30000-ms runRoomWork budget unchanged; method duration is a multi-operation observation, not a renewed or extended native work budget.",
+  "unverified": [
+    "NA-U1",
+    "NA-U2",
+    "NA-U3",
+    "NA-U4",
+    "NA-U5",
+    "NA-U6",
+    "NA-U7",
+    "NA-U8",
+    "NA-U9",
+    "NA-U10",
+    "NATIVE-ACK-PENDING-CHECKPOINT",
+    "NATIVE-ACK-CANCELLATION",
+    "NATIVE-ACK-LOST-DELIVERY",
+    "NATIVE-ACK-CONFLICTS",
+    "NATIVE-ACK-PUBLIC-READ-PENDING",
+    "NATIVE-ACK-ADMISSION-FAILURE-CUT",
+    "NATIVE-ACK-CONCURRENT-INSTALLING-BUSY",
+    "NAC-006-B-COMPLETE",
+    "NAC-002-C-COMPLETE"
+  ],
+  "limits": "One fresh synthetic API35 x86_64 installation-only segment. Not operational close/reopen, whole NAC/SAS/OSR, employee login, business commit, LAN, other APIs/ABIs, crash/power loss, native capacity or owner/platform acceptance. Frozen expected outcomes and ACK class unchanged. Executor corrections have no independent review claim.",
+  "retained_files": [
+    {
+      "file": "native-ack-output/abi-list.txt",
+      "bytes": 17,
+      "sha256": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14"
+    },
+    {
+      "file": "native-ack-output/abi.txt",
+      "bytes": 7,
+      "sha256": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62"
+    },
+    {
+      "file": "native-ack-output/api-level.txt",
+      "bytes": 3,
+      "sha256": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5"
+    },
+    {
+      "file": "native-ack-output/app-package.txt",
+      "bytes": 8736,
+      "sha256": "3d5d2a105bda93018d9775336d407dda51c6347833e8e14c595cb16487e05eea"
+    },
+    {
+      "file": "native-ack-output/app-signature.txt",
+      "bytes": 1040,
+      "sha256": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1"
+    },
+    {
+      "file": "native-ack-output/crash-log.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "native-ack-output/evidence-adb-context.txt",
+      "bytes": 24,
+      "sha256": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb"
+    },
+    {
+      "file": "native-ack-output/input-apk-sha256.txt",
+      "bytes": 214,
+      "sha256": "01378d19711b371cb0fe3ac35a93f42fb2ad463d7d894130b6722543f9ff3247"
+    },
+    {
+      "file": "native-ack-output/native-owner-log.txt",
+      "bytes": 222336,
+      "sha256": "634a74e2903df79f520a1d85e2010f844bca57793370bffd8d9d2f92ea3f98b6"
+    },
+    {
+      "file": "native-ack-output/original-ack.txt",
+      "bytes": 862,
+      "sha256": "c5409d50851fdbda143437ba603f64bb6619a5a22eb7a64e4444025ebb6ca816"
+    },
+    {
+      "file": "native-ack-output/process-exit.json",
+      "bytes": 281,
+      "sha256": "0de293095726fc776831eef4516c14b9750d0e8475aed5951f63f72f01027a37"
+    },
+    {
+      "file": "native-ack-output/provenance.json",
+      "bytes": 594,
+      "sha256": "497618ba2651c8b251d457f4a50d8de0baebcafc26b6d53cfa5dea5bec9794e6"
+    },
+    {
+      "file": "native-ack-output/selected-segment.json",
+      "bytes": 4162,
+      "sha256": "95859b3275fdde177ef6dff858710edb4ce876c7ccfdb5f03ab2a993513c8d61"
+    },
+    {
+      "file": "native-ack-output/summary.txt",
+      "bytes": 160,
+      "sha256": "4a561c8ebbc825eff826b7cf2ed264154dd3fc7d32201980eb04d921b4483868"
+    },
+    {
+      "file": "native-ack-output/test-package.txt",
+      "bytes": 3651,
+      "sha256": "584696b3a4b31bc66f74f40e51fedd565c133839fc32edbe60e965dec89d38a0"
+    },
+    {
+      "file": "native-ack-output/test-signature.txt",
+      "bytes": 1023,
+      "sha256": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+    },
+    {
+      "file": "testing-inputs/apk-pair.json",
+      "bytes": 671,
+      "sha256": "ae94edae144600b73778ed336c32c20159cf1401c273de6359059a069a89e732"
+    },
+    {
+      "file": "testing-inputs/artifact.json",
+      "bytes": 1232,
+      "sha256": "fb6c048a15f1a85833a8863f0d5790258333f4a75648aaed9fed821f88e57a65"
+    },
+    {
+      "file": "testing-inputs/ukkera-pos-runtime-tests.apk",
+      "bytes": 5406403,
+      "sha256": "e463da33d91566eb82547d0f8c0afec9401957eb80c6f31816bd44e11f867c96"
+    },
+    {
+      "file": "testing-inputs/ukkera-pos-testing.apk",
+      "bytes": 34218670,
+      "sha256": "29b84f45479fb0c61310c0664c8fb1847866b94a5d8f9be718195b3c5c554d70"
+    }
+  ]
+}

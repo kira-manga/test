@@ -1,0 +1,138 @@
+{
+  "trace_sha256": "fbff66c7cee19e00265262bc9d16d833118e7eeb2bd0c6104f5b1785bd9b7d38",
+  "trace_bytes": 318467,
+  "format_version": 3,
+  "records": 11086,
+  "stack_mismatches": 0,
+  "thread_cpu_microseconds": [
+    {
+      "thread_id": 12,
+      "thread_name": "DefaultDispatcher-worker-4",
+      "microseconds": 4302457
+    },
+    {
+      "thread_id": 3,
+      "thread_name": "ReferenceQueueDaemon",
+      "microseconds": 205275
+    },
+    {
+      "thread_id": 1,
+      "thread_name": "main",
+      "microseconds": 44
+    },
+    {
+      "thread_id": 2,
+      "thread_name": "HeapTaskDaemon",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 4,
+      "thread_name": "FinalizerWatchdogDaemon",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 5,
+      "thread_name": "FinalizerDaemon",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 6,
+      "thread_name": "Instr: androidx.test.runner.AndroidJUnitRunner",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 7,
+      "thread_name": "InstrumentationConnectionThread",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 8,
+      "thread_name": "DefaultDispatcher-worker-1",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 9,
+      "thread_name": "DefaultDispatcher-worker-2",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 10,
+      "thread_name": "DefaultDispatcher-worker-3",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 11,
+      "thread_name": "WifiManagerThread",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 13,
+      "thread_name": "DefaultDispatcher-worker-5",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 14,
+      "thread_name": "kotlinx.coroutines.DefaultExecutor",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 15,
+      "thread_name": "ukkera-self-owned-installation-watchdog",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 16,
+      "thread_name": "ukkera-owned-master-watchdog",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 17,
+      "thread_name": "ukkera-client-journal-watchdog",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 18,
+      "thread_name": "ukkera-client-journal-watchdog",
+      "microseconds": 0
+    }
+  ],
+  "limits": "Diagnostic sampled managed stacks only. Time charged between recorded sampled transitions, inclusive time deduplicated per method within each stack. Not native instruction/CPU coverage, complete workflow, authority, native outcome, independent qualification or cause proof.",
+  "selected_overlapping_inclusive_cpu": [
+    {
+      "method_id": "0x744",
+      "class": "com.ukkera.pos.sales.store.LocalRetailNativeOriginalImport",
+      "method": "verifyExisting",
+      "signature": "(Lcom/ukkera/pos/database/CommandReadView;Lcom/ukkera/pos/database/NativeOriginalImportContext;Lcom/ukkera/pos/database/RetainedCommandEvidence;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+      "microseconds": 3718926
+    },
+    {
+      "method_id": "0x760",
+      "class": "com.ukkera.pos.sales.store.LocalNormalizedPaymentKt",
+      "method": "requireNormalizedPaymentOrigin",
+      "signature": "(Lcom/ukkera/pos/database/CommandReadView;Lcom/ukkera/pos/database/RetainedCommandEvidence;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+      "microseconds": 3692185
+    },
+    {
+      "method_id": "0x7c8",
+      "class": "com.ukkera.pos.inventory.store.LocalStockRepository",
+      "method": "requireRelationalProducer",
+      "signature": "(Lcom/ukkera/pos/database/CommandReadView;Lcom/ukkera/pos/database/RetainedStreamedCommand;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+      "microseconds": 3549796
+    },
+    {
+      "method_id": "0xd08",
+      "class": "com.ukkera.pos.sales.store.PaymentStreamedSources",
+      "method": "qualify",
+      "signature": "(Lcom/ukkera/pos/database/CommandReadView;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+      "microseconds": 1882711
+    },
+    {
+      "method_id": "0x788",
+      "class": "com.ukkera.pos.inventory.store.LocalStockPaymentObservations",
+      "method": "requireOriginalStock",
+      "signature": "(Lcom/ukkera/pos/database/CommandReadView;Lcom/ukkera/pos/inventory/store/LocalStockRepository;Lcom/ukkera/pos/database/StockReadObservations;Lcom/ukkera/pos/database/RetainedCommandEvidence;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+      "microseconds": 1712609
+    }
+  ],
+  "interpretation": "Sampled worker managed stacks spend work in already-imported native original verification, readRetailFact/readRetailSlot, normalized financial ancestry and stock producer checks before any observed finalization-handler result. Inclusive times overlap and cannot be summed. Diagnostic is not a controlled comparison or process-exit cause."
+}

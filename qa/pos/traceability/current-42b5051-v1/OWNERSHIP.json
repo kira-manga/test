@@ -1,0 +1,45 @@
+{
+  "schema": "current-source-evidence-role-separation/v1",
+  "metadata_proposer": "/root/qa_physical_design",
+  "metadata_reviewer": "PENDING_LEAD_ASSIGNMENT_OR_REVIEW",
+  "whole_case_implementers": "UNKNOWN_FOR_ALL_645; no inference from suite names or selected source paths",
+  "auth_linked_slice_roles": {
+    "declared_auth_component_implementers": [
+      "/root/independent_review",
+      "/root"
+    ],
+    "declared_component_responsibility_verbatim": {
+      "/root/independent_review": "auth/security storage/service",
+      "/root": "endpoint/kernel/grouped opener"
+    },
+    "declaration_ref": {
+      "evidence_id": "auth_actual_operator",
+      "json_pointer": "/historical_wiring_ownership_unchanged"
+    },
+    "frozen_designer": "/root/qa_auth",
+    "historical_harness_author": "/root/backend",
+    "actual_operator_of_this_compile_execute_pair": "/root/qa_auth",
+    "separate_evidence_auditor": "/root",
+    "same_designer_later_operator_after_freeze": true,
+    "whole_case_or_per_file_implementer_inference": false,
+    "preserved_runner_executor_label_is_not_actual_current_operator": true
+  },
+  "known_historical_component_authors_reference": {
+    "repository_path": "qa/pos/traceability/historical-v4/KNOWN-COMPONENT-OWNERSHIP.json",
+    "sha256": "ceb29ca20849f08f995d5410b5ea724859dc5dd8fc446ec584dcbf3128c6eee3",
+    "bytes": 2109
+  },
+  "known_historical_component_authors_scope": "Responsibility declarations only, not exact current-file or whole-case certification.",
+  "non_auth_execution": "NONE_LINKED_ON_THIS_SOURCE; historical assigned executors are not actual operators.",
+  "physical_suite_phase": {
+    "frozen_designer": "/root/qa_physical_design",
+    "current_role": "POST_FREEZE_SOURCE_AWARE_TRACEABILITY_METADATA_EXECUTOR_NOT_TEST_DESIGNER",
+    "actual_application_or_physical_execution_this_task": false,
+    "historical_phase_transition_ref_unchanged": {
+      "bytes": 2179,
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/physical-observation-v1/20261024T222003Z-preparation/PHASE-TRANSITION.json",
+      "sha256": "5c52532efe644954b9047f64e6ce9ca4e969e23431a46cbf5ab42e16f2226aca"
+    },
+    "new_expectations_or_amendments_authored": false
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "run": 42714970663,
+  "attempt": 1,
+  "auxiliary_revision": "85527572205ca8786243bbcb81b681faa524c448",
+  "app_revision": "de272bc0ba05dd4aa85a07068627b9e72b798b35",
+  "app_sha256": "3117441928e9eb025345de25d328bb1d2e0e011061035e4bfad8acd12b4086c2",
+  "artifact": 13717357846,
+  "result": "INFRASTRUCTURE_FAILED_BEFORE_EMULATOR_START",
+  "failure": "SDK manager could not read the API35 Google APIs x86_64 system-image ZIP (Error reading Zip content from a SeekableByteChannel).",
+  "executed_tests": 0,
+  "scope": "No emulator boot, instrumentation, application, original setup or ACK result. Exact staged APK inputs retained. Fresh runner attempt requested with the unchanged pair."
+}

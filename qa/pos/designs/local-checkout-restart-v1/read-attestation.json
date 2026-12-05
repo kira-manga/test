@@ -1,0 +1,49 @@
+{
+  "packet": "local-checkout-restart-v1",
+  "designer": "/root/local_restart_test_design",
+  "date_utc_from_task_environment": "2026-10-27",
+  "design_status": "DESIGN_READY_FOR_LEAD_FREEZE",
+  "execution_status": "NOT_RUN",
+  "freeze_owner": "/root lead; freeze not performed by designer",
+  "component_implementer": "Not disclosed to designer; lead must identify separately before execution",
+  "executor": "Not assigned/disclosed to designer; must be separate and recorded by lead",
+  "source_root": "/root/projects/ukkera/kmp-apps-pos",
+  "exact_source_read_paths": [
+    {"path": "qa/pos/AGENTS.md", "extent": "full"},
+    {"path": "qa/pos/requirements/OWNER-DIRECTIVE.md", "extent": "full"},
+    {"path": "qa/pos/requirements/original-manifest.json", "extent": "full; names/hashes of excluded files in this authorized manifest are not reads of their contents"},
+    {"path": "qa/pos/contracts/LOCAL-PHYSICAL-OBSERVATION-BEHAVIOR-v1.md", "extent": "full"},
+    {"path": "qa/pos/contracts/LOCAL-READ-PUBLIC-BEHAVIOR-v1.1.md", "extent": "full"},
+    {"path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md", "extent": "full"},
+    {"path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md", "extent": "full"},
+    {"path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md", "extent": "headings and lines 1 through 365 (full document)"},
+    {"path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md", "extent": "headings; lines 1 through 354 and 457 through 592; some batched terminal output was truncated, with needed behavioral sections subsequently read separately"},
+    {"path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md", "extent": "headings; lines 1 through 86 and 234 through 370; candidate internal formats/algorithms are not selected as test implementation requirements"},
+    {"path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md", "extent": "headings and lines 1 through 380 (full); gates are also parsed as original requirements for applicability"},
+    {"path": "qa/pos/requirements/original/POS_TEST_TRACEABILITY.csv", "extent": "header/initial rows and scoped text search, then all original 141 requirement rows parsed to preserve trigger/result/ownership and applicability"},
+    {"path": "qa/pos/requirements/original/POS_AGENT_TASKS.md", "extent": "headings and lines 66 through 90 only"},
+    {"path": "qa/pos/requirements/original/POS_OPEN_DECISIONS_REVIEW.md", "extent": "headings and lines 1 through 110"},
+    {"path": "qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md", "extent": "headings only; retained purchasing outcomes use the fully read original scenario register"},
+    {"path": "qa/pos/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md", "extent": "headings only; required platform/storage behavior derives from architecture and quality plan"}
+  ],
+  "directory_enumeration": {"path": "qa/pos/requirements/original", "extent": "rg --files names only; excluded contents never opened"},
+  "own_output_paths_may_be_read_for_document_structure": [
+    "qa/pos/designs/local-checkout-restart-v1/README.md",
+    "qa/pos/designs/local-checkout-restart-v1/cases.md",
+    "qa/pos/designs/local-checkout-restart-v1/fixtures.json",
+    "qa/pos/designs/local-checkout-restart-v1/case-index.csv",
+    "qa/pos/designs/local-checkout-restart-v1/scenario-applicability.csv",
+    "qa/pos/designs/local-checkout-restart-v1/engineering-applicability.csv",
+    "qa/pos/designs/local-checkout-restart-v1/read-attestation.json"
+  ],
+  "never_read": [
+    "qa/pos/requirements/original/BACKEND_ARCHITECTURE_REVIEW.md contents",
+    "qa/pos/requirements/original/backend-review/generator-verification.json contents",
+    "application implementation/source/diffs/implementation tests/build logs or mirrors",
+    "docs/pos implementation/status/handoff, old or paused designs/freezes, stages/evidence and implementer reasoning",
+    "/root/projects/ukkera/ukkera-pos and /root/projects/ukkera/ukkera-pos-plan-review"
+  ],
+  "isolation_attestation": "Fresh requirements-only context. Reads were restricted to the assigned original requirements/public contracts and own output. No implementation information was supplied or inspected; no application/tests/dependencies/backend/network/Git work or further delegation was performed. Only document reads, own design writes and structural document checks were used. This was instruction-enforced access isolation, not an OS sandbox.",
+  "notifications": "Lead reports owner notifications; designer sent only requirements/design scheduling messages to lead, with no external notification or secrets.",
+  "runtime_claim": "None. Every case/scenario/gate is NOT_RUN. Original specifications are not execution evidence."
+}

@@ -11,6 +11,7 @@ import com.ukkera.pos.security.AuthorizationSnapshot
 import com.ukkera.pos.security.AuthorizedAction
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.NativeCompanyBusinessPublicationSnapshot
+import com.ukkera.pos.security.NativeHistoryPhysicalRowV2
 import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.security.SessionGeneration
 import com.ukkera.pos.types.DomainId
@@ -52,6 +53,87 @@ public data class AggregateKey(public val kind: String, public val id: DomainId)
     init { requireProtocolName(kind) }
 }
 
+/** Exact claim-key prefix inside one namespace, such as "sale/". It must end with '/'. */
+public data class ClaimKeyPrefixV1(public val namespace: String, public val keyPrefix: String) {
+    init {
+        requireProtocolName(namespace)
+        require(keyPrefix.length in 2..128 && keyPrefix.endsWith('/') && keyPrefix.all { it.code in 0x21..0x7e })
+    }
+    public fun matches(key: ClaimKey): Boolean = key.namespace == namespace && key.key.startsWith(keyPrefix)
+}
+
+/** Exact canonical selector of the permanent rows inside a kind that also holds updateable
+ * rows. It inspects only the stored literal, must be pure and deterministic, and returns false
+ * for any row it cannot decode canonically; such a row stays updateable and traced. */
+public fun interface PermanentRowSelectorV1 {
+    public fun permanent(row: StoredAggregate): Boolean
+}
+
+/** Store-wide permanence perimeter: the union of every installed handler's declarations.
+ * An insert-once kind is only ever written at storage revision 1. A row a selector picks is
+ * never rewritten. A matching acquire-only claim is never released. Each is refused whichever
+ * handler proposes it. Present permanent rows at storage revision 1 and present permanent
+ * claims are the only reads the interactive trace may classify instead of tracing. */
+internal class BusinessPermanencePerimeterV1(handlers: Collection<MasterCommandHandler>) {
+    val insertOnceKinds: Set<String>
+    val acquireOnlyClaims: Set<ClaimKeyPrefixV1>
+    private val selectors: Map<String, List<PermanentRowSelectorV1>>
+    init {
+        for (handler in handlers) {
+            require(handler.insertOnceKinds.size <= 64 && handler.acquireOnlyClaims.size <= 64 &&
+                handler.permanentRowSelectors.size <= 8)
+            require(handler.insertOnceKinds.all { permanentKindAllowed(handler, it) })
+            require(handler.permanentRowSelectors.keys.all { permanentKindAllowed(handler, it) })
+            require(handler.acquireOnlyClaims.all { it.namespace in handler.claimNamespaces })
+        }
+        insertOnceKinds = handlers.flatMapTo(linkedSetOf()) { it.insertOnceKinds }
+        acquireOnlyClaims = handlers.flatMapTo(linkedSetOf()) { it.acquireOnlyClaims }
+        val selected = linkedMapOf<String, MutableList<PermanentRowSelectorV1>>()
+        for (handler in handlers) for ((kind, selector) in handler.permanentRowSelectors)
+            selected.getOrPut(kind) { mutableListOf() } += selector
+        // A whole-kind insert-once declaration and a row selector never describe the same kind.
+        require(selected.keys.none { it in insertOnceKinds })
+        selectors = selected
+    }
+    private fun permanentKindAllowed(handler: MasterCommandHandler, kind: String): Boolean =
+        kind in handler.writableKinds && kind != ReservedOperations.KIND &&
+            kind !in StockRelationalKindsV2.all && kind != StockReadEvidenceV1.KIND
+    fun permitsWrite(kind: String, expectedRevision: Revision?): Boolean = expectedRevision == null || kind !in insertOnceKinds
+    /** The actual current row before a rewrite; null (insert) is always permitted here. */
+    fun permitsRewrite(current: StoredAggregate?): Boolean =
+        current == null || selectors[current.key.kind].orEmpty().none { it.permanent(current) }
+    fun permitsRelease(key: ClaimKey): Boolean = acquireOnlyClaims.none { it.matches(key) }
+    /** An authenticated PRESENT row that no installed writer may ever change. Absence, any
+     * later storage revision and an unselected row of a mixed kind are not permanent. */
+    fun permanentPresent(row: StoredAggregate): Boolean = row.revision == Revision(1) &&
+        (row.key.kind in insertOnceKinds || selectors[row.key.kind].orEmpty().any { it.permanent(row) })
+    /** Inspect the actual trigger image independently of the handler that proposed the write. */
+    fun requireCapturedRewrite(before: NativeHistoryPhysicalRowV2) {
+        val row = RuntimeHistoryRowViewV2(before)
+        when (row.table) {
+            RuntimeHistoryTableV2.AGGREGATE -> {
+                val kind = row.text("kind")
+                historyShapeV2(kind !in insertOnceKinds)
+                if (kind in selectors) {
+                    val aggregate = row.aggregate()
+                    try {
+                        val stored = StoredAggregate(AggregateKey(kind, DomainId(aggregate.id)),
+                            Revision(aggregate.revision), aggregate.schema, StoredBytes(aggregate.payload),
+                            PayloadDigest(aggregate.payloadHash))
+                        historyShapeV2(permitsRewrite(stored))
+                    } finally { aggregate.payload.fill(0) }
+                }
+            }
+            RuntimeHistoryTableV2.CLAIM ->
+                historyShapeV2(permitsRelease(ClaimKey(row.text("namespace"), row.text("key"))))
+            else -> Unit
+        }
+    }
+
+    /** A PRESENT claim under an acquire-only prefix; absence is never permanent. */
+    fun permanentClaim(key: ClaimKey, owner: DomainId?): Boolean = owner != null && acquireOnlyClaims.any { it.matches(key) }
+}
+
 public data class ClaimKey(public val namespace: String, public val key: String) {
     init {
         requireProtocolName(namespace)
@@ -65,6 +147,12 @@ public class StoredAggregate internal constructor(
     public val schema: String,
     public val payload: StoredBytes,
     public val digest: PayloadDigest,
+)
+
+/** Immutable committed command result bytes paired with their kernel-recorded commit timestamp. */
+public class CommittedCommandResultEvidence internal constructor(
+    public val result: StoredBytes,
+    public val committedAt: UtcInstant,
 )
 
 /** All reads are branch-bound and confined to the borrowed writer transaction. */
@@ -84,6 +172,14 @@ public interface CommandReadView : BusinessFactRead {
      * Null is unavailable, never audit-time or client-time fallback. Current production
      * sources have no bound serial-time qualification and return null. */
     public suspend fun qualifiedSerialRegistrationTime(): QualifiedSerialRegistrationTime? = null
+    /** Held, default-off: true only inside an actual CASE writer whose trusted composition selected
+     * the commit-time entitlement witness. It never confers authority, rights or capacity. */
+    public suspend fun returnEntitlementWitnessHeld(): Boolean = false
+    /** Held, separately switched: true only inside an actual CASE writer whose trusted composition
+     * selected witness replay. Every current-row, claim and owner WORK check still runs. */
+    public suspend fun returnEntitlementWitnessReplayHeld(): Boolean = false
+    /** Held diagnostics only (loaded producers / owner checks); never an outcome input. */
+    public suspend fun reportReturnEntitlementWalk(line: String) {}
     /** Closed financial original sources from this actual unmutated native writer loan.
      * The complete authenticated original tail pairs actual observed BEFORE rows with their
      * strictly earlier immutable writes. Captured requirements and pairings remain DATA:
@@ -94,6 +190,9 @@ public interface CommandReadView : BusinessFactRead {
      * This separately selects finite installed ordinary subtypes; it never changes the
      * financial selector or supplies a business pass, current view, grant or empty cut. */
     public suspend fun cashConfigurationOriginalSources(operationId: OperationId): RuntimeHistoricalCashConfigurationSources? = null
+    /** The original native, committed pre-deadline decision for a finite purchase
+     * approval. Available only on an actual protected writer cut. */
+    public suspend fun hasOriginalPurchaseApprovalDeadline(operationId: OperationId, deadline: UtcInstant): Boolean = false
     /** One real native BEFORE source graph for legacy business ancestors. The actual
      * authenticated immutable tail is shared within this callback only. Sources remain
      * unqualified DATA; exact typed business proofs and current disclosure checks are separate.
@@ -148,6 +247,20 @@ public interface CommandReadView : BusinessFactRead {
      * authoritative absence of an installation and cannot authorize a replacement.
      */
     public suspend fun savedOriginalSetup(): SavedOriginalSetupV1? = null
+    /** Kernel-recorded commit timestamps for committed operations in this branch scope (read-only). */
+    public suspend fun committedOperationsRecordedAt(operationIds: List<OperationId>): Map<OperationId, UtcInstant> = emptyMap()
+    /**
+     * Paginated scan of committed command result blobs in this branch scope whose bytes contain
+     * [documentId] (and optional [requiredMarker]), ordered by journal sequence ascending, returning
+     * the first entry accepted by [predicate]. Scans complete matching history in bounded pages so
+     * unrelated earlier mentions of [documentId] cannot hide the authoritative match.
+     */
+    public suspend fun firstCommittedCommandResultForDocument(
+        commands: Set<String>,
+        documentId: DomainId,
+        requiredMarker: String? = null,
+        predicate: (CommittedCommandResultEvidence) -> Boolean,
+    ): CommittedCommandResultEvidence? = null
 }
 
 public class AggregateChange(
@@ -231,6 +344,13 @@ public class CommandBusinessAttribution internal constructor(
  */
 public abstract class PreparedMutation {
     public abstract val requirement: AuthorizationRequirement
+    /**
+     * Optional additional current authorizations that must ALSO hold directly on the
+     * executing principal in the same serialized transaction (for example,
+     * `INVENTORY_COST_READ` when a committed mutation reply discloses authoritative costs).
+     * Never weakens [requirement] or enables action-approval bypass.
+     */
+    public open val additionalRequirements: List<AuthorizationRequirement> get() = emptyList()
     public abstract val affectedResources: Set<RecoveryResourceKey>
     /**
      * Missing trustworthy business source evidence may hold NEW work without recording an
@@ -280,6 +400,25 @@ public interface MasterRetainedResultGuard {
     public suspend fun permitsRetainedResult(view: CommandReadView, result: StoredBytes): Boolean
 }
 
+/**
+ * Optional contract for handlers whose retained Recorded result carries separately gated
+ * fields (such as authoritative ingredient or batch costs). Both co-hosted duplicate execution
+ * and co-hosted local lookup must verify these requirements against the actor's CURRENT policy
+ * before disclosing the stored result.
+ */
+public interface MasterRetainedResultDisclosureProvider {
+    public fun retainedResultDisclosureRequirements(
+        normalized: StoredBytes,
+        context: CommandContext,
+    ): List<AuthorizationRequirement>
+
+    public fun retainedResultDisclosureRequirements(
+        normalized: StoredBytes,
+        retainedResult: StoredBytes,
+        context: CommandContext,
+    ): List<AuthorizationRequirement> = retainedResultDisclosureRequirements(normalized, context)
+}
+
 public interface MasterCommandHandler {
     public val key: CommandKey
     public val writableKinds: Set<String>
@@ -288,6 +427,13 @@ public interface MasterCommandHandler {
      * a raw physical fact; do not gate ordinary proof-backed application or legacy claim release. */
     public val physicalRecordingKinds: Set<String> get() = emptySet()
     public val physicalRecordingClaimNamespaces: Set<String> get() = emptySet()
+    /** Business kinds this handler only ever inserts (storage revision 1, never rewritten), and
+     * claim prefixes it only ever acquires. The store enforces the union of all installed
+     * declarations against every handler. Declare only what no command or mirror revises. */
+    public val insertOnceKinds: Set<String> get() = emptySet()
+    public val acquireOnlyClaims: Set<ClaimKeyPrefixV1> get() = emptySet()
+    /** Exact permanent rows inside a mixed kind (see [PermanentRowSelectorV1]). */
+    public val permanentRowSelectors: Map<String, PermanentRowSelectorV1> get() = emptyMap()
     /**
      * Installed retained-start current-action authorizer, NOT prepare/evaluate of Start again.
      * Optional/unknown refuses the interactive companion. No caller chooses this provider.
@@ -297,6 +443,13 @@ public interface MasterCommandHandler {
     public fun normalize(input: StoredBytes): StoredBytes
     /** Installed typed classification only. Unknown profiles cannot become remote business scopes. */
     public fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean = false
+    /**
+     * HELD internal settled-checkpoint retail cashier preview. Installed typed classification of
+     * the closed ordinary non-approved retail subtypes this handler supports on a rooted owner;
+     * never a request flag. The default refuses before effects. A true result is necessary,
+     * never sufficient: the store separately fixes the command set and per-read root proofs.
+     */
+    public fun supportsSettledCheckpointRetailCashierPreview(normalized: StoredBytes): Boolean = false
     /** Exhaustive over the installed profile's closed physical subtypes; not a request flag. */
     public fun physicalRecordingAction(normalized: StoredBytes): PhysicalRecordingAction? = null
     /**

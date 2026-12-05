@@ -1,0 +1,31 @@
+{
+  "packet_state": "DESIGNED_NOT_EXECUTED",
+  "lead_freeze": null,
+  "case_count": 32,
+  "original_scenario_count": 141,
+  "original_groups": {
+    "CASH": 12,
+    "OWN": 11,
+    "KIT": 15,
+    "STK": 9,
+    "PAY": 14,
+    "RET": 13,
+    "TAX": 9,
+    "REL": 10,
+    "CFG": 8,
+    "PRC": 6,
+    "CAT": 10,
+    "PUR": 16,
+    "UX": 8
+  },
+  "candidate_extent_counts": {
+    "ANDROID_LOCAL_PARTIAL_DESIGN": 58,
+    "NONCANDIDATE_LOCAL": 83
+  },
+  "named_quality_gate_count": 79,
+  "unnumbered_original_surface_count": 11,
+  "original_T_gate_count": 13,
+  "additional_trust_applicability_gate_count": 1,
+  "validation_scope": "Own packet structure, original requirements preservation, source archive hashes, and independently calculated fixture arithmetic only. No production source, app, build, Git, network, central or runtime tests.",
+  "runtime_acceptance_claim": false
+}

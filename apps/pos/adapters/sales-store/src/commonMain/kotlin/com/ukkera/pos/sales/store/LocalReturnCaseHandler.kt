@@ -1,5 +1,6 @@
 package com.ukkera.pos.sales.store
 
+import com.ukkera.pos.database.ClaimKeyPrefixV1
 import com.ukkera.pos.database.CommandContext
 import com.ukkera.pos.database.CommandKey
 import com.ukkera.pos.database.CommandReadView
@@ -26,9 +27,18 @@ public class LocalReturnCaseHandler(
         LocalReturnCaseProfileV1.WORK, LocalReturnCaseProfileV1.ENTITLEMENT_BEFORE, LocalReturnCaseProfileV1.CLAIM_BEFORE,
         LocalReturnCaseProfileV1.WORK_BEFORE, LocalSalesStoreProfile.RETURN_CLAIM_KIND, LocalSalesStoreProfile.ENTITLEMENT_KIND,
         LocalSalesStoreProfile.RETURN_KIND, LocalSalesStoreProfile.WORK_KIND,
-        LocalReturnEntitlementProvenanceProfile.LOCATOR, LocalReturnEntitlementProvenanceProfile.CONTRIBUTION)
+        LocalReturnEntitlementProvenanceProfile.LOCATOR, LocalReturnEntitlementProvenanceProfile.CONTRIBUTION,
+        LocalReturnEntitlementWitnessProfile.KIND)
     override public val claimNamespaces: Set<String> = setOf(LocalReturnCaseProfileV1.NAMESPACE, LocalSalesStoreProfile.UNIQUE_NAMESPACE,
         LocalReturnEntitlementProvenanceProfile.NAMESPACE)
+    /** Per-operation appended facts and witnesses; the CASE/WORK projections stay mutable. */
+    override public val insertOnceKinds: Set<String> = setOf(LocalReturnCaseProfileV1.EVENT,
+        LocalReturnCaseProfileV1.ENTITLEMENT_BEFORE, LocalReturnCaseProfileV1.CLAIM_BEFORE,
+        LocalReturnCaseProfileV1.WORK_BEFORE, LocalReturnEntitlementProvenanceProfile.CONTRIBUTION,
+        LocalReturnEntitlementWitnessProfile.KIND)
+    override public val acquireOnlyClaims: Set<ClaimKeyPrefixV1> = setOf(
+        ClaimKeyPrefixV1(LocalReturnCaseProfileV1.NAMESPACE, "event/"),
+        ClaimKeyPrefixV1(LocalReturnEntitlementProvenanceProfile.NAMESPACE, "contribution/"))
     override public fun normalize(input: StoredBytes): StoredBytes = LocalReturnCaseCommandCodecV1.normalize(input)
 
     override public suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedMutation {

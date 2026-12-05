@@ -1,0 +1,133 @@
+{
+  "specification": "supplier-acknowledged-original-lookup-v1",
+  "fixture_version": 1,
+  "frozen_on": "2026-11-05",
+  "execution_status": "NOT RUN",
+  "tested_revision": null,
+  "data": "synthetic_only",
+  "central_implementation_and_verification": "HELD",
+  "network_baseline": "N2",
+  "standby_configured": false,
+  "independent_variant_initialization": "legitimate fresh allocation of the frozen procedure; never clone credentials/native keys or erase existing uncertainty",
+  "initial_business_state": {
+    "suppliers": 0,
+    "supplier_operations": 0,
+    "other_business_documents": 0,
+    "money_and_stock_quantity_value_effects": 0
+  },
+  "binding_rules": {
+    "single_assignment": true,
+    "execution_bindings_separate_from_frozen_fixture": true,
+    "native_identity": "capture actual provisioned O/C/B/M/D/E and trusted mappings; caller labels/UUIDs are not authority",
+    "session_and_lifetime": "genuine issued/current session and qualified retained lifetime, separately captured on reopen; do not revive or rebind the old one",
+    "supplier_id": "S is the actual domain ID of the committed K_CREATE supplier",
+    "operation_ids": "actual application-generated IDs, durably prepared under exact E/D/B before first dispatch; no ID is created by a lookup or ACK",
+    "semantic_identity": "original actor, scope, normalized payload/digest, target and expected revision never change",
+    "revisions": "capture genuinely current expected-storage revision immediately before preparation; do not equate branch read cuts or assume numeric increments",
+    "result_equality": "fixed status/input/effects plus exact immutable semantic result and authorized linked durable evidence; not transient wire bytes",
+    "credential_values": "ephemeral synthetic secrets established through genuine activation; never fixture/log/intent/export contents"
+  },
+  "identities": {
+    "O_C_B_M_D_E": "genuine original organization/company/branch/Master/device-intent-owner/employee",
+    "E_OTHER": "different genuine B employee, no supervisor recovery of E",
+    "OTHER_BRANCH": "genuinely provisioned distinct branch/account, no B-original recovery grant",
+    "OTHER_COMPANY": "genuinely provisioned other company/account, no original-scope grant",
+    "OTHER_ORGANIZATION": "genuinely provisioned other organization/account, no original-scope grant"
+  },
+  "grants": {
+    "meaning": "behavioral grants, not invented production permission codes",
+    "baseline_E": ["purchasing_read", "supplier_administration", "own_original_recovery"],
+    "read_and_admin_without_recovery": ["purchasing_read", "supplier_administration"],
+    "read_only": ["purchasing_read"],
+    "admin_only": ["supplier_administration"],
+    "recovery_only": ["own_original_recovery"],
+    "no_supplier_grants": [],
+    "other_employee_recovery_of_E": false,
+    "required_current_state": ["employee", "session", "device_admission", "activated_policy", "requested_resource", "original_ownership", "qualified_retained_response_owner"]
+  },
+  "values": {
+    "original": {"names": {"en": "Atlas Supplies", "ar": "مستلزمات أطلس"}, "active": true},
+    "later": {"names": {"en": "Atlas Supplies East", "ar": "مستلزمات أطلس الشرقية"}, "active": false},
+    "refused_attempt": {"names": {"en": "Stale Supplier Name", "ar": "اسم مورد قديم"}, "active": true},
+    "after_refusal": {"names": {"en": "Atlas Supplies South", "ar": "مستلزمات أطلس الجنوبية"}, "active": true},
+    "pending": {"names": {"en": "Atlas Supplies Pending", "ar": "مستلزمات أطلس المعلقة"}, "active": true},
+    "not_sent": {"names": {"en": "Unsent Supplier Name", "ar": "اسم مورد غير مرسل"}, "active": true}
+  },
+  "operations": {
+    "K_CREATE": {"purpose": "create S", "expected_revision": "R_CREATE captured current", "values": "original", "expected_result": "committed RESULT_CREATE"},
+    "K_UPDATE": {"purpose": "update S after explicit K_CREATE display/ACK", "expected_revision": "R_UPDATE captured current", "values": "later", "expected_result": "committed RESULT_UPDATE"},
+    "K_REFUSE": {"purpose": "new stale optimistic update of S", "expected_revision": "saved R_UPDATE, not refreshed after K_UPDATE", "values": "refused_attempt", "expected_result": "durable original optimistic refusal RESULT_REFUSE"},
+    "K_LATER": {"purpose": "update S after explicit K_REFUSE display/ACK", "expected_revision": "R_LATER captured current", "values": "after_refusal", "expected_result": "committed RESULT_LATER"},
+    "K_PENDING": {"purpose": "update S after F-COMMITTED with result delivery lost", "expected_revision": "R_PENDING captured current", "values": "pending", "expected_result": "Master committed RESULT_PENDING, application unresolved until explicit recovery"},
+    "K_NOT_SENT": {"purpose": "durable original update intent after F-COMMITTED, never dispatched", "expected_revision": "R_NOT_SENT captured current", "values": "not_sent", "expected_result": "no Master business result; qualified lookup may establish currently not-recorded"}
+  },
+  "prefixes": {
+    "F-COMMITTED": {
+      "steps": ["genuine provision/current explicit E authentication", "prepare and commit K_CREATE", "present and explicitly ACK RESULT_CREATE", "capture current R_UPDATE; prepare and commit K_UPDATE", "present and explicitly ACK RESULT_UPDATE", "fresh current detail S=later"],
+      "counts": {"suppliers": 1, "creates": 1, "updates": 1, "committed_originals": 2, "refused_originals": 0, "unresolved_application_originals": 0},
+      "current_supplier_values": "later"
+    },
+    "F-REFUSED": {
+      "extends": "F-COMMITTED",
+      "steps": ["prepare K_REFUSE using saved R_UPDATE; obtain original durable optimistic refusal", "present and explicitly ACK RESULT_REFUSE", "capture current R_LATER; prepare and commit K_LATER", "present and explicitly ACK RESULT_LATER"],
+      "counts": {"suppliers": 1, "creates": 1, "updates": 2, "committed_originals": 3, "refused_originals": 1, "unresolved_application_originals": 0},
+      "current_supplier_values": "after_refusal"
+    },
+    "F-UNRESOLVED": {
+      "extends": "F-COMMITTED",
+      "steps": ["capture current R_PENDING; durably prepare K_PENDING", "dispatch once and confirm actual Master commit independently", "lose original delivery before application consumption; do not present or ACK K_PENDING"],
+      "counts": {"suppliers": 1, "creates": 1, "updates": 2, "committed_originals": 3, "refused_originals": 0, "unresolved_application_originals": 1},
+      "current_supplier_values": "pending",
+      "unresolved_original": "K_PENDING"
+    },
+    "F-NOT-DISPATCHED": {
+      "extends": "F-COMMITTED",
+      "steps": ["capture current R_NOT_SENT; durably prepare K_NOT_SENT", "hold before all dispatch; no handler can commit it", "explicit supported current lookup only; do not submit/ACK it"],
+      "counts": {"suppliers": 1, "creates": 1, "updates": 1, "committed_originals": 2, "refused_originals": 0, "retained_unsent_originals": 1},
+      "current_supplier_values": "later"
+    }
+  },
+  "malformed_operation_inputs": ["", "not-a-domain-id"],
+  "zero_lookup_effects": {
+    "supplier_creates_or_updates": 0,
+    "new_business_operation_identities_or_mutation_intents": 0,
+    "rewritten_original_actor_scope_digest_revision": 0,
+    "native_enrollments_or_replacement_empty_histories": 0,
+    "new_sales_orders_payments_cash_drawer_stock_purchasing_fiscal_effects": 0,
+    "money_stock_quantity_value_deltas": 0,
+    "automatic_login_lookup_retry_mutation_replay_ack": 0,
+    "unrelated_originals_cleared_by_ack": 0,
+    "duplicated_original_business_audit_journal_outbox_obligations": 0,
+    "permitted_non_business_changes": "appropriate displayed-original bookkeeping and independent required security/read audit; no fixed physical row count/revision rule"
+  },
+  "fault_schedules": {
+    "unresolved": "durable K_PENDING commit < lose delivery < lookup/ACK older K_CREATE < same-owner reopen < explicit fresh recovery K_PENDING",
+    "revocation_before_output": "lookup authorized/read < genuine Master recovery/session revoke < private output commitment attempt",
+    "lock_after_authorized_output": "authorized output committed < local lock/logout/account switch < old delivery and ACK callback",
+    "retirement": "lookup in flight < genuine response-owner retirement/confirmed close < new lifetime of same durable original < late old delivery/control",
+    "not_dispatched": "durable preparation < no-dispatch barrier with no committing handler < fresh qualified Master lookup"
+  },
+  "profiles": {
+    "S": {"layers": ["L1"], "claim": "supporting controller/presentation only", "execution_status": "NOT RUN"},
+    "I": {"layers": ["L2", "L3", "L5 where scheduled"], "claim": "actual shared application, protected production gateway and genuine retained storage", "execution_status": "NOT RUN"},
+    "R": {"layers": ["L3", "L5 where scheduled"], "claim": "separate actual admitted Client/RPC/physical ownership", "execution_status": "NOT RUN"},
+    "D": {"layers": ["L4", "L6"], "claim": "separate installed/native/device and owner observations", "execution_status": "NOT RUN"}
+  },
+  "platforms": [
+    {"name": "Windows", "minimum_os": null, "execution_status": "NOT RUN"},
+    {"name": "macOS", "minimum_os": null, "execution_status": "NOT RUN"},
+    {"name": "Android", "minimum_api": 24, "execution_status": "NOT RUN"},
+    {"name": "iPhone", "minimum_os": null, "execution_status": "NOT RUN"},
+    {"name": "iPad", "minimum_os": null, "execution_status": "NOT RUN"}
+  ],
+  "cases": [
+    {"id": "SAOL-01", "fixture": "F-COMMITTED", "execution_status": "NOT RUN", "scenario_refs": ["REL-04", "CFG-07", "UX-06"]},
+    {"id": "SAOL-02", "fixture": "F-REFUSED", "execution_status": "NOT RUN", "scenario_refs": ["REL-04", "REL-10", "CFG-07"]},
+    {"id": "SAOL-03", "fixture": "F-COMMITTED", "execution_status": "NOT RUN", "scenario_refs": ["OWN-01", "OWN-02", "CFG-03", "CFG-06"]},
+    {"id": "SAOL-04", "fixture": "F-COMMITTED", "execution_status": "NOT RUN", "scenario_refs": ["OWN-02", "CFG-03", "CFG-05", "CFG-06", "CFG-07"]},
+    {"id": "SAOL-05", "fixture": "F-UNRESOLVED", "execution_status": "NOT RUN", "scenario_refs": ["OWN-02", "REL-03", "REL-04", "REL-10", "UX-06", "CFG-07"]},
+    {"id": "SAOL-06", "fixtures": ["F-COMMITTED", "F-NOT-DISPATCHED"], "execution_status": "NOT RUN", "scenario_refs": ["REL-03", "REL-04", "REL-10", "UX-06"]},
+    {"id": "SAOL-07", "fixtures": ["F-COMMITTED", "F-REFUSED"], "execution_status": "NOT RUN", "scenario_refs": ["CFG-07", "UX-06", "OWN-02"]},
+    {"id": "SAOL-08", "fixture": "F-COMMITTED", "execution_status": "NOT RUN", "scenario_refs": ["OWN-02", "CFG-05", "CFG-06", "CFG-07", "REL-07", "UX-06"]}
+  ]
+}

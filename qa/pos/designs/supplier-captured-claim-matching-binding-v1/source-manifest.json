@@ -1,0 +1,232 @@
+{
+  "schema": "pos-independent-binding-clarification-source-manifest/v1",
+  "design_id": "supplier-captured-claim-matching-binding-v1",
+  "design_version": "1.0.0",
+  "frozen_at_utc": "2026-11-05T18:23:15Z",
+  "frozen": true,
+  "execution_status": "NOT RUN",
+  "case_ids": [
+    "CCM-01",
+    "CCM-02",
+    "CCM-03",
+    "CCM-04",
+    "CCM-05",
+    "CCM-06",
+    "CCM-07",
+    "CCM-08",
+    "CCM-09",
+    "CCM-10",
+    "CCM-11"
+  ],
+  "base_design_version": "1.0.1",
+  "base_design_preservation_sha256": {
+    "README.md": "162bb0a5b597306aba125d672a235d68b7fad29bfbeffad8eed5c6ac790cc68f",
+    "cases.md": "163ae92a7f020fda33da7621881552794e8a0aa96bc793533d0ec14d1aca0157",
+    "fixtures.json": "bed30c28012cd3c35d4d3ff8d0f4a4d1029cd1e296916c7216bc18cd7d654993",
+    "source-manifest.json": "0f1fd56cec05a5386543e612eeb7dede942282d1a8d187beb2d01b7fa93fec94"
+  },
+  "sources": [
+    {
+      "id": "TEST-DESIGN",
+      "path": "qa/pos/AGENTS.md",
+      "bytes": 2512,
+      "sha256": "3f7f4be4a9016b273c4c0325f5b8a40dda0f3334851124ed357b39bc1faa5f37",
+      "sections_used": [
+        "Independent test-design rules; permitted inputs; required specification"
+      ]
+    },
+    {
+      "id": "OWNER-DIRECTIVE",
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "sections_used": [
+        "Local scope; independent design; real integration; central hold"
+      ]
+    },
+    {
+      "id": "OWNER-MASTER",
+      "path": "qa/pos/requirements/OWNER-MASTER-AUTHORITY.md",
+      "bytes": 1452,
+      "sha256": "32a068e5a6d1fcd984e9a0bd20a88551f83d27dc36aac157f9370097a4233db9",
+      "sections_used": [
+        "Current Master permission/session authority and historical recovery"
+      ]
+    },
+    {
+      "id": "OWNER-DEVICE",
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "bytes": 1778,
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e",
+      "sections_used": [
+        "Implementation/non-device requirements and separately deferred native testing"
+      ]
+    },
+    {
+      "id": "ORIGINAL-MANIFEST",
+      "path": "qa/pos/requirements/original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "sections_used": [
+        "Original file hashes; no archive path copied"
+      ]
+    },
+    {
+      "id": "PUR",
+      "path": "qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "bytes": 20582,
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7",
+      "sections_used": [
+        "1-5",
+        "8-9"
+      ]
+    },
+    {
+      "id": "DOM",
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "sections_used": [
+        "1",
+        "2.1-2.3",
+        "4.8-4.9",
+        "5.1-5.4",
+        "6-8",
+        "11"
+      ]
+    },
+    {
+      "id": "POL",
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "bytes": 27227,
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "sections_used": [
+        "1-2",
+        "6",
+        "8"
+      ]
+    },
+    {
+      "id": "OPS",
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "bytes": 47570,
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "sections_used": [
+        "1-2",
+        "11-13"
+      ]
+    },
+    {
+      "id": "ACC",
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "sections_used": [
+        "PUR-02-07/09/16",
+        "CAT-02-05",
+        "CFG-02/05/06/08",
+        "REL-03/04/09/10"
+      ]
+    },
+    {
+      "id": "QUAL",
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "sections_used": [
+        "2-7",
+        "9-10",
+        "12",
+        "14",
+        "16"
+      ]
+    },
+    {
+      "id": "INTAKE",
+      "path": "qa/pos/contracts/purchasing-documentary-intake.md",
+      "bytes": 13462,
+      "sha256": "89e8e48c12b97d6bbff230efe9de5732b4dc4c9753ea84fbe82abbdd77efa2ae",
+      "sections_used": [
+        "Authority and access",
+        "Public requests and identities",
+        "Results and states",
+        "Preservation and non-effects"
+      ]
+    },
+    {
+      "id": "UNIT",
+      "path": "qa/pos/contracts/LOCAL-CATALOG-UNIT-AUTHORITY.md",
+      "bytes": 8126,
+      "sha256": "90834f6f1ca1caf75a1e0f9dfd5925c501a9e16f309f0e79fb5d30638b6d44e3",
+      "sections_used": [
+        "Signed definitions and compatible values",
+        "Authoritative admission and immutable history",
+        "Verification boundaries"
+      ]
+    },
+    {
+      "id": "CCM-V1.0.1-README.md",
+      "path": "qa/pos/designs/supplier-captured-claim-matching-v1/README.md",
+      "bytes": 12490,
+      "sha256": "162bb0a5b597306aba125d672a235d68b7fad29bfbeffad8eed5c6ac790cc68f",
+      "use": "Assigned frozen main design input; no embedded prior package was decoded during this clarification."
+    },
+    {
+      "id": "CCM-V1.0.1-cases.md",
+      "path": "qa/pos/designs/supplier-captured-claim-matching-v1/cases.md",
+      "bytes": 27772,
+      "sha256": "163ae92a7f020fda33da7621881552794e8a0aa96bc793533d0ec14d1aca0157",
+      "use": "Assigned frozen main design input; no embedded prior package was decoded during this clarification."
+    },
+    {
+      "id": "CCM-V1.0.1-fixtures.json",
+      "path": "qa/pos/designs/supplier-captured-claim-matching-v1/fixtures.json",
+      "bytes": 38450,
+      "sha256": "bed30c28012cd3c35d4d3ff8d0f4a4d1029cd1e296916c7216bc18cd7d654993",
+      "use": "Assigned frozen main design input; no embedded prior package was decoded during this clarification."
+    },
+    {
+      "id": "CCM-V1.0.1-source-manifest.json",
+      "path": "qa/pos/designs/supplier-captured-claim-matching-v1/source-manifest.json",
+      "bytes": 42888,
+      "sha256": "0f1fd56cec05a5386543e612eeb7dede942282d1a8d187beb2d01b7fa93fec94",
+      "use": "Assigned frozen main design input; no embedded prior package was decoded during this clarification."
+    }
+  ],
+  "public_binding_input": {
+    "location": "fixtures.json#public_binding_input",
+    "sha256": "1f67b656ec5c8d9989178489f0c1e5d6fc04331198eb450d0c8ef32bb768584c",
+    "status": "Proposed public behavior; not implementation/execution evidence."
+  },
+  "outputs": [
+    {
+      "path": "README.md",
+      "bytes": 7259,
+      "sha256": "0cc8b674ab566bf563d87909ee228cf8c9d629965854bf505aef7b0538a2172f"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 8874,
+      "sha256": "a082ebcaee29b8108d118d413eb39093f0de139f523061a8d1524112b83dc02c"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 9982,
+      "sha256": "e9d66d87cf49e2763da2a4d211fb2754425fde6cf8bdf51d57d4822c152360a4"
+    }
+  ],
+  "self_hash_rule": "This manifest hashes the other three files; no recursive self-hash.",
+  "consistency_result": "Consistent with explicit no-ceiling policy, separate immutable source qualification, one invoice identity and conserved incremental partial recognition. Full request/price policies remain dependencies.",
+  "profile_statuses": {
+    "supporting_L0_L1": "NOT RUN",
+    "required_non_device_L2_L3_L5": "NOT RUN",
+    "applicable_non_device_L4": "NOT RUN",
+    "deferred_native_client_master": "NOT RUN",
+    "deferred_owner": "NOT RUN"
+  },
+  "tested_revision": null,
+  "actual_results": null,
+  "central_work": "HELD; no central implementation/verification or fake substitute.",
+  "supersedes": null,
+  "change_rule": "Supplement, never overwrite the CCM v1.0.1 package/outcomes. Retain this version before any later separately reasoned clarification."
+}

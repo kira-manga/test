@@ -1,0 +1,25 @@
+{
+  "specification": "retail-customer-receipt-native-binding/v1",
+  "frozenOn": "2026-11-01",
+  "status": "NOT_RUN",
+  "sourceDesign": "qa/pos/designs/retail-customer-receipt-native-binding",
+  "bindingStatus": "UNBOUND",
+  "artifacts": [
+    {
+      "file": "README.md",
+      "sha256": "9d308ec4513f4d60912b46c5a7113a306c0c318c726e8c405978abb4e5c185a4",
+      "bytes": 6702
+    },
+    {
+      "file": "bindings.md",
+      "sha256": "d276e9420bacffc80c3b6eee810c4bb2d60c0f58dccf85679e0838e403bf6bf4",
+      "bytes": 12545
+    },
+    {
+      "file": "outcomes.json",
+      "sha256": "5c7e52a9eb293a7892d0cb093c5514f2c66ce41bb8f0819166b3f58df3c9149c",
+      "bytes": 864
+    }
+  ],
+  "correctionRule": "Preserve v1 and prior receipt oracles; corrections require separately derived requirements rationale and version before execution."
+}

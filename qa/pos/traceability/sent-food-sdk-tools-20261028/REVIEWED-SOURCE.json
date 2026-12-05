@@ -1,0 +1,158 @@
+{
+  "baseCommit": "4dd031fadc8468a188ae3d54718d532a711cedb9",
+  "sourceFingerprint": "1ece954b8619094fca3fed2d015795d810fe7d517434a11343ab8e6e659106cd",
+  "sourceInputCount": 930,
+  "files": [
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodCurrentHistory.kt",
+      "before": "ab9120ef765ffe9c0459aa9f4ab3314fe1a3340caa2e0a3695a37f7bac7ab4ce",
+      "after": "8ac5ffeae11a95d765d7ed190ac9a0c49da01def763c294ed774003868d81562",
+      "implementer": "/root/food_sent_restart_continuation",
+      "sourceReviewer": "/root/food_sent_current_source_review",
+      "leadCorrection": "remove incorrect same-package enum import"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodOperationHistoryProducer.kt",
+      "before": "ec63af408f8cb1baa8b2ba7a9d2d25f95ccfefca009832ad20e253632a4335ab",
+      "after": "d032bee455aafebbf98095a33f79c706f6898343895cf3a6e288e163dab50946",
+      "implementer": "/root/food_sent_restart_continuation",
+      "sourceReviewer": "/root/food_sent_current_source_review",
+      "leadCorrection": null
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoricalFoodCurrentState.kt",
+      "before": "562309ffbb96a65f1d26144e767baafd4f5bc9ab26e054093e1822db2c505077",
+      "after": "dfb9536d468701d948aed8dfd1642ce130f3d950b736639bee540d7872ca6760",
+      "implementer": "/root/food_sent_restart_continuation",
+      "sourceReviewer": "/root/food_sent_current_source_review",
+      "leadCorrection": null
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeBusinessHistoryJoin.kt",
+      "before": "64e55d90ada5b16906c8439b31f3d593114f4edbd1df87112013608dbc78d5a3",
+      "after": "ac2fa6d5f8fc48d5632ee960e86abbb3350dfc46dccedd43942e2196bea4b134",
+      "implementer": "/root/food_sent_restart_continuation",
+      "sourceReviewer": "/root/food_sent_current_source_review",
+      "leadCorrection": null
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoricalFoodCurrentIssueSources.kt",
+      "before": null,
+      "after": "9e734fa028048b30a5f4ff6c8693b82fa30f5e0bfab614381b0742e689901938",
+      "implementer": "/root/food_sent_restart_continuation",
+      "sourceReviewer": "/root/food_sent_current_source_review",
+      "leadCorrection": null
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockCurrentFoodIssue.kt",
+      "before": null,
+      "after": "c43cf3eb7a25aed0068dbd5fc6141da5c071b82e9ace27d1d2bad770752f1ee4",
+      "implementer": "/root/food_sent_restart_continuation",
+      "sourceReviewer": "/root/food_sent_current_source_review",
+      "leadCorrection": null
+    },
+    {
+      "path": "apps/pos/integrations/p2pkit/compile-binding.json",
+      "before": null,
+      "after": "87c1bd1c63611228c21cb8cd80c127c26c7e14b6bce061e5e310dc938f09f30a",
+      "implementer": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/sdk_tooling_source_review",
+      "leadCorrection": null
+    },
+    {
+      "path": "apps/pos/integrations/p2pkit/compile-full-source-roster.json",
+      "before": null,
+      "after": "d1b145a8115ea0627b7e2e6de2e3641bd56a3d1fdef93452f0beef0342b97b6a",
+      "implementer": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/sdk_tooling_source_review",
+      "leadCorrection": null
+    },
+    {
+      "path": "apps/pos/integrations/p2pkit/compile-source-recipe.json",
+      "before": null,
+      "after": "29199a6f06ce0b675b5daa8e3f833946804f0d5d74339c592a17ac301dee98b3",
+      "implementer": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/sdk_tooling_source_review",
+      "leadCorrection": null
+    },
+    {
+      "path": "apps/pos/tools/compile_local.py",
+      "before": "89f19e8be5c257fefb4f9b9240a499bc49bf18be4d065cf44f57b305240693b1",
+      "after": "8536b64d53f14b1dcb11e968944c4f83c73366a19a656de36317bdfa0c4ff6e8",
+      "implementer": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/sdk_tooling_source_review",
+      "leadCorrection": null
+    },
+    {
+      "path": "apps/pos/tools/local_only_guard.gradle",
+      "before": "3c4daef25dd78479b20a11ae368c63afbc8c602b674b0b489fa11a3eb704b541",
+      "after": "ed9e5694301b04e8b9c771930d9cc8ec4b4a83f0f7c10129fd0ec73cc25182a7",
+      "implementer": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/sdk_tooling_source_review",
+      "leadCorrection": "lazy metadata resolution; full actual consumer artifact/input checking retained"
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_compile_binding.py",
+      "before": null,
+      "after": "6b8dd8e8ca2ba81dd2a9973d52f5091381f80eb650465f7fee988f6f86bbf180",
+      "implementer": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/sdk_tooling_source_review",
+      "leadCorrection": null
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_observer_support.gradle",
+      "before": null,
+      "after": "9d0d33db6f1ff05755b6b3d91ad97e01e4f1125d7221e81ed494645fdd8adcb0",
+      "implementer": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/sdk_tooling_source_review",
+      "leadCorrection": null
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_prepare.py",
+      "before": null,
+      "after": "eeec2958b53eec5ad572fe6ad812175f3f6f75c0a72733859a5a267e755cc506",
+      "implementer": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/sdk_tooling_source_review",
+      "leadCorrection": null
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_producer_observer.gradle",
+      "before": null,
+      "after": "04497b5f08592ac58a8d0d1dfc6ca9c0c51024aee35e310c137ef31e3ddbb0cb",
+      "implementer": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/sdk_tooling_source_review",
+      "leadCorrection": null
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_resolve_observer.gradle",
+      "before": null,
+      "after": "20bc64062682003760c4e240989a747b56a16c250a618b08ff3f5be18f456197",
+      "implementer": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/sdk_tooling_source_review",
+      "leadCorrection": null
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_sysroot_copy.py",
+      "before": null,
+      "after": "c0ddb1baf9ea6caef9d902af4608519d6fb8e28139601459a1c32fdcf8c21a68",
+      "implementer": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/sdk_tooling_source_review",
+      "leadCorrection": null
+    },
+    {
+      "path": "apps/pos/tools/verify_local.py",
+      "before": "25ceb858c96ee183456dac783d36e293803642f606a6b129e51e88475e57577a",
+      "after": "9d08fc6d5ea8f3899bf44975b55caea084c9096cc85948e7ead1eb5e7c1214b5",
+      "implementer": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/sdk_tooling_source_review",
+      "leadCorrection": null
+    }
+  ],
+  "integrationRecordHashes": {
+    "apps/pos/.workspace/lead-food-sent-integration-20261028/integration.json": "6dea99eb6ab770669e5fc8bf0547238052c4605ea028ab0a10276ab66c4ca855",
+    "apps/pos/.workspace/lead-food-sent-import-correction-20261028/manifest.json": "e7501b93ee3dbcc89d7cea093f07d74c13df0a628030bb53cf803781f906a526",
+    "apps/pos/.workspace/lead-sdk-tools-integration-20261028/live-integration.json": "c2ff522a20c0a28cbf3386c4c961043778ac06904c518e2cc2bf31e799f0088a",
+    "apps/pos/.workspace/lead-sdk-guard-lazy-artifacts-20261028/manifest.json": "fe460d28ad23c7f0b4216334165cf66b7c20d5f0b6c8aad1a295deaefaef8751"
+  },
+  "sourceReviewIsNotAcceptance": true
+}

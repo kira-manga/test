@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "design_version": "physical-session-v1",
+  "scope": [
+    "#48",
+    "#49",
+    "#50",
+    "F13 scope supplied by public RPC contracts"
+  ],
+  "freeze": {
+    "status": "FROZEN_BEFORE_EXECUTION",
+    "created_utc": "2026-11-02T06:17:52.956312+00:00",
+    "case_ids": [
+      "PHS-01",
+      "PHS-02",
+      "PHS-03",
+      "PHS-04",
+      "PHS-05",
+      "PHS-06",
+      "PHS-07",
+      "PHS-08",
+      "PHS-09",
+      "PHS-10",
+      "PHS-11",
+      "PHS-12",
+      "PHS-13",
+      "PHS-14",
+      "PHS-15"
+    ],
+    "artifacts": [
+      {
+        "path": "qa/pos/designs/local-rpc-physical-session/README.md",
+        "sha256": "bbb23486a2943efc769645a7bc74c040358f6b50cb4a9c69721e66847a50f08e",
+        "bytes": 5160
+      },
+      {
+        "path": "qa/pos/designs/local-rpc-physical-session/cases.md",
+        "sha256": "a2d5c705de16216d3c327b54c32e0f7de3b7e5b47da5e94a9bfcf1bb3aff77f4",
+        "bytes": 24243
+      },
+      {
+        "path": "qa/pos/designs/local-rpc-physical-session/fixtures.json",
+        "sha256": "57675ceec50c2cdd896ba31665479853e289be724154cd79f9779a1c7059f165",
+        "bytes": 10212
+      }
+    ]
+  },
+  "sources": [
+    {
+      "path": "qa/pos/AGENTS.md",
+      "sha256": "3f7f4be4a9016b273c4c0325f5b8a40dda0f3334851124ed357b39bc1faa5f37",
+      "bytes": 2512
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "bytes": 3210
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e",
+      "bytes": 1778
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "bytes": 3368
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-RPC-IDENTITY-v1.md",
+      "sha256": "2bc86e9eb1d21080dd91f02f42733283ed17371e3658d19b8e8b08139822f228",
+      "bytes": 2980
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-SESSION-RENEWAL-IDENTITY-v1.md",
+      "sha256": "1e1b8e9f47f26a96d96fd2c563f064f3fcb20cea03df0d973fc2b7b3585a2a32",
+      "bytes": 2107
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-RPC-PHYSICAL-SESSION.md",
+      "sha256": "eabe9ecddeeda93ddf90e74e140807d736de226dec19ee64ca6bfd70dd98ede5",
+      "bytes": 2934
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "bytes": 28478
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "bytes": 52836
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "bytes": 87355
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "bytes": 74709
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "bytes": 88119
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "bytes": 47570
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "sha256": "a93c23e7a3c152e7ab16d3a00c5a337aa9af1c7dd5256f893610e7040e9ef6ba",
+      "bytes": 46953
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_AGENT_TASKS.md",
+      "sha256": "3d8455880262eb0653e87c5e46872336f9ac637b52691c52868e0d30ab9cc57c",
+      "bytes": 37013
+    }
+  ],
+  "excluded_inputs": [
+    "qa/pos/requirements/original/BACKEND_ARCHITECTURE_REVIEW.md",
+    "qa/pos/requirements/original/backend-review/generator-verification.json"
+  ],
+  "execution": {
+    "status": "NOT_RUN",
+    "tested_revision": null,
+    "evidence": [],
+    "native_authority_claimed": false,
+    "central_implementation_and_verification": "HELD"
+  },
+  "revision_rule": "A correction requires separately derived v2 rationale and preservation of v1 and prior results."
+}

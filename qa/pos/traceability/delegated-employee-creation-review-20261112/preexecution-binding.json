@@ -1,0 +1,22 @@
+{
+  "source_revision": "d8411b0a9abd9098b9ada06befd34db67f7aa320",
+  "clean": true,
+  "source_files": {
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt": "db66e19d2b4ab7dcaf00df4cb8b8e40d329ded0eb07d9ad3784d62c69e2fe2bb",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAdministrationService.kt": "c62e9966abe545468fd5050011f30b0123f1dd8b724aa06dbe7167ed7b742ce2",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalEmployeeCreationReview.kt": "9fd3e128a3f81a8fc90f14f824b23c8a5831c63ea69448acf7805040903b81e4",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/sessionterminalroomadministrationv1/RoomAdministrationClientRetirementFrozenSlicesTest.kt": "efafd7e682d6cce7da8e9f5443a36154d122fda42d5c0c2c5994700be0629215",
+    "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Authorization.kt": "9a06ac683c8fa7a5e9547a0659356e6e07b5f1d2a0a02c3b94dd6e4e7598045d",
+    "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAdministration.kt": "307632208c4a7ede4180282a6a0a4af782db315ba37a06195973e43de7927860",
+    "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalDelegatedEmployeeCreationV1.kt": "b046867dcdc03dc395111b2fcda1471d5a1ca7f6aae8f6c88e378cc1a0261308",
+    "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalEmployeeDelegationReviewV1.kt": "8e3a7bbde0c0558c9d5b1c97c2e2a4670a1968ca7d12c0bd6b5f806a6f7552e2"
+  },
+  "preserved_expectations": {
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/wiring/auth-v1/wiring-v3.json": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be",
+    "qa/pos/freezes/session-terminal-cleanup-v1/cases.md": "0518f113ba660b3de29bfa9ffb5145028d00b3506da85d481f50d153ee881d7a",
+    "qa/pos/designs/later-enrolled-device-authentication/cases.md": "0b3160579ab1754c84c832089d8ae9df9d433d8ee1c66a09f07282ec9702bf1f"
+  },
+  "new_executor_binding": "Three additional invocation bindings in existing frozen executors: ordinary cashier lacks account-management permission; old session after account disable; old session after credential reset. No independent creation/delegation-review oracle or full frozen-case qualification.",
+  "executor_correction": "The freeze permits additional safe denial audit entries; remove only the new executor exact audit-count assertion, retain all original event contents and account/session/policy/configuration/admission checks. Frozen expectations unchanged. Passing stricter attempt 3 retained; no new independent oracle."
+}

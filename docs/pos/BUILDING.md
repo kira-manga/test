@@ -112,6 +112,28 @@ unsigned iOS device archive is not installable; only a separately signed build
 can be used on physical hardware. Simulator launch and desktop `--smoke-exit`
 are bounded packaging checks, not operational Master or owner acceptance.
 
+### Linux supporting AT-SPI accessibility qualification
+
+The stock Linux desktop `jpackage` image bundles a minimal runtime without
+`java.management`, so the local Java ATK bridge (`org.GNOME.Accessibility.AtkWrapper`)
+cannot expose the native AT-SPI tree from the stock image alone. For reproducible
+Linux supporting native-tree checks (distinct from supported production
+Windows/macOS installer qualification), build the Linux distributable and launch
+its application JARs on a full host JDK 21 with the Java ATK bridge using
+[scripts/pos/desktop/launch-linux-atspi.sh](../../scripts/pos/desktop/launch-linux-atspi.sh):
+
+```sh
+./apps/pos/gradlew -p apps/pos :apps:desktop:createDistributable --console=plain
+bash scripts/pos/desktop/launch-linux-atspi.sh --check-only
+xvfb-run -a dbus-run-session -- bash scripts/pos/desktop/launch-linux-atspi.sh
+```
+
+Required host packages on Debian/Ubuntu: `openjdk-21-jdk`, `libatk-wrapper-java`,
+`libatk-wrapper-java-jni`, `at-spi2-core`, `dbus-x11`, and `xvfb`. Inside the
+same isolated `dbus-run-session`, native accessibility tools (such as `pyatspi`
+or `ui-test-actions`) can inspect the POS frame, query named actions, activate a
+control, and observe the resulting screen transition.
+
 ## Acceptance and dependencies
 
 Frozen independent expectations remain authoritative. Test executors may wire

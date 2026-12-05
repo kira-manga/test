@@ -1,0 +1,210 @@
+{
+  "status": "FROZEN_BINDING_NOT_EXECUTED",
+  "createdUtc": "2026-10-26T22:23:07.539187+00:00",
+  "baselineRevision": "068fac7d5504072f63e78b6e7ef1975088fe1aaa",
+  "candidateRevision": "640e0e636d9c6a33ca66b580ffed48a4a03b515f",
+  "designer": "/root/cleanup_test_design",
+  "implementer": "/root",
+  "executor": "/root/cleanup_executor",
+  "sourceReviewers": [
+    "/root/cleanup_core_review",
+    "/root/cleanup_workflows_review"
+  ],
+  "resultReviewer": "UNASSIGNED_NO_SELF_APPROVAL",
+  "design": {
+    "path": "qa/pos/freezes/cleanup-preservation-v1",
+    "casesSha256": "69dea7cda0f1eabc13a5c641331949eff096a6c454399974a0b0502bb79e5495",
+    "freezeReceiptSha256": "fea27429e5fbb77e072e23eef2491463ab67fcd998ccef4946f3170dc2951340"
+  },
+  "inputs": {
+    "baseline-source.json": {
+      "path": "baseline-source.json",
+      "bytes": 359890,
+      "sha256": "22ad67000bb960af08217b2d8ab3ef32d81bd541d8a7ea1f60592054e971e760"
+    },
+    "candidate-source.json": {
+      "path": "candidate-source.json",
+      "bytes": 361214,
+      "sha256": "dd30f38d0bbd7cf6bfc7fa22cfd78b1bcc584d126bbd0863dec729c33c1d165d"
+    },
+    "source-map.json": {
+      "path": "source-map.json",
+      "bytes": 401187,
+      "sha256": "6ef506f6e944b097439bf6919497667f79b7dd9012c5d75b8660394315e21104"
+    },
+    "cleanup-map.json": {
+      "path": "cleanup-map.json",
+      "bytes": 140623,
+      "sha256": "d77cf935b3ca64661929a6567f63cb5af3f25a7b1a5fe3d559ee5dcc7afee153"
+    },
+    "historical-git-corpus.json": {
+      "path": "historical-git-corpus.json",
+      "bytes": 173589,
+      "sha256": "df37545a6148edc541e47ec03aad877e95b19cde853c4712e860ff5f555f00c0"
+    },
+    "schema-inventory.json": {
+      "path": "schema-inventory.json",
+      "bytes": 3485,
+      "sha256": "9b0183c9382611bf31a590f4526fe0d6bff5972e0e998e4eac83ceb4764e59a5"
+    },
+    "historical-local-evidence.json": {
+      "path": "historical-local-evidence.json",
+      "bytes": 4250222,
+      "sha256": "efac8f92028004fa2951488a578fffa42751529d6cf2bc3f7339483e403b0d51"
+    },
+    "original-manifest.json": {
+      "path": "original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    },
+    "assigned-freeze.json": {
+      "path": "assigned-freeze.json",
+      "bytes": 1183,
+      "sha256": "1eb3dd7c526fb6097a738e2354ae801d1fb814077a86b2901b9a3c7f46294073"
+    },
+    "reviews/core-review/REVIEW.md": {
+      "path": "reviews/core-review/REVIEW.md",
+      "bytes": 13259,
+      "sha256": "fa3af99b71df658b02005ad150afd48772c6cde927536bd2e50a2f8059614e51"
+    },
+    "reviews/core-review/inventory.json": {
+      "path": "reviews/core-review/inventory.json",
+      "bytes": 371600,
+      "sha256": "76a40d024f04ddc66a061db8f670eaf2b69d6db870b257c13283a34d716a85f9"
+    },
+    "reviews/core-review/rename-candidates.json": {
+      "path": "reviews/core-review/rename-candidates.json",
+      "bytes": 102154,
+      "sha256": "b479e5ec6b806eb28eb09be80f7cf62365d7f35420ca030fbc40c5b912404031"
+    },
+    "reviews/workflows-review/REVIEW.md": {
+      "path": "reviews/workflows-review/REVIEW.md",
+      "bytes": 14282,
+      "sha256": "20df1137edef607d071dba5451f23a78baf80fd078195233a4234aaa3567fe7c"
+    },
+    "reviews/workflows-review/inventory.json": {
+      "path": "reviews/workflows-review/inventory.json",
+      "bytes": 3412744,
+      "sha256": "2502a74a2e00a8bc7f909946e045df9b2ff4edaf58765fe74ee163fb3cc61375"
+    },
+    "reviews/workflows-review/rename-candidates.json": {
+      "path": "reviews/workflows-review/rename-candidates.json",
+      "bytes": 1755615,
+      "sha256": "0fd7f83d848976282a93877106b4d7f3f56a3f8993662f43aa2a9de96467c20e"
+    },
+    "reviews/union-safety-review.md": {
+      "path": "reviews/union-safety-review.md",
+      "bytes": 5792,
+      "sha256": "ea6b17ed383f6b7313ba64fbd8db0e9cdaa2da79b9ab607f49d875b219d863f7"
+    },
+    "review-inventory.json": {
+      "path": "review-inventory.json",
+      "bytes": 1877,
+      "sha256": "5b22f2d11b8eeba0432ada86452efea3d496d73f06628a8e34318c703a54d35c"
+    },
+    "execution-plan.json": {
+      "path": "execution-plan.json",
+      "bytes": 14569,
+      "sha256": "b8750641ee2f25bf2142e8cf4e2a91dd1cb8dbcbd5cecd4362ced4f4f49f4a43"
+    },
+    "production-boundary-map.json": {
+      "path": "production-boundary-map.json",
+      "bytes": 19357,
+      "sha256": "74840932f795116618f2356b8e4a6ceec8f76061a300a39af8812ea7849f7bff"
+    },
+    "assertion-register.json": {
+      "path": "assertion-register.json",
+      "bytes": 25337,
+      "sha256": "fb789acc617cd2e44cdc8a7305407f9057af8d935216fe177aaab4e7e299854c"
+    },
+    "tooling/prepare.py": {
+      "path": "tooling/prepare.py",
+      "bytes": 20608,
+      "sha256": "e0af5835ab0264d3273bcbb8e70f9f9ac4e739d323360e8f4faa7ca377f61457"
+    },
+    "tooling/execute.py": {
+      "path": "tooling/execute.py",
+      "bytes": 28247,
+      "sha256": "ac95fc7ceaac67357295a9707c7abb64cb3194c4742011796f7603d98dae293d"
+    },
+    "tooling/execution-plan.json": {
+      "path": "tooling/execution-plan.json",
+      "bytes": 14001,
+      "sha256": "a943ba6dd42b4892c87fa1a1238f689299ee26c5597f5a0cd78a7712c6928a63"
+    }
+  },
+  "tools": [
+    {
+      "path": "qa/pos/wiring/cleanup-preservation/prepare.py",
+      "bytes": 20608,
+      "sha256": "e0af5835ab0264d3273bcbb8e70f9f9ac4e739d323360e8f4faa7ca377f61457"
+    },
+    {
+      "path": "qa/pos/wiring/cleanup-preservation/execute.py",
+      "bytes": 28247,
+      "sha256": "ac95fc7ceaac67357295a9707c7abb64cb3194c4742011796f7603d98dae293d"
+    },
+    {
+      "path": "qa/pos/wiring/cleanup-preservation/execution-plan.json",
+      "bytes": 14001,
+      "sha256": "a943ba6dd42b4892c87fa1a1238f689299ee26c5597f5a0cd78a7712c6928a63"
+    }
+  ],
+  "environment": {
+    "hostSystem": "Linux",
+    "hostArchitecture": "x86_64",
+    "python": "3.12.3",
+    "runtimeExecution": "NOT_AUTHORIZED_BY_THIS_BINDING",
+    "applicationArtifacts": [],
+    "artifactStatus": "BLOCKED_NO_BASELINE_CANDIDATE_RUNTIME_ARTIFACTS_BOUND",
+    "syntheticFixturesSubmitted": 0,
+    "credentialsLoaded": 0,
+    "defaultClockRequiredByDesign": "2026-10-26T10:00:00Z; branch timezone Africa/Cairo. Freeze actual legal eligibility dates and business-day cutoff so examples are eligible; illustrative 14% is not an asserted universal Egyptian tax rate.",
+    "uuidAssignments": "NONE_NO_RUNTIME_SUBMISSION; required before a separately bound runtime run",
+    "faultSchedules": "SEMANTIC_FROZEN_CASES_ONLY; no operative fault control or expiry bound",
+    "network": "NO_RUNTIME_OR_NETWORK; central implementation/testing held",
+    "requiredPlatforms": [
+      "Windows",
+      "macOS",
+      "Android",
+      "physical iPhone",
+      "physical iPad"
+    ]
+  },
+  "comparison": {
+    "historicalBytes": "EXACT_SHA256_AND_LENGTH_NO_NORMALIZATION",
+    "contractIdentityExclusions": [],
+    "runtimeDifferential": "BLOCKED until real baseline/candidate execution exists",
+    "notApplicable": "None preapproved; same-schema source declarations are not downgrade/migration execution"
+  },
+  "exclusions": [
+    {
+      "scope": "Queue product and non-POS source outside root-level metadata",
+      "reason": "Separate product outside local POS cleanup; no reads/edits/execution or inferred qualification"
+    },
+    {
+      "scope": "apps/pos/**/build, .gradle, .kotlin, dependency caches, local.properties",
+      "reason": "Generated/transient/machine-private; not saved production source or approved old corpus. No application artifact is being executed or qualified"
+    },
+    {
+      "scope": "apps/pos/.workspace except six assigned source-review files and union review",
+      "reason": "Paused stages and other ignored workspaces are not candidate source, approved QA corpus or test oracles; retained without edits"
+    },
+    {
+      "scope": "Uncommitted active designs, including food-before-start-restoration-v1",
+      "reason": "Unfrozen source-blind work must remain isolated; not part of earlier baseline QA corpus; neither read nor modified"
+    },
+    {
+      "scope": "Central backend executable behavior",
+      "reason": "Owner hold; historical/original metadata preserved opaquely, no service/test/fixture created"
+    }
+  ],
+  "rules": [
+    "Inventory creation is not case execution",
+    "A missing corpus or mapping is BLOCKED, never an empty PASS",
+    "No oracle alteration, candidate-generated goldens, fake enrollment or in-memory substitutes",
+    "Scripts never launch Gradle/application/runtime tools; lead owns the heavy build slot",
+    "All run packets append under unique directories; failures are retained",
+    "Only explicitly supported structural slices may run from this binding; business observations remain unverified"
+  ]
+}

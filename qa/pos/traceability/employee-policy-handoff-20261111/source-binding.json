@@ -1,0 +1,43 @@
+{
+  "base_revision": "efc49ead36ceeedf9a0583fbd673d3cd8d80bf70",
+  "status": "SOURCE_BOUND_DURING_FIRST_BUILD_BEFORE_SELECTED_TEST_EXECUTION",
+  "captured_at_utc": "2026-11-11T20:54:11.706049+00:00",
+  "source_sha256": {
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/setup/LocalSetupCoordinator.kt": "9e90e118725041efac003a47c3e0f03daa7449f6f7abd23477b5d8b6580f11a7",
+    "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringCoordinatorAdmissionTest.kt": "2f23e2ba5fbb676ed45974cce99e421c93c048df82facd2820ff7c68fb41d33e",
+    "apps/pos/apps/android/src/main/kotlin/com/ukkera/pos/android/MainActivity.kt": "2120c6bd63a31621c75ac7f7ffea7cdb7950ef87c9748d6e695e79017b2425d6",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalAdministrationController.kt": "8c16d43b2cc2e2c2f910fd094d9cc51b25e9f8f116c1da83b054fc3390eb8ae7",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraApp.kt": "51198f9a85a6755c641d88ec2b91b4d47ed4dff586cf3d9227c24ae8a8d63e28",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/setup/LocalSetupContract.kt": "79d6f2d51b094d77eb0f97aa2cea4d444dbbe655974699cecef001263aa17739",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/setup/LocalSetupEmployeePolicy.kt": "afd5fcbf0a665f5b759b4aaa0240e171181d8389f8943ff5ca080b98fe9aed1e",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/setup/LocalSetupEmployeePolicyInputs.kt": "b3315607206a7cd94bd7dcbecbd7a3f4ac927d390ac92abb3d90b63834a86079",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/setup/LocalSetupEmployeePolicyScreen.kt": "0d096499c5b53b19368779a1270392bec594854ad238b9b7ea2a8a1aba338320",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/setup/LocalSetupEmployeePolicySelection.kt": "912aaffba49a007b07db8dbe66f7fcb2995d7018c1df83ae7d7d43657beac3d5",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/setup/LocalSetupEmployeePolicyTarget.kt": "c6457d240ece81d5b074e7a537078886db5026a03a1680914f76966c264a20f7",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/setup/LocalSetupScreen.kt": "ca494ae807a06df29d7ab1af2cfab4a95f8cf040852c629b4df45312cb7cad02",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalAdministrationScreen.kt": "6d6d0a9ff24abeb085e9e2acde7fa96c03015e0bacd335a75dd5c57a48c753ab",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalWorkflowScreens.kt": "946eecac6e85096a2d542c47000d93326f281f371afbebf07fbc1fda729b85cf",
+    "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt": "3c96d257bf94d408d0b7040a90366293d5533ad50be8721b2624356b9b8547e8"
+  },
+  "preserved_frozen_sha256": {
+    "qa/pos/freezes/employee-policy-authoring-v2/rationale.md": "10c26397d9307e02cafc2520b8e4487103b2b395c62d824b30b24249cc5a2dae",
+    "qa/pos/freezes/employee-policy-authoring-v2/cases.md": "993b5b7293fc1b3ccedc5ae1c0f43e16e340497c5ba8c6d194d099669bba9910",
+    "qa/pos/freezes/employee-policy-authoring-v2/fixtures.json": "8dcfbc8c4e3c12efe4c6dd82fe32b65c9913fafd5c103bd065d10694d1db052c",
+    "qa/pos/freezes/employee-policy-authoring-v2/bindings.md": "c1aff725486e0e959e725467e4aad9c69d54a969b7a7ce56e6665f6c71f393ae",
+    "qa/pos/freezes/employee-policy-authoring-v2/FREEZE.json": "a367e077d0325f4e5a1df25499c285027f183b452934d3a08a52ffee31418fa6",
+    "qa/pos/freezes/employee-policy-authoring-v2/requirement-map.md": "939888d0aff85d4d489ea63c5863a159d521b7231b4d2d609b537a20cdd76070",
+    "qa/pos/freezes/employee-policy-authoring-v2/README.md": "404d992cb5e9bef0b0cceec17671a5d2731fa4c001bba640c5b389436fc35f3b",
+    "qa/pos/freezes/employee-policy-authoring-v2/correction.json": "e79460b1919c7d0c9927747cd3cfe3af3a9caffa163cb7d8cf2a0efcf7cd3c3b",
+    "qa/pos/freezes/employee-policy-authoring-v2/outcome-slots.json": "a78b4ea9d0a3fdb17f3debee26612f7f9b4f43bbdeb6935a421467f53c1bb2d4",
+    "qa/pos/freezes/employee-policy-authoring-v2/DESIGN.md": "0660a38503c3c4e1cd94d4bf368f73885d740941669b1b90ff02e82803a049a9",
+    "qa/pos/freezes/employee-policy-authoring-v2/case-index.json": "c0f326874dc09e0ad1acb54e092821306edb01bdd5a69ab63ce8274cfb25e988",
+    "qa/pos/freezes/employee-policy-authoring-v2/LOCAL-EMPLOYEE-POLICY-AUTHORING.md": "7ed1a4db2b6b8cae9f2d4d88dabc0c5dfffbfce7de65cda3dd5244005db33fac",
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/wiring/auth-v1/wiring-v3.json": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be"
+  },
+  "binding_note": "Initial source binding captured after first build start and before any selected test executed. No implementation or executor source changed during that attempt. Frozen expectations predate execution.",
+  "executor_attribution": {
+    "EPA-C01": "Two additional controlled English/Arabic executor variants use the same frozen employee/predecessor and complete replacement; existing review/prepare/no-approval/no-activation assertions are reused. They do not qualify directory acquisition or positive native coordination.",
+    "EPA-C25": "One additional route-DATA executor variant supplies the frozen selection to the shared coordinator without native ownership; existing no-native-work/no-protected-policy assertions are reused. It does not qualify valid-owner or process recovery."
+  }
+}

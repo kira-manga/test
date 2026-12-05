@@ -1,0 +1,3615 @@
+{
+  "design": "retail-customer-receipt-batch-editor",
+  "designVersion": "1.1",
+  "fixtureVersion": "1.1",
+  "state": "READY_FOR_REVIEW",
+  "syntheticOnly": true,
+  "representation": "Logical public fields and exact business quantities; serialized wrappers and production codecs remain UNBOUND.",
+  "identityRecipe": "Deterministic canonical lower-case UUID fixture IDs; not production identity generation.",
+  "S0": {
+    "id": "S0",
+    "saleId": "00000000-0000-4000-8000-a00100000001",
+    "collectorId": "00000000-0000-4000-8000-c00100000001",
+    "originalEvidence": {
+      "kind": "GENUINE_NORMALIZED_PAID_RETAIL",
+      "sameBranch": true,
+      "paidFinalizeAt": "2026-10-29T09:00:00Z",
+      "portions": [
+        {
+          "portionId": "00000000-0000-4000-8000-010000000001",
+          "baseUnit": "unit",
+          "quantityScale": 0,
+          "soldQuantity": "8",
+          "paidAllocationMinor": "8000"
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-010000000002",
+          "baseUnit": "kg",
+          "quantityScale": 3,
+          "soldQuantity": "6.500",
+          "paidAllocationMinor": "13000"
+        }
+      ]
+    },
+    "head": {
+      "revision": "2",
+      "eventCount": 2,
+      "cumulativeQuantities": {
+        "00000000-0000-4000-8000-010000000001": "1",
+        "00000000-0000-4000-8000-010000000002": "1.250"
+      },
+      "latestOperationId": "00000000-0000-4000-8000-e00100000002"
+    },
+    "priorEvents": [
+      {
+        "operationId": "00000000-0000-4000-8000-e00100000001",
+        "actorId": "00000000-0000-4000-8000-c00100000001",
+        "receivedAt": "2026-10-29T09:15:00Z",
+        "receiptTimeZoneId": "Africa/Cairo",
+        "recordedAt": "2026-10-29T09:20:00Z",
+        "quantities": {
+          "00000000-0000-4000-8000-010000000001": "1",
+          "00000000-0000-4000-8000-010000000002": "0.500"
+        }
+      },
+      {
+        "operationId": "00000000-0000-4000-8000-e00100000002",
+        "actorId": "00000000-0000-4000-8000-c00100000001",
+        "receivedAt": "2026-10-30T12:00:00Z",
+        "receiptTimeZoneId": "Africa/Cairo",
+        "recordedAt": "2026-10-30T12:05:00Z",
+        "quantities": {
+          "00000000-0000-4000-8000-010000000002": "0.750"
+        }
+      }
+    ],
+    "masterCommitInstantForDeterministicTimeCases": "2026-11-01T10:45:00Z",
+    "currentAuthority": {
+      "actorId": "00000000-0000-4000-8000-c00100000001",
+      "originalCollectorId": "00000000-0000-4000-8000-c00100000001",
+      "permission": "CUSTOMER_RECEIPT_RECORD/PERFORM",
+      "ownerScope": "OWN",
+      "account": "ACTIVE",
+      "session": "ACTIVE",
+      "device": "ADMITTED",
+      "policy": "CURRENT_ALLOW"
+    },
+    "beforeBusinessVector": {
+      "sale": {
+        "paidFinalizeAt": "2026-10-29T09:00:00Z",
+        "payableCurrency": "EGP",
+        "payableMinor": "21000",
+        "unitSold": "8",
+        "kgSold": "6.500",
+        "collectorId": "00000000-0000-4000-8000-c00100000001"
+      },
+      "stock": {
+        "availableUnit": "20",
+        "availableKg": "12.750",
+        "valuationCurrency": "EGP",
+        "valuationMinor": "11650"
+      },
+      "tenders": {
+        "cashCollectedMinor": "21000",
+        "externalCollectedMinor": "0"
+      },
+      "cashSession": {
+        "physicalMinor": "59000",
+        "currency": "EGP"
+      },
+      "returnEntitlement": {
+        "unitRemaining": "8",
+        "kgRemaining": "6.500",
+        "refundableMinor": "21000"
+      },
+      "returnsRefunds": {
+        "acceptedReturnCount": 0,
+        "refundDueMinor": "0",
+        "paidRefundMinor": "0"
+      },
+      "kitchen": {
+        "taskCount": 0,
+        "ingredientIssueCount": 0
+      }
+    }
+  },
+  "I2": {
+    "id": "I2",
+    "input": {
+      "kind": "RETAIL_CUSTOMER_RECEIPT",
+      "formVersion": 2,
+      "logicalFields": {
+        "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+        "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+        "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+        "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+        "LINES": [
+          {
+            "PORTION_ID": "00000000-0000-4000-8000-010000000002",
+            "UNIT": "kg",
+            "QUANTITY_SCALE": "3",
+            "QUANTITY": "2.375"
+          },
+          {
+            "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+            "UNIT": "unit",
+            "QUANTITY_SCALE": "0",
+            "QUANTITY": "3"
+          }
+        ]
+      }
+    },
+    "originalOperationId": "00000000-0000-4000-8000-e00100000003",
+    "trustedOriginalActorId": "00000000-0000-4000-8000-c00100000001",
+    "alternateValidSelectionOrder": {
+      "kind": "RETAIL_CUSTOMER_RECEIPT",
+      "formVersion": 2,
+      "logicalFields": {
+        "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+        "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+        "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+        "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+        "LINES": [
+          {
+            "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+            "UNIT": "unit",
+            "QUANTITY_SCALE": "0",
+            "QUANTITY": "3"
+          },
+          {
+            "PORTION_ID": "00000000-0000-4000-8000-010000000002",
+            "UNIT": "kg",
+            "QUANTITY_SCALE": "3",
+            "QUANTITY": "2.375"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "requestCount": 1,
+      "operationCount": 1,
+      "command": "sales.customer-receipt.write",
+      "commandVersion": 1,
+      "resultVersion": 1,
+      "operationId": "00000000-0000-4000-8000-e00100000003",
+      "actorId": "00000000-0000-4000-8000-c00100000001",
+      "saleId": "00000000-0000-4000-8000-a00100000001",
+      "expectedHeadRevision": "2",
+      "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+      "receivedAt": "2026-11-01T10:30:00Z",
+      "receiptTimeZoneId": "Africa/Cairo",
+      "canonicalPortionIds": [
+        "00000000-0000-4000-8000-010000000001",
+        "00000000-0000-4000-8000-010000000002"
+      ],
+      "exactPortionQuantities": {
+        "00000000-0000-4000-8000-010000000001": {
+          "baseUnit": "unit",
+          "scale": 0,
+          "value": "3"
+        },
+        "00000000-0000-4000-8000-010000000002": {
+          "baseUnit": "kg",
+          "scale": 3,
+          "value": "2.375"
+        }
+      },
+      "postCommit": {
+        "headRevision": "3",
+        "eventCount": 3,
+        "addedEventCount": 1,
+        "cumulativeQuantities": {
+          "00000000-0000-4000-8000-010000000001": "4",
+          "00000000-0000-4000-8000-010000000002": "3.625"
+        },
+        "remainingUnobservedQuantities": {
+          "00000000-0000-4000-8000-010000000001": "4",
+          "00000000-0000-4000-8000-010000000002": "2.875"
+        },
+        "receivedAt": "2026-11-01T10:30:00Z",
+        "receiptTimeZoneId": "Africa/Cairo",
+        "recordedAt": "2026-11-01T10:45:00Z",
+        "businessVector": {
+          "sale": {
+            "paidFinalizeAt": "2026-10-29T09:00:00Z",
+            "payableCurrency": "EGP",
+            "payableMinor": "21000",
+            "unitSold": "8",
+            "kgSold": "6.500",
+            "collectorId": "00000000-0000-4000-8000-c00100000001"
+          },
+          "stock": {
+            "availableUnit": "20",
+            "availableKg": "12.750",
+            "valuationCurrency": "EGP",
+            "valuationMinor": "11650"
+          },
+          "tenders": {
+            "cashCollectedMinor": "21000",
+            "externalCollectedMinor": "0"
+          },
+          "cashSession": {
+            "physicalMinor": "59000",
+            "currency": "EGP"
+          },
+          "returnEntitlement": {
+            "unitRemaining": "8",
+            "kgRemaining": "6.500",
+            "refundableMinor": "21000"
+          },
+          "returnsRefunds": {
+            "acceptedReturnCount": 0,
+            "refundDueMinor": "0",
+            "paidRefundMinor": "0"
+          },
+          "kitchen": {
+            "taskCount": 0,
+            "ingredientIssueCount": 0
+          }
+        }
+      },
+      "repeatedRecovery": {
+        "headRevision": "3",
+        "eventCount": 3,
+        "additionalEventCount": 0,
+        "cumulativeQuantities": {
+          "00000000-0000-4000-8000-010000000001": "4",
+          "00000000-0000-4000-8000-010000000002": "3.625"
+        },
+        "operationId": "00000000-0000-4000-8000-e00100000003",
+        "actorId": "00000000-0000-4000-8000-c00100000001",
+        "receivedAt": "2026-11-01T10:30:00Z",
+        "receiptTimeZoneId": "Africa/Cairo",
+        "recordedAt": "2026-11-01T10:45:00Z"
+      },
+      "committedResult": {
+        "saleId": "00000000-0000-4000-8000-a00100000001",
+        "operationId": "00000000-0000-4000-8000-e00100000003",
+        "headRevision": "3",
+        "receivedAt": "2026-11-01T10:30:00Z",
+        "receiptTimeZoneId": "Africa/Cairo",
+        "recordedAt": "2026-11-01T10:45:00Z"
+      },
+      "stagedReview": {
+        "saleId": "00000000-0000-4000-8000-a00100000001",
+        "expectedHeadRevision": "2",
+        "receivedAt": "2026-11-01T10:30:00Z",
+        "receiptTimeZoneId": "Africa/Cairo",
+        "selectedRows": [
+          {
+            "portionId": "00000000-0000-4000-8000-010000000001",
+            "baseUnit": "unit",
+            "quantityScale": 0,
+            "quantity": "3"
+          },
+          {
+            "portionId": "00000000-0000-4000-8000-010000000002",
+            "baseUnit": "kg",
+            "quantityScale": 3,
+            "quantity": "2.375"
+          }
+        ]
+      },
+      "protectedEvent": {
+        "saleId": "00000000-0000-4000-8000-a00100000001",
+        "operationId": "00000000-0000-4000-8000-e00100000003",
+        "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+        "receivedAt": "2026-11-01T10:30:00Z",
+        "receiptTimeZoneId": "Africa/Cairo",
+        "recordedAt": "2026-11-01T10:45:00Z",
+        "exactPortionQuantities": {
+          "00000000-0000-4000-8000-010000000001": {
+            "baseUnit": "unit",
+            "scale": 0,
+            "value": "3"
+          },
+          "00000000-0000-4000-8000-010000000002": {
+            "baseUnit": "kg",
+            "scale": 3,
+            "value": "2.375"
+          }
+        }
+      },
+      "originalRequest": {
+        "command": "sales.customer-receipt.write",
+        "commandVersion": 1,
+        "saleId": "00000000-0000-4000-8000-a00100000001",
+        "expectedHeadRevision": "2",
+        "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+        "receivedAt": "2026-11-01T10:30:00Z",
+        "receiptTimeZoneId": "Africa/Cairo",
+        "canonicalPortionIds": [
+          "00000000-0000-4000-8000-010000000001",
+          "00000000-0000-4000-8000-010000000002"
+        ],
+        "exactPortionQuantities": {
+          "00000000-0000-4000-8000-010000000001": {
+            "baseUnit": "unit",
+            "scale": 0,
+            "value": "3"
+          },
+          "00000000-0000-4000-8000-010000000002": {
+            "baseUnit": "kg",
+            "scale": 3,
+            "value": "2.375"
+          }
+        }
+      }
+    },
+    "expectationScopes": {
+      "committedResult": "DOCUMENTED_TYPED_COMMITTED_RESULT",
+      "stagedReview": "ALL_ROW_SHARED_STAGED_REVIEW",
+      "protectedEvent": "CURRENT_AUTHORIZED_PROTECTED_EVENT_READ",
+      "postCommit": "PROTECTED_HEAD_EVENT_AND_FRESH_DURABLE_BUSINESS_OBSERVATIONS",
+      "repeatedRecovery": "DOCUMENTED_RESULT_PLUS_SEPARATE_PROTECTED_AND_DURABLE_OBSERVATIONS",
+      "originalRequest": "NORMALIZED_STAGED_BUSINESS_COMMAND_OBSERVABLES; CONCRETE_ENCODING_UNBOUND"
+    }
+  },
+  "O0": {
+    "id": "O0",
+    "saleId": "00000000-0000-4000-8000-a00100000001",
+    "collectorId": "00000000-0000-4000-8000-c00100000001",
+    "originalEvidence": {
+      "kind": "GENUINE_NORMALIZED_PAID_RETAIL",
+      "sameBranch": true,
+      "paidFinalizeAt": "2026-10-29T09:00:00Z",
+      "portions": [
+        {
+          "portionId": "00000000-0000-4000-8000-010000000001",
+          "baseUnit": "unit",
+          "quantityScale": 0,
+          "soldQuantity": "8",
+          "paidAllocationMinor": "8000"
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-010000000002",
+          "baseUnit": "kg",
+          "quantityScale": 3,
+          "soldQuantity": "6.500",
+          "paidAllocationMinor": "13000"
+        }
+      ]
+    },
+    "head": {
+      "state": "PROVED_NOT_RECORDED",
+      "revision": "0",
+      "eventCount": 0,
+      "cumulativeQuantities": {
+        "00000000-0000-4000-8000-010000000001": "0",
+        "00000000-0000-4000-8000-010000000002": "0.000"
+      }
+    },
+    "priorEvents": [],
+    "masterCommitInstantForDeterministicTimeCases": "2026-11-01T10:45:00Z",
+    "currentAuthority": {
+      "actorId": "00000000-0000-4000-8000-c00100000001",
+      "originalCollectorId": "00000000-0000-4000-8000-c00100000001",
+      "permission": "CUSTOMER_RECEIPT_RECORD/PERFORM",
+      "ownerScope": "OWN",
+      "account": "ACTIVE",
+      "session": "ACTIVE",
+      "device": "ADMITTED",
+      "policy": "CURRENT_ALLOW"
+    },
+    "beforeBusinessVector": {
+      "sale": {
+        "paidFinalizeAt": "2026-10-29T09:00:00Z",
+        "payableCurrency": "EGP",
+        "payableMinor": "21000",
+        "unitSold": "8",
+        "kgSold": "6.500",
+        "collectorId": "00000000-0000-4000-8000-c00100000001"
+      },
+      "stock": {
+        "availableUnit": "20",
+        "availableKg": "12.750",
+        "valuationCurrency": "EGP",
+        "valuationMinor": "11650"
+      },
+      "tenders": {
+        "cashCollectedMinor": "21000",
+        "externalCollectedMinor": "0"
+      },
+      "cashSession": {
+        "physicalMinor": "59000",
+        "currency": "EGP"
+      },
+      "returnEntitlement": {
+        "unitRemaining": "8",
+        "kgRemaining": "6.500",
+        "refundableMinor": "21000"
+      },
+      "returnsRefunds": {
+        "acceptedReturnCount": 0,
+        "refundDueMinor": "0",
+        "paidRefundMinor": "0"
+      },
+      "kitchen": {
+        "taskCount": 0,
+        "ingredientIssueCount": 0
+      }
+    },
+    "explicitInput": {
+      "kind": "RETAIL_CUSTOMER_RECEIPT",
+      "formVersion": 2,
+      "logicalFields": {
+        "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+        "EXPECTED_CUSTOMER_RECEIPT_REVISION": "0",
+        "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+        "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+        "LINES": [
+          {
+            "PORTION_ID": "00000000-0000-4000-8000-010000000002",
+            "UNIT": "kg",
+            "QUANTITY_SCALE": "3",
+            "QUANTITY": "2.375"
+          },
+          {
+            "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+            "UNIT": "unit",
+            "QUANTITY_SCALE": "0",
+            "QUANTITY": "3"
+          }
+        ]
+      }
+    },
+    "expectedStagedOperationCount": 1,
+    "expectedObservedRevision": "0"
+  },
+  "originalEvidenceVariants": [
+    {
+      "variantId": "ORIGINAL-MISSING",
+      "expected": "UNAVAILABLE_OR_REFUSED_NO_ZERO_OR_COMPLETED_FALLBACK"
+    },
+    {
+      "variantId": "ORIGINAL-CORRUPT",
+      "expected": "UNAVAILABLE_OR_REFUSED_NO_ZERO_OR_COMPLETED_FALLBACK"
+    },
+    {
+      "variantId": "ORIGINAL-PARTIAL",
+      "expected": "UNAVAILABLE_OR_REFUSED_NO_ZERO_OR_COMPLETED_FALLBACK"
+    },
+    {
+      "variantId": "ORIGINAL-UNSUPPORTED",
+      "expected": "UNAVAILABLE_OR_REFUSED_NO_ZERO_OR_COMPLETED_FALLBACK"
+    },
+    {
+      "variantId": "UNPAID",
+      "expected": "UNAVAILABLE_OR_REFUSED_NO_ZERO_OR_COMPLETED_FALLBACK"
+    },
+    {
+      "variantId": "WRONG-BRANCH",
+      "expected": "UNAVAILABLE_OR_REFUSED_NO_ZERO_OR_COMPLETED_FALLBACK"
+    },
+    {
+      "variantId": "ORPHAN-HEAD",
+      "expected": "UNAVAILABLE_OR_REFUSED_NO_ZERO_OR_COMPLETED_FALLBACK"
+    },
+    {
+      "variantId": "ORPHAN-EVENT",
+      "expected": "UNAVAILABLE_OR_REFUSED_NO_ZERO_OR_COMPLETED_FALLBACK"
+    },
+    {
+      "variantId": "INCONSISTENT-HEAD",
+      "expected": "UNAVAILABLE_OR_REFUSED_NO_ZERO_OR_COMPLETED_FALLBACK"
+    }
+  ],
+  "rootMutations": [
+    {
+      "variantId": "MISSING-SALE",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REMOVE",
+        "path": "logicalFields.SALE_ID"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "BLANK-SALE",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.SALE_ID",
+        "value": ""
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "MISSING-REVISION",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REMOVE",
+        "path": "logicalFields.EXPECTED_CUSTOMER_RECEIPT_REVISION"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "BLANK-REVISION",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.EXPECTED_CUSTOMER_RECEIPT_REVISION",
+        "value": ""
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "MISSING-TIME",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REMOVE",
+        "path": "logicalFields.CUSTOMER_RECEIVED_AT"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "BLANK-TIME",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.CUSTOMER_RECEIVED_AT",
+        "value": ""
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "MISSING-ZONE",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REMOVE",
+        "path": "logicalFields.CUSTOMER_RECEIPT_TIME_ZONE"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "BLANK-ZONE",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.CUSTOMER_RECEIPT_TIME_ZONE",
+        "value": ""
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "REVISION-MALFORMED",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.EXPECTED_CUSTOMER_RECEIPT_REVISION",
+        "value": "two"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "REVISION-NEGATIVE",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.EXPECTED_CUSTOMER_RECEIPT_REVISION",
+        "value": "-1"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "REVISION-OVERFLOW",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.EXPECTED_CUSTOMER_RECEIPT_REVISION",
+        "value": "9223372036854775808"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "EXTRA-ROOT",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.UNRELATED_NOTE",
+        "value": "unrelated synthetic text"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "FORGED-ACTOR",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.ACTOR_ID",
+        "value": "00000000-0000-4000-8000-c00100000002"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "FORGED-PRODUCER",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.PRODUCER",
+        "value": "OTHER_PRODUCER"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "FORGED-POLICY",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.POLICY_ID",
+        "value": "00000000-0000-4000-8000-b00100000001"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "MIXED-SINGLE-BATCH",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.PORTION_ID",
+        "value": "00000000-0000-4000-8000-010000000001"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "SALE-REFERENCE-MISMATCH",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.SALE_ID",
+        "value": "00000000-0000-4000-8000-a00100000002"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    }
+  ],
+  "lineMutations": [
+    {
+      "variantId": "MISSING-LINES",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REMOVE",
+        "path": "logicalFields.LINES"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "NONLIST-LINES",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.LINES",
+        "value": {}
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "EMPTY-LINES",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.LINES",
+        "value": []
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "MISSING-ID",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REMOVE",
+        "path": "logicalFields.LINES[0].PORTION_ID"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "BLANK-ID",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.LINES[0].PORTION_ID",
+        "value": ""
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "MISSING-UNIT",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REMOVE",
+        "path": "logicalFields.LINES[0].UNIT"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "BLANK-UNIT",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.LINES[0].UNIT",
+        "value": ""
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "MISSING-SCALE",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REMOVE",
+        "path": "logicalFields.LINES[0].QUANTITY_SCALE"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "BLANK-SCALE",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.LINES[0].QUANTITY_SCALE",
+        "value": ""
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "MISSING-QUANTITY",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REMOVE",
+        "path": "logicalFields.LINES[0].QUANTITY"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "BLANK-QUANTITY",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.LINES[0].QUANTITY",
+        "value": ""
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "EXTRA-LINE",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.LINES[0].UNRELATED_FIELD",
+        "value": "unrelated"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "UNKNOWN-ID",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.LINES[0].PORTION_ID",
+        "value": "00000000-0000-4000-8000-0100000003e7"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "DUPLICATE-EQUAL",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.LINES",
+        "value": [
+          {
+            "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+            "UNIT": "unit",
+            "QUANTITY_SCALE": "0",
+            "QUANTITY": "3"
+          },
+          {
+            "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+            "UNIT": "unit",
+            "QUANTITY_SCALE": "0",
+            "QUANTITY": "3"
+          }
+        ]
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "DUPLICATE-UNEQUAL",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.LINES",
+        "value": [
+          {
+            "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+            "UNIT": "unit",
+            "QUANTITY_SCALE": "0",
+            "QUANTITY": "3"
+          },
+          {
+            "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+            "UNIT": "unit",
+            "QUANTITY_SCALE": "0",
+            "QUANTITY": "4"
+          }
+        ]
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "UNIT-MISMATCH",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.LINES[0].UNIT",
+        "value": "unit"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    },
+    {
+      "variantId": "SCALE-MISMATCH",
+      "baseInput": "I2",
+      "mutation": {
+        "operation": "REPLACE_OR_ADD",
+        "path": "logicalFields.LINES[0].QUANTITY_SCALE",
+        "value": "0"
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      }
+    }
+  ],
+  "quantityVariants": [
+    {
+      "variantId": "Q-UNIT-LAST",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+              "UNIT": "unit",
+              "QUANTITY_SCALE": "0",
+              "QUANTITY": "7"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "stagedOperationCount": 1,
+        "submitCount": 0,
+        "preservedQuantity": "7",
+        "independentProjectedCumulative": "8",
+        "independentProjectedRemaining": "0"
+      },
+      "independentRejectedProjectedCumulative": null
+    },
+    {
+      "variantId": "Q-UNIT-OVER",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+              "UNIT": "unit",
+              "QUANTITY_SCALE": "0",
+              "QUANTITY": "8"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      },
+      "independentRejectedProjectedCumulative": "9"
+    },
+    {
+      "variantId": "Q-KG-LAST",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000002",
+              "UNIT": "kg",
+              "QUANTITY_SCALE": "3",
+              "QUANTITY": "5.250"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "stagedOperationCount": 1,
+        "submitCount": 0,
+        "preservedQuantity": "5.250",
+        "independentProjectedCumulative": "6.500",
+        "independentProjectedRemaining": "0.000"
+      },
+      "independentRejectedProjectedCumulative": null
+    },
+    {
+      "variantId": "Q-KG-OVER",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000002",
+              "UNIT": "kg",
+              "QUANTITY_SCALE": "3",
+              "QUANTITY": "5.251"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      },
+      "independentRejectedProjectedCumulative": "6.501"
+    },
+    {
+      "variantId": "Q-ZERO",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+              "UNIT": "unit",
+              "QUANTITY_SCALE": "0",
+              "QUANTITY": "0"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      },
+      "independentRejectedProjectedCumulative": null
+    },
+    {
+      "variantId": "Q-NEGATIVE",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000002",
+              "UNIT": "kg",
+              "QUANTITY_SCALE": "3",
+              "QUANTITY": "-0.001"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      },
+      "independentRejectedProjectedCumulative": null
+    },
+    {
+      "variantId": "Q-FRACTIONAL-UNIT",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+              "UNIT": "unit",
+              "QUANTITY_SCALE": "0",
+              "QUANTITY": "1.5"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      },
+      "independentRejectedProjectedCumulative": null
+    },
+    {
+      "variantId": "Q-PRECISION",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000002",
+              "UNIT": "kg",
+              "QUANTITY_SCALE": "3",
+              "QUANTITY": "2.3751"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      },
+      "independentRejectedProjectedCumulative": null
+    },
+    {
+      "variantId": "Q-NAN",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000002",
+              "UNIT": "kg",
+              "QUANTITY_SCALE": "3",
+              "QUANTITY": "NaN"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      },
+      "independentRejectedProjectedCumulative": null
+    },
+    {
+      "variantId": "Q-INFINITY",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000002",
+              "UNIT": "kg",
+              "QUANTITY_SCALE": "3",
+              "QUANTITY": "Infinity"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      },
+      "independentRejectedProjectedCumulative": null
+    },
+    {
+      "variantId": "Q-EXPONENT",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000002",
+              "UNIT": "kg",
+              "QUANTITY_SCALE": "3",
+              "QUANTITY": "1e3"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      },
+      "independentRejectedProjectedCumulative": null
+    },
+    {
+      "variantId": "Q-OVERFLOW",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+              "UNIT": "unit",
+              "QUANTITY_SCALE": "0",
+              "QUANTITY": "999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      },
+      "independentRejectedProjectedCumulative": null
+    },
+    {
+      "variantId": "Q-BLANK",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+              "UNIT": "unit",
+              "QUANTITY_SCALE": "0",
+              "QUANTITY": ""
+            }
+          ]
+        }
+      },
+      "expected": {
+        "stagedOperationCount": 0,
+        "submitCount": 0,
+        "addedReceiptEvents": 0,
+        "businessVector": "S0.beforeBusinessVector"
+      },
+      "independentRejectedProjectedCumulative": null
+    }
+  ],
+  "timeVariants": [
+    {
+      "variantId": "TIME-BLANK",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+              "UNIT": "unit",
+              "QUANTITY_SCALE": "0",
+              "QUANTITY": "3"
+            },
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000002",
+              "UNIT": "kg",
+              "QUANTITY_SCALE": "3",
+              "QUANTITY": "2.375"
+            }
+          ]
+        }
+      },
+      "explicitZoneConfirmation": true,
+      "expected": "NO_STAGE",
+      "masterCommitInstant": "2026-11-01T10:45:00Z"
+    },
+    {
+      "variantId": "TIME-MALFORMED",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "not-an-instant",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+              "UNIT": "unit",
+              "QUANTITY_SCALE": "0",
+              "QUANTITY": "3"
+            },
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000002",
+              "UNIT": "kg",
+              "QUANTITY_SCALE": "3",
+              "QUANTITY": "2.375"
+            }
+          ]
+        }
+      },
+      "explicitZoneConfirmation": true,
+      "expected": "NO_STAGE",
+      "masterCommitInstant": "2026-11-01T10:45:00Z"
+    },
+    {
+      "variantId": "ZONE-BLANK",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+              "UNIT": "unit",
+              "QUANTITY_SCALE": "0",
+              "QUANTITY": "3"
+            },
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000002",
+              "UNIT": "kg",
+              "QUANTITY_SCALE": "3",
+              "QUANTITY": "2.375"
+            }
+          ]
+        }
+      },
+      "explicitZoneConfirmation": false,
+      "expected": "NO_STAGE",
+      "masterCommitInstant": "2026-11-01T10:45:00Z"
+    },
+    {
+      "variantId": "ZONE-UNCONFIRMED",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+              "UNIT": "unit",
+              "QUANTITY_SCALE": "0",
+              "QUANTITY": "3"
+            },
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000002",
+              "UNIT": "kg",
+              "QUANTITY_SCALE": "3",
+              "QUANTITY": "2.375"
+            }
+          ]
+        }
+      },
+      "explicitZoneConfirmation": false,
+      "expected": "NO_STAGE",
+      "masterCommitInstant": "2026-11-01T10:45:00Z",
+      "deviceDefaultTimeZoneId": "Africa/Cairo",
+      "displayedUnconfirmedZoneHint": "Africa/Cairo",
+      "note": "A device hint is not entered/confirmed application input; no extra confirmation field is added to the command."
+    },
+    {
+      "variantId": "ZONE-UTC",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "UTC",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+              "UNIT": "unit",
+              "QUANTITY_SCALE": "0",
+              "QUANTITY": "3"
+            },
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000002",
+              "UNIT": "kg",
+              "QUANTITY_SCALE": "3",
+              "QUANTITY": "2.375"
+            }
+          ]
+        }
+      },
+      "explicitZoneConfirmation": true,
+      "expected": "NO_STAGE",
+      "masterCommitInstant": "2026-11-01T10:45:00Z"
+    },
+    {
+      "variantId": "ZONE-OTHER",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Europe/London",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+              "UNIT": "unit",
+              "QUANTITY_SCALE": "0",
+              "QUANTITY": "3"
+            },
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000002",
+              "UNIT": "kg",
+              "QUANTITY_SCALE": "3",
+              "QUANTITY": "2.375"
+            }
+          ]
+        }
+      },
+      "explicitZoneConfirmation": true,
+      "expected": "NO_STAGE",
+      "masterCommitInstant": "2026-11-01T10:45:00Z"
+    },
+    {
+      "variantId": "AT-FINALIZE",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-10-29T09:00:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+              "UNIT": "unit",
+              "QUANTITY_SCALE": "0",
+              "QUANTITY": "3"
+            },
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000002",
+              "UNIT": "kg",
+              "QUANTITY_SCALE": "3",
+              "QUANTITY": "2.375"
+            }
+          ]
+        }
+      },
+      "explicitZoneConfirmation": true,
+      "expected": "VALID_TEMPORAL_BOUNDARY",
+      "masterCommitInstant": "2026-11-01T10:45:00Z"
+    },
+    {
+      "variantId": "BEFORE-FINALIZE",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-10-29T08:59:59Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+              "UNIT": "unit",
+              "QUANTITY_SCALE": "0",
+              "QUANTITY": "3"
+            },
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000002",
+              "UNIT": "kg",
+              "QUANTITY_SCALE": "3",
+              "QUANTITY": "2.375"
+            }
+          ]
+        }
+      },
+      "explicitZoneConfirmation": true,
+      "expected": "INVALID_OBSERVATION_TIME",
+      "masterCommitInstant": "2026-11-01T10:45:00Z"
+    },
+    {
+      "variantId": "AT-COMMIT",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:45:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+              "UNIT": "unit",
+              "QUANTITY_SCALE": "0",
+              "QUANTITY": "3"
+            },
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000002",
+              "UNIT": "kg",
+              "QUANTITY_SCALE": "3",
+              "QUANTITY": "2.375"
+            }
+          ]
+        }
+      },
+      "explicitZoneConfirmation": true,
+      "expected": "VALID_TEMPORAL_BOUNDARY",
+      "masterCommitInstant": "2026-11-01T10:45:00Z"
+    },
+    {
+      "variantId": "AFTER-COMMIT",
+      "input": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a00100000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "2",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:45:01Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000001",
+              "UNIT": "unit",
+              "QUANTITY_SCALE": "0",
+              "QUANTITY": "3"
+            },
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-010000000002",
+              "UNIT": "kg",
+              "QUANTITY_SCALE": "3",
+              "QUANTITY": "2.375"
+            }
+          ]
+        }
+      },
+      "explicitZoneConfirmation": true,
+      "expected": "INVALID_OBSERVATION_TIME",
+      "masterCommitInstant": "2026-11-01T10:45:00Z"
+    }
+  ],
+  "directoryFixtures": {
+    "D32": {
+      "id": "D32",
+      "recipe": {
+        "canonicalIds": [
+          "00000000-0000-4000-8000-020000000001",
+          "00000000-0000-4000-8000-020000000002",
+          "00000000-0000-4000-8000-020000000003",
+          "00000000-0000-4000-8000-020000000004",
+          "00000000-0000-4000-8000-020000000005",
+          "00000000-0000-4000-8000-020000000006",
+          "00000000-0000-4000-8000-020000000007",
+          "00000000-0000-4000-8000-020000000008",
+          "00000000-0000-4000-8000-020000000009",
+          "00000000-0000-4000-8000-02000000000a",
+          "00000000-0000-4000-8000-02000000000b",
+          "00000000-0000-4000-8000-02000000000c",
+          "00000000-0000-4000-8000-02000000000d",
+          "00000000-0000-4000-8000-02000000000e",
+          "00000000-0000-4000-8000-02000000000f",
+          "00000000-0000-4000-8000-020000000010",
+          "00000000-0000-4000-8000-020000000011",
+          "00000000-0000-4000-8000-020000000012",
+          "00000000-0000-4000-8000-020000000013",
+          "00000000-0000-4000-8000-020000000014",
+          "00000000-0000-4000-8000-020000000015",
+          "00000000-0000-4000-8000-020000000016",
+          "00000000-0000-4000-8000-020000000017",
+          "00000000-0000-4000-8000-020000000018",
+          "00000000-0000-4000-8000-020000000019",
+          "00000000-0000-4000-8000-02000000001a",
+          "00000000-0000-4000-8000-02000000001b",
+          "00000000-0000-4000-8000-02000000001c",
+          "00000000-0000-4000-8000-02000000001d",
+          "00000000-0000-4000-8000-02000000001e",
+          "00000000-0000-4000-8000-02000000001f",
+          "00000000-0000-4000-8000-020000000020"
+        ],
+        "canonicalOrder": "ASCENDING_LOWER_CASE_UUID_STRING",
+        "originalCount": 32,
+        "allBaseUnits": "unit",
+        "allQuantityScales": 0,
+        "allSoldQuantities": "2",
+        "allCumulativeQuantities": "0",
+        "paidFinalizeAt": "2026-10-29T09:00:00Z",
+        "saleId": "00000000-0000-4000-8000-a10000000020",
+        "provedHeadAbsence": true,
+        "observedHeadRevision": "0",
+        "originalEvidenceKind": "GENUINE_NORMALIZED_PAID_RETAIL",
+        "sameBranch": true,
+        "collectorId": "00000000-0000-4000-8000-c00100000001",
+        "paidAllocationMinorPerOriginal": "2000",
+        "salePayableMinor": "64000",
+        "directInputQuantityPerRow": "1",
+        "explicitObservationTime": "2026-11-01T10:30:00Z",
+        "explicitObservationTimeZone": "Africa/Cairo"
+      }
+    },
+    "D33": {
+      "id": "D33",
+      "recipe": {
+        "canonicalIds": [
+          "00000000-0000-4000-8000-020000000001",
+          "00000000-0000-4000-8000-020000000002",
+          "00000000-0000-4000-8000-020000000003",
+          "00000000-0000-4000-8000-020000000004",
+          "00000000-0000-4000-8000-020000000005",
+          "00000000-0000-4000-8000-020000000006",
+          "00000000-0000-4000-8000-020000000007",
+          "00000000-0000-4000-8000-020000000008",
+          "00000000-0000-4000-8000-020000000009",
+          "00000000-0000-4000-8000-02000000000a",
+          "00000000-0000-4000-8000-02000000000b",
+          "00000000-0000-4000-8000-02000000000c",
+          "00000000-0000-4000-8000-02000000000d",
+          "00000000-0000-4000-8000-02000000000e",
+          "00000000-0000-4000-8000-02000000000f",
+          "00000000-0000-4000-8000-020000000010",
+          "00000000-0000-4000-8000-020000000011",
+          "00000000-0000-4000-8000-020000000012",
+          "00000000-0000-4000-8000-020000000013",
+          "00000000-0000-4000-8000-020000000014",
+          "00000000-0000-4000-8000-020000000015",
+          "00000000-0000-4000-8000-020000000016",
+          "00000000-0000-4000-8000-020000000017",
+          "00000000-0000-4000-8000-020000000018",
+          "00000000-0000-4000-8000-020000000019",
+          "00000000-0000-4000-8000-02000000001a",
+          "00000000-0000-4000-8000-02000000001b",
+          "00000000-0000-4000-8000-02000000001c",
+          "00000000-0000-4000-8000-02000000001d",
+          "00000000-0000-4000-8000-02000000001e",
+          "00000000-0000-4000-8000-02000000001f",
+          "00000000-0000-4000-8000-020000000020",
+          "00000000-0000-4000-8000-020000000021"
+        ],
+        "canonicalOrder": "ASCENDING_LOWER_CASE_UUID_STRING",
+        "originalCount": 33,
+        "allBaseUnits": "unit",
+        "allQuantityScales": 0,
+        "allSoldQuantities": "2",
+        "allCumulativeQuantities": "0",
+        "paidFinalizeAt": "2026-10-29T09:00:00Z",
+        "saleId": "00000000-0000-4000-8000-a10000000021",
+        "provedHeadAbsence": true,
+        "observedHeadRevision": "0",
+        "originalEvidenceKind": "GENUINE_NORMALIZED_PAID_RETAIL",
+        "sameBranch": true,
+        "collectorId": "00000000-0000-4000-8000-c00100000001",
+        "paidAllocationMinorPerOriginal": "2000",
+        "salePayableMinor": "66000",
+        "directInputQuantityPerRow": "1",
+        "explicitObservationTime": "2026-11-01T10:30:00Z",
+        "explicitObservationTimeZone": "Africa/Cairo"
+      }
+    },
+    "D256": {
+      "id": "D256",
+      "recipe": {
+        "canonicalIds": [
+          "00000000-0000-4000-8000-030000000001",
+          "00000000-0000-4000-8000-030000000002",
+          "00000000-0000-4000-8000-030000000003",
+          "00000000-0000-4000-8000-030000000004",
+          "00000000-0000-4000-8000-030000000005",
+          "00000000-0000-4000-8000-030000000006",
+          "00000000-0000-4000-8000-030000000007",
+          "00000000-0000-4000-8000-030000000008",
+          "00000000-0000-4000-8000-030000000009",
+          "00000000-0000-4000-8000-03000000000a",
+          "00000000-0000-4000-8000-03000000000b",
+          "00000000-0000-4000-8000-03000000000c",
+          "00000000-0000-4000-8000-03000000000d",
+          "00000000-0000-4000-8000-03000000000e",
+          "00000000-0000-4000-8000-03000000000f",
+          "00000000-0000-4000-8000-030000000010",
+          "00000000-0000-4000-8000-030000000011",
+          "00000000-0000-4000-8000-030000000012",
+          "00000000-0000-4000-8000-030000000013",
+          "00000000-0000-4000-8000-030000000014",
+          "00000000-0000-4000-8000-030000000015",
+          "00000000-0000-4000-8000-030000000016",
+          "00000000-0000-4000-8000-030000000017",
+          "00000000-0000-4000-8000-030000000018",
+          "00000000-0000-4000-8000-030000000019",
+          "00000000-0000-4000-8000-03000000001a",
+          "00000000-0000-4000-8000-03000000001b",
+          "00000000-0000-4000-8000-03000000001c",
+          "00000000-0000-4000-8000-03000000001d",
+          "00000000-0000-4000-8000-03000000001e",
+          "00000000-0000-4000-8000-03000000001f",
+          "00000000-0000-4000-8000-030000000020",
+          "00000000-0000-4000-8000-030000000021",
+          "00000000-0000-4000-8000-030000000022",
+          "00000000-0000-4000-8000-030000000023",
+          "00000000-0000-4000-8000-030000000024",
+          "00000000-0000-4000-8000-030000000025",
+          "00000000-0000-4000-8000-030000000026",
+          "00000000-0000-4000-8000-030000000027",
+          "00000000-0000-4000-8000-030000000028",
+          "00000000-0000-4000-8000-030000000029",
+          "00000000-0000-4000-8000-03000000002a",
+          "00000000-0000-4000-8000-03000000002b",
+          "00000000-0000-4000-8000-03000000002c",
+          "00000000-0000-4000-8000-03000000002d",
+          "00000000-0000-4000-8000-03000000002e",
+          "00000000-0000-4000-8000-03000000002f",
+          "00000000-0000-4000-8000-030000000030",
+          "00000000-0000-4000-8000-030000000031",
+          "00000000-0000-4000-8000-030000000032",
+          "00000000-0000-4000-8000-030000000033",
+          "00000000-0000-4000-8000-030000000034",
+          "00000000-0000-4000-8000-030000000035",
+          "00000000-0000-4000-8000-030000000036",
+          "00000000-0000-4000-8000-030000000037",
+          "00000000-0000-4000-8000-030000000038",
+          "00000000-0000-4000-8000-030000000039",
+          "00000000-0000-4000-8000-03000000003a",
+          "00000000-0000-4000-8000-03000000003b",
+          "00000000-0000-4000-8000-03000000003c",
+          "00000000-0000-4000-8000-03000000003d",
+          "00000000-0000-4000-8000-03000000003e",
+          "00000000-0000-4000-8000-03000000003f",
+          "00000000-0000-4000-8000-030000000040",
+          "00000000-0000-4000-8000-030000000041",
+          "00000000-0000-4000-8000-030000000042",
+          "00000000-0000-4000-8000-030000000043",
+          "00000000-0000-4000-8000-030000000044",
+          "00000000-0000-4000-8000-030000000045",
+          "00000000-0000-4000-8000-030000000046",
+          "00000000-0000-4000-8000-030000000047",
+          "00000000-0000-4000-8000-030000000048",
+          "00000000-0000-4000-8000-030000000049",
+          "00000000-0000-4000-8000-03000000004a",
+          "00000000-0000-4000-8000-03000000004b",
+          "00000000-0000-4000-8000-03000000004c",
+          "00000000-0000-4000-8000-03000000004d",
+          "00000000-0000-4000-8000-03000000004e",
+          "00000000-0000-4000-8000-03000000004f",
+          "00000000-0000-4000-8000-030000000050",
+          "00000000-0000-4000-8000-030000000051",
+          "00000000-0000-4000-8000-030000000052",
+          "00000000-0000-4000-8000-030000000053",
+          "00000000-0000-4000-8000-030000000054",
+          "00000000-0000-4000-8000-030000000055",
+          "00000000-0000-4000-8000-030000000056",
+          "00000000-0000-4000-8000-030000000057",
+          "00000000-0000-4000-8000-030000000058",
+          "00000000-0000-4000-8000-030000000059",
+          "00000000-0000-4000-8000-03000000005a",
+          "00000000-0000-4000-8000-03000000005b",
+          "00000000-0000-4000-8000-03000000005c",
+          "00000000-0000-4000-8000-03000000005d",
+          "00000000-0000-4000-8000-03000000005e",
+          "00000000-0000-4000-8000-03000000005f",
+          "00000000-0000-4000-8000-030000000060",
+          "00000000-0000-4000-8000-030000000061",
+          "00000000-0000-4000-8000-030000000062",
+          "00000000-0000-4000-8000-030000000063",
+          "00000000-0000-4000-8000-030000000064",
+          "00000000-0000-4000-8000-030000000065",
+          "00000000-0000-4000-8000-030000000066",
+          "00000000-0000-4000-8000-030000000067",
+          "00000000-0000-4000-8000-030000000068",
+          "00000000-0000-4000-8000-030000000069",
+          "00000000-0000-4000-8000-03000000006a",
+          "00000000-0000-4000-8000-03000000006b",
+          "00000000-0000-4000-8000-03000000006c",
+          "00000000-0000-4000-8000-03000000006d",
+          "00000000-0000-4000-8000-03000000006e",
+          "00000000-0000-4000-8000-03000000006f",
+          "00000000-0000-4000-8000-030000000070",
+          "00000000-0000-4000-8000-030000000071",
+          "00000000-0000-4000-8000-030000000072",
+          "00000000-0000-4000-8000-030000000073",
+          "00000000-0000-4000-8000-030000000074",
+          "00000000-0000-4000-8000-030000000075",
+          "00000000-0000-4000-8000-030000000076",
+          "00000000-0000-4000-8000-030000000077",
+          "00000000-0000-4000-8000-030000000078",
+          "00000000-0000-4000-8000-030000000079",
+          "00000000-0000-4000-8000-03000000007a",
+          "00000000-0000-4000-8000-03000000007b",
+          "00000000-0000-4000-8000-03000000007c",
+          "00000000-0000-4000-8000-03000000007d",
+          "00000000-0000-4000-8000-03000000007e",
+          "00000000-0000-4000-8000-03000000007f",
+          "00000000-0000-4000-8000-030000000080",
+          "00000000-0000-4000-8000-030000000081",
+          "00000000-0000-4000-8000-030000000082",
+          "00000000-0000-4000-8000-030000000083",
+          "00000000-0000-4000-8000-030000000084",
+          "00000000-0000-4000-8000-030000000085",
+          "00000000-0000-4000-8000-030000000086",
+          "00000000-0000-4000-8000-030000000087",
+          "00000000-0000-4000-8000-030000000088",
+          "00000000-0000-4000-8000-030000000089",
+          "00000000-0000-4000-8000-03000000008a",
+          "00000000-0000-4000-8000-03000000008b",
+          "00000000-0000-4000-8000-03000000008c",
+          "00000000-0000-4000-8000-03000000008d",
+          "00000000-0000-4000-8000-03000000008e",
+          "00000000-0000-4000-8000-03000000008f",
+          "00000000-0000-4000-8000-030000000090",
+          "00000000-0000-4000-8000-030000000091",
+          "00000000-0000-4000-8000-030000000092",
+          "00000000-0000-4000-8000-030000000093",
+          "00000000-0000-4000-8000-030000000094",
+          "00000000-0000-4000-8000-030000000095",
+          "00000000-0000-4000-8000-030000000096",
+          "00000000-0000-4000-8000-030000000097",
+          "00000000-0000-4000-8000-030000000098",
+          "00000000-0000-4000-8000-030000000099",
+          "00000000-0000-4000-8000-03000000009a",
+          "00000000-0000-4000-8000-03000000009b",
+          "00000000-0000-4000-8000-03000000009c",
+          "00000000-0000-4000-8000-03000000009d",
+          "00000000-0000-4000-8000-03000000009e",
+          "00000000-0000-4000-8000-03000000009f",
+          "00000000-0000-4000-8000-0300000000a0",
+          "00000000-0000-4000-8000-0300000000a1",
+          "00000000-0000-4000-8000-0300000000a2",
+          "00000000-0000-4000-8000-0300000000a3",
+          "00000000-0000-4000-8000-0300000000a4",
+          "00000000-0000-4000-8000-0300000000a5",
+          "00000000-0000-4000-8000-0300000000a6",
+          "00000000-0000-4000-8000-0300000000a7",
+          "00000000-0000-4000-8000-0300000000a8",
+          "00000000-0000-4000-8000-0300000000a9",
+          "00000000-0000-4000-8000-0300000000aa",
+          "00000000-0000-4000-8000-0300000000ab",
+          "00000000-0000-4000-8000-0300000000ac",
+          "00000000-0000-4000-8000-0300000000ad",
+          "00000000-0000-4000-8000-0300000000ae",
+          "00000000-0000-4000-8000-0300000000af",
+          "00000000-0000-4000-8000-0300000000b0",
+          "00000000-0000-4000-8000-0300000000b1",
+          "00000000-0000-4000-8000-0300000000b2",
+          "00000000-0000-4000-8000-0300000000b3",
+          "00000000-0000-4000-8000-0300000000b4",
+          "00000000-0000-4000-8000-0300000000b5",
+          "00000000-0000-4000-8000-0300000000b6",
+          "00000000-0000-4000-8000-0300000000b7",
+          "00000000-0000-4000-8000-0300000000b8",
+          "00000000-0000-4000-8000-0300000000b9",
+          "00000000-0000-4000-8000-0300000000ba",
+          "00000000-0000-4000-8000-0300000000bb",
+          "00000000-0000-4000-8000-0300000000bc",
+          "00000000-0000-4000-8000-0300000000bd",
+          "00000000-0000-4000-8000-0300000000be",
+          "00000000-0000-4000-8000-0300000000bf",
+          "00000000-0000-4000-8000-0300000000c0",
+          "00000000-0000-4000-8000-0300000000c1",
+          "00000000-0000-4000-8000-0300000000c2",
+          "00000000-0000-4000-8000-0300000000c3",
+          "00000000-0000-4000-8000-0300000000c4",
+          "00000000-0000-4000-8000-0300000000c5",
+          "00000000-0000-4000-8000-0300000000c6",
+          "00000000-0000-4000-8000-0300000000c7",
+          "00000000-0000-4000-8000-0300000000c8",
+          "00000000-0000-4000-8000-0300000000c9",
+          "00000000-0000-4000-8000-0300000000ca",
+          "00000000-0000-4000-8000-0300000000cb",
+          "00000000-0000-4000-8000-0300000000cc",
+          "00000000-0000-4000-8000-0300000000cd",
+          "00000000-0000-4000-8000-0300000000ce",
+          "00000000-0000-4000-8000-0300000000cf",
+          "00000000-0000-4000-8000-0300000000d0",
+          "00000000-0000-4000-8000-0300000000d1",
+          "00000000-0000-4000-8000-0300000000d2",
+          "00000000-0000-4000-8000-0300000000d3",
+          "00000000-0000-4000-8000-0300000000d4",
+          "00000000-0000-4000-8000-0300000000d5",
+          "00000000-0000-4000-8000-0300000000d6",
+          "00000000-0000-4000-8000-0300000000d7",
+          "00000000-0000-4000-8000-0300000000d8",
+          "00000000-0000-4000-8000-0300000000d9",
+          "00000000-0000-4000-8000-0300000000da",
+          "00000000-0000-4000-8000-0300000000db",
+          "00000000-0000-4000-8000-0300000000dc",
+          "00000000-0000-4000-8000-0300000000dd",
+          "00000000-0000-4000-8000-0300000000de",
+          "00000000-0000-4000-8000-0300000000df",
+          "00000000-0000-4000-8000-0300000000e0",
+          "00000000-0000-4000-8000-0300000000e1",
+          "00000000-0000-4000-8000-0300000000e2",
+          "00000000-0000-4000-8000-0300000000e3",
+          "00000000-0000-4000-8000-0300000000e4",
+          "00000000-0000-4000-8000-0300000000e5",
+          "00000000-0000-4000-8000-0300000000e6",
+          "00000000-0000-4000-8000-0300000000e7",
+          "00000000-0000-4000-8000-0300000000e8",
+          "00000000-0000-4000-8000-0300000000e9",
+          "00000000-0000-4000-8000-0300000000ea",
+          "00000000-0000-4000-8000-0300000000eb",
+          "00000000-0000-4000-8000-0300000000ec",
+          "00000000-0000-4000-8000-0300000000ed",
+          "00000000-0000-4000-8000-0300000000ee",
+          "00000000-0000-4000-8000-0300000000ef",
+          "00000000-0000-4000-8000-0300000000f0",
+          "00000000-0000-4000-8000-0300000000f1",
+          "00000000-0000-4000-8000-0300000000f2",
+          "00000000-0000-4000-8000-0300000000f3",
+          "00000000-0000-4000-8000-0300000000f4",
+          "00000000-0000-4000-8000-0300000000f5",
+          "00000000-0000-4000-8000-0300000000f6",
+          "00000000-0000-4000-8000-0300000000f7",
+          "00000000-0000-4000-8000-0300000000f8",
+          "00000000-0000-4000-8000-0300000000f9",
+          "00000000-0000-4000-8000-0300000000fa",
+          "00000000-0000-4000-8000-0300000000fb",
+          "00000000-0000-4000-8000-0300000000fc",
+          "00000000-0000-4000-8000-0300000000fd",
+          "00000000-0000-4000-8000-0300000000fe",
+          "00000000-0000-4000-8000-0300000000ff",
+          "00000000-0000-4000-8000-030000000100"
+        ],
+        "canonicalOrder": "ASCENDING_LOWER_CASE_UUID_STRING",
+        "originalCount": 256,
+        "allBaseUnits": "unit",
+        "allQuantityScales": 0,
+        "allSoldQuantities": "2",
+        "allCumulativeQuantities": "0",
+        "paidFinalizeAt": "2026-10-29T09:00:00Z",
+        "saleId": "00000000-0000-4000-8000-a10000000100",
+        "provedHeadAbsence": true,
+        "observedHeadRevision": "0",
+        "originalEvidenceKind": "GENUINE_NORMALIZED_PAID_RETAIL",
+        "sameBranch": true,
+        "collectorId": "00000000-0000-4000-8000-c00100000001",
+        "paidAllocationMinorPerOriginal": "2000",
+        "salePayableMinor": "512000",
+        "directInputQuantityPerRow": "1",
+        "explicitObservationTime": "2026-11-01T10:30:00Z",
+        "explicitObservationTimeZone": "Africa/Cairo"
+      }
+    },
+    "D257": {
+      "id": "D257",
+      "recipe": {
+        "canonicalIds": [
+          "00000000-0000-4000-8000-030000000001",
+          "00000000-0000-4000-8000-030000000002",
+          "00000000-0000-4000-8000-030000000003",
+          "00000000-0000-4000-8000-030000000004",
+          "00000000-0000-4000-8000-030000000005",
+          "00000000-0000-4000-8000-030000000006",
+          "00000000-0000-4000-8000-030000000007",
+          "00000000-0000-4000-8000-030000000008",
+          "00000000-0000-4000-8000-030000000009",
+          "00000000-0000-4000-8000-03000000000a",
+          "00000000-0000-4000-8000-03000000000b",
+          "00000000-0000-4000-8000-03000000000c",
+          "00000000-0000-4000-8000-03000000000d",
+          "00000000-0000-4000-8000-03000000000e",
+          "00000000-0000-4000-8000-03000000000f",
+          "00000000-0000-4000-8000-030000000010",
+          "00000000-0000-4000-8000-030000000011",
+          "00000000-0000-4000-8000-030000000012",
+          "00000000-0000-4000-8000-030000000013",
+          "00000000-0000-4000-8000-030000000014",
+          "00000000-0000-4000-8000-030000000015",
+          "00000000-0000-4000-8000-030000000016",
+          "00000000-0000-4000-8000-030000000017",
+          "00000000-0000-4000-8000-030000000018",
+          "00000000-0000-4000-8000-030000000019",
+          "00000000-0000-4000-8000-03000000001a",
+          "00000000-0000-4000-8000-03000000001b",
+          "00000000-0000-4000-8000-03000000001c",
+          "00000000-0000-4000-8000-03000000001d",
+          "00000000-0000-4000-8000-03000000001e",
+          "00000000-0000-4000-8000-03000000001f",
+          "00000000-0000-4000-8000-030000000020",
+          "00000000-0000-4000-8000-030000000021",
+          "00000000-0000-4000-8000-030000000022",
+          "00000000-0000-4000-8000-030000000023",
+          "00000000-0000-4000-8000-030000000024",
+          "00000000-0000-4000-8000-030000000025",
+          "00000000-0000-4000-8000-030000000026",
+          "00000000-0000-4000-8000-030000000027",
+          "00000000-0000-4000-8000-030000000028",
+          "00000000-0000-4000-8000-030000000029",
+          "00000000-0000-4000-8000-03000000002a",
+          "00000000-0000-4000-8000-03000000002b",
+          "00000000-0000-4000-8000-03000000002c",
+          "00000000-0000-4000-8000-03000000002d",
+          "00000000-0000-4000-8000-03000000002e",
+          "00000000-0000-4000-8000-03000000002f",
+          "00000000-0000-4000-8000-030000000030",
+          "00000000-0000-4000-8000-030000000031",
+          "00000000-0000-4000-8000-030000000032",
+          "00000000-0000-4000-8000-030000000033",
+          "00000000-0000-4000-8000-030000000034",
+          "00000000-0000-4000-8000-030000000035",
+          "00000000-0000-4000-8000-030000000036",
+          "00000000-0000-4000-8000-030000000037",
+          "00000000-0000-4000-8000-030000000038",
+          "00000000-0000-4000-8000-030000000039",
+          "00000000-0000-4000-8000-03000000003a",
+          "00000000-0000-4000-8000-03000000003b",
+          "00000000-0000-4000-8000-03000000003c",
+          "00000000-0000-4000-8000-03000000003d",
+          "00000000-0000-4000-8000-03000000003e",
+          "00000000-0000-4000-8000-03000000003f",
+          "00000000-0000-4000-8000-030000000040",
+          "00000000-0000-4000-8000-030000000041",
+          "00000000-0000-4000-8000-030000000042",
+          "00000000-0000-4000-8000-030000000043",
+          "00000000-0000-4000-8000-030000000044",
+          "00000000-0000-4000-8000-030000000045",
+          "00000000-0000-4000-8000-030000000046",
+          "00000000-0000-4000-8000-030000000047",
+          "00000000-0000-4000-8000-030000000048",
+          "00000000-0000-4000-8000-030000000049",
+          "00000000-0000-4000-8000-03000000004a",
+          "00000000-0000-4000-8000-03000000004b",
+          "00000000-0000-4000-8000-03000000004c",
+          "00000000-0000-4000-8000-03000000004d",
+          "00000000-0000-4000-8000-03000000004e",
+          "00000000-0000-4000-8000-03000000004f",
+          "00000000-0000-4000-8000-030000000050",
+          "00000000-0000-4000-8000-030000000051",
+          "00000000-0000-4000-8000-030000000052",
+          "00000000-0000-4000-8000-030000000053",
+          "00000000-0000-4000-8000-030000000054",
+          "00000000-0000-4000-8000-030000000055",
+          "00000000-0000-4000-8000-030000000056",
+          "00000000-0000-4000-8000-030000000057",
+          "00000000-0000-4000-8000-030000000058",
+          "00000000-0000-4000-8000-030000000059",
+          "00000000-0000-4000-8000-03000000005a",
+          "00000000-0000-4000-8000-03000000005b",
+          "00000000-0000-4000-8000-03000000005c",
+          "00000000-0000-4000-8000-03000000005d",
+          "00000000-0000-4000-8000-03000000005e",
+          "00000000-0000-4000-8000-03000000005f",
+          "00000000-0000-4000-8000-030000000060",
+          "00000000-0000-4000-8000-030000000061",
+          "00000000-0000-4000-8000-030000000062",
+          "00000000-0000-4000-8000-030000000063",
+          "00000000-0000-4000-8000-030000000064",
+          "00000000-0000-4000-8000-030000000065",
+          "00000000-0000-4000-8000-030000000066",
+          "00000000-0000-4000-8000-030000000067",
+          "00000000-0000-4000-8000-030000000068",
+          "00000000-0000-4000-8000-030000000069",
+          "00000000-0000-4000-8000-03000000006a",
+          "00000000-0000-4000-8000-03000000006b",
+          "00000000-0000-4000-8000-03000000006c",
+          "00000000-0000-4000-8000-03000000006d",
+          "00000000-0000-4000-8000-03000000006e",
+          "00000000-0000-4000-8000-03000000006f",
+          "00000000-0000-4000-8000-030000000070",
+          "00000000-0000-4000-8000-030000000071",
+          "00000000-0000-4000-8000-030000000072",
+          "00000000-0000-4000-8000-030000000073",
+          "00000000-0000-4000-8000-030000000074",
+          "00000000-0000-4000-8000-030000000075",
+          "00000000-0000-4000-8000-030000000076",
+          "00000000-0000-4000-8000-030000000077",
+          "00000000-0000-4000-8000-030000000078",
+          "00000000-0000-4000-8000-030000000079",
+          "00000000-0000-4000-8000-03000000007a",
+          "00000000-0000-4000-8000-03000000007b",
+          "00000000-0000-4000-8000-03000000007c",
+          "00000000-0000-4000-8000-03000000007d",
+          "00000000-0000-4000-8000-03000000007e",
+          "00000000-0000-4000-8000-03000000007f",
+          "00000000-0000-4000-8000-030000000080",
+          "00000000-0000-4000-8000-030000000081",
+          "00000000-0000-4000-8000-030000000082",
+          "00000000-0000-4000-8000-030000000083",
+          "00000000-0000-4000-8000-030000000084",
+          "00000000-0000-4000-8000-030000000085",
+          "00000000-0000-4000-8000-030000000086",
+          "00000000-0000-4000-8000-030000000087",
+          "00000000-0000-4000-8000-030000000088",
+          "00000000-0000-4000-8000-030000000089",
+          "00000000-0000-4000-8000-03000000008a",
+          "00000000-0000-4000-8000-03000000008b",
+          "00000000-0000-4000-8000-03000000008c",
+          "00000000-0000-4000-8000-03000000008d",
+          "00000000-0000-4000-8000-03000000008e",
+          "00000000-0000-4000-8000-03000000008f",
+          "00000000-0000-4000-8000-030000000090",
+          "00000000-0000-4000-8000-030000000091",
+          "00000000-0000-4000-8000-030000000092",
+          "00000000-0000-4000-8000-030000000093",
+          "00000000-0000-4000-8000-030000000094",
+          "00000000-0000-4000-8000-030000000095",
+          "00000000-0000-4000-8000-030000000096",
+          "00000000-0000-4000-8000-030000000097",
+          "00000000-0000-4000-8000-030000000098",
+          "00000000-0000-4000-8000-030000000099",
+          "00000000-0000-4000-8000-03000000009a",
+          "00000000-0000-4000-8000-03000000009b",
+          "00000000-0000-4000-8000-03000000009c",
+          "00000000-0000-4000-8000-03000000009d",
+          "00000000-0000-4000-8000-03000000009e",
+          "00000000-0000-4000-8000-03000000009f",
+          "00000000-0000-4000-8000-0300000000a0",
+          "00000000-0000-4000-8000-0300000000a1",
+          "00000000-0000-4000-8000-0300000000a2",
+          "00000000-0000-4000-8000-0300000000a3",
+          "00000000-0000-4000-8000-0300000000a4",
+          "00000000-0000-4000-8000-0300000000a5",
+          "00000000-0000-4000-8000-0300000000a6",
+          "00000000-0000-4000-8000-0300000000a7",
+          "00000000-0000-4000-8000-0300000000a8",
+          "00000000-0000-4000-8000-0300000000a9",
+          "00000000-0000-4000-8000-0300000000aa",
+          "00000000-0000-4000-8000-0300000000ab",
+          "00000000-0000-4000-8000-0300000000ac",
+          "00000000-0000-4000-8000-0300000000ad",
+          "00000000-0000-4000-8000-0300000000ae",
+          "00000000-0000-4000-8000-0300000000af",
+          "00000000-0000-4000-8000-0300000000b0",
+          "00000000-0000-4000-8000-0300000000b1",
+          "00000000-0000-4000-8000-0300000000b2",
+          "00000000-0000-4000-8000-0300000000b3",
+          "00000000-0000-4000-8000-0300000000b4",
+          "00000000-0000-4000-8000-0300000000b5",
+          "00000000-0000-4000-8000-0300000000b6",
+          "00000000-0000-4000-8000-0300000000b7",
+          "00000000-0000-4000-8000-0300000000b8",
+          "00000000-0000-4000-8000-0300000000b9",
+          "00000000-0000-4000-8000-0300000000ba",
+          "00000000-0000-4000-8000-0300000000bb",
+          "00000000-0000-4000-8000-0300000000bc",
+          "00000000-0000-4000-8000-0300000000bd",
+          "00000000-0000-4000-8000-0300000000be",
+          "00000000-0000-4000-8000-0300000000bf",
+          "00000000-0000-4000-8000-0300000000c0",
+          "00000000-0000-4000-8000-0300000000c1",
+          "00000000-0000-4000-8000-0300000000c2",
+          "00000000-0000-4000-8000-0300000000c3",
+          "00000000-0000-4000-8000-0300000000c4",
+          "00000000-0000-4000-8000-0300000000c5",
+          "00000000-0000-4000-8000-0300000000c6",
+          "00000000-0000-4000-8000-0300000000c7",
+          "00000000-0000-4000-8000-0300000000c8",
+          "00000000-0000-4000-8000-0300000000c9",
+          "00000000-0000-4000-8000-0300000000ca",
+          "00000000-0000-4000-8000-0300000000cb",
+          "00000000-0000-4000-8000-0300000000cc",
+          "00000000-0000-4000-8000-0300000000cd",
+          "00000000-0000-4000-8000-0300000000ce",
+          "00000000-0000-4000-8000-0300000000cf",
+          "00000000-0000-4000-8000-0300000000d0",
+          "00000000-0000-4000-8000-0300000000d1",
+          "00000000-0000-4000-8000-0300000000d2",
+          "00000000-0000-4000-8000-0300000000d3",
+          "00000000-0000-4000-8000-0300000000d4",
+          "00000000-0000-4000-8000-0300000000d5",
+          "00000000-0000-4000-8000-0300000000d6",
+          "00000000-0000-4000-8000-0300000000d7",
+          "00000000-0000-4000-8000-0300000000d8",
+          "00000000-0000-4000-8000-0300000000d9",
+          "00000000-0000-4000-8000-0300000000da",
+          "00000000-0000-4000-8000-0300000000db",
+          "00000000-0000-4000-8000-0300000000dc",
+          "00000000-0000-4000-8000-0300000000dd",
+          "00000000-0000-4000-8000-0300000000de",
+          "00000000-0000-4000-8000-0300000000df",
+          "00000000-0000-4000-8000-0300000000e0",
+          "00000000-0000-4000-8000-0300000000e1",
+          "00000000-0000-4000-8000-0300000000e2",
+          "00000000-0000-4000-8000-0300000000e3",
+          "00000000-0000-4000-8000-0300000000e4",
+          "00000000-0000-4000-8000-0300000000e5",
+          "00000000-0000-4000-8000-0300000000e6",
+          "00000000-0000-4000-8000-0300000000e7",
+          "00000000-0000-4000-8000-0300000000e8",
+          "00000000-0000-4000-8000-0300000000e9",
+          "00000000-0000-4000-8000-0300000000ea",
+          "00000000-0000-4000-8000-0300000000eb",
+          "00000000-0000-4000-8000-0300000000ec",
+          "00000000-0000-4000-8000-0300000000ed",
+          "00000000-0000-4000-8000-0300000000ee",
+          "00000000-0000-4000-8000-0300000000ef",
+          "00000000-0000-4000-8000-0300000000f0",
+          "00000000-0000-4000-8000-0300000000f1",
+          "00000000-0000-4000-8000-0300000000f2",
+          "00000000-0000-4000-8000-0300000000f3",
+          "00000000-0000-4000-8000-0300000000f4",
+          "00000000-0000-4000-8000-0300000000f5",
+          "00000000-0000-4000-8000-0300000000f6",
+          "00000000-0000-4000-8000-0300000000f7",
+          "00000000-0000-4000-8000-0300000000f8",
+          "00000000-0000-4000-8000-0300000000f9",
+          "00000000-0000-4000-8000-0300000000fa",
+          "00000000-0000-4000-8000-0300000000fb",
+          "00000000-0000-4000-8000-0300000000fc",
+          "00000000-0000-4000-8000-0300000000fd",
+          "00000000-0000-4000-8000-0300000000fe",
+          "00000000-0000-4000-8000-0300000000ff",
+          "00000000-0000-4000-8000-030000000100",
+          "00000000-0000-4000-8000-030000000101"
+        ],
+        "canonicalOrder": "ASCENDING_LOWER_CASE_UUID_STRING",
+        "originalCount": 257,
+        "allBaseUnits": "unit",
+        "allQuantityScales": 0,
+        "allSoldQuantities": "2",
+        "allCumulativeQuantities": "0",
+        "paidFinalizeAt": "2026-10-29T09:00:00Z",
+        "saleId": "00000000-0000-4000-8000-a10000000101",
+        "provedHeadAbsence": true,
+        "observedHeadRevision": "0",
+        "originalEvidenceKind": "GENUINE_NORMALIZED_PAID_RETAIL",
+        "sameBranch": true,
+        "collectorId": "00000000-0000-4000-8000-c00100000001",
+        "paidAllocationMinorPerOriginal": "2000",
+        "salePayableMinor": "514000",
+        "directInputQuantityPerRow": "1",
+        "explicitObservationTime": "2026-11-01T10:30:00Z",
+        "explicitObservationTimeZone": "Africa/Cairo"
+      }
+    }
+  },
+  "P33": {
+    "id": "P33",
+    "saleId": "00000000-0000-4000-8000-a20000000021",
+    "headRevision": "1",
+    "eventCount": 1,
+    "originalCount": 33,
+    "canonicalIds": [
+      "00000000-0000-4000-8000-040000000001",
+      "00000000-0000-4000-8000-040000000002",
+      "00000000-0000-4000-8000-040000000003",
+      "00000000-0000-4000-8000-040000000004",
+      "00000000-0000-4000-8000-040000000005",
+      "00000000-0000-4000-8000-040000000006",
+      "00000000-0000-4000-8000-040000000007",
+      "00000000-0000-4000-8000-040000000008",
+      "00000000-0000-4000-8000-040000000009",
+      "00000000-0000-4000-8000-04000000000a",
+      "00000000-0000-4000-8000-04000000000b",
+      "00000000-0000-4000-8000-04000000000c",
+      "00000000-0000-4000-8000-04000000000d",
+      "00000000-0000-4000-8000-04000000000e",
+      "00000000-0000-4000-8000-04000000000f",
+      "00000000-0000-4000-8000-040000000010",
+      "00000000-0000-4000-8000-040000000011",
+      "00000000-0000-4000-8000-040000000012",
+      "00000000-0000-4000-8000-040000000013",
+      "00000000-0000-4000-8000-040000000014",
+      "00000000-0000-4000-8000-040000000015",
+      "00000000-0000-4000-8000-040000000016",
+      "00000000-0000-4000-8000-040000000017",
+      "00000000-0000-4000-8000-040000000018",
+      "00000000-0000-4000-8000-040000000019",
+      "00000000-0000-4000-8000-04000000001a",
+      "00000000-0000-4000-8000-04000000001b",
+      "00000000-0000-4000-8000-04000000001c",
+      "00000000-0000-4000-8000-04000000001d",
+      "00000000-0000-4000-8000-04000000001e",
+      "00000000-0000-4000-8000-04000000001f",
+      "00000000-0000-4000-8000-040000000020",
+      "00000000-0000-4000-8000-040000000021"
+    ],
+    "originalRecipe": {
+      "defaultBaseUnit": "unit",
+      "defaultScale": 0,
+      "defaultSoldQuantity": "2",
+      "overrides": {
+        "00000000-0000-4000-8000-040000000002": {
+          "baseUnit": "kg",
+          "scale": 3,
+          "soldQuantity": "6.500"
+        }
+      },
+      "defaultCumulativeQuantity": "0",
+      "cumulativeOverrides": {
+        "00000000-0000-4000-8000-040000000001": "2",
+        "00000000-0000-4000-8000-040000000003": "2",
+        "00000000-0000-4000-8000-040000000004": "2",
+        "00000000-0000-4000-8000-040000000005": "2",
+        "00000000-0000-4000-8000-040000000006": "2",
+        "00000000-0000-4000-8000-040000000007": "2",
+        "00000000-0000-4000-8000-040000000008": "2",
+        "00000000-0000-4000-8000-040000000009": "2",
+        "00000000-0000-4000-8000-04000000000a": "2",
+        "00000000-0000-4000-8000-04000000000b": "2",
+        "00000000-0000-4000-8000-04000000000c": "2",
+        "00000000-0000-4000-8000-04000000000d": "2",
+        "00000000-0000-4000-8000-04000000000e": "2",
+        "00000000-0000-4000-8000-04000000000f": "2",
+        "00000000-0000-4000-8000-040000000010": "2"
+      }
+    },
+    "priorSingleEvent": {
+      "operationId": "00000000-0000-4000-8000-e20000000001",
+      "quantityByPortionId": {
+        "00000000-0000-4000-8000-040000000001": "2",
+        "00000000-0000-4000-8000-040000000003": "2",
+        "00000000-0000-4000-8000-040000000004": "2",
+        "00000000-0000-4000-8000-040000000005": "2",
+        "00000000-0000-4000-8000-040000000006": "2",
+        "00000000-0000-4000-8000-040000000007": "2",
+        "00000000-0000-4000-8000-040000000008": "2",
+        "00000000-0000-4000-8000-040000000009": "2",
+        "00000000-0000-4000-8000-04000000000a": "2",
+        "00000000-0000-4000-8000-04000000000b": "2",
+        "00000000-0000-4000-8000-04000000000c": "2",
+        "00000000-0000-4000-8000-04000000000d": "2",
+        "00000000-0000-4000-8000-04000000000e": "2",
+        "00000000-0000-4000-8000-04000000000f": "2",
+        "00000000-0000-4000-8000-040000000010": "2"
+      },
+      "receivedAt": "2026-10-29T09:15:00Z",
+      "receiptTimeZoneId": "Africa/Cairo"
+    },
+    "expectedPages": [
+      {
+        "pageNumber": 1,
+        "originalIds": [
+          "00000000-0000-4000-8000-040000000001",
+          "00000000-0000-4000-8000-040000000002",
+          "00000000-0000-4000-8000-040000000003",
+          "00000000-0000-4000-8000-040000000004",
+          "00000000-0000-4000-8000-040000000005",
+          "00000000-0000-4000-8000-040000000006",
+          "00000000-0000-4000-8000-040000000007",
+          "00000000-0000-4000-8000-040000000008",
+          "00000000-0000-4000-8000-040000000009",
+          "00000000-0000-4000-8000-04000000000a",
+          "00000000-0000-4000-8000-04000000000b",
+          "00000000-0000-4000-8000-04000000000c",
+          "00000000-0000-4000-8000-04000000000d",
+          "00000000-0000-4000-8000-04000000000e",
+          "00000000-0000-4000-8000-04000000000f",
+          "00000000-0000-4000-8000-040000000010"
+        ],
+        "editorReference": {
+          "kind": "CUSTOMER_RECEIPT_BATCH",
+          "id": "00000000-0000-4000-8000-040000000001",
+          "parentId": "00000000-0000-4000-8000-a20000000021",
+          "revision": "1"
+        },
+        "remainingPrefilledIds": [
+          "00000000-0000-4000-8000-040000000002"
+        ],
+        "blankQuantityIds": [
+          "00000000-0000-4000-8000-040000000002"
+        ]
+      },
+      {
+        "pageNumber": 2,
+        "originalIds": [
+          "00000000-0000-4000-8000-040000000011",
+          "00000000-0000-4000-8000-040000000012",
+          "00000000-0000-4000-8000-040000000013",
+          "00000000-0000-4000-8000-040000000014",
+          "00000000-0000-4000-8000-040000000015",
+          "00000000-0000-4000-8000-040000000016",
+          "00000000-0000-4000-8000-040000000017",
+          "00000000-0000-4000-8000-040000000018",
+          "00000000-0000-4000-8000-040000000019",
+          "00000000-0000-4000-8000-04000000001a",
+          "00000000-0000-4000-8000-04000000001b",
+          "00000000-0000-4000-8000-04000000001c",
+          "00000000-0000-4000-8000-04000000001d",
+          "00000000-0000-4000-8000-04000000001e",
+          "00000000-0000-4000-8000-04000000001f",
+          "00000000-0000-4000-8000-040000000020"
+        ],
+        "editorReference": {
+          "kind": "CUSTOMER_RECEIPT_BATCH",
+          "id": "00000000-0000-4000-8000-040000000011",
+          "parentId": "00000000-0000-4000-8000-a20000000021",
+          "revision": "1"
+        },
+        "remainingPrefilledIds": [
+          "00000000-0000-4000-8000-040000000011",
+          "00000000-0000-4000-8000-040000000012",
+          "00000000-0000-4000-8000-040000000013",
+          "00000000-0000-4000-8000-040000000014",
+          "00000000-0000-4000-8000-040000000015",
+          "00000000-0000-4000-8000-040000000016",
+          "00000000-0000-4000-8000-040000000017",
+          "00000000-0000-4000-8000-040000000018",
+          "00000000-0000-4000-8000-040000000019",
+          "00000000-0000-4000-8000-04000000001a",
+          "00000000-0000-4000-8000-04000000001b",
+          "00000000-0000-4000-8000-04000000001c",
+          "00000000-0000-4000-8000-04000000001d",
+          "00000000-0000-4000-8000-04000000001e",
+          "00000000-0000-4000-8000-04000000001f",
+          "00000000-0000-4000-8000-040000000020"
+        ],
+        "blankQuantityIds": [
+          "00000000-0000-4000-8000-040000000011",
+          "00000000-0000-4000-8000-040000000012",
+          "00000000-0000-4000-8000-040000000013",
+          "00000000-0000-4000-8000-040000000014",
+          "00000000-0000-4000-8000-040000000015",
+          "00000000-0000-4000-8000-040000000016",
+          "00000000-0000-4000-8000-040000000017",
+          "00000000-0000-4000-8000-040000000018",
+          "00000000-0000-4000-8000-040000000019",
+          "00000000-0000-4000-8000-04000000001a",
+          "00000000-0000-4000-8000-04000000001b",
+          "00000000-0000-4000-8000-04000000001c",
+          "00000000-0000-4000-8000-04000000001d",
+          "00000000-0000-4000-8000-04000000001e",
+          "00000000-0000-4000-8000-04000000001f",
+          "00000000-0000-4000-8000-040000000020"
+        ]
+      },
+      {
+        "pageNumber": 3,
+        "originalIds": [
+          "00000000-0000-4000-8000-040000000021"
+        ],
+        "editorReference": {
+          "kind": "CUSTOMER_RECEIPT_BATCH",
+          "id": "00000000-0000-4000-8000-040000000021",
+          "parentId": "00000000-0000-4000-8000-a20000000021",
+          "revision": "1"
+        },
+        "remainingPrefilledIds": [
+          "00000000-0000-4000-8000-040000000021"
+        ],
+        "blankQuantityIds": [
+          "00000000-0000-4000-8000-040000000021"
+        ]
+      }
+    ],
+    "fullyObservedPageVariant": {
+      "pageNumber": 1,
+      "cumulativeOverrides": {
+        "00000000-0000-4000-8000-040000000001": "2",
+        "00000000-0000-4000-8000-040000000002": "6.500",
+        "00000000-0000-4000-8000-040000000003": "2",
+        "00000000-0000-4000-8000-040000000004": "2",
+        "00000000-0000-4000-8000-040000000005": "2",
+        "00000000-0000-4000-8000-040000000006": "2",
+        "00000000-0000-4000-8000-040000000007": "2",
+        "00000000-0000-4000-8000-040000000008": "2",
+        "00000000-0000-4000-8000-040000000009": "2",
+        "00000000-0000-4000-8000-04000000000a": "2",
+        "00000000-0000-4000-8000-04000000000b": "2",
+        "00000000-0000-4000-8000-04000000000c": "2",
+        "00000000-0000-4000-8000-04000000000d": "2",
+        "00000000-0000-4000-8000-04000000000e": "2",
+        "00000000-0000-4000-8000-04000000000f": "2",
+        "00000000-0000-4000-8000-040000000010": "2"
+      },
+      "expectedEditorCount": 0,
+      "headRevision": "2",
+      "eventCount": 2,
+      "appendEvent": {
+        "operationId": "00000000-0000-4000-8000-e20000000002",
+        "quantities": {
+          "00000000-0000-4000-8000-040000000002": "6.500"
+        },
+        "receivedAt": "2026-11-01T10:30:00Z",
+        "receiptTimeZoneId": "Africa/Cairo",
+        "recordedAt": "2026-11-01T10:45:00Z"
+      }
+    },
+    "expectedPageSizes": [
+      16,
+      16,
+      1
+    ],
+    "expectedDistinctOriginalsSeen": 33,
+    "newRowCreationAllowed": false,
+    "duplicateRowsAllowed": false,
+    "headEditable": false,
+    "paidFinalizeAt": "2026-10-29T09:00:00Z",
+    "collectorId": "00000000-0000-4000-8000-c00100000001",
+    "originalEvidenceKind": "GENUINE_NORMALIZED_PAID_RETAIL",
+    "sameBranch": true,
+    "originalPaidAllocationRecipe": {
+      "defaultUnitPortionAllocationMinor": "2000",
+      "kgPortionAllocationMinor": "13000",
+      "salePayableMinor": "77000",
+      "currency": "EGP"
+    }
+  },
+  "eventCapacityFixtures": {
+    "E63": {
+      "id": "E63",
+      "saleId": "00000000-0000-4000-8000-a30000000001",
+      "originalPortionId": "00000000-0000-4000-8000-050000000001",
+      "baseUnit": "unit",
+      "scale": 0,
+      "soldQuantity": "100",
+      "headRevision": "63",
+      "eventCount": 63,
+      "eventRecipe": {
+        "count": 63,
+        "operationIds": [
+          "00000000-0000-4000-8000-e30000000001",
+          "00000000-0000-4000-8000-e30000000002",
+          "00000000-0000-4000-8000-e30000000003",
+          "00000000-0000-4000-8000-e30000000004",
+          "00000000-0000-4000-8000-e30000000005",
+          "00000000-0000-4000-8000-e30000000006",
+          "00000000-0000-4000-8000-e30000000007",
+          "00000000-0000-4000-8000-e30000000008",
+          "00000000-0000-4000-8000-e30000000009",
+          "00000000-0000-4000-8000-e3000000000a",
+          "00000000-0000-4000-8000-e3000000000b",
+          "00000000-0000-4000-8000-e3000000000c",
+          "00000000-0000-4000-8000-e3000000000d",
+          "00000000-0000-4000-8000-e3000000000e",
+          "00000000-0000-4000-8000-e3000000000f",
+          "00000000-0000-4000-8000-e30000000010",
+          "00000000-0000-4000-8000-e30000000011",
+          "00000000-0000-4000-8000-e30000000012",
+          "00000000-0000-4000-8000-e30000000013",
+          "00000000-0000-4000-8000-e30000000014",
+          "00000000-0000-4000-8000-e30000000015",
+          "00000000-0000-4000-8000-e30000000016",
+          "00000000-0000-4000-8000-e30000000017",
+          "00000000-0000-4000-8000-e30000000018",
+          "00000000-0000-4000-8000-e30000000019",
+          "00000000-0000-4000-8000-e3000000001a",
+          "00000000-0000-4000-8000-e3000000001b",
+          "00000000-0000-4000-8000-e3000000001c",
+          "00000000-0000-4000-8000-e3000000001d",
+          "00000000-0000-4000-8000-e3000000001e",
+          "00000000-0000-4000-8000-e3000000001f",
+          "00000000-0000-4000-8000-e30000000020",
+          "00000000-0000-4000-8000-e30000000021",
+          "00000000-0000-4000-8000-e30000000022",
+          "00000000-0000-4000-8000-e30000000023",
+          "00000000-0000-4000-8000-e30000000024",
+          "00000000-0000-4000-8000-e30000000025",
+          "00000000-0000-4000-8000-e30000000026",
+          "00000000-0000-4000-8000-e30000000027",
+          "00000000-0000-4000-8000-e30000000028",
+          "00000000-0000-4000-8000-e30000000029",
+          "00000000-0000-4000-8000-e3000000002a",
+          "00000000-0000-4000-8000-e3000000002b",
+          "00000000-0000-4000-8000-e3000000002c",
+          "00000000-0000-4000-8000-e3000000002d",
+          "00000000-0000-4000-8000-e3000000002e",
+          "00000000-0000-4000-8000-e3000000002f",
+          "00000000-0000-4000-8000-e30000000030",
+          "00000000-0000-4000-8000-e30000000031",
+          "00000000-0000-4000-8000-e30000000032",
+          "00000000-0000-4000-8000-e30000000033",
+          "00000000-0000-4000-8000-e30000000034",
+          "00000000-0000-4000-8000-e30000000035",
+          "00000000-0000-4000-8000-e30000000036",
+          "00000000-0000-4000-8000-e30000000037",
+          "00000000-0000-4000-8000-e30000000038",
+          "00000000-0000-4000-8000-e30000000039",
+          "00000000-0000-4000-8000-e3000000003a",
+          "00000000-0000-4000-8000-e3000000003b",
+          "00000000-0000-4000-8000-e3000000003c",
+          "00000000-0000-4000-8000-e3000000003d",
+          "00000000-0000-4000-8000-e3000000003e",
+          "00000000-0000-4000-8000-e3000000003f"
+        ],
+        "quantityPerEvent": "1",
+        "receivedAt": "2026-10-30T12:00:00Z",
+        "receiptTimeZoneId": "Africa/Cairo"
+      },
+      "cumulativeQuantity": "63",
+      "remainingQuantity": "37",
+      "requiredNonEventCapacityPremise": "Verify aggregate/request/original bounds using the production codec before the event-cap execution.",
+      "paidFinalizeAt": "2026-10-29T09:00:00Z",
+      "collectorId": "00000000-0000-4000-8000-c00100000001",
+      "originalEvidenceKind": "GENUINE_NORMALIZED_PAID_RETAIL",
+      "sameBranch": true,
+      "originalPaidAllocationMinor": "100000",
+      "explicitInput": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a30000000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "63",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-050000000001",
+              "UNIT": "unit",
+              "QUANTITY_SCALE": "0",
+              "QUANTITY": "1"
+            }
+          ]
+        }
+      },
+      "authorizedInspection": {
+        "latestEventOperationId": "00000000-0000-4000-8000-e3000000003f",
+        "explicitKnownHistoricalOperationId": "00000000-0000-4000-8000-e30000000001",
+        "saleId": "00000000-0000-4000-8000-a30000000001",
+        "requiresCurrentAuthorization": true,
+        "readPurpose": "RECORD",
+        "unrestrictedEventRosterExposed": false,
+        "nativeRetentionCases": [
+          "RCBE-018",
+          "RCBE-021",
+          "RCBE-022"
+        ]
+      }
+    },
+    "E64": {
+      "id": "E64",
+      "saleId": "00000000-0000-4000-8000-a30000000001",
+      "originalPortionId": "00000000-0000-4000-8000-050000000001",
+      "baseUnit": "unit",
+      "scale": 0,
+      "soldQuantity": "100",
+      "headRevision": "64",
+      "eventCount": 64,
+      "eventRecipe": {
+        "count": 64,
+        "operationIds": [
+          "00000000-0000-4000-8000-e30000000001",
+          "00000000-0000-4000-8000-e30000000002",
+          "00000000-0000-4000-8000-e30000000003",
+          "00000000-0000-4000-8000-e30000000004",
+          "00000000-0000-4000-8000-e30000000005",
+          "00000000-0000-4000-8000-e30000000006",
+          "00000000-0000-4000-8000-e30000000007",
+          "00000000-0000-4000-8000-e30000000008",
+          "00000000-0000-4000-8000-e30000000009",
+          "00000000-0000-4000-8000-e3000000000a",
+          "00000000-0000-4000-8000-e3000000000b",
+          "00000000-0000-4000-8000-e3000000000c",
+          "00000000-0000-4000-8000-e3000000000d",
+          "00000000-0000-4000-8000-e3000000000e",
+          "00000000-0000-4000-8000-e3000000000f",
+          "00000000-0000-4000-8000-e30000000010",
+          "00000000-0000-4000-8000-e30000000011",
+          "00000000-0000-4000-8000-e30000000012",
+          "00000000-0000-4000-8000-e30000000013",
+          "00000000-0000-4000-8000-e30000000014",
+          "00000000-0000-4000-8000-e30000000015",
+          "00000000-0000-4000-8000-e30000000016",
+          "00000000-0000-4000-8000-e30000000017",
+          "00000000-0000-4000-8000-e30000000018",
+          "00000000-0000-4000-8000-e30000000019",
+          "00000000-0000-4000-8000-e3000000001a",
+          "00000000-0000-4000-8000-e3000000001b",
+          "00000000-0000-4000-8000-e3000000001c",
+          "00000000-0000-4000-8000-e3000000001d",
+          "00000000-0000-4000-8000-e3000000001e",
+          "00000000-0000-4000-8000-e3000000001f",
+          "00000000-0000-4000-8000-e30000000020",
+          "00000000-0000-4000-8000-e30000000021",
+          "00000000-0000-4000-8000-e30000000022",
+          "00000000-0000-4000-8000-e30000000023",
+          "00000000-0000-4000-8000-e30000000024",
+          "00000000-0000-4000-8000-e30000000025",
+          "00000000-0000-4000-8000-e30000000026",
+          "00000000-0000-4000-8000-e30000000027",
+          "00000000-0000-4000-8000-e30000000028",
+          "00000000-0000-4000-8000-e30000000029",
+          "00000000-0000-4000-8000-e3000000002a",
+          "00000000-0000-4000-8000-e3000000002b",
+          "00000000-0000-4000-8000-e3000000002c",
+          "00000000-0000-4000-8000-e3000000002d",
+          "00000000-0000-4000-8000-e3000000002e",
+          "00000000-0000-4000-8000-e3000000002f",
+          "00000000-0000-4000-8000-e30000000030",
+          "00000000-0000-4000-8000-e30000000031",
+          "00000000-0000-4000-8000-e30000000032",
+          "00000000-0000-4000-8000-e30000000033",
+          "00000000-0000-4000-8000-e30000000034",
+          "00000000-0000-4000-8000-e30000000035",
+          "00000000-0000-4000-8000-e30000000036",
+          "00000000-0000-4000-8000-e30000000037",
+          "00000000-0000-4000-8000-e30000000038",
+          "00000000-0000-4000-8000-e30000000039",
+          "00000000-0000-4000-8000-e3000000003a",
+          "00000000-0000-4000-8000-e3000000003b",
+          "00000000-0000-4000-8000-e3000000003c",
+          "00000000-0000-4000-8000-e3000000003d",
+          "00000000-0000-4000-8000-e3000000003e",
+          "00000000-0000-4000-8000-e3000000003f",
+          "00000000-0000-4000-8000-e30000000040"
+        ],
+        "quantityPerEvent": "1",
+        "receivedAt": "2026-10-30T12:00:00Z",
+        "receiptTimeZoneId": "Africa/Cairo"
+      },
+      "cumulativeQuantity": "64",
+      "remainingQuantity": "36",
+      "requiredNonEventCapacityPremise": "Verify aggregate/request/original bounds using the production codec before the event-cap execution.",
+      "paidFinalizeAt": "2026-10-29T09:00:00Z",
+      "collectorId": "00000000-0000-4000-8000-c00100000001",
+      "originalEvidenceKind": "GENUINE_NORMALIZED_PAID_RETAIL",
+      "sameBranch": true,
+      "originalPaidAllocationMinor": "100000",
+      "explicitInput": {
+        "kind": "RETAIL_CUSTOMER_RECEIPT",
+        "formVersion": 2,
+        "logicalFields": {
+          "SALE_ID": "00000000-0000-4000-8000-a30000000001",
+          "EXPECTED_CUSTOMER_RECEIPT_REVISION": "64",
+          "CUSTOMER_RECEIVED_AT": "2026-11-01T10:30:00Z",
+          "CUSTOMER_RECEIPT_TIME_ZONE": "Africa/Cairo",
+          "LINES": [
+            {
+              "PORTION_ID": "00000000-0000-4000-8000-050000000001",
+              "UNIT": "unit",
+              "QUANTITY_SCALE": "0",
+              "QUANTITY": "1"
+            }
+          ]
+        }
+      },
+      "authorizedInspection": {
+        "latestEventOperationId": "00000000-0000-4000-8000-e30000000040",
+        "explicitKnownHistoricalOperationId": "00000000-0000-4000-8000-e30000000001",
+        "saleId": "00000000-0000-4000-8000-a30000000001",
+        "requiresCurrentAuthorization": true,
+        "readPurpose": "RECORD",
+        "unrestrictedEventRosterExposed": false,
+        "nativeRetentionCases": [
+          "RCBE-018",
+          "RCBE-021",
+          "RCBE-022"
+        ]
+      }
+    }
+  },
+  "S1": {
+    "id": "S1",
+    "applicationFormVersion": 1,
+    "logicalSinglePortion": {
+      "saleId": "00000000-0000-4000-8000-a00100000001",
+      "portionId": "00000000-0000-4000-8000-010000000001",
+      "baseUnit": "unit",
+      "quantityScale": 0,
+      "quantity": "3",
+      "expectedHeadRevision": "2",
+      "receivedAt": "2026-11-01T10:30:00Z",
+      "receiptTimeZoneId": "Africa/Cairo"
+    },
+    "serializedApplicationWrapperBinding": "UNBOUND",
+    "expectedCommandVersion": 1,
+    "expectedResultVersion": 1,
+    "expectedPortionCount": 1
+  },
+  "staleVariants": {
+    "pinnedRevision": "2",
+    "freshRevision": "3",
+    "expectedStagedOperationCount": 0,
+    "mustNotSubstituteFreshRevision": true,
+    "originalOperationRecoveryBodyRevision": "2"
+  },
+  "recoveryVariants": {
+    "originalOperationId": "00000000-0000-4000-8000-e00100000003",
+    "originalActorId": "00000000-0000-4000-8000-c00100000001",
+    "laterClock": "2026-11-02T18:00:00Z",
+    "changedDeviceTimeZone": "UTC",
+    "freshHeadRevision": "3",
+    "originalBodyReference": "I2.expected.originalRequest",
+    "expectedNewOperationCount": 0,
+    "expectedAdditionalEventCountAfterCommittedRecovery": 0,
+    "changedOriginalBodyCandidates": [
+      {
+        "variantId": "REUSE-ID-CHANGED-QUANTITY",
+        "changedUnitQuantity": "4",
+        "expected": "CONFLICT; ZERO_EXTRA_EVENTS; ORIGINAL_RESULT_UNCHANGED"
+      },
+      {
+        "variantId": "REUSE-ID-CHANGED-TIME",
+        "changedReceivedAt": "2026-11-01T10:31:00Z",
+        "expected": "CONFLICT; ZERO_EXTRA_EVENTS; ORIGINAL_RESULT_UNCHANGED"
+      },
+      {
+        "variantId": "REUSE-ID-CHANGED-ACTOR",
+        "changedTrustedActorId": "00000000-0000-4000-8000-c00100000002",
+        "currentAccessPremise": "Explicit current ANY_OWNER record access; no actor adoption.",
+        "expected": "CONFLICT_OR_ACCESS_REFUSAL; ZERO_EXTRA_EVENTS; ORIGINAL_RESULT_UNCHANGED"
+      }
+    ],
+    "laterGenuineObservation": {
+      "variantId": "RECOVER-AFTER-LATER-EVENT",
+      "expectedHeadRevision": "3",
+      "operationId": "00000000-0000-4000-8000-e00100000004",
+      "quantities": {
+        "00000000-0000-4000-8000-010000000001": "1",
+        "00000000-0000-4000-8000-010000000002": "0.500"
+      },
+      "receivedAt": "2026-11-01T11:00:00Z",
+      "receiptTimeZoneId": "Africa/Cairo",
+      "recordedAt": "2026-11-01T11:15:00Z",
+      "expectedCurrentHeadRevision": "4",
+      "expectedCurrentEventCount": 4,
+      "expectedCurrentCumulativeQuantities": {
+        "00000000-0000-4000-8000-010000000001": "5",
+        "00000000-0000-4000-8000-010000000002": "4.125"
+      },
+      "expectedOriginalRecoveredResult": "I2.expected.committedResult",
+      "expectedAdditionalEventsFromRecovery": 0,
+      "expectedOriginalProtectedEvent": "I2.expected.protectedEvent",
+      "expectedOriginalDurableActorId": "00000000-0000-4000-8000-c00100000001"
+    }
+  },
+  "concurrencyVariants": {
+    "operationA": "00000000-0000-4000-8000-e00100000003",
+    "operationB": "00000000-0000-4000-8000-e00100000004",
+    "sameExpectedRevision": "2",
+    "sameQuantities": {
+      "00000000-0000-4000-8000-010000000001": "3",
+      "00000000-0000-4000-8000-010000000002": "2.375"
+    },
+    "expectedAcceptedOperationCount": 1,
+    "expectedLoser": "REVISION_CONFLICT",
+    "expectedFinalState": {
+      "headRevision": "3",
+      "eventCount": 3,
+      "addedEventCount": 1,
+      "cumulativeQuantities": {
+        "00000000-0000-4000-8000-010000000001": "4",
+        "00000000-0000-4000-8000-010000000002": "3.625"
+      },
+      "remainingUnobservedQuantities": {
+        "00000000-0000-4000-8000-010000000001": "4",
+        "00000000-0000-4000-8000-010000000002": "2.875"
+      },
+      "receivedAt": "2026-11-01T10:30:00Z",
+      "receiptTimeZoneId": "Africa/Cairo",
+      "recordedAt": "2026-11-01T10:45:00Z",
+      "businessVector": {
+        "sale": {
+          "paidFinalizeAt": "2026-10-29T09:00:00Z",
+          "payableCurrency": "EGP",
+          "payableMinor": "21000",
+          "unitSold": "8",
+          "kgSold": "6.500",
+          "collectorId": "00000000-0000-4000-8000-c00100000001"
+        },
+        "stock": {
+          "availableUnit": "20",
+          "availableKg": "12.750",
+          "valuationCurrency": "EGP",
+          "valuationMinor": "11650"
+        },
+        "tenders": {
+          "cashCollectedMinor": "21000",
+          "externalCollectedMinor": "0"
+        },
+        "cashSession": {
+          "physicalMinor": "59000",
+          "currency": "EGP"
+        },
+        "returnEntitlement": {
+          "unitRemaining": "8",
+          "kgRemaining": "6.500",
+          "refundableMinor": "21000"
+        },
+        "returnsRefunds": {
+          "acceptedReturnCount": 0,
+          "refundDueMinor": "0",
+          "paidRefundMinor": "0"
+        },
+        "kitchen": {
+          "taskCount": 0,
+          "ingredientIssueCount": 0
+        }
+      }
+    },
+    "event63Race": {
+      "baseFixture": "E63",
+      "quantityPerCompetingOperation": "1",
+      "expectedAcceptedCount": 1,
+      "expectedFinalHeadRevision": "64",
+      "expectedFinalEventCount": 64,
+      "expectedFinalCumulativeQuantity": "64",
+      "expectedFinalRemainingQuantity": "36"
+    }
+  },
+  "realRefusalState": {
+    "headRevision": "2",
+    "eventCount": 2,
+    "addedReceiptEvents": 0,
+    "cumulativeQuantities": {
+      "00000000-0000-4000-8000-010000000001": "1",
+      "00000000-0000-4000-8000-010000000002": "1.250"
+    },
+    "businessVector": "S0.beforeBusinessVector"
+  },
+  "capacityConstants": {
+    "maxRequestPortions": 32,
+    "maxEditorOriginalsPerPage": 16,
+    "maxHeadOriginalPortions": 256,
+    "maxObservationEvents": 64,
+    "maxRequestBytes": 8192,
+    "maxAggregateBytes": 65536
+  },
+  "codecSizeCandidates": [
+    {
+      "variantId": "REQUEST-8192",
+      "byteCount": 8192,
+      "expected": "WITHIN_CAPACITY_IF_ALL_OTHER_RULES_HOLD",
+      "concreteBytes": null,
+      "bindingStatus": "UNBOUND"
+    },
+    {
+      "variantId": "REQUEST-8193",
+      "byteCount": 8193,
+      "expected": "REFUSE_WITHOUT_EFFECTS_OR_TRUNCATION",
+      "concreteBytes": null,
+      "bindingStatus": "UNBOUND"
+    },
+    {
+      "variantId": "AGGREGATE-65536",
+      "byteCount": 65536,
+      "expected": "WITHIN_CAPACITY_IF_ALL_OTHER_RULES_HOLD",
+      "concreteBytes": null,
+      "bindingStatus": "UNBOUND"
+    },
+    {
+      "variantId": "AGGREGATE-65537",
+      "byteCount": 65537,
+      "expected": "REFUSE_WITHOUT_EFFECTS_OR_TRUNCATION",
+      "concreteBytes": null,
+      "bindingStatus": "UNBOUND"
+    }
+  ],
+  "resultContractBindings": {
+    "canonicalReceiptCommittedCode": null,
+    "codeBindingStatus": "UNBOUND",
+    "typedResultWrapper": null,
+    "wrapperBindingStatus": "UNBOUND",
+    "expectedMatchingLogicalResult": "I2.expected.committedResult",
+    "eventNavigation": {
+      "saleId": "00000000-0000-4000-8000-a00100000001",
+      "originalOperationId": "00000000-0000-4000-8000-e00100000003"
+    },
+    "expectedAllRowStagedReview": "I2.expected.stagedReview",
+    "expectedProtectedEventRead": "I2.expected.protectedEvent",
+    "expectedProtectedHeadAndDurableObservations": "I2.expected.postCommit",
+    "documentedLogicalResultFieldMeanings": {
+      "saleId": "Actual sale",
+      "operationId": "Exact original event operation",
+      "headRevision": "New committed head revision",
+      "receivedAt": "Original observed UTC receipt instant",
+      "receiptTimeZoneId": "Original explicitly confirmed Cairo zone",
+      "recordedAt": "Master commit instant"
+    },
+    "typedResultMappingStatus": "UNBOUND"
+  },
+  "entitlementChangeVariant": {
+    "separateAuthorizedReturnQuantity": {
+      "portionId": "00000000-0000-4000-8000-010000000001",
+      "quantity": "2"
+    },
+    "separateReturnAllocationMinor": "2000",
+    "expectedRemainingReturnEntitlementUnit": "6",
+    "note": "The separately authorized return consumes its own rights. Compare only receipt evidence here, not the unchanged business vector of the earlier observation operation.",
+    "receiptEvidenceMustRemain": {
+      "headRevision": "3",
+      "eventCount": 3,
+      "originalSoldQuantities": {
+        "00000000-0000-4000-8000-010000000001": "8",
+        "00000000-0000-4000-8000-010000000002": "6.500"
+      },
+      "paidFinalizeAt": "2026-10-29T09:00:00Z",
+      "cumulativeQuantities": {
+        "00000000-0000-4000-8000-010000000001": "4",
+        "00000000-0000-4000-8000-010000000002": "3.625"
+      },
+      "originalObservation": {
+        "operationId": "00000000-0000-4000-8000-e00100000003",
+        "actorId": "00000000-0000-4000-8000-c00100000001",
+        "receivedAt": "2026-11-01T10:30:00Z",
+        "receiptTimeZoneId": "Africa/Cairo",
+        "exactPortionQuantities": {
+          "00000000-0000-4000-8000-010000000001": {
+            "baseUnit": "unit",
+            "scale": 0,
+            "value": "3"
+          },
+          "00000000-0000-4000-8000-010000000002": {
+            "baseUnit": "kg",
+            "scale": 3,
+            "value": "2.375"
+          }
+        }
+      },
+      "recordedAt": "2026-11-01T10:45:00Z"
+    },
+    "expectedRemainingReturnEntitlementKg": "6.500",
+    "expectedRemainingRefundableMinor": "19000"
+  },
+  "caseDefinitions": [
+    {
+      "id": "RCBE-001",
+      "title": "Two independently entered portions, one staged request",
+      "layer": "L1_SCRIPTED",
+      "variantIds": [
+        "RCBE-001/ORDER-KG-FIRST",
+        "RCBE-001/ORDER-UNIT-FIRST"
+      ],
+      "requiredBindings": [
+        "B-SHARED"
+      ]
+    },
+    {
+      "id": "RCBE-002",
+      "title": "Atomic real two-portion observation",
+      "layer": "L2_NATIVE + L3_REAL",
+      "variantIds": [
+        "RCBE-002/N1-PROTECTED-LOCAL",
+        "RCBE-002/N2-PROTECTED-LOCAL",
+        "RCBE-002/N1-ADMITTED-RPC",
+        "RCBE-002/N2-ADMITTED-RPC",
+        "RCBE-002/PROTECTED-EVENT-QUANTITIES"
+      ],
+      "requiredBindings": [
+        "B-JOURNAL",
+        "B-NATIVE",
+        "B-RPC"
+      ]
+    },
+    {
+      "id": "RCBE-003",
+      "title": "Closed root shape and pinned root values",
+      "layer": "L1_SCRIPTED",
+      "variantIds": [
+        "RCBE-003/MISSING-SALE",
+        "RCBE-003/BLANK-SALE",
+        "RCBE-003/MISSING-REVISION",
+        "RCBE-003/BLANK-REVISION",
+        "RCBE-003/MISSING-TIME",
+        "RCBE-003/BLANK-TIME",
+        "RCBE-003/MISSING-ZONE",
+        "RCBE-003/BLANK-ZONE",
+        "RCBE-003/REVISION-MALFORMED",
+        "RCBE-003/REVISION-NEGATIVE",
+        "RCBE-003/REVISION-OVERFLOW",
+        "RCBE-003/EXTRA-ROOT",
+        "RCBE-003/FORGED-ACTOR",
+        "RCBE-003/FORGED-PRODUCER",
+        "RCBE-003/FORGED-POLICY",
+        "RCBE-003/MIXED-SINGLE-BATCH",
+        "RCBE-003/SALE-REFERENCE-MISMATCH"
+      ],
+      "requiredBindings": [
+        "B-SHARED"
+      ]
+    },
+    {
+      "id": "RCBE-004",
+      "title": "Closed line shape, identity and original metadata",
+      "layer": "L1_SCRIPTED",
+      "variantIds": [
+        "RCBE-004/MISSING-LINES",
+        "RCBE-004/NONLIST-LINES",
+        "RCBE-004/EMPTY-LINES",
+        "RCBE-004/MISSING-ID",
+        "RCBE-004/BLANK-ID",
+        "RCBE-004/MISSING-UNIT",
+        "RCBE-004/BLANK-UNIT",
+        "RCBE-004/MISSING-SCALE",
+        "RCBE-004/BLANK-SCALE",
+        "RCBE-004/MISSING-QUANTITY",
+        "RCBE-004/BLANK-QUANTITY",
+        "RCBE-004/EXTRA-LINE",
+        "RCBE-004/UNKNOWN-ID",
+        "RCBE-004/DUPLICATE-EQUAL",
+        "RCBE-004/DUPLICATE-UNEQUAL",
+        "RCBE-004/UNIT-MISMATCH",
+        "RCBE-004/SCALE-MISMATCH"
+      ],
+      "requiredBindings": [
+        "B-SHARED"
+      ]
+    },
+    {
+      "id": "RCBE-005",
+      "title": "Exact quantity and remaining-quantity boundaries",
+      "layer": "L1_SCRIPTED",
+      "variantIds": [
+        "RCBE-005/Q-UNIT-LAST",
+        "RCBE-005/Q-UNIT-OVER",
+        "RCBE-005/Q-KG-LAST",
+        "RCBE-005/Q-KG-OVER",
+        "RCBE-005/Q-ZERO",
+        "RCBE-005/Q-NEGATIVE",
+        "RCBE-005/Q-FRACTIONAL-UNIT",
+        "RCBE-005/Q-PRECISION",
+        "RCBE-005/Q-NAN",
+        "RCBE-005/Q-INFINITY",
+        "RCBE-005/Q-EXPONENT",
+        "RCBE-005/Q-OVERFLOW",
+        "RCBE-005/Q-BLANK"
+      ],
+      "requiredBindings": [
+        "B-SHARED"
+      ]
+    },
+    {
+      "id": "RCBE-006",
+      "title": "Direct input bound versus connected editor bound",
+      "layer": "L1_SCRIPTED",
+      "variantIds": [
+        "RCBE-006/ONE",
+        "RCBE-006/THIRTY-TWO",
+        "RCBE-006/THIRTY-THREE",
+        "RCBE-006/ZERO",
+        "RCBE-006/DUPLICATE-IN-THIRTY-TWO"
+      ],
+      "requiredBindings": [
+        "B-SHARED"
+      ]
+    },
+    {
+      "id": "RCBE-007",
+      "title": "Explicit time and explicitly confirmed Cairo zone",
+      "layer": "L1_SCRIPTED + L2_NATIVE/L3_REAL authoritative-time variants",
+      "variantIds": [
+        "RCBE-007/TIME-BLANK",
+        "RCBE-007/TIME-MALFORMED",
+        "RCBE-007/ZONE-BLANK",
+        "RCBE-007/ZONE-UNCONFIRMED",
+        "RCBE-007/ZONE-UTC",
+        "RCBE-007/ZONE-OTHER",
+        "RCBE-007/AT-FINALIZE",
+        "RCBE-007/BEFORE-FINALIZE",
+        "RCBE-007/AT-COMMIT",
+        "RCBE-007/AFTER-COMMIT",
+        "RCBE-007/DELAY-CLOCK-ZONE-CHANGE"
+      ],
+      "requiredBindings": [
+        "B-SHARED",
+        "B-CLOCK",
+        "B-NATIVE",
+        "B-RPC"
+      ]
+    },
+    {
+      "id": "RCBE-008",
+      "title": "Genuine original absence versus unavailable evidence",
+      "layer": "L1_SCRIPTED",
+      "variantIds": [
+        "RCBE-008/PROVED-NOT-RECORDED",
+        "RCBE-008/ORIGINAL-MISSING",
+        "RCBE-008/ORIGINAL-CORRUPT",
+        "RCBE-008/ORIGINAL-PARTIAL",
+        "RCBE-008/ORIGINAL-UNSUPPORTED",
+        "RCBE-008/UNPAID",
+        "RCBE-008/WRONG-BRANCH",
+        "RCBE-008/ORPHAN-HEAD",
+        "RCBE-008/ORPHAN-EVENT",
+        "RCBE-008/INCONSISTENT-HEAD"
+      ],
+      "requiredBindings": [
+        "B-SHARED"
+      ]
+    },
+    {
+      "id": "RCBE-009",
+      "title": "Current head revalidation never rebases stale editor",
+      "layer": "L1_SCRIPTED",
+      "variantIds": [
+        "RCBE-009/STALE-OPEN",
+        "RCBE-009/STALE-STAGE",
+        "RCBE-009/FRESH-READ-FAILED",
+        "RCBE-009/ORIGINAL-MISSING",
+        "RCBE-009/FRESH-UNIT-CHANGED",
+        "RCBE-009/FRESH-SCALE-CHANGED"
+      ],
+      "requiredBindings": [
+        "B-SHARED"
+      ]
+    },
+    {
+      "id": "RCBE-010",
+      "title": "Page identity, readonly head and complete original directory",
+      "layer": "L1_SCRIPTED",
+      "variantIds": [
+        "RCBE-010/PAGE-ONE",
+        "RCBE-010/PAGE-TWO",
+        "RCBE-010/PAGE-THREE",
+        "RCBE-010/ROW-REMOVE",
+        "RCBE-010/FULLY-OBSERVED-PAGE"
+      ],
+      "requiredBindings": [
+        "B-SHARED"
+      ]
+    },
+    {
+      "id": "RCBE-011",
+      "title": "Sixty-four-event presentation cap",
+      "layer": "L1_SCRIPTED",
+      "variantIds": [
+        "RCBE-011/EVENTS-63",
+        "RCBE-011/EVENTS-64",
+        "RCBE-011/NO-COMMAND-HINT",
+        "RCBE-011/NO-CURRENT-OWNER-HINT"
+      ],
+      "requiredBindings": [
+        "B-SHARED"
+      ]
+    },
+    {
+      "id": "RCBE-012",
+      "title": "Documentary purpose and denied RECORD have no fallback",
+      "layer": "L1_SCRIPTED",
+      "variantIds": [
+        "RCBE-012/RETURNS-DOCUMENTARY",
+        "RCBE-012/ORDERS-RECORD",
+        "RCBE-012/CHECKOUT-RECORD",
+        "RCBE-012/DENIED-RECORD-LOOKUP-ALLOWED",
+        "RCBE-012/EXPLICIT-EVENT-PURPOSE"
+      ],
+      "requiredBindings": [
+        "B-SHARED"
+      ]
+    },
+    {
+      "id": "RCBE-013",
+      "title": "Existing version1 single-portion input remains compatible",
+      "layer": "L1_SCRIPTED",
+      "variantIds": [
+        "RCBE-013/SINGLE-V1",
+        "RCBE-013/BATCH-V2-COMMAND-V1",
+        "RCBE-013/SINGLE-WITH-LINES",
+        "RCBE-013/BATCH-WITH-SINGLE-ROOT"
+      ],
+      "requiredBindings": [
+        "B-SHARED",
+        "B-SINGLE"
+      ]
+    },
+    {
+      "id": "RCBE-014",
+      "title": "Committed result and exact original event navigation",
+      "layer": "L1_SCRIPTED",
+      "variantIds": [
+        "RCBE-014/MATCHING-COMMITTED",
+        "RCBE-014/NONCOMMITTED",
+        "RCBE-014/UNKNOWN",
+        "RCBE-014/MISSING",
+        "RCBE-014/WRONG-CODE",
+        "RCBE-014/WRONG-SALE",
+        "RCBE-014/WRONG-OPERATION",
+        "RCBE-014/WRONG-REVISION",
+        "RCBE-014/WRONG-TIME",
+        "RCBE-014/WRONG-ZONE",
+        "RCBE-014/ENVELOPE-PAYLOAD-CONFLICT",
+        "RCBE-014/ENGLISH",
+        "RCBE-014/ARABIC"
+      ],
+      "requiredBindings": [
+        "B-RESULT",
+        "B-SHARED"
+      ]
+    },
+    {
+      "id": "RCBE-015",
+      "title": "Scripted recovery reuses the original staged request",
+      "layer": "L1_SCRIPTED",
+      "variantIds": [
+        "RCBE-015/LOST-REPLY",
+        "RCBE-015/CANCELLED-RESPONSE",
+        "RCBE-015/RECONNECT",
+        "RCBE-015/BACK",
+        "RCBE-015/ACCOUNT-SWITCH",
+        "RCBE-015/CURRENT-DENIAL"
+      ],
+      "requiredBindings": [
+        "B-SHARED"
+      ]
+    },
+    {
+      "id": "RCBE-016",
+      "title": "Real lost-response, termination and original-result recovery",
+      "layer": "L2_NATIVE + L3_REAL + L5",
+      "variantIds": [
+        "RCBE-016/BEFORE-JOURNAL-SAVE",
+        "RCBE-016/AFTER-SAVE-BEFORE-SUBMIT",
+        "RCBE-016/BEFORE-MASTER-COMMIT",
+        "RCBE-016/AFTER-COMMIT-BEFORE-REPLY",
+        "RCBE-016/MULTIPLE-RETRIES",
+        "RCBE-016/OUTBOX-RETRY",
+        "RCBE-016/REUSE-ID-CHANGED-QUANTITY",
+        "RCBE-016/REUSE-ID-CHANGED-TIME",
+        "RCBE-016/REUSE-ID-CHANGED-ACTOR",
+        "RCBE-016/RECOVER-AFTER-LATER-EVENT"
+      ],
+      "requiredBindings": [
+        "B-JOURNAL",
+        "B-NATIVE",
+        "B-RPC",
+        "B-CLOCK"
+      ]
+    },
+    {
+      "id": "RCBE-017",
+      "title": "One invalid portion rejects the whole real operation",
+      "layer": "L2_NATIVE + L3_REAL",
+      "variantIds": [
+        "RCBE-017/KG-EXCEEDED",
+        "RCBE-017/UNIT-MISMATCH",
+        "RCBE-017/SCALE-MISMATCH",
+        "RCBE-017/UNKNOWN-ID",
+        "RCBE-017/DUPLICATE-ID",
+        "RCBE-017/NONCANONICAL-COMMAND-ORDER"
+      ],
+      "requiredBindings": [
+        "B-NATIVE",
+        "B-RPC"
+      ]
+    },
+    {
+      "id": "RCBE-018",
+      "title": "Authoritative CAS and event cap under concurrent execution",
+      "layer": "L2_NATIVE + L3_REAL + L5",
+      "variantIds": [
+        "RCBE-018/CAS-TWO-OPERATIONS",
+        "RCBE-018/CAP-63-RACE",
+        "RCBE-018/ALREADY-CAP-64"
+      ],
+      "requiredBindings": [
+        "B-NATIVE",
+        "B-RPC",
+        "B-CLOCK"
+      ]
+    },
+    {
+      "id": "RCBE-019",
+      "title": "Current Master record/recovery authority",
+      "layer": "L3_REAL + L2_NATIVE + L5",
+      "variantIds": [
+        "RCBE-019/OWN-RECORD",
+        "RCBE-019/OTHER-NO-ANY-OWNER",
+        "RCBE-019/OTHER-ANY-OWNER",
+        "RCBE-019/PAYMENT-ONLY",
+        "RCBE-019/HANDOFF-ONLY",
+        "RCBE-019/LOOKUP-ONLY",
+        "RCBE-019/SESSION-REVOKED",
+        "RCBE-019/SESSION-EXPIRED",
+        "RCBE-019/ACCOUNT-DISABLED",
+        "RCBE-019/DEVICE-UNADMITTED",
+        "RCBE-019/DEVICE-RETIRED",
+        "RCBE-019/POLICY-DENY",
+        "RCBE-019/REVOCATION-COMMIT-RACE",
+        "RCBE-019/RECOVERY-CURRENT-DENIAL"
+      ],
+      "requiredBindings": [
+        "B-NATIVE",
+        "B-RPC",
+        "B-CLOCK"
+      ]
+    },
+    {
+      "id": "RCBE-020",
+      "title": "Real partition preserves pending operation and local authority",
+      "layer": "L3_REAL + L2_NATIVE",
+      "variantIds": [
+        "RCBE-020/PARTITION-BEFORE-SUBMIT",
+        "RCBE-020/PARTITION-AFTER-UNCERTAIN-SUBMIT",
+        "RCBE-020/RECONNECT-ORIGINAL",
+        "RCBE-020/N2-ONE-DEVICE"
+      ],
+      "requiredBindings": [
+        "B-JOURNAL",
+        "B-NATIVE",
+        "B-RPC"
+      ]
+    },
+    {
+      "id": "RCBE-021",
+      "title": "Original-directory and encoded capacity refusal preserves evidence",
+      "layer": "L2_NATIVE + L3_REAL",
+      "variantIds": [
+        "RCBE-021/ORIGINALS-256",
+        "RCBE-021/ORIGINALS-257",
+        "RCBE-021/REQUEST-8192",
+        "RCBE-021/REQUEST-8193",
+        "RCBE-021/AGGREGATE-65536",
+        "RCBE-021/AGGREGATE-65537"
+      ],
+      "requiredBindings": [
+        "B-NATIVE",
+        "B-RPC",
+        "B-CODEC"
+      ]
+    },
+    {
+      "id": "RCBE-022",
+      "title": "Real restore retains original journal, event and result",
+      "layer": "L2_NATIVE + L3_REAL + L5",
+      "variantIds": [
+        "RCBE-022/COHERENT-LOCAL-BACKUP",
+        "RCBE-022/PENDING-JOURNAL-CUT",
+        "RCBE-022/INCOMPLETE-CUT",
+        "RCBE-022/WRONG-BRANCH",
+        "RCBE-022/CORRUPT-BACKUP",
+        "RCBE-022/REPEATED-RECOVERY"
+      ],
+      "requiredBindings": [
+        "B-JOURNAL",
+        "B-NATIVE",
+        "B-RPC",
+        "B-RESTORE"
+      ]
+    },
+    {
+      "id": "RCBE-023",
+      "title": "Installed shared editor and actual journal workflow",
+      "layer": "L4_APP + L6_DEVICE",
+      "variantIds": [
+        "RCBE-023/ANDROID",
+        "RCBE-023/WINDOWS",
+        "RCBE-023/MACOS",
+        "RCBE-023/IPHONE",
+        "RCBE-023/IPAD",
+        "RCBE-023/ENGLISH",
+        "RCBE-023/ARABIC",
+        "RCBE-023/LIFECYCLE-ACCOUNT-NAVIGATION",
+        "RCBE-023/AVAILABLE-ASSISTIVE-INPUT"
+      ],
+      "requiredBindings": [
+        "B-APP",
+        "B-JOURNAL",
+        "B-NATIVE",
+        "B-RPC"
+      ]
+    },
+    {
+      "id": "RCBE-024",
+      "title": "Original documentary observation survives entitlement changes",
+      "layer": "L2_NATIVE + L3_REAL",
+      "variantIds": [
+        "RCBE-024/PARTIAL-ENTITLEMENT-CONSUMPTION",
+        "RCBE-024/DOCUMENTARY-READ",
+        "RCBE-024/ORIGINAL-RECOVERY"
+      ],
+      "requiredBindings": [
+        "B-NATIVE",
+        "B-RPC",
+        "B-RETURN"
+      ]
+    }
+  ],
+  "supersedesDesignVersion": 1,
+  "revisionRationale": [
+    "Separate documented committed result from all-row staged review and protected event/head/durable observations under the existing public contracts.",
+    "Clarify that all64 events remain retained and inspectable by authorized latest/known original operation IDs, without an unrestricted event roster.",
+    "All existing exact numeric, immutable/refusal/current-authority and native obligations remain unchanged."
+  ],
+  "variantRevisions": [
+    {
+      "previousVariantId": "RCBE-014/INCONSISTENT-EVENT-QUANTITIES",
+      "replacementVariantId": "RCBE-002/PROTECTED-EVENT-QUANTITIES",
+      "reason": "Exact quantities belong to the protected Event read/durable observation, not the documented committed payload."
+    }
+  ]
+}

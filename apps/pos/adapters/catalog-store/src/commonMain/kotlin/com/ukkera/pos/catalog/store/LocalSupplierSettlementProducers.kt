@@ -1,6 +1,7 @@
 package com.ukkera.pos.catalog.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.SettlementClearanceStatus
 import com.ukkera.pos.inventory.purchaseZero
 import com.ukkera.pos.sales.store.*
 import com.ukkera.pos.security.PayloadDigest
@@ -42,15 +43,18 @@ internal fun requireSupplierSettlementProducer(original: RetainedCommandEvidence
         acquire(LocalSupplierSettlementProfile.EVENT, value.id)
         return value
     }
-    fun invoiceIndex(basis: PurchasingSupplierCashBasis, allocationId: DomainId?, settlementId: DomainId?) {
+    fun invoiceIndex(basis: PurchasingSupplierCashBasis, allocationId: DomainId?, settlementId: DomainId?, nonCashSettlementId: DomainId? = null) {
         val invoiceId = checkNotNull(basis.invoiceSource).id
         val index = record(LocalSupplierSettlementProfile.INVOICE_SETTLEMENTS, invoiceId,
             (basis.settlementSource?.source?.revision ?: Revision(0)).next()).body as PurchasingBody.InvoiceSettlements
         check(index.invoiceId == invoiceId && index.lastEventId.value == original.operationId.value &&
             index.allocationIds.size <= LocalSupplierSettlementProfile.MAX_ENTRIES && index.settlementIds.size <= LocalSupplierSettlementProfile.MAX_ENTRIES &&
-            index.allocationIds.distinct().size == index.allocationIds.size && index.settlementIds.distinct().size == index.settlementIds.size)
+            index.nonCashSettlementIds.size <= LocalSupplierSettlementProfile.MAX_ENTRIES &&
+            index.allocationIds.distinct().size == index.allocationIds.size && index.settlementIds.distinct().size == index.settlementIds.size &&
+            index.nonCashSettlementIds.distinct().size == index.nonCashSettlementIds.size)
         allocationId?.let { check(index.allocationIds.lastOrNull() == it) }
         settlementId?.let { check(index.settlementIds.lastOrNull() == it) }
+        nonCashSettlementId?.let { check(index.nonCashSettlementIds.lastOrNull() == it) }
         if (basis.settlementSource == null) acquire(LocalSupplierSettlementProfile.INVOICE_SETTLEMENTS, invoiceId)
     }
     val expectedResult: StoredBytes
@@ -82,6 +86,113 @@ internal fun requireSupplierSettlementProducer(original: RetainedCommandEvidence
             request.advanceId, request.amount, checkNotNull(event.basisBefore.remainingDue) - request.amount,
             request.expectedUnappliedAdvance - request.amount, (request.invoice.expectedSettlementRevision ?: Revision(0)).next(),
             request.expectedAdvanceAllocationRevision.next()), LocalSupplierAdvanceAllocationResultV1.serializer())
+    } else if (original.command == LocalSupplierSettlementProfile.RECORD_NON_CASH) {
+        check(original.nativeOriginalProvenance == null)
+        val request = LocalSupplierSettlementCodec.recordNonCash(original.normalized)
+        val event = event()
+        check(event.kind == PurchasingSettlementEventKind.RECORD_NON_CASH && purchasingSupplierSelectionMatches(request.invoice, event.basisBefore) &&
+            event.attemptSource == null && event.advanceSource == null && event.advanceAllocationSource == null &&
+            event.cashSourcesBefore.isEmpty() && event.originalSource == null && event.resolutionSource == null &&
+            event.originalUnknownApplicationOperationId == null && event.nonCashSource == null)
+        val nc = (record(LocalSupplierSettlementProfile.NON_CASH, request.settlementId, Revision(1)).body as PurchasingBody.NonCashSettlement).value
+        val ncSource = purchasingSource(original.aggregateWrites.single { it.key == purchasingKey(LocalSupplierSettlementProfile.NON_CASH, request.settlementId) })
+        val cleared = nc.status == SettlementClearanceStatus.CLEARED
+        check(nc.id == request.settlementId && nc.invoiceId == request.invoice.invoiceId && nc.supplierId == request.invoice.supplierId &&
+            nc.instrument == request.instrument && nc.documentaryReference == request.documentaryReference &&
+            nc.evidenceId == request.evidenceId && nc.amount == request.amount && nc.basisBefore == event.basisBefore &&
+            nc.reasonCode == request.reasonCode && nc.recordOperationId == original.operationId && nc.recordedAt == original.recordedAt &&
+            nc.resolutionOperationId == null && nc.resolutionEvidenceId == null && nc.resolutionReasonCode == null &&
+            nc.status in setOf(SettlementClearanceStatus.PENDING_CLEARANCE, SettlementClearanceStatus.CLEARED) &&
+            (nc.resolvedAt == original.recordedAt) == cleared && (nc.resolvedAt == null) == !cleared &&
+            nc.amountAppliedToInvoice.minor >= 0L && nc.excessRecordedAsAdvance.minor >= 0L &&
+            nc.amountAppliedToInvoice.minor + nc.excessRecordedAsAdvance.minor == nc.amount.minor &&
+            nc.amountAppliedToInvoice.minor <= (checkNotNull(event.basisBefore.remainingDue) - checkNotNull(event.basisBefore.reserved)).minor)
+        acquire(LocalSupplierSettlementProfile.NON_CASH, request.settlementId)
+        val allocationId = if (nc.amountAppliedToInvoice.minor > 0L) checkNotNull(request.allocationId).also { check(nc.allocationId == it) } else null.also { check(nc.allocationId == null) }
+        val excessAdvanceId = if (nc.excessRecordedAsAdvance.minor > 0L) checkNotNull(request.newAdvanceIdForExcess).also { check(nc.excessAdvanceId == it) } else null.also { check(nc.excessAdvanceId == null) }
+        if (cleared) {
+            if (allocationId != null) {
+                val allocation = (record(LocalSupplierSettlementProfile.ALLOCATION, allocationId, Revision(1)).body as PurchasingBody.SettlementAllocation).value
+                requireSupplierAllocationShape(allocation)
+                check(allocation.id == allocationId && allocation.invoiceId == nc.invoiceId && allocation.supplierId == nc.supplierId &&
+                    allocation.paymentId == nc.id && allocation.paymentSource == ncSource && allocation.amount == nc.amountAppliedToInvoice &&
+                    allocation.basisBefore == event.basisBefore && allocation.advanceId == null && allocation.reasonCode == request.reasonCode)
+                acquire(LocalSupplierSettlementProfile.ALLOCATION, allocationId)
+            }
+            if (excessAdvanceId != null) {
+                val advance = (record(LocalSupplierSettlementProfile.ADVANCE, excessAdvanceId, Revision(1)).body as PurchasingBody.SupplierAdvance).value
+                check(advance == PurchasingSupplierAdvance(excessAdvanceId, nc.supplierId, nc.id, ncSource, nc.excessRecordedAsAdvance))
+                check(record(LocalSupplierSettlementProfile.ADVANCE_ALLOCATIONS, excessAdvanceId, Revision(1)).body ==
+                    PurchasingBody.AdvanceAllocations(excessAdvanceId, emptyList()))
+                acquire(LocalSupplierSettlementProfile.ADVANCE, excessAdvanceId)
+                acquire(LocalSupplierSettlementProfile.ADVANCE_ALLOCATIONS, excessAdvanceId)
+            }
+        } else if (excessAdvanceId != null) {
+            expectedClaims += ClaimChange.Acquire(nonCashAdvanceReserveClaim(excessAdvanceId), nc.id)
+        }
+        invoiceIndex(event.basisBefore, if (cleared) allocationId else null, null, request.settlementId)
+        expectedResult = purchasingEncode(LocalNonCashSupplierSettlementResultV1(
+            settlementId = nc.id, invoiceId = nc.invoiceId, supplierId = nc.supplierId, instrument = nc.instrument,
+            documentaryReference = nc.documentaryReference, status = nc.status,
+            amountAppliedToInvoice = nc.amountAppliedToInvoice, excessRecordedAsAdvance = nc.excessRecordedAsAdvance,
+            allocationId = if (cleared) allocationId else null, excessAdvanceId = if (cleared) excessAdvanceId else null,
+            remainingDue = if (cleared) checkNotNull(event.basisBefore.remainingDue) - nc.amountAppliedToInvoice else checkNotNull(event.basisBefore.remainingDue),
+            reservedTotal = if (cleared) checkNotNull(event.basisBefore.reserved) else checkNotNull(event.basisBefore.reserved) + nc.amountAppliedToInvoice,
+            settlementRevision = Revision(1),
+            invoiceSettlementRevision = (request.invoice.expectedSettlementRevision ?: Revision(0)).next(),
+        ), LocalNonCashSupplierSettlementResultV1.serializer())
+    } else if (original.command == LocalSupplierSettlementProfile.RESOLVE_NON_CASH) {
+        check(original.nativeOriginalProvenance == null)
+        val request = LocalSupplierSettlementCodec.resolveNonCash(original.normalized)
+        val event = event()
+        val beforeSource = checkNotNull(event.nonCashSource)
+        check(event.kind == PurchasingSettlementEventKind.RESOLVE_NON_CASH && purchasingSupplierSelectionMatches(request.invoice, event.basisBefore) &&
+            beforeSource.kind == LocalSupplierSettlementProfile.NON_CASH && beforeSource.id == request.settlementId &&
+            beforeSource.revision == request.expectedSettlementRevision && beforeSource.revision == Revision(1) &&
+            event.attemptSource == null && event.advanceSource == null && event.advanceAllocationSource == null &&
+            event.cashSourcesBefore.isEmpty() && event.originalSource == null && event.resolutionSource == null &&
+            event.originalUnknownApplicationOperationId == null)
+        val after = (record(LocalSupplierSettlementProfile.NON_CASH, request.settlementId, beforeSource.revision.next()).body as PurchasingBody.NonCashSettlement).value
+        val afterSource = purchasingSource(original.aggregateWrites.single { it.key == purchasingKey(LocalSupplierSettlementProfile.NON_CASH, request.settlementId) })
+        check(after.id == request.settlementId && after.invoiceId == request.invoice.invoiceId && after.supplierId == request.invoice.supplierId &&
+            after.status == (if (request.cleared) SettlementClearanceStatus.CLEARED else SettlementClearanceStatus.BOUNCED_REVERSED) &&
+            after.resolutionOperationId == original.operationId && after.resolutionEvidenceId == request.evidenceId &&
+            after.resolutionReasonCode == request.reasonCode && after.resolvedAt == original.recordedAt &&
+            after.amountAppliedToInvoice.minor <= checkNotNull(event.basisBefore.reserved).minor)
+        val allocationId = if (request.cleared && after.amountAppliedToInvoice.minor > 0L) checkNotNull(after.allocationId) else null
+        val excessAdvanceId = after.excessAdvanceId
+        if (excessAdvanceId != null) {
+            expectedClaims += ClaimChange.Release(nonCashAdvanceReserveClaim(excessAdvanceId), after.id)
+        }
+        if (request.cleared) {
+            if (allocationId != null) {
+                val allocation = (record(LocalSupplierSettlementProfile.ALLOCATION, allocationId, Revision(1)).body as PurchasingBody.SettlementAllocation).value
+                requireSupplierAllocationShape(allocation)
+                check(allocation.id == allocationId && allocation.invoiceId == after.invoiceId && allocation.supplierId == after.supplierId &&
+                    allocation.paymentId == after.id && allocation.paymentSource == afterSource && allocation.amount == after.amountAppliedToInvoice &&
+                    allocation.basisBefore == event.basisBefore && allocation.advanceId == null && allocation.reasonCode == request.reasonCode)
+                acquire(LocalSupplierSettlementProfile.ALLOCATION, allocationId)
+            }
+            if (excessAdvanceId != null) {
+                val advance = (record(LocalSupplierSettlementProfile.ADVANCE, excessAdvanceId, Revision(1)).body as PurchasingBody.SupplierAdvance).value
+                check(advance == PurchasingSupplierAdvance(excessAdvanceId, after.supplierId, after.id, afterSource, after.excessRecordedAsAdvance))
+                check(record(LocalSupplierSettlementProfile.ADVANCE_ALLOCATIONS, excessAdvanceId, Revision(1)).body ==
+                    PurchasingBody.AdvanceAllocations(excessAdvanceId, emptyList()))
+                acquire(LocalSupplierSettlementProfile.ADVANCE, excessAdvanceId)
+                acquire(LocalSupplierSettlementProfile.ADVANCE_ALLOCATIONS, excessAdvanceId)
+            }
+        }
+        invoiceIndex(event.basisBefore, allocationId, null)
+        expectedResult = purchasingEncode(LocalNonCashSupplierSettlementResultV1(
+            settlementId = after.id, invoiceId = after.invoiceId, supplierId = after.supplierId, instrument = after.instrument,
+            documentaryReference = after.documentaryReference, status = after.status,
+            amountAppliedToInvoice = after.amountAppliedToInvoice, excessRecordedAsAdvance = after.excessRecordedAsAdvance,
+            allocationId = allocationId, excessAdvanceId = if (request.cleared) excessAdvanceId else null,
+            remainingDue = if (request.cleared) checkNotNull(event.basisBefore.remainingDue) - after.amountAppliedToInvoice else checkNotNull(event.basisBefore.remainingDue),
+            reservedTotal = checkNotNull(event.basisBefore.reserved) - after.amountAppliedToInvoice,
+            settlementRevision = beforeSource.revision.next(),
+            invoiceSettlementRevision = checkNotNull(request.invoice.expectedSettlementRevision).next(),
+        ), LocalNonCashSupplierSettlementResultV1.serializer())
     } else {
         check(original.command in setOf(LocalSupplierCashProfile.COMMAND, LocalSupplierCashSupervisorCodec.COMMAND))
         val supervised = original.command == LocalSupplierCashSupervisorCodec.COMMAND
@@ -209,7 +320,11 @@ internal fun requireSupplierSettlementProducer(original: RetainedCommandEvidence
     }
     check(original.aggregateWrites.size == expectedKeys.size && original.aggregateWrites.map { it.key }.toSet() == expectedKeys && original.result == expectedResult)
     check(original.claimChanges.size == expectedClaims.size && original.claimChanges.all { actual ->
-        actual.action == RetainedClaimAction.ACQUIRE && expectedClaims.singleOrNull { it.key == actual.key }?.ownerId == actual.ownerId
+        val expectedAction = when (actual.action) {
+            RetainedClaimAction.ACQUIRE -> expectedClaims.singleOrNull { it is ClaimChange.Acquire && it.key == actual.key }
+            RetainedClaimAction.RELEASE -> expectedClaims.singleOrNull { it is ClaimChange.Release && it.key == actual.key }
+        }
+        expectedAction?.ownerId == actual.ownerId
     })
 }
 
@@ -235,9 +350,14 @@ internal fun requireSupplierBasisShape(basis: PurchasingSupplierCashBasis) {
 
 private fun requireSupplierAllocationShape(allocation: PurchasingSupplierAllocation) {
     requireSupplierBasisShape(allocation.basisBefore)
+    val validPaymentSource = when (allocation.paymentSource.kind) {
+        LocalSupplierSettlementProfile.PAYMENT -> allocation.paymentSource.revision == Revision(1)
+        LocalSupplierSettlementProfile.NON_CASH -> allocation.paymentSource.revision in setOf(Revision(1), Revision(2))
+        else -> false
+    }
     check(allocation.amount.currency == Currency.EGP && allocation.amount.minor > 0L && allocation.invoiceId == allocation.basisBefore.invoiceSource?.id &&
-        allocation.supplierId == allocation.basisBefore.supplierSource.id && allocation.paymentSource.kind == LocalSupplierSettlementProfile.PAYMENT &&
-        allocation.paymentSource.id == allocation.paymentId && allocation.paymentSource.revision == Revision(1))
+        allocation.supplierId == allocation.basisBefore.supplierSource.id && validPaymentSource &&
+        allocation.paymentSource.id == allocation.paymentId)
     PayloadDigest(allocation.paymentSource.digest)
     if (allocation.advanceId == null) check(allocation.advanceSource == null && allocation.advanceAllocationSource == null && allocation.unappliedAdvanceBefore == null)
     else check(allocation.advanceSource?.let { it.kind == LocalSupplierSettlementProfile.ADVANCE && it.id == allocation.advanceId && it.revision == Revision(1) } == true &&

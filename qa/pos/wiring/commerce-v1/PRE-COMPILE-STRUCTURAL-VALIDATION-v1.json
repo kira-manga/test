@@ -1,0 +1,19 @@
+{
+  "utc": "2026-10-24T11:27:48.342685+00:00",
+  "phase": "PRE_COMPILATION_STRUCTURAL_ONLY",
+  "python_syntax": "VALID",
+  "inert_packet": "executions/commerce-v1/20261024T112133Z-0be6f5228efd",
+  "frozen_cases": 268,
+  "frozen_assertion_strings": 890,
+  "all_case_assertion_statuses": "NOT_RUN",
+  "kotlin_compiled": false,
+  "gradle_or_application_started": false,
+  "harness_hashes": {
+    "core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/CommerceV1Fixture.kt": "78f06a45fc8283dcad368fd0790e7e2e89e25ff0bf0b7296f3b0ba75c0541d48",
+    "core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/CommerceV1Observations.kt": "1ba1186b4b2c240a1a2d144097bdf6798aa0c842461094404cc58c46e70c65dd",
+    "core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/CommerceV1Runner.kt": "3582fece868d79feb62d54706553841fa00a05ad45b36fc2755fff57fa6a9a6b",
+    "tools/execute_independent_commerce_v1.py": "4749cbb15832a3a91d37946cb7f7c55e1cb0cda4e653c63df609bc2c59438b2b",
+    "tools/independent_commerce_v1.gradle": "081758af3518e95843c3f75406e554292950c24883a5eb8ac75589c4b0d534ac"
+  },
+  "binding_sha256": "86f423dc5f40341fa4f0c157736faf6bb2ebf48beb2d26ea90eca08e039d4476"
+}

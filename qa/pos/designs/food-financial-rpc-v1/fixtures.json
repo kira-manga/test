@@ -1,0 +1,281 @@
+{
+  "fixture_version": "food-financial-rpc-v1.0.0",
+  "interpretation": "Semantic synthetic requirements fixtures; not wire messages, authenticated credentials or proof of native source custody.",
+  "currency": "EGP",
+  "minor_units_per_major": 100,
+  "independent_reset": true,
+  "rounding_for_these_saved_batches": "Nearest integer minor unit, half up; inclusive net rounded once and original tax is gross minus net.",
+  "actors": {
+    "A": "Original employee and current initial owner in restaurant branch R1; assigned drawer/session CA.",
+    "B": "Different employee in R1; distinct drawer/session CB; never adopts A's original payment or operation.",
+    "A_R2": "Same human with a separate account in restaurant branch R2.",
+    "OTHER_COMPANY": "Account in another company under the same organization.",
+    "OTHER_ORGANIZATION": "Account in an unrelated organization."
+  },
+  "identity_bindings": {
+    "master": "One active non-retired local branch writer",
+    "device_D1": "Currently admitted device for A",
+    "session_S1": "A's current original interactive session on D1",
+    "native_lifetime_L1": "Exact authenticated SDK/native lifetime retained by the original protected callback",
+    "same_key_successor_L2": "Different lifetime, including the adversarial variant with a repeated generation",
+    "cash_session_CA": "A's open original drawer/cash session",
+    "cash_session_CB": "B's distinct open drawer/cash session",
+    "activated_policy": "Current locally activated policy; grants varied independently by cases",
+    "original_operation_identity": [
+      "environment/organization/company/branch",
+      "original actor",
+      "operation ID",
+      "command key and version",
+      "original form version",
+      "complete canonical normalized body",
+      "target and related original revisions",
+      "semantic digest"
+    ],
+    "original_payment_identity": [
+      "original order",
+      "original collection",
+      "original cash session/custody",
+      "original attempt",
+      "original actor",
+      "original recording identity",
+      "genuine retained native source and lifetime"
+    ]
+  },
+  "grants": {
+    "check_read": "ORDER_READ",
+    "quantity_discovery": "INVENTORY_QUANTITY_READ",
+    "collection_begin": "COLLECTION_BEGIN",
+    "original_application": "COLLECTION_ATTEST",
+    "positive_finalize": "COLLECTION_FINALIZE",
+    "zero_finalize": "COLLECTION_FINALIZE_ZERO",
+    "payment_original_read": "CASH_READ",
+    "receipt_lookup": "RETURN_RECEIPT_LOOKUP with explicit company/branch scope",
+    "original_recovery": "Current permitted original-recovery access plus source-bound original business rights; not a new current owner grant"
+  },
+  "MIXED": {
+    "order": "M",
+    "channel": "DINE_IN",
+    "owner": "A",
+    "initial_collection_state": "UNPAID",
+    "initial_cash_session": "CA",
+    "quote_policy": "Saved complete original item-only quote; no charges, tips, discounts or unsupported postings",
+    "saved_batches": [
+      {
+        "batch": "MA",
+        "portions": ["P1", "P2"],
+        "tax_mode": "INCLUSIVE",
+        "rate_numerator": 14,
+        "rate_denominator": 100,
+        "gross_each_minor": 11400,
+        "net_minor": 20000,
+        "tax_minor": 2800,
+        "gross_minor": 22800
+      },
+      {
+        "batch": "MB",
+        "portions": ["P3"],
+        "tax_mode": "EXCLUSIVE",
+        "rate_numerator": 14,
+        "rate_denominator": 100,
+        "net_minor": 10000,
+        "tax_minor": 1400,
+        "gross_minor": 11400
+      },
+      {
+        "batch": "MC",
+        "portions": ["P4"],
+        "tax_mode": "EXCLUSIVE",
+        "rate_numerator": 14,
+        "rate_denominator": 100,
+        "net_minor": 10005,
+        "unrounded_tax_minor": "1400.70",
+        "tax_minor": 1401,
+        "gross_minor": 11406
+      },
+      {
+        "batch": "MD",
+        "portions": ["P5"],
+        "tax_mode": "INCLUSIVE",
+        "rate_numerator": 14,
+        "rate_denominator": 100,
+        "gross_minor": 11407,
+        "unrounded_net_minor": "10006.140350877192982456140350877192982456140350877193",
+        "net_minor": 10006,
+        "tax_minor": 1401
+      }
+    ],
+    "portions": [
+      {"portion": "P1", "preparation": "QUEUED", "fulfillment": "NOT_HANDED_OVER", "issued": true},
+      {"portion": "P2", "preparation": "READY", "fulfillment": "SERVED", "issued": true},
+      {"portion": "P3", "preparation": "PREPARING", "fulfillment": "NOT_HANDED_OVER", "issued": true},
+      {"portion": "P4", "preparation": "NOT_SENT", "fulfillment": "NOT_HANDED_OVER", "issued": false},
+      {"portion": "P5", "preparation": "NOT_SENT", "fulfillment": "NOT_HANDED_OVER", "issued": false}
+    ],
+    "recipe_per_portion": {"bread_units": 1, "meat_grams": 150},
+    "original_stock": {"bread_units": 10, "meat_grams": 1500},
+    "before_begin": {
+      "original_issued": {"bread_units": 3, "meat_grams": 450},
+      "on_hand": {"bread_units": 7, "meat_grams": 1050},
+      "reserved": {"bread_units": 0, "meat_grams": 0},
+      "available": {"bread_units": 7, "meat_grams": 1050}
+    },
+    "after_begin_and_after_finalize": {
+      "original_issued": {"bread_units": 3, "meat_grams": 450},
+      "on_hand": {"bread_units": 7, "meat_grams": 1050},
+      "reserved": {"bread_units": 2, "meat_grams": 300},
+      "available": {"bread_units": 5, "meat_grams": 750},
+      "new_kitchen_tasks": 0,
+      "new_ingredient_issues": 0
+    },
+    "original_quote": {"net_minor": 50011, "tax_minor": 7002, "payable_minor": 57013},
+    "uncollected_v3_current_payable_minor": 57013,
+    "locked_part_paid_or_paid_v3_current_payable": null,
+    "changed_catalog_gross_each_minor": 15000,
+    "original_cash_fact": {
+      "source": "Genuine retained L1 native fact, not created by this RPC lane",
+      "order": "M",
+      "collection": "CM",
+      "cash_session": "CA",
+      "attempt": "AM",
+      "recording": "RM",
+      "actor": "A",
+      "outcome": "CONFIRMED",
+      "received_minor": 60000,
+      "change_minor": 2987,
+      "usable_collection_minor": 57013,
+      "initial_application": "UNAPPLIED"
+    },
+    "cash_expectations": {
+      "opening_recorded_minor": 100000,
+      "net_original_cash_effect_minor": 57013,
+      "recorded_after_one_application_minor": 157013,
+      "recorded_after_finalize_minor": 157013,
+      "new_cash_capture_by_lane": 0,
+      "logical_payment_applications": 1,
+      "logical_cash_movements_for_original": 1,
+      "paid_documents_after_one_finalize": 1
+    }
+  },
+  "NEVER_SENT_CANCELLED": {
+    "base": "MIXED",
+    "change": "Genuine original never-sent, unreserved cancellation of P5; preserve MD quote and portion history",
+    "expected_current": {"net_minor": 40005, "tax_minor": 5601, "payable_minor": 45606},
+    "expected_after_begin": {
+      "on_hand": {"bread_units": 7, "meat_grams": 1050},
+      "reserved": {"bread_units": 1, "meat_grams": 150},
+      "available": {"bread_units": 6, "meat_grams": 900},
+      "original_issued": {"bread_units": 3, "meat_grams": 450}
+    }
+  },
+  "SHORTAGE": {
+    "base": "MIXED",
+    "original_stock": {"bread_units": 4, "meat_grams": 1500},
+    "before_and_after_refused_begin": {
+      "original_issued": {"bread_units": 3, "meat_grams": 450},
+      "on_hand": {"bread_units": 1, "meat_grams": 1050},
+      "reserved": {"bread_units": 0, "meat_grams": 0},
+      "available": {"bread_units": 1, "meat_grams": 1050}
+    },
+    "unsent_required": {"bread_units": 2, "meat_grams": 300},
+    "bread_shortage_units": 1,
+    "new_collection_locks": 0,
+    "new_native_cash_facts": 0
+  },
+  "PARTIAL": {
+    "order": "P",
+    "owner": "A",
+    "saved_quote": {"net_minor": 26316, "tax_minor": 3684, "payable_minor": 30000},
+    "saved_rounding": "Inclusive 30000/1.14 rounds net to 26316; tax is 3684",
+    "portions": [{"portion": "PP1", "preparation": "READY", "fulfillment": "SERVED", "issued": true}],
+    "original_stock": {"bread_units": 10, "meat_grams": 1500},
+    "on_hand_and_after_refusal": {"bread_units": 9, "meat_grams": 1350},
+    "reserved": {"bread_units": 0, "meat_grams": 0},
+    "confirmed_cash_original": {"received_minor": 12000, "change_minor": 2000, "usable_collection_minor": 10000},
+    "expected": {
+      "collected_minor": 10000,
+      "remaining_minor": 20000,
+      "recorded_drawer_minor": 110000,
+      "paid_documents": 0,
+      "new_issues": 0,
+      "new_restoration": 0,
+      "new_unpaid_incidents_by_this_lane": 0,
+      "v3_current_payable": null
+    },
+    "not_paid_or_unknown_variant": {
+      "usable_confirmed_coverage_minor": 0,
+      "remaining_minor": 30000,
+      "recorded_drawer_minor": 100000,
+      "paid_documents": 0,
+      "rule": "No invented confirmation, refund, UNKNOWN resolution or new charge; unsupported original outcome source stays unavailable"
+    }
+  },
+  "LAST_UNIT": {
+    "orders": [
+      {"order": "LA", "owner": "A", "cash_session": "CA", "portion": "LA1"},
+      {"order": "LB", "owner": "B", "cash_session": "CB", "portion": "LB1"}
+    ],
+    "each_saved_quote": {"net_minor": 10000, "tax_minor": 1400, "payable_minor": 11400},
+    "recipe_per_portion": {"bread_units": 1, "meat_grams": 150},
+    "initial_on_hand_and_available": {"bread_units": 1, "meat_grams": 150},
+    "initial_reserved": {"bread_units": 0, "meat_grams": 0},
+    "expected_after_one_winner": {
+      "on_hand": {"bread_units": 1, "meat_grams": 150},
+      "reserved": {"bread_units": 1, "meat_grams": 150},
+      "available": {"bread_units": 0, "meat_grams": 0},
+      "collection_locks": 1,
+      "new_issues": 0,
+      "new_cash_facts": 0
+    }
+  },
+  "ZERO": {
+    "order": "Z",
+    "owner": "A",
+    "quote_basis": "Existing genuinely authorized saved zero-priced item postings under the synthetic policy; no approval or discount is created by this lane",
+    "portions": ["Z1", "Z2"],
+    "preparation": "NOT_SENT",
+    "cash_session": "CA",
+    "kitchen_support": "AVAILABLE",
+    "recipe_per_portion": {"bread_units": 1, "meat_grams": 150},
+    "saved_batches": [{"batch": "ZA", "portions": ["Z1", "Z2"], "net_minor": 0, "tax_minor": 0, "gross_minor": 0}],
+    "saved_quote": {"net_minor": 0, "tax_minor": 0, "payable_minor": 0},
+    "original_stock": {"bread_units": 10, "meat_grams": 1500},
+    "after_begin_and_zero_finalize": {
+      "on_hand": {"bread_units": 10, "meat_grams": 1500},
+      "reserved": {"bread_units": 2, "meat_grams": 300},
+      "available": {"bread_units": 8, "meat_grams": 1200},
+      "new_issues": 0,
+      "new_cash_facts": 0,
+      "cash_delta_minor": 0,
+      "recorded_drawer_minor": 100000,
+      "paid_documents": 1
+    },
+    "positive_permission_without_zero_permission": "Refuse zero FinalizePaid without mutation",
+    "zero_permission_without_positive_permission": "Refuse positive FinalizePaid without mutation"
+  },
+  "EMPTY": {
+    "order": "E",
+    "owner": "A",
+    "collection": "UNPAID",
+    "portions": [],
+    "saved_batches": [],
+    "kitchen_with_or_without_support": "NO_UNSENT_WORK",
+    "whole_order_unsent_count": 0,
+    "v3_current_payable_minor": 0,
+    "stock_delta": 0,
+    "cash_delta_minor": 0,
+    "rule": "Successful current authorized empty evidence is required; no implicit collection or physical Start grant"
+  },
+  "BEARER52": {
+    "length": 52,
+    "pattern": "byte[i] = (29*i + 7) mod 256 for i=0..51",
+    "bytes": [7,36,65,94,123,152,181,210,239,12,41,70,99,128,157,186,215,244,17,46,75,104,133,162,191,220,249,22,51,80,109,138,167,196,225,254,27,56,85,114,143,172,201,230,3,32,61,90,119,148,177,206],
+    "unsupported_lengths": [0,51,53],
+    "decoded_capacity": 256,
+    "read_count": 85,
+    "execute_count": 85,
+    "lookup_count": 86,
+    "reap_before_threshold_milliseconds": 29999,
+    "reap_at_threshold_milliseconds": 30000,
+    "credential_claim": "Synthetic cleanup bytes are never treated as authenticated access"
+  }
+}

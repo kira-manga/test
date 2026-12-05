@@ -1,0 +1,1080 @@
+{
+  "schema": "public-behavior-requirements-fixtures-v1",
+  "design": "food-advisory-route-independent",
+  "version": 1,
+  "freezeStatus": "FROZEN",
+  "executionStatus": "NOT_RUN",
+  "testedRevision": null,
+  "originalInput": {
+    "organizationId": "a0000000-0000-4000-8000-000000000001",
+    "companyId": "a0000000-0000-4000-8000-000000000002",
+    "branchId": "a0000000-0000-4000-8000-000000000004",
+    "ownerId": "b0000000-0000-4000-8000-000000000001",
+    "admittedClientId": "d0000000-0000-4000-8000-000000000001",
+    "admittedMasterId": "d0000000-0000-4000-8000-000000000002",
+    "orderId": "f0000000-0000-4000-8000-000000000001",
+    "originalCandidateLineBinding": "f3000000-0000-4000-8000-000000000001",
+    "productId": "f1000000-0000-4000-8000-000000000001",
+    "variantId": "f1000000-0000-4000-8000-000000000002",
+    "optionIds": [
+      "f1000000-0000-4000-8000-000000000003"
+    ],
+    "quantity": "2",
+    "itemNote": "no salt / بدون ملح",
+    "seatNote": "Seat 02 / المقعد 02",
+    "noteScope": "same one candidate commercial line",
+    "headerOnlySeatNoteSatisfies": false,
+    "service": "DINE_IN",
+    "tableReference": "T-02"
+  },
+  "auth": {
+    "clock": "2026-10-30T09:00:00Z",
+    "originalWorkDeadline": "2026-10-30T17:00:00Z",
+    "initialPolicyRevision": "10",
+    "sameGrantRefreshRevision": "11",
+    "denialRevision": "12",
+    "initialIssuedSessionId": "e0000000-0000-4000-8000-000000000001",
+    "successorIssuedSessionId": "e0000000-0000-4000-8000-000000000002",
+    "syntheticOtherOwnerId": "b0000000-0000-4000-8000-000000000002",
+    "protectedPreviewGrant": "Explicit genuine current owner/menu/order preview grant; no kitchen/courier/quantity-only grant can replace it.",
+    "credentialsInEvidenceAllowed": false
+  },
+  "baselineCut": {
+    "suppliedExistingRevision": "7",
+    "orderState": "empty unpaid unlocked unsent",
+    "savedLines": [],
+    "savedRecipeSnapshots": [],
+    "savedQuotes": [],
+    "persistedPayableMinor": "0",
+    "availableStock": {
+      "breadEach": "20",
+      "meatGrams": "4000",
+      "cheeseEach": "20"
+    },
+    "carryingValueMinor": "7000",
+    "drawerCashMinor": "100000",
+    "reservations": "0",
+    "ingredientIssues": "0",
+    "preparationTasks": "0",
+    "payments": "0",
+    "offers": "0",
+    "anchorRule": "Establish actual native IDs/current revision and all setup/activation events first; compare independent durable before/after cuts from that anchor."
+  },
+  "requiredBusinessDeltas": {
+    "newOrders": "0",
+    "deletedOrders": "0",
+    "changedOrderRevisions": "0",
+    "savedLines": "0",
+    "savedQuotes": "0",
+    "savedRecipeSnapshots": "0",
+    "savedNotes": "0",
+    "stockQuantityOrValue": "0",
+    "reservations": "0",
+    "ingredientIssues": "0",
+    "preparationTasks": "0",
+    "payments": "0",
+    "drawerCash": "0",
+    "offers": "0",
+    "commercialDocuments": "0",
+    "businessOperationResults": "0",
+    "businessOutboxJobs": "0"
+  },
+  "pricing": [
+    {
+      "id": "FQP-ORIGINAL-FQ",
+      "currency": "EGP",
+      "baseRevision": "5",
+      "recipeRevision": "1",
+      "optionPriceRevision": "1",
+      "baseMinor": "10000",
+      "optionMinor": "1000",
+      "quantity": "2",
+      "selectedUnitMinor": "11000",
+      "priceIncludesTax": true,
+      "taxRate": {
+        "numerator": "0",
+        "denominator": "1"
+      },
+      "netMinor": "22000",
+      "taxMinor": "0",
+      "candidateLineMinor": "22000",
+      "candidateOrderMinor": "22000"
+    },
+    {
+      "id": "FQP-CURRENT-FQ",
+      "currency": "EGP",
+      "baseRevision": "6",
+      "recipeRevision": "2",
+      "baseMinor": "13000",
+      "optionMinor": "1000",
+      "quantity": "2",
+      "selectedUnitMinor": "14000",
+      "priceIncludesTax": true,
+      "taxRate": {
+        "numerator": "0",
+        "denominator": "1"
+      },
+      "netMinor": "28000",
+      "taxMinor": "0",
+      "candidateLineMinor": "28000",
+      "candidateOrderMinor": "28000"
+    },
+    {
+      "id": "FAR-BRANCH-120",
+      "separateSyntheticProfile": true,
+      "currency": "EGP",
+      "companyContextRevision": "5",
+      "branchOverrideBaseRevision": "5",
+      "baseMinor": "12000",
+      "optionMinor": "1000",
+      "quantity": "2",
+      "selectedUnitMinor": "13000",
+      "priceIncludesTax": true,
+      "taxRate": {
+        "numerator": "0",
+        "denominator": "1"
+      },
+      "netMinor": "26000",
+      "taxMinor": "0",
+      "candidateLineMinor": "26000",
+      "candidateOrderMinor": "26000"
+    },
+    {
+      "id": "TIER-MIN2-Q1",
+      "sourceProfile": "TIER-MIN2",
+      "currency": "EGP",
+      "baseMinor": "10000",
+      "optionMinor": "1000",
+      "quantity": "1",
+      "commercialLineCount": "1",
+      "eligibilityServingQuantity": "1",
+      "selectedRuleId": "FQP-TIER-STANDARD",
+      "selectedUnitMinor": "11000",
+      "priceIncludesTax": true,
+      "taxRate": {
+        "numerator": "0",
+        "denominator": "1"
+      },
+      "netMinor": "11000",
+      "taxMinor": "0",
+      "candidateLineMinor": "11000",
+      "candidateOrderMinor": "11000"
+    },
+    {
+      "id": "TIER-MIN2-Q2",
+      "sourceProfile": "TIER-MIN2",
+      "currency": "EGP",
+      "baseMinor": "9000",
+      "optionMinor": "1000",
+      "quantity": "2",
+      "commercialLineCount": "1",
+      "eligibilityServingQuantity": "2",
+      "selectedRuleId": "FQP-TIER-MIN2",
+      "selectedUnitMinor": "10000",
+      "priceIncludesTax": true,
+      "taxRate": {
+        "numerator": "0",
+        "denominator": "1"
+      },
+      "netMinor": "20000",
+      "taxMinor": "0",
+      "candidateLineMinor": "20000",
+      "candidateOrderMinor": "20000"
+    },
+    {
+      "id": "INCLUSIVE-14",
+      "illustrativeOnly": true,
+      "currency": "EGP",
+      "baseMinor": "10400",
+      "optionMinor": "1000",
+      "quantity": "2",
+      "selectedUnitMinor": "11400",
+      "priceIncludesTax": true,
+      "taxRate": {
+        "numerator": "14",
+        "denominator": "100"
+      },
+      "netMinor": "20000",
+      "taxMinor": "2800",
+      "candidateLineMinor": "22800",
+      "candidateOrderMinor": "22800",
+      "exactGrossUnitMinor": "11400"
+    },
+    {
+      "id": "EXCLUSIVE-14",
+      "illustrativeOnly": true,
+      "currency": "EGP",
+      "baseMinor": "9000",
+      "optionMinor": "1000",
+      "quantity": "2",
+      "selectedUnitMinor": "10000",
+      "priceIncludesTax": false,
+      "taxRate": {
+        "numerator": "14",
+        "denominator": "100"
+      },
+      "netMinor": "20000",
+      "taxMinor": "2800",
+      "candidateLineMinor": "22800",
+      "candidateOrderMinor": "22800",
+      "exactGrossUnitMinor": "11400"
+    },
+    {
+      "id": "LINE-TAX-HALF-UP",
+      "illustrativeOnly": true,
+      "currency": "EGP",
+      "baseMinor": "9002",
+      "optionMinor": "1000",
+      "quantity": "2",
+      "selectedUnitMinor": "10002",
+      "priceIncludesTax": false,
+      "taxRate": {
+        "numerator": "14",
+        "denominator": "100"
+      },
+      "profileId": "FQP-ILLUSTRATIVE-LINE-TAX-HALF-UP-V1",
+      "profileBindingStatus": "UNBOUND",
+      "postingBoundary": "exact homogeneous-line tax, half-up to integer minor units",
+      "netMinor": "20004",
+      "exactUnroundedTaxMinor": "2800.56",
+      "taxMinor": "2801",
+      "candidateLineMinor": "22805",
+      "candidateOrderMinor": "22805",
+      "exactGrossUnitMinor": "11402.28",
+      "forbiddenRoundedUnitMultiplyPayableMinor": "22804"
+    },
+    {
+      "id": "FAR-CHANNEL-DINE",
+      "separateSyntheticProfile": true,
+      "channel": "DINE_IN",
+      "ruleId": "FAR-CHANNEL-DINE",
+      "currency": "EGP",
+      "baseMinor": "10000",
+      "optionMinor": "1000",
+      "quantity": "2",
+      "selectedUnitMinor": "11000",
+      "priceIncludesTax": true,
+      "taxRate": {
+        "numerator": "0",
+        "denominator": "1"
+      },
+      "netMinor": "22000",
+      "taxMinor": "0",
+      "candidateLineMinor": "22000",
+      "candidateOrderMinor": "22000"
+    },
+    {
+      "id": "FAR-CHANNEL-TAKEAWAY",
+      "separateSyntheticProfile": true,
+      "channel": "TAKEAWAY",
+      "ruleId": "FAR-CHANNEL-TAKEAWAY",
+      "currency": "EGP",
+      "baseMinor": "13000",
+      "optionMinor": "1000",
+      "quantity": "2",
+      "selectedUnitMinor": "14000",
+      "priceIncludesTax": true,
+      "taxRate": {
+        "numerator": "0",
+        "denominator": "1"
+      },
+      "netMinor": "28000",
+      "taxMinor": "0",
+      "candidateLineMinor": "28000",
+      "candidateOrderMinor": "28000"
+    }
+  ],
+  "tierProfile": {
+    "id": "TIER-MIN2",
+    "channel": "DINE_IN",
+    "eligibleAtClock": "2026-10-30T09:00:00Z",
+    "standard": {
+      "ruleId": "FQP-TIER-STANDARD",
+      "priority": "0",
+      "baseMinor": "10000",
+      "optionMinor": "1000"
+    },
+    "tier": {
+      "ruleId": "FQP-TIER-MIN2",
+      "priority": "10",
+      "minimumServingQuantity": "2",
+      "baseMinor": "9000",
+      "optionMinor": "1000",
+      "appliesTo": "entire one homogeneous commercial line"
+    },
+    "lineCountUsedForEligibility": false,
+    "physicalPreparationCountUsedForEligibility": false
+  },
+  "protectedOriginal": {
+    "id": "FQP-PROTECTED-ORIGINAL",
+    "setupOnly": true,
+    "orderId": "f0000000-0000-4000-8000-000000000007",
+    "lineId": "f3000000-0000-4000-8000-000000000007",
+    "originalIdentities": "originalInput",
+    "quantity": "2",
+    "commercialLineCount": "1",
+    "itemNote": "no salt / بدون ملح",
+    "seatNote": "Seat 02 / المقعد 02",
+    "originalUnitMinor": "11000",
+    "savedPayableMinor": "22000",
+    "expectedSavedPayableMinorAfterPreview": "22000",
+    "originalActorRecipeAndHistoricalReferences": "unchanged"
+  },
+  "interpretation": [
+    "Focused additive advisory-route requirements only; all cases/variants and binding-dependent integration are NOT_RUN.",
+    "Existing FQP whole expectations remain unchanged dependencies; this freeze does not replay their extensive acceptance inventory.",
+    "Synthetic fixture roles are public typed inputs, not an application storage schema or proof the genuine activated catalog exists.",
+    "Only explicit public codec/source slices can be wired as bounded tests. Fake successful DTO/read replies do not qualify.",
+    "No new Save/Send support or route-less saved Add completion is claimed; wider owner blocked unpaid drafts/additions remain separate.",
+    "The two selected configured portions sum to one original homogeneous commercial line quantity 2; no physical preparation is created."
+  ],
+  "typedRequests": {
+    "inputFactsNotSerializedWire": true,
+    "create": {
+      "kind": "CREATE",
+      "orderId": "f0000000-0000-4000-8000-000000000001",
+      "activity": "RESTAURANT",
+      "service": {
+        "channel": "DINE_IN",
+        "reference": "T-02",
+        "seatNote": ""
+      },
+      "expectedCatalogRevision": "5",
+      "portions": [
+        {
+          "portionId": "f3000000-0000-4000-8000-000000000001",
+          "itemId": "f1000000-0000-4000-8000-000000000001",
+          "recipeId": "f2000000-0000-4000-8000-000000000001",
+          "expectedRecipeRevision": "1",
+          "choiceId": "f1000000-0000-4000-8000-000000000002",
+          "modifierIds": [
+            "f1000000-0000-4000-8000-000000000003"
+          ],
+          "quantity": "1",
+          "itemNote": "no salt / بدون ملح",
+          "seatNote": "Seat 02 / المقعد 02"
+        },
+        {
+          "portionId": "f3000000-0000-4000-8000-000000000002",
+          "itemId": "f1000000-0000-4000-8000-000000000001",
+          "recipeId": "f2000000-0000-4000-8000-000000000001",
+          "expectedRecipeRevision": "1",
+          "choiceId": "f1000000-0000-4000-8000-000000000002",
+          "modifierIds": [
+            "f1000000-0000-4000-8000-000000000003"
+          ],
+          "quantity": "1",
+          "itemNote": "no salt / بدون ملح",
+          "seatNote": "Seat 02 / المقعد 02",
+          "lineId": "f3000000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    "add": {
+      "kind": "ADD",
+      "orderId": "f0000000-0000-4000-8000-000000000001",
+      "expectedOrderRevision": "7",
+      "expectedCatalogRevision": "5",
+      "portions": [
+        {
+          "portionId": "f3000000-0000-4000-8000-000000000001",
+          "itemId": "f1000000-0000-4000-8000-000000000001",
+          "recipeId": "f2000000-0000-4000-8000-000000000001",
+          "expectedRecipeRevision": "1",
+          "choiceId": "f1000000-0000-4000-8000-000000000002",
+          "modifierIds": [
+            "f1000000-0000-4000-8000-000000000003"
+          ],
+          "quantity": "1",
+          "itemNote": "no salt / بدون ملح",
+          "seatNote": "Seat 02 / المقعد 02"
+        },
+        {
+          "portionId": "f3000000-0000-4000-8000-000000000002",
+          "itemId": "f1000000-0000-4000-8000-000000000001",
+          "recipeId": "f2000000-0000-4000-8000-000000000001",
+          "expectedRecipeRevision": "1",
+          "choiceId": "f1000000-0000-4000-8000-000000000002",
+          "modifierIds": [
+            "f1000000-0000-4000-8000-000000000003"
+          ],
+          "quantity": "1",
+          "itemNote": "no salt / بدون ملح",
+          "seatNote": "Seat 02 / المقعد 02",
+          "lineId": "f3000000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    "canonicalEncodingOracle": "LocalFoodCodecV1.encode of each already valid typed request; preview bytes must exactly equal it. No literal wrapper JSON encoding is invented.",
+    "genuineSourceBindingStatus": "UNBOUND",
+    "sourceRoleMapping": {
+      "itemId": "original product synthetic identity",
+      "choiceId": "original variant synthetic identity used as a declared compatible choice role",
+      "modifierIds": "original cheese identity",
+      "recipeId": "new synthetic original recipe identity; genuine same-scope compatibility must be established"
+    },
+    "grouping": {
+      "commercialLineId": "f3000000-0000-4000-8000-000000000001",
+      "commercialLineCount": "1",
+      "summedServingQuantity": "2",
+      "anchorIsMemberOfNewBatch": true,
+      "lineNotes": "originalInput.itemNote and originalInput.seatNote on the shared commercial line"
+    }
+  },
+  "digestContract": {
+    "binding": "public-contract.md",
+    "queryName": "sales.food.selection-preview",
+    "queryVersion": 1,
+    "availableRequestDigest": "SHA-256 of canonical selection payload bytes",
+    "independentHashRequired": true,
+    "rawJsonWhitespaceIsDigestInput": false,
+    "typedListsPreserveOrder": true,
+    "serverQueryDigest": "different query-v1 identity binding effective scope, actor, key and normalized payload; never substitute for Available.requestDigest",
+    "authorityProof": false,
+    "businessOperationId": false,
+    "fakeSuccessFactoriesQualify": false
+  },
+  "preparedContract": {
+    "method": "TransactionFoodRecipeSourceV1.prepareSelectionPreview(view, activity, service, catalogRevision, portions)",
+    "result": "PreparedFoodSelectionPreviewV1?",
+    "scope": "original authenticated BranchScope",
+    "quoteInputs": {
+      "snapshotId": "f4000000-0000-4000-8000-000000000001",
+      "observedAt": "2026-10-30T09:00:00Z"
+    },
+    "immutableCapturedPricingFacts": true,
+    "routableRecipeSnapshotExposed": false,
+    "savedRecipeAndQuoteContracts": "separate and unchanged"
+  },
+  "publicBounds": {
+    "positiveQuantity": true,
+    "maxDistinctModifierIds": 16,
+    "maxItemNoteLength": 240,
+    "maxSeatNoteLength": 160,
+    "controlCharactersAllowed": false,
+    "maxPortionsPerCommand": 8,
+    "maxEncodedBytes": 16384,
+    "strictUtf8Json": true,
+    "unknownKeysAllowed": false,
+    "coercionAllowed": false,
+    "createActivities": [
+      "RESTAURANT",
+      "CAFE"
+    ],
+    "createDeliveryAllowed": false,
+    "skuUomPrecisionAndAmountBounds": "separate declared inputs, not inferred here"
+  },
+  "cases": [
+    {
+      "id": "FAR-V1-01",
+      "name": "Existing typed codec/read binding and canonical request digest",
+      "variants": [
+        {
+          "id": "CREATE-BYTES",
+          "setupOrAction": "Create fixture uses existing LocalFoodCodecV1 and public preview codec/read.",
+          "expected": "Preview encode bytes equal existing Create encode; read key is sales.food.selection-preview v1; payload equals those exact bytes. No Create submission.",
+          "layer": "public/common codec",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "ADD-BYTES",
+          "setupOrAction": "Add fixture uses existing LocalFoodCodecV1 and public preview codec/read.",
+          "expected": "Preview encode bytes equal existing Add encode; read payload equals them. Add is not submitted.",
+          "layer": "public/common codec",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "WHITESPACE",
+          "setupOrAction": "Insert JSON whitespace outside strings into an already valid existing encoded payload.",
+          "expected": "normalize returns canonical existing encode bytes; Available.requestDigest is independent SHA-256 of canonical bytes, not SHA-256 of whitespace-expanded raw JSON.",
+          "layer": "public codec; real result assertion separately UNBOUND",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "LIST-ORDER",
+          "setupOrAction": "Encode typed Add with original two-portion order, then reversed portion order; the anchor ID remains a member of each batch.",
+          "expected": "Supplied list order is preserved; canonical payload bytes differ and their independently calculated SHA-256 values differ. No list-order equivalence.",
+          "layer": "public/common codec",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "UNKNOWN-KEY",
+          "setupOrAction": "Add raw JSON key forgedActorId to an otherwise valid existing payload.",
+          "expected": "Strict existing decode/normalize rejects unknown key; no actor claim is a request field and no protected result is disclosed.",
+          "layer": "public/common codec; protected boundary separately UNBOUND",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "BOUNDS",
+          "setupOrAction": "Independently set itemNote to 241 ASCII x characters, seatNote to 161 ASCII x characters, or either note to U+0001.",
+          "expected": "Each exact constructor/encoding attempt refuses the declared text limit/control-character violation; no clipping or silent deletion.",
+          "layer": "public/common codec",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "id": "FAR-V1-02",
+      "name": "Authentic route-independent advisory source",
+      "variants": [
+        {
+          "id": "AVAILABLE",
+          "setupOrAction": "Authentic source and execution support available.",
+          "expected": {
+            "outcome": "complete advisory pricing only",
+            "priceProfile": "FQP-ORIGINAL-FQ",
+            "requestDigest": "SHA-256 of canonical existing typed selection payload bytes",
+            "businessDeltas": "ZERO",
+            "stockOrSaveOrSendAuthority": false
+          },
+          "layer": "bounded actual source adapter; Master/RPC/native separately UNBOUND",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "ROUTE-MISSING",
+          "setupOrAction": "No execution route mapping; actual recipe/SKU/choice/modifier source remains valid.",
+          "expected": {
+            "outcome": "complete advisory pricing only",
+            "priceProfile": "FQP-ORIGINAL-FQ",
+            "requestDigest": "SHA-256 of canonical existing typed selection payload bytes",
+            "businessDeltas": "ZERO",
+            "stockOrSaveOrSendAuthority": false
+          },
+          "layer": "bounded actual source adapter; Master/RPC/native separately UNBOUND",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "ROUTE-INACTIVE",
+          "setupOrAction": "Execution route inactive; all authentic pricing facts valid.",
+          "expected": {
+            "outcome": "complete advisory pricing only",
+            "priceProfile": "FQP-ORIGINAL-FQ",
+            "requestDigest": "SHA-256 of canonical existing typed selection payload bytes",
+            "businessDeltas": "ZERO",
+            "stockOrSaveOrSendAuthority": false
+          },
+          "layer": "bounded actual source adapter; Master/RPC/native separately UNBOUND",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "WAREHOUSE-MISSING",
+          "setupOrAction": "Execution warehouse absent; no alternate warehouse or stock record is invented.",
+          "expected": {
+            "outcome": "complete advisory pricing only",
+            "priceProfile": "FQP-ORIGINAL-FQ",
+            "requestDigest": "SHA-256 of canonical existing typed selection payload bytes",
+            "businessDeltas": "ZERO",
+            "stockOrSaveOrSendAuthority": false
+          },
+          "layer": "bounded actual source adapter; Master/RPC/native separately UNBOUND",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "WAREHOUSE-INACTIVE",
+          "setupOrAction": "Execution warehouse inactive; authentic pricing source healthy.",
+          "expected": {
+            "outcome": "complete advisory pricing only",
+            "priceProfile": "FQP-ORIGINAL-FQ",
+            "requestDigest": "SHA-256 of canonical existing typed selection payload bytes",
+            "businessDeltas": "ZERO",
+            "stockOrSaveOrSendAuthority": false
+          },
+          "layer": "bounded actual source adapter; Master/RPC/native separately UNBOUND",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "STATION-MISSING",
+          "setupOrAction": "Execution station absent; authentic pricing source healthy.",
+          "expected": {
+            "outcome": "complete advisory pricing only",
+            "priceProfile": "FQP-ORIGINAL-FQ",
+            "requestDigest": "SHA-256 of canonical existing typed selection payload bytes",
+            "businessDeltas": "ZERO",
+            "stockOrSaveOrSendAuthority": false
+          },
+          "layer": "bounded actual source adapter; Master/RPC/native separately UNBOUND",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "STATION-INACTIVE",
+          "setupOrAction": "Execution station inactive; authentic pricing source healthy.",
+          "expected": {
+            "outcome": "complete advisory pricing only",
+            "priceProfile": "FQP-ORIGINAL-FQ",
+            "requestDigest": "SHA-256 of canonical existing typed selection payload bytes",
+            "businessDeltas": "ZERO",
+            "stockOrSaveOrSendAuthority": false
+          },
+          "layer": "bounded actual source adapter; Master/RPC/native separately UNBOUND",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "PAPER",
+          "setupOrAction": "Declared paper-only kitchen execution; no digital task/Send support inferred.",
+          "expected": {
+            "outcome": "complete advisory pricing only",
+            "priceProfile": "FQP-ORIGINAL-FQ",
+            "requestDigest": "SHA-256 of canonical existing typed selection payload bytes",
+            "businessDeltas": "ZERO",
+            "stockOrSaveOrSendAuthority": false
+          },
+          "layer": "bounded actual source adapter; Master/RPC/native separately UNBOUND",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "PAPER-OUT",
+          "setupOrAction": "Declared paper execution unavailable due to printer/paper; advisory query does not print.",
+          "expected": {
+            "outcome": "complete advisory pricing only",
+            "priceProfile": "FQP-ORIGINAL-FQ",
+            "requestDigest": "SHA-256 of canonical existing typed selection payload bytes",
+            "businessDeltas": "ZERO",
+            "stockOrSaveOrSendAuthority": false
+          },
+          "layer": "bounded actual source adapter; Master/RPC/native separately UNBOUND",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "KITCHEN-UNAVAILABLE",
+          "setupOrAction": "Kitchen execution service unavailable while authoritative pricing/catalog read is healthy.",
+          "expected": {
+            "outcome": "complete advisory pricing only",
+            "priceProfile": "FQP-ORIGINAL-FQ",
+            "requestDigest": "SHA-256 of canonical existing typed selection payload bytes",
+            "businessDeltas": "ZERO",
+            "stockOrSaveOrSendAuthority": false
+          },
+          "layer": "bounded actual source adapter; Master/RPC/native separately UNBOUND",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "id": "FAR-V1-03",
+      "name": "Authentic selection failures stay mandatory",
+      "variants": [
+        {
+          "id": "RECIPE-MISSING",
+          "setupOrAction": "Required actual recipe absent; an equal-label lookalike remains.",
+          "expected": {
+            "outcome": "explicit safe unavailable/refusal",
+            "cause": "authentic recipe unavailable",
+            "partialPriceOrFabricatedZeroSuccess": false,
+            "substitution": false,
+            "businessDeltas": "ZERO"
+          },
+          "layer": "bounded source adapter",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "SKU-MISMATCH",
+          "setupOrAction": "Recipe output SKU differs from the selected exact SKU/choice.",
+          "expected": {
+            "outcome": "explicit safe unavailable/refusal",
+            "cause": "recipe/SKU incompatible",
+            "partialPriceOrFabricatedZeroSuccess": false,
+            "substitution": false,
+            "businessDeltas": "ZERO"
+          },
+          "layer": "bounded source adapter",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "CHOICE-INCOMPATIBLE",
+          "setupOrAction": "Selected actual choice belongs to a different recipe/group.",
+          "expected": {
+            "outcome": "explicit safe unavailable/refusal",
+            "cause": "choice compatibility invalid",
+            "partialPriceOrFabricatedZeroSuccess": false,
+            "substitution": false,
+            "businessDeltas": "ZERO"
+          },
+          "layer": "bounded source adapter",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "MODIFIER-INCOMPATIBLE",
+          "setupOrAction": "Original cheese modifier exists but is incompatible with the exact selected recipe/choice.",
+          "expected": {
+            "outcome": "explicit safe unavailable/refusal",
+            "cause": "modifier compatibility invalid; cannot silently drop cheese",
+            "partialPriceOrFabricatedZeroSuccess": false,
+            "substitution": false,
+            "businessDeltas": "ZERO"
+          },
+          "layer": "bounded source adapter",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "INVALID-QUANTITY",
+          "setupOrAction": "Literal quantity 0 and, independently, -1.",
+          "expected": {
+            "outcome": "explicit safe unavailable/refusal",
+            "cause": "positive quantity required",
+            "partialPriceOrFabricatedZeroSuccess": false,
+            "substitution": false,
+            "businessDeltas": "ZERO"
+          },
+          "layer": "public constructor/common boundary",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "id": "FAR-V1-04",
+      "name": "Exact commercial-line, activated price, tier, tax and channel companions",
+      "variants": [
+        {
+          "id": "GROUPED-TWO",
+          "setupOrAction": "Two configured portion IDs of quantity 1 share original commercial line ID anchored by the first portion; identical item/seat notes.",
+          "expected": {
+            "outcome": "complete advisory pricing only",
+            "priceProfile": "FQP-ORIGINAL-FQ",
+            "requestDigest": "SHA-256 of canonical existing typed selection payload bytes",
+            "businessDeltas": "ZERO",
+            "stockOrSaveOrSendAuthority": false
+          },
+          "layer": "source price slice",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "CURRENT-COMPATIBLE",
+          "setupOrAction": "Locally activated compatible base revision 6 and recipe revision 2; original identities/options; no route.",
+          "expected": {
+            "outcome": "complete advisory pricing only",
+            "priceProfile": "FQP-CURRENT-FQ",
+            "requestDigest": "SHA-256 of canonical existing typed selection payload bytes",
+            "businessDeltas": "ZERO",
+            "stockOrSaveOrSendAuthority": false
+          },
+          "layer": "source price slice",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "BRANCH-CURRENT",
+          "setupOrAction": "Declared branch base 12000 based on active company context revision 5, cheese 1000; no route.",
+          "expected": {
+            "outcome": "complete advisory pricing only",
+            "priceProfile": "FAR-BRANCH-120",
+            "requestDigest": "SHA-256 of canonical existing typed selection payload bytes",
+            "businessDeltas": "ZERO",
+            "stockOrSaveOrSendAuthority": false
+          },
+          "layer": "source price slice",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "BRANCH-STALE",
+          "setupOrAction": "Old branch base 12000 references company context revision 5; compatible company base 13000 revision 6 is activated; no route.",
+          "expected": {
+            "outcome": "complete advisory pricing only",
+            "priceProfile": "FQP-CURRENT-FQ",
+            "requestDigest": "SHA-256 of canonical existing typed selection payload bytes",
+            "businessDeltas": "ZERO",
+            "stockOrSaveOrSendAuthority": false
+          },
+          "layer": "source price slice",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "TIER-TWO",
+          "setupOrAction": "TIER-MIN2 quantity 2 within one homogeneous commercial line; line count 1; minimum 2 and priority 10; no route.",
+          "expected": {
+            "outcome": "complete advisory pricing only",
+            "priceProfile": "TIER-MIN2-Q2",
+            "requestDigest": "SHA-256 of canonical existing typed selection payload bytes",
+            "businessDeltas": "ZERO",
+            "stockOrSaveOrSendAuthority": false
+          },
+          "layer": "source price slice",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "INCLUSIVE-14",
+          "setupOrAction": "Existing declared illustrative inclusive profile; quantity 2; no route.",
+          "expected": {
+            "outcome": "complete advisory pricing only",
+            "priceProfile": "INCLUSIVE-14",
+            "requestDigest": "SHA-256 of canonical existing typed selection payload bytes",
+            "businessDeltas": "ZERO",
+            "stockOrSaveOrSendAuthority": false
+          },
+          "layer": "source price slice; declared profile binding required",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "EXCLUSIVE-14",
+          "setupOrAction": "Existing declared illustrative exclusive profile; quantity 2; no route.",
+          "expected": {
+            "outcome": "complete advisory pricing only",
+            "priceProfile": "EXCLUSIVE-14",
+            "requestDigest": "SHA-256 of canonical existing typed selection payload bytes",
+            "businessDeltas": "ZERO",
+            "stockOrSaveOrSendAuthority": false
+          },
+          "layer": "source price slice; declared profile binding required",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "LINE-TAX-HALF-UP",
+          "setupOrAction": "Existing declared whole-homogeneous-line tax half-up profile; quantity 2; no route.",
+          "expected": {
+            "outcome": "complete advisory pricing only",
+            "priceProfile": "LINE-TAX-HALF-UP",
+            "requestDigest": "SHA-256 of canonical existing typed selection payload bytes",
+            "businessDeltas": "ZERO",
+            "stockOrSaveOrSendAuthority": false
+          },
+          "layer": "source price slice; profile remains UNBOUND until genuine binding",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "TAKEAWAY",
+          "setupOrAction": "Separate declared supported TAKEAWAY price base 13000 plus cheese 1000, zero charges; kitchen unavailable.",
+          "expected": {
+            "outcome": "complete advisory pricing only",
+            "priceProfile": "FAR-CHANNEL-TAKEAWAY",
+            "requestDigest": "SHA-256 of canonical existing typed selection payload bytes",
+            "businessDeltas": "ZERO",
+            "stockOrSaveOrSendAuthority": false
+          },
+          "layer": "source price slice; channel fixture binding required",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "CREATE-DELIVERY",
+          "setupOrAction": "Attempt existing FOOD Create constructor with DELIVERY service.",
+          "expected": {
+            "outcome": "explicit safe unavailable/refusal",
+            "cause": "Create DELIVERY is expressly excluded by existing public contract; separate delivery-draft path unchanged",
+            "partialPriceOrFabricatedZeroSuccess": false,
+            "substitution": false,
+            "businessDeltas": "ZERO"
+          },
+          "layer": "public/common constructor",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "id": "FAR-V1-05",
+      "name": "Prepared pricing capture is immutable and advisory-only",
+      "variants": [
+        {
+          "id": "CAPTURE-THEN-ACTIVATE",
+          "setupOrAction": "Prepare original authentic no-route selection; then establish compatible current source revision 6 before quoting the held prepared preview.",
+          "expected": "Prepared scope remains original BranchScope; quote using supplied snapshotId/time retains captured original 11000/22000/22000 and original inclusion/source facts. A separate fresh preparation gives 14000/28000/28000. Public prepared preview exposes scope/pricing only, no routable recipe snapshot or saved-work authority.",
+          "layer": "bounded actual prepared source adapter",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "id": "FAR-V1-06",
+      "name": "Current protected authority, stale context and cancellation",
+      "variants": [
+        {
+          "id": "WRONG-OWNER-SCOPE",
+          "setupOrAction": "Use A exact Add/order/source IDs from ordinary B or wrong branch/company context; direct query, not UI-only.",
+          "expected": {
+            "outcome": "explicit safe unavailable/refusal",
+            "cause": "current owner/scope denial; no protected price/source/order/notes disclosure",
+            "partialPriceOrFabricatedZeroSuccess": false,
+            "substitution": false,
+            "businessDeltas": "ZERO"
+          },
+          "layer": "required actual protected Master/RPC integration: UNBOUND",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "CURRENT-DENIAL",
+          "setupOrAction": "Locally activate session/device/account or protected preview permission denial; deliver a held earlier authorized response last.",
+          "expected": {
+            "outcome": "explicit safe unavailable/refusal",
+            "cause": "current denial enforced; old cache/reply cannot restore authority or disclose to successor context",
+            "partialPriceOrFabricatedZeroSuccess": false,
+            "substitution": false,
+            "businessDeltas": "ZERO"
+          },
+          "layer": "required actual protected Master/RPC/cache integration: UNBOUND",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "STALE-REVISION",
+          "setupOrAction": "After independently establishing order revision 8 or catalog revision 6, submit old expected revision 7/5.",
+          "expected": {
+            "outcome": "explicit safe unavailable/refusal",
+            "cause": "current revision conflict/unavailable, no silent rebase, coherent source cut",
+            "partialPriceOrFabricatedZeroSuccess": false,
+            "substitution": false,
+            "businessDeltas": "ZERO"
+          },
+          "layer": "required actual protected Master/persistence integration: UNBOUND",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "CANCELED-OR-SWITCHED",
+          "setupOrAction": "At a real response barrier cancel/leave A editor or switch to B; deliver former reply afterward.",
+          "expected": "No reactivation, autosave/send/payment, A-private data migration or fresh price/confirmation claim. Fresh eligible reopening requires a new protected read. ZERO business deltas.",
+          "layer": "required actual cancellation/app/RPC integration: UNBOUND",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "STORAGE-FAILURE",
+          "setupOrAction": "Actual outer durable source read fails or transport returns truncated payload.",
+          "expected": "No ReadReply.Data/provisional partial pricing is published before the complete outer read returns normally. Explicit safe failure, no fabricated complete empty/zero success. ZERO business deltas.",
+          "layer": "required real storage/transport failure integration: UNBOUND",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "id": "FAR-V1-07",
+      "name": "Zero persisted effects, protected saved price and unchanged saved-work guards",
+      "variants": [
+        {
+          "id": "DURABLE-ZERO",
+          "setupOrAction": "For each advisory/refused/canceled action establish actual independent durable before/after cuts; do not submit a valid Create/Add/Send.",
+          "expected": "All requiredBusinessDeltas are 0; persisted empty-order payable 0; original quantity/value/history exact. Read/security metadata is separate. No Send support/stock guarantee is minted.",
+          "layer": "required real production persistence/Master integration: UNBOUND",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "PROTECTED-QUOTE",
+          "setupOrAction": "Separately seed protected original payable 22000; preview compatible current source 28000 in independent empty editor without route.",
+          "expected": "Protected saved payable stays 22000, original IDs/notes/recipe/actor/history exact; no saved quote/recipe rewrite, stock/payment/task/result.",
+          "layer": "required actual protected original production persistence integration: UNBOUND",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "SAVED-GUARDS",
+          "setupOrAction": "Bind actual existing saved Add routing/source and Send support prerequisites; advisory preparation succeeds without route.",
+          "expected": "Advisory prepared price/digest cannot satisfy missing saved routing/source/stock/authority prerequisites. Applicable Send support remains required; existing saved APIs unchanged. No route-less Create/Add completion claim. Missing genuine saved-contract binding is UNBOUND, never PASS.",
+          "layer": "saved source prerequisite slice only if genuinely bound; whole saved Master path UNBOUND",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    }
+  ],
+  "unitSlices": [
+    {
+      "id": "FAR-U01",
+      "name": "Public typed selection codec/read/reference SHA-256",
+      "caseIds": [
+        "FAR-V1-01"
+      ],
+      "outcomeBoundary": "Existing typed bytes/key/normalization/bounds only; real Available/ReadContext result still UNBOUND.",
+      "executionStatus": "NOT_RUN"
+    },
+    {
+      "id": "FAR-U02",
+      "name": "Genuine bounded advisory source route/authenticity",
+      "caseIds": [
+        "FAR-V1-02",
+        "FAR-V1-03"
+      ],
+      "outcomeBoundary": "Actual production source adapter with bounded synthetic authentic records; no durable auth/RPC acceptance.",
+      "executionStatus": "NOT_RUN"
+    },
+    {
+      "id": "FAR-U03",
+      "name": "Exact source price companions",
+      "caseIds": [
+        "FAR-V1-04"
+      ],
+      "outcomeBoundary": "Frozen literal money/one-line/tier/tax/channel values only; missing declared profile/source is UNBOUND.",
+      "executionStatus": "NOT_RUN"
+    },
+    {
+      "id": "FAR-U04",
+      "name": "Prepared capture immutability",
+      "caseIds": [
+        "FAR-V1-05"
+      ],
+      "outcomeBoundary": "Actual public prepared source capture/quote; no saved route snapshot or Master acceptance.",
+      "executionStatus": "NOT_RUN"
+    }
+  ],
+  "bindingGaps": [
+    {
+      "id": "FAR-B01",
+      "status": "UNBOUND",
+      "needs": "Genuine activated synthetic production catalog/recipe/output SKU/choice/modifier and route/warehouse/station/paper/execution source fixtures. Public codec is bound by public-contract.md; source existence/compatibility is not.",
+      "blocks": "Actual source-adapter assertions if unavailable; all Master source acceptance."
+    },
+    {
+      "id": "FAR-B02",
+      "status": "UNBOUND",
+      "needs": "Actual protected Master query registry/dispatch/auth/current owner/revision/session/device/permission; actual durable production storage and independent fresh cuts.",
+      "blocks": "L2/L3 current authority, durable zero-effect and protected-original acceptance."
+    },
+    {
+      "id": "FAR-B03",
+      "status": "UNBOUND",
+      "needs": "Real admitted LAN and protected same-device paths, genuine outer read publication, saved barriers for storage/fault/cancellation/account/lifecycle.",
+      "blocks": "Required RPC/failure/app/native assertions; fabricated Data/Available replies cannot qualify."
+    },
+    {
+      "id": "FAR-B04",
+      "status": "UNBOUND",
+      "needs": "Genuine declared tier/branch/channel/illustrative tax/rounding profiles and actual current saved Add/Send prerequisites.",
+      "blocks": "Dependent source numeric/saved-guard assertions; no arbitrary fiscal or route-less save completion."
+    }
+  ],
+  "requiredIntegration": {
+    "executionStatus": "NOT_RUN",
+    "bindingStatus": "UNBOUND",
+    "persistence": "Actual production Master/runtime and each production SQLite driver, independent fresh before/after cut; in-memory/mocked outcomes insufficient.",
+    "paths": [
+      "actual protected same-device query",
+      "actual admitted LAN query"
+    ],
+    "queryResult": "Genuine server query returns actual completed ReadReply.Data and public result codec; no caller-created success factories.",
+    "platformRoles": [
+      "Windows client/master",
+      "macOS client/master",
+      "Android client/master",
+      "physical iPhone client/master",
+      "physical iPad client/master"
+    ],
+    "networkProfiles": [
+      "N1",
+      "N2",
+      "N3/N4 for real response ordering/truncation/cancellation",
+      "N5 for actual storage/lifecycle failure",
+      "N7 for actual activated denial/catalog change",
+      "N8 for declared paper unavailability"
+    ],
+    "appInputs": [
+      "Arabic RTL touch/keyboard",
+      "English LTR touch/keyboard"
+    ],
+    "notExecutedRoleOrDriver": "NOT_RUN / UNVERIFIED",
+    "central": "DEFERRED / NOT_RUN",
+    "unitPassIsWholeAcceptance": false
+  },
+  "retainedDependencies": {
+    "FQP-V1-01": "original exact input/prices/notes and refresh/renewal remain frozen",
+    "FQP-V1-02": "actual compatible activation, pending intent and late-source reply remain frozen",
+    "FQP-V1-03": "homogeneous-line tier and no cross-line inference remain frozen",
+    "FQP-V1-04": "declared illustrative tax profiles and conditional half-up remain frozen",
+    "FQP-V1-05/06": "full permission/source/quantity scope and precision/overflow failures remain frozen",
+    "FQP-V1-07/08": "full duplicate/stale/cancellation/lifecycle/original-price preservation remain frozen",
+    "retainedExecutionStatus": "NOT_RUN; this additive design neither weakens nor replaces old whole acceptance"
+  },
+  "executionRecordTemplate": {
+    "caseId": null,
+    "variantId": null,
+    "layer": null,
+    "testedRevision": null,
+    "genuineFixtureBinding": null,
+    "queryPath": null,
+    "platformRoleAndDriver": null,
+    "observedResult": null,
+    "evidenceReference": null,
+    "status": "NOT_RUN",
+    "requiredUnboundAssertionPreventsPass": true,
+    "artifactConsistencyIsApplicationExecution": false
+  },
+  "coverageClaim": "Focused advisory-route/codecs/source capture only; no whole original scenario/gate, full FOOD save/send, 141-scenario inventory, platform or owner acceptance completed."
+}

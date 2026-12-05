@@ -1,0 +1,31 @@
+{
+  "source_revision": "25377d34b0997973280694bc5e51389907d35456",
+  "base_revision": "d83290e05b89178edffef87f903d699277cccc92",
+  "implementation_commits": [
+    "25734d888c102de586c2028b8989f5d9cbaf23c3",
+    "e9010f5eb988fba89f8a2c2f80768704cf5ef640",
+    "25377d34b0997973280694bc5e51389907d35456"
+  ],
+  "files": [
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalEmployeeCreationFrame.kt",
+      "sha256": "f8872b129774b733c46724d7cbf10a998aaaf6c8d600193595c5acd7184c9398",
+      "git_blob": "723e9641cbdd188542a8ea271938aa86b565fd43"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalSecurityStore.kt",
+      "sha256": "96cc33513db15efebe6ae66f631c3f856f27d8e4293200362218a9c8218f538e",
+      "git_blob": "60688fa0f93518bbe194cb1d18c304a3c49abb91"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomRuntimeHistoryFrame.kt",
+      "sha256": "e8f7636fcf85a107a8d2820745971c5b7f9743288084a08e44c5d6354a6987c7",
+      "git_blob": "e93b7d02011ebbd1c7079220cfbfaabe9fa11513"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeDelegatedEmployeeCreationEvidence.kt",
+      "sha256": "c8b1eac39a8b39108c0b90c3a3beff0cc6f8bce373bb8e6e7700d8e0b92b0847",
+      "git_blob": "b09b7e9e993e01bb9c2332e67b8ea188ce45d3bf"
+    }
+  ]
+}

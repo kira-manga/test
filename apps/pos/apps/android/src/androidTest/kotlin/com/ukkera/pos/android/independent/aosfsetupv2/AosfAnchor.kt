@@ -167,7 +167,7 @@ internal data class AosfAnchor(
                 coordinates.scope.companyId.value == branch.companyId.value &&
                 coordinates.scope.branchId.value == branch.branchId.value &&
                 coordinates.installationId.value == branch.installationId.value &&
-                coordinates.assignmentId.value == branch.allocationId.value &&
+                coordinates.allocationId.value == branch.allocationId.value &&
                 coordinates.deviceId.value == branch.deviceId.value &&
                 coordinates.firstActorId.value == branch.firstActorId.value)
             check(definition.definition.firstAccount.actorId.value == coordinates.firstActorId.value)

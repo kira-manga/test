@@ -1,0 +1,119 @@
+{
+  "scope": "Source-reviewed station-only route correction and independently frozen public hint/input slices; no full Kitchen workflow acceptance.",
+  "sourceBase": "0bad9aac797a64b504b3761a3f9a782343496cd8",
+  "testedApplicationInputSetSha256": "2a351f02990dde733d344a0d52687ab792f109d69a430eca8a190792c007b3fd",
+  "testedFiles": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+      "sha256": "6bd11d008ae600521b836a66f90a0e6b273fa8c048d9f8e378ffb0fb334b90f2"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalFoodWorkflowIntent.kt",
+      "sha256": "582c209bf461f219d0b518e37955f9d30836dd69e7666877f6b4bf356fae8177"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenhints/FrozenKitchenHintCoordinates.kt",
+      "sha256": "7df961e7e54beb552eff346ff85d9026625ed920836235295f3322495c8ec349"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenhints/FrozenKitchenHintDocuments.kt",
+      "sha256": "5702078d7387ad19234b2591b3d9360bebb4a55724d051bef9e7b3d8996ef74a"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenhints/FrozenKitchenHintInputs.kt",
+      "sha256": "f2e5d60eb71385780475385e64b175c32d8263a396eaf6e76393b84ecb7bd2f8"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenhints/KitchenHintUnitScaffolding.kt",
+      "sha256": "e9ca598e678816ade01ebe30a60274fcb3d3cf605b97c76ccde2467866ca31b5"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenhints/KitchenStationHintFrozenSlicesTest.kt",
+      "sha256": "c289a5b0a4c7b2f5002d7f71797c0d10cb130a89e4e4b9a28cd411fd65aab70b"
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockRelationalReads.kt",
+      "sha256": "e32d8ba82393f4efd3e45c214784e209555debcb1bfdf405feb6f2cc9a2c3715"
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockRelationalServices.kt",
+      "sha256": "df4806195e6dd6a74ba908c418352d354175b1ea6b2df80ede4fc236531811e5"
+    }
+  ],
+  "sourceUnchangedDuringExecution": true,
+  "frozenExpectationsUnchanged": true,
+  "sourceReview": {
+    "stationHint": "ACCEPT_SOURCE_ONLY",
+    "stationRouting": "ACCEPT_SOURCE_ONLY",
+    "harness": "ACCEPT_FOR_BOUNDED_EXECUTION"
+  },
+  "testLayer": "Controlled unit/advisory and original-operation recovery regressions on JVM; not production database/RPC integration.",
+  "suites": [
+    {
+      "task": ":ui:app:jvmTest",
+      "class": "com.ukkera.pos.app.FulfillmentHandoverRecoveryFrozenV2Test",
+      "methods": [
+        "fulHpr010_accessDeniedUnknown_boundedConsumerAndCheckpoints[jvm]",
+        "fulHpr010_originalApplied_boundedConsumerAndCheckpoints[jvm]",
+        "fulHpr010_originalRejected_boundedConsumerAndCheckpoints[jvm]"
+      ],
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "task": ":adapters:app-gateway:jvmTest",
+      "class": "com.ukkera.pos.app.gateway.independent.kitchenhints.KitchenStationHintFrozenSlicesTest",
+      "methods": [
+        "currentDirectoryHints_matchFrozenCatalogExpectations[jvm]",
+        "currentStationHintsAndAllow_matchFrozenPermissionRows[jvm]",
+        "eligibleTaskFormHints_matchFrozenPermissionRows[jvm]",
+        "permissionGrantConstructors_matchFrozenInputShapes[jvm]",
+        "priorStateTaskFormHints_matchFrozenStateRows[jvm]",
+        "separateValidDirectoryBaseline_followsFrozenRejectedCandidates[jvm]"
+      ],
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "task": ":adapters:app-gateway:jvmTest",
+      "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenPolicySlicesTest",
+      "methods": [
+        "lsp001A01A03V01_newerUnchangedPolicyKeepsClientAndStartsNoWork[jvm]",
+        "lsp002A01A02V01_explicitCurrentReadAdoptsPolicyWithoutHint[jvm]",
+        "lsp002A01A02_narrowedPolicyKeepsEmployeeAndQuantityInitiation[jvm]",
+        "lsp005V02A01_retiredQuantityRegistrationZeroWorkAndCurrentRefusal[jvm]"
+      ],
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "totalMethods": 13,
+  "compilation": [
+    {
+      "task": ":adapters:inventory-store:compileKotlinJvm",
+      "result": "PASS"
+    },
+    {
+      "task": ":adapters:inventory-store:compileAndroidMain",
+      "result": "PASS"
+    },
+    {
+      "task": ":adapters:app-gateway:compileKotlinJvm",
+      "result": "PASS"
+    },
+    {
+      "task": ":adapters:app-gateway:compileAndroidMain",
+      "result": "PASS"
+    }
+  ],
+  "productionMasterDatabaseRpc": "NOT_RUN",
+  "installedDevicesAndAppleRuntime": "NOT_RUN",
+  "ownerAcceptance": "NOT_RUN",
+  "centralImplementationAndVerification": "HELD"
+}

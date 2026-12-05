@@ -1,0 +1,11 @@
+{
+  "result": "SIGNED_STOCK_ORIGINAL_CALL_PAIR_NOT_EXECUTED",
+  "source_revision": "51ae7d7c1cb67b42c18e36f58c84bec5d8cdfa41",
+  "working_tree_dirty": false,
+  "apk": "ukkera-pos-runtime-tests.apk",
+  "apk_bytes": 5406403,
+  "apk_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "build_command": ":apps:android-runtime-tests:assembleLocalTesting",
+  "limits": "Ordinary stock-row original reads now own the same existing private one-call completed-producer scope when no enclosing projection owns it. Only a normally closed whole graph contributes immutable identities to its direct-source pass; fresh roots retain full cumulative ancestry/cycle/resource verification. Actual original lookups, full identity/journalHash/normalized/result comparisons, literal selected writes, current rows/claims/ranges and all authority remain. Existing 128-original/8-MiB optimization limits fall back to complete proof. Existing enclosing scopes are preserved. The new scope clears in finally before returning or throwing. No stored format, custody, executor/assertion or original unsplit shared30000-ms native-budget change. No performance result, exit cause or financial fix inferred; every prior unresolved original remains held. Implementer review is not independent qualification. Packaging is not native qualification, independent review or owner acceptance."
+}

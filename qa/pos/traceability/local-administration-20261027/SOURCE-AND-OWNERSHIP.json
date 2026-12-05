@@ -1,0 +1,139 @@
+{
+  "schema": "new-source-non-inheriting-traceability/v1",
+  "utc": "2026-10-27T04:54:10.420407+00:00",
+  "metadata_author": "/root",
+  "base_git_commit": "0d14f9a74bb7c97865471a12c85b167c288417b0",
+  "source_fingerprint_sha256": "dba1d4e3315ca9983b3ec1a89d9c53c03f35200aad91a132d7e8bcacb81945ef",
+  "source_input_count": 757,
+  "new_component_implementer_and_integrator": "/root",
+  "new_components": [
+    "Dedicated entry-owned People/Devices management controller and Arabic/English UI",
+    "Protected bounded directory and exact-target account/device views over existing Room security store",
+    "Original-request disable account, revoke session, reset credential and device revoke",
+    "Same-ID immutable no-effect cancellation and explicit terminal client ACK recovery",
+    "Encrypted client-journal inner format2 and backward readers preserving existing format1 bytes",
+    "Signed runtime history actual administration purpose/operator/request/digest attribution"
+  ],
+  "existing_frozen_case_links": [
+    "QA-AUTH-E003",
+    "QA-AUTH-I012",
+    "QA-AUTH-I013",
+    "QA-AUTH-I014",
+    "QA-AUTH-I023",
+    "QA-AUTH-I044",
+    "QA-AUTH-I045"
+  ],
+  "case_links_are_complete_coverage": false,
+  "case_link_limits": "I044 frozen fixture is order/report rows, not administration directory. Links are requirements anchors, not independently designed coverage for the new components.",
+  "frozen_suite": "qa/pos/freezes/auth-v1",
+  "independent_designer_for_existing_auth_cases": "/root/qa_auth",
+  "new_test_cases_or_expected_values_authored": false,
+  "modified_test_inputs_assertions_or_expected_values": false,
+  "new_independent_test_design": "NONE; focused cancellation/journal/history/UI/recovery coverage remains missing under solo instructions; source-aware implementer authored no cases or expectations",
+  "independent_acceptance_executor": "NO_CURRENT_SOURCE_ACCEPTANCE_EXECUTION",
+  "existing_regression_executor": "/root",
+  "evidence": [
+    {
+      "repository_relative_local_packet": "apps/pos/.workspace/evidence/local-compile/20261027T044310.540300Z-e8176f2614b64ea780e923c7354e7a67",
+      "verification_sha256": "8dd9d01ee4769332ca1262841939019b55ec25c67f72adb46cabb46f42b380aa",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "application_acceptance": false,
+      "phases": [
+        {
+          "label": "essential-local-compile",
+          "status": "PASS",
+          "duration_seconds": 243.142
+        }
+      ],
+      "regressions": {}
+    },
+    {
+      "repository_relative_local_packet": "apps/pos/.workspace/evidence/local-only/20261027T044904.410546Z",
+      "verification_sha256": "5d9f8c0e2f4ca29cfb2f5a415f116520b9f6e021706e4f8a51f6f260fef2de17",
+      "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+      "application_acceptance": false,
+      "phases": [
+        {
+          "label": "host-regressions",
+          "status": "PASS",
+          "duration_seconds": 48.074
+        }
+      ],
+      "regressions": {
+        "ui/app/jvmTest": {
+          "tests": 45,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    },
+    {
+      "repository_relative_local_packet": "apps/pos/.workspace/evidence/local-only/20261027T045005.872221Z",
+      "verification_sha256": "44bad394a4f3016b373307bbbad407a69ba4007a449e4d90db0ddc6d15422089",
+      "status": "FAIL",
+      "application_acceptance": false,
+      "phases": [
+        {
+          "label": "host-regressions",
+          "status": "FAIL",
+          "duration_seconds": 51.489
+        }
+      ],
+      "regressions": {},
+      "failed_phase_diagnostic_counts": {
+        "tests": 139,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0
+      },
+      "failed_phase_diagnostics": [
+        {
+          "class": "com.ukkera.pos.security.ProtectedLocalStorageTest",
+          "method": "typedKeysDeriveTheirTableRecordIdAndCompleteThrottleDimension[jvm]",
+          "message": "java.lang.AssertionError: expected:<[ACCOUNT, EFFECTIVE_POLICY, ADMISSION, THROTTLE, SESSION_ISSUANCE, AUTH_CONFIGURATION, REFRESH_ISSUANCE, AUTH_EVENT, SESSION_ARCHIVE, ACTION_APPROVAL]> but was:<[ACCOUNT, EFFECTIVE_POLICY, ADMISSION, THROTTLE, SESSION_ISSUANCE]>",
+          "preserved_diagnostic": "apps/pos/.workspace/evidence/local-only/20261027T045005.872221Z/diagnostics/junit/core/security/jvmTest/TEST-com.ukkera.pos.security.ProtectedLocalStorageTest.xml",
+          "sha256": "179c985794421041e318fd00e18ea53a407c01e8710adede9e8c4bde2fcb9b29"
+        },
+        {
+          "class": "com.ukkera.pos.security.ProtectedLocalStorageTest",
+          "method": "tableProfilesAreClosedVersionedAndIndependentOfTheCommandBudget[jvm]",
+          "message": "java.lang.AssertionError: expected:<[account, effective_policy, admission, throttle, local_session_issuance]> but was:<[account, effective_policy, admission, throttle, local_session_issuance, local_auth_configuration, local_refresh_issuance, local_auth_event, local_session_archive, local_action_approval]>",
+          "preserved_diagnostic": "apps/pos/.workspace/evidence/local-only/20261027T045005.872221Z/diagnostics/junit/core/security/jvmTest/TEST-com.ukkera.pos.security.ProtectedLocalStorageTest.xml",
+          "sha256": "179c985794421041e318fd00e18ea53a407c01e8710adede9e8c4bde2fcb9b29"
+        }
+      ]
+    }
+  ],
+  "known_verification_blockers": [
+    "Genuine default operational runtime, protected client-journal acquisition/enrollment and additional-device enrollment missing",
+    "No current native/Room/LAN/physical/device administration acceptance or APK assembly",
+    "Security suite FAIL:139 executed,2 unchanged pre-cleanup table-expectation failures; prior461 database native-startup fixture failures not rerun",
+    "Account reactivation, policy publication, device pairing and full archived administration history remain separate missing workflows",
+    "New auth-event/v2 cancellation and inner client-journal format2 are not readable by old binaries; qualified coordinated rollback/restore unavailable",
+    "Missing independent focused design/review, complete business E2E/integration and all required platform/peripheral qualification"
+  ],
+  "original_requirements": {
+    "features": 105,
+    "scenarios": 141,
+    "gates": 79,
+    "local_or_mixed_not_accepted": 318,
+    "central_only_deferred_not_pass": [
+      "Q-BE-01",
+      "Q-BE-02",
+      "Q-BE-03",
+      "Q-BE-04",
+      "Q-BE-05",
+      "Q-BE-06",
+      "Q-BE-07"
+    ]
+  },
+  "source_status_inheritance": "NONE",
+  "whole_case_implementers": "UNKNOWN where not separately established; component changes do not assign whole-case authorship",
+  "central_implementation_and_verification": "HELD_NOT_RUN",
+  "source_matrices_reused_for_structure_only": [
+    "qa/pos/traceability/current-23e532f-v1/STRUCTURAL-REFERENCES.json",
+    "qa/pos/traceability/current-23e532f-v1/FHD-REQUIREMENT-CASE.csv"
+  ],
+  "requirement_table_sha256": "077db42b66b6281f987a4ebae4c59e6de91bf680fcced707ba5e32a54c292571"
+}

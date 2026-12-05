@@ -1,0 +1,128 @@
+{
+  "freeze_version": "2.0",
+  "frozen_utc": "2026-11-04T05:50:46+00:00",
+  "scope": "Business RPC request ownership, callback custody, retained decoder and completed cleanup; supporting specification only.",
+  "template_count": 15,
+  "expanded_supporting_case_count": 99,
+  "execution_status": "NOT RUN",
+  "tested_revision": "NOT RUN",
+  "inputs": [
+    {
+      "path": "qa/pos/contracts/local-business-rpc-request-cleanup.md",
+      "bytes": 3820,
+      "sha256": "cd4aa65254af4de3d6371a3ba8b4f3e21b65781ad556256ec659af699e5bf43b"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "bytes": 1778,
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_AGENT_TASKS.md",
+      "bytes": 37013,
+      "sha256": "3d8455880262eb0653e87c5e46872336f9ac637b52691c52868e0d30ab9cc57c"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "bytes": 46953,
+      "sha256": "a93c23e7a3c152e7ab16d3a00c5a337aa9af1c7dd5256f893610e7040e9ef6ba"
+    },
+    {
+      "path": "qa/pos/contracts/local-business-rpc-request-carrier.md",
+      "bytes": 949,
+      "sha256": "40af46b5e2f2d0fe9a2754ba9cc161eacb51f7db676b31e53c288cb993b7b2b6"
+    }
+  ],
+  "predecessor": {
+    "freeze_version": "1.0",
+    "execution_status": "NOT RUN",
+    "typed_binding": "UNBINDABLE: unsupported 32-byte fixtures",
+    "preserved_artifacts": [
+      {
+        "path": "qa/pos/designs/business-rpc-request-cleanup/README.md",
+        "bytes": 5591,
+        "sha256": "7507de67b3be38b060b7671ad79155dbb7adc0ba73a676957f75cf940f97e552"
+      },
+      {
+        "path": "qa/pos/designs/business-rpc-request-cleanup/cases.md",
+        "bytes": 16220,
+        "sha256": "acae431435cf236c3863b27a6c908a6f21879255a7fcba1ada2c0b8e1af75900"
+      },
+      {
+        "path": "qa/pos/designs/business-rpc-request-cleanup/fixtures.json",
+        "bytes": 81414,
+        "sha256": "65c1f9d0fb513fdf85ab9d7960e64c8c8a79087486415665ce9a5ebfe4c98570"
+      },
+      {
+        "path": "qa/pos/designs/business-rpc-request-cleanup/results.csv",
+        "bytes": 14457,
+        "sha256": "94f244cab2bfdcdffa6ca1d7ff552970ad812177c54cc90fa1dd8916fa37309b"
+      },
+      {
+        "path": "qa/pos/designs/business-rpc-request-cleanup/source-manifest.json",
+        "bytes": 3373,
+        "sha256": "5ff067f6bd61b0753f817e6c3bd73b10d591118e7bf70b3a70496eb9e53913c7"
+      }
+    ]
+  },
+  "optional_assigned_input": {
+    "path": "qa/pos/requirements/OWNER-MASTER-AUTHORITATIVE-PERMISSIONS.md",
+    "availability_at_design": "absent",
+    "used": false
+  },
+  "frozen_artifacts": [
+    {
+      "path": "qa/pos/designs/business-rpc-request-cleanup-v2/README.md",
+      "bytes": 6493,
+      "sha256": "c4f019d81cb66b1c000816f4a12b3af67f92cae8df076826e4a0e38643d4e2e6"
+    },
+    {
+      "path": "qa/pos/designs/business-rpc-request-cleanup-v2/cases.md",
+      "bytes": 16614,
+      "sha256": "b35d341465b0371f478c5b9e59d1c3ab9a3b7f128c87e9ed2c80fd25e6b1cf05"
+    },
+    {
+      "path": "qa/pos/designs/business-rpc-request-cleanup-v2/fixtures.json",
+      "bytes": 82423,
+      "sha256": "7c60a06e7c6c465512718b479cab18d148c1cad0e73f308aa6d596c1e75078dc"
+    },
+    {
+      "path": "qa/pos/designs/business-rpc-request-cleanup-v2/results.csv",
+      "bytes": 14457,
+      "sha256": "94f244cab2bfdcdffa6ca1d7ff552970ad812177c54cc90fa1dd8916fa37309b"
+    },
+    {
+      "path": "qa/pos/designs/business-rpc-request-cleanup-v2/CORRECTION.md",
+      "bytes": 2210,
+      "sha256": "4178a5f2396fb3a15c1ba1cd0c3c4f87f875865ff7ae0060a61029e64a413108"
+    }
+  ],
+  "correction_rationale": "CORRECTION.md",
+  "correction_rule": "Preserve versions 1.0 and 2.0. Independently version any requirement correction; harness binding may not weaken expectations.",
+  "result_rule": "Structural validation is not application execution. Supporting results do not qualify genuine admitted RPC/native authority/persistence/restart or installed-device/owner groups."
+}

@@ -1,0 +1,21 @@
+{
+  "source_revision": "2b3eecaa3569f38d7638b65e882d391b3c96ae75",
+  "parent_revision": "7f6a5c96fb2c49340760544e4d405636bb712730",
+  "files": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEmployeeCreationOriginalControl.kt",
+      "git_blob": "354eee7fe9ab99833c4b0af55ef8a4b2f23d1582",
+      "sha256": "41a29c867ef21d50d340e04d8dc069c74fe797dfb6ef6519eb164d751c265aa1"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEmployeeCreationOriginalJournal.kt",
+      "git_blob": "174db948260a55a341f9240d3fa5b5de539906a0",
+      "sha256": "f5379d9e25533b74d14beb96eddfba6b6eed7bab498e973e9e87ca77872a21d3"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointAdministrationGateway.kt",
+      "git_blob": "a7edd712535a363a2221be8cb5c5a4b08cf2405c",
+      "sha256": "34f5bbbff422846016b4922961313942d1225374316fa1323a9c64c55218d34a"
+    }
+  ]
+}

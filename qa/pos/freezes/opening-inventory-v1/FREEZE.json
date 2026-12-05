@@ -1,0 +1,43 @@
+{
+  "freeze_format": 1,
+  "frozen_at_utc": "2026-10-28T08:01:18.044802+00:00",
+  "state": "FROZEN_NOT_EXECUTED_PREREQUISITES_OPEN",
+  "version": "opening-inventory-v1",
+  "design": "qa/pos/designs/opening-inventory-v1",
+  "designer": "/root/opening_stock_test_design",
+  "lead_freezer": "/root",
+  "implementers": {
+    "current_opening_stock_ui_and_retained_deadline_crosswalk": "/root/opening_stock_delivery",
+    "existing_stock_cash_purchasing_runtime": "Historical production owners, recorded in prior source/ownership registers; not the designer"
+  },
+  "executor": "NOT_ASSIGNED",
+  "source_at_freeze": "3de4043baf6c44137dd27717c06461ea4c1e4a78",
+  "source_state": "DIRTY_UNEXECUTED_SOURCE; freeze binds independent expectations, not candidate acceptance",
+  "review": "Four reported design hashes, ten permitted input hashes, read isolation and 22 stable IDs checked. No case, fixture, input, assertion or expected outcome changed. Original draft labels are retained byte-for-byte; this separate record freezes them.",
+  "focused_case_count": 22,
+  "central_status": "HELD_NOT_RUN",
+  "execution_policy": "All cases/variants remain NOT_RUN. A separately assigned executor may wire unchanged inputs and assertions to actual production services, persistence and communication; no direct ledger fixture inserts or mocked/native bypass. Unavailable prerequisites/platforms remain explicit blockers; independent version required for requirement corrections.",
+  "open_prerequisites": "README.md B01-B09 and case-specific requirements/holds",
+  "members": [
+    {
+      "name": "README.md",
+      "bytes": 16050,
+      "sha256": "d996841762be01dfed58e61faac4d51db73b6d837030d6cfb494f0a5e4c10ecc"
+    },
+    {
+      "name": "cases.md",
+      "bytes": 47762,
+      "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029"
+    },
+    {
+      "name": "fixtures.json",
+      "bytes": 27752,
+      "sha256": "2b00be3b500abe459562957c401425aa2d493d2ed3ba062c86164d8dd95d64c6"
+    },
+    {
+      "name": "source-manifest.json",
+      "bytes": 8189,
+      "sha256": "a8cf08422a95e7939bcfe197d60f5d5c48a5b54317e4b73be7fbd7f30d05f246"
+    }
+  ]
+}

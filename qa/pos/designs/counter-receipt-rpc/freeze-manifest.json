@@ -1,0 +1,72 @@
+{
+  "design": "counter-receipt-rpc",
+  "version": "v1",
+  "status": "FROZEN",
+  "frozenAtUtc": "2026-11-04T16:48:06Z",
+  "caseIds": [
+    "CRRPC-V1-001",
+    "CRRPC-V1-002",
+    "CRRPC-V1-003",
+    "CRRPC-V1-004",
+    "CRRPC-V1-005",
+    "CRRPC-V1-006",
+    "CRRPC-V1-007",
+    "CRRPC-V1-008",
+    "CRRPC-V1-009",
+    "CRRPC-V1-010",
+    "CRRPC-V1-011",
+    "CRRPC-V1-012",
+    "CRRPC-V1-013",
+    "CRRPC-V1-014",
+    "CRRPC-V1-015",
+    "CRRPC-V1-016",
+    "CRRPC-V1-017",
+    "CRRPC-V1-018",
+    "CRRPC-V1-019",
+    "CRRPC-V1-020",
+    "CRRPC-V1-021",
+    "CRRPC-V1-022",
+    "CRRPC-V1-023",
+    "CRRPC-V1-024",
+    "CRRPC-V1-025",
+    "CRRPC-V1-026",
+    "CRRPC-V1-027",
+    "CRRPC-V1-028",
+    "CRRPC-V1-029",
+    "CRRPC-V1-030",
+    "CRRPC-V1-031",
+    "CRRPC-V1-032"
+  ],
+  "fixtureFormat": "declarative synthetic semantic recipes; not application execution",
+  "executionStatus": "NOT_RUN",
+  "testedRevision": null,
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "af7673dd1423ec830d3b040c62276df09f7ea648722a5065538e4c416c84965e",
+      "bytes": 8393
+    },
+    {
+      "path": "cases.md",
+      "sha256": "c05836362bc8a72bcd916cfc33a467ef2a5f01e15e0f8f4d6c43c28b98187b48",
+      "bytes": 26608
+    },
+    {
+      "path": "fixtures.json",
+      "sha256": "f3d27f45dacb86e65308398e228d9f35f28ec803e0fc80ca7a25f9c232df4abd",
+      "bytes": 24534
+    }
+  ],
+  "preservation": "Retain v1 cases/fixtures/oracles unchanged. Any correction needs a separately versioned independent requirements rationale and retained old outcomes.",
+  "pendingPublicBindings": [
+    "receipt-specific canonical committed machine-code literal",
+    "public request/stored-aggregate byte-accounting representation and reachable contract-valid exact-byte boundary fixtures",
+    "exact refusal-family/code binding for257-original unsupported producer capacity"
+  ],
+  "pendingIntegration": [
+    "genuine native actor/device custody and protected initiating journal",
+    "authentic original paid sale preparation",
+    "actual production Master/persistence/admitted RPC with suitable official dependency behavior",
+    "per-platform and owner campaign execution; central execution remains deferred"
+  ]
+}

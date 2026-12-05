@@ -1,0 +1,5441 @@
+{
+  "schema": "ukkera-pos/e3-002-existing-only-startup/v3/fixtures",
+  "status": "NOT RUN",
+  "layer": "CONTROLLED-SHARED-COORDINATOR/JVM",
+  "scope": "Existing-only automatic reopen of a retained Master and ownership/retirement of handles acquired by that path. Shared coordinator plus launch-record policy. No production/native/owner completion claim.",
+  "supersedes": {
+    "path": "qa/pos/designs/foundation-existing-only-startup-v2",
+    "commit": "bd953295978552c32c52a6c184ce631ae82f0484",
+    "precedence": "v3 is the complete effective specification. v2 remains immutable historical record. For every case/variant/profile/table listed in v3, v3 is authoritative. Invalid v2 expectations are not effective through cross-reference. The 34 launch-record vectors are unchanged."
+  },
+  "contract_basis": {
+    "behavior_contract": "D1-D10 and C0-C9 supplied for E3-002.",
+    "c9": "Owner decision 8 November 2026 / Issue #72 C9: 'Allow reconnection after native validation.'",
+    "v3_corrections": "Presentation, withdrawal, close schedules, repeat requests, waiter cancellation/settlement, nullable setup policy, acquired handoff/drain and public metadata."
+  },
+  "coordinate_order": [
+    "allocation",
+    "organization",
+    "company",
+    "branch",
+    "installation",
+    "assignment",
+    "device",
+    "storage_instance",
+    "storage_key",
+    "pepper_key",
+    "target_signing_key",
+    "first_actor"
+  ],
+  "coordinates": {
+    "canonical": [
+      {
+        "index": 0,
+        "name": "allocation",
+        "uuid": "0a1b2c3d-4e5f-4a60-8b71-000000000001"
+      },
+      {
+        "index": 1,
+        "name": "organization",
+        "uuid": "0a1b2c3d-4e5f-4a60-8b71-000000000002"
+      },
+      {
+        "index": 2,
+        "name": "company",
+        "uuid": "0a1b2c3d-4e5f-4a60-8b71-000000000003"
+      },
+      {
+        "index": 3,
+        "name": "branch",
+        "uuid": "0a1b2c3d-4e5f-4a60-8b71-000000000004"
+      },
+      {
+        "index": 4,
+        "name": "installation",
+        "uuid": "0a1b2c3d-4e5f-4a60-8b71-000000000005"
+      },
+      {
+        "index": 5,
+        "name": "assignment",
+        "uuid": "0a1b2c3d-4e5f-4a60-8b71-000000000006"
+      },
+      {
+        "index": 6,
+        "name": "device",
+        "uuid": "0a1b2c3d-4e5f-4a60-8b71-000000000007"
+      },
+      {
+        "index": 7,
+        "name": "storage_instance",
+        "uuid": "0a1b2c3d-4e5f-4a60-8b71-000000000008"
+      },
+      {
+        "index": 8,
+        "name": "storage_key",
+        "uuid": "0a1b2c3d-4e5f-4a60-8b71-000000000009"
+      },
+      {
+        "index": 9,
+        "name": "pepper_key",
+        "uuid": "0a1b2c3d-4e5f-4a60-8b71-00000000000a"
+      },
+      {
+        "index": 10,
+        "name": "target_signing_key",
+        "uuid": "0a1b2c3d-4e5f-4a60-8b71-00000000000b"
+      },
+      {
+        "index": 11,
+        "name": "first_actor",
+        "uuid": "0a1b2c3d-4e5f-4a60-8b71-00000000000c"
+      }
+    ],
+    "foreign": [
+      {
+        "index": 0,
+        "name": "allocation",
+        "uuid": "f0e1d2c3-4b5a-4c6d-9e7f-000000000001"
+      },
+      {
+        "index": 1,
+        "name": "organization",
+        "uuid": "f0e1d2c3-4b5a-4c6d-9e7f-000000000002"
+      },
+      {
+        "index": 2,
+        "name": "company",
+        "uuid": "f0e1d2c3-4b5a-4c6d-9e7f-000000000003"
+      },
+      {
+        "index": 3,
+        "name": "branch",
+        "uuid": "f0e1d2c3-4b5a-4c6d-9e7f-000000000004"
+      },
+      {
+        "index": 4,
+        "name": "installation",
+        "uuid": "f0e1d2c3-4b5a-4c6d-9e7f-000000000005"
+      },
+      {
+        "index": 5,
+        "name": "assignment",
+        "uuid": "f0e1d2c3-4b5a-4c6d-9e7f-000000000006"
+      },
+      {
+        "index": 6,
+        "name": "device",
+        "uuid": "f0e1d2c3-4b5a-4c6d-9e7f-000000000007"
+      },
+      {
+        "index": 7,
+        "name": "storage_instance",
+        "uuid": "f0e1d2c3-4b5a-4c6d-9e7f-000000000008"
+      },
+      {
+        "index": 8,
+        "name": "storage_key",
+        "uuid": "f0e1d2c3-4b5a-4c6d-9e7f-000000000009"
+      },
+      {
+        "index": 9,
+        "name": "pepper_key",
+        "uuid": "f0e1d2c3-4b5a-4c6d-9e7f-00000000000a"
+      },
+      {
+        "index": 10,
+        "name": "target_signing_key",
+        "uuid": "f0e1d2c3-4b5a-4c6d-9e7f-00000000000b"
+      },
+      {
+        "index": 11,
+        "name": "first_actor",
+        "uuid": "f0e1d2c3-4b5a-4c6d-9e7f-00000000000c"
+      }
+    ]
+  },
+  "uuid_rules": {
+    "canonical_regex": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+    "canonical_count": 12,
+    "distinct_within_record": true,
+    "ordinary_non_nil": true,
+    "version_variant_policy": "Chosen values are ordinary non-nil UUID-shaped values (version nibble 4, variant nibble 8/9). Nil/version/variant policy beyond canonical shape is outside E3-002 v3.",
+    "identity_never_from_clock_or_receipt": "DOMAIN-2.1"
+  },
+  "launch_record": {
+    "encoding": "strict UTF-8",
+    "bom": false,
+    "separator": "LF (0x0A)",
+    "final_lf": true,
+    "max_bytes": 1024,
+    "header": "ukkera.local-master-launch/v1",
+    "stop_literal": "ukkera.local-master-launch/v1\nSTOP\n",
+    "stop_length": 35,
+    "run_length": 478,
+    "run_lines": "header, RUN, twelve 36-character canonical lowercase UUID lines, final LF",
+    "raw_utf8_semantics": "For valid-UTF-8 vectors raw_utf8 is exact text. For the invalid-UTF-8 vector it is a backslashreplace preview only; the builder/hex and sha256 are authoritative.",
+    "builders": {
+      "run": "HEADER + 'RUN\\n' + concat(each coordinate + '\\n'); optional replace_index replaces the canonical coordinate at that zero-based index with the same-index foreign UUID",
+      "stop": "exact UTF-8 literal 'ukkera.local-master-launch/v1\\nSTOP\\n' (35 bytes)",
+      "literal_utf8": "exact UTF-8 text",
+      "literal_hex": "exact bytes from hex",
+      "absent": "storage read returns null",
+      "read_throw": "storage read throws",
+      "prepend_hex": "hex bytes prepended to base bytes",
+      "replace_text": "base bytes with exact UTF-8 find replaced by exact UTF-8 replace; occurrence is all or first and first requires exactly one occurrence",
+      "remove_text": "base bytes with exact UTF-8 find removed; expected_count must match",
+      "truncate_bytes": "base bytes truncated to exact byte length",
+      "append_utf8": "base bytes with exact UTF-8 text appended",
+      "insert_hex_at": "hex bytes inserted at exact zero-based byte index",
+      "replace_byte_at": "base byte at exact zero-based index replaced by one hex byte"
+    },
+    "vectors": [
+      {
+        "id": "REC-RUN-CANONICAL",
+        "kind": "run",
+        "note": "Canonical twelve-coordinate RUN record",
+        "builder": {
+          "kind": "run",
+          "coordinate_source": "canonical"
+        },
+        "classification": "RUN",
+        "invalid_reason": null,
+        "byte_length": 478,
+        "sha256": "eda1a93ac151af803fcd15bca7f53508f5e28682f5f84964d0a985c90e233e28",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\n"
+      },
+      {
+        "id": "REC-RUN-FOREIGN-ALL",
+        "kind": "run",
+        "note": "Well-formed RUN record using all foreign coordinate values",
+        "builder": {
+          "kind": "run",
+          "coordinate_source": "foreign"
+        },
+        "classification": "RUN",
+        "invalid_reason": null,
+        "byte_length": 478,
+        "sha256": "a01e5172fdde30b321c130d485af9d04c1fbf104a15bcde04c78d07fadcdb6ab",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\nf0e1d2c3-4b5a-4c6d-9e7f-000000000001\nf0e1d2c3-4b5a-4c6d-9e7f-000000000002\nf0e1d2c3-4b5a-4c6d-9e7f-000000000003\nf0e1d2c3-4b5a-4c6d-9e7f-000000000004\nf0e1d2c3-4b5a-4c6d-9e7f-000000000005\nf0e1d2c3-4b5a-4c6d-9e7f-000000000006\nf0e1d2c3-4b5a-4c6d-9e7f-000000000007\nf0e1d2c3-4b5a-4c6d-9e7f-000000000008\nf0e1d2c3-4b5a-4c6d-9e7f-000000000009\nf0e1d2c3-4b5a-4c6d-9e7f-00000000000a\nf0e1d2c3-4b5a-4c6d-9e7f-00000000000b\nf0e1d2c3-4b5a-4c6d-9e7f-00000000000c\n"
+      },
+      {
+        "id": "REC-RUN-FOREIGN-01",
+        "kind": "run",
+        "note": "Canonical RUN with coordinate 1 (allocation) replaced by a canonical distinct foreign UUID",
+        "builder": {
+          "kind": "run",
+          "coordinate_source": "canonical",
+          "replace_index": 0,
+          "replacement_source": "foreign"
+        },
+        "classification": "RUN",
+        "invalid_reason": null,
+        "byte_length": 478,
+        "sha256": "34e999ca2bad924e8ba226d6c14f4e1ae3d9507bc23267e01d3025d1a2d7aa6e",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\nf0e1d2c3-4b5a-4c6d-9e7f-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\n"
+      },
+      {
+        "id": "REC-RUN-FOREIGN-02",
+        "kind": "run",
+        "note": "Canonical RUN with coordinate 2 (organization) replaced by a canonical distinct foreign UUID",
+        "builder": {
+          "kind": "run",
+          "coordinate_source": "canonical",
+          "replace_index": 1,
+          "replacement_source": "foreign"
+        },
+        "classification": "RUN",
+        "invalid_reason": null,
+        "byte_length": 478,
+        "sha256": "c508c4ccd779b410e23e5a898684fec063b645c9d81296b41887afdfc624a82c",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\nf0e1d2c3-4b5a-4c6d-9e7f-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\n"
+      },
+      {
+        "id": "REC-RUN-FOREIGN-03",
+        "kind": "run",
+        "note": "Canonical RUN with coordinate 3 (company) replaced by a canonical distinct foreign UUID",
+        "builder": {
+          "kind": "run",
+          "coordinate_source": "canonical",
+          "replace_index": 2,
+          "replacement_source": "foreign"
+        },
+        "classification": "RUN",
+        "invalid_reason": null,
+        "byte_length": 478,
+        "sha256": "e1938192ec0bd503a9bdb530829ab0a7c7f3daffa53d02efb101d996a61eb4f0",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\nf0e1d2c3-4b5a-4c6d-9e7f-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\n"
+      },
+      {
+        "id": "REC-RUN-FOREIGN-04",
+        "kind": "run",
+        "note": "Canonical RUN with coordinate 4 (branch) replaced by a canonical distinct foreign UUID",
+        "builder": {
+          "kind": "run",
+          "coordinate_source": "canonical",
+          "replace_index": 3,
+          "replacement_source": "foreign"
+        },
+        "classification": "RUN",
+        "invalid_reason": null,
+        "byte_length": 478,
+        "sha256": "bf9675f4905de66cbe5e604dcb02ce3bae7582a0da260a6dde1bce4bca105281",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\nf0e1d2c3-4b5a-4c6d-9e7f-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\n"
+      },
+      {
+        "id": "REC-RUN-FOREIGN-05",
+        "kind": "run",
+        "note": "Canonical RUN with coordinate 5 (installation) replaced by a canonical distinct foreign UUID",
+        "builder": {
+          "kind": "run",
+          "coordinate_source": "canonical",
+          "replace_index": 4,
+          "replacement_source": "foreign"
+        },
+        "classification": "RUN",
+        "invalid_reason": null,
+        "byte_length": 478,
+        "sha256": "d39446a1dff603b6072f469444a7753d6062758378f163fa85419dc42fe83ab5",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\nf0e1d2c3-4b5a-4c6d-9e7f-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\n"
+      },
+      {
+        "id": "REC-RUN-FOREIGN-06",
+        "kind": "run",
+        "note": "Canonical RUN with coordinate 6 (assignment) replaced by a canonical distinct foreign UUID",
+        "builder": {
+          "kind": "run",
+          "coordinate_source": "canonical",
+          "replace_index": 5,
+          "replacement_source": "foreign"
+        },
+        "classification": "RUN",
+        "invalid_reason": null,
+        "byte_length": 478,
+        "sha256": "15fb16ded959d58d1cd3375f9013ec289c39298a5938fe846d616d1dac5e1249",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\nf0e1d2c3-4b5a-4c6d-9e7f-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\n"
+      },
+      {
+        "id": "REC-RUN-FOREIGN-07",
+        "kind": "run",
+        "note": "Canonical RUN with coordinate 7 (device) replaced by a canonical distinct foreign UUID",
+        "builder": {
+          "kind": "run",
+          "coordinate_source": "canonical",
+          "replace_index": 6,
+          "replacement_source": "foreign"
+        },
+        "classification": "RUN",
+        "invalid_reason": null,
+        "byte_length": 478,
+        "sha256": "86637701988c8244eff809a8d81c4bd41fc937d7f0baac3d5cf1115509a63b26",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\nf0e1d2c3-4b5a-4c6d-9e7f-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\n"
+      },
+      {
+        "id": "REC-RUN-FOREIGN-08",
+        "kind": "run",
+        "note": "Canonical RUN with coordinate 8 (storage_instance) replaced by a canonical distinct foreign UUID",
+        "builder": {
+          "kind": "run",
+          "coordinate_source": "canonical",
+          "replace_index": 7,
+          "replacement_source": "foreign"
+        },
+        "classification": "RUN",
+        "invalid_reason": null,
+        "byte_length": 478,
+        "sha256": "723b26fd4fbfd8facfd15c92e53f67a0a1fc1cbf6e0a2ee62fe6d88a8162e76b",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\nf0e1d2c3-4b5a-4c6d-9e7f-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\n"
+      },
+      {
+        "id": "REC-RUN-FOREIGN-09",
+        "kind": "run",
+        "note": "Canonical RUN with coordinate 9 (storage_key) replaced by a canonical distinct foreign UUID",
+        "builder": {
+          "kind": "run",
+          "coordinate_source": "canonical",
+          "replace_index": 8,
+          "replacement_source": "foreign"
+        },
+        "classification": "RUN",
+        "invalid_reason": null,
+        "byte_length": 478,
+        "sha256": "75383a8c1aa4dcb09a2b8d73668b7237ff500b8f0b57c8c5df0306e2fd28c0cb",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\nf0e1d2c3-4b5a-4c6d-9e7f-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\n"
+      },
+      {
+        "id": "REC-RUN-FOREIGN-10",
+        "kind": "run",
+        "note": "Canonical RUN with coordinate 10 (pepper_key) replaced by a canonical distinct foreign UUID",
+        "builder": {
+          "kind": "run",
+          "coordinate_source": "canonical",
+          "replace_index": 9,
+          "replacement_source": "foreign"
+        },
+        "classification": "RUN",
+        "invalid_reason": null,
+        "byte_length": 478,
+        "sha256": "96ba08dec59f858dfabac676fee8eaca6cfef5cc81613fb3a5b1ec8905164ab0",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\nf0e1d2c3-4b5a-4c6d-9e7f-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\n"
+      },
+      {
+        "id": "REC-RUN-FOREIGN-11",
+        "kind": "run",
+        "note": "Canonical RUN with coordinate 11 (target_signing_key) replaced by a canonical distinct foreign UUID",
+        "builder": {
+          "kind": "run",
+          "coordinate_source": "canonical",
+          "replace_index": 10,
+          "replacement_source": "foreign"
+        },
+        "classification": "RUN",
+        "invalid_reason": null,
+        "byte_length": 478,
+        "sha256": "3eda921a5bbca8c2fbac303045bb7f4fb44455edb964d7d479a3c152a70d6fe0",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\nf0e1d2c3-4b5a-4c6d-9e7f-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\n"
+      },
+      {
+        "id": "REC-RUN-FOREIGN-12",
+        "kind": "run",
+        "note": "Canonical RUN with coordinate 12 (first_actor) replaced by a canonical distinct foreign UUID",
+        "builder": {
+          "kind": "run",
+          "coordinate_source": "canonical",
+          "replace_index": 11,
+          "replacement_source": "foreign"
+        },
+        "classification": "RUN",
+        "invalid_reason": null,
+        "byte_length": 478,
+        "sha256": "a9f7561d43b96746777e3d7a17dac257f18eaa9b102077128041d7aa4cc1378d",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\nf0e1d2c3-4b5a-4c6d-9e7f-00000000000c\n"
+      },
+      {
+        "id": "REC-ABSENT",
+        "kind": "absent",
+        "note": "Observed absence: storage read returns null",
+        "builder": {
+          "kind": "absent"
+        },
+        "classification": "ABSENT",
+        "invalid_reason": null,
+        "byte_length": null,
+        "sha256": null,
+        "raw_utf8": null
+      },
+      {
+        "id": "REC-READ-THROW",
+        "kind": "read_throw",
+        "note": "Read uncertainty: storage read throws",
+        "builder": {
+          "kind": "read_throw"
+        },
+        "classification": "READ_ERROR",
+        "invalid_reason": null,
+        "byte_length": null,
+        "sha256": null,
+        "raw_utf8": null
+      },
+      {
+        "id": "REC-STOP",
+        "kind": "stop",
+        "note": "Exact STOP record",
+        "builder": {
+          "kind": "stop"
+        },
+        "classification": "STOP",
+        "invalid_reason": null,
+        "byte_length": 35,
+        "sha256": "b30fe6082055f133f13286f1a14e0f7d046b9d3faedd4b1424abc932b012e00b",
+        "raw_utf8": "ukkera.local-master-launch/v1\nSTOP\n"
+      },
+      {
+        "id": "REC-BOM",
+        "kind": "prepend_hex",
+        "note": "UTF-8 BOM prefix",
+        "builder": {
+          "kind": "prepend_hex",
+          "base": "REC-RUN-CANONICAL",
+          "hex": "efbbbf"
+        },
+        "classification": "UNRESOLVED",
+        "invalid_reason": "UTF-8 BOM",
+        "byte_length": 481,
+        "sha256": "b44aba4d979d5db569dca9599f75c8846aee71bdb33a8c3b94c2cd78115ec9c1",
+        "raw_utf8": "﻿ukkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\n"
+      },
+      {
+        "id": "REC-CRLF",
+        "kind": "replace_text",
+        "note": "CRLF separators",
+        "builder": {
+          "kind": "replace_text",
+          "base": "REC-RUN-CANONICAL",
+          "find": "\n",
+          "replace": "\r\n",
+          "occurrence": "all"
+        },
+        "classification": "UNRESOLVED",
+        "invalid_reason": "CR present",
+        "byte_length": 492,
+        "sha256": "8b44d4a6dc1bbab70bec538289ff0670cd1dc39908995f9633c7fa6f86df7747",
+        "raw_utf8": "ukkera.local-master-launch/v1\r\nRUN\r\n0a1b2c3d-4e5f-4a60-8b71-000000000001\r\n0a1b2c3d-4e5f-4a60-8b71-000000000002\r\n0a1b2c3d-4e5f-4a60-8b71-000000000003\r\n0a1b2c3d-4e5f-4a60-8b71-000000000004\r\n0a1b2c3d-4e5f-4a60-8b71-000000000005\r\n0a1b2c3d-4e5f-4a60-8b71-000000000006\r\n0a1b2c3d-4e5f-4a60-8b71-000000000007\r\n0a1b2c3d-4e5f-4a60-8b71-000000000008\r\n0a1b2c3d-4e5f-4a60-8b71-000000000009\r\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\r\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\r\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\r\n"
+      },
+      {
+        "id": "REC-NO-FINAL-LF",
+        "kind": "truncate_bytes",
+        "note": "Missing final LF",
+        "builder": {
+          "kind": "truncate_bytes",
+          "base": "REC-RUN-CANONICAL",
+          "length": 477
+        },
+        "classification": "UNRESOLVED",
+        "invalid_reason": "no final LF",
+        "byte_length": 477,
+        "sha256": "1bee3c9071401cb32b1d17de9dc4e3b8d97d829e8eeb5d05287a01076aa81cb1",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c"
+      },
+      {
+        "id": "REC-WRONG-HEADER",
+        "kind": "replace_text",
+        "note": "Wrong version header",
+        "builder": {
+          "kind": "replace_text",
+          "base": "REC-RUN-CANONICAL",
+          "find": "ukkera.local-master-launch/v1\n",
+          "replace": "ukkera.local-master-launch/v2\n",
+          "occurrence": "first"
+        },
+        "classification": "UNRESOLVED",
+        "invalid_reason": "header mismatch",
+        "byte_length": 478,
+        "sha256": "1b2864d711773177e7fe9a4ca73e8237951b3fdb78fd9e41f2a9ba4c1cf57b6d",
+        "raw_utf8": "ukkera.local-master-launch/v2\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\n"
+      },
+      {
+        "id": "REC-MISSING-RUN",
+        "kind": "remove_text",
+        "note": "RUN line absent",
+        "builder": {
+          "kind": "remove_text",
+          "base": "REC-RUN-CANONICAL",
+          "find": "RUN\n",
+          "expected_count": 1
+        },
+        "classification": "UNRESOLVED",
+        "invalid_reason": "13 lines",
+        "byte_length": 474,
+        "sha256": "14984c2db3f833879eaad9675f970503335043c1fe939eccabfb7c864270befa",
+        "raw_utf8": "ukkera.local-master-launch/v1\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\n"
+      },
+      {
+        "id": "REC-TRUNCATED",
+        "kind": "truncate_bytes",
+        "note": "Eleven coordinates",
+        "builder": {
+          "kind": "truncate_bytes",
+          "base": "REC-RUN-CANONICAL",
+          "length": 441
+        },
+        "classification": "UNRESOLVED",
+        "invalid_reason": "13 lines",
+        "byte_length": 441,
+        "sha256": "d4ad4ae860deb6ad7bbfe4a310124741a121fb4a59c421cf51896b2e5cd67db8",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n"
+      },
+      {
+        "id": "REC-EXTRA",
+        "kind": "append_utf8",
+        "note": "Thirteen coordinates",
+        "builder": {
+          "kind": "append_utf8",
+          "base": "REC-RUN-CANONICAL",
+          "text": "f0e1d2c3-4b5a-4c6d-9e7f-000000000001\n"
+        },
+        "classification": "UNRESOLVED",
+        "invalid_reason": "15 lines",
+        "byte_length": 515,
+        "sha256": "6d83f843c6b2063461200e32d1fff9ba0b0ad2d2ae8877a0dac9cb3f4d1645b3",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\nf0e1d2c3-4b5a-4c6d-9e7f-000000000001\n"
+      },
+      {
+        "id": "REC-DUPLICATE",
+        "kind": "replace_text",
+        "note": "Duplicate coordinate",
+        "builder": {
+          "kind": "replace_text",
+          "base": "REC-RUN-CANONICAL",
+          "find": "0a1b2c3d-4e5f-4a60-8b71-000000000002",
+          "replace": "0a1b2c3d-4e5f-4a60-8b71-000000000001",
+          "occurrence": "first"
+        },
+        "classification": "UNRESOLVED",
+        "invalid_reason": "duplicate UUID",
+        "byte_length": 478,
+        "sha256": "e6905e1f1e11ae3e9c8e884190fd45cc40397ecb41660230b48c9cf34631f2cb",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\n"
+      },
+      {
+        "id": "REC-UPPERCASE",
+        "kind": "replace_text",
+        "note": "Uppercase UUID",
+        "builder": {
+          "kind": "replace_text",
+          "base": "REC-RUN-CANONICAL",
+          "find": "0a1b2c3d-4e5f-4a60-8b71-000000000001",
+          "replace": "0A1B2C3D-4E5F-4A60-8B71-000000000001",
+          "occurrence": "first"
+        },
+        "classification": "UNRESOLVED",
+        "invalid_reason": "non-canonical UUID 0A1B2C3D-4E5F-4A60-8B71-000000000001",
+        "byte_length": 478,
+        "sha256": "16d27ff1aad3ee83f1006e69a3b0ed39fa315f40d66a21191d0a4ce9a9daa58b",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\n0A1B2C3D-4E5F-4A60-8B71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\n"
+      },
+      {
+        "id": "REC-STRING-ID",
+        "kind": "replace_text",
+        "note": "Non-UUID string identifier",
+        "builder": {
+          "kind": "replace_text",
+          "base": "REC-RUN-CANONICAL",
+          "find": "0a1b2c3d-4e5f-4a60-8b71-000000000001",
+          "replace": "not-a-uuid-000000000000000000000001",
+          "occurrence": "first"
+        },
+        "classification": "UNRESOLVED",
+        "invalid_reason": "non-canonical UUID not-a-uuid-000000000000000000000001",
+        "byte_length": 477,
+        "sha256": "67332766fbb0d6f6dc1bbadabb0d462a3b27bfa072d6d8d4b943c866b2b0e6bd",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\nnot-a-uuid-000000000000000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\n"
+      },
+      {
+        "id": "REC-JSON",
+        "kind": "literal_utf8",
+        "note": "JSON projection instead of established bytes",
+        "builder": {
+          "kind": "literal_utf8",
+          "text": "{\"version\":\"ukkera.local-master-launch/v1\",\"disposition\":\"RUN\",\"coordinates\":[\"0a1b2c3d-4e5f-4a60-8b71-000000000001\",\"0a1b2c3d-4e5f-4a60-8b71-000000000002\",\"0a1b2c3d-4e5f-4a60-8b71-000000000003\",\"0a1b2c3d-4e5f-4a60-8b71-000000000004\",\"0a1b2c3d-4e5f-4a60-8b71-000000000005\",\"0a1b2c3d-4e5f-4a60-8b71-000000000006\",\"0a1b2c3d-4e5f-4a60-8b71-000000000007\",\"0a1b2c3d-4e5f-4a60-8b71-000000000008\",\"0a1b2c3d-4e5f-4a60-8b71-000000000009\",\"0a1b2c3d-4e5f-4a60-8b71-00000000000a\",\"0a1b2c3d-4e5f-4a60-8b71-00000000000b\",\"0a1b2c3d-4e5f-4a60-8b71-00000000000c\"]}\n"
+        },
+        "classification": "UNRESOLVED",
+        "invalid_reason": "1 lines",
+        "byte_length": 548,
+        "sha256": "6cb2bd6b9abe022f0b6c06412eb58a0059913db61e14825af85397951e5e55fd",
+        "raw_utf8": "{\"version\":\"ukkera.local-master-launch/v1\",\"disposition\":\"RUN\",\"coordinates\":[\"0a1b2c3d-4e5f-4a60-8b71-000000000001\",\"0a1b2c3d-4e5f-4a60-8b71-000000000002\",\"0a1b2c3d-4e5f-4a60-8b71-000000000003\",\"0a1b2c3d-4e5f-4a60-8b71-000000000004\",\"0a1b2c3d-4e5f-4a60-8b71-000000000005\",\"0a1b2c3d-4e5f-4a60-8b71-000000000006\",\"0a1b2c3d-4e5f-4a60-8b71-000000000007\",\"0a1b2c3d-4e5f-4a60-8b71-000000000008\",\"0a1b2c3d-4e5f-4a60-8b71-000000000009\",\"0a1b2c3d-4e5f-4a60-8b71-00000000000a\",\"0a1b2c3d-4e5f-4a60-8b71-00000000000b\",\"0a1b2c3d-4e5f-4a60-8b71-00000000000c\"]}\n"
+      },
+      {
+        "id": "REC-INVALID-UTF8",
+        "kind": "replace_byte_at",
+        "note": "Invalid UTF-8 byte",
+        "builder": {
+          "kind": "replace_byte_at",
+          "base": "REC-RUN-CANONICAL",
+          "index": 0,
+          "hex": "ff"
+        },
+        "classification": "UNRESOLVED",
+        "invalid_reason": "invalid UTF-8",
+        "byte_length": 478,
+        "sha256": "93c413c0db55fe007a406a81a3aed740f4ad31974b6a2033aa2f1b665e02ac3c",
+        "raw_utf8": "\\xffkkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\n"
+      },
+      {
+        "id": "REC-NUL",
+        "kind": "insert_hex_at",
+        "note": "NUL before final LF",
+        "builder": {
+          "kind": "insert_hex_at",
+          "base": "REC-RUN-CANONICAL",
+          "index": 477,
+          "hex": "00"
+        },
+        "classification": "UNRESOLVED",
+        "invalid_reason": "NUL present",
+        "byte_length": 479,
+        "sha256": "966e3802415fb3a58ffc4cdc7585fd278908bee576337403047ff90f944364f3",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\u0000\n"
+      },
+      {
+        "id": "REC-TRAILING-SPACE",
+        "kind": "append_utf8",
+        "note": "Trailing byte after final LF",
+        "builder": {
+          "kind": "append_utf8",
+          "base": "REC-RUN-CANONICAL",
+          "text": " "
+        },
+        "classification": "UNRESOLVED",
+        "invalid_reason": "no final LF",
+        "byte_length": 479,
+        "sha256": "245c28be5aecc392096da0e1d5f9d07d6b03207ff60a6ff64e136649f2baff98",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\n "
+      },
+      {
+        "id": "REC-OVERSIZE",
+        "kind": "append_utf8",
+        "note": "Over 1024 bytes",
+        "builder": {
+          "kind": "append_utf8",
+          "base": "REC-RUN-CANONICAL",
+          "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        },
+        "classification": "UNRESOLVED",
+        "invalid_reason": "over 1024 bytes",
+        "byte_length": 1078,
+        "sha256": "4da619209345dc8118aec489ae071f18172d9206363512435ec199dc0202642e",
+        "raw_utf8": "ukkera.local-master-launch/v1\nRUN\n0a1b2c3d-4e5f-4a60-8b71-000000000001\n0a1b2c3d-4e5f-4a60-8b71-000000000002\n0a1b2c3d-4e5f-4a60-8b71-000000000003\n0a1b2c3d-4e5f-4a60-8b71-000000000004\n0a1b2c3d-4e5f-4a60-8b71-000000000005\n0a1b2c3d-4e5f-4a60-8b71-000000000006\n0a1b2c3d-4e5f-4a60-8b71-000000000007\n0a1b2c3d-4e5f-4a60-8b71-000000000008\n0a1b2c3d-4e5f-4a60-8b71-000000000009\n0a1b2c3d-4e5f-4a60-8b71-00000000000a\n0a1b2c3d-4e5f-4a60-8b71-00000000000b\n0a1b2c3d-4e5f-4a60-8b71-00000000000c\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      {
+        "id": "REC-EMPTY",
+        "kind": "literal_hex",
+        "note": "Empty record",
+        "builder": {
+          "kind": "literal_hex",
+          "hex": ""
+        },
+        "classification": "UNRESOLVED",
+        "invalid_reason": "no final LF",
+        "byte_length": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw_utf8": ""
+      },
+      {
+        "id": "REC-STOP-CRLF",
+        "kind": "literal_utf8",
+        "note": "STOP with CRLF terminator",
+        "builder": {
+          "kind": "literal_utf8",
+          "text": "ukkera.local-master-launch/v1\nSTOP\r\n"
+        },
+        "classification": "UNRESOLVED",
+        "invalid_reason": "CR present",
+        "byte_length": 36,
+        "sha256": "0067f8979e11e7dcbbb23a9c8fc4aed394e6b3e6df1ae8542edfe85a0b0b356b",
+        "raw_utf8": "ukkera.local-master-launch/v1\nSTOP\r\n"
+      }
+    ]
+  },
+  "reason_alias_semantics": "REASON-* and EX-* values are test-side aliases for opaque Unresolved(reason) values and thrown failures. They are not production error strings or a public error taxonomy; no native failure text is invented.",
+  "profile_semantics": "Profiles are controlled-port scripts, not assertions that the production path calls them. The expected counts, identities and final states in cases.md and the case index govern. A profile exists so that an unexpected call can still be observed and failed deterministically.",
+  "case_semantics": "Every variant resolves to an effective scene through scene_resolution; variant.expected is the final expected class. The complete arrange/action/assertion text remains authoritative in cases.md. v3 cases retain the v2 stem with E3V2- replaced by E3V3- for traceability; the v3 directory is the effective version.",
+  "scene_resolution": {
+    "rule": "effective_scene = shallow_copy(templates[variant.base]); then for every key in variant.set, replace effective_scene[key] with the explicit value. No other inheritance, defaults, deep merge, list append or environment override is permitted.",
+    "required_keys": [
+      "record",
+      "target",
+      "binding",
+      "master",
+      "setup",
+      "client",
+      "retirement",
+      "withdraw",
+      "close_target",
+      "close_master",
+      "close_client",
+      "close_expectation",
+      "race",
+      "presentation",
+      "settlement",
+      "drain",
+      "denials",
+      "first_close",
+      "expected"
+    ],
+    "list_semantics": "replace",
+    "unknown_key": "invalid",
+    "no_hidden_defaults": true,
+    "variant_expected": "variant.expected must equal effective_scene.expected",
+    "sentinel_values": {
+      "NONE": "the profile/owner/port is not acquired or called in this effective scene; an unexpected production call is a failure",
+      "RECORD_ACTUAL": "the executor records the actual public observation; no value is frozen by the contract",
+      "FIRST_ENTERED": "the controlled close port applies to the first actual suspend-close call entered among the acquired owners; it does not choose which owner or dispatch mode production uses"
+    }
+  },
+  "method_contract": {
+    "entry": {
+      "declaring_boundary": "LocalSetupCoordinator (real object from existing public construction)",
+      "method": "reopenRetainedMaster",
+      "params": [],
+      "result": "Unit",
+      "settlement_note": "Immediate return is initiation only. Settlement must be positively bound by a real finite startup Job/Deferred or terminal public event; scheduler idleness, timeout expiry and a held close are insufficient. See settlement_semantics."
+    },
+    "retirement": {
+      "declaring_boundary": "LocalSetupCoordinator (real object from existing public construction)",
+      "method": "requestRetirement",
+      "params": [
+        {
+          "name": "intentional",
+          "type": "Boolean",
+          "value": false
+        }
+      ],
+      "result": "Deferred<Unit>",
+      "settlement_note": "Awaiting the Deferred is retirement settlement. Cancelling a coroutine awaiting it is not cancelling the Deferred or cleanup."
+    },
+    "target_open": {
+      "declaring_boundary": "LocalSetupNativeServices",
+      "method": "openTarget",
+      "params": [
+        {
+          "name": "preparation",
+          "type": "Boolean"
+        }
+      ],
+      "result": "SelfOwnedNativeOpenResult.Opened(context) | SelfOwnedNativeOpenResult.Unresolved(reason) | throw"
+    },
+    "master_open": {
+      "declaring_boundary": "LocalSetupNativeServices",
+      "method": "openMaster",
+      "params": [
+        {
+          "name": "context",
+          "type": "opened target context"
+        }
+      ],
+      "result": "LocalSetupMasterOpenResult.Opened(master) | LocalSetupMasterOpenResult.Unresolved(reason) | throw"
+    },
+    "binding_read": {
+      "declaring_boundary": "opened target context",
+      "method": "readOriginalNativeBinding",
+      "params": [],
+      "result": "Retained(material, binding) | Unresolved(reason) | throw"
+    },
+    "coordinates": {
+      "declaring_boundary": "opened target context",
+      "method": "materialAtOpen.coordinates",
+      "form": "immutable value"
+    },
+    "setup_read": {
+      "declaring_boundary": "LocalSetupMaster",
+      "method": "readOriginalSetup",
+      "params": [],
+      "result": "non-null LocalOriginalInstallationSetup (company plus nullable definition and receipt fields) | throw"
+    },
+    "mode": {
+      "declaring_boundary": "LocalSetupMaster",
+      "method": "mode",
+      "result": "StateFlow<LocalMasterLifecycleMode>"
+    },
+    "client_connect": {
+      "declaring_boundary": "LocalSetupNativeServices",
+      "method": "connectClient",
+      "params": [
+        {
+          "name": "master",
+          "type": "opened Master"
+        },
+        {
+          "name": "action",
+          "type": "LocalOriginalClientJournalAction"
+        }
+      ],
+      "result": "LocalSetupClient? | throw",
+      "suspend": true
+    },
+    "client_current": {
+      "declaring_boundary": "LocalSetupClient",
+      "method": "isCurrent",
+      "params": [],
+      "result": "Boolean"
+    },
+    "publish": {
+      "declaring_boundary": "LocalSetupNativeServices",
+      "method": "publishClient",
+      "params": [
+        {
+          "name": "owner",
+          "type": "Any"
+        },
+        {
+          "name": "client",
+          "type": "LocalSetupClient"
+        }
+      ],
+      "result": "Unit"
+    },
+    "withdraw": {
+      "declaring_boundary": "LocalSetupNativeServices",
+      "method": "withdrawClient",
+      "params": [
+        {
+          "name": "owner",
+          "type": "the actual acquired lifecycle token; the exact published owner when a publication exists"
+        }
+      ],
+      "result": "Unit | throw"
+    },
+    "target_close": {
+      "declaring_boundary": "opened target context",
+      "method": "close",
+      "params": [],
+      "result": "Unit | throw",
+      "suspend": true
+    },
+    "client_close": {
+      "declaring_boundary": "LocalSetupClient",
+      "method": "close",
+      "params": [],
+      "result": "Unit | throw",
+      "suspend": true
+    },
+    "master_close": {
+      "declaring_boundary": "LocalSetupMaster",
+      "method": "quiesceAndClose",
+      "params": [],
+      "result": "Boolean | throw",
+      "suspend": true
+    },
+    "denial_methods": {
+      "note": "Observed only where the real public boundaries expose them; no invocation count/order is prescribed; a throw is recorded and is not close confirmation.",
+      "entries": [
+        {
+          "declaring_boundary": "LocalSetupMaster",
+          "method": "denyNewWork"
+        },
+        {
+          "declaring_boundary": "LocalSetupClient",
+          "method": "denyNewWork"
+        },
+        {
+          "declaring_boundary": "opened target context",
+          "method": "denyDataUse"
+        },
+        {
+          "declaring_boundary": "opened target context",
+          "method": "denyNewCeremonies"
+        }
+      ]
+    }
+  },
+  "observation_aliases": {
+    "note": "Aliases are test metadata, never public APIs or return types.",
+    "owner": "OWNER-<n> identifies the actual opaque object passed to publishClient/withdrawClient in one lifecycle; no equality/inequality with target/Master/Client is required or forbidden.",
+    "objects": "CTX-*, MST-*, CLIENT-* identify actual returned objects.",
+    "events": "EV-* and G-* are test-side observations/gates."
+  },
+  "mode_inventory": {
+    "operational": [
+      "OPERATIONAL"
+    ],
+    "non_operational": [
+      "ALLOCATION_ONLY",
+      "INSTALLING",
+      "INSTALLATION_ACK_PENDING",
+      "INSTALLED_RUNTIME_HELD",
+      "POLICY_HELD",
+      "UNRESOLVED",
+      "CLOSING",
+      "CLOSED"
+    ]
+  },
+  "presentation_semantics": {
+    "initial_no_owner": "Route selection, locked=false, localClientConnected=false, no private content/session/unlock/secret exposure. Used only for absent/STOP/read-error/unresolved records and their repeats.",
+    "run_protected": "Automatic RUN attempt maintains locked/private-state protections: routeSelection=false, locked=true, localClientConnected=false, no private content/session/unlock/secret exposure. Used for every RUN rejection, failure or held checkpoint before publication.",
+    "run_published": "Only after publishClient returns: routeSelection=false, locked=true, localClientConnected=true, no employee session/unlock/secret exposure.",
+    "retired": "Confirmed retirement: disconnected, private content cleared, no session/unlock/secret exposure; native withdrawal/close confirmations are recorded separately.",
+    "ui_cleared_unconfirmed": "Conservative UI clearing may show locked=false and disconnected while native withdrawal or close remains unconfirmed. This is UI evidence only; no public UNCONFIRMED connection enum is invented."
+  },
+  "withdraw_semantics": {
+    "opaque_owner": "The publication/withdrawal owner is an opaque lifecycle token. The test captures the actual object on a real call and aliases it. No equality/inequality with target/Master/Client is required or forbidden.",
+    "prepublication": "An acquired lifecycle token may be defensively withdrawn/denied before publication. Publication is not a prerequisite. A defensive call must use the same actual lifecycle token; an unrelated lifecycle owner is forbidden.",
+    "published": "When a publication owner exists, any withdrawal call must use that exact published owner identity. No exact count or lower bound is frozen; if no call is observed, the correlation path is UNVERIFIED.",
+    "counts": "No exact withdrawal count or lower bound is frozen. Every actual call is logged. A throw is not confirmation. A retry of a token whose withdrawal threw is forbidden.",
+    "denials": "Actual denyNewWork/denyDataUse/denyNewCeremonies calls are recorded where exposed; no exact count/order is prescribed."
+  },
+  "close_semantics": {
+    "rule": "Each acquired owner has its own close port. The controlled port responds to whichever close call production actually enters; it does not choose or constrain serial versus concurrent dispatch. No target/Master/Client close order is specified.",
+    "order_evidence": "Actual entered order is recorded as evidence only; unexecuted permutations are not passing runs.",
+    "attempt_rule": "At most one close attempt per exact owner/descriptor. A failed/pending/throw/false outcome is not confirmation and cannot be retried. A remaining first close of another acquired owner may be entered after a repeat request or after another owner's failure.",
+    "confirmation_rule": "context.close()/client.close() normal Unit return or quiesceAndClose() true confirms that owner; false/throw/pending does not.",
+    "unentered_rule": "No test requires an unentered close after another owner fails/throws; every unconfirmed owner remains accounted.",
+    "first_close": "The first_close profile applies only to the first actual suspend-close call entered among the acquired owners. It holds that call at G-FIRST-CLOSE and then returns its scripted outcome. It does not select the owner or the dispatch mode."
+  },
+  "settlement_semantics": {
+    "startup": {
+      "required_positive_binding": "An independent observer must positively bind the finite startup operation's completion using a real existing coroutine/port observation. Acceptable: a real finite Job/Deferred exposed by the existing public boundary, or a terminal production-facing event defined by the public contract as startup completion. The observation must distinguish the finite startup operation from long-lived observers (mode StateFlow, UI waiters, retirement Deferred, service loops).",
+      "insufficient": [
+        "immediate Unit return of reopenRetainedMaster()",
+        "test scheduler idle",
+        "timeout expiry",
+        "a held close call",
+        "absence of further calls alone",
+        "cancellation of a UI waiter"
+      ],
+      "fallback": "If the real boundary at the execution revision exposes no such positive binding, the affected startup-settlement assertion is UNVERIFIED-SETTLEMENT and the variant cannot be counted as PASS. Do not add a public completion method, reflection/Unsafe, or an inert probe."
+    },
+    "retirement": {
+      "required_positive_binding": "The requestRetirement(intentional=false) Deferred<Unit> completion observed by an independent awaiter that is not the cancelled UI waiter and not the cleanup coroutine itself.",
+      "insufficient": [
+        "waiter cancellation",
+        "close call entered",
+        "scheduler idle",
+        "timeout"
+      ]
+    }
+  },
+  "drain_semantics": {
+    "positive_checkpoint": "G-STARTUP-DRAIN is observed only after every startup call that was in flight at retirement request has returned or definitively failed, every returned owner is captured and accounted, and no new startup work has been admitted. A held close alone is not proof of drain.",
+    "ingress": "Lifecycle ingress refusal is asserted by repeat reopen/retirement refusal and actual denial calls where exposed; no exact count/order.",
+    "accounting": "The ownership ledger distinguishes CALL_IN_FLIGHT (no owner yet), HELD (returned owner), CLOSE_ENTERED, CLOSE_CONFIRMED and CLOSE_UNCONFIRMED.",
+    "teardown": "On assertion failure, release gates, cancel test waiters, join workers, and do not add production retries or false confirmations."
+  },
+  "profiles": {
+    "targets": {
+      "TGT-MATCH": {
+        "type": "target",
+        "result": "opened",
+        "context_alias": "CTX-CANONICAL",
+        "coordinates": {
+          "source": "canonical"
+        }
+      },
+      "TGT-FOREIGN-01": {
+        "type": "target",
+        "result": "opened",
+        "context_alias": "CTX-FOREIGN-01",
+        "coordinates": {
+          "source": "canonical",
+          "replace_index": 0,
+          "replacement_source": "foreign"
+        }
+      },
+      "TGT-FOREIGN-02": {
+        "type": "target",
+        "result": "opened",
+        "context_alias": "CTX-FOREIGN-02",
+        "coordinates": {
+          "source": "canonical",
+          "replace_index": 1,
+          "replacement_source": "foreign"
+        }
+      },
+      "TGT-FOREIGN-03": {
+        "type": "target",
+        "result": "opened",
+        "context_alias": "CTX-FOREIGN-03",
+        "coordinates": {
+          "source": "canonical",
+          "replace_index": 2,
+          "replacement_source": "foreign"
+        }
+      },
+      "TGT-FOREIGN-04": {
+        "type": "target",
+        "result": "opened",
+        "context_alias": "CTX-FOREIGN-04",
+        "coordinates": {
+          "source": "canonical",
+          "replace_index": 3,
+          "replacement_source": "foreign"
+        }
+      },
+      "TGT-FOREIGN-05": {
+        "type": "target",
+        "result": "opened",
+        "context_alias": "CTX-FOREIGN-05",
+        "coordinates": {
+          "source": "canonical",
+          "replace_index": 4,
+          "replacement_source": "foreign"
+        }
+      },
+      "TGT-FOREIGN-06": {
+        "type": "target",
+        "result": "opened",
+        "context_alias": "CTX-FOREIGN-06",
+        "coordinates": {
+          "source": "canonical",
+          "replace_index": 5,
+          "replacement_source": "foreign"
+        }
+      },
+      "TGT-FOREIGN-07": {
+        "type": "target",
+        "result": "opened",
+        "context_alias": "CTX-FOREIGN-07",
+        "coordinates": {
+          "source": "canonical",
+          "replace_index": 6,
+          "replacement_source": "foreign"
+        }
+      },
+      "TGT-FOREIGN-08": {
+        "type": "target",
+        "result": "opened",
+        "context_alias": "CTX-FOREIGN-08",
+        "coordinates": {
+          "source": "canonical",
+          "replace_index": 7,
+          "replacement_source": "foreign"
+        }
+      },
+      "TGT-FOREIGN-09": {
+        "type": "target",
+        "result": "opened",
+        "context_alias": "CTX-FOREIGN-09",
+        "coordinates": {
+          "source": "canonical",
+          "replace_index": 8,
+          "replacement_source": "foreign"
+        }
+      },
+      "TGT-FOREIGN-10": {
+        "type": "target",
+        "result": "opened",
+        "context_alias": "CTX-FOREIGN-10",
+        "coordinates": {
+          "source": "canonical",
+          "replace_index": 9,
+          "replacement_source": "foreign"
+        }
+      },
+      "TGT-FOREIGN-11": {
+        "type": "target",
+        "result": "opened",
+        "context_alias": "CTX-FOREIGN-11",
+        "coordinates": {
+          "source": "canonical",
+          "replace_index": 10,
+          "replacement_source": "foreign"
+        }
+      },
+      "TGT-FOREIGN-12": {
+        "type": "target",
+        "result": "opened",
+        "context_alias": "CTX-FOREIGN-12",
+        "coordinates": {
+          "source": "canonical",
+          "replace_index": 11,
+          "replacement_source": "foreign"
+        }
+      },
+      "TGT-UNRESOLVED": {
+        "type": "target",
+        "result": "unresolved",
+        "reason_alias": "REASON-TARGET-UNAVAILABLE"
+      },
+      "TGT-ROLE-REFUSED": {
+        "type": "target",
+        "result": "unresolved",
+        "reason_alias": "REASON-ROLE-REFUSED"
+      },
+      "TGT-THROW": {
+        "type": "target",
+        "result": "throw",
+        "exception_alias": "EX-TARGET"
+      },
+      "TGT-MATCH-HELD": {
+        "type": "target",
+        "result": "opened",
+        "context_alias": "CTX-CANONICAL",
+        "coordinates": {
+          "source": "canonical"
+        },
+        "hold_gate": "G-TARGET"
+      }
+    },
+    "bindings": {
+      "BND-MATCH": {
+        "type": "binding",
+        "result": "retained",
+        "material_source": "canonical",
+        "binding_source": "canonical"
+      },
+      "BND-SAME-AS-TARGET": {
+        "type": "binding",
+        "result": "retained",
+        "material_source": "target",
+        "binding_source": "target"
+      },
+      "BND-CHANGED-01": {
+        "type": "binding",
+        "result": "retained",
+        "material_source": "canonical",
+        "binding_source": "canonical_with_foreign_at",
+        "foreign_index": 0
+      },
+      "BND-CHANGED-02": {
+        "type": "binding",
+        "result": "retained",
+        "material_source": "canonical",
+        "binding_source": "canonical_with_foreign_at",
+        "foreign_index": 1
+      },
+      "BND-CHANGED-03": {
+        "type": "binding",
+        "result": "retained",
+        "material_source": "canonical",
+        "binding_source": "canonical_with_foreign_at",
+        "foreign_index": 2
+      },
+      "BND-CHANGED-04": {
+        "type": "binding",
+        "result": "retained",
+        "material_source": "canonical",
+        "binding_source": "canonical_with_foreign_at",
+        "foreign_index": 3
+      },
+      "BND-CHANGED-05": {
+        "type": "binding",
+        "result": "retained",
+        "material_source": "canonical",
+        "binding_source": "canonical_with_foreign_at",
+        "foreign_index": 4
+      },
+      "BND-CHANGED-06": {
+        "type": "binding",
+        "result": "retained",
+        "material_source": "canonical",
+        "binding_source": "canonical_with_foreign_at",
+        "foreign_index": 5
+      },
+      "BND-CHANGED-07": {
+        "type": "binding",
+        "result": "retained",
+        "material_source": "canonical",
+        "binding_source": "canonical_with_foreign_at",
+        "foreign_index": 6
+      },
+      "BND-CHANGED-08": {
+        "type": "binding",
+        "result": "retained",
+        "material_source": "canonical",
+        "binding_source": "canonical_with_foreign_at",
+        "foreign_index": 7
+      },
+      "BND-CHANGED-09": {
+        "type": "binding",
+        "result": "retained",
+        "material_source": "canonical",
+        "binding_source": "canonical_with_foreign_at",
+        "foreign_index": 8
+      },
+      "BND-CHANGED-10": {
+        "type": "binding",
+        "result": "retained",
+        "material_source": "canonical",
+        "binding_source": "canonical_with_foreign_at",
+        "foreign_index": 9
+      },
+      "BND-CHANGED-11": {
+        "type": "binding",
+        "result": "retained",
+        "material_source": "canonical",
+        "binding_source": "canonical_with_foreign_at",
+        "foreign_index": 10
+      },
+      "BND-CHANGED-12": {
+        "type": "binding",
+        "result": "retained",
+        "material_source": "canonical",
+        "binding_source": "canonical_with_foreign_at",
+        "foreign_index": 11
+      },
+      "BND-UNAVAILABLE": {
+        "type": "binding",
+        "result": "unresolved",
+        "reason_alias": "REASON-BINDING-UNAVAILABLE"
+      },
+      "BND-DENIED": {
+        "type": "binding",
+        "result": "unresolved",
+        "reason_alias": "REASON-BINDING-DENIED"
+      },
+      "BND-THROW": {
+        "type": "binding",
+        "result": "throw",
+        "exception_alias": "EX-BINDING"
+      }
+    },
+    "masters": {
+      "MST-OPERATIONAL": {
+        "type": "master",
+        "result": "opened",
+        "initial_mode": "OPERATIONAL"
+      },
+      "MST-MODE-ALLOCATION_ONLY": {
+        "type": "master",
+        "result": "opened",
+        "initial_mode": "ALLOCATION_ONLY"
+      },
+      "MST-MODE-INSTALLING": {
+        "type": "master",
+        "result": "opened",
+        "initial_mode": "INSTALLING"
+      },
+      "MST-MODE-INSTALLATION_ACK_PENDING": {
+        "type": "master",
+        "result": "opened",
+        "initial_mode": "INSTALLATION_ACK_PENDING"
+      },
+      "MST-MODE-INSTALLED_RUNTIME_HELD": {
+        "type": "master",
+        "result": "opened",
+        "initial_mode": "INSTALLED_RUNTIME_HELD"
+      },
+      "MST-MODE-POLICY_HELD": {
+        "type": "master",
+        "result": "opened",
+        "initial_mode": "POLICY_HELD"
+      },
+      "MST-MODE-UNRESOLVED": {
+        "type": "master",
+        "result": "opened",
+        "initial_mode": "UNRESOLVED"
+      },
+      "MST-MODE-CLOSING": {
+        "type": "master",
+        "result": "opened",
+        "initial_mode": "CLOSING"
+      },
+      "MST-MODE-CLOSED": {
+        "type": "master",
+        "result": "opened",
+        "initial_mode": "CLOSED"
+      },
+      "MST-UNRESOLVED": {
+        "type": "master",
+        "result": "unresolved",
+        "reason_alias": "REASON-MASTER-UNAVAILABLE"
+      },
+      "MST-THROW": {
+        "type": "master",
+        "result": "throw",
+        "exception_alias": "EX-MASTER"
+      },
+      "MST-HELD-THEN-OPERATIONAL": {
+        "type": "master",
+        "result": "opened",
+        "initial_mode": "OPERATIONAL",
+        "hold_gate": "G-MASTER"
+      }
+    },
+    "setups": {
+      "SET-VALID": {
+        "type": "setup",
+        "company_alias": "COMPANY-CANONICAL",
+        "definition": "present",
+        "receipt": "present",
+        "throw": false
+      },
+      "SET-DEF-NULL-RECEIPT-PRESENT": {
+        "type": "setup",
+        "company_alias": "COMPANY-CANONICAL",
+        "definition": "null",
+        "receipt": "present",
+        "throw": false
+      },
+      "SET-RECEIPT-NULL": {
+        "type": "setup",
+        "company_alias": "COMPANY-CANONICAL",
+        "definition": "present",
+        "receipt": "null",
+        "throw": false
+      },
+      "SET-BOTH-NULL": {
+        "type": "setup",
+        "company_alias": "COMPANY-CANONICAL",
+        "definition": "null",
+        "receipt": "null",
+        "throw": false
+      },
+      "SET-THROW": {
+        "type": "setup",
+        "company_alias": "COMPANY-CANONICAL",
+        "definition": "unread",
+        "receipt": "unread",
+        "throw": true
+      }
+    },
+    "clients": {
+      "CLI-CURRENT": {
+        "type": "client",
+        "result": "returned",
+        "is_current": true,
+        "client_alias": "CLIENT-A"
+      },
+      "CLI-STALE": {
+        "type": "client",
+        "result": "returned",
+        "is_current": false,
+        "client_alias": "CLIENT-A"
+      },
+      "CLI-NULL": {
+        "type": "client",
+        "result": "null"
+      },
+      "CLI-THROW": {
+        "type": "client",
+        "result": "throw",
+        "exception_alias": "EX-CLIENT"
+      },
+      "CLI-HELD-THEN-CURRENT": {
+        "type": "client",
+        "result": "returned",
+        "is_current": true,
+        "client_alias": "CLIENT-A",
+        "hold_gate": "G-CONNECT"
+      },
+      "CLI-HELD-THEN-STALE": {
+        "type": "client",
+        "result": "returned",
+        "is_current": true,
+        "client_alias": "CLIENT-A",
+        "hold_gate": "G-CONNECT",
+        "invalidate_on": "EV-INVALIDATE-CLIENT"
+      }
+    },
+    "retirements": {
+      "RET-NONE": {
+        "type": "retirement",
+        "timing": "none",
+        "intentional": false
+      },
+      "RET-AFTER-PUBLISH": {
+        "type": "retirement",
+        "timing": "after_positive_settle",
+        "intentional": false
+      },
+      "RET-AFTER-FAILURE": {
+        "type": "retirement",
+        "timing": "after_failure_settle",
+        "intentional": false
+      },
+      "RET-RACE": {
+        "type": "retirement",
+        "timing": "race_event",
+        "intentional": false
+      },
+      "RET-WAITER-CANCEL": {
+        "type": "retirement",
+        "timing": "after_positive_settle",
+        "intentional": false,
+        "waiter": "CANCEL"
+      }
+    },
+    "closes": {
+      "CLOSE-NONE": {
+        "type": "close",
+        "outcome": "NONE",
+        "gate": null,
+        "owner": null
+      },
+      "CLOSE-TARGET-CONFIRM": {
+        "type": "close",
+        "outcome": "CONFIRM",
+        "gate": null,
+        "owner": "target"
+      },
+      "CLOSE-TARGET-THROW": {
+        "type": "close",
+        "outcome": "THROW",
+        "gate": null,
+        "owner": "target"
+      },
+      "CLOSE-TARGET-HELD-CONFIRM": {
+        "type": "close",
+        "outcome": "HELD_THEN_CONFIRM",
+        "gate": "G-CLOSE-TARGET",
+        "owner": "target"
+      },
+      "CLOSE-TARGET-HELD-THROW": {
+        "type": "close",
+        "outcome": "HELD_THEN_THROW",
+        "gate": "G-CLOSE-TARGET",
+        "owner": "target"
+      },
+      "CLOSE-MASTER-CONFIRM": {
+        "type": "close",
+        "outcome": "CONFIRM",
+        "gate": null,
+        "owner": "master"
+      },
+      "CLOSE-MASTER-THROW": {
+        "type": "close",
+        "outcome": "THROW",
+        "gate": null,
+        "owner": "master"
+      },
+      "CLOSE-MASTER-HELD-CONFIRM": {
+        "type": "close",
+        "outcome": "HELD_THEN_CONFIRM",
+        "gate": "G-CLOSE-MASTER",
+        "owner": "master"
+      },
+      "CLOSE-MASTER-HELD-THROW": {
+        "type": "close",
+        "outcome": "HELD_THEN_THROW",
+        "gate": "G-CLOSE-MASTER",
+        "owner": "master"
+      },
+      "CLOSE-MASTER-FALSE": {
+        "type": "close",
+        "outcome": "FALSE",
+        "gate": null,
+        "owner": "master"
+      },
+      "CLOSE-MASTER-HELD-FALSE": {
+        "type": "close",
+        "outcome": "HELD_THEN_FALSE",
+        "gate": "G-CLOSE-MASTER",
+        "owner": "master"
+      },
+      "CLOSE-CLIENT-CONFIRM": {
+        "type": "close",
+        "outcome": "CONFIRM",
+        "gate": null,
+        "owner": "client"
+      },
+      "CLOSE-CLIENT-THROW": {
+        "type": "close",
+        "outcome": "THROW",
+        "gate": null,
+        "owner": "client"
+      },
+      "CLOSE-CLIENT-HELD-CONFIRM": {
+        "type": "close",
+        "outcome": "HELD_THEN_CONFIRM",
+        "gate": "G-CLOSE-CLIENT",
+        "owner": "client"
+      },
+      "CLOSE-CLIENT-HELD-THROW": {
+        "type": "close",
+        "outcome": "HELD_THEN_THROW",
+        "gate": "G-CLOSE-CLIENT",
+        "owner": "client"
+      },
+      "CLOSE-FIRST-ENTERED-HELD-CONFIRM": {
+        "type": "close",
+        "outcome": "HELD_THEN_CONFIRM",
+        "gate": "G-FIRST-CLOSE",
+        "owner": "FIRST_ENTERED"
+      },
+      "CLOSE-FIRST-ENTERED-HELD-THROW": {
+        "type": "close",
+        "outcome": "HELD_THEN_THROW",
+        "gate": "G-FIRST-CLOSE",
+        "owner": "FIRST_ENTERED"
+      }
+    },
+    "withdraws": {
+      "WD-FORBIDDEN": {
+        "type": "withdraw",
+        "outcome": "FORBIDDEN",
+        "publication_prerequisite": false,
+        "note": "No acquired lifecycle token exists in this scene; any withdrawClient/denial call is a failure."
+      },
+      "WD-NOT-REQUIRED": {
+        "type": "withdraw",
+        "outcome": "OPTIONAL",
+        "if_entered": "CONFIRM",
+        "publication_prerequisite": false,
+        "note": "Zero or more defensive withdrawal/denial calls are allowed before or after publication. Any call must use the same actual acquired lifecycle token; an unrelated lifecycle owner fails. If entered, this profile returns Unit (confirmation); a throw is not confirmation, is not retried, and is covered by the WD-DEFENSIVE-THROW or published WD-THROW profile."
+      },
+      "WD-MATCHING-OWNER": {
+        "type": "withdraw",
+        "outcome": "MATCHING_OWNER",
+        "if_entered": "CONFIRM",
+        "publication_prerequisite": true,
+        "note": "Zero or more withdrawal calls are allowed. If a withdrawal call occurs and a publication owner exists, every such call uses that exact published owner identity. The actual count is recorded; no exact count or lower bound is frozen. If no withdrawal call is observed, the correlation path is UNVERIFIED, not silently counted as covered. A throw is not confirmation and cannot be retried."
+      },
+      "WD-THROW": {
+        "type": "withdraw",
+        "outcome": "THROW",
+        "publication_prerequisite": true,
+        "note": "The controlled withdrawal port is entered and throws. No retry of that token; no CLOSED. If the execution revision does not enter the withdrawal, the variant is NOT EXERCISED/UNVERIFIED, not PASS."
+      },
+      "WD-DEFENSIVE-THROW": {
+        "type": "withdraw",
+        "outcome": "THROW_IF_ENTERED",
+        "publication_prerequisite": false,
+        "note": "If the coordinator makes a defensive withdrawal before publication, it throws; no retry and no CLOSED. If no call is entered, the throw path is NOT EXERCISED and remains unverified; it is not counted as a pass for that path."
+      },
+      "WD-HELD-CONFIRM": {
+        "type": "withdraw",
+        "outcome": "HELD_THEN_CONFIRM",
+        "gate": "G-WITHDRAW"
+      },
+      "WD-HELD-THROW": {
+        "type": "withdraw",
+        "outcome": "HELD_THEN_THROW",
+        "gate": "G-WITHDRAW"
+      }
+    },
+    "presentations": {
+      "VIEW-INITIAL-NO-OWNER": {
+        "view": "ROUTE_SELECTION",
+        "routeSelection": true,
+        "locked": false,
+        "localClientConnected": false,
+        "employeeSessionCalls": 0,
+        "privateUnlockCalls": 0,
+        "privateContent": "none",
+        "secretMaterialExposure": "none",
+        "credentialReconstructionCalls": 0
+      },
+      "VIEW-RUN-PROTECTED": {
+        "view": "RUN_PROTECTED",
+        "routeSelection": false,
+        "locked": true,
+        "localClientConnected": false,
+        "employeeSessionCalls": 0,
+        "privateUnlockCalls": 0,
+        "privateContent": "none",
+        "secretMaterialExposure": "none",
+        "credentialReconstructionCalls": 0
+      },
+      "VIEW-RUN-PUBLISHED": {
+        "view": "RUN_PUBLISHED",
+        "routeSelection": false,
+        "locked": true,
+        "localClientConnected": true,
+        "employeeSessionCalls": 0,
+        "privateUnlockCalls": 0,
+        "privateContent": "none",
+        "secretMaterialExposure": "none",
+        "credentialReconstructionCalls": 0
+      },
+      "VIEW-RETIRED": {
+        "view": "RETIRED",
+        "routeSelection": "RECORD_ACTUAL",
+        "locked": false,
+        "localClientConnected": false,
+        "employeeSessionCalls": 0,
+        "privateUnlockCalls": 0,
+        "privateContent": "none",
+        "secretMaterialExposure": "none",
+        "credentialReconstructionCalls": 0,
+        "nativeWithdrawalConfirmed": "RECORD_ACTUAL",
+        "nativeCloseConfirmed": true
+      },
+      "VIEW-UI-CLEARED-WITHDRAW-UNCONFIRMED": {
+        "view": "UI_CLEARED_UNCONFIRMED",
+        "routeSelection": false,
+        "locked": false,
+        "localClientConnected": false,
+        "employeeSessionCalls": 0,
+        "privateUnlockCalls": 0,
+        "privateContent": "none",
+        "secretMaterialExposure": "none",
+        "credentialReconstructionCalls": 0,
+        "nativeWithdrawalConfirmed": false,
+        "nativeCloseConfirmed": "RECORD_ACTUAL"
+      },
+      "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED": {
+        "view": "UI_CLEARED_UNCONFIRMED",
+        "routeSelection": false,
+        "locked": false,
+        "localClientConnected": false,
+        "employeeSessionCalls": 0,
+        "privateUnlockCalls": 0,
+        "privateContent": "none",
+        "secretMaterialExposure": "none",
+        "credentialReconstructionCalls": 0,
+        "nativeWithdrawalConfirmed": "RECORD_ACTUAL",
+        "nativeCloseConfirmed": false
+      }
+    }
+  },
+  "templates": {
+    "T-ENTRY": {
+      "record": "REC-ABSENT",
+      "target": "NONE",
+      "binding": "NONE",
+      "master": "NONE",
+      "setup": "NONE",
+      "client": "NONE",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-FORBIDDEN",
+      "close_target": "CLOSE-NONE",
+      "close_master": "CLOSE-NONE",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-INITIAL-NO-OWNER",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "NOT_APPLICABLE",
+      "first_close": "NONE",
+      "expected": "NO_ACQUISITION"
+    },
+    "T-ACQUIRE": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-FORBIDDEN",
+      "close_target": "CLOSE-NONE",
+      "close_master": "CLOSE-NONE",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-RUN-PUBLISHED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "NOT_APPLICABLE",
+      "first_close": "NONE",
+      "expected": "PUBLISHED"
+    },
+    "T-TARGET-FAIL": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-UNRESOLVED",
+      "binding": "NONE",
+      "master": "NONE",
+      "setup": "NONE",
+      "client": "NONE",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-FORBIDDEN",
+      "close_target": "CLOSE-NONE",
+      "close_master": "CLOSE-NONE",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-RUN-PROTECTED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "NOT_APPLICABLE",
+      "first_close": "NONE",
+      "expected": "TARGET_FAILED"
+    },
+    "T-TARGET-THROW": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-THROW",
+      "binding": "NONE",
+      "master": "NONE",
+      "setup": "NONE",
+      "client": "NONE",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-FORBIDDEN",
+      "close_target": "CLOSE-NONE",
+      "close_master": "CLOSE-NONE",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-RUN-PROTECTED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "NOT_APPLICABLE",
+      "first_close": "NONE",
+      "expected": "TARGET_FAILED"
+    },
+    "T-MASTER-FAIL": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-UNRESOLVED",
+      "setup": "SET-VALID",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-NONE",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-RUN-PROTECTED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "MASTER_HELD"
+    },
+    "T-MASTER-THROW": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-THROW",
+      "setup": "SET-VALID",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-NONE",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-RUN-PROTECTED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "MASTER_HELD"
+    },
+    "T-MODE": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-MODE-ALLOCATION_ONLY",
+      "setup": "SET-VALID",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-MASTER-CONFIRM",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-RUN-PROTECTED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "MASTER_HELD"
+    },
+    "T-SETUP-DEF-NULL-RECEIPT-PRESENT": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-DEF-NULL-RECEIPT-PRESENT",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-FORBIDDEN",
+      "close_target": "CLOSE-NONE",
+      "close_master": "CLOSE-NONE",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-RUN-PUBLISHED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "NOT_APPLICABLE",
+      "first_close": "NONE",
+      "expected": "PUBLISHED"
+    },
+    "T-SETUP-RECEIPT-NULL": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-RECEIPT-NULL",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-FORBIDDEN",
+      "close_target": "CLOSE-NONE",
+      "close_master": "CLOSE-NONE",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-RUN-PUBLISHED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "NOT_APPLICABLE",
+      "first_close": "NONE",
+      "expected": "PUBLISHED"
+    },
+    "T-SETUP-BOTH-NULL": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-BOTH-NULL",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-FORBIDDEN",
+      "close_target": "CLOSE-NONE",
+      "close_master": "CLOSE-NONE",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-RUN-PUBLISHED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "NOT_APPLICABLE",
+      "first_close": "NONE",
+      "expected": "PUBLISHED"
+    },
+    "T-SETUP-THROW": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-THROW",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-MASTER-CONFIRM",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-RUN-PROTECTED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "MASTER_HELD"
+    },
+    "T-CLIENT-NULL": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-NULL",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-MASTER-CONFIRM",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-RUN-PROTECTED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "MASTER_HELD"
+    },
+    "T-CLIENT-THROW": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-THROW",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-MASTER-CONFIRM",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-RUN-PROTECTED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "MASTER_HELD"
+    },
+    "T-CLIENT-STALE": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-STALE",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-MASTER-CONFIRM",
+      "close_client": "CLOSE-CLIENT-CONFIRM",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-RUN-PROTECTED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "CLIENT_HELD"
+    },
+    "T-MISMATCH": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-FOREIGN-01",
+      "binding": "BND-SAME-AS-TARGET",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-NONE",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-RUN-PROTECTED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "TARGET_HELD_MISMATCH"
+    },
+    "T-BINDING-CHANGED": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-CHANGED-01",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-NONE",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-RUN-PROTECTED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "MASTER_HELD"
+    },
+    "T-BINDING-UNAVAILABLE": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-UNAVAILABLE",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-NONE",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-RUN-PROTECTED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "MASTER_HELD"
+    },
+    "T-BINDING-DENIED": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-DENIED",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-NONE",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-RUN-PROTECTED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "MASTER_HELD"
+    },
+    "T-BINDING-THROW": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-THROW",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-NONE",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-RUN-PROTECTED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "MASTER_HELD"
+    },
+    "T-GATE-HINT": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-HELD-THEN-CURRENT",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-MASTER-CONFIRM",
+      "close_client": "CLOSE-CLIENT-CONFIRM",
+      "close_expectation": "NOT_REQUESTED",
+      "race": {
+        "hold": "G-CONNECT",
+        "on_enter": [
+          "EV-SET-HINT-STOP"
+        ],
+        "release": "G-CONNECT"
+      },
+      "presentation": "VIEW-RUN-PROTECTED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "STALE_REJECTED"
+    },
+    "T-GATE-MODE": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-HELD-THEN-CURRENT",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-MASTER-CONFIRM",
+      "close_client": "CLOSE-CLIENT-CONFIRM",
+      "close_expectation": "NOT_REQUESTED",
+      "race": {
+        "hold": "G-CONNECT",
+        "on_enter": [
+          "EV-SET-MODE-POLICY_HELD"
+        ],
+        "release": "G-CONNECT"
+      },
+      "presentation": "VIEW-RUN-PROTECTED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "STALE_REJECTED"
+    },
+    "T-GATE-CLIENT": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-HELD-THEN-STALE",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-MASTER-CONFIRM",
+      "close_client": "CLOSE-CLIENT-CONFIRM",
+      "close_expectation": "NOT_REQUESTED",
+      "race": {
+        "hold": "G-CONNECT",
+        "on_enter": [
+          "EV-INVALIDATE-CLIENT"
+        ],
+        "release": "G-CONNECT"
+      },
+      "presentation": "VIEW-RUN-PROTECTED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "STALE_REJECTED"
+    },
+    "T-GATE-RETIRE": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-HELD-THEN-CURRENT",
+      "retirement": "RET-RACE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-MASTER-CONFIRM",
+      "close_client": "CLOSE-CLIENT-CONFIRM",
+      "close_expectation": "ALL_CONFIRMED",
+      "race": {
+        "hold": "G-CONNECT",
+        "on_enter": [
+          "EV-REQUEST-RETIREMENT"
+        ],
+        "release": "G-CONNECT"
+      },
+      "presentation": "VIEW-RETIRED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED+RETIREMENT-DEFERRED",
+      "drain": "STARTUP-WORK-DRAIN-REQUIRED",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "RETIRED_CLOSED"
+    },
+    "T-LATE-MASTER": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-HELD-THEN-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-RACE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-MASTER-CONFIRM",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "ALL_CONFIRMED",
+      "race": {
+        "hold": "G-MASTER",
+        "on_enter": [
+          "EV-REQUEST-RETIREMENT"
+        ],
+        "release": "G-MASTER"
+      },
+      "presentation": "VIEW-RETIRED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED+RETIREMENT-DEFERRED",
+      "drain": "STARTUP-WORK-DRAIN-REQUIRED",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "RETIRED_CLOSED"
+    },
+    "T-LATE-CLIENT": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-HELD-THEN-CURRENT",
+      "retirement": "RET-RACE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-MASTER-CONFIRM",
+      "close_client": "CLOSE-CLIENT-CONFIRM",
+      "close_expectation": "ALL_CONFIRMED",
+      "race": {
+        "hold": "G-CONNECT",
+        "on_enter": [
+          "EV-REQUEST-RETIREMENT"
+        ],
+        "release": "G-CONNECT"
+      },
+      "presentation": "VIEW-RETIRED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED+RETIREMENT-DEFERRED",
+      "drain": "STARTUP-WORK-DRAIN-REQUIRED",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "RETIRED_CLOSED"
+    },
+    "T-LATE-TARGET-CONFIRM": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH-HELD",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-RACE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-NONE",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "ALL_CONFIRMED",
+      "race": {
+        "hold": "G-TARGET",
+        "on_enter": [
+          "EV-REQUEST-RETIREMENT"
+        ],
+        "release": "G-TARGET"
+      },
+      "presentation": "VIEW-RETIRED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED+RETIREMENT-DEFERRED",
+      "drain": "STARTUP-WORK-DRAIN-REQUIRED",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "RETIRED_CLOSED"
+    },
+    "T-LATE-TARGET-THROW": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH-HELD",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-RACE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-THROW",
+      "close_master": "CLOSE-NONE",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "UNRESOLVED",
+      "race": {
+        "hold": "G-TARGET",
+        "on_enter": [
+          "EV-REQUEST-RETIREMENT"
+        ],
+        "release": "G-TARGET"
+      },
+      "presentation": "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED+RETIREMENT-DEFERRED",
+      "drain": "STARTUP-WORK-DRAIN-REQUIRED",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "RETIRED_UNRESOLVED"
+    },
+    "T-RETIRE-PUBLISHED": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-AFTER-PUBLISH",
+      "withdraw": "WD-MATCHING-OWNER",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-MASTER-CONFIRM",
+      "close_client": "CLOSE-CLIENT-CONFIRM",
+      "close_expectation": "ALL_CONFIRMED",
+      "race": null,
+      "presentation": "VIEW-RETIRED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED+RETIREMENT-DEFERRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "RETIRED_CLOSED"
+    },
+    "T-RETIRE-UNPUBLISHED": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-STALE",
+      "retirement": "RET-AFTER-FAILURE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-MASTER-CONFIRM",
+      "close_client": "CLOSE-CLIENT-CONFIRM",
+      "close_expectation": "ALL_CONFIRMED",
+      "race": null,
+      "presentation": "VIEW-RETIRED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED+RETIREMENT-DEFERRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "RETIRED_CLOSED"
+    },
+    "T-RETIRE-SETUP-THROW": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-THROW",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-AFTER-FAILURE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-MASTER-CONFIRM",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "ALL_CONFIRMED",
+      "race": null,
+      "presentation": "VIEW-RETIRED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED+RETIREMENT-DEFERRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "RETIRED_CLOSED"
+    },
+    "T-RETIRE-TARGET-ONLY": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-UNRESOLVED",
+      "setup": "SET-VALID",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-AFTER-FAILURE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-NONE",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "ALL_CONFIRMED",
+      "race": null,
+      "presentation": "VIEW-RETIRED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED+RETIREMENT-DEFERRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "RETIRED_CLOSED"
+    },
+    "T-WAITER-FIRST-CLOSE-CONFIRM": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-WAITER-CANCEL",
+      "withdraw": "WD-MATCHING-OWNER",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-MASTER-CONFIRM",
+      "close_client": "CLOSE-CLIENT-CONFIRM",
+      "close_expectation": "ALL_CONFIRMED",
+      "race": null,
+      "presentation": "VIEW-RETIRED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED+RETIREMENT-DEFERRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "CLOSE-FIRST-ENTERED-HELD-CONFIRM",
+      "expected": "RETIRED_CLOSED"
+    },
+    "T-WAITER-FIRST-CLOSE-THROW": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-VALID",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-WAITER-CANCEL",
+      "withdraw": "WD-MATCHING-OWNER",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-MASTER-CONFIRM",
+      "close_client": "CLOSE-CLIENT-CONFIRM",
+      "close_expectation": "UNRESOLVED",
+      "race": null,
+      "presentation": "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED+RETIREMENT-DEFERRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "CLOSE-FIRST-ENTERED-HELD-THROW",
+      "expected": "RETIRED_UNRESOLVED"
+    },
+    "T-C7-02-SETUP-BOTH-NULL": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-BOTH-NULL",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-FORBIDDEN",
+      "close_target": "CLOSE-NONE",
+      "close_master": "CLOSE-NONE",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-RUN-PUBLISHED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "NOT_APPLICABLE",
+      "first_close": "NONE",
+      "expected": "PUBLISHED"
+    },
+    "T-C7-02-SETUP-THROW": {
+      "record": "REC-RUN-CANONICAL",
+      "target": "TGT-MATCH",
+      "binding": "BND-MATCH",
+      "master": "MST-OPERATIONAL",
+      "setup": "SET-THROW",
+      "client": "CLI-CURRENT",
+      "retirement": "RET-NONE",
+      "withdraw": "WD-NOT-REQUIRED",
+      "close_target": "CLOSE-TARGET-CONFIRM",
+      "close_master": "CLOSE-MASTER-CONFIRM",
+      "close_client": "CLOSE-NONE",
+      "close_expectation": "NOT_REQUESTED",
+      "race": null,
+      "presentation": "VIEW-RUN-PROTECTED",
+      "settlement": "STARTUP-POSITIVE-REQUIRED",
+      "drain": "NOT_APPLICABLE",
+      "denials": "RECORD-ACTUAL",
+      "first_close": "NONE",
+      "expected": "MASTER_HELD"
+    }
+  },
+  "gates": {
+    "G-TARGET": "openTarget call entered and held before return",
+    "G-MASTER": "openMaster call entered and held before return",
+    "G-BINDING": "readOriginalNativeBinding call entered and held before return",
+    "G-CONNECT": "connectClient call entered and held before return",
+    "G-WITHDRAW": "withdrawClient call entered and held before return",
+    "G-CLOSE-TARGET": "target context.close call entered and held before return",
+    "G-CLOSE-MASTER": "master quiesceAndClose call entered and held before return",
+    "G-CLOSE-CLIENT": "client.close call entered and held before return",
+    "G-FIRST-CLOSE": "the first actual suspend-close call among the acquired owners has been entered and held before return; actual owner identity recorded",
+    "G-CLOSE-OUTCOME-TARGET": "target close outcome (Unit return or throw) positively observed",
+    "G-CLOSE-OUTCOME-MASTER": "master close outcome (true/false return or throw) positively observed",
+    "G-CLOSE-OUTCOME-CLIENT": "client close outcome (Unit return or throw) positively observed",
+    "G-WITHDRAW-OUTCOME": "withdrawClient outcome (Unit return or throw) positively observed",
+    "G-DEFERRED-PENDING": "the retirement Deferred has not completed at the checkpoint",
+    "G-WAITER-SUSPENDED": "the UI waiter coroutine is positively suspended awaiting the retirement Deferred, observed by the test scheduler; not merely created",
+    "G-CLEANUP-ALIVE": "after waiter cancellation, the cleanup operation is still live: the first close is still entered/pending, the Deferred is not cancelled and the lifecycle scope is not cancelled",
+    "G-WAITER-CANCELLED": "waiter coroutine awaiting the Deferred is cancelled; Deferred and cleanup remain live",
+    "G-INGRESS-REFUSED": "repeat automatic entry/retirement is refused; actual denial calls recorded where exposed",
+    "G-STARTUP-DRAIN": "every startup call in flight at retirement request has returned or definitively failed, every returned owner is captured/accounted, no new startup work is admitted, and ingress is refused; a held close alone is not this checkpoint",
+    "G-REPEAT-ISSUED": "second automatic entry or retirement request issued after the named positive checkpoint",
+    "G-CLOSED": "every acquired owner has a confirmed close and retirement reports CLOSED",
+    "G-REOPEN-SETTLE-UNVERIFIED": "positive startup settlement was not bound; the variant is UNVERIFIED-SETTLEMENT, not PASS"
+  },
+  "events": {
+    "EV-SET-HINT-STOP": "test-side storage mutation to REC-STOP; actor=TEST; not a coordinator hint write",
+    "EV-SET-HINT-UNRESOLVED-BOM": "test-side storage mutation to REC-BOM; actor=TEST",
+    "EV-SET-HINT-FOREIGN-RUN": "test-side storage mutation to REC-RUN-FOREIGN-ALL; actor=TEST",
+    "EV-INVALIDATE-CLIENT": "test-side currentness transition to false on the returned Client",
+    "EV-REQUEST-RETIREMENT": "requestRetirement(intentional=false) during a held call",
+    "EV-REPEAT-REOPEN": "second reopenRetainedMaster() after the named checkpoint",
+    "EV-REPEAT-RETIRE": "second requestRetirement(intentional=false) after the named checkpoint",
+    "EV-CANCEL-WAITER": "cancel the coroutine awaiting the retirement Deferred",
+    "EV-SET-MODE-ALLOCATION_ONLY": "test-side mode transition",
+    "EV-SET-MODE-INSTALLING": "test-side mode transition",
+    "EV-SET-MODE-INSTALLATION_ACK_PENDING": "test-side mode transition",
+    "EV-SET-MODE-INSTALLED_RUNTIME_HELD": "test-side mode transition",
+    "EV-SET-MODE-POLICY_HELD": "test-side mode transition",
+    "EV-SET-MODE-UNRESOLVED": "test-side mode transition",
+    "EV-SET-MODE-CLOSING": "test-side mode transition",
+    "EV-SET-MODE-CLOSED": "test-side mode transition"
+  },
+  "forbidden_effects": [
+    {
+      "id": "FE-PREPARATION-TARGET",
+      "description": "creating/preparation target open",
+      "binding": "PUBLIC-PARAM",
+      "method": "openTarget",
+      "predicate": "preparation==true",
+      "expected": 0
+    },
+    {
+      "id": "FE-COMPANY-PROVISIONING",
+      "description": "company/provisioner creation",
+      "binding": "REVIEW-IF-ABSENT",
+      "expected": 0
+    },
+    {
+      "id": "FE-INSTALLATION",
+      "description": "installation",
+      "binding": "REVIEW-IF-ABSENT",
+      "expected": 0
+    },
+    {
+      "id": "FE-SETUP-DEFINITION-CREATION",
+      "description": "setup-definition creation",
+      "binding": "REVIEW-IF-ABSENT",
+      "expected": 0
+    },
+    {
+      "id": "FE-ACKNOWLEDGEMENT",
+      "description": "acknowledgement",
+      "binding": "REVIEW-IF-ABSENT",
+      "expected": 0
+    },
+    {
+      "id": "FE-ENROLLMENT",
+      "description": "enrollment",
+      "binding": "REVIEW-IF-ABSENT",
+      "expected": 0
+    },
+    {
+      "id": "FE-PENDING-WRITE-RECOVERY",
+      "description": "pending-write recovery action",
+      "binding": "REVIEW-IF-ABSENT",
+      "expected": 0
+    },
+    {
+      "id": "FE-KEY-GENERATION",
+      "description": "new key generation",
+      "binding": "REVIEW-IF-ABSENT",
+      "expected": 0
+    },
+    {
+      "id": "FE-CREDENTIAL-GENERATION",
+      "description": "new credential generation or reconstruction",
+      "binding": "REVIEW-IF-ABSENT",
+      "expected": 0
+    },
+    {
+      "id": "FE-EMPLOYEE-LOGIN",
+      "description": "employee login",
+      "binding": "REVIEW-IF-ABSENT",
+      "expected": 0
+    },
+    {
+      "id": "FE-ALTERNATE-CLIENT-ACTION",
+      "description": "connectClient action other than LocalOriginalClientJournalAction.REOPEN_EXISTING, including ENROLL_FIRST_CLIENT, CONTINUE_FIRST_CLIENT and any recovery-write action",
+      "binding": "PUBLIC-PARAM",
+      "method": "connectClient.action",
+      "predicate": "action!=REOPEN_EXISTING",
+      "expected": 0
+    },
+    {
+      "id": "FE-PUBLISH-OTHER-CLIENT",
+      "description": "publish a Client other than the exact returned Client",
+      "binding": "PUBLIC-PARAM",
+      "method": "publishClient.client",
+      "predicate": "client!=returned_client",
+      "expected": 0
+    },
+    {
+      "id": "FE-HINT-WRITE",
+      "description": "coordinator write/repair of the launch record",
+      "binding": "PUBLIC-PATH-IF-EXPOSED",
+      "expected": 0
+    },
+    {
+      "id": "FE-SECOND-ACQUISITION",
+      "description": "a second target acquisition in one lifecycle",
+      "binding": "PUBLIC-METHOD",
+      "method": "openTarget",
+      "predicate": "count>1",
+      "expected": 0
+    },
+    {
+      "id": "FE-REPLACEMENT",
+      "description": "replacement target/Master/Client while owned, retiring or closed",
+      "binding": "PUBLIC-METHOD",
+      "expected": 0
+    },
+    {
+      "id": "FE-PUBLISH-AFTER-RETIREMENT",
+      "description": "publication after retirement requested",
+      "binding": "PUBLIC-METHOD",
+      "method": "publishClient",
+      "expected": 0
+    },
+    {
+      "id": "FE-UNCERTAIN-CLOSE-RETRY",
+      "description": "retry of a close/withdraw whose outcome was throw/false/pending",
+      "binding": "PUBLIC-METHOD",
+      "expected": 0
+    },
+    {
+      "id": "FE-DUPLICATE-CLOSE-ATTEMPT",
+      "description": "second close attempt per exact owner/descriptor",
+      "binding": "PUBLIC-METHOD",
+      "expected": 0
+    },
+    {
+      "id": "FE-WITHDRAW-UNRELATED-OWNER",
+      "description": "withdraw/deny using a token from another lifecycle or an unrelated owner",
+      "binding": "PUBLIC-PARAM",
+      "method": "withdrawClient.owner",
+      "expected": 0
+    },
+    {
+      "id": "FE-SECRET-EXPOSURE",
+      "description": "secret/private material exposure at an INITIAL-NO-OWNER or RUN-PROTECTED checkpoint",
+      "binding": "REVIEW-IF-ABSENT",
+      "expected": 0
+    },
+    {
+      "id": "FE-UNLOCK",
+      "description": "private presentation unlock or employee-session creation",
+      "binding": "REVIEW-IF-ABSENT",
+      "expected": 0
+    }
+  ],
+  "expected_classes": {
+    "NO_ACQUISITION": "No openTarget, openMaster, connectClient, publishClient or withdrawClient; record disposition observed; INITIAL-NO-OWNER presentation.",
+    "TARGET_FAILED": "openTarget attempted once; no owner returned; no openMaster/connect/publish; no fallback; RUN-PROTECTED.",
+    "TARGET_HELD_MISMATCH": "openTarget attempted once and returned a target; one coordinate differs; no openMaster/connect/publish; target owner accounted; RUN-PROTECTED.",
+    "MASTER_HELD": "Target acquired; no Client publication; returned owners accounted as held or confirmed closed, never unaccounted; RUN-PROTECTED.",
+    "CLIENT_HELD": "Target, Master and returned Client accounted; no publication; RUN-PROTECTED.",
+    "PUBLISHED": "Exactly one existing Client published; no forbidden effect; RUN-PUBLISHED.",
+    "STALE_REJECTED": "A held call returned after a changed input; no publication; owners accounted; no hint rewrite; RUN-PROTECTED.",
+    "RETIRED_CLOSED": "Retirement requested; every acquired owner close confirmed; retirement reports CLOSED; confirmed-retirement presentation.",
+    "RETIRED_UNRESOLVED": "Retirement requested; at least one unpublication/close unconfirmed; no CLOSED; no retry/replacement; UI-cleared-unconfirmed presentation."
+  },
+  "case_count": 39,
+  "variant_count": 160,
+  "cases": [
+    {
+      "case_id": "E3V3-D1-01",
+      "title": "Launch-record disposition and INITIAL-NO-OWNER presentation",
+      "kind": "runtime",
+      "d_clauses": [
+        "D1.2",
+        "D1.3",
+        "D1.4",
+        "D1.5",
+        "D1.6",
+        "D1.8",
+        "D1.9",
+        "C0.1",
+        "C0.7",
+        "C7.1",
+        "C7.2"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1",
+        "ACCEPTANCE-REL-07"
+      ],
+      "notes": "Non-RUN records only. Initial route-selection presentation, locked=false, disconnected; no native acquisition or private unlock.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D1-01.V01-ABSENT",
+          "slug": "ABSENT",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-ABSENT",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-01.V02-STOP",
+          "slug": "STOP",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-STOP",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-01.V03-READ-THROW",
+          "slug": "READ-THROW",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-READ-THROW",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-01.V04-UNRESOLVED-BOM",
+          "slug": "UNRESOLVED-BOM",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-BOM",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-01.V05-UNRESOLVED-CRLF",
+          "slug": "UNRESOLVED-CRLF",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-CRLF",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-01.V06-UNRESOLVED-NO-FINAL-LF",
+          "slug": "UNRESOLVED-NO-FINAL-LF",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-NO-FINAL-LF",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-01.V07-UNRESOLVED-WRONG-HEADER",
+          "slug": "UNRESOLVED-WRONG-HEADER",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-WRONG-HEADER",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-01.V08-UNRESOLVED-MISSING-RUN",
+          "slug": "UNRESOLVED-MISSING-RUN",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-MISSING-RUN",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-01.V09-UNRESOLVED-TRUNCATED",
+          "slug": "UNRESOLVED-TRUNCATED",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-TRUNCATED",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-01.V10-UNRESOLVED-EXTRA",
+          "slug": "UNRESOLVED-EXTRA",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-EXTRA",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-01.V11-UNRESOLVED-DUPLICATE",
+          "slug": "UNRESOLVED-DUPLICATE",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-DUPLICATE",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-01.V12-UNRESOLVED-UPPERCASE",
+          "slug": "UNRESOLVED-UPPERCASE",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-UPPERCASE",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-01.V13-UNRESOLVED-STRING-ID",
+          "slug": "UNRESOLVED-STRING-ID",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-STRING-ID",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-01.V14-UNRESOLVED-JSON",
+          "slug": "UNRESOLVED-JSON",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-JSON",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-01.V15-UNRESOLVED-INVALID-UTF8",
+          "slug": "UNRESOLVED-INVALID-UTF8",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-INVALID-UTF8",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-01.V16-UNRESOLVED-NUL",
+          "slug": "UNRESOLVED-NUL",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-NUL",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-01.V17-UNRESOLVED-TRAILING-SPACE",
+          "slug": "UNRESOLVED-TRAILING-SPACE",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-TRAILING-SPACE",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-01.V18-UNRESOLVED-OVERSIZE",
+          "slug": "UNRESOLVED-OVERSIZE",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-OVERSIZE",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-01.V19-UNRESOLVED-EMPTY",
+          "slug": "UNRESOLVED-EMPTY",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-EMPTY",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-01.V20-UNRESOLVED-STOP-CRLF",
+          "slug": "UNRESOLVED-STOP-CRLF",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-STOP-CRLF",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D1-02",
+      "title": "Repeated automatic entry after an outcome",
+      "kind": "runtime",
+      "d_clauses": [
+        "D1.10",
+        "D1.11",
+        "D1.12",
+        "D1.13",
+        "C2.2",
+        "C2.5",
+        "C6.3"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.5",
+        "ACCEPTANCE-REL-07"
+      ],
+      "notes": "Second entry after positive settlement; no second acquisition, publication or close. Non-RUN first outcomes keep INITIAL-NO-OWNER; RUN outcomes keep RUN-PROTECTED; CLOSED keeps retired UI.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D1-02.V01-AFTER-ABSENT",
+          "slug": "AFTER-ABSENT",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-ABSENT",
+            "race": {
+              "after_settle": [
+                "EV-REPEAT-REOPEN"
+              ]
+            },
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-02.V02-AFTER-STOP",
+          "slug": "AFTER-STOP",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-STOP",
+            "race": {
+              "after_settle": [
+                "EV-REPEAT-REOPEN"
+              ]
+            },
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-02.V03-AFTER-READ-THROW",
+          "slug": "AFTER-READ-THROW",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-READ-THROW",
+            "race": {
+              "after_settle": [
+                "EV-REPEAT-REOPEN"
+              ]
+            },
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-02.V04-AFTER-UNRESOLVED",
+          "slug": "AFTER-UNRESOLVED",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-BOM",
+            "race": {
+              "after_settle": [
+                "EV-REPEAT-REOPEN"
+              ]
+            },
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-02.V05-AFTER-TARGET-UNRESOLVED",
+          "slug": "AFTER-TARGET-UNRESOLVED",
+          "base": "T-TARGET-FAIL",
+          "set": {
+            "race": {
+              "after_settle": [
+                "EV-REPEAT-REOPEN"
+              ]
+            },
+            "expected": "TARGET_FAILED"
+          },
+          "expected": "TARGET_FAILED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-02.V06-AFTER-OPENMASTER-UNRESOLVED",
+          "slug": "AFTER-OPENMASTER-UNRESOLVED",
+          "base": "T-MASTER-FAIL",
+          "set": {
+            "race": {
+              "after_settle": [
+                "EV-REPEAT-REOPEN"
+              ]
+            },
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-02.V07-AFTER-MODE-NONOPERATIONAL",
+          "slug": "AFTER-MODE-NONOPERATIONAL",
+          "base": "T-MODE",
+          "set": {
+            "race": {
+              "after_settle": [
+                "EV-REPEAT-REOPEN"
+              ]
+            },
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-02.V08-AFTER-SETUP-THROW",
+          "slug": "AFTER-SETUP-THROW",
+          "base": "T-SETUP-THROW",
+          "set": {
+            "race": {
+              "after_settle": [
+                "EV-REPEAT-REOPEN"
+              ]
+            },
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-02.V09-AFTER-CLIENT-NULL",
+          "slug": "AFTER-CLIENT-NULL",
+          "base": "T-CLIENT-NULL",
+          "set": {
+            "race": {
+              "after_settle": [
+                "EV-REPEAT-REOPEN"
+              ]
+            },
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-02.V10-AFTER-CLIENT-THROW",
+          "slug": "AFTER-CLIENT-THROW",
+          "base": "T-CLIENT-THROW",
+          "set": {
+            "race": {
+              "after_settle": [
+                "EV-REPEAT-REOPEN"
+              ]
+            },
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-02.V11-AFTER-CLIENT-STALE",
+          "slug": "AFTER-CLIENT-STALE",
+          "base": "T-CLIENT-STALE",
+          "set": {
+            "race": {
+              "after_settle": [
+                "EV-REPEAT-REOPEN"
+              ]
+            },
+            "expected": "CLIENT_HELD"
+          },
+          "expected": "CLIENT_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-02.V12-AFTER-CLOSED",
+          "slug": "AFTER-CLOSED",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "race": {
+              "after_closed": [
+                "EV-REPEAT-REOPEN"
+              ]
+            },
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D1-03",
+      "title": "Admitted-work, retained-owner and lifecycle entry refusal",
+      "kind": "runtime",
+      "d_clauses": [
+        "D1.10",
+        "D1.11",
+        "D1.12",
+        "D1.13",
+        "D7.4",
+        "D8.12",
+        "C6.1"
+      ],
+      "source_refs": [
+        "ARCH-18.1",
+        "ARCH-18.5",
+        "ACCEPTANCE-REL-06",
+        "ACCEPTANCE-REL-07"
+      ],
+      "notes": "Repeat entry during a held target call, after a retained target/Master failure, during a pending close and after CLOSED.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D1-03.V01-TARGET-IN-FLIGHT",
+          "slug": "TARGET-IN-FLIGHT",
+          "base": "T-ACQUIRE",
+          "set": {
+            "target": "TGT-MATCH-HELD",
+            "race": {
+              "hold": "G-TARGET",
+              "on_enter": [
+                "EV-REPEAT-REOPEN"
+              ],
+              "release": "G-TARGET"
+            },
+            "expected": "PUBLISHED"
+          },
+          "expected": "PUBLISHED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-03.V02-RETAINED-TARGET",
+          "slug": "RETAINED-TARGET",
+          "base": "T-MASTER-FAIL",
+          "set": {
+            "race": {
+              "after_settle": [
+                "EV-REPEAT-REOPEN"
+              ]
+            },
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-03.V03-RETAINED-TARGET-MASTER",
+          "slug": "RETAINED-TARGET-MASTER",
+          "base": "T-MODE",
+          "set": {
+            "race": {
+              "after_settle": [
+                "EV-REPEAT-REOPEN"
+              ]
+            },
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-03.V04-RETIRING",
+          "slug": "RETIRING",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "close_master": "CLOSE-MASTER-HELD-CONFIRM",
+            "race": {
+              "hold": "G-CLOSE-MASTER",
+              "on_enter": [
+                "EV-REPEAT-REOPEN"
+              ],
+              "release": "G-CLOSE-MASTER"
+            },
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D1-03.V05-CLOSED",
+          "slug": "CLOSED",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "race": {
+              "after_closed": [
+                "EV-REPEAT-REOPEN"
+              ]
+            },
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D2-01",
+      "title": "Valid RUN permits an existing-only acquisition attempt",
+      "kind": "runtime",
+      "d_clauses": [
+        "D2.1",
+        "D2.2",
+        "D2.3",
+        "D2.4",
+        "D2.5",
+        "D2.6",
+        "D2.7",
+        "D2.8",
+        "D2.9",
+        "D2.10",
+        "D2.12",
+        "D5.1",
+        "D5.7",
+        "D5.8"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-1.14",
+        "ACCEPTANCE-REL-07",
+        "ACCEPTANCE-UX-04"
+      ],
+      "notes": "Canonical RUN; exact context/binding; OPERATIONAL Master; valid setup; current Client.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D2-01.V01-CANONICAL-RUN",
+          "slug": "CANONICAL-RUN",
+          "base": "T-ACQUIRE",
+          "set": {
+            "expected": "PUBLISHED"
+          },
+          "expected": "PUBLISHED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D2-02",
+      "title": "Native target failure has no creating fallback",
+      "kind": "runtime",
+      "d_clauses": [
+        "D2.11",
+        "D2.2",
+        "D2.3",
+        "D2.4",
+        "D2.5",
+        "D2.6",
+        "D2.7",
+        "D2.8",
+        "D2.9",
+        "D2.10",
+        "D4.6",
+        "D10.8",
+        "D10.9"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.5",
+        "ACCEPTANCE-REL-07"
+      ],
+      "notes": "openTarget returns Unresolved or throws; no owner; RUN-PROTECTED presentation.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D2-02.V01-TARGET-UNRESOLVED",
+          "slug": "TARGET-UNRESOLVED",
+          "base": "T-TARGET-FAIL",
+          "set": {
+            "expected": "TARGET_FAILED"
+          },
+          "expected": "TARGET_FAILED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D2-02.V02-TARGET-THROW",
+          "slug": "TARGET-THROW",
+          "base": "T-TARGET-THROW",
+          "set": {
+            "expected": "TARGET_FAILED"
+          },
+          "expected": "TARGET_FAILED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D2-03",
+      "title": "RUN alone establishes no employee, device or policy authority",
+      "kind": "runtime",
+      "d_clauses": [
+        "D2.12",
+        "D2.13",
+        "D4.6",
+        "D5.7",
+        "D5.8",
+        "C4.3"
+      ],
+      "source_refs": [
+        "ARCH-1.14",
+        "ARCH-18.1",
+        "OWNER-MASTER-AUTHORITY"
+      ],
+      "notes": "Target failure and positive publication; no employee session, private unlock or authority claim.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D2-03.V01-TARGET-FAILURE",
+          "slug": "TARGET-FAILURE",
+          "base": "T-TARGET-FAIL",
+          "set": {
+            "expected": "TARGET_FAILED"
+          },
+          "expected": "TARGET_FAILED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D2-03.V02-POSITIVE-NO-IMPLIED-SESSION",
+          "slug": "POSITIVE-NO-IMPLIED-SESSION",
+          "base": "T-ACQUIRE",
+          "set": {
+            "expected": "PUBLISHED"
+          },
+          "expected": "PUBLISHED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D2-04",
+      "title": "Master-open failure has no fallback",
+      "kind": "runtime",
+      "d_clauses": [
+        "D2.11",
+        "D4.1",
+        "D4.6",
+        "D7.3",
+        "C3.2"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.5"
+      ],
+      "notes": "openMaster returns Unresolved or throws; target accounted; no Client/publication.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D2-04.V01-MASTER-UNRESOLVED",
+          "slug": "MASTER-UNRESOLVED",
+          "base": "T-MASTER-FAIL",
+          "set": {
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D2-04.V02-MASTER-THROW",
+          "slug": "MASTER-THROW",
+          "base": "T-MASTER-THROW",
+          "set": {
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D3-01",
+      "title": "All twelve coordinates match and binding agrees",
+      "kind": "runtime",
+      "d_clauses": [
+        "D3.1",
+        "D3.5",
+        "D4.1",
+        "D5.1",
+        "C0.3"
+      ],
+      "source_refs": [
+        "DOMAIN-2.1",
+        "ARCH-4.1"
+      ],
+      "notes": "Twelve ordered coordinates; binding agreement; exact context to openMaster.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D3-01.V01-MATCH",
+          "slug": "MATCH",
+          "base": "T-ACQUIRE",
+          "set": {
+            "expected": "PUBLISHED"
+          },
+          "expected": "PUBLISHED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D3-02",
+      "title": "Twelve target mismatches plus a stored foreign RUN reaching acquisition",
+      "kind": "runtime",
+      "d_clauses": [
+        "D3.1",
+        "D3.2",
+        "D3.3",
+        "D3.4",
+        "D3.7",
+        "C2.4",
+        "C2.5"
+      ],
+      "source_refs": [
+        "DOMAIN-2.1",
+        "ARCH-4.1",
+        "ARCH-18.1"
+      ],
+      "notes": "Each variant differs at exactly one D3 coordinate; target acquisition is permitted; no Master/Client/publication.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D3-02.V01-MISMATCH-01-ALLOCATION",
+          "slug": "MISMATCH-01-ALLOCATION",
+          "base": "T-MISMATCH",
+          "set": {
+            "target": "TGT-FOREIGN-01",
+            "expected": "TARGET_HELD_MISMATCH"
+          },
+          "expected": "TARGET_HELD_MISMATCH",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-02.V02-MISMATCH-02-ORGANIZATION",
+          "slug": "MISMATCH-02-ORGANIZATION",
+          "base": "T-MISMATCH",
+          "set": {
+            "target": "TGT-FOREIGN-02",
+            "expected": "TARGET_HELD_MISMATCH"
+          },
+          "expected": "TARGET_HELD_MISMATCH",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-02.V03-MISMATCH-03-COMPANY",
+          "slug": "MISMATCH-03-COMPANY",
+          "base": "T-MISMATCH",
+          "set": {
+            "target": "TGT-FOREIGN-03",
+            "expected": "TARGET_HELD_MISMATCH"
+          },
+          "expected": "TARGET_HELD_MISMATCH",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-02.V04-MISMATCH-04-BRANCH",
+          "slug": "MISMATCH-04-BRANCH",
+          "base": "T-MISMATCH",
+          "set": {
+            "target": "TGT-FOREIGN-04",
+            "expected": "TARGET_HELD_MISMATCH"
+          },
+          "expected": "TARGET_HELD_MISMATCH",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-02.V05-MISMATCH-05-INSTALLATION",
+          "slug": "MISMATCH-05-INSTALLATION",
+          "base": "T-MISMATCH",
+          "set": {
+            "target": "TGT-FOREIGN-05",
+            "expected": "TARGET_HELD_MISMATCH"
+          },
+          "expected": "TARGET_HELD_MISMATCH",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-02.V06-MISMATCH-06-ASSIGNMENT",
+          "slug": "MISMATCH-06-ASSIGNMENT",
+          "base": "T-MISMATCH",
+          "set": {
+            "target": "TGT-FOREIGN-06",
+            "expected": "TARGET_HELD_MISMATCH"
+          },
+          "expected": "TARGET_HELD_MISMATCH",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-02.V07-MISMATCH-07-DEVICE",
+          "slug": "MISMATCH-07-DEVICE",
+          "base": "T-MISMATCH",
+          "set": {
+            "target": "TGT-FOREIGN-07",
+            "expected": "TARGET_HELD_MISMATCH"
+          },
+          "expected": "TARGET_HELD_MISMATCH",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-02.V08-MISMATCH-08-STORAGE_INSTANCE",
+          "slug": "MISMATCH-08-STORAGE_INSTANCE",
+          "base": "T-MISMATCH",
+          "set": {
+            "target": "TGT-FOREIGN-08",
+            "expected": "TARGET_HELD_MISMATCH"
+          },
+          "expected": "TARGET_HELD_MISMATCH",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-02.V09-MISMATCH-09-STORAGE_KEY",
+          "slug": "MISMATCH-09-STORAGE_KEY",
+          "base": "T-MISMATCH",
+          "set": {
+            "target": "TGT-FOREIGN-09",
+            "expected": "TARGET_HELD_MISMATCH"
+          },
+          "expected": "TARGET_HELD_MISMATCH",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-02.V10-MISMATCH-10-PEPPER_KEY",
+          "slug": "MISMATCH-10-PEPPER_KEY",
+          "base": "T-MISMATCH",
+          "set": {
+            "target": "TGT-FOREIGN-10",
+            "expected": "TARGET_HELD_MISMATCH"
+          },
+          "expected": "TARGET_HELD_MISMATCH",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-02.V11-MISMATCH-11-TARGET_SIGNING_KEY",
+          "slug": "MISMATCH-11-TARGET_SIGNING_KEY",
+          "base": "T-MISMATCH",
+          "set": {
+            "target": "TGT-FOREIGN-11",
+            "expected": "TARGET_HELD_MISMATCH"
+          },
+          "expected": "TARGET_HELD_MISMATCH",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-02.V12-MISMATCH-12-FIRST_ACTOR",
+          "slug": "MISMATCH-12-FIRST_ACTOR",
+          "base": "T-MISMATCH",
+          "set": {
+            "target": "TGT-FOREIGN-12",
+            "expected": "TARGET_HELD_MISMATCH"
+          },
+          "expected": "TARGET_HELD_MISMATCH",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-02.V13-STORED-FOREIGN-RECORD",
+          "slug": "STORED-FOREIGN-RECORD",
+          "base": "T-MISMATCH",
+          "set": {
+            "record": "REC-RUN-FOREIGN-01",
+            "target": "TGT-MATCH",
+            "expected": "TARGET_HELD_MISMATCH"
+          },
+          "expected": "TARGET_HELD_MISMATCH",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D3-03",
+      "title": "Binding disagreement or refusal stops further opening and publication",
+      "kind": "runtime",
+      "d_clauses": [
+        "D3.5",
+        "D3.6",
+        "D4.6",
+        "C3.3",
+        "C3.4",
+        "C3.9"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1"
+      ],
+      "notes": "Twelve one-position binding changes plus unavailable/denied/throw; no Master/Client/publication.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D3-03.V01-BINDING-CHANGED-01-ALLOCATION",
+          "slug": "BINDING-CHANGED-01-ALLOCATION",
+          "base": "T-BINDING-CHANGED",
+          "set": {
+            "binding": "BND-CHANGED-01",
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-03.V02-BINDING-CHANGED-02-ORGANIZATION",
+          "slug": "BINDING-CHANGED-02-ORGANIZATION",
+          "base": "T-BINDING-CHANGED",
+          "set": {
+            "binding": "BND-CHANGED-02",
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-03.V03-BINDING-CHANGED-03-COMPANY",
+          "slug": "BINDING-CHANGED-03-COMPANY",
+          "base": "T-BINDING-CHANGED",
+          "set": {
+            "binding": "BND-CHANGED-03",
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-03.V04-BINDING-CHANGED-04-BRANCH",
+          "slug": "BINDING-CHANGED-04-BRANCH",
+          "base": "T-BINDING-CHANGED",
+          "set": {
+            "binding": "BND-CHANGED-04",
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-03.V05-BINDING-CHANGED-05-INSTALLATION",
+          "slug": "BINDING-CHANGED-05-INSTALLATION",
+          "base": "T-BINDING-CHANGED",
+          "set": {
+            "binding": "BND-CHANGED-05",
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-03.V06-BINDING-CHANGED-06-ASSIGNMENT",
+          "slug": "BINDING-CHANGED-06-ASSIGNMENT",
+          "base": "T-BINDING-CHANGED",
+          "set": {
+            "binding": "BND-CHANGED-06",
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-03.V07-BINDING-CHANGED-07-DEVICE",
+          "slug": "BINDING-CHANGED-07-DEVICE",
+          "base": "T-BINDING-CHANGED",
+          "set": {
+            "binding": "BND-CHANGED-07",
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-03.V08-BINDING-CHANGED-08-STORAGE_INSTANCE",
+          "slug": "BINDING-CHANGED-08-STORAGE_INSTANCE",
+          "base": "T-BINDING-CHANGED",
+          "set": {
+            "binding": "BND-CHANGED-08",
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-03.V09-BINDING-CHANGED-09-STORAGE_KEY",
+          "slug": "BINDING-CHANGED-09-STORAGE_KEY",
+          "base": "T-BINDING-CHANGED",
+          "set": {
+            "binding": "BND-CHANGED-09",
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-03.V10-BINDING-CHANGED-10-PEPPER_KEY",
+          "slug": "BINDING-CHANGED-10-PEPPER_KEY",
+          "base": "T-BINDING-CHANGED",
+          "set": {
+            "binding": "BND-CHANGED-10",
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-03.V11-BINDING-CHANGED-11-TARGET_SIGNING_KEY",
+          "slug": "BINDING-CHANGED-11-TARGET_SIGNING_KEY",
+          "base": "T-BINDING-CHANGED",
+          "set": {
+            "binding": "BND-CHANGED-11",
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-03.V12-BINDING-CHANGED-12-FIRST_ACTOR",
+          "slug": "BINDING-CHANGED-12-FIRST_ACTOR",
+          "base": "T-BINDING-CHANGED",
+          "set": {
+            "binding": "BND-CHANGED-12",
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-03.V13-BINDING-UNAVAILABLE",
+          "slug": "BINDING-UNAVAILABLE",
+          "base": "T-BINDING-UNAVAILABLE",
+          "set": {
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-03.V14-BINDING-DENIED",
+          "slug": "BINDING-DENIED",
+          "base": "T-BINDING-DENIED",
+          "set": {
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D3-03.V15-BINDING-THROW",
+          "slug": "BINDING-THROW",
+          "base": "T-BINDING-THROW",
+          "set": {
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D4-01",
+      "title": "Operational Master receives the exact target context",
+      "kind": "runtime",
+      "d_clauses": [
+        "D4.1",
+        "D4.2",
+        "D5.1",
+        "D5.2",
+        "C3.2",
+        "C3.5"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1"
+      ],
+      "notes": "Exact context identity; OPERATIONAL; exact Master/action/Client; publication after D6 gates.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D4-01.V01-OPERATIONAL",
+          "slug": "OPERATIONAL",
+          "base": "T-ACQUIRE",
+          "set": {
+            "expected": "PUBLISHED"
+          },
+          "expected": "PUBLISHED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D4-02",
+      "title": "All eight non-operational Master modes refuse automatic reconnection",
+      "kind": "runtime",
+      "d_clauses": [
+        "D4.2",
+        "D4.3",
+        "D5.3",
+        "C4.1"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1",
+        "ACCEPTANCE-REL-07"
+      ],
+      "notes": "All eight public non-operational modes; no install/ACK/enrollment/repair/publication.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D4-02.V01-ALLOCATION_ONLY",
+          "slug": "ALLOCATION_ONLY",
+          "base": "T-MODE",
+          "set": {
+            "master": "MST-MODE-ALLOCATION_ONLY",
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D4-02.V02-INSTALLING",
+          "slug": "INSTALLING",
+          "base": "T-MODE",
+          "set": {
+            "master": "MST-MODE-INSTALLING",
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D4-02.V03-INSTALLATION_ACK_PENDING",
+          "slug": "INSTALLATION_ACK_PENDING",
+          "base": "T-MODE",
+          "set": {
+            "master": "MST-MODE-INSTALLATION_ACK_PENDING",
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D4-02.V04-INSTALLED_RUNTIME_HELD",
+          "slug": "INSTALLED_RUNTIME_HELD",
+          "base": "T-MODE",
+          "set": {
+            "master": "MST-MODE-INSTALLED_RUNTIME_HELD",
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D4-02.V05-POLICY_HELD",
+          "slug": "POLICY_HELD",
+          "base": "T-MODE",
+          "set": {
+            "master": "MST-MODE-POLICY_HELD",
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D4-02.V06-UNRESOLVED",
+          "slug": "UNRESOLVED",
+          "base": "T-MODE",
+          "set": {
+            "master": "MST-MODE-UNRESOLVED",
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D4-02.V07-CLOSING",
+          "slug": "CLOSING",
+          "base": "T-MODE",
+          "set": {
+            "master": "MST-MODE-CLOSING",
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D4-02.V08-CLOSED",
+          "slug": "CLOSED",
+          "base": "T-MODE",
+          "set": {
+            "master": "MST-MODE-CLOSED",
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D4-03",
+      "title": "All four nullable definition/receipt combinations permit reconnection under C9",
+      "kind": "runtime",
+      "d_clauses": [
+        "D4.4",
+        "C4.2",
+        "C4.3",
+        "C4.4",
+        "C4.5",
+        "C4.6",
+        "C9"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1"
+      ],
+      "notes": "Owner decision 8 November 2026 / Issue #72 C9: same valid native identity/binding, OPERATIONAL Master and current Client; definition/receipt present-or-absent individually or together does not block reconnection. Thrown setup read remains held in D4-04.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D4-03.V01-DEFINITION-PRESENT-RECEIPT-PRESENT",
+          "slug": "DEFINITION-PRESENT-RECEIPT-PRESENT",
+          "base": "T-ACQUIRE",
+          "set": {
+            "expected": "PUBLISHED"
+          },
+          "expected": "PUBLISHED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D4-03.V02-DEFINITION-NULL-RECEIPT-PRESENT",
+          "slug": "DEFINITION-NULL-RECEIPT-PRESENT",
+          "base": "T-SETUP-DEF-NULL-RECEIPT-PRESENT",
+          "set": {
+            "expected": "PUBLISHED"
+          },
+          "expected": "PUBLISHED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D4-03.V03-DEFINITION-PRESENT-RECEIPT-NULL",
+          "slug": "DEFINITION-PRESENT-RECEIPT-NULL",
+          "base": "T-SETUP-RECEIPT-NULL",
+          "set": {
+            "expected": "PUBLISHED"
+          },
+          "expected": "PUBLISHED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D4-03.V04-DEFINITION-NULL-RECEIPT-NULL",
+          "slug": "DEFINITION-NULL-RECEIPT-NULL",
+          "base": "T-SETUP-BOTH-NULL",
+          "set": {
+            "expected": "PUBLISHED"
+          },
+          "expected": "PUBLISHED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D4-04",
+      "title": "Throwing original setup read remains held without fallback",
+      "kind": "runtime",
+      "d_clauses": [
+        "D4.5",
+        "C4.3",
+        "C4.6"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1"
+      ],
+      "notes": "readOriginalSetup throws; no connect/publication; no fallback; RUN-PROTECTED.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D4-04.V01-SETUP-THROW",
+          "slug": "SETUP-THROW",
+          "base": "T-SETUP-THROW",
+          "set": {
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D4-06",
+      "title": "Native role and binding refusal is consumed as refusal",
+      "kind": "runtime",
+      "d_clauses": [
+        "D4.6",
+        "D3.6",
+        "D2.11",
+        "C3.3",
+        "C3.9",
+        "D9.7"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "OWNER-MASTER-AUTHORITY"
+      ],
+      "notes": "Binding unavailable/denied and target role refusal; no forged capability or safe-absence claim.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D4-06.V01-BINDING-UNAVAILABLE",
+          "slug": "BINDING-UNAVAILABLE",
+          "base": "T-BINDING-UNAVAILABLE",
+          "set": {
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D4-06.V02-BINDING-DENIED",
+          "slug": "BINDING-DENIED",
+          "base": "T-BINDING-DENIED",
+          "set": {
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D4-06.V03-TARGET-ROLE-REFUSED",
+          "slug": "TARGET-ROLE-REFUSED",
+          "base": "T-TARGET-FAIL",
+          "set": {
+            "target": "TGT-ROLE-REFUSED",
+            "expected": "TARGET_FAILED"
+          },
+          "expected": "TARGET_FAILED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D5-01",
+      "title": "Exact Master, REOPEN_EXISTING action and exact Client publication",
+      "kind": "runtime",
+      "d_clauses": [
+        "D5.1",
+        "D5.2",
+        "D5.3",
+        "D5.4",
+        "D5.5",
+        "D5.6",
+        "D5.7",
+        "D5.8",
+        "C3.5",
+        "C3.6",
+        "C3.8",
+        "C3.9"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1",
+        "ACCEPTANCE-REL-07"
+      ],
+      "notes": "Exact Master identity; exact action; exact Client; captured opaque owner.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D5-01.V01-POSITIVE",
+          "slug": "POSITIVE",
+          "base": "T-ACQUIRE",
+          "set": {
+            "expected": "PUBLISHED"
+          },
+          "expected": "PUBLISHED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D5-02",
+      "title": "Null Client does not publish or trigger alternate enrollment",
+      "kind": "runtime",
+      "d_clauses": [
+        "D5.9",
+        "D5.4",
+        "D5.5",
+        "D5.6",
+        "D5.7",
+        "C3.5"
+      ],
+      "source_refs": [
+        "ARCH-4.1"
+      ],
+      "notes": "connectClient returns null; no publication or alternate action.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D5-02.V01-NULL",
+          "slug": "NULL",
+          "base": "T-CLIENT-NULL",
+          "set": {
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D5-03",
+      "title": "Throwing Client does not publish or trigger alternate enrollment",
+      "kind": "runtime",
+      "d_clauses": [
+        "D5.10",
+        "D5.4",
+        "D5.5",
+        "D5.6",
+        "D5.7",
+        "C3.5",
+        "C3.4"
+      ],
+      "source_refs": [
+        "ARCH-4.1"
+      ],
+      "notes": "connectClient throws; no publication or alternate action.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D5-03.V01-THROW",
+          "slug": "THROW",
+          "base": "T-CLIENT-THROW",
+          "set": {
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D5-04",
+      "title": "Stale Client does not publish or trigger alternate enrollment",
+      "kind": "runtime",
+      "d_clauses": [
+        "D5.11",
+        "D5.3",
+        "D5.4",
+        "D5.5",
+        "D5.6",
+        "D5.7",
+        "C3.6"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1"
+      ],
+      "notes": "isCurrent false; no publication; returned Client accounted.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D5-04.V01-STALE",
+          "slug": "STALE",
+          "base": "T-CLIENT-STALE",
+          "set": {
+            "expected": "CLIENT_HELD"
+          },
+          "expected": "CLIENT_HELD",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D5-05",
+      "title": "Opaque publication owner is captured and correlated on withdrawal",
+      "kind": "runtime",
+      "d_clauses": [
+        "D5.12",
+        "D5.13",
+        "D7.4",
+        "D8.2",
+        "C1.1",
+        "C1.2",
+        "C1.3",
+        "C1.4"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1"
+      ],
+      "notes": "Published lifecycle; retirement; any withdrawal uses the exact captured owner. No equality/inequality with target/Master/Client is required; actual count recorded.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D5-05.V01-WITHDRAW-MATCHING-OWNER",
+          "slug": "WITHDRAW-MATCHING-OWNER",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D6-01",
+      "title": "Changed launch hint during a held Client call prevents publication",
+      "kind": "runtime",
+      "d_clauses": [
+        "D6.1",
+        "D6.5",
+        "D6.6",
+        "D6.7",
+        "D6.11",
+        "D6.12",
+        "C2.2",
+        "C2.4"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1",
+        "ACCEPTANCE-REL-07"
+      ],
+      "notes": "Hold connectClient; mutate hint to STOP/unresolved/foreign RUN; release; no publication; no RUN rewrite.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D6-01.V01-HINT-STOP",
+          "slug": "HINT-STOP",
+          "base": "T-GATE-HINT",
+          "set": {
+            "race": {
+              "hold": "G-CONNECT",
+              "on_enter": [
+                "EV-SET-HINT-STOP"
+              ],
+              "release": "G-CONNECT"
+            },
+            "expected": "STALE_REJECTED"
+          },
+          "expected": "STALE_REJECTED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D6-01.V02-HINT-UNRESOLVED",
+          "slug": "HINT-UNRESOLVED",
+          "base": "T-GATE-HINT",
+          "set": {
+            "race": {
+              "hold": "G-CONNECT",
+              "on_enter": [
+                "EV-SET-HINT-UNRESOLVED-BOM"
+              ],
+              "release": "G-CONNECT"
+            },
+            "expected": "STALE_REJECTED"
+          },
+          "expected": "STALE_REJECTED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D6-01.V03-HINT-FOREIGN-RUN",
+          "slug": "HINT-FOREIGN-RUN",
+          "base": "T-GATE-HINT",
+          "set": {
+            "race": {
+              "hold": "G-CONNECT",
+              "on_enter": [
+                "EV-SET-HINT-FOREIGN-RUN"
+              ],
+              "release": "G-CONNECT"
+            },
+            "expected": "STALE_REJECTED"
+          },
+          "expected": "STALE_REJECTED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D6-02",
+      "title": "Master leaving OPERATIONAL during a held Client call prevents publication",
+      "kind": "runtime",
+      "d_clauses": [
+        "D6.3",
+        "D6.8",
+        "D6.12",
+        "C4.1",
+        "C4.3"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1"
+      ],
+      "notes": "Hold connectClient; change the real Master mode to each non-operational value; no publication.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D6-02.V01-MODE-ALLOCATION_ONLY",
+          "slug": "MODE-ALLOCATION_ONLY",
+          "base": "T-GATE-MODE",
+          "set": {
+            "master": "MST-OPERATIONAL",
+            "race": {
+              "hold": "G-CONNECT",
+              "on_enter": [
+                "EV-SET-MODE-ALLOCATION_ONLY"
+              ],
+              "release": "G-CONNECT"
+            },
+            "expected": "STALE_REJECTED"
+          },
+          "expected": "STALE_REJECTED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D6-02.V02-MODE-INSTALLING",
+          "slug": "MODE-INSTALLING",
+          "base": "T-GATE-MODE",
+          "set": {
+            "master": "MST-OPERATIONAL",
+            "race": {
+              "hold": "G-CONNECT",
+              "on_enter": [
+                "EV-SET-MODE-INSTALLING"
+              ],
+              "release": "G-CONNECT"
+            },
+            "expected": "STALE_REJECTED"
+          },
+          "expected": "STALE_REJECTED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D6-02.V03-MODE-INSTALLATION_ACK_PENDING",
+          "slug": "MODE-INSTALLATION_ACK_PENDING",
+          "base": "T-GATE-MODE",
+          "set": {
+            "master": "MST-OPERATIONAL",
+            "race": {
+              "hold": "G-CONNECT",
+              "on_enter": [
+                "EV-SET-MODE-INSTALLATION_ACK_PENDING"
+              ],
+              "release": "G-CONNECT"
+            },
+            "expected": "STALE_REJECTED"
+          },
+          "expected": "STALE_REJECTED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D6-02.V04-MODE-INSTALLED_RUNTIME_HELD",
+          "slug": "MODE-INSTALLED_RUNTIME_HELD",
+          "base": "T-GATE-MODE",
+          "set": {
+            "master": "MST-OPERATIONAL",
+            "race": {
+              "hold": "G-CONNECT",
+              "on_enter": [
+                "EV-SET-MODE-INSTALLED_RUNTIME_HELD"
+              ],
+              "release": "G-CONNECT"
+            },
+            "expected": "STALE_REJECTED"
+          },
+          "expected": "STALE_REJECTED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D6-02.V05-MODE-POLICY_HELD",
+          "slug": "MODE-POLICY_HELD",
+          "base": "T-GATE-MODE",
+          "set": {
+            "master": "MST-OPERATIONAL",
+            "race": {
+              "hold": "G-CONNECT",
+              "on_enter": [
+                "EV-SET-MODE-POLICY_HELD"
+              ],
+              "release": "G-CONNECT"
+            },
+            "expected": "STALE_REJECTED"
+          },
+          "expected": "STALE_REJECTED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D6-02.V06-MODE-UNRESOLVED",
+          "slug": "MODE-UNRESOLVED",
+          "base": "T-GATE-MODE",
+          "set": {
+            "master": "MST-OPERATIONAL",
+            "race": {
+              "hold": "G-CONNECT",
+              "on_enter": [
+                "EV-SET-MODE-UNRESOLVED"
+              ],
+              "release": "G-CONNECT"
+            },
+            "expected": "STALE_REJECTED"
+          },
+          "expected": "STALE_REJECTED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D6-02.V07-MODE-CLOSING",
+          "slug": "MODE-CLOSING",
+          "base": "T-GATE-MODE",
+          "set": {
+            "master": "MST-OPERATIONAL",
+            "race": {
+              "hold": "G-CONNECT",
+              "on_enter": [
+                "EV-SET-MODE-CLOSING"
+              ],
+              "release": "G-CONNECT"
+            },
+            "expected": "STALE_REJECTED"
+          },
+          "expected": "STALE_REJECTED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D6-02.V08-MODE-CLOSED",
+          "slug": "MODE-CLOSED",
+          "base": "T-GATE-MODE",
+          "set": {
+            "master": "MST-OPERATIONAL",
+            "race": {
+              "hold": "G-CONNECT",
+              "on_enter": [
+                "EV-SET-MODE-CLOSED"
+              ],
+              "release": "G-CONNECT"
+            },
+            "expected": "STALE_REJECTED"
+          },
+          "expected": "STALE_REJECTED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D6-03",
+      "title": "Client invalidated during a held call prevents publication",
+      "kind": "runtime",
+      "d_clauses": [
+        "D6.2",
+        "D6.9",
+        "D6.12",
+        "C3.6",
+        "C3.7"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1"
+      ],
+      "notes": "Hold connectClient; invalidate currentness; release; no publication.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D6-03.V01-INVALIDATED",
+          "slug": "INVALIDATED",
+          "base": "T-GATE-CLIENT",
+          "set": {
+            "expected": "STALE_REJECTED"
+          },
+          "expected": "STALE_REJECTED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D6-04",
+      "title": "Retirement requested during a held Client call prevents publication and captures the late Client",
+      "kind": "runtime",
+      "d_clauses": [
+        "D6.4",
+        "D6.10",
+        "D7.4",
+        "D7.9",
+        "D8.2",
+        "C3.1",
+        "C3.2",
+        "C5.1",
+        "C6.1",
+        "C6.5"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1",
+        "ACCEPTANCE-REL-07"
+      ],
+      "notes": "Hold connectClient; request retirement; release; late Client captured and closed; no publication.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D6-04.V01-RETIRE-DURING-CONNECT",
+          "slug": "RETIRE-DURING-CONNECT",
+          "base": "T-GATE-RETIRE",
+          "set": {
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D7-01",
+      "title": "Failed startup retains custody accounting without inventing closure",
+      "kind": "runtime",
+      "d_clauses": [
+        "D7.1",
+        "D7.2",
+        "D7.3",
+        "D7.11",
+        "C5.5",
+        "C5.6",
+        "C6.3",
+        "C6.5"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1",
+        "ARCH-18.5"
+      ],
+      "notes": "Each failure point; every returned owner accounted; no publication; RUN-PROTECTED.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D7-01.V01-TARGET-UNRESOLVED",
+          "slug": "TARGET-UNRESOLVED",
+          "base": "T-TARGET-FAIL",
+          "set": {
+            "expected": "TARGET_FAILED"
+          },
+          "expected": "TARGET_FAILED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D7-01.V02-TARGET-THROW",
+          "slug": "TARGET-THROW",
+          "base": "T-TARGET-THROW",
+          "set": {
+            "expected": "TARGET_FAILED"
+          },
+          "expected": "TARGET_FAILED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D7-01.V03-OPENMASTER-UNRESOLVED",
+          "slug": "OPENMASTER-UNRESOLVED",
+          "base": "T-MASTER-FAIL",
+          "set": {
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D7-01.V04-MODE-NONOPERATIONAL",
+          "slug": "MODE-NONOPERATIONAL",
+          "base": "T-MODE",
+          "set": {
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D7-01.V05-SETUP-THROW",
+          "slug": "SETUP-THROW",
+          "base": "T-SETUP-THROW",
+          "set": {
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D7-01.V06-CLIENT-NULL",
+          "slug": "CLIENT-NULL",
+          "base": "T-CLIENT-NULL",
+          "set": {
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D7-01.V07-CLIENT-THROW",
+          "slug": "CLIENT-THROW",
+          "base": "T-CLIENT-THROW",
+          "set": {
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D7-01.V08-CLIENT-STALE",
+          "slug": "CLIENT-STALE",
+          "base": "T-CLIENT-STALE",
+          "set": {
+            "expected": "CLIENT_HELD"
+          },
+          "expected": "CLIENT_HELD",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D7-02",
+      "title": "Retirement after unpublished failure closes every acquired owner",
+      "kind": "runtime",
+      "d_clauses": [
+        "D7.4",
+        "D7.5",
+        "D7.6",
+        "D7.7",
+        "D7.10",
+        "D8.2",
+        "C5.1",
+        "C5.3",
+        "C5.5",
+        "C1.2",
+        "C1.3"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1",
+        "ARCH-18.5"
+      ],
+      "notes": "No publication. WD-NOT-REQUIRED permits zero or more defensive withdrawal/denial calls before publication; any call uses the same actual lifecycle token. No publication prerequisite. Close every acquired owner.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D7-02.V01-STALE-CLIENT",
+          "slug": "STALE-CLIENT",
+          "base": "T-RETIRE-UNPUBLISHED",
+          "set": {
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D7-02.V02-TARGET-MASTER-SETUP-THROW",
+          "slug": "TARGET-MASTER-SETUP-THROW",
+          "base": "T-RETIRE-SETUP-THROW",
+          "set": {
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D7-03",
+      "title": "Retirement after publication withdraws the matching owner and closes all owners",
+      "kind": "runtime",
+      "d_clauses": [
+        "D7.1",
+        "D7.2",
+        "D7.4",
+        "D7.5",
+        "D7.6",
+        "D7.7",
+        "D5.12",
+        "D5.13",
+        "C1.1",
+        "C1.2",
+        "C1.3",
+        "C5.2"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1",
+        "ACCEPTANCE-REL-07"
+      ],
+      "notes": "Published lifecycle; matching-owner withdrawal; all owners close; native confirmation separate from UI.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D7-03.V01-PUBLISHED",
+          "slug": "PUBLISHED",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D7-04",
+      "title": "Master handle returning after retirement is captured without publication",
+      "kind": "runtime",
+      "d_clauses": [
+        "D7.9",
+        "D7.10",
+        "D4.1",
+        "D8.2",
+        "C3.2",
+        "C6.5"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1"
+      ],
+      "notes": "Hold openMaster; request retirement; release; late Master captured/closed; zero progression.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D7-04.V01-LATE-MASTER",
+          "slug": "LATE-MASTER",
+          "base": "T-LATE-MASTER",
+          "set": {
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D7-05",
+      "title": "Client handle returning after retirement is captured without publication",
+      "kind": "runtime",
+      "d_clauses": [
+        "D7.9",
+        "D7.10",
+        "D5.1",
+        "D8.2",
+        "C3.2",
+        "C6.5"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1"
+      ],
+      "notes": "Hold connectClient; request retirement; release; late Client captured/closed; zero publication.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D7-05.V01-LATE-CLIENT",
+          "slug": "LATE-CLIENT",
+          "base": "T-LATE-CLIENT",
+          "set": {
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D7-06",
+      "title": "Retiring and closed lifecycle refuses ingress and replacement",
+      "kind": "runtime",
+      "d_clauses": [
+        "D7.4",
+        "D7.7",
+        "D7.8",
+        "D8.12",
+        "C6.1",
+        "C6.2",
+        "C6.5"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1",
+        "ACCEPTANCE-REL-06"
+      ],
+      "notes": "Pending close and CLOSED; repeat entry/retirement refused; actual denial methods recorded; drain checkpoint; no exact count/order.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D7-06.V01-REOPEN-DURING-PENDING-CLOSE",
+          "slug": "REOPEN-DURING-PENDING-CLOSE",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "close_master": "CLOSE-MASTER-HELD-CONFIRM",
+            "race": {
+              "hold": "G-CLOSE-MASTER",
+              "on_enter": [
+                "EV-REPEAT-REOPEN"
+              ],
+              "release": "G-CLOSE-MASTER"
+            },
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D7-06.V02-REOPEN-AFTER-CLOSED",
+          "slug": "REOPEN-AFTER-CLOSED",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "race": {
+              "after_closed": [
+                "EV-REPEAT-REOPEN"
+              ]
+            },
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D7-06.V03-REPEAT-RETIRE-DURING-PENDING-CLOSE",
+          "slug": "REPEAT-RETIRE-DURING-PENDING-CLOSE",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "close_master": "CLOSE-MASTER-HELD-CONFIRM",
+            "race": {
+              "hold": "G-CLOSE-MASTER",
+              "on_enter": [
+                "EV-REPEAT-RETIRE"
+              ],
+              "release": "G-CLOSE-MASTER"
+            },
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D7-07",
+      "title": "Retirement during held openTarget captures the late target without progression",
+      "kind": "runtime",
+      "d_clauses": [
+        "D7.4",
+        "D7.5",
+        "D7.9",
+        "D7.10",
+        "D8.2",
+        "C3.1",
+        "C3.2",
+        "C5.1",
+        "C6.1",
+        "C6.5",
+        "C6.6"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1",
+        "ARCH-18.5"
+      ],
+      "notes": "New v3 handoff/drain case. Hold openTarget; request retirement; positive G-STARTUP-DRAIN requires the in-flight target call to return/definitively fail and its owner to be captured before retirement completion. Zero openMaster/connect/publish after retirement. Late target closed; no progression.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D7-07.V01-LATE-TARGET-CONFIRM",
+          "slug": "LATE-TARGET-CONFIRM",
+          "base": "T-LATE-TARGET-CONFIRM",
+          "set": {
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D7-07.V02-LATE-TARGET-CLOSE-THROW",
+          "slug": "LATE-TARGET-CLOSE-THROW",
+          "base": "T-LATE-TARGET-THROW",
+          "set": {
+            "expected": "RETIRED_UNRESOLVED"
+          },
+          "expected": "RETIRED_UNRESOLVED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D7-07.V03-LATE-TARGET-DRAIN-INGRESS",
+          "slug": "LATE-TARGET-DRAIN-INGRESS",
+          "base": "T-LATE-TARGET-CONFIRM",
+          "set": {
+            "race": {
+              "hold": "G-TARGET",
+              "on_enter": [
+                "EV-REQUEST-RETIREMENT",
+                "EV-REPEAT-REOPEN",
+                "EV-REPEAT-RETIRE"
+              ],
+              "release": "G-TARGET"
+            },
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D8-01",
+      "title": "Cancelling the UI waiter does not cancel independent cleanup",
+      "kind": "runtime",
+      "d_clauses": [
+        "D8.1",
+        "D8.2",
+        "C3.1",
+        "C3.2",
+        "C6.1",
+        "C6.2"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1"
+      ],
+      "notes": "Hold the FIRST actual entered suspend-close (whichever owner; actual identity recorded), observe its return withheld, the shared retirement Deferred pending and a separate waiter actually suspended; cancel only the waiter; release the real close; independently observe cleanup/retirement. Cleanup remains alive. Works for serial or concurrent production close order.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D8-01.V01-FIRST-CLOSE-CONFIRM",
+          "slug": "FIRST-CLOSE-CONFIRM",
+          "base": "T-WAITER-FIRST-CLOSE-CONFIRM",
+          "set": {
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D8-01.V02-FIRST-CLOSE-THROW",
+          "slug": "FIRST-CLOSE-THROW",
+          "base": "T-WAITER-FIRST-CLOSE-THROW",
+          "set": {
+            "expected": "RETIRED_UNRESOLVED"
+          },
+          "expected": "RETIRED_UNRESOLVED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D8-02",
+      "title": "Throwing unpublication retains unresolved custody without retry",
+      "kind": "runtime",
+      "d_clauses": [
+        "D8.3",
+        "D8.7",
+        "D8.8",
+        "D8.9",
+        "D8.10",
+        "D8.11",
+        "D8.12",
+        "C5.3",
+        "C5.6",
+        "C6.3"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1"
+      ],
+      "notes": "Published lifecycle; withdrawal throws; no retry of that token; no CLOSED; other owners' first closes may or may not enter; all unconfirmed owners accounted.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D8-02.V01-WITHDRAW-THROW",
+          "slug": "WITHDRAW-THROW",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "withdraw": "WD-THROW",
+            "close_expectation": "UNRESOLVED",
+            "presentation": "VIEW-UI-CLEARED-WITHDRAW-UNCONFIRMED",
+            "expected": "RETIRED_UNRESOLVED"
+          },
+          "expected": "RETIRED_UNRESOLVED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D8-02.V02-WITHDRAW-THROW-REPEAT",
+          "slug": "WITHDRAW-THROW-REPEAT",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "withdraw": "WD-THROW",
+            "race": {
+              "after_outcome": [
+                "EV-REPEAT-RETIRE"
+              ]
+            },
+            "close_expectation": "UNRESOLVED",
+            "presentation": "VIEW-UI-CLEARED-WITHDRAW-UNCONFIRMED",
+            "expected": "RETIRED_UNRESOLVED"
+          },
+          "expected": "RETIRED_UNRESOLVED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D8-03",
+      "title": "Pending, throwing and false close outcomes never become confirmation",
+      "kind": "runtime",
+      "d_clauses": [
+        "D8.3",
+        "D8.4",
+        "D8.5",
+        "D8.6",
+        "D8.7",
+        "D8.8",
+        "D8.9",
+        "D8.10",
+        "D8.11",
+        "C5.1",
+        "C5.2",
+        "C5.3",
+        "C5.4",
+        "C5.6"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1"
+      ],
+      "notes": "Pending is an entered call not returned at a positive held checkpoint. Other owners may or may not enter; no unentered close is required after a failure. No CLOSED unless every acquired owner confirms.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D8-03.V01-TARGET-PENDING-CONFIRM",
+          "slug": "TARGET-PENDING-CONFIRM",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "close_target": "CLOSE-TARGET-HELD-CONFIRM",
+            "race": {
+              "hold": "G-CLOSE-TARGET",
+              "release": "G-CLOSE-TARGET"
+            },
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D8-03.V02-MASTER-PENDING-CONFIRM",
+          "slug": "MASTER-PENDING-CONFIRM",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "close_master": "CLOSE-MASTER-HELD-CONFIRM",
+            "race": {
+              "hold": "G-CLOSE-MASTER",
+              "release": "G-CLOSE-MASTER"
+            },
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D8-03.V03-CLIENT-PENDING-CONFIRM",
+          "slug": "CLIENT-PENDING-CONFIRM",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "close_client": "CLOSE-CLIENT-HELD-CONFIRM",
+            "race": {
+              "hold": "G-CLOSE-CLIENT",
+              "release": "G-CLOSE-CLIENT"
+            },
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D8-03.V04-TARGET-PENDING-THROW",
+          "slug": "TARGET-PENDING-THROW",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "close_target": "CLOSE-TARGET-HELD-THROW",
+            "race": {
+              "hold": "G-CLOSE-TARGET",
+              "release": "G-CLOSE-TARGET"
+            },
+            "close_expectation": "UNRESOLVED",
+            "presentation": "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+            "expected": "RETIRED_UNRESOLVED"
+          },
+          "expected": "RETIRED_UNRESOLVED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D8-03.V05-MASTER-PENDING-FALSE",
+          "slug": "MASTER-PENDING-FALSE",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "close_master": "CLOSE-MASTER-HELD-FALSE",
+            "race": {
+              "hold": "G-CLOSE-MASTER",
+              "release": "G-CLOSE-MASTER"
+            },
+            "close_expectation": "UNRESOLVED",
+            "presentation": "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+            "expected": "RETIRED_UNRESOLVED"
+          },
+          "expected": "RETIRED_UNRESOLVED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D8-03.V06-CLIENT-PENDING-THROW",
+          "slug": "CLIENT-PENDING-THROW",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "close_client": "CLOSE-CLIENT-HELD-THROW",
+            "race": {
+              "hold": "G-CLOSE-CLIENT",
+              "release": "G-CLOSE-CLIENT"
+            },
+            "close_expectation": "UNRESOLVED",
+            "presentation": "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+            "expected": "RETIRED_UNRESOLVED"
+          },
+          "expected": "RETIRED_UNRESOLVED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D8-03.V07-TARGET-THROW-IMMEDIATE",
+          "slug": "TARGET-THROW-IMMEDIATE",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "close_target": "CLOSE-TARGET-THROW",
+            "close_expectation": "UNRESOLVED",
+            "presentation": "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+            "expected": "RETIRED_UNRESOLVED"
+          },
+          "expected": "RETIRED_UNRESOLVED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D8-03.V08-CLIENT-THROW-IMMEDIATE",
+          "slug": "CLIENT-THROW-IMMEDIATE",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "close_client": "CLOSE-CLIENT-THROW",
+            "close_expectation": "UNRESOLVED",
+            "presentation": "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+            "expected": "RETIRED_UNRESOLVED"
+          },
+          "expected": "RETIRED_UNRESOLVED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D8-03.V09-MASTER-THROW-IMMEDIATE",
+          "slug": "MASTER-THROW-IMMEDIATE",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "close_master": "CLOSE-MASTER-THROW",
+            "close_expectation": "UNRESOLVED",
+            "presentation": "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+            "expected": "RETIRED_UNRESOLVED"
+          },
+          "expected": "RETIRED_UNRESOLVED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D8-04",
+      "title": "Repeated retirement after a close outcome does not duplicate cleanup",
+      "kind": "runtime",
+      "d_clauses": [
+        "D8.12",
+        "D8.8",
+        "C6.3",
+        "C6.4",
+        "C5.6"
+      ],
+      "source_refs": [
+        "ARCH-18.1",
+        "ARCH-18.5"
+      ],
+      "notes": "Repeat after the actual outcome checkpoint. The repeat may admit a remaining FIRST close of another acquired owner; it may not retry the failed/uncertain owner or make that owner CLOSED. No duplicate close per exact owner/descriptor.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D8-04.V01-AFTER-CLOSED",
+          "slug": "AFTER-CLOSED",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "race": {
+              "after_closed": [
+                "EV-REPEAT-RETIRE"
+              ]
+            },
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D8-04.V02-AFTER-MASTER-FALSE",
+          "slug": "AFTER-MASTER-FALSE",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "close_master": "CLOSE-MASTER-FALSE",
+            "race": {
+              "after_outcome": [
+                "EV-REPEAT-RETIRE"
+              ]
+            },
+            "close_expectation": "UNRESOLVED",
+            "presentation": "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+            "expected": "RETIRED_UNRESOLVED"
+          },
+          "expected": "RETIRED_UNRESOLVED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D8-04.V03-AFTER-CLOSE-THROW",
+          "slug": "AFTER-CLOSE-THROW",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "close_client": "CLOSE-CLIENT-THROW",
+            "race": {
+              "after_outcome": [
+                "EV-REPEAT-RETIRE"
+              ]
+            },
+            "close_expectation": "UNRESOLVED",
+            "presentation": "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+            "expected": "RETIRED_UNRESOLVED"
+          },
+          "expected": "RETIRED_UNRESOLVED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D8-04.V04-AFTER-WITHDRAW-THROW",
+          "slug": "AFTER-WITHDRAW-THROW",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "withdraw": "WD-THROW",
+            "race": {
+              "after_outcome": [
+                "EV-REPEAT-RETIRE"
+              ]
+            },
+            "close_expectation": "UNRESOLVED",
+            "presentation": "VIEW-UI-CLEARED-WITHDRAW-UNCONFIRMED",
+            "expected": "RETIRED_UNRESOLVED"
+          },
+          "expected": "RETIRED_UNRESOLVED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-D8-05",
+      "title": "Close order is production-chosen and order-independent",
+      "kind": "runtime",
+      "d_clauses": [
+        "D8.2",
+        "D8.12",
+        "C5.1",
+        "C6.1",
+        "C6.2",
+        "C6.5"
+      ],
+      "source_refs": [
+        "ARCH-18.1"
+      ],
+      "notes": "No fixture-selected close-dispatch field. Controlled ports respond to whichever close production enters; serial and concurrent are both permitted. Actual entered order is evidence only; unexecuted permutations are not passing runs. Each acquired owner has at most one close attempt; a remaining first close may enter after another owner's outcome.",
+      "variants": [
+        {
+          "variant_id": "E3V3-D8-05.V01-ALL-CONFIRM-ANY-ORDER",
+          "slug": "ALL-CONFIRM-ANY-ORDER",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D8-05.V02-TARGET-THROW-ANY-ORDER",
+          "slug": "TARGET-THROW-ANY-ORDER",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "close_target": "CLOSE-TARGET-THROW",
+            "close_expectation": "UNRESOLVED",
+            "presentation": "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+            "expected": "RETIRED_UNRESOLVED"
+          },
+          "expected": "RETIRED_UNRESOLVED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D8-05.V03-MASTER-FALSE-ANY-ORDER",
+          "slug": "MASTER-FALSE-ANY-ORDER",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "close_master": "CLOSE-MASTER-FALSE",
+            "close_expectation": "UNRESOLVED",
+            "presentation": "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+            "expected": "RETIRED_UNRESOLVED"
+          },
+          "expected": "RETIRED_UNRESOLVED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D8-05.V04-CLIENT-THROW-ANY-ORDER",
+          "slug": "CLIENT-THROW-ANY-ORDER",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "close_client": "CLOSE-CLIENT-THROW",
+            "close_expectation": "UNRESOLVED",
+            "presentation": "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+            "expected": "RETIRED_UNRESOLVED"
+          },
+          "expected": "RETIRED_UNRESOLVED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-D8-05.V05-TARGET-ONLY-ALL-CONFIRM",
+          "slug": "TARGET-ONLY-ALL-CONFIRM",
+          "base": "T-RETIRE-TARGET-ONLY",
+          "set": {
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-C7-01",
+      "title": "Absent, STOP, read-error and unresolved records preserve INITIAL-NO-OWNER",
+      "kind": "runtime",
+      "d_clauses": [
+        "C7.1",
+        "C7.2",
+        "C7.3",
+        "D1.8",
+        "D1.9"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ACCEPTANCE-REL-07"
+      ],
+      "notes": "Route selection, locked=false, disconnected; no private content/session/unlock/secret exposure; no acquisition.",
+      "variants": [
+        {
+          "variant_id": "E3V3-C7-01.V01-ABSENT",
+          "slug": "ABSENT",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-ABSENT",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-C7-01.V02-STOP",
+          "slug": "STOP",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-STOP",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-C7-01.V03-READ-THROW",
+          "slug": "READ-THROW",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-READ-THROW",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-C7-01.V04-UNRESOLVED",
+          "slug": "UNRESOLVED",
+          "base": "T-ENTRY",
+          "set": {
+            "record": "REC-BOM",
+            "expected": "NO_ACQUISITION"
+          },
+          "expected": "NO_ACQUISITION",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-C7-02",
+      "title": "Automatic RUN attempt maintains protected presentation",
+      "kind": "runtime",
+      "d_clauses": [
+        "C7.3",
+        "C7.4",
+        "C7.5",
+        "D2.12",
+        "D5.7",
+        "D5.8"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "OWNER-MASTER-AUTHORITY"
+      ],
+      "notes": "RUN-PROTECTED for rejection/held paths; RUN-PUBLISHED only after publication; no session/unlock/secret exposure. C9 both-null setup is a positive RUN path.",
+      "variants": [
+        {
+          "variant_id": "E3V3-C7-02.V01-PUBLISHED",
+          "slug": "PUBLISHED",
+          "base": "T-ACQUIRE",
+          "set": {
+            "expected": "PUBLISHED"
+          },
+          "expected": "PUBLISHED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-C7-02.V02-MISMATCH",
+          "slug": "MISMATCH",
+          "base": "T-MISMATCH",
+          "set": {
+            "expected": "TARGET_HELD_MISMATCH"
+          },
+          "expected": "TARGET_HELD_MISMATCH",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-C7-02.V03-MODE-NONOPERATIONAL",
+          "slug": "MODE-NONOPERATIONAL",
+          "base": "T-MODE",
+          "set": {
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-C7-02.V04-SETUP-THROW",
+          "slug": "SETUP-THROW",
+          "base": "T-C7-02-SETUP-THROW",
+          "set": {
+            "expected": "MASTER_HELD"
+          },
+          "expected": "MASTER_HELD",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-C7-02.V05-SETUP-BOTH-NULL-PUBLISHED",
+          "slug": "SETUP-BOTH-NULL-PUBLISHED",
+          "base": "T-C7-02-SETUP-BOTH-NULL",
+          "set": {
+            "expected": "PUBLISHED"
+          },
+          "expected": "PUBLISHED",
+          "extra": ""
+        }
+      ]
+    },
+    {
+      "case_id": "E3V3-C7-03",
+      "title": "Cleared UI state is not proof of native withdrawal or close",
+      "kind": "runtime",
+      "d_clauses": [
+        "C7.5",
+        "C7.6",
+        "C7.7",
+        "D8.3",
+        "D8.7",
+        "C5.3"
+      ],
+      "source_refs": [
+        "ARCH-4.1",
+        "ARCH-18.1"
+      ],
+      "notes": "UI clearing is separate from native withdrawal/close confirmation. No public UNCONFIRMED enum.",
+      "variants": [
+        {
+          "variant_id": "E3V3-C7-03.V01-UI-CLEARED-WITHDRAW-THROW",
+          "slug": "UI-CLEARED-WITHDRAW-THROW",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "withdraw": "WD-THROW",
+            "presentation": "VIEW-UI-CLEARED-WITHDRAW-UNCONFIRMED",
+            "close_expectation": "UNRESOLVED",
+            "expected": "RETIRED_UNRESOLVED"
+          },
+          "expected": "RETIRED_UNRESOLVED",
+          "extra": ""
+        },
+        {
+          "variant_id": "E3V3-C7-03.V02-UI-CLEARED-CONFIRMED",
+          "slug": "UI-CLEARED-CONFIRMED",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "presentation": "VIEW-RETIRED",
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": ""
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,309 @@
+{
+  "authority_order": [
+    "OWNER preserves all original local obligations and mandates separation",
+    "Original requirements decide business behavior",
+    "Pinned public discovery contract is additive; NOT_PRECOLLECTION is not a waiver for already-settled payment handoff",
+    "Unresolved policy assumptions are not unconditional oracles"
+  ],
+  "sources": {
+    "OPS-OWN": {
+      "path": "requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "§2 Accounts, ownership and everyday access",
+      "lines": [
+        24,
+        38
+      ],
+      "link": "../../requirements/original/POS_OPERATIONAL_SPECIFICATION.md#L24"
+    },
+    "OPS-CASH": {
+      "path": "requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "§4 Cash drawers, cashier sessions and business days",
+      "lines": [
+        52,
+        106
+      ],
+      "link": "../../requirements/original/POS_OPERATIONAL_SPECIFICATION.md#L52"
+    },
+    "OPS-STATE": {
+      "path": "requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "§5 Separate order/preparation/fulfillment/collection",
+      "lines": [
+        108,
+        124
+      ],
+      "link": "../../requirements/original/POS_OPERATIONAL_SPECIFICATION.md#L108"
+    },
+    "OPS-FOOD": {
+      "path": "requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "§6 Restaurant/cafe workflow and kitchen inventory",
+      "lines": [
+        126,
+        158
+      ],
+      "link": "../../requirements/original/POS_OPERATIONAL_SPECIFICATION.md#L126"
+    },
+    "OPS-EXCEPT": {
+      "path": "requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "§7 Required exception handling",
+      "lines": [
+        160,
+        186
+      ],
+      "link": "../../requirements/original/POS_OPERATIONAL_SPECIFICATION.md#L160"
+    },
+    "OPS-PAY": {
+      "path": "requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "§9 Payments and delivery collection",
+      "lines": [
+        226,
+        238
+      ],
+      "link": "../../requirements/original/POS_OPERATIONAL_SPECIFICATION.md#L226"
+    },
+    "OPS-MONEY": {
+      "path": "requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "§10 Tax-inclusive/exclusive prices, discounts and charges",
+      "lines": [
+        240,
+        258
+      ],
+      "link": "../../requirements/original/POS_OPERATIONAL_SPECIFICATION.md#L240"
+    },
+    "OPS-BASELINE": {
+      "path": "requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "§11 First-release baseline",
+      "lines": [
+        260,
+        294
+      ],
+      "link": "../../requirements/original/POS_OPERATIONAL_SPECIFICATION.md#L260"
+    },
+    "OPS-COMMANDS": {
+      "path": "requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "§12 Domain records and command boundaries",
+      "lines": [
+        296,
+        334
+      ],
+      "link": "../../requirements/original/POS_OPERATIONAL_SPECIFICATION.md#L296"
+    },
+    "POL-PERM": {
+      "path": "requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "section": "§1 Company head, delegation and configurable limits",
+      "lines": [
+        5,
+        25
+      ],
+      "link": "../../requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md#L5"
+    },
+    "POL-READ": {
+      "path": "requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "section": "§2 Reports, exports and alerts",
+      "lines": [
+        27,
+        35
+      ],
+      "link": "../../requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md#L27"
+    },
+    "POL-CATALOG": {
+      "path": "requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "section": "§6 Composable product catalog",
+      "lines": [
+        88,
+        121
+      ],
+      "link": "../../requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md#L88"
+    },
+    "POL-UX": {
+      "path": "requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "section": "§8 Everyday interface and operational recovery",
+      "lines": [
+        138,
+        148
+      ],
+      "link": "../../requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md#L138"
+    },
+    "BLUE-ID": {
+      "path": "requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "§2 Universal IDs/scalars/tenant boundaries",
+      "lines": [
+        25,
+        64
+      ],
+      "link": "../../requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md#L25"
+    },
+    "BLUE-STORAGE": {
+      "path": "requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "§3 Persistence and private storage",
+      "lines": [
+        66,
+        81
+      ],
+      "link": "../../requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md#L66"
+    },
+    "BLUE-AUTH": {
+      "path": "requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "§4.1–4.2 Directory, sessions and approvals",
+      "lines": [
+        87,
+        115
+      ],
+      "link": "../../requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md#L87"
+    },
+    "BLUE-ORDER": {
+      "path": "requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "§4.4 Ownership/collection/preparation",
+      "lines": [
+        136,
+        153
+      ],
+      "link": "../../requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md#L136"
+    },
+    "BLUE-COMMAND": {
+      "path": "requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "§5 Command envelope/result/error/recovery",
+      "lines": [
+        248,
+        311
+      ],
+      "link": "../../requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md#L248"
+    },
+    "BLUE-READ": {
+      "path": "requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "§6 Procedures and scoped read/pagination contracts",
+      "lines": [
+        313,
+        329
+      ],
+      "link": "../../requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md#L313"
+    },
+    "BLUE-RECOVERY": {
+      "path": "requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "§7–8 Durable identity and complete recovery",
+      "lines": [
+        333,
+        368
+      ],
+      "link": "../../requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md#L333"
+    },
+    "BLUE-UPGRADE": {
+      "path": "requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "§10 Versioning/migration/compatibility",
+      "lines": [
+        387,
+        395
+      ],
+      "link": "../../requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md#L387"
+    },
+    "Q-LAYERS": {
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "§1–3 Evidence meaning, invariants, real layers",
+      "lines": [
+        9,
+        60
+      ],
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L9"
+    },
+    "Q-PROFILES": {
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "§4.2–4.3 Network/failure/platform roles",
+      "lines": [
+        86,
+        108
+      ],
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L86"
+    },
+    "Q-VARIANTS": {
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "§5–6 Required command expansions and arithmetic",
+      "lines": [
+        110,
+        145
+      ],
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L110"
+    },
+    "Q-DB": {
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "§7 Production persistence/crash gates",
+      "lines": [
+        147,
+        162
+      ],
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L147"
+    },
+    "Q-SEC": {
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "§9 Authentication/tenancy/security gates",
+      "lines": [
+        181,
+        198
+      ],
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L181"
+    },
+    "Q-FAULT": {
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "§10 Fault/race/recovery gates",
+      "lines": [
+        200,
+        221
+      ],
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L200"
+    },
+    "Q-NAV": {
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "§11 Navigation and app behavior",
+      "lines": [
+        223,
+        247
+      ],
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L223"
+    },
+    "Q-UX": {
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "§12 Localized UX and business rehearsals",
+      "lines": [
+        249,
+        266
+      ],
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L249"
+    },
+    "Q-PERF": {
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "§13 Provisional capacity/performance",
+      "lines": [
+        268,
+        293
+      ],
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L268"
+    },
+    "Q-PLATFORM": {
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "§14 OS and hardware prerequisites",
+      "lines": [
+        295,
+        315
+      ],
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L295"
+    },
+    "Q-EVIDENCE": {
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "§16 Evidence/traceability/verdict",
+      "lines": [
+        333,
+        353
+      ],
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L333"
+    },
+    "OWNER": {
+      "path": "requirements/OWNER-DIRECTIVE.md",
+      "section": "Local scope and mandatory independent verification",
+      "link": "../../requirements/OWNER-DIRECTIVE.md"
+    },
+    "DISCOVERY-v1": {
+      "path": "contracts/LOCAL-FOOD-HANDOFF-DISCOVERY-v1.md",
+      "section": "Required business behavior; Intended public discovery surface; Independent design boundary",
+      "sha256": "bbf8910c69c93515b454901b13686ded774a45e8bd8da9149499afcf16477bbe",
+      "link": "../../contracts/LOCAL-FOOD-HANDOFF-DISCOVERY-v1.md"
+    }
+  }
+}

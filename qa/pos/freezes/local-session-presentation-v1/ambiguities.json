@@ -1,0 +1,171 @@
+{
+  "packet": "local-session-presentation-v1",
+  "status": "Recorded design ambiguities; no owner decision or qualification is inferred.",
+  "items": [
+    {
+      "id": "AMB-001",
+      "question": "Which public outcomes prove the current employee session is actually invalid, versus a scoped action/head-proof refusal?",
+      "source_refs": [
+        "PB-01",
+        "PB-02",
+        "PB-03",
+        "BLUEPRINT-ERRORS",
+        "QUALITY-SECURITY"
+      ],
+      "fixed_expectation": "Known head/action refusal alone cannot logout a independently valid employee. Genuine current employee invalidation clears protected presentation. A generic permission exception cannot be assigned either meaning by class name alone.",
+      "affected_cases": [
+        "LSP-006",
+        "LSP-010",
+        "LSP-011",
+        "LSP-015",
+        "LSP-016",
+        "LSP-020"
+      ],
+      "needed_before_wiring": "Reviewed public error/outcome mapping and a valid independent current-session read; do not inspect algorithms to choose expected behavior."
+    },
+    {
+      "id": "AMB-002",
+      "question": "What complete exact original public SKU review payload/schema and qualified native/local head-proof fixture bind the clarified local catalog publication action?",
+      "source_refs": [
+        "PB-08",
+        "PB-09",
+        "COMPANY-POLICY",
+        "BLUEPRINT-AUTH",
+        "OWNER-2"
+      ],
+      "fixed_expectation": "Local company catalog publication and employee session/grants are distinct from the head password proof. REVIEW-SKU-ORIGINAL and its operation/scope/SKU/business revision/full definition remain unchanged through refusal and explicit proof correction. No invented SKU fields, units, serializer or head/native/central authority.",
+      "affected_cases": [
+        "LSP-011",
+        "LSP-012",
+        "LSP-013",
+        "LSP-014",
+        "LSP-015",
+        "LSP-016",
+        "LSP-017"
+      ],
+      "needed_before_wiring": "Binding unresolved under #59. Supply independently reviewed exact original public tuple/payload plus qualified local/native head fixture and freeze/version the binding. Without it LSP-011 through LSP-017 are BLOCKED at that boundary."
+    },
+    {
+      "id": "AMB-003",
+      "question": "How does the real public local head-proof adapter expose corrected transient proof while keeping the already clarified catalog business tuple unchanged?",
+      "source_refs": [
+        "PB-03",
+        "PB-08",
+        "PB-09",
+        "BLUEPRINT-IDS",
+        "BLUEPRINT-ENVELOPE"
+      ],
+      "fixed_expectation": "The clarification settles business identity: head password/approval is transient and corrected explicit proof retry retains OP-HEAD-ORIGINAL and the exact originally reviewed catalog definition/scope/SKU/revision. A different reviewed business definition cannot reuse that ID/proof. Nothing is automatically submitted.",
+      "affected_cases": [
+        "LSP-011",
+        "LSP-014",
+        "LSP-015"
+      ],
+      "needed_before_wiring": "Binding-only issue under #59: obtain actual public/native proof fixture. Do not change these fixed expectations to fit a wire implementation."
+    },
+    {
+      "id": "AMB-004",
+      "question": "Which public navigation actions are an actual workflow departure, a cancelled leave, or intentionally retained same workflow?",
+      "source_refs": [
+        "PB-04",
+        "PB-05",
+        "QUALITY-NAVIGATION",
+        "QUALITY-SCOPES"
+      ],
+      "fixed_expectation": "A confirmed discard/pop/reset followed by generic reentry cannot resurrect private transient state at any speed. Cancelled leave/resize of the same active authorized workflow may preserve safe state. Merely hiding a retained tab does not by itself prove a new workflow was created.",
+      "affected_cases": [
+        "LSP-018",
+        "LSP-019",
+        "LSP-020",
+        "LSP-022",
+        "LSP-024",
+        "LSP-033"
+      ],
+      "needed_before_wiring": "Record actual public leave/guard/reentry semantics and identity of the tested active workflow; do not introduce new routes or public deep links just for fixtures."
+    },
+    {
+      "id": "AMB-005",
+      "question": "Which additional unsent fields have a supported safe checkpoint/preservation contract?",
+      "source_refs": [
+        "PB-04",
+        "COMPANY-UX",
+        "QUALITY-UI-TRANSITION"
+      ],
+      "fixed_expectation": "Cases preserve explicitly supported checkpointed permitted note/reason/search values and original unresolved IDs within the same active workflow. Tokens, head secrets and revoked fields are never retained as safe draft data. Uncheckpointed departure data is not entitled to automatic restoration.",
+      "affected_cases": [
+        "LSP-001",
+        "LSP-002",
+        "LSP-004",
+        "LSP-018",
+        "LSP-024"
+      ],
+      "needed_before_wiring": "Identify the public permitted checkpoint field(s). The packet does not mandate arbitrary text-field survival when requirements say only that preservation may be permitted."
+    },
+    {
+      "id": "AMB-006",
+      "question": "Which explicit narrow recovery route remains available after permission removal or account disablement?",
+      "source_refs": [
+        "PB-07",
+        "BLUEPRINT-PENDING",
+        "BLUEPRINT-RESULTS",
+        "QUALITY-AUTHORITY"
+      ],
+      "fixed_expectation": "The obligation survives and a current authorized protected route must exist; it need not grant the revoked account full cashier/cost/report rights. Historical actor/cash custody remains A even when a named supervisor resolves it.",
+      "affected_cases": [
+        "LSP-006",
+        "LSP-007",
+        "LSP-008",
+        "LSP-025",
+        "LSP-028",
+        "LSP-029",
+        "LSP-030"
+      ],
+      "needed_before_wiring": "Name original-account/supervisor scope and actual public lookup/reconciliation projection; disabled account cannot self-authorize. Missing route is a recorded requirement gap."
+    },
+    {
+      "id": "AMB-007",
+      "question": "When a late former-workflow error mentions an old session, does it invalidate the independently valid current authentication context?",
+      "source_refs": [
+        "PB-02",
+        "PB-06",
+        "QUALITY-NAVIGATION",
+        "QUALITY-SECURITY"
+      ],
+      "fixed_expectation": "A stale old-context error cannot logout or mutate a valid replacement. Independently confirmed current revocation must still clean current presentation and cannot be overridden by a late successful renewal.",
+      "affected_cases": [
+        "LSP-009",
+        "LSP-010",
+        "LSP-017",
+        "LSP-020"
+      ],
+      "needed_before_wiring": "The schedule records both originating request context and independently verified current-session state; this is not permission to ignore real current revocation."
+    },
+    {
+      "id": "AMB-008",
+      "question": "Are actual local controlled-authority recovery and native/OS devices available for the named qualification runs?",
+      "source_refs": [
+        "OWNER-2",
+        "QUALITY-PLATFORMS",
+        "QUALITY-AUTHORITY",
+        "QUALITY-OS",
+        "BLUEPRINT-AUTHORITY"
+      ],
+      "fixed_expectation": "No guessed epochs/keys, fake native gestures, heartbeat-created authority, simulator-only physical qualification or master availability promises. Missing prerequisites are BLOCKED for the run, without weakening outcomes.",
+      "affected_cases": [
+        "LSP-008",
+        "LSP-024",
+        "LSP-025",
+        "LSP-030",
+        "LSP-031",
+        "LSP-032",
+        "LSP-033"
+      ],
+      "needed_before_wiring": "Actual already-authorized local qualification route/copy/delegation and named supported OS/device/driver; central phase remains held."
+    }
+  ],
+  "explicit_scope_limits": [
+    "The original 141-scenario coverage mandate is project-wide. This bounded packet contributes session/presentation aspects only; full cash, kitchen, stock, returns, pricing and master recovery acceptance belongs to their complete original scenario coverage.",
+    "Central issuing/delivery/pending-status, real onboarding, remote company sessions, native device availability, peripheral printing, real external terminals, launch fiscal rules and complete restore/replacement qualification are not manufactured by these local fixtures.",
+    "An already delivered/exported authorized file cannot be made remotely unreadable by later role change; these cases check new export access and current in-app/cache presentation, not revocation of independent external copies."
+  ]
+}

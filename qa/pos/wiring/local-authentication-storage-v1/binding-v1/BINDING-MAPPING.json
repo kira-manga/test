@@ -1,0 +1,296 @@
+{
+  "binding_notes": {
+    "LATS-04": "Exact seven frozen rows and boundary denials at the pure production reducer only. Caller MISMATCH exercises a rule, never installed verification. No match/reset slice.",
+    "LATS-10": "Fixed policy-edge constructor tuples and 70->71 capped rule only; no activated policy/storage writes. 10000->18000 serializes the already-prescribed retained 8000-ms wait; no wall-clock credit.",
+    "LATS-21": "Ten exact fixed profile coordinates/schema/budgets, canonical account/D1/D2 dimensions and revision17 acceptance fixture. Rejected revision17 is FAIL_SLICE, never replaced by0 or1. No earlier/new registry artifact, codec corpus, decryption or upgrade.",
+    "LATS-22": "Supported public binding size guard and inert SealedLocalRecord carrier structure only, not a valid typed plaintext/encrypted-record maximum-size roundtrip. Five revision17 bindings may prevent guard execution; record every omission. Random UUID is only an inert selector; no key, provider, account, database, secret or native fixture is provisioned."
+  },
+  "design_freeze_sha256": "b866af0f2e05499bedd2ab17ac5c39e2f7c933cf980be2f97fdd75bd8b54c09e",
+  "envelope": {
+    "algorithm": "AES-256-GCM",
+    "format": 1,
+    "invalid_nonce_sizes": [
+      11,
+      13
+    ],
+    "nonce_bytes": 12,
+    "tag_bytes": 16
+  },
+  "fixture": {
+    "actor": "04000000-0000-4000-8000-000000000001",
+    "approval": "0b000000-0000-4000-8000-000000000001",
+    "boot": "07000000-0000-4000-8000-000000000001",
+    "branch": "03000000-0000-4000-8000-000000000001",
+    "company": "02000000-0000-4000-8000-000000000001",
+    "device": "05000000-0000-4000-8000-000000000001",
+    "event": "0a000000-0000-4000-8000-000000000001",
+    "inert_key_reference": "2a79fe05-3ed4-4b93-ba67-e6455215853b",
+    "organization": "01000000-0000-4000-8000-000000000001",
+    "protected_revision": 17,
+    "session": "09000000-0000-4000-8000-000000000001"
+  },
+  "high_count": {
+    "after_delay": 8000,
+    "after_failures": 71,
+    "before_failures": 70,
+    "last_observed_at": 10000,
+    "next_completion_at": 18000,
+    "policy": [
+      0,
+      2000,
+      8000,
+      5000
+    ],
+    "request": "08000000-0000-4000-8000-000000001001",
+    "retained_delay": 8000
+  },
+  "mismatch_chain": [
+    {
+      "boundary_request": "08000000-0000-4000-8000-000000000421",
+      "completed_at": 10000,
+      "delay": 0,
+      "earliest_next": 10000,
+      "failures": 1,
+      "request": "08000000-0000-4000-8000-000000000401"
+    },
+    {
+      "boundary_request": "08000000-0000-4000-8000-000000000422",
+      "completed_at": 10000,
+      "delay": 0,
+      "earliest_next": 10000,
+      "failures": 2,
+      "request": "08000000-0000-4000-8000-000000000402"
+    },
+    {
+      "boundary_request": "08000000-0000-4000-8000-000000000423",
+      "completed_at": 10000,
+      "delay": 2000,
+      "earliest_next": 12000,
+      "failures": 3,
+      "request": "08000000-0000-4000-8000-000000000403"
+    },
+    {
+      "boundary_request": "08000000-0000-4000-8000-000000000424",
+      "completed_at": 12000,
+      "delay": 4000,
+      "earliest_next": 16000,
+      "failures": 4,
+      "request": "08000000-0000-4000-8000-000000000404"
+    },
+    {
+      "boundary_request": "08000000-0000-4000-8000-000000000425",
+      "completed_at": 16000,
+      "delay": 8000,
+      "earliest_next": 24000,
+      "failures": 5,
+      "request": "08000000-0000-4000-8000-000000000405"
+    },
+    {
+      "boundary_request": "08000000-0000-4000-8000-000000000426",
+      "completed_at": 24000,
+      "delay": 8000,
+      "earliest_next": 32000,
+      "failures": 6,
+      "request": "08000000-0000-4000-8000-000000000406"
+    },
+    {
+      "boundary_request": "08000000-0000-4000-8000-000000000427",
+      "completed_at": 32000,
+      "delay": 8000,
+      "earliest_next": 40000,
+      "failures": 7,
+      "request": "08000000-0000-4000-8000-000000000407"
+    }
+  ],
+  "omissions": [
+    "All L2 durable SQLite/full production authentication paths; all L3/RPC, L4/app and L6/native profiles",
+    "LATS-04 installed verifier, durable pair, success/reset, audit/issuance/history",
+    "LATS-10 activated policy persistence, protected rejection side effects, numeric maximum/exhaustion (AM-06)",
+    "LATS-21 genuine pre/addition artifacts and protected compatibility corpus (P-09/AM-07)",
+    "LATS-22 valid payload M/M+1 roundtrip, invalid-payload codec, physical writes/revisions/history, unknown wire/schema/format/algorithm and tag15/17 supported decoder",
+    "LATS-23 all cryptographic substitutions and independent AAD byte/framing vectors (P-09/AM-07)",
+    "LATS-24 actual outcome/canary/export/diagnostic/native custody matrix",
+    "LATS-01/02/03/05/06/07/08/09/11/12/13/14/15/16/17/18/19/20 all service cases NOT_RUN"
+  ],
+  "p2": [
+    2,
+    2000,
+    8000,
+    5000
+  ],
+  "policy_constructor": [
+    {
+      "expected": "ACCEPTED",
+      "tuple": [
+        0,
+        1000,
+        1000,
+        1000
+      ]
+    },
+    {
+      "expected": "ACCEPTED",
+      "tuple": [
+        5,
+        60000,
+        86400000,
+        300000
+      ]
+    },
+    {
+      "expected": "REJECTED",
+      "tuple": [
+        -1,
+        2000,
+        8000,
+        5000
+      ]
+    },
+    {
+      "expected": "REJECTED",
+      "tuple": [
+        6,
+        2000,
+        8000,
+        5000
+      ]
+    },
+    {
+      "expected": "REJECTED",
+      "tuple": [
+        2,
+        999,
+        8000,
+        5000
+      ]
+    },
+    {
+      "expected": "REJECTED",
+      "tuple": [
+        2,
+        60001,
+        86400000,
+        5000
+      ]
+    },
+    {
+      "expected": "REJECTED",
+      "tuple": [
+        2,
+        2000,
+        1999,
+        5000
+      ]
+    },
+    {
+      "expected": "REJECTED",
+      "tuple": [
+        2,
+        2000,
+        86400001,
+        5000
+      ]
+    },
+    {
+      "expected": "REJECTED",
+      "tuple": [
+        2,
+        2000,
+        8000,
+        999
+      ]
+    },
+    {
+      "expected": "REJECTED",
+      "tuple": [
+        2,
+        2000,
+        8000,
+        300001
+      ]
+    }
+  ],
+  "profiles": [
+    {
+      "dimension": "",
+      "maximum_plaintext_bytes": 262144,
+      "record_id": "04000000-0000-4000-8000-000000000001",
+      "schema": 1,
+      "wire": "account"
+    },
+    {
+      "dimension": "",
+      "maximum_plaintext_bytes": 1048576,
+      "record_id": "04000000-0000-4000-8000-000000000001",
+      "schema": 1,
+      "wire": "effective_policy"
+    },
+    {
+      "dimension": "",
+      "maximum_plaintext_bytes": 16384,
+      "record_id": "05000000-0000-4000-8000-000000000001",
+      "schema": 1,
+      "wire": "admission"
+    },
+    {
+      "dimension": "account",
+      "maximum_plaintext_bytes": 4096,
+      "record_id": "04000000-0000-4000-8000-000000000001",
+      "schema": 1,
+      "wire": "throttle"
+    },
+    {
+      "dimension": "",
+      "maximum_plaintext_bytes": 4096,
+      "record_id": "09000000-0000-4000-8000-000000000001",
+      "schema": 1,
+      "wire": "local_session_issuance"
+    },
+    {
+      "dimension": "",
+      "maximum_plaintext_bytes": 4096,
+      "record_id": "04000000-0000-4000-8000-000000000001",
+      "schema": 1,
+      "wire": "local_auth_configuration"
+    },
+    {
+      "dimension": "",
+      "maximum_plaintext_bytes": 4096,
+      "record_id": "09000000-0000-4000-8000-000000000001",
+      "schema": 1,
+      "wire": "local_refresh_issuance"
+    },
+    {
+      "dimension": "",
+      "maximum_plaintext_bytes": 4096,
+      "record_id": "0a000000-0000-4000-8000-000000000001",
+      "schema": 1,
+      "wire": "local_auth_event"
+    },
+    {
+      "dimension": "",
+      "maximum_plaintext_bytes": 4096,
+      "record_id": "09000000-0000-4000-8000-000000000001",
+      "schema": 1,
+      "wire": "local_session_archive"
+    },
+    {
+      "dimension": "",
+      "maximum_plaintext_bytes": 16384,
+      "record_id": "0b000000-0000-4000-8000-000000000001",
+      "schema": 1,
+      "wire": "local_action_approval"
+    }
+  ],
+  "schema": "local-authentication-storage-frozen-l0-binding/v1",
+  "throttle_device_dimensions": [
+    {
+      "device": "05000000-0000-4000-8000-000000000001",
+      "dimension": "device:05000000-0000-4000-8000-000000000001"
+    },
+    {
+      "device": "05000000-0000-4000-8000-000000000002",
+      "dimension": "device:05000000-0000-4000-8000-000000000002"
+    }
+  ]
+}

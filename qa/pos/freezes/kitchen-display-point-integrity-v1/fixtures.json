@@ -1,0 +1,514 @@
+{
+  "specification": "kitchen-display-point-integrity",
+  "version": "1.0.0-candidate",
+  "status": "REVIEW_READY_NOT_FROZEN",
+  "execution_status": "NOT_RUN",
+  "case_variant_count": 20,
+  "encoding_rules": {
+    "bodies": "Decode hex_unit as raw bytes and concatenate repeat_count exact copies. byte_length and sha256 are independently specified expected constants.",
+    "typed_cells": "sqlite_type is the actual persisted SQLite storage class. bytes_ref names a body definition; ascii_value means the exact ASCII bytes of that literal value. These are fixture encodings, not a production schema.",
+    "row_variants": "Each row variant is exactly base_row with the listed replacement cells. A replacement replaces the complete typed cell.",
+    "selectors": "Every selector is a literal branch scope/original operation ID/one-based job ordinal triple. Expected body is an independent immutable input on each read.",
+    "outcomes": "SUCCESS_BYTES and EXPLICIT_INTEGRITY_FAILURE are specification classifications, not native API or error names."
+  },
+  "bodies": {
+    "A": {
+      "hex_unit": "00ff410042",
+      "repeat_count": 1,
+      "byte_length": 5,
+      "sha256": "219f05a074da6ab25a6da8e86787d7b809b8d514340ab0d0f6d254cd0919e44f"
+    },
+    "B": {
+      "hex_unit": "00ff410043",
+      "repeat_count": 1,
+      "byte_length": 5,
+      "sha256": "b82d3887d180d6ce4f2c96b8fa6352538f3dc5a79244681c69b7a1dc51f8bb7c"
+    },
+    "MIN": {
+      "hex_unit": "a5",
+      "repeat_count": 1,
+      "byte_length": 1,
+      "sha256": "6922e93e3827642ce4b883c756b31abf80036649d3614bf5fcb3adda43b8ea32"
+    },
+    "MAX": {
+      "hex_unit": "a5",
+      "repeat_count": 4096,
+      "byte_length": 4096,
+      "sha256": "f600eca824e84a43f0691b267bd620e462c50da165c5b80e17aecb7a924f1fa8"
+    },
+    "OVER": {
+      "hex_unit": "a5",
+      "repeat_count": 4097,
+      "byte_length": 4097,
+      "sha256": "ce38859d387e37a06597deb8072e124efea05553a6842ca03126f62225e58819"
+    },
+    "ABC": {
+      "hex_unit": "616263",
+      "repeat_count": 1,
+      "byte_length": 3,
+      "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    },
+    "EMPTY": {
+      "hex_unit": "",
+      "repeat_count": 1,
+      "byte_length": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "selectors": {
+    "BASE": {
+      "scope": "11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333",
+      "operation_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "ordinal": 1
+    },
+    "OTHER_SCOPE": {
+      "scope": "11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444",
+      "operation_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "ordinal": 1
+    },
+    "OTHER_OPERATION": {
+      "scope": "11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333",
+      "operation_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "ordinal": 1
+    },
+    "OTHER_ORDINAL": {
+      "scope": "11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333",
+      "operation_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "ordinal": 2
+    },
+    "LAST_ORDINAL": {
+      "scope": "11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333",
+      "operation_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "ordinal": 32
+    }
+  },
+  "base_row": {
+    "scope": {
+      "sqlite_type": "TEXT",
+      "value": "11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333"
+    },
+    "operation_id": {
+      "sqlite_type": "TEXT",
+      "value": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+    },
+    "ordinal": {
+      "sqlite_type": "INTEGER",
+      "value": 1
+    },
+    "kind": {
+      "sqlite_type": "TEXT",
+      "value": "local.kitchen.deliver-v1"
+    },
+    "body": {
+      "sqlite_type": "BLOB",
+      "bytes_ref": "A"
+    },
+    "body_hash": {
+      "sqlite_type": "TEXT",
+      "value": "219f05a074da6ab25a6da8e86787d7b809b8d514340ab0d0f6d254cd0919e44f"
+    }
+  },
+  "row_variants": {
+    "BASE": {
+      "replace": {}
+    },
+    "MIN": {
+      "replace": {
+        "body": {
+          "sqlite_type": "BLOB",
+          "bytes_ref": "MIN"
+        },
+        "body_hash": {
+          "sqlite_type": "TEXT",
+          "value": "6922e93e3827642ce4b883c756b31abf80036649d3614bf5fcb3adda43b8ea32"
+        }
+      }
+    },
+    "MAX": {
+      "replace": {
+        "ordinal": {
+          "sqlite_type": "INTEGER",
+          "value": 32
+        },
+        "body": {
+          "sqlite_type": "BLOB",
+          "bytes_ref": "MAX"
+        },
+        "body_hash": {
+          "sqlite_type": "TEXT",
+          "value": "f600eca824e84a43f0691b267bd620e462c50da165c5b80e17aecb7a924f1fa8"
+        }
+      }
+    },
+    "BODY_DIFFERENT": {
+      "replace": {
+        "body": {
+          "sqlite_type": "BLOB",
+          "bytes_ref": "B"
+        },
+        "body_hash": {
+          "sqlite_type": "TEXT",
+          "value": "b82d3887d180d6ce4f2c96b8fa6352538f3dc5a79244681c69b7a1dc51f8bb7c"
+        }
+      }
+    },
+    "HASH_DIFFERENT": {
+      "replace": {
+        "body_hash": {
+          "sqlite_type": "TEXT",
+          "value": "b82d3887d180d6ce4f2c96b8fa6352538f3dc5a79244681c69b7a1dc51f8bb7c"
+        }
+      }
+    },
+    "BODY_EMPTY": {
+      "replace": {
+        "body": {
+          "sqlite_type": "BLOB",
+          "bytes_ref": "EMPTY"
+        },
+        "body_hash": {
+          "sqlite_type": "TEXT",
+          "value": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "BODY_OVER": {
+      "replace": {
+        "body": {
+          "sqlite_type": "BLOB",
+          "bytes_ref": "OVER"
+        },
+        "body_hash": {
+          "sqlite_type": "TEXT",
+          "value": "ce38859d387e37a06597deb8072e124efea05553a6842ca03126f62225e58819"
+        }
+      }
+    },
+    "KIND_DIFFERENT": {
+      "replace": {
+        "kind": {
+          "sqlite_type": "TEXT",
+          "value": "local.kitchen.deliver-v2"
+        }
+      }
+    },
+    "HASH_UPPERCASE": {
+      "replace": {
+        "body_hash": {
+          "sqlite_type": "TEXT",
+          "value": "219F05A074DA6AB25A6DA8E86787D7B809B8D514340AB0D0F6D254CD0919E44F"
+        }
+      }
+    },
+    "BODY_TEXT": {
+      "replace": {
+        "body": {
+          "sqlite_type": "TEXT",
+          "value": "abc"
+        },
+        "body_hash": {
+          "sqlite_type": "TEXT",
+          "value": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        }
+      }
+    },
+    "SCOPE_BLOB": {
+      "replace": {
+        "scope": {
+          "sqlite_type": "BLOB",
+          "ascii_value": "11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333"
+        }
+      }
+    },
+    "OPERATION_BLOB": {
+      "replace": {
+        "operation_id": {
+          "sqlite_type": "BLOB",
+          "ascii_value": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        }
+      }
+    },
+    "ORDINAL_BLOB": {
+      "replace": {
+        "ordinal": {
+          "sqlite_type": "BLOB",
+          "ascii_value": "1"
+        }
+      }
+    },
+    "KIND_BLOB": {
+      "replace": {
+        "kind": {
+          "sqlite_type": "BLOB",
+          "ascii_value": "local.kitchen.deliver-v1"
+        }
+      }
+    },
+    "HASH_BLOB": {
+      "replace": {
+        "body_hash": {
+          "sqlite_type": "BLOB",
+          "ascii_value": "219f05a074da6ab25a6da8e86787d7b809b8d514340ab0d0f6d254cd0919e44f"
+        }
+      }
+    },
+    "NEW_VALID": {
+      "replace": {
+        "operation_id": {
+          "sqlite_type": "TEXT",
+          "value": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+        }
+      }
+    }
+  },
+  "shared_read_preservation": {
+    "repeat_count": 2,
+    "after_each_read": "The complete seeded outbox row set is identical to its immediately preceding fixture cut: same rows, field values, raw BLOB bytes and SQLite storage classes. No insert, update or delete. The supplied synthetic original selector and expected body remain identical.",
+    "scope": "Only detached storage-point preservation is observed. No genuine FOOD original, kitchen task, native owner, stock, cash, authenticated producer or RPC fixture exists here.",
+    "failure_oracle": "An explicit integrity failure; no successful body or successful empty result; no ordinary unavailable-source classification; no adoption, fallback or repair of another row. Exact native exception/error spelling is unbound."
+  },
+  "cases": [
+    {
+      "id": "KLD-POINT-01.BASE",
+      "initial_rows": [
+        "BASE"
+      ],
+      "selector_ref": "BASE",
+      "expected_body_ref": "A",
+      "repeat_reads": 2,
+      "expected_outcome": "SUCCESS_BYTES",
+      "expected_returned_body_ref": "A"
+    },
+    {
+      "id": "KLD-POINT-01.MIN",
+      "initial_rows": [
+        "MIN"
+      ],
+      "selector_ref": "BASE",
+      "expected_body_ref": "MIN",
+      "repeat_reads": 2,
+      "expected_outcome": "SUCCESS_BYTES",
+      "expected_returned_body_ref": "MIN"
+    },
+    {
+      "id": "KLD-POINT-01.MAX",
+      "initial_rows": [
+        "MAX"
+      ],
+      "selector_ref": "LAST_ORDINAL",
+      "expected_body_ref": "MAX",
+      "repeat_reads": 2,
+      "expected_outcome": "SUCCESS_BYTES",
+      "expected_returned_body_ref": "MAX"
+    },
+    {
+      "id": "KLD-POINT-02.SCOPE",
+      "initial_rows": [
+        "BASE"
+      ],
+      "selector_ref": "OTHER_SCOPE",
+      "expected_body_ref": "A",
+      "repeat_reads": 2,
+      "expected_outcome": "EXPLICIT_INTEGRITY_FAILURE"
+    },
+    {
+      "id": "KLD-POINT-02.OPERATION",
+      "initial_rows": [
+        "BASE"
+      ],
+      "selector_ref": "OTHER_OPERATION",
+      "expected_body_ref": "A",
+      "repeat_reads": 2,
+      "expected_outcome": "EXPLICIT_INTEGRITY_FAILURE"
+    },
+    {
+      "id": "KLD-POINT-02.ORDINAL",
+      "initial_rows": [
+        "BASE"
+      ],
+      "selector_ref": "OTHER_ORDINAL",
+      "expected_body_ref": "A",
+      "repeat_reads": 2,
+      "expected_outcome": "EXPLICIT_INTEGRITY_FAILURE"
+    },
+    {
+      "id": "KLD-POINT-02.MISSING",
+      "initial_rows": [],
+      "selector_ref": "BASE",
+      "expected_body_ref": "A",
+      "repeat_reads": 2,
+      "expected_outcome": "EXPLICIT_INTEGRITY_FAILURE"
+    },
+    {
+      "id": "KLD-POINT-03.BODY",
+      "initial_rows": [
+        "BODY_DIFFERENT"
+      ],
+      "selector_ref": "BASE",
+      "expected_body_ref": "A",
+      "repeat_reads": 2,
+      "expected_outcome": "EXPLICIT_INTEGRITY_FAILURE"
+    },
+    {
+      "id": "KLD-POINT-03.HASH",
+      "initial_rows": [
+        "HASH_DIFFERENT"
+      ],
+      "selector_ref": "BASE",
+      "expected_body_ref": "A",
+      "repeat_reads": 2,
+      "expected_outcome": "EXPLICIT_INTEGRITY_FAILURE"
+    },
+    {
+      "id": "KLD-POINT-03.EMPTY",
+      "initial_rows": [
+        "BODY_EMPTY"
+      ],
+      "selector_ref": "BASE",
+      "expected_body_ref": "A",
+      "repeat_reads": 2,
+      "expected_outcome": "EXPLICIT_INTEGRITY_FAILURE"
+    },
+    {
+      "id": "KLD-POINT-03.OVERSIZE",
+      "initial_rows": [
+        "BODY_OVER"
+      ],
+      "selector_ref": "BASE",
+      "expected_body_ref": "MAX",
+      "repeat_reads": 2,
+      "expected_outcome": "EXPLICIT_INTEGRITY_FAILURE",
+      "note": "Expected body is valid at 4096 bytes; stored body is 4097. It also differs from expected bytes; no failure-precedence oracle is imposed."
+    },
+    {
+      "id": "KLD-POINT-03.KIND",
+      "initial_rows": [
+        "KIND_DIFFERENT"
+      ],
+      "selector_ref": "BASE",
+      "expected_body_ref": "A",
+      "repeat_reads": 2,
+      "expected_outcome": "EXPLICIT_INTEGRITY_FAILURE"
+    },
+    {
+      "id": "KLD-POINT-03.HASHCASE",
+      "initial_rows": [
+        "HASH_UPPERCASE"
+      ],
+      "selector_ref": "BASE",
+      "expected_body_ref": "A",
+      "repeat_reads": 2,
+      "expected_outcome": "EXPLICIT_INTEGRITY_FAILURE"
+    },
+    {
+      "id": "KLD-POINT-04.BODY",
+      "initial_rows": [
+        "BODY_TEXT"
+      ],
+      "selector_ref": "BASE",
+      "expected_body_ref": "ABC",
+      "repeat_reads": 2,
+      "expected_outcome": "EXPLICIT_INTEGRITY_FAILURE"
+    },
+    {
+      "id": "KLD-POINT-04.SCOPE",
+      "initial_rows": [
+        "SCOPE_BLOB"
+      ],
+      "selector_ref": "BASE",
+      "expected_body_ref": "A",
+      "repeat_reads": 2,
+      "expected_outcome": "EXPLICIT_INTEGRITY_FAILURE"
+    },
+    {
+      "id": "KLD-POINT-04.OPERATION",
+      "initial_rows": [
+        "OPERATION_BLOB"
+      ],
+      "selector_ref": "BASE",
+      "expected_body_ref": "A",
+      "repeat_reads": 2,
+      "expected_outcome": "EXPLICIT_INTEGRITY_FAILURE"
+    },
+    {
+      "id": "KLD-POINT-04.ORDINAL",
+      "initial_rows": [
+        "ORDINAL_BLOB"
+      ],
+      "selector_ref": "BASE",
+      "expected_body_ref": "A",
+      "repeat_reads": 2,
+      "expected_outcome": "EXPLICIT_INTEGRITY_FAILURE"
+    },
+    {
+      "id": "KLD-POINT-04.KIND",
+      "initial_rows": [
+        "KIND_BLOB"
+      ],
+      "selector_ref": "BASE",
+      "expected_body_ref": "A",
+      "repeat_reads": 2,
+      "expected_outcome": "EXPLICIT_INTEGRITY_FAILURE"
+    },
+    {
+      "id": "KLD-POINT-04.HASH",
+      "initial_rows": [
+        "HASH_BLOB"
+      ],
+      "selector_ref": "BASE",
+      "expected_body_ref": "A",
+      "repeat_reads": 2,
+      "expected_outcome": "EXPLICIT_INTEGRITY_FAILURE"
+    },
+    {
+      "id": "KLD-POINT-05.NEWER",
+      "initial_rows": [
+        "BODY_DIFFERENT"
+      ],
+      "actions": [
+        {
+          "action": "read",
+          "selector_ref": "BASE",
+          "expected_body_ref": "A",
+          "expected_outcome": "EXPLICIT_INTEGRITY_FAILURE"
+        },
+        {
+          "action": "fixture_insert",
+          "row_ref": "NEW_VALID",
+          "expected_rows": [
+            "BODY_DIFFERENT",
+            "NEW_VALID"
+          ]
+        },
+        {
+          "action": "read",
+          "selector_ref": "OTHER_OPERATION",
+          "expected_body_ref": "A",
+          "expected_outcome": "SUCCESS_BYTES",
+          "expected_returned_body_ref": "A"
+        },
+        {
+          "action": "read",
+          "selector_ref": "OTHER_OPERATION",
+          "expected_body_ref": "A",
+          "expected_outcome": "SUCCESS_BYTES",
+          "expected_returned_body_ref": "A"
+        },
+        {
+          "action": "read",
+          "selector_ref": "BASE",
+          "expected_body_ref": "A",
+          "expected_outcome": "EXPLICIT_INTEGRITY_FAILURE"
+        },
+        {
+          "action": "read",
+          "selector_ref": "BASE",
+          "expected_body_ref": "A",
+          "expected_outcome": "EXPLICIT_INTEGRITY_FAILURE"
+        }
+      ],
+      "preservation": "The first read preserves the one corrupt row. After the explicit fixture insertion, every read preserves the exact two-row cut; old body B/hash(B) are never replaced with A/hash(A).",
+      "note": "Newer means later fixture insertion under a separate operation ID. There is no invented timestamp, task revision or native original lineage."
+    }
+  ]
+}

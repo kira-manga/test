@@ -1,0 +1,123 @@
+{
+  "specification": "ukkera.food-route-free-add.acceptance/v2",
+  "status": "FROZEN_NOT_RUN",
+  "purpose": "Exact original requirements and explicitly supplied behavior contracts for these case inputs/assertions.",
+  "sources": [
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "sectionsUsed": [
+        "Local scope",
+        "Test-design separation (mandatory)"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "sectionsUsed": [
+        "Original archive provenance"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "bytes": 47570,
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "sectionsUsed": [
+        "§2",
+        "§3",
+        "§5",
+        "§6.1–6.3",
+        "§7",
+        "§8"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "bytes": 27227,
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "sectionsUsed": [
+        "§1",
+        "§2",
+        "§3",
+        "§6",
+        "§7",
+        "§8"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "sectionsUsed": [
+        "Ownership",
+        "Kitchen",
+        "Pricing",
+        "Runtime/recovery",
+        "Company permissions",
+        "Price rules",
+        "Catalog",
+        "UX"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "sectionsUsed": [
+        "§§2–5",
+        "§7",
+        "§9",
+        "§10",
+        "§12"
+      ]
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-FOOD-ROUTE-FREE-ADD.md",
+      "bytes": 8197,
+      "sha256": "284d01ace3b6427ffda20d4a78a348159fdd0953f1553d515252291ba3cef802",
+      "sectionsUsed": [
+        "All sections"
+      ]
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-FOOD-QUOTATION-INSTALLATION.md",
+      "bytes": 2968,
+      "sha256": "91ccf0e8d0092d91d309e28baca1100dd7973c7746d521d063c51e320ac2ec28",
+      "sectionsUsed": [
+        "All sections"
+      ]
+    },
+    {
+      "path": "qa/pos/contracts/FOOD-RECIPE-QUOTATION-WIRE.md",
+      "bytes": 4455,
+      "sha256": "928494563d6826f892cd925e93089d7d253488034f6b8d15242b81681c35fb87",
+      "sectionsUsed": [
+        "All sections"
+      ]
+    },
+    {
+      "path": "qa/pos/contracts/FOOD-RECIPE-QUOTATION-ORIGINAL.md",
+      "bytes": 5051,
+      "sha256": "fdf46e926632ebfd961545f972bf3d42043f525444902ec3de2bdd083455c740",
+      "sectionsUsed": [
+        "All sections"
+      ]
+    }
+  ],
+  "absentExplicitInput": {
+    "path": "qa/pos/contracts/LOCAL-FOOD-EMPTY-DRAFT.md",
+    "state": "absent at design freeze",
+    "effect": "No numerical draft-start revision is assumed; bind only actual successful returned draft revision."
+  },
+  "bindingGaps": [
+    "UNBOUND-01",
+    "UNBOUND-02",
+    "UNBOUND-03",
+    "UNBOUND-04",
+    "UNBOUND-05",
+    "UNBOUND-06"
+  ],
+  "expectedOutcomeChangesToEarlierVersions": false
+}

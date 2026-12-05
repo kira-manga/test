@@ -1,0 +1,185 @@
+{
+  "based_on_revision": "ec136848d8fe5c1cec172484de1c4f951d75957a",
+  "source_description": "Uncommitted owned-refresh/lifecycle correction; exact source hashes below match the containing integration commit.",
+  "result": "PASS_FOCUSED_EXISTING_REGRESSION",
+  "counts": {
+    "suites": 11,
+    "tests": 85,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "selections": [
+    {
+      "module": "adapters/app-gateway",
+      "reports": [
+        {
+          "suite": "SupplementalV8FixtureIntegrityTest[jvm]",
+          "timestamp": "2026-11-10T11:18:34.704Z",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "8da9ecb57b2e5243edc016cf09e725a8257d8857d373182f63d4cefdd80d74a6"
+        },
+        {
+          "suite": "LateRefreshV3FixtureIntegrityTest[jvm]",
+          "timestamp": "2026-11-10T11:18:34.570Z",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "e40dfddb10aa7940f10900cc0649cef09e1a7f32929bc69945429cdc2941616a"
+        },
+        {
+          "suite": "PublishedRunMismatchWithdrawalRegressionTest[jvm]",
+          "timestamp": "2026-11-10T11:18:34.698Z",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "95079e964ee7eed7bccfe4c72f52bf86257c1e4b1715e514140561e7d4f42b32"
+        },
+        {
+          "suite": "ExistingOnlyStartupFixtureIntegrityTest[jvm]",
+          "timestamp": "2026-11-10T11:18:33.633Z",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "25b23ebfc9ac76e9a30359d5f1c7a39167ffbf0ad1e563dee13670392a1741c8"
+        },
+        {
+          "suite": "ExistingOnlyStartupQualificationTest[jvm]",
+          "timestamp": "2026-11-10T11:18:33.877Z",
+          "tests": 41,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "69ce8ab62967e5ed0d8674f974e6876a70ef2b11b2d346292a681c6a9b0b6350"
+        },
+        {
+          "suite": "LateRefreshV3QualificationTest[jvm]",
+          "timestamp": "2026-11-10T11:18:34.599Z",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "8394950993bdb05c6d2e40c84704946ba9757578e8f7842d3d7e3b06a8e14d79"
+        },
+        {
+          "suite": "SupplementalV8QualificationTest[jvm]",
+          "timestamp": "2026-11-10T11:18:34.726Z",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "5838ca5f6ae934a36a0cc13c34b9afafd73d0559ccceafffe5b610ddf28ed321"
+        }
+      ]
+    },
+    {
+      "module": "core/database",
+      "reports": [
+        {
+          "suite": "LocalMasterLifecycleEventCodecTest[jvm]",
+          "timestamp": "2026-11-10T11:15:26.228Z",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "876f94da9c8c7db95c460ef57dadf145741bc1e4e5ce0b50ac17b0b2963b932e"
+        },
+        {
+          "suite": "RoomLocalMasterLifecycleDenialTest[jvm]",
+          "timestamp": "2026-11-10T11:15:26.383Z",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "8d781e25a031c491ca08ad7340214dc64a68cfb01d069f0be47c4580e26b9c05"
+        },
+        {
+          "suite": "RoomLocalMasterLifecycleServiceTest[jvm]",
+          "timestamp": "2026-11-10T11:15:27.094Z",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "cfb1259111980cd8c193877c61b7ed4eb25073bd03a3766ced6c430020a7313a"
+        },
+        {
+          "suite": "RuntimeMasterLifecycleEvidenceV2Test[jvm]",
+          "timestamp": "2026-11-10T11:15:27.636Z",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml_sha256": "d099e12d14497b4b335a0da7f3c57d10e9505dac1194d44f0c4936de96aea31b"
+        }
+      ]
+    }
+  ],
+  "source_files": [
+    {
+      "file": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/setup/LocalSetupCoordinator.kt",
+      "sha256": "e0c044e5cb98ee0ecec3915b26bafc2766655370525d457a1f1c1391e726cd85"
+    },
+    {
+      "file": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/setup/LocalSetupPlatform.kt",
+      "sha256": "edbedca5f303966403de5a90b3d525bf61cea44565ba9eae9d188e7093f98664"
+    },
+    {
+      "file": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/setup/independent/existingonlystartup/ExistingOnlyStartupHarness.kt",
+      "sha256": "9c6fe4639b378a4c272a4a7ac4053755641b63537e8e3470776dd74e9bddb3b4"
+    },
+    {
+      "file": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/setup/independent/existingonlystartup/SupplementalV8Harness.kt",
+      "sha256": "f9e0e4c205bdc6fa5e546ad6ade8e8f97965514b422a5496b37a24d43cc1fa57"
+    },
+    {
+      "file": "apps/pos/apps/android/src/main/kotlin/com/ukkera/pos/android/AndroidLocalSetupNativeServices.kt",
+      "sha256": "3ba0b4e3c7f7986495521824431b76d585c387467b3e3244b84d000d805aa32d"
+    },
+    {
+      "file": "apps/pos/core/database/src/androidMain/kotlin/com/ukkera/pos/database/AndroidSelfOwnedMasterService.kt",
+      "sha256": "88feb3ab97e4297babfd55b3048b51479d9baa9ffda74764b427738b1354adfd"
+    },
+    {
+      "file": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+      "sha256": "d9812d6f62c24bd260c93308a3d58b114469df24e40d947e40c401d43807e28c"
+    },
+    {
+      "file": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomSelfOwnedMasterComposition.kt",
+      "sha256": "c446feff5f70d84370ddee58ff7be048629e603e4c9290c58ef5bcd493eb662d"
+    },
+    {
+      "file": "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidSelfOwnedInstallationOwner.kt",
+      "sha256": "e77f7749b8e7ac9005c391cb57b64e46e51c328661107c57d111d1026f0d64fc"
+    },
+    {
+      "file": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/SelfOwnedNativeHistoryCustody.kt",
+      "sha256": "d689b96a419d7f950cdc32e2c0ef9f572f21e1096b78af2aac230911bb48a72a"
+    },
+    {
+      "file": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/OriginalMasterLifecycleAuthentication.kt",
+      "sha256": "cbe7cb2f1f8d0578c0b51460495e92e83fa0a90fd08fb13e79ebcd4eb9cccdf0"
+    },
+    {
+      "file": "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidOwnedInstallationWork.kt",
+      "sha256": "23aa5a8b1940d724b953bdd411027200b83132813a2984a074442def16683742",
+      "unchanged_native_budget_source": true
+    }
+  ],
+  "commands": [
+    ":adapters:app-gateway:jvmTest --tests com.ukkera.pos.app.gateway.setup.independent.existingonlystartup.*",
+    ":core:database:jvmTest --tests com.ukkera.pos.database.independent.androidlifecycleresumev1.*",
+    ":apps:android:compileLocalTestingKotlin"
+  ],
+  "attempts": [
+    "Initial task-selection error: a non-existent Android task prevented execution. The corrected production task is compileLocalTestingKotlin.",
+    "The first correctly selected build compiled production and passed 18 database lifecycle methods, but gateway harness compilation failed on a nullable context reference. No gateway tests executed in that attempt.",
+    "After correcting only that harness reference, the next build passed 67 gateway methods, reused the unchanged 18-method database result as UP-TO-DATE, and passed Android application compilation. No assertions or frozen inputs changed."
+  ],
+  "limits": "Existing controlled JVM suites validate their stated policy/coordination behavior. They do not establish the new native-custody read, actual native STOP serialization, full APSL qualification, independent source review, platform or owner acceptance. Native shared 30000-ms budget is unchanged."
+}

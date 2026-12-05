@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "design": "master-rpc-session-revocation",
+  "version": 1,
+  "state": "FROZEN",
+  "frozen_utc": "2026-11-03T23:22:48+00:00",
+  "scope": [
+    "#49",
+    "#50",
+    "F13 scope named by assigned public contracts"
+  ],
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "3a4ebf33cb383aa1ea1f7c9895279ecefbafb7faaf7c7bab5bf291e958517ac5"
+    },
+    {
+      "path": "cases-v1.md",
+      "sha256": "0d72a2d9d74c9b8b7bfac994b612aa59ccd8820b87cd86d06a6dcf86d20de7a8"
+    },
+    {
+      "path": "fixtures-v1.json",
+      "sha256": "4cc99bc8d7af92a1f7268e7bf0d4c66e5ccd0ad196bde06fe9f861b2f4612aa4"
+    }
+  ],
+  "cases": [
+    {
+      "id": "MRSR-01",
+      "execution_status": "NOT RUN",
+      "result_records": []
+    },
+    {
+      "id": "MRSR-02",
+      "execution_status": "NOT RUN",
+      "result_records": []
+    },
+    {
+      "id": "MRSR-03",
+      "execution_status": "NOT RUN",
+      "result_records": []
+    },
+    {
+      "id": "MRSR-04",
+      "execution_status": "NOT RUN",
+      "result_records": []
+    },
+    {
+      "id": "MRSR-05",
+      "execution_status": "NOT RUN",
+      "result_records": []
+    },
+    {
+      "id": "MRSR-06",
+      "execution_status": "NOT RUN",
+      "result_records": []
+    },
+    {
+      "id": "MRSR-07",
+      "execution_status": "NOT RUN",
+      "result_records": []
+    },
+    {
+      "id": "MRSR-08",
+      "execution_status": "NOT RUN",
+      "result_records": []
+    }
+  ],
+  "pending_policies": [
+    {
+      "id": "P-TRANSPORT-CUT",
+      "status": "PENDING",
+      "oracle": "No invented atomic SDK admission or buffered-disclosure commitment guarantee for an overlap."
+    },
+    {
+      "id": "P-FAILED-MUTATION",
+      "status": "PENDING",
+      "oracle": "Automatic failed-security-transaction-to-retirement coupling is unspecified; observed retirement is irreversible."
+    },
+    {
+      "id": "P-AUTO-CLOSE",
+      "status": "PENDING",
+      "oracle": "No invented whole-connection closure requirement for every permission edit or unspecified close deadline/encoding."
+    }
+  ],
+  "source_citations": "README.md requirement-reference table and authoritative acceptance clarification.",
+  "execution_limits": {
+    "application_execution": "NOT RUN",
+    "supporting_identity_or_sdk_unit_evidence": "NOT RUN; distinct from production integration.",
+    "native_admission_and_protected_rpc": "NOT RUN",
+    "authoritative_business_commit_persistence_restart": "NOT RUN",
+    "installed_platform_and_owner_acceptance": "NOT RUN",
+    "central_implementation_and_verification": "HELD"
+  },
+  "wiring_rule": "Map symbolic inputs to genuine production/public interfaces without changing or weakening these expected results. Unsupported prerequisites remain explicit.",
+  "revision_rule": "Retain v1 and any results. Corrections require a separately justified new version."
+}

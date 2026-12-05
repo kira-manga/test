@@ -42,6 +42,7 @@ internal class DesktopDevicePairingTargetNative(private val platform: DesktopCli
     private val snapshots = linkedMapOf<String, ByteArray?>()
     private var key: DesktopClientTargetKey? = null
     private var keyIds: Pair<DomainId, DomainId>? = null
+    private var closeFailure: Throwable? = null
 
     fun physicalJournalSource(original: PairedDeviceCredentialJournalCustody): DesktopPairedDevicePhysicalJournalCustody? {
         core.requireReadable()
@@ -162,18 +163,33 @@ internal class DesktopDevicePairingTargetNative(private val platform: DesktopCli
     override fun sdkApplicationMatches(sdk: LocalDevicePairingSdkIdentityV2, original: TargetOrigin): Boolean =
         original is TargetOrigin.Desktop && sdk.installedApplication == original.installed
 
+    @Synchronized fun closeOriginal() {
+        closeFailure?.let { throw it }
+        try { core.closeNative() }
+        catch (failure: Throwable) {
+            closeFailure = failure
+            // Keep the exact unresolved owner even if acquisition failed before returning a target.
+            synchronized(unconfirmedCloseOwners) { unconfirmedCloseOwners.add(this) }
+            throw failure
+        }
+    }
+
     override fun releaseNative() {
-        var failure: Throwable? = null
-        try { key?.close() } catch (error: Throwable) { failure = error }
-        key = null
-        try { store?.close() } catch (error: Throwable) { failure?.addSuppressed(error) ?: run { failure = error } }
-        store = null
-        snapshots.values.forEach { it?.fill(0) }; snapshots.clear()
-        failure?.let { throw it }
+        try {
+            // The file lock excludes a new owner of this key. Keep it while the key close is unknown.
+            key?.close()
+            key = null
+            store?.close()
+            store = null
+        } finally {
+            snapshots.values.forEach { it?.fill(0) }
+            snapshots.clear()
+        }
     }
 
     private companion object {
         const val LEDGER_PREFIX = "boot-ledger-"
+        val unconfirmedCloseOwners = mutableSetOf<DesktopDevicePairingTargetNative>()
         fun known(value: Boolean) { if (!value) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN) }
         fun keyFailure(cause: Throwable? = null): Nothing =
             throw SelfOwnedFailureV1(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN).also { failure -> cause?.let(failure::addSuppressed) }
@@ -199,11 +215,15 @@ internal class DesktopDevicePairingTarget private constructor(private val native
     }
 
     fun original(): LocalDevicePairingTargetReference = run { core.original() }
+    fun recoverApprovedReference(originalPairingActionId: DomainId): LocalDevicePairingTargetReference =
+        run { core.recoverApprovedReference(originalPairingActionId) }
     fun descriptor(): LocalDevicePairingTargetDescriptor = run { core.descriptor() }
     fun acquireSdkIdentity(appId: AppId, deviceName: String): LocalDevicePairingSdkIdentityV2 = run { core.acquireSdkIdentity(appId, deviceName) }
     fun recoverSdkIdentity(): LocalDevicePairingSdkIdentityV2 = run { core.recoverSdkIdentity() }
     fun recoverSdkOriginal(): LocalDevicePairingSdkOriginal = run { core.recoverSdkOriginal() }
     fun respond(challenge: LocalDevicePairingChallenge): LocalDevicePairingPossession = run { core.respond(challenge) }
+    fun respondReadmission(challenge: LocalDevicePairingChallenge): LocalDevicePairingPossession = run { core.respondReadmission(challenge) }
+    fun recoverChallenge(originalPairingActionId: DomainId): LocalDevicePairingChallenge = run { core.recoverChallenge(originalPairingActionId) }
     fun recoverPossession(originalPairingActionId: DomainId): LocalDevicePairingPossession = run { core.recoverPossession(originalPairingActionId) }
     fun importApprovedMaster(certificate: ByteArray, rootAnnouncement: ByteArray): LocalDevicePairingApprovedMaster {
         require(certificate.size in 1..DevicePairingTargetLimitsV1.APPROVAL_CERTIFICATE_MAX &&
@@ -262,9 +282,8 @@ internal class DesktopDevicePairingTarget private constructor(private val native
     }
 
     @Synchronized override fun close() {
-        if (closed) return
         closed = true; denied = true
-        core.closeNative()
+        native.closeOriginal()
     }
 
     override fun toString(): String = "DesktopDevicePairingTarget([REDACTED])"
@@ -280,7 +299,7 @@ internal class DesktopDevicePairingTarget private constructor(private val native
             }
             val native = DesktopDevicePairingTargetNative(platform)
             try { native.core.prepareNew(scope, copied); return DesktopDevicePairingTarget(native) } catch (failure: Throwable) {
-                try { native.core.closeNative() } catch (close: Throwable) { failure.addSuppressed(close) }
+                try { native.closeOriginal() } catch (close: Throwable) { if (close !== failure) failure.addSuppressed(close) }
                 throw failure
             }
         }
@@ -289,7 +308,7 @@ internal class DesktopDevicePairingTarget private constructor(private val native
         fun openExisting(platform: DesktopClientTargetPlatform): DesktopDevicePairingTarget {
             val native = DesktopDevicePairingTargetNative(platform)
             try { native.core.openExisting(); return DesktopDevicePairingTarget(native) } catch (failure: Throwable) {
-                try { native.core.closeNative() } catch (close: Throwable) { failure.addSuppressed(close) }
+                try { native.closeOriginal() } catch (close: Throwable) { if (close !== failure) failure.addSuppressed(close) }
                 throw failure
             }
         }

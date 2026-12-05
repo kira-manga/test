@@ -51,11 +51,13 @@ import com.ukkera.pos.app.LocalBranchReportRetailTenderPayment
 import com.ukkera.pos.app.LocalBranchReportSection
 import com.ukkera.pos.app.LocalBranchReportTenderBucket
 import com.ukkera.pos.app.LocalBranchReportTenderClassification
+import com.ukkera.pos.app.LocalBranchWholePeriodSummary
 import com.ukkera.pos.app.LocalServiceProblem
 import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.LocalWorkspaceState
 import com.ukkera.pos.app.LocalWorkBusy
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.UtcInstant
 
 /** Actual branch-workspace report route; never used to dress training/central data as local facts. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -73,31 +75,52 @@ internal fun LocalBranchReportScreen(
     exportHistory: (Boolean) -> Unit,
     recoverExport: (DomainId) -> Unit,
     cancelExport: () -> Unit,
+    selectReportPeriod: (UtcInstant?, UtcInstant?) -> Unit = { _, _ -> },
 ) {
     val language = LocalAppLanguage.current
     val selectedReport = state.branchReportQuery.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS
+    val wholePeriodReport = state.branchReportQuery.section == LocalBranchReportSection.WHOLE_PERIOD_SUMMARY
     var saleIdInput by remember(state.branchReportQuery.section, state.branchReportQuery.selectedSaleId) {
         mutableStateOf(state.branchReportQuery.selectedSaleId?.value.orEmpty())
     }
+    var periodFromInput by remember(state.branchReportQuery.section, state.branchReportQuery.periodFromInclusive) {
+        mutableStateOf(state.branchReportQuery.periodFromInclusive?.canonicalString().orEmpty())
+    }
+    var periodThroughInput by remember(state.branchReportQuery.section, state.branchReportQuery.periodThroughExclusive) {
+        mutableStateOf(state.branchReportQuery.periodThroughExclusive?.canonicalString().orEmpty())
+    }
     val enteredSaleId = runCatching { DomainId(saleIdInput) }.getOrNull()
+    val parsedFrom = if (periodFromInput.isBlank()) null else runCatching { UtcInstant.parseCanonical(periodFromInput.trim()) }.getOrNull()
+    val parsedThrough = if (periodThroughInput.isBlank()) null else runCatching { UtcInstant.parseCanonical(periodThroughInput.trim()) }.getOrNull()
+    val periodFromError = periodFromInput.isNotBlank() && parsedFrom == null
+    val periodThroughError = periodThroughInput.isNotBlank() && parsedThrough == null
+    val periodRangeError = parsedFrom != null && parsedThrough != null && parsedFrom >= parsedThrough
+    val periodInputValid = !periodFromError && !periodThroughError && !periodRangeError
     val exporting = state.busy in setOf(LocalWorkBusy.REPORT_EXPORT, LocalWorkBusy.REPORT_EXPORT_LOOKUP)
     // A known-invalid session/connection cannot retain even a previously authorized page.
     val page = state.page?.branchReport?.takeIf { capabilityCurrent && (!state.working || exporting) && state.readProblem == null &&
         it.section == state.branchReportQuery.section && it.after == state.branchReportQuery.after &&
-        it.selectedSaleId == state.branchReportQuery.selectedSaleId }
+        it.selectedSaleId == state.branchReportQuery.selectedSaleId &&
+        (!wholePeriodReport || (it.wholePeriodSummary?.periodFromInclusive == state.branchReportQuery.periodFromInclusive &&
+            it.wholePeriodSummary?.periodThroughExclusive == state.branchReportQuery.periodThroughExclusive)) }
     val canRead = capabilityCurrent && !state.working
     val problem = state.readProblem ?: if (!capabilityCurrent) LocalServiceProblem.SESSION_ENDED else null
     LazyColumn(Modifier.widthIn(max = 1100.dp).fillMaxSize().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
-            SectionHeading(reportText("Current local document pages", "صفحات المستندات المحلية الحالية"),
-                reportText("Operational branch data only · not fiscal statements, company totals or a complete period report.",
-                    "بيانات تشغيلية للفرع فقط · ليست إقرارات ضريبية أو إجماليات للشركة أو تقريرًا كاملًا لفترة."))
+            SectionHeading(reportText("Current local reports & whole-period totals", "التقارير المحلية وإجماليات الفترة الكاملة"),
+                reportText("Operational branch data only · select Whole-period summary for complete untruncated totals or any document section for bounded pages/CSV.",
+                    "بيانات تشغيلية للفرع فقط · اختر ملخص الفترة الكاملة للإجماليات غير المبتورة أو أي قسم مستندات لصفحات أو CSV ضمن الحدود."))
         }
         item {
             Notice(reportText(
-                "Period/calendar reports, inventory valuation/cost/margin and a complete incident register are not available in this profile. It reads durable local sources only; missing or inconsistent provenance makes the page unavailable, not zero.",
-                "تقارير الفترات والتقويم وتقييم المخزون والتكلفة والهامش وسجل الحوادث الكامل غير متاحة في هذا الملف. يقرأ المصادر المحلية المحفوظة فقط؛ غياب دليل المصدر أو عدم اتساقه يجعل الصفحة غير متاحة، وليس صفرًا."))
+                "Local freshness · Standby copy: not configured · Central storage: held until owner approval · Reports read durable local immutable records directly (never a fake cloud sync indicator). Operational alert acknowledgements record operator/time/reason only and never alter money, stock, or obligations; sensitive alert previews remain off by default.",
+                "حداثة البيانات المحلية · النسخة الاحتياطية: غير مُعدّة · التخزين المركزي: موقوف حتى موافقة المالك · تقرأ التقارير السجلات المحلية الثابتة مباشرة (دون مؤشر مزامنة سحابية مضلل). يسجل تأكيد التنبيهات التشغيلية الموظف والوقت والسبب فقط ولا يغير الأموال أو المخزون أو الالتزامات؛ وتبقى معاينات التنبيهات الحساسة متوقفة افتراضيًا."))
+        }
+        item {
+            Notice(reportText(
+                "Whole-period summary scans all matching immutable branch records at the local Master with optional UTC [from, through) boundaries and never truncates at 500 records. Individual document sections remain bounded 5-document pages; cost/margin fields remain redacted unless explicitly authorized; missing provenance makes a read unavailable, never zero.",
+                "يمسح ملخص الفترة الكاملة جميع السجلات الثابتة المطابقة لدى الخادم المحلي مع حدود UTC اختيارية [من، حتى) ولا يقتطع عند 500 سجل. تبقى أقسام المستندات الفردية صفحات محدودة من 5 مستندات؛ وتبقى حقول التكلفة والهامش محجوبة ما لم يُصرح بها صراحةً؛ وغياب دليل المصدر يجعل القراءة غير متاحة، وليس صفرًا."))
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -113,11 +136,58 @@ internal fun LocalBranchReportScreen(
                 Text(if (selectedReport) reportText(
                     "One explicitly selected paid sale per read. This does not scan or filter a section of eligible sales. Every request checks current access at the local master.",
                     "بيع مدفوع واحد محدد صراحة في كل قراءة. لا يتم مسح قسم المبيعات المؤهلة أو تصفيته. يتحقق الخادم المحلي من الصلاحية الحالية مع كل طلب.")
+                    else if (wholePeriodReport) reportText(
+                    "Complete untruncated branch totals computed atomically at the local Master across all matching documents, using optional half-open UTC period bounds [from, through).",
+                    "إجماليات فرع كاملة غير مبتورة تُحسب ذريًا لدى الخادم المحلي عبر جميع المستندات المطابقة، مع حدود فترة UTC اختيارية نصف مفتوحة [من، حتى).")
                     else reportText(
-                    "At most five documents per page, ordered by document ID. No posting-date filter is available in this profile. Each new request checks current access at the local master.",
-                    "خمسة مستندات كحد أقصى في الصفحة، مرتبة حسب معرف المستند. لا يتوفر مرشح لتاريخ الترحيل في هذا الملف. يتحقق الخادم المحلي من الصلاحية الحالية مع كل طلب جديد."),
+                    "At most five documents per page, ordered by document ID. Each new request checks current access at the local master.",
+                    "خمسة مستندات كحد أقصى في الصفحة، مرتبة حسب معرف المستند. يتحقق الخادم المحلي من الصلاحية الحالية مع كل طلب جديد."),
                     style = MaterialTheme.typography.bodySmall, color = Muted)
                 Notice(reportSectionNotice(state.branchReportQuery.section))
+                if (wholePeriodReport) {
+                    OutlinedTextField(
+                        value = periodFromInput,
+                        onValueChange = { if (it.length <= 64) periodFromInput = it },
+                        enabled = canRead,
+                        singleLine = true,
+                        isError = periodFromError || periodRangeError,
+                        label = { Text(reportText("Period start inclusive · UTC ISO-8601 (optional)", "بداية الفترة شاملة · UTC ISO-8601 (اختياري)")) },
+                        supportingText = { Text(reportText("Example: 2026-10-23T00:00:00Z · leave blank for open lower bound.", "مثال: 2026-10-23T00:00:00Z · اتركه فارغًا لبداية مفتوحة.")) },
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, textDirection = TextDirection.Ltr),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = periodThroughInput,
+                        onValueChange = { if (it.length <= 64) periodThroughInput = it },
+                        enabled = canRead,
+                        singleLine = true,
+                        isError = periodThroughError || periodRangeError,
+                        label = { Text(reportText("Period end exclusive · UTC ISO-8601 (optional)", "نهاية الفترة غير شاملة · UTC ISO-8601 (اختياري)")) },
+                        supportingText = { Text(reportText("Example: 2026-10-24T00:00:00Z · strictly greater than start.", "مثال: 2026-10-24T00:00:00Z · أكبر تمامًا من البداية.")) },
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, textDirection = TextDirection.Ltr),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { if (periodInputValid) selectReportPeriod(parsedFrom, parsedThrough) },
+                            enabled = canRead && periodInputValid,
+                            modifier = Modifier.touchTarget(),
+                        ) {
+                            Text(reportText("Read whole-period summary", "قراءة ملخص الفترة الكاملة"))
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                periodFromInput = ""
+                                periodThroughInput = ""
+                                selectReportPeriod(null, null)
+                            },
+                            enabled = canRead,
+                            modifier = Modifier.touchTarget(),
+                        ) {
+                            Text(reportText("Full branch history (no bounds)", "كامل سجل الفرع (دون حدود)"))
+                        }
+                    }
+                }
                 if (selectedReport) {
                     OutlinedTextField(value = saleIdInput, onValueChange = { if (it.length <= 36) saleIdInput = it },
                         enabled = canRead, singleLine = true, isError = saleIdInput.isNotEmpty() && enteredSaleId == null,
@@ -164,19 +234,24 @@ internal fun LocalBranchReportScreen(
         } }
         if (page != null) {
             item { ReportReadMetadata(page) }
-            if (page.documents.isEmpty()) item {
-                Notice(reportText("No documents in this authorized page. This does not mean a zero balance or a complete branch report.",
-                    "لا توجد مستندات في هذه الصفحة المصرح بها. هذا لا يعني رصيدًا صفريًا أو تقريرًا كاملًا للفرع."),
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            }
-            // Retail and FOOD can genuinely share a UUID without sharing a document source.
-            items(page.documents, key = { "${page.section.name}/${it.id.value}" }) { document ->
-                ReportDocumentCard(page.section, document)
-            }
-            item {
-                Text(reportText("Documents on this page: ${language.digits(page.documents.size.toString())}. Only this page is displayed; no totals are accumulated.",
-                    "المستندات في هذه الصفحة: ${language.digits(page.documents.size.toString())}. تُعرض هذه الصفحة فقط؛ لا تُجمع إجماليات."),
-                    style = MaterialTheme.typography.bodySmall, color = Muted)
+            val wholeSummary = page.wholePeriodSummary
+            if (wholeSummary != null) {
+                item { ReportWholePeriodSummaryCard(wholeSummary) }
+            } else {
+                if (page.documents.isEmpty()) item {
+                    Notice(reportText("No documents in this authorized page. This does not mean a zero balance or a complete branch report.",
+                        "لا توجد مستندات في هذه الصفحة المصرح بها. هذا لا يعني رصيدًا صفريًا أو تقريرًا كاملًا للفرع."),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                }
+                // Retail and FOOD can genuinely share a UUID without sharing a document source.
+                items(page.documents, key = { "${page.section.name}/${it.id.value}" }) { document ->
+                    ReportDocumentCard(page.section, document)
+                }
+                item {
+                    Text(reportText("Documents on this page: ${language.digits(page.documents.size.toString())}. Only this page is displayed; use Whole-period summary for complete totals.",
+                        "المستندات في هذه الصفحة: ${language.digits(page.documents.size.toString())}. تُعرض هذه الصفحة فقط؛ استخدم ملخص الفترة الكاملة للإجماليات الكاملة."),
+                        style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
             }
         }
         item {
@@ -184,13 +259,14 @@ internal fun LocalBranchReportScreen(
                 OutlinedButton(onClick = restart, enabled = canRead && (!selectedReport || state.branchReportQuery.selectedSaleId != null),
                     modifier = Modifier.touchTarget()) {
                     Text(if (selectedReport) reportText("Refresh this selected sale", "تحديث هذا البيع المحدد")
+                        else if (wholePeriodReport) reportText("Refresh whole-period summary", "تحديث ملخص الفترة الكاملة")
                         else reportText("Restart at first page", "البدء من الصفحة الأولى"))
                 }
-                if (!selectedReport) OutlinedButton(onClick = next, enabled = canRead && page?.nextAfter != null,
+                if (!selectedReport && !wholePeriodReport) OutlinedButton(onClick = next, enabled = canRead && page?.nextAfter != null,
                     modifier = Modifier.touchTarget()) { Text(reportText("Next page · same read revision", "الصفحة التالية · نفس مراجعة القراءة")) }
             }
         }
-        item {
+        if (!wholePeriodReport) item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 HorizontalDivider()
                 Text(reportText("Local CSV file delivery", "حفظ ملف CSV محلي"), style = MaterialTheme.typography.titleSmall,
@@ -467,10 +543,11 @@ private fun ReportDocumentCard(section: LocalBranchReportSection, document: Loca
                 ReportScalar(reportText("Original accountable collector ID", "معرف المحصل الأصلي المسؤول"), detail.originalCollectorId.value)
             }
             if (section != LocalBranchReportSection.PAYMENT_CORRECTIONS && section != LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS)
-                ReportScalar(if (section == LocalBranchReportSection.FOOD_REFUND_OBLIGATIONS)
-                reportText("Unresolved refund attempts", "محاولات رد المبلغ غير المحسومة")
-                else reportText("Pending items in this document", "البنود قيد المتابعة في هذا المستند"),
-                language.digits(document.pendingCount.toString()))
+                ReportScalar(when (section) {
+                    LocalBranchReportSection.FOOD_REFUND_OBLIGATIONS -> reportText("Unresolved refund attempts", "محاولات رد المبلغ غير المحسومة")
+                    LocalBranchReportSection.CONTAINER_DEPOSITS -> reportText("Unreturned containers", "العبوات غير المرتجعة")
+                    else -> reportText("Pending items in this document", "البنود قيد المتابعة في هذا المستند")
+                }, language.digits(document.pendingCount.toString()))
             if (section == LocalBranchReportSection.FOOD_REFUND_OBLIGATIONS) Text(
                 if (document.originalPaidDocumentId == null) reportText(
                     "No finalized paid document is linked. This cancellation liability uses actual applied collections, not a quoted or invented sale.",
@@ -642,6 +719,9 @@ private fun reportSectionTitle(section: LocalBranchReportSection): String = when
     LocalBranchReportSection.FOOD_REFUND_OBLIGATIONS -> reportText("FOOD cancellation obligations", "التزامات رد مبالغ إلغاء الطعام")
     LocalBranchReportSection.PAYMENT_CORRECTIONS -> reportText("Linked payment corrections", "تصحيحات الدفع المرتبطة")
     LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS -> reportText("Retail tender breakdown · selected sale", "تفصيل وسائل دفع التجزئة · بيع محدد")
+    LocalBranchReportSection.CONTAINER_DEPOSITS -> reportText("Container deposits", "تأمينات العبوات")
+    LocalBranchReportSection.TIPS -> reportText("Voluntary tips", "البقشيش الطوعي")
+    LocalBranchReportSection.WHOLE_PERIOD_SUMMARY -> reportText("Whole-period summary", "ملخص الفترة الكاملة")
 }
 
 @Composable
@@ -649,11 +729,59 @@ private fun reportRelatedLabel(section: LocalBranchReportSection): String = when
     LocalBranchReportSection.CASH_SESSIONS -> reportText("Drawer ID", "معرف الدرج")
     LocalBranchReportSection.COLLECTIONS, LocalBranchReportSection.PAID_SALES,
     LocalBranchReportSection.FOOD_COLLECTIONS, LocalBranchReportSection.FOOD_PAID_SALES -> reportText("Related order ID", "معرف الطلب المرتبط")
-    LocalBranchReportSection.ACCEPTED_RETURNS -> reportText("Original paid-document ID", "معرف مستند البيع المدفوع الأصلي")
+    LocalBranchReportSection.ACCEPTED_RETURNS, LocalBranchReportSection.CONTAINER_DEPOSITS,
+    LocalBranchReportSection.TIPS -> reportText("Original paid-document ID", "معرف مستند البيع المدفوع الأصلي")
     LocalBranchReportSection.SAFE_TRANSFERS -> reportText("Receiving custody ID", "معرف عهدة الاستلام")
     LocalBranchReportSection.FOOD_REFUND_OBLIGATIONS -> reportText("Original FOOD collection ID", "معرف تحصيل الطعام الأصلي")
     LocalBranchReportSection.PAYMENT_CORRECTIONS -> reportText("Original sale ID", "معرف البيع الأصلي")
     LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS -> reportText("Original order ID", "معرف الطلب الأصلي")
+    LocalBranchReportSection.WHOLE_PERIOD_SUMMARY -> reportText("Branch ID", "معرف الفرع")
+}
+
+@Composable
+private fun ReportWholePeriodSummaryCard(summary: LocalBranchWholePeriodSummary) {
+    val language = LocalAppLanguage.current
+    Surface(shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Outline)) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                reportText("Whole-period branch totals · complete (not truncated)", "إجماليات الفرع للفترة الكاملة · مكتملة (غير مبتورة)"),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() },
+            )
+            val periodLabel = when {
+                summary.periodFromInclusive == null && summary.periodThroughExclusive == null ->
+                    reportText("Full branch history (unbounded)", "كامل سجل الفرع (دون حدود زمنية)")
+                else -> "[${summary.periodFromInclusive?.canonicalString() ?: "-∞"}, ${summary.periodThroughExclusive?.canonicalString() ?: "+∞"})"
+            }
+            ReportScalar(reportText("Period window (UTC)", "نطاق الفترة (UTC)"), periodLabel)
+            ReportScalar(reportText("Truncated", "مبتور"), if (summary.truncated) "true" else "false")
+            ReportScalar(reportText("Cost & margin redacted", "التكلفة والهامش محجوبان"), if (summary.costAndMarginRedacted) "true" else "false")
+            HorizontalDivider()
+            Text(reportText("Paid sales (immutable paid documents)", "المبيعات المدفوعة (مستندات مدفوعة ثابتة)"), style = MaterialTheme.typography.titleSmall)
+            ReportScalar(reportText("Paid sale count", "عدد المبيعات المدفوعة"), language.digits(summary.paidSaleCount.toString()))
+            ReportScalar(reportText("Paid sales total", "إجمالي المبيعات المدفوعة"), summary.paidSalesTotal.toString())
+            ReportScalar(reportText("Before discount", "قبل الخصم"), summary.paidSalesBeforeDiscount.toString())
+            ReportScalar(reportText("Advertised discount", "الخصم المعلن"), summary.paidSalesAdvertisedDiscount.toString())
+            ReportScalar(reportText("Item net / tax", "صافي وضريبة الأصناف"), "${summary.paidSalesItemNet} / ${summary.paidSalesItemTax}")
+            ReportScalar(reportText("Charge net / tax", "صافي وضريبة الرسوم"), "${summary.paidSalesChargeNet} / ${summary.paidSalesChargeTax}")
+            HorizontalDivider()
+            Text(reportText("Accepted returns & refunds (separate from sales)", "المرتجعات المقبولة والمبالغ المردودة (منفصلة عن المبيعات)"), style = MaterialTheme.typography.titleSmall)
+            ReportScalar(reportText("Accepted returns", "المرتجعات المقبولة"), language.digits(summary.acceptedReturnCount.toString()))
+            ReportScalar(reportText("Accepted return amount", "قيمة المرتجعات المقبولة"), summary.acceptedReturnAmount.toString())
+            ReportScalar(reportText("Actual refunds / due", "المبالغ المردودة الفعلية / المستحقة"), "${summary.actualRefunds} / ${summary.refundDue}")
+            ReportScalar(reportText("Cash / external refunds", "الاسترداد النقدي / الخارجي"), "${summary.cashRefunds} / ${summary.externalRefunds}")
+            HorizontalDivider()
+            Text(reportText("Cash custody & safe transfers (separate from revenue)", "العهدة النقدية وتحويلات الخزنة (منفصلة عن الإيراد)"), style = MaterialTheme.typography.titleSmall)
+            ReportScalar(reportText("Cash sessions (open / closed)", "الجلسات النقدية (مفتوحة / مغلقة)"), "${summary.cashSessionCount} (${summary.openCashSessionCount} / ${summary.closedCashSessionCount})")
+            ReportScalar(reportText("Expected cash / variance / safe drops", "النقدية المتوقعة / الفرق / الإيداعات"), "${summary.totalExpectedCash} / ${summary.totalClosingVariance} / ${summary.totalSafeDrops}")
+            ReportScalar(reportText("Safe transfers (pending)", "تحويلات الخزنة (قيد الاستلام)"), "${summary.safeTransferCount} (${summary.pendingSafeTransferCount}) · ${summary.totalSafeTransferAmount}")
+            HorizontalDivider()
+            Text(reportText("Container deposits (liability, never revenue) & collections", "تأمينات العبوات (التزام وليس إيرادًا) والتحصيلات"), style = MaterialTheme.typography.titleSmall)
+            ReportScalar(reportText("Deposits collected / refunded / outstanding", "التأمينات المحصلة / المردودة / القائمة"), "${summary.containerDepositCount} · ${summary.containerDepositCollected} / ${summary.containerDepositRefunded} / ${summary.containerDepositOutstanding}")
+            ReportScalar(reportText("Collections locked / collected / remaining", "التحصيلات المثبتة / المحصلة / المتبقية"), "${summary.collectionCount} · ${summary.collectionsLockedPayable} / ${summary.collectionsActualCollected} / ${summary.collectionsRemainingPayable}")
+            ReportScalar(reportText("Unresolved collection attempts", "محاولات التحصيل غير المحسومة"), language.digits(summary.unresolvedCollectionAttempts.toString()))
+        }
+    }
 }
 
 @Composable
@@ -688,4 +816,13 @@ private fun reportSectionNotice(section: LocalBranchReportSection): String = whe
     LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS -> reportText(
         "Selected normalized retail paid sale v3 · complete original and reconciled tender classification for this paid sale only, not a whole cash session or period; no money movement. The original counted close is unchanged. Missing or damaged sale, payment, close or correction-head provenance makes the selected read unavailable, never an empty result or convenient zero.",
         "بيع تجزئة مدفوع محدد ذو تخزين منظّم v3 · التصنيف الكامل الأصلي وبعد التسوية لوسائل دفع هذا البيع فقط، وليس جلسة نقدية كاملة أو فترة؛ ودون حركة أموال. الإغلاق الأصلي بعد العد لم يتغير. غياب دليل مصدر البيع أو الدفع أو الإغلاق أو رأس التصحيح أو تلفه يجعل القراءة المحددة غير متاحة، وليس نتيجة فارغة أو صفرًا ملائمًا.")
+    LocalBranchReportSection.CONTAINER_DEPOSITS -> reportText(
+        "Receipt-linked refundable container deposits are drawer liability movements, never sales revenue. Collected deposits enter expected cash and actual container refunds leave expected cash; outstanding deposits represent unreturned containers still owed upon physical return.",
+        "تأمينات العبوات القابلة للاسترداد المرتبطة بالإيصال هي حركات التزام في الدرج النقدي وليست إيراد مبيعات. تدخل التأمينات المحصلة في النقدية المتوقعة وتخرج المبالغ المردودة الفعلية منها؛ وتمثل التأمينات القائمة العبوات غير المرتجعة المستحقة عند الإرجاع الفعلي.")
+    LocalBranchReportSection.TIPS -> reportText(
+        "Voluntary tips are recorded in explicit separate custody/accounting and are never item revenue, tax base or automatic employee entitlement.",
+        "يُسجل البقشيش الطوعي في عهدة ومحاسبة منفصلة صراحةً، ولا يُعد إيراد أصناف أو وعاءً ضريبيًا أو استحقاقًا تلقائيًا للموظف.")
+    LocalBranchReportSection.WHOLE_PERIOD_SUMMARY -> reportText(
+        "Whole-period summary scans every matching immutable local record at the Master in bounded batches (never truncating at 500 records). Revenue, returns, cash custody, safe transfers, container deposit liabilities, and collections remain strictly separated; cost/margin fields remain redacted unless explicitly authorized.",
+        "يمسح ملخص الفترة الكاملة كل سجل محلي ثابت مطابق لدى الخادم في دفعات محدودة (دون اقتطاع عند 500 سجل). تظل الإيرادات والمرتجعات والعهدة النقدية وتحويلات الخزنة والتزامات تأمينات العبوات والتحصيلات منفصلة تمامًا؛ وتبقى حقول التكلفة والهامش محجوبة ما لم يُصرح بها صراحةً.")
 }

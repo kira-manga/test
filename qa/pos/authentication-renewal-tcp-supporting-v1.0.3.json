@@ -1,0 +1,115 @@
+{
+  "id": "POS-LAN-GENUINE-ADMISSION-SUPPORTING-EXECUTOR",
+  "version": "1.0.1",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "oracle": "Unmodified frozen LAN design and cited public production contracts. This bounded supporting slice cannot satisfy an entire frozen case.",
+  "independent_design_inputs": {
+    "qa/pos/designs/lan-master-client-v1/cases.json": "8686cc95967eb67d3ebf612127046b9d124aeda25a209846c58f469100b70491",
+    "qa/pos/designs/lan-master-client-v1/fixtures.json": "929f9da823f06b1e6af1c546e10218800b13a20bde7efacb90ed55265cda396c",
+    "qa/pos/designs/lan-master-client-v1/freeze.json": "d33256cba3cd4739cd9f9d08100777dc5b110b98afd4a18775d671579234d1a5"
+  },
+  "qualification": "Three independent Linux JVM processes and private real TCP LAN; genuine unchanged production ceremonies/auth/storage/RPC with persistent actual generated JCA software keys and real forced/readback private files. Synthetic installed macOS platform facts are an explicitly SOFTWARE OS stand-in, not native macOS/Windows or physical-device qualification.",
+  "public_fixture_inputs": {
+    "composition_profile": "LIVE in new isolated synthetic root; no TRAINING reinterpretation",
+    "company": "Synthetic LAN Company",
+    "branch": "Synthetic LAN Branch",
+    "installer": "installer.one",
+    "head": "head.one",
+    "master_employee": "owner.one",
+    "client1_employee": "cashier.a",
+    "client2_employee": "cashier.b",
+    "session_limit_per_actor": 1,
+    "master_address": "10.203.16.1/24",
+    "client1_address": "10.203.16.2/24",
+    "client2_address": "10.203.16.3/24",
+    "wan": "No outside interface/default route",
+    "identifiers": "Fresh CSPRNG IDs only at explicit first production preparation; all actual generated native action/request/actor/device/SDK/operation IDs are preserved in original native files and immutable process data. Never regenerate after unknown outcomes."
+  },
+  "steps": [
+    "Actual provisioner complete new company and named head, prepare/issue original branch, native prepare/open, explicit first-account complete policy, actual install and native installation ACK, confirmed close and original operational reopen.",
+    "Actual protected saved setup-result read, explicit separate delivery ACK, same original operation replay, protected read showing ACK and no implicit go-live. Preserve current real production prerequisite observations without accepting providers.",
+    "Each Client creates its own native target and official SDK identity in its own OS process/private files; actual SDK-bound preparation, challenge, target possession, fresh named-head approval, separate actual original-device admission and target approved-Master import/readback. Public ceremony DATA uses private forced immutable fixture mailboxes; no trust/admission/grant DB seeding.",
+    "Create A and B through actual complete-definition employee preparations and separate fresh named-head approvals; admitted-device membership includes all three actual devices. Each actor gets CASH_READ/CATALOG_READ/INVENTORY_QUANTITY_READ PERFORM with OWN_ONLY and one interactive session. Master has explicit setup/cash configuration grants, not an all-grants fallback.",
+    "Acquire actual paired native credential/allocation custody before target RPC handoff, using unchanged production encrypted journal drivers and persistent generated JCA software-key/files stand-in.",
+    "One official production Host + two production original Clients connect over actual private TCP. Simultaneously verify actual current distinct A/B actors and four ordinary typed OwnCash reads plus authorized snapshots; preserve actual NotConfigured, never report fabricated float/session/balance.",
+    "After exact raw logout, actual Master commands configure operational custodian records. Each Client signs in afresh through production remote UI gateway, durable encrypted credential and actor journals; subscribes once to production protected CASH live views. No fixture manual Refresh or projection/cursor injection.",
+    "Original Master commits a new synthetic empty drawer through protected CASH command; both still-open production UI subscriptions observe that exact real drawer automatically; then actual UI logout and confirmed journal/RPC/native close."
+  ],
+  "whole_frozen_cases": {
+    "LAN-S01": "NOT RUN: supporting native install/setup-result read/ACK/replay only; full production configuration/catalog/opening manifests/float/go-live + training/double-Master actions remain required.",
+    "LAN-S02": "NOT RUN: genuine service ceremony/admission/target-import slice only; full UI intent/document-transfer acknowledgements and complete frozen audit/throttle census remain required.",
+    "LAN-A01": "NOT RUN: positive actual current-auth/typed-read slice only; exhaustive negative/family authorization matrix remains required."
+  },
+  "other_unverified": [
+    "Frozen F-BASE opening float, catalog/pricing/retail transactions and business arithmetic",
+    "Client-to-Client business mutation propagation, concurrent financial commits/conflicts",
+    "Automatic discovery candidate/hostile advertising selection matrix",
+    "Disconnect/reconnect/cursors, actual process restart and preserved encrypted journal/native/SDK identity reopening",
+    "Distributed physical execution and reply retention/ACK lifecycle; original #88 failure unchanged",
+    "Android, Windows, macOS native runtime/device testing and owner acceptance",
+    "All other frozen LAN v1 cases; supplemental v2 is not frozen and is not executed"
+  ],
+  "predecessor_mapping_sha256": "265c1634af8b915a967e91bf5ac6c04c3be7312216819b2cf26ab73f5491d36d",
+  "watchdog_policy": {
+    "process_millis": 600000,
+    "executor_millis": 660000,
+    "barrier_millis": 180000,
+    "scope": "Disposable harness only; all existing SDK authentication/native/call/physical deadlines unchanged."
+  },
+  "mapping_version": "authentication-renewal-tcp-supporting-v1.0.3",
+  "supporting_extension": "authentication-renewal-tcp-supporting-v1.0.3",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "support_only": true,
+  "source": "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/LanAuthenticationRenewalSupport.kt",
+  "base_auth_mapping": {
+    "version": "1.0.1",
+    "sha256": "9300d5bb3ffe345e99bf2d0d9e13b117a9a9fb39bd119b6a5e1bff26a4ca9502"
+  },
+  "frozen_utc": "2026-11-19T01:49:29.656576+00:00",
+  "renewal_expectations": [
+    {
+      "id": "REN01",
+      "expected": "Both genuine native admitted Clients authenticate; Client1 same original physical connection concurrent refresh on one old credential has exactly one Current successor. Both opaque token hashes and issued identity rotate; actor/device/branch and original work deadline remain exact. Old credentials refuse; actual Master session records show the matching sole active successor."
+    },
+    {
+      "id": "REN02",
+      "expected": "Before a further refresh the opaque TCP forwarder in the isolated switch namespace holds Master-to-Client bytes. After actual Master protected records show committed rotation, close the gated connection before releasing bytes. No successful credential reply reaches Client1 and no safely rejected/rollback outcome is inferred. Never automatically repeat the refresh."
+    },
+    {
+      "id": "REN03",
+      "expected": "Confirm old transport close and recover the SAME native original SDK identity, fresh connection/auth service and explicit password re-login. Old auth source cannot adopt the successor. Master session records preserve the committed lost-result rotation and have one fresh active session; Client2 stays Current on its original unaffected session."
+    },
+    {
+      "id": "REN04",
+      "expected": "Continue unchanged typed reads/snapshots and actual native journal/gateway sign-in. Client1 production UI session.refresh returns Current with a fresh attachment and successful current protected read; both Clients automatically observe the actual Master metadata update. Require all three native/resource closes and executor.completed."
+    }
+  ],
+  "renewal_limits": [
+    "Self-authored supporting, NOT independent or full frozen REMP/ACR campaign",
+    "Client1 connects through an opaque byte TCP forwarder in a fourth fault-only JVM inside the already isolated switch namespace; original SDK/native cryptographic pins and actual Host callbacks remain genuine, no reply content/authorizer/principal is fabricated",
+    "Master test account explicitly receives LOCAL_ACCOUNT_ADMINISTRATION ADMINISTER/ANY_OWNER solely for protected session-state observations; no Client grant is broadened",
+    "Normal deadline is queried through genuine fresh CURRENT, and committed rotation is observed independently through current protected Master account sessions; the lost token secret is never copied to fixture files",
+    "Linux persistent SOFTWARE OS stand-ins, not native macOS/Windows/Android/device qualification",
+    "No financial operation, native trust-census change or resolution of SDK560/readmission blocker"
+  ],
+  "revision_history": [
+    {
+      "prior_version": "authentication-renewal-tcp-supporting-v1.0.0",
+      "prior_sha256": "9db7c73577aece9a659dc35c8e6ce0d33618a88a94e8a31e2439f0fe606f38b0",
+      "prior_result": "FAILED before employee authentication; C1 selected a proxy bound to its own local address, rejected by official JVM OrganizationLan self/hairpin socket policy. Original source/log/root and mapping preserved.",
+      "change": "Move only the opaque byte forwarder into the existing isolated switch namespace at10.203.16.4 (one extra fault-process JVM, no native identity/SDK/authority). Three genuine application processes unchanged; C1 selects that private forwarding endpoint with its actual original Master pin. Fault/control and all renewal/business/close expectations unchanged."
+    },
+    {
+      "prior_version": "authentication-renewal-tcp-supporting-v1.0.1",
+      "prior_sha256": "5087b4cd44f98d6d309dec9e8ff5676d30c1b2b9a6d2e329cb63a47e62a291db",
+      "prior_result": "FAILED in new support adapter AFTER actual Master normal+lost rotation, gated socket drop confirmed. Production facade throws documented transport/lifetime failure; uncaught async exception cancelled the supporting case before explicit recovery. Original assertions/source/log/root preserved.",
+      "change": "Capture only documented RpcFailure transport loss or exact production original-Client retirement exception as UNKNOWN, after independent actual Master commit and forced socket drop. No success/refusal substitution, no auto refresh retry, no production method/control/deadline change; all remaining fixed recovery/identity/deadline/count/current/live/close assertions retained."
+    },
+    {
+      "prior_version": "authentication-renewal-tcp-supporting-v1.0.2",
+      "prior_sha256": "6e2e384a4df2f895fd28d398360808b9af0769db55fd3b24209d072db8a5fbbb",
+      "prior_result": "FAILED final initial-page barrier after ALL raw normal/lost/relogin/Master-session/C2-current/native-UI-refresh assertions passed. C1 already read CASH for REN04, so updates-only stream legitimately emits no unchanged initial page; no new Master metadata was committed.",
+      "change": "At live-subscription mount perform the installed UI normal initial read, using the existing payment-mode onStart pattern also for this renewal mode. All actual Master metadata update/bothautomaticobservations/threecloses/gateclose requirements unchanged. No manual post-commit refresh, projection/cursor injection or production change."
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "parent_revision": "035187ba2c7b9492bcd95db89e5b304d70bd690e",
+  "recorded_at": "2026-11-11T21:49:24.392809+00:00",
+  "frozen_and_preserved_files": {
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/wiring/auth-v1/wiring-v3.json": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be",
+    "qa/pos/freezes/session-terminal-cleanup-v1/cases.md": "0518f113ba660b3de29bfa9ffb5145028d00b3506da85d481f50d153ee881d7a",
+    "qa/pos/freezes/session-terminal-cleanup-v1/fixtures.json": "086206862cdcf58d2a42ea2cf7619ba9f0ce3154e2263ead2e51523f93d49768",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1Fixture.kt": "f51dfc27c58a335696f6994fda0fdcb14dc032490df42334a970473c4a4cd920",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1SessionFlows.kt": "b08b5ea7ebc1bab14e8166296d86295ae4e8b3eab86c888b22a643a6a77e3eb5",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/sessionterminalroomv1/RoomAuthenticationClientRetirementFrozenSlicesTest.kt": "a94c2aefd8d7979f97601afa71eaba274194f513dbd94f2b7957abb4e4589601",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/dra09officialrpc/Dra09TcpNamespaceSupportingTest.kt": "ae02388c51ad52a94eaf2e724bd9f68d3b153bf7a5da02be950320346f7bc506",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1FlowEvidence.kt": "6bb2a8062714fe81cb045aab5669152acad03df24e99228834cde886a6f28a5a",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1StoredServiceFrozenSlicesTest.kt": "7123e59d6a8f4101a6a3a0800349aef495282a13f32400b98802520ad7544566",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/sessionterminalroomv1/RoomAuthenticationObservationRaceFrozenSlicesTest.kt": "dc252205aed2d9e0a7ad97aefcc815eef5a2224dff772edfeb77564f2cdbb212",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/sessionterminalroomadministrationv1/RoomAdministrationClientRetirementFrozenSlicesTest.kt": "25f7576480e95b3b3c9ac8713e54ae24dbfc50811a3d6c06542359d706552d22"
+  },
+  "executor_files": {
+    "apps/pos/core/database/build.gradle.kts": "25c5e7f335d8a634198a92eadc32fdc95e7cb24675da0e12ad1accbdcdf089cd",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpEndpoint.kt": "820edba28427d34253dcd3122a768771b9adbb16c032a855b5e16acf1fa2ae52",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpFrozenSlicesTest.kt": "55867b1567168b0052f723be9f0a36be14cdf47a4de76cd58e25e269346b40b1"
+  },
+  "scope": "Existing frozen session observables over production wire codecs + official TCP + Room; test-only handler/bootstrap/peer mapping; no native RPC owner/admission qualification",
+  "correction": "Replace the harness Java lookup of the just-created unconfigured veth with the actual native ip link index census; record exact generated names/index before moving. Exact assertions and all production/frozen sources unchanged.",
+  "initial_attempt": {
+    "result": "DATABASE_TEST_COMPILATION_FAILED",
+    "database_tests_executed": false,
+    "local_rpc_tests": {
+      "tests": 208,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "log_sha256": "02f6f7cdf847bacf14c686cf0b4b7bb4659ce5c406be81951895143b347b4963"
+  },
+  "preceding_attempt": {
+    "source_revision": "b9f7598b29d5191a84b6fccd47e17065d2128c3a",
+    "result": "4_HARNESS_SETUP_FAILURES_BEFORE_AUTHENTICATION_ASSERTIONS",
+    "log_sha256": "c783fe38ac6719378a613969c5ebd52b5358fe274055b3329f13c2f26ac798a7",
+    "failure": "Java NetworkInterface.getByName returned null immediately after successful veth creation; exact own four leftover down pairs removed with native index/peer checks. No production defect inferred."
+  }
+}

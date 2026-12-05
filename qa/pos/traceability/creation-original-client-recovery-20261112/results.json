@@ -1,0 +1,25 @@
+{
+  "source_revision": "32183e09bb57d1ff3f48a82aa4ffc3e889511838",
+  "recorded_at_utc": "2026-11-12T10:29:29.045167+00:00",
+  "state": "NOT_RUN",
+  "gradle_started": false,
+  "new_build_request_submitted": false,
+  "reason": "The shared resource gate remains below its free-space floor. The earlier journal request already timed out before Gradle; this unchanged resource condition was not bypassed or repeatedly queued.",
+  "required_existing_tasks": [
+    ":adapters:app-gateway:jvmTest",
+    ":adapters:app-gateway:compileAndroidMain",
+    ":adapters:app-gateway:compileKotlinIosArm64",
+    ":adapters:app-gateway:compileKotlinIosSimulatorArm64"
+  ],
+  "source_whitespace_check": {
+    "command": "git show --check --oneline 32183e09bb57d1ff3f48a82aa4ffc3e889511838",
+    "exit_code": 0,
+    "scope": "Patch whitespace only; not Kotlin compilation or behavior"
+  },
+  "focused_independent_cases": "ABSENT",
+  "independent_review": "NOT_CLAIMED",
+  "old_results_reused_as_new_source_evidence": false,
+  "frozen_tests_or_oracles_changed": false,
+  "public_creation_enabled": false,
+  "native_history_hold_removed": false
+}

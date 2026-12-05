@@ -1,0 +1,101 @@
+{
+  "schema": "pos-publication-local-checks/v1",
+  "source_revision": "418792d2c8c4a7914d91f10d1e8de0afd13bd3bf",
+  "working_patch": true,
+  "implementation_sha256": {
+    "scripts/pos/publish_public_artifact.py": "15c705fd96d36a8e10ec4f5d03fee36e7aa25f94718fcbe8b55ad42452c54190",
+    "scripts/pos/sanitize_diagnostics.py": "84d96a0f4814bd23060e0dcc3fc07ef9473bd1b998c9f66caf9cc9c9657898df",
+    ".github/workflows/pos-desktop-native.yml": "9e9f1a8d7e875c55c9f7a5c9e5622c3a52ae763a63464701837b20d8fa589233",
+    ".github/workflows/pos-ios-native.yml": "8cc434ad43fb3a72f6df97d527312fd6971852cd1b695ce9d8faf43db869c540"
+  },
+  "cases": [
+    {
+      "case": "valid-text-redacted",
+      "expected_publication": true,
+      "exit_status": 0,
+      "public_directory_created": true,
+      "candidate_unchanged": true
+    },
+    {
+      "case": "oversized-text-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "candidate_unchanged": true
+    },
+    {
+      "case": "invalid-utf8-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "candidate_unchanged": true
+    },
+    {
+      "case": "nul-text-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "candidate_unchanged": true
+    },
+    {
+      "case": "unsupported-content-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "candidate_unchanged": true
+    },
+    {
+      "case": "diagnostic-symlink-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "candidate_unchanged": true
+    },
+    {
+      "case": "forbidden-file-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "candidate_unchanged": true
+    },
+    {
+      "case": "invalid-png-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "candidate_unchanged": true
+    },
+    {
+      "case": "missing-manifest-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "candidate_unchanged": true
+    },
+    {
+      "case": "missing-diagnostics-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "candidate_unchanged": true
+    }
+  ],
+  "retained_ios": {
+    "source_revision": "59eb79f7559c1d5251a24bc11e651c74d7fb9a13",
+    "manifest_files": 42,
+    "checksums": 43,
+    "packages": [
+      {
+        "name": "UkkeraPos-simulator.app.zip",
+        "sha256": "4fe2c43914eceb730eb6c50c29ab0370d8233f5c5359fd257efb49ff106e98d9",
+        "bytes": 25634429
+      },
+      {
+        "name": "UkkeraPos-unsigned-device.xcarchive.zip",
+        "sha256": "f306a292d0455913f62f4addeaf882c94bc766db8bcf62a6a1009d61555960f6",
+        "bytes": 27547160
+      }
+    ]
+  },
+  "limits": "Implementer local staging checks only, not independently frozen qualification, a refreshed native package build, uploaded artifact proof or complete secret scanning. Synthetic rejected candidates remain local. No Actions dispatch or repository visibility change."
+}

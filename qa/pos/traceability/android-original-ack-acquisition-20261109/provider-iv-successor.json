@@ -1,0 +1,61 @@
+{
+  "run": 42707855427,
+  "attempt": 1,
+  "auxiliary_revision": "0a659a1909d9848ed122bd38f630f80985ba385a",
+  "pair": {
+    "source_revision": "6e00be27c96aeddae26edfc0bd229d4e5d7331fa",
+    "runtime_tests_source_revision": "6bec2af6eef6b6279948e6616f5e40e01a44e372",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "a3883b2a70a8d293c313fd07da5d8b4256ea807be4e1b632de5e4d3b44d238f0",
+      "bytes": 34202286
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "41c1cb6edf03bea4aa228e87ba5b4872c3fa88fd083ac344a21c086b3f12c9b3",
+      "bytes": 5194244
+    }
+  },
+  "segment": {
+    "fixture": "E3-004-NATIVE-ORIGINAL-ACK-V4-C1",
+    "selectedSegment": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT",
+    "status": "FAILED",
+    "runtime": "INSTRUMENTATION_FAILED",
+    "keyProtectionRequested": "OS_ISOLATED",
+    "syntheticOnly": true,
+    "failure": {
+      "type": "java.lang.IllegalStateException",
+      "message": "Actual original installation did not settle"
+    },
+    "unbound": [],
+    "events": [
+      "NATIVE_SETUP_STARTED",
+      "ACTUAL_OWNED_CLOSE_CONFIRMED_NOT_BUSINESS_SERVICE_STOP"
+    ],
+    "native_context_refusals": [],
+    "raw_evidence_sha256": "54f30cc0b5f2d3f9e885f4e0e2f204a84d8d9f0f872022d6ea1745b2eaed08e2"
+  },
+  "tests": 1,
+  "failures": 1,
+  "reached": "Original native context acquired, first definition prepared; installOriginal did not return Installed. ACK branch not reached.",
+  "prior_cipher_exception_observed": false,
+  "scope": "Clears the previously observed acquisition boundary only; no completed original installation or ACK qualification.",
+  "retained_sha256": {
+    "test-signature.txt": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006",
+    "abi.txt": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62",
+    "failure.txt": "d4ac7b9803983237a1f34fb3f85b6c9835187f3d8042311c7004f3274bbc709f",
+    "test-package.txt": "6e3a05675027f9243f693ffe08c61c103b2f37191b3106001bde7304d996ec1c",
+    "provenance.json": "61467b8d903341742d0226d42c6debb010eb9b4d076919d60fd2618bcfec3817",
+    "input-apk-sha256.txt": "03e18b2826d366676df6be6ad3a0aa409b9af89667d4858442a26f37b437a4b6",
+    "api-level.txt": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5",
+    "selected-segment.json": "ee68554abab29ee1fa7a0172ea53f74ee0119bed7038d0fbe92c7b0a53502fbd",
+    "original-ack.txt": "f0403c194da61a6090572ba6cf84166f0a0cc325bef3fc7d09a45ff0603559b0",
+    "evidence-adb-context.txt": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb",
+    "crash-log.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app-package.txt": "298e812152e67398cba25a9972832107def47e0d7753b21516e9d36642c97f01",
+    "native-owner-log.txt": "e3ce4078b78398bc78e32673bac44c4162f470e956579fd37f6f834eb6640ff7",
+    "app-signature.txt": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "artifactReference": "../android-enrollment-diagnostic-build-20261101/README.md",
+  "applicationSha256": "e97ca581f458b9fe9351ad2deef38a6f559b397eac8d2305b2c1fbff83a73e64",
+  "testSha256": "c16e85827426e017b8db4a6c1bb6270aa9dc6e5879385740af7955b7c170392a",
+  "runtime": "Android API24/x86_64 software emulation; retained synthetic installation",
+  "boot": "PASS_BOOT_ONLY",
+  "stableFrameworkSpanSeconds": 141.836,
+  "retainedPackageAndRunnerChecks": "PASS_PUBLIC_CHECKS_ONLY",
+  "installedApkByteComparison": "NOT_RUN",
+  "applicationForceStopAndProcessAbsence": "OBSERVED_BEFORE_INVOCATION",
+  "selector": "com.ukkera.pos.android.independent.androidapi24v1.AndroidApi24V1NativeKeySlicesTest#n02_n07_existingOnlyFreshProcessStartupSlice_noIndependentPreRestartIdentityComparison",
+  "invocations": 1,
+  "hostCommand": {
+    "exitCode": 0,
+    "result": "COMPLETED_JUNIT_PASS",
+    "tests": 1,
+    "failures": 0,
+    "junitSeconds": 5.225
+  },
+  "nativeKeyObservation": "SOFTWARE; explicit OS_ISOLATED policy",
+  "existingOnlyFreshProcessKeyUsability": "PASS_SELECTED_METHOD_ONLY",
+  "independentOriginalIdentityComparison": "NOT_RUN",
+  "companyAuthenticationBusinessPersistenceRpc": "NOT_RUN",
+  "fullPlatformAcceptance": "NOT_RUN",
+  "currentSourceRuntimeVerified": false,
+  "previousReaderAttempt": "NOT_RUN; zero invocations; qualification not reached",
+  "applicationOrFrozenExpectationChangesForRun": false
+}

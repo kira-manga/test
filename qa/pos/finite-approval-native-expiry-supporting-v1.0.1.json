@@ -1,0 +1,27 @@
+{
+  "id": "POS-FINITE-APPROVAL-NATIVE-EXPIRY-SUPPORTING",
+  "mapping_version": "finite-approval-native-expiry-supporting-v1.0.1",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "frozen_utc": "2026-11-19T22:06:12.362109+00:00",
+  "original_inputs": {
+    "qa/pos/designs/finite-purchase-approval-history-v1/cases.md": "139803cb12af24e73e9c118df07bbc2558727d146cd3b73e0c5e876fc6a4f6fc",
+    "qa/pos/designs/finite-purchase-approval-history-v1/fixtures.json": "036db8c6c84be983a8db82833b30bb133d8cffea01f28f20273cad8ac9455117"
+  },
+  "supporting_cases": [
+    "FPH-001",
+    "FPH-005",
+    "FPH-007"
+  ],
+  "variant": "Direct base units. Approve 24 EACH at 25.00 EGP each (60000 minor), with 20 seconds from request construction to the finite end. Preserve the signed catalog, real supplier and warehouse.",
+  "checks": [
+    "Real named current policy, active signed item, real supplier/warehouse and authorized protected purchasing command produce one original with a finite native deadline. Confirm no stock or cash changes from approval.",
+    "The head has passed the original end before existing-only Master reopen. Actual original producer requires its retained final decision and all approved sources. Fresh current owner recovers the exact committed actor, bytes, sequence, epoch, time, and order projection. Repeating the same request creates no new effect. A changed original deadline under the same operation identity conflicts.",
+    "One result/journal/audit/outbox for approval and original inventory quantity/cost unchanged after recovery."
+  ],
+  "limits": [
+    "Native Linux software custody. Exact positive approval use/recovery only. No held-source FPH-010, invoice recognition, full frozen temporal matrix, RPC or device acceptance."
+  ],
+  "prior_mapping_sha256": "fa13d1b3f8867cfc8e660567d5c33a29fff6d86868eba36d98b8bb40ba13d836",
+  "revision_notes": "Run 01 retained supplier_required because the test mixed up the actual supplier storage revision (1) and original domain revision (0). Use the real authorized exact supplier projection to supply its current storage revision. The retained refusal, original mapping and output remain preserved. Other approval/deadline/cold/effect expectations are unchanged."
+}

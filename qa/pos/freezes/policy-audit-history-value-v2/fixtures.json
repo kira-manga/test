@@ -1,0 +1,193 @@
+{
+  "specification": "policy-audit-history-value-v2",
+  "version": 2,
+  "specificationState": "PROPOSED; review and freeze pending",
+  "executionStatus": "NOT RUN",
+  "profileIdentity": "ukkera.local-auth-event/v1",
+  "fixtureMeaning": "Semantic DATA fixture for the complete audit companion; not a native capture, approval, request-digest proof, policy definition or protected row.",
+  "originalEvent": {
+    "scope": {
+      "organizationId": "a1000000-0000-4000-8000-000000000001",
+      "companyId": "a2000000-0000-4000-8000-000000000001",
+      "branchId": "a3000000-0000-4000-8000-000000000001"
+    },
+    "eventId": "c1000000-0000-4000-8000-000000000001",
+    "kind": "POLICY_ACTIVATED",
+    "targetId": "a4000000-0000-4000-8000-000000000001",
+    "operatorId": null,
+    "sessionId": null,
+    "accountRevision": "9007199254740993",
+    "at": {
+      "bootId": "f1000000-0000-4000-8000-000000000001",
+      "elapsedMillis": "123456789"
+    },
+    "contentDigest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "revision": "0"
+  },
+  "scalarRules": {
+    "accountRevision": "Exact integer 9007199254740993; JSON decimal string, never a rounded floating-point value.",
+    "elapsedMillis": "Exact monotonic observation component 123456789; no wall-clock inference.",
+    "revision": "Exact immutable event integer zero; JSON decimal string.",
+    "attribution": "operatorId and sessionId are explicit null in this native-approval event profile.",
+    "contentDigest": "Fixed opaque synthetic digest value. No hash algorithm, actual request truth or native provenance is asserted."
+  },
+  "canonicalInputPreparation": {
+    "originalLiteralName": "C0",
+    "operation": "Use the existing public canonical event codec/framer to encode a separately materialized originalEvent E0 under profileIdentity. This prepares the literal input; the fixed complete fields and expected match/refusal are the independent oracle.",
+    "preservedContract": "Existing canonical storage framing, decimal-string integers, explicit nulls, profile binding and strict decoding.",
+    "exactFramingAndEntrypoints": "UNRESOLVED public wiring prerequisite; do not guess a production byte layout or field placement.",
+    "negativeBytes": "Apply literal/framing mutations directly to C0 through its documented framing binding. Do not normalize, repair or reencode mutated literal bytes before strict validation/matching."
+  },
+  "exactRestoration": {
+    "caseId": "PAHV-V2-DATA-01",
+    "restoredInput": "Decode/read C0 into a separately restored event, not the original object reference; also independently materialize the same complete E0 values.",
+    "expectedFieldsRef": "originalEvent",
+    "expectedOriginalMatch": true,
+    "expectedCanonicalReadback": "The same original canonical literal C0, with all complete E0 fields unchanged.",
+    "executionStatus": "NOT RUN"
+  },
+  "mismatches": {
+    "caseId": "PAHV-V2-DATA-02",
+    "fieldVariants": [
+      {
+        "id": "PAHV-V2-DATA-02-ORGANIZATION",
+        "changeExactlyOneField": "scope.organizationId",
+        "value": "a1000000-0000-4000-8000-000000000002",
+        "expectedOriginalMatch": false
+      },
+      {
+        "id": "PAHV-V2-DATA-02-COMPANY",
+        "changeExactlyOneField": "scope.companyId",
+        "value": "a2000000-0000-4000-8000-000000000002",
+        "expectedOriginalMatch": false
+      },
+      {
+        "id": "PAHV-V2-DATA-02-BRANCH",
+        "changeExactlyOneField": "scope.branchId",
+        "value": "a3000000-0000-4000-8000-000000000002",
+        "expectedOriginalMatch": false
+      },
+      {
+        "id": "PAHV-V2-DATA-02-REQUEST",
+        "changeExactlyOneField": "eventId",
+        "value": "c1000000-0000-4000-8000-000000000002",
+        "expectedOriginalMatch": false
+      },
+      {
+        "id": "PAHV-V2-DATA-02-KIND",
+        "changeExactlyOneField": "kind",
+        "value": null,
+        "expectedOriginalMatch": false
+      },
+      {
+        "id": "PAHV-V2-DATA-02-TARGET",
+        "changeExactlyOneField": "targetId",
+        "value": "a4000000-0000-4000-8000-000000000002",
+        "expectedOriginalMatch": false
+      },
+      {
+        "id": "PAHV-V2-DATA-02-OPERATOR",
+        "changeExactlyOneField": "operatorId",
+        "value": "a4000000-0000-4000-8000-000000000003",
+        "expectedOriginalMatch": false
+      },
+      {
+        "id": "PAHV-V2-DATA-02-SESSION",
+        "changeExactlyOneField": "sessionId",
+        "value": "a6000000-0000-4000-8000-000000000001",
+        "expectedOriginalMatch": false
+      },
+      {
+        "id": "PAHV-V2-DATA-02-ACCOUNT-REVISION",
+        "changeExactlyOneField": "accountRevision",
+        "value": "9007199254740994",
+        "expectedOriginalMatch": false
+      },
+      {
+        "id": "PAHV-V2-DATA-02-BOOT",
+        "changeExactlyOneField": "at.bootId",
+        "value": "f1000000-0000-4000-8000-000000000002",
+        "expectedOriginalMatch": false
+      },
+      {
+        "id": "PAHV-V2-DATA-02-ELAPSED",
+        "changeExactlyOneField": "at.elapsedMillis",
+        "value": "123456790",
+        "expectedOriginalMatch": false
+      },
+      {
+        "id": "PAHV-V2-DATA-02-DIGEST",
+        "changeExactlyOneField": "contentDigest",
+        "value": "1123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "expectedOriginalMatch": false
+      },
+      {
+        "id": "PAHV-V2-DATA-02-EVENT-REVISION",
+        "changeExactlyOneField": "revision",
+        "value": "1",
+        "expectedOriginalMatch": false
+      }
+    ],
+    "literalVariants": [
+      {
+        "id": "PAHV-V2-DATA-02-CHANGED-ORIGINAL",
+        "operation": "Encode the REQUEST field variant as a different canonical original literal; compare separately restored unchanged E0 against it.",
+        "expectedOriginalMatch": false
+      },
+      {
+        "id": "PAHV-V2-DATA-02-PROFILE",
+        "operation": "Change C0's declared event-profile identity through the documented framing binding.",
+        "changedProfileIdentity": "ukkera.local-auth-event/v1 ",
+        "expectedOriginalMatch": false
+      },
+      {
+        "id": "PAHV-V2-DATA-02-OMITTED-OPERATOR-NULL",
+        "operation": "Remove C0's explicit operatorId null slot through the documented framing binding; retain all other literal data.",
+        "expectedOriginalMatch": false
+      },
+      {
+        "id": "PAHV-V2-DATA-02-OMITTED-SESSION-NULL",
+        "operation": "Remove C0's explicit sessionId null slot through the documented framing binding; retain all other literal data.",
+        "expectedOriginalMatch": false
+      },
+      {
+        "id": "PAHV-V2-DATA-02-NONCANONICAL-ZERO",
+        "operation": "Replace only C0's event-revision decimal-string token through the documented framing binding.",
+        "changedDecimalString": "00",
+        "expectedOriginalMatch": false
+      },
+      {
+        "id": "PAHV-V2-DATA-02-TRAILING-BYTE",
+        "operation": "Append exactly one byte 0x20 to C0.",
+        "expectedOriginalMatch": false
+      },
+      {
+        "id": "PAHV-V2-DATA-02-TRUNCATED",
+        "operation": "Remove exactly C0's final byte.",
+        "expectedOriginalMatch": false
+      }
+    ],
+    "nonEventVariant": {
+      "id": "PAHV-V2-DATA-02-NON-EVENT",
+      "value": "synthetic non-event",
+      "expectedOriginalMatch": false
+    },
+    "invalidExpectedResult": "No candidate or altered literal is accepted as the complete original companion. A public decoding/validation refusal or false match satisfies this assertion; no runtime status or exception code is assigned.",
+    "noSideEffects": "Comparison/decoding does not mutate E0, C0 or previously restored values and supplies no approval, session or activation effect.",
+    "executionStatus": "NOT RUN"
+  },
+  "nativePrerequisites": {
+    "status": "NOT RUN",
+    "requiredNonDeviceProductionIntegration": "#59",
+    "installedPlatformAndRestart": "#63",
+    "ownerAcceptance": "#61",
+    "obligations": [
+      "actual original source selection and complete chronological native history",
+      "protected scope/key/revision/profile binding and complete activation-request digest",
+      "separately retained approved definition/head authority and original committed effects",
+      "actual native/production driver/key-provider closure, revocation and restart"
+    ],
+    "unresolved": "Native provisioning, selected-history observation/fault bindings, real source/driver/key custody, minimum OS, runtime mapping and execution evidence.",
+    "boundary": "Synthetic IDs, integer revisions, timestamps, digest and codec results confer no native witness or authority. Missing or conflicting native history remains unavailable."
+  }
+}

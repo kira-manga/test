@@ -1,0 +1,21 @@
+# Observable contract bindings required for v1
+
+These are questions about supported behavior and verification access, not requests
+for implementation explanations. The cases retain the known expected results while
+these bindings are unresolved. An answer that changes an oracle needs a new version;
+merely wiring an existing public behavior can execute the frozen v1 oracle.
+
+| ID | Exact unresolved question | Affected cases |
+| --- | --- | --- |
+| BQ-01 | Which supported application-facing operations bind local qualification provisioning, authentication request identity, the reservation/verifier/completion lifecycle, logout/revocation and authorized outcome recovery? Which safe fresh-connection observations identify the two persisted throttle protections, one unresolved attempt, immutable issuance identities and successful authentication outcomes? State the supported profile/action/query identities; do not introduce private callback access. | All service cases; state observations throughout |
+| BQ-02 | What are the public schema-1 payload grammar and frozen valid v1 compatibility vectors for each listed wire profile, including the precise existing length-framed AAD encoding/domain/storage-key-reference representation? Can a valid payload reach each exact maximum byte budget? If so, supply requirement-derived valid boundary inputs; otherwise identify the valid representable boundary without changing the mandatory oversized rejection limits. | LAS-002 |
+| BQ-03 | What public qualification bindings can pause after durable reservation and after a real installed-verifier result, prove a failure is before commit, lose only a response, and report genuine commit uncertainty on the production SQLite path? Which supported capability, if any, permits the cross-attempt and repeated-completion probes without inventing an exposed completion endpoint? | LAS-006/007/009/010/011/012 |
+| BQ-04 | What stable safe outcome/error mapping represents throttled, invalid/stale attempt, verifier unavailable, known rolled-back storage failure, cancellation, already-used/recovered request and unresolved/storage-uncertain commit? After a definitely rolled-back completion, is its captured completion capability still usable, consumed or recoverable, and what authorized same-request recovery is supported? Recovery must never issue a duplicate identity or return a fabricated success. | LAS-003/005/006/007/009/010/011/012 |
+| BQ-05 | What exact persistent protection, restart classification and timing anchor apply to verifier-unavailable, interrupted and expired attempts, including whether they charge a non-password failure count and when their delay starts? Does a valid match clear a failure counter as well as delay, or retain that counter/history? What precise new-boot retained-delay rule and same-boot rollback recovery rule apply? The public minima remain mandatory: unavailable imposes at least the initial delay without a false wrong-password result; interrupted/expired attempts are not free guesses; wall time never credits new-boot delay. | LAS-005/006/012; invalidation protection in LAS-007 |
+| BQ-06 | Which relevant account/credential/policy/admission/writer generation changes and locally supported operations invalidate a captured attempt? Which authorized local policy-package activation, protected cost query and manual-discount/approval command bind the synthetic policy fixtures? State the post-change throttle invalidation outcome separately from any explicitly authorized reset, so an old match cannot be mistaken for a permitted reset or new authority. | LAS-007/008 |
+| BQ-07 | Which supported local session revocation/archive observation and protected bearer-validation path prove that retained issuance/revocation/archive history cannot become a current bearer credential after reopening? Which physical key-provider/device-custody evidence is still required outside this L2/L3 design? No token values or private key material are requested for a public artifact. | LAS-001/002/011 |
+
+The exact immediate new-boot denial, rollback snapshot, backoff table, no false
+success, no duplicate issuance and no authority/scope substitution expectations do
+not depend on choosing a permissive mapping. BQ-05 is necessary for later eligibility
+at an interrupted-attempt deadline; v1 does not fabricate that missing timestamp.

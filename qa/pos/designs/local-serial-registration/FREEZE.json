@@ -1,0 +1,63 @@
+{
+  "freeze_version": "local-serial-registration-v1",
+  "state": "FROZEN_SPECIFICATION_NOT_EXECUTED",
+  "created_utc": "2026-11-01T22:09:29.712115+00:00",
+  "payload_files": [
+    {
+      "path": "README.md",
+      "bytes": 12738,
+      "sha256": "0193775b33750ac98880cb62e2962c29f701bedcd7cf91ff5fadc38a252c5322"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 105187,
+      "sha256": "11fb684bbf438993fe37f56e7dedda1861dc41c4e717aeef9a5caf9afa6406a0"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 216119,
+      "sha256": "b71a5b0b103b8924786bf25f50981e0ac304f1a042da1f015d9c25916c370d1e"
+    }
+  ],
+  "self_hash": "NOT_INCLUDED",
+  "counts": {
+    "cases": 21,
+    "finite_variants": 164,
+    "target_labels": 12,
+    "journeys": 3,
+    "ordered_platform_pairs_declared_not_executed": 25,
+    "count_policy": "Finite variants are the explicitly identified bounded action sequences, not a platform/profile Cartesian product and not executed tests."
+  },
+  "specification_artifact_checks_only": {
+    "json_and_duplicate_key_validation": "PASS",
+    "stable_ids_and_reference_validation": "PASS",
+    "execution_and_unbound_binding_validation": "PASS",
+    "independent_quantity_and_cardinality_arithmetic": "PASS",
+    "independent_successor_revision_arithmetic": "PASS",
+    "independent_half_open_interval_arithmetic": "PASS",
+    "independent_business_non_effect_vector": "PASS",
+    "permitted_original_source_hash_validation": "PASS",
+    "publication_privacy_audit": "PASS"
+  },
+  "application_execution_status": "NOT_RUN",
+  "tested_revision": null,
+  "application_or_native_evidence": null,
+  "production_binding_status": "UNBOUND",
+  "genuine_positive_native_fixture_status": "UNBOUND",
+  "other_branch_imported_namespace_positive_lanes": "UNSUPPORTED_UNBOUND",
+  "actual_authoritative_native_time_source_precision": "UNBOUND",
+  "D1_status": "ASSIGNED_CHOSEN_BEHAVIOR_NOT_ORIGINAL_QUOTATION",
+  "unbound_item_ids": [
+    "U-01",
+    "U-02",
+    "U-03",
+    "U-04",
+    "U-05",
+    "U-06",
+    "U-07",
+    "U-08"
+  ],
+  "platform_device_owner_execution": "NOT_RUN",
+  "central_implementation_and_verification": "HELD_NOT_RUN",
+  "correction_policy": "New independently derived version with rationale; preserve this original and all earlier results; never weaken expectations during binding."
+}

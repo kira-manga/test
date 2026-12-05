@@ -1,0 +1,379 @@
+{
+  "run_id": 42927432298,
+  "run_url": "https://github.com/kira-manga/test/actions/runs/42927432298",
+  "artifact_id": 13814338740,
+  "artifact_name": "pos-stock-native-42927432298-1",
+  "source_revision": "088ba5050165eaa5bf9b3c776291dc596863778a",
+  "harness_revision": "c6d6acb1d0ab2222847f68955d8640e4924ec4a6",
+  "workflow_conclusion": "success",
+  "result": "PASS_EXISTING_NATIVE_SIMULATOR_REGRESSIONS_ONLY",
+  "verified_manifest_entries": 74,
+  "verified_checksum_entries": 75,
+  "totals": {
+    "tests": 562,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "modules": {
+    "inventory-store": {
+      "suites": 14,
+      "tests": 152,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": [
+        {
+          "file": "TEST-ios-JSH134QBJ2SA8.inventory.store.independent.unpricedarrivaldirectv2.UnpricedArrivalDirectV2ContractSlicesTest.xml",
+          "sha256": "69ed1fd906c350de0333fea4fccd3829f704520ffa608218647eae78b4fd7389",
+          "timestamp": "2026-11-11T00:02:38.941Z"
+        },
+        {
+          "file": "TEST-ios-NLD88MOV91T4M.com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.xml",
+          "sha256": "fbf3a04f27cce38003feecf6c4c90add1b4af1e2f36ace6a1b37a385a8364448",
+          "timestamp": "2026-11-11T00:02:38.938Z"
+        },
+        {
+          "file": "TEST-ios-SA2RO4VTHL3TS.inventory.store.independent.unpricedarrivaldirectv2.UnpricedArrivalDirectV2PhysicalSlicesTest.xml",
+          "sha256": "56f1e86d37cec57da6f7567c3b014a25d4183018c77213f3eb235a9a342ce603",
+          "timestamp": "2026-11-11T00:02:38.944Z"
+        },
+        {
+          "file": "TEST-iosSimul-544NMNMFBEUAI.store.independent.returnstockdisposition.ReturnStockDispositionFrozenInventorySlicesTest.xml",
+          "sha256": "4635493a75bc61d3d195b37caa50f35eff36a35c0f242da0e2485af57c8740f8",
+          "timestamp": "2026-11-11T00:02:38.939Z"
+        },
+        {
+          "file": "TEST-iosSimulatorArm-54OTPTVH42M12.com.ukkera.pos.inventory.store.independent.catalogunitsv3.ReceivingQuantityV3Test.xml",
+          "sha256": "1ea0753fd04eafc7b18f06954a7d3c365334e33bd0e27ab42ff4c2419cb194ba",
+          "timestamp": "2026-11-11T00:02:38.935Z"
+        },
+        {
+          "file": "TEST-iosSimulatorArm64Test.com.ukkera.pos.inventory.store.InventoryReceiptCompanionCodecTest.xml",
+          "sha256": "c21b6f62e93d001392d697d7456242fbd5b0b02ee7c43f01ebc159314a355747",
+          "timestamp": "2026-11-11T00:02:31.035Z"
+        },
+        {
+          "file": "TEST-iosSimulatorArm64Test.com.ukkera.pos.inventory.store.InventoryReceiptPairValidationTest.xml",
+          "sha256": "f358e335b4b154accd8f74c68a02bf43ef87ed32bf1db664a77e3d95e8e0805b",
+          "timestamp": "2026-11-11T00:02:31.061Z"
+        },
+        {
+          "file": "TEST-iosSimulatorArm64Test.com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest.xml",
+          "sha256": "f8a1457cb56609548a9d51f1a81dd80dce858d4a48dec0d9129f9ec944e01a98",
+          "timestamp": "2026-11-11T00:02:31.064Z"
+        },
+        {
+          "file": "TEST-iosSimulatorArm64Test.com.ukkera.pos.inventory.store.InventoryRetailBoundsTest.xml",
+          "sha256": "a918a4cea79473fccf079bfebe81b0f66bdd6ea8a42fa3f792b44efab2cff3d1",
+          "timestamp": "2026-11-11T00:02:34.329Z"
+        },
+        {
+          "file": "TEST-iosSimulatorArm64Test.com.ukkera.pos.inventory.store.InventoryRetailCodecTest.xml",
+          "sha256": "6c02d14724c3d1a4cd90d891ae4e80fc4c1ec61923267ddb6d2acef413633331",
+          "timestamp": "2026-11-11T00:02:36.403Z"
+        },
+        {
+          "file": "TEST-iosSimulatorArm64Test.com.ukkera.pos.inventory.store.InventoryRetailContributionTest.xml",
+          "sha256": "e65690007f3e74cf4784c4cd9afe230ae04a1ece9c9dc82947e78d449936f258",
+          "timestamp": "2026-11-11T00:02:37.473Z"
+        },
+        {
+          "file": "TEST-iosSimulatorArm64Test.com.ukkera.pos.inventory.store.InventoryRetailLegacyWireCompatibilityTest.xml",
+          "sha256": "29d67fe0b315d32bb2ad13ec92a27ff270b8639d7d6ec72ea1874821c40d571b",
+          "timestamp": "2026-11-11T00:02:37.475Z"
+        },
+        {
+          "file": "TEST-iosSimulatorArm64Test.com.ukkera.pos.inventory.store.InventoryRetailPairValidationTest.xml",
+          "sha256": "fe59d306c0f988c6a7deabac9b174bd7b99aa0a1a9da1f0c8772fcac44361056",
+          "timestamp": "2026-11-11T00:02:37.478Z"
+        },
+        {
+          "file": "TEST-iosSimulatorArm64Test.com.ukkera.pos.inventory.store.InventoryRetailProducerValidationTest.xml",
+          "sha256": "9b140f070e6641ae748f08d0d71a4e37a4c7853083d12e167cc7092d90a3db07",
+          "timestamp": "2026-11-11T00:02:38.539Z"
+        }
+      ]
+    },
+    "sales-store": {
+      "suites": 54,
+      "tests": 410,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": [
+        {
+          "file": "TEST-i-2J8B7JTOH9CS8.pos.sales.store.independent.returnstockrefusal.ReturnStockRefusalFrozenEvidenceTimingSlicesTest.xml",
+          "sha256": "41fc43aa3a6f8c2a29da7de076d0deb8fdfb17c02132afc8797f845df2f1533f",
+          "timestamp": "2026-11-11T00:05:31.508Z"
+        },
+        {
+          "file": "TEST-i-3M9SUMIHTUJ1C.sales.store.independent.foodatomicquotationbindingv1.FoodAtomicQuotationBindingFrozenValuesTest.xml",
+          "sha256": "f19ff668923a1b678bfd9a49a3fe2f234b40e2bce31bf345f057c369aaf8bf6c",
+          "timestamp": "2026-11-11T00:05:22.264Z"
+        },
+        {
+          "file": "TEST-i-689TVCQII3MMG.com.ukkera.pos.sales.store.independent.foodcurrentpayablev3.FoodCurrentPayableV3CodecSlicesTest.xml",
+          "sha256": "7b82ca1a0287c5a10aea195635e6eabc673ee221dbb6e8cc5c92771827263b46",
+          "timestamp": "2026-11-11T00:05:27.785Z"
+        },
+        {
+          "file": "TEST-i-88VEVG4J1UBQ8.com.ukkera.pos.sales.store.independent.returnpendinghistoryv1.ReturnPendingAssessmentFrozenTest.xml",
+          "sha256": "444abdb293dcabdd181664cfd6496dd35e2c66dd40d599b37072f72d1564be56",
+          "timestamp": "2026-11-11T00:05:30.941Z"
+        },
+        {
+          "file": "TEST-i-H27SIS4GRRSTI.store.independent.returnsourceomittedexpectation.ReturnSourceOmittedExpectationSharedSlicesTest.xml",
+          "sha256": "8dda4e269b8a1a57adc50aba4bb8ca66e97d39ff5b529b157b056f94a300f7b9",
+          "timestamp": "2026-11-11T00:05:30.944Z"
+        },
+        {
+          "file": "TEST-i-JHLCLF39QL9R0.independent.returnpendingprofilecompatibilityv1.ReturnPendingProfileCompatibilityFrozenDataTest.xml",
+          "sha256": "8b159eb3bfcf1275f43a316210a3e862641f2bf8b9e227d23812c7c8da5b4d23",
+          "timestamp": "2026-11-11T00:05:30.942Z"
+        },
+        {
+          "file": "TEST-i-JLJV65P57QCQQ.ukkera.pos.sales.store.independent.foodcurrentpayablev2.FoodCurrentPayableFrozenCodecSlicesTest.xml",
+          "sha256": "7bf2d95c0840639e712d6b34748ff5db32c4cbd7926ef70948aeaf261694f45c",
+          "timestamp": "2026-11-11T00:05:27.785Z"
+        },
+        {
+          "file": "TEST-i-LH3R0CU0MC166.sales.store.independent.paymentcorrectionreport.PaymentCorrectionReportProjectionSupportingTest.xml",
+          "sha256": "a00742949aa652fbcc55d11f53ea4976beaa49da550b05f4df374b53875a9895",
+          "timestamp": "2026-11-11T00:05:30.932Z"
+        },
+        {
+          "file": "TEST-i-RP5TAHPJJG9JC.pos.sales.store.independent.foodquotationcompoundvaluesv1.FoodQuotationCompoundValuesFrozenTest.xml",
+          "sha256": "4c194452257889d7cf66700fa2c7c1d2b5e769639e3d3c6a3bb27a4f9566c5ff",
+          "timestamp": "2026-11-11T00:05:30.923Z"
+        },
+        {
+          "file": "TEST-i-UL2HOOELHO6LK.ukkera.pos.sales.store.independent.foodtableassignment.FoodTableAssignmentFrozenSalesSlicesTest.xml",
+          "sha256": "d357cf29c543885d3cb54426242e67b452feb21c6cc61e8cd57dbe7bb9add390",
+          "timestamp": "2026-11-11T00:05:30.926Z"
+        },
+        {
+          "file": "TEST-io-2HQ16ED3GCSKU.com.ukkera.pos.sales.store.independent.foodemptycheckv1.EmptyFoodDraftFrozenContractSlicesTest.xml",
+          "sha256": "02facc080b96c9bdef37cc23da5ff0d44843abc915b3061a1800532f2a6f13c5",
+          "timestamp": "2026-11-11T00:05:27.787Z"
+        },
+        {
+          "file": "TEST-io-5UEVR7IOCANUO.com.ukkera.pos.sales.store.independent.reportcompletev2.CompleteReportFrozenContractSlicesTest.xml",
+          "sha256": "b742affdda957060c7b4347f65c115034bc9935a1d056ad2877f71388d3b90ed",
+          "timestamp": "2026-11-11T00:05:30.933Z"
+        },
+        {
+          "file": "TEST-io-A87JKHHCMM5TS.sales.store.independent.returnabsentexpectationv3.ReturnAbsentExpectationFrozenCodecSlicesTest.xml",
+          "sha256": "e7d13e1dbde582f6f9fdf1161a54c306e8881e2f9997a5b731758a0cca2b81e8",
+          "timestamp": "2026-11-11T00:05:30.934Z"
+        },
+        {
+          "file": "TEST-io-FRJAAAIMNIPUG.independent.returnsourceomittedexpectation.ReturnSourceOmittedExpectationFrozenCodecSlicesTest.xml",
+          "sha256": "af7c9f3996c7d165dcf0a9fda9f761b3594400330aeac5578115c1e17170ab6a",
+          "timestamp": "2026-11-11T00:05:30.943Z"
+        },
+        {
+          "file": "TEST-io-H0KQTROG9PQP0.store.independent.returncommercialintentv1.ReturnCommercialIntentFrozenSerializationSlicesTest.xml",
+          "sha256": "285f55d51cc369c70c2cf670f8c7ffcdd0fc5aacc4e129e5c3c65d649a1e736c",
+          "timestamp": "2026-11-11T00:05:30.940Z"
+        },
+        {
+          "file": "TEST-io-HQOSMB1RM9RGU.pos.sales.store.independent.foodservingquantityv1.FoodServingQuantityFrozenReadCodecSlicesTest.xml",
+          "sha256": "1827dac8349ef92b830a3a37f3fa560c2a08e9bee3f39d5f14feb72465cc2d01",
+          "timestamp": "2026-11-11T00:05:30.926Z"
+        },
+        {
+          "file": "TEST-io-PUBADCN94FQGM.pos.sales.store.independent.foodkitchenexecutionv1.FoodKitchenExecutionFrozenProfileSlicesTest.xml",
+          "sha256": "92fa1554cae80847bbc8497751ca3b16f5c17f6371e6a9f8b760bb4b537d6de4",
+          "timestamp": "2026-11-11T00:05:27.795Z"
+        },
+        {
+          "file": "TEST-io-PVL7F8S7DKS3M.sales.store.independent.returnsubmissiontimingv1.ReturnSubmissionTimingFrozenNumericSlicesTest.xml",
+          "sha256": "2cdfa182da1854ee4a69d2d8eacf2aa42aedd2c738f9638bb21299d13bcda344",
+          "timestamp": "2026-11-11T00:05:31.510Z"
+        },
+        {
+          "file": "TEST-ios-1TPC5SRG4TA8G.pos.sales.store.independent.foodemptykitchenstatusv1.FoodEmptyKitchenFrozenClassificationTest.xml",
+          "sha256": "02ed4f530c3f0e405106382935196a1a52b8f27320d7ec7ea63557d639665530",
+          "timestamp": "2026-11-11T00:05:27.792Z"
+        },
+        {
+          "file": "TEST-ios-68P82BODURS82.com.ukkera.pos.sales.store.independent.counterreceiptrpc.CounterReceiptRpcCodecSupportingTest.xml",
+          "sha256": "b356fb87807067b147df0d24e439db13b9175669a48cd1859ec58dff420c486c",
+          "timestamp": "2026-11-11T00:05:22.263Z"
+        },
+        {
+          "file": "TEST-ios-BBHN004V3SHH6.store.independent.returnstructuredpromise.ReturnStructuredPromiseFrozenCaptureCodecSlicesTest.xml",
+          "sha256": "ef38e0c6a820ebe0e9b7f0b57dd868cbd350221aa49a59db7915c656d92e5e63",
+          "timestamp": "2026-11-11T00:05:31.510Z"
+        },
+        {
+          "file": "TEST-ios-CV49GIMVBTI24.store.independent.foodoriginalquotationmembershipv1.FoodOriginalQuotationMembershipFrozenTest.xml",
+          "sha256": "797131d3d3d61d53d4cf7c68155e4200c9bc5ef644d2e3812be9884b4fc6b783",
+          "timestamp": "2026-11-11T00:05:27.800Z"
+        },
+        {
+          "file": "TEST-ios-F6BDFDQKNKDCQ.sales.store.independent.historicaltenderreportv2.HistoricalTenderReportContractSupportingTest.xml",
+          "sha256": "a84e01560a1563250a93e0cd400c6cbba54c03be92b94f963bc36d3c97c93fce",
+          "timestamp": "2026-11-11T00:05:30.928Z"
+        },
+        {
+          "file": "TEST-ios-KPT2JT87AQVPO.sales.store.independent.foodroutingpreparationvaluesv2.FoodRoutingPreparationFrozenValuesTest.xml",
+          "sha256": "ae732a977b26917c650ff829843c79fe743bc4edc85f9a700d30ba42d34e0200",
+          "timestamp": "2026-11-11T00:05:30.925Z"
+        },
+        {
+          "file": "TEST-ios-LTSUFULBBD6JS.pos.sales.store.independent.foodservingquantityv1.FoodServingQuantityFrozenContractSlicesTest.xml",
+          "sha256": "00c81578bf9ba45684e16a3bf3a9d77dcfb55f9ee222a2f8ca9ee7d8ca7a61d8",
+          "timestamp": "2026-11-11T00:05:30.925Z"
+        },
+        {
+          "file": "TEST-ios-MC9DDCL5623BG.independent.pay10classificationcorrection.Pay10ClassificationCorrectionContractSupportingTest.xml",
+          "sha256": "cfd5e84b36ded936ad41e19f535604ea94add18b30b3319be103b3239b81ea2b",
+          "timestamp": "2026-11-11T00:05:30.929Z"
+        },
+        {
+          "file": "TEST-ios-QA5QRIK94BRL4.sales.store.independent.foodpricepreviewv1.FoodPricePreviewFrozenContractArithmeticSlicesTest.xml",
+          "sha256": "5b5c7fbb95fc4a3103fb5981747e063ba308a5112c4271e0d3e092457c6c2041",
+          "timestamp": "2026-11-11T00:05:29.881Z"
+        },
+        {
+          "file": "TEST-ios-QQITTERML8BL0.sales.store.independent.foodtableassignmentrpcv1.FoodTableAssignmentRpcFrozenSalesSupportTest.xml",
+          "sha256": "dad69490897025bddc43b73c13964b34354fef42533c675b658a5b81f5523dd8",
+          "timestamp": "2026-11-11T00:05:30.927Z"
+        },
+        {
+          "file": "TEST-ios-RA2E8FSKE3UGU.pos.sales.store.independent.foodemptykitchenstatusv1.FoodEmptyKitchenFrozenResultBoundaryTest.xml",
+          "sha256": "eab9bf0dcc593a3e4980af3891f94d9524631f564a9e8f8e2c6ae68009ef33fd",
+          "timestamp": "2026-11-11T00:05:27.793Z"
+        },
+        {
+          "file": "TEST-ios-RO9T8M2B29U20.pos.sales.store.independent.nativefoodcheckrefusal.NativeFoodCheckRefusalSourceSupportingTest.xml",
+          "sha256": "d55fb036b4818d1277cf88dad376221c202f691e1a578f7ebbe0fc2ac3341f1a",
+          "timestamp": "2026-11-11T00:05:30.929Z"
+        },
+        {
+          "file": "TEST-ios-SVVCFNK7E5O4M.com.ukkera.pos.sales.store.independent.foodemptycheckv1.EmptyFoodDraftFrozenStorageSlicesTest.xml",
+          "sha256": "c92d8322b2ad1924871501cfd9b52120859d6f07fee62760da7d72ab54456c8b",
+          "timestamp": "2026-11-11T00:05:27.787Z"
+        },
+        {
+          "file": "TEST-iosS-F7L1456HP0CFG.pos.sales.store.independent.returnstockrefusal.ReturnStockRefusalFrozenPreparedPredicateTest.xml",
+          "sha256": "fa71fc0e0b54468f26147ed969e0effbddcf0d8540f6d2c24a69bbc2a78ba40a",
+          "timestamp": "2026-11-11T00:05:31.509Z"
+        },
+        {
+          "file": "TEST-iosS-J6H85R23NHNMO.sales.store.independent.foodblockedunpaidstatev1.FoodBlockedUnpaidFrozenDiagnosticSlicesTest.xml",
+          "sha256": "2c0c5c0629691823de3c8455a8c0aa83d793b28291f537786083a877362e9a1b",
+          "timestamp": "2026-11-11T00:05:27.778Z"
+        },
+        {
+          "file": "TEST-iosS-JPS0LPBHHRHFA.pos.sales.store.independent.historicaltenderreportv2.HistoricalTenderReportCsvSupportingTest.xml",
+          "sha256": "030de7e79f138fc4042fa9aaf440b09f923699690d50279f1221c588bd1ebd91",
+          "timestamp": "2026-11-11T00:05:30.928Z"
+        },
+        {
+          "file": "TEST-iosS-KIV2C00FA3L3I.pos.sales.store.independent.paymentcorrectionreport.PaymentCorrectionReportCsvSupportingTest.xml",
+          "sha256": "d80f4f784fb9b01cf8ddef302f827475ec60e53d5fe6e7b2c730f2830c55a1a7",
+          "timestamp": "2026-11-11T00:05:30.931Z"
+        },
+        {
+          "file": "TEST-iosS-ORFHRV46E0TGS.store.independent.paymentcorrectionreport.PaymentCorrectionReportContractCodecSupportingTest.xml",
+          "sha256": "786dcab6319dd58826d0f98be0ed9ff0be121fce50b174de7cbb7a16f3eaa4be",
+          "timestamp": "2026-11-11T00:05:30.931Z"
+        },
+        {
+          "file": "TEST-iosS-Q4V6LB66Q78IU.store.independent.foodkitchenexecutionv1.FoodKitchenExecutionFrozenDraftClassifierSlicesTest.xml",
+          "sha256": "4f8be53622783f8a884836f0d17cdfce0c907b3cbe6527f145b9984ee4175ba1",
+          "timestamp": "2026-11-11T00:05:27.794Z"
+        },
+        {
+          "file": "TEST-iosS-R9UJ0KR2AKKCO.pos.sales.store.independent.foodatomicquotationbindingv1.FoodAtomicStructuralBatchFrozenTest.xml",
+          "sha256": "ec750031ebd533736486cf247f60a6a31df932ccab2e8396394012b05dec5650",
+          "timestamp": "2026-11-11T00:05:22.316Z"
+        },
+        {
+          "file": "TEST-iosSi-3P29DNFKNKK62.independent.returnfactualsourcepending.ReturnFactualSourcePendingFrozenValidationSlicesTest.xml",
+          "sha256": "4720c9dc0ac4190883b9ccc578a4b49b27c3f3804c0a1c8ef6e57e275b282465",
+          "timestamp": "2026-11-11T00:05:30.941Z"
+        },
+        {
+          "file": "TEST-iosSi-5ONQ2DJFV1L4U.independent.foodoriginalroutingcorrespondencev1.FoodOriginalRoutingFrozenCorrespondenceTest.xml",
+          "sha256": "a11d617f2e84f1022b5fcb74776be009495435038a178328377a35bf7a3d3601",
+          "timestamp": "2026-11-11T00:05:29.879Z"
+        },
+        {
+          "file": "TEST-iosSi-7RECK3K33LITQ.store.independent.returnpendinghistoryv1.ReturnSourceStaleCaseQualificationSharedSlicesTest.xml",
+          "sha256": "3f91aa7c74f8f4e20163386e7d17e40c5f93b9f6a6929324691aa4fd5ed95271",
+          "timestamp": "2026-11-11T00:05:30.942Z"
+        },
+        {
+          "file": "TEST-iosSi-LFR3S2AD7D3L0.store.independent.returnabsentexpectationv3.ReturnAbsentExpectationFrozenRevisionSlicesTest.xml",
+          "sha256": "0472c47134ccf91e7171828069e7d916a24c77cf68033b5a136f4af20d32ac0d",
+          "timestamp": "2026-11-11T00:05:30.940Z"
+        },
+        {
+          "file": "TEST-iosSi-P4OQB8GCP7Q1G.pos.sales.store.independent.fooddeliverydraftsv1.FoodDeliveryDraftsFrozenContractSlicesTest.xml",
+          "sha256": "70ea547e6fcf22e403ad562cc7bb49779dba70617cc1cc4a6f9d37f3232c5fa8",
+          "timestamp": "2026-11-11T00:05:27.786Z"
+        },
+        {
+          "file": "TEST-iosSi-QIU9L80IC2J9O.pos.sales.store.independent.foodatomicquotationbindingv1.FoodQuotationBindingPortFrozenTest.xml",
+          "sha256": "6f8754fc6ba9d69e8af59f237331e77d93d8a3d8eb4bea809f7ef48ef9fd64cb",
+          "timestamp": "2026-11-11T00:05:27.777Z"
+        },
+        {
+          "file": "TEST-iosSim-265H2C6L75DMG.pos.sales.store.independent.retailorderrpcworkflowv1.RetailOrderRpcSelectionSupportingTest.xml",
+          "sha256": "043bd639d51391b7d668dafd6038be415dbb8059d3af9800754dc8b60d1aee86",
+          "timestamp": "2026-11-11T00:05:30.934Z"
+        },
+        {
+          "file": "TEST-iosSim-NVE077E1KMCOI.store.independent.foodquotationkitchenobservationv1.FoodQuotationKitchenSelectorFrozenTest.xml",
+          "sha256": "5cb1a5f0b19b8e74271e7216e7d2686e82cb69b5d29ae71bd57b6d9e379c2954",
+          "timestamp": "2026-11-11T00:05:30.924Z"
+        },
+        {
+          "file": "TEST-iosSimu-FFMV6FMRC03R4.pos.sales.store.independent.returnstockrefusal.ReturnStockRefusalFrozenProposalSlicesTest.xml",
+          "sha256": "b304722620ff86d77c011e249c5e5a3b0b61a8892db2c9d5b754fa5f55c4139b",
+          "timestamp": "2026-11-11T00:05:31.509Z"
+        },
+        {
+          "file": "TEST-iosSimu-FHSDVHOP7RTC8.com.ukkera.pos.sales.store.independent.reportcompletev2.CompleteReportFrozenCsvSlicesTest.xml",
+          "sha256": "da3d689d8150bd4c95a1dd92528f3954ba5928fdc0c336e65fdd8996c980b788",
+          "timestamp": "2026-11-11T00:05:30.933Z"
+        },
+        {
+          "file": "TEST-iosSimulatorArm64Tes-NFSPALOHPAN1Q.com.ukkera.pos.sales.store.RetailCustomerReceiptFrozenV1SourceValidationTest.xml",
+          "sha256": "76d4faaa305c6290bc659b51b4cb44ee177f8d59d3a594ea276402c9c76f8781",
+          "timestamp": "2026-11-11T00:05:22.246Z"
+        },
+        {
+          "file": "TEST-iosSimulatorArm64Test.com.ukkera.pos.sales.store.CashNonSaleContractTest.xml",
+          "sha256": "83e152aea26fad944b79fc0444b267ee023819c3c6403f7d1c1e6224ce194a01",
+          "timestamp": "2026-11-11T00:05:22.215Z"
+        },
+        {
+          "file": "TEST-iosSimulatorArm64Test.com.ukkera.pos.sales.store.CashNonSaleHandlerTest.xml",
+          "sha256": "167f602452c77b68e26c72bdf5e21649223028bc7e75384c5798ad40505cadf7",
+          "timestamp": "2026-11-11T00:05:22.218Z"
+        },
+        {
+          "file": "TEST-iosSimulatorArm64Test.com.ukkera.pos.sales.store.CashNonSaleMovementCodecTest.xml",
+          "sha256": "9fc4df35fb835f19b4f9f4213377db3ce1ffe81e553f403bc45a7f69b3f22467",
+          "timestamp": "2026-11-11T00:05:22.235Z"
+        },
+        {
+          "file": "TEST-iosSimulatorArm64Test.com.ukkera.pos.sales.store.CashNonSaleTranslationTest.xml",
+          "sha256": "57d7acc2a9767e0fc6a67bb4a8660da98400793e3e2956d3b0d27e33484d3cff",
+          "timestamp": "2026-11-11T00:05:22.235Z"
+        },
+        {
+          "file": "TEST-iosSimulatorArm64Test.com.ukkera.pos.sales.store.RetailCustomerReceiptFrozenV1ProductionTest.xml",
+          "sha256": "2436d6743b58e1688a24230845c379003a15ff015b0ff51de4a73377489ce09d",
+          "timestamp": "2026-11-11T00:05:22.236Z"
+        }
+      ]
+    }
+  },
+  "limits": "Existing inventory/sales tests on iOS Simulator. No installed identity, custody, setup, native financial-original, complete platform/Epic qualification, dedicated independent source review or owner acceptance."
+}

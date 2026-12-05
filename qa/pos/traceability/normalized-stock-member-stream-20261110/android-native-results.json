@@ -1,0 +1,130 @@
+{
+  "run_id": 42865852079,
+  "run_url": "https://github.com/kira-manga/test/actions/runs/42865852079",
+  "artifact_id": 13787209057,
+  "artifact_name": "pos-android-cold-original-api35-42865852079-1",
+  "result": "FAIL_PROCESS_SIGNALED_NO_COMPLETED_METHOD",
+  "methods_started": 1,
+  "methods_completed": 0,
+  "methods_passed": 0,
+  "pair": {
+    "source_revision": "583b857a3c7f3cdb2298ebf83c84d3f4cc9dd00b",
+    "runtime_tests_source_revision": "583b857a3c7f3cdb2298ebf83c84d3f4cc9dd00b",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "d4f04bf673c52d3ba41453641f50a8d07c16ce7efef6bfb6f96e9f98de91e997",
+      "bytes": 34235054
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+      "bytes": 5406403
+    }
+  },
+  "verified_app_and_executor_bytes": true,
+  "provenance": {
+    "harness_revision": "3199f21367c546228aa4b9c500dae7bae54bad51",
+    "snapshot_source_revision": "583b857a3c7f3cdb2298ebf83c84d3f4cc9dd00b",
+    "expected_apk_source_revision": "583b857a3c7f3cdb2298ebf83c84d3f4cc9dd00b",
+    "expected_android_sdk": "35",
+    "expected_android_abi": "",
+    "expected_android_page_size": "",
+    "repository": "kira-manga/test",
+    "workflow": "POS Android cold original backend (manual, auxiliary)",
+    "run_id": "42865852079",
+    "run_attempt": "1",
+    "aot_compile_requested": "true",
+    "runner_os": "Linux",
+    "runner_arch": "X64",
+    "runner_image": "ubuntu26"
+  },
+  "process_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 4111,
+        "reason": 2,
+        "subreason": 0,
+        "status": 9,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0,
+        "reason_name": "SIGNALED"
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "request_progress": {
+    "INSTALL_SKU": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "CONFIGURE_WAREHOUSE": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "CONFIGURE_ROUTE": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "APPROVE_OPENING": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "INITIALIZE_STOCK": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "OPENING_STOCK": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "CONFIGURE_CUSTODIAN": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "CONFIGURE_DRAWER": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "OPEN_DRAWER": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "CREATE_ORDER": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "BEGIN_COLLECTION": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "ORIGINAL_START": {
+      "status": "DISPATCH_PENDING",
+      "reply_kind": null
+    }
+  },
+  "read_boundaries": [
+    "Cold executor read boundary: post-begin-collection-read-entered",
+    "Cold executor read boundary: post-begin-collection-read-returned",
+    "Cold executor read boundary: post-begin-normalized-stock-read-entered",
+    "Cold executor read boundary: post-begin-normalized-stock-read-returned",
+    "Cold executor read boundary: post-begin-stock-assertions-returned",
+    "Cold executor read boundary: start-current-session-entered",
+    "Cold executor read boundary: start-current-session-returned",
+    "Cold executor read boundary: start-original-input-retention-entered",
+    "Cold executor read boundary: start-original-input-retention-returned",
+    "Cold executor read boundary: real-original-start-entered"
+  ],
+  "diagnostic_hashes": {
+    "cold-original.txt": "2cdd318b1c8b4e305ae015d0e124da0b3878d9a2a4138c0ea9c869452ca2752c",
+    "cold-original-summary.json": "ea5bb362a4ea04f62a2f69d66aeb44bfbd4ab5c31994e7379cce724f5a087ea2",
+    "native-owner-log.txt": "38db2934d7cff1065619795ea3daee72bfa34a3d7534b842f5ca6c136b878cdd",
+    "process-exit.json": "54853baa28266e74260d45a4cc8a5ab24318c2df31a7e2a56057531f26ba737d",
+    "provenance.json": "217b4a8ca3e21177db5c8902587971b782f9a071ed9431268fe4125b158ffa0f"
+  },
+  "limits": "Post-Begin collection and normalized stock reads and assertions returned; original Start entered with no reply or final cleanup observed. SIG9 alone proves neither deadline nor rollback, reason unobserved in this run. Unchanged native budget; no frozen source/input/assertion/pass-gate changes. Previous originals remain unresolved; no financial/native/owner acceptance."
+}

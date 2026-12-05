@@ -31,6 +31,9 @@ kotlin {
             implementation(libs.sqlite.bundled)
             implementation(libs.coroutines.core)
         }
+        jvmMain.dependencies {
+            implementation(libs.jna)
+        }
         commonMain.dependencies {
             api(project(":core:recovery"))
             api(project(":core:security"))

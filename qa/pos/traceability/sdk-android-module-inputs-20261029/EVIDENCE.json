@@ -1,0 +1,58 @@
+{
+  "scope": "Original provisioning Android main five-owner external-module source binding; not SDK or RPC acceptance.",
+  "baseCommit": "ea345521d62a7fa104e0f52ec4e53c23a492c209",
+  "integratedSource": "The commit containing this record contains the exact listed source files.",
+  "sources": [
+    {
+      "path": "apps/pos/tools/p2pkit_compile_binding.py",
+      "sha256": "7f288a467067058d5fa852bca01191833688be74d5258e87b526b6c5e542dc5b"
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_producer_observer.gradle",
+      "sha256": "9e8b6b14e2b68b86baa9ca86d33f56cc80cab388dcc135dc7bf8c6bca2c7ca3a"
+    }
+  ],
+  "sourceReview": {
+    "result": "ACCEPT for corrected bounded source; no remaining blocking source finding.",
+    "correctedFindings": [
+      "Missing local descriptorFiles binding and exact two-GMM list cardinality restored before matching.",
+      "Actual public isChanging() captured; changing must be literal false across all four snapshots."
+    ],
+    "scope": "Original caller/declaration identity, all-nine lock membership, five selected owners/variants/edges, original NONPROJECT artifact view, compiler/project/boot joins, complete metadata/JAR bytes, four snapshots and both accepting boundaries.",
+    "existingCoreMatcherByteIdentical": true,
+    "preservedCoreBoundOwners": 24,
+    "nonblockingFollowUp": "Consolidate duplicated stateless metadata helpers when genuine caller fixtures can verify both contexts; preserve distinct caller, lock and physical-artifact inventories."
+  },
+  "inputInventory": {
+    "androidLockedExternalOwners": 9,
+    "newSourceBoundExternalOwners": 5,
+    "remainingAndroidIoOwners": 4,
+    "requiredDescriptors": {
+      "coroutinesGmm": 2,
+      "linkedGmmAndPom": 4,
+      "coroutinesCompanionPom": 2,
+      "total": 8
+    },
+    "groupJarFiles": 3
+  },
+  "sourceChecks": {
+    "pythonAst": "PASS on exact listed bytes; collector not imported or executed.",
+    "pythonSymbolTable": "No unresolved global source reference found; static analysis only.",
+    "groovyParseAndConversion": "PASS on exact listed bytes.",
+    "groovyClassGeneration": "PASS: 234 in-memory generated classes; observer not instantiated or evaluated.",
+    "compiler": "Groovy 4.0.32, original Gradle 9.7.0 distribution classpath, Java 17.",
+    "compileTimeTransformBoundary": "Exact source has no annotation declarations; both discovered global AST providers disabled; Grape dependency acquisition disabled.",
+    "sourceAndCompilerHashesUnchanged": true
+  },
+  "verificationLimits": {
+    "publicGetterAndMatcherBehavior": "NOT_RUN",
+    "observerLifecycleAndProcess": "NOT_RUN",
+    "genuineOriginalPositiveAndNegativeFixtures": "MISSING",
+    "publicFinalization": "PUB-ORIG-01 through PUB-ORIG-04 unresolved",
+    "otherRequiredInputRoles": "INCOMPLETE",
+    "sdkAndAdmittedRpc": "NOT_RUN",
+    "acceptedSdkReceipt": false,
+    "developmentComplete": false
+  },
+  "preservedHistory": "Rejected pre-integration candidates and prior source-specific failures remain preserved. No consumed SDK operation was replayed. Central implementation and verification remain held."
+}

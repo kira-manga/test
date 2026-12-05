@@ -1,0 +1,1172 @@
+{
+  "scope": "#62 catalog-unit authority bounded verification; no whole/native integration pass",
+  "source": "Based on 6bb4aa879353e0ce986dc666cb757b465c636404; the commit containing this record identifies the tested integrated source",
+  "freeze": "catalog-unit-authority-v3",
+  "summary": {
+    "newBoundedMethods": 38,
+    "regressionMethods": 79,
+    "uniqueMethods": 117,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "wholeGroupsPassing": 0
+  },
+  "runs": [
+    {
+      "name": "final-production-compilation",
+      "exitCode": 0,
+      "duration": "1m28s",
+      "tasks": [
+        ":adapters:catalog-store:compileKotlinJvm",
+        ":adapters:app-gateway:compileAndroidMain"
+      ]
+    },
+    {
+      "name": "initial-focused",
+      "exitCode": 0,
+      "duration": "46s",
+      "reportedMethods": 117,
+      "limit": "Initial duplicate-code negative was confounded and is not isolated code-uniqueness evidence."
+    },
+    {
+      "name": "corrected-history",
+      "exitCode": 0,
+      "duration": "37s",
+      "reportedMethods": 9,
+      "note": "Only history-test input wiring changed; frozen expectations, production code and other test inputs remained unchanged. Other compatible results are reused, not rerun or counted twice."
+    }
+  ],
+  "methods": [
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogPublicationCodecV3Test",
+      "method": "cua03_changed_unit_precision_changes_canonical_content[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-03"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogPublicationCodecV3Test",
+      "method": "cua03_extended_encoding_and_reader_are_the_independent_literal_golden[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-03"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogPublicationCodecV3Test",
+      "method": "cua03_legacy_encoding_is_the_independent_literal_golden[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-03"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogPublicationCodecV3Test",
+      "method": "cua03_new_reader_preserves_legacy_unknown_authority_and_reencoding[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-03"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogPublicationCodecV3Test",
+      "method": "cua03_present_empty_extension_remains_distinct_and_cannot_resolve_base[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-03"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogPublicationCodecV3Test",
+      "method": "cua03_reader_refuses_frozen_unknown_fields_and_invalid_unit_or_sku_shapes[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-03"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogPublicationCodecV3Test",
+      "method": "cua03_reader_refuses_noncanonical_revision_json_shapes[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-03"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogUnitHistoryV3Test",
+      "method": "cua06_legacy_raw_id_cannot_receive_an_invented_count_definition[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "corrected-history",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-06"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogUnitHistoryV3Test",
+      "method": "cua07_conversion_identity_cannot_swap_endpoints[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "corrected-history",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-07"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogUnitHistoryV3Test",
+      "method": "cua07_conversion_version_cannot_change_its_rate_or_product[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "corrected-history",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-07"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogUnitHistoryV3Test",
+      "method": "cua07_equal_meaning_and_later_rate_have_no_isolated_identity_conflict[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "corrected-history",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-07"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogUnitHistoryV3Test",
+      "method": "cua07_same_unit_id_cannot_change_code_dimension_or_precision[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "corrected-history",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-07"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogUnitHistoryV3Test",
+      "method": "cua07_shape_refuses_unresolved_base_source_and_excess_sku_precision[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "corrected-history",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-07"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogUnitHistoryV3Test",
+      "method": "cua07_stale_conversion_revision_is_refused_against_later_history[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "corrected-history",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-07"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogUnitHistoryV3Test",
+      "method": "cua07_used_normalized_code_cannot_name_a_different_id[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "corrected-history",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-07"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogUnitHistoryV3Test",
+      "method": "cua09_cross_dimension_shape_refuses_absent_evidence_and_evidence_id_alone[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "corrected-history",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-09"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogUnitValuesV3Test",
+      "method": "cua01_all_frozen_dimensions_and_scale_boundaries_preserve_meaning[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-01"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogUnitValuesV3Test",
+      "method": "cua01_exact_codes_retain_leading_zeroes_spaces_and_case[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-01"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogUnitValuesV3Test",
+      "method": "cua01_noncanonical_ids_and_unsupported_unit_scales_are_refused[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-01"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogUnitValuesV3Test",
+      "method": "cua01_utf16_boundaries_include_paired_scalars[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-01"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogUnitValuesV3Test",
+      "method": "cua02_canonical_rate_reader_refuses_equivalent_noncanonical_spelling[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-02"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogUnitValuesV3Test",
+      "method": "cua02_conversion_preserves_exact_identity_revision_and_nullable_evidence[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-02"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogUnitValuesV3Test",
+      "method": "cua02_positive_components_reduce_to_frozen_canonical_rates[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-02"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogUnitValuesV3Test",
+      "method": "cua02_zero_negative_and_overflowing_components_are_refused[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-02"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogUnitValuesV3Test",
+      "method": "cua08_signed_storage_boundaries_preserve_scaled_integer_and_scale[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-08"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.catalogunitsv3.CatalogUnitValuesV3Test",
+      "method": "cua08_storage_overflow_scales_and_nonpositive_business_input_are_refused[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-08"
+      ]
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrC01AllSevenLiteralCanonicalGoldensAndExactDomainBytes[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrC02TypedRulePermutationsCanonicalizeButReceivedOrderRefuses[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrC03EveryObjectLevelRefusesAlternateFieldOrder[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrC04AllTwentyOneMandatoryFieldsIncludeUnusedNulls[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrC05UnknownAndIdenticalDuplicateFieldsRefuseAtEveryLevel[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrC06WhitespaceBomTrailingDocumentsAndTruncationRefuse[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrC07AllThirteenExactNoncanonicalRevisionTokensRefuse[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrC08ExactPeriodAndEnumWireTokensAreNeverGuessed[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrC09AlternativeEscapesRefuseAndNormalizationFormsStayDistinct[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrC10MalformedUtf8AndEscapedLoneSurrogatesAreNotRepaired[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrC11AllSixIndependentContentAndEnvelopeByteBoundaries[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrC12EnvelopeSyntaxAndRefusalForwardingDoNotEstablishInstalledTrust[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrC13CallerAndReturnedBuffersCannotAlterLaterCanonicalOutput[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD01MinimumExtendedAndMaximumInt32Periods[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD02ShortMissingAndOverflowChangePeriodsRefuse[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD03DefectReceiptAndResolutionBoundsRefuse[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD04ReceiptTreatmentIncompatibleFieldsRefuse[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD05EveryReasonRetainsSeparateUnresolvedReview[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD06NoInventedReceiptWindowsForOtherReasons[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD07EachSpecificChangeOfMindExceptionIsDocumentary[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD08AllEighteenFaultReasonExceptionCombinationsRefuse[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD09ExceptionAndEvidenceReviewFieldSetsAreNotRepaired[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD10OnlyExactEgyptJurisdictionIsSupported[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD11ValidCategoryCodesRemainExact[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD12InvalidCategoryCodesAreNotNormalized[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD13CardinalityAndExactPairUniqueness[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD14CallerAndReturnedRuleCollectionsCannotChangeOwnedBytes[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD15AllSixteenNoncanonicalDefinitionIdentitiesRefuse[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD16ExactNonnegativeInt64RevisionRange[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD17AccessDateUsesExactRealGregorianCalendar[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD18HttpsReferencesRetainOriginalSpellingAsDocumentaryData[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD19InvalidHttpsComponentsAndOverlengthRefuseWithoutRepair[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD20BothNoticesHaveIndependentNonblankCharacterLimits[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD21LiteralUnicodeSurvivesButControlsAndLoneSurrogatesRefuse[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrD22NoticeInstructionsRemainLiteralAndDoNotChangeExplicitRules[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/catalog-store",
+      "class": "com.ukkera.pos.catalog.store.independent.returnrightspublicationv1.ReturnRightsPublicationFrozenSlicesTest",
+      "method": "rrN01V01PublicProposalBindsExactFrozenIdentityAndAll839ContentBytes[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "aDifferentValidHistoryAtTheSameRevisionCannotReplaceTheLoadedSource[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "cancelledZeroCostTargetStillRetainsItsSourceAndHistoricalAdjustmentsAndIsUnsupported[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "completeCrosswalkPreservesSamePoolDifferentLotsAndDifferentWarehouseReceipts[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "countCeilingRejectsThirtyThirdRealReceiptWithoutPretendingCountGuaranteesByteCapacity[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "decodedSameByteSourceCloneFailsEvenWhenDomainRequireCurrentAcceptsIt[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "explicitGenesisIsDomainZeroAndTwoGenerationOneInsertsWithNoReceiptClaims[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "fixtureGenesisRejectsAnUnboundActorKeyOrDigest[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "freshReceiptIdCannotReuseAnUpstreamAllocationButANewAllocationCanShareItsDocument[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "fullyRestoredIssueIsStillNonReceiptHistoryEvenWhenQuantityAndValueReturnToTheirOriginalTotals[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "genuineReservationRecallExpiryCountAndCostPlansCannotEnterReceiptTranslation[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "normalizedRequestCannotChangeAfterItsContextDigestWasEstablished[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "realMultiReceiptBatchIsRejectedRatherThanSelectingOnlyTwoOfItsEffects[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "realPlannerRejectsReusedReceiptAndOperationIdsBeforeTranslation[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "separatelyBoundRequestCannotReuseAPlanForDifferentReceiptFacts[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "smallerEnclosingRowLimitRejectsARealDomainCodecValidOversizedCut[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "sourceContextBindsScopeOriginalActorFixedCommandOperationAndSemanticDigest[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "successiveRealReceiptsAdvanceDomainRevisionAndBothCasGenerationsTogether[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "supplierCustodyAndOwnedQuarantinePlansCannotBePostedAsOwnedReleasedReceipts[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "untrackedReceiptRetainsExplicitNullLotAndExpiryAndZeroOriginalValue[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "validActorBindingIsNotAnAuthorizationDecisionInThePureRepository[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest",
+      "method": "writeSetChangesClaimsAndPayloadsCannotBeRewrittenThroughMutableAliases[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryRetailLegacyWireCompatibilityTest",
+      "method": "escapedContainerCharactersAndExactMultibyteBoundDoNotChangeLegacyScannerSemantics[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryRetailLegacyWireCompatibilityTest",
+      "method": "exactLegacyContainerThousandTwentyFourBoundaryIsNotMaskedByArrayOrRequestCaps[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryRetailLegacyWireCompatibilityTest",
+      "method": "exactLegacyScannerDepthSixteenAndArrayThirtyTwoTwinsRemainUnchanged[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryRetailLegacyWireCompatibilityTest",
+      "method": "legacyDefaultEpochMoneyOwnershipCustodyAndSealedSubtypeFailuresAreUnchanged[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryRetailLegacyWireCompatibilityTest",
+      "method": "legacyGenesisAndNullableAndPopulatedReceiveRequestsHaveLiteralGoldenBytes[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryRetailLegacyWireCompatibilityTest",
+      "method": "legacyGenesisAndReceivedResultsHaveLiteralGoldenBytes[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryRetailLegacyWireCompatibilityTest",
+      "method": "legacyGenesisAndTwoSourceCompanionsHaveLiteralGoldenBytesAndSemantics[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.InventoryRetailLegacyWireCompatibilityTest",
+      "method": "legacyWireBodyByteCapsAndUtf8RemainExactWithoutBypassingStoredBytes[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.independent.catalogunitsv3.ReceivingQuantityV3Test",
+      "method": "cua08_conversion_rejects_a_quantity_with_the_wrong_source_id[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-08"
+      ]
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.independent.catalogunitsv3.ReceivingQuantityV3Test",
+      "method": "cua08_count_near_limit_is_exact_and_destination_overflow_is_refused[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-08"
+      ]
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.independent.catalogunitsv3.ReceivingQuantityV3Test",
+      "method": "cua08_mass_exact_and_six_digit_boundary_use_literal_arithmetic_oracles[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-08"
+      ]
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.independent.catalogunitsv3.ReceivingQuantityV3Test",
+      "method": "cua08_receiving_refuses_fractional_portion_even_when_result_is_exact[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-08"
+      ]
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.independent.catalogunitsv3.ReceivingQuantityV3Test",
+      "method": "cua08_receiving_refuses_input_above_gram_source_precision[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-08"
+      ]
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.independent.catalogunitsv3.ReceivingQuantityV3Test",
+      "method": "cua08_receiving_rejects_zero_and_negative_business_quantities[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-08"
+      ]
+    },
+    {
+      "module": "adapters/inventory-store",
+      "class": "com.ukkera.pos.inventory.store.independent.catalogunitsv3.ReceivingQuantityV3Test",
+      "method": "cua08_third_rate_accepts_three_portions_but_never_rounds_one_portion[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-08"
+      ]
+    },
+    {
+      "module": "core/security",
+      "class": "com.ukkera.pos.security.PrincipalAndSessionTest",
+      "method": "centralHumanDeviceAndServiceNeverInheritEmployeePowers[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "core/security",
+      "class": "com.ukkera.pos.security.PrincipalAndSessionTest",
+      "method": "credentialContentsAreBoundedRedactedAndDisposable[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "core/security",
+      "class": "com.ukkera.pos.security.PrincipalAndSessionTest",
+      "method": "defaultOneSessionRequiresExplicitMoveAndPreservesOriginalPendingOwnership[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "core/security",
+      "class": "com.ukkera.pos.security.PrincipalAndSessionTest",
+      "method": "exhaustedFenceLocksRatherThanWrappingToAnOldGeneration[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "core/security",
+      "class": "com.ukkera.pos.security.PrincipalAndSessionTest",
+      "method": "exhaustedRevocationForcesWholeAccountLockdownEvenForCompetingPartialRevokes[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "core/security",
+      "class": "com.ukkera.pos.security.PrincipalAndSessionTest",
+      "method": "generationInvalidatesOldCallbacksAndForeignFenceInstances[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "core/security",
+      "class": "com.ukkera.pos.security.PrincipalAndSessionTest",
+      "method": "localDisableRevokesImmediatelyAndNoSignInRestoresTheAccount[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "core/security",
+      "class": "com.ukkera.pos.security.PrincipalAndSessionTest",
+      "method": "logoutDoesNotTerminateIndependentServiceIdentity[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "core/security",
+      "class": "com.ukkera.pos.security.PrincipalAndSessionTest",
+      "method": "onlyVerifiedTransportCredentialsIssuePrincipals[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "core/security",
+      "class": "com.ukkera.pos.security.PrincipalAndSessionTest",
+      "method": "optionalConcurrentSessionsKeepDistinctStampsAndMoveRevokesAll[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "core/security",
+      "class": "com.ukkera.pos.security.PrincipalAndSessionTest",
+      "method": "staleFirstFinancialReplyCannotRenderAsBOrRelabelPendingOriginalActor[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "core/security",
+      "class": "com.ukkera.pos.security.SecurityScalarWireTest",
+      "method": "approvalMonotonicCounterAlsoUsesTheStrictLongWireContract[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "core/security",
+      "class": "com.ukkera.pos.security.SecurityScalarWireTest",
+      "method": "digestNeverCoercesNumericTokensEvenWhenCallerEnablesLenientJson[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "core/security",
+      "class": "com.ukkera.pos.security.SecurityScalarWireTest",
+      "method": "sessionGenerationsAreExactCanonicalDecimalStringsPastJavascriptSafeIntegerRange[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "regression",
+      "groups": []
+    },
+    {
+      "module": "core/security",
+      "class": "com.ukkera.pos.security.independent.catalogunitsv3.ControlledSnapshotV3Test",
+      "method": "cua04_controlled_completed_getters_preserve_identity_generation_and_originals[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-04"
+      ]
+    },
+    {
+      "module": "core/security",
+      "class": "com.ukkera.pos.security.independent.catalogunitsv3.ControlledSnapshotV3Test",
+      "method": "cua04_cua05_explicit_invalidation_makes_new_reads_null_and_keeps_held_content[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-04",
+        "CUA-05"
+      ]
+    },
+    {
+      "module": "core/security",
+      "class": "com.ukkera.pos.security.independent.catalogunitsv3.ControlledSnapshotV3Test",
+      "method": "cua04_initial_equivalent_getters_are_null_and_never_call_publication_operations[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-04"
+      ]
+    },
+    {
+      "module": "core/security",
+      "class": "com.ukkera.pos.security.independent.catalogunitsv3.ControlledSnapshotV3Test",
+      "method": "cua05_input_lists_and_buffers_are_copied_before_caller_mutation[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-05"
+      ]
+    },
+    {
+      "module": "core/security",
+      "class": "com.ukkera.pos.security.independent.catalogunitsv3.ControlledSnapshotV3Test",
+      "method": "cua05_returned_list_and_nested_content_mutation_cannot_rewrite_originals[jvm]",
+      "reportedOutcome": "PASS",
+      "run": "initial-focused",
+      "kind": "new-bounded",
+      "groups": [
+        "CUA-05"
+      ]
+    }
+  ],
+  "remaining": "All 12 whole groups, native/durable/RPC/restart variants and owner acceptance NOT_RUN. Successor configuration-original joins remain SOURCE-HELD."
+}

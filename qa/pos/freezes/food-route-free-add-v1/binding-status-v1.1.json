@@ -1,0 +1,44 @@
+{
+  "version": "food-route-free-add-v1-binding-status-v1.1",
+  "frozen_at_utc": "2026-10-31T11:12:31Z",
+  "base_freeze_file": "freeze.json",
+  "base_freeze_sha256": "0c586c149c5bc95af8d9d380dda1c3f798dd04cef4b94dab70cc8f4697f7a266",
+  "status": "FROZEN_BINDING_QUALIFICATION_UNEXECUTED",
+  "change_classification": "Explicit requirements-derived fixture gap; no case, input, assertion or expected outcome has been changed and no case has been added",
+  "M08": {
+    "name": "Persisted R0 at order storage revision 0 is not established by the public source cut",
+    "requirements": [
+      "LOCAL-FOOD-ROUTE-FREE-ADD.md / Compatibility and admission: exact existing order and expected revision",
+      "LOCAL-FOOD-GUARDED-ADD.md / Observable behavior: actual saved order storage revision",
+      "POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md / 2.1, 4.4 and 5.2: nonnegative scalar encoding, existing aggregate/current revision and genuine writer settlement"
+    ],
+    "known_facts": "Canonical nonnegative Revision permits a syntactic 0; new portion/sidecar envelope generation 1 and preparation revision 0 are explicitly specified by WIRE. None establishes the initial persisted Order storage generation.",
+    "fixture_status": "R0 generation0 and native SUCCESS2/SUCCESS8 order0-to1 expectations remain UNBOUND under M04/M08 until a genuinely produced persisted Order at that actual storage revision and its original native custody are independently bound.",
+    "affected_subassertions": "Every genuine business assertion relying on persisted R0 or SUCCESS2/SUCCESS8, including the C16 genuine result, saved-original Q06/Q07, P families, R families and B boundaries. Standalone quotation source preparation and syntactic codec vectors do not acquire an Order-presence requirement merely from numeric 0.",
+    "forbidden_substitutions": "Do not alias order storage revision0 to preparation revision0, replace the original request with expected revision1, call another current order R0, alter result revision1, or manufacture native custody from codec rows.",
+    "if_fixture_cannot_exist": "Record UNBOUND/unsupported fixture. Any correction to genuine founding Order fixture/expected recorded revision requires a separately designed version with public requirement rationale, preserving this v1 result and all its original files."
+  },
+  "codec_assertions_available": {
+    "C10": "Exact complete RECIPE_QUOTATION sidecar envelope, kind/schema, generation1, ordered nested fields and defaults; syntax only, no order/native authority.",
+    "C11": "Exact complete QUOTED_PORTION envelope, kind/schema, generation1 and preparation0; syntax only.",
+    "C12": "Explicit initial preparation/defaults/nulls and old/new schema/body refusals.",
+    "C13": "Strict canonical stored encoding and finite malformed/Unicode refusal variants.",
+    "C14": "Exact codec-only 28672-byte positive shape and 28673-byte refusal; authentic source membership explicitly unbound/invalid.",
+    "other_public_assertions": "C01–C04/C07 and literal C08; public grouping part C05–C06; S01–S15 structural/identity/arithmetic. Their expectedRevision0 and public author/key references are not persisted-order/native proof."
+  },
+  "unbound_positive_boundaries": "M01–M07 stay unchanged: exact installation-profile payload, real protected/native source acquisition, authentic activity/catalog/pricing/publications, genuine original writer/claims/results/resources, compatible routed/native binding and supported platform fault/recovery fixtures.",
+  "illustrative_tax_rationale": {
+    "requirements": [
+      "POS_OPERATIONAL_SPECIFICATION.md / 10, illustrative arithmetic",
+      "POS_ACCEPTANCE_SCENARIOS.md / TAX-04"
+    ],
+    "original_example": "Inclusive114 and exclusive100 each at hypothetical14 percent: net200,tax28,payable228.",
+    "exact_minor_EGP_expectation": {
+      "net": "20000",
+      "tax": "2800",
+      "payable": "22800"
+    },
+    "scope": "Required pricing/tax illustration, not a chosen legal tax rate for every FOOD company. Base Add fixture independently uses zero tax/charges. Actual two-FOOD-price/policy/publication/native binding remains UNBOUND M03/M06; no signed second-product source or legal applicability is invented."
+  },
+  "preservation": "Base freeze and 75 cases are retained byte-identical; binding qualification is frozen before any execution against these cases. No product PASS or implementation status is inferred."
+}

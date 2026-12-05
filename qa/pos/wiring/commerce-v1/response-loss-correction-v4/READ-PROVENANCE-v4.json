@@ -1,0 +1,127 @@
+{
+  "schema": "independent-commerce-executor-read-provenance/v4",
+  "executor": "/root/qa_auth",
+  "scope": "LOCAL ONLY integration/evidence wiring after independent design freeze; central/backend implementation and verification HELD",
+  "original_plan": "/root/projects/ukkera/ukkera-pos-agent-handoff-2026-10-21",
+  "execution": "NONE: no runner import, syntax compilation, AST check, probes, Java, Gradle, cases or tests by this executor",
+  "hash_semantics": "SHA256 captures below were ordinary static filesystem reads, not executed-source proof. Capture times are the printed UTC times from the corresponding read tool calls. They are not fabricated atomic read snapshots or historical tested-source identities.",
+  "instructions_read": [
+    "ukkera-pos/AGENTS.md",
+    "ukkera-pos-independent-qa/AGENTS.md",
+    "ukkera-pos-independent-qa/wiring/AGENTS.md",
+    "ukkera-pos-independent-qa/executions/AGENTS.md"
+  ],
+  "correction_public_source_reads": [
+    {
+      "path": "ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashContract.kt",
+      "capture_utc": "2026-10-24T13:27:47Z",
+      "sha256": "16d8844c7574fbc9f92063c36745c74a23dd1acfdfde3b56fd07fef874c5aad5",
+      "read": "Public Open/evidence DTO fields, serial names and canonical command codec; lines 1-136 and preceding scoped declaration search"
+    },
+    {
+      "path": "ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashReads.kt",
+      "capture_utc": "2026-10-24T13:27:47Z",
+      "sha256": "016a2e3f75b6ab86a5498a715f3a4df905ef0a4a2f4405b5985d19e587429ce4",
+      "read": "Public protected OwnCash/Drawers result fields and captured revision sources; lines 1-102 and scoped declaration search"
+    },
+    {
+      "path": "ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesContract.kt",
+      "capture_utc": "2026-10-24T13:27:47Z",
+      "sha256": "cfbc8213b9628ae1566515e4926529e3fb7955e10afdd8659d4f4ddee67dcfc4",
+      "read": "CASH_COMMAND public key declaration returned by targeted symbol search; no tests"
+    },
+    {
+      "path": "ukkera-pos/core/types/src/commonMain/kotlin/com/ukkera/pos/types/Identifiers.kt",
+      "capture_utc": "2026-10-24T13:27:57Z",
+      "sha256": "3f2caa32fb46f699006131e62fbeb24e77157a1e5fd73ea935d08998bc8e8e2f",
+      "read": "Public UUID and canonical nonnegative revision/sequence scalar wire encoding; lines 39-115"
+    },
+    {
+      "path": "ukkera-pos/core/types/src/commonMain/kotlin/com/ukkera/pos/types/BusinessTime.kt",
+      "capture_utc": "2026-10-24T13:27:57Z",
+      "sha256": "f8401f7e331a92ba95fb6fd3d0b1b33dd77b96f6b965e3e3b260c113988bdcc4",
+      "read": "Public UTC instant/business-date string encodings; lines 126-152"
+    },
+    {
+      "path": "ukkera-pos/core/types/src/commonMain/kotlin/com/ukkera/pos/types/Money.kt",
+      "capture_utc": "2026-10-24T13:27:57Z",
+      "sha256": "30dcade37e1ea78ff3f00b57c9e868588762eae4badc3b3cd726b60a3f20e843",
+      "read": "Currency/Money DTO and minor-unit string serializer; lines 1-55. Expected 100000 remains frozen input, not a production calculation."
+    },
+    {
+      "path": "ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesWire.kt",
+      "capture_utc": "2026-10-24T13:35:46Z",
+      "sha256": "45fbbd6d71bc9a7aacdf4946643ce6348f2beac1536b0bec0b08c9c548438891",
+      "read": "Strict production JSON settings and encoding entrypoint, lines 1-42; default type discriminator retained"
+    },
+    {
+      "path": "ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterRoomDatabase.kt",
+      "capture_utc": "2026-10-24T13:36:47Z",
+      "sha256": "3acd953330f527d9cd2eecb540b529e5cb2e49c9e4e1ee14605391e1584d2eae",
+      "read": "OperationRow column meanings, lines 28-61, for raw reply/fresh-row correlation only"
+    },
+    {
+      "path": "ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+      "capture_utc": "2026-10-24T13:36:47Z",
+      "sha256": "77b232a9387de71941a3ab6ca4590cc70beaa3c19651e33c5fa08c39234ed8d2",
+      "read": "Targeted OperationRow/resultHash/recorded symbol hits, then lines 443-459 and 511-524; observed operation row fields and returned origin are the same stored values. No expected business result learned."
+    }
+  ],
+  "other_production_line_hits_no_body_reuse": [
+    "ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/CashNonSaleContract.kt:155-156 JSON explicitNulls/encodeDefaults declarations",
+    "ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RetainedCommandCodec.kt:92 resultHash declaration",
+    "ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/DurableRoomProfile.kt:47,61 operation_result table-name hits",
+    "ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterReplacementGuards.kt:14 table-name hit",
+    "ukkera-pos/core/types/src/commonMain/kotlin/com/ukkera/pos/types/Quantity.kt, ExactDecimal.kt, Allocation.kt, Codes.kt, Rates.kt: serializer/data-class declaration names from scoped public scalar search only"
+  ],
+  "correction_tooling_and_findings_reads": [
+    "Existing core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/CommerceV1Runner.kt and CommerceV1Observations.kt: executor instrumentation, not implementer-authored acceptance tests",
+    "Existing tools/execute_independent_commerce_v1.py: wrapper/evaluator/supervisor wiring only; never imported/executed",
+    "wiring/commerce-v1/BINDING-v2.json: already declared families, route, metadata, auxiliary UUIDs and unchanged loss/race boundaries",
+    "executions/reviews/commerce-expansion-wiring-v1/INITIAL-FINDING-01.md: reviewer message plus retained-file hash; full body not needed for this correction",
+    "executions/reviews/commerce-expansion-wiring-v1/INITIAL-FINDINGS-02-03.md: independently authored finding and exact candidate excerpts, read in full"
+  ],
+  "preceding_tax_read_only_task_paused": {
+    "status": "PAUSED BY LEAD PRIORITY; no TAX binding proposal, runnable harness, source edit or new oracle created",
+    "frozen_reads": {
+      "cases.json_sha256": "755831e35d5fb93bc2f48828d891b34f4147b103549a97fb05e5ee9716ea9d04",
+      "fixtures.json_sha256": "7dfa36f7f0de1236443a85fdbce47c8f8419ed9d0d0f91744dfa7c6a26b4eb35",
+      "variant-matrix.json_sha256": "375798af0df187fb79125998e17ee919daa166d27ff7d32b9843773f55f03561",
+      "read": "Frozen COM-TAX-01-I, BASE-v1 prerequisites and variant matrix. Later correction reread only frozen COM-CASH-02-I actions/numerics/specific race. Frozen expectations never changed."
+    },
+    "tax_source_captures": [
+      {
+        "path": "ukkera-pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPricingContract.kt",
+        "capture_utc": "2026-10-24T13:14:59Z",
+        "sha256": "c3672e572f0b492d0a9268f01ebadf7b05de4211c41a9b49a57c204bf9e69f2e"
+      },
+      {
+        "path": "ukkera-pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPricingRead.kt",
+        "capture_utc": "2026-10-24T13:14:59Z",
+        "sha256": "424f6a5f2658f1c8dc1cad758dec7a343ecb73ffe61f4eca182a9064b9c3d5b6"
+      },
+      {
+        "path": "ukkera-pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchCommerceRegistry.kt",
+        "capture_utc": "2026-10-24T13:14:59Z",
+        "sha256": "b1cad94c4e5d2f5dbb21e64384fb93a702cccb0fa009db2f2348eab7f76b3845"
+      },
+      {
+        "path": "ukkera-pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalCatalogSalesQuoteSource.kt",
+        "capture_utc": "2026-10-24T13:14:59Z",
+        "sha256": "ed74f253496333c3230aa1275eb803a554cc9b3b56e8b383b7f379d3c613f79e"
+      },
+      {
+        "path": "ukkera-pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchPricingStore.kt",
+        "capture_utc": "2026-10-24T13:15:09Z",
+        "sha256": "4a0bf304a758d03f9ed756870a500153fe65593efc19c32a82514431fa10eeeb"
+      }
+    ],
+    "capture_limit": "Pricing was concurrently undergoing lead nits at that earlier read. These are honest then-captured hashes, not a claim of source freeze, reviewed final revision, compilation or behavior."
+  },
+  "access_notes": [
+    "Initial lookup guessed the absent QA-root cases.json; no contents were obtained. Correct frozen path is freezes/commerce-v1/cases.json.",
+    "An initial sed window at the COM-TAX-01-I tail also exposed adjacent frozen COM-TAX-01-E and partial COM-TAX-02-I/E text. It was not used to design expectations or broaden this assignment; subsequent selection used jq by exact case_id.",
+    "Scoped directory/name discovery returned local module/source filenames and AGENTS paths, not test bodies. No central/backend source, implementation-derived test bodies, prior result packets, business data or credentials were opened for these corrections.",
+    "Preimage and candidate-source copies/hashes are inert byte preservation, not probes. No helper/subagent was spawned. No remote actions or PocketTerminal notifications were sent by this helper."
+  ]
+}

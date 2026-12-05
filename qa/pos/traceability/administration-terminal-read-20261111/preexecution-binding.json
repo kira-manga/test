@@ -1,0 +1,20 @@
+{
+  "schema": "pos-administration-terminal-read-binding/v1",
+  "recorded_at_utc": "2026-11-11T11:30:12.627910+00:00",
+  "frozen_case_ids": [
+    "STC-S03",
+    "STC-S10",
+    "STC-S12",
+    "STC-S19"
+  ],
+  "source_sha256": {
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointAdministrationGateway.kt": "26039e7a4e6244cc918b3020193e575449ac230f9d0f2285dace347f1ed7cd9f",
+    "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/independent/sessionterminalv1/AdministrationTerminalReadFrozenSlicesTest.kt": "cda5194ca673938252e005c4b8376fe214ce9462d41b664c529c03ee7c0b3383",
+    "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/independent/sessionpresentationv1/SessionGatewayFixture.kt": "de5712ad20d2e7f4427b74dcf79e75054c8e0aa9eef92c92781b029fd5515fff",
+    "qa/pos/freezes/session-terminal-cleanup-v1/cases.md": "0518f113ba660b3de29bfa9ffb5145028d00b3506da85d481f50d153ee881d7a",
+    "qa/pos/freezes/session-terminal-cleanup-v1/fixtures.json": "086206862cdcf58d2a42ea2cf7619ba9f0ce3154e2263ead2e51523f93d49768",
+    "qa/pos/freezes/session-terminal-cleanup-v1/README.md": "0ae6d0344554a0cf1b81a3d0770be8e5deec8e633434371104d5de5cd1b53d02"
+  },
+  "ownership": "Unchanged prior frozen packet. Current implementer wired the five bounded supporting methods and will correct the production boundary. This is not independent test design or full-case/native qualification.",
+  "allowed_observations": "Actual branch session lifecycle and adapter ownership; actual encrypted credential/intent readers and reopening. Controlled master current/refusal replies and synthetic identity labels; no accepting directory, business effect, original financial operation or native custody."
+}

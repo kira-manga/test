@@ -1,0 +1,39 @@
+{
+  "id": "POS-LAN-SESSION-MOVE-SUPPORTING",
+  "mapping_version": "lan-session-move-supporting-v1.0.1",
+  "supporting_extension": "lan-session-move-supporting-v1.0.1",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "frozen_utc": "2026-11-20T02:09:16.122467+00:00",
+  "independent_design_inputs": {
+    "qa/pos/designs/lan-master-client-v1/cases.json": "8686cc95967eb67d3ebf612127046b9d124aeda25a209846c58f469100b70491",
+    "qa/pos/designs/lan-master-client-v1/fixtures.json": "929f9da823f06b1e6af1c546e10218800b13a20bde7efacb90ed55265cda396c",
+    "qa/pos/designs/lan-master-client-v1/freeze.json": "d33256cba3cd4739cd9f9d08100777dc5b110b98afd4a18775d671579234d1a5"
+  },
+  "session_design": {
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/freezes/session-terminal-cleanup-v1/cases.md": "0518f113ba660b3de29bfa9ffb5145028d00b3506da85d481f50d153ee881d7a",
+    "qa/pos/freezes/session-terminal-cleanup-v1/fixtures.json": "086206862cdcf58d2a42ea2cf7619ba9f0ce3154e2263ead2e51523f93d49768"
+  },
+  "watchdog_policy": {
+    "process_millis": 600000,
+    "executor_millis": 660000,
+    "barrier_millis": 180000
+  },
+  "observations": [
+    "Use the isolated single-NIC Master and two independently paired Client processes with the normal initial native enrollment, sign-in, typed reads and automatic drawer update. The two named accounts have the existing cap of one interactive session and both actual devices were admitted.",
+    "On the first device use the production UI gateway to open the actual drawer with EGP 1000.00 of counted cash. Acknowledge the opening and stage a 114.00 EGP non-sale pay-in in the original protected Client journal without dispatch.",
+    "On the second device log out the original different employee. An ordinary login attempt for the first device's employee must require explicit move confirmation. The first UI session and counted drawer must remain current at this cut.",
+    "After confirmation, the same admitted employee reads the same original active drawer and float on the second device. Only the first device owns the staged request. The old root cannot read the drawer or submit the saved request and its current check reports session ended.",
+    "The stale original read can start an owned refresh. Verify the protected cleanup status retains current authentication uncertainty, and a password sign-in without explicit replacement returns AUTHENTICATION_UNRESOLVED. Use the UI's explicit password replacement to move back. Its fresh session reads the same actor, cash record and exact staged operation summary. The former destination refuses old session reads.",
+    "The fresh session logs out, all three processes confirm close and a read-only Master census sees one opening result/journal/audit/outbox and zero rows for the staged pay-in. The cash stays EGP 1000.00."
+  ],
+  "limits": [
+    "Linux software-backed OS/key fixture with actual protected UI gateways, native files, enrolled devices and official SDK TCP. Existing tests cover separate policy cap, restart and race cases. Full frozen, physical-device and unknown physical-payment move tests require their own evidence."
+  ],
+  "prior_mapping": {
+    "path": "qa/pos/lan-session-move-supporting-v1.json",
+    "sha256": "9aa934803c5316e2d333b45e00a68e593dc1dfe8a0f10b97e1737ab53db25298"
+  },
+  "revision_notes": "The v1.0.0 run completed the first move and old-read/submit denial. Return sign-in was stopped by the actual protected REFRESH_PENDING marker. The original attempted implicit return correctly reports AUTHENTICATION_UNRESOLVED, and the ordinary UI offers explicit password sign-in with session replacement. This variant requires the marker and exact unresolved response before the same explicit return. The initial refusal, custody, pending request, retirement, close and census assertions are unchanged."
+}

@@ -1,0 +1,6 @@
+// Optional local wiring only. No root settings edits and no central projects/tasks.
+gradle.settingsEvaluated { settings ->
+    def relative = '../../qa/pos/wiring/android-local-checkout-readiness/android-driver'
+    settings.include(':qa:android-local-checkout-driver')
+    settings.project(':qa:android-local-checkout-driver').projectDir = new File(settings.settingsDir, relative)
+}

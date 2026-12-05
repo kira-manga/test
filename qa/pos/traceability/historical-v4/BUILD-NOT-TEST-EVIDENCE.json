@@ -1,0 +1,15 @@
+{
+  "independent_test_or_application_acceptance": false,
+  "packet": {
+    "bytes": 130527,
+    "path": "/root/projects/ukkera/ukkera-pos/.workspace/evidence/local-delivery-20261024/20261024T222206.779283Z-ui-build-1e2ac64ae81949a98cb989530d43bd6c/packet-manifest.json",
+    "sha256": "516d67f2b2553b8fad5ab8055e37c455a49bca7714e7c45551adee2747caa584"
+  },
+  "source": "4add67deee1863777d8297ed2db66ba0d4414dc2a65fc8b6f5445111e34b3ff4",
+  "status": "PASS_LOCAL_COMPILE_ONLY_NOT_TESTED_NOT_APPLICATION_ACCEPTANCE",
+  "verification": {
+    "bytes": 16622,
+    "path": "/root/projects/ukkera/ukkera-pos/.workspace/evidence/local-delivery-20261024/20261024T222206.779283Z-ui-build-1e2ac64ae81949a98cb989530d43bd6c/verification.json",
+    "sha256": "cac60561038ffa23a3d690874ed35662f4e4f8ec19768dea70580ddeb1412286"
+  }
+}

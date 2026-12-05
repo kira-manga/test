@@ -322,7 +322,7 @@ internal fun isFoodRefundFinancialProducer(original: RetainedCommandEvidence): B
 /** Exact normalized cancellation/financial or original PRICE_BATCH input after the actual whole FOOD owner. */
 internal suspend fun requireFoodRefundStreamedInput(original: RetainedStreamedCommand, input: FoodFinancialInputV1) {
     check(input.stock == null && input.schema == foodStockSchema(input.kind) &&
-        original.identity.producer.operationId == input.operationId && original.identity.producer.command == StockStreamingCommandsV2.FOOD)
+        original.identity.producer.operationId == input.operationId && original.identity.producer.command in StockStreamingCommandsV2.foodWriters)
     var matched = false
     original.frames { frame -> if (frame is RetainedCommandFrameV2.Write && frame.value.key == input.key()) {
         val row = frame.value

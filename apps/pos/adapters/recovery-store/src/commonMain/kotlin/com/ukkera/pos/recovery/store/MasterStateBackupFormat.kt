@@ -83,6 +83,7 @@ internal data class MasterRestoreHeldRecordV1(
     val restoredSha256: String,
     val historyGeneration: Long,
     val historyRecordDigest: String,
+    val preservedPriorBackupId: String? = null,
 )
 
 public object MasterStateBackupFormatV1 {

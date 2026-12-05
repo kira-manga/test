@@ -93,6 +93,8 @@ internal fun purchasingIntentSummary(request: MutationRequest): List<LocalRecord
         }
         LocalPurchasingProfile.RECORD_CREDIT -> addAll(purchasingCreditSummary(LocalPurchasingCodec.decodeCredit(request.payload)))
         LocalSupplierSettlementProfile.ALLOCATE_ADVANCE -> addAll(supplierAdvanceAllocationSummary(LocalSupplierSettlementCodec.allocation(request.payload)))
+        LocalSupplierSettlementProfile.RECORD_NON_CASH -> addAll(supplierNonCashRecordSummary(LocalSupplierSettlementCodec.recordNonCash(request.payload)))
+        LocalSupplierSettlementProfile.RESOLVE_NON_CASH -> addAll(supplierNonCashResolveSummary(LocalSupplierSettlementCodec.resolveNonCash(request.payload)))
         else -> unavailable()
     }
     require(size in 1..32) // Bounded, complete review; never truncate a financial document.
@@ -102,6 +104,8 @@ internal fun purchasingRecorded(entry: StoredClientIntentV1, reply: MutationRepl
     val request = entry.request()
     if (!actionMatches(entry.localAction, request)) unavailable()
     if (request.command == LocalSupplierSettlementProfile.ALLOCATE_ADVANCE) return supplierAdvanceRecorded(entry, reply)
+    if (request.command in setOf(LocalSupplierSettlementProfile.RECORD_NON_CASH, LocalSupplierSettlementProfile.RESOLVE_NON_CASH))
+        return supplierNonCashRecorded(entry, reply)
     if (request.command == LocalPurchasingProfile.MATCH_CAPTURED_INVOICE) return capturedInvoiceMatchRecordedUi(entry, reply)
     if (request.command == LocalPurchasingProfile.CAPTURE_INVOICE) {
         val value = supplierInvoiceCaptureRecorded(entry, reply)

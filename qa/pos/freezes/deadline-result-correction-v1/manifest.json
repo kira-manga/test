@@ -1,0 +1,155 @@
+{
+  "freeze_id": "POS-DEADLINE-RESULT-CORRECTION-V1",
+  "version": "deadline-result-correction-v1",
+  "kind": "independent-test-design-correction",
+  "status": "frozen",
+  "base_revision": "f71044b872f815c83a498f6d31dab609fd016d77",
+  "created_utc": "2026-11-09",
+  "successor_pointer": "qa/pos/freezes/deadline-result-correction-v1",
+  "superseded_expectation": {
+    "description": "Active harness deadline deferred-reason assertions expected STORAGE_UNCERTAIN for a proven transaction rollback at the final business deadline.",
+    "preserved_in": "predecessor-evidence.md",
+    "preservation_rule": "Exact prior source snippets, oracle and historical failure evidence are retained without modification; the frozen cases are not rewritten to fit execution."
+  },
+  "normative_oracle": {
+    "proven_full_ownership_rollback_at_final_business_deadline": "PRECONDITION_EXPIRED",
+    "actual_outer_commit_storage_or_cleanup_uncertainty": "STORAGE_UNCERTAIN",
+    "proven_commit_before_deadline_boundary": "COMMITTED",
+    "timeout_or_cancellation_without_rollback_proof": "STORAGE_UNCERTAIN",
+    "qualified_closed_refusal": "UNCHANGED_EXISTING_PROTECTED_RECORDING_PATH"
+  },
+  "corrected_cases": [
+    "DRC-002"
+  ],
+  "cases": [
+    {
+      "id": "DRC-001",
+      "name": "Deadline already expired before any write",
+      "expected": "PRECONDITION_EXPIRED",
+      "no_write_set_absent": true
+    },
+    {
+      "id": "DRC-002",
+      "name": "Proven rollback after staged writes at the deadline",
+      "expected": "PRECONDITION_EXPIRED",
+      "prior_active_expectation": "STORAGE_UNCERTAIN",
+      "no_write_set_absent": true
+    },
+    {
+      "id": "DRC-003",
+      "name": "Rollback failure at the deadline",
+      "expected": "STORAGE_UNCERTAIN",
+      "no_write_set_absent": false
+    },
+    {
+      "id": "DRC-004",
+      "name": "Outer transaction ownership not held",
+      "expected": "STORAGE_UNCERTAIN",
+      "no_write_set_absent": false
+    },
+    {
+      "id": "DRC-005",
+      "name": "Timeout, cancellation or process death without rollback proof",
+      "expected": "STORAGE_UNCERTAIN",
+      "no_write_set_absent": false
+    },
+    {
+      "id": "DRC-006",
+      "name": "Commit proven before the deadline boundary",
+      "expected": "COMMITTED",
+      "no_write_set_absent": false
+    },
+    {
+      "id": "DRC-007",
+      "name": "Retry/replay after PRECONDITION_EXPIRED",
+      "expected": "PRECONDITION_EXPIRED",
+      "changed_payload_expected": "OPERATION_PAYLOAD_MISMATCH",
+      "no_write_set_absent": true
+    },
+    {
+      "id": "DRC-008",
+      "name": "Recovery from STORAGE_UNCERTAIN",
+      "expected": "COMMITTED_IF_PRESENT_ELSE_SAME_ID_RECOVERY",
+      "no_write_set_absent": false
+    },
+    {
+      "id": "DRC-009",
+      "name": "Exact deadline boundary under concurrent delivery",
+      "expected": "EXACTLY_ONE_OF_COMMITTED_OR_PRECONDITION_EXPIRED",
+      "no_write_set_absent": false
+    },
+    {
+      "id": "DRC-010",
+      "name": "Existing unsupported retained history stays held",
+      "expected": "PRECONDITION_EXPIRED",
+      "no_write_set_absent": true
+    },
+    {
+      "id": "DRC-011",
+      "name": "Restart after a proven rejection before the response",
+      "expected": "PRECONDITION_EXPIRED",
+      "no_write_set_absent": true
+    }
+  ],
+  "source_inputs": [
+    {
+      "path": "qa/pos/contracts/native-food-rejection-admission.md",
+      "sha256": "37307e4e5e942701ee0aab481cb6d6afc4945e148cc6e256a16a15a00d0a1449",
+      "sections": "3-13, 15-25"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "sections": "12-22"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "sections": "5.2-5.4 (lines 276-311)"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "sections": "4.1-4.2, 7, 10 (lines 44-59, 92-124, 147-160, 200-219)"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "sha256": "a93c23e7a3c152e7ab16d3a00c5a337aa9af1c7dd5256f893610e7040e9ef6ba",
+      "sections": "7.2, 11 (lines 127, 145-147, 169)"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "sections": "11, 18.3, 21 (lines 301-303, 498, 584, 726)"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "sections": "CASH-09, REL-04, REL-10 (lines 21, 134, 140)"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "sections": "lines 150, 298"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_IMPLEMENTATION_PLAN.md",
+      "sha256": "d7dbebeb496e9489927d360ab483e8a684e5e325a3bf76fc20b4dcb59ab7fcfb",
+      "sections": "lines 41-42, 137, 151"
+    }
+  ],
+  "not_read_before_freeze": [
+    "application source",
+    "diffs",
+    "active test harness",
+    "implementation-derived tests",
+    "build logs",
+    "implementation reviews or algorithm explanations",
+    "execution results"
+  ],
+  "execution": {
+    "performed": false,
+    "builds": false,
+    "claim": "No execution or passing claim is made by this freeze."
+  }
+}

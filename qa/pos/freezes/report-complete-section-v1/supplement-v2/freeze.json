@@ -1,0 +1,82 @@
+{
+  "version": "RE32-SUPPLEMENT-v2.0",
+  "baseVersion": "RE32-DESIGN-v1",
+  "frozenAtUtc": "2026-10-30T02:17:52.843336+00:00",
+  "caseIds": [
+    "RE32-S201",
+    "RE32-S202",
+    "RE32-S203",
+    "RE32-S204",
+    "RE32-S205",
+    "RE32-S206",
+    "RE32-S207"
+  ],
+  "scope": "Seven additive requirements cases. Original expectations/fixtures are unchanged; whole-case execution is incomplete. See linked verification for actual bounded outcomes.",
+  "artifacts": [
+    {
+      "file": "cases-supplement-v2.md",
+      "bytes": 6851,
+      "sha256": "ce065a39d3d76c86a0d974a106ed09779f312c21c407f20405ce0d2607348aea"
+    },
+    {
+      "file": "expectations-supplement-v2.md",
+      "bytes": 5252,
+      "sha256": "72fe53cd5021d7a15fefdca037c20fd835c04cad74c2b6715e59cc0cd76a3b9a"
+    },
+    {
+      "file": "fixtures-supplement-v2.json",
+      "bytes": 76834,
+      "sha256": "69d69e4922fdd4c4b83b67bc856e0f7f959f3ede7cf779dd0e6505c63ac8236f"
+    },
+    {
+      "file": "fixtures-final-binding-v2.json",
+      "bytes": 175311,
+      "sha256": "b9b591679a669f5f32f8a71dc3f1b51c86da09ee4b7e8aa60fbb10d086e86609"
+    },
+    {
+      "file": "source-contract-v2-at-freeze.md",
+      "bytes": 6907,
+      "sha256": "1f973728cca8e98eff56fe738706a6785a36c006754c169c77a6cf6aa6b56535"
+    },
+    {
+      "file": "complete-F12-reference-v2.csv",
+      "bytes": 4154,
+      "sha256": "b099ea125d4a8aa8a50b1f406a6ce0d2ccc30bbbbba4383653a29bb195d630ac"
+    },
+    {
+      "file": "completion-marker-F12-reference-v2.txt",
+      "bytes": 114,
+      "sha256": "80f7f83b18e85da3abc45114e3bb48e58aaf9b2b9ae0263e4f42f8e05c6a2cdd"
+    },
+    {
+      "file": "complete-F12-wrong-confirm-time-negative-v2.csv",
+      "bytes": 4154,
+      "sha256": "c6712144b7f7b28644be03d7a68f5e7b76d485b8f8974b2231a333dbe5e10552"
+    },
+    {
+      "file": "complete-boundary-under-reference-v2.csv",
+      "bytes": 65535,
+      "sha256": "55c30bdebb8e0d432efcaf08de6e3d732a57c682c0ae09d4fb4b94e178eddd18"
+    },
+    {
+      "file": "complete-boundary-equal-reference-v2.csv",
+      "bytes": 65536,
+      "sha256": "49df83e563c6343523ba56799da78417d29e66f1dd61ccebdb47c804c2add81a"
+    },
+    {
+      "file": "complete-boundary-over-reference-v2.csv",
+      "bytes": 65537,
+      "sha256": "d93ec985464c9fa07fc159b24c3e341600584948e1b732d5a848a8edbfa2888d"
+    },
+    {
+      "file": "complete-F0-reference-v2.csv",
+      "bytes": 477,
+      "sha256": "3b146ded57c5342e66279ad2d9089958581ef5dc023a9f20286f4f7d2f92a33a"
+    },
+    {
+      "file": "complete-F128-limit1-reference-v2.csv",
+      "bytes": 43167,
+      "sha256": "a747594ff9dc65a804b1c87d467f029eba2e081f5b8e0a71816da222e93775be"
+    }
+  ]
+}

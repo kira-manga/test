@@ -1,0 +1,33 @@
+{
+  "specification": "action-approval-original-history",
+  "version": "1",
+  "frozen_utc": "2026-11-01T20:05:55Z",
+  "case_ids": [
+    "OH-01",
+    "OH-02",
+    "OH-03",
+    "OH-04",
+    "OH-05",
+    "OH-06",
+    "OH-07",
+    "OH-08"
+  ],
+  "status": "NOT RUN",
+  "files": {
+    "README.md": {
+      "sha256": "a3c28238253d4b73e526d99dde498fb64fa760df000c8cd229b78ed419a8bcd6",
+      "bytes": 8163
+    },
+    "cases.md": {
+      "sha256": "2eebacc7b24ff89be358ed7735d59ce222fb4dbb12295926d69934ee8e561a9c",
+      "bytes": 15587
+    },
+    "fixtures.json": {
+      "sha256": "0ca9b830d19f635eab3e1a6aac60672c3c32fb51bbea40a7db0e8b6ae8f6e5cb",
+      "bytes": 88325
+    }
+  },
+  "requirements_manifest_sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+  "execution_revision": null,
+  "correction_rule": "Preserve v1. Any changed case/input/assertion/expected outcome needs a separately versioned requirements-derived rationale before execution."
+}

@@ -1,0 +1,266 @@
+{
+  "fixtureVersion": "food-floor-directory.1.0-draft",
+  "status": "NOT_RUN_NOT_FROZEN",
+  "scope": "Synthetic local floor/table directory foundation; no central execution",
+  "representation": "Semantic fixture inputs, not canonical wire bytes or a native schema",
+  "openBindings": ["B-01", "B-02", "B-03", "B-04", "B-06"],
+  "resolvedBindings": {"B-05": "Limits 1..20; invalid limits refuse; terminal nextAfter is null; otherwise nextAfter is last returned ID only when another page exists"},
+  "identities": {
+    "organization": "10ad0100-0000-4000-8000-000000000001",
+    "restaurantCompany": "20ad0200-0000-4000-8000-000000000001",
+    "otherCompany": "20ad0200-0000-4000-8000-000000000002",
+    "branchA": "30ad0300-0000-4000-8000-000000000001",
+    "branchB": "30ad0300-0000-4000-8000-000000000002",
+    "unrelatedOrganization": "10ad0100-0000-4000-8000-000000000002",
+    "configurator": "40ad0400-0000-4000-8000-000000000001",
+    "reader": "40ad0400-0000-4000-8000-000000000002",
+    "otherOwner": "40ad0400-0000-4000-8000-000000000003",
+    "wrongBranchAccount": "40ad0400-0000-4000-8000-000000000004",
+    "foreignFloor": "f1000000-0000-4000-8000-000000000099",
+    "unknownFloor": "f1000000-0000-4000-8000-000000000098",
+    "unknownTable": "a2000000-0000-4000-8000-000000000098"
+  },
+  "empty": {
+    "alias": "EMPTY",
+    "provisioning": "Explicitly identified synthetic already-provisioned branch qualification fixture; no default production administrator or central registration claim",
+    "configured": false,
+    "retainedFloors": 0,
+    "retainedTables": 0,
+    "successfulConfigurationVersions": 0
+  },
+  "base": {
+    "alias": "BASE",
+    "configured": true,
+    "retainedFloors": 2,
+    "retainedTables": 3,
+    "successfulConfigurationVersions": 28,
+    "seedRule": "For each definition execute a real accepted creation at revision 1 and successive exact-CAS replacements through its listed storageRevision. Use a fresh stable operation ID for every transition. Interim names are 'Seed {alias} v{revision}' and blank Arabic, with listed active/parent/order values; final transition uses the listed literal names. Keep all producer/results/prior-source evidence. A failed or unavailable producer is a setup gap, never repaired by injecting version-shaped records.",
+    "seedOperationIdRule": "d3000000-0000-4000-8000-{serial encoded as 12 lowercase hexadecimal digits}; serial starts listed per definition and increments once per version",
+    "floors": [
+      {
+        "alias": "F-A",
+        "id": "f1000000-0000-4000-8000-000000000010",
+        "names": {"english": "Dining 10", "arabic": "صالة ١٠"},
+        "layoutOrder": 700,
+        "active": true,
+        "storageRevision": "7",
+        "seedOperationSerialStart": 1
+      },
+      {
+        "alias": "F-B",
+        "id": "f1000000-0000-4000-8000-000000000020",
+        "names": {"english": "Terrace 02", "arabic": "شرفة ٠٢"},
+        "layoutOrder": 100,
+        "active": false,
+        "storageRevision": "3",
+        "seedOperationSerialStart": 101
+      }
+    ],
+    "tables": [
+      {
+        "alias": "T-010",
+        "id": "a2000000-0000-4000-8000-000000000010",
+        "floorAlias": "F-A",
+        "names": {"english": "Table 002", "arabic": "طاولة ٠٠٢"},
+        "layoutOrder": 9000,
+        "active": true,
+        "storageRevision": "11",
+        "seedOperationSerialStart": 201
+      },
+      {
+        "alias": "T-020",
+        "id": "a2000000-0000-4000-8000-000000000020",
+        "floorAlias": "F-B",
+        "names": {"english": "", "arabic": "طاولة الشرفة"},
+        "layoutOrder": 3,
+        "active": false,
+        "storageRevision": "2",
+        "seedOperationSerialStart": 301
+      },
+      {
+        "alias": "T-030",
+        "id": "a2000000-0000-4000-8000-000000000030",
+        "floorAlias": "F-A",
+        "names": {"english": "007", "arabic": ""},
+        "layoutOrder": 0,
+        "active": false,
+        "storageRevision": "5",
+        "seedOperationSerialStart": 401
+      }
+    ],
+    "orderedFloorAliases": ["F-A", "F-B"],
+    "orderedTableAliasesForFloorA": ["T-010", "T-030"],
+    "orderedTableAliasesForFloorB": ["T-020"]
+  },
+  "creation": {
+    "idBinding": "Service cases use these exact synthetic request IDs. Installed-UI cases capture the actual generated ID at explicit editor opening and retain that exact ID for all assertions; do not invent a production ID-generator binding.",
+    "floor": {
+      "alias": "F-C",
+      "id": "f1000000-0000-4000-8000-000000000030",
+      "names": {"english": "New floor 003", "arabic": "صالة جديدة ٠٠٣"},
+      "layoutOrder": 42,
+      "active": true,
+      "expectedRevision": null,
+      "expectedSavedRevision": "1"
+    },
+    "table": {
+      "alias": "T-040",
+      "id": "a2000000-0000-4000-8000-000000000040",
+      "floorAlias": "F-C",
+      "names": {"english": "004", "arabic": "طاولة ٠٠٤"},
+      "layoutOrder": 17,
+      "active": true,
+      "expectedRevision": null,
+      "expectedSavedRevision": "1"
+    },
+    "replacement": {
+      "names": {"english": " 004 North ", "arabic": "طاولة ٠٠٤ شمال"},
+      "layoutOrder": 0,
+      "active": false,
+      "expectedRevision": "1",
+      "expectedSavedRevision": "2"
+    },
+    "expectedFinalCounts": {"retainedFloors": 3, "retainedTables": 4, "successfulConfigurationVersions": 31}
+  },
+  "duplicateLabelTable": {
+    "id": "a2000000-0000-4000-8000-000000000040",
+    "floorAlias": "F-A",
+    "names": {"english": "Table 002", "arabic": "طاولة ٠٠٢"},
+    "layoutOrder": 9000,
+    "active": false,
+    "expectedRevision": null,
+    "expectedSavedRevision": "1",
+    "expectedCountsAfterCreation": {"retainedFloors": 2, "retainedTables": 4, "successfulConfigurationVersions": 29}
+  },
+  "mutationValues": {
+    "defaultReplacement": {"names": {"english": "Configured Update", "arabic": "تحديث الإعداد"}, "otherFields": "Preserve the current selected definition exactly unless the case overrides a field"},
+    "retryA": {"names": {"english": "Floor Version A", "arabic": "صالة النسخة أ"}, "layoutOrder": 8, "active": true},
+    "retryB": {"names": {"english": "Floor Version B", "arabic": "صالة النسخة ب"}, "layoutOrder": 9, "active": true},
+    "concurrentA": {"names": {"english": "Concurrent A", "arabic": "تزامن أ"}, "layoutOrder": 42, "active": true},
+    "concurrentB": {"names": {"english": "Concurrent B", "arabic": "تزامن ب"}, "layoutOrder": 43, "active": true},
+    "sameIdCreationA": {"names": {"english": "Creation A", "arabic": "إنشاء أ"}, "layoutOrder": 42, "active": false},
+    "sameIdCreationB": {"names": {"english": "Creation B", "arabic": "إنشاء ب"}, "layoutOrder": 43, "active": false}
+  },
+  "capacity": {
+    "alias": "CAPACITY",
+    "seedRule": "Create each definition once through its real production producer at revision 1, retaining its original result/history/audit/outbox. IDs use the following exact deterministic recipes; no version-shaped store substitute qualifies.",
+    "retainedFloors": 16,
+    "retainedTables": 100,
+    "successfulConfigurationVersions": 116,
+    "floorRecipe": {
+      "decimalSerialsInclusive": [1, 16],
+      "aliasPattern": "F-{decimal serial padded to 2 digits}",
+      "idPattern": "f2000000-0000-4000-8000-{serial encoded as 12 lowercase hexadecimal digits}",
+      "englishPattern": "Floor {decimal serial padded to 2 digits}",
+      "arabic": "صالة",
+      "layoutOrderRule": "9999 - serial",
+      "active": false,
+      "storageRevision": "1"
+    },
+    "tableRecipe": {
+      "decimalSerialsInclusive": [1, 100],
+      "aliasPattern": "T-{decimal serial padded to 3 digits}",
+      "idPattern": "a3000000-0000-4000-8000-{serial encoded as 12 lowercase hexadecimal digits}",
+      "englishPattern": "Table {decimal serial padded to 3 digits}",
+      "arabic": "طاولة",
+      "layoutOrderRule": "100 - serial",
+      "floorRule": "serial 1..45 references F-01; 46..100 references F-02",
+      "active": false,
+      "storageRevision": "1"
+    },
+    "floor17": "f2000000-0000-4000-8000-000000000011",
+    "table101": "a3000000-0000-4000-8000-000000000065",
+    "expectedFloorPageCount": 16,
+    "expectedTablePageCountsFloor01": [20, 20, 5],
+    "expectedTablePageCountsFloor02": [20, 20, 15],
+    "nextAfterOnTerminalPage": null,
+    "expectedCursorsFloor01": ["T-020", "T-040", null],
+    "expectedCursorsFloor02": ["T-065", "T-085", null],
+    "validQueryLimits": [1, 20],
+    "expectedFloor01Limit1Page": {"tableAliases": ["T-001"], "nextAfter": "T-001"},
+    "invalidQueryLimits": [0, 21, -1],
+    "refreshAfter": null,
+    "snapshotReplacementNames": {
+      "F-01": {"english": "Updated Floor 01", "arabic": "صالة محدثة"},
+      "T-021": {"english": "Updated Table 021", "arabic": "طاولة محدثة"}
+    }
+  },
+  "lastFloor": {
+    "alias": "LAST_FLOOR",
+    "recipe": "CAPACITY floor recipe serials 1..15 only; no tables; real accepted creation per floor",
+    "retainedFloors": 15,
+    "retainedTables": 0,
+    "successfulConfigurationVersions": 15,
+    "expectedAfterOneWinningCreate": {"retainedFloors": 16, "successfulConfigurationVersions": 16}
+  },
+  "nameVectors": [
+    {"id": "ASCII160", "englishRepeat": {"literal": "x", "count": 160}, "arabic": "", "englishUtf16Units": 160, "accept": true},
+    {"id": "ASCII161", "englishRepeat": {"literal": "x", "count": 161}, "arabic": "", "englishUtf16Units": 161, "accept": false},
+    {"id": "EMOJI160", "englishRepeat": {"literal": "😀", "count": 80}, "arabic": "", "englishUtf16Units": 160, "accept": true},
+    {"id": "EMOJI161", "englishRepeat": {"literal": "😀", "count": 80}, "englishSuffix": "x", "arabic": "", "englishUtf16Units": 161, "accept": false},
+    {"id": "BLANK", "english": "  ", "arabic": "", "accept": false},
+    {"id": "ARABIC_ONLY", "english": "", "arabic": "صالة عربية ٠٠٧", "accept": true},
+    {"id": "LITERAL_SPACES", "english": "  Hall 007  ", "arabic": "", "accept": true},
+    {"id": "DECOMPOSED_ACCENT", "english": "Cafe\u0301", "arabic": "", "accept": true},
+    {"id": "PRECOMPOSED_ACCENT", "english": "Café", "arabic": "", "accept": true},
+    {"id": "NON_ASCII_FORMAT_LITERAL", "english": "A\u202eB", "arabic": "", "accept": true},
+    {"id": "ASCII_CONTROLS", "characterCodePointsInclusive": [0, 31], "alsoCodePoints": [127], "englishPattern": "A{one specified character}B", "arabic": "", "accept": false}
+  ],
+  "orderVectors": [
+    {"layoutOrder": 0, "accept": true},
+    {"layoutOrder": 9999, "accept": true},
+    {"layoutOrder": -1, "accept": false},
+    {"layoutOrder": 10000, "accept": false}
+  ],
+  "malformedInput": {
+    "ids": ["", "not-a-uuid", "a2000000-0000-4000-8000-00000000003"],
+    "unsupportedFormVersion": "form2",
+    "unknownScalarField": "UNREQUESTED_OVERRIDE",
+    "suppliedLine": "Any nonempty line in this scalar-only configuration form",
+    "refusalCode": "UNBOUND B-01/B-02"
+  },
+  "largeRevision": {
+    "alias": "LARGE_REVISION",
+    "layer": "DTO/codec supporting fixture only; not an injected production history",
+    "storageRevisionDecimal": "9007199254740993",
+    "mustNotBecomeDecimal": "9007199254740992"
+  },
+  "permissionMatrix": [
+    {"id": "CONFIG_AND_READ", "localEmployeeActive": true, "deviceAdmitted": true, "sessionCurrent": true, "explicitCurrentGrants": ["FLOOR_CONFIGURE/ADMINISTER at target", "FLOOR_READ/PERFORM in branch"], "configureAllowed": true, "readAllowed": true},
+    {"id": "CONFIG_ONLY", "explicitCurrentGrants": ["FLOOR_CONFIGURE/ADMINISTER at target"], "configureAllowed": true, "readAllowed": false},
+    {"id": "READ_ONLY", "explicitCurrentGrants": ["FLOOR_READ/PERFORM in branch"], "configureAllowed": false, "readAllowed": true},
+    {"id": "EXISTING_UNRELATED_GRANTS_ONLY", "explicitCurrentGrants": ["existing catalog", "existing kitchen", "existing order", "existing account administration"], "configureAllowed": false, "readAllowed": false},
+    {"id": "EXPLICIT_DENY", "explicitCurrentGrants": ["named new grants"], "explicitDeny": ["FLOOR_CONFIGURE/ADMINISTER", "FLOOR_READ/PERFORM"], "configureAllowed": false, "readAllowed": false},
+    {"id": "WRONG_TARGET_OR_BRANCH", "explicitCurrentGrants": ["named new grants outside target/branch"], "configureAllowed": false, "readAllowed": false},
+    {"id": "PAIRED_ONLY", "localEmployeeSession": false, "configureAllowed": false, "readAllowed": false},
+    {"id": "CENTRAL_ADMIN_ONLY", "localEmployeeSession": false, "configureAllowed": false, "readAllowed": false},
+    {"id": "MASTER_SERVICE_ONLY", "localEmployeeSession": false, "configureAllowed": false, "readAllowed": false},
+    {"id": "DISABLED_EMPLOYEE", "localEmployeeActive": false, "advertisedGrants": ["stale named new grants"], "configureAllowed": false, "readAllowed": false},
+    {"id": "EXPIRED_OR_REVOKED_SESSION", "sessionCurrent": false, "advertisedGrants": ["stale named new grants"], "configureAllowed": false, "readAllowed": false},
+    {"id": "UNADMITTED_OR_RETIRED_DEVICE", "deviceAdmitted": false, "advertisedGrants": ["named new grants"], "configureAllowed": false, "readAllowed": false}
+  ],
+  "operationalSentinels": {
+    "precondition": "Existing synthetic business fixture prepared by separately qualified production paths, with its actual preparation evidence. This design neither performs nor qualifies money/kitchen/stock workflows; sentinel availability is recorded as a prerequisite.",
+    "bills": [
+      {"id": "b5000000-0000-4000-8000-000000000001", "ownerAlias": "reader", "freeTextTableReference": "Table 002", "payableMinor": "30000", "collectedMinor": "10000", "dueMinor": "20000"},
+      {"id": "b5000000-0000-4000-8000-000000000002", "ownerAlias": "otherOwner", "freeTextTableReference": "Table 002", "payableMinor": "12000", "collectedMinor": "0", "dueMinor": "12000"}
+    ],
+    "drawerCashMinor": "100000",
+    "breadUnits": "10",
+    "meatGrams": "1500",
+    "requiredDirectoryOperationDeltas": {"billAmounts": "0", "ownershipTransfers": 0, "kitchenIssues": 0, "stockMovements": 0, "payments": 0, "drawerMovements": 0, "receipts": 0}
+  },
+  "operationIdRule": "d4000000-0000-4000-8000-{case number * 1000 + within-case mutation number encoded as 12 lowercase hexadecimal digits}. Retry deliberately reuses the original ID and exact canonical input; different business input gets its own ID except explicit mismatch-negative cases.",
+  "resultBindings": {
+    "success": "food.floor.saved",
+    "listedRejections": ["food.floor.stale", "food.floor.capacity", "food.floor.identity_conflict", "food.floor.active_tables", "food.table.floor_required", "food.table.floor_changed"],
+    "rejectionIdAndRevision": null,
+    "unlistedAuthorityMalformedAndOperationMismatchCodes": "UNBOUND B-02"
+  },
+  "readCutSequence": {
+    "initial": {"table": "T-010", "tableActive": true, "tableRevision": "11", "floor": "F-A", "floorActive": true, "floorRevision": "7"},
+    "afterChildDisable": {"table": "T-010", "tableActive": false, "tableRevision": "12", "floor": "F-A", "floorActive": true, "floorRevision": "7"},
+    "afterFloorDisable": {"table": "T-010", "tableActive": false, "tableRevision": "12", "floor": "F-A", "floorActive": false, "floorRevision": "8"},
+    "forbidden": "An active T-010 with a disabled F-A in one protected page/detail response"
+  }
+}

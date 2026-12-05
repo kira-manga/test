@@ -1,0 +1,286 @@
+{
+  "createdAtUtc": "2026-10-28T06:24:35.113442+00:00",
+  "baseCommit": "4dd031fadc8468a188ae3d54718d532a711cedb9",
+  "sourceFingerprint": "1ece954b8619094fca3fed2d015795d810fe7d517434a11343ab8e6e659106cd",
+  "sourceInputCount": 930,
+  "reviewedProductionFiles": 18,
+  "integratorAndRegressionExecutor": "/root",
+  "testDesign": "No new cases or expectations authored by implementers or lead. Original frozen independent designs remain unchanged; these 526 historical regressions are not independent complete workflow acceptance. Source reviewers are not test designers.",
+  "requirementRegister": {
+    "path": "qa/pos/traceability/employee-food-refund-20261028/REQUIREMENT-STATUS.csv",
+    "sha256": "e69334618ec724c827397424fe163fa4a5d88be08fdb50c3f5280e0882425258",
+    "features": 105,
+    "originalScenarios": 141,
+    "additionalGates": 79,
+    "localOrMixedCompleteRequirements": "318 NOT_RUN",
+    "centralOnly": "7 DEFERRED_NOT_PASS",
+    "completePasses": 0
+  },
+  "runs": [
+    {
+      "path": "apps/pos/.workspace/evidence/local-compile/20261028T054858.797474Z-5c913959eade49e484fcd361e627fd6d",
+      "verificationSha256": "084e0f3eb1952533c5011c0b168b31ec7a3ef94a599b842d512754f786a36d96",
+      "sourceBeforeSha256": "21fdfc69ce8dac88d912649c13721e93993c18ddc8435b72383861f41d24a7f8",
+      "sourceAfterSha256": "21fdfc69ce8dac88d912649c13721e93993c18ddc8435b72383861f41d24a7f8",
+      "status": "FAIL",
+      "sourceFingerprint": "9dc483df237c7837a6e07ed0711b9682c07b7acc0ea2c9b3efb30e380d4f14a6",
+      "sourceInputCount": 928,
+      "sourcesUnchanged": true,
+      "phases": [
+        {
+          "label": "essential-local-compile",
+          "status": "FAIL",
+          "durationSeconds": 27.406,
+          "command": [
+            "./gradlew",
+            ":core:types:compileKotlinJvm",
+            "--console=plain",
+            "--max-workers=1",
+            "--no-daemon",
+            "--no-configuration-cache",
+            "--no-configure-on-demand",
+            "--init-script",
+            "tools/local_only_guard.gradle",
+            "--offline",
+            "--no-build-cache"
+          ]
+        }
+      ],
+      "tests": {},
+      "failures": [
+        {
+          "type": "RuntimeError",
+          "message": "essential-local-compile exited 1"
+        }
+      ]
+    },
+    {
+      "path": "apps/pos/.workspace/evidence/local-compile/20261028T060021.978541Z-97544f2d8a5f4d8db910c7af29b69f00",
+      "verificationSha256": "443764328cc36830beee0619dec8e88a1cbade8a804ba81d266e665a359aa4a4",
+      "sourceBeforeSha256": "bd1b3e70ca84e2200e797e218583d470def7fd06ac387247231e289a93b9b633",
+      "sourceAfterSha256": "bd1b3e70ca84e2200e797e218583d470def7fd06ac387247231e289a93b9b633",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "sourceFingerprint": "710302a0fa7fdf319262458525affbad2dffe565bdac3a981ff6f7757601ce80",
+      "sourceInputCount": 928,
+      "sourcesUnchanged": true,
+      "phases": [
+        {
+          "label": "essential-local-compile",
+          "status": "PASS",
+          "durationSeconds": 27.549,
+          "command": [
+            "./gradlew",
+            ":core:types:compileKotlinJvm",
+            "--console=plain",
+            "--max-workers=1",
+            "--no-daemon",
+            "--no-configuration-cache",
+            "--no-configure-on-demand",
+            "--init-script",
+            "tools/local_only_guard.gradle",
+            "--offline",
+            "--no-build-cache"
+          ]
+        }
+      ],
+      "tests": {},
+      "failures": []
+    },
+    {
+      "path": "apps/pos/.workspace/evidence/local-compile/20261028T060901.664776Z-9587674b515d483dbabb9d3e795676c9",
+      "verificationSha256": "1ab310afcf8647303417a4da8ce38c302f04d57c4699934bce212955ac143923",
+      "sourceBeforeSha256": "e3154745a7951c2fdfd93783ef32bdb75a5599bdfdab39942b37dca548054c20",
+      "sourceAfterSha256": "e3154745a7951c2fdfd93783ef32bdb75a5599bdfdab39942b37dca548054c20",
+      "status": "FAIL",
+      "sourceFingerprint": "817ae7421b3b350e00a45e6c0a9a300eb1f91fd611016d82e2c13e67f9ab9cee",
+      "sourceInputCount": 930,
+      "sourcesUnchanged": true,
+      "phases": [
+        {
+          "label": "essential-local-compile",
+          "status": "FAIL",
+          "durationSeconds": 124.481,
+          "command": [
+            "./gradlew",
+            ":adapters:app-gateway:compileKotlinJvm",
+            ":apps:desktop:compileKotlin",
+            ":apps:android:compileLocalTestingKotlin",
+            "--console=plain",
+            "--max-workers=1",
+            "--no-daemon",
+            "--no-configuration-cache",
+            "--no-configure-on-demand",
+            "--init-script",
+            "tools/local_only_guard.gradle",
+            "--offline",
+            "--no-build-cache"
+          ]
+        }
+      ],
+      "tests": {},
+      "failures": [
+        {
+          "type": "RuntimeError",
+          "message": "essential-local-compile exited 1"
+        }
+      ]
+    },
+    {
+      "path": "apps/pos/.workspace/evidence/local-compile/20261028T061438.032681Z-1b162f4e9e2c467d9db508b686286654",
+      "verificationSha256": "8360ad8efdf7b452ab8cbd7224c206692cb5be6c0cbdf231a7d452780770d8c3",
+      "sourceBeforeSha256": "277fbfb41c9733b4ad9557d820480c254e5bf17707a81f6acdbeabd1e299a2f2",
+      "sourceAfterSha256": "277fbfb41c9733b4ad9557d820480c254e5bf17707a81f6acdbeabd1e299a2f2",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "sourceFingerprint": "1ece954b8619094fca3fed2d015795d810fe7d517434a11343ab8e6e659106cd",
+      "sourceInputCount": 930,
+      "sourcesUnchanged": true,
+      "phases": [
+        {
+          "label": "essential-local-compile",
+          "status": "PASS",
+          "durationSeconds": 245.268,
+          "command": [
+            "./gradlew",
+            ":adapters:app-gateway:compileKotlinJvm",
+            ":apps:desktop:compileKotlin",
+            ":apps:android:compileLocalTestingKotlin",
+            "--console=plain",
+            "--max-workers=1",
+            "--no-daemon",
+            "--no-configuration-cache",
+            "--no-configure-on-demand",
+            "--init-script",
+            "tools/local_only_guard.gradle",
+            "--offline",
+            "--no-build-cache"
+          ]
+        }
+      ],
+      "tests": {},
+      "failures": []
+    },
+    {
+      "path": "apps/pos/.workspace/evidence/local-only/20261028T062013.586659Z",
+      "verificationSha256": "89edb530dbde84e843441e3ed3e72fb303239f4c2d14fa412f84e4a1429b6b53",
+      "sourceBeforeSha256": "277fbfb41c9733b4ad9557d820480c254e5bf17707a81f6acdbeabd1e299a2f2",
+      "sourceAfterSha256": "277fbfb41c9733b4ad9557d820480c254e5bf17707a81f6acdbeabd1e299a2f2",
+      "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+      "sourceFingerprint": "1ece954b8619094fca3fed2d015795d810fe7d517434a11343ab8e6e659106cd",
+      "sourceInputCount": 930,
+      "sourcesUnchanged": true,
+      "phases": [
+        {
+          "label": "host-regressions",
+          "status": "PASS",
+          "durationSeconds": 85.687,
+          "command": [
+            "xvfb-run",
+            "-a",
+            "./gradlew",
+            ":domain:pricing:jvmTest",
+            "--rerun",
+            ":domain:inventory:jvmTest",
+            "--rerun",
+            ":domain:sales:jvmTest",
+            "--rerun",
+            ":adapters:sales-store:jvmTest",
+            "--rerun",
+            ":adapters:inventory-store:jvmTest",
+            "--rerun",
+            ":ui:app:jvmTest",
+            "--rerun",
+            "--console=plain",
+            "--max-workers=1",
+            "--no-daemon",
+            "--no-configuration-cache",
+            "--no-configure-on-demand",
+            "--init-script",
+            "tools/local_only_guard.gradle",
+            "--offline"
+          ]
+        }
+      ],
+      "tests": {
+        "domain/pricing/jvmTest": {
+          "classification": "EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "status": "PASS_EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "totals": {
+            "tests": 80,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        "domain/inventory/jvmTest": {
+          "classification": "EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "status": "PASS_EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "totals": {
+            "tests": 189,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        "domain/sales/jvmTest": {
+          "classification": "EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "status": "PASS_EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "totals": {
+            "tests": 75,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        "adapters/sales-store/jvmTest": {
+          "classification": "EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "status": "PASS_EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "totals": {
+            "tests": 33,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        "adapters/inventory-store/jvmTest": {
+          "classification": "EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "status": "PASS_EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "totals": {
+            "tests": 104,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        "ui/app/jvmTest": {
+          "classification": "EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "status": "PASS_EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "totals": {
+            "tests": 45,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        }
+      },
+      "failures": []
+    }
+  ],
+  "currentSourcePackaging": "NOT_RUN; batch next supplier integration rather than repackaging this intermediate cut",
+  "latestEarlierApk": {
+    "path": "apps/pos/.workspace/delivery/android-local-testing/20261028T053934.738659Z/ukkera-pos-testing.apk",
+    "sha256": "cd3d8212ac8d0e958a88241424ec4d3354cc87c630fe939eded7606dac5fbca6",
+    "sourceFingerprint": "73ed3aabf48dc10c21f618c22fbdc83c9bd5b98c0a30769f4e742df10542b948",
+    "status": "PACKAGED_NOT_INSTALLED_OR_RUN; DOES_NOT_INCLUDE_THIS_CUT"
+  },
+  "sdkSourceCopy": {
+    "path": "apps/pos/.workspace/sdk-builds/88547f236d8cbd9c058a3a99ff79f421d30275de2530abe951ba53aa51dfb687/source-materialization.json",
+    "sha256": "2cf95669f5c4a679772cc08e2ae0754aeea87149887bea2213b78afcb15e2b6f",
+    "files": 2482,
+    "bytes": 46489911,
+    "classification": "EXACT_SOURCE_COPY_ONLY; EXCLUDED_FROM_POS_COMPILE; NO_PRODUCER_OR_RUNTIME_ADMISSION"
+  },
+  "centralImplementationAndVerification": "HELD",
+  "physicalDeviceAndPlatformAcceptance": "UNVERIFIED",
+  "memoryReserveGiB": 6,
+  "diskReserveGiB": 4
+}

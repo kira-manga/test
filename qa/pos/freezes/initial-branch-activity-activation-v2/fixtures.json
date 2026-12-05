@@ -1,0 +1,978 @@
+{
+  "design_version": "initial-branch-activity-activation-design-v2",
+  "status": "READY_FOR_FREEZE_NOT_RUN",
+  "field_policy": "Test-fixture labels are not an invented activation payload or native proof format. Command/read, permission/action and outcome names are exactly the assigned additive public contract; publication JSON names follow the assigned v1 wire contract.",
+  "ids": {
+    "O1": "00000000-0000-4000-8000-000000000001",
+    "O2": "00000000-0000-4000-8000-000000000002",
+    "C1": "10000000-0000-4000-8000-000000000001",
+    "C2": "10000000-0000-4000-8000-000000000002",
+    "P1": "20000000-0000-4000-8000-000000000001",
+    "P2": "20000000-0000-4000-8000-000000000002",
+    "P_EMPTY": "20000000-0000-4000-8000-000000000004",
+    "F1": "30000000-0000-4000-8000-000000000001",
+    "F2": "30000000-0000-4000-8000-000000000002",
+    "B1": "50000000-0000-4000-8000-000000000001",
+    "B2": "50000000-0000-4000-8000-000000000002",
+    "B3": "50000000-0000-4000-8000-000000000003",
+    "H1": "60000000-0000-4000-8000-000000000001",
+    "E1": "70000000-0000-4000-8000-000000000001",
+    "E2": "70000000-0000-4000-8000-000000000002",
+    "E3": "70000000-0000-4000-8000-000000000003",
+    "E4": "70000000-0000-4000-8000-000000000004",
+    "OP1": "80000000-0000-4000-8000-000000000001",
+    "OP2": "80000000-0000-4000-8000-000000000002",
+    "OP3": "80000000-0000-4000-8000-000000000003",
+    "S1": "90000000-0000-4000-8000-000000000001",
+    "D1": "a0000000-0000-4000-8000-000000000001",
+    "D2": "a0000000-0000-4000-8000-000000000002",
+    "D3": "a0000000-0000-4000-8000-000000000003",
+    "M1": "b0000000-0000-4000-8000-000000000001",
+    "C3": "10000000-0000-4000-8000-000000000003",
+    "B4": "50000000-0000-4000-8000-000000000004",
+    "H2": "60000000-0000-4000-8000-000000000002",
+    "H3": "60000000-0000-4000-8000-000000000003",
+    "F3": "30000000-0000-4000-8000-000000000003",
+    "P_C2": "20000000-0000-4000-8000-000000000005",
+    "P_O2": "20000000-0000-4000-8000-000000000006",
+    "P_ZERO": "20000000-0000-4000-8000-000000000007",
+    "E_B2": "70000000-0000-4000-8000-000000000005",
+    "OP_B2": "80000000-0000-4000-8000-000000000004",
+    "S_B2": "90000000-0000-4000-8000-000000000002",
+    "D_B2": "a0000000-0000-4000-8000-000000000004",
+    "M2": "b0000000-0000-4000-8000-000000000002"
+  },
+  "membership": {
+    "O1": {
+      "C1": {
+        "branches": [
+          "B1",
+          "B2"
+        ]
+      },
+      "C2": {
+        "branches": [
+          "B3"
+        ]
+      }
+    },
+    "O2": {
+      "C3": {
+        "branches": [
+          "B4"
+        ]
+      }
+    }
+  },
+  "publication_domain_prefix_utf8": "ukkera.company-activity-profile/v1\n",
+  "publications": {
+    "INITIAL_FOOD": {
+      "definition": {
+        "company": {
+          "organizationId": "00000000-0000-4000-8000-000000000001",
+          "companyId": "10000000-0000-4000-8000-000000000001"
+        },
+        "publicationId": "20000000-0000-4000-8000-000000000001",
+        "profileId": "30000000-0000-4000-8000-000000000001",
+        "revision": "7",
+        "activities": [
+          "CAFE",
+          "RESTAURANT"
+        ]
+      },
+      "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"RESTAURANT\"]}",
+      "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"RESTAURANT\"]}",
+      "domain_content_utf8_bytes": 311,
+      "authentication": "UNBOUND: requires actual original-owner Ed25519 signature/key identity/endorsement; no synthetic accepting signature source"
+    },
+    "LATER_CLOTHING": {
+      "definition": {
+        "company": {
+          "organizationId": "00000000-0000-4000-8000-000000000001",
+          "companyId": "10000000-0000-4000-8000-000000000001"
+        },
+        "publicationId": "20000000-0000-4000-8000-000000000002",
+        "profileId": "30000000-0000-4000-8000-000000000001",
+        "revision": "8",
+        "activities": [
+          "CLOTHING"
+        ]
+      },
+      "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000002\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"8\",\"activities\":[\"CLOTHING\"]}",
+      "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000002\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"8\",\"activities\":[\"CLOTHING\"]}",
+      "domain_content_utf8_bytes": 302,
+      "authentication": "UNBOUND: requires actual original-owner Ed25519 signature/key identity/endorsement; no synthetic accepting signature source"
+    },
+    "INITIAL_EMPTY": {
+      "definition": {
+        "company": {
+          "organizationId": "00000000-0000-4000-8000-000000000001",
+          "companyId": "10000000-0000-4000-8000-000000000001"
+        },
+        "publicationId": "20000000-0000-4000-8000-000000000004",
+        "profileId": "30000000-0000-4000-8000-000000000001",
+        "revision": "7",
+        "activities": []
+      },
+      "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000004\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[]}",
+      "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000004\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[]}",
+      "domain_content_utf8_bytes": 292,
+      "authentication": "UNBOUND: requires actual original-owner Ed25519 signature/key identity/endorsement; no synthetic accepting signature source"
+    },
+    "WRONG_COMPANY": {
+      "definition": {
+        "company": {
+          "organizationId": "00000000-0000-4000-8000-000000000001",
+          "companyId": "10000000-0000-4000-8000-000000000002"
+        },
+        "publicationId": "20000000-0000-4000-8000-000000000005",
+        "profileId": "30000000-0000-4000-8000-000000000002",
+        "revision": "7",
+        "activities": [
+          "CAFE",
+          "RESTAURANT"
+        ]
+      },
+      "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000002\"},\"publicationId\":\"20000000-0000-4000-8000-000000000005\",\"profileId\":\"30000000-0000-4000-8000-000000000002\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"RESTAURANT\"]}",
+      "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000002\"},\"publicationId\":\"20000000-0000-4000-8000-000000000005\",\"profileId\":\"30000000-0000-4000-8000-000000000002\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"RESTAURANT\"]}",
+      "domain_content_utf8_bytes": 311,
+      "authentication": "UNBOUND: genuine O1/C2 original owner H2 signature/endorsement; no reused C1 publication/profile/key"
+    },
+    "WRONG_ORGANIZATION": {
+      "definition": {
+        "company": {
+          "organizationId": "00000000-0000-4000-8000-000000000002",
+          "companyId": "10000000-0000-4000-8000-000000000003"
+        },
+        "publicationId": "20000000-0000-4000-8000-000000000006",
+        "profileId": "30000000-0000-4000-8000-000000000003",
+        "revision": "7",
+        "activities": [
+          "CAFE",
+          "RESTAURANT"
+        ]
+      },
+      "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000002\",\"companyId\":\"10000000-0000-4000-8000-000000000003\"},\"publicationId\":\"20000000-0000-4000-8000-000000000006\",\"profileId\":\"30000000-0000-4000-8000-000000000003\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"RESTAURANT\"]}",
+      "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000002\",\"companyId\":\"10000000-0000-4000-8000-000000000003\"},\"publicationId\":\"20000000-0000-4000-8000-000000000006\",\"profileId\":\"30000000-0000-4000-8000-000000000003\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"RESTAURANT\"]}",
+      "domain_content_utf8_bytes": 311,
+      "authentication": "UNBOUND: genuine O2/C3 original owner H3 signature/endorsement; no reused C1/C2 publication/profile/key"
+    },
+    "INITIAL_COMPANY_REVISION_ZERO": {
+      "definition": {
+        "company": {
+          "organizationId": "00000000-0000-4000-8000-000000000001",
+          "companyId": "10000000-0000-4000-8000-000000000001"
+        },
+        "publicationId": "20000000-0000-4000-8000-000000000007",
+        "profileId": "30000000-0000-4000-8000-000000000001",
+        "revision": "0",
+        "activities": [
+          "CAFE",
+          "RESTAURANT"
+        ]
+      },
+      "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000007\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\",\"RESTAURANT\"]}",
+      "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000007\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\",\"RESTAURANT\"]}",
+      "domain_content_utf8_bytes": 311,
+      "authentication": "UNBOUND: actual original native owner signature/key endorsement; company revision 0 is not an accepting default"
+    }
+  },
+  "exhaustive_initial_sets": [
+    {
+      "id": "SET-00",
+      "activities": [],
+      "expected_enabled_activity_count": 0,
+      "publication": {
+        "definition": {
+          "company": {
+            "organizationId": "00000000-0000-4000-8000-000000000001",
+            "companyId": "10000000-0000-4000-8000-000000000001"
+          },
+          "publicationId": "20000000-0000-4000-8000-000000000064",
+          "profileId": "30000000-0000-4000-8000-000000000001",
+          "revision": "7",
+          "activities": []
+        },
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000064\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000064\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[]}",
+        "domain_content_utf8_bytes": 292,
+        "authentication": "UNBOUND: requires actual original-owner Ed25519 signature/key identity/endorsement; no synthetic accepting signature source"
+      }
+    },
+    {
+      "id": "SET-01",
+      "activities": [
+        "CAFE"
+      ],
+      "expected_enabled_activity_count": 1,
+      "publication": {
+        "definition": {
+          "company": {
+            "organizationId": "00000000-0000-4000-8000-000000000001",
+            "companyId": "10000000-0000-4000-8000-000000000001"
+          },
+          "publicationId": "20000000-0000-4000-8000-000000000065",
+          "profileId": "30000000-0000-4000-8000-000000000001",
+          "revision": "7",
+          "activities": [
+            "CAFE"
+          ]
+        },
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000065\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CAFE\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000065\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CAFE\"]}",
+        "domain_content_utf8_bytes": 298,
+        "authentication": "UNBOUND: requires actual original-owner Ed25519 signature/key identity/endorsement; no synthetic accepting signature source"
+      }
+    },
+    {
+      "id": "SET-02",
+      "activities": [
+        "CLOTHING"
+      ],
+      "expected_enabled_activity_count": 1,
+      "publication": {
+        "definition": {
+          "company": {
+            "organizationId": "00000000-0000-4000-8000-000000000001",
+            "companyId": "10000000-0000-4000-8000-000000000001"
+          },
+          "publicationId": "20000000-0000-4000-8000-000000000066",
+          "profileId": "30000000-0000-4000-8000-000000000001",
+          "revision": "7",
+          "activities": [
+            "CLOTHING"
+          ]
+        },
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000066\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CLOTHING\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000066\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CLOTHING\"]}",
+        "domain_content_utf8_bytes": 302,
+        "authentication": "UNBOUND: requires actual original-owner Ed25519 signature/key identity/endorsement; no synthetic accepting signature source"
+      }
+    },
+    {
+      "id": "SET-03",
+      "activities": [
+        "RESTAURANT"
+      ],
+      "expected_enabled_activity_count": 1,
+      "publication": {
+        "definition": {
+          "company": {
+            "organizationId": "00000000-0000-4000-8000-000000000001",
+            "companyId": "10000000-0000-4000-8000-000000000001"
+          },
+          "publicationId": "20000000-0000-4000-8000-000000000067",
+          "profileId": "30000000-0000-4000-8000-000000000001",
+          "revision": "7",
+          "activities": [
+            "RESTAURANT"
+          ]
+        },
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000067\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000067\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]}",
+        "domain_content_utf8_bytes": 304,
+        "authentication": "UNBOUND: requires actual original-owner Ed25519 signature/key identity/endorsement; no synthetic accepting signature source"
+      }
+    },
+    {
+      "id": "SET-04",
+      "activities": [
+        "SUPERMARKET"
+      ],
+      "expected_enabled_activity_count": 1,
+      "publication": {
+        "definition": {
+          "company": {
+            "organizationId": "00000000-0000-4000-8000-000000000001",
+            "companyId": "10000000-0000-4000-8000-000000000001"
+          },
+          "publicationId": "20000000-0000-4000-8000-000000000068",
+          "profileId": "30000000-0000-4000-8000-000000000001",
+          "revision": "7",
+          "activities": [
+            "SUPERMARKET"
+          ]
+        },
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000068\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"SUPERMARKET\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000068\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"SUPERMARKET\"]}",
+        "domain_content_utf8_bytes": 305,
+        "authentication": "UNBOUND: requires actual original-owner Ed25519 signature/key identity/endorsement; no synthetic accepting signature source"
+      }
+    },
+    {
+      "id": "SET-05",
+      "activities": [
+        "CAFE",
+        "CLOTHING"
+      ],
+      "expected_enabled_activity_count": 2,
+      "publication": {
+        "definition": {
+          "company": {
+            "organizationId": "00000000-0000-4000-8000-000000000001",
+            "companyId": "10000000-0000-4000-8000-000000000001"
+          },
+          "publicationId": "20000000-0000-4000-8000-000000000069",
+          "profileId": "30000000-0000-4000-8000-000000000001",
+          "revision": "7",
+          "activities": [
+            "CAFE",
+            "CLOTHING"
+          ]
+        },
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000069\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"CLOTHING\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000069\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"CLOTHING\"]}",
+        "domain_content_utf8_bytes": 309,
+        "authentication": "UNBOUND: requires actual original-owner Ed25519 signature/key identity/endorsement; no synthetic accepting signature source"
+      }
+    },
+    {
+      "id": "SET-06",
+      "activities": [
+        "CAFE",
+        "RESTAURANT"
+      ],
+      "expected_enabled_activity_count": 2,
+      "publication": {
+        "definition": {
+          "company": {
+            "organizationId": "00000000-0000-4000-8000-000000000001",
+            "companyId": "10000000-0000-4000-8000-000000000001"
+          },
+          "publicationId": "20000000-0000-4000-8000-00000000006a",
+          "profileId": "30000000-0000-4000-8000-000000000001",
+          "revision": "7",
+          "activities": [
+            "CAFE",
+            "RESTAURANT"
+          ]
+        },
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-00000000006a\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"RESTAURANT\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-00000000006a\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"RESTAURANT\"]}",
+        "domain_content_utf8_bytes": 311,
+        "authentication": "UNBOUND: requires actual original-owner Ed25519 signature/key identity/endorsement; no synthetic accepting signature source"
+      }
+    },
+    {
+      "id": "SET-07",
+      "activities": [
+        "CAFE",
+        "SUPERMARKET"
+      ],
+      "expected_enabled_activity_count": 2,
+      "publication": {
+        "definition": {
+          "company": {
+            "organizationId": "00000000-0000-4000-8000-000000000001",
+            "companyId": "10000000-0000-4000-8000-000000000001"
+          },
+          "publicationId": "20000000-0000-4000-8000-00000000006b",
+          "profileId": "30000000-0000-4000-8000-000000000001",
+          "revision": "7",
+          "activities": [
+            "CAFE",
+            "SUPERMARKET"
+          ]
+        },
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-00000000006b\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"SUPERMARKET\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-00000000006b\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"SUPERMARKET\"]}",
+        "domain_content_utf8_bytes": 312,
+        "authentication": "UNBOUND: requires actual original-owner Ed25519 signature/key identity/endorsement; no synthetic accepting signature source"
+      }
+    },
+    {
+      "id": "SET-08",
+      "activities": [
+        "CLOTHING",
+        "RESTAURANT"
+      ],
+      "expected_enabled_activity_count": 2,
+      "publication": {
+        "definition": {
+          "company": {
+            "organizationId": "00000000-0000-4000-8000-000000000001",
+            "companyId": "10000000-0000-4000-8000-000000000001"
+          },
+          "publicationId": "20000000-0000-4000-8000-00000000006c",
+          "profileId": "30000000-0000-4000-8000-000000000001",
+          "revision": "7",
+          "activities": [
+            "CLOTHING",
+            "RESTAURANT"
+          ]
+        },
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-00000000006c\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CLOTHING\",\"RESTAURANT\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-00000000006c\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CLOTHING\",\"RESTAURANT\"]}",
+        "domain_content_utf8_bytes": 315,
+        "authentication": "UNBOUND: requires actual original-owner Ed25519 signature/key identity/endorsement; no synthetic accepting signature source"
+      }
+    },
+    {
+      "id": "SET-09",
+      "activities": [
+        "CLOTHING",
+        "SUPERMARKET"
+      ],
+      "expected_enabled_activity_count": 2,
+      "publication": {
+        "definition": {
+          "company": {
+            "organizationId": "00000000-0000-4000-8000-000000000001",
+            "companyId": "10000000-0000-4000-8000-000000000001"
+          },
+          "publicationId": "20000000-0000-4000-8000-00000000006d",
+          "profileId": "30000000-0000-4000-8000-000000000001",
+          "revision": "7",
+          "activities": [
+            "CLOTHING",
+            "SUPERMARKET"
+          ]
+        },
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-00000000006d\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CLOTHING\",\"SUPERMARKET\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-00000000006d\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CLOTHING\",\"SUPERMARKET\"]}",
+        "domain_content_utf8_bytes": 316,
+        "authentication": "UNBOUND: requires actual original-owner Ed25519 signature/key identity/endorsement; no synthetic accepting signature source"
+      }
+    },
+    {
+      "id": "SET-10",
+      "activities": [
+        "RESTAURANT",
+        "SUPERMARKET"
+      ],
+      "expected_enabled_activity_count": 2,
+      "publication": {
+        "definition": {
+          "company": {
+            "organizationId": "00000000-0000-4000-8000-000000000001",
+            "companyId": "10000000-0000-4000-8000-000000000001"
+          },
+          "publicationId": "20000000-0000-4000-8000-00000000006e",
+          "profileId": "30000000-0000-4000-8000-000000000001",
+          "revision": "7",
+          "activities": [
+            "RESTAURANT",
+            "SUPERMARKET"
+          ]
+        },
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-00000000006e\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\",\"SUPERMARKET\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-00000000006e\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\",\"SUPERMARKET\"]}",
+        "domain_content_utf8_bytes": 318,
+        "authentication": "UNBOUND: requires actual original-owner Ed25519 signature/key identity/endorsement; no synthetic accepting signature source"
+      }
+    },
+    {
+      "id": "SET-11",
+      "activities": [
+        "CAFE",
+        "CLOTHING",
+        "RESTAURANT"
+      ],
+      "expected_enabled_activity_count": 3,
+      "publication": {
+        "definition": {
+          "company": {
+            "organizationId": "00000000-0000-4000-8000-000000000001",
+            "companyId": "10000000-0000-4000-8000-000000000001"
+          },
+          "publicationId": "20000000-0000-4000-8000-00000000006f",
+          "profileId": "30000000-0000-4000-8000-000000000001",
+          "revision": "7",
+          "activities": [
+            "CAFE",
+            "CLOTHING",
+            "RESTAURANT"
+          ]
+        },
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-00000000006f\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"CLOTHING\",\"RESTAURANT\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-00000000006f\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"CLOTHING\",\"RESTAURANT\"]}",
+        "domain_content_utf8_bytes": 322,
+        "authentication": "UNBOUND: requires actual original-owner Ed25519 signature/key identity/endorsement; no synthetic accepting signature source"
+      }
+    },
+    {
+      "id": "SET-12",
+      "activities": [
+        "CAFE",
+        "CLOTHING",
+        "SUPERMARKET"
+      ],
+      "expected_enabled_activity_count": 3,
+      "publication": {
+        "definition": {
+          "company": {
+            "organizationId": "00000000-0000-4000-8000-000000000001",
+            "companyId": "10000000-0000-4000-8000-000000000001"
+          },
+          "publicationId": "20000000-0000-4000-8000-000000000070",
+          "profileId": "30000000-0000-4000-8000-000000000001",
+          "revision": "7",
+          "activities": [
+            "CAFE",
+            "CLOTHING",
+            "SUPERMARKET"
+          ]
+        },
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000070\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"CLOTHING\",\"SUPERMARKET\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000070\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"CLOTHING\",\"SUPERMARKET\"]}",
+        "domain_content_utf8_bytes": 323,
+        "authentication": "UNBOUND: requires actual original-owner Ed25519 signature/key identity/endorsement; no synthetic accepting signature source"
+      }
+    },
+    {
+      "id": "SET-13",
+      "activities": [
+        "CAFE",
+        "RESTAURANT",
+        "SUPERMARKET"
+      ],
+      "expected_enabled_activity_count": 3,
+      "publication": {
+        "definition": {
+          "company": {
+            "organizationId": "00000000-0000-4000-8000-000000000001",
+            "companyId": "10000000-0000-4000-8000-000000000001"
+          },
+          "publicationId": "20000000-0000-4000-8000-000000000071",
+          "profileId": "30000000-0000-4000-8000-000000000001",
+          "revision": "7",
+          "activities": [
+            "CAFE",
+            "RESTAURANT",
+            "SUPERMARKET"
+          ]
+        },
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000071\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"RESTAURANT\",\"SUPERMARKET\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000071\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"RESTAURANT\",\"SUPERMARKET\"]}",
+        "domain_content_utf8_bytes": 325,
+        "authentication": "UNBOUND: requires actual original-owner Ed25519 signature/key identity/endorsement; no synthetic accepting signature source"
+      }
+    },
+    {
+      "id": "SET-14",
+      "activities": [
+        "CLOTHING",
+        "RESTAURANT",
+        "SUPERMARKET"
+      ],
+      "expected_enabled_activity_count": 3,
+      "publication": {
+        "definition": {
+          "company": {
+            "organizationId": "00000000-0000-4000-8000-000000000001",
+            "companyId": "10000000-0000-4000-8000-000000000001"
+          },
+          "publicationId": "20000000-0000-4000-8000-000000000072",
+          "profileId": "30000000-0000-4000-8000-000000000001",
+          "revision": "7",
+          "activities": [
+            "CLOTHING",
+            "RESTAURANT",
+            "SUPERMARKET"
+          ]
+        },
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000072\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CLOTHING\",\"RESTAURANT\",\"SUPERMARKET\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000072\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CLOTHING\",\"RESTAURANT\",\"SUPERMARKET\"]}",
+        "domain_content_utf8_bytes": 329,
+        "authentication": "UNBOUND: requires actual original-owner Ed25519 signature/key identity/endorsement; no synthetic accepting signature source"
+      }
+    },
+    {
+      "id": "SET-15",
+      "activities": [
+        "CAFE",
+        "CLOTHING",
+        "RESTAURANT",
+        "SUPERMARKET"
+      ],
+      "expected_enabled_activity_count": 4,
+      "publication": {
+        "definition": {
+          "company": {
+            "organizationId": "00000000-0000-4000-8000-000000000001",
+            "companyId": "10000000-0000-4000-8000-000000000001"
+          },
+          "publicationId": "20000000-0000-4000-8000-000000000073",
+          "profileId": "30000000-0000-4000-8000-000000000001",
+          "revision": "7",
+          "activities": [
+            "CAFE",
+            "CLOTHING",
+            "RESTAURANT",
+            "SUPERMARKET"
+          ]
+        },
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000073\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"CLOTHING\",\"RESTAURANT\",\"SUPERMARKET\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000073\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"CLOTHING\",\"RESTAURANT\",\"SUPERMARKET\"]}",
+        "domain_content_utf8_bytes": 336,
+        "authentication": "UNBOUND: requires actual original-owner Ed25519 signature/key identity/endorsement; no synthetic accepting signature source"
+      }
+    }
+  ],
+  "authority": {
+    "acting_employee": "E1, existing enabled local B1 employee with explicit current activity activation permission",
+    "second_race_employee": "E4, independently existing enabled B1 employee with the same explicit activation permission",
+    "catalog_only_employee": "E2, current catalog lookup/activation grants but no activity activation permission",
+    "food_employee": "E3, separate existing current Draft/Add/Send permissions; not a grant inferred from activity activation",
+    "company_head": "H1, authentic original company owner/head for publication only; company-head login is not a local employee session",
+    "local_session": "S1, live/current B1 employee session for E1",
+    "admitted_device": "D1, currently admitted and active for B1",
+    "unadmitted_device": "D2",
+    "retired_device": "D3",
+    "current_activated_policy_revision": "11",
+    "revoked_policy_revision": "12",
+    "activation_permission_identifier": "BRANCH_ACTIVITY_ACTIVATE / ADMINISTER",
+    "current_read_authorization": "local.branch.activity.read-current version 1 under current explicit BRANCH_ACTIVITY_ACTIVATE / ADMINISTER and branch/query admission",
+    "existing_master_assignment": "M1, active before every case",
+    "original_recovery_admission": "Existing protected original-operation recovery route before fresh source preparation; no new endpoint name invented",
+    "borrowed_action_approval": "Never supplies activity activation authority; direct employee actor retained"
+  },
+  "initial_baseline": {
+    "current_applied_activity_record": "ABSENT",
+    "successful_activation_original_count": 0,
+    "order_count": 0,
+    "collection_count": 0,
+    "reservation_count": 0,
+    "stock_issue_count": 0,
+    "kitchen_task_count": 0,
+    "payment_count": 0,
+    "paid_minor": "0",
+    "cash_posting_count": 0,
+    "bread_on_hand": "10",
+    "meat_on_hand_g": "1500",
+    "new_employee_grant_count": 0,
+    "new_master_appointment_count": 0,
+    "kitchen_execution_support": "UNAVAILABLE",
+    "channel_configuration": "unchanged original frozen fixture snapshot",
+    "master_assignment": "M1",
+    "master_available": true,
+    "recorded_command_outcome_count": 0,
+    "reserved_submitted_operation_identity_count": 0
+  },
+  "expected_primary_commit": {
+    "current_applied_activity_record_count": 1,
+    "successful_activation_original_count": 1,
+    "branch": "B1",
+    "organization": "O1",
+    "company": "C1",
+    "original_publication": "P1",
+    "profile": "F1",
+    "company_revision": "7",
+    "activities": [
+      "CAFE",
+      "RESTAURANT"
+    ],
+    "local_applied_revision": "1",
+    "original_operation": "OP1",
+    "employee_actor": "E1",
+    "activated_permission_policy_revision": "11",
+    "recording_time": "T1: controlled authoritative recording time; native clock binding independently frozen",
+    "unit_clock_T1": "2026-10-30T12:00:00Z",
+    "exact_signed_publication_bytes": "UNBOUND immutable genuine publication fixture",
+    "exact_native_original_proof": "UNBOUND actual supported native original/history proof",
+    "local_storage_revision": "1",
+    "success_code": "branch.activity.initial_activated"
+  },
+  "atomic_observable_pairs": [
+    {
+      "current_applied_records": 0,
+      "successful_activation_originals": 0
+    },
+    {
+      "current_applied_records": 1,
+      "successful_activation_originals": 1
+    }
+  ],
+  "activation_business_deltas": {
+    "orders": 0,
+    "collections": 0,
+    "reservations": 0,
+    "stock_issues": 0,
+    "kitchen_tasks": 0,
+    "payments": 0,
+    "paid_minor": "0",
+    "cash_postings": 0,
+    "bread_on_hand": "0",
+    "meat_on_hand_g": "0",
+    "new_employee_grants": 0,
+    "new_master_appointments": 0,
+    "channel_configuration_changes": 0,
+    "kitchen_support_changes": 0
+  },
+  "reject_variants": [
+    "Invalid signature despite canonical 128-lowercase-hex syntax",
+    "Missing genuine native root/key endorsement or unsupported native original/history composition",
+    "Wrong organization/company/branch or changed publication/profile/content",
+    "Unknown/duplicate activity, missing required field, malformed UUID/revision, noncanonical order/whitespace/BOM",
+    "Malformed raw UTF-8 or oversize company publication/envelope",
+    "Catalog-only grant, company-head login, caller-supplied employee/grants/capability manifest",
+    "Disabled employee; revoked/expired/missing session; unadmitted/retired/wrong-branch device",
+    "Fresh initial command against already-active nonempty profile",
+    "Fresh initial command against already-active empty profile",
+    "Different semantic payload under OP1 after the original command",
+    "Later signed P2 requested as replacement, reduction/disable or channel change"
+  ],
+  "concurrency": {
+    "permitted_winners": [
+      {
+        "operation": "OP1",
+        "actor": "E1",
+        "publication": "P1",
+        "profile": "F1",
+        "company_revision": "7",
+        "activities": [
+          "CAFE",
+          "RESTAURANT"
+        ]
+      },
+      {
+        "operation": "OP2",
+        "actor": "E4",
+        "publication": "P2",
+        "profile": "F1",
+        "company_revision": "8",
+        "activities": [
+          "CLOTHING"
+        ]
+      }
+    ],
+    "accepted_initial_count": 1,
+    "successful_activation_original_count": 1,
+    "loser": "branch.activity.initial_already_activated with authentic candidate and fully proved prior winner; any durable refusal requires actual complete native proof",
+    "forbidden": "Merged activities, two successful active profiles/originals, mixed winner fields or false Master retirement",
+    "initial_local_applied_revision": "1",
+    "initial_local_storage_revision": "1"
+  },
+  "revocation_serializations": [
+    {
+      "order": "Policy revision 12 revokes permission before activation commit",
+      "applied_records": 0,
+      "successful_activation_originals": 0,
+      "fresh_activation": "REFUSE"
+    },
+    {
+      "order": "Activation under policy 11 commits before policy revision 12",
+      "applied_records": 1,
+      "successful_activation_originals": 1,
+      "recorded_policy_revision": "11",
+      "fresh_activation_after_revocation": "REFUSE"
+    }
+  ],
+  "later_publication_expected": {
+    "applied_publication_after_retaining_P2": "P1",
+    "applied_company_revision": "7",
+    "applied_activities": [
+      "CAFE",
+      "RESTAURANT"
+    ],
+    "current_applied_record_count": 1,
+    "successful_activation_original_count": 1,
+    "local_applied_revision": "1",
+    "channels": "unchanged original snapshot",
+    "existing_check_policy": "UNRESOLVED; no drain/disable outcome asserted",
+    "local_storage_revision": "1"
+  },
+  "workflow_boundary": {
+    "pre_activation_draft_expected_orders": 0,
+    "after_activation_only_orders": 0,
+    "after_separately_authorized_blocked_draft_orders": 1,
+    "after_Add_second_burger_orders": 1,
+    "unpaid_burger_quantity": "2",
+    "bread_on_hand_after_Draft_Add_denied_Send": "10",
+    "meat_on_hand_g_after_Draft_Add_denied_Send": "1500",
+    "stock_issue_count": 0,
+    "kitchen_task_count": 0,
+    "paid_minor": "0",
+    "source_join_and_order_lineage_prerequisite": "UNBOUND separate real-production current/literal-original activity source and blocked-unpaid lineage integration",
+    "whole_workflow_status": "NOT_RUN and separate from initial-activation acceptance"
+  },
+  "binding_requirements": [
+    "Actual original native owner/root endorsement and Ed25519 verification with independently frozen exact genuine same-/other-company signed bytes",
+    "Actual original native Master/persistence/history/already-active-refusal/restart composition on B1 and B2; no caller root, accepting verifier, fake history record or ad hoc decoder",
+    "Actual production adapters for the publicly bound version-1 command/current-read and BRANCH_ACTIVITY_ACTIVATE / ADMINISTER resource admission",
+    "Trusted native recording-time/clock bindings T1 and T2 before execution; unit times are fixed fixture values only",
+    "Production runtime/driver, consistent protected current/history snapshot and observation of the declared authorization/source/acquisition order",
+    "Original-result disclosure after revocation remains undecided; preserve originals without granting fresh access"
+  ],
+  "native_fixture_rule": "Fixed UUIDs are independent public-behavior fixture values. Native qualification may generate identities; freeze an immutable alias mapping and independently derived exact expected bytes before execution. Never override native root/key/history ownership merely to match test UUIDs. Valid other-company/organization test publications require their own genuine native authority.",
+  "refinement_source": "qa/pos/contracts/initial-branch-activity-activation.md, Additive local integration identities; refinement of unfrozen design-v1",
+  "contract_identities": {
+    "initial_command": {
+      "name": "local.branch.activity.activate-initial",
+      "version": 1
+    },
+    "current_read": {
+      "name": "local.branch.activity.read-current",
+      "version": 1
+    },
+    "explicit_permission": "BRANCH_ACTIVITY_ACTIVATE",
+    "permission_action": "ADMINISTER",
+    "admission_binding": "branch/query or original-operation",
+    "approval_policy": "Direct employee only; no borrowed action approval",
+    "initial_local_applied_revision": "1",
+    "initial_local_storage_revision": "1",
+    "success_code": "branch.activity.initial_activated",
+    "only_ordinary_durable_refusal_code": "branch.activity.initial_already_activated",
+    "source_deferral_code": "CURRENT_SOURCE_UNAVAILABLE"
+  },
+  "expected_company_revision_zero": {
+    "branch": "B1",
+    "original_publication": "P_ZERO",
+    "profile": "F1",
+    "company_revision": "0",
+    "local_applied_revision": "1",
+    "local_storage_revision": "1",
+    "activities": [
+      "CAFE",
+      "RESTAURANT"
+    ],
+    "current_applied_activity_record_count": 1,
+    "successful_activation_original_count": 1,
+    "success_code": "branch.activity.initial_activated"
+  },
+  "negative_result_classes": {
+    "malformed_syntax": "Malformed input; no new syntax error spelling is supplied",
+    "current_authorization_or_resource_failure": "Existing current authorization/admission denial is not masked by unavailable source. Denial/deferral does not authorize fresh activation, physical/streamed acquisition or protected source-result delivery. Bounded input/prerequisite/source inspection needed to determine resource admission is not separately prohibited here.",
+    "missing_trustworthy_candidate_or_source": "CURRENT_SOURCE_UNAVAILABLE, nonrecording after current employee authorization and recovery-resource admission",
+    "authentic_candidate_and_fully_proved_already_active": "branch.activity.initial_already_activated, sole ordinary durable refusal with complete supported native evidence",
+    "previously_recorded_changed_body": "Existing protected original conflict before fresh source preparation; original remains unchanged",
+    "actual_corruption_cancellation_uncertain_native_cleanup": "Existing failure behavior; never reclassified merely as source deferral"
+  },
+  "direct_authority_fixtures": {
+    "allowed_direct_actor": "E1 with current BRANCH_ACTIVITY_ACTIVATE / ADMINISTER, S1 and admitted D1; recorded employee actor remains E1",
+    "catalog_or_approval_only_actor": "E2 without this explicit permission remains denied even with a genuine borrowed action approval",
+    "no_initial_options": "No accepted initial replacement or expected-successor option"
+  },
+  "source_deferral_fixtures": [
+    {
+      "id": "DEFER-U",
+      "start": "U",
+      "operation": "OP1",
+      "body": "Original P1 request",
+      "current_authorization": "Valid E1/S1/D1, policy 11 and correct branch/original resource admission",
+      "source": "Genuinely missing trustworthy native candidate/source; not a fake accepting provider or malformed syntax",
+      "expected_code": "CURRENT_SOURCE_UNAVAILABLE",
+      "current_applied_records": 0,
+      "successful_activation_originals": 0,
+      "durable_outcomes_for_submitted_identity": 0,
+      "reserved_operation_identities": 0,
+      "business_evaluation_started": false,
+      "physical_or_streamed_acquisition_started": false,
+      "client_recovery_identity": "OP1 and original semantic body retained",
+      "permanent_absent_or_conflict_certificate": false
+    },
+    {
+      "id": "DEFER-A",
+      "start": "A",
+      "operation": "OP3",
+      "body": "Fresh P2 initial request",
+      "current_authorization": "Valid current direct admission",
+      "source": "Missing trustworthy P2 source; P1 original/current evidence remains genuine and readable",
+      "expected_code": "CURRENT_SOURCE_UNAVAILABLE",
+      "current_applied_records": 1,
+      "successful_activation_originals": 1,
+      "durable_outcomes_for_submitted_identity": 0,
+      "reserved_operation_identities_for_OP3": 0,
+      "must_not_return": "branch.activity.initial_already_activated without trustworthy candidate and proved prior",
+      "prior_state_changed": false,
+      "Master_falsely_retired": false
+    },
+    {
+      "id": "DEFER-AUTH",
+      "start": "U",
+      "operation": "OP1",
+      "current_authorization": "Missing/revoked explicit permission, session, admitted device or recovery-resource scope",
+      "source": "Unavailable",
+      "expected": "Existing current authorization/admission denial; unavailable source cannot substitute deferral for denied admission. No physical/streamed acquisition, activation effect or protected-result delivery is authorized.",
+      "source_deferral_must_not_mask_denial": true,
+      "durable_outcomes_for_submitted_identity": 0,
+      "reserved_operation_identities": 0,
+      "inspection_boundary": "Bounded input or internal prerequisite/source inspection needed to determine resource admission is not physical/streamed acquisition and is not separately prohibited by this contract; inspection alone is neither authority nor accepting source proof.",
+      "physical_or_streamed_acquisition_started": false,
+      "fresh_activation_effects": 0,
+      "activation_denial_authorizes_protected_source_result_delivery": false,
+      "delivery_boundary": "This is the attempted activation's denial, not a new source-disclosure policy. Any independently admitted protected current/original route remains unchanged; broader revoked-original-result disclosure is unresolved."
+    },
+    {
+      "id": "DEFER-RETRY",
+      "start": "U after DEFER-U",
+      "action": "Restart, restore genuine candidate availability and retry OP1 with its original body under current direct authority",
+      "expected_code": "branch.activity.initial_activated",
+      "current_applied_records": 1,
+      "successful_activation_originals": 1,
+      "local_applied_revision": "1",
+      "local_storage_revision": "1",
+      "sticky_deferral_or_conflict_certificate": false
+    },
+    {
+      "id": "RECOVER-FIRST",
+      "start": "A with fresh source preparation unavailable",
+      "action": "Permitted protected recovery of original OP1; changed recorded OP1 body separately",
+      "original_expected_code": "branch.activity.initial_activated",
+      "changed_body_expected": "Existing protected original conflict",
+      "fresh_source_preparation_started": false,
+      "current_applied_records": 1,
+      "successful_activation_originals": 1
+    }
+  ],
+  "cross_branch_independence": {
+    "source_publication": "Same exact genuine P1 signed bytes and original company endorsement",
+    "B1": {
+      "Master": "M1",
+      "actor": "E1",
+      "operation": "OP1",
+      "policy_revision": "11",
+      "local_applied_revision": "1",
+      "local_storage_revision": "1",
+      "original_publication": "P1",
+      "company_revision": "7",
+      "recording_time": "T1",
+      "current_applied_records": 1,
+      "successful_activation_originals": 1
+    },
+    "B2_before_explicit_activation": {
+      "Master": "M2",
+      "current_applied_records": 0,
+      "successful_activation_originals": 0
+    },
+    "B2": {
+      "Master": "M2",
+      "actor": "E_B2",
+      "session": "S_B2",
+      "device": "D_B2",
+      "operation": "OP_B2",
+      "policy_revision": "21",
+      "explicit_permission": "BRANCH_ACTIVITY_ACTIVATE / ADMINISTER",
+      "local_applied_revision": "1",
+      "local_storage_revision": "1",
+      "original_publication": "P1",
+      "company_revision": "7",
+      "recording_time": "T2",
+      "unit_clock_T2": "2026-10-30T12:00:01Z",
+      "current_applied_records": 1,
+      "successful_activation_originals": 1
+    },
+    "total_current_applied_records": 2,
+    "total_successful_activation_originals": 2,
+    "publication_consumed_company_wide": false,
+    "B1_changed_by_B2_activation": false,
+    "branch_employee_authority_inherited": false,
+    "business_effects_per_branch": "Zero; each branch retains its own frozen business baseline",
+    "native_binding": "UNBOUND: actual original native Master/history on both pre-existing branch assignments; no cloned device identity/key or borrowed approval"
+  },
+  "prefreeze_refinement_history": {
+    "previous_design_version": "initial-branch-activity-activation-design-v1",
+    "previous_case_count": 16,
+    "previous_status": "Unfrozen, NOT_RUN",
+    "preserved": "All previous IDs, 16 canonical set fixtures, original publication literals, baseline business quantities and atomic/current-original expectations remain unchanged.",
+    "previous_unbound_values": {
+      "local_applied_revision": "R_INITIAL: UNBOUND public first-local-revision rule",
+      "activation_permission": "UNBOUND explicit activity activation permission identity",
+      "command_and_current_read": "UNBOUND public operation/API identifiers",
+      "ordinary_refusal_vocabulary": "UNBOUND native lifecycle outcomes; any claimed durable refusal required complete native proof"
+    },
+    "additive_binding": "Public local integration identities bind initial revision1, permission/operation/outcome names, direct authority and nonrecording source deferral; IAA-017/018 are additive cases.",
+    "native_and_clock_status": "Still UNBOUND; no executed or frozen result is replaced.",
+    "source_order_clarification": "The contract orders nonrecording deferral after current authorization/resource admission and before business evaluation or physical/streamed acquisition. It does not impose a blanket ban on bounded input/prerequisite inspection used to determine admission, and that inspection alone authorizes no accepting source proof or protected public result."
+  }
+}

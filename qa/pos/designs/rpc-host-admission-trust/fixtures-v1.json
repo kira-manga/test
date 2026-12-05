@@ -1,0 +1,283 @@
+{
+  "version": 1,
+  "status": "FROZEN_V1_NOT_EXECUTED",
+  "synthetic_only": true,
+  "scope": "Master-authoritative HostClients projection; no SelectedHosts or Master SDK pin fixture",
+  "identity_values": {
+    "O": "synthetic organization handle, captured through qualification provisioning",
+    "C": "synthetic company handle, distinct from O",
+    "BR": "synthetic branch handle, distinct from O and C",
+    "M": "actual original operational Master identity and its protected owner",
+    "ROOT": "original protected branch/root context",
+    "INSTALL": "original installation context",
+    "APP": "exact actual official Kit AppId captured for this workflow",
+    "A": "first independently and genuinely V2-original-admitted device",
+    "B": "second independently and genuinely V2-original-admitted device",
+    "SDK_A": "actual SDK transport fingerprint retained in A's complete original association",
+    "SDK_B": "actual SDK transport fingerprint retained in B's complete original association",
+    "NATIVE_A": "A's distinct genuine native P-256 identity descriptor",
+    "NATIVE_B": "B's distinct genuine native P-256 identity descriptor",
+    "HEAD": "fresh explicit named-head authority for each complete original admission action",
+    "ACCOUNT_1": "first existing synthetic branch-local account",
+    "ACCOUNT_2": "second existing synthetic branch-local account"
+  },
+  "public_data_only": {
+    "id": "F-DATA",
+    "canonical_syntax_example": {
+      "app_binding": "p2a1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sdk_fingerprint": "p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "peer_id": "p2id2-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "qr": "p2pkit:v2:p2a1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "qualification": "Syntactic strings only; no authentic Kit, producer, association, admission or authorization is asserted.",
+    "production_grants": 0
+  },
+  "controlled_support_only": {
+    "id": "F-SUPPORT",
+    "qualification": "Controlled public-state seams establish selection/set-comparison behavior only.",
+    "census": [
+      {
+        "device": "A",
+        "original_admitted": true,
+        "active": true,
+        "complete_original_association": true,
+        "current_original_history": true,
+        "app": "APP",
+        "pin": "SDK_A"
+      },
+      {
+        "device": "B",
+        "original_admitted": true,
+        "active": true,
+        "complete_original_association": true,
+        "current_original_history": true,
+        "app": "APP",
+        "pin": "SDK_B"
+      },
+      {
+        "device": "R",
+        "original_admitted": true,
+        "active": false,
+        "complete_original_association": true,
+        "current_original_history": true,
+        "app": "APP",
+        "pin": "SDK_R"
+      },
+      {
+        "device": "U",
+        "original_admitted": false,
+        "active": false,
+        "complete_original_association": false,
+        "current_original_history": false,
+        "app": "APP",
+        "pin": "SDK_U"
+      },
+      {
+        "device": "L",
+        "original_admitted": true,
+        "active": true,
+        "complete_original_association": false,
+        "current_original_history": true,
+        "app": "APP",
+        "pin": "SDK_L"
+      },
+      {
+        "device": "X",
+        "original_admitted": true,
+        "active": true,
+        "complete_original_association": true,
+        "current_original_history": true,
+        "app": "OTHER_APP",
+        "pin": "SDK_X"
+      }
+    ],
+    "expected_for_APP": [
+      "SDK_A",
+      "SDK_B"
+    ],
+    "expected_count": 2,
+    "exact_assertion": [
+      "SDK_B",
+      "SDK_A"
+    ],
+    "unacceptable_proposals": [
+      {
+        "name": "add unknown",
+        "pins": [
+          "SDK_A",
+          "SDK_B",
+          "SDK_U"
+        ]
+      },
+      {
+        "name": "readmit retired",
+        "pins": [
+          "SDK_A",
+          "SDK_B",
+          "SDK_R"
+        ]
+      },
+      {
+        "name": "remove A",
+        "pins": [
+          "SDK_B"
+        ]
+      },
+      {
+        "name": "remove all",
+        "pins": []
+      },
+      {
+        "name": "native key substitution",
+        "pins": [
+          "NATIVE_A",
+          "SDK_B"
+        ]
+      },
+      {
+        "name": "other namespace",
+        "pins": [
+          "SDK_X"
+        ]
+      }
+    ]
+  },
+  "genuine_production_base": {
+    "id": "F-GENUINE",
+    "status": "REQUIRED_PREREQUISITES_NOT_PRODUCED_BY_THIS_SPECIFICATION",
+    "requirements": [
+      "Fresh isolated synthetic branch, actual original operational Master, qualified protected native owner and actual selected production SQLite driver.",
+      "A and B each complete the separately authorized original one-new-device revision-zero V2 workflow; do not grant trust by SQL insertion, copied certificate or controlled DATA.",
+      "Each complete native/SDK association is covered by its own full original named-head approval and checked against the actual corresponding official Kit.",
+      "Retain original branch/root/installation/Master/target/key/AppId/PeerId/fingerprint/QR/action/request/acquisition/preparation facts and chronological admission/event/throttle history.",
+      "Confirm original native/driver settlement and durable admission, then independently establish current active admission and current original Master authority.",
+      "Capture SDK_A and SDK_B from genuine originals. Keep native and SDK signing/transport identities distinct; require distinct genuine SDK members.",
+      "Record the selected matching official core/LAN/RPC artifact versions and actual platform profile; interface-source pin alone does not qualify artifacts."
+    ],
+    "expected_projection": [
+      "SDK_A",
+      "SDK_B"
+    ],
+    "expected_count": 2,
+    "expected_after_genuine_revocation_A": [
+      "SDK_B"
+    ],
+    "prohibited_shortcuts": [
+      "In-memory or cloud preference trust store",
+      "Copied protected database/public row as ownership proof",
+      "Caller-supplied permission or head title",
+      "Unsigned/public DATA as consumption permit",
+      "Syntactic p2f text as native/SDK proof",
+      "New SDK identity silently replacing a retained original",
+      "SelectedHosts/Master SDK pin invented for this fixture"
+    ]
+  },
+  "genuine_negative_variants": {
+    "id": "F-NEGATIVE",
+    "rule": "Start each case independently. Produce genuine lifecycle states or use an explicitly qualified, isolated failure-injection boundary. Preserve originals and prior evidence. If unavailable, record BLOCKED; never fabricate a successful admission or final witness.",
+    "candidate_variants": [
+      "retired/revoked original admission",
+      "held candidate with no confirmed completed original",
+      "unknown original consumption or native/driver final settlement",
+      "missing native final witness",
+      "missing protected admission/event/throttle history",
+      "partial/conflicting chronological history",
+      "duplicate/colliding original target/key/request/SDK-association evidence",
+      "legacy V1 original without complete SDK association",
+      "otherwise genuine association for another AppId",
+      "public copied certificate, copied pin or friendly discovery identity without qualified original producer"
+    ],
+    "unrelated_draft_variants": [
+      "actual producer proves never-dispatched unused/no-child",
+      "actual producer proves settled rollback or other known no-effect",
+      "candidate outcome unknown while original Master and complete current membership census remain qualified",
+      "actual original owner/census uncertain: whole projection unavailable"
+    ],
+    "original_mismatch_fields": [
+      "organization/company/branch",
+      "original Master authority",
+      "original root/installation",
+      "target device/native key",
+      "SDK AppId",
+      "SDK PeerId/fingerprint/QR or actual Kit correspondence",
+      "pairing action/request",
+      "acquisition/preparation identities",
+      "complete requested admission/census",
+      "full named-head approval and authority at the original admission boundary; original expiry preserved without renewal",
+      "native final witness and complete protected admission/event/throttle history"
+    ]
+  },
+  "state_observation": {
+    "id": "F-OBSERVE",
+    "method": "Read durable protected state through independent permitted views and a fresh production SQLite connection; compare original native retained context/outcome through its genuine public authority boundary.",
+    "zero_effect_dimensions": [
+      "admissions and current admission revisions/status",
+      "native/SDK association originals and consumption/settlement history",
+      "DEVICE_ADMITTED and other business/admission audit events",
+      "branch accounts and credential verifiers",
+      "effective policies, delegation and authentication throttle rows",
+      "employee/service sessions and permissions",
+      "stock, financial/cash/return/order records",
+      "durable operation outcomes, journal/business outbox intents and unresolved original evidence"
+    ],
+    "expected_delta_for_load_or_replace": 0,
+    "diagnostic_rule": "Any separately required security diagnostic must remain safe and cannot count as admission, business success, authority, or a DEVICE_ADMITTED event. No new diagnostic policy is specified here."
+  },
+  "race_schedules": {
+    "revocation_A": [
+      {
+        "first": "equal-set assertion at current protected boundary",
+        "second": "genuine Master revocation of A",
+        "assertion": "ACCEPTED_NO_BUSINESS_EFFECTS",
+        "final_projection": [
+          "SDK_B"
+        ]
+      },
+      {
+        "first": "genuine Master revocation of A",
+        "second": "old equal-set proposal [SDK_A,SDK_B]",
+        "assertion": "REFUSED_NO_BUSINESS_EFFECTS",
+        "final_projection": [
+          "SDK_B"
+        ]
+      }
+    ],
+    "admission_X": {
+      "before_confirmed_durable_original_and_settlement": [
+        "SDK_A",
+        "SDK_B"
+      ],
+      "after_confirmed_durable_original_and_settlement": [
+        "SDK_A",
+        "SDK_B",
+        "SDK_X"
+      ],
+      "unknown_original_X_grants": 0
+    }
+  },
+  "platforms": {
+    "master_and_client_roles": [
+      "Windows",
+      "macOS",
+      "Android",
+      "iPhone",
+      "iPad"
+    ],
+    "android_contract_profiles": [
+      "API 24 baseline where a corresponding genuine adapter exists",
+      "API 31+ where a corresponding genuine adapter exists"
+    ],
+    "apple_and_desktop_minimums": "Record approved product/native-adapter minimum OS; not specified by the supplied HostClients contracts.",
+    "network_variants": [
+      "N1",
+      "N2",
+      "N3",
+      "N4",
+      "N5",
+      "N7 local current-authority change only"
+    ],
+    "central": "Deferred; no central service or fake central authority is part of this fixture.",
+    "execution_status": "NOT_RUN"
+  },
+  "frozen_on": "2026-11-03"
+}

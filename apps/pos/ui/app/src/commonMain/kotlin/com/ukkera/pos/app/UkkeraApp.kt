@@ -46,6 +46,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -53,6 +55,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -88,6 +91,7 @@ fun UkkeraApp(runtime: UkkeraRuntime, onExitRequest: () -> Unit = {}, onLocalSet
     val presentation by runtime.presentation.collectAsState()
     val token = runtime.navigator.token()
     var escapeDown by remember { mutableStateOf(false) }
+    var cashierSearchShortcut by remember { mutableStateOf<(() -> Unit)?>(null) }
     DisposableEffect(runtime) {
         runtime.attachHost()
         onDispose { runtime.detachHost() }
@@ -102,13 +106,19 @@ fun UkkeraApp(runtime: UkkeraRuntime, onExitRequest: () -> Unit = {}, onLocalSet
     ) {
         PosTheme {
             Surface(Modifier.fillMaxSize().safeDrawingPadding().onPreviewKeyEvent { event ->
-                if (event.key != Key.Escape) false
+                if (event.type == KeyEventType.KeyDown && event.key == Key.K && (event.isCtrlPressed || event.isMetaPressed)) {
+                    val focusSearch = cashierSearchShortcut
+                    if (navigation.confirmation == null && focusSearch != null) {
+                        focusSearch()
+                        true
+                    } else false
+                } else if (event.key != Key.Escape) false
                 else {
                     if (event.type == KeyEventType.KeyUp) escapeDown = false
                     if (event.type == KeyEventType.KeyDown && !escapeDown) {
                         escapeDown = true
                         val confirmation = navigation.confirmation
-                        if (confirmation != null) runtime.navigator.cancelLeave(confirmation.id)
+                        if (confirmation != null) runtime.cancelLeave(confirmation.id)
                         else runtime.navigate(NavigationAction.Back, token, onExitRequest)
                     }
                     true
@@ -133,18 +143,20 @@ fun UkkeraApp(runtime: UkkeraRuntime, onExitRequest: () -> Unit = {}, onLocalSet
                             Box(Modifier.weight(1f).fillMaxWidth()) {
                                 // Root reset discards all old protected animations/saveable owners, not an overlay.
                                 if (!runtime.closed) key(navigation.rootGeneration) {
-                                    NavigationHost(runtime, navigation, onExitRequest, onLocalSetupRequest, onEmployeePolicyRequest)
+                                    NavigationHost(runtime, navigation, onExitRequest, onLocalSetupRequest, onEmployeePolicyRequest) {
+                                        cashierSearchShortcut = it
+                                    }
                                 }
                             }
                         }
                     }
                     navigation.confirmation?.let { pending ->
                         AlertDialog(
-                            onDismissRequest = { runtime.navigator.cancelLeave(pending.id) },
+                            onDismissRequest = { runtime.cancelLeave(pending.id) },
                             title = { Text(copy(Copy.DISCARD_TITLE)) },
                             text = { Text(copy(Copy.DISCARD_BODY)) },
                             confirmButton = { TextButton(onClick = { runtime.confirmLeave(pending.id, onExitRequest) }, modifier = Modifier.touchTarget()) { Text(copy(Copy.DISCARD_LEAVE)) } },
-                            dismissButton = { TextButton(onClick = { runtime.navigator.cancelLeave(pending.id) }, modifier = Modifier.touchTarget()) { Text(copy(Copy.KEEP_WORKING)) } },
+                            dismissButton = { TextButton(onClick = { runtime.cancelLeave(pending.id) }, modifier = Modifier.touchTarget()) { Text(copy(Copy.KEEP_WORKING)) } },
                         )
                     }
                 }
@@ -208,12 +220,13 @@ private fun Sidebar(runtime: UkkeraRuntime, state: NavigationState, presentation
         Text(copy(Copy.MENU), style = MaterialTheme.typography.labelSmall, color = Color(0xFFC5DBCF), modifier = Modifier.padding(vertical = 12.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             state.stacks.keys.forEach { area ->
-                val selected = state.selectedArea == area
+                val isSelected = state.selectedArea == area
                 Button(onClick = { runtime.navigate(NavigationAction.SelectArea(area), token) },
-                    modifier = Modifier.fillMaxWidth().touchTarget(), shape = RoundedCornerShape(11.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = if (selected) Color(0xFFE7F2D0) else Forest,
-                        contentColor = if (selected) Forest else Color(0xFFDFECE4))) {
-                    PosIcon(areaGlyph(area), tint = if (selected) Forest else Color(0xFFDFECE4))
+                    modifier = Modifier.fillMaxWidth().touchTarget().semantics { selected = isSelected },
+                    shape = RoundedCornerShape(11.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = if (isSelected) Color(0xFFE7F2D0) else Forest,
+                        contentColor = if (isSelected) Forest else Color(0xFFDFECE4))) {
+                    PosIcon(areaGlyph(area), tint = if (isSelected) Forest else Color(0xFFDFECE4))
                     Spacer(Modifier.width(12.dp))
                     Text(areaTitle(area), modifier = Modifier.weight(1f))
                 }
@@ -251,7 +264,8 @@ private fun CompactAreas(runtime: UkkeraRuntime, state: NavigationState, token: 
 
 @Composable
 private fun NavigationHost(runtime: UkkeraRuntime, state: NavigationState, exit: () -> Unit, onLocalSetupRequest: (() -> Unit)?,
-    onEmployeePolicyRequest: ((LocalSetupEmployeePolicyTarget) -> Unit)?) {
+    onEmployeePolicyRequest: ((LocalSetupEmployeePolicyTarget) -> Unit)?,
+    registerCashierSearch: ((() -> Unit)?) -> Unit) {
     val rootScope = runtime.rootScope
     val token = runtime.navigator.token()
     // All stacks remain decorated while only one is displayed: tab switches retain intended VMs.
@@ -275,7 +289,7 @@ private fun NavigationHost(runtime: UkkeraRuntime, state: NavigationState, exit:
                             val entryToken = runtime.navigator.token().copy(
                                 rootGeneration = entryNavigation.rootGeneration, revision = entryNavigation.revision,
                                 entryId = current.id, area = RouteRegistry.area(current.route))
-                            EntryAdapter(runtime, current.route, model, entryToken, exit, onLocalSetupRequest, onEmployeePolicyRequest)
+                            EntryAdapter(runtime, current.route, model, entryToken, exit, onLocalSetupRequest, onEmployeePolicyRequest, registerCashierSearch)
                         }
                     }
                 },
@@ -283,38 +297,40 @@ private fun NavigationHost(runtime: UkkeraRuntime, state: NavigationState, exit:
         }
     }
     val preview = BackCoordinator.allowsPredictivePreview(state)
-    // Public Scene.previousEntries eligibility removes protected history before a guarded gesture.
-    // Recreate only the display when eligibility changes, retaining the decorated entry owners.
-    key(preview) {
-        NavDisplay(entries = decorated.getValue(state.selectedArea), modifier = Modifier.fillMaxSize(),
-            sceneStrategies = if (preview) emptyList() else listOf(NoBackPreviewStrategy()),
-            onBack = { runtime.navigate(NavigationAction.Back, token, exit) })
-    }
+    // Keep one Scene type and one NavDisplay across preview-eligibility changes so the active
+    // SaveableStateProvider key is never mounted twice during a leave-confirmation transition,
+    // while still stripping Scene.previousEntries whenever predictive back preview is disallowed.
+    NavDisplay(entries = decorated.getValue(state.selectedArea), modifier = Modifier.fillMaxSize(),
+        sceneStrategies = listOf(DynamicBackPreviewStrategy(preview)),
+        onBack = { runtime.navigate(NavigationAction.Back, token, exit) })
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = !preview && state.attached,
         onBackCompleted = {
-            state.confirmation?.let { runtime.navigator.cancelLeave(it.id) }
+            state.confirmation?.let { runtime.cancelLeave(it.id) }
                 ?: runtime.navigate(NavigationAction.Back, token, exit)
         },
     )
 }
 
-private class NoBackPreviewStrategy : SceneStrategy<NavigationEntry> {
+private class DynamicBackPreviewStrategy(private val allowPreview: Boolean) : SceneStrategy<NavigationEntry> {
     override fun SceneStrategyScope<NavigationEntry>.calculateScene(entries: List<NavEntry<NavigationEntry>>): Scene<NavigationEntry> =
-        NoBackPreviewScene(entries.last())
+        PosNavScene(entries.last(), if (allowPreview) entries.dropLast(1) else emptyList())
 }
 
-private data class NoBackPreviewScene(val entry: NavEntry<NavigationEntry>) : Scene<NavigationEntry> {
+private data class PosNavScene(
+    val entry: NavEntry<NavigationEntry>,
+    override val previousEntries: List<NavEntry<NavigationEntry>>,
+) : Scene<NavigationEntry> {
     override val key: Any get() = entry.contentKey
     override val entries: List<NavEntry<NavigationEntry>> = listOf(entry)
-    override val previousEntries: List<NavEntry<NavigationEntry>> = emptyList()
     override val content: @Composable () -> Unit = { entry.Content() }
 }
 
 @Composable
 private fun EntryAdapter(runtime: UkkeraRuntime, route: AppRoute, model: EntryViewModel, token: NavigationToken, exit: () -> Unit, onLocalSetupRequest: (() -> Unit)?,
-    onEmployeePolicyRequest: ((LocalSetupEmployeePolicyTarget) -> Unit)?) {
+    onEmployeePolicyRequest: ((LocalSetupEmployeePolicyTarget) -> Unit)?,
+    registerCashierSearch: ((() -> Unit)?) -> Unit) {
     val entryState by model.state.collectAsState()
     val training = runtime.rootScope.session.training
     if (route == AppRoute.SessionAccess) {
@@ -336,7 +352,8 @@ private fun EntryAdapter(runtime: UkkeraRuntime, route: AppRoute, model: EntryVi
         AppRoute.CompanySignIn -> SignInScreen(runtime, token, company = true)
         AppRoute.SessionAccess -> Unit // Status is handled before any business-controller access.
         AppRoute.Cashier -> if (training != null) CashierScreen(training, entryState, model::change,
-            review = { runtime.navigate(NavigationAction.Push(AppRoute.QuotePreview), token) }) else LiveUnavailableScreen(AppArea.CASHIER)
+            review = { runtime.navigate(NavigationAction.Push(AppRoute.QuotePreview), token) },
+            registerSearchShortcut = registerCashierSearch) else LiveUnavailableScreen(AppArea.CASHIER)
         AppRoute.QuotePreview -> if (training != null) QuoteScreen(training,
             back = { runtime.navigate(NavigationAction.Back, token, exit) }) else LiveUnavailableScreen(AppArea.CASHIER)
         AppRoute.Orders -> if (training != null) OrdersScreen { id -> runtime.navigate(NavigationAction.Push(AppRoute.Order(id)), token) } else LiveUnavailableScreen(AppArea.ORDERS)

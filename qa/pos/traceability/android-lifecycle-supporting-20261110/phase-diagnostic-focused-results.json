@@ -1,0 +1,72 @@
+{
+  "based_on_revision": "4c045a362e5718a0b15bf0a1f48cfe4fe45e6d12",
+  "source_description": "Fixed phase diagnostics only; exact source hashes match the containing commit. No test oracle, authority, provider or deadline changed.",
+  "result": "PASS_EXISTING_FOCUSED_REGRESSION_AND_ANDROID_COMPILATION",
+  "counts": {
+    "tests": 18,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "suite": "LocalMasterLifecycleEventCodecTest[jvm]",
+      "timestamp": "2026-11-10T11:43:12.650Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "a0a1316caea257eb2b5b08948f63129cbfdf7e902c0105fb1627f4a39a5c3e04"
+    },
+    {
+      "suite": "RoomLocalMasterLifecycleDenialTest[jvm]",
+      "timestamp": "2026-11-10T11:43:12.842Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "6535b6050eb500edbaf829948f1aa738b700bf4c2a4d4ded7aaf1622e3021de3"
+    },
+    {
+      "suite": "RoomLocalMasterLifecycleServiceTest[jvm]",
+      "timestamp": "2026-11-10T11:43:13.588Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "39f503cf86906b59fdf3c05184b101dd54116d49f8fd99c44a30e572f5fc7b9a"
+    },
+    {
+      "suite": "RuntimeMasterLifecycleEvidenceV2Test[jvm]",
+      "timestamp": "2026-11-10T11:43:14.189Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "450e4df054196e9ace82760cb94beaf8069224f5bbf56b6edda16cfcd883bcca"
+    }
+  ],
+  "commands": [
+    ":core:database:jvmTest --tests com.ukkera.pos.database.independent.androidlifecycleresumev1.*",
+    ":apps:android:compileLocalTestingKotlin"
+  ],
+  "source_files": [
+    {
+      "file": "apps/pos/core/database/src/androidMain/kotlin/com/ukkera/pos/database/AndroidSelfOwnedMasterService.kt",
+      "sha256": "d0538d1912d19e19abce702e7f4c2dcff8b1b585c37f7265309ef0b821712c94"
+    },
+    {
+      "file": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+      "sha256": "07743ead90590d54d032860ea30581c609f57349024ba3dca584bad4bf0a8dc0"
+    },
+    {
+      "file": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/OriginalMasterLifecycleAuthentication.kt",
+      "sha256": "b1aabad957588ed57a55422da081108ef4ae141b43936c342f0d3cf057979c8c"
+    },
+    {
+      "file": "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidOwnedInstallationWork.kt",
+      "sha256": "23aa5a8b1940d724b953bdd411027200b83132813a2984a074442def16683742"
+    }
+  ],
+  "limits": "Existing controlled JVM lifecycle tests and Android compilation only. No native diagnostic result, code review or whole lifecycle qualification established."
+}

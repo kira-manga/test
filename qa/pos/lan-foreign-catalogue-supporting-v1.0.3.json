@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "mapping_version": "lan-foreign-catalogue-supporting-v1.0.3",
+  "supporting_extension": "lan-foreign-catalogue-supporting-v1.0.3",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "independent_design_inputs": {
+    "qa/pos/designs/lan-master-client-v1/cases.json": "8686cc95967eb67d3ebf612127046b9d124aeda25a209846c58f469100b70491",
+    "qa/pos/designs/lan-master-client-v1/fixtures.json": "929f9da823f06b1e6af1c546e10218800b13a20bde7efacb90ed55265cda396c",
+    "qa/pos/designs/lan-master-client-v1/freeze.json": "d33256cba3cd4739cd9f9d08100777dc5b110b98afd4a18775d671579234d1a5"
+  },
+  "support_only": true,
+  "frozen_case_links": [
+    "LAN-D04",
+    "LAN-D06",
+    "LAN-A07",
+    "LAN-R04"
+  ],
+  "original_contracts": [
+    "POS_DOMAIN_AND_CONTRACT_BLUEPRINT5.3",
+    "POS_PRODUCTION_ARCHITECTURE_PROPOSAL12/28",
+    "POS_ACCEPTANCE_SCENARIOS CASH06/PAY04/STK08"
+  ],
+  "watchdog_policy": {
+    "process_millis": 600000,
+    "executor_millis": 660000,
+    "barrier_millis": 600000
+  },
+  "ordinary_lan_call_budget_millis": 30000,
+  "expected_supporting_vectors": [
+    {
+      "id": "FRC01",
+      "expect": "Actual M/C1/C2 genuine admissions/private native roots. A counted cash100000 and supplier22800 UNKNOWN/import/UNKNOWN accounting+3exactretries; B ordinary foreign original denied."
+    },
+    {
+      "id": "FRC02",
+      "expect": "Actual scoped B on DIFFERENT device audits A UNKNOWN, then retains a fixed CASH_PAID22800 linked resolution in B OWN qualified preallocated native storage and ORIGINAL Master A native cell. No A private catalogue/key/actor owner opens or reenrollment on B; original A actor/device/cash custody unchanged. Master actual full native original and fresh B Resolve/ANY_OWNER/amount mandatory."
+    },
+    {
+      "id": "FRC03",
+      "expect": "Audited B Apply/recovery+3same-IDretries produces A cash77200/one payout. Exact originals and selected operation result/journal/audit/outbox each1. Wrong body/digest/foreign-unprivileged/current revocation cannot add effects or falsely claim rejection after commit."
+    },
+    {
+      "id": "FRC04",
+      "expect": "All3certain native closes; actual existing-only Master and B Client recovery preserves own SDK/native identity, sidecar literal and exact original results, whole native OPERATIONAL and cash77200/onepayout. No old bearer authority restored."
+    },
+    {
+      "id": "FRC-ERROR",
+      "expected": "Current actual B wrong-digest requests disclose no original and do not time out. Accept only IdentityConflict, explicit SDKUnauthorized, or Deferred(AUTHORIZATION_DENIED or STORAGE_UNCERTAIN) as no-data/unavailable, never knownabsence/safe financial rejection. Exact original lookup after EACH error matches actual protected client StoredKernelResult; same peer CURRENT and current logout/old UI denial pass."
+    }
+  ],
+  "limits": [
+    "New primitive native IO/controlled-source tests are NOT genuine C1/authority qualification.",
+    "Only actual fully wired TCP+native cold can qualify FRC scenario; no unit count substitutes.",
+    "Original fixtures/frozen cases/default mappings unchanged; no platform/device/full-case claim.",
+    "No full frozen case, platform, device or independent test qualification."
+  ],
+  "exact_scope": "Different native admitted Client B current SUPPLIER_CASH_RESOLVE ANY_OWNER, no OP recovery ANY_OWNER; ordinary private reads denied. Actual original Master A journal UNKNOWN remains source; B distinct native linked purpose, no A key/catalogue/Start imported.",
+  "live_observable": "Existing payment SAFE subscription on both actual UI processes, after both mount; original expected amount77200/payout22800/cardinality1 and all3 confirmed closes.",
+  "frozen_before_first_execution_at": 1794945307.854175,
+  "previous_mapping_sha256": "e288a59b38b9174862ffe228c45bdc2235ca21aa0d835a55b487e10efad76b13",
+  "preexecution_revision_reason": "Add FRC04 genuine existing-only native Master+Client A/B phase after all live04 assertions/three confirmed closes. No ordinary-case, production, amount, permission, original identity, SDK/native deadline or financial assertion changes. Native B factory must be non-null after its real full native catalogue/critical sidecar census; own exact resolution retention result remains SQL_RESOLUTION_PENDING, own exact application result FINANCIALLY_APPLIED. Do not reinterpret a literal original as a later projection.",
+  "cold_phase": "Actual same retained roots from live04, new existing-only process group; no enroll/reinstall/key changes; fresh current sign-in; A cash77200, B exact own resolution/application IDs+3sameIDreplays/nativeBfullcensus, foreign A raw denied, logout deniesoldUI, all3close, independent same native ledger unchanged.",
+  "preexecution_revision_reason_v1_0_2": "v1.0.1 cold06 reached actual Master OPERATIONAL, B native full catalogue reopen, exact original resolution/application recovery and3same-IDreplays. Overall FAILED: test Master closed Host immediately after clients.release, before final Current/logout. Keep every expectation; Master now awaits both actual Client native closed markers before Host close. New versioned exchange preserves failed06 immutable markers. No production change/auth retry/deadline extension.",
+  "preexecution_revision_reason_v1_0_3": "Focused355 no-data error verification using SAME already successful LIVE04/COLD07 native roots. Existing-only actualMasterOP+currentA/B, actualBnativecensus, exactownresolution/application recovery and3replays, no foreign A raw, logout denies old UI/all3close and cash77200/onepayout unchanged. Adds protected current B exact kernel result equality, two wrong-digest lookups withholding all original DATA via IdentityConflict/explicitUnauthorized or sole generic UNAVAILABLE mapped STORAGE_UNCERTAIN (remains unresolved, never absence/safe rejection), then positive exact result retrieval on SAME peer after each negative. No timeout/transport failure accepted. 09fullRPC243PASS butfresh businessfixture failed before these checks at separate initialpasswordUnavailable, no causeclaim. Preserve09 and08failure; no new finance/re-enroll/nativeowner/source format/permission/deadlinechanges."
+}

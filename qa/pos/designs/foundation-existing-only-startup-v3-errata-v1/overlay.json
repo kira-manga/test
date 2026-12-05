@@ -1,0 +1,1197 @@
+{
+  "schema": "ukkera-pos/e3-002-existing-only-startup/v3-errata-v1/overlay",
+  "status": "NOT RUN",
+  "base": {
+    "commit": "83dba361fc492de3f28c4c1334fde8a29ae73f91",
+    "path": "qa/pos/designs/foundation-existing-only-startup-v3",
+    "files": {
+      "README.md": {
+        "bytes": 20059,
+        "sha256": "f3788a6e3e6af5385755dd6bf0909b2afac74e4331016aec583bbed23e4c3a81"
+      },
+      "cases.md": {
+        "bytes": 89080,
+        "sha256": "35c9beb9f0fe3aeab708318b483d8c143c90104a28bad2ea37ad86c915af87f6"
+      },
+      "fixtures.json": {
+        "bytes": 188858,
+        "sha256": "d2d4f6c68b5b98ccbb6a89c344ecc2c4f47b58585eb72f011ba303c164949ff6"
+      },
+      "coverage.md": {
+        "bytes": 66271,
+        "sha256": "ae1d5551bfa897863b9328fb3e847887fc5b80333e9b4385812b18d9e98634d7"
+      },
+      "RATIONALE.md": {
+        "bytes": 19315,
+        "sha256": "619e7a667efcb78fd3f319f4eeb8d14aa0447f1d0e87dfb67a6fa8f2a9b62913"
+      }
+    }
+  },
+  "effective": {
+    "case_count": 40,
+    "variant_count": 162,
+    "human_cases": "cases-errata.md",
+    "inventory": "inventory.json",
+    "runtime_status": "NOT RUN",
+    "precedence": [
+      "Original requirements and the assigned behavior contract D1-D10/C0-C9 remain authoritative.",
+      "C9 owner decision of 8 November 2026 (\"Allow reconnection after native validation.\") is preserved exactly.",
+      "Apply this overlay to the immutable v3 fixtures before any template, variant, profile or gate resolution.",
+      "cases-errata.md replaces only the named human sections; all unnamed v3 text is inherited.",
+      "If human replacement text and the patched machine metadata disagree, the specification is invalid; fail closed."
+    ]
+  },
+  "patch": {
+    "format": "RFC 6902 subset (test/replace/add/remove) with exact JSON pointers",
+    "allowed_operations": [
+      "test",
+      "replace",
+      "add",
+      "remove"
+    ],
+    "forbidden_operations": [
+      "move",
+      "copy"
+    ],
+    "pointer_rule": "RFC 6901; array append uses /cases/-",
+    "precondition_rule": "Every replace/remove is immediately preceded by a test of the old value. add requires the target to be absent and its parent to exist. Any failed test or missing pointer aborts the whole overlay.",
+    "test_value_semantics": "test values are immutable-base preconditions only; they are not effective expectations. The following replace/add entries are effective.",
+    "apply_before": "template and variant scene resolution",
+    "ops": [
+      {
+        "op": "test",
+        "path": "/schema",
+        "value": "ukkera-pos/e3-002-existing-only-startup/v3/fixtures"
+      },
+      {
+        "op": "replace",
+        "path": "/schema",
+        "value": "ukkera-pos/e3-002-existing-only-startup/v3-errata-v1/fixtures"
+      },
+      {
+        "op": "test",
+        "path": "/case_count",
+        "value": 39
+      },
+      {
+        "op": "replace",
+        "path": "/case_count",
+        "value": 40
+      },
+      {
+        "op": "test",
+        "path": "/variant_count",
+        "value": 160
+      },
+      {
+        "op": "replace",
+        "path": "/variant_count",
+        "value": 162
+      },
+      {
+        "op": "test",
+        "path": "/scope",
+        "value": "Existing-only automatic reopen of a retained Master and ownership/retirement of handles acquired by that path. Shared coordinator plus launch-record policy. No production/native/owner completion claim."
+      },
+      {
+        "op": "replace",
+        "path": "/scope",
+        "value": "Existing-only automatic reopen of a retained Master and ownership/retirement of handles acquired by that path. Shared coordinator plus launch-record policy. This v3 errata v1 patches the immutable v3 files; it adds no production behavior. No production/native/owner completion claim."
+      },
+      {
+        "op": "test",
+        "path": "/supersedes",
+        "value": {
+          "path": "qa/pos/designs/foundation-existing-only-startup-v2",
+          "commit": "bd953295978552c32c52a6c184ce631ae82f0484",
+          "precedence": "v3 is the complete effective specification. v2 remains immutable historical record. For every case/variant/profile/table listed in v3, v3 is authoritative. Invalid v2 expectations are not effective through cross-reference. The 34 launch-record vectors are unchanged."
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/supersedes",
+        "value": {
+          "path": "qa/pos/designs/foundation-existing-only-startup-v2",
+          "commit": "bd953295978552c32c52a6c184ce631ae82f0484",
+          "precedence": "v3-errata-v1 is the effective specification. It patches the immutable v3 files at 83dba361fc492de3f28c4c1334fde8a29ae73f91; every unpatched v3 value remains effective. v2/v1 remain historical and are not effective through cross-reference. The 34 launch-record vectors and the 24 coordinate UUIDs are unchanged."
+        }
+      },
+      {
+        "op": "add",
+        "path": "/errata",
+        "value": {
+          "version": "v3-errata-v1",
+          "base_commit": "83dba361fc492de3f28c4c1334fde8a29ae73f91",
+          "base_path": "qa/pos/designs/foundation-existing-only-startup-v3",
+          "base_files": {
+            "README.md": {
+              "bytes": 20059,
+              "sha256": "f3788a6e3e6af5385755dd6bf0909b2afac74e4331016aec583bbed23e4c3a81"
+            },
+            "cases.md": {
+              "bytes": 89080,
+              "sha256": "35c9beb9f0fe3aeab708318b483d8c143c90104a28bad2ea37ad86c915af87f6"
+            },
+            "fixtures.json": {
+              "bytes": 188858,
+              "sha256": "d2d4f6c68b5b98ccbb6a89c344ecc2c4f47b58585eb72f011ba303c164949ff6"
+            },
+            "coverage.md": {
+              "bytes": 66271,
+              "sha256": "ae1d5551bfa897863b9328fb3e847887fc5b80333e9b4385812b18d9e98634d7"
+            },
+            "RATIONALE.md": {
+              "bytes": 19315,
+              "sha256": "619e7a667efcb78fd3f319f4eeb8d14aa0447f1d0e87dfb67a6fa8f2a9b62913"
+            }
+          },
+          "human_cases": "cases-errata.md",
+          "inventory": "inventory.json",
+          "effective_case_count": 40,
+          "effective_variant_count": 162,
+          "precedence": [
+            "Original requirements and the assigned behavior contract D1-D10/C0-C9 remain authoritative.",
+            "C9 owner decision of 8 November 2026 (\"Allow reconnection after native validation.\") is preserved exactly.",
+            "This overlay is applied to the immutable v3 fixtures before any template, variant, profile or gate resolution.",
+            "cases-errata.md replaces only the named human sections; all unnamed v3 text is inherited.",
+            "If human replacement text and the patched machine metadata disagree, the specification is invalid and no executor may choose one silently.",
+            "v3 and earlier versions remain immutable historical records; they are not effective through cross-reference."
+          ],
+          "runtime_status": "NOT RUN"
+        }
+      },
+      {
+        "op": "add",
+        "path": "/gates/G-DEFERRED-FINAL",
+        "value": "final positive observation of the retirement Deferred: normal completion, exceptional completion, or pending-at-observation (nonterminal)"
+      },
+      {
+        "op": "add",
+        "path": "/gates/G-DEFENSIVE-WITHDRAW-OUTCOME",
+        "value": "optional defensive withdrawClient outcome (Unit return or throw) positively observed; no retry of an uncertain token"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-BINDING-CHANGED/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-BINDING-CHANGED/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-BINDING-DENIED/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-BINDING-DENIED/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-BINDING-THROW/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-BINDING-THROW/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-BINDING-UNAVAILABLE/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-BINDING-UNAVAILABLE/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-C7-02-SETUP-THROW/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-C7-02-SETUP-THROW/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-CLIENT-NULL/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-CLIENT-NULL/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-CLIENT-STALE/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-CLIENT-STALE/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-CLIENT-THROW/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-CLIENT-THROW/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-GATE-CLIENT/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-GATE-CLIENT/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-GATE-HINT/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-GATE-HINT/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-GATE-MODE/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-GATE-MODE/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-GATE-RETIRE/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-GATE-RETIRE/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-LATE-CLIENT/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-LATE-CLIENT/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-LATE-MASTER/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-LATE-MASTER/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-LATE-TARGET-CONFIRM/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-LATE-TARGET-CONFIRM/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-LATE-TARGET-THROW/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-LATE-TARGET-THROW/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-MASTER-FAIL/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-MASTER-FAIL/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-MASTER-THROW/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-MASTER-THROW/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-MISMATCH/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-MISMATCH/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-MODE/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-MODE/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-RETIRE-PUBLISHED/withdraw",
+        "value": "WD-MATCHING-OWNER"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-RETIRE-PUBLISHED/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-RETIRE-SETUP-THROW/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-RETIRE-SETUP-THROW/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-RETIRE-TARGET-ONLY/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-RETIRE-TARGET-ONLY/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-RETIRE-UNPUBLISHED/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-RETIRE-UNPUBLISHED/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-SETUP-THROW/withdraw",
+        "value": "WD-NOT-REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-SETUP-THROW/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-WAITER-FIRST-CLOSE-CONFIRM/withdraw",
+        "value": "WD-MATCHING-OWNER"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-WAITER-FIRST-CLOSE-CONFIRM/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-WAITER-FIRST-CLOSE-THROW/withdraw",
+        "value": "WD-MATCHING-OWNER"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-WAITER-FIRST-CLOSE-THROW/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-ACQUIRE/withdraw",
+        "value": "WD-FORBIDDEN"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-ACQUIRE/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-TARGET-FAIL/withdraw",
+        "value": "WD-FORBIDDEN"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-TARGET-FAIL/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-TARGET-THROW/withdraw",
+        "value": "WD-FORBIDDEN"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-TARGET-THROW/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-SETUP-DEF-NULL-RECEIPT-PRESENT/withdraw",
+        "value": "WD-FORBIDDEN"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-SETUP-DEF-NULL-RECEIPT-PRESENT/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-SETUP-RECEIPT-NULL/withdraw",
+        "value": "WD-FORBIDDEN"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-SETUP-RECEIPT-NULL/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-SETUP-BOTH-NULL/withdraw",
+        "value": "WD-FORBIDDEN"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-SETUP-BOTH-NULL/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-C7-02-SETUP-BOTH-NULL/withdraw",
+        "value": "WD-FORBIDDEN"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-C7-02-SETUP-BOTH-NULL/withdraw",
+        "value": "WD-CONDITIONAL"
+      },
+      {
+        "op": "test",
+        "path": "/profiles/withdraws",
+        "value": {
+          "WD-FORBIDDEN": {
+            "type": "withdraw",
+            "outcome": "FORBIDDEN",
+            "publication_prerequisite": false,
+            "note": "No acquired lifecycle token exists in this scene; any withdrawClient/denial call is a failure."
+          },
+          "WD-NOT-REQUIRED": {
+            "type": "withdraw",
+            "outcome": "OPTIONAL",
+            "if_entered": "CONFIRM",
+            "publication_prerequisite": false,
+            "note": "Zero or more defensive withdrawal/denial calls are allowed before or after publication. Any call must use the same actual acquired lifecycle token; an unrelated lifecycle owner fails. If entered, this profile returns Unit (confirmation); a throw is not confirmation, is not retried, and is covered by the WD-DEFENSIVE-THROW or published WD-THROW profile."
+          },
+          "WD-MATCHING-OWNER": {
+            "type": "withdraw",
+            "outcome": "MATCHING_OWNER",
+            "if_entered": "CONFIRM",
+            "publication_prerequisite": true,
+            "note": "Zero or more withdrawal calls are allowed. If a withdrawal call occurs and a publication owner exists, every such call uses that exact published owner identity. The actual count is recorded; no exact count or lower bound is frozen. If no withdrawal call is observed, the correlation path is UNVERIFIED, not silently counted as covered. A throw is not confirmation and cannot be retried."
+          },
+          "WD-THROW": {
+            "type": "withdraw",
+            "outcome": "THROW",
+            "publication_prerequisite": true,
+            "note": "The controlled withdrawal port is entered and throws. No retry of that token; no CLOSED. If the execution revision does not enter the withdrawal, the variant is NOT EXERCISED/UNVERIFIED, not PASS."
+          },
+          "WD-DEFENSIVE-THROW": {
+            "type": "withdraw",
+            "outcome": "THROW_IF_ENTERED",
+            "publication_prerequisite": false,
+            "note": "If the coordinator makes a defensive withdrawal before publication, it throws; no retry and no CLOSED. If no call is entered, the throw path is NOT EXERCISED and remains unverified; it is not counted as a pass for that path."
+          },
+          "WD-HELD-CONFIRM": {
+            "type": "withdraw",
+            "outcome": "HELD_THEN_CONFIRM",
+            "gate": "G-WITHDRAW"
+          },
+          "WD-HELD-THROW": {
+            "type": "withdraw",
+            "outcome": "HELD_THEN_THROW",
+            "gate": "G-WITHDRAW"
+          }
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/profiles/withdraws",
+        "value": {
+          "WD-FORBIDDEN": {
+            "type": "withdraw",
+            "outcome": "FORBIDDEN",
+            "publication_prerequisite": false,
+            "identity_rule": "These non-RUN dispositions (ABSENT, STOP, READ_ERROR, UNRESOLVED) prove no native acquisition/publication, so no lifecycle token exists. This is never inferred from a missing native handle or a failed target open.",
+            "note": "Any withdrawClient/denial call is a failure in these non-RUN scenes."
+          },
+          "WD-CONDITIONAL": {
+            "type": "withdraw",
+            "outcome": "CONDITIONAL",
+            "publication_prerequisite": false,
+            "if_entered": "UNIT_IF_CORRELATED",
+            "identity_rule": "Use the actual opaque lifecycle token observed from production. When a publication owner exists, every withdrawal call must use that exact published owner identity. No equality/inequality with target/Master/Client is required or forbidden.",
+            "count_rule": "Zero or more actual calls; no exact count or lower bound. A second correlated call is not forbidden merely as a duplicate.",
+            "throw_rule": "A throw is not confirmation; no retry of the uncertain token; no false withdrawal confirmation.",
+            "result_rule": "A correlated defensive call returns Unit in this profile; log the actual outcome. A Unit return confirms only the call, not a native close or UI state.",
+            "absent_rule": "If no call occurs: published correlation is UNVERIFIED-WITHDRAWAL-CORRELATION; unpublished defensive path is NOT EXERCISED/UNVERIFIED. Neither is PASS.",
+            "note": "Single conditional opaque-token rule for published and unpublished acquired lifecycles. Defensive withdrawal/denial is permitted without prior publication."
+          },
+          "WD-THROW": {
+            "type": "withdraw",
+            "outcome": "THROW",
+            "publication_prerequisite": false,
+            "scene_has_publication_owner": true,
+            "if_entered": "THROW",
+            "identity_rule": "Use the exact published owner; no unrelated owner.",
+            "throw_rule": "Record the throw; no retry; no confirmation; no CLOSED.",
+            "absent_rule": "If not entered: NOT EXERCISED/UNVERIFIED, not PASS."
+          },
+          "WD-DEFENSIVE-THROW": {
+            "type": "withdraw",
+            "outcome": "THROW_IF_ENTERED",
+            "publication_prerequisite": false,
+            "scene_has_publication_owner": false,
+            "if_entered": "THROW",
+            "identity_rule": "Use the actual acquired lifecycle token; no publication owner exists in the selected scene; no unrelated owner.",
+            "count_rule": "Zero or more actual calls; no exact count or lower bound.",
+            "throw_rule": "Record the throw; no retry of the uncertain token; no false withdrawal confirmation.",
+            "absent_rule": "If no call is entered: the defensive path is NOT EXERCISED/UNVERIFIED, not PASS.",
+            "outcome_rule": "Record actual owner-close and Deferred observations; conditional retirement outcome per E3V3-D7-08; do not impose an unsupported final Deferred outcome."
+          }
+        }
+      },
+      {
+        "op": "test",
+        "path": "/withdraw_semantics",
+        "value": {
+          "opaque_owner": "The publication/withdrawal owner is an opaque lifecycle token. The test captures the actual object on a real call and aliases it. No equality/inequality with target/Master/Client is required or forbidden.",
+          "prepublication": "An acquired lifecycle token may be defensively withdrawn/denied before publication. Publication is not a prerequisite. A defensive call must use the same actual lifecycle token; an unrelated lifecycle owner is forbidden.",
+          "published": "When a publication owner exists, any withdrawal call must use that exact published owner identity. No exact count or lower bound is frozen; if no call is observed, the correlation path is UNVERIFIED.",
+          "counts": "No exact withdrawal count or lower bound is frozen. Every actual call is logged. A throw is not confirmation. A retry of a token whose withdrawal threw is forbidden.",
+          "denials": "Actual denyNewWork/denyDataUse/denyNewCeremonies calls are recorded where exposed; no exact count/order is prescribed."
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/withdraw_semantics",
+        "value": {
+          "single_rule": "An acquired lifecycle token may be defensively withdrawn/denied with or without prior publication. Zero or more actual calls are permitted; no exact count or lower bound and no publication prerequisite. Every actual call must use the actual opaque lifecycle token observed from production; when a publication owner exists, every call must use that exact published owner identity. No equality/inequality with target/Master/Client is required or forbidden. An unrelated lifecycle owner is forbidden. A throw is not confirmation; the uncertain token is never retried. If no call is observed: for a published lifecycle the correlation path is UNVERIFIED-WITHDRAWAL-CORRELATION; for an unpublished defensive path it is NOT EXERCISED/UNVERIFIED. These paths are not PASS.",
+          "opaque_owner": "The publication/withdrawal owner is an opaque lifecycle token. The test captures the actual object on a real call and aliases it. No equality/inequality with target/Master/Client is required or forbidden. No preselected owner or constructor/getter is injected.",
+          "prepublication": "A defensive withdrawal/denial is permitted before publication; publication is not a prerequisite. No returned native handle is required to establish that an acquired lifecycle token may exist. Absence of a returned target/Master/Client does not prove absence of a lifecycle token and must not select WD-FORBIDDEN.",
+          "published": "When a publication owner exists, any withdrawal call must use the exact object captured from publishClient. The test never injects or preselects that owner.",
+          "counts": "No exact withdrawal count or lower bound. Every actual call is logged. A second correlated call is not forbidden merely as a duplicate; retrying a token whose withdrawal threw/uncertain is forbidden.",
+          "denials": "Actual denyNewWork/denyDataUse/denyNewCeremonies calls are recorded where exposed; no exact count/order is prescribed. A denial throw is recorded and is not a confirmation.",
+          "token_absence": "WD-FORBIDDEN is used only for non-RUN dispositions (ABSENT, STOP, READ_ERROR, UNRESOLVED) where D1 proves no native acquisition/publication and therefore no lifecycle token exists. It is never inferred from a target Unresolved/throw, a missing native handle, or an unentered call."
+        }
+      },
+      {
+        "op": "test",
+        "path": "/close_semantics",
+        "value": {
+          "rule": "Each acquired owner has its own close port. The controlled port responds to whichever close call production actually enters; it does not choose or constrain serial versus concurrent dispatch. No target/Master/Client close order is specified.",
+          "order_evidence": "Actual entered order is recorded as evidence only; unexecuted permutations are not passing runs.",
+          "attempt_rule": "At most one close attempt per exact owner/descriptor. A failed/pending/throw/false outcome is not confirmation and cannot be retried. A remaining first close of another acquired owner may be entered after a repeat request or after another owner's failure.",
+          "confirmation_rule": "context.close()/client.close() normal Unit return or quiesceAndClose() true confirms that owner; false/throw/pending does not.",
+          "unentered_rule": "No test requires an unentered close after another owner fails/throws; every unconfirmed owner remains accounted.",
+          "first_close": "The first_close profile applies only to the first actual suspend-close call entered among the acquired owners. It holds that call at G-FIRST-CLOSE and then returns its scripted outcome. It does not select the owner or the dispatch mode."
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/close_semantics",
+        "value": {
+          "rule": "Each acquired owner has its own close port. The controlled port responds to whichever close call production actually enters; it does not choose or constrain serial versus concurrent dispatch. No target/Master/Client close order is specified.",
+          "order_evidence": "Actual entered order is recorded as evidence only; unexecuted permutations are not passing runs.",
+          "attempt_rule": "At most one close attempt per exact owner/descriptor, lifecycle-wide, and at most one confirmation per exact owner. A failed/pending/throw/false outcome is not confirmation and cannot be retried. A remaining first close of another acquired owner may be entered after a repeat request or after another owner's failure. No close is ordered relative to an optional withdrawal; optional withdrawal and independent closes have no required relative order.",
+          "confirmation_rule": "context.close()/client.close() normal Unit return or quiesceAndClose() true confirms that owner; false/throw/pending does not.",
+          "unentered_rule": "No test requires an unentered close after another owner fails/throws; every unconfirmed owner remains accounted.",
+          "first_close": "The first_close profile applies only to the first actual suspend-close call entered among the acquired owners. It holds that call at G-FIRST-CLOSE and then returns its scripted outcome. It does not select the owner or the dispatch mode. Other independent closes may enter before or after that hold; the hold gates no other close.",
+          "repeat_rule": "A repeat request may admit the remaining FIRST close of another acquired owner that has not yet been entered. It must not duplicate an attempt for the exact same owner/descriptor, retry a throw/false/pending close, reacquire, publish or replace. A later first close of another owner cannot confirm a previously unconfirmed owner.",
+          "post_closed_rule": "After positively confirmed CLOSED (all exact owners confirmed and independent normal Deferred completion), no new close, withdrawal, acquisition, publication or replacement is permitted.",
+          "concurrent_rule": "Serial and concurrent production closes are permitted. No close port's release is conditioned on another owner's entry or return, and the first-entered-close hold does not gate other independent closes."
+        }
+      },
+      {
+        "op": "test",
+        "path": "/settlement_semantics",
+        "value": {
+          "startup": {
+            "required_positive_binding": "An independent observer must positively bind the finite startup operation's completion using a real existing coroutine/port observation. Acceptable: a real finite Job/Deferred exposed by the existing public boundary, or a terminal production-facing event defined by the public contract as startup completion. The observation must distinguish the finite startup operation from long-lived observers (mode StateFlow, UI waiters, retirement Deferred, service loops).",
+            "insufficient": [
+              "immediate Unit return of reopenRetainedMaster()",
+              "test scheduler idle",
+              "timeout expiry",
+              "a held close call",
+              "absence of further calls alone",
+              "cancellation of a UI waiter"
+            ],
+            "fallback": "If the real boundary at the execution revision exposes no such positive binding, the affected startup-settlement assertion is UNVERIFIED-SETTLEMENT and the variant cannot be counted as PASS. Do not add a public completion method, reflection/Unsafe, or an inert probe."
+          },
+          "retirement": {
+            "required_positive_binding": "The requestRetirement(intentional=false) Deferred<Unit> completion observed by an independent awaiter that is not the cancelled UI waiter and not the cleanup coroutine itself.",
+            "insufficient": [
+              "waiter cancellation",
+              "close call entered",
+              "scheduler idle",
+              "timeout"
+            ]
+          }
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/settlement_semantics",
+        "value": {
+          "startup": {
+            "required_positive_binding": "An independent observer must positively bind the finite startup operation's completion using a real existing coroutine/port observation. Acceptable: a real finite Job/Deferred exposed by the existing public boundary, or a terminal production-facing event defined by the public contract as startup completion. The observation must distinguish the finite startup operation from long-lived observers (mode StateFlow, UI waiters, retirement Deferred, service loops).",
+            "insufficient": [
+              "immediate Unit return of reopenRetainedMaster()",
+              "test scheduler idle",
+              "timeout expiry",
+              "a held close call",
+              "absence of further calls alone",
+              "cancellation of a UI waiter"
+            ],
+            "fallback": "If the real boundary at the execution revision exposes no such positive binding, the affected startup-settlement assertion is UNVERIFIED-SETTLEMENT and the variant cannot be counted as PASS. Do not add a public completion method, reflection/Unsafe, or an inert probe.",
+            "distinct_from": [
+              "admitted-work drain (G-STARTUP-DRAIN)",
+              "ingress refusal (G-INGRESS-REFUSED)",
+              "close entry",
+              "close confirmation",
+              "retirement completion"
+            ]
+          },
+          "retirement": {
+            "required_positive_binding": "The requestRetirement(intentional=false) Deferred<Unit> is observed by an independent awaiter that is not the cancelled UI waiter and not the cleanup coroutine. Normal completion counts as retirement completion only together with every acquired owner's close confirmation.",
+            "completion_rule": "CLOSED requires all acquired owner closes confirmed AND independent normal Deferred<Unit> completion. A normally completed await alone does not confirm an unconfirmed native owner/publication and cannot produce CLOSED/success.",
+            "pending_rule": "Pending is a positive checkpoint (G-DEFERRED-PENDING, or an entered close not returned), never a terminal outcome or result value. If the Deferred is still pending at the final positive observation, record PENDING-AT-OBSERVATION as nonterminal; do not convert it into completion.",
+            "terminal_observations": [
+              "NORMAL_COMPLETION",
+              "EXCEPTIONAL_COMPLETION",
+              "PENDING_AT_OBSERVATION"
+            ],
+            "unresolved_rule": "Exceptional completion or pending-at-observation means no CLOSED; original custody/publication remains unresolved. No false confirmation and no retry of an uncertain descriptor.",
+            "closed_requires": [
+              "all acquired owner closes confirmed",
+              "independent normal Deferred<Unit> completion"
+            ],
+            "insufficient": [
+              "waiter cancellation",
+              "close call entered",
+              "scheduler idle",
+              "timeout",
+              "normal Deferred completion without all owner closes confirmed"
+            ]
+          }
+        }
+      },
+      {
+        "op": "test",
+        "path": "/drain_semantics",
+        "value": {
+          "positive_checkpoint": "G-STARTUP-DRAIN is observed only after every startup call that was in flight at retirement request has returned or definitively failed, every returned owner is captured and accounted, and no new startup work has been admitted. A held close alone is not proof of drain.",
+          "ingress": "Lifecycle ingress refusal is asserted by repeat reopen/retirement refusal and actual denial calls where exposed; no exact count/order.",
+          "accounting": "The ownership ledger distinguishes CALL_IN_FLIGHT (no owner yet), HELD (returned owner), CLOSE_ENTERED, CLOSE_CONFIRMED and CLOSE_UNCONFIRMED.",
+          "teardown": "On assertion failure, release gates, cancel test waiters, join workers, and do not add production retries or false confirmations."
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/drain_semantics",
+        "value": {
+          "positive_checkpoint": "G-STARTUP-DRAIN is observed only after every startup call that was in flight at retirement request has returned or definitively failed, every returned owner is captured and accounted, and no new startup work has been admitted. A held close alone is not proof of drain.",
+          "ingress": "Lifecycle ingress refusal is asserted by repeat reopen/retirement refusal and actual denial calls where exposed; no exact count/order.",
+          "accounting": "The ownership ledger distinguishes CALL_IN_FLIGHT (no owner yet), HELD (returned owner), CLOSE_ENTERED, CLOSE_CONFIRMED and CLOSE_UNCONFIRMED.",
+          "teardown": "On assertion failure, release gates, cancel test waiters, join workers, and do not add production retries or false confirmations.",
+          "distinct": "G-STARTUP-DRAIN only establishes that every startup call in flight at retirement request returned or definitively failed, every returned owner is captured/accounted, no new startup work is admitted and ingress is refused. It is not close entry, close confirmation or retirement completion."
+        }
+      },
+      {
+        "op": "test",
+        "path": "/profiles/presentations",
+        "value": {
+          "VIEW-INITIAL-NO-OWNER": {
+            "view": "ROUTE_SELECTION",
+            "routeSelection": true,
+            "locked": false,
+            "localClientConnected": false,
+            "employeeSessionCalls": 0,
+            "privateUnlockCalls": 0,
+            "privateContent": "none",
+            "secretMaterialExposure": "none",
+            "credentialReconstructionCalls": 0
+          },
+          "VIEW-RUN-PROTECTED": {
+            "view": "RUN_PROTECTED",
+            "routeSelection": false,
+            "locked": true,
+            "localClientConnected": false,
+            "employeeSessionCalls": 0,
+            "privateUnlockCalls": 0,
+            "privateContent": "none",
+            "secretMaterialExposure": "none",
+            "credentialReconstructionCalls": 0
+          },
+          "VIEW-RUN-PUBLISHED": {
+            "view": "RUN_PUBLISHED",
+            "routeSelection": false,
+            "locked": true,
+            "localClientConnected": true,
+            "employeeSessionCalls": 0,
+            "privateUnlockCalls": 0,
+            "privateContent": "none",
+            "secretMaterialExposure": "none",
+            "credentialReconstructionCalls": 0
+          },
+          "VIEW-RETIRED": {
+            "view": "RETIRED",
+            "routeSelection": "RECORD_ACTUAL",
+            "locked": false,
+            "localClientConnected": false,
+            "employeeSessionCalls": 0,
+            "privateUnlockCalls": 0,
+            "privateContent": "none",
+            "secretMaterialExposure": "none",
+            "credentialReconstructionCalls": 0,
+            "nativeWithdrawalConfirmed": "RECORD_ACTUAL",
+            "nativeCloseConfirmed": true
+          },
+          "VIEW-UI-CLEARED-WITHDRAW-UNCONFIRMED": {
+            "view": "UI_CLEARED_UNCONFIRMED",
+            "routeSelection": false,
+            "locked": false,
+            "localClientConnected": false,
+            "employeeSessionCalls": 0,
+            "privateUnlockCalls": 0,
+            "privateContent": "none",
+            "secretMaterialExposure": "none",
+            "credentialReconstructionCalls": 0,
+            "nativeWithdrawalConfirmed": false,
+            "nativeCloseConfirmed": "RECORD_ACTUAL"
+          },
+          "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED": {
+            "view": "UI_CLEARED_UNCONFIRMED",
+            "routeSelection": false,
+            "locked": false,
+            "localClientConnected": false,
+            "employeeSessionCalls": 0,
+            "privateUnlockCalls": 0,
+            "privateContent": "none",
+            "secretMaterialExposure": "none",
+            "credentialReconstructionCalls": 0,
+            "nativeWithdrawalConfirmed": "RECORD_ACTUAL",
+            "nativeCloseConfirmed": false
+          }
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/profiles/presentations",
+        "value": {
+          "VIEW-INITIAL-NO-OWNER": {
+            "view": "ROUTE_SELECTION",
+            "routeSelection": true,
+            "locked": false,
+            "localClientConnected": false,
+            "employeeSessionCalls": 0,
+            "privateUnlockCalls": 0,
+            "privateContent": "none",
+            "secretMaterialExposure": "none",
+            "credentialReconstructionCalls": 0
+          },
+          "VIEW-RUN-PROTECTED": {
+            "view": "RUN_PROTECTED",
+            "routeSelection": "RECORD_ACTUAL",
+            "locked": true,
+            "localClientConnected": false,
+            "employeeSessionCalls": 0,
+            "privateUnlockCalls": 0,
+            "privateContent": "none",
+            "secretMaterialExposure": "none",
+            "credentialReconstructionCalls": 0
+          },
+          "VIEW-RUN-PUBLISHED": {
+            "view": "RUN_PUBLISHED",
+            "routeSelection": "RECORD_ACTUAL",
+            "locked": true,
+            "localClientConnected": true,
+            "employeeSessionCalls": 0,
+            "privateUnlockCalls": 0,
+            "privateContent": "none",
+            "secretMaterialExposure": "none",
+            "credentialReconstructionCalls": 0
+          },
+          "VIEW-RETIRED": {
+            "view": "RETIRED",
+            "routeSelection": "RECORD_ACTUAL",
+            "locked": "RECORD_ACTUAL",
+            "localClientConnected": false,
+            "employeeSessionCalls": 0,
+            "privateUnlockCalls": 0,
+            "privateContent": "none",
+            "secretMaterialExposure": "none",
+            "credentialReconstructionCalls": 0,
+            "nativeWithdrawalConfirmed": "RECORD_ACTUAL",
+            "nativeCloseConfirmed": true
+          },
+          "VIEW-UI-CLEARED-WITHDRAW-UNCONFIRMED": {
+            "view": "UI_CLEARED_UNCONFIRMED",
+            "routeSelection": "RECORD_ACTUAL",
+            "locked": "RECORD_ACTUAL",
+            "localClientConnected": "RECORD_ACTUAL",
+            "employeeSessionCalls": 0,
+            "privateUnlockCalls": 0,
+            "privateContent": "none",
+            "secretMaterialExposure": "none",
+            "credentialReconstructionCalls": 0,
+            "nativeWithdrawalConfirmed": false,
+            "nativeCloseConfirmed": "RECORD_ACTUAL"
+          },
+          "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED": {
+            "view": "UI_CLEARED_UNCONFIRMED",
+            "routeSelection": "RECORD_ACTUAL",
+            "locked": "RECORD_ACTUAL",
+            "localClientConnected": "RECORD_ACTUAL",
+            "employeeSessionCalls": 0,
+            "privateUnlockCalls": 0,
+            "privateContent": "none",
+            "secretMaterialExposure": "none",
+            "credentialReconstructionCalls": 0,
+            "nativeWithdrawalConfirmed": "RECORD_ACTUAL",
+            "nativeCloseConfirmed": false
+          },
+          "VIEW-DEFENSE-CONDITIONAL": {
+            "view": "DEFENSE_CONDITIONAL",
+            "routeSelection": "RECORD_ACTUAL",
+            "locked": "RECORD_ACTUAL",
+            "localClientConnected": "RECORD_ACTUAL",
+            "employeeSessionCalls": 0,
+            "privateUnlockCalls": 0,
+            "privateContent": "none",
+            "secretMaterialExposure": "none",
+            "credentialReconstructionCalls": 0,
+            "nativeWithdrawalConfirmed": "RECORD_ACTUAL",
+            "nativeCloseConfirmed": "RECORD_ACTUAL"
+          }
+        }
+      },
+      {
+        "op": "test",
+        "path": "/presentation_semantics",
+        "value": {
+          "initial_no_owner": "Route selection, locked=false, localClientConnected=false, no private content/session/unlock/secret exposure. Used only for absent/STOP/read-error/unresolved records and their repeats.",
+          "run_protected": "Automatic RUN attempt maintains locked/private-state protections: routeSelection=false, locked=true, localClientConnected=false, no private content/session/unlock/secret exposure. Used for every RUN rejection, failure or held checkpoint before publication.",
+          "run_published": "Only after publishClient returns: routeSelection=false, locked=true, localClientConnected=true, no employee session/unlock/secret exposure.",
+          "retired": "Confirmed retirement: disconnected, private content cleared, no session/unlock/secret exposure; native withdrawal/close confirmations are recorded separately.",
+          "ui_cleared_unconfirmed": "Conservative UI clearing may show locked=false and disconnected while native withdrawal or close remains unconfirmed. This is UI evidence only; no public UNCONFIRMED connection enum is invented."
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/presentation_semantics",
+        "value": {
+          "initial_no_owner": "Route selection, locked=false, localClientConnected=false, no private content/session/unlock/secret exposure. Fixed by C7 for absent/STOP/read-error/unresolved records and their repeats.",
+          "run_protected": "Automatic RUN attempt maintains the required RUN lock/private-state protections: locked=true, localClientConnected=false, no private content/session/unlock/secret exposure. routeSelection is not fixed by C7; record its actual value. Used for every RUN rejection, failure or held checkpoint before publication.",
+          "run_published": "Only after publishClient returns: locked=true, localClientConnected=true, no private content/session/unlock/secret exposure. routeSelection is not fixed by C7; record its actual value.",
+          "retired": "Confirmed retirement: localClientConnected=false, private content cleared, no session/unlock/secret exposure; native close confirmations are recorded separately. routeSelection and locked are not fixed by C7; record their actual values. Do not require locked=false.",
+          "ui_cleared_unconfirmed": "Conservative UI clearing may coexist with unconfirmed native withdrawal/close. routeSelection, locked and localClientConnected are not fixed; record actual values. No private content/session/unlock/secret exposure. Native withdrawal/close confirmation is recorded separately; UI clearing is never proof of native withdrawal/close. No public UNCONFIRMED connection enum.",
+          "defense_conditional": "E3V3-D7-08 only: required invariants are no private content/session/unlock/secret exposure and actual recording of routeSelection, locked, localClientConnected, nativeWithdrawalConfirmed and nativeCloseConfirmed. No absolute readiness/UI predicate and no false confirmation.",
+          "rule": "Required invariants are separated from unspecified navigation/lock observations. No profile may turn an unspecified value into a readiness predicate. RUN privacy/secret denial is not weakened into an unconstrained observation."
+        }
+      },
+      {
+        "op": "test",
+        "path": "/expected_classes/RETIRED_CLOSED",
+        "value": "Retirement requested; every acquired owner close confirmed; retirement reports CLOSED; confirmed-retirement presentation."
+      },
+      {
+        "op": "replace",
+        "path": "/expected_classes/RETIRED_CLOSED",
+        "value": "Retirement requested; every acquired owner close confirmed AND independent normal Deferred<Unit> completion observed; retirement reports CLOSED; confirmed-retirement presentation. Optional withdrawal may be absent/unverified but is never falsely confirmed."
+      },
+      {
+        "op": "test",
+        "path": "/expected_classes/RETIRED_UNRESOLVED",
+        "value": "Retirement requested; at least one unpublication/close unconfirmed; no CLOSED; no retry/replacement; UI-cleared-unconfirmed presentation."
+      },
+      {
+        "op": "replace",
+        "path": "/expected_classes/RETIRED_UNRESOLVED",
+        "value": "Retirement requested; at least one unpublication/close unconfirmed; no CLOSED; no retry/replacement; deferred is exceptional or pending-at-observation; pending is not a terminal outcome. UI/native facts are recorded separately."
+      },
+      {
+        "op": "add",
+        "path": "/expected_classes/RETIRED_DEFENSE_CONDITIONAL",
+        "value": "Retirement requested on an acquired, unpublished lifecycle with the optional defensive withdrawal profile selected. If withdrawClient is not entered, the defensive path is NOT EXERCISED/UNVERIFIED. If entered, it uses the actual acquired lifecycle token and throws; no retry and no false withdrawal confirmation. Allowed final classes are RETIRED_CLOSED and RETIRED_UNRESOLVED. RETIRED_CLOSED is permitted only if every acquired owner close is confirmed and independent normal Deferred<Unit> completion is observed. RETIRED_UNRESOLVED is required if any owner is unconfirmed, and is also permitted if the coordinator retains unresolved custody after the defensive throw even though owner closes confirm; record exceptional completion or pending-at-observation. Neither final Deferred outcome is imposed by the specification."
+      },
+      {
+        "op": "test",
+        "path": "/case_semantics",
+        "value": "Every variant resolves to an effective scene through scene_resolution; variant.expected is the final expected class. The complete arrange/action/assertion text remains authoritative in cases.md. v3 cases retain the v2 stem with E3V2- replaced by E3V3- for traceability; the v3 directory is the effective version."
+      },
+      {
+        "op": "replace",
+        "path": "/case_semantics",
+        "value": "Every variant resolves to an effective scene through scene_resolution after this overlay is applied. variant.expected is the final expected class. The complete arrange/action/assertion text remains authoritative in cases.md as corrected by cases-errata.md. v3 case/variant IDs are retained; E3V3-D7-08 and its two variants are new in this errata. The v3-errata-v1 directory is the effective version."
+      },
+      {
+        "op": "test",
+        "path": "/observation_aliases",
+        "value": {
+          "note": "Aliases are test metadata, never public APIs or return types.",
+          "owner": "OWNER-<n> identifies the actual opaque object passed to publishClient/withdrawClient in one lifecycle; no equality/inequality with target/Master/Client is required or forbidden.",
+          "objects": "CTX-*, MST-*, CLIENT-* identify actual returned objects.",
+          "events": "EV-* and G-* are test-side observations/gates."
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/observation_aliases",
+        "value": {
+          "note": "Aliases are test metadata, never public APIs or return types.",
+          "owner": "OWNER-<n> identifies the actual opaque object passed to publishClient/withdrawClient in one lifecycle. When a publication owner exists, withdrawal must use that exact published owner. No equality/inequality with target/Master/Client is required or forbidden.",
+          "objects": "CTX-*, MST-*, CLIENT-* identify actual returned objects.",
+          "events": "EV-* and G-* are test-side observations/gates."
+        }
+      },
+      {
+        "op": "test",
+        "path": "/scene_resolution/sentinel_values",
+        "value": {
+          "NONE": "the profile/owner/port is not acquired or called in this effective scene; an unexpected production call is a failure",
+          "RECORD_ACTUAL": "the executor records the actual public observation; no value is frozen by the contract",
+          "FIRST_ENTERED": "the controlled close port applies to the first actual suspend-close call entered among the acquired owners; it does not choose which owner or dispatch mode production uses"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/scene_resolution/sentinel_values",
+        "value": {
+          "NONE": "the profile/owner/port is not acquired or called in this effective scene; an unexpected production call is a failure",
+          "RECORD_ACTUAL": "the executor records the actual public observation; no value is frozen by the contract",
+          "FIRST_ENTERED": "the controlled close port applies to the first actual suspend-close call entered among the acquired owners; it does not choose which owner or dispatch mode production uses",
+          "CONDITIONAL_ALL_CONFIRMED_OR_UNRESOLVED": "Owner-close and Deferred outcomes are recorded. If every acquired owner close confirms and independent normal Deferred completion is observed, RETIRED_CLOSED is permitted; if any owner is unconfirmed, RETIRED_UNRESOLVED is required. A defensive-throw scene may also remain RETIRED_UNRESOLVED even when owner closes confirm, if the coordinator retains unresolved custody; no final Deferred outcome is imposed."
+        }
+      },
+      {
+        "op": "test",
+        "path": "/method_contract/retirement/settlement_note",
+        "value": "Awaiting the Deferred is retirement settlement. Cancelling a coroutine awaiting it is not cancelling the Deferred or cleanup."
+      },
+      {
+        "op": "replace",
+        "path": "/method_contract/retirement/settlement_note",
+        "value": "Awaiting the Deferred is retirement settlement. Cancelling a coroutine awaiting it is not cancelling the Deferred or cleanup. Normal completion counts as completion only with all acquired owner closes confirmed; exceptional completion or pending-at-observation means no CLOSED."
+      },
+      {
+        "op": "test",
+        "path": "/method_contract/withdraw",
+        "value": {
+          "declaring_boundary": "LocalSetupNativeServices",
+          "method": "withdrawClient",
+          "params": [
+            {
+              "name": "owner",
+              "type": "the actual acquired lifecycle token; the exact published owner when a publication exists"
+            }
+          ],
+          "result": "Unit | throw"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/method_contract/withdraw",
+        "value": {
+          "declaring_boundary": "LocalSetupNativeServices",
+          "method": "withdrawClient",
+          "params": [
+            {
+              "name": "owner",
+              "type": "the actual acquired lifecycle token; the exact published owner when a publication exists"
+            }
+          ],
+          "result": "Unit | throw",
+          "owner_rule": "actual acquired lifecycle token; exact published owner when a publication owner exists; no unrelated owner"
+        }
+      },
+      {
+        "op": "test",
+        "path": "/method_contract/publish",
+        "value": {
+          "declaring_boundary": "LocalSetupNativeServices",
+          "method": "publishClient",
+          "params": [
+            {
+              "name": "owner",
+              "type": "Any"
+            },
+            {
+              "name": "client",
+              "type": "LocalSetupClient"
+            }
+          ],
+          "result": "Unit"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/method_contract/publish",
+        "value": {
+          "declaring_boundary": "LocalSetupNativeServices",
+          "method": "publishClient",
+          "params": [
+            {
+              "name": "owner",
+              "type": "Any"
+            },
+            {
+              "name": "client",
+              "type": "LocalSetupClient"
+            }
+          ],
+          "result": "Unit",
+          "owner_rule": "opaque object captured from the actual call; no equality/inequality with target/Master/Client required or forbidden"
+        }
+      },
+      {
+        "op": "add",
+        "path": "/cases/-",
+        "value": {
+          "case_id": "E3V3-D7-08",
+          "title": "Defensive withdrawal throw on an unpublished acquired lifecycle",
+          "kind": "runtime",
+          "d_clauses": [
+            "D7.4",
+            "D7.6",
+            "D7.7",
+            "D8.2",
+            "D8.3",
+            "D8.7",
+            "D8.8",
+            "D8.10",
+            "D8.11",
+            "D8.12",
+            "C1.1",
+            "C1.2",
+            "C5.6",
+            "C6.4"
+          ],
+          "source_refs": [
+            "ARCH-4.1",
+            "ARCH-18.1",
+            "ARCH-18.5"
+          ],
+          "notes": "Effective selector for WD-DEFENSIVE-THROW. Target and Master are acquired by the automatic path; setup read throws before any Client/publication, so no publication owner exists. A defensive withdrawal/denial may be attempted or omitted. If omitted, that path is NOT EXERCISED/UNVERIFIED. If attempted, it must use the actual acquired lifecycle token and throws; no retry. Owner-close and Deferred outcomes are conditional and recorded, never a false CLOSED or false withdrawal confirmation.",
+          "variants": [
+            {
+              "variant_id": "E3V3-D7-08.V01-DEFENSIVE-THROW",
+              "slug": "DEFENSIVE-THROW",
+              "base": "T-RETIRE-SETUP-THROW",
+              "set": {
+                "withdraw": "WD-DEFENSIVE-THROW",
+                "presentation": "VIEW-DEFENSE-CONDITIONAL",
+                "close_expectation": "CONDITIONAL_ALL_CONFIRMED_OR_UNRESOLVED",
+                "expected": "RETIRED_DEFENSE_CONDITIONAL"
+              },
+              "expected": "RETIRED_DEFENSE_CONDITIONAL",
+              "extra": "WD-DEFENSIVE-THROW must be selected by this effective variant; if production enters no optional call, the path is NOT EXERCISED."
+            },
+            {
+              "variant_id": "E3V3-D7-08.V02-DEFENSIVE-THROW-REPEAT",
+              "slug": "DEFENSIVE-THROW-REPEAT",
+              "base": "T-RETIRE-SETUP-THROW",
+              "set": {
+                "withdraw": "WD-DEFENSIVE-THROW",
+                "presentation": "VIEW-DEFENSE-CONDITIONAL",
+                "close_expectation": "CONDITIONAL_ALL_CONFIRMED_OR_UNRESOLVED",
+                "race": {
+                  "after_outcome": [
+                    "EV-REPEAT-RETIRE"
+                  ]
+                },
+                "expected": "RETIRED_DEFENSE_CONDITIONAL"
+              },
+              "expected": "RETIRED_DEFENSE_CONDITIONAL",
+              "extra": "Repeat is issued only after G-WITHDRAW-OUTCOME; if no optional call is entered, the checkpoint is not reached, no repeat is issued, and that path is NOT EXERCISED."
+            }
+          ]
+        }
+      },
+      {
+        "op": "test",
+        "path": "/cases/1/notes",
+        "value": "Second entry after positive settlement; no second acquisition, publication or close. Non-RUN first outcomes keep INITIAL-NO-OWNER; RUN outcomes keep RUN-PROTECTED; CLOSED keeps retired UI."
+      },
+      {
+        "op": "replace",
+        "path": "/cases/1/notes",
+        "value": "Second entry after positive settlement; no second acquisition or publication and no duplicate cleanup caused by the second entry. A remaining first close of another acquired owner is not caused by the second entry. After CLOSED, no new cleanup. Non-RUN first outcomes keep INITIAL-NO-OWNER; RUN outcomes keep RUN-PROTECTED; CLOSED keeps retired UI."
+      },
+      {
+        "op": "test",
+        "path": "/cases/25/notes",
+        "value": "No publication. WD-NOT-REQUIRED permits zero or more defensive withdrawal/denial calls before publication; any call uses the same actual lifecycle token. No publication prerequisite. Close every acquired owner."
+      },
+      {
+        "op": "replace",
+        "path": "/cases/25/notes",
+        "value": "No publication. WD-CONDITIONAL permits zero or more defensive withdrawal/denial calls without prior publication; any call uses the actual acquired lifecycle token, no unrelated owner, no exact count/lower bound, throw not confirmation/no retry. Close every acquired owner at most once; CLOSED only with all confirmations and independent normal Deferred completion."
+      },
+      {
+        "op": "test",
+        "path": "/cases/33/notes",
+        "value": "Pending is an entered call not returned at a positive held checkpoint. Other owners may or may not enter; no unentered close is required after a failure. No CLOSED unless every acquired owner confirms."
+      },
+      {
+        "op": "replace",
+        "path": "/cases/33/notes",
+        "value": "Pending is an entered call not returned at a positive held checkpoint; it is not a terminal outcome. Other owners may or may not enter; no unentered close is required after a failure. No CLOSED unless every acquired owner confirms and independent normal Deferred completion is observed."
+      }
+    ]
+  }
+}

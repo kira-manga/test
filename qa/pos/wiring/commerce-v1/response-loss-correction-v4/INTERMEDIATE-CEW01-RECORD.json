@@ -1,0 +1,32 @@
+{
+  "schema": "independent-commerce-executor-correction-intermediate/v1",
+  "captured_at_utc": "2026-10-24T13:26:00Z",
+  "status": "CEW01_EDITED_BUT_UNSEALED_NOT_COMPILED_NOT_EXECUTED",
+  "executor": "/root/qa_auth",
+  "purpose": "Retain intermediate CEW-01 source before the lead-authorized CEW-02 and CEW-03 evaluator integrity corrections. Original candidate4-source/binding/tooling preimages remain in PREIMAGE-RECORD.json and preimage/.",
+  "preimages": [
+    {
+      "source": "ukkera-pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/CommerceV1Runner.kt",
+      "archive": "intermediate-cew01/CommerceV1Runner.kt.preimage",
+      "sha256": "db91f914578d32cb0f289da7fc729feae62d9bf3d32c5ebd66da264dd48d8d5a"
+    },
+    {
+      "source": "ukkera-pos/tools/execute_independent_commerce_v1.py",
+      "archive": "intermediate-cew01/execute_independent_commerce_v1.py.preimage",
+      "sha256": "eeef61e858ed5ce4d3f18fae4cae7115a1cd448874263be0c485f995461a9ce6"
+    }
+  ],
+  "additional_authorization": {
+    "source": "Lead /root task message; findings independently reported by /root/backend",
+    "allowed": [
+      "CEW-02: anchor observed original and recovered/replayed results to frozen actor/operation and require retained origin/result fields before historical comparison",
+      "CEW-03: consume both staged race intents, declared operation/actor/body/shared-CAS bindings and reply correlation"
+    ],
+    "prohibited": "New cases/oracles, changed frozen inputs/assertions/expected winners, production edits, probes, builds or execution. TAX preparation paused. No lead freeze or approval receipt implied."
+  },
+  "finding_record": {
+    "path": "ukkera-pos-independent-qa/executions/reviews/commerce-expansion-wiring-v1/INITIAL-FINDINGS-02-03.md",
+    "reviewer_reported_sha256": "2da68441bf4e80efbed2b526ffc83f75fc4936fd42f5ff839ed5ebb83f0a3caf"
+  },
+  "execution": "NONE"
+}

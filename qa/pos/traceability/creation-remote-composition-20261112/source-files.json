@@ -1,0 +1,44 @@
+{
+  "tested_revision": "74b0ab8d5d3e69a47c6e696b28604824b2f2f02c",
+  "source_commits": [
+    "e380c0432480e5f7e9a9e7bcf394bc396f5857b6",
+    "74b0ab8d5d3e69a47c6e696b28604824b2f2f02c"
+  ],
+  "files": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEmployeeCreationClientConnection.kt",
+      "git_blob": "6162cc5e70cec1036e844f8a8ae16eba909c37e4",
+      "sha256": "a937c3be24920eab708bb73d265e52b52baffd5025334dfcb6aa959ca0895ad4"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEmployeeCreationGatewayCoordinator.kt",
+      "git_blob": "5f228c3da403362c9d78a2390505c845cf55b9a8",
+      "sha256": "16d697b25c3f74e640e9a7e6c3416f7ff4aa3154519dd2813c18d471d12a6ca9"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointAdministrationGateway.kt",
+      "git_blob": "c1727826c9b02c003a8389c98d9104fd7c0fdb44",
+      "sha256": "7f43af8032f65569d3e23ae46a8583f6fa08514ee2caf0d74b0d3a52d0a4dc27"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointEmployeeCreationGateway.kt",
+      "git_blob": "d694d63cbcfdf903720ad6f6c38af0c98fb173a4",
+      "sha256": "8af27d0d65399363a43dbeb184f9591749ecbdf4e9c194b51e0f36700d998f6b"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+      "git_blob": "f5db8add8fdb00e8fd7a3095245d9567ce426d27",
+      "sha256": "a0f0ce5916c5624ceea797545a5767133b674187e969b6ceaf05d369da6ae82b"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalManagementGatewayAccess.kt",
+      "git_blob": "700a1b4bb19961401c9b7733c52881e8317cf2e0",
+      "sha256": "d6fa14a05f5619b279a2e46de339891337c691f79411bd2044459537e5135db7"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalEmployeeCreationResultAcceptanceV1.kt",
+      "git_blob": "7aa089906f5762abe9472ba08e78e2fc912fc3c1",
+      "sha256": "6295b5b472cb442d205e54f06f3d545465ea91dbbf09d5244c8ab31d883861f8"
+    }
+  ]
+}

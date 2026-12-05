@@ -12,13 +12,27 @@ internal class RuntimeHistoryColdMemory {
     val retainedBytes: Long get() = owned
     val retainedCommands: Int get() = commands
     val retainedVersions: Int get() = versions
-    fun reserve(bytes: Long) { owned = historyAddV2(owned, bytes, MAX_BYTES) }
+    internal var reclaimReadCache: ((Long) -> Unit)? = null
+    internal var reclaimIdleOriginal: (() -> Boolean)? = null
+    fun reserve(bytes: Long) {
+        // Completed, unborrowed originals can be fully rejoined later. Retire
+        // the oldest of those before evicting the DATA that active scans need.
+        while (bytes > MAX_BYTES - owned && reclaimIdleOriginal?.invoke() == true) {
+            // Retirement releases only settled owners and their reservations.
+        }
+        if (bytes > MAX_BYTES - owned) reclaimReadCache?.invoke(bytes - (MAX_BYTES - owned))
+        owned = historyAddV2(owned, bytes, MAX_BYTES)
+    }
     fun release(bytes: Long) { historyShapeV2(bytes >= 0 && bytes <= owned); owned -= bytes }
 
     /** Every recursive business owner uses this same transcript budget. A borrowed
      * alias is not another capture; only its genuine owner reserves and releases it. */
     fun reserveOwnedCommand(versions: Int) {
         historyShapeV2(versions >= 0)
+        while ((commands >= MAX_COMMANDS || versions > MAX_VERSIONS - this.versions) &&
+            reclaimIdleOriginal?.invoke() == true) {
+            // Use the same eviction when command or version slots are full.
+        }
         historyCapacityV2(commands < MAX_COMMANDS && versions <= MAX_VERSIONS - this.versions)
         commands++
         this.versions += versions
@@ -42,6 +56,45 @@ internal class RuntimeHistoryColdMemory {
 internal object RuntimeHistoryColdMetadataCodec {
     const val MAX_BYTES = 16 * 1024
     private const val MAX_CELLS = 64
+
+    /** Physical rows use the fixed native column layout, already checked by
+     * the original reader. Keep the observed types, lengths and scalar values
+     * and compare them against the canonical row again during replay. */
+    fun encodeCaptured(item: RuntimeHistoryReadItem, scope: BranchScope): ByteArray {
+        if (item !is RuntimeHistoryReadItem.Row || item.metadata.kind != NativeHistoryRowKindV2.PHYSICAL)
+            return encode(item, scope)
+        val metadata = item.metadata
+        val table = checkNotNull(metadata.table)
+        val columns = historyColumnsV2(table)
+        historyShapeV2(metadata.protectedBinding == null && metadata.cells.size == columns.size)
+        val out = HistoryBinaryWriterV2(MAX_BYTES)
+        return try {
+            out.int(COMPACT_PHYSICAL)
+            out.byte(metadata.pass.ordinal)
+            out.int(table.tag)
+            out.long(checkNotNull(metadata.rowId))
+            out.long(item.encodedBytes)
+            for (index in columns.indices) {
+                val cell = metadata.cells[index]
+                historyShapeV2(cell.name == columns[index].name)
+                out.byte(cell.type.ordinal)
+                when (cell.type) {
+                    RuntimeSqliteTypeV2.NULL -> historyShapeV2(cell.integerValue == null && cell.byteCount == 0L)
+                    RuntimeSqliteTypeV2.INTEGER -> {
+                        historyShapeV2(cell.byteCount == 0L)
+                        out.long(checkNotNull(cell.integerValue))
+                    }
+                    RuntimeSqliteTypeV2.TEXT, RuntimeSqliteTypeV2.BLOB -> {
+                        historyShapeV2(cell.integerValue == null &&
+                            cell.byteCount in 0..RuntimeHistoryProfileV2.MAX_ROW_BYTES.toLong())
+                        out.int(cell.byteCount.toInt())
+                    }
+                    else -> malformed()
+                }
+            }
+            out.finish()
+        } finally { out.clear() }
+    }
 
     fun encode(item: RuntimeHistoryReadItem, scope: BranchScope): ByteArray {
         val m = item.metadata
@@ -77,7 +130,11 @@ internal object RuntimeHistoryColdMetadataCodec {
     fun decode(bytes: ByteArray, scope: BranchScope): Decoded {
         val input = HistoryBinaryReaderV2(bytes, MAX_BYTES)
         return try {
-            historyShapeV2(input.int() == 1)
+            when (input.int()) {
+                COMPACT_PHYSICAL -> return decodePhysical(input)
+                1 -> Unit
+                else -> malformed()
+            }
             val pass = NativeHistoryReadPassV2.entries.getOrNull(input.int()) ?: malformed()
             val kind = NativeHistoryRowKindV2.entries.getOrNull(input.int()) ?: malformed()
             val table = input.optionalInt()?.let(RuntimeHistoryTableV2::fromTag)
@@ -136,5 +193,30 @@ internal object RuntimeHistoryColdMetadataCodec {
         } finally { input.clear() }
     }
 
+    private fun decodePhysical(input: HistoryBinaryReaderV2): Decoded {
+        val pass = NativeHistoryReadPassV2.entries.getOrNull(input.byte()) ?: malformed()
+        val table = RuntimeHistoryTableV2.fromTag(input.int())
+        val rowId = input.long()
+        val encodedBytes = input.long()
+        historyShapeV2(encodedBytes in 1..RuntimeHistoryProfileV2.MAX_ROW_BYTES.toLong())
+        val cells = historyColumnsV2(table).map { column ->
+            val type = RuntimeSqliteTypeV2.entries.getOrNull(input.byte()) ?: malformed()
+            when (type) {
+                RuntimeSqliteTypeV2.NULL -> NativeHistoryCellMetadataV2(column.name, type, 0, null)
+                RuntimeSqliteTypeV2.INTEGER -> NativeHistoryCellMetadataV2(column.name, type, 0, input.long())
+                RuntimeSqliteTypeV2.TEXT, RuntimeSqliteTypeV2.BLOB -> {
+                    val bytes = input.int()
+                    historyShapeV2(bytes in 0..RuntimeHistoryProfileV2.MAX_ROW_BYTES)
+                    NativeHistoryCellMetadataV2(column.name, type, bytes.toLong(), null)
+                }
+                else -> malformed()
+            }
+        }
+        input.end()
+        return Decoded(RuntimeHistoryReadMetadata(pass, NativeHistoryRowKindV2.PHYSICAL, table, rowId, cells), encodedBytes)
+    }
+
+    // Separate private scratch framing from the original metadata version.
+    private const val COMPACT_PHYSICAL = 0x43484250
     private fun malformed(): Nothing = throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.MALFORMED)
 }

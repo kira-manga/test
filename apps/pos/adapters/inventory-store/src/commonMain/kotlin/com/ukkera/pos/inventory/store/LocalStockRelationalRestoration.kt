@@ -65,6 +65,84 @@ internal fun stockValueEventKey(pool: StockPoolKey, sourceId: DomainId): Aggrega
     AggregateKey(StockRelationalKindsV2.VALUE_EVENT, localStockId("v2.value-event",
         "${sourceId.value}/${LocalStockRelationalProfileV2.poolKey(pool).id.value}"))
 
+/** The last valuation event is selected from the actual producer of the exact
+ * BEFORE pool. Neither a current amount nor an unproved ordinal can stand in
+ * for its original pool write and complete authenticated predecessor stream. */
+internal suspend fun requireRetainedPoolPredecessor(original: RetainedStreamedCommand,
+    before: StockRelationalRecordV2): StockRelationalRecordV2 {
+    val selection = RetainedPoolPredecessorSelection(original.identity.scope, before)
+    selection.requireOriginal(original)
+    original.frames { selection.observe(it) }
+    return selection.result()
+}
+
+/** The exact predecessor lookup already validates its whole stream. Capture the same
+ * literal selection during that traversal where supported. Only the normally returned
+ * original can release this DATA; cold or unfused readers use the original full scan. */
+internal suspend fun requireRetainedPoolPredecessor(stock: LocalStockRelationalInspection,
+    before: StockRelationalRecordV2): StockRelationalRecordV2 {
+    val selection = RetainedPoolPredecessorSelection(stock.scope, before)
+    var observed = false
+    var invalid: IllegalArgumentException? = null
+    val original = (stock.originalObservingFrames(before.producer.operationId) { frame ->
+        observed = true
+        if (invalid == null) {
+            try { selection.observe(frame) } catch (failure: IllegalArgumentException) { invalid = failure }
+        }
+    } as? RetainedOriginalV2.Streamed)?.evidence ?: inconsistentStock()
+    selection.requireOriginal(original)
+    if (!observed) original.frames { selection.observe(it) }
+    invalid?.let { throw it }
+    return selection.result()
+}
+
+private class RetainedPoolPredecessorSelection(
+    private val scope: com.ukkera.pos.security.BranchScope,
+    private val before: StockRelationalRecordV2,
+) {
+    private val pool = (before.body as? StockRelationalBody.Pool)?.value ?: inconsistentStock()
+    private var poolMatched = false
+    private var event: StockRelationalRecordV2? = null
+
+    init {
+        localStockCheck(before.key == LocalStockRelationalProfileV2.poolKey(pool.key) && pool.lastEventOrdinal > 0L)
+    }
+
+    fun requireOriginal(original: RetainedStreamedCommand) {
+        localStockCheck(original.identity.scope == scope && original.identity.producer == before.producer)
+    }
+
+    fun observe(frame: RetainedCommandFrameV2) {
+        val write = (frame as? RetainedCommandFrameV2.Write)?.value ?: return
+        if (write.key == before.key) {
+            localStockCheck(!poolMatched)
+            requireSameWrite(write, before.key, before.generation, before.schema, before.payload, before.digest)
+            poolMatched = true
+        } else if (write.key.kind == StockRelationalKindsV2.VALUE_EVENT) {
+            val record = LocalStockRelationalCodecV2.decode(scope, write.key, write.storageGeneration,
+                write.schema, write.payload, write.payloadDigest)
+            val value = record.body as? StockRelationalBody.ValueEvent ?: inconsistentStock()
+            if (value.pool == pool.key && value.ordinal == pool.lastEventOrdinal) {
+                localStockCheck(event == null && record.key == stockValueEventKey(pool.key, value.sourceId) &&
+                    record.generation == Revision(1) && record.previous == null &&
+                    record.producer == before.producer && value.after == pool)
+                event = record
+            }
+        }
+    }
+
+    fun result(): StockRelationalRecordV2 {
+        localStockCheck(poolMatched)
+        return event ?: inconsistentStock()
+    }
+}
+
+internal fun requireSamePoolPredecessor(actual: StockRelationalRecordV2, expected: StockRelationalRecordV2) {
+    localStockCheck(actual.key == expected.key && actual.generation == expected.generation &&
+        actual.schema == expected.schema && actual.payload == expected.payload && actual.digest == expected.digest &&
+        actual.producer == expected.producer && actual.previous == expected.previous)
+}
+
 internal fun stockValueSliceKey(eventId: DomainId, allocationId: DomainId): AggregateKey =
     AggregateKey(StockRelationalKindsV2.VALUE_SLICE, localStockId("v2.value-slice", "${eventId.value}/${allocationId.value}"))
 
@@ -146,15 +224,6 @@ internal suspend fun stockOriginalSliceEvent(read: StockPoolHistoryAccess, row: 
     return eventRow
 }
 
-/** Generic commerce source closure needs complete memberships of the historical issues loaded
- * by a pool fold too. This streams real current rows; it does not synthesize before snapshots. */
-internal suspend fun captureStockPoolIssueMembers(read: LocalStockRelationalRead, pool: StockPoolKey) {
-    read.query(StockQueryV2.PoolValues(LocalStockRelationalProfileV2.poolKey(pool).id)) { index ->
-        val row = read.record(index.identity.key) ?: inconsistentStock()
-        (row.body as? StockRelationalBody.IssueSlice)?.value?.let { read.issue(it.issueId) ?: inconsistentStock() }
-    }
-}
-
 @Serializable private data class StockRestorationSliceV2Wire(val allocation: AllocationV2Wire, val originalValue: Money)
 
 /** Whole original portion restoration on the caller's actual, still-open stock/food sink. The
@@ -202,8 +271,7 @@ internal suspend fun restoreStockRecipeBeforeStart(work: StockPostingBuilder, re
         val before = read.pool(poolKey) ?: inconsistentStock()
         localStockCheck((work.body(LocalStockRelationalProfileV2.poolKey(poolKey)) as? StockRelationalBody.Pool)?.value == before)
         // Exact closed frontier: corrections/linked transfers remain unavailable, never ignored.
-        requireStockPoolHistory(read, before)
-        captureStockPoolIssueMembers(read, poolKey)
+        requireStockPoolHistory(read, before, captureIssueMembership = true)
         read.query(StockQueryV2.Positions(poolKey.skuId, poolKey.warehouseId)) { index ->
             val position = (read.record(index.identity.key)?.body as? StockRelationalBody.Position)?.value ?: inconsistentStock()
             if (position.key.pool == poolKey && position.safety == StockSafety.CLEAR &&

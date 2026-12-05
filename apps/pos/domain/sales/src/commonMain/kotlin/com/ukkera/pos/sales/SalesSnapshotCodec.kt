@@ -1,5 +1,6 @@
 package com.ukkera.pos.sales
 
+import com.ukkera.pos.pricing.StoredPricingSnapshotCodec
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
@@ -129,6 +130,25 @@ public object SalesSnapshotCodec {
         encodeSnapshot(SalesSnapshotBinding(SalesSnapshotKind.PAID_SALE, sale.scope, sale.id, PAID_SALE_REVISION),
             StoredPaidSale.from(sale), StoredPaidSale.serializer(), retailSnapshotVersion(false, sale.priceSourceReference != null, sale.payments.any { it.resolutionObservation != null }, promise = sale.returnPolicySourceReference != null))
     }
+
+    /** Canonical structural equality of two validated PaidSale snapshots without JSON re-encoding. */
+    public fun samePaidSale(left: PaidSale, right: PaidSale): Boolean =
+        left === right || (
+            left.id == right.id &&
+                left.scope == right.scope &&
+                left.orderId == right.orderId &&
+                left.originalCreatorId == right.originalCreatorId &&
+                left.collectorId == right.collectorId &&
+                left.collectingSessionId == right.collectingSessionId &&
+                left.stockIssueId == right.stockIssueId &&
+                left.priceSourceReference == right.priceSourceReference &&
+                left.returnPolicySourceReference == right.returnPolicySourceReference &&
+                left.payments.size == right.payments.size &&
+                left.originalTenderAllocations.size == right.originalTenderAllocations.size &&
+                left.payments.map(StoredPaymentRecord::from) == right.payments.map(StoredPaymentRecord::from) &&
+                left.originalTenderAllocations.map(StoredComponentTenderRow::from) == right.originalTenderAllocations.map(StoredComponentTenderRow::from) &&
+                StoredPricingSnapshotCodec.sameSnapshot(left.quote, right.quote)
+            )
 
     /**
      * Only logical revision zero is valid, even if body and expected metadata agree on a later revision.

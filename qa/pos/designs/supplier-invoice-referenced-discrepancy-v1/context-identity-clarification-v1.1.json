@@ -1,0 +1,33 @@
+{
+  "clarification": "supplier-invoice-referenced-context-identity",
+  "version": "1.1",
+  "status": "FROZEN",
+  "frozen_date_utc": "2026-11-05",
+  "execution_status": "NOT RUN",
+  "rationale": "Distinguish an asserted authoritative linked entity from unresolved supplier documentary text without expanding the typed-reference rejection oracle.",
+  "artifact": {
+    "path": "context-identity-clarification-v1.1.md",
+    "sha256": "6f423fc2e1dd5b3acd516076ba163e40202bff8353ed63f58862dab5ef4e1716"
+  },
+  "preserved_additive_v1": {
+    "path": "source-manifest.json",
+    "sha256": "56628032cc55616c7a9be2c4e10fa2039d815af602f24a49a2c8c9c5f5c2b14b"
+  },
+  "preserved_original_capture_v1": {
+    "path": "qa/pos/designs/supplier-invoice-discrepancy-capture-v1/source-manifest.json",
+    "sha256": "2ad9316abfcf64b036aad1989806e10690c67ff1af934fa70eb5081b96cd3faa"
+  },
+  "requirement_sources": [
+    {
+      "path": "qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "sections": "3,5,9",
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sections": "2.1–2.3",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    }
+  ],
+  "claim_limit": "Documentary clarification only. No application execution, changed expected numbers, replacement of SIDC-02, or passing result."
+}

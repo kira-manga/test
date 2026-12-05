@@ -34,6 +34,7 @@ internal class StockSqlLoan(
     private enum class Phase { BODY, OWNER_WRITE, CLEANING, PREPARED, CLOSED }
     private var phase: Phase = Phase.BODY
     private var failed: Boolean = false
+    internal val isPoisoned: Boolean get() = failed
     private var busy: Boolean = false
     private var scratch: TransactionPlanSpool? = null
     internal var commandContext: CommandContext? = null
@@ -167,9 +168,10 @@ internal enum class StockIndexTableV2(val table: String, val columns: List<Strin
 internal class StockRelationalDao(internal val loan: StockSqlLoan) {
     val scope: BranchScope get() = loan.scope
 
-    /** Unfiltered rowid metadata passes run BEFORE selectors. Rowid is merely a bounded
-     * traversal cursor, never a stock identity or a producer completeness assertion. */
-    suspend fun requireUnfilteredIndexShapes() {
+    /** Validate shapes across all scopes before counting this scope's selectors.
+     * Rowid is only a bounded traversal cursor. */
+    suspend fun validatedIndexCount(): Long {
+        var total = 0L
         for (table in StockIndexTableV2.entries) {
             var after: Long? = null
             while (true) {
@@ -178,7 +180,16 @@ internal class StockRelationalDao(internal val loan: StockSqlLoan) {
                 for (id in ids) { hydrate(table, id, requireOwnerScope = false); after = id }
                 if (ids.size < STOCK_SQL_PAGE_V2) break
             }
+            val count = loan.sql("SELECT count(*) FROM main.${table.table} WHERE scope=?") { statement ->
+                statement.bindText(1, scope.storageKey())
+                stockSqlRequireV2(statement.step())
+                val value = statement.getLong(0)
+                stockSqlRequireV2(!statement.step())
+                value
+            }
+            total = stockCheckedAddV2(total, count)
         }
+        return total
     }
 
     suspend fun estateCurrent(consume: suspend (StockEstateRecordV2) -> Unit) {
@@ -297,18 +308,6 @@ internal class StockRelationalDao(internal val loan: StockSqlLoan) {
         return ids.singleOrNull()?.let { hydrate(table, it) }
     }
 
-    suspend fun censusPage(table: StockIndexTableV2, after: Long?): List<Pair<Long, StockIndexRecordV2>> {
-        val arguments = mutableListOf<StockSqlScalar>(StockSqlScalar.Text(scope.storageKey()))
-        if (after != null) arguments += StockSqlScalar.Number(after)
-        val ids = metadata(table, "scope=?" + (if (after != null) " AND rowid>?" else ""), arguments, "rowid", STOCK_SQL_PAGE_V2)
-        var previous = after
-        return ids.map { id ->
-            stockSqlRequireV2(previous == null || checkNotNull(previous) < id)
-            previous = id
-            id to hydrate(table, id)
-        }
-    }
-
     suspend fun page(query: StockQueryV2, after: StockPageCursor?): StockIndexPage {
         val selection = selection(query)
         val arguments = mutableListOf<StockSqlScalar>(StockSqlScalar.Text(scope.storageKey()))
@@ -323,6 +322,15 @@ internal class StockRelationalDao(internal val loan: StockSqlLoan) {
         val rows = ids.map { hydrate(selection.table, it) }
         var previous = after?.order
         for (row in rows) {
+            if (query is StockQueryV2.ReservingPositionMembers) {
+                val member = row as? StockIndexRecordV2.Allocation ?: stockSqlUnavailableV2()
+                val reservation = index(AggregateKey(StockRelationalKindsV2.RESERVATION, member.reservationId))
+                    as? StockIndexRecordV2.Reservation
+                if (reservation?.retainsStockClaim != true) {
+                    loan.poison()
+                    stockSqlUnavailableV2()
+                }
+            }
             val order = order(query, row)
             stockSqlRequireV2(previous == null || ordered(checkNotNull(previous), order))
             previous = order
@@ -416,6 +424,17 @@ internal class StockRelationalDao(internal val loan: StockSqlLoan) {
             listOf("expiryOrder", "lotId", "serialId", "recordId"))
         is StockQueryV2.LotPositions -> Selection(StockIndexTableV2.POSITION, "skuId=? AND lotId=?", ids(query.skuId, query.lotId), listOf("warehouseId", "recordId"))
         is StockQueryV2.PositionMembers -> Selection(StockIndexTableV2.ALLOCATION, "positionId=?", ids(query.positionId), listOf("recordKind", "recordId"))
+        is StockQueryV2.ReservingPositionMembers -> {
+            val allocation = StockIndexTableV2.ALLOCATION
+            val reservation = StockIndexTableV2.RESERVATION
+            // The existing owner census compares every reservation index to its actual aggregate
+            // on this same loan. A missing owner still appears, so page() can reject the orphan.
+            val ownerStatus = "SELECT r.status FROM main.${reservation.table} AS r " +
+                "WHERE r.scope=${allocation.table}.scope AND r.recordKind='${StockRelationalKindsV2.RESERVATION}' " +
+                "AND r.recordId=${allocation.table}.reservationId"
+            Selection(allocation, "positionId=? AND COALESCE(($ownerStatus),0) IN (0,$STOCK_RESERVED_STATUS_V2,$STOCK_HELD_STATUS_V2)",
+                ids(query.positionId), listOf("recordKind", "recordId"))
+        }
         is StockQueryV2.ReservationMembers -> Selection(StockIndexTableV2.ALLOCATION, "reservationId=?", ids(query.reservationId), listOf("recordKind", "lineId", "recordId"))
         is StockQueryV2.OrderReservations -> Selection(StockIndexTableV2.RESERVATION, "orderId=?", ids(query.orderId), listOf("recordId"))
         is StockQueryV2.CollectionReservations -> Selection(StockIndexTableV2.RESERVATION, "collectionId=?", ids(query.collectionId), listOf("recordId"))
@@ -443,6 +462,7 @@ internal class StockRelationalDao(internal val loan: StockSqlLoan) {
             is StockQueryV2.PositionMembers -> (row as? StockIndexRecordV2.Allocation ?: stockSqlUnavailableV2()).let {
                 stockSqlRequireV2(it.positionId == query.positionId); texts(identity.key.kind, identity.key.id.value)
             }
+            is StockQueryV2.ReservingPositionMembers -> order(StockQueryV2.PositionMembers(query.positionId), row)
             is StockQueryV2.ReservationMembers -> (row as? StockIndexRecordV2.Allocation ?: stockSqlUnavailableV2()).let {
                 stockSqlRequireV2(it.reservationId == query.reservationId); texts(identity.key.kind, it.lineId?.value.orEmpty(), identity.key.id.value)
             }

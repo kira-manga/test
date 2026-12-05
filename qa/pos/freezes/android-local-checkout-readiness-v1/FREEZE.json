@@ -1,0 +1,100 @@
+{
+  "freeze_format": 1,
+  "frozen_at_utc": "2026-10-27T14:33:23.835149+00:00",
+  "state": "FROZEN_NOT_EXECUTED",
+  "design": "qa/pos/designs/android-local-checkout-readiness-v1",
+  "version": "android-local-checkout-readiness-v1",
+  "designer": "/root/android_checkout_test_design",
+  "lead_freezer": "/root",
+  "implementers": {
+    "integration_and_first_account_permission_lists": "/root",
+    "native_company_catalog_publication": "/root/catalog_publication_delivery",
+    "android_original_physical_payment_recording": "/root/android_physical_delivery"
+  },
+  "executor": "NOT_YET_ASSIGNED",
+  "review": "Lead read all cases, fixtures, execution and isolation; verified every stated input/output size and SHA256. Copy is byte-identical. This is integrity review, not independent approval or application acceptance.",
+  "source_at_freeze": "92136886c04ce7c99dcb90cff0f73733102f9cf3",
+  "configuration_status": "ALCR-A-02/A-03/A-04/A-06 named API, amount bases, qualification configuration and device-profile bindings remain pre-execution prerequisites. This freeze does not fill or approve missing boundaries. Affected variants stay BLOCKED until a separately versioned pre-execution contract binding exists.",
+  "trust_status": "ALCR-TQ-01/ALCR-001/002 genuine trust qualification BLOCKED. Native-local synthetic fixtures must be explicitly labeled and cannot pass original registration.",
+  "case_count": 32,
+  "original_scenario_count": 141,
+  "named_quality_gate_count": 79,
+  "central_status": "HELD; no central implementation or tests authorized",
+  "members": [
+    {
+      "name": "README.md",
+      "bytes": 2576,
+      "sha256": "dd9a5ae652b9ef9a85e8ae637d3550c77b9fd7d9b6f37378cbd2f65291af76de"
+    },
+    {
+      "name": "applicability.csv",
+      "bytes": 147605,
+      "sha256": "8e50b01b7cc2aecfd91b4f8c6af9b8a4191fc076f342623a2e830844b0e5f7fc"
+    },
+    {
+      "name": "cases.json",
+      "bytes": 133625,
+      "sha256": "038412f9b9efc5b72e27ce5dbfae66bd7efbfb7b3d31a2b63b4b8d932f51d6bc"
+    },
+    {
+      "name": "cases.md",
+      "bytes": 54886,
+      "sha256": "cb0a575955d2c4da86b48b97fe7786c7590a2d9915b6ba9c6f5e8efb212a79b3"
+    },
+    {
+      "name": "design-data.py",
+      "bytes": 35985,
+      "sha256": "82805dbff0182ac35904307840d72f1cd3fab18b8821ec07c70a5d89b8da4e65"
+    },
+    {
+      "name": "execution.md",
+      "bytes": 8320,
+      "sha256": "e1e2d76e1c16ab719524cd421c60bc5282268d5ec3d497fd45a73efe58fc45a6"
+    },
+    {
+      "name": "fixture-identities.json",
+      "bytes": 5720,
+      "sha256": "7c49e35d1acdc1709598c4bc0032e7d59a598120629f2c63ddee7cbde7b4d542"
+    },
+    {
+      "name": "fixtures.md",
+      "bytes": 10928,
+      "sha256": "e7612dbc5f8f887d15300972369815a46cd3b8173d871069008a05412bfa9b33"
+    },
+    {
+      "name": "gates.csv",
+      "bytes": 72297,
+      "sha256": "ffec21ab2a88b80e99daa16143a736cc7c51b7a4ca2804e40cfea4167a201cf4"
+    },
+    {
+      "name": "inputs-and-isolation.md",
+      "bytes": 6930,
+      "sha256": "4c4fd7661f59c97b169aa634b0917a673bf4e1e2c3a5e0a8b9868415f3389afc"
+    },
+    {
+      "name": "manual-checklist.md",
+      "bytes": 4417,
+      "sha256": "73e34f2ea952702eb4690567ae3bc2c2be970889cfedc40965c2fbd76b51438b"
+    },
+    {
+      "name": "numeric-oracle.json",
+      "bytes": 2297,
+      "sha256": "3c12e7d6c0e4e1f141fda966fc8b84c6ceab026b3a2c5a32de2918f0eed6147d"
+    },
+    {
+      "name": "packet-index.json",
+      "bytes": 7064,
+      "sha256": "4956ee48007b5a2e3d3a7df6e3b717757700a29cb465810bdc08134671b550e1"
+    },
+    {
+      "name": "run-record-template.json",
+      "bytes": 1379,
+      "sha256": "061a405571547cb7b815b174d15dc32ee815be8abb6e0e60af7c2e02d1b1c355"
+    },
+    {
+      "name": "validation.json",
+      "bytes": 874,
+      "sha256": "cb911637594ccf6561a90f25237579da03d1cd7c4fd6a5f79b97651e632eb52b"
+    }
+  ]
+}

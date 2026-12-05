@@ -1,0 +1,9 @@
+{
+  "production_source_revision": "01130e99e71eb097d942ef96518990d93572c0af",
+  "production_files": {
+    "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockRelationalRepository.kt": "2c39bcef7bfde4cf9d99edf7d1110cdcfed053fd7ba1431007030e876fe9e009"
+  },
+  "test_oracle_or_executor_edits": false,
+  "native_budget_change": false,
+  "codecs_or_persistent_format_edits": false
+}

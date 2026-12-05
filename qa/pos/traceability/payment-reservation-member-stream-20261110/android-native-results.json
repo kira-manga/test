@@ -1,0 +1,124 @@
+{
+  "run_id": 42875564777,
+  "run_url": "https://github.com/kira-manga/test/actions/runs/42875564777",
+  "artifact_id": 13791353153,
+  "artifact_name": "pos-android-cold-original-api35-42875564777-1",
+  "result": "FAIL_PROCESS_SIGNALED_NO_COMPLETED_METHOD",
+  "methods_started": 1,
+  "methods_completed": 0,
+  "methods_passed": 0,
+  "pair": {
+    "source_revision": "b28638dff97f7069fc04aa8002b96ae1f6096f53",
+    "runtime_tests_source_revision": "b28638dff97f7069fc04aa8002b96ae1f6096f53",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "9e57496b0514a10bc47449ce6b41caae0a91235543e5e8804a2a766af33e0350",
+      "bytes": 34235054
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+      "bytes": 5406403
+    }
+  },
+  "verified_app_and_executor_bytes": true,
+  "provenance": {
+    "harness_revision": "0ec5d8affe0c57d0dddde7b83d77937cbd2673b6",
+    "snapshot_source_revision": "b28638dff97f7069fc04aa8002b96ae1f6096f53",
+    "expected_apk_source_revision": "b28638dff97f7069fc04aa8002b96ae1f6096f53",
+    "expected_android_sdk": "35",
+    "expected_android_abi": "",
+    "expected_android_page_size": "",
+    "repository": "kira-manga/test",
+    "workflow": "POS Android cold original backend (manual, auxiliary)",
+    "run_id": "42875564777",
+    "run_attempt": "1",
+    "aot_compile_requested": "true",
+    "runner_os": "Linux",
+    "runner_arch": "X64",
+    "runner_image": "ubuntu26"
+  },
+  "process_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 4138,
+        "reason": 2,
+        "subreason": 0,
+        "status": 9,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0,
+        "reason_name": "SIGNALED"
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "request_progress": {
+    "INSTALL_SKU": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "CONFIGURE_WAREHOUSE": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "CONFIGURE_ROUTE": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "APPROVE_OPENING": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "INITIALIZE_STOCK": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "OPENING_STOCK": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "CONFIGURE_CUSTODIAN": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "CONFIGURE_DRAWER": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "OPEN_DRAWER": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "CREATE_ORDER": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "BEGIN_COLLECTION": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "ORIGINAL_START": {
+      "status": "DISPATCH_PENDING",
+      "reply_kind": null
+    }
+  },
+  "physical_start_phases": [
+    "PHYSICAL_START_AUTHENTICATION_ENTERED",
+    "PHYSICAL_START_AUTHENTICATION_RETURNED",
+    "PHYSICAL_START_PREFLIGHT_ENTERED",
+    "PHYSICAL_START_PREPARATION_ENTERED"
+  ],
+  "diagnostic_hashes": {
+    "cold-original.txt": "2cdd318b1c8b4e305ae015d0e124da0b3878d9a2a4138c0ea9c869452ca2752c",
+    "cold-original-summary.json": "cd78c306714a7620ebf60d796bcb78e76fcaa148c60b9c2c4865ba24a5d308b5",
+    "native-owner-log.txt": "d664d2d13ed5d36fb1a912888beffe28da0c8ceec8a1b330d6e94346280d95cb",
+    "process-exit.json": "d90d562912c353787b3be05846bf546011239b77901b45653149590ad421cd5a",
+    "provenance.json": "264a883a183a4217203319846b22601a7ed5aa4dcb7bd2ed6809c24957e79026"
+  },
+  "limits": "Unchanged executor bytes and original unsplit/unrenewed 30000-ms native budget. Authentication returned; preflight and handler preparation entered. No preparation return, acquisition, reply or final cleanup observed. SIG9 alone establishes neither timeout nor rollback. Original Start remains unresolved. No completed financial method, no owner acceptance. Do not retry unchanged."
+}

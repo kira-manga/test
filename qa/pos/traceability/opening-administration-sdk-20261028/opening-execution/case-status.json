@@ -1,0 +1,504 @@
+{
+  "format": "opening-independent-case-status/v1",
+  "packet": "opening-inventory-v1",
+  "meaning": "Source-aware blocker mapping only; no test was executed and no frozen outcome changed.",
+  "case_count": 22,
+  "whole_case_passes": 0,
+  "component_slice_passes": 0,
+  "cases": [
+    {
+      "case_id": "OI-001",
+      "title": "Catalog preview, valid variant selection and import identity",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-001 — Catalog preview, valid variant selection and import identity",
+        "line_start": 5,
+        "line_end": 14,
+        "verbatim_block_sha256": "22e607759e6a5f3df6a707ebc42b163846cd47d8e8c2c784c132026a7f9fff21"
+      },
+      "frozen_fixture_refs": [
+        "F-CATALOG-EMPTY"
+      ],
+      "wiring_state": "NOT_SURVEYED_NOT_RUN"
+    },
+    {
+      "case_id": "OI-002",
+      "title": "Genuine counted stock and carrying value by pool",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-002 — Genuine counted stock and carrying value by pool",
+        "line_start": 15,
+        "line_end": 26,
+        "verbatim_block_sha256": "135d452407f3de917cb46e4818e428682574e50bdac1da9a603b83213f973a47"
+      },
+      "frozen_fixture_refs": [
+        "F-ACTIVITIES",
+        "F-EMPTY",
+        "F-OPEN"
+      ],
+      "wiring_state": "BLOCKED_NO_COMPLIANT_PRODUCTION_FIXTURE"
+    },
+    {
+      "case_id": "OI-003",
+      "title": "Separate opening supplier debt and counted drawer float",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-003 — Separate opening supplier debt and counted drawer float",
+        "line_start": 27,
+        "line_end": 38,
+        "verbatim_block_sha256": "fa03e0304fc57546d1667f470f0bd6bfcd0e1e584e167f291299fdd378229a58"
+      },
+      "frozen_fixture_refs": [
+        "F-EMPTY",
+        "F-FLOAT",
+        "F-FULL",
+        "F-OPEN",
+        "F-SUPPLIER"
+      ],
+      "wiring_state": "NOT_SURVEYED_NOT_RUN"
+    },
+    {
+      "case_id": "OI-004",
+      "title": "Opening → real receiving/value → actual sales/settlement/close",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-004 — Opening → real receiving/value → actual sales/settlement/close",
+        "line_start": 39,
+        "line_end": 60,
+        "verbatim_block_sha256": "eba02adf8015e38f1a20fb6d996215726a7cb560477f46f40c5b2f1fc6a8c3ee"
+      },
+      "frozen_fixture_refs": [
+        "F-FLOAT",
+        "F-SUPPLIER",
+        "F-WAC"
+      ],
+      "wiring_state": "BLOCKED_NO_COMPLIANT_PRODUCTION_FIXTURE"
+    },
+    {
+      "case_id": "OI-005",
+      "title": "Exact measured opening and future pack conversion",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-005 — Exact measured opening and future pack conversion",
+        "line_start": 61,
+        "line_end": 72,
+        "verbatim_block_sha256": "a152439905337e487a66ef878cdb76eabf14c1cdf54a56856cb18ed78a82ea4b"
+      },
+      "frozen_fixture_refs": [
+        "F-FLOAT",
+        "F-OPEN"
+      ],
+      "wiring_state": "NOT_SURVEYED_NOT_RUN"
+    },
+    {
+      "case_id": "OI-006",
+      "title": "Opening unavailable owned lots and valid serials",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-006 — Opening unavailable owned lots and valid serials",
+        "line_start": 73,
+        "line_end": 84,
+        "verbatim_block_sha256": "a41a525e49abe714505660711be3f31ffa8a773ee99c5e37e09a86487073ee94"
+      },
+      "frozen_fixture_refs": [
+        "F-FLOAT",
+        "F-OPEN"
+      ],
+      "wiring_state": "NOT_SURVEYED_NOT_RUN"
+    },
+    {
+      "case_id": "OI-007",
+      "title": "Opening carrying value survives last-unit rounding",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-007 — Opening carrying value survives last-unit rounding",
+        "line_start": 85,
+        "line_end": 94,
+        "verbatim_block_sha256": "5692a98dc7334f6c676c216355e1a1beebb74da46e6476ba0fe04d3a898b3005"
+      },
+      "frozen_fixture_refs": [
+        "F-ROUND"
+      ],
+      "wiring_state": "NOT_SURVEYED_NOT_RUN"
+    },
+    {
+      "case_id": "OI-008",
+      "title": "Resume each completed setup checkpoint without reposting",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-008 — Resume each completed setup checkpoint without reposting",
+        "line_start": 95,
+        "line_end": 113,
+        "verbatim_block_sha256": "56763708410b296429ed3025774aa3c808407d3c0987155d51a7fd14eb22156f"
+      },
+      "frozen_fixture_refs": [
+        "F-FLOAT",
+        "F-FULL",
+        "F-OPEN",
+        "F-SUPPLIER"
+      ],
+      "wiring_state": "NOT_SURVEYED_NOT_RUN"
+    },
+    {
+      "case_id": "OI-009",
+      "title": "Stable operation and source identities across delivery failures",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-009 — Stable operation and source identities across delivery failures",
+        "line_start": 114,
+        "line_end": 125,
+        "verbatim_block_sha256": "2e53d08c0eba38ea1b420d1547c967c655a696be5fe94b6c7c1d57b7f2743dfb"
+      },
+      "frozen_fixture_refs": [
+        "F-FLOAT",
+        "F-SINGLE",
+        "F-SUPPLIER",
+        "F-WAC"
+      ],
+      "wiring_state": "BLOCKED_NO_COMPLIANT_PRODUCTION_FIXTURE"
+    },
+    {
+      "case_id": "OI-010",
+      "title": "Concurrent first openings and occupied drawer",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-010 — Concurrent first openings and occupied drawer",
+        "line_start": 126,
+        "line_end": 137,
+        "verbatim_block_sha256": "c4a0636ac246cedd55c8df6d7eb1aa2dc83e927526ddd3bf0d7bb04923c000eb"
+      },
+      "frozen_fixture_refs": [
+        "F-SINGLE"
+      ],
+      "wiring_state": "NOT_SURVEYED_NOT_RUN"
+    },
+    {
+      "case_id": "OI-011",
+      "title": "Stock count cut after opening cannot resurrect sold units",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-011 — Stock count cut after opening cannot resurrect sold units",
+        "line_start": 138,
+        "line_end": 149,
+        "verbatim_block_sha256": "c413e8ae1eb5c4e198b9a0a72522b132053a41cc608db65d57cf2a300363c3a0"
+      },
+      "frozen_fixture_refs": [
+        "F-COUNT"
+      ],
+      "wiring_state": "NOT_SURVEYED_NOT_RUN"
+    },
+    {
+      "case_id": "OI-012",
+      "title": "Invalid/duplicate import and opening data has no rejected effects",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-012 — Invalid/duplicate import and opening data has no rejected effects",
+        "line_start": 150,
+        "line_end": 184,
+        "verbatim_block_sha256": "cfeac0a7be03c778808b4aefa4ab09660e865f8d6f14e816de1a6dab0b6d4b18"
+      },
+      "frozen_fixture_refs": [
+        "F-EMPTY",
+        "F-FULL",
+        "F-OPEN",
+        "F-SINGLE"
+      ],
+      "wiring_state": "NOT_SURVEYED_NOT_RUN"
+    },
+    {
+      "case_id": "OI-013",
+      "title": "Back/cancel preserves committed effects and pending identity",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-013 — Back/cancel preserves committed effects and pending identity",
+        "line_start": 185,
+        "line_end": 196,
+        "verbatim_block_sha256": "a596cad40bfffb7eec6697f46fd82e90c2bf14f554b7b716b0c10bd48833e962"
+      },
+      "frozen_fixture_refs": [
+        "F-EMPTY",
+        "F-SINGLE"
+      ],
+      "wiring_state": "NOT_SURVEYED_NOT_RUN"
+    },
+    {
+      "case_id": "OI-014",
+      "title": "Atomic opening/receipt facts under storage failure and process death",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-014 — Atomic opening/receipt facts under storage failure and process death",
+        "line_start": 197,
+        "line_end": 210,
+        "verbatim_block_sha256": "70373410f8dc535b31b65a4360d777d1047fe776eeab0aac3c605b6fdf30d30c"
+      },
+      "frozen_fixture_refs": [
+        "F-CATALOG-EMPTY",
+        "F-FLOAT",
+        "F-SINGLE",
+        "F-SUPPLIER",
+        "F-WAC"
+      ],
+      "wiring_state": "NOT_SURVEYED_NOT_RUN"
+    },
+    {
+      "case_id": "OI-015",
+      "title": "Current local actor/device/master scope guards every opening",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-015 — Current local actor/device/master scope guards every opening",
+        "line_start": 211,
+        "line_end": 222,
+        "verbatim_block_sha256": "b62ef98d745938832fe8d59c24182cd26bea505bd4a7395ba9abfdd1b3a0a085"
+      },
+      "frozen_fixture_refs": [
+        "F-EMPTY",
+        "F-FLOAT",
+        "F-FULL",
+        "F-SINGLE",
+        "F-SUPPLIER"
+      ],
+      "wiring_state": "BLOCKED_NO_COMPLIANT_PRODUCTION_FIXTURE"
+    },
+    {
+      "case_id": "OI-016",
+      "title": "Activated role change, stale approval and disabled-actor recovery",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-016 — Activated role change, stale approval and disabled-actor recovery",
+        "line_start": 223,
+        "line_end": 236,
+        "verbatim_block_sha256": "b3c2d61cba0140f76635458a956ed78daa8ee5fcb30e0024b35c05e812e4da23"
+      },
+      "frozen_fixture_refs": [
+        "F-FULL",
+        "F-SINGLE",
+        "F-WAC"
+      ],
+      "wiring_state": "BLOCKED_NO_COMPLIANT_PRODUCTION_FIXTURE"
+    },
+    {
+      "case_id": "OI-017",
+      "title": "Quantity access does not reveal opening valuation or supplier debt",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-017 — Quantity access does not reveal opening valuation or supplier debt",
+        "line_start": 237,
+        "line_end": 248,
+        "verbatim_block_sha256": "35bd859b5d856e366eea9db26882eb5f4f209a25eb6f008a83e83948b7d7b8b5"
+      },
+      "frozen_fixture_refs": [
+        "F-FULL"
+      ],
+      "wiring_state": "BLOCKED_NO_COMPLIANT_PRODUCTION_FIXTURE"
+    },
+    {
+      "case_id": "OI-018",
+      "title": "Platform restart/offline/lifecycle retains openings and honest authority",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-018 — Platform restart/offline/lifecycle retains openings and honest authority",
+        "line_start": 249,
+        "line_end": 260,
+        "verbatim_block_sha256": "0ff70d96707f15df170c8009dd24ce3009c315ac70854d3f66b1d4064b5c1723"
+      },
+      "frozen_fixture_refs": [
+        "F-FULL"
+      ],
+      "wiring_state": "NOT_SURVEYED_NOT_RUN"
+    },
+    {
+      "case_id": "OI-019",
+      "title": "Training/live transition preserves genuine openings",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-019 — Training/live transition preserves genuine openings",
+        "line_start": 261,
+        "line_end": 274,
+        "verbatim_block_sha256": "fad0b470a888eee372ea97b08f9af14a77758234cf544bc3b2c822dd09516e1b"
+      },
+      "frozen_fixture_refs": [
+        "F-FULL",
+        "F-TRAIN",
+        "F-WAC"
+      ],
+      "wiring_state": "NOT_SURVEYED_NOT_RUN"
+    },
+    {
+      "case_id": "OI-020",
+      "title": "Coherent supported local restore retains opening identities",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-020 — Coherent supported local restore retains opening identities",
+        "line_start": 275,
+        "line_end": 288,
+        "verbatim_block_sha256": "5d1daaa931f25de8f7d7f92a29777823abc0642feef0df769af33f0794c1ee37"
+      },
+      "frozen_fixture_refs": [
+        "F-FULL"
+      ],
+      "wiring_state": "NOT_SURVEYED_NOT_RUN"
+    },
+    {
+      "case_id": "OI-021",
+      "title": "Opening history is immutable; a real recount is a linked adjustment",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-021 — Opening history is immutable; a real recount is a linked adjustment",
+        "line_start": 289,
+        "line_end": 300,
+        "verbatim_block_sha256": "b27adc46218ef9aacec9194487d7fd6b152cc54512042d3372e2a9d3bddfa6f4"
+      },
+      "frozen_fixture_refs": [
+        "F-FULL"
+      ],
+      "wiring_state": "NOT_SURVEYED_NOT_RUN"
+    },
+    {
+      "case_id": "OI-022",
+      "title": "Two clients cannot sell beyond genuine opening stock",
+      "status": "NOT_RUN",
+      "all_required_variants": "NOT_RUN",
+      "whole_case_pass": false,
+      "component_slice_passes": 0,
+      "execution_evidence": null,
+      "frozen_case_ref": {
+        "path": "qa/pos/designs/opening-inventory-v1/cases.md",
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029",
+        "heading": "## OI-022 — Two clients cannot sell beyond genuine opening stock",
+        "line_start": 301,
+        "line_end": 311,
+        "verbatim_block_sha256": "36282d855dd7c6d7dde763d2cb48181dee9d5c7b6ab80bffe2c462a5c58df868"
+      },
+      "frozen_fixture_refs": [
+        "F-LAST"
+      ],
+      "wiring_state": "NOT_SURVEYED_NOT_RUN"
+    }
+  ]
+}

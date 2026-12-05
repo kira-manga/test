@@ -1,0 +1,358 @@
+{
+  "schema": "requirements-freeze-v1",
+  "design": "food-quantity-two-requirements-v1",
+  "version": 1,
+  "dateUtc": "2026-10-30",
+  "freezeStatus": "FROZEN",
+  "executionStatus": "NOT_RUN",
+  "testedRevision": null,
+  "hashAlgorithm": "SHA-256",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 3100,
+      "sha256": "30543c27b511bfb7f2b4e0eb3fb07c52bc4f4c275a2e6a6a699a619c26e5709f"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 23980,
+      "sha256": "fe244985e2c730f4252b4610990d9592bf1852a7b3365a3ad994b58230a5acaa"
+    },
+    {
+      "path": "crosswalk.md",
+      "bytes": 7486,
+      "sha256": "9e120d9d0e16f563976266259242f7b116d2c92c33447fa1dbf8bf4953360f56"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 29301,
+      "sha256": "3f30e86fac9b1b84e57c3a03928340a0fc355023f7edff3e856d42ca586ea49d"
+    },
+    {
+      "path": "source-manifest.json",
+      "bytes": 16005,
+      "sha256": "11ccdf73368006c228441d66ce9fb8d7db0deac168f96e17ff159e0f388420de"
+    }
+  ],
+  "caseStatuses": [
+    {
+      "caseId": "FQ-V1-01",
+      "executionStatus": "NOT_RUN",
+      "variants": [
+        {
+          "variantId": "FQ-V1-01-ENTER-REFRESH",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-01-EDIT-REFRESH",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-01-ENTER-RENEW",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-01-EDIT-RENEW",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "caseId": "FQ-V1-02",
+      "executionStatus": "NOT_RUN",
+      "variants": [
+        {
+          "variantId": "FQ-V1-02-REFRESH",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-02-RENEW",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "caseId": "FQ-V1-03",
+      "executionStatus": "NOT_RUN",
+      "variants": [
+        {
+          "variantId": "FQ-V1-03-EDIT-REVOKED",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-03-SESSION-REVOKED",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-03-DEVICE-REMOVED",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-03-ACCOUNT-DISABLED",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-03-VARIANT-UNAVAILABLE",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-03-OPTION-INCOMPATIBLE",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-03-LOOKALIKE-SOURCE",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-03-OTHER-EMPLOYEE",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-03-OTHER-BRANCH",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-03-OTHER-COMPANY",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-03-OTHER-DEVICE",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-03-STALE-REVISION",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-03-CHANGED-OWNER",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "caseId": "FQ-V1-04",
+      "executionStatus": "NOT_RUN",
+      "variants": [
+        {
+          "variantId": "FQ-V1-04-CLIENT-RESTART",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-04-MASTER-RESTART",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-04-EXACT-RETRY",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-04-MISMATCH-QUANTITY",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-04-MISMATCH-NOTE",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-04-MISMATCH-SOURCE",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-04-MISMATCH-PAYABLE",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-04-STAGED-NOT-SUBMITTED",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "caseId": "FQ-V1-05",
+      "executionStatus": "NOT_RUN",
+      "variants": [
+        {
+          "variantId": "FQ-V1-05-SEND-ORIGINAL",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-05-SEND-CURRENT",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-05-RETRY-ORIGINAL",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-05-RETRY-CURRENT",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-05-COLLECT-ORIGINAL",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-05-COLLECT-CURRENT",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "caseId": "FQ-V1-06",
+      "executionStatus": "NOT_RUN",
+      "variants": [
+        {
+          "variantId": "FQ-V1-06-PARTIAL-THEN-REMAINDER",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-06-EXHAUSTED",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-06-ZERO",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-06-NEGATIVE",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-06-EXCEEDS-SELECTED",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-06-SHORTAGE-TWO",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-06-SHORTAGE-EXPLICIT-ONE",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "caseId": "FQ-V1-07",
+      "executionStatus": "NOT_RUN",
+      "variants": [
+        {
+          "variantId": "FQ-V1-07-ONE-RETURN",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-07-EXACT-RETRY",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-07-REMAINING-RETURN",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-07-UNSAFE-RETURN",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "caseId": "FQ-V1-08",
+      "executionStatus": "NOT_RUN",
+      "variants": [
+        {
+          "variantId": "FQ-V1-08-MIXED",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-08-BOTH-STARTED",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-08-UNKNOWN-PAPER",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-08-MULTI-STATION",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "caseId": "FQ-V1-09",
+      "executionStatus": "NOT_RUN",
+      "variants": [
+        {
+          "variantId": "FQ-V1-09-CANCEL-FIRST",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-09-START-FIRST",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "caseId": "FQ-V1-10",
+      "executionStatus": "NOT_RUN",
+      "variants": [
+        {
+          "variantId": "FQ-V1-10-ADD-ONE",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-10-ADD-SHORTAGE",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-10-REMOVE-UNSTARTED",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-10-REMOVE-STARTED",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "variantId": "FQ-V1-10-STALE-APPROVAL",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    }
+  ],
+  "sharedMutatorVariantStatuses": [
+    {
+      "variantId": "FQ-V1-X-WRONG-SCOPE",
+      "executionStatus": "NOT_RUN"
+    },
+    {
+      "variantId": "FQ-V1-X-BOUNDARY",
+      "executionStatus": "NOT_RUN"
+    },
+    {
+      "variantId": "FQ-V1-X-STALE",
+      "executionStatus": "NOT_RUN"
+    },
+    {
+      "variantId": "FQ-V1-X-DUPLICATE",
+      "executionStatus": "NOT_RUN"
+    },
+    {
+      "variantId": "FQ-V1-X-BEFORE-COMMIT",
+      "executionStatus": "NOT_RUN"
+    },
+    {
+      "variantId": "FQ-V1-X-AFTER-COMMIT",
+      "executionStatus": "NOT_RUN"
+    },
+    {
+      "variantId": "FQ-V1-X-RESTART",
+      "executionStatus": "NOT_RUN"
+    },
+    {
+      "variantId": "FQ-V1-X-UI-SESSION",
+      "executionStatus": "NOT_RUN"
+    }
+  ],
+  "matrixExecutionStatus": "NOT_RUN",
+  "bindingStatus": "UNBOUND",
+  "freezeIdentifierDefinition": "SHA-256 of the exact freeze.json bytes; this manifest does not hash itself.",
+  "preservationRule": "Keep these frozen specification bytes and all earlier versions. A correction requires a separately derived version and requirements rationale.",
+  "executionRule": "Bind actual public production actions/readback without weakening expectations. Partial checks, missing bindings, unrun variants and deferred central work never count as a whole-case PASS."
+}

@@ -32,6 +32,9 @@ public object LocalPhysicalJournalFormatV1 {
     public const val MAX_CATALOGUE_ENTRY_BYTES: Int = 24_576
 }
 
+/** One catalogue read covers at most 512 KiB under the original native file owner. */
+internal const val PHYSICAL_CATALOGUE_READ_LIMIT: Int = 16
+
 internal enum class PhysicalJournalCellV1(val index: Int, val maximumBody: Int) {
     HEADER(0, LocalPhysicalJournalFormatV1.MAX_HEADER_BYTES),
     TRUE_START_CERT(1, LocalPhysicalJournalFormatV1.MAX_START_BYTES),
@@ -43,6 +46,18 @@ internal enum class PhysicalJournalCellV1(val index: Int, val maximumBody: Int) 
     SQL_APPLICATION_ACK(7, LocalPhysicalJournalFormatV1.MAX_APPLICATION_ACK_BYTES);
 
     val offset: Int get() = index * LocalPhysicalJournalFormatV1.CELL_BYTES
+}
+
+/** Read-only groups used while reobserving the journal after an actual force. */
+internal enum class PhysicalJournalCapacityRegion(
+    val first: PhysicalJournalCellV1,
+    val last: PhysicalJournalCellV1,
+) {
+    PRIMARY(PhysicalJournalCellV1.TRUE_START_CERT, PhysicalJournalCellV1.ORIGINAL),
+    FUTURE(PhysicalJournalCellV1.LINKED_RESOLUTION, PhysicalJournalCellV1.SQL_APPLICATION_ACK);
+
+    val cellCount: Int get() = last.index - first.index + 1
+    val byteLength: Int get() = cellCount * LocalPhysicalJournalFormatV1.CELL_BYTES
 }
 
 /** Closed native byte geometries. A caller cannot supply an arbitrary writable range. */
@@ -57,8 +72,12 @@ internal enum class PhysicalNativeLayoutV1(val bytes: Int, val filename: String)
      * file in the SAME installer-owned leaf directory; it never rewrites, renames or reuses an
      * older generation. The bounded suffix is canonical and closed.
      */
-    fun generationFilename(generation: Int): String {
-        require(generation in 0 until LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS)
+    fun generationFilename(
+        generation: Int,
+        maxGenerations: Int = LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS,
+    ): String {
+        require(maxGenerations in LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS..LocalPhysicalJournalFormatV2.MAX_CATALOGUE_GENERATIONS)
+        require(generation in 0 until maxGenerations)
         if (generation == 0) return filename
         require(this != LEGACY)
         val suffix = generation.toString().padStart(4, '0')
@@ -66,14 +85,25 @@ internal enum class PhysicalNativeLayoutV1(val bytes: Int, val filename: String)
     }
 
     /** Returns the exact canonical generation for [name], or null for an unknown/torn name. */
-    fun generationOf(name: String): Int? {
+    fun generationOf(
+        name: String,
+        maxGenerations: Int = LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS,
+    ): Int? {
+        if (maxGenerations !in LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS..LocalPhysicalJournalFormatV2.MAX_CATALOGUE_GENERATIONS) return null
         if (name == filename) return 0
         if (this == LEGACY || !name.startsWith(filename.removeSuffix(".enc") + ".g") || !name.endsWith(".enc")) return null
         val digits = name.substring(filename.length - 2, name.length - 4)
         if (digits.length != 4 || digits.any { it !in '0'..'9' }) return null
         val generation = digits.toIntOrNull() ?: return null
-        if (generation !in 1 until LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS) return null
-        return generation.takeIf { generationFilename(it) == name }
+        if (generation !in 1 until maxGenerations) return null
+        return generation.takeIf { generationFilename(it, maxGenerations) == name }
+    }
+
+    fun catalogueEntryOffset(firstSlot: Int, count: Int): Int {
+        check(this == CATALOGUE && count in 1..PHYSICAL_CATALOGUE_READ_LIMIT &&
+            firstSlot in 0..(LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES - count))
+        // The entry range excludes the independently verified immutable header.
+        return (firstSlot + 1) * LocalPhysicalJournalFormatV1.CELL_BYTES
     }
 
     fun range(offset: Int, size: Int, writable: Boolean = false) {
@@ -90,17 +120,33 @@ internal class PhysicalNativeFileSpecV1(
     val segments: List<String>,
     val layout: PhysicalNativeLayoutV1,
     val generation: Int = 0,
+    val maxGenerations: Int = LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS,
 ) {
     init {
-        check(segments.size in 1..12 && segments.all { it.matches(Regex("[a-zA-Z0-9_-]{1,64}")) })
-        check(generation in 0 until LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS)
+        check(segments.size in 1..12 && segments.all(::isValidPhysicalSegment))
+        check(maxGenerations in LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS..LocalPhysicalJournalFormatV2.MAX_CATALOGUE_GENERATIONS)
+        check(generation in 0 until maxGenerations)
         check(layout != PhysicalNativeLayoutV1.LEGACY || generation == 0)
     }
-    val filename: String get() = layout.generationFilename(generation)
+    val filename: String get() = layout.generationFilename(generation, maxGenerations)
 }
 
-internal fun physicalJournalNativeSpec(owner: LocalPhysicalCatalogueBinding,
-    layout: PhysicalNativeLayoutV1, slot: Int? = null, generation: Int = 0): PhysicalNativeFileSpecV1 {
+private fun isValidPhysicalSegment(segment: String): Boolean {
+    if (segment.length !in 1..64) return false
+    for (i in 0 until segment.length) {
+        val c = segment[i]
+        if (c !in 'a'..'z' && c !in 'A'..'Z' && c !in '0'..'9' && c != '_' && c != '-') return false
+    }
+    return true
+}
+
+internal fun physicalJournalNativeSpec(
+    owner: LocalPhysicalCatalogueBinding,
+    layout: PhysicalNativeLayoutV1,
+    slot: Int? = null,
+    generation: Int = 0,
+    maxGenerations: Int = LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS,
+): PhysicalNativeFileSpecV1 {
     check(layout != PhysicalNativeLayoutV1.LEGACY)
     check((layout == PhysicalNativeLayoutV1.JOURNAL) == (slot != null))
     if (slot != null) check(slot in 0 until LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES)
@@ -112,7 +158,7 @@ internal fun physicalJournalNativeSpec(owner: LocalPhysicalCatalogueBinding,
     }
     return PhysicalNativeFileSpecV1(owner.installationId, owner.keyId,
         listOf("physical-journal-v1", owner.installationId.value, owner.catalogueId.value, owner.role.name.lowercase(), leaf),
-        layout, generation)
+        layout, generation, maxGenerations)
 }
 
 internal class PhysicalNativeOwnedFileV1(
@@ -125,6 +171,7 @@ internal sealed interface PhysicalNativeOpenV1 {
     class Opened(val owned: PhysicalNativeOwnedFileV1) : PhysicalNativeOpenV1
     data object Busy : PhysicalNativeOpenV1
     data object Held : PhysicalNativeOpenV1
+    data object Uncertain : PhysicalNativeOpenV1
 }
 
 /** Implemented only by the actual Android/JVM native factories in this module. */
@@ -138,6 +185,10 @@ internal fun interface PhysicalJournalNativeFilesV1 {
      * file it selects. A listing is never an allocation permit or proof of absence.
      */
     fun list(spec: PhysicalNativeFileSpecV1, expectedDirectoryIdentity: String): List<String>? = null
+
+    /** The catalogue and the archived generation descriptors have completed custody admission. */
+    fun useSelectedFileCensus() {}
+    fun requireFullFileCensus() {}
 }
 
 internal class PhysicalJournalPlanV1(val binding: LocalPhysicalJournalBinding,
@@ -292,8 +343,12 @@ internal fun journalFrame(fields: List<ByteArray>, maximum: Int = LocalPhysicalJ
     return output
 }
 
-internal fun journalFields(bytes: ByteArray, count: Int): List<ByteArray> {
-    require(bytes.size <= LocalPhysicalJournalFormatV1.MAX_CATALOGUE_ENTRY_BYTES)
+internal fun journalFields(
+    bytes: ByteArray,
+    count: Int,
+    maximum: Int = LocalPhysicalJournalFormatV1.MAX_CATALOGUE_ENTRY_BYTES,
+): List<ByteArray> {
+    require(bytes.size <= maximum)
     check(count in 0..64 && journalInt(bytes, 0) == count)
     var offset = 4
     val fields = List(count) {

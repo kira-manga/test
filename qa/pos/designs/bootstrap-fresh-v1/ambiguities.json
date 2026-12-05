@@ -1,0 +1,119 @@
+{
+  "design_version": "bootstrap-fresh-v1",
+  "status": "OPEN_REQUIREMENTS_PUBLIC_CONTRACT_DEPENDENCIES",
+  "note": "Not implementation findings. Every case remains NOT_RUN. Resolve with behavior requirements/contracts only; no decision from notification acceptance or wiring assumptions.",
+  "ambiguities": [
+    {
+      "id": "BF-A01",
+      "title": "Authenticated offline package/trust",
+      "source": "BLUE §1; CAT §7; DECISIONS §3",
+      "gap": "No assigned artifact format, trust-anchor installation, issuer grants/validity/revocation, target/mode binding, replay/reinstall semantics or qualified artifact.",
+      "resolution_required": "Provide behavior-only approved specification plus valid/invalid synthetic artifacts using real qualified authentication. Never self-trust an arbitrary package key or seed admin.",
+      "status": "OPEN"
+    },
+    {
+      "id": "BF-A02",
+      "title": "First named human/device/recovery enrollment",
+      "source": "ARCH §§5–6,9; BLUE §§4.1–4.2",
+      "gap": "Initial named administrator authorization, local activation/admission proof and protected recovery preparation UX/protocol need executable definition.",
+      "resolution_required": "Separate artifact authorization, device trust, named branch human login and recovery delegation. Name bounded grants/targets and safe activation sequence; no production default credential.",
+      "status": "OPEN"
+    },
+    {
+      "id": "BF-A03",
+      "title": "Local go-live while central recovery qualification held",
+      "source": "CAT §7 step 8; ARCH §18.8; OWNER §4",
+      "gap": "Original one-device launch requires verified central recovery route; current owner holds central work.",
+      "resolution_required": "Specify labelled local qualification/LIVE state and acknowledgement without erasing held central gate. Healthy provisioned operation remains local; no fabricated ACK or complete readiness claim.",
+      "status": "OPEN"
+    },
+    {
+      "id": "BF-A04",
+      "title": "Authentication/approval lifecycle and fixture settings",
+      "source": "ARCH §§6–9; CAT §1; BLUE §4.2",
+      "gap": "Original timings illustrative; exact throttle/reset/replay/rotation/move policy not assigned.",
+      "resolution_required": "Support explicit synthetic 900-second access/43200-second work/five-failure 600-second lock/one session/reset-revokes policy or obtain an independently versioned revised numeric fixture. Never derive thresholds from code.",
+      "status": "OPEN"
+    },
+    {
+      "id": "BF-A05",
+      "title": "Supported platform/package/schema matrix",
+      "source": "QUALITY §§4.3,7,14; BLUE §10",
+      "gap": "Minimum OS/CPU, real artifact/driver versions and compatible schema/protocol ranges not supplied.",
+      "resolution_required": "Record named physical targets and supported versions. Preserve all required platforms/roles; absent runner/device is not N/A or replaced by JVM/simulator.",
+      "status": "OPEN"
+    },
+    {
+      "id": "BF-A06",
+      "title": "Import source identity and transaction boundary",
+      "source": "CAT §§6–7; BLUE §4.1",
+      "gap": "Whole-batch versus explicitly committed row contract, preview/publish actions and correction UX unspecified.",
+      "resolution_required": "Freeze public source ID/idempotency/partial-result semantics. Invalid release not active; no hidden valid-row effects while reporting batch rejection. Explicit legitimate adjustment preserves history.",
+      "status": "OPEN"
+    },
+    {
+      "id": "BF-A07",
+      "title": "Public action/read/operation mapping",
+      "source": "BLUE §§5–6; OWNER separation",
+      "gap": "Only proposed procedure/model names, no assigned behavior-only API contract. Exact composite command partition/recovery projection not supplied.",
+      "resolution_required": "Separate executor maps frozen semantic actions to actual production endpoints and independent reads without weakening. New behavior ambiguity requires new design, not implementer algorithm advice.",
+      "status": "OPEN"
+    },
+    {
+      "id": "BF-A08",
+      "title": "Deterministic fault and lifecycle control",
+      "source": "QUALITY §§5,7,10,14; ARCH §18",
+      "gap": "Reliable pause/control before/after transaction/drain/seal/activation and real OS supervision needed.",
+      "resolution_required": "Record actual public harness/fault cut and reproducible schedule. No sleep-only or fake/mocked-success replacement for meaningful commit/power boundary.",
+      "status": "OPEN"
+    },
+    {
+      "id": "BF-A09",
+      "title": "Backup/key/delegation/fencing deployment contract",
+      "source": "BLUE §8; ARCH §§18–19; QUALITY §§7,10",
+      "gap": "Encrypted format/manifest/chunk/version bounds, key unwrap, delegation validity/revocation, independent storage and operational isolation require details.",
+      "resolution_required": "Use actual produced artifact, protected recovery and distinct target identity. State real old-master isolation and controlled return; no private-key cloning or bearer resurrection.",
+      "status": "OPEN"
+    },
+    {
+      "id": "BF-A10",
+      "title": "TRAIN namespace and real production-path proof",
+      "source": "BLUE §1; CAT §7; OWNER separation",
+      "gap": "Mode/root/transport/receipt and production wiring proof are not provided.",
+      "resolution_required": "Separate executor demonstrates actual DB/services/RPC/UI and negative mode boundaries. Demo reducers, cache stand-ins, visual similarity or direct seed do not pass TRAIN/first-install.",
+      "status": "OPEN"
+    },
+    {
+      "id": "BF-A11",
+      "title": "Uninstall/reinstall retention",
+      "source": "QUALITY §14",
+      "gap": "Original requires qualification but not universal deletion-versus-retention policy.",
+      "resolution_required": "Supply public intended data/secret preservation/removal and recovery sequence before manual run; no invented destructive expectation.",
+      "status": "OPEN"
+    },
+    {
+      "id": "BF-A12",
+      "title": "Time/counter/legal-date policy",
+      "source": "BLUE §2.1; QUALITY Q-RES-12; OPS §4",
+      "gap": "Cairo cutoff fixed here; monotonic session clock, receipt/counter exhaustion and legal-date behavior need public specifics.",
+      "resolution_required": "Verify fixed business-date examples and non-reuse; freeze exact extra boundary from declared contract, not runtime-discovered limits.",
+      "status": "OPEN"
+    },
+    {
+      "id": "BF-A13",
+      "title": "Physical/peripheral/signing/fiscal facts",
+      "source": "QUALITY §14; DECISIONS §3; OWNER §4",
+      "gap": "No named hardware, OS signing/fiscal credentials or authorized real terminal activity supplied.",
+      "resolution_required": "Keep physical/platform/legal gates NOT_RUN/BLOCKED. Synthetic external attestations only; no real charges/network/signing/publication work by this designer.",
+      "status": "OPEN"
+    },
+    {
+      "id": "BF-A14",
+      "title": "Input/streaming/resource/capacity bounds",
+      "source": "BLUE §6; QUALITY §§9,13",
+      "gap": "Exact installed bytes/depth/chunk/memory/queue limits, device capacity and complete measured soak schedule unspecified.",
+      "resolution_required": "Declare public maxima before max/max+1 tests. Preserve boundedness/provisional targets. Exact provided 240-cycle soak microfixture is a supplement, not full P1 qualification; no inferred capacity claim.",
+      "status": "OPEN"
+    }
+  ]
+}

@@ -1,0 +1,245 @@
+{
+  "design_version": "retail-order-rpc-workflow-v1",
+  "fixture_version": "1",
+  "data_class": "SYNTHETIC",
+  "representation": "Behavioral inputs and oracles, not a proposed wire encoding or API. Bind labels to existing admitted formats without weakening values, identity or assertions.",
+  "arithmetic": {
+    "currency": "EGP",
+    "posted_minor_scale": 2,
+    "hypothetical_tax_rate": "0.14",
+    "exact_quantities": true,
+    "rounding": "No rounding residual occurs in these inputs; all expected postings are exact minor units."
+  },
+  "F-RETAIL": {
+    "organization": "10000000-0000-4000-8000-000000000001",
+    "company": "10000000-0000-4000-8000-000000000002",
+    "branch": "10000000-0000-4000-8000-000000000003",
+    "owner": "10000000-0000-4000-8000-000000000011",
+    "other_cashier": "10000000-0000-4000-8000-000000000012",
+    "catalog_only_employee": "10000000-0000-4000-8000-000000000013",
+    "master_device": "10000000-0000-4000-8000-000000000021",
+    "client_a_device": "10000000-0000-4000-8000-000000000022",
+    "client_b_device": "10000000-0000-4000-8000-000000000023",
+    "order": "10000000-0000-4000-8000-000000000101",
+    "catalog_revision": "7",
+    "price_revision": "5",
+    "policy": "activated local retail policy; current owner quote/read/original recovery permissions; preserve quoted snapshots",
+    "channel": "the already-installed enabled retail channel, exact discriminator supplied at binding",
+    "SKUs": [
+      {
+        "label": "SKU-A",
+        "id": "10000000-0000-4000-8000-000000000031",
+        "barcode": "0000001234567",
+        "unit": "each",
+        "allowed_scale": 0,
+        "unit_price": "11.40",
+        "tax_included": true,
+        "net_unit_minor": "1000",
+        "tax_unit_minor": "140",
+        "active": true,
+        "route": "installed retail route",
+        "available_base_quantity": "5"
+      },
+      {
+        "label": "SKU-B",
+        "id": "10000000-0000-4000-8000-000000000032",
+        "barcode": "0000001234568",
+        "unit": "kg",
+        "allowed_scale": 3,
+        "unit_price": "10.00",
+        "tax_included": false,
+        "net_unit_minor": "1000",
+        "tax_unit_minor": "140",
+        "active": true,
+        "route": "installed retail route",
+        "available_base_quantity": "1.000"
+      }
+    ],
+    "unchanged_effect_baseline": {
+      "SKU-A_available_each": "5",
+      "SKU-B_available_kg": "1.000",
+      "reserved_quantity_each": "0",
+      "reserved_quantity_kg": "0.000",
+      "issued_quantity_each": "0",
+      "issued_quantity_kg": "0.000",
+      "drawer_minor": "3000",
+      "collection_minor": "0",
+      "cash_movement_count": 0,
+      "sales_revenue_minor": "0",
+      "paid_sale_count": 0
+    }
+  },
+  "CREATE-INPUT": {
+    "operation": "10000000-0000-4000-8000-000000000201",
+    "selection": [
+      {"SKU": "SKU-A", "base_quantity": "2", "net_minor": "2000", "tax_minor": "280", "gross_minor": "2280"},
+      {"SKU": "SKU-B", "base_quantity": "0.250", "net_minor": "250", "tax_minor": "35", "gross_minor": "285"}
+    ],
+    "source_catalog_revision": "7",
+    "source_price_revision": "5",
+    "expected_quote": {"revision": "1", "net_minor": "2250", "tax_minor": "315", "gross_minor": "2565", "paid": false}
+  },
+  "REPLACE-INPUT": {
+    "operation": "10000000-0000-4000-8000-000000000202",
+    "order": "10000000-0000-4000-8000-000000000101",
+    "expected_order_revision": "1",
+    "selection": [
+      {"SKU": "SKU-A", "base_quantity": "1", "net_minor": "1000", "tax_minor": "140", "gross_minor": "1140"},
+      {"SKU": "SKU-B", "base_quantity": "0.500", "net_minor": "500", "tax_minor": "70", "gross_minor": "570"}
+    ],
+    "source_catalog_revision": "7",
+    "source_price_revision": "5",
+    "expected_quote": {"revision": "2", "net_minor": "1500", "tax_minor": "210", "gross_minor": "1710", "paid": false}
+  },
+  "F-CLOSED": {
+    "trusted_profile": "RETAIL_ORDERS",
+    "fixed_routes": ["pos.retail-order.read/1", "pos.retail-order.execute/1", "pos.retail-order.lookup/1"],
+    "admitted_read_behaviors": ["existing exact SKU configuration ID", "existing SKU barcode", "existing bounded SKU page", "own-order list", "own-order detail"],
+    "page_requested_rows": 1,
+    "page_expected_rows_max": 1,
+    "complete_two_page_expected_SKUs": ["SKU-A", "SKU-B"],
+    "excluded_read_families": ["incoming handoff", "manager review", "cash", "collection", "paid sale", "customer receipt", "cost", "report", "other configuration", "unknown selector"],
+    "admitted_legacy_actions": ["Create", "ReplaceUnlocked"],
+    "admitted_normalized_actions": ["CreateOrder", "ReplaceUnlockedOrder"],
+    "excluded_action_rule": "Every actual declared shared-key action outside the admitted four, plus an unknown action, refuses; enumerate existing actions at binding rather than inventing names.",
+    "bounds_rule": "Use existing byte/row/physical-recording limits unchanged. Probe the existing limit plus one; no budget expansion."
+  },
+  "F-BEARER": {
+    "probe_only_not_authenticated": true,
+    "supported_length_bytes": 52,
+    "source_hex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+    "source_after_overwrite_hex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "unsupported_lengths_bytes": [51, 53],
+    "expected_protected_dispatches_for_unsupported_length": 0
+  },
+  "F-PROFILE": {
+    "supported_explicit_variants": ["installed legacy discriminator and writer", "installed normalized discriminator and writer"],
+    "blocked_fresh_variants": ["absent discriminator", "unknown discriminator", "advertised profile read unavailable", "required installed writer absent"],
+    "blocked_expected_mutation_dispatch_count": 0,
+    "fallback_dispatch_count": 0,
+    "retained_original_rule": "Saved original key/version/bytes are authentic existing values and remain byte-for-byte identical; lookup never reads a new profile."
+  },
+  "F-REFUSALS": {
+    "independent_inputs": [
+      {"change": "retained SKU-A line quantity", "value": "0", "reason": "invalid nonpositive quantity"},
+      {"change": "retained SKU-A line quantity", "value": "-1", "reason": "invalid nonpositive quantity"},
+      {"change": "SKU-B quantity", "value": "0.0001", "reason": "unsupported scale 4 for allowed scale 3"},
+      {"change": "SKU-B unit", "value": "each", "reason": "incompatible base unit"},
+      {"change": "installed SKU validity", "value": "inactive or non-retail route", "reason": "invalid installed retail SKU/route"},
+      {"change": "source company", "value": "10000000-0000-4000-8000-000000000005", "reason": "cross-company source"},
+      {"change": "expected order revision", "value": "0", "actual": "1", "reason": "stale order revision"},
+      {"change": "retained source catalog/price revisions", "value": ["7", "5"], "actual": ["8", "6"], "reason": "stale source lineage"}
+    ],
+    "untrusted_stale_source_claims": {"unit_price": "0.01", "client_timestamp": "2099-01-01T00:00:00Z", "permission_hint": "claimed allowed"},
+    "unchanged_order_revision": "1",
+    "unchanged_order_gross_minor": "2565"
+  },
+  "F-COMPLEX": {
+    "own_unlocked_order_revision": "4",
+    "SKU": "SKU-A",
+    "base_quantity": "2",
+    "variant_identity": "10000000-0000-4000-8000-000000000041",
+    "modifier_identity": "10000000-0000-4000-8000-000000000042",
+    "modifier_gross_minor": "0",
+    "portion_splits": [
+      {"identity": "10000000-0000-4000-8000-000000000043", "base_quantity": "1"},
+      {"identity": "10000000-0000-4000-8000-000000000044", "base_quantity": "1"}
+    ],
+    "net_minor": "2000",
+    "tax_minor": "280",
+    "gross_minor": "2280",
+    "destructive_flat_edits": ["variant not retained", "modifier not retained", "portion identities not retained"],
+    "expected_result": "REFUSED; exact original identities, selection, snapshot and revision preserved"
+  },
+  "F-AUTHORITY": {
+    "wrong_branch": "10000000-0000-4000-8000-000000000004",
+    "wrong_company": "10000000-0000-4000-8000-000000000005",
+    "wrong_organization": "10000000-0000-4000-8000-000000000006",
+    "unadmitted_device": "10000000-0000-4000-8000-000000000024",
+    "current_refusal_states": ["other owner", "wrong branch", "wrong company", "wrong organization", "unadmitted device", "retired device", "expired session", "revoked session", "disabled employee", "current explicit deny", "catalog-only permission for order access"],
+    "boundaries": ["protected own-order Read", "Execute", "original Lookup"],
+    "post_revocation_original_recovery": "Only a fresh authentic current original-resource recovery grant permits disclosure; it does not grant fresh mutation."
+  },
+  "ORIGINAL-CREATE": {
+    "label": "O-CREATE",
+    "operation": "10000000-0000-4000-8000-000000000201",
+    "actor": "10000000-0000-4000-8000-000000000011",
+    "device": "10000000-0000-4000-8000-000000000022",
+    "branch": "10000000-0000-4000-8000-000000000003",
+    "profile": "RETAIL_ORDERS",
+    "route": "pos.retail-order.execute/1",
+    "business_input": "CREATE-INPUT",
+    "key_and_version": "Exact existing installed create key/carrier/body version selected at Stage; immutable thereafter",
+    "canonical_body_oracle": "B is the actual existing canonical encoding of the frozen CREATE-INPUT and authentic original context, retained before dispatch. Assert exact byte equality, never stringify a new object or reconstruct against current catalog."
+  },
+  "ORIGINAL-REPLACE": {
+    "label": "O-REPLACE",
+    "operation": "10000000-0000-4000-8000-000000000202",
+    "actor": "10000000-0000-4000-8000-000000000011",
+    "device": "10000000-0000-4000-8000-000000000022",
+    "branch": "10000000-0000-4000-8000-000000000003",
+    "profile": "RETAIL_ORDERS",
+    "route": "pos.retail-order.execute/1",
+    "business_input": "REPLACE-INPUT",
+    "canonical_body_oracle": "Retain its separate exact existing key/version/body and original identity; O-CREATE cannot replace its selected audience."
+  },
+  "F-INTENT": {
+    "stage_mutation_dispatch_count": 0,
+    "explicit_submit_mutation_dispatch_count": 1,
+    "automatic_execute_count_after_unknown_navigation_revocation_restart": 0,
+    "changed_body_under_O_CREATE": {"SKU-A_quantity": "1", "SKU-B_quantity": "0.250", "expected": "payload conflict; first original preserved"},
+    "canonical_identity_excludes": ["transient transport request ID", "current connection incarnation", "bearer", "routing authority hint"],
+    "canonical_identity_includes": ["original command/version", "effective tenant/branch", "original actor", "original resource/revisions", "normalized original business body"]
+  },
+  "F-TERMINAL": {
+    "applied_create": {"original": "O-CREATE", "order": "10000000-0000-4000-8000-000000000101", "revision": "1", "quote_gross_minor": "2565", "paid_sale": false},
+    "applied_replace": {"original": "O-REPLACE", "order": "10000000-0000-4000-8000-000000000101", "revision": "2", "quote_gross_minor": "1710", "paid_sale": false},
+    "invalid_terminal_variants": ["wrong operation", "wrong canonical body association", "wrong original actor", "wrong original device", "wrong branch", "wrong key/version", "wrong order resource", "wrong outcome shape", "create/replace type mismatch", "paid-sale payload", "bare transport success"],
+    "invalid_matching_application_ACK_count": 0,
+    "non_success_states": ["valid typed rejection", "unavailable", "in progress", "not recorded while original may still commit", "transport outcome unknown"]
+  },
+  "F-PROGRESSED": {
+    "current_order_revision": "2",
+    "current_order_gross_minor": "1710",
+    "activated_catalog_revision": "8",
+    "activated_price_revision": "6",
+    "current_SKU_A_unit_price_inclusive": "22.80",
+    "current_SKU_B_unit_price_exclusive": "20.00",
+    "lookup_original_expected_revision": "1",
+    "lookup_original_net_minor": "2250",
+    "lookup_original_tax_minor": "315",
+    "lookup_original_gross_minor": "2565",
+    "forbidden_repriced_original_gross_minor": "5130",
+    "recovery_execute_count": 0,
+    "recovery_new_profile_read_count": 0
+  },
+  "F-RACE": {
+    "starting_order_revision": "1",
+    "replace_A": "REPLACE-INPUT",
+    "replace_B": {
+      "operation": "10000000-0000-4000-8000-000000000203",
+      "expected_order_revision": "1",
+      "SKU-A_quantity": "3",
+      "SKU-B_quantity": "0.250",
+      "expected_net_minor": "3250",
+      "expected_tax_minor": "455",
+      "expected_gross_minor": "3705"
+    },
+    "permitted_final_revision": "2",
+    "permitted_final_quote_gross_minor": ["1710", "3705"],
+    "successful_replace_count": 1,
+    "stale_refusal_count": 1,
+    "forbidden_final_revision": "3",
+    "revocation_first_quote": {"revision": "1", "gross_minor": "2565"},
+    "mutation_first_quote": {"revision": "2", "gross_minor": "1710"}
+  },
+  "F-ACK": {
+    "application_ACK_original": "O-CREATE",
+    "other_independent_original": "O-REPLACE",
+    "application_ACK_rule": "Exact validated original association after durable Client remembrance; never another original",
+    "SDK_Receipt_rule": "Separate official transport observation; terminal Receipt ordering needs actual durable application acceptance integration",
+    "independent_master_business_evidence_deleted_by_ACK_or_Receipt": 0,
+    "known_contract_dependency": "P2pKit #543",
+    "client_journal_only_qualification": false
+  }
+}

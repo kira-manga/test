@@ -55,7 +55,7 @@ internal class PhysicalInstructionPublicationRegistry(
         val command: CommandKey? = null,
         val offer: PhysicalInstructionOffer? = null,
         val binding: PhysicalInstructionNativeBinding? = null,
-        val dependencies: Set<PhysicalReadDependency> = emptySet(),
+        val dependencies: PhysicalInstructionDependencies? = null,
         val window: PhysicalInteractiveAccessWindow? = null,
         val authorizedAt: RoomLocalAuthorizationObservation? = null,
         val publication: PhysicalPublishedInstruction? = null,
@@ -179,13 +179,12 @@ internal class PhysicalInstructionPublicationRegistry(
     }
 
     /** Called ONLY by the typed real-writer finalizer, after its last owned environment sample. */
-    internal fun finishAuthorization(binding: PhysicalInstructionNativeBinding, dependencies: Set<PhysicalReadDependency>,
+    internal fun finishAuthorization(binding: PhysicalInstructionNativeBinding, dependencies: PhysicalInstructionDependencies,
         window: PhysicalInteractiveAccessWindow, observed: RoomLocalAuthorizationObservation): Boolean {
-        if (dependencies.isEmpty() || dependencies.size > MAX_DEPENDENCIES || !window.identity.matches(binding.origin)) {
+        if (dependencies.isEmpty || !window.identity.matches(binding.origin)) {
             deny(binding.lifetime)
             return false
         }
-        val captured = dependencies.toSet()
         for (attempt in 0 until MAX_CAS_ATTEMPTS) {
             val before = atom.value
             val index = before.index(binding.lifetime)
@@ -198,7 +197,7 @@ internal class PhysicalInstructionPublicationRegistry(
                 entry.binding === binding && high != null && sameContinuity(high, observed) &&
                 high.moment.elapsedMillis >= observed.moment.elapsedMillis && window.current(high, before.lastWall) &&
                 high.moment.elapsedMillis - observed.moment.elapsedMillis <= MAX_PUBLICATION_LAG_MILLIS
-            val next = if (allowed) entry.copy(phase = Phase.AUTHORIZED, dependencies = captured, window = window,
+            val next = if (allowed) entry.copy(phase = Phase.AUTHORIZED, dependencies = dependencies, window = window,
                 authorizedAt = observed) else null
             if (atom.compareAndSet(before, replace(before, before.entries.replacingOrRetiring(index, next)))) return allowed
         }
@@ -442,11 +441,11 @@ internal class PhysicalInstructionPublicationRegistry(
                     is Invalidation.Lifetime -> entry.lifetime === change.lifetime
                     is Invalidation.Scope -> entry.lifetime.store.scope == change.scope
                     is Invalidation.Business -> entry.lifetime.store.scope == change.scope &&
-                        entry.dependencies.any { it in change.footprint }
+                        entry.dependencies?.intersects(change.footprint) == true
                     is Invalidation.Security -> entry.lifetime.store.scope == change.scope && (entry.identity == null ||
                         entry.identity.actorId in change.actors || entry.identity.sessionId in change.sessions ||
                         entry.identity.deviceId in change.devices ||
-                        entry.dependencies.any { it is PhysicalReadDependency.Resource && it.key in change.resources })
+                        entry.dependencies?.usesResources(change.resources) == true)
                     Invalidation.Service -> true
                 }
                 intersects
@@ -654,9 +653,21 @@ internal sealed interface PhysicalReadDependency {
     data class Resource(val key: RecoveryResourceKey) : PhysicalReadDependency
 }
 
-/** Actual TransactionView read tracing, INCLUDING absence and whole-kind range dependencies. */
-internal class PhysicalInstructionReadTrace {
+/** Actual TransactionView read tracing, INCLUDING absence and whole-kind range dependencies.
+ * [permanence] is the store's installed, store-enforced permanence perimeter; without it no
+ * read is classified and every point read is a footprint dependency. */
+internal class PhysicalInstructionReadTrace(private val permanence: BusinessPermanencePerimeterV1? = null) {
     private val reads = mutableSetOf<PhysicalReadDependency>()
+    // Authenticated PRESENT permanent rows/claims: no installed writer may ever change them, so
+    // no later commit can intersect them. Disjoint from [reads]; counted against the same cap.
+    private val permanentReads = mutableSetOf<PhysicalReadDependency>()
+    private val retainedReads = mutableSetOf<OperationId>()
+    private val paymentProofFootprint = if (retainedOriginalReadProfileEnabled()) {
+        PaymentProofFootprint()
+    } else null
+    // Lookups that found a present, authenticated retained operation. Those ids are
+    // immutable history and are not footprint dependencies; only counted for diagnostics.
+    private var presentRetainedReads = 0L
     private var failed = false
     private var frozen = false
     private val stockPages = mutableMapOf<StockQueryV2, StockPageCursor?>()
@@ -687,16 +698,147 @@ internal class PhysicalInstructionReadTrace {
     }
     fun add(dependency: PhysicalReadDependency) {
         if (failed || frozen) { fail(); throw PhysicalRecordingFinalDenied() }
-        reads += dependency
-        if (reads.size > PhysicalInstructionPublicationRegistry.MAX_DEPENDENCIES) { fail(); throw PhysicalRecordingFinalDenied() }
+        val overCapacity = when (dependency) {
+            is PhysicalReadDependency.Retained -> {
+                retainedReads += dependency.operationId
+                retainedReads.size > PhysicalInstructionDependencies.MAX_RETAINED_IDS
+            }
+            else -> {
+                // Any unclassified read of the same key makes it an ordinary dependency.
+                permanentReads -= dependency
+                reads += dependency
+                reads.size + permanentReads.size > PhysicalInstructionPublicationRegistry.MAX_DEPENDENCIES
+            }
+        }
+        if (overCapacity) {
+            reportReadCounts(complete = false)
+            fail()
+            throw PhysicalRecordingFinalDenied()
+        }
+        paymentProofFootprint?.observe(dependency)
+    }
+    /** Point read classified by its authenticated result. Only a PRESENT row at storage
+     * revision 1 of an insert-once kind or a selector-picked row of a mixed kind is permanent.
+     * An absent row, any later revision, an unselected row and every updateable read still
+     * enter the footprint through [add]. Capture/recording of the read itself is unchanged. */
+    fun addAggregatePoint(key: AggregateKey, row: StoredAggregate?) {
+        val dependency = PhysicalReadDependency.Aggregate(key)
+        if (row != null && row.key == key && permanence?.permanentPresent(row) == true) addPermanent(dependency)
+        else add(dependency)
+    }
+    /** A PRESENT claim under an acquire-only prefix is permanent; an absent claim is traced. */
+    fun addClaimPoint(key: ClaimKey, owner: DomainId?) {
+        val dependency = PhysicalReadDependency.Claim(key)
+        if (permanence?.permanentClaim(key, owner) == true) addPermanent(dependency) else add(dependency)
+    }
+    private fun addPermanent(dependency: PhysicalReadDependency) {
+        if (failed || frozen) { fail(); throw PhysicalRecordingFinalDenied() }
+        if (dependency in reads) return
+        permanentReads += dependency
+        if (reads.size + permanentReads.size > PhysicalInstructionPublicationRegistry.MAX_DEPENDENCIES) {
+            reportReadCounts(complete = false)
+            fail()
+            throw PhysicalRecordingFinalDenied()
+        }
+    }
+    suspend fun <T> observeHistoricalPaymentProof(block: suspend () -> T): T {
+        val footprint = paymentProofFootprint ?: return block()
+        return footprint.readHistorical(block)
+    }
+    fun requireRecording() {
+        if (failed || frozen) { fail(); throw PhysicalRecordingFinalDenied() }
+    }
+    /** A present retained operation pair, fully decoded and checked by the caller. A
+     * retained operation is never deleted and its (scope, operationId) key aborts any
+     * second insert, so no business write can later commit under this id; a Retained
+     * dependency on it could never intersect. Absent lookups still use [add]. */
+    fun addPresentRetained(@Suppress("UNUSED_PARAMETER") operationId: OperationId) {
+        requireRecording()
+        presentRetainedReads++
     }
     fun fail() { failed = true }
     fun readyForFinalization(): Boolean = frozen && !failed
-    fun freeze(resources: Set<RecoveryResourceKey>): Set<PhysicalReadDependency> {
+    fun freeze(resources: Set<RecoveryResourceKey>): PhysicalInstructionDependencies {
         if (failed || frozen || stockPages.isNotEmpty() || stockKeys.isNotEmpty() || resources.size > PhysicalInstructionPublicationRegistry.MAX_DEPENDENCIES) throw PhysicalRecordingFinalDenied()
         resources.forEach { add(PhysicalReadDependency.Resource(it)) }
+        val dependencies = PhysicalInstructionDependencies.pack(reads, retainedReads)
+        reportReadCounts(complete = true)
+        paymentProofFootprint?.reportAndClear()
+        reads.clear()
+        permanentReads.clear()
+        retainedReads.clear()
+        presentRetainedReads = 0L
         frozen = true
-        return reads.toSet()
+        return dependencies
+    }
+
+    /** Which exact dependency keys occurred only during the historical payment walk.
+     * This data stays in the trace, is never used as authority, and publishes counts only. */
+    private class PaymentProofFootprint {
+        private val historical = mutableSetOf<PhysicalReadDependency>()
+        private val other = mutableSetOf<PhysicalReadDependency>()
+        private var historicalRead = false
+
+        suspend fun <T> readHistorical(block: suspend () -> T): T {
+            val previous = historicalRead
+            historicalRead = true
+            return try { block() } finally { historicalRead = previous }
+        }
+
+        fun observe(read: PhysicalReadDependency) {
+            if (historicalRead) historical += read else other += read
+        }
+
+        fun reportAndClear() {
+            try {
+                var aggregates = 0
+                var ranges = 0
+                var claims = 0
+                var absentOriginals = 0
+                var resources = 0
+                for (read in historical) {
+                    if (read in other) continue
+                    when (read) {
+                        is PhysicalReadDependency.Aggregate -> aggregates++
+                        is PhysicalReadDependency.Range -> ranges++
+                        is PhysicalReadDependency.Claim -> claims++
+                        is PhysicalReadDependency.Retained -> absentOriginals++
+                        is PhysicalReadDependency.Resource -> resources++
+                    }
+                }
+                reportRetainedOriginalReadProfile(
+                    "POS_TRACED_PAYMENT_PROOF historical=${historical.size} other=${other.size} " +
+                        "only_aggregates=$aggregates only_ranges=$ranges only_claims=$claims " +
+                        "only_absent_originals=$absentOriginals only_resources=$resources",
+                )
+            } catch (_: Throwable) { /* Profiling does not change authorization. */ }
+            finally {
+                historical.clear()
+                other.clear()
+            }
+        }
+    }
+
+    /** Counts only. The same native authorization still owns every dependency. */
+    private fun reportReadCounts(complete: Boolean) {
+        if (!retainedOriginalReadProfileEnabled()) return
+        try {
+            var aggregates = 0
+            var ranges = 0
+            var claims = 0
+            var resources = 0
+            for (read in reads) when (read) {
+                is PhysicalReadDependency.Retained -> error("Retained operation in mutable dependency set")
+                is PhysicalReadDependency.Aggregate -> aggregates++
+                is PhysicalReadDependency.Range -> ranges++
+                is PhysicalReadDependency.Claim -> claims++
+                is PhysicalReadDependency.Resource -> resources++
+            }
+            reportRetainedOriginalReadProfile("POS_PHYSICAL_READ_DEPENDENCIES complete=$complete " +
+                "total=${reads.size + retainedReads.size} retained=${retainedReads.size} " +
+                "aggregates=$aggregates ranges=$ranges claims=$claims resources=$resources " +
+                "present_retained=$presentRetainedReads present_permanent=${permanentReads.size}")
+        } catch (_: Throwable) { /* Observations cannot affect the authorization result. */ }
     }
 }
 
@@ -704,7 +846,7 @@ internal class PhysicalInstructionReadTrace {
 internal class PhysicalInstructionAuthorizationFrame(
     private val registry: PhysicalInstructionPublicationRegistry,
     internal val binding: PhysicalInstructionNativeBinding,
-    private val dependencies: Set<PhysicalReadDependency>,
+    private val dependencies: PhysicalInstructionDependencies,
     private val businessDeadlineExclusive: UtcInstant?,
 ) {
     private var window: PhysicalInteractiveAccessWindow? = null

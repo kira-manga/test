@@ -58,6 +58,12 @@ private class ArrivalCommandHandlerV2(private val action: LocalArrivalActionV1, 
         val normalSources = observeArrivalNormalSourcesV2(stock, view, request.lines.map { it.sourceId })
         val interlocks = ordinary.resources + normalSources.resources
         if (normalSources.used) return refusal(LocalArrivalFailureV2.SOURCE_ALREADY_USED, interlocks)
+        if (stock.optionalReceivingAuthority()?.currentBulkOpeningSliceConflictOwner(
+                view = view,
+                sourceIds = request.lines.map { it.sourceId }.toSet(),
+                lineIds = request.lines.map { it.lineId }.toSet(),
+            ) != null
+        ) return refusal(LocalArrivalFailureV2.SOURCE_ALREADY_USED, interlocks)
         val slices = arrivalInitialSlicesV2(request)
         try { requireArrivalSourceSelectionV2(request, slices, request.items, request.warehouses) }
         catch (failure: ArrivalRejectedV2) { return refusal(failure.failure, interlocks) }
@@ -74,6 +80,13 @@ private class ArrivalCommandHandlerV2(private val action: LocalArrivalActionV1, 
         val normalSerials = observeArrivalNormalSerialsV2(stock, view, slices)
         val preStock = interlocks + sourceResources + normalSerials.resources
         if (normalSerials.used) return refusal(LocalArrivalFailureV2.SOURCE_ALREADY_USED, preStock)
+        if (stock.optionalReceivingAuthority()?.currentBulkOpeningSliceConflictOwner(
+                view = view,
+                serialIds = request.lines.mapNotNull { it.serialId }.toSet(),
+                serialCodes = request.lines.mapNotNull { it.serialCode }.toSet(),
+                skuLots = request.lines.mapNotNull { line -> line.lotId?.let { line.skuId to it } }.toSet(),
+            ) != null
+        ) return refusal(LocalArrivalFailureV2.SOURCE_ALREADY_USED, preStock)
         val beforeGuards = linkedMapOf<AggregateKey, ArrivalHistoricalV2?>()
         for ((key, row) in guards) beforeGuards[key] = row?.let { reader.historical(it) }
         val stockCut = captureArrivalStockV2(stock, view, context, request.lines, slices)
@@ -140,6 +153,11 @@ private class ArrivalCommandHandlerV2(private val action: LocalArrivalActionV1, 
             val normal = observeArrivalNormalSourcesV2(stock, view, listOf(split.sourceId))
             interlocks += normal.resources
             if (normal.used) return refusal(LocalArrivalFailureV2.SOURCE_ALREADY_USED, interlocks)
+            if (stock.optionalReceivingAuthority()?.currentBulkOpeningSliceConflictOwner(
+                    view = view,
+                    sourceIds = setOf(split.sourceId),
+                ) != null
+            ) return refusal(LocalArrivalFailureV2.SOURCE_ALREADY_USED, interlocks)
         }
         if (cut.current.events.size >= LocalUnpricedArrivalProfileV2.MAX_EVENTS) return refusal(LocalArrivalFailureV2.CAPACITY_EXCEEDED, interlocks)
         val guards = reader.guards(cut.request, listOf(changed))
@@ -147,6 +165,14 @@ private class ArrivalCommandHandlerV2(private val action: LocalArrivalActionV1, 
         val normalSerials = observeArrivalNormalSerialsV2(stock, view, listOf(changed))
         interlocks += normalSerials.resources
         if (normalSerials.used) return refusal(LocalArrivalFailureV2.SOURCE_ALREADY_USED, interlocks)
+        val changedLine = cut.request.lines.single { it.lineId == changed.lineId }
+        if (stock.optionalReceivingAuthority()?.currentBulkOpeningSliceConflictOwner(
+                view = view,
+                serialIds = setOfNotNull(changed.serialId),
+                serialCodes = setOfNotNull(changed.serialCode),
+                skuLots = setOfNotNull(changed.lotId?.let { changedLine.skuId to it }),
+            ) != null
+        ) return refusal(LocalArrivalFailureV2.SOURCE_ALREADY_USED, interlocks)
         val beforeGuards = linkedMapOf<AggregateKey, ArrivalHistoricalV2?>()
         for ((key, row) in guards) beforeGuards[key] = row?.let { reader.historical(it) }
         try { requireArrivalSourceSelectionV2(cut.request, listOf(changed), listOf(request.item), listOf(request.warehouse)) }
@@ -199,9 +225,9 @@ internal fun preparedArrivalV2(context: CommandContext, action: LocalArrivalActi
     block: (AuthorizedAction, UtcInstant) -> ProposedOutcome): PreparedMutation = object : PreparedMutation() {
     override val requirement: AuthorizationRequirement = arrivalRequirementV2(context.scope, arrivalId, revision,
         context.semanticDigest, context.operationId, reason)
-    private val resources = resources.toSet() + RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, context.originalActorId) +
+    private val resolvedResources = resources.toSet() + RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, context.originalActorId) +
         RecoveryResourceKey(RecoveryResourceKind.PURCHASE_CUSTODY, DomainId(context.operationId.value))
-    override val affectedResources: Set<RecoveryResourceKey> get() = resources.toSet()
+    override val affectedResources: Set<RecoveryResourceKey> get() = resolvedResources.toSet()
     override val recoveryHoldBarrierKinds: Set<RecoveryResourceKind> get() = arrivalBarriers
     // Preparation mode is supplied by the trusted kernel, not a request-body grant.
     // Actual issuance/current checks and consumption remain the kernel's responsibility.

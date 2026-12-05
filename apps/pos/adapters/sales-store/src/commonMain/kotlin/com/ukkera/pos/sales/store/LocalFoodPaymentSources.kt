@@ -218,7 +218,7 @@ internal suspend fun requireFoodPaymentCustody(cut: FoodPaymentLiteralCut, selec
                 val source = checkNotNull(portion.normalizedIssue)
                 check(stock.issue.id == entry.priorIssueId && stock.header.binding == source.binding() &&
                     stock.header.binding.exposure == CollectionExposure.UNCOLLECTED &&
-                    stock.header.binding.collectionId == foodStockContextId(collection.orderId) &&
+                    stock.header.binding.collectionId == foodStockContextId(source.orderId) &&
                     stock.firstIssueProducer == StreamedProducerIdentityV2(source.operationId,
                         StockStreamingCommandsV2.FOOD, source.actorId, source.semanticDigest))
                 requireFoodCurrentIssueHeader(portion, stock.issue)

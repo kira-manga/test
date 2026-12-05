@@ -1,0 +1,11 @@
+{
+  "result": "SIGNED_GROUPED_STREAMED_SOURCE_PAIR_NOT_EXECUTED",
+  "source_revision": "dbd8944046ec3b42e9cf8908a134fa34d0f9f2d0",
+  "working_tree_dirty": false,
+  "apk": "ukkera-pos-runtime-tests.apk",
+  "apk_bytes": 5406403,
+  "apk_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "build_command": ":apps:android-runtime-tests:assembleLocalTesting",
+  "limits": "Finite retained nonstock rows are grouped only for one financial-original proof after every actual original lookup and complete identity/body comparison. Full producer proof and complete-frame exact selected-write checks remain; no proof, row, stream or grant survives that proof. Existing authority/custody/currentness, stock/business semantics, frozen executor and original unsplit shared30000-ms budget remain unchanged. Packaging is not native or owner acceptance."
+}

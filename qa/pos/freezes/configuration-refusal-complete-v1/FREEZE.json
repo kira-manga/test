@@ -1,0 +1,20 @@
+{
+  "version": "configuration-refusal-complete-v1",
+  "frozenAtUtc": "2026-11-01T08:45:56.619854+00:00",
+  "status": "FROZEN_EXPECTATIONS_NOT_RUN",
+  "files": {
+    "README.md": {
+      "source": "qa/pos/designs/configuration-refusal-complete/README.md",
+      "sha256": "6fcfc38d7db32387e7e30de8af00975257b89fce00ed61419990ceab2e1b8005"
+    },
+    "cases.md": {
+      "source": "qa/pos/designs/configuration-refusal-complete/cases.md",
+      "sha256": "2afc5870f8757376faf28c1679696145e15e20867563eccbb1dd6d8b22c6c87d"
+    },
+    "fixtures.json": {
+      "source": "qa/pos/designs/configuration-refusal-complete/fixtures.json",
+      "sha256": "118f2d53fef6409df1dab9b11b412a3b13fb34286eccab3cdf3795696eefa6e1"
+    }
+  },
+  "limits": "12 whole groups remain NOT_RUN. 21 public handler literals are semantic expectations; native custody/recovery remains UNBOUND. Historical CFG-022 retirement-unsupported recovery is explicitly superseded, not rewritten."
+}

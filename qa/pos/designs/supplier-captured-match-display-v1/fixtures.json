@@ -1,0 +1,127 @@
+{
+  "designVersion": "SCD v1.0.0",
+  "frozenDate": "2026-11-05",
+  "executionStatus": "NOT RUN",
+  "notation": "Semantic fixture labels, not proposed wire fields. Money is exact EGP minor units in decimal strings. Each fixture resets independently. Tax is a pinned illustrative 14/100 goods term, not fiscal-policy approval.",
+  "common": {
+    "currency": "EGP",
+    "baseUnit": "each",
+    "goodsTaxRatio": {"numerator": "14", "denominator": "100"},
+    "scope": {"companyId": "00000000-0000-4000-8000-000000000101", "branchId": "00000000-0000-4000-8000-000000000102", "supplierId": "00000000-0000-4000-8000-000000000103"},
+    "sourceIds": {
+      "invoiceId": "00000000-0000-4000-8000-000000000001",
+      "originalDocumentId": "00000000-0000-4000-8000-000000000002",
+      "orderId": "00000000-0000-4000-8000-000000000003",
+      "pricedAllocationId": "00000000-0000-4000-8000-000000000004",
+      "freeAllocationId": "00000000-0000-4000-8000-000000000014",
+      "receiptId": "00000000-0000-4000-8000-000000000005",
+      "pricedInvoiceLineId": "00000000-0000-4000-8000-000000000006",
+      "freeInvoiceLineId": "00000000-0000-4000-8000-000000000007",
+      "pricedReceiptLineId": "00000000-0000-4000-8000-000000000008",
+      "freeReceiptLineId": "00000000-0000-4000-8000-000000000009",
+      "pricedMatchId": "00000000-0000-4000-8000-000000000010",
+      "freeMatchId": "00000000-0000-4000-8000-000000000011",
+      "pricedOperationId": "00000000-0000-4000-8000-000000000012",
+      "freeOperationId": "00000000-0000-4000-8000-000000000013"
+    },
+    "original": {
+      "documentDate": "2026-11-05",
+      "purpose": "SUPPLIER_INVOICE",
+      "media": "PNG",
+      "fileName": "synthetic-invoice.png",
+      "byteLength": 68,
+      "exactBytesBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mP4DwQACfsD/Wj6HMwAAAAASUVORK5CYII=",
+      "documentState": "CAPTURED_AT_BRANCH",
+      "sourceQualification": "UNQUALIFIED_SELECTORS",
+      "originalResultCode": "purchasing.document.captured",
+      "rawInvoiceStatus": "UNMATCHED_UNAPPROVED",
+      "revisionBinding": "Use the observed actual completed-original storage revision; retain it exactly before and after matching. Other required source heads are observed positive storage revisions; observed absent acquisition heads use null."
+    },
+    "unchangedLedgers": {
+      "pricedGoodsSellableQuantity": "5", "pricedGoodsCustodyQuantity": "5",
+      "freeGoodsSellableQuantity": "3", "freeGoodsCustodyQuantity": "3",
+      "quarantineQuantity": "0", "rejectedHeldQuantity": "0", "reservedStockQuantity": "0",
+      "inventoryCarryingValueMinor": "50000",
+      "drawerCashMinor": "200000", "safeCashMinor": "1000000",
+      "newStockMovementCount": 0, "newValuationMovementCount": 0, "newCashMovementCount": 0,
+      "newPaymentAllocationCount": 0
+    },
+    "expectedCostRedacted": {
+      "preserve": ["goods identities", "raw goods quantities", "recognized goods quantities", "unmatched goods quantities", "rawInvoiceStatus", "recognitionStatus", "settlementEligible=false"],
+      "omit": ["line prices", "line costs", "line net/tax/totals", "raw claim amounts", "recognized payable amounts", "unmatched claim amounts", "credits", "payments", "remaining due amounts", "reserved amounts", "charge records including zero-value charges"]
+    }
+  },
+  "fixtures": [
+    {
+      "id": "SCD-F1", "caseId": "SCD-01", "literalSupplierReference": "SCD-POSITIVE-001", "matchingLimitMinor": "62000",
+      "rawGoods": [{"line": "priced", "rawQuantity": "5", "unitNetMinor": "10000", "rawNetMinor": "50000", "rawTaxMinor": "7000", "rawTotalMinor": "57000"}],
+      "recognizedAllocations": [{"line": "priced", "quantity": "5", "netMinor": "50000", "taxMinor": "7000", "totalMinor": "57000"}],
+      "unresolvedCharges": [{"id": "00000000-0000-4000-8000-000000000021", "label": "freight", "rawNetMinor": "5000", "rawTaxMinor": "0", "rawTotalMinor": "5000", "recognizedTotalMinor": "0"}],
+      "expected": {
+        "lineQuantities": [{"line": "priced", "raw": "5", "recognized": "5", "unmatched": "0"}],
+        "sameUnitQuantitySummary": {"raw": "5", "recognized": "5", "unmatched": "0"},
+        "rawNetMinor": "55000", "rawTaxMinor": "7000", "rawClaimMinor": "62000",
+        "recognizedNetMinor": "50000", "recognizedTaxMinor": "7000", "recognizedPayableMinor": "57000",
+        "unmatchedNetMinor": "5000", "unmatchedTaxMinor": "0", "unmatchedClaimMinor": "5000",
+        "creditsMinor": "0", "paymentsMinor": "0", "remainingDueMinor": "57000", "reservedMinor": "0",
+        "recognitionStatus": "MATCHED_RECOGNIZED", "settlementEligible": false, "unresolvedChargeCount": 1
+      },
+      "invalidCounterparts": [
+        {"id": "SCD-01-I1", "replace": {"expected.recognitionStatus": "PARTIALLY_MATCHED_RECOGNIZED"}, "contradiction": "All raw goods quantities are matched; unresolved charge does not make goods partial."},
+        {"id": "SCD-01-I2", "replace": {"expected.unmatchedClaimMinor": "0"}, "contradiction": "62000 raw does not equal 57000 recognized plus 0 unmatched; unresolved charge is 5000."},
+        {"id": "SCD-01-I3", "replace": {"expected.settlementEligible": true}, "contradiction": "A positive unresolved charge and 5000 unmatched claim remain."},
+        {"id": "SCD-01-I4", "replace": {"recognizedAllocations[0].quantity": "4"}, "contradiction": "The source recognizes only 4 units but the projection declares 5, full goods completion and the value of 5."}
+      ]
+    },
+    {
+      "id": "SCD-F2", "caseId": "SCD-02", "literalSupplierReference": "SCD-ZERO-CHARGE-001", "matchingLimitMinor": "57000",
+      "rawGoods": [{"line": "priced", "rawQuantity": "5", "unitNetMinor": "10000", "rawNetMinor": "50000", "rawTaxMinor": "7000", "rawTotalMinor": "57000"}],
+      "recognizedAllocations": [{"line": "priced", "quantity": "5", "netMinor": "50000", "taxMinor": "7000", "totalMinor": "57000"}],
+      "unresolvedCharges": [{"id": "00000000-0000-4000-8000-000000000022", "label": "handling", "rawNetMinor": "0", "rawTaxMinor": "0", "rawTotalMinor": "0", "recognizedTotalMinor": "0"}],
+      "expected": {
+        "lineQuantities": [{"line": "priced", "raw": "5", "recognized": "5", "unmatched": "0"}],
+        "sameUnitQuantitySummary": {"raw": "5", "recognized": "5", "unmatched": "0"},
+        "rawNetMinor": "50000", "rawTaxMinor": "7000", "rawClaimMinor": "57000",
+        "recognizedNetMinor": "50000", "recognizedTaxMinor": "7000", "recognizedPayableMinor": "57000",
+        "unmatchedNetMinor": "0", "unmatchedTaxMinor": "0", "unmatchedClaimMinor": "0",
+        "creditsMinor": "0", "paymentsMinor": "0", "remainingDueMinor": "57000", "reservedMinor": "0",
+        "recognitionStatus": "MATCHED_RECOGNIZED", "settlementEligible": false, "unresolvedChargeCount": 1
+      },
+      "invalidCounterparts": [
+        {"id": "SCD-02-I1", "replace": {"expected.settlementEligible": true}, "contradiction": "A present zero-value charge remains unresolved despite zero unmatched money."},
+        {"id": "SCD-02-I2", "replace": {"authorizedCostProjection.charges": []}, "contradiction": "The unchanged raw source has one unresolved zero-value charge; the authorized cost projection erases it."}
+      ]
+    },
+    {
+      "id": "SCD-F3", "caseId": "SCD-03", "literalSupplierReference": "SCD-FREE-PARTIAL-001", "matchingLimitMinor": "57000",
+      "rawGoods": [
+        {"line": "priced", "rawQuantity": "5", "unitNetMinor": "10000", "rawNetMinor": "50000", "rawTaxMinor": "7000", "rawTotalMinor": "57000"},
+        {"line": "free", "rawQuantity": "3", "unitNetMinor": "0", "rawNetMinor": "0", "rawTaxMinor": "0", "rawTotalMinor": "0"}
+      ],
+      "recognizedAllocations": [
+        {"line": "priced", "quantity": "5", "netMinor": "50000", "taxMinor": "7000", "totalMinor": "57000"},
+        {"line": "free", "quantity": "1", "netMinor": "0", "taxMinor": "0", "totalMinor": "0"}
+      ],
+      "unresolvedCharges": [],
+      "expected": {
+        "lineQuantities": [{"line": "priced", "raw": "5", "recognized": "5", "unmatched": "0"}, {"line": "free", "raw": "3", "recognized": "1", "unmatched": "2"}],
+        "sameUnitQuantitySummary": {"raw": "8", "recognized": "6", "unmatched": "2"},
+        "rawNetMinor": "50000", "rawTaxMinor": "7000", "rawClaimMinor": "57000",
+        "recognizedNetMinor": "50000", "recognizedTaxMinor": "7000", "recognizedPayableMinor": "57000",
+        "unmatchedNetMinor": "0", "unmatchedTaxMinor": "0", "unmatchedClaimMinor": "0",
+        "creditsMinor": "0", "paymentsMinor": "0", "remainingDueMinor": "57000", "reservedMinor": "0",
+        "recognitionStatus": "PARTIALLY_MATCHED_RECOGNIZED", "settlementEligible": false, "unresolvedChargeCount": 0
+      },
+      "invalidCounterparts": [
+        {"id": "SCD-03-I1", "replace": {"expected.recognitionStatus": "MATCHED_RECOGNIZED"}, "contradiction": "Only 1 of the raw 3 free goods units is recognized."},
+        {"id": "SCD-03-I2", "replace": {"expected.lineQuantities[1].unmatched": "0"}, "contradiction": "Raw 3 does not equal recognized 1 plus unmatched 0."},
+        {"id": "SCD-03-I3", "replace": {"expected.settlementEligible": true}, "contradiction": "Two raw free goods units remain unmatched despite zero unmatched money."}
+      ]
+    }
+  ],
+  "costRedactionCounterparts": [
+    {"id": "SCD-04-I1", "replaceByFixture": {"SCD-F1": {"redactedProjection.rawClaimMinor": "62000"}, "SCD-F2": {"redactedProjection.rawClaimMinor": "57000"}, "SCD-F3": {"redactedProjection.rawClaimMinor": "57000"}}, "contradiction": "Cost-redacted projection contains an unauthorized monetary field."},
+    {"id": "SCD-04-I2", "replaceByFixture": {"SCD-F1": {"redactedProjection.charges": [{"id": "00000000-0000-4000-8000-000000000021", "label": "freight", "rawTotalMinor": "5000"}]}, "SCD-F2": {"redactedProjection.charges": [{"id": "00000000-0000-4000-8000-000000000022", "label": "handling", "rawTotalMinor": "0"}]}}, "contradiction": "Cost-redacted projection contains charges, including a present zero-value charge."},
+    {"id": "SCD-04-I3", "replaceByFixture": {"SCD-F1": {"redactedProjection.recognitionStatus": "PARTIALLY_MATCHED_RECOGNIZED"}, "SCD-F2": {"redactedProjection.recognitionStatus": "PARTIALLY_MATCHED_RECOGNIZED"}, "SCD-F3": {"redactedProjection.recognitionStatus": "MATCHED_RECOGNIZED"}}, "contradiction": "Omitting costs changes goods completion despite identical source quantities."}
+  ]
+}

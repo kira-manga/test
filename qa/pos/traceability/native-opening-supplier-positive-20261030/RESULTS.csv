@@ -1,0 +1,7 @@
+requirement,observation,status,limit
+ODI-001,One genuine supplier configuration and positive documentary A posting,NOT_RUN,Source reviewed and instrumentation compiled; native command assertions not executed
+ODI-003,Exact A by-ID supplier-list and branch-list protected readback,NOT_RUN,Not independent complete database or business-effect census
+ODI-006,Same original result identity bytes actor epoch sequence time after confirmed close reopen fresh auth,NOT_RUN,Lookup only; matching delivery retry and semantic conflict not covered
+ODI-014,Actual logout confirmed close ordinary cold supplier and opening history admission fresh auth,NOT_RUN,Not process termination power loss device move or stale-session matrix
+ODI-001..022,All whole independent opening-supplier cases,NOT_RUN,No whole-case execution or pass claimed
+ODA-01..10,All broader retained obligations,NOT_RUN,Not established by compilation or packaging

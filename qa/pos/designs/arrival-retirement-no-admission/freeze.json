@@ -1,0 +1,80 @@
+{
+  "freeze_version": 1,
+  "specification_version": 1,
+  "scope": "Requester-origin unpriced Record under selected Separate rule; received no-admission retirement client supplement for #52.",
+  "case_count": 8,
+  "case_ids": [
+    "ARRNA-01",
+    "ARRNA-02",
+    "ARRNA-03",
+    "ARRNA-04",
+    "ARRNA-05",
+    "ARRNA-06",
+    "ARRNA-07",
+    "ARRNA-08"
+  ],
+  "execution_status": "NOT RUN",
+  "artifacts": [
+    {
+      "path": "README.md",
+      "sha256": "3fd26644d1966b3ff72e62e0e5cd694fc6eadfb0876b460183c86e8b5f95d37d"
+    },
+    {
+      "path": "cases.md",
+      "sha256": "737ea53eb65a52fb144942db73b584380f2259c5407e73095957cee7aa1f467a"
+    },
+    {
+      "path": "fixtures.json",
+      "sha256": "345bf680f868557af2f6b2ee875328d4baf2dd81205798684de92b3a1547a5ee"
+    }
+  ],
+  "requirement_sources": [
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-MASTER-AUTHORITY.md",
+      "sha256": "32a068e5a6d1fcd984e9a0bd20a88551f83d27dc36aac157f9370097a4233db9"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-APPROVAL-RETIREMENT-NO-ADMISSION.md",
+      "sha256": "48cfcbf1a4b540f4bac47fa66d73f69a7460d85a03d98c3bd6e578a29f421d5e"
+    },
+    {
+      "path": "qa/pos/contracts/unpriced-arrival-direct-workflow.md",
+      "sha256": "a5e3955e0f6cea577be77a1d399b1d8a69227a86212ce671fd9618410fa251cc"
+    }
+  ],
+  "earlier_specification": "approval-retirement-no-admission v1 remains unchanged; manual-discount workflow remains UNBOUND for arrival verification",
+  "change_rule": "Retain this frozen v1; corrections need a new independently sourced version/rationale and preserve earlier expectations/results.",
+  "verification_limit": "JSON/case identity, independent quantity arithmetic, original-byte/hash and freeze integrity checks only; no application/build/test/Git/native execution."
+}

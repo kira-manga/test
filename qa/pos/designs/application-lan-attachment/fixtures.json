@@ -1,0 +1,629 @@
+{
+  "version": "application-lan-attachment-v1",
+  "kind": "synthetic controlled contract-port inputs; no native approval or real LAN evidence",
+  "identities": {
+    "master_existing": {
+      "lifetime": "master-operational-a",
+      "created_initial_or_partial_kit_this_lifetime": false,
+      "original": {
+        "name": "master-original-a",
+        "identity": "opaque-master-key-a",
+        "device": "master-device-a",
+        "scope": "branch-scope-a",
+        "branch_app_id": "synthetic.branch.a"
+      }
+    },
+    "target_a": {
+      "lifetime": "fresh-target-a",
+      "name": "client-original-a",
+      "identity": "opaque-client-key-a",
+      "device": "client-device-a",
+      "scope": "branch-scope-a",
+      "branch_app_id": "synthetic.branch.a"
+    },
+    "target_b": {
+      "lifetime": "fresh-target-b",
+      "name": "client-original-b",
+      "identity": "opaque-client-key-b",
+      "device": "client-device-b",
+      "scope": "branch-scope-a",
+      "branch_app_id": "synthetic.branch.a"
+    },
+    "action_a": "original-pairing-action-a",
+    "action_b": "original-pairing-action-b",
+    "approved_master_symbol": {
+      "source_target": "target_a",
+      "source_action": "action_a",
+      "original": "master_existing.original",
+      "native_result": "controlled qualified readback only"
+    },
+    "ui_discovery_master_symbol": "opaque-other-master-key-b"
+  },
+  "selections": {
+    "host_zero": {
+      "approved_cidrs": [
+        "10.21.1.0/24"
+      ],
+      "interface": "physical-wifi-a",
+      "local_address": "10.21.1.10",
+      "listener_port": 0
+    },
+    "host_fixed": {
+      "approved_cidrs": [
+        "10.21.1.0/24"
+      ],
+      "interface": "physical-wifi-a",
+      "local_address": "10.21.1.10",
+      "listener_port": 42017
+    },
+    "client_primary": {
+      "approved_cidrs": [
+        "10.21.1.0/24"
+      ],
+      "interface": "physical-wifi-a",
+      "local_address": "10.21.1.30",
+      "listener_port": 0,
+      "endpoint": {
+        "address": "10.21.1.10",
+        "port": 42017
+      },
+      "target": "target_a",
+      "action": "action_a"
+    },
+    "actual_host_endpoint": {
+      "address": "10.21.1.10",
+      "port": 42017
+    }
+  },
+  "policy_counts": [
+    {
+      "id": "one",
+      "cidrs": [
+        "10.21.1.0/24"
+      ],
+      "count": 1,
+      "expected": "eligible"
+    },
+    {
+      "id": "sixty_four",
+      "cidrs": [
+        "10.21.0.0/24",
+        "10.21.1.0/24",
+        "10.21.2.0/24",
+        "10.21.3.0/24",
+        "10.21.4.0/24",
+        "10.21.5.0/24",
+        "10.21.6.0/24",
+        "10.21.7.0/24",
+        "10.21.8.0/24",
+        "10.21.9.0/24",
+        "10.21.10.0/24",
+        "10.21.11.0/24",
+        "10.21.12.0/24",
+        "10.21.13.0/24",
+        "10.21.14.0/24",
+        "10.21.15.0/24",
+        "10.21.16.0/24",
+        "10.21.17.0/24",
+        "10.21.18.0/24",
+        "10.21.19.0/24",
+        "10.21.20.0/24",
+        "10.21.21.0/24",
+        "10.21.22.0/24",
+        "10.21.23.0/24",
+        "10.21.24.0/24",
+        "10.21.25.0/24",
+        "10.21.26.0/24",
+        "10.21.27.0/24",
+        "10.21.28.0/24",
+        "10.21.29.0/24",
+        "10.21.30.0/24",
+        "10.21.31.0/24",
+        "10.21.32.0/24",
+        "10.21.33.0/24",
+        "10.21.34.0/24",
+        "10.21.35.0/24",
+        "10.21.36.0/24",
+        "10.21.37.0/24",
+        "10.21.38.0/24",
+        "10.21.39.0/24",
+        "10.21.40.0/24",
+        "10.21.41.0/24",
+        "10.21.42.0/24",
+        "10.21.43.0/24",
+        "10.21.44.0/24",
+        "10.21.45.0/24",
+        "10.21.46.0/24",
+        "10.21.47.0/24",
+        "10.21.48.0/24",
+        "10.21.49.0/24",
+        "10.21.50.0/24",
+        "10.21.51.0/24",
+        "10.21.52.0/24",
+        "10.21.53.0/24",
+        "10.21.54.0/24",
+        "10.21.55.0/24",
+        "10.21.56.0/24",
+        "10.21.57.0/24",
+        "10.21.58.0/24",
+        "10.21.59.0/24",
+        "10.21.60.0/24",
+        "10.21.61.0/24",
+        "10.21.62.0/24",
+        "10.21.63.0/24"
+      ],
+      "count": 64,
+      "expected": "eligible"
+    },
+    {
+      "id": "missing",
+      "cidrs": null,
+      "expected": "refuse"
+    },
+    {
+      "id": "zero",
+      "cidrs": [],
+      "count": 0,
+      "expected": "refuse"
+    },
+    {
+      "id": "sixty_five",
+      "cidrs": [
+        "10.21.0.0/24",
+        "10.21.1.0/24",
+        "10.21.2.0/24",
+        "10.21.3.0/24",
+        "10.21.4.0/24",
+        "10.21.5.0/24",
+        "10.21.6.0/24",
+        "10.21.7.0/24",
+        "10.21.8.0/24",
+        "10.21.9.0/24",
+        "10.21.10.0/24",
+        "10.21.11.0/24",
+        "10.21.12.0/24",
+        "10.21.13.0/24",
+        "10.21.14.0/24",
+        "10.21.15.0/24",
+        "10.21.16.0/24",
+        "10.21.17.0/24",
+        "10.21.18.0/24",
+        "10.21.19.0/24",
+        "10.21.20.0/24",
+        "10.21.21.0/24",
+        "10.21.22.0/24",
+        "10.21.23.0/24",
+        "10.21.24.0/24",
+        "10.21.25.0/24",
+        "10.21.26.0/24",
+        "10.21.27.0/24",
+        "10.21.28.0/24",
+        "10.21.29.0/24",
+        "10.21.30.0/24",
+        "10.21.31.0/24",
+        "10.21.32.0/24",
+        "10.21.33.0/24",
+        "10.21.34.0/24",
+        "10.21.35.0/24",
+        "10.21.36.0/24",
+        "10.21.37.0/24",
+        "10.21.38.0/24",
+        "10.21.39.0/24",
+        "10.21.40.0/24",
+        "10.21.41.0/24",
+        "10.21.42.0/24",
+        "10.21.43.0/24",
+        "10.21.44.0/24",
+        "10.21.45.0/24",
+        "10.21.46.0/24",
+        "10.21.47.0/24",
+        "10.21.48.0/24",
+        "10.21.49.0/24",
+        "10.21.50.0/24",
+        "10.21.51.0/24",
+        "10.21.52.0/24",
+        "10.21.53.0/24",
+        "10.21.54.0/24",
+        "10.21.55.0/24",
+        "10.21.56.0/24",
+        "10.21.57.0/24",
+        "10.21.58.0/24",
+        "10.21.59.0/24",
+        "10.21.60.0/24",
+        "10.21.61.0/24",
+        "10.21.62.0/24",
+        "10.21.63.0/24",
+        "10.21.64.0/24"
+      ],
+      "count": 65,
+      "expected": "refuse"
+    }
+  ],
+  "bad_cidrs": [
+    "10.21.1.0/not-a-prefix",
+    "10.21.1.0/33",
+    "0.0.0.0/0",
+    "127.0.0.0/8",
+    "203.0.113.0/24"
+  ],
+  "local_address_variants": [
+    {
+      "value": "10.21.1.10",
+      "expected": "eligible"
+    },
+    {
+      "value": "10.21.2.10",
+      "expected": "refuse"
+    },
+    {
+      "value": "10.22.1.10",
+      "expected": "refuse"
+    },
+    {
+      "value": "pos.example",
+      "expected": "refuse"
+    },
+    {
+      "value": "localhost",
+      "expected": "refuse"
+    },
+    {
+      "value": "127.0.0.1",
+      "expected": "refuse"
+    },
+    {
+      "value": "::1",
+      "expected": "refuse"
+    },
+    {
+      "value": "203.0.113.10",
+      "expected": "refuse"
+    },
+    {
+      "value": "010.021.1.10",
+      "expected": "refuse"
+    },
+    {
+      "value": "10.21.1.999",
+      "expected": "refuse"
+    },
+    {
+      "value": "10.21.1.10:42017",
+      "expected": "refuse"
+    }
+  ],
+  "endpoint_address_variants": [
+    {
+      "value": "10.21.1.10",
+      "expected": "eligible"
+    },
+    {
+      "value": "10.21.2.10",
+      "expected": "refuse"
+    },
+    {
+      "value": "pos.example",
+      "expected": "refuse"
+    },
+    {
+      "value": "127.0.0.1",
+      "expected": "refuse"
+    },
+    {
+      "value": "::1",
+      "expected": "refuse"
+    },
+    {
+      "value": "203.0.113.10",
+      "expected": "refuse"
+    },
+    {
+      "value": "010.021.1.10",
+      "expected": "refuse"
+    },
+    {
+      "value": "10.21.1.999",
+      "expected": "refuse"
+    }
+  ],
+  "interface_variants": [
+    {
+      "id": "physical-wifi-a",
+      "kind": "physical_wifi",
+      "explicitly_eligible": true,
+      "expected": "eligible"
+    },
+    {
+      "id": "physical-ethernet-a",
+      "kind": "physical_ethernet",
+      "explicitly_eligible": true,
+      "expected": "eligible"
+    },
+    {
+      "id": null,
+      "kind": null,
+      "expected": "refuse"
+    },
+    {
+      "id": "vpn-a",
+      "kind": "vpn",
+      "explicitly_eligible": false,
+      "expected": "refuse"
+    },
+    {
+      "id": "cellular-a",
+      "kind": "cellular",
+      "explicitly_eligible": false,
+      "expected": "refuse"
+    },
+    {
+      "id": "loopback-a",
+      "kind": "loopback",
+      "explicitly_eligible": false,
+      "expected": "refuse"
+    },
+    {
+      "id": "unqualified-a",
+      "kind": "unknown",
+      "explicitly_eligible": false,
+      "expected": "refuse"
+    }
+  ],
+  "listener_ports": [
+    {
+      "value": -1,
+      "expected": "refuse"
+    },
+    {
+      "value": 0,
+      "expected": "eligible"
+    },
+    {
+      "value": 1,
+      "expected": "eligible"
+    },
+    {
+      "value": 65535,
+      "expected": "eligible"
+    },
+    {
+      "value": 65536,
+      "expected": "refuse"
+    }
+  ],
+  "endpoint_ports": [
+    {
+      "value": -1,
+      "expected": "refuse"
+    },
+    {
+      "value": 0,
+      "expected": "refuse"
+    },
+    {
+      "value": 1,
+      "expected": "eligible"
+    },
+    {
+      "value": 65535,
+      "expected": "eligible"
+    },
+    {
+      "value": 65536,
+      "expected": "refuse"
+    }
+  ],
+  "master_refusals": [
+    "initial_kit_retained",
+    "earlier_initial_kit_created_current_handle_null",
+    "partial_kit_created",
+    "original_missing",
+    "record6_mismatched",
+    "allocation_mismatched",
+    "branch_namespace_mismatched",
+    "original_legacy",
+    "original_uncertain"
+  ],
+  "client_read_refusals": [
+    "client_original_missing",
+    "approved_master_original_missing",
+    "client_original_read_failed",
+    "approved_master_read_failed",
+    "native_evidence_missing_ui_or_discovery_fingerprint_present"
+  ],
+  "client_binding_mismatches": [
+    {
+      "id": "another_target",
+      "change": "approved_master_symbol.source_target",
+      "value": "target_b"
+    },
+    {
+      "id": "another_action",
+      "change": "approved_master_symbol.source_action",
+      "value": "action_b"
+    },
+    {
+      "id": "changed_original",
+      "change": "target_a.identity_after_retention",
+      "value": "opaque-client-key-changed"
+    },
+    {
+      "id": "scope",
+      "change": "native_original.scope",
+      "value": "branch-scope-b"
+    },
+    {
+      "id": "device",
+      "change": "native_original.device",
+      "value": "client-device-b"
+    },
+    {
+      "id": "key",
+      "change": "native_original.identity",
+      "value": "opaque-client-key-b"
+    },
+    {
+      "id": "branch_app_id",
+      "change": "native_original.branch_app_id",
+      "value": "synthetic.branch.b"
+    }
+  ],
+  "factory_identity_mismatches": [
+    {
+      "id": "name",
+      "change": "actual_factory.name",
+      "value": "client-renamed-a"
+    },
+    {
+      "id": "identity",
+      "change": "actual_factory.identity",
+      "value": "opaque-client-key-b"
+    }
+  ],
+  "conflicting_selections": [
+    {
+      "id": "policy",
+      "change": "approved_cidrs",
+      "value": [
+        "10.21.1.0/24",
+        "10.21.2.0/24"
+      ],
+      "roles": [
+        "host",
+        "client"
+      ]
+    },
+    {
+      "id": "interface",
+      "change": "interface",
+      "value": "physical-ethernet-a",
+      "roles": [
+        "host",
+        "client"
+      ]
+    },
+    {
+      "id": "local_address",
+      "change": "local_address",
+      "value": "10.21.1.31",
+      "roles": [
+        "host",
+        "client"
+      ]
+    },
+    {
+      "id": "listener",
+      "change": "listener_port",
+      "value": 42018,
+      "roles": [
+        "host",
+        "client"
+      ]
+    },
+    {
+      "id": "host_zero_to_assigned",
+      "change": "listener_port",
+      "value": 42017,
+      "roles": [
+        "host"
+      ]
+    },
+    {
+      "id": "endpoint_address",
+      "change": "endpoint.address",
+      "value": "10.21.1.11",
+      "roles": [
+        "client"
+      ]
+    },
+    {
+      "id": "endpoint_port",
+      "change": "endpoint.port",
+      "value": 42018,
+      "roles": [
+        "client"
+      ]
+    },
+    {
+      "id": "target",
+      "change": "target",
+      "value": "target_b",
+      "roles": [
+        "client"
+      ]
+    },
+    {
+      "id": "action",
+      "change": "action",
+      "value": "action_b",
+      "roles": [
+        "client"
+      ]
+    }
+  ],
+  "waiter_stages": [
+    "original_read_admitted",
+    "factory_construction_admitted",
+    "lan_open_admitted"
+  ],
+  "retirement_stages": [
+    {
+      "stage": "original_read_admitted",
+      "roles": [
+        "host",
+        "client"
+      ]
+    },
+    {
+      "stage": "factory_construction_admitted",
+      "roles": [
+        "host",
+        "client"
+      ]
+    },
+    {
+      "stage": "lan_open_admitted",
+      "roles": [
+        "host",
+        "client"
+      ]
+    },
+    {
+      "stage": "target_actual_close_pending",
+      "roles": [
+        "client"
+      ]
+    }
+  ],
+  "failure_scripts": [
+    "construction_definitively_failed",
+    "lan_open_definitively_failed",
+    "construction_outcome_unknown",
+    "lan_close_confirmation_unknown",
+    "factory_close_confirmation_unknown"
+  ],
+  "status_scripts": [
+    "acquisition_pending",
+    "factory_ready_no_lan_observation",
+    "transport_actual_active",
+    "transport_unavailable",
+    "cleanup_unknown",
+    "actual_close_confirmed"
+  ],
+  "unchanged_effects": [
+    "master_install",
+    "master_recreate",
+    "master_reopen",
+    "master_teardown",
+    "master_history_close",
+    "master_key_release",
+    "native_original_capture_or_repair",
+    "trust_import_or_sign",
+    "device_admission",
+    "employee_session",
+    "employee_grant",
+    "authenticated_business_gateway",
+    "protected_business_effect",
+    "launch_record_lan_write"
+  ]
+}

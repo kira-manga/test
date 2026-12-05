@@ -30,6 +30,7 @@ public class LocalNonphysicalHistoryProducer(private val stock: LocalStockReposi
         if (request is LocalCashRequestV1.NonSale) return joinCashNonSaleHistory(command, request)
         if (!(command.original as RetainedOriginalV2.Legacy).evidence.committed)
             return joinCashClosingRejectionHistory(command, request)
+        if (request is LocalCashRequestV1.DropToSafe) return joinCashDropHistory(command, request)
         val scope = LocalSalesScope.from(command.scope)
         val outcome: ProposedOutcome
         val target: DomainId
@@ -127,7 +128,7 @@ public class LocalNonphysicalHistoryProducer(private val stock: LocalStockReposi
     private suspend fun collection(command: RuntimeHistoricalCommand): Boolean {
         if (command.original is RetainedOriginalV2.Legacy) return when (LocalCollectionStockCodecV2.decode(command.normalized)) {
             is LocalCollectionStockRequestV2.ReassignOrder -> joinOrderReassignmentRejectionHistory(command)
-            is LocalCollectionStockRequestV2.ReplaceUnlockedOrder, is LocalCollectionStockRequestV2.Begin ->
+            is LocalCollectionStockRequestV2.CreateOrder, is LocalCollectionStockRequestV2.ReplaceUnlockedOrder, is LocalCollectionStockRequestV2.Begin ->
                 joinNormalizedStockRejectionHistory(command, originalQuotes)
             else -> false
         }

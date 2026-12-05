@@ -1,0 +1,249 @@
+{
+  "design_version": "warehouse-rpc-workflow/v1",
+  "frozen_on": "2026-11-04",
+  "data_classification": "Synthetic requirement fixtures. No credential or bearer fixture grants authority.",
+  "reset_rule": "Each case and failure/race variant starts independently from its stated fixture.",
+  "F-AUTH": {
+    "provisioning": "Already-provisioned synthetic local branch. Genuine runs use real admitted transport, protected native keys and locally issued current sessions. This is not central registration evidence.",
+    "organization_a": "018b0000-0000-7000-8000-000000000001",
+    "organization_other": "018b0000-0000-7000-8000-000000000002",
+    "company_a": "018b0001-0000-7000-8000-000000000001",
+    "company_other": "018b0001-0000-7000-8000-000000000002",
+    "branch_a": "018b0002-0000-7000-8000-000000000001",
+    "branch_b": "018b0002-0000-7000-8000-000000000002",
+    "actor_a": "018b0003-0000-7000-8000-000000000001",
+    "actor_b": "018b0003-0000-7000-8000-000000000002",
+    "separate_branch_b_account_for_same_human": "018b0003-0000-7000-8000-000000000003",
+    "device_a": "018b0004-0000-7000-8000-000000000001",
+    "device_second": "018b0004-0000-7000-8000-000000000002",
+    "activated_policy_revision": "7",
+    "session_policy": "Current local human sessions; concurrent variants explicitly provision allowed multiple sessions within branch A.",
+    "read_grant": "CATALOG_READ/PERFORM for branch A warehouse directory",
+    "configure_grant": "WAREHOUSE_CONFIGURE/ADMINISTER for the actual requested warehouse and original expected storage revision, or creation without an expected storage revision",
+    "recovery_grant": "Current contract-defined original-result recovery permission for actor A's saved original; no implicit new-configuration permission",
+    "permission_profiles": {
+      "FULL": ["read_grant", "configure_grant", "recovery_grant"],
+      "READ_ONLY": ["read_grant"],
+      "CONFIGURE_ONLY": ["configure_grant"],
+      "RECOVERY_ONLY": ["recovery_grant"],
+      "WRONG_RESOURCE": ["configure grant scoped only to warehouse 002"],
+      "NONE": []
+    },
+    "refusal_variants": [
+      "unauthenticated",
+      "admitted device without human login",
+      "expired session",
+      "revoked session",
+      "disabled employee",
+      "unadmitted or retired device",
+      "forged caller actor, grants or branch",
+      "other branch/company/organization target",
+      "unrelated service or central identity"
+    ],
+    "native_custody_variants": [
+      "first supported explicit public disposition",
+      "second supported explicit public disposition"
+    ],
+    "custody_binding_rule": "Record approved public disposition names before execution; these descriptions are not invented API enum values."
+  },
+  "F-DIRECTORY": {
+    "branch": "branch_a",
+    "initial_count": 53,
+    "observed_branch_revision": "80",
+    "generation": {
+      "i_inclusive": [1, 53],
+      "id": "018b1000-0000-7000-8000- + i as 12 lower-case hexadecimal digits",
+      "name_ar": "مخزن + space + i as three decimal digits",
+      "name_en": "Warehouse + space + i as three decimal digits",
+      "active": true,
+      "storage_revision": "12",
+      "keyset_order": "Use the unchanged approved warehouse keyset order; do not substitute a UI sort.",
+      "byte_budget": "Existing finite budget sufficient for a complete 50-entry page of these short records"
+    },
+    "warehouse_001": {
+      "id": "018b1000-0000-7000-8000-000000000001",
+      "name_ar": "مخزن 001",
+      "name_en": "Warehouse 001",
+      "active": true,
+      "storage_revision": "12"
+    },
+    "warehouse_002": {
+      "id": "018b1000-0000-7000-8000-000000000002",
+      "name_ar": "مخزن 002",
+      "name_en": "Warehouse 002",
+      "active": true,
+      "storage_revision": "12"
+    },
+    "expected_pagination": {
+      "limit_50_page_counts": [50, 3],
+      "limit_1_page_count": 53,
+      "union_unique_ids": 53,
+      "duplicate_ids": 0,
+      "terminal_continuation": "Explicitly complete, using the unchanged public representation"
+    },
+    "empty_control": {
+      "initial_count": 0,
+      "expected_entries": 0,
+      "expected_continuation": "Explicitly complete",
+      "requires_current_read_permission": true
+    }
+  },
+  "F-GUARDS": {
+    "stock_warehouse": "warehouse_001",
+    "on_hand_quantity": "12.500000",
+    "reserved_quantity": "2.000000",
+    "blocked_quantity": "1.000000",
+    "available_quantity": "9.500000",
+    "valuation_currency": "EGP",
+    "unit_cost": "60.00000000",
+    "carrying_value_minor": "75000",
+    "cash_currency": "EGP",
+    "cash_balance_minor": "25000",
+    "sales_revenue_minor": "0",
+    "supplier_count": 3,
+    "supplier_obligation_minor": "10000",
+    "expected_new_stock_movements": 0,
+    "expected_new_cash_movements": 0,
+    "movement_count_rule": "Use the coherent synthetic fixture's actual existing ledger counts as the baseline. Directory work adds exactly zero movements; do not require stock or opening cash without history.",
+    "protected_unresolved_evidence_count": 1,
+    "evidence_id": "018b2000-0000-7000-8000-000000000001",
+    "evidence_meaning": "Synthetic pre-existing unresolved physical attestation, distinct from warehouse result acknowledgement",
+    "independent_calculation": "12.500000 - 2.000000 - 1.000000 = 9.500000 available; 12.500000 x 60.00000000 = EGP 750.00 = 75000 minor units. Directory operations change each guard by exactly zero."
+  },
+  "F-CREATE": {
+    "base": ["F-AUTH", "F-DIRECTORY", "F-GUARDS"],
+    "operation_label": "O-CREATE",
+    "operation_id": "01900000-0000-7000-8000-000000000001",
+    "warehouse_id": "018b1000-0000-7000-8000-000000000100",
+    "name_ar": "مخزن جديد",
+    "name_en": "New Warehouse",
+    "active": true,
+    "expected_storage_revision": null,
+    "original_actor": "actor_a",
+    "original_device": "device_a",
+    "original_branch": "branch_a",
+    "digest_oracle": "Capture the digest of this normalized saved original using the unchanged public canonical contract; preserve its exact value across delivery, lookup, UI edits and reopening. Do not invent a new hash format.",
+    "expected_added_records": 1,
+    "expected_total_after_commit": 54,
+    "expected_total_without_commit": 53
+  },
+  "F-RENAME": {
+    "base": ["F-AUTH", "F-DIRECTORY", "F-GUARDS"],
+    "operation_label": "O-RENAME",
+    "operation_id": "01900000-0000-7000-8000-000000000002",
+    "warehouse_id": "018b1000-0000-7000-8000-000000000001",
+    "displayed_expected_storage_revision": "12",
+    "name_ar": "مخزن رئيسي",
+    "name_en": "Main Warehouse",
+    "active": true,
+    "competing_operation_id": "01900000-0000-7000-8000-000000000003",
+    "competing_name_ar": "مخزن بديل",
+    "competing_name_en": "Alternate Warehouse",
+    "expected_successful_renames": 1,
+    "expected_total_after_rename_or_refusal": 53,
+    "stale_original_rule": "The refused original still pins revision 12; the winner's actual new revision is observed, not guessed."
+  },
+  "F-RETIRE": {
+    "base": ["F-AUTH", "F-DIRECTORY", "F-GUARDS"],
+    "existing_operation_id": "01900000-0000-7000-8000-000000000004",
+    "new_operation_id": "01900000-0000-7000-8000-000000000005",
+    "existing_warehouse_id": "018b1000-0000-7000-8000-000000000001",
+    "existing_expected_storage_revision": "12",
+    "new_warehouse_id": "018b1000-0000-7000-8000-000000000100",
+    "new_expected_storage_revision": null,
+    "submitted_active": false,
+    "expected_reason": "warehouse.controlled_retirement_required",
+    "expected_committed": false,
+    "expected_configuration_effects": 0,
+    "expected_existing_active": true,
+    "expected_existing_storage_revision": "12",
+    "expected_total": 53,
+    "expected_new_record_exists": false
+  },
+  "F-ACK": {
+    "base": ["F-AUTH", "F-DIRECTORY", "F-GUARDS"],
+    "original_a": "F-CREATE O-CREATE, or a separately reset genuinely retained stale-rename refusal",
+    "a_state": "Displayed and genuinely retained terminal result",
+    "original_b_id": "01900000-0000-7000-8000-000000000006",
+    "b_state": "Protected unresolved original in a distinct exact intent owner",
+    "b_owner": "actor_b/device_a/branch_a, distinct physical owner from A",
+    "evidence_e": "F-GUARDS evidence_id",
+    "expected_matching_ack_cleared_active_markers": 1,
+    "expected_premature_mismatched_or_failed_ack_cleared_markers": 0,
+    "expected_b_survives": true,
+    "expected_evidence_count_after_ack": 1,
+    "expected_master_history_survives": true,
+    "qualification_rule": "Obtain terminal A via genuine production execution/lookup and journal retention; synthetic state injection is SUPPORT."
+  },
+  "F-INVALID": {
+    "page_limits_invalid": [0, 51],
+    "name_length_valid": [159, 160],
+    "name_length_invalid": [161],
+    "english_name_generation": "Repeat U+0041 exactly the given number of characters",
+    "arabic_name_generation": "Repeat U+0645 exactly the given number of characters",
+    "control_characters": ["U+0000", "U+0009", "U+000A", "U+007F"],
+    "revision_invalid": ["-1", "12.5", "9223372036854775808"],
+    "bearer_lengths": [51, 52, 53],
+    "malformed_page_variants": [
+      "51 entries",
+      "invalid warehouse ID",
+      "missing observed branch revision",
+      "name containing a listed control",
+      "malformed entry that presentation filtering would hide"
+    ],
+    "wire_boundary_binding": "Use unchanged approved version-1 finite outer-encoded limit B_max and B_max + 1; an otherwise representable valid boundary fixture is required to claim the exact boundary ran.",
+    "invalid_expected_business_effects": 0,
+    "invalid_expected_private_partial_entries": 0
+  },
+  "F-PROFILE": {
+    "warehouse_routes": [
+      "pos.warehouse.read/1",
+      "pos.warehouse.execute/1",
+      "pos.warehouse.lookup/1"
+    ],
+    "supplier_routes": [
+      "pos.business.read/1",
+      "pos.business.execute/1",
+      "pos.business.lookup/1"
+    ],
+    "wrong_profiles": [
+      "supplier",
+      "tender",
+      "sales-route",
+      "SKU",
+      "receiving",
+      "physical",
+      "approval-selector"
+    ],
+    "shared_key_attack": "Otherwise granted shared configuration key with a request from a wrong profile",
+    "expected_cross_profile_business_effects": 0,
+    "expected_cross_profile_private_records_or_results": 0
+  },
+  "F-BEARER": {
+    "scope": "Supporting ownership fixture only; never authenticated production credentials",
+    "length": 52,
+    "original_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30313233",
+    "caller_changed_byte_hex": "aa",
+    "expected_request_original_bytes": "Exact original_hex",
+    "expected_held_borrow_bytes_after_retirement": "Exact original_hex until release",
+    "expected_completed_owned_bytes": "52 zero bytes",
+    "borrow_count_variants": [1, 2],
+    "successful_callback_claimants": 1,
+    "new_borrows_or_claims_after_retirement": 0
+  },
+  "F-CAPACITY": {
+    "scope": "One exact retained decoder/request owner governed by the unchanged cleanup contract",
+    "read_requests": 96,
+    "execute_requests": 80,
+    "lookup_requests": 80,
+    "retained_limit": 256,
+    "first_refused_ordinal": 257,
+    "retained_after_terminal_incomplete_retirement": 256,
+    "retained_after_one_completed_cleanup_and_release": 255,
+    "retained_after_one_new_admission": 256,
+    "age_below_threshold_seconds": "29.999",
+    "age_at_threshold_seconds": "30.000",
+    "age_clock": "Controlled monotonic clock for SUPPORT; genuine runs must prove actual admission/claim/cleanup ordering with barriers",
+    "shutdown_rule": "No successful release until the exact accepted census has completed cleanup and the actual original source confirms close"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "run_id": 42875573982,
+  "run_url": "https://github.com/kira-manga/test/actions/runs/42875573982",
+  "artifact_id": 13791457653,
+  "artifact_name": "pos-windows-msi-42875573982-1",
+  "result": "PASS_PACKAGE_CONTENT_ARCHITECTURE_AND_BOUNDED_STARTUP",
+  "metadata": {
+    "aux_snapshot_revision": "0ec5d8affe0c57d0dddde7b83d77937cbd2673b6",
+    "build_status": "success",
+    "desktop_smoke": "passed",
+    "format": "msi",
+    "host_arch": "x64",
+    "host_os": "windows",
+    "package": "UkkeraPOS-0.1.0.msi",
+    "run_attempt": "1",
+    "run_id": "42875573982",
+    "signing": "unsigned-local-test",
+    "source_revision": "b28638dff97f7069fc04aa8002b96ae1f6096f53",
+    "workflow": "POS desktop native packages (manual, auxiliary)"
+  },
+  "manifest_sha256": "16375e0449f8a4477a2d6cb5477f82467a77b79958ddb8e72773a8c369b2ea6a",
+  "verified_manifest_entries": 15,
+  "verified_checksum_entries": 16,
+  "package": {
+    "bytes": 86598428,
+    "path": "UkkeraPOS-0.1.0.msi",
+    "sha256": "813d73ddad0ca46e8d6b05d9969de693a3d82fcd4358190f0788cb320c738f88"
+  },
+  "limits": "Unsigned local test package and unconfigured bootstrap. Includes failed-old-binding session withdrawal correction f41ef381. Native cleanup-failure injection, full native custody/setup/current-schema Master/Client and owner acceptance remain unverified."
+}

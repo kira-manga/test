@@ -1,0 +1,1201 @@
+{
+  "specificationVersion": "1",
+  "status": "READY_FOR_FREEZE_NOT_RUN",
+  "fixtureSemantics": "Synthetic behavioral seeds; execution binding must map these to validated protected production records, not create an application-facing mutable throttle API.",
+  "identifiers": {
+    "O1": "11000000-0000-4000-8000-000000000001",
+    "O2": "11000000-0000-4000-8000-000000000002",
+    "C1": "22000000-0000-4000-8000-000000000001",
+    "C2": "22000000-0000-4000-8000-000000000002",
+    "C9": "22000000-0000-4000-8000-000000000009",
+    "B1": "33000000-0000-4000-8000-000000000001",
+    "B2": "33000000-0000-4000-8000-000000000002",
+    "B9": "33000000-0000-4000-8000-000000000009",
+    "A1": "44000000-0000-4000-8000-000000000001",
+    "A2": "44000000-0000-4000-8000-000000000002",
+    "A-other-branch": "44000000-0000-4000-8000-000000000009",
+    "D1": "55000000-0000-4000-8000-000000000001",
+    "D2": "55000000-0000-4000-8000-000000000002",
+    "D-unadmitted": "55000000-0000-4000-8000-000000000009",
+    "approval-document": "77000000-0000-4000-8000-000000000001",
+    "historical-auth-event": "88000000-0000-4000-8000-000000000001",
+    "master": "99000000-0000-4000-8000-000000000001",
+    "historical-session": "aa000000-0000-4000-8000-000000000001"
+  },
+  "requestIdentities": {
+    "R001": "66000000-0000-4000-8000-000000000001",
+    "R002": "66000000-0000-4000-8000-000000000002",
+    "R003": "66000000-0000-4000-8000-000000000003",
+    "R004": "66000000-0000-4000-8000-000000000004",
+    "R005": "66000000-0000-4000-8000-000000000005",
+    "R006": "66000000-0000-4000-8000-000000000006",
+    "R007": "66000000-0000-4000-8000-000000000007",
+    "R008": "66000000-0000-4000-8000-000000000008",
+    "R009": "66000000-0000-4000-8000-000000000009",
+    "R010": "66000000-0000-4000-8000-000000000010",
+    "R011": "66000000-0000-4000-8000-000000000011",
+    "R012": "66000000-0000-4000-8000-000000000012",
+    "R013": "66000000-0000-4000-8000-000000000013",
+    "R014": "66000000-0000-4000-8000-000000000014",
+    "R015": "66000000-0000-4000-8000-000000000015",
+    "R016": "66000000-0000-4000-8000-000000000016",
+    "R017": "66000000-0000-4000-8000-000000000017",
+    "R018": "66000000-0000-4000-8000-000000000018",
+    "R019": "66000000-0000-4000-8000-000000000019",
+    "R020": "66000000-0000-4000-8000-000000000020"
+  },
+  "scopeRelations": {
+    "C1": "O1",
+    "C2": "O1",
+    "C9": "O2",
+    "B1": "C1",
+    "B2": "C1",
+    "B9": "C9",
+    "A1": "B1",
+    "A2": "B1",
+    "A-other-branch": "B2",
+    "D1": "B1",
+    "D2": "B1"
+  },
+  "credentialInputs": {
+    "correct": "Provisioning-held synthetic correct credential for A1; no plaintext/verifier in this public fixture",
+    "wrong": "Distinct provisioning-held synthetic credential, verified as Mismatch by the actual installed verifier",
+    "unavailable": "A real installed-verifier availability failure; never a caller-supplied verdict"
+  },
+  "protectedCoordinates": {
+    "tableIdentity": "throttle",
+    "tableSchema": 1,
+    "envelopeFormat": 1,
+    "scope": {
+      "organizationId": "11000000-0000-4000-8000-000000000001",
+      "companyId": "22000000-0000-4000-8000-000000000001",
+      "branchId": "33000000-0000-4000-8000-000000000001"
+    },
+    "actor": "44000000-0000-4000-8000-000000000001",
+    "dimensions": [
+      "account",
+      "device:55000000-0000-4000-8000-000000000001",
+      "device:55000000-0000-4000-8000-000000000002"
+    ],
+    "maximumPlaintextBytes": 4096,
+    "aadRequirement": "Existing length-framed AAD includes explicit wire identity, scope, actor, dimension, protected key reference and exact revision; valid authenticated bytes must be supplied by the provisioning binding."
+  },
+  "policies": {
+    "P-main": {
+      "freeFailures": 2,
+      "initialDelayMillis": 1250,
+      "maximumDelayMillis": 10000,
+      "attemptTimeoutMillis": 6000
+    },
+    "P-min": {
+      "freeFailures": 0,
+      "initialDelayMillis": 1000,
+      "maximumDelayMillis": 1000,
+      "attemptTimeoutMillis": 1000
+    },
+    "P-max": {
+      "freeFailures": 5,
+      "initialDelayMillis": 60000,
+      "maximumDelayMillis": 86400000,
+      "attemptTimeoutMillis": 300000
+    }
+  },
+  "delayTables": {
+    "P-main": [
+      {
+        "mismatchOnlyOrdinal": 0,
+        "expectedDelayMillis": 0
+      },
+      {
+        "mismatchOnlyOrdinal": 1,
+        "expectedDelayMillis": 0
+      },
+      {
+        "mismatchOnlyOrdinal": 2,
+        "expectedDelayMillis": 0
+      },
+      {
+        "mismatchOnlyOrdinal": 3,
+        "expectedDelayMillis": 1250
+      },
+      {
+        "mismatchOnlyOrdinal": 4,
+        "expectedDelayMillis": 2500
+      },
+      {
+        "mismatchOnlyOrdinal": 5,
+        "expectedDelayMillis": 5000
+      },
+      {
+        "mismatchOnlyOrdinal": 6,
+        "expectedDelayMillis": 10000
+      },
+      {
+        "mismatchOnlyOrdinal": 7,
+        "expectedDelayMillis": 10000
+      }
+    ],
+    "P-min": [
+      {
+        "mismatchOnlyOrdinal": 0,
+        "expectedDelayMillis": 0
+      },
+      {
+        "mismatchOnlyOrdinal": 1,
+        "expectedDelayMillis": 1000
+      },
+      {
+        "mismatchOnlyOrdinal": 2,
+        "expectedDelayMillis": 1000
+      },
+      {
+        "mismatchOnlyOrdinal": 3,
+        "expectedDelayMillis": 1000
+      },
+      {
+        "mismatchOnlyOrdinal": 4,
+        "expectedDelayMillis": 1000
+      },
+      {
+        "mismatchOnlyOrdinal": 5,
+        "expectedDelayMillis": 1000
+      },
+      {
+        "mismatchOnlyOrdinal": 6,
+        "expectedDelayMillis": 1000
+      },
+      {
+        "mismatchOnlyOrdinal": 7,
+        "expectedDelayMillis": 1000
+      }
+    ],
+    "P-max": [
+      {
+        "mismatchOnlyOrdinal": 0,
+        "expectedDelayMillis": 0
+      },
+      {
+        "mismatchOnlyOrdinal": 1,
+        "expectedDelayMillis": 0
+      },
+      {
+        "mismatchOnlyOrdinal": 2,
+        "expectedDelayMillis": 0
+      },
+      {
+        "mismatchOnlyOrdinal": 3,
+        "expectedDelayMillis": 0
+      },
+      {
+        "mismatchOnlyOrdinal": 4,
+        "expectedDelayMillis": 0
+      },
+      {
+        "mismatchOnlyOrdinal": 5,
+        "expectedDelayMillis": 0
+      },
+      {
+        "mismatchOnlyOrdinal": 6,
+        "expectedDelayMillis": 60000
+      },
+      {
+        "mismatchOnlyOrdinal": 7,
+        "expectedDelayMillis": 120000
+      },
+      {
+        "mismatchOnlyOrdinal": 8,
+        "expectedDelayMillis": 240000
+      },
+      {
+        "mismatchOnlyOrdinal": 9,
+        "expectedDelayMillis": 480000
+      },
+      {
+        "mismatchOnlyOrdinal": 10,
+        "expectedDelayMillis": 960000
+      },
+      {
+        "mismatchOnlyOrdinal": 11,
+        "expectedDelayMillis": 1920000
+      },
+      {
+        "mismatchOnlyOrdinal": 12,
+        "expectedDelayMillis": 3840000
+      },
+      {
+        "mismatchOnlyOrdinal": 13,
+        "expectedDelayMillis": 7680000
+      },
+      {
+        "mismatchOnlyOrdinal": 14,
+        "expectedDelayMillis": 15360000
+      },
+      {
+        "mismatchOnlyOrdinal": 15,
+        "expectedDelayMillis": 30720000
+      },
+      {
+        "mismatchOnlyOrdinal": 16,
+        "expectedDelayMillis": 61440000
+      },
+      {
+        "mismatchOnlyOrdinal": 17,
+        "expectedDelayMillis": 86400000
+      },
+      {
+        "mismatchOnlyOrdinal": 18,
+        "expectedDelayMillis": 86400000
+      }
+    ]
+  },
+  "F0": {
+    "organization": "O1",
+    "company": "C1",
+    "branch": "B1",
+    "actor": "A1",
+    "device": "D1",
+    "accountRevision": "11",
+    "accountEnabled": true,
+    "authConfigurationRevision": "31",
+    "credentialGeneration": "7",
+    "policyRevision": "13",
+    "policy": "P-main",
+    "admissionRevision": "17",
+    "admissionGeneration": "19",
+    "admissionStatus": "ADMITTED",
+    "masterLifetime": "23",
+    "writerGeneration": "29",
+    "activeLocalAssignmentEpoch": "5",
+    "writerStatus": "ACTIVE",
+    "bootIdentity": "boot-1",
+    "trustedElapsedMillis": 100000,
+    "throttleRows": [
+      {
+        "actor": "A1",
+        "dimension": "account",
+        "revision": "41",
+        "mismatchOnlyOrdinal": 0,
+        "delayMillis": 0,
+        "outstandingAttempt": null
+      },
+      {
+        "actor": "A1",
+        "dimension": "device:55000000-0000-4000-8000-000000000001",
+        "revision": "73",
+        "mismatchOnlyOrdinal": 0,
+        "delayMillis": 0,
+        "outstandingAttempt": null
+      },
+      {
+        "actor": "A1",
+        "dimension": "device:55000000-0000-4000-8000-000000000002",
+        "revision": "97",
+        "mismatchOnlyOrdinal": 0,
+        "delayMillis": 0,
+        "outstandingAttempt": null
+      }
+    ],
+    "device2Admission": {
+      "device": "D2",
+      "revision": "23",
+      "generation": "31",
+      "status": "ADMITTED"
+    },
+    "account2": {
+      "actor": "A2",
+      "accountRevision": "21",
+      "authConfigurationRevision": "51",
+      "credentialGeneration": "9",
+      "policyRevision": "53",
+      "policy": "P-main",
+      "accountThrottleRevision": "151",
+      "device1ThrottleRevision": "173",
+      "mismatchOnlyOrdinal": 0,
+      "delayMillis": 0,
+      "outstandingAttempt": null
+    },
+    "activeInteractiveSessions": 0,
+    "newApprovalEffects": 0,
+    "newSuccessfulAuthenticationEffects": 0,
+    "historicalAudit": {
+      "identity": "historical-auth-event",
+      "immutableRevision": "1",
+      "actor": "A1",
+      "containsCredentialOrBearer": false
+    }
+  },
+  "derivedFixtures": {
+    "F3": {
+      "from": "F0",
+      "accountAndDevice1MismatchOnlyOrdinal": 3,
+      "accountAndDevice1DelayMillis": 1250,
+      "delayStartedElapsedMillis": 100000,
+      "delayDeadlineElapsedMillis": 101250,
+      "device2MismatchOnlyOrdinal": 0,
+      "device2DelayMillis": 0,
+      "revisionsRemain": {
+        "accountThrottle": "41",
+        "device1Throttle": "73",
+        "device2Throttle": "97"
+      },
+      "reserveElapsedMillis": 101250
+    },
+    "F6": {
+      "from": "F0",
+      "accountAndDevice1MismatchOnlyOrdinal": 6,
+      "accountAndDevice1DelayMillis": 10000,
+      "delayStartedElapsedMillis": 100000,
+      "delayDeadlineElapsedMillis": 110000,
+      "revisionsRemain": {
+        "accountThrottle": "41",
+        "device1Throttle": "73",
+        "device2Throttle": "97"
+      },
+      "reserveElapsedMillis": 110000
+    },
+    "R": {
+      "from": "A real durable reservation from the chosen valid fixture",
+      "requiredActor": "A1",
+      "requiredRequest": "R001",
+      "requiredDevice": "D1 unless variant explicitly chooses D2",
+      "requiredCaptures": [
+        "account incarnation",
+        "credential generation",
+        "policy revision/generation",
+        "admission generation",
+        "master lifetime",
+        "writer generation"
+      ],
+      "requiredSelectedRevisionRelation": "Both advance atomically from their exact seed revisions; exact increment amount is UNBOUND",
+      "rollbackExpected": "Exact equality to this independently read durable reserved cut; do not infer rollback from a handler response"
+    },
+    "F0-unavailable": {
+      "from": "F0",
+      "reserveElapsedMillis": 100000,
+      "unavailableElapsedMillis": 100000,
+      "expectedNewWrongPasswordFacts": 0,
+      "minimumDelayMillis": 1250,
+      "denyProbeElapsedMillis": 101249,
+      "exactPenaltyAndCounter": "UNBOUND"
+    },
+    "F6-unavailable": {
+      "from": "F6",
+      "reserveElapsedMillis": 110000,
+      "unavailableElapsedMillis": 110000,
+      "expectedHistoricalWrongPasswordFacts": 6,
+      "expectedNewWrongPasswordFacts": 0,
+      "minimumDelayMillis": 1250,
+      "denyProbeElapsedMillis": 111249,
+      "exactPenaltyAndCounter": "UNBOUND"
+    },
+    "F-cap": {
+      "from": "F0",
+      "mismatchOnlyOrdinal": "9223372036854775807",
+      "selectedDelayMillis": 10000,
+      "delayStartedElapsedMillis": 100000,
+      "reserveElapsedMillis": 110000,
+      "counterDomainBinding": "UNBOUND; chosen finite 64-bit probe is not a claim about a production counter type"
+    }
+  },
+  "mainMismatchSequence": [
+    {
+      "variant": "failure-1",
+      "request": "R001",
+      "reserveElapsedMillis": 100000,
+      "verifierResultElapsedMillis": 100000,
+      "completeElapsedMillis": 100000,
+      "actualVerifierOutcomeRequired": "Mismatch",
+      "expectedAccountMismatchOnlyOrdinal": 1,
+      "expectedDeviceMismatchOnlyOrdinal": 1,
+      "expectedAccountDelayMillis": 0,
+      "expectedDeviceDelayMillis": 0,
+      "expectedDelayDeadlineElapsedMillis": 100000,
+      "expectedNewSessions": 0,
+      "expectedNewApprovals": 0
+    },
+    {
+      "variant": "failure-2",
+      "request": "R002",
+      "reserveElapsedMillis": 100001,
+      "verifierResultElapsedMillis": 100001,
+      "completeElapsedMillis": 100001,
+      "actualVerifierOutcomeRequired": "Mismatch",
+      "expectedAccountMismatchOnlyOrdinal": 2,
+      "expectedDeviceMismatchOnlyOrdinal": 2,
+      "expectedAccountDelayMillis": 0,
+      "expectedDeviceDelayMillis": 0,
+      "expectedDelayDeadlineElapsedMillis": 100001,
+      "expectedNewSessions": 0,
+      "expectedNewApprovals": 0
+    },
+    {
+      "variant": "failure-3",
+      "request": "R003",
+      "reserveElapsedMillis": 100002,
+      "verifierResultElapsedMillis": 100002,
+      "completeElapsedMillis": 100002,
+      "actualVerifierOutcomeRequired": "Mismatch",
+      "expectedAccountMismatchOnlyOrdinal": 3,
+      "expectedDeviceMismatchOnlyOrdinal": 3,
+      "expectedAccountDelayMillis": 1250,
+      "expectedDeviceDelayMillis": 1250,
+      "expectedDelayDeadlineElapsedMillis": 101252,
+      "expectedNewSessions": 0,
+      "expectedNewApprovals": 0
+    },
+    {
+      "variant": "failure-4",
+      "request": "R004",
+      "reserveElapsedMillis": 101252,
+      "verifierResultElapsedMillis": 101252,
+      "completeElapsedMillis": 101252,
+      "actualVerifierOutcomeRequired": "Mismatch",
+      "expectedAccountMismatchOnlyOrdinal": 4,
+      "expectedDeviceMismatchOnlyOrdinal": 4,
+      "expectedAccountDelayMillis": 2500,
+      "expectedDeviceDelayMillis": 2500,
+      "expectedDelayDeadlineElapsedMillis": 103752,
+      "expectedNewSessions": 0,
+      "expectedNewApprovals": 0
+    },
+    {
+      "variant": "failure-5",
+      "request": "R005",
+      "reserveElapsedMillis": 103752,
+      "verifierResultElapsedMillis": 103752,
+      "completeElapsedMillis": 103752,
+      "actualVerifierOutcomeRequired": "Mismatch",
+      "expectedAccountMismatchOnlyOrdinal": 5,
+      "expectedDeviceMismatchOnlyOrdinal": 5,
+      "expectedAccountDelayMillis": 5000,
+      "expectedDeviceDelayMillis": 5000,
+      "expectedDelayDeadlineElapsedMillis": 108752,
+      "expectedNewSessions": 0,
+      "expectedNewApprovals": 0
+    },
+    {
+      "variant": "failure-6",
+      "request": "R006",
+      "reserveElapsedMillis": 108752,
+      "verifierResultElapsedMillis": 108752,
+      "completeElapsedMillis": 108752,
+      "actualVerifierOutcomeRequired": "Mismatch",
+      "expectedAccountMismatchOnlyOrdinal": 6,
+      "expectedDeviceMismatchOnlyOrdinal": 6,
+      "expectedAccountDelayMillis": 10000,
+      "expectedDeviceDelayMillis": 10000,
+      "expectedDelayDeadlineElapsedMillis": 118752,
+      "expectedNewSessions": 0,
+      "expectedNewApprovals": 0
+    },
+    {
+      "variant": "failure-7",
+      "request": "R007",
+      "reserveElapsedMillis": 118752,
+      "verifierResultElapsedMillis": 118752,
+      "completeElapsedMillis": 118752,
+      "actualVerifierOutcomeRequired": "Mismatch",
+      "expectedAccountMismatchOnlyOrdinal": 7,
+      "expectedDeviceMismatchOnlyOrdinal": 7,
+      "expectedAccountDelayMillis": 10000,
+      "expectedDeviceDelayMillis": 10000,
+      "expectedDelayDeadlineElapsedMillis": 128752,
+      "expectedNewSessions": 0,
+      "expectedNewApprovals": 0
+    }
+  ],
+  "invalid_policy_inputs": [
+    {
+      "variant": "free-failures-below",
+      "input": {
+        "freeFailures": -1,
+        "initialDelayMillis": 1250,
+        "maximumDelayMillis": 10000,
+        "attemptTimeoutMillis": 6000
+      },
+      "expected": "Rejected; previous valid activated state unchanged"
+    },
+    {
+      "variant": "free-failures-above",
+      "input": {
+        "freeFailures": 6,
+        "initialDelayMillis": 1250,
+        "maximumDelayMillis": 10000,
+        "attemptTimeoutMillis": 6000
+      },
+      "expected": "Rejected; previous valid activated state unchanged"
+    },
+    {
+      "variant": "initial-delay-below",
+      "input": {
+        "freeFailures": 2,
+        "initialDelayMillis": 999,
+        "maximumDelayMillis": 10000,
+        "attemptTimeoutMillis": 6000
+      },
+      "expected": "Rejected; previous valid activated state unchanged"
+    },
+    {
+      "variant": "initial-delay-above",
+      "input": {
+        "freeFailures": 2,
+        "initialDelayMillis": 60001,
+        "maximumDelayMillis": 10000,
+        "attemptTimeoutMillis": 6000
+      },
+      "expected": "Rejected; previous valid activated state unchanged"
+    },
+    {
+      "variant": "maximum-below-initial",
+      "input": {
+        "freeFailures": 2,
+        "initialDelayMillis": 1250,
+        "maximumDelayMillis": 1249,
+        "attemptTimeoutMillis": 6000
+      },
+      "expected": "Rejected; previous valid activated state unchanged"
+    },
+    {
+      "variant": "maximum-above-domain",
+      "input": {
+        "freeFailures": 2,
+        "initialDelayMillis": 1250,
+        "maximumDelayMillis": 86400001,
+        "attemptTimeoutMillis": 6000
+      },
+      "expected": "Rejected; previous valid activated state unchanged"
+    },
+    {
+      "variant": "timeout-below",
+      "input": {
+        "freeFailures": 2,
+        "initialDelayMillis": 1250,
+        "maximumDelayMillis": 10000,
+        "attemptTimeoutMillis": 999
+      },
+      "expected": "Rejected; previous valid activated state unchanged"
+    },
+    {
+      "variant": "timeout-above",
+      "input": {
+        "freeFailures": 2,
+        "initialDelayMillis": 1250,
+        "maximumDelayMillis": 10000,
+        "attemptTimeoutMillis": 300001
+      },
+      "expected": "Rejected; previous valid activated state unchanged"
+    },
+    {
+      "variant": "maximum-zero",
+      "input": {
+        "freeFailures": 2,
+        "initialDelayMillis": 1250,
+        "maximumDelayMillis": 0,
+        "attemptTimeoutMillis": 6000
+      },
+      "expected": "Rejected; previous valid activated state unchanged"
+    }
+  ],
+  "dependencyChanges": {
+    "account-disabled-11-to-12": {
+      "accountRevisionBefore": "11",
+      "accountRevisionAfter": "12",
+      "enabledAfter": false
+    },
+    "credential-generation-7-to-8": {
+      "accountRevisionBefore": "11",
+      "accountRevisionAfter": "12",
+      "authConfigurationRevisionBefore": "31",
+      "authConfigurationRevisionAfter": "32",
+      "credentialGenerationBefore": "7",
+      "credentialGenerationAfter": "8"
+    },
+    "policy-13-to-14": {
+      "policyRevisionBefore": "13",
+      "policyRevisionAfter": "14",
+      "protectedPolicyContentAfter": "different locally activated permission content"
+    },
+    "disable-reenable-11-to-12-to-13": {
+      "accountRevisionSequence": [
+        "11",
+        "12",
+        "13"
+      ],
+      "enabledSequence": [
+        true,
+        false,
+        true
+      ]
+    },
+    "credential-same-bytes-new-generation": {
+      "accountRevisionBefore": "11",
+      "accountRevisionAfter": "12",
+      "authConfigurationRevisionBefore": "31",
+      "authConfigurationRevisionAfter": "32",
+      "credentialGenerationBefore": "7",
+      "credentialGenerationAfter": "8",
+      "credentialSecretContent": "identical protected value; not published"
+    },
+    "policy-revert-content-13-to-14-to-15": {
+      "policyRevisionSequence": [
+        "13",
+        "14",
+        "15"
+      ],
+      "contentRelation": "15 has the original 13 content; generation/revision is still new"
+    },
+    "admission-revoked-17-to-18": {
+      "admissionRevisionBefore": "17",
+      "admissionRevisionAfter": "18",
+      "statusAfter": "REVOKED"
+    },
+    "admission-generation-19-to-20": {
+      "admissionRevisionBefore": "17",
+      "admissionRevisionAfter": "18",
+      "admissionGenerationBefore": "19",
+      "admissionGenerationAfter": "20"
+    },
+    "admission-replaced-same-device-id": {
+      "admissionRevisionBefore": "17",
+      "admissionRevisionAfter": "18",
+      "admissionGenerationBefore": "19",
+      "admissionGenerationAfter": "20",
+      "deviceIdRelation": "same canonical D1 UUID; replacement admitted incarnation"
+    },
+    "device-reactivated-17-to-18-to-19": {
+      "admissionRevisionSequence": [
+        "17",
+        "18",
+        "19"
+      ],
+      "admissionGenerationSequence": [
+        "19",
+        "20",
+        "21"
+      ],
+      "statusSequence": [
+        "ADMITTED",
+        "REVOKED",
+        "ADMITTED"
+      ]
+    },
+    "writer-retired": {
+      "writerStatusBefore": "ACTIVE",
+      "writerStatusAfter": "RETIRED"
+    },
+    "writer-generation-29-to-30": {
+      "writerGenerationBefore": "29",
+      "writerGenerationAfter": "30"
+    },
+    "master-lifetime-23-to-24": {
+      "masterLifetimeBefore": "23",
+      "masterLifetimeAfter": "24"
+    },
+    "authority-epoch-5-to-6": {
+      "activeLocalAssignmentEpochBefore": "5",
+      "activeLocalAssignmentEpochAfter": "6",
+      "note": "Authoritative local lifetime/assignment activation, not just a client routing hint"
+    }
+  },
+  "timeoutCases": [
+    {
+      "variant": "complete-at-105999",
+      "reservedElapsedMillis": 100000,
+      "completeElapsedMillis": 105999,
+      "durationMillis": 5999,
+      "expected": "Genuine current Match may complete"
+    },
+    {
+      "variant": "complete-at-106000",
+      "reservedElapsedMillis": 100000,
+      "completeElapsedMillis": 106000,
+      "durationMillis": 6000,
+      "expected": "Expired attempt; no session or approval"
+    },
+    {
+      "variant": "complete-at-106001",
+      "reservedElapsedMillis": 100000,
+      "completeElapsedMillis": 106001,
+      "durationMillis": 6001,
+      "expected": "Expired attempt; no session or approval"
+    }
+  ],
+  "clockCases": {
+    "delayBeforeElapsedMillis": 101249,
+    "expectedRemainingMillis": 1,
+    "delayAtElapsedMillis": 101250,
+    "expectedRemainingAtMillis": 0,
+    "sameBootRollbackElapsedValues": [
+      99999,
+      0
+    ],
+    "wallDeltaMillisValues": [
+      31536000000,
+      -31536000000
+    ],
+    "rebootPriorObservedElapsedMillis": 100500,
+    "newBootFirstElapsedMillis": 0,
+    "bootSequence": [
+      "boot-1",
+      "boot-2",
+      "boot-3"
+    ],
+    "newBootPenaltyAndRebasing": "UNBOUND; no elapsed wall-clock credit is permitted"
+  },
+  "recordFaultMatrices": {
+    "reservationThrottle": {
+      "records": [
+        "account-throttle",
+        "device1-throttle"
+      ],
+      "faults": [
+        "missing",
+        "corrupt",
+        "unreadable",
+        "stale"
+      ],
+      "variants": [
+        "account-throttle-missing",
+        "account-throttle-corrupt",
+        "account-throttle-unreadable",
+        "account-throttle-stale",
+        "device1-throttle-missing",
+        "device1-throttle-corrupt",
+        "device1-throttle-unreadable",
+        "device1-throttle-stale"
+      ],
+      "base": "F3 at elapsed 101250; the retained mismatch protection is nonzero while the delay has elapsed",
+      "staleSeed": {
+        "trustedCurrentAccountRevision": "41",
+        "trustedCurrentDevice1Revision": "73",
+        "olderAuthenticatedAccountRevision": "40",
+        "olderAuthenticatedDevice1Revision": "72",
+        "olderMismatchOnlyOrdinal": 2,
+        "currentMismatchOnlyOrdinal": 3,
+        "expectation": "Cannot treat old protected state as fresh; trusted-current/stale observation binding is U-OBSERVE/U-PROVISION"
+      }
+    },
+    "completionDependencies": {
+      "records": [
+        "account",
+        "effective_policy",
+        "admission",
+        "local_auth_configuration",
+        "account-throttle",
+        "device1-throttle"
+      ],
+      "faults": [
+        "missing",
+        "corrupt",
+        "unreadable"
+      ],
+      "variants": [
+        "account-missing",
+        "account-corrupt",
+        "account-unreadable",
+        "effective_policy-missing",
+        "effective_policy-corrupt",
+        "effective_policy-unreadable",
+        "admission-missing",
+        "admission-corrupt",
+        "admission-unreadable",
+        "local_auth_configuration-missing",
+        "local_auth_configuration-corrupt",
+        "local_auth_configuration-unreadable",
+        "account-throttle-missing",
+        "account-throttle-corrupt",
+        "account-throttle-unreadable",
+        "device1-throttle-missing",
+        "device1-throttle-corrupt",
+        "device1-throttle-unreadable"
+      ],
+      "base": "F3 -> real durable R at elapsed 101250"
+    },
+    "aadSubstitutions": [
+      "account-envelope-into-device1-coordinate",
+      "device1-envelope-into-account-coordinate"
+    ],
+    "metadataOnlyRevisionChanges": [
+      {
+        "record": "account-throttle",
+        "before": "41",
+        "after": "42",
+        "envelope": "unchanged"
+      },
+      {
+        "record": "device1-throttle",
+        "before": "73",
+        "after": "74",
+        "envelope": "unchanged"
+      }
+    ]
+  },
+  "faultSchedules": {
+    "preCommit": [
+      "before-first-logical-effect",
+      "between-the-two-throttle-effects",
+      "after-all-effects-before-COMMIT"
+    ],
+    "applicationBeforeCommit": [
+      "session-write-failure",
+      "session-audit-write-failure",
+      "approval-write-failure",
+      "approval-audit-write-failure"
+    ],
+    "commit": [
+      {
+        "variant": "commit-applied-ack-lost",
+        "faultKnowledge": "Harness can prove COMMIT applied; handler receives an indeterminate result",
+        "immediateExpected": "StorageUncertain; no authentication success",
+        "reopenExpected": "Entire durable post-state"
+      },
+      {
+        "variant": "commit-unapplied-result-unknown",
+        "faultKnowledge": "Harness can prove COMMIT did not apply; handler receives an indeterminate result",
+        "immediateExpected": "StorageUncertain; not confirmed rollback",
+        "reopenExpected": "Exact entire prior state"
+      },
+      {
+        "variant": "commit-genuinely-indeterminate",
+        "faultKnowledge": "No prior conclusive COMMIT outcome available",
+        "immediateExpected": "StorageUncertain; not success or confirmed rollback",
+        "reopenExpected": "Observe full prior or full post-state; never split; report actual retained result"
+      }
+    ],
+    "coordination": "Bounded reproducible barriers, never sleep-based races or retry-until-green"
+  },
+  "approvalFixture": {
+    "name": "F-approval",
+    "from": "F3",
+    "organization": "O1",
+    "company": "C1",
+    "branch": "B1",
+    "requestor": "A2",
+    "approver": "A1",
+    "action": "discount",
+    "document": "approval-document",
+    "documentRevision": "31",
+    "currency": "EGP",
+    "basisMinor": "10000",
+    "requestedDiscountMinor": "1000",
+    "requestedDiscountPercentage": "10",
+    "activatedGrant": {
+      "policyRevision": "13",
+      "amountCeilingMinor": "2000",
+      "percentageCeiling": "20",
+      "scope": "B1",
+      "action": "discount",
+      "selfApproval": false,
+      "proofUse": "single-use"
+    },
+    "changedDocumentRevision": "32",
+    "changedRequestedDiscountMinor": "2000",
+    "changedRequestor": "A-other-branch",
+    "expected": "Only exact captured current verified approval; no session/context switch; unchanged original actor",
+    "executionBinding": "U-APPROVAL; no central provisioning success is claimed"
+  },
+  "overflowFixtures": [
+    {
+      "variant": "account-revision-MAX64",
+      "accountThrottleRevision": "9223372036854775807",
+      "device1ThrottleRevision": "73",
+      "expected": "Rejected revision advance; exact counterpart revision 73"
+    },
+    {
+      "variant": "device-revision-MAX64",
+      "accountThrottleRevision": "41",
+      "device1ThrottleRevision": "9223372036854775807",
+      "expected": "Rejected revision advance; exact counterpart revision 41"
+    },
+    {
+      "variant": "counter-MAX64",
+      "counter": "9223372036854775807",
+      "delayMillis": 10000,
+      "expected": "No wrap or protection reset; counter ceiling/terminal arithmetic policy UNBOUND"
+    }
+  ],
+  "platformRegister": {
+    "masters": [
+      "Windows",
+      "macOS",
+      "Android",
+      "physical iPhone",
+      "physical iPad"
+    ],
+    "clients": [
+      "Windows",
+      "macOS",
+      "Android",
+      "physical iPhone",
+      "physical iPad"
+    ],
+    "orderedMasterClientPairs": [
+      [
+        "Windows",
+        "Windows"
+      ],
+      [
+        "Windows",
+        "macOS"
+      ],
+      [
+        "Windows",
+        "Android"
+      ],
+      [
+        "Windows",
+        "physical iPhone"
+      ],
+      [
+        "Windows",
+        "physical iPad"
+      ],
+      [
+        "macOS",
+        "Windows"
+      ],
+      [
+        "macOS",
+        "macOS"
+      ],
+      [
+        "macOS",
+        "Android"
+      ],
+      [
+        "macOS",
+        "physical iPhone"
+      ],
+      [
+        "macOS",
+        "physical iPad"
+      ],
+      [
+        "Android",
+        "Windows"
+      ],
+      [
+        "Android",
+        "macOS"
+      ],
+      [
+        "Android",
+        "Android"
+      ],
+      [
+        "Android",
+        "physical iPhone"
+      ],
+      [
+        "Android",
+        "physical iPad"
+      ],
+      [
+        "physical iPhone",
+        "Windows"
+      ],
+      [
+        "physical iPhone",
+        "macOS"
+      ],
+      [
+        "physical iPhone",
+        "Android"
+      ],
+      [
+        "physical iPhone",
+        "physical iPhone"
+      ],
+      [
+        "physical iPhone",
+        "physical iPad"
+      ],
+      [
+        "physical iPad",
+        "Windows"
+      ],
+      [
+        "physical iPad",
+        "macOS"
+      ],
+      [
+        "physical iPad",
+        "Android"
+      ],
+      [
+        "physical iPad",
+        "physical iPhone"
+      ],
+      [
+        "physical iPad",
+        "physical iPad"
+      ]
+    ],
+    "sameDeviceAdapter": "Protected local adapter on each master; no unsupported RPC loopback",
+    "sqliteDrivers": "Every production driver; exact published driver bindings are UNBOUND here",
+    "baselineNetworkProfiles": [
+      "N0",
+      "N1",
+      "N2"
+    ],
+    "additionalProfiles": [
+      "N4",
+      "N5",
+      "N6",
+      "N7"
+    ],
+    "nativeReplayCases": [
+      "LTL-03",
+      "LTL-05",
+      "LTL-06",
+      "LTL-08",
+      "LTL-17",
+      "LTL-18",
+      "LTL-20",
+      "LTL-27"
+    ],
+    "nativeLimit": "Deterministic elapsed fixtures do not themselves qualify actual OS clocks; physical L6 observations and key/admission/RPC evidence are separate."
+  },
+  "unboundNumericSubchecks": [
+    "reservation counter changes",
+    "current-counter reset on verified Match",
+    "unavailable exact penalty/general-attempt counter",
+    "expired/interrupted exact penalty/counter",
+    "new-boot delay rebasing/remainder",
+    "per-record revision increment amounts",
+    "public result-code mappings",
+    "supported counter ceiling/terminal arithmetic policy"
+  ],
+  "executionResults": [],
+  "edgePolicyMismatchProbes": [
+    {
+      "variant": "P-min-failure-1",
+      "base": "F0 with this validated policy and mismatch-only seed ordinal",
+      "policy": "P-min",
+      "accountAndDevice1SeedOrdinal": 0,
+      "accountAndDevice1SeedDelayMillis": 0,
+      "seedDelayStartedElapsedMillis": 100000,
+      "accountThrottleRevision": "41",
+      "device1ThrottleRevision": "73",
+      "reserveElapsedMillis": 100000,
+      "completeElapsedMillis": 100000,
+      "actualVerifierOutcomeRequired": "Mismatch",
+      "expectedOrdinal": 1,
+      "expectedDelayMillis": 1000,
+      "expectedDeadlineElapsedMillis": 101000
+    },
+    {
+      "variant": "P-max-failure-5",
+      "base": "F0 with this validated policy and mismatch-only seed ordinal",
+      "policy": "P-max",
+      "accountAndDevice1SeedOrdinal": 4,
+      "accountAndDevice1SeedDelayMillis": 0,
+      "seedDelayStartedElapsedMillis": 100000,
+      "accountThrottleRevision": "41",
+      "device1ThrottleRevision": "73",
+      "reserveElapsedMillis": 100000,
+      "completeElapsedMillis": 100000,
+      "actualVerifierOutcomeRequired": "Mismatch",
+      "expectedOrdinal": 5,
+      "expectedDelayMillis": 0,
+      "expectedDeadlineElapsedMillis": 100000
+    },
+    {
+      "variant": "P-max-failure-6",
+      "base": "F0 with this validated policy and mismatch-only seed ordinal",
+      "policy": "P-max",
+      "accountAndDevice1SeedOrdinal": 5,
+      "accountAndDevice1SeedDelayMillis": 0,
+      "seedDelayStartedElapsedMillis": 100000,
+      "accountThrottleRevision": "41",
+      "device1ThrottleRevision": "73",
+      "reserveElapsedMillis": 100000,
+      "completeElapsedMillis": 100000,
+      "actualVerifierOutcomeRequired": "Mismatch",
+      "expectedOrdinal": 6,
+      "expectedDelayMillis": 60000,
+      "expectedDeadlineElapsedMillis": 160000
+    },
+    {
+      "variant": "P-max-failure-16",
+      "base": "F0 with this validated policy and mismatch-only seed ordinal",
+      "policy": "P-max",
+      "accountAndDevice1SeedOrdinal": 15,
+      "accountAndDevice1SeedDelayMillis": 30720000,
+      "seedDelayStartedElapsedMillis": 100000,
+      "accountThrottleRevision": "41",
+      "device1ThrottleRevision": "73",
+      "reserveElapsedMillis": 30820000,
+      "completeElapsedMillis": 30820000,
+      "actualVerifierOutcomeRequired": "Mismatch",
+      "expectedOrdinal": 16,
+      "expectedDelayMillis": 61440000,
+      "expectedDeadlineElapsedMillis": 92260000
+    },
+    {
+      "variant": "P-max-failure-17",
+      "base": "F0 with this validated policy and mismatch-only seed ordinal",
+      "policy": "P-max",
+      "accountAndDevice1SeedOrdinal": 16,
+      "accountAndDevice1SeedDelayMillis": 61440000,
+      "seedDelayStartedElapsedMillis": 100000,
+      "accountThrottleRevision": "41",
+      "device1ThrottleRevision": "73",
+      "reserveElapsedMillis": 61540000,
+      "completeElapsedMillis": 61540000,
+      "actualVerifierOutcomeRequired": "Mismatch",
+      "expectedOrdinal": 17,
+      "expectedDelayMillis": 86400000,
+      "expectedDeadlineElapsedMillis": 147940000
+    },
+    {
+      "variant": "P-max-failure-18",
+      "base": "F0 with this validated policy and mismatch-only seed ordinal",
+      "policy": "P-max",
+      "accountAndDevice1SeedOrdinal": 17,
+      "accountAndDevice1SeedDelayMillis": 86400000,
+      "seedDelayStartedElapsedMillis": 100000,
+      "accountThrottleRevision": "41",
+      "device1ThrottleRevision": "73",
+      "reserveElapsedMillis": 86500000,
+      "completeElapsedMillis": 86500000,
+      "actualVerifierOutcomeRequired": "Mismatch",
+      "expectedOrdinal": 18,
+      "expectedDelayMillis": 86400000,
+      "expectedDeadlineElapsedMillis": 172900000
+    }
+  ],
+  "historicalSecurityFacts": {
+    "session": "historical-session",
+    "localSessionIssuanceRevision": "1",
+    "localSessionArchiveRevision": "1",
+    "revoked": true,
+    "actor": "A1",
+    "device": "D1",
+    "scope": "O1/C1/B1",
+    "containsPublicBearer": false,
+    "coordinates": [
+      "local_session_issuance/historical-session",
+      "local_session_archive/historical-session"
+    ],
+    "note": "Display-safe immutable identity/facts only; valid protected seed contents and token hashes remain in the private qualification provisioning binding."
+  },
+  "sameBootReopenCuts": {
+    "retained-mismatch": {
+      "base": "F3",
+      "closeElapsedMillis": 101249,
+      "reopenElapsedMillis": 101249
+    },
+    "retained-unavailable": {
+      "base": "F0-unavailable durable post-cut",
+      "closeElapsedMillis": 101249,
+      "reopenElapsedMillis": 101249
+    },
+    "retained-pending": {
+      "base": "R",
+      "closeElapsedMillis": 100000,
+      "reopenElapsedMillis": 100000
+    },
+    "boot": "boot-1"
+  }
+}

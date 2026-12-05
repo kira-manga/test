@@ -1,0 +1,18 @@
+{
+  "source_revision": "e3203739f685bdb5d7ada53c3ab59b1b1503bc35",
+  "kind": "implementer structural compiler-output inspection, not an independent oracle or behavioral qualification",
+  "class_sha256": "4da52c5b14638e69442632cc750c7bad17d5a2054bdb40c063121add58cb2d8d",
+  "private_fields": [
+    "private final com.ukkera.pos.security.BranchScope scope;",
+    "private com.ukkera.pos.database.RetainedStreamedCommand initialRoot;",
+    "private final java.util.LinkedHashMap<com.ukkera.pos.types.OperationId, com.ukkera.pos.inventory.store.StockOriginalTraversal$Required> required;",
+    "private final kotlin.collections.ArrayDeque<com.ukkera.pos.inventory.store.StockOriginalTraversal$Required> pending;",
+    "private com.ukkera.pos.inventory.store.StockOriginalTraversal$Required current;",
+    "private boolean open;",
+    "private boolean closed;",
+    "private int calls;",
+    "private long bytes;"
+  ],
+  "no_retained_constructor_root_field": true,
+  "source_observation": "initialRoot is nulled after root queue publication and on every graph close/failure; pending/required/current references are cleared on close/failure."
+}

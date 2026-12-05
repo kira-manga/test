@@ -1,0 +1,28 @@
+{
+  "specification": "FTA-RPC-v1",
+  "frozen_date_utc": "2026-11-04",
+  "status": "FROZEN_NOT_RUN",
+  "files": ["README.md", "cases.md", "fixtures.json", "runtime-bindings.md", "source-manifest.json"],
+  "supporting_case_ids": ["FTA-RPC-v1-S01", "FTA-RPC-v1-S02", "FTA-RPC-v1-S03"],
+  "whole_case_ids": ["FTA-RPC-v1-W01", "FTA-RPC-v1-W02", "FTA-RPC-v1-W03", "FTA-RPC-v1-W04", "FTA-RPC-v1-W05", "FTA-RPC-v1-W06", "FTA-RPC-v1-W07", "FTA-RPC-v1-W08", "FTA-RPC-v1-W09", "FTA-RPC-v1-W10", "FTA-RPC-v1-W11", "FTA-RPC-v1-W12"],
+  "requirement_inputs": [
+    {"path": "qa/pos/AGENTS.md", "sections": ["Permitted design inputs", "Required test specification"]},
+    {"path": "qa/pos/requirements/OWNER-DIRECTIVE.md", "sections": ["Local scope", "Test-design separation"]},
+    {"path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md", "sections": ["Implementation completion and deferred runtime testing"]},
+    {"path": "qa/pos/requirements/original-manifest.json", "sections": ["Original requirement archive inventory; prohibited historical review entries excluded"]},
+    {"path": "qa/pos/contracts/LOCAL-FOOD-TABLE-ASSIGNMENT.md", "sections": ["Protected observation and explicit command", "Eligible operation and destination", "Conservation, history and recovery", "Verification boundary"]},
+    {"path": "qa/pos/contracts/LOCAL-FOOD-TABLE-ASSIGNMENT-RPC.md", "sections": ["Fixed scope", "Authoritative enforcement and recovery", "Compatibility and verification"]},
+    {"path": "qa/pos/contracts/LOCAL-FOOD-FLOOR-DIRECTORY.md", "sections": ["Mutation and authority", "Read and application behavior", "Public application binding"]},
+    {"path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md", "sections": ["Identity, order ownership and table/bill operations", "Kitchen, inventory issue and cancellations", "Reliability/recovery REL-01..10", "User experience UX-01..08", "Completion evidence"]},
+    {"path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md", "sections": ["2 invariants", "3 layers", "4 fixtures/platform/network", "5 command expansion", "7 storage", "9 security", "10 recovery", "11 navigation", "Evidence/verdict rules"]},
+    {"path": "qa/pos/requirements/original/POS_TEST_TRACEABILITY.csv", "sections": ["Requirements mappings for OWN-03, REL-04/08, UX-06 and related conservation scenarios; original NOT RUN values are not current results"]},
+    {"path": "qa/pos/requirements/original/POS_AGENT_TASKS.md", "sections": ["T15 orders, ownership and bill structure"]},
+    {"path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md", "sections": ["2.1 scalars", "2.2 mandatory field groups", "5 command/original recovery", "6 protected reads", "7 journal", "10 compatibility"]},
+    {"path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md", "sections": ["Branch-local identity/ownership", "Food service", "Posted snapshots and independent preparation/settlement"]},
+    {"path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md", "sections": ["7 current authorization", "8 private session state", "11 local commit", "18.5 reconnect", "19 backup"]},
+    {"path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md", "sections": ["Requirements-only search for activity-specific table/ownership/reference UI; no additional policy adopted"]}
+  ],
+  "feature_mapping": {"feature": "LF-ORDER-03", "issues": [29, 49, 50], "parent": 6, "genuine_non_device_integration": 59, "platform_testing": 63, "owner_acceptance": 61, "upstream_receipt_dependency": "P2pKit #543"},
+  "coverage_boundary": "Bounded fixed assignment attachment only. Existing floor configuration, occupancy, seats, split/merge, kitchen, payment and handoff obligations remain separate; no new business/legal policy or nullable legacy reference. Whole native/persistence/RPC cases are required and unrun; controlled support is separate. Central implementation and verification held.",
+  "execution": {"application_or_service_runs": 0, "test_runs": 0, "pass_claims": 0, "all_cases": "NOT RUN"}
+}

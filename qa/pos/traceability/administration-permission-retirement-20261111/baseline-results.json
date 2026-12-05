@@ -1,0 +1,76 @@
+{
+  "schema": "pos-administration-permission-loss-baselines/v1",
+  "runs": [
+    {
+      "classification": "invalid harness: stale navigation token prevented intended denial calls",
+      "base_revision": "418792d2c8c4a7914d91f10d1e8de0afd13bd3bf",
+      "source_patch_sha256": "69b166106854a384f3c7b0b74f69c5117f3d3141d3be4943b8268ee6b4b19d89",
+      "preexecution_binding": "preexecution-binding.json",
+      "started_at_utc": "2026-11-11T10:32:27.931685+00:00",
+      "finished_at_utc": "2026-11-11T10:33:42.335033+00:00",
+      "terminal_status": 1,
+      "tests": 4,
+      "failures": 4,
+      "errors": 0,
+      "skipped": 0,
+      "xml_file": "TEST-com.ukk-DG6PCNJ6EPH1M.pos.app.independent.sessionterminalcleanupv1.AdministrationPermissionLossFrozenSlicesTest.xml",
+      "xml_sha256": "9e92bc7ff1c47091535de89dfea4ca520109baaaa187c9e244e9654c5c271b33",
+      "methods": [
+        {
+          "name": "stcS19_repeatedDeniedRecoveryNeverForgetsOrReplacesSelectedOriginal[jvm]",
+          "failure": "java.lang.AssertionError: Denied presentation must not retain a private result/receipt expected null, but was:<LocalAdministrationPending(command=LocalAdministrationCommand([REDACTED]), phase=APPLIED, cancellationRequested=false, receipt=LocalAdministrationReceipt([REDACTED]))>"
+        },
+        {
+          "name": "stcS10_deniedOriginalLookupRetainsIdentityWithoutPrivateReceipt[jvm]",
+          "failure": "java.lang.AssertionError: Denied presentation must not retain a private result/receipt expected null, but was:<LocalAdministrationPending(command=LocalAdministrationCommand([REDACTED]), phase=APPLIED, cancellationRequested=false, receipt=LocalAdministrationReceipt([REDACTED]))>"
+        },
+        {
+          "name": "stcS19_freshAuthorizedLookupRestoresOnlyTheExactOriginalResult[jvm]",
+          "failure": "java.lang.AssertionError: Denied presentation must not retain a private result/receipt expected null, but was:<LocalAdministrationPending(command=LocalAdministrationCommand([REDACTED]), phase=APPLIED, cancellationRequested=false, receipt=LocalAdministrationReceipt([REDACTED]))>"
+        },
+        {
+          "name": "stcS10_deniedDirectoryRefreshRetiresLoadedOriginalDetails[jvm]",
+          "failure": "java.lang.AssertionError: Denied presentation must not retain a private result/receipt expected null, but was:<LocalAdministrationPending(command=LocalAdministrationCommand([REDACTED]), phase=APPLIED, cancellationRequested=false, receipt=LocalAdministrationReceipt([REDACTED]))>"
+        }
+      ],
+      "harness_source_sha256": "6ecf73bac8c7992df85d5d395a8e61021118b09ba4e3d470584c62eb48daf339",
+      "harness_source_retained": true
+    },
+    {
+      "classification": "valid controlled reproduction: original erased in three cases; private receipt retained on denied directory read",
+      "base_revision": "418792d2c8c4a7914d91f10d1e8de0afd13bd3bf",
+      "source_patch_sha256": "69b166106854a384f3c7b0b74f69c5117f3d3141d3be4943b8268ee6b4b19d89",
+      "preexecution_binding": "preexecution-binding-v2.json",
+      "started_at_utc": "2026-11-11T10:34:24.916461+00:00",
+      "finished_at_utc": "2026-11-11T10:35:39.093582+00:00",
+      "terminal_status": 1,
+      "tests": 4,
+      "failures": 4,
+      "errors": 0,
+      "skipped": 0,
+      "xml_file": "TEST-com.ukk-DG6PCNJ6EPH1M.pos.app.independent.sessionterminalcleanupv1.AdministrationPermissionLossFrozenSlicesTest.xml",
+      "xml_sha256": "af18dffc94cf5f9db0c154c4881c92aaf0e84612e1fcf8e58de19cf958e5226a",
+      "methods": [
+        {
+          "name": "stcS19_repeatedDeniedRecoveryNeverForgetsOrReplacesSelectedOriginal[jvm]",
+          "failure": "java.lang.AssertionError: Preserve the selected exact original for protected recovery expected:<LocalAdministrationCommand([REDACTED])> but was:<null>"
+        },
+        {
+          "name": "stcS10_deniedOriginalLookupRetainsIdentityWithoutPrivateReceipt[jvm]",
+          "failure": "java.lang.AssertionError: Preserve the selected exact original for protected recovery expected:<LocalAdministrationCommand([REDACTED])> but was:<null>"
+        },
+        {
+          "name": "stcS19_freshAuthorizedLookupRestoresOnlyTheExactOriginalResult[jvm]",
+          "failure": "java.lang.AssertionError: Preserve the selected exact original for protected recovery expected:<LocalAdministrationCommand([REDACTED])> but was:<null>"
+        },
+        {
+          "name": "stcS10_deniedDirectoryRefreshRetiresLoadedOriginalDetails[jvm]",
+          "failure": "java.lang.AssertionError: Denied presentation must not retain a private result/receipt expected null, but was:<LocalAdministrationPending(command=LocalAdministrationCommand([REDACTED]), phase=APPLIED, cancellationRequested=false, receipt=LocalAdministrationReceipt([REDACTED]))>"
+        }
+      ],
+      "harness_source_sha256": "ed07f4cc53e0d752b90120ae8f082b1acb198061aaf64a97de81b5d5ef83e557",
+      "harness_source_retained": true
+    }
+  ],
+  "limits": "Controlled L1 presentation harness only. First invalid harness result is preserved and not evidence of production failure. Second invocation reached the intended denials. No native or independent whole-case qualification."
+}

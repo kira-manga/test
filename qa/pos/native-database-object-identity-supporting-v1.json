@@ -1,0 +1,17 @@
+{
+  "id": "NATIVE-DATABASE-OBJECT-IDENTITY",
+  "version": "1.0.0",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "original_requirement": "E3-009",
+  "original_inputs": {
+    "docs/pos/planning/E3-DELIVERABLE-MAP.csv": "044d383c20b2fd650b18d0f9462ab069b7b86bc29196ddd8b8c7f59c630deb9c"
+  },
+  "observations": [
+    "Create and open a synthetic native Master with a real owned Room installation, then confirm close.",
+    "Within this isolated fixture preserve the original database object and put byte-identical fixture content at its old filename on a different actual native object.",
+    "Original-only acquisition cannot yield an operational service. It refuses with STATE_UNCERTAIN or returns an unresolved held service with no endpoint.",
+    "Both file objects and their identical bytes remain separately preserved after the attempt."
+  ],
+  "boundary": "Linux software-backed native owner with actual POSIX identities. This supplements unchanged typed registry/history vectors. It does not qualify Windows or Mac object handles, installed roles or broad alias behavior."
+}

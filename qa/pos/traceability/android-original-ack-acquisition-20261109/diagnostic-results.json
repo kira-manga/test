@@ -1,0 +1,78 @@
+{
+  "run": 42703697288,
+  "attempt": 1,
+  "auxiliary_revision": "954a5f1ea65085baafb1aa79330c946bf7019821",
+  "app_and_test_provenance": {
+    "source_revision": "afc7f369c866f1e74581c683fdb7a336beb24e9e",
+    "runtime_tests_source_revision": "6bec2af6eef6b6279948e6616f5e40e01a44e372",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "773aa6b0ee98475dfb8d32b579a1e2d3f352879f19f23cdd84142e40558891d7",
+      "bytes": 34202286
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "41c1cb6edf03bea4aa228e87ba5b4872c3fa88fd083ac344a21c086b3f12c9b3",
+      "bytes": 5194244
+    }
+  },
+  "segments": [
+    {
+      "fixture": "E3-004-NATIVE-ORIGINAL-ACK-V4-C1",
+      "selectedSegment": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT",
+      "status": "FAILED",
+      "runtime": "INSTRUMENTATION_FAILED",
+      "keyProtectionRequested": "OS_ISOLATED",
+      "syntheticOnly": true,
+      "failure": {
+        "type": "java.lang.IllegalStateException",
+        "message": "An unresolved acquisition does not prove owner closure"
+      },
+      "unbound": [],
+      "events": [
+        "NATIVE_SETUP_STARTED",
+        "NATIVE_CONTEXT_UNRESOLVED"
+      ],
+      "native_context_refusals": [
+        {
+          "preparing": true,
+          "reason": "STATE_UNCERTAIN"
+        }
+      ],
+      "raw_evidence_sha256": "064a91b01bd30fed8ca41603df3afbaeaa0354fc9db61596451c7508d6d5ba7a",
+      "instrumentation_sha256": "2bd809b84572f518b3766b8423947871af5b9630e4528dfca1dfb5af44034ea4",
+      "tests": 1,
+      "failures": 1
+    },
+    {
+      "fixture": "E3-004-NATIVE-ORIGINAL-ACK-V4-C1",
+      "selectedSegment": "CONFIRMED_CLOSE_REOPEN_REPEAT",
+      "status": "FAILED",
+      "runtime": "INSTRUMENTATION_FAILED",
+      "keyProtectionRequested": "OS_ISOLATED",
+      "syntheticOnly": true,
+      "failure": {
+        "type": "java.lang.IllegalStateException",
+        "message": "An unresolved acquisition does not prove owner closure"
+      },
+      "unbound": [],
+      "events": [
+        "NATIVE_SETUP_STARTED",
+        "NATIVE_CONTEXT_UNRESOLVED"
+      ],
+      "native_context_refusals": [
+        {
+          "preparing": true,
+          "reason": "STATE_UNCERTAIN"
+        }
+      ],
+      "raw_evidence_sha256": "659879f3a39f45b69bff57024256e536fff3e0c67cb3d1a7897c4d9077bee3f0",
+      "instrumentation_sha256": "59d313802ae40e57f028ea7ac4ecdc97daa075d2d4fa0c442ef57c2abd249f2d",
+      "tests": 1,
+      "failures": 1
+    }
+  ],
+  "scope": "Typed native refusal established; neither ACK branch reached. No production cause or pass established."
+}

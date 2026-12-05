@@ -1,0 +1,157 @@
+{
+  "sourceFingerprint": "d2c7200ba00535cf9b6efa12443fc48c33e99f354a92206a2cf6976d4a0227ee",
+  "sourceInputs": 915,
+  "baseCommit": "b69f6226963d6164ec599698c34f05b500bb93d5",
+  "integratorAndExecutor": "/root",
+  "implementation": {
+    "supplierCreditAndTwoCorrections": "/root/supplier_credit_continuation",
+    "caseRecordAndAppendHistory": "/root/return_case_history_continuation"
+  },
+  "sourceReview": {
+    "supplierCredit": "/root/supplier_credit_source_review",
+    "caseHistory": "/root/case_history_source_review",
+    "combinedIntegrationAndCorrections": "/root",
+    "classification": "SOURCE_REVIEW_NOT_TEST_DESIGN_OR_ACCEPTANCE",
+    "limitations": [
+      "An overbroad source search exposed test snippets, not used as an oracle; no QA/design read and no test cases authored. Independent SCAD designer isolation unaffected."
+    ]
+  },
+  "testDesign": {
+    "testsOrExpectedResultChanges": "NONE",
+    "executed": "UNCHANGED_HISTORICAL_REGRESSIONS_ONLY",
+    "independentSupplierCredit": {
+      "designer": "/root/supplier_credit_test_design",
+      "implementer": "/root/supplier_credit_continuation",
+      "executor": "/root/supplier_credit_test_executor",
+      "freeze": "qa/pos/designs/supplier-credit-adjustment-v1/FREEZE.json",
+      "freezeSha256": "fd92b2b5c033e4f06ce8597c803fb189c1f8bfec6d18fa52c2e2d163dca8bb20",
+      "caseCount": 12,
+      "status": "FROZEN_BEFORE_EXECUTION_NOT_RUN",
+      "originalExecutionMap": "SCAD-EXECUTION-MAP.md",
+      "originalExecutionInventory": "SCAD-EXECUTION-INVENTORY.json",
+      "executorManifestSha256": "70f1b00a307ead8ff940c69c8b2a8772ca3d0dd133bbdc1dac200f433f6a7975",
+      "sourceOverlay": "B03 original absence statement is historical: credit source now integrated and compiled, but no native/RPC/fixture/workflow acceptance. B02 genuine advance/payment/allocation history still missing."
+    },
+    "caseHistoryCompleteIndependentAcceptance": "NOT_RUN"
+  },
+  "compile": {
+    "packet": "apps/pos/.workspace/evidence/local-compile/20261028T043242.141098Z-45043f4842574c57aa323ad55535bebf",
+    "verificationSha256": "00d041bd963706412c6525a64396ba05e689fddb740845229f845a70578ce4f8",
+    "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+    "seconds": 164.212,
+    "sourcesUnchanged": true
+  },
+  "regressions": {
+    "packet": "apps/pos/.workspace/evidence/local-only/20261028T043719.655790Z",
+    "verificationSha256": "a967af4db5da1751ba873f8af15cf26c221872c4bf711de8954c12460b0eb9f8",
+    "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+    "seconds": 80.815,
+    "sourcesUnchanged": true,
+    "totals": {
+      "domain/pricing/jvmTest": {
+        "tests": 80,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "domain/inventory/jvmTest": {
+        "tests": 189,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "domain/sales/jvmTest": {
+        "tests": 75,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "adapters/sales-store/jvmTest": {
+        "tests": 33,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "adapters/inventory-store/jvmTest": {
+        "tests": 104,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "ui/app/jvmTest": {
+        "tests": 45,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "total": {
+      "tests": 526,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "packaging": {
+    "packet": "apps/pos/.workspace/evidence/local-compile/20261028T044204.179229Z-6feaf81d19ca409db9f8593339820b26",
+    "verificationSha256": "cdd47ff2f5abd40cdb1d58055ce8e008918e48029a825543689aeeb739fa3474",
+    "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+    "seconds": 111.616,
+    "sourcesUnchanged": true,
+    "artifactDirectory": "apps/pos/.workspace/delivery/android-local-testing/20261028T044358.855566Z",
+    "artifact": {
+      "status": "PACKAGED_NOT_EXECUTED_NOT_OWNER_READY",
+      "synthetic_data_only": true,
+      "package": "com.ukkera.pos.local.testing",
+      "debuggable": false,
+      "ordinary_production_services_and_native_checks": true,
+      "source_fingerprint_sha256": "d2c7200ba00535cf9b6efa12443fc48c33e99f354a92206a2cf6976d4a0227ee",
+      "compile_packet": ".workspace/evidence/local-compile/20261028T044204.179229Z-6feaf81d19ca409db9f8593339820b26",
+      "compile_verification_sha256": "cdd47ff2f5abd40cdb1d58055ce8e008918e48029a825543689aeeb739fa3474",
+      "unsigned_sha256": "9cce52fa8462edfec6e8b0419d31def045c6758a0cc4c24c5b364274c1c27812",
+      "apk": "ukkera-pos-testing.apk",
+      "apk_sha256": "d6e3e08c3b8e8492b2837ecd379a16b8b8a3daaeb2cc5282681cc7bb56162529",
+      "apk_bytes": 27077113,
+      "signature_report_sha256": "e9231c69e82f1a4dfa544fe88aa41e163210914c658a3b994f403d5439b31d2c",
+      "badging_report_sha256": "f3f5956b4df55d95263b6f8f336c879c121011c796686da9826712d562a2ba58",
+      "packaged_utc": "2026-10-28T04:43:58.855566+00:00",
+      "central_implementation_and_verification": "HELD_NOT_RUN",
+      "limits": "Local master requires Android12/API31+ and actual native admission. Packaging is not setup/checkout/native/device acceptance. No debug-key, test authority, fixture data or permissive verifier is injected."
+    },
+    "artifactMetadataSha256": "4c2271b7f979379aba6b9ae4ea70ed6af45606d826e4b9f76722a4682ca530eb"
+  },
+  "preservedFailures": [
+    {
+      "packet": "apps/pos/.workspace/evidence/local-compile/20261028T042535.159828Z-8d56999451654dd7b6c08b6fe45a42a3",
+      "verificationSha256": "689adea4e96e61d7b5e089b62b94ae584371fdcfc6f478e799b1ee3977f09147",
+      "sourceFingerprint": "afd784c341ec3ba64591258030fba306374fb119f807b00f75da72f7d3b555e4",
+      "seconds": 137.355,
+      "reason": "Unresolved LocalInputKind.FLAG; corrected to existing CHECKBOX without contract or test changes."
+    }
+  ],
+  "requirements": {
+    "register": "qa/pos/traceability/employee-food-refund-20261028/REQUIREMENT-STATUS.csv",
+    "sha256": "e69334618ec724c827397424fe163fa4a5d88be08fdb50c3f5280e0882425258",
+    "features": 105,
+    "originalScenarios": 141,
+    "additionalGates": 79,
+    "localMixedNotRun": 318,
+    "centralOnlyDeferredNotPass": 7,
+    "completePasses": 0,
+    "statusInheritance": "No earlier pass transferred; all local/mixed rows remain NOT_RUN on this source"
+  },
+  "remaining": [
+    "Correction-specific delegation/evidence attachments; debit/excess/pre-match and cost/tax/return-claim treatments",
+    "Genuine supplier advance/payment/allocation and full purchasing/stock/reporting",
+    "CASE qualification/acceptance history, rights/customer delivery and repeated acceptance breadth",
+    "SDK/native operational LAN, restart/backup/restore and full independent/platform/hardware verification"
+  ],
+  "centralImplementationAndVerification": "HELD_PENDING_OWNER_HANDS_ON_APPROVAL",
+  "resourcePolicy": {
+    "memoryReserveBytes": 6442450944,
+    "diskReserveBytes": 4294967296,
+    "balloonResponse": "PAUSE_OWNED_BUILD_UNTIL_ACTUAL_MEMORY_RECOVERS",
+    "maximumPauseSeconds": 30,
+    "balloonPagesAreNotAvailableMemory": true
+  }
+}

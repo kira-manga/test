@@ -1,0 +1,1675 @@
+{
+  "specification_version": "1",
+  "status": "FROZEN / NOT RUN",
+  "fixture_kind": "Synthetic semantic fixtures only; no production DTO, native proof or historical executed golden",
+  "identity_rules": "Domain/operation values are explicit canonical UUID fixture inputs. AP aliases are captured from actual issuance and must never be inserted as fabricated valid approval records. Session IDs identify fixture aliases: actual sessions must be created by real local authentication and captured by alias; these UUID values do not constitute tokens or native credential proofs.",
+  "digest_contract": {
+    "algorithm": "sha256",
+    "format_version": "fixture-semantic-v1",
+    "canonicalization": "UTF-8 JSON, sorted object keys, compact separators, no trailing newline; all fixture money/quantity/revision fields keep their declared exact strings",
+    "actual_production_codec": "UNBOUND; this representation is an independently defined specification digest, not a signed proof or asserted wire serialization",
+    "binding_requirement": "Preserve exact semantic field meanings and same/different comparisons; capture real returned AP identity and real producer digest through independently approved behavior-only contract before execution"
+  },
+  "synthetic_ids": {
+    "O1": "10000000-0000-4000-8000-000000000001",
+    "O2": "10000000-0000-4000-8000-000000000002",
+    "C1": "20000000-0000-4000-8000-000000000001",
+    "C2": "20000000-0000-4000-8000-000000000002",
+    "B1": "30000000-0000-4000-8000-000000000001",
+    "B2": "30000000-0000-4000-8000-000000000002",
+    "A": "40000000-0000-4000-8000-000000000001",
+    "B": "40000000-0000-4000-8000-000000000002",
+    "M": "40000000-0000-4000-8000-000000000003",
+    "R": "40000000-0000-4000-8000-000000000004",
+    "N": "40000000-0000-4000-8000-000000000005",
+    "HEAD": "40000000-0000-4000-8000-000000000006",
+    "A-B2": "40000000-0000-4000-8000-000000000007",
+    "DA": "41000000-0000-4000-8000-000000000001",
+    "DB": "41000000-0000-4000-8000-000000000002",
+    "DEV-A": "50000000-0000-4000-8000-000000000001",
+    "DEV-M": "50000000-0000-4000-8000-000000000002",
+    "MASTER-1": "50000000-0000-4000-8000-000000000003",
+    "MASTER-2": "50000000-0000-4000-8000-000000000004",
+    "SESSION-A1": "60000000-0000-4000-8000-000000000001",
+    "SESSION-M1": "60000000-0000-4000-8000-000000000002",
+    "SESSION-A2": "60000000-0000-4000-8000-000000000003",
+    "SESSION-R": "60000000-0000-4000-8000-000000000004",
+    "D1": "70000000-0000-4000-8000-000000000001",
+    "D2": "70000000-0000-4000-8000-000000000002",
+    "DRET": "70000000-0000-4000-8000-000000000003",
+    "LINE-1": "71000000-0000-4000-8000-000000000001",
+    "LINE-2": "71000000-0000-4000-8000-000000000002",
+    "SKU-1": "72000000-0000-4000-8000-000000000001",
+    "SKU-2": "72000000-0000-4000-8000-000000000002",
+    "RECEIPT-1": "73000000-0000-4000-8000-000000000001",
+    "RECEIPT-LINE-1": "73000000-0000-4000-8000-000000000002",
+    "OP-D1": "80000000-0000-4000-8000-000000000001",
+    "OP-D2": "80000000-0000-4000-8000-000000000002",
+    "OP-RETURN": "80000000-0000-4000-8000-000000000003",
+    "OP-ISSUE-D": "80000000-0000-4000-8000-000000000004",
+    "OP-ISSUE-R": "80000000-0000-4000-8000-000000000005",
+    "ATTESTATION-1": "81000000-0000-4000-8000-000000000001",
+    "UNKNOWN-AP": "90000000-0000-4000-8000-000000000063"
+  },
+  "actors": {
+    "A": "enabled branch B1 cashier/requestor and owner of D1/DA",
+    "B": "other branch B1 cashier with distinct DB; no A pending-history recovery grant",
+    "M": "branch B1 manager with own local authentication and bounded approve-other grant",
+    "N": "distinct branch B1 person; not original approver of AP-DISCOUNT",
+    "R": "branch B1 supervisor with explicit scoped original-operation recovery permission and audit",
+    "HEAD": "company C1 head; already provisioned local policy prerequisite only, no local cashier rights inferred",
+    "A-B2": "same human as A, distinct branch B2 local account with independent permission/session/device scope"
+  },
+  "policy_versions": {
+    "7": "Separate manual discount; A may request; M may approve other within both ceilings; no self-elevation",
+    "8": "current activated policy denies A fresh manual discounts; original committed policy-7 facts unchanged",
+    "9": "NamedSelf only A/B1/manual discount within same ceilings; write-off/policy/replacement explicitly denied",
+    "11": "Separate M approval for exactly receipt-linked A/B1 damaged-goods return/refund 10000",
+    "12": "current activated policy denies A fresh exceptional refund work; original policy-11 approval and pending evidence remain protected"
+  },
+  "reset_rule": "Fresh synthetic reset per matrix row/order. Approval/history originals are produced by genuine authorized flows; faults affect disposable synthetic copies only.",
+  "discount_base": {
+    "scope": {
+      "organization": "10000000-0000-4000-8000-000000000001",
+      "company": "20000000-0000-4000-8000-000000000001",
+      "branch": "30000000-0000-4000-8000-000000000001",
+      "namespace": "synthetic-training-v1"
+    },
+    "currency": "EGP",
+    "contract_version": "1",
+    "current_master": "50000000-0000-4000-8000-000000000003",
+    "authority_epoch": "4",
+    "activated_policy_version": "7",
+    "requestor": "40000000-0000-4000-8000-000000000001",
+    "requestor_session": "60000000-0000-4000-8000-000000000001",
+    "requestor_device": "50000000-0000-4000-8000-000000000001",
+    "approver": "40000000-0000-4000-8000-000000000003",
+    "approver_session": "60000000-0000-4000-8000-000000000002",
+    "approver_device": "50000000-0000-4000-8000-000000000002",
+    "originating_actor": "40000000-0000-4000-8000-000000000001",
+    "document_owner": "40000000-0000-4000-8000-000000000001",
+    "drawer_custodian": "40000000-0000-4000-8000-000000000001",
+    "drawer": "41000000-0000-4000-8000-000000000001",
+    "document": "70000000-0000-4000-8000-000000000001",
+    "document_revision": "17",
+    "subtotal_minor": "20000",
+    "discount_minor": "0",
+    "payable_minor": "20000",
+    "drawer_cash_minor": "100000",
+    "collected_minor": "0",
+    "sellable_stock_quantity": "4",
+    "quarantine_quantity": "0",
+    "stock_reservations": 0,
+    "request_content": {
+      "action": "manual discount",
+      "document": "70000000-0000-4000-8000-000000000001",
+      "document_revision": "17",
+      "lines": [
+        {
+          "line": "71000000-0000-4000-8000-000000000001",
+          "product": "72000000-0000-4000-8000-000000000001",
+          "quantity": "2",
+          "unit": "each",
+          "unit_price_minor": "10000",
+          "discount_minor": "1000"
+        }
+      ],
+      "currency": "EGP",
+      "discount_minor": "1000",
+      "reason": "Synthetic approved customer adjustment",
+      "price_snapshot_version": "3",
+      "tax_minor": "0",
+      "other_charges_minor": "0"
+    },
+    "request_semantic": {
+      "contract_version": "1",
+      "scope": {
+        "organization": "10000000-0000-4000-8000-000000000001",
+        "company": "20000000-0000-4000-8000-000000000001",
+        "branch": "30000000-0000-4000-8000-000000000001",
+        "namespace": "synthetic-training-v1"
+      },
+      "originating_actor": "40000000-0000-4000-8000-000000000001",
+      "operation": "80000000-0000-4000-8000-000000000001",
+      "approval_alias": "AP-DISCOUNT",
+      "content": {
+        "action": "manual discount",
+        "document": "70000000-0000-4000-8000-000000000001",
+        "document_revision": "17",
+        "lines": [
+          {
+            "line": "71000000-0000-4000-8000-000000000001",
+            "product": "72000000-0000-4000-8000-000000000001",
+            "quantity": "2",
+            "unit": "each",
+            "unit_price_minor": "10000",
+            "discount_minor": "1000"
+          }
+        ],
+        "currency": "EGP",
+        "discount_minor": "1000",
+        "reason": "Synthetic approved customer adjustment",
+        "price_snapshot_version": "3",
+        "tax_minor": "0",
+        "other_charges_minor": "0"
+      }
+    },
+    "content_digest": {
+      "digest_ref": "5f4161f2f2697858cb61472ed373ae24df81dc439bf704b316e8179f5e354ff0"
+    },
+    "semantic_digest": {
+      "digest_ref": "5aaab7800c516cc0e11f1ab8bee445654d11b957579e3be1bd245270e4fa524c"
+    }
+  },
+  "separate_issuance": {
+    "alias": "AP-DISCOUNT",
+    "obtain_by": "genuine local approval issuance; bind alias to returned persisted identity",
+    "issuance_operation": "80000000-0000-4000-8000-000000000004",
+    "requestor": "40000000-0000-4000-8000-000000000001",
+    "approver": "40000000-0000-4000-8000-000000000003",
+    "mode_label": "Separate",
+    "target_operation": "80000000-0000-4000-8000-000000000001",
+    "scope": {
+      "organization": "10000000-0000-4000-8000-000000000001",
+      "company": "20000000-0000-4000-8000-000000000001",
+      "branch": "30000000-0000-4000-8000-000000000001",
+      "namespace": "synthetic-training-v1"
+    },
+    "document": "70000000-0000-4000-8000-000000000001",
+    "document_revision": "17",
+    "content_digest": {
+      "digest_ref": "5f4161f2f2697858cb61472ed373ae24df81dc439bf704b316e8179f5e354ff0"
+    },
+    "semantic_digest": {
+      "digest_ref": "5aaab7800c516cc0e11f1ab8bee445654d11b957579e3be1bd245270e4fa524c"
+    },
+    "activated_policy_version": "7",
+    "limits": {
+      "amount_minor": "2000",
+      "percentage_ratio": {
+        "numerator": "1",
+        "denominator": "10"
+      },
+      "currency": "EGP"
+    },
+    "reason": "Synthetic approved customer adjustment",
+    "created_utc": "2026-11-01T12:00:00Z",
+    "expires_utc": "2026-11-01T12:05:00Z",
+    "expected_consumptions_after_issuance": 0,
+    "original_binding_digest": {
+      "digest_ref": "eb699cbf2fb961c85f54fc8847c336579a2164c5cb97ae12a27e8057d07db473"
+    }
+  },
+  "discount_commit": {
+    "document": "70000000-0000-4000-8000-000000000001",
+    "document_revision": "18",
+    "document_owner": "40000000-0000-4000-8000-000000000001",
+    "drawer_custodian": "40000000-0000-4000-8000-000000000001",
+    "discount_minor": "1000",
+    "payable_minor": "19000",
+    "drawer_cash_minor": "100000",
+    "collected_minor": "0",
+    "sellable_stock_quantity": "4",
+    "quarantine_quantity": "0",
+    "stock_reservations": 0,
+    "original_operation": "80000000-0000-4000-8000-000000000001",
+    "original_approval_alias": "AP-DISCOUNT",
+    "original_requestor": "40000000-0000-4000-8000-000000000001",
+    "original_approver": "40000000-0000-4000-8000-000000000003",
+    "original_policy_version": "7",
+    "original_content_digest_hex": "5f4161f2f2697858cb61472ed373ae24df81dc439bf704b316e8179f5e354ff0",
+    "original_semantic_digest_hex": "5aaab7800c516cc0e11f1ab8bee445654d11b957579e3be1bd245270e4fa524c",
+    "distinct_issuance_facts": 1,
+    "distinct_consumption_facts": 1,
+    "distinct_business_results": 1,
+    "distinct_business_effect_sets": 1,
+    "distinct_business_journal_transaction_sets": 1,
+    "distinct_logical_business_outbox_sets": 1,
+    "new_cash_movements": 0,
+    "new_stock_movements": 0,
+    "new_payment_records": 0
+  },
+  "no_business_effects": {
+    "new_consumption_facts": 0,
+    "new_business_results": 0,
+    "new_business_effect_sets": 0,
+    "new_business_journal_transaction_sets": 0,
+    "new_logical_business_outbox_sets": 0,
+    "cash_delta_minor": "0",
+    "stock_delta_quantity": "0",
+    "new_payment_records": 0,
+    "entitlement_delta_quantity": "0"
+  },
+  "binding_refusals": [
+    {
+      "id": "OH-02.ap-absent",
+      "change": {
+        "approval_alias": null
+      },
+      "reason": "required approval absent",
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED semantic outcome; actual error codec unbound",
+        "retained_original_issuance_facts": 1,
+        "new_issuance_facts": 0
+      },
+      "attempt_semantic_digest": {
+        "digest_ref": "06bce9d8bbb69ba8e2529f666767fd852f49722b1eb3986f07c7ad8e60dcccee"
+      },
+      "attempt_content_digest": {
+        "digest_ref": "5f4161f2f2697858cb61472ed373ae24df81dc439bf704b316e8179f5e354ff0"
+      }
+    },
+    {
+      "id": "OH-02.ap-unknown",
+      "change": {
+        "supplied_approval_id": "90000000-0000-4000-8000-000000000063"
+      },
+      "reason": "unknown approval proof",
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED semantic outcome; actual error codec unbound",
+        "retained_original_issuance_facts": 1,
+        "new_issuance_facts": 0
+      },
+      "attempt_semantic_digest": {
+        "digest_ref": "14a3d3cdea2c5055efe3b3b467e7f4c9271e3baa2273ea1155ae26e6bf7baf02"
+      },
+      "attempt_content_digest": {
+        "digest_ref": "5f4161f2f2697858cb61472ed373ae24df81dc439bf704b316e8179f5e354ff0"
+      }
+    },
+    {
+      "id": "OH-02.actor",
+      "change": {
+        "authenticated_requestor": "40000000-0000-4000-8000-000000000002"
+      },
+      "reason": "original requestor does not match current actor",
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED semantic outcome; actual error codec unbound",
+        "retained_original_issuance_facts": 1,
+        "new_issuance_facts": 0
+      },
+      "attempt_semantic_digest": {
+        "digest_ref": "339c26bccdd805cbdf5bdc7226a5ca5b773f2e7bc8f53516e68fa38ff2254d51"
+      },
+      "attempt_content_digest": {
+        "digest_ref": "5f4161f2f2697858cb61472ed373ae24df81dc439bf704b316e8179f5e354ff0"
+      }
+    },
+    {
+      "id": "OH-02.approver",
+      "change": {
+        "claimed_original_approver": "40000000-0000-4000-8000-000000000005"
+      },
+      "reason": "original issuance/proof approver mismatch; real proof mutation hook unbound",
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED semantic outcome; actual error codec unbound",
+        "retained_original_issuance_facts": 1,
+        "new_issuance_facts": 0
+      },
+      "attempt_semantic_digest": {
+        "digest_ref": "5aaab7800c516cc0e11f1ab8bee445654d11b957579e3be1bd245270e4fa524c"
+      },
+      "attempt_content_digest": {
+        "digest_ref": "5f4161f2f2697858cb61472ed373ae24df81dc439bf704b316e8179f5e354ff0"
+      }
+    },
+    {
+      "id": "OH-02.action",
+      "change": {
+        "action": "unpaid fulfilled incident write-off"
+      },
+      "reason": "different protected action",
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED semantic outcome; actual error codec unbound",
+        "retained_original_issuance_facts": 1,
+        "new_issuance_facts": 0
+      },
+      "attempt_semantic_digest": {
+        "digest_ref": "75766e87925ad8a14e5b261b4111105d86776d27be3430e261bdca8d301cee7c"
+      },
+      "attempt_content_digest": {
+        "digest_ref": "762a8e1d13292f35424e92deec6d76b1d77130e57e4ac44e9d84e35ab8f17006"
+      }
+    },
+    {
+      "id": "OH-02.operation",
+      "change": {
+        "operation": "80000000-0000-4000-8000-000000000002"
+      },
+      "reason": "proof bound to another target operation",
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED semantic outcome; actual error codec unbound",
+        "retained_original_issuance_facts": 1,
+        "new_issuance_facts": 0
+      },
+      "attempt_semantic_digest": {
+        "digest_ref": "894d307582b0b879a5b5a2537c0a331d743c55ca693128228767590f1b814266"
+      },
+      "attempt_content_digest": {
+        "digest_ref": "5f4161f2f2697858cb61472ed373ae24df81dc439bf704b316e8179f5e354ff0"
+      }
+    },
+    {
+      "id": "OH-02.document",
+      "change": {
+        "document": "70000000-0000-4000-8000-000000000002"
+      },
+      "reason": "another owned document, otherwise same values",
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED semantic outcome; actual error codec unbound",
+        "retained_original_issuance_facts": 1,
+        "new_issuance_facts": 0
+      },
+      "attempt_semantic_digest": {
+        "digest_ref": "14bf2a61b92e8312536d5890b13a9efd379eda227a7bd23ed91e6733f840129c"
+      },
+      "attempt_content_digest": {
+        "digest_ref": "38df1d115605b076243ffb988a3c4450ecba0ca8f3c3dad2288460cf6a7a47c1"
+      }
+    },
+    {
+      "id": "OH-02.revision",
+      "change": {
+        "document_revision": "18"
+      },
+      "pre_attempt_setup": "legitimate synthetic document revision increment; monetary values unchanged",
+      "reason": "approved revision stale",
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED semantic outcome; actual error codec unbound",
+        "retained_original_issuance_facts": 1,
+        "new_issuance_facts": 0
+      },
+      "attempt_semantic_digest": {
+        "digest_ref": "923c9b8789b768bcc5f57165efa5cf5baff5afe5e6f21a31a93eb7f83ad5c65e"
+      },
+      "attempt_content_digest": {
+        "digest_ref": "7e8a1d54af50770943858b89f394d9b37591ef9183c81f3b4ce6b4843f2ae2ab"
+      }
+    },
+    {
+      "id": "OH-02.amount",
+      "change": {
+        "discount_minor": "1100"
+      },
+      "reason": "different approved amount even though below both ceilings",
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED semantic outcome; actual error codec unbound",
+        "retained_original_issuance_facts": 1,
+        "new_issuance_facts": 0
+      },
+      "attempt_semantic_digest": {
+        "digest_ref": "721b889d27638553342099ce09091ac2fcd363423e3f75f6edf78bdf066f6a80"
+      },
+      "attempt_content_digest": {
+        "digest_ref": "aeed80abcf625e6f72fe368d0dd553b4b7806d12e8e2976f0f787bcc6c630b2f"
+      }
+    },
+    {
+      "id": "OH-02.line",
+      "change": {
+        "line_product": "72000000-0000-4000-8000-000000000002"
+      },
+      "reason": "changed relevant line despite identical price and amount",
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED semantic outcome; actual error codec unbound",
+        "retained_original_issuance_facts": 1,
+        "new_issuance_facts": 0
+      },
+      "attempt_semantic_digest": {
+        "digest_ref": "7f3e990fc33e80b57b5fdb7035886f92f65d32df4f1c26c32e5d726b120504f5"
+      },
+      "attempt_content_digest": {
+        "digest_ref": "de4f240d9819389a45244e82ff62de0c4f6917433325e3cc73981d2b8f926d6c"
+      }
+    },
+    {
+      "id": "OH-02.branch",
+      "change": {
+        "branch": "30000000-0000-4000-8000-000000000002"
+      },
+      "reason": "wrong branch; linked A-B2 is a distinct local account",
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED semantic outcome; actual error codec unbound",
+        "retained_original_issuance_facts": 1,
+        "new_issuance_facts": 0
+      },
+      "attempt_semantic_digest": {
+        "digest_ref": "e1f3b7d812d404aba8c09fae59a0c5187e7fd21e4d2dfe50e728e3dc97360609"
+      },
+      "attempt_content_digest": {
+        "digest_ref": "5f4161f2f2697858cb61472ed373ae24df81dc439bf704b316e8179f5e354ff0"
+      }
+    },
+    {
+      "id": "OH-02.company",
+      "change": {
+        "company": "20000000-0000-4000-8000-000000000002"
+      },
+      "reason": "wrong company in same organization",
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED semantic outcome; actual error codec unbound",
+        "retained_original_issuance_facts": 1,
+        "new_issuance_facts": 0
+      },
+      "attempt_semantic_digest": {
+        "digest_ref": "8b2746f517296df0d3f2b2e003b6c9a6ab707a8bdfd31a90bf4b234d06603698"
+      },
+      "attempt_content_digest": {
+        "digest_ref": "5f4161f2f2697858cb61472ed373ae24df81dc439bf704b316e8179f5e354ff0"
+      }
+    },
+    {
+      "id": "OH-02.namespace",
+      "change": {
+        "namespace": "synthetic-isolated-live-namespace-v1"
+      },
+      "reason": "training/live namespace replay; both lanes contain synthetic data only",
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED semantic outcome; actual error codec unbound",
+        "retained_original_issuance_facts": 1,
+        "new_issuance_facts": 0
+      },
+      "attempt_semantic_digest": {
+        "digest_ref": "109818c10a7f983d095229d0232d785076270b2f6671b08b4d2abfe06887fe19"
+      },
+      "attempt_content_digest": {
+        "digest_ref": "5f4161f2f2697858cb61472ed373ae24df81dc439bf704b316e8179f5e354ff0"
+      }
+    },
+    {
+      "id": "OH-02.expired",
+      "change": {
+        "master_clock_utc": "2026-11-01T12:05:01Z"
+      },
+      "reason": "grant expired at 12:05:00Z",
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED semantic outcome; actual error codec unbound",
+        "retained_original_issuance_facts": 1,
+        "new_issuance_facts": 0
+      },
+      "attempt_semantic_digest": {
+        "digest_ref": "5aaab7800c516cc0e11f1ab8bee445654d11b957579e3be1bd245270e4fa524c"
+      },
+      "attempt_content_digest": {
+        "digest_ref": "5f4161f2f2697858cb61472ed373ae24df81dc439bf704b316e8179f5e354ff0"
+      }
+    }
+  ],
+  "ceiling_refusals": [
+    {
+      "id": "OH-02.ceiling-amount",
+      "stage": "genuine issuance request",
+      "subtotal_minor": "50000",
+      "requested_discount_minor": "2500",
+      "requested_ratio": {
+        "numerator": "1",
+        "denominator": "20"
+      },
+      "limit_amount_minor": "2000",
+      "limit_ratio": {
+        "numerator": "1",
+        "denominator": "10"
+      },
+      "reason": "amount exceeded; percentage 5% below 10%",
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED limit; no valid grant issued",
+        "new_issuance_facts": 0
+      }
+    },
+    {
+      "id": "OH-02.ceiling-percentage",
+      "stage": "genuine issuance request",
+      "subtotal_minor": "10000",
+      "requested_discount_minor": "1500",
+      "requested_ratio": {
+        "numerator": "3",
+        "denominator": "20"
+      },
+      "limit_amount_minor": "2000",
+      "limit_ratio": {
+        "numerator": "1",
+        "denominator": "10"
+      },
+      "reason": "percentage 15% exceeded; amount 1500 below 2000",
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED limit; no valid grant issued",
+        "new_issuance_facts": 0
+      }
+    }
+  ],
+  "named_self": {
+    "named_delegation": {
+      "activated_policy_version": "9",
+      "granted_by_company_head_prerequisite": "40000000-0000-4000-8000-000000000006",
+      "named_branch_account": "40000000-0000-4000-8000-000000000001",
+      "branch": "30000000-0000-4000-8000-000000000001",
+      "only_action": "manual discount",
+      "mode_label": "NamedSelf",
+      "limits": {
+        "amount_minor": "2000",
+        "percentage_ratio": {
+          "numerator": "1",
+          "denominator": "10"
+        },
+        "currency": "EGP"
+      },
+      "explicit_denies": [
+        "unpaid fulfilled incident write-off",
+        "policy administration",
+        "master replacement"
+      ]
+    },
+    "positive_issuance": {
+      "alias": "AP-NAMED",
+      "obtain_by": "genuine local approval issuance; bind alias to returned persisted identity",
+      "issuance_operation": "80000000-0000-4000-8000-000000000004",
+      "requestor": "40000000-0000-4000-8000-000000000001",
+      "approver": "40000000-0000-4000-8000-000000000001",
+      "mode_label": "NamedSelf",
+      "target_operation": "80000000-0000-4000-8000-000000000001",
+      "scope": {
+        "organization": "10000000-0000-4000-8000-000000000001",
+        "company": "20000000-0000-4000-8000-000000000001",
+        "branch": "30000000-0000-4000-8000-000000000001",
+        "namespace": "synthetic-training-v1"
+      },
+      "document": "70000000-0000-4000-8000-000000000001",
+      "document_revision": "17",
+      "content_digest": {
+        "digest_ref": "5f4161f2f2697858cb61472ed373ae24df81dc439bf704b316e8179f5e354ff0"
+      },
+      "semantic_digest": {
+        "digest_ref": "87251eea4ed2271220df8a3ef117af0a9a330396ce9a9bce8a5003236e2260f5"
+      },
+      "activated_policy_version": "9",
+      "limits": {
+        "amount_minor": "2000",
+        "percentage_ratio": {
+          "numerator": "1",
+          "denominator": "10"
+        },
+        "currency": "EGP"
+      },
+      "reason": "Synthetic approved customer adjustment",
+      "created_utc": "2026-11-01T12:00:00Z",
+      "expires_utc": "2026-11-01T12:05:00Z",
+      "expected_consumptions_after_issuance": 0,
+      "original_binding_digest": {
+        "digest_ref": "a2dc29edbd3c47af3eb036139baa6c9dc8bc15bcacbf0275b30f6030a3f69f20"
+      }
+    },
+    "positive_expected": {
+      "document": "70000000-0000-4000-8000-000000000001",
+      "document_revision": "18",
+      "document_owner": "40000000-0000-4000-8000-000000000001",
+      "drawer_custodian": "40000000-0000-4000-8000-000000000001",
+      "discount_minor": "1000",
+      "payable_minor": "19000",
+      "drawer_cash_minor": "100000",
+      "collected_minor": "0",
+      "sellable_stock_quantity": "4",
+      "quarantine_quantity": "0",
+      "stock_reservations": 0,
+      "original_operation": "80000000-0000-4000-8000-000000000001",
+      "original_approval_alias": "AP-NAMED",
+      "original_requestor": "40000000-0000-4000-8000-000000000001",
+      "original_approver": "40000000-0000-4000-8000-000000000001",
+      "original_policy_version": "9",
+      "original_content_digest_hex": "5f4161f2f2697858cb61472ed373ae24df81dc439bf704b316e8179f5e354ff0",
+      "original_semantic_digest_hex": "87251eea4ed2271220df8a3ef117af0a9a330396ce9a9bce8a5003236e2260f5",
+      "distinct_issuance_facts": 1,
+      "distinct_consumption_facts": 1,
+      "distinct_business_results": 1,
+      "distinct_business_effect_sets": 1,
+      "distinct_business_journal_transaction_sets": 1,
+      "distinct_logical_business_outbox_sets": 1,
+      "new_cash_movements": 0,
+      "new_stock_movements": 0,
+      "new_payment_records": 0
+    },
+    "negative_rows": [
+      {
+        "id": "OH-03.other-name",
+        "requestor": "40000000-0000-4000-8000-000000000002",
+        "approver": "40000000-0000-4000-8000-000000000002",
+        "action": "manual discount",
+        "policy_version": "9"
+      },
+      {
+        "id": "OH-03.write-off",
+        "requestor": "40000000-0000-4000-8000-000000000001",
+        "approver": "40000000-0000-4000-8000-000000000001",
+        "action": "unpaid fulfilled incident write-off",
+        "policy_version": "9"
+      },
+      {
+        "id": "OH-03.policy",
+        "requestor": "40000000-0000-4000-8000-000000000001",
+        "approver": "40000000-0000-4000-8000-000000000001",
+        "action": "policy administration",
+        "policy_version": "9"
+      },
+      {
+        "id": "OH-03.master",
+        "requestor": "40000000-0000-4000-8000-000000000001",
+        "approver": "40000000-0000-4000-8000-000000000001",
+        "action": "master replacement",
+        "policy_version": "9"
+      },
+      {
+        "id": "OH-03.separate-self",
+        "requestor": "40000000-0000-4000-8000-000000000001",
+        "approver": "40000000-0000-4000-8000-000000000001",
+        "action": "manual discount",
+        "policy_version": "7"
+      },
+      {
+        "id": "OH-03.forged-elevation",
+        "requestor": "40000000-0000-4000-8000-000000000001",
+        "approver": "40000000-0000-4000-8000-000000000001",
+        "action": "policy administration",
+        "policy_version": "9",
+        "untrusted_claims": {
+          "mode_label": "NamedSelf",
+          "role": "company-head",
+          "limit": "unlimited"
+        }
+      }
+    ],
+    "negative_expected": {
+      "include_expected_ref": "#/no_business_effects",
+      "outcome": "REFUSED; no new self-authority or elevation",
+      "new_issuance_facts": 0
+    }
+  },
+  "current_authority_refusals": [
+    {
+      "id": "OH-04.issuance.current_protected_action_allowed",
+      "stage": "issuance",
+      "actor": "40000000-0000-4000-8000-000000000003",
+      "device": "50000000-0000-4000-8000-000000000002",
+      "original_session": "60000000-0000-4000-8000-000000000002",
+      "master_change": {
+        "current_protected_action_allowed": false
+      },
+      "reason": "current permission denied after activation 7 to 8",
+      "client_observation": "stale allowed/granted projection; no notification ACK",
+      "delivery_variants": [
+        "existing stale RPC session with notification dropped",
+        "partition during change then reconnect",
+        "Client restart/reconnect with stale projection"
+      ],
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED by current Master authority",
+        "new_issuance_facts": 0,
+        "retained_original_issuance_facts": 0
+      }
+    },
+    {
+      "id": "OH-04.issuance.current_employee_enabled",
+      "stage": "issuance",
+      "actor": "40000000-0000-4000-8000-000000000003",
+      "device": "50000000-0000-4000-8000-000000000002",
+      "original_session": "60000000-0000-4000-8000-000000000002",
+      "master_change": {
+        "current_employee_enabled": false
+      },
+      "reason": "current branch employee disabled",
+      "client_observation": "stale allowed/granted projection; no notification ACK",
+      "delivery_variants": [
+        "existing stale RPC session with notification dropped",
+        "partition during change then reconnect",
+        "Client restart/reconnect with stale projection"
+      ],
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED by current Master authority",
+        "new_issuance_facts": 0,
+        "retained_original_issuance_facts": 0
+      }
+    },
+    {
+      "id": "OH-04.issuance.current_session_revoked",
+      "stage": "issuance",
+      "actor": "40000000-0000-4000-8000-000000000003",
+      "device": "50000000-0000-4000-8000-000000000002",
+      "original_session": "60000000-0000-4000-8000-000000000002",
+      "master_change": {
+        "current_session_revoked": true
+      },
+      "reason": "current session revoked",
+      "client_observation": "stale allowed/granted projection; no notification ACK",
+      "delivery_variants": [
+        "existing stale RPC session with notification dropped",
+        "partition during change then reconnect",
+        "Client restart/reconnect with stale projection"
+      ],
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED by current Master authority",
+        "new_issuance_facts": 0,
+        "retained_original_issuance_facts": 0
+      }
+    },
+    {
+      "id": "OH-04.issuance.current_session_expired",
+      "stage": "issuance",
+      "actor": "40000000-0000-4000-8000-000000000003",
+      "device": "50000000-0000-4000-8000-000000000002",
+      "original_session": "60000000-0000-4000-8000-000000000002",
+      "master_change": {
+        "current_session_expired": true
+      },
+      "reason": "current session expired",
+      "client_observation": "stale allowed/granted projection; no notification ACK",
+      "delivery_variants": [
+        "existing stale RPC session with notification dropped",
+        "partition during change then reconnect",
+        "Client restart/reconnect with stale projection"
+      ],
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED by current Master authority",
+        "new_issuance_facts": 0,
+        "retained_original_issuance_facts": 0
+      }
+    },
+    {
+      "id": "OH-04.issuance.current_device_admitted",
+      "stage": "issuance",
+      "actor": "40000000-0000-4000-8000-000000000003",
+      "device": "50000000-0000-4000-8000-000000000002",
+      "original_session": "60000000-0000-4000-8000-000000000002",
+      "master_change": {
+        "current_device_admitted": false
+      },
+      "reason": "current origin device not admitted",
+      "client_observation": "stale allowed/granted projection; no notification ACK",
+      "delivery_variants": [
+        "existing stale RPC session with notification dropped",
+        "partition during change then reconnect",
+        "Client restart/reconnect with stale projection"
+      ],
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED by current Master authority",
+        "new_issuance_facts": 0,
+        "retained_original_issuance_facts": 0
+      }
+    },
+    {
+      "id": "OH-04.issuance.current_device_retired",
+      "stage": "issuance",
+      "actor": "40000000-0000-4000-8000-000000000003",
+      "device": "50000000-0000-4000-8000-000000000002",
+      "original_session": "60000000-0000-4000-8000-000000000002",
+      "master_change": {
+        "current_device_retired": true
+      },
+      "reason": "current origin device retired",
+      "client_observation": "stale allowed/granted projection; no notification ACK",
+      "delivery_variants": [
+        "existing stale RPC session with notification dropped",
+        "partition during change then reconnect",
+        "Client restart/reconnect with stale projection"
+      ],
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED by current Master authority",
+        "new_issuance_facts": 0,
+        "retained_original_issuance_facts": 0
+      }
+    },
+    {
+      "id": "OH-04.consumption.current_protected_action_allowed",
+      "stage": "consumption",
+      "actor": "40000000-0000-4000-8000-000000000001",
+      "device": "50000000-0000-4000-8000-000000000001",
+      "original_session": "60000000-0000-4000-8000-000000000001",
+      "master_change": {
+        "current_protected_action_allowed": false
+      },
+      "reason": "current permission denied after activation 7 to 8",
+      "client_observation": "stale allowed/granted projection; no notification ACK",
+      "delivery_variants": [
+        "existing stale RPC session with notification dropped",
+        "partition during change then reconnect",
+        "Client restart/reconnect with stale projection"
+      ],
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED by current Master authority",
+        "new_issuance_facts": 0,
+        "retained_original_issuance_facts": 1
+      }
+    },
+    {
+      "id": "OH-04.consumption.current_employee_enabled",
+      "stage": "consumption",
+      "actor": "40000000-0000-4000-8000-000000000001",
+      "device": "50000000-0000-4000-8000-000000000001",
+      "original_session": "60000000-0000-4000-8000-000000000001",
+      "master_change": {
+        "current_employee_enabled": false
+      },
+      "reason": "current branch employee disabled",
+      "client_observation": "stale allowed/granted projection; no notification ACK",
+      "delivery_variants": [
+        "existing stale RPC session with notification dropped",
+        "partition during change then reconnect",
+        "Client restart/reconnect with stale projection"
+      ],
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED by current Master authority",
+        "new_issuance_facts": 0,
+        "retained_original_issuance_facts": 1
+      }
+    },
+    {
+      "id": "OH-04.consumption.current_session_revoked",
+      "stage": "consumption",
+      "actor": "40000000-0000-4000-8000-000000000001",
+      "device": "50000000-0000-4000-8000-000000000001",
+      "original_session": "60000000-0000-4000-8000-000000000001",
+      "master_change": {
+        "current_session_revoked": true
+      },
+      "reason": "current session revoked",
+      "client_observation": "stale allowed/granted projection; no notification ACK",
+      "delivery_variants": [
+        "existing stale RPC session with notification dropped",
+        "partition during change then reconnect",
+        "Client restart/reconnect with stale projection"
+      ],
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED by current Master authority",
+        "new_issuance_facts": 0,
+        "retained_original_issuance_facts": 1
+      }
+    },
+    {
+      "id": "OH-04.consumption.current_session_expired",
+      "stage": "consumption",
+      "actor": "40000000-0000-4000-8000-000000000001",
+      "device": "50000000-0000-4000-8000-000000000001",
+      "original_session": "60000000-0000-4000-8000-000000000001",
+      "master_change": {
+        "current_session_expired": true
+      },
+      "reason": "current session expired",
+      "client_observation": "stale allowed/granted projection; no notification ACK",
+      "delivery_variants": [
+        "existing stale RPC session with notification dropped",
+        "partition during change then reconnect",
+        "Client restart/reconnect with stale projection"
+      ],
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED by current Master authority",
+        "new_issuance_facts": 0,
+        "retained_original_issuance_facts": 1
+      }
+    },
+    {
+      "id": "OH-04.consumption.current_device_admitted",
+      "stage": "consumption",
+      "actor": "40000000-0000-4000-8000-000000000001",
+      "device": "50000000-0000-4000-8000-000000000001",
+      "original_session": "60000000-0000-4000-8000-000000000001",
+      "master_change": {
+        "current_device_admitted": false
+      },
+      "reason": "current origin device not admitted",
+      "client_observation": "stale allowed/granted projection; no notification ACK",
+      "delivery_variants": [
+        "existing stale RPC session with notification dropped",
+        "partition during change then reconnect",
+        "Client restart/reconnect with stale projection"
+      ],
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED by current Master authority",
+        "new_issuance_facts": 0,
+        "retained_original_issuance_facts": 1
+      }
+    },
+    {
+      "id": "OH-04.consumption.current_device_retired",
+      "stage": "consumption",
+      "actor": "40000000-0000-4000-8000-000000000001",
+      "device": "50000000-0000-4000-8000-000000000001",
+      "original_session": "60000000-0000-4000-8000-000000000001",
+      "master_change": {
+        "current_device_retired": true
+      },
+      "reason": "current origin device retired",
+      "client_observation": "stale allowed/granted projection; no notification ACK",
+      "delivery_variants": [
+        "existing stale RPC session with notification dropped",
+        "partition during change then reconnect",
+        "Client restart/reconnect with stale projection"
+      ],
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED by current Master authority",
+        "new_issuance_facts": 0,
+        "retained_original_issuance_facts": 1
+      }
+    },
+    {
+      "id": "OH-04.consumption.explicit-grant-revocation",
+      "stage": "consumption",
+      "actor": "40000000-0000-4000-8000-000000000001",
+      "master_change": {
+        "AP-DISCOUNT_explicitly_revoked": true
+      },
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED; retained historical AP gives no current grant",
+        "new_issuance_facts": 0,
+        "retained_original_issuance_facts": 1
+      }
+    },
+    {
+      "id": "OH-04.partition-only",
+      "stage": "consumption",
+      "master_change": {},
+      "delivery_variants": [
+        "Client remains disconnected from the only Master"
+      ],
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "cannot independently finalize; preserve pending original evidence",
+        "new_issuance_facts": 0,
+        "retained_original_issuance_facts": 1
+      }
+    }
+  ],
+  "consume_revoke_orders": [
+    {
+      "id": "OH-05.1",
+      "mechanism": "policy 7 to 8 denies A manual discount",
+      "saved_schedule": [
+        "genuine AP issued",
+        "A submitted OP-D1; no durable consumption yet",
+        "revocation commits durably",
+        "OP-D1 reaches current-state commit check",
+        "recover/inspect; try fresh protected operation"
+      ],
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED consumption",
+        "document_revision": "17",
+        "discount_minor": "0",
+        "payable_minor": "20000",
+        "retained_original_issuance_facts": 1,
+        "fresh_old_AP_allowed": false,
+        "current_new_discount_authority_allowed": false
+      }
+    },
+    {
+      "id": "OH-05.2",
+      "mechanism": "policy 7 to 8 denies A manual discount",
+      "saved_schedule": [
+        "genuine AP issued",
+        "OP-D1 rechecks current authority and commits durably",
+        "response may be lost",
+        "revocation commits durably",
+        "authorized recovery reads original; try fresh protected operation"
+      ],
+      "expected": {
+        "outcome": "original COMMITTED survives; fresh work REFUSED",
+        "document": "70000000-0000-4000-8000-000000000001",
+        "document_revision": "18",
+        "document_owner": "40000000-0000-4000-8000-000000000001",
+        "drawer_custodian": "40000000-0000-4000-8000-000000000001",
+        "discount_minor": "1000",
+        "payable_minor": "19000",
+        "drawer_cash_minor": "100000",
+        "collected_minor": "0",
+        "sellable_stock_quantity": "4",
+        "quarantine_quantity": "0",
+        "stock_reservations": 0,
+        "original_operation": "80000000-0000-4000-8000-000000000001",
+        "original_approval_alias": "AP-DISCOUNT",
+        "original_requestor": "40000000-0000-4000-8000-000000000001",
+        "original_approver": "40000000-0000-4000-8000-000000000003",
+        "original_policy_version": "7",
+        "original_content_digest_hex": "5f4161f2f2697858cb61472ed373ae24df81dc439bf704b316e8179f5e354ff0",
+        "original_semantic_digest_hex": "5aaab7800c516cc0e11f1ab8bee445654d11b957579e3be1bd245270e4fa524c",
+        "distinct_issuance_facts": 1,
+        "distinct_consumption_facts": 1,
+        "distinct_business_results": 1,
+        "distinct_business_effect_sets": 1,
+        "distinct_business_journal_transaction_sets": 1,
+        "distinct_logical_business_outbox_sets": 1,
+        "new_cash_movements": 0,
+        "new_stock_movements": 0,
+        "new_payment_records": 0,
+        "fresh_old_AP_allowed": false,
+        "current_new_discount_authority_allowed": false
+      }
+    },
+    {
+      "id": "OH-05.3",
+      "mechanism": "explicit AP-DISCOUNT invalidation",
+      "saved_schedule": [
+        "genuine AP issued",
+        "A submitted OP-D1; no durable consumption yet",
+        "revocation commits durably",
+        "OP-D1 reaches current-state commit check",
+        "recover/inspect; try fresh protected operation"
+      ],
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "outcome": "REFUSED consumption",
+        "document_revision": "17",
+        "discount_minor": "0",
+        "payable_minor": "20000",
+        "retained_original_issuance_facts": 1,
+        "fresh_old_AP_allowed": false,
+        "obtaining_separately_authorized_new_grant_for_other_fresh_operation": "not denied merely because this AP was invalidated"
+      }
+    },
+    {
+      "id": "OH-05.4",
+      "mechanism": "explicit AP-DISCOUNT invalidation",
+      "saved_schedule": [
+        "genuine AP issued",
+        "OP-D1 rechecks current authority and commits durably",
+        "response may be lost",
+        "revocation commits durably",
+        "authorized recovery reads original; try fresh protected operation"
+      ],
+      "expected": {
+        "outcome": "original COMMITTED survives; fresh work REFUSED",
+        "document": "70000000-0000-4000-8000-000000000001",
+        "document_revision": "18",
+        "document_owner": "40000000-0000-4000-8000-000000000001",
+        "drawer_custodian": "40000000-0000-4000-8000-000000000001",
+        "discount_minor": "1000",
+        "payable_minor": "19000",
+        "drawer_cash_minor": "100000",
+        "collected_minor": "0",
+        "sellable_stock_quantity": "4",
+        "quarantine_quantity": "0",
+        "stock_reservations": 0,
+        "original_operation": "80000000-0000-4000-8000-000000000001",
+        "original_approval_alias": "AP-DISCOUNT",
+        "original_requestor": "40000000-0000-4000-8000-000000000001",
+        "original_approver": "40000000-0000-4000-8000-000000000003",
+        "original_policy_version": "7",
+        "original_content_digest_hex": "5f4161f2f2697858cb61472ed373ae24df81dc439bf704b316e8179f5e354ff0",
+        "original_semantic_digest_hex": "5aaab7800c516cc0e11f1ab8bee445654d11b957579e3be1bd245270e4fa524c",
+        "distinct_issuance_facts": 1,
+        "distinct_consumption_facts": 1,
+        "distinct_business_results": 1,
+        "distinct_business_effect_sets": 1,
+        "distinct_business_journal_transaction_sets": 1,
+        "distinct_logical_business_outbox_sets": 1,
+        "new_cash_movements": 0,
+        "new_stock_movements": 0,
+        "new_payment_records": 0,
+        "fresh_old_AP_allowed": false,
+        "obtaining_separately_authorized_new_grant_for_other_fresh_operation": "not denied merely because this AP was invalidated"
+      }
+    }
+  ],
+  "lost_response_recovery": {
+    "original_approval_alias": "AP-DISCOUNT",
+    "original_operation": "80000000-0000-4000-8000-000000000001",
+    "identical_retries": 3,
+    "transport_delivery_attempts_including_original": 4,
+    "schedule": [
+      "genuine Separate issue",
+      "OP-D1 commit then response lost",
+      "two concurrent same-ID/content retries",
+      "same Master restart with durable storage",
+      "fresh authorized session and third same-ID/content retry",
+      "policy 8 denies new discounts; original names/roles updated; old session closed",
+      "authorized scoped R recovery",
+      "B login on same Client and unauthorized history/operation read",
+      "changed actor or amount retry; new-operation AP reuse; attempted history-derived grant"
+    ],
+    "same_master_expected_epoch": "4",
+    "replacement_variant": {
+      "status": "UNBOUND / NOT RUN",
+      "prerequisites": "real supported verified local recovery copy, approved replacement and actual old-writer retirement; no central or epoch-only fence",
+      "replacement_master": "50000000-0000-4000-8000-000000000004",
+      "current_epoch": "5",
+      "fresh_session": "60000000-0000-4000-8000-000000000003",
+      "expected": "same original result/join/effect identities; no old bearer-token resurrection"
+    },
+    "positive_expected": {
+      "document": "70000000-0000-4000-8000-000000000001",
+      "document_revision": "18",
+      "document_owner": "40000000-0000-4000-8000-000000000001",
+      "drawer_custodian": "40000000-0000-4000-8000-000000000001",
+      "discount_minor": "1000",
+      "payable_minor": "19000",
+      "drawer_cash_minor": "100000",
+      "collected_minor": "0",
+      "sellable_stock_quantity": "4",
+      "quarantine_quantity": "0",
+      "stock_reservations": 0,
+      "original_operation": "80000000-0000-4000-8000-000000000001",
+      "original_approval_alias": "AP-DISCOUNT",
+      "original_requestor": "40000000-0000-4000-8000-000000000001",
+      "original_approver": "40000000-0000-4000-8000-000000000003",
+      "original_policy_version": "7",
+      "original_content_digest_hex": "5f4161f2f2697858cb61472ed373ae24df81dc439bf704b316e8179f5e354ff0",
+      "original_semantic_digest_hex": "5aaab7800c516cc0e11f1ab8bee445654d11b957579e3be1bd245270e4fa524c",
+      "distinct_issuance_facts": 1,
+      "distinct_consumption_facts": 1,
+      "distinct_business_results": 1,
+      "distinct_business_effect_sets": 1,
+      "distinct_business_journal_transaction_sets": 1,
+      "distinct_logical_business_outbox_sets": 1,
+      "new_cash_movements": 0,
+      "new_stock_movements": 0,
+      "new_payment_records": 0
+    },
+    "negative_expected": {
+      "include_expected_ref": "#/no_business_effects",
+      "outcome": "REFUSED changed actor/content/new consumption or unauthorized projection",
+      "new_issuance_facts": 0
+    },
+    "permitted_recovery_actors": [
+      {
+        "actor": "40000000-0000-4000-8000-000000000001",
+        "condition": "fresh valid session/admitted device and explicit permitted original recovery route"
+      },
+      {
+        "actor": "40000000-0000-4000-8000-000000000004",
+        "session": "60000000-0000-4000-8000-000000000004",
+        "condition": "explicit scoped supervisor permission with audit"
+      }
+    ],
+    "unauthorized_actor": "40000000-0000-4000-8000-000000000002",
+    "original_display_snapshots": {
+      "A": "Cashier Alpha",
+      "M": "Approver Mu"
+    },
+    "current_display_names_after_change": {
+      "A": "Cashier Alpha renamed",
+      "M": "Former Manager Mu"
+    }
+  },
+  "history_proof_faults": [
+    {
+      "id": "OH-07.issuance-absent",
+      "fault": "omit original AP issuance from disposable synthetic copy",
+      "independent_committed_result_proved": true,
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "complete_original_history_proof": "REFUSED missing/mismatch/unsupported",
+        "current_permission_from_history": false,
+        "new_issuance_facts": 0,
+        "preserve_available_original_evidence": true,
+        "canonical_business_outcome": "preserve and permit scoped recovery of independently proved original COMMITTED result; history remains incomplete"
+      }
+    },
+    {
+      "id": "OH-07.consumption-absent",
+      "fault": "omit original consumption linkage from disposable synthetic copy",
+      "independent_committed_result_proved": true,
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "complete_original_history_proof": "REFUSED missing/mismatch/unsupported",
+        "current_permission_from_history": false,
+        "new_issuance_facts": 0,
+        "preserve_available_original_evidence": true,
+        "canonical_business_outcome": "preserve and permit scoped recovery of independently proved original COMMITTED result; history remains incomplete"
+      }
+    },
+    {
+      "id": "OH-07.original-field-absent",
+      "fault": "independently omit each listed original field from an otherwise genuine copy",
+      "finite_fields": [
+        "requestor",
+        "approver",
+        "mode",
+        "action",
+        "target_operation",
+        "document",
+        "document_revision",
+        "content_digest",
+        "activated_policy_version"
+      ],
+      "independent_committed_result_proved": true,
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "complete_original_history_proof": "REFUSED missing/mismatch/unsupported",
+        "current_permission_from_history": false,
+        "new_issuance_facts": 0,
+        "preserve_available_original_evidence": true,
+        "canonical_business_outcome": "preserve and permit scoped recovery of independently proved original COMMITTED result; history remains incomplete"
+      }
+    },
+    {
+      "id": "OH-07.original-field-mismatch",
+      "fault": "independently substitute each listed conflicting original field",
+      "finite_substitutions": [
+        {
+          "requestor": "40000000-0000-4000-8000-000000000002"
+        },
+        {
+          "approver": "40000000-0000-4000-8000-000000000005"
+        },
+        {
+          "target_operation": "80000000-0000-4000-8000-000000000002"
+        },
+        {
+          "branch": "30000000-0000-4000-8000-000000000002"
+        },
+        {
+          "content_digest_hex": "aeed80abcf625e6f72fe368d0dd553b4b7806d12e8e2976f0f787bcc6c630b2f"
+        }
+      ],
+      "independent_committed_result_proved": true,
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "complete_original_history_proof": "REFUSED missing/mismatch/unsupported",
+        "current_permission_from_history": false,
+        "new_issuance_facts": 0,
+        "preserve_available_original_evidence": true,
+        "canonical_business_outcome": "preserve and permit scoped recovery of independently proved original COMMITTED result; history remains incomplete"
+      }
+    },
+    {
+      "id": "OH-07.genuine-other-AP",
+      "fault": "substitute genuine AP-OTHER issued for OP-D2/D2 rather than AP-DISCOUNT",
+      "genuine_other_issuance_prerequisite": {
+        "alias": "AP-OTHER",
+        "requestor": "40000000-0000-4000-8000-000000000001",
+        "approver": "40000000-0000-4000-8000-000000000003",
+        "target_operation": "80000000-0000-4000-8000-000000000002",
+        "document": "70000000-0000-4000-8000-000000000002",
+        "document_revision": "17"
+      },
+      "independent_committed_result_proved": true,
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "complete_original_history_proof": "REFUSED missing/mismatch/unsupported",
+        "current_permission_from_history": false,
+        "new_issuance_facts": 0,
+        "preserve_available_original_evidence": true,
+        "canonical_business_outcome": "preserve and permit scoped recovery of independently proved original COMMITTED result; history remains incomplete"
+      }
+    },
+    {
+      "id": "OH-07.hash-format-missing",
+      "fault": "omit original digest algorithm/format-version evidence",
+      "independent_committed_result_proved": true,
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "complete_original_history_proof": "REFUSED missing/mismatch/unsupported",
+        "current_permission_from_history": false,
+        "new_issuance_facts": 0,
+        "preserve_available_original_evidence": true,
+        "canonical_business_outcome": "preserve and permit scoped recovery of independently proved original COMMITTED result; history remains incomplete"
+      }
+    },
+    {
+      "id": "OH-07.hash-format-unsupported",
+      "fault": "replace original format version by unsupported fixture-semantic-v999; no historic golden supplied",
+      "independent_committed_result_proved": true,
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "complete_original_history_proof": "REFUSED missing/mismatch/unsupported",
+        "current_permission_from_history": false,
+        "new_issuance_facts": 0,
+        "preserve_available_original_evidence": true,
+        "canonical_business_outcome": "preserve and permit scoped recovery of independently proved original COMMITTED result; history remains incomplete"
+      }
+    },
+    {
+      "id": "OH-07.unproved-tail",
+      "fault": "supported synthetic recovery copy has issuance but lacks consumption, original result and commit/effect proof for unavailable tail",
+      "independent_committed_result_proved": false,
+      "expected": {
+        "include_expected_ref": "#/no_business_effects",
+        "complete_original_history_proof": "REFUSED missing/mismatch/unsupported",
+        "current_permission_from_history": false,
+        "new_issuance_facts": 0,
+        "preserve_available_original_evidence": true,
+        "canonical_business_outcome": "UNRESOLVED; no unused/no-commit/failure inference or automatic fresh execution"
+      }
+    }
+  ],
+  "unknown_refund": {
+    "issuance": {
+      "alias": "AP-REFUND",
+      "obtain_by": "genuine authorized M local issuance; no preseeded proof",
+      "issuance_operation": "80000000-0000-4000-8000-000000000005",
+      "requestor": "40000000-0000-4000-8000-000000000001",
+      "approver": "40000000-0000-4000-8000-000000000003",
+      "mode_label": "Separate",
+      "scope": {
+        "organization": "10000000-0000-4000-8000-000000000001",
+        "company": "20000000-0000-4000-8000-000000000001",
+        "branch": "30000000-0000-4000-8000-000000000001",
+        "namespace": "synthetic-training-v1"
+      },
+      "target_operation": "80000000-0000-4000-8000-000000000003",
+      "document": "70000000-0000-4000-8000-000000000003",
+      "document_revision": "23",
+      "activated_policy_version": "11",
+      "exact_approved_refund_minor": "10000",
+      "currency": "EGP",
+      "created_utc": "2026-11-01T12:00:00Z",
+      "expires_utc": "2026-11-01T12:05:00Z",
+      "content_digest": {
+        "digest_ref": "4cfd22332ca4e379b6cf55dec0cedd332a792e96b4c90f7c584f98f8766b5352"
+      },
+      "semantic_digest": {
+        "digest_ref": "dd5bf9d24d5985a3e37dccb0a8a19a35d2dda9bab8909304cc2ba11132cef8fb"
+      },
+      "limits": {
+        "refund_amount_minor": "10000",
+        "quantity": "1",
+        "currency": "EGP",
+        "branch": "30000000-0000-4000-8000-000000000001",
+        "receipt": "73000000-0000-4000-8000-000000000001",
+        "reason_required": true,
+        "receipt_evidence_and_inspection_required": true
+      },
+      "original_binding_digest": {
+        "digest_ref": "68e85953dfd2e3835da8bc5857b049eafd40258d2ffce09a3565b77480689b12"
+      }
+    },
+    "before_original_attempt": {
+      "document_revision": "23",
+      "accepted_return_quantity": "0",
+      "committed_remaining_entitlement_quantity": "1",
+      "sellable_stock_quantity": "4",
+      "quarantine_quantity": "0",
+      "drawer_cash_minor": "100000",
+      "committed_refund_due_minor": "0",
+      "distinct_original_return_results": 0,
+      "distinct_original_consumptions": 0
+    },
+    "receipt_prerequisite": {
+      "receipt": "73000000-0000-4000-8000-000000000001",
+      "original_paid_minor": "10000",
+      "original_quantity": "1",
+      "remaining_return_entitlement_quantity": "1",
+      "selling_branch": "30000000-0000-4000-8000-000000000001",
+      "inspection": "one damaged unit observed; disposition must remain nonsellable"
+    },
+    "captured_synthetic_attestation": {
+      "identity": "81000000-0000-4000-8000-000000000001",
+      "operation": "80000000-0000-4000-8000-000000000003",
+      "approval_alias": "AP-REFUND",
+      "actor": "40000000-0000-4000-8000-000000000001",
+      "amount_minor": "10000",
+      "currency": "EGP",
+      "cashier_observation": "one external refund attempt occurred; completion not known",
+      "provider_reference": "synthetic-refund-attempt-0001",
+      "bank_outcome_proved": false,
+      "new_cash_payout": false
+    },
+    "saved_schedule": [
+      "genuine AP-REFUND issue",
+      "original attempt/attestation captured",
+      "client reply unavailable; supported recovery copy omits original tail proof",
+      "held unresolved command and nonreusable entitlement evidence",
+      "A permission/session revoked and B signs in",
+      "reconnect/restart and reject second return/new-operation old-AP use",
+      "R scoped recovery",
+      "retain unresolved or recover later genuinely proved original outcome once"
+    ],
+    "possible_original_vectors_not_to_choose_without_proof": {
+      "precommit": {
+        "document_revision": "23",
+        "accepted_return_quantity": "0",
+        "committed_remaining_entitlement_quantity": "1",
+        "sellable_stock_quantity": "4",
+        "quarantine_quantity": "0",
+        "drawer_cash_minor": "100000",
+        "committed_refund_due_minor": "0",
+        "distinct_original_return_results": 0,
+        "distinct_original_consumptions": 0
+      },
+      "committed": {
+        "document_revision": "24",
+        "accepted_return_quantity": "1",
+        "committed_remaining_entitlement_quantity": "0",
+        "sellable_stock_quantity": "4",
+        "quarantine_quantity": "1",
+        "drawer_cash_minor": "100000",
+        "refund_due_or_unknown_minor": "10000",
+        "external_refund_state": "OUTCOME UNKNOWN; no recorded completion invented",
+        "original_operation": "80000000-0000-4000-8000-000000000003",
+        "original_approval_alias": "AP-REFUND",
+        "original_requestor": "40000000-0000-4000-8000-000000000001",
+        "original_approver": "40000000-0000-4000-8000-000000000003",
+        "original_policy_version": "11",
+        "original_content_digest_hex": "4cfd22332ca4e379b6cf55dec0cedd332a792e96b4c90f7c584f98f8766b5352",
+        "original_semantic_digest_hex": "dd5bf9d24d5985a3e37dccb0a8a19a35d2dda9bab8909304cc2ba11132cef8fb",
+        "distinct_original_return_results": 1,
+        "distinct_original_consumptions": 1,
+        "distinct_original_return_effect_sets": 1,
+        "new_physical_cash_movements": 0
+      }
+    },
+    "while_unknown_expected": {
+      "include_expected_ref": "#/no_business_effects",
+      "business_outcome": "UNRESOLVED; original tail fate unproved",
+      "held_pending_operation_identities": 1,
+      "captured_attestation_identities": 1,
+      "original_issuance_identities": 1,
+      "entitlement_reusable": false,
+      "unresolved_claim_amount_minor": "10000",
+      "drawer_cash_minor": "100000",
+      "new_external_refund_instructions": 0,
+      "new_issuance_facts": 0,
+      "expose_protected_evidence_to_B": false
+    },
+    "later_proved_commit_expected": {
+      "document_revision": "24",
+      "accepted_return_quantity": "1",
+      "committed_remaining_entitlement_quantity": "0",
+      "sellable_stock_quantity": "4",
+      "quarantine_quantity": "1",
+      "drawer_cash_minor": "100000",
+      "refund_due_or_unknown_minor": "10000",
+      "external_refund_state": "OUTCOME UNKNOWN; no recorded completion invented",
+      "original_operation": "80000000-0000-4000-8000-000000000003",
+      "original_approval_alias": "AP-REFUND",
+      "original_requestor": "40000000-0000-4000-8000-000000000001",
+      "original_approver": "40000000-0000-4000-8000-000000000003",
+      "original_policy_version": "11",
+      "original_content_digest_hex": "4cfd22332ca4e379b6cf55dec0cedd332a792e96b4c90f7c584f98f8766b5352",
+      "original_semantic_digest_hex": "dd5bf9d24d5985a3e37dccb0a8a19a35d2dda9bab8909304cc2ba11132cef8fb",
+      "distinct_original_return_results": 1,
+      "distinct_original_consumptions": 1,
+      "distinct_original_return_effect_sets": 1,
+      "new_physical_cash_movements": 0
+    },
+    "absent_proof_expected": "retain same held identity/attestation/claim; never infer unused grant or create another operation/refund",
+    "after_revocation": {
+      "activated_policy_version": "12",
+      "A_fresh_exceptional_refund_allowed": false,
+      "A_original_session_revoked": true,
+      "current_client_user": "40000000-0000-4000-8000-000000000002",
+      "R_explicit_scoped_recovery_only": true
+    }
+  },
+  "case_fixture_index": {
+    "OH-01": [
+      "discount_base",
+      "separate_issuance",
+      "discount_commit"
+    ],
+    "OH-02": [
+      "binding_refusals",
+      "ceiling_refusals"
+    ],
+    "OH-03": [
+      "named_self"
+    ],
+    "OH-04": [
+      "current_authority_refusals"
+    ],
+    "OH-05": [
+      "consume_revoke_orders"
+    ],
+    "OH-06": [
+      "lost_response_recovery"
+    ],
+    "OH-07": [
+      "history_proof_faults"
+    ],
+    "OH-08": [
+      "unknown_refund"
+    ]
+  },
+  "reference_contract": "digest_ref names the exact digest_catalog SHA-256 entry, including declared canonical UTF-8 input. include_expected_ref is a JSON Pointer to frozen expected fields merged with the row additional fields; no field may be weakened or overridden. These are specification references, not production wire fields.",
+  "digest_catalog": {
+    "5f4161f2f2697858cb61472ed373ae24df81dc439bf704b316e8179f5e354ff0": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"action\":\"manual discount\",\"currency\":\"EGP\",\"discount_minor\":\"1000\",\"document\":\"70000000-0000-4000-8000-000000000001\",\"document_revision\":\"17\",\"lines\":[{\"discount_minor\":\"1000\",\"line\":\"71000000-0000-4000-8000-000000000001\",\"product\":\"72000000-0000-4000-8000-000000000001\",\"quantity\":\"2\",\"unit\":\"each\",\"unit_price_minor\":\"10000\"}],\"other_charges_minor\":\"0\",\"price_snapshot_version\":\"3\",\"reason\":\"Synthetic approved customer adjustment\",\"tax_minor\":\"0\"}"
+    },
+    "5aaab7800c516cc0e11f1ab8bee445654d11b957579e3be1bd245270e4fa524c": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"approval_alias\":\"AP-DISCOUNT\",\"content\":{\"action\":\"manual discount\",\"currency\":\"EGP\",\"discount_minor\":\"1000\",\"document\":\"70000000-0000-4000-8000-000000000001\",\"document_revision\":\"17\",\"lines\":[{\"discount_minor\":\"1000\",\"line\":\"71000000-0000-4000-8000-000000000001\",\"product\":\"72000000-0000-4000-8000-000000000001\",\"quantity\":\"2\",\"unit\":\"each\",\"unit_price_minor\":\"10000\"}],\"other_charges_minor\":\"0\",\"price_snapshot_version\":\"3\",\"reason\":\"Synthetic approved customer adjustment\",\"tax_minor\":\"0\"},\"contract_version\":\"1\",\"operation\":\"80000000-0000-4000-8000-000000000001\",\"originating_actor\":\"40000000-0000-4000-8000-000000000001\",\"scope\":{\"branch\":\"30000000-0000-4000-8000-000000000001\",\"company\":\"20000000-0000-4000-8000-000000000001\",\"namespace\":\"synthetic-training-v1\",\"organization\":\"10000000-0000-4000-8000-000000000001\"}}"
+    },
+    "eb699cbf2fb961c85f54fc8847c336579a2164c5cb97ae12a27e8057d07db473": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"activated_policy_version\":\"7\",\"approver\":\"40000000-0000-4000-8000-000000000003\",\"content_digest_hex\":\"5f4161f2f2697858cb61472ed373ae24df81dc439bf704b316e8179f5e354ff0\",\"created_utc\":\"2026-11-01T12:00:00Z\",\"document\":\"70000000-0000-4000-8000-000000000001\",\"document_revision\":\"17\",\"expires_utc\":\"2026-11-01T12:05:00Z\",\"limits\":{\"amount_minor\":\"2000\",\"currency\":\"EGP\",\"percentage_ratio\":{\"denominator\":\"10\",\"numerator\":\"1\"}},\"mode_label\":\"Separate\",\"reason\":\"Synthetic approved customer adjustment\",\"requestor\":\"40000000-0000-4000-8000-000000000001\",\"scope\":{\"branch\":\"30000000-0000-4000-8000-000000000001\",\"company\":\"20000000-0000-4000-8000-000000000001\",\"namespace\":\"synthetic-training-v1\",\"organization\":\"10000000-0000-4000-8000-000000000001\"},\"target_operation\":\"80000000-0000-4000-8000-000000000001\"}"
+    },
+    "06bce9d8bbb69ba8e2529f666767fd852f49722b1eb3986f07c7ad8e60dcccee": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"approval_alias\":null,\"content\":{\"action\":\"manual discount\",\"currency\":\"EGP\",\"discount_minor\":\"1000\",\"document\":\"70000000-0000-4000-8000-000000000001\",\"document_revision\":\"17\",\"lines\":[{\"discount_minor\":\"1000\",\"line\":\"71000000-0000-4000-8000-000000000001\",\"product\":\"72000000-0000-4000-8000-000000000001\",\"quantity\":\"2\",\"unit\":\"each\",\"unit_price_minor\":\"10000\"}],\"other_charges_minor\":\"0\",\"price_snapshot_version\":\"3\",\"reason\":\"Synthetic approved customer adjustment\",\"tax_minor\":\"0\"},\"contract_version\":\"1\",\"operation\":\"80000000-0000-4000-8000-000000000001\",\"originating_actor\":\"40000000-0000-4000-8000-000000000001\",\"scope\":{\"branch\":\"30000000-0000-4000-8000-000000000001\",\"company\":\"20000000-0000-4000-8000-000000000001\",\"namespace\":\"synthetic-training-v1\",\"organization\":\"10000000-0000-4000-8000-000000000001\"}}"
+    },
+    "14a3d3cdea2c5055efe3b3b467e7f4c9271e3baa2273ea1155ae26e6bf7baf02": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"approval_alias\":\"90000000-0000-4000-8000-000000000063\",\"content\":{\"action\":\"manual discount\",\"currency\":\"EGP\",\"discount_minor\":\"1000\",\"document\":\"70000000-0000-4000-8000-000000000001\",\"document_revision\":\"17\",\"lines\":[{\"discount_minor\":\"1000\",\"line\":\"71000000-0000-4000-8000-000000000001\",\"product\":\"72000000-0000-4000-8000-000000000001\",\"quantity\":\"2\",\"unit\":\"each\",\"unit_price_minor\":\"10000\"}],\"other_charges_minor\":\"0\",\"price_snapshot_version\":\"3\",\"reason\":\"Synthetic approved customer adjustment\",\"tax_minor\":\"0\"},\"contract_version\":\"1\",\"operation\":\"80000000-0000-4000-8000-000000000001\",\"originating_actor\":\"40000000-0000-4000-8000-000000000001\",\"scope\":{\"branch\":\"30000000-0000-4000-8000-000000000001\",\"company\":\"20000000-0000-4000-8000-000000000001\",\"namespace\":\"synthetic-training-v1\",\"organization\":\"10000000-0000-4000-8000-000000000001\"}}"
+    },
+    "339c26bccdd805cbdf5bdc7226a5ca5b773f2e7bc8f53516e68fa38ff2254d51": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"approval_alias\":\"AP-DISCOUNT\",\"content\":{\"action\":\"manual discount\",\"currency\":\"EGP\",\"discount_minor\":\"1000\",\"document\":\"70000000-0000-4000-8000-000000000001\",\"document_revision\":\"17\",\"lines\":[{\"discount_minor\":\"1000\",\"line\":\"71000000-0000-4000-8000-000000000001\",\"product\":\"72000000-0000-4000-8000-000000000001\",\"quantity\":\"2\",\"unit\":\"each\",\"unit_price_minor\":\"10000\"}],\"other_charges_minor\":\"0\",\"price_snapshot_version\":\"3\",\"reason\":\"Synthetic approved customer adjustment\",\"tax_minor\":\"0\"},\"contract_version\":\"1\",\"operation\":\"80000000-0000-4000-8000-000000000001\",\"originating_actor\":\"40000000-0000-4000-8000-000000000002\",\"scope\":{\"branch\":\"30000000-0000-4000-8000-000000000001\",\"company\":\"20000000-0000-4000-8000-000000000001\",\"namespace\":\"synthetic-training-v1\",\"organization\":\"10000000-0000-4000-8000-000000000001\"}}"
+    },
+    "75766e87925ad8a14e5b261b4111105d86776d27be3430e261bdca8d301cee7c": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"approval_alias\":\"AP-DISCOUNT\",\"content\":{\"action\":\"unpaid fulfilled incident write-off\",\"currency\":\"EGP\",\"discount_minor\":\"1000\",\"document\":\"70000000-0000-4000-8000-000000000001\",\"document_revision\":\"17\",\"lines\":[{\"discount_minor\":\"1000\",\"line\":\"71000000-0000-4000-8000-000000000001\",\"product\":\"72000000-0000-4000-8000-000000000001\",\"quantity\":\"2\",\"unit\":\"each\",\"unit_price_minor\":\"10000\"}],\"other_charges_minor\":\"0\",\"price_snapshot_version\":\"3\",\"reason\":\"Synthetic approved customer adjustment\",\"tax_minor\":\"0\"},\"contract_version\":\"1\",\"operation\":\"80000000-0000-4000-8000-000000000001\",\"originating_actor\":\"40000000-0000-4000-8000-000000000001\",\"scope\":{\"branch\":\"30000000-0000-4000-8000-000000000001\",\"company\":\"20000000-0000-4000-8000-000000000001\",\"namespace\":\"synthetic-training-v1\",\"organization\":\"10000000-0000-4000-8000-000000000001\"}}"
+    },
+    "762a8e1d13292f35424e92deec6d76b1d77130e57e4ac44e9d84e35ab8f17006": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"action\":\"unpaid fulfilled incident write-off\",\"currency\":\"EGP\",\"discount_minor\":\"1000\",\"document\":\"70000000-0000-4000-8000-000000000001\",\"document_revision\":\"17\",\"lines\":[{\"discount_minor\":\"1000\",\"line\":\"71000000-0000-4000-8000-000000000001\",\"product\":\"72000000-0000-4000-8000-000000000001\",\"quantity\":\"2\",\"unit\":\"each\",\"unit_price_minor\":\"10000\"}],\"other_charges_minor\":\"0\",\"price_snapshot_version\":\"3\",\"reason\":\"Synthetic approved customer adjustment\",\"tax_minor\":\"0\"}"
+    },
+    "894d307582b0b879a5b5a2537c0a331d743c55ca693128228767590f1b814266": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"approval_alias\":\"AP-DISCOUNT\",\"content\":{\"action\":\"manual discount\",\"currency\":\"EGP\",\"discount_minor\":\"1000\",\"document\":\"70000000-0000-4000-8000-000000000001\",\"document_revision\":\"17\",\"lines\":[{\"discount_minor\":\"1000\",\"line\":\"71000000-0000-4000-8000-000000000001\",\"product\":\"72000000-0000-4000-8000-000000000001\",\"quantity\":\"2\",\"unit\":\"each\",\"unit_price_minor\":\"10000\"}],\"other_charges_minor\":\"0\",\"price_snapshot_version\":\"3\",\"reason\":\"Synthetic approved customer adjustment\",\"tax_minor\":\"0\"},\"contract_version\":\"1\",\"operation\":\"80000000-0000-4000-8000-000000000002\",\"originating_actor\":\"40000000-0000-4000-8000-000000000001\",\"scope\":{\"branch\":\"30000000-0000-4000-8000-000000000001\",\"company\":\"20000000-0000-4000-8000-000000000001\",\"namespace\":\"synthetic-training-v1\",\"organization\":\"10000000-0000-4000-8000-000000000001\"}}"
+    },
+    "14bf2a61b92e8312536d5890b13a9efd379eda227a7bd23ed91e6733f840129c": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"approval_alias\":\"AP-DISCOUNT\",\"content\":{\"action\":\"manual discount\",\"currency\":\"EGP\",\"discount_minor\":\"1000\",\"document\":\"70000000-0000-4000-8000-000000000002\",\"document_revision\":\"17\",\"lines\":[{\"discount_minor\":\"1000\",\"line\":\"71000000-0000-4000-8000-000000000001\",\"product\":\"72000000-0000-4000-8000-000000000001\",\"quantity\":\"2\",\"unit\":\"each\",\"unit_price_minor\":\"10000\"}],\"other_charges_minor\":\"0\",\"price_snapshot_version\":\"3\",\"reason\":\"Synthetic approved customer adjustment\",\"tax_minor\":\"0\"},\"contract_version\":\"1\",\"operation\":\"80000000-0000-4000-8000-000000000001\",\"originating_actor\":\"40000000-0000-4000-8000-000000000001\",\"scope\":{\"branch\":\"30000000-0000-4000-8000-000000000001\",\"company\":\"20000000-0000-4000-8000-000000000001\",\"namespace\":\"synthetic-training-v1\",\"organization\":\"10000000-0000-4000-8000-000000000001\"}}"
+    },
+    "38df1d115605b076243ffb988a3c4450ecba0ca8f3c3dad2288460cf6a7a47c1": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"action\":\"manual discount\",\"currency\":\"EGP\",\"discount_minor\":\"1000\",\"document\":\"70000000-0000-4000-8000-000000000002\",\"document_revision\":\"17\",\"lines\":[{\"discount_minor\":\"1000\",\"line\":\"71000000-0000-4000-8000-000000000001\",\"product\":\"72000000-0000-4000-8000-000000000001\",\"quantity\":\"2\",\"unit\":\"each\",\"unit_price_minor\":\"10000\"}],\"other_charges_minor\":\"0\",\"price_snapshot_version\":\"3\",\"reason\":\"Synthetic approved customer adjustment\",\"tax_minor\":\"0\"}"
+    },
+    "923c9b8789b768bcc5f57165efa5cf5baff5afe5e6f21a31a93eb7f83ad5c65e": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"approval_alias\":\"AP-DISCOUNT\",\"content\":{\"action\":\"manual discount\",\"currency\":\"EGP\",\"discount_minor\":\"1000\",\"document\":\"70000000-0000-4000-8000-000000000001\",\"document_revision\":\"18\",\"lines\":[{\"discount_minor\":\"1000\",\"line\":\"71000000-0000-4000-8000-000000000001\",\"product\":\"72000000-0000-4000-8000-000000000001\",\"quantity\":\"2\",\"unit\":\"each\",\"unit_price_minor\":\"10000\"}],\"other_charges_minor\":\"0\",\"price_snapshot_version\":\"3\",\"reason\":\"Synthetic approved customer adjustment\",\"tax_minor\":\"0\"},\"contract_version\":\"1\",\"operation\":\"80000000-0000-4000-8000-000000000001\",\"originating_actor\":\"40000000-0000-4000-8000-000000000001\",\"scope\":{\"branch\":\"30000000-0000-4000-8000-000000000001\",\"company\":\"20000000-0000-4000-8000-000000000001\",\"namespace\":\"synthetic-training-v1\",\"organization\":\"10000000-0000-4000-8000-000000000001\"}}"
+    },
+    "7e8a1d54af50770943858b89f394d9b37591ef9183c81f3b4ce6b4843f2ae2ab": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"action\":\"manual discount\",\"currency\":\"EGP\",\"discount_minor\":\"1000\",\"document\":\"70000000-0000-4000-8000-000000000001\",\"document_revision\":\"18\",\"lines\":[{\"discount_minor\":\"1000\",\"line\":\"71000000-0000-4000-8000-000000000001\",\"product\":\"72000000-0000-4000-8000-000000000001\",\"quantity\":\"2\",\"unit\":\"each\",\"unit_price_minor\":\"10000\"}],\"other_charges_minor\":\"0\",\"price_snapshot_version\":\"3\",\"reason\":\"Synthetic approved customer adjustment\",\"tax_minor\":\"0\"}"
+    },
+    "721b889d27638553342099ce09091ac2fcd363423e3f75f6edf78bdf066f6a80": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"approval_alias\":\"AP-DISCOUNT\",\"content\":{\"action\":\"manual discount\",\"currency\":\"EGP\",\"discount_minor\":\"1100\",\"document\":\"70000000-0000-4000-8000-000000000001\",\"document_revision\":\"17\",\"lines\":[{\"discount_minor\":\"1100\",\"line\":\"71000000-0000-4000-8000-000000000001\",\"product\":\"72000000-0000-4000-8000-000000000001\",\"quantity\":\"2\",\"unit\":\"each\",\"unit_price_minor\":\"10000\"}],\"other_charges_minor\":\"0\",\"price_snapshot_version\":\"3\",\"reason\":\"Synthetic approved customer adjustment\",\"tax_minor\":\"0\"},\"contract_version\":\"1\",\"operation\":\"80000000-0000-4000-8000-000000000001\",\"originating_actor\":\"40000000-0000-4000-8000-000000000001\",\"scope\":{\"branch\":\"30000000-0000-4000-8000-000000000001\",\"company\":\"20000000-0000-4000-8000-000000000001\",\"namespace\":\"synthetic-training-v1\",\"organization\":\"10000000-0000-4000-8000-000000000001\"}}"
+    },
+    "aeed80abcf625e6f72fe368d0dd553b4b7806d12e8e2976f0f787bcc6c630b2f": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"action\":\"manual discount\",\"currency\":\"EGP\",\"discount_minor\":\"1100\",\"document\":\"70000000-0000-4000-8000-000000000001\",\"document_revision\":\"17\",\"lines\":[{\"discount_minor\":\"1100\",\"line\":\"71000000-0000-4000-8000-000000000001\",\"product\":\"72000000-0000-4000-8000-000000000001\",\"quantity\":\"2\",\"unit\":\"each\",\"unit_price_minor\":\"10000\"}],\"other_charges_minor\":\"0\",\"price_snapshot_version\":\"3\",\"reason\":\"Synthetic approved customer adjustment\",\"tax_minor\":\"0\"}"
+    },
+    "7f3e990fc33e80b57b5fdb7035886f92f65d32df4f1c26c32e5d726b120504f5": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"approval_alias\":\"AP-DISCOUNT\",\"content\":{\"action\":\"manual discount\",\"currency\":\"EGP\",\"discount_minor\":\"1000\",\"document\":\"70000000-0000-4000-8000-000000000001\",\"document_revision\":\"17\",\"lines\":[{\"discount_minor\":\"1000\",\"line\":\"71000000-0000-4000-8000-000000000001\",\"product\":\"72000000-0000-4000-8000-000000000002\",\"quantity\":\"2\",\"unit\":\"each\",\"unit_price_minor\":\"10000\"}],\"other_charges_minor\":\"0\",\"price_snapshot_version\":\"3\",\"reason\":\"Synthetic approved customer adjustment\",\"tax_minor\":\"0\"},\"contract_version\":\"1\",\"operation\":\"80000000-0000-4000-8000-000000000001\",\"originating_actor\":\"40000000-0000-4000-8000-000000000001\",\"scope\":{\"branch\":\"30000000-0000-4000-8000-000000000001\",\"company\":\"20000000-0000-4000-8000-000000000001\",\"namespace\":\"synthetic-training-v1\",\"organization\":\"10000000-0000-4000-8000-000000000001\"}}"
+    },
+    "de4f240d9819389a45244e82ff62de0c4f6917433325e3cc73981d2b8f926d6c": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"action\":\"manual discount\",\"currency\":\"EGP\",\"discount_minor\":\"1000\",\"document\":\"70000000-0000-4000-8000-000000000001\",\"document_revision\":\"17\",\"lines\":[{\"discount_minor\":\"1000\",\"line\":\"71000000-0000-4000-8000-000000000001\",\"product\":\"72000000-0000-4000-8000-000000000002\",\"quantity\":\"2\",\"unit\":\"each\",\"unit_price_minor\":\"10000\"}],\"other_charges_minor\":\"0\",\"price_snapshot_version\":\"3\",\"reason\":\"Synthetic approved customer adjustment\",\"tax_minor\":\"0\"}"
+    },
+    "e1f3b7d812d404aba8c09fae59a0c5187e7fd21e4d2dfe50e728e3dc97360609": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"approval_alias\":\"AP-DISCOUNT\",\"content\":{\"action\":\"manual discount\",\"currency\":\"EGP\",\"discount_minor\":\"1000\",\"document\":\"70000000-0000-4000-8000-000000000001\",\"document_revision\":\"17\",\"lines\":[{\"discount_minor\":\"1000\",\"line\":\"71000000-0000-4000-8000-000000000001\",\"product\":\"72000000-0000-4000-8000-000000000001\",\"quantity\":\"2\",\"unit\":\"each\",\"unit_price_minor\":\"10000\"}],\"other_charges_minor\":\"0\",\"price_snapshot_version\":\"3\",\"reason\":\"Synthetic approved customer adjustment\",\"tax_minor\":\"0\"},\"contract_version\":\"1\",\"operation\":\"80000000-0000-4000-8000-000000000001\",\"originating_actor\":\"40000000-0000-4000-8000-000000000001\",\"scope\":{\"branch\":\"30000000-0000-4000-8000-000000000002\",\"company\":\"20000000-0000-4000-8000-000000000001\",\"namespace\":\"synthetic-training-v1\",\"organization\":\"10000000-0000-4000-8000-000000000001\"}}"
+    },
+    "8b2746f517296df0d3f2b2e003b6c9a6ab707a8bdfd31a90bf4b234d06603698": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"approval_alias\":\"AP-DISCOUNT\",\"content\":{\"action\":\"manual discount\",\"currency\":\"EGP\",\"discount_minor\":\"1000\",\"document\":\"70000000-0000-4000-8000-000000000001\",\"document_revision\":\"17\",\"lines\":[{\"discount_minor\":\"1000\",\"line\":\"71000000-0000-4000-8000-000000000001\",\"product\":\"72000000-0000-4000-8000-000000000001\",\"quantity\":\"2\",\"unit\":\"each\",\"unit_price_minor\":\"10000\"}],\"other_charges_minor\":\"0\",\"price_snapshot_version\":\"3\",\"reason\":\"Synthetic approved customer adjustment\",\"tax_minor\":\"0\"},\"contract_version\":\"1\",\"operation\":\"80000000-0000-4000-8000-000000000001\",\"originating_actor\":\"40000000-0000-4000-8000-000000000001\",\"scope\":{\"branch\":\"30000000-0000-4000-8000-000000000001\",\"company\":\"20000000-0000-4000-8000-000000000002\",\"namespace\":\"synthetic-training-v1\",\"organization\":\"10000000-0000-4000-8000-000000000001\"}}"
+    },
+    "109818c10a7f983d095229d0232d785076270b2f6671b08b4d2abfe06887fe19": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"approval_alias\":\"AP-DISCOUNT\",\"content\":{\"action\":\"manual discount\",\"currency\":\"EGP\",\"discount_minor\":\"1000\",\"document\":\"70000000-0000-4000-8000-000000000001\",\"document_revision\":\"17\",\"lines\":[{\"discount_minor\":\"1000\",\"line\":\"71000000-0000-4000-8000-000000000001\",\"product\":\"72000000-0000-4000-8000-000000000001\",\"quantity\":\"2\",\"unit\":\"each\",\"unit_price_minor\":\"10000\"}],\"other_charges_minor\":\"0\",\"price_snapshot_version\":\"3\",\"reason\":\"Synthetic approved customer adjustment\",\"tax_minor\":\"0\"},\"contract_version\":\"1\",\"operation\":\"80000000-0000-4000-8000-000000000001\",\"originating_actor\":\"40000000-0000-4000-8000-000000000001\",\"scope\":{\"branch\":\"30000000-0000-4000-8000-000000000001\",\"company\":\"20000000-0000-4000-8000-000000000001\",\"namespace\":\"synthetic-isolated-live-namespace-v1\",\"organization\":\"10000000-0000-4000-8000-000000000001\"}}"
+    },
+    "87251eea4ed2271220df8a3ef117af0a9a330396ce9a9bce8a5003236e2260f5": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"approval_alias\":\"AP-NAMED\",\"content\":{\"action\":\"manual discount\",\"currency\":\"EGP\",\"discount_minor\":\"1000\",\"document\":\"70000000-0000-4000-8000-000000000001\",\"document_revision\":\"17\",\"lines\":[{\"discount_minor\":\"1000\",\"line\":\"71000000-0000-4000-8000-000000000001\",\"product\":\"72000000-0000-4000-8000-000000000001\",\"quantity\":\"2\",\"unit\":\"each\",\"unit_price_minor\":\"10000\"}],\"other_charges_minor\":\"0\",\"price_snapshot_version\":\"3\",\"reason\":\"Synthetic approved customer adjustment\",\"tax_minor\":\"0\"},\"contract_version\":\"1\",\"operation\":\"80000000-0000-4000-8000-000000000001\",\"originating_actor\":\"40000000-0000-4000-8000-000000000001\",\"scope\":{\"branch\":\"30000000-0000-4000-8000-000000000001\",\"company\":\"20000000-0000-4000-8000-000000000001\",\"namespace\":\"synthetic-training-v1\",\"organization\":\"10000000-0000-4000-8000-000000000001\"}}"
+    },
+    "a2dc29edbd3c47af3eb036139baa6c9dc8bc15bcacbf0275b30f6030a3f69f20": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"activated_policy_version\":\"9\",\"approver\":\"40000000-0000-4000-8000-000000000001\",\"content_digest_hex\":\"5f4161f2f2697858cb61472ed373ae24df81dc439bf704b316e8179f5e354ff0\",\"created_utc\":\"2026-11-01T12:00:00Z\",\"document\":\"70000000-0000-4000-8000-000000000001\",\"document_revision\":\"17\",\"expires_utc\":\"2026-11-01T12:05:00Z\",\"limits\":{\"amount_minor\":\"2000\",\"currency\":\"EGP\",\"percentage_ratio\":{\"denominator\":\"10\",\"numerator\":\"1\"}},\"mode_label\":\"NamedSelf\",\"reason\":\"Synthetic approved customer adjustment\",\"requestor\":\"40000000-0000-4000-8000-000000000001\",\"scope\":{\"branch\":\"30000000-0000-4000-8000-000000000001\",\"company\":\"20000000-0000-4000-8000-000000000001\",\"namespace\":\"synthetic-training-v1\",\"organization\":\"10000000-0000-4000-8000-000000000001\"},\"target_operation\":\"80000000-0000-4000-8000-000000000001\"}"
+    },
+    "4cfd22332ca4e379b6cf55dec0cedd332a792e96b4c90f7c584f98f8766b5352": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"action\":\"receipt-linked exceptional damaged-goods return acceptance\",\"currency\":\"EGP\",\"disposition\":\"damaged/quarantine; no sellable restock\",\"document\":\"70000000-0000-4000-8000-000000000003\",\"document_revision\":\"23\",\"product\":\"72000000-0000-4000-8000-000000000001\",\"quantity\":\"1\",\"reason\":\"Synthetic documented damaged-goods remedy\",\"receipt\":\"73000000-0000-4000-8000-000000000001\",\"receipt_line\":\"73000000-0000-4000-8000-000000000002\",\"receipt_snapshot_version\":\"3\",\"refund_minor\":\"10000\"}"
+    },
+    "dd5bf9d24d5985a3e37dccb0a8a19a35d2dda9bab8909304cc2ba11132cef8fb": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"approval_alias\":\"AP-REFUND\",\"content\":{\"action\":\"receipt-linked exceptional damaged-goods return acceptance\",\"currency\":\"EGP\",\"disposition\":\"damaged/quarantine; no sellable restock\",\"document\":\"70000000-0000-4000-8000-000000000003\",\"document_revision\":\"23\",\"product\":\"72000000-0000-4000-8000-000000000001\",\"quantity\":\"1\",\"reason\":\"Synthetic documented damaged-goods remedy\",\"receipt\":\"73000000-0000-4000-8000-000000000001\",\"receipt_line\":\"73000000-0000-4000-8000-000000000002\",\"receipt_snapshot_version\":\"3\",\"refund_minor\":\"10000\"},\"contract_version\":\"1\",\"operation\":\"80000000-0000-4000-8000-000000000003\",\"originating_actor\":\"40000000-0000-4000-8000-000000000001\",\"scope\":{\"branch\":\"30000000-0000-4000-8000-000000000001\",\"company\":\"20000000-0000-4000-8000-000000000001\",\"namespace\":\"synthetic-training-v1\",\"organization\":\"10000000-0000-4000-8000-000000000001\"}}"
+    },
+    "68e85953dfd2e3835da8bc5857b049eafd40258d2ffce09a3565b77480689b12": {
+      "algorithm": "sha256",
+      "format_version": "fixture-semantic-v1",
+      "canonical_utf8": "{\"activated_policy_version\":\"11\",\"approver\":\"40000000-0000-4000-8000-000000000003\",\"content_digest_hex\":\"4cfd22332ca4e379b6cf55dec0cedd332a792e96b4c90f7c584f98f8766b5352\",\"created_utc\":\"2026-11-01T12:00:00Z\",\"document\":\"70000000-0000-4000-8000-000000000003\",\"document_revision\":\"23\",\"expires_utc\":\"2026-11-01T12:05:00Z\",\"limits\":{\"branch\":\"30000000-0000-4000-8000-000000000001\",\"currency\":\"EGP\",\"quantity\":\"1\",\"reason_required\":true,\"receipt\":\"73000000-0000-4000-8000-000000000001\",\"receipt_evidence_and_inspection_required\":true,\"refund_amount_minor\":\"10000\"},\"mode_label\":\"Separate\",\"requestor\":\"40000000-0000-4000-8000-000000000001\",\"scope\":{\"branch\":\"30000000-0000-4000-8000-000000000001\",\"company\":\"20000000-0000-4000-8000-000000000001\",\"namespace\":\"synthetic-training-v1\",\"organization\":\"10000000-0000-4000-8000-000000000001\"},\"target_operation\":\"80000000-0000-4000-8000-000000000003\"}"
+    }
+  }
+}

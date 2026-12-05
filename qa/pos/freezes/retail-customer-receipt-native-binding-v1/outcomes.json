@@ -1,0 +1,33 @@
+{
+  "specification": "retail-customer-receipt-native-binding/v1",
+  "status": "NOT_RUN",
+  "bindingStatus": "UNBOUND",
+  "checks": [
+    {
+      "name": "Genuine original/current actor",
+      "FOUNDER": "NOT_RUN",
+      "ENROLLED": "NOT_RUN"
+    },
+    {
+      "name": "Two partial observations",
+      "FOUNDER": "NOT_RUN",
+      "ENROLLED": "NOT_RUN"
+    },
+    {
+      "name": "Actual time and staged request",
+      "FOUNDER": "NOT_RUN",
+      "ENROLLED": "NOT_RUN"
+    },
+    {
+      "name": "Original immutable recovery",
+      "FOUNDER": "NOT_RUN",
+      "ENROLLED": "NOT_RUN"
+    },
+    {
+      "name": "No business effects",
+      "FOUNDER": "NOT_RUN",
+      "ENROLLED": "NOT_RUN"
+    }
+  ],
+  "limitations": "This separate fixture does not remap prior frozen literal oracles or bind unqualified temporal, capacity, refusal, fault or platform checks."
+}

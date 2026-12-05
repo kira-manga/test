@@ -1,0 +1,1252 @@
+{
+  "source_revision": "e1d9027730bca2f1a55581fe98bff2ef07de7781",
+  "module": ":ui:app:jvmTest",
+  "selection": "All module JVM tests; no --tests filter",
+  "suite_count": 70,
+  "counts": {
+    "tests": 537,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "suite": "CapturedInvoiceMatchingUiValidatorsSupportingTest[jvm]",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "3d3463f73358114eec4f76e98482d7ea68972c4b0a0139cf6b239340ee22555d",
+      "methods": [
+        "ccm05Ccm10Ccm11FrozenIntentRejectsForeignReferencesAndLineGroups[jvm]",
+        "ccm05Ccm08Ccm11FormRejectsForeignChoicesDiscoveryAndOtherActions[jvm]",
+        "ccm05Ccm11InvoiceAndPoSelectionsRemainExactRoots[jvm]",
+        "ccm05Ccm10Ccm11DraftAndRetainedInputRejectForeignLineAndLineGroups[jvm]"
+      ]
+    },
+    {
+      "suite": "CatalogUnitAuthoringPreviewIdentitySlicesTest[jvm]",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "41e7956d3e2dfee5933fc75416bd3fb9fb2e6a765b056948ff73c712fc534163",
+      "methods": [
+        "cuae014_allFrozenUnitMutationsAreDifferentPreviewContent_supportingEqualityOnly[jvm]",
+        "cuae015_allFrozenConversionMutationsAreDifferentPreviewContent_supportingEqualityOnly[jvm]"
+      ]
+    },
+    {
+      "suite": "RetailCustomerReceiptFrozenControllerAckTest[jvm]",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "f02f364372538b91c3a9bdc9aa0d1c035d03a32f3a332f69ac6397a601ec17d1",
+      "methods": [
+        "rcr040ExplicitAckFollowsOriginalEventAndDuplicateAckNeverResubmits[jvm]",
+        "rcr040LateAckAfterEntryLockCannotAdoptOrReadOriginalEvent[jvm]",
+        "rcr040MismatchedAckIdentityCannotBecomeOriginalEventNavigation[jvm]",
+        "rcr040FailedLocalAckKeepsOriginalRecordedOutcomeWithoutEventNavigation[jvm]"
+      ]
+    },
+    {
+      "suite": "ReturnRightsAuthoringUnavailableRenderedTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "17bd939a46f5915571a2e95bbcd932b809ae573e6228755a425a8e440e35dabf",
+      "methods": [
+        "raa17UnconfiguredNativeAuthoringShowsUnavailableWithoutDraftOrHeadControlsInBothLanguages[jvm]"
+      ]
+    },
+    {
+      "suite": "EmployeePolicyAuthoringPublicDataTest[jvm]",
+      "tests": 33,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "1ba1c4cedd743903b0324ef6834d2819603a32e0fb3670fb438877c202e429db",
+      "methods": [
+        "epaC05UnsupportedReadVerbIsRejectedByPublicPermissionInput[jvm]",
+        "epaC06ZeroCeilingsStayZero[jvm]",
+        "epaC03Timeout999IsRejectedByPublicValues[jvm]",
+        "epaC05Grants1025IsRejectedByPublicValues[jvm]",
+        "epaC05PercentageMinusOneIsRejectedByPublicValues[jvm]",
+        "epaC03CapZeroIsRejectedByPublicValues[jvm]",
+        "epaC03Approval600001IsRejectedByPublicValues[jvm]",
+        "epaC03Initial999IsRejectedByPublicValues[jvm]",
+        "epaC03Timeout300001IsRejectedByPublicValues[jvm]",
+        "epaC06EmptyCompletePolicyStaysEmpty[jvm]",
+        "epaC01CompleteFrozenReplacementSurvivesPublicReviewData[jvm]",
+        "epaC03CapSeventeenIsRejectedByPublicValues[jvm]",
+        "epaC03MinimumValuesStayExactInPublicData[jvm]",
+        "epaC05EmptyTargetSetIsRejectedByPublicValues[jvm]",
+        "epaC05UnknownSelfActionIsRejectedBySharedActionInput[jvm]",
+        "epaC06ExplicitNoCeilingRetainsExactCurrency[jvm]",
+        "epaC05UnknownActionIsRejectedByPublicPermissionInput[jvm]",
+        "epaC05WrongSubjectIsRejectedByPublicValues[jvm]",
+        "epaC06NullApprovalStaysAbsent[jvm]",
+        "epaC03FreeSixIsRejectedByPublicValues[jvm]",
+        "epaC03Maximum86400001IsRejectedByPublicValues[jvm]",
+        "epaC03Initial60001IsRejectedByPublicValues[jvm]",
+        "epaC05Percentage10001IsRejectedByPublicValues[jvm]",
+        "epaC05WrongTenantIsRejectedByPublicValues[jvm]",
+        "epaC03FreeMinusOneIsRejectedByPublicValues[jvm]",
+        "epaC05FiniteAndNoCeilingIsRejectedByPublicValues[jvm]",
+        "epaC05TargetSet257IsRejectedByPublicValues[jvm]",
+        "epaC03MaximumValuesStayExactInPublicData[jvm]",
+        "epaC03ApprovalZeroIsRejectedByPublicValues[jvm]",
+        "epaC05NegativeAmountIsRejectedByPublicValues[jvm]",
+        "epaC03MaximumBelowInitialIsRejectedByPublicValues[jvm]",
+        "epaC06EmptyAndNamedSelfApprovalSelectionsAreExact[jvm]",
+        "epaC06MissingMonetaryBoundStaysMissingInPublicData[jvm]"
+      ]
+    },
+    {
+      "suite": "ApprovalSafeReplacementControllerSlicesTest[jvm]",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "99e99544623cca6d877037d9881bbad525737b5aa62f698496373a89e8f16151",
+      "methods": [
+        "asr07UncertainRetirementRetainsCurrentDisplayAndOnlyLookupCanRecoverIt[jvm]",
+        "asr08And11And13LateRetirementBeginIssueOrLookupCallbacksCannotReviveARetiredWorkspace[jvm]",
+        "asr13CancelBeforeRetirementOrDuringReplacementReviewRetainsOriginalAndArchivedData[jvm]",
+        "asr05And08And11UnknownIssuanceKeepsLatestIdAndArchiveAndLookupNeverSubmits[jvm]",
+        "asr04And10And14MismatchedReturnedRequesterOperationOrActionCannotOpenReplacementAuthentication[jvm]",
+        "asr01And08And13ExplicitBeginPreviewConfirmationAndOwnPasswordAreSeparateFromBusinessSubmit[jvm]",
+        "asr13UnconfirmedCancelledAndRepeatedOwnAuthenticationInputsCannotCreateAnotherIssue[jvm]",
+        "asr01And02And13RetiredDisplayOrModalReopenNeverAutomaticallyBeginsIssuesOrSubmits[jvm]",
+        "asr16CurrentRetirementDisplayKeepsSixteenPreviousPlusCurrentWhenGatewayRefusesAnotherBegin[jvm]"
+      ]
+    },
+    {
+      "suite": "FoodTableAssignmentRpcV1ControllerSupportingTest[jvm]",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "e7d029d3112dd320c74698c219f58050b0f34da81de95c1c6a1af8bdf88d689c",
+      "methods": [
+        "s02ExactOriginalStageRetryAndDuplicateSubmitKeepA[jvm]",
+        "s03ForeignOrNonAssignmentOutcomeCannotBeAcknowledged[jvm]",
+        "s03ValidPresentationWaitsForExplicitOriginalAcknowledgement[jvm]",
+        "s02BrowsingAndOpeningFormsCannotExecuteOrStageAssignment[jvm]",
+        "s02RetirementKeepsTheOriginalButRejectsLatePrivateRead[jvm]"
+      ]
+    },
+    {
+      "suite": "LocalSerialRegistrationFrozenControllerSlicesTest[jvm]",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "b19c206f5b2e9a6711a8f83017ccdf1da24826481b5eda53e7cdc1f6d7861f57",
+      "methods": [
+        "lsr11And17_logoutClearsPrivateSerialEntryAndOldRouteCallbacksCannotAdoptOrSubmit[jvm]",
+        "lsr13And17_attachmentReplacementRetainsFrozenOriginalAndRejectsLatePrivateLookup[jvm]",
+        "lsr16_unavailableOriginalLookupCannotBecomeSubmitPermissionOrACompletion[jvm]",
+        "lsr11And17_currentDeniedPendingReadHidesPrivateDraftButKeepsOriginalOperationIdentity[jvm]",
+        "lsr13And17_signingWorkBlocksBackAndUnresolvedDraftRequiresLeaveConfirmation[jvm]",
+        "lsr10And13_savedActivationRefreshShowsExactReviewWithoutAutomaticallySubmitting[jvm]",
+        "lsr13And16_repeatedSubmitPreservesUnknownOriginalUntilExplicitSameOriginalLookup[jvm]"
+      ]
+    },
+    {
+      "suite": "HistoricalTenderReportV2ControllerSupportingTest[jvm]",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "1d2d1447b5cb7127aec209ad47577f2c0796956fcc33f71c7038dea56d31bcf4",
+      "methods": [
+        "pcrBasis13SupportOriginalReceiptRecoveryRemainsBoundToAAfterSelectingB[jvm]",
+        "pcrBasis08And13SupportMismatchedSelectedReplyCannotAdoptAnotherSale[jvm]",
+        "pcrBasis10And13SupportExportForwardsOnlySelectedSaleAndPreservesView[jvm]",
+        "pcrBasis09And13SupportLateExportAfterInvalidationCannotReviveProtectedReceipt[jvm]",
+        "pcrBasis00And01SupportCashBasesKeepBilingualBucketsAndOriginalClose[jvm]",
+        "pcrBasis14SupportPresentZeroHasTwoEmptyBasesWhileUnavailableNeverDefaultsToZero[jvm]",
+        "pcrBasis09SupportSessionInvalidationClearsBothBasesAndExportState[jvm]",
+        "pcrBasis02SupportSplitAmountsAndOriginalPaymentLinksStaySeparate[jvm]",
+        "pcrBasis13SupportSelectionAndRefreshUseExactSaleAndClearPreviousPage[jvm]",
+        "pcrBasis13SupportNoSelectedSaleMeansNoReadOrExport[jvm]"
+      ]
+    },
+    {
+      "suite": "FoodTableAssignmentRpcV1UiProfileSupportingTest[jvm]",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "91ffc8c2a1511905998788d23c6b987b01abbb64303fa156bf1f66b604a40352",
+      "methods": [
+        "s01OnlySevenScalarObservedFormCoordinatesAreAdmitted[jvm]",
+        "s03OnlyTheOriginalAssignmentTerminalPresentationIsAdmitted[jvm]",
+        "s01SelectorsAndRoutesExcludeOtherFoodOperations[jvm]",
+        "s02FreshDestinationDoesNotFreshenTheStagedOriginalCoordinates[jvm]"
+      ]
+    },
+    {
+      "suite": "SupplierInvoiceCaptureRpcUiProfileSupportingTest[jvm]",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "53c78d7438fee856654b71c68f5c824cf3d3f6cb95803bd8f32c3e4b2e5759ba",
+      "methods": [
+        "icr01Icr09CaptureWorkspaceRoutesExcludeOtherBusinessAreas[jvm]",
+        "icr09ControllerRejectsExcludedConfigurationForm[jvm]",
+        "icr03Icr09ControllerKeepsInvoiceAndPoSelectorsOnly[jvm]",
+        "icr21Icr22IncompatibleOriginalStaysInertAcrossUiDeactivationAndRetirement[jvm]"
+      ]
+    },
+    {
+      "suite": "CapturedInvoiceMatchingUiProfileSupportingTest[jvm]",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "651c0df8441a00ebb14d86b793ae3279182057030946fd78693de08fbd087e35",
+      "methods": [
+        "ccm10Ccm11RapidStageAndLostReplyKeepSingleOriginalForLookup[jvm]",
+        "ccm08Ccm11ExcludedPagesNeverOpenOrStage[jvm]",
+        "ccm08Ccm10Ccm11KnownDenialRetiresDetailsAndKeepsOriginal[jvm]",
+        "ccm10Ccm11MixedPendingOriginalsRemainUnavailable[jvm]",
+        "ccm03Ccm11ReadOnlyOverlayPreservesRawClaimAndRecognizedProgress[jvm]",
+        "ccm08Ccm11MatchingRoutesAndWorkflowRemainRestricted[jvm]",
+        "ccm10Ccm11UncertainStageRetriesExactFrozenInput[jvm]",
+        "ccm08Ccm11ControllerReadsOnlyInvoiceAndPoSections[jvm]",
+        "ccm11ChangingAndClearingInvoiceRetiresPageBeforeReread[jvm]",
+        "ccm08Ccm10Ccm11IncompatibleOriginalSurvivesDeactivationAndRetirement[jvm]"
+      ]
+    },
+    {
+      "suite": "SupplierOriginalLookupControllerSupportingTest[jvm]",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "10e2caf9e252e2b6b4598c172b0a99facaac4b8f30a34c92909be98559a5e9b7",
+      "methods": [
+        "saol07EditingLookupAndWrongRepeatedOrStaleAckCannotRetargetSelectedOriginal[jvm]",
+        "saol06UnavailableOrPendingCallbackIsAReadProblemNotANewPendingOriginal[jvm]",
+        "saol01EarlierCreateAndUpdateRequireExplicitLookupAndKeepOriginalReferences[jvm]",
+        "saol08LockClearsInputAndFencesLateLookupAndEarlierAckCallback[jvm]",
+        "saol03MismatchedOperationOrIncompatibleActionCarrierCannotBeAdoptedOrAcknowledged[jvm]",
+        "saol05SelectedUnresolvedOriginalCannotBeReplacedOrAcknowledgedByOlderLookup[jvm]",
+        "saol07MismatchedAckReplyDoesNotClearTheKnownOriginalOrRetryIt[jvm]",
+        "saol04KnownIdCannotBypassCurrentnessOrProtectedDenial[jvm]",
+        "saol03MalformedInputCannotReadOrFallBackToTheLastAcknowledgedOriginal[jvm]",
+        "saol05DirtySupplierInputIsNotConsumedByAnOriginalLookup[jvm]",
+        "saol04RecoveryControlDoesNotRequireSupplierReadOrPendingReadSuccess[jvm]",
+        "saol06ThrownReadAndCancellationDoNotInventDurableUncertaintyOrAutomaticRetry[jvm]",
+        "saol02EarlierRefusalStaysConclusiveInsteadOfBecomingTodaysSupplierOrNewWork[jvm]",
+        "saol08EntryRetirementDoesNotRetainAReadAsNewUnresolvedBusinessOrAdoptLateReply[jvm]"
+      ]
+    },
+    {
+      "suite": "LocalSerialRegistrationFrozenEditorSlicesTest[jvm]",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "70975e08d046705c8c12d080920bf4adc84dedbd9df996ca42eb9a6f52df3e97",
+      "methods": [
+        "lsr12And13_frozenRequestSurvivesLaterVisibleEditsWithoutChangedOriginalContent[jvm]",
+        "lsr01And03_unavailablePublicationCompositionDoesNotInventReviewCompletionOrActivation[jvm]",
+        "lsr08_optionalEndIsAbsentRatherThanAnInventedActualTime[jvm]",
+        "lsr01And03_sourceAbsenceCannotBeFilledFromMatchingTypedIdentifiers[jvm]",
+        "lsr06And07_editorKeepsExactRequestedPermanentAndSuccessorCoordinates[jvm]",
+        "lsr11And17_denialDestroysPrivateEditorAndInvalidatesOldCallbacks[jvm]",
+        "lsr13And17_attachmentRetirementClearsTransientPresentationAndKeepsOriginalDraft[jvm]",
+        "lsr10And11_wrongSourceRegistrationOrSkuCannotBeAdopted[jvm]",
+        "lsr17And19_cleanupFailureStillHidesInputAndRetainsNegativeCleanupForRetry[jvm]",
+        "lsr05And06_caseAndLeadingZerosRemainExactForNewInputCandidates[jvm]",
+        "lsr06And07_successorEditorUsesPreviousSerialIdentityRatherThanFreshInput[jvm]",
+        "lsr07And21_exhaustedAuthoringSourceCannotWrapToAnotherRevision[jvm]"
+      ]
+    },
+    {
+      "suite": "ArrivalApprovalClientFrozenControllerSlicesTest[jvm]",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "304753518deb15f6fe6980c23bf5806ac928021dbfc9a8a75ba1d339ffc0322a",
+      "methods": [
+        "aaw05And06LostIssuanceReplyKeepsOriginalTargetAndRequiresLookupWithoutReissue[jvm]",
+        "aaw07AttachmentReplacementKeepsOriginalRecoveryTargetAndDropsOldConfirmation[jvm]",
+        "aaw04And07KnownSessionLossClearsPrivateApprovalAndFencesALateIssuedReceipt[jvm]",
+        "aaw07CancelBackRetainsOriginalPendingInputWithoutApprovalOrReceivingSubmission[jvm]",
+        "aaw03And07DifferentReturnedRequesterOrOperationCannotOpenApproverCredentials[jvm]",
+        "aaw07UnconfirmedOrCancelledPasswordEntryCannotIssueOnBehalfOfAnApprover[jvm]",
+        "aaw07EntryClosureBeforeQueuedAuthenticationCannotDeliverApprovalOrRetainPresentation[jvm]",
+        "aaw01And02SuppliedOriginalReceiptsReturnAllThreeRoutesToTheRequestersSameOperation[jvm]"
+      ]
+    },
+    {
+      "suite": "ReturnStructuredPromiseFrozenEditorSlicesTest[jvm]",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "332c860aa560b899fa00dea31e88be589e365c8ffd5a6b89dd8f7ca53440c657",
+      "methods": [
+        "rspU01_allPresenceVectorsExposeValidationInsteadOfACompletedDraft[jvm]",
+        "rspD07_allFifteenPresenceVectorsBindRealPublicDraftValidation[jvm]",
+        "rspU01_clearingBothDefectFieldsAndThenChangeOfMindLeavesUnspecifiedValues[jvm]",
+        "rspU01_allEightValidEditorInputsProduceTheFrozenExplicitOrUnspecifiedDraft[jvm]",
+        "rspD16_originalCategoryStaysExactWithoutInference[jvm]",
+        "rspD15_literalNumbersAndJsonLookingTextDoNotFillDraftPeriods[jvm]",
+        "rspD08To10_representableInvalidRangesRefusePublicDraftWithoutPartialValues[jvm]",
+        "rspD01To06_allEightValidPublicDraftsRetainExactOriginalAndOptionalValues[jvm]",
+        "rspD18_clearedPublicDraftIsSeparateAndDefectPairCannotBePartlyCleared[jvm]",
+        "rspD17_mutatingCallerMapCannotRewriteProducedPublicDraft[jvm]",
+        "rspU01_allTwelveInvalidRangesIncludingOverflowCannotProduceEditorDraft[jvm]"
+      ]
+    },
+    {
+      "suite": "AccessibilityInputUiTest[jvm]",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "a7005d2a03893fb3705f2ba99b8f9fd99f0121aca1a88f63aa6e5e2feac8037b",
+      "methods": [
+        "runtimeRtlRoundTripRetainsQuoteBasketQueryAndExactAmount[jvm]",
+        "compactShortcutRestoresDisposedSearchAndEscapeKeepsDraftPolicy[jvm]",
+        "narrowEnlargedTextKeepsAddAndReviewReachableInBothLanguages[jvm]",
+        "scannerEnterRepeatsPreserveLeadingZerosFocusAndAnnouncedRejection[jvm]"
+      ]
+    },
+    {
+      "suite": "FoodBlockedUnpaidFrozenControllerSlicesTest[jvm]",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "0795f134eb93d700ec660f58cb16349365346bac6ee0025f32af981cbdddb37f",
+      "methods": [
+        "fbu11And22LateOldReplyCannotReviveANewerDeniedAttachment[jvm]",
+        "fbu10And11CurrentDenialRemovesOldPrivateBlockedPageAndUnstagedFormControls[jvm]",
+        "fbu21EnglishArabicEnglishKeepsTheSameBlockedCheckAmountsNotesAndQuantitiesWithoutReplay[jvm]",
+        "fbu21And22BackAndSessionRetirementClearPrivateObservationsAndRejectLateCallbacks[jvm]",
+        "fbu11RefreshPublishesOnlyTheFreshExactUnknownCutWithoutBusinessReplay[jvm]"
+      ]
+    },
+    {
+      "suite": "FoodBlockedUnpaidFrozenNoticeSlicesTest[jvm]",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "fab3e3f607b8a2132545e043c6e4ef9d7b127862e396560e3e5aad2d12776da2",
+      "methods": [
+        "fbu01And24ZeroUnsentNoticeIsNotKitchenCapabilityOrFinancialSettlement[jvm]",
+        "fbu01And02BlockedUnpaidNoticeExplainsPermittedSaveAddAndNoPhysicalEffectsInBothLanguages[jvm]",
+        "fbu11AbsentAndExplicitUnknownNoticeNeverClaimsAvailableOrConfirmedKitchenAbsence[jvm]",
+        "fbu06And24MixedBlockedNoticePreservesIssuedWorkAndExistingMoneyRecoveryMeanings[jvm]"
+      ]
+    },
+    {
+      "suite": "FoodEmptyCheckFrozenControllerSlicesTest[jvm]",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "820ee39a00399518ec0190578884019ad332ac8d758eee735fd829166b2513ab",
+      "methods": [
+        "efd06AttachmentReviewAndReadOnlyLookupKeepTheOriginalUnresolvedOperation[jvm]",
+        "efd03AbsentEmptyAndAsciiBlankReferencesCannotPassUiConfirmation[jvm]",
+        "efd04LateAllowedReadCannotReviveANewerDeniedAttachmentOrConfirmOldInput[jvm]",
+        "efd01OpenRefreshAndReopenHaveZeroBusinessSubmissions[jvm]",
+        "efd07ExistingSfcEmptyCheckKeepsItsOwnRevisionSevenAddSelector[jvm]",
+        "efd02ExplicitConfirmationRetainsExactLabelsAndFollowsTheOriginalCheckOnlyAfterAck[jvm]"
+      ]
+    },
+    {
+      "suite": "FoodMenuCurrentSourceRestorationTest[jvm]",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "3514d39af0e2b0e19d782c724aa0a1d5c7351c543ce811914f221bbc425a5485",
+      "methods": [
+        "sfc04RemovedCheeseOptionDoesNotAdoptPlainVariantOrEqualLabelOtherOption[jvm]",
+        "sfc04UnavailableOriginalVariantDoesNotAdoptEqualLabelLookalike[jvm]",
+        "sfc03FreshMenuRestoresSelectedIdsAndBothNotesThenStagesCurrentMetadata[jvm]"
+      ]
+    },
+    {
+      "suite": "FoodPricePreviewFrozenControllerSlicesTest[jvm]",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "2314296f487c1a430bad56b564078786b73a8d3e8ef855e75df1d7c2701cce50",
+      "methods": [
+        "fqp05DeniedPreviewClearsInaccessibleProjectionInputAndOldConfirmation[jvm]",
+        "fqp07RepeatedReadsKeepTheExactSelectionAndNeverStageOrDispatch[jvm]",
+        "fqp08ObservedNonActiveSessionCannotBecomeFreshAuthorityByReturningToActive[jvm]",
+        "fqp06DifferentOriginalOrderProductVariantOrOptionReplyCannotBindToExactInput[jvm]",
+        "fqp02LateOriginalReplyCannotReplaceTheFreshCompatiblePreviewOrOldConfirmation[jvm]",
+        "fqp08CommonBackDiscardRetiresAPendingPreviewAndItsLateReply[jvm]",
+        "fqp01UnchangedMenuRefreshClearsPreviewAndOldConfirmationWhileRetainingExactInput[jvm]",
+        "fqp01ExplicitOneToTwoClearsOldPreviewAndConfirmationBeforeTheExactTwoRead[jvm]",
+        "fqp01DirectTwoPreservesOneExactCandidateLineAndOriginalAmountsWithoutStaging[jvm]",
+        "fqp03OneHomogeneousLineDisplaysTheIndependentTierReplyAtQuantityTwo[jvm]",
+        "fqp02FreshCompatibleAttachmentRestoresOriginalInputAndOnlyTheCurrentPreview[jvm]",
+        "fqp07CanceledReadDoesNotPublishACompletePreviewOrAdoptABusinessOperation[jvm]",
+        "fqp05DeniedCurrentAttachmentCannotBeRestoredByTheOldAuthorizedReply[jvm]",
+        "fqp07UnavailableReadIsExplicitAndNeverReplacedWithAnEmptyOrZeroPreview[jvm]",
+        "fqp04DeclaredInclusiveAndExclusiveRepliesRetainExactNetTaxAndFinalPayable[jvm]"
+      ]
+    },
+    {
+      "suite": "FoodServingQuantityFrozenControllerSlicesTest[jvm]",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "189004c4ebcdb88a49430d94e0afd2331b9043e199f89c21b283e62892bcfc4d",
+      "methods": [
+        "fq01And02CompleteReadProjectionRetainsOneQuantityTwoLineAndBothExactNotes[jvm]",
+        "fq01ExplicitOneToTwoKeepsTheOriginalLineAndConfiguredServingQuantity[jvm]",
+        "fq02CompatibleFreshSourceKeepsTwoAndBothNotesAndStagesOnlyFreshPins[jvm]",
+        "fqSharedZeroCountCannotStageAHiddenPartialOrDefaultServing[jvm]",
+        "fq06PartialReadProjectionCannotClaimTheWholeCommercialLineQuantity[jvm]",
+        "fq01AttachmentRefreshRetainsTwoAndPreparationIdentitiesUntilFreshConfirmation[jvm]",
+        "fq03LateAllowedMenuCannotReviveQuantityTwoAfterANewerDeniedAttachment[jvm]",
+        "fq03UnavailableVariantOrCheeseCannotSubstituteEqualLabelsForQuantityTwo[jvm]",
+        "fq04StagedQuantityTwoSurvivesAttachmentReviewAndLookupWithoutRebuildingInput[jvm]",
+        "fq01EnglishAndArabicTwoStageOneOriginalLineAndExactLineNotesWithoutSubmission[jvm]",
+        "fq03ChangedOriginalOrderRevisionCannotRebindTheOldQuantityTwoEdit[jvm]"
+      ]
+    },
+    {
+      "suite": "FoodSourceContinuityControllerTest[jvm]",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "4004733814469e8876fc9d1690820dbd7d47b76d7d612c80e1efb004fab24ca5",
+      "methods": [
+        "sfc02FreshChainRestoresOriginalLaterPageRecipientOnlyAfterTerminal[jvm]",
+        "sfc04MissingRecipientOrSupplementalRefusalCannotRestoreOldProposal[jvm]"
+      ]
+    },
+    {
+      "suite": "FoodSourceContinuityLateReplyTest[jvm]",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "81bdb2382be0012ae2e0366abe356a8bf6bccacae2059f356bbf134cd1782dca",
+      "methods": [
+        "sfc06LateAuthorizedRecipientReplyCannotRestoreNewerDeniedAttachment[jvm]",
+        "sfc05OriginalDirectoryReplyCannotAdoptLookalikeOrder[jvm]"
+      ]
+    },
+    {
+      "suite": "FulfillmentHandoverRecoveryFrozenV2Test[jvm]",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "82a383968fc05c6afe6e2c83859941f94c83c0e787cc3bb44363e4610a26c2a4",
+      "methods": [
+        "fulHpr010_originalRejected_boundedConsumerAndCheckpoints[jvm]",
+        "fulHpr010_originalApplied_boundedConsumerAndCheckpoints[jvm]",
+        "fulHpr010_accessDeniedUnknown_boundedConsumerAndCheckpoints[jvm]"
+      ]
+    },
+    {
+      "suite": "NativeShellUiTest[jvm]",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "7fd0703a2d60223a4780aa88efae93641bb729fed135105a8209f3a80d228244",
+      "methods": [
+        "rapidSignInKeepsSingleFlightAndTheNewRootOwnsSuspendedRestore[jvm]",
+        "cachedCashierEntryObservesDraftAndGuardRevisionsBeforeReview[jvm]"
+      ]
+    },
+    {
+      "suite": "TrainingAndLocaleTest[jvm]",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "910f39bab0c791b4a4147e630937b341ffc02621a108702a08c4ce03b9ab9e99",
+      "methods": [
+        "arabicEnglishSearchPreservesLeadingZeroBarcodes[jvm]",
+        "isolatedTrainingInstancesDoNotShareBaskets[jvm]",
+        "arabicCardinalsFollowTheSelectedAppLanguageNotTheOsLocale[jvm]",
+        "decimalInputAcceptsArabicNumeralsAndRejectsAmbiguityOverflowAndNegatives[jvm]",
+        "largerTextUsesCompactLayoutRatherThanSqueezingTheSidebarAndCart[jvm]",
+        "exactDisplayAndDirectionDoNotUseFloatingPointOrSwapAmounts[jvm]",
+        "sampleBasketTotalsAreExactBoundedAndDoNotChangeSampleStock[jvm]"
+      ]
+    },
+    {
+      "suite": "UkkeraRuntimeTest[jvm]",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "2d4327fd6c4097117f3e2dd510513c0c874c2b25c8227a0a0d61d3758657738a",
+      "methods": [
+        "ignoredRapidSignInDuplicatesCannotReleaseTheFirstAttemptsBusyLatch[jvm]",
+        "firstSlowSignInReplyIsReleasedAndCannotRevealEmployeeAToB[jvm]",
+        "slowCentralReplyCannotBecomeLocalCashierAuthority[jvm]",
+        "closedTrainingCallbacksCannotClearTheNextWorkspaceDraftProtection[jvm]",
+        "defaultsNeverAuthenticateAndTrainingNeverCallsEitherGateway[jvm]",
+        "delayedWorkspaceRestoreCannotInstallRoutesIntoReplacementTraining[jvm]",
+        "gatewayCleanupFailureStillHidesAllPrivateUi[jvm]",
+        "runtimeLanguageSwitchKeepsTheSameSessionEntryAndExactBasket[jvm]",
+        "entryViewModelsAndSessionScopesClearWithoutAProcessGlobalKoinContainer[jvm]",
+        "workspaceOwnedRestoreSurvivesDisposalOfTheSuccessfulSignInCaller[jvm]",
+        "credentialBufferIsClearedEvenWhenTheEntryLaunchNeverRuns[jvm]"
+      ]
+    },
+    {
+      "suite": "CatalogProductVersionFrozenEditorTest[jvm]",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "09be727c068e9e02e045b7078e07fd95f17ceae7673d5f457a2a3c457695c0c4",
+      "methods": [
+        "cpr007_publicProductNameBoundariesAccept160AndRefuse161OrBothEmpty[jvm]",
+        "cpr007_editorPreservesIndependentEnglishOnlyAndArabicOnlyNames[jvm]",
+        "cpr003_explicitReuseInputKeepsProductIdentityWithoutInventingVersion[jvm]",
+        "cpr010_undeclaredOrMissingEditorSelectionRefusesAndCorrectionIsExact[jvm]",
+        "cpr011_exactDecimalAndBusinessLikeNoteAreDescriptiveEditorInput[jvm]",
+        "cpr012_realProductSnapshotOwnsNestedListsAgainstLaterMutations[jvm]",
+        "cpr009_eachExplicitCombinationProducesOneExactEditorDraft[jvm]",
+        "cpr012_realEditorConversionPinsBodyAndBlueMediumWhileLaterDraftChanges[jvm]",
+        "cpr010_publicDraftCannotAttachMissingForeignOrConflictingAxisSelection[jvm]"
+      ]
+    },
+    {
+      "suite": "CatalogReleaseFrozenRenderedSlicesTest[jvm]",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "4aeeea8d700e948c368c574b24890c75afa210dac2d7490a40a11661a331b776",
+      "methods": [
+        "csr007UnavailablePrepareAndReferencesOnlyRefreshRetryTheSameFrozenDraft[jvm]",
+        "csr002CardOffersLiteralNamesAndAppendsTheExactOrderWithoutCommaExpansion[jvm]",
+        "csr008CancelledPreparationAndCardReopenKeepOriginalDraftWithoutManufacturingCompletion[jvm]",
+        "csr002CardDisplaysEverySelectedPublicationDigestSkuAndProductCoordinateInDeclaredOrder[jvm]"
+      ]
+    },
+    {
+      "suite": "CatalogReleaseFrozenUiContentSlicesTest[jvm]",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "73aa57546ff69bd8670a132287cd6d451b1faf4aac679074196b8b51400545f6",
+      "methods": [
+        "csr008RetiringOnlyTheUiAttachmentPreservesItsExactRetainedDraft[jvm]",
+        "csr003DuplicateSkuAndPublicationIdentitiesCannotBecomeDistinctMembers[jvm]",
+        "csr002ZeroOneSixtyFourAndSixtyFiveExerciseActualDraftBoundsAndOrder[jvm]",
+        "csr001ReleaseSkuProductAndContentOnlyCursorAreNotInterchangeable[jvm]",
+        "csr004SharedProductRevisionIsIndependentAndConflictingRevisionsRefuse[jvm]",
+        "csr007FrozenEditorAndPreviewRetainExactOriginalAcrossNewerChoices[jvm]",
+        "csr006DraftCannotInferMissingPredecessorSkipVersionChangeCatalogOrWrapSuccessor[jvm]",
+        "csr020And022OwnedDraftAndPreviewCannotBeRelabeledThroughMutableInputsOrReads[jvm]"
+      ]
+    },
+    {
+      "suite": "CatalogUnitAuthoringPublicInputSlicesTest[jvm]",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "d2e5719c4829b045051e1d0a6a8a37840d9ab17ffb5833722bba6d37ca0cd48f",
+      "methods": [
+        "cuae009_allValidRatioTextBoundariesProduceTheFrozenReducedRate[jvm]",
+        "cuae005_frozenBaseAndSkuPrecisionRelationshipsAreNotClamped[jvm]",
+        "cuae010_allFrozenInvalidRatioTextsRejectWithoutSubstitutionAndCorrectionIsExact[jvm]",
+        "cuae008_sourcePrecisionIsIndependentOfBaseAndSkuPrecision[jvm]",
+        "cuae004_unknownDimensionCannotConstructTheSharedEditorEnum_constructorSliceOnly[jvm]",
+        "cuae004_representableMissingAndNoncanonicalBaseFieldsRejectAndCorrectionRestoresExactInput[jvm]",
+        "cuae012_frozenInvalidEndpointsDefinitionsAndBareEvidenceRefusePublicDraftConstruction[jvm]",
+        "cuae011_whollyAbsentPackIsAnExactBaseOnlyDraft[jvm]",
+        "cuae007_exactPackEntryPreservesIndependentDefinitionsAndBasePerSourceRate[jvm]",
+        "cuae011_representableEnabledPackOmissionsRejectRatherThanDisappear[jvm]",
+        "cuae003_allLiteralCodesStayExactInTheSelectedCountEditor[jvm]",
+        "cuae001_omittedAndEmptyDraftExtensionsRemainAbsent_supportingFieldsOnly[jvm]",
+        "cuae002_allFrozenDimensionsAtBothPrecisionEndpoints_surviveDraftAndEditor[jvm]"
+      ]
+    },
+    {
+      "suite": "CatalogUnitAuthoringRenderedSlicesTest[jvm]",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "3aca4f0c27f9f44d400dd2a5ccd57bda0c366fb55675e868a7c025fc18c4f8dc",
+      "methods": [
+        "cuae030_editorAssembledExactLookingUnitsDoNotExposeCompletedOriginalStaging[jvm]",
+        "cuae016_reopenedControlledEditorUsesObservedRetainedPackValuesNotChangedCurrentInputs[jvm]",
+        "cuae030_pendingPreparationDoesNotExposeCompletedOriginalStaging[jvm]",
+        "cuae013_englishFullPackPreviewKeepsEveryIdentityAndBasePrice[jvm]",
+        "cuae004_uppercaseBaseIdCannotRetainOrFreezeAndCorrectionRestoresTheExactDraft[jvm]",
+        "cuae007_arabicPackEntryRequestsExactContentWithoutImplicitCompletion[jvm]",
+        "cuae011_uppercaseConversionIdCannotDiscardThePackOrRetainAnInvalidOriginal[jvm]",
+        "cuae013_arabicFullPackPreviewKeepsEveryIdentityAndBasePrice[jvm]",
+        "cuae017_explicitControlledStageRoutesOnlyTheObservedOriginalCoordinate[jvm]",
+        "cuae007_englishPackEntryRequestsExactContentWithoutImplicitCompletion[jvm]",
+        "cuae010_allFrozenInvalidRatioInputsDisableRenderedPreparationWithoutACompletedSubstitute[jvm]",
+        "cuae017_observedCompletedProjectionDoesNotImplicitlyStageOrSubmit[jvm]"
+      ]
+    },
+    {
+      "suite": "CounterReceiptControllerSupportTest[jvm]",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "54302b55eb50119f4c745999e7f29c2a8b1afc6f007f8714207d25b80c1cfd49",
+      "methods": [
+        "crrpc029LateLookupAfterRetirementCannotReplaceOriginalRecoveryState[jvm]",
+        "crrpc011PageTwoEditorKeepsSixteenOriginalPinsAndNoQuantityOrTimeDefault[jvm]",
+        "crrpc003And010RecordEntryAndExplicitDocumentaryEntryKeepExactSelectors[jvm]",
+        "crrpc002And023IncompatibleRetainedFormInputFrozenActionAndOriginalActionRemainInert[jvm]",
+        "crrpc019And022MismatchedOriginalLookupCannotAckOrSubstituteLatestIdentity[jvm]",
+        "crrpc002ReceiptControllerDoesNotActivateUnrelatedWorkOrPhysicalCollection[jvm]",
+        "crrpc003DeniedRecordNeverRetriesAsDocumentaryLookup[jvm]",
+        "crrpc014And022UncertainStageCanOnlyRetryTheSameFrozenBodyAndNeverAutoSubmit[jvm]",
+        "crrpc028PreAdmittedOriginalResultNeedsExplicitAckBeforeExactEventRead[jvm]",
+        "crrpc012And014ExplicitBatchStageIsOneFrozenIntentAndSubmitIsSeparate[jvm]",
+        "crrpc023EndedOwnerSessionCannotDispatchOriginalThroughCapturedCallbacks[jvm]"
+      ]
+    },
+    {
+      "suite": "CounterReceiptProfileSupportTest[jvm]",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "8f650997513856ab45dc744d767e36e88b2ad38e3457d26c67c5e2fb386b21ee",
+      "methods": [
+        "crrpc029ReceiptProfileReconciliationRemovesIncompatibleHistoryWithoutResurrection[jvm]",
+        "crrpc001TransportDefaultsDoNotSelectReceiptWorkspaceOrIndependentCustody[jvm]",
+        "crrpc002ReceiptPresentationRejectsUnrelatedAreasAndRoutes[jvm]"
+      ]
+    },
+    {
+      "suite": "CredentialEntryFrozenRenderedSlicesTest[jvm]",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "9ded84aab1e93178615954b43bdf1722156d5e6d481d95ba44a9f77e454abfed",
+      "methods": [
+        "cenV1007C1EnglishUnsupportedNameDraftRemainsInvalidAndClearable[jvm]",
+        "cenV1007SignInRetainsWhitespaceAndDecomposedEdits[jvm]",
+        "cenV1008SignInImeRejectsEveryFrozenInvalidRowAndCorrectionDispatchesOnce[jvm]",
+        "cenV1007SignInRetainsAsciiAndUtf16OversizedEditsAndCorrections[jvm]",
+        "cenV1008SignInButtonRejectsEveryFrozenInvalidRowAndCorrectionDispatchesOnce[jvm]",
+        "cenV1007EnrollmentRetainsAsciiAndUtf16OversizedEditsAndCorrections[jvm]",
+        "cenV1009SignInAccountChangesClearDeviceMoveAndCorrectionOrChangingBackCannotRestoreIt[jvm]",
+        "cenV1009EnrollmentChangesClearConsentAndCorrectionOrChangingBackCannotRestoreIt[jvm]",
+        "cenV1007C1ArabicUnsupportedNameDraftRemainsInvalidAndClearable[jvm]",
+        "cenV1008EnrollmentButtonRejectsEveryFrozenInvalidRowAndCorrectionDispatchesOnce[jvm]",
+        "cenV1008EnrollmentImeRejectsEveryFrozenInvalidRowAndCorrectionDispatchesOnce[jvm]",
+        "cenV1008EligibleWhitespaceAndDecomposedEditsReachRefusingGatewayExactly[jvm]",
+        "cenV1007EnrollmentRetainsWhitespaceAndDecomposedEdits[jvm]"
+      ]
+    },
+    {
+      "suite": "CredentialEntryFrozenRuntimeSlicesTest[jvm]",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "09d4e63a4c86601d82360aa3610b78f1c1fb206d12a432c82b11a048575bbd07",
+      "methods": [
+        "cenV1004UnsupportedNameEnrollmentOversizeCorrectionRestoresForwardingSlice[jvm]",
+        "cenV1005SupportedNameEnrollmentForwardsExactFrozenValuesToRefusingGatewaySlice[jvm]",
+        "cenV1C1RefreshedIdentifierOnlyStatusEnforcesEmptyNameAtRuntimeSlice[jvm]",
+        "cenV1006F02UnsupportedNameEnrollmentCancellationClearsSubmittedBufferSlice[jvm]",
+        "cenV1004SupportedNameEnrollmentRejectsFrozenInvalidRowsSlice[jvm]",
+        "cenV1006F02SupportedNameEnrollmentCancellationClearsSubmittedBufferSlice[jvm]",
+        "cenV1004LocalSignInOversizeCorrectionRestoresForwardingSlice[jvm]",
+        "cenV1006F01UnsupportedNameEnrollmentSafeGatewayFailureClearsSubmittedBufferSlice[jvm]",
+        "cenV1004UnsupportedNameEnrollmentRejectsFrozenInvalidRowsSlice[jvm]",
+        "cenV1005LocalSignInForwardsExactFrozenValuesToRefusingGatewaySlice[jvm]",
+        "cenV1006F01LocalSignInSafeGatewayFailureClearsSubmittedBufferSlice[jvm]",
+        "cenV1004LocalSignInRejectsFrozenInvalidRowsSlice[jvm]",
+        "cenV1005UnsupportedNameEnrollmentForwardsExactFrozenValuesToRefusingGatewaySlice[jvm]",
+        "cenV1006F01SupportedNameEnrollmentSafeGatewayFailureClearsSubmittedBufferSlice[jvm]",
+        "cenV1006F02LocalSignInCancellationClearsSubmittedBufferSlice[jvm]",
+        "cenV1004SupportedNameEnrollmentOversizeCorrectionRestoresForwardingSlice[jvm]"
+      ]
+    },
+    {
+      "suite": "CredentialEntryFrozenSupportTest[jvm]",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "0d95d5e175bc8577c78585696acbb8f23bac508cb19fa3f7114904ceb61cb513",
+      "methods": [
+        "cenV1003EnrollmentUtf16BoundariesWithSupportedName[jvm]",
+        "cenV1002EnrollmentNameCapabilityAndBoundaries[jvm]",
+        "cenV1003EnrollmentUtf16BoundariesWithUnsupportedName[jvm]",
+        "cenV1003SignInUtf16Boundaries[jvm]",
+        "cenV1001SignInAccountPasswordBoundaries[jvm]",
+        "cenV1001EnrollmentAccountPasswordBoundariesWithUnsupportedName[jvm]",
+        "cenV1001EnrollmentAccountPasswordBoundariesWithSupportedName[jvm]"
+      ]
+    },
+    {
+      "suite": "DocumentaryClientV2FrozenControllerSlicesTest[jvm]",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "3f90975322b1546c2b50023f2621e9d9d2cb37e3b701807fd988d81ee0301d09",
+      "methods": [
+        "di2_021_024_privateSaveUncertaintyKeepsTheExactInputForAnExplicitRetry[jvm]",
+        "di2_021_n04_lateImportCallbackCannotExposeOrAdoptAOriginalInXScope[jvm]",
+        "di2_021_n02_cancelledDeniedOrRevokedSourceDoesNotBecomeAUriOnlySave[jvm]",
+        "di2_027_invalidEnteredControlTextIsNotNormalizedIntoASave[jvm]",
+        "di2_013_reviewedLowerParentCasIsSavedSeparatelyAndNeverEditsTheOriginalRefusal[jvm]",
+        "di2_021_024_n04_lateTransferOutcomeCannotRelabelAOperationOrPopulateXPresentation[jvm]",
+        "di2_013_021_unknownTransferDoesNotAuthorizeACompletionReplacement[jvm]",
+        "di2_021_024_n04_unknownSaveBlocksBackAndItsLateReplyCannotEnterXScope[jvm]",
+        "di2_014_021_n04_preSubmitChildBackCanBeCancelledOrConfirmedWithoutSubmission[jvm]",
+        "di2_021_n04_nonActiveSharedLifecycleClearsThePrivateDraftAndChosenOriginal[jvm]",
+        "di2_015_correctionHostSendsTheExactNewIdentitySourceAndReasonWithoutReplacingA[jvm]",
+        "di2_021_n04_attachmentReplacementDoesNotCarryPrivateInputIntoItsContinuation[jvm]"
+      ]
+    },
+    {
+      "suite": "DocumentaryClientV2FrozenDraftSlicesTest[jvm]",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "fe892cf7224a573e5ff292b096bc7cc87226f2ebef77b70279c6063b5370d12b",
+      "methods": [
+        "di2_002_allFrozenPurposesAndDeclaredMediaRemainExactInputs[jvm]",
+        "di2_010_mutuallyPresentParentAndCorrectionCannotCreateAPublicCapture[jvm]",
+        "di2_016_referenceSpellingSpacesAndSuppliedOrAbsentDateAreNotNormalized[jvm]",
+        "di2_001_exactOriginalMetadataPassesThroughTheSharedDraft[jvm]",
+        "di2_013_missingChildRevisionIsNotSilentlyDefaulted[jvm]",
+        "di2_027_exactAsciiTextCeilingsAreRetainedAndOneCharacterExcessIsRejected[jvm]",
+        "di2_011_childAndDi2_015CorrectionKeepTheirDistinctFrozenLinks[jvm]",
+        "di2_027_frozenControlTextIsRejectedRatherThanCleanedOrTruncated[jvm]",
+        "di2_004_primaryAndChildLengthCeilingsRejectOnlyTheFrozenOverBoundInputs[jvm]"
+      ]
+    },
+    {
+      "suite": "FoodCheckUiInertInputSupportingTest[jvm]",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "d300ea7056879db1127890932912809c46da96f8d2f5afa6298fb6092f5a6369",
+      "methods": [
+        "fcrp004DeniedUnavailableOrBroaderEditorRepliesNeverSupplyAFormOrFallback[jvm]",
+        "fcrp013MixedPendingShapesRemainUnavailableNotSuccessfulEmptyOrRewritten[jvm]",
+        "fcrp004ExcludedWorkflowSelectorEditorAndPhysicalControlsMakeNoPortCalls[jvm]",
+        "fcrp013LegacyOrUnboundRetainedInputsStayInertWithTheSameRecoveryIdentity[jvm]"
+      ]
+    },
+    {
+      "suite": "FoodCheckUiMembershipSupportingTest[jvm]",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "5d514c7307cb5c66904ce9bfd056fa9866054444e0db7891998a2fe7b143062c",
+      "methods": [
+        "fcrp002And004OwnCheckAndUnboundMenuSelectorsDoNotAdmitBroaderReads[jvm]",
+        "fcrp001And004PresentationModeAndAreaShapeAreExplicitNotAuthority[jvm]",
+        "fcrp004ClosedRoutesExcludeStationHandoffFinanceAndOtherEditors[jvm]",
+        "fcrp013PendingActionAndPhaseShapesCannotSupplyOriginalFormQualification[jvm]",
+        "fcrp003And004OnlyDraft2AndQuotedAdd3ActionVersionsBelongToTheSubset[jvm]",
+        "fcrp003And013ExactDraftIntentLegacyFormAndUnboundAddStayDistinct[jvm]"
+      ]
+    },
+    {
+      "suite": "FoodCurrentPayableFrozenUiSlicesTest[jvm]",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "32d35c446b2f2784c1ac3503a40019e17af147a8ed2ed029c9c179b48e94ff24",
+      "methods": [
+        "fcpv2007_bothLanguagesIdentifyCurrentAndHistoricalMeanings[jvm]",
+        "fcpv2007_nullIsUnavailableAndKnownZeroStaysKnown[jvm]",
+        "fcpv2007_knownCurrentAmountsRemainSeparateFromHistoricalOriginalMoney[jvm]",
+        "fcpv2009_changingTheVisiblePortionDoesNotReplaceTheSuppliedCompleteAmount[jvm]"
+      ]
+    },
+    {
+      "suite": "FoodCurrentPayableV3UiSupportingTest[jvm]",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "cecbd304f391ba2a449e3dfe8750103e1ee893deb822a54b88892bca33857c13",
+      "methods": [
+        "fcp3010_postingResolutionKeepsExactCurrentAndHistoricalAmountsAcrossPagesAndLanguages[jvm]",
+        "fcp3010_wrongOrderOrRevisionObservationCannotAccompanyKnownMoney[jvm]",
+        "fcp3010_mixedPagesPreserveTheSuppliedWholeAmountAndHistoricalQuote[jvm]",
+        "fcp3010_bothLanguagesKeepExactCurrentHistoricalAndZeroMeanings[jvm]",
+        "fcp3008_legacyDefaultRejectsPreparedKnownMoneyButKeepsPreSendAndNull[jvm]",
+        "fcp3010_nullRemainsUnknownWithoutReplacingTheHistoricalQuote[jvm]",
+        "fcp3010_servedKnownMoneyNeedsOrdinaryReadyDineInPresentation[jvm]",
+        "fcp3005_unavailableFinancialAndRemedyStatesCannotDisplayKnownUnpaidMoney[jvm]"
+      ]
+    },
+    {
+      "suite": "FoodDeliveryDraftsFrozenControllerSlicesTest[jvm]",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "d9c5fcbe8b551fd30783fc860d0e9df75722728a94930b655d25d57304a5e27e",
+      "methods": [
+        "fdpD19ChannelChangesRetireStaleDetailsBeforeTheNewFormStages[jvm]",
+        "fdpD01D02D03D19ValidDeliveryInputsStageExactTextAndRequestedActivity[jvm]",
+        "fdpD04D19ValidDeliveryWithoutExtraReferenceInputStillStagesOnce[jvm]",
+        "fdpD20ExactCurrentPrivateCheckRetiresOnFailedDeniedOrEndedReadWithoutFallback[jvm]",
+        "fdpD03InvalidFrozenScalarInputsAndAsciiControlsStageZeroOperations[jvm]",
+        "fdpD19D20D22PendingOriginalAndPrivateReviewKeepSavedDetailsAcrossAttachmentChange[jvm]",
+        "fdpD20AnOldAllowedCallbackCannotRestoreDetailsAfterDeniedAttachment[jvm]",
+        "fdpD19NonDeliveryStagingOmitsDetailsAndPresentInapplicableInputRefuses[jvm]"
+      ]
+    },
+    {
+      "suite": "FoodDeliveryDraftsFrozenFormSlicesTest[jvm]",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "3fd61e50875dc1e691a64999e5d8ab3b9bfb38e764e14f389bbcc032eb25933d",
+      "methods": [
+        "fdpD03MissingEmptyAndSpaceOnlyScalarValuesRefuseValidation[jvm]",
+        "fdpD03ExactLoneSurrogateAttemptsRefuseEveryField[jvm]",
+        "fdpD20ExactCurrentCheckCoordinatesHaveNoMissingOrMismatchedTypedDefault[jvm]",
+        "fdpD20GenericPendingCardsExcludeIntakeAndPreserveExplicitOriginalReview[jvm]",
+        "fdpD19NonDeliveryFieldsOmitAbsentMetadataAndRefuseInapplicableText[jvm]",
+        "fdpD03ExactUtf16BoundariesAndLiteralUnicodeKeepFrozenOutcomes[jvm]",
+        "fdpD03AllThirtyThreeAsciiControlsRefuseAllThreeFields[jvm]",
+        "fdpD19ExplicitChannelCleanupRetiresExactlyTheThreeNewFormValues[jvm]",
+        "fdpD19DeliveryEffectiveFieldsAreRequiredWithNoMandatoryExtraReference[jvm]"
+      ]
+    },
+    {
+      "suite": "FoodFinancialRpcUiSupportingTest[jvm]",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "9dc38653d140356a23216de0e106122580f59764c94955546d8135795b3d4845",
+      "methods": [
+        "ffrc013UnavailableOrIncompatiblePendingIsNeverAUsableEmptyRecoveryList[jvm]",
+        "ffrc001And016RoutesQueriesAndActionsRemainAClosedPresentationSubset[jvm]",
+        "ffrc001StoredFinancialContinuationCannotUpgradeFoodChecksMode[jvm]",
+        "ffrc024WrongIdentityActorOriginalAndMalformedTypedResultsCannotCompleteOrAcknowledge[jvm]",
+        "ffrc023ConfirmationStageAndSubmitAreSeparateInBothLanguagesWithDuplicateAndBackSafety[jvm]",
+        "ffrc024AcceptedTypedResultStillNeedsExplicitAcknowledgementAndItsSuccessfulReply[jvm]",
+        "ffrc013And026RetiredTerminalKnowledgeCannotRediscloseCachedDetailsOrAcknowledgeUnavailableSource[jvm]",
+        "ffrc025LostSubmitRecreationAndBoundedLookupUseOnlyTheExactOriginal[jvm]",
+        "ffrc001ExplicitModeAndSetupRequestNeverImplicitlySelectFinancialAuthority[jvm]",
+        "ffrc023UncertainStageKeepsItsOriginalIdentityWithoutSubmissionOrReplacement[jvm]",
+        "ffrc012And023ApplyReviewFieldsAreReadOnlyAndEachSourceTupleMismatchIsRefused[jvm]"
+      ]
+    },
+    {
+      "suite": "FoodFloorDirectoryFrozenControllerSlicesTest[jvm]",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "a1efc6b25448951284ca2c81cbb202810eeb57bd597fd562986507c7a86d1a7e",
+      "methods": [
+        "ffd028029SavedLookingResultForBKeepsAsOriginalIdInputAndRecovery[jvm]",
+        "ffd001028ExplicitNewEditorOpeningsAllocateOneTargetAndRapidReentryRetainsIt[jvm]",
+        "ffd008016028ExistingTableReentryCapturesExactTargetRevisionFixedFloorAndUncheckedFalse[jvm]",
+        "ffd025029RefreshReturnsToFirstPageKeepsFloorAndDetachesEarlierCut[jvm]",
+        "ffd019FailedReadAndLateRetiredSessionReplyCannotRestorePrivatePage[jvm]"
+      ]
+    },
+    {
+      "suite": "KitchenBoardFrozenControllerTest[jvm]",
+      "tests": 33,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "e8dbbee4af5e8a2c766b1c55e64f6845d606a36e3d9f1d85775755ec69202c92",
+      "methods": [
+        "kba002ReadyRetainsItsPagedOriginAndOpensOnlyTheExactReadyReview[jvm]",
+        "kba004TaskStateSubstitutionRefusesTheSelectedStartReview[jvm]",
+        "kba005MissingTaskIsRejectedByTheTypedPageConstructorOnly[jvm]",
+        "kba004StationSubstitutionRefusesTheSelectedStartReview[jvm]",
+        "kba005DeniedFreshTaskCannotExposeTheOlderTaskOrAReview[jvm]",
+        "kba004PreparationRevision18DoesNotRebaseTheSelectedRevision17Review[jvm]",
+        "kba005ExpiredSessionClearsTheTaskAndReviewInsteadOfUsingTheOlderTask[jvm]",
+        "kba009StartReviewAndConfirmationDoNotAllocateOrSubmitAnOriginal[jvm]",
+        "kba004OrderRevision42DoesNotRebaseTheSelectedRevision41Review[jvm]",
+        "kba004OrderSubstitutionRefusesTheSelectedStartReview[jvm]",
+        "kba004ReadyOrderRevision43DoesNotRebaseTheSelectedRevision42Review[jvm]",
+        "kba007ReplacementAttachmentReentersFreshlyAndDiscardsTheOldTaskReply[jvm]",
+        "kba007LateActorATaskCannotAttachToActorBAfterAccountSwitch[jvm]",
+        "kba007ChangedAuthorityContextCannotAdoptTheHeldOldAllowedTask[jvm]",
+        "kba009ReadyReviewAndConfirmationDoNotAllocateOrSubmitAnOriginal[jvm]",
+        "kba003RemainingQueuedPreparingHasNoShortcutAndKeepsTheDetailStartPath[jvm]",
+        "kba008CancelReviewReadsTheExactPagedSelectorAndReplacesItsFormerRows[jvm]",
+        "kba007LateStationATaskCannotOverwriteTheCompletedStationBSelection[jvm]",
+        "kba004PreparationStateSubstitutionRefusesTheSelectedStartReview[jvm]",
+        "kba005UnavailableFreshTaskCannotFallBackToTheOlderTask[jvm]",
+        "kba004PortionSubstitutionRefusesTheSelectedStartReview[jvm]",
+        "kba006DuplicateStartActivationKeepsOneUnconfirmedReviewAndStagesNothing[jvm]",
+        "kba003ReadyReadyHasNoShortcutAndRetainsExplicitOpenTask[jvm]",
+        "kba007CancelledReadAfterBackRemovalCannotProduceAReviewOrSuccess[jvm]",
+        "kba007BackRemovalDiscardsTheLateSuccessfulTaskWithoutNavigation[jvm]",
+        "kba006ValidTaskCoordinatesDoNotAuthorizeTheWrongRequestedShortcut[jvm]",
+        "kba005StationTasksReplyCannotSubstituteForTheFreshTaskOrUseTheOlderTask[jvm]",
+        "kba003StartedPreparingOffersReadyAndRetainsExplicitOpenTask[jvm]",
+        "kba008CancelReviewReadsTheExactFirstPageAndReplacesItsFormerRows[jvm]",
+        "kba008FailedPagedReturnCannotReuseTheOldBoardAsCurrentEvidence[jvm]",
+        "kba004TaskSubstitutionRefusesTheSelectedStartReview[jvm]",
+        "kba003QueuedQueuedOffersStartAndRetainsExplicitOpenTask[jvm]",
+        "kba001StartRequiresAnExactFreshTaskAndOpensOnlyItsUnconfirmedReview[jvm]"
+      ]
+    },
+    {
+      "suite": "KitchenBoardFrozenOriginalRecoveryTest[jvm]",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "478a9d2c2fc7e76cb2915a543d3b2a262a22d89c76e3d3538e4b6be64bc94588",
+      "methods": [
+        "kba010StagedFrozenStartRetainsItsOriginalAcrossNavigationAndAccountIsolation[jvm]",
+        "kba010UnknownFrozenReadyRetainsItsOriginalAndResolvesByExplicitOriginalLookup[jvm]"
+      ]
+    },
+    {
+      "suite": "KitchenBoardSupportingControllerTest[jvm]",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "45e59cbebd1ddf235def854d3f6a67d790b7c43c048a46b3bbfdd9f66f904433",
+      "methods": [
+        "supportingWrongReviewCoordinatesCannotRebaseAnOtherwiseMatchingFreshTask[jvm]",
+        "supportingPreAcknowledgementReturnReadsTheSamePagedBoardAndKeepsTheRecordedOriginal[jvm]",
+        "supportingCancelledWasteAfterStartHasNoShortcutAndRetainsTheFreshDetailRead[jvm]",
+        "supportingSelectedTaskWithTheWrongActionFormCannotOpenAReview[jvm]",
+        "supportingReadyStagesOnceAndExplicitSubmitAndAcknowledgementUseThatGeneratedOriginal[jvm]",
+        "supportingStartStagesOnceAndExplicitSubmitAndAcknowledgementUseThatGeneratedOriginal[jvm]",
+        "supportingAnExactTaskFormWithoutExplicitConfirmationIsRefused[jvm]"
+      ]
+    },
+    {
+      "suite": "Pay10PaymentCorrectionRenderedTest[jvm]",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "93cdfae9f39ac152f792600fe8b4c428534cc8ec3c328c790f116bf1e5088374",
+      "methods": [
+        "pcui04And08LookupDisplaysOriginalCloseAndSeparateZeroCashHistoricalCorrection[jvm]",
+        "pcui01And03EnglishAndArabicEmptyEntryShowExactLookupWithoutCheckoutFallback[jvm]"
+      ]
+    },
+    {
+      "suite": "Pay10PaymentCorrectionUiControllerTest[jvm]",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "13adee798004ddc32ce5cb19391dca9f3a896dcf0c6e031324a8f681517928a6",
+      "methods": [
+        "pcui09And10StageFreezesFullOriginalInputBeforeSeparateSubmit[jvm]",
+        "pcui11And12UncertainStageRetriesTheSameBodyAndNeverAcceptsAmount10001[jvm]",
+        "pcui17UnrelatedContinuationsStayInertAndRetainTheirOriginalActionBody[jvm]",
+        "pcui14And15MutationDenialRetainsOriginalIdentityForSeparateCurrentRecovery[jvm]",
+        "pcui04And06ExactLookupThenPaymentSelectionClearsSearchBeforeHistoryRead[jvm]",
+        "pcui12And16CredentialExitAndEmployeeSwitchCannotAdoptStoredOriginalIntent[jvm]",
+        "pcui17MixedUnrelatedPendingRowsAreNotExposedAdoptedOrDiscarded[jvm]",
+        "pcui11RestoredFrozenOriginalIsLookupOnlyUntilItsCurrentResultIsRead[jvm]",
+        "pcui05And06CanonicalSourceAndHistoryReferencesReadTheirExactOriginal[jvm]",
+        "pcui13CurrentHistoryDenialClearsTheOldPageDespiteRetainedDisplayHints[jvm]",
+        "pcui02UnrelatedGatewayRecordsAndEditableOriginalFieldsAreNotAdopted[jvm]",
+        "pcui07InvalidSearchAndMixedStoredSelectionCannotReachAnyReadOrMutation[jvm]",
+        "pcui03EmptyEntryPromptsExactLookupAndCannotStartOtherCommerce[jvm]"
+      ]
+    },
+    {
+      "suite": "Pay10PaymentCorrectionUiProfileTest[jvm]",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "c49597fde5d3bd1a728ccc479bd08ee5df3b94bdb90577db4ac309e385d87060",
+      "methods": [
+        "pcui01CorrectionProfileExposesOnlyCorrectionWorkspacesAndSessionStatus[jvm]",
+        "pcui18RestorationCannotAdoptHistoricalFoodOrOrderNavigation[jvm]",
+        "pcui09OnlyOriginalBoundFullAmountCorrectionFormsAreUsable[jvm]",
+        "pcui08OriginalPaymentCloseAndHistoricalCorrectionRemainDistinctReadOnlyRecords[jvm]",
+        "pcui18NavigatorRejectsUnrelatedPushesWithoutDiscardConsent[jvm]",
+        "pcui04To07OnlyCanonicalLookupSourceAndHistoryQueriesAreAccepted[jvm]"
+      ]
+    },
+    {
+      "suite": "ReturnRightsAuthoringControllerTest[jvm]",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "c96285b3fbb2590368321f71d36132e02c8ce704732f31ce0655c6afa41e4c7c",
+      "methods": [
+        "raa15OldDeniedCallbackCannotClearReplacementInputButFreshAcceptedDenialStillMustClearIt[jvm]",
+        "raa11Raa15AcceptedCurrentDenialSynchronouslyClearsEntryHeldDocumentaryInputWithoutEndingTheSession[jvm]",
+        "raa15ReturnRightsAndOtherConfigurationCardsCannotClearEachOthersDirtyOrCriticalGuards[jvm]",
+        "raa15LocalLockClearsEntryInputAndOriginalCoordinatesEvenWhileItsAuthoringGuardIsCritical[jvm]"
+      ]
+    },
+    {
+      "suite": "ReturnRightsAuthoringDraftTest[jvm]",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "940767910ba3143fc5c9b96eafe84523f3fa5c7f88eb897bc65aefc19d9c4e5d",
+      "methods": [
+        "raa01D0DraftDetachesCallerAndAccessorCollectionsAndRedactsDiagnosticContent[jvm]",
+        "raa17UnavailableProductionBindingProvidesNoProposalReviewOutputOrStagedRequest[jvm]",
+        "raa02FrozenMissingOrNoncanonicalPublicationAndEmptyRulesRefuseBeforeProposalConstruction[jvm]",
+        "raa01EditorConversionPreservesEveryD0LiteralRulePeriodAndExceptionWithoutCurrentPolicyProjection[jvm]"
+      ]
+    },
+    {
+      "suite": "ReturnRightsAuthoringLifetimeTest[jvm]",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "aaf361cfdcc66c3e8f58a04583532bba892a5d0be9eca1041f9dfeea9cd40dd4",
+      "methods": [
+        "raa15RetiredObserversAndOldDisposersCannotOwnTheReplacementEntry[jvm]",
+        "raa15AttachmentRetirementInvalidatesBeforeObserverCleanupWithoutRetaggingUnsignedOriginalCoordinates[jvm]",
+        "raa15DeniedClearPurgesAllEntryHeldInputAndCoordinatesEvenIfItsObserverFails[jvm]"
+      ]
+    },
+    {
+      "suite": "RouteRestorationRuntimeFrozenSlicesTest[jvm]",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "b27e3927184e6c0af14d9c87c1c63bb240bee96fa2f099a39f282c4ce97f0936",
+      "methods": [
+        "lrr002P_pendingOrderCompletionCannotRestoreWithdrawnHistoryAfterRegrant[jvm]",
+        "lrr001B_orderCheckpointCannotSelectItsEmployeeAfterQuarantine[jvm]"
+      ]
+    },
+    {
+      "suite": "PermissionDeniedIndependentCleanupFrozenSlicesTest[jvm]",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "869d597edbeb77805ac53ceb1e59392fd278d7f57d500b846cc5218b7ca82fab",
+      "methods": [
+        "lsp010A01A03_stcS08_formerContextDeniedCannotClearCurrentSafeInput[jvm]",
+        "stcS10S12_currentDeniedClearsPrivateFormAndLaterConfigurationAfterCallbackFailure[jvm]"
+      ]
+    },
+    {
+      "suite": "PermissionDeniedProtectedEvidenceFrozenSlicesTest[jvm]",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "d1ba5a8549c619bf4c011b2821dc10efb9a07d0fcca6e6c7288d1d6a4c761cb3",
+      "methods": [
+        "stcS12_currentDeniedClearsPrivatePendingResultAndConfigurationDespiteFailedPhysicalOwner[jvm]",
+        "stcS12_pageDeniedReachesIndependentCleanupDespiteFailedSupplierOwner[jvm]"
+      ]
+    },
+    {
+      "suite": "SessionRenderedFrozenNoAccessSliceTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "581ef700d5b9690009c2444d8d317f4c39bf452ee04a7171dab9305342e0ef4f",
+      "methods": [
+        "lsna01Steps3To5_lsna04Step1_currentNoAreasRetiresRenderedPrivateSearch[jvm]"
+      ]
+    },
+    {
+      "suite": "SessionRuntimeFrozenNoAccessSlicesTest[jvm]",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "80d29f554eb51fe4403dc6e19d170291702ae505a11b58818a53071a376ca4c8",
+      "methods": [
+        "lsna02Step4_confirmationBeforeControlledSafeErrorCannotRestoreRetiredState[jvm]",
+        "lsna04Step4_explicitLogoutHidesPrivateUiBeforeUnavailableRemoteCompletion[jvm]",
+        "lsna05Steps2To5_controlledSafeErrorAfterFreshEntryDoesNotAlterFreshSearch[jvm]",
+        "lsna05Steps2To5_controlledSafeErrorBeforeFreshEntryDoesNotRestoreRetiredSearch[jvm]",
+        "lsna01Steps3To5_existingCurrentNoAreasRetiresSearchAndBusinessControllers[jvm]"
+      ]
+    },
+    {
+      "suite": "FrozenOriginalPaymentRecoverySliceTest[jvm]",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "14f7dcaa9365da6484d04a62ecc29956021314e56e62383afcf26152af5e2750",
+      "methods": [
+        "lsp002A03Lsp029V02A01A02_presentationIdRemainsRecoverableAfterReportNarrowing[jvm]",
+        "lsp001A02A03_presentationIdRemainsExplicitlyRecoverableAfterRenewal[jvm]"
+      ]
+    },
+    {
+      "suite": "SessionRuntimeFrozenPolicySlicesTest[jvm]",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "9bd23631d93222a345ede8bce4fe6b84a8d0f0404d729fa3016fc688003c76e5",
+      "methods": [
+        "lsp001A01A03V01_sameActorKeepsActiveCashierSearchAndStartsNoWork[jvm]",
+        "lsp002A01A03_reportNarrowingKeepsCashierSearchAndRejectsRetiredRoutes[jvm]"
+      ]
+    },
+    {
+      "suite": "SessionSensitivePresentationFrozenSlicesTest[jvm]",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "b3ea32258a9ad79b7ff5f80666d621d4f5ac4b0eda00701953156ea17f4a8327",
+      "methods": [
+        "lsp018V02Lsp020V02Lsp027_lateOpaqueKitchenResultCannotChangeSameActorRouteEntityReplacement[jvm]",
+        "recoveryOnly_controlledKnownStatusOutlivesRetiredOpaqueResultAndFoodDetails[jvm]",
+        "lsna01_02_05_06_currentNoAreasAndRegrantDoNotAdoptOriginalUnknownRecoveryUi[jvm]",
+        "lsp002A01Lsp029V02_supportedCashierInputDoesNotCarryRetiredReadMetadata[jvm]",
+        "lsp001A01A03V01_supportedReasonSearchRebindOnlyAfterExplicitCurrentRead[jvm]",
+        "lsp001A02A03_recoveryIdSurvivesWithoutTheOldPrivatePendingProjection[jvm]"
+      ]
+    },
+    {
+      "suite": "TerminalUiFrozenSlicesTest[jvm]",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "8a0304f1c9152cebb51a2d182931cae9da9b1e67b222b5fa6b509fc2181b1780",
+      "methods": [
+        "stcS11S13S14S15_shutdownRetainsFailedExactHolderAndRetriesItWithoutLateRevival[jvm]",
+        "stcS05_oldEntryDisposalCannotRemoveFreshCriticalGuardOrReplayItsAction[jvm]",
+        "stcS05S12S14S15_droppedEntryOwnerFailureStillClearsOtherHoldersAndRetriesExactEntry[jvm]",
+        "stcS03S08_latePrivateReplyAndOldCallbacksCannotChangeControlledReplacementGuard[jvm]",
+        "stcS12_failedNegativeHolderStillClearsBothPrivateEntriesAndDeniesSuccessor[jvm]",
+        "stcS12S15_terminalNavigationErrorHidesPrivateRootAndNeverInvokesPlatformExit[jvm]"
+      ]
+    },
+    {
+      "suite": "LocalSetupClosureRetainedDraftSupportingTest[jvm]",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "962b1fd6dbed43a762bae7a4b71966147cc178755ab2b4c4d33a6dd3fd7c716b",
+      "methods": [
+        "pendingKeepsTheSameOperationAndDraftsAndUnknownCommittedRowIsStorageUncertain[jvm]",
+        "optionalCheckpointReadFailureDoesNotEraseRecoveredRowsOrDrafts[jvm]",
+        "committedCompletionClearsOnlyItsDraftSetAndRejectedCompletionPreservesDrafts[jvm]",
+        "recoveredOlderCompletionPreservesChangedPartitionsAndClearsOnlyExactMatches[jvm]",
+        "explicitReloadReplacesDraftsWhileAutomaticCommittedRefreshPreservesThem[jvm]"
+      ]
+    },
+    {
+      "suite": "AppNavigatorTest[jvm]",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "8c5451bc9c3ee0dbd1ab11d954ac63a05e66b5adfe6433efcf35addeff13d0fb",
+      "methods": [
+        "repeatedAndDuplicateInputsCannotGrowHistory[jvm]",
+        "permissionsFilterAreasAndProtectSecurityRoots[jvm]",
+        "wrongActorUnauthorizedMissingOrFailedResourceRestoreFailsClosed[jvm]",
+        "cancellationStillFencesAnAuthorizerThatReturnsFromNonCancellableCleanup[jvm]",
+        "checkpointIsQuarantinedUntilEveryRouteIsAuthorized[jvm]",
+        "independentStacksSurviveTabSwitchAndReselectPopsToRoot[jvm]",
+        "blockedBackAlsoBlocksTabsForwardAndHostCloseWithoutPreview[jvm]",
+        "restorationDoesNotStartOverExistingGuardedOrDraftState[jvm]",
+        "detachDiscardsProtectedHistoryAndNeverReplaysAnOldCallback[jvm]",
+        "slowRestoreCannotRenderForTheNextUser[jvm]",
+        "delayedRestoreCannotEraseNewLeaveGuardsOrRootDrafts[jvm]",
+        "quotePreviewAndSetupEditsAreNotRestoredWithoutTheirApplicationState[jvm]",
+        "discardingEntryEditsDoesNotAcknowledgeTheRetainedBasket[jvm]",
+        "confirmationAndGuardDisposalCannotAffectAReplacementRegistration[jvm]",
+        "malformedOversizedOrCrossRootCheckpointNeverChangesVisibleState[jvm]",
+        "retainedBasketDoesNotBlockTabSwitchButContextExitRequiresConfirmation[jvm]",
+        "everyTypedRouteRoundTripsAndHasAnExhaustiveOwner[jvm]",
+        "staleSessionEntryTabAndForeignContainerTokensAreRejected[jvm]",
+        "invalidDestinationsCannotDiscardAnEdit[jvm]",
+        "cancellationDuringAuthorizationIsNotTurnedIntoSuccess[jvm]",
+        "restorationRetainsNewlyGrantedAreasAndRejectsRevokedOnes[jvm]"
+      ]
+    },
+    {
+      "suite": "EmployeePolicyAuthoringRenderedTest[jvm]",
+      "tests": 24,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "4fcb754bc39361a2dece34b28941eb2a8f42e8b37b3a7fc6eec8d3e86801bae8",
+      "methods": [
+        "epaC06NullApprovalDoesNotInheritApproval[jvm]",
+        "epaC02AbsentSessionOrThrottleCannotPrepare[jvm]",
+        "epaC04ExhaustedPredecessorCannotCreateASuccessorEditor[jvm]",
+        "epaC06EmptyCompletePolicyDoesNotInheritGrantsOrApproval[jvm]",
+        "epaC06MissingMonetaryBoundIsRejectedByTheRenderedGrantEditor[jvm]",
+        "epaC05NegativeAmountCannotBeAddedAsAnAllowedGrant[jvm]",
+        "epaC03InvalidNumericInputsCannotPrepareOrClamp[jvm]",
+        "epaC06ZeroCeilingsStayVisibleZero[jvm]",
+        "epaC11ExplicitApprovalClearsCallerBufferAndDoesNotActivate[jvm]",
+        "epaC23ReplacementOwnerViewDoesNotAdoptThePriorHeadInputOrPolicy[jvm]",
+        "epaC01EnglishCompleteEditorAndReview[jvm]",
+        "epaC05OutOfRangePercentagesCannotBeAddedAsAllowedGrants[jvm]",
+        "epaC11InspectAndCancelCannotSignOrLeakTheTypedHeadSecret[jvm]",
+        "epaC03MinimumProfileThroughCompleteRenderedEditor[jvm]",
+        "epaC06ExplicitNoCeilingRetainsOnlyEGP[jvm]",
+        "epaC21LockHidesTheProtectedPolicyAndHeadEditor[jvm]",
+        "epaC06ControlledUnresolvedMonetaryReviewNeverDisplaysInfinity[jvm]",
+        "epaC02AbsentEmployeeOrPredecessorCannotPrepare[jvm]",
+        "epaC03MaximumProfileThroughCompleteRenderedEditor[jvm]",
+        "epaC07PendingPreparationBlocksAnotherRenderedSubmission[jvm]",
+        "epaC15ActivationNeedsItsOwnConfirmationAndKeepsTheApprovedDefinition[jvm]",
+        "epaC14UnresolvedApprovalAllowsOriginalInspectionWithoutSigningAgain[jvm]",
+        "epaC17UnresolvedActivationOnlyInspectsItsExistingOriginal[jvm]",
+        "epaC01ArabicCompleteEditorAndReview[jvm]"
+      ]
+    }
+  ],
+  "limits": "Common/JVM supporting fixtures and rendered Compose tests under Xvfb on Linux. No actual platform custody, native original history, pairing, Master/Client app workflow, packaged native execution or owner acceptance; partial frozen semantic coverage remains partial."
+}

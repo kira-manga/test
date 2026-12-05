@@ -1,0 +1,54 @@
+{
+  "designVersion": "SCD v1.0.0",
+  "frozenDate": "2026-11-05",
+  "freezeScope": "cases.md actions/assertions/expected results, fixtures.json source facts and contradictory variants, and the requirement bindings below; all execution lanes NOT RUN",
+  "sources": [
+    {
+      "id": "M", "path": "qa/pos/contracts/captured-invoice-matching.md",
+      "sections": ["Authority and immutable sources", "Requests and results", "Recognition display and settlement are different"],
+      "bindings": [
+        "The original capture remains UNMATCHED_UNAPPROVED; raw metadata, bytes, qualification and original result never change.",
+        "PARTIALLY_MATCHED_RECOGNIZED if at least one raw goods quantity is not fully matched, including zero-value remainder; MATCHED_RECOGNIZED if all raw goods quantities are matched.",
+        "Cost-redacted projections omit money and charges while preserving goods completion. Recognized payable plus unmatched claim equals raw claim; remaining due plus credits and payments equals recognized payable.",
+        "settlementEligible cannot be true until all raw goods quantities and the entire raw claim are recognized and no separate unresolved charge remains. A present zero-value charge remains unresolved.",
+        "Matching moves no stock, valuation or cash. Combined v2 success is purchasing.captured_invoice_matched_recognized; ledgers/result/audit/outbox commit atomically and original retry adds nothing.",
+        "Source quote requires current PURCHASING_READ, INVENTORY_QUANTITY_READ and INVENTORY_COST_READ PERFORM; it reserves nothing. Actual storage revisions and full raw-claim monetary authority apply.",
+        "Corrupt history or malformed responses are uncertainty, not invented business refusals. No new charge-resolution, variance or uncontested-payment policy is supplied."
+      ]
+    },
+    {
+      "id": "I", "path": "qa/pos/contracts/purchasing-documentary-intake.md", "revision": "v1",
+      "sections": ["Authority and access", "Results and states", "Preservation and non-effects"],
+      "binding": "Completed CAPTURED_AT_BRANCH originals retain documentary UNQUALIFIED_SELECTORS, exact bytes/metadata/results/actor/history. Capture does not imply receipt, recognition, payment or later evidence qualification."
+    },
+    {
+      "id": "P", "path": "qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md", "revision": "1.1, 21 October 2026",
+      "sections": ["1. Practical workflows and separate documents", "4. Receiving, units and quality", "5. Invoice matching and supplier payment", "8. Planning, reports and documents", "9. New definition and command implications"],
+      "binding": "Separate stock, invoice and money; retain actual supplier claim and partial/disputed quantities, require company policy for variance/uncontested settlement, and keep quantity-only versus cost visibility distinct."
+    },
+    {
+      "id": "D", "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md", "revision": "1.0, 21 October 2026",
+      "sections": ["2.1 Required scalar contracts", "4.8 Purchasing, receipts, supplier obligations and cost", "5.3 Result/recovery statuses", "5.4 Typed error taxonomy", "6. Procedure groups and read contracts"],
+      "binding": "Use exact base quantities and integer EGP minor units; invoice affects obligations rather than repeated inventory. Redact fields before serialization, enforce scope/current authority, and retain original durable results across retry/recovery."
+    },
+    {
+      "id": "C", "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md", "revision": "1.1, 21 October 2026",
+      "sections": ["1. Company head, delegation and configurable limits", "2. Reports, exports and operational alerts"],
+      "binding": "Cost access is explicitly granted, numerical limits are configured and absent limits are not unlimited, Master enforces current protected-query access, and sensitive cached views are revoked after activation."
+    },
+    {
+      "id": "Q", "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md", "revision": "1.0, 21 October 2026",
+      "sections": ["2. Non-negotiable invariants", "3. Test pyramid and harness contracts", "4.2 Network and failure profiles", "5. Required command expansion for every business scenario", "6. Exact arithmetic, properties and independent reference models", "7. Room, storage and crash consistency gates", "9. Authentication, tenancy and transport security", "10. Fault, race, recovery and reconciliation matrix", "12. Localized simple UX and business rehearsals", "14. Required OS, packaging and physical peripheral matrix", "16. Evidence format, traceability validation and release verdict"],
+      "gates": ["Q-DB-03", "Q-DB-04", "Q-SEC-06", "Q-SEC-08", "Q-RES-09", "Q-UX-02"],
+      "binding": "Independent ledger observations, exact arithmetic, atomic durable results/effects, genuine storage/communication, current permission enforcement and separate platform/owner evidence are required; unrun is not pass."
+    },
+    {
+      "id": "PUR", "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md", "revision": "1.2, 21 October 2026",
+      "section": "Purchasing, receiving and supplier settlement", "scenarios": ["PUR-02", "PUR-07", "PUR-16"],
+      "binding": "Save the raw unmatched claim without stock effects; preserve discrepancy and configured approval; recover open purchasing/results without replaying payment or silently approving disputes."
+    },
+    {"id": "O", "path": "qa/pos/requirements/OWNER-DIRECTIVE.md", "revision": "received 24 October 2026", "sections": ["Directive items 1–4 and local-scope paragraph", "Test-design separation (mandatory)"], "binding": "Original requirements remain authoritative; freeze independent expectations and require actual production integration. Central work remains held."},
+    {"id": "A", "path": "qa/pos/requirements/OWNER-MASTER-AUTHORITY.md", "binding": "Current Master employee/session/permission state governs protected reads and commands despite stale Client grants or missed notifications; preserve prior results and original actor."},
+    {"id": "V", "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md", "revision": "received 1 November 2026", "binding": "Required unit/non-device integration and resolved implementation defects are separate from deferred native/runtime and owner acceptance. NOT RUN/BLOCKED/FAIL do not count as PASS."}
+  ]
+}

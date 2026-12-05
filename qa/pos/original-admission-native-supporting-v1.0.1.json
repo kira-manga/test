@@ -1,0 +1,55 @@
+{
+  "version": "original-admission-native-supporting-v1.0.1",
+  "classification": "Self-authored, NOT independent",
+  "frozen_utc": "2026-11-19T04:02:35.337445+00:00",
+  "source_contract": "qa/pos/contracts/LOCAL-ORIGINAL-DEVICE-ADMISSION.md",
+  "related_frozen_cases": [
+    "ODA-007",
+    "ODA-008",
+    "ODA-013",
+    "ODA-018",
+    "ODA-026"
+  ],
+  "fixture": "Existing genuine readmission native fixture, used only for INITIAL admission. One actual original Master, one first employee, actual target native+official SDK identity and fresh named-head approval. Linux SOFTWARE key/native-platform stand-ins. No readmission or controlled native/authority provider.",
+  "cases": [
+    {
+      "id": "IAD01",
+      "actions": [
+        "Actual original setup/SDK target possession/fresh head approval.",
+        "Consume one initial admission while deliberately ignoring the delivered return value, recover exact original through protected lookup, replay the same original three times.",
+        "Confirm complete native census, actual protected effects, byte-identical existing accounts/credentials/policies/throttles and no employee-session/business effects.",
+        "Import exact approved Master into target; confirm Master close and existing-only cold open, recover same original and compare all selected rows."
+      ],
+      "expected": [
+        "Initial admission census1->2 with exact revision-zero full native/SDK target.",
+        "Exactly one protected admission, one new device throttle per existing account (N=1), one DEVICE_ADMITTED event. All other protected and business rows unchanged.",
+        "Every lookup/replay returns the same original request/event; no extra admission/event/throttle/session or financial effect.",
+        "Native cold runtime OPERATIONAL; exact original read-only replay and unchanged state."
+      ]
+    },
+    {
+      "id": "IAD02",
+      "actions": [
+        "Provision original Master and actual native/SDK/head-approved target, confirm close retaining unconsumed original.",
+        "Provision foreign Master, present first original approval and require refusal/unchanged state; confirm close.",
+        "Existing-only reopen original Master and consume/replay same retained approval."
+      ],
+      "expected": [
+        "Wrong branch returns Denied with second native census/digest and protected/business rows unchanged.",
+        "Foreign attempt does not consume first Master original; genuine original Master succeeds exactly once."
+      ]
+    }
+  ],
+  "limits": [
+    "Not full ODA/RDAW campaigns or actual TCP reply loss; IAD01 discards only a settled service reply.",
+    "No new original-expiry/key-substitution/revocation race scenario is inferred; unchanged frozen DATA and previously recorded native readmission expiry controls keep their own scopes.",
+    "No installed device/native hardware-key/iOS/platform/owner acceptance."
+  ],
+  "revision_history": [
+    {
+      "prior": "original-admission-native-supporting-v1.0.0",
+      "result": "IAD01 PASS incl actual cold and state invariants. IAD02 failed before second provisioning: actual native AndroidProvisionerProcessLease permits only one live original provisioner per process. No foreign admission reached. Source/log/XML/native roots retained.",
+      "change": "Only sequence two genuine Masters: close original after its genuine pending approval, open foreign Master for refusal, close foreign, existing-only reopen original to prove original admission succeeds. All expected effects/refusal/replay assertions retained; no native lease bypass."
+    }
+  ]
+}

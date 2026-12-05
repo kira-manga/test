@@ -1,0 +1,28 @@
+{
+  "base_revision": "836d001a04b012bec0f0e83465b37ae16ce663f2",
+  "frozen_design": "session-terminal-cleanup-v1",
+  "cases": [
+    "STC-S12",
+    "STC-S13",
+    "STC-S15"
+  ],
+  "scope": "Implementer wiring of three supporting L1 slices from unchanged STC-S12/S13/S15 frozen expectations. Real negative cleanup tracker and shared registry, controlled native destinations and outcomes. No independent design/review, genuine native cleanup, stored authentication/RPC, business/financial execution or full-case qualification. Existing lifecycle/documentary bodies and fixtures remain unchanged.",
+  "selection": "com.ukkera.pos.app.independent.sessionterminalcleanupv1.DocumentCleanupFrozenLifecycleSlicesTest",
+  "sha256": {
+    "apps/pos/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalPurchasingDocumentFiles.kt": "e09e553a7545b204a2d82b966550fae20a237bd7b47e9acee0464afac985a009",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalPurchasingDocumentCleanup.kt": "54748b37b5f04df94f317f8868b25868733e0c185470ff175b898dd038027e8f",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalPurchasingDocumentFiles.kt": "e158822c22022aaf2a8b3c548c103c8dce9909d50dc73f801762abf7c19049e6",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalPurchasingDocumentNativeCleanup.kt": "4593063a3c926209ce203a5674b48f2b3010f2b36f87d69e9aeed54b1438272e",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraRuntime.kt": "0bc3f241a4e3c9803592908a55063ccfa4085f4de0fe9ac15e6c3f57071d5e99",
+    "apps/pos/ui/app/src/iosMain/kotlin/com/ukkera/pos/app/files/IosLocalPurchasingDocumentFiles.kt": "7d8ebeec1d9c1e4d9df753bb3a8eec302078e729619376f76cb1f41f0202f8c6",
+    "apps/pos/ui/app/src/jvmMain/kotlin/com/ukkera/pos/app/files/DesktopLocalPurchasingDocumentFiles.kt": "4804d67bc70d46c498f1c8272dd68f09e1c9d5c7dcee672a69c8a1db1c425c16",
+    "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/independent/documentaryclientv2/DocumentaryClientV2FrozenControllerSlicesTest.kt": "690953058ce39c157a0d9ee663c051ff15f238bc8d25995060bfca7b74eea265",
+    "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/independent/documentaryclientv2/DocumentaryClientV2PresentationFixture.kt": "71bdcb81a8980e6be934fce284618156a623f32b65c15c271f1508b55c947df2",
+    "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/independent/sessionterminalcleanupv1/DocumentCleanupFrozenLifecycleSlicesTest.kt": "336459d3a1f9fb8485e6b3cb12555fbe187625e8c2d10aaa46b44d7a8b576f5d",
+    "qa/pos/freezes/purchasing-documentary-intake-v2/cases-v2.md": "769285ba004e84e7164877da9302638579567d78a171e88bb53182b7d02a7c20",
+    "qa/pos/freezes/session-terminal-cleanup-v1/README.md": "0ae6d0344554a0cf1b81a3d0770be8e5deec8e633434371104d5de5cd1b53d02",
+    "qa/pos/freezes/session-terminal-cleanup-v1/cases.md": "0518f113ba660b3de29bfa9ffb5145028d00b3506da85d481f50d153ee881d7a",
+    "qa/pos/freezes/session-terminal-cleanup-v1/fixtures.json": "086206862cdcf58d2a42ea2cf7619ba9f0ce3154e2263ead2e51523f93d49768"
+  },
+  "successor_correction": "Shared wrapper delegates native close obligations to the native tracker, so a late original error cannot resurrect a holder whose release was already conclusively observed. A supporting STC-S12/S15 late-response slice is added. Prior test bodies, assertions, fixtures and independent freezes remain unchanged."
+}

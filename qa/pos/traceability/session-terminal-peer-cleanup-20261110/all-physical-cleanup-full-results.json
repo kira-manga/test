@@ -1,0 +1,296 @@
+{
+  "source_revision": "21f74de07face7fcda0e4a8f53c7cb3372c9340a",
+  "command": ":ui:app:jvmTest :ui:app:compileAndroidMain",
+  "platform": "Linux/JDK21; shared UI uses Xvfb",
+  "result": "BUILD SUCCESSFUL",
+  "elapsed": "4m49s",
+  "suites": 70,
+  "tests": 541,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "scope": "Full shared UI JVM regression and affected Android compilation after every failed original-denial caller receives the same private presentation fence. Four child-denial/end execution methods wire the unchanged existing frozen failure schedule.",
+  "limits": "Controlled negative-only UI holders; no native closure, injected native capture failure, full original custody, installed Master/Room/RPC, independent source review or owner acceptance.",
+  "xml": [
+    {
+      "file": "TEST-c-5K9IVJJRMQLTS.pos.app.independent.capturedinvoicematchingv1.CapturedInvoiceMatchingUiValidatorsSupportingTest.xml",
+      "sha256": "d06e2f43ea71b07b7cfa4531f3883948bdb8d8158713fdf150a34b17b45be65b"
+    },
+    {
+      "file": "TEST-c-D5KA0K3HSHEMI.ukkera.pos.app.independent.catalogunitauthoringv1.CatalogUnitAuthoringPreviewIdentitySlicesTest.xml",
+      "sha256": "08d975a05cb1da116830096712a1d69f30dce74a570c1e5d1126981cc908cf3d"
+    },
+    {
+      "file": "TEST-c-Q9EJI5VDTNM4U.ukkera.pos.app.independent.retailcustomerreceiptv1.RetailCustomerReceiptFrozenControllerAckTest.xml",
+      "sha256": "37433c561535d0c91088638a18922f9f9a6ebb50ea27b70b435751524468bce6"
+    },
+    {
+      "file": "TEST-c-UBMNQEJ64LTM6.ukkera.pos.app.independent.returnrightsauthoringv1.ReturnRightsAuthoringUnavailableRenderedTest.xml",
+      "sha256": "d4dfc9f6f2317918d0530b40cf787075612f6e6d91dfde62ad536628f812159a"
+    },
+    {
+      "file": "TEST-co-7MOSPJQDVHPQ6.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.xml",
+      "sha256": "907593c2513007dcfaff5408dd0ffdd08ac21fd8abadab1b84c93d90ed3095d8"
+    },
+    {
+      "file": "TEST-co-F5581GC8F6PKO.ukkera.pos.app.independent.approvalsafereplacement.ApprovalSafeReplacementControllerSlicesTest.xml",
+      "sha256": "9b6dd797d5da330826ccfefa0d6ddf994102c082f754a78f31daa75facb8de82"
+    },
+    {
+      "file": "TEST-com-12M5VVENLTQT6.pos.app.independent.foodtableassignmentrpcv1.FoodTableAssignmentRpcV1ControllerSupportingTest.xml",
+      "sha256": "1c9a87550e0b233113e3c28a3b0bbae3647f756e4c3f8011574a2155dae70bbd"
+    },
+    {
+      "file": "TEST-com-4HI5SP1G4VB1K.pos.app.independent.localserialregistration.LocalSerialRegistrationFrozenControllerSlicesTest.xml",
+      "sha256": "69c385886c720fec358320e3dc0ebd844fee86bab20af61706471843367a8122"
+    },
+    {
+      "file": "TEST-com-UTAGL65UBGPMU.pos.app.independent.historicaltenderreportv2.HistoricalTenderReportV2ControllerSupportingTest.xml",
+      "sha256": "7427105a8452a310469b02b841fea426364e62bc70878533038b29fd6a6ef18e"
+    },
+    {
+      "file": "TEST-com.-A62QFKU25E38C.pos.app.independent.foodtableassignmentrpcv1.FoodTableAssignmentRpcV1UiProfileSupportingTest.xml",
+      "sha256": "5f8d9d0440001144662defaccef54838ad00fd2698c29820e1613a770bccaa5d"
+    },
+    {
+      "file": "TEST-com.-B5CID97P2TJEU.app.independent.supplierinvoicecapturerpcv1.SupplierInvoiceCaptureRpcUiProfileSupportingTest.xml",
+      "sha256": "e9fcef7f133c5ba7a006690aa769df074244d2dd1192b7c335f5eb0207ef68b4"
+    },
+    {
+      "file": "TEST-com.-M5NE2FN8NHIHC.pos.app.independent.capturedinvoicematchingv1.CapturedInvoiceMatchingUiProfileSupportingTest.xml",
+      "sha256": "7223a7def92f42b5aa7b963623face7f9acbe2044e0fbe1860c42de54242b21b"
+    },
+    {
+      "file": "TEST-com.u-MBMQ9DPJK83TA.pos.app.independent.supplieroriginallookupv1.SupplierOriginalLookupControllerSupportingTest.xml",
+      "sha256": "6a5237a5a1e8dae1963b48cf8832d8222395fa82248b3dcddf1a1eea278a57ff"
+    },
+    {
+      "file": "TEST-com.ukk-2R0S5GSBK1PKU.pos.app.independent.localserialregistration.LocalSerialRegistrationFrozenEditorSlicesTest.xml",
+      "sha256": "2d63f8bf5ce831ec5a989e06e43db381ec7ef4ebdaebb561211e8e4ae2a9d092"
+    },
+    {
+      "file": "TEST-com.ukk-41I9C9MC8P30C.pos.app.independent.arrivalapprovalclient.ArrivalApprovalClientFrozenControllerSlicesTest.xml",
+      "sha256": "787b2767ec264e0d63e03616b1deeeb3d6d525a8ce425c36decf1acc75fceab6"
+    },
+    {
+      "file": "TEST-com.ukk-49SE2I4KP9JS0.pos.app.independent.returnstructuredpromise.ReturnStructuredPromiseFrozenEditorSlicesTest.xml",
+      "sha256": "4259ca39d1016aea7b0e60ead951c4dfb0a6dc92bde45292315907588e86bb20"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.AccessibilityInputUiTest.xml",
+      "sha256": "38358fb3507769cb30a99175428d24450803db40cbc9c9d0633f9b6ba9587121"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.FoodBlockedUnpaidFrozenControllerSlicesTest.xml",
+      "sha256": "a81c948be2cb8c8e7c40484bebc60a55a503e7b39e72d01644c6859a45e0587a"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.FoodBlockedUnpaidFrozenNoticeSlicesTest.xml",
+      "sha256": "d0d3634ea504cd929a4876df7d2e73cd11dad64abdb83e3fb757849cef3f0da5"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.FoodEmptyCheckFrozenControllerSlicesTest.xml",
+      "sha256": "9305d4be0b10316b3182546f005e5b3c220cfe1f092dcd9d367b8cb8a3a3cf0d"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.FoodMenuCurrentSourceRestorationTest.xml",
+      "sha256": "7753ab0702f2d5522f18395b1c995ab22a9879aae5bc1d4efb2e404452b1f2b8"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.FoodPricePreviewFrozenControllerSlicesTest.xml",
+      "sha256": "d68ab5c447e259d65adcd19dac95e62ee78df09690f2538c47af2c813dc39794"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.FoodServingQuantityFrozenControllerSlicesTest.xml",
+      "sha256": "12f9b8a80510f9001418b4f07ba5f92e648e3dfda773c226b05d6c4899d82657"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.FoodSourceContinuityControllerTest.xml",
+      "sha256": "35033192d641dc5e491f3bc07750069df428dee072b948eeb67a14fd6ee0fba2"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.FoodSourceContinuityLateReplyTest.xml",
+      "sha256": "d09fbaf4c575b4b513817789e8c47c126bbf03069179078591a9a85d0b18bf74"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.FulfillmentHandoverRecoveryFrozenV2Test.xml",
+      "sha256": "c2dcde6956e36e2ff246ae8a71f98b71726ae0c27bd7e585ee5fc06414c948c0"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.NativeShellUiTest.xml",
+      "sha256": "0b5dd18fc5ce040b12fbc639d01d1320d864c1ff49afc829e7f28aee3e318134"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.TrainingAndLocaleTest.xml",
+      "sha256": "5ff5eca1336ac8985da527336f9e296b9820f39919f7fbd705d70378cba7a6d3"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.UkkeraRuntimeTest.xml",
+      "sha256": "ae65af06c9fe3903ff79a07fa139562fa36818350e97e7ae50f6fcfd6ba30a86"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.catalogproductversionv1.CatalogProductVersionFrozenEditorTest.xml",
+      "sha256": "7930c28fc69f1435f50b59708b4b3ca4057f52436cfdea696c63b535ae115f5e"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.catalogreleasesourcev1.CatalogReleaseFrozenRenderedSlicesTest.xml",
+      "sha256": "6ddc7d4bc96cec5c0543122fadee1cbdd5bcf32d43274c2d59688541da903ba1"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.catalogreleasesourcev1.CatalogReleaseFrozenUiContentSlicesTest.xml",
+      "sha256": "c9d3cfa56b898bba508f61c3c617748a24e9d797b65d82c38a732f8dc718d928"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.catalogunitauthoringv1.CatalogUnitAuthoringPublicInputSlicesTest.xml",
+      "sha256": "eea794bd1d2ac7d8d9b8b4fcb632deb24b6204d88122d6ebbd0675cdde19856a"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.catalogunitauthoringv1.CatalogUnitAuthoringRenderedSlicesTest.xml",
+      "sha256": "071c5b9b0dd2c4067071701efcc6b657f12f7ce0e8f5cf1a98eecd84bb187050"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.counterreceiptrpc.CounterReceiptControllerSupportTest.xml",
+      "sha256": "d0285edf6bb003d3633f2f5834903ac5a782d8940a01e9df5bad2d9c97adcda6"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.counterreceiptrpc.CounterReceiptProfileSupportTest.xml",
+      "sha256": "59fc6304f10ef7c71e3dd59d959e91334474e7ca7e28d1e67983fa10e2d2ee71"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.credentialentry.CredentialEntryFrozenRenderedSlicesTest.xml",
+      "sha256": "fe2ff48a767352a9bd058dec664a86bf6457e187ef58788c6dd6a6f0f4492dd3"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.credentialentry.CredentialEntryFrozenRuntimeSlicesTest.xml",
+      "sha256": "148d5ce9f3edea261c850f501fca0f3e69c990e68aec54e6c001fcb6029385d0"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.credentialentry.CredentialEntryFrozenSupportTest.xml",
+      "sha256": "f2f4d254d0dbbf70e44f6bd6f844f9b4ffeecefdc80a37d3a4ebf273634cc5b8"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.documentaryclientv2.DocumentaryClientV2FrozenControllerSlicesTest.xml",
+      "sha256": "24c2181631a89b15b410a191fa6efdb284a4f29fff7cdf224e6918086df28f02"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.documentaryclientv2.DocumentaryClientV2FrozenDraftSlicesTest.xml",
+      "sha256": "674c8190864fa82e83404f19304d7d1a7a6d2ed45afce0fdc4b2f0560f4dd46a"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.foodcheckrpcprofilev1.FoodCheckUiInertInputSupportingTest.xml",
+      "sha256": "d45e370d21b68e7b6b9c8c8bb8a30c81f17b2d01f2ec923f746b77520fbe281d"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.foodcheckrpcprofilev1.FoodCheckUiMembershipSupportingTest.xml",
+      "sha256": "d115d37b0f97f18e7a42628178a7d1475e22290f224fe6963113a5fad6f45190"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.foodcurrentpayablev2.FoodCurrentPayableFrozenUiSlicesTest.xml",
+      "sha256": "2e264349b2d82107db944961eceb194db758d8ee6d9f74a434cb41b14a18d115"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.foodcurrentpayablev3.FoodCurrentPayableV3UiSupportingTest.xml",
+      "sha256": "3b7235e3e0f6493e5b118fea7601d40dddb24d377b34124bb68c19c0a0d6e31b"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.fooddeliverydraftsv1.FoodDeliveryDraftsFrozenControllerSlicesTest.xml",
+      "sha256": "aa0b349a8d3908143ab133795c1850a75db544019926f9da1de254197da1b32d"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.fooddeliverydraftsv1.FoodDeliveryDraftsFrozenFormSlicesTest.xml",
+      "sha256": "5e82d826bbf7567ec197ca8c8723750a4bd897f652d834c387c6b805007ec3a1"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.foodfinancialrpcv1.FoodFinancialRpcUiSupportingTest.xml",
+      "sha256": "91963a7f242090c6e9e9e80dbac927fb1a98aeb8e18b243f02ce4e9c48486be9"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.foodfloordirectoryv1.FoodFloorDirectoryFrozenControllerSlicesTest.xml",
+      "sha256": "31d3731fe1f1514b9c2c8980c08bd9ac86f5d5a5804a82aeacb0e1f61fb42ef8"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.kitchenboard.KitchenBoardFrozenControllerTest.xml",
+      "sha256": "62ed2cdc2d29b756c2940dd2bef0a44c2e3b05de7c1243fdfb65c29daf58c883"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.kitchenboard.KitchenBoardFrozenOriginalRecoveryTest.xml",
+      "sha256": "4075f82652a75b2d4ec3e98f50076bfc4d6176cc9102b225f817cb79da24af77"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.kitchenboard.KitchenBoardSupportingControllerTest.xml",
+      "sha256": "9d84b6569640348bb3cfcaf0f0ef88d62f0e72015782dda70cc3975c56932370"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.pay10paymentcorrectionsui.Pay10PaymentCorrectionRenderedTest.xml",
+      "sha256": "6c75f8fcead69ada45d3f49254111cbc1f11e7de077d846e42fb3b379b810cf4"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.pay10paymentcorrectionsui.Pay10PaymentCorrectionUiControllerTest.xml",
+      "sha256": "9985c5ab94ade9566a38b861ee82882a11f18d9439122dd089aa03412510c363"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.pay10paymentcorrectionsui.Pay10PaymentCorrectionUiProfileTest.xml",
+      "sha256": "c811af7b4a250c2dcd73a7e6482a25ebcd526145b30c226ec72de5ad75308394"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.returnrightsauthoringv1.ReturnRightsAuthoringControllerTest.xml",
+      "sha256": "95c18467ede5b614c064f37bc6cfc61734603ccc8b53bbad806006bf5fc0f647"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.returnrightsauthoringv1.ReturnRightsAuthoringDraftTest.xml",
+      "sha256": "30bc2e7a31873dd957a818089625673ffa5bc14ecc038d71a68f7df9dbb965ec"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.returnrightsauthoringv1.ReturnRightsAuthoringLifetimeTest.xml",
+      "sha256": "51208be8d66567226fd6c54f34e4a1e730a5ffe2a5b4a22d5d346de2c570351b"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.routerestorationv1.RouteRestorationRuntimeFrozenSlicesTest.xml",
+      "sha256": "90ceed2887a42ef7665b8e00a3ad25f9468a3b01ba2e1a7f3075551ba84fc066"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.sessiondenialv1.PermissionDeniedIndependentCleanupFrozenSlicesTest.xml",
+      "sha256": "64879a0148dc27e230c7ec200a87dfab40313b35e6e89a435fb74ccab57f4442"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.sessiondenialv1.PermissionDeniedProtectedEvidenceFrozenSlicesTest.xml",
+      "sha256": "aef69de86f159df70f02c9c5aaaa39e4499da9fc06a1a966aacb5079976e48ef"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.sessionnoaccessv1.SessionRenderedFrozenNoAccessSliceTest.xml",
+      "sha256": "f326fe7514678472d57444a7d5afa30efd81bb4fa464841f4e79534d0cdbec1a"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.sessionnoaccessv1.SessionRuntimeFrozenNoAccessSlicesTest.xml",
+      "sha256": "fb2cfe1f2cd291e6913dea5b8f1155c2a9807f62f0365680b8a77545a9c71fc7"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.sessionpresentationv1.FrozenOriginalPaymentRecoverySliceTest.xml",
+      "sha256": "2875db6e7e46b33936b03e38afbd36cb90417e3e3e0cdee6acafed4b1f983194"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.sessionpresentationv1.SessionRuntimeFrozenPolicySlicesTest.xml",
+      "sha256": "7c9a704c4196812d0c5f82e57333d68b50167cf16d7cd7f5db66d733769c575f"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.sessionpresentationv1.SessionSensitivePresentationFrozenSlicesTest.xml",
+      "sha256": "b2db5a36873dc38d30e2645bf3c96feb5bfcb61078c84437ada50c4718bd4906"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.sessionterminalv1.TerminalUiFrozenSlicesTest.xml",
+      "sha256": "97721890ce8baf6b1b89a727387d2750aa8e0638688388cbc4d9d52b65bd3414"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.setupcheckpointrowsv1.LocalSetupClosureRetainedDraftSupportingTest.xml",
+      "sha256": "21d46b004978819f65023df07a799b7ad00e3a0059ff545b7b25458220d99654"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.navigation.AppNavigatorTest.xml",
+      "sha256": "0a0354d2072498afc70b8e7bcb9729f01694678f246962e704995133c80ab40c"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.xml",
+      "sha256": "71fe841801d0f2c631420765017325efb237a0faecf9668780663adc54f44700"
+    }
+  ]
+}

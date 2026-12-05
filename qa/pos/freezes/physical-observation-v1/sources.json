@@ -1,0 +1,451 @@
+{
+  "schema_version": "1",
+  "design_version": "physical-observation-v1",
+  "design_status": "NOT FROZEN",
+  "execution_status": "UNEXECUTED",
+  "designer": "/root/qa_physical_design",
+  "implementer": "NOT PROVIDED; must be separately recorded by lead",
+  "executor": "UNASSIGNED",
+  "created_date_utc": "2026-10-24",
+  "input_files": [
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/AGENTS.md",
+      "sha256": "ed29f85aa0a14b887d5af4e7f2022340a4ec2691f31ecb524e4cadbee6bc94a6",
+      "read_extent": "Whole file; first requirements input read",
+      "hash_scope": "exact whole file bytes, SHA-256"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "read_extent": "Whole file",
+      "hash_scope": "exact whole file bytes, SHA-256"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "read_extent": "Whole file; excluded entries were metadata only, not read",
+      "hash_scope": "exact whole file bytes, SHA-256"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-PHYSICAL-OBSERVATION-BEHAVIOR-v1.md",
+      "sha256": "2218ce9b3306d8ae9047c680a3f0a1039ae8a9970fba1be06bb0f94a4b295ddb",
+      "read_extent": "Whole assigned public behavior contract",
+      "hash_scope": "exact whole file bytes, SHA-256"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "read_extent": "Whole file, lines 1-219",
+      "hash_scope": "exact whole file bytes, SHA-256"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "read_extent": "Whole-file read requested; output middle truncated; lines 150-240 reread to recover omitted text; headings separately read",
+      "hash_scope": "exact whole file bytes, SHA-256"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "read_extent": "Headings; lines 1-50,111-354,409-428,457-732; whole file hashed, not otherwise read",
+      "hash_scope": "exact whole file bytes, SHA-256"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "read_extent": "Headings; whole file in ranges 1-180 and 181-370",
+      "hash_scope": "exact whole file bytes, SHA-256"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "read_extent": "Headings; lines 1-150; whole file hashed",
+      "hash_scope": "exact whole file bytes, SHA-256"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "read_extent": "Headings; lines 9-65,176-208,248-312,349-369,387-430; whole file hashed",
+      "hash_scope": "exact whole file bytes, SHA-256"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7",
+      "read_extent": "Headings; lines 1-114; whole file hashed",
+      "hash_scope": "exact whole file bytes, SHA-256"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "read_extent": "Header and first four data rows only; whole file hashed",
+      "hash_scope": "exact whole file bytes, SHA-256"
+    }
+  ],
+  "citations": {
+    "OWNER": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/OWNER-DIRECTIVE.md",
+      "section": "1-4 and Test-design separation"
+    },
+    "PB.BOUNDARY": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-PHYSICAL-OBSERVATION-BEHAVIOR-v1.md",
+      "section": "Business boundary, all bullets"
+    },
+    "PB.INSTRUCTION": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-PHYSICAL-OBSERVATION-BEHAVIOR-v1.md",
+      "section": "Public local interaction and recovery semantics, bullets 1-3"
+    },
+    "PB.OUTCOME": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-PHYSICAL-OBSERVATION-BEHAVIOR-v1.md",
+      "section": "Public local interaction and recovery semantics, bullet 4"
+    },
+    "PB.RETENTION": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-PHYSICAL-OBSERVATION-BEHAVIOR-v1.md",
+      "section": "Public local interaction and recovery semantics, bullet 5"
+    },
+    "PB.REPLAY": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-PHYSICAL-OBSERVATION-BEHAVIOR-v1.md",
+      "section": "Public local interaction and recovery semantics, bullet 6"
+    },
+    "PB.CANCEL": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-PHYSICAL-OBSERVATION-BEHAVIOR-v1.md",
+      "section": "Public local interaction and recovery semantics, bullet 7"
+    },
+    "PB.WITHDRAW": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-PHYSICAL-OBSERVATION-BEHAVIOR-v1.md",
+      "section": "Public local interaction and recovery semantics, bullet 8"
+    },
+    "PB.MONEY": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-PHYSICAL-OBSERVATION-BEHAVIOR-v1.md",
+      "section": "Financial and inventory invariants"
+    },
+    "PB.VERIFY": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-PHYSICAL-OBSERVATION-BEHAVIOR-v1.md",
+      "section": "Verification boundary"
+    },
+    "OPS.IDENTITY": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "§2",
+      "lines": [
+        24,
+        38
+      ]
+    },
+    "OPS.CASH": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "§4",
+      "lines": [
+        52,
+        106
+      ]
+    },
+    "OPS.STATES": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "§5",
+      "lines": [
+        108,
+        124
+      ]
+    },
+    "OPS.FOOD": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "§6",
+      "lines": [
+        126,
+        158
+      ]
+    },
+    "OPS.EXCEPTIONS": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "§7",
+      "lines": [
+        160,
+        186
+      ]
+    },
+    "OPS.STOCK": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "§8 introduction",
+      "lines": [
+        188,
+        194
+      ]
+    },
+    "OPS.RETURN": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "§8.1-8.3",
+      "lines": [
+        196,
+        224
+      ]
+    },
+    "OPS.PAY": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "§9",
+      "lines": [
+        226,
+        238
+      ]
+    },
+    "OPS.TAX": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "§10",
+      "lines": [
+        240,
+        258
+      ]
+    },
+    "OPS.BASELINE": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "§11",
+      "lines": [
+        260,
+        294
+      ]
+    },
+    "ARCH.AUTH": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "section": "§§5-9",
+      "lines": [
+        154,
+        270
+      ]
+    },
+    "ARCH.LOCAL": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "section": "§1, §4, §§10-13, §22",
+      "lines": [
+        7,
+        46
+      ]
+    },
+    "ARCH.PROJECTION": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "section": "§16",
+      "lines": [
+        409,
+        427
+      ]
+    },
+    "ARCH.RECOVERY": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "section": "§§18-19",
+      "lines": [
+        457,
+        590
+      ]
+    },
+    "ARCH.MOBILE": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "section": "§4.1, §18.1, §22 platform checks",
+      "lines": [
+        140,
+        152
+      ]
+    },
+    "ARCH.CENTRAL": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "section": "§20",
+      "lines": [
+        592,
+        606
+      ]
+    },
+    "POLICY.AUTH": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "section": "§1",
+      "lines": [
+        5,
+        25
+      ]
+    },
+    "POLICY.REPORT": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "section": "§2",
+      "lines": [
+        27,
+        35
+      ]
+    },
+    "POLICY.PRICE": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "section": "§§3-4",
+      "lines": [
+        37,
+        59
+      ]
+    },
+    "POLICY.RETURN": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "section": "§5",
+      "lines": [
+        61,
+        86
+      ]
+    },
+    "POLICY.CATALOG": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "section": "§6",
+      "lines": [
+        88,
+        121
+      ]
+    },
+    "POLICY.UX": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "section": "§§7-8",
+      "lines": [
+        123,
+        148
+      ]
+    },
+    "DOMAIN.SCALARS": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "§2.1",
+      "lines": [
+        25,
+        46
+      ]
+    },
+    "DOMAIN.FINANCE": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "§§4.6-4.7",
+      "lines": [
+        176,
+        207
+      ]
+    },
+    "DOMAIN.RECOVERY": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "§§5.1-5.4, §8",
+      "lines": [
+        248,
+        311
+      ]
+    },
+    "DOMAIN.COMPAT": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "§10",
+      "lines": [
+        387,
+        395
+      ]
+    },
+    "PURCHASE": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "section": "§§1-6, §9",
+      "lines": [
+        5,
+        81
+      ]
+    },
+    "QUALITY.INVARIANTS": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "§§1-6",
+      "lines": [
+        9,
+        145
+      ]
+    },
+    "QUALITY.DB": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "§7",
+      "lines": [
+        147,
+        162
+      ]
+    },
+    "QUALITY.SEC": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "§9",
+      "lines": [
+        181,
+        198
+      ]
+    },
+    "QUALITY.RES": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "§10",
+      "lines": [
+        200,
+        221
+      ]
+    },
+    "QUALITY.UI": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "§§11-12",
+      "lines": [
+        223,
+        266
+      ]
+    },
+    "QUALITY.PERF": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "§13",
+      "lines": [
+        268,
+        293
+      ]
+    },
+    "QUALITY.PLATFORM": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "§14",
+      "lines": [
+        295,
+        315
+      ]
+    },
+    "QUALITY.EVIDENCE": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "§§15-16",
+      "lines": [
+        317,
+        353
+      ]
+    },
+    "ACCEPTANCE": {
+      "file": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Exact table row identified by scenario_refs; §Completion evidence",
+      "lines": [
+        7,
+        219
+      ]
+    }
+  },
+  "document_only_readback": {
+    "scope": "The input_files.read_extent fields record substantive examination during design. Final authoring validation additionally read every listed input as a complete byte stream for SHA-256 and decoded it for line-count bounds; it parsed the complete original acceptance and Q-gate tables to compare this design's copies. No excluded file was opened.",
+    "own_output_read_paths": [
+      "/root/projects/ukkera/ukkera-pos-independent-qa/designs/physical-observation-v1/README.md",
+      "/root/projects/ukkera/ukkera-pos-independent-qa/designs/physical-observation-v1/sources.json",
+      "/root/projects/ukkera/ukkera-pos-independent-qa/designs/physical-observation-v1/fixtures.json",
+      "/root/projects/ukkera/ukkera-pos-independent-qa/designs/physical-observation-v1/oracles.json",
+      "/root/projects/ukkera/ukkera-pos-independent-qa/designs/physical-observation-v1/cases.json",
+      "/root/projects/ukkera/ukkera-pos-independent-qa/designs/physical-observation-v1/variants.json",
+      "/root/projects/ukkera/ukkera-pos-independent-qa/designs/physical-observation-v1/scenario-coverage.json",
+      "/root/projects/ukkera/ukkera-pos-independent-qa/designs/physical-observation-v1/gate-coverage.json",
+      "/root/projects/ukkera/ukkera-pos-independent-qa/designs/physical-observation-v1/CLARIFICATIONS.md",
+      "/root/projects/ukkera/ukkera-pos-independent-qa/designs/physical-observation-v1/GATES-AND-DEFERRALS.md",
+      "/root/projects/ukkera/ukkera-pos-independent-qa/designs/physical-observation-v1/OWNER-MANUAL-CHECKLIST.md",
+      "/root/projects/ukkera/ukkera-pos-independent-qa/designs/physical-observation-v1/AUTHORING-REVIEW.md",
+      "/root/projects/ukkera/ukkera-pos-independent-qa/designs/physical-observation-v1/artifact-index.json"
+    ],
+    "purpose": "Own-document readback, structural/reference checks, exact arithmetic and content indexing only; these files are not additional requirements authority or POS execution evidence."
+  },
+  "isolation_attestation": {
+    "boundary": "Instruction-enforced; NOT an OS sandbox",
+    "read_first": "/root/projects/ukkera/ukkera-pos-independent-qa/AGENTS.md",
+    "not_read": [
+      "application checkout or source/diffs/tests/builds",
+      "plan-review",
+      "implementation mirrors",
+      "other designs or executions",
+      "BACKEND_ARCHITECTURE_REVIEW.md",
+      "backend-review/generator-verification.json",
+      "immutable original authority directory"
+    ],
+    "other_input": "Assigned task and lead requirements-only clarification; verbatim substance retained in CLARIFICATIONS.md. No implementation findings, algorithms, prior test outcomes, reasoning or source constraints received.",
+    "performed": "Requirements file reads, SHA-256 hashing, authoring and document-only JSON/reference/arithmetic checks of own design files. No application/harness execution, builds, dependencies, Git, network, external terminal action, real money or real data.",
+    "delegation": "None",
+    "output_boundary": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/physical-observation-v1",
+    "freeze": "Designer does not freeze. Lead must version and make immutable exact inputs/assertions/outcomes before an executor wires or executes them. Preserve earlier versions."
+  }
+}

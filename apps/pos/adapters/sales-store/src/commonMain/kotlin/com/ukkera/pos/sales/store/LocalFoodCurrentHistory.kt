@@ -50,8 +50,9 @@ internal suspend fun requireFoodCurrentHistory(state: RuntimeHistoricalFoodCurre
     val foodSources = sources.filter { it.row.key.kind in kinds }
     if (foodSources.any { source ->
         !foodStreamedSchema(source.row.key.kind, source.row.schema) ||
-            (source.original as? RetainedOriginalV2.Streamed)?.evidence?.identity?.producer?.command != StockStreamingCommandsV2.FOOD
+            (source.original as? RetainedOriginalV2.Streamed)?.evidence?.identity?.producer?.command !in StockStreamingCommandsV2.foodWriters
     }) return false
+    val orderSchemas = foodSources.filter { it.row.key.kind == LocalFoodProfileV1.ORDER }.associate { it.row.key.id to it.row.schema }
 
     val rows = foodSources.associate { source ->
         val row = source.row
@@ -106,7 +107,8 @@ internal suspend fun requireFoodCurrentHistory(state: RuntimeHistoricalFoodCurre
         check(total == order.originalQuotedTotal)
         val collectionId = order.financialCollectionId
         if (collectionId == null) {
-            check(order.closedByOperationId == null && collectionsByOrder[row.id].orEmpty().isEmpty())
+            val mergedClosed = orderSchemas[row.id] == LocalFoodMergedProfileV1.ORDER_SCHEMA
+            check((order.closedByOperationId == null || mergedClosed) && collectionsByOrder[row.id].orEmpty().isEmpty())
         } else {
             // Unbound quotations have no financial or stock ingress. The installed original
             // producer must establish a routed binding before a collection can exist.
@@ -174,8 +176,9 @@ internal suspend fun requireFoodCurrentHistory(state: RuntimeHistoricalFoodCurre
         }
         portion.normalizedIssue?.let { reference ->
             val orderRow = rows.getValue(AggregateKey(LocalFoodProfileV1.ORDER, portion.orderId))
-            check(reference.actorId == order.ownerId && reference.collectionActorId == order.ownerId &&
-                reference.lockedQuoteRevision < orderRow.revision)
+            val sameOriginalOrder = reference.orderId == portion.orderId
+            check(!sameOriginalOrder || (reference.actorId == order.ownerId && reference.collectionActorId == order.ownerId &&
+                reference.lockedQuoteRevision < orderRow.revision))
             val stock = requireCurrentFoodIssueSources(state.issueSources(row.id, reference.reservationId, reference.issueId))
             requireFoodCurrentIssueHeader(portion, stock.issue)
             requireFoodFirstIssue(portion, stock.firstIssue)
@@ -189,8 +192,8 @@ internal suspend fun requireFoodCurrentHistory(state: RuntimeHistoricalFoodCurre
                         reference.lockedQuoteRevision == collection.lockedCommercialRevision)
                 else check(portion.financialCollectionId == null && link.priorIssueId == stock.issue.id &&
                     stock.issue.binding.exposure == CollectionExposure.UNCOLLECTED &&
-                    stock.issue.binding.collectionId == foodStockContextId(collection.orderId) &&
-                    reference.lockedQuoteRevision < collection.lockedCommercialRevision)
+                    stock.issue.binding.collectionId == foodStockContextId(reference.orderId) &&
+                    (!sameOriginalOrder || reference.lockedQuoteRevision < collection.lockedCommercialRevision))
             }
         }
         if (portion.normalizedIssue == null && collection != null) {
@@ -209,7 +212,7 @@ internal suspend fun requireFoodCurrentHistory(state: RuntimeHistoricalFoodCurre
         for (task in portion.preparation.tasks) {
             val route = portion.recipe.routes.singleOrNull { it.stationId == task.stationId } ?: unavailable()
             check(task.taskId == foodTaskId(row.id, task.stationId) && task.deliveryMode == route.mode)
-            tasks += RuntimeHistoricalFoodCurrentTaskIdentity(task.taskId, portion.orderId, row.id, task.stationId)
+            tasks += RuntimeHistoricalFoodCurrentTaskIdentity(task.taskId, portion.normalizedIssue?.orderId ?: portion.orderId, row.id, task.stationId)
             if (active) activeTasksByStation.getOrPut(task.stationId) { mutableListOf() } +=
                 FoodTaskLocatorV1(task.taskId, portion.orderId, row.id)
         }

@@ -1,0 +1,26 @@
+{
+  "design_version": "retail-order-rpc-workflow-v1",
+  "record_kind": "Frozen unexecuted baseline; future campaign run records must preserve this baseline",
+  "overall_execution_status": "NOT RUN",
+  "harness_binding_status": "UNBOUND",
+  "tested_revision": null,
+  "environment": null,
+  "actual_evidence": [],
+  "case_outcomes": [
+    {"id": "RO-S-01", "classification": "SUPPORT", "status": "NOT RUN", "observed_result": null},
+    {"id": "RO-S-02", "classification": "SUPPORT", "status": "NOT RUN", "observed_result": null},
+    {"id": "RO-S-03", "classification": "SUPPORT", "status": "NOT RUN", "observed_result": null},
+    {"id": "RO-S-04", "classification": "SUPPORT", "status": "NOT RUN", "observed_result": null},
+    {"id": "RO-S-05", "classification": "SUPPORT", "status": "NOT RUN", "observed_result": null},
+    {"id": "RO-S-06", "classification": "SUPPORT", "status": "NOT RUN", "observed_result": null},
+    {"id": "RO-S-07", "classification": "SUPPORT", "status": "NOT RUN", "observed_result": null},
+    {"id": "RO-S-08", "classification": "SUPPORT", "status": "NOT RUN", "observed_result": null},
+    {"id": "RO-S-09", "classification": "SUPPORT", "status": "NOT RUN", "observed_result": null},
+    {"id": "RO-P-01", "classification": "WHOLE_PRODUCTION_L3", "status": "NOT RUN", "observed_result": null},
+    {"id": "RO-P-02", "classification": "WHOLE_PRODUCTION_L3", "status": "NOT RUN", "observed_result": null},
+    {"id": "RO-P-03", "classification": "WHOLE_PRODUCTION_L3", "status": "NOT RUN", "observed_result": null}
+  ],
+  "documented_requirement_dependencies_not_execution_findings": ["Original native composition #55/#56/#57", "Official P2pKit durable application acceptance before terminal Receipt, tracked by #543"],
+  "qualification_limits": ["No application/harness/native/RPC/persistence/build execution performed for this design", "SUPPORT is bounded evidence only", "Client-journal ACK cannot qualify official SDK Receipt ordering", "No original scenario rollup is marked PASS", "Unrun installed platform/device/owner checks remain unverified", "Central implementation and verification held"],
+  "future_status_rule": "Only actual unchanged expected observations on the identified real boundary justify PASS. Record NOT RUN, BLOCKED, FAIL and INVALIDATED distinctly; never infer a pass from compilation or support totals."
+}

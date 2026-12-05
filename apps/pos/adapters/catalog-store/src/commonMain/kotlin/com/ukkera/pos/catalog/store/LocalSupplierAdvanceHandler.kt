@@ -12,8 +12,20 @@ import com.ukkera.pos.types.*
 public class LocalSupplierSettlementServices(stock: LocalStockRepository,
     participants: TransactionRetailJournalParticipantsSource = UnavailableRetailJournalParticipantsSource,
     originalSources: LocalFinancialOriginalSourceServices? = null) {
-    public val commands: List<MasterCommandHandler> = listOf(LocalSupplierCashHandler(stock, participants, originalSources), LocalSupplierCashSupervisorHandler(stock, originalSources), SupplierAdvanceAllocationHandler(stock))
-    public val reads: List<MasterReadHandler> = listOf(SupplierSettlementSourceRead(stock), SupplierAdvanceRead(), SupplierCashRead(), SupplierOwnCashRead())
+    public val commands: List<MasterCommandHandler> = listOf(
+        LocalSupplierCashHandler(stock, participants, originalSources),
+        LocalSupplierCashSupervisorHandler(stock, originalSources),
+        SupplierAdvanceAllocationHandler(stock),
+        RecordNonCashSupplierSettlementHandler(stock),
+        ResolveNonCashSupplierSettlementHandler(stock),
+    )
+    public val reads: List<MasterReadHandler> = listOf(
+        SupplierSettlementSourceRead(stock),
+        SupplierAdvanceRead(),
+        SupplierNonCashRead(stock),
+        SupplierCashRead(),
+        SupplierOwnCashRead(),
+    )
     public val history: RuntimeHistoryBusinessProducer = LocalSupplierSettlementHistoryProducer(stock)
     public val nativeOriginalImport: NativeOriginalImportInterpreter = LocalSupplierCashNativeOriginalImport()
 }
@@ -24,6 +36,8 @@ internal class SupplierAdvanceAllocationHandler(private val stock: LocalStockRep
         LocalSupplierSettlementProfile.INVOICE_SETTLEMENTS, LocalSupplierSettlementProfile.ADVANCE_ALLOCATIONS)
     override val claimNamespaces: Set<String> = setOf(LocalPurchasingProfile.DOCUMENT_CLAIM)
     override fun normalize(input: StoredBytes): StoredBytes = purchasingNormalize(key, input)
+    override fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
+        profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && normalize(normalized) == normalized
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedMutation {
         check(context.key == key && context.scope == view.scope && semanticDigest(view.scope, context.originalActorId, key, normalized) == context.semanticDigest)
         val request = LocalSupplierSettlementCodec.allocation(normalized)

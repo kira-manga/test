@@ -1,0 +1,46 @@
+{
+  "schema": "requirements-freeze-v1",
+  "design": "food-advisory-route-independent",
+  "version": 1,
+  "frozenUtc": "2026-10-31T09:06:51.496802+00:00",
+  "freezeStatus": "FROZEN",
+  "executionStatus": "NOT_RUN",
+  "caseCount": 7,
+  "namedVariantCount": 40,
+  "boundedSliceCount": 4,
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 2611,
+      "sha256": "ff643c61823e83a8fcb667242cba97a5ebfe818d10b74c3d02ed826759bfc763"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 12372,
+      "sha256": "4676713904f40ca7f8186358ea7da64b0bf57af8abe59f16f83005e34bdc49b9"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 44697,
+      "sha256": "e1ef87221b3d7a961f8f86cb3e2983e5ace9a617850518dac1de296d2c3227f6"
+    },
+    {
+      "path": "public-contract.md",
+      "bytes": 6817,
+      "sha256": "2f876ad1c8230ac7349591a034661f17a976796f9a61cd6a77e8e22d107b0379"
+    },
+    {
+      "path": "requirement-map.md",
+      "bytes": 3881,
+      "sha256": "f9d474735fb89708b6034abe7592c03db97a50a52711bbd959f9182352a58502"
+    },
+    {
+      "path": "source-manifest.json",
+      "bytes": 2574,
+      "sha256": "5c895cbfce200f6024da331ef20240c02737c5b1e7131d1696f1c368e4e7bfea"
+    }
+  ],
+  "freezeIdentifierRule": "SHA-256 of exact freeze.json bytes; this manifest does not hash itself.",
+  "correctionPolicy": "Preserve v1; independently derive and freeze a separate corrected version with rationale.",
+  "acceptanceLimit": "Document consistency only; no application tests, source-adapter execution, persistence, Master, RPC, native or owner acceptance performed."
+}

@@ -1,0 +1,100 @@
+{
+  "state": "DESIGN_ARITHMETIC_CHECKED_ONLY_NO_APPLICATION_EXECUTION",
+  "currency": "EGP",
+  "money_scale": 2,
+  "opening": {
+    "stock_A": "10",
+    "stock_B": "6",
+    "value_minor": "38000",
+    "float_minor": "100000"
+  },
+  "M-CART": {
+    "net_minor": "30000",
+    "tax_minor": "4200",
+    "payable_minor": "34200",
+    "received_minor": "40000",
+    "change_minor": "5800",
+    "drawer_minor": "134200",
+    "stock_A": "8",
+    "stock_B": "5",
+    "value_minor": "31000",
+    "cost_minor": "7000"
+  },
+  "PAIR": {
+    "net_minor": "20000",
+    "tax_minor": "2800",
+    "payable_minor": "22800",
+    "drawer_minor": "122800",
+    "stock_A": "9",
+    "stock_B": "5",
+    "value_minor": "33000",
+    "cost_minor": "5000"
+  },
+  "ONE": {
+    "net_minor": "10000",
+    "tax_minor": "1400",
+    "payable_minor": "11400",
+    "drawer_minor": "111400",
+    "stock_A": "9",
+    "stock_B": "6",
+    "value_minor": "36000",
+    "cost_minor": "2000"
+  },
+  "PARTIAL": {
+    "collected_minor": "10000",
+    "remaining_minor": "24200",
+    "drawer_minor": "110000",
+    "reserved_A": "2",
+    "reserved_B": "1"
+  },
+  "LAST": {
+    "drawer_sum_minor": "211400",
+    "sale_minor": "11400",
+    "stock_A": "0",
+    "value_minor": "0",
+    "cost_minor": "2000"
+  },
+  "INDEPENDENT": {
+    "drawer_sum_minor": "222800",
+    "sale_minor": "22800",
+    "net_minor": "20000",
+    "tax_minor": "2800",
+    "stock_A": "0",
+    "value_minor": "0",
+    "cost_minor": "4000"
+  },
+  "CUMULATIVE_TWO_SALES": {
+    "sale_minor": "45600",
+    "net_minor": "40000",
+    "tax_minor": "5600",
+    "drawer_minor": "145600",
+    "stock_A": "7",
+    "stock_B": "5",
+    "value_minor": "29000",
+    "cost_minor": "9000"
+  },
+  "CLOSE": {
+    "expected_minor": "134200",
+    "actual_minor": "134000",
+    "variance_minor": "-200",
+    "retain_minor": "50000",
+    "safe_actual_minor": "84000"
+  },
+  "SOAK": {
+    "sale_count": 500,
+    "sale_minor": "5700000",
+    "net_minor": "5000000",
+    "tax_minor": "700000",
+    "drawer_minor": "5800000",
+    "stock_A": "500",
+    "value_minor": "1000000",
+    "cost_minor": "1000000"
+  },
+  "ORIGINAL_CASH_REFERENCE": {
+    "expected_minor": "235000",
+    "actual_minor": "236000",
+    "variance_minor": "1000",
+    "retain_minor": "50000",
+    "safe_actual_minor": "186000"
+  }
+}

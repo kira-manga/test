@@ -1,0 +1,263 @@
+{
+  "specification_id": "RETURN-STOCK-DISPOSITION",
+  "frozen_version": 1,
+  "frozen_date_utc": "2026-11-03",
+  "design_state": "FROZEN",
+  "execution_state": "NOT RUN",
+  "data_class": "SYNTHETIC LOCAL ONLY",
+  "interpretation": "Conceptual business facts and independent expected values; no API, request-field, database or implementation assumption.",
+  "money": {
+    "currency": "EGP",
+    "posted_minor_unit": "0.01",
+    "representation": "exact decimal strings"
+  },
+  "invalid_oversized_each_quantity": "9999999999999999999999999999999999999999",
+  "prerequisites": {
+    "source": "Actual original local paid sale, issued-cost allocations, acceptance, earlier return/inspection/disposition history and current protected source reconstruction.",
+    "authority": "Genuine admitted branch device and enabled current employee/session/ownership/permission/approval on the active Master.",
+    "destination": "Actually configured branch-local eligible destination, not a caller-created policy.",
+    "inspection": "Actual source-bound employee attestation sufficient under the configured stock-inspection rule; retain literal reported time separately from authoritative actor/operation time.",
+    "availability": "All positive sellable fixture units are released, unexpired, unblocked, owned and unreserved.",
+    "central": "Implementation and verification held; no bank action or fake central service.",
+    "unresolved": ["U-DISPOSITION", "U-TRACKING", "U-ALLOCATION"]
+  },
+  "fixtures": [
+    {
+      "id": "CORE",
+      "state": "NOT RUN",
+      "company": "SYN-C1",
+      "selling_branch": "SYN-B1",
+      "sku": "RSD-RETAIL-EACH",
+      "base_unit": "EACH",
+      "quantity_precision": 0,
+      "lot_and_serial": "not tracked for this core fixture",
+      "original_sale": {
+        "quantity": "4",
+        "paid_unit_amount": "50.00",
+        "paid_amount": "200.00",
+        "discount": "0.00",
+        "tax": "0.00",
+        "tender": "CASH",
+        "issued_unit_cost": "20.00",
+        "immutable_issued_cost": "80.00"
+      },
+      "independent_business_sequence": [
+        {"fact": "owned opening inventory", "quantity": "4", "value": "80.00"},
+        {"fact": "original sale issue", "quantity_delta": "-4", "value_delta": "-80.00", "remaining_quantity": "0", "remaining_value": "0.00"},
+        {"fact": "earlier accepted return", "quantity": "1", "refund": "50.00", "refund_state": "SETTLED"},
+        {"fact": "earlier inspected-sellable return", "quantity_delta": "1", "original_value_delta": "20.00"},
+        {"fact": "later acquisition", "quantity_delta": "1", "unit_cost": "60.00", "value_delta": "60.00"},
+        {"fact": "current valid accepted return, no stock disposition or payout yet", "quantity": "2", "refund_due": "100.00"}
+      ],
+      "current_catalog_irrelevant_to_original_return": {
+        "unit_base_price": "80.00",
+        "unit_discount": "5.00",
+        "tax_rate": "0.20",
+        "hypothetical_current_unit_payable": "90.00"
+      },
+      "before_stock_post": {
+        "sellable_pool_quantity": "2",
+        "sellable_pool_value": "80.00",
+        "pool_average": "40.00",
+        "available_quantity": "2",
+        "current_accepted_quantity": "2",
+        "current_accepted_original_cost": "40.00",
+        "current_remaining_disposition_quantity": "2",
+        "current_remaining_disposition_original_cost": "40.00",
+        "cumulative_original_accepted_quantity": "3",
+        "remaining_original_return_entitlement_quantity": "1",
+        "remaining_original_return_entitlement_money": "50.00",
+        "current_refund_due": "100.00",
+        "current_actual_refund": "0.00",
+        "drawer_cash": "500.00",
+        "drawer_derivation": "350.00 opening + 200.00 original collection - 50.00 earlier actual refund"
+      },
+      "after_one_unit_sellable_post": {
+        "quantity": "3",
+        "value": "100.00",
+        "available_quantity": "3",
+        "remaining_disposition_quantity": "1",
+        "remaining_disposition_original_cost": "20.00",
+        "refund_due": "100.00",
+        "drawer_cash": "500.00"
+      },
+      "after_all_two_units_sellable_post": {
+        "quantity_delta": "2",
+        "original_value_delta": "40.00",
+        "quantity": "4",
+        "value": "120.00",
+        "pool_average": "30.00",
+        "available_quantity": "4",
+        "remaining_disposition_quantity": "0",
+        "remaining_disposition_original_cost": "0.00",
+        "cumulative_disposed_original_quantity": "3",
+        "cumulative_disposed_original_cost": "60.00",
+        "original_unreturned_cost": "20.00",
+        "remaining_original_return_entitlement_quantity": "1",
+        "remaining_original_return_entitlement_money": "50.00",
+        "refund_due": "100.00",
+        "drawer_cash": "500.00"
+      },
+      "after_separate_actual_cash_payout": {
+        "actual_refund_delta": "100.00",
+        "drawer_cash_delta": "-100.00",
+        "drawer_cash": "400.00",
+        "refund_due": "0.00",
+        "inventory_quantity": "4",
+        "inventory_value": "120.00"
+      }
+    },
+    {
+      "id": "CARD-CORE",
+      "state": "NOT RUN",
+      "inventory_and_source_facts": "Same exact inventory, original cost, accepted quantities and entitlement as CORE; independently identified synthetic sale/return.",
+      "original_tender": "CARD",
+      "original_card_collection": "200.00",
+      "earlier_actual_card_refund": "50.00",
+      "current_card_refund_obligation": "100.00",
+      "current_card_refund_variants": ["PENDING", "UNKNOWN"],
+      "drawer_cash_before_and_after_stock_post": "500.00",
+      "drawer_basis": "Unrelated retained legitimate cash custody, unaffected by electronic tender",
+      "stock_post_creates_actual_card_success": false,
+      "stock_post_creates_new_physical_instruction": false
+    },
+    {
+      "id": "ROUTES",
+      "state": "NOT RUN",
+      "accepted_source_and_baseline": "CORE before_stock_post",
+      "returned_quantity": "2",
+      "original_returned_cost_lineage": "40.00",
+      "quarantine_branch": {
+        "released_positions_quantity": "2",
+        "quarantine_quantity_delta": "2",
+        "available_quantity": "2",
+        "remaining_disposition_quantity": "0",
+        "ownership_and_value_pool_effect": "UNRESOLVED U-DISPOSITION"
+      },
+      "waste_branch": {
+        "actually_discarded_returned_quantity": "2",
+        "returned_quantity_added_to_reusable_stock": "0",
+        "unrelated_released_positions_quantity": "2",
+        "available_quantity": "2",
+        "remaining_disposition_quantity": "0",
+        "owned_waste_value_recognition": "UNRESOLVED U-DISPOSITION"
+      },
+      "supplier_route_branch": {
+        "selected_returned_quantity": "2",
+        "available_quantity": "2",
+        "remaining_disposition_quantity": "0",
+        "actual_dispatch_proven_by_route_selection": false,
+        "supplier_credit_proven_by_customer_refund": false,
+        "custody_ownership_and_value_treatment": "UNRESOLVED U-DISPOSITION"
+      },
+      "all_stock_route_financial_invariants": {
+        "remaining_original_entitlement_quantity": "1",
+        "remaining_original_entitlement_money": "50.00",
+        "customer_refund_due": "100.00",
+        "drawer_cash": "500.00",
+        "immutable_original_sale_cost": "80.00"
+      }
+    },
+    {
+      "id": "TAX",
+      "state": "NOT RUN",
+      "sku": "RSD-TAX-EACH",
+      "base_unit": "EACH",
+      "original_sale": {
+        "quantity": "2",
+        "unit_base_price": "50.00",
+        "unit_discount": "10.00",
+        "unit_taxable_net": "40.00",
+        "tax_rate": "0.10",
+        "unit_tax": "4.00",
+        "unit_paid": "44.00",
+        "total_base": "100.00",
+        "total_discount": "20.00",
+        "total_net": "80.00",
+        "total_tax": "8.00",
+        "total_paid": "88.00",
+        "issued_unit_cost": "12.00",
+        "immutable_issued_cost": "24.00"
+      },
+      "current_catalog": {"unit_base_price": "70.00", "unit_discount": "0.00", "tax_rate": "0.20", "hypothetical_unit_paid": "84.00"},
+      "current_accepted_return": {"quantity": "1", "original_refund_due": "44.00", "original_returned_cost": "12.00"},
+      "remaining_original_entitlement": {"quantity": "1", "money": "44.00"},
+      "before_stock_post": {"quantity": "4", "value": "96.00", "average": "24.00", "drawer_cash": "500.00"},
+      "after_stock_post": {"quantity": "5", "value": "108.00", "average": "21.60", "refund_due": "44.00", "drawer_cash": "500.00", "remaining_disposition_quantity": "0"}
+    },
+    {
+      "id": "PACK",
+      "state": "NOT RUN",
+      "sku": "RSD-PACK-LOT",
+      "base_unit": "EACH",
+      "original_lot": "L-P1",
+      "original_sale": {"packs": "2", "pack_version": "ORIGINAL-PACK-V1", "each_per_pack": "3", "base_quantity": "6", "paid_per_pack": "45.00", "total_paid": "90.00", "issued_cost_per_each": "10.00", "immutable_issued_cost": "60.00"},
+      "later_controlled_pack_version": {"version": "LATER-PACK-V2", "each_per_pack": "5", "base_unit_unchanged": "EACH"},
+      "current_accepted_return": {"original_packs": "1", "base_quantity": "3", "original_cost": "30.00", "refund_due": "45.00"},
+      "remaining_original_entitlement": {"original_packs": "1", "base_quantity": "3", "money": "45.00"},
+      "before_stock_post": {"quantity": "5", "value": "100.00", "average": "20.00", "lot": "L-P2", "drawer_cash": "500.00"},
+      "after_stock_post": {"quantity_delta": "3", "value_delta": "30.00", "quantity": "8", "value": "130.00", "average": "16.25", "returned_lot_quantity": "3", "returned_lot": "L-P1", "refund_due": "45.00", "drawer_cash": "500.00", "remaining_disposition_quantity": "0"}
+    },
+    {
+      "id": "MEASURE",
+      "state": "NOT RUN",
+      "sku": "RSD-MEASURE-KG",
+      "base_unit": "KG",
+      "quantity_step": "0.01",
+      "original_sale": {"quantity": "0.75", "paid_per_kg": "100.00", "total_paid": "75.00", "issued_cost_per_kg": "40.00", "immutable_issued_cost": "30.00"},
+      "current_accepted_return": {"quantity": "0.25", "refund_due": "25.00", "original_cost": "10.00"},
+      "remaining_original_entitlement": {"quantity": "0.50", "money": "50.00"},
+      "before_stock_post": {"quantity": "0.75", "value": "45.00", "average_per_kg": "60.00", "drawer_cash": "500.00"},
+      "after_stock_post": {"quantity": "1.00", "value": "55.00", "average_per_kg": "55.00", "refund_due": "25.00", "drawer_cash": "500.00", "remaining_disposition_quantity": "0.00"},
+      "invalid_quantities": ["0.00", "-0.01", "0.26", "0.251"]
+    },
+    {
+      "id": "SERIAL",
+      "state": "NOT RUN",
+      "prerequisite": "Genuinely enabled original serialized capability and qualified local original sold-serial identity; U-TRACKING otherwise unresolved.",
+      "sku": "RSD-SERIAL-EACH",
+      "base_unit": "EACH",
+      "original_sold_serial": "S-RSD-001",
+      "original_sale": {"quantity": "1", "paid_amount": "80.00", "tender": "CARD", "immutable_issued_cost": "30.00"},
+      "current_accepted_return": {"quantity": "1", "refund_due": "80.00", "original_cost": "30.00"},
+      "before_stock_post": {"quantity": "0", "value": "0.00", "drawer_cash": "500.00"},
+      "after_stock_post": {"quantity": "1", "value": "30.00", "available_quantity": "1", "serial": "S-RSD-001", "remaining_disposition_quantity": "0", "refund_due": "80.00", "drawer_cash": "500.00"},
+      "wrong_physical_serial": "S-RSD-002",
+      "invalid_fractional_quantity": "0.5"
+    },
+    {
+      "id": "FOOD",
+      "state": "NOT RUN",
+      "prerequisite": "Genuinely approved accepted prepared/served-food remedy through its separate applicable policy, not eligibility granted by this fixture.",
+      "served_portion_quantity": "1",
+      "original_sale_paid": "60.00",
+      "original_preparation_cost": "11.00",
+      "ingredients": [
+        {"sku": "RSD-FLOUR", "base_unit": "KG", "before_preparation_quantity": "1.20", "before_preparation_value": "48.00", "original_issue_quantity": "0.20", "original_issue_value": "8.00", "after_preparation_quantity": "1.00", "after_preparation_value": "40.00", "after_attempted_return_quantity": "1.00", "after_attempted_return_value": "40.00"},
+        {"sku": "RSD-OIL", "base_unit": "L", "before_preparation_quantity": "0.55", "before_preparation_value": "33.00", "original_issue_quantity": "0.05", "original_issue_value": "3.00", "after_preparation_quantity": "0.50", "after_preparation_value": "30.00", "after_attempted_return_quantity": "0.50", "after_attempted_return_value": "30.00"}
+      ],
+      "today_recipe_irrelevant": {"flour_kg": "0.30", "oil_l": "0.02"},
+      "accepted_refund_due": "60.00",
+      "drawer_cash_before_and_after_attempted_stock_restoration": "500.00",
+      "drawer_cash_after_separate_actual_cash_refund": "440.00",
+      "non_stock_service_boundary": "Already accepted service refund creates no physical SKU/ingredient stock movement."
+    }
+  ],
+  "cases": [
+    {"id": "RSD-001", "variants": ["a", "b", "c", "d"], "fixtures": ["CORE"], "state": "NOT RUN"},
+    {"id": "RSD-002", "fixtures": ["CORE"], "state": "NOT RUN"},
+    {"id": "RSD-003", "variants": ["a", "b", "c", "d"], "fixtures": ["CORE"], "state": "NOT RUN"},
+    {"id": "RSD-004", "variants": ["a", "b", "c"], "fixtures": ["CORE", "ROUTES"], "state": "NOT RUN"},
+    {"id": "RSD-005", "fixtures": ["CORE", "ROUTES"], "state": "NOT RUN"},
+    {"id": "RSD-006", "variants": ["a", "b", "c", "d"], "fixtures": ["TAX", "PACK", "MEASURE"], "state": "NOT RUN"},
+    {"id": "RSD-007", "fixtures": ["SERIAL"], "state": "NOT RUN"},
+    {"id": "RSD-008", "fixtures": ["CORE"], "state": "NOT RUN"},
+    {"id": "RSD-009", "variants": ["a", "b", "c"], "fixtures": ["CORE"], "state": "NOT RUN"},
+    {"id": "RSD-010", "fixtures": ["CORE"], "state": "NOT RUN"},
+    {"id": "RSD-011", "variants": ["a", "b", "c", "d"], "fixtures": ["CORE"], "state": "NOT RUN"},
+    {"id": "RSD-012", "fixtures": ["CORE"], "state": "NOT RUN"},
+    {"id": "RSD-013", "variants": ["a", "b", "c"], "fixtures": ["CORE"], "state": "NOT RUN"},
+    {"id": "RSD-014", "variants": ["a", "b", "c"], "fixtures": ["CORE", "CARD-CORE"], "state": "NOT RUN"},
+    {"id": "RSD-015", "fixtures": ["FOOD"], "state": "NOT RUN"}
+  ]
+}

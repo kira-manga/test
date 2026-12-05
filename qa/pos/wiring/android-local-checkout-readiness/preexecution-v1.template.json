@@ -1,0 +1,103 @@
+{
+  "binding_version": "android-local-checkout-readiness-preexecution-v1",
+  "binding_state": "DRAFT_AWAITING_LEAD_ARTIFACT_AND_FIXTURE_PATH",
+  "lead": "/root",
+  "executor": "/root/android_checkout_executor",
+  "designer": "/root/android_checkout_test_design",
+  "freeze_sha256": "603bdf454594e4f820ab1608a8e29ff36627f031e18e9f5a5471566772b5c693",
+  "cases_sha256": "038412f9b9efc5b72e27ce5dbfae66bd7efbfb7b3d31a2b63b4b8d932f51d6bc",
+  "fixture_kind": "LQ_NATIVE_LOCAL_SYNTHETIC_NOT_GENUINE_REGISTRATION",
+  "fixture_mode": "STRICT_P1",
+  "trust": {
+    "LQ_authorization": "Lead /root expressly authorized NEW native-local company through actual UI/native head and employee establishment; no seed, fake approval or native guard bypass.",
+    "TQ_status": "BLOCKED_UNTIL_QUALIFIED",
+    "genuine_registration_case_ids": [
+      "ALCR-001",
+      "ALCR-002"
+    ],
+    "original_existing_company_enrollment": "NOT_SUPPLIED",
+    "narrow_limit": "Native local authority is not an approved equivalence to original company registration. LQ cannot pass TQ or genuine setup."
+  },
+  "account_configuration": {
+    "provenance": "Lead /root selected these qualification settings before execution; they are configuration bindings, not new business expectations.",
+    "authority_epoch": 0,
+    "maximum_concurrent_sessions": 1,
+    "access_lifetime_ms": 1800000,
+    "work_lifetime_ms": 28800000,
+    "free_failed_attempts": 3,
+    "initial_delay_ms": 1000,
+    "maximum_delay_ms": 900000,
+    "attempt_timeout_ms": 120000,
+    "approval_policy": "DISABLED",
+    "self_approval_actions": [],
+    "credential_policy": "Fresh distinct 24-character ASCII synthetic installer, head and employee credentials; established by actual native activation; never print or store in evidence."
+  },
+  "native_names": {
+    "company_name": "C1",
+    "branch_name": "BA",
+    "head_name": "H1",
+    "head_login": "qa.c1.head",
+    "employee_login": "qa.ba.alice",
+    "installer_name": null,
+    "installer_login": null,
+    "key_protection_visible_label": null,
+    "key_protection_code": null
+  },
+  "fixture_provisioning": {
+    "distinct_authorized_production_setup_actor": null,
+    "catalog_warehouse_drawer_tender_and_opening_path": null,
+    "P1_extra_setup_grants_authorized": false,
+    "strict_reachability": "BLOCKED: production enrollment/policy transition for a separate setup actor has not been supplied. No broader grants may qualify P1.",
+    "exploratory_mode": "Only if explicitly selected by a separate lead binding: actual native first employee, explicit head-reviewed local setup/cash actions. EXPLORATORY_NOT_ACCEPTANCE."
+  },
+  "device": {
+    "serial": "emulator-5582",
+    "avd_name": "ukkera_pos_api31",
+    "kind": "SOFTWARE_EMULATOR_NOT_PHYSICAL_HARDWARE",
+    "api_level": 31,
+    "abi": "x86_64",
+    "package": "com.ukkera.pos.local.testing",
+    "debuggable": false,
+    "model": null,
+    "build_fingerprint": null,
+    "memory_profile": null,
+    "hardware_adapters": [],
+    "physical_qualification": "UNVERIFIED"
+  },
+  "artifact": {
+    "source_revision": null,
+    "source_manifest_sha256": null,
+    "apk_sha256": null,
+    "apk_local_path": null,
+    "schema_version": null,
+    "dependency_manifest_sha256": null,
+    "protocol_binding_sha256": null,
+    "driver_apk_sha256": null,
+    "same_existing_local_signing_key": null
+  },
+  "boundaries": {
+    "credential_length_public_contract": null,
+    "public_field_and_page_byte_limits": null,
+    "transport_frame_limits": null,
+    "boundary_execution": "BLOCKED_UNTIL_SEPARATELY_BOUND; exclude those variants from this narrow run."
+  },
+  "execution": {
+    "lead_runtime_slot_authorized": false,
+    "network_profile": null,
+    "WAN_and_central_blocked_evidence": null,
+    "no_standby": true,
+    "layers": [
+      "L3-local",
+      "L4-emulator"
+    ],
+    "case_credit": "PARTIAL_ASSERTIONS_ONLY",
+    "physical_cash": "SIMULATED_SYNTHETIC_EVENTS_NOT_HARDWARE_QUALIFICATION",
+    "boundary_variants_excluded": true
+  },
+  "setup_diagnostic": {
+    "lead_direct_production_setup_authorized": false,
+    "credit": "EXPLORATORY_NOT_ACCEPTANCE",
+    "requested_grants": [],
+    "scope": "Direct public controller integration is not L4 UI or ALCR setup acceptance."
+  }
+}

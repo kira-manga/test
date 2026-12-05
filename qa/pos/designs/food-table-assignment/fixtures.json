@@ -1,0 +1,2218 @@
+{
+  "specification": "FOOD table assignment",
+  "frozen_version": "FTA-v1",
+  "frozen_date_utc": "2026-11-03",
+  "execution_status": "NOT RUN",
+  "tested_revision": null,
+  "case_count": 40,
+  "data_classification": "Synthetic local qualification data only; no credentials/customer records",
+  "encoding_scope": "Behavioral fixture, not wire/DTO/database serialization. Every *_ref resolves through identities or operations. Dotted overrides express semantic changes, not an application patch format.",
+  "independent_numeric_expectations": true,
+  "case_reset_rule": "Each case and variant starts independently. Build actual qualified source state at these exact values; if unavailable, BLOCKED rather than change expectations. Fixture inheritance constructs independent baselines, never a cancellation/reversal or rewrite of another fixture's history.",
+  "aliases": {
+    "identities": {
+      "org1": "019ad62c-a100-7000-8000-000000000001",
+      "org2": "019ad62c-a100-7000-8000-000000000002",
+      "company_restaurant": "019ad62c-a100-7000-8000-000000000065",
+      "company_cafe": "019ad62c-a100-7000-8000-000000000066",
+      "company_unrelated": "019ad62c-a100-7000-8000-000000000067",
+      "company_clothing": "019ad62c-a100-7000-8000-000000000068",
+      "branch_main": "019ad62c-a100-7000-8000-0000000000c9",
+      "branch_other": "019ad62c-a100-7000-8000-0000000000ca",
+      "branch_cafe": "019ad62c-a100-7000-8000-0000000000cb",
+      "branch_unrelated": "019ad62c-a100-7000-8000-0000000000cc",
+      "branch_clothing": "019ad62c-a100-7000-8000-0000000000cd",
+      "person_a": "019ad62c-a100-7000-8000-00000000012d",
+      "employee_creator": "019ad62c-a100-7000-8000-000000000191",
+      "employee_a": "019ad62c-a100-7000-8000-000000000192",
+      "employee_b": "019ad62c-a100-7000-8000-000000000193",
+      "employee_collector_p": "019ad62c-a100-7000-8000-000000000194",
+      "employee_kds": "019ad62c-a100-7000-8000-000000000195",
+      "employee_a_other_branch": "019ad62c-a100-7000-8000-000000000196",
+      "employee_cafe_owner": "019ad62c-a100-7000-8000-000000000197",
+      "employee_unrelated": "019ad62c-a100-7000-8000-000000000198",
+      "device_master": "019ad62c-a100-7000-8000-0000000001f5",
+      "device_client": "019ad62c-a100-7000-8000-0000000001f6",
+      "device_other": "019ad62c-a100-7000-8000-0000000001f7",
+      "device_unadmitted": "019ad62c-a100-7000-8000-0000000001f8",
+      "device_retired": "019ad62c-a100-7000-8000-0000000001f9",
+      "human_session_a": "019ad62c-a100-7000-8000-0000000001ff",
+      "human_session_b": "019ad62c-a100-7000-8000-000000000200",
+      "human_session_expired": "019ad62c-a100-7000-8000-000000000201",
+      "human_session_revoked": "019ad62c-a100-7000-8000-000000000202",
+      "order_main": "019ad62c-a100-7000-8000-000000000259",
+      "order_other": "019ad62c-a100-7000-8000-00000000025a",
+      "order_retail": "019ad62c-a100-7000-8000-00000000025b",
+      "order_missing": "019ad62c-a100-7000-8000-00000000025c",
+      "floor_main": "019ad62c-a100-7000-8000-0000000002bd",
+      "floor_upper": "019ad62c-a100-7000-8000-0000000002be",
+      "floor_retired": "019ad62c-a100-7000-8000-0000000002bf",
+      "floor_other_branch": "019ad62c-a100-7000-8000-0000000002c0",
+      "floor_cafe": "019ad62c-a100-7000-8000-0000000002c1",
+      "floor_unrelated": "019ad62c-a100-7000-8000-0000000002c2",
+      "floor_missing": "019ad62c-a100-7000-8000-0000000002c5",
+      "table_a": "019ad62c-a100-7000-8000-000000000321",
+      "table_b": "019ad62c-a100-7000-8000-000000000322",
+      "table_c": "019ad62c-a100-7000-8000-000000000323",
+      "table_disabled": "019ad62c-a100-7000-8000-000000000324",
+      "table_retired": "019ad62c-a100-7000-8000-000000000325",
+      "table_other_branch": "019ad62c-a100-7000-8000-000000000326",
+      "table_cafe": "019ad62c-a100-7000-8000-000000000327",
+      "table_unrelated": "019ad62c-a100-7000-8000-000000000328",
+      "table_missing": "019ad62c-a100-7000-8000-000000000329",
+      "recipe_burger": "019ad62c-a100-7000-8000-000000000385",
+      "recipe_tea": "019ad62c-a100-7000-8000-000000000386",
+      "price_snapshot": "019ad62c-a100-7000-8000-00000000038e",
+      "recipe_snapshot": "019ad62c-a100-7000-8000-00000000038f",
+      "line_burger": "019ad62c-a100-7000-8000-0000000003b7",
+      "line_tea": "019ad62c-a100-7000-8000-0000000003b8",
+      "line_other": "019ad62c-a100-7000-8000-0000000003b9",
+      "portion_burger_1": "019ad62c-a100-7000-8000-0000000003e9",
+      "portion_burger_2": "019ad62c-a100-7000-8000-0000000003ea",
+      "portion_tea": "019ad62c-a100-7000-8000-0000000003eb",
+      "portion_other": "019ad62c-a100-7000-8000-0000000003ec",
+      "task_burger_1": "019ad62c-a100-7000-8000-00000000044d",
+      "task_burger_2": "019ad62c-a100-7000-8000-00000000044e",
+      "issue_burger_1_bread": "019ad62c-a100-7000-8000-0000000004b1",
+      "issue_burger_1_meat": "019ad62c-a100-7000-8000-0000000004b2",
+      "issue_burger_2_bread": "019ad62c-a100-7000-8000-0000000004b3",
+      "issue_burger_2_meat": "019ad62c-a100-7000-8000-0000000004b4",
+      "warehouse": "019ad62c-a100-7000-8000-000000000515",
+      "lot_bread": "019ad62c-a100-7000-8000-000000000516",
+      "lot_meat": "019ad62c-a100-7000-8000-000000000517",
+      "lot_tea": "019ad62c-a100-7000-8000-000000000518",
+      "drawer_collector": "019ad62c-a100-7000-8000-000000000579",
+      "drawer_owner": "019ad62c-a100-7000-8000-00000000057a",
+      "cash_session_collector": "019ad62c-a100-7000-8000-00000000057b",
+      "cash_session_owner": "019ad62c-a100-7000-8000-00000000057c",
+      "collection_confirmed": "019ad62c-a100-7000-8000-00000000057d",
+      "cash_movement_confirmed": "019ad62c-a100-7000-8000-00000000057e",
+      "collection_lock": "019ad62c-a100-7000-8000-00000000057f",
+      "external_attempt": "019ad62c-a100-7000-8000-000000000580",
+      "reservation_group": "019ad62c-a100-7000-8000-0000000005dd",
+      "reservation_bread": "019ad62c-a100-7000-8000-0000000005de",
+      "reservation_meat": "019ad62c-a100-7000-8000-0000000005df",
+      "reservation_tea": "019ad62c-a100-7000-8000-0000000005e0"
+    },
+    "operations": {
+      "OP-FTA-001": "019ad62c-a100-7000-8000-000000002711",
+      "OP-FTA-002": "019ad62c-a100-7000-8000-000000002712",
+      "OP-FTA-003": "019ad62c-a100-7000-8000-000000002713",
+      "OP-FTA-004": "019ad62c-a100-7000-8000-000000002714",
+      "OP-FTA-005": "019ad62c-a100-7000-8000-000000002715",
+      "OP-FTA-006": "019ad62c-a100-7000-8000-000000002716",
+      "OP-FTA-007": "019ad62c-a100-7000-8000-000000002717",
+      "OP-FTA-008": "019ad62c-a100-7000-8000-000000002718",
+      "OP-FTA-009": "019ad62c-a100-7000-8000-000000002719",
+      "OP-FTA-010": "019ad62c-a100-7000-8000-00000000271a",
+      "OP-FTA-011": "019ad62c-a100-7000-8000-00000000271b",
+      "OP-FTA-012": "019ad62c-a100-7000-8000-00000000271c",
+      "OP-FTA-013": "019ad62c-a100-7000-8000-00000000271d",
+      "OP-FTA-014": "019ad62c-a100-7000-8000-00000000271e",
+      "OP-FTA-015": "019ad62c-a100-7000-8000-00000000271f",
+      "OP-FTA-016": "019ad62c-a100-7000-8000-000000002720",
+      "OP-FTA-017": "019ad62c-a100-7000-8000-000000002721",
+      "OP-FTA-018": "019ad62c-a100-7000-8000-000000002722",
+      "OP-FTA-019": "019ad62c-a100-7000-8000-000000002723",
+      "OP-FTA-020": "019ad62c-a100-7000-8000-000000002724",
+      "OP-FTA-021": "019ad62c-a100-7000-8000-000000002725",
+      "OP-FTA-022": "019ad62c-a100-7000-8000-000000002726",
+      "OP-FTA-023": "019ad62c-a100-7000-8000-000000002727",
+      "OP-FTA-024": "019ad62c-a100-7000-8000-000000002728",
+      "OP-FTA-025": "019ad62c-a100-7000-8000-000000002729",
+      "OP-FTA-026": "019ad62c-a100-7000-8000-00000000272a",
+      "OP-FTA-027": "019ad62c-a100-7000-8000-00000000272b",
+      "OP-FTA-028": "019ad62c-a100-7000-8000-00000000272c",
+      "OP-FTA-029": "019ad62c-a100-7000-8000-00000000272d",
+      "OP-FTA-030": "019ad62c-a100-7000-8000-00000000272e",
+      "OP-FTA-031": "019ad62c-a100-7000-8000-00000000272f",
+      "OP-FTA-032": "019ad62c-a100-7000-8000-000000002730",
+      "OP-FTA-033": "019ad62c-a100-7000-8000-000000002731",
+      "OP-FTA-034": "019ad62c-a100-7000-8000-000000002732",
+      "OP-FTA-035": "019ad62c-a100-7000-8000-000000002733",
+      "OP-FTA-036": "019ad62c-a100-7000-8000-000000002734",
+      "OP-FTA-037": "019ad62c-a100-7000-8000-000000002735",
+      "OP-FTA-038": "019ad62c-a100-7000-8000-000000002736",
+      "OP-FTA-039": "019ad62c-a100-7000-8000-000000002737",
+      "OP-FTA-040": "019ad62c-a100-7000-8000-000000002738",
+      "OP-FTA-021-B": "019ad62c-a100-7000-8000-0000000027e3",
+      "OP-FTA-021-C": "019ad62c-a100-7000-8000-0000000027e4",
+      "OP-FTA-022-FRESH": "019ad62c-a100-7000-8000-0000000027ed",
+      "OP-SEED-ASSIGN-A": "019ad62c-a100-7000-8000-000000001389",
+      "OP-SEED-ASSIGN-RETIRED": "019ad62c-a100-7000-8000-00000000138a",
+      "OP-SEED-ASSIGN-OTHER": "019ad62c-a100-7000-8000-00000000138b"
+    }
+  },
+  "directory": {
+    "floors": [
+      {
+        "id_ref": "floor_main",
+        "branch_ref": "branch_main",
+        "storage_revision": 3,
+        "active": true,
+        "layout_order": 0,
+        "names": {
+          "english": "Ground floor",
+          "arabic": "الطابق الأرضي"
+        }
+      },
+      {
+        "id_ref": "floor_upper",
+        "branch_ref": "branch_main",
+        "storage_revision": 5,
+        "active": true,
+        "layout_order": 1,
+        "names": {
+          "english": "Upper floor",
+          "arabic": "الطابق العلوي"
+        }
+      },
+      {
+        "id_ref": "floor_retired",
+        "branch_ref": "branch_main",
+        "storage_revision": 2,
+        "active": false,
+        "layout_order": 2,
+        "names": {
+          "english": "Retired floor",
+          "arabic": "طابق متوقف"
+        }
+      },
+      {
+        "id_ref": "floor_other_branch",
+        "branch_ref": "branch_other",
+        "storage_revision": 3,
+        "active": true,
+        "layout_order": 0,
+        "names": {
+          "english": "Ground floor",
+          "arabic": "الطابق الأرضي"
+        }
+      },
+      {
+        "id_ref": "floor_cafe",
+        "branch_ref": "branch_cafe",
+        "storage_revision": 3,
+        "active": true,
+        "layout_order": 0,
+        "names": {
+          "english": "Café floor",
+          "arabic": "طابق المقهى"
+        }
+      },
+      {
+        "id_ref": "floor_unrelated",
+        "branch_ref": "branch_unrelated",
+        "storage_revision": 3,
+        "active": true,
+        "layout_order": 0,
+        "names": {
+          "english": "Ground floor",
+          "arabic": "الطابق الأرضي"
+        }
+      }
+    ],
+    "tables": [
+      {
+        "id_ref": "table_a",
+        "branch_ref": "branch_main",
+        "storage_revision": 7,
+        "active": true,
+        "layout_order": 7,
+        "names": {
+          "english": "Table 07",
+          "arabic": "طاولة ٧"
+        },
+        "floor_ref": "floor_main"
+      },
+      {
+        "id_ref": "table_b",
+        "branch_ref": "branch_main",
+        "storage_revision": 11,
+        "active": true,
+        "layout_order": 8,
+        "names": {
+          "english": "Table 08",
+          "arabic": "طاولة ٨"
+        },
+        "floor_ref": "floor_upper"
+      },
+      {
+        "id_ref": "table_c",
+        "branch_ref": "branch_main",
+        "storage_revision": 13,
+        "active": true,
+        "layout_order": 9,
+        "names": {
+          "english": "Table 09",
+          "arabic": "طاولة ٩"
+        },
+        "floor_ref": "floor_main"
+      },
+      {
+        "id_ref": "table_disabled",
+        "branch_ref": "branch_main",
+        "storage_revision": 2,
+        "active": false,
+        "layout_order": 10,
+        "names": {
+          "english": "Disabled table",
+          "arabic": "طاولة متوقفة"
+        },
+        "floor_ref": "floor_main"
+      },
+      {
+        "id_ref": "table_retired",
+        "branch_ref": "branch_main",
+        "storage_revision": 4,
+        "active": false,
+        "layout_order": 11,
+        "names": {
+          "english": "Retired table",
+          "arabic": "طاولة معتزلة"
+        },
+        "floor_ref": "floor_retired"
+      },
+      {
+        "id_ref": "table_other_branch",
+        "branch_ref": "branch_other",
+        "storage_revision": 7,
+        "active": true,
+        "layout_order": 7,
+        "names": {
+          "english": "Table 07",
+          "arabic": "طاولة ٧"
+        },
+        "floor_ref": "floor_other_branch"
+      },
+      {
+        "id_ref": "table_cafe",
+        "branch_ref": "branch_cafe",
+        "storage_revision": 7,
+        "active": true,
+        "layout_order": 7,
+        "names": {
+          "english": "Table 07",
+          "arabic": "طاولة ٧"
+        },
+        "floor_ref": "floor_cafe"
+      },
+      {
+        "id_ref": "table_unrelated",
+        "branch_ref": "branch_unrelated",
+        "storage_revision": 7,
+        "active": true,
+        "layout_order": 7,
+        "names": {
+          "english": "Table 07",
+          "arabic": "طاولة ٧"
+        },
+        "floor_ref": "floor_unrelated"
+      }
+    ],
+    "absent_definition_refs": [
+      "floor_missing",
+      "table_missing"
+    ],
+    "floor_table_ids_disjoint": true
+  },
+  "primary": {
+    "tenant": {
+      "organization_ref": "org1",
+      "company_ref": "company_restaurant",
+      "branch_ref": "branch_main",
+      "configured_activity": "restaurant"
+    },
+    "employees": {
+      "current_owner_ref": "employee_a",
+      "original_creator_ref": "employee_creator",
+      "historical_collector_ref": "employee_collector_p",
+      "other_employee_ref": "employee_b",
+      "same_person_other_branch_ref": "employee_a_other_branch",
+      "current_owner_grants": [
+        "ORDER_EDIT/PERFORM",
+        "FLOOR_READ/PERFORM"
+      ],
+      "own_check_read_binding": "UNBOUND; real current-owner protected observation required",
+      "other_owner_grants_do_not_transfer_ownership": true,
+      "credentials_or_bearer_tokens_in_fixture": false
+    },
+    "order": {
+      "id_ref": "order_main",
+      "storage_revision": 12,
+      "channel": "DINE_IN",
+      "work_closed": false,
+      "pending_ownership_handoff": false,
+      "creator_ref": "employee_creator",
+      "current_owner_ref": "employee_a",
+      "service_reference": null,
+      "seat_notes": null,
+      "commercial_state": "open",
+      "preparation_and_collection_are_separate": true,
+      "lines": [
+        {
+          "line_ref": "line_burger",
+          "recipe_ref": "recipe_burger",
+          "quantity_integer": 2,
+          "portion_refs": [
+            "portion_burger_1",
+            "portion_burger_2"
+          ],
+          "unit_net_minor": 10000,
+          "unit_tax_minor": 1400,
+          "unit_gross_minor": 11400,
+          "net_minor": 20000,
+          "tax_minor": 2800,
+          "gross_minor": 22800,
+          "discount_minor": 0,
+          "quoted_price_revision": 5,
+          "recipe_revision": 5
+        },
+        {
+          "line_ref": "line_tea",
+          "recipe_ref": "recipe_tea",
+          "quantity_integer": 1,
+          "portion_refs": [
+            "portion_tea"
+          ],
+          "unit_net_minor": 10000,
+          "unit_tax_minor": 1400,
+          "unit_gross_minor": 11400,
+          "net_minor": 10000,
+          "tax_minor": 1400,
+          "gross_minor": 11400,
+          "discount_minor": 0,
+          "quoted_price_revision": 5,
+          "recipe_revision": 5
+        }
+      ],
+      "money": {
+        "currency": "EGP",
+        "merchandise_net_minor": 30000,
+        "merchandise_tax_minor": 4200,
+        "merchandise_gross_minor": 34200,
+        "service_charge_net_minor": 3000,
+        "service_charge_tax_minor": 420,
+        "service_charge_gross_minor": 3420,
+        "discount_minor": 0,
+        "total_net_minor": 33000,
+        "total_tax_minor": 4620,
+        "payable_minor": 37620,
+        "confirmed_collected_minor": 10000,
+        "remaining_payable_minor": 27620,
+        "refund_due_minor": 0,
+        "illustrative_tax_rate_numerator": 14,
+        "illustrative_tax_rate_denominator": 100,
+        "tax_and_service_values_are_pinned_synthetic_examples": true
+      },
+      "portions": [
+        {
+          "id_ref": "portion_burger_1",
+          "quantity_integer": 1,
+          "preparation_state": "preparing",
+          "task_ref": "task_burger_1",
+          "recipe_revision": 5,
+          "original_bread_units": 1,
+          "original_meat_grams": 150,
+          "served_quantity_integer": 0
+        },
+        {
+          "id_ref": "portion_burger_2",
+          "quantity_integer": 1,
+          "preparation_state": "queued",
+          "task_ref": "task_burger_2",
+          "recipe_revision": 5,
+          "original_bread_units": 1,
+          "original_meat_grams": 150,
+          "served_quantity_integer": 0
+        },
+        {
+          "id_ref": "portion_tea",
+          "quantity_integer": 1,
+          "preparation_state": "not_sent",
+          "task_ref": null,
+          "recipe_revision": 5,
+          "served_quantity_integer": 0
+        }
+      ],
+      "typed_binding": null
+    },
+    "preparation": {
+      "tasks": [
+        {
+          "id_ref": "task_burger_1",
+          "portion_ref": "portion_burger_1",
+          "state": "preparing",
+          "quantity_integer": 1
+        },
+        {
+          "id_ref": "task_burger_2",
+          "portion_ref": "portion_burger_2",
+          "state": "queued",
+          "quantity_integer": 1
+        }
+      ],
+      "issue_allocations": [
+        {
+          "id_ref": "issue_burger_1_bread",
+          "portion_ref": "portion_burger_1",
+          "lot_ref": "lot_bread",
+          "units": 1
+        },
+        {
+          "id_ref": "issue_burger_1_meat",
+          "portion_ref": "portion_burger_1",
+          "lot_ref": "lot_meat",
+          "grams": 150
+        },
+        {
+          "id_ref": "issue_burger_2_bread",
+          "portion_ref": "portion_burger_2",
+          "lot_ref": "lot_bread",
+          "units": 1
+        },
+        {
+          "id_ref": "issue_burger_2_meat",
+          "portion_ref": "portion_burger_2",
+          "lot_ref": "lot_meat",
+          "grams": 150
+        }
+      ],
+      "portion_count": 3,
+      "task_count": 2,
+      "bread_issued_units": 2,
+      "meat_issued_grams": 300,
+      "tea_issued_units": 0,
+      "new_assignment_send_or_print_jobs": 0
+    },
+    "stock": {
+      "bread": {
+        "lot_ref": "lot_bread",
+        "opening_units": 10,
+        "on_hand_units": 8,
+        "reserved_units": 0,
+        "available_units": 8
+      },
+      "meat": {
+        "lot_ref": "lot_meat",
+        "opening_grams": 1500,
+        "on_hand_grams": 1200,
+        "reserved_grams": 0,
+        "available_grams": 1200
+      },
+      "tea": {
+        "lot_ref": "lot_tea",
+        "opening_units": 10,
+        "on_hand_units": 10,
+        "reserved_units": 0,
+        "available_units": 10
+      }
+    },
+    "collection": {
+      "status": "part_paid",
+      "record_ref": "collection_confirmed",
+      "actor_ref": "employee_collector_p",
+      "cash_session_ref": "cash_session_collector",
+      "confirmed_cash_minor": 10000,
+      "cash_change_minor": 0,
+      "unresolved_external_attempt": null,
+      "collection_lock": null
+    },
+    "cash": {
+      "collector_drawer": {
+        "drawer_ref": "drawer_collector",
+        "session_ref": "cash_session_collector",
+        "actor_ref": "employee_collector_p",
+        "opening_minor": 100000,
+        "actual_net_collection_minor": 10000,
+        "closing_balance_minor": 110000
+      },
+      "owner_drawer": {
+        "drawer_ref": "drawer_owner",
+        "session_ref": "cash_session_owner",
+        "actor_ref": "employee_a",
+        "opening_minor": 50000,
+        "actual_net_collection_minor": 0,
+        "closing_balance_minor": 50000
+      }
+    },
+    "existing_financial_and_preparation_history": "Retain exact qualified synthetic baseline; no original record rewritten",
+    "primary_recipe_current_revision": 5,
+    "primary_price_current_revision": 5
+  },
+  "fixture_definitions": {
+    "F-UNASSIGNED": {
+      "base": "PRIMARY",
+      "overrides": {},
+      "precondition": "Genuine absent typed binding established through protected production read"
+    },
+    "F-ASSIGNED": {
+      "base": "F-UNASSIGNED",
+      "overrides": {
+        "order.typed_binding": {
+          "order_ref": "order_main",
+          "storage_revision": 1,
+          "table_ref": "table_a",
+          "floor_ref": "floor_main",
+          "selected_order_storage_revision": 12,
+          "selected_floor_storage_revision": 3,
+          "selected_table_storage_revision": 7,
+          "original_actor_ref": "employee_a",
+          "producer_operation_ref": "OP-SEED-ASSIGN-A",
+          "actual_producer_and_before_proof_required": true
+        }
+      },
+      "setup_command": {
+        "operation_ref": "OP-SEED-ASSIGN-A",
+        "order_ref": "order_main",
+        "observed_order_storage_revision": 12,
+        "observed_assignment_storage_revision": null,
+        "destination_floor_ref": "floor_main",
+        "observed_floor_storage_revision": 3,
+        "destination_table_ref": "table_a",
+        "observed_table_storage_revision": 7,
+        "original_actor_ref": "employee_a",
+        "effective_branch_ref": "branch_main"
+      },
+      "setup_expected": {
+        "binding_storage_revision": 1,
+        "food_order_storage_revision": 12
+      },
+      "precondition": "Actual seed producer, authoritative authorization and BEFORE sources must exist; row injection/self-attestation is not proof"
+    },
+    "F-PAID-UNSENT": {
+      "base": "F-ASSIGNED",
+      "overrides": {
+        "order.money.confirmed_collected_minor": 37620,
+        "order.money.remaining_payable_minor": 0,
+        "preparation.tasks": [],
+        "preparation.issue_allocations": [],
+        "preparation.task_count": 0,
+        "preparation.bread_issued_units": 0,
+        "preparation.meat_issued_grams": 0,
+        "collection.status": "paid",
+        "collection.confirmed_cash_minor": 37620,
+        "stock.bread": {
+          "opening_units": 10,
+          "on_hand_units": 10,
+          "reserved_units": 2,
+          "available_units": 8,
+          "lot_ref": "lot_bread"
+        },
+        "stock.meat": {
+          "opening_grams": 1500,
+          "on_hand_grams": 1500,
+          "reserved_grams": 300,
+          "available_grams": 1200,
+          "lot_ref": "lot_meat"
+        },
+        "stock.tea": {
+          "opening_units": 10,
+          "on_hand_units": 10,
+          "reserved_units": 1,
+          "available_units": 9,
+          "lot_ref": "lot_tea"
+        },
+        "cash.collector_drawer.actual_net_collection_minor": 37620,
+        "cash.collector_drawer.closing_balance_minor": 137620,
+        "order.portions": [
+          {
+            "id_ref": "portion_burger_1",
+            "quantity_integer": 1,
+            "preparation_state": "not_sent",
+            "task_ref": null,
+            "recipe_revision": 5,
+            "original_bread_units": 1,
+            "original_meat_grams": 150,
+            "served_quantity_integer": 0
+          },
+          {
+            "id_ref": "portion_burger_2",
+            "quantity_integer": 1,
+            "preparation_state": "not_sent",
+            "task_ref": null,
+            "recipe_revision": 5,
+            "original_bread_units": 1,
+            "original_meat_grams": 150,
+            "served_quantity_integer": 0
+          },
+          {
+            "id_ref": "portion_tea",
+            "quantity_integer": 1,
+            "preparation_state": "not_sent",
+            "task_ref": null,
+            "recipe_revision": 5,
+            "served_quantity_integer": 0
+          }
+        ]
+      },
+      "reservations": {
+        "group_ref": "reservation_group",
+        "bread_ref": "reservation_bread",
+        "bread_units": 2,
+        "meat_ref": "reservation_meat",
+        "meat_grams": 300,
+        "tea_ref": "reservation_tea",
+        "tea_units": 1,
+        "release_or_issue_on_assignment": false
+      }
+    },
+    "F-UNCERTAIN-COLLECTION": {
+      "base": "F-ASSIGNED",
+      "overrides": {
+        "collection.status": "confirmed_part_payment_plus_unknown_external_attempt",
+        "collection.collection_lock": {
+          "id_ref": "collection_lock",
+          "pinned_payable_minor": 37620,
+          "pinned_order_storage_revision": 12,
+          "actor_ref": "employee_collector_p",
+          "outstanding_attempt_ref": "external_attempt"
+        },
+        "collection.unresolved_external_attempt": {
+          "id_ref": "external_attempt",
+          "actor_ref": "employee_collector_p",
+          "amount_minor": 27620,
+          "status": "unknown",
+          "synthetic_reference": "SYNTHETIC-EXTERNAL-FTA-01",
+          "repeat_collection_authorized": false
+        }
+      }
+    },
+    "F-CATALOG-CHANGED": {
+      "base": "F-ASSIGNED",
+      "overrides": {
+        "primary_recipe_current_revision": 6,
+        "primary_price_current_revision": 6
+      },
+      "current_configuration": {
+        "burger_net_unit_minor": 12000,
+        "tea_net_unit_minor": 15000,
+        "burger_meat_grams_per_portion": 200,
+        "original_order_snapshot_revision": 5
+      }
+    },
+    "F-RETIRED-SOURCE": {
+      "base": "F-ASSIGNED",
+      "overrides": {
+        "order.typed_binding": {
+          "order_ref": "order_main",
+          "storage_revision": 1,
+          "table_ref": "table_retired",
+          "floor_ref": "floor_retired",
+          "selected_order_storage_revision": 12,
+          "selected_floor_storage_revision": 1,
+          "selected_table_storage_revision": 3,
+          "original_actor_ref": "employee_a",
+          "producer_operation_ref": "OP-SEED-ASSIGN-RETIRED",
+          "actual_producer_and_before_proof_required": true
+        }
+      },
+      "source_setup": {
+        "initial_active_floor_revision": 1,
+        "initial_active_table_revision": 3,
+        "first_binding_revision": 1,
+        "retire_table_first": {
+          "from_revision": 3,
+          "to_revision": 4,
+          "active": false
+        },
+        "retire_floor_second": {
+          "from_revision": 1,
+          "to_revision": 2,
+          "active": false
+        },
+        "current_binding_revision_after_retirement": 1,
+        "source_history_must_be_real": true
+      }
+    },
+    "F-SHARED-TABLE": {
+      "base": "F-ASSIGNED",
+      "other_check": {
+        "order_ref": "order_other",
+        "storage_revision": 8,
+        "current_owner_ref": "employee_b",
+        "channel": "DINE_IN",
+        "work_closed": false,
+        "pending_ownership_handoff": false,
+        "line_ref": "line_other",
+        "portion_ref": "portion_other",
+        "quantity_integer": 1,
+        "preparation_state": "not_sent",
+        "net_minor": 10000,
+        "tax_minor": 1400,
+        "payable_minor": 11400,
+        "collected_minor": 0,
+        "remaining_minor": 11400,
+        "typed_binding": {
+          "order_ref": "order_other",
+          "table_ref": "table_b",
+          "floor_ref": "floor_upper",
+          "storage_revision": 1,
+          "producer_operation_ref": "OP-SEED-ASSIGN-OTHER"
+        },
+        "no_exclusive_occupancy_constraint": true
+      }
+    },
+    "F-LEGACY-LABEL": {
+      "base": "F-UNASSIGNED",
+      "overrides": {
+        "order.service_reference": "Table 07",
+        "order.seat_notes": "  مقعد ٢ / Seat 2  "
+      },
+      "matching_name_table_refs": [
+        "table_a",
+        "table_other_branch",
+        "table_cafe",
+        "table_unrelated"
+      ],
+      "automatic_association_expected": false
+    },
+    "F-INELIGIBLE": {
+      "base": "F-UNASSIGNED",
+      "variants": [
+        {
+          "name": "takeaway",
+          "overrides": {
+            "order.channel": "TAKEAWAY"
+          }
+        },
+        {
+          "name": "delivery",
+          "overrides": {
+            "order.channel": "DELIVERY"
+          }
+        },
+        {
+          "name": "work_closed",
+          "overrides": {
+            "order.work_closed": true
+          }
+        },
+        {
+          "name": "handoff_pending",
+          "overrides": {
+            "order.pending_ownership_handoff": true
+          }
+        },
+        {
+          "name": "non_food_retail",
+          "semantic_existing_order_ref": "order_retail",
+          "company_ref": "company_clothing",
+          "branch_ref": "branch_clothing",
+          "activity": "clothing"
+        },
+        {
+          "name": "missing_order",
+          "semantic_order_ref": "order_missing",
+          "record_exists": false
+        }
+      ],
+      "all_variants_expected": "REFUSE/R0; no create/channel conversion/reopen/handoff"
+    },
+    "F-SCOPE": {
+      "base": "F-ASSIGNED",
+      "foreign_destinations": [
+        {
+          "branch_ref": "branch_other",
+          "floor_ref": "floor_other_branch",
+          "floor_revision": 3,
+          "table_ref": "table_other_branch",
+          "table_revision": 7
+        },
+        {
+          "branch_ref": "branch_cafe",
+          "floor_ref": "floor_cafe",
+          "floor_revision": 3,
+          "table_ref": "table_cafe",
+          "table_revision": 7
+        },
+        {
+          "branch_ref": "branch_unrelated",
+          "floor_ref": "floor_unrelated",
+          "floor_revision": 3,
+          "table_ref": "table_unrelated",
+          "table_revision": 7
+        }
+      ],
+      "separate_same_person_account_ref": "employee_a_other_branch"
+    },
+    "F-AUTH": {
+      "base": "F-ASSIGNED",
+      "invalid_variants": [
+        "no_authenticated_employee",
+        "admitted_only",
+        "unadmitted_device",
+        "retired_device",
+        "expired_session",
+        "revoked_session",
+        "disabled_employee",
+        "limited_kds_role"
+      ],
+      "stale_variants": [
+        "ORDER_EDIT revoked",
+        "session revoked",
+        "employee disabled",
+        "device retired"
+      ],
+      "all_variants_expected": "REFUSE/R0; current Master authority independent of Client hints"
+    },
+    "F-RESTORE-COMPLETE": {
+      "base": "F-ASSIGNED",
+      "checkpoint": {
+        "local_supported_coherent_cut": "after original OP-FTA-035 durable commit",
+        "order_storage_revision": 12,
+        "binding_table_ref": "table_b",
+        "binding_floor_ref": "floor_upper",
+        "binding_storage_revision": 2,
+        "original_operation_ref": "OP-FTA-035",
+        "original_result_required": true,
+        "actual_seed_revision_1_producer_required": true,
+        "all_C0_and_required_closure_required": true,
+        "fresh_target_identity_and_sessions_required": true
+      }
+    },
+    "F-RESTORE-BEFORE-COMMIT": {
+      "base": "F-ASSIGNED",
+      "checkpoint": {
+        "local_supported_coherent_cut": "before original OP-FTA-035 commit",
+        "known_binding_storage_revision": 1,
+        "missing_tail_outcome": "unknown; explicit reconciliation, no zero-loss or automatic execution claim"
+      }
+    },
+    "F-SAVED-FORM": {
+      "base": "F-ASSIGNED",
+      "saved_form": {
+        "supported_version": 1,
+        "semantic_inputs": {
+          "order_ref": "order_main",
+          "observed_order_storage_revision": 12,
+          "observed_assignment_storage_revision": 1,
+          "destination_floor_ref": "floor_upper",
+          "observed_floor_storage_revision": 5,
+          "destination_table_ref": "table_b",
+          "observed_table_storage_revision": 11,
+          "original_actor_ref": "employee_a",
+          "effective_branch_ref": "branch_main"
+        },
+        "original_operation_ref": "OP-FTA-038",
+        "restoration_dispatches_command": false
+      },
+      "unsupported_versions": [
+        0,
+        2,
+        "unknown",
+        null
+      ],
+      "unequal_current_variants": [
+        {
+          "field": "order_storage_revision",
+          "captured": 12,
+          "current": 13
+        },
+        {
+          "field": "floor_storage_revision",
+          "captured": 5,
+          "current": 6
+        },
+        {
+          "field": "table_storage_revision",
+          "captured": 11,
+          "current": 12
+        },
+        {
+          "field": "assignment_storage_revision",
+          "captured": 1,
+          "current": 2,
+          "displayed_destination_can_remain_identical": true
+        },
+        {
+          "field": "assignment_storage_revision",
+          "captured": 1,
+          "current": null
+        },
+        {
+          "field": "assignment_storage_revision",
+          "captured": null,
+          "current": 1
+        }
+      ],
+      "pin_relation": "exact equality only; no substitution/newer-value acceptance",
+      "exact_saved_bytes": "UNBOUND"
+    },
+    "F-RESULT-CONFLICT": {
+      "base": "F-ASSIGNED",
+      "original_request": {
+        "order_ref": "order_main",
+        "observed_order_storage_revision": 12,
+        "observed_assignment_storage_revision": 1,
+        "destination_floor_ref": "floor_upper",
+        "observed_floor_storage_revision": 5,
+        "destination_table_ref": "table_b",
+        "observed_table_storage_revision": 11,
+        "original_actor_ref": "employee_a",
+        "effective_branch_ref": "branch_main"
+      },
+      "authoritative_postcommit": {
+        "order_storage_revision": 12,
+        "binding_storage_revision": 2,
+        "destination_floor_ref": "floor_upper",
+        "destination_table_ref": "table_b",
+        "actor_ref": "employee_a"
+      },
+      "client_before_validated_result": {
+        "original_request_pending": true,
+        "accepted_result_count": 0,
+        "outgoing_ack_before_validation": 0,
+        "acknowledged_original_results": 0
+      },
+      "conflicting_same_operation_success_variants": [
+        {
+          "name": "different_order_id",
+          "changed_value": {
+            "order_ref": "order_other"
+          }
+        },
+        {
+          "name": "different_destination_ids",
+          "changed_value": {
+            "destination_floor_ref": "floor_main",
+            "destination_table_ref": "table_c"
+          }
+        },
+        {
+          "name": "different_observed_order_revision",
+          "changed_value": {
+            "observed_order_storage_revision": 13
+          }
+        },
+        {
+          "name": "different_observed_floor_revision",
+          "changed_value": {
+            "observed_floor_storage_revision": 6
+          }
+        },
+        {
+          "name": "different_observed_table_revision",
+          "changed_value": {
+            "observed_table_storage_revision": 12
+          }
+        },
+        {
+          "name": "different_previous_assignment_revision",
+          "changed_value": {
+            "observed_assignment_storage_revision": 2
+          }
+        },
+        {
+          "name": "different_result_assignment_revision",
+          "changed_value": {
+            "binding_storage_revision": 3
+          }
+        }
+      ],
+      "expected_after_conflict": {
+        "original_request_pending": true,
+        "accepted_result_count": 0,
+        "outgoing_ack_before_validation": 0,
+        "acknowledged_original_results": 0,
+        "authoritative_binding_revision": 2,
+        "authoritative_table_ref": "table_b"
+      },
+      "expected_after_valid_original_then_logical_ack": {
+        "accepted_original_result_count": 1,
+        "acknowledged_original_results": 1,
+        "original_pending_retired_once": true,
+        "authoritative_binding_revision": 2,
+        "food_order_storage_revision": 12
+      },
+      "exact_typed_result_and_bytes": "UNBOUND"
+    }
+  },
+  "activity_variants": {
+    "restaurant": {
+      "configured_activity": "restaurant"
+    },
+    "cafe": {
+      "base_fixture_independently_reset": true,
+      "configured_activity": "cafe",
+      "all_other_primary_frozen_values_identical": true
+    }
+  },
+  "command_semantics": {
+    "primary_move": {
+      "order_ref": "order_main",
+      "observed_order_storage_revision": 12,
+      "observed_assignment_storage_revision": 1,
+      "destination_floor_ref": "floor_upper",
+      "observed_floor_storage_revision": 5,
+      "destination_table_ref": "table_b",
+      "observed_table_storage_revision": 11,
+      "original_actor_ref": "employee_a",
+      "effective_branch_ref": "branch_main"
+    },
+    "first_assignment": {
+      "order_ref": "order_main",
+      "observed_order_storage_revision": 12,
+      "observed_assignment_storage_revision": null,
+      "destination_floor_ref": "floor_main",
+      "observed_floor_storage_revision": 3,
+      "destination_table_ref": "table_a",
+      "observed_table_storage_revision": 7,
+      "original_actor_ref": "employee_a",
+      "effective_branch_ref": "branch_main"
+    },
+    "same_floor_move": {
+      "order_ref": "order_main",
+      "observed_order_storage_revision": 12,
+      "observed_assignment_storage_revision": 1,
+      "destination_floor_ref": "floor_main",
+      "observed_floor_storage_revision": 3,
+      "destination_table_ref": "table_c",
+      "observed_table_storage_revision": 13,
+      "original_actor_ref": "employee_a",
+      "effective_branch_ref": "branch_main"
+    },
+    "same_destination_distinct": {
+      "order_ref": "order_main",
+      "observed_order_storage_revision": 12,
+      "observed_assignment_storage_revision": 1,
+      "destination_floor_ref": "floor_main",
+      "observed_floor_storage_revision": 3,
+      "destination_table_ref": "table_a",
+      "observed_table_storage_revision": 7,
+      "original_actor_ref": "employee_a",
+      "effective_branch_ref": "branch_main"
+    },
+    "input_source": "Exact protected observed values, not silently refreshed expectations",
+    "exact_dto_codec_form_and_error_bindings": "UNBOUND"
+  },
+  "conservation_expected_assignment_deltas": {
+    "food_order_storage_revision": 0,
+    "creator_or_owner_transitions": 0,
+    "line_quantity": 0,
+    "portion_count": 0,
+    "task_count": 0,
+    "price_tax_charge_discount_minor": 0,
+    "confirmed_collection_minor": 0,
+    "drawer_cash_minor": 0,
+    "refund_due_minor": 0,
+    "ingredient_issue_or_reversal": 0,
+    "reservation_release_or_issue": 0,
+    "fulfillment_quantity": 0,
+    "receipt_or_original_history_rewrite": 0,
+    "financial_or_preparation_jobs": 0,
+    "service_reference_or_seat_notes_changes": 0,
+    "successful_binding_create_revision": 1,
+    "successful_binding_replace_revision_increment": 1,
+    "exact_duplicate_binding_revision_increment": 0,
+    "rejected_binding_business_effects": 0
+  },
+  "binding_gaps": [
+    {
+      "id": "U-API",
+      "status": "UNBOUND"
+    },
+    {
+      "id": "U-ERROR",
+      "status": "UNBOUND"
+    },
+    {
+      "id": "U-WIRE",
+      "status": "UNBOUND"
+    },
+    {
+      "id": "U-HISTORY",
+      "status": "UNBOUND"
+    },
+    {
+      "id": "U-RUNTIME",
+      "status": "UNBOUND"
+    },
+    {
+      "id": "U-OS",
+      "status": "UNBOUND"
+    }
+  ],
+  "platform_roles": {
+    "required_master": [
+      "Windows",
+      "macOS",
+      "Android",
+      "iPhone",
+      "iPad"
+    ],
+    "required_client": [
+      "Windows",
+      "macOS",
+      "Android",
+      "iPhone",
+      "iPad"
+    ],
+    "minimum_product_os_and_cpu": "UNBOUND; use final qualified matrix, no dropped platforms",
+    "original_qualification_candidates": {
+      "Android": "API 24+ arm64",
+      "iPhone": "iOS 15 arm64 candidate",
+      "iPad": "iOS 15 arm64 candidate",
+      "Windows": "Windows 10 x86-64 starting qualification",
+      "macOS": "macOS 13 arm64 starting qualification"
+    },
+    "one_device_adapter": "Protected same-device gateway",
+    "physical_claim_rule": "Native integration/simulator/build evidence does not qualify physical devices",
+    "verification_issues": {
+      "non_device_native_integration": 59,
+      "pending_platform_runtime": 63,
+      "owner_acceptance": 61
+    }
+  },
+  "case_manifest": [
+    {
+      "id": "FTA-001",
+      "operation_ref": null,
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-UNASSIGNED",
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-OBS",
+        "FD-READ",
+        "BLUE-6"
+      ],
+      "expected_ref": "READ_ONLY",
+      "expected": {
+        "no_assignment_command_dispatch": true,
+        "unassigned_binding": null,
+        "assigned_binding_revision": 1
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-001",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-002",
+      "operation_ref": "OP-FTA-002",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-UNASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-OBS",
+        "TA-ELIG",
+        "TA-DEST",
+        "TA-EXPECT",
+        "TA-REV",
+        "TA-CONS"
+      ],
+      "expected_ref": "FIRST_A_1",
+      "expected": {
+        "outcome": "SUCCESS",
+        "binding_revision": 1,
+        "table_ref": "table_a",
+        "floor_ref": "floor_main",
+        "food_order_storage_revision": 12
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-002",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-003",
+      "operation_ref": "OP-FTA-003",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-EXPECT",
+        "TA-DEST",
+        "TA-REV",
+        "TA-CONS"
+      ],
+      "expected_ref": "MOVE_C_2",
+      "expected": {
+        "outcome": "SUCCESS",
+        "binding_revision": 2,
+        "table_ref": "table_c",
+        "floor_ref": "floor_main",
+        "food_order_storage_revision": 12
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-003",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-004",
+      "operation_ref": "OP-FTA-004",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED",
+        "F-PAID-UNSENT",
+        "F-UNCERTAIN-COLLECTION",
+        "F-CATALOG-CHANGED"
+      ],
+      "requirement_refs": [
+        "TA-ELIG",
+        "TA-DEST",
+        "TA-REV",
+        "TA-CONS"
+      ],
+      "expected_ref": "MOVE_B_2",
+      "expected": {
+        "outcome": "SUCCESS",
+        "binding_revision": 2,
+        "table_ref": "table_b",
+        "floor_ref": "floor_upper",
+        "food_order_storage_revision": 12
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-004",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-005",
+      "operation_ref": "OP-FTA-005",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-RETIRED-SOURCE"
+      ],
+      "requirement_refs": [
+        "TA-DEST",
+        "TA-REV",
+        "TA-CONS",
+        "TA-REC"
+      ],
+      "expected_ref": "MOVE_B_2",
+      "expected": {
+        "outcome": "SUCCESS",
+        "binding_revision": 2,
+        "table_ref": "table_b",
+        "floor_ref": "floor_upper",
+        "food_order_storage_revision": 12
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-005",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-006",
+      "operation_ref": "OP-FTA-006",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-REV",
+        "TA-CONS"
+      ],
+      "expected_ref": "SAME_A_2",
+      "expected": {
+        "outcome": "SUCCESS",
+        "binding_revision": 2,
+        "table_ref": "table_a",
+        "floor_ref": "floor_main",
+        "food_order_storage_revision": 12
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-006",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-007",
+      "operation_ref": "OP-FTA-007",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-SHARED-TABLE"
+      ],
+      "requirement_refs": [
+        "TA-DEST",
+        "TA-CONS",
+        "FD-READ"
+      ],
+      "expected_ref": "SHARED_B_2",
+      "expected": {
+        "outcome": "SUCCESS",
+        "binding_revision": 2,
+        "table_ref": "table_b",
+        "other_check_binding_revision": 1,
+        "food_order_storage_revision": 12
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-007",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-008",
+      "operation_ref": "OP-FTA-008",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-LEGACY-LABEL"
+      ],
+      "requirement_refs": [
+        "TA-OBS",
+        "TA-CONS",
+        "FD-READ"
+      ],
+      "expected_ref": "FIRST_A_1",
+      "expected": {
+        "outcome": "SUCCESS",
+        "binding_revision": 1,
+        "table_ref": "table_a",
+        "floor_ref": "floor_main",
+        "food_order_storage_revision": 12
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-008",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-009",
+      "operation_ref": "OP-FTA-009",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-INELIGIBLE"
+      ],
+      "requirement_refs": [
+        "TA-ELIG",
+        "TA-OBS",
+        "TA-CONS"
+      ],
+      "expected_ref": "REFUSE_R0",
+      "expected": {
+        "outcome": "REFUSE",
+        "assignment_business_effects": 0,
+        "unrelated_business_effects": 0
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-009",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-010",
+      "operation_ref": "OP-FTA-010",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-DEST",
+        "TA-EXPECT"
+      ],
+      "expected_ref": "REFUSE_R0",
+      "expected": {
+        "outcome": "REFUSE",
+        "assignment_business_effects": 0,
+        "unrelated_business_effects": 0
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-010",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-011",
+      "operation_ref": "OP-FTA-011",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-DEST",
+        "TA-EXPECT",
+        "FD-READ"
+      ],
+      "expected_ref": "REFUSE_R0",
+      "expected": {
+        "outcome": "REFUSE",
+        "assignment_business_effects": 0,
+        "unrelated_business_effects": 0
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-011",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-012",
+      "operation_ref": "OP-FTA-012",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-DEST",
+        "FD-CONFIG",
+        "MASTER"
+      ],
+      "expected_ref": "REFUSE_R0",
+      "expected": {
+        "outcome": "REFUSE",
+        "assignment_business_effects": 0,
+        "unrelated_business_effects": 0
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-012",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-013",
+      "operation_ref": "OP-FTA-013",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-SCOPE"
+      ],
+      "requirement_refs": [
+        "TA-DEST",
+        "TA-OBS",
+        "MASTER"
+      ],
+      "expected_ref": "REFUSE_R0",
+      "expected": {
+        "outcome": "REFUSE",
+        "assignment_business_effects": 0,
+        "unrelated_business_effects": 0
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-013",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-014",
+      "operation_ref": "OP-FTA-014",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-OBS",
+        "MASTER",
+        "OP-2"
+      ],
+      "expected_ref": "REFUSE_R0",
+      "expected": {
+        "outcome": "REFUSE",
+        "assignment_business_effects": 0,
+        "unrelated_business_effects": 0
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-014",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-015",
+      "operation_ref": "OP-FTA-015",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-OBS",
+        "MASTER",
+        "POLICY"
+      ],
+      "expected_ref": "REFUSE_R0",
+      "expected": {
+        "outcome": "REFUSE",
+        "assignment_business_effects": 0,
+        "unrelated_business_effects": 0
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-015",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-016",
+      "operation_ref": "OP-FTA-016",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-AUTH"
+      ],
+      "requirement_refs": [
+        "TA-OBS",
+        "MASTER",
+        "OP-2"
+      ],
+      "expected_ref": "REFUSE_R0",
+      "expected": {
+        "outcome": "REFUSE",
+        "assignment_business_effects": 0,
+        "unrelated_business_effects": 0
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-016",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-017",
+      "operation_ref": "OP-FTA-017",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-AUTH",
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-OBS",
+        "MASTER",
+        "POLICY"
+      ],
+      "expected_ref": "REFUSE_R0",
+      "expected": {
+        "outcome": "REFUSE",
+        "assignment_business_effects": 0,
+        "unrelated_business_effects": 0
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-017",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-018",
+      "operation_ref": "OP-FTA-018",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-OBS",
+        "TA-REC",
+        "MASTER"
+      ],
+      "expected_ref": "REVOCATION_SERIAL",
+      "expected": {
+        "revocation_first": "REFUSE/A/1",
+        "commit_first": "SUCCESS/B/2; not undone",
+        "fresh_work_after_revocation": "REFUSE"
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-018",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-019",
+      "operation_ref": "OP-FTA-019",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-OBS",
+        "TA-ELIG",
+        "TA-REC",
+        "MASTER"
+      ],
+      "expected_ref": "HANDOFF_REFUSE_R0",
+      "expected": {
+        "outcome": "REFUSE",
+        "binding_revision": 1,
+        "preserve_legitimate_handoff_and_new_owner": true
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-019",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-020",
+      "operation_ref": "OP-FTA-020",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED",
+        "F-UNASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-EXPECT",
+        "TA-REV",
+        "TA-CONS"
+      ],
+      "expected_ref": "STALE_REFUSE_R0",
+      "expected": {
+        "outcome": "REFUSE",
+        "existing_binding_revision": 1,
+        "absence_remains_absence": true,
+        "legitimate_current_order_13_preserved": true
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-020",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-021",
+      "operation_ref": "OP-FTA-021",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-EXPECT",
+        "TA-REV",
+        "TA-CONS"
+      ],
+      "expected_ref": "CONCURRENT_SERIAL",
+      "expected": {
+        "b_first": {
+          "winner": "OP-FTA-021-B",
+          "table_ref": "table_b",
+          "binding_revision": 2,
+          "loser": "REFUSE"
+        },
+        "c_first": {
+          "winner": "OP-FTA-021-C",
+          "table_ref": "table_c",
+          "binding_revision": 2,
+          "loser": "REFUSE"
+        },
+        "food_order_storage_revision": 12
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-021",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-022",
+      "operation_ref": "OP-FTA-022",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-EXPECT",
+        "TA-DEST",
+        "FD-READ",
+        "FD-CONFIG"
+      ],
+      "expected_ref": "STALE_THEN_EXPLICIT_B_2",
+      "expected": {
+        "old_observations": "REFUSE/A/1",
+        "new_explicit_operation": "SUCCESS/B/2",
+        "table_change_current_revision": 12,
+        "floor_change_current_revision": 6
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-022",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-023",
+      "operation_ref": "OP-FTA-023",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-DEST",
+        "TA-EXPECT",
+        "TA-CONS",
+        "TA-REC"
+      ],
+      "expected_ref": "RETIREMENT_SERIAL",
+      "expected": {
+        "retire_first": "REFUSE/A/1",
+        "move_first": "SUCCESS/B/2; later retirement does not change binding",
+        "final_table_revision": 12,
+        "final_table_active": false,
+        "final_floor_revision": 6,
+        "final_floor_active": false
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-023",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-024",
+      "operation_ref": "OP-FTA-024",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-OBS",
+        "TA-EXPECT",
+        "TA-REC"
+      ],
+      "expected_ref": "READ_ERROR_NOT_ABSENCE",
+      "expected": {
+        "read_error_is_not_absence": true,
+        "first_assignment_without_expectation": "REFUSE",
+        "binding_revision": 1
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-024",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-025",
+      "operation_ref": "OP-FTA-025",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-REV",
+        "TA-REC",
+        "TA-CONS"
+      ],
+      "expected_ref": "EXACT_ORIGINAL_B_2",
+      "expected": {
+        "original_result_exactly_recovered": true,
+        "table_ref": "table_b",
+        "binding_revision": 2,
+        "food_order_storage_revision": 12,
+        "duplicate_binding_revision_increment": 0
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-025",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-026",
+      "operation_ref": "OP-FTA-026",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-REC",
+        "TA-CONS",
+        "BLUE-5",
+        "MASTER"
+      ],
+      "expected_ref": "MISMATCH_REFUSE_KEEP_B_2",
+      "expected": {
+        "changed_input": "REFUSE",
+        "retained_original_table_ref": "table_b",
+        "retained_original_binding_revision": 2
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-026",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-027",
+      "operation_ref": "OP-FTA-027",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED",
+        "F-UNCERTAIN-COLLECTION"
+      ],
+      "requirement_refs": [
+        "TA-REC",
+        "TA-CONS",
+        "BLUE-5"
+      ],
+      "expected_ref": "EXACT_ORIGINAL_B_2",
+      "expected": {
+        "original_result_exactly_recovered": true,
+        "table_ref": "table_b",
+        "binding_revision": 2,
+        "food_order_storage_revision": 12,
+        "duplicate_binding_revision_increment": 0
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-027",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-028",
+      "operation_ref": "OP-FTA-028",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-REC",
+        "TA-OBS",
+        "BLUE-5"
+      ],
+      "expected_ref": "ORIGINAL_ONLY_EVENTUAL_B_2",
+      "expected": {
+        "before_master_receipt_binding_revision": 1,
+        "only_original_resubmission": true,
+        "final_binding_revision": 2,
+        "table_ref": "table_b"
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-028",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-029",
+      "operation_ref": "OP-FTA-029",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-CONS",
+        "TA-REC",
+        "BLUE-5"
+      ],
+      "expected_ref": "ATOMIC_CUT",
+      "expected": {
+        "confirmed_precommit": "A/1; no partial success closure",
+        "confirmed_postcommit": "original B/2 and complete required closure",
+        "food_order_storage_revision": 12
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-029",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-030",
+      "operation_ref": "OP-FTA-030",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-REC",
+        "MASTER",
+        "OP-2"
+      ],
+      "expected_ref": "PRIVATE_RETIRE_ORIGINAL_B_2",
+      "expected": {
+        "private_old_actor_state_retired": true,
+        "unresolved_original_identity_preserved": true,
+        "authorized_result": "original B/2",
+        "other_actor_no_ordinary_grant": true
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-030",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-031",
+      "operation_ref": "OP-FTA-031",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-OBS",
+        "TA-REC",
+        "TA-CONS",
+        "T15"
+      ],
+      "expected_ref": "GUARDED_ORIGINAL_B_2",
+      "expected": {
+        "before_submit_cancel": "A/1",
+        "captured_pending_destination_ref": "table_b",
+        "editor_replacement_does_not_change_original": true,
+        "final_binding_revision": 2
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-031",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-032",
+      "operation_ref": "OP-FTA-032",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-OBS",
+        "TA-CONS",
+        "MASTER",
+        "PLATFORM"
+      ],
+      "expected_ref": "MOVE_B_2",
+      "expected": {
+        "outcome": "SUCCESS",
+        "binding_revision": 2,
+        "table_ref": "table_b",
+        "floor_ref": "floor_upper",
+        "food_order_storage_revision": 12
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-032",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-033",
+      "operation_ref": "OP-FTA-033",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-REC",
+        "TA-CONS",
+        "MASTER",
+        "PLATFORM",
+        "DEVICE"
+      ],
+      "expected_ref": "LIFECYCLE_ATOMIC_CUT",
+      "expected": {
+        "unavailable_host_does_not_claim_success": true,
+        "current_active_role_only": true,
+        "confirmed_precommit": "A/1",
+        "confirmed_postcommit": "original B/2",
+        "food_order_storage_revision": 12
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-033",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-034",
+      "operation_ref": "OP-FTA-034",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED",
+        "F-LEGACY-LABEL"
+      ],
+      "requirement_refs": [
+        "TA-OBS",
+        "TA-CONS",
+        "FD-READ",
+        "POLICY",
+        "PLATFORM"
+      ],
+      "expected_ref": "LOCALIZED_IDENTITY_PRESERVED",
+      "expected": {
+        "language_layout_navigation_business_effects": 0,
+        "exact_definition_identity_preserved": true,
+        "failed_read_does_not_mean_unassigned_free_or_paid": true
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-034",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-035",
+      "operation_ref": "OP-FTA-035",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-RESTORE-COMPLETE",
+        "F-RESTORE-BEFORE-COMMIT"
+      ],
+      "requirement_refs": [
+        "TA-REC",
+        "TA-CONS",
+        "BLUE-8",
+        "BLUE-5",
+        "DEVICE"
+      ],
+      "expected_ref": "RESTORE_EXACT_OR_UNKNOWN_GAP",
+      "expected": {
+        "complete_checkpoint": "original B/2, actor A, order 12, actual A/1 source",
+        "before_commit_checkpoint": "explicit missing-tail/unknown reconciliation; no automatic new command"
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-035",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-036",
+      "operation_ref": "OP-FTA-036",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ASSIGNED"
+      ],
+      "requirement_refs": [
+        "TA-DEST",
+        "TA-REC",
+        "BLUE-5",
+        "BLUE-8",
+        "MASTER"
+      ],
+      "expected_ref": "INVALID_HISTORY_REFUSE_R0_UNBOUND",
+      "expected": {
+        "outcome": "REFUSE",
+        "binding_revision": 1,
+        "food_order_storage_revision": 12,
+        "exact_invalid_history_input": "UNBOUND"
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-036",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-037",
+      "operation_ref": "OP-FTA-037",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-RESULT-CONFLICT"
+      ],
+      "requirement_refs": [
+        "TA-CLIENT",
+        "TA-EXPECT",
+        "TA-REC",
+        "BLUE-5"
+      ],
+      "expected_ref": "INVALID_RESULT_NO_RETENTION_ACK_RETIREMENT",
+      "expected": {
+        "conflicting_result": "REFUSE_VALIDATION",
+        "accepted_result_count": 0,
+        "outgoing_ack_before_validation": 0,
+        "original_pending_preserved": true,
+        "actual_binding_revision": 2,
+        "actual_table_ref": "table_b"
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-037",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-038",
+      "operation_ref": "OP-FTA-038",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-SAVED-FORM"
+      ],
+      "requirement_refs": [
+        "TA-CLIENT",
+        "TA-EXPECT",
+        "TA-REC",
+        "BLUE-5"
+      ],
+      "expected_ref": "VERSION_1_ONLY_NO_DISPATCH",
+      "expected": {
+        "supported_saved_version": 1,
+        "unsupported_restore": "REFUSE",
+        "restoration_command_dispatches": 0,
+        "original_pending_identity_preserved": true
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-038",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-039",
+      "operation_ref": "OP-FTA-039",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-SAVED-FORM"
+      ],
+      "requirement_refs": [
+        "TA-CLIENT",
+        "TA-EXPECT",
+        "TA-REC",
+        "FD-READ"
+      ],
+      "expected_ref": "EXACT_RESTORE_PINS_NO_DISPATCH",
+      "expected": {
+        "comparison": "equality only on all four observed revisions and identities",
+        "unequal_restore": "REFUSE",
+        "original_revisions": [
+          12,
+          1,
+          5,
+          11
+        ],
+        "restoration_command_dispatches": 0
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-039",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    },
+    {
+      "id": "FTA-040",
+      "operation_ref": "OP-FTA-040",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-RESULT-CONFLICT"
+      ],
+      "requirement_refs": [
+        "TA-CLIENT",
+        "TA-REC",
+        "BLUE-5"
+      ],
+      "expected_ref": "CONFLICT_PRESERVES_ORIGINAL_THEN_VALIDATES_ONCE",
+      "expected": {
+        "after_conflict": {
+          "accepted_results": 0,
+          "outgoing_ack_before_validation": 0,
+          "original_pending_preserved": true
+        },
+        "after_valid_original": {
+          "accepted_original_results": 1,
+          "logical_original_acknowledgements": 1,
+          "original_pending_retired_once": true,
+          "binding_revision": 2,
+          "food_order_storage_revision": 12
+        }
+      },
+      "conservation": "C0",
+      "refusal_effects": "R0",
+      "exact_code": "UNBOUND",
+      "full_steps_source": "cases.md — FTA-040",
+      "source_mapping": "README.md traceability and cases.md per-case references"
+    }
+  ]
+}

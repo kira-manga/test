@@ -1,0 +1,49 @@
+{
+  "status": "PACKAGED_NOT_EXECUTED_NOT_UPLOADED",
+  "source_revision": "f738275a9359080e1fbedc77a64b8802619a8283",
+  "runtime_tests_source_revision": "f738275a9359080e1fbedc77a64b8802619a8283",
+  "working_tree_dirty": false,
+  "packaged_utc": "2026-11-11T18:37:10.058922+00:00",
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "android_build_tools": "36.0.0",
+  "build_tasks": [
+    ":apps:android:assembleLocalTesting",
+    ":apps:android-runtime-tests:assembleLocalTesting",
+    ":apps:android:lintVitalLocalTesting"
+  ],
+  "app": {
+    "filename": "ukkera-pos-testing.apk",
+    "sha256": "452603dd24772a17d0872fcedffa17dcf64687547ca5ce87ec281e9e0a37dbc7",
+    "bytes": 34284206,
+    "package": "com.ukkera.pos.local.testing",
+    "min_sdk": 24,
+    "target_sdk": 37,
+    "v2": true,
+    "v3": true,
+    "debuggable": false,
+    "signature_report_sha256": "6d50a99c127011fe911b0d68e3f83072fe2f39fe9466a32b2f785222a3f1fae0",
+    "badging_report_sha256": "bb6a327a44ae92557806800169d176ef3169378e1b760de76b483cb3116357a8"
+  },
+  "runtime_tests": {
+    "filename": "ukkera-pos-runtime-tests.apk",
+    "sha256": "2d796dbe1ac553909acc0a62b76188efb02f20182e17c94cd8886d3203bbeca2",
+    "bytes": 5077495,
+    "package": "com.ukkera.pos.local.testing.test",
+    "min_sdk": 24,
+    "target_sdk": 37,
+    "v2": true,
+    "v3": true,
+    "debuggable": true,
+    "signature_report_sha256": "6d50a99c127011fe911b0d68e3f83072fe2f39fe9466a32b2f785222a3f1fae0",
+    "badging_report_sha256": "afddbeeef265227f0403536af079b66c4e117be176ac1aa72d4e2c74e68a1d5d"
+  },
+  "limits": "Existing signer reused; ordinary native checks. No installation, launch, instrumentation, new native history qualification, financial redispatch, Actions or owner acceptance.",
+  "gradle_build_outcome": "BUILD SUCCESSFUL in 5m 7s",
+  "verification": [
+    "Both signed APKs pass apksigner verify: exactly one signer, same retained certificate, v2 and v3 verified.",
+    "Both signed APKs pass zipalign -c -P 16 4.",
+    "aapt badging confirms isolated packages, min SDK 24, target SDK 37; application nondebuggable, standalone runtime-test package debuggable.",
+    "Source and tracked working tree clean before and after packaging.",
+    "SHA-256 and sizes rechecked from retained signed bytes before recording."
+  ]
+}

@@ -46,6 +46,7 @@ internal fun requireStockProfile(profile: LocalOrderStockProfileV2?, formVersion
 internal suspend fun orderWorkflow(access: GatewayAccess, query: LocalWorkflowQuery): LocalWorkflowPage {
     if (access.installed.isPaymentCorrectionsOnly || query.reference?.kind in paymentCorrectionRecordKinds || isPaymentCorrectionSearch(query.search)) return paymentCorrectionWorkflow(access, query)
     if (access.installed.isCustomerReceiptsOnly || query.reference?.kind in customerReceiptRecordKinds || isCustomerReceiptSearch(query.search)) return customerReceiptWorkflow(access, query)
+    if (query.reference?.kind in immutableDocumentRecordKinds || isImmutableDocumentSearch(query.search)) return immutableDocumentWorkflow(access, query)
     if (query.search.startsWith("manager:")) return managerOrderWorkflow(access, query)
     if (query.search.startsWith("reassign:")) return managerReassignmentWorkflow(access, query)
     val financialReference = query.reference?.takeIf { it.kind in setOf(LocalRecordKind.COLLECTION, LocalRecordKind.SALE) } ?: when {
@@ -106,6 +107,7 @@ internal suspend fun orderWorkflow(access: GatewayAccess, query: LocalWorkflowQu
         }
         order.collectionId?.let { records += LocalRecord(LocalRecordReference(LocalRecordKind.COLLECTION, it), text("Prepared collection", "التحصيل المُعد")) }
         order.saleId?.let { records += LocalRecord(LocalRecordReference(LocalRecordKind.SALE, it), text("Recorded paid sale", "البيع المدفوع المسجل")) }
+        if (!incoming && order.saleId == null) immutableUnpaidCheckLink(access, order.orderId)?.let(records::add)
         return LocalWorkflowPage(query.workflow, records, forms, text(
             "Positive-payment initiation is unavailable until protected physical-outcome recording is qualified. An unlocked order or prepared collection is NOT a completed sale. ${readCut(read).english}",
             "بدء الدفع غير متاح حتى تأهيل التسجيل المحمي لنتيجة الحركة الفعلية. الطلب غير المقفل أو التحصيل المُعد ليس بيعًا مكتملًا. ${readCut(read).arabic}"),

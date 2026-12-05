@@ -13,6 +13,7 @@ data class LocalBranchReportExportSelection(val section: LocalBranchReportSectio
     val coverage: LocalBranchReportExportCoverage? = null,
     val selectedSaleId: DomainId? = null) {
     init {
+        require(section != LocalBranchReportSection.WHOLE_PERIOD_SUMMARY)
         require(coverage == null || after == null)
         require(if (section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS)
             selectedSaleId != null && after == null && coverage == null else selectedSaleId == null)

@@ -1,0 +1,124 @@
+{
+  "freeze_id": "POS-DEADLINE-RESULT-CORRECTION-V2",
+  "version": "deadline-result-correction-v2",
+  "kind": "independent-test-design-correction",
+  "status": "frozen",
+  "base_revision": "f71044b872f815c83a498f6d31dab609fd016d77",
+  "created_utc": "2026-11-09",
+  "successor_pointer": "qa/pos/freezes/deadline-result-correction-v2",
+  "supersedes": {
+    "freeze": "qa/pos/freezes/deadline-result-correction-v1",
+    "scope": "DRC-007 and DRC-011 replay/restart expectations only; core deadline-result oracle unchanged",
+    "v1_preserved": true
+  },
+  "normative_oracle": {
+    "proven_full_ownership_rollback_at_final_business_deadline": "PRECONDITION_EXPIRED",
+    "actual_outer_commit_storage_or_cleanup_uncertainty": "STORAGE_UNCERTAIN",
+    "proven_commit_before_deadline_boundary": "COMMITTED",
+    "timeout_or_cancellation_without_rollback_proof": "STORAGE_UNCERTAIN",
+    "deferred_deadline_reply_is_durable_rejected": false,
+    "nonrecording_hold_replay": "PRECONDITION_EXPIRED",
+    "deferred_final_commit_retry": "same-ID re-evaluation with permitted non-success conclusion"
+  },
+  "inherits_cases_from": "qa/pos/freezes/deadline-result-correction-v1/cases.md",
+  "revised_cases": [
+    "DRC-007",
+    "DRC-011"
+  ],
+  "case_index": [
+    {
+      "id": "DRC-001",
+      "status": "carry-forward",
+      "expected": "PRECONDITION_EXPIRED"
+    },
+    {
+      "id": "DRC-002",
+      "status": "carry-forward",
+      "expected": "PRECONDITION_EXPIRED",
+      "prior_active_expectation": "STORAGE_UNCERTAIN"
+    },
+    {
+      "id": "DRC-003",
+      "status": "carry-forward",
+      "expected": "STORAGE_UNCERTAIN"
+    },
+    {
+      "id": "DRC-004",
+      "status": "carry-forward",
+      "expected": "STORAGE_UNCERTAIN"
+    },
+    {
+      "id": "DRC-005",
+      "status": "carry-forward",
+      "expected": "STORAGE_UNCERTAIN"
+    },
+    {
+      "id": "DRC-006",
+      "status": "carry-forward",
+      "expected": "COMMITTED"
+    },
+    {
+      "id": "DRC-007A",
+      "status": "revised",
+      "expected": "PRECONDITION_EXPIRED"
+    },
+    {
+      "id": "DRC-007B",
+      "status": "revised",
+      "expected": "INITIAL_PRECONDITION_EXPIRED_THEN_PERMITTED_NON_SUCCESS_CONCLUSION"
+    },
+    {
+      "id": "DRC-007C",
+      "status": "carry-forward",
+      "expected": "OPERATION_PAYLOAD_MISMATCH"
+    },
+    {
+      "id": "DRC-008",
+      "status": "carry-forward",
+      "expected": "COMMITTED_IF_PRESENT_ELSE_SAME_ID_RECOVERY"
+    },
+    {
+      "id": "DRC-009",
+      "status": "carry-forward",
+      "expected": "EXACTLY_ONE_OF_COMMITTED_OR_PRECONDITION_EXPIRED"
+    },
+    {
+      "id": "DRC-010",
+      "status": "carry-forward",
+      "expected": "PRECONDITION_EXPIRED"
+    },
+    {
+      "id": "DRC-011A",
+      "status": "revised",
+      "expected": "PRECONDITION_EXPIRED"
+    },
+    {
+      "id": "DRC-011B",
+      "status": "revised",
+      "expected": "NO_ATTEMPT_ROWS_THEN_DRC_007B_RETRY"
+    }
+  ],
+  "source_inputs": [
+    {
+      "path": "qa/pos/contracts/native-food-rejection-admission.md",
+      "sha256": "37307e4e5e942701ee0aab481cb6d6afc4945e148cc6e256a16a15a00d0a1449"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "sha256": "a93c23e7a3c152e7ab16d3a00c5a337aa9af1c7dd5256f893610e7040e9ef6ba"
+    }
+  ],
+  "execution": {
+    "performed": false,
+    "builds": false,
+    "claim": "No execution or passing claim is made by this freeze."
+  }
+}

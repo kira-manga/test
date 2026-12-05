@@ -1,0 +1,69 @@
+{
+  "schema": "independent-commerce-tooling-expansion/v3",
+  "binding_version": "commerce-cash-binding-v2",
+  "recorded_utc": "2026-10-24T13:07:38.804156+00:00",
+  "status": "WIRING_WRITTEN_STATIC_REVIEW_ONLY_NOT_COMPILED_NOT_EXECUTED",
+  "ownership": {
+    "designer": "/root/qa_commerce",
+    "cash_sales_implementer": "/root/sales",
+    "auth_implementer": "/root/independent_review",
+    "kernel_endpoint_implementer": "/root",
+    "executor": "/root/qa_auth",
+    "neutral_synthetic_security_ports": "/root/backend"
+  },
+  "files": [
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/CommerceV1Fixture.kt",
+      "sha256": "16a6783f4e5db1e3daf23ea8a215922263be5715cb62128c7aa122e91a3681ff",
+      "edited_in_expansion": true
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/CommerceV1Runner.kt",
+      "sha256": "bd6baa1647e005e33ffd42d03160ceafd302719a37d8a753241f1617f2d692ee",
+      "edited_in_expansion": true
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/CommerceV1Observations.kt",
+      "sha256": "9409338ab89069653dc345d53a5e65e1179eff6359eabc18ef285160b82d596d",
+      "edited_in_expansion": true
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/tools/execute_independent_commerce_v1.py",
+      "sha256": "5abe906504e1b705763301d7d8c03aaf693b60e62d02ce061954b58622d1ae75",
+      "edited_in_expansion": true
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/tools/independent_commerce_v1.gradle",
+      "sha256": "f41743342510f7422ba0e25b25f47c5eef638c3352b2eacfe542781b5aae3750",
+      "edited_in_expansion": false
+    }
+  ],
+  "binding_sha256": "46b14bfed68ab484ad448706fb9fbf5ebc66e76ea9ea3239c5c103a2a9874871",
+  "read_provenance_sha256": "e97417acde1d2d81e051584f75941e1ef4955439edbf1ee60bcc559c25b21de6",
+  "legacy_functions_raw_text_hashes": {
+    "evaluate": {
+      "sha256": "362484de7860963cb3dcf2d2712e49763c8692b1b79513c8b8b84f58d2ae6c96",
+      "prior_declared_sha256": "362484de7860963cb3dcf2d2712e49763c8692b1b79513c8b8b84f58d2ae6c96",
+      "matches": true
+    },
+    "initial_inventory": {
+      "sha256": "0a2f417f9f53d4fa3d5177e8e4fbe58dcac798f333670db6365cc16fc20405ca",
+      "prior_declared_sha256": "0a2f417f9f53d4fa3d5177e8e4fbe58dcac798f333670db6365cc16fc20405ca",
+      "matches": true
+    },
+    "verify_frozen": {
+      "sha256": "4fad25186bbd1b1e179dbe87b24796d97a09b979175c57e354425d01414ac45b",
+      "prior_declared_sha256": "4fad25186bbd1b1e179dbe87b24796d97a09b979175c57e354425d01414ac45b",
+      "matches": true
+    }
+  },
+  "hash_method": "Raw top-level function text (without terminal newline), NOT code execution/import/AST/test. Hash equality is preservation evidence only, not acceptance.",
+  "prior_binding_sha256": "86f423dc5f40341fa4f0c157736faf6bb2ebf48beb2d26ea90eca08e039d4476",
+  "frozen_cases_sha256": "755831e35d5fb93bc2f48828d891b34f4147b103549a97fb05e5ee9716ea9d04",
+  "jobs_planned": 16,
+  "jvm_incarnations_planned": 22,
+  "jobs_executed": 0,
+  "whole_case_passes": 0,
+  "lead_freeze_receipt_created_by_executor": false,
+  "central_backend": "HELD_NOT_RUN"
+}

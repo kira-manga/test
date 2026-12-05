@@ -54,6 +54,15 @@ private class ArrivalCommandHandler(private val action: LocalArrivalActionV1, pr
         val duplicateDelivery = reader.deliveryUsed(request)
         var reused = false
         for (line in request.lines) if (reader.sourceUsed(line.sourceId, line.custodyUnitId, line.lineId)) reused = true
+        if (!reused && stock.optionalReceivingAuthority()?.currentBulkOpeningSliceConflictOwner(
+                view = view,
+                sourceIds = request.lines.map { it.sourceId }.toSet(),
+                lineIds = request.lines.map { it.lineId }.toSet(),
+                serialIds = request.lines.mapNotNull { it.serialId }.toSet(),
+                serialCodes = request.lines.mapNotNull { it.serialCode }.toSet(),
+                skuLots = request.lines.mapNotNull { line -> line.lotId?.let { line.skuId to it } }.toSet(),
+            ) != null
+        ) reused = true
         val slices = arrivalInitialSlices(request)
         val stockCut = stock.observe(view, request.items.map { it.skuId })
         val sources = loadArrivalAuthority(authority, view, stockCut, request, slices, emptySet(), action, request.evidence, policy)
@@ -110,7 +119,14 @@ private class ArrivalCommandHandler(private val action: LocalArrivalActionV1, pr
         val guards = reader.guards(cut.request, listOf(changed))
         val beforeGuards = linkedMapOf<AggregateKey, ArrivalHistorical?>()
         for ((key, row) in guards) beforeGuards[key] = row?.let { reader.historical(it) }
-        val reusedSplit = request.split?.let { reader.sourceUsed(it.sourceId, it.custodyUnitId, null) } ?: false
+        val reusedSplit = (request.split?.let { reader.sourceUsed(it.sourceId, it.custodyUnitId, null) } ?: false) ||
+            stock.optionalReceivingAuthority()?.currentBulkOpeningSliceConflictOwner(
+                view = view,
+                sourceIds = setOfNotNull(request.split?.sourceId),
+                serialIds = setOfNotNull(changed.serialId),
+                serialCodes = setOfNotNull(changed.serialCode),
+                skuLots = setOfNotNull(changed.lotId?.let { line.skuId to it }),
+            ) != null
         val serialConflict = normalStockSerialConflict(stock, view, listOf(changed))
         val resources = arrivalTransitionResources(request) + arrivalRequestResources(context.scope, cut.request) + reader.resources() + stock.resources(stockCut) + sources.resources
         return preparedArrival(context, action, request.arrivalId, request.eventId, request.expectedArrivalRevision, request.reasonCode, resources) { auth, now ->
@@ -139,8 +155,8 @@ private fun preparedArrival(context: CommandContext, action: LocalArrivalActionV
     reason: String, resources: Set<RecoveryResourceKey>, block: (AuthorizedAction, UtcInstant) -> ProposedOutcome): PreparedMutation = object : PreparedMutation() {
     override val requirement: AuthorizationRequirement = AuthorizationRequirement(Permission(SecurityAction.INVENTORY_ADJUST, PermissionVerb.PERFORM),
         context.scope, ActionBinding(arrivalId, revision, context.semanticDigest, context.operationId, reason))
-    private val resources = (resources + RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, context.originalActorId)).toSet()
-    override val affectedResources: Set<RecoveryResourceKey> get() = resources.toSet()
+    private val resolvedResources = (resources + RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, context.originalActorId)).toSet()
+    override val affectedResources: Set<RecoveryResourceKey> get() = resolvedResources.toSet()
     override val recoveryHoldBarrierKinds: Set<RecoveryResourceKind> get() = arrivalBarriers
     // Retained physical producer records identify the actual direct employee. No inferred approver provenance.
     override val allowsActionApproval: Boolean get() = false

@@ -297,7 +297,7 @@ internal class OrderReassignmentRejectionSources(private val command: RuntimeHis
         localLabel(value.label)
     }.also { check(command.claim(LocalSalesStoreProfile.activeDrawer(id)) == it.value.activeSessionId) }
 
-    suspend fun openCash(id: DomainId): CashSession? {
+    suspend fun cashSession(id: DomainId): CashSession {
         val row = required(CashNonSaleStoreProfile.sessionKey(id), CashNonSaleStoreProfile.SESSION_SCHEMA).row
         val session = SalesSnapshotCodec.decodeCashSession(row.text(),
             SalesSnapshotBinding(SalesSnapshotKind.CASH_SESSION, command.scope, id, row.domainRevision()))
@@ -307,9 +307,15 @@ internal class OrderReassignmentRejectionSources(private val command: RuntimeHis
         val custodian = custodian(session.custodianId).value
         work(session.custodianId)
         check(drawer.currency == session.expectedCash.currency)
-        if (session.status != CashSessionStatus.OPEN) return null
-        check(drawer.activeSessionId == id && custodian.activeSessionId == id && drawer.closingTransferId == null)
+        if (session.status == CashSessionStatus.OPEN || session.status == CashSessionStatus.CLOSING) {
+            check(drawer.activeSessionId == id && custodian.activeSessionId == id && drawer.closingTransferId == null)
+        }
         return session
+    }
+
+    suspend fun openCash(id: DomainId): CashSession? {
+        val session = cashSession(id)
+        return session.takeIf { it.status == CashSessionStatus.OPEN }
     }
 
     suspend fun acceptsNewWork(id: DomainId): Boolean {

@@ -97,6 +97,8 @@ class AppNavigator(
     /** Negative UI cleanup only; may retire guards, never navigate or grant access. */
     private val beforeEntryDeparture: (Long) -> Unit = {},
 ) {
+    /** Post-mutation hook for route-only checkpoint sync; never mutates navigation or grants access. */
+    internal var onWorkspaceStateChanged: (() -> Unit)? = null
     private val fence = InteractiveSessionFence()
     private var nextIdentity = 0L
     private val guards = mutableMapOf<Long, Pair<GuardHandle, LeaveGuard>>()
@@ -252,6 +254,8 @@ class AppNavigator(
         retailOriginals.remove(current.activeEntry.id)
     }
 
+    internal fun hasNonCleanGuard(): Boolean = guards.values.any { it.second != LeaveGuard.CLEAN }
+
     fun registerGuard(entryId: Long, kind: LeaveGuard): GuardHandle? {
         val current = state.value
         if (current.stacks.values.none { entries -> entries.any { it.id == entryId } }) return null
@@ -261,6 +265,7 @@ class AppNavigator(
         // unchanged. They must fence a delayed restoration and any previous discard consent.
         mutableState.value = current.copy(revision = identity(), confirmation = null)
         refreshGuard()
+        if (state.value.isWorkspace) onWorkspaceStateChanged?.invoke()
         return handle
     }
 
@@ -269,11 +274,13 @@ class AppNavigator(
         guards.remove(handle.entryId)
         mutableState.value = state.value.copy(revision = identity(), confirmation = null)
         refreshGuard()
+        if (state.value.isWorkspace) onWorkspaceStateChanged?.invoke()
     }
 
     fun setRootDraft(hasDraft: Boolean) {
         if (state.value.rootHasDraft == hasDraft) return
         mutableState.value = state.value.copy(rootHasDraft = hasDraft, revision = identity(), confirmation = null)
+        if (state.value.isWorkspace) onWorkspaceStateChanged?.invoke()
     }
 
     private fun refreshGuard() {
@@ -375,6 +382,7 @@ class AppNavigator(
                 return NavigationResult.EXIT_PLATFORM
             }
         }
+        if (state.value.isWorkspace) onWorkspaceStateChanged?.invoke()
         return NavigationResult.CHANGED
     }
 

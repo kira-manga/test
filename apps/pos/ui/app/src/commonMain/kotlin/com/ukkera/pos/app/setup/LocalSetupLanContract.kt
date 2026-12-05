@@ -64,4 +64,7 @@ public data class LocalSetupLanView(
     public val networks: List<LocalSetupLanNetwork> = emptyList(),
     public val discoveryActive: Boolean = false,
     public val discoveredMasters: List<LocalSetupLanDiscoveredMaster> = emptyList(),
+    /** True when the old Client transport confirmed CLOSED but the approved local interface/address
+     * is no longer available and explicit network reselection is required. */
+    public val networkReselectionRequired: Boolean = false,
 )

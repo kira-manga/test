@@ -1,0 +1,25 @@
+{
+  "id": "POS-APPROVAL-RETIREMENT-NATIVE-SUPPORTING",
+  "mapping_version": "approval-retirement-native-supporting-v1.0.0",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "frozen_utc": "2026-11-19T19:14:28.050014+00:00",
+  "original_inputs": {
+    "qa/pos/designs/approval-retirement-no-admission/freeze.json": "9b4d2450cdca9068fef635ebec9f179e4f4e4cae6f9added3588e239848f79b2",
+    "qa/pos/designs/approval-safe-replacement/FREEZE.json": "475f2f947f50a140b6c902f505e0b41b61cf68d5a4310c30807da54da7d2972e"
+  },
+  "parameters": {
+    "opening_cash_minor": 100000,
+    "unperformed_pay_in_minor": 11400,
+    "changed_amount_minor": 11401,
+    "currency": "EGP"
+  },
+  "checks": [
+    "Genuine local enrollment, separate personally authenticated issuance and one exact native retirement attempt. Only the observed completed reply is withheld from the test caller, which is cancelled. The Master confirms retirement of the original.",
+    "After logout, another actor cannot read or retire the saved approval. A new current session of the same requester recovers the exact original receipt and retirement. Repeating retirement returns one identical tombstone. Changed input and use of the retired approval are denied.",
+    "Expected cash remains 100000 minor units. Removing current REQUEST permission denies original disclosure, retirement and business execution. Master confirms close. Read-only inspection after close sees one issued approval, one retirement, zero pay-ins and three business results, journals and outbox rows for setup and opening."
+  ],
+  "limits": [
+    "Actual same-device native Master and Room in software custody. Client journal/cancellation coverage is in the separate frozen gateway and UI suites. This injects only lost observation after real Master completion. Device acceptance and cold approval history are separate."
+  ]
+}

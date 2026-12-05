@@ -1,0 +1,81 @@
+{
+  "specification": "client-original-publication",
+  "version": "1.0.0",
+  "state": "FROZEN",
+  "frozen_utc": "2026-11-03T21:08:48.427569+00:00",
+  "execution_state": "NOT RUN",
+  "case_ids": [
+    "COP-01",
+    "COP-02",
+    "COP-03",
+    "COP-04",
+    "COP-05"
+  ],
+  "scope": "Five focused Client descriptive-original publication/currentness compatibility cases. Explicit close/retained-parent retirement late return, waiter independence, prior DATA preservation, exact cleanup/no replacement. No repeated native/factory campaign.",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 7952,
+      "sha256": "4d9c6aa208165635dfdfdfea04d5aa6e5424978cd6b034f3cea3c49d257ce879"
+    },
+    {
+      "path": "fixtures-v1.json",
+      "bytes": 10545,
+      "sha256": "c2204703855a66c55a2e91dd5cefe3c62c52ca95ac9d218deffc54cc7310277b"
+    }
+  ],
+  "requirement_sources": [
+    {
+      "path": "qa/pos/contracts/client-original-publication-v1.md",
+      "bytes": 2037,
+      "sha256": "814fb7ff8cb1823a181eb6f48d609597b3abde1320ed65186130be8977d325a1"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "bytes": 46953,
+      "sha256": "a93c23e7a3c152e7ab16d3a00c5a337aa9af1c7dd5256f893610e7040e9ef6ba"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "bytes": 1778,
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e"
+    }
+  ],
+  "exact_publication_rule": "New returned descriptive original publishes only while retained application lifetime active and owner acquiring. Explicit close and parent retirement each have zero new identity capture/delivery despite successful late return. Waiter-only cancellation does not retire parent or replace admitted read.",
+  "fixed_numeric_expectations": {
+    "admitted_original_reads": 1,
+    "late_publication_after_either_retirement": 0,
+    "replacement_reads_roles_or_holder_resets": 0,
+    "admitted_work_cancelled_by_temporary_waiter": 0,
+    "legitimate_current_descriptive_capture": 1,
+    "prior_original_history_field_name_byte_mutations": 0
+  },
+  "cleanup_rule": "Drain same R1 and await exact S1 actual close before successful completed cleanup; reported stopped/null handle/failed-unknown close are not proof. No additional source-close initiation order/idempotent call count invented.",
+  "dynamic_input_binding": "Complete bounded eligible synthetic descriptive D1 and legitimately pre-retirement captured D0 from approved valid producer, bound before execution under existing public DATA rules. Exact original fields/name/applicable original bytes compared, not implementation-derived oracle. Candidate DATA proves common currentness only.",
+  "returning_original_variant_state": "NOT RUN pending approved valid producer; no accepting API/reflection/format/build workaround or manufactured native success to run them.",
+  "supporting_observation_limit": "A missing/read-failure provider may support one admitted read/no-replacement/cancellation or controlled close-callback observations only. It cannot replace successful D1 return, legitimate D0 capture or actual native close and cannot pass those whole variants.",
+  "missing_binding_ids": [
+    "CPU-01",
+    "CPU-02",
+    "CPU-03",
+    "CPU-04"
+  ],
+  "native_and_device_boundary": "Prior native/factory original/recovery/actual-close requirements remain #59; installed platform evidence #63, by actual layer. No transport/custody/admission/permission/persistence/restart result supplied.",
+  "preservation": "Earlier RFIR/RFLC and all other frozen cases/inputs/assertions/outcomes remain unchanged.",
+  "revision_policy": "Preserve earlier RFIR/RFLC and all other freezes/inputs/assertions/results unchanged. Corrections require a separately versioned requirements-derived rationale; no weakening for producer limitations."
+}

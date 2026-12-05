@@ -1,0 +1,913 @@
+{
+  "phase": "executor_after_freeze",
+  "reads": [
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashContract.kt",
+      "sha256_at_read": "16d8844c7574fbc9f92063c36745c74a23dd1acfdfde3b56fd07fef874c5aad5",
+      "read_utc": "2026-10-24T11:04:38.000197+00:00",
+      "purpose": "Post-freeze executor production interface wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashHandler.kt",
+      "sha256_at_read": "9eb7ec8075a3dc466f8786a9659acb9c61d3b61db8b3be866d49da8c18e41dac",
+      "read_utc": "2026-10-24T11:04:38.002281+00:00",
+      "purpose": "Post-freeze executor production interface wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+      "sha256_at_read": "66e1027b4144e4f6d6dcb7c8bc2211d54324056ad257ba4e6469ddf04c32d626",
+      "read_utc": "2026-10-24T11:04:38.002977+00:00",
+      "purpose": "Post-freeze executor production interface wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalConfigurationContract.kt",
+      "sha256_at_read": "764f6f5d895df5a031f23864a03ebda0e56b9f82499059c412259e3cfe1ad72b",
+      "read_utc": "2026-10-24T11:04:38.003315+00:00",
+      "purpose": "Post-freeze executor production interface wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalConfigurationStore.kt",
+      "sha256_at_read": "211429acd3a74ad65bbacb5520a9c1901cb9d01628e7e1e3c02511b6f37b8301",
+      "read_utc": "2026-10-24T11:04:38.005619+00:00",
+      "purpose": "Post-freeze executor production interface wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+      "sha256_at_read": "7c3b5c3d4d16c3cb8be8eddd054f95ae6be758e0d4abd9b92ea760c9001f2d55",
+      "read_utc": "2026-10-24T11:04:38.006019+00:00",
+      "purpose": "Post-freeze executor production interface wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/build.gradle.kts",
+      "sha256_measured_now": "fc4b190221e2dc30583bea8ab3dc3fe70ba1c1a618be94b8bb361fd6f1b8a781",
+      "recorded_utc": "2026-10-24T11:07:51.532680+00:00",
+      "read_utc": null,
+      "purpose": "Backfilled read record from pre-compaction continuation summary: wiring only. Earlier exact hash/time unavailable; current hash is not asserted identical to earlier read."
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/build.gradle.kts",
+      "sha256_measured_now": "6d027615f8c7ae29cdfcf2a138a20b6b5096d04e958c872ffa05a818afb5900e",
+      "recorded_utc": "2026-10-24T11:07:51.534331+00:00",
+      "read_utc": null,
+      "purpose": "Backfilled read record from pre-compaction continuation summary: wiring only. Earlier exact hash/time unavailable; current hash is not asserted identical to earlier read."
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/catalog-store/build.gradle.kts",
+      "sha256_measured_now": "bbf9ffa5100a4f0a11225328930410c520c4ce722c6993cf10d7e04671c02425",
+      "recorded_utc": "2026-10-24T11:07:51.536733+00:00",
+      "read_utc": null,
+      "purpose": "Backfilled read record from pre-compaction continuation summary: wiring only. Earlier exact hash/time unavailable; current hash is not asserted identical to earlier read."
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt",
+      "sha256_measured_now": "b46413e0757083ff978a008933b19799926ce337094050ced8b537b1e6259750",
+      "recorded_utc": "2026-10-24T11:07:51.537602+00:00",
+      "read_utc": null,
+      "purpose": "Backfilled read record from pre-compaction continuation summary: wiring only. Earlier exact hash/time unavailable; current hash is not asserted identical to earlier read."
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+      "sha256_measured_now": "893a541f134d50fe3681bd42834bf0f823c3fde702b292282c987addbaa0af9a",
+      "recorded_utc": "2026-10-24T11:07:51.537965+00:00",
+      "read_utc": null,
+      "purpose": "Backfilled read record from pre-compaction continuation summary: wiring only. Earlier exact hash/time unavailable; current hash is not asserted identical to earlier read."
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAuthenticationTokens.kt",
+      "sha256_measured_now": "3ad053fa367c88406024d3967732dfbca43aa9031a8cf73ded7b4fe7fc4f792f",
+      "recorded_utc": "2026-10-24T11:07:51.538333+00:00",
+      "read_utc": null,
+      "purpose": "Backfilled read record from pre-compaction continuation summary: wiring only. Earlier exact hash/time unavailable; current hash is not asserted identical to earlier read."
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ReadContract.kt",
+      "sha256_measured_now": "3598d0b8d3ca617093ed04c018cb6bae0c076e909d2448c402957aee68a580af",
+      "recorded_utc": "2026-10-24T11:07:51.538654+00:00",
+      "read_utc": null,
+      "purpose": "Backfilled read record from pre-compaction continuation summary: wiring only. Earlier exact hash/time unavailable; current hash is not asserted identical to earlier read."
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAuthentication.kt",
+      "sha256_at_read": "3ee99b3b90a9690aa7c1dfc28b6887c7abd5cd2cde8a0566d2b69b6ccf92c336",
+      "read_utc": "2026-10-24T11:07:51.540959+00:00",
+      "line_range": [
+        1,
+        260
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAuthenticationRecords.kt",
+      "sha256_at_read": "cbfe78ba0e6527584dabe0edf575b9b95f193b81de45c1b0939b98348a4f9838",
+      "read_utc": "2026-10-24T11:07:51.541903+00:00",
+      "line_range": [
+        1,
+        240
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/ProtectedLocalStorage.kt",
+      "sha256_at_read": "d634a2873d743465e7b17b8fbadbf3120ec12546de09facba94f60339cc508b5",
+      "read_utc": "2026-10-24T11:07:51.542441+00:00",
+      "line_range": [
+        1,
+        260
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashReads.kt",
+      "sha256_at_read": "00a559f55479f285c884a9a6ae3926004b10aad6ab6fd413cc5edc0cb4fb7c22",
+      "read_utc": "2026-10-24T11:07:51.544143+00:00",
+      "line_range": [
+        1,
+        240
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterRoomDatabase.kt",
+      "sha256_at_read": "229cf7e88845c2f3275b3a1e0eaccf7a56437b9dbb5c9f667dc3cb55df466865",
+      "read_utc": "2026-10-24T11:08:02.969311+00:00",
+      "line_range": [
+        1,
+        200
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/DurableRoomProfile.kt",
+      "sha256_at_read": "2bf63eb79ef75575e3783db833f79a79025c48ff2b98b2a7b30688e00ba9c058",
+      "read_utc": "2026-10-24T11:08:02.970369+00:00",
+      "line_range": [
+        1,
+        200
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CommandContract.kt",
+      "sha256_at_read": "46fdf5f54e3b10e2424482ac6cf8d8744b78412d519c7cf7a68b9deecf9a6f06",
+      "read_utc": "2026-10-24T11:08:02.970872+00:00",
+      "line_range": [
+        1,
+        245
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashContract.kt",
+      "sha256_at_read": "16d8844c7574fbc9f92063c36745c74a23dd1acfdfde3b56fd07fef874c5aad5",
+      "read_utc": "2026-10-24T11:08:02.971359+00:00",
+      "line_range": [
+        1,
+        150
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalConfigurationContract.kt",
+      "sha256_at_read": "4593725d4c4e1a0b95bb534f60dadaf31897200b8c4ca1838985b8ae4b9335d7",
+      "read_utc": "2026-10-24T11:08:16.231820+00:00",
+      "line_range": [
+        1,
+        260
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalConfigurationStore.kt",
+      "sha256_at_read": "e3947f6f3f7e9ea59c7eded4272c10ed76c7f49b04300ef23f987183df0b7ebb",
+      "read_utc": "2026-10-24T11:08:16.232594+00:00",
+      "line_range": [
+        1,
+        165
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CommandContract.kt",
+      "sha256_at_read": "46fdf5f54e3b10e2424482ac6cf8d8744b78412d519c7cf7a68b9deecf9a6f06",
+      "read_utc": "2026-10-24T11:08:16.232873+00:00",
+      "line_range": [
+        237,
+        299
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterRoomDatabase.kt",
+      "sha256_at_read": "229cf7e88845c2f3275b3a1e0eaccf7a56437b9dbb5c9f667dc3cb55df466865",
+      "read_utc": "2026-10-24T11:08:16.232984+00:00",
+      "line_range": [
+        265,
+        370
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashHandler.kt",
+      "sha256_at_read": "9eb7ec8075a3dc466f8786a9659acb9c61d3b61db8b3be866d49da8c18e41dac",
+      "read_utc": "2026-10-24T11:09:19.978358+00:00",
+      "line_range": [
+        1,
+        218
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Authorization.kt",
+      "sha256_at_read": "eda56daaccf93710040652c570caf92358c8236a8ff60a1db535e15228f39526",
+      "read_utc": "2026-10-24T11:09:19.978690+00:00",
+      "line_range": [
+        1,
+        205
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Session.kt",
+      "sha256_at_read": "74070c27347ce90e2da0870ccd9bc558adcf57ae974c02bfd44080b52237835c",
+      "read_utc": "2026-10-24T11:09:19.979217+00:00",
+      "line_range": [
+        1,
+        125
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Throttle.kt",
+      "sha256_at_read": "f3d7bbca228bee384c7e5c5088e7bb071cabd4c030c9762fe23f2b75c8ef3777",
+      "read_utc": "2026-10-24T11:09:19.979651+00:00",
+      "line_range": [
+        1,
+        120
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesStorage.kt",
+      "sha256_at_read": "4f6e65c5f803558500945ae298bb63986cf8c4c3c36c648acf61381e5529af1f",
+      "read_utc": "2026-10-24T11:09:56.086755+00:00",
+      "line_range": [
+        1,
+        150
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/CashNonSaleContract.kt",
+      "sha256_at_read": "27ef39e2ab9df49765329f69a116b49e69f96b4fddcf8eb5a98044d360459f94",
+      "read_utc": "2026-10-24T11:09:56.087074+00:00",
+      "line_range": [
+        1,
+        145
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/recovery/src/commonMain/kotlin/com/ukkera/pos/recovery/RecoveryModels.kt",
+      "sha256_at_read": "b782fa932f8d6f8522a0673d4f1d0ed6051bc9b2f3d4ba83c69f4782fe09405f",
+      "read_utc": "2026-10-24T11:09:56.089251+00:00",
+      "line_range": [
+        1,
+        170
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/recovery/src/commonMain/kotlin/com/ukkera/pos/recovery/AuthorityLifecycle.kt",
+      "sha256_at_read": "001d86f69b467fa61512c8b5d96e56db899ed7bc50c0a6d6e4227944f919b47c",
+      "read_utc": "2026-10-24T11:09:56.089963+00:00",
+      "line_range": [
+        1,
+        125
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+      "sha256_at_read": "16be4420f2216964c7a430c8f0b9d8684d02695174988cbb8a9a42f9d988e313",
+      "read_utc": "2026-10-24T11:09:56.091698+00:00",
+      "line_range": [
+        1,
+        120
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/ProtectedLocalStorage.kt",
+      "sha256_at_read": "92c121aa05770acb58a0d679a15ca36e08435a453d32b899f2b26ef74f407071",
+      "read_utc": "2026-10-24T11:09:56.094063+00:00",
+      "line_range": [
+        260,
+        310
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+      "sha256_at_read": "af67a68a2e1e57b675f89044ed62965e701d0a4bbf94b8f06fa6fd9468142784",
+      "read_utc": "2026-10-24T11:11:40.403289+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CommandContract.kt",
+      "sha256_at_read": "46fdf5f54e3b10e2424482ac6cf8d8744b78412d519c7cf7a68b9deecf9a6f06",
+      "read_utc": "2026-10-24T11:11:40.403684+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CurrentPointReads.kt",
+      "sha256_at_read": "f128b538cfb036623cec25ee9ffc70f77b28a1927955f5ce6b1cdcb75a6d2347",
+      "read_utc": "2026-10-24T11:11:40.404528+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/DurableRoomProfile.kt",
+      "sha256_at_read": "2bf63eb79ef75575e3783db833f79a79025c48ff2b98b2a7b30688e00ba9c058",
+      "read_utc": "2026-10-24T11:11:40.404818+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAccessIssuanceDao.kt",
+      "sha256_at_read": "8621a18469d4bd1e304c63bc7f06ca6a18455e304aa3d71e50870bec98a46635",
+      "read_utc": "2026-10-24T11:11:40.405182+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAccessIssuanceRows.kt",
+      "sha256_at_read": "426d151042e742debd7efd23b5de22af4aa683594a732d6cb23f8e2eab82dcfb",
+      "read_utc": "2026-10-24T11:11:40.405354+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAccessIssuanceSchema.kt",
+      "sha256_at_read": "390c9ca10e8efe1db64997eaf418fe5fdde7d4c4fc2a89e7c2c3da90e692be3a",
+      "read_utc": "2026-10-24T11:11:40.405559+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAuthenticationCodec.kt",
+      "sha256_at_read": "c4175106ae02efdd2bab9d4dd5d546266439d90359d866b29154aa0bdd3245d6",
+      "read_utc": "2026-10-24T11:11:40.405763+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAuthenticationDao.kt",
+      "sha256_at_read": "46bd27b2db3a0775b148bde11bb3fb529c59164f08cc3b04741168054e969dde",
+      "read_utc": "2026-10-24T11:11:40.405945+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAuthenticationRows.kt",
+      "sha256_at_read": "075ac1b00085c0c3dcbcf4fac7dbe84e1b8ce329880b31472fe9de6e5cef4cf7",
+      "read_utc": "2026-10-24T11:11:40.406118+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAuthenticationSchema.kt",
+      "sha256_at_read": "5a039770d515e7e6511c44cf6cf692e636b02cb402ed7e83d9d2a044a5f04b29",
+      "read_utc": "2026-10-24T11:11:40.406285+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAuthenticationTokens.kt",
+      "sha256_at_read": "3ad053fa367c88406024d3967732dfbca43aa9031a8cf73ded7b4fe7fc4f792f",
+      "read_utc": "2026-10-24T11:11:40.406442+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalEffectivePolicyCodec.kt",
+      "sha256_at_read": "46ed2f166414466f4b206ad7a381779ac8a1e4ece788dd87020f7d997d12d388",
+      "read_utc": "2026-10-24T11:11:40.406654+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+      "sha256_at_read": "893a541f134d50fe3681bd42834bf0f823c3fde702b292282c987addbaa0af9a",
+      "read_utc": "2026-10-24T11:11:40.407025+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt",
+      "sha256_at_read": "b46413e0757083ff978a008933b19799926ce337094050ced8b537b1e6259750",
+      "read_utc": "2026-10-24T11:11:40.407169+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalSecurityDao.kt",
+      "sha256_at_read": "3cd508e1df6f51feacd191ad7e24b2aa1ff6b9d8fcb577230846d4c89441575d",
+      "read_utc": "2026-10-24T11:11:40.407475+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalSecurityRows.kt",
+      "sha256_at_read": "7f66c8d327d3c26fcf2ce7ae06a1462ccefa261e623228fca9c6232b43a1e9c1",
+      "read_utc": "2026-10-24T11:11:40.407671+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterReplacementGuards.kt",
+      "sha256_at_read": "d28dac3d691d0762b6fd994b3c08f0f1425d4466e2dd4d45b45a12376951b5e8",
+      "read_utc": "2026-10-24T11:11:40.407877+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterRoomDatabase.kt",
+      "sha256_at_read": "229cf7e88845c2f3275b3a1e0eaccf7a56437b9dbb5c9f667dc3cb55df466865",
+      "read_utc": "2026-10-24T11:11:40.408181+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ProtectedLocalSchema.kt",
+      "sha256_at_read": "3b94d32e2fa31196e9a4e3a0ae33edbc68e9b670e68c3874e5e52d9de5d31e61",
+      "read_utc": "2026-10-24T11:11:40.408472+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ProtectedLocalSecurityCodec.kt",
+      "sha256_at_read": "8ae38c9fc02b2015168806172ef1d873b1bb69c9a15d124134aac7a63b1faa15",
+      "read_utc": "2026-10-24T11:11:40.409074+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ReadContract.kt",
+      "sha256_at_read": "3598d0b8d3ca617093ed04c018cb6bae0c076e909d2448c402957aee68a580af",
+      "read_utc": "2026-10-24T11:11:40.409254+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ReservedOperations.kt",
+      "sha256_at_read": "30ca2eb5a2ff0a4dd59a85199ed55167f0a3ff884ba9c7fd66d51894a2de2445",
+      "read_utc": "2026-10-24T11:11:40.409413+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RetainedCommandCodec.kt",
+      "sha256_at_read": "81e307ef3a44d18ecad2cede8c98127d665c82c75d6d309b8ad74783f358f101",
+      "read_utc": "2026-10-24T11:11:40.409704+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RetainedCommandEvidence.kt",
+      "sha256_at_read": "03dc53b85ab5c66d719d5a7fdc86d8d76690e9128e05dd2817854f697232dc0a",
+      "read_utc": "2026-10-24T11:11:40.410972+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomCurrentLocalAuthorizationSource.kt",
+      "sha256_at_read": "8fd8eb6d43a7eb7ea06c67671c8bcb62fa09a64715f3fec188272a089ab0f9b7",
+      "read_utc": "2026-10-24T11:11:40.411250+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAccessPrincipalVerifier.kt",
+      "sha256_at_read": "fc7f5a20af8b7fbadb208dd5aca351e196b57b679ed0ac85786dc192926c7219",
+      "read_utc": "2026-10-24T11:11:40.411552+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAuthenticationService.kt",
+      "sha256_at_read": "00f9fe5961639979359253e0bc2fa9d6de7a46766532949012777edece71b1df",
+      "read_utc": "2026-10-24T11:11:40.411707+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAuthorizationReader.kt",
+      "sha256_at_read": "c6cffa8ba1d498a73b8529e545f4cede38b109b29ad90db2256d25408c74a70e",
+      "read_utc": "2026-10-24T11:11:40.411902+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalCredentialAdministration.kt",
+      "sha256_at_read": "4c387f13eddc3b900f7bf2e1ebf2738689da22888e94eee3b8e75f9237d559d8",
+      "read_utc": "2026-10-24T11:11:40.411965+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalSecurityStore.kt",
+      "sha256_at_read": "215fad15c59347065fe1630c41669ef310051cd6a667fd4cedafc352d1771597",
+      "read_utc": "2026-10-24T11:11:40.412200+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomPersistentThrottleStore.kt",
+      "sha256_at_read": "117b0aed338e2c5f9ffc988ccc02dd4b21d88a0a515d9aefd73e697e539f462e",
+      "read_utc": "2026-10-24T11:11:40.412568+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/TransactionApprovalSource.kt",
+      "sha256_at_read": "5b484215eb659058c76bcab76fb3beba6eb0c0120bbee69df67d28ed9abc4576",
+      "read_utc": "2026-10-24T11:11:40.412752+00:00",
+      "access": "content search for buildMasterRoom",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/recovery/src/commonMain/kotlin/com/ukkera/pos/recovery/AuthorityLifecycle.kt",
+      "sha256_at_read": "001d86f69b467fa61512c8b5d96e56db899ed7bc50c0a6d6e4227944f919b47c",
+      "read_utc": "2026-10-24T11:11:40.414259+00:00",
+      "access": "content search for class BranchRecoveryState",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/recovery/src/commonMain/kotlin/com/ukkera/pos/recovery/HistoryCoverage.kt",
+      "sha256_at_read": "a3921e43b8e9a72583322182889bf8add919ac58918cf254fa728041ab14238e",
+      "read_utc": "2026-10-24T11:11:40.414609+00:00",
+      "access": "content search for class BranchRecoveryState",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/recovery/src/commonMain/kotlin/com/ukkera/pos/recovery/RecoveryAdmission.kt",
+      "sha256_at_read": "4cd9c0a1628f9a492ae5dce6ad07c19f9171e864a743bec8ebe8b631b3196a4c",
+      "read_utc": "2026-10-24T11:11:40.415104+00:00",
+      "access": "content search for class BranchRecoveryState",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/recovery/src/commonMain/kotlin/com/ukkera/pos/recovery/RecoveryModels.kt",
+      "sha256_at_read": "b782fa932f8d6f8522a0673d4f1d0ed6051bc9b2f3d4ba83c69f4782fe09405f",
+      "read_utc": "2026-10-24T11:11:40.415674+00:00",
+      "access": "content search for class BranchRecoveryState",
+      "purpose": "Post-freeze execution wiring symbol discovery only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1SyntheticPorts.kt",
+      "sha256_at_read": "35f51d3d9e42abe01652a84957d5d3f360fb96326dad9cf1a4f8a61c3fe3354b",
+      "read_utc": "2026-10-24T11:11:40.419030+00:00",
+      "purpose": "Separate executor explicitly offered neutral synthetic security plumbing; no case/assertion/oracle content read",
+      "ownership": "/root/backend"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+      "sha256_at_read": "af67a68a2e1e57b675f89044ed62965e701d0a4bbf94b8f06fa6fd9468142784",
+      "read_utc": "2026-10-24T11:11:56.993317+00:00",
+      "access": "symbol query recoveryJson",
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/recovery/src/commonMain/kotlin/com/ukkera/pos/recovery/RecoveryAdmission.kt",
+      "sha256_at_read": "4cd9c0a1628f9a492ae5dce6ad07c19f9171e864a743bec8ebe8b631b3196a4c",
+      "read_utc": "2026-10-24T11:11:56.994242+00:00",
+      "access": "symbol query data class .*State|class BranchRecovery",
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Password.kt",
+      "sha256_at_read": "5ad8570a08c0f831f4bd2be726aeb98907997e3503282cb95fcb9ba444ae2dec",
+      "read_utc": "2026-10-24T11:11:56.995490+00:00",
+      "access": "symbol query class ProtectedPepperReference|class MonotonicMoment",
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/ProtectedLocalStorage.kt",
+      "sha256_at_read": "92c121aa05770acb58a0d679a15ca36e08435a453d32b899f2b26ef74f407071",
+      "read_utc": "2026-10-24T11:11:56.996152+00:00",
+      "access": "symbol query class ProtectedStorageKeyReference",
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/jvmMain/kotlin/com/ukkera/pos/security/JvmLocalPasswordHasher.kt",
+      "sha256_at_read": "8c3da258305100e3e489a8c99fed26e1e5b97b0455826b7dac3868bbfdeaef79",
+      "read_utc": "2026-10-24T11:11:56.996875+00:00",
+      "access": "symbol query class JvmLocalPasswordHasher",
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+      "sha256_at_read": "66e1027b4144e4f6d6dcb7c8bc2211d54324056ad257ba4e6469ddf04c32d626",
+      "read_utc": "2026-10-24T11:11:56.997221+00:00",
+      "access": "symbol query fun cash|class LocalSalesService",
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAccessIssuance.kt",
+      "sha256_at_read": "d5a27871190316b1c60b5fb3c8f9b425e01758f3fc345595991ed90022914983",
+      "read_utc": "2026-10-24T11:11:56.997737+00:00",
+      "access": "symbol query class LocalGatewayCredentials|class OpaqueCredential",
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+      "sha256_at_read": "af67a68a2e1e57b675f89044ed62965e701d0a4bbf94b8f06fa6fd9468142784",
+      "read_utc": "2026-10-24T11:12:13.706733+00:00",
+      "line_range": [
+        1,
+        68
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt",
+      "sha256_at_read": "b46413e0757083ff978a008933b19799926ce337094050ced8b537b1e6259750",
+      "read_utc": "2026-10-24T11:12:13.707116+00:00",
+      "line_range": [
+        1,
+        115
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/recovery/src/commonMain/kotlin/com/ukkera/pos/recovery/RecoveryAdmission.kt",
+      "sha256_at_read": "4cd9c0a1628f9a492ae5dce6ad07c19f9171e864a743bec8ebe8b631b3196a4c",
+      "read_utc": "2026-10-24T11:12:13.707227+00:00",
+      "line_range": [
+        264,
+        295
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Principal.kt",
+      "sha256_at_read": "4653a2ae3cd72c9992cc2ad5c0461aba10cd8ed67d2fa6efc0285cbb59ca2402",
+      "read_utc": "2026-10-24T11:12:13.707711+00:00",
+      "line_range": [
+        1,
+        195
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/ResultRecovery.kt",
+      "sha256_at_read": "3a19554b7bcf289cb144a2abb1219700c73ed6defe70980ca8012df5151a0125",
+      "read_utc": "2026-10-24T11:12:13.708058+00:00",
+      "line_range": [
+        1,
+        45
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesContract.kt",
+      "sha256_at_read": "d840364356d63c2f9d01899349873772002fedcd75578a98b3e2a560c5627bb6",
+      "read_utc": "2026-10-24T11:12:13.708327+00:00",
+      "line_range": [
+        1,
+        95
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesPreparation.kt",
+      "sha256_at_read": "2ffde1c6cf4b6be0a1972afc215b59575ed53ff247186cfb68e3e72d5e7d5c60",
+      "read_utc": "2026-10-24T11:13:14.642386+00:00",
+      "line_range": [
+        1,
+        110
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/jvmMain/kotlin/com/ukkera/pos/security/JvmLocalAuthenticationEntropy.kt",
+      "sha256_at_read": "e3e0fe010de3a89ca3865fbe24f993deb59f988fa1aa09378f2cc79197111a5c",
+      "read_utc": "2026-10-24T11:13:14.642943+00:00",
+      "line_range": [
+        1,
+        70
+      ],
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Approval.kt",
+      "sha256_at_read": "9c508eb43831c6b183d4e63bd08e4fa4a00eb2e2fb33cdd095c9b7e062990649",
+      "read_utc": "2026-10-24T11:13:14.643445+00:00",
+      "access": "MonotonicMoment symbol lookup",
+      "purpose": "Post-freeze execution wiring only; no expected result derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/types/src/commonMain/kotlin/com/ukkera/pos/types/Money.kt",
+      "sha256_at_read": "30dcade37e1ea78ff3f00b57c9e868588762eae4badc3b3cd726b60a3f20e843",
+      "read_utc": "2026-10-24T11:22:06.688606+00:00",
+      "line_range": [
+        1,
+        110
+      ],
+      "purpose": "Post-freeze executor compile/API wiring only; no oracle derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/types/src/commonMain/kotlin/com/ukkera/pos/types/BusinessTime.kt",
+      "sha256_at_read": "f8401f7e331a92ba95fb6fd3d0b1b33dd77b96f6b965e3e3b260c113988bdcc4",
+      "read_utc": "2026-10-24T11:22:06.688771+00:00",
+      "line_range": [
+        1,
+        100
+      ],
+      "purpose": "Post-freeze executor compile/API wiring only; no oracle derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ReadContract.kt",
+      "sha256_at_read": "3598d0b8d3ca617093ed04c018cb6bae0c076e909d2448c402957aee68a580af",
+      "read_utc": "2026-10-24T11:22:06.688893+00:00",
+      "line_range": [
+        25,
+        110
+      ],
+      "purpose": "Post-freeze executor compile/API wiring only; no oracle derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+      "sha256_at_read": "16be4420f2216964c7a430c8f0b9d8684d02695174988cbb8a9a42f9d988e313",
+      "read_utc": "2026-10-24T11:22:06.689010+00:00",
+      "line_range": [
+        148,
+        205
+      ],
+      "purpose": "Post-freeze executor compile/API wiring only; no oracle derived"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAuthentication.kt",
+      "sha256_at_read": "fca8fa80e821959a0ddc622dae63174818a69920bdeb0eab1f623417b036540d",
+      "read_utc": null,
+      "recorded_utc": "2026-10-24T12:04:36.349845+00:00",
+      "access": "rg declarations/references at lines 111,118,128,222,226,236; exact earlier read time not separately captured",
+      "purpose": "Lead-authorized exhaustive StorageUncertain harness branch. Non-Applied setup fails; no business expected result supplied."
+    },
+    {
+      "recorded_utc": "2026-10-24T12:04:36.349845+00:00",
+      "read_utc": null,
+      "purpose": "Lead-authorized post-freeze compiler-only audit, not test design or acceptance. Compared whole-file bytes with first auth compiler archive, inspected bounded dispatch excerpts; neighboring legacy assertion helpers were exposed but never adopted as auth/commerce oracles.",
+      "archive": "auth-v1/20261024T113407.391675Z-compile-5936376b7640498b93d6af64f711fdbc/source-inputs",
+      "files": [
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonTest/kotlin/com/ukkera/pos/database/ProtectedLocalSecurityCodecTest.kt",
+          "sha256_at_read": "3dce626974507d18f68bcad228cb48f4914fb9c3da41c79439167bf9b844ee67",
+          "excerpt_lines": [
+            739,
+            759
+          ]
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/LocalSecurityStoreFixture.kt",
+          "sha256_at_read": "2ca27de6e435e830316ad8cc3e9d20530a3c494dfb56fa3611a2ba79ec9aed0d",
+          "excerpt_lines": [
+            277,
+            297
+          ]
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/RoomLocalSecurityStoreTest.kt",
+          "sha256_at_read": "60b579881f8a4329f5fa9c23c049278768be3eb50de2ebe41298889356a32335",
+          "excerpt_lines": [
+            568,
+            588
+          ]
+        }
+      ],
+      "diagnostic_probes": "See TOOLING-DIAGNOSTICS-2026-10-24.md. Unfrozen source-informed tool probes, zero independent verification credit."
+    },
+    {
+      "recorded_utc": "2026-10-24T12:04:36.349845+00:00",
+      "read_utc": null,
+      "purpose": "Neutral guarded compile/runtime/filesystem/signal/source-manifest tooling reuse only. No regression, mixed, preservation or central entrypoint invoked. Auth case-result code was not used to supply any commerce expected value.",
+      "files": [
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/tools/execute_independent_auth_v1.py",
+          "sha256_at_compiler_helper_read": "0b8e5d0453294c03fc61c39b05c93c82891163ba0d4487c8ea72b7fb613c8bc4",
+          "scope": "Compiler command/environment, exact inert lifecycle classifier, filesystem/runtime archive/seal/process/namespace orchestration; static whole-wrapper AST comparison confirms earlier auth assertions/constants unchanged."
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/tools/local_only_guard.gradle",
+          "sha256_measured_after_read": "d44ef074ce049cb9504ac66c357f3ebb7790485072a8b60ee98dab07f30145d3",
+          "scope": "Complete neutral guard source"
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/tools/verify_local.py",
+          "sha256_measured_after_read": "5c5055803833fb4acb1f8f53e812bbaefa52809110ca90a60824c7e1a7d406dc",
+          "scope": "Imports/API references, constants, local registered projects, file/fingerprint/archive, signal/lock/owned-process primitives; other entrypoints not executed"
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/tools/independent_auth_v1.gradle",
+          "sha256_measured_after_read": "c2acfdca630ac3cafc8eaf9bde7174d687a459ba6d228d2c826804e6498edfe3",
+          "scope": "Complete inert compiler task/descriptor guard"
+        }
+      ]
+    },
+    {
+      "recorded_utc": "2026-10-24T12:04:36.349845+00:00",
+      "read_utc": null,
+      "path": "/root/projects/ukkera/ukkera-pos/tools/execute_independent_auth_v1.py",
+      "sha256_at_neutral_network_copy": "b2125725a3861cbf5d3b285ca9df2a654109f9483d8525d03eb4042a7e137834",
+      "line_range": [
+        477,
+        614
+      ],
+      "purpose": "Copy 6 independently maintained neutral namespace-preflight helpers, with only commerce proof schema label changed; exact default-DOWN/unaddressed sit0 boundary, IPv4/IPv6 route/denial checks. No helper execution or new environmental probe by commerce executor."
+    },
+    {
+      "recorded_utc": "2026-10-24T12:11:07.110415+00:00",
+      "read_utc": null,
+      "path": "/root/projects/ukkera/ukkera-pos/tools/execute_independent_auth_v1.py",
+      "sha256_at_neutral_network_copy": "dda3d10daa5bd7b9780bbf7f715bbdb12897a32be941df50a4afba1b76e15104",
+      "line_range": [
+        477,
+        647
+      ],
+      "purpose": "Final neutral namespace helper update after backend returned HOLD. Only network_proof changed since provisional copy: sanitized stage diagnostics, exception rejection, exact lead-approved IPv6 EADDRNOTAVAIL actual-return/all-links-DOWN/no-address qualification. Copied with only commerce proof schema label changed; helpers not executed by commerce executor.",
+      "backend_environment_probe_not_borrowed_as_commerce_evidence": true
+    }
+  ],
+  "directory_metadata_note": "Production-path filename discovery also listed historical .workspace file names; no historical source/evidence content opened.",
+  "source_searches": [
+    {
+      "utc": "2026-10-24T11:13:14.648405+00:00",
+      "directory": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security",
+      "pattern": "class MonotonicMoment",
+      "access": "symbol discovery; only matching declaration displayed",
+      "purpose": "Post-freeze execution wiring only"
+    },
+    {
+      "utc": "2026-10-24T11:13:32.170635+00:00",
+      "directory": "/root/projects/ukkera/ukkera-pos/domain/sales/src/commonMain",
+      "pattern": "fun salesAuthorizationRequirement",
+      "files": [
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/StoredOrderSnapshots.kt",
+          "sha256": "37a192958ac326a69311f4bc53faec77271221550af8e8b5676f1be94ab4f984"
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/SalesContracts.kt",
+          "sha256": "5c1169f3cdb216e1df0afdaa4b190e6786de1834383ab430977975ece554ec96"
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/SalesSnapshotLinks.kt",
+          "sha256": "9da9b27aa50eee03d598164799307f74802a6c5623152d6bc718b52661175e1a"
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/StoredReturnSnapshots.kt",
+          "sha256": "a209a0732ebb128c280ae3800aeddefb70d1fd64310497417f090b58722d529d"
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/StoredPaymentSnapshots.kt",
+          "sha256": "63c2ec0c9d7896b1dc862ae7cb7e41c234643338eb602c7c4c53f40e2f29dedc"
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/StoredRefundSnapshots.kt",
+          "sha256": "f6a9d1bbc43168a8ce5c5c48d256c186d315ce0ff085d843d914e4d580d23c1a"
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/CashSessions.kt",
+          "sha256": "dbe9c7237ffa3ce7234b696463d39b862fad5aca1c2cb18658ba9669c2a0a473"
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/SalesSnapshotCodec.kt",
+          "sha256": "dd60c24f643f2c99c1c83e80775a55c73ba1fe5cb058087b3385ea31bf8bee72"
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/Orders.kt",
+          "sha256": "6a52241131c3f7bf90ab1325266a6acb268e03ee1343908bd81cde32ecfbfa15"
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/Collections.kt",
+          "sha256": "89a6e26ac77a6a3fc307c5b03d1a971531e20c2a2d747e87981f9a5610b814e9"
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/StoredReceiptSnapshots.kt",
+          "sha256": "6a8a310745794fe473c48610738261932ffc90628d925400dad1b7d3d6458ddc"
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/StoredCashSnapshots.kt",
+          "sha256": "589ca051e864b70bac87919a7edb820db7872d898c7929432fa57b509d50e28a"
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/Returns.kt",
+          "sha256": "d67200a3ddf60ba35bfca8e11ea5888da53e58f2fb0c649cb3d8f31bca6abffe"
+        }
+      ],
+      "purpose": "Execution permission DTO wiring only; no expected results derived"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "source_revision": "d98900c81dd9b91732e09f3391af90090c8d3bb3",
+  "recorded_at_utc": "2026-11-12T12:23:03.250691+00:00",
+  "state": "NOT_RUN",
+  "gradle_started": false,
+  "new_build_request_submitted": false,
+  "reason": "Shared build admission remains below its disk floor; no retry/bypass.",
+  "patch_check": {
+    "command": "git show --check --oneline d98900c81dd9b91732e09f3391af90090c8d3bb3",
+    "exit_code": 0,
+    "scope": "Patch whitespace only"
+  },
+  "pending_projection_requires_exact_protected_lookup_in_source": true,
+  "independent_focused_review_and_qualification": "ABSENT",
+  "required_verification": [
+    "UI app/app-gateway JVM compilation and regression",
+    "affected platform compilation",
+    "independent target-denial/currentness/terminal-reconciliation qualification"
+  ],
+  "prior_required_tcp_failure": "UNRESOLVED",
+  "tests_or_frozen_expectations_changed": false,
+  "persisted_or_wire_layout_changed": false,
+  "native_operation_budget_changed": false,
+  "owner_package_application_revision": "a00d8303",
+  "new_source_in_owner_packages": false,
+  "epic_or_platform_complete": false
+}

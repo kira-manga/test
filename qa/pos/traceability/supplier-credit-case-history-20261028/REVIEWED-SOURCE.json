@@ -1,0 +1,160 @@
+{
+  "classification": "REVIEWED_COMPILED_SOURCE_NOT_WORKFLOW_ACCEPTANCE",
+  "sourceFingerprint": "d2c7200ba00535cf9b6efa12443fc48c33e99f354a92206a2cf6976d4a0227ee",
+  "sourceInputs": 915,
+  "baseCommit": "b69f6226963d6164ec599698c34f05b500bb93d5",
+  "integrationReceiptSha256": "b3e7259c92cc93d255f71ddcc4ada1d18ee44f4177e88b220968eb93e06c83e4",
+  "compilerCorrectionReceiptSha256": "36e7b049a7a4fc7b151875e4386ebe04f64ba627a21951dd1008a92cbadf2ae9",
+  "patches": {
+    ".workspace/local-supplier-credit-continuation-20261028/PATCHSET.patch": "8347a23079eace0b94b3c3fdca19661aab4662ed2b16f07be246dc33f223f224",
+    ".workspace/local-supplier-credit-reference-correction-20261028/PATCHSET.patch": "60989104afaca3a34d404ab632deb68a866654400488535f8f2797c95dc48f54",
+    ".workspace/local-return-case-history-20261028/local-return-case-history.patch": "ce37d2f444ae582f8c9a8137cd20cdeb40a738988a00c10e55e8d1abdd1ff8a0",
+    ".workspace/local-supplier-credit-compile-correction-20261028/PATCHSET.patch": "e58a6b27a0c4dee130756e9fda25b19a2548345dd17752d23b37070b80f6835b"
+  },
+  "files": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalPurchasingCreditWorkflow.kt",
+      "before": null,
+      "after": "770a89a112e9fc401ac87332ea3f6c60b921f9ee46913f7bdccdb3081dc2b0cd",
+      "implementer": "/root/supplier_credit_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalPurchasingIntent.kt",
+      "before": "9a10380981d143bb167c510a06b40a0b0dd8194565b73309c874a831ec7b45d0",
+      "after": "e728eda3ef30b6e62f15dfb4662e1b012b4cb1d99411b69e32477ac345e3a7db",
+      "implementer": "/root/supplier_credit_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalPurchasingPresentation.kt",
+      "before": "499852cde253111e8e9cfb86f16e20548e0866aed2338bc0bc7fa80c4898f484",
+      "after": "cd8ecc7aeaf8ce11bd436700ecf5071f22f06dd0a1baa076b8b6d93e266ef0c2",
+      "implementer": "/root/supplier_credit_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalPurchasingWorkflow.kt",
+      "before": "74de89cac528f5ce4293011242f156e90999598b4800720e87c5e42abedd0cb8",
+      "after": "de8b210bf54db3bd9132e2fcc5e563be0d11b5c616d6ee53573b63e96ea7e5f8",
+      "implementer": "/root/supplier_credit_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalWorkflowLabels.kt",
+      "before": "3d4022df297fd157008521ecbf501787087bae8b0deb2c6e366e72b4ec1f2cd8",
+      "after": "bb62a19c1b9d9a9e8f8b64373469cc979611814856cedbaacacba5af0b566950",
+      "implementer": "/root/supplier_credit_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalWorkflowMapping.kt",
+      "before": "420ff177f4e74f24e0c7d794a22dcbe28d15f30c1a2f792b825867f1bb51e44a",
+      "after": "05c1724d2f22c1c1507e6123518ae4c6e95ad308754c059c31e7326517487395",
+      "implementer": "/root/supplier_credit_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingCommands.kt",
+      "before": "b1b4741850abefd4583837c8401d1003a55aa8c38763e7a3692e3b2be799403b",
+      "after": "6b31c334fc691f82c5a445c03595ba078d1f93b50c6ede51e77c95691071329f",
+      "implementer": "/root/supplier_credit_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingContract.kt",
+      "before": "2ebfebfa467a87054c93aab0c865866cccad313f5edd3f670a7dce161f70bdc3",
+      "after": "6403cbc9ca215a6aa04f053b0b2e52ff58ee200693977b967b1206339f08f7c5",
+      "implementer": "/root/supplier_credit_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingCreditCommand.kt",
+      "before": null,
+      "after": "0cbabf6279266b77600b2c0b573180931800317d3235bd016bbed862c87d8ed8",
+      "implementer": "/root/supplier_credit_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingCreditContract.kt",
+      "before": null,
+      "after": "a268dea6ab9f592b89c851145bcba609ec0d5def9082441b1a029c10e8faed11",
+      "implementer": "/root/supplier_credit_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingCreditHistoryProducer.kt",
+      "before": null,
+      "after": "cb660d4ddc70cbd6c706f5ead3f8aefd2872be79575b1e9e5e204a48ba38e22a",
+      "implementer": "/root/supplier_credit_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingCreditLedger.kt",
+      "before": null,
+      "after": "18a5e19a780b1ee34964bb50bba1d4f7ee1315fbbd78ca3ab71dc0cf3682b888",
+      "implementer": "/root/supplier_credit_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingCreditReads.kt",
+      "before": null,
+      "after": "a2d97117e50b3859aacd3796c0b4e8d86fc26759b3357ce3353221b3f442209d",
+      "implementer": "/root/supplier_credit_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingHistoryProducer.kt",
+      "before": "ecf5ae69445a43d5bf72a968a5c6b85960f00a8706e35bc2ee81678d1af97430",
+      "after": "6086f35766d2b7998634df908d789194d1be5d08d8f2bfb5d12484a4e2950e0e",
+      "implementer": "/root/supplier_credit_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingProducers.kt",
+      "before": "44abac29f9ba53516fc44d6b5022d9a6c10d740b3bba7b748b5aa2e7d1c6245d",
+      "after": "f58405b29bc6b2d0ac938a85388638857857c883c766fbae9f42e72ed6db5d59",
+      "implementer": "/root/supplier_credit_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingReads.kt",
+      "before": "116d22b8055c6f1a621c956298fbe8e8fa9efcc3ba821b8bcb63b736716d12e9",
+      "after": "fc84333e4cee2f3e7c0f577a5e8f7bb59d67e91f6d2c82b5cb4683d73f945e42",
+      "implementer": "/root/supplier_credit_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingRecords.kt",
+      "before": "0303791551fbbe880ee820e7e30acd80e30b96041943ef9a91ef9a995c0bfc39",
+      "after": "e93b11dd30745089f998ea6227926ce6240b945e95e53ca087863e37dc1c6364",
+      "implementer": "/root/supplier_credit_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingRepository.kt",
+      "before": "fa4b1570a748df1aa098d8833cf2155bc8a0be49c6cf9f2c8c92984ee0ddc332",
+      "after": "3ee68f9ce402bd46ce27fe9f9d4a62c46482d24e31584c5f2dc9d90a6894275e",
+      "implementer": "/root/supplier_credit_continuation"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "before": "2af9b8337c3b7d1839e83904d02921dcce8b745b0dda811169b9fab8777f52a4",
+      "after": "ea3f72d8b2bd8a7a47be38ca49964ee49ff4d899bd14852bb2070d0d6ddbe231",
+      "implementer": "/root/supplier_credit_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseProduction.kt",
+      "before": null,
+      "after": "d46ee419954f8443d531f265777409d81e7e28c4cb83d6c375ad41832fc9400a",
+      "implementer": "/root/return_case_history_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseHistorySources.kt",
+      "before": null,
+      "after": "3a6b0f41de4519ed7badb31213788e3d9b5b034e56f18b3694929d98c593d434",
+      "implementer": "/root/return_case_history_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseHistoryProducer.kt",
+      "before": null,
+      "after": "a2f2132f6bab5fa6b220e822d8b2709f3c746778301ef033b7af3809c16e74f4",
+      "implementer": "/root/return_case_history_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseHandler.kt",
+      "before": "1a9f0777dc4187d6f4512b99c68fe2ab1d2a9ec2260824389689b6d0dc48f4a0",
+      "after": "e9eae906ead93e505ff833291bb6d0ca6abad9bd653eba96e65f07749df92df6",
+      "implementer": "/root/return_case_history_continuation"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchCommerceRegistry.kt",
+      "before": "5ff6cccb4af194e6dd3692827f450caa8ce2a4b02adf2fbc7d7484c7a8aa1b5f",
+      "after": "6a6f74d7b80292dd2f8ad693f20a0a48f3d0e16c064c4b71c65ee4262f2e817e",
+      "implementer": "/root/return_case_history_continuation"
+    }
+  ]
+}

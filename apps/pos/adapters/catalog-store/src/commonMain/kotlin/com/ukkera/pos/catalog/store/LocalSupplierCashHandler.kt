@@ -345,9 +345,10 @@ internal suspend fun supplierNewIdentity(reader: PurchasingReader, operation: Op
  * nonphysical allocations cannot spend it. Apply consumes its own reservation only.
  */
 internal fun requireSupplierInvoiceCapacity(cut: PurchasingInvoiceCut, addAttempt: Boolean = false,
-    addAllocation: Boolean = false, applying: PurchasingSupplierAttempt? = null, action: LocalSupplierCashAction? = null) {
-    check((applying == null) == (action == null) && (!addAttempt || !addAllocation && applying == null) &&
-        (applying == null || !addAllocation && !addAttempt))
+    addAllocation: Boolean = false, applying: PurchasingSupplierAttempt? = null, action: LocalSupplierCashAction? = null,
+    addNonCash: Boolean = false, addNonCashPending: Boolean = false, addNonCashPendingHasAllocation: Boolean = false,
+    resolvingNonCash: PurchasingNonCashSettlement? = null, resolvingNonCashCleared: Boolean? = null) {
+    check((applying == null) == (action == null) && (resolvingNonCash == null) == (resolvingNonCashCleared == null))
     val attempts = cut.settlements.attempts.map { (it.value.body as PurchasingBody.SettlementAttempt).value }
     if (applying != null) check(attempts.singleOrNull { it.target.settlementId == applying.target.settlementId } == applying)
     val remaining = attempts.map { attempt ->
@@ -357,25 +358,41 @@ internal fun requireSupplierInvoiceCapacity(cut: PurchasingInvoiceCut, addAttemp
             LocalSupplierCashAction.NOT_PAID -> PurchasingSupplierAttemptStatus.NOT_PAID
         }) else attempt
     }
-    val allocationsAfter = cut.settlements.allocations.size + if (addAllocation || action == LocalSupplierCashAction.CASH_PAID) 1 else 0
+    val nonCashEntries = cut.settlements.nonCashSettlements.map { (it.value.body as PurchasingBody.NonCashSettlement).value }
+    if (resolvingNonCash != null) check(nonCashEntries.singleOrNull { it.id == resolvingNonCash.id } == resolvingNonCash)
+    val remainingNonCash = nonCashEntries.map { entry ->
+        if (resolvingNonCash != null && entry.id == resolvingNonCash.id) entry.copy(
+            status = if (checkNotNull(resolvingNonCashCleared)) com.ukkera.pos.inventory.SettlementClearanceStatus.CLEARED
+                else com.ukkera.pos.inventory.SettlementClearanceStatus.BOUNCED_REVERSED,
+        ) else entry
+    }
+    val resolvedAddsAllocation = resolvingNonCash != null && resolvingNonCashCleared == true && resolvingNonCash.amountAppliedToInvoice.minor > 0L
+    val allocationsAfter = cut.settlements.allocations.size +
+        if (addAllocation || action == LocalSupplierCashAction.CASH_PAID || resolvedAddsAllocation) 1 else 0
     purchaseRequire(supplierInvoiceHeadroomFits(cut.settlements.indexHistory.size + 1, allocationsAfter, remaining,
-        newAttempt = addAttempt), "purchasing.capacity_required")
+        newAttempt = addAttempt, nonCashEntries = remainingNonCash, newNonCash = addNonCash,
+        newNonCashPending = addNonCashPending, newNonCashPendingHasAllocation = addNonCashPendingHasAllocation), "purchasing.capacity_required")
 }
 
-/** The retained postimage must still have capacity for every unresolved physical payout. */
+/** The retained postimage must still have capacity for every unresolved payout and pending non-cash settlement. */
 internal fun supplierInvoiceHeadroomFits(historySize: Int, allocationSize: Int,
-    attempts: Collection<PurchasingSupplierAttempt>, newAttempt: Boolean = false): Boolean {
+    attempts: Collection<PurchasingSupplierAttempt>, newAttempt: Boolean = false,
+    nonCashEntries: Collection<PurchasingNonCashSettlement> = emptyList(), newNonCash: Boolean = false,
+    newNonCashPending: Boolean = false, newNonCashPendingHasAllocation: Boolean = false): Boolean {
+    val pendingNonCash = nonCashEntries.filter { it.status == com.ukkera.pos.inventory.SettlementClearanceStatus.PENDING_CLEARANCE }
     val futureAllocations = attempts.count { it.status == PurchasingSupplierAttemptStatus.AWAITING_ATTESTATION ||
-        it.status == PurchasingSupplierAttemptStatus.OUTCOME_UNKNOWN } + if (newAttempt) 1 else 0
+        it.status == PurchasingSupplierAttemptStatus.OUTCOME_UNKNOWN } + (if (newAttempt) 1 else 0) +
+        pendingNonCash.count { it.amountAppliedToInvoice.minor > 0L } + (if (newNonCashPending && newNonCashPendingHasAllocation) 1 else 0)
     val futureEvents = attempts.sumOf { when (it.status) {
         PurchasingSupplierAttemptStatus.AWAITING_ATTESTATION -> 2
         PurchasingSupplierAttemptStatus.OUTCOME_UNKNOWN -> 1
         PurchasingSupplierAttemptStatus.CASH_PAID, PurchasingSupplierAttemptStatus.NOT_PAID -> 0
-    } } + if (newAttempt) 2 else 0
+    } } + (if (newAttempt) 2 else 0) + pendingNonCash.size + (if (newNonCashPending) 1 else 0)
     return historySize >= 0 && allocationSize >= 0 &&
         historySize + futureEvents <= LocalSupplierSettlementProfile.MAX_INDEX_HISTORY &&
         allocationSize + futureAllocations <= LocalSupplierSettlementProfile.MAX_ENTRIES &&
-        attempts.size + (if (newAttempt) 1 else 0) <= LocalSupplierSettlementProfile.MAX_ENTRIES
+        attempts.size + (if (newAttempt) 1 else 0) <= LocalSupplierSettlementProfile.MAX_ENTRIES &&
+        nonCashEntries.size + (if (newNonCash) 1 else 0) <= LocalSupplierSettlementProfile.MAX_ENTRIES
 }
 
 private fun supplierPhysicalOutcome(normalized: StoredBytes, outcome: ProposedOutcome, context: CommandContext): PhysicalRecordingOutcome? {

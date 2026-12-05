@@ -277,7 +277,7 @@ internal suspend fun requireFoodRefundHistorySources(command: RuntimeHistoricalC
                 val value = foodEnvelope(source.payload)
                 check(source.schema == foodStockSchema(source.key.kind) && value.scope == command.scope && value.kind == source.key.kind &&
                     value.id == source.key.id && value.revision == source.generation && value.operationId == earlier.identity.producer.operationId &&
-                    earlier.identity.producer.command == StockStreamingCommandsV2.FOOD && command.earlierOriginal(value.operationId) === paired.original &&
+                    earlier.identity.producer.command in StockStreamingCommandsV2.foodWriters && command.earlierOriginal(value.operationId) === paired.original &&
                     command.claim(foodSourceClaim(source.key)) == source.key.id)
             }
             check(source.key.kind !in StockRelationalKindsV2.all &&

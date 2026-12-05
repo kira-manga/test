@@ -1,0 +1,74 @@
+{
+  "design": "application-authentication-attachment",
+  "version": 1,
+  "state": "FROZEN",
+  "frozen_utc": "2026-11-04T02:50:14Z",
+  "case_status": "NOT RUN",
+  "case_ids": [
+    "APP-AUTH-001",
+    "APP-AUTH-002",
+    "APP-AUTH-003",
+    "APP-AUTH-004",
+    "APP-AUTH-005",
+    "APP-AUTH-006",
+    "APP-AUTH-007",
+    "APP-AUTH-008",
+    "APP-AUTH-009",
+    "APP-AUTH-010",
+    "APP-AUTH-011",
+    "APP-AUTH-012",
+    "APP-AUTH-013",
+    "APP-AUTH-014",
+    "APP-AUTH-015",
+    "APP-AUTH-016",
+    "APP-AUTH-017",
+    "APP-AUTH-018",
+    "APP-AUTH-019",
+    "APP-AUTH-020",
+    "APP-AUTH-021",
+    "APP-AUTH-022",
+    "APP-AUTH-023",
+    "APP-AUTH-024",
+    "APP-AUTH-025",
+    "APP-AUTH-026",
+    "APP-AUTH-027",
+    "APP-AUTH-028",
+    "APP-AUTH-029",
+    "APP-AUTH-030"
+  ],
+  "fixture_groups": [
+    "AA-F-BASE",
+    "AA-F-AUTH",
+    "AA-F-BUSINESS-CUT",
+    "AA-F-NATIVE-DISPOSITION",
+    "AA-F-FAILURES",
+    "AA-F-CLOCK",
+    "AA-F-ANDROID"
+  ],
+  "open_variant_gaps": [
+    "AA-GAP-01",
+    "AA-GAP-02",
+    "AA-GAP-03",
+    "AA-GAP-04",
+    "AA-GAP-05",
+    "AA-GAP-06"
+  ],
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 9946,
+      "sha256": "d02b5df1e12232150720d24204b8ae7a35dddaaab0095df8c1ca109a68a260af"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 34573,
+      "sha256": "d2fbcd2fc8d8be73b4170784866b9bb1284d5b16911596e5d7a8e1afb70e6e32"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 12450,
+      "sha256": "d12679bc49857af16054608fa6673f3828d8b0c20afd97beb6e2a6e4360aaa49"
+    }
+  ],
+  "preservation_rule": "Preserve v1 inputs, actions, assertions and expected outcomes. Changes require a separately versioned frozen amendment with an independently derived rationale; retain v1 unchanged."
+}

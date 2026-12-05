@@ -15,6 +15,28 @@ public interface BusinessFactRead {
     public suspend fun retainedCommand(operationId: OperationId): RetainedCommandEvidence?
     public suspend fun aggregateKeys(kind: String, after: DomainId? = null, limit: Int = 50): AggregateKeyPage
     public suspend fun claimKeys(namespace: String, prefix: String, after: String? = null, limit: Int = 50): ClaimKeyPage
+
+    /** Bounded batched aggregate point reads with identical validation/trace semantics to [aggregate]. */
+    public suspend fun aggregates(kind: String, ids: List<DomainId>): Map<DomainId, StoredAggregate> {
+        requireProtocolName(kind)
+        require(ids.size <= MAX_CURRENT_POINT_BATCH) { "Aggregate batch exceeds supported bounds" }
+        val result = LinkedHashMap<DomainId, StoredAggregate>(ids.size)
+        for (id in ids) {
+            if (id !in result) aggregate(AggregateKey(kind, id))?.let { result[id] = it }
+        }
+        return result
+    }
+
+    /** Bounded batched claim point reads with identical validation/trace semantics to [claim]. */
+    public suspend fun claims(namespace: String, keys: List<String>): Map<String, DomainId> {
+        requireProtocolName(namespace)
+        require(keys.size <= MAX_CURRENT_POINT_BATCH) { "Claim batch exceeds supported bounds" }
+        val result = LinkedHashMap<String, DomainId>(keys.size)
+        for (key in keys) {
+            if (key !in result) claim(ClaimKey(namespace, key))?.let { result[key] = it }
+        }
+        return result
+    }
 }
 
 /** The real native owner's complete BEFORE cut for an effect calculation. Unlike a

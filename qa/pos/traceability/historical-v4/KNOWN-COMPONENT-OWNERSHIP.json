@@ -1,0 +1,49 @@
+{
+  "basis": {
+    "bytes": 1395,
+    "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/physical-observation-v1/COMPONENT-OWNERSHIP.json",
+    "sha256": "84283fb706033732e73a1ef0c3ed7eb3591fd7169469f300ff58f32bd86f579d"
+  },
+  "historical_exact_executed_component_ownership": {
+    "bytes": 1323726,
+    "path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-STAGED/projection/joins/EVIDENCE-OWNERSHIP.csv",
+    "sha256": "8d340b45696163a0619f31c813fb61545b165bc92efbc19d7248714f11de8bc4"
+  },
+  "no_whole_case_implementer_inference": true,
+  "not_all_components_complete": true,
+  "physical_suite": {
+    "design_context": "fresh fork_turns:none, requirements/public behavior only",
+    "designer": "/root/qa_physical_design",
+    "executor": "UNASSIGNED_AT_FREEZE",
+    "inherited_other_component_ownership": "Retain existing admitted traceability-ownership-v2 and exact source manifests; do not infer authors from suite names.",
+    "known_component_authors": [
+      {
+        "component": "B1 native catalogue/journal and B4 native original-event custody",
+        "implementer": "/root/sales"
+      },
+      {
+        "component": "B2 genuine kernel gate and correction integration",
+        "implementer": "/root"
+      },
+      {
+        "component": "B3 retail financial lineage and B4 current instruction authorization",
+        "implementer": "/root/inventory"
+      },
+      {
+        "component": "Food financial/workflow adapters and UI",
+        "implementer": "/root/food_workflows"
+      },
+      {
+        "component": "Self-owned native setup and application host",
+        "implementer": "/root/app_shell"
+      },
+      {
+        "component": "Purchasing/evidence integration",
+        "implementer": "/root/backend"
+      }
+    ],
+    "known_implementers_are_distinct_from_this_designer": true,
+    "lead_freezer": "/root",
+    "rule": "Executor wiring may inspect production code only AFTER this freeze; it must not change independently specified inputs/assertions/outcomes. Later amendments require separately independent versioning."
+  }
+}

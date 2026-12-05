@@ -1,0 +1,40 @@
+{
+  "design": "supplier-invoice-capture-rpc-binding",
+  "version": "1.1",
+  "sourceState": "FROZEN",
+  "frozenDateUtc": "2026-11-05",
+  "bindingStatus": "PARTIAL",
+  "baseDesign": "qa/pos/designs/supplier-invoice-capture-rpc-v1",
+  "baseVersionPreserved": true,
+  "inheritedCaseCount": 27,
+  "addedCaseCount": 0,
+  "fixtureReplacements": [],
+  "supportedFactIds": ["ICB-01", "ICB-02", "ICB-03"],
+  "unresolvedQuestionIds": ["ICB-Q1", "ICB-Q2"],
+  "affectedBaseCases": ["ICR-02", "ICR-03", "ICR-07", "ICR-08", "ICR-13", "ICR-24", "ICR-27"],
+  "baseBindingGapsPreserved": ["D1", "D2", "D3", "D4", "D5"],
+  "frozenArtifacts": ["README.md", "source-manifest.json"],
+  "sources": [
+    {"path": "qa/pos/designs/supplier-invoice-capture-rpc-v1/README.md", "sections": ["Frozen scope SCOPE-3", "Fixture and oracle rules", "Unresolved contract facts", "Frozen execution record"]},
+    {"path": "qa/pos/designs/supplier-invoice-capture-rpc-v1/fixtures.json", "sections": ["goods SKU-A and SKU-B", "PO-A line", "I-legacy line", "claimBase CLAIM-L1 and CLAIM-L2"]},
+    {"path": "qa/pos/designs/supplier-invoice-capture-rpc-v1/cases.md", "sections": ["ICR-02", "ICR-03", "ICR-07", "ICR-08", "ICR-13", "ICR-24", "ICR-27"]},
+    {"path": "qa/pos/designs/supplier-invoice-capture-rpc-v1/source-manifest.json", "role": "base freeze and NOT RUN status"},
+    {"path": "qa/pos/requirements/OWNER-DIRECTIVE.md", "sections": ["Test-design separation"]},
+    {"path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md", "role": "execution and acceptance separation"},
+    {"path": "qa/pos/requirements/original-manifest.json", "role": "original archive identification"},
+    {"path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md", "sections": ["2.1", "3", "4.3"]},
+    {"path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md", "sections": ["6"]},
+    {"path": "qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md", "sections": ["3", "4", "5"]},
+    {"path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md", "sections": ["CAT-02", "CAT-03", "PUR-02", "PUR-07"]},
+    {"path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md", "sections": ["6"]},
+    {"path": "qa/pos/contracts/LOCAL-CATALOG-UNIT-AUTHORITY.md", "sections": ["Signed definitions and compatible values", "Canonical publication fixture contract", "Authoritative admission and immutable history"]}
+  ],
+  "freezePolicy": "Preserve v1 and all exact facts. This partial clarification provides no replacement fixture or authority for a changed expected result. Further decisions require a preserved separately versioned requirements rationale.",
+  "execution": {
+    "status": "NOT RUN",
+    "testedRevision": null,
+    "observedOutcomes": null,
+    "productionIntegrationEvidence": null,
+    "centralImplementationAndVerification": "HELD"
+  }
+}

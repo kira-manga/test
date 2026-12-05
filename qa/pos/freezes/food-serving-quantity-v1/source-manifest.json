@@ -1,0 +1,477 @@
+{
+  "schema": "requirements-source-manifest-v1",
+  "design": "food-quantity-two-requirements-v1",
+  "version": 1,
+  "freezeStatus": "FROZEN",
+  "executionStatus": "NOT_RUN",
+  "testedRevision": null,
+  "originalRequirementsManifest": {
+    "path": "qa/pos/requirements/original-manifest.json",
+    "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+  },
+  "independentDesignRules": {
+    "path": "qa/pos/AGENTS.md",
+    "sha256": "f82ce2df7d83bdb421d9d731d011fe5e709e73292ddb2c19d9aa714d23a4b3c2"
+  },
+  "sources": [
+    {
+      "key": "OWNER",
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "sections": [
+        "Local scope",
+        "Test-design separation:13–21"
+      ],
+      "sourceKind": "original-owner-directive"
+    },
+    {
+      "key": "OPER",
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "sections": [
+        "§1:15–18",
+        "§2:26–34",
+        "§3:42–50",
+        "§5:116–124",
+        "§6:128–158",
+        "§7:164–168",
+        "§11:268–269"
+      ],
+      "sourceKind": "original-requirements"
+    },
+    {
+      "key": "ACCEPT",
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "sections": [
+        "OWN-01–09:30–38",
+        "KIT-01–15:46–60",
+        "STK-03:68",
+        "TAX-03/07:119/123",
+        "REL-03/04:133–134",
+        "CFG-02/05:147/150",
+        "PRC-01:159",
+        "UX-05/06:210–211"
+      ],
+      "sourceKind": "original-scenario-register"
+    },
+    {
+      "key": "BLUEPRINT",
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "sections": [
+        "§2.1:31–46",
+        "§4.4:140–151",
+        "§4.5:170–172",
+        "§§5.1–5.3:272–297"
+      ],
+      "sourceKind": "original-requirements"
+    },
+    {
+      "key": "POLICY",
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "sections": [
+        "§1:21–25",
+        "§3:39–47",
+        "§6:115–119",
+        "§8:140–142"
+      ],
+      "sourceKind": "original-requirements"
+    },
+    {
+      "key": "ARCH",
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "sections": [
+        "§7:216–222",
+        "§8:228–241",
+        "§15:394–405"
+      ],
+      "sourceKind": "original-requirements"
+    },
+    {
+      "key": "QUALITY",
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "sections": [
+        "§2:30–42",
+        "§3:49–54",
+        "§4:91–108",
+        "§5:116–125",
+        "§6:138–140",
+        "§9:189–192",
+        "§10:206–209",
+        "§12:255–261"
+      ],
+      "sourceKind": "original-quality-requirements"
+    },
+    {
+      "key": "SFC-README",
+      "path": "qa/pos/freezes/shared-food-source-continuity-v1/README.md",
+      "sha256": "b7896477a79b10e74a3605872beefe873cb8cd6bad7b1a222ac7efb029b41389",
+      "sections": [
+        "Specification status, preservation and boundaries"
+      ],
+      "sourceKind": "assigned-frozen-behavior"
+    },
+    {
+      "key": "SFC-CASE",
+      "path": "qa/pos/freezes/shared-food-source-continuity-v1/cases.md",
+      "sha256": "7a171cf7b76df123527fb223e930c95b5f28a02e302df58ad71ed7dce59819ba",
+      "sections": [
+        "Common:8–70",
+        "SFC-01:79–104",
+        "SFC-03:145–153",
+        "SFC-04/05/06:163–218",
+        "SFC-07:246–270",
+        "Bindings:272–288"
+      ],
+      "sourceKind": "assigned-frozen-behavior"
+    },
+    {
+      "key": "SFC-FIX",
+      "path": "qa/pos/freezes/shared-food-source-continuity-v1/fixtures.json",
+      "sha256": "57271548131400195df67246a3f73c35458b5e453fa15a05932bd886ee4f8af4",
+      "sections": [
+        "Identities:12–49",
+        "MENU-A:262–325",
+        "MENU-A-CURRENT:327–359",
+        "ORIGINALS.menuSave:575–597",
+        "Arithmetic:626–634"
+      ],
+      "sourceKind": "assigned-frozen-fixtures"
+    },
+    {
+      "key": "SFC-SOURCES",
+      "path": "qa/pos/freezes/shared-food-source-continuity-v1/source-manifest.json",
+      "sha256": "532cb5f53c56b88bf03691744eb6066f76df44d944a71c117fa19f3ab7cd82ae",
+      "sections": [
+        "Requirement source and additive linkage metadata"
+      ],
+      "sourceKind": "assigned-frozen-source-manifest"
+    }
+  ],
+  "caseLinkage": [
+    {
+      "caseId": "FQ-V1-01",
+      "executionStatus": "NOT_RUN",
+      "requirementIds": [
+        "FQ-V1-R01",
+        "FQ-V1-R02",
+        "FQ-V1-R03",
+        "FQ-V1-R10"
+      ],
+      "originalScenarios": [
+        {
+          "scenarioId": "UX-05",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:210"
+        },
+        {
+          "scenarioId": "CFG-05",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:150"
+        }
+      ],
+      "coverageClaim": "Focused additive coverage only; original full scenario and required command/platform variants remain independently required."
+    },
+    {
+      "caseId": "FQ-V1-02",
+      "executionStatus": "NOT_RUN",
+      "requirementIds": [
+        "FQ-V1-R02",
+        "FQ-V1-R03",
+        "FQ-V1-R10"
+      ],
+      "originalScenarios": [
+        {
+          "scenarioId": "TAX-03",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:119"
+        },
+        {
+          "scenarioId": "PRC-01",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:159"
+        },
+        {
+          "scenarioId": "CFG-05",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:150"
+        }
+      ],
+      "coverageClaim": "Focused additive coverage only; original full scenario and required command/platform variants remain independently required."
+    },
+    {
+      "caseId": "FQ-V1-03",
+      "executionStatus": "NOT_RUN",
+      "requirementIds": [
+        "FQ-V1-R02",
+        "FQ-V1-R04",
+        "FQ-V1-R10"
+      ],
+      "originalScenarios": [
+        {
+          "scenarioId": "OWN-01",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:30"
+        },
+        {
+          "scenarioId": "OWN-02",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:31"
+        },
+        {
+          "scenarioId": "OWN-03",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:32"
+        },
+        {
+          "scenarioId": "TAX-07",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:123"
+        },
+        {
+          "scenarioId": "CFG-05",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:150"
+        }
+      ],
+      "coverageClaim": "Focused additive coverage only; original full scenario and required command/platform variants remain independently required."
+    },
+    {
+      "caseId": "FQ-V1-04",
+      "executionStatus": "NOT_RUN",
+      "requirementIds": [
+        "FQ-V1-R03",
+        "FQ-V1-R05",
+        "FQ-V1-R10"
+      ],
+      "originalScenarios": [
+        {
+          "scenarioId": "REL-03",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:133"
+        },
+        {
+          "scenarioId": "REL-04",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:134"
+        },
+        {
+          "scenarioId": "UX-06",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:211"
+        }
+      ],
+      "coverageClaim": "Focused additive coverage only; original full scenario and required command/platform variants remain independently required."
+    },
+    {
+      "caseId": "FQ-V1-05",
+      "executionStatus": "NOT_RUN",
+      "requirementIds": [
+        "FQ-V1-R05",
+        "FQ-V1-R06",
+        "FQ-V1-R10"
+      ],
+      "originalScenarios": [
+        {
+          "scenarioId": "KIT-01",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:46"
+        },
+        {
+          "scenarioId": "KIT-02",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:47"
+        },
+        {
+          "scenarioId": "KIT-12",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:57"
+        }
+      ],
+      "coverageClaim": "Focused additive coverage only; original full scenario and required command/platform variants remain independently required."
+    },
+    {
+      "caseId": "FQ-V1-06",
+      "executionStatus": "NOT_RUN",
+      "requirementIds": [
+        "FQ-V1-R06",
+        "FQ-V1-R07",
+        "FQ-V1-R10"
+      ],
+      "originalScenarios": [
+        {
+          "scenarioId": "STK-03",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:68"
+        },
+        {
+          "scenarioId": "KIT-01",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:46"
+        },
+        {
+          "scenarioId": "KIT-02",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:47"
+        }
+      ],
+      "coverageClaim": "Focused additive coverage only; original full scenario and required command/platform variants remain independently required."
+    },
+    {
+      "caseId": "FQ-V1-07",
+      "executionStatus": "NOT_RUN",
+      "requirementIds": [
+        "FQ-V1-R07",
+        "FQ-V1-R08",
+        "FQ-V1-R10"
+      ],
+      "originalScenarios": [
+        {
+          "scenarioId": "KIT-03",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:48"
+        },
+        {
+          "scenarioId": "KIT-09",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:54"
+        }
+      ],
+      "coverageClaim": "Focused additive coverage only; original full scenario and required command/platform variants remain independently required."
+    },
+    {
+      "caseId": "FQ-V1-08",
+      "executionStatus": "NOT_RUN",
+      "requirementIds": [
+        "FQ-V1-R07",
+        "FQ-V1-R08",
+        "FQ-V1-R09",
+        "FQ-V1-R10"
+      ],
+      "originalScenarios": [
+        {
+          "scenarioId": "KIT-04",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:49"
+        },
+        {
+          "scenarioId": "KIT-05",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:50"
+        },
+        {
+          "scenarioId": "KIT-07",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:52"
+        },
+        {
+          "scenarioId": "KIT-14",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:59"
+        }
+      ],
+      "coverageClaim": "Focused additive coverage only; original full scenario and required command/platform variants remain independently required."
+    },
+    {
+      "caseId": "FQ-V1-09",
+      "executionStatus": "NOT_RUN",
+      "requirementIds": [
+        "FQ-V1-R07",
+        "FQ-V1-R09",
+        "FQ-V1-R10"
+      ],
+      "originalScenarios": [
+        {
+          "scenarioId": "KIT-06",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:51"
+        }
+      ],
+      "coverageClaim": "Focused additive coverage only; original full scenario and required command/platform variants remain independently required."
+    },
+    {
+      "caseId": "FQ-V1-10",
+      "executionStatus": "NOT_RUN",
+      "requirementIds": [
+        "FQ-V1-R06",
+        "FQ-V1-R09",
+        "FQ-V1-R10"
+      ],
+      "originalScenarios": [
+        {
+          "scenarioId": "KIT-11",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:56"
+        },
+        {
+          "scenarioId": "KIT-13",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:58"
+        },
+        {
+          "scenarioId": "CFG-02",
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:147"
+        }
+      ],
+      "coverageClaim": "Focused additive coverage only; original full scenario and required command/platform variants remain independently required."
+    }
+  ],
+  "engineeringGates": [
+    {
+      "gateId": "Q-SEC-03",
+      "qualitySource": "POS_TEST_AND_QUALITY_PLAN.md:189",
+      "executionStatus": "NOT_RUN",
+      "coverageClaim": "Focused linkage, not gate completion."
+    },
+    {
+      "gateId": "Q-SEC-04",
+      "qualitySource": "POS_TEST_AND_QUALITY_PLAN.md:190",
+      "executionStatus": "NOT_RUN",
+      "coverageClaim": "Focused linkage, not gate completion."
+    },
+    {
+      "gateId": "Q-SEC-05",
+      "qualitySource": "POS_TEST_AND_QUALITY_PLAN.md:191",
+      "executionStatus": "NOT_RUN",
+      "coverageClaim": "Focused linkage, not gate completion."
+    },
+    {
+      "gateId": "Q-SEC-06",
+      "qualitySource": "POS_TEST_AND_QUALITY_PLAN.md:192",
+      "executionStatus": "NOT_RUN",
+      "coverageClaim": "Focused linkage, not gate completion."
+    },
+    {
+      "gateId": "Q-RES-01",
+      "qualitySource": "POS_TEST_AND_QUALITY_PLAN.md:206",
+      "executionStatus": "NOT_RUN",
+      "coverageClaim": "Focused linkage, not gate completion."
+    },
+    {
+      "gateId": "Q-RES-02",
+      "qualitySource": "POS_TEST_AND_QUALITY_PLAN.md:207",
+      "executionStatus": "NOT_RUN",
+      "coverageClaim": "Focused linkage, not gate completion."
+    },
+    {
+      "gateId": "Q-RES-04",
+      "qualitySource": "POS_TEST_AND_QUALITY_PLAN.md:209",
+      "executionStatus": "NOT_RUN",
+      "coverageClaim": "Focused linkage, not gate completion."
+    },
+    {
+      "gateId": "Q-UX-04",
+      "qualitySource": "POS_TEST_AND_QUALITY_PLAN.md:258",
+      "executionStatus": "NOT_RUN",
+      "coverageClaim": "Focused linkage, not gate completion."
+    },
+    {
+      "gateId": "Q-UX-05",
+      "qualitySource": "POS_TEST_AND_QUALITY_PLAN.md:259",
+      "executionStatus": "NOT_RUN",
+      "coverageClaim": "Focused linkage, not gate completion."
+    },
+    {
+      "gateId": "Q-UX-07",
+      "qualitySource": "POS_TEST_AND_QUALITY_PLAN.md:261",
+      "executionStatus": "NOT_RUN",
+      "coverageClaim": "Focused linkage, not gate completion."
+    }
+  ],
+  "v1ScopeClarifications": [
+    "Both exact menu input notes are commercial-line notes; a header-only seat note does not satisfy this assigned line-level requirement. Representation stays open.",
+    "The quantity 1 to 2 action explicitly sets a synthetic starting 1; no universal editor default is asserted.",
+    "Recipe portionQuantity 1 burger is a supplied fixture; no integer-only-food, mandatory grouping or per-serving commercial-line scheme follows.",
+    "Existing revision 7 is a supplied fixture, not fabricated sequential edits or a new-check revision rule.",
+    "Current UI/requests/durable projections/fault controls and optional inaccessible unstaged restoration remain unresolved; exact post-cancellation/post-send charges remain UNBOUND.",
+    "Earlier proposal and assigned SFC expectations are preserved; no original expected result is weakened.",
+    "Supplemental addition-shortage seed cheese 2 and a second station identity are explicit synthetic variants, not claimed to be inherited SFC fixture values."
+  ],
+  "inputLimits": [
+    "Indirectly referenced SESSION/FOOD contracts and the original CSV were not separately read as inputs; no schema or full 141-row coverage is inferred.",
+    "No current implementation/source/diff/test/build/review input or application outcome informs this specification.",
+    "Source hashes identify requirements bytes, not an application tested revision or execution evidence."
+  ],
+  "scopeLimits": [
+    "Every whole case, named variant and matrix cell is NOT_RUN.",
+    "No original scenario, engineering gate, complete restaurant workflow, platform/native/physical qualification or local readiness is claimed.",
+    "Central implementation and verification remain deferred pending actual owner testing and separate explicit authorization.",
+    "Bind missing public observations without weakening frozen semantics; partial checks do not pass entire cases."
+  ]
+}

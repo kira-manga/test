@@ -1,0 +1,112 @@
+{
+  "format": "CSR-SOURCE-MANIFEST-1",
+  "design": "CSR-DESIGN-1",
+  "contract": "CSR-CONTRACT-1",
+  "contractStatus": "PROPOSED",
+  "stage": "FROZEN_NOT_RUN",
+  "allCasesAndVariantsStatus": "NOT_RUN",
+  "scope": "One local catalog release source/authoring/activation/read/original-recovery workflow and purchasing-source boundary",
+  "sources": [
+    {
+      "path": "qa/pos/contracts/catalog-release-source.md",
+      "role": "PROPOSED_OBSERVABLE_CONTRACT",
+      "bytes": 5862,
+      "sha256": "d63d237b470576dc81ac04207783fa59bf2cd6527f8b98f186f135d4cb2442dc"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "role": "OWNER_REQUIREMENT",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "role": "OWNER_REQUIREMENT",
+      "bytes": 1778,
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "role": "ORIGINAL_ARCHIVE_INDEX",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "role": "ORIGINAL_REQUIREMENT",
+      "bytes": 27227,
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "matchesOriginalArchive": true
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "role": "ORIGINAL_REQUIREMENT",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "matchesOriginalArchive": true
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "role": "ORIGINAL_REQUIREMENT",
+      "bytes": 87355,
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "matchesOriginalArchive": true
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "role": "ORIGINAL_REQUIREMENT",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "matchesOriginalArchive": true
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "role": "ORIGINAL_REQUIREMENT",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "matchesOriginalArchive": true
+    }
+  ],
+  "designInputsAtReady": [
+    {
+      "path": "qa/pos/designs/catalog-release-source/README.md",
+      "bytes": 9762,
+      "sha256": "eee8af3176d3534e151362e6e2a2dec4225db27b8cc37ee12aca3311d4e3b725"
+    },
+    {
+      "path": "qa/pos/designs/catalog-release-source/cases.md",
+      "bytes": 23819,
+      "sha256": "f29a4ad11da62d0fe8d743c171c02b62dd609aa2bd314b64ffeae691d78802d5"
+    },
+    {
+      "path": "qa/pos/designs/catalog-release-source/fixtures.json",
+      "bytes": 108163,
+      "sha256": "27e75a5c217f65a2ce0b8c41a92783a3d9fb68df5952438a224fd6d1212391ab"
+    }
+  ],
+  "preservation": "Original requirement files were read, never modified. No protected historical/frozen design or signed runtime artifact was inspected or changed.",
+  "evidenceMeaning": "Hashes identify requirement/design versions only. They are not implementation review, test execution, authenticated native membership or completion evidence.",
+  "openRequirementFacts": [
+    "Minimum supported OS/CPU details are unspecified in original Q section 14; record actual profile before runtime execution."
+  ],
+  "qualificationBoundary": "Supplied content does not prove native ownership, current Master grants, real storage or LAN communication. Genuine positive integration prerequisites must be supplied by later execution without fabricated snapshots.",
+  "execution": "NOT_EXECUTED",
+  "frozenVersion": "CSR-FROZEN-1",
+  "frozenInputs": [
+    {
+      "path": "README.md",
+      "bytes": 10433,
+      "sha256": "4a679bc09bb20bbb32cf09f5a6441c6de48b51532215e479f2e0151d0104a670"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 23819,
+      "sha256": "f29a4ad11da62d0fe8d743c171c02b62dd609aa2bd314b64ffeae691d78802d5"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 108163,
+      "sha256": "27e75a5c217f65a2ce0b8c41a92783a3d9fb68df5952438a224fd6d1212391ab"
+    }
+  ]
+}

@@ -11,8 +11,10 @@ import com.ukkera.pos.database.JobIntent
 import com.ukkera.pos.database.ProposedOutcome
 import com.ukkera.pos.database.RetainedClaimAction
 import com.ukkera.pos.database.RetainedCommandEvidence
+import com.ukkera.pos.database.StockRelationalKindsV2
 import com.ukkera.pos.database.StoredAggregate
 import com.ukkera.pos.database.StoredBytes
+import com.ukkera.pos.database.StreamedMutationDecision
 import com.ukkera.pos.database.semanticDigest
 import com.ukkera.pos.inventory.InventoryEffect
 import com.ukkera.pos.inventory.InventoryLocalCut
@@ -52,6 +54,7 @@ public class LocalStockRepository(
     private val relationalAuthority: LocalStockRelationalAuthorityReader? = null,
     /** Null holds any present v2 custody; it is never an accepting original-evidence default. */
     internal val documentaryCodecV2: LocalUnpricedArrivalDocumentaryCodecV2? = null,
+    private val interBranchAuthority: LocalStockInterBranchAuthority? = null,
 ) {
     private val otherProducers: Map<CommandKey, LocalStockCompositeVerifier>
     private val relational = LocalStockRelationalRepository(this, relationalCompositeVerifiers)
@@ -60,11 +63,16 @@ public class LocalStockRepository(
      * or authorize a request. Actual reads and writes still require their complete producer. */
     public fun hasRelationalProducer(command: CommandKey): Boolean = relational.hasProducer(command)
 
+    internal fun interBranchAuthority(): LocalStockInterBranchAuthority =
+        interBranchAuthority ?: unavailableProducer()
+
     internal fun receivingAuthority(actual: LocalStockAuthorityReader? = null): LocalStockRelationalAuthorityReader {
         val installed = relationalAuthority ?: unavailableProducer()
         localStockCheck(actual == null || installed === actual, LocalStockFailure.PRODUCER_UNAVAILABLE)
         return installed
     }
+
+    internal fun optionalReceivingAuthority(): LocalStockRelationalAuthorityReader? = relationalAuthority
 
     /** Route by persisted version, then require the full producer on the selected reader. A
      * markerless partial normalized estate is never allowed to fall back to the legacy writer. */
@@ -99,23 +107,56 @@ public class LocalStockRepository(
      * still reopened and compared. This exposes no current-stock reader, activation bypass,
      * accepting predicate, writer or authority. An escaped scope refuses after return. */
     public suspend fun <T> withRelationalOriginalRead(view: CommandReadView,
+        consume: suspend (LocalStockOriginalRead) -> T): T =
+        withRelationalOriginalReadOnDemand(view) { originals ->
+            originals.requireLoan()
+            consume(originals)
+        }
+
+    /** Qualify a compound original-only read under one protected loan. Every root
+     * and selected write is still checked in its original context, including dependency
+     * callbacks. Before returning, fully traverse each replayed original once to check
+     * the stored fragments, order and EOF. A cancelled or failed batch returns no result. */
+    public suspend fun <T> withRelationalOriginalReadBatch(view: CommandReadView,
+        onDemand: Boolean = false, consume: suspend (LocalStockOriginalRead) -> T): T {
+        val originals = LocalStockOriginalRead(this, view, relational, batchRevalidation = true)
+        try {
+            if (!onDemand) originals.requireLoan()
+            val result = consume(originals)
+            originals.completeBatch()
+            return result
+        } finally { originals.close() }
+    }
+
+    /** Use when a caller may select a legacy source. The first actual normalized
+     * producer check acquires the same protected reader for the rest of this callback. */
+    public suspend fun <T> withRelationalOriginalReadOnDemand(view: CommandReadView,
         consume: suspend (LocalStockOriginalRead) -> T): T {
-        val read = relational.open(view, active = false)
-        val originals = LocalStockOriginalRead(this, read)
-        try { return read.withCompletedProducerProof { consume(originals) } }
+        val originals = LocalStockOriginalRead(this, view, relational)
+        try { return consume(originals) }
         finally { originals.close() }
     }
 
     /** Core-native startup capability only, never a fabricated historical current view.
      * Runs the SAME installed full iterative producer/resource traversal as current reads. */
     public suspend fun requireHistoricalRelationalProducer(command: com.ukkera.pos.database.RuntimeHistoricalCommand) {
-        command.requireStreamedProducer { original ->
-            val inspected = relational.requireComplete(original)
-            if (command.command == LocalStockRelationalProfileV2.COMMAND)
-                requireStockAdministrationHistoryDeadline(command, inspected, this)
-            else if (command.command == LocalStockRelationalProfileV2.RETURN_COMMAND)
-                requireHistoricalRetailReturnStockDeadline(command, inspected)
-            else requireHistoricalCommerceStockDeadline(command, inspected)
+        command.requireStreamedProducer(historicalStreamedProducer)
+    }
+
+    private val historicalStreamedProducer = object : com.ukkera.pos.database.RuntimeHistoricalStreamedProducer {
+        override suspend fun requireComplete(command: com.ukkera.pos.database.RuntimeHistoricalCommand,
+            original: com.ukkera.pos.database.RetainedStreamedCommand) {
+            relational.requireCompleteWithHistoricalDeadline(original, this) { inspected ->
+                when (command.command) {
+                    LocalStockRelationalProfileV2.COMMAND ->
+                        requireStockAdministrationHistoryDeadline(command, inspected, this@LocalStockRepository)
+                    LocalStockRelationalProfileV2.RETURN_COMMAND -> requireHistoricalRetailReturnStockDeadline(command, inspected)
+                    LocalStockRelationalProfileV2.PRODUCTION_COMMAND,
+                    LocalStockRelationalProfileV2.SUPPLIER_RETURN_COMMAND -> requireHistoricalProductionBatchDeadline(command, inspected)
+                    LocalStockRelationalProfileV2.FLOOR_TABLE_OPS_COMMAND -> command.requireFinalDeadlineDecision(null)
+                    else -> requireHistoricalCommerceStockDeadline(command, inspected)
+                }
+            }
         }
     }
 
@@ -245,6 +286,107 @@ public class LocalStockRepository(
         val read = relational.open(view, sink)
         sink.requireContext(read.access, context)
         return read
+    }
+
+    internal suspend fun productionRelationalRead(view: CommandReadView, context: CommandContext,
+        sink: com.ukkera.pos.database.StreamedCommandSink): LocalStockRelationalRead {
+        localStockCheck(
+            (context.key == LocalStockRelationalProfileV2.PRODUCTION_COMMAND ||
+                context.key == LocalStockRelationalProfileV2.SUPPLIER_RETURN_COMMAND) &&
+                context.scope == view.scope,
+        )
+        val read = relational.open(view, sink, active = false)
+        sink.requireContext(read.access, context)
+        return read
+    }
+
+    public suspend fun executeProductionBatch(
+        view: CommandReadView,
+        context: CommandContext,
+        normalized: StoredBytes,
+        sink: com.ukkera.pos.database.StreamedCommandSink,
+        now: UtcInstant,
+        plan: suspend (LocalStockProductionAccess) -> LocalStockProductionPlanOutcome,
+    ): StreamedMutationDecision = executeProductionBatchPlan(this, view, context, normalized, sink, now, plan)
+
+    public suspend fun executeSupplierReturn(
+        view: CommandReadView,
+        context: CommandContext,
+        normalized: StoredBytes,
+        sink: com.ukkera.pos.database.StreamedCommandSink,
+        now: UtcInstant,
+        plan: suspend (LocalStockProductionAccess) -> LocalStockProductionPlanOutcome,
+    ): StreamedMutationDecision = executeProductionBatchPlan(this, view, context, normalized, sink, now, plan)
+
+    public suspend fun requireProductionBatchProducer(
+        original: com.ukkera.pos.database.RetainedStreamedCommand,
+        stock: LocalStockRelationalInspection,
+        plan: suspend (LocalStockProductionAccess) -> LocalStockProductionPlanOutcome,
+    ): UtcInstant? = requireProductionBatchPlan(original, stock, plan)
+
+    public suspend fun requireSupplierReturnProducer(
+        original: com.ukkera.pos.database.RetainedStreamedCommand,
+        stock: LocalStockRelationalInspection,
+        plan: suspend (LocalStockProductionAccess) -> LocalStockProductionPlanOutcome,
+    ): UtcInstant? = requireProductionBatchPlan(original, stock, plan, LocalStockRelationalProfileV2.SUPPLIER_RETURN_COMMAND)
+
+    public fun historicalProductionAccess(
+        command: com.ukkera.pos.database.RuntimeHistoricalCommand,
+        legacyPre539: Boolean = false,
+    ): LocalStockProductionAccess =
+        LocalStockProductionAccess(HistoricalProductionReceiptAccess(command, legacyPre539))
+
+    private suspend fun requireHistoricalProductionBatchDeadline(
+        command: com.ukkera.pos.database.RuntimeHistoricalCommand,
+        inspected: LocalStockRelationalInspection,
+    ) {
+        localStockCheck(
+            (command.command == LocalStockRelationalProfileV2.PRODUCTION_COMMAND ||
+                command.command == LocalStockRelationalProfileV2.SUPPLIER_RETURN_COMMAND) &&
+                command.operationId == inspected.operationId && command.normalized == inspected.original.normalized,
+        )
+        var hasSkuSource = false
+        if (command.command == LocalStockRelationalProfileV2.SUPPLIER_RETURN_COMMAND) {
+            inspected.original.frames { frame ->
+                val obs = (frame as? com.ukkera.pos.database.RetainedCommandFrameV2.Source)?.value
+                val key = when (obs) {
+                    is com.ukkera.pos.database.StreamedSourceObservationV2.Current -> obs.key
+                    is com.ukkera.pos.database.StreamedSourceObservationV2.Aggregate -> obs.key
+                    is com.ukkera.pos.database.StreamedSourceObservationV2.CurrentAbsent -> obs.key
+                    else -> null
+                }
+                if (key?.kind == SUPPLIER_RETURN_SKU_SOURCE_KIND) hasSkuSource = true
+            }
+        }
+        var decreaseDeadline: UtcInstant? = null
+        var replacementExpiryDeadline: UtcInstant? = null
+        inspected.records { record ->
+            if (record.key.kind == StockRelationalKindsV2.POSITION) {
+                val before = (inspected.before(record.key)?.body as? StockRelationalBody.Position)?.value
+                val after = (record.body as? StockRelationalBody.Position)?.value
+                if (before != null && after != null && after.onHand.scaled < before.onHand.scaled) {
+                    before.expiresAtEpochMillis?.let { millis ->
+                        val instant = UtcInstant(kotlin.time.Instant.fromEpochMilliseconds(millis))
+                        decreaseDeadline = decreaseDeadline?.let { minOf(it, instant) } ?: instant
+                    }
+                }
+                if (command.command == LocalStockRelationalProfileV2.SUPPLIER_RETURN_COMMAND &&
+                    hasSkuSource &&
+                    after != null && after.key.custody == com.ukkera.pos.inventory.StockCustody.RELEASED &&
+                    after.onHand.scaled > (before?.onHand?.scaled ?: 0L)
+                ) {
+                    after.expiresAtEpochMillis?.let { millis ->
+                        val instant = UtcInstant(kotlin.time.Instant.fromEpochMilliseconds(millis))
+                        replacementExpiryDeadline = replacementExpiryDeadline?.let { minOf(it, instant) } ?: instant
+                    }
+                }
+            }
+        }
+        when {
+            decreaseDeadline != null -> command.requireFinalDeadlineDecision(decreaseDeadline)
+            replacementExpiryDeadline != null -> command.requireOptionalPre549ReplacementDeadlineDecision(checkNotNull(replacementExpiryDeadline))
+            else -> command.requireFinalDeadlineDecision(null)
+        }
     }
 
     /** Called after the installed complete commerce producer's exact authorization, on its SAME sink. */
@@ -544,7 +686,10 @@ public class LocalStockRepository(
         if (key.kind in stockDocumentKinds) {
             val row = view.aggregate(key) ?: return null
             val envelope = stockRecord(row, view.scope)
-            if (envelope.producer.commandKey() == LocalStockRelationalProfileV2.COMMAND) {
+            if (envelope.producer.commandKey() == LocalStockRelationalProfileV2.COMMAND ||
+                (key.kind == LocalStockStoreProfile.SERIAL_ORIGIN &&
+                    envelope.producer.commandKey() == LocalStockRelationalProfileV2.SUPPLIER_RETURN_COMMAND)
+            ) {
                 val read = relational.open(view as? CommandReadView ?: throw LocalStockRejected(LocalStockFailure.PRODUCER_UNAVAILABLE), active = false)
                 val original = read.original(envelope.producer.operationId)
                 localStockCheck(original.identity.producer == com.ukkera.pos.database.StreamedProducerIdentityV2(

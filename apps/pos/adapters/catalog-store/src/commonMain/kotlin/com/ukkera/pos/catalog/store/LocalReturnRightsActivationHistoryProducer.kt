@@ -120,7 +120,7 @@ internal class HistoricalReturnRightsReaderV1(
     override suspend fun claim(key: ClaimKey): DomainId? = command.claim(key)
 
     override suspend fun requireEmptyProfileKinds() {
-        requireReturnRightsStored(command.aggregates(LocalReturnRightsActivationProfileV1.ACTIVE).isEmpty() &&
-            command.aggregates(LocalReturnRightsActivationProfileV1.PUBLICATION).isEmpty())
+        command.forEachAggregate(LocalReturnRightsActivationProfileV1.ACTIVE) { requireReturnRightsStored(false) }
+        command.forEachAggregate(LocalReturnRightsActivationProfileV1.PUBLICATION) { requireReturnRightsStored(false) }
     }
 }

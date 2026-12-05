@@ -1,0 +1,11 @@
+module,executed_suite,tests,failures,errors,skipped
+domain/sales,FoodCurrentPayableFrozenDomainSlicesTest[jvm],5,0,0,0
+adapters/sales-store,FoodCurrentPayableFrozenCodecSlicesTest[jvm],4,0,0,0
+adapters/sales-store,FoodBlockedUnpaidFrozenDiagnosticSlicesTest[jvm],6,0,0,0
+adapters/catalog-store,FoodCurrentPayableFrozenRegistrySlicesTest[jvm],1,0,0,0
+adapters/catalog-store,FoodQuotationDiscoveryFrozenRegistrySeamTest[jvm],1,0,0,0
+adapters/app-gateway,FoodBlockedUnpaidFrozenGatewaySlicesTest[jvm],10,0,0,0
+adapters/app-gateway,FoodCurrentPayableFrozenGatewaySlicesTest[jvm],4,0,0,0
+ui/app,FoodBlockedUnpaidFrozenControllerSlicesTest[jvm],5,0,0,0
+ui/app,FoodBlockedUnpaidFrozenNoticeSlicesTest[jvm],4,0,0,0
+ui/app,FoodCurrentPayableFrozenUiSlicesTest[jvm],4,0,0,0

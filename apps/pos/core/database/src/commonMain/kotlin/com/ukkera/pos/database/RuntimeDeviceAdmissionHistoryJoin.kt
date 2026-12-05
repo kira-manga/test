@@ -16,7 +16,7 @@ internal class RuntimeDeviceAdmissionHistoryJoin(private val session: SelfOwnedN
         var header: RuntimeHistoryEventHeaderV2? = null
         val versions = mutableListOf<RuntimeHistoryRowVersionRowV2>()
         var reduced = false
-        var tipRevision = Revision(0)
+        var tipRevision = source.requested.admission.revision
         var tipDigest = source.evidence.images.first().plaintextDigest
         var currentAdmission: Pair<Revision, PayloadDigest>? = null
         var censusAdmission: Pair<Revision, PayloadDigest>? = null
@@ -27,6 +27,7 @@ internal class RuntimeDeviceAdmissionHistoryJoin(private val session: SelfOwnedN
         val currentThrottles = linkedMapOf<DomainId, Pair<Revision, PayloadDigest>>()
         val censusThrottles = linkedMapOf<DomainId, Pair<Revision, PayloadDigest>>()
         var withdrawal: Withdrawal? = null
+        var predecessorWithdrawal: Withdrawal? = null
         val lineage = BooleanArray(source.evidence.images.size)
         val plaintext = BooleanArray(source.evidence.images.size)
         val current = BooleanArray(source.evidence.images.size)
@@ -35,7 +36,7 @@ internal class RuntimeDeviceAdmissionHistoryJoin(private val session: SelfOwnedN
             throttleTips.clear(); currentThrottles.clear(); censusThrottles.clear() }
     }
     private class Withdrawal(val entry: Entry, val header: RuntimeHistoryEventHeaderV2,
-        val commitment: PayloadDigest, val evidence: RuntimeDeviceRevocationEvidenceV2,
+        val commitment: PayloadDigest, val evidence: RuntimeAdditionalDeviceRevocationEvidence,
         mutations: List<RuntimeHistoryRowVersionRowV2>) {
         val versions = mutations.map { it.copy(key = it.key.copyOf()) }
         val lineage = BooleanArray(evidence.images.size)
@@ -50,9 +51,11 @@ internal class RuntimeDeviceAdmissionHistoryJoin(private val session: SelfOwnedN
     private val withdrawalAuditCensus = linkedMapOf<DomainId, Pair<ProtectedLocalBinding, PayloadDigest>>()
     private val withdrawals = linkedMapOf<Long, Withdrawal>()
     private val withdrawalEvents = linkedMapOf<DomainId, Withdrawal>()
-    private val entries = session.deviceAdmissions.map(::Entry)
+    private val entries = session.deviceAdmissions.sortedBy { it.child.historySequence }.map(::Entry)
     private val bySequence = entries.associateBy { it.source.child.historySequence }
-    private val byDevice = entries.associateBy { it.source.requested.request.targetId }
+    private val perDevice = entries.groupBy { it.source.requested.request.targetId }
+    private val byDevice = perDevice.mapValues { it.value.last() }
+    private val bucketOwners = perDevice.mapValues { it.value.first() }
     private val byEvent = entries.associateBy { it.source.requested.request.requestId }
     private var enabled = true
     var eventCount = 0L
@@ -61,19 +64,32 @@ internal class RuntimeDeviceAdmissionHistoryJoin(private val session: SelfOwnedN
         private set
     var imageCount = 0L
         private set
-    val tipCount: Long get() = entries.filter { it.reduced }.sumOf { it.source.evidence.images.size.toLong() }
+    val tipCount: Long get() = entries.filter { it.reduced }.sumOf {
+        it.source.evidence.images.size.toLong() - if (byDevice[it.source.requested.request.targetId] === it) 0L else 1L
+    }
     // Withdrawal UPDATEs change an existing admission tip; its audit belongs to the operator replay.
     fun hasSource(sequence: Long): Boolean = sequence in bySequence
+    fun sourceChangeCount(sequence: Long): Int = checkNotNull(bySequence[sequence]).source.evidence.images.size
     fun count(table: RuntimeHistoryTableV2): Long = when (table) {
-        RuntimeHistoryTableV2.ADMISSION, RuntimeHistoryTableV2.AUTH_EVENT -> eventCount
-        RuntimeHistoryTableV2.THROTTLE -> entries.filter { it.reduced }.sumOf { it.source.evidence.accountDigests.size.toLong() }
+        RuntimeHistoryTableV2.ADMISSION -> byDevice.values.count { it.reduced }.toLong()
+        RuntimeHistoryTableV2.AUTH_EVENT -> eventCount
+        RuntimeHistoryTableV2.THROTTLE -> entries.filter { it.reduced }.sumOf {
+            it.source.evidence.images.count { image -> image.table == ProtectedLocalTable.THROTTLE }.toLong()
+        }
         else -> 0L
     }
 
     init {
         historyShapeV2(entries.size <= LocalDevicePairingProfileV1.MAXIMUM_ACTIONS &&
-            bySequence.size == entries.size && byDevice.size == entries.size && byEvent.size == entries.size &&
+            bySequence.size == entries.size && byEvent.size == entries.size &&
             (session.hasDeviceAdmissionHistoryTraversal || entries.isEmpty()))
+        for (chain in perDevice.values) {
+            historyShapeV2(chain.first().source.requested.readmission?.mode != LocalDeviceReadmissionModeV1.REINSTATE_ORIGINAL)
+            for ((before, after) in chain.zipWithNext()) historyShapeV2(
+                after.source.requested.readmission?.mode == LocalDeviceReadmissionModeV1.REINSTATE_ORIGINAL &&
+                after.source.requested.readmission?.previousOriginal?.originalActionId == before.source.originalActionId &&
+                before.source.child.historySequence < after.source.child.historySequence)
+        }
         for (entry in entries) historyShapeV2(entry.source.requested.request.scope == scope &&
             entry.source.originalCohostDeviceId == coordinates.deviceId && entry.source.child.historySequence > 1L &&
             entry.source.child.commandEpoch == checkNotNull(session.original.record.definition).definition.authorityEpoch.value)
@@ -99,7 +115,7 @@ internal class RuntimeDeviceAdmissionHistoryJoin(private val session: SelfOwnedN
         }
         val entry = when (val key = binding.key) {
             is ProtectedLocalRecordKey.Admission -> byDevice[key.recordId]
-            is ProtectedLocalRecordKey.Throttle -> (key.key.dimension as? ThrottleDimension.Device)?.let { byDevice[it.deviceId] }
+            is ProtectedLocalRecordKey.Throttle -> (key.key.dimension as? ThrottleDimension.Device)?.let { bucketOwners[it.deviceId] }
             is ProtectedLocalRecordKey.AuthEvent -> byEvent[key.recordId]
             else -> null
         } ?: return
@@ -142,9 +158,26 @@ internal class RuntimeDeviceAdmissionHistoryJoin(private val session: SelfOwnedN
             header.parentSequence == source.preparationParent.historySequence && header.parentDigest == source.preparationParent.historyDigest &&
             header.changeCount == source.evidence.images.size && mutations.size == header.changeCount)
         requireCapsule(source, capsule, intent)
+        source.requested.readmission?.let { input ->
+            val previous = entryBefore(input.retiredAdmission.deviceId, header.sequence) ?: malformed()
+            val withdrawal = previous.withdrawal ?: malformed()
+            historyShapeV2(previous.reduced && previous.header != null && withdrawal.reduced &&
+                withdrawal.header.sequence < header.sequence &&
+                previous.tipRevision == input.retiredAdmission.revision &&
+                previous.tipDigest == digest(ProtectedLocalSecurityCodec.encodeAdmission(input.retiredAdmission)))
+            val origin = LocalDeviceReadmissionOriginV1.capture(previous.source.originalActionId,
+                previous.source.requested.request.requestId, previous.source.authorityDigest,
+                previous.source.requested.admission, checkNotNull(previous.source.requested.sdkIdentity),
+                checkNotNull(previous.source.requested.masterSdkOriginal))
+            val actual = origin.copyWireBytes(); val selected = input.previousOriginal.copyWireBytes()
+            try { historyShapeV2(actual.contentEquals(selected)) } finally { actual.fill(0); selected.fill(0) }
+            entry.predecessorWithdrawal = withdrawal
+        }
         requireLiteralEffects(source)
         for ((index, version) in mutations.withIndex()) {
-            requireMutation(version, source.evidence.images[index], index)
+            val predecessor = if (source.evidence.images[index].mutation == LocalDeviceReadmissionMutationV1.UPDATE)
+                entry.predecessorWithdrawal?.versions?.firstOrNull() else null
+            requireMutation(version, source.evidence.images[index], index, predecessor)
             entry.versions += version.copy(key = version.key.copyOf())
         }
         entry.header = header
@@ -163,8 +196,9 @@ internal class RuntimeDeviceAdmissionHistoryJoin(private val session: SelfOwnedN
      * in chronological order and the complete scan must still close every original image. */
     fun matchesAuthenticationOrigin(actorId: DomainId, deviceId: DomainId, admissionDigest: PayloadDigest,
         sequence: Long): Boolean {
-        val entry = byDevice[deviceId] ?: return false
-        return deviceId != coordinates.deviceId && entry.source.child.historySequence < sequence &&
+        val entry = entryBefore(deviceId, sequence) ?: return false
+        return enabled && entry.reduced && entry.header != null && deviceId != coordinates.deviceId &&
+            (entry.withdrawal == null || sequence < checkNotNull(entry.withdrawal).header.sequence) &&
             entry.source.evidence.accountDigests.any { it.first == actorId } &&
             admissionDigest == entry.source.evidence.images.first().plaintextDigest
     }
@@ -173,45 +207,47 @@ internal class RuntimeDeviceAdmissionHistoryJoin(private val session: SelfOwnedN
      * this admission-owned device bucket's closure tip, never an account penalty or count. */
     fun authenticationThrottle(value: RuntimeThrottleEvidenceV1, sequence: Long) {
         value.validate()
-        val entry = byDevice[value.deviceId] ?: malformed()
+        val entry = entryBefore(value.deviceId, sequence) ?: malformed()
+        val bucketOwner = bucketOwners[value.deviceId] ?: malformed()
         historyShapeV2(enabled && entry.reduced && entry.header != null && entry.withdrawal == null &&
             value.scope == scope && matchesAuthenticationOrigin(value.actorId, value.deviceId,
                 value.dependencies.admission, sequence))
         val before = value.before(value.deviceKey)
-        historyShapeV2(entry.throttleTips[value.actorId] ==
+        historyShapeV2(bucketOwner.throttleTips[value.actorId] ==
             (before.revision to digest(ProtectedLocalSecurityCodec.encodeThrottle(before))))
         val after = value.after(value.deviceKey)
-        entry.throttleTips[value.actorId] = after.revision to digest(ProtectedLocalSecurityCodec.encodeThrottle(after))
+        bucketOwner.throttleTips[value.actorId] = after.revision to digest(ProtectedLocalSecurityCodec.encodeThrottle(after))
     }
 
     /** Select only an earlier, already reduced genuine CONSUMED origin. A live revoked
      * row, a capsule declaration or a native certificate alone can never supply it. */
     fun withdrawalEvent(header: RuntimeHistoryEventHeaderV2, commitment: PayloadDigest,
         capsule: RuntimeHistoryCapsule, intent: NativeHistoryOriginalIntentV2,
-        value: RuntimeDeviceRevocationEvidenceV2, mutations: List<RuntimeHistoryRowVersionRowV2>,
+        value: RuntimeAdditionalDeviceRevocationEvidence, mutations: List<RuntimeHistoryRowVersionRowV2>,
         final: NativeHistoryProtectedFinalDecision?, employees: RuntimeEmployeeEnrollmentHistoryJoin,
         founding: RuntimeOriginalAuthenticationReplay?): Boolean {
         value.validate()
-        val entry = byDevice[value.command.targetId] ?: return false
+        val entry = entryBefore(value.command.targetId, header.sequence) ?: return false
         if (!enabled || !entry.reduced || entry.header == null) return false
         historyShapeV2(entry.withdrawal == null && header.sequence !in withdrawals &&
             value.command.requestId !in byEvent && value.command.requestId !in withdrawalEvents &&
             header.sequence > entry.source.child.historySequence && header.purpose == value.purpose &&
             header.commandEpoch == entry.source.child.commandEpoch && header.changeCount == value.images.size &&
             value.authorization.scope == scope && value.authorization.deviceId == coordinates.deviceId &&
-            entry.tipRevision == Revision(0) && value.admissionBeforeDigest == entry.tipDigest)
+            entry.tipRevision == value.command.expectedRevision &&
+            entry.tipRevision == entry.source.requested.admission.revision && value.admissionBeforeDigest == entry.tipDigest)
         requireWithdrawalCapsule(value, capsule, intent)
         val original = entry.source.requested.copyCanonicalServiceAdmission()
         val after = try {
             val admission = ProtectedLocalSecurityCodec.decodeAdmission(ProtectedLocalBinding(
-                ProtectedLocalRecordKey.Admission(scope, value.command.targetId), Revision(0)), original)
-            ProtectedLocalSecurityCodec.encodeAdmission(deviceRevocationAdmissionAfterV1(admission))
+                ProtectedLocalRecordKey.Admission(scope, value.command.targetId), value.command.expectedRevision), original)
+            ProtectedLocalSecurityCodec.encodeAdmission(additionalDeviceRevocationAdmissionAfter(value, admission))
         } finally { original.fill(0) }
-        try { historyShapeV2(value.images.first() == RuntimeDeviceRevocationImageV1.capture(
-            ProtectedLocalBinding(ProtectedLocalRecordKey.Admission(scope, value.command.targetId), Revision(1)), sha256(after))) }
+        try { historyShapeV2(value.images.first() == additionalDeviceRevocationImage(value,
+            ProtectedLocalRecordKey.Admission(scope, value.command.targetId), value.command.expectedRevision.next(), after.copyOf())) }
         finally { after.fill(0) }
         historyShapeV2(value.images.size == value.affectedAccounts.size + 2 &&
-            value.images.last() == deviceRevocationAuditImageV2(value) &&
+            value.images.last() == additionalDeviceRevocationAuditImage(value) &&
             mutations.size == value.images.size)
         val withdrawal = Withdrawal(entry, header, commitment, value, mutations)
         withdrawalAuditCensus[value.command.requestId]?.let { (binding, digest) ->
@@ -231,7 +267,7 @@ internal class RuntimeDeviceAdmissionHistoryJoin(private val session: SelfOwnedN
         return true
     }
 
-    fun withdrawalImage(version: RuntimeHistoryRowVersionRowV2): RuntimeDeviceRevocationImageV1? =
+    fun withdrawalImage(version: RuntimeHistoryRowVersionRowV2): RuntimeAdditionalDeviceRevocationImage? =
         withdrawals[version.sequence]?.let { withdrawal ->
             val expected = withdrawal.versions.getOrNull(version.ordinal) ?: malformed()
             requireSameVersion(version, expected)
@@ -261,6 +297,9 @@ internal class RuntimeDeviceAdmissionHistoryJoin(private val session: SelfOwnedN
         requireSameVersion(version, expected)
         historyShapeV2(entry.header == header && row.eventDigest == entry.source.child.historyDigest.value &&
             !entry.lineage[version.ordinal] && !entry.plaintext[version.ordinal])
+        if (version.tableTag == RuntimeHistoryTableV2.ADMISSION.tag &&
+            entry.source.requested.readmission?.mode == LocalDeviceReadmissionModeV1.REINSTATE_ORIGINAL)
+            historyShapeV2(previousAdmissionDigest == entry.source.evidence.images.first().beforeDigest)
         entry.lineage[version.ordinal] = true
     }
 
@@ -288,8 +327,8 @@ internal class RuntimeDeviceAdmissionHistoryJoin(private val session: SelfOwnedN
                     val original = withdrawal.entry.source.requested.copyCanonicalServiceAdmission()
                     try {
                         val admission = ProtectedLocalSecurityCodec.decodeAdmission(ProtectedLocalBinding(
-                            ProtectedLocalRecordKey.Admission(scope, withdrawal.evidence.command.targetId), Revision(0)), original)
-                        ProtectedLocalSecurityCodec.encodeAdmission(deviceRevocationAdmissionAfterV1(admission))
+                            ProtectedLocalRecordKey.Admission(scope, withdrawal.evidence.command.targetId), withdrawal.evidence.command.expectedRevision), original)
+                        ProtectedLocalSecurityCodec.encodeAdmission(additionalDeviceRevocationAdmissionAfter(withdrawal.evidence, admission))
                     } finally { original.fill(0) }
                 }
                 RuntimeHistoryTableV2.ACCOUNT -> {
@@ -341,9 +380,14 @@ internal class RuntimeDeviceAdmissionHistoryJoin(private val session: SelfOwnedN
     fun finish() {
         historyShapeV2(enabled && entries.all { it.header != null && it.reduced &&
             it.versions.size == it.source.evidence.images.size && it.lineage.all { it } && it.plaintext.all { it } &&
-            it.census.all { it } && it.current.all { it } &&
+            it.source.evidence.images.indices.all { index ->
+                val image = it.source.evidence.images[index]
+                image.table == ProtectedLocalTable.ADMISSION && byDevice[it.source.requested.request.targetId] !== it ||
+                    it.census[index] && it.current[index]
+            } &&
             it.censusThrottles == it.throttleTips && it.currentThrottles == it.throttleTips &&
-            it.censusAdmission == (it.tipRevision to it.tipDigest) && it.currentAdmission == (it.tipRevision to it.tipDigest) } &&
+            (byDevice[it.source.requested.request.targetId] !== it ||
+                it.censusAdmission == (it.tipRevision to it.tipDigest) && it.currentAdmission == (it.tipRevision to it.tipDigest)) } &&
             withdrawals.values.all { it.reduced && it.lineage.all { it } && it.plaintext.all { it } &&
                 it.censusAudit && it.currentAudit } && eventCount == entries.size.toLong() && mutationCount == imageCount)
     }
@@ -351,13 +395,13 @@ internal class RuntimeDeviceAdmissionHistoryJoin(private val session: SelfOwnedN
     fun clear() { entries.forEach { it.clear() }; withdrawals.values.forEach { it.clear() };
         withdrawals.clear(); withdrawalEvents.clear(); withdrawalAuditCensus.clear(); enabled = false }
 
-    private fun requireWithdrawalCapsule(value: RuntimeDeviceRevocationEvidenceV2,
+    private fun requireWithdrawalCapsule(value: RuntimeAdditionalDeviceRevocationEvidence,
         capsule: RuntimeHistoryCapsule, intent: NativeHistoryOriginalIntentV2) {
         historyShapeV2(intent.purposeTag == value.purpose.tag && intent.originalRequestId == value.command.requestId &&
             intent.originalRequestDigest == value.semanticDigest && intent.originalActorId == value.authorization.actorId &&
             intent.originalOperationId == null && intent.resources.isEmpty())
-        val facts = RuntimeDeviceRevocationEvidenceCodecV2.encode(value)
-        val dependencies = RuntimeDeviceRevocationEvidenceCodecV2.dependencies(value)
+        val facts = RuntimeAdditionalDeviceRevocationCodec.encode(value)
+        val dependencies = RuntimeAdditionalDeviceRevocationCodec.dependencies(value)
         try { historyShapeV2(facts.contentEquals(capsule.facts) && dependencies.contentEquals(capsule.dependencies)) }
         finally { facts.fill(0); dependencies.fill(0) }
     }
@@ -368,7 +412,7 @@ internal class RuntimeDeviceAdmissionHistoryJoin(private val session: SelfOwnedN
                 row.key.contentEquals(key) && row.mutationKind == image.mutation.tag && row.afterRowId != null && row.afterDigest != null)
             if (image.table == RuntimeHistoryTableV2.ADMISSION) {
                 val origin = withdrawal.entry.versions.first()
-                historyShapeV2(ordinal == 0 && row.version == 2L && row.previousVersion == 1L &&
+                historyShapeV2(ordinal == 0 && origin.version < Long.MAX_VALUE && row.version == origin.version + 1L && row.previousVersion == origin.version &&
                     row.previousSequence == withdrawal.entry.source.child.historySequence && row.previousOrdinal == 0 &&
                     row.beforeRowId == origin.afterRowId && row.beforeDigest == origin.afterDigest && row.afterRowId == row.beforeRowId &&
                     row.afterKind == RuntimeHistoryAfterKindV2.IMAGE.tag && row.imageOffset != null && row.imageBytes != null)
@@ -414,24 +458,40 @@ internal class RuntimeDeviceAdmissionHistoryJoin(private val session: SelfOwnedN
         historyShapeV2(intent.purposeTag == RuntimeWritePurposeV2.PROVISIONING.tag && intent.originalRequestId == request.requestId &&
             intent.originalRequestDigest == request.contentDigest && intent.originalOperationId == null && intent.originalActorId == null &&
             intent.resources.isEmpty() && sha256(capsule.intent) == source.originalIntentDigest)
-        val dependencies = localDeviceAdmissionDependenciesV1(source.evidence); val facts = source.evidence.copyWireBytes()
+        val dependencies = localNativeDeviceAdmissionDependencies(source.evidence); val facts = source.evidence.copyWireBytes()
         try { historyShapeV2(dependencies.contentEquals(capsule.dependencies) && facts.contentEquals(capsule.facts)) }
         finally { dependencies.fill(0); facts.fill(0) }
     }
-    private fun requireMutation(row: RuntimeHistoryRowVersionRowV2, image: LocalDeviceAdmissionProtectedImage, ordinal: Int) {
+    private fun requireMutation(row: RuntimeHistoryRowVersionRowV2, image: NativeDeviceAdmissionEffectImage, ordinal: Int,
+        predecessor: RuntimeHistoryRowVersionRowV2? = null) {
         val table = RuntimeHistoryTableV2.entries.single { it.protectedTable == image.table }
         val key = image.runtimeDeviceAdmissionKey(scope)
-        try { historyShapeV2(row.ordinal == ordinal && row.tableTag == table.tag && row.key.contentEquals(key) && row.version == 1L &&
-            row.previousSequence == null && row.previousOrdinal == null && row.previousVersion == null &&
-            row.beforeRowId == null && row.beforeDigest == null && row.afterRowId != null && row.afterDigest != null &&
-            row.mutationKind == RuntimeHistoryMutationKindV2.INSERT.tag &&
-            row.afterKind == (if (table.immutable) RuntimeHistoryAfterKindV2.RETAINED_IMMUTABLE.tag else RuntimeHistoryAfterKindV2.IMAGE.tag) &&
-            (if (table.immutable) row.imageOffset == null && row.imageBytes == null else row.imageOffset != null && row.imageBytes != null)) }
+        try {
+            historyShapeV2(row.ordinal == ordinal && row.tableTag == table.tag && row.key.contentEquals(key) &&
+                image.revision.value < Long.MAX_VALUE && row.version == image.revision.value + 1L &&
+                row.afterRowId != null && row.afterDigest != null &&
+                row.afterKind == (if (table.immutable) RuntimeHistoryAfterKindV2.RETAINED_IMMUTABLE.tag else RuntimeHistoryAfterKindV2.IMAGE.tag) &&
+                (if (table.immutable) row.imageOffset == null && row.imageBytes == null else row.imageOffset != null && row.imageBytes != null))
+            if (image.mutation == LocalDeviceReadmissionMutationV1.INSERT) historyShapeV2(predecessor == null &&
+                row.version == 1L && row.mutationKind == RuntimeHistoryMutationKindV2.INSERT.tag &&
+                row.previousSequence == null && row.previousOrdinal == null && row.previousVersion == null &&
+                row.beforeRowId == null && row.beforeDigest == null)
+            else {
+                val before = predecessor ?: malformed()
+                historyShapeV2(ordinal == 0 && table == RuntimeHistoryTableV2.ADMISSION &&
+                    row.mutationKind == RuntimeHistoryMutationKindV2.UPDATE.tag && row.previousSequence == before.sequence &&
+                    row.previousOrdinal == before.ordinal && row.previousVersion == before.version &&
+                    row.version == before.version + 1L && row.beforeRowId == before.afterRowId && row.beforeDigest == before.afterDigest &&
+                    row.afterRowId == row.beforeRowId)
+            }
+        }
         finally { key.fill(0) }
     }
-    private fun LocalDeviceAdmissionProtectedImage.matches(binding: ProtectedLocalBinding): Boolean =
-        binding.key.scope == scope && binding.key.table == table && binding.key.recordId == recordId && binding.revision == Revision(0) &&
+    private fun NativeDeviceAdmissionEffectImage.matches(binding: ProtectedLocalBinding): Boolean =
+        binding.key.scope == scope && binding.key.table == table && binding.key.recordId == recordId && binding.revision == revision &&
             ((binding.key as? ProtectedLocalRecordKey.Throttle)?.dimensionKey ?: "") == dimension
+    private fun entryBefore(device: DomainId, sequence: Long): Entry? =
+        perDevice[device]?.lastOrNull { it.source.child.historySequence < sequence }
     private fun requireSameVersion(left: RuntimeHistoryRowVersionRowV2, right: RuntimeHistoryRowVersionRowV2) {
         val a = RuntimeHistoryCodecV2.encodeMutation(left); val b = RuntimeHistoryCodecV2.encodeMutation(right)
         try { historyShapeV2(a.contentEquals(b)) } finally { a.fill(0); b.fill(0) }

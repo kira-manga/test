@@ -1,0 +1,121 @@
+{
+  "excludes_self_only": true,
+  "files": [
+    {
+      "bytes": 793,
+      "path": "BASELINE.json",
+      "sha256": "a9e94934061a56e2b7e1b5dc75238e77990c15bdb5d0df974b958ab212d0f740"
+    },
+    {
+      "bytes": 817,
+      "path": "BUILD-NOT-TEST-EVIDENCE.json",
+      "sha256": "ac1ea19768c5dfba51bb0ca5ae382f99d54ff862e1e26a73928de06ad6dfb5ad"
+    },
+    {
+      "bytes": 3662,
+      "path": "CSV-REGISTRY.json",
+      "sha256": "e4867b5bb7329633321e3c07fd74550fc27c3113af973afb3e6cb6590bc64e03"
+    },
+    {
+      "bytes": 8363,
+      "path": "INPUT-PINS.json",
+      "sha256": "290c4064d5bc5f871cd6225f47330632d8a8a16d1eca20cc02cbecc3ff5aa020"
+    },
+    {
+      "bytes": 2109,
+      "path": "KNOWN-COMPONENT-OWNERSHIP.json",
+      "sha256": "ceb29ca20849f08f995d5410b5ea724859dc5dd8fc446ec584dcbf3128c6eee3"
+    },
+    {
+      "bytes": 959,
+      "path": "QUERY-CONTRACT.json",
+      "sha256": "1a3160a12fc64f16da56135b216a1b1842054a11c437aac09e2ab64411c58251"
+    },
+    {
+      "bytes": 134567,
+      "path": "SOURCE.json",
+      "sha256": "5f862541ad08e020133d3764b3f148be589b92837fc9c9c501f9366b4c2cecae"
+    },
+    {
+      "bytes": 7921,
+      "path": "SUITE-REGISTRY.json",
+      "sha256": "ea6f7be8841b0038c07fd2c2c24fd9e409fda925b6d7556feba985669835029a"
+    },
+    {
+      "bytes": 688,
+      "path": "VALIDATION.json",
+      "sha256": "79c45c1e0250e4dc6261e719e150eaab26d663220a93697bfce738b4ca85aaf2"
+    },
+    {
+      "bytes": 15339,
+      "path": "generator.py",
+      "sha256": "28d3290cac99bcd827264ced3523feabd0b66dabf48d4a76d277be71a3db1598"
+    },
+    {
+      "bytes": 1618307,
+      "path": "joins/CASE-ASSERTION.csv",
+      "sha256": "b746d0a9d495af16338971cd7db0040af9b870d07a74ff1329445ff97b72520e"
+    },
+    {
+      "bytes": 171695,
+      "path": "joins/CASE-OWNERSHIP.csv",
+      "sha256": "e6fdb24721f16d9e8d4e94245e85fa2f147cb6ac73e5f046a1924b9b61b43be8"
+    },
+    {
+      "bytes": 391000,
+      "path": "joins/PHYSICAL-REQUIREMENT-CASE.csv",
+      "sha256": "1db5f5b9cd43f270c029f9b843d3f1d65fc2baaf9ca56d513f0e43b1026f85fc"
+    },
+    {
+      "bytes": 232289,
+      "path": "joins/REQUIREMENTS.csv",
+      "sha256": "a5148ec2994f1e3f6255826b84d37b2904d16f1377580d16c3b38f144c4badfc"
+    },
+    {
+      "bytes": 367890,
+      "path": "joins/SOURCE-ASSERTION.csv",
+      "sha256": "70ab61bdf60e3ed327dfc4214042b507beb82fb610394b5e52d706ebe95649fa"
+    },
+    {
+      "bytes": 177484,
+      "path": "joins/SOURCE-CASE.csv",
+      "sha256": "5f8297d5571f5d3846ddf64c1ce7080486d8bdb74f0dde738b903f177567cbe8"
+    },
+    {
+      "bytes": 10922,
+      "path": "joins/SOURCE-PLATFORM.csv",
+      "sha256": "b17417ccb27a8a7526573b3e64688019ba93600d706787b918a278046840cdc5"
+    },
+    {
+      "bytes": 681150,
+      "path": "joins/SOURCE-REQUIREMENT.csv",
+      "sha256": "c591e129d49a11a206f038634aa564bc5d13f068d90a13ad9e864e8b0abcb08c"
+    },
+    {
+      "bytes": 4373,
+      "path": "physical-originals/CLARIFICATIONS.md",
+      "sha256": "0753484938de68018d7ef19501f3159651617d5940d25c8be5e99ed814568463"
+    },
+    {
+      "bytes": 1395,
+      "path": "physical-originals/COMPONENT-OWNERSHIP.json",
+      "sha256": "84283fb706033732e73a1ef0c3ed7eb3591fd7169469f300ff58f32bd86f579d"
+    },
+    {
+      "bytes": 6796,
+      "path": "physical-originals/GATES-AND-DEFERRALS.md",
+      "sha256": "43bf0acc4aabf7a54f5bdfda3864bf04f8d0f3af7cab7e259a847dc3db32ec3c"
+    },
+    {
+      "bytes": 66172,
+      "path": "physical-originals/gate-coverage.json",
+      "sha256": "438ddbc7ec7a741d83d51092f681644b02e645acc1b2e8faa5ec83763347d9e3"
+    },
+    {
+      "bytes": 168965,
+      "path": "physical-originals/scenario-coverage.json",
+      "sha256": "73cf3e4e0d8d5e7246e405ec7bf97efa12157e15d7328f0fe9a0a9888d2beb8c"
+    }
+  ],
+  "schema": "additive-traceability-packet/v1"
+}

@@ -1,0 +1,3018 @@
+{
+  "design_id": "foundation-installed-application-identity-compatibility-errata-v2",
+  "version": 2,
+  "status": "FROZEN_ERRATUM_DESIGN_NOT_RUN",
+  "runtime_status": "NOT_RUN",
+  "policy_status": "P1_PENDING",
+  "schema_version": 2,
+  "profile_ids": {
+    "v1": "ukkera.installation/self-owned-local-p256/v1",
+    "v2": "ukkera.installation/self-owned-local-p256/v2"
+  },
+  "domains": {
+    "v1": {
+      "preparation": "native-preparation/v1",
+      "signing_body": "signed-body/v1",
+      "signed_document": "signed-document/v1"
+    },
+    "v2": {
+      "target": "native-target/v2",
+      "preparation": "native-preparation/v2",
+      "signing_body": "signed-body/v2",
+      "signed_document": "signed-document/v2"
+    }
+  },
+  "role": {
+    "v1": 3,
+    "v2": "INSTALLED_NATIVE_IDENTITY_PREPARATION_V2"
+  },
+  "trim_whitespace_set_codepoints": [
+    9,
+    10,
+    11,
+    12,
+    13,
+    28,
+    29,
+    30,
+    31,
+    32,
+    160,
+    5760,
+    8192,
+    8193,
+    8194,
+    8195,
+    8196,
+    8197,
+    8198,
+    8199,
+    8200,
+    8201,
+    8202,
+    8232,
+    8233,
+    8239,
+    8287,
+    12288
+  ],
+  "legacy_label_contract": {
+    "profile": "ukkera.installation/self-owned-local-p256/v1",
+    "domain": "native-preparation/v1",
+    "field": "branchName",
+    "wire_type": "string",
+    "byte_cap": 640,
+    "utf16_unit_min": 1,
+    "utf16_unit_max": 160,
+    "forbidden": [
+      "U+0000..U+001F",
+      "U+007F"
+    ],
+    "trim_set_codepoints": [
+      9,
+      10,
+      11,
+      12,
+      13,
+      28,
+      29,
+      30,
+      31,
+      32,
+      160,
+      5760,
+      8192,
+      8193,
+      8194,
+      8195,
+      8196,
+      8197,
+      8198,
+      8199,
+      8200,
+      8201,
+      8202,
+      8232,
+      8233,
+      8239,
+      8287,
+      12288
+    ],
+    "precedence": [
+      "BYTE_CAP>REFUSE_OVERSIZE",
+      "EMPTY>REFUSE_ENCODING",
+      "INVALID_UTF8>REFUSE_ENCODING",
+      "UTF16_UNITS>REFUSE_OVERSIZE",
+      "FORBIDDEN_C0_DEL>REFUSE_ENCODING",
+      "TRIM_CHANGED_OR_EMPTY>REFUSE_GRAMMAR",
+      "ACCEPT"
+    ],
+    "retained": "exact_utf8_bytes"
+  },
+  "v2_label_contract": {
+    "profile": "ukkera.installation/self-owned-local-p256/v2",
+    "domain": "native-preparation/v2",
+    "field": "branchName",
+    "wire_type": "string",
+    "byte_min": 1,
+    "byte_max": 640,
+    "forbidden_categories": [
+      "Cc",
+      "Cf"
+    ],
+    "trim_rule": "NONE",
+    "precedence": [
+      "BYTE_CAP>REFUSE_OVERSIZE",
+      "EMPTY>REFUSE_ENCODING",
+      "INVALID_UTF8>REFUSE_ENCODING",
+      "CC_CF>REFUSE_ENCODING",
+      "ACCEPT"
+    ],
+    "retained": "exact_utf8_bytes"
+  },
+  "macos_signing_identifier_contract": {
+    "profile": "ukkera.installation/self-owned-local-p256/v2",
+    "domain": "native-target/v2",
+    "field": "signingIdentifier",
+    "wire_type": "string",
+    "byte_min": 1,
+    "byte_max": 255,
+    "forbidden_categories": [
+      "Cc",
+      "Cf"
+    ],
+    "forbidden_literals": [
+      "\"",
+      "\\"
+    ],
+    "precedence": [
+      "INVALID_UTF8>REFUSE_ENCODING",
+      "EMPTY_OR_OVER_255>REFUSE_GRAMMAR",
+      "CC_CF>REFUSE_GRAMMAR",
+      "QUOTE_OR_BACKSLASH>REFUSE_GRAMMAR",
+      "ACCEPT"
+    ],
+    "retained": "exact_utf8_bytes"
+  },
+  "role_tag_contract": {
+    "profile": "ukkera.installation/self-owned-local-p256/v2",
+    "domains": [
+      "signed-body/v2",
+      "signed-document/v2"
+    ],
+    "field": "roleTag",
+    "wire_type": "string",
+    "exact": "INSTALLED_NATIVE_IDENTITY_PREPARATION_V2",
+    "byte_min": 1,
+    "byte_max": 64,
+    "alphabet": "A-Z0-9_",
+    "precedence": [
+      "INVALID_UTF8>REFUSE_ENCODING",
+      "NOT_EXACT_TAG>REFUSE_ROLE",
+      "ACCEPT"
+    ]
+  },
+  "ios_order": [
+    "ACTIVE_FULL_APP_CONTEXT",
+    "BUNDLE_OBSERVATION",
+    "BUNDLE_CASE_INSENSITIVE_COMPARE",
+    "EXPLICIT_GROUP_MARKER_READ",
+    "SEPARATE_KEY_PROOF",
+    "P1_POLICY_GATE"
+  ],
+  "profiles": {
+    "legacy": {
+      "profile_id": "ukkera.installation/self-owned-local-p256/v1",
+      "domains": {
+        "preparation": "native-preparation/v1",
+        "signing_body": "signed-body/v1",
+        "signed_document": "signed-document/v1"
+      },
+      "role_id": 3,
+      "syntheticSignatureHex": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+      "target": {
+        "applicationId": "com.ukkera.pos.synthetic",
+        "applicationUid": 10123,
+        "apkSignerSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "androidIdCommitment": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+      },
+      "common": {
+        "authority": {
+          "rootId": "d0000000-0000-4000-8000-000000000001",
+          "rootDocumentDigest": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "issuerId": "e0000000-0000-4000-8000-000000000001",
+          "delegationDigest": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+          "installerId": "f0000000-0000-4000-8000-000000000001",
+          "nonceHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+        },
+        "coordinates": {
+          "allocationId": "40000000-0000-4000-8000-000000000001",
+          "organizationId": "10000000-0000-4000-8000-000000000001",
+          "companyId": "20000000-0000-4000-8000-000000000001",
+          "branchId": "30000000-0000-4000-8000-000000000001",
+          "installationId": "50000000-0000-4000-8000-000000000001",
+          "assignmentId": "60000000-0000-4000-8000-000000000001",
+          "deviceId": "70000000-0000-4000-8000-000000000001",
+          "storageInstanceId": "80000000-0000-4000-8000-000000000001",
+          "storageKeyId": "90000000-0000-4000-8000-000000000001",
+          "pepperKeyId": "a0000000-0000-4000-8000-000000000001",
+          "targetSigningKeyId": "b0000000-0000-4000-8000-000000000001",
+          "firstActorId": "c0000000-0000-4000-8000-000000000001"
+        },
+        "installerRevision": 7,
+        "delegationRevision": 3,
+        "serial": 42,
+        "branchName": "Synthetic Branch",
+        "protection": 0,
+        "preparationPurpose": "PREPARE_ORIGINAL_NATIVE_KEYS_ONLY_NO_ROOM_AUTHORITY"
+      }
+    },
+    "v2": {
+      "profile_id": "ukkera.installation/self-owned-local-p256/v2",
+      "domains": {
+        "target": "native-target/v2",
+        "preparation": "native-preparation/v2",
+        "signing_body": "signed-body/v2",
+        "signed_document": "signed-document/v2"
+      },
+      "role_tag": "INSTALLED_NATIVE_IDENTITY_PREPARATION_V2",
+      "syntheticSignatureHex": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+      "common": {
+        "authority": {
+          "rootId": "d0000000-0000-4000-8000-000000000001",
+          "rootDocumentDigest": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "issuerId": "e0000000-0000-4000-8000-000000000001",
+          "delegationDigest": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+          "installerId": "f0000000-0000-4000-8000-000000000001",
+          "nonceHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+        },
+        "coordinates": {
+          "allocationId": "40000000-0000-4000-8000-000000000001",
+          "organizationId": "10000000-0000-4000-8000-000000000001",
+          "companyId": "20000000-0000-4000-8000-000000000001",
+          "branchId": "30000000-0000-4000-8000-000000000001",
+          "installationId": "50000000-0000-4000-8000-000000000001",
+          "assignmentId": "60000000-0000-4000-8000-000000000001",
+          "deviceId": "70000000-0000-4000-8000-000000000001",
+          "storageInstanceId": "80000000-0000-4000-8000-000000000001",
+          "storageKeyId": "90000000-0000-4000-8000-000000000001",
+          "pepperKeyId": "a0000000-0000-4000-8000-000000000001",
+          "targetSigningKeyId": "b0000000-0000-4000-8000-000000000001",
+          "firstActorId": "c0000000-0000-4000-8000-000000000001"
+        },
+        "installerRevision": 8,
+        "delegationRevision": 4,
+        "serial": 43,
+        "branchName": "Synthetic Branch",
+        "preparationPurpose": "BIND_INSTALLED_NATIVE_IDENTITY_ONLY_NO_KEY_OR_ROOM_AUTHORITY"
+      }
+    }
+  },
+  "canonical_by_kind": {
+    "WINDOWS_PACKAGED_APP_V1": {
+      "role": "WINDOWS_UI_CLIENT",
+      "packageFamilyName": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe",
+      "applicationUserModelId": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe!App"
+    },
+    "WINDOWS_SERVICE_V1": {
+      "role": "WINDOWS_MASTER_SERVICE",
+      "serviceSid": "S-1-5-80-1234567890-2345678901-3456789012-1567890123-2678901234",
+      "serviceAccountSid": "S-1-5-18"
+    },
+    "WINDOWS_PACKAGED_SERVICE_V1": {
+      "role": "WINDOWS_MASTER_SERVICE",
+      "packageFamilyName": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe",
+      "applicationUserModelId": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe!Service",
+      "serviceSid": "S-1-5-80-1234567890-2345678901-3456789012-1567890123-2678901234",
+      "serviceAccountSid": "S-1-5-18"
+    },
+    "MACOS_SERVICE_V1": {
+      "role": "MACOS_MASTER_SERVICE",
+      "signingIdentifier": "com.ukkera.pos.synthetic.service",
+      "teamIdentifier": "A1B2C3D4E5",
+      "designatedRequirementSha256": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5"
+    },
+    "MACOS_UI_V1": {
+      "role": "MACOS_UI_CLIENT",
+      "signingIdentifier": "com.ukkera.pos.synthetic",
+      "teamIdentifier": "A1B2C3D4E5",
+      "designatedRequirementSha256": "a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7"
+    },
+    "IOS_ACTIVE_APP_V1": {
+      "role": "IOS_ACTIVE_APP_MASTER_OR_CLIENT",
+      "bundleIdentifier": "com.ukkera.pos.synthetic.ios",
+      "appIdGroup": "Z9Y8X7W6V5.com.ukkera.pos.synthetic.ios"
+    }
+  },
+  "canonical42": [
+    {
+      "id": "LEGACY-TARGET",
+      "builder": "legacy_target",
+      "length": 168,
+      "sha256": "9006cfba4a0087ee21354ac34513eec0e350aec10dcc945819ba7d16c3d78e39"
+    },
+    {
+      "id": "LEGACY-BODY",
+      "builder": "legacy_body",
+      "length": 1043,
+      "sha256": "3c13fe30402701a2db6482c98f0aec17ab58c499cbb3e618229658c1b6366c36"
+    },
+    {
+      "id": "LEGACY-RECORD",
+      "builder": "legacy_record",
+      "length": 1116,
+      "sha256": "e97af57210dcddf2b39603e9e102d810746c018934cfa5aabd8a00b8df5b2286"
+    },
+    {
+      "id": "LEGACY-SIGN",
+      "builder": "legacy_signing",
+      "length": 1190,
+      "sha256": "59575f29c572e87fbf6a9d3d3b5d75c0611aaca41607fbb206ef73f1d9c8c85e"
+    },
+    {
+      "id": "LEGACY-ENV",
+      "builder": "legacy_envelope",
+      "length": 1262,
+      "sha256": "dcf2a737454e51999cd11f9c4df86fe0be2f4f13b0925236eb30b0baf7493ca1"
+    },
+    {
+      "id": "V2-TARGET-WIN-APP",
+      "builder": "v2_target",
+      "kind": "WINDOWS_PACKAGED_APP_V1",
+      "identity": {
+        "role": "WINDOWS_UI_CLIENT",
+        "packageFamilyName": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe",
+        "applicationUserModelId": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe!App"
+      },
+      "length": 179,
+      "sha256": "ec79ff080f4ef02c9edb78c41cfac30b90dcce9076c20d3226af5f093163e644"
+    },
+    {
+      "id": "V2-TARGET-WIN-SVC",
+      "builder": "v2_target",
+      "kind": "WINDOWS_SERVICE_V1",
+      "identity": {
+        "role": "WINDOWS_MASTER_SERVICE",
+        "serviceSid": "S-1-5-80-1234567890-2345678901-3456789012-1567890123-2678901234",
+        "serviceAccountSid": "S-1-5-18"
+      },
+      "length": 173,
+      "sha256": "93d5c2a27ea900f58fcd30007f52ac9bddc42cfc9ac05929a35bd5de077a7c1c"
+    },
+    {
+      "id": "V2-TARGET-WIN-PKG-SVC",
+      "builder": "v2_target",
+      "kind": "WINDOWS_PACKAGED_SERVICE_V1",
+      "identity": {
+        "role": "WINDOWS_MASTER_SERVICE",
+        "packageFamilyName": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe",
+        "applicationUserModelId": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe!Service",
+        "serviceSid": "S-1-5-80-1234567890-2345678901-3456789012-1567890123-2678901234",
+        "serviceAccountSid": "S-1-5-18"
+      },
+      "length": 266,
+      "sha256": "b8bbbd53b80f823e5a7dd101d34dc1abbaeb06f79e2b5ceb693ae69fcaaf29c3"
+    },
+    {
+      "id": "V2-TARGET-MAC-SVC",
+      "builder": "v2_target",
+      "kind": "MACOS_SERVICE_V1",
+      "identity": {
+        "role": "MACOS_MASTER_SERVICE",
+        "signingIdentifier": "com.ukkera.pos.synthetic.service",
+        "teamIdentifier": "A1B2C3D4E5",
+        "designatedRequirementSha256": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5"
+      },
+      "length": 210,
+      "sha256": "c9a502f68f43a90ea8367499597877f89220969e29f0f7d004f3c82b802d9073"
+    },
+    {
+      "id": "V2-TARGET-MAC-UI",
+      "builder": "v2_target",
+      "kind": "MACOS_UI_V1",
+      "identity": {
+        "role": "MACOS_UI_CLIENT",
+        "signingIdentifier": "com.ukkera.pos.synthetic",
+        "teamIdentifier": "A1B2C3D4E5",
+        "designatedRequirementSha256": "a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7"
+      },
+      "length": 197,
+      "sha256": "4f3fd47b1b6bd6f0018b44d73a20ea8f670e4cfbfd79de785f01a493ba770cce"
+    },
+    {
+      "id": "V2-TARGET-IOS",
+      "builder": "v2_target",
+      "kind": "IOS_ACTIVE_APP_V1",
+      "identity": {
+        "role": "IOS_ACTIVE_APP_MASTER_OR_CLIENT",
+        "bundleIdentifier": "com.ukkera.pos.synthetic.ios",
+        "appIdGroup": "Z9Y8X7W6V5.com.ukkera.pos.synthetic.ios"
+      },
+      "length": 168,
+      "sha256": "cdf889c7ff5d98df75b5637c6f90e4ac6a315c99864c9dd77c00132ba239a61d"
+    },
+    {
+      "id": "V2-TARGET-WIN-APP-MIN",
+      "builder": "v2_target",
+      "kind": "WINDOWS_PACKAGED_APP_V1",
+      "identity": {
+        "role": "WINDOWS_UI_CLIENT",
+        "packageFamilyName": "Aaa_aaaaaaaaaaaaa",
+        "applicationUserModelId": "Aaa_aaaaaaaaaaaaa!Ab"
+      },
+      "length": 144,
+      "sha256": "d253e99b557177fafbb33ae9dc2b554d877915a8c889701654589704794b9345"
+    },
+    {
+      "id": "V2-TARGET-WIN-APP-MAX",
+      "builder": "v2_target",
+      "kind": "WINDOWS_PACKAGED_APP_V1",
+      "identity": {
+        "role": "WINDOWS_UI_CLIENT",
+        "packageFamilyName": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA_aaaaaaaaaaaaa",
+        "applicationUserModelId": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA_aaaaaaaaaaaaa!BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      },
+      "length": 300,
+      "sha256": "34c8a0908514db189ab11e066ce0ea3854de0cbff07762dfda252eee5df9e668"
+    },
+    {
+      "id": "V2-TARGET-WIN-SVC-MIN",
+      "builder": "v2_target",
+      "kind": "WINDOWS_SERVICE_V1",
+      "identity": {
+        "role": "WINDOWS_MASTER_SERVICE",
+        "serviceSid": "S-1-5-80-0-0-0-0-0",
+        "serviceAccountSid": "S-1-0-0"
+      },
+      "length": 127,
+      "sha256": "aec06f8f16723953bbedd9223999450d556fb49ffe6c56de372c7b8b07b122f1"
+    },
+    {
+      "id": "V2-TARGET-WIN-SVC-MAX",
+      "builder": "v2_target",
+      "kind": "WINDOWS_SERVICE_V1",
+      "identity": {
+        "role": "WINDOWS_MASTER_SERVICE",
+        "serviceSid": "S-1-5-80-4294967295-4294967295-4294967295-4294967295-4294967295",
+        "serviceAccountSid": "S-1-281474976710655-4294967295-4294967295-4294967295-4294967295-4294967295-4294967295-4294967295-4294967295-4294967295-4294967295-4294967295-4294967295-4294967295-4294967295-4294967295"
+      },
+      "length": 349,
+      "sha256": "508b17581adaf03fda2a62b7a49fbd07786342e2dec816efe57b02097372aea9"
+    },
+    {
+      "id": "V2-TARGET-WIN-PKG-SVC-MIN",
+      "builder": "v2_target",
+      "kind": "WINDOWS_PACKAGED_SERVICE_V1",
+      "identity": {
+        "role": "WINDOWS_MASTER_SERVICE",
+        "packageFamilyName": "Aaa_aaaaaaaaaaaaa",
+        "applicationUserModelId": "Aaa_aaaaaaaaaaaaa!Ab",
+        "serviceSid": "S-1-5-80-0-0-0-0-0",
+        "serviceAccountSid": "S-1-0-0"
+      },
+      "length": 181,
+      "sha256": "4f5883646117e87c701472d01815d7cd94e789e74b6874101d1d397d0288d997"
+    },
+    {
+      "id": "V2-TARGET-WIN-PKG-SVC-MAX",
+      "builder": "v2_target",
+      "kind": "WINDOWS_PACKAGED_SERVICE_V1",
+      "identity": {
+        "role": "WINDOWS_MASTER_SERVICE",
+        "packageFamilyName": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA_aaaaaaaaaaaaa",
+        "applicationUserModelId": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA_aaaaaaaaaaaaa!BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+        "serviceSid": "S-1-5-80-4294967295-4294967295-4294967295-4294967295-4294967295",
+        "serviceAccountSid": "S-1-281474976710655-4294967295-4294967295-4294967295-4294967295-4294967295-4294967295-4294967295-4294967295-4294967295-4294967295-4294967295-4294967295-4294967295-4294967295-4294967295"
+      },
+      "length": 559,
+      "sha256": "6f215341d45068c1584f9396e2cb81a28cdb662ccafe20c523a5b5449f39aa46"
+    },
+    {
+      "id": "V2-TARGET-MAC-SVC-MIN",
+      "builder": "v2_target",
+      "kind": "MACOS_SERVICE_V1",
+      "identity": {
+        "role": "MACOS_MASTER_SERVICE",
+        "signingIdentifier": "A",
+        "teamIdentifier": "AAAAAAAAAA",
+        "designatedRequirementSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "length": 179,
+      "sha256": "701a85243a393360f9889e436526d9e6fbf63a9c88b8a49a7b900b258e86ce35"
+    },
+    {
+      "id": "V2-TARGET-MAC-SVC-MAX",
+      "builder": "v2_target",
+      "kind": "MACOS_SERVICE_V1",
+      "identity": {
+        "role": "MACOS_MASTER_SERVICE",
+        "signingIdentifier": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "teamIdentifier": "ZZZZZZZZZZ",
+        "designatedRequirementSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "length": 433,
+      "sha256": "6247beb35ae66beeb0a0133f94491542b09f2b6c0a19b2ae9ac1c91d5afe88d9"
+    },
+    {
+      "id": "V2-TARGET-MAC-UI-MIN",
+      "builder": "v2_target",
+      "kind": "MACOS_UI_V1",
+      "identity": {
+        "role": "MACOS_UI_CLIENT",
+        "signingIdentifier": "A",
+        "teamIdentifier": "AAAAAAAAAA",
+        "designatedRequirementSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "length": 174,
+      "sha256": "4c7af0bb7f894d2277b99fde1fb403a3ff7a7ef15b2b283659ff3266f3dd3199"
+    },
+    {
+      "id": "V2-TARGET-MAC-UI-MAX",
+      "builder": "v2_target",
+      "kind": "MACOS_UI_V1",
+      "identity": {
+        "role": "MACOS_UI_CLIENT",
+        "signingIdentifier": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "teamIdentifier": "ZZZZZZZZZZ",
+        "designatedRequirementSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "length": 428,
+      "sha256": "77b2c340a66f1f47b15947e0712b1183b1a88656d26d3905f60f2c5d893d6870"
+    },
+    {
+      "id": "V2-TARGET-IOS-MIN",
+      "builder": "v2_target",
+      "kind": "IOS_ACTIVE_APP_V1",
+      "identity": {
+        "role": "IOS_ACTIVE_APP_MASTER_OR_CLIENT",
+        "bundleIdentifier": "a",
+        "appIdGroup": "AAAAAAAAAA.a"
+      },
+      "length": 114,
+      "sha256": "e60597ecccea855224aa0fabb2d6e257a30fc1760f6848373bde8a7c2f7fcf4a"
+    },
+    {
+      "id": "V2-TARGET-IOS-MAX",
+      "builder": "v2_target",
+      "kind": "IOS_ACTIVE_APP_V1",
+      "identity": {
+        "role": "IOS_ACTIVE_APP_MASTER_OR_CLIENT",
+        "bundleIdentifier": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "appIdGroup": "AAAAAAAAAA.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "length": 622,
+      "sha256": "8b9c7cdac555ea08c0a193b2a7edfd95ab2be961b0877076612d7c3ddc2fcfdb"
+    },
+    {
+      "id": "V2-TARGET-WIN-APP-REL-MIN",
+      "builder": "v2_target",
+      "kind": "WINDOWS_PACKAGED_APP_V1",
+      "identity": {
+        "role": "WINDOWS_UI_CLIENT",
+        "packageFamilyName": "Aaaa_aaaaaaaaaaaaa",
+        "applicationUserModelId": "Aaaa_aaaaaaaaaaaaa!B"
+      },
+      "length": 145,
+      "sha256": "08e38cf5f80988228188e5f63676c0d84b3ca592c7eba0820666fd84e2a85c6d"
+    },
+    {
+      "id": "V2-PREP-WIN-APP",
+      "builder": "v2_prep",
+      "kind": "WINDOWS_PACKAGED_APP_V1",
+      "identity": {
+        "role": "WINDOWS_UI_CLIENT",
+        "packageFamilyName": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe",
+        "applicationUserModelId": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe!App"
+      },
+      "length": 1140,
+      "sha256": "09c38fe77f42757b7180477e296d768d10a80b1f369c24ee31a8c1e9efe9f8bc"
+    },
+    {
+      "id": "V2-PREP-WIN-SVC",
+      "builder": "v2_prep",
+      "kind": "WINDOWS_SERVICE_V1",
+      "identity": {
+        "role": "WINDOWS_MASTER_SERVICE",
+        "serviceSid": "S-1-5-80-1234567890-2345678901-3456789012-1567890123-2678901234",
+        "serviceAccountSid": "S-1-5-18"
+      },
+      "length": 1134,
+      "sha256": "28ac8b2a300a709974834dd7d23b0f8d89916582d3b57fb8fbcf24d2cba19c6b"
+    },
+    {
+      "id": "V2-PREP-WIN-PKG-SVC",
+      "builder": "v2_prep",
+      "kind": "WINDOWS_PACKAGED_SERVICE_V1",
+      "identity": {
+        "role": "WINDOWS_MASTER_SERVICE",
+        "packageFamilyName": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe",
+        "applicationUserModelId": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe!Service",
+        "serviceSid": "S-1-5-80-1234567890-2345678901-3456789012-1567890123-2678901234",
+        "serviceAccountSid": "S-1-5-18"
+      },
+      "length": 1227,
+      "sha256": "b362f1f2d173fc0a88f9473003a96c92b34858acc95f3a33198e373e7532482c"
+    },
+    {
+      "id": "V2-PREP-MAC-SVC",
+      "builder": "v2_prep",
+      "kind": "MACOS_SERVICE_V1",
+      "identity": {
+        "role": "MACOS_MASTER_SERVICE",
+        "signingIdentifier": "com.ukkera.pos.synthetic.service",
+        "teamIdentifier": "A1B2C3D4E5",
+        "designatedRequirementSha256": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5"
+      },
+      "length": 1171,
+      "sha256": "826b1e5c73ca7ad80cf974613652df55e88938b4efef9dc016182b7f0b9a50c5"
+    },
+    {
+      "id": "V2-PREP-MAC-UI",
+      "builder": "v2_prep",
+      "kind": "MACOS_UI_V1",
+      "identity": {
+        "role": "MACOS_UI_CLIENT",
+        "signingIdentifier": "com.ukkera.pos.synthetic",
+        "teamIdentifier": "A1B2C3D4E5",
+        "designatedRequirementSha256": "a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7"
+      },
+      "length": 1158,
+      "sha256": "9469f55a37e6a3efb5c453be6eb048dfb0059bbc0f8f9706cea064456bcc5cf7"
+    },
+    {
+      "id": "V2-PREP-IOS",
+      "builder": "v2_prep",
+      "kind": "IOS_ACTIVE_APP_V1",
+      "identity": {
+        "role": "IOS_ACTIVE_APP_MASTER_OR_CLIENT",
+        "bundleIdentifier": "com.ukkera.pos.synthetic.ios",
+        "appIdGroup": "Z9Y8X7W6V5.com.ukkera.pos.synthetic.ios"
+      },
+      "length": 1129,
+      "sha256": "5afb63ab811cfdfdccae18d2c9119d561bd12cad731112af440dfb1ef3f56069"
+    },
+    {
+      "id": "V2-BODY-WIN-APP",
+      "builder": "v2_signed_body",
+      "kind": "WINDOWS_PACKAGED_APP_V1",
+      "identity": {
+        "role": "WINDOWS_UI_CLIENT",
+        "packageFamilyName": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe",
+        "applicationUserModelId": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe!App"
+      },
+      "length": 1254,
+      "sha256": "ae814bfaf05cf09c9a5c35ef1cd2074913df3037af12309be65f84e61d7ccf98"
+    },
+    {
+      "id": "V2-ENV-WIN-APP",
+      "builder": "v2_signed_envelope",
+      "kind": "WINDOWS_PACKAGED_APP_V1",
+      "identity": {
+        "role": "WINDOWS_UI_CLIENT",
+        "packageFamilyName": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe",
+        "applicationUserModelId": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe!App"
+      },
+      "length": 1326,
+      "sha256": "05312d554ccfec84e2088e4fe2f2161cc68f273bba5aaece9a531b4092316917"
+    },
+    {
+      "id": "V2-BODY-WIN-SVC",
+      "builder": "v2_signed_body",
+      "kind": "WINDOWS_SERVICE_V1",
+      "identity": {
+        "role": "WINDOWS_MASTER_SERVICE",
+        "serviceSid": "S-1-5-80-1234567890-2345678901-3456789012-1567890123-2678901234",
+        "serviceAccountSid": "S-1-5-18"
+      },
+      "length": 1248,
+      "sha256": "5e9dc8194d46ace4816d4640939649cf56c8a7a11324b4b4261880410b5a3212"
+    },
+    {
+      "id": "V2-ENV-WIN-SVC",
+      "builder": "v2_signed_envelope",
+      "kind": "WINDOWS_SERVICE_V1",
+      "identity": {
+        "role": "WINDOWS_MASTER_SERVICE",
+        "serviceSid": "S-1-5-80-1234567890-2345678901-3456789012-1567890123-2678901234",
+        "serviceAccountSid": "S-1-5-18"
+      },
+      "length": 1320,
+      "sha256": "355297473fd8576eaa166ca6fef5e386f8b0f62ec80d00d452b4702cd6fe611c"
+    },
+    {
+      "id": "V2-BODY-WIN-PKG-SVC",
+      "builder": "v2_signed_body",
+      "kind": "WINDOWS_PACKAGED_SERVICE_V1",
+      "identity": {
+        "role": "WINDOWS_MASTER_SERVICE",
+        "packageFamilyName": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe",
+        "applicationUserModelId": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe!Service",
+        "serviceSid": "S-1-5-80-1234567890-2345678901-3456789012-1567890123-2678901234",
+        "serviceAccountSid": "S-1-5-18"
+      },
+      "length": 1341,
+      "sha256": "99e9782e19c63230ed15e7d466acdd16ba1558f648d9aeade8045869780fc1bb"
+    },
+    {
+      "id": "V2-ENV-WIN-PKG-SVC",
+      "builder": "v2_signed_envelope",
+      "kind": "WINDOWS_PACKAGED_SERVICE_V1",
+      "identity": {
+        "role": "WINDOWS_MASTER_SERVICE",
+        "packageFamilyName": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe",
+        "applicationUserModelId": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe!Service",
+        "serviceSid": "S-1-5-80-1234567890-2345678901-3456789012-1567890123-2678901234",
+        "serviceAccountSid": "S-1-5-18"
+      },
+      "length": 1413,
+      "sha256": "e159aaea503f1642de0562c7cc164664cf118160a88d4e87166760e1488d4267"
+    },
+    {
+      "id": "V2-BODY-MAC-SVC",
+      "builder": "v2_signed_body",
+      "kind": "MACOS_SERVICE_V1",
+      "identity": {
+        "role": "MACOS_MASTER_SERVICE",
+        "signingIdentifier": "com.ukkera.pos.synthetic.service",
+        "teamIdentifier": "A1B2C3D4E5",
+        "designatedRequirementSha256": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5"
+      },
+      "length": 1285,
+      "sha256": "9b5ca483295c880aa3dc37b7b871c7ce771551861accd425d88f535d739412af"
+    },
+    {
+      "id": "V2-ENV-MAC-SVC",
+      "builder": "v2_signed_envelope",
+      "kind": "MACOS_SERVICE_V1",
+      "identity": {
+        "role": "MACOS_MASTER_SERVICE",
+        "signingIdentifier": "com.ukkera.pos.synthetic.service",
+        "teamIdentifier": "A1B2C3D4E5",
+        "designatedRequirementSha256": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5"
+      },
+      "length": 1357,
+      "sha256": "ca4316b5811316ef35bd7262911a579e0a73abdff47cd98b81217b0055139abf"
+    },
+    {
+      "id": "V2-BODY-MAC-UI",
+      "builder": "v2_signed_body",
+      "kind": "MACOS_UI_V1",
+      "identity": {
+        "role": "MACOS_UI_CLIENT",
+        "signingIdentifier": "com.ukkera.pos.synthetic",
+        "teamIdentifier": "A1B2C3D4E5",
+        "designatedRequirementSha256": "a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7"
+      },
+      "length": 1272,
+      "sha256": "969571ff6c46ae5449c925c5c445ac5ea2b44c99b958e49fbec5eba5436bc1db"
+    },
+    {
+      "id": "V2-ENV-MAC-UI",
+      "builder": "v2_signed_envelope",
+      "kind": "MACOS_UI_V1",
+      "identity": {
+        "role": "MACOS_UI_CLIENT",
+        "signingIdentifier": "com.ukkera.pos.synthetic",
+        "teamIdentifier": "A1B2C3D4E5",
+        "designatedRequirementSha256": "a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7"
+      },
+      "length": 1344,
+      "sha256": "a3818d6f006108475fc29ed95edb3e2b0a8c2033a0c0dd90f04e0a5732005528"
+    },
+    {
+      "id": "V2-BODY-IOS",
+      "builder": "v2_signed_body",
+      "kind": "IOS_ACTIVE_APP_V1",
+      "identity": {
+        "role": "IOS_ACTIVE_APP_MASTER_OR_CLIENT",
+        "bundleIdentifier": "com.ukkera.pos.synthetic.ios",
+        "appIdGroup": "Z9Y8X7W6V5.com.ukkera.pos.synthetic.ios"
+      },
+      "length": 1243,
+      "sha256": "aca2382c30bc9db5f880f1f31268af27d076b4c6a42370f54543537c2c91c911"
+    },
+    {
+      "id": "V2-ENV-IOS",
+      "builder": "v2_signed_envelope",
+      "kind": "IOS_ACTIVE_APP_V1",
+      "identity": {
+        "role": "IOS_ACTIVE_APP_MASTER_OR_CLIENT",
+        "bundleIdentifier": "com.ukkera.pos.synthetic.ios",
+        "appIdGroup": "Z9Y8X7W6V5.com.ukkera.pos.synthetic.ios"
+      },
+      "length": 1315,
+      "sha256": "7111cba83463f913adc6c6cdeecadfa7e5bcaf0d4cc78fcad37bdbbc252824f4"
+    }
+  ],
+  "preserved_v3_manifest_sha256": "d0ca056f7104892a6b9ed47e76aab2c7d8adfda85e936785f2b45869d9a7c7d4",
+  "legacy_label_vectors": [
+    {
+      "id": "L-001-ASCII-1",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "41",
+      "label_bytes": 1,
+      "tested_utf16_units": 1,
+      "expected": "ACCEPT",
+      "record_length": 1101,
+      "record_sha256": "5b181568ad0d1814c341484e2cd39a9e98ad428826d3f4c1758f8393bac6659e",
+      "note": "Minimum one ASCII code unit."
+    },
+    {
+      "id": "L-002-CANONICAL",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "53796e746865746963204272616e6368",
+      "label_bytes": 16,
+      "tested_utf16_units": 16,
+      "expected": "ACCEPT",
+      "record_length": 1116,
+      "record_sha256": "e97af57210dcddf2b39603e9e102d810746c018934cfa5aabd8a00b8df5b2286",
+      "note": "Preserved canonical label."
+    },
+    {
+      "id": "L-003-ASCII-159",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+      "label_bytes": 159,
+      "tested_utf16_units": 159,
+      "expected": "ACCEPT",
+      "record_length": 1259,
+      "record_sha256": "8a6c7af091f087691384ab32310e79f4630db575d81578ceb80ae8083c884a4d",
+      "note": "One below the 160 UTF-16 unit cap."
+    },
+    {
+      "id": "L-004-ASCII-160",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+      "label_bytes": 160,
+      "tested_utf16_units": 160,
+      "expected": "ACCEPT",
+      "record_length": 1260,
+      "record_sha256": "a854c7451e745fc4d6e6a3b9320c68fe865da7c5cffcafa62ff3ec02ecac1c3c",
+      "note": "Exact 160 UTF-16 unit cap."
+    },
+    {
+      "id": "L-005-3BYTE-160",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080",
+      "label_bytes": 480,
+      "tested_utf16_units": 160,
+      "expected": "ACCEPT",
+      "record_length": 1580,
+      "record_sha256": "659fbcf0ade014b7ef09873f5cce489725bffac256d45c67648cdb7ed28c820a",
+      "note": "160 BMP code units in 480 UTF-8 bytes."
+    },
+    {
+      "id": "L-006-SUPP-80",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880",
+      "label_bytes": 320,
+      "tested_utf16_units": 160,
+      "expected": "ACCEPT",
+      "record_length": 1420,
+      "record_sha256": "443cef484d1ab486efd60bc4e0b57fe07b99bd037ed0a069478bf6a15c9ef647",
+      "note": "80 supplementary code points = 160 UTF-16 units."
+    },
+    {
+      "id": "L-007-2BYTE-160",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9",
+      "label_bytes": 320,
+      "tested_utf16_units": 160,
+      "expected": "ACCEPT",
+      "record_length": 1420,
+      "record_sha256": "3d3443719314578f395a3142cef86022b466b9f4626e5e312397e8f1d5c1e4f1",
+      "note": "160 two-byte BMP code units."
+    },
+    {
+      "id": "L-008-INTERNAL-NBSP",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "4272616e6368c2a04e616d65",
+      "label_bytes": 12,
+      "tested_utf16_units": 11,
+      "expected": "ACCEPT",
+      "record_length": 1112,
+      "record_sha256": "339d0627a28578b9528620570a807f5cd55d3eda63a4840001d16e0e796960ca",
+      "note": "Internal trim-set character is allowed; trim is only leading/trailing."
+    },
+    {
+      "id": "L-009-INTERNAL-2028",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "4272616e6368e280a84e616d65",
+      "label_bytes": 13,
+      "tested_utf16_units": 11,
+      "expected": "ACCEPT",
+      "record_length": 1113,
+      "record_sha256": "0ef5db5fc3db4feb1448e723e84cb0ddf505a2ffa5933af67a7e7478378dce44",
+      "note": "Internal line separator is allowed."
+    },
+    {
+      "id": "L-010-LEADING-ZWSP",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e2808b4272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "ACCEPT",
+      "record_length": 1109,
+      "record_sha256": "df484350263751b258c0fcb2933ace33982dbbac13d91342678b0776fa8aac12",
+      "note": "U+200B is Cf, not in the Kotlin trim set, and not excluded by legacy C0/DEL."
+    },
+    {
+      "id": "L-011-TRAILING-ZWSP",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "4272616e6368e2808b",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "ACCEPT",
+      "record_length": 1109,
+      "record_sha256": "cc3169f254cb18d8a3d5aa5cfa6967d5c7ffa3ba613758a4b594d685b4ddfb83",
+      "note": "Trailing Cf remains legacy-valid and byte-preserved."
+    },
+    {
+      "id": "L-012-C1-0085",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "4272616e6368c285",
+      "label_bytes": 8,
+      "tested_utf16_units": 7,
+      "expected": "ACCEPT",
+      "record_length": 1108,
+      "record_sha256": "ef8cac3fefa7e81a5cd11f154b71c01f020d660f71d9223260776702c91046cf",
+      "note": "C1 U+0085 is not excluded and is not in the Kotlin trim set."
+    },
+    {
+      "id": "L-013-C1-0080",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "4272616e6368c280",
+      "label_bytes": 8,
+      "tested_utf16_units": 7,
+      "expected": "ACCEPT",
+      "record_length": 1108,
+      "record_sha256": "31ab21a2584c764c939d3f10f31deddd3f14f2a83726770b96cba72ad6e6db64",
+      "note": "C1 U+0080 is legacy-valid; only U+0000..U+001F and U+007F are excluded."
+    },
+    {
+      "id": "L-014-CF-180E",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e1a08e4272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "ACCEPT",
+      "record_length": 1109,
+      "record_sha256": "a8fcfcb633c5ede9423296a3a2c07f8cf07b2c8215e659ab1346d1c773ca0824",
+      "note": "U+180E is Cf and not in the Kotlin trim set."
+    },
+    {
+      "id": "L-015-CF-FEFF",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "4272616e6368efbbbf",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "ACCEPT",
+      "record_length": 1109,
+      "record_sha256": "f09f8569a9cab0a9065856a36d3d81cf521eee37ee16441ddc9243b9ce09c3eb",
+      "note": "U+FEFF is Cf and legacy-valid."
+    },
+    {
+      "id": "L-016-CF-110BD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "f09182bd4272616e6368",
+      "label_bytes": 10,
+      "tested_utf16_units": 8,
+      "expected": "ACCEPT",
+      "record_length": 1110,
+      "record_sha256": "88c443ba91df73cfe329e9c9a78c046ec61757a530c9adf75322fd140de1f34c",
+      "note": "Supplementary BMP Cf U+110BD is legacy-valid."
+    },
+    {
+      "id": "L-017-CF-E0020",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "4272616e6368f3a080a0",
+      "label_bytes": 10,
+      "tested_utf16_units": 8,
+      "expected": "ACCEPT",
+      "record_length": 1110,
+      "record_sha256": "c2d0a48c9fb27b1ffd711acce5db2fbcd471325002bfd261b91b778f4dbad580",
+      "note": "Supplementary Cf U+E0020 is legacy-valid."
+    },
+    {
+      "id": "L-018-SUPP-EMOJI",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "4272616e6368f09f9880",
+      "label_bytes": 10,
+      "tested_utf16_units": 8,
+      "expected": "ACCEPT",
+      "record_length": 1110,
+      "record_sha256": "8e3ae84ab820df6fcc474874558ee7a27945013f95b9b0727909c1f83df324a1",
+      "note": "Genuine supplementary non-control in legacy label."
+    },
+    {
+      "id": "L-019-BOM-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "efbbbf4272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "ACCEPT",
+      "record_length": 1109,
+      "record_sha256": "673addaa7a90a7755a563ee30d6f4cecfa1ee87521efc40e4870e073ca189b75",
+      "note": "Leading U+FEFF is Cf, not in the trim set, and is not stripped as a BOM."
+    },
+    {
+      "id": "L-020-NEL-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "c2854272616e6368",
+      "label_bytes": 8,
+      "tested_utf16_units": 7,
+      "expected": "ACCEPT",
+      "record_length": 1108,
+      "record_sha256": "a9bc40035b2fda1ded5866c0846e084ee49351c7c0ce9aa49503ff146e3c9bba",
+      "note": "Leading U+0085 is C1, not in the Kotlin trim set, and is not Unicode White_Space trimming."
+    },
+    {
+      "id": "L-101-EMPTY",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "",
+      "label_bytes": 0,
+      "tested_utf16_units": 0,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1100,
+      "record_sha256": "dba469171ca6a11ac67d9852d18bc2b43711f3238221516701a21e1b39f9bf4e",
+      "note": "Empty label."
+    },
+    {
+      "id": "L-102-ASCII-161",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+      "label_bytes": 161,
+      "tested_utf16_units": 161,
+      "expected": "REFUSE_OVERSIZE",
+      "record_length": 1261,
+      "record_sha256": "c14a9cce2ebb4f0f3124218aa3877b4e460d1a788da2c61c33f7984c42ca7ce6",
+      "note": "161 UTF-16 units exceeds 160."
+    },
+    {
+      "id": "L-103-ASCII-640",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+      "label_bytes": 640,
+      "tested_utf16_units": 640,
+      "expected": "REFUSE_OVERSIZE",
+      "record_length": 1740,
+      "record_sha256": "4febb8a3a8932085251ca41aca495afc8398fe32831bf81838eda3568c996a2d",
+      "note": "640 UTF-8 bytes at the decoder cap but 640 UTF-16 units, so the character cap refuses."
+    },
+    {
+      "id": "L-104-ASCII-641",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+      "label_bytes": 641,
+      "tested_utf16_units": 641,
+      "expected": "REFUSE_OVERSIZE",
+      "record_length": 1741,
+      "record_sha256": "6835a1c21eb9227453924d176b04ee1c4468e1b7761765fe46b562d8d0484cbd",
+      "note": "641 UTF-8 bytes exceeds the decoder cap."
+    },
+    {
+      "id": "L-105-3BYTE-161",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080",
+      "label_bytes": 483,
+      "tested_utf16_units": 161,
+      "expected": "REFUSE_OVERSIZE",
+      "record_length": 1583,
+      "record_sha256": "38909fa6ffa314e1984b47b121f5100a0a7c60b4346ef8a08cf4ae3cdd7511cd",
+      "note": "483 UTF-8 bytes, 161 UTF-16 units; character cap refuses."
+    },
+    {
+      "id": "L-106-3BYTE-213",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080",
+      "label_bytes": 639,
+      "tested_utf16_units": 213,
+      "expected": "REFUSE_OVERSIZE",
+      "record_length": 1739,
+      "record_sha256": "da72288e489d174847e8bb5066a2ff979e1e8766559534eaf0b5330b58e6cc8b",
+      "note": "639 UTF-8 bytes, 213 UTF-16 units; proves the 640-byte cap alone is insufficient."
+    },
+    {
+      "id": "L-107-SUPP-81",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880",
+      "label_bytes": 324,
+      "tested_utf16_units": 162,
+      "expected": "REFUSE_OVERSIZE",
+      "record_length": 1424,
+      "record_sha256": "5b2f845e9fc381c76232d9f6df6cc17de7118023d5698a83ff0c4f70f290722e",
+      "note": "162 UTF-16 units; supplementary characters count as pairs."
+    },
+    {
+      "id": "L-108-SUPP-160",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880f09f9880",
+      "label_bytes": 640,
+      "tested_utf16_units": 320,
+      "expected": "REFUSE_OVERSIZE",
+      "record_length": 1740,
+      "record_sha256": "9b2112e6f6e00fac1837c1d6d3ebc8818c8b4a634da00581f21538c1bf76dcf3",
+      "note": "320 UTF-16 units; code-point count is not the cap."
+    },
+    {
+      "id": "L-109-TRIM-SPACE-ALL",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "20",
+      "label_bytes": 1,
+      "tested_utf16_units": 1,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1101,
+      "record_sha256": "98753d37ccd69925f2a2168754ad6cc7d6065cfbe38071e9eaeef58d37bf7fcd",
+      "note": "Blank after the historical trim set."
+    },
+    {
+      "id": "L-110-TRIM-SPACE-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "204272616e6368",
+      "label_bytes": 7,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1107,
+      "record_sha256": "654b3df3dd5f53db491232a98b650a00be704c5c017118596f3a9001f2b7c35f",
+      "note": "Leading space; label must be unchanged by trim."
+    },
+    {
+      "id": "L-111-TRIM-SPACE-TRAIL",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "4272616e636820",
+      "label_bytes": 7,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1107,
+      "record_sha256": "4aa2392def576f3474569838668b962fac9d2f44d4065be1f483bcd08c709709",
+      "note": "Trailing space."
+    },
+    {
+      "id": "L-112-TRIM-NBSP-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "c2a04272616e6368",
+      "label_bytes": 8,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1108,
+      "record_sha256": "fdfe2f2f205fcbcd45c8552b2597df396a52f5c2b4cc8c1219041291635f2c3d",
+      "note": "U+00A0 is Zs and in the Kotlin trim set."
+    },
+    {
+      "id": "L-113-TRIM-NBSP-TRAIL",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "4272616e6368c2a0",
+      "label_bytes": 8,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1108,
+      "record_sha256": "332216ca55bb4fa65d767b9486712bb4370f2aeea1c6ad4990df5679c39ba58f",
+      "note": "Trailing U+00A0 is trimmed."
+    },
+    {
+      "id": "L-114-TRIM-2028-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e280a84272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "a0a0d6d0ffbe39f8c40681c4d4f315fc3393cfc43c8fdbb6b7fe5de3ec1a8cc4",
+      "note": "U+2028 Zl is in the trim set."
+    },
+    {
+      "id": "L-115-TRIM-3000-TRAIL",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "4272616e6368e38080",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "845e8413747c1a91275a9d898b236fda66fdeb265bc3ee5ef0ed7ee4f116bf3d",
+      "note": "U+3000 Zs is in the trim set."
+    },
+    {
+      "id": "L-116-TRIM-205F-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e2819f4272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "dea700b9ab2ccf4c41143e9923871c2c717fef71b185fff6c76c199992124bac",
+      "note": "U+205F Zs is in the trim set."
+    },
+    {
+      "id": "L-117-TRIM-202F-TRAIL",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "4272616e6368e280af",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "bab251d08060b99ed62c193d667933f3d83baf0e51e35f75b9c9f90712cbd17c",
+      "note": "U+202F Zs is in the trim set."
+    },
+    {
+      "id": "L-118-TRIM-1680-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e19a804272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "83a7ca72e210bf1d4dc6f364429108d4b37aefb82415bc37626f396f72949ddb",
+      "note": "U+1680 Zs is in the trim set."
+    },
+    {
+      "id": "L-119-TRIM-2000-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e280804272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "bf774923217d17b30546eeca60bfe9adecaf85a6ef0b518c885e2e95c7b3da21",
+      "note": "U+2000 Zs is in the trim set."
+    },
+    {
+      "id": "L-120-NUL",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "4272616e636800",
+      "label_bytes": 7,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1107,
+      "record_sha256": "daffb8feb51eb6add83b05009ac09ec32b76ec071d5e024db695f1bf75a1deef",
+      "note": "U+0000 is excluded by the legacy contract."
+    },
+    {
+      "id": "L-121-C0-01",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "014272616e6368",
+      "label_bytes": 7,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1107,
+      "record_sha256": "01b90e15ec62bdf17387a4ae58bd05421031fb287a9740bbeeb18bdb4f15de83",
+      "note": "U+0001 is excluded by the legacy contract."
+    },
+    {
+      "id": "L-122-DEL",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "4272616e63687f",
+      "label_bytes": 7,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1107,
+      "record_sha256": "bb706a8510538f68a71a136d9d3e2d6c081d664dd0b007956fc4814a98bebe0c",
+      "note": "U+007F is excluded by the legacy contract."
+    },
+    {
+      "id": "L-123-US-1C",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "1c4272616e6368",
+      "label_bytes": 7,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1107,
+      "record_sha256": "fea67ad07320674b96b71898a880cea0087ada2b349cd0f83197a6c7973afdf8",
+      "note": "U+001C is in the trim set but is also forbidden C0; forbidden C0 wins."
+    },
+    {
+      "id": "L-124-INTERIOR-C0",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "410142",
+      "label_bytes": 3,
+      "tested_utf16_units": 3,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1103,
+      "record_sha256": "cb8f453b37c3035f3416efe19b48f255437e27f2208134fb8a139e1da983c1a6",
+      "note": "Interior U+0001 is forbidden anywhere in the legacy label, not only at an edge."
+    },
+    {
+      "id": "L-125-INTERIOR-C1",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "41c28542",
+      "label_bytes": 4,
+      "tested_utf16_units": 3,
+      "expected": "ACCEPT",
+      "record_length": 1104,
+      "record_sha256": "ed767a1e6ef8793c30483e56f27d9fae85b207a0f5021d9358883f21e677e034",
+      "note": "Interior C1 U+0085 is legacy-valid; only U+0000..U+001F and U+007F are excluded."
+    },
+    {
+      "id": "L-126-SINGLE-NEL",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "c285",
+      "label_bytes": 2,
+      "tested_utf16_units": 1,
+      "expected": "ACCEPT",
+      "record_length": 1102,
+      "record_sha256": "ce76ef63c77b3e515051c3ee38cba23b63cd41b7d98dfe2afa0f84863849ad5e",
+      "note": "A single U+0085 is not blank under the Kotlin trim set and is legacy-valid."
+    },
+    {
+      "id": "L-127-SINGLE-ZWSP",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e2808b",
+      "label_bytes": 3,
+      "tested_utf16_units": 1,
+      "expected": "ACCEPT",
+      "record_length": 1103,
+      "record_sha256": "a62de73a9bfcc1e061983f4b3d09095188f080208d9635b456aecb30f3f2e879",
+      "note": "A single U+200B is Cf, not blank under the Kotlin trim set, and legacy-valid."
+    },
+    {
+      "id": "L-128-SINGLE-NBSP",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "c2a0",
+      "label_bytes": 2,
+      "tested_utf16_units": 1,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1102,
+      "record_sha256": "ff97fa2218762be7527370563b53f75c21a52a9d0681017d729ef479eb0170a0",
+      "note": "A single U+00A0 is trim-empty under the Kotlin set and therefore blank."
+    },
+    {
+      "id": "L-TRIM-0009-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "094272616e6368",
+      "label_bytes": 7,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1107,
+      "record_sha256": "671f7cd3ae85cc307771f63fa53110655af5446803e18180fb20184afc9027c6",
+      "note": "Trim-set C0 is forbidden by the legacy C0/DEL rule."
+    },
+    {
+      "id": "L-TRIM-000A-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "0a4272616e6368",
+      "label_bytes": 7,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1107,
+      "record_sha256": "7d0808103912a0f68bc19a7038d9dccc2694e77c124442da4859f0dfe353fe40",
+      "note": "Trim-set C0 is forbidden by the legacy C0/DEL rule."
+    },
+    {
+      "id": "L-TRIM-000B-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "0b4272616e6368",
+      "label_bytes": 7,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1107,
+      "record_sha256": "d3dffda96bd72306fb628c3f11e4eae2cd7a3b72b868aff1ecc0138102f5f1bc",
+      "note": "Trim-set C0 is forbidden by the legacy C0/DEL rule."
+    },
+    {
+      "id": "L-TRIM-000C-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "0c4272616e6368",
+      "label_bytes": 7,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1107,
+      "record_sha256": "be35a655564dc0de7f11ee308a3ead5645a72844209063a4334fb2ea80df3e31",
+      "note": "Trim-set C0 is forbidden by the legacy C0/DEL rule."
+    },
+    {
+      "id": "L-TRIM-000D-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "0d4272616e6368",
+      "label_bytes": 7,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1107,
+      "record_sha256": "61028b8385ad974da27497add58586952b6d85287352af58aa20fa530d831a6b",
+      "note": "Trim-set C0 is forbidden by the legacy C0/DEL rule."
+    },
+    {
+      "id": "L-TRIM-001C-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "1c4272616e6368",
+      "label_bytes": 7,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1107,
+      "record_sha256": "fea67ad07320674b96b71898a880cea0087ada2b349cd0f83197a6c7973afdf8",
+      "note": "Trim-set C0 is forbidden by the legacy C0/DEL rule."
+    },
+    {
+      "id": "L-TRIM-001D-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "1d4272616e6368",
+      "label_bytes": 7,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1107,
+      "record_sha256": "4659a87029fe2360bf1ca64275d344a5367d47a2474b77064b583743922da1a4",
+      "note": "Trim-set C0 is forbidden by the legacy C0/DEL rule."
+    },
+    {
+      "id": "L-TRIM-001E-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "1e4272616e6368",
+      "label_bytes": 7,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1107,
+      "record_sha256": "0d71253753e1f162db51ac7430d0cd7d32cf0603e44ec91853bbbbce79d39a21",
+      "note": "Trim-set C0 is forbidden by the legacy C0/DEL rule."
+    },
+    {
+      "id": "L-TRIM-001F-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "1f4272616e6368",
+      "label_bytes": 7,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1107,
+      "record_sha256": "a3bc16dd09901b2aea9eacf946c40ad7bcde388f8d651497ad372e77f6e6375c",
+      "note": "Trim-set C0 is forbidden by the legacy C0/DEL rule."
+    },
+    {
+      "id": "L-TRIM-0020-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "204272616e6368",
+      "label_bytes": 7,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1107,
+      "record_sha256": "654b3df3dd5f53db491232a98b650a00be704c5c017118596f3a9001f2b7c35f",
+      "note": "Trim-set non-C0 at the leading edge changes the label."
+    },
+    {
+      "id": "L-TRIM-00A0-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "c2a04272616e6368",
+      "label_bytes": 8,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1108,
+      "record_sha256": "fdfe2f2f205fcbcd45c8552b2597df396a52f5c2b4cc8c1219041291635f2c3d",
+      "note": "Trim-set non-C0 at the leading edge changes the label."
+    },
+    {
+      "id": "L-TRIM-1680-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e19a804272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "83a7ca72e210bf1d4dc6f364429108d4b37aefb82415bc37626f396f72949ddb",
+      "note": "Trim-set non-C0 at the leading edge changes the label."
+    },
+    {
+      "id": "L-TRIM-2000-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e280804272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "bf774923217d17b30546eeca60bfe9adecaf85a6ef0b518c885e2e95c7b3da21",
+      "note": "Trim-set non-C0 at the leading edge changes the label."
+    },
+    {
+      "id": "L-TRIM-2001-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e280814272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "31dc49f4cfaedfac5196f735f8f2748fbdc70bef2f8d86f0ebb5abcef5c1f607",
+      "note": "Trim-set non-C0 at the leading edge changes the label."
+    },
+    {
+      "id": "L-TRIM-2002-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e280824272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "3a6803895346cd9231ce7e89bfa30d1341dcb0b34c4c8397bd8f64edacf4a281",
+      "note": "Trim-set non-C0 at the leading edge changes the label."
+    },
+    {
+      "id": "L-TRIM-2003-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e280834272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "3885d62bacf52fd35a68c98e2924998c17cfab19ee031bbf30fcba521eb97a86",
+      "note": "Trim-set non-C0 at the leading edge changes the label."
+    },
+    {
+      "id": "L-TRIM-2004-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e280844272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "ad1b9b1d5016d85571230a0d8c98ecaf6b4b547222b7932e24f0e89c35eb4c2b",
+      "note": "Trim-set non-C0 at the leading edge changes the label."
+    },
+    {
+      "id": "L-TRIM-2005-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e280854272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "e495f089b989d9166c3fa5a47198d5d183c988cfe6ca9999f443c94369fb473e",
+      "note": "Trim-set non-C0 at the leading edge changes the label."
+    },
+    {
+      "id": "L-TRIM-2006-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e280864272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "b06add8cf766ebff28c28040c97a1af5feaca1fc56f51c0ac6a18451fe58526f",
+      "note": "Trim-set non-C0 at the leading edge changes the label."
+    },
+    {
+      "id": "L-TRIM-2007-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e280874272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "9ae5ecfc6e6efea5469bccf43dfd746252f30d21766ff9919ccff4cc9211bb33",
+      "note": "Trim-set non-C0 at the leading edge changes the label."
+    },
+    {
+      "id": "L-TRIM-2008-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e280884272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "1e71154eeaa65a73a304c8a0a0d8c22893d54860d28bf00a2f629ce0f7a0bbf6",
+      "note": "Trim-set non-C0 at the leading edge changes the label."
+    },
+    {
+      "id": "L-TRIM-2009-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e280894272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "6e063b6576b5d964f21dc458a641f853c09f34c90d5d30389bb546b9f30c5ba1",
+      "note": "Trim-set non-C0 at the leading edge changes the label."
+    },
+    {
+      "id": "L-TRIM-200A-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e2808a4272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "78f727baa92452a608288bdb3149764654a1d8cde5dfc6f9c81d62bb67f3a8ff",
+      "note": "Trim-set non-C0 at the leading edge changes the label."
+    },
+    {
+      "id": "L-TRIM-2028-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e280a84272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "a0a0d6d0ffbe39f8c40681c4d4f315fc3393cfc43c8fdbb6b7fe5de3ec1a8cc4",
+      "note": "Trim-set non-C0 at the leading edge changes the label."
+    },
+    {
+      "id": "L-TRIM-2029-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e280a94272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "e606e97bb5f151db3ef84e75e38daf811c805f9f0e41c142eeb73077289e7476",
+      "note": "Trim-set non-C0 at the leading edge changes the label."
+    },
+    {
+      "id": "L-TRIM-202F-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e280af4272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "99015cb0fa8801c393ba55963b3bb087293fe26a1d3a76dd4cac90ed4c2e9f02",
+      "note": "Trim-set non-C0 at the leading edge changes the label."
+    },
+    {
+      "id": "L-TRIM-205F-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e2819f4272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "dea700b9ab2ccf4c41143e9923871c2c717fef71b185fff6c76c199992124bac",
+      "note": "Trim-set non-C0 at the leading edge changes the label."
+    },
+    {
+      "id": "L-TRIM-3000-LEAD",
+      "layer": "legacy_branchName",
+      "label_utf8_hex": "e380804272616e6368",
+      "label_bytes": 9,
+      "tested_utf16_units": 7,
+      "expected": "REFUSE_GRAMMAR",
+      "record_length": 1109,
+      "record_sha256": "46ef8b1522d5ae5f82fbccf649c609644e70af80fdd1fca1f9619788dbf330cd",
+      "note": "Trim-set non-C0 at the leading edge changes the label."
+    }
+  ],
+  "v2_branch_vectors": [
+    {
+      "id": "V2-L-001-ASCII-1",
+      "layer": "v2_branchName",
+      "label_utf8_hex": "41",
+      "label_bytes": 1,
+      "expected": "ACCEPT",
+      "record_length": 1125,
+      "record_sha256": "2c5f2618f9865a673b7c0bdcbccbdd3035af8d924fdd8ab9c80831efa0f04160",
+      "note": "Minimum 1-byte V2 label."
+    },
+    {
+      "id": "V2-L-002-ASCII-640",
+      "layer": "v2_branchName",
+      "label_utf8_hex": "62626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262",
+      "label_bytes": 640,
+      "expected": "ACCEPT",
+      "record_length": 1764,
+      "record_sha256": "e8651b13520cf97de9bdd707dc1ac13bf91fae9e47062070d7fb02b22da83b82",
+      "note": "Exact 640-byte V2 label."
+    },
+    {
+      "id": "V2-L-003-3BYTE-640",
+      "layer": "v2_branchName",
+      "label_utf8_hex": "e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a080e0a08061",
+      "label_bytes": 640,
+      "expected": "ACCEPT",
+      "record_length": 1764,
+      "record_sha256": "ff11d8f95e21c002d41b3ee6dc375634d70d00ea14780e7a014d20adb90a7776",
+      "note": "Exact 640-byte V2 label with 3-byte characters."
+    },
+    {
+      "id": "V2-L-004-SUPP-EMOJI",
+      "layer": "v2_branchName",
+      "label_utf8_hex": "4272616e6368f09f9880",
+      "label_bytes": 10,
+      "expected": "ACCEPT",
+      "record_length": 1134,
+      "record_sha256": "c9ac4b8780525100424b6959bd023c651f07021337e59611e2b390bd8c1be975",
+      "note": "Supplementary non-control is valid in the strict V2 label."
+    },
+    {
+      "id": "V2-L-005-INTERNAL-NBSP",
+      "layer": "v2_branchName",
+      "label_utf8_hex": "4272616e6368c2a04e616d65",
+      "label_bytes": 12,
+      "expected": "ACCEPT",
+      "record_length": 1136,
+      "record_sha256": "a7f4eb3df3c7f2073db41de0f180e32775ca9c2c71133acc79f611944c1460e8",
+      "note": "U+00A0 is Zs, not Cc/Cf; V2 label has no trim rule."
+    },
+    {
+      "id": "V2-L-101-EMPTY",
+      "layer": "v2_branchName",
+      "label_utf8_hex": "",
+      "label_bytes": 0,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1124,
+      "record_sha256": "fbfd010adfe36d8cacd10d0a264f11f563cddca956c8a8826056d7a72a816e3e",
+      "note": "Empty V2 label."
+    },
+    {
+      "id": "V2-L-102-ASCII-641",
+      "layer": "v2_branchName",
+      "label_utf8_hex": "6363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363",
+      "label_bytes": 641,
+      "expected": "REFUSE_OVERSIZE",
+      "record_length": 1765,
+      "record_sha256": "5767914109d0251a3c20547461e801a63c811b31d0ee0ecc170af1ca99859bf5",
+      "note": "641 bytes exceeds the V2 label cap."
+    },
+    {
+      "id": "V2-L-103-NUL",
+      "layer": "v2_branchName",
+      "label_utf8_hex": "4272616e636800",
+      "label_bytes": 7,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1131,
+      "record_sha256": "9c998e825953f0270dde5f3674dc3aee97eb9ac7a494e1d778d5c72be9db510b",
+      "note": "U+0000 is Cc."
+    },
+    {
+      "id": "V2-L-104-C0-01",
+      "layer": "v2_branchName",
+      "label_utf8_hex": "014272616e6368",
+      "label_bytes": 7,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1131,
+      "record_sha256": "26e5d4e4090dd2214a65bc6b7d3380416422afaf8b012658b1b647aed4217945",
+      "note": "U+0001 is Cc."
+    },
+    {
+      "id": "V2-L-105-C1-80",
+      "layer": "v2_branchName",
+      "label_utf8_hex": "4272616e6368c280",
+      "label_bytes": 8,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1132,
+      "record_sha256": "feaf429f37122b642ad988c06210ca066e99e41e4399e2066495e883c0a5a94d",
+      "note": "C1 U+0080 is Cc in the strict V2 label."
+    },
+    {
+      "id": "V2-L-106-C1-85",
+      "layer": "v2_branchName",
+      "label_utf8_hex": "4272616e6368c285",
+      "label_bytes": 8,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1132,
+      "record_sha256": "12b66d44d284dfa295543431c1530eebd5d540ecc17ca64ae5e2dab656085010",
+      "note": "C1 U+0085 is Cc in the strict V2 label."
+    },
+    {
+      "id": "V2-L-107-CF-200B",
+      "layer": "v2_branchName",
+      "label_utf8_hex": "4272616e6368e2808b",
+      "label_bytes": 9,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1133,
+      "record_sha256": "73606e241a558fab990be41f83ab5f5da0ba9cb8ff6ceb93f97d0d60c6ea4018",
+      "note": "U+200B is Cf in the strict V2 label."
+    },
+    {
+      "id": "V2-L-108-CF-180E",
+      "layer": "v2_branchName",
+      "label_utf8_hex": "e1a08e4272616e6368",
+      "label_bytes": 9,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1133,
+      "record_sha256": "efcae48ce6e57444a518d1e6455dd5e7710cffbfe3954c5cf5db28249cf7cc8e",
+      "note": "U+180E is Cf in the strict V2 label."
+    },
+    {
+      "id": "V2-L-109-CF-FEFF",
+      "layer": "v2_branchName",
+      "label_utf8_hex": "4272616e6368efbbbf",
+      "label_bytes": 9,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1133,
+      "record_sha256": "23c6b0601736307f111f3f5dcbe2351a7c9f46301f0220f4b2573be705a535a5",
+      "note": "U+FEFF is Cf in the strict V2 label."
+    },
+    {
+      "id": "V2-L-110-CF-110BD",
+      "layer": "v2_branchName",
+      "label_utf8_hex": "4272616e6368f09182bd",
+      "label_bytes": 10,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1134,
+      "record_sha256": "61796341f44fb689710bdecf7bb7dd0a6099da3faf129cb08747ea17a45103e9",
+      "note": "Supplementary Cf U+110BD is refused by the strict V2 label."
+    },
+    {
+      "id": "V2-L-111-CF-E0020",
+      "layer": "v2_branchName",
+      "label_utf8_hex": "4272616e6368f3a080a0",
+      "label_bytes": 10,
+      "expected": "REFUSE_ENCODING",
+      "record_length": 1134,
+      "record_sha256": "e078e14adae3b85f76895bbf4e4c8aa9e401b295e3c174a5ce43cd8b32febb83",
+      "note": "Supplementary Cf U+E0020 is refused by the strict V2 label."
+    }
+  ],
+  "macos_signing_vectors": [
+    {
+      "id": "M-001-CANONICAL",
+      "layer": "macos_signingIdentifier",
+      "value_utf8_hex": "636f6d2e756b6b6572612e706f732e73796e7468657469632e73657276696365",
+      "value_bytes": 32,
+      "expected": "ACCEPT",
+      "target_length": 210,
+      "target_sha256": "c9a502f68f43a90ea8367499597877f89220969e29f0f7d004f3c82b802d9073",
+      "note": "Preserved canonical signing identifier."
+    },
+    {
+      "id": "M-002-ASCII-1",
+      "layer": "macos_signingIdentifier",
+      "value_utf8_hex": "41",
+      "value_bytes": 1,
+      "expected": "ACCEPT",
+      "target_length": 179,
+      "target_sha256": "3c62ca99a71c6efcd5da21ac87cbfa999868217ca6f72a368c4d603b00563e05",
+      "note": "Minimum 1-byte signing identifier."
+    },
+    {
+      "id": "M-003-ASCII-255",
+      "layer": "macos_signingIdentifier",
+      "value_utf8_hex": "414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141",
+      "value_bytes": 255,
+      "expected": "ACCEPT",
+      "target_length": 433,
+      "target_sha256": "34e1ad90696c6bb06800cd0d0bb04da5309d061a231ec64cd9249e045b23ea73",
+      "note": "Exact 255-byte signing identifier."
+    },
+    {
+      "id": "M-004-SUPP-EMOJI",
+      "layer": "macos_signingIdentifier",
+      "value_utf8_hex": "41f09f988042",
+      "value_bytes": 6,
+      "expected": "ACCEPT",
+      "target_length": 184,
+      "target_sha256": "b05a6ef77d6a9f763c6843632d99270d49b20e1c9b3b25f5d2c57a401995f893",
+      "note": "Genuine supplementary non-control U+1F600 is valid."
+    },
+    {
+      "id": "M-005-SUPP-10400",
+      "layer": "macos_signingIdentifier",
+      "value_utf8_hex": "41f090908042",
+      "value_bytes": 6,
+      "expected": "ACCEPT",
+      "target_length": 184,
+      "target_sha256": "a588fd090012a353df78b9730d96960e1baa79f14f15c0842949ea5f71289a12",
+      "note": "Genuine supplementary non-control U+10400 is valid."
+    },
+    {
+      "id": "M-006-BMP-00E9",
+      "layer": "macos_signingIdentifier",
+      "value_utf8_hex": "41c3a942",
+      "value_bytes": 4,
+      "expected": "ACCEPT",
+      "target_length": 182,
+      "target_sha256": "667bd7f0fc30ed7237dd9466a1dadf3bc324fc3c916ac529af51e648b6d50a9f",
+      "note": "BMP non-control is valid."
+    },
+    {
+      "id": "M-101-EMPTY",
+      "layer": "macos_signingIdentifier",
+      "value_utf8_hex": "",
+      "value_bytes": 0,
+      "expected": "REFUSE_GRAMMAR",
+      "target_length": 178,
+      "target_sha256": "7cc9145cd1176d1ebb250d9438b9e285649d4a79659db0fce07d741f841fcd31",
+      "note": "Empty signing identifier."
+    },
+    {
+      "id": "M-102-ASCII-256",
+      "layer": "macos_signingIdentifier",
+      "value_utf8_hex": "41414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141",
+      "value_bytes": 256,
+      "expected": "REFUSE_GRAMMAR",
+      "target_length": 434,
+      "target_sha256": "a44e237ae4e321a197df823a5f1a851d16b243241e96de47ff370bab475ec64f",
+      "note": "256 bytes exceeds the 255-byte limit."
+    },
+    {
+      "id": "M-103-C0-01",
+      "layer": "macos_signingIdentifier",
+      "value_utf8_hex": "410142",
+      "value_bytes": 3,
+      "expected": "REFUSE_GRAMMAR",
+      "target_length": 181,
+      "target_sha256": "3673de19843de9273e304c6a89e7b181d87da139288727ea5565ae52e769b5ed",
+      "note": "BMP Cc is refused by the strict signing identifier."
+    },
+    {
+      "id": "M-104-C1-80",
+      "layer": "macos_signingIdentifier",
+      "value_utf8_hex": "41c28042",
+      "value_bytes": 4,
+      "expected": "REFUSE_GRAMMAR",
+      "target_length": 182,
+      "target_sha256": "7cfe3db0b4c5c04be446717b2d995b17d50b73263af283afa76de108f682803b",
+      "note": "C1 Cc is refused."
+    },
+    {
+      "id": "M-105-C1-85",
+      "layer": "macos_signingIdentifier",
+      "value_utf8_hex": "41c28542",
+      "value_bytes": 4,
+      "expected": "REFUSE_GRAMMAR",
+      "target_length": 182,
+      "target_sha256": "5ecd0664cc27aebdc626942420837296cba61c76ec64cf6f3c69a148cfbf9b69",
+      "note": "C1 Cc is refused."
+    },
+    {
+      "id": "M-106-CF-200B",
+      "layer": "macos_signingIdentifier",
+      "value_utf8_hex": "41e2808b42",
+      "value_bytes": 5,
+      "expected": "REFUSE_GRAMMAR",
+      "target_length": 183,
+      "target_sha256": "06cea2d65c5b02f9e373eff46cf3c4aa9e224de3b49b4533a33148d4f505cf86",
+      "note": "BMP Cf U+200B is refused."
+    },
+    {
+      "id": "M-107-CF-180E",
+      "layer": "macos_signingIdentifier",
+      "value_utf8_hex": "41e1a08e42",
+      "value_bytes": 5,
+      "expected": "REFUSE_GRAMMAR",
+      "target_length": 183,
+      "target_sha256": "6aa295103dd25874fe87f02c7cecfdbef8116b7e23f534b396ab684abdcdac79",
+      "note": "BMP Cf U+180E is refused."
+    },
+    {
+      "id": "M-108-CF-FEFF",
+      "layer": "macos_signingIdentifier",
+      "value_utf8_hex": "41efbbbf42",
+      "value_bytes": 5,
+      "expected": "REFUSE_GRAMMAR",
+      "target_length": 183,
+      "target_sha256": "c1fc515e47153de61d4658f5f5cb35e0148e7aec389c0d1dc76d9578b3065a53",
+      "note": "BMP Cf U+FEFF is refused."
+    },
+    {
+      "id": "M-109-CF-110BD",
+      "layer": "macos_signingIdentifier",
+      "value_utf8_hex": "41f09182bd42",
+      "value_bytes": 6,
+      "expected": "REFUSE_GRAMMAR",
+      "target_length": 184,
+      "target_sha256": "2c864c660ca1d17264fea28140e129c519f1480666fbdb5344a85e10a7c4d2fd",
+      "note": "Supplementary Cf U+110BD is refused."
+    },
+    {
+      "id": "M-110-CF-E0020",
+      "layer": "macos_signingIdentifier",
+      "value_utf8_hex": "41f3a080a042",
+      "value_bytes": 6,
+      "expected": "REFUSE_GRAMMAR",
+      "target_length": 184,
+      "target_sha256": "530b6c3c5139ff1e632b5274393eedb3032e471fa5b5e472aac761c01a0cf061",
+      "note": "Supplementary Cf U+E0020 is refused."
+    },
+    {
+      "id": "M-111-QUOTE",
+      "layer": "macos_signingIdentifier",
+      "value_utf8_hex": "412242",
+      "value_bytes": 3,
+      "expected": "REFUSE_GRAMMAR",
+      "target_length": 181,
+      "target_sha256": "6d8eec2a27726da95c01fc305ba4128f8dd4378062d44abb0d19965b35f51a71",
+      "note": "Requirement-language quote is excluded."
+    },
+    {
+      "id": "M-112-BACKSLASH",
+      "layer": "macos_signingIdentifier",
+      "value_utf8_hex": "415c42",
+      "value_bytes": 3,
+      "expected": "REFUSE_GRAMMAR",
+      "target_length": 181,
+      "target_sha256": "98ebb6dd397d846a7dbb09cfbf3c51e004acde89c3e60314358a09460ba7acbd",
+      "note": "Requirement-language backslash is excluded."
+    },
+    {
+      "id": "M-113-NUL",
+      "layer": "macos_signingIdentifier",
+      "value_utf8_hex": "410042",
+      "value_bytes": 3,
+      "expected": "REFUSE_GRAMMAR",
+      "target_length": 181,
+      "target_sha256": "bb21578a032d208a84c40038ae999f6622a94159510c336c10217f19d71e09b6",
+      "note": "U+0000 is Cc in the signing identifier."
+    }
+  ],
+  "utf8_vectors": [
+    {
+      "id": "U-001-VALID-4BYTE-V2",
+      "field": "v2_branch",
+      "value_utf8_hex": "f09f9880",
+      "payload_length": 1128,
+      "payload_sha256": "0502fcd5d5d9af4db224f682e6bbf3a74cf993d395be30b085cadc8bfa13f607",
+      "expected": "ACCEPT",
+      "note": "Valid 4-byte scalar U+1F600."
+    },
+    {
+      "id": "U-002-VALID-3BYTE-V2",
+      "field": "v2_branch",
+      "value_utf8_hex": "e0a080",
+      "payload_length": 1127,
+      "payload_sha256": "25e9c552372df243f1c2c7a3b505414cea7a0aeff3544803afac3118aa6e363a",
+      "expected": "ACCEPT",
+      "note": "Valid 3-byte scalar U+0800."
+    },
+    {
+      "id": "U-003-VALID-2BYTE-V2",
+      "field": "v2_branch",
+      "value_utf8_hex": "c3a9",
+      "payload_length": 1126,
+      "payload_sha256": "ba8beefc003b841ac5dca35ea48ec8dd4d3f201766813cd2d759d2ab50f19bd6",
+      "expected": "ACCEPT",
+      "note": "Valid 2-byte scalar U+00E9."
+    },
+    {
+      "id": "U-004-VALID-ASCII-LEGACY",
+      "field": "legacy_branch",
+      "value_utf8_hex": "4272616e6368",
+      "payload_length": 1106,
+      "payload_sha256": "084f4e6940a4914920e970191154e0cc1a08e664555b8bf7197f7c00ade4f11f",
+      "expected": "ACCEPT",
+      "note": "Valid ASCII legacy label."
+    },
+    {
+      "id": "U-005-VALID-4BYTE-LEGACY",
+      "field": "legacy_branch",
+      "value_utf8_hex": "f09f9880",
+      "payload_length": 1104,
+      "payload_sha256": "02f869ce6f2c9ed5f1c0193d388eeeff1f0e8e0dc175ff0b0b9f92c55bdc5862",
+      "expected": "ACCEPT",
+      "note": "Valid supplementary scalar in a legacy label."
+    },
+    {
+      "id": "U-006-VALID-3BYTE-LEGACY",
+      "field": "legacy_branch",
+      "value_utf8_hex": "e0a080",
+      "payload_length": 1103,
+      "payload_sha256": "67b27bfed387e7e61367142c02e36d7e2ae9521127903f1b02679001177bf530",
+      "expected": "ACCEPT",
+      "note": "Valid 3-byte scalar in a legacy label."
+    },
+    {
+      "id": "U-007-VALID-4BYTE-MAC",
+      "field": "macos_signing_identifier",
+      "value_utf8_hex": "f0909080",
+      "payload_length": 182,
+      "payload_sha256": "e3562d3d5eb93b5586d158cda4b0465b548afb1e31433a828938b0bcc0366be5",
+      "expected": "ACCEPT",
+      "note": "Valid supplementary non-control in the signing identifier."
+    },
+    {
+      "id": "U-101-OVERLONG-NUL-2BYTE",
+      "field": "v2_branch",
+      "value_utf8_hex": "c080",
+      "payload_length": 1126,
+      "payload_sha256": "2da0d199002182b2b89fc71d5a2587ef8b9d7b9648f3b425b78095ca8835a3c4",
+      "expected": "REFUSE_ENCODING",
+      "note": "Overlong two-byte encoding of U+0000."
+    },
+    {
+      "id": "U-102-OVERLONG-SLASH-2BYTE",
+      "field": "v2_branch",
+      "value_utf8_hex": "c0af",
+      "payload_length": 1126,
+      "payload_sha256": "97fd4749c4a0e9691a06c81c07931f679866cdb84cbdd9fd9ebf141e1b9308db",
+      "expected": "REFUSE_ENCODING",
+      "note": "Overlong two-byte encoding of U+002F."
+    },
+    {
+      "id": "U-103-OVERLONG-SLASH-3BYTE",
+      "field": "v2_branch",
+      "value_utf8_hex": "e080af",
+      "payload_length": 1127,
+      "payload_sha256": "87619aa5c9ec585773c7db7851e5ed21379f51a498a899f0b6e7b18f0871790f",
+      "expected": "REFUSE_ENCODING",
+      "note": "Overlong three-byte encoding of U+002F."
+    },
+    {
+      "id": "U-104-OVERLONG-SLASH-4BYTE",
+      "field": "v2_branch",
+      "value_utf8_hex": "f08080af",
+      "payload_length": 1128,
+      "payload_sha256": "126ec9bd6ee594afa26d762f45e0baa21e9c80f04d2d453521e383ec59e7e52e",
+      "expected": "REFUSE_ENCODING",
+      "note": "Overlong four-byte encoding of U+002F."
+    },
+    {
+      "id": "U-105-OVERLONG-ASCII-2BYTE",
+      "field": "v2_branch",
+      "value_utf8_hex": "c1a1",
+      "payload_length": 1126,
+      "payload_sha256": "5927cdd41105a0aca7c5c81493af3295753601c5b158724af03794f12ee60d32",
+      "expected": "REFUSE_ENCODING",
+      "note": "Overlong two-byte encoding of U+0061."
+    },
+    {
+      "id": "U-106-OVERLONG-NUL-3BYTE",
+      "field": "v2_branch",
+      "value_utf8_hex": "e08080",
+      "payload_length": 1127,
+      "payload_sha256": "a77a965658b04b1fe4b7ac1e9c1c3cebb41a91ab4e68179cc5319b22a9e5342c",
+      "expected": "REFUSE_ENCODING",
+      "note": "Overlong three-byte encoding of U+0000."
+    },
+    {
+      "id": "U-107-OVERLONG-NUL-4BYTE",
+      "field": "v2_branch",
+      "value_utf8_hex": "f0808080",
+      "payload_length": 1128,
+      "payload_sha256": "91f816a643134dab46f8bbffa2d27e59f3cb6c83ff2b76422a65d2658962f223",
+      "expected": "REFUSE_ENCODING",
+      "note": "Overlong four-byte encoding of U+0000."
+    },
+    {
+      "id": "U-108-ENCODED-HIGH-SURROGATE",
+      "field": "legacy_branch",
+      "value_utf8_hex": "eda080",
+      "payload_length": 1103,
+      "payload_sha256": "ec6da92fd9de0c3ed8e3bf6fb044fd08742a8df3da6cdf5940c870f10f34e55f",
+      "expected": "REFUSE_ENCODING",
+      "note": "UTF-8 encoding of surrogate U+D800 is invalid."
+    },
+    {
+      "id": "U-109-ENCODED-LOW-SURROGATE",
+      "field": "v2_branch",
+      "value_utf8_hex": "edbfbf",
+      "payload_length": 1127,
+      "payload_sha256": "97ac320d80aac15cd4d33550a1c1f39463cf999bd528c63e0bd986477c76665a",
+      "expected": "REFUSE_ENCODING",
+      "note": "UTF-8 encoding of surrogate U+DFFF is invalid."
+    },
+    {
+      "id": "U-110-ENCODED-SURROGATE-MAC",
+      "field": "macos_signing_identifier",
+      "value_utf8_hex": "eda080",
+      "payload_length": 181,
+      "payload_sha256": "a44977aad4af13940e1669277b193ce97f5df0f66ff7b25dd07ed46b11a8fdab",
+      "expected": "REFUSE_ENCODING",
+      "note": "Surrogate encoding is invalid before field grammar."
+    },
+    {
+      "id": "U-111-ABOVE-MAX",
+      "field": "macos_signing_identifier",
+      "value_utf8_hex": "f4908080",
+      "payload_length": 182,
+      "payload_sha256": "f646187c84a1b5f8d79bb4ffcd41e16a95ddd56d1713dd13e21234327890c7f8",
+      "expected": "REFUSE_ENCODING",
+      "note": "Code point above U+10FFFF."
+    },
+    {
+      "id": "U-112-TRUNCATED-3BYTE",
+      "field": "v2_branch",
+      "value_utf8_hex": "e282",
+      "payload_length": 1126,
+      "payload_sha256": "8cf192e28613a95770cef5512b529486d8b2926f4b51cb2e167a294ec5383861",
+      "expected": "REFUSE_ENCODING",
+      "note": "Truncated three-byte sequence."
+    },
+    {
+      "id": "U-113-TRUNCATED-2BYTE",
+      "field": "legacy_branch",
+      "value_utf8_hex": "c2",
+      "payload_length": 1101,
+      "payload_sha256": "6d36f948c9105d17fd2015ff40a1a56d841bf613b90e7cac3b59d9442ab9e2ff",
+      "expected": "REFUSE_ENCODING",
+      "note": "Truncated two-byte sequence."
+    },
+    {
+      "id": "U-114-INVALID-CONTINUATION",
+      "field": "v2_branch",
+      "value_utf8_hex": "e228a1",
+      "payload_length": 1127,
+      "payload_sha256": "721555f9086eea5dc0f040ef8badaef405cb129d6bb30e6c49c9c9c2db831dd4",
+      "expected": "REFUSE_ENCODING",
+      "note": "Invalid continuation byte."
+    },
+    {
+      "id": "U-115-LONE-CONTINUATION",
+      "field": "legacy_branch",
+      "value_utf8_hex": "80",
+      "payload_length": 1101,
+      "payload_sha256": "cb17a0b52b6a90db719a71c37100a17ffc4c3a54ae6f0644a988f69724f9d41b",
+      "expected": "REFUSE_ENCODING",
+      "note": "Lone continuation byte."
+    },
+    {
+      "id": "U-116-INVALID-START-F5",
+      "field": "v2_branch",
+      "value_utf8_hex": "f5808080",
+      "payload_length": 1128,
+      "payload_sha256": "d387d62efe1b534af98804c25e4e8f58c28e0af552946d98a9b616deefc0c19e",
+      "expected": "REFUSE_ENCODING",
+      "note": "Invalid start byte F5."
+    },
+    {
+      "id": "U-117-INVALID-START-FE",
+      "field": "v2_branch",
+      "value_utf8_hex": "fe",
+      "payload_length": 1125,
+      "payload_sha256": "43f0abcf82cd661b597f7a4aff07f823d89385cc0313d9e22a3fcd3a6cb2ba8e",
+      "expected": "REFUSE_ENCODING",
+      "note": "Invalid start byte FE."
+    }
+  ],
+  "role_tag_vectors": [
+    {
+      "id": "R-001-EMPTY-BODY",
+      "layer": "signed_body",
+      "tag_utf8_hex": "",
+      "tag_bytes": 0,
+      "expected": "REFUSE_ROLE",
+      "payload_length": 1214,
+      "payload_sha256": "924d358136faf52673f19c69d56c282189423bebc3f2585d047a39154baed92f",
+      "note": "Empty role tag in signed-body/v2."
+    },
+    {
+      "id": "R-002-EMPTY-ENVELOPE",
+      "layer": "signed_envelope",
+      "tag_utf8_hex": "",
+      "tag_bytes": 0,
+      "expected": "REFUSE_ROLE",
+      "payload_length": 1286,
+      "payload_sha256": "f3935b88fd2865c8ec85ea7773b84d5ef2382663ba350ed9081ea37965646da3",
+      "note": "Empty role tag in signed-document/v2."
+    },
+    {
+      "id": "R-003-WRONG-BODY",
+      "layer": "signed_body",
+      "tag_utf8_hex": "4f54484552",
+      "tag_bytes": 5,
+      "expected": "REFUSE_ROLE",
+      "payload_length": 1219,
+      "payload_sha256": "13ea466d1fa4f234501e5182918d1229a6430a75a2d1f7249ef85f0e0d76485c",
+      "note": "Wrong role tag in signed-body/v2."
+    },
+    {
+      "id": "R-004-WRONG-ENVELOPE",
+      "layer": "signed_envelope",
+      "tag_utf8_hex": "4f54484552",
+      "tag_bytes": 5,
+      "expected": "REFUSE_ROLE",
+      "payload_length": 1291,
+      "payload_sha256": "f9dc522dd204e384da7a5932d6b260afafe79d2107b91017fa3bcf6212c9519e",
+      "note": "Wrong role tag in signed-document/v2."
+    },
+    {
+      "id": "R-005-LONG-BODY",
+      "layer": "signed_body",
+      "tag_utf8_hex": "4141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141",
+      "tag_bytes": 65,
+      "expected": "REFUSE_ROLE",
+      "payload_length": 1279,
+      "payload_sha256": "77593414e421074aaf41c2a329d52ff79430a98d771f69906c77c3328404805c",
+      "note": "65-byte tag exceeds the 1..64-byte role-tag bound and is not the exact tag."
+    },
+    {
+      "id": "R-006-LOWERCASE-BODY",
+      "layer": "signed_body",
+      "tag_utf8_hex": "696e7374616c6c65645f6e61746976655f6964656e746974795f7072657061726174696f6e5f7632",
+      "tag_bytes": 40,
+      "expected": "REFUSE_ROLE",
+      "payload_length": 1254,
+      "payload_sha256": "100bda821a33999dcfe9205aed046155defab4c89fea596442a1a75116d85284",
+      "note": "Role tag is case-sensitive."
+    },
+    {
+      "id": "R-007-VALID-BODY",
+      "layer": "signed_body",
+      "tag_utf8_hex": "494e5354414c4c45445f4e41544956455f4944454e544954595f5052455041524154494f4e5f5632",
+      "tag_bytes": 40,
+      "expected": "ACCEPT",
+      "payload_length": 1254,
+      "payload_sha256": "ae814bfaf05cf09c9a5c35ef1cd2074913df3037af12309be65f84e61d7ccf98",
+      "note": "Exact role tag in signed-body/v2."
+    },
+    {
+      "id": "R-008-VALID-ENVELOPE",
+      "layer": "signed_envelope",
+      "tag_utf8_hex": "494e5354414c4c45445f4e41544956455f4944454e544954595f5052455041524154494f4e5f5632",
+      "tag_bytes": 40,
+      "expected": "ACCEPT",
+      "payload_length": 1326,
+      "payload_sha256": "05312d554ccfec84e2088e4fe2f2161cc68f273bba5aaece9a531b4092316917",
+      "note": "Exact role tag in signed-document/v2."
+    }
+  ],
+  "legacy_cap_vectors": [
+    {
+      "id": "C-001-LEGACY-PREP-65024",
+      "record_length": 65024,
+      "record_sha256": "85f245206bce1fe1e1f440ab7fe830d5ccf3495181f610afcf859966f4799675",
+      "expected": "REFUSE_TRAILING",
+      "note": "Exact preparation cap; padded record fails the inner trailing check."
+    },
+    {
+      "id": "C-002-LEGACY-PREP-65025",
+      "record_length": 65025,
+      "record_sha256": "937a209a17d0f91f4b7fc42d805ef885610586124123e7bf45e549e6104f29ab",
+      "expected": "REFUSE_OVERSIZE",
+      "note": "One byte over the preparation cap."
+    }
+  ],
+  "factory_matrix": {
+    "factories": [
+      "WINDOWS_UI",
+      "WINDOWS_SERVICE",
+      "WINDOWS_PACKAGED_SERVICE",
+      "MACOS_UI",
+      "MACOS_SERVICE",
+      "IOS_ACTIVE_APP"
+    ],
+    "targets": [
+      "WINDOWS_PACKAGED_APP_V1",
+      "WINDOWS_SERVICE_V1",
+      "WINDOWS_PACKAGED_SERVICE_V1",
+      "MACOS_SERVICE_V1",
+      "MACOS_UI_V1",
+      "IOS_ACTIVE_APP_V1"
+    ],
+    "cells": [
+      {
+        "target": "WINDOWS_PACKAGED_APP_V1",
+        "factory": "WINDOWS_UI",
+        "discrimination": "MATCH_TARGET_KIND",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "WINDOWS_PACKAGED_APP_V1",
+        "factory": "WINDOWS_SERVICE",
+        "discrimination": "REFUSE_ROLE_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "WINDOWS_PACKAGED_APP_V1",
+        "factory": "WINDOWS_PACKAGED_SERVICE",
+        "discrimination": "REFUSE_ROLE_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "WINDOWS_PACKAGED_APP_V1",
+        "factory": "MACOS_UI",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "WINDOWS_PACKAGED_APP_V1",
+        "factory": "MACOS_SERVICE",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "WINDOWS_PACKAGED_APP_V1",
+        "factory": "IOS_ACTIVE_APP",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "WINDOWS_SERVICE_V1",
+        "factory": "WINDOWS_UI",
+        "discrimination": "REFUSE_ROLE_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "WINDOWS_SERVICE_V1",
+        "factory": "WINDOWS_SERVICE",
+        "discrimination": "MATCH_TARGET_KIND",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "WINDOWS_SERVICE_V1",
+        "factory": "WINDOWS_PACKAGED_SERVICE",
+        "discrimination": "REFUSE_TARGET_KIND",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "WINDOWS_SERVICE_V1",
+        "factory": "MACOS_UI",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "WINDOWS_SERVICE_V1",
+        "factory": "MACOS_SERVICE",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "WINDOWS_SERVICE_V1",
+        "factory": "IOS_ACTIVE_APP",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "WINDOWS_PACKAGED_SERVICE_V1",
+        "factory": "WINDOWS_UI",
+        "discrimination": "REFUSE_ROLE_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "WINDOWS_PACKAGED_SERVICE_V1",
+        "factory": "WINDOWS_SERVICE",
+        "discrimination": "REFUSE_TARGET_KIND",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "WINDOWS_PACKAGED_SERVICE_V1",
+        "factory": "WINDOWS_PACKAGED_SERVICE",
+        "discrimination": "MATCH_TARGET_KIND",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "WINDOWS_PACKAGED_SERVICE_V1",
+        "factory": "MACOS_UI",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "WINDOWS_PACKAGED_SERVICE_V1",
+        "factory": "MACOS_SERVICE",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "WINDOWS_PACKAGED_SERVICE_V1",
+        "factory": "IOS_ACTIVE_APP",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "MACOS_SERVICE_V1",
+        "factory": "WINDOWS_UI",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "MACOS_SERVICE_V1",
+        "factory": "WINDOWS_SERVICE",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "MACOS_SERVICE_V1",
+        "factory": "WINDOWS_PACKAGED_SERVICE",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "MACOS_SERVICE_V1",
+        "factory": "MACOS_UI",
+        "discrimination": "REFUSE_ROLE_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "MACOS_SERVICE_V1",
+        "factory": "MACOS_SERVICE",
+        "discrimination": "MATCH_TARGET_KIND",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "MACOS_SERVICE_V1",
+        "factory": "IOS_ACTIVE_APP",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "MACOS_UI_V1",
+        "factory": "WINDOWS_UI",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "MACOS_UI_V1",
+        "factory": "WINDOWS_SERVICE",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "MACOS_UI_V1",
+        "factory": "WINDOWS_PACKAGED_SERVICE",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "MACOS_UI_V1",
+        "factory": "MACOS_UI",
+        "discrimination": "MATCH_TARGET_KIND",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "MACOS_UI_V1",
+        "factory": "MACOS_SERVICE",
+        "discrimination": "REFUSE_ROLE_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "MACOS_UI_V1",
+        "factory": "IOS_ACTIVE_APP",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "IOS_ACTIVE_APP_V1",
+        "factory": "WINDOWS_UI",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "IOS_ACTIVE_APP_V1",
+        "factory": "WINDOWS_SERVICE",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "IOS_ACTIVE_APP_V1",
+        "factory": "WINDOWS_PACKAGED_SERVICE",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "IOS_ACTIVE_APP_V1",
+        "factory": "MACOS_UI",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "IOS_ACTIVE_APP_V1",
+        "factory": "MACOS_SERVICE",
+        "discrimination": "REFUSE_PLATFORM_MISMATCH",
+        "policy_gate": "NONE"
+      },
+      {
+        "target": "IOS_ACTIVE_APP_V1",
+        "factory": "IOS_ACTIVE_APP",
+        "discrimination": "MATCH_TARGET_KIND",
+        "policy_gate": "REFUSE_POLICY_PENDING"
+      }
+    ]
+  },
+  "special_factory_cells": [
+    {
+      "target": "IOS_ACTIVE_APP_V1",
+      "factory": "IOS_EXTENSION_APP",
+      "discrimination": "REFUSE_NATIVE_OBSERVATION_UNAVAILABLE",
+      "policy_gate": "NONE"
+    },
+    {
+      "target": "IOS_APP_CONTEXT_V1",
+      "factory": "IOS_ACTIVE_APP",
+      "discrimination": "REFUSE_NON_EXCLUSIVE_CONTEXT",
+      "policy_gate": "NONE"
+    },
+    {
+      "target": "OTHER",
+      "factory": "WINDOWS_UI",
+      "discrimination": "REFUSE_TARGET_KIND",
+      "policy_gate": "NONE"
+    },
+    {
+      "target": "UNKNOWN",
+      "factory": "WINDOWS_UI",
+      "discrimination": "REFUSE_TARGET_KIND",
+      "policy_gate": "NONE"
+    },
+    {
+      "target": "",
+      "factory": "WINDOWS_UI",
+      "discrimination": "REFUSE_TARGET_KIND",
+      "policy_gate": "NONE"
+    },
+    {
+      "target": "ANDROID_V1",
+      "factory": "V2_IDENTITY",
+      "discrimination": "REFUSE_TARGET_KIND",
+      "policy_gate": "NONE"
+    }
+  ],
+  "unsupported_targets": [
+    {
+      "id": "UT-001-OTHER",
+      "kind": "OTHER",
+      "kind_utf8_hex": "4f54484552",
+      "factory": "WINDOWS_UI",
+      "expected": "REFUSE_TARGET_KIND"
+    },
+    {
+      "id": "UT-002-UNKNOWN",
+      "kind": "UNKNOWN",
+      "kind_utf8_hex": "554e4b4e4f574e",
+      "factory": "WINDOWS_UI",
+      "expected": "REFUSE_TARGET_KIND"
+    },
+    {
+      "id": "UT-003-EMPTY",
+      "kind": "",
+      "kind_utf8_hex": "",
+      "factory": "WINDOWS_UI",
+      "expected": "REFUSE_TARGET_KIND"
+    },
+    {
+      "id": "UT-004-ANDROID-V1",
+      "kind": "ANDROID_V1",
+      "kind_utf8_hex": "414e44524f49445f5631",
+      "factory": "V2_IDENTITY",
+      "expected": "REFUSE_TARGET_KIND"
+    },
+    {
+      "id": "UT-005-OTHER-V2-PARSER",
+      "kind": "OTHER",
+      "kind_utf8_hex": "4f54484552",
+      "factory": "V2_TARGET_PARSER",
+      "expected": "REFUSE_TARGET_KIND"
+    },
+    {
+      "id": "UT-006-ANDROID-V1-V2-PARSER",
+      "kind": "ANDROID_V1",
+      "kind_utf8_hex": "414e44524f49445f5631",
+      "factory": "V2_TARGET_PARSER",
+      "expected": "REFUSE_TARGET_KIND"
+    },
+    {
+      "id": "UT-007-EMPTY-V2-PARSER",
+      "kind": "",
+      "kind_utf8_hex": "",
+      "factory": "V2_TARGET_PARSER",
+      "expected": "REFUSE_TARGET_KIND"
+    }
+  ],
+  "cross_version": [
+    {
+      "id": "X-01-V2-TARGET-LEGACY-MATCH",
+      "presentation": "V2_TARGET",
+      "consumer": "LEGACY_TARGET_MATCHER",
+      "expected": "REFUSE_GRAMMAR"
+    },
+    {
+      "id": "X-02-V2-TARGET-LEGACY-PREP",
+      "presentation": "V2_TARGET",
+      "consumer": "LEGACY_PREPARATION_PARSER",
+      "expected": "REFUSE_PROFILE_UNSUPPORTED"
+    },
+    {
+      "id": "X-03-V2-PREP-LEGACY-MATCH",
+      "presentation": "V2_PREPARATION",
+      "consumer": "LEGACY_TARGET_MATCHER",
+      "expected": "REFUSE_GRAMMAR"
+    },
+    {
+      "id": "X-04-V2-PREP-LEGACY-PREP",
+      "presentation": "V2_PREPARATION",
+      "consumer": "LEGACY_PREPARATION_PARSER",
+      "expected": "REFUSE_PROFILE_UNSUPPORTED"
+    },
+    {
+      "id": "X-05-V1-TARGET-V2-TARGET",
+      "presentation": "V1_TARGET",
+      "consumer": "V2_TARGET_PARSER",
+      "expected": "REFUSE_PROFILE_UNSUPPORTED"
+    },
+    {
+      "id": "X-06-V1-TARGET-V2-PREP",
+      "presentation": "V1_TARGET",
+      "consumer": "V2_PREPARATION_PARSER",
+      "expected": "REFUSE_PROFILE_UNSUPPORTED"
+    },
+    {
+      "id": "X-07-V1-PREP-V2-TARGET",
+      "presentation": "V1_PREPARATION",
+      "consumer": "V2_TARGET_PARSER",
+      "expected": "REFUSE_PROFILE_UNSUPPORTED"
+    },
+    {
+      "id": "X-08-V1-PREP-V2-PREP",
+      "presentation": "V1_PREPARATION",
+      "consumer": "V2_PREPARATION_PARSER",
+      "expected": "REFUSE_PROFILE_UNSUPPORTED"
+    },
+    {
+      "id": "X-09-V2-TARGET-V2-PREP",
+      "presentation": "V2_TARGET",
+      "consumer": "V2_PREPARATION_PARSER",
+      "expected": "REFUSE_DOMAIN"
+    },
+    {
+      "id": "X-10-V2-PREP-V2-TARGET",
+      "presentation": "V2_PREPARATION",
+      "consumer": "V2_TARGET_PARSER",
+      "expected": "REFUSE_DOMAIN"
+    },
+    {
+      "id": "X-11-V1-PREP-LEGACY-MATCH",
+      "presentation": "V1_PREPARATION",
+      "consumer": "LEGACY_TARGET_MATCHER",
+      "expected": "REFUSE_GRAMMAR"
+    },
+    {
+      "id": "X-12-V1-TARGET-LEGACY-PREP",
+      "presentation": "V1_TARGET",
+      "consumer": "LEGACY_PREPARATION_PARSER",
+      "expected": "REFUSE_PROFILE_UNSUPPORTED"
+    }
+  ],
+  "ios_oracles": [
+    {
+      "id": "IOS-001-SAME-BUNDLE-ALL-PROOF",
+      "observation": {
+        "context": "ACTIVE_FULL_APP",
+        "observed_bundle": "com.ukkera.pos.synthetic.ios",
+        "group": "Z9Y8X7W6V5.com.ukkera.pos.synthetic.ios",
+        "marker": "PRESENT_EXACT",
+        "key_proof": "PRESENT",
+        "p1": "PENDING"
+      },
+      "expected": "REFUSE_POLICY_PENDING",
+      "note": "Same bundle, exact group, marker and key proof; P1 keeps identity-bearing acceptance pending."
+    },
+    {
+      "id": "IOS-002-SAME-BUNDLE-CASE-VARIANT",
+      "observation": {
+        "context": "ACTIVE_FULL_APP",
+        "observed_bundle": "COM.UKKERA.POS.SYNTHETIC.IOS",
+        "group": "Z9Y8X7W6V5.com.ukkera.pos.synthetic.ios",
+        "marker": "PRESENT_EXACT",
+        "key_proof": "PRESENT",
+        "p1": "PENDING"
+      },
+      "expected": "REFUSE_POLICY_PENDING",
+      "note": "Bundle comparison is case-insensitive; P1 still pending."
+    },
+    {
+      "id": "IOS-003-DIFFERENT-BUNDLE-EXPLICIT-GROUP",
+      "observation": {
+        "context": "ACTIVE_FULL_APP",
+        "observed_bundle": "com.ukkera.pos.synthetic.ios.other",
+        "group": "Z9Y8X7W6V5.com.ukkera.pos.synthetic.ios",
+        "marker": "PRESENT_EXACT",
+        "key_proof": "PRESENT",
+        "p1": "PENDING"
+      },
+      "expected": "REFUSE_IDENTITY_MISMATCH",
+      "note": "A same-team different-bundle app explicitly granted the group is refused by the bundle comparison before P1."
+    },
+    {
+      "id": "IOS-004-DIFFERENT-BUNDLE-OMITTED-GROUP",
+      "observation": {
+        "context": "ACTIVE_FULL_APP",
+        "observed_bundle": "com.ukkera.pos.synthetic.ios.other",
+        "group": "OMITTED",
+        "marker": "PRESENT_EXACT",
+        "key_proof": "PRESENT",
+        "p1": "PENDING"
+      },
+      "expected": "REFUSE_IDENTITY_MISMATCH",
+      "note": "Bundle mismatch is evaluated before the ambiguous Keychain group observation."
+    },
+    {
+      "id": "IOS-005-MISSING-BUNDLE",
+      "observation": {
+        "context": "ACTIVE_FULL_APP",
+        "observed_bundle": null,
+        "group": "Z9Y8X7W6V5.com.ukkera.pos.synthetic.ios",
+        "marker": "PRESENT_EXACT",
+        "key_proof": "PRESENT",
+        "p1": "PENDING"
+      },
+      "expected": "REFUSE_NATIVE_OBSERVATION_UNAVAILABLE",
+      "note": "Bundle.main.bundleIdentifier unreadable."
+    },
+    {
+      "id": "IOS-006-GROUP-MISMATCH",
+      "observation": {
+        "context": "ACTIVE_FULL_APP",
+        "observed_bundle": "com.ukkera.pos.synthetic.ios",
+        "group": "Z9Y8X7W6V5.com.ukkera.pos.synthetic.ios.other",
+        "marker": "PRESENT_EXACT",
+        "key_proof": "PRESENT",
+        "p1": "PENDING"
+      },
+      "expected": "REFUSE_KEYCHAIN_SCOPE",
+      "note": "Observed agrp differs from the exact target group."
+    },
+    {
+      "id": "IOS-007-OMITTED-GROUP",
+      "observation": {
+        "context": "ACTIVE_FULL_APP",
+        "observed_bundle": "com.ukkera.pos.synthetic.ios",
+        "group": "OMITTED",
+        "marker": "PRESENT_EXACT",
+        "key_proof": "PRESENT",
+        "p1": "PENDING"
+      },
+      "expected": "REFUSE_NATIVE_OBSERVATION_UNAVAILABLE",
+      "note": "Omitted group searches all allowed groups and is ambiguous; native binding only."
+    },
+    {
+      "id": "IOS-008-MARKER-NOT-FOUND",
+      "observation": {
+        "context": "ACTIVE_FULL_APP",
+        "observed_bundle": "com.ukkera.pos.synthetic.ios",
+        "group": "Z9Y8X7W6V5.com.ukkera.pos.synthetic.ios",
+        "marker": "ERR_SEC_ITEM_NOT_FOUND",
+        "key_proof": "PRESENT",
+        "p1": "PENDING"
+      },
+      "expected": "REFUSE_NATIVE_OBSERVATION_UNAVAILABLE",
+      "note": "Read miss is ambiguous, not proof of non-membership."
+    },
+    {
+      "id": "IOS-009-MARKER-MISMATCH",
+      "observation": {
+        "context": "ACTIVE_FULL_APP",
+        "observed_bundle": "com.ukkera.pos.synthetic.ios",
+        "group": "Z9Y8X7W6V5.com.ukkera.pos.synthetic.ios",
+        "marker": "PRESENT_WRONG_VALUE",
+        "key_proof": "PRESENT",
+        "p1": "PENDING"
+      },
+      "expected": "REFUSE_KEYCHAIN_SCOPE",
+      "note": "Marker value mismatch."
+    },
+    {
+      "id": "IOS-010-MISSING-ENTITLEMENT-READ",
+      "observation": {
+        "context": "ACTIVE_FULL_APP",
+        "observed_bundle": "com.ukkera.pos.synthetic.ios",
+        "group": "ERR_SEC_MISSING_ENTITLEMENT",
+        "marker": "PRESENT_EXACT",
+        "key_proof": "PRESENT",
+        "p1": "PENDING"
+      },
+      "expected": "REFUSE_KEYCHAIN_AUTHORIZATION_UNRESOLVED",
+      "note": "Read-time errSecMissingEntitlement is unresolved, not a positive/negative oracle."
+    },
+    {
+      "id": "IOS-011-KEY-PROOF-ABSENT",
+      "observation": {
+        "context": "ACTIVE_FULL_APP",
+        "observed_bundle": "com.ukkera.pos.synthetic.ios",
+        "group": "Z9Y8X7W6V5.com.ukkera.pos.synthetic.ios",
+        "marker": "PRESENT_EXACT",
+        "key_proof": "ABSENT",
+        "p1": "PENDING"
+      },
+      "expected": "REFUSE_UNRESOLVED",
+      "note": "Marker presence does not imply key proof."
+    },
+    {
+      "id": "IOS-012-EXTENSION",
+      "observation": {
+        "context": "EXTENSION",
+        "context_expected": "REFUSE_NATIVE_OBSERVATION_UNAVAILABLE"
+      },
+      "expected": "REFUSE_NATIVE_OBSERVATION_UNAVAILABLE",
+      "note": "Extension context is not the active full app; native binding only."
+    },
+    {
+      "id": "IOS-013-APP-CLIP",
+      "observation": {
+        "context": "APP_CLIP",
+        "context_expected": "REFUSE_UNSUPPORTED_CONTEXT"
+      },
+      "expected": "REFUSE_UNSUPPORTED_CONTEXT",
+      "note": "App Clip context is unsupported."
+    },
+    {
+      "id": "IOS-014-MAC-CATALYST",
+      "observation": {
+        "context": "MAC_CATALYST",
+        "context_expected": "REFUSE_UNSUPPORTED_CONTEXT"
+      },
+      "expected": "REFUSE_UNSUPPORTED_CONTEXT",
+      "note": "Mac Catalyst availability is not iOS active-app identity."
+    },
+    {
+      "id": "IOS-015-BACKGROUND",
+      "observation": {
+        "context": "BACKGROUND",
+        "context_expected": "REFUSE_NATIVE_OBSERVATION_UNAVAILABLE"
+      },
+      "expected": "REFUSE_NATIVE_OBSERVATION_UNAVAILABLE",
+      "note": "Background/suspended app cannot host the identity observation."
+    }
+  ],
+  "native_observations": [
+    {
+      "id": "N-001-OMITTED-GROUP-KEYCHAIN",
+      "binding": "E3-028 / E3-008-012",
+      "representation": "NATIVE_ONLY_NOT_DATA",
+      "current_result": "NOT_RUN",
+      "required_fact": "SecItemCopyMatching with an explicit kSecAttrAccessGroup and the exact marker item.",
+      "prohibited": "No common observation API; no omitted-group positive; no transient probe; no create/modify on capture.",
+      "expected_behavior": "An omitted group is ambiguous and cannot be a positive identity observation. Read success requires exact agrp and value; errSecItemNotFound is unresolved; errSecMissingEntitlement on read is unresolved; never infer non-membership."
+    },
+    {
+      "id": "N-002-IOS-DIFFERENT-BUNDLE-OBSERVATION",
+      "binding": "E3-028 / P1",
+      "representation": "NATIVE_ONLY_NOT_DATA",
+      "current_result": "NOT_RUN",
+      "required_fact": "Actual Bundle.main.bundleIdentifier of the active full app and the observed kSecAttrAccessGroup.",
+      "prohibited": "No native positive acceptance; no Team ID, entitlement list or default-group claim.",
+      "expected_behavior": "A same-team different-bundle app explicitly granted the group is REFUSE_IDENTITY_MISMATCH by the bundle comparison; a same-bundle build is REFUSE_POLICY_PENDING while P1 is pending."
+    },
+    {
+      "id": "N-003-IOS-SAME-BUNDLE-P1",
+      "binding": "E3-028 / P1-DECISION-RECORD",
+      "representation": "NATIVE_ONLY_NOT_DATA",
+      "current_result": "NOT_RUN",
+      "required_fact": "Actual same-team same-bundle-ID update/replacement context, marker read and separate key proof.",
+      "prohibited": "Do not claim NY iOS positive acceptance or choose P1 in this packet.",
+      "expected_behavior": "All proof present still returns REFUSE_POLICY_PENDING; P1 remains PENDING_LEAD_OWNER_CONFIRMATION."
+    },
+    {
+      "id": "N-004-MACOS-STRICT-SIGNING-OBSERVATION",
+      "binding": "E3-021 / E3-008-029/E3-008-030",
+      "representation": "NATIVE_ONLY_NOT_DATA",
+      "current_result": "NOT_RUN",
+      "required_fact": "SecCodeCopySelf, explicit Apple-anchor requirement, signing identifier, Team ID and designated requirement in the signed packaged launcher.",
+      "prohibited": "DATA Cf/C1 vectors are grammar checks only; they do not prove native signing identity or trust.",
+      "expected_behavior": "Strict grammar and the Apple anchor are separate; self-signed copied-field code is REFUSE_SIGNER_TRUST; generic/child JVM is REFUSE_PROCESS_IDENTITY_UNSUPPORTED."
+    },
+    {
+      "id": "N-005-WINDOWS-FACTORY-MATRIX",
+      "binding": "E3-014",
+      "representation": "NATIVE_ONLY_NOT_DATA",
+      "current_result": "NOT_RUN",
+      "required_fact": "Actual PFN/AUMID, service SID, account SID, token context and OS install trust.",
+      "prohibited": "The DATA matrix is discrimination only; it is not native factory acceptance or authority.",
+      "expected_behavior": "Only the matching platform/role/kind may proceed to native observation; no fallback or authority grant."
+    }
+  ],
+  "no_authority": {
+    "common_paths": [
+      "parse",
+      "match",
+      "frame",
+      "decode"
+    ],
+    "grants": [],
+    "prohibited_effects": [
+      "native_key_open",
+      "keychain_create",
+      "file_open",
+      "namespace_mutation",
+      "service_token_acquire",
+      "master_authority",
+      "employee_identity",
+      "device_admission",
+      "sdk_peer_identity",
+      "room_authority"
+    ],
+    "observation_limit": "A decoded record is DATA. Native observations are separate and NOT_RUN. No new production API is introduced.",
+    "refusal_side_effects": {
+      "newAuthoritativeRoots": 0,
+      "newMasterAppointments": 0,
+      "replacementOriginalKeys": 0,
+      "newGrants": 0,
+      "newBusinessEffects": 0,
+      "erasedCommittedResults": 0,
+      "rewrittenActors": 0,
+      "replayedOutboxes": 0
+    }
+  },
+  "separate_contracts": {
+    "signing_mutation_erratum": {
+      "read": false,
+      "modified": false,
+      "depended_on": false,
+      "overlap": "signed-body/signed-envelope preservation pins and role-tag/empty-tag vectors only"
+    }
+  },
+  "p1": {
+    "id": "P1",
+    "status": "PENDING_LEAD_OWNER_CONFIRMATION",
+    "question": "Is a same-team, same-bundle-ID build of the installed iOS app (an update/replacement that automatically has the same App ID keychain access group) inside the accepted local signing trust boundary?",
+    "recommended": "NO_RECOMMENDATION_POLICY_LEFT_TO_OWNER",
+    "scope": [
+      "iOS identity-bearing acceptance only"
+    ],
+    "does_not_decide": [
+      "Windows package trust",
+      "macOS Apple anchor",
+      "App Attest",
+      "key custody/protection",
+      "device admission",
+      "employee authentication",
+      "Master authority",
+      "SDK peer identity"
+    ]
+  },
+  "counts": {
+    "canonical42": 42,
+    "legacy_label_vectors": 76,
+    "v2_branch_vectors": 16,
+    "macos_signing_vectors": 19,
+    "utf8_vectors": 24,
+    "role_tag_vectors": 8,
+    "legacy_cap_vectors": 2,
+    "factory_cells": 36,
+    "special_factory_cells": 6,
+    "unsupported_targets": 7,
+    "cross_version": 12,
+    "ios_oracles": 15,
+    "native_observations": 5,
+    "cases": 14
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "schema": "same-source-commerce-delta-evidence/v1",
+  "artifacts": {
+    "commerce_results": {
+      "repository_path": "qa/pos/executions/commerce-v1/20261025T014513.811046Z-execute-a3942b3537b844c794329355a95181ee/verdict-inventory.after.json",
+      "sha256": "a7a016ce0032289bd9a4b68a9e51667031c17ff910065dae5cfec55ea45b1c59",
+      "bytes": 1190693
+    },
+    "commerce_summary": {
+      "repository_path": "qa/pos/executions/commerce-v1/20261025T014513.811046Z-execute-a3942b3537b844c794329355a95181ee/summary.json",
+      "sha256": "6348759a2e1ed2bb30798251dc463d34ec44d402c8920e7eadc3a0dac25f960e",
+      "bytes": 1530
+    },
+    "commerce_execute_packet_manifest": {
+      "repository_path": "qa/pos/executions/commerce-v1/20261025T014513.811046Z-execute-a3942b3537b844c794329355a95181ee/packet-manifest.json",
+      "sha256": "818ae2dc3ede03cac4968d07b8d0681db57a5da648c1fd4f1470016db07ea115",
+      "bytes": 329370
+    },
+    "commerce_compile_packet_manifest": {
+      "repository_path": "qa/pos/executions/commerce-v1/20261025T013831.878211Z-compile-910b4cf2e48241938f8625b6436010b1/packet-manifest.json",
+      "sha256": "08699883dce0a5fc13b6028ce73e06c69fe8815671394cdce7d840da1f0242e8",
+      "bytes": 906774
+    },
+    "commerce_runtime_manifest": {
+      "repository_path": "qa/pos/executions/commerce-v1/20261025T013831.878211Z-compile-910b4cf2e48241938f8625b6436010b1/runtime-manifest.json",
+      "sha256": "bb842c726060990605b1ad41c64165cf722067850a222922d489ae1b87832f8c",
+      "bytes": 854706
+    },
+    "commerce_frozen_cases": {
+      "repository_path": "qa/pos/freezes/commerce-v1/cases.json",
+      "sha256": "755831e35d5fb93bc2f48828d891b34f4147b103549a97fb05e5ee9716ea9d04",
+      "bytes": 3358795
+    },
+    "commerce_frozen_manifest": {
+      "repository_path": "qa/pos/freezes/commerce-v1/FREEZE-MANIFEST.json",
+      "sha256": "45b4e5cdf94f73fb51726acacfe96f742ca4a61d167ad425d5637a277a2eec0d",
+      "bytes": 2901
+    },
+    "commerce_binding": {
+      "repository_path": "qa/pos/wiring/commerce-v1/BINDING-v2.json",
+      "sha256": "46b14bfed68ab484ad448706fb9fbf5ebc66e76ea9ea3239c5c103a2a9874871",
+      "bytes": 36974
+    },
+    "commerce_lead_audit": {
+      "repository_path": "apps/pos/.workspace/evidence/local-delivery-20261025/commerce-execution-audit-20261025T014754.181332Z-671169390e994a3d8b5157863bdb89ce/AUDIT.json",
+      "sha256": "f1832858b9eb86520eb2d1fb78736f50ff71c999f2fb8bc5ec000082450d8b4d",
+      "bytes": 5830
+    },
+    "commerce_actual_operator": {
+      "repository_path": "apps/pos/.workspace/evidence/local-delivery-20261025/commerce-execute-operator-20261025T014510.432182Z-ffe466b80e5c43f9a67650188de5f887/TERMINAL.json",
+      "sha256": "d7b223ec35e5374290513fade385932c0f0bdc660138691450a35820d08ac73a",
+      "bytes": 1630
+    },
+    "commerce_historical_ownership": {
+      "repository_path": "qa/pos/executions/commerce-v1/20261025T014513.811046Z-execute-a3942b3537b844c794329355a95181ee/run.json",
+      "sha256": "90f88ce3fe9d473330ea047438ac5df1a6ea732a35fdf48673ff0f1d660e3602",
+      "bytes": 2077
+    },
+    "base_manifest": {
+      "repository_path": "qa/pos/traceability/current-42b5051-v1/OUTPUT-MANIFEST.json",
+      "sha256": "9622138fa345adcd19b1f4d47bb4c9f584b8289c94b5f52eb895a7f2c7fd4df1",
+      "bytes": 4281
+    },
+    "base_lead_disposition": {
+      "repository_path": "qa/pos/traceability/current-42b5051-v1-LEAD-DISPOSITION.json",
+      "sha256": "48332018618644ea4a7f662db10b79c1cee1fa0b76c074b1d5fd4bd11bec4596",
+      "bytes": 2933
+    },
+    "base_lead_audit": {
+      "repository_path": "qa/pos/traceability/current-42b5051-v1-LEAD-AUDIT.json",
+      "sha256": "26a07430356271f790392dc6f27cfe8117503c361d2e6ab30ab31893bf131479",
+      "bytes": 1888
+    }
+  },
+  "auth_and_structural_registry": {
+    "repository_path": "qa/pos/traceability/current-42b5051-v1/EVIDENCE-REGISTRY.json",
+    "sha256": "ab0c84d0e9a961c613e31003d2fc7a3013861d86821441d809b1f249d4e73535",
+    "bytes": 10273
+  },
+  "raw_execution_packets_not_uploaded": true
+}

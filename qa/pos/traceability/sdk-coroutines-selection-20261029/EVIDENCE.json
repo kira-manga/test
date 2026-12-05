@@ -1,0 +1,404 @@
+{
+  "schema": 1,
+  "date": "2026-10-29",
+  "baselineCommit": "3d607a29ae80f08d78459890ce1d5e8c1026ef8f",
+  "classification": "SOURCE_REVIEW_SYNTAX_AND_PARTIAL_SYNTHETIC_REGRESSION_NOT_SDK_ACCEPTANCE",
+  "sources": {
+    "apps/pos/tools/p2pkit_compile_binding.py": {
+      "sha256": "d3ad14747681fa89d1d87f475489595d23da60635dec04dba9be63e2c88bd567",
+      "bytes": 179601
+    },
+    "apps/pos/tools/p2pkit_observer_support.gradle": {
+      "sha256": "d627ad8062c632c4034e4dd0a2053e0394bb1b6a5090fd5df212a9c745a52b3f",
+      "bytes": 25952
+    },
+    "apps/pos/tools/p2pkit_prepare.py": {
+      "sha256": "f102ab49cca96b205117ccee4db21349b925133c8c4384f9df82030f9189378d",
+      "bytes": 44062
+    },
+    "apps/pos/tools/p2pkit_producer_observer.gradle": {
+      "sha256": "2bc2b4e34101c2e55088dd96186bc6c39229b69a4d6911746b695400540da4e4",
+      "bytes": 74780
+    }
+  },
+  "implementation": {
+    "scope": "Mandatory original core JVM coroutines root-to-child descriptor binding at observer publication and later loading",
+    "descriptorIdentity": "Authenticated complete descriptor SHA-256 and JSON location, not diagnostic display name",
+    "physicalOwnership": "Original selected module and module-version identity; child publication header does not grant root ownership",
+    "joins": [
+      "Complete typed public selected-variant attributes and capabilities",
+      "Original available-at bridge",
+      "Complete variant-specific public dependency selectors and original locked selections",
+      "Whole original default artifacts equal actual compiler libraries",
+      "Complete selected declared files independently checksum-admitted by the original XML"
+    ],
+    "unsupportedInputs": "Refused; other original consumers/descriptors and project/local bytes remain unbound",
+    "instrumentationPins": "Unchanged"
+  },
+  "sourceReview": {
+    "result": "No blocking source finding identified in the bounded increment",
+    "checks": [
+      "Both acceptance boundaries require the new binding",
+      "Exact original descriptor/XML/JAR authority and pinned result-path semantics inspected",
+      "Physical owners/default capabilities and component/variant attributes distinguished",
+      "Complete file and selector joins; missing, ambiguous or unsupported evidence refuses"
+    ],
+    "limitation": "Source and pinned bytecode inspection, not observer/getter/producer execution"
+  },
+  "verification": {
+    "pythonAST": "PASS",
+    "groovySourceUnitParseAndConversion": "PASS",
+    "groovyObserverEvaluated": false,
+    "syntaxSourceHashesBeforeAfterMatched": true,
+    "testLayer": "Existing synthetic collector/parser/byte-capture assertion slices; no SDK producer or production RPC",
+    "sourceSealsBeforeAfterMatched": true,
+    "frozenDesignSealsBeforeAfterMatched": true,
+    "frozenVersion": "1.0.0",
+    "frozenCaseCount": 18,
+    "frozenDefinition": {
+      "path": "qa/pos/freezes/sdk-observation-v1/cases.json",
+      "sha256": "cd02eae2fb983520da22153f6b7d7d39126372c2a203aefa682d204be28a59a6"
+    },
+    "wiring": {
+      "runnerSha256": "6c8b5a974c47a66f4adf4af377de8471386ca69d87b2faeebd728d6878fd13b5",
+      "mappingSha256": "5b9c0ce90a762a5c798fc3e52ed016f7df2be1d0baffa7388446310fcf45d982",
+      "change": "Only three source seals rebound; runner, cases, fixtures, inputs and expected results unchanged"
+    },
+    "rawSliceCounts": {
+      "passed": 40,
+      "failed": 1,
+      "errors": 0
+    },
+    "exitCode": 1,
+    "caseCounts": {
+      "FAILED/PARTIAL": 1,
+      "PARTIAL": 14,
+      "NOT_RUN/BLOCKED": 3
+    },
+    "wholeCasesPassed": 0,
+    "slices": [
+      {
+        "id": "001-counts",
+        "case": "SDK-OBS-001",
+        "expected_projection": "ACCEPT",
+        "observed_projection": "ACCEPT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "001-finalization",
+        "case": "SDK-OBS-001",
+        "expected_projection": "ACCEPT",
+        "observed_projection": "REJECT",
+        "slice_status": "FAIL"
+      },
+      {
+        "id": "002-no-observation",
+        "case": "SDK-OBS-002",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "002-no-bytes",
+        "case": "SDK-OBS-002",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "002-c1-only",
+        "case": "SDK-OBS-002",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "003-omit-project",
+        "case": "SDK-OBS-003",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "003-omit-local",
+        "case": "SDK-OBS-003",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "003-omit-module",
+        "case": "SDK-OBS-003",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "003-smaller-module",
+        "case": "SDK-OBS-003",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "003-changed-caller",
+        "case": "SDK-OBS-003",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "004-unsupported",
+        "case": "SDK-OBS-004",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "004-unknown-added",
+        "case": "SDK-OBS-004",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "006-multiplicity",
+        "case": "SDK-OBS-006",
+        "expected_projection": "ACCEPT",
+        "observed_projection": "ACCEPT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "007-unfinished",
+        "case": "SDK-OBS-007",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "007-unknown-failure",
+        "case": "SDK-OBS-007",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "008-failure-envelope",
+        "case": "SDK-OBS-008",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "009-before-exit",
+        "case": "SDK-OBS-009",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "009-late",
+        "case": "SDK-OBS-009",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "010-partial-candidate",
+        "case": "SDK-OBS-010",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "010-complete-candidate",
+        "case": "SDK-OBS-010",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "011-missing",
+        "case": "SDK-OBS-011",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "011-prefix",
+        "case": "SDK-OBS-011",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "011-no-terminal",
+        "case": "SDK-OBS-011",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "011-artifact-byte",
+        "case": "SDK-OBS-011",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "011-evidence-byte",
+        "case": "SDK-OBS-011",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "012-completion-first",
+        "case": "SDK-OBS-012",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "012-swap",
+        "case": "SDK-OBS-012",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "012-duplicate-unit",
+        "case": "SDK-OBS-012",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "012-duplicate-run",
+        "case": "SDK-OBS-012",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "013-json-B",
+        "case": "SDK-OBS-013",
+        "expected_projection": "ACCEPT",
+        "observed_projection": "ACCEPT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "013-json-B-plus-one",
+        "case": "SDK-OBS-013",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "014-source",
+        "case": "SDK-OBS-014",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "014-run",
+        "case": "SDK-OBS-014",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "014-process",
+        "case": "SDK-OBS-014",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "015-exit-one",
+        "case": "SDK-OBS-015",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "015-exit-seven",
+        "case": "SDK-OBS-015",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "015-terminated",
+        "case": "SDK-OBS-015",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "015-not-observed",
+        "case": "SDK-OBS-015",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "015-wrapper-zero",
+        "case": "SDK-OBS-015",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "015-live-writer",
+        "case": "SDK-OBS-015",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "017-old-schema",
+        "case": "SDK-OBS-017",
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      }
+    ],
+    "originalSyntheticEvidencePreserved": true
+  },
+  "fixtureCompatibility": {
+    "missingInput": "requiredCompileInputs",
+    "actualGuardDiagnostic": "P2pKit compile binding: mandatory original core JVM caller binding is absent, incomplete or relabelled",
+    "interceptedSlices": [
+      "001-finalization",
+      "002-c1-only",
+      "003-omit-module",
+      "003-smaller-module"
+    ],
+    "failedAcceptControl": "001-finalization",
+    "earlierRejectingSlicesNowIntercepted": [
+      "002-c1-only",
+      "003-omit-module",
+      "003-smaller-module"
+    ],
+    "interpretation": "The three matching REJECT outcomes occur at the earlier missing-caller guard, not the intended omission/substitution boundary. They do not establish those defects fixed or verify the new descriptor matcher. The unchanged positive fixture is incomplete; it was not repaired by inventing original authority or bypassing checks."
+  },
+  "historicalEvidence": {
+    "record": "../sdk-resolved-edges-20261029/README.md",
+    "rawSliceCounts": {
+      "passed": 38,
+      "failed": 3
+    },
+    "preserved": true,
+    "transferredToCurrentSource": false
+  },
+  "notEstablished": [
+    "A positive original-caller/descriptor fixture or actual execution of the new descriptor matcher",
+    "Actual Gradle getters, compiler/deferred lifecycle, callbacks and process finalization",
+    "Other original SDK consumers/descriptors/project/local byte obligations",
+    "Accepted SDK artifact receipt, admitted RPC, native or application integration",
+    "Feature development completion or owner-ready local builds"
+  ],
+  "centralImplementationAndVerification": "HELD"
+}

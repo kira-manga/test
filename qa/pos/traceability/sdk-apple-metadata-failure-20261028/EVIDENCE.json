@@ -1,0 +1,107 @@
+{
+  "schema": "ukkera.sdk-producer-failure-evidence/v1",
+  "recordedAtUtc": "2026-10-28T23:01:29.718307+00:00",
+  "issues": [
+    48,
+    16,
+    2
+  ],
+  "sourceCommit": "596c0a5f97214eb262b0f94030ba884d134920f0",
+  "sourceRecipeSha256": "43ad6f4356e7cdf0c149f9cca5af2bef00e50f012d79a95bf0f49492f90f5bb1",
+  "producerRunId": "b5b904dc935f4559ae853a45496681e2",
+  "ownership": {
+    "sdkCorrectionAndProducerExecutor": "/root",
+    "sdkCorrectionSourceReviewer": "/root/backup_resume",
+    "testDesigner": null,
+    "businessTestExecutor": null
+  },
+  "actualResult": {
+    "status": "FAIL_PREPARATION_NOT_QUALIFICATION",
+    "startedAtUtc": "2026-10-28T22:42:17.025341+00:00",
+    "finishedAtUtc": "2026-10-28T22:47:19.019966+00:00",
+    "sdkQualification": "HELD",
+    "centralBackend": "HELD",
+    "resourcePolicy": {
+      "balloonPagesAreNotAvailableMemory": true,
+      "balloonResponse": "PAUSE_OWNED_BUILD_UNTIL_ACTUAL_MEMORY_RECOVERS",
+      "diskReserveBytes": 4294967296,
+      "maximumPauseSeconds": 30,
+      "memoryReserveBytes": 2147483648
+    },
+    "resourcePauses": [],
+    "failures": [
+      {
+        "message": "P2pKit preparation: real Gradle preparation failed; preserve raw observer/log",
+        "type": "ValueError"
+      }
+    ]
+  },
+  "gradle": {
+    "result": "BUILD FAILED",
+    "reportedDuration": "3m 41s",
+    "executedTasks": 114,
+    "failedTask": ":p2p-rpc:compileAppleMainKotlinMetadata",
+    "unresolvedSymbols": [
+      "dev.p2pkit.transport.lan.iosManualIp",
+      "dev.p2pkit.transport.lan.lan"
+    ]
+  },
+  "preservedEvidence": {
+    "apps/pos/.workspace/sdk-builds/43ad6f4356e7cdf0c149f9cca5af2bef00e50f012d79a95bf0f49492f90f5bb1/preparation/b5b904dc935f4559ae853a45496681e2/preparation.json": {
+      "sha256": "d3271aab59987c8d0c3a813ca9685739edea8a7b50d43264541717970a303d4c",
+      "bytes": 5649
+    },
+    "apps/pos/.workspace/sdk-builds/43ad6f4356e7cdf0c149f9cca5af2bef00e50f012d79a95bf0f49492f90f5bb1/preparation/b5b904dc935f4559ae853a45496681e2/gradle.log": {
+      "sha256": "c1933c6cc5faa1677e97dd0552c4144f63a65c243a9d8d801acecfb8f8df13e7",
+      "bytes": 13831
+    },
+    "apps/pos/.workspace/sdk-builds/43ad6f4356e7cdf0c149f9cca5af2bef00e50f012d79a95bf0f49492f90f5bb1/preparation/b5b904dc935f4559ae853a45496681e2/launch.json": {
+      "sha256": "71d35ca9d31a76230724c3667b9edb407f818c3ed215ade41754eb0279a014b3",
+      "bytes": 2822
+    },
+    "apps/pos/.workspace/sdk-builds/43ad6f4356e7cdf0c149f9cca5af2bef00e50f012d79a95bf0f49492f90f5bb1/preparation/b5b904dc935f4559ae853a45496681e2/resources.json": {
+      "sha256": "bcd7e807faa77a843b3ca14fd72112079ff52b8113fd8625b6b3f82cd4988851",
+      "bytes": 83035
+    },
+    "apps/pos/.workspace/sdk-builds/43ad6f4356e7cdf0c149f9cca5af2bef00e50f012d79a95bf0f49492f90f5bb1/preparation/b5b904dc935f4559ae853a45496681e2/producer-observer.json": {
+      "sha256": "06c95a4808bf059195931a6d4ba85c59cba3430e3f66d8c9d12baf5f740087b9",
+      "bytes": 7986356
+    },
+    "apps/pos/.workspace/sdk-builds/43ad6f4356e7cdf0c149f9cca5af2bef00e50f012d79a95bf0f49492f90f5bb1/preparation/b5b904dc935f4559ae853a45496681e2/producer-buildsrc-observer.json": {
+      "sha256": "3913140b7ef98accad3b2b0ecc5deadb6cd1ac6836769f645cf45ab257e95e8c",
+      "bytes": 39750
+    }
+  },
+  "sourceInspection": {
+    "library/p2p-rpc/build.gradle.kts": {
+      "sha256": "7c43fa69c0f526f512d0fdee7a1e8d815b6fcd7b6e7eba6bbc7436c22ba51102"
+    },
+    "library/p2p-rpc/src/appleMain/kotlin/dev/p2pkit/rpc/RpcPlatformIos.kt": {
+      "sha256": "26b8b432b6ea1b844087c804d481c85262a1ca28c9435ad80c656da4b5c364a6"
+    },
+    "library/p2p-transport-lan/build.gradle.kts": {
+      "sha256": "67098fbc0d1a3bee6bf1dace5da82f33672ecd409c945ded59dd34e6f8d752f0"
+    },
+    "library/p2p-transport-lan/src/appleMain/kotlin/dev/p2pkit/transport/lan/IosLanDsl.kt": {
+      "sha256": "be60c84ec9c16e3c2cd6fb1c5ce4fcedced201fe1c49bf9a4f3e0a4952d57028"
+    },
+    "library/p2p-transport-lan/src/appleMain/kotlin/dev/p2pkit/transport/lan/IosManualNetworkProvisioningManager.kt": {
+      "sha256": "27fa9a658f69ef8fa7d107aa521ae66f15f8054f0588b894647c90ff8605a7a9"
+    },
+    "gradle/ukkera-pos-compile-repository.init.gradle": {
+      "sha256": "e8d9d645fba57ba9d62d16776a2626f5e9b3bf2d75db66c175d540b5b6148544"
+    }
+  },
+  "diagnosticBoundary": "Declarations exist in transport appleMain. Its native/Apple/iOS metadata and p2pkit_nw Cinterop tasks were skipped on Linux while RPC Apple metadata compilation ran. Publication/source-set/toolchain correction is under separate read-only diagnosis; no missing-function or successful-artifact claim.",
+  "replay": "Consumed 43ad source, producer output and failure must remain unchanged; do not rerun materializer or producer.",
+  "verificationLimits": {
+    "pendingBindingReceipts": "ALL_NULL",
+    "resolver": "NOT_RUN",
+    "SDKQualification": "HELD",
+    "sensitiveRPC": "HELD",
+    "newApplicationTests": "NOT_RUN",
+    "currentInstalledAPK": "NOT_VERIFIED",
+    "wholeRequirementPasses": 0,
+    "central": "HELD"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "OWNED-ROOM-STARTUP",
+  "version": "1.0.2",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "original_requirement": "E3-013",
+  "original_inputs": {
+    "docs/pos/planning/E3-DELIVERABLE-MAP.csv": "044d383c20b2fd650b18d0f9462ab069b7b86bc29196ddd8b8c7f59c630deb9c",
+    "qa/pos/designs/receipt-membership-data-v1/cases.md": "de3afb4ecb33cb2bf8debd17586fbb45f178f3521a749dcf086540a42e366031",
+    "qa/pos/designs/cold-history-bounded-workspace-v1/cases.md": "68c719f2f4cad190e06f41196b71fc6d484d2aaab611f4d75596cd240074b7ce"
+  },
+  "observations": [
+    "Use a genuinely installed, acknowledged synthetic Master. Cold startup uses the exact original, complete history, one actual native driver and one schema completion. The new owner sees the same admission census.",
+    "Pause the actual receipt-index descriptor close under existing service shutdown. The candidate reports CLOSING with no endpoint, its native index directory still exists and competing acquisition returns BUSY. After the real descriptor is allowed to close, require confirmed CLOSED, removal of the exact index and a fresh original-only reopen.",
+    "Throw a controlled Room-builder construction failure after the one actual driver has been acquired, before native opening can complete. Require unresolved startup, actual index cleanup, unchanged database bytes and a subsequent operational original-only reopen.",
+    "Cancel the startup caller after forced schema and actual finishRoomOpen, before publication. The native work retains ownership until its controlled return. During the cut the competing open reports BUSY and the receipt index remains owned. There is no delivered service, and the drained cleanup removes the index before the original can reopen.",
+    "After confirmed close, retain an evidence-only copy of the synthetic original and truncate its file in place to model a partial storage failure. Refuse runtime publication and acquire zero Room drivers. Retain the damaged input byte for byte and leave no scratch index.",
+    "In a separate synthetic original set an unrecognized schema version after confirmed close. Require held startup, zero Room drivers and byte-identical version-99 input, with no migration or new database.",
+    "Close the actual receipt index descriptor, then lose its acknowledgement at the software native boundary. The test process exclusion observer records one unavailable request for this exact process. Require unresolved close for both callers, one actual close attempt, no published endpoint, the retained index directory, unchanged database and BUSY on competing original acquisition. The held lease survives until the standalone JVM exits."
+  ],
+  "boundary": "Actual shared startup, native ownership, SQLite and ephemeral index with a software-backed Linux OS fixture. The standalone close fault models an unknown acknowledgement and unavailable exclusion. It does not qualify actual process termination or installed-platform custody.",
+  "supersedes": {
+    "path": "qa/pos/owned-room-startup-supporting-v1.0.1.json",
+    "sha256": "a8c713a11686d295774980a3cf0b5c24e5fb61402ca18ff6b43844772ed8908b"
+  },
+  "fixture_revision": "Keep the five startup/confirmed close cases. Add a standalone JVM case for a lost native close acknowledgement and an unavailable process exclusion signal."
+}

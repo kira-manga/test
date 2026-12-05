@@ -34,6 +34,10 @@ public interface MasterReadHandler {
     public fun normalize(input: StoredBytes): StoredBytes
     /** Installed typed classification, not caller-selected authority or a wildcard read. */
     public fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean = false
+    /** Whether this normalized request is eligible for the handler's settled-checkpoint cashier read. */
+    public fun supportsSettledCheckpointRetailCashierPreview(normalized: StoredBytes): Boolean = false
+    /** Whether the normalized request selects one accepted return for recorded payment-stock verification. */
+    public fun supportsRecordedAcceptedReturnRead(normalized: StoredBytes): Boolean = false
     public suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead
 }
 

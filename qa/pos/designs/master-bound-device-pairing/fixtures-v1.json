@@ -1,0 +1,1171 @@
+{
+  "schema": "master-bound-device-pairing.requirements-only.v1",
+  "frozen_version": "1.0.0",
+  "execution_state": "NOT RUN",
+  "genuine_native_material_provided": false,
+  "fixture_warning": "Symbols are uninstantiated genuine-original requirements, not serialized native objects, signatures, keys, custody or successful execution.",
+  "pre_action_binding_required": "Before execution save genuine canonical original input digests, original deadlines, complete allocation/association, action, current qualified native custody and public codec/signature context. Do not weaken this frozen oracle.",
+  "known_independent_size_expectations": {
+    "master_original_max_bytes": 16384,
+    "original_app_id_and_name_max_utf8_bytes": 255,
+    "app_id_utf8_bytes": 135,
+    "invalid_device_suffixed_app_id_utf8_bytes": 172,
+    "default_master_name_utf8_bytes": 43,
+    "native_allocation_reserved_identifier_count": 12,
+    "transfer_framing_allowance_bytes": 1024,
+    "transfer_maximum_bytes": "Cmax + Rmax + 1024; Cmax and Rmax not supplied by assigned contracts"
+  },
+  "no_effect_baseline": [
+    "exact pre-existing Master original and native retention state through qualified readback, without history-plaintext export",
+    "exact pre-existing target original C/P and its native action linkage",
+    "exact retained approval/root evidence and bounded component bytes",
+    "unchanged original deadlines",
+    "actual native acquisition/capture/signature effects; mocks alone insufficient",
+    "admission, session, permission and networking authorization unchanged",
+    "protected business ledgers unchanged on rejected attempts"
+  ],
+  "unknown_outcome_rule": "An earlier uncertain operation may have committed; do not assert zero prior effects. Preserve actual evidence, never repair/recapture or report verified success until qualified existing-only readback revalidates same evidence and custody.",
+  "fixtures": [
+    {
+      "fixture_id": "F-SCOPE",
+      "kind": "SYNTHETIC DATA ONLY",
+      "status": "NOT RUN",
+      "ids": {
+        "organization_uuid": "11111111-1111-4111-8111-111111111111",
+        "company_uuid": "22222222-2222-4222-8222-222222222222",
+        "branch_uuid": "33333333-3333-4333-8333-333333333333",
+        "master_device_uuid": "44444444-4444-4444-8444-444444444444",
+        "target_device_uuid": "55555555-5555-4555-8555-555555555555"
+      },
+      "expected_branch_app_id": "ukkera-pos.rpc.branch.v1:11111111-1111-4111-8111-111111111111:22222222-2222-4222-8222-222222222222:33333333-3333-4333-8333-333333333333",
+      "expected_branch_app_id_utf8_bytes": 135,
+      "expected_app_id_same_for_master_and_target": true,
+      "invalid_device_suffixed_app_id": "ukkera-pos.rpc.branch.v1:11111111-1111-4111-8111-111111111111:22222222-2222-4222-8222-222222222222:33333333-3333-4333-8333-333333333333:55555555-5555-4555-8555-555555555555",
+      "invalid_device_suffixed_utf8_bytes": 172,
+      "expected_initial_default_master_name": "Master 44444444-4444-4444-8444-444444444444",
+      "expected_default_master_name_utf8_bytes": 43,
+      "native_original_or_authority": false
+    },
+    {
+      "fixture_id": "F-M1",
+      "kind": "REQUIRED GENUINE NATIVE ORIGINAL",
+      "status": "NOT RUN",
+      "provided": false,
+      "symbol": "M1",
+      "native_authenticated_record_revision": 6,
+      "required_complete_original_members": [
+        "original_acquisition_identifier",
+        "complete_native_allocation:each_public_member_including_all_twelve_reserved_ids",
+        "native_application_descriptor:each_public_member",
+        "sdk_app_id",
+        "peer_id",
+        "public_fingerprint",
+        "canonical_pairing_qr",
+        "exact_acquired_device_name"
+      ],
+      "required_allocation_reserved_identifier_count": 12,
+      "original_acquisition_identifier_distinct_from_all_reserved_identifiers": true,
+      "namespace": "canonical AppId derived from this original allocation branch scope",
+      "current_authenticated_native_ownership": "required; DATA equality is not custody",
+      "mismatch_parameters": "one documented complete member at a time; all other available values exact",
+      "stale_current_parameter": "a different genuine authenticated current original, not a fabricated first record",
+      "native_original_bytes": null,
+      "native_signature": null
+    },
+    {
+      "fixture_id": "F-D1",
+      "kind": "REQUIRED COMPLETE ORIGINAL DEFINITION",
+      "status": "NOT RUN",
+      "provided": false,
+      "symbol": "D1",
+      "master_original": "exact complete M1 from authenticated current record6",
+      "target_association": "all public original target SDK association members",
+      "target_distinct_from_master": true,
+      "branch_app_id_rule": "both target association and actual retained M1 match their original canonical branch scope",
+      "covered_by": [
+        "C1/P1",
+        "H1",
+        "the existing single original root endorsement in A1"
+      ],
+      "native_signed_choice_is_remote_master_proof": false
+    },
+    {
+      "fixture_id": "F-C1P1",
+      "kind": "REQUIRED GENUINE TARGET ORIGINAL RETENTION",
+      "status": "NOT RUN",
+      "provided": false,
+      "challenge_symbol": "C1",
+      "possession_symbol": "P1",
+      "complete_definition": "D1",
+      "action_binding": "one exact original action; no same-action substitution",
+      "target_review": "complete original challenge, target association, exact Master identity and acquired name",
+      "consent": "explicit target response consent before native retention",
+      "native_custody": "genuine current target native ownership and signed original C1/P1",
+      "deadline_binding": "retain every unchanged original deadline from the pre-action native fixture binding",
+      "challenge_bytes": null,
+      "possession_bytes": null,
+      "native_signature": null
+    },
+    {
+      "fixture_id": "F-CHAIN",
+      "kind": "REQUIRED GENUINE APPROVED ORIGINAL CHAIN",
+      "status": "NOT RUN",
+      "provided": false,
+      "head_consent_symbol": "H1",
+      "certificate_symbol": "A1",
+      "root_symbol": "R1",
+      "complete_definition": "D1",
+      "retained_target_binding": "exact original C1/P1",
+      "certificate_state": "approved original, not a pending request or imported label",
+      "root_document_state": "canonical original root announcement",
+      "root_signing_ceremony": "the existing single original root endorsement; no second ceremony",
+      "required_exact_join_axes": [
+        "exact_original_challenge",
+        "exact_original_possession",
+        "root_public_fingerprint",
+        "canonical_original_root_document_digest",
+        "original_root_identifier",
+        "original_root_key_identifier",
+        "original_founding_identifiers:each_public_member",
+        "organization_identifier",
+        "company_identifier",
+        "branch_identifier",
+        "complete_original_allocation:each_public_member_including_all_twelve_reserved_ids",
+        "included_master_original:each_complete_original_member",
+        "complete_target_sdk_association:each_public_member"
+      ],
+      "required_qualified_signature_checks": [
+        "original_root_document_signature",
+        "original_root_endorsement_signature"
+      ],
+      "immutable_evidence": "bounded exact approval/root originals linked to native signed C1/P1",
+      "certificate_bytes": null,
+      "root_bytes": null,
+      "root_document_signature": null,
+      "root_endorsement_signature": null,
+      "qualified_verification_context": null
+    },
+    {
+      "fixture_id": "F-LEGACY",
+      "kind": "REQUIRED PRESERVED ORIGINAL INPUTS",
+      "status": "NOT RUN",
+      "provided": false,
+      "pairing_original_versions": [
+        "V1",
+        "V2"
+      ],
+      "native_history_revisions_without_master_original": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "expected_legacy_master_original": "absent; unsupported for new Master-bound profile, not proof of no acquisition",
+      "preserve": [
+        "original wire bytes",
+        "explicit consent",
+        "outer action purposes",
+        "original deadlines",
+        "history",
+        "prior frozen expectations and outcomes"
+      ],
+      "new_profile_missing_master_result": "REFUSE BEFORE NEW PROTECTED EFFECTS",
+      "automatic_upgrade_or_resign": false,
+      "concrete_original_bindings": null
+    },
+    {
+      "fixture_id": "F-E1",
+      "kind": "REQUIRED CANONICAL BINARY DATA TRANSFER",
+      "status": "NOT RUN",
+      "provided": false,
+      "symbol": "E1",
+      "component_symbols": [
+        "A1",
+        "R1"
+      ],
+      "component_bytes_preserved_exactly": true,
+      "document_count": 1,
+      "certificate_limit_bytes": null,
+      "root_document_limit_bytes": null,
+      "framing_allowance_bytes": 1024,
+      "maximum_total_size_equation": "B = Cmax + Rmax + 1024",
+      "always_oversized_equation": "B + 1 = Cmax + Rmax + 1025",
+      "size_at_bound_is_sufficient_for_acceptance": false,
+      "parsing_or_review_verifies_signatures": false,
+      "native_verification_preconditions": [
+        "genuine already retained original C1/P1",
+        "complete explicit target review",
+        "explicit native verification/retention request for the same E1"
+      ],
+      "qualified_success_requires": "native readback V1 matching exact C1/P1 and unchanged evidence with current native custody",
+      "saved_imported_label_is_verification": false,
+      "malformed_parameters": [
+        "invalid canonical framing",
+        "trailing bytes",
+        "framing beyond 1024 bytes"
+      ],
+      "partial_parameters": [
+        "missing original certificate",
+        "missing original root",
+        "truncated original component"
+      ],
+      "oversized_parameters": [
+        "certificate component above Cmax",
+        "root component above Rmax",
+        "total bytes above B"
+      ],
+      "altered_parameter": "change an original component without changing the retained original binding; canonical DATA never bypasses native signature checks",
+      "transfer_bytes": null,
+      "public_canonical_framing": null
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "MBP-01",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-LEGACY"
+      ],
+      "test_layers": [
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "required_production_layers": [
+        "L2",
+        "L3"
+      ],
+      "source_refs": [
+        "MB:preamble",
+        "MB:2",
+        "MB:5",
+        "MO:Native history compatibility",
+        "NS:historical preservation",
+        "OR:REL-08",
+        "OR:Q-RES-13"
+      ],
+      "platform_variants": [
+        "installed Android API24",
+        "installed Android API31+",
+        "supported Windows",
+        "supported macOS",
+        "supported physical iPhone",
+        "supported physical iPad"
+      ],
+      "network_failure_variants": [
+        "healthy local LAN without central verification",
+        "applicable N1/N2 offline",
+        "applicable N4 duplicate/concurrent/lost response",
+        "applicable N5 restart/I-O/native lifecycle"
+      ],
+      "variants": [
+        {
+          "variant_id": "MBP-01-V1",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-01-V2",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-01-NO-MASTER",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {
+            "native_revisions": [
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "observed_result": null,
+          "execution_evidence": null
+        }
+      ],
+      "observed_result": null,
+      "tested_source_revision": null
+    },
+    {
+      "case_id": "MBP-02",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-M1",
+        "F-D1",
+        "F-SCOPE"
+      ],
+      "test_layers": [
+        "L1",
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "required_production_layers": [
+        "L2",
+        "L3"
+      ],
+      "source_refs": [
+        "MB:1",
+        "MB:2",
+        "MB:5",
+        "MB:6",
+        "MO:Immutable original",
+        "MO:Native history compatibility",
+        "NS:Master refusal",
+        "OR:Q-SEC-01",
+        "OR:Q-SEC-05",
+        "OR:Q-SEC-09",
+        "OR:CFG-02"
+      ],
+      "platform_variants": [
+        "installed Android API24",
+        "installed Android API31+",
+        "supported Windows",
+        "supported macOS",
+        "supported physical iPhone",
+        "supported physical iPad"
+      ],
+      "network_failure_variants": [
+        "healthy local LAN without central verification",
+        "applicable N1/N2 offline",
+        "applicable N4 duplicate/concurrent/lost response",
+        "applicable N5 restart/I-O/native lifecycle"
+      ],
+      "variants": [
+        {
+          "variant_id": "MBP-02-EXACT",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {
+            "protected_stages": "preparation and every publicly specified protected Master advancement",
+            "other_security_gates": "must remain satisfied"
+          },
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-02-MISSING",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {
+            "protected_stages": "preparation and every publicly specified protected Master advancement"
+          },
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-02-LEGACY",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {
+            "native_revisions": [
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-02-MEMBER-MISMATCH",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {
+            "complete_original_axes": [
+              "original_acquisition_identifier",
+              "complete_native_allocation:each_public_member_including_all_twelve_reserved_ids",
+              "native_application_descriptor:each_public_member",
+              "sdk_app_id",
+              "peer_id",
+              "public_fingerprint",
+              "canonical_pairing_qr",
+              "exact_acquired_device_name"
+            ],
+            "protected_stages": "preparation and every publicly specified protected Master advancement"
+          },
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-02-STALE-CURRENT",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {
+            "protected_stages": "every publicly specified protected Master advancement after current authenticated original changes"
+          },
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-02-WRONG-NAMESPACE",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {
+            "app_id_axes": [
+              "wrong organization",
+              "wrong company",
+              "wrong branch",
+              "device-suffixed",
+              "actual retained Master AppId mismatch"
+            ]
+          },
+          "observed_result": null,
+          "execution_evidence": null
+        }
+      ],
+      "observed_result": null,
+      "tested_source_revision": null
+    },
+    {
+      "case_id": "MBP-03",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-D1",
+        "F-C1P1"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "required_production_layers": [
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "source_refs": [
+        "MB:2",
+        "MB:3",
+        "MB:5",
+        "MB:7",
+        "MO:Immutable original",
+        "OR:Q-SEC-01",
+        "OR:Q-SEC-05"
+      ],
+      "platform_variants": [
+        "installed Android API24",
+        "installed Android API31+",
+        "supported Windows",
+        "supported macOS",
+        "supported physical iPhone",
+        "supported physical iPad"
+      ],
+      "network_failure_variants": [
+        "healthy local LAN without central verification",
+        "applicable N1/N2 offline",
+        "applicable N4 duplicate/concurrent/lost response",
+        "applicable N5 restart/I-O/native lifecycle"
+      ],
+      "variants": [
+        {
+          "variant_id": "MBP-03-REVIEWED",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-03-NO-CONSENT",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-03-CHANGE-MASTER",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-03-CHANGE-TARGET",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        }
+      ],
+      "observed_result": null,
+      "tested_source_revision": null
+    },
+    {
+      "case_id": "MBP-04",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-M1",
+        "F-C1P1",
+        "F-CHAIN",
+        "F-E1"
+      ],
+      "test_layers": [
+        "L2",
+        "L3"
+      ],
+      "required_production_layers": [
+        "L2",
+        "L3"
+      ],
+      "source_refs": [
+        "MB:1-7",
+        "MO:Immutable original",
+        "NS:Master AppId rule",
+        "OR:Q-SEC-01",
+        "OR:Q-SEC-05",
+        "OR:Q-SEC-10",
+        "OR:domain 1,4.1,4.2"
+      ],
+      "platform_variants": [
+        "installed Android API24",
+        "installed Android API31+",
+        "supported Windows",
+        "supported macOS",
+        "supported physical iPhone",
+        "supported physical iPad"
+      ],
+      "network_failure_variants": [
+        "healthy local LAN without central verification",
+        "applicable N1/N2 offline",
+        "applicable N4 duplicate/concurrent/lost response",
+        "applicable N5 restart/I-O/native lifecycle"
+      ],
+      "variants": [
+        {
+          "variant_id": "MBP-04-LOCAL",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-04-OFFLINE",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        }
+      ],
+      "observed_result": null,
+      "tested_source_revision": null
+    },
+    {
+      "case_id": "MBP-05",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-C1P1",
+        "F-CHAIN",
+        "F-M1",
+        "F-SCOPE"
+      ],
+      "test_layers": [
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "required_production_layers": [
+        "L2",
+        "L3"
+      ],
+      "source_refs": [
+        "MB:2",
+        "MB:4-7",
+        "MO:Immutable original",
+        "NS:Master AppId rule",
+        "OR:Q-SEC-01",
+        "OR:Q-SEC-05",
+        "OR:Q-SEC-07",
+        "OR:Q-SEC-09",
+        "OR:Q-SEC-10",
+        "OR:CFG-02"
+      ],
+      "platform_variants": [
+        "installed Android API24",
+        "installed Android API31+",
+        "supported Windows",
+        "supported macOS",
+        "supported physical iPhone",
+        "supported physical iPad"
+      ],
+      "network_failure_variants": [
+        "healthy local LAN without central verification",
+        "applicable N1/N2 offline",
+        "applicable N4 duplicate/concurrent/lost response",
+        "applicable N5 restart/I-O/native lifecycle"
+      ],
+      "variants": [
+        {
+          "variant_id": "MBP-05-JOIN-AXIS",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {
+            "join_axes": [
+              "exact_original_challenge",
+              "exact_original_possession",
+              "root_public_fingerprint",
+              "canonical_original_root_document_digest",
+              "original_root_identifier",
+              "original_root_key_identifier",
+              "original_founding_identifiers:each_public_member",
+              "organization_identifier",
+              "company_identifier",
+              "branch_identifier",
+              "complete_original_allocation:each_public_member_including_all_twelve_reserved_ids",
+              "included_master_original:each_complete_original_member",
+              "complete_target_sdk_association:each_public_member"
+            ]
+          },
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-05-ROOT-SIGNATURE",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-05-ENDORSEMENT-SIGNATURE",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-05-UNAPPROVED",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-05-NONCANONICAL",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-05-MASTER-IS-TARGET",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        }
+      ],
+      "observed_result": null,
+      "tested_source_revision": null
+    },
+    {
+      "case_id": "MBP-06",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-CHAIN",
+        "F-E1",
+        "F-C1P1"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "required_production_layers": [
+        "L2",
+        "L3"
+      ],
+      "source_refs": [
+        "MB:5",
+        "MB:6",
+        "MB:Application transfer",
+        "MO:successor preservation",
+        "OR:Q-RES-02",
+        "OR:Q-RES-12",
+        "OR:REL-04"
+      ],
+      "platform_variants": [
+        "installed Android API24",
+        "installed Android API31+",
+        "supported Windows",
+        "supported macOS",
+        "supported physical iPhone",
+        "supported physical iPad"
+      ],
+      "network_failure_variants": [
+        "healthy local LAN without central verification",
+        "applicable N1/N2 offline",
+        "applicable N4 duplicate/concurrent/lost response",
+        "applicable N5 restart/I-O/native lifecycle"
+      ],
+      "variants": [
+        {
+          "variant_id": "MBP-06-SERIAL",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-06-CONCURRENT",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-06-LOST-REPLY",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-06-RESTART",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        }
+      ],
+      "observed_result": null,
+      "tested_source_revision": null
+    },
+    {
+      "case_id": "MBP-07",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-C1P1",
+        "F-CHAIN",
+        "F-LEGACY"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "required_production_layers": [
+        "L2",
+        "L3"
+      ],
+      "source_refs": [
+        "MB:5",
+        "MB:6",
+        "MO:Native history compatibility",
+        "MO:Verification boundaries",
+        "NS:legacy refusal",
+        "OR:Q-SEC-01",
+        "OR:Q-RES-02",
+        "OR:Q-RES-10",
+        "OR:REL-10"
+      ],
+      "platform_variants": [
+        "installed Android API24",
+        "installed Android API31+",
+        "supported Windows",
+        "supported macOS",
+        "supported physical iPhone",
+        "supported physical iPad"
+      ],
+      "network_failure_variants": [
+        "healthy local LAN without central verification",
+        "applicable N1/N2 offline",
+        "applicable N4 duplicate/concurrent/lost response",
+        "applicable N5 restart/I-O/native lifecycle"
+      ],
+      "variants": [
+        {
+          "variant_id": "MBP-07-MISSING",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {
+            "missing_axes": [
+              "approval",
+              "root",
+              "native original C/P",
+              "Master original"
+            ]
+          },
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-07-PARTIAL",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {
+            "partial_axes": [
+              "approval/root evidence",
+              "native linkage",
+              "original Master state"
+            ]
+          },
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-07-ALTERED",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {
+            "altered_axes": [
+              "exact original evidence bytes",
+              "native C/P linkage",
+              "complete Master original"
+            ]
+          },
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-07-LEGACY",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {
+            "native_revisions": [
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-07-OTHER-ACTION",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-07-UNKNOWN-OUTCOME",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-07-UNKNOWN-CUSTODY",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-07-LOST-OWNERSHIP",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-07-CAPACITY-REFUSAL",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        }
+      ],
+      "observed_result": null,
+      "tested_source_revision": null
+    },
+    {
+      "case_id": "MBP-08",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-D1",
+        "F-E1",
+        "F-CHAIN"
+      ],
+      "test_layers": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "required_production_layers": [
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "source_refs": [
+        "MB:1",
+        "MB:3",
+        "MB:6",
+        "MB:7",
+        "MB:Application transfer",
+        "MO:Verification boundaries",
+        "OR:Q-SEC-01",
+        "OR:Q-SEC-02",
+        "OR:Q-SEC-09",
+        "OR:Q-SEC-10",
+        "OR:OWN-01",
+        "OR:domain 1,4.1"
+      ],
+      "platform_variants": [
+        "installed Android API24",
+        "installed Android API31+",
+        "supported Windows",
+        "supported macOS",
+        "supported physical iPhone",
+        "supported physical iPad"
+      ],
+      "network_failure_variants": [
+        "healthy local LAN without central verification",
+        "applicable N1/N2 offline",
+        "applicable N4 duplicate/concurrent/lost response",
+        "applicable N5 restart/I-O/native lifecycle"
+      ],
+      "variants": [
+        {
+          "variant_id": "MBP-08-DATA-ONLY",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-08-VERIFIED-SELECTION",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        }
+      ],
+      "observed_result": null,
+      "tested_source_revision": null
+    },
+    {
+      "case_id": "MBP-09",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-CHAIN",
+        "F-E1"
+      ],
+      "test_layers": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "required_production_layers": [
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "source_refs": [
+        "MB:Application transfer",
+        "MB:4-7",
+        "MO:bounded canonical DATA",
+        "OR:Q-SEC-07",
+        "OR:Q-SEC-10"
+      ],
+      "platform_variants": [
+        "installed Android API24",
+        "installed Android API31+",
+        "supported Windows",
+        "supported macOS",
+        "supported physical iPhone",
+        "supported physical iPad"
+      ],
+      "network_failure_variants": [
+        "healthy local LAN without central verification",
+        "applicable N1/N2 offline",
+        "applicable N4 duplicate/concurrent/lost response",
+        "applicable N5 restart/I-O/native lifecycle"
+      ],
+      "variants": [
+        {
+          "variant_id": "MBP-09-ROUNDTRIP",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-09-MALFORMED",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {
+            "parameters": [
+              "invalid canonical framing",
+              "trailing bytes",
+              "framing beyond 1024 bytes"
+            ]
+          },
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-09-PARTIAL",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {
+            "parameters": [
+              "missing certificate",
+              "missing root",
+              "truncated component"
+            ]
+          },
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-09-ALTERED",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-09-OVERSIZED",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {
+            "parameters": [
+              "certificate above Cmax",
+              "root above Rmax",
+              "envelope above Cmax+Rmax+1024"
+            ]
+          },
+          "observed_result": null,
+          "execution_evidence": null
+        }
+      ],
+      "observed_result": null,
+      "tested_source_revision": null
+    },
+    {
+      "case_id": "MBP-10",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-C1P1",
+        "F-E1",
+        "F-CHAIN"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "required_production_layers": [
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "source_refs": [
+        "MB:3-7",
+        "MB:Application transfer",
+        "OR:Q-SEC-01",
+        "OR:Q-SEC-05",
+        "OR:Q-RES-02",
+        "OR:Q-RES-10",
+        "OR:REL-04"
+      ],
+      "platform_variants": [
+        "installed Android API24",
+        "installed Android API31+",
+        "supported Windows",
+        "supported macOS",
+        "supported physical iPhone",
+        "supported physical iPad"
+      ],
+      "network_failure_variants": [
+        "healthy local LAN without central verification",
+        "applicable N1/N2 offline",
+        "applicable N4 duplicate/concurrent/lost response",
+        "applicable N5 restart/I-O/native lifecycle"
+      ],
+      "variants": [
+        {
+          "variant_id": "MBP-10-NO-CP",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-10-REVIEW-ONLY",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-10-SAVED-LABEL",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-10-EXPLICIT-VERIFIED",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        },
+        {
+          "variant_id": "MBP-10-RECOVERY-MISSING",
+          "status": "NOT RUN",
+          "parameter_expansions_status": "NOT RUN",
+          "parameters": {},
+          "observed_result": null,
+          "execution_evidence": null
+        }
+      ],
+      "observed_result": null,
+      "tested_source_revision": null
+    }
+  ],
+  "case_count": 10,
+  "listed_variant_family_count": 46,
+  "all_parameter_expansions_initial_status": "NOT RUN",
+  "central_implementation_and_verification": "HELD",
+  "gate_status": {
+    "49": "NOT RUN",
+    "59": "NOT RUN",
+    "63": "NOT RUN",
+    "61": "NOT RUN"
+  }
+}

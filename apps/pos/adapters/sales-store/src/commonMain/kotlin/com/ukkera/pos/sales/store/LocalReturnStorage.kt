@@ -3,6 +3,7 @@ package com.ukkera.pos.sales.store
 import com.ukkera.pos.database.AggregateChange
 import com.ukkera.pos.database.CommandReadView
 import com.ukkera.pos.database.BusinessFactRead
+import com.ukkera.pos.database.RetainedStreamedCommand
 import com.ukkera.pos.database.StoredAggregate
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.sales.AcceptedReturn
@@ -33,6 +34,7 @@ internal interface LocalReturnSaleEvidence {
 internal data class LocalReturnSaleCut(
     override val sale: LocalSalesRow<PaidSale>, val priceSources: LocalSalesRow<LocalSalesPriceSourcesV2>?,
     override val returnPolicyCapture: LocalSalesRow<LocalSalesReturnPolicyCaptureV2>?,
+    val normalizedFinalize: RetainedStreamedCommand? = null,
 ) : LocalReturnSaleEvidence
 internal data class LocalEntitlementCut(
     override val sale: LocalSalesRow<PaidSale>, val entitlement: LocalSalesRow<ReceiptEntitlement>,
@@ -67,7 +69,16 @@ internal suspend fun readIntake(view: BusinessFactRead, id: DomainId): LocalSale
 internal suspend fun readReturnSaleSource(view: CommandReadView, id: DomainId): LocalReturnSaleCut {
     val saleRow = LocalSalesStorage.required(view, LocalSalesStoreProfile.key(LocalSalesStoreProfile.SALE_KIND, id))
     val sale = SalesSnapshotCodec.decodePaidSale(saleRow.text(), SalesSnapshotBinding(SalesSnapshotKind.PAID_SALE, view.scope, id, saleRow.domainRevision()))
-    val priceSources = readPriceSources(view, sale.orderId, sale.quote, sale.priceSourceReference)
+    // The price read already joins the actual normalized paid Finalize. Keep
+    // it with this exact sale cut for consumers on the same active writer loan.
+    var normalizedFinalize: RetainedStreamedCommand? = null
+    val priceSources = readPriceSources(view, sale.orderId, sale.quote, sale.priceSourceReference,
+        observePaidOriginal = { source, finalize ->
+            requireLocalSalesSource(source.key == saleRow.key && source.revision == saleRow.revision &&
+                source.schema == saleRow.schema && source.payload == saleRow.payload && source.digest == saleRow.digest)
+            requireLocalSalesSource(normalizedFinalize == null)
+            normalizedFinalize = finalize
+        })
     val returnPolicyCapture = readReturnPolicyCapture(view, sale.orderId, sale.quote, sale.returnPolicySourceReference,
         priceSources?.value?.sources.orEmpty())
     if (returnPolicyCapture != null) requireLocalSalesSource(priceSources != null && priceSources.value.normalizedStock &&
@@ -76,7 +87,7 @@ internal suspend fun readReturnSaleSource(view: CommandReadView, id: DomainId): 
     requireLocalSalesSource(view.claim(LocalSalesStoreProfile.unique("sale", id)) == sale.orderId &&
         view.claim(LocalSalesStoreProfile.unique("sale_order", sale.orderId)) == id &&
         view.claim(LocalSalesStoreProfile.unique("return_entitlement", id)) == id) { "sales.source.unavailable" }
-    return LocalReturnSaleCut(LocalSalesRow(saleRow, sale), priceSources, returnPolicyCapture)
+    return LocalReturnSaleCut(LocalSalesRow(saleRow, sale), priceSources, returnPolicyCapture, normalizedFinalize)
 }
 
 internal suspend fun readEntitlement(view: CommandReadView, id: DomainId, selectedCaseId: DomainId? = null): LocalEntitlementCut {
@@ -84,7 +95,7 @@ internal suspend fun readEntitlement(view: CommandReadView, id: DomainId, select
     val entitlementRow = LocalSalesStorage.required(view, LocalSalesStoreProfile.key(LocalSalesStoreProfile.ENTITLEMENT_KIND, id))
     val entitlement = SalesSnapshotCodec.decodeReceiptEntitlement(entitlementRow.text(),
         SalesSnapshotBinding(SalesSnapshotKind.RECEIPT_ENTITLEMENT, view.scope, id, entitlementRow.domainRevision()))
-    requireLocalSalesSource(SalesSnapshotCodec.encodePaidSale(entitlement.sale) == SalesSnapshotCodec.encodePaidSale(sale.sale.value)) { "sales.entitlement.source" }
+    requireLocalSalesSource(SalesSnapshotCodec.samePaidSale(entitlement.sale, sale.sale.value)) { "sales.entitlement.source" }
     val normalizedSource = if (sale.priceSources?.value?.normalizedStock == true)
         requireNormalizedReturnEntitlementSource(view, sale, entitlementRow, selectedCaseId)
         else null

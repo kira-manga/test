@@ -1,0 +1,125 @@
+{
+  "design": "rpc-factory-identity-readback",
+  "version": 1,
+  "status": "FROZEN_NOT_RUN",
+  "data_only_is_not_actual_sdk_or_native_evidence": true,
+  "fixture_recipes": {
+    "F-SDK-ORIGINAL": {
+      "app_id": "pos.synthetic.rpc.readback",
+      "roles": ["RpcHost", "RpcClient"],
+      "source": "Genuine matching official rc11 factory owning an authenticated-v2 Kit, using genuine platform creation, approved OrganizationLan, a synthetic qualified protected identity store and an application-owned local durable RpcTrustStore. Honest test-store limitations must be recorded; no invented infrastructure or plaintext/passwordless default.",
+      "missing_required_fixture_result": "BLOCKED_WHOLE_FACTORY_CASE",
+      "capture": "Before any LAN start/trusted use, retain the actual owned five-field snapshot S0 and independent genuine official owned-Kit evidence. After actual close, construct S1 using the same app, exact name and intact profile; compare with S0.",
+      "unbound_crypto_policy": "Use the existing qualified profile; no invented keys, expiry, lifetimes or crypto/provider policy.",
+      "missing_state_variant": "Use a separately prepared synthetic missing/unavailable/conflicting-state profile while retaining the original native evidence unchanged. Do not destroy originals or assume key recovery."
+    },
+    "F-NAMES": {
+      "short_english": "Front Counter",
+      "short_arabic": "كاونتر البيع",
+      "english_nfc": "Caf\u00e9 Counter",
+      "english_decomposed": "Cafe\u0301 Counter",
+      "changed_english": "Front Counter 2",
+      "expected": "Exact supplied UTF-8 text/code points, before and after actual owned close; NFC and decomposed forms stay distinct.",
+      "null_defaults": "OPTIONAL_UNBOUND: no role default strings asserted.",
+      "validity_scope": "Short nonblank explicit names only; no invented whitespace/length validity policy."
+    },
+    "F-DATA-ORIGINAL": {
+      "base32_zero_32_bytes": {"character": "a", "repeat": 52},
+      "base32_last_bit_one_32_bytes": {"prefix_character": "a", "prefix_repeat": 51, "last_character": "q"},
+      "syntactic_original_transport": {
+        "appId": "pos.synthetic.rpc.readback",
+        "peerId": "p2id2- + base32_zero_32_bytes",
+        "fingerprint": "p2f1- + base32_zero_32_bytes",
+        "pairingQr": "p2pkit:v2:p2a1- + base32_zero_32_bytes + :p2f1- + base32_zero_32_bytes"
+      },
+      "recipe_not_literal_wire_text": true,
+      "expected_exact_tuple_match": true,
+      "warning": "The all-zero syntax fixture proves no actual peer, AppId binding, signature, native custody or admission. Obtain production-canonical native bytes only from a separately identified compatible profile."
+    },
+    "F-TRANSPORT-MUTATIONS": [
+      {"field": "appId", "candidate": "pos.synthetic.rpc.readback.other", "all_other_fields": "exact original", "expected_original_correspondence": false},
+      {"field": "peerId", "candidate_recipe": "p2id2- + base32_last_bit_one_32_bytes", "all_other_fields": "exact original", "expected_original_correspondence": false},
+      {"field": "fingerprint", "candidate_recipe": "p2f1- + base32_last_bit_one_32_bytes", "all_other_fields": "exact original", "expected_original_correspondence": false},
+      {"field": "pairingQr", "candidate_recipe": "p2pkit:v2:p2a1- + base32_last_bit_one_32_bytes + :p2f1- + base32_zero_32_bytes", "all_other_fields": "exact original", "expected_original_correspondence": false}
+    ],
+    "F-CONTEXT": {
+      "acquisition_id": "acquisition-rfir-01",
+      "preparation_id": "preparation-rfir-02",
+      "organization_id": "organization-rfir-03",
+      "company_id": "company-rfir-04",
+      "branch_id": "branch-rfir-05",
+      "device_id": "device-rfir-06",
+      "native_key_id": "native-key-rfir-07",
+      "original_master_authority_id": "master-authority-rfir-08",
+      "original_pairing_action_id": "pairing-action-rfir-09",
+      "original_device_name_source": "Separately retained exact original acquisition input from F-NAMES; not an added SDK deviceName field in V2 DATA.",
+      "complete_native_target_requested_admission": "Use the complete original under the separately identified qualified synthetic native profile; never shorten to IDs or labels.",
+      "installed_application_facts": "Retain every original profile field exactly.",
+      "head_approval": "Fresh approval covers the complete new original definition including its four captured actual SDK fields; no retroactive expansion of an earlier approval.",
+      "frozen_capture_rule": "Capture one actual original and its canonical bytes before fault/mutation actions; later expected bytes, fields, digest and signing intent are the same original, not a refreshed result."
+    },
+    "F-CONTEXT-MUTATIONS": {
+      "one_at_a_time": ["acquisition", "preparation", "organization", "company", "branch", "original Master authority", "native target", "device", "native key", "one installed-application fact", "original pairing action", "one complete requested-admission fact"],
+      "id_change_recipe": "Replace only the selected ID with its original text plus -other; retain every other fact.",
+      "non_id_change_recipe": "Replace only one independently defined complete-profile field with a different valid synthetic value; preserve its original alongside the candidate. If that profile/field is unspecified, mark the subcase BLOCKED.",
+      "missing_conflicting_unjoined": true,
+      "expected_original_correspondence": false,
+      "expected_original_byte_digest_change": false,
+      "expected_new_signature_count": 0,
+      "expected_approval_expansion_count": 0
+    },
+    "F-SYNTAX": {
+      "known_contract_limits_only": {
+        "descriptor_max_bytes": 16384,
+        "app_id_max_utf8_bytes": 255,
+        "digest_bytes": 32,
+        "base32_characters": 52,
+        "peer_id_text_characters": 58,
+        "fingerprint_text_characters": 57,
+        "qr_text_characters": 125,
+        "canonical_final_base32_characters": ["a", "q"]
+      },
+      "app_id_boundary_recipes": [
+        {"recipe": "255 ASCII a characters", "utf8_bytes": 255, "app_id_shape_accepted": true},
+        {"recipe": "256 ASCII a characters", "utf8_bytes": 256, "app_id_shape_accepted": false},
+        {"recipe": "253 ASCII a characters + U+00E9", "utf8_bytes": 255, "app_id_shape_accepted": true},
+        {"recipe": "254 ASCII a characters + U+00E9", "utf8_bytes": 256, "app_id_shape_accepted": false},
+        {"recipe": "empty text", "app_id_shape_accepted": false}
+      ],
+      "reject_without_normalization": [
+        "legacy/non-v2 PeerId in the new V2 descriptor",
+        "uppercase Base32",
+        "padded Base32 using =",
+        "51 or 53 Base32 characters",
+        "52-character Base32 ending in b (nonzero residual padding bits)",
+        "wrong PeerId/fingerprint/app-binding prefix",
+        "QR fingerprint different from descriptor fingerprint",
+        "noncanonical QR text or extra delimiter",
+        "different descriptor purpose/domain",
+        "malformed UTF-8",
+        "trailing encoded bytes",
+        "descriptor above 16384 bytes under the concrete compatible native profile"
+      ],
+      "descriptor_purpose": "EXPLICIT_NAMED_COMPANY_HEAD_ONE_NEW_DEVICE_NATIVE_P256_SDK_X25519_PAIRING_V2",
+      "descriptor_domain": "original-native-device-sdk-identity-data/v2",
+      "syntactically_valid_foreign_facts": "May decode as DATA; must not prove genuine Kit correspondence, original association or admission."
+    },
+    "F-LEGACY": {
+      "source": "Independently supplied exact canonical original absent-association V1 qualification fixture and compatible complete V2 native profile.",
+      "missing_source_result": "BLOCKED",
+      "expected": "V1 bytes/meaning preserved exactly; no SDK association retrofitted, re-signing, approval expansion or new-effect authority."
+    },
+    "F-EFFECTS": {
+      "rejected_candidate_original_evidence_changes": 0,
+      "constructor_lan_start_events": 0,
+      "constructor_discovery_advertising_events": 0,
+      "constructor_peer_connections": 0,
+      "constructor_rpc_serving_events": 0,
+      "native_admission_grants_from_snapshot_or_data_alone": 0,
+      "employee_session_grants_from_snapshot_or_data_alone": 0,
+      "business_mutations_from_snapshot_or_data_alone": 0,
+      "private_rpc_grants_from_snapshot_or_data_alone": 0,
+      "mismatched_owner_cleanup": "Close/await the exact obtained mismatched owner before trusted continuation; incomplete/failed actual close remains refused/incomplete."
+    }
+  }
+}

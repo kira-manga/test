@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "design_id": "native-founding-credential-transfer-v1",
+  "status": "NOT RUN",
+  "purpose": "Synthetic fixed-profile transfer-buffer inputs; verifier bytes are opaque test data, not a computed credential.",
+  "encoding": "Hex encodes exact unsigned bytes. A host signed-byte representation must preserve the same bit pattern.",
+  "profile": {
+    "salt_bytes": 32,
+    "verifier_bytes": 32,
+    "observed_boot_minimum": 0,
+    "created_elapsed_millis_minimum": 0
+  },
+  "inputs": [
+    {
+      "id": "NCT-F-VALID",
+      "salt_hex": "00112233445566778899aabbccddeefff0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "salt_bytes": 32,
+      "verifier_hex": "ff80007f01fe02fd03fc04fb05fa06f907f808f709f60af50bf40cf30df20ef1",
+      "verifier_bytes": 32,
+      "observed_boot": 7,
+      "created_elapsed_millis": 123456,
+      "expected": "admit"
+    },
+    {
+      "id": "NCT-F-ZERO-METADATA",
+      "salt_hex": "00112233445566778899aabbccddeefff0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "salt_bytes": 32,
+      "verifier_hex": "ff80007f01fe02fd03fc04fb05fa06f907f808f709f60af50bf40cf30df20ef1",
+      "verifier_bytes": 32,
+      "observed_boot": 0,
+      "created_elapsed_millis": 0,
+      "expected": "admit"
+    },
+    {
+      "id": "NCT-F-SALT-31",
+      "salt_hex": "00112233445566778899aabbccddeefff0e1d2c3b4a5968778695a4b3c2d1e",
+      "salt_bytes": 31,
+      "verifier_hex": "ff80007f01fe02fd03fc04fb05fa06f907f808f709f60af50bf40cf30df20ef1",
+      "verifier_bytes": 32,
+      "observed_boot": 7,
+      "created_elapsed_millis": 123456,
+      "expected": "refuse_before_scratch_copy"
+    },
+    {
+      "id": "NCT-F-SALT-33",
+      "salt_hex": "00112233445566778899aabbccddeefff0e1d2c3b4a5968778695a4b3c2d1e0fa5",
+      "salt_bytes": 33,
+      "verifier_hex": "ff80007f01fe02fd03fc04fb05fa06f907f808f709f60af50bf40cf30df20ef1",
+      "verifier_bytes": 32,
+      "observed_boot": 7,
+      "created_elapsed_millis": 123456,
+      "expected": "refuse_before_scratch_copy"
+    },
+    {
+      "id": "NCT-F-VERIFIER-31",
+      "salt_hex": "00112233445566778899aabbccddeefff0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "salt_bytes": 32,
+      "verifier_hex": "ff80007f01fe02fd03fc04fb05fa06f907f808f709f60af50bf40cf30df20e",
+      "verifier_bytes": 31,
+      "observed_boot": 7,
+      "created_elapsed_millis": 123456,
+      "expected": "refuse_before_scratch_copy"
+    },
+    {
+      "id": "NCT-F-VERIFIER-33",
+      "salt_hex": "00112233445566778899aabbccddeefff0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "salt_bytes": 32,
+      "verifier_hex": "ff80007f01fe02fd03fc04fb05fa06f907f808f709f60af50bf40cf30df20ef15a",
+      "verifier_bytes": 33,
+      "observed_boot": 7,
+      "created_elapsed_millis": 123456,
+      "expected": "refuse_before_scratch_copy"
+    },
+    {
+      "id": "NCT-F-NEGATIVE-BOOT",
+      "salt_hex": "00112233445566778899aabbccddeefff0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "salt_bytes": 32,
+      "verifier_hex": "ff80007f01fe02fd03fc04fb05fa06f907f808f709f60af50bf40cf30df20ef1",
+      "verifier_bytes": 32,
+      "observed_boot": -1,
+      "created_elapsed_millis": 123456,
+      "expected": "refuse_before_scratch_copy"
+    },
+    {
+      "id": "NCT-F-NEGATIVE-ELAPSED",
+      "salt_hex": "00112233445566778899aabbccddeefff0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "salt_bytes": 32,
+      "verifier_hex": "ff80007f01fe02fd03fc04fb05fa06f907f808f709f60af50bf40cf30df20ef1",
+      "verifier_bytes": 32,
+      "observed_boot": 7,
+      "created_elapsed_millis": -1,
+      "expected": "refuse_before_scratch_copy"
+    }
+  ],
+  "caller_mutations": [
+    {
+      "id": "NCT-M-ZERO",
+      "salt_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "salt_bytes": 32,
+      "verifier_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "verifier_bytes": 32
+    },
+    {
+      "id": "NCT-M-PATTERN",
+      "salt_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "salt_bytes": 32,
+      "verifier_hex": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+      "verifier_bytes": 32
+    }
+  ],
+  "expected_cleanup": {
+    "salt_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+    "salt_bytes": 32,
+    "verifier_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+    "verifier_bytes": 32,
+    "original_caller_buffers_after_owned_clear": "unchanged",
+    "successful_use_consumer_invocations": 1,
+    "refused_use_consumer_invocations": 0,
+    "refused_copy_result": null,
+    "invalid_admission_scratch_copy_count": 0
+  },
+  "concurrent_cases": {
+    "NCT_006": [
+      "copy_before_clear",
+      "clear_before_copy",
+      "use_before_clear",
+      "clear_before_use"
+    ],
+    "NCT_007": [
+      "consumer_entered_then_clear_requested"
+    ],
+    "NCT_008": {
+      "operations": [
+        "copy_versus_clear",
+        "use_versus_clear"
+      ],
+      "repetitions_per_operation": 128,
+      "allowed_outcomes": [
+        "exact_success",
+        "refused_without_consumer"
+      ],
+      "forbidden_outcomes": [
+        "successful_partial_bytes",
+        "successful_zeroed_bytes",
+        "mixed_salt_and_verifier",
+        "consumer_invoked_after_clear_won",
+        "source_reactivated",
+        "hang"
+      ]
+    }
+  },
+  "case_ids": [
+    "NCT-001",
+    "NCT-002",
+    "NCT-003",
+    "NCT-004",
+    "NCT-005",
+    "NCT-006",
+    "NCT-007",
+    "NCT-008"
+  ]
+}
+

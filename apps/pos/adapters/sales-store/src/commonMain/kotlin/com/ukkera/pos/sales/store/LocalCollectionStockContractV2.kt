@@ -1,6 +1,7 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.store.LocalStockRelationalInspection
 import com.ukkera.pos.pricing.PricingSnapshot
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.types.*
@@ -133,49 +134,74 @@ public interface HistoricalNormalizedCommerceSource {
         lines: List<com.ukkera.pos.inventory.store.LocalStockAllocationRequest>): List<com.ukkera.pos.inventory.store.LocalStockHistoricalAllocationDefinition>
 }
 
-public class LocalCommerceOriginalSources internal constructor(public val original: RetainedStreamedCommand)  : LocalCommerceOriginalRead {
+public class LocalCommerceOriginalSources internal constructor(public val original: RetainedStreamedCommand,
+    private val stock: LocalStockRelationalInspection? = null) : LocalCommerceOriginalRead {
+    internal suspend fun frames(consume: suspend (RetainedCommandFrameV2) -> Unit) {
+        val inspection = stock
+        if (inspection == null) original.frames(consume) else inspection.commerceProducerFrames(original, consume)
+    }
     override public val scope: com.ukkera.pos.security.BranchScope get() = original.identity.scope
     override public val recordedAt: UtcInstant get() = original.identity.recordedAt
     internal val consumed: MutableSet<AggregateKey> = mutableSetOf()
     internal val consumedClaims: MutableSet<ClaimKey> = mutableSetOf()
-    override public suspend fun aggregate(key: AggregateKey): LocalCommerceOriginalRow? {
+    private suspend fun observation(key: AggregateKey): StreamedSourceObservationV2 {
         check(key.kind !in StockRelationalKindsV2.all)
-        var found = false; var row: LocalCommerceOriginalRow? = null
-        original.frames { frame ->
-            when (val source = (frame as? RetainedCommandFrameV2.Source)?.value) {
-                is StreamedSourceObservationV2.Current -> if (source.key == key) {
-                    check(!found); found = true
-                    row = LocalCommerceOriginalRow(key, source.generation, source.schema, source.payload, source.payloadHash)
-                }
-                is StreamedSourceObservationV2.Aggregate -> if (source.key == key) {
-                    check(!found); found = true
-                    row = LocalCommerceOriginalRow(key, source.generation, source.schema, source.payload, source.payloadHash)
-                }
-                is StreamedSourceObservationV2.CurrentAbsent -> if (source.key == key) { check(!found); found = true }
-                else -> Unit
+        stock?.let { inspection ->
+            return checkNotNull(inspection.commerceAggregateObservation(original, key)) {
+                "sales.stock.original_observation_missing"
             }
         }
-        check(found) { "sales.stock.original_observation_missing" }
+        var found: StreamedSourceObservationV2? = null
+        original.observeReadSite(RetainedOriginalReadSite.COMMERCE_KEY_SCAN)
+        frames { frame ->
+            val source = (frame as? RetainedCommandFrameV2.Source)?.value
+            val observedKey = when (source) {
+                is StreamedSourceObservationV2.Current -> source.key
+                is StreamedSourceObservationV2.Aggregate -> source.key
+                is StreamedSourceObservationV2.CurrentAbsent -> source.key
+                else -> null
+            }
+            if (observedKey == key) {
+                check(found == null)
+                found = source
+            }
+        }
+        return checkNotNull(found) { "sales.stock.original_observation_missing" }
+    }
+    private fun row(key: AggregateKey, source: StreamedSourceObservationV2): LocalCommerceOriginalRow? {
+        val row = when (source) {
+            is StreamedSourceObservationV2.Current ->
+                LocalCommerceOriginalRow(key, source.generation, source.schema, source.payload, source.payloadHash)
+            is StreamedSourceObservationV2.Aggregate ->
+                LocalCommerceOriginalRow(key, source.generation, source.schema, source.payload, source.payloadHash)
+            is StreamedSourceObservationV2.CurrentAbsent -> null
+            else -> error("sales.stock.original_observation_missing")
+        }
         consumed += key
         row?.let { check(it.generation.value >= 1 && com.ukkera.pos.security.sha256(it.payload.copyBytes()) == it.digest) }
         return row
     }
+    override public suspend fun aggregate(key: AggregateKey): LocalCommerceOriginalRow? = row(key, observation(key))
+
     /** Commerce-owned current rows require actual producer provenance, never a Current shortcut. */
     internal suspend fun aggregateOriginal(key: AggregateKey, operationId: OperationId? = null): LocalCommerceOriginalRow? {
-        val row = aggregate(key) ?: return null
-        var found = false
-        original.frames { frame ->
-            val source = (frame as? RetainedCommandFrameV2.Source)?.value as? StreamedSourceObservationV2.Aggregate
-            if (source?.key == key) {
-                check(!found && (operationId == null || source.producer.operationId == operationId)); found = true
-            }
+        val source = observation(key)
+        val row = row(key, source) ?: return null
+        check(source is StreamedSourceObservationV2.Aggregate &&
+            (operationId == null || source.producer.operationId == operationId)) {
+            "sales.stock.commerce_original_source_required"
         }
-        check(found) { "sales.stock.commerce_original_source_required" }
         return row
     }
     override public suspend fun claim(key: ClaimKey): DomainId? {
+        stock?.let { inspection ->
+            val owner = inspection.commerceClaimObservation(original, key)
+            consumedClaims += key
+            return owner
+        }
         var found = false; var owner: DomainId? = null
-        original.frames { frame ->
+        original.observeReadSite(RetainedOriginalReadSite.COMMERCE_KEY_SCAN)
+        frames { frame ->
             val source = (frame as? RetainedCommandFrameV2.Source)?.value as? StreamedSourceObservationV2.Claim
             if (source?.key == key) { check(!found); found = true; owner = source.ownerId }
         }

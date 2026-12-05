@@ -1,0 +1,1344 @@
+{
+  "specification_version": "food-check-rpc-profile/v1",
+  "expectations_state": "FROZEN_NOT_RUN",
+  "execution_status": "NOT_RUN",
+  "tested_application_revision": null,
+  "execution_environment": null,
+  "evidence": [],
+  "synthetic_only": true,
+  "fixture_use_rule": "IDs and supplied projections are bounded SUPPORT inputs only. No signed source, authenticated credential, native original, current revision or production seed is fabricated. Templates are NON_EXECUTABLE until independent binding.",
+  "fixture_catalog": {
+    "F_PROFILE": {
+      "profile": "FOOD_CHECKS",
+      "presentation_subset": "FOOD_CHECKS_ONLY",
+      "procedures": [
+        {
+          "key": "pos.food-check.read",
+          "version": 1
+        },
+        {
+          "key": "pos.food-check.execute",
+          "version": 1
+        },
+        {
+          "key": "pos.food-check.lookup",
+          "version": 1
+        }
+      ],
+      "admitted_command": {
+        "key": "sales.food.stock",
+        "version": 2,
+        "bodies": [
+          {
+            "public_body": "ActivityProtected",
+            "wire_discriminator": "ACTIVITY_PROTECTED",
+            "form_family": "Draft",
+            "form_version": 2
+          },
+          {
+            "public_body": "ActivityProtectedQuotedAdd",
+            "wire_discriminator": "ACTIVITY_PROTECTED_QUOTED_ADD",
+            "form_family": "FOOD_ADD",
+            "form_version": 3
+          }
+        ]
+      },
+      "reads": [
+        {
+          "key": "sales.food.read",
+          "version": 1,
+          "selection": "Own checks or exact Order"
+        },
+        {
+          "key": "sales.food.check-kitchen.read",
+          "versions": [
+            1,
+            2
+          ],
+          "selection": "Exact Order",
+          "v2_wire_binding": "UNBOUND"
+        },
+        {
+          "key": "local.food.menu",
+          "version": 1,
+          "selection": "Existing bounded menu/recipe selection",
+          "wire_binding": "UNBOUND"
+        },
+        {
+          "key": "sales.food.quotation.profile",
+          "version": 1,
+          "canonical_body": "{}"
+        },
+        {
+          "key": "sales.food.selection-preview",
+          "version": 1,
+          "selection": "Add only",
+          "wire_binding": "UNBOUND"
+        }
+      ],
+      "excluded_behaviors": [
+        "legacy Draft/form1",
+        "Add/form1",
+        "guarded routed Add/form2",
+        "legacy preparation",
+        "unquoted Add",
+        "Create preview",
+        "Send",
+        "SendReserved",
+        "BeginCollection",
+        "CASH Start/payment",
+        "station action",
+        "service/handover",
+        "cancellation",
+        "floor/table administration",
+        "other business editors"
+      ],
+      "compatible_lookup_rule": "Same fixed command/action/form pairing as Draft2 or quoted Add3; no old-form Lookup or ACK in this profile.",
+      "mixed_incompatible_pending_expected": "UNAVAILABLE; preserve all originals; no fabricated empty result.",
+      "authority": "Actual current Master employee/session/device/policy/owner/resources; caller profile/capability is not a grant."
+    },
+    "F_IDS": {
+      "organization": "20000000-0000-4000-8000-000000000001",
+      "company": "20000000-0000-4000-8000-000000000002",
+      "branch": "20000000-0000-4000-8000-000000000003",
+      "otherBranch": "20000000-0000-4000-8000-000000000009",
+      "deviceA": "20000000-0000-4000-8000-000000000004",
+      "actorA": "20000000-0000-4000-8000-000000000005",
+      "actorB": "20000000-0000-4000-8000-000000000006",
+      "sessionA": "20000000-0000-4000-8000-000000000007",
+      "sessionB": "20000000-0000-4000-8000-000000000008",
+      "order": "30000000-0000-4000-8000-000000000001",
+      "otherOrder": "30000000-0000-4000-8000-000000000002",
+      "draftOperation": "40000000-0000-4000-8000-000000000001",
+      "addOperation": "40000000-0000-4000-8000-000000000002",
+      "laterAddOperation": "40000000-0000-4000-8000-000000000003",
+      "unit": "50000000-0000-4000-8000-000000000001",
+      "item": "50000000-0000-4000-8000-000000000002",
+      "recipe": "50000000-0000-4000-8000-000000000003",
+      "choice": "50000000-0000-4000-8000-000000000004",
+      "publication": "50000000-0000-4000-8000-000000000005",
+      "portions": [
+        "60000000-0000-4000-8000-000000000001",
+        "60000000-0000-4000-8000-000000000002",
+        "60000000-0000-4000-8000-000000000003",
+        "60000000-0000-4000-8000-000000000004",
+        "60000000-0000-4000-8000-000000000005",
+        "60000000-0000-4000-8000-000000000006",
+        "60000000-0000-4000-8000-000000000007",
+        "60000000-0000-4000-8000-000000000008"
+      ],
+      "custody_binding": "UNBOUND; synthetic identity labels do not authenticate or produce originals."
+    },
+    "F_DRAFT": {
+      "form_family": "Draft",
+      "form_version": 2,
+      "command_key": "sales.food.stock",
+      "command_version": 2,
+      "canonical_support_body": "{\"type\":\"ACTIVITY_PROTECTED\",\"request\":{\"orderId\":\"30000000-0000-4000-8000-000000000001\",\"activity\":\"RESTAURANT\",\"service\":{\"channel\":\"DINE_IN\",\"reference\":\"Synthetic check\",\"seatNote\":\"\"}}}",
+      "production_binding": "UNBOUND",
+      "order_generation_at_review": null,
+      "actual_recorded_revision": null,
+      "expected": {
+        "business_result_code": "food.order.draft_created",
+        "recorded_envelope_code": "committed",
+        "order_id": "30000000-0000-4000-8000-000000000001",
+        "portion_count": 0,
+        "quotation_count": 0,
+        "unsent_portion_count": 0,
+        "kitchen_status": "NO_UNSENT_WORK",
+        "side_effect_rule": "Z_BIZ"
+      }
+    },
+    "F_ADD_TWO": {
+      "form_family": "FOOD_ADD",
+      "form_version": 3,
+      "command_key": "sales.food.stock",
+      "command_version": 2,
+      "body_template": {
+        "type": "ACTIVITY_PROTECTED_QUOTED_ADD",
+        "request": {
+          "orderId": "30000000-0000-4000-8000-000000000001",
+          "expectedOrderRevision": "${order_revision_at_review}",
+          "expectedCatalogRevision": "${catalog_revision_at_review}",
+          "portions": [
+            {
+              "portionId": "60000000-0000-4000-8000-000000000001",
+              "itemId": "50000000-0000-4000-8000-000000000002",
+              "recipeId": "50000000-0000-4000-8000-000000000003",
+              "expectedRecipeRevision": "${recipe_revision_at_review}",
+              "choiceId": "50000000-0000-4000-8000-000000000004",
+              "modifierIds": [],
+              "quantity": {
+                "unitId": "50000000-0000-4000-8000-000000000001",
+                "scaled": "1",
+                "scale": 0
+              },
+              "itemNote": "",
+              "lineId": "60000000-0000-4000-8000-000000000001"
+            },
+            {
+              "portionId": "60000000-0000-4000-8000-000000000002",
+              "itemId": "50000000-0000-4000-8000-000000000002",
+              "recipeId": "50000000-0000-4000-8000-000000000003",
+              "expectedRecipeRevision": "${recipe_revision_at_review}",
+              "choiceId": "50000000-0000-4000-8000-000000000004",
+              "modifierIds": [],
+              "quantity": {
+                "unitId": "50000000-0000-4000-8000-000000000001",
+                "scaled": "1",
+                "scale": 0
+              },
+              "itemNote": "",
+              "lineId": "60000000-0000-4000-8000-000000000001"
+            }
+          ]
+        }
+      },
+      "template_status": "NON_EXECUTABLE; revisions are explicit binding parameters, not wire values.",
+      "actual_recorded_revision": null,
+      "original_recorded_time": null,
+      "authoritative_price_batch_id": null,
+      "quotation_ids": null,
+      "source_publications_and_native_producers": null,
+      "expected": {
+        "recorded_envelope_code": "committed",
+        "business_result_code": "food.order.added",
+        "added_portion_ids_in_order": [
+          "60000000-0000-4000-8000-000000000001",
+          "60000000-0000-4000-8000-000000000002"
+        ],
+        "quotation_rows": 2,
+        "portion_rows": 2,
+        "new_price_batches": 1,
+        "one_revised_order": true,
+        "initial_preparation_revision": "0",
+        "preparation_status": "NOT_SENT",
+        "fulfillment": "NOT_HANDED_OVER",
+        "tasks": [],
+        "reservation_id": null,
+        "issue_id": null,
+        "issue_revision": null,
+        "sent_at": null,
+        "cancellation_reason_id": null,
+        "cancellation_requested_at": null,
+        "served_at": null,
+        "default_picked_up_at": "OMITTED",
+        "side_effect_rule": "Z_BIZ"
+      }
+    },
+    "F_ADD_EIGHT": {
+      "ordered_portion_ids": [
+        "60000000-0000-4000-8000-000000000001",
+        "60000000-0000-4000-8000-000000000002",
+        "60000000-0000-4000-8000-000000000003",
+        "60000000-0000-4000-8000-000000000004",
+        "60000000-0000-4000-8000-000000000005",
+        "60000000-0000-4000-8000-000000000006",
+        "60000000-0000-4000-8000-000000000007",
+        "60000000-0000-4000-8000-000000000008"
+      ],
+      "homogeneous_selected_source_binding": "UNBOUND",
+      "expected_food_aggregate_write_count": 18,
+      "expected_quotation_rows": 8,
+      "expected_portion_rows": 8,
+      "expected_price_batches": 1,
+      "expected_revised_orders": 1,
+      "expected_settlement": "All batch/quotation/portion/order/claims/result/audit/outbox/resources atomically settle, or none commits.",
+      "side_effect_rule": "Z_BIZ"
+    },
+    "F_PRICING": {
+      "currency": "EGP",
+      "servings": "2",
+      "original_effective_unit_minor": "11000",
+      "later_effective_unit_minor": "14000",
+      "expected_original_payable_minor": "22000",
+      "expected_new_batch_payable_minor": "28000",
+      "independent_calculation": [
+        "2 × 11000 = 22000",
+        "2 × 14000 = 28000"
+      ],
+      "policy": "Existing saved quoted line/price batch remains 22000. Only independently authorized new quotation uses 28000. No implicit reprice during recovery.",
+      "bound_effective_pricing_snapshot": null,
+      "bound_tax_discount_charge_facts": null,
+      "rule": "The effective unit/payable example is fixed by RF/FQ. Do not invent extra tax, discount, charge, timestamp or revision values."
+    },
+    "F_KITCHEN": {
+      "v1_order_selector": {
+        "type": "ORDER",
+        "orderId": "30000000-0000-4000-8000-000000000001",
+        "afterPortionId": null,
+        "limit": 8
+      },
+      "authoritative_order_storage_revision": null,
+      "empty_variants": [
+        {
+          "sending_support": "AVAILABLE",
+          "unsent_portion_count": 0,
+          "status": "NO_UNSENT_WORK"
+        },
+        {
+          "sending_support": "UNAVAILABLE",
+          "unsent_portion_count": 0,
+          "status": "NO_UNSENT_WORK"
+        }
+      ],
+      "nonempty_variants": [
+        {
+          "bound_order": "quoted/routed unsent work",
+          "binding_or_routing_support": "UNAVAILABLE",
+          "status": "UNAVAILABLE"
+        },
+        {
+          "bound_order": "quoted/routed unsent work",
+          "kitchen_execution_support": "UNAVAILABLE",
+          "status": "UNAVAILABLE"
+        },
+        {
+          "bound_order": "quoted/routed unsent work",
+          "binding_routing_and_execution_prerequisites": "SATISFIED",
+          "status": "UNKNOWN"
+        }
+      ],
+      "whole_order_count_boundary": 32,
+      "detail_page_limit_boundary": 8,
+      "hidden_work_fixture": {
+        "whole_unsent_portion_count": 32,
+        "page_portion_count": 8,
+        "exact_original_memberships": "UNBOUND"
+      },
+      "missing_or_failed_read_expected": "UNAVAILABLE/explicit failure, no fabricated empty page/count/price or positive capability.",
+      "exact_same_cut_order_revision_binding": "UNBOUND",
+      "read_side_effect_rule": "No changed business rows, reprice, stored binding, reservation/issue, task or money lock."
+    },
+    "F_INSTALLATION": {
+      "key": "sales.food.quotation.profile",
+      "version": 1,
+      "request": "{}",
+      "exact_success_responses": [
+        "{\"installed\":true}",
+        "{\"installed\":false}"
+      ],
+      "byte_ceiling_utf8": 2048,
+      "invalid_inputs": [
+        "unknown field",
+        "missing installed",
+        "string Boolean",
+        "unknown response field",
+        "noncanonical request",
+        "invalid Unicode",
+        "oversized encoded data"
+      ],
+      "source_or_transport_failure_expected": "No available default, no form3 selection, no form2 downgrade of staged originals.",
+      "actual_writer_schema_current_original_native_custody_binding": "UNBOUND"
+    },
+    "F_DELIVERY": {
+      "typed_details": {
+        "recipient": "Synthetic recipient",
+        "contact": "Synthetic contact",
+        "address": "Synthetic address"
+      },
+      "channel": "DELIVERY",
+      "details_required": true,
+      "recipient_and_contact_limit_utf16": 160,
+      "address_limit_utf16": 600,
+      "disallowed_ascii_control_ranges": [
+        "U+0000–U+001F",
+        "U+007F"
+      ],
+      "non_delivery_metadata": "ABSENT",
+      "ui_scalar_identities": [
+        "FOOD_DELIVERY_RECIPIENT",
+        "FOOD_DELIVERY_CONTACT",
+        "FOOD_DELIVERY_ADDRESS"
+      ],
+      "owner_private_confirmation": "Exact typed details visible only in authorized explicit immutable request review.",
+      "generic_pending_and_kitchen_projection": "No recipient/contact/address intake values.",
+      "actual_order_generation_revision_and_delivery_wrapper_binding": "UNBOUND",
+      "recovery": "Exact saved details, no replacement address or operation.",
+      "readiness": "Unpaid Draft/Add only; no dispatch, fee/tax completion, courier custody, payment or positive DELIVERY execution inferred."
+    },
+    "F_CARRIER": {
+      "byte_length": 52,
+      "caller_bytes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51
+      ],
+      "expected_captured_bytes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51
+      ],
+      "caller_mutation_byte_after_capture": 165,
+      "expected_owned_and_borrowed_bytes_after_complete_cleanup": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "unsupported_lengths": [
+        0,
+        1,
+        51,
+        53
+      ],
+      "request_kinds": [
+        "Read",
+        "Execute",
+        "Lookup"
+      ],
+      "authenticated_credential_binding": "UNBOUND; these are synthetic cleanup bytes, never valid login credentials.",
+      "request_owner_food_route_bridge": "UNBOUND"
+    },
+    "F_CLEANUP": {
+      "retained_decoder_capacity": 256,
+      "retained_request_number_refused_at_capacity": 257,
+      "ordinary_unclaimed_reap_minimum_age_seconds": 30,
+      "age_boundary_observations_seconds": [
+        29,
+        30
+      ],
+      "terminal_but_incomplete_request_occupies_capacity": true,
+      "claims_per_exact_decoded_request_maximum": 1,
+      "synchronous_borrow": "Intact until return even if retired; borrowed copy cleared before completion.",
+      "terminal_indicator": "isDestroyed denies future use but is not completed-cleanup evidence.",
+      "cleanup_completion": "isCleanupComplete/awaitCleanup only after accepted borrows returned and all owned copies cleared.",
+      "cancellation": "Waiter cancellation does not cancel owner cleanup.",
+      "final_shutdown": "Close admission; exact retained census; request unclaimed cleanup; wait for every exact completed cleanup.",
+      "actual_public_barrier_and_capacity_binding": "UNBOUND; do not extrapolate pos.business decoder capacity to new food routes."
+    },
+    "F_ORIGINALS": {
+      "compatible": [
+        "exact Draft/form2/ActivityProtected",
+        "exact FOOD_ADD/form3/ActivityProtectedQuotedAdd"
+      ],
+      "incompatible": [
+        "legacy Draft/form1",
+        "legacy FOOD_ADD/form1",
+        "routed guarded FOOD_ADD/form2",
+        "other command/action/form pairings"
+      ],
+      "native_originals_and_canonical_bytes_binding": "UNBOUND",
+      "preserved_fields": [
+        "actor",
+        "device",
+        "branch",
+        "operationId",
+        "form family/version",
+        "command key/version",
+        "canonical body",
+        "semantic digest",
+        "original result/source identities"
+      ],
+      "current_order_catalog_recipe_revisions": "Never substitute into a retained original.",
+      "mixed_set": "UNAVAILABLE; no execute/lookup/ACK for incompatible members and no invented empty successful set."
+    },
+    "F_TERMINAL": {
+      "committed_envelope_code": "committed",
+      "draft_business_code": "food.order.draft_created",
+      "add_business_code": "food.order.added",
+      "recorded_rejection_business_code": null,
+      "matching_recorded_rejection_rule": "Qualified matching envelope/business rejection code, no follow-up; exact actual native producer must be independently bound.",
+      "actual_order_and_recorded_revision": null,
+      "qualified_original_sources": null,
+      "required_order": "Matching typed qualification → completed durable remembrance → application ACK.",
+      "invalid_variants": [
+        "envelope/business mismatch",
+        "foreign operation/actor/order",
+        "missing/foreign/reordered portion IDs",
+        "unproven or wrong revision",
+        "nonempty draft result",
+        "sent/issued Add result",
+        "denied original disclosure",
+        "unavailable/corrupt original",
+        "failed/cancelled remembrance"
+      ],
+      "invalid_expected": "Unknown/inconsistent/denied/unavailable result: no application ACK, recorded success/follow-up or replacement operation; original retained. Failed/incomplete remembrance: no ACK/forget/completed local retirement; preserve any genuinely committed Master fact without inventing rollback.",
+      "terminal_transport_receipt_binding": "UNBOUND; P2pKit #543 is a separate requirement/dependency."
+    },
+    "F_BARRIERS": {
+      "names_are_observable_conditions_not_invented_api_calls": true,
+      "points": [
+        "borrow accepted",
+        "retirement requested",
+        "borrow returned",
+        "owned cleanup complete",
+        "callback claim won",
+        "callback owned cleanup pending",
+        "decoder admission closed",
+        "final retained census established",
+        "protected authorization/commit fence",
+        "Master durable settlement complete",
+        "client typed terminal qualified",
+        "client remembrance durable",
+        "application ACK observed",
+        "terminal transport Receipt observed"
+      ],
+      "exact_production_adapter_binding": "UNBOUND"
+    },
+    "F_PLATFORM": {
+      "required_master_and_client_families": [
+        "Windows",
+        "macOS",
+        "Android",
+        "iPhone",
+        "iPad"
+      ],
+      "final_product_minimum_os_and_cpu": null,
+      "technology_starting_candidates": [
+        {
+          "platform": "Android",
+          "candidate": "API24+ arm64"
+        },
+        {
+          "platform": "iPhone/iPad",
+          "candidate": "arm64, iOS15 deployment candidate"
+        },
+        {
+          "platform": "Windows",
+          "candidate": "x86-64, final product OS minimum UNBOUND"
+        },
+        {
+          "platform": "macOS",
+          "candidate": "arm64, final product OS minimum UNBOUND"
+        }
+      ],
+      "one_device_boundary": "Protected same-device adapter, not unsupported P2pKit loopback.",
+      "native_storage_keys_provider_host_bindings": "UNBOUND",
+      "runtime_execution_status": "NOT_RUN",
+      "campaigns": {
+        "required_non_device_integration": "#59",
+        "device_emulator_simulator": "#63",
+        "owner_acceptance": "#61"
+      },
+      "central_execution": "HELD"
+    }
+  },
+  "binding_register": {
+    "B01": {
+      "status": "UNBOUND",
+      "definition": "See README fixed binding register.",
+      "actual_binding": null
+    },
+    "B02": {
+      "status": "UNBOUND",
+      "definition": "See README fixed binding register.",
+      "actual_binding": null
+    },
+    "B03": {
+      "status": "UNBOUND",
+      "definition": "See README fixed binding register.",
+      "actual_binding": null
+    },
+    "B04": {
+      "status": "UNBOUND",
+      "definition": "See README fixed binding register.",
+      "actual_binding": null
+    },
+    "B05": {
+      "status": "UNBOUND",
+      "definition": "See README fixed binding register.",
+      "actual_binding": null
+    },
+    "B06": {
+      "status": "UNBOUND",
+      "definition": "See README fixed binding register.",
+      "actual_binding": null
+    },
+    "B07": {
+      "status": "UNBOUND",
+      "definition": "See README fixed binding register.",
+      "actual_binding": null,
+      "dependency": "P2pKit #543; terminal transport Receipt before durable application acceptance remains unqualified."
+    },
+    "B08": {
+      "status": "UNBOUND",
+      "definition": "See README fixed binding register.",
+      "actual_binding": null
+    },
+    "B09": {
+      "status": "UNBOUND",
+      "definition": "See README fixed binding register.",
+      "actual_binding": null
+    },
+    "B10": {
+      "status": "UNBOUND",
+      "definition": "See README fixed binding register.",
+      "actual_binding": null
+    },
+    "B11": {
+      "status": "UNBOUND",
+      "definition": "See README fixed binding register.",
+      "actual_binding": null
+    },
+    "B12": {
+      "status": "UNBOUND",
+      "definition": "See README fixed binding register.",
+      "actual_binding": null,
+      "owner_decision": "Existing-check activity/channel disable/draining and broader original disclosure after permission revocation remain unresolved."
+    },
+    "B13": {
+      "status": "UNBOUND",
+      "definition": "See README fixed binding register.",
+      "actual_binding": null
+    },
+    "B14": {
+      "status": "UNBOUND",
+      "definition": "See README fixed binding register.",
+      "actual_binding": null
+    }
+  },
+  "case_execution_ledger": [
+    {
+      "case_id": "FCRP-001",
+      "evidence_class": "SUPPORT",
+      "test_layer": "L0/L1 declared profile boundary",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-002",
+      "evidence_class": "SUPPORT",
+      "test_layer": "L0/L1 canonical/read selection boundary",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-003",
+      "evidence_class": "SUPPORT",
+      "test_layer": "L0/L1 typed profile gate",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-004",
+      "evidence_class": "SUPPORT",
+      "test_layer": "L1 bounded shared presentation",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-005",
+      "evidence_class": "SUPPORT",
+      "test_layer": "L0/L1 bounded discovery codec",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-006",
+      "evidence_class": "SUPPORT",
+      "test_layer": "L1 form/continuation selection",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-007",
+      "evidence_class": "SUPPORT",
+      "test_layer": "L0/L1 public payload representation",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-008",
+      "evidence_class": "SUPPORT",
+      "test_layer": "L0/L1 command representation",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-009",
+      "evidence_class": "SUPPORT",
+      "test_layer": "L0/L1 normalizing input boundary",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-010",
+      "evidence_class": "SUPPORT",
+      "test_layer": "L1 controlled original intent lifecycle",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-011",
+      "evidence_class": "SUPPORT",
+      "test_layer": "L1 supplied terminal qualification/presentation",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-012",
+      "evidence_class": "SUPPORT",
+      "test_layer": "L1 supplied terminal qualification/presentation",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-013",
+      "evidence_class": "SUPPORT",
+      "test_layer": "L1 controlled retained-original projection",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-014",
+      "evidence_class": "SUPPORT",
+      "test_layer": "L1 typed own-check observation/presentation",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-015",
+      "evidence_class": "SUPPORT",
+      "test_layer": "L1 observable presentation ownership",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-016",
+      "evidence_class": "SUPPORT",
+      "test_layer": "L1 existing typed business request owner",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-017",
+      "evidence_class": "SUPPORT",
+      "test_layer": "L1 existing request borrow/cleanup barriers",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-018",
+      "evidence_class": "SUPPORT",
+      "test_layer": "L1 existing callback ownership",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-019",
+      "evidence_class": "SUPPORT",
+      "test_layer": "L1 existing business decoder retention",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-020",
+      "evidence_class": "SUPPORT",
+      "test_layer": "L1 existing shutdown and owned callback accounting",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-021",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3 production admitted RPC and protected same-device",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-022",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3 current authentication/resource disclosure and writer",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-023",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3 authentic applied source admission",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-024",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L5 real protected writer race",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-025",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L4 production Draft settlement and own-check",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-026",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L4 authentic quotation atomic Add",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-027",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3 protected actual installation discovery",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-028",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3 real installed quotation source and custody",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-029",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3 real pricing/original reads and retry",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-030",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3 real protected Add admission",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-031",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3 protected current own-check read",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-032",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L4 genuine current quotation diagnostic",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-033",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3 genuine bounded pagination/history joins",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-034",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L5 current source preparation/read lifetime",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-035",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3 original-source/native production read",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-036",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L5 durable original idempotency",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-037",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L5 operation identity race",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-038",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L5 durable identity mismatch",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-039",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L5 actual revision/source race",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-040",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3 authorized original-result path",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-041",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L5 actual client durability and genuine original result",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-042",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3 current result/disclosure integrity",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-043",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L5 client durable storage/lifetime failure",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-044",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L5 actual ACK/original recovery",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-045",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L5 real operation identity protocol",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-046",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L5 genuine client Stage/reconstruction",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-047",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L5 actual durable Master process termination",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-048",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L5 actual client receive/remember/ACK crash",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-049",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L5 real aggregate/native transaction faults",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-050",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L5 compatibility and private recovery persistence",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-051",
+      "evidence_class": "GENUINE",
+      "test_layer": "L3/L4/L5 genuine network/authority",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-052",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L4/L5 actual current denial and late callbacks",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-053",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L5 real admitted callback/native scope drain",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-054",
+      "evidence_class": "GENUINE",
+      "test_layer": "L3/L5 actual official P2pKit typed transport",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-055",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L4 actual Draft/read/privacy",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-056",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L5 actual delivery originals and blocked state",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-057",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L6 installed platform/native driver matrix",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-058",
+      "evidence_class": "GENUINE",
+      "test_layer": "L2/L3/L5/L6 durable local recovery compatibility",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "FCRP-059",
+      "evidence_class": "GENUINE",
+      "test_layer": "L3/L4/L6 production application acceptance",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    }
+  ],
+  "related_frozen_specifications": [
+    {
+      "version": "native-food-rejection-admission/support-v1",
+      "cases_file": "native-admission-cases.md",
+      "fixtures_file": "native-admission-fixtures.json",
+      "rule": "Separate immutable prerequisite; SUPPORT selection never qualifies genuine native history.",
+      "case_ids": [
+        "FNRA-S-001",
+        "FNRA-S-002",
+        "FNRA-S-003",
+        "FNRA-G-004",
+        "FNRA-G-005"
+      ]
+    }
+  ]
+}

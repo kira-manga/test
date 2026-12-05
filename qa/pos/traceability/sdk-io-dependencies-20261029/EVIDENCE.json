@@ -1,0 +1,56 @@
+{
+  "scope": "Original core JVM SDK IO root/JVM dependency source binding; not SDK qualification",
+  "baseCommit": "767393afa85ca9d8b9004d61272010399c8d483c",
+  "integratedSource": "The commit containing this record contains the exact sources below.",
+  "sources": {
+    "apps/pos/tools/p2pkit_compile_binding.py": {
+      "sha256": "ca3dc22055ad06ac06adb91ca8ef9030784a3769be150f0935bb0b5708f58e89",
+      "bytes": 214896
+    },
+    "apps/pos/tools/p2pkit_producer_observer.gradle": {
+      "sha256": "04ec7bff8c8239ac6dbd4cec584a7ca26fbd2e57d666a5933680966e477c46c8",
+      "bytes": 81976
+    }
+  },
+  "review": {
+    "result": "Separate source/security review: no blocking finding in the exact final two-file change",
+    "scope": "Original caller and existing five bindings, four complete IO descriptors, two original child JARs, pinned API semantics, physical selected variants and outgoing selectors, four complete snapshots and unchanged publication/loading gates",
+    "reviewedSourceHashesMatched": true,
+    "limit": "Source and original-byte inspection; not matcher, observer or producer execution"
+  },
+  "verification": {
+    "pythonAst": "PASS on the exact final collector",
+    "groovySourceParseAndConversion": "PASS on the exact unchanged observer",
+    "resultReuse": "Exact previously checked sources retained; no redundant execution during integration",
+    "collectorCommentCorrection": "Executable AST excluding docstrings unchanged from the initially reviewed candidate",
+    "observerBodyEvaluatedOrTypeCompiled": false,
+    "matcherGetterLifecycleProcessBehavior": "NOT_RUN",
+    "applicationCompilation": "NOT_RUN",
+    "productionPersistenceRpcIntegration": "NOT_RUN",
+    "sdkProducerOperation": "NOT_RUN"
+  },
+  "remaining": {
+    "originalCoreLockedComponents": 24,
+    "componentsWithSourceBindings": 9,
+    "componentsWithoutSourceBindings": 15,
+    "unboundFamilies": { "cryptography": 9, "bouncyCastle": 1, "serialization": 5 },
+    "positiveOriginalCallerFixture": "ABSENT",
+    "otherConsumersAndProjectLocalNativeObligations": "INCOMPLETE",
+    "acceptedSdkReceipt": false,
+    "developmentComplete": false,
+    "ownerReadyBuildEstablished": false
+  },
+  "historicalEvidence": [
+    {
+      "revision": "5d9a70ac2d386767495d6553fe89193e82a56c8b",
+      "record": "qa/pos/traceability/sdk-coroutines-selection-20261029/README.md",
+      "result": "40 PASS / 1 FAIL / zero whole-case passes; not rerun for or applied to these sources"
+    },
+    {
+      "revision": "0e2087704b49e9285f8ce8546519997d13f9f6b8",
+      "record": "qa/pos/traceability/sdk-resolved-edges-20261029/README.md",
+      "result": "38 PASS / 3 FAIL / zero whole-case passes; not rerun for or applied to these sources"
+    }
+  ],
+  "centralImplementationAndVerification": "HELD"
+}

@@ -1,0 +1,391 @@
+{
+  "createdAtUtc": "2026-10-28T07:11:20.734752+00:00",
+  "baseCommit": "7df8b0908aa834b6097ef2ea32e486fcc233f68a",
+  "sourceFingerprint": "b9a94c08e58029b71d23d7f3443fabcb7cdb93c8cbf13574464aa0cf30bb6e4e",
+  "sourceInputCount": 954,
+  "reviewedProductionFiles": 63,
+  "integratorAndHistoricalRegressionExecutor": "/root",
+  "testDesign": "No new tests or expected outcomes authored by implementers or lead. Existing historical 526 regressions executed unchanged, not complete independent application acceptance. Source reviewers are not test designers.",
+  "supplierIndependentDesign": {
+    "designer": "/root/supplier_credit_test_design",
+    "freezePath": "qa/pos/designs/supplier-credit-adjustment-v1/FREEZE.json",
+    "freezeSha256": "fd92b2b5c033e4f06ce8597c803fb189c1f8bfec6d18fa52c2e2d163dca8bb20",
+    "caseIds": [
+      "SCAD-01",
+      "SCAD-02",
+      "SCAD-03",
+      "SCAD-04",
+      "SCAD-05",
+      "SCAD-06",
+      "SCAD-07",
+      "SCAD-08",
+      "SCAD-09",
+      "SCAD-10",
+      "SCAD-11",
+      "SCAD-12"
+    ],
+    "executionStatus": "NOT_RUN",
+    "previousExecutor": "/root/supplier_credit_test_executor",
+    "blockerUpdate": "Genuine supplier payout/advance/allocation source now exists; full admitted native/Room/RPC/fault/restore fixtures and owner decisions still block complete SCAD execution. No fake seed, legacy schema7 opener or shortened oracle was used.",
+    "ownerQuestions": [
+      "Q-SCAD-01",
+      "Q-SCAD-02",
+      "Q-SCAD-03",
+      "Q-SCAD-04",
+      "Q-SCAD-05"
+    ]
+  },
+  "foodIndependentDesign": "No new current-financial/restart cases designed by these implementers/reviewers. Original frozen cases stay unchanged; complete current native/persistence/restart/backup acceptance NOT_RUN. Paused restoration design was not read or changed.",
+  "requirementRegister": {
+    "path": "qa/pos/traceability/supplier-food-financial-20261028/REQUIREMENT-STATUS.csv",
+    "sha256": "20250380073437ab4920dd4e8432453401ef6c2d6b3c183e43ef97c68f1649a6",
+    "basePath": "qa/pos/traceability/employee-food-refund-20261028/REQUIREMENT-STATUS.csv",
+    "baseSha256": "e69334618ec724c827397424fe163fa4a5d88be08fdb50c3f5280e0882425258",
+    "counts": {
+      "gates": 79,
+      "features": 105,
+      "scenarios": 141
+    },
+    "localOrMixedCompleteRequirements": "318 NOT_RUN",
+    "centralOnly": "7 DEFERRED_NOT_PASS",
+    "completePasses": 0,
+    "rebindMeaning": "New current-source NOT_RUN ledger only; all requirement IDs, scope, anchors, blockers and previous unexecuted statuses retained. No old execution was transferred."
+  },
+  "runs": [
+    {
+      "path": "apps/pos/.workspace/evidence/local-compile/20261028T063720.591964Z-5276d42f2d934347bda6b649ba8d4f99",
+      "verificationSha256": "8dad91c05139876db28a4a04ca6dd4514a39721f689d74cd390d4a59c3b493d1",
+      "sourceBeforeSha256": "c131b6af749ccab8d9e5699840213186a1135232bfe29ded64da0fcb807a7339",
+      "sourceAfterSha256": "c131b6af749ccab8d9e5699840213186a1135232bfe29ded64da0fcb807a7339",
+      "status": "FAIL",
+      "sourceFingerprint": "fbed06c1b95cb79eeecb7b999c3bd5ed99047d56b12eb38c498e997fbd5e5e63",
+      "sourceInputCount": 951,
+      "sourcesUnchanged": true,
+      "phases": [
+        {
+          "label": "essential-local-compile",
+          "status": "FAIL",
+          "durationSeconds": 199.025,
+          "command": [
+            "./gradlew",
+            ":adapters:app-gateway:compileKotlinJvm",
+            ":apps:desktop:compileKotlin",
+            ":apps:android:compileLocalTestingKotlin",
+            "--console=plain",
+            "--max-workers=1",
+            "--no-daemon",
+            "--no-configuration-cache",
+            "--no-configure-on-demand",
+            "--init-script",
+            "tools/local_only_guard.gradle",
+            "--offline",
+            "--no-build-cache"
+          ]
+        }
+      ],
+      "tests": {},
+      "failures": [
+        {
+          "type": "RuntimeError",
+          "message": "essential-local-compile exited 1"
+        }
+      ],
+      "resourcePolicy": {
+        "memoryReserveBytes": 6442450944,
+        "diskReserveBytes": 4294967296,
+        "balloonResponse": "PAUSE_OWNED_BUILD_UNTIL_ACTUAL_MEMORY_RECOVERS",
+        "maximumPauseSeconds": 30,
+        "balloonPagesAreNotAvailableMemory": true
+      },
+      "reserveStopReason": null,
+      "resourcePauses": [
+        {
+          "pausedAt": "2026-10-28T06:37:24.030378+00:00",
+          "memoryAvailable": 5792989184,
+          "resumedAt": "2026-10-28T06:37:29.184523+00:00",
+          "durationSeconds": 5.154,
+          "resumedMemoryAvailable": 6944497664
+        }
+      ]
+    },
+    {
+      "path": "apps/pos/.workspace/evidence/local-compile/20261028T065320.951232Z-c6835b3c0a2d4bb28a44888d7b884914",
+      "verificationSha256": "781a1412faff7c2b50d6d3c0750f6b9b9fadf5b464cd74061cc8bd44b698749e",
+      "sourceBeforeSha256": "dbb5a848c919a740bbbab8ad118bd05d0a9d6e87e39918d0b501a9bd83b92a73",
+      "sourceAfterSha256": "dbb5a848c919a740bbbab8ad118bd05d0a9d6e87e39918d0b501a9bd83b92a73",
+      "status": "FAIL",
+      "sourceFingerprint": "0a7efe3c7c28fd50f19cb981adbec903ff5f46e6cb11f70276bf1a95a784b5e0",
+      "sourceInputCount": 954,
+      "sourcesUnchanged": true,
+      "phases": [
+        {
+          "label": "essential-local-compile",
+          "status": "FAIL",
+          "durationSeconds": 43.814,
+          "command": [
+            "./gradlew",
+            ":adapters:app-gateway:compileKotlinJvm",
+            ":apps:desktop:compileKotlin",
+            ":apps:android:compileLocalTestingKotlin",
+            "--console=plain",
+            "--max-workers=1",
+            "--no-daemon",
+            "--no-configuration-cache",
+            "--no-configure-on-demand",
+            "--init-script",
+            "tools/local_only_guard.gradle",
+            "--offline",
+            "--no-build-cache"
+          ]
+        }
+      ],
+      "tests": {},
+      "failures": [
+        {
+          "type": "VerificationInterrupted",
+          "message": "verification interrupted by SIGTERM"
+        }
+      ],
+      "resourcePolicy": {
+        "memoryReserveBytes": 6442450944,
+        "diskReserveBytes": 4294967296,
+        "balloonResponse": "PAUSE_OWNED_BUILD_UNTIL_ACTUAL_MEMORY_RECOVERS",
+        "maximumPauseSeconds": 30,
+        "balloonPagesAreNotAvailableMemory": true
+      },
+      "reserveStopReason": null,
+      "resourcePauses": [
+        {
+          "pausedAt": "2026-10-28T06:53:24.394543+00:00",
+          "memoryAvailable": 4975104000,
+          "resumedAt": "2026-10-28T06:53:28.759742+00:00",
+          "durationSeconds": 4.365,
+          "resumedMemoryAvailable": 7901462528
+        }
+      ]
+    },
+    {
+      "path": "apps/pos/.workspace/evidence/local-compile/20261028T065511.105003Z-b0f581977107460d8ba87154e7eb5693",
+      "verificationSha256": "1773649431f85d31122e3893b8ad2f37ebfd187de24ea06b9a4e0ceb60f38f7b",
+      "sourceBeforeSha256": "4f42d904b5d1886dcc4d79d8c9d2e08657b16178fdbe0ee9745deed2b8108810",
+      "sourceAfterSha256": "4f42d904b5d1886dcc4d79d8c9d2e08657b16178fdbe0ee9745deed2b8108810",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "sourceFingerprint": "b9a94c08e58029b71d23d7f3443fabcb7cdb93c8cbf13574464aa0cf30bb6e4e",
+      "sourceInputCount": 954,
+      "sourcesUnchanged": true,
+      "phases": [
+        {
+          "label": "essential-local-compile",
+          "status": "PASS",
+          "durationSeconds": 344.585,
+          "command": [
+            "./gradlew",
+            ":adapters:app-gateway:compileKotlinJvm",
+            ":apps:desktop:compileKotlin",
+            ":apps:android:compileLocalTestingKotlin",
+            "--console=plain",
+            "--max-workers=1",
+            "--no-daemon",
+            "--no-configuration-cache",
+            "--no-configure-on-demand",
+            "--init-script",
+            "tools/local_only_guard.gradle",
+            "--offline",
+            "--no-build-cache"
+          ]
+        }
+      ],
+      "tests": {},
+      "failures": [],
+      "resourcePolicy": {
+        "memoryReserveBytes": 6442450944,
+        "diskReserveBytes": 4294967296,
+        "balloonResponse": "PAUSE_OWNED_BUILD_UNTIL_ACTUAL_MEMORY_RECOVERS",
+        "maximumPauseSeconds": 30,
+        "balloonPagesAreNotAvailableMemory": true
+      },
+      "reserveStopReason": null,
+      "resourcePauses": []
+    },
+    {
+      "path": "apps/pos/.workspace/evidence/local-only/20261028T070210.146006Z",
+      "verificationSha256": "2f75788bc8c1dc7fa0775fe69c2d41fefa472d532bee7f84e9988edb35f6736e",
+      "sourceBeforeSha256": "4f42d904b5d1886dcc4d79d8c9d2e08657b16178fdbe0ee9745deed2b8108810",
+      "sourceAfterSha256": "4f42d904b5d1886dcc4d79d8c9d2e08657b16178fdbe0ee9745deed2b8108810",
+      "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+      "sourceFingerprint": "b9a94c08e58029b71d23d7f3443fabcb7cdb93c8cbf13574464aa0cf30bb6e4e",
+      "sourceInputCount": 954,
+      "sourcesUnchanged": true,
+      "phases": [
+        {
+          "label": "host-regressions",
+          "status": "PASS",
+          "durationSeconds": 76.429,
+          "command": [
+            "xvfb-run",
+            "-a",
+            "./gradlew",
+            ":domain:pricing:jvmTest",
+            "--rerun",
+            ":domain:inventory:jvmTest",
+            "--rerun",
+            ":domain:sales:jvmTest",
+            "--rerun",
+            ":adapters:sales-store:jvmTest",
+            "--rerun",
+            ":adapters:inventory-store:jvmTest",
+            "--rerun",
+            ":ui:app:jvmTest",
+            "--rerun",
+            "--console=plain",
+            "--max-workers=1",
+            "--no-daemon",
+            "--no-configuration-cache",
+            "--no-configure-on-demand",
+            "--init-script",
+            "tools/local_only_guard.gradle",
+            "--offline"
+          ]
+        }
+      ],
+      "tests": {
+        "domain/pricing/jvmTest": {
+          "status": "PASS_EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "totals": {
+            "tests": 80,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        "domain/inventory/jvmTest": {
+          "status": "PASS_EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "totals": {
+            "tests": 189,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        "domain/sales/jvmTest": {
+          "status": "PASS_EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "totals": {
+            "tests": 75,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        "adapters/sales-store/jvmTest": {
+          "status": "PASS_EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "totals": {
+            "tests": 33,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        "adapters/inventory-store/jvmTest": {
+          "status": "PASS_EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "totals": {
+            "tests": 104,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        "ui/app/jvmTest": {
+          "status": "PASS_EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "totals": {
+            "tests": 45,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        }
+      },
+      "failures": [],
+      "resourcePolicy": {
+        "memoryReserveBytes": 6442450944,
+        "diskReserveBytes": 4294967296,
+        "balloonResponse": "PAUSE_OWNED_BUILD_UNTIL_ACTUAL_MEMORY_RECOVERS",
+        "maximumPauseSeconds": 30,
+        "balloonPagesAreNotAvailableMemory": true
+      },
+      "reserveStopReason": null,
+      "resourcePauses": []
+    },
+    {
+      "path": "apps/pos/.workspace/evidence/local-compile/20261028T070430.580667Z-d1b9045de1fd4f21aa513d8700bc042c",
+      "verificationSha256": "f62c6e84cb06e75b5aeffa71478546eb320d0b5a65dcaeae2f7f54d61348064a",
+      "sourceBeforeSha256": "4f42d904b5d1886dcc4d79d8c9d2e08657b16178fdbe0ee9745deed2b8108810",
+      "sourceAfterSha256": "4f42d904b5d1886dcc4d79d8c9d2e08657b16178fdbe0ee9745deed2b8108810",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "sourceFingerprint": "b9a94c08e58029b71d23d7f3443fabcb7cdb93c8cbf13574464aa0cf30bb6e4e",
+      "sourceInputCount": 954,
+      "sourcesUnchanged": true,
+      "phases": [
+        {
+          "label": "essential-local-compile",
+          "status": "PASS",
+          "durationSeconds": 162.546,
+          "command": [
+            "./gradlew",
+            ":apps:android:compileLocalTestingKotlin",
+            ":apps:android:assembleLocalTesting",
+            "--console=plain",
+            "--max-workers=1",
+            "--no-daemon",
+            "--no-configuration-cache",
+            "--no-configure-on-demand",
+            "--init-script",
+            "tools/local_only_guard.gradle",
+            "--offline",
+            "--no-build-cache"
+          ]
+        }
+      ],
+      "tests": {},
+      "failures": [],
+      "resourcePolicy": {
+        "memoryReserveBytes": 6442450944,
+        "diskReserveBytes": 4294967296,
+        "balloonResponse": "PAUSE_OWNED_BUILD_UNTIL_ACTUAL_MEMORY_RECOVERS",
+        "maximumPauseSeconds": 30,
+        "balloonPagesAreNotAvailableMemory": true
+      },
+      "reserveStopReason": null,
+      "resourcePauses": []
+    }
+  ],
+  "android": {
+    "path": "apps/pos/.workspace/delivery/android-local-testing/20261028T070715.890401Z/ukkera-pos-testing.apk",
+    "receiptPath": "apps/pos/.workspace/delivery/android-local-testing/20261028T070715.890401Z/artifact.json",
+    "receiptSha256": "ac91152ba37c9b79cf26151351a74b66dcf0dffe650fd5aba86282189d0c33d5",
+    "status": "PACKAGED_NOT_EXECUTED_NOT_OWNER_READY",
+    "synthetic_data_only": true,
+    "package": "com.ukkera.pos.local.testing",
+    "debuggable": false,
+    "ordinary_production_services_and_native_checks": true,
+    "source_fingerprint_sha256": "b9a94c08e58029b71d23d7f3443fabcb7cdb93c8cbf13574464aa0cf30bb6e4e",
+    "compile_packet": ".workspace/evidence/local-compile/20261028T070430.580667Z-d1b9045de1fd4f21aa513d8700bc042c",
+    "compile_verification_sha256": "f62c6e84cb06e75b5aeffa71478546eb320d0b5a65dcaeae2f7f54d61348064a",
+    "unsigned_sha256": "64010d507a8b082311d065123daf5b80b954b8d1bb7a683c5201132995db5948",
+    "apk": "ukkera-pos-testing.apk",
+    "apk_sha256": "da1c6c59868e8d3b85232da7911d9662b733c488afa3b621e187f56a2efa458f",
+    "apk_bytes": 27470329,
+    "signature_report_sha256": "e9231c69e82f1a4dfa544fe88aa41e163210914c658a3b994f403d5439b31d2c",
+    "badging_report_sha256": "f3f5956b4df55d95263b6f8f336c879c121011c796686da9826712d562a2ba58",
+    "packaged_utc": "2026-10-28T07:07:15.890401+00:00",
+    "central_implementation_and_verification": "HELD_NOT_RUN",
+    "limits": "Local master requires Android12/API31+ and actual native admission. Packaging is not setup/checkout/native/device acceptance. No debug-key, test authority, fixture data or permissive verifier is injected."
+  },
+  "remaining": [
+    "Entire four-activity local POS scope remains incomplete.",
+    "No complete device setup/login/checkout or operational LAN verified.",
+    "Full employee/device/policy lifecycle, retail returns/remedies, broader FOOD/inventory/purchasing/reports, durable backup/restoration and capacity still require completion/independent execution.",
+    "Physical/platform/RTL/accessibility/peripheral checks are UNVERIFIED; central implementation AND verification HELD.",
+    "SDK six-root copier remains unexecuted; explicit eight-root protocol/copy correction is isolated work, no receipts or dependency wiring."
+  ],
+  "preservedLeadOrchestrationFailure": "Lead TSV header mismatch applied no correction; shell erroneously launched known-faulty source. Stopped only owned runner after43.814s. Both the failure and corrected stop-on-error integration are retained; not an application or test pass."
+}

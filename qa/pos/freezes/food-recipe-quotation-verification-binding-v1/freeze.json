@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "design": "food-recipe-quotation-verification-binding-v1",
+  "version": 1,
+  "status": "FROZEN_BEFORE_EXECUTION",
+  "frozen_at_utc": "2026-10-31T10:58:50.785149+00:00",
+  "execution": "NOT_RUN",
+  "binding": "UNBOUND_BEFORE_EXECUTION",
+  "tested_revision": null,
+  "case_count": 6,
+  "finite_variant_count": 18,
+  "requirement_sources": [
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-FOOD-KITCHEN-AVAILABILITY.md",
+      "bytes": 1028,
+      "sha256": "79fb3fa01842cfe4b7b69dd55df0d3a3d560606975337db5012d6966c59d424a"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "bytes": 47570,
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "bytes": 27227,
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60"
+    },
+    {
+      "path": "qa/pos/contracts/FOOD-RECIPE-QUOTATION.md",
+      "bytes": 6309,
+      "sha256": "1d2ce29509812b6bf4ade047bbf969be8946edaa35118371b3c9e1b339e169bf"
+    },
+    {
+      "path": "qa/pos/contracts/FOOD-RECIPE-QUOTATION-KEY-IDENTITIES.md",
+      "bytes": 1552,
+      "sha256": "0c2bcb39158f28d2e62c8147bc71fc6dbfe23b43d1aeb019fda13659ddeef785"
+    },
+    {
+      "path": "qa/pos/contracts/FOOD-RECIPE-QUOTATION-ORIGINAL.md",
+      "bytes": 5051,
+      "sha256": "fdf46e926632ebfd961545f972bf3d42043f525444902ec3de2bdd083455c740"
+    },
+    {
+      "path": "qa/pos/contracts/FOOD-RECIPE-QUOTATION-WIRE.md",
+      "bytes": 4455,
+      "sha256": "928494563d6826f892cd925e93089d7d253488034f6b8d15242b81681c35fb87"
+    }
+  ],
+  "source_set_sha256": "f409fbb7193b81f32542f981bcae4c119c82bd3546ce4bb5c1715773c3b4d633",
+  "source_hash_rule": "File digests hash exact bytes. source_set_sha256 hashes sorted-key compact UTF-8 JSON of requirement_sources. Recipe wire canonical JSON separately follows declared field order; it is not sorted-key JSON.",
+  "artifacts": [
+    {
+      "path": "README.md",
+      "bytes": 6089,
+      "sha256": "d982cafbe4c86667769d4fef486ce5b71fd48b251736d1957d7f8285ad8533a5"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 6781,
+      "sha256": "bdb37a6141fc3b0bf0ae4bbaebca93a45e1965f0a25448a019c1d9859ff8d941"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 123733,
+      "sha256": "32ee49f3dfeed907cb45e58c378a4a3176fbea6f9e0212268a4135c26ca16a52"
+    }
+  ],
+  "identity_rule": "identity_sha256 hashes sorted-key compact UTF-8 JSON of this freeze object excluding identity_sha256; no self-digest artifact.",
+  "prior_freeze_disposition": "Unchanged; all 275 food-recipe-quotation-original-v1 variants remain NOT_RUN/UNBOUND; no re-sign/remap/credit.",
+  "original_manifest_match": {
+    "POS_OPERATIONAL_SPECIFICATION.md": true,
+    "POS_COMPANY_POLICIES_AND_CATALOG.md": true
+  },
+  "central_status": "HELD",
+  "stored_add_status": "NOT_ENABLED",
+  "identity_sha256": "8c9b6ab33eff8bf74ee098d4dc2fe4e428a2afd2d5b32ec571e9c6ab149304bf"
+}

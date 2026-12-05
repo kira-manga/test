@@ -1,0 +1,29 @@
+{
+  "source_revision": "e0529db547691ffffb0aa74d67f180c2842bea35",
+  "recorded_at_utc": "2026-11-12T10:47:22.361178+00:00",
+  "state": "NOT_RUN",
+  "gradle_started": false,
+  "new_build_request_submitted": false,
+  "reason": "Shared resource admission remains unavailable. The prior journal request timed out before Gradle; the same resource condition was rechecked without repeating that request or bypassing admission.",
+  "required_existing_verification": [
+    "core security JVM tests",
+    "database and gateway JVM compilation/regression",
+    "database and gateway Android compilation",
+    "database and gateway iOS Arm64/simulator compilation"
+  ],
+  "focused_independent_cancellation_cases": "ABSENT",
+  "focused_native_cancellation_execution": "NOT_RUN",
+  "encrypted_cancelled_phase_compatibility_execution": "NOT_RUN",
+  "independent_review": "NOT_CLAIMED",
+  "whitespace_check": {
+    "command": "git show --check --oneline e0529db547691ffffb0aa74d67f180c2842bea35",
+    "exit_code": 0,
+    "scope": "Patch whitespace only, not compilation or behavior"
+  },
+  "old_results_reused_as_new_source_evidence": false,
+  "frozen_tests_or_oracles_changed": false,
+  "public_creation_or_cancellation_dispatch_enabled": false,
+  "creation_cancellation_cold_history_admitted": false,
+  "existing_creation_cold_history_hold_removed": false,
+  "epic_complete": false
+}

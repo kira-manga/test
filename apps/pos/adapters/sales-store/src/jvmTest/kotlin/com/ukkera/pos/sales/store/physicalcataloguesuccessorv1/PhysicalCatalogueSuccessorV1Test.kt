@@ -66,6 +66,7 @@ import javax.crypto.spec.GCMParameterSpec
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
@@ -96,6 +97,61 @@ internal class PhysicalCatalogueSuccessorV1Test {
             family.store.names(family.journalSpec(0, 0)))
         assertNotEquals(family.firstReceipt.nativeIdentity.fileIdentity,
             family.lastReceipt.nativeIdentity.fileIdentity)
+    }
+
+    @Test
+    fun retainedIntakePagesCoverBothReopenedGenerations() {
+        val family = base
+        val port = ControlledJournalFiles(family.store)
+        val catalogue = assertIs<LocalPhysicalCatalogueOpen.Opened>(openPhysicalCatalogue(family.owner, port)).catalogue
+        val first = checkNotNull(catalogue.retainedIntakePage(0))
+        val next = checkNotNull(catalogue.retainedIntakePage(first.nextGeneration))
+        assertEquals(LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES, first.selectors.size)
+        assertEquals(listOf(family.lastReceipt.binding.allocationId), next.selectors)
+        assertEquals(family.allocationIds, first.selectors + next.selectors)
+        assertEquals(catalogue.retainedAllocationSelectors(), first.selectors + next.selectors)
+        assertEquals(0, next.nextGeneration)
+        assertEquals(null, catalogue.retainedIntakePage(2))
+        assertEquals(LocalPhysicalSpoolClose.CLOSED, catalogue.close())
+    }
+
+    @Test
+    fun scheduledRetainedIntakeAlternatesActiveAndHistoricalWithoutStarvation() {
+        val store = ControlledStore()
+        val owner = LocalPhysicalCatalogueBinding(sampleScope, DomainId(uuid(10)), DomainId(uuid(11)),
+            DomainId(uuid(12)), LocalPhysicalSpoolRole.MASTER, DomainId(uuid(13)))
+        val initPort = ControlledJournalFiles(store)
+        val initCatalogue = assertIs<LocalPhysicalCatalogueOpen.Opened>(
+            createPhysicalCatalogue(owner, initPort)).catalogue
+        val count = LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES * 2 + 1
+        val ids = ArrayList<DomainId>(count)
+        for (index in 0 until count) {
+            val opened = assertIs<LocalPhysicalJournalOpen.Opened>(
+                initCatalogue.allocate(requirement(index, owner), TestDomain)).journal
+            ids += opened.receipt.binding.allocationId
+            assertEquals(LocalPhysicalSpoolClose.CLOSED, opened.close())
+        }
+        assertEquals(LocalPhysicalSpoolClose.CLOSED, initCatalogue.close())
+
+        val port = ControlledJournalFiles(store)
+        val catalogue = assertIs<LocalPhysicalCatalogueOpen.Opened>(openPhysicalCatalogue(owner, port)).catalogue
+        var historical = 0
+        var visitActive = true
+        val visited = mutableListOf<Int>()
+        val coveredSelectors = linkedSetOf<DomainId>()
+        repeat(6) {
+            val page = checkNotNull(catalogue.retainedIntakeScheduledPage(historical, visitActive))
+            assertTrue(page.selectors.size in 1..LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES)
+            visited += page.generation
+            coveredSelectors += page.selectors
+            historical = page.nextHistoricalGeneration
+            visitActive = page.nextVisitActive
+        }
+        // Three generations (0, 1 sealed; 2 active): active revisited every <=2 ticks,
+        // and every historical generation is visited round-robin without starvation.
+        assertEquals(listOf(2, 0, 2, 1, 2, 0), visited)
+        assertEquals(ids.toSet(), coveredSelectors)
+        assertEquals(LocalPhysicalSpoolClose.CLOSED, catalogue.close())
     }
 
     @Test
@@ -216,9 +272,10 @@ internal class PhysicalCatalogueSuccessorV1Test {
         val first = session.journals.getValue(family.allocationIds[0])
         val second = session.journals.getValue(family.allocationIds[1])
         val continuation = fakeContinuation(family, first, second, terminal = true)
-        val capture = fakeCapture(continuation, terminal = true)
-
         val backend = backend(family, session.catalogue)
+        val retirementOwner = requireNotNull(privateField(backend, "instructionRetirementOwner"))
+        val capture = fakeCapture(continuation, terminal = true, retirementOwner = retirementOwner)
+
         setStateList(backend, "continuations", listOf(continuation))
         setStateList(backend, "originalCaptures", listOf(capture))
         invokeRetireTerminalInstructionOwners(backend)
@@ -233,6 +290,122 @@ internal class PhysicalCatalogueSuccessorV1Test {
         assertEquals(LocalPhysicalSpoolClose.CLOSED, session.catalogue.close())
         assertTrue(session.port.claimedKeys().isEmpty(),
             "terminal-reference check left claims: ${session.port.claimedKeys()}")
+    }
+
+    @Test
+    fun capturedCatalogueOwnersReleaseIndependently() {
+        val owner = LocalPhysicalCatalogueBinding(sampleScope, DomainId(uuid(10)), DomainId(uuid(11)),
+            DomainId(uuid(12)), LocalPhysicalSpoolRole.MASTER, DomainId(uuid(13)))
+        val port = ControlledJournalFiles(singleAllocationStore(owner))
+        val catalogue = assertIs<LocalPhysicalCatalogueOpen.Opened>(openPhysicalCatalogue(owner, port)).catalogue
+        val anchor = physicalJournalNativeSpec(owner, PhysicalNativeLayoutV1.ANCHOR)
+        val storage = physicalJournalNativeSpec(owner, PhysicalNativeLayoutV1.CATALOGUE)
+
+        val captures = checkNotNull(catalogue.captureCopies(2) { error("Unexpected ownership denial") })
+        assertEquals(listOf(2, 2), captures.map { it.size })
+        assertEquals(4, captures.flatten().toSet().size)
+        assertEquals(2, port.leaseCount(anchor))
+        assertEquals(2, port.leaseCount(storage))
+        captures[0].forEach { it.release() }
+        assertEquals(1, port.leaseCount(anchor))
+        assertEquals(1, port.leaseCount(storage))
+        captures[1].forEach { it.release() }
+        assertEquals(0, port.leaseCount(anchor))
+        assertEquals(0, port.leaseCount(storage))
+        assertEquals(LocalPhysicalSpoolClose.CLOSED, catalogue.close())
+        assertTrue(port.claimedKeys().isEmpty())
+    }
+
+    @Test
+    fun secondCatalogueCaptureFailureReleasesTheFirstOwnershipSet() {
+        val owner = LocalPhysicalCatalogueBinding(sampleScope, DomainId(uuid(10)), DomainId(uuid(11)),
+            DomainId(uuid(12)), LocalPhysicalSpoolRole.MASTER, DomainId(uuid(13)))
+        val port = ControlledJournalFiles(singleAllocationStore(owner))
+        val catalogue = assertIs<LocalPhysicalCatalogueOpen.Opened>(openPhysicalCatalogue(owner, port)).catalogue
+        val anchor = physicalJournalNativeSpec(owner, PhysicalNativeLayoutV1.ANCHOR)
+        val storage = physicalJournalNativeSpec(owner, PhysicalNativeLayoutV1.CATALOGUE)
+        port.failCaptureAfter(storage, successful = 1)
+        var denied = false
+        assertFailsWith<IllegalStateException> { catalogue.captureCopies(2) { denied = true } }
+        assertTrue(denied)
+        assertEquals(0, port.leaseCount(anchor))
+        assertEquals(0, port.leaseCount(storage))
+        assertEquals(LocalPhysicalSpoolClose.CLOSED, catalogue.close())
+        assertTrue(port.claimedKeys().isEmpty())
+    }
+
+    @Test
+    fun changedCiphertextInAnUnselectedVacancyDeniesExistingReceiptDisclosure() {
+        val owner = LocalPhysicalCatalogueBinding(sampleScope, DomainId(uuid(10)), DomainId(uuid(11)),
+            DomainId(uuid(12)), LocalPhysicalSpoolRole.MASTER, DomainId(uuid(13)))
+        val store = singleAllocationStore(owner)
+        val port = ControlledJournalFiles(store)
+        val catalogue = assertIs<LocalPhysicalCatalogueOpen.Opened>(openPhysicalCatalogue(owner, port)).catalogue
+        val firstId = requirement(0, owner).masterAllocationId
+        val original = checkNotNull(catalogue.readExpectedReceipt(firstId))
+        assertEquals(firstId, original.binding.allocationId)
+
+        val catalogueSpec = physicalJournalNativeSpec(owner, PhysicalNativeLayoutV1.CATALOGUE)
+        val offset = LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES * LocalPhysicalJournalFormatV1.CELL_BYTES + 64
+        port.corruptOpenByte(catalogueSpec, offset)
+        var captureDenied = false
+        assertFailsWith<IllegalStateException> { catalogue.captureCopies(2) { captureDenied = true } }
+        assertTrue(captureDenied)
+        assertEquals(0, port.leaseCount(catalogueSpec))
+        assertEquals(null, catalogue.readExpectedReceipt(firstId))
+        assertIs<LocalPhysicalJournalOpen.Held>(catalogue.openExisting(firstId, TestDomain))
+        assertEquals(LocalPhysicalSpoolClose.CLOSED, catalogue.close())
+        assertTrue(port.claimedKeys().isEmpty())
+    }
+
+    /** Supporting fault injection on the publication readback. Uses the controlled custody port. */
+    @Test
+    fun changedPreviouslyOccupiedCellAtPublicationForceDeniesTheNewAllocation() {
+        val owner = LocalPhysicalCatalogueBinding(sampleScope, DomainId(uuid(10)), DomainId(uuid(11)),
+            DomainId(uuid(12)), LocalPhysicalSpoolRole.MASTER, DomainId(uuid(13)))
+        val store = singleAllocationStore(owner)
+        val port = ControlledJournalFiles(store)
+        val catalogue = assertIs<LocalPhysicalCatalogueOpen.Opened>(openPhysicalCatalogue(owner, port)).catalogue
+        val spec = physicalJournalNativeSpec(owner, PhysicalNativeLayoutV1.CATALOGUE)
+        val cellBytes = LocalPhysicalJournalFormatV1.CELL_BYTES
+        val offset = cellBytes + 64
+        val before = checkNotNull(store.bytes(spec))
+        try {
+            port.corruptNextForce(spec, offset)
+            assertEquals(LocalPhysicalJournalOpen.Held, catalogue.allocate(requirement(1, owner), TestDomain))
+            val after = checkNotNull(store.bytes(spec))
+            assertEquals((before[offset].toInt() xor 1).toByte(), after[offset])
+            assertFalse(before.copyOfRange(2 * cellBytes, 3 * cellBytes)
+                .contentEquals(after.copyOfRange(2 * cellBytes, 3 * cellBytes)))
+        } finally {
+            assertEquals(LocalPhysicalSpoolClose.CLOSED, catalogue.close())
+        }
+        assertTrue(port.claimedKeys().isEmpty())
+    }
+
+    /** Non-independent coverage of a force-time change outside the publication page. */
+    @Test
+    fun changedVacantCellOnAnotherPageAtPublicationForceDeniesTheNewAllocation() {
+        val owner = LocalPhysicalCatalogueBinding(sampleScope, DomainId(uuid(10)), DomainId(uuid(11)),
+            DomainId(uuid(12)), LocalPhysicalSpoolRole.MASTER, DomainId(uuid(13)))
+        val store = singleAllocationStore(owner)
+        val port = ControlledJournalFiles(store)
+        val catalogue = assertIs<LocalPhysicalCatalogueOpen.Opened>(openPhysicalCatalogue(owner, port)).catalogue
+        val spec = physicalJournalNativeSpec(owner, PhysicalNativeLayoutV1.CATALOGUE)
+        val cellBytes = LocalPhysicalJournalFormatV1.CELL_BYTES
+        val offset = LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES * cellBytes + 64
+        val before = checkNotNull(store.bytes(spec))
+        try {
+            port.corruptNextForce(spec, offset)
+            assertEquals(LocalPhysicalJournalOpen.Held, catalogue.allocate(requirement(1, owner), TestDomain))
+            val after = checkNotNull(store.bytes(spec))
+            assertEquals((before[offset].toInt() xor 1).toByte(), after[offset])
+            assertFalse(before.copyOfRange(2 * cellBytes, 3 * cellBytes)
+                .contentEquals(after.copyOfRange(2 * cellBytes, 3 * cellBytes)))
+        } finally {
+            assertEquals(LocalPhysicalSpoolClose.CLOSED, catalogue.close())
+        }
+        assertTrue(port.claimedKeys().isEmpty())
     }
 
     @Test
@@ -449,8 +622,8 @@ internal class PhysicalCatalogueSuccessorV1Test {
         return value
     }
 
-    private fun fakeCapture(continuation: LocalPhysicalActionContinuation,
-        terminal: Boolean): LocalPhysicalOriginalCaptureEntry {
+    private fun fakeCapture(continuation: LocalPhysicalActionContinuation, terminal: Boolean,
+        retirementOwner: Any? = null): LocalPhysicalOriginalCaptureEntry {
         val value = unsafe.allocateInstance(LocalPhysicalOriginalCaptureEntry::class.java)
             as LocalPhysicalOriginalCaptureEntry
         val temporary = PhysicalJournalLeaseOwnership(emptyList())
@@ -470,8 +643,12 @@ internal class PhysicalCatalogueSuccessorV1Test {
         put(value, "worker", MutableStateFlow<Job?>(null))
         put(value, "uncertainCandidate", MutableStateFlow<Any?>(null))
         put(value, "state", MutableStateFlow<Any?>(if (terminal) withdrawnState() else null))
-        put(value, "prepared", if (terminal)
-            unsafe.allocateInstance(PhysicalNativeInstructionLease::class.java) else null)
+        val prepared = if (terminal) {
+            unsafe.allocateInstance(PhysicalNativeInstructionLease::class.java).also {
+                put(it, "retirementOwner", requireNotNull(retirementOwner))
+            }
+        } else null
+        put(value, "prepared", prepared)
         return value
     }
 
@@ -483,9 +660,10 @@ internal class PhysicalCatalogueSuccessorV1Test {
 
     private fun invokeRetireIdleJournals(backend: Any,
         owned: MutableMap<DomainId, LocalPhysicalJournal>): Boolean {
-        val method = backend.javaClass.getDeclaredMethod("retireIdleJournals", java.util.Map::class.java)
+        val method = backend.javaClass.getDeclaredMethod("retireIdleJournals",
+            java.util.Map::class.java, Function1::class.java)
         method.isAccessible = true
-        return method.invoke(backend, owned) as Boolean
+        return method.invoke(backend, owned, null) as Boolean
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -662,6 +840,8 @@ private class ControlledJournalFiles(val store: ControlledStore) : PhysicalJourn
     private val states = LinkedHashMap<String, ControlledFileState>()
     private val claims = LinkedHashSet<String>()
     private val closeFailures = mutableMapOf<String, Int>()
+    private val captureFailureAfter = mutableMapOf<String, Int>()
+    private val corruptAtForce = mutableMapOf<String, Int>()
 
     fun nativeFor(spec: PhysicalNativeFileSpecV1): LocalPhysicalSpoolNativeIdentity =
         LocalPhysicalSpoolNativeIdentity(
@@ -672,6 +852,41 @@ private class ControlledJournalFiles(val store: ControlledStore) : PhysicalJourn
     fun isClaimed(spec: PhysicalNativeFileSpecV1): Boolean = key(spec) in claims
 
     fun claimedKeys(): Set<String> = claims.toSet()
+
+    fun leaseCount(spec: PhysicalNativeFileSpecV1): Int = states.getValue(key(spec)).leases.size
+
+    fun failCaptureAfter(spec: PhysicalNativeFileSpecV1, successful: Int) {
+        captureFailureAfter[key(spec)] = successful
+    }
+
+    fun permitCapture(spec: PhysicalNativeFileSpecV1): Boolean {
+        val id = key(spec)
+        val remaining = captureFailureAfter[id] ?: return true
+        if (remaining == 0) {
+            captureFailureAfter.remove(id)
+            return false
+        }
+        captureFailureAfter[id] = remaining - 1
+        return true
+    }
+
+    fun corruptOpenByte(spec: PhysicalNativeFileSpecV1, offset: Int) {
+        val state = states.getValue(key(spec))
+        check(state.key in claims && !state.closed && !state.inAccess)
+        state.bytes[offset] = (state.bytes[offset].toInt() xor 1).toByte()
+        store.put(spec, state.bytes)
+    }
+
+    fun corruptNextForce(spec: PhysicalNativeFileSpecV1, offset: Int) {
+        check(corruptAtForce.put(key(spec), offset) == null)
+    }
+
+    fun observeForce(state: ControlledFileState) {
+        val offset = corruptAtForce.remove(state.key) ?: return
+        check(state.key in claims && state.inAccess)
+        state.bytes[offset] = (state.bytes[offset].toInt() xor 1).toByte()
+        store.put(state.spec, state.bytes)
+    }
 
     fun failNextClose(spec: PhysicalNativeFileSpecV1) {
         val key = key(spec)
@@ -795,10 +1010,11 @@ private class ControlledOwnedFile(
 
     override fun force() {
         check(!state.closed && state.initialized)
+        port.observeForce(state)
     }
 
     override fun capture(onRetirement: () -> Unit): PhysicalSpoolLease? {
-        if (state.closed) return null
+        if (state.closed || !port.permitCapture(spec)) return null
         val lease = object : PhysicalSpoolLease {
             private var released = false
             override fun release() {

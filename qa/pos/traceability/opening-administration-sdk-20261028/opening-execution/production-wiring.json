@@ -1,0 +1,183 @@
+{
+  "format": "opening-source-aware-blocked-wiring/v1",
+  "status": "BLOCKED_MAPPING_ONLY_NOT_EXECUTABLE",
+  "runnable_fixture_available": false,
+  "availability_scope": "No compliant fixture supplied or identified in the finite inspected infrastructure; not a claim that every possible installation was audited.",
+  "executable_harness_delivered": false,
+  "production_sources": [
+    {
+      "purpose": "opening_ui",
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalOpeningStockWorkflow.kt",
+      "sha256": "db1bc1a4d71af63cea52b901bd1c9255cfc71fec286c0eabd9672fd57c0f2a14"
+    },
+    {
+      "purpose": "receiving_ui",
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalReceivingWorkflow.kt",
+      "sha256": "8c2d47e47f0912df4425458b7762df3f5f1a68d3daefd42786ee2cc37c0f912e"
+    },
+    {
+      "purpose": "gateway",
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+      "sha256": "f2b6b8280fe394ef12a1ccd40e75f84b60a37619a7e01cfe9f82c1d50a0d528e"
+    },
+    {
+      "purpose": "continuation",
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalWorkflowMapping.kt",
+      "sha256": "da192fa13c7f73da32013ed6074cfec6b80090ff4df0a9c8b7b5b57ac7c50ba7"
+    },
+    {
+      "purpose": "journal",
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalClientIntentJournal.kt",
+      "sha256": "e4b03d33bc91da58ed6513a3c7e64d3ef4d2520a580ed4cfbfde54e1e3eee4fc"
+    },
+    {
+      "purpose": "stock_contract",
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockContract.kt",
+      "sha256": "e2f6ab7090160312263b9527737fec2af076ed8e43c498d426e661c5d2cb29a5"
+    },
+    {
+      "purpose": "stock_master",
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockRelationalServices.kt",
+      "sha256": "6f142ee72a97d149611c543617a9cef66112771f456ef8c4803caa983e4b4cca"
+    },
+    {
+      "purpose": "configuration",
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalConfigurationContract.kt",
+      "sha256": "6495a53d11c0e7359249025fbdd3d38c8d1126fdd1d966c7c169aa38ee0e1336"
+    },
+    {
+      "purpose": "authentication",
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAuthentication.kt",
+      "sha256": "2ec80e5fdecac4cf79eb4acc7be2a7775f42faa2b10e30edf07b95fbd16b692e"
+    },
+    {
+      "purpose": "jvm_service",
+      "path": "apps/pos/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+      "sha256": "b20e06be9750a06e81e557a518c5af67104de319e31c69ff7f43f8fe908b630c"
+    }
+  ],
+  "opening_route": [
+    {
+      "source": "opening_ui",
+      "entry": "openingStockWorkflow / openingSkuWorkflow",
+      "meaning": "Real protected opening basis and SKU reads, then counted first-opening form."
+    },
+    {
+      "source": "receiving_ui",
+      "entry": "receivingForm / prepareReceiving",
+      "meaning": "Explicit prospective receipt ID and counted values; chosen target permission preflight; real basis/configuration reads."
+    },
+    {
+      "source": "gateway",
+      "entry": "LocalEndpointWorkflowGateway.stage / submit",
+      "meaning": "Durable immutable client original, original lookup, same-command submit under current credentials."
+    },
+    {
+      "source": "journal",
+      "entry": "StoredClientIntentV1.request / validate",
+      "meaning": "Original command/version/payload/action/actor/digest retained and validated."
+    },
+    {
+      "source": "continuation",
+      "entry": "continuationHint STOCK_OPENING branch",
+      "meaning": "Original normalized/legacy receiptId; no fresh saved-request rerouting."
+    },
+    {
+      "source": "stock_contract",
+      "entry": "LocalStockCommands.opening",
+      "meaning": "Actual public stock mutation contract, not fixture inventory genesis or hand-written ledger effect."
+    },
+    {
+      "source": "stock_master",
+      "entry": "stockAdministrationBinding / StockAdminHandler",
+      "meaning": "Actual receiptId-bound INVENTORY_ADJUST requirement and production Room command path."
+    },
+    {
+      "source": "stock_contract",
+      "entry": "LocalStockCommands.quantities / costs / receiptCosts",
+      "meaning": "Protected production quantity/value/opening-source reads. Fresh committed result/audit/outbox observation still requires a real fixture and authorized production connection."
+    }
+  ],
+  "focused_cases": [
+    {
+      "case_id": "OI-002",
+      "frozen_inputs": [
+        "fixtures.json#/fixtures/F-EMPTY",
+        "fixtures.json#/fixtures/F-OPEN",
+        "fixtures.json#/fixtures/F-ACTIVITIES"
+      ],
+      "frozen_oracles": [
+        "cases.md OI-002 entire block",
+        "fixtures.json#/fixtures/F-OPEN/expectedPools",
+        "fixtures.json#/fixtures/F-OPEN/totalValueMinor",
+        "fixtures.json#/fixtures/F-OPEN/postOpeningAbsences",
+        "fixtures.json#/fixtures/F-ACTIVITIES"
+      ],
+      "coverage": "NO_EXECUTION; full OI-002 including activities, availability, serials, database/local/app/platform requirements remains NOT_RUN.",
+      "binding": "opening_route; blocked before actual qualification fixture admission."
+    },
+    {
+      "case_id": "OI-009",
+      "selected_component": "OPENING target only; not the full five-target case",
+      "frozen_inputs": [
+        "cases.md OI-009 entire block",
+        "fixtures.json#/fixtures/F-SINGLE",
+        "fixtures.json#/operationIdentity"
+      ],
+      "binding": "opening_route plus real admitted request/reply cut and original-operation restart/recovery driver. Other targets remain unwired.",
+      "coverage": "NO_EXECUTION; even a future direct-adapter component would not establish complete transport/restart/case acceptance."
+    },
+    {
+      "case_id": "OI-015",
+      "binding": "Actual protected opening command/current authentication/master paths only, with genuine scoped fixture identities. No forged principal can replace a provisioned foreign or central identity.",
+      "frozen_inputs": [
+        "cases.md OI-015 entire block",
+        "fixtures.json#/identities",
+        "fixtures.json#/provisioning",
+        "fixtures.json#/fixtures/F-SINGLE"
+      ],
+      "coverage": "NO_EXECUTION; all named UI/direct/branch/device/writer/partition variants remain NOT_RUN."
+    },
+    {
+      "case_id": "OI-016",
+      "binding": "Actual native-backed policy activation, exact action approval and original actor/result recovery; no mocked permission or broad recovery grant.",
+      "frozen_inputs": [
+        "cases.md OI-016 entire block",
+        "fixtures.json#/provisioning",
+        "fixtures.json#/fixtures/F-SINGLE",
+        "fixtures.json#/fixtures/F-FULL"
+      ],
+      "coverage": "NO_EXECUTION; no activation-race, stale-approval, ceiling or disabled-pending variant wired to a compliant fixture."
+    },
+    {
+      "case_id": "OI-017",
+      "binding": "Real quantity/cost projections under separately provisioned current actors; not a copied authorized projection or direct unchecked SQL export.",
+      "frozen_inputs": [
+        "cases.md OI-017 entire block",
+        "fixtures.json#/fixtures/F-FULL",
+        "fixtures.json#/provisioning"
+      ],
+      "coverage": "NO_EXECUTION; all protected-read/export/cache/revoke/physical variants remain NOT_RUN."
+    },
+    {
+      "case_id": "OI-004",
+      "frozen_inputs": [
+        "cases.md OI-004 entire action/state table and conservation assertions",
+        "fixtures.json#/fixtures/F-WAC",
+        "fixtures.json#/fixtures/F-SUPPLIER",
+        "fixtures.json#/fixtures/F-FLOAT"
+      ],
+      "binding": "COMPLETE BUSINESS CHAIN NOT WIRED: no compliant supplied native fixture covering opening debt/float, real sales, genuine arrival/invoice retry, approved supplier cash settlement, close and same-ID safe acknowledgement.",
+      "coverage": "NO_EXECUTION; full positive oracle unchanged. An opening-only slice is not OI-004."
+    }
+  ],
+  "prohibited_substitutes": [
+    "Direct business/stock/debt/cash ledger fixture inserts",
+    "FixtureInventoryGenesis / FixtureReceiptHandler",
+    "Test-only checkout service or CheckoutFixtureContract endpoints",
+    "UnqualifiedMasterRuntime or a test MasterRuntimeVerifier returning VERIFIED",
+    "Synthetic peer ports relabelled as actual RPC/pairing",
+    "Expected values computed from implementation observations",
+    "A placeholder harness requiring imaginary fixture contracts"
+  ]
+}

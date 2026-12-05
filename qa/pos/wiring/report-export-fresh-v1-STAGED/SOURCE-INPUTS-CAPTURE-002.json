@@ -1,0 +1,162 @@
+{
+  "schema": "report-export-source-wiring-input-capture/v1",
+  "captured_utc": "2026-10-24T18:34:10.447868+00:00",
+  "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+  "records": [
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchCommerceRegistry.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchCommerceRegistry.kt",
+      "bytes": 3272,
+      "sha256": "b1cad94c4e5d2f5dbb21e64384fb93a702cccb0fa009db2f2348eab7f76b3845",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchPricingStore.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchPricingStore.kt",
+      "bytes": 22435,
+      "sha256": "4a0bf304a758d03f9ed756870a500153fe65593efc19c32a82514431fa10eeeb",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/JvmMasterHost.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/JvmMasterHost.kt",
+      "bytes": 18267,
+      "sha256": "2c0c847134bef26c0c822881bd7de4da355de9ebc48dd992156bb80a95558686",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/LocalMasterHostPorts.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/LocalMasterHostPorts.kt",
+      "bytes": 9127,
+      "sha256": "6e2c37dd23ffa2dc6b10fc95bb84668ae8e8527dffb8876f705b09697abfa448",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashContract.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashContract.kt",
+      "bytes": 6031,
+      "sha256": "16d8844c7574fbc9f92063c36745c74a23dd1acfdfde3b56fd07fef874c5aad5",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCollectionContract.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCollectionContract.kt",
+      "bytes": 6319,
+      "sha256": "093bcc6822e564928455778fd1f4a5f7c7f9e1cb70e6d266e9fd5f2a2ebbe934",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalOrderContract.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalOrderContract.kt",
+      "bytes": 7206,
+      "sha256": "09750385c611160234675bc5d9b1de4cb88e558782a8a3c626d76603231c8d1e",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseContractV1.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseContractV1.kt",
+      "bytes": 6494,
+      "sha256": "450ade0be688ae3b53a8114d225ee9442db0eb3ce3648b610436aeaaef052bf1",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnContract.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnContract.kt",
+      "bytes": 7076,
+      "sha256": "aa50515cca51fdd1f69f5166dcae24037db361d6a5efddb47e3838610623afd9",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CurrentPointReads.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CurrentPointReads.kt",
+      "bytes": 3384,
+      "sha256": "f128b538cfb036623cec25ee9ffc70f77b28a1927955f5ce6b1cdcb75a6d2347",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/DurableRoomProfile.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/DurableRoomProfile.kt",
+      "bytes": 5728,
+      "sha256": "2bf63eb79ef75575e3783db833f79a79025c48ff2b98b2a7b30688e00ba9c058",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterRoomDatabase.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterRoomDatabase.kt",
+      "bytes": 12335,
+      "sha256": "3acd953330f527d9cd2eecb540b529e5cb2e49c9e4e1ee14605391e1584d2eae",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RetainedCommandEvidence.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RetainedCommandEvidence.kt",
+      "bytes": 3362,
+      "sha256": "03dc53b85ab5c66d719d5a7fdc86d8d76690e9128e05dd2817854f697232dc0a",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomCurrentLocalAuthorizationSource.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomCurrentLocalAuthorizationSource.kt",
+      "bytes": 10799,
+      "sha256": "b123af372dc0cad91c21fdc22b6d1f2ccbba819d6cd11edf0f344031be2458f5",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAuthenticationService.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAuthenticationService.kt",
+      "bytes": 21620,
+      "sha256": "d3c437ce42c8dbbada073ebe62c991d222553a841ec20ecb3a0b196301553f4c",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalBranchInitializer.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalBranchInitializer.kt",
+      "bytes": 9625,
+      "sha256": "d5a927f54385d8e08679aa70ccbefc1a714190d7ea71d4c5a34aa3f34e54179b",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalCredentialAdministration.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalCredentialAdministration.kt",
+      "bytes": 36566,
+      "sha256": "4c24f7064d75e185b5653859489b5c21641c6a688e54881c5761d59b578b8350",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalProvisioningFrame.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalProvisioningFrame.kt",
+      "bytes": 24946,
+      "sha256": "e7b35254a6b8b7c5c9770fc93773cb3ffed2c52a062c67865ac4709c405e3b30",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalSecurityBoundary.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalSecurityBoundary.kt",
+      "bytes": 2650,
+      "sha256": "b08defb9c4b0c6d3f8b5296ac93e9f176669ebdd5f0e0cf6d9db2accafeaf301",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalSecurityStore.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalSecurityStore.kt",
+      "bytes": 61802,
+      "sha256": "9546c89c9c18f63d56ed1f0dc2fb6c7a50d5d715daedb59134c5edcfb5e2b83c",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+      "bytes": 9363,
+      "sha256": "e460dbc68a78ab454935c631292dd88715f606143c1f69a477db17d3ce792ec6",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmMasterStore.kt",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmMasterStore.kt",
+      "bytes": 1482,
+      "sha256": "8ed618464222344681d1a2d55609d4fd9e68487f4e0f47fddf0dcabba527aaf1",
+      "inspection": "Opaque pin before selected production signatures/body sections for service/storage/provisioning wiring; not an oracle source."
+    }
+  ],
+  "status": "METADATA_ONLY_NO_EXECUTION"
+}

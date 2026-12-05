@@ -1,0 +1,16 @@
+{
+  "source_revision": "d98900c81dd9b91732e09f3391af90090c8d3bb3",
+  "parent_revision": "8de5d3ea8d958aaa47ec36b9b55b995c1e18ddd9",
+  "files": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointAdministrationGateway.kt",
+      "git_blob": "1f62d46362572d729116ed6159ef67d81395881d",
+      "sha256": "613e65a95f219ff38d834691edfd6109c698e2f53226a87afaeecf1010a13891"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalEmployeeCreationContracts.kt",
+      "git_blob": "25570e52a406e096536943097318a15612e6aa75",
+      "sha256": "d23e099709edc54588126959f44682f4f6e353c24fdfefab43362bdaeb7c7e9d"
+    }
+  ]
+}

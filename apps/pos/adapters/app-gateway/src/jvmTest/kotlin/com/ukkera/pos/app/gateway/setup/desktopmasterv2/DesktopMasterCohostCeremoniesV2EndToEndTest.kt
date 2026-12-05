@@ -2,14 +2,21 @@ package com.ukkera.pos.app.gateway.setup.desktopmasterv2
 
 import com.ukkera.pos.app.SignInResult
 import com.ukkera.pos.app.gateway.DesktopClientJournalStorages
+import com.ukkera.pos.app.gateway.LocalOriginalClientJournalAction
 import com.ukkera.pos.app.gateway.setup.DesktopLocalSetupExecution
 import com.ukkera.pos.app.gateway.setup.DesktopMasterSetupNativeServices
 import com.ukkera.pos.app.gateway.setup.DesktopMasterSetupPlatform
 import com.ukkera.pos.app.gateway.setup.DesktopSetupStorages
 import com.ukkera.pos.app.gateway.setup.LocalEmployeeSetupIntents
 import com.ukkera.pos.app.gateway.setup.LocalMasterLaunchRecord
+import com.ukkera.pos.app.gateway.setup.LocalMasterLaunchStorage
 import com.ukkera.pos.app.gateway.setup.LocalMasterLifecycleIntentStore
 import com.ukkera.pos.app.gateway.setup.LocalSetupCoordinator
+import com.ukkera.pos.app.gateway.setup.LocalSetupClient
+import com.ukkera.pos.app.gateway.setup.LocalSetupMaster
+import com.ukkera.pos.app.gateway.setup.LocalSetupMasterOpenResult
+import com.ukkera.pos.app.gateway.setup.LocalSetupNativeServices
+import com.ukkera.pos.app.gateway.setup.independent.existingonlystartup.ExistingOnlyStartupFixtures
 import com.ukkera.pos.app.setup.LocalSetupBranchReview
 import com.ukkera.pos.app.setup.LocalSetupEmployeeEnrollmentStage
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyOutcome
@@ -17,10 +24,12 @@ import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyStage
 import com.ukkera.pos.app.setup.LocalSetupFirstAccountInput
 import com.ukkera.pos.app.setup.LocalSetupNewCompanyInput
 import com.ukkera.pos.app.setup.LocalSetupPhase
+import com.ukkera.pos.app.setup.LocalSetupProblem
 import com.ukkera.pos.app.setup.LocalSetupView
 import com.ukkera.pos.database.DesktopSelfOwnedMasterDiagnostics
 import com.ukkera.pos.database.DesktopSelfOwnedMasterNativeOwner
 import com.ukkera.pos.database.DesktopSelfOwnedMasterServiceFactory
+import com.ukkera.pos.database.LocalMasterLifecycleMode
 import com.ukkera.pos.security.ActivatedLocalPolicy
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.DesktopMasterClientJournalCustody
@@ -42,6 +51,8 @@ import com.ukkera.pos.security.PermissionLimits
 import com.ukkera.pos.security.PermissionVerb
 import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.security.SelfOwnedKeyProtectionV1
+import com.ukkera.pos.security.SelfOwnedLocalSecurityContext
+import com.ukkera.pos.security.SelfOwnedNativeOpenResult
 import com.ukkera.pos.security.SelfOwnedNativeProfileV1
 import com.ukkera.pos.security.ThrottlePolicy
 import com.ukkera.pos.security.desktopmasterv2.LinuxTestOs
@@ -53,10 +64,13 @@ import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlinx.coroutines.flow.first
@@ -92,7 +106,11 @@ class DesktopMasterCohostCeremoniesV2EndToEndTest {
 
     @AfterTest fun clean() { base.toFile().deleteRecursively() }
 
-    private fun compose(): Pair<LocalSetupCoordinator, DesktopMasterSetupNativeServices> {
+    private fun compose(
+        storages: DesktopSetupStorages = DesktopSetupStorages(Files.createDirectory(base.resolve("setup"), ownerOnly)),
+        launchStorage: LocalMasterLaunchStorage = storages.launch,
+        observe: (DesktopMasterSetupNativeServices) -> LocalSetupNativeServices = { it },
+    ): Pair<LocalSetupCoordinator, DesktopMasterSetupNativeServices> {
         val factory = DesktopSelfOwnedMasterServiceFactory(DesktopSelfOwnedMasterNativeOwner, DesktopSelfOwnedMasterDiagnostics)
         val services = DesktopMasterSetupNativeServices(DesktopMasterSetupPlatform(
             openProvisioner = { originalOnly -> DesktopSelfOwnedEnrollmentSource.open(os, profile, existingOriginal = originalOnly) },
@@ -103,11 +121,10 @@ class DesktopMasterCohostCeremoniesV2EndToEndTest {
             identityStore = { error("The LAN host is not exercised by this check") },
             clientJournals = { DesktopClientJournalStorages.masterService(DesktopMasterClientJournalCustody.of(os, profile).also { custody = it }) },
         ), slot)
-        val storages = DesktopSetupStorages(Files.createDirectory(base.resolve("setup"), ownerOnly))
         return LocalSetupCoordinator(
-            services = services,
+            services = observe(services),
             employeeSetupIntents = LocalEmployeeSetupIntents(storages.employee),
-            launchRecord = LocalMasterLaunchRecord(storages.launch),
+            launchRecord = LocalMasterLaunchRecord(launchStorage),
             execution = DesktopLocalSetupExecution(),
             beforeRetirement = { _, _ -> },
             beforeClientHosting = {},
@@ -154,35 +171,38 @@ class DesktopMasterCohostCeremoniesV2EndToEndTest {
             listOf(grant(scope, actor, SecurityAction.SETUP_RESULT_READ, PermissionVerb.PERFORM)),
             LocalSessionPolicy(2), ThrottlePolicy(), approvalPolicy = null)
 
+    private suspend fun installOriginal(setup: LocalSetupCoordinator) {
+        setup.chooseNewLocalCompany()
+        setup.prepareNewLocalCompany(LocalSetupNewCompanyInput("Synthetic Company", "Synthetic Person", "installer.one",
+            "Synthetic Head", "head.one", SelfOwnedKeyProtectionV1.OS_ISOLATED))
+        val company = assertNotNull(setup.settle(LocalSetupPhase.COMPANY_REVIEW, "prepare company").companyReview)
+        setup.completeNewLocalCompany(company.reviewId, installerSecret.toCharArray(), headSecret.toCharArray())
+        setup.settle(LocalSetupPhase.COMPANY_RETAINED, "complete company")
+        setup.prepareOriginalBranch("Main Branch")
+        val branch = assertNotNull(setup.settle(LocalSetupPhase.BRANCH_REVIEW, "prepare branch").branchReview)
+        setup.issueOriginalBranch(branch.reviewId, installerSecret.toCharArray())
+        setup.settle(LocalSetupPhase.ORIGINAL_PREPARATION_RETAINED, "issue V2 grant")
+        setup.prepareOriginalNativeTarget()
+        setup.settle(LocalSetupPhase.ORIGINAL_TARGET_RETAINED, "prepare original target")
+        setup.openOriginalFirstAccount()
+        setup.settle(LocalSetupPhase.FIRST_ACCOUNT_DETAILS, "open installation Master")
+        setup.prepareFirstAccount(LocalSetupFirstAccountInput(firstAccount(branch), Revision(1)))
+        val review = assertNotNull(setup.settle(LocalSetupPhase.FIRST_ACCOUNT_REVIEW, "review first account").definitionReview)
+        setup.installFirstAccount(review.reviewId, headSecret.toCharArray(), ownerPassword.toCharArray())
+        var installed = withTimeoutOrNull(180_000L) { setup.state.first { it.work == null } } ?: fail("install did not settle")
+        if (installed.phase == LocalSetupPhase.INSTALLATION_ACK_PENDING) {
+            setup.resumeOriginalInstallationAcknowledgement()
+            installed = setup.settle(LocalSetupPhase.INSTALLATION_RETAINED, "resume acknowledgement")
+        }
+        assertEquals(LocalSetupPhase.INSTALLATION_RETAINED, installed.phase,
+            "install: problem=${installed.problem} native=${installed.nativeProblem}")
+    }
+
     @Test
     fun sharedCoordinatorDrivesDesktopMasterCohostCeremonies(): Unit = runBlocking {
         val (setup, services) = compose()
         try {
-            // Original installation (same as the setup end-to-end check).
-            setup.chooseNewLocalCompany()
-            setup.prepareNewLocalCompany(LocalSetupNewCompanyInput("Synthetic Company", "Synthetic Person", "installer.one",
-                "Synthetic Head", "head.one", SelfOwnedKeyProtectionV1.OS_ISOLATED))
-            val company = assertNotNull(setup.settle(LocalSetupPhase.COMPANY_REVIEW, "prepare company").companyReview)
-            setup.completeNewLocalCompany(company.reviewId, installerSecret.toCharArray(), headSecret.toCharArray())
-            setup.settle(LocalSetupPhase.COMPANY_RETAINED, "complete company")
-            setup.prepareOriginalBranch("Main Branch")
-            val branch = assertNotNull(setup.settle(LocalSetupPhase.BRANCH_REVIEW, "prepare branch").branchReview)
-            setup.issueOriginalBranch(branch.reviewId, installerSecret.toCharArray())
-            setup.settle(LocalSetupPhase.ORIGINAL_PREPARATION_RETAINED, "issue V2 grant")
-            setup.prepareOriginalNativeTarget()
-            setup.settle(LocalSetupPhase.ORIGINAL_TARGET_RETAINED, "prepare original target")
-            setup.openOriginalFirstAccount()
-            setup.settle(LocalSetupPhase.FIRST_ACCOUNT_DETAILS, "open installation Master")
-            setup.prepareFirstAccount(LocalSetupFirstAccountInput(firstAccount(branch), Revision(1)))
-            val review = assertNotNull(setup.settle(LocalSetupPhase.FIRST_ACCOUNT_REVIEW, "review first account").definitionReview)
-            setup.installFirstAccount(review.reviewId, headSecret.toCharArray(), ownerPassword.toCharArray())
-            var installed = withTimeoutOrNull(180_000L) { setup.state.first { it.work == null } } ?: fail("install did not settle")
-            if (installed.phase == LocalSetupPhase.INSTALLATION_ACK_PENDING) {
-                setup.resumeOriginalInstallationAcknowledgement()
-                installed = setup.settle(LocalSetupPhase.INSTALLATION_RETAINED, "resume acknowledgement")
-            }
-            assertEquals(LocalSetupPhase.INSTALLATION_RETAINED, installed.phase,
-                "install: problem=${installed.problem} native=${installed.nativeProblem}")
+            installOriginal(setup)
 
             // 1. Same-device original Client over the service's own journal custody.
             setup.enrollOriginalLocalClient()
@@ -262,6 +282,128 @@ class DesktopMasterCohostCeremoniesV2EndToEndTest {
         } finally {
             assertNotNull(withTimeoutOrNull(60_000L) { setup.requestRetirement().await(); true },
                 "The original native service must confirm retirement")
+        }
+    }
+
+    /**
+     * Linux native supporting run of the frozen published-RUN mismatch expectation.
+     * The recorder delegates to the actual services and returns the exact acquired owners.
+     */
+    @Test
+    fun existingNativeMasterWithdrawsTheExactOwnerAfterForeignRun(): Unit = runBlocking {
+        val storages = DesktopSetupStorages(Files.createDirectory(base.resolve("setup"), ownerOnly))
+        val (initial, _) = compose(storages)
+        try {
+            installOriginal(initial)
+            initial.enrollOriginalLocalClient()
+            assertTrue(initial.settle(LocalSetupPhase.INSTALLATION_RETAINED, "enroll original client").localClientConnected)
+        } finally {
+            initial.retireAndAwait()
+        }
+
+        var launchWrites = 0
+        val launch = object : LocalMasterLaunchStorage by storages.launch {
+            override fun replaceAndForce(bytes: ByteArray) {
+                storages.launch.replaceAndForce(bytes)
+                launchWrites++
+            }
+        }
+        lateinit var observed: ObservedStartupServices
+        val (setup, services) = compose(storages, launch) {
+            ObservedStartupServices(it).also { observation -> observed = observation }
+        }
+        try {
+            setup.reopenRetainedMaster()
+            val reopened = setup.settle(LocalSetupPhase.INSTALLATION_RETAINED, "automatic existing-only reopen")
+            val target = observed.targets.single()
+            val master = observed.masters.single()
+            val client = observed.clients.single()
+            val (publishedOwner, publishedClient) = observed.publications.single()
+            assertSame(client, publishedClient)
+            assertTrue(reopened.localClientConnected && reopened.locked)
+            assertTrue(client.isCurrent() && services.localClient.configured)
+            assertEquals(LocalMasterLifecycleMode.OPERATIONAL, master.mode.value)
+            assertTrue(assertIs<LocalMasterLaunchRecord.Read.Running>(LocalMasterLaunchRecord(launch).read())
+                .matches(target.materialAtOpen.coordinates))
+
+            setup.resumePresentation()
+            assertFalse(setup.state.value.locked)
+            val foreign = assertNotNull(ExistingOnlyStartupFixtures.record("REC-RUN-FOREIGN-ALL").bytes)
+            storages.launch.replaceAndForce(foreign)
+            assertFalse(assertIs<LocalMasterLaunchRecord.Read.Running>(LocalMasterLaunchRecord(launch).read())
+                .matches(target.materialAtOpen.coordinates))
+
+            setup.openOriginalFirstAccount()
+            val refused = setup.settle(LocalSetupPhase.CHOOSE_ROUTE, "refuse foreign retained RUN")
+            assertEquals(LocalSetupProblem.STATE_UNCERTAIN, refused.problem)
+            assertFalse(refused.localClientConnected || refused.localClientConnectionAvailable)
+            assertFalse(services.localClient.configured || client.isCurrent())
+            assertNull(services.localClient.role.first())
+            assertEquals(LocalMasterLifecycleMode.UNRESOLVED, master.mode.value)
+            assertEquals(1, observed.withdrawals.size, "Actual withdrawal attempts")
+            assertSame(publishedOwner, observed.withdrawals.single())
+            assertSame(target, observed.targets.single())
+            assertSame(master, observed.masters.single())
+            assertSame(client, observed.clients.single())
+            assertEquals(1, observed.publications.size)
+            assertEquals(listOf(false), observed.targetPreparations)
+            assertEquals(1, observed.masterAttempts)
+            assertEquals(listOf(LocalOriginalClientJournalAction.REOPEN_EXISTING), observed.clientActions)
+            assertEquals(0, launchWrites)
+            assertContentEquals(foreign, storages.launch.read())
+            println("OWNED-PUBLISHED-RUN-MISMATCH STATE_UNCERTAIN exact withdrawal=1 replacement=0 launch writes=0")
+        } finally {
+            setup.retireAndAwait()
+        }
+        assertEquals(LocalMasterLifecycleMode.CLOSED, observed.masters.single().mode.value)
+        assertEquals(1, observed.withdrawals.size, "Close must join the same withdrawal")
+        println("OWNED-PUBLISHED-RUN-MISMATCH confirmed native close")
+    }
+
+    private suspend fun LocalSetupCoordinator.retireAndAwait() {
+        assertNotNull(withTimeoutOrNull(60_000L) { requestRetirement().await(); true },
+            "The original native service must confirm retirement")
+    }
+
+    private class ObservedStartupServices(private val actual: DesktopMasterSetupNativeServices) :
+        LocalSetupNativeServices by actual {
+        val targets = mutableListOf<SelfOwnedLocalSecurityContext>()
+        val targetPreparations = mutableListOf<Boolean>()
+        var masterAttempts = 0
+            private set
+        val clientActions = mutableListOf<LocalOriginalClientJournalAction>()
+        val masters = mutableListOf<LocalSetupMaster>()
+        val clients = mutableListOf<LocalSetupClient>()
+        val publications = mutableListOf<Pair<Any, LocalSetupClient>>()
+        val withdrawals = mutableListOf<Any>()
+
+        override suspend fun openTarget(preparation: Boolean): SelfOwnedNativeOpenResult {
+            targetPreparations += preparation
+            return actual.openTarget(preparation).also { result ->
+                if (result is SelfOwnedNativeOpenResult.Opened) targets += result.context
+            }
+        }
+
+        override suspend fun openMaster(context: SelfOwnedLocalSecurityContext): LocalSetupMasterOpenResult {
+            masterAttempts++
+            return actual.openMaster(context).also { result ->
+                if (result is LocalSetupMasterOpenResult.Opened) masters += result.master
+            }
+        }
+
+        override suspend fun connectClient(master: LocalSetupMaster, action: LocalOriginalClientJournalAction): LocalSetupClient? {
+            clientActions += action
+            return actual.connectClient(master, action).also { client -> if (client != null) clients += client }
+        }
+
+        override fun publishClient(owner: Any, client: LocalSetupClient) {
+            actual.publishClient(owner, client)
+            publications += owner to client
+        }
+
+        override fun withdrawClient(owner: Any) {
+            actual.withdrawClient(owner)
+            withdrawals += owner
         }
     }
 }

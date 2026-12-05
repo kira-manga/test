@@ -1,0 +1,19 @@
+{
+  "schema": "current-source-traceability-query-contract/v1",
+  "status": "CANDIDATE_PENDING_SEPARATE_LEAD_METADATA_REVIEW_AND_INTEGRATION",
+  "source_scope": "42b5051f566e19ffa01f2d218c1b3e72c74e541e17a69a13b6565c575c0c7069",
+  "status_tables": "Use only joins/CURRENT-*.csv in this candidate for current statuses. Never union scalar outcomes across source fingerprints.",
+  "requirements": "325 rows:318 local/mixed NOT_RUN; seven Q-BE-01..07 DEFERRED_NOT_PASS. All full requirements remain unverified.",
+  "mixed_scope_precedence": "Q-BE-08,Q-BE-09,Q-BE-10 are MIXED: local NOT_RUN, central HELD. Frozen physical design labels cannot erase local obligations.",
+  "case_and_assertion_definitions": "Resolve STRUCTURAL-REFERENCES CASE-ASSERTION by exact hash, then retain JSON pointers through FROZEN-REFERENCE-RESOLUTION. No new cases or expectations.",
+  "requirement_to_case": "Read only requirement_key and case_anchors_NOT_COMPLETE_COVERAGE from pinned historical SOURCE-REQUIREMENT; it is the existing structural union. These anchors do not establish exhaustive or complete coverage.",
+  "case_to_current_partial_evidence": "CURRENT-CASE and CURRENT-ASSERTION slice_ids join AUTH-PARTIAL-SLICES and CURRENT-SLICE-ASSERTION, then exact artifact IDs in EVIDENCE-REGISTRY. Only39 observed slices/50 links on this source are admitted as PARTIAL by the separate lead audit.",
+  "no_case_or_scenario_promotion": "11 PARTIAL cases and28 PARTIAL assertions do not complete any case, assertion, feature, original scenario or gate. 0 full passes.",
+  "counts": "645 cases=11 PARTIAL+634 NOT_RUN;2343 assertions=28 PARTIAL+2315 NOT_RUN;30 profiles NOT_RUN/NOT_VERIFIED.",
+  "feature_navigation": "105 FEATURE-SOURCE-NAVIGATION rows join CURRENT-COMPONENT-PATHS and BLOCKERS. Filename existence/byte equality is navigation only, not source review, authorship or operational implementation/coverage.",
+  "ownership": "Use distinct frozen designer, declared component implementer, historical harness author and actual operator. Current auth operator is qa_auth; preserved backend executor labels remain historical. Whole-case implementers UNKNOWN.",
+  "build": "Current local compilation/package evidence stays distinct; not tests, installed application, native hardware or owner acceptance.",
+  "residuals": "All full frozen cases, fixtures, variants and original obligations remain required. Global and per-assertion auth remaining-obligation pointers are retained. Historical failure/partial evidence stays historical.",
+  "json_cells": "Parse CSV JSON cells with json.loads only; never eval.",
+  "candidate_limit": "Creator static validation/readback is not independent admission of this sidecar; lead metadata review/integration remains required."
+}

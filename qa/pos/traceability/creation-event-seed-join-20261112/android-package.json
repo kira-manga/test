@@ -1,0 +1,41 @@
+{
+  "status": "PACKAGED_NOT_EXECUTED_NOT_UPLOADED",
+  "source_revision": "f92bf8faf2556b5a0aa95a821cfc0bfd70759422",
+  "runtime_tests_source_revision": "f92bf8faf2556b5a0aa95a821cfc0bfd70759422",
+  "working_tree_dirty": false,
+  "packaged_utc": "2026-11-12T05:14:01.456662+00:00",
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "android_build_tools": "36.0.0",
+  "build_tasks": [
+    ":apps:android:assembleLocalTesting",
+    ":apps:android-runtime-tests:assembleLocalTesting",
+    ":apps:android:lintVitalLocalTesting"
+  ],
+  "app": {
+    "filename": "ukkera-pos-testing.apk",
+    "sha256": "6dbb8abceee56fe55036f4f1c84a64405f6370beb3e5e6f6481b60cfa4148702",
+    "bytes": 34382510,
+    "package": "com.ukkera.pos.local.testing",
+    "min_sdk": 24,
+    "target_sdk": 37,
+    "v2": true,
+    "v3": true,
+    "debuggable": false,
+    "signature_report_sha256": "6d50a99c127011fe911b0d68e3f83072fe2f39fe9466a32b2f785222a3f1fae0",
+    "badging_report_sha256": "bb6a327a44ae92557806800169d176ef3169378e1b760de76b483cb3116357a8"
+  },
+  "runtime_tests": {
+    "filename": "ukkera-pos-runtime-tests.apk",
+    "sha256": "f9ce499935549a6925c72efe6ddfffa196e6ce5a731355737af0be7bd5924ab5",
+    "bytes": 5077495,
+    "package": "com.ukkera.pos.local.testing.test",
+    "min_sdk": 24,
+    "target_sdk": 37,
+    "v2": true,
+    "v3": true,
+    "debuggable": true,
+    "signature_report_sha256": "6d50a99c127011fe911b0d68e3f83072fe2f39fe9466a32b2f785222a3f1fae0",
+    "badging_report_sha256": "afddbeeef265227f0403536af079b66c4e117be176ac1aa72d4e2c74e68a1d5d"
+  },
+  "limits": "Existing signer reused; ordinary native checks. No installation, launch, instrumentation, creation seed/native qualification, financial redispatch, Actions or owner acceptance."
+}

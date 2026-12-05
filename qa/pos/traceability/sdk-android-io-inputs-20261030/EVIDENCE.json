@@ -1,0 +1,63 @@
+{
+  "scope": "Original provisioning Android main exported IO source binding; not SDK or RPC acceptance.",
+  "baseCommit": "e120756ba4757afdc4b45635a251a2a6dc6a1508",
+  "integratedSource": "The commit containing this record contains the exact listed source files.",
+  "sources": [
+    {
+      "path": "apps/pos/tools/p2pkit_compile_binding.py",
+      "sha256": "d357d7fddf80200f3defaa143496eb79bdf23791d8a33c16878bc5ede8ba5ed3"
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_producer_observer.gradle",
+      "sha256": "a23979cf8170639b36e06cb0f831788bf2ef4942404f1d3750cc280a8073c528"
+    }
+  ],
+  "sourceReview": {
+    "result": "PASS_SOURCE_REVIEW_ONLY; no blocking source finding in the bounded delta.",
+    "scope": "Original core commonMain API export and source-set/configuration/declaration identities; same selected core API per-variant graph; complete IO root/JVM signatures, descriptors and physical compiler JARs; four compiler/deferred snapshots and both mandatory accepting boundaries.",
+    "preservation": "Existing 24-owner core matcher, Android project gate, five-owner validation body and fixed instrumentation pins remain byte-identical; old return members remain and ioBinding is additive."
+  },
+  "inputInventory": {
+    "originalAndroidLockedExternalOwners": 9,
+    "precedingSourceBoundOwners": 5,
+    "newExportedIoSourceBoundOwners": 4,
+    "ioVersion": "0.9.1",
+    "newWholeIoGmmDescriptors": 4,
+    "newWholeIoPomDescriptors": 4,
+    "newPhysicalIoJvmJars": 2,
+    "originalCoreSourceBoundOwnersPreserved": 24,
+    "scope": "Bounded per-caller input inventory, not completion percentage."
+  },
+  "sourceChecks": {
+    "pythonAst": "PASS on exact listed bytes; collector not imported/executed.",
+    "pythonSymbolTable": "No unresolved global source references found; static only.",
+    "groovyParseAndConversion": "PASS on exact listed bytes.",
+    "groovyClassGeneration": "PASS: 263 in-memory generated classes; observer not instantiated/evaluated.",
+    "compiler": "Groovy4.0.32, pinned Gradle9.7.0 distribution classpath, Java17.",
+    "compileTimeTransformBoundary": "No annotation declaration syntax; both discovered global AST providers disabled; Grape dependency acquisition disabled.",
+    "sourceAndCompilerHashesUnchanged": true
+  },
+  "semanticBoundaries": {
+    "ioDeclaration": "Original :p2p-core commonMain api(IO core), not a provisioning-root direct IO declaration.",
+    "bytestring": "Core-JVM GMM selects bytestring root; its companion POM names bytestring-JVM and cannot substitute for the selected GMM graph.",
+    "stdlib": "Requested requires2.3.0 preserved; selected/locked stdlib2.4.20 unchanged.",
+    "historicalOccurrence": "The retained failed v1 occurrence has no per-variant/resolved edge record; it is not genuine accepting graph/signature evidence."
+  },
+  "executionPrerequisites": {
+    "freshSourceOperation": "Current fixed preparation profile targets consumed source. A run UUID does not create a fresh source. A separately reviewed, source-owned operation profile, pristine custody, coherent exact tooling seals and non-replay launch claim remain required before another producer attempt.",
+    "instrumentationSeals": "Two current tool files differ from fixed earlier instrumentation seals. The fail-closed equality is preserved; this increment does not blindly repin tooling or establish execution readiness."
+  },
+  "verificationLimits": {
+    "publicGetterAndMatcherBehavior": "NOT_RUN",
+    "observerLifecycleAndProcess": "NOT_RUN",
+    "genuineOriginalPositiveAndNegativeFixtures": "MISSING_OR_UNRESOLVED",
+    "publicFinalization": "PUB-ORIG-01 through PUB-ORIG-04 unresolved",
+    "otherRequiredConsumerProjectLocalNativeRoles": "INCOMPLETE",
+    "sdkAndAdmittedRpc": "NOT_RUN",
+    "newBusinessUnitOrIntegrationPasses": 0,
+    "acceptedSdkReceipt": false,
+    "developmentComplete": false,
+    "ownerReadyBuild": false
+  },
+  "preservedHistory": "Prior source-specific failures and frozen expected outcomes remain unchanged. No consumed SDK operation replayed. Central implementation and verification remain held."
+}

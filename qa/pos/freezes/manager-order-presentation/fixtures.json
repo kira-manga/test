@@ -1,0 +1,375 @@
+{
+  "version": "v1",
+  "execution_status": "NOT_EXECUTED",
+  "format": "Semantic synthetic fixtures; not a canonical wire vector or inferred production schema.",
+  "identifier_note": "Exact synthetic UUID values are frozen. The permitted contracts do not specify the strict ID grammar. Bind these values using the existing public typed ID; if it rejects them, block and independently version the fixture correction rather than changing v1.",
+  "money_note": "Synthetic two-decimal money units. Minor-unit integers and decimal expectations describe values, not a production currency or wire amount encoding. Decimal quantity equality is numeric; padding is not a required UI format.",
+  "ids": {
+    "organization": "00000000-0000-4000-8000-000000000001",
+    "retail_company": "00000000-0000-4000-8000-000000000011",
+    "food_company": "00000000-0000-4000-8000-000000000012",
+    "branch_A": "00000000-0000-4000-8000-000000000021",
+    "branch_B": "00000000-0000-4000-8000-000000000022",
+    "manager_A": "00000000-0000-4000-8000-000000000101",
+    "absent_owner_A": "00000000-0000-4000-8000-000000000102",
+    "earlier_collector_A": "00000000-0000-4000-8000-000000000103",
+    "ordinary_cashier_A": "00000000-0000-4000-8000-000000000104",
+    "same_person_manager_B": "00000000-0000-4000-8000-000000000105",
+    "master_A": "00000000-0000-4000-8000-000000000201",
+    "client_A1": "00000000-0000-4000-8000-000000000202",
+    "client_A2": "00000000-0000-4000-8000-000000000203",
+    "manager_lease": "00000000-0000-4000-8000-000000000301",
+    "replacement_cashier_lease": "00000000-0000-4000-8000-000000000302",
+    "legacy_target": "00000000-0000-4000-8000-000000000401",
+    "normalized_target": "00000000-0000-4000-8000-000000000402",
+    "absent_retail_target": "00000000-0000-4000-8000-000000000403",
+    "conflicting_selected_target": "00000000-0000-4000-8000-000000000404",
+    "food_only_target": "00000000-0000-4000-8000-000000000405",
+    "shirt_sku": "00000000-0000-4000-8000-000000000501",
+    "scarf_sku": "00000000-0000-4000-8000-000000000502",
+    "fabric_sku": "00000000-0000-4000-8000-000000000503",
+    "belt_sku": "00000000-0000-4000-8000-000000000504",
+    "legacy_collection": "00000000-0000-4000-8000-000000000601",
+    "normalized_collection": "00000000-0000-4000-8000-000000000602",
+    "normalized_sale": "00000000-0000-4000-8000-000000000701",
+    "legacy_handoff": "00000000-0000-4000-8000-000000000801",
+    "earlier_drawer": "00000000-0000-4000-8000-000000001001",
+    "earlier_cash_session": "00000000-0000-4000-8000-000000001101",
+    "unknown_collection_operation": "00000000-0000-4000-8000-000000001201"
+  },
+  "actors": [
+    {
+      "employee_id": "00000000-0000-4000-8000-000000000101",
+      "name": "Mira Manager",
+      "branch_id": "00000000-0000-4000-8000-000000000021",
+      "role_label": "manager"
+    },
+    {
+      "employee_id": "00000000-0000-4000-8000-000000000102",
+      "name": "Nader Absent Owner",
+      "branch_id": "00000000-0000-4000-8000-000000000021",
+      "absent_from_shift": true
+    },
+    {
+      "employee_id": "00000000-0000-4000-8000-000000000103",
+      "name": "Lina Earlier Collector",
+      "branch_id": "00000000-0000-4000-8000-000000000021"
+    },
+    {
+      "employee_id": "00000000-0000-4000-8000-000000000104",
+      "name": "Omar Ordinary Cashier",
+      "branch_id": "00000000-0000-4000-8000-000000000021"
+    },
+    {
+      "employee_id": "00000000-0000-4000-8000-000000000105",
+      "name": "Mira Separate Branch B Account",
+      "branch_id": "00000000-0000-4000-8000-000000000022",
+      "same_human_as": "00000000-0000-4000-8000-000000000101"
+    }
+  ],
+  "environment": {
+    "data": "synthetic local only",
+    "master_device": "00000000-0000-4000-8000-000000000201",
+    "clients": [
+      "00000000-0000-4000-8000-000000000202",
+      "00000000-0000-4000-8000-000000000203"
+    ],
+    "central": "disconnected/held",
+    "standby": "disconnected",
+    "initial_client_actor": "00000000-0000-4000-8000-000000000101",
+    "initial_lease": "00000000-0000-4000-8000-000000000301",
+    "replacement_client_actor": "00000000-0000-4000-8000-000000000104",
+    "replacement_lease": "00000000-0000-4000-8000-000000000302",
+    "default_locales": [
+      "en",
+      "ar"
+    ],
+    "controlled_platform": "shared Orders connection with an observable controlled gateway",
+    "genuine_platforms": "each actually supported installed client/Master platform; roster not supplied in permitted inputs"
+  },
+  "read_contract": {
+    "key": "sales.order.manager-review",
+    "version": 1,
+    "logical_input_field_set_exactly": [
+      "orderId"
+    ],
+    "canonical_input_bound_bytes": 2048,
+    "canonical_serializer": "existing strict sales serialization; no bytes invented here",
+    "result_record_type": "LocalProfiledOrderV2",
+    "present_record_count": 1,
+    "continuation": null,
+    "master_permission": {
+      "action": "ORDER_REASSIGN",
+      "operation": "PERFORM",
+      "purpose": "order.manager-review"
+    },
+    "revision_binding": "actual stored business revision; absent retail target revision zero",
+    "digest_binding": "normalized request digest produced by mandated existing serialization; no fabricated digest"
+  },
+  "authority": {
+    "current_policy_revision": 43,
+    "stale_cached_hint_revision": 42,
+    "allow_current_target_bindings": [
+      {
+        "target": "00000000-0000-4000-8000-000000000401",
+        "business_revision": 17
+      },
+      {
+        "target": "00000000-0000-4000-8000-000000000402",
+        "business_revision": 23
+      },
+      {
+        "target": "00000000-0000-4000-8000-000000000403",
+        "business_revision": 0
+      }
+    ],
+    "stale_hint_variant": {
+      "client_hint": "allows target at cached policy revision 42",
+      "current_master_policy_revision": 43,
+      "master_decision": "deny target ORDER_REASSIGN / PERFORM"
+    },
+    "generation_decoys": {
+      "legacy_target_raw_storage_generation": 901,
+      "normalized_target_raw_storage_generation": 2097
+    },
+    "business_revision_change_variant": {
+      "target": "00000000-0000-4000-8000-000000000401",
+      "old_business_revision": 17,
+      "new_business_revision": 18,
+      "raw_storage_generation": 902,
+      "old_target_grant_revision": 17,
+      "new_current_grant_revision": 18
+    }
+  },
+  "records": {
+    "legacy": {
+      "order_id": "00000000-0000-4000-8000-000000000401",
+      "company_id": "00000000-0000-4000-8000-000000000011",
+      "branch_id": "00000000-0000-4000-8000-000000000021",
+      "current_owner_employee_id": "00000000-0000-4000-8000-000000000102",
+      "business_revision": 17,
+      "stock_profile": "LEGACY_BOUNDED",
+      "stored_source_kind": "LEGACY_BOUNDED",
+      "quote_price_revision": 5,
+      "quote_protection": "collection-locked",
+      "lines": [
+        {
+          "sku_id": "00000000-0000-4000-8000-000000000501",
+          "recorded_name": "Classic linen shirt",
+          "quantity_decimal": "2",
+          "measure": "piece",
+          "recorded_selection": {
+            "size": "L",
+            "color": "blue"
+          },
+          "unit_price_minor": 12000,
+          "discount_minor": 1500,
+          "net_minor": 22500,
+          "tax_minor": 3150,
+          "payable_minor": 25650
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000000502",
+          "recorded_name": "Cotton scarf",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {
+            "color": "white"
+          },
+          "unit_price_minor": 7500,
+          "discount_minor": 0,
+          "net_minor": 7500,
+          "tax_minor": 1050,
+          "payable_minor": 8550
+        }
+      ],
+      "quote": {
+        "subtotal_minor": 31500,
+        "discount_minor": 1500,
+        "net_minor": 30000,
+        "tax_basis": "exclusive, illustrative 14 percent",
+        "tax_minor": 4200,
+        "other_charges_minor": 0,
+        "payable_minor": 34200,
+        "payable_decimal": "342.00"
+      },
+      "collection_reference_ids": [
+        "00000000-0000-4000-8000-000000000601"
+      ],
+      "sale_reference_id": null,
+      "handoff_reference_ids": [
+        "00000000-0000-4000-8000-000000000801"
+      ],
+      "recorded_collected_minor": 10000,
+      "recorded_remaining_minor": 24200
+    },
+    "normalized": {
+      "order_id": "00000000-0000-4000-8000-000000000402",
+      "company_id": "00000000-0000-4000-8000-000000000011",
+      "branch_id": "00000000-0000-4000-8000-000000000021",
+      "current_owner_employee_id": "00000000-0000-4000-8000-000000000102",
+      "business_revision": 23,
+      "stock_profile": "NORMALIZED",
+      "stored_source_kind": "NORMALIZED",
+      "quote_price_revision": 5,
+      "quote_protection": "paid",
+      "lines": [
+        {
+          "sku_id": "00000000-0000-4000-8000-000000000503",
+          "recorded_name": "Recorded woven fabric",
+          "quantity_decimal": "1.250",
+          "measure": "metre",
+          "recorded_selection": {
+            "color": "green"
+          },
+          "unit_price_minor": 8000,
+          "discount_minor": 0,
+          "net_minor": 10000,
+          "tax_minor": 1400,
+          "payable_minor": 11400
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000000504",
+          "recorded_name": "Recorded leather belt",
+          "quantity_decimal": "2",
+          "measure": "piece",
+          "recorded_selection": {
+            "size": "M",
+            "color": "black"
+          },
+          "unit_price_minor": 4500,
+          "discount_minor": 0,
+          "net_minor": 9000,
+          "tax_minor": 1260,
+          "payable_minor": 10260
+        }
+      ],
+      "quote": {
+        "subtotal_minor": 19000,
+        "discount_minor": 0,
+        "net_minor": 19000,
+        "tax_basis": "exclusive, illustrative 14 percent",
+        "tax_minor": 2660,
+        "other_charges_minor": 0,
+        "payable_minor": 21660,
+        "payable_decimal": "216.60"
+      },
+      "collection_reference_ids": [
+        "00000000-0000-4000-8000-000000000602"
+      ],
+      "sale_reference_id": "00000000-0000-4000-8000-000000000701",
+      "handoff_reference_ids": [],
+      "recorded_collected_minor": 21660,
+      "recorded_remaining_minor": 0
+    }
+  },
+  "catalog_decoys_not_original_quote": {
+    "price_revision": 6,
+    "items": [
+      {
+        "sku_id": "00000000-0000-4000-8000-000000000501",
+        "current_name": "Updated linen shirt",
+        "unit_price_minor": 15000
+      },
+      {
+        "sku_id": "00000000-0000-4000-8000-000000000502",
+        "current_name": "Updated scarf",
+        "unit_price_minor": 9000
+      },
+      {
+        "sku_id": "00000000-0000-4000-8000-000000000503",
+        "current_name": "Updated woven fabric",
+        "unit_price_minor": 10000
+      },
+      {
+        "sku_id": "00000000-0000-4000-8000-000000000504",
+        "current_name": "Updated belt",
+        "unit_price_minor": 5000
+      }
+    ],
+    "forbidden_repriced_payables_if_old_discount_kept": {
+      "legacy_minor": 42750,
+      "normalized_minor": 25650
+    }
+  },
+  "native_only_baseline_not_supplied_by_review": {
+    "creator_employee_id_for_both_orders": "00000000-0000-4000-8000-000000000103",
+    "legacy_collection": {
+      "id": "00000000-0000-4000-8000-000000000601",
+      "actor_employee_id": "00000000-0000-4000-8000-000000000103",
+      "cash_session_id": "00000000-0000-4000-8000-000000001101",
+      "cash_received_minor": 10000
+    },
+    "normalized_collection": {
+      "id": "00000000-0000-4000-8000-000000000602",
+      "actor_employee_id": "00000000-0000-4000-8000-000000000103",
+      "tender_kind": "recorded external",
+      "amount_minor": 21660,
+      "cash_effect_minor": 0
+    },
+    "legacy_handoff": {
+      "id": "00000000-0000-4000-8000-000000000801",
+      "from_employee_id": "00000000-0000-4000-8000-000000000103",
+      "to_employee_id": "00000000-0000-4000-8000-000000000102"
+    },
+    "cash_custody": {
+      "drawer_id": "00000000-0000-4000-8000-000000001001",
+      "session_id": "00000000-0000-4000-8000-000000001101",
+      "employee_id": "00000000-0000-4000-8000-000000000103",
+      "opening_minor": 100000,
+      "received_minor": 10000,
+      "change_refund_other_movements_minor": 0,
+      "expected_cash_minor": 110000
+    },
+    "stock_available": {
+      "shirt_pieces": "5",
+      "scarf_pieces": "8",
+      "fabric_metres": "6.500",
+      "belt_pieces": "4"
+    },
+    "unresolved_payment": {
+      "operation_id": "00000000-0000-4000-8000-000000001201",
+      "order_id": "00000000-0000-4000-8000-000000000401",
+      "actor_employee_id": "00000000-0000-4000-8000-000000000103",
+      "status": "UNKNOWN",
+      "amount_minor": 2500,
+      "counted_as_received_minor": 0
+    },
+    "after_every_review": "Every baseline identity, amount, quantity, owner, revision and unresolved status remains equal to before; snapshot business command/journal/audit/outbox sets and require no added, removed or altered entries."
+  },
+  "controlled_replies": {
+    "legacy_present": {
+      "records": [
+        "legacy"
+      ],
+      "continuation": null
+    },
+    "normalized_present": {
+      "records": [
+        "normalized"
+      ],
+      "continuation": null
+    },
+    "authorized_empty": {
+      "records": [],
+      "continuation": null
+    },
+    "denied": {
+      "kind": "Master authorization denial; not an empty payload"
+    },
+    "unavailable": {
+      "kind": "Master unavailable; not an empty payload"
+    },
+    "uncertain": {
+      "kind": "read outcome uncertain; not an empty payload"
+    }
+  },
+  "fixed_cursor_conflict": "cursor.v1.synthetic.01",
+  "numeric_derivations": [
+    "Legacy: 2 * 120.00 + 1 * 75.00 = 315.00; less 15.00 = 300.00; 14% = 42.00; payable 342.00; recorded 100.00 leaves 242.00.",
+    "Legacy line allocations: 240.00 - 15.00 = 225.00; tax 31.50; payable 256.50. Scarf net 75.00; tax 10.50; payable 85.50.",
+    "Normalized: 1.250 * 80.00 = 100.00; 2 * 45.00 = 90.00; net 190.00; tax 26.60; payable 216.60; fully recorded collection leaves zero.",
+    "Current-catalog decoys: legacy (2 * 150.00 + 90.00 - 15.00) * 1.14 = 427.50; normalized (1.250 * 100.00 + 2 * 50.00) * 1.14 = 256.50.",
+    "Original drawer: 1000.00 + 100.00 = 1100.00. External collection 216.60 and unknown 25.00 add no drawer cash. Review delta is exactly zero."
+  ]
+}

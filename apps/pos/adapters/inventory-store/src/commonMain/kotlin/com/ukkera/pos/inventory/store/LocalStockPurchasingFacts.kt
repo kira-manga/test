@@ -2,6 +2,10 @@ package com.ukkera.pos.inventory.store
 
 import com.ukkera.pos.catalog.ProductUnitConversion
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.ReservationStatus
+import com.ukkera.pos.inventory.StockCustody
+import com.ukkera.pos.inventory.StockOwnership
+import com.ukkera.pos.inventory.StockSafety
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.security.BranchScope
@@ -288,4 +292,348 @@ private fun purchasingReceiptRequest(evidence: RetainedCommandEvidence, scope: B
         LocalStockStoreProfile.RECEIVE_SERIAL, LocalStockStoreProfile.OPENING, LocalStockStoreProfile.OPENING_SERIAL,
         LocalStockStoreProfile.RECEIVE_PO), LocalStockFailure.STORAGE_INCONSISTENT)
     return receiptRequestForProducer(evidence)
+}
+
+/** Per-position snapshot captured during a Master read cut for reorder planning (#21). */
+public data class LocalStockPlanningPositionSnapshotV1(
+    public val custody: StockCustody,
+    public val safety: StockSafety,
+    public val onHand: Quantity,
+    public val reserved: Quantity,
+    public val expiresAtEpochMillis: Long?,
+    public val legacyMalformedReplacement: Boolean = false,
+) {
+    public fun sellableAt(observedAtEpochMillis: Long): Quantity {
+        if (legacyMalformedReplacement) return Quantity(onHand.unitId, 0L, onHand.scale)
+        val expired = expiresAtEpochMillis != null && observedAtEpochMillis >= expiresAtEpochMillis
+        val sellable = custody == StockCustody.RELEASED && safety == StockSafety.CLEAR && !expired
+        return if (sellable && reserved < onHand) onHand - reserved else Quantity(onHand.unitId, 0L, onHand.scale)
+    }
+}
+
+/**
+ * Current relational stock position snapshot for one (SKU, warehouse) pair in company-owned custody.
+ * Read-only planning helper; never grants stock mutation authority or folds quarantined/expected units into sellable stock.
+ */
+public suspend fun LocalStockRepository.planningPositions(
+    view: CommandReadView,
+    skuId: DomainId,
+    warehouseId: DomainId,
+    unitId: DomainId,
+    scale: Int,
+): List<LocalStockPlanningPositionSnapshotV1> {
+    val read = observeRelational(view)
+    val item = read.record(LocalStockRelationalProfileV2.itemKey(skuId))?.body as? StockRelationalBody.Item ?: return emptyList()
+    localStockCheck(item.unitId == unitId && item.scale == scale, LocalStockFailure.STORAGE_INCONSISTENT)
+    val positionIds = mutableListOf<DomainId>()
+    read.query(StockQueryV2.SkuPositions(skuId)) { index ->
+        localStockCheck((index as? StockIndexRecordV2.Position)?.skuId == skuId, LocalStockFailure.STORAGE_INCONSISTENT)
+        positionIds += index.identity.key.id
+    }
+    val authority = optionalReceivingAuthority()
+    val skuPolicy = if (positionIds.isNotEmpty()) authority?.skuTrackingPolicy(view, skuId) else null
+    val out = ArrayList<LocalStockPlanningPositionSnapshotV1>(positionIds.size)
+    for (posId in positionIds) {
+        val row = read.record(AggregateKey(StockRelationalKindsV2.POSITION, posId)) ?: inconsistentStock()
+        val position = (row.body as? StockRelationalBody.Position)?.value ?: inconsistentStock()
+        if (position.key.pool.warehouseId != warehouseId || position.key.pool.ownership != StockOwnership.CompanyOwned) continue
+        localStockCheck(position.onHand.unitId == unitId && position.onHand.scale == scale, LocalStockFailure.STORAGE_INCONSISTENT)
+        val legacyMalformedReplacement = if (skuPolicy != null) {
+            val lotValid = skuPolicy.tracking != com.ukkera.pos.catalog.StockTracking.LOT || position.key.lotId != null
+            val expiryValid = !skuPolicy.requiresExpiry || position.expiresAtEpochMillis != null
+            if (lotValid && expiryValid) {
+                false
+            } else {
+                localStockCheck(
+                    isLegacyPre548MalformedSupplierReturnPosition(read, row, position),
+                    LocalStockFailure.STORAGE_INCONSISTENT,
+                )
+                true
+            }
+        } else {
+            if (authority != null &&
+                (position.key.lotId == null || position.expiresAtEpochMillis == null) &&
+                isLegacyPre548MalformedSupplierReturnPosition(read, row, position)
+            ) {
+                inconsistentStock()
+            }
+            false
+        }
+        var reserved = Quantity(unitId, 0L, scale)
+        read.positionMembers(position.key) { reservation, allocation ->
+            if (reservation.retainsStockClaim) {
+                reserved += allocation.allocation.quantity
+            }
+        }
+        out += LocalStockPlanningPositionSnapshotV1(
+            custody = position.key.custody,
+            safety = position.safety,
+            onHand = position.onHand,
+            reserved = reserved,
+            expiresAtEpochMillis = position.expiresAtEpochMillis,
+            legacyMalformedReplacement = legacyMalformedReplacement,
+        )
+    }
+    return out
+}
+
+/**
+ * Historical BEFORE-cut relational stock position snapshot for one (SKU, warehouse) pair in
+ * company-owned custody. Used by Master history replay to deterministically verify reorder
+ * planning basis snapshots without reading mutable current state.
+ */
+public suspend fun LocalStockRepository.planningPositions(
+    command: RuntimeHistoricalCommand,
+    skuId: DomainId,
+    warehouseId: DomainId,
+    unitId: DomainId,
+    scale: Int,
+    lotTracked: Boolean = false,
+    requiresExpiry: Boolean = false,
+): List<LocalStockPlanningPositionSnapshotV1> {
+    val itemRow = command.aggregateSource(LocalStockRelationalProfileV2.itemKey(skuId))?.row ?: return emptyList()
+    val item = LocalStockRelationalCodecV2.decode(command.scope, itemRow).body as? StockRelationalBody.Item
+        ?: inconsistentStock()
+    localStockCheck(item.unitId == unitId && item.scale == scale, LocalStockFailure.STORAGE_INCONSISTENT)
+    val positions = mutableMapOf<com.ukkera.pos.inventory.StockPositionKey, Pair<com.ukkera.pos.inventory.StockPosition, Boolean>>()
+    command.forEachSourcedAggregate(StockRelationalKindsV2.POSITION) { row ->
+        val decoded = LocalStockRelationalCodecV2.decode(command.scope, row)
+        val pos = (decoded.body as? StockRelationalBody.Position)?.value ?: inconsistentStock()
+        if (pos.key.pool.skuId == skuId && pos.key.pool.warehouseId == warehouseId &&
+            pos.key.pool.ownership == StockOwnership.CompanyOwned
+        ) {
+            localStockCheck(pos.onHand.unitId == unitId && pos.onHand.scale == scale, LocalStockFailure.STORAGE_INCONSISTENT)
+            val lotValid = !lotTracked || pos.key.lotId != null
+            val expiryValid = !requiresExpiry || pos.expiresAtEpochMillis != null
+            val legacyMalformed = if (lotValid && expiryValid) {
+                false
+            } else {
+                val source = command.aggregateSource(row.key) ?: inconsistentStock()
+                localStockCheck(
+                    isLegacyPre548MalformedSupplierReturnPosition(source, decoded, pos),
+                    LocalStockFailure.STORAGE_INCONSISTENT,
+                )
+                true
+            }
+            positions[pos.key] = pos to legacyMalformed
+        }
+    }
+    if (positions.isEmpty()) return emptyList()
+    val reservingIds = HashSet<DomainId>()
+    command.forEachSourcedAggregate(StockRelationalKindsV2.RESERVATION) { row ->
+        val decoded = LocalStockRelationalCodecV2.decode(command.scope, row)
+        val header = (decoded.body as? StockRelationalBody.Reservation)?.value ?: inconsistentStock()
+        if (header.retainsStockClaim) reservingIds += header.id
+    }
+    val reservedByPosition = HashMap<com.ukkera.pos.inventory.StockPositionKey, Quantity>()
+    if (reservingIds.isNotEmpty()) {
+        command.forEachSourcedAggregate(StockRelationalKindsV2.ALLOCATION) { row ->
+            val decoded = LocalStockRelationalCodecV2.decode(command.scope, row)
+            val alloc = (decoded.body as? StockRelationalBody.Allocation)?.value ?: inconsistentStock()
+            if (alloc.reservationId in reservingIds && alloc.allocation.position in positions) {
+                val current = reservedByPosition[alloc.allocation.position] ?: Quantity(unitId, 0L, scale)
+                reservedByPosition[alloc.allocation.position] = current + alloc.allocation.quantity
+            }
+        }
+    }
+    return positions.values.map { (pos, legacyMalformed) ->
+        LocalStockPlanningPositionSnapshotV1(
+            custody = pos.key.custody,
+            safety = pos.safety,
+            onHand = pos.onHand,
+            reserved = reservedByPosition[pos.key] ?: Quantity(unitId, 0L, scale),
+            expiresAtEpochMillis = pos.expiresAtEpochMillis,
+            legacyMalformedReplacement = legacyMalformed,
+        )
+    }
+}
+
+/** Verified line snapshot from a persisted OPENING receipt document (#141/#18). */
+public data class LocalStockOpeningReceiptLineSnapshotV1(
+    public val lineId: DomainId,
+    public val sourceId: DomainId,
+    public val allocationId: DomainId,
+    public val skuId: DomainId,
+    public val warehouseId: DomainId,
+    public val baseQuantity: Quantity,
+    public val originalValue: Money?,
+    public val lotId: DomainId?,
+    public val expiresAt: UtcInstant?,
+    public val serialId: DomainId?,
+    public val serialCode: String?,
+    public val disposition: LocalReceiptDisposition,
+)
+
+/** Verified OPENING receipt document snapshot used to confirm resumable bulk opening chunks (#141/#18). */
+public data class LocalStockOpeningReceiptSnapshotV1(
+    public val receiptId: DomainId,
+    public val basisId: DomainId,
+    public val basisRevision: Revision,
+    public val basisKind: LocalStockBasisKind,
+    public val producerOperationId: OperationId,
+    public val receivedAt: UtcInstant,
+    public val lines: List<LocalStockOpeningReceiptLineSnapshotV1>,
+)
+
+public suspend fun LocalStockRepository.isStockActivated(view: CommandReadView): Boolean {
+    val row = view.aggregate(LocalStockRelationalProfileV2.activationKey(view.scope.branchId)) ?: return false
+    val decoded = LocalStockRelationalCodecV2.decode(view.scope, row)
+    return decoded.body is StockRelationalBody.Activation && stockActivationShape(decoded.body)
+}
+
+public suspend fun LocalStockRepository.isStockActivated(command: RuntimeHistoricalCommand): Boolean {
+    val row = command.aggregateSource(LocalStockRelationalProfileV2.activationKey(command.scope.branchId))?.row ?: return false
+    val decoded = LocalStockRelationalCodecV2.decode(command.scope, row)
+    return decoded.body is StockRelationalBody.Activation && stockActivationShape(decoded.body)
+}
+
+public suspend fun LocalStockRepository.hasStockItem(view: CommandReadView, skuId: DomainId): Boolean {
+    val row = view.aggregate(LocalStockRelationalProfileV2.itemKey(skuId))
+    val claim = view.claim(LocalStockStoreProfile.itemClaim(skuId))
+    localStockCheck((row == null) == (claim == null), LocalStockFailure.STORAGE_INCONSISTENT)
+    return row != null
+}
+
+public suspend fun LocalStockRepository.hasStockItem(command: RuntimeHistoricalCommand, skuId: DomainId): Boolean {
+    val row = command.aggregateSource(LocalStockRelationalProfileV2.itemKey(skuId))?.row
+    val claim = command.claim(LocalStockStoreProfile.itemClaim(skuId))
+    localStockCheck((row == null) == (claim == null), LocalStockFailure.STORAGE_INCONSISTENT)
+    return row != null
+}
+
+/** Checks every V1 and V2 unpriced-arrival source, line, serial, and lot identity enforced by
+ * `requireReceiptArrivalAbsence` so bulk-opening planning refuses conflicts before claiming a basis. */
+public suspend fun LocalStockRepository.hasUnpricedArrivalConflict(
+    view: CommandReadView,
+    sourceId: DomainId,
+    lineId: DomainId?,
+    skuId: DomainId,
+    lotId: DomainId?,
+    serialId: DomainId?,
+    serialCode: String?,
+): Boolean = hasUnpricedArrivalConflictInternal(
+    readAggregate = { view.aggregate(it) },
+    readClaim = { view.claim(it) },
+    sourceId = sourceId,
+    lineId = lineId,
+    skuId = skuId,
+    lotId = lotId,
+    serialId = serialId,
+    serialCode = serialCode,
+)
+
+public suspend fun LocalStockRepository.hasUnpricedArrivalConflict(
+    command: RuntimeHistoricalCommand,
+    sourceId: DomainId,
+    lineId: DomainId?,
+    skuId: DomainId,
+    lotId: DomainId?,
+    serialId: DomainId?,
+    serialCode: String?,
+): Boolean = hasUnpricedArrivalConflictInternal(
+    readAggregate = { command.aggregateSource(it)?.row },
+    readClaim = { command.claim(it) },
+    sourceId = sourceId,
+    lineId = lineId,
+    skuId = skuId,
+    lotId = lotId,
+    serialId = serialId,
+    serialCode = serialCode,
+)
+
+private suspend fun hasUnpricedArrivalConflictInternal(
+    readAggregate: suspend (AggregateKey) -> StoredAggregate?,
+    readClaim: suspend (ClaimKey) -> DomainId?,
+    sourceId: DomainId,
+    lineId: DomainId?,
+    skuId: DomainId,
+    lotId: DomainId?,
+    serialId: DomainId?,
+    serialCode: String?,
+): Boolean {
+    if (readAggregate(arrivalKey(LocalUnpricedArrivalProfileV1.SOURCE_IDENTITY, sourceId)) != null ||
+        readClaim(arrivalSourceClaim(sourceId)) != null ||
+        readAggregate(arrivalKeyV2(LocalUnpricedArrivalProfileV2.SOURCE_IDENTITY, sourceId)) != null ||
+        readClaim(arrivalSourceClaimV2(sourceId)) != null
+    ) return true
+    if (lineId != null && readClaim(arrivalLineClaim(lineId)) != null) return true
+    if (serialId != null && (
+            readAggregate(arrivalSerialIdKey(serialId)) != null ||
+                readClaim(arrivalSerialIdClaim(serialId)) != null ||
+                readAggregate(arrivalSerialIdKeyV2(serialId)) != null ||
+                readClaim(arrivalSerialIdClaimV2(serialId)) != null
+            )
+    ) return true
+    if (serialCode != null &&
+        serialCode.isNotEmpty() &&
+        serialCode.length <= 128 &&
+        serialCode.encodeToByteArray(throwOnInvalidSequence = true).size <= 256 &&
+        serialCode == serialCode.trim() &&
+        serialCode.none { it.code < 32 || it.code == 127 }
+    ) {
+        if (readAggregate(arrivalSerialCodeKey(serialCode)) != null ||
+            readClaim(arrivalSerialCodeClaim(serialCode)) != null ||
+            readAggregate(arrivalSerialCodeKeyV2(serialCode)) != null ||
+            readClaim(arrivalSerialCodeClaimV2(serialCode)) != null
+        ) return true
+    }
+    if (lotId != null) {
+        val v1Lot = arrivalLotKey(skuId, lotId)
+        val v2Lot = arrivalLotKeyV2(skuId, lotId)
+        if (readAggregate(v1Lot) != null ||
+            readClaim(arrivalLotClaim(v1Lot)) != null ||
+            readAggregate(v2Lot) != null ||
+            readClaim(arrivalLotClaimV2(v2Lot)) != null
+        ) return true
+    }
+    return false
+}
+
+public suspend fun LocalStockRepository.openingReceiptSnapshot(
+    view: CommandReadView,
+    receiptId: DomainId,
+): LocalStockOpeningReceiptSnapshotV1? =
+    openingReceiptSnapshot(CurrentPurchasingStockObservation(this, view), receiptId)
+
+public suspend fun LocalStockRepository.openingReceiptSnapshot(
+    command: RuntimeHistoricalCommand,
+    receiptId: DomainId,
+): LocalStockOpeningReceiptSnapshotV1? =
+    openingReceiptSnapshot(HistoricalPurchasingStockObservation(command), receiptId)
+
+private suspend fun openingReceiptSnapshot(
+    observation: PurchasingStockObservation,
+    receiptId: DomainId,
+): LocalStockOpeningReceiptSnapshotV1? {
+    val record = observation.document(AggregateKey(LocalStockStoreProfile.RECEIPT_DOCUMENT, receiptId), StockReceiptWire.serializer())
+        ?: return null
+    val header = record.value
+    localStockCheck(header.receiptId == receiptId, LocalStockFailure.STORAGE_INCONSISTENT)
+    val lines = header.lines.map { line ->
+        val input = line.request.restore()
+        localStockCheck(observation.claim(LocalStockStoreProfile.receiptLineClaim(input.sourceId)) == receiptId, LocalStockFailure.STORAGE_INCONSISTENT)
+        LocalStockOpeningReceiptLineSnapshotV1(
+            lineId = input.lineId,
+            sourceId = input.sourceId,
+            allocationId = input.allocationId,
+            skuId = input.skuId,
+            warehouseId = input.warehouseId,
+            baseQuantity = line.baseQuantity,
+            originalValue = input.originalValue,
+            lotId = input.lotId,
+            expiresAt = input.expiresAt,
+            serialId = input.serialId,
+            serialCode = input.serialCode,
+            disposition = input.disposition,
+        )
+    }
+    return LocalStockOpeningReceiptSnapshotV1(
+        receiptId = header.receiptId,
+        basisId = header.basisId,
+        basisRevision = header.basisRevision,
+        basisKind = LocalStockBasisKind.valueOf(header.basisKind),
+        producerOperationId = record.envelope.producer.operationId,
+        receivedAt = header.receivedAt,
+        lines = lines,
+    )
 }

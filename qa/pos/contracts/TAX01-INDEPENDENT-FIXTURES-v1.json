@@ -1,0 +1,60 @@
+{
+  "version": "commerce-v1",
+  "base_fixture": {
+    "environment": "isolated SYNTHETIC-LOCAL-QUALIFICATION; same production application/runtime/schema/drivers/transport, not a training/demo implementation",
+    "provisioning": "An explicitly identified already-provisioned local qualification fixture supplies trusted branch/device/local accounts and authenticated configuration artifacts. No fabricated central service, cloud registration or default production administrator. Normal effects must then use real guarded commands.",
+    "tenancy": {
+      "org": "O1",
+      "clothing_company": "C1",
+      "clothing_branches": [
+        "C1-B1",
+        "C1-B2"
+      ],
+      "food_company": "C2",
+      "food_branches": [
+        "C2-B1",
+        "C2-B2"
+      ],
+      "unrelated_org": "O2",
+      "default_branch": "C1-B1"
+    },
+    "accounts": {
+      "A": "owner/cashier, drawer DA, cash session SA",
+      "B": "other cashier, drawer DB, cash session SB",
+      "M": "branch manager only explicitly granted case actions; supplier cash payments use M-owned DM/SM unless explicit cashier approval flow says otherwise",
+      "I": "inventory operator quantity-only by default; case-specified purchase-cost entry has a bounded receiving-entry grant, not cost-report/export grants",
+      "R": "distinct authorized same-branch return operator with own DR/SR; explicit per-family binding may make this a return role held by A",
+      "K": "assigned kitchen service account only",
+      "D": "assigned delivery collector only",
+      "A2": "same human as A, distinct enabled branch-2 account, no inherited rights",
+      "H": "company administrator identity; not a branch cashier"
+    },
+    "defaults_from_requirements": {
+      "currency": "EGP",
+      "money_minor_digits": 2,
+      "timezone": "Africa/Cairo",
+      "rounding": "half-up at explicitly declared monetary boundary; proportional largest-remainder allocations, stable line/portion ID",
+      "quantity_max_fractional_digits": 6,
+      "unit_price_cost_max_fractional_digits": 8,
+      "negative_sellable_stock_override": false,
+      "one_active_custodian_per_drawer": true,
+      "ordinary_receiptless_returns": false,
+      "ordinary_return_redemption": "selling branch only",
+      "customer_credit_wallet_loyalty": false,
+      "default_overreceipt_tolerance": "0",
+      "default_promotion_stacking": "exclusive per concrete unit unless explicitly configured",
+      "default_service_percent_base": "eligible net items after discount; excludes tax/delivery/tips/service itself"
+    },
+    "synthetic_supplied_configuration": {
+      "business_day_cutoff": "04:00 local (test setting, NOT an inferred merchant default)",
+      "tax_unless_case_overrides": "0% explicit SYNTHETIC-NONFISCAL category; not a legal product classification",
+      "cash_change": "actual cash received minus cash applied; never change from external tender",
+      "ordinary_return_window": "applicable category-specific test policy; boundary cases explicitly state receipt instant and claims",
+      "ordinary_grants": "A can sell/open/close own drawer; R can permitted receipt-linked returns; all exceptional permissions must be explicitly listed in case fixture"
+    },
+    "initial_state": "Each family and every explicitly independent variant starts independently. Unless stated, inventory/cash/payments/obligations/entitlements are zero and no business documents exist. Opened drawers/stock/receipts in fixtures are built by real guarded opening/receipt/sale commands before the test cut, not arbitrary balance rewrites.",
+    "ids": "Semantic aliases in inputs resolve to the stable UUIDs in ids.json. Barcodes, supplier references and serials are literal strings, never UUID-remapped or numeric-coerced.",
+    "evidence": "Before/after each mutator, independently read committed documents, cash/stock/value/entitlement/custody ledgers, result/audit/journal and outbox through a fresh production-driver connection plus protected read/query APIs. Never assert only response objects."
+  },
+  "status": "NOT RUN; inputs only"
+}

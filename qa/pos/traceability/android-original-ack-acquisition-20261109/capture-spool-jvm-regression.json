@@ -1,0 +1,26 @@
+{
+  "source_revision": "fb43f2e0b2a13b010607695589c6c1cdfd7b662d",
+  "selector": "com.ukkera.pos.database.coldhistory.*",
+  "command": ":core:database:jvmTest --tests com.ukkera.pos.database.coldhistory.*",
+  "result": "BUILD SUCCESSFUL",
+  "duration": "4m45s",
+  "suites": [
+    {
+      "suite": "RuntimeHistoryColdScanMemorySupportingTest[jvm]",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "9322d637ac91c0794ae9010088c8e72165abb9e5053026ddf433261aeb6a86dd"
+    },
+    {
+      "suite": "RuntimeHistoryColdDataSupportingTest[jvm]",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "b642ea6195ced23608c4db2d187d064818eaab2407794fefbdb341e780ad5bee"
+    }
+  ],
+  "scope": "Existing supporting DATA and scan-memory tests only; not native original custody, complete capture or setup/ACK qualification."
+}

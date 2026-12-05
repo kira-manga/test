@@ -1,0 +1,28 @@
+{
+  "schema": "pos-auth-v1-stored-service-binding/v1",
+  "phase": "baseline-absolute-path",
+  "base_revision": "722a2e6fd477ed5e49f3e7b96f190aa60ef5e886",
+  "declared_at_utc": "2026-11-11T15:09:06.717182+00:00",
+  "harness_sha256": {
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1Fixture.kt": "61a61647a096f0c3a1fa8cf6026f09d2e06963453b3761752a3883b80682e194",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1Main.kt": "45389c23909a7eee78e9c0897dd4ffb7ce34155424b01e95085ebc0cd22f9aa9",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1StoredServiceFrozenSlicesTest.kt": "7123e59d6a8f4101a6a3a0800349aef495282a13f32400b98802520ad7544566",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1AdministrationFlows.kt": "dce1511aa2b5a52f1eb2fcc3134196d4affb4caff4c69f053bfd7dfce85b9692",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1SessionFlows.kt": "b08b5ea7ebc1bab14e8166296d86295ae4e8b3eab86c888b22a643a6a77e3eb5",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1DeviceFlows.kt": "bfda0299cd8f77ea99c10cbe19617fcd0c6ca3dda4649623f4ff412248c526aa",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1FlowEvidence.kt": "6bb2a8062714fe81cb045aab5669152acad03df24e99228834cde886a6f28a5a",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1Evidence.kt": "cb5e7781cfea27ae5d5ebb8f47e045be84496a025a809c2ac72bfce4d241da78",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1SyntheticPorts.kt": "35f51d3d9e42abe01652a84957d5d3f360fb96326dad9cf1a4f8a61c3fe3354b"
+  },
+  "frozen_and_wiring_sha256": {
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/wiring/auth-v1/wiring-v3.json": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be"
+  },
+  "frozen_slice_count": 39,
+  "slice_registry_source": "qa/pos/wiring/auth-v1/wiring-v3.json",
+  "expectation_source": "Unchanged frozen auth-v1 cases and existing independently authored AuthV1 slice expectations. No new assertion oracle is authored.",
+  "selection": "com.ukkera.pos.database.AuthV1StoredServiceFrozenSlicesTest",
+  "changes": "The initial baseline was refused at the public absolute-path guard before any slice. Adapter now creates the same private fixture under an absolute normalized path; original fixture and all slice expectations remain unchanged.",
+  "full_frozen_case_or_assertion_passes_claimed": false,
+  "limits": "Auth-only controlled schema-7 fixture. Synthetic JCA keys, provisioning, peer descriptors and fixed clock; no native owner/history/custody, real RPC, financial/private-stream fixture, crash/restart or schema compatibility acceptance. Historical sealed executor entry is not invoked."
+}

@@ -1,0 +1,98 @@
+{
+  "date": "2026-10-29",
+  "baselineCommit": "6739897958fe543a07b7b8dfa171464a747899cc",
+  "issues": [
+    51,
+    12,
+    3,
+    52,
+    21,
+    4
+  ],
+  "classification": "SOURCE_REVIEWED_COMPILED_AND_CODEC_REGRESSION_TESTED_NOT_NATIVE_HISTORY_ACCEPTANCE",
+  "sources": {
+    "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingPolicyHistoryProducer.kt": {
+      "sha256": "0e3d041a7bb7476a685f4962353d1f2f5b2bbbf0a0bb6ae1ee61342143e9d317",
+      "bytes": 9353
+    },
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeBusinessHistoryJoin.kt": {
+      "sha256": "3e948bb3161d204315da667531c45dcbc952a57a058371124766b5af8c2456c1",
+      "bytes": 95237
+    }
+  },
+  "review": {
+    "outcome": "Separate source review and integration review accepted the exact two-file correction",
+    "preserved": [
+      "Committed original read-trace validation",
+      "Closed original refusal profiles, current/original authorization, exact native source and mutation accounting",
+      "Existing POLICY_UNAVAILABLE hold; no new refusal code, schema or authority"
+    ]
+  },
+  "verification": {
+    "tasks": {
+      ":core:database:compileKotlinJvm": "EXECUTED",
+      ":core:database:compileAndroidMain": "EXECUTED",
+      ":adapters:catalog-store:compileKotlinJvm": "EXECUTED",
+      ":adapters:catalog-store:compileAndroidMain": "EXECUTED",
+      ":core:database:testAndroidHostTest": "EXECUTED"
+    },
+    "sourcesUnchangedBeforeAndAfter": true,
+    "regression": {
+      "class": "com.ukkera.pos.database.RetainedCommandCodecTest",
+      "layer": "Android host, synthetic retained-command codec vectors",
+      "source": "apps/pos/core/database/src/commonTest/kotlin/com/ukkera/pos/database/RetainedCommandCodecTest.kt",
+      "sourceSha256": "9b533d0dd877d49ecb252fbb4c2416674e6909b8277455a7f67f9c85dd220642",
+      "testsUnchanged": true,
+      "totals": {
+        "tests": 28,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "xmlSha256": "4baf0a8df20d9c3edab0328c51b6b22514a062b87466a27cf9098cf4c9776f09",
+      "methods": [
+        "bothMissingIsOnlyNoRetainedPairAndEitherMissingMemberIsInvalid",
+        "unsupportedEnvelopeVersionAndTopLevelArityFailClosed",
+        "protocolAndClaimScalarRulesApplyToNestedMetadataToo",
+        "decodedValuesAndListsDoNotAliasSourceRowsOrReturnedCopies",
+        "timestampMustBeCanonicalAndWithinEvidenceV1Years",
+        "nestedFramesAreFixedDepthExactConsumptionAndKnownArityOnly",
+        "truncatedUnsignedOrExcessLengthsAndTrailingBytesCannotAllocateFields",
+        "aggregateOrderIsStrictByKindThenIdAndCannotFollowClaims",
+        "scalarErrorsAreFixedReasonsWithoutPrivateTextOrCauses",
+        "countersRequireCanonicalNonnegativeDecimalsAndPositivePositions",
+        "committedOutcomeRequiresAnEffectButClaimOnlyIsValid",
+        "effectArityNotAReservedAggregateKindDeterminesClaimInterpretation",
+        "allFourOpaqueValueKindsAdmitExactly64KiBAndRejectTheNextByte",
+        "matchingStoredDigestStringsAreNotEnoughWithoutOriginalByteRecomputation",
+        "requestedJobsKeepDuplicateKindsAndOrderButExcludeAutomaticUpload",
+        "everyOperationRowBindingIsCheckedAgainstOriginalJournalHeader",
+        "independentlyRehashedEnvelopeStillCannotDisagreeOnAnyOverlappingHeaderField",
+        "rejectedOutcomeAllowsEmptyBinaryValuesButNeverEffectsOrJobs",
+        "zeroEpochAndPolicyAndMaxLongPositionsRemainInTheExistingScalarDomain",
+        "metadataByteBoundsRejectEmptyOversizedAndEmbeddedNulText",
+        "allSixteenMetadataFieldsRequireStrictUtf8WhileBinaryFieldsDoNot",
+        "exactProposalSumExcludesNormalizedClaimBytesAndFraming",
+        "oversizedEnvelopeFailsBeforeFramingEvenWithMatchingEnvelopeHash",
+        "claimOrderIsStrictByNamespaceThenKeyRegardlessOfActionOrOwner",
+        "canonicalUuidSyntaxDoesNotInventUuidVersionOrVariantRestrictions",
+        "everyJournalRowBindingAndEnvelopeIntegrityIsChecked",
+        "independentLimitsAllow128WritesPlus128ClaimsNot128Combined",
+        "validApplyExposesOnlyOriginalBindingsAndOpaqueAfterBytes"
+      ],
+      "independence": "Existing regression suite; no new independent-design attribution claimed"
+    },
+    "nativePersistenceRpcRestart": "NOT_RUN",
+    "newRefusalDispatchBehavior": "NOT_RUN",
+    "independentWholeCases": "NOT_RUN",
+    "installedDeviceAndAppleChecks": "NOT_RUN"
+  },
+  "remaining": [
+    "Original trust/decision-stage evidence for every POLICY_UNAVAILABLE history",
+    "Genuine native refusal reopening, original result recovery, current result-read authority and production persistence/RPC verification",
+    "Positive receiving/product/document authority and complete policy catch-up"
+  ],
+  "developmentComplete": false,
+  "ownerReadyBuild": false,
+  "centralImplementationAndVerification": "HELD"
+}

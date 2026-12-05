@@ -1,0 +1,18 @@
+{
+  "production_source_revision": "bc1407aebbd9215df722c071d43dff7739c70392",
+  "auxiliary_snapshot_revision": "70b4cc5a0eac0bb373f58e9b2ee8f39f7dd841d2",
+  "auxiliary_visibility": "PUBLIC",
+  "android": {
+    "run_id": 42921427334,
+    "run_url": "https://github.com/kira-manga/test/actions/runs/42921427334",
+    "workflow": "pos-android-cold-original.yml",
+    "api": 35,
+    "abi": "x86_64",
+    "aot_compile": true,
+    "dispatch_count": 1,
+    "maximum_dispatches": 1,
+    "result": "FAIL_PROCESS_EXIT_AFTER_RECORDED_START",
+    "artifact_id": 13812197159
+  },
+  "limits": "Diagnostic observation only. No unchanged-source retry, financial/native pass, independent review, platform/Epic completion or owner acceptance."
+}

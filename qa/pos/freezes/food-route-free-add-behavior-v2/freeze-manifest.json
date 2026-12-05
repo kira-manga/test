@@ -1,0 +1,63 @@
+{
+  "specification": "ukkera.food-route-free-add.acceptance/v2",
+  "frozenDate": "2026-10-31",
+  "status": "FROZEN_NOT_RUN",
+  "caseCount": 19,
+  "caseIds": [
+    "FQADD2-001",
+    "FQADD2-002",
+    "FQADD2-003",
+    "FQADD2-004",
+    "FQADD2-005",
+    "FQADD2-006",
+    "FQADD2-007",
+    "FQADD2-008",
+    "FQADD2-009",
+    "FQADD2-010",
+    "FQADD2-011",
+    "FQADD2-012",
+    "FQADD2-013",
+    "FQADD2-014",
+    "FQADD2-015",
+    "FQADD2-016",
+    "FQADD2-017",
+    "FQADD2-018",
+    "FQADD2-019"
+  ],
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 2864,
+      "sha256": "376cbde733a95bde603c0d6710b5ea7af4213a79c9b1cbcc4ad1a0a03ff55720"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 38835,
+      "sha256": "cc8825a8350ab10567487b293461ef053fac1c31aa70dcc440c2c19d095c48ae"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 24810,
+      "sha256": "84961e4972e8ad597d277bc9c1c97f456f76c4f8b3b0490acb14755f88f2f0fd"
+    },
+    {
+      "path": "assertions.json",
+      "bytes": 50104,
+      "sha256": "3a2eedf8f2d9a3fc2d89e7837bcb04d26c7647adcf0e6805c2306bd27a61f23d"
+    },
+    {
+      "path": "source-manifest.json",
+      "bytes": 3499,
+      "sha256": "d5269899a348e1de98f1503c5f8990befbb0e62590c8e98b3cde19f75afd6b0b"
+    }
+  ],
+  "unboundBindings": [
+    "UNBOUND-01",
+    "UNBOUND-02",
+    "UNBOUND-03",
+    "UNBOUND-04",
+    "UNBOUND-05",
+    "UNBOUND-06"
+  ],
+  "preservation": "Cases, inputs, assertions and source bindings are frozen before execution. Corrections require a separately versioned specification retaining this version; execution outcomes and acquired bindings are separate records."
+}

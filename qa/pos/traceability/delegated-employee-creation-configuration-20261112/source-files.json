@@ -1,0 +1,66 @@
+{
+  "source_revision": "dbb5c46167d4c32b4d5c5c424774b4f6122ef4b1",
+  "predecessor": "eae33ed2a4619973afea7fe5c3e194ff0438d32d",
+  "files": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalStoredEnrollment.kt",
+      "sha256": "96e5359f5d82c192db7d1ed4ce10317eea4051848f377aff0a195c436a1940fd"
+    },
+    {
+      "path": "apps/pos/adapters/local-rpc/src/commonMain/kotlin/com/ukkera/pos/rpc/LocalRpcAuthenticationWire.kt",
+      "sha256": "3d6190cc208a9e4109ca8c817592c3b1ad781ca74989f4d39f0d35dcac96fc3b"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalEffectivePolicyCodec.kt",
+      "sha256": "24a6beb15b8e00e5f23afe32971469194dee1ab5bb238e5392f364d6b0e705a8"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ProtectedLocalSecurityCodec.kt",
+      "sha256": "8ce4175eb169bdefbdd178cefc2a1c7adf0a20759a316280e69e4cc6b91d9420"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalEmployeeCreationReview.kt",
+      "sha256": "fa6bd07b56f449c4635e4a0cb465ebdbeea58f151bf79b7b9f96cf2182deb871"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalBranchInstallationV2.kt",
+      "sha256": "80d30f5f439cee0f72679d6578e76ab5e7d90aba8637a8de3a22b6a51bbb32ee"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalDelegatedEmployeeCreationV1.kt",
+      "sha256": "0cc65d3e841a4dd5c2e6dc92410e6da3067225dd81275e248dff8f215e7cb66b"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalEmployeeCreationConfigurationV1.kt",
+      "sha256": "1b411948db0ce907b132b41d6a774f33e912c8469f3c758bb6ce51bea11004cc"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalEmployeeEnrollmentDefinition.kt",
+      "sha256": "ede40b0a88e782acea04a3127e00509446fa3d11d29f7e465a6a42d2e9eb1583"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalEmployeePolicyActivationDefinition.kt",
+      "sha256": "bb0821c3a03d2f46b2e478bc01a3b555e0d7c4f9ec9e1327bc8c1a7fab1106be"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/ProtectedLocalStorage.kt",
+      "sha256": "198cb1884d87cc69aa1b26149daa22089b09180477c573615db799b975aa650c"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/setup/LocalSetupEmployeeCreationConfigurationInputs.kt",
+      "sha256": "c6d0b6f958d091c95718d6500d3ff16252e8a0c6c7aa0f735dd1551d93c5cccd"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/setup/LocalSetupEmployeePolicyInputs.kt",
+      "sha256": "33689bcea33be50e369731513c79239367ae748d09034ea113791905ed80fde5"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalPolicyConfigurationDetails.kt",
+      "sha256": "056b81c608126c387ff0e5afe21b8f17c743d72342f183b8a266b68abd859d64"
+    },
+    {
+      "path": "qa/pos/contracts/local-delegated-employee-creation-configuration-v1.md",
+      "sha256": "a3874e2dbbf9a5712ff09510651f035564e79f46d1e45fdf73db472d094e2b96"
+    }
+  ]
+}

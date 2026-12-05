@@ -1,0 +1,225 @@
+{
+  "schema": "independent-designer-read-manifest/v1",
+  "design_id": "auth-v1",
+  "designer": "/root/qa_auth",
+  "created_utc": "2026-10-24T10:39:28.166013+00:00",
+  "isolation": "Instruction-enforced shared-filesystem boundary, not OS sandbox",
+  "input_reads": [
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/AGENTS.md",
+      "relative_path": "AGENTS.md",
+      "sha256": "ed29f85aa0a14b887d5af4e7f2022340a4ec2691f31ecb524e4cadbee6bc94a6",
+      "bytes": 1739,
+      "content_read_scope": "full",
+      "purpose": "Read first; instructions/access boundaries.",
+      "permission": "workspace allowlist or expressly lead-assigned behavior contract"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/OWNER-DIRECTIVE.md",
+      "relative_path": "requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "bytes": 3210,
+      "content_read_scope": "full",
+      "purpose": "Read first with AGENTS; local scope/independent design/central hold authority.",
+      "permission": "workspace allowlist or expressly lead-assigned behavior contract"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original-manifest.json",
+      "relative_path": "requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "bytes": 3368,
+      "content_read_scope": "full",
+      "purpose": "Original archive metadata only; excluded filenames/hashes seen but contents never opened.",
+      "permission": "workspace allowlist or expressly lead-assigned behavior contract"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "relative_path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "bytes": 28478,
+      "content_read_scope": "full file read; initial combined output partially truncated, lines135-219 reread; full file read for ID-only structural validation",
+      "purpose": "All141 original scenario identities; authored scope focuses OWN/CFG/UX/REL plus explicit cross-feature references.",
+      "permission": "workspace allowlist or expressly lead-assigned behavior contract"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "relative_path": "requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "bytes": 27227,
+      "content_read_scope": "full file read in combined output, lines1-82 explicitly reread",
+      "purpose": "Sections1-2 grants/reports;7 setup;8 UI plus original company/catalog context.",
+      "permission": "workspace allowlist or expressly lead-assigned behavior contract"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "relative_path": "requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "bytes": 47570,
+      "content_read_scope": "heading inventory; lines1-69 and260-295",
+      "purpose": "Account/ownership/cash and feature baseline; no implementation.",
+      "permission": "workspace allowlist or expressly lead-assigned behavior contract"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "relative_path": "requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "bytes": 74709,
+      "content_read_scope": "heading inventory; lines1-135 and248-332",
+      "purpose": "Original identities/persistence/security, command/result/typed read behavior.",
+      "permission": "workspace allowlist or expressly lead-assigned behavior contract"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "relative_path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "bytes": 52836,
+      "content_read_scope": "heading/gate inventory; lines1-128,147-162,181-218,223-266,295-316,333-353; full file read for gate-ID-only structural validation",
+      "purpose": "Original fixtures/layers/faults/security/recovery/read/navigation/platform/evidence gates.",
+      "permission": "workspace allowlist or expressly lead-assigned behavior contract"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "relative_path": "requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "bytes": 87355,
+      "content_read_scope": "heading inventory; lines1-110,140-429,457-592,705-731",
+      "purpose": "Original authority/accounts/device/token/current permissions/activation/lifecycle/recovery behavior.",
+      "permission": "workspace allowlist or expressly lead-assigned behavior contract"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_IMPLEMENTATION_PLAN.md",
+      "relative_path": "requirements/original/POS_IMPLEMENTATION_PLAN.md",
+      "sha256": "d7dbebeb496e9489927d360ab483e8a684e5e325a3bf76fc20b4dcb59ab7fcfb",
+      "bytes": 26965,
+      "content_read_scope": "heading inventory; lines1-68",
+      "purpose": "Original scope, invariants and separate native administration authority paths; not later plan-review.",
+      "permission": "workspace allowlist or expressly lead-assigned behavior contract"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_AGENT_TASKS.md",
+      "relative_path": "requirements/original/POS_AGENT_TASKS.md",
+      "sha256": "3d8455880262eb0653e87c5e46872336f9ac637b52691c52868e0d30ab9cc57c",
+      "bytes": 37013,
+      "content_read_scope": "heading inventory; lines94-116 and174-218",
+      "purpose": "Original intended T07-T11 and T23-T29 acceptance boundaries only.",
+      "permission": "workspace allowlist or expressly lead-assigned behavior contract"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPEN_DECISIONS_REVIEW.md",
+      "relative_path": "requirements/original/POS_OPEN_DECISIONS_REVIEW.md",
+      "sha256": "504b450c9c4f24fe3fba1fee0441b69a734a915d95a1ea29aab2de21bafce0a4",
+      "bytes": 14941,
+      "content_read_scope": "heading inventory; lines1-107",
+      "purpose": "Original resolved choices/defaults/external facts; not implementation review. No backend review opened.",
+      "permission": "workspace allowlist or expressly lead-assigned behavior contract"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "relative_path": "requirements/original/POS_TEST_TRACEABILITY.csv",
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "bytes": 88119,
+      "content_read_scope": "CSV parser read all original rows; model output limited to OWN/CFG/UX/REL then required layer/platform/network fields",
+      "purpose": "Original all-NOT-RUN coverage plan, not implementation-derived tests or evidence.",
+      "permission": "workspace allowlist or expressly lead-assigned behavior contract"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-READ-PUBLIC-BEHAVIOR-v1.md",
+      "relative_path": "contracts/LOCAL-READ-PUBLIC-BEHAVIOR-v1.md",
+      "sha256": "8c77fdfb12db646c03a3d45d36b975650034e17be9044766f606626ead3556a7",
+      "bytes": 2480,
+      "content_read_scope": "full",
+      "purpose": "Explicitly assigned by lead. Original human-only phrase later corrected; preserved original hash.",
+      "permission": "workspace allowlist or expressly lead-assigned behavior contract"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-READ-PUBLIC-BEHAVIOR-v1.1.md",
+      "relative_path": "contracts/LOCAL-READ-PUBLIC-BEHAVIOR-v1.1.md",
+      "sha256": "1f049864ff8e5e32530288f51a67f812b5944d511af72a944b4924ca04e088ae",
+      "bytes": 2758,
+      "content_read_scope": "full",
+      "purpose": "Explicitly assigned corrected public behavior contract; authoritative for cases.",
+      "permission": "workspace allowlist or expressly lead-assigned behavior contract"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-READ-PUBLIC-BEHAVIOR-v1.1.change.json",
+      "relative_path": "contracts/LOCAL-READ-PUBLIC-BEHAVIOR-v1.1.change.json",
+      "sha256": "396274e2076b50e881cf7502bbe95ddd71d419f221027c75e2ed3201a6a65efa",
+      "bytes": 508,
+      "content_read_scope": "full",
+      "purpose": "Explicitly assigned provenance for requirement-only service-session correction.",
+      "permission": "workspace allowlist or expressly lead-assigned behavior contract"
+    }
+  ],
+  "own_output_reads": [
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/auth-v1/cases.json",
+      "sha256": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+      "bytes": 357737,
+      "purpose": "Own authored output; structural/dependency checks and final digest, not application execution."
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/auth-v1/MANUAL-CHECKLIST.md",
+      "sha256": "4939f97b68bf5d70c0908912d2e23d3a847d4343f4cb4d3b015592a15ca80d9d",
+      "bytes": 12664,
+      "purpose": "Own authored output; structural/dependency checks and final digest, not application execution."
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/auth-v1/OPEN-QUESTIONS.md",
+      "sha256": "11466447245af39d599dc13622bb31a18ab5cd1d4bebac26992761df356281b8",
+      "bytes": 9615,
+      "purpose": "Own authored output; structural/dependency checks and final digest, not application execution."
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/auth-v1/ISOLATION.md",
+      "sha256": "1c3db4bd9ae0ccccd32cd0b8769dc1622ad74e5dce70e03f9e1d35d241eeda23",
+      "bytes": 3364,
+      "purpose": "Own authored output; structural/dependency checks and final digest, not application execution."
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/auth-v1/read-manifest.json",
+      "sha256": null,
+      "purpose": "Own manifest read during final document-hash/status validation; self hash intentionally omitted and recorded by lead freeze."
+    }
+  ],
+  "message_inputs": [
+    {
+      "from": "lead /root",
+      "kind": "task/allowlist instructions; local-only, no implementation inspection",
+      "implementation_information_received": false
+    },
+    {
+      "from": "lead /root",
+      "kind": "Requirement-only confirmation: optional offline first install, synthetic fixture vs real registration, signed local test artifacts vs fake central",
+      "implementation_information_received": false
+    },
+    {
+      "from": "lead /root",
+      "kind": "Express assignment of public read v1 and later v1.1/provenance to correct unattended service-session wording",
+      "implementation_information_received": false
+    }
+  ],
+  "excluded_content_not_read": [
+    "application checkout/source/diffs/tests/logs",
+    "later plan-review workspace",
+    "implementation mirrors/evidence/reasoning",
+    "requirements/original/BACKEND_ARCHITECTURE_REVIEW.md",
+    "requirements/original/backend-review/generator-verification.json"
+  ],
+  "actions_not_performed": [
+    "application execution",
+    "tests/builds/dependency installation",
+    "Git",
+    "network/central/backend work",
+    "subdelegation"
+  ],
+  "write_boundary": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/auth-v1",
+  "written_files": [
+    "cases.json",
+    "MANUAL-CHECKLIST.md",
+    "OPEN-QUESTIONS.md",
+    "read-manifest.json",
+    "ISOLATION.md"
+  ],
+  "original_input_hashes_match_original_manifest": true,
+  "self_hash_note": "read-manifest.json cannot contain its own final hash; lead freeze records it externally. Own-output hashes above are this pre-freeze draft, not application evidence."
+}

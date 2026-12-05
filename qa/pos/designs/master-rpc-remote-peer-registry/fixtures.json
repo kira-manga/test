@@ -1,0 +1,156 @@
+{
+  "design_id": "master-rpc-remote-peer-registry",
+  "frozen_version": 2,
+  "frozen_date_utc": "2026-11-03",
+  "frozen": true,
+  "execution_status": "NOT RUN",
+  "tested_revision": null,
+  "revision_rationale": "Add subsequently assigned current-employee self-session contract; retain prior v1 unchanged separately; keep SDK generation symbolic and capacity explicitly conditional; no executed outcomes exist",
+  "fixture_kind": "synthetic requirements-only symbolic references; not authority-bearing serialized objects",
+  "genuine_layer_prerequisites": {
+    "N": "actual current original protected owner, native target-key possession and named-head V2 consent, consumed original, current-schema persistence, confirmed native/driver settlement and complete original history",
+    "H": "matching suitable official SDK artifacts, actual original Host callback, authenticated SDK tuple, SDK-owned scoped physical lifetime and trusted exact POS connection",
+    "I": "same original N and H qualification, actual original employee/session checks, current Master policy and genuine protected RPC/persistence",
+    "no_substitutes": ["approval DATA", "supplied admissions", "parsed SDK descriptors", "callback stand-ins", "caller-provided currentness", "mocked gateway", "in-memory persistence substituted for the qualified boundary"]
+  },
+  "identity_symbols": {
+    "organization": "O0",
+    "company": "CO0",
+    "branch": "B0",
+    "root": "R0",
+    "installation": "I0",
+    "environment": "SYNTHETIC-LOCAL-QUALIFICATION",
+    "original_master": "M0",
+    "protected_original_owner": "OWNER0",
+    "canonical_app_id": "APP0 (the actual canonical AppId for B0; this label is not a valid serialized AppId)",
+    "retained_host": "H0",
+    "peers": {
+      "A": {
+        "native_device": "DA",
+        "native_key": "NKA (unchanged original P-256 descriptor)",
+        "sdk_peer_id": "PA",
+        "sdk_fingerprint": "FPA (original X25519 transport fingerprint)",
+        "native_original_request": "ADMIT-A-ORIGINAL",
+        "native_initial_revision": 0,
+        "admission_definition": "complete SDK-bound V2 original definition",
+        "employee": "UA",
+        "session": "SA0",
+        "credential_reference": "original protected retained credential reference; no credential bytes in this file",
+        "original_physical": {"host": "H0", "sdk_lifetime": "LA0", "pos_connection": "CA0", "generation": "G-REPEATED", "sdk_application_session": "AS_A0"},
+        "same_key_successor": {"host": "H0", "sdk_lifetime": "LA1", "pos_connection": "CA1", "generation": "G-REPEATED", "sdk_application_session": "AS_A1"}
+      },
+      "C": {
+        "native_device": "DC",
+        "native_key": "NKC (unchanged original P-256 descriptor)",
+        "sdk_peer_id": "PC",
+        "sdk_fingerprint": "FPC (original X25519 transport fingerprint)",
+        "native_original_request": "ADMIT-C-ORIGINAL",
+        "employee": "UC",
+        "session": "SC0",
+        "original_physical": {"host": "H0", "sdk_lifetime": "LC0", "pos_connection": "CC0", "sdk_application_session": "AS_C0"}
+      },
+      "D": {
+        "native_device": "DD",
+        "native_key": "NKD (unchanged original P-256 descriptor)",
+        "sdk_peer_id": "PD",
+        "sdk_fingerprint": "FPD (original X25519 transport fingerprint)",
+        "native_original_request": "ADMIT-D-ORIGINAL",
+        "employee": "UD",
+        "session": "SD0",
+        "first_physical": "LD0/CD0",
+        "fresh_independently_authorized_physical": "LD1/CD1"
+      }
+    }
+  },
+  "independent_count_oracles": {
+    "F-BASE": {
+      "qualification": "actual synthetic original Master device and C admissions are current and fully settled before A admission; exact protected census/history must be independently qualified",
+      "existing_accounts": ["UA", "UC"],
+      "before_A_admission": {"device_admissions": 2, "account_device_throttles": 4, "ADMIT_A_ORIGINAL_DEVICE_ADMITTED_events": 0},
+      "after_A_native_settlement": {"device_admissions": 3, "account_device_throttles": 6, "ADMIT_A_ORIGINAL_DEVICE_ADMITTED_events": 1},
+      "calculation": ["2 + 1 = 3 admissions", "4 + 2 existing accounts = 6 throttle rows", "0 + 1 = 1 admission event for the unchanged original A request"],
+      "preserve": ["existing account identities", "credential verifiers", "active policy", "existing throttle penalties", "native P-256 descriptors", "SDK X25519 descriptors", "original request and expiry", "complete admission/event history"],
+      "post_settlement_attachment_lookup_delta": {"device_admissions": 0, "account_device_throttles": 0, "DEVICE_ADMITTED_events": 0, "employee_sessions": 0, "stock_quantity": 0, "money_minor": 0}
+    },
+    "Z": {"device_admissions": 0, "account_device_throttles": 0, "DEVICE_ADMITTED_events": 0, "employee_sessions": 0, "stock_quantity": 0, "money_minor": 0},
+    "rejected_attempt": {"new_qualified_physical_bindings": 0, "accepting_associations_for_invalid_input": 0, "unauthorized_private_records": 0, "unauthorized_private_bytes": 0},
+    "F-CAPACITY": {
+      "conditional_on": "U1 separately specified public capacity behavior",
+      "fixture_capacity_C": 2,
+      "qualified_candidate_peers": ["A", "C", "D"],
+      "branch_accounts": ["UA", "UC", "UD"],
+      "device_admissions": 4,
+      "account_device_throttles": 12,
+      "setup_calculation": "4 settled device admissions times 3 existing branch accounts = 12 already qualified throttle rows",
+      "qualified_routes_before": 0,
+      "after_A": 1,
+      "after_C": 2,
+      "after_rejected_C_plus_1_D": 2,
+      "after_exact_A_retirement": 1,
+      "after_fresh_authorized_D": 2,
+      "not_a_product_supported_capacity_claim": true
+    },
+    "F-POLLUTION": {
+      "qualified_routes_initial": 0,
+      "invalid_kinds": ["absent native admission", "forged callback DATA", "missing fingerprint", "wrong AppId"],
+      "attempts_each": 2,
+      "invalid_attempts_total": 8,
+      "calculation": "4 invalid kinds times 2 attempts = 8 refusals",
+      "qualified_routes_after_burst": 0,
+      "after_genuine_A": 1,
+      "after_exact_A_retirement": 0,
+      "after_second_burst": 0,
+      "resource_budget_numeric": null
+    },
+    "F-EVIDENCE": {"committed_original_records_before": 1, "committed_original_records_after": 1, "unresolved_original_records_before": 1, "unresolved_original_records_after": 1, "original_actor": "UA", "committed_operation_id": "OP-COMMITTED-ORIGINAL", "unresolved_operation_id": "OP-UNRESOLVED-ORIGINAL", "operation_payload_change": 0, "refusal_retirement_stock_money_delta": 0},
+    "F-RETIREMENT": {"retained_credential_ownership_before": 1, "retained_credential_ownership_after": 0, "target_sdk_lifetime": "LA0", "target_sdk_application_session": "AS_A0", "successor_close_or_revoke_actions": 0, "later_original_identity_publications": 0, "caller_retirement_invocations": 3, "confirmed_close_requires_actual_sdk_confirmation": true, "teardown_deadline_requirement": null}
+  },
+  "variant_fixtures": {
+    "F-DATA": ["approval only", "supplied admitted row", "parsed SDK descriptor only", "copied certificate/history without original producer", "legacy absent-association V1", "caller current=true"],
+    "F-HISTORY": ["absent admission", "withdrawn device", "duplicate association history", "incomplete protected census", "conflicting original admission event", "unsupported history/schema", "uncertain protected/native read"],
+    "F-SETTLEMENT": ["row visible while native/driver settlement unresolved", "commit not confirmed", "original witness/history reconciliation unresolved"],
+    "F-ORIGINS": {"eligible": "genuine retained current H0 callback for LA0", "refused": ["matching callback stand-in", "actual H1 callback with copied public labels", "H0 asserted by discovery or request body"]},
+    "F-CROSS": ["another original protected owner", "another original root", "another original installation", "another branch/company/organization", "training versus qualification environment"],
+    "F-SESSION-CURRENTNESS": {"invalid_variants": ["UA disabled", "SA0 revoked", "SA0 expired", "DA withdrawn", "requested branch mismatch", "DA protected evidence absent"], "expiry_probes": ["t == expiry", "t > expiry"], "synthetic_numeric_deadline": "retain the actual original expiry; no renewal or guessed product timeout"},
+    "F-PERMISSION": {"sku": "Q", "sellable_quantity": 12, "cached_client_policy": "P10", "current_atomic_master_policy": "P11", "quantity_read_allowed": true, "cost_margin_export_allowed": false, "hidden_cost_minor_reference": "synthetic protected value; not serialized into unauthorized projection", "quantity_projection_cost_margin_credential_fields": 0, "pending_unactivated_central_intent_is_not_local_activation": true},
+    "F-SELF": {
+      "request": "actual original access credential only; fixture contains no usable credential value",
+      "retained_original": "H0/LA0/CA0/UA/SA0/AS_A0",
+      "invalid_credential_variants": ["missing", "malformed/invalid", "expired", "revoked", "different UC/SC0/DC/LC0 original", "replaced by caller actor/device/branch/connection assertions"],
+      "invalid_variants_count": 6,
+      "accepted_identity_results_for_invalid_variants": 0,
+      "valid_same_original_requests": 2,
+      "reuse_exact_sdk_application_session": "AS_A0",
+      "new_sdk_application_sessions": 0,
+      "new_employee_sessions": 0,
+      "allowed_result_identity_groups": {"organization": "O0", "company": "CO0", "branch": "B0", "actor": "UA", "device": "DA", "session": "SA0", "generation": "GEN_A0 (actual original returned generation; not a numeric SDK lifetime assumption)", "admission_revision": 0},
+      "allowed_result_identity_group_count": 8,
+      "secret_or_permission_grant_fields": 0,
+      "verification_owned_credential_copies_at_completion": 0,
+      "revocation_boundaries": ["invocation", "handler", "control", "disclosure"],
+      "original_host_states": ["closing before new publication", "retained failed/incomplete cleanup"],
+      "cached_client_grant_or_notification_ack_is_authority": false,
+      "successor_adoption_acceptances": 0
+    },
+    "F-REDACTION": {
+      "sentinels_are_unusable_labels_not_credentials": true,
+      "synthetic_sensitive_labels": ["SYNTH-REDACT-CREDENTIAL", "SYNTH-REDACT-NATIVE-PRIVATE-KEY", "SYNTH-REDACT-ACCESS-TOKEN", "SYNTH-REDACT-REFRESH-TOKEN", "SYNTH-REDACT-PIN", "SYNTH-REDACT-CUSTOMER", "SYNTH-REDACT-COST", "SYNTH-REDACT-MARGIN"],
+      "surface_groups": ["protocol response/errors", "diagnostic/audit text", "analytics/crash output", "rendered private/cache UI", "app-switcher/screenshot surface", "notification/export surface"],
+      "unauthorized_occurrences_each_observed_surface": 0,
+      "actual_sensitive_bytes_must_not_be_published": true
+    }
+  },
+  "platform_variants": {
+    "non_device": ["isolated supporting runs", "genuine original native/current-schema storage integration", "genuine official SDK Host/scoped physical integration", "genuine combined protected RPC integration"],
+    "installed_roles": ["Windows Desktop Master/client", "macOS Desktop Master/client", "Android API24 Master/client", "Android API31+ Master/client", "iPhone Master/client", "iPad Master/client"],
+    "qualified_minimum_apple_desktop_os_cpu": null,
+    "emulator_simulator_physical_are_separate_results": true,
+    "critical_case_ids": ["RPR-001", "RPR-006", "RPR-008", "RPR-010", "RPR-011", "RPR-017", "RPR-018", "RPR-020", "RPR-024", "RPR-025", "RPR-026", "RPR-027", "RPR-028"],
+    "device_testing_issue": 63,
+    "owner_acceptance_issue": 61
+  },
+  "network_profiles": ["N0 healthy LAN", "N1 WAN/central unavailable", "N2 WAN/central unavailable and no standby", "N3 partition/address change/reconnect", "N4 duplicate/reordered/lost response", "N5 interruption/storage/OS failure", "N6 retirement/recovery", "N7 atomic local permission activation"],
+  "unresolved_requirements": ["U1 public qualified-peer capacity/limit-setting/overflow behavior", "U2 registry-specific safe refusal/unavailable/cancellation code vocabulary", "U3 owned teardown deadline/resource measurement budget", "U4 qualified minimum Apple/Desktop OS/CPU/provider compatibility", "U5 duplicate attachment acknowledgement semantics"],
+  "central_implementation_and_verification": "HELD",
+  "case_ids": ["RPR-001", "RPR-002", "RPR-003", "RPR-004", "RPR-005", "RPR-006", "RPR-007", "RPR-008", "RPR-009", "RPR-010", "RPR-011", "RPR-012", "RPR-013", "RPR-014", "RPR-015", "RPR-016", "RPR-017", "RPR-018", "RPR-019", "RPR-020", "RPR-021", "RPR-022", "RPR-023", "RPR-024", "RPR-025", "RPR-026", "RPR-027", "RPR-028"]
+}

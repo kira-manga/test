@@ -1,0 +1,1958 @@
+{
+  "specification_id": "kitchen-local-display-v1",
+  "version": "1.0.0-candidate",
+  "specification_state": "REVIEW_READY_NOT_FROZEN",
+  "execution_status": "NOT_RUN",
+  "tested_revision": null,
+  "environment": null,
+  "observed_result": null,
+  "execution_evidence": null,
+  "interpretation": [
+    "All values are synthetic. Each case/profile/activity/channel/recipe/failure variant starts from its independently reset complete cut.",
+    "Fixture labels, state observations and source prerequisites are requirements, not native DTOs, schemas, credentials, capability certificates or execution results.",
+    "Authentic applied sources, original lineage, native retained originals and ownership/lifecycle fixtures require genuine production bindings; no fake central service or caller available flag can supply them.",
+    "Retained input revision numbers describe independently constructed cuts. Generated successor revisions are UNBOUND and must equal fresh actual production reads.",
+    "One logical original task per required portion/station is exact. Native issue, capacity and delivery attempt row counts are UNBOUND.",
+    "Stage operation IDs apply only where the existing public native stage owns an operation identity. Unknown stage schemas stay UNBOUND; reads are not assigned business operation IDs here.",
+    "Each retry keeps its originally staged actor/branch/ID/form/canonical payload/digest. Different native stage commands do not share an ID by default.",
+    "Paid finalization may archive locks/attempts. Original identities/custody/evidence and paid-unsent reservations remain required independently of live row representation.",
+    "No physical cash is moved by this specification. Occurred cash facts are explicit synthetic inputs for real production retention/reconciliation paths."
+  ],
+  "scalars": {
+    "currency": "EGP",
+    "minor_per_major": "100",
+    "quantity_scale": 0,
+    "quantity_encoding": "CANONICAL_INTEGER_STRING_WHERE_NATIVE_PROFILE_REQUIRES",
+    "comparison": "EXACT_NO_FLOATING_POINT_TOLERANCE",
+    "no_tax_discount_service_delivery_charge_or_tip": true
+  },
+  "stable_ids": {
+    "organization": "61000000-0000-4000-8000-000000000001",
+    "company": "61000000-0000-4000-8000-000000000010",
+    "branch": "61000000-0000-4000-8000-000000000020",
+    "other_branch": "61000000-0000-4000-8000-000000000021",
+    "owner": "61000000-0000-4000-8000-000000000030",
+    "other_owner": "61000000-0000-4000-8000-000000000031",
+    "master_device": "61000000-0000-4000-8000-000000000040",
+    "client_device": "61000000-0000-4000-8000-000000000041",
+    "employee_session": "61000000-0000-4000-8000-000000000050",
+    "drawer": "61000000-0000-4000-8000-000000000060",
+    "cash_session": "61000000-0000-4000-8000-000000000061",
+    "company_profile": "61000000-0000-4000-8000-000000000070",
+    "applied_publication": "61000000-0000-4000-8000-000000000071",
+    "catalog": "61000000-0000-4000-8000-000000000080",
+    "recipe": "61000000-0000-4000-8000-000000000081",
+    "item": "61000000-0000-4000-8000-000000000082",
+    "portion_unit": "61000000-0000-4000-8000-000000000083",
+    "bread_unit": "61000000-0000-4000-8000-000000000084",
+    "meat_gram_unit": "61000000-0000-4000-8000-000000000085",
+    "choice": "61000000-0000-4000-8000-000000000086",
+    "bread_item": "61000000-0000-4000-8000-000000000087",
+    "meat_item": "61000000-0000-4000-8000-000000000088",
+    "station_1": "61000000-0000-4000-8000-000000000090",
+    "station_route_1": "61000000-0000-4000-8000-000000000091",
+    "table": "61000000-0000-4000-8000-000000000092",
+    "warehouse": "61000000-0000-4000-8000-000000000093",
+    "dine_in_delivery_route": "61000000-0000-4000-8000-000000000094",
+    "takeaway_delivery_route": "61000000-0000-4000-8000-000000000095",
+    "delivery_delivery_route": "61000000-0000-4000-8000-000000000096",
+    "station_2": "61000000-0000-4000-8000-000000000097",
+    "station_route_2": "61000000-0000-4000-8000-000000000098",
+    "order": "61000000-0000-4000-8000-000000000100",
+    "P1": "61000000-0000-4000-8000-000000000110",
+    "P2": "61000000-0000-4000-8000-000000000111",
+    "collection_lock": "61000000-0000-4000-8000-000000000170",
+    "retained_start": "61000000-0000-4000-8000-000000000180",
+    "original_attempt": "61000000-0000-4000-8000-000000000190",
+    "original_cash_fact": "61000000-0000-4000-8000-000000000200",
+    "kitchen_operator_1": "71000000-0000-4000-8000-000000000031",
+    "kitchen_operator_2": "71000000-0000-4000-8000-000000000032",
+    "kitchen_session_1": "71000000-0000-4000-8000-000000000051",
+    "kitchen_session_2": "71000000-0000-4000-8000-000000000052"
+  },
+  "axes": {
+    "activities": [
+      "RESTAURANT",
+      "CAFE"
+    ],
+    "channels": [
+      "DINE_IN",
+      "TAKEAWAY",
+      "DELIVERY"
+    ],
+    "recipes": [
+      "SINGLE_DISPLAY",
+      "TWO_DISPLAY"
+    ],
+    "primary_adapter": "GENUINE_PROTECTED_SAME_DEVICE",
+    "separate_remote_rpc_qualification": "KLD-Q-RPC"
+  },
+  "service_inputs": {
+    "DINE_IN": {
+      "table_id": "61000000-0000-4000-8000-000000000092",
+      "seat_note": "Synthetic seat 1",
+      "required_delivery_route": "61000000-0000-4000-8000-000000000094"
+    },
+    "TAKEAWAY": {
+      "pickup_reference": "SYNTHETIC-PICKUP-1",
+      "required_delivery_route": "61000000-0000-4000-8000-000000000095"
+    },
+    "DELIVERY": {
+      "recipient": "Synthetic recipient 1",
+      "contact": "Synthetic contact 1",
+      "address": "Synthetic address 1",
+      "required_delivery_route": "61000000-0000-4000-8000-000000000096"
+    },
+    "native_mapping": "UNBOUND_EXISTING_VALID_SERVICE_REPRESENTATION; preserve exact stored values"
+  },
+  "recipe_and_price": {
+    "item_id": "61000000-0000-4000-8000-000000000082",
+    "recipe_id": "61000000-0000-4000-8000-000000000081",
+    "recipe_revision": "7",
+    "choice_id": "61000000-0000-4000-8000-000000000086",
+    "portion_count": 2,
+    "quantity_per_portion": {
+      "scaled": "1",
+      "scale": 0,
+      "unit_id": "61000000-0000-4000-8000-000000000083"
+    },
+    "ingredients_per_portion": [
+      {
+        "item_id": "61000000-0000-4000-8000-000000000087",
+        "unit_id": "61000000-0000-4000-8000-000000000084",
+        "scaled": "1",
+        "scale": 0
+      },
+      {
+        "item_id": "61000000-0000-4000-8000-000000000088",
+        "unit_id": "61000000-0000-4000-8000-000000000085",
+        "scaled": "150",
+        "scale": 0
+      }
+    ],
+    "quoted_unit_price_minor": "15000",
+    "two_portion_payable_minor": "30000",
+    "SINGLE_DISPLAY": {
+      "required_station_routes": [
+        {
+          "station": "61000000-0000-4000-8000-000000000090",
+          "route": "61000000-0000-4000-8000-000000000091",
+          "mechanism": "DISPLAY"
+        }
+      ],
+      "logical_task_count": 2
+    },
+    "TWO_DISPLAY": {
+      "required_station_routes": [
+        {
+          "station": "61000000-0000-4000-8000-000000000090",
+          "route": "61000000-0000-4000-8000-000000000091",
+          "mechanism": "DISPLAY"
+        },
+        {
+          "station": "61000000-0000-4000-8000-000000000097",
+          "route": "61000000-0000-4000-8000-000000000098",
+          "mechanism": "DISPLAY"
+        }
+      ],
+      "logical_task_count": 4,
+      "ingredient_quantities_unchanged": true
+    }
+  },
+  "independent_arithmetic": {
+    "bread_required": "2 * 1 = 2",
+    "meat_required_grams": "2 * 150 = 300",
+    "post_send_physical_bread": "10 - 2 = 8",
+    "post_send_physical_meat_grams": "1500 - 300 = 1200",
+    "prepay_available_bread": "10 - reserved 2 = 8",
+    "prepay_available_meat_grams": "1500 - reserved 300 = 1200",
+    "single_station_tasks": "2 portions * 1 required station = 2",
+    "two_station_tasks": "2 portions * 2 required stations = 4",
+    "payable_minor": "2 * 15000 = 30000",
+    "net_cash_minor": "40000 - 10000 = 30000",
+    "final_drawer_minor": "100000 + 30000 = 130000",
+    "mixed_physical_bread": "10 - 1 = 9",
+    "mixed_physical_meat_grams": "1500 - 150 = 1350",
+    "mixed_retained_available_bread": "9 - reserved 1 = 8",
+    "mixed_retained_available_meat_grams": "1350 - reserved 150 = 1200",
+    "short_component_deficit_grams": "300 - 299 = 1"
+  },
+  "native_fixture_prerequisites": {
+    "binding": "UNBOUND_GENUINE_PRODUCTION_SOURCE_AND_LIFETIME",
+    "current_master": "ACTIVE_EXCLUSIVE_NATIVE_MASTER",
+    "current_employee": "ENABLED_BRANCH_LOCAL_OWNER",
+    "current_session": "VALID_CURRENT",
+    "current_device": "ADMITTED_CURRENT",
+    "current_action_permission": "GRANTED_FOR_EXACT_ACTION",
+    "ownership": "CURRENT_OWNER",
+    "required_recovery_and_recording_resources": "ADMISSIBLE",
+    "branch_activity": "AUTHENTIC_BRANCH_APPLIED_EXACT_STORED_ACTIVITY",
+    "applied_activities": [
+      "RESTAURANT",
+      "CAFE"
+    ],
+    "catalog_revision": "9",
+    "recipe_revision": "7",
+    "configured_recipe_station_routes": "VALID_AUTHENTIC_CURRENT",
+    "source_evidence": "CAPTURE_LITERAL_NATIVE_SELECTED_SOURCE_AND_COMPLETE_LINEAGE",
+    "execution_owner_and_lifetime": "CAPTURE_ACTUAL_NATIVE_MASTER_EXECUTOR_OWNER_SOURCE_AND_MATCHING_LIFETIME",
+    "central_reachable": false,
+    "standby_configured_or_reachable": false
+  },
+  "support_variants": [
+    {
+      "id": "MATCHING_DISPLAY",
+      "required": "ACTUAL_CURRENT_MASTER_OWNER_SOURCE_LIFETIME_AND_EXACT_STORED_ACTIVITY_CHANNEL_ALL_REQUIRED_ROUTES",
+      "binding": "UNBOUND"
+    },
+    {
+      "id": "KLD-06.NONE",
+      "required": "GENUINE_INSTALLED_SUPPORT_ABSENT_DESPITE_VALID_CONFIGURATION",
+      "client_supported_flag": true,
+      "binding": "UNBOUND"
+    },
+    {
+      "id": "KLD-06.ACTIVITY",
+      "stored_and_supported_pairs": [
+        [
+          "CAFE",
+          "RESTAURANT"
+        ],
+        [
+          "RESTAURANT",
+          "CAFE"
+        ]
+      ],
+      "binding": "UNBOUND"
+    },
+    {
+      "id": "KLD-06.CHANNEL",
+      "stored_and_supported_pairs": [
+        [
+          "DINE_IN",
+          "TAKEAWAY"
+        ],
+        [
+          "TAKEAWAY",
+          "DELIVERY"
+        ],
+        [
+          "DELIVERY",
+          "DINE_IN"
+        ]
+      ],
+      "binding": "UNBOUND"
+    },
+    {
+      "id": "KLD-06.STATION",
+      "required": "TWO_DISPLAY",
+      "only_covered_station_variants": [
+        "61000000-0000-4000-8000-000000000090",
+        "61000000-0000-4000-8000-000000000097"
+      ],
+      "binding": "UNBOUND"
+    },
+    {
+      "id": "KLD-06.ROUTE",
+      "missing_or_nonmatching": "THE_ACTUAL_REQUIRED_STATION_OR_STORED_SERVICE_DELIVERY_ROUTE",
+      "binding": "UNBOUND"
+    },
+    {
+      "id": "KLD-06.OWNER",
+      "required": "ACTUAL_OTHER_NATIVE_EXECUTION_OWNER_SOURCE_WHILE_TEST_MASTER_ACTIVE",
+      "binding": "UNBOUND"
+    },
+    {
+      "id": "KLD-06.ENDED",
+      "required": "GENUINE_MATCHING_DISPLAY_LIFETIME_ENDED_WHILE_MASTER_OTHERWISE_ACTIVE",
+      "old_client_and_source_retained": true,
+      "binding": "UNBOUND"
+    },
+    {
+      "id": "KLD-06.NONMATCHING",
+      "required": "GENUINE_SOURCE_FOR_DIFFERENT_ACTUAL_NATIVE_EXECUTION_LIFETIME",
+      "binding": "UNBOUND"
+    }
+  ],
+  "unavailable_ingress_matrix": [
+    {
+      "profiles": [
+        "S1",
+        "S2"
+      ],
+      "cut": "UNSENT",
+      "selected": [
+        "P1",
+        "P2"
+      ]
+    },
+    {
+      "profiles": [
+        "R1",
+        "R2"
+      ],
+      "cut": "RESERVED_UNSENT",
+      "selected": [
+        "P1",
+        "P2"
+      ]
+    },
+    {
+      "profiles": [
+        "B1",
+        "B2"
+      ],
+      "cut": "UNSENT",
+      "authoritative_scope": "EVERY_UNSENT_PORTION"
+    },
+    {
+      "profiles": [
+        "B1",
+        "B2"
+      ],
+      "cut": "MIXED_UNRESERVED",
+      "ui_shown_or_selected": [
+        "P1"
+      ],
+      "authoritative_scope": "EVERY_UNSENT_PORTION_INCLUDING_P2",
+      "invented_subset_request": false
+    },
+    {
+      "profiles": [
+        "FOOD_CASH_START"
+      ],
+      "cut": "RESERVED_UNSENT",
+      "before_new_attempt_or_capacity": true
+    },
+    {
+      "profiles": [
+        "RETAINED_START_FIRST_INSTRUCTION"
+      ],
+      "cuts": [
+        "RETAINED_START",
+        "MIXED_RETAINED_START"
+      ],
+      "recover_literal_original_start_first": true
+    }
+  ],
+  "bound_unavailable_assertion": {
+    "new_recorded_original_count": 0,
+    "new_recorded_rejection_count": 0,
+    "fresh_business_operation_identity_count": 0,
+    "new_reservation_quantity": {
+      "bread": "0",
+      "meat_grams": "0"
+    },
+    "new_issue_quantity": {
+      "bread": "0",
+      "meat_grams": "0"
+    },
+    "new_logical_kitchen_tasks": 0,
+    "new_collection_locks": 0,
+    "new_attempts": 0,
+    "new_physical_recording_capacity_claims": 0,
+    "new_initial_physical_instructions": 0,
+    "new_cash_movements": 0,
+    "changed_retained_original_evidence": false,
+    "scope": "EXACT_BOUND_CURRENT_SOURCE_UNAVAILABLE_REFUSAL_ONLY; other failures have UNBOUND native recording disposition"
+  },
+  "cuts": [
+    {
+      "id": "EMPTY",
+      "execution_status": "NOT_RUN",
+      "native_setup_binding": "UNBOUND",
+      "order_id": "61000000-0000-4000-8000-000000000100",
+      "retained_input_order_revision": "12",
+      "generated_successor_revision": "UNBOUND_ACTUAL_RECORDED_REVISION",
+      "portions": [],
+      "inventory": {
+        "bread": {
+          "unit_id": "61000000-0000-4000-8000-000000000084",
+          "on_hand": "10",
+          "reserved": "0",
+          "available": "10",
+          "original_issued_quantity": "0"
+        },
+        "meat_grams": {
+          "unit_id": "61000000-0000-4000-8000-000000000085",
+          "on_hand": "1500",
+          "reserved": "0",
+          "available": "1500",
+          "original_issued_quantity": "0"
+        }
+      },
+      "money": {
+        "currency": "EGP",
+        "payable_minor": "0",
+        "collected_minor": "0",
+        "outstanding_minor": "0",
+        "opening_drawer_minor": "100000",
+        "recorded_drawer_minor": "100000",
+        "physical_drawer_minor": "100000",
+        "received_minor": "0",
+        "change_minor": "0",
+        "net_occurred_cash_minor": "0",
+        "applied_net_cash_movement_count": 0,
+        "applied_net_cash_minor": "0",
+        "paid_finalization_count": 0,
+        "refund_due_minor": "0"
+      },
+      "logical_task_count_for_order": {
+        "SINGLE_DISPLAY": 0,
+        "TWO_DISPLAY": 0
+      },
+      "collection_lock_count": 0,
+      "original_collection_lock_id": null,
+      "existing_start_original_count": 0,
+      "original_start_id": null,
+      "existing_attempt_count": 0,
+      "original_attempt_id": null,
+      "authorized_initial_instruction_count": 0,
+      "original_cash_fact_id": null,
+      "original_cash_actor": null,
+      "original_cash_session": null,
+      "native_issue_row_count": "UNBOUND",
+      "original_issue_and_task_identities": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_IDENTITIES",
+      "original_reservation_identities": [],
+      "retained_recording_capacity_evidence": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_SNAPSHOT",
+      "unresolved_money_evidence": null
+    },
+    {
+      "id": "UNSENT",
+      "execution_status": "NOT_RUN",
+      "native_setup_binding": "UNBOUND",
+      "order_id": "61000000-0000-4000-8000-000000000100",
+      "retained_input_order_revision": "12",
+      "generated_successor_revision": "UNBOUND_ACTUAL_RECORDED_REVISION",
+      "portions": [
+        {
+          "label": "P1",
+          "id": "61000000-0000-4000-8000-000000000110",
+          "quantity_scaled": "1",
+          "quantity_scale": 0,
+          "quoted_unit_price_minor": "15000",
+          "preparation": "NOT_SENT",
+          "issue_identity": null,
+          "preparation_note": "Synthetic preparation note 1"
+        },
+        {
+          "label": "P2",
+          "id": "61000000-0000-4000-8000-000000000111",
+          "quantity_scaled": "1",
+          "quantity_scale": 0,
+          "quoted_unit_price_minor": "15000",
+          "preparation": "NOT_SENT",
+          "issue_identity": null,
+          "preparation_note": "Synthetic preparation note 2"
+        }
+      ],
+      "inventory": {
+        "bread": {
+          "unit_id": "61000000-0000-4000-8000-000000000084",
+          "on_hand": "10",
+          "reserved": "0",
+          "available": "10",
+          "original_issued_quantity": "0"
+        },
+        "meat_grams": {
+          "unit_id": "61000000-0000-4000-8000-000000000085",
+          "on_hand": "1500",
+          "reserved": "0",
+          "available": "1500",
+          "original_issued_quantity": "0"
+        }
+      },
+      "money": {
+        "currency": "EGP",
+        "payable_minor": "30000",
+        "collected_minor": "0",
+        "outstanding_minor": "30000",
+        "opening_drawer_minor": "100000",
+        "recorded_drawer_minor": "100000",
+        "physical_drawer_minor": "100000",
+        "received_minor": "0",
+        "change_minor": "0",
+        "net_occurred_cash_minor": "0",
+        "applied_net_cash_movement_count": 0,
+        "applied_net_cash_minor": "0",
+        "paid_finalization_count": 0,
+        "refund_due_minor": "0"
+      },
+      "logical_task_count_for_order": {
+        "SINGLE_DISPLAY": 0,
+        "TWO_DISPLAY": 0
+      },
+      "collection_lock_count": 0,
+      "original_collection_lock_id": null,
+      "existing_start_original_count": 0,
+      "original_start_id": null,
+      "existing_attempt_count": 0,
+      "original_attempt_id": null,
+      "authorized_initial_instruction_count": 0,
+      "original_cash_fact_id": null,
+      "original_cash_actor": null,
+      "original_cash_session": null,
+      "native_issue_row_count": "UNBOUND",
+      "original_issue_and_task_identities": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_IDENTITIES",
+      "original_reservation_identities": [],
+      "retained_recording_capacity_evidence": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_SNAPSHOT",
+      "unresolved_money_evidence": null
+    },
+    {
+      "id": "RESERVED_UNSENT",
+      "execution_status": "NOT_RUN",
+      "native_setup_binding": "UNBOUND",
+      "order_id": "61000000-0000-4000-8000-000000000100",
+      "retained_input_order_revision": "16",
+      "generated_successor_revision": "UNBOUND_ACTUAL_RECORDED_REVISION",
+      "portions": [
+        {
+          "label": "P1",
+          "id": "61000000-0000-4000-8000-000000000110",
+          "quantity_scaled": "1",
+          "quantity_scale": 0,
+          "quoted_unit_price_minor": "15000",
+          "preparation": "NOT_SENT",
+          "issue_identity": null,
+          "preparation_note": "Synthetic preparation note 1"
+        },
+        {
+          "label": "P2",
+          "id": "61000000-0000-4000-8000-000000000111",
+          "quantity_scaled": "1",
+          "quantity_scale": 0,
+          "quoted_unit_price_minor": "15000",
+          "preparation": "NOT_SENT",
+          "issue_identity": null,
+          "preparation_note": "Synthetic preparation note 2"
+        }
+      ],
+      "inventory": {
+        "bread": {
+          "unit_id": "61000000-0000-4000-8000-000000000084",
+          "on_hand": "10",
+          "reserved": "2",
+          "available": "8",
+          "original_issued_quantity": "0"
+        },
+        "meat_grams": {
+          "unit_id": "61000000-0000-4000-8000-000000000085",
+          "on_hand": "1500",
+          "reserved": "300",
+          "available": "1200",
+          "original_issued_quantity": "0"
+        }
+      },
+      "money": {
+        "currency": "EGP",
+        "payable_minor": "30000",
+        "collected_minor": "0",
+        "outstanding_minor": "30000",
+        "opening_drawer_minor": "100000",
+        "recorded_drawer_minor": "100000",
+        "physical_drawer_minor": "100000",
+        "received_minor": "0",
+        "change_minor": "0",
+        "net_occurred_cash_minor": "0",
+        "applied_net_cash_movement_count": 0,
+        "applied_net_cash_minor": "0",
+        "paid_finalization_count": 0,
+        "refund_due_minor": "0"
+      },
+      "logical_task_count_for_order": {
+        "SINGLE_DISPLAY": 0,
+        "TWO_DISPLAY": 0
+      },
+      "collection_lock_count": 1,
+      "original_collection_lock_id": "61000000-0000-4000-8000-000000000170",
+      "existing_start_original_count": 0,
+      "original_start_id": null,
+      "existing_attempt_count": 0,
+      "original_attempt_id": null,
+      "authorized_initial_instruction_count": 0,
+      "original_cash_fact_id": null,
+      "original_cash_actor": null,
+      "original_cash_session": null,
+      "native_issue_row_count": "UNBOUND",
+      "original_issue_and_task_identities": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_IDENTITIES",
+      "original_reservation_identities": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_ALLOCATION_IDS",
+      "retained_recording_capacity_evidence": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_SNAPSHOT",
+      "unresolved_money_evidence": null
+    },
+    {
+      "id": "MIXED_UNRESERVED",
+      "execution_status": "NOT_RUN",
+      "native_setup_binding": "UNBOUND",
+      "order_id": "61000000-0000-4000-8000-000000000100",
+      "retained_input_order_revision": "15",
+      "generated_successor_revision": "UNBOUND_ACTUAL_RECORDED_REVISION",
+      "portions": [
+        {
+          "label": "P1",
+          "id": "61000000-0000-4000-8000-000000000110",
+          "quantity_scaled": "1",
+          "quantity_scale": 0,
+          "quoted_unit_price_minor": "15000",
+          "preparation": "ISSUED",
+          "issue_identity": "PRESERVE_LITERAL_NATIVE_ORIGINAL_ISSUE_ID",
+          "preparation_note": "Synthetic preparation note 1"
+        },
+        {
+          "label": "P2",
+          "id": "61000000-0000-4000-8000-000000000111",
+          "quantity_scaled": "1",
+          "quantity_scale": 0,
+          "quoted_unit_price_minor": "15000",
+          "preparation": "NOT_SENT",
+          "issue_identity": null,
+          "preparation_note": "Synthetic preparation note 2"
+        }
+      ],
+      "inventory": {
+        "bread": {
+          "unit_id": "61000000-0000-4000-8000-000000000084",
+          "on_hand": "9",
+          "reserved": "0",
+          "available": "9",
+          "original_issued_quantity": "1"
+        },
+        "meat_grams": {
+          "unit_id": "61000000-0000-4000-8000-000000000085",
+          "on_hand": "1350",
+          "reserved": "0",
+          "available": "1350",
+          "original_issued_quantity": "150"
+        }
+      },
+      "money": {
+        "currency": "EGP",
+        "payable_minor": "30000",
+        "collected_minor": "0",
+        "outstanding_minor": "30000",
+        "opening_drawer_minor": "100000",
+        "recorded_drawer_minor": "100000",
+        "physical_drawer_minor": "100000",
+        "received_minor": "0",
+        "change_minor": "0",
+        "net_occurred_cash_minor": "0",
+        "applied_net_cash_movement_count": 0,
+        "applied_net_cash_minor": "0",
+        "paid_finalization_count": 0,
+        "refund_due_minor": "0"
+      },
+      "logical_task_count_for_order": {
+        "SINGLE_DISPLAY": 1,
+        "TWO_DISPLAY": 2
+      },
+      "collection_lock_count": 0,
+      "original_collection_lock_id": null,
+      "existing_start_original_count": 0,
+      "original_start_id": null,
+      "existing_attempt_count": 0,
+      "original_attempt_id": null,
+      "authorized_initial_instruction_count": 0,
+      "original_cash_fact_id": null,
+      "original_cash_actor": null,
+      "original_cash_session": null,
+      "native_issue_row_count": "UNBOUND",
+      "original_issue_and_task_identities": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_IDENTITIES",
+      "original_reservation_identities": [],
+      "retained_recording_capacity_evidence": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_SNAPSHOT",
+      "unresolved_money_evidence": null
+    },
+    {
+      "id": "RETAINED_START",
+      "execution_status": "NOT_RUN",
+      "native_setup_binding": "UNBOUND",
+      "order_id": "61000000-0000-4000-8000-000000000100",
+      "retained_input_order_revision": "21",
+      "generated_successor_revision": "UNBOUND_ACTUAL_RECORDED_REVISION",
+      "portions": [
+        {
+          "label": "P1",
+          "id": "61000000-0000-4000-8000-000000000110",
+          "quantity_scaled": "1",
+          "quantity_scale": 0,
+          "quoted_unit_price_minor": "15000",
+          "preparation": "NOT_SENT",
+          "issue_identity": null,
+          "preparation_note": "Synthetic preparation note 1"
+        },
+        {
+          "label": "P2",
+          "id": "61000000-0000-4000-8000-000000000111",
+          "quantity_scaled": "1",
+          "quantity_scale": 0,
+          "quoted_unit_price_minor": "15000",
+          "preparation": "NOT_SENT",
+          "issue_identity": null,
+          "preparation_note": "Synthetic preparation note 2"
+        }
+      ],
+      "inventory": {
+        "bread": {
+          "unit_id": "61000000-0000-4000-8000-000000000084",
+          "on_hand": "10",
+          "reserved": "2",
+          "available": "8",
+          "original_issued_quantity": "0"
+        },
+        "meat_grams": {
+          "unit_id": "61000000-0000-4000-8000-000000000085",
+          "on_hand": "1500",
+          "reserved": "300",
+          "available": "1200",
+          "original_issued_quantity": "0"
+        }
+      },
+      "money": {
+        "currency": "EGP",
+        "payable_minor": "30000",
+        "collected_minor": "0",
+        "outstanding_minor": "30000",
+        "opening_drawer_minor": "100000",
+        "recorded_drawer_minor": "100000",
+        "physical_drawer_minor": "100000",
+        "received_minor": "0",
+        "change_minor": "0",
+        "net_occurred_cash_minor": "0",
+        "applied_net_cash_movement_count": 0,
+        "applied_net_cash_minor": "0",
+        "paid_finalization_count": 0,
+        "refund_due_minor": "0"
+      },
+      "logical_task_count_for_order": {
+        "SINGLE_DISPLAY": 0,
+        "TWO_DISPLAY": 0
+      },
+      "collection_lock_count": 1,
+      "original_collection_lock_id": "61000000-0000-4000-8000-000000000170",
+      "existing_start_original_count": 1,
+      "original_start_id": "61000000-0000-4000-8000-000000000180",
+      "existing_attempt_count": 1,
+      "original_attempt_id": "61000000-0000-4000-8000-000000000190",
+      "authorized_initial_instruction_count": 0,
+      "original_cash_fact_id": null,
+      "original_cash_actor": "61000000-0000-4000-8000-000000000030",
+      "original_cash_session": "61000000-0000-4000-8000-000000000061",
+      "native_issue_row_count": "UNBOUND",
+      "original_issue_and_task_identities": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_IDENTITIES",
+      "original_reservation_identities": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_ALLOCATION_IDS",
+      "retained_recording_capacity_evidence": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_SNAPSHOT",
+      "unresolved_money_evidence": null
+    },
+    {
+      "id": "MIXED_RETAINED_START",
+      "execution_status": "NOT_RUN",
+      "native_setup_binding": "UNBOUND",
+      "order_id": "61000000-0000-4000-8000-000000000100",
+      "retained_input_order_revision": "21",
+      "generated_successor_revision": "UNBOUND_ACTUAL_RECORDED_REVISION",
+      "portions": [
+        {
+          "label": "P1",
+          "id": "61000000-0000-4000-8000-000000000110",
+          "quantity_scaled": "1",
+          "quantity_scale": 0,
+          "quoted_unit_price_minor": "15000",
+          "preparation": "ISSUED",
+          "issue_identity": "PRESERVE_LITERAL_NATIVE_ORIGINAL_ISSUE_ID",
+          "preparation_note": "Synthetic preparation note 1"
+        },
+        {
+          "label": "P2",
+          "id": "61000000-0000-4000-8000-000000000111",
+          "quantity_scaled": "1",
+          "quantity_scale": 0,
+          "quoted_unit_price_minor": "15000",
+          "preparation": "NOT_SENT",
+          "issue_identity": null,
+          "preparation_note": "Synthetic preparation note 2"
+        }
+      ],
+      "inventory": {
+        "bread": {
+          "unit_id": "61000000-0000-4000-8000-000000000084",
+          "on_hand": "9",
+          "reserved": "1",
+          "available": "8",
+          "original_issued_quantity": "1"
+        },
+        "meat_grams": {
+          "unit_id": "61000000-0000-4000-8000-000000000085",
+          "on_hand": "1350",
+          "reserved": "150",
+          "available": "1200",
+          "original_issued_quantity": "150"
+        }
+      },
+      "money": {
+        "currency": "EGP",
+        "payable_minor": "30000",
+        "collected_minor": "0",
+        "outstanding_minor": "30000",
+        "opening_drawer_minor": "100000",
+        "recorded_drawer_minor": "100000",
+        "physical_drawer_minor": "100000",
+        "received_minor": "0",
+        "change_minor": "0",
+        "net_occurred_cash_minor": "0",
+        "applied_net_cash_movement_count": 0,
+        "applied_net_cash_minor": "0",
+        "paid_finalization_count": 0,
+        "refund_due_minor": "0"
+      },
+      "logical_task_count_for_order": {
+        "SINGLE_DISPLAY": 1,
+        "TWO_DISPLAY": 2
+      },
+      "collection_lock_count": 1,
+      "original_collection_lock_id": "61000000-0000-4000-8000-000000000170",
+      "existing_start_original_count": 1,
+      "original_start_id": "61000000-0000-4000-8000-000000000180",
+      "existing_attempt_count": 1,
+      "original_attempt_id": "61000000-0000-4000-8000-000000000190",
+      "authorized_initial_instruction_count": 0,
+      "original_cash_fact_id": null,
+      "original_cash_actor": "61000000-0000-4000-8000-000000000030",
+      "original_cash_session": "61000000-0000-4000-8000-000000000061",
+      "native_issue_row_count": "UNBOUND",
+      "original_issue_and_task_identities": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_IDENTITIES",
+      "original_reservation_identities": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_ALLOCATION_IDS",
+      "retained_recording_capacity_evidence": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_SNAPSHOT",
+      "unresolved_money_evidence": null
+    },
+    {
+      "id": "CASH_OCCURRED_UNAPPLIED",
+      "execution_status": "NOT_RUN",
+      "native_setup_binding": "UNBOUND",
+      "order_id": "61000000-0000-4000-8000-000000000100",
+      "retained_input_order_revision": "21",
+      "generated_successor_revision": "UNBOUND_ACTUAL_RECORDED_REVISION",
+      "portions": [
+        {
+          "label": "P1",
+          "id": "61000000-0000-4000-8000-000000000110",
+          "quantity_scaled": "1",
+          "quantity_scale": 0,
+          "quoted_unit_price_minor": "15000",
+          "preparation": "NOT_SENT",
+          "issue_identity": null,
+          "preparation_note": "Synthetic preparation note 1"
+        },
+        {
+          "label": "P2",
+          "id": "61000000-0000-4000-8000-000000000111",
+          "quantity_scaled": "1",
+          "quantity_scale": 0,
+          "quoted_unit_price_minor": "15000",
+          "preparation": "NOT_SENT",
+          "issue_identity": null,
+          "preparation_note": "Synthetic preparation note 2"
+        }
+      ],
+      "inventory": {
+        "bread": {
+          "unit_id": "61000000-0000-4000-8000-000000000084",
+          "on_hand": "10",
+          "reserved": "2",
+          "available": "8",
+          "original_issued_quantity": "0"
+        },
+        "meat_grams": {
+          "unit_id": "61000000-0000-4000-8000-000000000085",
+          "on_hand": "1500",
+          "reserved": "300",
+          "available": "1200",
+          "original_issued_quantity": "0"
+        }
+      },
+      "money": {
+        "currency": "EGP",
+        "payable_minor": "30000",
+        "collected_minor": "0",
+        "outstanding_minor": "30000",
+        "opening_drawer_minor": "100000",
+        "recorded_drawer_minor": "100000",
+        "physical_drawer_minor": "130000",
+        "received_minor": "40000",
+        "change_minor": "10000",
+        "net_occurred_cash_minor": "30000",
+        "applied_net_cash_movement_count": 0,
+        "applied_net_cash_minor": "0",
+        "paid_finalization_count": 0,
+        "refund_due_minor": "0"
+      },
+      "logical_task_count_for_order": {
+        "SINGLE_DISPLAY": 0,
+        "TWO_DISPLAY": 0
+      },
+      "collection_lock_count": 1,
+      "original_collection_lock_id": "61000000-0000-4000-8000-000000000170",
+      "existing_start_original_count": 1,
+      "original_start_id": "61000000-0000-4000-8000-000000000180",
+      "existing_attempt_count": 1,
+      "original_attempt_id": "61000000-0000-4000-8000-000000000190",
+      "authorized_initial_instruction_count": 1,
+      "original_cash_fact_id": "61000000-0000-4000-8000-000000000200",
+      "original_cash_actor": "61000000-0000-4000-8000-000000000030",
+      "original_cash_session": "61000000-0000-4000-8000-000000000061",
+      "native_issue_row_count": "UNBOUND",
+      "original_issue_and_task_identities": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_IDENTITIES",
+      "original_reservation_identities": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_ALLOCATION_IDS",
+      "retained_recording_capacity_evidence": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_SNAPSHOT",
+      "unresolved_money_evidence": "PRESERVE_LITERAL_OCCURRENCE_CUSTODY_AND_LOCK"
+    },
+    {
+      "id": "PAID_UNSENT",
+      "execution_status": "NOT_RUN",
+      "native_setup_binding": "UNBOUND",
+      "order_id": "61000000-0000-4000-8000-000000000100",
+      "retained_input_order_revision": "UNBOUND_ACTUAL_RECORDED_REVISION",
+      "generated_successor_revision": "UNBOUND_ACTUAL_RECORDED_REVISION",
+      "portions": [
+        {
+          "label": "P1",
+          "id": "61000000-0000-4000-8000-000000000110",
+          "quantity_scaled": "1",
+          "quantity_scale": 0,
+          "quoted_unit_price_minor": "15000",
+          "preparation": "NOT_SENT",
+          "issue_identity": null,
+          "preparation_note": "Synthetic preparation note 1"
+        },
+        {
+          "label": "P2",
+          "id": "61000000-0000-4000-8000-000000000111",
+          "quantity_scaled": "1",
+          "quantity_scale": 0,
+          "quoted_unit_price_minor": "15000",
+          "preparation": "NOT_SENT",
+          "issue_identity": null,
+          "preparation_note": "Synthetic preparation note 2"
+        }
+      ],
+      "inventory": {
+        "bread": {
+          "unit_id": "61000000-0000-4000-8000-000000000084",
+          "on_hand": "10",
+          "reserved": "2",
+          "available": "8",
+          "original_issued_quantity": "0"
+        },
+        "meat_grams": {
+          "unit_id": "61000000-0000-4000-8000-000000000085",
+          "on_hand": "1500",
+          "reserved": "300",
+          "available": "1200",
+          "original_issued_quantity": "0"
+        }
+      },
+      "money": {
+        "currency": "EGP",
+        "payable_minor": "30000",
+        "collected_minor": "30000",
+        "outstanding_minor": "0",
+        "opening_drawer_minor": "100000",
+        "recorded_drawer_minor": "130000",
+        "physical_drawer_minor": "130000",
+        "received_minor": "40000",
+        "change_minor": "10000",
+        "net_occurred_cash_minor": "30000",
+        "applied_net_cash_movement_count": 1,
+        "applied_net_cash_minor": "30000",
+        "paid_finalization_count": 1,
+        "refund_due_minor": "0"
+      },
+      "logical_task_count_for_order": {
+        "SINGLE_DISPLAY": 0,
+        "TWO_DISPLAY": 0
+      },
+      "collection_lock_count": "UNBOUND_LIVE_OR_ARCHIVED",
+      "original_collection_lock_id": "61000000-0000-4000-8000-000000000170",
+      "existing_start_original_count": 1,
+      "original_start_id": "61000000-0000-4000-8000-000000000180",
+      "existing_attempt_count": "UNBOUND_LIVE_OR_ARCHIVED",
+      "original_attempt_id": "61000000-0000-4000-8000-000000000190",
+      "authorized_initial_instruction_count": 1,
+      "original_cash_fact_id": "61000000-0000-4000-8000-000000000200",
+      "original_cash_actor": "61000000-0000-4000-8000-000000000030",
+      "original_cash_session": "61000000-0000-4000-8000-000000000061",
+      "native_issue_row_count": "UNBOUND",
+      "original_issue_and_task_identities": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_IDENTITIES",
+      "original_reservation_identities": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_ALLOCATION_IDS",
+      "retained_recording_capacity_evidence": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_SNAPSHOT",
+      "unresolved_money_evidence": null
+    },
+    {
+      "id": "ISSUED_UNPAID",
+      "execution_status": "NOT_RUN",
+      "native_setup_binding": "UNBOUND",
+      "order_id": "61000000-0000-4000-8000-000000000100",
+      "retained_input_order_revision": "18",
+      "generated_successor_revision": "UNBOUND_ACTUAL_RECORDED_REVISION",
+      "portions": [
+        {
+          "label": "P1",
+          "id": "61000000-0000-4000-8000-000000000110",
+          "quantity_scaled": "1",
+          "quantity_scale": 0,
+          "quoted_unit_price_minor": "15000",
+          "preparation": "ISSUED",
+          "issue_identity": "PRESERVE_LITERAL_NATIVE_ORIGINAL_ISSUE_ID",
+          "preparation_note": "Synthetic preparation note 1"
+        },
+        {
+          "label": "P2",
+          "id": "61000000-0000-4000-8000-000000000111",
+          "quantity_scaled": "1",
+          "quantity_scale": 0,
+          "quoted_unit_price_minor": "15000",
+          "preparation": "ISSUED",
+          "issue_identity": "PRESERVE_LITERAL_NATIVE_ORIGINAL_ISSUE_ID",
+          "preparation_note": "Synthetic preparation note 2"
+        }
+      ],
+      "inventory": {
+        "bread": {
+          "unit_id": "61000000-0000-4000-8000-000000000084",
+          "on_hand": "8",
+          "reserved": "0",
+          "available": "8",
+          "original_issued_quantity": "2"
+        },
+        "meat_grams": {
+          "unit_id": "61000000-0000-4000-8000-000000000085",
+          "on_hand": "1200",
+          "reserved": "0",
+          "available": "1200",
+          "original_issued_quantity": "300"
+        }
+      },
+      "money": {
+        "currency": "EGP",
+        "payable_minor": "30000",
+        "collected_minor": "0",
+        "outstanding_minor": "30000",
+        "opening_drawer_minor": "100000",
+        "recorded_drawer_minor": "100000",
+        "physical_drawer_minor": "100000",
+        "received_minor": "0",
+        "change_minor": "0",
+        "net_occurred_cash_minor": "0",
+        "applied_net_cash_movement_count": 0,
+        "applied_net_cash_minor": "0",
+        "paid_finalization_count": 0,
+        "refund_due_minor": "0"
+      },
+      "logical_task_count_for_order": {
+        "SINGLE_DISPLAY": 2,
+        "TWO_DISPLAY": 4
+      },
+      "collection_lock_count": 0,
+      "original_collection_lock_id": null,
+      "existing_start_original_count": 0,
+      "original_start_id": null,
+      "existing_attempt_count": 0,
+      "original_attempt_id": null,
+      "authorized_initial_instruction_count": 0,
+      "original_cash_fact_id": null,
+      "original_cash_actor": null,
+      "original_cash_session": null,
+      "native_issue_row_count": "UNBOUND",
+      "original_issue_and_task_identities": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_IDENTITIES",
+      "original_reservation_identities": [],
+      "retained_recording_capacity_evidence": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_SNAPSHOT",
+      "unresolved_money_evidence": null
+    },
+    {
+      "id": "ISSUED_PAID",
+      "execution_status": "NOT_RUN",
+      "native_setup_binding": "UNBOUND",
+      "order_id": "61000000-0000-4000-8000-000000000100",
+      "retained_input_order_revision": "UNBOUND_ACTUAL_RECORDED_REVISION",
+      "generated_successor_revision": "UNBOUND_ACTUAL_RECORDED_REVISION",
+      "portions": [
+        {
+          "label": "P1",
+          "id": "61000000-0000-4000-8000-000000000110",
+          "quantity_scaled": "1",
+          "quantity_scale": 0,
+          "quoted_unit_price_minor": "15000",
+          "preparation": "ISSUED",
+          "issue_identity": "PRESERVE_LITERAL_NATIVE_ORIGINAL_ISSUE_ID",
+          "preparation_note": "Synthetic preparation note 1"
+        },
+        {
+          "label": "P2",
+          "id": "61000000-0000-4000-8000-000000000111",
+          "quantity_scaled": "1",
+          "quantity_scale": 0,
+          "quoted_unit_price_minor": "15000",
+          "preparation": "ISSUED",
+          "issue_identity": "PRESERVE_LITERAL_NATIVE_ORIGINAL_ISSUE_ID",
+          "preparation_note": "Synthetic preparation note 2"
+        }
+      ],
+      "inventory": {
+        "bread": {
+          "unit_id": "61000000-0000-4000-8000-000000000084",
+          "on_hand": "8",
+          "reserved": "0",
+          "available": "8",
+          "original_issued_quantity": "2"
+        },
+        "meat_grams": {
+          "unit_id": "61000000-0000-4000-8000-000000000085",
+          "on_hand": "1200",
+          "reserved": "0",
+          "available": "1200",
+          "original_issued_quantity": "300"
+        }
+      },
+      "money": {
+        "currency": "EGP",
+        "payable_minor": "30000",
+        "collected_minor": "30000",
+        "outstanding_minor": "0",
+        "opening_drawer_minor": "100000",
+        "recorded_drawer_minor": "130000",
+        "physical_drawer_minor": "130000",
+        "received_minor": "40000",
+        "change_minor": "10000",
+        "net_occurred_cash_minor": "30000",
+        "applied_net_cash_movement_count": 1,
+        "applied_net_cash_minor": "30000",
+        "paid_finalization_count": 1,
+        "refund_due_minor": "0"
+      },
+      "logical_task_count_for_order": {
+        "SINGLE_DISPLAY": 2,
+        "TWO_DISPLAY": 4
+      },
+      "collection_lock_count": "UNBOUND_LIVE_OR_ARCHIVED",
+      "original_collection_lock_id": "61000000-0000-4000-8000-000000000170",
+      "existing_start_original_count": 1,
+      "original_start_id": "61000000-0000-4000-8000-000000000180",
+      "existing_attempt_count": "UNBOUND_LIVE_OR_ARCHIVED",
+      "original_attempt_id": "61000000-0000-4000-8000-000000000190",
+      "authorized_initial_instruction_count": 1,
+      "original_cash_fact_id": "61000000-0000-4000-8000-000000000200",
+      "original_cash_actor": "61000000-0000-4000-8000-000000000030",
+      "original_cash_session": "61000000-0000-4000-8000-000000000061",
+      "native_issue_row_count": "UNBOUND",
+      "original_issue_and_task_identities": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_IDENTITIES",
+      "original_reservation_identities": [],
+      "retained_recording_capacity_evidence": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_SNAPSHOT",
+      "unresolved_money_evidence": null
+    },
+    {
+      "id": "SHORT_COMPONENT",
+      "execution_status": "NOT_RUN",
+      "native_setup_binding": "UNBOUND",
+      "order_id": "61000000-0000-4000-8000-000000000100",
+      "retained_input_order_revision": "12",
+      "generated_successor_revision": "UNBOUND_ACTUAL_RECORDED_REVISION",
+      "portions": [
+        {
+          "label": "P1",
+          "id": "61000000-0000-4000-8000-000000000110",
+          "quantity_scaled": "1",
+          "quantity_scale": 0,
+          "quoted_unit_price_minor": "15000",
+          "preparation": "NOT_SENT",
+          "issue_identity": null,
+          "preparation_note": "Synthetic preparation note 1"
+        },
+        {
+          "label": "P2",
+          "id": "61000000-0000-4000-8000-000000000111",
+          "quantity_scaled": "1",
+          "quantity_scale": 0,
+          "quoted_unit_price_minor": "15000",
+          "preparation": "NOT_SENT",
+          "issue_identity": null,
+          "preparation_note": "Synthetic preparation note 2"
+        }
+      ],
+      "inventory": {
+        "bread": {
+          "unit_id": "61000000-0000-4000-8000-000000000084",
+          "on_hand": "10",
+          "reserved": "0",
+          "available": "10",
+          "original_issued_quantity": "0"
+        },
+        "meat_grams": {
+          "unit_id": "61000000-0000-4000-8000-000000000085",
+          "on_hand": "299",
+          "reserved": "0",
+          "available": "299",
+          "original_issued_quantity": "0"
+        }
+      },
+      "money": {
+        "currency": "EGP",
+        "payable_minor": "30000",
+        "collected_minor": "0",
+        "outstanding_minor": "30000",
+        "opening_drawer_minor": "100000",
+        "recorded_drawer_minor": "100000",
+        "physical_drawer_minor": "100000",
+        "received_minor": "0",
+        "change_minor": "0",
+        "net_occurred_cash_minor": "0",
+        "applied_net_cash_movement_count": 0,
+        "applied_net_cash_minor": "0",
+        "paid_finalization_count": 0,
+        "refund_due_minor": "0"
+      },
+      "logical_task_count_for_order": {
+        "SINGLE_DISPLAY": 0,
+        "TWO_DISPLAY": 0
+      },
+      "collection_lock_count": 0,
+      "original_collection_lock_id": null,
+      "existing_start_original_count": 0,
+      "original_start_id": null,
+      "existing_attempt_count": 0,
+      "original_attempt_id": null,
+      "authorized_initial_instruction_count": 0,
+      "original_cash_fact_id": null,
+      "original_cash_actor": null,
+      "original_cash_session": null,
+      "native_issue_row_count": "UNBOUND",
+      "original_issue_and_task_identities": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_IDENTITIES",
+      "original_reservation_identities": [],
+      "retained_recording_capacity_evidence": "CAPTURE_AND_PRESERVE_LITERAL_NATIVE_SNAPSHOT",
+      "unresolved_money_evidence": null
+    }
+  ],
+  "task_observation_keys": [
+    {
+      "label": "T(P1,S1)",
+      "portion": "P1",
+      "station": "61000000-0000-4000-8000-000000000090",
+      "native_identity": "CAPTURE_LITERAL_NATIVE_TASK_ID"
+    },
+    {
+      "label": "T(P2,S1)",
+      "portion": "P2",
+      "station": "61000000-0000-4000-8000-000000000090",
+      "native_identity": "CAPTURE_LITERAL_NATIVE_TASK_ID"
+    },
+    {
+      "label": "T(P1,S2)",
+      "portion": "P1",
+      "station": "61000000-0000-4000-8000-000000000097",
+      "native_identity": "CAPTURE_LITERAL_NATIVE_TASK_ID",
+      "recipe": "TWO_DISPLAY"
+    },
+    {
+      "label": "T(P2,S2)",
+      "portion": "P2",
+      "station": "61000000-0000-4000-8000-000000000097",
+      "native_identity": "CAPTURE_LITERAL_NATIVE_TASK_ID",
+      "recipe": "TWO_DISPLAY"
+    }
+  ],
+  "station_projection": {
+    "K1": {
+      "actor": "71000000-0000-4000-8000-000000000031",
+      "session": "71000000-0000-4000-8000-000000000051",
+      "assigned_station": "61000000-0000-4000-8000-000000000090",
+      "expected_order_task_keys": [
+        "T(P1,S1)",
+        "T(P2,S1)"
+      ]
+    },
+    "K2": {
+      "actor": "71000000-0000-4000-8000-000000000032",
+      "session": "71000000-0000-4000-8000-000000000052",
+      "assigned_station": "61000000-0000-4000-8000-000000000097",
+      "expected_order_task_keys": [
+        "T(P1,S2)",
+        "T(P2,S2)"
+      ]
+    },
+    "required_observations": [
+      "EXACT_NATIVE_TASK_PORTION_STATION_IDENTITIES",
+      "EXACT_SENT_QUANTITY",
+      "CURRENT_STATE_AND_REVISION",
+      "NECESSARY_PREPARATION_SELECTION_AND_NOTES"
+    ],
+    "unrelated_private_sentinels": [
+      "PRIVATE-SYNTHETIC-OTHER-ORDER",
+      "PRIVATE-SYNTHETIC-OTHER-PRICE",
+      "PRIVATE-SYNTHETIC-RECIPIENT",
+      "PRIVATE-SYNTHETIC-CASH-ATTEMPT"
+    ],
+    "repeat_read_new_issue_reservation_task_money_instruction_preparation_transition_count": 0,
+    "read_is_physical_ack_or_preparation_start": false,
+    "delivery_cursor_metadata": "UNBOUND_NATIVE_CONTRACT_MAY_ADVANCE_WITHOUT_BUSINESS_EFFECT",
+    "declared_directory_read": {
+      "key": "local.food.station-directory",
+      "version": 1,
+      "selectors": [
+        "Configured(after=null,limit=20)",
+        "Station(stationId)"
+      ],
+      "maximum_page_size": 20,
+      "permission": "CATALOG_READ/PERFORM for Configured; KITCHEN_TASK/PERFORM and explicit matching station target for Station"
+    },
+    "declared_task_read": {
+      "key": "sales.food.read",
+      "version": 1,
+      "selectors": [
+        "Station(stationId,afterTaskId=null,limit=16)",
+        "Task(stationId,taskId)"
+      ],
+      "maximum_page_size": 16,
+      "permission": "KITCHEN_TASK/PERFORM with explicit exact matching station assignment"
+    },
+    "ui_selectors": [
+      "ConfiguredStations",
+      "StationLabel",
+      "StationTasks",
+      "Task"
+    ],
+    "ui_task_fields": [
+      "orderId",
+      "orderStorageRevision",
+      "portionId",
+      "preparationDomainRevision",
+      "taskId",
+      "stationId",
+      "description",
+      "quantity",
+      "itemNote",
+      "serviceReference",
+      "taskState",
+      "preparation",
+      "deliveryMode"
+    ],
+    "endpoint_different_field_names": {
+      "orderStorageRevision": "orderRevision",
+      "preparationDomainRevision": "portionRevision",
+      "taskState": "taskStatus",
+      "preparation": "preparationStatus"
+    },
+    "endpoint_delivery_evidence": "DURABLE_INTENT_NOT_PHYSICAL_ACK",
+    "excluded_task_fields": [
+      "owner",
+      "cash",
+      "customer contacts",
+      "prices",
+      "costs",
+      "recipe allocations",
+      "source signatures",
+      "undeclared structured modifiers",
+      "undeclared course/fire fields"
+    ],
+    "cursor_contract": {
+      "distinct_ascending_ids": true,
+      "strictly_after_input_cursor": true,
+      "present_cursor_equals_last_returned_id": true,
+      "continuation_retains_station_and_selector": true,
+      "directory_and_task_observations_are_separate": true
+    },
+    "directory_label_fields": [
+      "stationId",
+      "English/Arabic names",
+      "active",
+      "deliveryMode",
+      "configurationStorageRevision"
+    ],
+    "protection_revision_coordinates": {
+      "StationLabel": "CONFIGURATION_STORAGE_REVISION_OR_ZERO_IF_ABSENT",
+      "StationTasks_and_Task": "STATION_INDEX_STORAGE_REVISION_OR_ZERO_IF_ABSENT",
+      "Start_and_Ready": "ORDER_STORAGE_GENERATION"
+    },
+    "public_read_refusals": {
+      "wrong_scope_or_denied": "DENIED",
+      "absent_direct_task_or_label": "FOOD_TARGET_UNAVAILABLE",
+      "capacity": "FOOD_CAPACITY_REQUIRED",
+      "invalid_input": "INVALID_INPUT",
+      "uninstalled_query": "NOT_IMPLEMENTED",
+      "busy": "RETRY_LATER",
+      "storage_uncertain": "STORAGE_UNCERTAIN",
+      "session_or_actor_scope_device_custody_mismatch": "SESSION_ENDED",
+      "other_unavailable": "UNAVAILABLE"
+    },
+    "actual_adapter_conversion_byte_bounds_original_observers_native_witnesses": "UNBOUND"
+  },
+  "original_recovery_equalities": [
+    "originating_actor",
+    "branch",
+    "business_operation_id",
+    "saved_contract_and_form_version",
+    "canonical_payload",
+    "semantic_digest",
+    "literal_recorded_envelope_and_typed_result",
+    "original_recorded_revision",
+    "literal_native_selected_original_source_and_lineage",
+    "original_issue_task_reservation_allocation_custody_money_identities"
+  ],
+  "original_quote_after_current_catalog_change": {
+    "original_unit_price_minor": "15000",
+    "current_unit_price_minor": "20000",
+    "original_payable_minor": "30000",
+    "must_not_requote_original_to_minor": "40000"
+  },
+  "stage_operation_ids": {
+    "KLD-01.S1": "72000000-0000-4000-8000-000000000001",
+    "KLD-01.S2": "72000000-0000-4000-8000-000000000002",
+    "KLD-01.SHORT.S1": "72000000-0000-4000-8000-000000000003",
+    "KLD-01.SHORT.S2": "72000000-0000-4000-8000-000000000004",
+    "KLD-03.START.P1.S1": "72000000-0000-4000-8000-000000000010",
+    "KLD-03.READY.P1.S1": "72000000-0000-4000-8000-000000000011",
+    "KLD-03.START.P1.S2": "72000000-0000-4000-8000-000000000012",
+    "KLD-03.READY.P1.S2": "72000000-0000-4000-8000-000000000013",
+    "KLD-03.START.P2.S1": "72000000-0000-4000-8000-000000000014",
+    "KLD-03.READY.P2.S1": "72000000-0000-4000-8000-000000000015",
+    "KLD-03.START.P2.S2": "72000000-0000-4000-8000-000000000016",
+    "KLD-03.READY.P2.S2": "72000000-0000-4000-8000-000000000017",
+    "KLD-04.B1": "72000000-0000-4000-8000-000000000020",
+    "KLD-04.B2": "72000000-0000-4000-8000-000000000021",
+    "KLD-04.R1": "72000000-0000-4000-8000-000000000022",
+    "KLD-04.R2": "72000000-0000-4000-8000-000000000023",
+    "KLD-04.CASH_START": "61000000-0000-4000-8000-000000000180",
+    "KLD-04.INITIAL_INSTRUCTION": "72000000-0000-4000-8000-000000000025",
+    "KLD-04.RETENTION": "72000000-0000-4000-8000-000000000026",
+    "KLD-04.RESOLUTION": "72000000-0000-4000-8000-000000000027",
+    "KLD-04.IMPORT": "72000000-0000-4000-8000-000000000028",
+    "KLD-04.APPLICATION": "72000000-0000-4000-8000-000000000029",
+    "KLD-04.FINALIZATION": "72000000-0000-4000-8000-000000000030",
+    "KLD-06.S1": "72000000-0000-4000-8000-000000000040",
+    "KLD-06.S2": "72000000-0000-4000-8000-000000000041",
+    "KLD-06.R1": "72000000-0000-4000-8000-000000000042",
+    "KLD-06.R2": "72000000-0000-4000-8000-000000000043",
+    "KLD-06.B1": "72000000-0000-4000-8000-000000000044",
+    "KLD-06.B2": "72000000-0000-4000-8000-000000000045",
+    "KLD-06.CASH_START": "72000000-0000-4000-8000-000000000046",
+    "KLD-06.INITIAL_INSTRUCTION": "72000000-0000-4000-8000-000000000047",
+    "KLD-08.S1": "72000000-0000-4000-8000-000000000060",
+    "KLD-08.S2": "72000000-0000-4000-8000-000000000061",
+    "KLD-08.R1": "72000000-0000-4000-8000-000000000062",
+    "KLD-08.R2": "72000000-0000-4000-8000-000000000063",
+    "KLD-08.B1": "72000000-0000-4000-8000-000000000064",
+    "KLD-08.B2": "72000000-0000-4000-8000-000000000065",
+    "KLD-08.CASH_START": "72000000-0000-4000-8000-000000000066",
+    "KLD-08.INITIAL_INSTRUCTION": "72000000-0000-4000-8000-000000000067",
+    "KLD-08.TASK_START": "72000000-0000-4000-8000-000000000068",
+    "KLD-10.BEGIN_COLLECTION": "72000000-0000-4000-8000-000000000080",
+    "KLD-10.CASH_START": "61000000-0000-4000-8000-000000000180",
+    "KLD-10.INITIAL_INSTRUCTION": "72000000-0000-4000-8000-000000000082",
+    "KLD-10.RETENTION": "72000000-0000-4000-8000-000000000083",
+    "KLD-10.APPLICATION": "72000000-0000-4000-8000-000000000084",
+    "KLD-10.FINALIZATION": "72000000-0000-4000-8000-000000000085",
+    "KLD-10.RESOLUTION": "72000000-0000-4000-8000-000000000086",
+    "KLD-10.IMPORT": "72000000-0000-4000-8000-000000000087"
+  },
+  "required_platforms": [
+    "Windows",
+    "macOS",
+    "Android",
+    "iPhone",
+    "iPad"
+  ],
+  "network_profiles": {
+    "baseline": [
+      "N2"
+    ],
+    "local_network_variant": [
+      "N1"
+    ],
+    "specific_failures": [
+      "N3",
+      "N4",
+      "N5",
+      "N7"
+    ],
+    "separate_physical_and_replacement": [
+      "N6",
+      "N8"
+    ]
+  },
+  "case_families": [
+    {
+      "id": "KLD-01",
+      "fixtures": [
+        "UNSENT",
+        "SHORT_COMPONENT"
+      ],
+      "profiles": [
+        "S1",
+        "S2"
+      ],
+      "expected_positive_cut": "ISSUED_UNPAID",
+      "layers": [
+        "L2",
+        "L3_LOCAL",
+        "L4",
+        "L5"
+      ],
+      "original_scenarios": [
+        "KIT-01",
+        "KIT-02",
+        "STK-03",
+        "TAX-06"
+      ],
+      "gates": [
+        "Q-DB-03",
+        "Q-DB-04",
+        "Q-RES-02",
+        "Q-RES-09"
+      ],
+      "sources": [
+        "KEXEC",
+        "OPERATIONAL",
+        "BLUEPRINT",
+        "FKEX"
+      ],
+      "status": "NOT_RUN",
+      "native_binding": "UNBOUND"
+    },
+    {
+      "id": "KLD-02",
+      "fixtures": [
+        "ISSUED_UNPAID"
+      ],
+      "layers": [
+        "L2",
+        "L3_LOCAL",
+        "L4",
+        "L5"
+      ],
+      "original_scenarios": [
+        "OWN-03",
+        "OWN-07",
+        "KIT-01",
+        "KIT-08"
+      ],
+      "gates": [
+        "Q-SEC-01",
+        "Q-SEC-04",
+        "Q-SEC-06",
+        "Q-RES-11"
+      ],
+      "sources": [
+        "OPERATIONAL",
+        "BLUEPRINT",
+        "ARCHITECTURE",
+        "ACCEPTANCE",
+        "FKEX",
+        "STATION",
+        "STATION-DECL"
+      ],
+      "status": "NOT_RUN",
+      "native_binding": "UNBOUND"
+    },
+    {
+      "id": "KLD-03",
+      "fixtures": [
+        "ISSUED_UNPAID"
+      ],
+      "recipe": "TWO_DISPLAY",
+      "layers": [
+        "L2",
+        "L3_LOCAL",
+        "L4",
+        "L5"
+      ],
+      "original_scenarios": [
+        "KIT-14",
+        "KIT-02",
+        "OWN-07"
+      ],
+      "gates": [
+        "Q-DB-03",
+        "Q-RES-01",
+        "Q-RES-02"
+      ],
+      "sources": [
+        "OPERATIONAL",
+        "BLUEPRINT",
+        "FKEX",
+        "STATION",
+        "STATION-DECL"
+      ],
+      "status": "NOT_RUN",
+      "native_binding": "UNBOUND"
+    },
+    {
+      "id": "KLD-04",
+      "fixtures": [
+        "UNSENT",
+        "RESERVED_UNSENT",
+        "PAID_UNSENT"
+      ],
+      "profiles": [
+        "B1",
+        "B2",
+        "R1",
+        "R2"
+      ],
+      "expected_positive_cut": "ISSUED_PAID",
+      "layers": [
+        "L2",
+        "L3_LOCAL",
+        "L4",
+        "L5"
+      ],
+      "original_scenarios": [
+        "KIT-15",
+        "KIT-12",
+        "STK-08",
+        "PAY-04",
+        "CASH-08"
+      ],
+      "gates": [
+        "Q-DB-03",
+        "Q-DB-06",
+        "Q-RES-02",
+        "Q-RES-09"
+      ],
+      "sources": [
+        "KEXEC",
+        "OPERATIONAL",
+        "BLUEPRINT",
+        "FKEX"
+      ],
+      "status": "NOT_RUN",
+      "native_binding": "UNBOUND"
+    },
+    {
+      "id": "KLD-05",
+      "fixtures": [
+        "UNSENT",
+        "PAID_UNSENT",
+        "ISSUED_UNPAID",
+        "ISSUED_PAID"
+      ],
+      "profiles": [
+        "S1",
+        "S2",
+        "R1",
+        "R2"
+      ],
+      "layers": [
+        "L2",
+        "L3_LOCAL",
+        "L4",
+        "L5"
+      ],
+      "original_scenarios": [
+        "KIT-02",
+        "KIT-08",
+        "REL-03",
+        "REL-04",
+        "REL-08",
+        "OWN-02"
+      ],
+      "gates": [
+        "Q-DB-02",
+        "Q-DB-03",
+        "Q-DB-04",
+        "Q-RES-02",
+        "Q-RES-04",
+        "Q-RES-09",
+        "Q-RES-13"
+      ],
+      "sources": [
+        "BLUEPRINT",
+        "ARCHITECTURE",
+        "KEXEC",
+        "FKEX"
+      ],
+      "status": "NOT_RUN",
+      "native_binding": "UNBOUND"
+    },
+    {
+      "id": "KLD-06",
+      "fixtures": [
+        "UNSENT",
+        "RESERVED_UNSENT",
+        "MIXED_UNRESERVED",
+        "RETAINED_START",
+        "MIXED_RETAINED_START"
+      ],
+      "layers": [
+        "L2",
+        "L3_LOCAL",
+        "L4",
+        "L5"
+      ],
+      "original_scenarios": [
+        "KIT-01",
+        "KIT-15",
+        "STK-03",
+        "STK-08",
+        "PAY-04"
+      ],
+      "gates": [
+        "Q-DB-03",
+        "Q-RES-01",
+        "Q-RES-02",
+        "Q-RES-09"
+      ],
+      "sources": [
+        "KEXEC",
+        "ACTIVITY",
+        "FKEX"
+      ],
+      "status": "NOT_RUN",
+      "native_binding": "UNBOUND"
+    },
+    {
+      "id": "KLD-07",
+      "fixtures": [
+        "UNSENT",
+        "ISSUED_UNPAID",
+        "RETAINED_START"
+      ],
+      "layers": [
+        "L2",
+        "L3_LOCAL",
+        "L4",
+        "L5"
+      ],
+      "original_scenarios": [
+        "REL-01",
+        "REL-04",
+        "REL-06",
+        "REL-07",
+        "OWN-02"
+      ],
+      "gates": [
+        "Q-DB-05",
+        "Q-SEC-09",
+        "Q-RES-02",
+        "Q-RES-04",
+        "Q-RES-07",
+        "Q-RES-09"
+      ],
+      "sources": [
+        "KEXEC",
+        "BLUEPRINT",
+        "ARCHITECTURE",
+        "FKEX"
+      ],
+      "status": "NOT_RUN",
+      "native_binding": "UNBOUND"
+    },
+    {
+      "id": "KLD-08",
+      "fixtures": [
+        "UNSENT",
+        "RESERVED_UNSENT",
+        "RETAINED_START",
+        "ISSUED_UNPAID"
+      ],
+      "layers": [
+        "L2",
+        "L3_LOCAL",
+        "L4",
+        "L5"
+      ],
+      "original_scenarios": [
+        "OWN-01",
+        "OWN-03",
+        "OWN-07",
+        "REL-03",
+        "CFG-05"
+      ],
+      "gates": [
+        "Q-SEC-01",
+        "Q-SEC-04",
+        "Q-SEC-06",
+        "Q-SEC-07",
+        "Q-RES-01"
+      ],
+      "sources": [
+        "KEXEC",
+        "ACTIVITY",
+        "ARCHITECTURE",
+        "BLUEPRINT",
+        "FKEX",
+        "STATION",
+        "STATION-DECL"
+      ],
+      "status": "NOT_RUN",
+      "native_binding": "UNBOUND"
+    },
+    {
+      "id": "KLD-09",
+      "fixtures": [
+        "EMPTY",
+        "UNSENT",
+        "RETAINED_START",
+        "ISSUED_UNPAID"
+      ],
+      "layers": [
+        "L2",
+        "L3_LOCAL",
+        "L4",
+        "L5"
+      ],
+      "original_scenarios": [
+        "OWN-02",
+        "OWN-03",
+        "KIT-02",
+        "KIT-15",
+        "REL-03"
+      ],
+      "gates": [
+        "Q-NAV-03",
+        "Q-NAV-06",
+        "Q-SEC-04",
+        "Q-UX-01",
+        "Q-UX-02",
+        "Q-UX-04",
+        "Q-UX-05"
+      ],
+      "sources": [
+        "KEXEC",
+        "OWNER-KITCHEN",
+        "ARCHITECTURE",
+        "FKEX",
+        "STATION",
+        "STATION-DECL"
+      ],
+      "status": "NOT_RUN",
+      "native_binding": "UNBOUND"
+    },
+    {
+      "id": "KLD-10",
+      "fixtures": [
+        "ISSUED_UNPAID",
+        "ISSUED_PAID",
+        "CASH_OCCURRED_UNAPPLIED",
+        "PAID_UNSENT"
+      ],
+      "layers": [
+        "L2",
+        "L3_LOCAL",
+        "L4",
+        "L5"
+      ],
+      "original_scenarios": [
+        "KIT-12",
+        "KIT-15",
+        "STK-08",
+        "PAY-03",
+        "PAY-04",
+        "CASH-03",
+        "CASH-08"
+      ],
+      "gates": [
+        "Q-DB-03",
+        "Q-DB-06",
+        "Q-RES-02",
+        "Q-RES-09"
+      ],
+      "sources": [
+        "KEXEC",
+        "BLUEPRINT",
+        "OPERATIONAL",
+        "FKEX"
+      ],
+      "status": "NOT_RUN",
+      "native_binding": "UNBOUND"
+    }
+  ],
+  "qualifications": [
+    {
+      "id": "KLD-Q-RPC",
+      "status": "NOT_RUN",
+      "binding": "UNBOUND"
+    },
+    {
+      "id": "KLD-Q-PAPER",
+      "status": "NOT_RUN",
+      "binding": "UNBOUND"
+    },
+    {
+      "id": "KLD-Q-PLATFORM",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "KLD-Q-CANCEL-RESTORE",
+      "status": "NOT_RUN",
+      "binding": "UNBOUND"
+    },
+    {
+      "id": "KLD-Q-OWNER",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "KLD-Q-CENTRAL",
+      "status": "CENTRAL_HELD"
+    }
+  ],
+  "station_command_contract": {
+    "ui_actions": [
+      "FOOD_STATION_START",
+      "FOOD_STATION_READY"
+    ],
+    "workspace": "KITCHEN",
+    "permission": "KITCHEN_TASK/PERFORM with explicit exact matching station assignment",
+    "legacy_declared_key": "sales.food.write",
+    "legacy_declared_version": 1,
+    "legacy_declared_request": "LocalFoodRequestV1.Station",
+    "fields": [
+      "orderId",
+      "expectedOrderRevision",
+      "portionId",
+      "expectedPortionRevision",
+      "stationId",
+      "action",
+      "confirmationId",
+      "returnDisposition"
+    ],
+    "no_task_id_or_numeric_quantity_field": true,
+    "whole_portion_only": true,
+    "expectedOrderRevision": "ORDER_STORAGE_GENERATION",
+    "expectedPortionRevision": "PREPARATION_DOMAIN_REVISION",
+    "confirmationId": null,
+    "returnDisposition": null,
+    "START": {
+      "prior_task": "QUEUED",
+      "allowed_preparation": [
+        "QUEUED",
+        "PREPARING",
+        "CANCEL_PENDING"
+      ],
+      "result_task": "STARTED",
+      "result_preparation": "PREPARING_UNLESS_EXISTING_CANCEL_PENDING",
+      "business_result_code": "food.started"
+    },
+    "READY": {
+      "prior_task": "STARTED",
+      "prior_preparation": "PREPARING",
+      "result_task": "READY",
+      "result_preparation": "READY_ONLY_WHEN_ALL_REQUIRED_CAPTURED_TASKS_READY_OTHERWISE_PREPARING",
+      "business_result_code": "food.station.ready"
+    },
+    "new_ingredient_issue_task_delivery_job_fulfillment_payment_refund_count": 0,
+    "retained_profiles": "PRESERVE_ORIGINAL_LEGACY_OR_NORMALIZED_STOCK_PROFILE_ACTOR_ID_AND_BODY",
+    "actual_conversions_and_native_original_actor_body_witnesses": "UNBOUND"
+  },
+  "malformed_original_delivery_variant": {
+    "case": "KLD-05.INVALID-DELIVERY",
+    "sources": [
+      "KEXEC Authority and exact work",
+      "FKEX-02.INVALID"
+    ],
+    "retained_specimen": "UNBOUND_GENUINE_NATIVE_INTEGRITY_INCONSISTENCY",
+    "expected": "EXPLICIT_INTEGRITY_FAILURE_NOT_ORDINARY_UNAVAILABLE_OR_EMPTY_TASK_SUCCESS",
+    "preserve": [
+      "ORIGINAL_BUSINESS_CUTS",
+      "ORIGINAL_TASK_OPERATION_DELIVERY_IDENTITIES",
+      "LITERAL_RETAINED_EVIDENCE"
+    ],
+    "fresh_valid_current_task_authorizes_older_intent_rewrite": false,
+    "native_error_and_witness": "UNBOUND",
+    "new_business_effects": 0
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "fixtureVersion": "food-quotation-compound-values/price-prerequisite-v3",
+  "clarificationId": "FQCV-PRICE-DESCRIPTOR-003",
+  "classification": "VALUE_ONLY_UNAUTHENTICATED",
+  "inheritsFrozenInputs": "price-inputs-v2.json",
+  "inheritsFrozenExpectedResults": "expected.md",
+  "rationale": "price-profile-binding-v3.md",
+  "inheritanceRule": "All v2 inputs and prior expected results remain exact. This supplement resolves only the symbolic profile descriptor and specifies its exact public profile observation.",
+  "profileDescriptorResolution": {
+    "inputLocation": "price-inputs-v2.json#/omittedRequestOptions/profile",
+    "inputName": "LINEAR_PROTECTED_V2",
+    "denotes": "PricingProfiles.LINEAR_PROTECTED_V2",
+    "descriptorKind": "PUBLIC_STRING_CONSTANT",
+    "exactConstantValue": "linear-protected-components-half-up-lr/v2"
+  },
+  "requestProfileBinding": {
+    "constructor": "PricingRequest",
+    "argument": "profile",
+    "action": "OMIT",
+    "retainedDefault": "PricingProfiles.LINEAR_PROTECTED_V2"
+  },
+  "independentlyExpectedProfile": {
+    "PricingSnapshot.profile": "linear-protected-components-half-up-lr/v2",
+    "codecDecodedStoredSnapshot.profile": "linear-protected-components-half-up-lr/v2"
+  },
+  "preservedAmounts": {
+    "perPortionBeforeDiscountPayableMinor": "11000",
+    "perPortionPayableMinor": "11000",
+    "perPortionTaxMinor": "0",
+    "beforeDiscountPayableMinor": "22000",
+    "payableMinor": "22000",
+    "exactBeforeDiscountPayableMajor": "220.00",
+    "exactPayableMajor": "220.00",
+    "charges": [],
+    "discounts": []
+  },
+  "preservation": "Scope, order/batch/original-operation identities, P1/P2 ordering, shared commercial line, quantities, price revision, unit/effective prices, tax facts, provenance, immutable canonical quote retention, membership and all refusal/no-side-effect outcomes remain unchanged.",
+  "applicationExecution": "NOT RUN"
+}

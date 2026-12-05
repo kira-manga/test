@@ -2,21 +2,21 @@ package com.ukkera.pos.catalog.store
 
 import com.ukkera.pos.database.*
 import com.ukkera.pos.inventory.store.*
-import com.ukkera.pos.security.sha256
+import com.ukkera.pos.security.*
 import com.ukkera.pos.types.DomainId
 
 /**
  * Actual cost-free arrival selections over the SAME branch configuration and borrowed transaction.
- * Signed item metadata is verified by LocalConfigurationRepository; no caller-provided SKU,
- * supplier, serial registration, evidence-policy selection or observation becomes authority.
- *
- * IMPORTANT LOCAL GATE: current configuration has no authoritative required/not-required
- * attachment policy or durable attachment/proof-retention source. Both methods below return
- * unavailable, NOT an optional/accepting policy. Installed arrival commands consequently retain
- * authorized UNSUPPORTED_POLICY rejections with no custody effects. Policy + real local durable
- * attachment integration is required next; installation of this adapter is not workflow readiness.
+ * Signed item metadata is verified by LocalConfigurationRepository; genuine purchasing policy and
+ * captured documentary attachments are joined via [CurrentPurchasingPolicyReader] and
+ * [CurrentPurchasingDocumentReader] when [policyTrust] is supplied. Absent/unverified policy or
+ * missing/mismatched attachments always fail closed (returning null -> UNSUPPORTED_POLICY /
+ * EVIDENCE_REQUIRED), never inferring optional or accepting defaults.
  */
-public class LocalCatalogUnpricedArrivalAuthority(private val configuration: LocalConfigurationRepository) : LocalUnpricedArrivalAuthority {
+public class LocalCatalogUnpricedArrivalAuthority(
+    private val configuration: LocalConfigurationRepository,
+    private val policyTrust: NativePurchasingPolicyTrust? = null,
+) : LocalUnpricedArrivalAuthority {
     override suspend fun supplier(view: CommandReadView, id: DomainId): LocalArrivalSupplierAuthority? {
         val (row, record) = arrivalConfiguration(view, LocalConfigurationProfile.SUPPLIER, id) ?: return null
         val supplier = (record.body as? ConfigurationBody.Supplier)?.value ?: error("Arrival supplier source kind")
@@ -72,9 +72,57 @@ public class LocalCatalogUnpricedArrivalAuthority(private val configuration: Loc
         return LocalArrivalSourceKeys(page.keys.map { it.id }, page.nextAfter)
     }
 
-    override suspend fun policy(view: CommandReadView, supplierId: DomainId): LocalArrivalPolicyAuthority? = null
+    override suspend fun policy(view: CommandReadView, supplierId: DomainId): LocalArrivalPolicyAuthority? {
+        if (policyTrust == null) return null
+        val loaded = try {
+            CurrentPurchasingPolicyReader(view, policyTrust).active()
+        } catch (_: PurchasingPolicyRefusal) {
+            null
+        } ?: return null
+        val supplierAuth = supplier(view, supplierId) ?: return null
+        val body = loaded.policy.body
+        val arrivalActionsByRuleAction = mapOf(
+            PurchasingRuleActionV1.ARRIVAL_RECORD to LocalArrivalActionV1.RECORD,
+            PurchasingRuleActionV1.ARRIVAL_QUALIFY to LocalArrivalActionV1.QUALIFY,
+            PurchasingRuleActionV1.ARRIVAL_REJECT to LocalArrivalActionV1.REJECT,
+            PurchasingRuleActionV1.ARRIVAL_DISPATCH to LocalArrivalActionV1.DISPATCH,
+        )
+        val matchingRules = body.rules.filter { rule ->
+            rule.action in arrivalActionsByRuleAction &&
+                rule.limits is PurchasingLimitsV1.NoMonetaryEffect &&
+                rule.acquisition == PurchasingAcquisitionProfileV1.NOT_APPLICABLE &&
+                rule.selection.suppliers.any { it.supplierId == supplierId && it.revision == supplierAuth.value.storageRevision }
+        }
+        if (matchingRules.isEmpty()) return null
+        val attachmentRequiredFor = matchingRules
+            .filter { it.evidence.minimumCount > 0 }
+            .mapNotNull { arrivalActionsByRuleAction[it.action] }
+            .distinct()
+            .sortedBy { it.ordinal }
+        val activeStamp = loaded.active.arrivalStamp()
+        val pubStamp = loaded.publication.arrivalStamp()
+        val sources = (listOf(activeStamp, pubStamp) + supplierAuth.sources).distinctBy { it.key }
+        val viewPolicy = LocalArrivalPolicyViewV1(
+            policyId = loaded.publication.key.id,
+            revision = body.revision,
+            attachmentRequiredFor = attachmentRequiredFor,
+            validFrom = body.validity.validFrom,
+            validUntil = body.validity.validUntil,
+        )
+        return LocalArrivalPolicyAuthority(view.scope, supplierId, viewPolicy, pubStamp, sources)
+    }
+
     override suspend fun attachment(view: CommandReadView, id: DomainId, supplierId: DomainId,
-        action: LocalArrivalActionV1): LocalArrivalAttachmentAuthority? = null
+        action: LocalArrivalActionV1): LocalArrivalAttachmentAuthority? {
+        val reader = CurrentPurchasingDocumentReader(view)
+        val file = reader.file(id) ?: return null
+        val body = file.value.body as? PurchasingDocumentBody.Captured ?: return null
+        val intake = reader.requireFile(file)
+        if (body.intake.request.supplierId != supplierId) return null
+        val fileStamp = file.row.arrivalStamp()
+        val sources = listOf(fileStamp, intake.row.arrivalStamp()).distinctBy { it.key }
+        return LocalArrivalAttachmentAuthority(view.scope, supplierId, action, id, fileStamp, sources)
+    }
 }
 
 private suspend fun arrivalConfiguration(view: CommandReadView, kind: String, id: DomainId): Pair<StoredAggregate, ConfigurationRecord>? {

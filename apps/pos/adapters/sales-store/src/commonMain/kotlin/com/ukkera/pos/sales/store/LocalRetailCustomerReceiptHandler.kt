@@ -23,7 +23,15 @@ public class LocalRetailCustomerReceiptHandler : MasterCommandHandler, LocalMast
     override public val writableKinds: Set<String> = setOf(LocalRetailCustomerReceiptProfileV1.HEAD,
         LocalRetailCustomerReceiptProfileV1.EVENT, LocalRetailCustomerReceiptProfileV1.HEAD_BEFORE)
     override public val claimNamespaces: Set<String> = setOf(LocalRetailCustomerReceiptProfileV1.NAMESPACE)
+    /** Appended receipt events only; the HEAD projection stays mutable. */
+    override public val insertOnceKinds: Set<String> = setOf(LocalRetailCustomerReceiptProfileV1.EVENT)
     override public fun normalize(input: StoredBytes): StoredBytes = LocalRetailCustomerReceiptCodec.normalize(input)
+    /** HELD cashier preview: the counter receipt observation only. */
+    override public fun supportsSettledCheckpointRetailCashierPreview(normalized: StoredBytes): Boolean {
+        val request = LocalRetailCustomerReceiptCodec.decode(normalized)
+        return request.observation == LocalRetailCustomerReceiptObservationV1.CUSTOMER_RECEIVED_AT_COUNTER &&
+            LocalRetailCustomerReceiptCodec.encode(request) == normalized
+    }
 
     override public fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean {
         if (profile != LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS) return false

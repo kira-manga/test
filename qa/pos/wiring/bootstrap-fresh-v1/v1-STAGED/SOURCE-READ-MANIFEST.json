@@ -1,0 +1,796 @@
+{
+  "schema": "bootstrap-source-read-set/v1",
+  "timestamp_utc": "2026-10-24T18:30:59.329528+00:00",
+  "status": "READ_SET_ONLY_NOT_TESTED_SOURCE",
+  "lead_supplied_full_cut_fingerprint": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+  "full_cut_fingerprint_independently_recomputed": false,
+  "hash_sampling": "Current bytes at stage assembly; no claim these hashes were sampled before every earlier read",
+  "tested_source": null,
+  "compiled_runtime": null,
+  "scope": "Exact named body-read plus reconstructed production search-input set; excludes forbidden test-body hashing",
+  "files": [
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/DurableMasterRunState.kt",
+      "relative_path": "adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/DurableMasterRunState.kt",
+      "bytes": 12709,
+      "sha256_at_stage_assembly": "64b8cda2357e9e708f5427e80a2a50440f371f8265132a9a66faf05cecc70eca",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/JvmMasterHost.kt",
+      "relative_path": "adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/JvmMasterHost.kt",
+      "bytes": 18267,
+      "sha256_at_stage_assembly": "2c0c847134bef26c0c822881bd7de4da355de9ebc48dd992156bb80a95558686",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/JvmStoppedMaintenance.kt",
+      "relative_path": "adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/JvmStoppedMaintenance.kt",
+      "bytes": 18358,
+      "sha256_at_stage_assembly": "7c73d0e110a381f27d548b3e0c2d602f132e7df03914a4f8b1326255609159f8",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/LocalMasterHostPorts.kt",
+      "relative_path": "adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/LocalMasterHostPorts.kt",
+      "bytes": 9127,
+      "sha256_at_stage_assembly": "6e2c37dd23ffa2dc6b10fc95bb84668ae8e8527dffb8876f705b09697abfa448",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/StagedQuarantineMain.kt",
+      "relative_path": "adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/StagedQuarantineMain.kt",
+      "bytes": 4780,
+      "sha256_at_stage_assembly": "24eef85f412537c2ecc7faf43966dffcaec3044be3d04f897b98a00b010dc1cb",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+      "bytes": 51007,
+      "sha256_at_stage_assembly": "77b232a9387de71941a3ab6ca4590cc70beaa3c19651e33c5fa08c39234ed8d2",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CommandContract.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/CommandContract.kt",
+      "bytes": 13929,
+      "sha256_at_stage_assembly": "6d18b2a2e7f52d133d4525373b161c1201f71765be03d6cb2ca39a97f69af0df",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CurrentPointReads.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/CurrentPointReads.kt",
+      "bytes": 3384,
+      "sha256_at_stage_assembly": "f128b538cfb036623cec25ee9ffc70f77b28a1927955f5ce6b1cdcb75a6d2347",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/DurableRoomProfile.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/DurableRoomProfile.kt",
+      "bytes": 5728,
+      "sha256_at_stage_assembly": "2bf63eb79ef75575e3783db833f79a79025c48ff2b98b2a7b30688e00ba9c058",
+      "read_extent": "FULL after compaction",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAccessIssuanceDao.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAccessIssuanceDao.kt",
+      "bytes": 1950,
+      "sha256_at_stage_assembly": "8621a18469d4bd1e304c63bc7f06ca6a18455e304aa3d71e50870bec98a46635",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAccessIssuanceRows.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAccessIssuanceRows.kt",
+      "bytes": 790,
+      "sha256_at_stage_assembly": "426d151042e742debd7efd23b5de22af4aa683594a732d6cb23f8e2eab82dcfb",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAccessIssuanceSchema.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAccessIssuanceSchema.kt",
+      "bytes": 5751,
+      "sha256_at_stage_assembly": "390c9ca10e8efe1db64997eaf418fe5fdde7d4c4fc2a89e7c2c3da90e692be3a",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalActionApprovalCodec.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalActionApprovalCodec.kt",
+      "bytes": 10926,
+      "sha256_at_stage_assembly": "fa8fd0e51f2fe4493426525f41f672675c39ac39e86b0040a62500fc61d297b4",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalActionApprovalRows.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalActionApprovalRows.kt",
+      "bytes": 2664,
+      "sha256_at_stage_assembly": "989f75ddc9496081cd5a77cb47a281bc9cc96780cdb7bdf4ecb2e3dd299d293e",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalActionApprovalSchema.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalActionApprovalSchema.kt",
+      "bytes": 6607,
+      "sha256_at_stage_assembly": "b28801edbf242f971209e464157f4daa4d51226dbfaa06201aa405b56824b00e",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalActionApprovals.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalActionApprovals.kt",
+      "bytes": 5551,
+      "sha256_at_stage_assembly": "5a18ce8afa2aa8afc1107359816328d66e412e4a5a06f55b7a153ee4dab098b8",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAuthenticationCodec.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAuthenticationCodec.kt",
+      "bytes": 7904,
+      "sha256_at_stage_assembly": "a6854c429b646fb5bbe65e67a094db43ed854bdd51dd0d78fc0b89f890dfbafc",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAuthenticationDao.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAuthenticationDao.kt",
+      "bytes": 5531,
+      "sha256_at_stage_assembly": "46bd27b2db3a0775b148bde11bb3fb529c59164f08cc3b04741168054e969dde",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAuthenticationRows.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAuthenticationRows.kt",
+      "bytes": 2647,
+      "sha256_at_stage_assembly": "075ac1b00085c0c3dcbcf4fac7dbe84e1b8ce329880b31472fe9de6e5cef4cf7",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAuthenticationSchema.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAuthenticationSchema.kt",
+      "bytes": 7821,
+      "sha256_at_stage_assembly": "5a039770d515e7e6511c44cf6cf692e636b02cb402ed7e83d9d2a044a5f04b29",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAuthenticationTokens.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAuthenticationTokens.kt",
+      "bytes": 3425,
+      "sha256_at_stage_assembly": "3ad053fa367c88406024d3967732dfbca43aa9031a8cf73ded7b4fe7fc4f792f",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalBranchInstallationCodec.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalBranchInstallationCodec.kt",
+      "bytes": 6971,
+      "sha256_at_stage_assembly": "5a2ec2f6083b61a01ea3e4c7183963f35145967dbe8401ede636c1b93bce5e30",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalEffectivePolicyCodec.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalEffectivePolicyCodec.kt",
+      "bytes": 6546,
+      "sha256_at_stage_assembly": "46ed2f166414466f4b206ad7a381779ac8a1e4ece788dd87020f7d997d12d388",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClient.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClient.kt",
+      "bytes": 5735,
+      "sha256_at_stage_assembly": "8dd9491ea9ffa8e4cacfb40575f26be0d1beacc3313c20f583b616c4f99898ad",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+      "bytes": 32609,
+      "sha256_at_stage_assembly": "2bc00124dc216d20a3cde1878c16667c09104b4da2d2e685437167a337d2d949",
+      "read_extent": "Targeted LocalMasterRetirement declarations/context around lines 38-63 only",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt",
+      "bytes": 7641,
+      "sha256_at_stage_assembly": "dd22a20602aebbd1dec7164c44d88a3868d097f596d15fb80ebdd54d7a7e906d",
+      "read_extent": "FULL; before compaction and reread after compaction",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalSecurityDao.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalSecurityDao.kt",
+      "bytes": 7005,
+      "sha256_at_stage_assembly": "3cd508e1df6f51feacd191ad7e24b2aa1ff6b9d8fcb577230846d4c89441575d",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalSecurityRows.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalSecurityRows.kt",
+      "bytes": 3060,
+      "sha256_at_stage_assembly": "7f66c8d327d3c26fcf2ce7ae06a1462ccefa261e623228fca9c6232b43a1e9c1",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterReplacementGuards.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterReplacementGuards.kt",
+      "bytes": 7150,
+      "sha256_at_stage_assembly": "d28dac3d691d0762b6fd994b3c08f0f1425d4466e2dd4d45b45a12376951b5e8",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterRoomDatabase.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterRoomDatabase.kt",
+      "bytes": 12335,
+      "sha256_at_stage_assembly": "3acd953330f527d9cd2eecb540b529e5cb2e49c9e4e1ee14605391e1584d2eae",
+      "read_extent": "Lines 1-170 before compaction, lines 170-420 after compaction (through file end)",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ProtectedLocalSchema.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/ProtectedLocalSchema.kt",
+      "bytes": 8185,
+      "sha256_at_stage_assembly": "570f08d2ff150b3c4227678f1aef84fce198ca17470b1088a8cb12325622953c",
+      "read_extent": "Lines 1-26 and buildMasterRoom search context only",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ProtectedLocalSecurityCodec.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/ProtectedLocalSecurityCodec.kt",
+      "bytes": 22986,
+      "sha256_at_stage_assembly": "8ae38c9fc02b2015168806172ef1d873b1bb69c9a15d124134aac7a63b1faa15",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ReadContract.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/ReadContract.kt",
+      "bytes": 3174,
+      "sha256_at_stage_assembly": "3598d0b8d3ca617093ed04c018cb6bae0c076e909d2448c402957aee68a580af",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ReservedOperations.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/ReservedOperations.kt",
+      "bytes": 4000,
+      "sha256_at_stage_assembly": "30ca2eb5a2ff0a4dd59a85199ed55167f0a3ff884ba9c7fd66d51894a2de2445",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RetainedCommandCodec.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RetainedCommandCodec.kt",
+      "bytes": 11137,
+      "sha256_at_stage_assembly": "81e307ef3a44d18ecad2cede8c98127d665c82c75d6d309b8ad74783f358f101",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RetainedCommandEvidence.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RetainedCommandEvidence.kt",
+      "bytes": 3362,
+      "sha256_at_stage_assembly": "03dc53b85ab5c66d719d5a7fdc86d8d76690e9128e05dd2817854f697232dc0a",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomActionApprovalBinding.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomActionApprovalBinding.kt",
+      "bytes": 11147,
+      "sha256_at_stage_assembly": "ca2d9f838cb66fbfef89abdfc1efecd0542c6bc6951274ec87566a1e844dc14c",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomBranchInstallationSchemaProfile.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomBranchInstallationSchemaProfile.kt",
+      "bytes": 17167,
+      "sha256_at_stage_assembly": "71729862ec13159e32060a7c9030db601e7ff4f8df44078c4150ac0972bbef4d",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomBranchInstallationStorage.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomBranchInstallationStorage.kt",
+      "bytes": 10156,
+      "sha256_at_stage_assembly": "712a1b0a179f2f892d3e3c28b2b7fa5e6edbd2bd89bd2960724e3f27e5797672",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomCurrentLocalAuthorizationSource.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomCurrentLocalAuthorizationSource.kt",
+      "bytes": 10799,
+      "sha256_at_stage_assembly": "b123af372dc0cad91c21fdc22b6d1f2ccbba819d6cd11edf0f344031be2458f5",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAccessPrincipalVerifier.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAccessPrincipalVerifier.kt",
+      "bytes": 10771,
+      "sha256_at_stage_assembly": "2f60908df062ba441eee41593cfdc98e2ccc4d2848bb1b64ca870c8e00cdff89",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAccountAdministrationFrame.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAccountAdministrationFrame.kt",
+      "bytes": 10268,
+      "sha256_at_stage_assembly": "a5543383d2bc920e82f77b85f6fb37171d8323b591c0cc3e3b0c4cdccbf426e2",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalActionApprovalService.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalActionApprovalService.kt",
+      "bytes": 30835,
+      "sha256_at_stage_assembly": "029f4e7da1e5c91341850b4b4719ab121d428fab4d9f4d5984f6da52dbd6055c",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAuthenticationService.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAuthenticationService.kt",
+      "bytes": 21620,
+      "sha256_at_stage_assembly": "d3c437ce42c8dbbada073ebe62c991d222553a841ec20ecb3a0b196301553f4c",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAuthorizationReader.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAuthorizationReader.kt",
+      "bytes": 1931,
+      "sha256_at_stage_assembly": "c6cffa8ba1d498a73b8529e545f4cede38b109b29ad90db2256d25408c74a70e",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalBranchInitializer.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalBranchInitializer.kt",
+      "bytes": 9625,
+      "sha256_at_stage_assembly": "d5a927f54385d8e08679aa70ccbefc1a714190d7ea71d4c5a34aa3f34e54179b",
+      "read_extent": "FULL before compaction per preserved summary; later line-count metadata",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalBranchInstallationFrame.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalBranchInstallationFrame.kt",
+      "bytes": 10000,
+      "sha256_at_stage_assembly": "0b0cf4a116828c8f757d48e6430aa5fff2da23a647b311af924000a9e903f75d",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalCredentialAdministration.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalCredentialAdministration.kt",
+      "bytes": 36566,
+      "sha256_at_stage_assembly": "4c24f7064d75e185b5653859489b5c21641c6a688e54881c5761d59b578b8350",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalDeviceRevocationFrame.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalDeviceRevocationFrame.kt",
+      "bytes": 8468,
+      "sha256_at_stage_assembly": "1d3cfe7f43b43640a19d052e97e276cfe8036e7097f03c45b572aa120918438a",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalProvisioningFrame.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalProvisioningFrame.kt",
+      "bytes": 24946,
+      "sha256_at_stage_assembly": "e7b35254a6b8b7c5c9770fc93773cb3ffed2c52a062c67865ac4709c405e3b30",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalSecurityBoundary.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalSecurityBoundary.kt",
+      "bytes": 2650,
+      "sha256_at_stage_assembly": "b08defb9c4b0c6d3f8b5296ac93e9f176669ebdd5f0e0cf6d9db2accafeaf301",
+      "read_extent": "FULL before compaction per preserved summary",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalSecurityStore.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalSecurityStore.kt",
+      "bytes": 61802,
+      "sha256_at_stage_assembly": "9546c89c9c18f63d56ed1f0dc2fb6c7a50d5d715daedb59134c5edcfb5e2b83c",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomPersistentThrottleStore.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomPersistentThrottleStore.kt",
+      "bytes": 14724,
+      "sha256_at_stage_assembly": "8923cf651e1aee8c20eb88a7e044fadb00f2b1ce10cb2a5024456e09e3d9c456",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/TransactionApprovalSource.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/TransactionApprovalSource.kt",
+      "bytes": 3623,
+      "sha256_at_stage_assembly": "6674a4a7672bae276cae6b9b658f37daf67df9759cce782e7af6df474b6aa67f",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+      "relative_path": "core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+      "bytes": 9363,
+      "sha256_at_stage_assembly": "e460dbc68a78ab454935c631292dd88715f606143c1f69a477db17d3ce792ec6",
+      "read_extent": "FULL after compaction",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmMasterStore.kt",
+      "relative_path": "core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmMasterStore.kt",
+      "bytes": 1482,
+      "sha256_at_stage_assembly": "8ed618464222344681d1a2d55609d4fd9e68487f4e0f47fddf0dcabba527aaf1",
+      "read_extent": "FULL after compaction",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/StagedLocalSecurityQuarantine.kt",
+      "relative_path": "core/database/src/jvmMain/kotlin/com/ukkera/pos/database/StagedLocalSecurityQuarantine.kt",
+      "bytes": 9831,
+      "sha256_at_stage_assembly": "e28ec0ff0b6da061827054d71cf985f61d6b1bab44a34cf52bb46bd4f9b18eec",
+      "read_extent": "FULL after compaction",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Authorization.kt",
+      "relative_path": "core/security/src/commonMain/kotlin/com/ukkera/pos/security/Authorization.kt",
+      "bytes": 21748,
+      "sha256_at_stage_assembly": "520e992757c52082d995bef454695f54fa98e9b51cb0763525de13bdcc349dde",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/InstalledOfflineInstallationContext.kt",
+      "relative_path": "core/security/src/commonMain/kotlin/com/ukkera/pos/security/InstalledOfflineInstallationContext.kt",
+      "bytes": 9101,
+      "sha256_at_stage_assembly": "fe449a8865a3ef5986b42505d38ba026d9d8ea242984759ca6242d65cc0f4d4d",
+      "read_extent": "FULL; before compaction and reread after compaction",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAuthentication.kt",
+      "relative_path": "core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAuthentication.kt",
+      "bytes": 14218,
+      "sha256_at_stage_assembly": "c98d80ad0919e9cc08900f7036fb57fcad0ec7cc5ed47f2a4e7305d3cca656a3",
+      "read_extent": "FULL after compaction",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalBranchInstallation.kt",
+      "relative_path": "core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalBranchInstallation.kt",
+      "bytes": 13296,
+      "sha256_at_stage_assembly": "895d13307e815cafd065bf757ea5ed3de142045b191777fc27f86010beb585bc",
+      "read_extent": "FULL; before compaction and reread after compaction",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalOfflineBranchInstallationVerifier.kt",
+      "relative_path": "core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalOfflineBranchInstallationVerifier.kt",
+      "bytes": 5125,
+      "sha256_at_stage_assembly": "a048793415d2686f39bbf8dccbc3af79e752126d96f0a093f8be860cd2e66e7c",
+      "read_extent": "FULL; before compaction per preserved summary",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/OfflineInstallationContracts.kt",
+      "relative_path": "core/security/src/commonMain/kotlin/com/ukkera/pos/security/OfflineInstallationContracts.kt",
+      "bytes": 10184,
+      "sha256_at_stage_assembly": "b16dfa86be0eaee6c0971f3344644a07bde36b5e43734bc5a31ea2d7916937dc",
+      "read_extent": "FULL; before compaction and reread after compaction",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Password.kt",
+      "relative_path": "core/security/src/commonMain/kotlin/com/ukkera/pos/security/Password.kt",
+      "bytes": 5372,
+      "sha256_at_stage_assembly": "5ad8570a08c0f831f4bd2be726aeb98907997e3503282cb95fcb9ba444ae2dec",
+      "read_extent": "FULL before compaction; later targeted provider declarations",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/ProtectedLocalStorage.kt",
+      "relative_path": "core/security/src/commonMain/kotlin/com/ukkera/pos/security/ProtectedLocalStorage.kt",
+      "bytes": 18819,
+      "sha256_at_stage_assembly": "6e5b14a88ac269d0e450d3ebd5ce3bd426083f0ba090843a74850ca9468666de",
+      "read_extent": "Full-file emission before compaction had middle truncation; later targeted interface/unavailable-provider matches; do not claim every body line inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Session.kt",
+      "relative_path": "core/security/src/commonMain/kotlin/com/ukkera/pos/security/Session.kt",
+      "bytes": 13527,
+      "sha256_at_stage_assembly": "74070c27347ce90e2da0870ccd9bc558adcf57ae974c02bfd44080b52237835c",
+      "read_extent": "Targeted LocalSessionPolicy declaration search context around lines 120-163 only",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Throttle.kt",
+      "relative_path": "core/security/src/commonMain/kotlin/com/ukkera/pos/security/Throttle.kt",
+      "bytes": 13653,
+      "sha256_at_stage_assembly": "f3d7bbca228bee384c7e5c5088e7bb071cabd4c030c9762fe23f2b75c8ef3777",
+      "read_extent": "Targeted ThrottlePolicy declaration search context around lines 37-80 only",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/jvmMain/kotlin/com/ukkera/pos/security/JvmOfflineInstallationCrypto.kt",
+      "relative_path": "core/security/src/jvmMain/kotlin/com/ukkera/pos/security/JvmOfflineInstallationCrypto.kt",
+      "bytes": 1597,
+      "sha256_at_stage_assembly": "efe6f4d8eb8b493036fc0eec3052a2a5057e01f7bcce087999cad8c586652b22",
+      "read_extent": "FULL before compaction per preserved summary",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt",
+      "bytes": 8521,
+      "sha256_at_stage_assembly": "4dd43f7482009c4ed231998db0444f8081eafb86a646023a823788c7e82540a4",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportPresentation.kt",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportPresentation.kt",
+      "bytes": 2661,
+      "sha256_at_stage_assembly": "c938e80ff34eb88f4e16afaf974037581d6673f4f1ed3df3fa68a8a6d79ccb03",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalFormInput.kt",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalFormInput.kt",
+      "bytes": 7405,
+      "sha256_at_stage_assembly": "1fd6b142b2ca71a19eca4c0704e8f0613fcca068a77ae47a8ee786d05f03cf6e",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "bytes": 23067,
+      "sha256_at_stage_assembly": "8f85b882aab51e2f263a63e7085587cf1f316b7323b360e9124c03087582c88e",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "bytes": 43715,
+      "sha256_at_stage_assembly": "02e900cd445944e311537d2dbd81a2cdb340bf0ea163aa663dd47f791a006f5a",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraApp.kt",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraApp.kt",
+      "bytes": 20451,
+      "sha256_at_stage_assembly": "3479df063c42acf3f247d1dcec733074a32b57e61d5846db5724a94b51afb006",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraRuntime.kt",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraRuntime.kt",
+      "bytes": 26611,
+      "sha256_at_stage_assembly": "096b4898a8a3bab8ce4e8d5f2e6ebcc0f35ea14dec28a53d941e8bd9257bb327",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/navigation/AppNavigator.kt",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/navigation/AppNavigator.kt",
+      "bytes": 18141,
+      "sha256_at_stage_assembly": "3e03ea3cb53815e28e3047469020100bf12dcc1e3d6809656c966f600d9cfd70",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/navigation/AppRoute.kt",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/navigation/AppRoute.kt",
+      "bytes": 5247,
+      "sha256_at_stage_assembly": "e67c9e9760e4cffad37d681f7dfa0c048df08a631e4e84ce2e878101c9ca3ef3",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/training/TrainingWorkspace.kt",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/training/TrainingWorkspace.kt",
+      "bytes": 7762,
+      "sha256_at_stage_assembly": "4c4aa52ee9ae496a1d0dd5a9ed43f4052dfeaab0bc8f02f18370d5f1c37cdf4e",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/CashierScreens.kt",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/CashierScreens.kt",
+      "bytes": 20468,
+      "sha256_at_stage_assembly": "a3d597ac2982e07f497f704a52e99beb85a0c0a153e7ebba3ab4992785d8c5be",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/Copy.kt",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/Copy.kt",
+      "bytes": 21482,
+      "sha256_at_stage_assembly": "2800d590ac1c414eda4a6c0858a54073f01b7f0cefac41ed7e25e1daf29d6965",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/DesignSystem.kt",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/DesignSystem.kt",
+      "bytes": 11028,
+      "sha256_at_stage_assembly": "99a9c50985f468bdfeff1bc87f3eb1357c53118dd407b6f9cc5dd304430355d0",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/EntryScreens.kt",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/EntryScreens.kt",
+      "bytes": 20375,
+      "sha256_at_stage_assembly": "95ab449496e27ee50e245f5a4c48563cb83acfd467d88c50b855c280529d55e9",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalBranchReportScreen.kt",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalBranchReportScreen.kt",
+      "bytes": 17764,
+      "sha256_at_stage_assembly": "f04bd085a628ff5922adfab35716bff9a9905df8cca38a680e69c23c2b0a0bfa",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalWorkflowScreens.kt",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalWorkflowScreens.kt",
+      "bytes": 42077,
+      "sha256_at_stage_assembly": "5faf6eb02a01bbc5ad6178b3ed551ecbf2d535181908908e27a3d1c711375e3d",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocaleFormatting.kt",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocaleFormatting.kt",
+      "bytes": 2406,
+      "sha256_at_stage_assembly": "2def155c4f7a492de375b8983febc07a335bb602a03082758b2ab340c18d024a",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/OperationsScreens.kt",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/OperationsScreens.kt",
+      "bytes": 15659,
+      "sha256_at_stage_assembly": "c0d0c9d2ad463e79fb6a22ac1449a6231bf8a1b4d96f0f4800f8e3ac14ac9244",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/iosMain/kotlin/com/ukkera/pos/app/IosAppHost.kt",
+      "relative_path": "ui/app/src/iosMain/kotlin/com/ukkera/pos/app/IosAppHost.kt",
+      "bytes": 874,
+      "sha256_at_stage_assembly": "caf0101831290ad9d5a4782e6e28ac2f4d9da94bfa7a83a8edb27dc40bbf77d4",
+      "read_extent": "SEARCH_ONLY; initializer-composition or builder search, no full body inspected",
+      "purpose": "Post-freeze actual API/composition wiring and integrity inventory; never oracle design",
+      "implementer": "UNESTABLISHED_FROM_PERMITTED_OWNERSHIP_EVIDENCE"
+    }
+  ]
+}

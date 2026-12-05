@@ -26,6 +26,11 @@ public class LocalSetupLanSettings private constructor(public val lan: Organizat
             credentialAction == other.credentialAction && workflow == other.workflow &&
             actorIntentAction == other.actorIntentAction && advertiseHost == other.advertiseHost
 
+    /** True when workflow and credential/intent custody match so only local network coordinates change. */
+    public fun sameCustodyAndWorkflow(other: LocalSetupLanSettings): Boolean =
+        credentialAction == other.credentialAction && workflow == other.workflow &&
+            actorIntentAction == other.actorIntentAction && advertiseHost == other.advertiseHost
+
     public companion object {
         public fun from(input: LocalSetupLanInput): LocalSetupLanSettings {
             require(input.workflow == LocalSetupLanWorkflow.AUTHENTICATION_ONLY ||
@@ -60,6 +65,16 @@ public interface LocalSetupLanAuthentication {
     public fun denyNewWork()
 }
 
+/**
+ * Old physical LAN Client role confirmed CLOSED, but the selected local interface or address is
+ * unavailable; approved Master pin and native credential/intent journals remain retained for
+ * explicit network reselection.
+ */
+public class LocalSetupLanClientNetworkUnavailable(
+    message: String = "Previous LAN Client transport confirmed closed; select an available local network",
+    cause: Throwable? = null,
+) : IllegalStateException(message, cause)
+
 public interface LocalSetupLanClient {
     /** Actual SDK observation; null means the platform has no connection observer. */
     public fun transportConnectedNow(): Boolean? = null
@@ -72,6 +87,14 @@ public interface LocalSetupLanClient {
     /** Confirm full old transport close while retaining native credentials; returns disconnected. */
     public suspend fun recoverTransport(): Unit =
         throw UnsupportedOperationException("LAN Client transport recovery is unavailable")
+    /** Confirm old transport close and recover on a newly confirmed local network while preserving
+     * the original peer pin and retained pending operation IDs. */
+    public suspend fun recoverTransport(replacement: LocalSetupLanSettings?): Unit =
+        if (replacement == null) recoverTransport()
+        else throw UnsupportedOperationException("LAN Client network reselection recovery is unavailable")
+    /** Confirm full old transport close without rebinding a departed local interface/address. */
+    public suspend fun retireTransportForReselection(): Unit =
+        throw LocalSetupLanClientNetworkUnavailable()
     /** Same original owner only; absent explicit custody never creates a fallback. */
     public suspend fun authentication(): LocalSetupLanAuthentication? = null
     public suspend fun close()

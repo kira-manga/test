@@ -1,0 +1,29 @@
+{
+  "source_revision": "2b3eecaa3569f38d7638b65e882d391b3c96ae75",
+  "recorded_at_utc": "2026-11-12T11:22:13.550536+00:00",
+  "state": "NOT_RUN",
+  "gradle_started": false,
+  "new_build_request_submitted": false,
+  "reason": "Shared resource admission remains unavailable. No repeated request or bypass, no prior build/test outcome attributed to this source.",
+  "required_existing_verification": [
+    "app-gateway JVM compilation/regression",
+    "app-gateway Android compilation",
+    "app-gateway iOS Arm64/simulator compilation",
+    "database regression with the endpoint/cancellation changes"
+  ],
+  "focused_independent_creation_control_cases": "ABSENT",
+  "encrypted_journal_v4_lifecycle_execution": "NOT_RUN",
+  "independent_review": "NOT_CLAIMED",
+  "whitespace_check": {
+    "command": "git show --check --oneline 2b3eecaa3569f38d7638b65e882d391b3c96ae75",
+    "exit_code": 0,
+    "scope": "Patch whitespace only"
+  },
+  "frozen_tests_or_oracles_changed": false,
+  "public_creation_or_cancellation_dispatch_enabled": false,
+  "creation_first_dispatch_service_consumer_installed": false,
+  "creation_cold_history_admitted": false,
+  "owner_package_application_revision": "a00d8303",
+  "new_source_in_owner_packages": false,
+  "epic_complete": false
+}

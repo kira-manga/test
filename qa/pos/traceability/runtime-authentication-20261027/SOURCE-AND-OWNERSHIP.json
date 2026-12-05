@@ -1,0 +1,104 @@
+{
+  "schema": "new-source-non-inheriting-traceability/v1",
+  "utc": "2026-10-27T09:05:43.288787+00:00",
+  "metadata_author": "/root",
+  "base_git_commit": "fe8309330a0a4e99a493566328bfc338fe7ec238",
+  "source_fingerprint_sha256": "ed90e11c350ef1f3a37df25acacdb709f1def574d366c604bff2b0350bfc7a86",
+  "source_input_count": 776,
+  "new_component_implementer_and_integrator": "/root",
+  "source_reviewer": "/root (lead only, NOT independent review)",
+  "new_components": [
+    "Same-writer authentication facts and actual sealed-image/native-mutation joins",
+    "Shared retirement/immutable archival rules used by protected writer and startup proof",
+    "Bounded original-account/cohost authentication and one-sided throttle chronological verification",
+    "Native-selected capsule suffix reads with complete separate event traversal"
+  ],
+  "production_files": {
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomCurrentLocalAuthorizationSource.kt": "62a8d89ce23d20e9392125f21cf3151d9ddd09a46e0f85128b2367c41849addd",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAuthenticationService.kt": "c167b5ba9cf469bb5cac81eb7b22854b98e8564249332ed8df036959799a1d89",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalSecurityStore.kt": "eccf645be06afcdd583645a9dd42d24be2bc8b4e752c397251ba73047f437547",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomRuntimeHistoryFrame.kt": "ff8241bec876a08e8dd8a9847137eb3fcba6dfaac53d4218027ffdfe2d6c45dc",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeAuthenticationEvidence.kt": "68d98424f17d1e3cbb38823ed4e0a35dc25f82f4b53e9e68f9dc77308f178e5d",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryCapsule.kt": "ca142271a26625f2f865ece118ae0fc68ddda1edc4461f49f2f9da6584f747fd",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryScanner.kt": "81b0280f63b2c2a96da7f334405f1df4605d5bb32103bd5a71c8334d89ab197c",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeOriginalAuthenticationReplay.kt": "0d2bc3192b941ba354b2a20a5a1a3208b7eac85f924e63c627fb291e9ee30c69",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeThrottleEvidence.kt": "85697767b1d29dd3eba0e8e909b9d27ba1638f61bc700026c227d51f24e87e83",
+    "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidSelfOwnedHistoryReadStorage.kt": "93498c60ae59e6b97a4ce07296f280e347acb341a4318fc13a708c6641d29793",
+    "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalSessionMaintenance.kt": "e89e03d5dcf5fbf4c34ba72e5b5a2a085ae036e920b9d9eacce816402946a49d",
+    "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/SelfOwnedNativeHistoryWireV2.kt": "eb44dbe9ef85b168e95938f77cf7b7ed068f8b236ed4987bbd9632013aa4de7b"
+  },
+  "existing_frozen_case_links": [
+    "QA-AUTH-E006",
+    "QA-AUTH-E007",
+    "QA-AUTH-I005",
+    "QA-AUTH-I006",
+    "QA-AUTH-I008",
+    "QA-AUTH-I009",
+    "QA-AUTH-I010",
+    "QA-AUTH-I011",
+    "QA-AUTH-I012",
+    "QA-AUTH-I033",
+    "QA-AUTH-I040"
+  ],
+  "case_links_are_complete_coverage": false,
+  "frozen_suite": "qa/pos/freezes/auth-v1",
+  "independent_designer_for_existing_auth_cases": "/root/qa_auth",
+  "frozen_hashes": {
+    "cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "FREEZE-MANIFEST.json": "697f7732ac1b6f24bf7b854b9f605d3cf2b2c48c32b50db2285219fbe5f52018",
+    "ISOLATION.md": "1c3db4bd9ae0ccccd32cd0b8769dc1622ad74e5dce70e03f9e1d35d241eeda23"
+  },
+  "new_test_cases_or_expected_values_authored": false,
+  "modified_test_inputs_assertions_or_expected_values": false,
+  "new_independent_test_design": "NONE; existing frozen authentication cases unchanged. Focused capsule/image/archival/corruption coverage remains missing; no designer reactivated.",
+  "independent_acceptance_executor": "NO_CURRENT_SOURCE_ACCEPTANCE_EXECUTION",
+  "existing_regression_executor": "NOT_RUN_RESOURCE_HEADROOM; /root is intended executor",
+  "evidence": [],
+  "resource_hold": {
+    "repository_relative_record": "apps/pos/.workspace/evidence/local-authentication-source/20261027T090102.973721Z/verification-held.json",
+    "sha256": "dc3d6702846ca492a726c708562422c8113fa96f51d3328fa0cd0c4f9ae0db1e",
+    "source_manifest_sha256": "bbcbd92e394ce9225d71476b9e03a2844ddaf526bdf23e103f0420e45193ca84",
+    "status": "NOT_RUN_RESOURCE_HEADROOM",
+    "gradle_launched": false,
+    "application_launched": false,
+    "cases_executed": 0,
+    "available_disk_bytes": 8240939008,
+    "required_disk_reserve_bytes": 8589934592
+  },
+  "lightweight_checks": [
+    "git diff --check",
+    "Recorded auth frozen-authority hashes unchanged",
+    "Exact current local source fingerprint; no central roots inspected"
+  ],
+  "known_verification_blockers": [
+    "Current source has NO compiler/test/native verdict: disk below 8GiB reserve before execution",
+    "Genuine default native/Room runtime publication and protected client-journal/enrollment missing",
+    "Broader pending/mixed/business/other-identity/changed-policy histories remain held",
+    "No current installed-device, native/Room/LAN or complete independent acceptance execution",
+    "Prior two security expectations and461 database native-fixture failures remain open",
+    "Focused independent design/review and full local business/platform/peripheral coverage missing"
+  ],
+  "original_requirements": {
+    "features": 105,
+    "scenarios": 141,
+    "gates": 79,
+    "local_or_mixed_not_accepted": 318,
+    "central_only_deferred_not_pass": [
+      "Q-BE-01",
+      "Q-BE-02",
+      "Q-BE-03",
+      "Q-BE-04",
+      "Q-BE-05",
+      "Q-BE-06",
+      "Q-BE-07"
+    ]
+  },
+  "source_status_inheritance": "NONE",
+  "whole_case_implementers": "UNKNOWN where not separately established; component work does not assign whole-case authorship",
+  "central_implementation_and_verification": "HELD_NOT_RUN",
+  "source_matrices_reused_for_structure_only": [
+    "qa/pos/traceability/current-23e532f-v1/STRUCTURAL-REFERENCES.json",
+    "qa/pos/traceability/cash-counts-20261027/REQUIREMENT-STATUS.csv"
+  ],
+  "requirement_table_sha256": "eda262b02a0189fbb30c86ec76e8a2dd4db76bc4b62af466ebcf38aa0c6662e3"
+}

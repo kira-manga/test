@@ -1,0 +1,21 @@
+# Return-rights publication — independent design v1
+
+Scope: the shared typed documentary definition, strict canonical definition/signing/envelope codec and genuine native proposal/review/completed-output bindings for #53. Related #23/#35 return and policy authority requirements remain authoritative.
+
+**49 producer cases, 394 named variants, 8 separate downstream obligations.** Status: prepared for lead freeze; application execution `NOT_RUN`. The lead freezes the three files before a separate executor adapts real production paths. This version contains no passing test, implementation review, central result or owner-acceptance claim.
+
+[cases.md](cases.md) defines actions, observable assertions, stable variant IDs, layers and requirement/scenario/Q-gate mapping. [fixtures.json](fixtures.json) retains exact canonical literals, input mutations, byte lengths, bounded recipes, native fixture prerequisites and business cuts. The assigned [public contract](../../contracts/LOCAL-RETURN-RIGHTS-PUBLICATION.md) is the version-one behavior boundary.
+
+The documentary model retains EG category/reason distinctions, applicable minimum 14/30-day periods, defective-goods resolution 1–7 days, narrowly typed change-of-mind exceptions and unresolved continuing-rights review. It does not qualify an actual sale, prove customer delivery, activate a branch policy or authorize a refund. Categories/classification remain protected configuration; longer periods and signed exceptions do not supply missing evidence. Existing promised-policy literals remain immutable and are not parsed/backfilled.
+
+Canonical content is `ukkera.company-return-rights/v1` followed by exactly one LF byte (`0a`) and strict UTF-8 JSON. F-RR-BASE is **807** definition bytes, **839** signing-content bytes and **1022** syntax-envelope bytes. Revision strings include `0`, `9007199254740993` and `9223372036854775807`, without conversion to JSON numbers. Exact field order, nulls, literal Unicode, escaping and received rule order are acceptance boundaries.
+
+Documentary HTTPS references retain valid original URI/IRI spelling, including the original Arabic CPA source and access date. Separate literal fixtures preserve that IRI and its well-formed percent-encoded URI as different signing bytes. Ports are numeric 1–65535; malformed percent escapes/components, user-info, controls, whitespace and overlength fail. No syntax check fetches the source or grants trust.
+
+Both domain-prefixed signing content and signed envelope independently fit **49152 bytes**. Six independently calculated BMP-only recipes cover each boundary below/at/above; a valid 49152-byte signing payload still has a 49335-byte envelope and must fail envelope creation/reading. Category count/length and both notice lengths are valid in these fixtures. The all-zero/all-f signature fixtures test syntax only and remain untrusted.
+
+L0/L1 checks do not establish native authority or persistence acceptance. L3/native signing requires the independently authenticated original local company owner and genuine installed company/purpose trust; completed output and its dynamic signature bytes must actually be produced and retained by that ceremony. No accepting verifier, caller key/root or fabricated completed producer qualifies. L2/L3/L4 non-effect checks inspect production durable sale/promised-policy, entitlement, stock/value, cash, refund and physical-action views from a fresh read.
+
+The eight downstream obligations separately retain protected Master CAS/activation, atomic generation-1 materialization/history, races/retry/revocation/recovery, authentic source validation, sale/portion/classification/customer-receipt joins and full return/refund/device/RPC evidence. Their future interfaces and result codes are not invented here. Partial documentary coverage never closes RET/CFG scenarios or #53's complete integration obligations by itself.
+
+No owner decision is required for this producer freeze. Unsupported jurisdictions require a compatible later policy contract. Positive qualification/day-cutoff and future activation wire/results need separate observable contracts before their own cases are frozen. All central implementation/verification remains held pending the owner's local testing and separate explicit authorization.

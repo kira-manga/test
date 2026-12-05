@@ -5,6 +5,7 @@ import com.ukkera.pos.security.NativeHistoryPhysicalCellV2
 import com.ukkera.pos.security.NativeHistoryPhysicalRowV2
 import com.ukkera.pos.security.NativeHistoryPhysicalRowWireV2
 import com.ukkera.pos.security.PayloadDigest
+import com.ukkera.pos.security.sha256
 
 /** Database adapters use the ONE native physical/key frame, never a second row encoding. */
 internal object RuntimeHistoryRowCodecV2 {
@@ -13,7 +14,9 @@ internal object RuntimeHistoryRowCodecV2 {
         historyShapeV2(columns.size == metadata.size)
         // 4-byte frame string length, ASCII domain, table tag, signed rowid, cell count.
         var bytes = 4L + "ukkera.runtime-history/physical-row/v2".length + 4 + 8 + 4
-        for ((column, actual) in columns.zip(metadata)) {
+        for (index in columns.indices) {
+            val column = columns[index]
+            val actual = metadata[index]
             historyShapeV2(actual.name == column.name)
             if (actual.type == RuntimeSqliteTypeV2.NULL) {
                 historyShapeV2(column.nullable && actual.byteCount == 0L && actual.integerValue == null)
@@ -43,15 +46,38 @@ internal object RuntimeHistoryRowCodecV2 {
 }
 
 /** One bounded original row, retaining exact storage classes and signed rowid. Not evidence. */
-internal class RuntimeHistoryRowViewV2(val physical: NativeHistoryPhysicalRowV2) {
+internal class RuntimeHistoryRowViewV2 private constructor(
+    val physical: NativeHistoryPhysicalRowV2,
+    private val encodedSize: Int?,
+    private var encodedDigest: PayloadDigest?,
+) {
+    constructor(physical: NativeHistoryPhysicalRowV2) : this(physical, null, null)
+
+    /** Size of the actual verified frame retained by the caller's decode scope. */
+    fun encodedByteCount(): Long = checkNotNull(encodedSize).toLong()
+
+    companion object {
+        fun fromEncoded(bytes: ByteArray, hashCanonicalImage: Boolean = false): RuntimeHistoryRowViewV2 {
+            val physical = RuntimeHistoryRowCodecV2.decode(bytes)
+            return try {
+                // The pinned capture writes canonical row bytes. Every type,
+                // length and the complete row are still decoded before use.
+                RuntimeHistoryRowViewV2(physical, bytes.size, if (hashCanonicalImage) sha256(bytes) else null)
+            } catch (failure: Throwable) { physical.clear(); throw failure }
+        }
+    }
     val table: RuntimeHistoryTableV2 get() = physical.table
     val rowId: Long get() = physical.rowId
     private val columns = historyColumnsV2(table)
-    private fun cell(name: String): NativeHistoryPhysicalCellV2 {
+    private val cells = physical.cells
+    private var decodedText: Array<String?>? = null
+
+    private fun column(name: String): Int {
         val index = columns.indexOfFirst { it.name == name }
         historyShapeV2(index >= 0)
-        return physical.cells[index]
+        return index
     }
+    private fun cell(name: String): NativeHistoryPhysicalCellV2 = cells[column(name)]
     fun number(name: String): Long = (cell(name) as? NativeHistoryPhysicalCellV2.Integer)?.value
         ?: throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.MALFORMED)
     fun int(name: String): Int = number(name).also { historyShapeV2(it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) }.toInt()
@@ -60,9 +86,12 @@ internal class RuntimeHistoryRowViewV2(val physical: NativeHistoryPhysicalRowV2)
         historyShapeV2(it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong())
     }?.toInt()
     fun text(name: String): String {
-        val bytes = (cell(name) as? NativeHistoryPhysicalCellV2.Text)?.bytes()
+        val index = column(name)
+        val text = decodedText ?: arrayOfNulls<String>(cells.size).also { decodedText = it }
+        text[index]?.let { return it }
+        val bytes = (cells[index] as? NativeHistoryPhysicalCellV2.Text)?.bytes()
             ?: throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.MALFORMED)
-        return try { historyUtf8V2(bytes) } finally { bytes.fill(0) }
+        return try { historyUtf8V2(bytes).also { text[index] = it } } finally { bytes.fill(0) }
     }
     fun optionalText(name: String): String? = if (cell(name) == NativeHistoryPhysicalCellV2.Null) null else text(name)
     fun bytes(name: String): ByteArray = (cell(name) as? NativeHistoryPhysicalCellV2.Blob)?.bytes()
@@ -72,8 +101,12 @@ internal class RuntimeHistoryRowViewV2(val physical: NativeHistoryPhysicalRowV2)
         return try { construct(owned) } catch (failure: Throwable) { owned.fill(0); throw failure }
     }
     fun key(): ByteArray = RuntimeHistoryRowCodecV2.key(physical)
-    fun digest(): PayloadDigest = RuntimeHistoryRowCodecV2.rowDigest(physical)
-    fun clear(): Unit = physical.clear()
+    fun digest(): PayloadDigest = encodedDigest ?: RuntimeHistoryRowCodecV2.rowDigest(physical)
+    fun clear() {
+        encodedDigest = null
+        decodedText = null
+        physical.clear()
+    }
     private fun only(expected: RuntimeHistoryTableV2) { historyShapeV2(table == expected) }
 
     fun head(): RuntimeHistoryHeadRowV2 { only(RuntimeHistoryTableV2.HEAD)

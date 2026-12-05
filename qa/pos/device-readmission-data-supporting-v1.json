@@ -1,0 +1,21 @@
+{
+  "id": "DRD",
+  "version": "1.0.0",
+  "classification": "Self-authored, NOT independent",
+  "issue": "https://github.com/ukkera/kmp-apps/issues/357",
+  "parent": "https://github.com/ukkera/kmp-apps/issues/267",
+  "frozen_before_implementation": true,
+  "scope": "Canonical descriptive request DATA only. No native approval, custody, admission, session or effect is produced.",
+  "expected": [
+    "An explicitly requested REINSTATE_ORIGINAL carries the exact revoked BEFORE and prior admitted original, same complete target and SDK identity, exact Master original and full sorted census; next admission is BEFORE revision plus one.",
+    "An explicitly requested REPLACE_ORIGINAL carries a distinct new native target and SDK identity in the same branch, retains the revoked old entry and proposes only a new revision-zero admission. No old key, journal, grant or session is adopted.",
+    "Each requested mode, request ID, prior action/request/authority reference, revoked revision, target/SDK/Master descriptor and census byte changes the canonical digest. The complete canonical bytes round-trip without normalization.",
+    "An active or non-successor BEFORE, wrong branch/Master, reused IDs, mismatched target/SDK, mixed original/replacement identities, absent or altered old census entry, duplicate census keys/IDs/fingerprints, target already present, invalid revision/overflow, unknown domain/mode, malformed/truncated/trailing/oversized bytes is refused.",
+    "Inputs and returned byte arrays cannot mutate retained DATA. Existing V1/V2/V3 pairing bytes and authority checks are unchanged."
+  ],
+  "coverage_limits": [
+    "No signature or native authority established by syntactic descriptors or padded source digests.",
+    "No actual device reenrollment, native history UPDATE, Client journal reopening, SDK binding or installed UI verification. Those remain in #358/#359/#278.",
+    "A replacement never implies old financial evidence may be discarded or a foreign device may adopt the old native catalogue."
+  ]
+}

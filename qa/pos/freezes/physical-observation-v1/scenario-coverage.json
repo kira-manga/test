@@ -1,0 +1,3462 @@
+{
+  "schema_version": "1",
+  "design_status": "NOT FROZEN",
+  "execution_status": "UNEXECUTED",
+  "designer": "/root/qa_physical_design",
+  "source_sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+  "source_scenarios": 141,
+  "note": "Exact original triggers/outcomes preserved; no whole mixed scenario deferred as central-only, no coverage/pass inference from a citation. Unmapped originals remain required local work, not scope exclusions.",
+  "rows": [
+    {
+      "scenario_id": "CASH-01",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 13,
+      "original_trigger": "Open a drawer with counted float 1,000",
+      "original_required_observable_result": "One cashier/one active session; opening cash 1,000 and sales zero; retry creates no second opening",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-001",
+        "PO-BIZ-015",
+        "PO-LIT-001"
+      ],
+      "gate_refs": [
+        "Q-SEC-02",
+        "Q-DB-03",
+        "Q-UX-04",
+        "Q-RES-01",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Execute actual opening/custody and original1000-float anchor; all required driver/role/retry variants remain unexecuted.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CASH-02",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 14,
+      "original_trigger": "Attempt a second cashier session on the occupied drawer",
+      "original_required_observable_result": "Reject competing custody without changing either session",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-001"
+      ],
+      "gate_refs": [
+        "Q-SEC-02",
+        "Q-DB-03",
+        "Q-UX-04"
+      ],
+      "residual_obligations": "Execute real competing-custodian refusal through both adapters; cannot rely only on a disabled drawer selector.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CASH-03",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 15,
+      "original_trigger": "Opening 1,000; received 5,000; change 400; cash refunds 200; pay-in 100; pay-out 150; safe drop 3,000; external tenders 4,000",
+      "original_required_observable_result": "Expected closing cash 2,350; external tenders shown separately; no double subtraction of change",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-015",
+        "PO-LIT-001"
+      ],
+      "gate_refs": [
+        "Q-DB-03",
+        "Q-RES-01",
+        "Q-UX-04",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Execute both novel and original cash formula fixtures; external tender totals and one net change effect must reconcile to independent ledgers.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CASH-04",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 16,
+      "original_trigger": "Count 2,360 against expected 2,350",
+      "original_required_observable_result": "Overage 10; preserve actual count; no invented sale or forced employee debt",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-015",
+        "PO-LIT-001"
+      ],
+      "gate_refs": [
+        "Q-DB-03",
+        "Q-RES-01",
+        "Q-UX-04",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Execute both shortage and original+10 overage counts; preserve actual count and no forced employee debt.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CASH-05",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 17,
+      "original_trigger": "Retain float 500 from actual closing cash 2,360",
+      "original_required_observable_result": "Closing safe transfer 1,860; safe acknowledgement shares the transfer ID and is not revenue",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-015",
+        "PO-LIT-001"
+      ],
+      "gate_refs": [
+        "Q-DB-03",
+        "Q-RES-01",
+        "Q-UX-04",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Execute original retained500/actual2360→1860 safe transfer and exact original transfer acknowledgement, plus novel fixture.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CASH-06",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 18,
+      "original_trigger": "Logout, lock screen or move to another admitted device",
+      "original_required_observable_result": "Human session changes do not close, transfer or duplicate cash custody",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-001",
+        "PO-BIZ-002",
+        "PO-PHY-003",
+        "PO-PHY-013",
+        "PO-AUTH-006",
+        "PO-AUTH-007",
+        "PO-RACE-007",
+        "PO-RES-007",
+        "PO-RES-008"
+      ],
+      "gate_refs": [
+        "Q-SEC-02",
+        "Q-DB-03",
+        "Q-UX-04",
+        "Q-UX-07",
+        "Q-RES-02",
+        "Q-SEC-03",
+        "Q-SEC-04",
+        "Q-SEC-06",
+        "Q-NAV-07",
+        "Q-DI-02",
+        "Q-UX-05",
+        "Q-RES-04",
+        "Q-RES-01",
+        "Q-RES-05",
+        "Q-RES-06",
+        "Q-RES-07",
+        "Q-RES-09",
+        "Q-SEC-09",
+        "Q-PERF-07",
+        "Q-DB-05"
+      ],
+      "residual_obligations": "All logout/lock/move variants must retain custody and cash session; no automatic drawer reassignment.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CASH-07",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 19,
+      "original_trigger": "Refund a previous day's receipt from today's cashier drawer",
+      "original_required_observable_result": "Today's actual cash decreases; original sale linked; previous closing report remains immutable",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-004",
+        "PO-BIZ-008",
+        "PO-RES-011",
+        "PO-LIT-003"
+      ],
+      "gate_refs": [
+        "Q-UX-08",
+        "Q-SEC-04",
+        "Q-DB-03",
+        "Q-RES-02",
+        "Q-RES-12",
+        "Q-UX-07"
+      ],
+      "residual_obligations": "Verify today's actual payer/custody against immutable previous close on real service/storage.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CASH-08",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 20,
+      "original_trigger": "Close during an unknown collection outcome",
+      "original_required_observable_result": "Recover the original command or preserve explicit controlled exception; no silently lost payment or duplicate next-shift collection",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-PHY-002",
+        "PO-PHY-005",
+        "PO-PHY-011",
+        "PO-PHY-012",
+        "PO-RACE-006",
+        "PO-RES-001",
+        "PO-RES-005",
+        "PO-RES-006",
+        "PO-RES-011",
+        "PO-PERF-001"
+      ],
+      "gate_refs": [
+        "Q-DB-03",
+        "Q-RES-02",
+        "Q-UX-05",
+        "Q-SEC-05",
+        "Q-RES-01",
+        "Q-RES-14",
+        "Q-DB-04",
+        "Q-DB-06",
+        "Q-RES-09",
+        "Q-DB-09",
+        "Q-DB-10",
+        "Q-RES-08",
+        "Q-RES-10",
+        "Q-RES-12",
+        "Q-RES-03",
+        "Q-RES-11",
+        "Q-PERF-01",
+        "Q-PERF-05",
+        "Q-PERF-06",
+        "Q-PERF-07"
+      ],
+      "residual_obligations": "AMB-01 requires explicit supported closure profile; unresolved physical/applying amount cannot disappear. Both safe profile expectations are specified, neither selected universally.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CASH-09",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 21,
+      "original_trigger": "Submit closing while another request attempts a payment",
+      "original_required_observable_result": "Deterministic closing cut: request belongs to the open session before the cut or is rejected; no uncounted post-cut movement",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-015",
+        "PO-RACE-003",
+        "PO-RACE-006",
+        "PO-RACE-009"
+      ],
+      "gate_refs": [
+        "Q-DB-03",
+        "Q-RES-01",
+        "Q-UX-04",
+        "Q-RES-04",
+        "Q-PERF-01",
+        "Q-RES-14"
+      ],
+      "residual_obligations": "Execute all close/pay cut orders, including physically acted but unapplied interval; other drawers continue.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CASH-10",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 22,
+      "original_trigger": "Manager reviews a submitted variance after the next shift opens",
+      "original_required_observable_result": "Append review/adjustment evidence; no reopening or overwriting of the original count",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-014",
+        "PO-BIZ-015",
+        "PO-RACE-006"
+      ],
+      "gate_refs": [
+        "Q-RES-02",
+        "Q-DB-03",
+        "Q-RES-01",
+        "Q-UX-04",
+        "Q-RES-14"
+      ],
+      "residual_obligations": "Execute linked later manager review after next session; no prior count rewrite.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CASH-11",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 23,
+      "original_trigger": "Safe transfer receipt is lost/duplicated",
+      "original_required_observable_result": "Recover one transfer; show unresolved custody until acknowledged; never count it twice",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-010",
+        "PO-BIZ-015",
+        "PO-LIT-001"
+      ],
+      "gate_refs": [
+        "Q-DB-03",
+        "Q-SEC-04",
+        "Q-RES-02",
+        "Q-RES-01",
+        "Q-UX-04"
+      ],
+      "residual_obligations": "Execute distinct safe and collector custody transfers with lost/duplicate acknowledgements; acknowledgement cannot duplicate cash.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CASH-12",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 24,
+      "original_trigger": "Refund/pay-out exceeds available drawer cash",
+      "original_required_observable_result": "Do not claim cash paid; retain obligation and require actual replenishment/allowed alternative",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-008",
+        "PO-BIZ-009",
+        "PO-PHY-001",
+        "PO-RACE-009"
+      ],
+      "gate_refs": [
+        "Q-DB-03",
+        "Q-RES-02",
+        "Q-UX-10",
+        "Q-RES-09",
+        "Q-DB-06",
+        "Q-UX-04",
+        "Q-RES-01"
+      ],
+      "residual_obligations": "Execute insufficiency before new payout, pending-original observation funding and actual replenishment/allowed original tender; no fabricated paid refund.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "OWN-01",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 30,
+      "original_trigger": "A user from branch A attempts login/action in branch B",
+      "original_required_observable_result": "Require a separate enabled B account; no inherited A permissions, drawer or orders",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-AUTH-001"
+      ],
+      "gate_refs": [
+        "Q-SEC-01",
+        "Q-SEC-05",
+        "Q-SEC-09"
+      ],
+      "residual_obligations": "Real enabled B2 account/login versus B1 negative scope must be exercised; same-human directory link cannot grant rights.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "OWN-02",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 31,
+      "original_trigger": "User B logs into a device previously used by A",
+      "original_required_observable_result": "Clear A's private UI/tokens; retain protected unresolved operations attributed to A",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-PHY-003",
+        "PO-PHY-004",
+        "PO-PHY-008",
+        "PO-AUTH-005",
+        "PO-AUTH-006",
+        "PO-AUTH-007",
+        "PO-RES-003"
+      ],
+      "gate_refs": [
+        "Q-SEC-03",
+        "Q-SEC-04",
+        "Q-SEC-06",
+        "Q-NAV-07",
+        "Q-DI-02",
+        "Q-SEC-05",
+        "Q-SEC-09",
+        "Q-NAV-03",
+        "Q-SEC-08",
+        "Q-NAV-05",
+        "Q-NAV-06",
+        "Q-RES-02",
+        "Q-RES-04",
+        "Q-SEC-01",
+        "Q-SEC-02"
+      ],
+      "residual_obligations": "Complete protected UI/cache/subscription/direct-recovery surface and all late-response/session variants remain required.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "OWN-03",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 32,
+      "original_trigger": "Another cashier lists, opens or edits an owner's active order",
+      "original_required_observable_result": "Deny ordinary access through list, direct ID, subscription and cached projection",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-AUTH-001",
+        "PO-AUTH-005",
+        "PO-AUTH-008"
+      ],
+      "gate_refs": [
+        "Q-SEC-01",
+        "Q-SEC-05",
+        "Q-SEC-09",
+        "Q-SEC-04",
+        "Q-SEC-08",
+        "Q-NAV-03",
+        "Q-NAV-05",
+        "Q-NAV-06",
+        "Q-NAV-07",
+        "Q-DI-02",
+        "Q-SEC-07"
+      ],
+      "residual_obligations": "Full actual route inventory for owner-private list/direct ID/edit/subscription/cache is required; design is not endpoint inventory evidence.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "OWN-04",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 33,
+      "original_trigger": "Owner offers a handoff and recipient accepts twice",
+      "original_required_observable_result": "Exactly one ownership transition; original creator and earlier payment actors preserved",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-RACE-007"
+      ],
+      "gate_refs": [
+        "Q-RES-01",
+        "Q-SEC-04",
+        "Q-DB-03"
+      ],
+      "residual_obligations": "Request-offer/accept lifecycle and duplicate acceptance must be run through ordinary UI as well as race control.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "OWN-05",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 34,
+      "original_trigger": "Handoff races with payment/another handoff",
+      "original_required_observable_result": "Version/lock policy gives one valid outcome; no second owner or relabelled collection",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-RACE-007"
+      ],
+      "gate_refs": [
+        "Q-RES-01",
+        "Q-SEC-04",
+        "Q-DB-03"
+      ],
+      "residual_obligations": "Run both handoff-first and collection-lock-first plus supervised unresolved recovery; no second owner or old collector relabel.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "OWN-06",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 35,
+      "original_trigger": "Manager reassigns an absent employee's order",
+      "original_required_observable_result": "Explicit permission/reason and audit; cash already collected remains with its original session",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-AUTH-003",
+        "PO-RACE-007"
+      ],
+      "gate_refs": [
+        "Q-SEC-05",
+        "Q-SEC-04",
+        "Q-DI-02",
+        "Q-RES-01",
+        "Q-DB-03"
+      ],
+      "residual_obligations": "Named manager's actual permission/reason/audit required; order reassignment cannot transfer original cash.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "OWN-07",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 36,
+      "original_trigger": "Kitchen or courier opens its assigned projection",
+      "original_required_observable_result": "Required task data visible; unrelated prices/customer/financial records remain inaccessible",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-010",
+        "PO-AUTH-001"
+      ],
+      "gate_refs": [
+        "Q-DB-03",
+        "Q-SEC-04",
+        "Q-RES-02",
+        "Q-SEC-01",
+        "Q-SEC-05",
+        "Q-SEC-09"
+      ],
+      "residual_obligations": "Payment-private negative projection cases included; complete kitchen/courier task-field allowlist and assignment changes remain beyond this tender slice.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "OWN-08",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 37,
+      "original_trigger": "Split or merge a bill with shared fees and partial payments",
+      "original_required_observable_result": "Exact quantities, charges and collected amounts preserved once; no repeated ingredient issue",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-017"
+      ],
+      "gate_refs": [
+        "Q-RES-01",
+        "Q-UX-07",
+        "Q-DB-03"
+      ],
+      "residual_obligations": "Exact equal split is designed; full compatible merge, unequal quantities/shared fees/remainder allocations and all original ownership combinations remain required elsewhere.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "OWN-09",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 38,
+      "original_trigger": "Split/merge across incompatible branch/company or without both ownership grants",
+      "original_required_observable_result": "Reject without partial mutation",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-017"
+      ],
+      "gate_refs": [
+        "Q-RES-01",
+        "Q-UX-07",
+        "Q-DB-03"
+      ],
+      "residual_obligations": "Execute incompatible branch/company and missing either ownership grant without partial mutation, including merge route.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "OWN-10",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 39,
+      "original_trigger": "Authorized return operator looks up another cashier's historical receipt",
+      "original_required_observable_result": "Only necessary receipt data accessible; create a new linked return, preserving original ownership/history",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-004",
+        "PO-BIZ-013",
+        "PO-AUTH-008"
+      ],
+      "gate_refs": [
+        "Q-UX-08",
+        "Q-SEC-04",
+        "Q-DB-03",
+        "Q-SEC-05",
+        "Q-SEC-07",
+        "Q-SEC-09"
+      ],
+      "residual_obligations": "Historical receipt projection must be genuinely limited while allowing same-branch return; full report-field matrix still required.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "OWN-11",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 40,
+      "original_trigger": "Staff accidentally creates two separate orders for one intended request",
+      "original_required_observable_result": "Explicitly link/cancel the duplicate; preserve any real preparation/payment effects instead of treating different operation IDs as automatic transport duplicates",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-012"
+      ],
+      "gate_refs": [
+        "Q-RES-02",
+        "Q-DB-03"
+      ],
+      "residual_obligations": "Retail accidental independent-order duplicate is exact; duplicate food preparation/correction requires full original recipe/portion rehearsal in addition to generic no-erasure assertion.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "KIT-01",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 46,
+      "original_trigger": "Send two burgers; initial bread 10, meat 1,500 g; each requires one bread and 150 g meat",
+      "original_required_observable_result": "Bread 8 and meat 1,200 g; two durable portion tasks and one set of issue effects",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-002",
+        "PO-LIT-002"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-DB-03",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Execute original bread10/meat1500 two-burger anchor plus independently derived restaurant/café issue, with actual durable tasks.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "KIT-02",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 47,
+      "original_trigger": "Retry the same kitchen send after a lost reply/restart",
+      "original_required_observable_result": "Same tasks/issue IDs and quantities; no second deduction or new independent ticket",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-003",
+        "PO-LIT-002"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-SEC-02",
+        "Q-DB-03",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Payment and kitchen-send retries in café journey contribute; repeat original lost kitchen reply/restart with stable issue/task identities on actual kitchen path.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "KIT-03",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 48,
+      "original_trigger": "Cancel one of those two portions before verified start",
+      "original_required_observable_result": "Bread 9 and meat 1,350 g; reverse original allocation for one portion only",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-016",
+        "PO-LIT-002"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-RES-01",
+        "Q-DB-03",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Execute exact one-original-burger before-start reversal anchor and café full/mixed cancellation; inspect original allocations.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "KIT-04",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 49,
+      "original_trigger": "Cancel both after preparation starts",
+      "original_required_observable_result": "Bread stays 8 and meat 1,200 g; waste/cost disposition recorded without another negative issue",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-016",
+        "PO-LIT-002"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-RES-01",
+        "Q-DB-03",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Execute started cancellation and original8bread/1200g anchor, no second negative waste issue.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "KIT-05",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 50,
+      "original_trigger": "Some portions started and others not",
+      "original_required_observable_result": "Restore only verified unstarted quantities; preserve started portion cost",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-016"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-RES-01",
+        "Q-DB-03"
+      ],
+      "residual_obligations": "Execute mixed-portion quantities/cost using specified café one-started result; no whole-order rollback.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "KIT-06",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 51,
+      "original_trigger": "Start and confirm-before-start-cancellation arrive concurrently",
+      "original_required_observable_result": "One transition wins; a cancelled portion cannot subsequently start from a stale screen",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not independently specified as a complete start-versus-confirm-before-start race in this tender slice. Full original kitchen race and stale-start refusal remain required.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "KIT-07",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 52,
+      "original_trigger": "Paper ticket printed but preparation state unknown",
+      "original_required_observable_result": "No automatic restock; cancellation awaits kitchen/authorized confirmation",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-016"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-RES-01",
+        "Q-DB-03"
+      ],
+      "residual_obligations": "Paper-start uncertainty is included; actual kitchen/authorized confirmation evidence and named paper printer paths remain required.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "KIT-08",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 53,
+      "original_trigger": "Printer response lost or printer unavailable after kitchen send",
+      "original_required_observable_result": "Committed issue remains durable; printing/reprint state explicit; no blind cancellation or duplicate preparation instruction",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-016",
+        "PO-PHY-013"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-RES-01",
+        "Q-DB-03",
+        "Q-UX-05"
+      ],
+      "residual_obligations": "Committed kitchen issue must survive printer uncertainty. Full print-delivery/reprint/no-duplicate-preparation rehearsal and physical adapters remain unverified.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "KIT-09",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 54,
+      "original_trigger": "Recipe, yield, modifier or lot configuration changes after issue",
+      "original_required_observable_result": "Cancellation uses the original snapshot/allocation; current recipe does not rewrite old consumption",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-016"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-RES-01",
+        "Q-DB-03"
+      ],
+      "residual_obligations": "Original snapshot invariance asserted; complete recipe/yield/modifier/lot change fixtures and allocation-specific reversal must be independently exercised.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "KIT-10",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 55,
+      "original_trigger": "Merchant remakes an incorrectly prepared item",
+      "original_required_observable_result": "New ingredients checked/issued; original waste recorded; one customer charge and no doubled sold quantity",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-012",
+        "PO-BIZ-016"
+      ],
+      "gate_refs": [
+        "Q-RES-02",
+        "Q-DB-03",
+        "Q-UX-07",
+        "Q-RES-01"
+      ],
+      "residual_obligations": "Exact café remake cost and one customer charge designed; all station/recipe/error variants remain to execute.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "KIT-11",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 56,
+      "original_trigger": "Replacement ingredients insufficient",
+      "original_required_observable_result": "Reject new preparation; offer authorized available alternative/refund, without negative stock",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-016",
+        "PO-BIZ-018"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-RES-01",
+        "Q-DB-03",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Exact larger-replacement shortage appears in paid-food substitution; other component/lot shortage variants remain applicable.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "KIT-12",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 57,
+      "original_trigger": "Finalize payment for portions already sent to kitchen",
+      "original_required_observable_result": "Preserve prior ingredient deductions; finalization does not deduct them again",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-002",
+        "PO-BIZ-003",
+        "PO-BIZ-017",
+        "PO-BIZ-018",
+        "PO-LIT-002",
+        "PO-LIT-003"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-DB-03",
+        "Q-RES-02",
+        "Q-SEC-02",
+        "Q-RES-01"
+      ],
+      "residual_obligations": "Every already-issued food payment must show zero additional ingredient issue; included in restaurant/café/substitution/split flows.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "KIT-13",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 58,
+      "original_trigger": "Customer changes an already-started order",
+      "original_required_observable_result": "Explicit charge/waiver and replacement decisions; old ingredients remain consumed and any paid difference is settled explicitly",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-016",
+        "PO-BIZ-018"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-RES-01",
+        "Q-DB-03",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Both keep/waive original started-food charge plus up/down actual differences have exact fixtures; complete actual authorized UI evidence required.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "KIT-14",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 59,
+      "original_trigger": "One kitchen station starts while another still shows queued",
+      "original_required_observable_result": "Portion counts as started; no whole-recipe before-start reversal; ready requires every required task",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-016"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-RES-01",
+        "Q-DB-03"
+      ],
+      "residual_obligations": "General 'started means no restock' contributes; full two-station inconsistent-state and all-required-ready race is not fully specified here.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "KIT-15",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 60,
+      "original_trigger": "Customer prepays before kitchen send",
+      "original_required_observable_result": "Ingredients reserved before collection, retained while paid/unsent, then converted into one issue on send; cancellation releases reservation and resolves refund",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-003",
+        "PO-BIZ-011",
+        "PO-RES-005",
+        "PO-LIT-002"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-SEC-02",
+        "Q-DB-03",
+        "Q-SEC-07",
+        "Q-DB-09",
+        "Q-DB-10",
+        "Q-RES-08",
+        "Q-RES-09",
+        "Q-RES-10",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Paid-unsent reservations, delayed send and before-send cancellation/refund are designed; optional batch/virtual-kit variants remain outside this slice.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "STK-01",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 66,
+      "original_trigger": "Sell a tracked item with zero available quantity",
+      "original_required_observable_result": "Reject before requesting collection; no manager negative-stock bypass",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-011",
+        "PO-PHY-001",
+        "PO-AUTH-002",
+        "PO-RACE-004",
+        "PO-BIZ-019"
+      ],
+      "gate_refs": [
+        "Q-DB-03",
+        "Q-SEC-07",
+        "Q-DB-06",
+        "Q-UX-04",
+        "Q-SEC-05",
+        "Q-SEC-06",
+        "Q-RES-01",
+        "Q-RES-12",
+        "Q-UX-07",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Zero/short stock before physical collection and no manager bypass included; full tracked capability matrix remains required.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "STK-02",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 67,
+      "original_trigger": "Two clients compete for the last available quantity",
+      "original_required_observable_result": "At most the available quantity reserved/sold; loser receives current shortage information",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-RACE-003",
+        "PO-RACE-004"
+      ],
+      "gate_refs": [
+        "Q-RES-01",
+        "Q-RES-04",
+        "Q-PERF-01",
+        "Q-DB-03",
+        "Q-RES-12"
+      ],
+      "residual_obligations": "Last-unit competing clients with winner unknown and loser instruction refusal designed; all production drivers/platform pairs still pending.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "STK-03",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 68,
+      "original_trigger": "One recipe/kit component is short despite others being available",
+      "original_required_observable_result": "Reject the selected batch atomically; do not partially issue hidden components",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Short-component refusal appears in substitution and common invalid-input obligations, but full selected multi-item recipe/kit batch atomicity matrix remains required.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "STK-04",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 69,
+      "original_trigger": "Stock exists only as expired, blocked, quarantined or reserved units",
+      "original_required_observable_result": "Those quantities are not advertised or sold as available",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-006"
+      ],
+      "gate_refs": [
+        "Q-UX-09",
+        "Q-UX-05",
+        "Q-DB-03"
+      ],
+      "residual_obligations": "Released versus expired/quarantined/reserved supermarket quantities designed; all blocked/recall/lot changes and picking policy cases remain required.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "STK-05",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 70,
+      "original_trigger": "Scan weighted/pack barcode or edit decimal quantities",
+      "original_required_observable_result": "Exact configured conversion and authoritative price; leading-zero identifiers preserved; malformed formats rejected",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-006",
+        "PO-RES-010"
+      ],
+      "gate_refs": [
+        "Q-UX-09",
+        "Q-UX-05",
+        "Q-DB-03",
+        "Q-SEC-07"
+      ],
+      "residual_obligations": "Exact weight/pack and invalid precision/leading-zero paths included; selected physical scanner/scale and approved barcode-format profile remain unverified.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "STK-06",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 71,
+      "original_trigger": "Duplicate receiving/transfer receipt after lost acknowledgement",
+      "original_required_observable_result": "One stock increase with the original source ID; discrepancies remain visible",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not fully designed here: independent receiving/transfer source-receipt deduplication, discrepancy custody and lost acknowledgement.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "STK-07",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 72,
+      "original_trigger": "Stock count overlaps sales/receipts",
+      "original_required_observable_result": "Apply a verified movement cut/deltas or require recount; no silent balance overwrite",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed as complete count/movement race here: verified cut/delta or recount, no balance overwrite, reservations included.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "STK-08",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 73,
+      "original_trigger": "Collection outcome unknown while reservation would normally expire",
+      "original_required_observable_result": "Preserve the reservation/evidence until explicit resolution; no double allocation to another sale",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-003",
+        "PO-BIZ-011",
+        "PO-PHY-002",
+        "PO-PHY-005",
+        "PO-PHY-006",
+        "PO-PHY-012",
+        "PO-RACE-004",
+        "PO-RES-001",
+        "PO-RES-011"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-SEC-02",
+        "Q-DB-03",
+        "Q-SEC-07",
+        "Q-RES-02",
+        "Q-UX-05",
+        "Q-SEC-05",
+        "Q-RES-01",
+        "Q-RES-12",
+        "Q-DB-04",
+        "Q-DB-06",
+        "Q-RES-09"
+      ],
+      "residual_obligations": "Unknown collection lock/reservation survival, expiry, clock jumps and recovery explicitly designed; paid-unsent food also included.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "STK-09",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 74,
+      "original_trigger": "Return accepted as damaged rather than sellable",
+      "original_required_observable_result": "Quantity moves to quarantine/waste disposition; cannot be sold merely because money was refunded",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-004",
+        "PO-RACE-005"
+      ],
+      "gate_refs": [
+        "Q-UX-08",
+        "Q-SEC-04",
+        "Q-DB-03",
+        "Q-RES-01",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Inspected sellable versus damaged/quarantine return designed; actual release/waste/supplier disposition follow-up remains separately required.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PAY-01",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 80,
+      "original_trigger": "Cashier records external terminal success while internet is unavailable",
+      "original_required_observable_result": "Local validation and completion; no POS provider verification call required",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-001",
+        "PO-BIZ-003",
+        "PO-BIZ-007",
+        "PO-PHY-010",
+        "PO-RES-003"
+      ],
+      "gate_refs": [
+        "Q-SEC-02",
+        "Q-DB-03",
+        "Q-UX-04",
+        "Q-UX-07",
+        "Q-SEC-07",
+        "Q-RES-02",
+        "Q-SEC-01",
+        "Q-RES-04"
+      ],
+      "residual_obligations": "Run actual offline manually attested card, external wallet and other enabled external tender profiles; none creates provider verification or drawer cash.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PAY-02",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 81,
+      "original_trigger": "Cashier records not-paid or an insufficient partial tender",
+      "original_required_observable_result": "No false paid-sale finalization; remaining amount visible",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-002",
+        "PO-BIZ-011",
+        "PO-PHY-002",
+        "PO-PHY-006",
+        "PO-PHY-009",
+        "PO-PHY-012",
+        "PO-RACE-002",
+        "PO-RES-010"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-DB-03",
+        "Q-RES-02",
+        "Q-SEC-07",
+        "Q-UX-05",
+        "Q-SEC-05"
+      ],
+      "residual_obligations": "Failed/not-performed, partial, unknown and zero-payable distinctions designed with exact balances; all current-permission states still required.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PAY-03",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 82,
+      "original_trigger": "Cash plus external tender with cash change",
+      "original_required_observable_result": "Correct coverage and one net physical cash effect; no card change invented",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-006",
+        "PO-BIZ-011",
+        "PO-BIZ-017",
+        "PO-PHY-012",
+        "PO-BIZ-018",
+        "PO-LIT-006"
+      ],
+      "gate_refs": [
+        "Q-UX-09",
+        "Q-UX-05",
+        "Q-DB-03",
+        "Q-SEC-07",
+        "Q-RES-01",
+        "Q-UX-07",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Split cash/external with real change and exact net cash designed; optional tip/cash-change policy variants need declared policy.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PAY-04",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 83,
+      "original_trigger": "External payment occurred, then reply/storage availability is uncertain",
+      "original_required_observable_result": "Preserve attestation and operation ID; recover outcome without instructing another charge",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-012",
+        "PO-PHY-001",
+        "PO-PHY-002",
+        "PO-PHY-003",
+        "PO-PHY-004",
+        "PO-PHY-005",
+        "PO-PHY-006",
+        "PO-PHY-007",
+        "PO-PHY-008",
+        "PO-PHY-009",
+        "PO-PHY-010",
+        "PO-PHY-011",
+        "PO-PHY-012",
+        "PO-PHY-013",
+        "PO-PHY-014",
+        "PO-AUTH-004",
+        "PO-AUTH-006",
+        "PO-RACE-001",
+        "PO-RACE-002",
+        "PO-RACE-003",
+        "PO-RACE-004",
+        "PO-RACE-006",
+        "PO-RACE-007",
+        "PO-RACE-008",
+        "PO-RES-001",
+        "PO-RES-002",
+        "PO-RES-003",
+        "PO-RES-005",
+        "PO-RES-006",
+        "PO-RES-007",
+        "PO-RES-009",
+        "PO-PERF-001",
+        "PO-PERF-002"
+      ],
+      "gate_refs": [
+        "Q-RES-02",
+        "Q-DB-03",
+        "Q-DB-06",
+        "Q-UX-04",
+        "Q-UX-05",
+        "Q-SEC-03",
+        "Q-SEC-04",
+        "Q-SEC-06",
+        "Q-NAV-07",
+        "Q-DI-02",
+        "Q-SEC-05",
+        "Q-SEC-09",
+        "Q-RES-01",
+        "Q-NAV-03",
+        "Q-SEC-02",
+        "Q-SEC-07",
+        "Q-SEC-08",
+        "Q-NAV-08",
+        "Q-RES-04",
+        "Q-PERF-01",
+        "Q-RES-12",
+        "Q-RES-14",
+        "Q-DB-04",
+        "Q-RES-09",
+        "Q-NAV-04",
+        "Q-SEC-01",
+        "Q-DB-09",
+        "Q-DB-10",
+        "Q-RES-08",
+        "Q-RES-10",
+        "Q-RES-05",
+        "Q-RES-06",
+        "Q-RES-07",
+        "Q-DB-01",
+        "Q-DB-02",
+        "Q-DB-08",
+        "Q-RES-13",
+        "Q-RES-03",
+        "Q-RES-11",
+        "Q-PERF-05",
+        "Q-PERF-06",
+        "Q-PERF-07",
+        "Q-NAV-12",
+        "Q-DB-07",
+        "Q-PERF-04"
+      ],
+      "residual_obligations": "Full original physical event/capture/acknowledgement/application uncertainty cuts, retained sessionless observation and authorized recovery designed.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PAY-05",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 84,
+      "original_trigger": "Served check 300, customer pays 100 then leaves",
+      "original_required_observable_result": "Actual collection 100; unpaid incident 200; no inventory restoration or automatic cashier shortage 200",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-002",
+        "PO-BIZ-019",
+        "PO-LIT-003"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-DB-03",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Original300/100/200 anchor plus restaurant250.80/100/150.80 designed; no inventory restoration or automatic cashier shortage.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PAY-06",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 85,
+      "original_trigger": "Collect the remaining 200 in a later shift",
+      "original_required_observable_result": "Current collecting session receives 200; original incident reduced once; no second sale/stock issue",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-002",
+        "PO-BIZ-019",
+        "PO-LIT-003"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-DB-03",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Later current-session incident collection without new sale/issue designed and original200 anchor retained.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PAY-07",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 86,
+      "original_trigger": "Manager writes off an unpaid fulfilled check",
+      "original_required_observable_result": "Approved exception and required accounting/fiscal treatment; no fictional cash movement or erasure of supply",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-019"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-DB-03",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Approved write-off with no money/stock invention designed; company-specific statutory accounting/fiscal mapping remains unresolved external requirement.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PAY-08",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 87,
+      "original_trigger": "COD order delivered but collector has not remitted",
+      "original_required_observable_result": "Delivery, customer payment and collector custody remain separate; no second sale on remittance",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-010"
+      ],
+      "gate_refs": [
+        "Q-DB-03",
+        "Q-SEC-04",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "COD customer payment versus collector remittance designed; disabled-COD profile must require prepaid/explicit cashier collection and full assignment lifecycle remains.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PAY-09",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 88,
+      "original_trigger": "Delivery refused/failed with prepared food or sealed goods",
+      "original_required_observable_result": "Appropriate inspection/waste and fee/refund decision; no automatic ingredient restock",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-010"
+      ],
+      "gate_refs": [
+        "Q-DB-03",
+        "Q-SEC-04",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Delivered/collection/custody separation contributes; full refused/failed delivery inspection, prepared food waste and performed/unperformed fee/refund decision matrix remains beyond this slice.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PAY-10",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 89,
+      "original_trigger": "Correct wrong tender classification after shift close",
+      "original_required_observable_result": "Linked adjustment explains original custody; no new physical cash entry without money moving",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-014",
+        "PO-PHY-011"
+      ],
+      "gate_refs": [
+        "Q-RES-02",
+        "Q-DB-03",
+        "Q-UX-05"
+      ],
+      "residual_obligations": "Wrong-tender post-close correction exact no-new-cash fixture designed; original history immutable.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PAY-11",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 90,
+      "original_trigger": "Attempt customer credit, stored balance or loyalty redemption",
+      "original_required_observable_result": "Feature absent/disabled in release one; cannot use a generic tender to bypass paid coverage",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-005",
+        "PO-BIZ-011",
+        "PO-PHY-009"
+      ],
+      "gate_refs": [
+        "Q-UX-08",
+        "Q-RES-01",
+        "Q-DB-03",
+        "Q-SEC-07",
+        "Q-RES-02",
+        "Q-UX-05"
+      ],
+      "residual_obligations": "Customer credit/stored POS balance/loyalty/invalid card change refused; externally attested third-party wallet is permitted tender, not excluded POS balance.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PAY-12",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 91,
+      "original_trigger": "Prepared takeaway is never collected",
+      "original_required_observable_result": "Abandoned-pickup exception, actual food disposition and explicit prepaid refund/charge decision; not falsely delivered or converted into customer credit",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-003",
+        "PO-BIZ-016",
+        "PO-BIZ-019"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-SEC-02",
+        "Q-DB-03",
+        "Q-RES-01",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Abandoned pickup with explicit refund versus retained-charge profile designed; policy eligibility/merchant-fault rights need validated company configuration.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PAY-13",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 92,
+      "original_trigger": "Recorded external payment is later disputed/reversed",
+      "original_required_observable_result": "Preserve original attestation; append evidence, reconciliation and actual subsequent cash/tender effects; no silent inventory restoration",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-014",
+        "PO-PHY-010"
+      ],
+      "gate_refs": [
+        "Q-RES-02",
+        "Q-DB-03",
+        "Q-SEC-02",
+        "Q-SEC-07"
+      ],
+      "residual_obligations": "Dispute preserves original attestation/supply and separates later real effects; exact legal/reconciliation consequence cannot be fabricated and remains AMB-03/04.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PAY-14",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 93,
+      "original_trigger": "Authorized exceptional retail release occurs before collection",
+      "original_required_observable_result": "Availability checked, actual fulfillment/stock issue recorded once and unpaid obligation retained; no fictional payment or later second issue",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-019"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-DB-03",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Exceptional retail release before collection and later collection designed; strict stock and explicit grant retained, no fake paid sale.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "RET-01",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 99,
+      "original_trigger": "Same-branch partial return while offline",
+      "original_required_observable_result": "Original local snapshot and entitlement used; no central lookup prerequisite",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-001",
+        "PO-BIZ-004",
+        "PO-BIZ-012",
+        "PO-RACE-005",
+        "PO-RES-006"
+      ],
+      "gate_refs": [
+        "Q-SEC-02",
+        "Q-DB-03",
+        "Q-UX-04",
+        "Q-UX-08",
+        "Q-SEC-04",
+        "Q-RES-02",
+        "Q-RES-01",
+        "Q-DB-09",
+        "Q-DB-10",
+        "Q-RES-08",
+        "Q-RES-09",
+        "Q-RES-14"
+      ],
+      "residual_obligations": "Same-branch offline receipt/entitlement/inspection/refund covered; locally unavailable receipt after stale restore remains an explicit exception.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "RET-02",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 100,
+      "original_trigger": "Return receipt from another branch of the same company",
+      "original_required_observable_result": "Reject and identify selling branch; no entitlement or stock mutation",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-AUTH-008"
+      ],
+      "gate_refs": [
+        "Q-SEC-05",
+        "Q-SEC-07",
+        "Q-SEC-09"
+      ],
+      "residual_obligations": "Cross-branch same-company/other-company refusal through actual protected route required; central write path is held, not passed.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "RET-03",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 101,
+      "original_trigger": "Simultaneous partial returns exceed remaining quantity/amount",
+      "original_required_observable_result": "Atomically accept only valid remaining entitlement; duplicates return original result",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-005",
+        "PO-PHY-007",
+        "PO-RACE-001",
+        "PO-RACE-005",
+        "PO-RES-010",
+        "PO-LIT-004"
+      ],
+      "gate_refs": [
+        "Q-UX-08",
+        "Q-RES-01",
+        "Q-DB-03",
+        "Q-SEC-05",
+        "Q-SEC-09",
+        "Q-RES-02",
+        "Q-NAV-03",
+        "Q-UX-05",
+        "Q-SEC-07"
+      ],
+      "residual_obligations": "Concurrent entitlement acceptance/refund unknown and exact retries designed; partial multi-line entitlement allocation variants remain required.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "RET-04",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 102,
+      "original_trigger": "Accept return while external refund is pending/unknown",
+      "original_required_observable_result": "Entitlement not reusable; refund due/unknown stays visible and recoverable",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-005",
+        "PO-BIZ-008",
+        "PO-PHY-001",
+        "PO-PHY-002",
+        "PO-PHY-005",
+        "PO-PHY-006",
+        "PO-PHY-007",
+        "PO-PHY-010",
+        "PO-PHY-011",
+        "PO-PHY-014",
+        "PO-AUTH-004",
+        "PO-RACE-005",
+        "PO-RACE-009",
+        "PO-RES-001",
+        "PO-RES-002",
+        "PO-RES-005",
+        "PO-RES-006",
+        "PO-RES-007",
+        "PO-RES-009",
+        "PO-PERF-001",
+        "PO-LIT-005"
+      ],
+      "gate_refs": [
+        "Q-UX-08",
+        "Q-RES-01",
+        "Q-DB-03",
+        "Q-RES-02",
+        "Q-DB-06",
+        "Q-UX-04",
+        "Q-UX-05",
+        "Q-SEC-05",
+        "Q-SEC-09",
+        "Q-SEC-02",
+        "Q-SEC-07",
+        "Q-SEC-06",
+        "Q-SEC-08",
+        "Q-NAV-08",
+        "Q-NAV-07",
+        "Q-DB-04",
+        "Q-RES-09",
+        "Q-NAV-04",
+        "Q-DB-09",
+        "Q-DB-10",
+        "Q-RES-08",
+        "Q-RES-10",
+        "Q-RES-14",
+        "Q-RES-05",
+        "Q-RES-06",
+        "Q-RES-07",
+        "Q-DB-01",
+        "Q-DB-02",
+        "Q-DB-08",
+        "Q-RES-13",
+        "Q-RES-03",
+        "Q-RES-11",
+        "Q-PERF-01",
+        "Q-PERF-05",
+        "Q-PERF-06",
+        "Q-PERF-07"
+      ],
+      "residual_obligations": "Refund due/unknown, observation-only and actual application separation designed; no entitlement reuse or second payout.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "RET-05",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 103,
+      "original_trigger": "Exchange return value 100 for replacement 130",
+      "original_required_observable_result": "Linked return/new sale and restricted offset 100; actual collection 30 only",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-005",
+        "PO-LIT-004"
+      ],
+      "gate_refs": [
+        "Q-UX-08",
+        "Q-RES-01",
+        "Q-DB-03",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Original100→130 anchor and novel62.50→82.50 offset/20cash collection designed; all linked documents/stock must execute.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "RET-06",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 104,
+      "original_trigger": "Exchange return value 100 for replacement 80",
+      "original_required_observable_result": "Restricted offset 80 and actual refund 20; no spendable store-credit balance",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-005",
+        "PO-LIT-005"
+      ],
+      "gate_refs": [
+        "Q-UX-08",
+        "Q-RES-01",
+        "Q-DB-03",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Original100→80 anchor and novel62.50→47.25 offset/15.25actual payout designed; no spendable balance.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "RET-07",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 105,
+      "original_trigger": "Replacement becomes unavailable or collection fails during exchange",
+      "original_required_observable_result": "Preserve accepted return and refund obligation; no fabricated completed replacement",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-005"
+      ],
+      "gate_refs": [
+        "Q-UX-08",
+        "Q-RES-01",
+        "Q-DB-03"
+      ],
+      "residual_obligations": "Preserve accepted return/refund due after failed/unknown difference or unavailable replacement; full multi-line exchange cancellation variants remain required.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "RET-08",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 106,
+      "original_trigger": "Prepared/served food refunded",
+      "original_required_observable_result": "Refund handled separately; original ingredients not automatically restored",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-014",
+        "PO-BIZ-016",
+        "PO-BIZ-018",
+        "PO-BIZ-019"
+      ],
+      "gate_refs": [
+        "Q-RES-02",
+        "Q-DB-03",
+        "Q-UX-07",
+        "Q-RES-01"
+      ],
+      "residual_obligations": "Prepared/served food refunds and substitutions preserve original ingredients/waste independent of payout; station-specific execution still required.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "RET-09",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 107,
+      "original_trigger": "Return after company price/tax/discount changes",
+      "original_required_observable_result": "Use original permitted refundable snapshots/allocations, not today's price",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-004",
+        "PO-BIZ-007",
+        "PO-BIZ-008",
+        "PO-LIT-007"
+      ],
+      "gate_refs": [
+        "Q-UX-08",
+        "Q-SEC-04",
+        "Q-DB-03",
+        "Q-SEC-07",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Original price/tax/discount/allocation refund fixtures designed; broader charge/cost-pool alteration matrix remains.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "RET-10",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 108,
+      "original_trigger": "Receiptless return without enabled policy/approval",
+      "original_required_observable_result": "Reject; exceptional permission cannot bypass evidence/valuation/inspection rules",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-013"
+      ],
+      "gate_refs": [
+        "Q-UX-08",
+        "Q-SEC-05"
+      ],
+      "residual_obligations": "Disabled receiptless financial posting refusal designed; positive enabled exceptional valuation/evidence/fraud-limits workflow needs separate configured-policy cases.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "RET-11",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 109,
+      "original_trigger": "Order was created before actual customer delivery; an eligible goods return/defect claim arrives near its deadline",
+      "original_required_observable_result": "Use actual receipt/delivery date and applicable category/reason policy; record claim/deadline independently of inspection or actual payout",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-013"
+      ],
+      "gate_refs": [
+        "Q-UX-08",
+        "Q-SEC-05"
+      ],
+      "residual_obligations": "Delivery-based timely claim and deferred payout designed; exact14/30day inclusive/exclusive deadline edges and legal regime need AMB-04 plus independent boundary fixtures.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "RET-12",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 110,
+      "original_trigger": "Change-of-mind exception applies to prepared/perishable goods, but customer reports merchant error/defect",
+      "original_required_observable_result": "Separate remedy path remains available; no blanket denial and no automatic ingredient restock",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-013",
+        "PO-BIZ-016"
+      ],
+      "gate_refs": [
+        "Q-UX-08",
+        "Q-SEC-05",
+        "Q-UX-07",
+        "Q-RES-01",
+        "Q-DB-03"
+      ],
+      "residual_obligations": "Prepared/perishable merchant-error remedy included without restock; all category-specific change-of-mind exceptions/warranty paths remain broader remedy coverage.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "RET-13",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 111,
+      "original_trigger": "Company shortens its commercial policy after an earlier sale or ordinary operator limit blocks a remedy",
+      "original_required_observable_result": "Preserve promised/applicable rights, record and escalate the claim; no erased obligation or silent application of a less favorable current rule",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-013"
+      ],
+      "gate_refs": [
+        "Q-UX-08",
+        "Q-SEC-05"
+      ],
+      "residual_obligations": "Promised longer policy, less favorable later rule and operator-limit escalation designed; actual policy/legal facts AMB-04 remain.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "TAX-01",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 117,
+      "original_trigger": "Company 100/revision 5; branch 120/revision 5; company 150/revision 6",
+      "original_required_observable_result": "Activating revision 6 makes effective price 150; late old branch update cannot restore 120",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed as full company revision5/base100/branch120→revision6/base150 precedence case here. Local activation must still be verified; central publication/delivery held.",
+      "central_only_or_external_deferral": "Actual central company release publication/delivery; local priority activation is retained.",
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "TAX-02",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 118,
+      "original_trigger": "Company changes one SKU while other SKU has a branch price",
+      "original_required_observable_result": "Apply only the relevant price revisions; unrelated branch changes remain intact",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed here: one-SKU company update must preserve unrelated branch override and reject late old update.",
+      "central_only_or_external_deferral": "Actual central per-SKU release publication/delivery; local unaffected override preservation retained.",
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "TAX-03",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 119,
+      "original_trigger": "Company update reaches preserved versus reprice-eligible open orders",
+      "original_required_observable_result": "Apply configured policy; paid/collection-locked/customer-committed snapshots not silently changed",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-AUTH-002",
+        "PO-RACE-008"
+      ],
+      "gate_refs": [
+        "Q-SEC-05",
+        "Q-SEC-06",
+        "Q-RES-01",
+        "Q-DB-03"
+      ],
+      "residual_obligations": "Locked payable versus later local price and stale approval included; complete both administrator-selected preserve/reprice open-order policies remain.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "TAX-04",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 120,
+      "original_trigger": "Inclusive 114 and exclusive 100, each at illustrative 14%",
+      "original_required_observable_result": "Combined net 200, tax 28 and payable 228 before other charges",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-007",
+        "PO-LIT-006"
+      ],
+      "gate_refs": [
+        "Q-DB-03",
+        "Q-SEC-07",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Exact original114inclusive+100exclusive→net200/tax28/payable228 anchor and independent mixed-discount fixture included.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "TAX-05",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 121,
+      "original_trigger": "Fixed discount, mixed tax lines and partial return",
+      "original_required_observable_result": "Advertised reduction, deterministic allocations and exact receipt totals; refund never exceeds original allocation",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-007",
+        "PO-LIT-007"
+      ],
+      "gate_refs": [
+        "Q-DB-03",
+        "Q-SEC-07",
+        "Q-UX-08",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Exact fixed payable discount/mixed-tax/refund allocation and minor-unit residual designed; all charge allocation/rounding policies remain qualified separately.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "TAX-06",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 122,
+      "original_trigger": "Dine-in service, takeaway and delivery charge policies",
+      "original_required_observable_result": "Correct applicable charge bases/tax; no hidden delivery fee on takeaway or duplicate inclusive tax",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-002",
+        "PO-BIZ-003",
+        "PO-BIZ-017"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-DB-03",
+        "Q-RES-02",
+        "Q-SEC-02",
+        "Q-RES-01"
+      ],
+      "residual_obligations": "Dine-in service and takeaway packaging have exact totals; complete delivery zone/fee/tax and performed-versus-unperformed charge refund policy matrix remains.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "TAX-07",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 123,
+      "original_trigger": "Food and clothing companies share one organization",
+      "original_required_observable_result": "Independent catalogs/profiles/accounts; unauthorized cross-company IDs, sync and caches rejected",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-AUTH-001",
+        "PO-AUTH-008"
+      ],
+      "gate_refs": [
+        "Q-SEC-01",
+        "Q-SEC-05",
+        "Q-SEC-09",
+        "Q-SEC-07"
+      ],
+      "residual_obligations": "Cross-company identity/related-reference/privacy negatives included; complete independent catalogs/profiles/accounts/admin/sync separation not established by this slice.",
+      "central_only_or_external_deferral": "Central company administration/ingestion/caches separation; local company scope retained.",
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "TAX-08",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 124,
+      "original_trigger": "Fiscal submission is delayed/retried/rejected",
+      "original_required_observable_result": "Truthful document status and durable retry/exception under applicable regime; no duplicate fiscal document or rewritten original sale",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not a full fiscal submission design. Local immutable document/status/durable retry obligations remain; actual applicable external submission/rejection/correction qualification is held/credential-dependent, not a pass.",
+      "central_only_or_external_deferral": "Real applicable fiscal asynchronous endpoint/credentials and any central submission service, after explicit authorization; local truthful document/outbox remains.",
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "TAX-09",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 125,
+      "original_trigger": "Compare sales, collections, refunds, safe drops and incidents in reports",
+      "original_required_observable_result": "Reconcile each category separately to its ledger; cash count is not equated with total sales",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-002",
+        "PO-BIZ-006",
+        "PO-BIZ-010",
+        "PO-BIZ-014",
+        "PO-BIZ-015",
+        "PO-BIZ-017",
+        "PO-BIZ-018"
+      ],
+      "gate_refs": [
+        "Q-UX-07",
+        "Q-DB-03",
+        "Q-RES-02",
+        "Q-UX-09",
+        "Q-UX-05",
+        "Q-SEC-04",
+        "Q-RES-01",
+        "Q-UX-04"
+      ],
+      "residual_obligations": "Distinct collections/refunds/custody/variance/incidents reports designed; full sales/financial/tax/inventory/purchasing report catalog and central freshness remain.",
+      "central_only_or_external_deferral": "Central consolidated report freshness; local ledger/report reconciliation retained.",
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "REL-01",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 131,
+      "original_trigger": "One-device branch with no standby and central outage",
+      "original_required_observable_result": "Existing local accounts and healthy local master continue ordinary checkout and same-branch returns",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-001",
+        "PO-AUTH-006",
+        "PO-RES-003",
+        "PO-RES-008",
+        "PO-PERF-001"
+      ],
+      "gate_refs": [
+        "Q-SEC-02",
+        "Q-DB-03",
+        "Q-UX-04",
+        "Q-SEC-03",
+        "Q-SEC-04",
+        "Q-RES-02",
+        "Q-SEC-01",
+        "Q-RES-04",
+        "Q-DI-02",
+        "Q-NAV-07",
+        "Q-RES-09",
+        "Q-PERF-07",
+        "Q-DB-05",
+        "Q-RES-03",
+        "Q-RES-11",
+        "Q-PERF-01",
+        "Q-PERF-05",
+        "Q-PERF-06"
+      ],
+      "residual_obligations": "Full one-device and real-client offline sale/return/close, cold auth and absent standby covered; every required platform/pair must actually execute.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "REL-02",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 132,
+      "original_trigger": "Central/standby return after a long backlog",
+      "original_required_observable_result": "Durable idempotent catch-up while new work continues; no repeated sales, stock issues or cash effects",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-RES-004",
+        "PO-PERF-001",
+        "PO-PERF-002"
+      ],
+      "gate_refs": [
+        "Q-SEC-06",
+        "Q-RES-11",
+        "Q-DB-07",
+        "Q-RES-02",
+        "Q-RES-03",
+        "Q-PERF-01",
+        "Q-PERF-05",
+        "Q-PERF-06",
+        "Q-PERF-07",
+        "Q-NAV-03",
+        "Q-NAV-12",
+        "Q-DB-06",
+        "Q-PERF-04"
+      ],
+      "residual_obligations": "Local client/optional-standby catch-up designed; central re-ingestion/catch-up/deduplication is HELD. Mixed scenario cannot be marked passed from local subset.",
+      "central_only_or_external_deferral": "Actual central durable ingest/replay/catch-up; local client/standby catch-up retained.",
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "REL-03",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 133,
+      "original_trigger": "Cashier client disconnected from master",
+      "original_required_observable_result": "No independent financial finalization; preserve private drafts and unresolved evidence",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-AUTH-001",
+        "PO-AUTH-007",
+        "PO-RACE-003",
+        "PO-RES-003",
+        "PO-RES-004"
+      ],
+      "gate_refs": [
+        "Q-SEC-01",
+        "Q-SEC-05",
+        "Q-SEC-09",
+        "Q-SEC-03",
+        "Q-SEC-04",
+        "Q-RES-04",
+        "Q-RES-01",
+        "Q-PERF-01",
+        "Q-SEC-02",
+        "Q-SEC-06",
+        "Q-RES-11",
+        "Q-DB-07",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Partitioned client cannot independently finalize; original private drafts/evidence and other-client progress designed.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "REL-04",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 134,
+      "original_trigger": "Master restarts after local commit but before response",
+      "original_required_observable_result": "Original operation/result and actors recovered; outboxes remain durable",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-PHY-003",
+        "PO-PHY-004",
+        "PO-RACE-001",
+        "PO-RACE-002",
+        "PO-RES-001",
+        "PO-RES-002",
+        "PO-RES-003",
+        "PO-RES-005",
+        "PO-RES-008",
+        "PO-PERF-001"
+      ],
+      "gate_refs": [
+        "Q-SEC-03",
+        "Q-SEC-04",
+        "Q-SEC-06",
+        "Q-NAV-07",
+        "Q-DI-02",
+        "Q-SEC-05",
+        "Q-SEC-09",
+        "Q-RES-02",
+        "Q-DB-03",
+        "Q-NAV-03",
+        "Q-UX-05",
+        "Q-DB-04",
+        "Q-DB-06",
+        "Q-RES-09",
+        "Q-NAV-04",
+        "Q-SEC-01",
+        "Q-SEC-02",
+        "Q-RES-04",
+        "Q-DB-09",
+        "Q-DB-10",
+        "Q-RES-08",
+        "Q-RES-10",
+        "Q-PERF-07",
+        "Q-DB-05",
+        "Q-RES-03",
+        "Q-RES-11",
+        "Q-PERF-01",
+        "Q-PERF-05",
+        "Q-PERF-06"
+      ],
+      "residual_obligations": "All durable-commit/lost-response original result/actor/outbox cuts designed; actual driver/power tests remain.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "REL-05",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 135,
+      "original_trigger": "Planned handover interrupted before/after sealing",
+      "original_required_observable_result": "Safe abort before seal or controlled continuation after; no two active writers",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-RES-007"
+      ],
+      "gate_refs": [
+        "Q-RES-05",
+        "Q-RES-06",
+        "Q-RES-07",
+        "Q-RES-09",
+        "Q-SEC-09"
+      ],
+      "residual_obligations": "All planned handover stages/abort/seal/duplicate activation designed for prepared local target; delegated activation/identity/hardware verification required.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "REL-06",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 136,
+      "original_trigger": "Replaced old master returns",
+      "original_required_observable_result": "Remains retired/isolated until controlled return; no automatic reclaiming of authority",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-RES-007"
+      ],
+      "gate_refs": [
+        "Q-RES-05",
+        "Q-RES-06",
+        "Q-RES-07",
+        "Q-RES-09",
+        "Q-SEC-09"
+      ],
+      "residual_obligations": "Retired and stale unfenced old-master controls designed; operational isolation is real prerequisite, not solved by epoch alone.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "REL-07",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 137,
+      "original_trigger": "Mobile master activation, lock/background, force-stop and reopening",
+      "original_required_observable_result": "Notice/idle policy applied; actual availability reported; reopening recovers only its still-active role",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-RES-008"
+      ],
+      "gate_refs": [
+        "Q-DI-02",
+        "Q-NAV-07",
+        "Q-RES-04",
+        "Q-RES-09",
+        "Q-PERF-07",
+        "Q-DB-05"
+      ],
+      "residual_obligations": "All5 named master form factors' lifecycle intended behavior specified; actual device/OS/service and physical iPhone/iPad evidence mandatory.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "REL-08",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 138,
+      "original_trigger": "Software upgrade with pending payment/kitchen/return work",
+      "original_required_observable_result": "Compatible recovery/migration; stable operation IDs and no lost financial/stock evidence",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-RES-009",
+        "PO-RES-011"
+      ],
+      "gate_refs": [
+        "Q-DB-01",
+        "Q-DB-02",
+        "Q-DB-08",
+        "Q-RES-13",
+        "Q-RES-12",
+        "Q-DB-03"
+      ],
+      "residual_obligations": "Version/compatibility preservation designed; only real supported predecessor matrices qualify, not invented historical production versions.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "REL-09",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 139,
+      "original_trigger": "Restore branch from supported central recovery data or optional standby",
+      "original_required_observable_result": "Verify coherent checkpoint, accounts/policies/orders/locks/custody/entitlements; disclose gaps; no stale bearer-token resurrection",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-RES-005",
+        "PO-RES-006",
+        "PO-RES-007",
+        "PO-RES-009"
+      ],
+      "gate_refs": [
+        "Q-DB-09",
+        "Q-DB-10",
+        "Q-RES-08",
+        "Q-RES-09",
+        "Q-RES-10",
+        "Q-RES-14",
+        "Q-RES-05",
+        "Q-RES-06",
+        "Q-RES-07",
+        "Q-SEC-09",
+        "Q-DB-01",
+        "Q-DB-02",
+        "Q-DB-08",
+        "Q-RES-13"
+      ],
+      "residual_obligations": "Coherent local copy/standby restore and subsequent sale/return/close designed. Central recovery acquisition held. Full snapshot includes business areas not numerically expanded here; no total-only recovery claim.",
+      "central_only_or_external_deferral": "Actual central recovery package retrieval/verification; prepared local copy/standby restore retained.",
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "REL-10",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 140,
+      "original_trigger": "Disk full or power interruption during atomic command",
+      "original_required_observable_result": "No false success; committed result recoverable or no effects; external physical payment evidence retained for reconciliation",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-PHY-001",
+        "PO-RES-001",
+        "PO-RES-006",
+        "PO-RES-011",
+        "PO-PERF-002"
+      ],
+      "gate_refs": [
+        "Q-DB-06",
+        "Q-DB-03",
+        "Q-UX-04",
+        "Q-DB-04",
+        "Q-RES-02",
+        "Q-RES-09",
+        "Q-DB-09",
+        "Q-DB-10",
+        "Q-RES-08",
+        "Q-RES-14",
+        "Q-RES-12",
+        "Q-NAV-03",
+        "Q-NAV-12",
+        "Q-DB-07",
+        "Q-PERF-04",
+        "Q-PERF-06"
+      ],
+      "residual_obligations": "Full/read-only/I/O/commit/power failure cuts and physical-evidence truthfulness designed; actual storage guarantees and total-media-loss limitations must be recorded.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CFG-01",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 146,
+      "original_trigger": "Company head sets both amount and percentage discount ceilings",
+      "original_required_observable_result": "Enforce both ceilings on master command and approval; changing the UI/request cannot bypass either",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-AUTH-002"
+      ],
+      "gate_refs": [
+        "Q-SEC-05",
+        "Q-SEC-06",
+        "Q-RES-01"
+      ],
+      "residual_obligations": "Both amount and percentage discount ceiling and server-side forged hint rejection designed; all action-specific delegated approval boundaries remain.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CFG-02",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 147,
+      "original_trigger": "An employee changes amount/lines after a manager approved the earlier document version",
+      "original_required_observable_result": "Reject stale approval and request a valid grant; original cashier/approver identities preserved",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-PHY-007",
+        "PO-PHY-008",
+        "PO-AUTH-002",
+        "PO-AUTH-003",
+        "PO-RACE-002",
+        "PO-RACE-008",
+        "PO-RES-010"
+      ],
+      "gate_refs": [
+        "Q-SEC-05",
+        "Q-SEC-09",
+        "Q-RES-01",
+        "Q-RES-02",
+        "Q-SEC-04",
+        "Q-NAV-03",
+        "Q-NAV-07",
+        "Q-SEC-06",
+        "Q-DI-02",
+        "Q-DB-03",
+        "Q-SEC-07"
+      ],
+      "residual_obligations": "Changed amount/document/version/requestor/action invalidates scoped approval; no open manager session escalation.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CFG-03",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 148,
+      "original_trigger": "Branch administrator tries to exceed delegated limits or grant themselves company-wide reports",
+      "original_required_observable_result": "Reject escalation; explicit deny and company ceiling win; audit the attempt",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-PHY-004",
+        "PO-PHY-007",
+        "PO-AUTH-001",
+        "PO-AUTH-002",
+        "PO-AUTH-008"
+      ],
+      "gate_refs": [
+        "Q-SEC-03",
+        "Q-SEC-04",
+        "Q-SEC-05",
+        "Q-SEC-09",
+        "Q-RES-01",
+        "Q-RES-02",
+        "Q-SEC-01",
+        "Q-SEC-06",
+        "Q-SEC-07"
+      ],
+      "residual_obligations": "Wrong scope/role hints/self-elevation/generic mutation denial included; complete company/branch policy administration matrix remains broader than tender.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CFG-04",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 149,
+      "original_trigger": "Named sole operator has company-authorized self-approval for one action",
+      "original_required_observable_result": "Permit only that bounded action; no implicit self-approval for cash write-off, policies or master recovery",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-AUTH-003"
+      ],
+      "gate_refs": [
+        "Q-SEC-05",
+        "Q-SEC-04",
+        "Q-DI-02"
+      ],
+      "residual_obligations": "Explicit named self-approval for one action versus unrelated cash/policy/replacement denial included; named sole-operator config must be frozen.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CFG-05",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 150,
+      "original_trigger": "Company revokes report/cost access while branch is offline, then reconnects",
+      "original_required_observable_result": "Show central update pending; enforce current local policy until activation, then recheck sessions, queries, subscriptions and cached views",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-AUTH-004",
+        "PO-AUTH-005",
+        "PO-RACE-008",
+        "PO-RES-004"
+      ],
+      "gate_refs": [
+        "Q-SEC-06",
+        "Q-RES-01",
+        "Q-NAV-07",
+        "Q-SEC-04",
+        "Q-SEC-08",
+        "Q-NAV-03",
+        "Q-NAV-05",
+        "Q-NAV-06",
+        "Q-DI-02",
+        "Q-DB-03",
+        "Q-RES-11",
+        "Q-DB-07",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Local activated permission withdrawal on action/read/cache included; real central offline-pending package/report activation is HELD, not replaced by fixture.",
+      "central_only_or_external_deferral": "Actual central revoked-policy publication/offline-pending reporting/delivery; local activation/recheck retained.",
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CFG-06",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 151,
+      "original_trigger": "Cashier or inventory user requests hidden margin fields/export by direct ID or alternate endpoint",
+      "original_required_observable_result": "Server filters/denies according to company-head grants; viewing quantities does not grant costs/export",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-AUTH-008"
+      ],
+      "gate_refs": [
+        "Q-SEC-05",
+        "Q-SEC-07",
+        "Q-SEC-09"
+      ],
+      "residual_obligations": "Protected direct/report/export/cost negative routes included; complete actual field/query/export inventory and positive scoped reports remains broader coverage.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CFG-07",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 152,
+      "original_trigger": "A low-stock/payment alert is retried, opened by a removed recipient or acknowledged",
+      "original_required_observable_result": "Deduplicate delivery; recheck access; acknowledgement does not create stock, resolve payment or expose sensitive lock-screen totals",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-PHY-014",
+        "PO-RES-004",
+        "PO-PERF-002"
+      ],
+      "gate_refs": [
+        "Q-SEC-06",
+        "Q-SEC-08",
+        "Q-NAV-08",
+        "Q-RES-11",
+        "Q-DB-07",
+        "Q-RES-02",
+        "Q-NAV-03",
+        "Q-NAV-12",
+        "Q-DB-06",
+        "Q-PERF-04",
+        "Q-PERF-06"
+      ],
+      "residual_obligations": "Local alert delivery/ack/refund unknown/removed recipient included; remote company notification delivery is held and not simulated as evidence.",
+      "central_only_or_external_deferral": "Remote company notification channel; ordinary local alert scope/ack behavior retained.",
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CFG-08",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 153,
+      "original_trigger": "Optional numeric approval limit was never configured",
+      "original_required_observable_result": "Do not interpret omission as unlimited authority; show setup/action resolution without blocking unrelated routine checkout",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-013",
+        "PO-AUTH-002"
+      ],
+      "gate_refs": [
+        "Q-UX-08",
+        "Q-SEC-05",
+        "Q-SEC-06",
+        "Q-RES-01"
+      ],
+      "residual_obligations": "Missing optional numeric ceiling does not mean unlimited and does not block unrelated routine checkout; explicit no-ceiling policy remains distinct.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PRC-01",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 159,
+      "original_trigger": "Variant, category, channel, quantity and dated price rules overlap",
+      "original_required_observable_result": "Stable documented precedence and preview; exact same result across retry/devices; protected order snapshot retained",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not full precedence/preview coverage here. Locked historical amount preservation contributes, but variant/category/channel/quantity/date overlap/tie rules remain.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PRC-02",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 160,
+      "original_trigger": "Two automatic offers and a manual order discount target the same units",
+      "original_required_observable_result": "Default exclusive group selects the eligible best reduction; only explicitly permitted stacking and limits apply",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed here: exclusive automatic offers, permitted stacking and manual discount interaction must be independently specified.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PRC-03",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 161,
+      "original_trigger": "Two equal-value items cost 100 together; one is returned",
+      "original_required_observable_result": "Original paid allocations are 50 each; one refund of 50, bounded remaining entitlement and no repricing the retained unit",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-004",
+        "PO-BIZ-007",
+        "PO-LIT-007"
+      ],
+      "gate_refs": [
+        "Q-UX-08",
+        "Q-SEC-04",
+        "Q-DB-03",
+        "Q-SEC-07",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Original equal100/50 anchor and novel125/62.50 and0.05 residual allocations designed; all promotion policy variants remain.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PRC-04",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 162,
+      "original_trigger": "Promotion requires unavailable component/quantity or basket changes during collection",
+      "original_required_observable_result": "Reject insufficient stock/revalidate before lock; never silently change the locked payable or award nonexistent units",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-AUTH-002",
+        "PO-RACE-008"
+      ],
+      "gate_refs": [
+        "Q-SEC-05",
+        "Q-SEC-06",
+        "Q-RES-01",
+        "Q-DB-03"
+      ],
+      "residual_obligations": "Basket/stock/approval changes before collection lock and protected payable after lock included; unavailable promotion-component bonus cases remain.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PRC-05",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 163,
+      "original_trigger": "Company requests a globally single-use campaign across disconnected branches",
+      "original_required_observable_result": "Reject unsupported configuration or require explicit allocated entitlements/coordination; ordinary branch code does not promise global uniqueness",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed here. Local refusal of unsupported global uniqueness/preallocated entitlement rules retained; central/global coordination held, not waiver of local guard.",
+      "central_only_or_external_deferral": "Central/global uniqueness coordination or entitlement issuance; local unsupported-config refusal/allocated local limits retained.",
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PRC-06",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 164,
+      "original_trigger": "Supplier cost changes while a price campaign is active",
+      "original_required_observable_result": "Update purchase valuation only; selling price requires its authorized company release and promotion context",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed here: purchase-cost changes must not publish selling prices or alter active campaign/customer snapshot.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CAT-01",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 170,
+      "original_trigger": "Create size/color variants with only a subset of valid combinations",
+      "original_required_observable_result": "Create only selected SKUs; correct independent stock/barcodes and inherited defaults; import retry produces no duplicates",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-004"
+      ],
+      "gate_refs": [
+        "Q-UX-08",
+        "Q-SEC-04",
+        "Q-DB-03"
+      ],
+      "residual_obligations": "Clothing variant selection/independent sale stock/leading barcode contributes; selected-combination catalog generation/import retries are not fully designed here.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CAT-02",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 171,
+      "original_trigger": "Receive two 12-unit cartons, later change future pack definition to 10",
+      "original_required_observable_result": "Original receipt remains 24 base units; later document uses its own approved conversion",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-006"
+      ],
+      "gate_refs": [
+        "Q-UX-09",
+        "Q-UX-05",
+        "Q-DB-03"
+      ],
+      "residual_obligations": "Current exact six-unit retail pack included; original receive2×12→24 with future10 conversion immutability remains full catalog/receiving obligation.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CAT-03",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 172,
+      "original_trigger": "Weigh an item, scan a malformed/ambiguous weighted code or use an invalid unit conversion",
+      "original_required_observable_result": "Exact supported quantity; reject ambiguity/incompatible units; embedded price cannot silently bypass current company price",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-006",
+        "PO-RES-010"
+      ],
+      "gate_refs": [
+        "Q-UX-09",
+        "Q-UX-05",
+        "Q-DB-03",
+        "Q-SEC-07"
+      ],
+      "residual_obligations": "Exact0.375kg and invalid quantity/unit/barcode inputs included; all configured scanner/scale formats, embedded-price policy and physical calibration facts remain.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CAT-04",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 173,
+      "original_trigger": "Receive/return serialized product with duplicate serial or fractional quantity",
+      "original_required_observable_result": "Reject invalid identity/quantity; valid return matches original sold serial and remaining entitlement",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Invalid fractional serial input included via generic bounds; full valid serial receiving/sale/return identity and duplicate serial race not designed here.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CAT-05",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 174,
+      "original_trigger": "An expiry-tracked variant exists in available and quarantined/expired lots",
+      "original_required_observable_result": "Select only valid released quantities; later inspection release occurs once and retains provenance",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-006"
+      ],
+      "gate_refs": [
+        "Q-UX-09",
+        "Q-UX-05",
+        "Q-DB-03"
+      ],
+      "residual_obligations": "Released/expired/quarantine availability included; lot provenance, later inspection release idempotence and picking changes remain.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CAT-06",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 175,
+      "original_trigger": "Prepare 10 finished units from a versioned recipe, then sell 3",
+      "original_required_observable_result": "Ingredient issue occurs on production kitchen send; actual finished output posted once; sale reduces finished stock to 7 without another ingredient issue",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed here: actual finished-batch10-output/sell3→7 with no second ingredient issue needs full production/sale journey.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CAT-07",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 176,
+      "original_trigger": "Sell virtual kit with mixed kitchen/retail/service components versus previously assembled stocked kit",
+      "original_required_observable_result": "Virtual components preserve their own issue timing; parent payment never reissues them; assembled kit uses stocked output; no double deduction",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed here: mixed virtual food/retail/service kit versus assembled stocked kit, exact child timing and parent-payment no-double-issue.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CAT-08",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 177,
+      "original_trigger": "Configure recursive kit, fractional serial or incompatible ingredient dimensions",
+      "original_required_observable_result": "Reject invalid capability combination before activation; existing valid catalog remains usable",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed here: recursive kit/invalid capability/dimensional graph configuration refusal before activation.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CAT-09",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 178,
+      "original_trigger": "Change a tracked physical SKU to non-stock after selling it out",
+      "original_required_observable_result": "Block casual conversion; require controlled version/migration/new SKU with preserved history, not a zero-stock bypass",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed here: controlled tracking-method/version migration and refusal to disable exhausted-stock tracking.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "CAT-10",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 179,
+      "original_trigger": "Record a refundable container deposit, return once, then retry from another client",
+      "original_required_observable_result": "Separate container/liability and actual cash effects; receipt entitlement consumed once; no spendable customer balance",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-006"
+      ],
+      "gate_refs": [
+        "Q-UX-09",
+        "Q-UX-05",
+        "Q-DB-03"
+      ],
+      "residual_obligations": "Optional receipt-linked container2of6 payout/remaining4, liability/cash and duplicate client recovery designed; all container/tax/condition profiles remain qualified.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PUR-01",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 185,
+      "original_trigger": "Quick-receive without PO, with invoice and cash payment on one screen",
+      "original_required_observable_result": "Separate linked receipt, invoice and actual pay-out; stock/cash/debt each change exactly once",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-009"
+      ],
+      "gate_refs": [
+        "Q-UX-10",
+        "Q-DB-03",
+        "Q-RES-09"
+      ],
+      "residual_obligations": "Quick receive/invoice/actual settlement separation contributes; full one-screen quick-receive business UX and receipt retry are not all expanded here.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PUR-02",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 186,
+      "original_trigger": "Supplier invoice arrives before goods",
+      "original_required_observable_result": "Save actual invoice/unmatched status; no sellable stock increase and no fictional physical receipt",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed here: invoice before goods cannot increase sellable stock; unmatched invoice visibility retained requirement.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PUR-03",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 187,
+      "original_trigger": "Receive 24 units: accept 22 and hold 2 damaged",
+      "original_required_observable_result": "Custody 24, sellable 22, rejected-held 2; invoice for 24 exposes mismatch; two units need fulfillment/claim resolution with no double replacement allowance; correct ownership/value treatment",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed here: original24custody/22released/2held discrepancy/ownership/value/replacement allowance needs independent receiving cases.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PUR-04",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 188,
+      "original_trigger": "Two clients receive the last PO allocation concurrently or retry after lost reply",
+      "original_required_observable_result": "At most remaining approved quantity posted; original operation recovered; no duplicate stock or billed allocation",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed here: last approved PO allowance concurrent receipts/deduplication and billed-allocation effects.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PUR-05",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 189,
+      "original_trigger": "Partial delivery followed by excess goods with zero allowed tolerance",
+      "original_required_observable_result": "Keep outstanding quantity; record excess physical custody in non-sellable hold until authorized acceptance/return; no hidden PO expansion",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed here: zero-tolerance excess physical hold/approved amendment without hidden PO expansion.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PUR-06",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 190,
+      "original_trigger": "Missing required inspection/lot/serial or wrong SKU supplied",
+      "original_required_observable_result": "Do not release sellable stock; preserve held quantity and explicit inspection/substitution resolution",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed here: missing inspection/lot/serial/wrong SKU prevents release and preserves held custody.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PUR-07",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 191,
+      "original_trigger": "Invoice quantity/price differs from PO and accepted receipts",
+      "original_required_observable_result": "Retain supplier claim; classify discrepancy, enforce configured approval and allow only authorized uncontested settlement",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-009"
+      ],
+      "gate_refs": [
+        "Q-UX-10",
+        "Q-DB-03",
+        "Q-RES-09"
+      ],
+      "residual_obligations": "Concrete100.00 disputed service-price fixture blocks new payment without required approval; full PO/quantity/tax tolerances and allowed uncontested settlement matrix remains.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PUR-08",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 192,
+      "original_trigger": "Invoice 1,000; prior allocated advance 200; pay cash 500; later credit 100",
+      "original_required_observable_result": "Initially due 300, then 200; today's physical pay-out 500 only; no duplicate advance, cash, stock or expense",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-009",
+        "PO-RACE-009",
+        "PO-LIT-008"
+      ],
+      "gate_refs": [
+        "Q-UX-10",
+        "Q-DB-03",
+        "Q-RES-09",
+        "Q-RES-01",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Original1000/200/500/100 anchor and novel1275.50/225.25/500.15/75.35 exact settlement/due/cash designed.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PUR-09",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 193,
+      "original_trigger": "Same supplier invoice entered twice locally and independently in disconnected branches",
+      "original_required_observable_result": "Local duplicate guarded; cross-branch conflict detected on sync and routed to one settlement authority; no false claim of prior global uniqueness or auto-deletion of receipts",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Same-operation settlement/invoice retry is not full duplicate supplier-reference coverage. Local independent duplicate entry guard still needed; cross-branch sync conflict/global settlement routing held.",
+      "central_only_or_external_deferral": "Cross-branch central duplicate conflict detection/routing; local invoice duplicate guard retained.",
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PUR-10",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 194,
+      "original_trigger": "Company allocates a shared PO to branches, then an offline branch tries another branch's allowance",
+      "original_required_observable_result": "Enforce its own remaining allocation; no unallocated shared offline budget/quantity spend",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed here: branch allocation/scope limits while offline remain local obligations; central allocation publication/coordination held.",
+      "central_only_or_external_deferral": "Central shared procurement allocation publication/coordination; each local branch allowance guard retained.",
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PUR-11",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 195,
+      "original_trigger": "Supplier return includes units already reserved/sold or returns only rejected supplier-owned goods",
+      "original_required_observable_result": "Reject unavailable quantities; preserve correct custody/value basis and separate supplier claim; no negative purchased stock",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed here: supplier return available/reserved/sold custody and supplier-owned rejected goods' correct valuation/claim.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PUR-12",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 196,
+      "original_trigger": "Supplier credit arrives without physical return, or replacement arrives after dispatch",
+      "original_required_observable_result": "Credit changes financial claim only; actual replacement creates one inspected receipt with explicit free/charged terms; no doubled stock or payable",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-009"
+      ],
+      "gate_refs": [
+        "Q-UX-10",
+        "Q-DB-03",
+        "Q-RES-09"
+      ],
+      "residual_obligations": "Credit-only no cash/stock effect designed; physical replacement receipt/free-versus-charged terms and independent supplier refund/advance recovery remain broader procurement coverage.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PUR-13",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 197,
+      "original_trigger": "Existing 10 units at cost 20; receive 10 at cost 30",
+      "original_required_observable_result": "Quantity 20, value 500, average 25; old sales/issue cost remains immutable",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed here: original10×20+10×30→20/value500/avg25 and historical-cost immutability, including original-cost return into changed pool.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PUR-14",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 198,
+      "original_trigger": "Goods A 100, goods B 100, unrelated service 100 and eligible freight 30",
+      "original_required_observable_result": "Allocate inventory freight 15 each to A/B, none to unrelated service; payable source and cost allocation not counted twice",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed here: eligible freight30→15/15 and unrelated service0 allocation, no duplicated payable.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PUR-15",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 199,
+      "original_trigger": "Late acquisition-cost change after part of receipt is consumed",
+      "original_required_observable_result": "Explicit exact adjustment for remaining inventory and consumed-cost variance; unchanged quantities and immutable original sale/closing snapshots",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed here: exact late acquisition-cost split remaining/consumed variance and unchanged historical sale/count.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "PUR-16",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 200,
+      "original_trigger": "Power loss during receipt/settlement, or restoring a branch with open purchasing disputes",
+      "original_required_observable_result": "Recover operation/result, quality custody, allocations and obligations; do not replay a physical payment or silently approve a disputed invoice",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-009",
+        "PO-RES-005",
+        "PO-LIT-008"
+      ],
+      "gate_refs": [
+        "Q-UX-10",
+        "Q-DB-03",
+        "Q-RES-09",
+        "Q-DB-09",
+        "Q-DB-10",
+        "Q-RES-08",
+        "Q-RES-10",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Actual supplier payout observation/retry/pending dispute restore contributes; complete receiving/quality/PO allocation interruption and all procurement recovery states require full suite.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "UX-01",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 206,
+      "original_trigger": "Setup interrupted after catalog/stock import and resumed",
+      "original_required_observable_result": "Continue saved wizard state; stable import/opening operation IDs prevent duplicate SKU, stock or supplier balances",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Not designed here: resumable setup/import state and duplicate stock/SKU/supplier opening protections.",
+      "central_only_or_external_deferral": "Genuinely central first-registration/publication portions only; local resumable setup retained.",
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "UX-02",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 207,
+      "original_trigger": "Opening inventory/valuation and drawer float are entered",
+      "original_required_observable_result": "Correct opening ledgers with sales/revenue zero; no fictional purchases or duplicate cash receipt",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-BIZ-001"
+      ],
+      "gate_refs": [
+        "Q-SEC-02",
+        "Q-DB-03",
+        "Q-UX-04"
+      ],
+      "residual_obligations": "Opening float and sales0 designed; full opening inventory/valuation ledger and absence of fictional purchase require separate setup cases.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "UX-03",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 208,
+      "original_trigger": "A training sale/return/close is exercised, then branch goes live",
+      "original_required_observable_result": "Isolated training data never enters live ledger/synchronization/fiscal submission; live setup is auditable",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Wrong namespace replay refusal required as synthetic controls; complete training sale/return/close→live transition and real ingestion separation not established here; central part held.",
+      "central_only_or_external_deferral": "Actual central ingestion/fiscal namespace separation; local training database/transition isolation retained.",
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "UX-04",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 209,
+      "original_trigger": "Setup a single mobile master with no standby; later lose central access",
+      "original_required_observable_result": "Apply notice/idle contract and provision local users/recovery; healthy provisioned branch continues without recurring wizard/cloud lease",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-RES-008"
+      ],
+      "gate_refs": [
+        "Q-DI-02",
+        "Q-NAV-07",
+        "Q-RES-04",
+        "Q-RES-09",
+        "Q-PERF-07",
+        "Q-DB-05"
+      ],
+      "residual_obligations": "Provisioned mobile master notice/idle/offline reopen included; initial trusted registration/wizard/central recovery provisioning remains distinct and held where central-only.",
+      "central_only_or_external_deferral": "Actual central trusted initial registration/recovery path; provisioned local offline operation retained.",
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "UX-05",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 210,
+      "original_trigger": "Use Arabic RTL and English with touch, keyboard and scanner during rapid item entry",
+      "original_required_observable_result": "Correct labels/layout/price interpretation and focus; shortcuts preserve identical quantity, authorization and confirmation rules",
+      "design_status": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [],
+      "gate_refs": [],
+      "residual_obligations": "Payment labels/layout/numerals/input/scan/Back variants specified; full resource parity/accessibility/task-speed coverage for entire app remains.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "UX-06",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 211,
+      "original_trigger": "External payment/kitchen response is unknown and user taps Back, switches account or retries",
+      "original_required_observable_result": "Preserve original actor/operation and recovery status; no automatic new charge, stock issue or preparation ticket",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-PHY-003",
+        "PO-PHY-005",
+        "PO-PHY-006",
+        "PO-PHY-008",
+        "PO-PHY-009",
+        "PO-PHY-014",
+        "PO-AUTH-004",
+        "PO-AUTH-005",
+        "PO-AUTH-006",
+        "PO-AUTH-007",
+        "PO-RACE-001",
+        "PO-RES-002",
+        "PO-PERF-002"
+      ],
+      "gate_refs": [
+        "Q-SEC-03",
+        "Q-SEC-04",
+        "Q-SEC-06",
+        "Q-NAV-07",
+        "Q-DI-02",
+        "Q-SEC-05",
+        "Q-RES-02",
+        "Q-DB-03",
+        "Q-NAV-03",
+        "Q-UX-05",
+        "Q-SEC-08",
+        "Q-NAV-08",
+        "Q-RES-01",
+        "Q-NAV-05",
+        "Q-NAV-06",
+        "Q-RES-04",
+        "Q-NAV-04",
+        "Q-NAV-12",
+        "Q-DB-06",
+        "Q-DB-07",
+        "Q-PERF-04",
+        "Q-PERF-06"
+      ],
+      "residual_obligations": "Physical outcome uncertainty, Back/switch/retry and no duplicate instruction/stock covered; complete kitchen unknown task UI also requires kitchen suite.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "UX-07",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 212,
+      "original_trigger": "Manager approves within cashier flow, then cashier logs out on master device",
+      "original_required_observable_result": "Cashier remains collector for that operation; logout clears private UI but master backend continues",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-PHY-003",
+        "PO-PHY-008",
+        "PO-AUTH-003",
+        "PO-AUTH-004",
+        "PO-AUTH-005",
+        "PO-RES-008"
+      ],
+      "gate_refs": [
+        "Q-SEC-03",
+        "Q-SEC-04",
+        "Q-SEC-06",
+        "Q-NAV-07",
+        "Q-DI-02",
+        "Q-SEC-05",
+        "Q-NAV-03",
+        "Q-RES-01",
+        "Q-SEC-08",
+        "Q-NAV-05",
+        "Q-NAV-06",
+        "Q-RES-04",
+        "Q-RES-09",
+        "Q-PERF-07",
+        "Q-DB-05"
+      ],
+      "residual_obligations": "Manager approval/current collector/logout master independence covered; actual platform scope lifecycle evidence mandatory.",
+      "central_only_or_external_deferral": null,
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    },
+    {
+      "scenario_id": "UX-08",
+      "original_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "original_line": 213,
+      "original_trigger": "Printer fails or a company report includes an offline branch",
+      "original_required_observable_result": "Distinguish committed local sale from print failure and stale central totals; identified reprint does not create a second sale",
+      "design_status": "DESIGNED_CONTRIBUTION_ONLY",
+      "execution_status": "UNEXECUTED",
+      "frozen": false,
+      "case_refs": [
+        "PO-PHY-013",
+        "PO-RES-004"
+      ],
+      "gate_refs": [
+        "Q-DB-03",
+        "Q-UX-05",
+        "Q-SEC-06",
+        "Q-RES-11",
+        "Q-DB-07",
+        "Q-RES-02"
+      ],
+      "residual_obligations": "Print failure/reprint committed-sale separation covered; central company report offline-branch freshness held. Physical adapters remain unverified.",
+      "central_only_or_external_deferral": "Actual consolidated central report freshness; local print/committed-result separation retained.",
+      "rollup_rule": "Not PASS. Execute all original required variants and applicable gates; this slice's contribution and reference count never establish original scenario completion."
+    }
+  ]
+}

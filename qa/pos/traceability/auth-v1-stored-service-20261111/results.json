@@ -1,0 +1,2973 @@
+{
+  "schema": "pos-auth-v1-stored-service-results/v1",
+  "base_revision": "722a2e6fd477ed5e49f3e7b96f190aa60ef5e886",
+  "bindings": [
+    "preexecution-binding-baseline.json",
+    "preexecution-binding-baseline-absolute.json",
+    "preexecution-binding-candidate.json"
+  ],
+  "command_from_apps_pos": [
+    "./gradlew",
+    ":core:database:jvmTest",
+    "--tests",
+    "com.ukkera.pos.database.AuthV1StoredServiceFrozenSlicesTest",
+    "--console=plain"
+  ],
+  "full_command_from_apps_pos": [
+    "./gradlew",
+    ":core:database:jvmTest",
+    "--console=plain"
+  ],
+  "declared_partial_slices": 39,
+  "full_frozen_case_or_assertion_passes_claimed": false,
+  "phases": [
+    {
+      "phase": "baseline",
+      "started_at_utc": "2026-11-11T15:06:29.005037+00:00",
+      "finished_at_utc": "2026-11-11T15:08:08.086917+00:00",
+      "exit_status": 1,
+      "changed_sources_during_execution": [],
+      "build_outcome": "FAILED",
+      "build_elapsed": "1m 36s",
+      "suite_count": 1,
+      "totals": {
+        "tests": 1,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "xml": [
+        {
+          "file": "TEST-com.ukkera.pos.database.AuthV1StoredServiceFrozenSlicesTest.xml",
+          "sha256": "a878a2f43fc3794624b6108340917816a81f6b5bb5abefe9e63b0dd98070ab01",
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "unchangedFrozenHostSlicesThroughControlledStoredService[jvm]"
+          ]
+        }
+      ],
+      "observations": [
+        {
+          "file": "observations.jsonl",
+          "sha256": "43a18870998dfa09676805e21e8b09ee76a0fbfc94dcff55d49bf896e52ee160",
+          "records": 1,
+          "slice_counts": {},
+          "partial_slices": [],
+          "unvisited": [
+            "paired_without_bearer_current",
+            "paired_without_bearer_admin",
+            "unadmitted_valid_password",
+            "unadmitted_valid_access",
+            "wrong_branch_peer",
+            "tampered_access",
+            "malformed_access",
+            "unauthorized_cross_user_revoke",
+            "logout_access_refresh",
+            "duplicate_logout",
+            "logout_durable_fresh_connection",
+            "authorized_revoke_access_refresh",
+            "authorized_revoke_durable_fresh_connection",
+            "sign_in_current_identity",
+            "sign_in_durable_issuance",
+            "concurrent_default_sign_in",
+            "sign_in_reply_discard_relogin",
+            "default_move_requires_confirmation",
+            "confirmed_device_move",
+            "concurrent_confirmed_device_moves",
+            "explicit_two_session_cap",
+            "refresh_wrong_device",
+            "refresh_rotation_committed_lineage",
+            "refresh_replay_no_scope_or_lifetime_gain",
+            "concurrent_refresh_single_lineage",
+            "refresh_reply_discard_relogin",
+            "logout_reply_discard_duplicate",
+            "unauthorized_credential_reset",
+            "authorized_reset_old_and_new_credentials",
+            "stale_reset_does_not_change_target",
+            "reset_durable_fresh_connection",
+            "concurrent_reset_same_revision",
+            "unactivated_profile_cannot_authenticate",
+            "authorized_unactivated_credential_establishment",
+            "authorized_disable_auth_paths",
+            "disable_durable_fresh_connection",
+            "authorized_device_revoke_auth_paths",
+            "revoked_device_other_admitted_sign_in",
+            "device_revoke_durable_fresh_connection"
+          ]
+        }
+      ]
+    },
+    {
+      "phase": "baseline-absolute",
+      "started_at_utc": "2026-11-11T15:09:06.817083+00:00",
+      "finished_at_utc": "2026-11-11T15:10:54.193328+00:00",
+      "exit_status": 1,
+      "changed_sources_during_execution": [],
+      "build_outcome": "FAILED",
+      "build_elapsed": "1m 45s",
+      "suite_count": 1,
+      "totals": {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 1
+      },
+      "xml": [
+        {
+          "file": "TEST-com.ukkera.pos.database.AuthV1StoredServiceFrozenSlicesTest.xml",
+          "sha256": "01e393acde41fc7414b1a00e43065e4473cf257a7fcf8b8bc91c6552852ab99b",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 1,
+          "methods": [
+            "unchangedFrozenHostSlicesThroughControlledStoredService[jvm]"
+          ]
+        }
+      ],
+      "observations": [
+        {
+          "file": "observations.jsonl",
+          "sha256": "ad44df5816ba381a45f453d3557b943e2f8140b9584cc6c392d8439d42fc2418",
+          "records": 1,
+          "slice_counts": {},
+          "partial_slices": [],
+          "unvisited": [
+            "paired_without_bearer_current",
+            "paired_without_bearer_admin",
+            "unadmitted_valid_password",
+            "unadmitted_valid_access",
+            "wrong_branch_peer",
+            "tampered_access",
+            "malformed_access",
+            "unauthorized_cross_user_revoke",
+            "logout_access_refresh",
+            "duplicate_logout",
+            "logout_durable_fresh_connection",
+            "authorized_revoke_access_refresh",
+            "authorized_revoke_durable_fresh_connection",
+            "sign_in_current_identity",
+            "sign_in_durable_issuance",
+            "concurrent_default_sign_in",
+            "sign_in_reply_discard_relogin",
+            "default_move_requires_confirmation",
+            "confirmed_device_move",
+            "concurrent_confirmed_device_moves",
+            "explicit_two_session_cap",
+            "refresh_wrong_device",
+            "refresh_rotation_committed_lineage",
+            "refresh_replay_no_scope_or_lifetime_gain",
+            "concurrent_refresh_single_lineage",
+            "refresh_reply_discard_relogin",
+            "logout_reply_discard_duplicate",
+            "unauthorized_credential_reset",
+            "authorized_reset_old_and_new_credentials",
+            "stale_reset_does_not_change_target",
+            "reset_durable_fresh_connection",
+            "concurrent_reset_same_revision",
+            "unactivated_profile_cannot_authenticate",
+            "authorized_unactivated_credential_establishment",
+            "authorized_disable_auth_paths",
+            "disable_durable_fresh_connection",
+            "authorized_device_revoke_auth_paths",
+            "revoked_device_other_admitted_sign_in",
+            "device_revoke_durable_fresh_connection"
+          ]
+        }
+      ]
+    },
+    {
+      "phase": "candidate",
+      "started_at_utc": "2026-11-11T15:11:30.687869+00:00",
+      "finished_at_utc": "2026-11-11T15:13:39.316167+00:00",
+      "exit_status": 0,
+      "changed_sources_during_execution": [],
+      "build_outcome": "SUCCESSFUL",
+      "build_elapsed": "2m 6s",
+      "suite_count": 1,
+      "totals": {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "xml": [
+        {
+          "file": "TEST-com.ukkera.pos.database.AuthV1StoredServiceFrozenSlicesTest.xml",
+          "sha256": "03385f6262c24c052d538ea9aeccc4f9a33c6b4410c261fa978cb81918113048",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "unchangedFrozenHostSlicesThroughControlledStoredService[jvm]"
+          ]
+        }
+      ],
+      "observations": [
+        {
+          "file": "observations.jsonl",
+          "sha256": "f9d8f0f026260b309b6fd164bf278b5ff63aa9effc18b9764ef33ac13d88258f",
+          "records": 461,
+          "slice_counts": {
+            "PASS_SLICE": 39
+          },
+          "partial_slices": [
+            {
+              "id": "paired_without_bearer_current",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I001-A01"
+              ]
+            },
+            {
+              "id": "paired_without_bearer_admin",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I001-A01"
+              ]
+            },
+            {
+              "id": "unadmitted_valid_password",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I001-A02"
+              ]
+            },
+            {
+              "id": "unadmitted_valid_access",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I001-A02"
+              ]
+            },
+            {
+              "id": "wrong_branch_peer",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I015-A01",
+                "QA-AUTH-I015-A02"
+              ]
+            },
+            {
+              "id": "tampered_access",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I015-A02"
+              ]
+            },
+            {
+              "id": "malformed_access",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I015-A02"
+              ]
+            },
+            {
+              "id": "unauthorized_cross_user_revoke",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I012-A03"
+              ]
+            },
+            {
+              "id": "logout_access_refresh",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I012-A01"
+              ]
+            },
+            {
+              "id": "duplicate_logout",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I012-A02"
+              ]
+            },
+            {
+              "id": "logout_durable_fresh_connection",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I012-A01"
+              ]
+            },
+            {
+              "id": "authorized_revoke_access_refresh",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I012-A01"
+              ]
+            },
+            {
+              "id": "authorized_revoke_durable_fresh_connection",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I012-A01"
+              ]
+            },
+            {
+              "id": "sign_in_current_identity",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I005-A01"
+              ]
+            },
+            {
+              "id": "sign_in_durable_issuance",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I005-A02",
+                "QA-AUTH-I008-A01"
+              ]
+            },
+            {
+              "id": "concurrent_default_sign_in",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I008-A04"
+              ]
+            },
+            {
+              "id": "sign_in_reply_discard_relogin",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I008-A03"
+              ]
+            },
+            {
+              "id": "default_move_requires_confirmation",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I009-A01"
+              ]
+            },
+            {
+              "id": "confirmed_device_move",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I009-A01"
+              ]
+            },
+            {
+              "id": "concurrent_confirmed_device_moves",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I009-A01"
+              ]
+            },
+            {
+              "id": "explicit_two_session_cap",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I009-A03"
+              ]
+            },
+            {
+              "id": "refresh_wrong_device",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I011-A03"
+              ]
+            },
+            {
+              "id": "refresh_rotation_committed_lineage",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I011-A01"
+              ]
+            },
+            {
+              "id": "refresh_replay_no_scope_or_lifetime_gain",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I011-A03",
+                "QA-AUTH-I011-A04"
+              ]
+            },
+            {
+              "id": "concurrent_refresh_single_lineage",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I011-A01",
+                "QA-AUTH-I011-A03"
+              ]
+            },
+            {
+              "id": "refresh_reply_discard_relogin",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I011-A02"
+              ]
+            },
+            {
+              "id": "logout_reply_discard_duplicate",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I012-A02"
+              ]
+            },
+            {
+              "id": "unauthorized_credential_reset",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I013-A01",
+                "QA-AUTH-I013-A03"
+              ]
+            },
+            {
+              "id": "authorized_reset_old_and_new_credentials",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I013-A01",
+                "QA-AUTH-I013-A02"
+              ]
+            },
+            {
+              "id": "stale_reset_does_not_change_target",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I013-A03"
+              ]
+            },
+            {
+              "id": "reset_durable_fresh_connection",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I013-A02"
+              ]
+            },
+            {
+              "id": "concurrent_reset_same_revision",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I013-A02",
+                "QA-AUTH-I013-A03"
+              ]
+            },
+            {
+              "id": "unactivated_profile_cannot_authenticate",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I004-A03"
+              ]
+            },
+            {
+              "id": "authorized_unactivated_credential_establishment",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I004-A03",
+                "QA-AUTH-I013-A01"
+              ]
+            },
+            {
+              "id": "authorized_disable_auth_paths",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I014-A01",
+                "QA-AUTH-I005-A03"
+              ]
+            },
+            {
+              "id": "disable_durable_fresh_connection",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I014-A02"
+              ]
+            },
+            {
+              "id": "authorized_device_revoke_auth_paths",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I003-A01",
+                "QA-AUTH-I003-A02",
+                "QA-AUTH-I005-A03"
+              ]
+            },
+            {
+              "id": "revoked_device_other_admitted_sign_in",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I003-A03"
+              ]
+            },
+            {
+              "id": "device_revoke_durable_fresh_connection",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I003-A02"
+              ]
+            }
+          ],
+          "unvisited": []
+        }
+      ]
+    },
+    {
+      "phase": "full",
+      "started_at_utc": "2026-11-11T15:13:49.426652+00:00",
+      "finished_at_utc": "2026-11-11T15:16:25.373112+00:00",
+      "exit_status": 0,
+      "changed_sources_during_execution": [],
+      "build_outcome": "SUCCESSFUL",
+      "build_elapsed": "2m 33s",
+      "suite_count": 99,
+      "totals": {
+        "tests": 1076,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 2
+      },
+      "xml": [
+        {
+          "file": "TEST-c-19M8C6A95VJ2U.database.independent.supplierworkflow.LocalMasterRpcSupplierResourceSessionCutoffSupportingTest.xml",
+          "sha256": "51ff6254db84236e3e17a1d891431a00c30868a2c404babd6e7acbd6cb22f798",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "swf037And041OrdinaryNoneKeepsResourceIdentityAndExchangeSessions[jvm]",
+            "swf036And041AccountDisableCutsActorRolesButPreservesOtherActorAndPendingExchange[jvm]",
+            "swf036And041ChangedAdmissionRevisionCutsAllMatchingDeviceSessionRoles[jvm]",
+            "swf036And039DeniedFenceBlocksNewResourceRetentionAndDrainsExactCensus[jvm]",
+            "swf037And041LaterPolicySelectionStillCutsItsOwnAffectedActor[jvm]",
+            "swf036And039AllInvalidationCutsRetainedRolesWithoutRetargetingUnretainedObject[jvm]",
+            "swf037And041PolicyCutsOnlyAffectedActorBranchResourceSessions[jvm]",
+            "swf037And039SameSdkObjectCannotChangeIdentityResourceOrExchangeRole[jvm]",
+            "swf036And039PolicyEpochRefusesLateResourceAndOtherStaleCandidates[jvm]",
+            "swf036And041WithdrawnAdmissionCutsAllMatchingDeviceSessionRoles[jvm]",
+            "swf036And041AccountSessionRevocationCutsResourceIdentityAndAttachedResultOnly[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-c-34P2E7DMBTCI6.pos.database.independent.retailorderrpcworkflowv1.RetailOrderRpcV1ProtocolCarrierSupportingTest.xml",
+          "sha256": "e9d3e451de00d29152078ad926a40764ab97ad91a3d23d66084b3a33a4625e3f",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "roS01CommandKeySelectionKeepsOnlyTheTwoExistingOrderCarrierFamilies[jvm]",
+            "roS02EachTypedRequestRefuses51And53BytesAtConstruction[jvm]",
+            "roS01ReadKeySelectionKeepsSkuAndOwnOrderVersionsWithoutOtherFamilies[jvm]",
+            "roS01FixedRetailRoutesRetainExistingV1CarriersBoundsAndNeverReinvoke[jvm]",
+            "roS02EachTypedRequestOwnsTheExactFrozen52ByteProbe[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-c-DNJ9HFG3HQAP6.pos.database.independent.pricingoriginalworkflowv1.PricingOriginalWorkflowV1UnavailableRoomTest.xml",
+          "sha256": "b4e84314b484b232630f73647b17d3b42cedec3fa0e1ca18d7ffa6b330928f9a",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "validDetachedPolicyWithoutNativeSourceIsHeldWithoutWritesAcrossReopen[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-c-GAR43HHLJU74A.pos.database.independent.catalogproductversionv1.CatalogProductVersionFrozenUnavailableRoomTest.xml",
+          "sha256": "05167b7bb11f973f979de13be4bc3d9f180724b310c9e55f770a0e825ebc6ee2",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "cpr002_matchingProductCopiesAndFileReopenCannotEstablishHistory[jvm]",
+            "cpr002_completeRevisionZeroWithoutNativeObservationIsAdmissionHeld[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-co-24FP58E84DGGC.pos.database.independent.policyaudithistoryvaluev2.RuntimePolicyActivationAuditValueFrozenTest.xml",
+          "sha256": "5857f3024d473d8963ee48453ff407edf08c28615199ac7ebe03d02bc90bf8fa",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "separatelyRestoredCompleteValuesMatchOriginalCanonicalLiteral[jvm]",
+            "allFrozenFieldLiteralAndNonEventMismatchesRefuseWithoutChangingPriorValues[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-co-3OFSRI6A4M038.ukkera.pos.database.independent.supplierworkflow.LocalMasterRpcSupplierWireCodecSupportingTest.xml",
+          "sha256": "489eeaf8d094aa990029ca0a5949ea1d3fa769ac4362fcd86b02051bb2290142",
+          "tests": 22,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "swf044_malformedRequestFramingHasNoReturnedRequestOrPrivateCause[jvm]",
+            "swf045_dataAndRecordedPayloadBoundariesIncludeWholeOuterJson[jvm]",
+            "swf042_terminalRetirementDuringLoanBlocksNewUseButDoesNotPartlyClearLoan[jvm]",
+            "swf045_readAndExecutePayloadBoundariesIncludeWholeOuterJson[jvm]",
+            "swf042_encoderErrorAndCancellationClearDisposableLoanAndConsumeRequest[jvm]",
+            "swf044_duplicateAccessAndBodyFieldsAreRefusedIncludingEscapedAlias[jvm]",
+            "swf018_lookupRoundTripPreservesOriginalSelectorButContainsNoTransportLifetime[jvm]",
+            "swf045_supplierRequestNamesRetainEscapingAndBothActiveFlags[jvm]",
+            "swf044_missingAccessOrBodyIsRefusedForEveryRequestKind[jvm]",
+            "swf044_wrongLengthBearerFieldsAreRefusedAtBothBoundaries[jvm]",
+            "swf044_wrongOwnerAndOperationRecordedDtoRoundTripRemainsOnlyCallerData[jvm]",
+            "swf029_absenceDtoIsDistinctFromEveryDeferredReasonWithoutProvingAbsence[jvm]",
+            "swf044_responseVariantAndRefusalEnumsRejectUnknownSyntax[jvm]",
+            "swf044_unexpectedCallerAuthorityFieldsAreNotBusinessRequestInputs[jvm]",
+            "swf042_captureCopiesCallerBearerAndPayloadWithoutBorrowingAnotherRequest[jvm]",
+            "swf044_revisionScalarsRemainExactStringsAndRecordedCodeIsCoherent[jvm]",
+            "swf045_fiftyMaximumNamePairsRetainMultibyteBytesAndOuterOverhead[jvm]",
+            "swf045_descriptorsDeclareFiniteBudgetsAndNeverReinvoke[jvm]",
+            "swf042_callbackClaimAndUnclaimedRetirementHaveDistinctOwnership[jvm]",
+            "swf042_successfulSerializationConsumesOnlyTheOwnedRequest[jvm]",
+            "swf044_malformedBearerTypesAndPartialByteArraysAreRefused[jvm]",
+            "swf044_payloadOneAboveLimitIsRefusedByRequestAndResponseSerializers[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-co-KF4F5N4FV4S8S.independent.configurationstaleoriginalcleanv1.ConfigurationStaleOriginalCleanHandlerSlicesTest.xml",
+          "sha256": "9a7c9b8533cff5ed4e4f6933e84f655154cbd94b89209268b3a9e53bf5f162c5",
+          "tests": 55,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-001-W][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-001-T][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-001-S][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-002-W][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-002-T][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-002-S][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-003-W][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-003-T][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-003-S][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-004-W][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-004-T][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-004-S][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-005-W][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-005-T][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-005-S][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-006-W][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-006-T][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-006-S][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-007-W][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-007-T][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-007-S][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-008-W][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-009-W][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-010-W][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-011-T][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-012-S][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-013-T][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-014-S][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-015-S][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-016-T][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-017-A][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-017-B][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-017-C][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFG-017-D][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-001-W][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-001-T][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-001-S][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-002-W][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-002-T][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-002-S][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-003-W][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-003-T][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-003-S][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-004-M][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-004-S][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-004-N][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-005-N][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-005-Z][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-006-W][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-006-T][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-006-S][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-007-W][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-007-T][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-007-S][jvm]",
+            "publicHandlerProposalMatchesFrozenLiteralRow[CFR-008-W][jvm]"
+          ]
+        },
+        {
+          "file": "TEST-co-NQ0K04T2COTGA.ukkera.pos.database.independent.employeepolicyfocusedv1.EmployeePolicyFocusedFrozenSessionTest.xml",
+          "sha256": "f7ba118a17eb4393e0d97572a809103d54cdc511d06b74751238387706f7eb24",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "epf03_configuredCapThreeAdmitsTheThreeFrozenDistinctPureSessionInputs[jvm]",
+            "epf03_configuredCapOneCannotAddASecondIndependentPureSession[jvm]",
+            "epf06_explicitDisableReducerLeavesNoActiveSubjectSessionAndNoSignIn[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com-3NORACH9898OA.pos.database.independent.catalogreleasesourcev1.CatalogReleaseSourceFrozenUnavailableRoomTest.xml",
+          "sha256": "6a511fb39ed96d0069c241b3c800ed8c340b08e6aa2741ceafb5da0d8b1a0b34",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "csr011_unavailableReadCannotPrepareKnownEmptyOrProtectedOriginalAfterReopen[jvm]",
+            "csr011_missingOriginalFrameIsAdmissionHeldWithoutAnyDurableWrite[jvm]",
+            "csr011_realFileReopenDoesNotManufactureOriginalNativeObservation[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com-JD4IGOELGJI4O.pos.database.independent.admitteddevicewithdrawal.AdmittedDeviceWithdrawalV2SupplementaryTest.xml",
+          "sha256": "ec5d952b9a9473198158bd96498375e9d626cb01bc15cc11b72ff43fc25a3e15",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "declarationCompatibility_missingAccountProjectionOrDuplicateActorIsRefused[jvm]",
+            "profileCompatibility_v2RoundTripPreservesDataAndTheV1ReaderRejectsIt[jvm]",
+            "adah04_changedRequestOrExpectedBeforeCannotReuseTheOriginalDeclaration[jvm]",
+            "declarationCompatibility_reorderedOrExtraSubmissionDoesNotChangeTheExactImageSequence[jvm]",
+            "adah06_changedCommitmentCannotReplaceAnEarlierSubmittedImage[jvm]",
+            "adah03_disabledOrRevokedSuppliedOperatorFactsCannotUseTheEarlierCapability[jvm]",
+            "adah05_foreignScopeOrTargetImageIsRefusedWithoutAppendingIt[jvm]",
+            "adah04_changedTargetCannotReuseTheOriginalWithdrawalRequirement[jvm]",
+            "adah06_missingSubmittedImagesNeverProduceACompletedDeclaration[jvm]",
+            "adah01_02_captureKeepsDistinctTargetAndTheUnchangedTwoAccountDeclaration[jvm]",
+            "profileCompatibility_nonCanonicalUnknownTruncatedOrV1MarkedV2DataIsRefused[jvm]",
+            "adah04_completeDeclarationRetainsOriginalWithdrawalAndUnextendedAccessContext[jvm]",
+            "adah01_02_noTargetSessionsPreservesBothWholeProtectedAccountInputs[jvm]",
+            "adah05_foreignTargetScopeOrOperatorDeviceCannotSupplyTheTargetBefore[jvm]",
+            "adah02_admissionReducerPreservesTheDeclaredBeforeAndTargetDescriptors[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com-K335B9IC4L1PQ.database.independent.foodtableassignmentrpcv1.FoodTableAssignmentRpcV1ProcedureSupportingTest.xml",
+          "sha256": "49eff4e2e5735e1facedd721eb7c54f94c83d31f0f8f0d8f66aa003ddcac87ae",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "s01OnlyOwnCheckBindingDirectoryAndAssignmentKeysAreSelected[jvm]",
+            "s01FixedAssignmentProceduresPreserveVersionOneCarriers[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com-NRE9N2VJPEO3K.independent.approvalretirementnoadmission.ApprovalRetirementNoAdmissionEndpointSchedulingTest.xml",
+          "sha256": "7e434149b2fe8d067d317106968d6dd1f8c98105e143290ef1d2cf5ff79a8bdc",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "acceptedServiceWorkFinishesAfterCallerCancellationWithoutASecondDispatch[jvm]",
+            "malformedBindingAndLegacyPrequeueRefusalCannotAcquireDedicatedEvidence[jvm]",
+            "aQueuedAcceptedSubmissionAbandonedByStopIsGenericUnavailableNotRetroactiveNoAdmission[jvm]",
+            "queueFullRefusesOnlyTheExactLiveSubmissionAndItNeverReachesTheServiceAfterDrain[jvm]",
+            "stoppedEndpointRefusesBeforeQueueWithSameLiveAttemptAndNoLaterServiceWork[jvm]",
+            "acceptedGenericDenialBusyAndUnavailableRemainTheirOwnResults[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com-QDAJNU7BP2MG6.pos.database.independent.stocktransferrpcworkflowv1.StockTransferRpcV1ProcedureSupportingTest.xml",
+          "sha256": "51de8c4519f9e059d1050ac00b6b66797b6d13861fc2cc5057c7900d9f6fbc6d",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "s01FixedStockTransferRolesReuseTheOriginalV1CarriersAndNeverReinvoke[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.-9LTL5U4730FOU.pos.database.independent.foodpaymentalreadyappliedv1.FoodPaymentAlreadyAppliedClosedDataTest.xml",
+          "sha256": "1089830234277b862008bcb9268b85521d8a860e1322eca7f41c99fe15274130",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "faa010UnconfiguredOriginalBeforeAccessorIsUnavailable[jvm]",
+            "faa011CallerCollectionMutationDoesNotRewriteCapturedData[jvm]",
+            "faa001EarlierAppliedCarrierCannotMatchOrdinaryRejectionData[jvm]",
+            "faa005faa010MissingOrForeignBeforeApplicationCannotCreateClosedCapsule[jvm]",
+            "faa001LiteralCapsuleRetainsIdentityWithoutBusinessQualification[jvm]",
+            "faa005OriginalCoordinateSubstitutionsCannotMatchClosedData[jvm]",
+            "faa001CashReadOriginalCandidateMatchesClosedDataOnly[jvm]",
+            "faa003AttestOrOrderReadCannotReplaceCapturedCashReadData[jvm]",
+            "faa001faa010ClosedCapsuleRejectsAdditionalBusinessEffectsData[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.u-SEMBS89TKF8QA.pos.database.independent.nativefoodcheckrefusal.NativeFoodCheckRefusalProfileSupportingTest.xml",
+          "sha256": "1cc34f2e0bccf290c2883c35bf110ac1366e33927e8f7d62df01fc13026d6b02",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "nrfpS008AuthorizationEvidenceRoundTripPreservesFullOriginalDataNotCurrentGrants[jvm]",
+            "nrfpS004FullAddRequirementRepresentationDistinguishesEverySingleFieldMutation[jvm]",
+            "nrfpS005MarkerCarriesExactOriginalOperationDigestAndNativeParentData[jvm]",
+            "nrfpS001S002CandidateHasOnlyExactFoodV2KeyAndTwoClosedRefusalCodes[jvm]",
+            "nrfpS004AddRepresentationKeepsRequestedRevisionAndSeparatelySuppliedBeforeOwner[jvm]",
+            "nrfpS005InvalidEvidenceSchemaRemainsMalformedRatherThanAcceptingDefault[jvm]",
+            "nrfpS005DuplicateOrSingleFieldContradictoryMarkerIsExplicitMalformedEvidence[jvm]",
+            "nrfpS005MalformedDependencyFramingOrUtf8CannotBecomeEmptySuccessfulCut[jvm]",
+            "nrfpS003DraftCandidateRequiresCreationRevisionZeroAndOriginalCreatingActor[jvm]",
+            "nrfpS005OtherPrincipalsPurposesVerbsReasonsAndApprovalLocatorsCannotSupplyCandidate[jvm]",
+            "nrfpS005S007FiniteRefusalCodesAloneSelectHoldWithoutCallingProposalOrAuthority[jvm]",
+            "nrfpS005RequirementScopeOperationAndDigestCopiesCannotDriftIndependently[jvm]",
+            "nrfpS007RejectCandidateCannotRelabelApplyOrAlterOriginalCaptureCensus[jvm]",
+            "nrfpS003FullDraftRequirementRepresentationDistinguishesEverySingleFieldMutation[jvm]",
+            "nrfpS005AbsentMarkerKeepsCompatibleOldOriginalInert[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.uk-07INJU5NNQP56.pos.database.independent.foodrejectionadmission.NativeFoodRejectionAdmissionSupportingTest.xml",
+          "sha256": "215d8b57f148a5b2a6694f37bf33ff2a6ff5dc9a1ef0a20e4d104cf021985e64",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "fnraS003ExplicitSupportSelectsContinuationNotTerminalSuccess[jvm]",
+            "fnraS001UnsupportedOrdinaryFoodSelectsNonrecordingHold[jvm]",
+            "fnraS002UnsupportedExpirySelectsPreconditionExpired[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.uk-O4R7SVJ90U2SG.independent.authenticationexchange.LocalMasterRpcAuthenticationExchangeFenceSupportingTest.xml",
+          "sha256": "b4d331d0762d3ff73cf48b84ed8279b137821163e68e81fd0841af6b039eff93",
+          "tests": 16,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "rempC07CancelledCleanupCallerStillRevokesOwnedOriginalSdkExchange[jvm]",
+            "rempC05DeviceRevocationFenceRevokesOnlyMatchingControlledDeviceExchange[jvm]",
+            "rempC07ExactOriginalExchangeRevocationCannotRetargetSameDescriptorSuccessor[jvm]",
+            "rempC05DifferentDeviceCannotAttachPrivateResult[jvm]",
+            "rempC05EpochChangeRejectsLatePrivateResultWithoutInventingStorageState[jvm]",
+            "rempC05DifferentBranchCannotAttachPrivateResult[jvm]",
+            "rempC05DifferentGenerationCannotReplaceAttachedOriginal[jvm]",
+            "rempC07DenialWinsLateResultAttachmentAndCannotBeReversedByRepeatedCleanup[jvm]",
+            "rempC05ExactDeviceExchangeRetentionNeverBecomesEmployeeSessionMetadata[jvm]",
+            "rempC05OriginalSessionRevocationFenceRevokesAttachedResultButPreservesUnattachedDeviceExchange[jvm]",
+            "rempC05DifferentAdmissionRevisionCannotAttachPrivateResult[jvm]",
+            "rempC05AccountDisableFenceRevokesAttachedResultButPreservesUnattachedDeviceExchange[jvm]",
+            "rempC05WrongPurposeCannotAttachPrivateResult[jvm]",
+            "rempC05DifferentEmployeeCannotReplaceAttachedOriginal[jvm]",
+            "rempC05ForeignOriginOrForeignFenceEpochCannotAdoptDeviceExchange[jvm]",
+            "rempC06AttachedOriginalCannotAdoptSuccessorButSeparateSdkExchangeCanAttachFreshIdentity[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.uk-VVG0HDDSDBBES.independent.pay10paymentcorrectionsrpcv1.Pay10PaymentCorrectionsFixedProfileSupportingTest.xml",
+          "sha256": "346c4b0c9e4e60d364e28f0ac99ef97b362e014f8d286cbf9ce29e4aae9e9878",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "pcRpcP03SupportCorrectionProtocolDeclarationsStaySeparateAndNeverReinvoke[jvm]",
+            "pcRpcP02SupportUnrelatedKeysAndProfileSurfacesCannotUseCorrectionKeys[jvm]",
+            "pcRpcP01SupportFixedCorrectionKeysKeepOnlyTheirExactV1Identities[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukk-KA0H5QOLDGNTI.independent.approvalretirementnoadmission.ApprovalRetirementNoAdmissionRepresentationTest.xml",
+          "sha256": "da4d2578f2949d5da0451b5c0c718fe8c4ea2910d4e5ae49a07d418da1679fd4",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "capturedInvocationRetainsTheExactFrozenDiscountBodyAndConfirmationContext[jvm]",
+            "exactBusinessMatchRejectsChangedOperationCommandPayloadOrAttachedApproval[jvm]",
+            "legacyCompatibilityPreservesEveryGenericRetirementResultWithoutUpgrade[jvm]",
+            "legacyCompatibilitySanitizesNegativeWithoutLiveBindingAndRefusesMismatchedInput[jvm]",
+            "equalBusinessCoordinatesDoNotSupplyInvocationApprovalConfirmationOrResponseOrigin[jvm]",
+            "invalidSequenceOrApprovedOriginalHasNoAcceptingAttemptDefault[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.-K6KAN6J7T2TPM.catalogactivationmembershipv1.CatalogActivationMembershipV1UnavailableIntegrationTest.xml",
+          "sha256": "f244cc7ea785580d3a0bf6905dca68aa1e8ac21e3470bd78a39c1e4eb757d7df",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "verifiedContentWithoutNativeObservationIsAdmissionHeld[legacy][jvm]",
+            "matchingPersistedCopiesAndFileReopenCannotSupplyNativeObservation[legacy][jvm]",
+            "verifiedContentWithoutNativeObservationIsAdmissionHeld[explicit-base][jvm]",
+            "matchingPersistedCopiesAndFileReopenCannotSupplyNativeObservation[explicit-base][jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.ApprovalCrossSessionRepresentationTest.xml",
+          "sha256": "0a936097a7355129f89458be97369b145c77b91a63c433c9933188796c63af28",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "aV3EnvelopeCannotOmitOrNullEitherMandatoryBindingOrAcceptUnknownExtensions[jvm]",
+            "consumingTheDataCopyRetainsBothBindingsAndLeavesTheIssuedOriginalUnchanged[jvm]",
+            "freshAuthorityRoundTripPreservesTheOriginalBusinessSessionAndPinnedInput[jvm]",
+            "replacementKeepsExactRootPredecessorAndRetirementCoordinatesWithoutRewritingTheOldIssue[jvm]",
+            "originalV2BytesStayReadableAndReplacementInnerBaseRemainsCanonical[jvm]",
+            "currentAuthorityAndOriginalBindingCannotBeRepresentedAsAnUnpairedAcceptingDefault[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.ApprovalHistoryCanonicalFrameSlicesTest.xml",
+          "sha256": "b3a2c1c1a534df74a70a56ab170ae0dbb19870b22a47c055e3ad610179a1e21b",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "profilePrefixRecognitionDoesNotValidateIncompleteCommandOrIssuanceEvidence[jvm]",
+            "directCommandV1KeepsItsOwnProfileAndCannotBeDecodedAsAnApprovedEnvelope[jvm]",
+            "legacyApprovalV1RemainsReadableHistoryButCannotCompleteEitherNewUseKind[jvm]",
+            "approvalImageGrammarIsClosedToRevisionZeroInsertsAndOneConsumptionUpdate[jvm]",
+            "noncanonicalWhitespaceFieldOrderAndDuplicateNamesCannotBeSilentlyNormalized[jvm]",
+            "additiveEnvelopeRetainsExactExistingV1CommandStringBytesAndOriginalPolicyFields[jvm]",
+            "unknownOuterUseApproverObservationImageAndRetainedCommandFieldsAreRejected[jvm]",
+            "completeUseCannotOmitOrDefaultMandatoryV2ApproverIncarnationFields[jvm]",
+            "requiredEnvelopeFieldsAndExplicitRejectedConsumptionNullsCannotBeOmitted[jvm]",
+            "issuedConsumedAndEventStringsMustKeepTheirExactCanonicalSupportedProfiles[jvm]",
+            "unknownUseKindsUnsupportedImageTagsAndNoncanonicalScalarTypesFailClosed[jvm]",
+            "emptyMalformedUtf8TruncatedAndTrailingFramesNeverBecomeCompleteEvidence[jvm]",
+            "oversizedOuterFramesAndEmbeddedV1CommandBytesAreRejectedWithoutTruncation[jvm]",
+            "embeddedV1CommandBytesCannotBeReformattedBeforeJoiningTheApproval[jvm]",
+            "unsupportedOuterAndRetainedCommandSchemasAreRejectedRatherThanDefaulted[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.ApprovalHistoryUseBindingSlicesTest.xml",
+          "sha256": "44a3f0f0742540a7e8ae9d735d2086dbaca2ec32ec583f4e5a5c7180a42c588e",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "inertTerminalRejectRetainsApprovalLocatorAndUnconsumedOriginalWithoutDirectFallback[jvm]",
+            "originalRequirementIncludesActionDocumentRevisionOwnerReasonMoneyBaseAndContent[jvm]",
+            "originalScopeAndTargetOperationCannotBeReboundByAConsistentReplacementCommandDto[jvm]",
+            "appliedUseCannotOmitConsumedRecordConsumptionEventOrEitherOriginalImage[jvm]",
+            "requestorActorSessionDeviceGenerationPolicyAndIncarnationRemainOriginal[jvm]",
+            "appliedAndRejectedUseKindsCannotExchangeCommandPurposeOrConsumptionShape[jvm]",
+            "originalConsumptionEventBindsKindTargetRequestorSessionAccountMomentAndRecordDigest[jvm]",
+            "inertApplyRetainsOriginalRequestorApproverRequirementAndSameOperationConsumption[jvm]",
+            "namedSelfRepresentationRetainsAAndAExactNamedActionAndOriginalPolicyNine[jvm]",
+            "consumedRecordMustBeTheExactOriginalRevisionTransitionEvenWithMatchingReplacementImages[jvm]",
+            "originalObservationRequiresSameIssuerBootAndStrictUnrenewedApprovalDeadline[jvm]",
+            "rejectedUseCannotHideConsumedRecordEventLocatorEventBytesOrAnApprovalImage[jvm]",
+            "exactApprovalLocatorCannotBeAbsentUnknownOrReplacedInEitherUseKind[jvm]",
+            "eventLocatorAndOrderedImagesCannotBeSubstitutedDuplicatedOrPartiallyRetained[jvm]",
+            "originalApproverCannotBeReplacedByAnotherPersonPolicyDeviceOrIncarnation[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.ApprovalRetirementRepresentationTest.xml",
+          "sha256": "9916ea4d89c8f91511ea263e4b06e49b9bed34e565d67677f40218b14877073f",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "retirementUsesFreshRequesterSessionWithoutRewritingIssuance[jvm]",
+            "duplicateRetirementLocatorIsStableAndDifferentOriginalCannotShareIt[jvm]",
+            "mismatchedRequesterOrScopeCannotCreateRetirementData[jvm]",
+            "exactCanonicalRetirementEvidenceRetainsIssuedBytesAndSeparateAuditOnly[jvm]",
+            "incompleteOrChangedCanonicalRetirementEvidenceCannotBecomeQualifiedData[jvm]",
+            "consumedOriginalCannotBeRepresentedAsUnusedRetirement[jvm]",
+            "retirementEventPreservesEveryOriginalTargetAndActorAcrossAllFrozenRoutes[jvm]",
+            "alteredRetirementCoordinatesCannotJoinOriginalApproval[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.AtomicMasterReadRefusalTest.xml",
+          "sha256": "e02d710ca3f35309fa0cc57c22d8c7f44bd5717d03c60d023d9aa2ae0ffa1524",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "failedOuterLoanReturnAfterRollbackRemainsStorageUncertain[jvm]",
+            "genericDurableCorruptionStaysUncertainAfterSuccessfulRollback[jvm]",
+            "currentIdentityDenialPrecedesTypedSelectionChecks[jvm]",
+            "typedInvalidSelectionRollsBackAndLeavesSameStoreUsable[jvm]",
+            "genericFailureTextCannotManufactureAuthorizationOrMalformedRefusals[jvm]",
+            "failedRollbackReturnsStorageUncertainAndDeniesPhysicalAdmission[jvm]",
+            "currentActionDenialPrecedesProjectionSelectionChecks[jvm]",
+            "enclosingTransactionCannotPublishAnOrdinarySelectionRefusal[jvm]",
+            "typedAuthorizationDenialRollsBackAndLeavesSameStoreUsable[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.AtomicMasterStoreTest.xml",
+          "sha256": "07b55cbbf3a897d4ef208b7c4bea801b903cef710e8b0ef5d9b871aaa882f15f",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "realCasAndUniqueConstraintsRejectLosingCommandsWithoutPartialEffects[jvm]",
+            "concurrentSameIdCommitsOnceDifferentPayloadConflicts[jvm]",
+            "supervisorLookupAuditsOriginalActorAndDoesNotReattributeIt[jvm]",
+            "rejectionIsDurableAndCannotBeTurnedIntoNewSuccessByRetry[jvm]",
+            "positiveResultSurvivesLaterHistoryUnavailabilityButStaleWriterCannotMutate[jvm]",
+            "everyPrecommitFaultRollsBackAllFiveFamiliesAndRetryKeepsId[jvm]",
+            "currentAuthIsReadInsideTransactionAndRecoveryDoesNotRequireOldActionGrant[jvm]",
+            "nestedTransactionCannotProducePrematureSuccessAndExpiredReadViewFails[jvm]",
+            "deadlineAndProtocolTimeBoundsCannotSilentlyCommit[jvm]",
+            "incompleteHistoryHoldsNewIdsAndNeverReturnsSafeAbsence[jvm]",
+            "wrongScopeAndActorDoNotInheritFinancialResult[jvm]",
+            "lostResponseAfterCommitIsUnknownNotRejectedAndRecoversSameResult[jvm]",
+            "commitThenReopenReturnsOneOriginalResultAndOneEffect[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.AuthV1StoredServiceFrozenSlicesTest.xml",
+          "sha256": "3890e59ad5d7f4d5851a0d6064497b036400545def60e71528d93ed67f8e037e",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "unchangedFrozenHostSlicesThroughControlledStoredService[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CashClosingRejectionCandidateSlicesTest.xml",
+          "sha256": "db0a150c1a43de4e93e294595f305b4251ca7c268050fe3f7bf181c411dfb87e",
+          "tests": 18,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "ccjr013AllSevenCountedPhasesAndLegacySubmitHaveDistinctRequirementData[jvm]",
+            "ccjr016AnotherAllowedCashActionCannotReplaceTheRequiredAction[jvm]",
+            "ccjr015RequirementAndAuthorizationOrganizationCompanyAndBranchMustAgree[jvm]",
+            "ccjr015CashOwnerExceptionDoesNotWeakenAnyExistingNoncashOwnerNullGate[jvm]",
+            "ccjr016OperationAndSemanticDigestCopiesCannotDriftIndependently[jvm]",
+            "ccjr015PrivateClosingCannotOmitOwnerAndReviewCannotBorrowPrivateOwner[jvm]",
+            "ccjr017BeginCancelAndReviewCannotAcquireAnAmountOrProportionalBase[jvm]",
+            "ccjr014NonInteractiveAuthenticationCannotSupplyTheOriginalInteractiveShape[jvm]",
+            "ccjr013SupportedAuthorizationEvidenceRoundTripPreservesRepresentedFields[jvm]",
+            "ccjr017FrozenCashAmountsAndRepresentedLimitsKeepCountDistinctFromExpectedCash[jvm]",
+            "ccjr017UnsupportedCurrencyAndMissingOrNoncanonicalMoneyFieldsFailDataDecoding[jvm]",
+            "ccjr018HeaderAndEvidenceMustBothHaveRejectionPurpose[jvm]",
+            "ccjr013DifferentOuterCommandOrUnsupportedVersionCannotRelabelCashData[jvm]",
+            "ccjr016WrongVerbOrUnknownReasonCannotSupplyTheRequiredActionBinding[jvm]",
+            "ccjr014NonEmployeePrincipalKindsCannotSupplyAnEmployeeCandidate[jvm]",
+            "ccjr017MonetaryCountDeliveryAndReceiptRejectMissingNegativeOrOtherLimitShapes[jvm]",
+            "ccjr014AnApprovalLocatorCannotReplaceTheDirectOriginalAuthorityShape[jvm]",
+            "ccjr018FiveChangesAreOnlyACandidateCountAndBothCopiesMustMatchIt[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CashStoreIntegrationTest.xml",
+          "sha256": "1fdc5ca4f1fbd78e6707d466b090756524f2614152ad64a726f74261453f7dd6",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "recoveryHoldAllowsAuthorizedPositiveResultButBlocksFreshCashRights[jvm]",
+            "freshOperationCannotReuseCashSourceEvenWithCorrectNewDomainRevision[jvm]",
+            "unqualifiedWriterAndUnavailableAuthRemainClosedWithARegisteredRealHandler[jvm]",
+            "inventorySettlementCannotUseCashMovePermissionAsSupplierSettlementAuthority[jvm]",
+            "retainedPublicCashFactsSurviveASecondMovementAndReopenWithoutBecomingCurrentState[jvm]",
+            "typedPublicPayInCommitsExactCashProjectionResultJournalAndOutboxTogether[jvm]",
+            "unrelatedStockHoldDoesNotImplicitlyDisableTheExistingPublicCashHandler[jvm]",
+            "corruptProtectedCashNeverDefaultsToAnOpenOrZeroBalance[jvm]",
+            "reopenReplayKeepsOriginalBytesAndNewPayloadConflictsBeforeReevaluatingChangedCash[jvm]",
+            "everyKernelFaultBoundaryRollsBackOrRecoversTheSameTypedCashEffectAfterReopen[jvm]",
+            "wrongCustodianCannotMoveCashEvenWithAnAnyOwnerGrantAndRevocationBlocksReplay[jvm]",
+            "realThreadRequestsShareTheSessionCasAndCannotDoublePost[jvm]",
+            "operatingExpenseConsumesRealAvailableCashAndNeverChangesCustomerTotals[jvm]",
+            "insufficientCashRevisionConflictAndMissingSessionAreDurableRejectionsWithoutMovements[jvm]",
+            "closingCutAndActualPendingTransferCannotBeBypassedByNonSaleMovement[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CheckoutAdmissionDeadlineIntegrationTest.xml",
+          "sha256": "497182a552cfc8408efefafb630e862816d17e66f6bc035aabdfb37a0b0f6ccf",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "attemptCommitAfterOriginalDeadlineLeavesNeitherIntentNorHeldSideCommit[jvm]",
+            "attemptCommitBeforeOriginalDeadlinePersistsExactlyOneUnpaidIntent[jvm]",
+            "beginCommitBeforeOriginalDeadlinePersistsExactlyOneCollection[jvm]",
+            "beginCommitAtOriginalDeadlineRollsBackBeforeFreshSameOperationRejects[jvm]",
+            "beginCommitAfterOriginalDeadlineRollsBackBeforeFreshSameOperationRejects[jvm]",
+            "attemptCommitAtOriginalDeadlineLeavesNeitherIntentNorHeldSideCommit[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CheckoutAtomicityIntegrationTest.xml",
+          "sha256": "37b3436dbee85a106c9bbe5583b991dbfc657af96ef7e85455c45d716e526b77",
+          "tests": 26,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "finalPlanningOneMillisecondBeforeOriginalExpiryCanIssue[jvm]",
+            "issuedActualCommitErrorBeforeSqliteCommitLeavesNoPartialSale[jvm]",
+            "heldActualCommitErrorAfterSqliteCommitRecoversOriginalHeld[jvm]",
+            "heldFinalizationRollsBackOrRecoversBothRowsAtEverySemanticCut[jvm]",
+            "finalPlanningAfterOriginalExpiryHoldsRatherThanRenewingLease[jvm]",
+            "preservedCashOutcomeNeverLosesOrDuplicatesMoneyAtEverySemanticCut[jvm]",
+            "heldCancellationReplaysCommittedOutcomeOrReplansOnlyAfterRollback[jvm]",
+            "heldActualCommitErrorBeforeSqliteCommitLeavesNoFinalization[jvm]",
+            "finalCommitDecisionAfterOriginalExpiryRollsBackAllSixRows[jvm]",
+            "twoFinalizationsAtTheSameExpectedRevisionCannotPostTwoSales[jvm]",
+            "issuedFinalizationRollsBackOrRecoversAllSixRowsAtEverySemanticCut[jvm]",
+            "concurrentIdenticalIssuedOperationsCommitOnceAndChangedBodyConflicts[jvm]",
+            "derivedUnknownObservationAndInventoryAreAtomicAtEverySemanticCut[jvm]",
+            "concurrentIdenticalHeldOperationsCommitOnceAndChangedBodyConflicts[jvm]",
+            "finalCommitDecisionBeforeOriginalExpiryCanCommit[jvm]",
+            "finalCommitDecisionAtOriginalExpiryRollsBackAllSixRows[jvm]",
+            "cashActualCommitErrorBeforeSqliteCommitLeavesOriginalUnresolvedIntent[jvm]",
+            "issuedActualCommitErrorAfterSqliteCommitRecoversOriginalSaleWithoutCashReposting[jvm]",
+            "attemptRollsBackOrRecoversTheWholeRevalidationAndMoneyIntentAtEverySemanticCut[jvm]",
+            "issuedCancellationReplaysCommittedOutcomeOrReplansOnlyAfterRollback[jvm]",
+            "derivedCashOutcomeNeverLosesMoneyOrCommitsOnlyItsInventoryAtEverySemanticCut[jvm]",
+            "concurrentIdenticalCashOutcomesCommitOneReceiptAndChangedBodyConflicts[jvm]",
+            "finalPlanningAtOriginalExpiryHoldsRatherThanIssuing[jvm]",
+            "cashActualCommitErrorAfterSqliteCommitRecoversOneReceiptAndExposure[jvm]",
+            "preservedUnknownObservationIsAtomicAtEverySemanticCut[jvm]",
+            "beginRollsBackOrRecoversTheWholeReservationAndCollectionAtEverySemanticCut[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CheckoutContractTest.xml",
+          "sha256": "0b4cdc1e117a050e21ada9c010cc3fbcc3816cb404e5713bf97d8c7db2330133",
+          "tests": 21,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "minorAmountIsCanonicalQuotedIntegerNeverFloatOrPlusOrLeadingZero[jvm]",
+            "malformedUtf8IsRejectedBeforeJsonParsing[jvm]",
+            "everySupportedResultRoundTripsAndBelongsOnlyToItsFiniteCommand[jvm]",
+            "exactRequestByteCapReachesCanonicalGuardAndOneMoreByteFailsSizeGuard[jvm]",
+            "reusedCashNamespaceAndNonfinancialCollectionClaimsStayDistinctFromInventorySources[jvm]",
+            "loneSurrogatesAreRejectedButArabicAndSupplementaryPayerTextRoundTrip[jvm]",
+            "zeroOrNegativeTenderAttemptAndNonEgpMoneyDoNotEnterFixture[jvm]",
+            "supportedVersionWithAnotherBodyAndUnsupportedVersionBothReject[jvm]",
+            "namedBasketsUseActualPricingEngineAndLiteralPricesWithoutCallerQuote[jvm]",
+            "prescanDistinguishesDepthTwelveFromThirteenEvenForUnknownFields[jvm]",
+            "prescanContainerBoundCannotBeHiddenInUnknownFieldsOrStrings[jvm]",
+            "nullableExpiryIsBoundedCanonicalDecimalString[jvm]",
+            "exactResultByteCapReachesCanonicalGuardAndOneMoreByteFailsSizeGuard[jvm]",
+            "everySupportedRequestAndOutcomeModeRoundTripsWithItsExactCommandKey[jvm]",
+            "explicitNullAndExposureModeFieldsCannotBeOmittedOrMixed[jvm]",
+            "basketsRejectExtraLinesRepeatedAllocationsAndFractionalFixtureQuantity[jvm]",
+            "resultGenerationsCannotWrapAndOnlyZeroRevisionOrdersCanBeCreated[jvm]",
+            "requestsRejectWhitespaceUnknownDuplicateAndMissingFields[jvm]",
+            "exactRowByteBoundHashStrictUtfAndStandaloneGenerationAreIndependent[jvm]",
+            "textLengthsHaveExactInclusiveLimitsAndBlankIsNotEvidence[jvm]",
+            "prescanDistinguishesThreeUnknownArrayElementsFromFourBeforeRecursiveDecode[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CheckoutPreflightIntegrationTest.xml",
+          "sha256": "b196746c85facdad3f53a65fcdd079e6db7a5431b0725388d52ec75922a38789",
+          "tests": 22,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "previousSaleAndIssueSourcesCannotBeReusedByAnotherGenuineCoveredOrder[jvm]",
+            "genuinePartialCashCannotReachIssuedPlanner[jvm]",
+            "allSevenExpectedRevisionsGateHeldBeforeTheIssuePlanner[jvm]",
+            "genuineUnresolvedAttemptCannotReachHeldPlanner[jvm]",
+            "preservedActualOutcomeNeedsNeitherInventoryReadsNorStockRecoveryReadmission[jvm]",
+            "finalStockCashAndOrderRecoveryHoldsDenyBeforeEitherFinalBranch[jvm]",
+            "wrongActorWithAnyOwnerGrantStillCannotIssueAnotherCollectorsOrder[jvm]",
+            "derivedOutcomeCannotIgnoreAStockHoldEvenForAnUnrelatedReadmittedAlias[jvm]",
+            "currentAssignmentMismatchAndClosingTransferGateIssuedBeforePlanner[jvm]",
+            "unsafeAttemptRejectsEntireRevalidationWithoutCreatingAnIntentOrHeldSideCommit[jvm]",
+            "genuinePartialCashCannotReachHeldPlanner[jvm]",
+            "newOperationForAlreadyRecordedCashDoesNotTreatSameOwnerClaimAsIdempotency[jvm]",
+            "anotherGenuineCurrentReservationCannotAuthorizeIssuedForThisCoveredOrder[jvm]",
+            "wrongActorWithAnyOwnerGrantStillCannotCommitHeldForAnotherCollectorsOrder[jvm]",
+            "currentAssignmentMismatchAndClosingTransferGateHeldBeforePlanner[jvm]",
+            "finalAuthorizationBindsLoadedOwnerQuoteAmountAndExactOperationNotCallerFlags[jvm]",
+            "malformedOrMissingCurrentSalesRowsCannotBecomeHeldSuccess[jvm]",
+            "anotherGenuineCurrentReservationCannotAuthorizeHeldForThisCoveredOrder[jvm]",
+            "originalFinalResultReplaysBeforePrepareDespiteExpiryHoldsAndUnqualifiedWriterButNotRevocation[jvm]",
+            "genuineUnresolvedAttemptCannotReachIssuedPlanner[jvm]",
+            "allSevenExpectedRevisionsGateIssuedBeforeTheIssuePlanner[jvm]",
+            "missingOrWrongCurrentClaimsAreStorageUncertaintyNotMoneyAuthority[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CheckoutProducerIntegrationTest.xml",
+          "sha256": "acae2b57ddbd3d048d26f3e4f4a2e6fb84f0e8b67e41d6827c62657bd04ce6c9",
+          "tests": 20,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "attemptProducerCannotHideMissingCashCollectionOrAttemptClaimBehindValidInventory[jvm]",
+            "historicalDispatcherRejectsUnknownNameVersionActorAndOperationEvenWithRehashedKernelEnvelope[jvm]",
+            "factoryRejectsEveryProtectedKindAndClaimOverlapBeforeOrAfterDeclarationFreeze[jvm]",
+            "adversarialUncollectedAfterFactsReachAndFailIssuedPreflightRatherThanProvenance[jvm]",
+            "adversarialUncollectedAfterFactsReachAndFailHeldPreflightRatherThanProvenance[jvm]",
+            "retainedReservationIdsActorQuoteAndAllocationValuesMustMatchTheCurrentHeldTarget[jvm]",
+            "sixCommandShapeCannotReachOneMebibyteEvenAtAllPublishedPayloadCaps[jvm]",
+            "historicalCashAfterLowerBoundsDoNotClaimMissingPreimageArithmetic[jvm]",
+            "heldProducerRejectsEitherOmittedInventoryRowAndAnyExtraFactOrClaimOrJob[jvm]",
+            "beginProducerCannotHideAnOmittedOrderCollectionOrClaimBehindValidInventory[jvm]",
+            "retainedReservationIdsActorQuoteAndAllocationValuesMustMatchTheCurrentIssuedTarget[jvm]",
+            "historicalCreateChecksOriginalLiteralBasketWithoutCallingTodaysPricingEngine[jvm]",
+            "actualIssuedResultCannotLieAboutSaleIssueRevisionCashDependencyOrResultVariant[jvm]",
+            "everyIssuedClaimRequiresExactNamespaceKeyAndRelationalOwner[jvm]",
+            "entitlementEmbeddingAnotherOtherwiseValidSaleCannotPassStandaloneSaleCorrespondence[jvm]",
+            "coherentOldInventoryPairCanStillBeObservedButCurrentFinalizedOrderPreventsSecondSale[jvm]",
+            "derivedCashProducerCannotDiscardCashCollectionInventoryOrAnyFinancialClaim[jvm]",
+            "derivedUnknownProducerKeepsOriginalObservationAndNoCashRewriteOrPaymentClaim[jvm]",
+            "everyIssuedRowRequiresExactKnownSchemaAndDomainToStorageGeneration[jvm]",
+            "issuedProducerRejectsEveryOmittedRowAndExtraWriteClaimJobOrWrongResult[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CheckoutStoreIntegrationTest.xml",
+          "sha256": "a5e48c8b1d2165487b614308864efbc574a54c07ffd522674906e757faf74efa",
+          "tests": 23,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "cashFortyExternalSixtyConservesLiteralComponentMatrixIncludingZeroTaxRows[jvm]",
+            "coveredUnknownExposureIssuesWithoutCashReposting[jvm]",
+            "zeroPayableHoldsRealReservationWithoutInventedAttemptOrMoney[jvm]",
+            "unknownDerivationAndNotPaidPreservePriorPartialMoneyAndConservativeExposure[jvm]",
+            "firstNotPaidDerivedExposureIsUnknownNeverUncollectedOrAReleasedReservation[jvm]",
+            "coveredUnknownExposureHoldsWithoutChangingMoney[jvm]",
+            "equalTenderTieUsesStableAttemptIdsEvenWhenExternalArrivesFirst[jvm]",
+            "laterReceiveAcceptsCompleteCheckoutProducerAndUnrelatedJournalTailIsNotInventoryHead[jvm]",
+            "actualLateCashAttestationAfterDurableAttemptIsRecordedBeforeHeldFinalization[jvm]",
+            "evidenceDerivedPaidExposureIssuesAfterReopen[jvm]",
+            "ordinaryFinalizeGrantCannotAuthorizeZeroHeldPath[jvm]",
+            "realCashOpenPreservesAssignmentVersionsAndAllFourClaimsAndCannotReinitializeOnReopen[jvm]",
+            "externalAttestationChangesExternalTotalButNeverCashOrCashLedger[jvm]",
+            "missingRequiredExternalEvidenceDoesNotResolveIntentOrInventNotPaid[jvm]",
+            "zeroPayableIssuesRealStockWithoutInventedAttemptOrMoney[jvm]",
+            "repeatedUnknownObservationsRemainInOriginalJournalsAfterActualResolution[jvm]",
+            "genuinePartialExposureThenRemainingPaymentHoldsAfterReopen[jvm]",
+            "coveredTargetHoldsWhileAnotherCollectionIsPendingAndCollateralLotExpires[jvm]",
+            "evidenceDerivedPaidExposureHoldsAfterReopen[jvm]",
+            "ordinaryFinalizeGrantCannotAuthorizeZeroIssuedPath[jvm]",
+            "genuineStagedSaleCommitsExactDomainStorageRevisionsAndStandaloneInitialEntitlement[jvm]",
+            "coveredTargetIssuesWhileAnotherCollectionIsPendingAndCollateralLotExpires[jvm]",
+            "genuinePartialExposureThenRemainingPaymentIssuesAfterReopen[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CheckoutTranslationTest.xml",
+          "sha256": "e645f26145de9ad4841955a7cb68610d33615e8470f2aa85e70e25a21179827c",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "beginRequiresOriginalCommandAndReservationPlanNotEqualCoordinatesOrDetachedSource[jvm]",
+            "finalizedSaleRequiresOriginalCommandAndIssuePlanNotEqualCoordinatesOrDetachedSource[jvm]",
+            "attemptRequiresOriginalCommandAndSafetyPlanNotEqualCoordinatesOrDetachedSource[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CurrentPointKernelIntegrationTest.xml",
+          "sha256": "f7f88488bb4c68000dc283982bd532afafe6b3f0149067367071f7bceb543fa1",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "sameByteTextPayloadCannotBeSilentlyOverwrittenByAnOtherwiseValidProposal[jvm]",
+            "blobClaimOwnerIsRejectedBeforeAResultInsertAndFailedRelease[jvm]",
+            "fractionalRevisionIsRejectedBeforeResultPersistenceNotMerelyRolledBackLater[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CurrentPointReadTest.xml",
+          "sha256": "38574cb5cff5dce709d78a2b919cbd3d25796f0ec67c0bc46158dfafcecea636",
+          "tests": 30,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "claimNulAndOversizedOwnersAreRejectedBeforeHydration[jvm]",
+            "wrongCanonicalHashIsNotAcceptedMerelyBecauseMetadataIsWellTyped[jvm]",
+            "expiryAfterAbsentMetadataCannotPublishNull[jvm]",
+            "expiredViewFailsBeforeAnyQueryAndAfterEachSuspendingQuery[jvm]",
+            "hydratedPayloadMustMatchItsPreflightByteCount[jvm]",
+            "emptyBlobIsPresentNotAnAbsentOrNullPayload[jvm]",
+            "genuineSecondGenerationAndClaimReadRepeatedlyWithoutWrites[jvm]",
+            "blobSchemaAndBlobHashCannotMasqueradeAsText[jvm]",
+            "cancelledJobCannotPublishEvenWhenTheDaoReturnsNormally[jvm]",
+            "fractionalRealRevisionCannotBeCoercedToTheGenuineIntegerGeneration[jvm]",
+            "exactlySixtyFourKiBIsAcceptedWithoutTruncation[jvm]",
+            "returnedPayloadDoesNotShareTheMutableHydratedArray[jvm]",
+            "positiveMetadataFollowedByMissingHydrationIsUncertaintyNotAbsence[jvm]",
+            "hydratedAggregateRequiresExactScopeKindAndIdBinding[jvm]",
+            "invalidMetadataAndImpossibleLengthsNeverHydrateOrReturnAbsence[jvm]",
+            "missingKeysReturnNullWithoutHydratingRows[jvm]",
+            "exactMaximumClaimKeyIsNotTruncatedOrNormalized[jvm]",
+            "claimBlobOwnerCannotMasqueradeAsTheExpectedTextUuid[jvm]",
+            "claimOwnerMustBeCanonicalEvenWhenLengthAndStorageTypeAreCorrect[jvm]",
+            "oneByteBeyondLimitIsRejectedBeforeBlobHydration[jvm]",
+            "nulInsideBoundedSchemaAndHashIsRejectedBeforeHydration[jvm]",
+            "hydratedClaimRequiresExactScopeNamespaceKeyAndCanonicalOwner[jvm]",
+            "arbitraryBinaryBlobDoesNotRequireUtf8OrTextConversion[jvm]",
+            "maximumPositiveSqliteIntegerIsReadableButDoesNotGrantAnotherRevision[jvm]",
+            "hydratedAggregateStillValidatesRevisionSchemaAndDigestWithoutPrivateCauses[jvm]",
+            "daoExceptionsAreSanitizedWithoutTheirPrivateCauseAtEveryBoundary[jvm]",
+            "identicalTextPayloadCannotMasqueradeAsTheCommittedBlob[jvm]",
+            "originalCancellationIsPropagatedAtAllFourDaoBoundaries[jvm]",
+            "nulTailedOversizedMetadataUsesByteLengthNotSqliteTextLength[jvm]",
+            "zeroNegativeAndTextRevisionsAreRejectedBeforeHydration[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.DurableRoomProfileTest.xml",
+          "sha256": "0add7b52da0edef89b7d22f068145cd06de689727af68688a40e25628a003450",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "sqliteFullLeavesNoPartialEffectsAndNeverReportsDefiniteRejection[jvm]",
+            "inMemoryDatabaseCannotPassFinancialWriterProfile[jvm]",
+            "immutableFactsRejectDeleteUpdateAndImplicitReplaceEvenWithRecursiveTriggersOff[jvm]",
+            "internallyPooledDriverIsRejectedRatherThanIgnoringPoolContract[jvm]",
+            "unexpectedSynchronousForeignKeysAndJournalModeFailClosedWithoutRepair[jvm]",
+            "sameNameIneffectiveSchemaGuardBlocksReopenWithoutRepairingOrDeletingEvidence[jvm]",
+            "creationAndEveryReopenUseRealFileTruncateFullForeignKeys[jvm]",
+            "missingSchemaIntegrityGuardBlocksReopenRatherThanSilentlyRecreatingIt[jvm]",
+            "unsupportedSchemaDowngradeCannotEraseExistingEvidence[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.InventoryReceiptStoreIntegrationTest.xml",
+          "sha256": "1c1d4f63bcf58048beae8a1d6fbd2aff79eb896495aea43d71634739be4cf740",
+          "tests": 23,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "mixedCurrentGenerationsAndSchemasAndMalformedBodiesFailClosedWithoutNewWrites[jvm]",
+            "everySemanticFaultReopensWithEitherNoEffectOrOneWholeReceiptAndRetriesSameId[jvm]",
+            "duplicateReceiptAndDuplicateUpstreamAllocationCannotCreateSecondStock[jvm]",
+            "exactSourceObjectIsRequiredEvenForIdenticalOrSelfConsistentSameRevisionCuts[jvm]",
+            "actuallyAbsentOrOrphanRetainedProducerNeverBecomesInitializerAuthority[jvm]",
+            "eitherMissingOrWrongReceiptAndUpstreamClaimOwnerPreventsReadAndNewMutation[jvm]",
+            "concurrentSameIdentityCommitsOnceAndChangedBodyIsAnIdentityConflict[jvm]",
+            "genesisThenReceiptsReopenAndUnrelatedJournalTailPreserveExactPairsAndEffects[jvm]",
+            "sqliteCoercionsCannotMasqueradeAsAnExactCommittedReceiptAndClaimPair[jvm]",
+            "actualOuterCommitFailureAfterSQLiteCommitRecoversOneOriginalReceipt[jvm]",
+            "competingExpectedRevisionsSerializeToOneReceiptAndOneDurableStaleResult[jvm]",
+            "onlyAnExplicitFreshFixtureMayRegisterGenesisAndWrongIdentityCannotInitialize[jvm]",
+            "uniqueEarlierOriginRewriteRemainsCanonicalButCannotReplaceTheExactRetainedCompanion[jvm]",
+            "actualOuterCommitFailureBeforeSQLiteCommitRollsBackBothRowsClaimsAndJournal[jvm]",
+            "canonicalButWrongProducerResultOrExtraRetainedClaimCannotPassCurrentLoader[jvm]",
+            "missingEitherOrBothCurrentRowsNeverInitializesOnReadOrReceive[jvm]",
+            "factoryRejectsEitherInventoryKindOrClaimNamespaceOverlapBeforeRegistration[jvm]",
+            "thirtyTwoSmallSamePoolReceiptsFitButThirtyThirdIsDurablyRejectedWithoutTruncation[jvm]",
+            "uncertainGenesisRetriesItsOriginalIdentityWithoutSeedingAHigherGeneration[jvm]",
+            "coherentHistoricalPairCanStillPassWithNewerJournalAndClaimsUnderSyntheticRuntime[jvm]",
+            "deliberatelyFaultyProducerWithUnexpectedWriteOrJobCannotPassTheCurrentCutLoader[jvm]",
+            "genuinelyReadmittedUnrelatedStockAliasBlocksNewEvaluationButNotAuthorizedOriginalReplay[jvm]",
+            "postCaptureKindAndClaimDeclarationMutationCannotExpandCapturedRightsIndependently[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.InventoryRetailStoreIntegrationTest.xml",
+          "sha256": "5cc99f3d61a4d9247f32b8bd72668e9f9e9b1579f3be2ba61fdbfd19bf28fd4d",
+          "tests": 23,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "concurrentSameIdentityCommitsOnceAndChangedCanonicalBatchConflicts[jvm]",
+            "missingOrOrphanedSelectedRetainedProducerNeverBecomesCurrentAuthority[jvm]",
+            "thirtyTwoSmallSequentialReceiptsFitButAThirtyThirdRejectsWithoutPruning[jvm]",
+            "missingOrWrongCurrentSourceClaimAndReleasingAnOlderSourceRejectEvenObservation[jvm]",
+            "unrecognizedCommittedProducerCanBeObservedButNeverAcceptedAsAReceiptProducer[jvm]",
+            "everySemanticCommitFaultRetainsEitherNoBatchOrExactlyOneCompleteBatchAfterReopen[jvm]",
+            "missingOrExtraInventoryWriteCannotMasqueradeAsAnObservedCurrentPair[jvm]",
+            "stockKindBarrierBlocksFreshReceiveButCurrentAuthorizationStillControlsOriginalReplay[jvm]",
+            "explicitFreshCeremonyAndExactGenesisIdentityAreRequired[jvm]",
+            "observationCancellationAtEachBorrowedReadBoundaryPropagatesUnchangedWithoutWrites[jvm]",
+            "duplicateReceiptOrOlderUpstreamOriginCannotCreateMoreStock[jvm]",
+            "actualOuterCommitFailureAfterSqliteCommitReplaysTheOriginalBatch[jvm]",
+            "coherentHistoricalPairRollbackStillPassesUnderSyntheticRuntimeAndIsNotFreshnessEvidence[jvm]",
+            "identicalDetachedAndAlternativeSameRevisionPlansFailWithoutWrites[jvm]",
+            "actualOuterCommitFailureBeforeSqliteCommitRollsBackTheEntireBatch[jvm]",
+            "frozenFactoryRejectsLegacyProducerAndEitherReservedNamespaceOverlap[jvm]",
+            "actualGenesisBatchReceiptsReopenAndUnrelatedTailRetainTheExactInventoryProducer[jvm]",
+            "postCaptureDeclarationExpansionCannotGainInventoryWriteOrClaimRights[jvm]",
+            "olderReceiptSourceAndNaturalOriginOwnersAreAllRechecked[jvm]",
+            "observationsDoNotApproveARealProducerWithExtraClaimJobOrWrongCanonicalResult[jvm]",
+            "legacyReceiptProfileIsNotAutomaticallyUpgradedOrAcceptedByRetail[jvm]",
+            "currentPairAbsenceNeverInitializesOnReadOrReceive[jvm]",
+            "competingExpectedRevisionsProduceOneWholeBatchAndOneDurableStaleResult[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.KitchenDisplayPointIntegrityFrozenDaoSlicesTest.xml",
+          "sha256": "620d6e25055ef61a651e8e5fcead8af2a52d393efbbc0fa424a4898703043dd0",
+          "tests": 20,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "kldPoint02Missing[jvm]",
+            "kldPoint04Ordinal[jvm]",
+            "kldPoint01Max[jvm]",
+            "kldPoint01Min[jvm]",
+            "kldPoint04Operation[jvm]",
+            "kldPoint02Operation[jvm]",
+            "kldPoint02Ordinal[jvm]",
+            "kldPoint02Scope[jvm]",
+            "kldPoint03Empty[jvm]",
+            "kldPoint01Base[jvm]",
+            "kldPoint03Body[jvm]",
+            "kldPoint03Hash[jvm]",
+            "kldPoint03Kind[jvm]",
+            "kldPoint04Body[jvm]",
+            "kldPoint04Hash[jvm]",
+            "kldPoint04Kind[jvm]",
+            "kldPoint04Scope[jvm]",
+            "kldPoint05Newer[jvm]",
+            "kldPoint03Hashcase[jvm]",
+            "kldPoint03Oversize[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.LocalAccessBearerSyntaxTest.xml",
+          "sha256": "95312290d3511c4828ce626f71e8aadec85cfaacb493cb985afeed0ec7d62be7",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "fixedLiteralUuidUsesNetworkOrderNotPlatformGuidOrder[jvm]",
+            "closeIsIdempotentAndPreventsAnyLaterSecretUse[jvm]",
+            "secretIsOwnedAndCallerMutationCannotChangeParsedSelectionOrHash[jvm]",
+            "zeroAndHighBitLocatorBytesAreCanonicalIdsNotClaimsOrNewSecretProfiles[jvm]",
+            "everyMagicAndVersionByteMustMatchExactly[jvm]",
+            "rejectsEveryNonExactLengthIncludingTruncationAndTrailingData[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.LocalAccessIssuanceCodecTest.xml",
+          "sha256": "9ba40a1acf00929f2fd7bba91f7a0a729675ee262a8067c2302fb8444b365d55",
+          "tests": 20,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "malformedUtf8TruncationAndTrailingContentAreSanitizedWithoutMutatingInput[jvm]",
+            "alternativeDecimalStringsNeverNormalizeIntoValidFacts[jvm]",
+            "payloadSessionCannotBeSubstitutedForTheSelectedBinding[jvm]",
+            "lookupBindingSeparatelyRequiresOrganizationCompanyBranchAndSession[jvm]",
+            "rootAndNestedUnknownFieldsIncludingInventedAuthorityClaimsAreRefused[jvm]",
+            "encodingIsStableAndDoesNotPersistDerivedExpiryOrPolicyOrBearer[jvm]",
+            "allUuidCoordinatesRejectMalformedTypesAndSpellings[jvm]",
+            "originalFourEmptyGoldenEncodingsRemainByteForByteUnchanged[jvm]",
+            "duplicateEqualAndConflictingFieldsAreNotAnotherEncoding[jvm]",
+            "everyRequiredRootAndNestedFieldMustBePresentAndNonNull[jvm]",
+            "fourKiBProfileBoundsAreCheckedWithoutClaimingAPaddedDocumentIsCanonical[jvm]",
+            "generationZeroAndExhaustionAreNotIssuableSessions[jvm]",
+            "reorderedWhitespaceAndEscapedEquivalentRepresentationsAreRefused[jvm]",
+            "positiveLifetimeAndCheckedExclusiveExpiryRejectZeroAndOverflow[jvm]",
+            "onlyTheFixedSchemaRevisionZeroAndInteractiveProfileAreAccepted[jvm]",
+            "independentGoldenFixesEveryIssuanceFieldAndItsOrder[jvm]",
+            "otherFourLookupTablesCannotDecodeIssuanceEvenWithTheSameRecordCoordinates[jvm]",
+            "exactLargeIssueRevisionsAndTimesSurviveWithoutFloatingPoint[jvm]",
+            "tokenHashRequiresExactlyLowercaseCanonicalSha256Text[jvm]",
+            "allLongScalarsRequireQuotedCanonicalDecimalRatherThanJsonNumbers[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.LocalAccessIssuanceMigrationTest.xml",
+          "sha256": "7815a107cf5570dc3c0ab47a548db4ddd2607b71a73c74ab65c06bcb6accffa7",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "bothSourcesRejectMissingUnknownAndCoercibleIdentityBeforePreparingAnyProtectedDdl[jvm]",
+            "populatedGenuineV2RetainsEveryOriginalTableAndEncryptedActiveAndRevokedSessions[jvm]",
+            "unexpectedFifthTableFromEitherSourceIsNeverAdoptedOrItsSentinelRewritten[jvm]",
+            "eachFifthGuardMovedToAWrongTableRejectsReopenRatherThanAcceptingItsName[jvm]",
+            "freshLegacyV2IsIndependentlyGeneratedWithElevenOriginalEntitiesAndIdentity[jvm]",
+            "eachMissingOrNoOpFifthGuardRejectsReopenWithoutRepairOrDataMutation[jvm]",
+            "actualTwoToThreePreservesElevenTablesAndDoesNotBackfillOldActiveOrRevokedSessions[jvm]",
+            "bothSourcesRejectEveryMissingOrNoOpOriginalGuardBeforeProtectedDdlWithoutRepair[jvm]",
+            "strictTwoToThreeEntryRejectsNonDurableProfilesWithoutDdlOrProfileRepair[jvm]",
+            "freshThreeAndReopenHaveGeneratedIdentityAllGuardsAndNoAutomaticProvisioning[jvm]",
+            "failureAfterAllActualFifthGuardsRollsBackBothSourcesThenOriginalReopenAndRetryWork[jvm]",
+            "directMigrationEntriesRejectWrongUserVersionBeforeAnyProtectedDdl[jvm]",
+            "failureAfterActualFifthTableCreationRollsBackBothSourcesThenOriginalReopenAndRetryWork[jvm]",
+            "actualOneToThreePreservesSevenTablesAndStillSeesVersionOneAtFifthCreate[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.LocalMasterRpcSelectiveSessionInvalidationSupportingTest.xml",
+          "sha256": "ff8ed4bcecfc48eba2754b23c102feaf419c4da1ca8dfe880d2eac654b5f7aab",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "mrsr03LaterTypedInvalidationRejectsCandidateHeldAtEarlierEpoch[jvm]",
+            "mrsr03DisabledActorRevokesItsOriginalAndSiblingSdkSessionsOnly[jvm]",
+            "mrsr03WithdrawnOrChangedAdmissionRevokesOriginalDeviceSdkSessionsOnly[jvm]",
+            "mrsr01ChangedOriginalMetadataCannotRebindRetainedSdkObject[jvm]",
+            "mrsr01NoneInvalidationKeepsExactOriginalSdkSessionReusable[jvm]",
+            "mrsr03RevokingOriginalSessionPreservesUnchangedSameActorSiblingSdkObject[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.LocalMasterRpcSessionRevocationSupportingTest.xml",
+          "sha256": "877e4a2e4af79b50c38a0fb642fd295f29e8813954370feb251d3bef347a6a71",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "mrsr08RepeatedRetirementCannotReopenOriginalFenceOrRetargetSuccessor[jvm]",
+            "mrsr07ExactOriginalRevokeLeavesSameFingerprintSuccessorActive[jvm]",
+            "mrsr07CancelledCallerAfterDenialStillRevokesExactRetainedSdkSession[jvm]",
+            "mrsr03PreWriteEpochCannotRetainLateSdkCandidateAfterAwaitedFence[jvm]",
+            "mrsr01SameOriginalSdkObjectCanBeRetainedAgainWithoutChange[jvm]",
+            "mrsr01ForeignOriginAndForeignFenceEpochCannotRetainSdkSession[jvm]",
+            "mrsr07DenialWinsLateRetentionBeforeAwaitedOriginalSdkCleanup[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.LocalSerialPrivateOriginAndPolicySlicesTest.xml",
+          "sha256": "b4da9e002a1b3be21d2aae34ca77f15f0331daf2ddeb6d8561a534bfd940c624",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "lspr005OtherBranchAccountCannotRecoverOriginalAccountResult[jvm]",
+            "lspr006CatalogRemovalDeniesPreparationAndAllowsOriginalRecoveryCapture[jvm]",
+            "lspr006MatchingRecoveryDenyPrevailsDespiteCatalogAndRecoveryAllows[jvm]",
+            "lspr002AbsentOriginCannotAuthorizeAnyPrivateAccess[jvm]",
+            "lspr002ChangedRequesterEvidenceCannotRepairOrAdoptOriginal[jvm]",
+            "lspr006CurrentEmployeeSessionAndDeviceDenialsOverrideOldAllowedSnapshot[jvm]",
+            "lspr005OtherEmployeeCatalogAndSupervisorGrantsCannotAdoptPrivateOrigin[jvm]",
+            "lspr003ChangedEntityAndContentRefuseAgainstPinnedOrigin[jvm]",
+            "lspr005FreshSessionAndMovedDeviceKeepOriginalAccountBinding[jvm]",
+            "lspr006RecoveryDenyForDifferentPublicationCannotDenyPinnedOriginal[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.MasterReplacementGuardsTest.xml",
+          "sha256": "40b27eef3d0ac5d9e698822422b55961b7ffbe5b46be437b2eb55ca5286d4b72",
+          "tests": 17,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "multirowStatementAbortUndoesItsEarlierRowsButNotPriorStatementsWhenCaught[jvm]",
+            "uncaughtGuardFailureRollsBackTheWholeActualRoomTransaction[jvm]",
+            "everyMutableTableRejectsCollisionAndUnusedRowidMovesThroughEveryAlias[jvm]",
+            "storedMinusOneConservativelyRefusesAutomaticInsertionButOrdinaryAutomaticInsertionWorks[jvm]",
+            "immutableFinancialAndIssuanceUpdateDeletePoliciesStillRefuse[jvm]",
+            "negativeZeroAndBoundaryRowidsNeverHaveAnInsertCollisionExemption[jvm]",
+            "integerCoercibleRowidBindingsCannotEvadeInsertGuardsAndInvalidBindingsDoNotWrite[jvm]",
+            "coercedSelfRowidsRemainValidButCoercedCollisionsAndInvalidUpdateBindingsDoNotWrite[jvm]",
+            "identityEquivalentTextAffinityUpdatesKeepTheirRowsAndStillAdvanceRevisions[jvm]",
+            "branchAndClaimIdentityMovesAreRejectedEvenWhenNoOtherRowWouldBeReplaced[jvm]",
+            "everyHistoricalInsertTableRejectsAllRowidAliasesWithEitherRecursionModeAndAcrossScopes[jvm]",
+            "oldPrimaryAndAlternateUniqueInsertConflictsRemainRejected[jvm]",
+            "genuineV3StillDemonstratesInsertReplacementOnAllElevenOldTablesWithoutChangingItsGuards[jvm]",
+            "nullAffinityBlobCaseAndEmbeddedNulLogicalKeyChangesNeverLoseRows[jvm]",
+            "realDaosStillInsertAdvancePayloadTerminalizeAndReleaseThenReacquireClaims[jvm]",
+            "multirowInsertAbortRestoresTheWholeStatementInEitherGuardCreationOrder[jvm]",
+            "oldLogicalKeyGuardsStillRejectCollisionsWithValidRevisionAdvancesAndUnchangedRowid[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.MasterReplacementMigrationTest.xml",
+          "sha256": "f061cd1ae83ff064abce00cb2c60e7894375fe434a2a90537661cbf3cdab2338",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "preexistingForeignKeyCorruptionIsPreservedAndRefusedAfterRollbackRatherThanPretendingHealthyRetry[jvm]",
+            "allThreeDirectRoutesPreserveExactOldCellsRowidsDdlIndexesAndGuardBodies[jvm]",
+            "allSourceIdentityCorruptionsAreRefusedBeforeAnyCreatePreparationOrStep[jvm]",
+            "inheritedUnexpectedTablesAreNotAdoptedAndAnyEarlierDdlRollsBack[jvm]",
+            "eachNewGuardMissingChangedOrOnWrongTableRefusesVersionFourReopenWithoutRepair[jvm]",
+            "freshFourAndReopenHaveTwelveTablesFiftyOneGuardsAndNoProvisionedState[jvm]",
+            "eachRequiredOldGuardMissingChangedOrMovedIsRefusedBeforeAnyCreate[jvm]",
+            "everyReservedNameInEitherCaseAndEveryMainObjectTypeStopsEvenInheritedCreate[jvm]",
+            "genuineVersionThreeHasFrozenIdentityAndGuardsAndPopulatedEncryptedIssuance[jvm]",
+            "evenAnExactCorrectPreexistingNewGuardIsRefusedRatherThanAdopted[jvm]",
+            "strictThreeEntryRejectsNonDurableAndMemoryProfilesWithoutRepair[jvm]",
+            "everyDirectEntryRejectsWrongUserVersionBeforeAnyCreateWithoutRestamping[jvm]",
+            "uncorrectedVersionThreeIssuanceBodyIsNotAdoptedDespiteItsMatchingRoomIdentity[jvm]",
+            "failuresAfterOneNineAndAllEighteenActualGuardsRollBackEverySourceThenGenuineReopenAndRetryWork[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.MasterReplacementRegressionTest.xml",
+          "sha256": "4aac72d54558bdab2d10461fc5de38616cd729716239c3c17c07c0659203ff13",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "branchScopeUpdateOrReplaceCannotEraseAnUnreferencedBranch[jvm]",
+            "protectedPolicyRowidUpdateOrReplaceCannotEraseAnotherPolicyWithRecursionOff[jvm]",
+            "claimKeyUpdateOrReplaceCannotEraseAnotherClaim[jvm]",
+            "aggregateRowidUpdateOrReplaceCannotEraseAnotherAggregate[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.ProtectedLocalMigrationTest.xml",
+          "sha256": "7f9a5d9eaba8704445798f00dcc0a9af1e8c6425c1182858c0c4a95f1a7e8202",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "migratedSyntheticKernelReplaysOriginalResultWithoutEffectsThenCanAppendNewWork[jvm]",
+            "migrationEntryPointItselfRejectsWrongUserVersionBeforeProtectedDdl[jvm]",
+            "unknownMissingOrCoercibleLegacyIdentityIsRefusedBeforeAnyProtectedDdl[jvm]",
+            "unexpectedPreexistingSecurityTableIsPreservedAndRefusedRatherThanAdopted[jvm]",
+            "healthyLegacyControlActuallyPreparesAndExecutesFourProtectedCreates[jvm]",
+            "actualAdditiveMigrationPreservesEveryLegacyCellAndCreatesOnlyEmptySecurityTables[jvm]",
+            "failureAfterActualNewTablesAndGuardsRollsBackToReadableUnchangedVersionOne[jvm]",
+            "missingOrNoOpProtectedGuardOnReopenIsNeverSilentlyRecreated[jvm]",
+            "legacyFixtureReallyIsSevenEntityVersionOneWithOriginalRoomIdentity[jvm]",
+            "migrationDoesNotBlessMissingOriginalGuardOrCreateAnySecurityTables[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.ProtectedLocalSecurityCodecTest.xml",
+          "sha256": "9051d45c157ce150a055ddf247828582da30de758ba9965474dd610e2e504330",
+          "tests": 56,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "admissionDescriptorAndCapabilityCharacterBoundsRejectPrivateOrNonAsciiText[jvm]",
+            "credentialAlgorithmWorkFactorAndPepperReferenceAreNotBestEffort[jvm]",
+            "independentUnadmittedDeviceGoldenDoesNotInventIdentityOrCapabilities[jvm]",
+            "independentEmptyPolicyGoldenIncludesEveryDefaultWithoutNumericLongs[jvm]",
+            "duplicateRootFieldsCannotBeSilentlyResolvedByTheJsonParser[jvm]",
+            "rootFieldReorderingIsNotAnotherCanonicalRepresentation[jvm]",
+            "admittedDeviceKeepsOpaqueDescriptorsAndSortedCapabilitiesOnly[jvm]",
+            "allAccountAndSessionCountersBeyondDoublePrecisionRoundTripExactly[jvm]",
+            "nullCredentialRetainsTheLatestCredentialRevisionWithoutInventingUsability[jvm]",
+            "grantListOrderAndDuplicatesRemainMeaningfulInsteadOfSetNormalization[jvm]",
+            "emptyAndOverBudgetPlaintextAreUnavailabilityNotAbsentRecords[jvm]",
+            "throttleBindingRequiresTheExactAccountOrDeviceDimension[jvm]",
+            "allOneThousandTwentyFourGrantsRoundTripWithoutDroppingOrCombining[jvm]",
+            "everyCodecRejectsUnsupportedOrAlternativeSchemaTags[jvm]",
+            "independentThrottleGoldenDistinguishesAccountDimensionAndNoAttempt[jvm]",
+            "lookupRevisionMustExactlyMatchTheAuthenticatedPayloadRevision[jvm]",
+            "allTwoHundredFiftySixHistoricalSessionsSurviveAboveTheCommandByteLimit[jvm]",
+            "independentEmptyAccountGoldenRetainsExplicitNullAndZeroCounters[jvm]",
+            "activeSessionOfDisabledAccountIsRejectedRatherThanSilentlyRevoked[jvm]",
+            "duplicateOrNoncanonicalCapabilityOrderIsRejectedRatherThanDeduplicated[jvm]",
+            "policyRoundTripPreservesEveryGrantFieldIncludingCompanyScopeAndDelegation[jvm]",
+            "malformedCredentialDiagnosticsNeverExposeVerifierInputOrParserCauses[jvm]",
+            "everyCodecRequiresItsExpectedTableNotAnotherKindWithSimilarCoordinates[jvm]",
+            "duplicateNestedCredentialAndThrottleFieldsAreRejectedEvenWhenEqual[jvm]",
+            "recordIdBindingChecksActorOrAdmittedDeviceRatherThanOnlyTenant[jvm]",
+            "sessionAndThrottlePolicyBoundsAndLongStringFormsAreEnforced[jvm]",
+            "deviceThrottlePreservesPendingAttemptBootAndExactLargeMonotonicCounters[jvm]",
+            "targetSetInsertionOrderHasOneSortedEncodingButDuplicateWireIdsAreInvalid[jvm]",
+            "neitherSingleMaxCounterNorEnabledMaxShapeIsAValidTerminalRecord[jvm]",
+            "policyNullLimitsTargetsSubjectAndCeilingRemainNullNotUnlimitedDefaults[jvm]",
+            "sessionHistoryOrderAndOriginalGenerationsAreNotSortedOrReallocated[jvm]",
+            "admittedDeviceRequiresAtLeastOneDescriptorButUnadmittedNullsAreRetained[jvm]",
+            "sessionActorScopeUniquenessAndAllocatedGenerationAreValidated[jvm]",
+            "invalidUtf8FailsWithoutReplacementDecodingOrPrivateCauses[jvm]",
+            "whitespaceEscapesBomAndTrailingDataAreNotCanonicalAliases[jvm]",
+            "missingAndNullRequiredFieldsCannotBecomeDefaultOrFreshState[jvm]",
+            "twoHundredFiftySevenHistoryEntriesAreRejectedWithoutTruncation[jvm]",
+            "everyGrantEnumAndMoneyLimitIsClosedAndValidated[jvm]",
+            "scalarTypesAndCanonicalIdentifiersAreNotCoerced[jvm]",
+            "unknownRootOrNestedFieldsAreNeverIgnored[jvm]",
+            "scopeBindingChecksOrganizationCompanyAndBranchSeparatelyForEveryTable[jvm]",
+            "credentialSaltAllowsExactlyTheExistingSixteenToSixtyFourByteProfile[jvm]",
+            "returnedCredentialCopiesCannotMutateStoredVerifierOrSalt[jvm]",
+            "largeButBoundedPolicyKeepsAllTargetsRatherThanSilentlyNarrowing[jvm]",
+            "credentialMustBindExactScopeActorAndIndependentRevision[jvm]",
+            "verifierMustBeExactlyThirtyTwoBytesOfCanonicalLowercaseHex[jvm]",
+            "terminalLockdownMayJumpFromLowRevisionWhenGenerationIsExhausted[jvm]",
+            "foreignGrantScopesAndNamedSubjectsRejectWholePolicyWithoutRetagging[jvm]",
+            "throttleCountersDurationsAndPendingMomentTypesRemainBoundedAndExact[jvm]",
+            "inputArraysAreNotRetainedOrClearedBySuccessfulDecoding[jvm]",
+            "maximumAdmissionDescriptorsAndSixtyFourCapabilitiesFitTheirOwnProfile[jvm]",
+            "malformedDimensionCombinationsNeverBecomeAnAccountBucket[jvm]",
+            "maximumTargetCountRoundTripsAndOneMoreIsRejectedWithinByteBudget[jvm]",
+            "everyRowRevisionUsesAnExactCanonicalDecimalString[jvm]",
+            "legalGrantAndTargetCountsCanStillExceedTheIndependentPolicyByteBudget[jvm]",
+            "credentialRevisionZeroAndIndependentGoldenHexArePreserved[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RetainedCommandCodecTest.xml",
+          "sha256": "5a364075b08121757483ace56c1aed3b76c8469a78c72b77d8410d38e2ff8aa7",
+          "tests": 28,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "bothMissingIsOnlyNoRetainedPairAndEitherMissingMemberIsInvalid[jvm]",
+            "unsupportedEnvelopeVersionAndTopLevelArityFailClosed[jvm]",
+            "protocolAndClaimScalarRulesApplyToNestedMetadataToo[jvm]",
+            "decodedValuesAndListsDoNotAliasSourceRowsOrReturnedCopies[jvm]",
+            "timestampMustBeCanonicalAndWithinEvidenceV1Years[jvm]",
+            "nestedFramesAreFixedDepthExactConsumptionAndKnownArityOnly[jvm]",
+            "truncatedUnsignedOrExcessLengthsAndTrailingBytesCannotAllocateFields[jvm]",
+            "aggregateOrderIsStrictByKindThenIdAndCannotFollowClaims[jvm]",
+            "scalarErrorsAreFixedReasonsWithoutPrivateTextOrCauses[jvm]",
+            "countersRequireCanonicalNonnegativeDecimalsAndPositivePositions[jvm]",
+            "committedOutcomeRequiresAnEffectButClaimOnlyIsValid[jvm]",
+            "effectArityNotAReservedAggregateKindDeterminesClaimInterpretation[jvm]",
+            "allFourOpaqueValueKindsAdmitExactly64KiBAndRejectTheNextByte[jvm]",
+            "matchingStoredDigestStringsAreNotEnoughWithoutOriginalByteRecomputation[jvm]",
+            "requestedJobsKeepDuplicateKindsAndOrderButExcludeAutomaticUpload[jvm]",
+            "everyOperationRowBindingIsCheckedAgainstOriginalJournalHeader[jvm]",
+            "independentlyRehashedEnvelopeStillCannotDisagreeOnAnyOverlappingHeaderField[jvm]",
+            "rejectedOutcomeAllowsEmptyBinaryValuesButNeverEffectsOrJobs[jvm]",
+            "zeroEpochAndPolicyAndMaxLongPositionsRemainInTheExistingScalarDomain[jvm]",
+            "metadataByteBoundsRejectEmptyOversizedAndEmbeddedNulText[jvm]",
+            "allSixteenMetadataFieldsRequireStrictUtf8WhileBinaryFieldsDoNot[jvm]",
+            "exactProposalSumExcludesNormalizedClaimBytesAndFraming[jvm]",
+            "oversizedEnvelopeFailsBeforeFramingEvenWithMatchingEnvelopeHash[jvm]",
+            "claimOrderIsStrictByNamespaceThenKeyRegardlessOfActionOrOwner[jvm]",
+            "canonicalUuidSyntaxDoesNotInventUuidVersionOrVariantRestrictions[jvm]",
+            "everyJournalRowBindingAndEnvelopeIntegrityIsChecked[jvm]",
+            "independentLimitsAllow128WritesPlus128ClaimsNot128Combined[jvm]",
+            "validApplyExposesOnlyOriginalBindingsAndOpaqueAfterBytes[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RetainedCommandReadTest.xml",
+          "sha256": "1ec2b861c6281f190d7a4c74af260ba25a856193727f2bae4201b3d4bab6216e",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "disappearingHydratedPairCannotBecomeAnAuthoritativeOrOrdinaryNull[jvm]",
+            "zeroLengthBlobsAreValidAndMetadataChecksDoNotHideThem[jvm]",
+            "retainedViewChecksLifetimeAfterEverySuspendingReadAndBeforeFirstRead[jvm]",
+            "sqlPreflightBoundsTextByBytesIncludingPastNulAndPreventsIntegerNarrowing[jvm]",
+            "oldEpochAndAssignmentRemainOriginalAfterReopenAndProducerRemoval[jvm]",
+            "boundedMalformedStoredTextAndMatchingSizeCorruptionStillFailAfterHydration[jvm]",
+            "historySurvivesLaterGenerationSchemaPayloadAndDisabledOriginalActor[jvm]",
+            "cancellationPassesThroughButDaoErrorDetailsNeverEscapeTheAccessor[jvm]",
+            "invalidRetainedPairInsideActualPrepareReturnsStorageUncertainWithoutRecordingNewWork[jvm]",
+            "ordinaryReadsAlsoRecheckLifetimeAfterSuspension[jvm]",
+            "bothAbsentAndEachOrphanAreDistinctAndNeverHydrateTheOtherBlob[jvm]",
+            "actualKernelCommitCanBeReadRepeatedlyWithoutAnySqlWritesOrHeadRequirement[jvm]",
+            "actualKernelRejectionIsRetainedWithoutInventingEffectsOrUploadJob[jvm]",
+            "sqlPreflightRejectsEitherOversizedOrNonBlobMemberBeforeHydratingEither[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomAuthenticationClientRetirementFrozenSlicesTest.xml",
+          "sha256": "366903902b9ec557cbb56529d78eee6d399c410373485ee9cdfdebbe60594411",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "stcS01_reachableMasterLogoutRevokesActualTokensAndRetiresOldClientRoot[jvm]",
+            "stcS04_concurrentDenialCallersCannotRestoreTheLoggedOutRootOrEndOtherUser[jvm]",
+            "authV1E005_stcS10_explicitDeviceMoveKeepsSuccessorCurrentButCannotRebindOldRoot[jvm]",
+            "stcS09_externalRefreshRotationCannotRepairAnOldClientCredentialBinding[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomAuthenticationObservationRaceFrozenSlicesTest.xml",
+          "sha256": "9a0fc50dae5ff0d81528af82404132d471c10286ff829ec586e408321d59010b",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "stcS11_callerCancellationCannotDiscardActualSecondObservationDenial[jvm]",
+            "stcS10_logoutAfterCredentialAcquisitionRetiresBeforeAnotherObservation[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomCurrentLocalAuthorizationAtomicityTest.xml",
+          "sha256": "92b3b4357631eba7696f3ec48a7cd3203388a7f332568ff6ce5c736db194b563",
+          "tests": 12,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "expiryAfterEveryStagingCutRollsBackAllTwelveTablesInsteadOfCommittingADenial[jvm]",
+            "currentPolicyRevisionCannotSilentlyChangeBetweenIdentityReadAndActionRead[jvm]",
+            "supervisorAuditIsActuallyStagedThenRolledBackWhenFinalIssuanceExpires[jvm]",
+            "replayAndIdentityConflictFinalizeEvenThoughNoHandlerRuns[jvm]",
+            "aStagedBusinessRejectionIsNotPublishedWhenCurrentAuthorizationExpires[jvm]",
+            "actualPreCommitFailureRemainsUncertainThenSameOperationCanCommitWithFreshTestSession[jvm]",
+            "noWallClockOrProtectedProviderRunsAfterTheLastMonotonicObservation[jvm]",
+            "finalSuspendableProtectedReadsCannotMoveTheLastBusinessDeadlineCheckEarlier[jvm]",
+            "currentAccountCredentialPolicyAndAdmissionChangesInsideTheWriterInvalidateCapturedAuthorization[jvm]",
+            "earlyWriterAndHistoryRefusalsStillObserveFinalAuthorizationContinuity[jvm]",
+            "foundAbsentAndConflictingLookupAllFinalizeAfterTheirLastAuthorizationRead[jvm]",
+            "actualAppliedCommitErrorRecoversOriginalOperationWithFreshTestSessionWithoutRepeatingEffects[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomCurrentLocalAuthorizationLifetimeTest.xml",
+          "sha256": "3cfc99e1b8bb69ed4e6316ed06bb4d20c8e8b3130a9f2d736c9bd8acd2dc13bc",
+          "tests": 20,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "aCommandQueuedBehindProtectedRevocationCannotAuthorizeFromItsOldPrincipal[jvm]",
+            "environmentCancellationIsNotInventedContinuityEvidenceOrGlobalSourcePoison[jvm]",
+            "fabricatedLegacyAndWrappedViewsCannotReadAnyProtectedRecord[jvm]",
+            "normallyReturnedNullBootAndContextDiscontinuityAreLatchedBeforeCallerCancellationEscapes[jvm]",
+            "rolledBackExpiryObservationRemainsInSourceHighWaterAcrossWriterTransactions[jvm]",
+            "actualCurrentContextBootOrUnavailableContinuityDisablesSourceWithoutForwardRevival[jvm]",
+            "retainedRealWriterViewCannotReauthorizeAfterCommitOrInALaterTransaction[jvm]",
+            "normallyReturnedExpiryObservationSurvivesCancellationOfOnlyItsCommandJob[jvm]",
+            "aSecondSourceCannotReplaceTheFirstViewsProtectedBinding[jvm]",
+            "cancellationDuringFinalProtectedRereadRollsBackStagedEffectsAndPreservesItsIdentity[jvm]",
+            "policyCatchingAProtectedReadFailureCannotTurnStoragePoisonIntoACommittableDenial[jvm]",
+            "expiredIssuanceStillAdvancesCurrentHighWaterAndRegressionCannotReviveAnyOtherSession[jvm]",
+            "identicalPathAndKeysDoNotMakeADifferentRoomDatabaseTheProtectedOwner[jvm]",
+            "concurrentProtectedRevocationCannotOvertakeACommandHoldingTheSameWriter[jvm]",
+            "observedRegressionWithinOneTransactionLatchesTheSourceEvenAfterTimeMovesForward[jvm]",
+            "cancellationDuringTheFirstProtectedReadPropagatesUnchangedWithoutFinalizers[jvm]",
+            "unavailableFirstObservationDoesNotAllowAReinitializedEnvironmentToReviveSource[jvm]",
+            "switchingToAnEquivalentButDifferentPrincipalDuringOneViewPoisonsItsOwnerBinding[jvm]",
+            "exceptionalBodyExitDoesNotRunAnEnvironmentFinalizerOrMaskTheOriginalCancellation[jvm]",
+            "nonCancellationBodyFailureAlsoSkipsNormalReturnFinalization[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomCurrentLocalAuthorizationTest.xml",
+          "sha256": "7513750e57b1a2f2a68751e5bac6084d883ae4aba9aeb71d0cff46c407292841",
+          "tests": 17,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "supervisorRecoveryUsesItsOwnCurrentProtectedIdentityAndProducesAuditOnly[jvm]",
+            "disabledRevokedMissingAndTerminalAccountSessionsCannotAuthorize[jvm]",
+            "deniedOrRevisedAdmissionDoesNotRestampAnExistingIssuance[jvm]",
+            "eachMissingProtectedDependencyDeniesWithoutCreatingAnOperation[jvm]",
+            "anUnrelatedExpiredOrStaleContextOrOldBootIssuanceCannotPoisonHealthySessions[jvm]",
+            "protectedCurrentSourceAuthorizesWithoutAnySyntheticBusinessAuthAggregate[jvm]",
+            "explicitRecoveryDenyBlocksEvenOriginalActorReplayAndLookup[jvm]",
+            "everyIssuanceBindingMismatchIsDeniedWithoutRestampingOrBusinessWrites[jvm]",
+            "absentIssuanceDoesNotGrandfatherLegacyActiveSessionsOrInitializeAnything[jvm]",
+            "defaultUnavailableSourceStillDeniesEvenWhenAllProtectedRowsExist[jvm]",
+            "endIsExclusiveAndTheLastRepresentableDeadlineDoesNotWrap[jvm]",
+            "originalZeroCredentialAndAdmissionRevisionsAreValidNotMissingSentinels[jvm]",
+            "policyIsReadLiveAndOriginalActorRecoveryNeedsNoOrdinaryMutationGrant[jvm]",
+            "absentCredentialOrCredentialRevisionDifferentFromOriginalIssuanceDenies[jvm]",
+            "cachedPrincipalCoordinatesAndNoninteractivePurposeCannotOverrideProtectedFacts[jvm]",
+            "supervisorWithoutRecoveryGrantCannotLearnWhetherAnOperationExists[jvm]",
+            "anotherLegitimateSessionGenerationDoesNotInvalidateAnUnchangedIndividualSession[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomLocalAccessConcurrencyTest.xml",
+          "sha256": "166ec915024460e86d515c74508bc51b847fbd003e02ce26a007f255d6d79411",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "sameOwnerRevocationWaitsUntilVerificationFinalObservationsAndWriterRelease[jvm]",
+            "verifierObservationAlsoRaisesKernelHighWaterOnTheSameSourceInstance[jvm]",
+            "independentUnborrowedRequestsUseTwoRootCommitsWithoutSavepoints[jvm]",
+            "cancelledRoomWaiterReleasesPermitWithoutBorrowingItsIndependentHoldersContext[jvm]",
+            "capacityGreaterThanOneFailsFastBeforeProviderOrRoomAndRecoversAllPermits[jvm]",
+            "revocationFirstCommitsBeforeWaitingVerificationCanReadProtectedFacts[jvm]",
+            "expiredAuthenticatedIssuanceStillObservesTimeAndRegressionCannotReviveAnotherSession[jvm]",
+            "observationalBoundaryDoesNotFenceRetirementBetweenPeerAndTimeChecks[jvm]",
+            "inheritedBareLoanChildrenActuallyShareWrapperWhichIsAnUnsupportedEntryLimitation[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomLocalAccessIssuanceStoreTest.xml",
+          "sha256": "e934c17691bffa4ca082b3c612b69aa4366240838df70f99a3d27dd13a143783",
+          "tests": 18,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "schemaAllowsOnlyIntegerZeroForNewImmutableIssuanceRevision[jvm]",
+            "storedKeyCannotChooseAnotherConfiguredProviderOrBypassTheExpectedKeyReference[jvm]",
+            "issuanceForeignKeyRequiresAnExistingBranchAndDoesNotProvisionIt[jvm]",
+            "metadataRejectsBadTypesVersionsSizesAndNonzeroRevisionBeforeCiphertextHydration[jvm]",
+            "retainedProtectedTransactionCannotReadOrInsertIssuanceAfterItsOwnerCloses[jvm]",
+            "healthyMetadataControlActuallyFetchesAndDecryptsTheSelectedIssuance[jvm]",
+            "nonceCiphertextAndTagBitFlipsFailActualAuthenticationAndPreserveTheCorruptEvidence[jvm]",
+            "unqualifiedKeyContextDeniesBothReadingAndInsertingWithoutChangingAnyRows[jvm]",
+            "validAeadTagDoesNotAuthorizeWrongInnerSessionOrNoncanonicalPayload[jvm]",
+            "immutableIssuanceRoundTripsAndReopensWithoutChangingAnyOriginalTable[jvm]",
+            "actualAeadBindsLogicalTableEveryScopeCoordinateAndSessionIdentity[jvm]",
+            "exactCiphertextCapHydratesButAnInvalidTagStillCannotDecode[jvm]",
+            "sqliteRejectsUpdateDeleteReplaceAndUpsertRegardlessOfSameValueOrRecursiveTriggerMode[jvm]",
+            "implicitRowidConflictsCannotDeleteAnotherIssuanceThroughAnyAliasOrScope[jvm]",
+            "missingIssuanceReadsNeverInitializeRowsOrInvokeProtection[jvm]",
+            "cancellationAfterOneInsertPreservesTheOriginalCancellationAndRollsBackThePair[jvm]",
+            "caughtDuplicateInsertPoisonsTheTransactionAndRollsBackAnEarlierDistinctIssuance[jvm]",
+            "duplicateInsertCannotExtendOrRebindEvenAnIdenticalExistingSession[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomLocalAccessLifetimeTest.xml",
+          "sha256": "f4ff66a36a38bc27374b7a6d08da0d90aa3908cda58f9067e15cfe8b51702440",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "timeExpiringDuringRealCommitIsRejectedByThePostCommitSample[jvm]",
+            "normallyReturnedCurrentEvidenceIsAccountedBeforeCallerCancellation[jvm]",
+            "outerCleanupErrorsAfterSuccessfulChecksStillPreventIdentityAndReleasePermit[jvm]",
+            "cancellationsFromEachProviderAreNotSanitizedOrTurnedIntoPermanentTimePoison[jvm]",
+            "preAndPostCommitDriverErrorsNeverPublishIdentityAndPermitRecovers[jvm]",
+            "finalSecurityObservationsFollowAllProviderWorkAndActualInnerCommit[jvm]",
+            "peerFalseOrOrdinaryErrorCannotMaskConcurrentCallerCancellation[jvm]",
+            "postCommitThrownCancellationPropagatesExactIdentityBeforeAnyFinalObservation[jvm]",
+            "retirementDuringCommitIsCheckedAgainstTheSameCapturedLifetime[jvm]",
+            "providerHealthOpenAndPeerFailuresAreSanitizedWithoutAdvancingPasswordThrottle[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomLocalAccessPrincipalVerifierTest.xml",
+          "sha256": "ae582f7d62bcf286cb4a55bde884350eeaf100959bfcd0912f411483b5e3053d",
+          "tests": 21,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "deniedOrReadmittedDeviceCannotReuseAnOldIssuance[jvm]",
+            "ownershipMustMatchExactStoreRatherThanSameDatabaseOrEquivalentProvider[jvm]",
+            "wrongSecretUnknownLocatorAndAlteredExistingLocatorCannotAuthenticate[jvm]",
+            "retiredOrReboundPhysicalLifetimeCannotBecomeCurrentByReusingItsConnectionId[jvm]",
+            "scopeConnectionDeviceAndEachRequiredPeerDescriptorMustMatch[jvm]",
+            "corruptEachProtectedRowFailsSanitizedWithoutPoisoningTheEnvironment[jvm]",
+            "actualFactoryAuthenticatesOriginalIssuanceAndKernelCommitsOnceWithRealActor[jvm]",
+            "authenticatedButDisabledRevokedMissingCredentiallessOrTerminalAccountNeverAuthenticates[jvm]",
+            "locatorReadUsesRealAeadInIssuanceFirstOrderButKeepsExistingFingerprintOrder[jvm]",
+            "verifierAndKernelShareHighWaterAndCannotReviveAfterRollbackOrRegression[jvm]",
+            "explicitPositiveServiceLifetimeCapacityIsRequired[jvm]",
+            "retainedRealPrincipalCannotReplayOrReadACommittedResultAfterRevocation[jvm]",
+            "committedExplicitDeviceMoveRetainsHistoryButRevokesTheOriginalBearer[jvm]",
+            "actualEnclosingSqlTransactionIsUnavailableInsteadOfProvisionalIdentity[jvm]",
+            "malformedWireIsRejectedBeforePeersStorageAndCurrentEnvironment[jvm]",
+            "missingAnyProtectedDependencyDeniesWithoutCreatingOrBackfillingAnything[jvm]",
+            "grantsRemainCurrentKernelAuthorityNotBearerClaims[jvm]",
+            "expirationIsExclusiveAndOriginalContextBootOrNotYetIssuedTimeMustMatch[jvm]",
+            "centralDeviceAndServiceKindsHaveNoLocalBearerFallback[jvm]",
+            "environmentUnavailableOrChangedCurrentContextAndBootLatchAcrossRequests[jvm]",
+            "aSingleConfiguredAdmissionDescriptorIsSufficientButNeverAnOrFallback[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomLocalSecurityStoreTest.xml",
+          "sha256": "c4f07aeb5126048b6f7a72cd60b879f6e9ceab84535879965b1b352915a0ad63",
+          "tests": 31,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "storedKeyIdCannotSelectAnotherKeyEvenWhenItsHeaderIsWellFormed[jvm]",
+            "everyCiphertextBudgetIsInclusiveAndExcessIsRejectedBeforeHydration[jvm]",
+            "credentialRevisionZeroAndExplicitNullRemainDistinctAfterSessionOnlyChanges[jvm]",
+            "healthyMetadataControlActuallyHydratesEachSelectedEnvelopeAndInvokesAead[jvm]",
+            "unsupportedDefaultProviderAndEveryReportedKeyFailurePreserveStoredData[jvm]",
+            "companyGrantsAndAllPolicyFieldsRemainMeaningfulThroughRealStorage[jvm]",
+            "callbackFailureAndCaughtReadFailureCannotCommitEarlierAccountReplacement[jvm]",
+            "clearRevisionCannotBeIncrementedWithoutRetaggingTheCiphertext[jvm]",
+            "coherentHistoricalCiphertextAndRevisionStillPassSoAeadIsNotRollbackResistance[jvm]",
+            "healthyPlusOneSqlReplacementsRemainPossibleForEveryProtectedTable[jvm]",
+            "lossOfKeyContextDuringAeadCannotPublishDecodedState[jvm]",
+            "ignoredCasConflictBeforeOrAfterAValidWritePoisonsTheWholeTransaction[jvm]",
+            "sqliteTypeVersionAndHeaderFailuresStopBeforeAnyEnvelopeOrCiphertextHydration[jvm]",
+            "staleWrongStepDroppedReorderedOrReforgedSessionHistoryIsNeverAccepted[jvm]",
+            "syntheticSessionMoveAndRevokeUseCasAndRetainCredentialsWithoutIssuingTokens[jvm]",
+            "allFourRecordKindsAndBothThrottleDimensionsRoundTripWithoutWritesAcrossReopen[jvm]",
+            "maxRevisionRowsRejectEvenSameRevisionRawUpdatesIncludingAccountTerminalNoop[jvm]",
+            "nonceCiphertextAndTagBitChangesFailActualAeadWithoutChangingTheRow[jvm]",
+            "anEmptyDatabaseReadNeverProvisionsAccountsPoliciesAdmissionBucketsOrKeys[jvm]",
+            "actualAeadUsesIndependentFreshNoncesAndDoesNotStoreCanonicalPlaintext[jvm]",
+            "escapedTransactionCannotReadOrReplaceAfterItsOwningCommit[jvm]",
+            "revokedHistoryAndDisabledAccountCannotBeReactivatedByAStaleReplacement[jvm]",
+            "full256SessionHistoryAboveCommandBudgetIsStoredAndDisabledWithoutTruncation[jvm]",
+            "sqlIdentityAndRevisionGuardsRejectRebindingNonIntegersAndUnapprovedJumps[jvm]",
+            "validTagDoesNotBlessWrongInnerIdentityOrNoncanonicalJson[jvm]",
+            "directlyThrownCancellationPreservesItsIdentityAndRollsBackPriorAccountWrite[jvm]",
+            "terminalGenerationCanJumpLowAccountRevisionToBothMaxWithAllHistoryRevoked[jvm]",
+            "aDifferentConfiguredKeyIsNotAnAutomaticFallbackToTheStoredKey[jvm]",
+            "actualTagBindsLogicalTableEachScopeCoordinateActorAndRevision[jvm]",
+            "eachProtectedTableReferencesTheExistingBranchRatherThanManufacturingOne[jvm]",
+            "noReplaceAndNoDeleteGuardsRejectRealSqlForAllFourTables[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomNativeDaoScopeCompatibilityTest.xml",
+          "sha256": "4cbb3f56119f9d4a38f667894febb7ec796d8a789cff37127de1ab096d881810",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "deeperRoomTransactionRefusesBeforeAnyDurableResult[jvm]",
+            "onlyActualOuterCommitRetainsTheGeneratedInsert[jvm]",
+            "predecessorRefusalReproducesGeneratedDaoFailureAndOuterRollback[jvm]",
+            "failedDaoRequiresActualOuterRollbackAndRetainsNoRows[jvm]",
+            "daoReleaseCannotEscapeExplicitOuterRollback[jvm]",
+            "closedGrammarAndScopeOrderCannotAuthorizeCommit[jvm]",
+            "publicWriterEntryStillRefusesAnActiveTransaction[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomPersistentThrottleStoreTest.xml",
+          "sha256": "a706f17ef1fee0733987393043b23b58b8962ac3c8b5ad59a79b2243531df440",
+          "tests": 32,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "activatedPolicyRatherThanHelperDefaultsControlsFailureDelay[jvm]",
+            "cancellationAfterFirstWriteAndNonCancellableProviderResumeCannotCommit[jvm]",
+            "pairedReservationAndMismatchPreserveUnequalRevisionsAndFailures[jvm]",
+            "retiredCompletionCannotClearReusedIdEvenAtIdenticalMonotonicTick[jvm]",
+            "enclosingWriterTransactionCannotReturnProvisionalThrottleSuccess[jvm]",
+            "staleTimelyMatchCannotClearNewerFailuresForAnyCapturedDependency[jvm]",
+            "cancelledCompletionIsRetiredEvenWhenItsPairWasRolledBack[jvm]",
+            "secondBucketSealFailureRollsBackFirstActualSqlUpdateWithoutPrivateDiagnostics[jvm]",
+            "oldUncompletedPermitCannotClearReusedSameIdWithNewerStartWhileCurrentPermitWorks[jvm]",
+            "foreignEqualScalarCaptureCannotConsumePermitOrMutateAuthenticPair[jvm]",
+            "explicitlyDisabledUnadmittedOrCredentiallessInputsAreNotAttempts[jvm]",
+            "oneCapturedContextPublishesAtMostOnePermitUnderConcurrentReserveReentry[jvm]",
+            "unavailableAndUnqualifiedKeysDenyWithoutReplacingProtectedBuckets[jvm]",
+            "missingRequiredRowsNeverInitializeAnAccountOrEitherBucket[jvm]",
+            "corruptSecondBucketCannotTurnIntoZeroOrLeaveAnAccountReservation[jvm]",
+            "concurrentCapturesSerializeExactlyOneReservationWithoutEqualizingBuckets[jvm]",
+            "actualOuterReservationCommitErrorsRemainStorageUncertainWithMeasuredBeforeAfterCuts[jvm]",
+            "persistedDelayRearmsOnNewBootRatherThanTrustingElapsedOrWallTime[jvm]",
+            "actualSecondCasMissInUnchangedHelperRollsBackBothSqlUpdates[jvm]",
+            "persistedAbandonedAttemptAfterReopenAndNewBootCountsAgainstBothUnequalBuckets[jvm]",
+            "activatedTimeoutRejectsStillMatchingButExpiredAttemptAndCountsFailure[jvm]",
+            "aCaughtLaterThrottleCasConflictStillRollsBackEarlierBucketInRealStorage[jvm]",
+            "realStorageCallbackExceptionAfterFirstThrottleWriteRollsBackAndSanitizesWithoutCause[jvm]",
+            "wrongScopeActorOrDeviceCannotCaptureAnotherBucketsAuthority[jvm]",
+            "changedIncarnationsDenyReservationAndRetainChangedDependencies[jvm]",
+            "identicalIdsInAnotherDatabaseCannotAdoptAnIssuedPermit[jvm]",
+            "matchingCompletionClearsBothUnequalBucketsOnlyAfterDurablePair[jvm]",
+            "exhaustedAccountBucketDoesNotReserveOtherwiseAvailableDeviceBucket[jvm]",
+            "directlyThrownCancellationOnSecondSealIsPreservedAndRollsBack[jvm]",
+            "actualOuterCompletionCommitErrorsRemainStorageUncertainWithMeasuredBeforeAfterCuts[jvm]",
+            "recapturingAfterCredentialChangeCannotAdoptAnOldStillMatchingPermit[jvm]",
+            "expiredBorrowedRoomThrottleViewCannotReadOrWriteAfterCommit[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.StoreBoundaryRegressionTest.xml",
+          "sha256": "c28f3f15a6b556b7b1c9e714d85c0fe7fb9323dbd307434fdd3d0427b72f4b7b",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "outOfProfileSupervisorAuditTimeDoesNotAppendOrDiscloseAnyOutcome[jvm]",
+            "authorizationFootprintMustIncludeActualActorNotJustAnyEmployeeKey[jvm]",
+            "epochLocalPositionsCoexistWhileOperationIdentityAndOriginalResultsSpanEpochs[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.StoreCommitFailureTest.xml",
+          "sha256": "f075302aa9f77ed83bcca303d941bad24a764f5f925fe4bbbb4a2b714e2a7d45",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "rejectionWhoseCommitFailsIsNotExposedAsADurableBusinessRejection[jvm]",
+            "ioErrorBeforeUnderlyingCommitRollsBackWithoutAcknowledgingAnyOutcome[jvm]",
+            "appliedCommitReportingIoErrorReopensAndReplaysExactlyOneCompleteEffect[jvm]",
+            "appliedRejectionCommitReportingIoErrorReopensAsOneDurableRejection[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.StoreMigrationProfileTest.xml",
+          "sha256": "1a5285f3d51932fbeefc2640861d52c6f947872ccd01fc1050836c5ecb42e0a4",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "failedMigrationRollsBackDdlKeepsVersionAndCanReopenOriginalWithoutDataLoss[jvm]",
+            "migrationUsesFullBeforeDdlAndPreservesActualJournalAndResultBytes[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.StoreProcessRecoveryTest.xml",
+          "sha256": "e6b40a83a7a3bdec5d53df9000e4f60dd64ae77de427962759e9096bf4dad6c1",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "independentProcessesRaceSameIdOnOneFileWithoutDoubleCommit[jvm]",
+            "killedAfterCommitBeforeReplyRecoversExactlyOnceInFreshProcess[jvm]",
+            "killedBeforeCommitReopensWithoutPartialEffectsAndSameIdCanCommit[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.StoreRecoveryAdversarialTest.xml",
+          "sha256": "9446ece8ea8d9311acb83326cc520bf1b5136afc7b6290d79655970b5a548fc4",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "deadlineReachedAtFinalSuspendingBoundaryRollsBackInsteadOfAcknowledgingExpiredWork[jvm]",
+            "unavailableSupervisorAuditCannotDiscloseResultConflictOrAbsence[jvm]",
+            "storedOwnerWinsOverSpoofedSearchOwnerAndRevocationPrecedesEveryOutcomeDisclosure[jvm]",
+            "unavailableControlledAdaptersNeverAdmitNewWorkOrNegativeExistence[jvm]",
+            "revocationCommittedAheadOfBorrowedWriterPreventsCachedPositiveResultRecovery[jvm]",
+            "missingAuthorizationFootprintFailsBeforeHandlerEvaluationWithoutCachingRejection[jvm]",
+            "committedAndRejectedFactsRemainKnownWhileMissingHistoryAndWriterQualificationFailClosed[jvm]",
+            "restoredRightsCannotBeSpentByChangingOperationActorOrResourceIds[jvm]",
+            "absenceIsOnlyAnObservationAndNeverCachesAnOperationResult[jvm]",
+            "independentlyEnabledSupervisorCanRecoverDisabledOwnersResultButCannotAdoptItsOperation[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.StoreRecoveryHoldBarrierTest.xml",
+          "sha256": "df8280b8e77fff7ce726f658916bf4dcc14346323349ac2e7c77ab6e7ac0600f",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "healthyGuardedCommandCapturesItsFootprintAndRestrictionExactlyOnce[jvm]",
+            "aGuardedKindNeedNotAppearInTheFootprintToDenyAnUnrelatedAlias[jvm]",
+            "authorizationOnlyRecoveryStillNeedsReadmissionButIsNotAPermanentRestoredBranchBan[jvm]",
+            "actualCommittedReplayPrecedesTheBarrierButStillRequiresCurrentResultAuthorization[jvm]",
+            "existingHandlerDefaultDoesNotSilentlyAcquireANewRestriction[jvm]",
+            "aRestrictionNeverSuppliesMissingOrSubstitutedCurrentActorFootprint[jvm]",
+            "genuinelyReadmittedWholeKindAndUnrelatedAliasHoldsDenyBeforeEvaluationWithoutWrites[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.StoreWireOracleTest.xml",
+          "sha256": "39b3b3a5724024354a539ebc108ad555587c38c758009003f74d6a0dc21d1204",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "explicitCanonicalCounterRequestHasFrozenIndependentCommandDigest[jvm]",
+            "rawCommitRejectAndClaimOnlyRowsMatchIndependentGoldenHashChain[jvm]",
+            "byteAndFieldLimitsIncludeLengthPrefixesAndRejectTheFirstExcessByte[jvm]",
+            "framingGoldenUsesBigEndianByteLengthsAndDistinguishesNulAndEmptyFields[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.coldhistory.RuntimeHistoryColdDataSupportingTest.xml",
+          "sha256": "d0020cccdeb395f7bebf3e563bf7190d8edd8d20feb9389e055133563bc254c7",
+          "tests": 21,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "supportingProtectedBindingCoordinatesRoundTripEverySupportedKey[jvm]",
+            "supportingCaptureVersionCeilingRejectsAtomicallyAndAllowsReuse[jvm]",
+            "supportingDeclaredDataLimitsRemainBoundWithoutAPlatformBudgetClaim[jvm]",
+            "supportingDecoderRefusesOversizeBeforeTreatingItAsShorterData[jvm]",
+            "supportingCommandCountCeilingRejectsAtomicallyAndAllowsReuse[jvm]",
+            "supportingDecoderRefusesNegativeExcessLengthsAndCellCounts[jvm]",
+            "supportingRetainedCaptureCountLimitsRemainUnchangedWithoutPlatformBudgetClaim[jvm]",
+            "supportingMemoryReserveReleaseIsExactAtTheDeclaredCeiling[jvm]",
+            "supportingDecoderRefusesInvalidDiscriminatorsAndPresenceTags[jvm]",
+            "supportingCountBudgetReleaseCyclesReturnToZeroAndLeaveOtherBudgetsUntouched[jvm]",
+            "supportingCountBudgetInvalidTransitionsLeaveAllCountersUnchanged[jvm]",
+            "supportingPhysicalCoordinatesRoundTripAllPassesAndSignedRowIds[jvm]",
+            "supportingScratchCellAndUtf8NameBoundariesAreExactNotTruncated[jvm]",
+            "supportingSharedCaptureCallersCannotEachClaimAnIndependentCountBudget[jvm]",
+            "supportingImageCoordinatesRoundTripWithoutReplacingTheRowPayload[jvm]",
+            "supportingBindingEncodingRefusesForeignScopeAndMalformedSelectors[jvm]",
+            "supportingRepeatedAccountingScopesReturnToZeroAndStayIndependent[jvm]",
+            "supportingBoundaryCoordinatesRoundTripWithoutInventedRows[jvm]",
+            "supportingDecoderRefusesContradictoryRowKindCoordinates[jvm]",
+            "supportingMemoryRefusesInvalidTransitionsWithoutChangingOwnedBytes[jvm]",
+            "supportingDecoderRefusesEveryTruncatedRecordAndTrailingData[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.coldhistory.RuntimeHistoryColdScanMemorySupportingTest.xml",
+          "sha256": "5bd078b598f2634f7689ba1f477465f0c996ca6eec2fe0fd255eb3a689fdc532",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "supportingLedgerCloseReleasesOnlyItsAccountingAndIsIdempotent[jvm]",
+            "supportingCapacityRefusalLeavesAllCountersUnchangedAndAllowsAccountingReuse[jvm]",
+            "supportingRootAndAnnouncedAllocationsShareTheUnchangedGlobalByteBudget[jvm]",
+            "supportingStreamedApprovalAuditAndFragmentInputsStopGrowingAfterEquivalentFirstInput[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.androidlifecycleresumev1.LocalMasterLifecycleEventCodecTest.xml",
+          "sha256": "9077de36468677979ca74883ca1395eca0a335c908139ae352200ca5bde340af",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "lifecycleAuditCannotBeAttachedToAnotherEventKindOrMissItsInstallation[jvm]",
+            "separatelyVersionedLifecycleEventRoundTripsAllImmutableFields[jvm]",
+            "wrongBindingWrongProfileAndNonCanonicalBytesAreRefused[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.androidlifecycleresumev1.RoomLocalMasterLifecycleDenialTest.xml",
+          "sha256": "05babaa6d8b9018b854e485b80c6860ad841fdc569cc7fa6b9abc2847878195d",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "revokedSessionIsDeniedNotAuthorizedForApplyAndLookupWithoutAnEvent[jvm]",
+            "missingLifecycleGrantIsDeniedNotAuthorizedForApplyAndLookupWithoutAnEvent[jvm]",
+            "revokedLifecycleGrantIsDeniedNotAuthorizedForApplyAndLookupWithoutAnEvent[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.androidlifecycleresumev1.RoomLocalMasterLifecycleServiceTest.xml",
+          "sha256": "4b3c121a62cbaa8f7160ae5aece89f954866ded5c41f1b43f3b0aa900b4ba514",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "currentGrantCommitsOneImmutableEventAndSameIdReplaysIt[jvm]",
+            "changedCurrentPolicyDoesNotRewriteTheCommittedReceipt[jvm]",
+            "missingLifecycleGrantFailsClosedWithoutAnEvent[jvm]",
+            "expiredIssuanceAndUncurrentPeerFailClosedWithoutEvents[jvm]",
+            "foreignEventWithSameIdIsIdentityConflict[jvm]",
+            "requestIdEqualToInstallationIdIsRefusedBeforeInsert[jvm]",
+            "sameRequestIdWithDifferentActionIsIdentityConflictAndAddsNoEvent[jvm]",
+            "revokedSessionFailsClosedWithoutAnEvent[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.androidlifecycleresumev1.RuntimeMasterLifecycleEvidenceV2Test.xml",
+          "sha256": "c48bb2201db222ee892c8b0c23abf954337f6a38b042ca8fe21e1440fd44504a",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "everyBoundEvidenceFieldChangesTheExactEventMatch[jvm]",
+            "codecRefusesForeignNonCanonicalUnknownOversizeAndInvalidEvidence[jvm]",
+            "legacyFiveArgumentAuditStaysDataOnlyAndNeverMatchesFullHistoryEvidence[jvm]",
+            "exactEvidenceRoundTripsAndReconstructsTheCanonicalLifecycleEvent[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.arrivalstockitemabsence.ArrivalStockItemAbsenceEvidenceTest.xml",
+          "sha256": "d5db9c58551dbe0dd6d726933bddba34c5b895428f456b33ae1908ee62fad076",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "aReadCutCannotBeBothPresentAndAbsentOrMakeAbsencePermanent[jvm]",
+            "itemAndNonStockAbsenceRoundTripWithDistinctMeaning[jvm]",
+            "completeRangeRetainsAllMembersAndRejectsMissingOrChangedTerminals[jvm]",
+            "itemAbsenceRejectsOtherKindsAndInvalidCoordinates[jvm]",
+            "absentItemCannotSupplyMissingPositionOrValueMembers[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.arrivalstockitemabsence.ArrivalStockItemAbsenceFrameTest.xml",
+          "sha256": "2700faaeab55ae74cca797d96f51320a621e934ade7f0b7897c2ab5631c4546a",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "unknownKindsAndEveryTruncatedItemAbsencePrefixAreRefused[jvm]",
+            "additiveItemAbsenceKeepsEverySourceKindDistinctOnRoundTrip[jvm]",
+            "unsupportedFrameVersionsAndNegativeStorageGenerationAreRefused[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.coldoriginalstartv1.ColdFoodCashInertDataTest.xml",
+          "sha256": "aebe97e1b57e51508ae85d6eff21580d7d1e192c0e3243cd2f830c306e4523e5",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "fccData01EqualCopy[jvm]",
+            "fccData01DifferentRequirementOrderBytes[jvm]",
+            "fccData01DifferentOriginalPresentation[jvm]",
+            "fccData01DifferentObservationReceivedBytes[jvm]",
+            "fccData01DifferentRequirementAmountBytes[jvm]",
+            "fccData01DifferentOriginalDevice[jvm]",
+            "fccData01DifferentBranch[jvm]",
+            "fccData01DifferentOriginalIdentity[jvm]",
+            "fccData01DifferentObservationTimeBytes[jvm]",
+            "fccData01DifferentObservationOutcomeBytes[jvm]",
+            "fccData01DifferentFixtureCommandVersion[jvm]",
+            "fccData01DifferentComparisonCommandFamily[jvm]",
+            "fccData01DifferentActor[jvm]",
+            "fccData01DifferentObservationChangeBytes[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.coldoriginalstartv1.ColdOriginalInertDataTest.xml",
+          "sha256": "5363eefcecd23ed3af42ce7d6a1c2a5ad5a2181b8facf35e40869cc39714e916",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "cosData003EveryNestedChangeDoesNotMatchAndOriginalStillMatches[jvm]",
+            "cosData001CompleteSelfAndSeparateCopyMatch[jvm]",
+            "cosData002EveryTopLevelChangeDoesNotMatch[jvm]",
+            "cosData004RepeatedComparisonAndDisposalReturnOnlyInertData[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.coldoriginalstartv1.ColdRefundInertDataTest.xml",
+          "sha256": "dbc87e1056be7728b7f8bd4ac9bb0470812774e6460858a0f361848407952452",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "crfData004RepeatedComparisonAndDisposalReturnOnlyInertData[jvm]",
+            "crfData003EveryNestedRefundChangeDoesNotMatchAndOriginalStillMatches[jvm]",
+            "crfData002EveryTopLevelChangeDoesNotMatch[jvm]",
+            "crfData001CompleteSelfAndSeparateCopyMatch[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.coldoriginalstartv1.ColdSupplierInertDataTest.xml",
+          "sha256": "53ae6bac7f00a6724707244eeff6a41cad0483c456dc68cd211df45314a0e70b",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "cspData003RepeatedComparisonAndDisposalReturnOnlyInertData[jvm]",
+            "cspData001CompleteSelfAndSeparateCopyMatch[jvm]",
+            "cspData002EveryTopLevelAndNestedSupplierChangeDoesNotMatch[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.counterreceiptrpc.CounterReceiptRpcCarrierSupportingTest.xml",
+          "sha256": "cbc31fc5e7da7d3974e804b0b6e8af0c8d6aa3af30773c34c4365cfa879d8b19",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "support003And020SelectedReadAndLookupCarriersKeepPurposeAndOriginalSemanticIdentity[jvm]",
+            "support002And025ReceiptKeysDoNotExposeOtherBusinessBodiesOrVersions[jvm]",
+            "support002And014SelectedExecuteCarrierPreservesTheExactE1CommandWithoutBusinessActorFields[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.dra09officialrpc.Dra09OfficialRpcBridgeSupportingTest.xml",
+          "sha256": "1f7e958084ffff04859d7fc4cabd759e29f6d2e4bc6f8ce9559c17d3d28ff61d",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "dra0906BridgeCurrentnessLossBeforeCallSuppressesWireAdmission[jvm]",
+            "dra0903BridgeWithoutConsumerWithholdsReceiptAndReturnsValidatedData[jvm]",
+            "dra0901OfficialAcceptanceObservesExactHostAssociationBeforeReceipt[jvm]",
+            "dra0902BridgeAcceptedRecordIsDurableBeforeOfficialReceipt[jvm]",
+            "dra0904BridgeAcceptanceFailureWithholdsReceiptAndKeepsOriginalRecoverable[jvm]",
+            "dra0907BridgeTypedActorOrOperationMismatchWithholdsReceiptBeforeConsumer[jvm]",
+            "dra0908FixedV1BridgeSelectionDoesNotReachV2OnlyHost[jvm]",
+            "dra0905BridgeCallerCancellationWithholdsReceiptAndDoesNotBecomeSuccess[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.dra09officialrpc.Dra09TcpNamespaceSupportingTest.xml",
+          "sha256": "1392d4cdbd16d4bcaca7e43e8999a277dba48c86347848ee26181d2d67f0f669",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 2,
+          "methods": [
+            "dra0901OverTwoGenuineTcpEndpoints[jvm]",
+            "dra0902BridgeOverTwoGenuineTcpEndpoints[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.employeepolicyfocusedv1.EmployeePolicyFocusedFrozenCodecTest.xml",
+          "sha256": "a26f33ea27d67e4e5927f64e20a07e8804141f18f342fcb644682c7906fd6be6",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "epf07_capturedOriginalDefinitionRetainsBytesWhenCallerBuffersAreChanged[jvm]",
+            "epf01_allFiveMappedPolicyValueSnapshotsRetainFrozenValuesAcrossProtectedCodec[jvm]",
+            "epf02_negativeAndSigned64OverflowRevisionInputsCannotProducePolicyRevisionValues[jvm]",
+            "epf02_subjectPolicyBytesCannotDecodeAsTheForeignBranchAccountBinding[jvm]",
+            "epf01_originalDefinitionBytesRetainDeclaredPredecessorAndExactTarget[jvm]",
+            "epf06_namedDelegationTargetAndExactFiniteCeilingsRetainAcrossProtectedPolicyCodec[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.employeepolicyfocusedv1.EmployeePolicyFocusedFrozenGrantTest.xml",
+          "sha256": "50c8ca88e56d9101ca25c4f47c8f141dda90b72825db799babad897ad9a978ae",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "epf04_subject12KeepsQuantityGrantButHasNoCostOrReportExportGrant[jvm]",
+            "epf04_amount600OnSubtotal5000FailsDespiteAmountBelow1000[jvm]",
+            "epf04_amount1500OnSubtotal20000FailsDespitePercentage750BasisPointsPassing[jvm]",
+            "epf05_subjectRecordAndDocumentaryLookupMatchOnlyTheirFrozenPolicyMatrix[jvm]",
+            "epf05_ownReceiptGrantNeverBecomesAnyOwnerOrPeersOriginalReceipt[jvm]",
+            "epf04_amount1000OnSubtotal10000MeetsBothFrozenCeilingsExactly[jvm]",
+            "epf06_namedDelegationMatchesOnlyItsExplicitActorTargetAndBranchSelectors[jvm]",
+            "epf05_peer41And42DoNotInheritSubjectsDocumentaryLookup[jvm]",
+            "epf02_missingRequiredMonetaryLimitIsNotUnlimitedAndDoesNotRemoveRoutineGrant[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.kitchenrpcworkflowv1.KitchenRpcRetainedSessionSupportingTest.xml",
+          "sha256": "fb999d264d025db6903ec2ab662175ecb7e9bdd5c06cfd08a533438d6179a67b",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "krpc004SdkRevocationAndFenceDrainRetireCapturedResources[jvm]",
+            "krpc004CaptureRequiresTheExactRetainedResourceEntry[jvm]",
+            "krpc004AReplacementSdkObjectCannotReviveTheCapturedOriginal[jvm]",
+            "krpc004PolicyRetirementIsVisibleToTheHeldOriginalContinuation[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.kitchenrpcworkflowv1.KitchenRpcV1ProcedureSupportingTest.xml",
+          "sha256": "60d329ebebfed393aa84fbbc82c175ec23a3897b37c4947acdc6bdfdfa16079c",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "krpc001ReadKeySelectionKeepsTheExactStationSurfaceAndVersions[jvm]",
+            "krpc001CommandKeySelectionKeepsBothOriginalFoodFormatsOnly[jvm]",
+            "krpc001FixedKitchenRoutesRetainV1CarriersBoundsAndNeverReinvoke[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.receiptmembershipdatav1.ReceiptMembershipDataV1SupportingTest.xml",
+          "sha256": "29da8f00d1ae54fe8b941d1f5f5b7448366cbfd9a2f9f68490e2113ef227aa19",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "rmdD03SixtyFourMembersRemainExactWhenTheNextCandidateIsRefused[jvm]",
+            "rmdD04CorruptPartialAndSubstitutedBlocksCannotReturnMembership[jvm]",
+            "rmdD02SameEventCannotIncrementItsSaleOrBeAssignedToAnotherSale[jvm]",
+            "rmdD04MissingBlockCannotReturnAnEmptyOrShortenedMembership[jvm]",
+            "rmdD04AnEmptyDataTreeReturnsOnlyAnEmptyLocatorLoan[jvm]",
+            "rmdD01CompleteTargetLocatorsSurviveEveryFrozenGrowthAndInputOrder[jvm]",
+            "rmdD02ChangedObservationFingerprintCannotReplaceAnEarlierEvent[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.receiptselectorv2.ReceiptSelectorV2DetachedRoomSupportingTest.xml",
+          "sha256": "6fd67f7c96e2b6b27edec68a5594e3f3ee6fc44cce064b40bb3996af11a99d3b",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "rsel06_unavailableReadPreparationRetainsExplicitPurposeAndNeedsAuthorityToProject[jvm]",
+            "rsel03_duplicateCanonicalE2ProjectionIsActuallyPreventedByDurableIdentityGuards[jvm]",
+            "rsel02_projectionCopiesDoNotBecomeNativeMembershipOrProvedAbsenceAcrossDetachedReopen[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.receiptselectorv2.ReceiptSelectorV2GrowthInputsSupportingTest.xml",
+          "sha256": "4a6a98912aa99504c3ef1a63483e8c6a8e837cafcc6852a4de2f481dee26f983",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "all32832UnrelatedRequestsPreserveFrozenIdsQuantitiesAndFreshObservationChronology[jvm]",
+            "ordinaryOverlapAndRestartPhaseInputsRetainTheirExactFrozenLastCommitInstants[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.receiptselectorv2.ReceiptSelectorV2SupportingTest.xml",
+          "sha256": "ca2beabf5cc1f861d4dc5f88a909355d9ebc08e170215cfdc53da4d17e4a8c3b",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "rsel01_completeSelectedDataCutPreservesExactHistoricalEventsAtEveryFrozenDirectoryCount[jvm]",
+            "rsel01And05_publicInstalledClassifierBindsExactFrozenEventAndRetainedData[jvm]",
+            "rsel03_nativeLocatorDataRequiresExactKeyRevisionSchemaDigestAndOrder[jvm]",
+            "rsel04And05_completeSuppliedBeforeWinnerAndLaterCutsDoNotSubstituteTheLatestEvent[jvm]",
+            "rsel07_completeCap64AndCap256DataRemainExactlyReadableWithoutDiscardingOriginalPortions[jvm]",
+            "rsel03_wrongOriginalPortionFinalizeCollectorOrLatestProvenanceIsUnavailable[jvm]",
+            "rsel03_extraDuplicateOrphanAndCumulativeDamageRejectTheWholeSelectedDataCut[jvm]",
+            "rsel05_classifierRejectsChangedOriginalContentActorResultAndExactEventAfterData[jvm]",
+            "rsel02_nullMembershipIsUnavailableAndMissingE2CannotYieldAnIntactSelectedPrefix[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.setupacknowledgementsv1.LocalSetupResultGrammarSupportingTest.xml",
+          "sha256": "b9c1ff9990b6d9f8e6e6fe0a54c9ec121f27e3337ffae846b3f1d78b3a08f22b",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "prerequisitesRequireTheCompleteCanonicalSetAndBoundedBindings[jvm]",
+            "requestsRoundTripCanonicallyAndCarryOnlyTheClaimedInstallation[jvm]",
+            "requestDecoderFailsClosedForUnknownNoncanonicalEmptyAndOversizeBytes[jvm]",
+            "outcomeFailsClosedForMismatchedStatusAndMissingFacts[jvm]",
+            "savedOriginalProjectionRejectsUnstableAttemptSequenceAndForeignFactBinding[jvm]",
+            "outcomeAndProjectionRoundTripWithExactAckAndLiveFacts[jvm]"
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.setupprovisioningv1.LocalSetupCheckpointKernelSupportingTest.xml",
+          "sha256": "cccd8676959daf5aef12b0784b49a7b1a92f2a3d946c72e2377a91055a04a07f",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            "durableNonNativeWriterFailsClosedEveryCheckpointWithoutAnyCommittedEffect[jvm]",
+            "durableStoreReopenKeepsTheSameNoEffectHold[jvm]",
+            "sameOperationRetryStaysHeldWithoutAnyCommittedEffect[jvm]"
+          ]
+        }
+      ],
+      "observations": [
+        {
+          "file": "observations.jsonl",
+          "sha256": "56bd39ef53cb94207be4f1c7a29a90d72aaa11003f710961fd1914648f18af40",
+          "records": 461,
+          "slice_counts": {
+            "PASS_SLICE": 39
+          },
+          "partial_slices": [
+            {
+              "id": "paired_without_bearer_current",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I001-A01"
+              ]
+            },
+            {
+              "id": "paired_without_bearer_admin",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I001-A01"
+              ]
+            },
+            {
+              "id": "unadmitted_valid_password",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I001-A02"
+              ]
+            },
+            {
+              "id": "unadmitted_valid_access",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I001-A02"
+              ]
+            },
+            {
+              "id": "wrong_branch_peer",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I015-A01",
+                "QA-AUTH-I015-A02"
+              ]
+            },
+            {
+              "id": "tampered_access",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I015-A02"
+              ]
+            },
+            {
+              "id": "malformed_access",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I015-A02"
+              ]
+            },
+            {
+              "id": "unauthorized_cross_user_revoke",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I012-A03"
+              ]
+            },
+            {
+              "id": "logout_access_refresh",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I012-A01"
+              ]
+            },
+            {
+              "id": "duplicate_logout",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I012-A02"
+              ]
+            },
+            {
+              "id": "logout_durable_fresh_connection",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I012-A01"
+              ]
+            },
+            {
+              "id": "authorized_revoke_access_refresh",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I012-A01"
+              ]
+            },
+            {
+              "id": "authorized_revoke_durable_fresh_connection",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I012-A01"
+              ]
+            },
+            {
+              "id": "sign_in_current_identity",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I005-A01"
+              ]
+            },
+            {
+              "id": "sign_in_durable_issuance",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I005-A02",
+                "QA-AUTH-I008-A01"
+              ]
+            },
+            {
+              "id": "concurrent_default_sign_in",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I008-A04"
+              ]
+            },
+            {
+              "id": "sign_in_reply_discard_relogin",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I008-A03"
+              ]
+            },
+            {
+              "id": "default_move_requires_confirmation",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I009-A01"
+              ]
+            },
+            {
+              "id": "confirmed_device_move",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I009-A01"
+              ]
+            },
+            {
+              "id": "concurrent_confirmed_device_moves",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I009-A01"
+              ]
+            },
+            {
+              "id": "explicit_two_session_cap",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I009-A03"
+              ]
+            },
+            {
+              "id": "refresh_wrong_device",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I011-A03"
+              ]
+            },
+            {
+              "id": "refresh_rotation_committed_lineage",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I011-A01"
+              ]
+            },
+            {
+              "id": "refresh_replay_no_scope_or_lifetime_gain",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I011-A03",
+                "QA-AUTH-I011-A04"
+              ]
+            },
+            {
+              "id": "concurrent_refresh_single_lineage",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I011-A01",
+                "QA-AUTH-I011-A03"
+              ]
+            },
+            {
+              "id": "refresh_reply_discard_relogin",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I011-A02"
+              ]
+            },
+            {
+              "id": "logout_reply_discard_duplicate",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I012-A02"
+              ]
+            },
+            {
+              "id": "unauthorized_credential_reset",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I013-A01",
+                "QA-AUTH-I013-A03"
+              ]
+            },
+            {
+              "id": "authorized_reset_old_and_new_credentials",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I013-A01",
+                "QA-AUTH-I013-A02"
+              ]
+            },
+            {
+              "id": "stale_reset_does_not_change_target",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I013-A03"
+              ]
+            },
+            {
+              "id": "reset_durable_fresh_connection",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I013-A02"
+              ]
+            },
+            {
+              "id": "concurrent_reset_same_revision",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I013-A02",
+                "QA-AUTH-I013-A03"
+              ]
+            },
+            {
+              "id": "unactivated_profile_cannot_authenticate",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I004-A03"
+              ]
+            },
+            {
+              "id": "authorized_unactivated_credential_establishment",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I004-A03",
+                "QA-AUTH-I013-A01"
+              ]
+            },
+            {
+              "id": "authorized_disable_auth_paths",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I014-A01",
+                "QA-AUTH-I005-A03"
+              ]
+            },
+            {
+              "id": "disable_durable_fresh_connection",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I014-A02"
+              ]
+            },
+            {
+              "id": "authorized_device_revoke_auth_paths",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I003-A01",
+                "QA-AUTH-I003-A02",
+                "QA-AUTH-I005-A03"
+              ]
+            },
+            {
+              "id": "revoked_device_other_admitted_sign_in",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I003-A03"
+              ]
+            },
+            {
+              "id": "device_revoke_durable_fresh_connection",
+              "outcome": "PASS_SLICE",
+              "coverage": "PARTIAL",
+              "assertion_ids": [
+                "QA-AUTH-I003-A02"
+              ]
+            }
+          ],
+          "unvisited": []
+        }
+      ]
+    }
+  ],
+  "baseline_diagnosis": {
+    "baseline": "Relative fixture path refused at requireLocalMasterServicePathAndLimits before slice execution. One failed JUnit method.",
+    "baseline-absolute": "After adapter path correction, Gradle worker exited 75 via unchanged retirement callback. Diagnostic complete: UNEXPECTED_SERVICE_FAILURE at BEFORE_SERVICE_OPEN. Public opener source calls requireLegacyMasterRoomProfile at this boundary; no thrown exception was captured. XML unfinished method appears skipped; this is a failed execution, not an accepted skip."
+  },
+  "limits": "Controlled schema-7 actual grouped Room/auth service; synthetic provisioning/JCA keys/peers/fixed clocks. No native owner/history/custody, actual RPC, financial/private-stream fixture, process restart/crash, schema compatibility approval or owner acceptance. PASS_SLICE is PARTIAL only."
+}

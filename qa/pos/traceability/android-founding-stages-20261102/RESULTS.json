@@ -1,0 +1,68 @@
+{
+  "scope": "Android native founding stages and final reviewed transfer-helper host wiring; no native founding pass",
+  "source": "Source in the commit containing this record; production unchanged between successful APK assembly and final focused host run",
+  "review": {
+    "production": "accepted after ownership-postcheck and fixed-profile pre-copy validation corrections",
+    "host_wiring": "accepted after bounded concurrent teardown and complete original-clear observations"
+  },
+  "android_compilation": "PASS",
+  "application_apk_assembly": "PASS",
+  "runtime_test_apk_assembly": "PASS",
+  "apk_checks": {
+    "v2_signatures": "PASS",
+    "retained_testing_signer_continuity": "PASS",
+    "application_min_sdk": 24,
+    "application_debuggable": false
+  },
+  "host_suites": [
+    {
+      "suite": "com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest",
+      "timestamp": "2026-11-02T18:51:41.087Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        "productionRandomSaltMakesEqualPasswordsHaveDifferentVerifiers",
+        "passwordIsNotTrimmedNormalizedOrNullTerminated",
+        "reviewedProvidersMatchIndependentPythonPbkdf2HmacKnownAnswer",
+        "keyLockOrLossPreservesRecordAndDoesNotBecomeMismatchOrSuccess",
+        "expensiveVerifierHasNoUnboundedWaitingPasswordQueue",
+        "unsupportedOrUnqualifiedOsKeyContextNeverFallsBackToPlainPbkdf2OrMemoryKey",
+        "boundsAndRedactionAreEnforcedBeforeCryptographicWork",
+        "copyingVerifierIntoAnotherAccountDoesNotTransferTheCredential"
+      ]
+    },
+    {
+      "suite": "com.ukkera.pos.security.independent.foundingtransferv1.AndroidLocalFoundingCredentialTransferV1HostTest",
+      "timestamp": "2026-11-02T18:51:49.872Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        "nct001ExactProfileAndMetadata",
+        "nct007ActiveConsumerCannotObserveConcurrentErasure",
+        "nct003CallerAndOriginalClearingPreservesExecutionCopy",
+        "nct008ContestedCopyUseAndClearRemainAtomic",
+        "nct004AbandonmentAndRetirementEraseOnlyOwnedScratch",
+        "nct005ClearIsIdempotentAndTerminal",
+        "nct002MalformedAdmissionRefusesWithoutConsumer",
+        "nct006OrderedConcurrentCopyUseAndClear"
+      ]
+    }
+  ],
+  "normative_cases": {
+    "NCT-001": "PASS at host-helper layer only",
+    "NCT-003": "PASS at host-helper layer only",
+    "NCT-004": "PASS at host-helper layer only",
+    "NCT-005": "PASS at host-helper layer only",
+    "NCT-006": "PASS at host-helper layer only",
+    "NCT-007": "PASS at host-helper layer only",
+    "NCT-008": "PASS at host-helper layer only",
+    "NCT-002": "PARTIAL: refusal/no consumer/caller retention passed; transient scratch-copy execution remains unverified"
+  },
+  "native_runtime": "NOT_RUN for corrected source; preceding3011e8d instrumentation-process crash remains preserved",
+  "integration_limit": "No native key/metadata/authentication/persistence/RPC/restart/business acceptance",
+  "central": "HELD"
+}

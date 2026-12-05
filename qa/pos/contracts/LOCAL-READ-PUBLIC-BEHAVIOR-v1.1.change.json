@@ -1,0 +1,9 @@
+{
+  "prior_file": "LOCAL-READ-PUBLIC-BEHAVIOR-v1.md",
+  "prior_sha256": "8c77fdfb12db646c03a3d45d36b975650034e17be9044766f606626ead3556a7",
+  "new_file": "LOCAL-READ-PUBLIC-BEHAVIOR-v1.1.md",
+  "new_sha256": "1f049864ff8e5e32530288f51a67f812b5944d511af72a944b4924ca04e088ae",
+  "raised_by": "/root/qa_auth",
+  "reason": "Original architecture requires narrow unattended service sessions; initial human-only wording was overbroad. Preserve services, not remove tests.",
+  "implementation_input_used": false
+}

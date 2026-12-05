@@ -1,0 +1,98 @@
+{
+  "date": "2026-10-29",
+  "baselineCommit": "5d9a70ac2d386767495d6553fe89193e82a56c8b",
+  "issues": [
+    51,
+    12,
+    3,
+    52,
+    21
+  ],
+  "classification": "SOURCE_REVIEWED_AND_COMPILED_NOT_NATIVE_RESTART_ACCEPTANCE",
+  "sources": {
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryBusinessProducer.kt": {
+      "sha256": "aca488733f0a376e904c07fdf94c090f8e92ef86513d692642ab27d6354e97fb",
+      "bytes": 16344
+    },
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeBusinessHistoryJoin.kt": {
+      "sha256": "83b2070bd1b030221a1ab78d4344d682b33e71102d8da93669901d24c4a843a9",
+      "bytes": 95037
+    },
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryScanner.kt": {
+      "sha256": "4d4c8161f87f51b0eb954f12e0f4fd606c897df6bd3d36353706939884baa01c",
+      "bytes": 167355
+    },
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeAuthenticationReplay.kt": {
+      "sha256": "7334efdb4a91f75490f63d6567300d69fc7b79e5818e2281cca816fbe7343986",
+      "bytes": 41058
+    },
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeEnrollmentHistoryJoin.kt": {
+      "sha256": "d7d3e756f5a6f27e97da2075dd58724c9dc850b49a0c3183a0caf42a5c90f275",
+      "bytes": 42937
+    },
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoricalPurchasingPolicyRejectionProfile.kt": {
+      "sha256": "34c6ffeac21d9a9d5510a46f61fb9f7ab309c2494135b33dabfb3f8e276c5d02",
+      "bytes": 1762
+    },
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeePurchasingPolicyRejectionHistoryAuthorization.kt": {
+      "sha256": "9a3804d720970ff16dfec54a57cb9c5e2e4fbb219ae53fe262701b2e4ad45ca3",
+      "bytes": 3909
+    },
+    "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingPolicyHistoryProducer.kt": {
+      "sha256": "5b766094e629dc6f21918aa7108393be3afefc1b8033933332f99d4e84af566a",
+      "bytes": 9332
+    },
+    "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingPolicyStore.kt": {
+      "sha256": "1b12c4a7444a1f17d28a5a64e5c40624ea16cbc4bbd57dd255fca26970de64a0",
+      "bytes": 28518
+    }
+  },
+  "requirements": [
+    "LF-CORE-04",
+    "LF-CORE-07",
+    "POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md sections 5.2 and 5.3"
+  ],
+  "review": {
+    "outcome": "Separate and integration source reviews identified no blocking finding in the exact nine-file cut",
+    "checked": [
+      "Closed activation-v1 stale-revision and publication-already-used refusal profiles",
+      "Original founding or enrolled interactive account, complete policy, admission and issuance",
+      "Authenticated original policy bytes and genuine earlier native BEFORE row/claim sources",
+      "Unchanged live-handler refusal precedence, whole original result and recovery resources",
+      "Exactly five native Reject application mutations, complete scanner lineage/event/proof census",
+      "Absent rejection deadline witness and unchanged Apply final-wall Deferred rollback",
+      "Actual native-read/proof lifetime, cancellation propagation and unsupported trust refusals"
+    ],
+    "runtimeExecution": "NOT_RUN"
+  },
+  "verification": {
+    "requestedTasks": {
+      ":adapters:catalog-store:compileKotlinJvm": "EXECUTED",
+      ":apps:android:compileLocalTestingKotlin": "EXECUTED"
+    },
+    "sourceFingerprintBeforeAndAfter": "c113866db40d104080970b74ef412dceea5b55ffdde8dcaae4239db98b570fcf",
+    "sourcesUnchangedDuringCompilation": true,
+    "result": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+    "externalDependenciesAndToolchains": "Not comprehensively fingerprinted",
+    "unitTests": "NOT_RUN",
+    "nativePersistenceRpcRestart": "NOT_RUN",
+    "concurrencyCancellationRetiredTrustAndDeadlineExecution": "NOT_RUN",
+    "appleAndInstalledDeviceChecks": "NOT_RUN"
+  },
+  "independentCases": {
+    "existingDesign": "qa/pos/designs/local-purchasing-policy-v1",
+    "caseCount": 28,
+    "status": "UNFROZEN / NOT_RUN",
+    "limits": "Broader operational-policy design still requires C01-C07 bindings and genuine native fixtures. No separately frozen exact retention/history case was found in the prior allowed binding survey; no reduced acceptance variant was substituted."
+  },
+  "remaining": [
+    "Every POLICY_UNAVAILABLE refusal, including missing or retired trust and validity-based refusal",
+    "Complete release catch-up and expired-intermediate semantics",
+    "Qualified product/documentary/arrival authority and operational policy use",
+    "Genuine native persistence, restart/result recovery, concurrent/cancelled execution and RPC verification",
+    "JVM/Apple original native custody and composition"
+  ],
+  "developmentComplete": false,
+  "ownerReadyBuild": false,
+  "centralImplementationAndVerification": "HELD"
+}

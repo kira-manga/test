@@ -1,0 +1,20 @@
+{
+  "schema": "lats-l0-execution-report-seal/v1",
+  "sealed_at_utc": "2026-10-27T18:34:25.731298+00:00",
+  "design_freeze_sha256": "b866af0f2e05499bedd2ab17ac5c39e2f7c933cf980be2f97fdd75bd8b54c09e",
+  "binding_freeze_sha256": "dda6410555a04b9235a3cbef6b61188e2fcd02b89f8c6e942a784516828778b4",
+  "members": {
+    "EXECUTION-REGISTER-run-20261027T182616-c75e40c3c9de499db1bc5eb99c535bdb.csv": "7dd3653bdc035e7758e4f6069cdc916e80ba364bbefd8b4ed163c14ef5c46765",
+    "EXECUTION-REPORT-20261027T182616.md": "79165ae70aea19cf15061feeeecc45b342d07dbd29d7331a16222bfd056f206d",
+    "OMISSIONS-AND-BLOCKERS-20261027T182616.json": "48473574adc67ef986fc77ffcec9e6d92ca21e396db36f113961c2951335ba0a",
+    "binding-v1/BINDING-MAPPING.json": "f964777807a810be79edf3cfa0bb985f9993e95a32421b4e7351c53c43a97044",
+    "binding-v1/FREEZE.json": "dda6410555a04b9235a3cbef6b61188e2fcd02b89f8c6e942a784516828778b4",
+    "binding-v1/LocalAuthenticationStorageL0.kt": "accb477bba2fe6c821ba376cea9c3b0d2175c77229ae47562b59fdb9b3dda689",
+    "binding-v1/README.md": "02d04fddfdc78df892817dd67f32e0315bcdeea723870a7a799a48b39807a744",
+    "binding-v1/execute_l0.py": "3fd68d5261b6fdb06ca3b0e562c6b08f6e7f515ec907290585a1a0e303cf794f"
+  },
+  "blocker_source_manifest_sha256": "3a20ff1ac15e484b59cd6cc28af1ca8351d1bbf9e34dae0f00bc4d103e909bea",
+  "full_cases_passed": 0,
+  "passed_slices": 71,
+  "failed_slices": 5
+}

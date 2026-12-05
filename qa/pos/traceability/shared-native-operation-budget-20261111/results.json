@@ -1,0 +1,2323 @@
+{
+  "status": "PASS_FOR_EXISTING_REGRESSIONS_AND_COMPILATION_ONLY",
+  "source_revision": "388400d951cfd1294a39ba8d4e34fa1a8069e43e",
+  "source_clean_at_execution": true,
+  "recorded_at": "2026-11-11T22:13:24.474120+00:00",
+  "command": "./gradlew :core:security:jvmTest --tests '*' :core:security:compileAndroidMain :core:security:compileKotlinIosArm64 :core:security:compileKotlinIosSimulatorArm64 --console=plain",
+  "build_result": "BUILD SUCCESSFUL in 2m 19s",
+  "tasks": {
+    ":core:security:jvmTest": "EXECUTED",
+    ":core:security:compileAndroidMain": "EXECUTED",
+    ":core:security:compileKotlinIosArm64": "EXECUTED",
+    ":core:security:compileKotlinIosSimulatorArm64": "EXECUTED"
+  },
+  "suite_count": 45,
+  "counts": {
+    "tests": 447,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 24,
+    "passed": 423
+  },
+  "source_files": {
+    "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidOwnedInstallationWork.kt": "29f1be0b1d0e8d759a3bf257b9813c3a65c163e0016833747294c33a4e4e0cc1",
+    "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/SelfOwnedNativeOperationBudget.kt": "d637f8a4331ecd07b6fe4b4945c3edac9500534062e328e643a87edf13837daf"
+  },
+  "test_source_files_preserved": 72,
+  "independent_focused_native_deadline_design": "NOT_LOCATED; no new test cases or oracles authored",
+  "focused_native_deadline_execution": "NOT_RUN; existing JVM tests do not directly exercise this Android supervision path or the new helper",
+  "source_review": "Implementer inspection only; no new independent review",
+  "log_sha256": "60c6e8a2744ae12220cc8f06d6072624486d6112bcacc3771190f2d7d7a36590",
+  "suites": [
+    {
+      "suite": "LocalNativeCredentialThrottleSharedSlicesTest[jvm]",
+      "xml": "TEST-c-B9N4SL24O6VRO.pos.security.independent.nativecredentialthrottle.LocalNativeCredentialThrottleSharedSlicesTest.xml",
+      "sha256": "0bd4833684cb4db74fb24cd71bb04782a170889e8bcf083600bebc1efb8c19a4",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "nctV1004ExactDoublingAndCapTransition[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nctV1001NextCountBoundaries[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nctV1006InvalidFailureDelayCounts[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nctV1005SupportedLargeCountsRemainCapped[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nctV1002SaturatedCountSequence[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nctV1003UnsupportedRetainedCounts[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nctV1009OverflowingDeadlineSums[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nctV1010ComposedExactFitAndOverflowBoundaries[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nctV1008NegativeDeadlineOperands[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nctV1007ValidDeadlineIdentitiesAndLongLimits[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "HistoricalLifecycleAuthorizationV2Test[jvm]",
+      "xml": "TEST-c-NU4O2E2EBCPS8.ukkera.pos.security.independent.androidlifecycleresumev1.HistoricalLifecycleAuthorizationV2Test.xml",
+      "sha256": "e014e92220efe3c86bcf5231314e3fd7099f6f64233304dc600574a85c483836",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "missingDeniedWrongScopeWrongPermissionAndWrongTargetFailClosed[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "disabledAccountUnadmittedDeviceAndWrongPurposeFailClosed[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "historicalLifecycleEvaluationReturnsOnlyPrimitiveBoolean[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "QualifiedArrivalMatchingV1FrozenUnitSlicesTest[jvm]",
+      "xml": "TEST-co-BVCH6CK8JQR5Q.security.independent.qualifiedarrivalmatchingv1.QualifiedArrivalMatchingV1FrozenUnitSlicesTest.xml",
+      "sha256": "21a1d0fe7d8a20f94d2036aa89141b095724c939cd6325d977c31fdb18197461",
+      "tests": 26,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "qam04ExplicitRetentionClassAndRevisionNeverFallBack[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam05AgreementDoesNotRefreshRevokedActorSessionDeviceOrGrantFacts[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam03RequiredOneAndTwoAgreeAndZeroRefuses[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam02DirectNullProvenanceSurvivesSeparateProofProvisioning[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam05OldSuppliedRevisionsAgainstNewExplicitExpectedCoordinatesRefuse[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam01SupplierProductAndEvidencePermissionsCannotBeMergedAcrossRules[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam03ResolvedOriginalsMustExactlyMatchTheIndependentOrderedSelections[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam03OptionalZeroOneAndTwoExactOriginalsAgree[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam01CategoryMembershipCannotBeInferredFromProducts[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam05AgreementDoesNotRefreshExpiredConsumedOrRevokedApproverApprovalFacts[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam03PresentOptionalAndRequiredOriginalsKeepAllSelectorConstraints[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam02EqualityExceptionMustNameTheActualAccountButDoesNotExcludeDistinctActors[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam02NonPerformOutputsAreRejectedInEveryMode[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam01BothProductsAndEverySuppliedProductCatalogCoordinateMustMatch[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam02AllModesRequireTheExactOriginalRequesterAndExpectedRequesterPolicyRevision[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam02NamedSelfAdmitsBothExplicitEqualityAndDistinctAuthorizedActors[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam01PolicyPublicationBranchAndBusinessActionAreExact[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam02SeparateUsesTheActualRequesterApproverAndEmployeePolicyRevisions[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam02EverySuppliedAuthorizationRequirementCoordinateIsComparedExactly[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam05AnotherOperationTargetRevisionOrSemanticBodyCannotBorrowTheProof[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam01ExplicitRuleMustExistAndMatchTheProvidedCompleteBody[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam05IdenticalSnapshotsGiveIdenticalResultsAndLeaveInputsAndProofCallsUnchanged[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam01SupplierIdAndRevisionMustMatchTheOneChosenRule[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam02DirectRejectsActualApprovalCoordinatesAndSeparateRejectsTheirAbsenceOrEquality[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam03AnyRuleRefusesThreeOriginalsAndRepeatedOriginalIdentity[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "qam02BodyActorSelectionsNeverSubstituteForActualProofIdentities[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "NativeSerialPrivateRequestRepresentationSlicesTest[jvm]",
+      "xml": "TEST-co-C89P5CPRG46HE.pos.security.independent.localserialprivate.NativeSerialPrivateRequestRepresentationSlicesTest.xml",
+      "sha256": "459f5e972f5a2633c95b9a1a84ae248ad732f9eef12e1061ce8a5d65c1acbc92",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "lspr001MissingOriginAndOriginIdentityReuseCannotBecomeAccess[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "lspr008FreshAccessIdsRetainExactOriginInsteadOfNewPublicationIdentity[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "lspr001ExactOriginKeepsPinnedProposalAfterCallerBufferMutation[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "lspr003CapsuleCopiesSuppliedAndReturnedRequestDependencyAndFactBuffers[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "lspr003ChangedCompanyKindOrPublicationCannotUsePinnedOriginAnchor[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "lspr008ClearingNativeOwnedDecodedCopyPreservesSuppliedOriginalAndCapsule[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "lspr003ChangedEntityOrContentDoesNotCompareAsPinnedOriginal[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "CatalogOriginalPublicationMembershipPortableSlicesTest[jvm]",
+      "xml": "TEST-com-JVUVUP4NUHBQK.catalogoriginalpublicationmembershipv1.CatalogOriginalPublicationMembershipPortableSlicesTest.xml",
+      "sha256": "2cd70ba43a123b42c52c4cfe106ff46e20f7a0449003beece396075fa6ddc565",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "cpmP01_inertNonemptyKnownEmptyAndUnavailableRemainDifferentData[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "cpmP02_realBoundedCodecsPreserveAllFrozenMembersContextAndContent[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "cpmP05_applyAndRefusalTypedProofEnvelopesRetainOnlyTheSameOriginalData[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "cpmP04_dependencyMarkerRequiresTheWholeMatchingFrameBoundMarker[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "cpmP02_full257MemberOverflowIsRejectedWithoutTruncation[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "cpmP03_originalCopiesSurviveLaterListsAndRejectMissingMutatedOrCurrentReplacement[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "cpmP04_inertSourceHasNoTraversalAndRejectsWrongOriginalEventDimensions[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "cpmP06_oldAnchorFormatsConserveExactBytesAndKeepObservationAbsent[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "cpmP06_originalIntentBytesAndIdentitiesStayExactAcrossAbsentOuterProof[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "cpmP04_originalContextAndIntentChallengeSlicesFailClosed[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "cpmP04_realProofDecoderRejectsIncoherentFrozenContextSubstitutions[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "LocalSerialRegistrationReservationSlicesTest[jvm]",
+      "xml": "TEST-com-M8IOEMPJO7VAS.pos.security.independent.localserialregistration.LocalSerialRegistrationReservationSlicesTest.xml",
+      "sha256": "6dcdd50c0fe2df65178012d4f02c1dcb869c236132999c6bb1e30cf8cfbdecda",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "completedInertContentCannotBeEditedInPlaceUnderItsOldActionAndPublication[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "duplicateExactCodeIsRefusedWithinAndAcrossSkusForEveryRetainedPhase[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "reservationCoordinatesIncludeTheSerialIdInEveryRetainedPhase[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "selectedSkuPublicationMustPrecedeRegistrationAndMatchExactCoordinates[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "absentIncompleteOrLaterAuthorityCannotSupplyRegistrationConsumption[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "duplicateSerialIdIsRefusedEvenWhenCodeOrSkuDiffers[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "caseAndLeadingZeroVariantsStayDistinctInTheRepresentationComparison[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "originalSerialAndCodeCannotBeAssignedToAnotherSku[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "incompletePredecessorCannotAuthorizeAnotherSuccessor[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "successorReservationRefusesEveryChangedPermanentCoordinate[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "twoInertSuccessorsCannotBothExtendOneImmediatePredecessor[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "ancestorOrEqualFieldPredecessorDigestCannotExtendTheCurrentInertHistory[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "aSecondAuthorityCannotReplaceAnyRetainedInertAuthorityPhase[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "LocalSerialCustodyRepresentationSlicesTest[jvm]",
+      "xml": "TEST-com.u-DO9BF8OF9U59A.pos.security.independent.localserialregistration.LocalSerialCustodyRepresentationSlicesTest.xml",
+      "sha256": "23533a4853df024b65430a0ece7a893db40b8b4ae1325810b53a619bc067e616",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "emptyOrTruncatedCustodyDataDoesNotInventAResolvedMarker[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "anOlderCompanionCannotResolveTheRetainedExactNextIntent[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "pendingMarkerCannotBeClearedUsingItsPreviousSettledCut[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "settledMarkerRefusesAbsentOrOlderSerialCompanionInsteadOfAnEmptyHistoryDefault[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "firstPreparedIntentRetainsTheOneOriginalAuthorityWithoutASettledGrant[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "matchingIssuerTextDoesNotPermitChangedFoundingOrHeadBinding[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "resolvedMarkerCannotBeRewoundToThePreviousCutAndOriginalIntent[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "permanentMarkerCannotBeRemovedFromIntentOrSettledRepresentations[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "exactRetainedNextShapeClearsOnlyItsOwnIntentAndPreservesTheOriginalCoordinates[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "changedOriginalActionKeyOrFoundingContentCannotStandInForTheRetainedNext[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "unresolvedIntentCannotBeUsedAsSettledCustodyEvenWithTheNextCompanionPresent[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "TrainingLiveCompositionProfileSupportingTest[jvm]",
+      "xml": "TEST-com.u-PSCIKBJ2TO77U.pos.security.independent.trainingliveprofilev1.TrainingLiveCompositionProfileSupportingTest.xml",
+      "sha256": "aa4abc0bd9ca5a1147dc4092f0e3f45142c95fc77acab40cdfd269f3ebff0a15",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "tlp04_wrongScopeAndUnknownSdkNamespacesAreRejected[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "tlp03_retainedDeviceLabelIsPreservedAndDoesNotSelectTheProfile[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "tlp01_liveProfileRemainsTheFrozenLegacyNamespace[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "tlp05_rootNamesAreModeAndSlotSeparatedAndValidationDoesNotCrossAccept[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "tlp02_trainingSdkProfilesAreDistinctFromLiveAndEachOther[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "LocalDeviceAdmissionEvidenceFrozenTest[jvm]",
+      "xml": "TEST-com.ukk-BMMP0EU2NC84C.pos.security.independent.originaldeviceadmissionv1.LocalDeviceAdmissionEvidenceFrozenTest.xml",
+      "sha256": "04d1902ff8a0c02d24dbf8e621ec29095b5c4afd9105334eaeb9b0b05a27ee2c",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "oda003EvidenceBuffersAndInputCollectionsCannotChangeCapturedRepresentation[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "oda008And014CompleteSuppliedCensusRejectsEveryMissingEffectImage[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "oda008And029CompleteSuppliedCensusRejectsAdditionalAndDuplicateEffects[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "oda008And013EvidenceRejectsDuplicateCensusIdsAndAnAlreadyRetainedTarget[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "oda008EvidenceCodecPreservesSuppliedOriginalRequestCensusAndImageDigests[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "oda008EvidenceRejectsAccountPolicyAndSessionImagesAsAdmissionEffects[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "oda008And029EvidenceRejectsChangedTargetAndPerAccountThrottleBindings[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "oda008EvidenceRepresentsExactlyOneAdmissionThreeThrottlesAndOneEvent[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "MasterBoundDevicePairingFrozenDataSupportTest[jvm]",
+      "xml": "TEST-com.ukk-EFF5GVSMI45RK.pos.security.independent.masterboundpairing.MasterBoundDevicePairingFrozenDataSupportTest.xml",
+      "sha256": "52da9e90a112c827211f4a23a2b0164063b0ff089fb4093c6506258d7b480403",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "mbp05_v3DefinitionRefusesMasterTargetNamespaceAndIdentifierCollisions[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "mbp02_masterDataRefusesWrongNamespaceAndEveryReservedAcquisitionCollision[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "mbp05_challengeDataRefusesEachChangedAllocationIdentifierAndCommitment[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "mbp02_completeDescriptiveMasterRoundtripPreservesAllFieldsAndExactBytes[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "mbp02_frozenScopeNamespaceAndInitialNameAreExactData[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "mbp02_mbp05_v3DefinitionPreservesCompleteTargetMasterAndAdmissionData[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "mbp09_emptyMalformedAndTotalOverBoundTransferDataRefuse[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "mbp02_transportComparisonUsesEveryFieldAndDoesNotCompareName[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "mbp02_mbp05_challengeRoundtripPreservesCompleteDefinitionOriginHeadAndNonceData[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "InstalledIdentityCompatibilityV2ContractTest[jvm]",
+      "xml": "TEST-com.ukk-ET8I1J7I12QFQ.pos.security.independent.installedidentityv2.InstalledIdentityCompatibilityV2ContractTest.xml",
+      "sha256": "d45ed650d1e11b708139a2ac51f40206ff276ee234fc3e697cb8320f48668a33",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "crossVersionConsumersRefuseAtTheExactLayer[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "macosSigningIdentifierVectorsUseStrictCodePointGrammar[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "v2BranchAndUtf8VectorsKeepStrictNewProfileGrammar[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "legacyProducerBodyMaterialAndV2ProducerPreserveTheirSeparateDomains[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "acceptedPacketInventoryAndCanonical42RemainPinned[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "legacyLabelVectorsUseHistoricalDomainAndRetainExactBytes[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "completeFactoryMatrixAndUnsupportedKindsStayNonAccepting[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "roleTagAndLegacyPreparationCapVectorsUseExplicitOracleCodes[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "iosDecisionOrderAndContextAdjudicationAreRefusalOnly[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "LocalSerialRegistrationContentSlicesTest[jvm]",
+      "xml": "TEST-com.ukk-HUUK9CN99H02G.pos.security.independent.localserialregistration.LocalSerialRegistrationContentSlicesTest.xml",
+      "sha256": "b237bcd7d1d1240868a94d991eeaa27d3197fb1c09c2cdc5994992b3ef97699d",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "missingPermanentAndNamespaceFieldsAreNotAcceptingDefaults[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "oldContentCoordinatesDoNotMatchEditedPermanentPredecessorOrIntervalInputs[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "boundedAndOpenIntervalInputsRoundTripWithoutBecomingAnAuthoritativeClock[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "changedStableRegistrationCannotUseTheOldPredecessorCoordinates[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "successorContentRequiresRevisionFourAndAFreshPublicationForPredecessorThree[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "emptyRequiredCodeIsRefusedWithoutClaimingQuantityOrCardinalityEnforcement[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "caseZeroSerialSkuAndNamespaceChangesAreNotTheSamePermanentIdentity[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "truncatedRegistrationAndAuthorityContentDoNotDecodeAsOriginalDefaults[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "inertPublicationCodecPreservesTheExactRequestedIdentityAndCode[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "frozenFractionalRevisionAndMalformedSerialIdFailWithoutInvalidityPrecedence[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "numericCodeDoesNotDecodeAsAnOriginalString[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "CapturedInvoiceMatchingProvisioningSerializationSupportingTest[jvm]",
+      "xml": "TEST-com.ukke-I60Q8LH294NRM.capturedinvoicematchingv1.CapturedInvoiceMatchingProvisioningSerializationSupportingTest.xml",
+      "sha256": "e72ac2b3ddfcce408f00b53f34282f5a265645b7bf3462b478895225833e4881",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "ccm08NativeGrantRoundTripPreservesFiniteExplicitNoCeilingAndOmittedLimits[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "ccm08CaptureOnlyEnrollmentRoundTripDoesNotInstallCombinedGrant[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "CapturedInvoiceMatchingAuthorizationSupportingTest[jvm]",
+      "xml": "TEST-com.ukke-VKM9L1PD12JQE.independent.capturedinvoicematchingv1.CapturedInvoiceMatchingAuthorizationSupportingTest.xml",
+      "sha256": "5fdb2ac107bdf24a023304c031f93ac3675a5c8eb99130d86514fb3569ace14a",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "ccm08AdmittedDeviceAndMasterServiceCannotBecomeFinancialEmployees[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "ccm09AuthorizationCannotBeReboundToChangedOriginalActorScopeBodyOrAmount[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "ccm08QuantityAndPurchasingApprovalGrantsDoNotAllowCombinedMutation[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "ccm08CaptureAndOriginalReadGrantsDoNotAllowCombinedMutation[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "ccm08ExplicitNoCeilingIsAcceptedWhileOmittedCeilingIsDenied[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "ccm08CombinedPermissionDoesNotGrantPurchasingApprovalOrSupplierSettlement[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "ccm08ExplicitDenyAndWrongActorOrTenantGrantsCannotAuthorize[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "ccm08FullRawClaimAtExactFiniteCeilingIsAllowedAndOneMinorBelowIsDenied[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "ccm08CombinedPermissionDoesNotGrantSourceOrDocumentRead[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "ccm08PartialSelectionDoesNotReduceTheFullOriginalCeiling[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "ccm08CombinedActionNeedsItsExactPerformVerb[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "ccm09PolicyReloadRefusesFreshWorkAfterGrantOrSessionRevocation[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "ccm08UnavailableOrInactiveCurrentIdentityRefusesDespiteRetainedPrincipal[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "ApprovalFinalBindingTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.ApprovalFinalBindingTest.xml",
+      "sha256": "62c702ec81d53c509ebb85c13e3a1e0390535b7c6ff1a99ff64ffd09a4037ebb",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "observationFromAnotherBootCannotServeAsFinalProtectedCheck[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "observationBeforeRecordedCutCannotServeAsFinalProtectedCheck[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "legacyNullDeclarationsRemainAbsent[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "sameApplyCoordinatesCanBePairedAsDataWithoutCreatingAuthority[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "changedContentCannotReceiveOriginalPair[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "changedActorCannotReceiveOriginalPair[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "observationFromAnotherIssuerCannotServeAsFinalProtectedCheck[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "anotherRequestCannotReceiveOriginalPair[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "unconsumedRejectionHasNoApplyWallPair[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "changedProtectedDeclarationCannotBePairedWithOriginalApply[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "anotherTargetOperationCannotReceiveOriginalPair[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "observationAtExpiryCannotServeAsFinalProtectedCheck[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "ApprovalTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.ApprovalTest.xml",
+      "sha256": "f3efaf0ed664b806b233761136292d84adc6c792b76df9a7bbcbc6f81d530b41",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "expiryBootChangeAndMonotonicRollbackNeverExtendApprovals[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "anyActorDocumentRevisionPayloadReasonScopeOrAmountEditInvalidatesApproval[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "ordinaryPerformPermissionIsNotAnApprovalOrRequest[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "selfApprovalDefaultsDenyAndRequiresExplicitNamedActionScopeException[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "currentApproverDisableAndPolicyActivationInvalidateOldApproval[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "approvalIsSingleUseAndNeverChangesCollectorIdentity[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "AuthorizationAmountOracleTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.AuthorizationAmountOracleTest.xml",
+      "sha256": "6d35a10851a34daafd1b4984785e0550cd937e14bd6859e399f6e1a670f85658",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "exactPercentageBoundaryMatchesIndependentBigIntegerAcrossLargeAmounts[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "AuthorizationTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.AuthorizationTest.xml",
+      "sha256": "4e6e934b84190416da33408c279e5496bf529e8db79ea8287df849d8369939ed",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "percentageCeilingUsesExactFloorWithoutOverflowOrRoundingUp[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "explicitDenyWinsRegardlessOfAllowOrder[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "unavailableAuthorityAndNullPrincipalFailClosed[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "kitchenTaskGrantsMustBeTargetScopedRatherThanBranchWide[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "activationRequiresNamedTargetedDelegationAndPreparedRecoveryAuthentication[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "companyAndBranchScopesNeverInheritOrganizationMembership[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "everyCallRechecksCurrentLocalRevocationGenerationAndAdmission[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "recoveryAndApprovalCredentialsCannotBeRepurposedAsInteractiveCashierSessions[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "omittedLimitsAndUnderdeclaredUseAreNotUnlimited[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "ownerPrivateResourcesNeedExplicitOtherOwnerGrantAndMetadata[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "authorizedActionIsExactlyBoundButNotAReusableApproval[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "bothAmountAndPercentageMustFitOneGrant[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "permissionVerbsAreIndependent[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "delegationCeilingCannotBeExpandedByEffectiveGrant[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "CurrentIdentityTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.CurrentIdentityTest.xml",
+      "sha256": "d8606472f3e96a89fb1ded2d97312c6cb0108bd7fce060e955e2d4792fc02c90",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "resultRecoveryDenyDoesNotInvalidateIdentityOrUnrelatedNewOperationGrant[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "validIdentityDoesNotRequirePermissionsOrGrantAnAction[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "identityStorageFailuresDenyAndCancellationStillPropagates[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "validStepUpIdentityDoesNotBypassActionOrResultRecoveryPurposeRestriction[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "eachIdentityCheckReadsCurrentDisableRevocationGenerationAndAdmission[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "DigestTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.DigestTest.xml",
+      "sha256": "cfdf1b29a23bb6fa52b47a598c799d058cb44f0559ba4baba225268962d86826",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "sha256MatchesPublishedKnownAnswerVectors[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "digestSyntaxIsStrictAndDoesNotAuthenticateArbitraryPayloads[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "JvmLocalPasswordHasherTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.JvmLocalPasswordHasherTest.xml",
+      "sha256": "db03fdad1144c585d16e8432720fd8d353f289a34e2a6c192b6191b99c0c3db4",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "principalAndPermitCannotBeDecodedFromBodyOrConstructedThroughPublicSourceConstructor[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "LocalAccessIssuanceTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.LocalAccessIssuanceTest.xml",
+      "sha256": "00e72e6c749048047aea69e5c6c7997970e863dfd90339f2443cabd94ac076a9",
+      "tests": 31,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "oldAadBytesRemainPinnedForAllFourTablesAndBothThrottleDimensions[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "issuerContextAndBootAreSeparateExactBindings[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "maxMinusOneSessionAndAccountCountersRemainEligible[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "matchingCurrentFactsWithRevisionZeroAreEligibleOnlyAsFacts[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "revokeAndExplicitMoveCannotReviveOldIssuance[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "accountMutantMatrixCannotSupplyOtherIdentityInactiveOrTerminalState[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "reAdmissionCannotRestampOldIssuanceThroughNewPrincipal[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "currentAdmissionMutantMatrixCannotChangeItsOriginalBindingOrStatus[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "maxExclusiveDeadlineNeverWrapsOrBecomesNoExpiry[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "principalMutantMatrixCannotChangeAnyOriginalBindingOrPurpose[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "representableValidityHasNoArbitraryCeilingAndAllowsMaxExclusiveDeadline[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "missingOrChangedCredentialMetadataDeniesWithoutPasswordMaterial[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "hashSecretRequiresExactly32BytesWithoutGuessingEntropy[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "exactIssueAndExclusiveExpiryBoundaries[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "all256HistoryEntriesCanRetainTheirSelectedIndividualSession[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "issuanceExposesOnlyFixedProfileAndDerivedDeadline[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "issuanceBindingUsesSessionIdentityAndNewBoundedTable[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "predicateIsStatelessAndDoesNotQualifyClockContinuity[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "issuanceGenerationRequiresOneThroughMaxMinusOne[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "issuancePreservesZeroAndWideOriginalRevisions[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "validFactsDoNotSupplyPolicyGrantsOrPreserveOldAllow[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "hashDerivationMatchesLiteralIndependentVectors[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "hashValueEqualityAndDiagnosticsAreRedacted[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "issuanceBindingRequiresRevisionZeroWithoutNarrowingOldTables[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "concurrentSessionsUseIndividualGenerationsNotAllocationCounter[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "hashFactoryRequiresCanonicalFullSha256[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "hashResultDoesNotRetainMutableSecretAndDoesNotModifyCaller[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "issuanceMutantMatrixCannotSubstituteAnotherOriginalIdentityOrRevision[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "issuanceAadSeparatesEveryScopeComponentSessionAndConfiguredKey[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "validityRejectsNonpositiveAndUnrepresentableDeadlines[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "selectedSessionMutantMatrixCannotSubstituteSessionFieldsOrPurpose[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "LocalAccessSecretVerificationTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.LocalAccessSecretVerificationTest.xml",
+      "sha256": "986d3d377dd98d6c58b81e417db915ddca9e8c07d0e5de840489ee4b9a6ed0c0",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "primitiveRejectsAliasingAndEveryUnsupportedLengthBeforeNativeAccess[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "secretHelperRequiresExactProfileInsteadOfTruncationOrPadding[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "everySecretByteIsSignificantAndCallerBuffersStayUnchanged[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "identityOverloadAndExistingPrincipalPredicateAgreeForValidAndInvalidFacts[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "matchesLiteralIndependentDomainSeparatedVector[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "everyDigestByteIsSignificantInTheFixedSizePrimitive[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "LocalPasswordHasherPortableRegressionTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest.xml",
+      "sha256": "86b65f1c9c95bed3ec2b70aa5c787a5999850e0d523d9d8880230b4bcf8b3973",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "productionRandomSaltMakesEqualPasswordsHaveDifferentVerifiers[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "passwordIsNotTrimmedNormalizedOrNullTerminated[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "reviewedProvidersMatchIndependentPythonPbkdf2HmacKnownAnswer[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "keyLockOrLossPreservesRecordAndDoesNotBecomeMismatchOrSuccess[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "expensiveVerifierHasNoUnboundedWaitingPasswordQueue[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "unsupportedOrUnqualifiedOsKeyContextNeverFallsBackToPlainPbkdf2OrMemoryKey[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "boundsAndRedactionAreEnforcedBeforeCryptographicWork[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "copyingVerifierIntoAnotherAccountDoesNotTransferTheCredential[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "PrincipalAndSessionTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.PrincipalAndSessionTest.xml",
+      "sha256": "1c954ae35fb785b7a5c0a14954a478cd82c7467ec8e81db84eab47207b91f3b4",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "onlyVerifiedTransportCredentialsIssuePrincipals[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "logoutDoesNotTerminateIndependentServiceIdentity[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "exhaustedFenceLocksRatherThanWrappingToAnOldGeneration[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "optionalConcurrentSessionsKeepDistinctStampsAndMoveRevokesAll[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "staleFirstFinancialReplyCannotRenderAsBOrRelabelPendingOriginalActor[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "exhaustedRevocationForcesWholeAccountLockdownEvenForCompetingPartialRevokes[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "localDisableRevokesImmediatelyAndNoSignInRestoresTheAccount[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "generationInvalidatesOldCallbacksAndForeignFenceInstances[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "centralHumanDeviceAndServiceNeverInheritEmployeePowers[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "credentialContentsAreBoundedRedactedAndDisposable[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "defaultOneSessionRequiresExplicitMoveAndPreservesOriginalPendingOwnership[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "ProjectionAndRecoveryTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.ProjectionAndRecoveryTest.xml",
+      "sha256": "527a9e49d1bf0fac4245056fda607b5890690e0cf39f07935ddcc243812d7735",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "originalActorCanRecoverWithoutFreshMoneyGrantsButNotWithRevokedSession[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "everyOwnerPrivateReadPathDeniesAnotherOwner[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "admittedDeviceAndServiceCannotReadHumanPendingOperationOutcomes[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "returnsLookupIsLimitedSameBranchProjectionNotGeneralOtherOwnerAccess[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "exportIsSeparateAndQuantityProjectionNeverSerializesCostOrPrivateFields[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "explicitResultRecoveryDenyAlsoAppliesToTheOriginalActor[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "stepUpCredentialCannotExploitOriginalActorRecoveryException[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "subscriptionsAndCachedViewsReauthorizeAndCacheKeysPartitionSessions[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "supervisorNeedsExplicitScopedRecoveryPermissionAndDurableAudit[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "deliveryContactProjectionIsConfinedToTheStoredAssignedCourierAcrossEveryPath[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "ProtectedLocalStorageTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.ProtectedLocalStorageTest.xml",
+      "sha256": "4556edf9b09141160e3d42fca6fcdf102c080dbe870dc0ce40139dc0cf02f9df",
+      "tests": 29,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "policyRetainsEveryGrantFieldOrderAndMeaningfulSameCompanyScope[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "perActorPolicyRejectsAnotherNamedSubjectInsteadOfDroppingOrRetaggingTheGrant[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "admissionStoresOpaquePublicDescriptorsButRequiresOneForAnAdmittedRecord[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "credentialRevisionZeroIsValidAndNullIsExplicitlyDistinctFromARecord[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "aadHasPinnedTwelveFieldOrderAndBigEndianFramingWithoutLossyCounters[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "envelopesEnforcePerTableCiphertextBudgetFullTagAndExactNonceLength[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "admissionOwnsInputAndReturnedCapabilitySets[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "aadSeparatesEachScopeComponentRecordIdentityAndRevision[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "policyAllowsExplicitEmptyGrantsButRejectsEveryOtherTenantWithoutRetagging[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "typedKeysDeriveTheirTableRecordIdAndCompleteThrottleDimension[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "policyOwnsInputListNestedTargetSetsAndEveryReturnedSnapshot[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "aadSeparatesThrottleAccountDeviceAndOwnerAndBindsTheDimension[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "accountKeepsAll256SessionsAndOwnsInputAndOutputStateCollections[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "protectedPayloadDiagnosticsNeverExposeCredentialGrantOrDeviceDescriptors[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "accountRevalidatesHistoryAndIdentityEvenIfAnInputReadOnlyListWasMutated[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "byteResultDiagnosticsRedactContentsAndRecordCoordinates[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "existingReducerTerminalJumpFromLowRevisionIsAcceptedWithoutDroppingHistory[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "aadSeparatesPermittedKeyReferencesAndOwnsEachReturnedByteArray[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "aadSeparatesAllLogicalTablesEvenWhenScopeIdAndRevisionCoincide[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "deviceCapabilitiesHaveIndependentCountAndAsciiCodeBounds[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "policyAppliesGrantAndNestedTargetBoundsInsteadOfDroppingEntries[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "credentialBindingMustMatchEveryTenantActorAndCredentialRevisionComponent[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "openedBytesHaveDefensiveOwnershipAndAnAbsoluteBound[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "publicDeviceDescriptorBoundsRejectEmptyWhitespaceUnicodeAndOverlongValues[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "plaintextBudgetsAreInclusiveAndRejectEmptyNegativeOrExcessSizes[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "exhaustedAccountAcceptsOnlyBothMaxDisabledAndEntirelyRevoked[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "tableProfilesKeepVersionedWireIdentitiesAndIndependentBudgets[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "unavailableDefaultDeniesEveryTableWithoutReturningPlaintextOrAnEnvelope[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "envelopeDefensivelyOwnsBothInputsAndEveryReturnedCopy[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "SecurityScalarWireTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.SecurityScalarWireTest.xml",
+      "sha256": "b22ca16e79b198b9445151be874714f073f2dd516de392420d99eaaf531f2005",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "digestNeverCoercesNumericTokensEvenWhenCallerEnablesLenientJson[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "approvalMonotonicCounterAlsoUsesTheStrictLongWireContract[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "sessionGenerationsAreExactCanonicalDecimalStringsPastJavascriptSafeIntegerRange[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "ThrottleTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.ThrottleTest.xml",
+      "sha256": "980e8906e2a0100eb636d07ba9fbb44cbfcb5915dc72008cab91cae7cebde8d8",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "crashedOutstandingGuessCountsAsFailureAfterRestart[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "concurrentCallersGetOnlyOneDurablyReservedGuess[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "expiredOrRebootedSuccessfulHashCannotAuthenticate[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "changingDevicesCannotBypassTheAccountBucket[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "successfulCompletionResetsOnlyTheMatchingLiveAttempt[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "unavailableVerifierDoesNotResetFailuresOrEraseProtectedState[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "lockoutEscalatesAndNeverResetsOnRebootOrWallClockChanges[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "missingAndUnreadableStoreFailsClosedWithoutRecreatingOrClearingState[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "failureAndRevisionCountersNeverWrapOrEraseLockout[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "lockoutSurvivesNewAuthenticatorInstancesOverSameDurableState[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "atomicWriteConflictRollsBackBothBucketsAndNoMatchCanEscapeFailedDurability[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "sameBootMonotonicRollbackCannotBypassDelayOrGuessReservation[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "AndroidApi24V1CommonSlicesTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.androidapi24v1.AndroidApi24V1CommonSlicesTest.xml",
+      "sha256": "b328d5fd5f23edde699adc3952657376a9df5f8e19e21f5b3194513bf30543c8",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "c06_richerCurrentEvidenceDoesNotRewriteOriginalUnclassifiedWitness[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "c07_explicitWireProfilesEnvelopeAndPublicLengthBoundsRemainFrozen[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "c07_publicAadDistinguishesBoundCoordinatesWithoutClaimingDecryption[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "c01_representedEvidenceDecisionsDoNotDependOnRuntimeLabels[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "c02_c03_unclassifiedOrNonStrongBoxEvidenceCannotSubstituteForStrongBox[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "ApprovalProvenanceV1FrozenUnitSlicesTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.approvalprovenancev1.ApprovalProvenanceV1FrozenUnitSlicesTest.xml",
+      "sha256": "3902988bb5d7af92a2a75349cfa5671c2de9a3ac501ca4f5b79e56809a928a9e",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "apv07c_d_f_g_exactCompanyBranchOperationAndActionMismatchCannotRebindTheRecord[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "apv02_separateRMThenRNRetainsBothImmutablePairsAndExactOperations[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "apv07a_b_e_canonicalRequesterApproverAndForeignAccountBindingSlicesRefuse[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "apv03_explicitActiveNamedSelfReturnsSSNotNull[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "apv06e_suppliedActivatedTenAcceptsWhilePendingElevenIsNotCurrentAuthoritySlice[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "apv07h_policyBindingMismatchRefusesEvenWhenCurrentPermissionsStillAllow[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "apv08_changedReceiptVersionLineQuantityAmountReasonOrExpiredValidityAllRefuse[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "apv06d_activatedPolicyElevenRemovesApprovalAndCannotReauthorizeTheOldRecord[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "apv04b_distinctUnauthorizedRequesterCannotSupplyAnApproverPermit[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "apv09c_consumedApprovalCannotMintAnotherProofAndRetainedRMIsUnchanged[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "apv06b_currentApproverAccountDisableRefusesWithoutAConsumingProof[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "apv01_directNullBeforeAndAfterSeparateInvocations[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "apv06c_currentApproverSessionRevocationRefusesAtThePublicEvaluatorSlice[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "apv04a_separateCannotTurnManagerOwnRequestIntoSelfApproval[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "apv05_namedSelfAbsentInactiveWrongAccountAndWrongActionAllRefuse[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "apv09e_sameOperationChangedQuantityCannotConsumeAgainPublicApprovalSlice[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "apv06a_currentRequesterSessionRevocationRefusesAtThePublicEvaluatorSlice[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "AuthStorageV1ProfileContractTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.authstoragev1.AuthStorageV1ProfileContractTest.xml",
+      "sha256": "6104273a23dbc2fea9b94211c6c1183d90c233afc16599396e131727eff5b533",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "las002_requiredWireProfilesEnvelopeAndTypedCoordinatesRemainDistinct[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "las002_emptyAndFrozenOversizedLengthsAreRejectedByPublicGuard[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "las002_publicAadDistinguishesProfileKeyScopeRecordAndThrottleDimension[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "ControlledSnapshotV3Test[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.catalogunitsv3.ControlledSnapshotV3Test.xml",
+      "sha256": "39675c8cfc3aa1a4c9c77fc4c8ebe6c51510407adbcb78a1fa2063a811103d17",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "cua05_returned_list_and_nested_content_mutation_cannot_rewrite_originals[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "cua04_initial_equivalent_getters_are_null_and_never_call_publication_operations[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "cua04_controlled_completed_getters_preserve_identity_generation_and_originals[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "cua04_cua05_explicit_invalidation_makes_new_reads_null_and_keeps_held_content[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "cua05_input_lists_and_buffers_are_copied_before_caller_mutation[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "InstalledIdentityV2ContractTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.installedidentityv2.InstalledIdentityV2ContractTest.xml",
+      "sha256": "a603cb3425e94b1e1fa757a5eeefd9366a3af678c545db5c4192d6705b3d1bfe",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "frozenInputWiringMatchesEveryProductionCanonicalVector[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "legacyMutationsProduceFrozenCodes[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "legacyAndroidFiveCanonicalVectorsRemainByteExactAndBodyOnlyIsRefused[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nativeObservationOraclesRemainNotRunWithExactPlatformMapping[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "frozenPacketIntegrityAndInventoryRemainUnchanged[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "iosIdentityBearingAcceptanceRemainsPolicyPending[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "signingV2CorrectedAndRetainedRowsUseAcceptedCodes[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "realP256SignatureOverProductionSigningMessageIsShapeAndCryptoChecked[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "invalidUtf8BranchLabelIsRefusedAsEncoding[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "unicodeCcAndCfAreRejectedByCodePointAndValidSupplementaryTextIsPreserved[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "capControlsProduceFrozenRefusalCodes[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "decodedIdentityDataExposesNoAuthorityOperation[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "v2CanonicalTargetsPreparationsAndSigningVectorsRemainByteExact[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "v2MutationsProduceFrozenCodes[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "crossVersionConsumersAreLayerExact[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "factoryMatrixRejectsPlatformRoleAndUnknownKinds[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "iosExpectedTargetPrecedesPolicyPendingWithoutAcceptingFallback[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "IosInstalledIdentityNativeBoundaryV1Test[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.iosidentitynativev1.IosInstalledIdentityNativeBoundaryV1Test.xml",
+      "sha256": "3a95e84357a68945b405118b067f1826fb90c83d4f7401feddb74bf243b0ae8a",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "iosid16_validIdentityDoesNotBypassExistingCustodyOrSecurityRefusal[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "iosid07_missingNativeObservationRefused[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "iosid06_missingExpectedTargetRefusedEvenWithMatchingObservation[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "iosid14_appExtensionContextRefused[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "iosid09_arbitrarySerializedApprovalBytesRefused[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "iosid05_differentBundleIdRefused[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "iosid08_retainedButNonCurrentObservationRefused[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "iosid13_simulatorContextRefused[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "iosid15_unknownContextRefused[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "iosid12_historicalP1PendingApisRemainRefused[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "iosid10_retainedAcceptanceCannotSurviveLostNativeCurrentness[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "iosid11_publicCallbackClaimDoesNotReplaceNativeReobservation[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "iosid04_differentAppleTeamIdRefused[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "iosid17_rejectedAttemptsPreservePriorAcceptedBindingAndCommittedResults[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "iosid03_sameTeamSameBundleUpdateOrReplacementNeedsCurrentObservation[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "iosid01_bindingAcceptedOnlyWithExpectedTargetAndCurrentFullAppObservation[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "iosid02_preparationAcceptedOnlyWithExpectedTargetAndCurrentFullAppObservation[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "MacKeychainSecureIdentityStoreNativeTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.mackeychain.MacKeychainSecureIdentityStoreNativeTest.xml",
+      "sha256": "02d353e9052e43d3e9506c07293df5427ec940875d566573030737de7a06434c",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 9,
+      "methods": [
+        {
+          "name": "mackc007SameProcessConcurrentPutIfAbsentHasExactlyOneWinner[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "mackc005InputsAndOutputsAreDefensiveCopies[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "mackc003EmptyCycleAndLargeBinaryValuesRoundTripExactly[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "mackc006DeleteRemovesExactRecordAndIsIdempotent[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "mackc009DistinctNamespacesDoNotCollideOrLeak[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "mackc001NonMacSkipsAndMacOpensGenuineStore[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "mackc008IndependentOpenInstancesShareDurableStore[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "mackc002AbsentNamespaceReadsNullAndDeletesFalse[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "mackc004ExistingWinnerIsReturnedAndNeverReplaced[jvm]",
+          "status": "SKIPPED"
+        }
+      ]
+    },
+    {
+      "suite": "LocalMasterOriginalDataSupportingSlicesTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.masteroriginal.LocalMasterOriginalDataSupportingSlicesTest.xml",
+      "sha256": "601c72684e826f04359c3c36b910ef64903456ea59699d3621cd783edb0a694c",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "moid06_emptyWireInputRejectsWithoutAnOriginal[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "moid03_uppercaseScopeUuidsRejectBeforeNamespaceDataIsProduced[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "moid06_malformedZeroBytesAtSixteenKiBCeilingReject[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "moid06_firstOversizedZeroByteInputRejects[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "moid03_initialDefaultNamesPreserveTheirExactDeviceUuids[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "moid03_changedBranchCompanyAndOrganizationHaveExactDistinctNamespaces[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "moid03_branchNamespaceIsExactWithoutDeviceOrAcquisitionSuffix[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "OfflineSignatureCompatibleFrozenSlicesTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.offlinesignature.OfflineSignatureCompatibleFrozenSlicesTest.xml",
+      "sha256": "68f0323d2530a35d70e440ad2824bda371f6dea34e578e388adcb3625e497ab4",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "aosvApplicableCompatibleFrozenOutcomesReachActualNativeSignatureHelper[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "aosv015Through019ExactRawMessageMaximumBoundaries[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "aosv120Through122WholeMessageFrameLengthIncludesAllOverhead[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "aosv020Through026ExactPublicKeyAndSignatureLengths[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "aosv001Through004PublishedNonemptyOrdinaryRfcVectors[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "aosv100Through105ExactRoleFramesAndActualParsedDocumentCaller[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "aosv110AllThirtyDistinctRoleSubstitutionsRefusedByBothCallers[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "aosv111AllSixChangedBodiesRefusedByBothCallers[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "aosv114AllSixBareBodiesCannotReuseFramedSignatures[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "aosv115Through117ExactFieldCountOrderAndRoleSpelling[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "aosv005MatchingPublishedEmptyMessageStillRefused[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "aosv112ChangedBodyAcceptedWithItsIndependentlyMatchingSignature[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "aosv006Through014WrongKeyChangedBytesAndOrdinaryAbc[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "aosv113AllSixChangedDomainsRefused[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "RpcFactoryIdentityDataSlicesTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.rpcfactoryidentity.RpcFactoryIdentityDataSlicesTest.xml",
+      "sha256": "17e2acd686125bf1563a1d1e1af9c64a9096a4df4960830688ae303c53798a91",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "rfirData01ChangedPairingQrAloneRejectsAndPreservesOriginal[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "rfirData01ChangedFingerprintAloneRejectsAndPreservesOriginal[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "rfirData01ChangedAppIdAloneRejectsAndPreservesOriginal[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "rfirData01ExactDecodedTupleCloneMatchesAndPreservesOriginal[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "rfirData01ChangedPeerIdAloneRejectsAndPreservesOriginal[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "RpcFactorySdkOriginalDataSupportingTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.rpcfactoryidentity.RpcFactorySdkOriginalDataSupportingTest.xml",
+      "sha256": "6a932db2e591913202d0e0c232bf0de15f4461074b0868bb1e8fa3f1a54d86b2",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "retainedDataKeepsExactDecomposedNameAndCompleteOriginal[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "retainedDataKeepsExactEnglishNameAndCompleteOriginal[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "retainedDataKeepsExactNfcNameAndCompleteOriginal[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "returnedPublicPointBufferEditsPreserveCompleteOriginalAndName[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "callerDecodeAndReturnedWireBufferEditsPreserveRetainedOriginalAndName[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nfcAndDecomposedNamesStaySeparateFromUnchangedIdentityBytes[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "retainedDataKeepsExactArabicNameAndCompleteOriginal[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "NativeSdkAssociationV1CodecBufferSlicesTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.sdkassociationv1.NativeSdkAssociationV1CodecBufferSlicesTest.xml",
+      "sha256": "f76b9ee3c0742da8a54495a0cc09d5c382481220a4432b95b506ea7152a6a971",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "nsa026NestedTargetWireAndPointMutationCannotAlterParentDescriptor[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa019And026PossessionCodecsRetainOriginalSdkDigestAndCapturedBytes[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa026DecodedIdentityStateSurvivesCallerInputBufferMutation[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa019And026DefinitionCodecsRetainExactSdkDataAndCapturedSubject[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa026EveryReturnedPossessionBufferPreservesActualCapturedData[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa026ReturnedIdentityWireMutationPreservesActualOriginalFactsBytesAndDigest[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa026EveryReturnedDefinitionBufferPreservesActualCapturedSubject[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "NativeSdkAssociationV1DataSlicesTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.sdkassociationv1.NativeSdkAssociationV1DataSlicesTest.xml",
+      "sha256": "819143f7743510a08e424b63f388c5a8a76b625f8cd699071bc76dcc60930cd1",
+      "tests": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "nsa024ChangedCanonicalAppBindingRemainsDifferentExactData[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa025FrozenMalformedUtf8VectorsRejectInRequiredAppIdField[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa019CanonicalAppPeerAndQrChangesCannotNormalizeToOriginal[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa024CanonicalFingerprintQrPairIsPreservedAsDataOnly[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa024AllFrozenNoncanonicalQrVectorsReject[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa023AllFrozenInvalidPeerIdsIncludingResidualBitsReject[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa023BothCanonicalPeerIdVectorsRemainExactData[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa025FrozenWrongPurposeAndDomainVectorsRejectAtActualDecode[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa022ComposedAndDecomposedAppIdsRemainDifferentExactData[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa025EachFrozenTrailingByteRejectsInsteadOfBeingIgnored[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa021Known16385ByteInputRejectsWithoutTruncatingCapturedOriginal[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa022NonblankLeadingAndTrailingSpacesAreNotTrimmed[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa022256ByteAndBlankAppIdsRejectAtActualDecode[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa020All21OriginalIdCollisionsRejectAtActualV2Decode[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa019EachOriginalIdChangeRemainsDifferentExactData[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa024CanonicalQrFingerprintInequalityRejects[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa022Exact255ByteAsciiAndMultibyteAppIdsArePreserved[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa019CaptureAndDecodePreserveFrozenTopLevelFactsAndCapturedBytes[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "nsa024AllFrozenNoncanonicalFingerprintsRejectAtActualDecode[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "CurrentSupplierRecoveryGrantSupportingTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.supplierworkflow.CurrentSupplierRecoveryGrantSupportingTest.xml",
+      "sha256": "2050abe319dc27d703d99a5c5ea6c08d9cf45085db8b98da6f138569f186f7d8",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        {
+          "name": "cancelledCurrentAuthorityIsNotConvertedToARecoveryDecision[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "ordinaryOriginalRecoveryContractStillAllowsNoGrantButHonorsDenyAndRevocation[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "foreignGrantAndQueryScopesCannotAuthorizeOriginalRecovery[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "currentRecoveryGrantMustMatchPerformVerbNamedActorAndExactOperationTarget[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "grantsOnlySnapshotChangeKeepsIdentityButCannotCacheRecoveryAuthority[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "currentIdentityFailuresDenyRecoveryEvenWithAllThreeBusinessGrants[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "explicitRecoveryDenyWinsButReadAndAdministrationDeniesDoNotReplaceRecovery[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "missingOrFailedCurrentAuthorityFailsClosedWithoutAuditing[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "unauthenticatedOtherRealmsAndStepUpIdentitiesNeverAcquireOriginalRecoveryAuthority[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "sharedSupervisorRouteRequiresExplicitScopedGrantAndDurableAuditPreservingOriginal[jvm]",
+          "status": "PASSED"
+        },
+        {
+          "name": "frozenAuthorityMatrixRequiresRecoveryIndependentlyOfReadAndAdministration[jvm]",
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "suite": "WindowsDpapiSecureIdentityStoreNativeTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.windowsdpapi.WindowsDpapiSecureIdentityStoreNativeTest.xml",
+      "sha256": "1480fb96096f273dbe0082b5d4417a3ff0069f8a5e34525f431e31bf40158ddc",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 10,
+      "methods": [
+        {
+          "name": "wdpapi002AbsentNamespaceReadsNullAndDeletesFalse[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "wdpapi005InputsAndOutputsAreDefensiveCopies[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "wdpapi007SameProcessConcurrentPutIfAbsentHasExactlyOneWinner[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "wdpapi003EmptyCycleAndLargeBinaryValuesRoundTripExactly[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "wdpapi009DistinctNamespacesDoNotCollideOrLeak[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "wdpapi001NonWindowsSkipsAndWindowsOpensGenuineStore[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "wdpapi008IndependentOpenInstancesShareDurableStore[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "wdpapi004ExistingWinnerIsReturnedAndNeverReplaced[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "wdpapi010ExactSyntheticRecordIsHkcuDpapiCiphertext[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "wdpapi006DeleteRemovesExactRecordAndIsIdempotent[jvm]",
+          "status": "SKIPPED"
+        }
+      ]
+    },
+    {
+      "suite": "WindowsOriginalAesGcmNativeSupportingTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.supporting.windowsaead.WindowsOriginalAesGcmNativeSupportingTest.xml",
+      "sha256": "2348f952129780222d55643ae0d4dfb969873ab4facc0eace22d1b72eca825ad",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 5,
+      "methods": [
+        {
+          "name": "waead04IndependentKeyCannotAuthenticate[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "waead03ExistingOnlyReopenPreservesCipherAndProfile[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "waead01ExactBinaryRoundTrips[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "waead02TamperingReturnsNoPlaintext[jvm]",
+          "status": "SKIPPED"
+        },
+        {
+          "name": "waead05MalformedFrameRefusedWithoutPoisoningFixture[jvm]",
+          "status": "SKIPPED"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "24 native Windows/macOS methods skipped on Linux; not passes",
+    "iOS Kotlin compilation only, no link/package/native execution",
+    "No OS-clock/watchdog/cancellation/disposal/process-exclusion/lease timing execution",
+    "No Desktop/Apple owner composition added",
+    "No new native package, installed workflow, owner acceptance or Epic completion"
+  ]
+}

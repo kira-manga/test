@@ -1,0 +1,16 @@
+{
+  "id": "NATIVE-DESKTOP-PROTECTION",
+  "version": "1.0.0",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "original_requirement": "E3-011",
+  "original_inputs": {
+    "docs/pos/planning/E3-DELIVERABLE-MAP.csv": "044d383c20b2fd650b18d0f9462ab069b7b86bc29196ddd8b8c7f59c630deb9c"
+  },
+  "observations": [
+    "On a new private Linux software-backed native owner advertising OS_ISOLATED only, ask the actual desktop provisioner for SECURE_HARDWARE and STRONGBOX in succession.",
+    "Each request refuses as UNSUPPORTED_PLATFORM before company bootstrap or a key creation. No fallback is recorded.",
+    "An explicit subsequent OS_ISOLATED request prepares the planned seven keys once and retains that exact selected policy."
+  ],
+  "boundary": "Actual shared desktop provisioner and POSIX registry on a software-backed test provider. Android hardware-policy vectors and genuine platform key custody remain separate."
+}

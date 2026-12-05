@@ -1,0 +1,82 @@
+{
+  "run_id": 42784260707,
+  "result": "PASS",
+  "scope": "Native desktop package/content/architecture and packaged --smoke-exit startup; unconfigured bootstrap, no installed Master/Client or owner acceptance.",
+  "artifacts": [
+    {
+      "artifact_id": 13748845186,
+      "artifact_name": "pos-macos-dmg-arm64-42784260707-1",
+      "metadata": {
+        "aux_snapshot_revision": "03d3dcab30b92bd46b462ac5bed94ed029482bd4",
+        "build_status": "success",
+        "desktop_smoke": "passed",
+        "format": "dmg",
+        "host_arch": "arm64",
+        "host_os": "macos",
+        "package": "UkkeraPOS-1.0.0.dmg",
+        "run_attempt": "1",
+        "run_id": "42784260707",
+        "signing": "unsigned-local-test",
+        "source_revision": "0ea09405fd31d89853a7e8ecba088822feea5c63",
+        "workflow": "POS desktop native packages (manual, auxiliary)"
+      },
+      "package": {
+        "bytes": 96345380,
+        "path": "UkkeraPOS-1.0.0.dmg",
+        "sha256": "255c0759afb1f1e6f2a946b3c225ab1cc4aa49fb7d164a809c75f09a3253783c"
+      },
+      "verified_manifest_entries": 18,
+      "manifest_sha256": "104d2bf59d8a98e7c7d3f600a83a26c86492cf2929eb21f7d42e3c044d5b6c09"
+    },
+    {
+      "artifact_id": 13749486417,
+      "artifact_name": "pos-macos-dmg-x64-42784260707-1",
+      "metadata": {
+        "aux_snapshot_revision": "03d3dcab30b92bd46b462ac5bed94ed029482bd4",
+        "build_status": "success",
+        "desktop_smoke": "passed",
+        "format": "dmg",
+        "host_arch": "x64",
+        "host_os": "macos",
+        "package": "UkkeraPOS-1.0.0.dmg",
+        "run_attempt": "1",
+        "run_id": "42784260707",
+        "signing": "unsigned-local-test",
+        "source_revision": "0ea09405fd31d89853a7e8ecba088822feea5c63",
+        "workflow": "POS desktop native packages (manual, auxiliary)"
+      },
+      "package": {
+        "bytes": 98103495,
+        "path": "UkkeraPOS-1.0.0.dmg",
+        "sha256": "1d8fe6325b200e50ad2777ba3efed178e1c718da488f5324340a1c4724995e3a"
+      },
+      "verified_manifest_entries": 18,
+      "manifest_sha256": "7dd626c6a40caa305056b2ed08834723a83ba0990c802ee2b758dad2b81aa684"
+    },
+    {
+      "artifact_id": 13749776129,
+      "artifact_name": "pos-windows-msi-42784260707-1",
+      "metadata": {
+        "aux_snapshot_revision": "03d3dcab30b92bd46b462ac5bed94ed029482bd4",
+        "build_status": "success",
+        "desktop_smoke": "passed",
+        "format": "msi",
+        "host_arch": "x64",
+        "host_os": "windows",
+        "package": "UkkeraPOS-0.1.0.msi",
+        "run_attempt": "1",
+        "run_id": "42784260707",
+        "signing": "unsigned-local-test",
+        "source_revision": "0ea09405fd31d89853a7e8ecba088822feea5c63",
+        "workflow": "POS desktop native packages (manual, auxiliary)"
+      },
+      "package": {
+        "bytes": 86586140,
+        "path": "UkkeraPOS-0.1.0.msi",
+        "sha256": "d094f2e12946ea7fde5bd944aaa0de661ee30b591727b3c4dad014893b28d4ec"
+      },
+      "verified_manifest_entries": 15,
+      "manifest_sha256": "e1a2a88aea3eb095a34e8cf947998d8fbda9dbc84366fe29b19504767f958668"
+    }
+  ]
+}

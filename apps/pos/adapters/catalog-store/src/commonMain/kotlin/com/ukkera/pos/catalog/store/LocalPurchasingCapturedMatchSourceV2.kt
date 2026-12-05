@@ -33,11 +33,14 @@ internal class PurchasingCapturedMatchSourceReadV2(private val stock: LocalStock
             } else {
                 val selectedOrder = reader.order(query.orderId)
                 bindings += query.orderId to (selectedOrder?.row?.revision ?: Revision(0))
+                requireCapturedMatchApprovalHistory(view, selectedOrder)
                 val cut = purchasingCapturedMatchCutV2(reader, query, null,
                     { receiptId, lineId -> stock.purchaseReceiptFacts(view, receiptId, lineId) },
                     { invoice -> requirePurchasingCrossAccounts(reader, invoice, stock, view) })
                 bindings += query.orderId to (cut.order?.row?.revision ?: Revision(0))
                 bindings += query.receiptId to (cut.receipt?.receiptRevision ?: Revision(0))
+                if (cut.order?.row?.key != selectedOrder?.row?.key || cut.order?.row?.revision != selectedOrder?.row?.revision)
+                    requireCapturedMatchApprovalHistory(view, cut.order)
                 val file = reader.documents.file(cut.claim.sourceEvidenceId)
                 val originalRevision = file?.takeIf { it.value.kind == LocalPurchasingDocumentProfileV1.ORIGINAL }?.row?.revision
                 var refusal: String? = null
@@ -62,6 +65,8 @@ internal class PurchasingCapturedMatchSourceReadV2(private val stock: LocalStock
                     cut.claim.total(), slice?.net, slice?.tax,
                     payable?.let { it.net + it.tax }) // BEFORE null is true absence, never an invented zero.
             }
+        } catch (_: PurchasingApprovalHistoryUnavailable) {
+            unavailableCapturedMatchSourceV2(query, LocalPurchasingReadAvailabilityV1.SOURCE_UNAVAILABLE)
         } catch (_: PurchasingHydrationCapacityUnavailable) {
             unavailableCapturedMatchSourceV2(query, LocalPurchasingReadAvailabilityV1.HYDRATION_CAPACITY_UNAVAILABLE)
         } catch (_: LocalStockHydrationCapacityUnavailable) {

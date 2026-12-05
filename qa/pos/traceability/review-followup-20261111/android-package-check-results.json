@@ -1,0 +1,49 @@
+{
+  "schema": "pos-android-local-review-package/v1",
+  "source_revision": "418792d2c8c4a7914d91f10d1e8de0afd13bd3bf",
+  "working_tree_dirty": true,
+  "source_patch_sha256": "75f6aa22c4bc2183b99ccba674c1b9bc7f69c234260469c7d2886f094d92e574",
+  "new_common_cleanup_source_sha256": "784c18d86a26705ac58e401b63b3d9972de45efe4ed849fa19029eefdecd290a",
+  "packaged_utc": "2026-11-11T10:12:43.599564+00:00",
+  "package": "com.ukkera.pos.local.testing",
+  "debuggable": false,
+  "min_sdk": 24,
+  "target_sdk": 37,
+  "abis": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+  ],
+  "app": {
+    "filename": "ukkera-pos-testing.apk",
+    "sha256": "44788c95a45b8685724b401f781db0da42e7ab71b2fbe79ae6fba5b878c7c40e",
+    "bytes": 34267822
+  },
+  "runtime_tests": {
+    "source_revision": "51ae7d7c1cb67b42c18e36f58c84bec5d8cdfa41",
+    "filename": "ukkera-pos-runtime-tests.apk",
+    "sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+    "bytes": 5406403,
+    "rebuilt": false,
+    "executed": false
+  },
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "signers_per_apk": 1,
+  "apk_signature_v2_verified": true,
+  "apk_signature_v3_verified": true,
+  "app_and_executor_alignment_verified": true,
+  "build_tools_version": "36.0.0",
+  "commands": [
+    "python3 tools/package_local_android.py",
+    "./gradlew :apps:android:lintVitalLocalTesting --console=plain",
+    "apksigner verify --verbose --print-certs <each APK>",
+    "zipalign -c -P 16 4 <each APK>"
+  ],
+  "build_results": [
+    "BUILD SUCCESSFUL in 9m 37s",
+    "BUILD SUCCESSFUL in 22s"
+  ],
+  "terminal_status": 0,
+  "limits": "Current uncommitted local source at base revision plus retained source patch/common registry. Isolated signed testing APK only; no install, launch, instrumentation, native workflow, financial redispatch, external upload, Actions run, native cleanup timing or owner acceptance. Previously published Android/desktop/Apple packages remain source 59eb79f7. Existing signing material reused; retained executor byte-identical."
+}

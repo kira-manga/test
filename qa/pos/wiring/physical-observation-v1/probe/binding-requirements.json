@@ -1,0 +1,26 @@
+{
+  "schema": "physical-probe-binding-requirements/v1",
+  "status": "UNSUPPLIED_NOT_AUTHORIZED_NOT_RUN",
+  "freeze_manifest_sha256": "6faa8ea4fcaa9d934458c5a240a38fc0e6a8316528af7ad528ac055e19d98b4a",
+  "references_required_before_execution": [
+    {"field": "sourceManifest", "requirement": "Exact full lead-approved production source file/hash manifest, not a prefix or selected interface files."},
+    {"field": "classpathAndProbeArtifacts", "requirement": "Exact compiled production-main artifacts, probe, dependency/toolchain and schema/protocol identities, tied to the source cut."},
+    {"field": "syntheticEnvironment", "requirement": "Disposable local-only directory/device/account aliases, frozen fixture binding, config/policies, WAN/standby constraints and remaining platform duties; no secrets."},
+    {"field": "productionBootstrap", "requirement": "Genuine production owner/install/enrollment/current authentication/custody evidence. Descriptive hashes and test callbacks confer no authority."},
+    {"field": "leadSlotAuthorization", "requirement": "Explicit lead permission for the exact local-only command/time/resource bounds; this document grants no slot."},
+    {"field": "wiringDescriptor", "requirement": "Exact probe-index.json plus reviewed compiled probe identity, with unchanged freeze and source-interface mapping."}
+  ],
+  "missing_runtime_bindings": [
+    "Real provisioned LocalMasterEndpoint owned by the production host/Room service",
+    "Actual EMP-A/EMP-B protected current credentials and original synthetic alias mapping",
+    "Real app-owned durable original-request staging and independently enacted witness where required",
+    "Complete original pre/post/reopened no-side-effect read bundle",
+    "Actual installed UI / real P2pKit / native original-session lane for their required variants"
+  ],
+  "baseline_candidate": "P-OPEN / PO-BIZ-001.A01 only; still PARTIAL, no B4 requirement for opening alone",
+  "full_case_runnable": false,
+  "assertion_results": [],
+  "case_passes": 0,
+  "compiler_invoked": false,
+  "application_or_native_execution_performed": false
+}

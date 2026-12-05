@@ -1,0 +1,163 @@
+{
+  "schema": "ukkera-pos-bounded-increment-evidence/v1",
+  "source_base_commit": "75cf52fd44a9088a21928da29d5a72e25695e9ca",
+  "issues": [
+    51,
+    32,
+    7
+  ],
+  "classification": "SOURCE_REVIEW_COMPILE_AND_HISTORICAL_REGRESSION_NOT_NATIVE_ACCEPTANCE",
+  "source_files": {
+    "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportProduction.kt": {
+      "sha256": "b260c914be4ab22acf6ba34181ea30f818eb3872b09fde0249340c3f91b5b302",
+      "bytes": 3544
+    },
+    "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportHistoryProducer.kt": {
+      "sha256": "1616363fad637b647a4095091efaa1ac9a21ac21c8d2f7cb7f7cc95c78133cf8",
+      "bytes": 3459
+    },
+    "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportHandlers.kt": {
+      "sha256": "1bf06021a74306c333c528bdcbe0662dd179cdd96b80201cd5d244140203e5e0",
+      "bytes": 3792
+    },
+    "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportStorageV1.kt": {
+      "sha256": "2e8c86e2f13813e6ad26163b7c1eabaffb5ee6cb5ed136a13763b95641130fcd",
+      "bytes": 9317
+    },
+    "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchCommerceRegistry.kt": {
+      "sha256": "7b0b40f3ec76433d2a2d63cbf569af9d6ba24a2a3e956e7d47fcad5a483f5972",
+      "bytes": 12297
+    }
+  },
+  "ownership": {
+    "implementer": "/root",
+    "source_reviewer": "/root/sdk_resume",
+    "source_reviewer_model": "gpt-6.1-sol/max",
+    "executor": "/root",
+    "historical_regression_designer": "UNKNOWN_NOT_RELABELLED_AS_INDEPENDENT",
+    "independent_acceptance_designer": "/root/qa_export_fresh",
+    "independent_cases_executed": false
+  },
+  "independent_freeze": {
+    "path": "qa/pos/designs/report-export-fresh-v1/FREEZE-MANIFEST.json",
+    "sha256": "5229c64b140b9c93a76d4c1c06109b5ab06af2492ec98657b7548f937250c5fc",
+    "version": "report-export-fresh-v1.1-amendment-1",
+    "all_recorded_files_match": true,
+    "related_case_ids": [
+      "RXF-002",
+      "RXF-024",
+      "RXF-029",
+      "RXF-032",
+      "RXF-033",
+      "RXF-035",
+      "RXF-050",
+      "RXF-061",
+      "RXF-083"
+    ],
+    "whole_case_status": "NOT_RUN"
+  },
+  "runs": [
+    {
+      "evidence_path": "apps/pos/.workspace/evidence/local-compile/20261028T215638.090118Z-562f78287ede4494a806a9c6e17de002",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "source_fingerprint": "0d1576996c7e938daf508326e7d3ed752ec4b7c23057e292d3569f92609b5003",
+      "captured_inputs": 1008,
+      "matching_before_after": true,
+      "record_sha256": {
+        "verification.json": "67f03d30a84268312778e4906da88c514b4ded627d1e1577f7654fea934fa78a",
+        "source-before.json": "fb8eca8303520ee2fccbe021aba99a3c4dbc91966984020cb1597ffcb70913a8",
+        "source-after.json": "fb8eca8303520ee2fccbe021aba99a3c4dbc91966984020cb1597ffcb70913a8"
+      },
+      "phases": [
+        {
+          "label": "essential-local-compile",
+          "command": [
+            "./gradlew",
+            ":adapters:sales-store:compileKotlinJvm",
+            ":adapters:catalog-store:compileKotlinJvm",
+            "--console=plain",
+            "--max-workers=1",
+            "--no-daemon",
+            "--no-configuration-cache",
+            "--no-configure-on-demand",
+            "--init-script",
+            "tools/local_only_guard.gradle",
+            "--offline",
+            "--no-build-cache"
+          ],
+          "status": "PASS",
+          "exitCode": 0,
+          "durationSeconds": 107.6,
+          "logSha256": "6db532f1b6150e40f6e9cd9edd31822cf421c8f851b7babc9d7e3859508eb67d"
+        }
+      ],
+      "tests": {}
+    },
+    {
+      "evidence_path": "apps/pos/.workspace/evidence/local-only/20261028T220129.831007Z",
+      "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+      "source_fingerprint": "0d1576996c7e938daf508326e7d3ed752ec4b7c23057e292d3569f92609b5003",
+      "captured_inputs": 1008,
+      "matching_before_after": true,
+      "record_sha256": {
+        "verification.json": "b01b04865e48fca0e8d1248be80030061df8cbe9b3698c98ec1e88f20130d62d",
+        "source-before.json": "fb8eca8303520ee2fccbe021aba99a3c4dbc91966984020cb1597ffcb70913a8",
+        "source-after.json": "fb8eca8303520ee2fccbe021aba99a3c4dbc91966984020cb1597ffcb70913a8"
+      },
+      "phases": [
+        {
+          "label": "host-regressions",
+          "command": [
+            "xvfb-run",
+            "-a",
+            "./gradlew",
+            ":domain:sales:jvmTest",
+            "--rerun",
+            ":adapters:sales-store:jvmTest",
+            "--rerun",
+            "--console=plain",
+            "--max-workers=1",
+            "--no-daemon",
+            "--no-configuration-cache",
+            "--no-configure-on-demand",
+            "--init-script",
+            "tools/local_only_guard.gradle",
+            "--offline"
+          ],
+          "status": "PASS",
+          "exitCode": 0,
+          "durationSeconds": 42.414,
+          "logSha256": "99e78ebb457220c810104d083062bcb1be29b730ca8e58c5d70751032779efc0"
+        }
+      ],
+      "tests": {
+        "domain/sales/jvmTest": {
+          "status": "PASS_EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "totals": {
+            "tests": 75,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        "adapters/sales-store/jvmTest": {
+          "status": "PASS_EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "totals": {
+            "tests": 33,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        }
+      }
+    }
+  ],
+  "limits": [
+    "Selected report files match each captured source; captured tree also had then-partial backup edits outside selected compile/regression dependencies.",
+    "Not whole-tree compilation, recovery-store verification, report-file publication, native history/restart, RPC or device acceptance.",
+    "No new or changed tests/oracles. No requirement accepted or Issue closed.",
+    "Export still one page, maximum five rows; rejected and unsupported histories remain held.",
+    "SDK worker later failed twice at provider token-rate limit; only its delivered source review is counted."
+  ],
+  "central": "IMPLEMENTATION_AND_VERIFICATION_HELD"
+}

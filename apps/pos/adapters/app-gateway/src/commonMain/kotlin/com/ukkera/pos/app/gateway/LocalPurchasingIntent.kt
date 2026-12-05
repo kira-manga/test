@@ -17,6 +17,8 @@ internal suspend fun preparePurchasing(access: GatewayAccess, intent: LocalComma
         LocalAction.SUPPLIER_INVOICE_MATCH -> prepareSupplierMatch(access, intent, input)
         LocalAction.SUPPLIER_CREDIT_RECORD -> prepareSupplierCredit(access, intent, input)
         LocalAction.SUPPLIER_ADVANCE_ALLOCATE -> prepareSupplierAdvanceAllocation(access, intent, input)
+        LocalAction.SUPPLIER_NON_CASH_RECORD -> prepareSupplierNonCashRecord(access, intent, input)
+        LocalAction.SUPPLIER_NON_CASH_RESOLVE -> prepareSupplierNonCashResolve(access, intent, input)
         LocalAction.SUPPLIER_OPENING_RECORD -> prepareOpeningSupplierObligation(access, intent, input)
         else -> invalid()
     }

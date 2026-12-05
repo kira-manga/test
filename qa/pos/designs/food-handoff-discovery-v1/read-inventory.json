@@ -1,0 +1,120 @@
+{
+  "author": "/root/handoff_test_design",
+  "captured_utc": "2026-10-26T15:54:04.879749+00:00",
+  "isolation": "Instruction-enforced read allowlist; not an OS sandbox.",
+  "read_input_files": [
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/AGENTS.md",
+      "qa_relative_path": "AGENTS.md",
+      "sha256": "ed29f85aa0a14b887d5af4e7f2022340a4ec2691f31ecb524e4cadbee6bc94a6",
+      "bytes": 1739,
+      "read_extent": "Full instruction file.",
+      "purpose": "Instruction/requirements/public behavior only"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "qa_relative_path": "requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "bytes": 3210,
+      "read_extent": "Full owner requirements; supersedes original implementer-authored-test workflow with mandatory independent design.",
+      "purpose": "Instruction/requirements/public behavior only"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original-manifest.json",
+      "qa_relative_path": "requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "bytes": 3368,
+      "read_extent": "Full original metadata manifest. Its entries naming excluded files were metadata only; excluded file contents were not opened.",
+      "purpose": "Instruction/requirements/public behavior only"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/contracts/LOCAL-FOOD-HANDOFF-DISCOVERY-v1.md",
+      "qa_relative_path": "contracts/LOCAL-FOOD-HANDOFF-DISCOVERY-v1.md",
+      "sha256": "bbf8910c69c93515b454901b13686ded774a45e8bd8da9149499afcf16477bbe",
+      "bytes": 5928,
+      "read_extent": "Full sole explicitly assigned public contract; pinned hash verified.",
+      "purpose": "Instruction/requirements/public behavior only"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "qa_relative_path": "requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "bytes": 47570,
+      "read_extent": "Full original behavior, lines1..342 through bounded displayed reads; overlapping repeat after initial combined output truncation. Full-file hash verified.",
+      "purpose": "Instruction/requirements/public behavior only"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "qa_relative_path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "bytes": 28478,
+      "read_extent": "Full original register, lines1..219; read and parsed verbatim for all141 original scenario links. Full-file hash verified.",
+      "purpose": "Instruction/requirements/public behavior only"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "qa_relative_path": "requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "bytes": 27227,
+      "read_extent": "Whole-file headings/keyword scan; content displayed lines1..151 (sections1..8 and section9 heading); full-file hash verified. No links fetched.",
+      "purpose": "Instruction/requirements/public behavior only"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "qa_relative_path": "requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "bytes": 74709,
+      "read_extent": "Whole-file headings/handoff/access keyword scan. Displayed lines1..117,136..155,248..369,387..417. Full-file hash verified. Excluded historical review links were not followed.",
+      "purpose": "Instruction/requirements/public behavior only"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "qa_relative_path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "bytes": 52836,
+      "read_extent": "Whole-file headings/keyword scan; displayed1..61,86..163,181..356. Whole original file later loaded for referenced-gate line extraction and hash. This is original requirements, not implementation tests/results. Did not inspect another suite fixture/design.",
+      "purpose": "Instruction/requirements/public behavior only"
+    }
+  ],
+  "non_file_inputs": [
+    {
+      "source": "User AGENTS.md notification instructions and environment context",
+      "use": "Lead normally reports; no sub-agent external notifications were needed."
+    },
+    {
+      "source": "Parent /root initial requirements-only task assignment",
+      "use": "Strict read/write boundaries, own author identity, additive FHD cases, no source/tests/network/Git/delegation, lead freeze before executor access."
+    },
+    {
+      "source": "Parent /root requirements-only clarification during design",
+      "use": "No recipient-login/drawer requirement; optional cancellation/multiplicity/TTL/capacity/self-transfer/additional field policies unspecified; unconditional original obligations freeze now.",
+      "implementation_information_received": false
+    }
+  ],
+  "own_output_paths_read_or_hashed": [
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/food-handoff-discovery-v1/fixtures.json",
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/food-handoff-discovery-v1/sources.json",
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/food-handoff-discovery-v1/execution-matrix.json",
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/food-handoff-discovery-v1/cases.json",
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/food-handoff-discovery-v1/ambiguities.json",
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/food-handoff-discovery-v1/traceability.json",
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/food-handoff-discovery-v1/calculations.json",
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/food-handoff-discovery-v1/deferrals.json",
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/food-handoff-discovery-v1/ownership.json",
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/food-handoff-discovery-v1/read-inventory.json",
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/food-handoff-discovery-v1/README.md",
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/food-handoff-discovery-v1/manual-checklist.md",
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/food-handoff-discovery-v1/manifest.json"
+  ],
+  "own_output_hash_policy": "Final hashes of package artifacts other than manifest itself are in manifest.json; lead independently hashes manifest for freeze. Intermediate own revisions are authoring only, not other suites. No recursive self-hash is fabricated.",
+  "excluded_not_read": [
+    "requirements/original/BACKEND_ARCHITECTURE_REVIEW.md",
+    "requirements/original/backend-review/generator-verification.json",
+    "any application checkout/source/diff or implementation-derived tests/logs/evidence",
+    "any other assigned/unassigned public contract",
+    "any other independent test-design directory or fixture suite",
+    "/root/projects/ukkera/ukkera-pos",
+    "/root/projects/ukkera/ukkera-pos-plan-review"
+  ],
+  "other_original_files": "Not opened unless enumerated above. The original manifest listing is not an assertion of reading every listed file."
+}

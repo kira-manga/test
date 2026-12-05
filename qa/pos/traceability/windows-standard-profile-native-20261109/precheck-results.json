@@ -1,0 +1,41 @@
+{
+  "scope": "Execution environment only; no native store test ran in these predecessors.",
+  "runs": [
+    {
+      "run": 42706368628,
+      "attempt": 1,
+      "source_revision": "8ba9797a4a72aa7ab662c72886274cad642b7909",
+      "auxiliary_revision": "240cefa13fa3ade8e7988c91c22b41f75a018dd6",
+      "result": "PRECHECK_FAILED",
+      "tests_executed": 0,
+      "cause": "Inherited administrator environment used by the .NET known-folder precheck; access denied before test execution.",
+      "retained_files": {
+        "ordinary-account-cleanup.txt": "ccf400f197a3459c88ff7f0902c83814fe7ad10bd917c7d169cffec533f355d6",
+        "failure.txt": "14a58b9037550401acac48541866145b03a6f31e8bdd0dc0dce92a54fd7f4b44",
+        "HARNESS-REVISION.txt": "14d5c50cbf0a58c8cd8935e621df98b49ff4a63745d22b2ae54f2909542b6b91",
+        "SOURCE-REVISION.txt": "b4aab26689b0e672c0576f62c60be795928fdcc8eb16d0664e673abcac3faa78",
+        "workflow.txt": "389b865ae54d1a0fb65f0e17c940279b08f4626ccf28e194d8672253b69b6265",
+        "ordinary-account/failure.txt": "b72bc10fa2a90625399e1bd04a1294ba411beec32f9c8a51e61d9032015aa598"
+      },
+      "synthetic_account_cleanup": "Exact synthetic standard account/profile removed after child completion."
+    },
+    {
+      "run": 42707194492,
+      "attempt": 1,
+      "source_revision": "6e00be27c96aeddae26edfc0bd229d4e5d7331fa",
+      "auxiliary_revision": "e063821b9fc2b29425368f1a1ba8e390799a61a7",
+      "result": "PRECHECK_FAILED",
+      "tests_executed": 0,
+      "cause": "Explicit-token known-folder API precheck returned E_ACCESSDENIED (-2147024891), before test execution.",
+      "retained_files": {
+        "ordinary-account-cleanup.txt": "ccf400f197a3459c88ff7f0902c83814fe7ad10bd917c7d169cffec533f355d6",
+        "failure.txt": "14a58b9037550401acac48541866145b03a6f31e8bdd0dc0dce92a54fd7f4b44",
+        "HARNESS-REVISION.txt": "92ace16a967c4f1ad202c0840d9055fb4054623d0bf9de806feaa916399d132f",
+        "SOURCE-REVISION.txt": "08d30b3242cb4f4d67fca2d6b9a8ad80dc0b6dfb11b767c95642e27f06552608",
+        "workflow.txt": "8a50a1b64cbeb4f3e7648820b2c963b8d3d56139d255d771066e377eb36604f8",
+        "ordinary-account/failure.txt": "339d29a53f46e98d4040bfa44f6dcc408922520591db5451b935dfb5884edbd1"
+      },
+      "synthetic_account_cleanup": "Exact synthetic standard account/profile removed after child completion."
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "version": "native-installation-ack-resume-supporting-v1.0.0",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "provenance": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "requirement": "E3-004",
+  "deliverable_map_sha256": "044d383c20b2fd650b18d0f9462ab069b7b86bc29196ddd8b8c7f59c630deb9c",
+  "issue": "https://github.com/ukkera/kmp-apps/issues/225",
+  "selector": "com.ukkera.pos.database.NativeInstallationAckResumeSupportingTest.coldPendingOriginalSurvivesCallerCancellationAndConfirmsExactlyOnce",
+  "input": "Fresh synthetic local Master using its genuine original native owner, production Room and Linux software-backed platform custody.",
+  "cut": "Settle the original installation explicitly before issuer ACK. Close and reopen existing original custody. Pause the signer wrapper after the real original ACK signature is produced and before it is delivered to the owned resume work.",
+  "expected": [
+    "Initial settlement and existing-only reopen expose the exact original pending receipt without operational Client admission or issuer ACK signing.",
+    "While the signer wrapper is paused, concurrent read and resume report Busy and an awaiting read remains suspended.",
+    "Cancelling the original resume waiter abandons its delivery. The owned resume continues and the waiting read observes the same confirmed receipt.",
+    "Successful native completion precedes operational admission. Repeated resume and a second existing-only reopen recover the same receipt with exactly one issuer ACK signature.",
+    "The read-only installation census and retained key names agree across the two confirmed closes. There is one founding account and one installation history event."
+  ],
+  "limits": "Same-process software-backed custody and actual owner close/reopen. The pause tests caller cancellation during owned ACK. Installed Android behavior, lost native acknowledgement, process termination, transport loss, and post-ACK runtime admission failure require separate evidence."
+}

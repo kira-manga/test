@@ -11,7 +11,36 @@ and [ordinary-return evidence](../../qa/pos/traceability/ordinary-return-qualifi
 The 27 October publication/physical-connection checkpoint below remains historical;
 its narrower payment-only capability does not describe the current refund path.
 
-## Genuine catalog publication
+## Desktop V2 business publication — 14 November 2026
+
+The desktop original company owner now supplies catalog, price-policy,
+return-rights and serial publication through the shared
+`LocalCompanyBusinessPublicationCore`. The existing production service composition
+uses that actual owner's publication controller and root-verified trust. V2 stores
+unchanged shared records in an issuer-signed, company-bound encrypted companion
+ledger. Serial custody is mandatory in the company container before companion
+writes; exact authenticated next-cut readback precedes settlement. Generic APIs
+cannot disclose private serial originals, and signing remains a separate named-head
+ceremony from employee activation.
+
+Required custody and genuine native install/ACK/authentication/publication/activation/
+cold-history checks passed on Linux POSIX files with explicit software-key/OS doubles.
+Private recovery, logout, revoked access and missing mandatory custody were checked.
+This does not qualify Windows/macOS native custody, admitted-network RPC or owner
+acceptance. The [#87 checkpoint](checkpoints/2026-11-14-desktop-business-publications.md)
+records commands, review, failures and limits. Broader #56/#59 remain open.
+
+## Deposit store integration — 15 November 2026
+
+#82 now binds the actual head-approved SKU/unit ceremony to its seven preserved
+store methods. All seven passed through native installation/ACK/operational reopen,
+authentication and production SQLite commands, with confirmed close. Required
+regression and desktop/Android compilation passed; see the
+[deposit checkpoint](checkpoints/2026-11-15-container-deposits-store-verification.md). These are self-authored supporting checks,
+NOT independent complete CAT-10, deposit cold replay, admitted RPC or native
+Windows/macOS/device/owner acceptance. #83 gateway/UI and #86 history remain open.
+
+## Android V1 catalog publication
 
 The same original native company owner now offers
 `LocalCompanyBusinessPublications`. A company-head password ceremony reviews one

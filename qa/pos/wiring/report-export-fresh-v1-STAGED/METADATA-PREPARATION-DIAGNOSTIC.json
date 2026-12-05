@@ -1,0 +1,23 @@
+{
+  "schema": "metadata-preparation-diagnostic/v1",
+  "status": "CORRECTED_BEFORE_ASSEMBLY",
+  "application_execution": false,
+  "note": "AST-only source-range preflight found three excerpt end lines beyond file length; corrected to actual EOF before metadata assembly. No application/test run, no frozen/source changes.",
+  "corrections": [
+    {
+      "source": "LocalBranchReportContract.kt",
+      "proposed_end": 90,
+      "actual_end": 83
+    },
+    {
+      "source": "LocalBranchReportCsv.kt",
+      "proposed_end": 57,
+      "actual_end": 38
+    },
+    {
+      "source": "RetainedCommandEvidence.kt",
+      "proposed_end": 78,
+      "actual_end": 77
+    }
+  ]
+}

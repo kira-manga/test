@@ -1,0 +1,3511 @@
+{
+  "format": "CSR-SEMANTIC-FIXTURES-1",
+  "design": "CSR-DESIGN-1",
+  "contract": "CSR-CONTRACT-1",
+  "contractAuthority": "PROPOSED",
+  "status": "NOT_RUN",
+  "semanticDataOnly": true,
+  "fixtureInterpretation": {
+    "schema": "Requirement-level semantic records, not claimed production serializers or native snapshots",
+    "expansion": "Each SKU semantic body embeds the exact explicitly named complete product body. No omitted product defaults or revision inference.",
+    "publicationBinding": "Each publicationAlias/ID-ref/digest-ref must bind to the actual ID/digest/exact bytes of the same genuine authenticated native completed original. Aliases are not fake publication IDs or signatures.",
+    "histories": "Lists prescribe inputs to create through actual native ownership; they are not observations or completion receipts.",
+    "isolation": "Each case and variant starts in separate synthetic local data; no prior case outcome is implied.",
+    "capture": "Capture original values through real boundaries before mutation; compare exact identity/byte/order/value relations later.",
+    "statuses": "All cases and all variants NOT_RUN. Structural design checks cannot set PASS."
+  },
+  "identities": {
+    "companyA": "10000000-0000-4000-8000-000000000001",
+    "companyB": "20000000-0000-4000-8000-000000000001",
+    "branchA": "11000000-0000-4000-8000-000000000001",
+    "branchOther": "12000000-0000-4000-8000-000000000001",
+    "catalogA": "30000000-0000-4000-8000-000000000001",
+    "catalogOther": "40000000-0000-4000-8000-000000000001",
+    "productShirt": "50000000-0000-4000-8000-000000000001",
+    "productBag": "60000000-0000-4000-8000-000000000001",
+    "skuBlue": "70000000-0000-4000-8000-000000000001",
+    "skuBlack": "80000000-0000-4000-8000-000000000001",
+    "skuBag": "90000000-0000-4000-8000-000000000001",
+    "bulkProduct": "b1000000-0000-4000-8000-000000000001",
+    "bulkCatalog": "b2000000-0000-4000-8000-000000000001"
+  },
+  "product_bodies": {
+    "SHIRT-P0": {
+      "companyId": "10000000-0000-4000-8000-000000000001",
+      "canSell": true,
+      "canPurchase": true,
+      "canProduce": false,
+      "inventoryTracking": "STOCKED",
+      "baseUnit": "UNIT",
+      "quantityPrecision": 0,
+      "serialTracking": false,
+      "lotTracking": false,
+      "expiryTracking": false,
+      "fulfillment": "RETAIL",
+      "recipe": null,
+      "kit": null,
+      "deposit": null,
+      "taxIncluded": true,
+      "taxCategoryLabel": "STANDARD",
+      "productId": "50000000-0000-4000-8000-000000000001",
+      "productRevision": 0,
+      "names": {
+        "en": "Linen shirt",
+        "ar": "قميص كتان"
+      },
+      "categoryLabel": "clothing",
+      "typedAttributes": {
+        "material": {
+          "type": "TEXT",
+          "value": "linen"
+        }
+      },
+      "variantAxes": {
+        "size": [
+          "M",
+          "L"
+        ],
+        "color": [
+          "BLUE",
+          "BLACK"
+        ]
+      },
+      "validVariantCombinations": [
+        {
+          "size": "M",
+          "color": "BLUE"
+        },
+        {
+          "size": "L",
+          "color": "BLACK"
+        }
+      ]
+    },
+    "SHIRT-P1": {
+      "companyId": "10000000-0000-4000-8000-000000000001",
+      "canSell": true,
+      "canPurchase": true,
+      "canProduce": false,
+      "inventoryTracking": "STOCKED",
+      "baseUnit": "UNIT",
+      "quantityPrecision": 0,
+      "serialTracking": false,
+      "lotTracking": false,
+      "expiryTracking": false,
+      "fulfillment": "RETAIL",
+      "recipe": null,
+      "kit": null,
+      "deposit": null,
+      "taxIncluded": true,
+      "taxCategoryLabel": "STANDARD",
+      "productId": "50000000-0000-4000-8000-000000000001",
+      "productRevision": 1,
+      "names": {
+        "en": "Linen shirt, relaxed",
+        "ar": "قميص كتان واسع"
+      },
+      "categoryLabel": "clothing",
+      "typedAttributes": {
+        "material": {
+          "type": "TEXT",
+          "value": "linen"
+        }
+      },
+      "variantAxes": {
+        "size": [
+          "M",
+          "L"
+        ],
+        "color": [
+          "BLUE",
+          "BLACK"
+        ]
+      },
+      "validVariantCombinations": [
+        {
+          "size": "M",
+          "color": "BLUE"
+        },
+        {
+          "size": "L",
+          "color": "BLACK"
+        }
+      ]
+    },
+    "SHIRT-P2": {
+      "companyId": "10000000-0000-4000-8000-000000000001",
+      "canSell": true,
+      "canPurchase": true,
+      "canProduce": false,
+      "inventoryTracking": "STOCKED",
+      "baseUnit": "UNIT",
+      "quantityPrecision": 0,
+      "serialTracking": false,
+      "lotTracking": false,
+      "expiryTracking": false,
+      "fulfillment": "RETAIL",
+      "recipe": null,
+      "kit": null,
+      "deposit": null,
+      "taxIncluded": true,
+      "taxCategoryLabel": "STANDARD",
+      "productId": "50000000-0000-4000-8000-000000000001",
+      "productRevision": 2,
+      "names": {
+        "en": "Linen shirt, relaxed fit",
+        "ar": "قميص كتان بقصة واسعة"
+      },
+      "categoryLabel": "clothing",
+      "typedAttributes": {
+        "material": {
+          "type": "TEXT",
+          "value": "linen"
+        }
+      },
+      "variantAxes": {
+        "size": [
+          "M",
+          "L"
+        ],
+        "color": [
+          "BLUE",
+          "BLACK"
+        ]
+      },
+      "validVariantCombinations": [
+        {
+          "size": "M",
+          "color": "BLUE"
+        },
+        {
+          "size": "L",
+          "color": "BLACK"
+        }
+      ]
+    },
+    "BAG-P0": {
+      "companyId": "10000000-0000-4000-8000-000000000001",
+      "canSell": true,
+      "canPurchase": true,
+      "canProduce": false,
+      "inventoryTracking": "STOCKED",
+      "baseUnit": "UNIT",
+      "quantityPrecision": 0,
+      "serialTracking": false,
+      "lotTracking": false,
+      "expiryTracking": false,
+      "fulfillment": "RETAIL",
+      "recipe": null,
+      "kit": null,
+      "deposit": null,
+      "taxIncluded": true,
+      "taxCategoryLabel": "STANDARD",
+      "productId": "60000000-0000-4000-8000-000000000001",
+      "productRevision": 0,
+      "names": {
+        "en": "Cotton bag",
+        "ar": "حقيبة قطنية"
+      },
+      "categoryLabel": "accessories",
+      "typedAttributes": {
+        "material": {
+          "type": "TEXT",
+          "value": "cotton"
+        }
+      },
+      "variantAxes": {
+        "style": [
+          "STANDARD"
+        ]
+      },
+      "validVariantCombinations": [
+        {
+          "style": "STANDARD"
+        }
+      ]
+    },
+    "BULK-P0": {
+      "companyId": "10000000-0000-4000-8000-000000000001",
+      "canSell": true,
+      "canPurchase": true,
+      "canProduce": false,
+      "inventoryTracking": "STOCKED",
+      "baseUnit": "UNIT",
+      "quantityPrecision": 0,
+      "serialTracking": false,
+      "lotTracking": false,
+      "expiryTracking": false,
+      "fulfillment": "RETAIL",
+      "recipe": null,
+      "kit": null,
+      "deposit": null,
+      "taxIncluded": true,
+      "taxCategoryLabel": "STANDARD",
+      "productId": "b1000000-0000-4000-8000-000000000001",
+      "productRevision": 0,
+      "names": {
+        "en": "Bulk product",
+        "ar": "منتج تجريبي"
+      },
+      "categoryLabel": "fixture",
+      "typedAttributes": {},
+      "variantAxes": {
+        "code": [
+          "01",
+          "02",
+          "03",
+          "04",
+          "05",
+          "06",
+          "07",
+          "08",
+          "09",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "32",
+          "33",
+          "34",
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46",
+          "47",
+          "48",
+          "49",
+          "50",
+          "51",
+          "52",
+          "53",
+          "54",
+          "55",
+          "56",
+          "57",
+          "58",
+          "59",
+          "60",
+          "61",
+          "62",
+          "63",
+          "64",
+          "65"
+        ]
+      },
+      "validVariantCombinations": [
+        {
+          "code": "01"
+        },
+        {
+          "code": "02"
+        },
+        {
+          "code": "03"
+        },
+        {
+          "code": "04"
+        },
+        {
+          "code": "05"
+        },
+        {
+          "code": "06"
+        },
+        {
+          "code": "07"
+        },
+        {
+          "code": "08"
+        },
+        {
+          "code": "09"
+        },
+        {
+          "code": "10"
+        },
+        {
+          "code": "11"
+        },
+        {
+          "code": "12"
+        },
+        {
+          "code": "13"
+        },
+        {
+          "code": "14"
+        },
+        {
+          "code": "15"
+        },
+        {
+          "code": "16"
+        },
+        {
+          "code": "17"
+        },
+        {
+          "code": "18"
+        },
+        {
+          "code": "19"
+        },
+        {
+          "code": "20"
+        },
+        {
+          "code": "21"
+        },
+        {
+          "code": "22"
+        },
+        {
+          "code": "23"
+        },
+        {
+          "code": "24"
+        },
+        {
+          "code": "25"
+        },
+        {
+          "code": "26"
+        },
+        {
+          "code": "27"
+        },
+        {
+          "code": "28"
+        },
+        {
+          "code": "29"
+        },
+        {
+          "code": "30"
+        },
+        {
+          "code": "31"
+        },
+        {
+          "code": "32"
+        },
+        {
+          "code": "33"
+        },
+        {
+          "code": "34"
+        },
+        {
+          "code": "35"
+        },
+        {
+          "code": "36"
+        },
+        {
+          "code": "37"
+        },
+        {
+          "code": "38"
+        },
+        {
+          "code": "39"
+        },
+        {
+          "code": "40"
+        },
+        {
+          "code": "41"
+        },
+        {
+          "code": "42"
+        },
+        {
+          "code": "43"
+        },
+        {
+          "code": "44"
+        },
+        {
+          "code": "45"
+        },
+        {
+          "code": "46"
+        },
+        {
+          "code": "47"
+        },
+        {
+          "code": "48"
+        },
+        {
+          "code": "49"
+        },
+        {
+          "code": "50"
+        },
+        {
+          "code": "51"
+        },
+        {
+          "code": "52"
+        },
+        {
+          "code": "53"
+        },
+        {
+          "code": "54"
+        },
+        {
+          "code": "55"
+        },
+        {
+          "code": "56"
+        },
+        {
+          "code": "57"
+        },
+        {
+          "code": "58"
+        },
+        {
+          "code": "59"
+        },
+        {
+          "code": "60"
+        },
+        {
+          "code": "61"
+        },
+        {
+          "code": "62"
+        },
+        {
+          "code": "63"
+        },
+        {
+          "code": "64"
+        },
+        {
+          "code": "65"
+        }
+      ]
+    }
+  },
+  "sku_publications": [
+    {
+      "publicationAlias": "SKU-BLUE-0",
+      "nativeKind": "EXISTING_SIGNED_SKU_DOMAIN_UNCHANGED",
+      "body": {
+        "companyId": "10000000-0000-4000-8000-000000000001",
+        "skuId": "70000000-0000-4000-8000-000000000001",
+        "skuRevision": 0,
+        "completeProductBodyAlias": "SHIRT-P0",
+        "names": {
+          "en": "Blue shirt M",
+          "ar": "قميص أزرق M"
+        },
+        "variantSelection": {
+          "size": "M",
+          "color": "BLUE"
+        },
+        "barcodeNamespace": "RETAIL-CODE",
+        "barcode": "00011001",
+        "price": {
+          "currency": "EGP",
+          "minor": "10000"
+        }
+      },
+      "previousSkuPublicationAlias": null,
+      "requiredBinding": "ACTUAL_AUTHENTICATED_COMPLETED_NATIVE_ORIGINAL"
+    },
+    {
+      "publicationAlias": "SKU-BLUE-1",
+      "nativeKind": "EXISTING_SIGNED_SKU_DOMAIN_UNCHANGED",
+      "body": {
+        "companyId": "10000000-0000-4000-8000-000000000001",
+        "skuId": "70000000-0000-4000-8000-000000000001",
+        "skuRevision": 1,
+        "completeProductBodyAlias": "SHIRT-P1",
+        "names": {
+          "en": "Blue shirt M",
+          "ar": "قميص أزرق M"
+        },
+        "variantSelection": {
+          "size": "M",
+          "color": "BLUE"
+        },
+        "barcodeNamespace": "RETAIL-CODE",
+        "barcode": "00011001",
+        "price": {
+          "currency": "EGP",
+          "minor": "10000"
+        }
+      },
+      "previousSkuPublicationAlias": "SKU-BLUE-0",
+      "requiredBinding": "ACTUAL_AUTHENTICATED_COMPLETED_NATIVE_ORIGINAL"
+    },
+    {
+      "publicationAlias": "SKU-BLUE-2",
+      "nativeKind": "EXISTING_SIGNED_SKU_DOMAIN_UNCHANGED",
+      "body": {
+        "companyId": "10000000-0000-4000-8000-000000000001",
+        "skuId": "70000000-0000-4000-8000-000000000001",
+        "skuRevision": 2,
+        "completeProductBodyAlias": "SHIRT-P2",
+        "names": {
+          "en": "Blue shirt M",
+          "ar": "قميص أزرق M"
+        },
+        "variantSelection": {
+          "size": "M",
+          "color": "BLUE"
+        },
+        "barcodeNamespace": "RETAIL-CODE",
+        "barcode": "00011001",
+        "price": {
+          "currency": "EGP",
+          "minor": "10000"
+        }
+      },
+      "previousSkuPublicationAlias": "SKU-BLUE-1",
+      "requiredBinding": "ACTUAL_AUTHENTICATED_COMPLETED_NATIVE_ORIGINAL"
+    },
+    {
+      "publicationAlias": "SKU-BLUE-3",
+      "nativeKind": "EXISTING_SIGNED_SKU_DOMAIN_UNCHANGED",
+      "body": {
+        "companyId": "10000000-0000-4000-8000-000000000001",
+        "skuId": "70000000-0000-4000-8000-000000000001",
+        "skuRevision": 3,
+        "completeProductBodyAlias": "SHIRT-P2",
+        "names": {
+          "en": "Blue shirt / M",
+          "ar": "قميص أزرق / M"
+        },
+        "variantSelection": {
+          "size": "M",
+          "color": "BLUE"
+        },
+        "barcodeNamespace": "RETAIL-CODE",
+        "barcode": "00011001",
+        "price": {
+          "currency": "EGP",
+          "minor": "12000"
+        }
+      },
+      "previousSkuPublicationAlias": "SKU-BLUE-2",
+      "requiredBinding": "ACTUAL_AUTHENTICATED_COMPLETED_NATIVE_ORIGINAL"
+    },
+    {
+      "publicationAlias": "SKU-BLUE-4",
+      "nativeKind": "EXISTING_SIGNED_SKU_DOMAIN_UNCHANGED",
+      "body": {
+        "companyId": "10000000-0000-4000-8000-000000000001",
+        "skuId": "70000000-0000-4000-8000-000000000001",
+        "skuRevision": 4,
+        "completeProductBodyAlias": "SHIRT-P2",
+        "names": {
+          "en": "Blue shirt / M",
+          "ar": "قميص أزرق / M"
+        },
+        "variantSelection": {
+          "size": "M",
+          "color": "BLUE"
+        },
+        "barcodeNamespace": "RETAIL-CODE",
+        "barcode": "00011001",
+        "price": {
+          "currency": "EGP",
+          "minor": "12500"
+        }
+      },
+      "previousSkuPublicationAlias": "SKU-BLUE-3",
+      "requiredBinding": "ACTUAL_AUTHENTICATED_COMPLETED_NATIVE_ORIGINAL"
+    },
+    {
+      "publicationAlias": "SKU-BLACK-0",
+      "nativeKind": "EXISTING_SIGNED_SKU_DOMAIN_UNCHANGED",
+      "body": {
+        "companyId": "10000000-0000-4000-8000-000000000001",
+        "skuId": "80000000-0000-4000-8000-000000000001",
+        "skuRevision": 0,
+        "completeProductBodyAlias": "SHIRT-P0",
+        "names": {
+          "en": "Black shirt L",
+          "ar": "قميص أسود L"
+        },
+        "variantSelection": {
+          "size": "L",
+          "color": "BLACK"
+        },
+        "barcodeNamespace": "RETAIL-CODE",
+        "barcode": "00011002",
+        "price": {
+          "currency": "EGP",
+          "minor": "10000"
+        }
+      },
+      "previousSkuPublicationAlias": null,
+      "requiredBinding": "ACTUAL_AUTHENTICATED_COMPLETED_NATIVE_ORIGINAL"
+    },
+    {
+      "publicationAlias": "SKU-BLACK-1",
+      "nativeKind": "EXISTING_SIGNED_SKU_DOMAIN_UNCHANGED",
+      "body": {
+        "companyId": "10000000-0000-4000-8000-000000000001",
+        "skuId": "80000000-0000-4000-8000-000000000001",
+        "skuRevision": 1,
+        "completeProductBodyAlias": "SHIRT-P1",
+        "names": {
+          "en": "Black shirt L",
+          "ar": "قميص أسود L"
+        },
+        "variantSelection": {
+          "size": "L",
+          "color": "BLACK"
+        },
+        "barcodeNamespace": "RETAIL-CODE",
+        "barcode": "00011002",
+        "price": {
+          "currency": "EGP",
+          "minor": "10000"
+        }
+      },
+      "previousSkuPublicationAlias": "SKU-BLACK-0",
+      "requiredBinding": "ACTUAL_AUTHENTICATED_COMPLETED_NATIVE_ORIGINAL"
+    },
+    {
+      "publicationAlias": "SKU-BLACK-2",
+      "nativeKind": "EXISTING_SIGNED_SKU_DOMAIN_UNCHANGED",
+      "body": {
+        "companyId": "10000000-0000-4000-8000-000000000001",
+        "skuId": "80000000-0000-4000-8000-000000000001",
+        "skuRevision": 2,
+        "completeProductBodyAlias": "SHIRT-P2",
+        "names": {
+          "en": "Black shirt / L",
+          "ar": "قميص أسود / L"
+        },
+        "variantSelection": {
+          "size": "L",
+          "color": "BLACK"
+        },
+        "barcodeNamespace": "RETAIL-CODE",
+        "barcode": "00011002",
+        "price": {
+          "currency": "EGP",
+          "minor": "11000"
+        }
+      },
+      "previousSkuPublicationAlias": "SKU-BLACK-1",
+      "requiredBinding": "ACTUAL_AUTHENTICATED_COMPLETED_NATIVE_ORIGINAL"
+    },
+    {
+      "publicationAlias": "SKU-BAG-0",
+      "nativeKind": "EXISTING_SIGNED_SKU_DOMAIN_UNCHANGED",
+      "body": {
+        "companyId": "10000000-0000-4000-8000-000000000001",
+        "skuId": "90000000-0000-4000-8000-000000000001",
+        "skuRevision": 0,
+        "completeProductBodyAlias": "BAG-P0",
+        "names": {
+          "en": "Cotton bag",
+          "ar": "حقيبة قطنية"
+        },
+        "variantSelection": {
+          "style": "STANDARD"
+        },
+        "barcodeNamespace": "RETAIL-CODE",
+        "barcode": "00021001",
+        "price": {
+          "currency": "EGP",
+          "minor": "3000"
+        }
+      },
+      "previousSkuPublicationAlias": null,
+      "requiredBinding": "ACTUAL_AUTHENTICATED_COMPLETED_NATIVE_ORIGINAL"
+    },
+    {
+      "publicationAlias": "SKU-BAG-1",
+      "nativeKind": "EXISTING_SIGNED_SKU_DOMAIN_UNCHANGED",
+      "body": {
+        "companyId": "10000000-0000-4000-8000-000000000001",
+        "skuId": "90000000-0000-4000-8000-000000000001",
+        "skuRevision": 1,
+        "completeProductBodyAlias": "BAG-P0",
+        "names": {
+          "en": "Cotton bag, natural",
+          "ar": "حقيبة قطنية طبيعية"
+        },
+        "variantSelection": {
+          "style": "STANDARD"
+        },
+        "barcodeNamespace": "RETAIL-CODE",
+        "barcode": "00021001",
+        "price": {
+          "currency": "EGP",
+          "minor": "3500"
+        }
+      },
+      "previousSkuPublicationAlias": "SKU-BAG-0",
+      "requiredBinding": "ACTUAL_AUTHENTICATED_COMPLETED_NATIVE_ORIGINAL"
+    }
+  ],
+  "required_sku_histories": {
+    "BLUE": [
+      "SKU-BLUE-0",
+      "SKU-BLUE-1",
+      "SKU-BLUE-2",
+      "SKU-BLUE-3",
+      "SKU-BLUE-4"
+    ],
+    "BLACK": [
+      "SKU-BLACK-0",
+      "SKU-BLACK-1",
+      "SKU-BLACK-2"
+    ],
+    "BAG": [
+      "SKU-BAG-0",
+      "SKU-BAG-1"
+    ]
+  },
+  "required_product_provenance": {
+    "SHIRT": [
+      "SHIRT-P0",
+      "SHIRT-P1",
+      "SHIRT-P2"
+    ],
+    "BAG": [
+      "BAG-P0"
+    ]
+  },
+  "releases": [
+    {
+      "publicationAlias": "REL-0",
+      "kind": "CATALOG_RELEASE_V1",
+      "companyId": "10000000-0000-4000-8000-000000000001",
+      "catalogId": "30000000-0000-4000-8000-000000000001",
+      "releaseRevision": 0,
+      "predecessor": null,
+      "members": [
+        {
+          "skuPublicationIdRef": "SKU-BLUE-3",
+          "canonicalContentDigestRef": "SKU-BLUE-3",
+          "skuId": "70000000-0000-4000-8000-000000000001",
+          "skuRevision": 3,
+          "productId": "50000000-0000-4000-8000-000000000001",
+          "productRevision": 2
+        },
+        {
+          "skuPublicationIdRef": "SKU-BLACK-2",
+          "canonicalContentDigestRef": "SKU-BLACK-2",
+          "skuId": "80000000-0000-4000-8000-000000000001",
+          "skuRevision": 2,
+          "productId": "50000000-0000-4000-8000-000000000001",
+          "productRevision": 2
+        },
+        {
+          "skuPublicationIdRef": "SKU-BAG-0",
+          "canonicalContentDigestRef": "SKU-BAG-0",
+          "skuId": "90000000-0000-4000-8000-000000000001",
+          "skuRevision": 0,
+          "productId": "60000000-0000-4000-8000-000000000001",
+          "productRevision": 0
+        }
+      ],
+      "expectedResolvedEnglishNames": [
+        "Blue shirt / M",
+        "Black shirt / L",
+        "Cotton bag"
+      ],
+      "requiredBinding": "ACTUAL_AUTHENTICATED_COMPLETED_NATIVE_ORIGINAL"
+    },
+    {
+      "publicationAlias": "REL-1",
+      "kind": "CATALOG_RELEASE_V1",
+      "companyId": "10000000-0000-4000-8000-000000000001",
+      "catalogId": "30000000-0000-4000-8000-000000000001",
+      "releaseRevision": 1,
+      "predecessor": {
+        "publicationIdRef": "REL-0",
+        "releaseRevision": 0,
+        "canonicalContentDigestRef": "REL-0"
+      },
+      "members": [
+        {
+          "skuPublicationIdRef": "SKU-BAG-1",
+          "canonicalContentDigestRef": "SKU-BAG-1",
+          "skuId": "90000000-0000-4000-8000-000000000001",
+          "skuRevision": 1,
+          "productId": "60000000-0000-4000-8000-000000000001",
+          "productRevision": 0
+        },
+        {
+          "skuPublicationIdRef": "SKU-BLACK-2",
+          "canonicalContentDigestRef": "SKU-BLACK-2",
+          "skuId": "80000000-0000-4000-8000-000000000001",
+          "skuRevision": 2,
+          "productId": "50000000-0000-4000-8000-000000000001",
+          "productRevision": 2
+        },
+        {
+          "skuPublicationIdRef": "SKU-BLUE-3",
+          "canonicalContentDigestRef": "SKU-BLUE-3",
+          "skuId": "70000000-0000-4000-8000-000000000001",
+          "skuRevision": 3,
+          "productId": "50000000-0000-4000-8000-000000000001",
+          "productRevision": 2
+        }
+      ],
+      "expectedResolvedEnglishNames": [
+        "Cotton bag, natural",
+        "Black shirt / L",
+        "Blue shirt / M"
+      ],
+      "requiredBinding": "ACTUAL_AUTHENTICATED_COMPLETED_NATIVE_ORIGINAL"
+    },
+    {
+      "publicationAlias": "REL-2",
+      "kind": "CATALOG_RELEASE_V1",
+      "companyId": "10000000-0000-4000-8000-000000000001",
+      "catalogId": "30000000-0000-4000-8000-000000000001",
+      "releaseRevision": 2,
+      "predecessor": {
+        "publicationIdRef": "REL-1",
+        "releaseRevision": 1,
+        "canonicalContentDigestRef": "REL-1"
+      },
+      "members": [
+        {
+          "skuPublicationIdRef": "SKU-BLUE-3",
+          "canonicalContentDigestRef": "SKU-BLUE-3",
+          "skuId": "70000000-0000-4000-8000-000000000001",
+          "skuRevision": 3,
+          "productId": "50000000-0000-4000-8000-000000000001",
+          "productRevision": 2
+        },
+        {
+          "skuPublicationIdRef": "SKU-BAG-1",
+          "canonicalContentDigestRef": "SKU-BAG-1",
+          "skuId": "90000000-0000-4000-8000-000000000001",
+          "skuRevision": 1,
+          "productId": "60000000-0000-4000-8000-000000000001",
+          "productRevision": 0
+        },
+        {
+          "skuPublicationIdRef": "SKU-BLACK-2",
+          "canonicalContentDigestRef": "SKU-BLACK-2",
+          "skuId": "80000000-0000-4000-8000-000000000001",
+          "skuRevision": 2,
+          "productId": "50000000-0000-4000-8000-000000000001",
+          "productRevision": 2
+        }
+      ],
+      "expectedResolvedEnglishNames": [
+        "Blue shirt / M",
+        "Cotton bag, natural",
+        "Black shirt / L"
+      ],
+      "requiredBinding": "ACTUAL_AUTHENTICATED_COMPLETED_NATIVE_ORIGINAL"
+    },
+    {
+      "publicationAlias": "REL-3",
+      "kind": "CATALOG_RELEASE_V1",
+      "companyId": "10000000-0000-4000-8000-000000000001",
+      "catalogId": "30000000-0000-4000-8000-000000000001",
+      "releaseRevision": 3,
+      "predecessor": {
+        "publicationIdRef": "REL-2",
+        "releaseRevision": 2,
+        "canonicalContentDigestRef": "REL-2"
+      },
+      "members": [
+        {
+          "skuPublicationIdRef": "SKU-BAG-1",
+          "canonicalContentDigestRef": "SKU-BAG-1",
+          "skuId": "90000000-0000-4000-8000-000000000001",
+          "skuRevision": 1,
+          "productId": "60000000-0000-4000-8000-000000000001",
+          "productRevision": 0
+        },
+        {
+          "skuPublicationIdRef": "SKU-BLUE-4",
+          "canonicalContentDigestRef": "SKU-BLUE-4",
+          "skuId": "70000000-0000-4000-8000-000000000001",
+          "skuRevision": 4,
+          "productId": "50000000-0000-4000-8000-000000000001",
+          "productRevision": 2
+        }
+      ],
+      "expectedResolvedEnglishNames": [
+        "Cotton bag, natural",
+        "Blue shirt / M"
+      ],
+      "requiredBinding": "ACTUAL_AUTHENTICATED_COMPLETED_NATIVE_ORIGINAL"
+    },
+    {
+      "publicationAlias": "REL-4",
+      "kind": "CATALOG_RELEASE_V1",
+      "companyId": "10000000-0000-4000-8000-000000000001",
+      "catalogId": "30000000-0000-4000-8000-000000000001",
+      "releaseRevision": 4,
+      "predecessor": {
+        "publicationIdRef": "REL-3",
+        "releaseRevision": 3,
+        "canonicalContentDigestRef": "REL-3"
+      },
+      "members": [
+        {
+          "skuPublicationIdRef": "SKU-BLUE-4",
+          "canonicalContentDigestRef": "SKU-BLUE-4",
+          "skuId": "70000000-0000-4000-8000-000000000001",
+          "skuRevision": 4,
+          "productId": "50000000-0000-4000-8000-000000000001",
+          "productRevision": 2
+        },
+        {
+          "skuPublicationIdRef": "SKU-BAG-1",
+          "canonicalContentDigestRef": "SKU-BAG-1",
+          "skuId": "90000000-0000-4000-8000-000000000001",
+          "skuRevision": 1,
+          "productId": "60000000-0000-4000-8000-000000000001",
+          "productRevision": 0
+        }
+      ],
+      "expectedResolvedEnglishNames": [
+        "Blue shirt / M",
+        "Cotton bag, natural"
+      ],
+      "requiredBinding": "ACTUAL_AUTHENTICATED_COMPLETED_NATIVE_ORIGINAL"
+    }
+  ],
+  "release_history": [
+    "REL-0",
+    "REL-1",
+    "REL-2",
+    "REL-3",
+    "REL-4"
+  ],
+  "draft_rel_1": {
+    "copyExactSemanticBody": "REL-1",
+    "expectedHeadBeforeApproval": "REL-0",
+    "retainedContentMustNeverBeSilentlyChanged": true
+  },
+  "states": {
+    "B0": {
+      "activeRelease": null,
+      "branchSkuPublicationAliases": [
+        "SKU-BLUE-3",
+        "SKU-BLACK-2",
+        "SKU-BAG-0"
+      ],
+      "storageRevision": "CAPTURE_K",
+      "branchCursor": "CAPTURE_CURSOR_BEFORE"
+    },
+    "B1": {
+      "activeRelease": "REL-0",
+      "branchSkuPublicationAliases": [
+        "SKU-BLUE-3",
+        "SKU-BLACK-2",
+        "SKU-BAG-1"
+      ],
+      "storageRevision": "CAPTURE_K",
+      "branchCursor": "CAPTURE_CURSOR_BEFORE"
+    },
+    "B2": {
+      "activeRelease": null,
+      "branchSkuPublicationAliases": [
+        "SKU-BLUE-3",
+        "SKU-BLACK-2",
+        "SKU-BAG-1"
+      ],
+      "storageRevision": "CAPTURE_K",
+      "branchCursor": "CAPTURE_CURSOR_BEFORE"
+    },
+    "B3": {
+      "activeRelease": "SET_BY_CASE_TO_REL-0_OR_REL-2",
+      "branchSkuPublicationAliases": [
+        "SKU-BLUE-4",
+        "SKU-BLACK-2",
+        "SKU-BAG-1"
+      ],
+      "storageRevision": "CAPTURE_K",
+      "branchCursor": "CAPTURE_CURSOR_BEFORE"
+    }
+  },
+  "independent_counter_examples": {
+    "release": 0,
+    "blueSku": 3,
+    "shirtProduct": 2,
+    "unrelatedContentOnlyBranchCursor": 72,
+    "suppliedCasExampleBefore": 10,
+    "afterOneSuccessfulActivation": 11,
+    "afterTwoSequentialSuccessfulActivations": 12,
+    "afterTwoCompetingActivationsUsingSameCas": 11,
+    "productionRule": "Capture actual K/cursor through production state. One successful activation changes K by exactly +1 and cursor by 0; rejected activation changes neither."
+  },
+  "domain_baseline": {
+    "currency": "EGP",
+    "stock": [
+      {
+        "skuId": "70000000-0000-4000-8000-000000000001",
+        "onHand": "11",
+        "reserved": "2",
+        "carryingValueMinor": "55000"
+      },
+      {
+        "skuId": "80000000-0000-4000-8000-000000000001",
+        "onHand": "7",
+        "reserved": "0",
+        "carryingValueMinor": "35000"
+      },
+      {
+        "skuId": "90000000-0000-4000-8000-000000000001",
+        "onHand": "23",
+        "reserved": "1",
+        "carryingValueMinor": "23000"
+      }
+    ],
+    "branchAssortment": [
+      {
+        "skuId": "70000000-0000-4000-8000-000000000001",
+        "enabled": true
+      },
+      {
+        "skuId": "80000000-0000-4000-8000-000000000001",
+        "enabled": true
+      },
+      {
+        "skuId": "90000000-0000-4000-8000-000000000001",
+        "enabled": true
+      }
+    ],
+    "purchaseOrder": {
+      "syntheticAlias": "PO-1",
+      "approvedQuantity": "10",
+      "receivedQuantity": "3",
+      "remainingAllowance": "7"
+    },
+    "supplierInvoice": {
+      "syntheticAlias": "INV-1",
+      "originalMinor": "10000",
+      "allocatedPaidMinor": "3000",
+      "dueMinor": "7000"
+    },
+    "physicalCashMinor": "100000",
+    "activationExpectedDelta": {
+      "skuRows": 0,
+      "cursor": 0,
+      "assortment": 0,
+      "onHand": 0,
+      "reservations": 0,
+      "carryingValue": 0,
+      "poAllowances": 0,
+      "receipts": 0,
+      "invoices": 0,
+      "cash": 0,
+      "otherMoney": 0
+    },
+    "preparationRequirement": "Establish via identified synthetic local production fixture. These values are expected semantic inputs, not asserted observations."
+  },
+  "manifest_bounds": {
+    "zero": {
+      "base": "REL-0",
+      "members": [],
+      "expected": "CONTENT_REFUSED",
+      "status": "NOT_RUN"
+    },
+    "one": {
+      "base": "REL-0",
+      "members": [
+        "SKU-BLUE-3"
+      ],
+      "expected": "CONTENT_VALID_NO_AUTHORITY",
+      "status": "NOT_RUN"
+    },
+    "sixtyFour": {
+      "companyId": "10000000-0000-4000-8000-000000000001",
+      "catalogId": "b2000000-0000-4000-8000-000000000001",
+      "releaseRevision": 0,
+      "predecessor": null,
+      "orderedMembers": [
+        {
+          "publicationAlias": "BULK-SKU-01",
+          "skuId": "b3000000-0000-4000-8000-000000000001",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 01",
+          "variantSelection": {
+            "code": "01"
+          },
+          "barcode": "00990001",
+          "digestRef": "BULK-SKU-01",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-02",
+          "skuId": "b3000000-0000-4000-8000-000000000002",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 02",
+          "variantSelection": {
+            "code": "02"
+          },
+          "barcode": "00990002",
+          "digestRef": "BULK-SKU-02",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-03",
+          "skuId": "b3000000-0000-4000-8000-000000000003",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 03",
+          "variantSelection": {
+            "code": "03"
+          },
+          "barcode": "00990003",
+          "digestRef": "BULK-SKU-03",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-04",
+          "skuId": "b3000000-0000-4000-8000-000000000004",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 04",
+          "variantSelection": {
+            "code": "04"
+          },
+          "barcode": "00990004",
+          "digestRef": "BULK-SKU-04",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-05",
+          "skuId": "b3000000-0000-4000-8000-000000000005",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 05",
+          "variantSelection": {
+            "code": "05"
+          },
+          "barcode": "00990005",
+          "digestRef": "BULK-SKU-05",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-06",
+          "skuId": "b3000000-0000-4000-8000-000000000006",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 06",
+          "variantSelection": {
+            "code": "06"
+          },
+          "barcode": "00990006",
+          "digestRef": "BULK-SKU-06",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-07",
+          "skuId": "b3000000-0000-4000-8000-000000000007",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 07",
+          "variantSelection": {
+            "code": "07"
+          },
+          "barcode": "00990007",
+          "digestRef": "BULK-SKU-07",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-08",
+          "skuId": "b3000000-0000-4000-8000-000000000008",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 08",
+          "variantSelection": {
+            "code": "08"
+          },
+          "barcode": "00990008",
+          "digestRef": "BULK-SKU-08",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-09",
+          "skuId": "b3000000-0000-4000-8000-000000000009",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 09",
+          "variantSelection": {
+            "code": "09"
+          },
+          "barcode": "00990009",
+          "digestRef": "BULK-SKU-09",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-10",
+          "skuId": "b3000000-0000-4000-8000-000000000010",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 10",
+          "variantSelection": {
+            "code": "10"
+          },
+          "barcode": "00990010",
+          "digestRef": "BULK-SKU-10",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-11",
+          "skuId": "b3000000-0000-4000-8000-000000000011",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 11",
+          "variantSelection": {
+            "code": "11"
+          },
+          "barcode": "00990011",
+          "digestRef": "BULK-SKU-11",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-12",
+          "skuId": "b3000000-0000-4000-8000-000000000012",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 12",
+          "variantSelection": {
+            "code": "12"
+          },
+          "barcode": "00990012",
+          "digestRef": "BULK-SKU-12",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-13",
+          "skuId": "b3000000-0000-4000-8000-000000000013",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 13",
+          "variantSelection": {
+            "code": "13"
+          },
+          "barcode": "00990013",
+          "digestRef": "BULK-SKU-13",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-14",
+          "skuId": "b3000000-0000-4000-8000-000000000014",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 14",
+          "variantSelection": {
+            "code": "14"
+          },
+          "barcode": "00990014",
+          "digestRef": "BULK-SKU-14",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-15",
+          "skuId": "b3000000-0000-4000-8000-000000000015",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 15",
+          "variantSelection": {
+            "code": "15"
+          },
+          "barcode": "00990015",
+          "digestRef": "BULK-SKU-15",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-16",
+          "skuId": "b3000000-0000-4000-8000-000000000016",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 16",
+          "variantSelection": {
+            "code": "16"
+          },
+          "barcode": "00990016",
+          "digestRef": "BULK-SKU-16",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-17",
+          "skuId": "b3000000-0000-4000-8000-000000000017",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 17",
+          "variantSelection": {
+            "code": "17"
+          },
+          "barcode": "00990017",
+          "digestRef": "BULK-SKU-17",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-18",
+          "skuId": "b3000000-0000-4000-8000-000000000018",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 18",
+          "variantSelection": {
+            "code": "18"
+          },
+          "barcode": "00990018",
+          "digestRef": "BULK-SKU-18",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-19",
+          "skuId": "b3000000-0000-4000-8000-000000000019",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 19",
+          "variantSelection": {
+            "code": "19"
+          },
+          "barcode": "00990019",
+          "digestRef": "BULK-SKU-19",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-20",
+          "skuId": "b3000000-0000-4000-8000-000000000020",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 20",
+          "variantSelection": {
+            "code": "20"
+          },
+          "barcode": "00990020",
+          "digestRef": "BULK-SKU-20",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-21",
+          "skuId": "b3000000-0000-4000-8000-000000000021",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 21",
+          "variantSelection": {
+            "code": "21"
+          },
+          "barcode": "00990021",
+          "digestRef": "BULK-SKU-21",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-22",
+          "skuId": "b3000000-0000-4000-8000-000000000022",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 22",
+          "variantSelection": {
+            "code": "22"
+          },
+          "barcode": "00990022",
+          "digestRef": "BULK-SKU-22",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-23",
+          "skuId": "b3000000-0000-4000-8000-000000000023",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 23",
+          "variantSelection": {
+            "code": "23"
+          },
+          "barcode": "00990023",
+          "digestRef": "BULK-SKU-23",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-24",
+          "skuId": "b3000000-0000-4000-8000-000000000024",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 24",
+          "variantSelection": {
+            "code": "24"
+          },
+          "barcode": "00990024",
+          "digestRef": "BULK-SKU-24",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-25",
+          "skuId": "b3000000-0000-4000-8000-000000000025",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 25",
+          "variantSelection": {
+            "code": "25"
+          },
+          "barcode": "00990025",
+          "digestRef": "BULK-SKU-25",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-26",
+          "skuId": "b3000000-0000-4000-8000-000000000026",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 26",
+          "variantSelection": {
+            "code": "26"
+          },
+          "barcode": "00990026",
+          "digestRef": "BULK-SKU-26",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-27",
+          "skuId": "b3000000-0000-4000-8000-000000000027",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 27",
+          "variantSelection": {
+            "code": "27"
+          },
+          "barcode": "00990027",
+          "digestRef": "BULK-SKU-27",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-28",
+          "skuId": "b3000000-0000-4000-8000-000000000028",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 28",
+          "variantSelection": {
+            "code": "28"
+          },
+          "barcode": "00990028",
+          "digestRef": "BULK-SKU-28",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-29",
+          "skuId": "b3000000-0000-4000-8000-000000000029",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 29",
+          "variantSelection": {
+            "code": "29"
+          },
+          "barcode": "00990029",
+          "digestRef": "BULK-SKU-29",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-30",
+          "skuId": "b3000000-0000-4000-8000-000000000030",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 30",
+          "variantSelection": {
+            "code": "30"
+          },
+          "barcode": "00990030",
+          "digestRef": "BULK-SKU-30",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-31",
+          "skuId": "b3000000-0000-4000-8000-000000000031",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 31",
+          "variantSelection": {
+            "code": "31"
+          },
+          "barcode": "00990031",
+          "digestRef": "BULK-SKU-31",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-32",
+          "skuId": "b3000000-0000-4000-8000-000000000032",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 32",
+          "variantSelection": {
+            "code": "32"
+          },
+          "barcode": "00990032",
+          "digestRef": "BULK-SKU-32",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-33",
+          "skuId": "b3000000-0000-4000-8000-000000000033",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 33",
+          "variantSelection": {
+            "code": "33"
+          },
+          "barcode": "00990033",
+          "digestRef": "BULK-SKU-33",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-34",
+          "skuId": "b3000000-0000-4000-8000-000000000034",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 34",
+          "variantSelection": {
+            "code": "34"
+          },
+          "barcode": "00990034",
+          "digestRef": "BULK-SKU-34",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-35",
+          "skuId": "b3000000-0000-4000-8000-000000000035",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 35",
+          "variantSelection": {
+            "code": "35"
+          },
+          "barcode": "00990035",
+          "digestRef": "BULK-SKU-35",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-36",
+          "skuId": "b3000000-0000-4000-8000-000000000036",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 36",
+          "variantSelection": {
+            "code": "36"
+          },
+          "barcode": "00990036",
+          "digestRef": "BULK-SKU-36",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-37",
+          "skuId": "b3000000-0000-4000-8000-000000000037",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 37",
+          "variantSelection": {
+            "code": "37"
+          },
+          "barcode": "00990037",
+          "digestRef": "BULK-SKU-37",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-38",
+          "skuId": "b3000000-0000-4000-8000-000000000038",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 38",
+          "variantSelection": {
+            "code": "38"
+          },
+          "barcode": "00990038",
+          "digestRef": "BULK-SKU-38",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-39",
+          "skuId": "b3000000-0000-4000-8000-000000000039",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 39",
+          "variantSelection": {
+            "code": "39"
+          },
+          "barcode": "00990039",
+          "digestRef": "BULK-SKU-39",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-40",
+          "skuId": "b3000000-0000-4000-8000-000000000040",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 40",
+          "variantSelection": {
+            "code": "40"
+          },
+          "barcode": "00990040",
+          "digestRef": "BULK-SKU-40",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-41",
+          "skuId": "b3000000-0000-4000-8000-000000000041",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 41",
+          "variantSelection": {
+            "code": "41"
+          },
+          "barcode": "00990041",
+          "digestRef": "BULK-SKU-41",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-42",
+          "skuId": "b3000000-0000-4000-8000-000000000042",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 42",
+          "variantSelection": {
+            "code": "42"
+          },
+          "barcode": "00990042",
+          "digestRef": "BULK-SKU-42",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-43",
+          "skuId": "b3000000-0000-4000-8000-000000000043",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 43",
+          "variantSelection": {
+            "code": "43"
+          },
+          "barcode": "00990043",
+          "digestRef": "BULK-SKU-43",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-44",
+          "skuId": "b3000000-0000-4000-8000-000000000044",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 44",
+          "variantSelection": {
+            "code": "44"
+          },
+          "barcode": "00990044",
+          "digestRef": "BULK-SKU-44",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-45",
+          "skuId": "b3000000-0000-4000-8000-000000000045",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 45",
+          "variantSelection": {
+            "code": "45"
+          },
+          "barcode": "00990045",
+          "digestRef": "BULK-SKU-45",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-46",
+          "skuId": "b3000000-0000-4000-8000-000000000046",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 46",
+          "variantSelection": {
+            "code": "46"
+          },
+          "barcode": "00990046",
+          "digestRef": "BULK-SKU-46",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-47",
+          "skuId": "b3000000-0000-4000-8000-000000000047",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 47",
+          "variantSelection": {
+            "code": "47"
+          },
+          "barcode": "00990047",
+          "digestRef": "BULK-SKU-47",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-48",
+          "skuId": "b3000000-0000-4000-8000-000000000048",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 48",
+          "variantSelection": {
+            "code": "48"
+          },
+          "barcode": "00990048",
+          "digestRef": "BULK-SKU-48",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-49",
+          "skuId": "b3000000-0000-4000-8000-000000000049",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 49",
+          "variantSelection": {
+            "code": "49"
+          },
+          "barcode": "00990049",
+          "digestRef": "BULK-SKU-49",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-50",
+          "skuId": "b3000000-0000-4000-8000-000000000050",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 50",
+          "variantSelection": {
+            "code": "50"
+          },
+          "barcode": "00990050",
+          "digestRef": "BULK-SKU-50",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-51",
+          "skuId": "b3000000-0000-4000-8000-000000000051",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 51",
+          "variantSelection": {
+            "code": "51"
+          },
+          "barcode": "00990051",
+          "digestRef": "BULK-SKU-51",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-52",
+          "skuId": "b3000000-0000-4000-8000-000000000052",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 52",
+          "variantSelection": {
+            "code": "52"
+          },
+          "barcode": "00990052",
+          "digestRef": "BULK-SKU-52",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-53",
+          "skuId": "b3000000-0000-4000-8000-000000000053",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 53",
+          "variantSelection": {
+            "code": "53"
+          },
+          "barcode": "00990053",
+          "digestRef": "BULK-SKU-53",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-54",
+          "skuId": "b3000000-0000-4000-8000-000000000054",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 54",
+          "variantSelection": {
+            "code": "54"
+          },
+          "barcode": "00990054",
+          "digestRef": "BULK-SKU-54",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-55",
+          "skuId": "b3000000-0000-4000-8000-000000000055",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 55",
+          "variantSelection": {
+            "code": "55"
+          },
+          "barcode": "00990055",
+          "digestRef": "BULK-SKU-55",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-56",
+          "skuId": "b3000000-0000-4000-8000-000000000056",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 56",
+          "variantSelection": {
+            "code": "56"
+          },
+          "barcode": "00990056",
+          "digestRef": "BULK-SKU-56",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-57",
+          "skuId": "b3000000-0000-4000-8000-000000000057",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 57",
+          "variantSelection": {
+            "code": "57"
+          },
+          "barcode": "00990057",
+          "digestRef": "BULK-SKU-57",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-58",
+          "skuId": "b3000000-0000-4000-8000-000000000058",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 58",
+          "variantSelection": {
+            "code": "58"
+          },
+          "barcode": "00990058",
+          "digestRef": "BULK-SKU-58",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-59",
+          "skuId": "b3000000-0000-4000-8000-000000000059",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 59",
+          "variantSelection": {
+            "code": "59"
+          },
+          "barcode": "00990059",
+          "digestRef": "BULK-SKU-59",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-60",
+          "skuId": "b3000000-0000-4000-8000-000000000060",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 60",
+          "variantSelection": {
+            "code": "60"
+          },
+          "barcode": "00990060",
+          "digestRef": "BULK-SKU-60",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-61",
+          "skuId": "b3000000-0000-4000-8000-000000000061",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 61",
+          "variantSelection": {
+            "code": "61"
+          },
+          "barcode": "00990061",
+          "digestRef": "BULK-SKU-61",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-62",
+          "skuId": "b3000000-0000-4000-8000-000000000062",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 62",
+          "variantSelection": {
+            "code": "62"
+          },
+          "barcode": "00990062",
+          "digestRef": "BULK-SKU-62",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-63",
+          "skuId": "b3000000-0000-4000-8000-000000000063",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 63",
+          "variantSelection": {
+            "code": "63"
+          },
+          "barcode": "00990063",
+          "digestRef": "BULK-SKU-63",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-64",
+          "skuId": "b3000000-0000-4000-8000-000000000064",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 64",
+          "variantSelection": {
+            "code": "64"
+          },
+          "barcode": "00990064",
+          "digestRef": "BULK-SKU-64",
+          "completeProductBodyAlias": "BULK-P0"
+        }
+      ],
+      "expected": "CONTENT_VALID_NO_AUTHORITY",
+      "status": "NOT_RUN"
+    },
+    "sixtyFive": {
+      "companyId": "10000000-0000-4000-8000-000000000001",
+      "catalogId": "b2000000-0000-4000-8000-000000000001",
+      "releaseRevision": 0,
+      "predecessor": null,
+      "orderedMembers": [
+        {
+          "publicationAlias": "BULK-SKU-01",
+          "skuId": "b3000000-0000-4000-8000-000000000001",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 01",
+          "variantSelection": {
+            "code": "01"
+          },
+          "barcode": "00990001",
+          "digestRef": "BULK-SKU-01",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-02",
+          "skuId": "b3000000-0000-4000-8000-000000000002",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 02",
+          "variantSelection": {
+            "code": "02"
+          },
+          "barcode": "00990002",
+          "digestRef": "BULK-SKU-02",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-03",
+          "skuId": "b3000000-0000-4000-8000-000000000003",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 03",
+          "variantSelection": {
+            "code": "03"
+          },
+          "barcode": "00990003",
+          "digestRef": "BULK-SKU-03",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-04",
+          "skuId": "b3000000-0000-4000-8000-000000000004",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 04",
+          "variantSelection": {
+            "code": "04"
+          },
+          "barcode": "00990004",
+          "digestRef": "BULK-SKU-04",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-05",
+          "skuId": "b3000000-0000-4000-8000-000000000005",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 05",
+          "variantSelection": {
+            "code": "05"
+          },
+          "barcode": "00990005",
+          "digestRef": "BULK-SKU-05",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-06",
+          "skuId": "b3000000-0000-4000-8000-000000000006",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 06",
+          "variantSelection": {
+            "code": "06"
+          },
+          "barcode": "00990006",
+          "digestRef": "BULK-SKU-06",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-07",
+          "skuId": "b3000000-0000-4000-8000-000000000007",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 07",
+          "variantSelection": {
+            "code": "07"
+          },
+          "barcode": "00990007",
+          "digestRef": "BULK-SKU-07",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-08",
+          "skuId": "b3000000-0000-4000-8000-000000000008",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 08",
+          "variantSelection": {
+            "code": "08"
+          },
+          "barcode": "00990008",
+          "digestRef": "BULK-SKU-08",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-09",
+          "skuId": "b3000000-0000-4000-8000-000000000009",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 09",
+          "variantSelection": {
+            "code": "09"
+          },
+          "barcode": "00990009",
+          "digestRef": "BULK-SKU-09",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-10",
+          "skuId": "b3000000-0000-4000-8000-000000000010",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 10",
+          "variantSelection": {
+            "code": "10"
+          },
+          "barcode": "00990010",
+          "digestRef": "BULK-SKU-10",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-11",
+          "skuId": "b3000000-0000-4000-8000-000000000011",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 11",
+          "variantSelection": {
+            "code": "11"
+          },
+          "barcode": "00990011",
+          "digestRef": "BULK-SKU-11",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-12",
+          "skuId": "b3000000-0000-4000-8000-000000000012",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 12",
+          "variantSelection": {
+            "code": "12"
+          },
+          "barcode": "00990012",
+          "digestRef": "BULK-SKU-12",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-13",
+          "skuId": "b3000000-0000-4000-8000-000000000013",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 13",
+          "variantSelection": {
+            "code": "13"
+          },
+          "barcode": "00990013",
+          "digestRef": "BULK-SKU-13",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-14",
+          "skuId": "b3000000-0000-4000-8000-000000000014",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 14",
+          "variantSelection": {
+            "code": "14"
+          },
+          "barcode": "00990014",
+          "digestRef": "BULK-SKU-14",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-15",
+          "skuId": "b3000000-0000-4000-8000-000000000015",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 15",
+          "variantSelection": {
+            "code": "15"
+          },
+          "barcode": "00990015",
+          "digestRef": "BULK-SKU-15",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-16",
+          "skuId": "b3000000-0000-4000-8000-000000000016",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 16",
+          "variantSelection": {
+            "code": "16"
+          },
+          "barcode": "00990016",
+          "digestRef": "BULK-SKU-16",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-17",
+          "skuId": "b3000000-0000-4000-8000-000000000017",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 17",
+          "variantSelection": {
+            "code": "17"
+          },
+          "barcode": "00990017",
+          "digestRef": "BULK-SKU-17",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-18",
+          "skuId": "b3000000-0000-4000-8000-000000000018",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 18",
+          "variantSelection": {
+            "code": "18"
+          },
+          "barcode": "00990018",
+          "digestRef": "BULK-SKU-18",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-19",
+          "skuId": "b3000000-0000-4000-8000-000000000019",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 19",
+          "variantSelection": {
+            "code": "19"
+          },
+          "barcode": "00990019",
+          "digestRef": "BULK-SKU-19",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-20",
+          "skuId": "b3000000-0000-4000-8000-000000000020",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 20",
+          "variantSelection": {
+            "code": "20"
+          },
+          "barcode": "00990020",
+          "digestRef": "BULK-SKU-20",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-21",
+          "skuId": "b3000000-0000-4000-8000-000000000021",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 21",
+          "variantSelection": {
+            "code": "21"
+          },
+          "barcode": "00990021",
+          "digestRef": "BULK-SKU-21",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-22",
+          "skuId": "b3000000-0000-4000-8000-000000000022",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 22",
+          "variantSelection": {
+            "code": "22"
+          },
+          "barcode": "00990022",
+          "digestRef": "BULK-SKU-22",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-23",
+          "skuId": "b3000000-0000-4000-8000-000000000023",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 23",
+          "variantSelection": {
+            "code": "23"
+          },
+          "barcode": "00990023",
+          "digestRef": "BULK-SKU-23",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-24",
+          "skuId": "b3000000-0000-4000-8000-000000000024",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 24",
+          "variantSelection": {
+            "code": "24"
+          },
+          "barcode": "00990024",
+          "digestRef": "BULK-SKU-24",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-25",
+          "skuId": "b3000000-0000-4000-8000-000000000025",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 25",
+          "variantSelection": {
+            "code": "25"
+          },
+          "barcode": "00990025",
+          "digestRef": "BULK-SKU-25",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-26",
+          "skuId": "b3000000-0000-4000-8000-000000000026",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 26",
+          "variantSelection": {
+            "code": "26"
+          },
+          "barcode": "00990026",
+          "digestRef": "BULK-SKU-26",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-27",
+          "skuId": "b3000000-0000-4000-8000-000000000027",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 27",
+          "variantSelection": {
+            "code": "27"
+          },
+          "barcode": "00990027",
+          "digestRef": "BULK-SKU-27",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-28",
+          "skuId": "b3000000-0000-4000-8000-000000000028",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 28",
+          "variantSelection": {
+            "code": "28"
+          },
+          "barcode": "00990028",
+          "digestRef": "BULK-SKU-28",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-29",
+          "skuId": "b3000000-0000-4000-8000-000000000029",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 29",
+          "variantSelection": {
+            "code": "29"
+          },
+          "barcode": "00990029",
+          "digestRef": "BULK-SKU-29",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-30",
+          "skuId": "b3000000-0000-4000-8000-000000000030",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 30",
+          "variantSelection": {
+            "code": "30"
+          },
+          "barcode": "00990030",
+          "digestRef": "BULK-SKU-30",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-31",
+          "skuId": "b3000000-0000-4000-8000-000000000031",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 31",
+          "variantSelection": {
+            "code": "31"
+          },
+          "barcode": "00990031",
+          "digestRef": "BULK-SKU-31",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-32",
+          "skuId": "b3000000-0000-4000-8000-000000000032",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 32",
+          "variantSelection": {
+            "code": "32"
+          },
+          "barcode": "00990032",
+          "digestRef": "BULK-SKU-32",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-33",
+          "skuId": "b3000000-0000-4000-8000-000000000033",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 33",
+          "variantSelection": {
+            "code": "33"
+          },
+          "barcode": "00990033",
+          "digestRef": "BULK-SKU-33",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-34",
+          "skuId": "b3000000-0000-4000-8000-000000000034",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 34",
+          "variantSelection": {
+            "code": "34"
+          },
+          "barcode": "00990034",
+          "digestRef": "BULK-SKU-34",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-35",
+          "skuId": "b3000000-0000-4000-8000-000000000035",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 35",
+          "variantSelection": {
+            "code": "35"
+          },
+          "barcode": "00990035",
+          "digestRef": "BULK-SKU-35",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-36",
+          "skuId": "b3000000-0000-4000-8000-000000000036",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 36",
+          "variantSelection": {
+            "code": "36"
+          },
+          "barcode": "00990036",
+          "digestRef": "BULK-SKU-36",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-37",
+          "skuId": "b3000000-0000-4000-8000-000000000037",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 37",
+          "variantSelection": {
+            "code": "37"
+          },
+          "barcode": "00990037",
+          "digestRef": "BULK-SKU-37",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-38",
+          "skuId": "b3000000-0000-4000-8000-000000000038",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 38",
+          "variantSelection": {
+            "code": "38"
+          },
+          "barcode": "00990038",
+          "digestRef": "BULK-SKU-38",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-39",
+          "skuId": "b3000000-0000-4000-8000-000000000039",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 39",
+          "variantSelection": {
+            "code": "39"
+          },
+          "barcode": "00990039",
+          "digestRef": "BULK-SKU-39",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-40",
+          "skuId": "b3000000-0000-4000-8000-000000000040",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 40",
+          "variantSelection": {
+            "code": "40"
+          },
+          "barcode": "00990040",
+          "digestRef": "BULK-SKU-40",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-41",
+          "skuId": "b3000000-0000-4000-8000-000000000041",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 41",
+          "variantSelection": {
+            "code": "41"
+          },
+          "barcode": "00990041",
+          "digestRef": "BULK-SKU-41",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-42",
+          "skuId": "b3000000-0000-4000-8000-000000000042",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 42",
+          "variantSelection": {
+            "code": "42"
+          },
+          "barcode": "00990042",
+          "digestRef": "BULK-SKU-42",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-43",
+          "skuId": "b3000000-0000-4000-8000-000000000043",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 43",
+          "variantSelection": {
+            "code": "43"
+          },
+          "barcode": "00990043",
+          "digestRef": "BULK-SKU-43",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-44",
+          "skuId": "b3000000-0000-4000-8000-000000000044",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 44",
+          "variantSelection": {
+            "code": "44"
+          },
+          "barcode": "00990044",
+          "digestRef": "BULK-SKU-44",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-45",
+          "skuId": "b3000000-0000-4000-8000-000000000045",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 45",
+          "variantSelection": {
+            "code": "45"
+          },
+          "barcode": "00990045",
+          "digestRef": "BULK-SKU-45",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-46",
+          "skuId": "b3000000-0000-4000-8000-000000000046",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 46",
+          "variantSelection": {
+            "code": "46"
+          },
+          "barcode": "00990046",
+          "digestRef": "BULK-SKU-46",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-47",
+          "skuId": "b3000000-0000-4000-8000-000000000047",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 47",
+          "variantSelection": {
+            "code": "47"
+          },
+          "barcode": "00990047",
+          "digestRef": "BULK-SKU-47",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-48",
+          "skuId": "b3000000-0000-4000-8000-000000000048",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 48",
+          "variantSelection": {
+            "code": "48"
+          },
+          "barcode": "00990048",
+          "digestRef": "BULK-SKU-48",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-49",
+          "skuId": "b3000000-0000-4000-8000-000000000049",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 49",
+          "variantSelection": {
+            "code": "49"
+          },
+          "barcode": "00990049",
+          "digestRef": "BULK-SKU-49",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-50",
+          "skuId": "b3000000-0000-4000-8000-000000000050",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 50",
+          "variantSelection": {
+            "code": "50"
+          },
+          "barcode": "00990050",
+          "digestRef": "BULK-SKU-50",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-51",
+          "skuId": "b3000000-0000-4000-8000-000000000051",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 51",
+          "variantSelection": {
+            "code": "51"
+          },
+          "barcode": "00990051",
+          "digestRef": "BULK-SKU-51",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-52",
+          "skuId": "b3000000-0000-4000-8000-000000000052",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 52",
+          "variantSelection": {
+            "code": "52"
+          },
+          "barcode": "00990052",
+          "digestRef": "BULK-SKU-52",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-53",
+          "skuId": "b3000000-0000-4000-8000-000000000053",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 53",
+          "variantSelection": {
+            "code": "53"
+          },
+          "barcode": "00990053",
+          "digestRef": "BULK-SKU-53",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-54",
+          "skuId": "b3000000-0000-4000-8000-000000000054",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 54",
+          "variantSelection": {
+            "code": "54"
+          },
+          "barcode": "00990054",
+          "digestRef": "BULK-SKU-54",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-55",
+          "skuId": "b3000000-0000-4000-8000-000000000055",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 55",
+          "variantSelection": {
+            "code": "55"
+          },
+          "barcode": "00990055",
+          "digestRef": "BULK-SKU-55",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-56",
+          "skuId": "b3000000-0000-4000-8000-000000000056",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 56",
+          "variantSelection": {
+            "code": "56"
+          },
+          "barcode": "00990056",
+          "digestRef": "BULK-SKU-56",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-57",
+          "skuId": "b3000000-0000-4000-8000-000000000057",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 57",
+          "variantSelection": {
+            "code": "57"
+          },
+          "barcode": "00990057",
+          "digestRef": "BULK-SKU-57",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-58",
+          "skuId": "b3000000-0000-4000-8000-000000000058",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 58",
+          "variantSelection": {
+            "code": "58"
+          },
+          "barcode": "00990058",
+          "digestRef": "BULK-SKU-58",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-59",
+          "skuId": "b3000000-0000-4000-8000-000000000059",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 59",
+          "variantSelection": {
+            "code": "59"
+          },
+          "barcode": "00990059",
+          "digestRef": "BULK-SKU-59",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-60",
+          "skuId": "b3000000-0000-4000-8000-000000000060",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 60",
+          "variantSelection": {
+            "code": "60"
+          },
+          "barcode": "00990060",
+          "digestRef": "BULK-SKU-60",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-61",
+          "skuId": "b3000000-0000-4000-8000-000000000061",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 61",
+          "variantSelection": {
+            "code": "61"
+          },
+          "barcode": "00990061",
+          "digestRef": "BULK-SKU-61",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-62",
+          "skuId": "b3000000-0000-4000-8000-000000000062",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 62",
+          "variantSelection": {
+            "code": "62"
+          },
+          "barcode": "00990062",
+          "digestRef": "BULK-SKU-62",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-63",
+          "skuId": "b3000000-0000-4000-8000-000000000063",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 63",
+          "variantSelection": {
+            "code": "63"
+          },
+          "barcode": "00990063",
+          "digestRef": "BULK-SKU-63",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-64",
+          "skuId": "b3000000-0000-4000-8000-000000000064",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 64",
+          "variantSelection": {
+            "code": "64"
+          },
+          "barcode": "00990064",
+          "digestRef": "BULK-SKU-64",
+          "completeProductBodyAlias": "BULK-P0"
+        },
+        {
+          "publicationAlias": "BULK-SKU-65",
+          "skuId": "b3000000-0000-4000-8000-000000000065",
+          "skuRevision": 0,
+          "productId": "b1000000-0000-4000-8000-000000000001",
+          "productRevision": 0,
+          "name": "Bulk member 65",
+          "variantSelection": {
+            "code": "65"
+          },
+          "barcode": "00990065",
+          "digestRef": "BULK-SKU-65",
+          "completeProductBodyAlias": "BULK-P0"
+        }
+      ],
+      "expected": "CONTENT_REFUSED",
+      "status": "NOT_RUN"
+    },
+    "nativeRequirement": "For authenticated variants, create required SKU originals through genuine native ownership; body descriptors and member count do not prove completion."
+  },
+  "byte_bounds": [
+    {
+      "variant": "AT-48-KIB",
+      "byteDecimal": 120,
+      "repeatCount": 49152,
+      "encoding": "exact opaque byte sequence, no signature/envelope claim",
+      "expected": "LENGTH_CHECK_ONLY_WITHIN_BOUND_CONTENT_INVALID",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "OVER-48-KIB",
+      "byteDecimal": 120,
+      "repeatCount": 49153,
+      "encoding": "exact opaque byte sequence, no signature/envelope claim",
+      "expected": "PAYLOAD_TOO_LARGE_NO_EXPENSIVE_OWNERSHIP",
+      "status": "NOT_RUN"
+    }
+  ],
+  "member_mutations": [
+    {
+      "variant": "MISSING-1",
+      "base": "REL-0",
+      "mutation": "delete members[0].skuPublicationIdRef",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "MISSING-2",
+      "base": "REL-0",
+      "mutation": "delete members[0].canonicalContentDigestRef",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "MISSING-3",
+      "base": "REL-0",
+      "mutation": "delete members[0].skuId",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "MISSING-4",
+      "base": "REL-0",
+      "mutation": "delete members[0].skuRevision",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "MISSING-5",
+      "base": "REL-0",
+      "mutation": "delete members[0].productId",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "MISSING-6",
+      "base": "REL-0",
+      "mutation": "delete members[0].productRevision",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "WRONG-PUBLICATION",
+      "base": "REL-0",
+      "mutation": "members[0].skuPublicationIdRef = SKU-BAG-0; all other fields retained",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "WRONG-DIGEST",
+      "base": "REL-0",
+      "mutation": "members[0].canonicalContentDigestRef = SKU-BLUE-2; all other fields retained",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "WRONG-SKU-ID",
+      "base": "REL-0",
+      "mutation": "members[0].skuId = 90000000-0000-4000-8000-000000000001; all other fields retained",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "WRONG-SKU-REVISION",
+      "base": "REL-0",
+      "mutation": "members[0].skuRevision = 4; publication still SKU-BLUE-3",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "WRONG-PRODUCT-ID",
+      "base": "REL-0",
+      "mutation": "members[0].productId = 60000000-0000-4000-8000-000000000001; all other fields retained",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "WRONG-PRODUCT-REVISION",
+      "base": "REL-0",
+      "mutation": "members[0].productRevision = 1; complete member remains SHIRT-P2",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "DUPLICATE-SKU",
+      "base": "REL-0",
+      "mutation": "replace members with [member(SKU-BLUE-3), member(SKU-BLUE-4)]",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "DUPLICATE-PUBLICATION",
+      "base": "REL-0",
+      "mutation": "members[1].skuPublicationIdRef = SKU-BLUE-3; members[0] unchanged",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    }
+  ],
+  "product_mutations": [
+    {
+      "variant": "MISSING-PRODUCT",
+      "base": "SKU-BLUE-3",
+      "mutation": "delete completeProductBodyAlias",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "LEGACY-PRODUCT",
+      "base": "SKU-BLUE-3",
+      "mutation": "supply an old member lacking explicit product/variant data; no inferred SHIRT-P2 body",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "MISSING-VARIANT",
+      "base": "SKU-BLUE-3",
+      "mutation": "delete variantSelection",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "INVALID-COMBINATION",
+      "base": "SKU-BLUE-3",
+      "mutation": "variantSelection = {size:M, color:BLACK}; selected combination absent from validVariantCombinations",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "CONFLICTING-PRODUCT-BODY",
+      "base": "REL-0",
+      "mutation": "SKU-BLACK-2 pins SHIRT-P2 with names.en changed to Conflicting shirt; same company/product ID/revision 2",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "CONFLICTING-PRODUCT-REVISION",
+      "base": "REL-0",
+      "mutation": "SKU-BLACK-2 and its manifest coordinate pin SHIRT-P1/revision 1 while SKU-BLUE-3 pins SHIRT-P2/revision 2",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "GAPPED-PRODUCT-PROVENANCE",
+      "base": "SKU-BLUE-3",
+      "mutation": "required native provenance retains SHIRT-P0 then SHIRT-P2; SHIRT-P1 is unavailable; never manufacture it",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    }
+  ],
+  "history_mutations": [
+    {
+      "variant": "NONZERO-GENESIS",
+      "base": "release_history",
+      "mutation": "only REL-1 exists, predecessor not present",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "MISSING-PREDECESSOR",
+      "base": "REL-1",
+      "mutation": "predecessor = null",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "MISSING-INTERMEDIATE",
+      "base": "release_history",
+      "mutation": "actual observation has REL-0 and REL-2 but lacks REL-1",
+      "expected": "REFUSED_KNOWN_GAPPED_SEQUENCE",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "PLUS-TWO",
+      "base": "REL-1",
+      "mutation": "releaseRevision = 2; predecessor stays REL-0/revision 0",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "DUPLICATE-VERSION",
+      "base": "release_history",
+      "mutation": "two actual distinct publications claim releaseRevision 1 and predecessor REL-0",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "REWRITTEN-ORIGINAL",
+      "base": "REL-1",
+      "mutation": "retain its original publication identity while replacing its original content/digest",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "WRONG-PREDECESSOR-ID",
+      "base": "REL-2",
+      "mutation": "predecessor.publicationIdRef = SKU-BLUE-3",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "WRONG-PREDECESSOR-REVISION",
+      "base": "REL-2",
+      "mutation": "predecessor.releaseRevision = 0; ID/digest still REL-1",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "WRONG-PREDECESSOR-DIGEST",
+      "base": "REL-2",
+      "mutation": "predecessor.canonicalContentDigestRef = REL-0; ID/revision still REL-1",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "CATALOG-CHANGE",
+      "base": "REL-2",
+      "mutation": "catalogId = 40000000-0000-4000-8000-000000000001; predecessor still REL-1 of catalogA",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "COMPANY-CHANGE",
+      "base": "REL-2",
+      "mutation": "companyId = 20000000-0000-4000-8000-000000000001; predecessor still REL-1 of companyA",
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    }
+  ],
+  "scalar_mutations": [
+    {
+      "variant": "NEGATIVE-REVISION",
+      "rawDecimal": "-1",
+      "expected": "REFUSED_NO_WRAP",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "INT64-OVERFLOW",
+      "rawDecimal": "9223372036854775808",
+      "expected": "REFUSED_NO_WRAP",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "INT64-SUCCESSOR-OVERFLOW",
+      "suppliedCurrentDecimal": "9223372036854775807",
+      "requestedIncrement": 1,
+      "layer": "L1_ONLY_NO_SYNTHETIC_NATIVE_SEQUENCE",
+      "expected": "REFUSED_NO_WRAP",
+      "status": "NOT_RUN"
+    }
+  ],
+  "principal_variants": [
+    {
+      "variant": "CURRENT-BRANCH-GRANT",
+      "requiredPermission": "CATALOG_ACTIVATE/ADMINISTER",
+      "authenticationSource": "ACTUAL_CURRENT_MASTER_SESSION_AND_ADMISSION",
+      "expected": "ELIGIBLE_IF_ALL_OTHER_PREREQUISITES_MATCH",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "UNAUTHENTICATED",
+      "expected": "REFUSED_NO_PROTECTED_DATA_NO_DOMAIN_DELTA",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "ADMITTED_DEVICE_ONLY",
+      "expected": "REFUSED_NO_PROTECTED_DATA_NO_DOMAIN_DELTA",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "DISABLED_ACCOUNT",
+      "expected": "REFUSED_NO_PROTECTED_DATA_NO_DOMAIN_DELTA",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "REVOKED_SESSION",
+      "expected": "REFUSED_NO_PROTECTED_DATA_NO_DOMAIN_DELTA",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "NO_CURRENT_GRANT",
+      "expected": "REFUSED_NO_PROTECTED_DATA_NO_DOMAIN_DELTA",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "CLIENT_CLAIMED_GRANT_ONLY",
+      "expected": "REFUSED_NO_PROTECTED_DATA_NO_DOMAIN_DELTA",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "COMPANY_ADMIN_ONLY",
+      "expected": "REFUSED_NO_PROTECTED_DATA_NO_DOMAIN_DELTA",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "WRONG_BRANCH",
+      "expected": "REFUSED_NO_PROTECTED_DATA_NO_DOMAIN_DELTA",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "WRONG_COMPANY",
+      "expected": "REFUSED_NO_PROTECTED_DATA_NO_DOMAIN_DELTA",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "UNAUTHORIZED_RELATED_ID",
+      "expected": "REFUSED_NO_PROTECTED_DATA_NO_DOMAIN_DELTA",
+      "status": "NOT_RUN"
+    }
+  ],
+  "native_source_variants": [
+    {
+      "variant": "AUTHENTICATED-KNOWN-EMPTY",
+      "prerequisite": "Successful actual authenticated native history observation for new catalog; existing members genuinely completed",
+      "expected": "GENESIS_0_WITH_NO_PREDECESSOR_CAN_BE_PREPARED_NOT_ACTIVATED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "READ_UNAVAILABLE",
+      "expected": "ADMISSION_OR_RECOVERY_HELD_NO_EMPTY_DEFAULT_NO_FABRICATED_EVIDENCE",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "MEMBER_UNAVAILABLE",
+      "expected": "ADMISSION_OR_RECOVERY_HELD_NO_EMPTY_DEFAULT_NO_FABRICATED_EVIDENCE",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "ORIGINAL_COMPLETION_MEMBERSHIP_MISSING",
+      "expected": "ADMISSION_OR_RECOVERY_HELD_NO_EMPTY_DEFAULT_NO_FABRICATED_EVIDENCE",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "NATIVE_SOURCE_CLOSED",
+      "expected": "ADMISSION_OR_RECOVERY_HELD_NO_EMPTY_DEFAULT_NO_FABRICATED_EVIDENCE",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "HISTORICAL_ORIGINAL_CUT_MISSING",
+      "expected": "ADMISSION_OR_RECOVERY_HELD_NO_EMPTY_DEFAULT_NO_FABRICATED_EVIDENCE",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "EXACT_BRANCH_BEFORE_MISSING",
+      "expected": "ADMISSION_OR_RECOVERY_HELD_NO_EMPTY_DEFAULT_NO_FABRICATED_EVIDENCE",
+      "status": "NOT_RUN"
+    }
+  ],
+  "original_capture_fields": [
+    "releaseOriginalExactBytesAndBody",
+    "orderedManifestAndResolvedOriginalNames",
+    "originalNativeCompletedCutAndMembership",
+    "exactBranchBeforePublicationIdsDigestsBodies",
+    "originalActor",
+    "operationId",
+    "semanticPayloadDigest",
+    "originalAuthorizationRequirement",
+    "originalOrderedEffects",
+    "originalDurableResult",
+    "originalResourceDependencyIdsRevisionsDigests",
+    "originalAuditAndOutboxIdentities"
+  ],
+  "refusal_fixture": {
+    "operationAlias": "REF-1",
+    "requestedRelease": "REL-1",
+    "activeReleaseBefore": "REL-0",
+    "branchBefore": "B0",
+    "mismatchingMember": {
+      "required": "SKU-BAG-1",
+      "actual": "SKU-BAG-0"
+    },
+    "nativeCutRequirement": "ACTUAL_COMPLETED_REL-0_AND_REL-1_CUT_CAPTURED_AT_ORIGINAL_REFUSAL",
+    "laterChange": "Current BAG-1 and completed newer releases cannot reinterpret original closed refusal",
+    "expected": "ORIGINAL_REFUSAL_EXACT_NO_ACTIVATION",
+    "status": "NOT_RUN"
+  },
+  "purchasing_mutations": [
+    {
+      "variant": "EXACT-RELEASE",
+      "reference": {
+        "publicationIdRef": "REL-0",
+        "revision": 0
+      },
+      "namedMember": {
+        "skuPublicationIdRef": "SKU-BLUE-3",
+        "canonicalContentDigestRef": "SKU-BLUE-3",
+        "skuId": "70000000-0000-4000-8000-000000000001",
+        "skuRevision": 3,
+        "productId": "50000000-0000-4000-8000-000000000001",
+        "productRevision": 2
+      },
+      "expected": "EXACT_SOURCE_MEMBERSHIP_ONLY_NO_POLICY_QUALIFICATION",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "SKU-AS-RELEASE",
+      "reference": {
+        "publicationIdRef": "SKU-BLUE-3",
+        "revision": 3
+      },
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "SKU-REVISION-AS-RELEASE",
+      "reference": {
+        "publicationIdRef": "REL-0",
+        "revision": 3
+      },
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "CURSOR-AS-RELEASE",
+      "reference": {
+        "publicationIdRef": "CONTENT_ONLY_CURSOR_72",
+        "revision": 72
+      },
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "FOREIGN-CATALOG",
+      "reference": {
+        "publicationIdRef": "OTHER-CATALOG-PUBLICATION",
+        "revision": 0
+      },
+      "expected": "REFUSED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "PRODUCT-ONLY",
+      "reference": {
+        "publicationIdRef": "REL-0",
+        "revision": 0
+      },
+      "productId": "50000000-0000-4000-8000-000000000001",
+      "skuOmitted": true,
+      "expected": "NO_INFERRED_NAMED_SKU",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "UNLISTED-BLACK-IN-REL3",
+      "reference": {
+        "publicationIdRef": "REL-3",
+        "revision": 3
+      },
+      "namedMember": {
+        "skuPublicationIdRef": "SKU-BLACK-2",
+        "canonicalContentDigestRef": "SKU-BLACK-2",
+        "skuId": "80000000-0000-4000-8000-000000000001",
+        "skuRevision": 2,
+        "productId": "50000000-0000-4000-8000-000000000001",
+        "productRevision": 2
+      },
+      "expected": "NO_MATCHING_MEMBER_SOURCE",
+      "status": "NOT_RUN"
+    },
+    {
+      "variant": "STALE-CURRENT-BAG",
+      "reference": {
+        "publicationIdRef": "REL-0",
+        "revision": 0
+      },
+      "currentBranchBag": "SKU-BAG-1",
+      "expected": "NO_CURRENT_MATCHING_SOURCE_HISTORICAL_COORDINATE_RETAINED",
+      "status": "NOT_RUN"
+    }
+  ],
+  "purchasing_boundary": {
+    "currentEnvelopeExpected": "UNQUALIFIED_SELECTORS",
+    "categorySelector": {
+      "label": "clothing",
+      "expected": "UNQUALIFIED_SELECTORS"
+    },
+    "employeeApprovalExpected": "NOT_QUALIFIED_BY_CATALOG_SOURCE",
+    "evidenceExpected": "NOT_QUALIFIED_BY_CATALOG_SOURCE",
+    "policyValidityExpected": "NOT_QUALIFIED_BY_CATALOG_SOURCE",
+    "oldPoFreshnessExpected": "NOT_QUALIFIED_BY_NEW_RELEASE",
+    "arrivalPolicyExpected": "UNAVAILABLE",
+    "arrivalAttachmentExpected": "UNAVAILABLE",
+    "receivingRightsExpected": "NOT_GRANTED",
+    "status": "NOT_RUN"
+  },
+  "case_statuses": {
+    "CSR-001": "NOT_RUN",
+    "CSR-002": "NOT_RUN",
+    "CSR-003": "NOT_RUN",
+    "CSR-004": "NOT_RUN",
+    "CSR-005": "NOT_RUN",
+    "CSR-006": "NOT_RUN",
+    "CSR-007": "NOT_RUN",
+    "CSR-008": "NOT_RUN",
+    "CSR-009": "NOT_RUN",
+    "CSR-010": "NOT_RUN",
+    "CSR-011": "NOT_RUN",
+    "CSR-012": "NOT_RUN",
+    "CSR-013": "NOT_RUN",
+    "CSR-014": "NOT_RUN",
+    "CSR-015": "NOT_RUN",
+    "CSR-016": "NOT_RUN",
+    "CSR-017": "NOT_RUN",
+    "CSR-018": "NOT_RUN",
+    "CSR-019": "NOT_RUN",
+    "CSR-020": "NOT_RUN",
+    "CSR-021": "NOT_RUN",
+    "CSR-022": "NOT_RUN",
+    "CSR-023": "NOT_RUN",
+    "CSR-024": "NOT_RUN",
+    "CSR-025": "NOT_RUN",
+    "CSR-026": "NOT_RUN"
+  }
+}

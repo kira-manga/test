@@ -1,0 +1,224 @@
+{
+  "date": "2026-11-12",
+  "repository": "kira-manga/test",
+  "repository_visibility": "public",
+  "application_source_revision": "a00d830336e21ecd4d251845646b6eef91c8b3f8",
+  "application_tree": "3fb08f8ec2acfa6064a069a3cfa40c9a7917e431",
+  "manifest_source_revision": "c14284d0f8ce0598199a9abe8afe3fde344c8e85",
+  "new_creation_lookup_included": false,
+  "artifacts": [
+    {
+      "artifact_id": 13925473115,
+      "artifact_name": "pos-windows-msi-43179326171-1",
+      "artifact_zip_bytes": 85907941,
+      "artifact_zip_sha256": "c088ba8edaed1faff43e5aa8bbf0be418bb38e886a83b91625c14f7ffdd1e3af",
+      "run_id": 43179326171,
+      "run_attempt": 1,
+      "run_url": "https://github.com/kira-manga/test/actions/runs/43179326171",
+      "download_url": "https://github.com/kira-manga/test/actions/runs/43179326171/artifacts/13925473115",
+      "aux_snapshot_revision": "79ed5c7a9bff3fc1c776b10ec50c5a676e82dce3",
+      "expires_at": "2026-11-26T08:05:13Z",
+      "manifest_sha256": "50973fae48e3277f15472b6673845a5407bf145549d19dd5dc5637e765a4a5ba",
+      "manifest_files_verified": 15,
+      "checksum_entries_verified": 16,
+      "metadata": {
+        "aux_snapshot_revision": "79ed5c7a9bff3fc1c776b10ec50c5a676e82dce3",
+        "build_status": "success",
+        "desktop_smoke": "passed",
+        "format": "msi",
+        "host_arch": "x64",
+        "host_os": "windows",
+        "package": "UkkeraPOS-0.1.0.msi",
+        "run_attempt": "1",
+        "run_id": "43179326171",
+        "signing": "unsigned-local-test",
+        "source_revision": "c14284d0f8ce0598199a9abe8afe3fde344c8e85",
+        "workflow": "POS desktop native packages (manual, auxiliary)"
+      },
+      "packages": [
+        {
+          "path": "UkkeraPOS-0.1.0.msi",
+          "sha256": "96adec8c77732c0a5e6f7580bd07ee2a140dd847b2f2343592b2887e1cd5515d",
+          "bytes": 86786844
+        }
+      ]
+    },
+    {
+      "artifact_id": 13925671503,
+      "artifact_name": "pos-owner-macos-x64-43177650760-1",
+      "artifact_zip_bytes": 97979479,
+      "artifact_zip_sha256": "cb23923af5e17af1d0bae1044eba02a3dbd1065d07f19a0da4e6899f5a1c1963",
+      "run_id": 43177650760,
+      "run_attempt": 1,
+      "run_url": "https://github.com/kira-manga/test/actions/runs/43177650760",
+      "download_url": "https://github.com/kira-manga/test/actions/runs/43177650760/artifacts/13925671503",
+      "aux_snapshot_revision": "1e18fc33c95fc2596c87829fbd95c0569e247c8a",
+      "expires_at": "2026-11-26T07:54:54Z",
+      "manifest_sha256": "e6e3a86fc0be5bd39c982e5eb53817130f0a09902ef43c9cbedd1be7e9985b8e",
+      "manifest_files_verified": 18,
+      "checksum_entries_verified": 19,
+      "metadata": {
+        "aux_snapshot_revision": "1e18fc33c95fc2596c87829fbd95c0569e247c8a",
+        "build_status": "success",
+        "desktop_smoke": "passed",
+        "format": "dmg",
+        "host_arch": "x64",
+        "host_os": "macos",
+        "package": "UkkeraPOS-1.0.0.dmg",
+        "run_attempt": "1",
+        "run_id": "43177650760",
+        "signing": "unsigned-local-test",
+        "source_revision": "c14284d0f8ce0598199a9abe8afe3fde344c8e85",
+        "workflow": "POS owner test packages (manual, auxiliary)"
+      },
+      "packages": [
+        {
+          "path": "UkkeraPOS-1.0.0.dmg",
+          "sha256": "967fc86910fe9ecca1f844e8e8991a0f2645ea14e7c5c0c7f3a71038bec38331",
+          "bytes": 98320275
+        }
+      ]
+    },
+    {
+      "artifact_id": 13925765614,
+      "artifact_name": "pos-owner-macos-arm64-43177650760-1",
+      "artifact_zip_bytes": 96181081,
+      "artifact_zip_sha256": "b4b667705c813338031e4ad8694e79abc315ad85263bdadc6d9e0ced5d442063",
+      "run_id": 43177650760,
+      "run_attempt": 1,
+      "run_url": "https://github.com/kira-manga/test/actions/runs/43177650760",
+      "download_url": "https://github.com/kira-manga/test/actions/runs/43177650760/artifacts/13925765614",
+      "aux_snapshot_revision": "1e18fc33c95fc2596c87829fbd95c0569e247c8a",
+      "expires_at": "2026-11-26T07:50:45Z",
+      "manifest_sha256": "80dbfdbcc253db371cd0e09b37134e5619ff800155cac183e0bb4997d761654f",
+      "manifest_files_verified": 18,
+      "checksum_entries_verified": 19,
+      "metadata": {
+        "aux_snapshot_revision": "1e18fc33c95fc2596c87829fbd95c0569e247c8a",
+        "build_status": "success",
+        "desktop_smoke": "passed",
+        "format": "dmg",
+        "host_arch": "arm64",
+        "host_os": "macos",
+        "package": "UkkeraPOS-1.0.0.dmg",
+        "run_attempt": "1",
+        "run_id": "43177650760",
+        "signing": "unsigned-local-test",
+        "source_revision": "c14284d0f8ce0598199a9abe8afe3fde344c8e85",
+        "workflow": "POS owner test packages (manual, auxiliary)"
+      },
+      "packages": [
+        {
+          "path": "UkkeraPOS-1.0.0.dmg",
+          "sha256": "028210802f39e6661edff430f02cee73072644b06fc5f060fe659a262946780e",
+          "bytes": 96526933
+        }
+      ]
+    },
+    {
+      "artifact_id": 13926298925,
+      "artifact_name": "pos-owner-android-43179698847-1",
+      "artifact_zip_bytes": 35674105,
+      "artifact_zip_sha256": "6ce3041ddba8e77fc61dc80bfb1dd0160ae9cf6825c288772f96bbe0a6048847",
+      "run_id": 43179698847,
+      "run_attempt": 1,
+      "run_url": "https://github.com/kira-manga/test/actions/runs/43179698847",
+      "download_url": "https://github.com/kira-manga/test/actions/runs/43179698847/artifacts/13926298925",
+      "aux_snapshot_revision": "0393a9fd8ebaa0832b33bc6cef4b8daac26d7a07",
+      "expires_at": "2026-11-26T08:22:26Z",
+      "manifest_sha256": "12d51e6b42324e76d7981534433b9deab853f5148ee958156d1ca511ee963c42",
+      "manifest_files_verified": 8,
+      "checksum_entries_verified": 9,
+      "metadata": {
+        "harness_revision": "0393a9fd8ebaa0832b33bc6cef4b8daac26d7a07",
+        "inputs": [
+          {
+            "files": 1,
+            "kind": "selected-diagnostic-files",
+            "pattern": "testing-inputs/apk-pair.json",
+            "present": true
+          },
+          {
+            "files": 1,
+            "kind": "selected-diagnostic-files",
+            "pattern": "testing-inputs/application-source-files.json",
+            "present": true
+          },
+          {
+            "files": 1,
+            "kind": "selected-diagnostic-files",
+            "pattern": "build/owner-android-verification.json",
+            "present": true
+          },
+          {
+            "kind": "apk",
+            "name": "ukkera-pos-testing.apk",
+            "present": true,
+            "sha256": "38308dcfc5672c4f26e061e9cb05cdee26f4d4c6af1d4cc3680c94161141ca33"
+          },
+          {
+            "kind": "apk",
+            "name": "ukkera-pos-runtime-tests.apk",
+            "present": true,
+            "sha256": "e5307fb1db61a2dfbc624e32c5067fb10edb4bf36bd70ea2351a24a3cfa24616"
+          }
+        ],
+        "repository": "kira-manga/test",
+        "requested_source_revision": "c14284d0f8ce0598199a9abe8afe3fde344c8e85",
+        "run_attempt": "1",
+        "run_id": "43179698847",
+        "scope": "Sanitized diagnostic copies and selected unchanged APK bytes; not a test verdict.",
+        "snapshot_source_revision": "c14284d0f8ce0598199a9abe8afe3fde344c8e85"
+      },
+      "packages": [
+        {
+          "path": "ukkera-pos-runtime-tests.apk",
+          "sha256": "e5307fb1db61a2dfbc624e32c5067fb10edb4bf36bd70ea2351a24a3cfa24616",
+          "bytes": 5077495
+        },
+        {
+          "path": "ukkera-pos-testing.apk",
+          "sha256": "38308dcfc5672c4f26e061e9cb05cdee26f4d4c6af1d4cc3680c94161141ca33",
+          "bytes": 34382510
+        }
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "run_id": 43177650760,
+      "outcome": "macOS ARM64 and Intel succeeded; Windows publication refused native MSI log encoding; Android DEX build exhausted the initial heap",
+      "run_url": "https://github.com/kira-manga/test/actions/runs/43177650760",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "run_id": 43179326171,
+      "outcome": "Windows packaging/startup/publication passed after native MSI log normalization; application tree unchanged",
+      "run_url": "https://github.com/kira-manga/test/actions/runs/43179326171",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run_id": 43179698847,
+      "outcome": "Android retained input/source verification, matching source build, fatal lint and public staging passed with larger heap; source/APKs unchanged",
+      "run_url": "https://github.com/kira-manga/test/actions/runs/43179698847",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "workflow": {
+    "path": ".github/workflows/pos-owner-test-packages.yml",
+    "sha256": "32875cfe6887a1e1898cd989180e7e49bfdcb174b83109b138e72c6ff62fcd5c",
+    "triggers": [
+      "workflow_dispatch"
+    ],
+    "platform_choices": [
+      "all",
+      "android",
+      "desktop"
+    ],
+    "configuration_validation": "PASS; shell/Python/YAML/XML/package configuration, manual repository guards, publication boundaries and artifact hygiene",
+    "android_build_and_lint": "BUILD SUCCESSFUL in 19m 38s"
+  }
+}

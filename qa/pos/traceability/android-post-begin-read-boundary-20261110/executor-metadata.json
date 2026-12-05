@@ -1,0 +1,11 @@
+{
+  "result": "SIGNED_CHANGED_EXECUTOR_COMPILED_NOT_EXECUTED",
+  "source_revision": "24ba898b45ed2af4eb87075595c9d13e4ca7c649",
+  "working_tree_dirty": false,
+  "apk": "ukkera-pos-runtime-tests.apk",
+  "apk_bytes": 5406403,
+  "apk_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "build_command": ":apps:android-runtime-tests:assembleLocalTesting",
+  "limits": "Fixed post-Begin read/Start executor boundary observations only; all production authority, assertions/fixtures/opt-ins/deadlines unchanged. Compilation and signature verification are not native execution or acceptance."
+}

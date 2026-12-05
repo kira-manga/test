@@ -1,0 +1,47 @@
+{
+  "design": "food-financial-rpc",
+  "version": "1.0.0",
+  "freeze_state": "FROZEN",
+  "execution_state": "NOT RUN",
+  "frozen_at_utc": "2026-11-06T12:58:33Z",
+  "case_inventory": {
+    "first": "FFRC-001",
+    "last": "FFRC-032",
+    "count": 32
+  },
+  "frozen_files": {
+    "README.md": {
+      "bytes": 12875,
+      "sha256": "549a8d87b41d8c4ad848bceaf8f9327cac3fb1b5d61acac3b607594831355c95"
+    },
+    "cases.md": {
+      "bytes": 33123,
+      "sha256": "77ebc205ff504658350d891b0709a8d49d7a834b25121f249d8bc96a9a579352"
+    },
+    "fixtures.json": {
+      "bytes": 11822,
+      "sha256": "4461dfc58fc8f5e9d4e1df0ebdfc431dd8c92b8610f450a5bd6ef911549fbd01"
+    }
+  },
+  "behavior_contract": "../../contracts/LOCAL-FOOD-CASH-FINANCIAL-RPC.md",
+  "behavior_clarifications": [
+    "Scoped RETURN_RECEIPT_LOOKUP can expose the bounded immutable receipt across cashier ownership; it does not expose original cashier/custody/payer identities or grant order/payment/original-result authority.",
+    "A non-mutating pending/already-applied ApplyOriginal outcome uses current CASH_READ, exact original ownership/source and applicable current original-recovery access. COLLECTION_ATTEST is required for actual new accounting, not an extra read gate.",
+    "Missing or unqualified original sources, including unsupported original refusal sources, stay unavailable and unresolved with no false terminal acceptance or application ACK."
+  ],
+  "execution_rules": [
+    "Freeze precedes harness wiring and execution.",
+    "Preserve cases, semantic fixture inputs, assertions and exact expected outcomes when wiring public typed forms.",
+    "Record actual runtime identity/revision/source bindings without treating synthetic bytes, descriptors or matching DTOs as qualified authority or native custody.",
+    "Any expectation correction requires a separately versioned independent rationale and preservation of this version.",
+    "Supporting and controlled-port observations do not qualify production persistence, admitted RPC or native physical close/reopen behavior.",
+    "Pending device execution and owner acceptance are separate from missing implementation and failed required non-device verification."
+  ],
+  "execution_results": [],
+  "specification_checks": [
+    "32 unique consecutive case headings and valid relative source links",
+    "Valid JSON fixtures",
+    "Independent exact tax, payable, cash and stock arithmetic",
+    "52-byte pattern, 256 retained-request composition and 30-second reaping threshold"
+  ]
+}

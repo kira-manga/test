@@ -3,6 +3,7 @@ package com.ukkera.pos.database
 import com.ukkera.pos.catalog.CatalogUnit
 import com.ukkera.pos.catalog.UnitDimension
 import com.ukkera.pos.catalog.store.*
+import com.ukkera.pos.inventory.StockCustody
 import com.ukkera.pos.inventory.store.*
 import com.ukkera.pos.pricing.TaxInclusion
 import com.ukkera.pos.pricing.TaxSnapshot
@@ -30,6 +31,93 @@ import kotlin.test.*
  * Windows/macOS, device withdrawal or full-case pass is claimed by this class.
  */
 class StockRetainedAuthorizationNativeSupportingTest {
+    /** Self-authored, NOT independent. Real Master authorization and native history, without TCP. */
+    @Test fun lanCountCaptureAndPostKeepTheirOwnExactResultsAcrossReopen(): Unit = runBlocking {
+        val fixture = LanBusinessNativeFixture()
+        val profile = LocalMasterRpcWorkflowProfile.LAN_BUSINESS
+        val countId = next()
+        val countRead = LocalStockCommands.count(countId)
+        fun executeAccess(request: MutationRequest) = LocalMasterRpcBusinessAccess.Execute(request, profile)
+        fun lookupAccess(request: MutationRequest) = LocalMasterRpcBusinessAccess.Lookup(identity(fixture, request), profile)
+        suspend fun authorize(access: LocalMasterRpcBusinessAccess, credentials: LocalGatewayCredentials = fixture.credentials) =
+            assertIs<LocalMasterEndpoint>(fixture.endpoint).authorizeRpcBusiness(credentials, access,
+                requireRecovery = access !is LocalMasterRpcBusinessAccess.Read)
+        suspend fun count() = assertNotNull(LocalStockQueries.decodeCount(assertIs<ReadReply.Data>(fixture.read(countRead)).payload))
+        val readAccess = LocalMasterRpcBusinessAccess.Read(countRead, profile)
+        val once = mapOf("operation_result" to 1L, "journal_envelope" to 1L, "audit_event" to 1L, "outbox_intent" to 1L)
+
+        try {
+            fixture.install()
+            prepareStock(fixture, 12)
+            val quantities = LocalStockQueries.decodeQuantities(assertIs<ReadReply.Data>(
+                fixture.read(LocalStockCommands.quantities(sku))).payload)
+            val capture = LocalStockRelationalCommandsV2.captureCount(op(), LocalCountCaptureRequest(countId,
+                LocalStockPositionRef(sku, warehouse, null, StockCustody.RELEASED),
+                assertNotNull(quantities.itemStorageRevision), "synthetic.count.capture"))
+            assertEquals(LocalMasterRpcAccessResult.ALLOWED, authorize(executeAccess(capture)))
+            val captureResult = applied(fixture.execute(capture))
+            assertEquals(LocalStockResultKind.COUNT_CAPTURED,
+                LocalStockRelationalCommandsV2.decodeResult(capture.payload, captureResult.result).kind)
+            assertEquals(LocalMasterRpcAccessResult.ALLOWED, authorize(readAccess))
+            val captured = count()
+            assertEquals(countId, captured.countId)
+            assertEquals(Quantity(each, 12, 0), captured.capturedQuantity)
+            assertNull(captured.counted)
+
+            val post = LocalStockRelationalCommandsV2.postCount(op(), LocalCountPostRequest(countId, captured.storageRevision,
+                Quantity(each, 11, 0), "synthetic.count.post"))
+            val foreign = fixture.enrollStockActor()
+            assertEquals(LocalMasterRpcAccessResult.DENIED, authorize(executeAccess(post), foreign))
+            assertEquals(LocalMasterRpcAccessResult.ALLOWED, authorize(executeAccess(post)))
+            val postResult = applied(fixture.execute(post))
+            assertEquals(LocalStockResultKind.COUNT_POSTED,
+                LocalStockRelationalCommandsV2.decodeResult(post.payload, postResult.result).kind)
+
+            assertEquals(LocalMasterRpcAccessResult.DENIED, authorize(lookupAccess(post), foreign))
+            val different = LocalMasterRpcBusinessAccess.Lookup(OperationIdentity(fixture.scope.branchId, post.operationId,
+                fixture.actor, 1, "0".repeat(64)), profile)
+            assertEquals(LocalMasterRpcAccessResult.DENIED, authorize(different))
+            assertEquals(Quantity(each, 11, 0), stock(fixture).onHand)
+            assertEquals(egp(44_000), cost(fixture).carryingValue)
+            assertEquals(Quantity(each, 11, 0), count().counted)
+            for ((request, original) in listOf(capture to captureResult, post to postResult)) {
+                assertEquals(LocalMasterRpcAccessResult.ALLOWED, authorize(lookupAccess(request)))
+                assertEquals(LocalMasterRpcAccessResult.ALLOWED, authorize(executeAccess(request)))
+                sameOriginal(original, recorded(fixture.execute(request)))
+                assertEquals(once, fixture.operationCounts(request.operationId))
+            }
+
+            fixture.reopen()
+            for ((request, original) in listOf(capture to captureResult, post to postResult)) {
+                assertEquals(LocalMasterRpcAccessResult.ALLOWED, authorize(lookupAccess(request)))
+                sameOriginal(original, assertIs<LookupReply.Found>(lookup(fixture, fixture.credentials, request)).result)
+                assertEquals(once, fixture.operationCounts(request.operationId))
+            }
+            assertEquals(Quantity(each, 11, 0), count().counted)
+            assertEquals(Quantity(each, 11, 0), stock(fixture).onHand)
+            assertEquals(egp(44_000), cost(fixture).carryingValue)
+
+            val grants = listOf(
+                PermissionGrant(Permission(SecurityAction.OPERATION_RESULT_RECOVERY, PermissionVerb.PERFORM),
+                    fixture.scope, GrantEffect.ALLOW, ownerAccess = OwnerAccess.OWN_ONLY, namedSubjectId = fixture.actor),
+                PermissionGrant(Permission(SecurityAction.INVENTORY_QUANTITY_READ, PermissionVerb.PERFORM),
+                    fixture.scope, GrantEffect.ALLOW, ownerAccess = OwnerAccess.OWN_ONLY, namedSubjectId = fixture.actor),
+                PermissionGrant(Permission(SecurityAction.INVENTORY_QUANTITY_READ, PermissionVerb.PERFORM),
+                    fixture.scope, GrantEffect.DENY, ownerAccess = OwnerAccess.OWN_ONLY, namedSubjectId = fixture.actor, targetIds = setOf(countId)),
+            )
+            fixture.activatePolicy(ActivatedLocalPolicy(fixture.scope, fixture.actor, Revision(1), grants,
+                LocalSessionPolicy(2), ThrottlePolicy(), approvalPolicy = null))
+            fixture.login()
+            assertEquals(LocalMasterRpcAccessResult.DENIED, authorize(readAccess))
+            assertEquals(LocalMasterRpcAccessResult.DENIED, authorize(lookupAccess(capture)))
+            assertEquals(LocalMasterRpcAccessResult.DENIED, authorize(lookupAccess(post)))
+            assertEquals(once, fixture.operationCounts(capture.operationId))
+            assertEquals(once, fixture.operationCounts(post.operationId))
+        } finally {
+            fixture.close()
+        }
+    }
+
     private fun next() = DomainId.random()
     private fun op() = OperationId.random()
     private fun egp(minor: Long) = Money(Currency.EGP, minor)

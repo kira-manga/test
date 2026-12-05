@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "freezeId": "arrival-approval-workflow-v1",
+  "specificationVersion": 1,
+  "packetPath": "qa/pos/designs/arrival-approval-workflow/",
+  "state": "FROZEN_EXPECTATIONS",
+  "frozenAt": "2026-11-01T20:30:42.006879+00:00",
+  "hashAlgorithm": "SHA-256",
+  "contentHashes": {
+    "README.md": "fc514415a97f0b4b6fc7186cb7054ff5b607b1ae0b506790f8cef2c6c3ff0d1f",
+    "cases.md": "4d069aacc3965cb10932b215855479e816118dc81aa71c148ba110836933ebf1",
+    "fixtures.json": "945f03bff1472c0d49390dd1d97dbb5f0a3c43b13b085f098249fef45cddf0f0"
+  },
+  "caseIds": [
+    "AAW-01",
+    "AAW-02",
+    "AAW-03",
+    "AAW-04",
+    "AAW-05",
+    "AAW-06",
+    "AAW-07"
+  ],
+  "executionStatus": "NOT_RUN",
+  "allWholeCasesAndVariants": "NOT_RUN",
+  "publicProductionBindingStatus": "UNBOUND",
+  "positiveJourneys": [
+    "Separate-R-A",
+    "NamedSelf-R-R",
+    "NamedSelf-R-A"
+  ],
+  "unresolvedExpectedOutcomeDecisions": [],
+  "artifactValidation": "Seven unique case IDs, exact three-by-four actor/rule journeys, 24 semantic digest expansions, original PDF bytes/manifests, 24/6 quantity conservation, unchanged money/regular-stock vector, references and publication-content audit checked. Earlier assigned QAM/UAD2 packet hashes remain unchanged. No application execution.",
+  "verificationBoundary": "Artifact checks freeze a requirements specification only; no production test, implementation readiness or owner acceptance is established. Central implementation and verification remain held.",
+  "correctionPolicy": "Preserve this version. Bind published production contracts without weakening frozen inputs, assertions or semantic outcomes; expectation corrections require a separate additive requirement-derived version."
+}

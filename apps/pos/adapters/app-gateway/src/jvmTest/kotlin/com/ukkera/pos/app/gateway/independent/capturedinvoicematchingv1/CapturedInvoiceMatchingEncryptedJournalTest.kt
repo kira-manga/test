@@ -13,6 +13,9 @@ import com.ukkera.pos.app.gateway.JvmEncryptedClientIntentJournal
 import com.ukkera.pos.app.gateway.LocalClientIdentity
 import com.ukkera.pos.app.gateway.StoredClientIntentV1
 import com.ukkera.pos.app.gateway.StoredKernelResultV1
+import com.ukkera.pos.database.DeferredReason
+import com.ukkera.pos.database.LookupReply
+import com.ukkera.pos.database.MutationReply
 import com.ukkera.pos.security.LocalSessionViewResult
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
@@ -44,6 +47,54 @@ import kotlin.time.Duration.Companion.seconds
  * these checks are not Master/Room/RPC, process-crash, native-key or whole-case proof.
  */
 class CapturedInvoiceMatchingEncryptedJournalTest {
+    @Test
+    fun sourceDeferralKeepsItsExactPendingMatchAcrossEncryptedReopen() = runTest(timeout = 30.seconds) {
+        val f = CapturedInvoiceMatchingGatewayFixture()
+        val storage = CapturedMatchEncryptedJournal.create(LocalClientIdentity(f.scope, f.actor, f.device))
+        try {
+            val intent = f.intent()
+            val gateway = f.gateway(storage.journal)
+            assertIs<LocalStageResult.Staged>(gateway.stage(intent))
+            val staged = storage.find(intent.operationId)
+            val expected = LocalOperationResult.Unresolved(intent.operationId, LocalServiceProblem.PURCHASING_MATCH_SOURCE_UNAVAILABLE)
+            f.endpoint.mutationDeferral = MutationReply.Deferred(intent.operationId, DeferredReason.CURRENT_SOURCE_UNAVAILABLE)
+            assertEquals(expected, gateway.submit(intent.operationId))
+            val outstanding = storage.find(intent.operationId)
+            assertEquals(LocalPendingPhase.DISPATCH_UNRESOLVED, outstanding.localPhase)
+            assertEquals(staged.identity(), outstanding.identity())
+            assertEquals(staged.request().payload, outstanding.request().payload)
+            assertNull(outstanding.recorded)
+            assertNull(f.endpoint.found)
+
+            storage.reopen()
+            assertEquals(listOf(outstanding), storage.pending())
+            val reopened = f.gateway(storage.journal)
+            val originalReads = f.endpoint.reads.size
+            f.endpoint.rejectReads = true
+            f.endpoint.lookupDeferral = LookupReply.Deferred(intent.operationId, DeferredReason.CURRENT_SOURCE_UNAVAILABLE)
+            f.endpoint.currentReply = LocalSessionViewResult.Denied
+            assertEquals(LocalServiceProblem.SESSION_ENDED, assertIs<LocalOperationResult.Unresolved>(
+                reopened.lookup(intent.operationId)).problem)
+            f.endpoint.currentReply = null
+            assertEquals(expected, reopened.lookup(intent.operationId))
+            assertEquals(expected, reopened.submit(intent.operationId))
+            assertEquals(1, f.endpoint.executions.size)
+            f.endpoint.lookupDeferral = LookupReply.Deferred(OperationId.random(), DeferredReason.CURRENT_SOURCE_UNAVAILABLE)
+            assertEquals(LocalServiceProblem.UNAVAILABLE, assertIs<LocalOperationResult.Unresolved>(
+                reopened.lookup(intent.operationId)).problem)
+            assertEquals(listOf(outstanding), storage.pending())
+
+            f.endpoint.lookupDeferral = null
+            f.endpoint.mutationDeferral = null
+            val recorded = assertIs<LocalOperationResult.Recorded>(reopened.submit(intent.operationId))
+            val originalReply = assertNotNull(f.endpoint.found)
+            assertOriginalQualityResult(f, recorded, originalReply, storage.find(intent.operationId))
+            assertEquals(listOf(staged.request().payload, staged.request().payload), f.endpoint.executions.map { it.payload })
+            assertTrue(f.endpoint.executions.all { it.operationId == intent.operationId })
+            assertEquals(originalReads, f.endpoint.reads.size)
+        } finally { storage.dispose() }
+    }
+
     @Test
     fun ccm07And10LostReplyReopensExactOriginalAndArchivesOnlyAfterExplicitAcknowledgement() = runTest(timeout = 30.seconds) {
         val f = CapturedInvoiceMatchingGatewayFixture()

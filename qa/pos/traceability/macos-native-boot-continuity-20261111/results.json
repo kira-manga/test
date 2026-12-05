@@ -1,0 +1,444 @@
+{
+  "status": "PASS_FOR_EXISTING_REGRESSIONS_AND_COMPILATION_ONLY",
+  "source_revision": "60781c7bfadf443633bfcef0c4e9a0416828a59d",
+  "parent_revision": "fb230f277b1ad4ffc99c601a439c34e28b93c898",
+  "source_clean_at_execution": true,
+  "recorded_at": "2026-11-11T22:54:19.071687+00:00",
+  "command": "./gradlew :core:security:jvmTest --tests '*' :apps:desktop:compileKotlin --console=plain",
+  "build_result": "BUILD SUCCESSFUL in 2m 4s",
+  "tasks": {
+    ":core:security:jvmTest": "EXECUTED",
+    ":apps:desktop:compileKotlin": "EXECUTED"
+  },
+  "suite_count": 45,
+  "counts": {
+    "tests": 447,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 24,
+    "passed": 423
+  },
+  "source_files": {
+    "apps/pos/core/security/src/jvmMain/kotlin/com/ukkera/pos/security/MacOriginalBootSession.kt": "301a70c4474f9c8685ff05ba4713bcd880d21b1c28f04743c390c7c1c4e393d2",
+    "apps/pos/core/security/src/jvmMain/kotlin/com/ukkera/pos/security/MacSelfOwnedOriginalNamespace.kt": "dd3da7c2185d41149ad92da149407ecf99696b13e2ca87e2e0dfd395fc6000e6"
+  },
+  "preserved_test_kotlin_files": 72,
+  "preserved_test_ancillary_files": 6,
+  "test_file_manifest_sha256": "d033f4793ad3f83d2e9cd8d5d25d35eaa57beb1328044bb5a59f5124ba94cf19",
+  "native_execution": "NOT_RUN; macOS boot, continuous time, namespace and descriptor cleanup were not executed on Linux",
+  "focused_native_cases": "NOT_RUN; no independently frozen focused boot/namespace oracle was located or authored",
+  "source_review": "Implementer inspection only; no new independent review",
+  "watchdog_limit": "Synchronous native observations and the namespace lock cannot supply independent watchdog supervision. No macOS original invocation supervisor or process-exclusion owner is supplied.",
+  "log_sha256": "b5a4cde090330c28651b95f61b832f87957a8a96c6be40f99e076fc0c72f1185",
+  "reference": {
+    "repository": "apple-oss-distributions/xnu",
+    "revision": "f6217f891ac0bb64f3d375211650a4c1ff8ca1ea"
+  },
+  "suites": [
+    {
+      "suite": "LocalNativeCredentialThrottleSharedSlicesTest[jvm]",
+      "xml": "TEST-c-B9N4SL24O6VRO.pos.security.independent.nativecredentialthrottle.LocalNativeCredentialThrottleSharedSlicesTest.xml",
+      "sha256": "0be2094b7ba111d7eb51b8890a863c93c43264a377e5a8c2e38c10c93d9310a9",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "HistoricalLifecycleAuthorizationV2Test[jvm]",
+      "xml": "TEST-c-NU4O2E2EBCPS8.ukkera.pos.security.independent.androidlifecycleresumev1.HistoricalLifecycleAuthorizationV2Test.xml",
+      "sha256": "b3e88498de436b4ae9a46fd74056458f65700448044d4554724139b18ee3fc35",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "QualifiedArrivalMatchingV1FrozenUnitSlicesTest[jvm]",
+      "xml": "TEST-co-BVCH6CK8JQR5Q.security.independent.qualifiedarrivalmatchingv1.QualifiedArrivalMatchingV1FrozenUnitSlicesTest.xml",
+      "sha256": "9047786a8252f132cad220b96ba1105dee6a57ff1252eb72b51334146b67b15e",
+      "tests": 26,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "NativeSerialPrivateRequestRepresentationSlicesTest[jvm]",
+      "xml": "TEST-co-C89P5CPRG46HE.pos.security.independent.localserialprivate.NativeSerialPrivateRequestRepresentationSlicesTest.xml",
+      "sha256": "7f8a67f4ed2a3cb144078a366a28fa22cf6b9a1a888edc5c68b59f6cce86d139",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "CatalogOriginalPublicationMembershipPortableSlicesTest[jvm]",
+      "xml": "TEST-com-JVUVUP4NUHBQK.catalogoriginalpublicationmembershipv1.CatalogOriginalPublicationMembershipPortableSlicesTest.xml",
+      "sha256": "2a8e510cfe6ce4e2038ff0596a4a83fc71c79c945880c7c7168f8656b09f9644",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "LocalSerialRegistrationReservationSlicesTest[jvm]",
+      "xml": "TEST-com-M8IOEMPJO7VAS.pos.security.independent.localserialregistration.LocalSerialRegistrationReservationSlicesTest.xml",
+      "sha256": "a6b11d5a5ed4960381023cc0b3f5b211c987c5a3926b7dfda9d1bd8b14c9da7e",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "LocalSerialCustodyRepresentationSlicesTest[jvm]",
+      "xml": "TEST-com.u-DO9BF8OF9U59A.pos.security.independent.localserialregistration.LocalSerialCustodyRepresentationSlicesTest.xml",
+      "sha256": "59f54a3557dd8047aae7475857e6161d4e318b079a5ebd07cfea45eaae5b3b4d",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "TrainingLiveCompositionProfileSupportingTest[jvm]",
+      "xml": "TEST-com.u-PSCIKBJ2TO77U.pos.security.independent.trainingliveprofilev1.TrainingLiveCompositionProfileSupportingTest.xml",
+      "sha256": "5b2f8228ea92b1df0118b9d585ac12f06e9488f1688464e4e69c61ad3f11deac",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "LocalDeviceAdmissionEvidenceFrozenTest[jvm]",
+      "xml": "TEST-com.ukk-BMMP0EU2NC84C.pos.security.independent.originaldeviceadmissionv1.LocalDeviceAdmissionEvidenceFrozenTest.xml",
+      "sha256": "dd9e60f0c26a6ed41e62a2f717591922bb48e44cdfd92e3763a3e9692e8d1b9b",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "MasterBoundDevicePairingFrozenDataSupportTest[jvm]",
+      "xml": "TEST-com.ukk-EFF5GVSMI45RK.pos.security.independent.masterboundpairing.MasterBoundDevicePairingFrozenDataSupportTest.xml",
+      "sha256": "849c40b132b8b2f5611cf72bf10e7e2b15503d5acfbc92be5d1cc0a27132b21c",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "InstalledIdentityCompatibilityV2ContractTest[jvm]",
+      "xml": "TEST-com.ukk-ET8I1J7I12QFQ.pos.security.independent.installedidentityv2.InstalledIdentityCompatibilityV2ContractTest.xml",
+      "sha256": "d4390c1c7ee3381e54749e9777d053c947d943194db1dca55ca04479c208db3e",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "LocalSerialRegistrationContentSlicesTest[jvm]",
+      "xml": "TEST-com.ukk-HUUK9CN99H02G.pos.security.independent.localserialregistration.LocalSerialRegistrationContentSlicesTest.xml",
+      "sha256": "8b0ecb6828721e8aa77cbbf8815c757eeec6270c74e244699d78712fbfd94751",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "CapturedInvoiceMatchingProvisioningSerializationSupportingTest[jvm]",
+      "xml": "TEST-com.ukke-I60Q8LH294NRM.capturedinvoicematchingv1.CapturedInvoiceMatchingProvisioningSerializationSupportingTest.xml",
+      "sha256": "6df6b750727d9db01cf566336a31c3c8376e8a2701b0e93b212b9412520dc2f5",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "CapturedInvoiceMatchingAuthorizationSupportingTest[jvm]",
+      "xml": "TEST-com.ukke-VKM9L1PD12JQE.independent.capturedinvoicematchingv1.CapturedInvoiceMatchingAuthorizationSupportingTest.xml",
+      "sha256": "a4cbd2e0adf0040521d11eec4986925908f687c47c8ecaef9f361510b4c4d13b",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "ApprovalFinalBindingTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.ApprovalFinalBindingTest.xml",
+      "sha256": "8dd01226f8bcfa12243f7bbcf712f584f802c074fdccad00e35f47295368259b",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "ApprovalTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.ApprovalTest.xml",
+      "sha256": "8665fd44b814f5627523cafc79653b884a46653fd653b2441a94a3bc32358b50",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "AuthorizationAmountOracleTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.AuthorizationAmountOracleTest.xml",
+      "sha256": "a29596666fb4aa231830a9f8ceba07b2936b692171343d56182076f88e5714ff",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "AuthorizationTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.AuthorizationTest.xml",
+      "sha256": "d636422d8762dcbc7ecbddb5949b7fc7d7803dd6419c6fef2819f1c38c66ae2d",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "CurrentIdentityTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.CurrentIdentityTest.xml",
+      "sha256": "ab1f06b38ad3c0ca81295405361ee35425541e872e45de9b237509f393b54a56",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "DigestTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.DigestTest.xml",
+      "sha256": "608e97f1a353c9ecdf950f51132b9133bd6d51e751923ee6b37c51822fcfe6cb",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "JvmLocalPasswordHasherTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.JvmLocalPasswordHasherTest.xml",
+      "sha256": "9c579656ef7d733c2efd3f708084edc1bb9cfc1c0eb803c9b626af400807103b",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "LocalAccessIssuanceTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.LocalAccessIssuanceTest.xml",
+      "sha256": "f9b6e5ad662ebc711cd36fa4f302586abecfaf3b336ac8a5cdd46b930f44d407",
+      "tests": 31,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "LocalAccessSecretVerificationTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.LocalAccessSecretVerificationTest.xml",
+      "sha256": "26da9866b824ab7e7ceacd450908bf38d5489d593728c3af57b262c529c88058",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "LocalPasswordHasherPortableRegressionTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest.xml",
+      "sha256": "008f3cc38836974c9c946fef7bd90a8c609d0da7394226b8b021295f40f0d826",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "PrincipalAndSessionTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.PrincipalAndSessionTest.xml",
+      "sha256": "6bd3ccde68ce2f14bf7b416985310334624d8a59846996a3dae3b50e382c3421",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "ProjectionAndRecoveryTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.ProjectionAndRecoveryTest.xml",
+      "sha256": "7398b18f59ffa5603bf19e2c126abc31972fadf516cdb87fb9b566be1a3cce09",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "ProtectedLocalStorageTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.ProtectedLocalStorageTest.xml",
+      "sha256": "946748eaf9d1f98bb247fafcddeae98c5534ac47204c90a73ce8f8e1991ebf7e",
+      "tests": 29,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "SecurityScalarWireTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.SecurityScalarWireTest.xml",
+      "sha256": "e19d80475c40182bb7a43d15c8dc26f2351f25a6dc7fd930b858ee4b1d328f70",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "ThrottleTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.ThrottleTest.xml",
+      "sha256": "3ba24b79896b7ce304c897b54165658afe93082d5f6bd6c0fa82a9e1b86c9837",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "AndroidApi24V1CommonSlicesTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.androidapi24v1.AndroidApi24V1CommonSlicesTest.xml",
+      "sha256": "171b89bb33e8c5d9d2d0db2f04b3870658af2a1ee4f98615ef6b1b64a251b1a7",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "ApprovalProvenanceV1FrozenUnitSlicesTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.approvalprovenancev1.ApprovalProvenanceV1FrozenUnitSlicesTest.xml",
+      "sha256": "32e1af950566741feccf2425ffd9e27484d7d3e0e835c32d3dfc4ee43910c14a",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "AuthStorageV1ProfileContractTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.authstoragev1.AuthStorageV1ProfileContractTest.xml",
+      "sha256": "9bc3a833a548bd8a3a6bf79fa1211f8402c55d62be3d37f5c1fe8d65ea0414ab",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "ControlledSnapshotV3Test[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.catalogunitsv3.ControlledSnapshotV3Test.xml",
+      "sha256": "5f48c48917328d1f7b42d6123f88a575e42cb92d3e86ff36566a6089c6644423",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "InstalledIdentityV2ContractTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.installedidentityv2.InstalledIdentityV2ContractTest.xml",
+      "sha256": "e0fb41d19c010758e54948dab13e9a27e6cd3c8dc239a2083326c3244d594277",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "IosInstalledIdentityNativeBoundaryV1Test[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.iosidentitynativev1.IosInstalledIdentityNativeBoundaryV1Test.xml",
+      "sha256": "53e87bfd6da3f52190ad1591bca648c1378e9a1989c86cd9c900af8baeeb7866",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "MacKeychainSecureIdentityStoreNativeTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.mackeychain.MacKeychainSecureIdentityStoreNativeTest.xml",
+      "sha256": "b53030d483d168dfa62b4f8d577594c762873eaa802d1f2fc20d466f870e5289",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 9
+    },
+    {
+      "suite": "LocalMasterOriginalDataSupportingSlicesTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.masteroriginal.LocalMasterOriginalDataSupportingSlicesTest.xml",
+      "sha256": "c208ff9073ae51ca13581b923548620bc77645dbbf90b9b230befdc1e6f887e5",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "OfflineSignatureCompatibleFrozenSlicesTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.offlinesignature.OfflineSignatureCompatibleFrozenSlicesTest.xml",
+      "sha256": "9c520377eb531f55a284392f8a70e2b00f3ba22508366f1e79e9f2ea482a0c76",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "RpcFactoryIdentityDataSlicesTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.rpcfactoryidentity.RpcFactoryIdentityDataSlicesTest.xml",
+      "sha256": "5528da74e2c57446784d59185a4515d6cca32f701457d8a34dd52c5f2056b793",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "RpcFactorySdkOriginalDataSupportingTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.rpcfactoryidentity.RpcFactorySdkOriginalDataSupportingTest.xml",
+      "sha256": "2f800df35cab4ea6f0980fe11429b14717f51fdac758414c7cfca866f42a2395",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "NativeSdkAssociationV1CodecBufferSlicesTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.sdkassociationv1.NativeSdkAssociationV1CodecBufferSlicesTest.xml",
+      "sha256": "10a247419d2f0de47689730fa66133e6c044c674e2744e8ab7999fe9345565fe",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "NativeSdkAssociationV1DataSlicesTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.sdkassociationv1.NativeSdkAssociationV1DataSlicesTest.xml",
+      "sha256": "be89f761976e706bd65de98a9c6d070612be3b268235e804da9c1e36a2a1d07f",
+      "tests": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "CurrentSupplierRecoveryGrantSupportingTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.supplierworkflow.CurrentSupplierRecoveryGrantSupportingTest.xml",
+      "sha256": "846665fb90f7266e9e25bfd072d0a42698c33f85edcc9832f87b2d85d81ed8a9",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "WindowsDpapiSecureIdentityStoreNativeTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.independent.windowsdpapi.WindowsDpapiSecureIdentityStoreNativeTest.xml",
+      "sha256": "946aa478554a6bf85d1f867b1a6e2765d9abc4f0c0b0bf36fa1075d7bc9d22e2",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 10
+    },
+    {
+      "suite": "WindowsOriginalAesGcmNativeSupportingTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.security.supporting.windowsaead.WindowsOriginalAesGcmNativeSupportingTest.xml",
+      "sha256": "c42912f7873f3abff1f15a8cb1e3608b097b57473a4e1107fc8e82d0c0388b1d",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 5
+    }
+  ]
+}

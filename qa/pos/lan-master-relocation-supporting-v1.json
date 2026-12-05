@@ -1,0 +1,28 @@
+{
+  "id": "POS-LAN-MASTER-RELOCATION-SUPPORTING",
+  "mapping_version": "lan-master-relocation-supporting-v1.0.0",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "independent_design_inputs": {
+    "qa/pos/designs/lan-master-client-v1/cases.json": "8686cc95967eb67d3ebf612127046b9d124aeda25a209846c58f469100b70491",
+    "qa/pos/designs/lan-master-client-v1/fixtures.json": "929f9da823f06b1e6af1c546e10218800b13a20bde7efacb90ed55265cda396c",
+    "qa/pos/designs/lan-master-client-v1/freeze.json": "d33256cba3cd4739cd9f9d08100777dc5b110b98afd4a18775d671579234d1a5"
+  },
+  "supporting_cases": [
+    "LAN-S03",
+    "LAN-S09",
+    "LAN-R01",
+    "LAN-R04",
+    "LAN-R05"
+  ],
+  "checks": [
+    "Run the existing genuine metadata partition, missed-update catch-up, original lookup, Client restart and exact native close sequence unchanged.",
+    "After the original Master confirms close, move its interface from 10.203.17.1 to 10.203.17.4. Install only the former address on an independent SDK-only Host namespace.",
+    "That independently keyed same-name Host must bind the exact former original port and advertise on the isolated LAN.",
+    "On their existing-only restart, the same two paired Clients both attempt the exact old endpoint and get an SDK Authentication refusal. Confirm old-role close before proceeding.",
+    "Both Clients connect to the reopened native Master at the new actual endpoint without any new pairing. They prove retained identity, fresh authority, exact original lookups, no stale cursor and no mutation replay. All native application and standalone SDK closes are confirmed."
+  ],
+  "limits": [
+    "Synthetic Linux network and software OS/key providers. Physical OS permission prompts, device installation and complete frozen-case performance are pending."
+  ]
+}

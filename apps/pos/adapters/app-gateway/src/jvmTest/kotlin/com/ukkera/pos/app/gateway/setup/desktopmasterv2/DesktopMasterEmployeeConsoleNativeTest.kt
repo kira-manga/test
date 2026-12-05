@@ -3,6 +3,10 @@ package com.ukkera.pos.app.gateway.setup.desktopmasterv2
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.gateway.DesktopClientJournalStorages
 import com.ukkera.pos.app.gateway.setup.ipc.*
+import com.ukkera.pos.catalog.CatalogUnit
+import com.ukkera.pos.catalog.UnitDimension
+import com.ukkera.pos.catalog.store.LocalPublishedSkuV1
+import com.ukkera.pos.security.CompanyBusinessPublicationPhase
 import com.ukkera.pos.security.DesktopMasterClientJournalCustody
 import com.ukkera.pos.security.LocalAdministrationReadResult
 import com.ukkera.pos.security.LocalAdministrationQuery
@@ -11,6 +15,7 @@ import com.ukkera.pos.security.LocalAdministrationCommand
 import com.ukkera.pos.security.LocalAdministrationAction
 import com.ukkera.pos.security.SessionStatus
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.Code
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.test.assertFalse
@@ -19,6 +24,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import com.ukkera.pos.app.gateway.setup.DesktopLocalSetupExecution
 import com.ukkera.pos.app.gateway.setup.DesktopMasterSetupNativeServices
 import com.ukkera.pos.app.gateway.setup.DesktopMasterSetupPlatform
@@ -51,6 +57,7 @@ import com.ukkera.pos.security.PermissionGrant
 import com.ukkera.pos.security.PermissionLimits
 import com.ukkera.pos.security.PermissionVerb
 import com.ukkera.pos.security.SecurityAction
+import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
 import com.ukkera.pos.security.SelfOwnedKeyProtectionV1
 import com.ukkera.pos.security.SelfOwnedNativeProfileV1
 import com.ukkera.pos.security.ThrottlePolicy
@@ -64,11 +71,17 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertContentEquals
 import kotlin.test.fail
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 
 /**
  * Self-authored, NOT independent. Frozen expectations precede execution. Genuine production
@@ -140,39 +153,44 @@ class DesktopMasterEmployeeConsoleNativeTest {
             LocalTokenPolicy(30L * 60_000L, 8L * 3_600_000L), setOf(review.deviceId))
     }
 
+    private suspend fun installOriginalWithEmployee(setup: LocalSetupCoordinator): LocalSetupBranchReview {
+        setup.chooseNewLocalCompany()
+        assertEquals(LocalSetupPhase.NEW_COMPANY_DETAILS, setup.state.value.phase)
+        setup.prepareNewLocalCompany(LocalSetupNewCompanyInput("Synthetic Company", "Synthetic Person", "installer.one",
+            "Synthetic Head", "head.one", SelfOwnedKeyProtectionV1.OS_ISOLATED))
+        val company = assertNotNull(setup.settle(LocalSetupPhase.COMPANY_REVIEW, "prepare company").companyReview)
+        setup.completeNewLocalCompany(company.reviewId, installerSecret.toCharArray(), headSecret.toCharArray())
+        setup.settle(LocalSetupPhase.COMPANY_RETAINED, "complete company")
+        setup.prepareOriginalBranch("Main Branch")
+        val branch = assertNotNull(setup.settle(LocalSetupPhase.BRANCH_REVIEW, "prepare branch").branchReview)
+        setup.issueOriginalBranch(branch.reviewId, installerSecret.toCharArray())
+        setup.settle(LocalSetupPhase.ORIGINAL_PREPARATION_RETAINED, "issue V2 grant")
+        setup.prepareOriginalNativeTarget()
+        setup.settle(LocalSetupPhase.ORIGINAL_TARGET_RETAINED, "prepare original target")
+        setup.openOriginalFirstAccount()
+        setup.settle(LocalSetupPhase.FIRST_ACCOUNT_DETAILS, "open installation Master")
+        setup.prepareFirstAccount(LocalSetupFirstAccountInput(firstAccount(branch), Revision(1)))
+        val review = assertNotNull(setup.settle(LocalSetupPhase.FIRST_ACCOUNT_REVIEW, "review first account").definitionReview)
+        setup.installFirstAccount(review.reviewId, headSecret.toCharArray(), "synthetic-owner-pass-2026".toCharArray())
+        var installed = withTimeoutOrNull(180_000L) { setup.state.first { it.work == null } } ?: fail("install did not settle")
+        if (installed.phase == LocalSetupPhase.INSTALLATION_ACK_PENDING) {
+            setup.resumeOriginalInstallationAcknowledgement()
+            installed = setup.settle(LocalSetupPhase.INSTALLATION_RETAINED, "resume acknowledgement")
+        }
+        assertEquals(LocalSetupPhase.INSTALLATION_RETAINED, installed.phase,
+            "install: problem=${installed.problem} native=${installed.nativeProblem}")
+        val receipt = assertNotNull(installed.receipt)
+        assertEquals(branch.installationId, receipt.installationId)
+        setup.enrollOriginalLocalClient()
+        assertEquals(true, setup.settle(LocalSetupPhase.INSTALLATION_RETAINED, "connect native cohost").localClientConnected)
+        return branch
+    }
+
     @Test
     fun realServiceEmployeePortsCrossTheAuthenticatedConsoleWithoutExportingNativeOwners(): Unit = runBlocking {
         val setup = coordinator()
         try {
-            setup.chooseNewLocalCompany()
-            assertEquals(LocalSetupPhase.NEW_COMPANY_DETAILS, setup.state.value.phase)
-            setup.prepareNewLocalCompany(LocalSetupNewCompanyInput("Synthetic Company", "Synthetic Person", "installer.one",
-                "Synthetic Head", "head.one", SelfOwnedKeyProtectionV1.OS_ISOLATED))
-            val company = assertNotNull(setup.settle(LocalSetupPhase.COMPANY_REVIEW, "prepare company").companyReview)
-            setup.completeNewLocalCompany(company.reviewId, installerSecret.toCharArray(), headSecret.toCharArray())
-            setup.settle(LocalSetupPhase.COMPANY_RETAINED, "complete company")
-            setup.prepareOriginalBranch("Main Branch")
-            val branch = assertNotNull(setup.settle(LocalSetupPhase.BRANCH_REVIEW, "prepare branch").branchReview)
-            setup.issueOriginalBranch(branch.reviewId, installerSecret.toCharArray())
-            setup.settle(LocalSetupPhase.ORIGINAL_PREPARATION_RETAINED, "issue V2 grant")
-            setup.prepareOriginalNativeTarget()
-            setup.settle(LocalSetupPhase.ORIGINAL_TARGET_RETAINED, "prepare original target")
-            setup.openOriginalFirstAccount()
-            setup.settle(LocalSetupPhase.FIRST_ACCOUNT_DETAILS, "open installation Master")
-            setup.prepareFirstAccount(LocalSetupFirstAccountInput(firstAccount(branch), Revision(1)))
-            val review = assertNotNull(setup.settle(LocalSetupPhase.FIRST_ACCOUNT_REVIEW, "review first account").definitionReview)
-            setup.installFirstAccount(review.reviewId, headSecret.toCharArray(), "synthetic-owner-pass-2026".toCharArray())
-            var installed = withTimeoutOrNull(180_000L) { setup.state.first { it.work == null } } ?: fail("install did not settle")
-            if (installed.phase == LocalSetupPhase.INSTALLATION_ACK_PENDING) {
-                setup.resumeOriginalInstallationAcknowledgement()
-                installed = setup.settle(LocalSetupPhase.INSTALLATION_RETAINED, "resume acknowledgement")
-            }
-            assertEquals(LocalSetupPhase.INSTALLATION_RETAINED, installed.phase,
-                "install: problem=${installed.problem} native=${installed.nativeProblem}")
-            val receipt = assertNotNull(installed.receipt)
-            assertEquals(branch.installationId, receipt.installationId)
-            setup.enrollOriginalLocalClient()
-            assertEquals(true, setup.settle(LocalSetupPhase.INSTALLATION_RETAINED, "connect native cohost").localClientConnected)
+            val branch = installOriginalWithEmployee(setup)
             println("Self-authored desktop employee native root: $base")
 
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -207,8 +225,13 @@ class DesktopMasterEmployeeConsoleNativeTest {
                 assertEquals(draft.skuId, prepared.preview.skuId)
                 assertFailsWith<IllegalStateException> { prepared.action }
                 val wrong = "incorrect-head-password".toCharArray()
-                assertIs<LocalCompanyCatalogApprovalResult.Unavailable>(session.companyCatalog.approve(prepared, "head.one", wrong))
+                val refused = assertIs<LocalCompanyCatalogApprovalResult.Unavailable>(
+                    session.companyCatalog.approve(prepared, "head.one", wrong))
+                assertEquals(LocalServiceProblem.DENIED, refused.problem)
+                assertEquals(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED, refused.nativeReason)
                 assertTrue(wrong.all { it == '\u0000' })
+                // The native head retains a one-second cooldown after the first failed attempt.
+                delay(1_000L)
                 val head = headSecret.toCharArray()
                 val completed = assertIs<LocalCompanyCatalogApprovalResult.Completed>(
                     session.companyCatalog.approve(prepared, "head.one", head)).publication
@@ -259,6 +282,92 @@ class DesktopMasterEmployeeConsoleNativeTest {
             assertEquals(LocalSetupPhase.CLOSED, setup.state.value.phase, "native close must be confirmed")
             assertFalse(services.localClient.configured)
 
+        } finally {
+            withTimeoutOrNull(60_000L) { runCatching { setup.requestRetirement().await() } }
+        }
+    }
+
+    /** Reviewer-specified DP208-01/03/04, native supporting execution only. */
+    @Test
+    fun originalDepositPublicationRefusesSameIdentityWithAnyChangedTerm(): Unit = runBlocking {
+        val setup = coordinator()
+        try {
+            installOriginalWithEmployee(setup)
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            val server = DesktopSetupIpcServer(setup, DesktopSetupIpcDocuments(), scope, services.localClient)
+            val socket = Files.createDirectory(base.resolve("console"), ownerOnly)
+            val listener = DesktopSetupUnixIpc.listen(socket)
+            server.serve(listener)
+            val remote = DesktopRemoteSetupController.connect(DesktopSetupUnixIpc.connect(socket), null, scope)
+            try {
+                val session = assertIs<SignInResult.Authenticated<BranchUiSession>>(
+                    remote.employeeGateway.signIn("owner.one", "synthetic-owner-pass-2026".toCharArray())
+                ).session
+                val gateway = session.companyCatalog
+                suspend fun retained() = assertIs<LocalCompanyCatalogStatusResult.Available>(gateway.status()).status.references
+                val before = retained()
+                val draft = syntheticDepositPublicationDraft().let {
+                    it.copy(unitDefinitions = listOf(CatalogUnit(it.baseUnitId, Code.exact("EA"), UnitDimension.COUNT, 0)))
+                }
+                assertFailsWith<IllegalArgumentException> {
+                    draft.copy(unitDefinitions = listOf(CatalogUnit(draft.baseUnitId, Code.exact("KG"), UnitDimension.MASS, 0)))
+                }
+                assertEquals(before, retained())
+
+                val original = assertIs<LocalCompanyCatalogReviewResult.Review>(gateway.prepare(draft)).review
+                val originalId = original.displayAction.originalActionId
+                val originalBytes = original.displayAction.proposal.copyCanonicalContent()
+                val expected = syntheticDepositTerms
+                assertEquals(expected, original.preview.containerDeposit)
+
+                val canonicalText = originalBytes.decodeToString()
+                    .removePrefix(original.displayAction.proposal.kind.domain)
+                val definition = Json.decodeFromString(LocalPublishedSkuV1.serializer(), canonicalText)
+                val terms = assertNotNull(definition.containerDeposit)
+                assertEquals(expected.amountPerContainer, terms.amountPerContainer)
+                assertEquals(expected.liabilityMappingId, terms.liabilityMappingId)
+                assertEquals(expected.taxCategoryId, terms.taxCategoryId)
+                assertFailsWith<IllegalArgumentException> { definition.copy(canSell = false) }
+                val wire = Json.parseToJsonElement(canonicalText).jsonObject
+                val depositWire = wire.getValue("containerDeposit").jsonObject
+                val amountWire = depositWire.getValue("amountPerContainer").jsonObject
+                val unsupportedAmount = JsonObject(amountWire + ("currency" to JsonPrimitive("USD")))
+                val unsupportedDeposit = JsonObject(depositWire + ("amountPerContainer" to unsupportedAmount))
+                val unsupportedSku = JsonObject(wire + ("containerDeposit" to unsupportedDeposit))
+                assertFailsWith<SerializationException> {
+                    Json.decodeFromJsonElement(LocalPublishedSkuV1.serializer(), unsupportedSku)
+                }
+
+                val preparedReference = (retained() - before.toSet()).single()
+                assertEquals(originalId, preparedReference.originalActionId)
+                assertEquals(CompanyBusinessPublicationPhase.PREPARED, preparedReference.phase)
+                val changedTerms = listOf(
+                    expected.copy(amountPerContainer = expected.amountPerContainer.copy(minor = 101)),
+                    expected.copy(liabilityMappingId = DomainId("00000000-0000-4000-8000-000000000014")),
+                    expected.copy(taxCategoryId = DomainId("00000000-0000-4000-8000-000000000015")),
+                )
+                for (changed in changedTerms) {
+                    val refused = assertIs<LocalCompanyCatalogReviewResult.Unavailable>(
+                        gateway.prepare(draft.copy(containerDeposit = changed)))
+                    assertEquals(LocalServiceProblem.INVALID_INPUT, refused.problem)
+                }
+                val recovered = assertIs<LocalCompanyCatalogReviewResult.Review>(gateway.prepare(draft)).review
+                assertEquals(originalId, recovered.displayAction.originalActionId)
+                assertEquals(original.preview, recovered.preview)
+                assertContentEquals(originalBytes, recovered.displayAction.proposal.copyCanonicalContent())
+                assertEquals(preparedReference, (retained() - before.toSet()).single())
+
+                val signed = assertIs<LocalCompanyCatalogApprovalResult.Completed>(
+                    gateway.approve(recovered, "head.one", headSecret.toCharArray())).publication
+                assertEquals(originalId, signed.originalActionId)
+                assertEquals(original.preview, signed.preview)
+                assertEquals(signed, assertIs<LocalCompanyCatalogReviewResult.Completed>(gateway.prepare(draft)).publication)
+                val completedReference = (retained() - before.toSet()).single()
+                assertEquals(preparedReference.copy(phase = CompanyBusinessPublicationPhase.COMPLETED), completedReference)
+                assertEquals(LocalSessionEndResult.REVOKED, session.logout())
+            } finally { remote.close(); server.close(); scope.cancel() }
+            withTimeout(60_000L) { setup.requestRetirement().await() }
+            assertEquals(LocalSetupPhase.CLOSED, setup.state.value.phase)
         } finally {
             withTimeoutOrNull(60_000L) { runCatching { setup.requestRetirement().await() } }
         }

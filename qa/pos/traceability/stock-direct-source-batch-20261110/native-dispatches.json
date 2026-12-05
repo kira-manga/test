@@ -1,0 +1,20 @@
+{
+  "production_source_revision": "0833f397f8d7e160f2acb553f0ca4b94d1adf658",
+  "auxiliary_snapshot_revision": "1ea6ca0a824b4de6ec55bae811c0da46f3a29121",
+  "predecessor_run": 42885266594,
+  "condition_changed": "Exact direct predecessor sources group by complete producer identity within batches of at most16 frames/1MiB (oversized single source retains existing envelope). Read and complete producer qualification once per identity/batch, match all selected writes exactly once in one actual stream. Full source checks continue; no command-wide row cap or cross-call proof cache. Includes separate ordinary value/tender-mismatch native initial-BEFORE proof.",
+  "requested_at": "2026-11-10T20:20:33.482225+00:00",
+  "dispatch_count": 1,
+  "maximum_dispatches": 1,
+  "api": 35,
+  "abi": "x86_64",
+  "aot_compile": true,
+  "executor_unchanged": true,
+  "android_run_id": 42894356180,
+  "apple_run_id": 42894365795,
+  "android_result": "FAIL_PROCESS_SIGNALED_NO_COMPLETED_METHOD",
+  "apple_result": "PASS_EXISTING_NATIVE_SIMULATOR_REGRESSIONS_ONLY",
+  "limits": "Actual native outcomes pending. Original executor, frozen fixtures/assertions/pass gates and the unsplit shared30000-ms native work budget are unchanged. Every predecessor unresolved Start remains unknown; no timeout, rollback, native improvement or owner acceptance is inferred.",
+  "android_evidence": "android-native-results.json",
+  "apple_evidence": "apple-native-results.json"
+}

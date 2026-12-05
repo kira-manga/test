@@ -1,0 +1,38 @@
+{
+  "specification": "employee-policy-activation-focused/v1",
+  "frozenOn": "2026-11-01",
+  "sourceDesign": "qa/pos/designs/employee-policy-activation-focused",
+  "reviewedCandidate": "v1.1",
+  "status": "NOT_RUN",
+  "caseCount": 7,
+  "layerSlotCount": 21,
+  "bindingStatus": "UNBOUND",
+  "artifacts": [
+    {
+      "file": "README.md",
+      "sha256": "cc5eaad392d2bf16ffa142420074da92273878190699371d0b86bf37ed593dcc",
+      "bytes": 7567
+    },
+    {
+      "file": "bindings.md",
+      "sha256": "8ceef655ca9a02a3bb5b9aed55f6dde4b944dd4317cfb4f80fe56e17016b52bd",
+      "bytes": 7705
+    },
+    {
+      "file": "cases.md",
+      "sha256": "96e829959194a13be01327a9f03cd7dfbb3d9bc9d967c641dabdf2a5bbb88e40",
+      "bytes": 20681
+    },
+    {
+      "file": "fixtures.json",
+      "sha256": "fb9f8dbb34ed511ab2e3b52e6696113b3b5e74e56304f7d75d798e81ad95a840",
+      "bytes": 16649
+    },
+    {
+      "file": "outcomes.json",
+      "sha256": "d6b212cb940823675d1dae07e2c96689de387722696c429cf3026aee33f37fb5",
+      "bytes": 2563
+    }
+  ],
+  "correctionRule": "Preserve v1; expectation changes require separately derived requirements rationale and version before execution."
+}

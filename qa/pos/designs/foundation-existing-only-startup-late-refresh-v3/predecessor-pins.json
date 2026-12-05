@@ -1,0 +1,305 @@
+{
+  "schema": "ukkera-pos/e3-002-existing-only-startup/late-refresh-v3/predecessor-pins",
+  "status": "NOT RUN",
+  "generated_for": "E3-002 late connected-refresh temporal boundary v3 (Feature 15 / Epic 3 / Issue #72)",
+  "accepted_v8_packet": {
+    "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v8",
+    "status": "FROZEN-ACCEPTED-DESIGN",
+    "file_count": 11,
+    "files": [
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v8/README.md",
+        "bytes": 32652,
+        "sha256": "529d0fa5bd5994fe8054071f28b38e74960d47c4169626dc9df0cc0a264becf9"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v8/artifact-sha256.txt",
+        "bytes": 834,
+        "sha256": "2529475bb71726e1c760d54b7ab1562e0642182d93536cb33cc582a9f0ee08f8"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v8/cases-addendum.md",
+        "bytes": 74857,
+        "sha256": "af98abfcc264d262b5c67111f0b0e4f66686160b1b9f2f585759fe99acaf2625"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v8/corrections-v8.md",
+        "bytes": 38447,
+        "sha256": "354606d72db4e81a7b46973cb3b1ff255d1831f677312302bbadaf3c63b72ba3"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v8/coverage-addendum.md",
+        "bytes": 43885,
+        "sha256": "51bf4a0c2570fbfb8eebf67a6014c3453384f61237b2fcbd8e94994cf26713d3"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v8/fixtures.json",
+        "bytes": 65101,
+        "sha256": "18edf9011b506c5c4f2109d06a6e4cd41ca6f86cac7794343e8b61d5b690cd47"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v8/inventory.json",
+        "bytes": 263727,
+        "sha256": "d7aa62460977d174c28159be84435382628422ab26fc4aec7bdd236fdf0359c1"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v8/predecessor-pins.json",
+        "bytes": 11505,
+        "sha256": "f2a37d6b7e03b5b13aaae39fdbb2fe263e9edff443cfda97a8383ec14d3f8aeb"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v8/reviewed-corrections.json",
+        "bytes": 11451,
+        "sha256": "413bc206cfcf38024ddcf5efc8559cda55d3a32ec4056da118fccb4171534031"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v8/static-result.txt",
+        "bytes": 870,
+        "sha256": "1acbb1051db532d432b15a99e0ba67b8c4bd1e5e80ad02d406fcd79260459871"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v8/validate.py",
+        "bytes": 116652,
+        "sha256": "acf6fe2631a8703310b756dc19ac7090936f2ca0c7c8918dbd33c64793ff0f33"
+      }
+    ]
+  },
+  "v8_inventory": {
+    "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v8/inventory.json",
+    "bytes": 263727,
+    "sha256": "d7aa62460977d174c28159be84435382628422ab26fc4aec7bdd236fdf0359c1",
+    "case_count": 11,
+    "variant_count": 52,
+    "conditional_alternates": 8,
+    "all_not_run": true
+  },
+  "v8_predecessor_manifest": {
+    "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v8/predecessor-pins.json",
+    "bytes": 11505,
+    "sha256": "f2a37d6b7e03b5b13aaae39fdbb2fe263e9edff443cfda97a8383ec14d3f8aeb",
+    "total_pinned_files": 33,
+    "sets": {
+      "v3": {
+        "commit": "83dba361fc492de3f28c4c1334fde8a29ae73f91",
+        "files": 5
+      },
+      "v3_errata_v1": {
+        "commit": "3ac3a0cdebb5d4be93bf0d6f15bb9f447261284b",
+        "files": 5
+      },
+      "v3_errata_v2_accepted": {
+        "commit": "7073fa14331815c3573bf136c1c58fd9b2ffbd1c",
+        "head": "fe849297fb3c97908ab6b803cc4e3f2981faf532",
+        "files": 7
+      },
+      "v3_errata_v2_historical_proposal": {
+        "commit": "3cfeefe7470f369049ca1a3a053d1fdf0f421b4f",
+        "files": 7
+      },
+      "v1_addendum": {
+        "status": "FROZEN-LOCAL-PROPOSAL",
+        "files": 9
+      }
+    },
+    "note": "The 33 inherited pins are not duplicated here; they remain exactly pinned by the accepted v8 predecessor-pins.json whose bytes are pinned above."
+  },
+  "rejected_v1_packet": {
+    "path": "campaign preservation evidence: evidence/e3-002-late-refresh-v1/proposal",
+    "status": "REJECTED-DESIGN-EVIDENCE-PRESERVED",
+    "review_verdict": "CHANGES REQUIRED",
+    "file_count": 11,
+    "files": [
+      {
+        "path": "evidence/e3-002-late-refresh-v1/proposal/README.md",
+        "bytes": 19635,
+        "sha256": "3e56c03858f11322b88c0182c509d1acb7f9008e6bc990cc93a73169f428b588"
+      },
+      {
+        "path": "evidence/e3-002-late-refresh-v1/proposal/artifact-sha256.txt",
+        "bytes": 833,
+        "sha256": "788386536e1b82d4c856a06f96fe3f27dada1d9556ef1003b3b4806d2836102e"
+      },
+      {
+        "path": "evidence/e3-002-late-refresh-v1/proposal/cases-late-refresh.md",
+        "bytes": 22843,
+        "sha256": "ae0b76eb5c2cb79aaf8b679a2f1e073896ac4c27b6e2e7bf9a6c504ff4cf5954"
+      },
+      {
+        "path": "evidence/e3-002-late-refresh-v1/proposal/coverage-late-refresh.md",
+        "bytes": 20157,
+        "sha256": "28191212d348d025a5ef42fb2beb4debb5af2b8360be78e5980118d65fc33075"
+      },
+      {
+        "path": "evidence/e3-002-late-refresh-v1/proposal/fixtures.json",
+        "bytes": 32727,
+        "sha256": "4b3eb639f0f445b7b59d5f95cf6371e7e667e6629759e527cf4351b9ff49fabd"
+      },
+      {
+        "path": "evidence/e3-002-late-refresh-v1/proposal/inventory.json",
+        "bytes": 86852,
+        "sha256": "15e59d269768aff92f203428aaffa94b5f05d85d85e7548b8f3477b48bad0aa5"
+      },
+      {
+        "path": "evidence/e3-002-late-refresh-v1/proposal/lineage.json",
+        "bytes": 4219,
+        "sha256": "9dcaea2b20b97db5f6b5237f3d2c7d2a7d500a8f8d319b527c6080e923aca570"
+      },
+      {
+        "path": "evidence/e3-002-late-refresh-v1/proposal/negative-controls.txt",
+        "bytes": 1473,
+        "sha256": "926196b9395763c967892684ab9ade4b9960bef1bd3afd2a1f7fdd3f59704401"
+      },
+      {
+        "path": "evidence/e3-002-late-refresh-v1/proposal/predecessor-pins.json",
+        "bytes": 6284,
+        "sha256": "91522bab1e37a313ae92588b9c5ca294c8d597eb5e9558f9e7565dc1d6598967"
+      },
+      {
+        "path": "evidence/e3-002-late-refresh-v1/proposal/static-result.txt",
+        "bytes": 962,
+        "sha256": "45afddeb53d467c08e4fceafb36656bd8103d0308fdc4ecec7ae5ee5b86b0254"
+      },
+      {
+        "path": "evidence/e3-002-late-refresh-v1/proposal/validate.py",
+        "bytes": 49151,
+        "sha256": "00f4dfa4a3a7ceabf1a2c6660d3710795c68bb6239481488363933bc8522b1f6"
+      }
+    ],
+    "note": "Rejected v1 is preserved byte-for-byte and is not made effective by this v2 packet. The packet-relative path is campaign preservation evidence, not a project design path."
+  },
+  "rejected_v1_review": {
+    "path": "campaign preservation evidence: e3-002-late-refresh-v1-independent-contract-review.md",
+    "bytes": 41985,
+    "sha256": "a6733cc1668a9b57335a35c0988e8870aefdb8947f8b643f265503624f411034",
+    "verdict": "CHANGES REQUIRED",
+    "used_as": "source-free whole-DESIGN correction input; not runtime/source evidence"
+  },
+  "original_requirement_sources": [
+    {
+      "path": "docs/pos/original-handoff/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "bytes": 87355,
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "scope": "original requirement sections cited by this packet: §4.1, §18.1, §18.5, §23",
+      "read_for_this_packet": false,
+      "citation_lineage": "inherited from the rejected v1 / accepted v8 design lineage; exact bytes verified against the pins, not re-read for this correction"
+    },
+    {
+      "path": "docs/pos/original-handoff/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "scope": "original requirement sections cited by this packet: §2.1, §8",
+      "read_for_this_packet": false,
+      "citation_lineage": "inherited from the rejected v1 / accepted v8 design lineage; exact bytes verified against the pins, not re-read for this correction"
+    },
+    {
+      "path": "docs/pos/original-handoff/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "scope": "original requirement sections cited by this packet: §2, §5, §16",
+      "read_for_this_packet": false,
+      "citation_lineage": "inherited from the rejected v1 / accepted v8 design lineage; exact bytes verified against the pins, not re-read for this correction"
+    },
+    {
+      "path": "docs/pos/original-handoff/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "scope": "original requirement sections cited by this packet: REL-06, REL-07, UX-04, UX-06",
+      "read_for_this_packet": false,
+      "citation_lineage": "inherited from the rejected v1 / accepted v8 design lineage; exact bytes verified against the pins, not re-read for this correction"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-MASTER-AUTHORITY.md",
+      "bytes": 1452,
+      "sha256": "32a068e5a6d1fcd984e9a0bd20a88551f83d27dc36aac157f9370097a4233db9",
+      "scope": "public owner directive cited by this packet: current Master authority; Client UI state is not authority",
+      "read_for_this_packet": true,
+      "citation_lineage": "read directly for this packet"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "bytes": 1778,
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e",
+      "scope": "public owner directive cited by this packet: unrun/blocked/failed remain distinct from PASS",
+      "read_for_this_packet": true,
+      "citation_lineage": "read directly for this packet"
+    }
+  ],
+  "counts": {
+    "v8_files": 11,
+    "v1_files": 11,
+    "inherited_predecessor_files": 33,
+    "original_requirement_sources": 6
+  },
+  "no_application_source_input": true,
+  "no_runtime_input": true,
+  "no_v8_edit": true,
+  "no_v1_edit": true,
+  "rejected_v2_packet": {
+    "path": "qa/pos/designs/foundation-existing-only-startup-late-refresh-v2",
+    "status": "REJECTED-DESIGN-EVIDENCE-PRESERVED",
+    "review_verdict": "CHANGES REQUIRED",
+    "file_count": 11,
+    "files": [
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-late-refresh-v2/README.md",
+        "bytes": 28445,
+        "sha256": "a957f3eb7c033ca0c69b829c524af38b92a95d58872e64fe812c2c699492d0ca"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-late-refresh-v2/artifact-sha256.txt",
+        "bytes": 833,
+        "sha256": "a82504264d70925378bfc0de5f8f7ea5acb97ec27f0eed83b3c01c88c8ecb2e0"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-late-refresh-v2/cases-late-refresh.md",
+        "bytes": 29273,
+        "sha256": "0e5951d75bcf99c19601e6a9b3af482c32845381c5ab4379e1b34c5a0f9b8dcd"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-late-refresh-v2/coverage-late-refresh.md",
+        "bytes": 28823,
+        "sha256": "f7e1b32b5c1f65e2b0db0789282369e41b466996de2de3e1c66ca850359a5e7e"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-late-refresh-v2/fixtures.json",
+        "bytes": 51949,
+        "sha256": "5ff4f19c6a20e05439edaf0b477607d432908618a134f4f806c657a8c8f31ef2"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-late-refresh-v2/inventory.json",
+        "bytes": 192692,
+        "sha256": "ce170d5f02355308e103b13fc517fbcd0446d8d89cc3c2f84e97c54995ea9d70"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-late-refresh-v2/lineage.json",
+        "bytes": 8473,
+        "sha256": "33eb217b05f8a5456a04985fe057bb1cc1d6d0191e24805b2b6664e03ce7d481"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-late-refresh-v2/negative-controls.txt",
+        "bytes": 3895,
+        "sha256": "6b986525c59b2cf6d7353e96c4848e6d26b3575eff5f52f1c61ff7e40c1c524a"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-late-refresh-v2/predecessor-pins.json",
+        "bytes": 10384,
+        "sha256": "fb00e609acf11e3db701b5c53fdfb82b458f0689e4267ec61a119f43398b91ca"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-late-refresh-v2/static-result.txt",
+        "bytes": 1343,
+        "sha256": "698203b54ad4ddb49b7224cdfb14b61e01b91edf61fd5fab0e375d3efafdd0c8"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-late-refresh-v2/validate.py",
+        "bytes": 94038,
+        "sha256": "7f0269f332d4a3480c687d8898fb4cc7ff2c5eccec5e99d9945c2014c5317388"
+      }
+    ]
+  },
+  "rejected_v2_review": {
+    "path": "e3-002-late-refresh-v2-independent-contract-review.md",
+    "bytes": 49636,
+    "sha256": "595f1940bda26f148b030bd054a853441b93d70a4b63d61aad7e3d197f8e1ccd"
+  }
+}

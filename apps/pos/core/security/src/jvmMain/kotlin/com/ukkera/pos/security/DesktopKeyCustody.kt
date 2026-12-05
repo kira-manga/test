@@ -24,9 +24,71 @@ internal interface DesktopKeyCustody {
     fun sealAes(alias: String, aad: ByteArray, plaintext: ByteArray): Pair<ByteArray, ByteArray>
     fun openAes(alias: String, aad: ByteArray, nonce: ByteArray, ciphertext: ByteArray): ByteArray
 
+    /**
+     * Live key-proof verification + AES-256-GCM seal in a single custody key lookup.
+     * Verifies [proofNonce]/[proofCiphertext] against [proofAad] and [expectedProofPlaintext]
+     * using the exact live key before sealing [plaintext]; fails closed on any mismatch.
+     */
+    fun sealAesVerified(
+        alias: String,
+        proofAad: ByteArray,
+        proofNonce: ByteArray,
+        proofCiphertext: ByteArray,
+        expectedProofPlaintext: ByteArray,
+        aad: ByteArray,
+        plaintext: ByteArray,
+    ): Pair<ByteArray, ByteArray> {
+        val actual = try { openAes(alias, proofAad, proofNonce, proofCiphertext) }
+        catch (failure: SelfOwnedFailureV1) { throw failure }
+        catch (_: Exception) { selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+        try { if (!JvmP256Primitives.same(expectedProofPlaintext, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+        finally { actual.fill(0) }
+        return sealAes(alias, aad, plaintext)
+    }
+
+    /**
+     * Live key-proof verification + AES-256-GCM open in a single custody key lookup.
+     * Verifies [proofNonce]/[proofCiphertext] against [proofAad] and [expectedProofPlaintext]
+     * using the exact live key before opening [ciphertext]; fails closed on any mismatch.
+     */
+    fun openAesVerified(
+        alias: String,
+        proofAad: ByteArray,
+        proofNonce: ByteArray,
+        proofCiphertext: ByteArray,
+        expectedProofPlaintext: ByteArray,
+        aad: ByteArray,
+        nonce: ByteArray,
+        ciphertext: ByteArray,
+    ): ByteArray {
+        val actual = try { openAes(alias, proofAad, proofNonce, proofCiphertext) }
+        catch (failure: SelfOwnedFailureV1) { throw failure }
+        catch (_: Exception) { selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+        try { if (!JvmP256Primitives.same(expectedProofPlaintext, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+        finally { actual.fill(0) }
+        return openAes(alias, aad, nonce, ciphertext)
+    }
+
     /** Creates a fresh non-exportable HMAC-SHA256 secret. */
     fun createHmac(alias: String)
     fun hmac(alias: String, message: ByteArray): ByteArray
+
+    /**
+     * Live key-proof verification + HMAC-SHA256 in a single custody key lookup.
+     * Verifies HMAC([proofMessage]) == [expectedProof] with the exact live key before computing
+     * HMAC([message]); fails closed on any mismatch.
+     */
+    fun hmacVerified(
+        alias: String,
+        proofMessage: ByteArray,
+        expectedProof: ByteArray,
+        message: ByteArray,
+    ): ByteArray {
+        val actual = hmac(alias, proofMessage)
+        try { if (!JvmP256Primitives.same(expectedProof, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+        finally { actual.fill(0) }
+        return hmac(alias, message)
+    }
 
     /**
      * Deterministic 32-byte key-check value of an existing symmetric key (AES or HMAC) or null when

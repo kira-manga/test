@@ -1,0 +1,1821 @@
+{
+  "version": "commerce-v1",
+  "assigned_original_scenarios": [
+    "CASH-01",
+    "CASH-02",
+    "CASH-03",
+    "CASH-04",
+    "CASH-05",
+    "CASH-06",
+    "CASH-07",
+    "CASH-08",
+    "CASH-09",
+    "CASH-10",
+    "CASH-11",
+    "CASH-12",
+    "CAT-01",
+    "CAT-02",
+    "CAT-03",
+    "CAT-04",
+    "CAT-05",
+    "CAT-06",
+    "CAT-07",
+    "CAT-08",
+    "CAT-09",
+    "CAT-10",
+    "KIT-01",
+    "KIT-02",
+    "KIT-03",
+    "KIT-04",
+    "KIT-05",
+    "KIT-06",
+    "KIT-07",
+    "KIT-08",
+    "KIT-09",
+    "KIT-10",
+    "KIT-11",
+    "KIT-12",
+    "KIT-13",
+    "KIT-14",
+    "KIT-15",
+    "OWN-01",
+    "OWN-02",
+    "OWN-03",
+    "OWN-04",
+    "OWN-05",
+    "OWN-06",
+    "OWN-07",
+    "OWN-08",
+    "OWN-09",
+    "OWN-10",
+    "OWN-11",
+    "PAY-01",
+    "PAY-02",
+    "PAY-03",
+    "PAY-04",
+    "PAY-05",
+    "PAY-06",
+    "PAY-07",
+    "PAY-08",
+    "PAY-09",
+    "PAY-10",
+    "PAY-11",
+    "PAY-12",
+    "PAY-13",
+    "PAY-14",
+    "PRC-01",
+    "PRC-02",
+    "PRC-03",
+    "PRC-04",
+    "PRC-05",
+    "PRC-06",
+    "PUR-01",
+    "PUR-02",
+    "PUR-03",
+    "PUR-04",
+    "PUR-05",
+    "PUR-06",
+    "PUR-07",
+    "PUR-08",
+    "PUR-09",
+    "PUR-10",
+    "PUR-11",
+    "PUR-12",
+    "PUR-13",
+    "PUR-14",
+    "PUR-15",
+    "PUR-16",
+    "RET-01",
+    "RET-02",
+    "RET-03",
+    "RET-04",
+    "RET-05",
+    "RET-06",
+    "RET-07",
+    "RET-08",
+    "RET-09",
+    "RET-10",
+    "RET-11",
+    "RET-12",
+    "RET-13",
+    "STK-01",
+    "STK-02",
+    "STK-03",
+    "STK-04",
+    "STK-05",
+    "STK-06",
+    "STK-07",
+    "STK-08",
+    "STK-09",
+    "TAX-01",
+    "TAX-02",
+    "TAX-03",
+    "TAX-04",
+    "TAX-05",
+    "TAX-06",
+    "TAX-07",
+    "TAX-08",
+    "TAX-09"
+  ],
+  "coverage": [
+    {
+      "scenario_id": "CASH-01",
+      "case_ids": [
+        "COM-CASH-01-I",
+        "COM-CASH-01-E",
+        "COM-X-SETUP-OPENINGS-I",
+        "COM-X-SETUP-OPENINGS-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CASH-02",
+      "case_ids": [
+        "COM-CASH-02-I",
+        "COM-CASH-02-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CASH-03",
+      "case_ids": [
+        "COM-CASH-03-I",
+        "COM-CASH-03-E",
+        "COM-X-SUPERMARKET-REHEARSAL-I",
+        "COM-X-SUPERMARKET-REHEARSAL-E",
+        "COM-X-BUSINESS-DAY-I",
+        "COM-X-BUSINESS-DAY-E",
+        "COM-X-OFFLINE-SOAK-I",
+        "COM-X-OFFLINE-SOAK-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CASH-04",
+      "case_ids": [
+        "COM-CASH-04-I",
+        "COM-CASH-04-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CASH-05",
+      "case_ids": [
+        "COM-CASH-05-I",
+        "COM-CASH-05-E",
+        "COM-X-RESTAURANT-REHEARSAL-I",
+        "COM-X-RESTAURANT-REHEARSAL-E",
+        "COM-X-CLOTHING-REHEARSAL-I",
+        "COM-X-CLOTHING-REHEARSAL-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CASH-06",
+      "case_ids": [
+        "COM-CASH-06-I",
+        "COM-CASH-06-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CASH-07",
+      "case_ids": [
+        "COM-CASH-07-I",
+        "COM-CASH-07-E",
+        "COM-X-BUSINESS-DAY-I",
+        "COM-X-BUSINESS-DAY-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "RET-01",
+      "case_ids": [
+        "COM-CASH-07-I",
+        "COM-CASH-07-E",
+        "COM-RET-01-I",
+        "COM-RET-01-E",
+        "COM-X-CLOTHING-REHEARSAL-I",
+        "COM-X-CLOTHING-REHEARSAL-E",
+        "COM-X-NONSTOCK-SERVICE-I",
+        "COM-X-NONSTOCK-SERVICE-E",
+        "COM-X-OFFLINE-SOAK-I",
+        "COM-X-OFFLINE-SOAK-E",
+        "COM-X-ORIGINAL-TENDER-REFUNDS-I",
+        "COM-X-ORIGINAL-TENDER-REFUNDS-E",
+        "COM-X-WEIGHTED-PARTIAL-RETURN-I",
+        "COM-X-WEIGHTED-PARTIAL-RETURN-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "OWN-10",
+      "case_ids": [
+        "COM-CASH-07-I",
+        "COM-CASH-07-E",
+        "COM-OWN-10-I",
+        "COM-OWN-10-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CASH-08",
+      "case_ids": [
+        "COM-CASH-08-I",
+        "COM-CASH-08-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CASH-09",
+      "case_ids": [
+        "COM-CASH-09-I",
+        "COM-CASH-09-E",
+        "COM-X-RESTAURANT-REHEARSAL-I",
+        "COM-X-RESTAURANT-REHEARSAL-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CASH-10",
+      "case_ids": [
+        "COM-CASH-10-I",
+        "COM-CASH-10-E",
+        "COM-X-BUSINESS-DAY-I",
+        "COM-X-BUSINESS-DAY-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CASH-11",
+      "case_ids": [
+        "COM-CASH-11-I",
+        "COM-CASH-11-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CASH-12",
+      "case_ids": [
+        "COM-CASH-12-I",
+        "COM-CASH-12-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "OWN-01",
+      "case_ids": [
+        "COM-OWN-01-I",
+        "COM-OWN-01-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "OWN-02",
+      "case_ids": [
+        "COM-OWN-02-I",
+        "COM-OWN-02-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "UX-06",
+      "case_ids": [
+        "COM-OWN-02-I",
+        "COM-OWN-02-E",
+        "COM-PAY-04-I",
+        "COM-PAY-04-E",
+        "COM-X-RECEIPT-PRINT-I",
+        "COM-X-RECEIPT-PRINT-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "CONTRIBUTING_LOCAL_OBLIGATIONS_ONLY; other designer/lead must complete full original scenario"
+    },
+    {
+      "scenario_id": "OWN-03",
+      "case_ids": [
+        "COM-OWN-03-I",
+        "COM-OWN-03-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "OWN-04",
+      "case_ids": [
+        "COM-OWN-04-I",
+        "COM-OWN-04-E",
+        "COM-X-RESTAURANT-REHEARSAL-I",
+        "COM-X-RESTAURANT-REHEARSAL-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "OWN-05",
+      "case_ids": [
+        "COM-OWN-05-I",
+        "COM-OWN-05-E",
+        "COM-X-PAYMENT-CONCURRENCY-I",
+        "COM-X-PAYMENT-CONCURRENCY-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "OWN-06",
+      "case_ids": [
+        "COM-OWN-06-I",
+        "COM-OWN-06-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "OWN-07",
+      "case_ids": [
+        "COM-OWN-07-I",
+        "COM-OWN-07-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "OWN-08",
+      "case_ids": [
+        "COM-OWN-08-I",
+        "COM-OWN-08-E",
+        "COM-X-RESTAURANT-REHEARSAL-I",
+        "COM-X-RESTAURANT-REHEARSAL-E",
+        "COM-X-CAFE-MODIFIERS-HOLD-I",
+        "COM-X-CAFE-MODIFIERS-HOLD-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "OWN-09",
+      "case_ids": [
+        "COM-OWN-09-I",
+        "COM-OWN-09-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "OWN-11",
+      "case_ids": [
+        "COM-OWN-11-I",
+        "COM-OWN-11-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "KIT-01",
+      "case_ids": [
+        "COM-KIT-01-I",
+        "COM-KIT-01-E",
+        "COM-X-RESTAURANT-REHEARSAL-I",
+        "COM-X-RESTAURANT-REHEARSAL-E",
+        "COM-X-CAFE-MODIFIERS-HOLD-I",
+        "COM-X-CAFE-MODIFIERS-HOLD-E",
+        "COM-X-OFFLINE-SOAK-I",
+        "COM-X-OFFLINE-SOAK-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "KIT-02",
+      "case_ids": [
+        "COM-KIT-02-I",
+        "COM-KIT-02-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "KIT-03",
+      "case_ids": [
+        "COM-KIT-03-I",
+        "COM-KIT-03-E",
+        "COM-X-RESTAURANT-REHEARSAL-I",
+        "COM-X-RESTAURANT-REHEARSAL-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "KIT-04",
+      "case_ids": [
+        "COM-KIT-04-I",
+        "COM-KIT-04-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "KIT-05",
+      "case_ids": [
+        "COM-KIT-05-I",
+        "COM-KIT-05-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "KIT-06",
+      "case_ids": [
+        "COM-KIT-06-I",
+        "COM-KIT-06-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "KIT-07",
+      "case_ids": [
+        "COM-KIT-07-I",
+        "COM-KIT-07-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "KIT-08",
+      "case_ids": [
+        "COM-KIT-08-I",
+        "COM-KIT-08-E",
+        "COM-X-RECEIPT-PRINT-I",
+        "COM-X-RECEIPT-PRINT-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "KIT-09",
+      "case_ids": [
+        "COM-KIT-09-I",
+        "COM-KIT-09-E",
+        "COM-X-CAFE-MODIFIERS-HOLD-I",
+        "COM-X-CAFE-MODIFIERS-HOLD-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "KIT-10",
+      "case_ids": [
+        "COM-KIT-10-I",
+        "COM-KIT-10-E",
+        "COM-X-RESTAURANT-REHEARSAL-I",
+        "COM-X-RESTAURANT-REHEARSAL-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "KIT-11",
+      "case_ids": [
+        "COM-KIT-11-I",
+        "COM-KIT-11-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "KIT-12",
+      "case_ids": [
+        "COM-KIT-12-I",
+        "COM-KIT-12-E",
+        "COM-X-RESTAURANT-REHEARSAL-I",
+        "COM-X-RESTAURANT-REHEARSAL-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "KIT-13",
+      "case_ids": [
+        "COM-KIT-13-I",
+        "COM-KIT-13-E",
+        "COM-X-CAFE-MODIFIERS-HOLD-I",
+        "COM-X-CAFE-MODIFIERS-HOLD-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "KIT-14",
+      "case_ids": [
+        "COM-KIT-14-I",
+        "COM-KIT-14-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "KIT-15",
+      "case_ids": [
+        "COM-KIT-15-I",
+        "COM-KIT-15-E",
+        "COM-X-CAFE-MODIFIERS-HOLD-I",
+        "COM-X-CAFE-MODIFIERS-HOLD-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PAY-01",
+      "case_ids": [
+        "COM-PAY-01-I",
+        "COM-PAY-01-E",
+        "COM-X-RECEIPT-PRINT-I",
+        "COM-X-RECEIPT-PRINT-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "REL-01",
+      "case_ids": [
+        "COM-PAY-01-I",
+        "COM-PAY-01-E",
+        "COM-X-OFFLINE-SOAK-I",
+        "COM-X-OFFLINE-SOAK-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "CONTRIBUTING_LOCAL_OBLIGATIONS_ONLY; other designer/lead must complete full original scenario"
+    },
+    {
+      "scenario_id": "PAY-02",
+      "case_ids": [
+        "COM-PAY-02-I",
+        "COM-PAY-02-E",
+        "COM-X-NONSTOCK-SERVICE-I",
+        "COM-X-NONSTOCK-SERVICE-E",
+        "COM-X-PAYMENT-CONCURRENCY-I",
+        "COM-X-PAYMENT-CONCURRENCY-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PAY-03",
+      "case_ids": [
+        "COM-PAY-03-I",
+        "COM-PAY-03-E",
+        "COM-X-RESTAURANT-REHEARSAL-I",
+        "COM-X-RESTAURANT-REHEARSAL-E",
+        "COM-X-PAYMENT-CONCURRENCY-I",
+        "COM-X-PAYMENT-CONCURRENCY-E",
+        "COM-X-ORIGINAL-TENDER-REFUNDS-I",
+        "COM-X-ORIGINAL-TENDER-REFUNDS-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PAY-04",
+      "case_ids": [
+        "COM-PAY-04-I",
+        "COM-PAY-04-E",
+        "COM-X-PAYMENT-CONCURRENCY-I",
+        "COM-X-PAYMENT-CONCURRENCY-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "STK-08",
+      "case_ids": [
+        "COM-PAY-04-I",
+        "COM-PAY-04-E",
+        "COM-STK-08-I",
+        "COM-STK-08-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "REL-03",
+      "case_ids": [
+        "COM-PAY-04-I",
+        "COM-PAY-04-E",
+        "COM-X-OFFLINE-SOAK-I",
+        "COM-X-OFFLINE-SOAK-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "CONTRIBUTING_LOCAL_OBLIGATIONS_ONLY; other designer/lead must complete full original scenario"
+    },
+    {
+      "scenario_id": "REL-04",
+      "case_ids": [
+        "COM-PAY-04-I",
+        "COM-PAY-04-E",
+        "COM-X-OFFLINE-SOAK-I",
+        "COM-X-OFFLINE-SOAK-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "CONTRIBUTING_LOCAL_OBLIGATIONS_ONLY; other designer/lead must complete full original scenario"
+    },
+    {
+      "scenario_id": "REL-10",
+      "case_ids": [
+        "COM-PAY-04-I",
+        "COM-PAY-04-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "CONTRIBUTING_LOCAL_OBLIGATIONS_ONLY; other designer/lead must complete full original scenario"
+    },
+    {
+      "scenario_id": "PAY-05",
+      "case_ids": [
+        "COM-PAY-05-I",
+        "COM-PAY-05-E",
+        "COM-X-RESTAURANT-REHEARSAL-I",
+        "COM-X-RESTAURANT-REHEARSAL-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PAY-06",
+      "case_ids": [
+        "COM-PAY-06-I",
+        "COM-PAY-06-E",
+        "COM-X-RESTAURANT-REHEARSAL-I",
+        "COM-X-RESTAURANT-REHEARSAL-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PAY-07",
+      "case_ids": [
+        "COM-PAY-07-I",
+        "COM-PAY-07-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PAY-08",
+      "case_ids": [
+        "COM-PAY-08-I",
+        "COM-PAY-08-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PAY-09",
+      "case_ids": [
+        "COM-PAY-09-I",
+        "COM-PAY-09-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PAY-10",
+      "case_ids": [
+        "COM-PAY-10-I",
+        "COM-PAY-10-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PAY-11",
+      "case_ids": [
+        "COM-PAY-11-I",
+        "COM-PAY-11-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PAY-12",
+      "case_ids": [
+        "COM-PAY-12-I",
+        "COM-PAY-12-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PAY-13",
+      "case_ids": [
+        "COM-PAY-13-I",
+        "COM-PAY-13-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PAY-14",
+      "case_ids": [
+        "COM-PAY-14-I",
+        "COM-PAY-14-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "RET-02",
+      "case_ids": [
+        "COM-RET-02-I",
+        "COM-RET-02-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "RET-03",
+      "case_ids": [
+        "COM-RET-03-I",
+        "COM-RET-03-E",
+        "COM-X-EXACT-SCALARS-I",
+        "COM-X-EXACT-SCALARS-E",
+        "COM-X-ORIGINAL-TENDER-REFUNDS-I",
+        "COM-X-ORIGINAL-TENDER-REFUNDS-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "RET-04",
+      "case_ids": [
+        "COM-RET-04-I",
+        "COM-RET-04-E",
+        "COM-X-ORIGINAL-TENDER-REFUNDS-I",
+        "COM-X-ORIGINAL-TENDER-REFUNDS-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "RET-05",
+      "case_ids": [
+        "COM-RET-05-I",
+        "COM-RET-05-E",
+        "COM-X-CLOTHING-REHEARSAL-I",
+        "COM-X-CLOTHING-REHEARSAL-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "RET-06",
+      "case_ids": [
+        "COM-RET-06-I",
+        "COM-RET-06-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "RET-07",
+      "case_ids": [
+        "COM-RET-07-I",
+        "COM-RET-07-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "RET-08",
+      "case_ids": [
+        "COM-RET-08-I",
+        "COM-RET-08-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "RET-09",
+      "case_ids": [
+        "COM-RET-09-I",
+        "COM-RET-09-E",
+        "COM-PUR-13-I",
+        "COM-PUR-13-E",
+        "COM-X-CLOTHING-REHEARSAL-I",
+        "COM-X-CLOTHING-REHEARSAL-E",
+        "COM-X-ORIGINAL-TENDER-REFUNDS-I",
+        "COM-X-ORIGINAL-TENDER-REFUNDS-E",
+        "COM-X-WEIGHTED-PARTIAL-RETURN-I",
+        "COM-X-WEIGHTED-PARTIAL-RETURN-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "RET-10",
+      "case_ids": [
+        "COM-RET-10-I",
+        "COM-RET-10-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "RET-11",
+      "case_ids": [
+        "COM-RET-11-I",
+        "COM-RET-11-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "RET-12",
+      "case_ids": [
+        "COM-RET-12-I",
+        "COM-RET-12-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "RET-13",
+      "case_ids": [
+        "COM-RET-13-I",
+        "COM-RET-13-E",
+        "COM-X-COMMERCIAL-GRANTS-I",
+        "COM-X-COMMERCIAL-GRANTS-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "TAX-01",
+      "case_ids": [
+        "COM-TAX-01-I",
+        "COM-TAX-01-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "TAX-02",
+      "case_ids": [
+        "COM-TAX-02-I",
+        "COM-TAX-02-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "TAX-03",
+      "case_ids": [
+        "COM-TAX-03-I",
+        "COM-TAX-03-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "TAX-04",
+      "case_ids": [
+        "COM-TAX-04-I",
+        "COM-TAX-04-E",
+        "COM-X-EXACT-SCALARS-I",
+        "COM-X-EXACT-SCALARS-E",
+        "COM-X-RECEIPT-PRINT-I",
+        "COM-X-RECEIPT-PRINT-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "TAX-05",
+      "case_ids": [
+        "COM-TAX-05-I",
+        "COM-TAX-05-E",
+        "COM-X-EXACT-SCALARS-I",
+        "COM-X-EXACT-SCALARS-E",
+        "COM-X-WEIGHTED-PARTIAL-RETURN-I",
+        "COM-X-WEIGHTED-PARTIAL-RETURN-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "TAX-06",
+      "case_ids": [
+        "COM-TAX-06-I",
+        "COM-TAX-06-E",
+        "COM-X-NONSTOCK-SERVICE-I",
+        "COM-X-NONSTOCK-SERVICE-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "TAX-07",
+      "case_ids": [
+        "COM-TAX-07-I",
+        "COM-TAX-07-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "TAX-08",
+      "case_ids": [
+        "COM-TAX-08-I",
+        "COM-TAX-08-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "TAX-09",
+      "case_ids": [
+        "COM-TAX-09-I",
+        "COM-TAX-09-E",
+        "COM-X-CLOTHING-REHEARSAL-I",
+        "COM-X-CLOTHING-REHEARSAL-E",
+        "COM-X-PROCUREMENT-REHEARSAL-I",
+        "COM-X-PROCUREMENT-REHEARSAL-E",
+        "COM-X-ALERT-REPORT-SCOPE-I",
+        "COM-X-ALERT-REPORT-SCOPE-E",
+        "COM-X-BUSINESS-DAY-I",
+        "COM-X-BUSINESS-DAY-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PRC-01",
+      "case_ids": [
+        "COM-PRC-01-I",
+        "COM-PRC-01-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PRC-02",
+      "case_ids": [
+        "COM-PRC-02-I",
+        "COM-PRC-02-E",
+        "COM-X-CLOTHING-REHEARSAL-I",
+        "COM-X-CLOTHING-REHEARSAL-E",
+        "COM-X-COMMERCIAL-GRANTS-I",
+        "COM-X-COMMERCIAL-GRANTS-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CFG-01",
+      "case_ids": [
+        "COM-PRC-02-I",
+        "COM-PRC-02-E",
+        "COM-X-COMMERCIAL-GRANTS-I",
+        "COM-X-COMMERCIAL-GRANTS-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "CONTRIBUTING_LOCAL_OBLIGATIONS_ONLY; other designer/lead must complete full original scenario"
+    },
+    {
+      "scenario_id": "PRC-03",
+      "case_ids": [
+        "COM-PRC-03-I",
+        "COM-PRC-03-E",
+        "COM-X-SUPERMARKET-REHEARSAL-I",
+        "COM-X-SUPERMARKET-REHEARSAL-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PRC-04",
+      "case_ids": [
+        "COM-PRC-04-I",
+        "COM-PRC-04-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PRC-05",
+      "case_ids": [
+        "COM-PRC-05-I",
+        "COM-PRC-05-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PRC-06",
+      "case_ids": [
+        "COM-PRC-06-I",
+        "COM-PRC-06-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PUR-13",
+      "case_ids": [
+        "COM-PRC-06-I",
+        "COM-PRC-06-E",
+        "COM-PUR-13-I",
+        "COM-PUR-13-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "STK-01",
+      "case_ids": [
+        "COM-STK-01-I",
+        "COM-STK-01-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "STK-02",
+      "case_ids": [
+        "COM-STK-02-I",
+        "COM-STK-02-E",
+        "COM-X-SUPERMARKET-REHEARSAL-I",
+        "COM-X-SUPERMARKET-REHEARSAL-E",
+        "COM-X-PAYMENT-CONCURRENCY-I",
+        "COM-X-PAYMENT-CONCURRENCY-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "STK-03",
+      "case_ids": [
+        "COM-STK-03-I",
+        "COM-STK-03-E",
+        "COM-X-CAFE-MODIFIERS-HOLD-I",
+        "COM-X-CAFE-MODIFIERS-HOLD-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "STK-04",
+      "case_ids": [
+        "COM-STK-04-I",
+        "COM-STK-04-E",
+        "COM-X-ALERT-REPORT-SCOPE-I",
+        "COM-X-ALERT-REPORT-SCOPE-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "STK-05",
+      "case_ids": [
+        "COM-STK-05-I",
+        "COM-STK-05-E",
+        "COM-X-SUPERMARKET-REHEARSAL-I",
+        "COM-X-SUPERMARKET-REHEARSAL-E",
+        "COM-X-EXACT-SCALARS-I",
+        "COM-X-EXACT-SCALARS-E",
+        "COM-X-WEIGHTED-PARTIAL-RETURN-I",
+        "COM-X-WEIGHTED-PARTIAL-RETURN-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "STK-06",
+      "case_ids": [
+        "COM-STK-06-I",
+        "COM-STK-06-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "STK-07",
+      "case_ids": [
+        "COM-STK-07-I",
+        "COM-STK-07-E",
+        "COM-X-SUPERMARKET-REHEARSAL-I",
+        "COM-X-SUPERMARKET-REHEARSAL-E",
+        "COM-X-RECEIPT-CORRECTION-I",
+        "COM-X-RECEIPT-CORRECTION-E",
+        "COM-X-OFFLINE-SOAK-I",
+        "COM-X-OFFLINE-SOAK-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "STK-09",
+      "case_ids": [
+        "COM-STK-09-I",
+        "COM-STK-09-E",
+        "COM-X-WEIGHTED-PARTIAL-RETURN-I",
+        "COM-X-WEIGHTED-PARTIAL-RETURN-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CAT-01",
+      "case_ids": [
+        "COM-CAT-01-I",
+        "COM-CAT-01-E",
+        "COM-X-CLOTHING-REHEARSAL-I",
+        "COM-X-CLOTHING-REHEARSAL-E",
+        "COM-X-PROCUREMENT-REHEARSAL-I",
+        "COM-X-PROCUREMENT-REHEARSAL-E",
+        "COM-X-SETUP-OPENINGS-I",
+        "COM-X-SETUP-OPENINGS-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "UX-01",
+      "case_ids": [
+        "COM-CAT-01-I",
+        "COM-CAT-01-E",
+        "COM-X-PROCUREMENT-REHEARSAL-I",
+        "COM-X-PROCUREMENT-REHEARSAL-E",
+        "COM-X-SETUP-OPENINGS-I",
+        "COM-X-SETUP-OPENINGS-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "CONTRIBUTING_LOCAL_OBLIGATIONS_ONLY; other designer/lead must complete full original scenario"
+    },
+    {
+      "scenario_id": "CAT-02",
+      "case_ids": [
+        "COM-CAT-02-I",
+        "COM-CAT-02-E",
+        "COM-X-SUPERMARKET-REHEARSAL-I",
+        "COM-X-SUPERMARKET-REHEARSAL-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CAT-03",
+      "case_ids": [
+        "COM-CAT-03-I",
+        "COM-CAT-03-E",
+        "COM-X-SUPERMARKET-REHEARSAL-I",
+        "COM-X-SUPERMARKET-REHEARSAL-E",
+        "COM-X-EXACT-SCALARS-I",
+        "COM-X-EXACT-SCALARS-E",
+        "COM-X-WEIGHTED-PARTIAL-RETURN-I",
+        "COM-X-WEIGHTED-PARTIAL-RETURN-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CAT-04",
+      "case_ids": [
+        "COM-CAT-04-I",
+        "COM-CAT-04-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CAT-05",
+      "case_ids": [
+        "COM-CAT-05-I",
+        "COM-CAT-05-E",
+        "COM-X-SUPERMARKET-REHEARSAL-I",
+        "COM-X-SUPERMARKET-REHEARSAL-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CAT-06",
+      "case_ids": [
+        "COM-CAT-06-I",
+        "COM-CAT-06-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CAT-07",
+      "case_ids": [
+        "COM-CAT-07-I",
+        "COM-CAT-07-E",
+        "COM-X-CAFE-MODIFIERS-HOLD-I",
+        "COM-X-CAFE-MODIFIERS-HOLD-E",
+        "COM-X-NONSTOCK-SERVICE-I",
+        "COM-X-NONSTOCK-SERVICE-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CAT-08",
+      "case_ids": [
+        "COM-CAT-08-I",
+        "COM-CAT-08-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CAT-09",
+      "case_ids": [
+        "COM-CAT-09-I",
+        "COM-CAT-09-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "CAT-10",
+      "case_ids": [
+        "COM-CAT-10-I",
+        "COM-CAT-10-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PUR-01",
+      "case_ids": [
+        "COM-PUR-01-I",
+        "COM-PUR-01-E",
+        "COM-X-OFFLINE-SOAK-I",
+        "COM-X-OFFLINE-SOAK-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PUR-02",
+      "case_ids": [
+        "COM-PUR-02-I",
+        "COM-PUR-02-E",
+        "COM-X-SETUP-OPENINGS-I",
+        "COM-X-SETUP-OPENINGS-E",
+        "COM-X-PROCUREMENT-PLANNING-I",
+        "COM-X-PROCUREMENT-PLANNING-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PUR-03",
+      "case_ids": [
+        "COM-PUR-03-I",
+        "COM-PUR-03-E",
+        "COM-X-PROCUREMENT-REHEARSAL-I",
+        "COM-X-PROCUREMENT-REHEARSAL-E",
+        "COM-X-RECEIPT-CORRECTION-I",
+        "COM-X-RECEIPT-CORRECTION-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PUR-04",
+      "case_ids": [
+        "COM-PUR-04-I",
+        "COM-PUR-04-E",
+        "COM-X-PROCUREMENT-PLANNING-I",
+        "COM-X-PROCUREMENT-PLANNING-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PUR-05",
+      "case_ids": [
+        "COM-PUR-05-I",
+        "COM-PUR-05-E",
+        "COM-X-SUPERMARKET-REHEARSAL-I",
+        "COM-X-SUPERMARKET-REHEARSAL-E",
+        "COM-X-PROCUREMENT-REHEARSAL-I",
+        "COM-X-PROCUREMENT-REHEARSAL-E",
+        "COM-X-PROCUREMENT-PLANNING-I",
+        "COM-X-PROCUREMENT-PLANNING-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PUR-06",
+      "case_ids": [
+        "COM-PUR-06-I",
+        "COM-PUR-06-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PUR-07",
+      "case_ids": [
+        "COM-PUR-07-I",
+        "COM-PUR-07-E",
+        "COM-X-PROCUREMENT-REHEARSAL-I",
+        "COM-X-PROCUREMENT-REHEARSAL-E",
+        "COM-X-ALERT-REPORT-SCOPE-I",
+        "COM-X-ALERT-REPORT-SCOPE-E",
+        "COM-X-PROCUREMENT-PLANNING-I",
+        "COM-X-PROCUREMENT-PLANNING-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PUR-08",
+      "case_ids": [
+        "COM-PUR-08-I",
+        "COM-PUR-08-E",
+        "COM-X-PROCUREMENT-REHEARSAL-I",
+        "COM-X-PROCUREMENT-REHEARSAL-E",
+        "COM-X-SUPPLIER-ADVANCE-OVERPAY-I",
+        "COM-X-SUPPLIER-ADVANCE-OVERPAY-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PUR-09",
+      "case_ids": [
+        "COM-PUR-09-I",
+        "COM-PUR-09-E",
+        "COM-X-SUPPLIER-ADVANCE-OVERPAY-I",
+        "COM-X-SUPPLIER-ADVANCE-OVERPAY-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PUR-10",
+      "case_ids": [
+        "COM-PUR-10-I",
+        "COM-PUR-10-E",
+        "COM-X-PROCUREMENT-PLANNING-I",
+        "COM-X-PROCUREMENT-PLANNING-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PUR-11",
+      "case_ids": [
+        "COM-PUR-11-I",
+        "COM-PUR-11-E",
+        "COM-X-PROCUREMENT-REHEARSAL-I",
+        "COM-X-PROCUREMENT-REHEARSAL-E",
+        "COM-X-RECEIPT-CORRECTION-I",
+        "COM-X-RECEIPT-CORRECTION-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PUR-12",
+      "case_ids": [
+        "COM-PUR-12-I",
+        "COM-PUR-12-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PUR-14",
+      "case_ids": [
+        "COM-PUR-14-I",
+        "COM-PUR-14-E",
+        "COM-X-PROCUREMENT-REHEARSAL-I",
+        "COM-X-PROCUREMENT-REHEARSAL-E",
+        "COM-X-EXACT-SCALARS-I",
+        "COM-X-EXACT-SCALARS-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PUR-15",
+      "case_ids": [
+        "COM-PUR-15-I",
+        "COM-PUR-15-E",
+        "COM-X-RECEIPT-CORRECTION-I",
+        "COM-X-RECEIPT-CORRECTION-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "PUR-16",
+      "case_ids": [
+        "COM-PUR-16-I",
+        "COM-PUR-16-E",
+        "COM-X-SUPPLIER-ADVANCE-OVERPAY-I",
+        "COM-X-SUPPLIER-ADVANCE-OVERPAY-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "ASSIGNED_FULL_LOCAL_FAMILY"
+    },
+    {
+      "scenario_id": "UX-05",
+      "case_ids": [
+        "COM-X-RESTAURANT-REHEARSAL-I",
+        "COM-X-RESTAURANT-REHEARSAL-E",
+        "COM-X-CLOTHING-REHEARSAL-I",
+        "COM-X-CLOTHING-REHEARSAL-E",
+        "COM-X-SUPERMARKET-REHEARSAL-I",
+        "COM-X-SUPERMARKET-REHEARSAL-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "outside these local cases",
+      "original_requirement_preserved": true,
+      "coverage_role": "CONTRIBUTING_LOCAL_OBLIGATIONS_ONLY; other designer/lead must complete full original scenario"
+    },
+    {
+      "scenario_id": "CFG-06",
+      "case_ids": [
+        "COM-X-PROCUREMENT-REHEARSAL-I",
+        "COM-X-PROCUREMENT-REHEARSAL-E",
+        "COM-X-ALERT-REPORT-SCOPE-I",
+        "COM-X-ALERT-REPORT-SCOPE-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "CONTRIBUTING_LOCAL_OBLIGATIONS_ONLY; other designer/lead must complete full original scenario"
+    },
+    {
+      "scenario_id": "CFG-07",
+      "case_ids": [
+        "COM-X-PROCUREMENT-REHEARSAL-I",
+        "COM-X-PROCUREMENT-REHEARSAL-E",
+        "COM-X-ALERT-REPORT-SCOPE-I",
+        "COM-X-ALERT-REPORT-SCOPE-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "CONTRIBUTING_LOCAL_OBLIGATIONS_ONLY; other designer/lead must complete full original scenario"
+    },
+    {
+      "scenario_id": "UX-02",
+      "case_ids": [
+        "COM-X-SETUP-OPENINGS-I",
+        "COM-X-SETUP-OPENINGS-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "CONTRIBUTING_LOCAL_OBLIGATIONS_ONLY; other designer/lead must complete full original scenario"
+    },
+    {
+      "scenario_id": "UX-03",
+      "case_ids": [
+        "COM-X-SETUP-OPENINGS-I",
+        "COM-X-SETUP-OPENINGS-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "CONTRIBUTING_LOCAL_OBLIGATIONS_ONLY; other designer/lead must complete full original scenario"
+    },
+    {
+      "scenario_id": "CFG-02",
+      "case_ids": [
+        "COM-X-COMMERCIAL-GRANTS-I",
+        "COM-X-COMMERCIAL-GRANTS-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "CONTRIBUTING_LOCAL_OBLIGATIONS_ONLY; other designer/lead must complete full original scenario"
+    },
+    {
+      "scenario_id": "CFG-04",
+      "case_ids": [
+        "COM-X-COMMERCIAL-GRANTS-I",
+        "COM-X-COMMERCIAL-GRANTS-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "CONTRIBUTING_LOCAL_OBLIGATIONS_ONLY; other designer/lead must complete full original scenario"
+    },
+    {
+      "scenario_id": "CFG-08",
+      "case_ids": [
+        "COM-X-COMMERCIAL-GRANTS-I",
+        "COM-X-COMMERCIAL-GRANTS-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "CONTRIBUTING_LOCAL_OBLIGATIONS_ONLY; other designer/lead must complete full original scenario"
+    },
+    {
+      "scenario_id": "CFG-05",
+      "case_ids": [
+        "COM-X-ALERT-REPORT-SCOPE-I",
+        "COM-X-ALERT-REPORT-SCOPE-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "CONTRIBUTING_LOCAL_OBLIGATIONS_ONLY; other designer/lead must complete full original scenario"
+    },
+    {
+      "scenario_id": "UX-08",
+      "case_ids": [
+        "COM-X-RECEIPT-PRINT-I",
+        "COM-X-RECEIPT-PRINT-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "CONTRIBUTING_LOCAL_OBLIGATIONS_ONLY; other designer/lead must complete full original scenario"
+    },
+    {
+      "scenario_id": "REL-08",
+      "case_ids": [
+        "COM-X-OFFLINE-SOAK-I",
+        "COM-X-OFFLINE-SOAK-E"
+      ],
+      "local_status": "NOT RUN",
+      "central_status": "HELD_NOT_RUN",
+      "original_requirement_preserved": true,
+      "coverage_role": "CONTRIBUTING_LOCAL_OBLIGATIONS_ONLY; other designer/lead must complete full original scenario"
+    }
+  ],
+  "missing_assigned": [],
+  "not_a_verdict": "Coverage/design presence does not mean scenario or platform passed. Mixed original scenarios retain central held portions; all execution states remain NOT RUN."
+}

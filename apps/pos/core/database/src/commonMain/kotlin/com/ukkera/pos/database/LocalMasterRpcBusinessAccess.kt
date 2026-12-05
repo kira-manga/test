@@ -21,7 +21,7 @@ internal fun localMasterRpcHandlerProfile(profile: LocalMasterRpcWorkflowProfile
     if (profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS) profile else when (key) {
         ReadKey("local.configuration.read", 2) -> LocalMasterRpcWorkflowProfile.SUPPLIERS
         ReadKey("sales.payment-correction.read", 1) -> LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS
-        ReadKey("sales.branch-report.read", 1), ReadKey("sales.branch-report-export.read", 1) -> LocalMasterRpcWorkflowProfile.REPORTS
+        ReadKey("sales.branch-report.read", 1), ReadKey("sales.branch-report-export.read", 1), ReadKey("sales.branch-summary.read", 1) -> LocalMasterRpcWorkflowProfile.REPORTS
         ReadKey("sales.customer-receipt.read", 1) -> LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS
         ReadKey("sales.food.table.assignment-read", 1), ReadKey("local.food.floor-read", 1) -> LocalMasterRpcWorkflowProfile.FOOD_TABLE_ASSIGNMENTS
         ReadKey("local.food.station-directory", 1), ReadKey("stock.normalized.station-profile", 2) -> LocalMasterRpcWorkflowProfile.KITCHEN
@@ -85,13 +85,19 @@ public object LocalMasterLanBusinessRpcKeysV1 {
         ReadKey("purchasing.supplier-cash.read", 1),
         ReadKey("local.purchasing.supplier-cash-own", 1),
         ReadKey("local.purchasing.settlement-source", 1),
+        ReadKey("local.purchasing.credit-source", 1),
+        ReadKey("local.purchasing.advances", 1),
+        ReadKey("local.purchasing.non-cash.read", 1),
         ReadKey("sales.branch-report.read", 1),
         ReadKey("sales.branch-report-export.read", 1),
+        ReadKey("sales.branch-summary.read", 1),
         ReadKey("sales.payment-correction.read", 1),
         ReadKey("sales.customer-receipt.read", 1),
         ReadKey("stock.items", 1),
         ReadKey("stock.quantities", 1),
         ReadKey("stock.quantity.position", 1),
+        ReadKey("stock.count", 1),
+        ReadKey("local.stock.count.surplus-approval", 1),
         ReadKey("stock.costs", 1),
         ReadKey("stock.transfer", 1),
         ReadKey("stock.transfer.costs", 1),
@@ -112,8 +118,17 @@ public object LocalMasterLanBusinessRpcKeysV1 {
         ReadKey("local.food.floor-read", 1),
         ReadKey("local.purchasing.invoice.read", 2),
         ReadKey("local.purchasing.read", 1),
+        ReadKey("local.purchasing.payables", 2),
         ReadKey("local.purchasing.invoice.match-recognize-source", 2),
+        ReadKey("purchasing.opening-obligations", 1),
         ReadKey("purchasing.document.read", 1),
+        ReadKey("sales.production-batch.read", 1),
+        ReadKey("sales.immutable-document.read", 1),
+        ReadKey("sales.document-reprint.read", 1),
+        ReadKey("sales.floor-table-ops.read", 1),
+        ReadKey("local.purchasing.requisition.read", 1),
+        ReadKey("local.purchasing.supplier-return.read", 1),
+        ReadKey("local.inventory.opening-batch.read", 1),
     )
     private val commands = setOf(
         CommandKey("local.configuration.write", 1),
@@ -134,13 +149,22 @@ public object LocalMasterLanBusinessRpcKeysV1 {
         CommandKey("sales.food.payment-supervisor", 1),
         CommandKey("purchasing.supplier-cash", 1),
         CommandKey("purchasing.supplier-cash-supervisor", 1),
+        CommandKey("local.purchasing.advance.allocate", 1),
+        CommandKey("local.purchasing.non-cash.record", 1),
+        CommandKey("local.purchasing.non-cash.resolve", 1),
         CommandKey("sales.food.payment", 1),
         CommandKey("sales.food.table.assignment", 1),
         CommandKey("local.purchasing.invoice.record", 2),
         CommandKey("local.purchasing.invoice.match-recognize", 2),
+        CommandKey("sales.production-batch.write", 1),
+        CommandKey("sales.document-reprint.write", 1),
+        CommandKey("local.purchasing.requisition.write", 1),
+        CommandKey("local.inventory.opening-batch.write", 1),
         StockStreamingCommandsV2.STOCK,
         StockStreamingCommandsV2.COLLECTION,
         StockStreamingCommandsV2.FOOD,
+        StockStreamingCommandsV2.FLOOR_TABLE_OPS,
+        StockStreamingCommandsV2.SUPPLIER_RETURN,
     )
     public fun accepts(key: ReadKey): Boolean = key in reads
     public fun accepts(key: CommandKey): Boolean = key in commands
@@ -179,9 +203,10 @@ public object LocalMasterInvoiceCaptureRpcKeysV1 {
 public object LocalMasterReportRpcKeysV1 {
     private val documentRead = ReadKey("sales.branch-report.read", 1)
     private val exportRead = ReadKey("sales.branch-report-export.read", 1)
+    private val summaryRead = ReadKey("sales.branch-summary.read", 1)
     private val exportCommand = CommandKey("sales.branch-report-export", 1)
 
-    public fun accepts(key: ReadKey): Boolean = key == documentRead || key == exportRead
+    public fun accepts(key: ReadKey): Boolean = key == documentRead || key == exportRead || key == summaryRead
     public fun accepts(key: CommandKey): Boolean = key == exportCommand
 }
 

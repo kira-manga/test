@@ -1,0 +1,922 @@
+{
+  "specification": "ukkera.food-route-free-add.acceptance/v2-bindings",
+  "bindingVersion": 1,
+  "status": "FROZEN_NOT_RUN",
+  "base": {
+    "directory": "qa/pos/freezes/food-route-free-add-behavior-v2",
+    "freezeManifestSha256": "6472d531e2415323a87f76abd7e73fe01aaf44dacb5f59d535c1e0ac988bf8fd",
+    "fixturesSha256": "84961e4972e8ad597d277bc9c1c97f456f76c4f8b3b0490acb14755f88f2f0fd",
+    "assertionsSha256": "3a2eedf8f2d9a3fc2d89e7837bcb04d26c7647adcf0e6805c2306bd27a61f23d"
+  },
+  "rationale": [
+    {
+      "source": "qa/pos/contracts/LOCAL-FOOD-ROUTE-FREE-ADD.md# Compatibility and admission",
+      "quote": "Existing selection bounds/grouping/encoding apply.",
+      "consequence": "Form3 inherits the same concrete selection grouping; route-free storage does not permit arbitrary commercial-line anchor IDs."
+    },
+    {
+      "source": "qa/pos/contracts/FOOD-RECIPE-QUOTATION-ORIGINAL.md# Literal-original capture and economics",
+      "quote": "Selections remain exact and ordered; each homogeneous commercial-line anchor is a member of the same batch.",
+      "consequence": "The original v2 a601/a602, a603/a604 and a801..a808 anchors are not corresponding batch members and cannot qualify as positive originals."
+    },
+    {
+      "source": "qa/pos/contracts/LOCAL-FOOD-GUARDED-ADD.md# Public payload fields",
+      "quote": "each commercial line is anchored to a preparation ID present in the same selection batch.",
+      "consequence": "Using each portion ID as its explicit lineId produces a self-member singleton line while preserving all other selection facts. A shared a701 anchor is valid only for the homogeneous eight-member batch."
+    },
+    {
+      "source": "qa/pos/contracts/LOCAL-FOOD-GUARDED-ADD.md# Public payload fields",
+      "quote": "Null lineId and empty seatNote are omitted; nondefault values are present after itemNote in the listed order.",
+      "consequence": "The separate one-member raw default fixture retains lineId:null and emits no lineId; nonempty item/seat notes remain exact. It does not invent a normalized default alias."
+    }
+  ],
+  "onlyParentFixtureChanges": [
+    {
+      "fixturePath": "firstSelections/0/lineId",
+      "old": "00000000-0000-4000-8000-00000000a602",
+      "new": "00000000-0000-4000-8000-00000000a102"
+    },
+    {
+      "fixturePath": "firstSelections/1/lineId",
+      "old": "00000000-0000-4000-8000-00000000a601",
+      "new": "00000000-0000-4000-8000-00000000a101"
+    },
+    {
+      "fixturePath": "secondSelections/0/lineId",
+      "old": "00000000-0000-4000-8000-00000000a604",
+      "new": "00000000-0000-4000-8000-00000000a104"
+    },
+    {
+      "fixturePath": "secondSelections/1/lineId",
+      "old": "00000000-0000-4000-8000-00000000a603",
+      "new": "00000000-0000-4000-8000-00000000a103"
+    },
+    {
+      "fixturePath": "eightSelections/0/lineId",
+      "old": "00000000-0000-4000-8000-00000000a801",
+      "new": "00000000-0000-4000-8000-00000000a701"
+    },
+    {
+      "fixturePath": "eightSelections/1/lineId",
+      "old": "00000000-0000-4000-8000-00000000a802",
+      "new": "00000000-0000-4000-8000-00000000a702"
+    },
+    {
+      "fixturePath": "eightSelections/2/lineId",
+      "old": "00000000-0000-4000-8000-00000000a803",
+      "new": "00000000-0000-4000-8000-00000000a703"
+    },
+    {
+      "fixturePath": "eightSelections/3/lineId",
+      "old": "00000000-0000-4000-8000-00000000a804",
+      "new": "00000000-0000-4000-8000-00000000a704"
+    },
+    {
+      "fixturePath": "eightSelections/4/lineId",
+      "old": "00000000-0000-4000-8000-00000000a805",
+      "new": "00000000-0000-4000-8000-00000000a705"
+    },
+    {
+      "fixturePath": "eightSelections/5/lineId",
+      "old": "00000000-0000-4000-8000-00000000a806",
+      "new": "00000000-0000-4000-8000-00000000a706"
+    },
+    {
+      "fixturePath": "eightSelections/6/lineId",
+      "old": "00000000-0000-4000-8000-00000000a807",
+      "new": "00000000-0000-4000-8000-00000000a707"
+    },
+    {
+      "fixturePath": "eightSelections/7/lineId",
+      "old": "00000000-0000-4000-8000-00000000a808",
+      "new": "00000000-0000-4000-8000-00000000a708"
+    }
+  ],
+  "positiveBindings": [
+    {
+      "id": "FQADD2-BINDING-001",
+      "role": "PRIMARY_V2_POSITIVE_SELECTION_BINDING",
+      "fixturePath": "firstSelections",
+      "status": "FROZEN_NOT_RUN",
+      "rawSelections": [
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a102",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "No salt",
+          "lineId": "00000000-0000-4000-8000-00000000a102",
+          "seatNote": "Seat 2"
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a101",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "Separate bowl",
+          "lineId": "00000000-0000-4000-8000-00000000a101",
+          "seatNote": "Seat 1"
+        }
+      ],
+      "canonicalPortionsArrayUtf8": "[{\"portionId\":\"00000000-0000-4000-8000-00000000a102\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"No salt\",\"lineId\":\"00000000-0000-4000-8000-00000000a102\",\"seatNote\":\"Seat 2\"},{\"portionId\":\"00000000-0000-4000-8000-00000000a101\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"Separate bowl\",\"lineId\":\"00000000-0000-4000-8000-00000000a101\",\"seatNote\":\"Seat 1\"}]",
+      "expected": {
+        "portionIdsInOrder": [
+          "00000000-0000-4000-8000-00000000a102",
+          "00000000-0000-4000-8000-00000000a101"
+        ],
+        "explicitLineAnchorsInOrder": [
+          "00000000-0000-4000-8000-00000000a102",
+          "00000000-0000-4000-8000-00000000a101"
+        ],
+        "everyExplicitAnchorIsBatchMember": true,
+        "commercialLines": "one explicitly self-anchored single-serving line per portion",
+        "noChangeExceptRawLineId": true,
+        "batchPayableMinor": 22000,
+        "allOtherV2Assertions": "unchanged, including zero stock/money/jobs and actual returned revisions"
+      },
+      "wireBoundary": "This is the selection-array canonical representation only, not a fabricated normalized command envelope or native binding."
+    },
+    {
+      "id": "FQADD2-BINDING-002",
+      "role": "PRIMARY_V2_POSITIVE_SELECTION_BINDING",
+      "fixturePath": "secondSelections",
+      "status": "FROZEN_NOT_RUN",
+      "rawSelections": [
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a104",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "Later addition",
+          "lineId": "00000000-0000-4000-8000-00000000a104",
+          "seatNote": "Seat 4"
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a103",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a103",
+          "seatNote": ""
+        }
+      ],
+      "canonicalPortionsArrayUtf8": "[{\"portionId\":\"00000000-0000-4000-8000-00000000a104\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"Later addition\",\"lineId\":\"00000000-0000-4000-8000-00000000a104\",\"seatNote\":\"Seat 4\"},{\"portionId\":\"00000000-0000-4000-8000-00000000a103\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\",\"lineId\":\"00000000-0000-4000-8000-00000000a103\"}]",
+      "expected": {
+        "portionIdsInOrder": [
+          "00000000-0000-4000-8000-00000000a104",
+          "00000000-0000-4000-8000-00000000a103"
+        ],
+        "explicitLineAnchorsInOrder": [
+          "00000000-0000-4000-8000-00000000a104",
+          "00000000-0000-4000-8000-00000000a103"
+        ],
+        "everyExplicitAnchorIsBatchMember": true,
+        "commercialLines": "one explicitly self-anchored single-serving line per portion",
+        "noChangeExceptRawLineId": true,
+        "batchPayableMinor": 28000,
+        "allOtherV2Assertions": "unchanged, including zero stock/money/jobs and actual returned revisions"
+      },
+      "wireBoundary": "This is the selection-array canonical representation only, not a fabricated normalized command envelope or native binding."
+    },
+    {
+      "id": "FQADD2-BINDING-003",
+      "role": "PRIMARY_V2_POSITIVE_SELECTION_BINDING",
+      "fixturePath": "eightSelections",
+      "status": "FROZEN_NOT_RUN",
+      "rawSelections": [
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a701",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a701",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a702",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a702",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a703",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a703",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a704",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a704",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a705",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a705",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a706",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a706",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a707",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a707",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a708",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a708",
+          "seatNote": ""
+        }
+      ],
+      "canonicalPortionsArrayUtf8": "[{\"portionId\":\"00000000-0000-4000-8000-00000000a701\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\",\"lineId\":\"00000000-0000-4000-8000-00000000a701\"},{\"portionId\":\"00000000-0000-4000-8000-00000000a702\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\",\"lineId\":\"00000000-0000-4000-8000-00000000a702\"},{\"portionId\":\"00000000-0000-4000-8000-00000000a703\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\",\"lineId\":\"00000000-0000-4000-8000-00000000a703\"},{\"portionId\":\"00000000-0000-4000-8000-00000000a704\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\",\"lineId\":\"00000000-0000-4000-8000-00000000a704\"},{\"portionId\":\"00000000-0000-4000-8000-00000000a705\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\",\"lineId\":\"00000000-0000-4000-8000-00000000a705\"},{\"portionId\":\"00000000-0000-4000-8000-00000000a706\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\",\"lineId\":\"00000000-0000-4000-8000-00000000a706\"},{\"portionId\":\"00000000-0000-4000-8000-00000000a707\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\",\"lineId\":\"00000000-0000-4000-8000-00000000a707\"},{\"portionId\":\"00000000-0000-4000-8000-00000000a708\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\",\"lineId\":\"00000000-0000-4000-8000-00000000a708\"}]",
+      "expected": {
+        "portionIdsInOrder": [
+          "00000000-0000-4000-8000-00000000a701",
+          "00000000-0000-4000-8000-00000000a702",
+          "00000000-0000-4000-8000-00000000a703",
+          "00000000-0000-4000-8000-00000000a704",
+          "00000000-0000-4000-8000-00000000a705",
+          "00000000-0000-4000-8000-00000000a706",
+          "00000000-0000-4000-8000-00000000a707",
+          "00000000-0000-4000-8000-00000000a708"
+        ],
+        "explicitLineAnchorsInOrder": [
+          "00000000-0000-4000-8000-00000000a701",
+          "00000000-0000-4000-8000-00000000a702",
+          "00000000-0000-4000-8000-00000000a703",
+          "00000000-0000-4000-8000-00000000a704",
+          "00000000-0000-4000-8000-00000000a705",
+          "00000000-0000-4000-8000-00000000a706",
+          "00000000-0000-4000-8000-00000000a707",
+          "00000000-0000-4000-8000-00000000a708"
+        ],
+        "everyExplicitAnchorIsBatchMember": true,
+        "commercialLines": "one explicitly self-anchored single-serving line per portion",
+        "noChangeExceptRawLineId": true,
+        "batchPayableMinor": 88000,
+        "allOtherV2Assertions": "unchanged, including zero stock/money/jobs and actual returned revisions"
+      },
+      "wireBoundary": "This is the selection-array canonical representation only, not a fabricated normalized command envelope or native binding."
+    },
+    {
+      "id": "FQADD2-BINDING-004",
+      "role": "ISOLATED_SINGLE_SERVING_DEFAULT_LINE_ID",
+      "status": "FROZEN_NOT_RUN",
+      "rawSelections": [
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a102",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "No salt",
+          "lineId": null,
+          "seatNote": "Seat 2"
+        }
+      ],
+      "canonicalPortionsArrayUtf8": "[{\"portionId\":\"00000000-0000-4000-8000-00000000a102\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"No salt\",\"seatNote\":\"Seat 2\"}]",
+      "expected": {
+        "portionIdsInOrder": [
+          "00000000-0000-4000-8000-00000000a102"
+        ],
+        "rawLineId": null,
+        "canonicalLineIdFieldPresent": false,
+        "itemNote": "No salt",
+        "seatNote": "Seat 2",
+        "itemNoteFieldPresent": true,
+        "seatNoteFieldPresent": true,
+        "possibleCommercialLineAnchor": "the sole preparation ID in this one-member batch",
+        "normalizingSelectionBoundsAndGrouping": "valid single-serving default input",
+        "unitPriceMinor": 11000,
+        "newStockMoneyKitchenEffects": 0
+      },
+      "scope": "Separate representation/grouping input; does not replace the two-serving parent workflow or change its economic assertions. It asserts no unprovided normalized DTO/alias field."
+    },
+    {
+      "id": "FQADD2-BINDING-005",
+      "role": "ISOLATED_HOMOGENEOUS_SHARED_MEMBER_ANCHOR",
+      "status": "FROZEN_NOT_RUN",
+      "rawSelections": [
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a701",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a701",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a702",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a701",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a703",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a701",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a704",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a701",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a705",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a701",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a706",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a701",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a707",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a701",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a708",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a701",
+          "seatNote": ""
+        }
+      ],
+      "canonicalPortionsArrayUtf8": "[{\"portionId\":\"00000000-0000-4000-8000-00000000a701\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\",\"lineId\":\"00000000-0000-4000-8000-00000000a701\"},{\"portionId\":\"00000000-0000-4000-8000-00000000a702\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\",\"lineId\":\"00000000-0000-4000-8000-00000000a701\"},{\"portionId\":\"00000000-0000-4000-8000-00000000a703\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\",\"lineId\":\"00000000-0000-4000-8000-00000000a701\"},{\"portionId\":\"00000000-0000-4000-8000-00000000a704\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\",\"lineId\":\"00000000-0000-4000-8000-00000000a701\"},{\"portionId\":\"00000000-0000-4000-8000-00000000a705\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\",\"lineId\":\"00000000-0000-4000-8000-00000000a701\"},{\"portionId\":\"00000000-0000-4000-8000-00000000a706\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\",\"lineId\":\"00000000-0000-4000-8000-00000000a701\"},{\"portionId\":\"00000000-0000-4000-8000-00000000a707\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\",\"lineId\":\"00000000-0000-4000-8000-00000000a701\"},{\"portionId\":\"00000000-0000-4000-8000-00000000a708\",\"itemId\":\"00000000-0000-4000-8000-00000000a201\",\"recipeId\":\"00000000-0000-4000-8000-00000000a301\",\"expectedRecipeRevision\":\"11\",\"choiceId\":\"00000000-0000-4000-8000-00000000a303\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"00000000-0000-4000-8000-00000000a501\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\",\"lineId\":\"00000000-0000-4000-8000-00000000a701\"}]",
+      "expected": {
+        "portionIdsInOrder": [
+          "00000000-0000-4000-8000-00000000a701",
+          "00000000-0000-4000-8000-00000000a702",
+          "00000000-0000-4000-8000-00000000a703",
+          "00000000-0000-4000-8000-00000000a704",
+          "00000000-0000-4000-8000-00000000a705",
+          "00000000-0000-4000-8000-00000000a706",
+          "00000000-0000-4000-8000-00000000a707",
+          "00000000-0000-4000-8000-00000000a708"
+        ],
+        "explicitLineIdForEveryMember": "00000000-0000-4000-8000-00000000a701",
+        "anchorIsFirstBatchPreparation": true,
+        "commercialLineCount": 1,
+        "groupedServingQuantity": 8,
+        "homogeneousFields": [
+          "itemId",
+          "recipeId",
+          "expectedRecipeRevision",
+          "choiceId",
+          "modifierIds",
+          "quantity",
+          "itemNote",
+          "seatNote"
+        ],
+        "itemNote": "",
+        "seatNote": "",
+        "itemNoteFieldPresent": true,
+        "seatNoteFieldPresent": false,
+        "batchPayableMinor": 88000,
+        "requiredFoodAggregateWrites": 18,
+        "newStockMoneyKitchenEffects": 0
+      },
+      "scope": "Separate permitted grouping fixture. It preserves each original portion/order/recipe/quantity/note and changes only explicit lineId to an actual member. The first/second batches have different notes and are not forcibly grouped."
+    }
+  ],
+  "historicalInvalidInputs": [
+    {
+      "id": "FQADD2-BINDING-NEGATIVE-firstSelections",
+      "sourceFixturePath": "firstSelections",
+      "role": "EXACT_HISTORICAL_INVALID_SELECTIONS",
+      "status": "NOT_RUN",
+      "positiveWorkflowQualification": "UNBOUND: non-member anchors violate the public grouping contract",
+      "rawSelections": [
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a102",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "No salt",
+          "lineId": "00000000-0000-4000-8000-00000000a602",
+          "seatNote": "Seat 2"
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a101",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "Separate bowl",
+          "lineId": "00000000-0000-4000-8000-00000000a601",
+          "seatNote": "Seat 1"
+        }
+      ],
+      "absentAnchors": [
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a102",
+          "lineId": "00000000-0000-4000-8000-00000000a602",
+          "anchorPresentInBatch": false
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a101",
+          "lineId": "00000000-0000-4000-8000-00000000a601",
+          "anchorPresentInBatch": false
+        }
+      ],
+      "expected": {
+        "normalizingAddAccepted": false,
+        "newOrderBatchQuotationPortionClaimStockMoneyKitchenEffects": 0,
+        "exactRejectionCode": "UNBOUND: not supplied by the public grouping contract"
+      },
+      "preservation": "Retain the original v2 files and any earlier outcomes. This historical payload is never silently rewritten or relabelled a positive input."
+    },
+    {
+      "id": "FQADD2-BINDING-NEGATIVE-secondSelections",
+      "sourceFixturePath": "secondSelections",
+      "role": "EXACT_HISTORICAL_INVALID_SELECTIONS",
+      "status": "NOT_RUN",
+      "positiveWorkflowQualification": "UNBOUND: non-member anchors violate the public grouping contract",
+      "rawSelections": [
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a104",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "Later addition",
+          "lineId": "00000000-0000-4000-8000-00000000a604",
+          "seatNote": "Seat 4"
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a103",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a603",
+          "seatNote": ""
+        }
+      ],
+      "absentAnchors": [
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a104",
+          "lineId": "00000000-0000-4000-8000-00000000a604",
+          "anchorPresentInBatch": false
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a103",
+          "lineId": "00000000-0000-4000-8000-00000000a603",
+          "anchorPresentInBatch": false
+        }
+      ],
+      "expected": {
+        "normalizingAddAccepted": false,
+        "newOrderBatchQuotationPortionClaimStockMoneyKitchenEffects": 0,
+        "exactRejectionCode": "UNBOUND: not supplied by the public grouping contract"
+      },
+      "preservation": "Retain the original v2 files and any earlier outcomes. This historical payload is never silently rewritten or relabelled a positive input."
+    },
+    {
+      "id": "FQADD2-BINDING-NEGATIVE-eightSelections",
+      "sourceFixturePath": "eightSelections",
+      "role": "EXACT_HISTORICAL_INVALID_SELECTIONS",
+      "status": "NOT_RUN",
+      "positiveWorkflowQualification": "UNBOUND: non-member anchors violate the public grouping contract",
+      "rawSelections": [
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a701",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a801",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a702",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a802",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a703",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a803",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a704",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a804",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a705",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a805",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a706",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a806",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a707",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a807",
+          "seatNote": ""
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a708",
+          "itemId": "00000000-0000-4000-8000-00000000a201",
+          "recipeId": "00000000-0000-4000-8000-00000000a301",
+          "expectedRecipeRevision": "11",
+          "choiceId": "00000000-0000-4000-8000-00000000a303",
+          "modifierIds": [],
+          "quantity": {
+            "unitId": "00000000-0000-4000-8000-00000000a501",
+            "scaled": "1",
+            "scale": 0
+          },
+          "itemNote": "",
+          "lineId": "00000000-0000-4000-8000-00000000a808",
+          "seatNote": ""
+        }
+      ],
+      "absentAnchors": [
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a701",
+          "lineId": "00000000-0000-4000-8000-00000000a801",
+          "anchorPresentInBatch": false
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a702",
+          "lineId": "00000000-0000-4000-8000-00000000a802",
+          "anchorPresentInBatch": false
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a703",
+          "lineId": "00000000-0000-4000-8000-00000000a803",
+          "anchorPresentInBatch": false
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a704",
+          "lineId": "00000000-0000-4000-8000-00000000a804",
+          "anchorPresentInBatch": false
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a705",
+          "lineId": "00000000-0000-4000-8000-00000000a805",
+          "anchorPresentInBatch": false
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a706",
+          "lineId": "00000000-0000-4000-8000-00000000a806",
+          "anchorPresentInBatch": false
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a707",
+          "lineId": "00000000-0000-4000-8000-00000000a807",
+          "anchorPresentInBatch": false
+        },
+        {
+          "portionId": "00000000-0000-4000-8000-00000000a708",
+          "lineId": "00000000-0000-4000-8000-00000000a808",
+          "anchorPresentInBatch": false
+        }
+      ],
+      "expected": {
+        "normalizingAddAccepted": false,
+        "newOrderBatchQuotationPortionClaimStockMoneyKitchenEffects": 0,
+        "exactRejectionCode": "UNBOUND: not supplied by the public grouping contract"
+      },
+      "preservation": "Retain the original v2 files and any earlier outcomes. This historical payload is never silently rewritten or relabelled a positive input."
+    }
+  ],
+  "preservation": {
+    "everyV2FileHash": "unchanged; originals retained",
+    "parentAssertionsOverrides": {},
+    "parentEconomicExpectations": {
+      "firstBatchMinor": 22000,
+      "afterOneUnpaidCancellationPayableMinor": 11000,
+      "secondBatchMinor": 28000,
+      "bothUncancelledBatchesOrderMinor": 50000,
+      "eightBatchMinor": 88000,
+      "eightFoodAggregateWrites": 18,
+      "mixedNineOrderMinor": 99000,
+      "allNewPhysicalAndFinancialEffects": 0
+    },
+    "unchangedFields": "All parent fields except the twelve explicitly listed raw lineId values. Portion IDs and order, recipe/output/choice/modifiers, per-serving quantities, item/seat notes, activities, revision bindings and all unrelated assertions remain exact.",
+    "nativeWireAndIdentityUnbound": [
+      "UNBOUND-01",
+      "UNBOUND-02",
+      "UNBOUND-03",
+      "UNBOUND-04",
+      "UNBOUND-05",
+      "UNBOUND-06"
+    ],
+    "earlierOutcomes": "Retain every earlier unrun/unbound/failed observation without relabelling it a pass."
+  },
+  "executionBindingRule": [
+    "For a new isolated positive fixture, read the immutable v2 fixture and substitute only the three PRIMARY_V2_POSITIVE_SELECTION_BINDING raw arrays. Record the base and binding hashes before dispatch.",
+    "Default-singleton and shared-eight-member fixtures are separate named inputs. They do not silently alter the primary two-batch/single-line expectations or parent assertions.",
+    "Never edit a staged/pending/saved operation or recycle its identity for corrected bytes. In an existing state, recover/refuse the original payload as originally recorded. Corrected positives must be first staged in a clean independent synthetic fixture.",
+    "Once a binding variant is staged, retry/restart uses its exact original saved request/actor/version/digest. Do not convert lineId at continuation time.",
+    "Native source loans, actual storage generations, signatures/custody and unrelated wire gaps remain genuine required bindings. This structural correction supplies no accepting native default or production pass."
+  ]
+}

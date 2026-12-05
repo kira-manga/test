@@ -1,0 +1,114 @@
+{
+  "profile": "return-pending-profile-compatibility",
+  "version": 1,
+  "specificationStatus": "FROZEN",
+  "executionStatus": "NOT RUN",
+  "frozenAtUtc": "2026-11-03T00:40:01Z",
+  "caseIds": [
+    "RPHC-01",
+    "RPHC-02",
+    "RPHC-03",
+    "RPHC-04"
+  ],
+  "scope": "Bounded original PENDING profile compatibility and exact source/history replay; no fallback from failed required-source matching.",
+  "allowedRequirementsInputs": [
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-RETURN-ELAPSED-WINDOWS.md",
+      "bytes": 2034,
+      "sha256": "f082f2adfc519fda0423b590c37a35d31a4a55c61698f9caf2ae9af86d6d897a"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-RETURN-COMMERCIAL-TIMING.md",
+      "bytes": 1865,
+      "sha256": "0d1a27da346bbcecb86116ebe51a32e22faa784e01fc7f2e22c9c81e9836cad6"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-RETAIL-CUSTOMER-RECEIPT.md",
+      "bytes": 9143,
+      "sha256": "375e33e61ede73973db8ce0e252969723683d2c84da9ad3977f3e872391ac1f4"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-RETAIL-RETURN-PROMISE.md",
+      "bytes": 2563,
+      "sha256": "ac0f983cf9820a957ad7ac9c5d828c5c03be9327899b02f3a0ed6696ce5ef634"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-RETURN-RIGHTS-PUBLICATION.md",
+      "bytes": 9504,
+      "sha256": "1ef96076023a170556abce43daae78957e7690cb453406107a47ae22bd151b1c"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-RETURN-RIGHTS-ACTIVATION.md",
+      "bytes": 7673,
+      "sha256": "8d4d4cd76e46436f300ccb4b1de9d7b3c09c481d6dcf023342f366939eb33127"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "bytes": 27227,
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "bytes": 47570,
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    }
+  ],
+  "frozenArtifacts": [
+    {
+      "path": "qa/pos/designs/return-pending-profile-compatibility-v1/README.md",
+      "bytes": 4101,
+      "sha256": "626b5d9ba1c71a56b188fa13f5149a4ce3910be5ece8fa48264f71c1e1861173"
+    },
+    {
+      "path": "qa/pos/designs/return-pending-profile-compatibility-v1/cases.md",
+      "bytes": 12343,
+      "sha256": "ff2385ded96f9dd8d03d151b51f1628a5a1bc90778ecc57ad015d877fa6a1c5a"
+    },
+    {
+      "path": "qa/pos/designs/return-pending-profile-compatibility-v1/fixtures.json",
+      "bytes": 6563,
+      "sha256": "26e5937b9484f666d12d5db1fca31239b2ba9d59677a6f328e67273be6f2cffc"
+    }
+  ],
+  "independentNumericReference": {
+    "days": 21,
+    "hours": 504,
+    "seconds": 1814400,
+    "receiptUtc": "2026-10-01T08:00:00Z",
+    "inclusiveExpiryUtc": "2026-10-22T08:00:00Z",
+    "submissionUtc": "2026-10-22T08:00:00Z",
+    "comparison": "WITHIN",
+    "method": "Exact integer multiplication and UTC calendar arithmetic for specification authoring only."
+  },
+  "limitations": [
+    "No application, controlled test, integration, device or owner execution.",
+    "Public QUALIFY/history wire and supported historical writer mappings remain UNKNOWN.",
+    "Logical fixtures require genuine original producer anchors before execution.",
+    "All future required layers remain NOT RUN."
+  ]
+}

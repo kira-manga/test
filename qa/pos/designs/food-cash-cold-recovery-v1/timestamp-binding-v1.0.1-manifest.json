@@ -1,0 +1,76 @@
+{
+  "supplement_version": "1.0.1",
+  "base_case_version": "1.0.0",
+  "scope": "Timestamp binding prerequisite for genuine native execution only",
+  "frozen_at_utc": "2026-11-06T10:40:21+00:00",
+  "status": "FROZEN EXPECTATIONS; NOT RUN",
+  "rationale": "Cited requirements preserve actual original timestamps and authoritative causal ordering; they prescribe neither literal November 5 fixture instants nor a native CASH clock-control API.",
+  "native_time_binding_rule": "Capture each originally required genuine native time once at its first phase and compare later original recovery exactly; actual values are run bindings.",
+  "actual_native_time_bindings": null,
+  "actual_native_contract_field_bindings": null,
+  "preserved_original_time_roles": [
+    "original_instruction_issued_or_recorded_time",
+    "original_observation_or_attestation_time",
+    "separate_client_observation_or_capture_time_if_retained",
+    "original_master_financial_commit_time"
+  ],
+  "causal_order_basis": "Master sequences, durable boundaries and actual actions; no wall-clock ordering substitute.",
+  "fixed_clock_schedule_still_available_when_genuinely_bindable": true,
+  "native_capture_once_binding_does_not_require_fixed_fixture_clock": true,
+  "inert_DATA_fixed_bytes_and_time_vectors_unchanged": true,
+  "business_amounts_quantities_states_identity_custody_authority_recovery_unchanged": true,
+  "base_freeze_preserved": [
+    {
+      "path": "qa/pos/designs/food-cash-cold-recovery-v1/README.md",
+      "bytes": 14996,
+      "sha256": "6ac61809e0889b6e32962754456cffbf93874acd3b68c97ba7612e074af07917"
+    },
+    {
+      "path": "qa/pos/designs/food-cash-cold-recovery-v1/cases.md",
+      "bytes": 29063,
+      "sha256": "95826425a58e368e831cb7cfeb7f0ad7580f776e03e92ca27c0e33b2af3aeb9f"
+    },
+    {
+      "path": "qa/pos/designs/food-cash-cold-recovery-v1/fixtures.json",
+      "bytes": 48183,
+      "sha256": "a7e281c76cf650742b92ebb47ded9f7d7338d6d6cb5eb2b58f179b0972bfc0be"
+    },
+    {
+      "path": "qa/pos/designs/food-cash-cold-recovery-v1/source-manifest.json",
+      "bytes": 4325,
+      "sha256": "d6403c8e6ee342245dcbface9e0df4d7b883aeea72c0ce43e7958f276840381c"
+    }
+  ],
+  "requirements_inputs": [
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "bytes": 47570,
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-PHYSICAL-OBSERVATION-BEHAVIOR-v1.md",
+      "bytes": 6258,
+      "sha256": "2218ce9b3306d8ae9047c680a3f0a1039ae8a9970fba1be06bb0f94a4b295ddb"
+    }
+  ],
+  "frozen_output": {
+    "path": "qa/pos/designs/food-cash-cold-recovery-v1/TIMESTAMP-BINDING-v1.0.1.md",
+    "bytes": 5547,
+    "sha256": "ab52394197dde09505d2fed1f2874a5edd75ef80a868982deb6476d0b9d38a66"
+  },
+  "tested_revision": null,
+  "execution_evidence": [],
+  "validation_limit": "Documentation/hash preservation checked only; no source, native binding, application, test or build execution.",
+  "reporting_rule": "Base cases v1.0.0 plus timestamp binding v1.0.1; do not claim the original fixed-clock binding executed.",
+  "revision_policy": "Preserve base and supplement; further expectation corrections require a separately versioned rationale."
+}

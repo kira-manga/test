@@ -1,0 +1,24 @@
+{
+  "schema": "independent-commerce-binding-freeze/v1",
+  "approved_by": "/root",
+  "status": "FROZEN_FOR_LOCAL_EXECUTION_AFTER_LEAD_SLOT",
+  "binding_sha256": "46b14bfed68ab484ad448706fb9fbf5ebc66e76ea9ea3239c5c103a2a9874871",
+  "frozen_cases_sha256": "755831e35d5fb93bc2f48828d891b34f4147b103549a97fb05e5ee9716ea9d04",
+  "frozen_at_utc": "2026-10-24T13:58:51.089357+00:00",
+  "audit": {
+    "path": "executions/reviews/commerce-expansion-wiring-v1/AMENDED-AUDIT-v4.md",
+    "reviewer": "/root/backend",
+    "sha256": "6e938d4dbec79dfb5c64c579535366193dd25fc2320704c947d58b0dad596e9c"
+  },
+  "source_identities": {
+    "tools/execute_independent_commerce_v1.py": "83b215b11c47a4ee91dc7b978a6ccb69963424f401b8e63e9337151760610007",
+    "core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/CommerceV1Runner.kt": "db91f914578d32cb0f289da7fc729feae62d9bf3d32c5ebd66da264dd48d8d5a"
+  },
+  "limits": [
+    "Static wiring freeze only, not acceptance or execution evidence.",
+    "Execute only within the separately lead-controlled local single-build slot.",
+    "Frozen outcomes, failures and preimages unchanged; partial components cannot become complete passes.",
+    "Synthetic isolated integration does not qualify installed UI, real LAN, OS key custody, platforms or physical peripherals.",
+    "Central/backend remains held; no remote publication."
+  ]
+}

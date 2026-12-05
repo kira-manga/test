@@ -1,0 +1,19 @@
+{
+  "version": "RE32-DESIGN-v1",
+  "frozenAtUtc": "2026-10-30T01:52:38.272186+00:00",
+  "scope": "Ten requirements-only cases; bindings and whole-case execution remain incomplete.",
+  "artifacts": [
+    {
+      "file": "cases-v1.md",
+      "sha256": "f5b773ff07bb8b23e1f743cb3f6c1345e2fb733ad4a3a96aa605b40ca8dd736b"
+    },
+    {
+      "file": "expectations-v1.md",
+      "sha256": "88427f0d73a588fc9a1b88ed640516f4236cd3ad77ce50512fe88d7e2ec78eba"
+    },
+    {
+      "file": "fixtures-v1.json",
+      "sha256": "a25a95e47310479f9601cebc46e7cd91e3178c998e3e9dbf840fc42c80017903"
+    }
+  ]
+}

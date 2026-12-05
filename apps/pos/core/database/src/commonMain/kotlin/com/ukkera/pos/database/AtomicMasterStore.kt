@@ -74,8 +74,30 @@ public class AtomicMasterStore internal constructor(
     nativeOriginalImports: List<NativeOriginalImportInterpreter> = emptyList(),
     private val stockProjection: StockCanonicalProjectionV2? = null,
     historyProducer: RuntimeHistoryBusinessProducer? = null,
+    /** Trusted composition only; never selected by request data. Nothing selects the held cut. */
+    private val retailReturnIssueHistory: RetailReturnIssueHistoryProfile = RetailReturnIssueHistoryProfile.FULL_HISTORY,
+    /** Trusted composition only; never selected by request data. Nothing selects the held witness. */
+    private val retailReturnEntitlementWitness: RetailReturnEntitlementWitnessProfile = RetailReturnEntitlementWitnessProfile.NONE,
+    /** Separate held reader switch; nothing selects it outside named qualification routes. */
+    private val retailReturnEntitlementReplay: RetailReturnEntitlementReplayProfile = RetailReturnEntitlementReplayProfile.FULL_WALK,
 ) {
     private val handlers: Map<CommandKey, MasterCommandHandler>
+    internal val permanence: BusinessPermanencePerimeterV1
+    /** See [RoomRuntimeHistoryOwner.rootedBusinessReads]; read by the stock SQL loan. */
+    internal val rootedBusinessReadsRequired: Boolean
+        get() = (runtimeHistoryOwner ?: database.runtimeHistoryOwner)?.rootedBusinessReads == true
+    /** See [RoomRuntimeHistoryOwner.retailCashierPreview]. Selects only the closed ingress gates
+     * below; it never grants authority, a proof or a read. */
+    internal val retailCashierPreview: Boolean
+        get() = (runtimeHistoryOwner ?: database.runtimeHistoryOwner)?.retailCashierPreview == true
+    /** Preview command admission: fixed rooted commit-phase command set, no approval, no RPC
+     * audience and the installed handler's typed opt-in. Evaluated before any effect. */
+    private fun admitsRetailCashierPreviewCommand(handler: MasterCommandHandler, command: CommandKey,
+        normalized: StoredBytes, actionApprovalId: Any?, rpcAudience: RoomLocalDisplayRpcAudience?): Boolean =
+        command in ROOTED_COMMIT_PHASE_COMMANDS && handler.key == command && actionApprovalId == null &&
+            rpcAudience == null && try { handler.supportsSettledCheckpointRetailCashierPreview(normalized) }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { false }
     private val readHandlers: Map<ReadKey, MasterReadHandler>
     // The SAME installed history producer used by original startup, never a request label.
     // A missing producer or per-command opt-in cannot create/use a v3 business original.
@@ -84,6 +106,7 @@ public class AtomicMasterStore internal constructor(
             .associateWith(producer::actionApprovalBusinessAttribution)
     }.orEmpty()
     private val dao: MasterDao = database.facts()
+    internal val retainedOriginalFrames = stockProjection?.let { RetainedOriginalReader.OwnerFrameMemo() }
     private val physicalService = PhysicalRecordingServiceLatch(physicalInstructionRegistry)
     private val physicalStoreIncarnation = DomainId.random()
     private val physicalServiceIncarnation = DomainId.random()
@@ -101,7 +124,7 @@ public class AtomicMasterStore internal constructor(
         val lease: NativeOriginalRetainedLease)
 
     init {
-        runtimeHistoryOwner?.bindStore(this, historyProducer?.retailCustomerReceiptEventClassifier)
+        runtimeHistoryOwner?.bindStore(this, historyProducer?.retailCustomerReceiptEventClassifier, stockProjection)
         require(handlers.size <= 256 && handlers.map { it.key }.toSet().size == handlers.size)
         handlers.forEach { handler ->
             require(handler.writableKinds.size in 1..64 && handler.claimNamespaces.size <= 64)
@@ -113,6 +136,7 @@ public class AtomicMasterStore internal constructor(
             require(handler.physicalRecordingClaimNamespaces.all { it in handler.claimNamespaces })
         }
         this.handlers = handlers.associateBy { it.key }
+        permanence = BusinessPermanencePerimeterV1(handlers)
         physicalAuthorizers = handlers.mapNotNull { handler -> handler.physicalInteractiveAuthorizer?.let { authorizer ->
             check(authorizer.command == handler.key)
             requireProtocolName(authorizer.domainProfile)
@@ -138,6 +162,7 @@ public class AtomicMasterStore internal constructor(
 
     public fun close() {
         denyPhysicalRecording()
+        retainedOriginalFrames?.close()
         // A synchronous kernel close cannot await physical/native ownership or create
         // another actual Room attempt. The original runtime remains its sole close owner.
         check(runtimeHistoryOwner == null && database.runtimeHistoryOwner == null) {
@@ -292,6 +317,8 @@ public class AtomicMasterStore internal constructor(
             physicalStoreIncarnation, physicalServiceIncarnation, DomainId.random())
         var call: NativeOriginalCall? = null
         var disposition: NativeOriginalIntakeDisposition? = null
+        var pendingWitness: NativeOriginalImportSettlementWitness? = null
+        var releaseConfirmed = false
         var result = NativeOriginalWorkerResult.HELD
         var cleanupUncertain = false
         try {
@@ -351,13 +378,29 @@ public class AtomicMasterStore internal constructor(
                                         // Actual native recheck AFTER the real Room/native-history
                                         // owner returned, not an in-transaction provider callback.
                                         disposition = null // reacquire the release candidate only after real native recheck
-                                        if (physicalWorkerCurrent(ingress, currentCoroutineContext()) &&
-                                            source.recheckOriginal(acquired.lease) == PhysicalRecordingNativeCheck.VERIFIED) {
-                                            disposition = outer
-                                            result = NativeOriginalWorkerResult.SETTLED
-                                        } else {
-                                            disposition = null // no unproved release of native custody
+                                        if (!physicalWorkerCurrent(ingress, currentCoroutineContext())) {
                                             result = NativeOriginalWorkerResult.STORAGE_UNCERTAIN
+                                        } else {
+                                            val recheck = source.recheckOriginal(acquired.lease)
+                                            when {
+                                                recheck == PhysicalRecordingNativeCheck.VERIFIED -> {
+                                                    disposition = outer
+                                                    if (source.retailImportSettlementWitnessOptIn) {
+                                                        pendingWitness = outer.settlementWitness
+                                                    }
+                                                    result = NativeOriginalWorkerResult.SETTLED
+                                                }
+                                                recheck == PhysicalRecordingNativeCheck.HELD &&
+                                                    ingress.endpointOwner.health.value == LocalMasterEndpointHealth.STOPPING &&
+                                                    !physicalService.current() -> {
+                                                    // Actual outer settlement is known. Closing can deny use of
+                                                    // this lease before the delivery recheck. Release only the
+                                                    // temporary lease and keep the original for exact replay.
+                                                    disposition = NativeOriginalIntakeDisposition(invocation,
+                                                        NativeOriginalIntakeDisposition.State.DISPOSED)
+                                                }
+                                                else -> result = NativeOriginalWorkerResult.STORAGE_UNCERTAIN
+                                            }
                                         }
                                     }
                                 }
@@ -386,13 +429,30 @@ public class AtomicMasterStore internal constructor(
                     val released = try { withContext(NonCancellable) { source.releaseOriginal(owned.lease, actual) } }
                     catch (_: Exception) { PhysicalRecordingNativeRelease.STORAGE_UNCERTAIN }
                     if (released != PhysicalRecordingNativeRelease.RELEASED) cleanupUncertain = true
-                    else while (true) {
-                        val current = nativeOriginalCalls.value
-                        if (nativeOriginalCalls.compareAndSet(current, current.filterNot { it === owned })) break
+                    else {
+                        releaseConfirmed = actual.state == NativeOriginalIntakeDisposition.State.SETTLED
+                        while (true) {
+                            val current = nativeOriginalCalls.value
+                            if (nativeOriginalCalls.compareAndSet(current, current.filterNot { it === owned })) break
+                        }
                     }
                 }
             }
             if (cleanupUncertain || result == NativeOriginalWorkerResult.STORAGE_UNCERTAIN) denyPhysicalRecording()
+        }
+        if (!cleanupUncertain && releaseConfirmed && result == NativeOriginalWorkerResult.SETTLED &&
+            source.retailImportSettlementWitnessOptIn &&
+            physicalWorkerCurrent(ingress, currentCoroutineContext()) && physicalService.current()) {
+            pendingWitness?.let { witness ->
+                try {
+                    source.observeImportSettlementWitness(witness)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // Lost or rejected witness delivery never turns a confirmed native release
+                    // into STORAGE_UNCERTAIN and never treats a missing witness as persisted success.
+                }
+            }
         }
         return if (cleanupUncertain) NativeOriginalWorkerResult.STORAGE_UNCERTAIN else result
     }
@@ -421,6 +481,12 @@ public class AtomicMasterStore internal constructor(
                 val domain = NativeOriginalDomain.entries.singleOrNull {
                     it.command == native.command && it.domainProfile == native.domainProfile
                 } ?: return@originalBody held(RuntimeHistoryDiagnosticStage.PHYSICAL_ORIGINAL_DOMAIN_UNAVAILABLE)
+                // HELD cashier preview: the retail payment original only, with the installed opt-in.
+                if (retailCashierPreview && (domain != NativeOriginalDomain.RETAIL_PAYMENT_V3 ||
+                        handlers[domain.command]?.let { h ->
+                            admitsRetailCashierPreviewCommand(h, domain.command, native.originalBody, null, null)
+                        } != true))
+                    return@originalBody held(RuntimeHistoryDiagnosticStage.PHYSICAL_ORIGINAL_DOMAIN_UNAVAILABLE)
                 val interpreter = nativeOriginalImports[domain] ?: return@originalBody held(RuntimeHistoryDiagnosticStage.PHYSICAL_ORIGINAL_DOMAIN_UNAVAILABLE)
                 val projection = interpreter.project(native)
                 if (projection.domain != domain || projection.scope != scope ||
@@ -444,8 +510,14 @@ public class AtomicMasterStore internal constructor(
                     branch.epoch != authority.epoch.value || parent.commandEpoch != branch.epoch ||
                     parent.commandSequence != branch.sequence || parent.commandDigest.value != branch.journalHash)
                     return@originalBody held(RuntimeHistoryDiagnosticStage.PHYSICAL_ORIGINAL_PARENT_MISMATCH)
+                if (domain == NativeOriginalDomain.RETAIL_PAYMENT_V3) {
+                    view.bindNativeRetailCaptureCheckpoint(frame)
+                }
                 val historicalStart = nativeOriginalStart(view, native, projection)
                     ?: return@originalBody held(RuntimeHistoryDiagnosticStage.PHYSICAL_ORIGINAL_START_UNAVAILABLE)
+                if (domain == NativeOriginalDomain.RETAIL_PAYMENT_V3) {
+                    view.bindNativeRecordedPaymentStart(historicalStart)
+                }
                 val digest = semanticDigest(scope, projection.originalActorId, domain.command, native.originalBody)
                 val existing = view.retainedCommand(projection.recordingOperationId)
                 if (existing != null) {
@@ -453,12 +525,19 @@ public class AtomicMasterStore internal constructor(
                     // The concrete reader verifies the current raw+advanced application lineage;
                     // matching IDs/digests alone neither authorize nor rematerialize the fact.
                     if (!matchesNativeOriginal(existing, native, projection, historicalStart, digest) ||
-                        !interpreter.verifyExisting(view, NativeOriginalImportContext(native, historicalStart, existing.recordedAt), existing))
+                        !view.withLiteralRevalidationBatch {
+                            interpreter.verifyExisting(view, NativeOriginalImportContext(native, historicalStart, existing.recordedAt), existing)
+                        })
                         return@originalBody held(RuntimeHistoryDiagnosticStage.PHYSICAL_ORIGINAL_EXISTING_UNJOINED)
+                    if (invocation.source.retailImportSettlementWitnessOptIn) {
+                        frame.stageSameCutCohostAlreadyPresentCandidate(view, projection, existing, native, digest, authority)
+                    }
                     return@originalBody NativeOriginalHistoryBodyResult.ALREADY_PRESENT
                 }
                 val at = clock.now().also(::requireEvidenceV1Time)
-                val plan = interpreter.prepare(view, NativeOriginalImportContext(native, historicalStart, at))
+                val plan = view.withLiteralRevalidationBatch {
+                    interpreter.prepare(view, NativeOriginalImportContext(native, historicalStart, at))
+                }
                     ?: return@originalBody held(RuntimeHistoryDiagnosticStage.PHYSICAL_ORIGINAL_PLAN_UNAVAILABLE)
                 check(plan.domain == domain && plan.command == domain.command && plan.operationId == projection.recordingOperationId &&
                     plan.originalActorId == projection.originalActorId && plan.canonicalBody == native.originalBody &&
@@ -470,6 +549,10 @@ public class AtomicMasterStore internal constructor(
                 if (changes.any { view.aggregate(it.key) != null } || invocation.denied)
                     return@originalBody held(RuntimeHistoryDiagnosticStage.PHYSICAL_ORIGINAL_OUTPUT_OCCUPIED)
                 val provenance = nativeOriginalProvenance(frame, invocation, native, projection, historicalStart, digest)
+                if (invocation.source.retailImportSettlementWitnessOptIn) {
+                    frame.stageFreshCohostImportSettlementCandidate(view, projection, provenance, native, digest, authority)
+                }
+                view.finishPreparationCheckpoints()
                 invalidatePhysicalBeforeWrite(plan.operationId, changes.map { it.key }.toSet(), emptySet(), emptySet())
                 frame.captureNativeOriginal(plan, projection, provenance)
                 persistNativeOriginal(branch, plan, provenance, at)
@@ -494,6 +577,8 @@ public class AtomicMasterStore internal constructor(
     internal suspend fun captureNativeOriginalSources(invocation: NativeOriginalIntakeInvocation,
         source: NativeOriginalIntakeSource, requirement: StoredBytes,
         encodedCertificate: StoredBytes): NativeOriginalSourceData? {
+        // This detached historical source reader belongs to distributed acquisition.
+        if (retailCashierPreview) return null
         fun sameAssociation(): Boolean = invocation.store === this &&
             invocation.endpoint === physicalEndpoint.value && source === physicalRecordingGate &&
             invocation.source === source && invocation.scope == scope &&
@@ -679,6 +764,8 @@ public class AtomicMasterStore internal constructor(
     /** Same registry, authority and actual writer as execution; never a caller-authored requirement. */
     internal fun approvalCommandPreparation(): LocalApprovalCommandPreparation = LocalApprovalCommandPreparation { principal, request, view, additionalResources ->
         if (view !is TransactionView || !view.ownedBy(database, principal)) protectedLocalUnavailable()
+        // HELD cashier preview carries no approval lane; refuse before any binding or read.
+        if (retailCashierPreview) return@LocalApprovalCommandPreparation null
         stockProjection?.let { view.bindStock(this, database, it) }
         localDisplayDelivery.value?.let { view.bindLocalDisplayDelivery(this, database, it) }
         if (principal.scope != scope || view.scope != scope) return@LocalApprovalCommandPreparation null
@@ -708,7 +795,8 @@ public class AtomicMasterStore internal constructor(
         check(requirement.scope == scope && binding != null && binding.operationId == request.operationId && binding.payloadDigest == digest)
         if (reserved != null && reserved.actorId != principal.actorId &&
             !reserved.matchesSupervisedResolutionRequirement(requirement)) return@LocalApprovalCommandPreparation null
-        if (requirement.permission.verb != PermissionVerb.PERFORM || !prepared.allowsActionApproval)
+        if (requirement.permission.verb != PermissionVerb.PERFORM || !prepared.allowsActionApproval ||
+            prepared.additionalRequirements.isNotEmpty())
             return@LocalApprovalCommandPreparation null
         // Only the trusted approval service supplies these derived manager/approval identities.
         // They supplement the actual business footprint in this SAME writer/recovery cut.
@@ -970,6 +1058,7 @@ public class AtomicMasterStore internal constructor(
             if (reason == LocalMasterChangesFailureV1.STORAGE_UNCERTAIN) physicalService.deny()
             return LocalMasterChangesBatchReplyV1.Unavailable(reason)
         }
+        if (retailCashierPreview) return refused(LocalMasterChangesFailureV1.WRITER_NOT_QUALIFIED)
         if ((authentication == null && requestPrincipal !is LocalEmployeePrincipal) || profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
             return refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         if (requestPrincipal != null && requestPrincipal.scope != scope) return refused(LocalMasterChangesFailureV1.WRONG_SCOPE)
@@ -1025,6 +1114,8 @@ public class AtomicMasterStore internal constructor(
                             if (!branch.writable || observed.authority != authority ||
                                 runtimeVerifier.writer(observed) != RuntimeVerification.VERIFIED)
                                 return@batchBody refused(LocalMasterChangesFailureV1.WRITER_NOT_QUALIFIED)
+                            view.bindStockPreparationCheckpoint()
+                            view.bindBusinessPointCheckpoint()
                             var remaining = LOCAL_MASTER_CHANGES_BATCH_MAX_REQUIREMENTS_V1
                             val prepared = mutableListOf<AuthorizedReadPreparation.Ready>()
                             for (selection in normalizedSelections) {
@@ -1062,6 +1153,7 @@ public class AtomicMasterStore internal constructor(
                             }
                             LocalMasterChangesBatchReplyV1.Snapshot(snapshots)
                         }
+                        view.finishPreparationCheckpoints()
                         view.prepareNormalReturn()
                         view.finishNow()
                         reply
@@ -1157,6 +1249,7 @@ public class AtomicMasterStore internal constructor(
             LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL, LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE,
             LocalMasterRpcWorkflowProfile.INVOICE_MATCHING, LocalMasterRpcWorkflowProfile.LAN_BUSINESS -> Unit
         }
+        if (retailCashierPreview) return LocalMasterChangesRpcAuthorizationV1(LocalMasterChangesRpcAccessResultV1.UNAVAILABLE, null)
         if (authentication == null && (requestPrincipal !is LocalEmployeePrincipal || requestPrincipal.scope != scope))
             return LocalMasterChangesRpcAuthorizationV1(LocalMasterChangesRpcAccessResultV1.DENIED, null)
         return try {
@@ -1213,6 +1306,16 @@ public class AtomicMasterStore internal constructor(
     public suspend fun read(principal: AuthenticatedPrincipal?, request: ReadRequest): ReadReply =
         readInternal(principal, request, null)
 
+    /** Direct original endpoint Read on one real writer loan. Audience-scoped and change-cursor
+     * routes retain their existing path. The installed native bearer verifier and all typed read
+     * authorization checks still run inside the IMMEDIATE transaction, with peer/time verified
+     * again after outer cleanup. */
+    internal suspend fun readAtWriter(credentials: LocalGatewayCredentials, request: ReadRequest,
+        verifier: RoomLocalAccessPrincipalVerifier): ReadReply {
+        if (!permitsBorrowedLocalLookup(verifier)) return ReadReply.Unavailable(ReadFailure.AUTHORIZATION_DENIED)
+        return readInternal(null, request, null, authentication = LookupAuthentication(credentials, verifier))
+    }
+
     internal suspend fun readRpcBusiness(principal: AuthenticatedPrincipal?, request: ReadRequest,
         audience: RoomLocalDisplayRpcAudience): ReadReply {
         val access = audience.access as? LocalMasterRpcBusinessAccess.Read
@@ -1222,16 +1325,21 @@ public class AtomicMasterStore internal constructor(
         return readInternal(principal, request, audience)
     }
 
-    private suspend fun readInternal(principal: AuthenticatedPrincipal?, request: ReadRequest,
-        rpcAudience: RoomLocalDisplayRpcAudience?, changes: ChangesRead? = null): ReadReply {
+    private suspend fun readInternal(requestPrincipal: AuthenticatedPrincipal?, request: ReadRequest,
+        rpcAudience: RoomLocalDisplayRpcAudience?, changes: ChangesRead? = null,
+        authentication: LookupAuthentication? = null): ReadReply {
         fun refused(reason: ReadFailure): ReadReply {
             if (reason == ReadFailure.AUTHORIZATION_DENIED)
                 reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.AUTHORIZATION_CURRENT, IllegalStateException())
             if (reason == ReadFailure.STORAGE_UNCERTAIN) physicalService.deny()
             return ReadReply.Unavailable(reason)
         }
-        if (principal !is LocalEmployeePrincipal) return refused(ReadFailure.AUTHORIZATION_DENIED)
-        if (principal.scope != scope) return refused(ReadFailure.WRONG_SCOPE)
+        if (authentication == null) {
+            if (requestPrincipal !is LocalEmployeePrincipal) return refused(ReadFailure.AUTHORIZATION_DENIED)
+            if (requestPrincipal.scope != scope) return refused(ReadFailure.WRONG_SCOPE)
+        } else {
+            check(rpcAudience == null && changes == null)
+        }
         val handler = readHandlers[request.query] ?: return refused(ReadFailure.UNKNOWN_QUERY)
         val normalized = try {
             handler.normalize(request.payload)
@@ -1240,36 +1348,77 @@ public class AtomicMasterStore internal constructor(
         } catch (_: IllegalArgumentException) {
             return refused(ReadFailure.MALFORMED_REQUEST)
         }
+        // Reference reads share a query key with administration. The installed adapter selects
+        // only cashier inputs from the normalized request before any read is prepared.
+        if (retailCashierPreview && (request.query !in RETAIL_CASHIER_PREVIEW_READS || rpcAudience != null || changes != null ||
+                request.query == RETAIL_CASHIER_REFERENCE_READ && !handler.supportsSettledCheckpointRetailCashierPreview(normalized)))
+            return refused(ReadFailure.WRITER_NOT_QUALIFIED)
         if (rpcAudience != null && (!LocalMasterKitchenRpcKeysV1.accepts(request.query) ||
             !handler.supportsRpcWorkflow(LocalMasterRpcWorkflowProfile.KITCHEN, normalized)))
             return refused(ReadFailure.AUTHORIZATION_DENIED)
         if (changes != null && (!changesKeyAccepted(changes.profile, request.query) ||
             !handler.supportsRpcWorkflow(localMasterRpcHandlerProfile(changes.profile, request.query, normalized, handler), normalized)))
             return refused(ReadFailure.AUTHORIZATION_DENIED)
-        val digest = queryDigest(scope, principal.actorId, request.query, normalized)
         val displayRead = (handler as? MasterLocalDisplayReadHandler)?.takeIf { it.requiresDelivery(normalized) }
+        val callerContext = currentCoroutineContext()
+        var verification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
         return try {
             val result = database.runtimeWriterConnection { connection ->
                 requireDurableWriter(connection)
                 connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
+                    val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
+                        val verified = authentication.verifier.authenticateAtReadWriter(database, connection,
+                            authentication.credentials, callerContext, captureInitialCommandCut = true)
+                            ?: rollback(refused(ReadFailure.AUTHORIZATION_DENIED))
+                        verification = verified
+                        verified.principal
+                    }
+                    if (principal.scope != scope) rollback(refused(ReadFailure.WRONG_SCOPE))
+                    val digest = queryDigest(scope, principal.actorId, request.query, normalized)
                     val view = transactionView(connection, principal)
                     try {
                         rpcAudience?.let { view.bindLocalDisplayRpcAudience(it) }
                         val reply = run queryBody@ {
-                            val policy = AuthorizationPolicy(CurrentAuthorizationProvider { authorizationSource.current(it, view) })
+                            var initialRead = verification
+                            val policy = AuthorizationPolicy(CurrentAuthorizationProvider { actor ->
+                                val borrowed = initialRead
+                                initialRead = null
+                                val source = authorizationSource
+                                if (borrowed != null && source is RoomCurrentLocalAuthorizationSource) {
+                                    view.currentLocalAuthorization(source, actor, borrowed)
+                                } else {
+                                    source.current(actor, view)
+                                }
+                            })
                             if (policy.currentIdentityDenial(principal) != null) {
                                 return@queryBody refused(ReadFailure.AUTHORIZATION_DENIED)
                             }
                             val branch = dao.branch(scope.storageKey())
                                 ?: return@queryBody refused(ReadFailure.WRITER_NOT_QUALIFIED)
-                            val observed = observe(branch, recoveryState(branch))
+                            val recovery = recoveryState(branch)
+                            val observed = observe(branch, recovery)
                             if (!branch.writable || observed.authority != authority ||
                                 runtimeVerifier.writer(observed) != RuntimeVerification.VERIFIED) {
                                 return@queryBody refused(ReadFailure.WRITER_NOT_QUALIFIED)
                             }
-                            val ready = when (val result = prepareAuthorizedRead(principal, request, handler,
-                                normalized, digest, view, policy)) {
+                            view.bindStockPreparationCheckpoint()
+                            view.bindBusinessPointCheckpoint()
+                            if (request.query == RETAIL_CHECKOUT_STOCK_READ && rpcAudience == null && changes == null)
+                                view.bindCheckoutRead(CheckoutReadScope.STOCK_RESERVATION)
+                            // Ordinary cashier reads can use the same recorded source on this authenticated writer cut.
+                            val ordinaryCashierRead = rpcAudience == null && changes == null && recovery.holds.isEmpty() &&
+                                principal.authenticationPurpose == AuthenticationPurpose.INTERACTIVE
+                            if ((retailCashierPreview || ordinaryCashierRead) && request.query in CASHIER_RECORDED_PAYMENT_READS &&
+                                handler.supportsSettledCheckpointRetailCashierPreview(normalized)) {
+                                view.bindCashierRecordedPaymentRead()
+                            }
+                            if (request.query == RETAIL_ACCEPTED_RETURN_READ && !retailCashierPreview && ordinaryCashierRead &&
+                                handler.supportsRecordedAcceptedReturnRead(normalized))
+                                view.bindAcceptedReturnPaymentRead(principal.actorId)
+                            val ready = when (val result = view.withLiteralRevalidationBatch {
+                                prepareAuthorizedRead(principal, request, handler, normalized, digest, view, policy)
+                            }) {
                                 is AuthorizedReadPreparation.Ready -> result
                                 AuthorizedReadPreparation.Denied -> return@queryBody refused(ReadFailure.AUTHORIZATION_DENIED)
                                 AuthorizedReadPreparation.CapacityExceeded -> error("Single-query requirement budget unavailable")
@@ -1293,6 +1442,7 @@ public class AtomicMasterStore internal constructor(
                             }
                             ReadReply.Data(projection, Revision(branch.revision), now)
                         }
+                        view.finishPreparationCheckpoints()
                         view.prepareNormalReturn()
                         view.finishNow()
                         reply
@@ -1311,8 +1461,9 @@ public class AtomicMasterStore internal constructor(
                     } finally { view.close() }
                 }
             }
-            currentCoroutineContext().ensureActive()
-            if (result is ReadReply.Data && displayRead != null &&
+            callerContext.ensureActive()
+            if (verification?.currentAfterRelease() == false) refused(ReadFailure.AUTHORIZATION_DENIED)
+            else if (result is ReadReply.Data && displayRead != null &&
                 localDisplayDelivery.value?.let { it.reader === displayRead && it.current() } != true)
                 refused(ReadFailure.WRITER_NOT_QUALIFIED)
             else if (result is ReadReply.Data && rpcAudience != null && !rpcDisplayCurrent(rpcAudience))
@@ -1320,6 +1471,9 @@ public class AtomicMasterStore internal constructor(
             else result
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (_: RoomCurrentLocalAuthorizationDenied) {
+            if (authentication == null) refused(ReadFailure.STORAGE_UNCERTAIN)
+            else refused(ReadFailure.AUTHORIZATION_DENIED)
         } catch (failure: Exception) {
             reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.QUERY_EXECUTION, failure)
             refused(ReadFailure.STORAGE_UNCERTAIN)
@@ -1338,29 +1492,87 @@ public class AtomicMasterStore internal constructor(
                                                  ingress: PhysicalRecordingOwnedIngress): MutationReply =
         executeInternal(principal, request, ingress)
 
+    /** Direct cohost only. Authenticates the bearer in the actual writer transaction before
+     * state or effects are selected, eliminating a redundant pre-execution Room frame for
+     * non-physical, non-approval ordinary commands. Staged submissions and retail cashier preview
+     * remain strictly restricted to [ROOTED_COMMIT_PHASE_COMMANDS] via their typed selector.
+     * A null result selects the usual lane. */
+    internal suspend fun executeOrdinaryCollectionAtWriter(credentials: LocalGatewayCredentials,
+        request: MutationRequest, verifier: RoomLocalAccessPrincipalVerifier,
+        stagedIdentity: OperationIdentity? = null): MutationReply? {
+        if (request.actionApprovalId != null || !permitsBorrowedLocalLookup(verifier)) return null
+        val requiresRootedSelector = stagedIdentity != null || retailCashierPreview
+        if (requiresRootedSelector && request.command !in ROOTED_COMMIT_PHASE_COMMANDS) return null
+        val handler = handlers[request.command] ?: return null
+        val normalized = try { handler.normalize(request.payload) }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { return null }
+        if (requiresRootedSelector && !admitsRetailCashierPreviewCommand(handler, request.command, normalized, null, null)) return null
+        try { if (handler.physicalRecordingAction(normalized) != null) return null }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { return null }
+        val caller = CommandExecutionCaller.AtWriter(credentials, verifier, stagedIdentity = stagedIdentity)
+        return publish(executeTransaction(caller, request, handler, normalized, null, false, null), request.operationId)
+    }
+
     /** Only this dedicated actual endpoint path may attach a fresh Start offer to its request. */
     internal suspend fun startPhysicalFromOwnedIngress(principal: AuthenticatedPrincipal?, request: MutationRequest,
-        lifetime: PhysicalInteractiveRequestLifetime, ingress: PhysicalRecordingOwnedIngress): PhysicalFreshStartReply {
+        lifetime: PhysicalInteractiveRequestLifetime, ingress: PhysicalRecordingOwnedIngress): PhysicalFreshStartReply =
+        startPhysical(principal, request, lifetime, ingress)
+
+    internal suspend fun startRetailPaymentAtWriter(credentials: LocalGatewayCredentials, request: MutationRequest,
+        lifetime: PhysicalInteractiveRequestLifetime, ingress: PhysicalRecordingOwnedIngress,
+        verifier: RoomLocalAccessPrincipalVerifier): PhysicalFreshStartReply? {
+        if (request.command != NativeOriginalDomain.RETAIL_PAYMENT_V3.command || request.actionApprovalId != null ||
+            !permitsBorrowedLocalLookup(verifier)) return null
+        val registry = physicalInstructionRegistry ?: return null
+        if (!ownsInteractiveStart(lifetime, ingress, registry, currentCoroutineContext())) return null
+        val handler = handlers[request.command] ?: return null
+        if (physicalAuthorizers[request.command] == null) return null
+        val selected = try {
+            val normalized = handler.normalize(request.payload)
+            admitsRetailCashierPreviewCommand(handler, request.command, normalized, null, null) &&
+                handler.physicalRecordingAction(normalized)?.isStart() == true
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { false }
+        if (!selected) return null
+        return startPhysical(null, request, lifetime, ingress,
+            CommandExecutionCaller.AtWriter(credentials, verifier, lifetime))
+    }
+
+    private fun ownsInteractiveStart(lifetime: PhysicalInteractiveRequestLifetime, ingress: PhysicalRecordingOwnedIngress,
+        registry: PhysicalInstructionPublicationRegistry, context: CoroutineContext): Boolean =
+        lifetime.registry === registry && lifetime.store === this && lifetime.endpoint === ingress.endpointOwner &&
+            physicalWorkerCurrent(ingress, context) && physicalService.current() &&
+            physicalRecordingGate is PhysicalRecordingInteractiveGate
+
+    private suspend fun startPhysical(principal: AuthenticatedPrincipal?, request: MutationRequest,
+        lifetime: PhysicalInteractiveRequestLifetime, ingress: PhysicalRecordingOwnedIngress,
+        writerCaller: CommandExecutionCaller.AtWriter? = null): PhysicalFreshStartReply {
         var transferred = false
         var start: PhysicalRecordingCommittedStart? = null
         fun held(reason: DeferredReason): PhysicalFreshStartReply =
             PhysicalFreshStartReply(MutationReply.Deferred(request.operationId, reason), null)
         try {
             val registry = physicalInstructionRegistry ?: return held(DeferredReason.PHYSICAL_RECORDING_HELD)
-            if (principal !is LocalEmployeePrincipal || principal.authenticationPurpose != AuthenticationPurpose.INTERACTIVE ||
-                principal.scope != scope) return held(DeferredReason.AUTHORIZATION_DENIED)
-            if (lifetime.registry !== registry || lifetime.store !== this || lifetime.endpoint !== ingress.endpointOwner ||
-                !physicalWorkerCurrent(ingress, currentCoroutineContext()) || !physicalService.current() ||
-                physicalRecordingGate !is PhysicalRecordingInteractiveGate) return held(DeferredReason.PHYSICAL_RECORDING_HELD)
+            val employee = principal as? LocalEmployeePrincipal
+            if (writerCaller == null && (employee == null || employee.authenticationPurpose != AuthenticationPurpose.INTERACTIVE ||
+                employee.scope != scope)) return held(DeferredReason.AUTHORIZATION_DENIED)
+            if (!ownsInteractiveStart(lifetime, ingress, registry, currentCoroutineContext()))
+                return held(DeferredReason.PHYSICAL_RECORDING_HELD)
             val handler = handlers[request.command] ?: return held(DeferredReason.UNKNOWN_COMMAND)
             if (physicalAuthorizers[request.command] == null || request.actionApprovalId != null)
                 return held(DeferredReason.PHYSICAL_RECORDING_HELD)
             val normalized = try { handler.normalize(request.payload) }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: IllegalArgumentException) { return held(DeferredReason.MALFORMED_REQUEST) }
-            if (handler.physicalRecordingAction(normalized)?.isStart() != true || !registry.beginStart(lifetime, principal, request))
+            if (retailCashierPreview && (request.command != NativeOriginalDomain.RETAIL_PAYMENT_V3.command ||
+                    !admitsRetailCashierPreviewCommand(handler, request.command, normalized, request.actionApprovalId, null)))
+                return held(DeferredReason.HISTORY_INCOMPLETE)
+            if (handler.physicalRecordingAction(normalized)?.isStart() != true ||
+                (writerCaller == null && !registry.beginStart(lifetime, checkNotNull(employee), request)))
                 return held(DeferredReason.PHYSICAL_RECORDING_HELD)
-            val result = executeInternal(principal, request, ingress, lifetime)
+            val result = executeInternal(employee, request, ingress, lifetime, writerCaller = writerCaller)
             start = (result as? MutationReply.Recorded)?.physicalStart
             currentCoroutineContext().ensureActive()
             val exactStart = start
@@ -1398,6 +1610,8 @@ public class AtomicMasterStore internal constructor(
                 return PhysicalInstructionReply.Held
             if (!physicalWorkerCurrent(ingress, currentCoroutineContext())) return PhysicalInstructionReply.StorageUncertain
             val handler = handlers[start.command] ?: return PhysicalInstructionReply.Held
+            if (retailCashierPreview && start.command != NativeOriginalDomain.RETAIL_PAYMENT_V3.command)
+                return PhysicalInstructionReply.Held
             val authorizer = physicalAuthorizers[start.command] ?: return PhysicalInstructionReply.Held
             if (handler !== origin.handlerOwner || authorizer.domainProfile != start.domainProfile) return PhysicalInstructionReply.Held
             val binding = registry.claimPreparation(offer, lifetime, ingress, gate) ?: return PhysicalInstructionReply.Held
@@ -1488,7 +1702,7 @@ public class AtomicMasterStore internal constructor(
             requireDurableWriter(connection)
             connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
-                val view = transactionView(connection, principal, PhysicalInstructionReadTrace())
+                val view = transactionView(connection, principal, PhysicalInstructionReadTrace(permanence))
                 try {
                     val prepared = run authorize@ {
                         if (!origin.matches(principal) || binding.denial.denied) return@authorize false
@@ -1499,6 +1713,15 @@ public class AtomicMasterStore internal constructor(
                         val observed = observe(branch, recovery)
                         if (!branch.writable || observed.authority != authority || start.authority != authority ||
                             runtimeVerifier.writer(observed) != RuntimeVerification.VERIFIED) return@authorize false
+                        val retailPaymentStart = start.command == NativeOriginalDomain.RETAIL_PAYMENT_V3.command &&
+                            start.startKind == PhysicalRecordingStartKind.PAYMENT
+                        val retailRefundStart = start.command == NativeOriginalDomain.RETAIL_REFUND_V3.command &&
+                            start.startKind == PhysicalRecordingStartKind.REFUND
+                        if (retailPaymentStart) view.bindCheckoutRead(CheckoutReadScope.STOCK_RESERVATION)
+                        if (retailPaymentStart || retailRefundStart) {
+                            view.bindStockPreparationCheckpoint()
+                            view.bindBusinessPointCheckpoint()
+                        }
                         reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_INSTRUCTION_RETAINED_READ_ENTERED)
                         val retained = view.retainedCommand(start.operationId)
                         reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_INSTRUCTION_RETAINED_READ_RETURNED)
@@ -1519,7 +1742,13 @@ public class AtomicMasterStore internal constructor(
                         val context = CommandContext(scope, start.originalActorId, start.operationId, start.command, start.semanticDigest,
                             physicalParticipants = PhysicalRecordingParticipants(authority, origin.deviceId, start.originalActorId))
                         reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_INSTRUCTION_DOMAIN_PREPARE_ENTERED)
-                        val requirement = authorizer.prepareRetainedStartAuthorization(view, PhysicalRetainedStartContext(context, start, now))
+                        if (retailPaymentStart || retailRefundStart) view.bindRecordedInteractiveRetailStart(start)
+                        val requirement = view.withLiteralRevalidationBatch {
+                            authorizer.prepareRetainedStartAuthorization(
+                                view, PhysicalRetainedStartContext(context, start, now),
+                            )
+                        }
+                        view.finishPreparationCheckpoints()
                         reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_INSTRUCTION_DOMAIN_PREPARE_RETURNED)
                         if (requirement == null) return@authorize false
                         val authorization = requirement.authorization
@@ -1593,10 +1822,11 @@ public class AtomicMasterStore internal constructor(
             MutationReply.Deferred(request.operationId, DeferredReason.AUTHORIZATION_DENIED) else result
     }
 
-    private suspend fun executeInternal(principal: AuthenticatedPrincipal?, request: MutationRequest,
+    private suspend fun executeInternal(authenticated: AuthenticatedPrincipal?, request: MutationRequest,
                                          ingress: PhysicalRecordingOwnedIngress?,
                                          interactiveLifetime: PhysicalInteractiveRequestLifetime? = null,
-                                         rpcAudience: RoomLocalDisplayRpcAudience? = null): MutationReply {
+                                         rpcAudience: RoomLocalDisplayRpcAudience? = null,
+                                         writerCaller: CommandExecutionCaller.AtWriter? = null): MutationReply {
         fun deferred(reason: DeferredReason): MutationReply {
             if (reason == DeferredReason.PHYSICAL_RECORDING_HELD)
                 reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.PHYSICAL_CLIENT_NATIVE_ACQUIRE, IllegalStateException())
@@ -1605,8 +1835,8 @@ public class AtomicMasterStore internal constructor(
             if (reason == DeferredReason.STORAGE_UNCERTAIN) physicalService.deny()
             return MutationReply.Deferred(request.operationId, reason)
         }
-        if (principal !is LocalEmployeePrincipal) return deferred(DeferredReason.AUTHORIZATION_DENIED)
-        if (principal.scope != scope) return deferred(DeferredReason.WRONG_SCOPE)
+        if (writerCaller == null && authenticated !is LocalEmployeePrincipal) return deferred(DeferredReason.AUTHORIZATION_DENIED)
+        if (authenticated is LocalEmployeePrincipal && authenticated.scope != scope) return deferred(DeferredReason.WRONG_SCOPE)
         val handler = handlers[request.command] ?: return deferred(DeferredReason.UNKNOWN_COMMAND)
         val normalized = try {
             handler.normalize(request.payload)
@@ -1615,34 +1845,41 @@ public class AtomicMasterStore internal constructor(
         } catch (_: IllegalArgumentException) {
             return deferred(DeferredReason.MALFORMED_REQUEST)
         }
+        if (retailCashierPreview && !admitsRetailCashierPreviewCommand(handler, request.command, normalized,
+                request.actionApprovalId, rpcAudience))
+            return deferred(DeferredReason.HISTORY_INCOMPLETE)
         if (rpcAudience != null && (!LocalMasterKitchenRpcKeysV1.accepts(request.command) ||
             !handler.supportsRpcWorkflow(LocalMasterRpcWorkflowProfile.KITCHEN, normalized)))
             return deferred(DeferredReason.AUTHORIZATION_DENIED)
-        val digest = semanticDigest(scope, principal.actorId, request.command, normalized)
-        val identity = OperationIdentity(scope.branchId, request.operationId, principal.actorId, 1, digest.value)
         val physicalAction = try { handler.physicalRecordingAction(normalized) }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: IllegalArgumentException) { return deferred(DeferredReason.MALFORMED_REQUEST) }
         catch (_: Exception) { return deferred(DeferredReason.STORAGE_UNCERTAIN) }
+        val caller = writerCaller ?: (authenticated as LocalEmployeePrincipal).let { principal ->
+            val digest = semanticDigest(scope, principal.actorId, request.command, normalized)
+            CommandExecutionCaller.Existing(principal, digest,
+                OperationIdentity(scope.branchId, request.operationId, principal.actorId, 1, digest.value))
+        }
+        check(writerCaller == null || (physicalAction?.isStart() == true && writerCaller.interactiveStart === interactiveLifetime))
 
-        if (physicalAction == null) return publish(executeTransaction(principal, request, handler, normalized,
-            digest, identity, null, false, null, rpcAudience), request.operationId)
+        if (physicalAction == null) return publish(executeTransaction(caller, request, handler, normalized,
+            null, false, null, rpcAudience), request.operationId)
 
         if (rpcAudience != null) return deferred(DeferredReason.AUTHORIZATION_DENIED)
 
         // Native-free, real domain preflight. Positive operation+journal recovery occurs first
         // and remains available even when no endpoint/native owner exists or capacity is full.
         if (physicalAction.isStart()) reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_PREFLIGHT_ENTERED)
-        val first = executeTransaction(principal, request, handler, normalized, digest, identity,
-            physicalAction, true, null)
+        val first = executeTransaction(caller, request, handler, normalized, physicalAction, true, null)
         if (physicalAction.isStart()) reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_PREFLIGHT_RETURNED)
         if (first !is KernelReply.PhysicalAdmission) return publish(first, request.operationId)
         if (ingress == null || !physicalWorkerCurrent(ingress, currentCoroutineContext()) || !physicalService.current()) {
             return deferred(DeferredReason.PHYSICAL_RECORDING_HELD)
         }
-        val binding = PhysicalRecordingInvocationBinding(this, handler, principal, physicalStoreIncarnation,
+        val actualCaller = first.caller
+        val binding = PhysicalRecordingInvocationBinding(this, handler, actualCaller.principal, physicalStoreIncarnation,
             physicalServiceIncarnation, DomainId.random(), authority, request.operationId, request.command,
-            digest, normalized, first.admission, PhysicalRecordingNativeLatch(physicalService), interactiveLifetime)
+            actualCaller.digest, normalized, first.admission, PhysicalRecordingNativeLatch(physicalService), interactiveLifetime)
         var issuedStart: PhysicalRecordingCommittedStart? = null
         var replyForTransfer: MutationReply.Recorded? = null
         var startEligibleForTransfer = false
@@ -1676,7 +1913,7 @@ public class AtomicMasterStore internal constructor(
                             // A concurrent winner yields nonarming replay even after withdrawal and
                             // keeps surplus allocation; no native/current latch precheck masks it.
                             if (physicalAction.isStart()) reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_COMMIT_ENTERED)
-                            val stored = executeTransaction(principal, request, handler, normalized, digest, identity,
+                            val stored = executeTransaction(actualCaller, request, handler, normalized,
                                 physicalAction, false, ticket)
                             if (physicalAction.isStart()) reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_COMMIT_RETURNED)
                             if (physicalAction.isStart() && stored is KernelReply.Deferred &&
@@ -1814,8 +2051,8 @@ public class AtomicMasterStore internal constructor(
         }
 
     /** Full v1 pair or v2 fragment stream, never an unchecked result-table lookup. */
-    private suspend fun retainedOperation(view: TransactionView, operationId: OperationId): OperationRow? =
-        when (val original = view.originalForKernel(operationId)) {
+    private fun retainedOperation(original: RetainedOriginalV2?): OperationRow? =
+        when (original) {
             null -> null
             is RetainedOriginalV2.Legacy -> originalOperation(original.evidence)
             is RetainedOriginalV2.Streamed -> with(original.evidence) {
@@ -1839,7 +2076,7 @@ public class AtomicMasterStore internal constructor(
             recovery, physicalKinds, physicalClaims, approval?.additionalResources.orEmpty())
         guard.requireNonphysical()
         reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.STREAMED_SPOOL_CREATE_ENTER)
-        val spool = TransactionPlanSpool.create(view.stockRelationalAccess(), context)
+        val spool = TransactionPlanSpool.create(view.stockRelationalAccess(), context, recovery.holds.isNotEmpty())
         reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.STREAMED_SPOOL_CREATED)
         val proposed = prepared.propose(authorization, now, spool.sink)
         reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.STREAMED_PROPOSAL_RETURNED)
@@ -1851,6 +2088,7 @@ public class AtomicMasterStore internal constructor(
             is StreamedMutationDecision.Reject -> {
                 // Discard even a partially authored proposal before any terminal recording.
                 // In particular it must not consume manager authority.
+                if (request.command == StockStreamingCommandsV2.RETURN) view.finishPreparationCheckpoints()
                 spool.discardByOwner()
                 nativeStreamingRejectionAdmission(context.key, prepared, decision)?.let {
                     // A discarded proposal must not append a refusal that the genuine native
@@ -1858,6 +2096,7 @@ public class AtomicMasterStore internal constructor(
                     return KernelReply.Deferred(it)
                 }
                 invalidatePhysicalBeforeWrite(context.operationId, emptySet(), emptySet(), guard.resources)
+                view.finishCommitPhaseProof()
                 history.captureCommand(request, principal, context.semanticDigest, guard.resources, false, prepared.requirement, authorization, null,
                     foodCheckScalarRefusal = request.command == StockStreamingCommandsV2.FOOD)
                 val committed = persist(branch, request, normalized, context.semanticDigest, principal,
@@ -1867,6 +2106,7 @@ public class AtomicMasterStore internal constructor(
             }
             is StreamedMutationDecision.Apply -> {
                 spool.seal(decision, guard)
+                if (request.command == StockStreamingCommandsV2.RETURN) view.finishPreparationCheckpoints()
                 reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.STREAMED_SEAL_RETURNED)
                 // Complete actual footprint, including resources discovered during streaming.
                 // The native-format limit is explicit; overflow rolls back, never truncates.
@@ -1879,6 +2119,9 @@ public class AtomicMasterStore internal constructor(
                 val effects = spool.summary(StreamedSectionV2.EFFECTS)
                 spool.invalidateBeforeWrite()
                 reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.STREAMED_INVALIDATION_RETURNED)
+                // Streamed reads/seal use the plan checkpoint; end any rooted commit-phase
+                // parent proof before approval consumption and the first business write.
+                view.finishCommitPhaseProof()
                 if (approval != null && !approvalSource.consume(approval, view)) currentLocalAuthorizationDenied()
                 history.captureCommand(request, principal, context.semanticDigest, resources, true, prepared.requirement, authorization, decision.mustCommitBefore)
                 history.recordDependency(listOf("stock.stream/v2", sources.count.toString(), sources.bytes.toString(),
@@ -1933,55 +2176,163 @@ public class AtomicMasterStore internal constructor(
         return row to rootHash
     }
 
+    private sealed interface CommandExecutionCaller {
+        class Existing(val principal: LocalEmployeePrincipal, val digest: PayloadDigest,
+            val identity: OperationIdentity) : CommandExecutionCaller
+        class AtWriter(val credentials: LocalGatewayCredentials,
+            val verifier: RoomLocalAccessPrincipalVerifier,
+            val interactiveStart: PhysicalInteractiveRequestLifetime? = null,
+            val stagedIdentity: OperationIdentity? = null) : CommandExecutionCaller
+    }
+
     private suspend fun executeTransaction(
-        principal: LocalEmployeePrincipal, request: MutationRequest, handler: MasterCommandHandler,
-        normalized: StoredBytes, digest: PayloadDigest, identity: OperationIdentity,
+        caller: CommandExecutionCaller, request: MutationRequest, handler: MasterCommandHandler,
+        normalized: StoredBytes,
         physicalAction: PhysicalRecordingAction?, preflight: Boolean, ticket: PhysicalRecordingTicket?,
         rpcAudience: RoomLocalDisplayRpcAudience? = null,
     ): KernelReply {
         // Captured only inside the transaction; converted to a public result AFTER
         // useWriterConnection returns, including outer COMMIT/invalidation failures.
+        val callerContext = currentCoroutineContext()
+        var verification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
         return try {
             val stored = database.runtimeApprovedWriterConnection(request.actionApprovalId?.let { request.operationId }) { connection ->
                 requireDurableWriter(connection)
-                connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
+                connection.withTransaction<KernelReply>(Transactor.SQLiteTransactionType.IMMEDIATE) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
+                    val selected = when (caller) {
+                        is CommandExecutionCaller.Existing -> caller
+                        is CommandExecutionCaller.AtWriter -> {
+                            val start = caller.interactiveStart
+                            check(ticket == null && rpcAudience == null && request.actionApprovalId == null &&
+                                (start == null || caller.stagedIdentity == null))
+                            check(if (start == null) !preflight && physicalAction == null &&
+                                (caller.stagedIdentity == null && !retailCashierPreview ||
+                                    request.command in ROOTED_COMMIT_PHASE_COMMANDS)
+                            else preflight && physicalAction?.isStart() == true &&
+                                request.command == NativeOriginalDomain.RETAIL_PAYMENT_V3.command)
+                            if (!permitsBorrowedLocalLookup(caller.verifier))
+                                rollback(KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED))
+                            if (start != null) reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_AUTHENTICATION_ENTERED)
+                            val authenticated = caller.verifier.authenticateAtReadWriter(database, connection,
+                                caller.credentials, callerContext, captureInitialCommandCut = true)
+                            if (start != null) reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_AUTHENTICATION_RETURNED)
+                            val verified = authenticated ?: rollback(KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED))
+                            verification = verified
+                            val principal = verified.principal
+                            if (start != null && (principal.authenticationPurpose != AuthenticationPurpose.INTERACTIVE ||
+                                principal.scope != scope))
+                                rollback(KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED))
+                            if (principal.scope != scope) rollback(KernelReply.Deferred(DeferredReason.WRONG_SCOPE))
+                            if (start != null && !checkNotNull(physicalInstructionRegistry).beginStart(start, principal, request))
+                                rollback(KernelReply.Deferred(DeferredReason.PHYSICAL_RECORDING_HELD))
+                            val digest = semanticDigest(scope, principal.actorId, request.command, normalized)
+                            val identity = OperationIdentity(scope.branchId, request.operationId, principal.actorId, 1, digest.value)
+                            if (caller.stagedIdentity != null && caller.stagedIdentity != identity)
+                                rollback(KernelReply.Conflict)
+                            CommandExecutionCaller.Existing(principal, digest, identity)
+                        }
+                    }
+                    val principal = selected.principal
+                    val digest = selected.digest
+                    val identity = selected.identity
                     val view = transactionView(connection, principal)
                     try {
                         rpcAudience?.let { view.bindLocalDisplayRpcAudience(it) }
                         val reply = run transactionBody@ {
-                            val provider = CurrentAuthorizationProvider { authorizationSource.current(it, view) }
+                            val stagedSubmission = caller is CommandExecutionCaller.AtWriter && caller.stagedIdentity != null
+                            val canReuseStagedPolicy = stagedSubmission && authorizationSource is RoomCurrentLocalAuthorizationSource
+                            var initialRead = verification
+                            var stagedPolicy: AuthorizationSnapshot? = null
+                            val provider = CurrentAuthorizationProvider { actor ->
+                                val borrowed = initialRead
+                                initialRead = null
+                                val source = authorizationSource
+                                val snapshot = if (borrowed != null && source is RoomCurrentLocalAuthorizationSource)
+                                    view.currentLocalAuthorization(source, actor, borrowed)
+                                else source.current(actor, view)
+                                snapshot.also {
+                                    if (canReuseStagedPolicy && actor === principal) stagedPolicy = it
+                                }
+                            }
                             val actionPolicy = AuthorizationPolicy(provider)
                             if (actionPolicy.currentIdentityDenial(principal) != null) {
                                 return@transactionBody KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED)
                             }
                             val branch = dao.branch(scope.storageKey()) ?: return@transactionBody KernelReply.Deferred(DeferredReason.WRITER_NOT_QUALIFIED)
+                            if (!preflight && physicalAction == null && handler is MasterStreamingCommandHandler &&
+                                (request.command == StockStreamingCommandsV2.STOCK || request.command == StockStreamingCommandsV2.COLLECTION)) {
+                                view.bindStockPlanCheckpoint()
+                            }
+                            // Prove the current inputs of guarded replay and command preparation
+                            // on this writer before either path can publish a result.
+                            view.bindBusinessPointCheckpoint()
                             // Positive recovery is backed by the bounded original operation /
                             // journal pair, not an unchecked operation row or just resultHash.
                             // An orphan is uncertainty, never both-absent or a rejection.
-                            val existing = retainedOperation(view, request.operationId)
+                            val settledOriginal = view.settledOriginalForKernel(request.operationId)
+                            val existing = retainedOperation(settledOriginal)
                             if (existing != null) {
-                                // Result recovery has different rights/purpose rules from a
-                                // NEW typed action. Do not use it as generic authentication.
-                                if (recoveryPolicy(provider).authorize(principal, scope, DomainId(existing.actorId), request.operationId) !is ResultRecoveryDecision.Allowed) {
+                                suspend fun recoverRetainedResult(existing: OperationRow): KernelReply {
+                                    // Result recovery has different rights/purpose rules from a
+                                    // NEW typed action. Do not use it as generic authentication.
+                                    if (recoveryPolicy(provider).authorize(principal, scope, DomainId(existing.actorId), request.operationId) !is ResultRecoveryDecision.Allowed) {
+                                        return KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED)
+                                    }
+                                    val existingKey = CommandKey(existing.command, existing.commandVersion)
+                                    val existingHandler = handlers[existingKey]
+                                    if (existingHandler is MasterRetainedResultDisclosureProvider) {
+                                        val retainedNormalized = when (val retained = settledOriginal) {
+                                            is RetainedOriginalV2.Legacy -> retained.evidence.normalized
+                                            is RetainedOriginalV2.Streamed -> retained.evidence.normalized
+                                            null -> return KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED)
+                                        }
+                                        val retainedContext = CommandContext(
+                                            scope,
+                                            DomainId(existing.actorId),
+                                            request.operationId,
+                                            existingKey,
+                                            PayloadDigest(existing.digest),
+                                        )
+                                        val disclosureRequirements = existingHandler.retainedResultDisclosureRequirements(
+                                            retainedNormalized,
+                                            StoredBytes(existing.result),
+                                            retainedContext,
+                                        )
+                                        if (disclosureRequirements.any { actionPolicy.authorize(principal, it) !is AuthorizationDecision.Allowed }) {
+                                            return KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED)
+                                        }
+                                    }
+                                    if (rpcAudience != null) {
+                                        val original = settledOriginal
+                                            ?: return KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED)
+                                        val requirements = kitchenRpcRetainedResultRequirements(original, request.operationId,
+                                            principal.actorId, digest, normalized)
+                                            ?: return KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED)
+                                        if (recoveryPolicy(provider).authorizeWithCurrentGrant(principal, scope, principal.actorId,
+                                                request.operationId) !is ResultRecoveryDecision.Allowed ||
+                                            requirements.any { actionPolicy.authorize(principal, it) !is AuthorizationDecision.Allowed })
+                                            return KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED)
+                                    }
+                                    if (!matches(existing, identity)) return KernelReply.Conflict
+                                    if (handler is MasterRetainedResultGuard &&
+                                        !handler.permitsRetainedResult(view, StoredBytes(existing.result)))
+                                        return KernelReply.Deferred(DeferredReason.CURRENT_SOURCE_UNAVAILABLE)
+                                    return KernelReply.Recorded(existing, true)
+                                }
+                                return@transactionBody recoverRetainedResult(existing)
+                            }
+                            // A staged client submission brings its original lookup into this writer.
+                            // Keep its current original-actor recovery policy even for authenticated absence.
+                            if (stagedSubmission) {
+                                // The native provider just read the exact policy in this unmutated
+                                // transaction. Action authorization and the finalizer still reread it.
+                                val currentPolicy = stagedPolicy
+                                val recoveryProvider = if (currentPolicy == null) provider else
+                                    CurrentAuthorizationProvider { actor -> currentPolicy.takeIf { actor === principal } }
+                                if (recoveryPolicy(recoveryProvider).authorize(principal, scope, principal.actorId,
+                                        request.operationId) !is ResultRecoveryDecision.Allowed)
                                     return@transactionBody KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED)
-                                }
-                                if (rpcAudience != null) {
-                                    val original = view.originalForKernel(request.operationId)
-                                        ?: return@transactionBody KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED)
-                                    val requirements = kitchenRpcRetainedResultRequirements(original, request.operationId,
-                                        principal.actorId, digest, normalized)
-                                        ?: return@transactionBody KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED)
-                                    if (recoveryPolicy(provider).authorizeWithCurrentGrant(principal, scope, principal.actorId,
-                                            request.operationId) !is ResultRecoveryDecision.Allowed ||
-                                        requirements.any { actionPolicy.authorize(principal, it) !is AuthorizationDecision.Allowed })
-                                        return@transactionBody KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED)
-                                }
-                                if (!matches(existing, identity)) return@transactionBody KernelReply.Conflict
-                                if (handler is MasterRetainedResultGuard &&
-                                    !handler.permitsRetainedResult(view, StoredBytes(existing.result)))
-                                    return@transactionBody KernelReply.Deferred(DeferredReason.CURRENT_SOURCE_UNAVAILABLE)
-                                return@transactionBody KernelReply.Recorded(existing, true)
                             }
                             val recovery = recoveryState(branch)
                             val observed = observe(branch, recovery)
@@ -2003,15 +2354,58 @@ public class AtomicMasterStore internal constructor(
                                 digest, ticket?.transaction, physicalAction?.let { PhysicalRecordingParticipants(authority, principal.deviceId, principal.actorId) },
                                 actionApprovalRequested = request.actionApprovalId != null)
                             view.bindStockCommand(commandContext)
+                            if (!preflight && request.actionApprovalId == null && physicalAction == null && rpcAudience == null &&
+                                recovery.holds.isEmpty() && request.command == StockStreamingCommandsV2.STOCK &&
+                                stockProjection?.recordedStartDirectReceivingWriter(normalized, request.operationId) == true) {
+                                view.bindDirectReceivingStockPlan(request.operationId)
+                            }
+                            if (request.command == NativeOriginalDomain.RETAIL_PAYMENT_V3.command) {
+                                if (request.actionApprovalId == null) view.bindStockPreparationCheckpoint()
+                                if (physicalAction == null && !preflight)
+                                    view.bindCheckoutRead(CheckoutReadScope.PAYMENT_COLLECTION)
+                                else if (physicalAction?.isStart() == true && physicalAction.startKind() == PhysicalRecordingStartKind.PAYMENT)
+                                    view.bindCheckoutRead(CheckoutReadScope.STOCK_RESERVATION)
+                            } else if (request.command == NativeOriginalDomain.RETAIL_REFUND_V3.command &&
+                                request.actionApprovalId == null && rpcAudience == null &&
+                                (physicalAction == PhysicalRecordingAction.START_REFUND || physicalAction == null && !preflight)) {
+                                view.bindStockPreparationCheckpoint()
+                            } else if (request.actionApprovalId == null && physicalAction == null &&
+                                (request.command == RuntimeRetailCustomerReceiptMembershipProfile.COMMAND ||
+                                    request.command == RETURN_CASE_WRITER || request.command == StockStreamingCommandsV2.RETURN)) {
+                                val retailReturn = request.command == StockStreamingCommandsV2.RETURN && recovery.holds.isEmpty()
+                                view.bindStockPreparationCheckpoint(retailReturn = retailReturn, retailReturnIssueCut = retailReturn &&
+                                    retailReturnIssueHistory == RetailReturnIssueHistoryProfile.SETTLED_WRITER_CUT_HELD)
+                                if (request.command == RETURN_CASE_WRITER && recovery.holds.isEmpty() &&
+                                    retailReturnEntitlementWitness == RetailReturnEntitlementWitnessProfile.COMMIT_WITNESS_HELD)
+                                    view.bindReturnEntitlementWitness()
+                                if (request.command == RETURN_CASE_WRITER && recovery.holds.isEmpty() &&
+                                    retailReturnEntitlementReplay == RetailReturnEntitlementReplayProfile.WITNESS_REPLAY_HELD)
+                                    view.bindReturnEntitlementWitnessReplay()
+                            }
+                            // Held diagnostics only: which gate this CASE writer's witness/replay binding took.
+                            if (request.command == RETURN_CASE_WRITER && retainedOriginalReadProfileEnabled())
+                                reportRetainedOriginalReadProfile("POS_RETURN_ENTITLEMENT_BIND profile=${retailReturnEntitlementWitness.name} " +
+                                    "replayProfile=${retailReturnEntitlementReplay.name} holds=${recovery.holds.size} " +
+                                    "approval=${request.actionApprovalId != null} physical=${physicalAction != null} preflight=$preflight " +
+                                    "witness=${view.returnEntitlementWitnessHeld()} replay=${view.returnEntitlementWitnessReplayHeld()}")
                             if (physicalAction?.isStart() == true)
                                 reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_PREPARATION_ENTERED)
-                            val prepared = handler.prepare(normalized, view, commandContext)
+                            val prepared = view.withLiteralRevalidationBatch {
+                                handler.prepare(normalized, view, commandContext)
+                            }
                             if (physicalAction?.isStart() == true)
                                 reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_PREPARATION_RETURNED)
                             require(prepared.requirement.scope == scope) { "Handler returned a cross-scope requirement" }
                             val bound = prepared.requirement.binding
                             require(bound != null && bound.operationId == request.operationId && bound.payloadDigest == digest) {
                                 "Handler authorization is not bound to normalized operation identity"
+                            }
+                            for (extra in prepared.additionalRequirements) {
+                                require(extra.scope == scope) { "Handler returned a cross-scope additional requirement" }
+                                val extraBound = extra.binding
+                                require(extraBound != null && extraBound.operationId == request.operationId && extraBound.payloadDigest == digest) {
+                                    "Handler additional authorization is not bound to normalized operation identity"
+                                }
                             }
                             if (differentReservationActor &&
                                 !checkNotNull(reserved).matchesSupervisedResolutionRequirement(prepared.requirement)) {
@@ -2024,7 +2418,7 @@ public class AtomicMasterStore internal constructor(
                                 // below in BOTH preflight and the actual execution transaction.
                                 return@transactionBody KernelReply.Conflict
                             }
-                            if (request.actionApprovalId != null && !prepared.allowsActionApproval) {
+                            if (request.actionApprovalId != null && (!prepared.allowsActionApproval || prepared.additionalRequirements.isNotEmpty())) {
                                 return@transactionBody KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED)
                             }
                             val approval = request.actionApprovalId?.let { approvalId ->
@@ -2038,6 +2432,13 @@ public class AtomicMasterStore internal constructor(
                                 is AuthorizationDecision.Allowed -> decision.authorization
                             }
                             check(authorization.isBoundTo(prepared.requirement, principal.actorId))
+                            for (extra in prepared.additionalRequirements) {
+                                val extraAuth = when (val decision = actionPolicy.authorize(principal, extra)) {
+                                    is AuthorizationDecision.Denied -> return@transactionBody KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED)
+                                    is AuthorizationDecision.Allowed -> decision.authorization
+                                }
+                                check(extraAuth.isBoundTo(extra, principal.actorId))
+                            }
                             if (approval != null) {
                                 if (!approval.bindBusinessAttribution(commandContext, prepared.requirement,
                                         actionApprovalBusinessAttribution(request.command, prepared)))
@@ -2065,71 +2466,88 @@ public class AtomicMasterStore internal constructor(
                                 if (admission == null || admission.action != physicalAction) {
                                     return@transactionBody KernelReply.Deferred(DeferredReason.PHYSICAL_RECORDING_HELD)
                                 }
-                                if (preflight) return@transactionBody KernelReply.PhysicalAdmission(admission)
+                                if (preflight) return@transactionBody KernelReply.PhysicalAdmission(admission, selected)
                                 if (ticket == null || !ticket.current(this@AtomicMasterStore, handler, principal, request, normalized, digest) ||
                                     ticket.binding.admission != admission) {
                                     return@transactionBody KernelReply.Deferred(DeferredReason.PHYSICAL_RECORDING_HELD)
                                 }
                             } else check(!preflight && ticket == null)
-                            if (prepared is PreparedStreamingMutation) {
-                                check(physicalAction == null && reserved == null)
-                                return@transactionBody executeStreamed(handler, prepared, view, branch, request,
-                                    commandContext, normalized, principal, authorization, approval, recovery, now)
-                            }
-                            val proposal = prepared.evaluate(authorization, now)
-                            val effective = when (proposal) {
-                                is ProposedOutcome.Reject -> proposal
-                                is ProposedOutcome.Apply -> validateProposal(handler, proposal, now, view) ?: proposal
-                            }
-                            val physicalOutcome = if (physicalAction != null) {
-                                val interpreted = handler.physicalRecordingOutcome(normalized, effective, commandContext)
-                                if (ticket == null || !ticket.validate(effective, interpreted, handler, physicalKinds, physicalClaims)) {
-                                    return@transactionBody KernelReply.Deferred(DeferredReason.PHYSICAL_RECORDING_HELD)
+                            // Keep proposal persistence in its own compiled body while the writer loan is held.
+                            suspend fun persistPreparedMutation(): KernelReply {
+                                // Only the bounded ordinary retail commands, never under approval, retain
+                                // the rooted parent proof into their commit phase. Every other domain
+                                // keeps refusing unproved rooted reads there; exhaustive owners unchanged.
+                                val rootedCommitPhase = approval == null && request.actionApprovalId == null &&
+                                    request.command in ROOTED_COMMIT_PHASE_COMMANDS
+                                if (prepared is PreparedStreamingMutation) {
+                                    // Return preparation still reads its selected paid input while authoring the TEMP plan.
+                                    if (request.command != StockStreamingCommandsV2.RETURN)
+                                        view.finishPreparationCheckpoints(rootedCommitPhase)
+                                    check(physicalAction == null && reserved == null)
+                                    return executeStreamed(handler, prepared, view, branch, request,
+                                        commandContext, normalized, principal, authorization, approval, recovery, now)
                                 }
-                                interpreted
-                            } else {
-                                if (effective is ProposedOutcome.Apply && (effective.changes.any { it.key.kind in physicalKinds } ||
-                                    effective.claims.any { it.key.namespace in physicalClaims })) {
-                                    return@transactionBody KernelReply.Deferred(DeferredReason.PHYSICAL_RECORDING_HELD)
+                                val proposal = prepared.evaluate(authorization, now)
+                                val effective = when (proposal) {
+                                    is ProposedOutcome.Reject -> proposal
+                                    is ProposedOutcome.Apply -> validateProposal(handler, proposal, now, view) ?: proposal
                                 }
-                                null
-                            }
-                            if (reserved != null && effective is ProposedOutcome.Reject) {
-                                // A corrected same-ID observation remains possible. This response
-                                // is neither a durable outcome nor permission to repeat collection.
-                                return@transactionBody KernelReply.Deferred(DeferredReason.RESERVED_OPERATION_NOT_RECORDED)
-                            }
-                            // Actual keys (including inserts/absence and retained-operation
-                            // presence) and prepared+approval resources, NOT a global write tick.
-                            // This precedes even borrowed protected approval consumption.
-                            invalidatePhysicalBeforeWrite(request.operationId,
-                                (effective as? ProposedOutcome.Apply)?.changes.orEmpty().map { it.key }.toSet(),
-                                (effective as? ProposedOutcome.Apply)?.claims.orEmpty().map { it.key }.toSet(), affectedResources)
-                            if (effective is ProposedOutcome.Apply) {
-                                for (change in effective.changes.filter { it.key.kind == ReservedOperations.KIND }) {
-                                    check(change.expectedRevision == null) { "Future operation reservations are immutable" }
-                                    val future = decodeReservation(change.key, change.schema, change.payload)
-                                    check(future.actorId == principal.actorId && future.operationId != request.operationId &&
-                                        future.command in handlers) { "Invalid future operation owner/command" }
-                                    if (view.originalForKernel(future.operationId) != null ||
-                                        runtimeVerifier.reservableOperation(observed, future.operationId, future.actorId) != RuntimeVerification.VERIFIED) {
-                                        return@transactionBody KernelReply.Deferred(DeferredReason.HISTORY_INCOMPLETE)
+                                view.finishPreparationCheckpoints(rootedCommitPhase)
+                                val physicalOutcome = if (physicalAction != null) {
+                                    val interpreted = handler.physicalRecordingOutcome(normalized, effective, commandContext)
+                                    if (ticket == null || !ticket.validate(effective, interpreted, handler, physicalKinds, physicalClaims)) {
+                                        return KernelReply.Deferred(DeferredReason.PHYSICAL_RECORDING_HELD)
+                                    }
+                                    interpreted
+                                } else {
+                                    if (effective is ProposedOutcome.Apply && (effective.changes.any { it.key.kind in physicalKinds } ||
+                                        effective.claims.any { it.key.namespace in physicalClaims })) {
+                                        return KernelReply.Deferred(DeferredReason.PHYSICAL_RECORDING_HELD)
+                                    }
+                                    null
+                                }
+                                if (reserved != null && effective is ProposedOutcome.Reject) {
+                                    // A corrected same-ID observation remains possible. This response
+                                    // is neither a durable outcome nor permission to repeat collection.
+                                    return KernelReply.Deferred(DeferredReason.RESERVED_OPERATION_NOT_RECORDED)
+                                }
+                                // Actual keys (including inserts/absence and retained-operation
+                                // presence) and prepared+approval resources, NOT a global write tick.
+                                // This precedes even borrowed protected approval consumption.
+                                invalidatePhysicalBeforeWrite(request.operationId,
+                                    (effective as? ProposedOutcome.Apply)?.changes.orEmpty().map { it.key }.toSet(),
+                                    (effective as? ProposedOutcome.Apply)?.claims.orEmpty().map { it.key }.toSet(), affectedResources)
+                                if (effective is ProposedOutcome.Apply) {
+                                    for (change in effective.changes.filter { it.key.kind == ReservedOperations.KIND }) {
+                                        check(change.expectedRevision == null) { "Future operation reservations are immutable" }
+                                        val future = decodeReservation(change.key, change.schema, change.payload)
+                                        check(future.actorId == principal.actorId && future.operationId != request.operationId &&
+                                            future.command in handlers) { "Invalid future operation owner/command" }
+                                        if (view.originalForKernel(future.operationId) != null ||
+                                            runtimeVerifier.reservableOperation(observed, future.operationId, future.actorId) != RuntimeVerification.VERIFIED) {
+                                            return KernelReply.Deferred(DeferredReason.HISTORY_INCOMPLETE)
+                                        }
+                                    }
+                                    // A rooted owner's last parent-root proof precedes every write,
+                                    // including borrowed protected approval consumption.
+                                    view.finishCommitPhaseProof()
+                                    // No replay/reject/CAS/deferred path consumes authority. Consumption,
+                                    // business effects, result, audit and outbox share this SAME writer.
+                                    // A failed consumption escapes/rolls back, never leaves a partial use.
+                                    if (approval != null && !approvalSource.consume(approval, view)) {
+                                        currentLocalAuthorizationDenied()
                                     }
                                 }
-                                // No replay/reject/CAS/deferred path consumes authority. Consumption,
-                                // business effects, result, audit and outbox share this SAME writer.
-                                // A failed consumption escapes/rolls back, never leaves a partial use.
-                                if (approval != null && !approvalSource.consume(approval, view)) {
-                                    currentLocalAuthorizationDenied()
-                                }
+                                view.finishCommitPhaseProof()
+                                runtimeHistoryOwner?.frameFor(connection)?.captureCommand(request,principal,digest,affectedResources,
+                                    effective is ProposedOutcome.Apply,prepared.requirement,authorization,(effective as? ProposedOutcome.Apply)?.mustCommitBefore)
+                                val committed = persist(branch, request, normalized, digest, principal, authorization, commandContext,
+                                    prepared.requirement, effective, now)
+                                fault.at(StoreFaultPoint.BEFORE_COMMIT)
+                                return KernelReply.Recorded(committed.first, false, (effective as? ProposedOutcome.Apply)?.mustCommitBefore,
+                                    physicalOutcome, committed.second)
                             }
-                            runtimeHistoryOwner?.frameFor(connection)?.captureCommand(request,principal,digest,affectedResources,
-                                effective is ProposedOutcome.Apply,prepared.requirement,authorization,(effective as? ProposedOutcome.Apply)?.mustCommitBefore)
-                            val committed = persist(branch, request, normalized, digest, principal, authorization, commandContext,
-                                prepared.requirement, effective, now)
-                            fault.at(StoreFaultPoint.BEFORE_COMMIT)
-                            KernelReply.Recorded(committed.first, false, (effective as? ProposedOutcome.Apply)?.mustCommitBefore,
-                                physicalOutcome, committed.second)
+                            persistPreparedMutation()
                         }
                         // EVERY normal body return, including replay/conflict/denial, goes
                         // through the typed finalizer. Nothing is validated while unwinding.
@@ -2181,7 +2599,8 @@ public class AtomicMasterStore internal constructor(
                 fault.at(StoreFaultPoint.AFTER_COMMIT)
             }
             currentCoroutineContext().ensureActive()
-            stored
+            if (verification?.currentAfterRelease() == false) KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED)
+            else stored
         } catch (cancelled: CancellationException) {
             // Caller must retain the ID: cancellation may race a successful COMMIT.
             throw cancelled
@@ -2210,19 +2629,48 @@ public class AtomicMasterStore internal constructor(
             LookupReply.Deferred(identity.operationId, DeferredReason.AUTHORIZATION_DENIED) else result
     }
 
-    private suspend fun lookupInternal(principal: AuthenticatedPrincipal?, identity: OperationIdentity,
-        rpcAudience: RoomLocalDisplayRpcAudience?): LookupReply {
+    internal fun permitsBorrowedLocalLookup(verifier: RoomLocalAccessPrincipalVerifier): Boolean =
+        database.runtimeHistoryOwner?.operational == true && verifier.belongsTo(database, authorizationSource)
+
+    /** Direct original endpoint Lookup on one real writer loan. Held and audience-scoped
+     * routes retain their existing path. The installed native bearer verifier and all
+     * retained-original checks still run, with peer/time observed again after actual cleanup. */
+    internal suspend fun lookupAtWriter(credentials: LocalGatewayCredentials, identity: OperationIdentity,
+        verifier: RoomLocalAccessPrincipalVerifier): LookupReply {
+        if (!permitsBorrowedLocalLookup(verifier))
+            return LookupReply.Deferred(identity.operationId, DeferredReason.AUTHORIZATION_DENIED)
+        return lookupInternal(null, identity, null, LookupAuthentication(credentials, verifier))
+    }
+
+    private class LookupAuthentication(val credentials: LocalGatewayCredentials, val verifier: RoomLocalAccessPrincipalVerifier)
+
+    private suspend fun lookupInternal(requestPrincipal: AuthenticatedPrincipal?, identity: OperationIdentity,
+        rpcAudience: RoomLocalDisplayRpcAudience?, authentication: LookupAuthentication? = null): LookupReply {
         fun deferred(reason: DeferredReason): LookupReply {
             if (reason == DeferredReason.STORAGE_UNCERTAIN) physicalService.deny()
             return LookupReply.Deferred(identity.operationId, reason)
         }
-        if (principal !is LocalEmployeePrincipal) return deferred(DeferredReason.AUTHORIZATION_DENIED)
-        if (principal.scope != scope || identity.branchId != scope.branchId) return deferred(DeferredReason.WRONG_SCOPE)
+        if (retailCashierPreview && rpcAudience != null) return deferred(DeferredReason.HISTORY_INCOMPLETE)
+        if (authentication == null) {
+            if (requestPrincipal !is LocalEmployeePrincipal) return deferred(DeferredReason.AUTHORIZATION_DENIED)
+            if (requestPrincipal.scope != scope || identity.branchId != scope.branchId) return deferred(DeferredReason.WRONG_SCOPE)
+        }
+        val caller = currentCoroutineContext()
+        var verification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
         return try {
-            database.runtimeWriterConnection { connection ->
+            val result = database.runtimeWriterConnection { connection ->
                 requireDurableWriter(connection)
                 connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
+                    val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
+                        val verified = authentication.verifier.authenticateAtReadWriter(database, connection,
+                            authentication.credentials, caller)
+                            ?: rollback(deferred(DeferredReason.AUTHORIZATION_DENIED))
+                        verification = verified
+                        verified.principal
+                    }
+                    if (principal.scope != scope || identity.branchId != scope.branchId)
+                        rollback(deferred(DeferredReason.WRONG_SCOPE))
                     val view = transactionView(connection, principal)
                     try {
                         rpcAudience?.let { view.bindLocalDisplayRpcAudience(it) }
@@ -2236,7 +2684,7 @@ public class AtomicMasterStore internal constructor(
                                     recoveryPolicy(provider).authorizeWithCurrentGrant(principal, scope, principal.actorId,
                                         identity.operationId) !is ResultRecoveryDecision.Allowed)
                                     return@transactionBody deferred(DeferredReason.AUTHORIZATION_DENIED)
-                                val original = view.originalForKernel(identity.operationId)
+                                val original = view.settledOriginalForKernel(identity.operationId)
                                 if (original != null) {
                                     val requirements = kitchenRpcRetainedResultRequirements(original, identity.operationId,
                                         identity.originalActorId, PayloadDigest(identity.semanticSha256))
@@ -2245,12 +2693,41 @@ public class AtomicMasterStore internal constructor(
                                         return@transactionBody deferred(DeferredReason.AUTHORIZATION_DENIED)
                                 }
                             }
-                            val row = retainedOperation(view, identity.operationId)
+                            val original = view.settledOriginalForKernel(identity.operationId)
+                            val row = retainedOperation(original)
                             val storedActor = row?.let { DomainId(it.actorId) } ?: identity.originalActorId
                             if (recoveryPolicy(provider).authorize(principal, scope, storedActor, identity.operationId) !is ResultRecoveryDecision.Allowed) {
                                 return@transactionBody deferred(DeferredReason.AUTHORIZATION_DENIED)
                             }
                             if (row != null) {
+                                val key = CommandKey(row.command, row.commandVersion)
+                                val normalized = when (val retained = checkNotNull(original)) {
+                                    is RetainedOriginalV2.Legacy -> retained.evidence.normalized
+                                    is RetainedOriginalV2.Streamed -> retained.evidence.normalized
+                                }
+                                val handler = handlers[key]
+                                if (retailCashierPreview) {
+                                    if (handler == null || !admitsRetailCashierPreviewCommand(handler, key, normalized, null, null))
+                                        return@transactionBody deferred(DeferredReason.HISTORY_INCOMPLETE)
+                                }
+                                if (handler is MasterRetainedResultDisclosureProvider) {
+                                    val retainedContext = CommandContext(
+                                        scope,
+                                        DomainId(row.actorId),
+                                        identity.operationId,
+                                        key,
+                                        PayloadDigest(row.digest),
+                                    )
+                                    val disclosureRequirements = handler.retainedResultDisclosureRequirements(
+                                        normalized,
+                                        StoredBytes(row.result),
+                                        retainedContext,
+                                    )
+                                    val disclosurePolicy = AuthorizationPolicy(provider)
+                                    if (disclosureRequirements.any { disclosurePolicy.authorize(principal, it) !is AuthorizationDecision.Allowed }) {
+                                        return@transactionBody deferred(DeferredReason.AUTHORIZATION_DENIED)
+                                    }
+                                }
                                 return@transactionBody if (matches(row, identity)) LookupReply.Found(recorded(row, true))
                                 else LookupReply.IdentityConflict(identity.operationId)
                             }
@@ -2275,8 +2752,13 @@ public class AtomicMasterStore internal constructor(
                     } finally { view.close() }
                 }
             }
+            caller.ensureActive()
+            if (verification?.currentAfterRelease() == false) deferred(DeferredReason.AUTHORIZATION_DENIED) else result
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (_: RoomCurrentLocalAuthorizationDenied) {
+            if (authentication == null) deferred(DeferredReason.STORAGE_UNCERTAIN)
+            else deferred(DeferredReason.AUTHORIZATION_DENIED)
         } catch (_: Exception) {
             deferred(DeferredReason.STORAGE_UNCERTAIN)
         }
@@ -2305,6 +2787,7 @@ public class AtomicMasterStore internal constructor(
     private suspend fun authorizeRpcBusinessInternal(requestPrincipal: AuthenticatedPrincipal?,
         access: LocalMasterRpcBusinessAccess, requireRecovery: Boolean, rpcAudience: RoomLocalDisplayRpcAudience?,
         authentication: OriginalReadAuthentication?): LocalMasterRpcAccessResult {
+        if (retailCashierPreview) return LocalMasterRpcAccessResult.UNAVAILABLE
         if (authentication == null && (requestPrincipal !is LocalEmployeePrincipal || requestPrincipal.scope != scope ||
             requestPrincipal.authenticationPurpose != AuthenticationPurpose.INTERACTIVE)) return LocalMasterRpcAccessResult.DENIED
         // Decode untrusted request bodies before entering the writer. A malformed typed
@@ -2419,6 +2902,8 @@ public class AtomicMasterStore internal constructor(
                             val observed = observe(branch, recoveryState(branch))
                             if (!branch.writable || observed.authority != authority ||
                                 runtimeVerifier.writer(observed) != RuntimeVerification.VERIFIED) return@checkAccess refusedAccess()
+                            view.bindStockPreparationCheckpoint()
+                            view.bindBusinessPointCheckpoint()
                             val requirements: List<AuthorizationRequirement> = when (access) {
                                 is LocalMasterRpcBusinessAccess.Read -> {
                                     val request = access.request
@@ -2458,7 +2943,7 @@ public class AtomicMasterStore internal constructor(
                                         profile == LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL ||
                                         profile == LocalMasterRpcWorkflowProfile.FOOD_TABLE_ASSIGNMENTS ||
                                         profile == LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE ||
-                                        profile == LocalMasterRpcWorkflowProfile.INVOICE_MATCHING) view.originalForKernel(request.operationId) else null
+                                        profile == LocalMasterRpcWorkflowProfile.INVOICE_MATCHING) view.settledOriginalForKernel(request.operationId) else null
                                     if (retained != null) {
                                         // A retained original uses its current typed disclosure rights;
                                         // the original mutation is never prepared again for disclosure.
@@ -2513,12 +2998,21 @@ public class AtomicMasterStore internal constructor(
                                         } else stockRpcRetainedResultRequirements(retained, request.operationId,
                                             principal.actorId, digest, normalized) ?: return@checkAccess refusedAccess()
                                     } else {
-                                        val prepared = handler.prepare(normalized, view,
-                                            CommandContext(scope, principal.actorId, request.operationId, request.command, digest))
-                                        listOf(prepared.requirement).also {
-                                            check(prepared.requirement.scope == scope)
-                                            val bound = checkNotNull(prepared.requirement.binding)
-                                            check(bound.operationId == request.operationId && bound.payloadDigest == digest)
+                                        val commandContext = CommandContext(scope, principal.actorId, request.operationId, request.command, digest)
+                                        view.bindStockCommand(commandContext)
+                                        if (request.command == NativeOriginalDomain.RETAIL_PAYMENT_V3.command &&
+                                            handler.physicalRecordingAction(normalized) == null) {
+                                            view.bindCheckoutRead(CheckoutReadScope.PAYMENT_COLLECTION)
+                                        }
+                                        val prepared = view.withLiteralRevalidationBatch {
+                                            handler.prepare(normalized, view, commandContext)
+                                        }
+                                        (listOf(prepared.requirement) + prepared.additionalRequirements).also { allReqs ->
+                                            allReqs.forEach { req ->
+                                                check(req.scope == scope)
+                                                val bound = checkNotNull(req.binding)
+                                                check(bound.operationId == request.operationId && bound.payloadDigest == digest)
+                                            }
                                         }
                                     }
                                 }
@@ -2529,14 +3023,14 @@ public class AtomicMasterStore internal constructor(
                                     if (recoveryPolicy(provider).authorizeWithCurrentGrant(principal, scope, identity.originalActorId,
                                             identity.operationId) !is ResultRecoveryDecision.Allowed) return@checkAccess refusedAccess()
                                     if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
-                                        val original = view.originalForKernel(identity.operationId)
+                                        val original = view.settledOriginalForKernel(identity.operationId)
                                             ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
                                         val requirements = lanBusinessRpcRetainedResultRequirements(original, identity.operationId,
                                             identity.originalActorId, PayloadDigest(identity.semanticSha256), view) ?: return@checkAccess refusedAccess()
                                         return@checkAccess requirements.all { policy.authorize(principal, it) is AuthorizationDecision.Allowed }.also { if (!it) refusedAccess() }
                                     }
                                     if (profile == LocalMasterRpcWorkflowProfile.KITCHEN) {
-                                        val original = view.originalForKernel(identity.operationId)
+                                        val original = view.settledOriginalForKernel(identity.operationId)
                                             ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
                                         val requirements = kitchenRpcRetainedResultRequirements(original, identity.operationId,
                                             identity.originalActorId, PayloadDigest(identity.semanticSha256)) ?: return@checkAccess refusedAccess()
@@ -2545,7 +3039,7 @@ public class AtomicMasterStore internal constructor(
                                     if (profile == LocalMasterRpcWorkflowProfile.RETAIL_ORDERS) {
                                         // Both original storage profiles use the same authentic reader. A
                                         // progressed order/catalog cannot become a fresh edit prerequisite.
-                                        val original = view.originalForKernel(identity.operationId)
+                                        val original = view.settledOriginalForKernel(identity.operationId)
                                             ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
                                         val requirements = retailOrderRpcRetainedResultRequirements(original, identity.operationId,
                                             identity.originalActorId, PayloadDigest(identity.semanticSha256)) ?: return@checkAccess refusedAccess()
@@ -2554,7 +3048,7 @@ public class AtomicMasterStore internal constructor(
                                     if (profile == LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS) {
                                         // Disclosure uses the exact authenticated retained legacy original.
                                         // Later sale/tender/close state cannot reprepare the correction.
-                                        val original = view.originalForKernel(identity.operationId)
+                                        val original = view.settledOriginalForKernel(identity.operationId)
                                             ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
                                         val requirements = paymentCorrectionRpcRetainedResultRequirements(original,
                                             identity.operationId, identity.originalActorId, PayloadDigest(identity.semanticSha256))
@@ -2564,7 +3058,7 @@ public class AtomicMasterStore internal constructor(
                                     if (profile == LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS) {
                                         // Original recovery remains separate from the explicit RETURN_LOOKUP
                                         // read route. Current Record rights rejoin the genuine original collector.
-                                        val original = view.originalForKernel(identity.operationId)
+                                        val original = view.settledOriginalForKernel(identity.operationId)
                                             ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
                                         val requirements = customerReceiptRpcRetainedResultRequirements(original,
                                             identity.operationId, identity.originalActorId, PayloadDigest(identity.semanticSha256), view)
@@ -2574,7 +3068,7 @@ public class AtomicMasterStore internal constructor(
                                     if (profile == LocalMasterRpcWorkflowProfile.FOOD_CHECKS) {
                                         // Both committed streamed and explicitly qualified scalar refusals
                                         // use their exact original source, never a fresh Draft/Add preparation.
-                                        val original = view.originalForKernel(identity.operationId)
+                                        val original = view.settledOriginalForKernel(identity.operationId)
                                             ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
                                         val requirements = foodCheckRpcRetainedResultRequirements(original,
                                             identity.operationId, identity.originalActorId, PayloadDigest(identity.semanticSha256), view)
@@ -2584,7 +3078,7 @@ public class AtomicMasterStore internal constructor(
                                     if (profile == LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL) {
                                         // Financial recovery uses immutable original business/native sources;
                                         // it neither prepares another mutation nor recreates a physical Start.
-                                        val original = view.originalForKernel(identity.operationId)
+                                        val original = view.settledOriginalForKernel(identity.operationId)
                                             ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
                                         val requirements = foodCashFinancialRpcRetainedResultRequirements(original,
                                             identity.operationId, identity.originalActorId, PayloadDigest(identity.semanticSha256), view)
@@ -2594,7 +3088,7 @@ public class AtomicMasterStore internal constructor(
                                     if (profile == LocalMasterRpcWorkflowProfile.FOOD_TABLE_ASSIGNMENTS) {
                                         // The exact immutable association original supplies disclosure sources;
                                         // later directory/check state cannot reprepare the assignment.
-                                        val original = view.originalForKernel(identity.operationId)
+                                        val original = view.settledOriginalForKernel(identity.operationId)
                                             ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
                                         val requirements = foodTableAssignmentRpcRetainedResultRequirements(original,
                                             identity.operationId, identity.originalActorId, PayloadDigest(identity.semanticSha256), view)
@@ -2604,7 +3098,7 @@ public class AtomicMasterStore internal constructor(
                                     if (profile == LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE) {
                                         // A completed claim retains its exact canonical original. Today's
                                         // PO/catalog state cannot become a new capture prerequisite.
-                                        val original = view.originalForKernel(identity.operationId)
+                                        val original = view.settledOriginalForKernel(identity.operationId)
                                             ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
                                         val requirements = invoiceCaptureRpcRetainedResultRequirements(original,
                                             identity.operationId, identity.originalActorId, PayloadDigest(identity.semanticSha256))
@@ -2614,7 +3108,7 @@ public class AtomicMasterStore internal constructor(
                                     if (profile == LocalMasterRpcWorkflowProfile.INVOICE_MATCHING) {
                                         // Disclosure uses the immutable captured claim for its full monetary
                                         // boundary, never today's selected quantity or a fresh match proposal.
-                                        val original = view.originalForKernel(identity.operationId)
+                                        val original = view.settledOriginalForKernel(identity.operationId)
                                             ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
                                         val requirements = invoiceMatchingRpcRetainedResultRequirements(original,
                                             identity.operationId, identity.originalActorId, PayloadDigest(identity.semanticSha256), view)
@@ -2624,7 +3118,7 @@ public class AtomicMasterStore internal constructor(
                                     if (profile == LocalMasterRpcWorkflowProfile.STOCK_TRANSFERS) {
                                         // The stock command has a streamed original. The legacy-only reader
                                         // cannot establish its presence or authoritative absence.
-                                        val original = view.originalForKernel(identity.operationId)
+                                        val original = view.settledOriginalForKernel(identity.operationId)
                                             ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
                                         val resultRequirements = stockRpcRetainedResultRequirements(original,
                                             identity.operationId, identity.originalActorId, PayloadDigest(identity.semanticSha256))
@@ -2633,7 +3127,12 @@ public class AtomicMasterStore internal constructor(
                                             policy.authorize(principal, it) is AuthorizationDecision.Allowed
                                         }
                                     }
-                                    val retained = view.retainedCommand(identity.operationId)
+                                    val original = view.settledOriginalForKernel(identity.operationId)
+                                    val retained = when (original) {
+                                        null -> null
+                                        is RetainedOriginalV2.Legacy -> original.evidence
+                                        is RetainedOriginalV2.Streamed -> return@checkAccess refusedAccess()
+                                    }
                                     if (retained == null) {
                                         // Genuine owned absence carries no body/profile authority. The actual
                                         // execution lane still classifies and authorizes its complete body.
@@ -2666,10 +3165,12 @@ public class AtomicMasterStore internal constructor(
                                         val prepared = handler.prepare(normalized, view,
                                             CommandContext(scope, retained.originalActorId, identity.operationId,
                                                 retained.command, retained.semanticDigest))
-                                        listOf(prepared.requirement).also {
-                                            check(prepared.requirement.scope == scope)
-                                            val bound = checkNotNull(prepared.requirement.binding)
-                                            check(bound.operationId == identity.operationId && bound.payloadDigest == retained.semanticDigest)
+                                        (listOf(prepared.requirement) + prepared.additionalRequirements).also { allReqs ->
+                                            allReqs.forEach { req ->
+                                                check(req.scope == scope)
+                                                val bound = checkNotNull(req.binding)
+                                                check(bound.operationId == identity.operationId && bound.payloadDigest == retained.semanticDigest)
+                                            }
                                         }
                                     } else {
                                         // Directory recovery remains a distinct current recovery grant,
@@ -2680,6 +3181,7 @@ public class AtomicMasterStore internal constructor(
                             }
                             requirements.all { policy.authorize(principal, it) is AuthorizationDecision.Allowed }.also { if (!it) refusedAccess() }
                         }
+                        view.finishPreparationCheckpoints()
                         view.prepareNormalReturn()
                         view.finishNow()
                         if (allowed) LocalMasterRpcAccessResult.ALLOWED else LocalMasterRpcAccessResult.DENIED
@@ -3202,12 +3704,15 @@ public class AtomicMasterStore internal constructor(
         view: CommandReadView): ProposedOutcome.Reject? {
         require(plan.changes.all { it.key.kind in handler.writableKinds })
         require(plan.claims.all { it.key.namespace in handler.claimNamespaces })
+        check(plan.changes.all { permanence.permitsWrite(it.key.kind, it.expectedRevision) }) { "Insert-once business facts are permanent" }
+        check(plan.claims.all { it !is ClaimChange.Release || permanence.permitsRelease(it.key) }) { "Acquire-only business claims are permanent" }
         (view as? TransactionView)?.validateStockReadEvidence(plan)
             ?: check(plan.changes.none { it.key.kind == StockReadEvidenceV1.KIND })
         // Inventory lease/lot expiry is a clock-dependent precondition, not a revision.
         if (plan.mustCommitBefore != null && (now >= plan.mustCommitBefore || clock.now() >= plan.mustCommitBefore)) return rejection("precondition.expired")
         for (change in plan.changes) {
             val current = view.aggregate(change.key)
+            if (change.expectedRevision != null) check(permanence.permitsRewrite(current)) { "Selected business facts are permanent" }
             if (current?.revision != change.expectedRevision) return rejection("revision.conflict")
         }
         for (claim in plan.claims) {
@@ -3319,7 +3824,7 @@ public class AtomicMasterStore internal constructor(
     private sealed interface KernelReply {
         data class Recorded(val row: OperationRow, val replayed: Boolean, val mustCommitBefore: UtcInstant? = null,
                             val physicalOutcome: PhysicalRecordingOutcome? = null, val journalHash: PayloadDigest? = null) : KernelReply
-        class PhysicalAdmission(val admission: PhysicalRecordingAdmission) : KernelReply
+        class PhysicalAdmission(val admission: PhysicalRecordingAdmission, val caller: CommandExecutionCaller.Existing) : KernelReply
         data class Deferred(val reason: DeferredReason) : KernelReply
         data object Conflict : KernelReply
     }
@@ -3352,12 +3857,19 @@ internal class TransactionView private constructor(
 
     private var stockLoan: StockSqlLoan? = null
     private var stockCodec: StockCanonicalProjectionV2? = null
+    private var checkoutRead: CheckoutReadScope? = null
+    private var businessPointCheckpoint: RuntimeHistoryCheckoutState? = null
+    // Rooted owners only: the SAME bound parent-root state, retained past preparation and
+    // guarded so every later proof re-asserts that this frame captured no business change.
+    private var commitPhaseCheckpoint: RuntimeHistoryCheckoutState? = null
     private var stockAccess: StockRelationalAccess? = null
     private var phase = Phase.BODY
     private var failure: Failure? = null
     private var cancellation: CancellationException? = null
     private class SerialRegistrationClockOwner(val store: AtomicMasterStore, val clock: MasterClock)
     private var serialRegistrationClock: SerialRegistrationClockOwner? = null
+    private var returnEntitlementWitness = false
+    private var returnEntitlementWitnessReplay = false
     private var localAuthorization: RoomCurrentLocalAuthorizationBinding? = null
     private var actionApproval: RoomActionApprovalBinding? = null
     private var actionApprovalId: DomainId? = null
@@ -3406,7 +3918,17 @@ internal class TransactionView private constructor(
         val existing = stockLoan
         if (existing != null) { check(existing.owner === store && stockCodec === codec); return }
         val loan = StockSqlLoan(store, scope, DomainId.random(), actual.connection, actual.coroutineContext, physicalTrace)
-        stockLoan = loan; stockCodec = codec; stockAccess = StockRelationalAccess(loan, codec)
+        stockLoan = loan; stockCodec = codec
+        stockAccess = StockRelationalAccess(
+            loan,
+            codec,
+            checkoutStateSource = { selected ->
+                if (checkoutRead == selected) actual.historyFrame?.checkoutState(this) else null
+            },
+            recordedPaymentStockSource = { original, producers, interactiveStart ->
+                actual.historyFrame?.recordedPaymentStock(this, original, producers, interactiveStart)
+            },
+        )
     }
 
     /** Called by the actual kernel with its existing clock, never a handler-supplied source. */
@@ -3535,7 +4057,17 @@ internal class TransactionView private constructor(
         ensureBody()
         check(writer == null && nativeOriginalFrame === frame && stockLoan == null && store.scope == scope)
         val loan = StockSqlLoan(store, scope, DomainId.random(), frame.connection, frame.coroutineContext)
-        stockLoan = loan; stockCodec = codec; stockAccess = StockRelationalAccess(loan, codec)
+        stockLoan = loan; stockCodec = codec
+        stockAccess = StockRelationalAccess(loan, codec, checkoutStateSource = null, recordedPaymentStockSource = { original, producers, interactiveStart ->
+            check(interactiveStart == null)
+            frame.recordedNativePaymentStock(this, original, producers)
+        })
+    }
+
+    internal fun bindNativeRecordedPaymentStart(start: RetainedCommandEvidence) {
+        ensureBody()
+        check(nativeOriginalFrame != null && writer == null)
+        stockAccess?.bindNativeRecordedPaymentStart(start)
     }
 
     override suspend fun stockRelationalAccess(): StockRelationalAccess {
@@ -3546,6 +4078,137 @@ internal class TransactionView private constructor(
         val access = stockAccess ?: unavailable()
         access.loan.requireBody()
         return access
+    }
+
+    internal suspend fun <T> withLiteralRevalidationBatch(use: suspend () -> T): T {
+        ensureBody()
+        val access = stockAccess ?: return use()
+        return access.originals.withLiteralRevalidationBatch(use)
+    }
+
+    /** The kernel confines checkout reads to the relevant retail payment phase. */
+    internal fun bindCheckoutRead(selected: CheckoutReadScope) {
+        ensureBody()
+        check(checkoutRead == null)
+        checkoutRead = selected
+    }
+
+    internal suspend fun bindStockPlanCheckpoint() {
+        ensureBody()
+        val access = stockAccess ?: return
+        val selected = writer?.historyFrame?.checkoutState(this) ?: return
+        access.bindPlanCheckpoint(selected)
+    }
+
+    internal suspend fun bindDirectReceivingStockPlan(operationId: OperationId) {
+        ensureBody()
+        stockAccess?.bindDirectReceivingPlan(operationId)
+    }
+
+    internal suspend fun bindStockPreparationCheckpoint(retailReturn: Boolean = false, retailReturnIssueCut: Boolean = false) {
+        ensureBody()
+        val access = stockAccess ?: return
+        val selected = writer?.historyFrame?.checkoutState(this) ?: return
+        access.bindPreparationCheckpoint(selected, retailReturn, retailReturnIssueCut)
+    }
+
+    internal suspend fun bindCashierRecordedPaymentRead() {
+        ensureBody()
+        stockAccess?.bindCashierRecordedPaymentRead()
+    }
+
+    internal suspend fun bindAcceptedReturnPaymentRead(actor: DomainId) {
+        ensureBody()
+        stockAccess?.bindAcceptedReturnPaymentRead(actor)
+    }
+
+    internal suspend fun bindNativeRetailCaptureCheckpoint(frame: RoomRuntimeHistoryFrame) {
+        ensureBody()
+        check(writer == null && nativeOriginalFrame === frame && businessPointCheckpoint == null)
+        val state = frame.nativeRetailCaptureState(this)
+        businessPointCheckpoint = state
+        // Rooted owners only: native Capture's stock rows, claims, originals and supported
+        // complete ranges prove against this SAME empty-capture cut instead of a raw census.
+        if (rootedBusinessReads()) stockAccess?.bindCommitPhaseCheckpoint(state)
+    }
+
+    internal suspend fun bindBusinessPointCheckpoint() {
+        ensureBody()
+        // Root authentication is in addition to the same actual trace. Physical
+        // publication still retains and invalidates every observed live dependency.
+        check(businessPointCheckpoint == null)
+        businessPointCheckpoint = writer?.historyFrame?.checkoutState(this)
+    }
+
+    internal suspend fun bindRecordedInteractiveRetailStart(start: PhysicalRecordingCommittedStart) {
+        ensureBody()
+        check(physicalTrace != null && writer != null && nativeOriginalFrame == null)
+        when (start.startKind) {
+            PhysicalRecordingStartKind.PAYMENT -> check(checkoutRead == CheckoutReadScope.STOCK_RESERVATION)
+            PhysicalRecordingStartKind.REFUND -> check(checkoutRead == null)
+        }
+        stockAccess?.bindRecordedInteractiveRetailStart(start)
+    }
+
+    internal suspend fun finishPreparationCheckpoints(commitPhase: Boolean = false) {
+        ensureBody()
+        stockAccess?.finishPreparationCheckpoint()
+        stockAccess?.finishCommitPhaseCheckpoint()
+        val prepared = businessPointCheckpoint
+        prepared?.requireCut()
+        businessPointCheckpoint = null
+        // Exhaustive owners keep their original behavior: later reads are unproved DATA there.
+        // A rooted owner keeps proving later commit-phase reads against the same unmutated
+        // parent root. Without a bound state it keeps refusing (requireRootedFallbackAbsent).
+        if (!commitPhase || prepared == null || !rootedBusinessReads()) return
+        check(commitPhaseCheckpoint == null)
+        val frame = writer?.historyFrame ?: return
+        val guarded = prepared.guarded { frame.requireBusinessParentUnmutated(this) }
+        guarded.requireCut()
+        commitPhaseCheckpoint = guarded
+        stockAccess?.bindCommitPhaseCheckpoint(guarded)
+    }
+
+    /** End of a rooted commit phase: before the first business write. The parent root then no
+     * longer describes this frame, so any later unproved business read refuses again. */
+    internal suspend fun finishCommitPhaseProof() {
+        ensureBody()
+        val retained = commitPhaseCheckpoint ?: return
+        retained.requireCut()
+        commitPhaseCheckpoint = null
+        stockAccess?.finishCommitPhaseCheckpoint()
+    }
+
+    private fun pointProof(): RuntimeHistoryCheckoutState? = businessPointCheckpoint ?: commitPhaseCheckpoint
+
+    /** Held financial witness observation for this one CASE writer; grants nothing. */
+    internal fun bindReturnEntitlementWitness() {
+        ensureBody()
+        check(writer != null && !returnEntitlementWitness)
+        returnEntitlementWitness = true
+    }
+
+    override suspend fun returnEntitlementWitnessHeld(): Boolean {
+        ensureBody()
+        // Detached DAO readers and native-original mirrors never observe or write the witness.
+        return returnEntitlementWitness && writer != null
+    }
+
+    internal fun bindReturnEntitlementWitnessReplay() {
+        ensureBody()
+        check(writer != null && !returnEntitlementWitnessReplay)
+        returnEntitlementWitnessReplay = true
+    }
+
+    override suspend fun returnEntitlementWitnessReplayHeld(): Boolean {
+        ensureBody()
+        return returnEntitlementWitnessReplay && writer != null
+    }
+
+    override suspend fun reportReturnEntitlementWalk(line: String) {
+        // Held diagnostics only, writer views only; the bound switches are reported, never consulted.
+        if (writer != null && retainedOriginalReadProfileEnabled())
+            reportRetainedOriginalReadProfile("$line witness=$returnEntitlementWitness replay=$returnEntitlementWitnessReplay")
     }
 
     internal fun bindStockCommand(context: CommandContext) {
@@ -3563,10 +4226,53 @@ internal class TransactionView private constructor(
     }
 
     internal suspend fun originalForKernel(operationId: OperationId): RetainedOriginalV2? =
-        tracedRead(PhysicalReadDependency.Retained(operationId)) {
+        tracedRetainedRead(operationId) {
             val access = stockAccess
             if (access == null) retainedCommand(operationId)?.let { RetainedOriginalV2.Legacy(it) }
             else access.originals.read(operationId).also { ensureBody() }
+        }
+
+    /** Kernel execute-idempotency and lookup read: preserves full literal/fragment checks and
+     * compares the selected pair or proved both-absent result against the admitted native frame's
+     * settled checkpoint root (including when no stock codec is installed and in POLICY_HELD). */
+    internal suspend fun settledOriginalForKernel(operationId: OperationId): RetainedOriginalV2? =
+        tracedRead(PhysicalReadDependency.Retained(operationId)) {
+            val frame = writer?.historyFrame
+            val access = stockAccess
+            val original = if (access == null) retainedCommand(operationId)?.let { RetainedOriginalV2.Legacy(it) }
+            else access.readKernelOriginal(operationId) {
+                pointProof() ?: frame?.checkoutState(this)
+            }.also { ensureBody() }
+            if (frame != null) {
+                try {
+                    frame.verifySettledRetainedOriginal(this, operationId, original)
+                } catch (cancelled: CancellationException) {
+                    if (cancellation == null) cancellation = cancelled
+                    throw cancelled
+                } catch (_: Exception) {
+                    unavailable()
+                }
+            }
+            original
+        }
+
+    /** Legacy RPC-lookup companion using the same settled checkpoint root verification without
+     * altering ordinary [retainedCommand] callers. */
+    internal suspend fun settledRetainedCommand(operationId: OperationId): RetainedCommandEvidence? =
+        tracedRead(PhysicalReadDependency.Retained(operationId)) {
+            val frame = writer?.historyFrame
+            val evidence = retainedCommand(operationId)
+            if (frame != null) {
+                try {
+                    frame.verifySettledRetainedOriginal(this, operationId, evidence?.let { RetainedOriginalV2.Legacy(it) })
+                } catch (cancelled: CancellationException) {
+                    if (cancellation == null) cancellation = cancelled
+                    throw cancelled
+                } catch (_: Exception) {
+                    unavailable()
+                }
+            }
+            evidence
         }
 
     internal fun ownedBy(database: MasterRoomDatabase, principal: LocalEmployeePrincipal): Boolean {
@@ -3575,11 +4281,57 @@ internal class TransactionView private constructor(
         return owner.database === database && owner.principal === principal
     }
 
-    override suspend fun aggregate(key: AggregateKey): StoredAggregate? = tracedRead(PhysicalReadDependency.Aggregate(key)) {
-        readCurrentAggregate(dao, scope, key, ::ensureBody).also {
-            (writer?.historyFrame ?: nativeOriginalFrame)?.recordAggregate(key,it)
-            stockLoan?.readCapture?.aggregate(key, it)
+    internal suspend fun settledReservationAggregate(key: AggregateKey): StoredAggregate? =
+        tracedRead(PhysicalReadDependency.Aggregate(key)) {
+            check(key.kind == ReservedOperations.KIND)
+            val frame = writer?.historyFrame
+            // A rooted owner accepts the SAME settled-root reservation verification as this
+            // point's proof instead of refusing before it can run. Without a writer frame it
+            // still refuses. Exhaustive owners keep the original read-then-verify order.
+            var verified = false
+            val settled: (suspend (StoredAggregate?) -> Unit)? = if (frame != null && rootedBusinessReads()) { selected ->
+                frame.verifySettledReservationAggregate(this, key, selected)
+                verified = true
+            } else null
+            val row = tracedPointRead { trace -> pointAggregate(key, trace, settled) }
+            if (!verified) frame?.verifySettledReservationAggregate(this, key, row)
+            row
         }
+
+    override suspend fun aggregate(key: AggregateKey): StoredAggregate? = tracedPointRead { trace -> pointAggregate(key, trace, null) }
+
+    override suspend fun aggregates(kind: String, ids: List<DomainId>): Map<DomainId, StoredAggregate> = tracedPointRead { trace ->
+        requireProtocolName(kind)
+        require(ids.size <= MAX_CURRENT_POINT_BATCH) { "Aggregate batch exceeds supported bounds" }
+        if (ids.isEmpty()) return@tracedPointRead emptyMap()
+        val uniqueIds = ids.distinct()
+        val rows = readCurrentAggregates(dao, scope, kind, uniqueIds, ::ensureBody)
+        for (id in uniqueIds) {
+            val key = AggregateKey(kind, id)
+            val row = rows[id]
+            val proved = stockAccess?.verifyCurrentAggregate(key, row) == true ||
+                pointProof()?.let { it.requireAggregate(key, row); true } == true
+            if (!proved) requireRootedFallbackAbsent()
+            (writer?.historyFrame ?: nativeOriginalFrame)?.recordAggregate(key, row)
+            stockLoan?.readCapture?.aggregate(key, row)
+            if (proved) trace?.addAggregatePoint(key, row) else trace?.add(PhysicalReadDependency.Aggregate(key))
+        }
+        rows
+    }
+
+    /** [rootedProof] is only supplied on a rooted owner and runs only when no bound state proved
+     * the row; it then is this point's proof. Otherwise an unproved rooted read refuses. */
+    private suspend fun pointAggregate(key: AggregateKey, trace: PhysicalInstructionReadTrace?,
+        rootedProof: (suspend (StoredAggregate?) -> Unit)?): StoredAggregate? {
+        val row = readCurrentAggregate(dao, scope, key, ::ensureBody)
+        val proved = stockAccess?.verifyCurrentAggregate(key, row) == true ||
+            pointProof()?.let { it.requireAggregate(key, row); true } == true ||
+            rootedProof?.let { it(row); true } == true
+        if (!proved) requireRootedFallbackAbsent()
+        (writer?.historyFrame ?: nativeOriginalFrame)?.recordAggregate(key,row)
+        stockLoan?.readCapture?.aggregate(key, row)
+        if (proved) trace?.addAggregatePoint(key, row) else trace?.add(PhysicalReadDependency.Aggregate(key))
+        return row
     }
 
     override suspend fun retailCustomerReceiptEventMembership(saleId: DomainId): List<RuntimeRetailCustomerReceiptEventLocator>? =
@@ -3623,11 +4375,34 @@ internal class TransactionView private constructor(
         return qualified
     }
 
-    override suspend fun claim(key: ClaimKey): DomainId? = tracedRead(PhysicalReadDependency.Claim(key)) {
-        readCurrentClaim(dao, scope, key, ::ensureBody).also {
-            (writer?.historyFrame ?: nativeOriginalFrame)?.recordClaim(key,it)
-            stockLoan?.readCapture?.append(StreamedSourceObservationV2.Claim(key, it))
+    override suspend fun claim(key: ClaimKey): DomainId? = tracedPointRead { trace ->
+        val owner = readCurrentClaim(dao, scope, key, ::ensureBody)
+        val proved = stockAccess?.verifyCurrentClaim(key, owner) == true ||
+            pointProof()?.let { it.requireClaim(key, owner); true } == true
+        if (!proved) requireRootedFallbackAbsent()
+        (writer?.historyFrame ?: nativeOriginalFrame)?.recordClaim(key,owner)
+        stockLoan?.readCapture?.append(StreamedSourceObservationV2.Claim(key, owner))
+        if (proved) trace?.addClaimPoint(key, owner) else trace?.add(PhysicalReadDependency.Claim(key))
+        owner
+    }
+
+    override suspend fun claims(namespace: String, keys: List<String>): Map<String, DomainId> = tracedPointRead { trace ->
+        requireProtocolName(namespace)
+        require(keys.size <= MAX_CURRENT_POINT_BATCH) { "Claim batch exceeds supported bounds" }
+        if (keys.isEmpty()) return@tracedPointRead emptyMap()
+        val uniqueKeys = keys.distinct()
+        val owners = readCurrentClaims(dao, scope, namespace, uniqueKeys, ::ensureBody)
+        for (rawKey in uniqueKeys) {
+            val key = ClaimKey(namespace, rawKey)
+            val owner = owners[rawKey]
+            val proved = stockAccess?.verifyCurrentClaim(key, owner) == true ||
+                pointProof()?.let { it.requireClaim(key, owner); true } == true
+            if (!proved) requireRootedFallbackAbsent()
+            (writer?.historyFrame ?: nativeOriginalFrame)?.recordClaim(key, owner)
+            stockLoan?.readCapture?.append(StreamedSourceObservationV2.Claim(key, owner))
+            if (proved) trace?.addClaimPoint(key, owner) else trace?.add(PhysicalReadDependency.Claim(key))
         }
+        owners
     }
 
     override suspend fun aggregateKeys(kind: String, after: DomainId?, limit: Int): AggregateKeyPage = tracedRead(PhysicalReadDependency.Range(kind)) {
@@ -3643,12 +4418,24 @@ internal class TransactionView private constructor(
         check(after == null || ids.all { it.value > after.value })
         val selected = ids.take(limit)
         val next = if (ids.size > limit) selected.last() else null
+        val page = AggregateKeyPage(selected.map { AggregateKey(kind, it) }, next)
+        if (stockAccess?.verifyCurrentAggregateKeys(kind, after, limit, page) != true) {
+            val checkpoint = pointProof()
+            if (checkpoint != null) checkpoint.requireAggregateKeys(kind, after, limit, page)
+            else requireRootedFallbackAbsent()
+        }
         if (kind in StockRelationalKindsV2.all) physicalTrace?.stockKeysEnd(kind, next)
-        AggregateKeyPage(selected.map { AggregateKey(kind, it) }, next)
+        page
     }
 
     override suspend fun claimKeys(namespace: String, prefix: String, after: String?, limit: Int): ClaimKeyPage = nonPhysicalOwnedRead {
-        readCurrentClaimKeys(dao, scope, namespace, prefix, after, limit, ::ensureBody)
+        readCurrentClaimKeys(dao, scope, namespace, prefix, after, limit, ::ensureBody).also {
+            if (stockAccess?.verifyCurrentClaimKeys(namespace, prefix, after, limit, it) != true) {
+                val checkpoint = pointProof()
+                if (checkpoint != null) checkpoint.requireClaimKeys(namespace, prefix, after, limit, it)
+                else requireRootedFallbackAbsent()
+            }
+        }
     }
 
     internal suspend fun handoffRecipients(orderId: DomainId, after: DomainId?, limit: Int): LocalHandoffRecipientPage = nonPhysicalOwnedRead {
@@ -3687,6 +4474,11 @@ internal class TransactionView private constructor(
     override suspend fun cashConfigurationOriginalSources(operationId: OperationId): RuntimeHistoricalCashConfigurationSources? =
         tracedRead(PhysicalReadDependency.Retained(operationId)) {
             writer?.historyFrame?.cashConfigurationOriginalSources(this, operationId)
+        }
+
+    override suspend fun hasOriginalPurchaseApprovalDeadline(operationId: OperationId, deadline: UtcInstant): Boolean =
+        tracedRead(PhysicalReadDependency.Retained(operationId)) {
+            writer?.historyFrame?.hasOriginalPurchaseApprovalDeadline(this, operationId, deadline) == true
         }
 
     override suspend fun <T> withLegacyBusinessSources(rootOperationId: OperationId,
@@ -3760,10 +4552,82 @@ internal class TransactionView private constructor(
         )
     }
 
-    override suspend fun retainedCommand(operationId: OperationId): RetainedCommandEvidence? = tracedRead(PhysicalReadDependency.Retained(operationId)) {
+    override suspend fun committedOperationsRecordedAt(operationIds: List<OperationId>): Map<OperationId, UtcInstant> {
+        ensureBody()
+        if (physicalTrace != null) { physicalTrace.fail(); unavailable() }
+        if (operationIds.isEmpty()) return emptyMap()
+        val out = LinkedHashMap<OperationId, UtcInstant>(operationIds.size)
+        return try {
+            for (chunk in operationIds.distinct().chunked(200)) {
+                val rows = dao.committedOperationTimestamps(scope.storageKey(), chunk.map { it.value })
+                ensureBody()
+                for (row in rows) {
+                    out[OperationId(row.operationId)] = UtcInstant.parseCanonical(row.committedAt)
+                }
+            }
+            out
+        } catch (cancelled: CancellationException) {
+            if (cancellation == null) cancellation = cancelled
+            throw cancelled
+        } catch (_: Exception) {
+            unavailable()
+        }
+    }
+
+    override suspend fun firstCommittedCommandResultForDocument(
+        commands: Set<String>,
+        documentId: DomainId,
+        requiredMarker: String?,
+        predicate: (CommittedCommandResultEvidence) -> Boolean,
+    ): CommittedCommandResultEvidence? {
+        ensureBody()
+        if (physicalTrace != null) { physicalTrace.fail(); unavailable() }
+        if (commands.isEmpty()) return null
+        val sortedCommands = commands.onEach(::requireProtocolName).sorted()
+        val documentIdBytes = documentId.value.encodeToByteArray()
+        val markerBytes = (requiredMarker ?: "").encodeToByteArray()
+        val pageSize = 64
+        var afterSequence = Long.MIN_VALUE
+        try {
+            while (true) {
+                val rows = dao.committedCommandResultsForDocument(
+                    scope.storageKey(),
+                    sortedCommands,
+                    afterSequence,
+                    documentIdBytes,
+                    markerBytes,
+                    pageSize,
+                )
+                ensureBody()
+                for (row in rows) {
+                    val ev = CommittedCommandResultEvidence(
+                        result = StoredBytes(row.result),
+                        committedAt = UtcInstant.parseCanonical(row.committedAt),
+                    )
+                    if (predicate(ev)) return ev
+                }
+                if (rows.size < pageSize) return null
+                afterSequence = rows.last().sequence
+            }
+        } catch (cancelled: CancellationException) {
+            if (cancellation == null) cancellation = cancelled
+            throw cancelled
+        } catch (_: Exception) {
+            unavailable()
+        }
+    }
+
+    override suspend fun retainedCommand(operationId: OperationId): RetainedCommandEvidence? = tracedRetainedRead(operationId) {
         val operationMetadata = retainedRead { dao.retainedOperationMetadata(scope.storageKey(), operationId.value) }
         val journalMetadata = retainedRead { dao.retainedJournalMetadata(scope.storageKey(), operationId.value) }
-        if (operationMetadata == null && journalMetadata == null) return@tracedRead null
+        if (operationMetadata == null && journalMetadata == null) {
+            if (stockAccess?.verifyCurrentRetainedPair(operationId, null, null) != true) {
+                val checkpoint = pointProof()
+                if (checkpoint != null) checkpoint.requireRetainedOriginal(operationId, null, null)
+                else requireRootedFallbackAbsent()
+            }
+            return@tracedRetainedRead null
+        }
         if (operationMetadata == null || journalMetadata == null) {
             retainedCommandUnavailable(RetainedCommandIssue.INCOMPLETE_PAIR)
         }
@@ -3777,7 +4641,49 @@ internal class TransactionView private constructor(
         val journal = retainedRead { dao.retainedJournal(scope.storageKey(), operationId.value) }
         // A disappearing pair is not the original both-absent observation.
         if (operation == null || journal == null) retainedCommandUnavailable(RetainedCommandIssue.INCOMPLETE_PAIR)
+        if (stockAccess?.verifyCurrentRetainedPair(operationId, operation, journal) != true) {
+            val checkpoint = pointProof()
+            if (checkpoint != null) checkpoint.requireRetainedOriginal(operationId, operation, journal)
+            else requireRootedFallbackAbsent()
+        }
         decodeRetainedCommand(scope, operationId, operation, journal)
+    }
+
+    /** Retained-operation lookup whose trace effect depends on the authenticated result.
+     * An absent operation is a footprint dependency (a later commit under that id must
+     * invalidate). A present, fully decoded and pair-checked retained operation is
+     * immutable history: operation_result is keyed by (scope, operationId), uses an
+     * aborting insert and is never deleted, so no later business write can commit under
+     * that id. It is classified with [PhysicalInstructionReadTrace.addPresentRetained]
+     * and does not enter the footprint. A failed read still fails the whole trace. */
+    private suspend fun <T : Any> tracedRetainedRead(operationId: OperationId, read: suspend () -> T?): T? {
+        return try {
+            ensureBody()
+            nativeOriginalFrame?.requireNativeOriginalBody(this, currentCoroutineContext())
+            physicalTrace?.requireRecording()
+            read().also { value ->
+                nativeOriginalFrame?.requireNativeOriginalBody(this, currentCoroutineContext())
+                physicalTrace?.let { trace ->
+                    if (value == null) trace.add(PhysicalReadDependency.Retained(operationId))
+                    else trace.addPresentRetained(operationId)
+                }
+            }
+        } catch (failure: Throwable) { physicalTrace?.fail(); throw failure }
+    }
+
+    /** Business point read whose trace effect depends on the authenticated result: see
+     * [PhysicalInstructionReadTrace.addAggregatePoint]. Absent and updateable reads remain
+     * dependencies; history recording and read capture are unchanged. Failure fails the trace. */
+    private suspend fun <T> tracedPointRead(read: suspend (PhysicalInstructionReadTrace?) -> T): T {
+        return try {
+            ensureBody()
+            nativeOriginalFrame?.requireNativeOriginalBody(this, currentCoroutineContext())
+            val trace = physicalTrace
+            trace?.requireRecording()
+            read(trace).also {
+                nativeOriginalFrame?.requireNativeOriginalBody(this, currentCoroutineContext())
+            }
+        } catch (failure: Throwable) { physicalTrace?.fail(); throw failure }
     }
 
     private suspend fun <T> tracedRead(dependency: PhysicalReadDependency, read: suspend () -> T): T {
@@ -3802,6 +4708,7 @@ internal class TransactionView private constructor(
     internal suspend fun currentLocalAuthorization(
         source: RoomCurrentLocalAuthorizationSource,
         principal: AuthenticatedPrincipal,
+        initialRead: RoomLocalAccessPrincipalVerifier.ReadVerification? = null,
     ): AuthorizationSnapshot = try {
         ensureBody()
         val owner = writer ?: unavailable()
@@ -3810,12 +4717,13 @@ internal class TransactionView private constructor(
         val selected = owner.principal
         if (selected.scope != scope || selected.authenticationPurpose != AuthenticationPurpose.INTERACTIVE) deny()
         val existing = localAuthorization
-        if (existing != null && !existing.belongsTo(source, principal)) unavailable()
+        if (existing != null && (initialRead != null || !existing.belongsTo(source, principal))) unavailable()
         val binding = existing ?: source.bind(owner.database, owner.connection, selected, owner.coroutineContext).also {
             // Attach before the first suspension so even a caught/reentrant read retains poison.
             localAuthorization = it
         }
-        binding.current()
+        val facts = initialRead?.takeInitialCommandFacts(owner.connection, owner.historyFrame ?: unavailable(), source, selected)
+        binding.current(facts)
     } catch (cancelled: CancellationException) {
         if (cancellation == null) cancellation = cancelled
         throw cancelled
@@ -3904,6 +4812,10 @@ internal class TransactionView private constructor(
     internal suspend fun prepareNormalReturn() {
         try {
             ensureBody()
+            businessPointCheckpoint?.requireCut()
+            businessPointCheckpoint = null
+            commitPhaseCheckpoint = null
+            stockAccess?.finishCommitPhaseCheckpoint()
             phase = Phase.PREPARING
             stockLoan?.prepareNormalReturn()
             actionApproval?.prepareNormalReturn()
@@ -4004,6 +4916,16 @@ internal class TransactionView private constructor(
         currentLocalAuthorizationDenied()
     }
 
+    /** A settled-checkpoint-admitted owner never audited this SQLite file: an unproved
+     * business row, claim, range or retained pair is DATA only and refuses, never an input. */
+    private fun requireRootedFallbackAbsent() {
+        if (rootedBusinessReads()) unavailable()
+    }
+
+    private fun rootedBusinessReads(): Boolean =
+        (writer?.historyFrame ?: nativeOriginalFrame)?.rootedBusinessReads == true ||
+            writer?.database?.runtimeHistoryOwner?.rootedBusinessReads == true
+
     private fun unavailable(): Nothing {
         if (failure == null) failure = Failure.STORAGE
         throwIfFailed()
@@ -4024,6 +4946,8 @@ internal class TransactionView private constructor(
      * escapes before the outer return, forbidding publication or connection reuse. */
     suspend fun close() {
         phase = Phase.CLOSED
+        businessPointCheckpoint = null
+        commitPhaseCheckpoint = null
         physicalTrace?.fail()
         physicalAuthorization = null
         localDisplayRpcAudience = null
@@ -4032,7 +4956,10 @@ internal class TransactionView private constructor(
         try { stockLoan?.abortBeforeReturn() }
         finally {
             try { actionApproval?.close() }
-            finally { localAuthorization?.close() }
+            finally {
+                try { localAuthorization?.close() }
+                finally { stockAccess?.originals?.reportReadProfile() }
+            }
         }
     }
 }
@@ -4045,6 +4972,36 @@ public fun semanticDigest(scope: BranchScope, originalActorId: DomainId, key: Co
 public fun queryDigest(scope: BranchScope, actorId: DomainId, key: ReadKey, normalized: StoredBytes): PayloadDigest =
     sha256(frame(listOf("ukkera.query/v1", scope.storageKey(), actorId.value, key.name, key.version.toString()).map(String::encodeToByteArray) + normalized.copyBytes()))
 
+/** Bounded ordinary retail commands (Collection Create/Begin/Finalize, payment Apply, receipt
+ * Record) whose rooted commit phase keeps the guarded unmutated-parent proof. */
+internal val ROOTED_COMMIT_PHASE_COMMANDS: Set<CommandKey> = setOf(
+    StockStreamingCommandsV2.COLLECTION,
+    NativeOriginalDomain.RETAIL_PAYMENT_V3.command,
+    RuntimeRetailCustomerReceiptMembershipProfile.COMMAND,
+)
+
+/**
+ * PROVISIONAL HELD cashier-preview query set (exact keys of the sales/catalog adapters), pending
+ * the primary's hosted first-checkout run. Admission here is necessary, never sufficient: each
+ * read must still carry its rooted proof, and an unproved read refuses (no raw fallback).
+ */
+private val RETAIL_CASHIER_REFERENCE_READ = ReadKey("local.configuration.read", 1)
+private val RETAIL_CHECKOUT_STOCK_READ = ReadKey("sales.collection.stock", 2)
+private val CASHIER_COLLECTION_READ = ReadKey("sales.collection.read", 1)
+private val CASHIER_CUSTOMER_RECEIPT_READ = ReadKey("sales.customer-receipt.read", 1)
+private val CASHIER_RECORDED_PAYMENT_READS = setOf(CASHIER_COLLECTION_READ, CASHIER_CUSTOMER_RECEIPT_READ)
+private val RETAIL_ACCEPTED_RETURN_READ = ReadKey("sales.return.read", 1)
+
+internal val RETAIL_CASHIER_PREVIEW_READS: Set<ReadKey> = setOf(
+    RETAIL_CHECKOUT_STOCK_READ,                      // LocalCollectionStockReadCodecV2.QUERY
+    CASHIER_COLLECTION_READ,                      // LocalCollectionReads QUERY
+    ReadKey("sales.order.read", 2),                  // LocalOrderReadCodecV2 QUERY
+    ReadKey("sales.cash.read", 1),                   // LocalCashReadCodec QUERY
+    CASHIER_CUSTOMER_RECEIPT_READ,                 // LocalRetailCustomerReceipt read QUERY
+    ReadKey("sales.financial-observation.read", 3),  // LocalFinancialReadsV3 QUERY
+    RETAIL_CASHIER_REFERENCE_READ,
+)
+
 private fun rejection(code: String): ProposedOutcome.Reject = ProposedOutcome.Reject(code, StoredBytes(code.encodeToByteArray()))
 
 /** Evidence-v1 adapter bound; the general UtcInstant scalar deliberately has a wider range. */
@@ -4055,9 +5012,11 @@ internal fun requireEvidenceV1Time(time: UtcInstant) {
     }
 }
 
+internal const val MAX_FRAMED_FIELDS = 1024
+
 /** Length framing is unambiguous for arbitrary UTF-8/binary contents, including NUL/newlines. */
 internal fun frame(fields: List<ByteArray>): ByteArray {
-    require(fields.size <= 1024)
+    require(fields.size <= MAX_FRAMED_FIELDS)
     val size = fields.fold(0L) { total, field -> total + 4 + field.size }
     require(size <= 4_194_304)
     val output = ByteArray(size.toInt())

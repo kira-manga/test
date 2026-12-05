@@ -1,0 +1,358 @@
+{
+  "format_version": 1,
+  "design_id": "local-session-zero-access-v1",
+  "version": "1.0.0",
+  "freeze_status": "FROZEN",
+  "execution_status": "NOT_RUN",
+  "created_date": "2026-10-29",
+  "scope_tracking": [
+    "existing #50",
+    "existing #14"
+  ],
+  "original_manifest": {
+    "path": "qa/pos/requirements/original-manifest.json",
+    "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+  },
+  "sources": [
+    {
+      "id": "OPS",
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "bytes": 47570,
+      "original_manifest_match": true,
+      "cited_sections": [
+        "§2 Accounts, ownership and everyday access",
+        "§11 First-release feature baseline"
+      ]
+    },
+    {
+      "id": "ARCH",
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "bytes": 87355,
+      "original_manifest_match": true,
+      "cited_sections": [
+        "§3 Responsibility boundaries",
+        "§§5–8 Device/employee identity, local authentication, tokens and user switching",
+        "§§9–10 Roles and separate cash sessions",
+        "§16 Client projections",
+        "§23 Observable operational states"
+      ]
+    },
+    {
+      "id": "POLICY",
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "bytes": 27227,
+      "original_manifest_match": true,
+      "cited_sections": [
+        "§1 Company head, delegation and limits",
+        "§2 Reports/exports/alerts",
+        "§8 Everyday interface and recovery"
+      ]
+    },
+    {
+      "id": "BLUEPRINT",
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "bytes": 74709,
+      "original_manifest_match": true,
+      "cited_sections": [
+        "§1 Authorities/identities",
+        "§3 Persistence layout",
+        "§4.2 Local authentication and approvals",
+        "§5.2 Execution sequence",
+        "§§5.3–5.4 Recovery statuses/error taxonomy",
+        "§6 Read contracts"
+      ]
+    },
+    {
+      "id": "QUALITY",
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "bytes": 52836,
+      "original_manifest_match": true,
+      "cited_sections": [
+        "§2 Invariants",
+        "§3 Test pyramid",
+        "§4 Fixtures/network/platform roles",
+        "§7 SQLite/storage gates",
+        "§9 Authentication/tenancy/transport gates",
+        "§11 Navigation/session/DI gates",
+        "§14 OS/physical matrix"
+      ]
+    },
+    {
+      "id": "SCENARIOS",
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "bytes": 28478,
+      "original_manifest_match": true,
+      "cited_sections": [
+        "Identity: OWN-01/OWN-02",
+        "Permissions: CFG-05/CFG-06",
+        "Cash custody: CASH-06"
+      ]
+    },
+    {
+      "id": "AUTH-BEHAVIOR",
+      "path": "qa/pos/contracts/LOCAL-AUTHENTICATION-STORAGE-BEHAVIOR-v1.md",
+      "sha256": "73a537145fe6227909a986578ecedaafcb066e307d09bc53793959fbcccd519b",
+      "bytes": 6429,
+      "original_manifest_match": null,
+      "cited_sections": [
+        "Credential-attempt boundary",
+        "Verification boundaries and requirements anchors"
+      ]
+    },
+    {
+      "id": "OWNER-LOCAL",
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "bytes": 3210,
+      "original_manifest_match": null,
+      "cited_sections": [
+        "Local scope and test-design separation"
+      ]
+    }
+  ],
+  "additional_owner_input": {
+    "id": "OWNER-BOUNDARY",
+    "kind": "Requirements-derived observable boundary with separate direction and verification-scope attributions, 29 October 2026",
+    "file_path": null,
+    "file_hash": null,
+    "facts": [
+      "The Master independently confirms current session/device/employee permissions; client projections never grant operations.",
+      "Fresh sign-in explicitly authenticated and confirmed current by the Master with no operational permissions is a valid status/cleanup/logout state.",
+      "Same valid session renewal at zero access, later Master-authorized policy regrant, explicit logout and unavailable/lost responses retain separate outcomes.",
+      "Session revocation and permission changes must be distinguished. Zero operational access must not be mislabeled authentication failure.",
+      "Original unknown/pending physical operation identity and evidence are preserved; no post-revocation recovery authority is invented.",
+      "Genuine original Master/provisioning/current-session observation remains a BLOCKED integration prerequisite; no authentic native fixture is supplied.",
+      "Controlled-client logical distinctions can be frozen independently of literal API/enum mapping and real authentication/RPC wiring.",
+      "Development and owner/manual acceptance remain separate; central implementation and verification stay held."
+    ],
+    "attribution_note": "OWNER-BOUNDARY is a stable citation alias for this requirements derivation, not a literal owner quotation. The unchanged facts below include owner Master-authority/local-scope directions, assigned observable interpretations, and verification or binding constraints. Their individual attributions and cited original derivations are distinguished below.",
+    "fact_attributions": [
+      {
+        "fact_index": 0,
+        "category": "owner Master-authority direction, summarized",
+        "attribution": "Master authority was supplied as an owner direction for this boundary; the originals record the underlying accepted Master-local authentication and current-policy rules. This wording is a summary, not a direct quotation.",
+        "original_derivation": [
+          "ARCH section 1 accepted requirements 3-5",
+          "ARCH sections 3 and 7",
+          "POLICY section 1",
+          "BLUEPRINT section 5.2"
+        ]
+      },
+      {
+        "fact_index": 1,
+        "category": "assigned observable requirements interpretation",
+        "attribution": "The valid status-only outcome for authentic/current zero-access initial sign-in is the assigned boundary interpretation of separate authentication and operational authorization duties.",
+        "original_derivation": [
+          "ARCH sections 6-7",
+          "POLICY section 1",
+          "BLUEPRINT sections 4.2 and 5.4"
+        ]
+      },
+      {
+        "fact_index": 2,
+        "category": "assigned observable requirements interpretation",
+        "attribution": "Renewal, narrow regrant, logout and unavailable/lost-response distinctions are the assigned boundary scenarios derived from the cited local lifecycle and policy contracts.",
+        "original_derivation": [
+          "ARCH sections 6-9",
+          "POLICY sections 1-2",
+          "BLUEPRINT sections 4.2 and 5.3-5.4"
+        ]
+      },
+      {
+        "fact_index": 3,
+        "category": "assigned observable requirements interpretation",
+        "attribution": "Failure classification follows the distinction between current policy changes, actual session invalidation and identity/scope errors; it is not presented as a verbatim owner statement.",
+        "original_derivation": [
+          "ARCH section 7",
+          "POLICY section 1",
+          "BLUEPRINT section 5.4",
+          "AUTH-BEHAVIOR credential-attempt boundary"
+        ]
+      },
+      {
+        "fact_index": 4,
+        "category": "assigned preservation and authority interpretation",
+        "attribution": "Preservation and the refusal to infer a recovery grant apply the original pending-record and explicitly authorized recovery rules. No positive recovery authority is supplied here.",
+        "original_derivation": [
+          "ARCH section 8",
+          "BLUEPRINT sections 3, 4.2 and 5.3",
+          "QUALITY section 2 and Q-NAV-07"
+        ]
+      },
+      {
+        "fact_index": 5,
+        "category": "verification prerequisite and availability constraint",
+        "attribution": "The blocked authentic-fixture/current-observation prerequisite describes the supplied verification scope and missing binding, not a direct owner quotation or a new product rule.",
+        "original_derivation": [
+          "OWNER-LOCAL test-design separation",
+          "QUALITY section 3 L2-L4",
+          "AUTH-BEHAVIOR verification boundaries"
+        ]
+      },
+      {
+        "fact_index": 6,
+        "category": "assigned freeze and harness-binding constraint",
+        "attribution": "This applies original independent freezing and layer-evidence duties to the controlled-client versus real-authentication/RPC boundary; it is not a direct owner quotation.",
+        "original_derivation": [
+          "OWNER-LOCAL test-design separation",
+          "QUALITY section 3",
+          "AUTH-BEHAVIOR verification boundaries"
+        ]
+      },
+      {
+        "fact_index": 7,
+        "category": "owner local-scope direction with a verification-scope constraint",
+        "components": [
+          {
+            "scope": "development and owner/manual acceptance remain separate; central backend phase remains held",
+            "attribution": "Recorded owner local-scope directions, summarized rather than quoted.",
+            "original_derivation": [
+              "OWNER-LOCAL directives 1-4 and test-design separation"
+            ]
+          },
+          {
+            "scope": "central implementation AND verification stay held for this design",
+            "attribution": "Assigned verification-scope constraint applying the local-only direction; not a literal owner quotation.",
+            "original_derivation": [
+              "OWNER-LOCAL directive 4"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "requirement_mapping": [
+    {
+      "id": "R-IDENTITY",
+      "requirement": "Branch-local employee identity and admitted device are separate; no branch or actor inheritance.",
+      "anchors": [
+        "OPS §2",
+        "ARCH §§5–6",
+        "BLUEPRINT §§1,4.2"
+      ],
+      "original_scenarios": [
+        "OWN-01",
+        "OWN-02"
+      ]
+    },
+    {
+      "id": "R-MASTER",
+      "requirement": "Master checks current session/account/device/policy for protected operations; client projection cannot grant.",
+      "anchors": [
+        "ARCH §§3,7,9",
+        "POLICY §1",
+        "BLUEPRINT §5.2"
+      ],
+      "original_scenarios": [
+        "CFG-05",
+        "CFG-06"
+      ]
+    },
+    {
+      "id": "R-ZERO",
+      "requirement": "Explicitly authentic/current zero-operational-access sign-in and renewal remain valid status/cleanup/logout.",
+      "anchors": [
+        "OWNER-BOUNDARY",
+        "ARCH §§6–7"
+      ],
+      "original_scenarios": [
+        "OWN-01"
+      ],
+      "qualification": "Focused missing boundary; not a claim that the whole original scenario passes."
+    },
+    {
+      "id": "R-RENEW",
+      "requirement": "Local same-session renewal/rotation retains original lineage and survives lost replies without unrelated sessions.",
+      "anchors": [
+        "ARCH §§6–7",
+        "BLUEPRINT §4.2",
+        "AUTH-BEHAVIOR credential-attempt boundary"
+      ],
+      "gates": [
+        "Q-SEC-03"
+      ]
+    },
+    {
+      "id": "R-REGRANT",
+      "requirement": "Only validated activated current Master grants enable the narrow protected projection; hints and tokens are not permanent authority.",
+      "anchors": [
+        "POLICY §§1–2",
+        "ARCH §§7,9,16",
+        "BLUEPRINT §6"
+      ],
+      "original_scenarios": [
+        "CFG-05",
+        "CFG-06"
+      ],
+      "gates": [
+        "Q-SEC-06"
+      ]
+    },
+    {
+      "id": "R-FAILURE",
+      "requirement": "Permission denial, confirmed invalid authentication and transport/storage uncertainty preserve their own truthful outcomes.",
+      "anchors": [
+        "OWNER-BOUNDARY",
+        "BLUEPRINT §§5.3–5.4",
+        "AUTH-BEHAVIOR credential-attempt boundary"
+      ],
+      "gates": [
+        "Q-SEC-03",
+        "Q-DB-02"
+      ]
+    },
+    {
+      "id": "R-LOGOUT",
+      "requirement": "Local logout closes sensitive human-session state immediately; remote revocation may be confirmed, pending or unresolved; Master runtime continues.",
+      "anchors": [
+        "ARCH §§6,8,10",
+        "BLUEPRINT §1",
+        "QUALITY Q-NAV-07/Q-DI-02"
+      ],
+      "original_scenarios": [
+        "OWN-02",
+        "CASH-06"
+      ]
+    },
+    {
+      "id": "R-PRESERVE",
+      "requirement": "Original pending operation/actor/request/evidence survive lifecycle changes; no retagging, fresh charge, automatic resend or implicit recovery grant.",
+      "anchors": [
+        "OPS §2",
+        "ARCH §8",
+        "BLUEPRINT §§3,4.2,5.3",
+        "QUALITY §2/Q-NAV-07",
+        "OWNER-BOUNDARY"
+      ],
+      "original_scenarios": [
+        "OWN-02",
+        "CASH-06"
+      ]
+    },
+    {
+      "id": "R-REAL",
+      "requirement": "Controller-only evidence does not qualify real authentication, SQLite, RPC, installed applications or physical platforms; manual/central acceptance remains separate.",
+      "anchors": [
+        "OWNER-LOCAL",
+        "AUTH-BEHAVIOR verification boundaries",
+        "QUALITY §§3–4,14"
+      ],
+      "gates": [
+        "Q-SEC-01",
+        "Q-SEC-02",
+        "Q-DB-02"
+      ]
+    }
+  ],
+  "coverage_limits": [
+    "Eight focused case IDs; failure/logout rows are deterministic variants, not new entries in the 141 original scenario register.",
+    "Mapped original scenarios and engineering gates are partial boundary coverage, not whole-scenario/gate completion.",
+    "No run, pass, tested revision, native qualification, local-readiness, owner-acceptance or central-verification claim is made."
+  ]
+}

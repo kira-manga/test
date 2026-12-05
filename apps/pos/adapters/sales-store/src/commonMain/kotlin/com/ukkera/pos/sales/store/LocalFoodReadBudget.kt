@@ -49,7 +49,7 @@ internal fun foodProducerReadBytes(evidence: RetainedCommandEvidence): Long =
  * still performed by the kernel AFTER prepare and BEFORE evaluate/project; no public result
  * may be emitted by this view, and observing a target header cannot authorize an Apply.
  */
-internal class FoodReadView(private val borrowed: CommandReadView) : CommerceStockView, FinancialOriginalProofCarrier {
+internal class FoodReadView(internal val borrowed: CommandReadView) : CommerceStockView, FinancialOriginalProofCarrier {
     override val commerceOriginalSources: LocalFinancialOriginalSourceServices?
         get() = (borrowed as? CommerceStockView)?.commerceOriginalSources
     override val originalSourceBudget: FinancialOriginalSourceBudget?
@@ -102,7 +102,7 @@ internal class FoodReadView(private val borrowed: CommandReadView) : CommerceSto
         val original = (stockRelationalAccess().originals.read(id) as? RetainedOriginalV2.Streamed)?.evidence
             ?: error("food.stock.original_missing")
         check(original.identity.scope == scope && original.identity.producer.operationId == id &&
-            original.identity.producer.command == StockStreamingCommandsV2.FOOD)
+            original.identity.producer.command in StockStreamingCommandsV2.foodWriters)
         commerceStock.requireRelationalProducer(this, original)
         completeStockFoodProducers[id] = original
         return original
@@ -178,6 +178,21 @@ internal class FoodReadView(private val borrowed: CommandReadView) : CommerceSto
         else borrowed.retainedCommand(operationId).also { retained[operationId] = it }
         data(value?.let(::foodProducerReadBytes) ?: 512L)
         return value
+    }
+
+    override suspend fun committedOperationsRecordedAt(operationIds: List<OperationId>): Map<OperationId, com.ukkera.pos.types.UtcInstant> {
+        call()
+        return borrowed.committedOperationsRecordedAt(operationIds)
+    }
+
+    override suspend fun firstCommittedCommandResultForDocument(
+        commands: Set<String>,
+        documentId: DomainId,
+        requiredMarker: String?,
+        predicate: (CommittedCommandResultEvidence) -> Boolean,
+    ): CommittedCommandResultEvidence? {
+        call()
+        return borrowed.firstCommittedCommandResultForDocument(commands, documentId, requiredMarker, predicate)
     }
 
     override suspend fun financialOriginalSources(operationId: OperationId): RuntimeHistoricalFinancialSources? {

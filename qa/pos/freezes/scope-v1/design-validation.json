@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "schema_version": "1.0",
+    "design_version": "scope-v1",
+    "designer": "qa_scope (independent requirements/test designer)",
+    "created_date_utc": "2026-10-24",
+    "state": "READY_FOR_LEAD_FREEZE_NOT_EXECUTED",
+    "freeze_owner": "lead; no claim that this draft was already frozen",
+    "requirements_only": true,
+    "isolation": "Instruction-enforced read/write boundaries; NOT an OS sandbox.",
+    "execution_status": "NOT_EXECUTED",
+    "tested_revision": "",
+    "actual_evidence": "",
+    "not_a_readiness_claim": "Inventory/design validation only. No POS build, service, business integration, UI, platform or hardware test was executed."
+  },
+  "validation_kind": "DESIGN_INVENTORY_AND_ARITHMETIC_ONLY",
+  "structural_validation": "VALID",
+  "original_scenarios": 141,
+  "scenario_ids_unique_and_exact": true,
+  "trigger_outcome_preserved_verbatim": true,
+  "all_scenario_local_obligations_retained": true,
+  "scenario_classification_counts": {
+    "LOCAL": 123,
+    "MIXED": 18,
+    "CENTRAL_ONLY": 0
+  },
+  "feature_count": 105,
+  "feature_ids_unique": true,
+  "scenarios_have_substantive_feature_mapping": true,
+  "engineering_gates": 79,
+  "gate_ids_unique_and_exact": true,
+  "gate_classification_counts": {
+    "LOCAL": 62,
+    "MIXED": 10,
+    "CENTRAL_ONLY": 7
+  },
+  "local_gate_case_mapping_count": 72,
+  "resilience_cases": 70,
+  "case_ids_unique": true,
+  "case_inputs_actions_assertions_present": true,
+  "role_pairs": 25,
+  "distinct_two_device_pairs": true,
+  "protected_one_device_profiles": 5,
+  "all_execution_statuses_not_executed": true,
+  "all_actual_evidence_and_revision_blank": true,
+  "independent_arithmetic_examples_consistent": true,
+  "application_behavior_verified": false,
+  "warning": "This is not test evidence or a local-readiness verdict."
+}

@@ -1,0 +1,156 @@
+{
+  "designer": "/root/qa_commerce (fresh requirements-only independent designer)",
+  "version": "commerce-v1",
+  "isolation": "instruction-enforced, not OS sandbox",
+  "requirements_reads": [
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/AGENTS.md",
+      "sha256": "ed29f85aa0a14b887d5af4e7f2022340a4ec2691f31ecb524e4cadbee6bc94a6",
+      "bytes": 1739,
+      "inspection": "fully read; mandatory isolation instructions",
+      "category": "allowlisted requirements"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "bytes": 3210,
+      "inspection": "fully read; local-only scope and independent separation",
+      "category": "allowlisted requirements"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "bytes": 3368,
+      "inspection": "fully read; original allowlist/archive identity",
+      "category": "allowlisted requirements"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "bytes": 28478,
+      "inspection": "fully read original scenario register; copied trigger/outcome unchanged",
+      "category": "allowlisted requirements"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "bytes": 27227,
+      "inspection": "fully read original company policy/catalog requirements",
+      "category": "allowlisted requirements"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "bytes": 47570,
+      "inspection": "cat then targeted lines158–174 and170–255 to recover middle output; original cash/order/kitchen/payment/return/tax/stock requirements",
+      "category": "allowlisted requirements"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "bytes": 74709,
+      "inspection": "heading inventory and lines1–313: scalars, aggregates, public semantic commands/results; no implementation inspected",
+      "category": "allowlisted requirements"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7",
+      "bytes": 20582,
+      "inspection": "fully read original purchasing requirements",
+      "category": "allowlisted requirements"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "bytes": 52836,
+      "inspection": "headings; lines1–164,181–223,249–317,333–390; original planned tests/gates/fixtures, not executed implementation tests",
+      "category": "allowlisted requirements"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "bytes": 88119,
+      "inspection": "CSV schema plus assigned-domain rows and original scenario text/metadata; machine-read full141 planning rows only",
+      "category": "allowlisted requirements"
+    }
+  ],
+  "own_output_reads": [
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/commerce-v1/design_source.py",
+      "purpose": "Own design authoring/structural/arithmetic inspection only; no application execution"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/commerce-v1/extra-family-source.txt",
+      "purpose": "Own design authoring/structural/arithmetic inspection only; no application execution"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/commerce-v1/fixtures.json",
+      "purpose": "Own design authoring/structural/arithmetic inspection only; no application execution"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/commerce-v1/variant-matrix.json",
+      "purpose": "Own design authoring/structural/arithmetic inspection only; no application execution"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/commerce-v1/open-questions.json",
+      "purpose": "Own design authoring/structural/arithmetic inspection only; no application execution"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/commerce-v1/cases.json",
+      "purpose": "Own design authoring/structural/arithmetic inspection only; no application execution"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/commerce-v1/coverage.json",
+      "purpose": "Own design authoring/structural/arithmetic inspection only; no application execution"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/commerce-v1/ids.json",
+      "purpose": "Own design authoring/structural/arithmetic inspection only; no application execution"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/commerce-v1/numerical-oracles.json",
+      "purpose": "Own design authoring/structural/arithmetic inspection only; no application execution"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/commerce-v1/design-validation.json",
+      "purpose": "Own design authoring/structural/arithmetic inspection only; no application execution"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/commerce-v1/read-manifest.json",
+      "purpose": "Own design authoring/structural/arithmetic inspection only; no application execution"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/commerce-v1/ISOLATION.md",
+      "purpose": "Own design authoring/structural/arithmetic inspection only; no application execution"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/commerce-v1/NUMERICAL-DERIVATIONS.md",
+      "purpose": "Own design authoring/structural/arithmetic inspection only; no application execution"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/commerce-v1/README.md",
+      "purpose": "Own design authoring/structural/arithmetic inspection only; no application execution"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/commerce-v1/MANUAL-CHECKLIST.md",
+      "purpose": "Own design authoring/structural/arithmetic inspection only; no application execution"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/commerce-v1/OPEN-QUESTIONS.md",
+      "purpose": "Own design authoring/structural/arithmetic inspection only; no application execution"
+    }
+  ],
+  "not_read": [
+    "/root/projects/ukkera/ukkera-pos",
+    "/root/projects/ukkera/ukkera-pos-plan-review",
+    "any implementation mirror/source/diff/test/build log/runtime evidence",
+    "requirements/original/BACKEND_ARCHITECTURE_REVIEW.md",
+    "requirements/original/backend-review/generator-verification.json",
+    "other designers output",
+    "public contracts (none assigned/read)"
+  ],
+  "network_calls": 0,
+  "build_or_application_test_execution": false,
+  "git_operations": false,
+  "subdelegation": false
+}

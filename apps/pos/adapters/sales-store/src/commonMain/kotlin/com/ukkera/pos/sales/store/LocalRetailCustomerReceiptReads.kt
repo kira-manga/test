@@ -25,6 +25,12 @@ public class LocalRetailCustomerReceiptReadHandler : MasterReadHandler {
     override public fun normalize(input: StoredBytes): StoredBytes =
         LocalRetailCustomerReceiptReadCodec.encode(LocalRetailCustomerReceiptReadCodec.decodeQuery(input))
 
+    override public fun supportsSettledCheckpointRetailCashierPreview(normalized: StoredBytes): Boolean =
+        when (val query = LocalRetailCustomerReceiptReadCodec.decodeQuery(normalized)) {
+            is LocalRetailCustomerReceiptQueryV1.Head, is LocalRetailCustomerReceiptQueryV1.Event ->
+                LocalRetailCustomerReceiptReadCodec.encode(query) == normalized
+        }
+
     override public fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
         profile == LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS &&
             when (val query = LocalRetailCustomerReceiptReadCodec.decodeQuery(normalized)) {
@@ -42,7 +48,9 @@ public class LocalRetailCustomerReceiptReadHandler : MasterReadHandler {
             is LocalRetailCustomerReceiptQueryV1.Event -> { saleId = query.saleId; access = query.access }
         }
         val original = try {
-            readRetailCustomerReceiptOriginalSource(view, saleId)
+            if (view is CommerceLoan && view.returnPaymentOriginals == null) {
+                view.withReturnStockOriginals { readRetailCustomerReceiptOriginalSource(view, saleId) }
+            } else readRetailCustomerReceiptOriginalSource(view, saleId)
         } catch (_: LocalRetailCustomerReceiptOriginalUnsupported) {
             return unavailableReceiptRead(context, saleId, access)
         } catch (_: LocalSalesSourceUnavailable) {

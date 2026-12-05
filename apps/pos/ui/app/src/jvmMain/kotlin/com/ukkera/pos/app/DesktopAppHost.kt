@@ -99,9 +99,15 @@ class DesktopAppHost private constructor(composition: Composition) : AutoCloseab
                         DesktopLocalBranchReportStorageV1.TRAINING else DesktopLocalBranchReportStorageV1.LIVE)
                 if (dependencies.documentFiles === UnavailableLocalPurchasingDocumentFiles)
                     documents = DesktopLocalPurchasingDocumentFiles()
+                val routeCheckpointStore = if (
+                    dependencies.compositionMode == LocalSetupCompositionMode.LIVE &&
+                    dependencies.routeCheckpointStore === NoOpPrivateRouteCheckpointStore
+                ) DesktopPrivateRouteCheckpointStore() else dependencies.routeCheckpointStore
                 val runtime = UkkeraRuntime(dependencies.copy(
                     branchReportFiles = reports ?: dependencies.branchReportFiles,
                     documentFiles = documents ?: dependencies.documentFiles,
+                    routeCheckpointStore = routeCheckpointStore,
+                    mediaLoader = dependencies.mediaLoader,
                 ))
                 return Composition(runtime, reports, documents)
             } catch (failure: Throwable) {

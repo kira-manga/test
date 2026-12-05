@@ -1,0 +1,56 @@
+{
+  "scope": "Original core JVM serialization and Bouncy Castle source bindings; not SDK qualification or application acceptance.",
+  "baseCommit": "6b56d939b86aeb8556fde7fe1f8c4b5333819f53",
+  "integratedSource": "The commit containing this record contains the exact listed source files.",
+  "sources": [
+    {
+      "path": "apps/pos/tools/p2pkit_compile_binding.py",
+      "sha256": "22e96ff9999bbe83360ba1750db64e34f9085aa46d0106eca256518cee2f6f2d"
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_producer_observer.gradle",
+      "sha256": "ee09f1d5b676e0a254a8936bc3ce551b359b584c8848362b1e3225efaed88e5c"
+    }
+  ],
+  "sourceReview": {
+    "result": "No blocking source finding in the complete six-component delta.",
+    "checks": [
+      "Exact original metadata and checksum-authority joins; physical selected variants and outgoing dependencies.",
+      "Both serialization root/JVM bridges and regular BOM: 15 constraints retained, four original locked targets and eleven pending declarations.",
+      "Bouncy Castle namespace-free explicit-jar POM, sole selected compile variant, no outgoing dependencies and exact checksum-admitted JAR.",
+      "Four mandatory equal snapshots and both publication/loading gates remain required.",
+      "Original source, wrapper/API, checksum and lock pins and false task-consumption/OS-read attestation flags remain unchanged."
+    ]
+  },
+  "syntax": {
+    "pythonAst": "PASS on the exact candidate bytes before source review; retained, not rerun.",
+    "groovySourceParseAndConversion": "PASS, executed on the exact integrated observer bytes.",
+    "observerBodyEvaluated": false,
+    "observerTypeCompilation": "NOT_RUN"
+  },
+  "originalCoreInventory": {
+    "lockedComponents": 24,
+    "sourceBoundComponents": 15,
+    "remainingSourceComponents": 9,
+    "remainingFamily": "cryptography",
+    "notACompletionPercentage": true
+  },
+  "newComponentBindings": [
+    "org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0",
+    "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0",
+    "org.jetbrains.kotlinx:kotlinx-serialization-core:1.11.0",
+    "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0",
+    "org.jetbrains.kotlinx:kotlinx-serialization-bom:1.11.0",
+    "org.bouncycastle:bcprov-jdk18on:1.85.2"
+  ],
+  "verificationLimits": {
+    "matcherAndPublicGetterBehavior": "NOT_RUN",
+    "producerLifecycleAndProcess": "NOT_RUN",
+    "genuinePositiveOriginalCallerFixture": "MISSING",
+    "sdkAndAdmittedRpc": "NOT_RUN",
+    "acceptedSdkReceipt": false,
+    "wholeCaseAcceptance": "NOT_RUN",
+    "otherConsumerProjectLocalNativeObligations": "INCOMPLETE"
+  },
+  "preservedHistory": "Earlier 40 PASS / 1 FAIL and 38 PASS / 3 FAIL synthetic results were not rerun or transferred to this source. Original consumed evidence remains unchanged."
+}

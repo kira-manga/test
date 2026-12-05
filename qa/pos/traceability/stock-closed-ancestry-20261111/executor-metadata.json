@@ -1,0 +1,11 @@
+{
+  "result": "SIGNED_STOCK_CLOSED_ANCESTRY_PAIR_NOT_EXECUTED",
+  "source_revision": "355ea18a653800ca385fe8206c7367a7807ee007",
+  "working_tree_dirty": false,
+  "apk": "ukkera-pos-runtime-tests.apk",
+  "apk_bytes": 5406403,
+  "apk_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "build_command": ":apps:android-runtime-tests:assembleLocalTesting",
+  "limits": "Only a normally completed whole stock producer graph contributes exact immutable original identities to the existing bounded private one-read proof scope. Every fresh root still traverses the full graph under the unchanged cumulative 4096-original/64-MiB envelope and cycle/resource checks. Actual direct-source original lookups, full identity/journalHash/normalized/result comparisons, selected literal writes, current rows/claims/ranges and authority checks remain. The actual root inspection is returned unchanged. The proof closes in finally before the call/projection returns. Existing 128-original/8-MiB optimization bounds fall back to full proof. No format, custody, executor/assertion or original unsplit shared30000-ms native budget change. No measured improvement, exit cause or native fix established; every earlier unknown original remains unresolved. Implementer review is not independent review or qualification. Packaging is not native qualification, independent review or owner acceptance."
+}

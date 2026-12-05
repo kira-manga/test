@@ -1,0 +1,37 @@
+{
+  "freezeVersion": "1",
+  "designVersion": "1",
+  "status": "CANDIDATE_FROZEN",
+  "executionStatus": "NOT_RUN",
+  "caseCount": 35,
+  "fixtureVectorCounts": {
+    "validInputs": 8,
+    "presenceVectors": 15,
+    "invalidRangeVectors": 12,
+    "invalidTypeVectors": 15
+  },
+  "hashAlgorithm": "SHA-256",
+  "files": {
+    ".gitignore": "3cc0a0c622293c9ae41d04d6b66be375dfbe82ca1a00ffda5ddcabc53b49de48",
+    "README.md": "fc19b2d683b46e5f710f6a71fd28b874058aa6061f79ea5452c6c14aaa15c20d",
+    "CONTRACT.md": "b2326411268ddeb5246c88a89aaac7cbb92886dc8217a4eb2cc48a73d0af4969",
+    "cases.md": "a3060eac3a955256022a03f08b2cac47517c5a5f4ba36179a28bf4d338693b86",
+    "fixtures.json": "1be804252cf0be51e86590ae8db14cd5a424797773bfe63f6e81f048b82f822f",
+    "source-manifest.json": "8c98486a772985ac0cd16c23df8e6396079de9138721b4af4d600b152ff64d50"
+  },
+  "frozenItems": [
+    "Assigned technical behavior boundary",
+    "Source citations/digests",
+    "Semantic fixtures and field member/scalar vectors",
+    "Case IDs/actions/assertions/expected results",
+    "Unbound prerequisites"
+  ],
+  "notFrozenAsKnown": [
+    "Complete original host wire profile",
+    "Authentic legacy whole-host golden bytes",
+    "Original signing/authoring action profile",
+    "Legal cutoff/classification/eligibility decisions"
+  ],
+  "revisionRule": "Preserve this v1. Clarifications/corrections require independently derived separate versions with rationale, unchanged original evidence and new freeze before affected execution.",
+  "verificationClaim": "Specification consistency, source archive digests and frozen artifact hashes checked. No application, build, service, native authority or device test executed."
+}

@@ -1,0 +1,90 @@
+{
+  "pair": {
+    "source_revision": "9fb7892834cd681959468faf67d432b976c2884d",
+    "runtime_tests_source_revision": "6bec2af6eef6b6279948e6616f5e40e01a44e372",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "30e45e781469fec301568ffaee94d9f8aa686da0a44d2beed1e27439c257aa85",
+      "bytes": 34202286
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "41c1cb6edf03bea4aa228e87ba5b4872c3fa88fd083ac344a21c086b3f12c9b3",
+      "bytes": 5194244
+    }
+  },
+  "run": 42734920182,
+  "attempt": 1,
+  "artifact": 13727175420,
+  "auxiliary_revision": "260bb011c6866b834c5d72ed30a4dd65c4387068",
+  "aot_compile_requested": true,
+  "aot_outcomes": {
+    "aot-com.ukkera.pos.local.testing.txt": "Success",
+    "aot-com.ukkera.pos.local.testing.test.txt": "Success"
+  },
+  "segment": {
+    "fixture": "E3-004-NATIVE-ORIGINAL-ACK-V4-C1",
+    "selectedSegment": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT",
+    "status": "FAILED",
+    "runtime": "INSTRUMENTATION_FAILED",
+    "keyProtectionRequested": "OS_ISOLATED",
+    "syntheticOnly": true,
+    "failure": {
+      "type": "java.lang.IllegalStateException",
+      "message": "Actual original installation did not settle"
+    },
+    "unbound": [],
+    "events": [
+      "NATIVE_SETUP_STARTED",
+      "ACTUAL_OWNED_CLOSE_CONFIRMED_NOT_BUSINESS_SERVICE_STOP"
+    ],
+    "native_context_refusals": [],
+    "raw_evidence_sha256": "4c0d439f809cbecc9b2e6fc31786ac39572ac664989bdb6122ec5d59925c978b"
+  },
+  "os_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 4247,
+        "reason": 10,
+        "subreason": 21,
+        "status": 0,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "started_methods": 1,
+  "completed_methods": 1,
+  "passed_methods": 0,
+  "failed_methods": 1,
+  "observed": "Initial native commit observation passed. Setup writes and protected seed rereads reached the final RoomSelfOwnedBranchInstallationFrame.requireCurrent check, which refused. Actual owned cleanup confirmed. No original setup, final outer commit or ACK pass.",
+  "diagnostic": [
+    "Original installation body refused: IllegalStateException; nativeReason=none; com.ukkera.pos.database.RoomSelfOwnedBranchInstallationFrame.requireCurrent:202 <- com.ukkera.pos.database.RoomSelfOwnedBranchInstallationFrame.prepareNormalReturn:194 <- com.ukkera.pos.database.RoomLocalSecurityTransaction.finishNormalReturn$com_ukkera_pos_database:475 <- com.ukkera.pos.database.RoomLocalSecurityStore$transactionAtWriter$2.invokeSuspend:118 <- com.ukkera.pos.database.RoomLocalSecurityStore$transactionAtWriter$2.invoke:8 <- com.ukkera.pos.database.RoomLocalSecurityStore$transactionAtWriter$2.invoke:4 <- com.ukkera.pos.database.RoomLocalSecurityStore.transactionAtWriter$com_ukkera_pos_database:106 <- com.ukkera.pos.database.RoomLocalSecurityStore$transaction$value$1.invokeSuspend:91"
+  ],
+  "cause": "Exact final currentness conjunct remains unresolved. Deadline expiry is suggested by the retained timing but not proven. No renewed/extended signed deadline, skipped reread, automatic new attempt or accepting default is authorized by this evidence.",
+  "retained_sha256": {
+    "abi.txt": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62",
+    "aot-com.ukkera.pos.local.testing.test.txt": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+    "aot-com.ukkera.pos.local.testing.txt": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+    "api-level.txt": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5",
+    "app-package.txt": "506a153e8c10e3224ba71806ff7d1893e159cec9c71784b15ac09285c954bc55",
+    "app-signature.txt": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1",
+    "crash-log.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "evidence-adb-context.txt": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb",
+    "failure.txt": "d4ac7b9803983237a1f34fb3f85b6c9835187f3d8042311c7004f3274bbc709f",
+    "input-apk-sha256.txt": "bd3d219f436f1d06ed657e4ee6f7c3fa69365f8acfa95e735b0251720b6f7c3a",
+    "native-owner-log.txt": "bea865d8dc9f33dbc886347a813351a34bcc7e4dc10c0ef73087812da6ab754e",
+    "original-ack.txt": "d5060bcdfbff7b88b72bfc68d0084b98e6619406adc041113c05405efb2b37b0",
+    "process-exit.json": "938c365452e75ec00d3f9e07c79ff99107cbf537d345c6f4f8303e10a9512598",
+    "provenance.json": "6560dd4e606d08267d650100b1dbd20f6f7e6e5223586d80aeab9ab7b3c2f007",
+    "selected-segment.json": "098a0edd358635fad19ccff2e26a23240684e54e3327fc1b68a1ba474441ba02",
+    "test-package.txt": "290c97019533cb43ad13fc6aaad66a5550d5bf864cd08c19b23674d56ad5ec3b",
+    "test-signature.txt": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+  }
+}

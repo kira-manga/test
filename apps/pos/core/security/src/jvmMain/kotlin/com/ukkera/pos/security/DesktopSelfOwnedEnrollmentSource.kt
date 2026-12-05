@@ -246,7 +246,7 @@ internal class DesktopLocalProvisionerV2(
         }
         val fingerprint = read.rootFingerprint ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         val registryState = state.original
-        val allocation = registryState.allocations.singleOrNull()
+        val allocation = registryState.allocations.singleOrNull { it.body.serial == 1L }
         val branch = allocation?.let { pendingBranch(core.prepareOriginalBranch(it.body.branchName, fingerprint), read) }
         val view = LocalProvisionerCompanyView(original.rootId, original.organizationId, original.companyId,
             original.facts.companyName, original.facts.responsiblePersonName, original.facts.installerLogin, fingerprint,

@@ -1,0 +1,26 @@
+{
+  "parent_revision": "2443ff8f4748ccb77d3ead3c54ff0381ae4f21b5",
+  "frozen_files": {
+    "qa/pos/designs/remote-employee-authentication/cases.md": "11733db43b1db894b73ded18006f0a6cdb86a653f0e94917826c16efc80ea46b",
+    "qa/pos/designs/remote-employee-authentication/fixtures.json": "922509c2936525d54f02e541bd9d521d825ab5451fd75dd5e00dec0ea5f7c9ee",
+    "qa/pos/contracts/LOCAL-AUTHENTICATION-STORAGE-BEHAVIOR-v1.md": "73a537145fe6227909a986578ecedaafcb066e307d09bc53793959fbcccd519b",
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/wiring/auth-v1/wiring-v3.json": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be"
+  },
+  "executor_files": {
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1Fixture.kt": "a725d20469987588db59faafa28e66269258b226c1c36082bb136ed3325b53be",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1SyntheticPorts.kt": "bad9a4eda06fc6cde054e7b5ff8388b76a3dd4ceed585e63e1a1bd072f4a8c71",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpEndpoint.kt": "3d0bb179821478ea821e3e364549475e100be58ee766bd35fe4847d6a3ae181a",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpFrozenSlicesTest.kt": "d662a4d7f9fa3cc53eaede2b797abbe2ec25bc2d14242716e0bbc4a9d6899be4",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpVerifierFailureSlice.kt": "ccbb8b9d33c6163903a44af534114cef4c9d8bf889de2364c90d37bebc187091"
+  },
+  "scope": "Unchanged REMP-R03 verifier-unavailability plus REMP-R04 retained delay/equality/reset through actual grouped Room service, real JCA/PBKDF2 verifier and official strict TCP. Only the existing synthetic pepper port returns KEY_UNAVAILABLE; no replacement Match/HMAC result. Observe actual retained penalty, require at least frozen initial delay, restore same pepper without clearing protection. No native provider or whole case qualification.",
+  "selection": [
+    "RoomAuthenticationTcpFrozenSlicesTest",
+    "RoomAuthenticationReopenFrozenSlicesTest",
+    "AuthV1StoredServiceFrozenSlicesTest",
+    "RoomAuthenticationClientRetirementFrozenSlicesTest",
+    "RoomAuthenticationObservationRaceFrozenSlicesTest",
+    "RoomAdministrationClientRetirementFrozenSlicesTest"
+  ]
+}

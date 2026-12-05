@@ -1,0 +1,78 @@
+case_id,layer,variant,slice_binding,executed_methods,method_result,variant_result,whole_case_result,limits
+KBA-001,L1,Start,CONTROLLER,kba001StartRequiresAnExactFreshTaskAndOpensOnlyItsUnconfirmedReview,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-002,L1,Ready,CONTROLLER,kba002ReadyRetainsItsPagedOriginAndOpensOnlyTheExactReadyReview,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-003,L1,queued-queued,HELPER_AND_CONTROLLER,kba003QueuedQueuedOffersStartAndRetainsExplicitOpenTask,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-003,L1,started-preparing,HELPER_AND_CONTROLLER,kba003StartedPreparingOffersReadyAndRetainsExplicitOpenTask,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-003,L1,remaining-station-queued-preparing,HELPER_AND_CONTROLLER,kba003RemainingQueuedPreparingHasNoShortcutAndKeepsTheDetailStartPath,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-003,L1,ready-ready,HELPER_AND_CONTROLLER,kba003ReadyReadyHasNoShortcutAndRetainsExplicitOpenTask,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-003,L1,cancellation-pending,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-003,L1,cancelled,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-004,L1,station,CONTROLLER_ECHO_REFUSAL,kba004StationSubstitutionRefusesTheSelectedStartReview,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-004,L1,task,CONTROLLER_ECHO_REFUSAL,kba004TaskSubstitutionRefusesTheSelectedStartReview,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-004,L1,order,CONTROLLER,kba004OrderSubstitutionRefusesTheSelectedStartReview,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-004,L1,portion,CONTROLLER,kba004PortionSubstitutionRefusesTheSelectedStartReview,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-004,L1,order-revision,CONTROLLER,kba004OrderRevision42DoesNotRebaseTheSelectedRevision41Review,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-004,L1,preparation-revision,CONTROLLER,kba004PreparationRevision18DoesNotRebaseTheSelectedRevision17Review,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-004,L1,task-state,CONTROLLER,kba004TaskStateSubstitutionRefusesTheSelectedStartReview,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-004,L1,preparation-state,CONTROLLER,kba004PreparationStateSubstitutionRefusesTheSelectedStartReview,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-004,L1,ready-order-revision,CONTROLLER,kba004ReadyOrderRevision43DoesNotRebaseTheSelectedRevision42Review,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-005,L1,wrong-form,CONTROLLER,kba005StationTasksReplyCannotSubstituteForTheFreshTaskOrUseTheOlderTask,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-005,L1,missing-task,CONSTRUCTOR_ONLY,kba005MissingTaskIsRejectedByTheTypedPageConstructorOnly,PASS,PARTIAL,NOT_RUN,Constructor-only; no malformed Task reaches controller.
+KBA-005,L1,malformed-coordinate,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-005,L1,unavailable,CONTROLLER,kba005UnavailableFreshTaskCannotFallBackToTheOlderTask,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-005,L1,denied,CONTROLLER,kba005DeniedFreshTaskCannotExposeTheOlderTaskOrAReview,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-005,L1,expired-session,CONTROLLER,kba005ExpiredSessionClearsTheTaskAndReviewInsteadOfUsingTheOlderTask,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-006,L1,duplicate-activation,CONTROLLER,kba006DuplicateStartActivationKeepsOneUnconfirmedReviewAndStagesNothing,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-006,L1,wrong-requested-action,CONTROLLER,kba006ValidTaskCoordinatesDoNotAuthorizeTheWrongRequestedShortcut,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-007,L1,cancel-success-late,CONTROLLER,kba007BackRemovalDiscardsTheLateSuccessfulTaskWithoutNavigation,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-007,L1,cancelled-read,CONTROLLER,kba007CancelledReadAfterBackRemovalCannotProduceAReviewOrSuccess,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-007,L1,other-station-late,CONTROLLER,kba007LateStationATaskCannotOverwriteTheCompletedStationBSelection,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-007,L1,account-switch-late,CONTROLLER,kba007LateActorATaskCannotAttachToActorBAfterAccountSwitch,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-007,L1,authority-context-late,CONTROLLER_CONTROLLED_CONTEXT,kba007ChangedAuthorityContextCannotAdoptTheHeldOldAllowedTask,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-007,L1,connection-replacement-late,CONTROLLER_ATTACHMENT_GENERATION,kba007ReplacementAttachmentReentersFreshlyAndDiscardsTheOldTaskReply,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-008,L1,first-page,CONTROLLER,kba008CancelReviewReadsTheExactFirstPageAndReplacesItsFormerRows,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-008,L1,paged,CONTROLLER,kba008CancelReviewReadsTheExactPagedSelectorAndReplacesItsFormerRows,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-008,L1,failed-return-read,CONTROLLER,kba008FailedPagedReturnCannotReuseTheOldBoardAsCurrentEvidence,PASS,PARTIAL,NOT_RUN,"Controlled controller/helper inputs only; native authority, persistence, communication and installed UI unverified."
+KBA-009,L1,Start-decisions,CONTROLLER_PARTIAL_THROUGH_CONFIRMATION,kba009StartReviewAndConfirmationDoNotAllocateOrSubmitAnOriginal,PASS,PARTIAL,NOT_RUN,Fixed predetermined Stage identity remains UNBOUND; methods stop at confirmation.
+KBA-009,L1,Ready-decisions,CONTROLLER_PARTIAL_THROUGH_CONFIRMATION,kba009ReadyReviewAndConfirmationDoNotAllocateOrSubmitAnOriginal,PASS,PARTIAL,NOT_RUN,Fixed predetermined Stage identity remains UNBOUND; methods stop at confirmation.
+KBA-010,L1,staged,CONTROLLER_PARTIAL_SEEDED_PUBLIC_ORIGINAL,kba010StagedFrozenStartRetainsItsOriginalAcrossNavigationAndAccountIsolation,PASS,PARTIAL,NOT_RUN,"Synthetic pending/lookup inputs; prior native operations, durability and automatic origin restoration after entry removal UNBOUND."
+KBA-010,L1,outcome-unknown,CONTROLLER_PARTIAL_SEEDED_PUBLIC_ORIGINAL,kba010UnknownFrozenReadyRetainsItsOriginalAndResolvesByExplicitOriginalLookup,PASS,PARTIAL,NOT_RUN,"Synthetic pending/lookup inputs; prior native operations, durability and automatic origin restoration after entry removal UNBOUND."
+KBA-011,L2,read-revoked,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-011,L2,commit-revoked,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-011,L2,partition-session-revoked,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-011,L2,other-branch,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-011,L2,unassigned-station,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-011,L2,retired-device-existing-RPC,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-011,L3,read-revoked,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-011,L3,commit-revoked,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-011,L3,partition-session-revoked,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-011,L3,other-branch,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-011,L3,unassigned-station,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-011,L3,retired-device-existing-RPC,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-012,L2,multi-station-N0,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-012,L2,multi-station-N2,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-012,L3,multi-station-N0,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-012,L3,multi-station-N2,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-013,L2,stale-selected-row,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-013,L2,stale-staged-review,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-013,L2,retained-cancelled-issued,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-013,L3,stale-selected-row,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-013,L3,stale-staged-review,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-013,L3,retained-cancelled-issued,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-014,L2,Start-after-commit,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-014,L2,Ready-after-commit,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-014,L2,Start-before-commit,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-014,L3,Start-after-commit,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-014,L3,Ready-after-commit,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-014,L3,Start-before-commit,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-015,L4,English-LTR,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-015,L4,Arabic-RTL,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-015,L4,touch-keyboard-assistive,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-015,L4,first-paged-selector,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-015,L4,cancel-before-stage,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-015,L4,explicit-original-journey,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-015,L4,unavailable-read,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-015,L4,duplicate-input,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-016,L6,physical-Android,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-016,L6,physical-iPhone,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.
+KBA-016,L6,physical-iPad,UNBOUND,,NOT_RUN,NOT_RUN,NOT_RUN,No execution binding.

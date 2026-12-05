@@ -1,0 +1,112 @@
+{
+  "designVersion": "employee-policy-activation-focused/v1",
+  "designState": "FROZEN",
+  "freezeReadiness": "FROZEN",
+  "executionState": "NOT_RUN",
+  "frozen": true,
+  "testedRevision": null,
+  "environment": null,
+  "evidence": [],
+  "results": [
+    {
+      "caseId": "EPF-01",
+      "status": "NOT_RUN",
+      "observed": null,
+      "evidence": [],
+      "layerResults": {
+        "L1": "NOT_RUN",
+        "L2": "NOT_RUN",
+        "LOCAL_L3": "NOT_RUN"
+      }
+    },
+    {
+      "caseId": "EPF-02",
+      "status": "NOT_RUN",
+      "observed": null,
+      "evidence": [],
+      "layerResults": {
+        "L1": "NOT_RUN",
+        "L2": "NOT_RUN",
+        "LOCAL_L3": "NOT_RUN"
+      }
+    },
+    {
+      "caseId": "EPF-03",
+      "status": "NOT_RUN",
+      "observed": null,
+      "evidence": [],
+      "layerResults": {
+        "L1": "NOT_RUN",
+        "L2": "NOT_RUN",
+        "LOCAL_L3": "NOT_RUN"
+      }
+    },
+    {
+      "caseId": "EPF-04",
+      "status": "NOT_RUN",
+      "observed": null,
+      "evidence": [],
+      "layerResults": {
+        "L1": "NOT_RUN",
+        "L2": "NOT_RUN",
+        "LOCAL_L3": "NOT_RUN"
+      }
+    },
+    {
+      "caseId": "EPF-05",
+      "status": "NOT_RUN",
+      "observed": null,
+      "evidence": [],
+      "layerResults": {
+        "L1": "NOT_RUN",
+        "L2": "NOT_RUN",
+        "LOCAL_L3": "NOT_RUN"
+      }
+    },
+    {
+      "caseId": "EPF-06",
+      "status": "NOT_RUN",
+      "observed": null,
+      "evidence": [],
+      "layerResults": {
+        "L1": "NOT_RUN",
+        "L2": "NOT_RUN",
+        "LOCAL_L3": "NOT_RUN"
+      }
+    },
+    {
+      "caseId": "EPF-07",
+      "status": "NOT_RUN",
+      "observed": null,
+      "evidence": [],
+      "layerResults": {
+        "L1": "NOT_RUN",
+        "L2": "NOT_RUN",
+        "LOCAL_L3": "NOT_RUN"
+      }
+    }
+  ],
+  "wholeCasePassRule": "A bounded L1 result cannot complete the whole case or replace L2/LOCAL_L3 durable and Master enforcement obligations. Platform and owner acceptance gaps remain separate.",
+  "unexecutedObligations": [
+    "L1 business candidates",
+    "L2 production services and durable SQLite",
+    "local L3 protected same-device and admitted-client LAN",
+    "all required platform roles",
+    "owner manual acceptance"
+  ],
+  "centralPhase": "HELD",
+  "unboundPrerequisites": [
+    "B-ACTIVATION",
+    "B-DELEGATION",
+    "B-CAP-SURVIVOR",
+    "B-CURRENT-SESSION",
+    "B-AUTH-ATTEMPT",
+    "B-DISCOUNT",
+    "B-PROTECTED-CONTENT",
+    "B-MISSING-LIMIT",
+    "B-RECEIPT",
+    "B-RECOVERY",
+    "B-FAULT",
+    "B-PLATFORM"
+  ]
+}

@@ -35,6 +35,12 @@ private suspend fun inspectionPlan(command: LocalStockRelationalCommand.Inspect,
     val inspectionKey = AggregateKey(LocalStockStoreProfile.INSPECTION, request.inspectionId)
     localStockCheck(read.document(inspectionKey) == null && read.claim(LocalStockStoreProfile.documentClaim(request.inspectionId)) == null &&
         read.claim(LocalStockStoreProfile.sourceClaim(request.inspectionId)) == null, LocalStockFailure.SOURCE_ALREADY_USED)
+    if (read.enforcesBulkOpeningReceiptReservation(request.inspectionId)) {
+        localStockCheck(
+            read.claim(LocalStockStoreProfile.bulkOpeningReceiptClaim(request.inspectionId)) == null,
+            LocalStockFailure.SOURCE_ALREADY_USED,
+        )
+    }
     val receiptKey = AggregateKey(LocalStockStoreProfile.RECEIPT_DOCUMENT, request.receiptId)
     val receiptRow = read.document(receiptKey) ?: throw LocalStockRejected(LocalStockFailure.ORIGINAL_RECEIPT_REQUIRED)
     localStockCheck(read.claim(LocalStockStoreProfile.documentClaim(request.receiptId)) == request.receiptId &&

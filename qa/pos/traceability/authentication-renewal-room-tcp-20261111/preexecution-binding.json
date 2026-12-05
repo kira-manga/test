@@ -1,0 +1,17 @@
+{
+  "parent_revision": "1c9239342891c5a89c01bc5a41ded7f092d94d60",
+  "frozen_files": {
+    "qa/pos/designs/remote-employee-authentication/cases.md": "11733db43b1db894b73ded18006f0a6cdb86a653f0e94917826c16efc80ea46b",
+    "qa/pos/designs/remote-employee-authentication/fixtures.json": "922509c2936525d54f02e541bd9d521d825ab5451fd75dd5e00dec0ea5f7c9ee",
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/wiring/auth-v1/wiring-v3.json": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be"
+  },
+  "executor_files": {
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1Fixture.kt": "fb8e30db7eca95c5022f8bbe9748a0eba29a794758e654104420ec8c665ad20b",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpEndpoint.kt": "e965a728101da66485cb8519668d52c5ddda769519d23a06b92f052e81f94cef",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpFrozenSlicesTest.kt": "c604756250ec15d35134462141e15cf54a2694738bd465d8aa0f38c6d7b6b906",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpRenewalSlice.kt": "5412e0aa6afad05b957956c670922c34dede6942b915c70c5cc9541fc78a39a7",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpThrottleSlice.kt": "fdc1ce9ae74432f8eb95a6bd6a5481a70309f75da4b6cba08670ca0c163535eb"
+  },
+  "scope": "Unchanged REMP-R05 supporting observables: actual grouped Room issuance and SAME principal factory, production immutable physical identity binding, official strict TCP. JVM-test reflection reads the existing grouped principal factory; synthetic admission-to-SDK mapping, clock, JCA keys and provisioning. No production ingress/native registration/original owner, v2 CURRENT reclamation, client credential journal or complete REMP-R05 qualification."
+}

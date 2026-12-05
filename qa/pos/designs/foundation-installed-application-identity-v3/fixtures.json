@@ -1,0 +1,1803 @@
+{
+  "schema_version": 3,
+  "design_id": "foundation-installed-application-identity-v3",
+  "version": 3,
+  "status": "FROZEN_SPECIFICATION_NOT_RUN",
+  "notation": "Synthetic semantic fixtures only. UUIDs, digests, SIDs, package/bundle identifiers, service names and observations are test labels, not production DTOs, native APIs, keys, credentials, real devices or observed evidence. A null or absent exact fact means unresolved, never a permissive default.",
+  "base_commit": "f381fe9183e5d544355e6c7518290e802a235e6b",
+  "design_base": "Preserved v2 proposal (nine files) used as the reviewed predecessor; v1 and v2 bytes are not mutated.",
+  "platforms": [
+    {
+      "id": "WIN",
+      "family": "Windows",
+      "profiles": [
+        "WINDOWS_PACKAGED_APP_V1",
+        "WINDOWS_SERVICE_V1",
+        "WINDOWS_PACKAGED_SERVICE_V1"
+      ],
+      "roles": [
+        "MASTER_SERVICE",
+        "CLIENT_UI"
+      ],
+      "identity_bearing": "PFN + AUMID for packaged app; service SID + account SID for unpackaged service; PFN + AUMID + service SID + account SID for packaged service",
+      "observations": "Package full name/version/architecture; AppContainer SID; service name/display name; executable path; signer string; thread impersonation token",
+      "minimum_os": null,
+      "minimum_os_status": "U1: final qualified matrix remains unresolved",
+      "trust": "OS install signature/trusted-root policy; runtime package identity only"
+    },
+    {
+      "id": "MAC",
+      "family": "macOS",
+      "profiles": [
+        "MACOS_SERVICE_V1",
+        "MACOS_UI_V1"
+      ],
+      "roles": [
+        "MASTER_SERVICE",
+        "CLIENT_UI"
+      ],
+      "identity_bearing": "Signing identifier + Team ID + SHA-256 of exact designated-requirement blob, validated against an explicit anchor apple generic requirement in the signed packaged launcher process",
+      "observations": "CDHash, code-signature flags, CFBundleIdentifier, executable path/process main executable kind",
+      "minimum_os": null,
+      "minimum_os_status": "U1: final qualified matrix remains unresolved",
+      "trust": "Explicit anchor apple generic; self-signed/homemade CA refused"
+    },
+    {
+      "id": "AND",
+      "family": "Android",
+      "profiles": [
+        "ukkera.installation/self-owned-local-p256/v1"
+      ],
+      "roles": [
+        "MASTER",
+        "CLIENT"
+      ],
+      "identity_bearing": "Legacy Android V1 four-field exact-equality target",
+      "observations": "Legacy Android native capture/protection evidence and display, unchanged",
+      "minimum_api": 24,
+      "minimum_api_status": "Preserved exactly; no change in E3-008"
+    },
+    {
+      "id": "IPH",
+      "family": "iOS",
+      "device_profile": "iPhone",
+      "profiles": [
+        "IOS_ACTIVE_APP_V1"
+      ],
+      "roles": [
+        "MASTER_WHILE_ACTIVE",
+        "CLIENT"
+      ],
+      "identity_bearing": "Bundle identifier (case-insensitive) + exact App ID keychain access group (signed entitlement scope)",
+      "observations": "Marker item presence/agrp/value, identifierForVendor, deviceClass, app version/build, OS version, active/background lifecycle",
+      "non_exclusive": "The app ID group is not Team ID, App ID prefix proof, default-group proof or a claim against same-team same-bundle-ID builds (P1) or different-bundle apps explicitly granted the group (refused by bundle comparison)",
+      "minimum_os": null,
+      "minimum_os_status": "U1: final qualified matrix remains unresolved",
+      "policy": "P1 pending; identity-bearing acceptance refuses REFUSE_POLICY_PENDING"
+    },
+    {
+      "id": "IPA",
+      "family": "iOS",
+      "device_profile": "iPad",
+      "profiles": [
+        "IOS_ACTIVE_APP_V1"
+      ],
+      "roles": [
+        "MASTER_WHILE_ACTIVE",
+        "CLIENT"
+      ],
+      "identity_bearing": "Same iOS active-app profile; device class is observation only",
+      "observations": "Same as iPhone; deviceClass IPAD",
+      "non_exclusive": "Same as iPhone",
+      "minimum_os": null,
+      "minimum_os_status": "U1: final qualified matrix remains unresolved",
+      "policy": "P1 pending; identity-bearing acceptance refuses REFUSE_POLICY_PENDING"
+    }
+  ],
+  "roles": {
+    "master_service": "Authoritative branch runtime; Windows/macOS supervised service or Android/iOS active-app hosting. Native identity is not employee authentication or SDK peer identity.",
+    "client_ui": "Authenticated UI/client process. On Windows/macOS/Android the installed identity is distinct from the Master service identity. On iOS the single active app binary serves both roles; role is an authority/session fact, not a second binary identity.",
+    "pair25": "25 ordered Master/Client platform pairs remain required product coverage; this design does not claim 25 executed runs."
+  },
+  "coordinates_order": [
+    "allocationId",
+    "organizationId",
+    "companyId",
+    "branchId",
+    "installationId",
+    "assignmentId",
+    "deviceId",
+    "storageInstanceId",
+    "storageKeyId",
+    "pepperKeyId",
+    "targetSigningKeyId",
+    "firstActorId"
+  ],
+  "coordinates": {
+    "allocationId": "40000000-0000-4000-8000-000000000001",
+    "organizationId": "10000000-0000-4000-8000-000000000001",
+    "companyId": "20000000-0000-4000-8000-000000000001",
+    "branchId": "30000000-0000-4000-8000-000000000001",
+    "installationId": "50000000-0000-4000-8000-000000000001",
+    "assignmentId": "60000000-0000-4000-8000-000000000001",
+    "deviceId": "70000000-0000-4000-8000-000000000001",
+    "storageInstanceId": "80000000-0000-4000-8000-000000000001",
+    "storageKeyId": "90000000-0000-4000-8000-000000000001",
+    "pepperKeyId": "a0000000-0000-4000-8000-000000000001",
+    "targetSigningKeyId": "b0000000-0000-4000-8000-000000000001",
+    "firstActorId": "c0000000-0000-4000-8000-000000000001"
+  },
+  "authority": {
+    "rootId": "d0000000-0000-4000-8000-000000000001",
+    "rootDocumentDigest": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "issuerId": "e0000000-0000-4000-8000-000000000001",
+    "delegationDigest": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+    "installerId": "f0000000-0000-4000-8000-000000000001",
+    "nonceHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+  },
+  "legacy": {
+    "fixture": "F-LEGACY-ANDROID",
+    "profile_id": "ukkera.installation/self-owned-local-p256/v1",
+    "domains": {
+      "preparation": "native-preparation/v1",
+      "signing_body": "signed-body/v1",
+      "signed_document": "signed-document/v1"
+    },
+    "role_ids": {
+      "ROOT_ANNOUNCEMENT": 1,
+      "ISSUER_DELEGATION": 2,
+      "NATIVE_PREPARATION": 3
+    },
+    "target": {
+      "applicationId": "com.ukkera.pos.synthetic",
+      "applicationUid": 10123,
+      "apkSignerSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "androidIdCommitment": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+    },
+    "preparation": {
+      "installerRevision": 7,
+      "delegationRevision": 3,
+      "serial": 42,
+      "branchName": "Synthetic Branch",
+      "protection": 0,
+      "protectionName": "OS_ISOLATED",
+      "preparationPurpose": "PREPARE_ORIGINAL_NATIVE_KEYS_ONLY_NO_ROOM_AUTHORITY"
+    },
+    "signing_boundary": "bodyBytes is the ENTIRE framed native-preparation/v1 record",
+    "syntheticSignatureHex": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+    "syntheticSignatureNote": "Fixed DATA-only bytes. Never claimed cryptographically authorized; no signature-validation vector or result."
+  },
+  "v2": {
+    "fixture": "F-V2-PROFILES",
+    "profile_id": "ukkera.installation/self-owned-local-p256/v2",
+    "domains": {
+      "target": "native-target/v2",
+      "preparation": "native-preparation/v2",
+      "signing_body": "signed-body/v2",
+      "signed_document": "signed-document/v2"
+    },
+    "role_tag": "INSTALLED_NATIVE_IDENTITY_PREPARATION_V2",
+    "format_version": 2,
+    "target_kinds": [
+      "WINDOWS_PACKAGED_APP_V1",
+      "WINDOWS_SERVICE_V1",
+      "WINDOWS_PACKAGED_SERVICE_V1",
+      "MACOS_SERVICE_V1",
+      "MACOS_UI_V1",
+      "IOS_ACTIVE_APP_V1"
+    ],
+    "preparation": {
+      "installerRevision": 8,
+      "delegationRevision": 4,
+      "serial": 43,
+      "branchName": "Synthetic Branch",
+      "preparationPurpose": "BIND_INSTALLED_NATIVE_IDENTITY_ONLY_NO_KEY_OR_ROOM_AUTHORITY"
+    },
+    "targets": {
+      "WINDOWS_PACKAGED_APP_V1": {
+        "role": "WINDOWS_UI_CLIENT",
+        "packageFamilyName": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe",
+        "applicationUserModelId": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe!App"
+      },
+      "WINDOWS_SERVICE_V1": {
+        "role": "WINDOWS_MASTER_SERVICE",
+        "serviceSid": "S-1-5-80-1234567890-2345678901-3456789012-1567890123-2678901234",
+        "serviceAccountSid": "S-1-5-18"
+      },
+      "WINDOWS_PACKAGED_SERVICE_V1": {
+        "role": "WINDOWS_MASTER_SERVICE",
+        "packageFamilyName": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe",
+        "applicationUserModelId": "Ukkera.Pos.Synthetic_8wekyb3d8bbwe!Service",
+        "serviceSid": "S-1-5-80-1234567890-2345678901-3456789012-1567890123-2678901234",
+        "serviceAccountSid": "S-1-5-18"
+      },
+      "MACOS_SERVICE_V1": {
+        "role": "MACOS_MASTER_SERVICE",
+        "signingIdentifier": "com.ukkera.pos.synthetic.service",
+        "teamIdentifier": "A1B2C3D4E5",
+        "designatedRequirementSha256": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5"
+      },
+      "MACOS_UI_V1": {
+        "role": "MACOS_UI_CLIENT",
+        "signingIdentifier": "com.ukkera.pos.synthetic",
+        "teamIdentifier": "A1B2C3D4E5",
+        "designatedRequirementSha256": "a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7"
+      },
+      "IOS_ACTIVE_APP_V1": {
+        "role": "IOS_ACTIVE_APP_MASTER_OR_CLIENT",
+        "bundleIdentifier": "com.ukkera.pos.synthetic.ios",
+        "appIdGroup": "Z9Y8X7W6V5.com.ukkera.pos.synthetic.ios"
+      }
+    },
+    "signing_boundary": "bodyBytes is the ENTIRE framed native-preparation/v2 record",
+    "syntheticSignatureHex": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+    "syntheticSignatureNote": "Fixed DATA-only bytes. Signature verification is a separate NOT RUN layer."
+  },
+  "aumid_boundary": {
+    "pfn_min": 17,
+    "pfn_max": 64,
+    "package_name_min": 3,
+    "package_name_max": 50,
+    "publisher_id_length": 13,
+    "aumid_min": 20,
+    "aumid_max": 129,
+    "relative_id_min": 1,
+    "relative_id_max": 64,
+    "official_aumid_min_constant": 21,
+    "official_aumid_max_constant": 130,
+    "official_relative_min_constant": 2,
+    "official_relative_max_constant": 65,
+    "constant_note": "APPLICATION_USER_MODEL_ID_* and PACKAGE_RELATIVE_APPLICATION_ID_* constants include a NULL terminator; PACKAGE_* constants do not.",
+    "reserved": [
+      "aux",
+      "com1",
+      "com2",
+      "com3",
+      "com4",
+      "com5",
+      "com6",
+      "com7",
+      "com8",
+      "com9",
+      "con",
+      "lpt1",
+      "lpt2",
+      "lpt3",
+      "lpt4",
+      "lpt5",
+      "lpt6",
+      "lpt7",
+      "lpt8",
+      "lpt9",
+      "nul",
+      "prn"
+    ],
+    "prohibited_exact": [
+      ".",
+      ".."
+    ],
+    "prohibited_prefix": [
+      "con.",
+      "prn.",
+      "aux.",
+      "nul.",
+      "com1.",
+      "com2.",
+      "com3.",
+      "com4.",
+      "com5.",
+      "com6.",
+      "com7.",
+      "com8.",
+      "com9.",
+      "lpt1.",
+      "lpt2.",
+      "lpt3.",
+      "lpt4.",
+      "lpt5.",
+      "lpt6.",
+      "lpt7.",
+      "lpt8.",
+      "lpt9.",
+      "xn--"
+    ],
+    "prohibited_contains": [
+      ".xn--"
+    ],
+    "prohibited_suffix": [
+      "."
+    ],
+    "why_20": "Official APPLICATION_USER_MODEL_ID_MIN_LENGTH is 21 including NUL, i.e. 20 content characters. The component minima would allow 19; the profile follows the documented constant and refuses 19."
+  },
+  "trust": {
+    "macos": {
+      "anchor": "ANCHOR_APPLE_GENERIC",
+      "requirement_template": "identifier \"<signingIdentifier>\" and anchor apple generic and certificate leaf[subject.OU] = \"<teamIdentifier>\"",
+      "requirement_note": "SecCodeCheckValidity must be called with this explicit requirement, not NULL. NULL only validates the signature; it does not establish trust.",
+      "self_signed_rule": "Self-signed or homemade-CA code, even with copied identifier/Team ID/DR, fails the explicit Apple anchor and is REFUSE_SIGNER_TRUST.",
+      "process_rule": "SIGNED_PACKAGED_LAUNCHER_MAIN_EXECUTABLE",
+      "generic_jvm_rule": "A generic/shared JVM, child JVM or script interpreter as process main executable is REFUSE_PROCESS_IDENTITY_UNSUPPORTED; SecCodeCopySelf returns the code making the call, which for a process is the main executable."
+    },
+    "windows": {
+      "policy": "OS_INSTALL_SIGNATURE_AND_TRUSTED_ROOT",
+      "self_signed_rule": "A self-signed package whose certificate is trusted on the device can install; the OS install trust boundary includes it. The runtime sees the same PFN/AUMID and does not claim Store/CA issuance.",
+      "token_rule": "PROCESS_TOKEN_NOT_THREAD_TOKEN",
+      "impersonation_rule": "Thread impersonation does not change GetCurrentProcess() token identity; OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY) is used; OpenThreadToken must not be used."
+    },
+    "ios": {
+      "residual": "SAME_TEAM_SAME_BUNDLE_ID_UPDATE",
+      "different_bundle_rule": "A same-team different-bundle app explicitly granted the App ID group is refused by the bundle comparison; it is not P1.",
+      "same_bundle_rule": "A same-team same-bundle-ID build is the actual residual and is P1; P1 is PENDING, so current identity acceptance is REFUSE_POLICY_PENDING."
+    }
+  },
+  "ios": {
+    "fixture": "F-IOS-ACTIVE-APP",
+    "target_kind": "IOS_ACTIVE_APP_V1",
+    "status": "BOUNDED_ACTIVE_APP_PROFILE_CONDITIONAL_ON_P1",
+    "marker": {
+      "service": "ukkera.installation.identity.v1",
+      "account": "ios-app-marker-v1",
+      "value": "UKKERA_IOS_APP_ID_GROUP_MARKER_V1",
+      "class": "kSecClassGenericPassword",
+      "accessible": "kSecAttrAccessibleWhenUnlockedThisDeviceOnly",
+      "synchronizable": false,
+      "note": "Durable non-secret app-ID keychain-group marker created once by a separately authorized installation card. Not a key, credential, grant or probe. Same-device restore can preserve it; other-device migration does not."
+    },
+    "identity_bearing": [
+      "bundleIdentifier",
+      "appIdGroup"
+    ],
+    "observations": [
+      "marker presence, observed agrp and marker value",
+      "identifierForVendor",
+      "deviceClass",
+      "appVersion",
+      "appBuild",
+      "OS version",
+      "active/background lifecycle",
+      "same-device restore versus other-device migration",
+      "separate key-proof presence"
+    ],
+    "negative_facts": [
+      "Bundle.main.bundleIdentifier alone is not identity",
+      "The app ID group is not Team ID, App ID prefix proof, default-group proof or a custom group",
+      "A read-only SecItemCopyMatching no-match is ambiguous: item absent or group unauthorized",
+      "errSecMissingEntitlement is documented for SecItemAdd; a read-time variant remains unresolved",
+      "Same-team same-bundle-ID update/replacement is the P1 residual",
+      "Same-team different-bundle app explicitly granted the App ID group is refused by the bundle comparison",
+      "ThisDeviceOnly marker can be restored to the same device but is not migrated to another device",
+      "No SecCode/SecTask on iOS; Mac Catalyst is not iOS",
+      "App Attest is not mandatory: attestKey needs Apple servers, isSupported may be false, keys do not survive reinstall/migration/restore"
+    ],
+    "policy_decision": {
+      "id": "P1",
+      "status": "PENDING_LEAD_OWNER_CONFIRMATION",
+      "question": "Is a same-team, same-bundle-ID build of the installed iOS app (an update/replacement that automatically has the same App ID keychain access group) inside the accepted local signing trust boundary?",
+      "recommended": "NO_RECOMMENDATION_POLICY_LEFT_TO_OWNER",
+      "rejected_without_policy": "Same-team different-bundle app explicitly granted the App ID group is refused by the bundle comparison; it is not the P1 residual.",
+      "scope": [
+        "iOS identity-bearing acceptance only"
+      ],
+      "does_not_decide": [
+        "Windows package trust",
+        "macOS Apple anchor",
+        "App Attest",
+        "key custody/protection",
+        "device admission",
+        "employee authentication",
+        "Master authority",
+        "SDK peer identity"
+      ]
+    }
+  },
+  "transitions": [
+    {
+      "id": "T-RESTART",
+      "platforms": [
+        "WIN",
+        "MAC",
+        "AND",
+        "IPH",
+        "IPA"
+      ],
+      "identity_effect": "NONE",
+      "expected": "IDENTITY_PRESERVED",
+      "note": "Ordinary process restart; revalidate current OS facts."
+    },
+    {
+      "id": "T-WIN-UPDATE",
+      "platforms": [
+        "WIN"
+      ],
+      "identity_effect": "VERSION_OBSERVATION_ONLY",
+      "expected": "IDENTITY_PRESERVED",
+      "note": "Package full name/version/architecture may change."
+    },
+    {
+      "id": "T-WIN-REINSTALL-PRESENT",
+      "platforms": [
+        "WIN"
+      ],
+      "identity_effect": "VERSION_OBSERVATION_ONLY",
+      "expected": "IDENTITY_PRESERVED_WITH_ORIGINAL_EVIDENCE",
+      "note": "PFN/AUMID same; original keys/history/pending evidence usable."
+    },
+    {
+      "id": "T-WIN-REINSTALL-ABSENT",
+      "platforms": [
+        "WIN"
+      ],
+      "identity_effect": "ORIGINAL_EVIDENCE_UNAVAILABLE",
+      "expected": "REFUSE_UNRESOLVED",
+      "note": "No silent new identity or replacement key."
+    },
+    {
+      "id": "T-WIN-PFN-AUMID",
+      "platforms": [
+        "WIN"
+      ],
+      "identity_effect": "IDENTITY_BEARING",
+      "expected": "IDENTITY_CHANGING_REQUIRES_NEW_PREPARATION",
+      "note": "PFN or AUMID change."
+    },
+    {
+      "id": "T-WIN-SERVICE-ACCOUNT",
+      "platforms": [
+        "WIN"
+      ],
+      "identity_effect": "IDENTITY_BEARING",
+      "expected": "IDENTITY_CHANGING_REQUIRES_NEW_PREPARATION",
+      "note": "serviceAccountSid change."
+    },
+    {
+      "id": "T-WIN-SERVICE-SID",
+      "platforms": [
+        "WIN"
+      ],
+      "identity_effect": "IDENTITY_BEARING",
+      "expected": "IDENTITY_CHANGING_REQUIRES_NEW_PREPARATION",
+      "note": "serviceSid change."
+    },
+    {
+      "id": "T-WIN-PACKAGING",
+      "platforms": [
+        "WIN"
+      ],
+      "identity_effect": "TARGET_KIND_CHANGE",
+      "expected": "IDENTITY_CHANGING_REQUIRES_NEW_PREPARATION",
+      "note": "Packaged versus unpackaged service context."
+    },
+    {
+      "id": "T-WIN-PUBLISHER-TRUST",
+      "platforms": [
+        "WIN"
+      ],
+      "identity_effect": "DEPLOYMENT_TRUST_ONLY",
+      "expected": "IDENTITY_PRESERVED",
+      "note": "A same-PFN/AUMID update within the OS install trust boundary does not add a runtime identity field; a locally trusted self-signed package is inside that boundary by definition."
+    },
+    {
+      "id": "T-MAC-UPDATE",
+      "platforms": [
+        "MAC"
+      ],
+      "identity_effect": "CDHASH_OBSERVATION_ONLY",
+      "expected": "IDENTITY_PRESERVED",
+      "note": "Signing identifier/Team ID/DR/anchor remain the same."
+    },
+    {
+      "id": "T-MAC-DR",
+      "platforms": [
+        "MAC"
+      ],
+      "identity_effect": "IDENTITY_BEARING",
+      "expected": "IDENTITY_CHANGING_REQUIRES_NEW_PREPARATION",
+      "note": "Designated-requirement blob change."
+    },
+    {
+      "id": "T-MAC-IDENTITY",
+      "platforms": [
+        "MAC"
+      ],
+      "identity_effect": "IDENTITY_BEARING",
+      "expected": "IDENTITY_CHANGING_REQUIRES_NEW_PREPARATION",
+      "note": "Signing identifier or Team ID change; anchor failure is refused."
+    },
+    {
+      "id": "T-MAC-ROLE",
+      "platforms": [
+        "MAC"
+      ],
+      "identity_effect": "TARGET_KIND_CHANGE",
+      "expected": "IDENTITY_CHANGING_REQUIRES_NEW_PREPARATION",
+      "note": "Service versus UI role."
+    },
+    {
+      "id": "T-MAC-LAUNCHER",
+      "platforms": [
+        "MAC"
+      ],
+      "identity_effect": "PROCESS_IDENTITY_UNSUPPORTED",
+      "expected": "REFUSE_PROCESS_IDENTITY_UNSUPPORTED",
+      "note": "Generic/shared JVM, child JVM or script interpreter is not the signed packaged launcher."
+    },
+    {
+      "id": "T-IOS-RESTART",
+      "platforms": [
+        "IPH",
+        "IPA"
+      ],
+      "identity_effect": "NONE",
+      "expected": "IDENTITY_PRESERVED",
+      "note": "Active full app; marker/key revalidated."
+    },
+    {
+      "id": "T-IOS-UPDATE",
+      "platforms": [
+        "IPH",
+        "IPA"
+      ],
+      "identity_effect": "VERSION_OBSERVATION_ONLY",
+      "expected": "IDENTITY_PRESERVED",
+      "note": "Version/build/IDFV observations may change."
+    },
+    {
+      "id": "T-IOS-REINSTALL",
+      "platforms": [
+        "IPH",
+        "IPA"
+      ],
+      "identity_effect": "APP_ID_UNCHANGED_INSTALL_EVIDENCE_UNPROVEN",
+      "expected": "UNRESOLVED_IF_MARKER_OR_KEY_ABSENT",
+      "note": "Persistence of marker/key is not assumed."
+    },
+    {
+      "id": "T-IOS-SAME-DEVICE-RESTORE",
+      "platforms": [
+        "IPH",
+        "IPA"
+      ],
+      "identity_effect": "MARKER_CAN_BE_RESTORED_KEY_PROOF_SEPARATE",
+      "expected": "IDENTITY_PRESERVED_ONLY_IF_MARKER_AND_KEY_PROOF_REVALIDATE",
+      "note": "ThisDeviceOnly item can be restored to the same device; key proof may be absent; revalidate same coordinates."
+    },
+    {
+      "id": "T-IOS-SAME-DEVICE-RESTORE-KEY-ABSENT",
+      "platforms": [
+        "IPH",
+        "IPA"
+      ],
+      "identity_effect": "MARKER_PRESENT_KEY_PROOF_ABSENT",
+      "expected": "REFUSE_UNRESOLVED",
+      "note": "No new identity and no replacement key."
+    },
+    {
+      "id": "T-IOS-OTHER-DEVICE-MIGRATION",
+      "platforms": [
+        "IPH",
+        "IPA"
+      ],
+      "identity_effect": "DEVICE_MIGRATION_NOT_IDENTITY_PRESERVING",
+      "expected": "REFUSE_UNRESOLVED",
+      "note": "ThisDeviceOnly marker is not migrated; new authorized preparation; no key cloning."
+    },
+    {
+      "id": "T-IOS-PREFIX",
+      "platforms": [
+        "IPH",
+        "IPA"
+      ],
+      "identity_effect": "IDENTITY_BEARING",
+      "expected": "IDENTITY_CHANGING_REQUIRES_NEW_PREPARATION",
+      "note": "App ID prefix/group change; prefix is not Team ID."
+    },
+    {
+      "id": "T-IOS-SAME-BUNDLE-P1",
+      "platforms": [
+        "IPH",
+        "IPA"
+      ],
+      "identity_effect": "POLICY_P1",
+      "expected": "REFUSE_POLICY_PENDING",
+      "note": "Same-team same-bundle-ID update/replacement is the actual residual; P1 pending, no acceptance claim."
+    },
+    {
+      "id": "T-IOS-DIFFERENT-BUNDLE-GROUP",
+      "platforms": [
+        "IPH",
+        "IPA"
+      ],
+      "identity_effect": "BUNDLE_MISMATCH",
+      "expected": "REFUSE_IDENTITY_MISMATCH",
+      "note": "Same-team different-bundle app explicitly granted the App ID group is refused by the bundle comparison; not P1."
+    },
+    {
+      "id": "T-IOS-DEVICE",
+      "platforms": [
+        "IPH",
+        "IPA"
+      ],
+      "identity_effect": "INSTALLATION_BINDING_SEPARATE",
+      "expected": "REVALIDATE_COORDINATES",
+      "note": "iPhone/iPad or other device change; app identity tuple may be the same but installation/device binding is separate."
+    },
+    {
+      "id": "T-IOS-IDFV",
+      "platforms": [
+        "IPH",
+        "IPA"
+      ],
+      "identity_effect": "OBSERVATION_ONLY",
+      "expected": "IDENTITY_PRESERVED",
+      "note": "identifierForVendor/version/build changes do not change the target identity."
+    },
+    {
+      "id": "T-IOS-ROLE",
+      "platforms": [
+        "IPH",
+        "IPA"
+      ],
+      "identity_effect": "ROLE_IS_AUTHORITY_SESSION_FACT",
+      "expected": "IDENTITY_PRESERVED",
+      "note": "Master-while-active and Client share the single active app binary; role is not a second binary identity."
+    },
+    {
+      "id": "T-IOS-GROUP",
+      "platforms": [
+        "IPH",
+        "IPA"
+      ],
+      "identity_effect": "NONE",
+      "expected": "IDENTITY_PRESERVED",
+      "note": "Custom/default keychain group change does not change the App ID group or bundle ID."
+    },
+    {
+      "id": "T-IOS-CONTEXT",
+      "platforms": [
+        "IPH",
+        "IPA"
+      ],
+      "identity_effect": "UNSUPPORTED_CONTEXT",
+      "expected": "REFUSE_UNSUPPORTED_CONTEXT",
+      "note": "Extension/App Clip/Mac Catalyst/other idiom; no fallback."
+    },
+    {
+      "id": "T-IOS-V1-CONTEXT",
+      "platforms": [
+        "IPH",
+        "IPA"
+      ],
+      "identity_effect": "NOT_AN_IDENTITY_TARGET",
+      "expected": "REFUSE_NON_EXCLUSIVE_CONTEXT",
+      "note": "v1 IOS_APP_CONTEXT_V1 is not an identity target."
+    },
+    {
+      "id": "T-ANDROID",
+      "platforms": [
+        "AND"
+      ],
+      "identity_effect": "LEGACY_V1_EXACT",
+      "expected": "IDENTITY_PRESERVED",
+      "note": "Android V1 bytes/matcher/signing boundary unchanged; no V2 reinterpretation."
+    }
+  ],
+  "preservation": {
+    "id": "F-PRESERVE",
+    "operationId": "dddddddd-0000-4000-8000-000000000001",
+    "cashierA": "dddddddd-0000-4000-8000-000000000002",
+    "cashierB": "dddddddd-0000-4000-8000-000000000003",
+    "drawer": "dddddddd-0000-4000-8000-000000000004",
+    "pendingOutbox": "dddddddd-0000-4000-8000-000000000005",
+    "openingMinorEgp": 100000,
+    "salesMinorEgp": 0,
+    "openingCount": 1,
+    "committedResultCount": 1,
+    "samePayloadRetry": {
+      "additionalOpenings": 0,
+      "additionalMinorEgp": 0,
+      "additionalSalesMinorEgp": 0
+    },
+    "changedPayloadMinorEgp": 100001,
+    "changedPayloadExpected": "REJECT_WITHOUT_MUTATION",
+    "rejectedSideEffects": {
+      "newAuthoritativeRoots": 0,
+      "newMasterAppointments": 0,
+      "replacementOriginalKeys": 0,
+      "newGrants": 0,
+      "newBusinessEffects": 0,
+      "erasedCommittedResults": 0,
+      "rewrittenActors": 0,
+      "replayedOutboxes": 0
+    }
+  },
+  "refusal": {
+    "note": "Every refusal preserves original keys, history, operation IDs, actors, committed results, authority and pending evidence. Explicit refusal/recovery records may be added; no accepting default or repair is implied.",
+    "codes": [
+      "REFUSE_PROFILE_UNSUPPORTED",
+      "REFUSE_DOMAIN",
+      "REFUSE_VERSION",
+      "REFUSE_TARGET_KIND",
+      "REFUSE_ROLE",
+      "REFUSE_ROLE_MISMATCH",
+      "REFUSE_GRAMMAR",
+      "REFUSE_ENCODING",
+      "REFUSE_TRAILING",
+      "REFUSE_TRUNCATED",
+      "REFUSE_OVERSIZE",
+      "REFUSE_BODY_EMPTY",
+      "REFUSE_NONNEGATIVE",
+      "REFUSE_DUPLICATE_COORDINATE",
+      "REFUSE_IDENTITY_MISMATCH",
+      "REFUSE_NATIVE_OBSERVATION_UNAVAILABLE",
+      "REFUSE_UNRESOLVED",
+      "REFUSE_KEYCHAIN_SCOPE",
+      "REFUSE_KEYCHAIN_AUTHORIZATION_UNRESOLVED",
+      "REFUSE_NON_EXCLUSIVE_CONTEXT",
+      "REFUSE_UNSUPPORTED_CONTEXT",
+      "REFUSE_PLATFORM_MISMATCH",
+      "REFUSE_SIGNATURE_SHAPE",
+      "REFUSE_SIGNER_TRUST",
+      "REFUSE_PROCESS_IDENTITY_UNSUPPORTED",
+      "REFUSE_POLICY_PENDING"
+    ]
+  },
+  "coverage": {
+    "all_five_platforms": [
+      "WIN",
+      "MAC",
+      "AND",
+      "IPH",
+      "IPA"
+    ],
+    "master_roles": [
+      "WIN_SERVICE",
+      "MAC_SERVICE",
+      "AND_MASTER",
+      "IPH_ACTIVE_MASTER",
+      "IPA_ACTIVE_MASTER"
+    ],
+    "client_roles": [
+      "WIN_UI",
+      "MAC_UI",
+      "AND_CLIENT",
+      "IPH_CLIENT",
+      "IPA_CLIENT"
+    ],
+    "android_legacy_unchanged": true,
+    "v2_has_no_android_kind": true,
+    "ios_identity_profile": "IOS_ACTIVE_APP_V1",
+    "ios_identity_status": "BOUNDED_ACTIVE_APP_PROFILE_CONDITIONAL_ON_P1",
+    "ios_policy_decision": "P1",
+    "runtime_status": "NOT_RUN"
+  },
+  "comparison_domains": {
+    "WINDOWS_MANIFEST_NAME": "case-sensitive at manifest authoring; not compared by this profile",
+    "WINDOWS_MANIFEST_PUBLISHER": "case-sensitive at manifest authoring; not compared by this profile",
+    "WINDOWS_RUNTIME_PFN": "ordinal ASCII case-insensitive in the documented runtime API domain; exact bytes retained",
+    "WINDOWS_RUNTIME_PACKAGE_FULL_NAME": "case-insensitive observation only; not identity",
+    "WINDOWS_AUMID": "exact bytes in this profile; no cited official case-insensitive rule; no PFN inference",
+    "WINDOWS_SERVICE_SID": "exact canonical SID string",
+    "WINDOWS_SERVICE_ACCOUNT_SID": "exact canonical SID string",
+    "MACOS_SIGNING_IDENTIFIER": "exact bytes; signer-chosen, not bundle ID (TN3127)",
+    "MACOS_TEAM_ID": "exact 10 uppercase alphanumeric characters",
+    "MACOS_DR_SHA256": "exact",
+    "MACOS_BUNDLE_IDENTIFIER": "case-insensitive observation only; never identity",
+    "IOS_BUNDLE_IDENTIFIER": "case-insensitive identity comparison (Apple bundle IDs are case-insensitive); exact bytes retained",
+    "IOS_APP_ID_GROUP": "exact signed entitlement string; app ID form <10 alnum>.<bundle>; not Team ID, not default/custom group",
+    "IOS_IDFV": "observation only; may change; not identity",
+    "LEGACY_ANDROID_V1": "exact four-field equality"
+  },
+  "observations": {
+    "note": "Version/build/context observations are not identity-bearing and are not part of the signed target.",
+    "windows_packaged_ui": {
+      "packageFullName": "Ukkera.Pos.Synthetic_1.2.3.4_x64__8wekyb3d8bbwe",
+      "isAppContainer": false,
+      "appContainerSid": "",
+      "serviceName": ""
+    },
+    "windows_packaged_ui_updated": {
+      "packageFullName": "Ukkera.Pos.Synthetic_1.2.3.5_arm64__8wekyb3d8bbwe",
+      "isAppContainer": false,
+      "appContainerSid": "",
+      "serviceName": ""
+    },
+    "windows_service": {
+      "packageFullName": "",
+      "isPackaged": false,
+      "isAppContainer": false,
+      "appContainerSid": "",
+      "serviceName": "UkkeraPosSyntheticService",
+      "processTokenUser": "S-1-5-18",
+      "processTokenServiceSid": "S-1-5-80-1234567890-2345678901-3456789012-1567890123-2678901234",
+      "threadTokenUser": "S-1-5-11",
+      "threadTokenNote": "impersonated thread token; not identity-bearing"
+    },
+    "windows_packaged_service": {
+      "packageFullName": "Ukkera.Pos.Synthetic_1.2.3.4_x64__8wekyb3d8bbwe",
+      "isPackaged": true,
+      "isAppContainer": false,
+      "appContainerSid": "",
+      "serviceName": "UkkeraPosSyntheticService"
+    },
+    "macos_service": {
+      "cdHashSha256": "f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6",
+      "bundleIdentifier": "com.ukkera.pos.synthetic.service",
+      "codeSignatureFlags": "0x0",
+      "processMainExecutableKind": "SIGNED_APP_LAUNCHER"
+    },
+    "macos_ui": {
+      "cdHashSha256": "b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8",
+      "bundleIdentifier": "com.ukkera.pos.synthetic",
+      "codeSignatureFlags": "0x0",
+      "processMainExecutableKind": "SIGNED_APP_LAUNCHER"
+    },
+    "ios_iphone": {
+      "deviceClass": "IPHONE",
+      "identifierForVendor": "12345678-1234-4234-8234-123456789abc",
+      "appVersion": "1.0",
+      "appBuild": "100",
+      "markerPresent": true,
+      "keyProofPresent": true
+    },
+    "ios_ipad": {
+      "deviceClass": "IPAD",
+      "identifierForVendor": "87654321-4321-4321-8321-cba987654321",
+      "appVersion": "1.0",
+      "appBuild": "100",
+      "markerPresent": true,
+      "keyProofPresent": true
+    },
+    "ios_updated": {
+      "deviceClass": "IPHONE",
+      "identifierForVendor": "12345678-1234-4234-8234-123456789abc",
+      "appVersion": "1.1",
+      "appBuild": "101",
+      "markerPresent": true,
+      "keyProofPresent": true
+    },
+    "ios_marker_absent": {
+      "deviceClass": "IPHONE",
+      "identifierForVendor": "12345678-1234-4234-8234-123456789abc",
+      "appVersion": "1.0",
+      "appBuild": "100",
+      "markerPresent": false,
+      "keyProofPresent": true
+    },
+    "ios_key_proof_absent": {
+      "deviceClass": "IPHONE",
+      "identifierForVendor": "12345678-1234-4234-8234-123456789abc",
+      "appVersion": "1.0",
+      "appBuild": "100",
+      "markerPresent": true,
+      "keyProofPresent": false
+    },
+    "ios_extension_context": {
+      "deviceClass": "IPHONE",
+      "context": "EXTENSION_OR_APP_CLIP",
+      "markerPresent": true,
+      "keyProofPresent": true
+    },
+    "appattest_unsupported": {
+      "isSupported": false
+    },
+    "appattest_network_unavailable": {
+      "isSupported": true,
+      "attestKey": "SERVER_UNAVAILABLE"
+    }
+  },
+  "fixtures": [
+    {
+      "id": "F-LEGACY-ANDROID",
+      "kind": "legacy_android_v1",
+      "description": "Synthetic Android V1 target and preparation semantic fixture; exact bytes in vectors.json"
+    },
+    {
+      "id": "F-VECTORS",
+      "kind": "literal_vectors",
+      "description": "Reference to vectors.json canonical bytes, cap controls, mutations and cross-version oracles"
+    },
+    {
+      "id": "F-V2-PROFILES",
+      "kind": "v2_identity_profiles",
+      "description": "Synthetic Windows/macOS/iOS V2 identity targets and canonical/min/max preparations"
+    },
+    {
+      "id": "F-AUMID-BOUNDARY",
+      "kind": "aumid_and_package_string_boundary",
+      "description": "Microsoft AUMID 20..129 and PFN 17..64 boundaries, package-string reserved names, trailing dots and xn-- rules"
+    },
+    {
+      "id": "F-CROSS-VERSION",
+      "kind": "cross_version_consumers",
+      "description": "Exact target-parser versus preparation-parser refusal matrix for V1/V2 presentation"
+    },
+    {
+      "id": "F-WIN-PACKAGED-UI",
+      "kind": "windows_packaged_ui",
+      "description": "Synthetic packaged Windows UI/client observations"
+    },
+    {
+      "id": "F-WIN-SERVICE",
+      "kind": "windows_unpackaged_service",
+      "description": "Synthetic unpackaged Windows service observations"
+    },
+    {
+      "id": "F-WIN-PACKAGED-SERVICE",
+      "kind": "windows_packaged_service",
+      "description": "Synthetic MSIX-packaged Windows service observations"
+    },
+    {
+      "id": "F-WIN-UNPACKAGED-UI",
+      "kind": "windows_unpackaged_ui",
+      "description": "Unpackaged Windows UI/client; no identity-bearing profile in this contract"
+    },
+    {
+      "id": "F-WIN-TRUST",
+      "kind": "windows_package_trust",
+      "description": "Windows OS install signature/trusted-root policy and process-token versus thread-token observations"
+    },
+    {
+      "id": "F-MAC-SERVICE",
+      "kind": "macos_signed_service",
+      "description": "Synthetic signed macOS service observations"
+    },
+    {
+      "id": "F-MAC-UI",
+      "kind": "macos_signed_ui",
+      "description": "Synthetic signed macOS UI observations"
+    },
+    {
+      "id": "F-MAC-TRUST",
+      "kind": "macos_signing_trust",
+      "description": "Explicit anchor apple generic requirement, self-signed copied-field negative and signed-launcher process rule"
+    },
+    {
+      "id": "F-IOS-ACTIVE-APP",
+      "kind": "ios_active_app_identity",
+      "description": "Synthetic iOS active-app target, App ID group marker and observation obligations"
+    },
+    {
+      "id": "F-IOS-NEGATIVE",
+      "kind": "ios_negative_observations",
+      "description": "Missing marker, missing entitlement, group/value/bundle mismatch, unsupported context and key-proof-absent observations"
+    },
+    {
+      "id": "F-IOS-RESTORE",
+      "kind": "ios_restore_and_migration",
+      "description": "Same-device restore versus other-device migration, actual marker/key outcomes and no key cloning"
+    },
+    {
+      "id": "F-IOS-ADJUDICATION",
+      "kind": "ios_identity_adjudication",
+      "description": "Actual iOS identity/security property, public alternatives and the conditional proof obligations"
+    },
+    {
+      "id": "F-APP-ATTEST",
+      "kind": "app_attest_alternative",
+      "description": "App Attest availability, network, reinstall/migration and local-verifier facts; not a mandatory dependency"
+    },
+    {
+      "id": "F-OBSERVATIONS",
+      "kind": "version_build_context_observations",
+      "description": "Version/build/context observations that are not identity-bearing"
+    },
+    {
+      "id": "F-TRANSITIONS",
+      "kind": "transition_matrix",
+      "description": "Complete restart/update/reinstall/principal/restore transition matrix; CONTRACT.md section 8 governs"
+    },
+    {
+      "id": "F-PRESERVE",
+      "kind": "preservation_sentinel",
+      "description": "Synthetic committed opening/actor/pending evidence sentinel"
+    },
+    {
+      "id": "F-REFUSAL",
+      "kind": "refusal_invariants",
+      "description": "Refusal codes and zero-side-effect invariants"
+    },
+    {
+      "id": "F-COVERAGE",
+      "kind": "coverage_matrix",
+      "description": "All five platforms and Master/Client role coverage; iOS bounded profile conditional on P1"
+    },
+    {
+      "id": "F-P1",
+      "kind": "policy_decision_p1",
+      "description": "Concrete minimal owner decision record; status PENDING, no policy chosen"
+    }
+  ],
+  "case_index": [
+    {
+      "id": "E3-008-001",
+      "fixtures": [
+        "F-LEGACY-ANDROID",
+        "F-VECTORS"
+      ],
+      "vectors": [
+        "legacy.target.canonical",
+        "legacy.mutations.target",
+        "legacy.mutations.comparison"
+      ],
+      "scenario_refs": [
+        "OWN-01"
+      ],
+      "gate_refs": [
+        "Q-DB-02",
+        "Q-SEC-09"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-002",
+      "fixtures": [
+        "F-LEGACY-ANDROID",
+        "F-VECTORS"
+      ],
+      "vectors": [
+        "legacy.preparation",
+        "legacy.signing_message",
+        "legacy.signed_envelope"
+      ],
+      "scenario_refs": [
+        "REL-05",
+        "REL-06"
+      ],
+      "gate_refs": [
+        "Q-SEC-10",
+        "Q-RES-10"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-003",
+      "fixtures": [
+        "F-LEGACY-ANDROID",
+        "F-VECTORS"
+      ],
+      "vectors": [
+        "legacy.mutations.framing",
+        "legacy.mutations.grammar"
+      ],
+      "scenario_refs": [
+        "OWN-01"
+      ],
+      "gate_refs": [
+        "Q-SEC-07",
+        "Q-SEC-10"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-004",
+      "fixtures": [
+        "F-V2-PROFILES",
+        "F-CROSS-VERSION",
+        "F-VECTORS"
+      ],
+      "vectors": [
+        "v2.targets",
+        "v2.mutations.kind",
+        "v2.mutations.cross_version",
+        "legacy.mutations.cross_version"
+      ],
+      "scenario_refs": [
+        "OWN-01",
+        "OWN-02"
+      ],
+      "gate_refs": [
+        "Q-SEC-01"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-005",
+      "fixtures": [
+        "F-WIN-PACKAGED-UI",
+        "F-AUMID-BOUNDARY",
+        "F-OBSERVATIONS"
+      ],
+      "vectors": [
+        "v2.targets",
+        "v2.mutations.grammar"
+      ],
+      "scenario_refs": [
+        "OWN-01",
+        "REL-01"
+      ],
+      "gate_refs": [
+        "Q-SEC-01",
+        "Q-DB-05"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-006",
+      "fixtures": [
+        "F-WIN-SERVICE",
+        "F-WIN-TRUST",
+        "F-OBSERVATIONS"
+      ],
+      "vectors": [
+        "v2.targets",
+        "observations.windows"
+      ],
+      "scenario_refs": [
+        "REL-05",
+        "REL-07"
+      ],
+      "gate_refs": [
+        "Q-SEC-01",
+        "Q-SEC-09",
+        "Q-RES-04"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-007",
+      "fixtures": [
+        "F-WIN-PACKAGED-SERVICE",
+        "F-WIN-TRUST",
+        "F-OBSERVATIONS"
+      ],
+      "vectors": [
+        "v2.targets"
+      ],
+      "scenario_refs": [
+        "REL-05",
+        "REL-07"
+      ],
+      "gate_refs": [
+        "Q-SEC-01",
+        "Q-SEC-09"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-008",
+      "fixtures": [
+        "F-WIN-UNPACKAGED-UI",
+        "F-WIN-TRUST",
+        "F-OBSERVATIONS"
+      ],
+      "vectors": [
+        "v2.targets"
+      ],
+      "scenario_refs": [
+        "OWN-02",
+        "REL-01"
+      ],
+      "gate_refs": [
+        "Q-SEC-01"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-009",
+      "fixtures": [
+        "F-MAC-SERVICE",
+        "F-MAC-TRUST",
+        "F-OBSERVATIONS"
+      ],
+      "vectors": [
+        "v2.targets",
+        "observations.macos"
+      ],
+      "scenario_refs": [
+        "REL-05",
+        "REL-07"
+      ],
+      "gate_refs": [
+        "Q-SEC-01",
+        "Q-SEC-10"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-010",
+      "fixtures": [
+        "F-MAC-UI",
+        "F-MAC-SERVICE",
+        "F-MAC-TRUST",
+        "F-OBSERVATIONS"
+      ],
+      "vectors": [
+        "v2.targets",
+        "v2.mutations.kind"
+      ],
+      "scenario_refs": [
+        "OWN-01",
+        "REL-01"
+      ],
+      "gate_refs": [
+        "Q-SEC-01"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-011",
+      "fixtures": [
+        "F-IOS-ACTIVE-APP",
+        "F-VECTORS"
+      ],
+      "vectors": [
+        "ios.target",
+        "v2.targets"
+      ],
+      "scenario_refs": [
+        "OWN-01",
+        "REL-07"
+      ],
+      "gate_refs": [
+        "Q-SEC-01",
+        "Q-SEC-02"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-012",
+      "fixtures": [
+        "F-IOS-ACTIVE-APP",
+        "F-IOS-NEGATIVE",
+        "F-OBSERVATIONS"
+      ],
+      "vectors": [
+        "ios.observations",
+        "ios.negative"
+      ],
+      "scenario_refs": [
+        "REL-07",
+        "UX-04"
+      ],
+      "gate_refs": [
+        "Q-SEC-01",
+        "Q-SEC-09"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-013",
+      "fixtures": [
+        "F-IOS-NEGATIVE",
+        "F-OBSERVATIONS"
+      ],
+      "vectors": [
+        "ios.negative"
+      ],
+      "scenario_refs": [
+        "REL-07"
+      ],
+      "gate_refs": [
+        "Q-SEC-01",
+        "Q-SEC-10"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-014",
+      "fixtures": [
+        "F-IOS-ACTIVE-APP",
+        "F-IOS-ADJUDICATION",
+        "F-P1"
+      ],
+      "vectors": [
+        "ios.observations",
+        "ios.transitions",
+        "policy.p1"
+      ],
+      "scenario_refs": [
+        "REL-07",
+        "UX-04"
+      ],
+      "gate_refs": [
+        "Q-SEC-01",
+        "Q-SEC-09"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-015",
+      "fixtures": [
+        "F-IOS-ACTIVE-APP",
+        "F-TRANSITIONS",
+        "F-PRESERVE"
+      ],
+      "vectors": [
+        "ios.transitions",
+        "ios.observations"
+      ],
+      "scenario_refs": [
+        "REL-05",
+        "REL-06",
+        "REL-07"
+      ],
+      "gate_refs": [
+        "Q-DB-10",
+        "Q-RES-10"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-016",
+      "fixtures": [
+        "F-IOS-NEGATIVE",
+        "F-IOS-RESTORE",
+        "F-TRANSITIONS",
+        "F-PRESERVE"
+      ],
+      "vectors": [
+        "ios.transitions",
+        "ios.negative"
+      ],
+      "scenario_refs": [
+        "REL-07",
+        "UX-01",
+        "UX-04"
+      ],
+      "gate_refs": [
+        "Q-DB-10",
+        "Q-RES-10"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-017",
+      "fixtures": [
+        "F-APP-ATTEST",
+        "F-IOS-ADJUDICATION",
+        "F-IOS-NEGATIVE"
+      ],
+      "vectors": [
+        "ios.appattest"
+      ],
+      "scenario_refs": [
+        "REL-07",
+        "UX-04"
+      ],
+      "gate_refs": [
+        "Q-SEC-02",
+        "Q-SEC-10"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-018",
+      "fixtures": [
+        "F-V2-PROFILES",
+        "F-AUMID-BOUNDARY",
+        "F-IOS-ACTIVE-APP",
+        "F-VECTORS"
+      ],
+      "vectors": [
+        "v2.targets.boundary",
+        "v2.mutations.grammar",
+        "v2.mutations.comparison",
+        "v2.cap_controls"
+      ],
+      "scenario_refs": [
+        "OWN-01"
+      ],
+      "gate_refs": [
+        "Q-SEC-07",
+        "Q-SEC-09"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-019",
+      "fixtures": [
+        "F-V2-PROFILES",
+        "F-VECTORS"
+      ],
+      "vectors": [
+        "v2.mutations.framing",
+        "v2.mutations.caps",
+        "v2.mutations.boundary",
+        "v2.cap_controls"
+      ],
+      "scenario_refs": [
+        "OWN-01"
+      ],
+      "gate_refs": [
+        "Q-SEC-07",
+        "Q-SEC-10"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-020",
+      "fixtures": [
+        "F-V2-PROFILES",
+        "F-VECTORS"
+      ],
+      "vectors": [
+        "v2.preparations",
+        "v2.signed_body",
+        "v2.signed_envelope",
+        "v2.mutations.boundary"
+      ],
+      "scenario_refs": [
+        "REL-05",
+        "REL-06"
+      ],
+      "gate_refs": [
+        "Q-SEC-10"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-021",
+      "fixtures": [
+        "F-WIN-PACKAGED-UI",
+        "F-WIN-TRUST",
+        "F-OBSERVATIONS",
+        "F-TRANSITIONS",
+        "F-PRESERVE"
+      ],
+      "vectors": [
+        "v2.targets",
+        "observations.windows"
+      ],
+      "scenario_refs": [
+        "REL-05",
+        "REL-06"
+      ],
+      "gate_refs": [
+        "Q-DB-01",
+        "Q-DB-02",
+        "Q-RES-13"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-022",
+      "fixtures": [
+        "F-MAC-SERVICE",
+        "F-MAC-TRUST",
+        "F-OBSERVATIONS",
+        "F-TRANSITIONS",
+        "F-PRESERVE"
+      ],
+      "vectors": [
+        "v2.targets",
+        "observations.macos"
+      ],
+      "scenario_refs": [
+        "REL-05",
+        "REL-06"
+      ],
+      "gate_refs": [
+        "Q-DB-01",
+        "Q-DB-02",
+        "Q-DB-08",
+        "Q-RES-13"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-023",
+      "fixtures": [
+        "F-TRANSITIONS",
+        "F-WIN-TRUST",
+        "F-MAC-TRUST",
+        "F-IOS-RESTORE",
+        "F-PRESERVE"
+      ],
+      "vectors": [
+        "ios.transitions",
+        "v2.targets"
+      ],
+      "scenario_refs": [
+        "REL-05",
+        "REL-06"
+      ],
+      "gate_refs": [
+        "Q-DB-10",
+        "Q-SEC-09",
+        "Q-RES-10"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-024",
+      "fixtures": [
+        "F-V2-PROFILES",
+        "F-IOS-ACTIVE-APP",
+        "F-PRESERVE",
+        "F-TRANSITIONS",
+        "F-P1"
+      ],
+      "vectors": [
+        "v2.targets",
+        "ios.target",
+        "policy.p1",
+        "v2.mutations.observations"
+      ],
+      "scenario_refs": [
+        "REL-01",
+        "UX-04"
+      ],
+      "gate_refs": [
+        "Q-SEC-02",
+        "Q-SEC-09"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-025",
+      "fixtures": [
+        "F-WIN-SERVICE",
+        "F-WIN-PACKAGED-UI",
+        "F-MAC-SERVICE",
+        "F-MAC-UI",
+        "F-IOS-ACTIVE-APP",
+        "F-TRANSITIONS"
+      ],
+      "vectors": [
+        "observations.windows",
+        "observations.macos"
+      ],
+      "scenario_refs": [
+        "REL-07",
+        "UX-04"
+      ],
+      "gate_refs": [
+        "Q-SEC-03"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-026",
+      "fixtures": [
+        "F-REFUSAL",
+        "F-PRESERVE",
+        "F-VECTORS"
+      ],
+      "vectors": [
+        "legacy.mutations.all",
+        "v2.mutations.all",
+        "v2.mutations.kind",
+        "v2.mutations.cross_version",
+        "ios.negative"
+      ],
+      "scenario_refs": [
+        "REL-01",
+        "REL-05",
+        "REL-06"
+      ],
+      "gate_refs": [
+        "Q-DB-02",
+        "Q-DB-10",
+        "Q-RES-04",
+        "Q-RES-10"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-027",
+      "fixtures": [
+        "F-COVERAGE",
+        "F-LEGACY-ANDROID",
+        "F-V2-PROFILES",
+        "F-IOS-ACTIVE-APP",
+        "F-P1"
+      ],
+      "vectors": [
+        "legacy.target.canonical",
+        "v2.targets",
+        "ios.target",
+        "policy.p1"
+      ],
+      "scenario_refs": [
+        "OWN-01",
+        "OWN-02",
+        "REL-01",
+        "REL-05",
+        "REL-06",
+        "REL-07",
+        "UX-01",
+        "UX-03",
+        "UX-04",
+        "UX-06"
+      ],
+      "gate_refs": [
+        "Q-SEC-01",
+        "Q-DB-02",
+        "Q-DB-05",
+        "Q-RES-10"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-028",
+      "fixtures": [
+        "F-VECTORS",
+        "F-V2-PROFILES"
+      ],
+      "vectors": [
+        "v2.signed_body",
+        "v2.signed_envelope",
+        "v2.mutations.caps",
+        "v2.cap_controls"
+      ],
+      "scenario_refs": [
+        "REL-05",
+        "REL-06"
+      ],
+      "gate_refs": [
+        "Q-SEC-10"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-029",
+      "fixtures": [
+        "F-MAC-TRUST",
+        "F-MAC-SERVICE",
+        "F-OBSERVATIONS"
+      ],
+      "vectors": [
+        "observations.macos"
+      ],
+      "scenario_refs": [
+        "REL-05",
+        "REL-07"
+      ],
+      "gate_refs": [
+        "Q-SEC-01",
+        "Q-SEC-10"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-030",
+      "fixtures": [
+        "F-MAC-TRUST",
+        "F-MAC-SERVICE",
+        "F-OBSERVATIONS"
+      ],
+      "vectors": [
+        "observations.macos"
+      ],
+      "scenario_refs": [
+        "REL-05",
+        "REL-07"
+      ],
+      "gate_refs": [
+        "Q-SEC-01",
+        "Q-SEC-10"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-031",
+      "fixtures": [
+        "F-WIN-TRUST",
+        "F-WIN-SERVICE",
+        "F-OBSERVATIONS"
+      ],
+      "vectors": [
+        "observations.windows"
+      ],
+      "scenario_refs": [
+        "REL-05",
+        "REL-07"
+      ],
+      "gate_refs": [
+        "Q-SEC-01",
+        "Q-SEC-09"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-032",
+      "fixtures": [
+        "F-WIN-TRUST",
+        "F-WIN-PACKAGED-UI",
+        "F-OBSERVATIONS"
+      ],
+      "vectors": [
+        "observations.windows"
+      ],
+      "scenario_refs": [
+        "REL-01",
+        "REL-05"
+      ],
+      "gate_refs": [
+        "Q-SEC-01",
+        "Q-DB-05"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-033",
+      "fixtures": [
+        "F-IOS-RESTORE",
+        "F-IOS-NEGATIVE",
+        "F-TRANSITIONS",
+        "F-PRESERVE"
+      ],
+      "vectors": [
+        "ios.transitions",
+        "ios.observations"
+      ],
+      "scenario_refs": [
+        "REL-05",
+        "REL-06",
+        "REL-07"
+      ],
+      "gate_refs": [
+        "Q-DB-10",
+        "Q-RES-10"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-034",
+      "fixtures": [
+        "F-AUMID-BOUNDARY",
+        "F-V2-PROFILES",
+        "F-VECTORS"
+      ],
+      "vectors": [
+        "v2.targets.boundary",
+        "v2.mutations.grammar"
+      ],
+      "scenario_refs": [
+        "OWN-01"
+      ],
+      "gate_refs": [
+        "Q-SEC-07",
+        "Q-SEC-09"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-035",
+      "fixtures": [
+        "F-CROSS-VERSION",
+        "F-VECTORS"
+      ],
+      "vectors": [
+        "v2.mutations.cross_version",
+        "legacy.mutations.cross_version"
+      ],
+      "scenario_refs": [
+        "OWN-01"
+      ],
+      "gate_refs": [
+        "Q-SEC-07"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E3-008-036",
+      "fixtures": [
+        "F-P1",
+        "F-IOS-ACTIVE-APP",
+        "F-IOS-ADJUDICATION"
+      ],
+      "vectors": [
+        "policy.p1",
+        "ios.observations"
+      ],
+      "scenario_refs": [
+        "REL-07",
+        "UX-04"
+      ],
+      "gate_refs": [
+        "Q-SEC-01",
+        "Q-SEC-02"
+      ],
+      "status": "NOT_RUN"
+    }
+  ],
+  "execution": {
+    "case_status_default": "NOT_RUN",
+    "tested_revision": null,
+    "observed_results": [],
+    "native_evidence": [],
+    "static_checks": "See STATIC-CHECKS.md; static DATA checks are not runtime cases.",
+    "central_activity": "HELD"
+  }
+}

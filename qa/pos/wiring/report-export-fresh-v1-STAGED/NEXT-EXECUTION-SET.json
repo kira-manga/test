@@ -1,0 +1,383 @@
+{
+  "created_utc": "2026-10-24T18:52:59.201632+00:00",
+  "scope": "LOCAL_ONLY",
+  "executor": "/root/qa_auth",
+  "designer": "/root/qa_export_fresh",
+  "status": "NOT_RUN",
+  "phase": "SOURCE_AWARE_EXECUTOR_WIRING_PLANNING_ONLY",
+  "freeze_manifest_sha256": "5229c64b140b9c93a76d4c1c06109b5ab06af2492ec98657b7548f937250c5fc",
+  "design_version": "report-export-fresh-v1.1-amendment-1",
+  "baseline_source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+  "eventual_tested_combined_source_manifest": null,
+  "candidate_export_stage": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2",
+  "candidate_stage_source_manifest_sha256": "1157b31e97fe4273ec9db22c9934c271bf0d6441674d4abf087e151b2e631ede",
+  "candidate_source_is_integration_or_execution_evidence": false,
+  "application_execution_count": 0,
+  "assertion_evaluation_count": 0,
+  "complete_case_pass_count": 0,
+  "complete_original_scenario_pass_count": 0,
+  "coverage_import": "NONE",
+  "central": "HELD_PENDING_OWNER_HANDS_ON_AND_EXPLICIT_APPROVAL",
+  "frozen_copy_rule": "All frozen_* JSON objects are exact value copies under original file SHA-256 + JSON pointer; no input, expected result, action order, variant, assertion, status or attribution inside them is modified.",
+  "schema": "report-export-next-real-service-set-proposal/v1",
+  "proposal_status": "CONDITIONAL_NOT_AUTHORIZED_NOT_RUNNABLE",
+  "selected_case_id": "RXF-021",
+  "frozen_case_reference": {
+    "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/cases.json",
+    "sha256": "63261404d55c4ea5b1de801719b8d07bcf6211896aadc15274971cf972a124d8",
+    "json_pointer": "/cases/20",
+    "value_canonical_sha256": "5bb226750dd16d6cb6c41e4eaa09b5e5f6ca09885412be32839ed519f583f442",
+    "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+  },
+  "exact_frozen_case": {
+    "id": "RXF-021",
+    "title": "Finish receipt identity and export identity must match the original durable request",
+    "designer": "/root/qa_export_fresh",
+    "implementer": "NOT_EXPOSED",
+    "executor": "UNASSIGNED",
+    "reviewer": "UNASSIGNED",
+    "status": "NOT_RUN",
+    "test_layers": [
+      "L2",
+      "L3",
+      "L5"
+    ],
+    "platform_profile": "ALL_LOCAL_BOUNDARIES",
+    "network_profiles": [
+      "N2"
+    ],
+    "fixtures": [
+      "F-IDENT",
+      "F-NATIVE-BYTES"
+    ],
+    "identities": {
+      "export": "b24b56e4-f2e3-539e-9f57-bbd207a53c45",
+      "receipt": "58b501d8-c8ae-5c5d-afe9-ef67643f1f81",
+      "begin": "4223e50a-c596-55ac-9e77-dcf6d7028d25",
+      "finish1": "6eff456b-b948-5648-9158-ecde14de324e",
+      "finish2": "baafdbef-306c-50dd-814c-2e5e65e48e6b",
+      "other_export": "0cf08524-3b2e-5603-a3c8-de0a013b34db",
+      "other_receipt": "d92decc9-7525-5878-96ba-39066c6b696a",
+      "other_begin": "60f0b1eb-0e7a-5b34-9fa8-82bab5a2656b",
+      "other_finish": "e19c04bc-e081-5b91-8745-c2dd4e5be63a"
+    },
+    "default_query": {
+      "section": "PAID_SALES",
+      "after": null,
+      "limit": 5,
+      "delivery": "EXPORT"
+    },
+    "default_actor": "F-IDENT.actor_A / branch_A / G11",
+    "preconditions": [
+      "Each case starts independently with versioned synthetic fixtures and actual authenticated provisioned local master.",
+      "Durably stage original identities before dispatch; secret material is generated at execution only.",
+      "Use real production persistence and native capability for the claimed layer; absent binding/platform is NOT_RUN with dependency, never success."
+    ],
+    "actions": [
+      {
+        "id": "RXF-021.A01",
+        "binding_id": "BEGIN",
+        "inputs": {
+          "operationId": "$begin",
+          "exportId": "$export",
+          "nativeReceiptId": "$receipt",
+          "query": {
+            "section": "PAID_SALES",
+            "after": null,
+            "limit": 5,
+            "delivery": "EXPORT"
+          },
+          "destination": "DESKTOP_LOCAL_FILE"
+        },
+        "action": "Create REQUESTED audit.",
+        "status": "NOT_RUN",
+        "explicit_substeps": [
+          {
+            "id": "RXF-021.A01.S01",
+            "step": {
+              "procedure_or_business_action": "BEGIN",
+              "input_binding": "parent exact inputs"
+            },
+            "status": "NOT_RUN"
+          }
+        ]
+      },
+      {
+        "id": "RXF-021.A02",
+        "binding_id": "FINISH",
+        "inputs": {
+          "operationId": "$finish1",
+          "exportId": "$export",
+          "expectedRevision": 0,
+          "nativeReceiptId": "$other_receipt",
+          "outcome": "CANCELLED_BEFORE_PUBLICATION",
+          "file": null
+        },
+        "action": "Attempt Finish with a different native receipt.",
+        "status": "NOT_RUN",
+        "explicit_substeps": [
+          {
+            "id": "RXF-021.A02.S01",
+            "step": {
+              "procedure_or_business_action": "FINISH",
+              "input_binding": "parent exact inputs"
+            },
+            "status": "NOT_RUN"
+          }
+        ]
+      },
+      {
+        "id": "RXF-021.A03",
+        "binding_id": "FINISH",
+        "inputs": {
+          "operationId": "$other_finish",
+          "exportId": "$other_export",
+          "expectedRevision": 0,
+          "nativeReceiptId": "$receipt",
+          "outcome": "PUBLICATION_OUTCOME_UNKNOWN",
+          "file": null
+        },
+        "action": "Attempt Finish against a nonexistent different export using the known receipt.",
+        "status": "NOT_RUN",
+        "explicit_substeps": [
+          {
+            "id": "RXF-021.A03.S01",
+            "step": {
+              "procedure_or_business_action": "FINISH",
+              "input_binding": "parent exact inputs"
+            },
+            "status": "NOT_RUN"
+          }
+        ]
+      },
+      {
+        "id": "RXF-021.A04",
+        "binding_id": "LOOKUP_AUDIT",
+        "inputs": {
+          "exportId": "$export"
+        },
+        "action": "Inspect the original aggregate and operation identities.",
+        "status": "NOT_RUN",
+        "explicit_substeps": [
+          {
+            "id": "RXF-021.A04.S01",
+            "step": {
+              "procedure_or_business_action": "LOOKUP_AUDIT",
+              "input_binding": "parent exact inputs"
+            },
+            "status": "NOT_RUN"
+          }
+        ]
+      }
+    ],
+    "assertions": [
+      {
+        "id": "RXF-021.E01",
+        "observable": "Receipt/export mismatches",
+        "expected": "Typed rejection; original REQUESTED revision0 and original receipt/query/destination are unchanged. No new or adopted export is created by Finish.",
+        "oracle_origin": "independent requirements-derived design",
+        "status": "NOT_RUN",
+        "observation_action_ids": [
+          "RXF-021.A01",
+          "RXF-021.A02",
+          "RXF-021.A03",
+          "RXF-021.A04"
+        ],
+        "evaluation_rule": "Evaluate once on immutable per-action/substep observations after the full case schedule. Named before/after/variant states in the exact expectation refer to their recorded checkpoints; do not replace earlier observations with the final latest state or execute every assertion after every action."
+      },
+      {
+        "id": "RXF-021.E02",
+        "observable": "Data/files",
+        "expected": "No report read or file lookup is implied by an attacker supplying receipt/export IDs; no paths or other receipt metadata disclosed.",
+        "oracle_origin": "independent requirements-derived design",
+        "status": "NOT_RUN",
+        "observation_action_ids": [
+          "RXF-021.A01",
+          "RXF-021.A02",
+          "RXF-021.A03",
+          "RXF-021.A04"
+        ],
+        "evaluation_rule": "Evaluate once on immutable per-action/substep observations after the full case schedule. Named before/after/variant states in the exact expectation refer to their recorded checkpoints; do not replace earlier observations with the final latest state or execute every assertion after every action."
+      },
+      {
+        "id": "RXF-021.E90",
+        "observable": "Actual business ledger/source/private-data/native side effects attributable solely to audit/query/export operations",
+        "expected": {
+          "stock_quantity_delta": "0",
+          "inventory_value_delta_minor": "0",
+          "sales_or_collections_delta_minor": "0",
+          "cash_delta_minor": "0",
+          "refund_or_return_entitlement_delta": "0",
+          "price_policy_permission_mutation_count": 0,
+          "posted_report_source_rewrite_count": 0,
+          "automatic_open_send_upload_count": 0,
+          "central_or_bank_call_count": 0
+        },
+        "note": "Explicit setup/fault/policy changes are separate scheduled inputs, never export side effects. Rejected operations may append redacted security rejection evidence, not business or delivery effects.",
+        "status": "NOT_RUN",
+        "observation_action_ids": [
+          "RXF-021.A01",
+          "RXF-021.A02",
+          "RXF-021.A03",
+          "RXF-021.A04"
+        ],
+        "evaluation_rule": "Evaluate once on immutable per-action/substep observations after the full case schedule. Named before/after/variant states in the exact expectation refer to their recorded checkpoints; do not replace earlier observations with the final latest state or execute every assertion after every action."
+      },
+      {
+        "id": "RXF-021.E91",
+        "observable": "Evidence path, implementation identity and unresolved result handling",
+        "expected": "Observe actual production service/transport/storage/native path specified by layer and independent fresh-connection/OS readback. No mock/demo/training repository substitutes, boolean saved flag, build-only or unit-only pass. Original actor and staged operation identities survive retry/restart; no automatic new export identity.",
+        "status": "NOT_RUN",
+        "observation_action_ids": [
+          "RXF-021.A01",
+          "RXF-021.A02",
+          "RXF-021.A03",
+          "RXF-021.A04"
+        ],
+        "evaluation_rule": "Evaluate once on immutable per-action/substep observations after the full case schedule. Named before/after/variant states in the exact expectation refer to their recorded checkpoints; do not replace earlier observations with the final latest state or execute every assertion after every action."
+      }
+    ],
+    "fault_schedule": [],
+    "dependencies": [
+      "D-ERRORS"
+    ],
+    "original_scenario_ids": [
+      "CFG-06",
+      "REL-04",
+      "UX-06"
+    ],
+    "engineering_gate_ids": [
+      "Q-SEC-07",
+      "Q-RES-02"
+    ],
+    "source_citations": [
+      {
+        "source_id": "ACCEPT",
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+        "section": "CFG-06, REL-04, UX-06"
+      },
+      {
+        "source_id": "QUALITY",
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+        "section": "Q-SEC-07, Q-RES-02"
+      },
+      {
+        "source_id": "OWNER",
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/OWNER-DIRECTIVE.md",
+        "section": "Mandatory independent design, local-only hold"
+      },
+      {
+        "source_id": "EXPORT",
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-REPORT-EXPORT-AUDIT-v1.md",
+        "section": "Public procedures; States; Required real application/native sequence"
+      },
+      {
+        "source_id": "PAGE",
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-BRANCH-REPORT-PAGE-v1.md",
+        "section": "API and semantics; UI and export obligations"
+      },
+      {
+        "source_id": "EXPORT11",
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-REPORT-EXPORT-AUDIT-v1.1.md",
+        "section": "Historical operation recovery versus NEW mutations/dedicated export-ID READ; v1.1 clarification"
+      }
+    ],
+    "notes": "",
+    "execution_record": {
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": null
+    }
+  },
+  "ordered_action_ids": [
+    "RXF-021.A01",
+    "RXF-021.A02",
+    "RXF-021.A03",
+    "RXF-021.A04"
+  ],
+  "assertion_ids": [
+    "RXF-021.E01",
+    "RXF-021.E02",
+    "RXF-021.E90",
+    "RXF-021.E91"
+  ],
+  "rationale": "Small substantive identity/ownership-preservation service schedule with two rejected Finish mutations and real fresh metadata/durable evidence. These four actions do not require a positive report read/CSV/native publication; no source money is invented and no valid file save is faked.",
+  "concrete_route_plan": [
+    {
+      "action_id": "RXF-021.A01",
+      "routes": [
+        "R-EXPORT-COMMAND",
+        "R-SERVICE"
+      ],
+      "call_mapping": "Exact Begin DTO and original $begin through LocalSalesService.execute/LocalMasterEndpoint.execute; durably retain original body/identity before dispatch."
+    },
+    {
+      "action_id": "RXF-021.A02",
+      "routes": [
+        "R-EXPORT-COMMAND",
+        "R-SERVICE"
+      ],
+      "call_mapping": "Exact wrong-receipt CANCELLED(null) Finish under $finish1, without asserting a genuine successful cancellation/file; observe typed public refusal and unchanged original state."
+    },
+    {
+      "action_id": "RXF-021.A03",
+      "routes": [
+        "R-EXPORT-COMMAND",
+        "R-SERVICE"
+      ],
+      "call_mapping": "Exact nonexistent $other_export UNKNOWN(null) Finish under $other_finish with original receipt; retain distinct attempted operation and no adopted/new export evidence."
+    },
+    {
+      "action_id": "RXF-021.A04",
+      "routes": [
+        "R-EXPORT-READ",
+        "R-PERSISTENCE"
+      ],
+      "call_mapping": "Actual currently authorized original export-ID read plus independent fresh durable observations of original aggregate/owner/operations and wider side-effect baseline."
+    }
+  ],
+  "not_a_new_oracle": "The exact cloned frozen case including F-IDENT/F-NATIVE-BYTES, all preconditions, E01/E02/E90/E91, platforms/networks and observations remains authoritative. No assertion is weakened or skipped by this proposal.",
+  "prerequisites": [
+    "Explicit lead disposition/authorization for a new executor and later one coordinated heavy slot; this packet authorizes neither.",
+    "Authorized behavior-only D-ERRORS exact public typed-refusal mapping; source NATIVE_RECEIPT_MISMATCH and NOT_FOUND are candidate names only, never self-authorizing expected outputs.",
+    "Authentic F-IDENT qualification provisioning/current auth, real installed authority/writer/key/peer/custody/retirement and legitimate frozen IDs/clock. No accepting providers or raw protected DB setup.",
+    "Reviewed durable original staging binding for this direct service slice; do not substitute a test file or patch native IDs and then claim native journal acceptance.",
+    "Exact future combined source/registry/actual Room driver/configuration and reviewed read-only fresh connection/process observer.",
+    "All four action checkpoints plus full side-effect/disclosure/call evidence; absence of a positive save is not evidence that all native/platform assertions were met."
+  ],
+  "not_required_by_these_four_action_bodies": [
+    "Positive CSV byte-golden execution",
+    "Positive native file save",
+    "Authentic F-PAID financial fixture (not listed for RXF-021)"
+  ],
+  "no_waiver": "No complete case/platform/original-scenario PASS from this proposed service slice; residual E90/E91/native/platform/network variants remain explicitly NOT_RUN/PARTIAL unless actually observed in separately reviewed execution.",
+  "proposed_run_command": null,
+  "proposed_build_command": null,
+  "produced_app_harness": null,
+  "follow_on_sets": [
+    {
+      "case_id": "RXF-020",
+      "reason": "Next unique export identity schedule after D-ERRORS duplicate disposition and full authentic F-PAID setup; do not drop listed fixture."
+    },
+    {
+      "case_id": "RXF-018",
+      "reason": "Actual master/client restart + exact replay after protected original staging/native-ID/custody binding; not an in-process replay substitute."
+    },
+    {
+      "case_id": "RXF-004",
+      "reason": "All20 grant truth-table actions after actual prepared policy activation and F-PAID source; not smaller than21."
+    },
+    {
+      "case_id": "RXF-084",
+      "reason": "A01 explicitly permits audit-only PUBLISHED attestation without delivered destination; D-DIGEST/ERRORS and actual UI/native-unavailable meaning remain."
+    }
+  ],
+  "rejected_shortcuts": [
+    "RXF-035 is not native-free: A02 genuinely unavailable/missing destination and UI meaning are explicit.",
+    "RXF-091 includes genuine native cancellation; do not replace its setup with invented CANCELLED proof.",
+    "RXF-092 includes actual supervisor recovery-audit storage failure; a successful lookup alone is not the case.",
+    "RXF-023.A03 cannot be mapped to AFTER_EFFECTS in result-first captured order.",
+    "No fixed-limit5 UI substitution for RXF-042/044 limit2; no ASCII filename or generated-ID substitution."
+  ]
+}

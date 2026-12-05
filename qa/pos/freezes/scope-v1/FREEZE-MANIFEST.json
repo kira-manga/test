@@ -1,0 +1,101 @@
+{
+  "schema": "independent-design-freeze/v1",
+  "freeze_id": "scope-v1",
+  "frozen_at_utc": "2026-10-24T10:51:41.152020+00:00",
+  "lead": "/root",
+  "designer": "/root/qa_scope",
+  "isolation": "Fresh context with instruction-enforced requirements-only allowlist; not OS sandbox",
+  "scenarios": 141,
+  "feature_groups": 105,
+  "engineering_gates": 79,
+  "resilience_cases": 70,
+  "execution_status_at_freeze": "NOT_EXECUTED",
+  "alterations_to_inputs_assertions_expectations": "NONE; byte-identical copy",
+  "files": [
+    {
+      "path": "ISOLATION.md",
+      "bytes": 2781,
+      "sha256": "79f21ed8d3c573cfa5c53179aeb35d9a0f00b887e5b177eadfae67d920ee408a"
+    },
+    {
+      "path": "README.md",
+      "bytes": 2078,
+      "sha256": "4447db8b6ac328a754219101a615edbb38656bb6bc350d93a5804b16717a9898"
+    },
+    {
+      "path": "REQUIREMENTS-QUESTIONS.md",
+      "bytes": 6840,
+      "sha256": "ac9becdf57409e45e2e5113cf96111ec768f705f2d3288caee04eb6e172f4f35"
+    },
+    {
+      "path": "assemble-design.py",
+      "bytes": 61199,
+      "sha256": "e4b94a1f9090890ba33091f7fa9336d49bf7a1e2b1877518f65c8144568da2d5"
+    },
+    {
+      "path": "business-features.py",
+      "bytes": 32394,
+      "sha256": "ba6f3953808b393ca0063e5d20818bbd6d211edad41976a73b977e83b8541bed"
+    },
+    {
+      "path": "design-validation.json",
+      "bytes": 1813,
+      "sha256": "4e766012c862541abc08893bda0dd434c4febb30ee6211a77383ecbfa3242057"
+    },
+    {
+      "path": "feature-register.json",
+      "bytes": 357323,
+      "sha256": "ea8b55a0b9e5ba43309ce6f925cae1e94aba19381432078c2dd1a4fff9c1a95f"
+    },
+    {
+      "path": "finish-design.py",
+      "bytes": 14103,
+      "sha256": "d23d2d6dfe74a901e798acb15e57b34c898e15c7426e23a9f54c659a3a107c53"
+    },
+    {
+      "path": "read-manifest.json",
+      "bytes": 12554,
+      "sha256": "63d524805e26f439b32ac4e3f243722250523975a8183bd730d1ee1254c31dd1"
+    },
+    {
+      "path": "resilience-cases-core.py",
+      "bytes": 21298,
+      "sha256": "970dc0b40253e6e846467ad333472ac011a5d2261697d6faa619b755e3e13fc6"
+    },
+    {
+      "path": "resilience-cases-native.py",
+      "bytes": 23122,
+      "sha256": "df781caa65908d07222b377aa56fa7d66c2abbddcf9320dbaca94861b8c8c746"
+    },
+    {
+      "path": "resilience-cases-recovery.py",
+      "bytes": 23555,
+      "sha256": "5287b88668365f9053024808a782d7ea3d676c107d5f587697f49abede9007fd"
+    },
+    {
+      "path": "resilience-cases.json",
+      "bytes": 354434,
+      "sha256": "7fe27415c96f1a9d64b37f2661de691656187ff1f7dfb7a13b855bca56a39959"
+    },
+    {
+      "path": "resilience-fixtures.py",
+      "bytes": 11102,
+      "sha256": "cc2b2b658596e29a4807aae4d281b1c45f3b827f5a4dac04b6b4d3ebe3c0b145"
+    },
+    {
+      "path": "runtime-features.py",
+      "bytes": 21646,
+      "sha256": "ff8333638719afe73bf646e6cc3625e9b1b93ef869502fc1f328a4f2cc9e8f63"
+    },
+    {
+      "path": "traceability.csv",
+      "bytes": 241349,
+      "sha256": "59fa80248cf5a6b7ffbaee9b712968636f7564e85f35efc0d886fb45d6cea9e0"
+    },
+    {
+      "path": "traceability.json",
+      "bytes": 458814,
+      "sha256": "649b70229cce0c6c623a79ca1badc6a6ea8ef1a122c8184a7d15f322053ff12d"
+    }
+  ]
+}

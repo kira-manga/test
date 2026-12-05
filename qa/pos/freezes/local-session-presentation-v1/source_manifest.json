@@ -1,0 +1,749 @@
+{
+  "packet": "local-session-presentation-v1",
+  "status": "DESIGNED / NOT FROZEN / NOT RUN",
+  "design_date_utc": "2026-10-28",
+  "designer": {
+    "identity": "/root/session_presentation_independent_design",
+    "role": "Fresh independent requirements-only test designer; not implementer/executor",
+    "assistant": "Codex",
+    "model": "GPT-6 (session-declared)",
+    "exact_deployment_variant": "Not exposed to this independent agent; no runtime model-identity API or external documentation was used to guess it."
+  },
+  "implementer": {
+    "identity": null,
+    "separate_required": true,
+    "reason": "No implementer identity/source/reasoning supplied or inspected."
+  },
+  "executor": {
+    "identity": null,
+    "separate_required": true,
+    "reason": "Lead must assign after freeze; no execution here."
+  },
+  "lead": {
+    "identity": "/root",
+    "freeze_status": "Pending; designer does not freeze"
+  },
+  "issue_context_labels": [
+    "#50",
+    "#14"
+  ],
+  "specific_unresolved_binding": "#59: exact original public SKU review definition/schema and qualified local/native signing fixture",
+  "working_directory_from_session": "/root/projects/ukkera",
+  "assigned_write_directory": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-session-presentation-v1",
+  "input_files_actually_read": [
+    {
+      "exact_read_path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/AGENTS.md",
+      "relative_to_qa_pos": "AGENTS.md",
+      "bytes": 1739,
+      "sha256": "ed29f85aa0a14b887d5af4e7f2022340a4ec2691f31ecb524e4cadbee6bc94a6",
+      "read_modes_and_excerpts": [
+        "Entire file read before work; full-byte hash read."
+      ]
+    },
+    {
+      "exact_read_path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "relative_to_qa_pos": "requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "read_modes_and_excerpts": [
+        "Entire file read; later numbered entire read; full-byte hash read."
+      ]
+    },
+    {
+      "exact_read_path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original-manifest.json",
+      "relative_to_qa_pos": "requirements/original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "read_modes_and_excerpts": [
+        "Entire metadata manifest read; full-byte hash read. Excluded-file metadata is present but excluded-file bytes were never accessed."
+      ]
+    },
+    {
+      "exact_read_path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "relative_to_qa_pos": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "read_modes_and_excerpts": [
+        "Entire file numbered read; lines 142-260 separately read without truncation; full-byte hash and original-ID metadata read."
+      ],
+      "original_manifest_sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "original_manifest_bytes": 28478,
+      "matches_original_manifest": true
+    },
+    {
+      "exact_read_path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "relative_to_qa_pos": "requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "bytes": 47570,
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "read_modes_and_excerpts": [
+        "Entire file searched by rg for session/revocation/auth/permission/idempotency/restart/presentation references and heading scan. Numbered excerpts 24-68, 226-239, 336-358; full-byte hash read."
+      ],
+      "original_manifest_sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "original_manifest_bytes": 47570,
+      "matches_original_manifest": true
+    },
+    {
+      "exact_read_path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "relative_to_qa_pos": "requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "read_modes_and_excerpts": [
+        "Entire file searched by rg for session/revocation/auth/permission/idempotency/restart/presentation references and heading scan. Numbered excerpts 25-56, 106-115, 250-275, 287-331, 349-368; full-byte hash read."
+      ],
+      "original_manifest_sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "original_manifest_bytes": 74709,
+      "matches_original_manifest": true
+    },
+    {
+      "exact_read_path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "relative_to_qa_pos": "requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "bytes": 27227,
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "read_modes_and_excerpts": [
+        "Entire file searched by rg for session/revocation/auth/permission/idempotency/restart/presentation references and heading scan. Numbered excerpts 1-37, 123-150; full-byte hash read."
+      ],
+      "original_manifest_sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "original_manifest_bytes": 27227,
+      "matches_original_manifest": true
+    },
+    {
+      "exact_read_path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "relative_to_qa_pos": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "read_modes_and_excerpts": [
+        "Entire file searched by rg for session/revocation/auth/permission/idempotency/restart/presentation references and heading scan. Numbered excerpts 9-128, 181-248, 295-359; full-byte hash and gate-ID metadata read."
+      ],
+      "original_manifest_sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "original_manifest_bytes": 52836,
+      "matches_original_manifest": true
+    },
+    {
+      "exact_read_path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_AGENT_TASKS.md",
+      "relative_to_qa_pos": "requirements/original/POS_AGENT_TASKS.md",
+      "bytes": 37013,
+      "sha256": "3d8455880262eb0653e87c5e46872336f9ac637b52691c52868e0d30ab9cc57c",
+      "read_modes_and_excerpts": [
+        "Entire original requirements file searched by rg for session/revocation/auth/permission/idempotency/restart/presentation and head-password/navigation references. Some batch output was truncated; no expectation relies on unseen text. Full-byte hash read."
+      ],
+      "original_manifest_sha256": "3d8455880262eb0653e87c5e46872336f9ac637b52691c52868e0d30ab9cc57c",
+      "original_manifest_bytes": 37013,
+      "matches_original_manifest": true
+    },
+    {
+      "exact_read_path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_OPEN_DECISIONS_REVIEW.md",
+      "relative_to_qa_pos": "requirements/original/POS_OPEN_DECISIONS_REVIEW.md",
+      "bytes": 14941,
+      "sha256": "504b450c9c4f24fe3fba1fee0441b69a734a915d95a1ea29aab2de21bafce0a4",
+      "read_modes_and_excerpts": [
+        "Entire original requirements file searched by rg for session/revocation/auth/permission/idempotency/restart/presentation, head-password/navigation references and heading scan. Numbered excerpts 43-71, 73-104; full-byte hash read."
+      ],
+      "original_manifest_sha256": "504b450c9c4f24fe3fba1fee0441b69a734a915d95a1ea29aab2de21bafce0a4",
+      "original_manifest_bytes": 14941,
+      "matches_original_manifest": true
+    },
+    {
+      "exact_read_path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "relative_to_qa_pos": "requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "bytes": 87355,
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "read_modes_and_excerpts": [
+        "Entire original requirements file searched by rg for session/revocation/auth/permission/idempotency/restart/presentation, head-password/navigation references and heading scan. Numbered excerpts 140-282, 457-482; full-byte hash read."
+      ],
+      "original_manifest_sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "original_manifest_bytes": 87355,
+      "matches_original_manifest": true
+    },
+    {
+      "exact_read_path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "relative_to_qa_pos": "requirements/original/POS_TEST_TRACEABILITY.csv",
+      "bytes": 88119,
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "read_modes_and_excerpts": [
+        "Entire original specified/not-executed coverage file searched by rg for session/revocation/auth/permission/idempotency/restart/presentation and head-password/navigation references. Later exact anchored rows for CASH-06, OWN-01/02, KIT-02, PAY-04, RET-04, REL-01/03/04/07/08/09, CFG-02/05/06, UX-05/06/07 plus header were read. Some earlier batch output was truncated. Full-byte hash read."
+      ],
+      "original_manifest_sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "original_manifest_bytes": 88119,
+      "matches_original_manifest": true
+    }
+  ],
+  "public_behavior_inputs": {
+    "messages": "Initial behavior-only NEW_TASK, local catalog clarification, and reaffirmation from /root",
+    "exact_retained_copy": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-session-presentation-v1/PUBLIC-BEHAVIOR-INPUT.md",
+    "copy_sha256": "3c2ac89ba4a4dcb72f11dcb2e2a7b1e619c83a2e163dd4706d953c5becf31303",
+    "public_contract_files_assigned_and_read": [],
+    "github_issues_accessed": []
+  },
+  "source_ref_catalog": {
+    "ACCEPTANCE-SETUP": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Isolated fixture setup; Setup/daily interface",
+      "line_ranges": [
+        {
+          "start": 5,
+          "end": 7
+        },
+        {
+          "start": 202,
+          "end": 213
+        },
+        {
+          "start": 215,
+          "end": 219
+        }
+      ]
+    },
+    "ACCEPTANCE-CASH-06": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "CASH-06",
+      "line_ranges": [
+        {
+          "start": 18,
+          "end": 18
+        }
+      ]
+    },
+    "ACCEPTANCE-OWN": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Identity/order ownership/table-bill operations",
+      "line_ranges": [
+        {
+          "start": 26,
+          "end": 40
+        }
+      ]
+    },
+    "ACCEPTANCE-KIT-02": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "KIT-01/02 original send and stable recovery",
+      "line_ranges": [
+        {
+          "start": 46,
+          "end": 47
+        }
+      ]
+    },
+    "ACCEPTANCE-PAY-04": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "PAY-04",
+      "line_ranges": [
+        {
+          "start": 83,
+          "end": 83
+        }
+      ]
+    },
+    "ACCEPTANCE-RET-04": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "RET-04",
+      "line_ranges": [
+        {
+          "start": 102,
+          "end": 102
+        }
+      ]
+    },
+    "ACCEPTANCE-TAX-07": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "TAX-07",
+      "line_ranges": [
+        {
+          "start": 123,
+          "end": 123
+        }
+      ]
+    },
+    "ACCEPTANCE-REL": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Runtime/synchronization/recovery",
+      "line_ranges": [
+        {
+          "start": 127,
+          "end": 140
+        }
+      ]
+    },
+    "ACCEPTANCE-CFG": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Company permissions/report scope/approvals",
+      "line_ranges": [
+        {
+          "start": 142,
+          "end": 153
+        }
+      ]
+    },
+    "ACCEPTANCE-CAT": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Product capabilities/identity/production",
+      "line_ranges": [
+        {
+          "start": 166,
+          "end": 179
+        }
+      ]
+    },
+    "ACCEPTANCE-UX": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Setup/daily interface/training UX-05/06/07",
+      "line_ranges": [
+        {
+          "start": 202,
+          "end": 213
+        }
+      ]
+    },
+    "ARCHITECTURE-MOBILE": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "section": "4.1 Mobile master operating contract",
+      "line_ranges": [
+        {
+          "start": 140,
+          "end": 152
+        }
+      ]
+    },
+    "ARCHITECTURE-TOKENS": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "section": "7 Tokens/permission enforcement",
+      "line_ranges": [
+        {
+          "start": 200,
+          "end": 222
+        }
+      ]
+    },
+    "ARCHITECTURE-SWITCH": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "section": "8 Switching users without leakage/misattribution",
+      "line_ranges": [
+        {
+          "start": 224,
+          "end": 243
+        }
+      ]
+    },
+    "ARCHITECTURE-SERVICE": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "section": "18.1 Closing a screen versus stopping a branch",
+      "line_ranges": [
+        {
+          "start": 457,
+          "end": 481
+        }
+      ]
+    },
+    "BLUEPRINT-IDS": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "2.1/2.2 Scalars/IDs/tenant boundaries",
+      "line_ranges": [
+        {
+          "start": 25,
+          "end": 54
+        }
+      ]
+    },
+    "BLUEPRINT-AUTH": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "4.2 Local authentication/approvals",
+      "line_ranges": [
+        {
+          "start": 106,
+          "end": 115
+        }
+      ]
+    },
+    "BLUEPRINT-PENDING": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "PendingClientOperation; protected result recovery",
+      "line_ranges": [
+        {
+          "start": 113,
+          "end": 115
+        },
+        {
+          "start": 287,
+          "end": 297
+        }
+      ]
+    },
+    "BLUEPRINT-ENVELOPE": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "5.1 Semantic request versus transient authentication/routing",
+      "line_ranges": [
+        {
+          "start": 250,
+          "end": 274
+        }
+      ]
+    },
+    "BLUEPRINT-RESULTS": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "5.3 Result/recovery statuses",
+      "line_ranges": [
+        {
+          "start": 287,
+          "end": 297
+        }
+      ]
+    },
+    "BLUEPRINT-ERRORS": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "5.4 Typed error taxonomy",
+      "line_ranges": [
+        {
+          "start": 299,
+          "end": 311
+        }
+      ]
+    },
+    "BLUEPRINT-READS": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "6 Read projections/change cursor invalidation",
+      "line_ranges": [
+        {
+          "start": 313,
+          "end": 329
+        }
+      ]
+    },
+    "BLUEPRINT-AUTHORITY": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "8 Authority/complete recovery records",
+      "line_ranges": [
+        {
+          "start": 349,
+          "end": 368
+        }
+      ]
+    },
+    "COMPANY-POLICY": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "section": "1 Company head/delegation/configurable limits",
+      "line_ranges": [
+        {
+          "start": 5,
+          "end": 25
+        }
+      ]
+    },
+    "COMPANY-REPORTS": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "section": "2 Reports/exports/alerts",
+      "line_ranges": [
+        {
+          "start": 27,
+          "end": 35
+        }
+      ]
+    },
+    "COMPANY-UX": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "section": "8 Everyday interface/operational recovery",
+      "line_ranges": [
+        {
+          "start": 138,
+          "end": 148
+        }
+      ]
+    },
+    "OPERATIONAL-CASH": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "2 Accounts; 4 cash custody/lock/re-login",
+      "line_ranges": [
+        {
+          "start": 24,
+          "end": 38
+        },
+        {
+          "start": 52,
+          "end": 67
+        }
+      ]
+    },
+    "OPERATIONAL-PAYMENTS": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "9 Payments/delivery/monetary corrections",
+      "line_ranges": [
+        {
+          "start": 226,
+          "end": 238
+        }
+      ]
+    },
+    "QUALITY-INVARIANTS": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "2 Non-negotiable invariants/independent ledger oracles",
+      "line_ranges": [
+        {
+          "start": 28,
+          "end": 42
+        }
+      ]
+    },
+    "QUALITY-FIXTURES": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "4.1 Synthetic fixture catalog",
+      "line_ranges": [
+        {
+          "start": 64,
+          "end": 84
+        }
+      ]
+    },
+    "QUALITY-NETWORK": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "4.2 Network/failure profiles",
+      "line_ranges": [
+        {
+          "start": 86,
+          "end": 100
+        }
+      ]
+    },
+    "QUALITY-PLATFORMS": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "4.3 Platform roles/local adapter",
+      "line_ranges": [
+        {
+          "start": 102,
+          "end": 108
+        }
+      ]
+    },
+    "QUALITY-UI-TRANSITION": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "5 Required command expansion/UI-session transitions",
+      "line_ranges": [
+        {
+          "start": 110,
+          "end": 127
+        }
+      ]
+    },
+    "QUALITY-SECURITY": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "9 Auth/tenancy/transport security",
+      "line_ranges": [
+        {
+          "start": 181,
+          "end": 198
+        }
+      ]
+    },
+    "QUALITY-APPROVAL": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "Q-SEC-05 approval binding",
+      "line_ranges": [
+        {
+          "start": 191,
+          "end": 191
+        }
+      ]
+    },
+    "QUALITY-AUTHORITY": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "Q-SEC-09; Q-RES-07/08/09/10",
+      "line_ranges": [
+        {
+          "start": 195,
+          "end": 198
+        },
+        {
+          "start": 211,
+          "end": 215
+        }
+      ]
+    },
+    "QUALITY-FAULTS": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "10 Fault/race/recovery/reconciliation matrix",
+      "line_ranges": [
+        {
+          "start": 200,
+          "end": 221
+        }
+      ]
+    },
+    "QUALITY-NAVIGATION": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "11 Navigation/application behavior",
+      "line_ranges": [
+        {
+          "start": 223,
+          "end": 247
+        }
+      ]
+    },
+    "QUALITY-SCOPES": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "Q-NAV-09 and Q-DI-02 observable lifetimes",
+      "line_ranges": [
+        {
+          "start": 237,
+          "end": 242
+        }
+      ]
+    },
+    "QUALITY-OS": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "14 Required OS/package/physical matrix",
+      "line_ranges": [
+        {
+          "start": 295,
+          "end": 315
+        }
+      ]
+    },
+    "OWNER-2": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "section": "Owner local completion/independent synthetic qualification/central hold",
+      "line_ranges": [
+        {
+          "start": 5,
+          "end": 10
+        }
+      ]
+    },
+    "OWNER-TEST-SEPARATION": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "section": "Mandatory independent design and verification",
+      "line_ranges": [
+        {
+          "start": 12,
+          "end": 22
+        }
+      ]
+    },
+    "PB-01": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-session-presentation-v1/PUBLIC-BEHAVIOR-INPUT.md",
+      "section": "Lead assigned public outcome/clarification PB-01",
+      "line_ranges": [
+        {
+          "start": 13,
+          "end": 13
+        }
+      ],
+      "provenance": "Public behavior-only lead message, copied verbatim; no issue/network/source inspection."
+    },
+    "PB-02": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-session-presentation-v1/PUBLIC-BEHAVIOR-INPUT.md",
+      "section": "Lead assigned public outcome/clarification PB-02",
+      "line_ranges": [
+        {
+          "start": 14,
+          "end": 14
+        }
+      ],
+      "provenance": "Public behavior-only lead message, copied verbatim; no issue/network/source inspection."
+    },
+    "PB-03": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-session-presentation-v1/PUBLIC-BEHAVIOR-INPUT.md",
+      "section": "Lead assigned public outcome/clarification PB-03",
+      "line_ranges": [
+        {
+          "start": 15,
+          "end": 15
+        }
+      ],
+      "provenance": "Public behavior-only lead message, copied verbatim; no issue/network/source inspection."
+    },
+    "PB-04": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-session-presentation-v1/PUBLIC-BEHAVIOR-INPUT.md",
+      "section": "Lead assigned public outcome/clarification PB-04",
+      "line_ranges": [
+        {
+          "start": 16,
+          "end": 16
+        }
+      ],
+      "provenance": "Public behavior-only lead message, copied verbatim; no issue/network/source inspection."
+    },
+    "PB-05": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-session-presentation-v1/PUBLIC-BEHAVIOR-INPUT.md",
+      "section": "Lead assigned public outcome/clarification PB-05",
+      "line_ranges": [
+        {
+          "start": 17,
+          "end": 17
+        }
+      ],
+      "provenance": "Public behavior-only lead message, copied verbatim; no issue/network/source inspection."
+    },
+    "PB-06": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-session-presentation-v1/PUBLIC-BEHAVIOR-INPUT.md",
+      "section": "Lead assigned public outcome/clarification PB-06",
+      "line_ranges": [
+        {
+          "start": 18,
+          "end": 18
+        }
+      ],
+      "provenance": "Public behavior-only lead message, copied verbatim; no issue/network/source inspection."
+    },
+    "PB-07": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-session-presentation-v1/PUBLIC-BEHAVIOR-INPUT.md",
+      "section": "Lead assigned public outcome/clarification PB-07",
+      "line_ranges": [
+        {
+          "start": 19,
+          "end": 19
+        }
+      ],
+      "provenance": "Public behavior-only lead message, copied verbatim; no issue/network/source inspection."
+    },
+    "PB-08": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-session-presentation-v1/PUBLIC-BEHAVIOR-INPUT.md",
+      "section": "Lead assigned public outcome/clarification PB-08",
+      "line_ranges": [
+        {
+          "start": 31,
+          "end": 31
+        }
+      ],
+      "provenance": "Public behavior-only lead message, copied verbatim; no issue/network/source inspection."
+    },
+    "PB-09": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-session-presentation-v1/PUBLIC-BEHAVIOR-INPUT.md",
+      "section": "Lead assigned public outcome/clarification PB-09",
+      "line_ranges": [
+        {
+          "start": 32,
+          "end": 32
+        }
+      ],
+      "provenance": "Public behavior-only lead message, copied verbatim; no issue/network/source inspection."
+    },
+    "PB-10": {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-session-presentation-v1/PUBLIC-BEHAVIOR-INPUT.md",
+      "section": "Lead assigned public outcome/clarification PB-10",
+      "line_ranges": [
+        {
+          "start": 40,
+          "end": 40
+        }
+      ],
+      "provenance": "Public behavior-only lead message, copied verbatim; no issue/network/source inspection."
+    }
+  },
+  "original_scenario_source": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+  "original_quality_gate_source": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+  "read_output_limit_note": "Some early broad rg/numbered batch output was truncated. Source expectations cite later inspected original excerpts/public outcomes; no unseen truncated output is treated as evidence.",
+  "isolation_attestation": {
+    "access_boundary_type": "Instruction-enforced allowed reads/writes; not an OS/filesystem sandbox claim.",
+    "only_allowed_requirements_and_own_output_read": true,
+    "exact_original_exclusions_never_read": [
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/BACKEND_ARCHITECTURE_REVIEW.md",
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/backend-review/generator-verification.json"
+    ],
+    "explicit_design_directory_never_inspected": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/food-before-start-restoration-v1",
+    "application_checkouts_implementation_mirrors_source_diffs_current_tests_build_logs_existing_evidence_or_implementer_reasoning_read": false,
+    "other_designs_frozen_expected_cases_read": false,
+    "application_code_or_test_execution": false,
+    "builds_dependency_installs_git_network_or_delegation": false,
+    "technical_operations_performed": "Read/search the listed allowed requirement files; write/read this assigned design packet; compute file/source hashes, parse packet metadata and check original ID/reference consistency. No app/test/build/runtime executed.",
+    "parent_messages_used": "Public intended outcomes/contracts and design-scope continuity only; no implementation messages/reasoning.",
+    "source_directory_expansion": "Linked paths and original_path in source documents/manifest were not followed outside the permitted archive.",
+    "write_scope": "Only assigned local-session-presentation-v1; newly created directory; no earlier packet overwritten."
+  }
+}

@@ -1,0 +1,691 @@
+{
+  "specification_version": "company-activity-publication-v1-design-1",
+  "execution_status": "NOT_RUN",
+  "fixture_policy": "Synthetic requirements-derived inputs only. No private keys, credentials, native root material, real customer data, application code or test results.",
+  "references": {
+    "contract": "qa/pos/contracts/company-activity-publication.md, Required observable behavior and Additive v1 public wire contract",
+    "company_scope": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md §3.1",
+    "profile": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md §4.1",
+    "scalar_contracts": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md §2.1"
+  },
+  "ids": {
+    "O1": "00000000-0000-4000-8000-000000000001",
+    "O2": "00000000-0000-4000-8000-000000000002",
+    "C1": "10000000-0000-4000-8000-000000000001",
+    "C2": "10000000-0000-4000-8000-000000000002",
+    "C3": "10000000-0000-4000-8000-000000000003",
+    "P1": "20000000-0000-4000-8000-000000000001",
+    "P2": "20000000-0000-4000-8000-000000000002",
+    "F1": "30000000-0000-4000-8000-000000000001",
+    "F2": "30000000-0000-4000-8000-000000000002",
+    "K1": "40000000-0000-4000-8000-000000000001",
+    "K2": "40000000-0000-4000-8000-000000000002",
+    "B1": "50000000-0000-4000-8000-000000000001",
+    "B2": "50000000-0000-4000-8000-000000000002",
+    "H1": "60000000-0000-4000-8000-000000000001",
+    "H2": "60000000-0000-4000-8000-000000000002",
+    "E1": "70000000-0000-4000-8000-000000000001",
+    "E2": "70000000-0000-4000-8000-000000000002"
+  },
+  "tenant_membership": [
+    {
+      "organization": "O1",
+      "companies": [
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "organization": "O2",
+      "companies": [
+        "C3"
+      ]
+    }
+  ],
+  "native_identity_roles": {
+    "H1": "Actual original native owner/head for O1/C1, separately authenticated through the existing native lifecycle.",
+    "H2": "Actual original native owner/head for O1/C2, without an O1/C1 grant.",
+    "E1": "Branch B1 employee, no native company-owner authority.",
+    "E2": "Branch B2 employee, no native company-owner authority.",
+    "K1": "Role alias for the actual original O1/C1 native key identity, obtained through genuine qualification provisioning; the fixed UUID is a codec envelope syntax fixture only.",
+    "K2": "Role alias for a different genuine native key; the fixed UUID is a codec syntax fixture only, never a caller-supplied replacement trust root."
+  },
+  "wire": {
+    "domain_prefix_utf8": "ukkera.company-activity-profile/v1\n",
+    "domain_prefix_utf8_hex": "756b6b6572612e636f6d70616e792d61637469766974792d70726f66696c652f76310a",
+    "domain_prefix_utf8_length": 35,
+    "definition_key_order": [
+      "company",
+      "publicationId",
+      "profileId",
+      "revision",
+      "activities"
+    ],
+    "company_key_order": [
+      "organizationId",
+      "companyId"
+    ],
+    "envelope_key_order": [
+      "definition",
+      "signingKeyId",
+      "signatureHex"
+    ],
+    "lexical_activity_order": [
+      "CAFE",
+      "CLOTHING",
+      "RESTAURANT",
+      "SUPERMARKET"
+    ],
+    "content_limit_bytes": 49152,
+    "envelope_limit_bytes": 49152,
+    "revision_min": "0",
+    "revision_max": "9223372036854775807",
+    "signature_hex_length": 128,
+    "signature_algorithm": "Ed25519",
+    "valid_v1_definition_max_bytes": 319,
+    "valid_v1_domain_content_max_bytes": 354,
+    "valid_v1_envelope_max_bytes": 534
+  },
+  "goldens": [
+    {
+      "id": "G-EMPTY",
+      "definition": {
+        "company": {
+          "organizationId": "00000000-0000-4000-8000-000000000001",
+          "companyId": "10000000-0000-4000-8000-000000000001"
+        },
+        "publicationId": "20000000-0000-4000-8000-000000000001",
+        "profileId": "30000000-0000-4000-8000-000000000001",
+        "revision": "0",
+        "activities": []
+      },
+      "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[]}",
+      "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[]}",
+      "definition_utf8_length": 257,
+      "domain_content_utf8_length": 292,
+      "syntax_only_envelope_json": "{\"definition\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[]},\"signingKeyId\":\"40000000-0000-4000-8000-000000000001\",\"signatureHex\":\"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"}",
+      "syntax_only_envelope_utf8_length": 472,
+      "syntax_only_signature_warning": "The 128 zero characters are a canonical syntax fixture only. They are not an authentic signed publication and must never confer authority."
+    },
+    {
+      "id": "G-CLOTHING",
+      "definition": {
+        "company": {
+          "organizationId": "00000000-0000-4000-8000-000000000001",
+          "companyId": "10000000-0000-4000-8000-000000000001"
+        },
+        "publicationId": "20000000-0000-4000-8000-000000000001",
+        "profileId": "30000000-0000-4000-8000-000000000001",
+        "revision": "0",
+        "activities": [
+          "CLOTHING"
+        ]
+      },
+      "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CLOTHING\"]}",
+      "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CLOTHING\"]}",
+      "definition_utf8_length": 267,
+      "domain_content_utf8_length": 302,
+      "syntax_only_envelope_json": "{\"definition\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CLOTHING\"]},\"signingKeyId\":\"40000000-0000-4000-8000-000000000001\",\"signatureHex\":\"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"}",
+      "syntax_only_envelope_utf8_length": 482,
+      "syntax_only_signature_warning": "The 128 zero characters are a canonical syntax fixture only. They are not an authentic signed publication and must never confer authority."
+    },
+    {
+      "id": "G-FOOD",
+      "definition": {
+        "company": {
+          "organizationId": "00000000-0000-4000-8000-000000000001",
+          "companyId": "10000000-0000-4000-8000-000000000002"
+        },
+        "publicationId": "20000000-0000-4000-8000-000000000002",
+        "profileId": "30000000-0000-4000-8000-000000000002",
+        "revision": "3",
+        "activities": [
+          "CAFE",
+          "RESTAURANT"
+        ]
+      },
+      "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000002\"},\"publicationId\":\"20000000-0000-4000-8000-000000000002\",\"profileId\":\"30000000-0000-4000-8000-000000000002\",\"revision\":\"3\",\"activities\":[\"CAFE\",\"RESTAURANT\"]}",
+      "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000002\"},\"publicationId\":\"20000000-0000-4000-8000-000000000002\",\"profileId\":\"30000000-0000-4000-8000-000000000002\",\"revision\":\"3\",\"activities\":[\"CAFE\",\"RESTAURANT\"]}",
+      "definition_utf8_length": 276,
+      "domain_content_utf8_length": 311,
+      "syntax_only_envelope_json": "{\"definition\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000002\"},\"publicationId\":\"20000000-0000-4000-8000-000000000002\",\"profileId\":\"30000000-0000-4000-8000-000000000002\",\"revision\":\"3\",\"activities\":[\"CAFE\",\"RESTAURANT\"]},\"signingKeyId\":\"40000000-0000-4000-8000-000000000001\",\"signatureHex\":\"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"}",
+      "syntax_only_envelope_utf8_length": 491,
+      "syntax_only_signature_warning": "The 128 zero characters are a canonical syntax fixture only. They are not an authentic signed publication and must never confer authority."
+    },
+    {
+      "id": "G-ALL",
+      "definition": {
+        "company": {
+          "organizationId": "00000000-0000-4000-8000-000000000001",
+          "companyId": "10000000-0000-4000-8000-000000000001"
+        },
+        "publicationId": "20000000-0000-4000-8000-000000000001",
+        "profileId": "30000000-0000-4000-8000-000000000001",
+        "revision": "0",
+        "activities": [
+          "CAFE",
+          "CLOTHING",
+          "RESTAURANT",
+          "SUPERMARKET"
+        ]
+      },
+      "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\",\"CLOTHING\",\"RESTAURANT\",\"SUPERMARKET\"]}",
+      "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\",\"CLOTHING\",\"RESTAURANT\",\"SUPERMARKET\"]}",
+      "definition_utf8_length": 301,
+      "domain_content_utf8_length": 336,
+      "syntax_only_envelope_json": "{\"definition\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\",\"CLOTHING\",\"RESTAURANT\",\"SUPERMARKET\"]},\"signingKeyId\":\"40000000-0000-4000-8000-000000000001\",\"signatureHex\":\"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"}",
+      "syntax_only_envelope_utf8_length": 516,
+      "syntax_only_signature_warning": "The 128 zero characters are a canonical syntax fixture only. They are not an authentic signed publication and must never confer authority."
+    },
+    {
+      "id": "G-MAX",
+      "definition": {
+        "company": {
+          "organizationId": "00000000-0000-4000-8000-000000000001",
+          "companyId": "10000000-0000-4000-8000-000000000001"
+        },
+        "publicationId": "20000000-0000-4000-8000-000000000001",
+        "profileId": "30000000-0000-4000-8000-000000000001",
+        "revision": "9223372036854775807",
+        "activities": [
+          "CAFE",
+          "CLOTHING",
+          "RESTAURANT",
+          "SUPERMARKET"
+        ]
+      },
+      "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"9223372036854775807\",\"activities\":[\"CAFE\",\"CLOTHING\",\"RESTAURANT\",\"SUPERMARKET\"]}",
+      "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"9223372036854775807\",\"activities\":[\"CAFE\",\"CLOTHING\",\"RESTAURANT\",\"SUPERMARKET\"]}",
+      "definition_utf8_length": 319,
+      "domain_content_utf8_length": 354,
+      "syntax_only_envelope_json": "{\"definition\":{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"9223372036854775807\",\"activities\":[\"CAFE\",\"CLOTHING\",\"RESTAURANT\",\"SUPERMARKET\"]},\"signingKeyId\":\"40000000-0000-4000-8000-000000000001\",\"signatureHex\":\"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"}",
+      "syntax_only_envelope_utf8_length": 534,
+      "syntax_only_signature_warning": "The 128 zero characters are a canonical syntax fixture only. They are not an authentic signed publication and must never confer authority."
+    }
+  ],
+  "exhaustive_sets": {
+    "canonical_class_count": 16,
+    "distinct_encoder_insertion_order_count": 65,
+    "insertion_order_recipe": "For every set, enumerate all distinct permutations of its listed activities; the empty set has one empty insertion order. The expected bytes are this fixture's domain_content_utf8, not bytes generated by the production codec.",
+    "goldens": [
+      {
+        "id": "S-00",
+        "activities": [],
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[]}",
+        "domain_content_utf8_length": 292
+      },
+      {
+        "id": "S-01",
+        "activities": [
+          "CAFE"
+        ],
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\"]}",
+        "domain_content_utf8_length": 298
+      },
+      {
+        "id": "S-02",
+        "activities": [
+          "CLOTHING"
+        ],
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CLOTHING\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CLOTHING\"]}",
+        "domain_content_utf8_length": 302
+      },
+      {
+        "id": "S-03",
+        "activities": [
+          "RESTAURANT"
+        ],
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"RESTAURANT\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"RESTAURANT\"]}",
+        "domain_content_utf8_length": 304
+      },
+      {
+        "id": "S-04",
+        "activities": [
+          "SUPERMARKET"
+        ],
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"SUPERMARKET\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"SUPERMARKET\"]}",
+        "domain_content_utf8_length": 305
+      },
+      {
+        "id": "S-05",
+        "activities": [
+          "CAFE",
+          "CLOTHING"
+        ],
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\",\"CLOTHING\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\",\"CLOTHING\"]}",
+        "domain_content_utf8_length": 309
+      },
+      {
+        "id": "S-06",
+        "activities": [
+          "CAFE",
+          "RESTAURANT"
+        ],
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\",\"RESTAURANT\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\",\"RESTAURANT\"]}",
+        "domain_content_utf8_length": 311
+      },
+      {
+        "id": "S-07",
+        "activities": [
+          "CAFE",
+          "SUPERMARKET"
+        ],
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\",\"SUPERMARKET\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\",\"SUPERMARKET\"]}",
+        "domain_content_utf8_length": 312
+      },
+      {
+        "id": "S-08",
+        "activities": [
+          "CLOTHING",
+          "RESTAURANT"
+        ],
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CLOTHING\",\"RESTAURANT\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CLOTHING\",\"RESTAURANT\"]}",
+        "domain_content_utf8_length": 315
+      },
+      {
+        "id": "S-09",
+        "activities": [
+          "CLOTHING",
+          "SUPERMARKET"
+        ],
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CLOTHING\",\"SUPERMARKET\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CLOTHING\",\"SUPERMARKET\"]}",
+        "domain_content_utf8_length": 316
+      },
+      {
+        "id": "S-10",
+        "activities": [
+          "RESTAURANT",
+          "SUPERMARKET"
+        ],
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"RESTAURANT\",\"SUPERMARKET\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"RESTAURANT\",\"SUPERMARKET\"]}",
+        "domain_content_utf8_length": 318
+      },
+      {
+        "id": "S-11",
+        "activities": [
+          "CAFE",
+          "CLOTHING",
+          "RESTAURANT"
+        ],
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\",\"CLOTHING\",\"RESTAURANT\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\",\"CLOTHING\",\"RESTAURANT\"]}",
+        "domain_content_utf8_length": 322
+      },
+      {
+        "id": "S-12",
+        "activities": [
+          "CAFE",
+          "CLOTHING",
+          "SUPERMARKET"
+        ],
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\",\"CLOTHING\",\"SUPERMARKET\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\",\"CLOTHING\",\"SUPERMARKET\"]}",
+        "domain_content_utf8_length": 323
+      },
+      {
+        "id": "S-13",
+        "activities": [
+          "CAFE",
+          "RESTAURANT",
+          "SUPERMARKET"
+        ],
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\",\"RESTAURANT\",\"SUPERMARKET\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\",\"RESTAURANT\",\"SUPERMARKET\"]}",
+        "domain_content_utf8_length": 325
+      },
+      {
+        "id": "S-14",
+        "activities": [
+          "CLOTHING",
+          "RESTAURANT",
+          "SUPERMARKET"
+        ],
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CLOTHING\",\"RESTAURANT\",\"SUPERMARKET\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CLOTHING\",\"RESTAURANT\",\"SUPERMARKET\"]}",
+        "domain_content_utf8_length": 329
+      },
+      {
+        "id": "S-15",
+        "activities": [
+          "CAFE",
+          "CLOTHING",
+          "RESTAURANT",
+          "SUPERMARKET"
+        ],
+        "definition_json": "{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\",\"CLOTHING\",\"RESTAURANT\",\"SUPERMARKET\"]}",
+        "domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"10000000-0000-4000-8000-000000000001\"},\"publicationId\":\"20000000-0000-4000-8000-000000000001\",\"profileId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":\"0\",\"activities\":[\"CAFE\",\"CLOTHING\",\"RESTAURANT\",\"SUPERMARKET\"]}",
+        "domain_content_utf8_length": 336
+      }
+    ]
+  },
+  "mutations": {
+    "required_definition_paths": [
+      "company",
+      "company.organizationId",
+      "company.companyId",
+      "publicationId",
+      "profileId",
+      "revision",
+      "activities"
+    ],
+    "required_envelope_paths": [
+      "definition",
+      "signingKeyId",
+      "signatureHex"
+    ],
+    "required_field_variants": [
+      "omitted",
+      "null",
+      "wrong JSON type"
+    ],
+    "extra_field_examples": [
+      {
+        "container": "definition",
+        "key": "enabled",
+        "value": true
+      },
+      {
+        "container": "company",
+        "key": "branchId",
+        "value": "50000000-0000-4000-8000-000000000001"
+      },
+      {
+        "container": "envelope",
+        "key": "approved",
+        "value": true
+      }
+    ],
+    "duplicate_field_recipe": "Duplicate each required JSON key once, with the same value and with a conflicting value. Both versions reject; no last-key-wins or first-key-wins acceptance.",
+    "invalid_uuid_strings": [
+      "",
+      "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+      "10000000000040008000000000000001",
+      "{10000000-0000-4000-8000-000000000001}",
+      " 10000000-0000-4000-8000-000000000001",
+      "10000000-0000-4000-8000-000000000001 ",
+      "10000000-0000-4000-8000-00000000000g",
+      "10000000-0000-4000-8000-00000000000",
+      "10000000-0000-4000-8000-0000000000001"
+    ],
+    "additional_valid_uuid": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+    "valid_revision_strings": [
+      "0",
+      "1",
+      "9007199254740993",
+      "9223372036854775807"
+    ],
+    "invalid_revision_strings": [
+      "",
+      "-1",
+      "+1",
+      "-0",
+      "00",
+      "01",
+      "1.0",
+      "1e0",
+      " 1",
+      "1 ",
+      "NaN",
+      "Infinity",
+      "9223372036854775808"
+    ],
+    "invalid_revision_types": [
+      0,
+      1,
+      false,
+      null,
+      {},
+      []
+    ],
+    "invalid_activity_values": [
+      "restaurant",
+      "Restaurant",
+      " RESTAURANT",
+      "RESTAURANT ",
+      "FOOD",
+      "GIFT_CARD",
+      "CAFE\u0000"
+    ],
+    "duplicate_activity_arrays": [
+      [
+        "CAFE",
+        "CAFE"
+      ],
+      [
+        "CLOTHING",
+        "RESTAURANT",
+        "CLOTHING"
+      ]
+    ],
+    "noncanonical_activity_arrays": [
+      [
+        "RESTAURANT",
+        "CAFE"
+      ],
+      [
+        "SUPERMARKET",
+        "RESTAURANT",
+        "CLOTHING",
+        "CAFE"
+      ]
+    ],
+    "invalid_activity_types": [
+      null,
+      "CAFE",
+      {},
+      [
+        null
+      ],
+      [
+        1
+      ]
+    ],
+    "noncanonical_definition_recipe": [
+      "Swap any two outer keys without changing values.",
+      "Swap company.organizationId and company.companyId key order.",
+      "Use a listed noncanonical activity array order.",
+      "Insert a space or LF outside JSON strings.",
+      "Use an equivalent ASCII unicode escape in an identity or enum, such as CAFE written CA\\u0046E.",
+      "Prefix a UTF-8 BOM or append LF, NUL or a second JSON object.",
+      "Remove the domain LF, replace it with CRLF, double it, or use two literal characters backslash+n."
+    ],
+    "malformed_utf8_hex": [
+      "80",
+      "c080",
+      "e282",
+      "e228a1",
+      "eda080",
+      "f4908080"
+    ],
+    "malformed_utf8_recipe": "Replace one ASCII byte inside publicationId, companyId or activities with each hex sequence, preserving the rest of the canonical fixture. Feed raw bytes to domain and envelope decoders. Never pre-decode through a repairing string API.",
+    "invalid_string_recipe": "Use an unpaired high surrogate, an unpaired low surrogate, an embedded NUL or a literal control character in a required identity/enum/key identity. Exercise raw JSON escape and typed string input where representable.",
+    "size_vectors": [
+      {
+        "id": "B-C-49151",
+        "target": "domain content",
+        "construction": "G-MAX.domain_content_utf8 followed by 48797 ASCII space bytes",
+        "bytes": 49151,
+        "expected": "REFUSE_NONCANONICAL_CONTENT"
+      },
+      {
+        "id": "B-C-49152",
+        "target": "domain content",
+        "construction": "G-MAX.domain_content_utf8 followed by 48798 ASCII space bytes",
+        "bytes": 49152,
+        "expected": "REFUSE_NONCANONICAL_CONTENT"
+      },
+      {
+        "id": "B-C-49153",
+        "target": "domain content",
+        "construction": "G-MAX.domain_content_utf8 followed by 48799 ASCII space bytes",
+        "bytes": 49153,
+        "expected": "REFUSE_SIZE_BEFORE_PARSE"
+      },
+      {
+        "id": "B-E-49151",
+        "target": "signed envelope",
+        "construction": "G-MAX.syntax_only_envelope_json followed by 48617 ASCII space bytes",
+        "bytes": 49151,
+        "expected": "REFUSE_NONCANONICAL_ENVELOPE"
+      },
+      {
+        "id": "B-E-49152",
+        "target": "signed envelope",
+        "construction": "G-MAX.syntax_only_envelope_json followed by 48618 ASCII space bytes",
+        "bytes": 49152,
+        "expected": "REFUSE_NONCANONICAL_ENVELOPE"
+      },
+      {
+        "id": "B-E-49153",
+        "target": "signed envelope",
+        "construction": "G-MAX.syntax_only_envelope_json followed by 48619 ASCII space bytes",
+        "bytes": 49153,
+        "expected": "REFUSE_SIZE_BEFORE_PARSE"
+      },
+      {
+        "id": "B-E-WIDE",
+        "target": "signed envelope",
+        "construction": "Replace signingKeyId in G-EMPTY envelope with a 50000-character ASCII string",
+        "bytes": 50436,
+        "expected": "REFUSE_SIZE_BEFORE_PARSE"
+      }
+    ],
+    "signature_syntax_recipe": [
+      "127 lowercase hexadecimal characters.",
+      "129 lowercase hexadecimal characters.",
+      "128 uppercase A characters.",
+      "127 lowercase a characters followed by g.",
+      "A leading/trailing space, 0x prefix, null, JSON number or omitted field."
+    ],
+    "context_binding_changes": [
+      {
+        "field": "organizationId",
+        "replacement": "00000000-0000-4000-8000-000000000002"
+      },
+      {
+        "field": "companyId",
+        "replacement": "10000000-0000-4000-8000-000000000002"
+      },
+      {
+        "field": "publicationId",
+        "replacement": "20000000-0000-4000-8000-000000000002"
+      },
+      {
+        "field": "profileId",
+        "replacement": "30000000-0000-4000-8000-000000000002"
+      },
+      {
+        "field": "revision",
+        "replacement": "1"
+      },
+      {
+        "field": "activities",
+        "replacement": [
+          "RESTAURANT"
+        ]
+      },
+      {
+        "field": "signingKeyId",
+        "replacement": "40000000-0000-4000-8000-000000000002"
+      }
+    ],
+    "domain_confusions": [
+      "Canonical activity content under the existing SKU signing domain.",
+      "Canonical activity content under the existing recipe signing domain.",
+      "Valid legacy SKU content under the company-activity v1 domain.",
+      "Valid legacy recipe content under the company-activity v1 domain.",
+      "Canonical activity content delivered to founding or installation decoders.",
+      "Valid founding or installation content delivered as an activity publication."
+    ]
+  },
+  "native_fixture_requirements": {
+    "preparation": "Use the genuine existing native company-owner installation and head authentication with synthetic qualification provisioning only. No alternate root/accepting signature or approval source.",
+    "signing_proof": "Record public key identity and original native endorsement as public evidence references. Verify produced Ed25519 signatures independently against the exact frozen domain content.",
+    "legacy": "Prepare disposable synthetic, valid SKU/recipe/founding/installation/retained examples through their unchanged public lifecycle. Freeze their bytes, semantic meaning and public verification expectations before the new-feature run. Never inspect or reuse protected archived artifacts.",
+    "business_baseline": {
+      "order_count": 0,
+      "kitchen_task_count": 0,
+      "paid_minor": "0",
+      "cash_posting_count": 0,
+      "bread_on_hand": "10",
+      "meat_on_hand_g": "1500",
+      "stock_reservation_count": 0,
+      "stock_issue_count": 0,
+      "branch_activity_release": "unchanged",
+      "branch_kitchen_support": "unavailable",
+      "employee_grant_count": "unchanged",
+      "active_master_assignment": "unchanged"
+    },
+    "broader_profile_baseline": {
+      "currency": "EGP",
+      "locale_defaults": "existing synthetic Arabic/English profile values, frozen before the run",
+      "tax_identity_reference": "existing synthetic reference, frozen before the run",
+      "active_policy_release": "existing synthetic release, frozen before the run"
+    }
+  },
+  "unresolved_policy_boundaries": [
+    "Publication revision ordering/conflict policy beyond strict 0..9223372036854775807 syntax; no branch activation decision is inferred.",
+    "Company activity disable/draining behavior for existing checks.",
+    "Nonmonetary original-result access after permission revocation.",
+    "Native lifecycle-specific status vocabulary, recovery prerequisites and platform support must be declared before execution.",
+    "Nil UUID or non-v4 canonical UUID policy is not specified; no extra rejection rule is invented."
+  ],
+  "native_binding_policy": "Fixed UUIDs and exact bytes are codec goldens. If genuine native qualification provisioning generates identities, bind O1/C1/P1/F1/K1/H1 symbols in a separate immutable native fixture manifest and independently freeze its exact expected bytes before feature execution. Never force a key/root source to the codec fixture UUIDs, alter the codec goldens or weaken the assertions.",
+  "collection_stability_fixtures": [
+    {
+      "id": "M-CLOTHING",
+      "golden": "G-CLOTHING",
+      "initial_activities": [
+        "CLOTHING"
+      ],
+      "caller_input_after_mutation": [
+        "CAFE",
+        "RESTAURANT"
+      ],
+      "expected_constructed_activities": [
+        "CLOTHING"
+      ]
+    },
+    {
+      "id": "M-EMPTY",
+      "golden": "G-EMPTY",
+      "initial_activities": [],
+      "caller_input_after_mutation": [
+        "CAFE",
+        "CLOTHING",
+        "RESTAURANT",
+        "SUPERMARKET"
+      ],
+      "expected_constructed_activities": []
+    },
+    {
+      "id": "M-ALL",
+      "golden": "G-ALL",
+      "initial_activities": [
+        "CAFE",
+        "CLOTHING",
+        "RESTAURANT",
+        "SUPERMARKET"
+      ],
+      "caller_input_after_mutation": [],
+      "expected_constructed_activities": [
+        "CAFE",
+        "CLOTHING",
+        "RESTAURANT",
+        "SUPERMARKET"
+      ]
+    }
+  ],
+  "collection_stability_expected": "Changing caller input or clear/add/remove on a returned activity collection never changes constructed publication/review/envelope fields, literal golden canonical bytes, equality comparisons, hash value or original hash-key lookup. Mutation may refuse or affect only a detached caller collection. No hash algorithm/integer is invented."
+}

@@ -1,0 +1,147 @@
+{
+  "run_id": 42796656047,
+  "artifact_id": 13754631683,
+  "artifact_name": "pos-android-cold-original-api35-42796656047-1",
+  "application_source_revision": "631df2012b23aefca9e7d5068314ac8e70e70054",
+  "runtime_tests_source_revision": "4f40e3ff6c8bec979c3a16d87ec99fe562d06793",
+  "auxiliary_revision": "dd263e932df73a9efbf34fcc3db744bafae78589",
+  "selector": "COS-001 same-device backend baseline",
+  "methods": {
+    "started": 1,
+    "completed": 0,
+    "passed": 0,
+    "failed": 0
+  },
+  "result": "PROCESS_CRASHED_NOT_VERIFIED",
+  "process_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 2810,
+        "reason": 2,
+        "subreason": 0,
+        "status": 9,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0,
+        "reason_name": "SIGNALED"
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "observations": [
+    "Genuine synthetic setup and owned close returned.",
+    "Production batched original history admission reached traversal end and actual native read close.",
+    "Last retained phase history-read-reobserve-started; no read-reobserve-returned marker.",
+    "No employee sign-in, financial Start/capture/Apply/Finalize or cold-reopen assertion completed."
+  ],
+  "limits": "Do not attribute this process signal to the intake registration cycle: no operational-owner event was observed. The original work budget and failure remain retained. Native census helper still uses historical single-chunk retrieval and was not reached. No cold-original case or capacity result is established.",
+  "retained_files": [
+    {
+      "file": "native-cold-output/abi-list.txt",
+      "bytes": 17,
+      "sha256": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14"
+    },
+    {
+      "file": "native-cold-output/abi.txt",
+      "bytes": 7,
+      "sha256": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62"
+    },
+    {
+      "file": "native-cold-output/api-level.txt",
+      "bytes": 3,
+      "sha256": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5"
+    },
+    {
+      "file": "native-cold-output/app-package.txt",
+      "bytes": 8739,
+      "sha256": "52f4cf326479d01786a9387144af774db64e0166aebd4d0d637f3a3ddccaaf7e"
+    },
+    {
+      "file": "native-cold-output/app-signature.txt",
+      "bytes": 1040,
+      "sha256": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1"
+    },
+    {
+      "file": "native-cold-output/cold-original-summary.json",
+      "bytes": 1075,
+      "sha256": "f230071eeb5c386ecbe589e6d1dd46143d13d501119c8b7e700464ed8d5654e8"
+    },
+    {
+      "file": "native-cold-output/cold-original.txt",
+      "bytes": 513,
+      "sha256": "2cdd318b1c8b4e305ae015d0e124da0b3878d9a2a4138c0ea9c869452ca2752c"
+    },
+    {
+      "file": "native-cold-output/crash-log.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "native-cold-output/evidence-adb-context.txt",
+      "bytes": 24,
+      "sha256": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb"
+    },
+    {
+      "file": "native-cold-output/failure-crash-log.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "native-cold-output/failure.txt",
+      "bytes": 40,
+      "sha256": "d70f3e3998af34be153d8d6230b8bd69a7027c8c9969236d3ac1a82f47c23d14"
+    },
+    {
+      "file": "native-cold-output/input-apk-sha256.txt",
+      "bytes": 214,
+      "sha256": "01378d19711b371cb0fe3ac35a93f42fb2ad463d7d894130b6722543f9ff3247"
+    },
+    {
+      "file": "native-cold-output/native-owner-log.txt",
+      "bytes": 133614,
+      "sha256": "b4e23721eaf584c9c1e47a07ce870072b8f15086eb44c9bc743e5224c6cd7d5a"
+    },
+    {
+      "file": "native-cold-output/process-exit.json",
+      "bytes": 312,
+      "sha256": "8436397578a53dbccfe75b89fb60166564dfc0c9444207675d2782c4ad9ad22a"
+    },
+    {
+      "file": "native-cold-output/provenance.json",
+      "bytes": 588,
+      "sha256": "7b91b84a1d32cb1f5d1d4fb19b32b5410f6f66bf4d6b17b242008ad48ac7607d"
+    },
+    {
+      "file": "native-cold-output/test-package.txt",
+      "bytes": 3651,
+      "sha256": "6fcdcaa89bddd58d19dc2034ea0797d89dd3cc12ebe0e67a3e88ed9b605f0e3d"
+    },
+    {
+      "file": "native-cold-output/test-signature.txt",
+      "bytes": 1023,
+      "sha256": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+    },
+    {
+      "file": "testing-inputs/apk-pair.json",
+      "bytes": 671,
+      "sha256": "ae94edae144600b73778ed336c32c20159cf1401c273de6359059a069a89e732"
+    },
+    {
+      "file": "testing-inputs/artifact.json",
+      "bytes": 1232,
+      "sha256": "fb6c048a15f1a85833a8863f0d5790258333f4a75648aaed9fed821f88e57a65"
+    },
+    {
+      "file": "testing-inputs/ukkera-pos-runtime-tests.apk",
+      "bytes": 5406403,
+      "sha256": "e463da33d91566eb82547d0f8c0afec9401957eb80c6f31816bd44e11f867c96"
+    },
+    {
+      "file": "testing-inputs/ukkera-pos-testing.apk",
+      "bytes": 34218670,
+      "sha256": "29b84f45479fb0c61310c0664c8fb1847866b94a5d8f9be718195b3c5c554d70"
+    }
+  ]
+}

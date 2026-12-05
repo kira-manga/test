@@ -167,6 +167,37 @@ class FreshDevicePairingWorkflowControlledTest {
         }
     }
 
+    // Self-authored regression for the boundary between preparation and export.
+    @Test
+    fun preparedChallengeIsShownBeforeSeparateExportChecksTheLiveOriginal() = runBlocking {
+        val pair = FreshWorkflowPair()
+        try {
+            pair.before(FreshWorkflowEffect.MASTER_PREPARE)
+            val request = assertNotNull(pair.master.view().originalRequestId)
+            pair.world.originalReviewUnavailable = true
+            val beforePrepare = pair.world.reads().size
+            pair.master.prepareChallenge()
+            val original = assertNotNull(pair.world.original)
+            assertEquals(LocalSetupFreshDevicePairingStage.MASTER_CHALLENGE_READY, pair.master.view().stage)
+            assertBytes(original.challenge.copyWireBytes(), assertNotNull(pair.master.view().challenge).copyWireBytes())
+            assertFalse(pair.world.reads().drop(beforePrepare).any { it.startsWith("master-review:") })
+
+            pair.master.coordinator.exportFreshDeviceDocument(pair.master.view().reviewId, LocalSetupPairingDocumentKind.CHALLENGE)
+            pair.master.idle()
+            assertTrue(pair.world.reads().contains("master-review:${original.prepared.originalActionId.value}"))
+            assertTrue(pair.master.documents.exports().isEmpty())
+            assertEquals(request, pair.master.view().originalRequestId)
+            assertEquals(1, pair.world.entries(FreshWorkflowEffect.MASTER_PREPARE).size)
+
+            pair.world.originalReviewUnavailable = false
+            pair.master.coordinator.inspectFreshDevicePairing(request)
+            pair.master.idle()
+            assertBytes(original.challenge.copyWireBytes(), pair.master.export(LocalSetupPairingDocumentKind.CHALLENGE))
+            assertEquals(1, pair.world.entries(FreshWorkflowEffect.MASTER_PREPARE).size)
+            assertNoUnrelatedCalls(pair)
+        } finally { pair.cleanup() }
+    }
+
     @Test
     fun repeatedExactArtifactsRemainReadOnlyAndCallerMutationCannotChangeI() = runBlocking {
         val pair = FreshWorkflowPair()

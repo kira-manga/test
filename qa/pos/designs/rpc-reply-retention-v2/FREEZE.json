@@ -1,0 +1,75 @@
+{
+  "design_version": "2.0.0",
+  "status": "FROZEN_NOT_RUN",
+  "freeze_utc": "2026-11-15T03:20:39.896846+00:00",
+  "purpose": "Seal the existing requirements-only 2.0.0 authored files before executor wiring. No application/SDK code or tests executed.",
+  "case_ids": [
+    "RRV2-001",
+    "RRV2-002",
+    "RRV2-003",
+    "RRV2-004",
+    "RRV2-005",
+    "RRV2-006",
+    "RRV2-007",
+    "RRV2-008",
+    "RRV2-009",
+    "RRV2-010",
+    "RRV2-011",
+    "RRV2-012",
+    "RRV2-013",
+    "RRV2-014",
+    "RRV2-015",
+    "RRV2-016",
+    "RRV2-017",
+    "RRV2-018",
+    "RRV2-019",
+    "RRV2-020",
+    "RRV2-021",
+    "RRV2-022",
+    "RRV2-023"
+  ],
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 19,
+      "sha256": "c1cb9ac404caa0a4ff687635fa2f4e6a6df855facc14af54fc9517475015d646"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3803,
+      "sha256": "b34a506f3c4eb44cf6594f1683ce01199f63ee15fafc037429b6f45bee7f2016"
+    },
+    {
+      "path": "SOURCES.md",
+      "bytes": 9778,
+      "sha256": "bc97f968d520a84dbdf4c259fe301c35ac4096ffe0f429c6e763a4446d7845af"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 13755,
+      "sha256": "b4bf323b70d1054635f4197b32e880400a2f24330e6b4c4fd5930a774e1d5e3e"
+    },
+    {
+      "path": "CASES.md",
+      "bytes": 29657,
+      "sha256": "c4d78f9a9021ab9d92da369621ebcf288f2d037760f45568c3b8909609a42569"
+    },
+    {
+      "path": "CONTRACT-GAPS.md",
+      "bytes": 7706,
+      "sha256": "9feda8c1c38e2943339903df21ae458e2bc212d219ddef433e2f454c61a8b8fb"
+    },
+    {
+      "path": "run-record-template.json",
+      "bytes": 3073,
+      "sha256": "a464aa84d538021c3631bf412228865c6c4e7158d1bbe7a5803eff745c2a04a6"
+    }
+  ],
+  "excluded": [
+    "FREEZE.json (self)",
+    "local-provenance/ (ignored local records)",
+    "v2.1.0/ (separately versioned supplemental design)"
+  ],
+  "original_frozen_test_and_failure": "Untouched and uninspected by this designer; separate execution/reporting mandatory.",
+  "review_execution_acceptance": "None asserted. All cases NOT RUN. No original discrepancy cause established."
+}

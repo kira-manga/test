@@ -1,0 +1,252 @@
+{
+  "default_status": "NOT_RUN_NOT_PASS",
+  "central_policy": "No central stack, fake central, WAN calls, deployment, publication or real financial side effects are authorized in local execution. Local subsets remain mandatory.",
+  "profiles": {
+    "INT": {
+      "layers": [
+        "L2",
+        "L3"
+      ],
+      "path": "Actual production authorization + handoff/discovery/responsibility services + real persisted database. Fresh connection/process reads committed business state. Run both protected in-process adapter and actual admitted P2pKit RPC. Pure reducers, copied algorithms, mocks and in-memory repositories cannot satisfy this profile.",
+      "platforms": "Every production SQLite driver and all five supported master platforms; log each unavailable native/platform prerequisite NOT_PASS. Transport critical pair for each master: Windows->Android, macOS->iPhone, Android->Windows, iPhone->iPad, iPad->macOS.",
+      "networks": [
+        "N1",
+        "N2"
+      ],
+      "prerequisites": [
+        "isolated provisioned local company/branch/accounts/policy/catalog",
+        "real admitted client sessions",
+        "read-only qualified evidence access separate from ordinary actor permissions"
+      ]
+    },
+    "E2E": {
+      "layers": [
+        "L4"
+      ],
+      "path": "Installed normal CMP application, actual master/service/storage, recipient picker + incoming review + original Offer/Accept/Cancel + recovery. No developer console for user journey.",
+      "ordered_master_client_pairs": [
+        [
+          "Windows",
+          "Windows"
+        ],
+        [
+          "Windows",
+          "macOS"
+        ],
+        [
+          "Windows",
+          "Android"
+        ],
+        [
+          "Windows",
+          "iPhone"
+        ],
+        [
+          "Windows",
+          "iPad"
+        ],
+        [
+          "macOS",
+          "Windows"
+        ],
+        [
+          "macOS",
+          "macOS"
+        ],
+        [
+          "macOS",
+          "Android"
+        ],
+        [
+          "macOS",
+          "iPhone"
+        ],
+        [
+          "macOS",
+          "iPad"
+        ],
+        [
+          "Android",
+          "Windows"
+        ],
+        [
+          "Android",
+          "macOS"
+        ],
+        [
+          "Android",
+          "Android"
+        ],
+        [
+          "Android",
+          "iPhone"
+        ],
+        [
+          "Android",
+          "iPad"
+        ],
+        [
+          "iPhone",
+          "Windows"
+        ],
+        [
+          "iPhone",
+          "macOS"
+        ],
+        [
+          "iPhone",
+          "Android"
+        ],
+        [
+          "iPhone",
+          "iPhone"
+        ],
+        [
+          "iPhone",
+          "iPad"
+        ],
+        [
+          "iPad",
+          "Windows"
+        ],
+        [
+          "iPad",
+          "macOS"
+        ],
+        [
+          "iPad",
+          "Android"
+        ],
+        [
+          "iPad",
+          "iPhone"
+        ],
+        [
+          "iPad",
+          "iPad"
+        ]
+      ],
+      "one_device": [
+        "Windows",
+        "macOS",
+        "Android",
+        "iPhone",
+        "iPad"
+      ],
+      "networks": [
+        "N1",
+        "N2"
+      ],
+      "language_input": "English LTR and Arabic RTL; desktop keyboard-only and touch where supported; mobile touch and native accessibility. Physical iPhone/iPad required for device claims.",
+      "prerequisites": [
+        "production app artifacts and exact revisions",
+        "actual local auth and persisted runtime",
+        "distinct owner and recipient accounts; separate client/device where specified"
+      ]
+    },
+    "FAULT": {
+      "inherits": "INT",
+      "layers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "networks": [
+        "N2",
+        "N3",
+        "N4",
+        "N5",
+        "N7"
+      ],
+      "prerequisites": [
+        "deterministic public request barriers/fault injection at documented commit boundaries",
+        "kill/restart of real process",
+        "original pending command IDs retained by real client",
+        "fresh authenticated recovery and read-only persisted-state inspection"
+      ],
+      "rule": "A timeout/response alone is not the oracle. Each intended pre/post commit boundary must be positively witnessed. Do not use sleeps or weaken the boundary when injection is unavailable; mark that variant NOT_PASS."
+    },
+    "RESTORE": {
+      "inherits": "FAULT",
+      "layers": [
+        "L2",
+        "L3",
+        "L5",
+        "L6"
+      ],
+      "networks": [
+        "N2",
+        "N6"
+      ],
+      "prerequisites": [
+        "supported consistent verified local independent backup or optional standby",
+        "named prepared recovery delegate",
+        "non-authoritative replacement device with own admitted identity",
+        "old master operationally isolated/retired",
+        "fresh sessions, not copied bearer tokens"
+      ],
+      "rule": "Central recovery package production/retrieval is deferred; retain all locally supported backup/restore and resulting handoff obligations."
+    },
+    "PHYSICAL": {
+      "layers": [
+        "L4",
+        "L6"
+      ],
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Android",
+        "iPhone",
+        "iPad"
+      ],
+      "mobile_devices": [
+        "Android phone",
+        "Android tablet",
+        "physical iPhone",
+        "physical iPad"
+      ],
+      "networks": [
+        "N2",
+        "N3",
+        "N5",
+        "N8"
+      ],
+      "prerequisites": [
+        "named physical devices/OS/architecture/production artifact",
+        "real local-network permissions and lifecycle transitions",
+        "assistive tools and keyboard/touch inputs",
+        "actual KDS/peripheral if claiming that adapter; safe synthetic external-payment attestation only"
+      ]
+    },
+    "CAPACITY": {
+      "inherits": "INT",
+      "layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "networks": [
+        "N2",
+        "N4"
+      ],
+      "prerequisites": [
+        "release-like named hardware",
+        "bounded production reads with P2-shaped setup: 2000 open orders/25 clients, one million retained journal events and 250000 local queued sync events as applicable",
+        "frozen declared platform memory/body limits and valid capacity fixture producer"
+      ],
+      "rule": "This design does not declare an unstated maximum employee count or cursor TTL. If exact capacity trigger is unavailable, mark that subcase owner/producer prerequisite unresolved, not a false functional pass."
+    }
+  },
+  "universal_evidence": [
+    "case/variant/assertion ID and frozen design hash",
+    "separate designer/implementer/executor/reviewer identities",
+    "exact application/artifact/dependency/schema/protocol/config revisions",
+    "fixture alias-to-ID/version mapping and input values",
+    "platform/driver/OS/role/device and actual offline/fault schedule",
+    "authorized public responses plus independent fresh-connection owner/history/payment/stock/cash/document results",
+    "read/denial audit separated from business mutations",
+    "evidence reference, observed outcome, NOT_RUN/PASS/FAIL/BLOCKED and all missing variants"
+  ],
+  "rollup": "A case is not passed by JSON validation, compilation, a response code, screenshots alone, a domain-only test, an unexecuted physical matrix or a deferred central phase. An additive FHD result does not settle all 141 original scenarios."
+}

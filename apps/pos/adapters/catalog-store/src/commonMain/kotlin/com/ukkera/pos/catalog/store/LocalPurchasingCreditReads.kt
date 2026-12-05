@@ -9,6 +9,8 @@ internal class PurchasingCreditSourceRead(private val stock: LocalStockRepositor
     override val key: ReadKey = LocalPurchasingProfile.READ_CREDIT_SOURCE
     override fun normalize(input: StoredBytes): StoredBytes = LocalPurchasingCodec.creditSource(
         purchasingDecode(input, LocalPurchasingCreditSourceQueryV1.serializer()))
+    override fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
+        profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && normalize(normalized) == normalized
 
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
         requirePurchasingReadContext(view, context, key, normalized)

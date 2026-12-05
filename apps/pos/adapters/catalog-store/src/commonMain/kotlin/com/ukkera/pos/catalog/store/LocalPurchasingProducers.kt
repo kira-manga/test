@@ -19,6 +19,8 @@ internal fun purchasingNormalize(key: CommandKey, bytes: StoredBytes): StoredByt
         LocalSupplierCashProfile.COMMAND -> LocalSupplierCashCodec.normalize(bytes)
         LocalSupplierCashSupervisorCodec.COMMAND -> LocalSupplierCashSupervisorCodec.normalize(bytes)
         LocalSupplierSettlementProfile.ALLOCATE_ADVANCE -> purchasingEncode(LocalSupplierSettlementCodec.allocation(bytes), LocalAllocateSupplierAdvanceV1.serializer())
+        LocalSupplierSettlementProfile.RECORD_NON_CASH -> purchasingEncode(LocalSupplierSettlementCodec.recordNonCash(bytes), LocalRecordNonCashSupplierSettlementV1.serializer())
+        LocalSupplierSettlementProfile.RESOLVE_NON_CASH -> purchasingEncode(LocalSupplierSettlementCodec.resolveNonCash(bytes), LocalResolveNonCashSupplierSettlementV1.serializer())
         else -> error("Unsupported purchasing command")
     }
     require(normalized.size <= 32_768)
@@ -27,7 +29,9 @@ internal fun purchasingNormalize(key: CommandKey, bytes: StoredBytes): StoredByt
 
 /** Closed original producer shape, complete claims/writes/result/jobs; no namespace-only trust. */
 internal fun requirePurchasingProducer(evidence: RetainedCommandEvidence) {
-    if (evidence.command in setOf(LocalSupplierCashProfile.COMMAND, LocalSupplierCashSupervisorCodec.COMMAND, LocalSupplierSettlementProfile.ALLOCATE_ADVANCE)) {
+    if (evidence.command in setOf(LocalSupplierCashProfile.COMMAND, LocalSupplierCashSupervisorCodec.COMMAND,
+            LocalSupplierSettlementProfile.ALLOCATE_ADVANCE, LocalSupplierSettlementProfile.RECORD_NON_CASH,
+            LocalSupplierSettlementProfile.RESOLVE_NON_CASH)) {
         requireSupplierSettlementProducer(evidence)
         return
     }

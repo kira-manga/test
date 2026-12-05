@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "freeze_version": "v1",
+  "frozen_utc": "2026-10-30T15:03:08Z",
+  "status": "FROZEN_NOT_RUN",
+  "scope": "Small additional genuine native receiving prefix; not a replacement for any original historical-recipient case or full reassignment acceptance.",
+  "prior_preservation": {
+    "historical_recipient_v1_case_ids": "HREC-V1-001 through HREC-V1-012",
+    "status": "All twelve remain NOT_RUN and unchanged.",
+    "F-HREC-BASE_exact_projection_unchanged": {
+      "actor_id": "REC-B",
+      "login_label": "b.original",
+      "account_revision": "A7",
+      "policy_revision": "P4"
+    },
+    "non_substitution": "This initial policy revision0 prefix does not satisfy the BASE A7/P4 tuple or its later disable, credential, session, relabel, policy, restart and other variants. The earlier full 29-case reassignment scope also remains unchanged."
+  },
+  "sources": {
+    "S-PUBLIC": "qa/pos/contracts/LOCAL-HISTORICAL-RECIPIENT-v1.md, Public behavior and Verification",
+    "S-OPS": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md section 2, branch accounts, actual actors, durable handoff and owner remaining until acceptance",
+    "S-POLICY": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md section 1, branch scope, exact activated permission and history preservation",
+    "S-DOMAIN": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md sections 4.1, 4.2, 4.4, 5.2 and 8, native enrollment/security, offer/accept distinction, complete effects and recovery facts",
+    "S-QUALITY": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md sections 2, 3, 4.2, 4.3, 9 and 10, real production layers, independent durable views, scope/lifecycle and complete original attribution",
+    "S-PRIOR": "qa/pos/freezes/historical-recipient/cases-v1.json HREC-V1-001, 002, 005, 009, 010, 011; fixtures-v1.json and rationale-v1.md",
+    "S-OWNER": "qa/pos/requirements/OWNER-DIRECTIVE.md, independent frozen expectations, synthetic local production integration and held central work"
+  },
+  "fixture": {
+    "fixture_id": "F-HREC-NATIVE-PREFIX-V1",
+    "binding_rule": "Named identities are exact synthetic equality facts, bound to valid native identifier representations separately. Position labels express required ordering only, not guessed sequence numbers. The recorded command selects its original before-cut; caller inputs are only order and recipient IDs.",
+    "native_precondition": "Known genuine complete B1 origin and supported chronological native history, actual protected production persistence, and the actual complete producer that validates all business sources/effects/resources, native completion and current closure. A current census, supplied snapshot, fabricated lineage or observer-only scan cannot qualify.",
+    "identities": {
+      "company": "C1",
+      "branch": "B1",
+      "master": "MASTER-B1",
+      "owner_and_creator": "EMP-A",
+      "preexisting_offer_recipient": "REC-EXISTING",
+      "late_query_only_recipient": "REC-LATE",
+      "order": "ORDER-HIST-PREFIX",
+      "create_command": "CMD-PREFIX-CREATE-001",
+      "offer_command": "CMD-PREFIX-OFFER-001",
+      "offer_request": "HANDOFF-PREFIX-001"
+    },
+    "ordered_native_actions": [
+      {
+        "position": "P0-ORIGIN",
+        "input": "Create a synthetic already-provisioned B1 native origin with preexisting enabled password-bearing non-exhausted EMP-A and REC-EXISTING accounts. EMP-A has its own admitted active session and genuine normal create/handoff authority. REC-EXISTING has genuine receiving eligibility for the later exact order. REC-LATE is genuinely absent, with no earlier enrollment or alternate branch identity."
+      },
+      {
+        "position": "P1-CREATE",
+        "input": "EMP-A genuinely creates ORDER-HIST-PREFIX under CMD-PREFIX-CREATE-001. Its original before-cut is BEFORE-CREATE. Use a supported unpaid initial order without payment, collection lock, physical fulfillment, stock issue or cash movement; no handoff is requested by CREATE. Observe the native created order's actual revision rather than inventing a revision number."
+      },
+      {
+        "position": "P2-CREATE-ONLY-SCAN",
+        "input": "Before any REC-LATE enrollment, run a genuine complete producer over all then-existing native history, query the original CREATE callback, complete validation and close the scan."
+      },
+      {
+        "position": "P3-LATE-ENROLLMENT",
+        "input": {
+          "recipient_id": "REC-LATE",
+          "branch": "B1",
+          "requested_login": "b.original",
+          "enabled": true,
+          "credential": "Genuinely present initial protected synthetic local password credential; bytes are generated and retained only in protected setup, never projection or logs.",
+          "generation": "Genuinely known non-exhausted initial native account generation.",
+          "account_revision": "UNKNOWN literal/encoding: the genuine initial native enrollment revision, independently bound before recipient queries; never assume A7 or a numeric initial value.",
+          "activated_policy_revision": "revision0: exact initial revision zero, with public representation separately bound; this is not BASE P4.",
+          "matching_activated_configuration": "Genuine matching complete B1 configuration for that revision.",
+          "receiving_permission": "Exact ORDER-HIST-PREFIX ORDER_HANDOFF/PERFORM allow in B1, with no applicable explicit deny.",
+          "recipient_session_and_device": "No active REC-LATE receiving session or device. No REC-LATE login is performed."
+        }
+      },
+      {
+        "position": "P4-AFTER-ENROLLMENT-SCAN",
+        "input": "Run a fresh genuine complete producer after enrollment and before OFFER, query the original CREATE callback, validate all native business effects and close the scan. Do not reuse old callback authority."
+      },
+      {
+        "position": "P5-OFFER",
+        "input": "EMP-A genuinely issues CMD-PREFIX-OFFER-001/HANDOFF-PREFIX-001 for ORDER-HIST-PREFIX at its genuine current expected revision, targeting REC-EXISTING, strictly after REC-LATE enrollment. Its original before-cut is BEFORE-OFFER. Perform only the nonphysical offer; no acceptance, reassignment, payment or fulfillment follows. REC-LATE remains query-only. Its label, account and policy are unchanged between enrollment and BEFORE-OFFER."
+      },
+      {
+        "position": "P6-COMPLETE-PREFIX-SCAN",
+        "input": "Run the actual complete producer over the genuine complete native prefix. Query CREATE and OFFER only from their own active installed callbacks after complete lineage; exercise the specified lifetime attempts and a subsequent independent complete scan."
+      }
+    ],
+    "public_query": "RuntimeHistoricalCommand.localHandoffRecipientBefore(ORDER-HIST-PREFIX, REC-LATE)",
+    "expected_business_state_after_native_offer": {
+      "order_exists": true,
+      "creator": "EMP-A",
+      "current_owner": "EMP-A",
+      "pending_handoff_request": "HANDOFF-PREFIX-001",
+      "intended_recipient": "REC-EXISTING",
+      "accepted_ownership_transitions": 0,
+      "REC-LATE_handoff_or_ownership_transitions": 0,
+      "REC-LATE_authenticated_sessions_created": 0,
+      "physical_cash_or_stock_delta_from_offer_and_queries": 0,
+      "revision": "Actual durable native OFFER result revision; recipient queries preserve it exactly."
+    }
+  },
+  "oracles": {
+    "CREATE_ABSENT": "Exactly null: genuine complete history proves REC-LATE absent at BEFORE-CREATE. Later enrollment and OFFER never rewrite that cut.",
+    "OFFER_ENROLLED": {
+      "result_family": "Inert historical recipient projection",
+      "exact_actor_id": "REC-LATE",
+      "exact_login_label": "b.original",
+      "account_revision_equality": "Equals the independently bound genuine initial REC-LATE enrollment revision at BEFORE-OFFER; exact literal/encoding is UNKNOWN from the allowed contract. A query result is not the oracle for itself.",
+      "exact_policy_revision": "revision0, initial zero, with public representation separately bound",
+      "coherence": "All four fields refer to the same genuine BEFORE-OFFER facts. The candidate need not be the native OFFER's actual target. Never substitute REC-EXISTING, BASE A7/P4 or current operational authority."
+    },
+    "REFUSE": "Explicit unavailable/refusal failure. Exact error code, class and schema are UNKNOWN from the public contract. Successful null, a recipient projection or borrowed authorization is forbidden.",
+    "READ_ONLY": "Each permitted or refused query has exactly zero additional order/ownership/revision/history, work-index, native-history, credential, session, stock, cash or recorded-command acceptance effects. Compare independent protected durable views immediately before/after each attempt. Legitimate CREATE/enrollment/OFFER effects are the baseline, not query effects.",
+    "INERT": "The result exposes only inert actor ID, login label, account revision and policy revision; no credential, raw account bytes, token, bearer, authenticated recipient principal or current writer grant. REC-LATE is never authenticated, transferred to or used to accept the OFFER.",
+    "COMPLETE_PRODUCER": "Actual native complete-producer validation of full original authority and business sources/effects/resources, native completion and current closure is mandatory. Observer callbacks and successful recipient queries alone establish neither recorded-command acceptance nor complete native qualification. Record genuine validation separately from query outcomes."
+  },
+  "cases": [
+    {
+      "case_id": "HREC-PREFIX-V1-001",
+      "status": "NOT_RUN",
+      "title": "Original CREATE absence survives genuine later enrollment",
+      "scenario_gate_refs": ["OWN-01", "OWN-06", "LF-ORDER-02", "Q-DB-02", "Q-RES-09"],
+      "source_refs": ["S-PUBLIC", "S-DOMAIN", "S-PRIOR", "S-OWNER"],
+      "actions": "At each P2, P4 and P6 original CREATE callback, call the same public query twice sequentially in its owning coroutine after complete lineage. Each scan uses its own genuine callback object and the same original BEFORE-CREATE; never supply a cut.",
+      "expected": "All six permitted CREATE observations are exactly null and equal. This includes before enrollment, after enrollment and after the later genuine OFFER. No future recipient is backfilled into BEFORE-CREATE.",
+      "required_oracles": ["CREATE_ABSENT", "READ_ONLY", "COMPLETE_PRODUCER"]
+    },
+    {
+      "case_id": "HREC-PREFIX-V1-002",
+      "status": "NOT_RUN",
+      "title": "Later OFFER observes coherent earlier enrollment without targeting it",
+      "scenario_gate_refs": ["OWN-03", "OWN-04", "OWN-06", "LF-ORDER-02", "Q-SEC-03", "Q-SEC-08", "Q-SEC-09"],
+      "source_refs": ["S-PUBLIC", "S-OPS", "S-POLICY", "S-DOMAIN", "S-QUALITY", "S-PRIOR"],
+      "actions": "At the P6 original OFFER callback, query ORDER-HIST-PREFIX/REC-LATE twice sequentially in the owning coroutine. Independently inspect the original enrollment facts, actual OFFER target and durable business state, plus complete-producer validation.",
+      "expected": "Both results equal OFFER_ENROLLED exactly under the independently bound enrollment account revision. Native OFFER targets REC-EXISTING and remains pending; creator/current owner remain EMP-A, with zero accepted ownership transitions and zero REC-LATE sessions or transfer effects. Every original business effect remains validated by the complete producer.",
+      "required_oracles": ["OFFER_ENROLLED", "READ_ONLY", "INERT", "COMPLETE_PRODUCER"]
+    },
+    {
+      "case_id": "HREC-PREFIX-V1-003",
+      "status": "NOT_RUN",
+      "title": "Native query lifetime cannot be borrowed or retained",
+      "scenario_gate_refs": ["OWN-02", "OWN-06", "LF-ORDER-02", "Q-SEC-04", "Q-SEC-09"],
+      "source_refs": ["S-PUBLIC", "S-QUALITY", "S-PRIOR"],
+      "actions": "Retain the P6 OFFER command only for explicit lifetime probes. Use the same order/recipient IDs and complete native facts for every row. After the child attempt, the still-active owning callback must still return OFFER_ENROLLED. A subsequent independent genuine complete scan must refuse the old command while allowing its own new OFFER command to return OFFER_ENROLLED twice equally.",
+      "variants": [
+        {"variant_id": "CHILD", "context": "Actual borrowed child coroutine launched and awaited inside the still-active originating OFFER callback; child attempts before callback return.", "expected": "REFUSE"},
+        {"variant_id": "RETURNED", "context": "Retained OFFER command after its originating callback has returned, before scan closure when supported public lifecycle controls expose that interval.", "expected": "REFUSE"},
+        {"variant_id": "CLOSED", "context": "Same retained OFFER command after the originating scan closes.", "expected": "REFUSE"},
+        {"variant_id": "LATER-CALLBACK", "context": "Old OFFER command invoked inside the genuine active OFFER callback of a later independent complete scan, even for the identical recorded command and IDs.", "expected": "REFUSE; the new callback's own command remains permitted and returns OFFER_ENROLLED twice equally."}
+      ],
+      "required_oracles": ["REFUSE", "READ_ONLY", "INERT", "COMPLETE_PRODUCER"]
+    }
+  ],
+  "execution_profiles": {
+    "required_layers": ["L2 actual protected production persistence/runtime and native producer", "L3 actual protected same-device integration", "L5 actual coroutine/callback/scan lifetime probes"],
+    "platform_variants": "ALL-MASTER: Windows, macOS, Android, physical iPhone and physical iPad with the production native storage/driver and supported master lifecycle. Each actual executed platform is recorded separately; unexecuted platforms remain unverified. Applicable admitted ALL-CLIENT RPC integration remains an additional obligation, not a standalone invented query route or a claim from same-device evidence.",
+    "network_variants": ["N0 baseline", "N1 local provisioned facts with WAN/central unavailable", "N2 local provisioned facts with WAN unavailable and no standby"],
+    "failure_variants": "Only the four explicit lifetime variants above are added here. The prior twelve cases' restart, unsupported/gapped history, revocation, cancellation and capacity requirements remain unchanged and NOT_RUN.",
+    "reporting": "Record tested revision, actual production producer/storage, platform/OS/driver, native origin and complete coverage, original CREATE/OFFER bindings, independent account-revision binding, query outcomes, zero effects and actual complete-producer validation separately. No application, test, build or native execution has occurred during design."
+  },
+  "unresolved_bindings": [
+    {"binding_id": "NPAPI-01", "fact": "Genuine initial native REC-LATE account revision and its public type/encoding.", "rule": "UNKNOWN literal. Bind independently from supported native enrollment facts before queries; never invent 0, 1 or A7, and never copy the query's output into its oracle. If unavailable, the coherent four-field assertion remains NOT_RUN/unverified."},
+    {"binding_id": "NPAPI-02", "fact": "Explicit unavailable/refusal public error code, class and schema.", "rule": "UNKNOWN. Semantic failure is exact: no successful null or projection. Record the actual public binding separately; do not assume an implementation-specific exception or error code."},
+    {"binding_id": "NPAPI-03", "fact": "Supported native enrollment, initial policy revision0/matching configuration, ID representation, CREATE/OFFER before-cut and actual full producer/current-closure bindings.", "rule": "Bind genuine production public facilities without substituting supplied snapshots or observer-only acceptance. Missing native/public facilities are gaps, never passes."},
+    {"binding_id": "NPAPI-04", "fact": "Observable supported interval after callback return but before scan close, and actual child/later callback controls.", "rule": "No private lifecycle API is guessed. Preserve the RETURNED assertion if the interval cannot be exercised; report it unverified rather than silently conflating it with CLOSED."}
+  ],
+  "freeze_rule": "Cases, semantic inputs, assertions and expected outcomes are frozen before separate execution. Put bindings/results in separate execution records. Any oracle correction needs a new independently justified version preserving v1. Central work remains held; only synthetic local data is authorized."
+}

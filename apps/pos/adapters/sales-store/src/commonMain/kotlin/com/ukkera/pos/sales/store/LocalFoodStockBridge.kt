@@ -92,13 +92,14 @@ internal fun foodIssueReference(context: CommandContext, issue: LocalStockIssueH
 internal fun requireFoodIssueReference(reference: FoodStockIssueReferenceV2, portion: FoodBodyV1.Portion) {
     check(reference.issueId == portion.preparation.issueId && reference.reservationId == portion.preparation.reservationId &&
         reference.issueId == foodIssueId(portion.selection.portionId) && reference.reservationId == foodReservationId(portion.selection.portionId) &&
-        reference.orderId == portion.orderId && reference.lockedQuoteRevision.value >= 1 && reference.allocationCount > 0 &&
+        reference.lockedQuoteRevision.value >= 1 && reference.allocationCount > 0 &&
         reference.originalValue.currency == Currency.EGP && reference.originalValue.minor >= 0 &&
         reference.recipeSnapshotId == portion.recipe.snapshotId && reference.requiredStationIds == portion.recipe.routes.map { it.stationId } &&
         portion.preparation.tasks.map { it.stationId } == reference.requiredStationIds &&
         (if (portion.financialCollectionId == null) reference.exposure == CollectionExposure.UNCOLLECTED.name &&
-            reference.collectionId == foodStockContextId(portion.orderId)
-        else reference.exposure == CollectionExposure.UNKNOWN.name && reference.collectionId == portion.financialCollectionId))
+            reference.collectionId == foodStockContextId(reference.orderId)
+        else reference.exposure == CollectionExposure.UNKNOWN.name && reference.collectionId == portion.financialCollectionId &&
+            reference.orderId == portion.orderId))
 }
 internal fun requireFoodCurrentIssueHeader(portion: FoodBodyV1.Portion, issue: LocalStockIssueHeader) {
     val source = checkNotNull(portion.normalizedIssue) { "food.stock.legacy_issue_migration_required" }
@@ -130,7 +131,8 @@ internal suspend fun requireFoodFirstIssue(portion: FoodBodyV1.Portion, first: L
 /** Finite recipe totals, but every physical allocation is consumed through EOF. */
 internal suspend fun requireFoodReservationMembers(portion: FoodBodyV1.Portion, header: InventoryReservationHeader,
     each: suspend (suspend (InventoryAllocationRecord) -> Unit) -> Unit) {
-    check(header.id == foodReservationId(portion.selection.portionId) && header.binding.orderId == portion.orderId)
+    val expectedOrderId = portion.normalizedIssue?.orderId ?: portion.orderId
+    check(header.id == foodReservationId(portion.selection.portionId) && header.binding.orderId == expectedOrderId)
     val ingredients = portion.recipe.ingredients.associateBy { foodIngredientLine(portion.selection.portionId, it.componentId) }
     val totals = ingredients.mapValues { Quantity(it.value.requiredBaseQuantity.unitId, 0, it.value.requiredBaseQuantity.scale) }.toMutableMap()
     var count = 0L
@@ -260,7 +262,7 @@ internal suspend fun foodStockReadCurrentDocument(state: RuntimeHistoricalFoodCu
     val batches = root.batchIds.map { id ->
         val row = rows[AggregateKey(LocalFoodProfileV1.PRICE_BATCH, id)]?.row
             ?: error("food.current_history.financial_price_missing")
-        check(row.revision == Revision(1) && row.schema == foodStockSchema(row.key.kind))
+        check(row.revision.value >= 1 && row.schema == foodStockSchema(row.key.kind))
         val value = foodEnvelope(row.payload)
         check(value.scope == root.scope && value.id == id && value.revision == row.revision)
         FoodPriceBatch(id, row.digest, StoredPricingSnapshotCodec.decode((value.body as FoodBodyV1.PriceBatch).quote))
@@ -389,7 +391,7 @@ private fun requireFoodQuotedOrderCommercial(order: FoodEnvelopeV1, portions: Li
     var total = Money(Currency.EGP, 0)
     for (batch in batches) {
         val price = batch.body as? FoodBodyV1.PriceBatch ?: error("food.quotation.price_batch_required")
-        check(batch.scope == order.scope && batch.revision == Revision(1) && price.orderId == order.id)
+        check(batch.scope == order.scope && batch.revision.value >= 1 && price.orderId == order.id)
         val quote = StoredPricingSnapshotCodec.decode(price.quote)
         val members = portions.filter { row -> when (val portion = row.body) {
             is FoodBodyV1.Portion -> portion.priceBatchId == batch.id
@@ -775,7 +777,7 @@ public class LocalFoodStockHandler(private val stock: LocalStockRepository, priv
         val demands = unsent.map { member -> foodDemand(member.requireRouted(),
             foodFinancialStockBinding(collection), request.orderId, request.expectedOrderRevision) }
         val authorityResources = recipes.observeReservationAuthority(view, demands.flatMap { it.lines })
-        if (demands.isNotEmpty()) inventory.reserveFoodBeforeCollection(demands)
+        if (demands.isNotEmpty()) withoutCommerceSourceCapture(view) { inventory.reserveFoodBeforeCollection(demands) }
         // Every unsent portion remains independently reserved. No selected-subset or split commit.
         for (member in unsent) check(inventory.plannedReservation(foodReservationId(member.before.envelope.id)).let {
             it.status == ReservationStatus.RESERVED && it.binding == foodFinancialStockBinding(collection) && it.expiresAtEpochMillis == null
@@ -836,7 +838,7 @@ public class LocalFoodStockHandler(private val stock: LocalStockRepository, priv
             context.originalActorId, CollectionExposure.UNCOLLECTED)
         val demands = selected.members.map { foodDemand(it.requireRouted(), binding, request.orderId, request.expectedOrderRevision) }
         val authorityResources = recipes.observeReservationAuthority(view, demands.flatMap { it.lines })
-        inventory.reserveUncollectedFood(demands)
+        withoutCommerceSourceCapture(view) { inventory.reserveUncollectedFood(demands) }
         val changed = sendSelected(selected.before, null, view, context, at, inventory, writes,
             selected.members.map { it.requireRouted() })
         writeFoodStations(view, writes, changed.map { it.body as FoodBodyV1.Portion }, true)
@@ -1220,7 +1222,7 @@ public class LocalFoodStockProducer(private val recipes: TransactionFoodStockSou
         when (original) {
             // The repository has already required the WHOLE prior streamed producer and literal
             // write identity through this same loan. This is closed profile dispatch, not approval.
-            is RetainedOriginalV2.Streamed -> check(original.evidence.identity.producer.command in commands)
+            is RetainedOriginalV2.Streamed -> check(original.evidence.identity.producer.command in StockStreamingCommandsV2.foodWriters)
             is RetainedOriginalV2.Legacy -> {
                 val snapshots = when (original.evidence.command) {
                     LocalFoodProfileV1.COMMAND -> LocalFoodProducer.requireComplete(original.evidence)
@@ -1281,8 +1283,24 @@ internal fun foodPriceBatchProducerProfile(priceBatch: FoodEnvelopeV1,
     legacyProducer: RetainedCommandEvidence?, normalizedProducer: RetainedStreamedCommand?): FoodPriceBatchProducerProfile {
     requireFoodEnvelope(priceBatch)
     val priced = priceBatch.body as? FoodBodyV1.PriceBatch ?: error("food.quotation.price_batch_required")
-    check((legacyProducer == null) != (normalizedProducer == null) &&
-        priceBatch.id.value == priceBatch.operationId.value)
+    check((legacyProducer == null) != (normalizedProducer == null))
+    if (normalizedProducer != null && normalizedProducer.identity.producer.command == StockStreamingCommandsV2.FLOOR_TABLE_OPS) {
+        check(normalizedProducer.identity.scope == priceBatch.scope &&
+            normalizedProducer.identity.producer.operationId == priceBatch.operationId &&
+            LocalFloorTableOpsCodec.normalize(normalizedProducer.normalized) == normalizedProducer.normalized &&
+            semanticDigest(normalizedProducer.identity.scope, normalizedProducer.identity.producer.originalActorId,
+                normalizedProducer.identity.producer.command, normalizedProducer.normalized) == normalizedProducer.identity.producer.semanticDigest)
+        val floorRequest = LocalFloorTableOpsCodec.decode(normalizedProducer.normalized)
+        val validOrder = when (floorRequest) {
+            is LocalFloorTableOpsRequestV1.SplitCheck -> priced.orderId == floorRequest.sourceOrderId || priced.orderId == floorRequest.targetOrderId
+            is LocalFloorTableOpsRequestV1.MergeChecks -> priced.orderId == floorRequest.targetOrderId
+            else -> false
+        }
+        check(validOrder && priced.floorSplitQuotedOrigin != null) { "food.quotation.floor_batch_origin_invalid" }
+        return if (priced.floorSplitQuotedOrigin) FoodPriceBatchProducerProfile.QUOTED_ADD
+        else FoodPriceBatchProducerProfile.ROUTED_CREATE_OR_ADD
+    }
+    check(priceBatch.id.value == priceBatch.operationId.value && priced.floorSplitQuotedOrigin == null)
     val (profile, request) = if (legacyProducer != null) {
         check(legacyProducer.committed && legacyProducer.scope == priceBatch.scope &&
             legacyProducer.operationId == priceBatch.operationId && legacyProducer.command == LocalFoodProfileV1.COMMAND &&
@@ -1567,7 +1585,7 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
             is RetainedOriginalV2.Streamed -> {
                 val producer = actual.evidence
                 check(foodStreamedSchema(row.value.kind, row.row.schema) && producer.identity.scope == row.value.scope &&
-                    producer.identity.producer == source.producer && producer.identity.producer.command == StockStreamingCommandsV2.FOOD)
+                    producer.identity.producer == source.producer && producer.identity.producer.command in StockStreamingCommandsV2.foodWriters)
                 val write = producer.writeRow(row.row.key) ?: error("food.quotation.original_write_missing")
                 check(write.revision == row.row.generation && write.schema == row.row.schema &&
                     write.payload == row.row.payload && write.digest == row.row.digest)
@@ -1776,7 +1794,7 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
                     else if (issue == null) check(header.retainsStockClaim && p.preparation.status == FoodPreparationStatus.NOT_SENT)
                     else check(p.financialCollectionId == collection.id && issue.reservationId == link.reservationId)
                 } else check(issue != null && issue.id == link.priorIssueId && issue.binding.exposure == CollectionExposure.UNCOLLECTED &&
-                    issue.binding.collectionId == foodStockContextId(collection.orderId))
+                    issue.binding.collectionId == foodStockContextId(p.normalizedIssue?.orderId ?: collection.orderId))
             }
         }
     }
@@ -1784,28 +1802,28 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
         setId: DomainId, revision: Revision,
         routed: List<FoodBodyV1.Portion> = portions.map { it.value.body as FoodBodyV1.Portion }) {
         check(routed.size == portions.size)
-        var ordinal = 0
+        val seenOrdinals = mutableSetOf<Int>()
         stock.reservationIntents { intent ->
-            val row = portions.getOrNull(ordinal) ?: error("food.stock.extra_reservation")
-            val p = routed[ordinal]
-            check(p.selection.portionId == row.value.id)
-            check(intent.ordinal == ordinal++ && intent.reservationId == foodReservationId(row.value.id) && intent.binding == binding &&
+            val row = portions.getOrNull(intent.ordinal) ?: error("food.stock.extra_reservation")
+            val p = routed[intent.ordinal]
+            check(seenOrdinals.add(intent.ordinal) && p.selection.portionId == row.value.id)
+            check(intent.reservationId == foodReservationId(row.value.id) && intent.binding == binding &&
                 intent.allocationSetId == setId && intent.allocationSetRevision == revision && intent.expiresAt == null &&
                 intent.lineCount == p.recipe.ingredients.size && stock.beforeReservation(intent.reservationId) == null)
-            var lineOrdinal = 0
+            val seenLines = mutableSetOf<Int>()
             stock.demandLines(intent.reservationId) { line ->
-                val ingredient = p.recipe.ingredients.getOrNull(lineOrdinal) ?: error("food.stock.extra_ingredient")
-                check(line.ordinal == lineOrdinal++ && line.reservationId == intent.reservationId && line.request == LocalStockAllocationRequest(
+                val ingredient = p.recipe.ingredients.getOrNull(line.ordinal) ?: error("food.stock.extra_ingredient")
+                check(seenLines.add(line.ordinal) && line.reservationId == intent.reservationId && line.request == LocalStockAllocationRequest(
                     foodIngredientLine(row.value.id, ingredient.componentId), ingredient.skuId, p.recipe.warehouseId, ingredient.requiredBaseQuantity) &&
                     line.skuRevision == ingredient.skuRevision)
                 resources += recipes.requireOriginalReservationAuthority(proof.sources, line)
             }
-            check(lineOrdinal == p.recipe.ingredients.size)
+            check(seenLines.size == p.recipe.ingredients.size)
             val after = checkNotNull(stock.reservation(intent.reservationId))
             check(after.binding == binding && after.holdCount == 0L && after.expiresAtEpochMillis == null)
             requireFoodReservationMembers(p, after) { stock.allocations(after.id, it) }
         }
-        check(ordinal == portions.size)
+        check(seenOrdinals.size == portions.size)
     }
     private suspend fun stations(portions: List<FoodBodyV1.Portion>, adding: Boolean) {
         for (id in portions.flatMap { it.preparation.tasks }.map { it.stationId }.distinct()) {

@@ -1,0 +1,155 @@
+{
+  "version": "v1",
+  "status": "FROZEN_BEFORE_APPLICATION_EXECUTION",
+  "application_execution": "NONE",
+  "scope": "#25 / LF-ORDER-02 / OWN-06 protected read-only retail manager target presentation prerequisite: every supplied supported recorded pricing component",
+  "fixture_file": "fixtures-v1.json",
+  "oracle_conventions": "Case/status names and semantic field names are local specification vocabulary, not invented production error codes or wire fields. Exact values come from unchanged assigned frozen fixtures. Equality-to-supplied-entry is an independent observable oracle; concrete public-response inputs must be frozen before execution where their identities or type constraints are unbound.",
+  "source_refs": {
+    "TASK": "Assigned requirements-only scope: observable component kind/key/optional portion or charge ID/posted amount/tax category; preserve supported supplied entries without new fields or repricing",
+    "P": "qa/pos/contracts/LOCAL-MANAGER-ORDER-PRESENTATION-v1.md, Observable behavior; Recorded payable-summary semantics; Verification and limits",
+    "R": "qa/pos/contracts/LOCAL-MANAGER-ORDER-REVIEW-v1.md, Public behavior; Limits and completion",
+    "F": "qa/pos/freezes/manager-order-presentation/fixtures-v2.json",
+    "C": "qa/pos/freezes/manager-order-presentation/cases-v2.json",
+    "PS": "qa/pos/freezes/manager-order-presentation/payable-summary-supplement-v3.json",
+    "S": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+    "O": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md, section 3 protected snapshots and section 10 Tax-inclusive/exclusive prices, discounts and charges",
+    "B": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md, section 2.1 exact values and section 4.4 Order/OrderPortion/PriceSnapshot field groups",
+    "Q": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md, sections 2, 3, 6, 7, 11, 12, 13",
+    "OD": "qa/pos/requirements/OWNER-DIRECTIVE.md, Test-design separation"
+  },
+  "common_setup": {
+    "workspace": "Orders",
+    "query": "manager:<case order ID>",
+    "selected_record_id": null,
+    "continuation_cursor": null,
+    "installed_read": {"key": "sales.order.manager-review", "version": 1},
+    "request_logical_field_set_exactly": ["orderId"],
+    "client_hint": "current allowing ORDER_REASSIGN / PERFORM for this exact target; genuine Master authority remains separate",
+    "lease": "active and current-attached unless the lifetime variant says otherwise",
+    "data": "synthetic local only",
+    "locales": ["en", "ar"],
+    "controlled_layer": "Shared Orders presentation using a controlled valid public reply; no implementation-derived oracles",
+    "network": "local controlled gateway; central and standby disconnected",
+    "platforms": "shared connection; installed Windows, macOS, Android, iPhone and iPad qualification remains separate and unrun"
+  },
+  "shared_assertions": {
+    "COMPONENT_EXACT": {
+      "supported_kinds": ["ITEM_NET", "ITEM_TAX", "CHARGE_NET", "CHARGE_TAX"],
+      "each_occurrence": "Every supplied supported occurrence is accessible exactly once with its exact kind, key, optional portion/charge IDs as supplied, posted amount and tax-category value/presence bound together. Compare numeric money exactly; no floating-point tolerance.",
+      "forbidden": ["dropping supported entries", "replacing details with totals alone", "collapsing distinct keys/bindings because kinds or amounts match", "attaching one component's category/ID to another amount", "fabricating missing metadata", "using fresh catalog names/prices/tax rules", "counting posted tax a second time in payable"],
+      "shape_limit": "No row/card count, ordering, simultaneous visibility requirement, layout or rendering algorithm is prescribed. Preserve supplied entry multiplicity and accessible facts."
+    },
+    "PRESENT_RO": {
+      "order_level_target_summary_count": 1,
+      "continuation": null,
+      "all_review_content_nonselectable": true,
+      "new_mutation_forms": 0,
+      "review_initiated_commands": 0,
+      "review_initiated_command_staging": 0,
+      "review_initiated_client_journal_writes": 0,
+      "review_initiated_automatic_pending_recovery": 0,
+      "review_initiated_physical_or_mutation_control_invocations": 0,
+      "owner_private_handoff_food_fallback_reads": 0,
+      "original_acknowledgements_and_deletions": 0,
+      "business_state_delta": "Exactly zero order/owner revision, handoff, payment, stock, cash, journal, business audit or outbox mutations. A controlled gateway cannot prove native-state equality; existing Master security-denial recording remains permitted.",
+      "bilingual_disclosure": "In English and Arabic: review does not establish transfer eligibility; creator history, earlier collectors/custody and unresolved-payment facts are not supplied. Component detail does not waive these limits."
+    },
+    "NO_SUCCESS": {
+      "private_target_summaries_published": 0,
+      "private_portion_details_published": 0,
+      "private_component_details_published": 0,
+      "successful_empty_page": false,
+      "no_retail_target_claim_from_failure": false,
+      "mutation_forms": 0,
+      "review_initiated_command_staging_or_client_journal_writes": 0,
+      "business_state_delta": "Zero business changes; original operation/actor/session/reference identities remain intact."
+    }
+  },
+  "cases": [
+    {
+      "id": "MPC-v1-001", "name": "Legacy item net and posted item tax stay distinct from payable summary", "layer": "controlled shared Orders presentation", "status": "NOT_EXECUTED",
+      "fixture": "fixtures-v1.json#/legacy and unchanged F#/records/legacy",
+      "inputs": {"order_id": "00000000-0000-4000-8000-000000000401", "response": "one valid LEGACY_BOUNDED target with exact frozen original quote/lines and its valid supplied recorded components", "component_identity_binding": "MPC-G01"},
+      "actions": ["Open the exact manager target and release its qualified response.", "Traverse all supplied component information and inspect its associations, quote details and order summary in English and Arabic."],
+      "expected": {"assertion_sets": ["COMPONENT_EXACT", "PRESENT_RO"], "owner_id": "00000000-0000-4000-8000-000000000102", "business_revision": 17, "stock_profile": "LEGACY_BOUNDED", "recorded_item_net_and_tax_minor": [[22500,3150],[7500,1050]], "item_net_total_minor": 30000, "posted_item_tax_total_minor": 4200, "merchandise_net_discount_minor": 1500, "before_discount_payable_minor": 35910, "advertised_payable_reduction_minor": 1710, "exact_payable_minor": 34200, "remaining_due_minor": 24200, "original_charges_minor": 0, "key_binding_rule": "Preserve actual supplied component identities; do not infer them from the SKU or illustrative 14% tax. Numerical line facts do not impose an undocumented component allocation schema.", "forbidden_repriced_payable_minor": 42750},
+      "original_scenarios": ["OWN-06", "TAX-03", "TAX-05"], "engineering_gates": ["Q-UX-01", "Q-UX-02"],
+      "source_sections": ["P: actual recorded summary/quote; Recorded payable-summary semantics", "R: actual source and explicit profile; no fabrication/repricing", "O: sections 3 and 10", "F#/records/legacy", "PS#/mappings/0", "C: MP-v1-001"]
+    },
+    {
+      "id": "MPC-v1-002", "name": "Normalized decimal quantities and settled original payable retain their item components", "layer": "controlled shared Orders presentation", "status": "NOT_EXECUTED",
+      "fixture": "fixtures-v1.json#/normalized and unchanged F#/records/normalized",
+      "inputs": {"order_id": "00000000-0000-4000-8000-000000000402", "response": "one valid NORMALIZED target with exact frozen original quote/lines and its valid supplied recorded components", "component_identity_binding": "MPC-G01"},
+      "actions": ["Open the normalized manager target and release its qualified response.", "Inspect every supplied component beside its original binding and the recorded quantity/payable facts in both locales."],
+      "expected": {"assertion_sets": ["COMPONENT_EXACT", "PRESENT_RO"], "owner_id": "00000000-0000-4000-8000-000000000102", "business_revision": 23, "stock_profile": "NORMALIZED", "fabric_quantity_numeric": "1.250", "recorded_item_net_and_tax_minor": [[10000,1400],[9000,1260]], "item_net_total_minor": 19000, "posted_item_tax_total_minor": 2660, "before_discount_payable_minor": 21660, "advertised_payable_reduction_minor": 0, "exact_payable_minor": 21660, "recorded_remaining_minor": 0, "original_charges_minor": 0, "settlement_rule": "Zero remaining due must not turn original exact payable or any recorded component into zero.", "forbidden_repriced_payable_minor": 25650},
+      "original_scenarios": ["OWN-06", "STK-05", "TAX-03", "TAX-05"], "engineering_gates": ["Q-UX-01", "Q-UX-02"],
+      "source_sections": ["P: recorded line quantities/values; Recorded payable-summary semantics", "R: actual stored source", "B: exact decimal/money and pinned PriceSnapshot", "F#/records/normalized", "PS#/mappings/1", "C: MP-v1-002"]
+    },
+    {
+      "id": "MPC-v1-003", "name": "Every supplied supported kind retains its key, optional bindings, amount and category", "layer": "controlled shared Orders presentation / qualified observable response fixture", "status": "NOT_EXECUTED", "concrete_input_binding_status": "UNBOUND",
+      "fixture": "fixtures-v1.json#/component_contract and /all_four_kind_fixture_gap",
+      "inputs": {"response": "valid singleton target with a separately frozen public-response fixture supplying all four supported kinds and valid optional-ID variants", "unresolved_bindings": ["MPC-G01", "MPC-G02"]},
+      "actions": ["Release the qualified fixture and traverse every supplied supported component.", "Compare each visible kind/key/ID/posted amount/category association to the frozen supplied occurrence, including equal-amount entries with distinct valid keys/bindings.", "Repeat only optional-ID and tax-category combinations permitted by the public response contract."],
+      "expected": {"assertion_sets": ["COMPONENT_EXACT", "PRESENT_RO"], "all_supplied_supported_kinds_accessible": true, "absent_optional_ID_behavior": "No invented identifier or binding; absence does not itself invalidate a field that the public response contract defines as optional.", "present_optional_ID_behavior": "Exact supplied ID is accessible and remains bound to the correct entry.", "zero_amount_behavior": "Preserve a valid supplied zero-amount entry; zero does not authorize omission or creation of a different entry.", "tax_category_behavior": "Exact supplied category facts remain associated with the correct component; category identity is not inferred from its tax amount or current policy.", "charge_amount_behavior": "Display the exact supplied posted CHARGE_NET/CHARGE_TAX amounts; do not use an item subtotal, apply a fresh charge rate or invent charge entries for the zero-charge base fixtures.", "unsupported_schema_behavior": "Unspecified key/category grammar or optional-field combinations are unbound, not assumed valid or assigned a new failure code."},
+      "original_scenarios": ["OWN-06", "TAX-03", "TAX-05", "TAX-06"], "engineering_gates": ["Q-UX-01", "Q-UX-02"],
+      "source_sections": ["TASK: exact supplied component fields and supported kinds", "P: actual recorded quote/line values; no fresh repricing", "R: original quote components not fabricated", "O: section 10 stored net/tax/gross and explicit charge categories", "B: posted allocations remain exact"]
+    },
+    {
+      "id": "MPC-v1-004", "name": "A complete supplied list remains accessible; exact maximum is not guessed", "layer": "controlled shared Orders presentation; response-boundary variant unbound", "status": "NOT_EXECUTED",
+      "fixture": "unchanged F#/records/many_portions and fixtures-v1.json#/many_portions",
+      "inputs": {"order_id": "00000000-0000-4000-8000-000000000406", "response": "one qualified target containing all 31 frozen supported portions and its actual supplied supported components", "component_maximum": null},
+      "actions": ["Release the complete qualified many-portions target.", "Traverse the entire supplied portion and component information using whatever supported access affordances exist.", "Compare occurrence counts and every exact supplied key/binding/amount/category, with first/middle/last checks supplementing full-set comparison."],
+      "expected": {"assertion_sets": ["COMPONENT_EXACT", "PRESENT_RO"], "supported_portion_count": 31, "supported_portion_identity_set": "exactly F#/records/many_portions/supported_portions", "no_missing_or_duplicate_portions": true, "each_portion_net_minor": 1000, "each_portion_tax_minor": 140, "each_portion_payable_minor": 1140, "exact_payable_minor": 35340, "component_occurrence_count": "exactly the supplied supported count; no artificial truncation", "maximum_component_count_status": "UNKNOWN", "maximum_response_bytes_status": "UNKNOWN", "no_inferred_maximum_from": ["31-portion fixture", "singleton target", "2048-byte input bound", "original capacity workloads"], "boundary_variant": "BLOCKED by MPC-G03 until an assigned observable response limit establishes the exact bound; then separately freeze valid-at-bound and invalid-over-bound inputs without weakening the completeness oracle", "forbidden_repriced_payable_minor": 42408},
+      "original_scenarios": ["OWN-06", "TAX-03"], "engineering_gates": ["Q-UX-02", "Q-UX-03"],
+      "source_sections": ["P: singleton order-level target, all supplied supported portions without truncation", "R: no continuation; input bound only", "C: MP-v2-002", "F: many_portions_fixture_note", "Q: section 13 provisional workloads are not measured capacity limits"]
+    },
+    {
+      "id": "MPC-v1-005", "name": "Component content remains nonselectable and cannot initiate mutation or recovery", "layer": "controlled shared presentation and input affordances; genuine durability remains separate", "status": "NOT_EXECUTED",
+      "fixture": "legacy and normalized; unchanged F#/durable_client_originals_for_isolation_cases",
+      "inputs": {"response": "valid manager target with supplied recorded components", "originals": "both unchanged frozen unresolved/committed original operations"},
+      "actions": ["Show the manager target with all supplied component details.", "Attempt available touch, keyboard and assistive activation affordances on summary, portions and component content.", "Request selection clearing if supported, then inspect the exact manager query and durable originals.", "Invoke any review refresh or visible control and observe command/recovery/physical callbacks."],
+      "expected": {"assertion_sets": ["COMPONENT_EXACT", "PRESENT_RO"], "owner_private_route_switches_from_activation": 0, "manager_query_retained_after_selection_clear": true, "allowed_selection_change": "Clearing only a prior selection is permitted; manager search and durable identities remain unchanged.", "originals_preserved": "Exact operation IDs, original actors, session/reference IDs, amounts and COMMITTED/UNKNOWN outcomes survive review and remain available for separate recovery after leaving it.", "eligibility_inference_from_components": false},
+      "original_scenarios": ["OWN-02", "OWN-06", "REL-03"], "engineering_gates": ["Q-NAV-07", "Q-UX-03"],
+      "source_sections": ["P: read-only forms/nonselection; null selection; no pending recovery/physical controls; preserve originals", "R: no business writes and limits", "C: MP-v1-015, MP-v2-003, MP-v2-004, MP-v2-005", "F#/durable_client_originals_for_isolation_cases"]
+    },
+    {
+      "id": "MPC-v1-006", "name": "Component detail does not turn incomplete quote or failed review into success", "layer": "controlled shared presentation rejection; real source validation remains separate", "status": "NOT_EXECUTED",
+      "fixture": "legacy or normalized with independently malformed required quote/result data; unchanged authorized_empty",
+      "inputs": {"variants": ["supplied components remain present but recorded quote or a required line value is absent/incomplete", "wrong target, duplicate order-level targets, absent/unknown/incompatible profile, or continuation as in C MP-v1-013", "Master denied, unavailable or uncertain outcome", "genuinely authorized empty response at the absent retail target"]},
+      "actions": ["Request the exact typed manager target.", "Release each invalid/failure reply without a valid complete target; inspect partial content and success classification.", "Separately release the valid authorized empty reply."],
+      "expected": {"invalid_and_failure_assertion_sets": ["NO_SUCCESS"], "partial_private_content_on_invalid_or_failure": 0, "full_quote_rule": "A component list and payable summary do not replace merchandise-net discounts or required tax-component allocations. Preserve all inherited full-quote expectations. Missing required data is not repaired, repriced, silently omitted, legacy fallback or an authorized-empty page.", "authorized_empty_only": {"target_records": 0, "component_details": 0, "mutation_forms": 0, "continuation": null, "meaning_in_en_and_ar": "No retail target is available", "real_master_precondition": "Current target-bound authorization at revision zero; controlled empty reply does not prove it."}, "unknown_component_schema_rule": "No new mandatory-field default or exact malformed-component error is invented; unsupported field constraints require an assigned behavior-only clarification."},
+      "original_scenarios": ["OWN-03", "OWN-06", "TAX-03", "CFG-05", "REL-03"], "engineering_gates": ["Q-NAV-06", "Q-UX-01"],
+      "source_sections": ["P: validate binding and reject invalid/incomplete response; Recorded payable-summary semantics", "R: incomplete/incompatible/unjoined source fails closed", "C: MP-v1-010 through MP-v1-014 and INT-v1-004", "PS: preservation and binding_limit"]
+    },
+    {
+      "id": "MPC-v1-007", "name": "Retired attachment and cancellation suppress delayed private component content", "layer": "controlled shared lifecycle/gateway; admitted RPC and real OS lifetime remain separate", "status": "NOT_EXECUTED",
+      "fixture": "legacy or normalized with supplied recorded components; manager and replacement leases from F",
+      "inputs": {"variants": ["retire manager lease while reply is held", "detach/retire manager and attach ordinary cashier before old reply", "start with already retired attachment", "caller cancels pending review", "gateway signals existing cancellation"]},
+      "actions": ["For pending variants, dispatch and hold a valid component-rich reply.", "Perform the exact variant lifetime/cancellation event, then release a late reply if delivered.", "Inspect caller outcome and all private review content publication, including component keys/IDs/categories."],
+      "expected": {"assertion_sets": ["NO_SUCCESS"], "private_component_or_target_publication_after_retirement_or_cancellation": 0, "old_manager_authority_inherited_by_replacement_actor": false, "cancellation_outcome_for_cancellation_variants": "Existing cancellation is propagated; cancellation is not a successful empty review.", "caller_cancellation_variant_gateway_cancellation_requested": true, "already_retired_guard_call_count": "UNSPECIFIED; exact existing pre-dispatch guard details are not supplied, but no successful result/private publication is permitted.", "original_operation_identities_erased": 0},
+      "original_scenarios": ["OWN-02", "OWN-06", "REL-07"], "engineering_gates": ["Q-NAV-03", "Q-NAV-07", "Q-DI-02"],
+      "source_sections": ["P: credential/current-attachment guards, retirement, cancellation", "C: MP-v1-016 through MP-v1-019", "OD: cancellation and process/restart coverage", "Q: no protected screen flash"]
+    },
+    {
+      "id": "MPC-v1-008", "name": "Bilingual component labels preserve amount meaning and original identities", "layer": "controlled shared presentation semantics; installed RTL/assistive qualification separate", "status": "NOT_EXECUTED",
+      "fixture": "legacy, normalized and qualified all-four-kind response fixture",
+      "inputs": {"locales": ["en", "ar"], "language_switch": "where runtime locale change is supported", "all_four_kind_binding": "MPC-G01/MPC-G02"},
+      "actions": ["Inspect each supported kind and its supplied fields in English and Arabic.", "Change locale through the supported UI without changing the review target.", "Compare component identities, monetary interpretations and the summary/quote labels across the two locales."],
+      "expected": {"assertion_sets": ["COMPONENT_EXACT", "PRESENT_RO"], "required_bilingual_kind_meanings": {"ITEM_NET": {"en": "Recorded item net", "ar": "صافي الصنف المسجل"}, "ITEM_TAX": {"en": "Recorded item tax", "ar": "ضريبة الصنف المسجلة"}, "CHARGE_NET": {"en": "Recorded charge net", "ar": "صافي الرسم المسجل"}, "CHARGE_TAX": {"en": "Recorded charge tax", "ar": "ضريبة الرسم المسجلة"}}, "required_bilingual_field_meanings": ["recorded component key", "portion ID when supplied", "charge ID when supplied", "posted amount", "tax category facts when supplied"], "wording_rule": "The bilingual examples freeze meanings, not mandatory translation strings or UI layout. Labels/context must distinguish item net, item tax, charge net and charge tax explicitly.", "amount_semantics": "ITEM_NET/CHARGE_NET amounts remain net. ITEM_TAX/CHARGE_TAX are posted component taxes. Before discount is original payable including taxes/charges; advertised discount is payable reduction; exact payable is original final total. Merchandise-net discount and allocations remain separately required.", "locale_switch_result": "Same exact target, source profile/revision, component keys/IDs/categories and numeric amounts; mixed-direction IDs/amounts are not reordered or reinterpreted.", "original_quote_values_substituted_with_fresh_catalog_data": 0, "recorded_postings_recomputed_using_current_rules": 0},
+      "original_scenarios": ["OWN-06", "TAX-03", "TAX-05"], "engineering_gates": ["Q-UX-01", "Q-UX-02", "Q-UX-03"],
+      "source_sections": ["TASK: explicit bilingual component labels and no net-vs-payable confusion", "P: bilingual limitations and Recorded payable-summary semantics", "O: section 10 tax inclusion/category separation", "Q: section 12 localization, RTL amounts and assistive qualification"]
+    }
+  ],
+  "retained_integration_obligations": [
+    {"id": "MPC-INT-v1-001", "status": "NOT_EXECUTED", "layer": "genuine installed read roster/current Master authorization/native/admitted local RPC", "requirement": "Retain C INT-v1-001 and INT-v1-002: actual manager-review v1 through the retail facade; exact typed orderId-only dispatch; current trusted target/business-revision/digest/purpose authorization; both explicit profiles; no owner-private fallback. Controlled component replies do not verify these boundaries.", "original_scenarios": ["OWN-01", "OWN-03", "OWN-06", "CFG-05"], "source_sections": ["R: Public behavior and Limits and completion", "C: INT-v1-001/002", "OD: genuine production-path integration"]},
+    {"id": "MPC-INT-v1-002", "status": "NOT_EXECUTED", "layer": "genuine native persistence/client durable journal and source validation", "requirement": "Retain C INT-v1-003/004: native before/after equality for successful, rejected, empty, retired and cancelled review; exact owners/revisions/quotes/components/collections/sales/handoffs/stock/cash/journal/audit/outbox and original identities. Legacy cash remains 110000 minor, normalized external collection 21660 has cash effect zero, unknown 2500 remains unknown. Invalid/incomplete/unjoined native sources fail closed, not repaired or treated absent.", "original_scenarios": ["OWN-02", "OWN-06", "TAX-03", "REL-03"], "engineering_gates": ["Q-DB-02", "Q-DB-04"], "source_sections": ["R: no writes; missing projection facts", "C: INT-v1-003/004", "F#/native_only_baseline_not_supplied_by_review"]},
+    {"id": "MPC-INT-v1-003", "status": "NOT_EXECUTED", "layer": "admitted local RPC, process/restart/lifecycle and installed platform UI", "requirement": "Retain C INT-v1-005/006: loss/retry of typed read, Master/client restart, revoked/retired credentials, cancellation and unavailable/uncertain Master, both locales and supported input affordances. Separate current-authorized reason-bearing audited reassignment and complete OWN-06 acceptance remain outstanding. Central implementation/verification remains held.", "original_scenarios": ["OWN-06", "REL-01", "REL-03", "REL-04", "REL-07"], "engineering_gates": ["Q-NAV-07", "Q-UX-01", "Q-UX-02", "Q-UX-03"], "source_sections": ["P: Verification and limits", "R: Limits and completion", "C: INT-v1-005/006", "OD: local production integration and central hold"]}
+  ],
+  "unresolved_public_bindings": [
+    {"id": "MPC-G01", "status": "UNBOUND", "subject": "Concrete component keys, optional IDs, category facts and their public type constraints are not present in the legacy/normalized base semantic fixtures. Freeze a valid observable response binding before execution; do not infer facts from implementation or catalog."},
+    {"id": "MPC-G02", "status": "UNBOUND", "subject": "No nonzero CHARGE_NET/CHARGE_TAX amounts are supplied by the frozen numeric fixtures. All-kind exact-input execution requires separately frozen valid supplied charge entries; zero original charges must not be silently changed or used to invent components."},
+    {"id": "MPC-G03", "status": "UNKNOWN", "subject": "Exact supported component count/response-byte bound is absent from assigned behavior inputs. No concrete boundary count or performance limit is asserted."},
+    {"id": "MPC-G04", "status": "RETAINED_UNVERIFIED", "subject": "Concrete public/native source-validation recipes, admitted RPC, current authorization, durable persistence, installed platform/OS/hardware and complete manager reassignment are not verified by these controlled presentation specifications."}
+  ],
+  "completion_rules": ["No application execution during independent design.", "Validate/freeze concrete public-response input bindings before application execution; unsupported or unbound inputs are BLOCKED/UNRUN, never PASS.", "No changes to assigned frozen cases, fixtures, summary supplement or their expected results.", "Preserve old versions; any semantic correction is separately independently derived and versioned.", "JSON/arithmetic/freeze checks validate the specification only, not application behavior or readiness.", "Owner hands-on testing and separate central authorization remain separate and outstanding."]
+}

@@ -1,0 +1,15 @@
+{
+  "source_revision": "088ba5050165eaa5bf9b3c776291dc596863778a",
+  "working_tree_dirty": false,
+  "result": "PASS_PAYMENT_ORIGINAL_WRITE_BATCH_PAIR_PACKAGING_LINT_AND_SIGNING_ONLY",
+  "commands": [
+    ":apps:android:assembleLocalTesting (including fatal lint)",
+    ":apps:android-runtime-tests:assembleLocalTesting"
+  ],
+  "successful_builds": 2,
+  "task_summaries": [
+    "372 actionable tasks: 42 executed, 2 from cache, 328 up-to-date",
+    "263 actionable tasks: 24 executed, 2 from cache, 237 up-to-date"
+  ],
+  "limits": "Selected payment-original write batching and fixed instruction phase diagnostics/static exception locations. No authority, custody, currentness, cleanup, format, test or original unsplit shared30000-ms budget change. Packaging is not native qualification, independent review or owner acceptance."
+}

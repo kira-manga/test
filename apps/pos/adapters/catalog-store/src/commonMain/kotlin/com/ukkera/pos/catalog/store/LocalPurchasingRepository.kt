@@ -491,6 +491,7 @@ internal fun decodePurchasingRecord(payload: StoredBytes): PurchasingRecord {
         is PurchasingBody.InvoiceCredits -> LocalPurchasingProfile.INVOICE_CREDITS to body.invoiceId
         is PurchasingBody.SettlementAttempt -> LocalSupplierSettlementProfile.ATTEMPT to body.value.target.settlementId
         is PurchasingBody.SupplierPayment -> LocalSupplierSettlementProfile.PAYMENT to body.value.id
+        is PurchasingBody.NonCashSettlement -> LocalSupplierSettlementProfile.NON_CASH to body.value.id
         is PurchasingBody.SupplierAdvance -> LocalSupplierSettlementProfile.ADVANCE to body.value.id
         is PurchasingBody.AdvanceAllocations -> LocalSupplierSettlementProfile.ADVANCE_ALLOCATIONS to body.advanceId
         is PurchasingBody.SettlementAllocation -> LocalSupplierSettlementProfile.ALLOCATION to body.value.id

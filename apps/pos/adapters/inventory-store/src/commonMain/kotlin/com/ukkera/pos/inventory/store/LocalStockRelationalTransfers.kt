@@ -45,6 +45,12 @@ private suspend fun transferPlan(command: LocalStockRelationalCommand.Transfer, 
     localStockCheck(read.document(documentKey) == null && read.claim(LocalStockStoreProfile.documentClaim(input.transferId)) == null &&
         read.claim(LocalStockStoreProfile.sourceClaim(input.sourceEventId)) == null &&
         read.claim(LocalStockStoreProfile.sourceClaim(input.destinationEventId)) == null, LocalStockFailure.SOURCE_ALREADY_USED)
+    if (read.enforcesBulkOpeningReceiptReservation(input.transferId)) {
+        localStockCheck(
+            read.claim(LocalStockStoreProfile.bulkOpeningReceiptClaim(input.transferId)) == null,
+            LocalStockFailure.SOURCE_ALREADY_USED,
+        )
+    }
     val item = read.normal(LocalStockRelationalProfileV2.itemKey(sourceKey.pool.skuId)) ?: missingStock()
     val metadata = item.body as? StockRelationalBody.Item ?: inconsistentStock()
     localStockCheck(item.generation == input.expectedItemRevision &&

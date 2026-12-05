@@ -1,0 +1,104 @@
+{
+  "sourceFingerprint": "3521bb4b1b13c4a99abf7e5b333495867a32be468053212af73479bcac7ccbfe",
+  "sourceInputs": 824,
+  "baseCommit": "1df5e06f199fe97c7885a66e677f220c17b20c2a",
+  "integrator": "/root",
+  "implementation": {
+    "food-configuration-native-gateway-ui": "/root/local_purchasing_runtime_delivery",
+    "cash-closing-history-and-integration-fixes": "/root"
+  },
+  "sourceReview": {
+    "cash-history": "/root/local_purchasing_runtime_delivery reviewed lead source; not test design",
+    "food-and-combined-integration": "/root; not independent test design"
+  },
+  "testDesign": "Implementers authored/changed no tests or expectations. Existing independent commerce and ALCR requirement anchors remain; focused new-path/runtime design and execution are incomplete.",
+  "historicalRegressions": {
+    "executor": "/root",
+    "packet": "apps/pos/.workspace/evidence/local-only/20261027T204219.351791Z",
+    "verificationSha256": "bde3eeeb68a5e6ac8bbffb1ff32f8413077a37edc51fc72358cd30b59ecb3779",
+    "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+    "seconds": 91.453,
+    "sourcesUnchanged": true,
+    "moduleTotals": {
+      "domain/catalog/jvmTest": {
+        "tests": 75,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "domain/pricing/jvmTest": {
+        "tests": 80,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "domain/inventory/jvmTest": {
+        "tests": 189,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "domain/sales/jvmTest": {
+        "tests": 75,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "adapters/sales-store/jvmTest": {
+        "tests": 33,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "adapters/inventory-store/jvmTest": {
+        "tests": 104,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "ui/app/jvmTest": {
+        "tests": 45,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  },
+  "compile": {
+    "executor": "/root",
+    "packet": "apps/pos/.workspace/evidence/local-compile/20261027T203400.515940Z-ca20f85d65fb44499911339867644997",
+    "verificationSha256": "aaafaea72730761a9fa3bf3a499c3c656d533a869b77772d4b6b268dd4fdc00b",
+    "sourceBeforeSha256": "aab1263d85368c2f874dd6e4446ae46228cf7c3ccbd59308abcb57c48640c4de",
+    "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+    "seconds": 210.741,
+    "sourcesUnchanged": true
+  },
+  "preservedFailedCompile": {
+    "packet": "apps/pos/.workspace/evidence/local-compile/20261027T202721.422327Z-9e4d715f63b74f998b22179e05a27c07",
+    "reason": "Cross-module nullable property smart cast; corrected with a local snapshot. Failed source is not current source."
+  },
+  "retainedBaselineRegister": "qa/pos/traceability/local-checkout-runtime-20261027/REQUIREMENT-STATUS.csv",
+  "retainedBaselineSha256": "3cfebf495772e9fab2afb65554504d98a63c216a47f0eae5aed0e9cc385eec51",
+  "registerSha256": "f70a51d5b09a630df61689e0a2fa0316d68ca04c2950d82a61369d80d8390d26",
+  "counts": {
+    "features": 105,
+    "scenarios": 141,
+    "gates": 79,
+    "localMixedNotRun": 318,
+    "centralDeferredNotPassed": 7
+  },
+  "completeRequirementPasses": 0,
+  "blockers": [
+    "ORIGINAL_NATIVE_ANDROID_UNKNOWN",
+    "PAID_NATIVE_HISTORY_NOT_INTEGRATED",
+    "FIRST_ACTOR_ONLY_HISTORY",
+    "EMPLOYEE_DEVICE_ENROLLMENT",
+    "BUSINESS_LAN_TRANSPORT",
+    "FULL_FROZEN_ACCEPTANCE",
+    "WIDER_LOCAL_WORKFLOWS",
+    "ORIGINAL_CAPACITY",
+    "DEVICE_PLATFORM_HARDWARE_ACCESSIBILITY"
+  ],
+  "centralPhase": "HELD_IMPLEMENTATION_AND_VERIFICATION",
+  "ignoredEvidenceIsNotShipped": true
+}

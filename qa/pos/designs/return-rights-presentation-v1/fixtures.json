@@ -1,0 +1,1428 @@
+{
+  "specificationId": "return-rights-presentation-v1",
+  "fixtureVersion": 1,
+  "status": "NOT_RUN",
+  "freezeState": "PENDING_REVIEW_AND_FREEZE",
+  "testedRevision": null,
+  "executionEvidence": null,
+  "inputDescription": "Synthetic documentary controlled replies. Semantic selection/mutation fields are design inputs, not production DTOs.",
+  "signatureWarning": "Zero-filled 128-character signature placeholders have no trust. Native/Master/RPC tests require genuine separately provisioned sources.",
+  "canonicalDomainLiteral": "ukkera.company-return-rights/v1\n",
+  "publicationByteCeiling": 49152,
+  "ids": {
+    "organization": "10000000-0000-4000-8000-000000000001",
+    "otherOrganization": "10000000-0000-4000-8000-000000000002",
+    "company": "20000000-0000-4000-8000-000000000001",
+    "otherCompany": "20000000-0000-4000-8000-000000000002",
+    "branch": "30000000-0000-4000-8000-000000000001",
+    "otherBranch": "30000000-0000-4000-8000-000000000002",
+    "actorA": "40000000-0000-4000-8000-000000000001",
+    "actorB": "40000000-0000-4000-8000-000000000002",
+    "publicationA": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+    "publicationB": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+    "publicationScalar": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3",
+    "unretainedPublication": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4",
+    "policy": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+    "otherPolicy": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2",
+    "signingKey": "cccccccc-cccc-4ccc-8ccc-ccccccccccc1",
+    "otherSigningKey": "cccccccc-cccc-4ccc-8ccc-ccccccccccc2",
+    "operationA": "dddddddd-dddd-4ddd-8ddd-ddddddddddd1",
+    "operationB": "dddddddd-dddd-4ddd-8ddd-ddddddddddd2",
+    "operationScalar": "dddddddd-dddd-4ddd-8ddd-ddddddddddd3",
+    "sale": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1"
+  },
+  "sessionScope": {
+    "organizationId": "10000000-0000-4000-8000-000000000001",
+    "companyId": "20000000-0000-4000-8000-000000000001",
+    "branchId": "30000000-0000-4000-8000-000000000001"
+  },
+  "currentPermissionTarget": "30000000-0000-4000-8000-000000000001",
+  "historicalPermissionTargets": {
+    "A": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+    "B": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2"
+  },
+  "currentQuery": "{\"kind\":\"CURRENT\",\"id\":null}",
+  "historicalAQuery": "{\"kind\":\"PUBLICATION\",\"id\":\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1\"}",
+  "historicalBQuery": "{\"kind\":\"PUBLICATION\",\"id\":\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2\"}",
+  "currentSelection": {
+    "workflow": "Catalog or Setup",
+    "selector": "RETURN_RIGHTS_CURRENT",
+    "id": "20000000-0000-4000-8000-000000000001",
+    "parent": null,
+    "revision": null,
+    "search": "EMPTY",
+    "pagination": "EMPTY",
+    "pricePreview": "EMPTY"
+  },
+  "historicalSelection": {
+    "workflow": "Catalog or Setup",
+    "selector": "RETURN_RIGHTS_PUBLICATION",
+    "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+    "parent": null,
+    "revision": null,
+    "search": "EMPTY",
+    "pagination": "EMPTY",
+    "pricePreview": "EMPTY"
+  },
+  "publishedFixtures": [
+    {
+      "fixtureId": "F-RRP-A",
+      "signatureTrust": "NONE_CONTROLLED_REPLY_ONLY",
+      "canonicalReadResultJson": "{\"status\":\"PUBLISHED\",\"activation\":{\"scope\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000001\",\"branchId\":\"30000000-0000-4000-8000-000000000001\"},\"reference\":{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000001\"},\"publicationId\":\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1\",\"policyId\":\"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1\",\"companyRevision\":\"0\",\"bodyDigest\":\"602319442b9c9ad06054494ef8a145c4f2e345f3e8277af44e47935c15cfc93c\",\"signingKeyId\":\"cccccccc-cccc-4ccc-8ccc-ccccccccccc1\"},\"signedPublication\":\"{\\\"definition\\\":{\\\"company\\\":{\\\"organizationId\\\":\\\"10000000-0000-4000-8000-000000000001\\\",\\\"companyId\\\":\\\"20000000-0000-4000-8000-000000000001\\\"},\\\"publicationId\\\":\\\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1\\\",\\\"policyId\\\":\\\"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1\\\",\\\"revision\\\":\\\"0\\\",\\\"jurisdictionCode\\\":\\\"EG\\\",\\\"legalSourceUri\\\":\\\"https://cpa.gov.eg/ar-EG/اسئلة-متكررة\\\",\\\"legalSourceAccessDate\\\":\\\"2026-10-21\\\",\\\"rules\\\":[{\\\"categoryCode\\\":\\\"CLOTHING\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"RECEIPT_WINDOW\\\",\\\"receiptWindowDays\\\":14,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"CLOTHING\\\",\\\"reason\\\":\\\"DEFECTIVE_OR_DAMAGED\\\",\\\"treatment\\\":\\\"RECEIPT_WINDOW\\\",\\\"receiptWindowDays\\\":30,\\\"coveredResolutionDays\\\":7,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"CUSTOM_SPEC\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"CATEGORY_EXCEPTION_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":\\\"CORRECTLY_SUPPLIED_CUSTOMER_SPECIFIED_GOODS\\\"},{\\\"categoryCode\\\":\\\"DELIVERY\\\",\\\"reason\\\":\\\"FAILED_DELIVERY\\\",\\\"treatment\\\":\\\"EVIDENCE_OR_POLICY_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"FOOD\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"CATEGORY_EXCEPTION_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":\\\"PERISHABLE_OR_PREPARED_FOOD\\\"},{\\\"categoryCode\\\":\\\"FOOD\\\",\\\"reason\\\":\\\"DEFECTIVE_OR_DAMAGED\\\",\\\"treatment\\\":\\\"EVIDENCE_OR_POLICY_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"FOOD\\\",\\\"reason\\\":\\\"MERCHANT_PREPARATION_ERROR\\\",\\\"treatment\\\":\\\"EVIDENCE_OR_POLICY_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"FOOD\\\",\\\"reason\\\":\\\"QUALITY_COMPLAINT\\\",\\\"treatment\\\":\\\"EVIDENCE_OR_POLICY_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"FOOD\\\",\\\"reason\\\":\\\"WRONG_SUPPLIED_ITEM\\\",\\\"treatment\\\":\\\"EVIDENCE_OR_POLICY_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"HYGIENE\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"CATEGORY_EXCEPTION_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":\\\"VERIFIED_OPENED_HYGIENE_SENSITIVE_PACKAGING\\\"},{\\\"categoryCode\\\":\\\"SERVICE\\\",\\\"reason\\\":\\\"UNPERFORMED_SERVICE\\\",\\\"treatment\\\":\\\"EVIDENCE_OR_POLICY_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null}],\\\"continuingRightsEnglish\\\":\\\"Ordinary window expiry does not end other rights. Missing qualification evidence remains pending.\\\",\\\"continuingRightsArabic\\\":\\\"انتهاء المهلة العادية لا ينهي الحقوق الأخرى. تبقى أدلة التأهيل الناقصة معلّقة.\\\"},\\\"signingKeyId\\\":\\\"cccccccc-cccc-4ccc-8ccc-ccccccccccc1\\\",\\\"signatureHex\\\":\\\"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\\\"}\",\"activeRevision\":\"1\",\"operationId\":\"dddddddd-dddd-4ddd-8ddd-ddddddddddd1\",\"actorId\":\"40000000-0000-4000-8000-000000000001\",\"permissionPolicyRevision\":\"7\",\"recordedAt\":\"2026-10-21T10:00:00Z\"}}",
+      "requiredVisibleValues": {
+        "jurisdictionCode": "EG",
+        "legalSourceUri": "https://cpa.gov.eg/ar-EG/اسئلة-متكررة",
+        "legalSourceAccessDate": "2026-10-21",
+        "publicationId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+        "policyId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+        "companyRevision": "0",
+        "originalActiveRevision": "1",
+        "originalOperationId": "dddddddd-dddd-4ddd-8ddd-ddddddddddd1",
+        "originalActorId": "40000000-0000-4000-8000-000000000001",
+        "originalPermissionPolicyRevision": "7",
+        "originalRecordedAt": "2026-10-21T10:00:00Z",
+        "englishNoticeLiteral": "Ordinary window expiry does not end other rights. Missing qualification evidence remains pending.",
+        "arabicNoticeLiteral": "انتهاء المهلة العادية لا ينهي الحقوق الأخرى. تبقى أدلة التأهيل الناقصة معلّقة.",
+        "rules": [
+          {
+            "categoryCode": "CLOTHING",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "RECEIPT_WINDOW",
+            "receiptWindowDays": 14,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "CLOTHING",
+            "reason": "DEFECTIVE_OR_DAMAGED",
+            "treatment": "RECEIPT_WINDOW",
+            "receiptWindowDays": 30,
+            "coveredResolutionDays": 7,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "CUSTOM_SPEC",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "CATEGORY_EXCEPTION_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": "CORRECTLY_SUPPLIED_CUSTOMER_SPECIFIED_GOODS"
+          },
+          {
+            "categoryCode": "DELIVERY",
+            "reason": "FAILED_DELIVERY",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "FOOD",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "CATEGORY_EXCEPTION_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": "PERISHABLE_OR_PREPARED_FOOD"
+          },
+          {
+            "categoryCode": "FOOD",
+            "reason": "DEFECTIVE_OR_DAMAGED",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "FOOD",
+            "reason": "MERCHANT_PREPARATION_ERROR",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "FOOD",
+            "reason": "QUALITY_COMPLAINT",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "FOOD",
+            "reason": "WRONG_SUPPLIED_ITEM",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "HYGIENE",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "CATEGORY_EXCEPTION_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": "VERIFIED_OPENED_HYGIENE_SENSITIVE_PACKAGING"
+          },
+          {
+            "categoryCode": "SERVICE",
+            "reason": "UNPERFORMED_SERVICE",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          }
+        ]
+      },
+      "independentBodyDigest": "602319442b9c9ad06054494ef8a145c4f2e345f3e8277af44e47935c15cfc93c",
+      "domainPrefixedDefinitionUtf8Bytes": 2675,
+      "signedEnvelopeUtf8Bytes": 2858
+    },
+    {
+      "fixtureId": "F-RRP-B",
+      "signatureTrust": "NONE_CONTROLLED_REPLY_ONLY",
+      "canonicalReadResultJson": "{\"status\":\"PUBLISHED\",\"activation\":{\"scope\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000001\",\"branchId\":\"30000000-0000-4000-8000-000000000001\"},\"reference\":{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000001\"},\"publicationId\":\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2\",\"policyId\":\"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1\",\"companyRevision\":\"1\",\"bodyDigest\":\"89892844f32741b935c11f4844c3ddebec2d71fac6b18869f6e2d1ed8034009e\",\"signingKeyId\":\"cccccccc-cccc-4ccc-8ccc-ccccccccccc1\"},\"signedPublication\":\"{\\\"definition\\\":{\\\"company\\\":{\\\"organizationId\\\":\\\"10000000-0000-4000-8000-000000000001\\\",\\\"companyId\\\":\\\"20000000-0000-4000-8000-000000000001\\\"},\\\"publicationId\\\":\\\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2\\\",\\\"policyId\\\":\\\"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1\\\",\\\"revision\\\":\\\"1\\\",\\\"jurisdictionCode\\\":\\\"EG\\\",\\\"legalSourceUri\\\":\\\"https://cpa.gov.eg/ar-EG/اسئلة-متكررة\\\",\\\"legalSourceAccessDate\\\":\\\"2026-10-31\\\",\\\"rules\\\":[{\\\"categoryCode\\\":\\\"CLOTHING\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"RECEIPT_WINDOW\\\",\\\"receiptWindowDays\\\":21,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"CLOTHING\\\",\\\"reason\\\":\\\"DEFECTIVE_OR_DAMAGED\\\",\\\"treatment\\\":\\\"RECEIPT_WINDOW\\\",\\\"receiptWindowDays\\\":45,\\\"coveredResolutionDays\\\":5,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"CUSTOM_SPEC\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"CATEGORY_EXCEPTION_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":\\\"CORRECTLY_SUPPLIED_CUSTOMER_SPECIFIED_GOODS\\\"},{\\\"categoryCode\\\":\\\"DELIVERY\\\",\\\"reason\\\":\\\"FAILED_DELIVERY\\\",\\\"treatment\\\":\\\"EVIDENCE_OR_POLICY_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"FOOD\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"CATEGORY_EXCEPTION_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":\\\"PERISHABLE_OR_PREPARED_FOOD\\\"},{\\\"categoryCode\\\":\\\"FOOD\\\",\\\"reason\\\":\\\"DEFECTIVE_OR_DAMAGED\\\",\\\"treatment\\\":\\\"EVIDENCE_OR_POLICY_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"FOOD\\\",\\\"reason\\\":\\\"MERCHANT_PREPARATION_ERROR\\\",\\\"treatment\\\":\\\"EVIDENCE_OR_POLICY_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"FOOD\\\",\\\"reason\\\":\\\"QUALITY_COMPLAINT\\\",\\\"treatment\\\":\\\"EVIDENCE_OR_POLICY_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"FOOD\\\",\\\"reason\\\":\\\"WRONG_SUPPLIED_ITEM\\\",\\\"treatment\\\":\\\"EVIDENCE_OR_POLICY_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"HYGIENE\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"CATEGORY_EXCEPTION_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":\\\"VERIFIED_OPENED_HYGIENE_SENSITIVE_PACKAGING\\\"},{\\\"categoryCode\\\":\\\"SERVICE\\\",\\\"reason\\\":\\\"UNPERFORMED_SERVICE\\\",\\\"treatment\\\":\\\"EVIDENCE_OR_POLICY_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null}],\\\"continuingRightsEnglish\\\":\\\"Continuing rights require separate review. This document does not establish return eligibility.\\\",\\\"continuingRightsArabic\\\":\\\"تُراجع الحقوق المستمرة بصورة مستقلة. هذا المستند لا يثبت أهلية الإرجاع.\\\"},\\\"signingKeyId\\\":\\\"cccccccc-cccc-4ccc-8ccc-ccccccccccc1\\\",\\\"signatureHex\\\":\\\"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\\\"}\",\"activeRevision\":\"2\",\"operationId\":\"dddddddd-dddd-4ddd-8ddd-ddddddddddd2\",\"actorId\":\"40000000-0000-4000-8000-000000000002\",\"permissionPolicyRevision\":\"8\",\"recordedAt\":\"2026-10-31T11:00:00Z\"}}",
+      "requiredVisibleValues": {
+        "jurisdictionCode": "EG",
+        "legalSourceUri": "https://cpa.gov.eg/ar-EG/اسئلة-متكررة",
+        "legalSourceAccessDate": "2026-10-31",
+        "publicationId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+        "policyId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+        "companyRevision": "1",
+        "originalActiveRevision": "2",
+        "originalOperationId": "dddddddd-dddd-4ddd-8ddd-ddddddddddd2",
+        "originalActorId": "40000000-0000-4000-8000-000000000002",
+        "originalPermissionPolicyRevision": "8",
+        "originalRecordedAt": "2026-10-31T11:00:00Z",
+        "englishNoticeLiteral": "Continuing rights require separate review. This document does not establish return eligibility.",
+        "arabicNoticeLiteral": "تُراجع الحقوق المستمرة بصورة مستقلة. هذا المستند لا يثبت أهلية الإرجاع.",
+        "rules": [
+          {
+            "categoryCode": "CLOTHING",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "RECEIPT_WINDOW",
+            "receiptWindowDays": 21,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "CLOTHING",
+            "reason": "DEFECTIVE_OR_DAMAGED",
+            "treatment": "RECEIPT_WINDOW",
+            "receiptWindowDays": 45,
+            "coveredResolutionDays": 5,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "CUSTOM_SPEC",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "CATEGORY_EXCEPTION_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": "CORRECTLY_SUPPLIED_CUSTOMER_SPECIFIED_GOODS"
+          },
+          {
+            "categoryCode": "DELIVERY",
+            "reason": "FAILED_DELIVERY",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "FOOD",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "CATEGORY_EXCEPTION_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": "PERISHABLE_OR_PREPARED_FOOD"
+          },
+          {
+            "categoryCode": "FOOD",
+            "reason": "DEFECTIVE_OR_DAMAGED",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "FOOD",
+            "reason": "MERCHANT_PREPARATION_ERROR",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "FOOD",
+            "reason": "QUALITY_COMPLAINT",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "FOOD",
+            "reason": "WRONG_SUPPLIED_ITEM",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "HYGIENE",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "CATEGORY_EXCEPTION_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": "VERIFIED_OPENED_HYGIENE_SENSITIVE_PACKAGING"
+          },
+          {
+            "categoryCode": "SERVICE",
+            "reason": "UNPERFORMED_SERVICE",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          }
+        ]
+      },
+      "independentBodyDigest": "89892844f32741b935c11f4844c3ddebec2d71fac6b18869f6e2d1ed8034009e",
+      "domainPrefixedDefinitionUtf8Bytes": 2660,
+      "signedEnvelopeUtf8Bytes": 2843
+    },
+    {
+      "fixtureId": "F-RRP-SCALAR",
+      "signatureTrust": "NONE_CONTROLLED_REPLY_ONLY",
+      "canonicalReadResultJson": "{\"status\":\"PUBLISHED\",\"activation\":{\"scope\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000001\",\"branchId\":\"30000000-0000-4000-8000-000000000001\"},\"reference\":{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000001\"},\"publicationId\":\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3\",\"policyId\":\"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1\",\"companyRevision\":\"9223372036854775807\",\"bodyDigest\":\"663aefe79d10f8e3601d6fb168b25221aa91a77be9b3b30fddfcf6c1f943717d\",\"signingKeyId\":\"cccccccc-cccc-4ccc-8ccc-ccccccccccc1\"},\"signedPublication\":\"{\\\"definition\\\":{\\\"company\\\":{\\\"organizationId\\\":\\\"10000000-0000-4000-8000-000000000001\\\",\\\"companyId\\\":\\\"20000000-0000-4000-8000-000000000001\\\"},\\\"publicationId\\\":\\\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3\\\",\\\"policyId\\\":\\\"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1\\\",\\\"revision\\\":\\\"9223372036854775807\\\",\\\"jurisdictionCode\\\":\\\"EG\\\",\\\"legalSourceUri\\\":\\\"https://cpa.gov.eg/ar-EG/اسئلة-متكررة\\\",\\\"legalSourceAccessDate\\\":\\\"2026-10-21\\\",\\\"rules\\\":[{\\\"categoryCode\\\":\\\"CLOTHING\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"RECEIPT_WINDOW\\\",\\\"receiptWindowDays\\\":14,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"CLOTHING\\\",\\\"reason\\\":\\\"DEFECTIVE_OR_DAMAGED\\\",\\\"treatment\\\":\\\"RECEIPT_WINDOW\\\",\\\"receiptWindowDays\\\":30,\\\"coveredResolutionDays\\\":7,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"CUSTOM_SPEC\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"CATEGORY_EXCEPTION_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":\\\"CORRECTLY_SUPPLIED_CUSTOMER_SPECIFIED_GOODS\\\"},{\\\"categoryCode\\\":\\\"DELIVERY\\\",\\\"reason\\\":\\\"FAILED_DELIVERY\\\",\\\"treatment\\\":\\\"EVIDENCE_OR_POLICY_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"FOOD\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"CATEGORY_EXCEPTION_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":\\\"PERISHABLE_OR_PREPARED_FOOD\\\"},{\\\"categoryCode\\\":\\\"FOOD\\\",\\\"reason\\\":\\\"DEFECTIVE_OR_DAMAGED\\\",\\\"treatment\\\":\\\"EVIDENCE_OR_POLICY_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"FOOD\\\",\\\"reason\\\":\\\"MERCHANT_PREPARATION_ERROR\\\",\\\"treatment\\\":\\\"EVIDENCE_OR_POLICY_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"FOOD\\\",\\\"reason\\\":\\\"QUALITY_COMPLAINT\\\",\\\"treatment\\\":\\\"EVIDENCE_OR_POLICY_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"FOOD\\\",\\\"reason\\\":\\\"WRONG_SUPPLIED_ITEM\\\",\\\"treatment\\\":\\\"EVIDENCE_OR_POLICY_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null},{\\\"categoryCode\\\":\\\"HYGIENE\\\",\\\"reason\\\":\\\"CHANGE_OF_MIND\\\",\\\"treatment\\\":\\\"CATEGORY_EXCEPTION_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":\\\"VERIFIED_OPENED_HYGIENE_SENSITIVE_PACKAGING\\\"},{\\\"categoryCode\\\":\\\"SERVICE\\\",\\\"reason\\\":\\\"UNPERFORMED_SERVICE\\\",\\\"treatment\\\":\\\"EVIDENCE_OR_POLICY_REVIEW\\\",\\\"receiptWindowDays\\\":null,\\\"coveredResolutionDays\\\":null,\\\"exceptionBasis\\\":null}],\\\"continuingRightsEnglish\\\":\\\"Ordinary window expiry does not end other rights. Missing qualification evidence remains pending.\\\",\\\"continuingRightsArabic\\\":\\\"انتهاء المهلة العادية لا ينهي الحقوق الأخرى. تبقى أدلة التأهيل الناقصة معلّقة.\\\"},\\\"signingKeyId\\\":\\\"cccccccc-cccc-4ccc-8ccc-ccccccccccc1\\\",\\\"signatureHex\\\":\\\"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\\\"}\",\"activeRevision\":\"9223372036854775807\",\"operationId\":\"dddddddd-dddd-4ddd-8ddd-ddddddddddd3\",\"actorId\":\"40000000-0000-4000-8000-000000000001\",\"permissionPolicyRevision\":\"9223372036854775807\",\"recordedAt\":\"2026-10-21T10:00:00Z\"}}",
+      "requiredVisibleValues": {
+        "jurisdictionCode": "EG",
+        "legalSourceUri": "https://cpa.gov.eg/ar-EG/اسئلة-متكررة",
+        "legalSourceAccessDate": "2026-10-21",
+        "publicationId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3",
+        "policyId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+        "companyRevision": "9223372036854775807",
+        "originalActiveRevision": "9223372036854775807",
+        "originalOperationId": "dddddddd-dddd-4ddd-8ddd-ddddddddddd3",
+        "originalActorId": "40000000-0000-4000-8000-000000000001",
+        "originalPermissionPolicyRevision": "9223372036854775807",
+        "originalRecordedAt": "2026-10-21T10:00:00Z",
+        "englishNoticeLiteral": "Ordinary window expiry does not end other rights. Missing qualification evidence remains pending.",
+        "arabicNoticeLiteral": "انتهاء المهلة العادية لا ينهي الحقوق الأخرى. تبقى أدلة التأهيل الناقصة معلّقة.",
+        "rules": [
+          {
+            "categoryCode": "CLOTHING",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "RECEIPT_WINDOW",
+            "receiptWindowDays": 14,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "CLOTHING",
+            "reason": "DEFECTIVE_OR_DAMAGED",
+            "treatment": "RECEIPT_WINDOW",
+            "receiptWindowDays": 30,
+            "coveredResolutionDays": 7,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "CUSTOM_SPEC",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "CATEGORY_EXCEPTION_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": "CORRECTLY_SUPPLIED_CUSTOMER_SPECIFIED_GOODS"
+          },
+          {
+            "categoryCode": "DELIVERY",
+            "reason": "FAILED_DELIVERY",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "FOOD",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "CATEGORY_EXCEPTION_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": "PERISHABLE_OR_PREPARED_FOOD"
+          },
+          {
+            "categoryCode": "FOOD",
+            "reason": "DEFECTIVE_OR_DAMAGED",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "FOOD",
+            "reason": "MERCHANT_PREPARATION_ERROR",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "FOOD",
+            "reason": "QUALITY_COMPLAINT",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "FOOD",
+            "reason": "WRONG_SUPPLIED_ITEM",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          },
+          {
+            "categoryCode": "HYGIENE",
+            "reason": "CHANGE_OF_MIND",
+            "treatment": "CATEGORY_EXCEPTION_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": "VERIFIED_OPENED_HYGIENE_SENSITIVE_PACKAGING"
+          },
+          {
+            "categoryCode": "SERVICE",
+            "reason": "UNPERFORMED_SERVICE",
+            "treatment": "EVIDENCE_OR_POLICY_REVIEW",
+            "receiptWindowDays": null,
+            "coveredResolutionDays": null,
+            "exceptionBasis": null
+          }
+        ]
+      },
+      "independentBodyDigest": "663aefe79d10f8e3601d6fb168b25221aa91a77be9b3b30fddfcf6c1f943717d",
+      "domainPrefixedDefinitionUtf8Bytes": 2693,
+      "signedEnvelopeUtf8Bytes": 2876
+    }
+  ],
+  "statusFixtures": [
+    {
+      "fixtureId": "F-RRP-ABSENT",
+      "canonicalReadResultJson": "{\"status\":\"ABSENT\",\"activation\":null}",
+      "expectedMeaning": "No retained policy found; no universal return denial",
+      "expectedContentAndAttribution": null
+    },
+    {
+      "fixtureId": "F-RRP-SOURCE-UNAVAILABLE",
+      "canonicalReadResultJson": "{\"status\":\"SOURCE_UNAVAILABLE\",\"activation\":null}",
+      "expectedMeaning": "Documentary evidence unavailable; distinct from absence",
+      "expectedContentAndAttribution": null
+    }
+  ],
+  "navigationAvailability": [
+    {
+      "installedRead": true,
+      "correctTargetHintPermits": true,
+      "expectedCurrentLink": true
+    },
+    {
+      "installedRead": true,
+      "correctTargetHintPermits": false,
+      "expectedCurrentLink": false
+    },
+    {
+      "installedRead": false,
+      "correctTargetHintPermits": true,
+      "expectedCurrentLink": false
+    },
+    {
+      "installedRead": false,
+      "correctTargetHintPermits": false,
+      "expectedCurrentLink": false
+    }
+  ],
+  "scopeMismatchVariants": [
+    {
+      "variantId": "SCOPE-01",
+      "description": "Wrong activation.scope.organizationId",
+      "path": [
+        "activation",
+        "scope",
+        "organizationId"
+      ],
+      "value": "10000000-0000-4000-8000-000000000002",
+      "bases": [
+        "F-RRP-A historical",
+        "F-RRP-B current"
+      ],
+      "expectedProblem": "UNAVAILABLE",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "SCOPE-02",
+      "description": "Wrong activation.scope.companyId",
+      "path": [
+        "activation",
+        "scope",
+        "companyId"
+      ],
+      "value": "20000000-0000-4000-8000-000000000002",
+      "bases": [
+        "F-RRP-A historical",
+        "F-RRP-B current"
+      ],
+      "expectedProblem": "UNAVAILABLE",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "SCOPE-03",
+      "description": "Wrong activation.scope.branchId",
+      "path": [
+        "activation",
+        "scope",
+        "branchId"
+      ],
+      "value": "30000000-0000-4000-8000-000000000002",
+      "bases": [
+        "F-RRP-A historical",
+        "F-RRP-B current"
+      ],
+      "expectedProblem": "UNAVAILABLE",
+      "status": "NOT_RUN"
+    }
+  ],
+  "referenceMismatchVariants": [
+    {
+      "variantId": "REF-01",
+      "description": "Reference binding mismatch; REF-07 hashes bare definition and REF-08 hashes envelope",
+      "base": "F-RRP-A",
+      "path": [
+        "activation",
+        "reference",
+        "company",
+        "organizationId"
+      ],
+      "value": "10000000-0000-4000-8000-000000000002",
+      "expectedProblem": "UNAVAILABLE",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "REF-02",
+      "description": "Reference binding mismatch; REF-07 hashes bare definition and REF-08 hashes envelope",
+      "base": "F-RRP-A",
+      "path": [
+        "activation",
+        "reference",
+        "company",
+        "companyId"
+      ],
+      "value": "20000000-0000-4000-8000-000000000002",
+      "expectedProblem": "UNAVAILABLE",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "REF-03",
+      "description": "Reference binding mismatch; REF-07 hashes bare definition and REF-08 hashes envelope",
+      "base": "F-RRP-A",
+      "path": [
+        "activation",
+        "reference",
+        "publicationId"
+      ],
+      "value": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+      "expectedProblem": "UNAVAILABLE",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "REF-04",
+      "description": "Reference binding mismatch; REF-07 hashes bare definition and REF-08 hashes envelope",
+      "base": "F-RRP-A",
+      "path": [
+        "activation",
+        "reference",
+        "policyId"
+      ],
+      "value": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2",
+      "expectedProblem": "UNAVAILABLE",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "REF-05",
+      "description": "Reference binding mismatch; REF-07 hashes bare definition and REF-08 hashes envelope",
+      "base": "F-RRP-A",
+      "path": [
+        "activation",
+        "reference",
+        "companyRevision"
+      ],
+      "value": "1",
+      "expectedProblem": "UNAVAILABLE",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "REF-06",
+      "description": "Reference binding mismatch; REF-07 hashes bare definition and REF-08 hashes envelope",
+      "base": "F-RRP-A",
+      "path": [
+        "activation",
+        "reference",
+        "signingKeyId"
+      ],
+      "value": "cccccccc-cccc-4ccc-8ccc-ccccccccccc2",
+      "expectedProblem": "UNAVAILABLE",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "REF-07",
+      "description": "Reference binding mismatch; REF-07 hashes bare definition and REF-08 hashes envelope",
+      "base": "F-RRP-A",
+      "path": [
+        "activation",
+        "reference",
+        "bodyDigest"
+      ],
+      "value": "9205ad776b360bdaa405fb01d77d156a7f34edaaafed49d3c89c041c9f7ec5de",
+      "expectedProblem": "UNAVAILABLE",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "REF-08",
+      "description": "Reference binding mismatch; REF-07 hashes bare definition and REF-08 hashes envelope",
+      "base": "F-RRP-A",
+      "path": [
+        "activation",
+        "reference",
+        "bodyDigest"
+      ],
+      "value": "5f6a17dd65ae18f27a5c56adcb5aeb1ae0ca31466c9f6192670b1b6ef295725c",
+      "expectedProblem": "UNAVAILABLE",
+      "status": "NOT_RUN"
+    }
+  ],
+  "historicalPublicationMismatch": {
+    "requestedId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+    "replyFixture": "F-RRP-B",
+    "expectedProblem": "UNAVAILABLE",
+    "status": "NOT_RUN"
+  },
+  "malformedResponseVariants": [
+    {
+      "variantId": "RESP-01",
+      "description": "Unknown status",
+      "expectedProblem": "UNAVAILABLE",
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN",
+      "base": null,
+      "exactRawReadResultJson": "{\"status\":\"UNKNOWN\",\"activation\":null}"
+    },
+    {
+      "variantId": "RESP-02",
+      "description": "PUBLISHED with null activation",
+      "expectedProblem": "UNAVAILABLE",
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN",
+      "base": null,
+      "exactRawReadResultJson": "{\"status\":\"PUBLISHED\",\"activation\":null}"
+    },
+    {
+      "variantId": "RESP-03",
+      "description": "ABSENT leaks nonnull activation",
+      "expectedProblem": "UNAVAILABLE",
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN",
+      "base": "F-RRP-A",
+      "replacePath": [
+        "status"
+      ],
+      "value": "ABSENT"
+    },
+    {
+      "variantId": "RESP-04",
+      "description": "SOURCE_UNAVAILABLE leaks nonnull activation",
+      "expectedProblem": "UNAVAILABLE",
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN",
+      "base": "F-RRP-A",
+      "replacePath": [
+        "status"
+      ],
+      "value": "SOURCE_UNAVAILABLE"
+    },
+    {
+      "variantId": "RESP-05",
+      "description": "Missing explicit activation",
+      "expectedProblem": "UNAVAILABLE",
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN",
+      "base": null,
+      "exactRawReadResultJson": "{\"status\":\"ABSENT\"}"
+    },
+    {
+      "variantId": "RESP-06",
+      "description": "Unknown result field",
+      "expectedProblem": "UNAVAILABLE",
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN",
+      "base": "F-RRP-A",
+      "appendOuterField": {
+        "eligibility": true
+      }
+    },
+    {
+      "variantId": "RESP-07",
+      "description": "Reordered outer fields",
+      "expectedProblem": "UNAVAILABLE",
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN",
+      "base": "F-RRP-A",
+      "outerFieldOrder": [
+        "activation",
+        "status"
+      ]
+    },
+    {
+      "variantId": "RESP-08",
+      "description": "Duplicate status field",
+      "expectedProblem": "UNAVAILABLE",
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN",
+      "base": "F-RRP-A",
+      "exactRawPrefix": "{\"status\":\"PUBLISHED\",",
+      "appendBaseReadResultSuffixFromCharacter": 1
+    },
+    {
+      "variantId": "RESP-09",
+      "description": "Numeric active revision",
+      "expectedProblem": "UNAVAILABLE",
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN",
+      "base": "F-RRP-A",
+      "replacePath": [
+        "activation",
+        "activeRevision"
+      ],
+      "value": 1
+    },
+    {
+      "variantId": "RESP-10",
+      "description": "Original active revision zero",
+      "expectedProblem": "UNAVAILABLE",
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN",
+      "base": "F-RRP-A",
+      "replacePath": [
+        "activation",
+        "activeRevision"
+      ],
+      "value": "0"
+    },
+    {
+      "variantId": "RESP-11",
+      "description": "Noncanonical leading-zero permission revision",
+      "expectedProblem": "UNAVAILABLE",
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN",
+      "base": "F-RRP-A",
+      "replacePath": [
+        "activation",
+        "permissionPolicyRevision"
+      ],
+      "value": "07"
+    },
+    {
+      "variantId": "RESP-12",
+      "description": "Revision above nonnegative signed 64-bit ceiling",
+      "expectedProblem": "UNAVAILABLE",
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN",
+      "base": "F-RRP-A",
+      "replacePath": [
+        "activation",
+        "activeRevision"
+      ],
+      "value": "9223372036854775808"
+    },
+    {
+      "variantId": "RESP-13",
+      "description": "Noncanonical operation UUID",
+      "expectedProblem": "UNAVAILABLE",
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN",
+      "base": "F-RRP-A",
+      "replacePath": [
+        "activation",
+        "operationId"
+      ],
+      "value": "DDDDDDDD-DDDD-4DDD-8DDD-DDDDDDDDDDD1"
+    },
+    {
+      "variantId": "RESP-14",
+      "description": "Invalid original UTC instant",
+      "expectedProblem": "UNAVAILABLE",
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN",
+      "base": "F-RRP-A",
+      "replacePath": [
+        "activation",
+        "recordedAt"
+      ],
+      "value": "2026-02-30T10:00:00Z"
+    },
+    {
+      "variantId": "RESP-15",
+      "description": "Envelope embedded as object instead of exact JSON string",
+      "expectedProblem": "UNAVAILABLE",
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN",
+      "base": "F-RRP-A",
+      "replacePath": [
+        "activation",
+        "signedPublication"
+      ],
+      "valueOperation": "Parse the base signedPublication JSON string and insert that object instead of the required string."
+    },
+    {
+      "variantId": "RESP-16",
+      "description": "Noncanonical whitespace in signed envelope",
+      "expectedProblem": "UNAVAILABLE",
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN",
+      "base": "F-RRP-A",
+      "replacePath": [
+        "activation",
+        "signedPublication"
+      ],
+      "exactStringPrefix": "{ ",
+      "appendBaseStringSuffixFromCharacter": 1
+    },
+    {
+      "variantId": "RESP-17",
+      "description": "Unknown rule reason",
+      "expectedProblem": "UNAVAILABLE",
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN",
+      "base": "F-RRP-A",
+      "envelopeDefinitionPath": [
+        "rules",
+        0,
+        "reason"
+      ],
+      "envelopeDefinitionOperation": "REPLACE_VALUE",
+      "value": "UNKNOWN_REASON",
+      "referenceBodyDigestAfterMutation": "b52a76361f1346c61ffd6088a139a092c94921593b41a60e508aa2720fe81a9f",
+      "serialization": "Keep field order and canonical scalar spelling; serialize altered definition/envelope/read result without repair."
+    },
+    {
+      "variantId": "RESP-18",
+      "description": "Omitted canonical nullable rule field",
+      "expectedProblem": "UNAVAILABLE",
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN",
+      "base": "F-RRP-A",
+      "envelopeDefinitionPath": [
+        "rules",
+        3,
+        "coveredResolutionDays"
+      ],
+      "envelopeDefinitionOperation": "REMOVE_FIELD",
+      "referenceBodyDigestAfterMutation": "ffd3e252d6fd76be37a9e0210b32928d3b77c6624cf0897931c156d1ed9d854b",
+      "serialization": "Keep field order and canonical scalar spelling; serialize altered definition/envelope/read result without repair."
+    },
+    {
+      "variantId": "RESP-19",
+      "description": "Shortened applicable change-of-mind baseline",
+      "expectedProblem": "UNAVAILABLE",
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN",
+      "base": "F-RRP-A",
+      "envelopeDefinitionPath": [
+        "rules",
+        0,
+        "receiptWindowDays"
+      ],
+      "envelopeDefinitionOperation": "REPLACE_VALUE",
+      "value": 13,
+      "referenceBodyDigestAfterMutation": "8496b3c8c3e94ecfb252ab33f63eaf9c52753b5dd172026bf59979360bb12089",
+      "serialization": "Keep field order and canonical scalar spelling; serialize altered definition/envelope/read result without repair."
+    }
+  ],
+  "invalidSelectorVariants": [
+    {
+      "variantId": "SEL-01",
+      "bases": [
+        "current"
+      ],
+      "replaceSelectionField": "id",
+      "value": null,
+      "workflows": [
+        "Catalog",
+        "Setup"
+      ],
+      "expectedProblem": "INVALID_INPUT",
+      "expectedProtectedReadInvocations": 0,
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "SEL-02",
+      "bases": [
+        "current"
+      ],
+      "replaceSelectionField": "id",
+      "value": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+      "workflows": [
+        "Catalog",
+        "Setup"
+      ],
+      "expectedProblem": "INVALID_INPUT",
+      "expectedProtectedReadInvocations": 0,
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "SEL-03",
+      "bases": [
+        "current"
+      ],
+      "replaceSelectionField": "id",
+      "value": "20000000-0000-4000-8000-000000000002",
+      "workflows": [
+        "Catalog",
+        "Setup"
+      ],
+      "expectedProblem": "INVALID_INPUT",
+      "expectedProtectedReadInvocations": 0,
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "SEL-04",
+      "bases": [
+        "historical"
+      ],
+      "replaceSelectionField": "id",
+      "value": null,
+      "workflows": [
+        "Catalog",
+        "Setup"
+      ],
+      "expectedProblem": "INVALID_INPUT",
+      "expectedProtectedReadInvocations": 0,
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "SEL-05",
+      "bases": [
+        "historical"
+      ],
+      "replaceSelectionField": "id",
+      "value": "not-a-uuid",
+      "workflows": [
+        "Catalog",
+        "Setup"
+      ],
+      "expectedProblem": "INVALID_INPUT",
+      "expectedProtectedReadInvocations": 0,
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "SEL-06",
+      "bases": [
+        "historical"
+      ],
+      "replaceSelectionField": "id",
+      "value": "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAA1",
+      "workflows": [
+        "Catalog",
+        "Setup"
+      ],
+      "expectedProblem": "INVALID_INPUT",
+      "expectedProtectedReadInvocations": 0,
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "SEL-07",
+      "bases": [
+        "current",
+        "historical"
+      ],
+      "replaceSelectionField": "parent",
+      "value": "20000000-0000-4000-8000-000000000001",
+      "workflows": [
+        "Catalog",
+        "Setup"
+      ],
+      "expectedProblem": "INVALID_INPUT",
+      "expectedProtectedReadInvocations": 0,
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "SEL-08",
+      "bases": [
+        "current",
+        "historical"
+      ],
+      "replaceSelectionField": "revision",
+      "value": "1",
+      "workflows": [
+        "Catalog",
+        "Setup"
+      ],
+      "expectedProblem": "INVALID_INPUT",
+      "expectedProtectedReadInvocations": 0,
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "SEL-09",
+      "bases": [
+        "current",
+        "historical"
+      ],
+      "replaceSelectionField": "search",
+      "value": "milk",
+      "workflows": [
+        "Catalog",
+        "Setup"
+      ],
+      "expectedProblem": "INVALID_INPUT",
+      "expectedProtectedReadInvocations": 0,
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "SEL-10",
+      "bases": [
+        "current",
+        "historical"
+      ],
+      "replaceSelectionField": "pagination",
+      "value": {
+        "cursor": "synthetic-page-2"
+      },
+      "workflows": [
+        "Catalog",
+        "Setup"
+      ],
+      "expectedProblem": "INVALID_INPUT",
+      "expectedProtectedReadInvocations": 0,
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "SEL-11",
+      "bases": [
+        "current",
+        "historical"
+      ],
+      "replaceSelectionField": "pricePreview",
+      "value": {
+        "context": "synthetic-price-context"
+      },
+      "workflows": [
+        "Catalog",
+        "Setup"
+      ],
+      "expectedProblem": "INVALID_INPUT",
+      "expectedProtectedReadInvocations": 0,
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "SEL-12",
+      "bases": [
+        "current",
+        "historical"
+      ],
+      "replaceSelectionField": "workflow",
+      "value": "AN_EXISTING_NON_CATALOG_NON_SETUP_WORKFLOW",
+      "workflows": [
+        "existing other workflow"
+      ],
+      "expectedProblem": "INVALID_INPUT",
+      "expectedProtectedReadInvocations": 0,
+      "expectedPublishedPageCount": 0,
+      "status": "NOT_RUN"
+    }
+  ],
+  "targetPermissionVariants": [
+    {
+      "variantId": "TARGET-01",
+      "description": "Branch-only grant without untargeted grant",
+      "grants": [
+        {
+          "action": "CATALOG_ACTIVATE",
+          "access": "ADMINISTER",
+          "targetId": "30000000-0000-4000-8000-000000000001",
+          "effect": "ALLOW"
+        }
+      ],
+      "delegationCeiling": "ALLOW",
+      "expectedCurrentBranchHint": true,
+      "expectedHistoricalAHint": false,
+      "expectedHistoricalBHint": false,
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "TARGET-02",
+      "description": "Other branch-only grant",
+      "grants": [
+        {
+          "action": "CATALOG_ACTIVATE",
+          "access": "ADMINISTER",
+          "targetId": "30000000-0000-4000-8000-000000000002",
+          "effect": "ALLOW"
+        }
+      ],
+      "delegationCeiling": "ALLOW",
+      "expectedCurrentBranchHint": false,
+      "expectedHistoricalAHint": false,
+      "expectedHistoricalBHint": false,
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "TARGET-03",
+      "description": "Company ID is UI current selector, not permission target",
+      "grants": [
+        {
+          "action": "CATALOG_ACTIVATE",
+          "access": "ADMINISTER",
+          "targetId": "20000000-0000-4000-8000-000000000001",
+          "effect": "ALLOW"
+        }
+      ],
+      "delegationCeiling": "ALLOW",
+      "expectedCurrentBranchHint": false,
+      "expectedHistoricalAHint": false,
+      "expectedHistoricalBHint": false,
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "TARGET-04",
+      "description": "Exact branch deny overrides untargeted allow",
+      "grants": [
+        {
+          "action": "CATALOG_ACTIVATE",
+          "access": "ADMINISTER",
+          "targetId": null,
+          "effect": "ALLOW"
+        },
+        {
+          "action": "CATALOG_ACTIVATE",
+          "access": "ADMINISTER",
+          "targetId": "30000000-0000-4000-8000-000000000001",
+          "effect": "DENY"
+        }
+      ],
+      "delegationCeiling": "ALLOW",
+      "expectedCurrentBranchHint": false,
+      "expectedHistoricalAHint": true,
+      "expectedHistoricalBHint": true,
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "TARGET-05",
+      "description": "Delegation ceiling denies a targeted grant",
+      "grants": [
+        {
+          "action": "CATALOG_ACTIVATE",
+          "access": "ADMINISTER",
+          "targetId": "30000000-0000-4000-8000-000000000001",
+          "effect": "ALLOW"
+        },
+        {
+          "action": "CATALOG_ACTIVATE",
+          "access": "ADMINISTER",
+          "targetId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "effect": "ALLOW"
+        }
+      ],
+      "delegationCeiling": "DENY",
+      "expectedCurrentBranchHint": false,
+      "expectedHistoricalAHint": false,
+      "expectedHistoricalBHint": false,
+      "status": "NOT_RUN",
+      "bindingStatus": "UNBOUND_DOWNSTREAM_AUTHORITY_OBLIGATION",
+      "immediatelyExecutableL1": false,
+      "symbolicCeilingMeaning": "General delegated-authority restriction required by original CP section 1 and BP section 4.1; no concrete additional nonmonetary restriction fact is specified in assigned return-rights command/read contracts.",
+      "numericCeilingApplicableByThisContract": false,
+      "requiredBeforeExecution": "A separate behavior-only authority contract or observable currently activated restriction fact that defines the applicable nonmonetary delegation limit. Do not invent amount, percentage, numeric threshold or owner-only read condition.",
+      "expectedFalseValuesMeaning": "Retained downstream refusal expectations, conditional on a genuinely applicable delegation restriction; not a claim that the symbolic DENY field is a runnable L1 model."
+    },
+    {
+      "variantId": "TARGET-06",
+      "description": "Publication A-only grant does not grant current or B",
+      "grants": [
+        {
+          "action": "CATALOG_ACTIVATE",
+          "access": "ADMINISTER",
+          "targetId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "effect": "ALLOW"
+        }
+      ],
+      "delegationCeiling": "ALLOW",
+      "expectedCurrentBranchHint": false,
+      "expectedHistoricalAHint": true,
+      "expectedHistoricalBHint": false,
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "TARGET-07",
+      "description": "Publication A deny overrides broad allow without denying B",
+      "grants": [
+        {
+          "action": "CATALOG_ACTIVATE",
+          "access": "ADMINISTER",
+          "targetId": null,
+          "effect": "ALLOW"
+        },
+        {
+          "action": "CATALOG_ACTIVATE",
+          "access": "ADMINISTER",
+          "targetId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "effect": "DENY"
+        }
+      ],
+      "delegationCeiling": "ALLOW",
+      "expectedCurrentBranchHint": true,
+      "expectedHistoricalAHint": false,
+      "expectedHistoricalBHint": true,
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "TARGET-08",
+      "description": "Other unretained publication-only grant",
+      "grants": [
+        {
+          "action": "CATALOG_ACTIVATE",
+          "access": "ADMINISTER",
+          "targetId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4",
+          "effect": "ALLOW"
+        }
+      ],
+      "delegationCeiling": "ALLOW",
+      "expectedCurrentBranchHint": false,
+      "expectedHistoricalAHint": false,
+      "expectedHistoricalBHint": false,
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "TARGET-09",
+      "description": "Read access does not grant required ADMINISTER access",
+      "grants": [
+        {
+          "action": "CATALOG_ACTIVATE",
+          "access": "READ",
+          "targetId": "30000000-0000-4000-8000-000000000001",
+          "effect": "ALLOW"
+        },
+        {
+          "action": "CATALOG_ACTIVATE",
+          "access": "READ",
+          "targetId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "effect": "ALLOW"
+        }
+      ],
+      "delegationCeiling": "ALLOW",
+      "expectedCurrentBranchHint": false,
+      "expectedHistoricalAHint": false,
+      "expectedHistoricalBHint": false,
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "TARGET-10",
+      "description": "Untargeted allow within ceiling and without targeted deny",
+      "grants": [
+        {
+          "action": "CATALOG_ACTIVATE",
+          "access": "ADMINISTER",
+          "targetId": null,
+          "effect": "ALLOW"
+        }
+      ],
+      "delegationCeiling": "ALLOW",
+      "expectedCurrentBranchHint": true,
+      "expectedHistoricalAHint": true,
+      "expectedHistoricalBHint": true,
+      "status": "NOT_RUN"
+    }
+  ],
+  "leaseVariants": [
+    {
+      "variantId": "LEASE-01",
+      "event": "session ended or logout",
+      "expectedProblem": "SESSION_ENDED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "LEASE-02",
+      "event": "session revoked",
+      "expectedProblem": "SESSION_ENDED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "LEASE-03",
+      "event": "same employee obtains replacement session/lease",
+      "expectedProblem": "SESSION_ENDED",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "LEASE-04",
+      "event": "another employee replaces session",
+      "expectedProblem": "SESSION_ENDED",
+      "status": "NOT_RUN"
+    }
+  ],
+  "cancellationBoundaries": [
+    "before_read",
+    "read_waiting",
+    "reply_received_before_page_release"
+  ],
+  "replacementSession": {
+    "actorId": "40000000-0000-4000-8000-000000000002",
+    "scope": {
+      "organizationId": "10000000-0000-4000-8000-000000000002",
+      "companyId": "20000000-0000-4000-8000-000000000002",
+      "branchId": "30000000-0000-4000-8000-000000000002"
+    },
+    "credentialFixture": "fresh synthetic lease; no credential value",
+    "expectedOldPageFrames": 0,
+    "expectedCurrentPermissionTarget": "30000000-0000-4000-8000-000000000002"
+  },
+  "businessEffectsFixture": {
+    "fixtureId": "F-RRP-EFFECTS",
+    "exactBusinessBaseline": {
+      "saleId": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1",
+      "salePromisedPolicyLiteral": "Synthetic immutable sale promise; do not parse, replace or backfill.",
+      "sellableQuantity": "8.000000",
+      "quarantinedQuantity": "1.000000",
+      "ingredientQuantity": "5.000000",
+      "stockCarryingValueMinor": "20000",
+      "currency": "EGP",
+      "drawerCashMinor": "30000",
+      "refundDueMinor": "4000",
+      "remainingEntitlementQuantity": "2.000000",
+      "remainingEntitlementMinor": "12000",
+      "customerBalanceMinor": "0",
+      "saleCount": 1,
+      "tenderCount": 1,
+      "claimCount": 1,
+      "acceptedReturnCount": 1,
+      "paidRefundCount": 0,
+      "stockMovementCount": 3
+    },
+    "missingQualificationFacts": {
+      "actualCustomerReceiptTime": null,
+      "actualCustomerReceiptTimezone": null,
+      "joinedCategoryClassification": null,
+      "joinedPromisedPolicyIdentity": null
+    },
+    "expectedQualification": "PENDING; no positive decision created",
+    "expectedDispatchAndCreationTotals": {
+      "signingCeremonies": 0,
+      "activationCommands": 0,
+      "saleMutations": 0,
+      "returnOrRefundMutations": 0,
+      "stockMutations": 0,
+      "entitlementMutations": 0,
+      "customerBalanceMutations": 0,
+      "positiveQualificationDecisions": 0,
+      "customerDeliveryEvidenceCreations": 0
+    },
+    "expectedBusinessDelta": "Every named baseline value exactly unchanged; L1 counters alone do not establish durable state."
+  },
+  "sourceStateVariants": [
+    {
+      "variantId": "STATE-01",
+      "state": "Authentic A retained and B current",
+      "expected": "PUBLISHED for correct authorized selector",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "STATE-02",
+      "state": "Genuinely no pointer and no contradictory publication/policy/producer claims",
+      "expected": "ABSENT",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "STATE-03",
+      "state": "Missing pointer with contradictory policy/publication claims",
+      "expected": "Unavailable; no ABSENT/PUBLISHED/content",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "STATE-04",
+      "state": "Partial/malformed pointer",
+      "expected": "Unavailable; no ABSENT/PUBLISHED/content",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "STATE-05",
+      "state": "Wrong-scope pointer or retained publication",
+      "expected": "Unavailable; no ABSENT/PUBLISHED/content",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "STATE-06",
+      "state": "Referenced publication materialization missing",
+      "expected": "Unavailable; no ABSENT/PUBLISHED/content",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "STATE-07",
+      "state": "Retained activation producer missing",
+      "expected": "Unavailable; no ABSENT/PUBLISHED/content",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "STATE-08",
+      "state": "Retained original writes/result/actor inconsistent",
+      "expected": "Unavailable; no ABSENT/PUBLISHED/content",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "STATE-09",
+      "state": "Retained signed source or domain digest corrupt",
+      "expected": "Unavailable; no ABSENT/PUBLISHED/content",
+      "status": "NOT_RUN"
+    },
+    {
+      "variantId": "STATE-10",
+      "state": "Interrupted/corrupt/incomplete restore copy",
+      "expected": "Unavailable/recovery failure; no false success, absence or zero-loss claim",
+      "status": "NOT_RUN"
+    }
+  ],
+  "caseStatuses": {
+    "RRP-001": "NOT_RUN",
+    "RRP-002": "NOT_RUN",
+    "RRP-003": "NOT_RUN",
+    "RRP-004": "NOT_RUN",
+    "RRP-005": "NOT_RUN",
+    "RRP-006": "NOT_RUN",
+    "RRP-007": "NOT_RUN",
+    "RRP-008": "NOT_RUN",
+    "RRP-009": "NOT_RUN",
+    "RRP-010": "NOT_RUN",
+    "RRP-011": "NOT_RUN",
+    "RRP-012": "NOT_RUN",
+    "RRP-013": "NOT_RUN",
+    "RRP-014": "NOT_RUN",
+    "RRP-015": "NOT_RUN",
+    "RRP-016": "NOT_RUN",
+    "RRP-017": "NOT_RUN",
+    "RRP-018": "NOT_RUN",
+    "RRP-019": "NOT_RUN",
+    "RRP-INT-01": "NOT_RUN",
+    "RRP-INT-02": "NOT_RUN",
+    "RRP-INT-03": "NOT_RUN",
+    "RRP-INT-04": "NOT_RUN",
+    "RRP-INT-05": "NOT_RUN",
+    "RRP-INT-06": "NOT_RUN"
+  },
+  "malformedFixtureConstruction": "Parse the stated base canonicalReadResultJson, apply only the frozen edit, then serialize ordered canonical JSON except explicit raw/order/duplicate/whitespace violations. signedPublication remains an exact JSON string except RESP-15. Envelope edits use the frozen independently calculated digest, not a production oracle. These descriptions construct test inputs; they do not repair received input."
+}

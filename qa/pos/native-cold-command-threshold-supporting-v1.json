@@ -1,0 +1,15 @@
+{
+  "version": "native-cold-command-threshold-supporting-v1.0.0",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "provenance": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "issue": "https://github.com/ukkera/kmp-apps/issues/280",
+  "source_cases_sha256": "68c719f2f4cad190e06f41196b71fc6d484d2aaab611f4d75596cd240074b7ce",
+  "selector": "com.ukkera.pos.database.coldhistory.NativeColdHistoryThresholdSupportingTest.originalReopensAt256And257CommittedCommands",
+  "input": "A fresh actual synthetic Master and one current original owner. Make 257 independently committed nonmonetary drawer configurations. Operation and drawer UUID families use the fixed prefixes 2a000001 and 2a000002 with the twelve-digit lowercase hexadecimal ordinal suffix. Labels are Synthetic drawer 1 through 257, currency EGP.",
+  "expected": [
+    "At 256 and then 257 completed commands, the exact original reaches confirmed close and reopens existing-only OPERATIONAL. Command 257 crosses the production cold-workspace selection boundary of 256 total completed commands.",
+    "Cold recovery returns the exact first and current last command's original actor, time, sequence and result. The bound installation receipt remains byte-identical.",
+    "Each command records one scope-local operation result, journal, audit and outbox row. Lookup does not increase counts."
+  ],
+  "limits": "Supporting native threshold case on Linux software custody. This uses drawer metadata, which is independent of the frozen paid sale rungs and G513 and does not qualify those fixtures. It measures functional reopening only, without declaring a numeric resource or performance guarantee."
+}

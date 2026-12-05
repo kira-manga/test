@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "designId": "local-session-zero-access-v1",
+  "version": "1.0.0",
+  "status": "FROZEN",
+  "frozenAt": "2026-10-29T10:21:17.829573+00:00",
+  "artifacts": {
+    "README.md": {
+      "sha256": "aae61e38539ffa2963aea491956f88a8fa9a4481bfd076dc6ea2273911eed30b",
+      "bytes": 4483
+    },
+    "cases.json": {
+      "sha256": "b82d100368d6694a9380081c8866d544e30887d7c060f25f923bb3a98cb3ef81",
+      "bytes": 26857
+    },
+    "fixtures.json": {
+      "sha256": "90fc92bdd88551a77e9dbd18243b1d68771ac645135e2e0af2cb43a30420f209",
+      "bytes": 19355
+    },
+    "source-manifest.json": {
+      "sha256": "5c995110f5bf0d348fcc67e1040415836ad4520f0fbb5106840196a2a42f1c14",
+      "bytes": 14198
+    }
+  },
+  "artifactSetSha256": "a327b101aba261ea6129a42c960db83580d3ebcb8f36340be3c63d0f4abada3f",
+  "artifactSetDigestEncoding": "SHA-256 of the artifacts object encoded as sorted-key compact UTF-8 JSON",
+  "caseIds": [
+    "LZA-C01",
+    "LZA-C02",
+    "LZA-C03",
+    "LZA-C04",
+    "LZA-C05",
+    "LZA-M01",
+    "LZA-M02",
+    "LZA-A01"
+  ],
+  "expectationsUnchangedDuringFreeze": true,
+  "executionStatus": "NOT_RUN",
+  "limits": [
+    "Controlled-client outcomes do not qualify genuine authentication, persistence, RPC or installed platforms",
+    "Genuine integration prerequisites and literal public bindings remain separately identified in cases.json",
+    "Positive post-removal recovery authority is unresolved and is not supplied by this design"
+  ]
+}

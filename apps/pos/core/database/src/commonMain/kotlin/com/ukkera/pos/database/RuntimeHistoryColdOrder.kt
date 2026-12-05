@@ -6,9 +6,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
-/** Ordinary external ordering of encrypted DATA locators, never of native authorities.
- * Only 64 bounded keys are buffered; merges open at most two input runs. The owner supplies
- * a unique increasing sortId for this workspace and separately checks required uniqueness. */
+/** Orders bounded DATA locators. A single run stays in memory; larger inputs spill
+ * encrypted runs and merge at most two at a time. The owning reader checks uniqueness. */
 internal object RuntimeHistoryColdOrder {
     const val MAX_SCALARS = 16
     const val MAX_TEXT_BYTES = 1024
@@ -16,6 +15,8 @@ internal object RuntimeHistoryColdOrder {
     private const val MAX_ENTRY_BYTES = 18 * 1024
     private const val ENTRY_RESERVATION = MAX_ENTRY_BYTES * 6L
     private const val CODEC_RESERVATION = MAX_ENTRY_BYTES * 3L
+    private const val RUN_ENTRIES = 128
+    private const val RUN_BYTES = 64 * ENTRY_RESERVATION
     private val PARTITION = SelfOwnedNativeHistoryDataPartition.DERIVED
 
     /** Takes ownership of a fresh small locator buffer. Immutable Strings are dropped,
@@ -57,12 +58,21 @@ internal object RuntimeHistoryColdOrder {
         }
     }
 
-    private class Loan(val entry: Entry, val position: Long, private val memory: RuntimeHistoryColdMemory) {
+    private class Loan(val entry: Entry, val position: Long, private val memory: RuntimeHistoryColdMemory,
+        private val reservation: Long = ENTRY_RESERVATION) {
         private var closed = false
         fun close() {
             if (closed) return
             closed = true
-            try { entry.clear() } finally { memory.release(ENTRY_RESERVATION) }
+            try { entry.clear() } finally { memory.release(reservation) }
+        }
+    }
+
+    private fun retainedBytes(entry: Entry): Long {
+        // The input reservation covers validation, temporary codecs and copies.
+        // A retained locator owns only its small object graph and scalar values.
+        return 1024L + entry.payload.size + entry.order.sumOf {
+            128L + if (it is StockSqlScalar.Text) it.value.length * 4L else 0L
         }
     }
 
@@ -74,6 +84,7 @@ internal object RuntimeHistoryColdOrder {
         private var count = 0L
         private var kinds: List<Boolean>? = null
         private val readers = mutableSetOf<RunReader>()
+        private var memoryRun: List<Loan>? = null
 
         private fun key(atLevel: Int, run: Long): ByteArray =
             "runtime-order/v1/$id/$atLevel/$run".encodeToByteArray()
@@ -86,25 +97,39 @@ internal object RuntimeHistoryColdOrder {
 
         suspend fun build(input: suspend () -> Entry?) {
             val buffer = mutableListOf<Loan>()
+            var bufferBytes = 0L
             try {
                 while (true) {
                     currentCoroutineContext().ensureActive()
                     records.memory.reserve(ENTRY_RESERVATION)
+                    var reservation = ENTRY_RESERVATION
                     var entry: Entry? = null
                     var transferred = false
                     try {
                         entry = input() ?: break
                         shape(entry)
                         historyShapeV2(count < Long.MAX_VALUE)
+                        val retained = retainedBytes(entry)
+                        historyCapacityV2(retained in 1..ENTRY_RESERVATION)
                         count++
-                        buffer += Loan(entry, count, records.memory)
+                        records.memory.release(ENTRY_RESERVATION - retained)
+                        reservation = retained
+                        buffer += Loan(entry, count, records.memory, retained)
+                        bufferBytes += retained
                         transferred = true
                     } finally {
-                        if (!transferred) { entry?.clear(); records.memory.release(ENTRY_RESERVATION) }
+                        if (!transferred) { entry?.clear(); records.memory.release(reservation) }
                     }
-                    if (buffer.size == 64) flush(buffer)
+                    if (buffer.size == RUN_ENTRIES || bufferBytes > RUN_BYTES - ENTRY_RESERVATION) {
+                        flush(buffer)
+                        bufferBytes = 0L
+                    }
                 }
-                if (buffer.isNotEmpty()) flush(buffer)
+                if (runs == 0L && buffer.isNotEmpty()) {
+                    buffer.sortWith(Comparator { a, b -> compareLoans(a, b) })
+                    memoryRun = buffer.toList()
+                    buffer.clear()
+                } else if (buffer.isNotEmpty()) flush(buffer)
             } finally { buffer.forEach { it.close() }; buffer.clear() }
             while (runs > 1) {
                 historyShapeV2(level < 63)
@@ -274,9 +299,13 @@ internal object RuntimeHistoryColdOrder {
             return object : RuntimeHistoryColdCursor<Entry> {
                 private var closed = false
                 private var disposing = false
+                private var offset = 0
                 override suspend fun next(): Entry? {
                     currentCoroutineContext().ensureActive(); historyShapeV2(!closed && !disposing)
-                    return reader?.nextLoan()?.entry
+                    val buffered = memoryRun ?: return reader?.nextLoan()?.entry
+                    if (offset > 0) buffered[offset - 1].close()
+                    if (offset == buffered.size) return null
+                    return buffered[offset++].entry
                 }
                 override suspend fun close() {
                     if (closed) return
@@ -288,6 +317,8 @@ internal object RuntimeHistoryColdOrder {
         }
 
         suspend fun discard(): Unit = withContext(NonCancellable) {
+            memoryRun?.forEach { it.close() }
+            memoryRun = null
             var failure: Throwable? = null
             for (reader in readers.toList()) try { reader.close() } catch (caught: Throwable) {
                 if (failure == null) failure = caught else if (failure !== caught) failure.addSuppressed(caught)

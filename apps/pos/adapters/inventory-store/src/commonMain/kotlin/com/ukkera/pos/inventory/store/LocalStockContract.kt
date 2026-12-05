@@ -75,6 +75,8 @@ public object LocalStockStoreProfile {
     public const val INSPECTION: String = "local.stock.inspection"
     public const val COUNT_DOCUMENT: String = "local.stock.count"
     public const val TRANSFER_DOCUMENT: String = "local.stock.transfer"
+    public const val INTER_BRANCH_ROUTE_DOCUMENT: String = "local.stock.inter-branch-route"
+    public const val INTER_BRANCH_TRANSFER_DOCUMENT: String = "local.stock.inter-branch-transfer"
     public const val SOURCE_CLAIM: String = "local.stock.source"
     public const val ITEM_CLAIM: String = "local.stock.item-id"
     public const val RESERVATION_CLAIM: String = "local.stock.reservation-id"
@@ -86,6 +88,7 @@ public object LocalStockStoreProfile {
     public const val SERIAL_ORIGIN: String = "local.stock.serial-origin"
     public const val SERIAL_ID_CLAIM: String = "local.stock.serial-id"
     public const val SERIAL_CODE_CLAIM: String = "local.stock.serial-code"
+    public const val BULK_OPENING_CLAIM_NAMESPACE: String = "local.inventory.opening-batch.id"
 
     public const val MAX_ITEMS_PER_COMMAND: Int = 16
     public const val MAX_POSITIONS_PER_COMMAND: Int = 256
@@ -118,6 +121,12 @@ public object LocalStockStoreProfile {
     public fun serialKey(id: DomainId): AggregateKey = AggregateKey(SERIAL_ORIGIN, id)
     public fun serialClaim(id: DomainId): ClaimKey = ClaimKey(SERIAL_ID_CLAIM, id.value)
     public fun serialCodeClaim(code: String): ClaimKey = ClaimKey(SERIAL_CODE_CLAIM, localStockId("serial-code", code).value)
+    public fun bulkOpeningBasisClaim(basisId: DomainId): ClaimKey =
+        ClaimKey(BULK_OPENING_CLAIM_NAMESPACE, "basis/${basisId.value}")
+    public fun bulkOpeningReceiptClaim(receiptId: DomainId): ClaimKey =
+        ClaimKey(BULK_OPENING_CLAIM_NAMESPACE, "receipt/${receiptId.value}")
+    public fun bulkOpeningContinuationClaim(receiptId: DomainId, basisId: DomainId): ClaimKey =
+        ClaimKey(BULK_OPENING_CLAIM_NAMESPACE, "continuation/${basisId.value}/${receiptId.value}")
 }
 
 public enum class LocalStockFailure {

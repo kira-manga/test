@@ -130,8 +130,10 @@ internal object SelfOwnedProvisionerRegistryV2 {
     }
 
     internal fun validate(bootstrap: SelfOwnedBootstrapV2, state: LocalProvisionerRegistryStateV2, keys: SelfOwnedProvisionerNativeKeysV2) {
-        // Founding profile: one installer, at most one allocation (as on Android V1).
-        known(state.installers.size == 1 && state.allocations.size <= 1 && state.nextSerial == state.allocations.size.toLong() + 1L)
+        // One installer; founding local allocation is serial 1 bound to this bootstrap target,
+        // and any additive additional-branch allocations (serial >= 2) must bind distinct separate targets.
+        known(state.installers.size == 1 && state.allocations.size in 0..SelfOwnedInstallationProfileV1.MAXIMUM_ALLOCATIONS &&
+            state.nextSerial == state.allocations.size.toLong() + 1L)
         val rootPoint = keys.originalPoint(SelfOwnedNativeKeyRoleV1.ROOT)
         val issuerPoint = keys.originalPoint(SelfOwnedNativeKeyRoleV1.ISSUER)
         try {
@@ -157,13 +159,21 @@ internal object SelfOwnedProvisionerRegistryV2 {
                 delegated.issuerPublicKey.same(issuerPoint) && delegated.installerId == account.installerId &&
                 delegated.installerRevision == account.credentialRevision && delegated.delegationRevision == account.delegationRevision &&
                 delegated.protection == bootstrap.facts.protection)
-            for (allocation in state.allocations) {
+            val seenTargets = mutableListOf<SelfOwnedInstalledIdentityTargetV2>()
+            val seenBranches = mutableSetOf<String>()
+            state.allocations.forEachIndexed { index, allocation ->
                 val body = allocation.body; val scope = body.coordinates.scope
+                val expectedSerial = index.toLong() + 1L
+                val matchesLocalTarget = SelfOwnedInstalledIdentityV2.matches(bootstrap.installedTarget.target, body.target)
                 known(body.rootId == bootstrap.rootId && body.rootDocumentDigest == rootDigest && body.issuerId == bootstrap.issuerId &&
                     body.delegationDigest == delegationDigest && body.installerId == account.installerId &&
                     body.installerRevision == account.credentialRevision && body.delegationRevision == account.delegationRevision &&
-                    body.serial == 1L && SelfOwnedInstalledIdentityV2.matches(bootstrap.installedTarget.target, body.target) &&
+                    body.serial == expectedSerial &&
+                    (if (expectedSerial == 1L) matchesLocalTarget else !matchesLocalTarget) &&
+                    seenTargets.none { SelfOwnedInstalledIdentityV2.matches(it, body.target) } &&
+                    seenBranches.add(body.branchName) &&
                     scope.organizationId == bootstrap.organizationId && scope.companyId == bootstrap.companyId)
+                seenTargets += body.target
                 allocation.grant?.let { grant ->
                     val signedBody = grant.signedBody.copyWireBytes(); val signature = grant.copySignature()
                     try { known(JvmP256Primitives.verify(issuerPoint, signedBody, signature)) }

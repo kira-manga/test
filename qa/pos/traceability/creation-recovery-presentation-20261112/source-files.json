@@ -1,0 +1,31 @@
+{
+  "source_revision": "8136848544b796e2e00050554f363588cb54bd07",
+  "parent_revision": "16e5ec529fdbd6a85592571b772e89fce9326668",
+  "files": [
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalAdministrationController.kt",
+      "git_blob": "9319288e70c62df4365395079216ab0f4b991e8f",
+      "sha256": "7e438294adbf923709da8b09e5da03558b9a2500fcba0cbf985c6407694e7d25"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalEmployeeCreationContracts.kt",
+      "git_blob": "e47ce2f483656a13d8fdb278b4f255dae4057d5f",
+      "sha256": "cfb4bec10d83249c27b44085f5d0943815fa8201ba92b6f0170bb548731730d6"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalEmployeeCreationWorkspace.kt",
+      "git_blob": "03ad09053fb9af6998ab8777e6797d2da7b4bd2f",
+      "sha256": "23d09bb3618611627c9323e2023c0b5f055851810d49ce1b2b0dfe5d93142a6d"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalAdministrationScreen.kt",
+      "git_blob": "750d8d3f1ceb1315aa42f4b308e9c8185d292e10",
+      "sha256": "15b86651cf6fcbfaa3cd079be9a21e1d95ba31f82531e4bda165edf0ac921dc1"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalEmployeeCreationRecoveryCard.kt",
+      "git_blob": "e92ebee97414bedd140c9f5e88c070be1014adb2",
+      "sha256": "76bfa735d85c4c08cf9f9b4ccd9dfe233bab727616f80b089b1acc1fa84b14fd"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "version": "kitchen-station-hints-v1",
+  "status": "FROZEN_NOT_RUN",
+  "scope": "33 immutable public input/advisory-intent rows only; no production authority or complete workflow qualification",
+  "upstreamCandidate": "0.3.0-candidate-matrix",
+  "upstreamManifestSha256": "b00a7ac6ace107beb1040290de9a2386872413ee703f8c78deadea78a9443cf4",
+  "files": [
+    {
+      "path": "MATRIX-SPEC.v0.3.md",
+      "bytes": 6299,
+      "sha256": "8675c20a92792b8d6663e891e58997242bb80ffb77a65fcb34c4603d86065ef1"
+    },
+    {
+      "path": "MATRIX-FIXTURES.v0.3.json",
+      "bytes": 54421,
+      "sha256": "f8a6917eeaf844a93a54ac0e5999afa4f1676761b1d011c7f2bec1df55493df3"
+    },
+    {
+      "path": "ASSIGNMENT-ACTION-MATRIX.v0.3.json",
+      "bytes": 35706,
+      "sha256": "678f8db73d3ed2493aaac8f79fe7c46026193d90483e975446ff74b1306eb2f4"
+    },
+    {
+      "path": "REQUIREMENT-REFERENCES.md",
+      "bytes": 4219,
+      "sha256": "e0011a8f419685eb638e81e2b2978e8f895115b394f503df08e1ac92975909fa"
+    }
+  ],
+  "publicInputs": [
+    {
+      "path": "qa/pos/contracts/LOCAL-KITCHEN-STATION-BEHAVIOR.md",
+      "sha256": "c89a0253cb89a6f5c96099a1b3b9a86c768749c4a2a42c32b24c73aba43c96e1"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-STATION-PERMISSION-INPUTS.md",
+      "sha256": "c70f1c2c534e249158923dbadf29586d6a3d18e3d7be1aae5d3c252ef4dfacbd"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-KITCHEN-STATION-DECLARATIONS.md",
+      "sha256": "923e2dbd688230d0fd2abdc074b5ecfbec1035a7bdd1b9696b02fbf16f26a59c"
+    }
+  ],
+  "executionPolicy": "Copied candidate annotations are retained byte-for-byte; this freeze establishes immutability before harness wiring, not execution. Bindable assertions may be selected without altering any expectation; unsupported assertions/cases remain NOT_RUN/BLOCKED and must be mapped explicitly. Never manufacture authority, reorder requests or normalize case inputs to pass.",
+  "rows": 33,
+  "owningIssues": [
+    30,
+    40,
+    50,
+    42,
+    59
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "source_revision": "962bb3a8c222019276d31e732779c85c688d0b3b",
+  "working_tree_dirty_at_invocation": false,
+  "result": "PASS_IOS_KLIB_COMPILATION_ONLY",
+  "commands": [
+    ":ui:app:compileKotlinIosArm64",
+    ":ui:app:compileKotlinIosSimulatorArm64"
+  ],
+  "task_summaries": [
+    "31 actionable tasks: 8 executed, 23 up-to-date"
+  ],
+  "ios_host_source_sha256": "37c4b183996591f6b7aa7a54a8dfc50b63d7b9f6cfdce46a165d334e2789238a",
+  "limits": "Includes final foreground rebind-failure session withdrawal. No native injected failure, framework/Xcode link, runtime or owner acceptance established by klib compilation."
+}

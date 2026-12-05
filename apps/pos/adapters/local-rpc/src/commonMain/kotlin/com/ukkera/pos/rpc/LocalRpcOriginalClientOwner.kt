@@ -124,6 +124,9 @@ internal class LocalRpcOriginalClientOwner private constructor(
     private var sourceClosing: Deferred<Unit>? = null
     private var closing: Deferred<Unit>? = null
     private var transportRecovery: Deferred<RpcLocalIdentity>? = null
+    private var reselectionRetirement: Deferred<Unit>? = null
+    private var currentLan: OrganizationLan = lan
+    private var recoveryClosedForReselection: Boolean = false
     private var factory: LocalRpcFactoryOwner? = null
     private val observedTransport = MutableStateFlow<LocalRpcFactoryOwner?>(null)
     private var remoteAuthentication: LocalRpcRemoteAuthenticationService? = null
@@ -219,17 +222,20 @@ internal class LocalRpcOriginalClientOwner private constructor(
     }
 
     /**
-     * Retire exactly one transport generation while retaining the genuine native readback.
-     * Whole-role close (including Kit stop) must succeed before another official role exists.
-     * A failed handoff remains cached: unknown cleanup can never authorize replacement.
+     * Confirm whole-role close of the active transport generation without yet binding a replacement
+     * local interface/address. Original identity and approved Master pin remain retained.
      */
-    suspend fun recoverTransport(): RpcLocalIdentity {
+    suspend fun retireTransportForReselection() {
         currentCoroutineContext().ensureActive()
         val pending = gate.withLock {
             check(recoverableTransport && selectedMasterSource != null && parent.isActive && closing == null) {
                 "Original Client transport recovery is unavailable"
             }
-            transportRecovery ?: run {
+            if (recoveryClosedForReselection && factory == null && transportRecovery == null && reselectionRetirement == null) {
+                return
+            }
+            reselectionRetirement ?: run {
+                check(transportRecovery?.isCompleted != false) { "Original Client transport recovery is pending" }
                 check(state.value == LocalRpcFactoryPhase.READY || state.value == LocalRpcFactoryPhase.UNCERTAIN)
                 check(sourceClosed && selectedMasterReadback != null && selectedMasterTrustStore != null &&
                     checkedFactoryIdentity != null && acquisition?.isCompleted == true && acquisition?.isCancelled == false) {
@@ -240,58 +246,193 @@ internal class LocalRpcOriginalClientOwner private constructor(
                 val oldObserver = discoveryObserver
                 val oldConnection = connection
                 val workers = authenticationWorkers.toList() + directoryWorkers.toList()
+                transportRecovery = null
                 state.value = LocalRpcFactoryPhase.UNCERTAIN
                 denyTransportLocked()
                 scope.async(start = CoroutineStart.LAZY) {
                     try {
-                        oldDiscovery?.join()
-                        oldObserver?.cancelAndJoin()
-                        oldConnection?.join()
-                        workers.forEach { it.join() }
-                        // disconnect() alone cannot certify cleanup of an already detached link.
-                        // The official Client close awaits Kit stop and reports incomplete cleanup.
-                        oldFactory.close()
-                        check(oldFactory.phase.value == LocalRpcFactoryPhase.CLOSED) {
-                            "Original Client transport close is unconfirmed"
+                        drainAndConfirmOldRoleClosed(oldFactory, oldDiscovery, oldObserver, oldConnection, workers)
+                        gate.withLock { reselectionRetirement = null }
+                    } catch (failure: Throwable) {
+                        gate.withLock {
+                            if (state.value != LocalRpcFactoryPhase.CLOSING && state.value != LocalRpcFactoryPhase.CLOSED) {
+                                state.value = LocalRpcFactoryPhase.UNCERTAIN
+                            }
                         }
-                        val retainedFactory = gate.withLock {
-                            check(parent.isActive && closing == null && factory === oldFactory &&
-                                state.value == LocalRpcFactoryPhase.UNCERTAIN) { "Original Client recovery is retired" }
-                            connection = null
-                            selectedEndpoint = null
-                            selectedDiscoveryId = null
-                            discoveryStarting = null
-                            discoveryObserver = null
-                            discoveryEntries = emptyMap()
-                            discoveryData.value = emptyList()
-                            remoteAuthentication = null
-                            remoteDirectory = null
-                            directoryBridge = null
-                            directoryOperations.clear()
-                            directoryWorkers.clear()
-                            authenticationOperations.clear()
-                            authenticationWorkers.clear()
-                            checkedFactoryIdentity = null
-                            val retainedStore = LocalRpcSelectedMasterTrustStore(this@LocalRpcOriginalClientOwner,
-                                checkNotNull(selectedMasterReadback))
-                            selectedMasterTrustStore = retainedStore
-                            acquisition = checkNotNull(transportRecovery)
-                            state.value = LocalRpcFactoryPhase.ACQUIRING
-                            LocalRpcFactoryOwner.reconstructClient(platform(), scope,
-                                checkNotNull(originalData.value), lan, retainedStore)
-                                .also { factory = it; observedTransport.value = it }
+                        throw failure
+                    }
+                }.also { reselectionRetirement = it; it.start() }
+            }
+        }
+        pending.await()
+        currentCoroutineContext().ensureActive()
+    }
+
+    private suspend fun drainAndConfirmOldRoleClosed(
+        oldFactory: LocalRpcFactoryOwner,
+        oldDiscovery: Deferred<Unit>?,
+        oldObserver: Job?,
+        oldConnection: Deferred<Unit>?,
+        workers: List<Job>,
+    ) {
+        oldDiscovery?.join()
+        oldObserver?.cancelAndJoin()
+        oldConnection?.join()
+        workers.forEach { it.join() }
+        // disconnect() alone cannot certify cleanup of an already detached link.
+        // The official Client close awaits Kit stop and reports incomplete cleanup.
+        oldFactory.close()
+        check(oldFactory.phase.value == LocalRpcFactoryPhase.CLOSED) {
+            "Original Client transport close is unconfirmed"
+        }
+        gate.withLock {
+            check(parent.isActive && closing == null && factory === oldFactory &&
+                state.value == LocalRpcFactoryPhase.UNCERTAIN) { "Original Client recovery is retired" }
+            factory = null
+            observedTransport.value = null
+            connection = null
+            selectedEndpoint = null
+            selectedDiscoveryId = null
+            discoveryStarting = null
+            discoveryObserver = null
+            discoveryEntries = emptyMap()
+            discoveryData.value = emptyList()
+            remoteAuthentication = null
+            remoteDirectory = null
+            directoryBridge = null
+            directoryOperations.clear()
+            directoryWorkers.clear()
+            authenticationOperations.clear()
+            authenticationWorkers.clear()
+            checkedFactoryIdentity = null
+            recoveryClosedForReselection = true
+        }
+    }
+
+    /**
+     * Retire exactly one transport generation while retaining the genuine native readback.
+     * Whole-role close (including Kit stop) must succeed before another official role exists.
+     * A failed old-role close remains cached: unknown cleanup can never authorize replacement.
+     * If old-role close succeeds and only local-network reconstruction/acquisition fails,
+     * [LocalRpcClientRecoveryNetworkUnavailable] is raised so explicit network reselection can proceed.
+     */
+    suspend fun recoverTransport(replacementLan: OrganizationLan? = null): RpcLocalIdentity {
+        currentCoroutineContext().ensureActive()
+        val pending = gate.withLock {
+            check(recoverableTransport && selectedMasterSource != null && parent.isActive && closing == null) {
+                "Original Client transport recovery is unavailable"
+            }
+            check(reselectionRetirement == null) { "Original Client reselection retirement is pending" }
+            val reusableCompleted = transportRecovery?.let {
+                it.isCompleted && !it.isCancelled && state.value == LocalRpcFactoryPhase.READY
+            } == true
+            if (reusableCompleted) transportRecovery = null
+            transportRecovery ?: run {
+                val alreadyClosed = recoveryClosedForReselection && factory == null
+                val oldFactory: LocalRpcFactoryOwner?
+                val oldDiscovery: Deferred<Unit>?
+                val oldObserver: Job?
+                val oldConnection: Deferred<Unit>?
+                val workers: List<Job>
+                if (alreadyClosed) {
+                    check(sourceClosed && selectedMasterReadback != null && originalData.value != null &&
+                        state.value == LocalRpcFactoryPhase.UNCERTAIN) {
+                        "Original Client confirmed-closed recovery state is unavailable"
+                    }
+                    oldFactory = null
+                    oldDiscovery = null
+                    oldObserver = null
+                    oldConnection = null
+                    workers = emptyList()
+                } else {
+                    check(state.value == LocalRpcFactoryPhase.READY || state.value == LocalRpcFactoryPhase.UNCERTAIN)
+                    check(sourceClosed && selectedMasterReadback != null && selectedMasterTrustStore != null &&
+                        checkedFactoryIdentity != null && acquisition?.isCompleted == true && acquisition?.isCancelled == false) {
+                        "Original Client native acquisition is unconfirmed"
+                    }
+                    oldFactory = checkNotNull(factory)
+                    oldDiscovery = discoveryStarting
+                    oldObserver = discoveryObserver
+                    oldConnection = connection
+                    workers = authenticationWorkers.toList() + directoryWorkers.toList()
+                    state.value = LocalRpcFactoryPhase.UNCERTAIN
+                    denyTransportLocked()
+                }
+                scope.async(start = CoroutineStart.LAZY) {
+                    try {
+                        if (oldFactory != null) {
+                            drainAndConfirmOldRoleClosed(oldFactory, oldDiscovery, oldObserver, oldConnection, workers)
                         }
-                        val identity = retainedFactory.acquire()
+                        var constructedFactory: LocalRpcFactoryOwner? = null
+                        val nextLan: OrganizationLan
+                        val identity = try {
+                            val (retainedFactory, chosenLan) = gate.withLock {
+                                check(parent.isActive && closing == null && factory == null &&
+                                    recoveryClosedForReselection && state.value == LocalRpcFactoryPhase.UNCERTAIN) {
+                                    "Original Client recovery is retired"
+                                }
+                                val targetLan = replacementLan ?: currentLan
+                                val retainedStore = LocalRpcSelectedMasterTrustStore(
+                                    this@LocalRpcOriginalClientOwner,
+                                    checkNotNull(selectedMasterReadback),
+                                )
+                                selectedMasterTrustStore = retainedStore
+                                acquisition = checkNotNull(transportRecovery)
+                                state.value = LocalRpcFactoryPhase.ACQUIRING
+                                val created = LocalRpcFactoryOwner.reconstructClient(
+                                    platform(), scope, checkNotNull(originalData.value), targetLan, retainedStore,
+                                )
+                                factory = created
+                                observedTransport.value = created
+                                created to targetLan
+                            }
+                            constructedFactory = retainedFactory
+                            nextLan = chosenLan
+                            retainedFactory.acquire()
+                        } catch (networkFailure: Throwable) {
+                            // Old physical role was already confirmed CLOSED. If the failed new factory
+                            // was never constructed or also confirms CLOSED, distinguish unavailable local
+                            // networking from uncertain physical closure.
+                            val newClosed = if (constructedFactory == null) {
+                                true
+                            } else {
+                                runCatching { constructedFactory.close() }
+                                constructedFactory.phase.value == LocalRpcFactoryPhase.CLOSED
+                            }
+                            if (newClosed) {
+                                gate.withLock {
+                                    if (state.value != LocalRpcFactoryPhase.CLOSING && state.value != LocalRpcFactoryPhase.CLOSED) {
+                                        factory = null
+                                        observedTransport.value = null
+                                        recoveryClosedForReselection = true
+                                        transportRecovery = null
+                                        state.value = LocalRpcFactoryPhase.UNCERTAIN
+                                    }
+                                }
+                                throw LocalRpcClientRecoveryNetworkUnavailable(cause = networkFailure)
+                            }
+                            gate.withLock {
+                                recoveryClosedForReselection = false
+                                if (state.value != LocalRpcFactoryPhase.CLOSING && state.value != LocalRpcFactoryPhase.CLOSED) {
+                                    state.value = LocalRpcFactoryPhase.UNCERTAIN
+                                }
+                            }
+                            throw networkFailure
+                        }
                         gate.withLock {
                             requireAcquiring()
-                            check(closing == null && factory === retainedFactory &&
+                            check(closing == null && factory === constructedFactory &&
                                 checkNotNull(selectedMasterReadback).matchesFactoryIdentity(identity)) {
                                 "Recovered Client original identity differs"
                             }
+                            currentLan = nextLan
+                            recoveryClosedForReselection = false
                             checkedFactoryIdentity = identity
                             state.value = LocalRpcFactoryPhase.READY
                         }
                         identity
+                    } catch (failure: LocalRpcClientRecoveryNetworkUnavailable) {
+                        throw failure
                     } catch (failure: Throwable) {
                         gate.withLock {
                             if (state.value != LocalRpcFactoryPhase.CLOSING && state.value != LocalRpcFactoryPhase.CLOSED)
@@ -940,6 +1081,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
     private suspend fun beginClose(): Deferred<Unit> = gate.withLock {
         val workersToDrain = authenticationWorkers.toList() + directoryWorkers.toList()
         closing ?: scope.async<Unit>(start = CoroutineStart.LAZY) {
+            gate.withLock { reselectionRetirement }?.join()
             gate.withLock { transportRecovery }?.join()
             gate.withLock { acquisition }?.join()
             gate.withLock { discoveryStarting }?.join()
@@ -949,7 +1091,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
             try {
                 closeSourceOnce().await()
                 val retainedFactory = gate.withLock {
-                    check(factory != null || !factoryEntered) { "Original RPC factory composition cleanup is uncertain" }
+                    check(factory != null || !factoryEntered || recoveryClosedForReselection) { "Original RPC factory composition cleanup is uncertain" }
                     factory
                 }
                 retainedFactory?.close()

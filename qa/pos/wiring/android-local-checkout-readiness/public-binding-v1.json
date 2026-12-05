@@ -1,0 +1,204 @@
+{
+  "binding_version": "android-local-checkout-public-binding-v1",
+  "state": "SOURCE_NAME_BINDING_NOT_EXECUTED_OR_QUALIFIED",
+  "authority": "Executor maps production names only. Expected business inputs/results remain the unchanged independent freeze.",
+  "ALCR-A-02": {
+    "same_device_entry": "Application.getRuntime().dependencies.branchGateway; actual AndroidLocalBranchRuntime/LocalEndpointBranchGateway publication",
+    "authentication": "BranchUiGateway.signIn(account, secret, explicitDeviceMove=false); BranchUiSession.current/refresh/logout",
+    "typed_workflows": "BranchUiSession.workflows.read/stage/submit/lookup/acknowledgeRecorded",
+    "company_publication": "BranchUiSession.companyCatalog.prepare/review/approve/completed/stageActivation; actual independent head credential required",
+    "native_original_payment": "BranchUiSession.retailPhysical.prepare/stage/start/capture/recover/continueSql; no executor-created native owner, approval, certificate or retained source",
+    "registered_names": [
+      {
+        "name": "sales.cash.control",
+        "version": 1,
+        "kind": "COMMAND",
+        "source": "LocalSalesContract.kt"
+      },
+      {
+        "name": "sales.cash.read",
+        "version": 1,
+        "kind": "READ",
+        "source": "LocalCashReads.kt"
+      },
+      {
+        "name": "sales.order.read",
+        "version": 2,
+        "kind": "READ",
+        "source": "LocalOrderReads.kt"
+      },
+      {
+        "name": "sales.order.write",
+        "version": 1,
+        "kind": "COMMAND",
+        "source": "LocalSalesContract.kt",
+        "scope": "legacy registered identity; not an opener/alternate checkout route"
+      },
+      {
+        "name": "sales.collection.write",
+        "version": 2,
+        "kind": "COMMAND",
+        "source": "LocalSalesContract.kt"
+      },
+      {
+        "name": "sales.collection.read",
+        "version": 1,
+        "kind": "READ",
+        "source": "LocalCollectionReads.kt"
+      },
+      {
+        "name": "sales.collection.stock",
+        "version": 2,
+        "kind": "READ",
+        "source": "LocalCollectionStockReadsV2.kt"
+      },
+      {
+        "name": "sales.financial-observation.read",
+        "version": 2,
+        "kind": "READ",
+        "source": "LocalFinancialReadsV2.kt",
+        "scope": "No direct bypass of the UI gateway's protected projection"
+      }
+    ],
+    "native_protocol_binding": "Actual gateway-selected installed versions and opaque native operation IDs are recorded during execution; no fallback or test-only checkout."
+  },
+  "P1_action_bindings": [
+    {
+      "business_action": "branch catalog lookup",
+      "action": "CATALOG_READ",
+      "verb": "PERFORM",
+      "binding_state": "BOUND_NAME_ONLY"
+    },
+    {
+      "business_action": "branch quantity lookup",
+      "action": "INVENTORY_QUANTITY_READ",
+      "verb": "PERFORM",
+      "binding_state": "BOUND_NAME_ONLY"
+    },
+    {
+      "business_action": "own order creation",
+      "action": "ORDER_CREATE",
+      "verb": "PERFORM",
+      "binding_state": "BOUND_NAME_ONLY"
+    },
+    {
+      "business_action": "own order and receipt reading",
+      "action": "ORDER_READ",
+      "verb": "PERFORM",
+      "binding_state": "BOUND_NAME_ONLY"
+    },
+    {
+      "business_action": "own order editing",
+      "action": "ORDER_EDIT",
+      "verb": "PERFORM",
+      "binding_state": "BOUND_NAME_ONLY"
+    },
+    {
+      "business_action": "own drawer/session reading",
+      "action": "CASH_READ",
+      "verb": "PERFORM",
+      "binding_state": "BOUND_NAME_ONLY"
+    },
+    {
+      "business_action": "own counted drawer opening",
+      "action": "CASH_OPEN",
+      "verb": "PERFORM",
+      "ceiling_minor": "100000",
+      "expected_amount_basis": "counted opening float",
+      "binding_state": "BOUND_NAME_ONLY"
+    },
+    {
+      "business_action": "own counted drawer closing",
+      "action": "CASH_CLOSE",
+      "verb": "PERFORM",
+      "ceiling_minor": "200000",
+      "expected_amount_basis": "counted closing cash",
+      "binding_state": "BOUND_NAME_ONLY"
+    },
+    {
+      "business_action": "own sale collection begin",
+      "action": "COLLECTION_BEGIN",
+      "verb": "PERFORM",
+      "ceiling_minor": "60000",
+      "expected_amount_basis": "gross payable",
+      "binding_state": "BOUND_NAME_ONLY"
+    },
+    {
+      "business_action": "own actual cash tender recording",
+      "action": "COLLECTION_ATTEST",
+      "verb": "PERFORM",
+      "ceiling_minor": "60000",
+      "expected_amount_basis": "entered physical tender",
+      "binding_state": "BOUND_NAME_ONLY"
+    },
+    {
+      "business_action": "own sale finalization",
+      "action": "COLLECTION_FINALIZE",
+      "verb": "PERFORM",
+      "ceiling_minor": "60000",
+      "expected_amount_basis": "gross payable",
+      "binding_state": "BOUND_NAME_ONLY"
+    }
+  ],
+  "ALCR-A-03": {
+    "expected_source": "Frozen fixtures.md P1/P-LIMIT and ALCR-006; expected amount bases above are independent requirements, not inferred behavior.",
+    "boundary_qualification": "BLOCKED while the real preview/public action contract does not name each exact monetary basis.",
+    "observed_source_gaps": [
+      "Current starter list preview shows action/verb and one EGP limit field but does not identify each action's gross/tender/opening/closing basis.",
+      "Broad cashier starter list includes extra CASH_MOVE, CASH_TRANSFER, CASH_RECEIVE, COLLECTION_FINALIZE_ZERO and OPERATION_RESULT_RECOVERY; it is not frozen P1.",
+      "CASH_CLOSE currently declares RequiredLimits.NONE in the public action enum; actual counted-close limit enforcement requires a separately bound production action contract."
+    ]
+  },
+  "production_entry_blockers": [
+    {
+      "cases": [
+        "ALCR-001",
+        "ALCR-002"
+      ],
+      "blocker": "No qualified original authority package/credentials/service; native-local LQ is not genuine registration."
+    },
+    {
+      "cases": [
+        "ALCR-003",
+        "ALCR-018",
+        "ALCR-021"
+      ],
+      "blocker": "Strict P1 cannot configure/activate its prerequisite fixture. No separately authorized setup actor enrollment/policy transition supplied; no broader grants or direct seeding."
+    },
+    {
+      "cases": [
+        "ALCR-003"
+      ],
+      "blocker": "NEW one-item native publication is a narrow path; batch dry-run collision/fractional-EA import and all resume cuts require their actual production interfaces."
+    },
+    {
+      "cases": [
+        "ALCR-021",
+        "ALCR-030"
+      ],
+      "blocker": "Paid-sale UI currently shows payable/portions and explicitly lacks complete tender/tax history and printing; full immutable receipt assertions remain unbound."
+    },
+    {
+      "cases": [
+        "ALCR-004"
+      ],
+      "blocker": "No production training sale/inspected return/refund/close namespace path bound by this wiring."
+    },
+    {
+      "cases": [
+        "ALCR-006",
+        "ALCR-009",
+        "ALCR-014",
+        "ALCR-031"
+      ],
+      "blocker": "Unbound credential/transport/field/page boundary configuration; lead-selected ordinary session settings do not qualify those boundaries."
+    }
+  ],
+  "remaining_case_extent": "Full case variants, protected complete effect tuple, original PAIR reset, separate LAN clients, races/storage faults, actual phone/tablet/peripherals, fiscal and all original retained scenarios. No case or gate has executed.",
+  "diagnostic_setup_entry": {
+    "entry": "Actual AndroidLocalBranchService SetupBinder.controllers public getter; retained LocalSetupController methods only, on the visible target activity main thread.",
+    "approval": "Native company/branch requests and full installation review use actual installer/head passwords; no caller approval, certificate or native owner injected.",
+    "layer": "L2/L3-production-integration, not L4 UI or ALCR acceptance.",
+    "existing_original_policy": "Stop if initial phase is not CHOOSE_ROUTE; never clear state or automatically replay/replace pending originals."
+  }
+}

@@ -1,0 +1,2559 @@
+{
+  "schema_version": 1,
+  "suite_id": "POS-LAN-MASTER-CLIENT",
+  "design_version": "1.0.0",
+  "frozen_status": "FROZEN_NOT_EXECUTED",
+  "scope": "One genuine Master and at least two independent simultaneously connected Clients; production LAN setup/admission/auth/business/projection/recovery semantics. Android/Windows/macOS role qualification is separate per exact native rig.",
+  "sources": {
+    "O-LAN": "qa/pos/requirements/OWNER-LAN-MASTER-CLIENT.md, Required observable behavior 1–8; Verification and delivery",
+    "O-VERIFY": "qa/pos/requirements/OWNER-DIRECTIVE.md, Local scope; Test-design separation",
+    "O-DEVICE": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md, implementation closure versus deferred runtime execution",
+    "A": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md, named stable scenario rows",
+    "Q": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md, named gates and sections",
+    "B": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md, named sections",
+    "ARCH": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md, named sections",
+    "OPS": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md, named sections",
+    "T": "qa/pos/requirements/original/POS_AGENT_TASKS.md, T05/T08/T09/T14/T23–T26",
+    "LAN": "qa/pos/contracts/local-application-lan-attachment.md, clauses 1–7 (automatic recovery scope additionally follows O-LAN)",
+    "TRUST": "qa/pos/contracts/client-selected-master-trust-v1.md, Existing-only native handoff; Single selected original",
+    "PAIR": "qa/pos/contracts/LOCAL-FRESH-DEVICE-PAIRING-WORKFLOW.md, Selected concrete profile; Required observable choreography 1–9",
+    "ADMIT": "qa/pos/contracts/LOCAL-ORIGINAL-DEVICE-ADMISSION.md, Entry and authority; Atomic protected effects; Retry, interruption and recovery",
+    "ADMIT-UI": "qa/pos/contracts/LOCAL-RETAINED-DEVICE-ADMISSION-WORKFLOW.md, Observable behavior",
+    "BOUND-PAIR": "qa/pos/contracts/master-bound-device-pairing-v1.md, clauses 1–7; Application transfer",
+    "ASSOC": "qa/pos/contracts/LOCAL-NATIVE-SDK-ASSOCIATION.md, Two distinct identities; Complete original context; Persistence and recovery; Additive V2 descriptor profile",
+    "PEER": "qa/pos/contracts/master-rpc-peer-association-v1.md, Observable requirements",
+    "HOST": "qa/pos/contracts/master-rpc-host-handoff-v1.md, clauses 1–6",
+    "MASTER": "qa/pos/contracts/master-original-data-v1.md, Immutable original; Native history compatibility",
+    "CLIENT": "qa/pos/contracts/client-original-publication-v1.md, clauses 1–5",
+    "AUTH": "qa/pos/contracts/local-rpc-authentication-exchange-v1.md, Exchange; Ownership, renewal and uncertainty; Disclosure and acceptance",
+    "CURRENT": "qa/pos/contracts/local-rpc-authentication-current-v2.md, Compatibility and scope; Bounded renewal; Current authority and stale callbacks",
+    "ATTACH-AUTH": "qa/pos/contracts/local-application-authentication-attachment-v1.md, Application identity and availability; Authentication and custody; Lifetime and retirement",
+    "IDENTITY": "qa/pos/contracts/local-rpc-current-identity-v1.md, all required behavior",
+    "PHYSICAL": "qa/pos/contracts/LOCAL-RPC-PHYSICAL-SESSION.md, Observable requirements",
+    "RPC-ID": "qa/pos/contracts/LOCAL-RPC-IDENTITY-v1.md, Required behavior (the compatible official release is selected/qualified separately)",
+    "RENEW": "qa/pos/contracts/LOCAL-SESSION-RENEWAL-IDENTITY-v1.md, Existing API contract; Authority and verification limits",
+    "AUTH-STORE": "qa/pos/contracts/LOCAL-AUTHENTICATION-STORAGE-BEHAVIOR-v1.md, Credential-attempt boundary; Throttle policy and clocks",
+    "READ": "qa/pos/contracts/LOCAL-READ-PUBLIC-BEHAVIOR-v1.1.md, all bullets",
+    "RETAIL": "qa/pos/contracts/local-retail-order-rpc-workflow.md, Current authority and honest effects; Original result and recovery",
+    "FOOD": "qa/pos/contracts/local-food-check-rpc-workflow.md, Scope and authority; Shared workflow; Original-operation continuity",
+    "TRANSFER": "qa/pos/contracts/local-stock-transfer-rpc-workflow.md, Business and current Master authority; Original recovery and custody",
+    "KITCHEN": "qa/pos/contracts/local-kitchen-rpc-workflow.md, Genuine source and current audience; Existing station workflow and original recovery",
+    "SETUP": "qa/pos/contracts/setup-acknowledgements-support-v1.md, Observable supporting behavior 1–10",
+    "SYNC": "qa/pos/contracts/lan-master-client-synchronization-v1.md, Request and response boundary; Consistency and authorization; Client adoption and recovery",
+    "DISCOVERY": "qa/pos/contracts/lan-master-discovery-v1.md, clauses 1–6"
+  },
+  "dependency_semantics": "Dependencies identify prior qualification obligations, not a shared mutable test order. Reset fixtures per case/variant. A supporting controlled test never satisfies a genuine production prerequisite.",
+  "all_case_invariants": [
+    "Current Master is sole writer; no cache/ACK/discovery/approval DATA becomes authority.",
+    "Original business identity/body/actor and unresolved physical evidence survive every denial, cancellation, disconnection and restart.",
+    "Every successful business effect has one atomic durable result/audit/journal/downstream obligation; rejected operations obey F-BASE negative_effect_oracle.",
+    "Every affected currently authorized view converges automatically, with no manual Refresh/navigation/resubscription. Private audience restrictions remain enforced.",
+    "Evidence must distinguish three separate actual OS processes/native storage/key owners and real TCP; no loopback workaround for Master local UI, no fake admission/session/business/SQLite services."
+  ],
+  "case_count": 68,
+  "cases": [
+    {
+      "id": "LAN-A01",
+      "title": "Admitted-only and unauthenticated access inventory",
+      "dependencies": [
+        "LAN-S02"
+      ],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "A OWN-01/03/07, CFG-06",
+        "Q §9, Q-SEC-01",
+        "ARCH §5",
+        "AUTH Disclosure and acceptance",
+        "READ all bullets"
+      ],
+      "layer": "L3+L5",
+      "variants": [
+        "No admission",
+        "Admission only",
+        "Invalid/expired bearer",
+        "Narrow KDS service"
+      ],
+      "actions": [
+        "Against every published protected LAN procedure/query/subscription/lookup/export, exercise no device admission, admission-only, invalid employee credential and a narrow KDS identity. Send direct requests, not only UI clicks."
+      ],
+      "expected": [
+        "Only the explicitly published minimal encrypted authentication/bootstrap allowlist works without an employee/service grant. Zero protected rows/partial buffers, financial/task mutations or actor inference.",
+        "KDS receives only its exact permitted station projection/actions; it cannot browse cashier/customer/margin records or attest payment. Denial does not confirm unauthorized record existence."
+      ],
+      "contract_questions": [
+        "LAN-Q01"
+      ],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-A02",
+      "title": "Independent simultaneous offline employee sessions",
+      "dependencies": [
+        "LAN-S02"
+      ],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "O-LAN §2/3",
+        "A OWN-01/02, REL-01",
+        "Q Q-SEC-02/04",
+        "AUTH Exchange",
+        "ATTACH-AUTH Authentication and custody",
+        "IDENTITY all behavior"
+      ],
+      "layer": "L2+L3+L4",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "With WAN blocked, A signs in on C1 and B on C2 through the genuine admitted callback and local authentication service. Durably retain issued credentials in each original encrypted owner, then run fresh Master Current before publishing interactive UI.",
+        "Try caller-supplied actor/device/branch/connection/permissions, wrong credential owner and corrupt/pending local credential persistence."
+      ],
+      "expected": [
+        "Exactly one current issued session for A/C1 and one for B/C2 under their actual branch and distinct session identities; each can perform its own permitted workflow while the other remains connected.",
+        "No interactive publication precedes genuine current verification and durable correct-owner custody. Caller claims and cache grants never substitute; failed/uncertain custody refuses without replacement empty history or secret disclosure."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-A03",
+      "title": "Exact physical lifetime and fresh binding on reconnect",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "Q Q-SEC-01/04, Q-RES-04",
+        "PHYSICAL all requirements",
+        "RPC-ID Required behavior",
+        "PEER Observable requirements",
+        "IDENTITY all behavior"
+      ],
+      "layer": "L3+L5",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Start an authenticated request on physical connection L1; close/retire it, establish same-key successor L2, and deliver a delayed L1 handler/result. Attempt old session binding adoption by matching fingerprint, repeated generation or request-supplied connection ID.",
+        "Freshly authenticate the permitted original actor on L2 and recover the stable business operation through its proper original-result route."
+      ],
+      "expected": [
+        "L1 never executes/discloses through L2 or revives a retired binding. Missing SDK callback/physical evidence refuses. Cleanup acts on exact L1, not L2; cancellation does not abandon owned cleanup.",
+        "Fresh L2 authority may recover a permitted durable original result without rewriting actor/semantic identity or repeating effects. Private old reply is never attached to the replacement audience."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-A04",
+      "title": "Persistent account and account-device throttles",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-THROTTLE"
+      ],
+      "sources": [
+        "A OWN-01, REL-04",
+        "Q Q-SEC-03",
+        "AUTH-STORE Credential-attempt boundary; Throttle policy and clocks"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "Configured failures and exact deadlines",
+        "Restart/device switch",
+        "Unavailable verifier/timeout/clock continuity"
+      ],
+      "actions": [
+        "Configure the explicit F-THROTTLE policy through legitimate protected policy setup. Submit five distinct incorrect credential attempts, advancing only past each authoritative delay; probe just before/at each deadline.",
+        "After the third failure restart M; switch to the other genuinely admitted device for the same account. Exercise verifier unavailability, outstanding-attempt timeout, same-boot elapsed rollback and a new boot."
+      ],
+      "expected": [
+        "Failure delays are exactly 0, 1000, 2000, 4000, 4000 ms for the configured policy; both provisioned dimensions change atomically. Switching device/restart does not reset the account protection.",
+        "No new session on incorrect/unavailable/expired/mismatched attempt. Verifier unavailability imposes at least initial delay without falsely recording password mismatch; new boot credits no wall time and rollback fails closed.",
+        "A correctly verified permitted match clears failed-attempt delay only through one settled durable completion. Uncertain/cancelled reserved attempts stay protected and are not free guesses."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-A05",
+      "title": "Renewal identity and non-reinvoking auth uncertainty",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "Q Q-SEC-03, Q-RES-02",
+        "A REL-04, UX-06",
+        "AUTH Ownership, renewal and uncertainty",
+        "RENEW all sections",
+        "ATTACH-AUTH Authentication and custody"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "Successful refresh",
+        "Lost LOGIN reply",
+        "Lost REFRESH reply"
+      ],
+      "actions": [
+        "Refresh once while keeping the original branch/employee/device/work deadline and one pending original business operation; verify old and successor credentials at M.",
+        "Separately drop LOGIN and REFRESH replies after settled issuance/rotation, retry the exact exchange and reconnect. Complete only explicit local re-login, not automatic retry/rotation."
+      ],
+      "expected": [
+        "Successful refresh rotates both secrets and issued session ID atomically, preserves exact work lineage/deadline, retires the old attachment before adopting the durably held successor; old credential/binding does not adopt it.",
+        "Each original LOGIN/REFRESH invokes authentication work at most once. Reply loss remains unknown and requires explicit local re-login; no automatic reissue, repeated rotation, cloud call or unrelated session issuance.",
+        "The pending business actor/device/body/operation and its captured historical evidence never change. Client clocks cannot extend or interpret Master monotonic deadlines as their own."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-A06",
+      "title": "Logout, switch and stale callback privacy",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "A OWN-02, CASH-06, UX-06/07",
+        "Q Q-SEC-04, Q-NAV-06/07, Q-DI-02",
+        "ARCH §8",
+        "AUTH Ownership, renewal and uncertainty",
+        "ATTACH-AUTH Lifetime and retirement"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Hold A private read/subscription and an uncertain sale result; lock/logout C1 while remote logout reply is lost, then explicitly sign B into C1 with the required device-move consent. Deliver A late callbacks and restart UI.",
+        "Observe the Master service and A original drawer/work separately."
+      ],
+      "expected": [
+        "Local lock is immediate and clears A active tokens/private UI/transient cart/subscriptions; no protected frame or late A response appears to B. Logout uncertainty remains pending until genuine revocation settlement.",
+        "A unresolved monetary identity/evidence and original attribution remain protected, are not deleted or replayed under B. No cash custody closure/transfer/duplication occurs just because of logout/move.",
+        "M backend continues and serves C2; stored restart tokens are revocation material, not automatic interactive login."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-A07",
+      "title": "Current authority at command/read/recovery/release boundaries",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "O-LAN §3",
+        "A CFG-05/06/07, OWN-03/07",
+        "Q Q-SEC-06, Q-RES-01",
+        "READ all bullets",
+        "AUTH Disclosure and acceptance",
+        "KITCHEN Genuine source and current audience"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "variants": [
+        "Withdraw actor",
+        "Revoke session",
+        "Withdraw device admission",
+        "Remove exact action/resource grant (4 authority variants × 3 barrier orders)"
+      ],
+      "actions": [
+        "While C1 retains stale UI grants and misses all revocation hints, atomically activate each named authority withdrawal at M. Exercise execute, list, direct ID, snapshot/pull/subscription, export, Current and original-result lookup.",
+        "Use barriers for withdrawal-before-protected-commit, withdrawal-after-business-commit-before-private-release, and release-commit-before-withdrawal. Keep C2 healthy/authorized."
+      ],
+      "expected": [
+        "Current employee/session/device/activated-policy/resource state gates each action. Withdrawal before business commit prevents effects; after business commit preserves exactly the committed result/history but prevents unauthorized private release.",
+        "Release committed first cannot be undone or counted as Client receipt; every later access is freshly denied. Revoked caches/private cursors invalidate; no ACK or stale Client grant restores access.",
+        "C2 unaffected permitted work continues. Denied result recovery never implies absence or authorizes a replacement operation; the explicit recovery grant/route must itself be current."
+      ],
+      "contract_questions": [
+        "LAN-Q03"
+      ],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-A08",
+      "title": "Scope, owner and identity spoofing",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "A OWN-01/03/07, TAX-07, CFG-03/06",
+        "Q Q-SEC-01/06/09",
+        "B §§1/2.1/5.1/6",
+        "READ all bullets",
+        "PEER Observable requirements"
+      ],
+      "layer": "L3+L5",
+      "variants": [
+        "Wrong organization",
+        "Wrong company",
+        "Wrong branch",
+        "Training/live mismatch",
+        "Wrong owner/related ID",
+        "Forged identity/grant",
+        "Central/service realm"
+      ],
+      "actions": [
+        "Use direct list/detail/subscription/export/execute/lookup paths with wrong organization/company/branch/training environment, other owner active order and unauthorized related record. Attempt actor/role/branch/connection/permission injection.",
+        "Use foreign-A branch account, a central administrative identity and an M service identity at cashier boundaries."
+      ],
+      "expected": [
+        "All unauthorized paths fail closed with zero business mutation and zero unauthorized row/field/existence leakage. Branch identity comes from genuine authenticated current context, never request body or device label.",
+        "No inherited drawer/order/grant across branch or environment; central/service identity does not become a cashier. Existing authorized ordinary C2 access remains intact."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-B01",
+      "title": "Retail paid sale propagates automatically from every origin",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "O-LAN §3/4",
+        "A TAX-04, STK-01/02, PAY-03, TAX-09, UX-08",
+        "Q §2/5/6, Q-UX-08",
+        "B §§5.2/6",
+        "ARCH §§11/16"
+      ],
+      "layer": "L2+L3+L4",
+      "variants": [
+        "Origin M through protected same-device adapter",
+        "Origin C1 over TCP",
+        "Origin C2 over TCP"
+      ],
+      "actions": [
+        "Independently reset F-RETAIL for origin M local UI, C1 UI and C2 UI. Keep the other two devices on affected authorized stock/report views; perform actual picker/order/collection/finalization using cash 25000 and change 2200.",
+        "Do not press Refresh, navigate away/back, resubscribe manually or manually invoke pull. After the genuine durable commit, await application-driven convergence and read independent durable ledgers from a fresh observation context."
+      ],
+      "expected": [
+        "One paid sale, net=20000, tax=2800, payable/net cash=22800; origin drawer=122800; SKU-A=11/value44000 and SKU-B=9/value54000; issue cost=10000. No duplicate tax, stock issue or cash/change subtraction.",
+        "All authorized affected views automatically show the same committed quantities/cut/totals. Other cashiers do not receive private active order/customer/cash fields without separate explicit grants.",
+        "Result, original actor/device, stock/cash, audit, journal and durable downstream work agree. No standby/central/provider/print ACK gates local completion."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-B02",
+      "title": "Weighted supermarket scan and precise propagation",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-SUPERMARKET"
+      ],
+      "sources": [
+        "A STK-05, TAX-04, UX-05",
+        "Q Q-UX-09, §6",
+        "B §2.1",
+        "ARCH §16"
+      ],
+      "layer": "L2+L3+L4",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Through the real supermarket UI scan exact barcode 0012345000012, sell 1.250000 kg at 80 EGP/kg plus 14% tax and record exactly 11400 cash. Both other devices observe authorized quantities.",
+        "Try 0, negative quantity, seventh fractional quantity digit and malformed/ambiguous barcode under new explicitly staged invalid operations."
+      ],
+      "expected": [
+        "One valid sale: net10000/tax1400/gross11400, cost5000, remaining8.750000kg/value35000 and origin drawer111400. Leading zeros remain unchanged on scan/display/recovery.",
+        "All affected authorized Clients update automatically to exact quantity; invalid inputs reject with zero effects and no silent rounding or barcode numeric coercion."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-B03",
+      "title": "Restaurant Send, two simultaneous station Clients and collection",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RESTAURANT"
+      ],
+      "sources": [
+        "A KIT-01/02/12/14, OWN-07",
+        "Q Q-UX-07, Q-RES-01/02",
+        "OPS §6",
+        "KITCHEN all workflow requirements",
+        "FOOD Original-operation continuity"
+      ],
+      "layer": "L2+L3+L4",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "M waiter/cashier creates two burger portions and genuinely Sends through production services; C1 K1 and C2 K2 remain simultaneously connected on their separate permitted station boards.",
+        "Start/Ready each required station through its real UI, including one station Ready while the other remains queued; finally collect 22800 cash through M. Reopen boards automatically after observed changes without Refresh."
+      ],
+      "expected": [
+        "Send produces exactly two portion units/four station tasks for this two-station recipe, bread8/meat1200g, issue cost2200; Send cash delta0. Correct assigned tasks automatically appear on each Client without financial/customer fields.",
+        "A portion is started if either required station starts; it is Ready only after both required station tasks are Ready. Each action/result retains exact original task/portion/station/revisions.",
+        "Collection net20000/tax2800/gross22800 and drawer122800; bread8/meat1200 and original issue IDs unchanged, additional issue0. No client flag/configured station can substitute for the genuine active task source."
+      ],
+      "contract_questions": [
+        "LAN-Q01"
+      ],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-B04",
+      "title": "Cafe recipe and live preparation/stock visibility",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-CAFE"
+      ],
+      "sources": [
+        "A KIT-01/02/12, TAX-04, OWN-07",
+        "Q Q-UX-07, §6",
+        "OPS §6",
+        "ARCH §16"
+      ],
+      "layer": "L2+L3+L4",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Using the cafe real UI prepare/send two coffees, observe permitted station and ingredient-quantity projections on C1/C2, then collect exactly11400 cash. Keep unauthorized cost/financial fields absent from station projections."
+      ],
+      "expected": [
+        "After Send beans964g/milk4700ml, cost132 and cash delta0. After collection net10000/tax1400/gross11400, origin drawer111400; ingredients remain964/4700 with additional issue0.",
+        "Affected authorized projections converge automatically from whichever participating device starts the workflow; exact original recipe/cost and actors are retained."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-B05",
+      "title": "Warehouse transfer with conserved value and independent Client views",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-TRANSFER"
+      ],
+      "sources": [
+        "A STK-06, CFG-06",
+        "Q §2/6, Q-RES-02",
+        "TRANSFER all workflow requirements"
+      ],
+      "layer": "L2+L3+L4",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Through authorized inventory UI transfer3 released company-owned units with reason lan.rebalance-1 from source to active same-branch destination. C1/C2 observe quantity views; M separately reads permitted cost views.",
+        "Retry original result after reply loss and try invalid reason/cross-branch or source-equals-destination under separate invalid originals."
+      ],
+      "expected": [
+        "Source7/value17500; destination5/value13500; total12/value31000; cash delta0. Original quantity/value/lot/custody lineage is conserved exactly once.",
+        "Quantity Clients automatically see7/5 without cost/margin leakage; lookup preserves original operation/body and does not prepare a new transfer. Invalid variants have zero effects."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-B06",
+      "title": "Receiving becomes visible once, invoice remains distinct",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "A STK-06, PUR-01/02/13",
+        "Q Q-DB-03, Q-RES-02",
+        "OPS §11",
+        "ARCH §16"
+      ],
+      "layer": "L2+L3+L4",
+      "variants": [
+        "Origin M",
+        "Origin C1",
+        "Origin C2"
+      ],
+      "actions": [
+        "M or an explicitly permitted Client genuinely receives3 additional SKU-A units at40 EGP/unit using one original receipt source identity. Do not record an invoice or physical supplier payment. Lose its response and recover it.",
+        "Both Clients remain on authorized stock quantity views."
+      ],
+      "expected": [
+        "SKU-A quantity15/value60000, receipt quantity3/cost12000 exactly once; SKU-B10/value60000 unchanged. No sale, invoice or cash movement is invented.",
+        "Affected authorized views automatically converge; duplicate receipt/lookup neither increases stock again nor allocates a second source."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-B07",
+      "title": "Offline same-branch return and original snapshots",
+      "dependencies": [
+        "LAN-B01"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "A RET-01/02/03/09, CASH-07, OWN-10",
+        "Q §2/6, Q-UX-08",
+        "OPS §8.1/8.3",
+        "ARCH §16"
+      ],
+      "layer": "L2+L3+L4",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Start from one settled F-RETAIL sale, change current prices, then use the permitted returns UI on the current operator drawer to accept/refund one sellable SKU-A using the locally retained same-branch receipt.",
+        "Observe all permitted stock/remaining-entitlement/report views without Refresh. Try a B2 receipt through the direct lookup/return path."
+      ],
+      "expected": [
+        "Refund11400=original net10000+tax1400, original cost4000 restored; A12/value48000, B9/value54000, refund drawer111400 if it was the original sale drawer. Remaining entitlement A0/B1 and remaining gross11400. If B refunds through its separate previously unchanged drawer, D-B=88600 and original D-A stays122800; the same11400 refund/stock/entitlement deltas apply without transferring original sale custody.",
+        "Original sale/payment/closing/creator snapshots are immutable; linked return/refund capture the actual current operator/custody. No central prerequisite. B2 attempt identifies selling-branch guidance without entitlement/stock/cash mutation.",
+        "Automatic authorized view convergence; ordinary historical receipt access does not expose another owner active order or confer edit authority."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-B08",
+      "title": "Ownership changes invalidate and populate only correct audiences",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "A OWN-03/04/05/06, CASH-06",
+        "Q Q-SEC-04/06, Q-RES-01",
+        "OPS §2",
+        "READ all bullets",
+        "ARCH §16"
+      ],
+      "layer": "L2+L3+L4",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "A creates/parks a private unpaid order, while B tries list/direct-ID/subscription/cached routes. A explicitly offers handoff; B accepts the exact original twice. In a separate reset an explicitly granted manager reassigns with reason.",
+        "Observe automatic removal/invalidation from A ordinary private projection and appearance in B after the one valid ownership transition."
+      ],
+      "expected": [
+        "Before acceptance owner remains A and B receives no private order. Exactly one acceptance/ownership transition; after it B owns and A has no ordinary private access. Creator/prior actors remain A; previous payment/cash custody never moves.",
+        "Manager reassignment requires its exact permission/reason/audit; a title, known ID or notification cannot grant it. Authorized table/order projections update automatically without exposing fields outside each grant."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-B09",
+      "title": "Activated configuration and presentation converge atomically",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "A TAX-01/02/03, CFG-05/06/07",
+        "Q Q-SEC-06, Q-RES-01",
+        "ARCH §§7/14/15/16",
+        "READ all bullets"
+      ],
+      "layer": "L2+L3+L4",
+      "variants": [
+        "Preserve eligible existing quotes",
+        "Explicit reprice eligible unlocked drafts"
+      ],
+      "actions": [
+        "Use a genuinely authenticated already-available versioned release fixture: company revision5 price100, branch120 bound to5, then company revision6 price150; activate at M without starting central services. Keep both Clients viewing permitted price/stock and an eligible versus locked order.",
+        "Delay/replay an old branch revision5 update and miss configuration hints on C1. Apply an explicit policy revoke at the same protected activation boundary."
+      ],
+      "expected": [
+        "After valid atomic activation effective price150; late old branch update cannot restore120. Unrelated SKU branch pricing remains intact. Locked/paid/committed quote totals do not silently change; eligible draft behavior follows explicitly chosen preserve/reprice fixture policy.",
+        "Both authorized Clients automatically show current effective catalog/version or an honestly marked unavailable/stale state during catch-up. Revoked private fields/cursors/cache disappear and new server requests deny immediately after activation.",
+        "No caller boolean/copied release or central intended status substitutes for genuine local activation. If the allowed activation source is unavailable, the case is BLOCKED rather than mocked."
+      ],
+      "contract_questions": [
+        "LAN-Q06"
+      ],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-C01",
+      "title": "Consistent initial snapshot cut across related aggregates",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "O-LAN §5",
+        "A REL-02/03, TAX-09",
+        "Q Q-DB-03/07",
+        "B §6",
+        "ARCH §16",
+        "READ all bullets",
+        "SYNC all sections"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Use pos.changes.snapshot v1 in closed LAN_BUSINESS (or the exact fixed restricted-profile route) for one actual named/versioned business query while the F-RETAIL sale commits at a controlled barrier. Independently observe the corresponding durable branch cut; no caller-supplied effective profile/audience is accepted.",
+        "Inspect all authorized related sale/stock/cash/result fields and the returned cut; keep projections scoped to each current audience."
+      ],
+      "expected": [
+        "A completed snapshot is one coherent authorized cut: before sale A12/B10/sale0/origin cash100000, or after sale A11/B9/sale1/origin cash122800. No mixture of those aggregates and no provisional data.",
+        "Returned cut identifies exactly the snapshot boundary; later changes are recoverable from it without omission/double application. Snapshot causes zero business mutation and unauthorized fields are absent."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-C02",
+      "title": "Paged snapshot cannot mix cuts during concurrent writes",
+      "dependencies": [
+        "LAN-C01"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-PAGES"
+      ],
+      "sources": [
+        "Q Q-DB-07",
+        "B §6",
+        "ARCH §16",
+        "READ all bullets",
+        "SYNC all sections"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Request the seven-row authorized snapshot with row budget3. After first page is fixed, commit insert LAN-P-00(quantity10) and removal LAN-P-04 through genuine production changes before later page requests.",
+        "Finish the snapshot and pull from its cut; separately change LAN-P-02 quantity by+5 during ordinary paginated report reading."
+      ],
+      "expected": [
+        "Any successful snapshot of S0 contains exactly01..07 once with quantity sum28; applying post-cut changes yields exactly00,01,02,03,05,06,07 sum34, then quantity02=7/sum39.",
+        "If a declared paginated read cannot retain its cut, it must explicitly invalidate/restart or report changed revisions; never label mixed/omitted/duplicated pages as one coherent immutable report. A complete successful S1/S2 snapshot must instead exactly match its declared cut.",
+        "No count/byte overflow, lost mutation or silent complete-empty result. Ordinary reads and sync pages do not execute business commands."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-C03",
+      "title": "Stable order, exact bounded pages and explicit continuation",
+      "dependencies": [
+        "LAN-C01"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-PAGES"
+      ],
+      "sources": [
+        "Q Q-DB-07, Q-SEC-07",
+        "B §6",
+        "READ all bullets",
+        "SYNC all sections"
+      ],
+      "layer": "L3+L5",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "At quiescent S0 page stable catalog-code order with requested row budget3 and sufficient published byte budget. Repeat a page with fresh current authority, including identical display-name ties and mixed Arabic text.",
+        "Read until explicit end; exercise an exact-ID and a barcode selector separately from the paged selector."
+      ],
+      "expected": [
+        "Codes are exactly01,02,03 then04,05,06 then07 (3/3/1 rows) when all three rows fit the byte budget. Across all pages each expected code appears once and sum quantity28.",
+        "Every page is within both requested/published row and encoded-byte limits, has its coherent cut/revision and explicit continuation/end. Display-name ties, locale and retry do not reorder the stable key.",
+        "A shorter page caused by bytes still has continuation until complete; unsupported/malformed selectors or storage failures are not empty-success/end."
+      ],
+      "contract_questions": [
+        "LAN-Q02"
+      ],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-C04",
+      "title": "Post-cut pull includes removals and cannot skip progress",
+      "dependencies": [
+        "LAN-C01"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-PAGES"
+      ],
+      "sources": [
+        "O-LAN §5",
+        "A REL-02",
+        "Q Q-RES-02/11",
+        "B §6",
+        "ARCH §16",
+        "SYNC all sections"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Save S0, then commit insert00, remove04 and add5 to02 in that order, capturing actual durable changes/cuts without assuming one event per command. Pull the same named/versioned normalized query via pos.changes.pull v1; replacement is a fresh typed projection and cursor, not raw journal or replayed command. Page the typed selection where required.",
+        "Attempt to advance durable Client progress past a deliberately withheld required page/change range, then redeliver it."
+      ],
+      "expected": [
+        "After all required changes the Client has exactly00,01,02,03,05,06,07, quantity02=7 and total39. Permitted tombstone/invalidation removes04; cached04 does not survive a claimed current cut.",
+        "Cursor never falsely covers unapplied projection data. The replacement typed projection/cursor is from one consistent authorized cut; repeated or coalesced observed states may omit intermediate presentations but final S2 membership/values must be exact. No raw journal disclosure or fictitious complete gap is allowed.",
+        "No business replay; durable operation/effect counts at M remain exactly those of the original committed changes."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-C05",
+      "title": "Missed notification repair without Refresh",
+      "dependencies": [
+        "LAN-C01"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "O-LAN §4/5",
+        "A REL-02/03, CFG-05",
+        "Q Q-RES-04",
+        "B §6",
+        "ARCH §16",
+        "SYNC all sections"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Keep C1/C2 connected but drop every change notification to C1. Commit one F-RETAIL sale from C2, then one allowed receiving of3 SKU-A@40 from M. Do not manually refresh, navigate, reconnect or invoke pull.",
+        "Await application-driven polling/repair and compare both Clients with the final durable authorized cut.",
+        "Keep one edited pending form, one captured synthetic external-payment observation and one unresolved original during the incoming replacement projection."
+      ],
+      "expected": [
+        "Final SKU-A14/value56000, SKU-B9/value54000; one sale and one3-unit receipt, sale drawer122800. C1 eventually converges automatically despite zero received hints; C2 and M remain correct.",
+        "Hints/ACKs never grant authority or advance a cursor independently of applied data. Repeated/missing notifications cause zero duplicate transactions.",
+        "Automatic view replacement preserves form input, captured physical evidence and unresolved original IDs/bodies; it neither submits nor acknowledges nor discards them."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-C06",
+      "title": "Duplicate/reordered hints and pages are harmless",
+      "dependencies": [
+        "LAN-C04"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-PAGES"
+      ],
+      "sources": [
+        "A REL-02/04",
+        "Q Q-RES-02/11, Q-SEC-07",
+        "B §6",
+        "ARCH §16",
+        "SYNC all sections"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Deliver each hint/page twice, reverse hint order, lose one pull response, and hold an old page until after a later durable cut. Re-authorize repeated queries as required by their published route.",
+        "Let automatic Client repair complete with both Clients active."
+      ],
+      "expected": [
+        "Final authorized state equals S2 exactly, no duplicate rows/effects and no cursor regression or skipped gap. Stale response cannot overwrite a newer committed projection/cursor or attach to a retired audience.",
+        "A safe repeated read uses fresh current authority; it never causes another collection/send/stock command. Invalid sequence/context fails closed with preserved progress, not silently complete."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-C07",
+      "title": "Client page and cursor persist atomically across kill",
+      "dependencies": [
+        "LAN-C04"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-PAGES"
+      ],
+      "sources": [
+        "A REL-04/10",
+        "Q Q-DB-03/04/06, Q-RES-02",
+        "B §6",
+        "ARCH §16",
+        "SYNC all sections"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "Kill before Client page+cursor commit",
+        "Kill after commit before ACK"
+      ],
+      "actions": [
+        "During actual local Client transaction applying one received page and its continuation/cursor, terminate the Client before local commit and after local commit/before ACK in separate deterministic runs.",
+        "Restart existing-only storage, freshly authenticate and allow automatic pull/recovery."
+      ],
+      "expected": [
+        "Before commit: both page effects and cursor remain at prior durable cut. After commit: both page and cursor survive together. Page-only/cursor-only state is never accepted.",
+        "Both variants converge to S2 exact membership/total39 without missing/duplicate records, repeating business effects or resetting private storage/identity. Disk/commit uncertainty remains explicit until recovered."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-C08",
+      "title": "Expired history requires explicit new snapshot",
+      "dependencies": [
+        "LAN-C04"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-PAGES"
+      ],
+      "sources": [
+        "A REL-02/03",
+        "Q Q-RES-11",
+        "B §6",
+        "ARCH §16",
+        "SYNC all sections"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Retain an authentic old scoped cursor and advance the genuine committed branch sequence beyond its supported 4096-position window. Reconnect/poll from that exact cursor while both other nodes remain healthy; do not require destructive journal deletion to establish expiry.",
+        "Follow the explicit fresh-snapshot route under fresh current authority."
+      ],
+      "expected": [
+        "Pull returns CURSOR_EXPIRED and explicit fresh-snapshot guidance; it never silently skips missing history, reports complete empty changes or advances the old cursor.",
+        "Automatically recovered permitted state equals S2 and its new cut; protected pending monetary identities/evidence are independent of cache replacement and remain untouched."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-C09",
+      "title": "Private cursor/cache invalidation and scope binding",
+      "dependencies": [
+        "LAN-C01"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-PAGES"
+      ],
+      "sources": [
+        "A OWN-02/03, TAX-07, CFG-05/06",
+        "Q Q-SEC-04/06/09",
+        "B §6",
+        "READ all bullets",
+        "SYNC all sections"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "variants": [
+        "Different actor",
+        "Different branch/company/environment",
+        "Role/session change",
+        "Changed/truncated cursor"
+      ],
+      "actions": [
+        "Obtain an authentic private snapshot/pull cursor for A/C1 and try it as B, a different branch/company/environment, and a successor session after role/session change. Also alter/truncate its bytes.",
+        "Change the permitted resource projection and deliver an old cached/page callback after the private audience is retired."
+      ],
+      "expected": [
+        "Previous cursor is never continuing authorization; wrong scope, changed role/session or tampering discloses zero private rows/fields and performs no business mutation.",
+        "Relevant private caches/cursors invalidate and old callbacks cannot repopulate them. Shared catalog remains only within its separately allowed branch scope. No unauthorized existence or cost leakage.",
+        "Changed Master/epoch/authorization/profile/normalized selection yields CURSOR_EXPIRED only where current access permits that response; otherwise deny without private disclosure. Future, contradictory or malformed progress is a malformed refusal, never invented expiry."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-C10",
+      "title": "Snapshot/pull cancellation and failed read release no partial data",
+      "dependencies": [
+        "LAN-C01"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-PAGES"
+      ],
+      "sources": [
+        "Q Q-SEC-06/07, Q-DB-06",
+        "READ all bullets",
+        "CURRENT Current authority and stale callbacks",
+        "B §6",
+        "SYNC all sections"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "Caller cancellation",
+        "Storage failure/corruption",
+        "Exact-context retirement",
+        "Authoritative revocation"
+      ],
+      "actions": [
+        "Suspend a snapshot/pull after storage reads but before complete database success/private release. Cancel caller, fail storage, retire exact context or commit authority revocation in separate runs.",
+        "Let a same-coordinate successor request run while delivering the old suspended callback."
+      ],
+      "expected": [
+        "No provisional/private partial result crosses the denied/cancelled/failed/retired boundary; old callback cannot use successor scope. Corrupt/unavailable storage is explicit failure, never empty completion.",
+        "M business state and Client last durable good page/cursor remain intact. Cancellation does not erase unresolved native work or manufacture cleanup/slot release."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-C11",
+      "title": "Exact inclusive4096-position catch-up window",
+      "dependencies": [
+        "LAN-C01"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-PAGES"
+      ],
+      "sources": [
+        "O-LAN §5",
+        "B §6",
+        "ARCH §16",
+        "SYNC Consistency and authorization"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "Lag4095",
+        "Lag4096 inclusive boundary",
+        "Lag4097 oldest unsupported"
+      ],
+      "actions": [
+        "From an authentic saved cursor, use genuine committed production operations to reach observed branch sequence distances4095,4096 and4097 in independent resets while persisted journal-envelope payload bytes stay≤4194304. Count actual committed positions and exact persisted payload bytes, not requests/notifications/transport allocation; never manually set progress or assume one event per operation.",
+        "Hold admission/session/policy/query/profile/current M identity unchanged; ensure real complete contiguous verified history remains available even in the4097 variant. Pull automatically using the original cursor."
+      ],
+      "expected": [
+        "Lag4095 and4096 are supported inclusive: authenticated pull returns the current permitted typed projection/cursor or correctly Unchanged, with no unnecessary CURSOR_EXPIRED merely because of supported distance.",
+        "Lag4097 returns CURSOR_EXPIRED plus fresh-snapshot route despite retained journal coverage; old history retention never silently extends the declared supported window.",
+        "After fresh snapshot the exact current permitted fixture state converges automatically; no business replay or loss of pending original identities. All requested boundary distances must be actually observed or the boundary variant is BLOCKED, not approximated.",
+        "Both limits apply together: even supported sequence lag expires if persisted payload bytes exceed4194304; no partial cursor advancement or projection adoption on either exceeded budget."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-C12",
+      "title": "Supported-window journal holes are uncertainty, never expiry",
+      "dependencies": [
+        "LAN-C11"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-PAGES"
+      ],
+      "sources": [
+        "Q Q-DB-06, Q-RES-02/11",
+        "B §6",
+        "SYNC Consistency and authorization"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "Lag1 × missing/noncontiguous/hash mismatch",
+        "Lag4096 × missing/noncontiguous/hash mismatch"
+      ],
+      "actions": [
+        "Keep an authentic cursor at lag1 and lag4096, with required persisted journal-envelope payload bytes within4194304. Through a supported isolated-storage failure/tamper fixture make a required position missing, noncontiguous or hash-inconsistent separately; do not alter protected credentials or manufacture accepting authority.",
+        "Attempt actual pull and then restore/reopen the original verified data through the permitted existing-only recovery path."
+      ],
+      "expected": [
+        "Within both supported position/byte budgets each history defect yields explicit storage uncertainty/unavailability, not CURSOR_EXPIRED, empty/Unchanged success, accepted absence or guessed progress. No cursor advancement or partial projection is adopted.",
+        "Existing committed business effects, original results and pending evidence remain; genuine repaired/recovered complete source can later yield the correct typed projection without replaying commands.",
+        "Unsupported bound beyond4096 is different from corruption inside supported range; no error relabeling hides an implementation/storage defect."
+      ],
+      "contract_questions": [
+        "LAN-Q04"
+      ],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-C13",
+      "title": "Cursor binds complete actual scope and normalized query",
+      "dependencies": [
+        "LAN-C01"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-PAGES"
+      ],
+      "sources": [
+        "A OWN-02/03, CFG-05/06, TAX-07",
+        "Q Q-SEC-06/09",
+        "SYNC Request and response boundary; Consistency and authorization"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "10 isolated binding changes: M-assignment, epoch, actor, device, session, admission, policy, profile, query identity/version, normalized selection",
+        "Future/contradictory/truncated/malformed progress",
+        "Restricted-profile widening"
+      ],
+      "actions": [
+        "Obtain one authentic cursor, then independently change actual original M/assignment, epoch, actor, device, session, admission revision, activated policy, fixed profile, query name/version or normalized selection; use genuine current authorization where possible and deny otherwise.",
+        "Submit future, contradictory, truncated or syntactically malformed cursor progress. Try to widen a restricted kitchen profile by naming a LAN_BUSINESS or cashier query."
+      ],
+      "expected": [
+        "No old cursor borrows new scope/authority. Changed binding requires CURSOR_EXPIRED/fresh snapshot only where the caller is currently permitted to know that; otherwise fail closed with no projection.",
+        "Future/contradictory/malformed progress is bounded malformed refusal, not artificial expiry or empty success. Restricted route stays fixed and cannot acquire broader profile/query/actor/device/display-audience authority.",
+        "Only semantically normalized equivalent selection can retain its intended binding under the published canonical query contract; exact canonical equivalence must be specified before an equivalence-positive variant is run."
+      ],
+      "contract_questions": [
+        "LAN-Q01"
+      ],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-C14",
+      "title": "Expected-cut paging rejects branch advancement",
+      "dependencies": [
+        "LAN-C01"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-PAGES"
+      ],
+      "sources": [
+        "Q Q-DB-07",
+        "B §6",
+        "READ all bullets",
+        "SYNC Consistency and authorization"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "Same cut/different page selector",
+        "Cut advanced between pages",
+        "Current binding changes between pages"
+      ],
+      "actions": [
+        "At stable S0 get first snapshot page/cut, request page2 through the same Master/scope/profile using expected S0; allow a different page selector only as the contract permits.",
+        "Then commit insert00/remove04 before requesting another page with expected S0. Also change current authorization/profile or M identity under the expected-cut request."
+      ],
+      "expected": [
+        "Unchanged cut with authorized changed page/selector returns the correct page at S0, preserving same snapshot cut. Branch advancement or changed current M/scope/auth/profile requires explicit restart; no mixed-cut success.",
+        "Client discards incomplete stale multi-page result and automatically reacquires a coherent complete S1 snapshot. It never displays a mixed report as complete, advances progress without adopted pages or loses pending forms/original commands.",
+        "Final S1 membership exactly00,01,02,03,05,06,07 and quantity sum34. No raw storage/journal/unauthorized data is exposed."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-C15",
+      "title": "Unchanged projection still needs current protected authority",
+      "dependencies": [
+        "LAN-C01",
+        "LAN-A07"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-PAGES"
+      ],
+      "sources": [
+        "Q Q-SEC-06",
+        "READ all bullets",
+        "SYNC Request and response boundary; Consistency and authorization"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "Permitted unchanged",
+        "Read grant revoked",
+        "Session revoked",
+        "Device withdrawn",
+        "Display audience withdrawn"
+      ],
+      "actions": [
+        "At unchanged authorized S0 pull repeatedly with fresh permitted requests and inspect explicit Unchanged cursor/observation time. Do not mutate business data.",
+        "With the data still unchanged revoke the exact read permission, session or device; separately withdraw required genuine display audience. Deliver a delayed old Unchanged response after retirement."
+      ],
+      "expected": [
+        "While permitted, Unchanged reports the explicitly unchanged cursor and observation time; it is a protected observation, not an automatic grant or evidence of mutation.",
+        "After withdrawal no protected projection/Unchanged response bypasses fresh checks, even when data hash/content has not changed. Late old response cannot repopulate private view/progress or attach to replacement audience.",
+        "Repeated observation changes0 business state and never resubmits/ACKs unresolved commands."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-C16",
+      "title": "Exact4MiB persisted-envelope byte catch-up boundary",
+      "dependencies": [
+        "LAN-C11"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-PAGES"
+      ],
+      "sources": [
+        "B §6",
+        "Q Q-DB-06, Q-SEC-07",
+        "SYNC Consistency and authorization"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "4194303 persisted payload bytes at supported position lag",
+        "4194304 bytes inclusive boundary",
+        "4194305 bytes unsupported",
+        "Both bounds exactly4096/4194304",
+        "Transport-only allocation exceeds4MiB while persisted payload remains supported"
+      ],
+      "actions": [
+        "Use genuine allowed business fixtures whose actual persisted journal-envelope payload sizes yield exact saved-position→current-cut sums4194303,4194304 and4194305 bytes in independent resets; keep observed committed position lag≤4096 and valid complete history. The sum includes exactly persisted envelope payload bytes, not unrelated transport buffers, encoded RPC frames, caches or allocation overhead.",
+        "Also reach the combined exact4096-position/4194304-byte boundary. In a separate supported-byte fixture induce unrelated transport allocations above4MiB without changing persisted envelope byte sum, and pull through the genuine route.",
+        "Capture the actual independent byte-accounting observation before expected outcome comparison; if no allowed fixture/observation can reach/prove an exact size, mark that boundary binding BLOCKED rather than rounding, manufacturing a journal or silently using approximate bytes."
+      ],
+      "expected": [
+        "4194303 and4194304 persisted payload bytes with supported position lag permit correctly authenticated fresh projection/Unchanged; exact4096+4194304 is supported when history is complete and valid.",
+        "4194305 bytes returns CURSOR_EXPIRED/fresh snapshot even with sequence lag≤4096 and retained complete history; no partial progress/cursor advance or partial projection success.",
+        "Unrelated transport allocations do not consume this persisted-envelope budget or falsely expire otherwise supported progress; separate transport request/response byte limits still apply.",
+        "Missing/noncontiguous/hash-inconsistent history within both supported bounds remains storage uncertainty, never fabricated expiry. Final fresh snapshot remains the exact authorized state and does not replay commands or erase pending originals."
+      ],
+      "contract_questions": [
+        "LAN-Q04"
+      ],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-D01",
+      "title": "Two Clients compete for the last sellable unit",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "A STK-01/02/04/08",
+        "Q Q-RES-01, §6",
+        "B §5.2"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "variants": [
+        "C1 wins ordering",
+        "C2 wins ordering",
+        "Only unavailable stock"
+      ],
+      "actions": [
+        "Reset SKU-A to exactly1 released sellable unit/value4000. A/C1 and B/C2 stage independent1-unit sales, synchronize final reservation/commit attempts with barriers, and observe all permitted stock views.",
+        "Repeat with only expired, blocked, quarantined or reserved units present."
+      ],
+      "expected": [
+        "Exactly one last-unit sale may finalize: gross11400, stock0/value0, one4000 cost issue, winner drawer111400 and loser drawer100000. Loser gets current permitted shortage; no request for collection after authoritative shortage.",
+        "If a genuine reserved/unknown payment wins first, its reservation remains protected and cannot be allocated to the other sale. Unavailable-only stock variant accepts0 sales and changes no ledger."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-D02",
+      "title": "Stale edit loses without clobbering winner",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "A OWN-03/05/08",
+        "Q Q-RES-01",
+        "B §5.2",
+        "RETAIL Current authority and honest effects"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "variants": [
+        "Replacement X commits first",
+        "Replacement Y commits first"
+      ],
+      "actions": [
+        "Under an explicitly allowed same-owner multi-session policy, genuinely authenticate one actor independently on C1/C2; both read the same unlocked order revision. Submit two different complete valid replacements from that same expected revision, in both barrier orders.",
+        "Keep prior variants/modifiers/portion structures unrepresentable by the editor protected against accidental replacement."
+      ],
+      "expected": [
+        "Exactly one replacement applies; the other returns REVISION_CONFLICT with permitted current revision. Final selection equals the winning complete body, never mixed/lost-update state; one revision transition.",
+        "Unlocked quote edits create0 stock reservation/issue,0 cash/payment and0 paid sales. Ordinary different-owner access remains denied; multi-session permission is explicitly provisioned, not inferred."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-D03",
+      "title": "Concurrent independent commits both survive",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "A STK-02, CASH-03, TAX-09",
+        "Q Q-RES-01, Q-DB-03",
+        "B §5.2"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "A/C1 and B/C2 simultaneously each sell1 SKU-A from initial12 using separate originals and exact11400 cash each; keep M local UI and both quantity projections active."
+      ],
+      "expected": [
+        "Both valid sales commit exactly once: A stock10/value40000; total issue8000; two paid sales, net20000/tax2800/gross22800; D-A=D-B=111400 and D-M100000.",
+        "Both original actors/results/audits/journal/outboxes persist; all affected authorized views converge automatically. No overwritten stock/cash update or false shared session/custody."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-D04",
+      "title": "Same original duplicate delivery and recovery are one transaction",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "A REL-04, KIT-02, STK-06",
+        "Q Q-RES-02, Q-DB-03",
+        "B §§5.1/5.2",
+        "RETAIL Original result and recovery",
+        "TRANSFER Original recovery and custody"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "Retail sale ×100 deliveries",
+        "Restaurant Send ×100 deliveries",
+        "Transfer ×100 deliveries"
+      ],
+      "actions": [
+        "Execute one original F-RETAIL sale; inject100 duplicate transport deliveries under the same exact semantic body/actor, with concurrent first deliveries, cancellation and new transport IDs. Restart M and C1, freshly authenticate and recover the same original.",
+        "Also run the same schedule for a kitchen Send and F-TRANSFER using their own independent fixtures."
+      ],
+      "expected": [
+        "Sale exactly matches after_sale once; kitchen exactly matches after_send_two once with same issue/task IDs; transfer exactly matches after once. All successful recovery returns the original durable typed result/actor/affected IDs, not a fresh command.",
+        "No protocol retry/receipt/app ACK deletes independent business evidence, changes payload, issues a replacement operation or repeats a charge/stock issue. Current result disclosure still applies."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-D05",
+      "title": "Same operation changed semantics conflicts",
+      "dependencies": [
+        "LAN-D04"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "Q Q-RES-02, Q-SEC-09",
+        "A REL-04, UX-06",
+        "B §§5.1/5.2/5.4"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "Quantity",
+        "Tender amount",
+        "Expected revision",
+        "Actor",
+        "Transport-only change"
+      ],
+      "actions": [
+        "After storing the original, resend its ID with changed quantity, tender amount, expected resource revision or actor in separate runs. Also change only the transient transport ID/reconnected physical incarnation while preserving authentic original semantic content."
+      ],
+      "expected": [
+        "Changed semantic body returns OPERATION_PAYLOAD_MISMATCH or current access denial for actor mismatch, with0 additional effects and immutable original result/history. It never silently overwrites/reprices the original or generates another ID.",
+        "Transport-only change under freshly authorized original recovery is not a semantic mismatch; permitted lookup returns the same original result without business reexecution."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-D06",
+      "title": "Lost request/reply and lookup-versus-late-commit race",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "A PAY-04, STK-08, REL-04, UX-06",
+        "Q Q-RES-02",
+        "B §§5.2/5.3",
+        "ARCH §12"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "variants": [
+        "Lost before actual receive",
+        "Lookup while earlier writer may commit",
+        "Lost after durable commit"
+      ],
+      "actions": [
+        "Durably stage one F-RETAIL.external_sale original and its synthetic22800-minor external-paid attestation, with no cash tender. Drop request before M accepts it; separately hold actual M writer before commit while lookup sees no settled result, and separately drop response after durable commit.",
+        "Run Client recovery while the held original is still capable of committing. Preserve the same operation/body across reconnect; do not instruct an external re-charge."
+      ],
+      "expected": [
+        "Client distinguishes original not-submitted/pending/OUTCOME_UNKNOWN/COMMITTED/REJECTED as justified by actual evidence; an absence query while writer may commit is not final rollback.",
+        "After settled commitment, exactly one sale net20000/tax2800/gross22800, external attestation22800, cash delta0/drawer100000, A11/value44000, B9/value54000 and issue cost10000; before conclusive recovery no fabricated success/rollback. External-paid evidence/reservation/obligation persist regardless of POS reply loss.",
+        "Recovery lookup does not invoke a new financial operation. Any allowed command retry retains the exact original stable identity; narrower NeverReinvoke application profiles use lookup-only after attempted dispatch."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-D07",
+      "title": "Master process termination at deterministic commit cuts",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "A REL-04/10, PAY-04",
+        "Q Q-DB-03/04, Q-RES-02/09",
+        "B §5.2"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "Prepared writes before commit",
+        "Durable commit before reply",
+        "Indeterminate commit"
+      ],
+      "actions": [
+        "Use an ordinary F-RETAIL cash sale for the prepared-writes/precommit and post-durable-commit cuts; independently use F-RETAIL.external_sale for the physical-paid/indeterminate variant. Terminate genuine M before commit after writes prepared, after durable commit before response, or during externally indeterminate storage commit, respectively.",
+        "Reopen genuine existing-only storage and same active authority offline, freshly authenticate Client and recover original outcome through production paths."
+      ],
+      "expected": [
+        "Known precommit cash rollback: zero sale/cash/stock/result/journal/outbox business effects. Postcommit cash variant: exactly after_sale plus original result/audit/journal/outboxes survive. Indeterminate external variant retains22800 external-paid evidence and cash delta0 until actual recovery; if committed, external_sale stock/totals/result occur once, drawer100000.",
+        "Indeterminate storage is unresolved until actual recovery; no false success, fabricated rollback, destructive reset or rekey. Original actor/custody/attestation and native/SDK original identity persist.",
+        "No effect bundle may be partial. Process-kill success does not claim power-loss/fsync/device qualification."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-D08",
+      "title": "Client termination preserves staged/unknown/remembered original",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "A REL-04, UX-06, OWN-02",
+        "Q Q-RES-02/09, Q-NAV-06/07",
+        "B §2.1",
+        "ATTACH-AUTH Authentication and custody"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "variants": [
+        "After Stage before Submit",
+        "After M commit before Client remembrance",
+        "After Client remembrance before ACK"
+      ],
+      "actions": [
+        "Kill C1 before dispatch after durable staging, after M commitment before result remembrance, and after local durable result remembrance before acknowledgement. Keep C2 connected and performing permitted reads.",
+        "Restart C1 without interactive auto-login, explicitly authenticate correct actor, recover exact original and then exercise a different actor on the same device."
+      ],
+      "expected": [
+        "Exact staged actor/device/branch/operation/body and uncertainty survive; only the intended original may be recovered. A not-dispatched staged action is never silently submitted on startup.",
+        "Committed sale matches after_sale once; remembered result/ACK affects only matching presentation/retention layers, not durable business history. No stale result enters the new actor audience or gets relabelled.",
+        "C2 remains served while C1 is absent; no Client becomes another writer."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-D09",
+      "title": "Concurrent returns cannot exceed one remaining entitlement",
+      "dependencies": [
+        "LAN-B07"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "A RET-03/04, CASH-12",
+        "Q Q-RES-01, §6",
+        "OPS §8.1"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "variants": [
+        "C1 ordered first",
+        "C2 ordered first",
+        "Winning refund reply unknown"
+      ],
+      "actions": [
+        "Use a settled receipt with exactly1 SKU-A remaining entitlement and sufficient cash in two explicitly permitted return drawers. A/C1 and B/C2 concurrently accept/refund that same unit with distinct originals; repeat winner original after reply loss."
+      ],
+      "expected": [
+        "At most1 unit and11400 total refund accepted; exactly one linked return consumes entitlement to0 and restores sellable stock/value by1/4000 once. Other request receives RETURN_ENTITLEMENT_EXHAUSTED/current authorized remaining detail with0 effects.",
+        "Only actual paying drawer decreases11400; no duplicate refund or original-sale rewrite. Pending/unknown accepted refund holds consumed entitlement and remains recoverable, never made available to loser."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-D10",
+      "title": "Kitchen Start versus confirmed before-start cancellation",
+      "dependencies": [
+        "LAN-B03"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RESTAURANT"
+      ],
+      "sources": [
+        "A KIT-03/04/06/14",
+        "Q Q-RES-01",
+        "OPS §6.2",
+        "KITCHEN Existing station workflow and original recovery"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "variants": [
+        "Cancel commits before Start",
+        "Start commits before Cancel"
+      ],
+      "actions": [
+        "For one genuinely sent portion synchronize station Start against authorized confirmed-before-start cancellation in both commit orders. Deliver stale/repeated opposite action and observe both station/stock projections automatically."
+      ],
+      "expected": [
+        "Cancel wins before any required station starts: bread10/meat1500, one exact reversal of original1bread/150g allocation; cancelled portion cannot subsequently start.",
+        "Start wins: portion counts started even if other station queued; bread9/meat1350 remain consumed. Subsequent cancellation records allowed waste/disposition without automatic recipe restock or a second negative issue.",
+        "No duplicate task/ingredient effect, finalization or charge; original actor/revisions and other portions remain intact."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-D11",
+      "title": "Drawer close has a deterministic payment cut",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "A CASH-08/09, PAY-04",
+        "Q Q-RES-01",
+        "OPS §4.3"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "variants": [
+        "Payment before close",
+        "Close before payment",
+        "Unknown collection at close"
+      ],
+      "actions": [
+        "From A active drawer with100000 and one1-unit SKU-A payment11400, submit original collection and original drawer-close cut concurrently through supported same-actor current routes; keep C2 connected as an authorized independent observer.",
+        "Order payment commit before close and close before payment. In a third run keep collection outcome unresolved during close."
+      ],
+      "expected": [
+        "Payment first: close expected cash111400 includes its one sale/stock issue. Close first: expected100000, payment rejected with no uncounted post-cut cash/stock/sale effect; external-paid evidence remains unresolved if it exists.",
+        "Unknown collection must be resolved under its original or retained as an explicit controlled exception; never silently forgotten or recollected in next shift. Original counted cash/closing record remains immutable."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-D12",
+      "title": "Handoff versus collection preserves owner and actual collector",
+      "dependencies": [
+        "LAN-B08"
+      ],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "A OWN-04/05, CASH-06",
+        "Q Q-RES-01",
+        "OPS §2"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "variants": [
+        "Handoff transition first",
+        "Collection lock/commit first"
+      ],
+      "actions": [
+        "A offers exact order handoff to B; concurrently accept on C2 and begin/commit collection from A/C1. Use barriers to execute both valid protected ordering cuts, then duplicate handoff acceptance."
+      ],
+      "expected": [
+        "Handoff wins first: B becomes owner once; stale A collection cannot collect as the new owner. Collection lock/payment wins first: incompatible handoff is rejected/held until explicit permitted resolution; no relabelled collection.",
+        "One valid serial order, one owner, at most one actual payment; creator and prior actors remain unchanged. Cash stays with actual collecting drawer. Unresolved payment cannot be reassigned as a new employee collection."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-L01",
+      "title": "Malformed, oversized and unsupported protocol fails closed",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "Q Q-SEC-07, Q-RES-13",
+        "B §§2.1/6/10",
+        "ASSOC Additive V2 descriptor profile",
+        "PAIR Selected concrete profile",
+        "SYNC all sections"
+      ],
+      "layer": "L3+L5",
+      "variants": [
+        "Per actual registered auth/read/snapshot/pull/execute/lookup route: max/max+1 and malformed categories",
+        "Pairing I/C/P document maxima and native capacity"
+      ],
+      "actions": [
+        "For each published route exercise exact supported maximum and maximum+1 byte/count, truncated frame, malformed UTF-8, trailing bytes, invalid enum/duplicate field/depth, zero/negative/excess quantity, integer overflow, unknown version/profile and wrong typed route.",
+        "Independently test I=16384/I+1, C=2113536/C+1, P=2048/P+1 full-document bounds and native4MiB capacity refusal. Exact-bound inputs must still be semantically valid genuine artifacts to qualify positive acceptance.",
+        "For the LAN typed-view boundary, test query/projected payload lengths65535,65536,65537 and encoded request/response lengths524287,524288,524289 bytes using valid reachable typed artifacts at inclusive maxima; retain each query stricter bound. For every refusal inspect encoded application error length≤64 bytes and no partial/private fields. Use independent codec/support evidence when a legitimate schema cannot reach a global maximum, without claiming a production positive it cannot exercise."
+      ],
+      "expected": [
+        "Malformed/unsupported/excess inputs refuse before business effects/private disclosure and do not crash/exhaust M or disturb C2. No truncation, normalization, accepting fallback or protocol/profile widening.",
+        "Inclusive document maxima are validation bounds, not guaranteed native storage capacity; capacity refusal is honest unavailable/refusal, never successful pairing or implicit replacement. Existing original bytes/schemas/history remain unchanged.",
+        "RPC byte ceiling comes from the concretely published compatible profile and measured official transport; historical64KiB/1MiB notes are not silently adopted as current configured facts.",
+        "Global inclusive query/projection limit65536 bytes and encoded RPC limit524288 bytes hold exactly; max+1 refuses without partial data. A legitimate artifact at a global boundary is accepted only if it also satisfies its typed schema/query stricter limits and current authority. Error bytes≤64; no hidden raw data or truncation."
+      ],
+      "contract_questions": [
+        "LAN-Q02"
+      ],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-L02",
+      "title": "Slow consumer, load and bounded reconnect ownership",
+      "dependencies": [
+        "LAN-C04",
+        "LAN-R02"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "Q Q-SEC-07, Q-RES-11, Q-PERF-06",
+        "B §6",
+        "CURRENT Bounded renewal",
+        "LAN 4/5"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Hold C1 consumer/handler cleanup and saturate the published finite quota Q with genuine requests, then send Q+1. Keep C2 issuing100 valid1-unit SKU-A sales from independently seeded100 units/value400000 and10000-minor price+1400tax.",
+        "Release only genuinely settled/revoked/cleared entries; test running/unresolved/failed cleanup and stale callbacks. Repeat10 fixed fill/drain/reconnect cycles with recorded resource counts."
+      ],
+      "expected": [
+        "Overload is unavailable/backpressured with no accepting eviction of unresolved work. C2 correct100 sales, gross1140000, stock0/value0, cost400000, drawer1240000 minor; no foreground starvation or unbounded queue/lifetime growth.",
+        "Actual retained resources stay within the published platform budget/quotas; known-clean reclamation permits progress, unresolved work remains retained and does not report false cleanup.",
+        "Old callbacks/scopes never adopt replacement entries. Finite capacities/memory numbers must be published before numeric boundary execution; absent numbers are BLOCKED, not inferred from source."
+      ],
+      "contract_questions": [
+        "LAN-Q02",
+        "LAN-Q05"
+      ],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-L03",
+      "title": "CURRENT v2 renewal without v1 auth reissuance",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "Q Q-SEC-03/06/07",
+        "CURRENT all sections",
+        "AUTH Ownership, renewal and uncertainty"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Using the published v2 CURRENT finite quota Q, issue Q+1 successive known-clean expired/reclaimed reads with fresh exact scopes; independently fill all Q with running or failed-cleanup reads and attempt one more.",
+        "Exercise same live UUID/body duplicate, changed body/action, cross-version UUID reuse, v2 LOGIN/REFRESH/LOGOUT, old scope callbacks after replacement and v1 originals beyond v2 expiry."
+      ],
+      "expected": [
+        "v2 CURRENT only: live original at most one execution; body/action/version scopes cannot borrow responses/capacity. Unsupported v2 action refuses and missing v2 procedure is unavailable without v1 fallback.",
+        "Clean reclamation only after accepted native work/handler settled, exact SDK revocation complete and private buffers cleared; then a later UUID reuse is a fresh currently authenticated read, never recovery of the expired response.",
+        "Running/uncertain/failed-cleanup entries stay held; Q+1 is unavailable. Stale scopes cannot disclose/execute via replacements. v1 LOGIN/REFRESH/LOGOUT tombstones never gain time-based reissuance."
+      ],
+      "contract_questions": [
+        "LAN-Q02"
+      ],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-L04",
+      "title": "Compatible rolling Client updates preserve old originals",
+      "dependencies": [
+        "LAN-D04",
+        "LAN-C07"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "A REL-08",
+        "Q Q-RES-13, Q-DB-02/08",
+        "B §10"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Create pending and committed retained originals using one explicitly supported historical protocol/schema; restart with the qualified compatible candidate while C2 remains on the other supported Client version.",
+        "Exercise an incompatible version/downgrade and interrupted install without live migration or central service."
+      ],
+      "expected": [
+        "Supported readers recover exact original operation/body/schema/snapshots and apply no duplicate effects; pending journal/cursors/authority remain valid or explicitly require safe fresh snapshot as declared.",
+        "Incompatible write refuses before stock/payment mutation with actionable CONTRACT_UNSUPPORTED/SCHEMA_UNSUPPORTED; no destructive reset, silent reinterpretation, automatic new operation or downgrade corruption.",
+        "Rolling Client compatibility does not relax current admission/auth/permission or leak old private caches."
+      ],
+      "contract_questions": [
+        "LAN-Q01",
+        "LAN-Q05"
+      ],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-L05",
+      "title": "Finite original P1/P2 capacity and72-hour soak qualification",
+      "dependencies": [
+        "LAN-R08",
+        "LAN-L02"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-SCALE"
+      ],
+      "sources": [
+        "Q §13, Q-PERF-01/04/05/06/07",
+        "A REL-02/04",
+        "B §6"
+      ],
+      "layer": "L3+L5+L6",
+      "variants": [
+        "P1 72h × clothing/restaurant/cafe/supermarket (4 independent runs)",
+        "P2 30min × clothing/restaurant/cafe/supermarket (4 independent runs)",
+        "250000-event destination-specific backlog gate subject to existing central hold"
+      ],
+      "actions": [
+        "Execute each of the four independent F-SCALE activity variants with the exact P1_72h dataset/schedule: one genuine M+10 separately admitted independent Clients,25k active SKUs/500 open orders/≥500k retained journal events. Keep actual food/retail business steps, persistence, TCP, current auth, partitions and hour36 restart.",
+        "Independently execute each activity P2_30min dataset/schedule: one M+25 Clients,100k active SKUs/2000 open orders/≥1m retained journal events;9000 sales and18000 auxiliary reads with genuine additional food steps and30 receipts. Record arrival versus completion rate, latency distribution and backlog; do not turn offered load into a claimed completed target.",
+        "For the original250000 queued-event catch-up gate use only its genuinely authorized destination/protocol and actual persisted business evidence; measure throughput while new work continues. If the required destination is central-only it remains explicitly CENTRAL_HELD, never replaced by a mock or by a typed-view snapshot.",
+        "Record release-like build, exact native role/process/OS/hardware, all counts/cuts/resource maxima and the prepublished platform memory budget. All planned operations retain their original identity on uncertainty; stop unsafe dependent work and preserve the exact failure."
+      ],
+      "expected": [
+        "P1 exactly43200 sales/720 returns/72 receipts; gross4320000/refunds72000/netcash4248000 minor, each drawer524800. Quantity/value expectations are exactly F-SCALE.P1_72h.expected for the chosen activity; food refunds never restore prepared ingredients.129600 scheduled auxiliary reads and72 reports complete without lost/duplicated business effects.",
+        "P2 exactly9000 sales/0 refunds/30 receipts and18000 auxiliary reads; gross900000, each drawer136000. Quantity/value expectations are exactly F-SCALE.P2_30min.expected for the chosen activity. Meet5 completed sale/order transactions/s plus≥10 mixed operations/s; latency p95≤500ms/p99≤1000ms under the original stated nominal conditions.",
+        "P1 72h connected/reconnecting soak has exact reconciliation, no lost operation/crash/monotonic leak/unbounded queue; restart preserves pending originals and provisional P1 same-master ready target≤60s. Bounded resource claims compare actual platform-specific figures with the published benchmark budget.",
+        "Original250000-event catch-up target≥2×measured incoming event rate and destination identity conservation remains unsatisfied until that genuine authorized destination runs; central-held execution is never a pass. Shared LAN cursor expiry semantics remain unchanged and cannot be widened to force a capacity result.",
+        "A missed required target, failed/skipped operation or unavailable native platform is FAIL/BLOCKED/NOT_RUN as observed. Development emulation is not physical deployment capacity evidence; original broader five-platform scope remains tracked separately."
+      ],
+      "contract_questions": [
+        "LAN-Q02",
+        "LAN-Q05",
+        "LAN-Q07"
+      ],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-L06",
+      "title": "Redacted useful evidence and truthful qualification status",
+      "dependencies": [
+        "LAN-A02"
+      ],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "O-LAN §8; Verification and delivery",
+        "O-DEVICE all bullets",
+        "A Completion evidence, CFG-06/07",
+        "Q Q-SEC-08",
+        "AUTH Ownership, renewal and uncertainty",
+        "READ all bullets"
+      ],
+      "layer": "L0 evidence review + L3/L4/L6 observations",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Collect request/outcome/scope-correlation, fresh durable ledger observations, sync cuts/progress, native-role/process identities and UI semantic assertions for the suite; inspect product errors/diagnostics/notification/app-switcher and exported evidence using explicit permitted principals.",
+        "Classify each case/variant by actual layer/platform/process/network/revision/result, preserving failed seeds/schedules and every unrun/blocked/skipped reason."
+      ],
+      "expected": [
+        "No passwords, access/refresh secrets, private keys, protected native history plaintext or unauthorized customer/margin fields appear in diagnostics/notifications/public evidence. Safe localized codes/recovery guidance distinguish transport failure from business outcome.",
+        "PASS requires all frozen assertions at the claimed genuine boundary; compilation, controlled seams, screenshots or aggregate test totals alone do not satisfy production integration. FAIL/BLOCKED/NOT_RUN/SKIPPED remain distinct.",
+        "Design is not execution, independent review, owner acceptance or a claim all141 original scenarios/platforms are covered. Central work, deployments and real transactions remain held."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-R01",
+      "title": "One partitioned Client cannot block the other or finalize offline",
+      "dependencies": [
+        "LAN-C05",
+        "LAN-D06"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "O-LAN §3/5",
+        "A REL-03, UX-06",
+        "Q Q-RES-04",
+        "ARCH §18.5",
+        "B §6",
+        "SYNC all sections"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Partition only C1 from M after saving its real snapshot/cursor and one staged or unknown original. Keep M/C2 connected, perform a retail sale and a3-unit receiving, and try independent financial finalization from C1 cache.",
+        "Restore LAN; permit automatic reconnection and fresh required authority establishment, recover pending outcomes before new actions and let missed changes converge without Refresh."
+      ],
+      "expected": [
+        "C1 shows honest disconnected/recovering status and no independent authoritative sale, cash or stock finalization; protected drafts/original evidence remain. M/C2 continue correctly.",
+        "After recovery A14/B9, receipt3 and sale1 exactly once; no missed change or duplicate transaction. Same original unknown operation is queried, never cloned; caches/cursors remain scoped to current session.",
+        "No heartbeat/IP/connection timeout promotes any Client or standby."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-R02",
+      "title": "Address change, flapping and same-Master automatic reconnect",
+      "dependencies": [
+        "LAN-S08",
+        "LAN-C04"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-PAGES"
+      ],
+      "sources": [
+        "O-LAN §4/5",
+        "A REL-03/04",
+        "Q Q-RES-04, Q-SEC-02",
+        "ARCH §18.5",
+        "TRUST Single selected original",
+        "PHYSICAL Observable requirements",
+        "SYNC all sections"
+      ],
+      "layer": "L3+L4+L5",
+      "variants": [
+        "Same-M address change",
+        "10 fixed disconnect/reconnect cycles",
+        "Hostile old-address replacement"
+      ],
+      "actions": [
+        "Change the genuine M address within approved LAN, flap C1 connection10 times with fixed schedule and keep C2 operating. Provide a hostile different Host at the old address.",
+        "Allow automatic recovery under newer owner scope, retaining each old owner until exact cleanup is settled and performing new trusted authenticated lifetime binding as needed."
+      ],
+      "expected": [
+        "Only same intentionally selected M is reconnected; old physical scopes never adopt successors or late results. New attempts respect approved network inputs and exact original native/SDK trust.",
+        "Latest authorized state converges automatically after stable connectivity; no100%-CPU retry loop, unbounded pending lifetimes or unsafe reset after uncertain close. C2 and foreground commits continue.",
+        "No manual Refresh, replacement business identity or implicit trust expansion. Explicit employee re-login is required where the auth contract requires it."
+      ],
+      "contract_questions": [
+        "LAN-Q02"
+      ],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-R03",
+      "title": "Same-Master restart retains authority, progress and original results",
+      "dependencies": [
+        "LAN-D07",
+        "LAN-C07"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "O-LAN §7",
+        "A REL-04/10, UX-04",
+        "Q Q-DB-02/04/05, Q-RES-02/09/10, Q-PERF-07",
+        "ARCH §§4.1/18.1/18.5",
+        "MASTER Native history compatibility",
+        "HOST all clauses",
+        "SYNC all sections"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Commit F-RETAIL sale, retain its reply as unknown to C1 and a saved current cut on C2. Terminate/reopen the same M without WAN, using its genuine native protected storage and role checks.",
+        "Observe role/device/SDK identity/epoch, writer exclusivity, journal/outbox and both fresh Client reconnections; explicitly reauthenticate where required and recover original sale before new work."
+      ],
+      "expected": [
+        "Same durable Master identity and authority epoch recover; no new assignment/root/SDK original, cloud lease, cashier-login dependency or second writer. Original committed after_sale/result/actor/outboxes remain.",
+        "Both Clients recover missed progress and converge automatically after permitted current authentication; old transport tombstones need not survive, but stable business identity/result does.",
+        "Record launch-to-ready separately; original provisional P1 ready-to-serve target≤60s is a qualification target, not a product reconnect/update SLO. Unmet required performance evidence is not marked PASS."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-R04",
+      "title": "Client restart requires fresh authority and retains progress",
+      "dependencies": [
+        "LAN-D08",
+        "LAN-C07"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-PAGES"
+      ],
+      "sources": [
+        "O-LAN §7",
+        "A REL-04, OWN-02",
+        "Q Q-NAV-06/07, Q-RES-02/10",
+        "ATTACH-AUTH Authentication and custody",
+        "B §6",
+        "SYNC all sections"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Restart C1 after an applied page/cursor and unknown financial original, with M/C2 active and making post-cut changes. Reopen original credential owner, attempt protected route restoration, then explicitly reauthenticate correct actor."
+      ],
+      "expected": [
+        "Startup is locked/authentication-first with protected routes quarantined; stored tokens are not automatic login and no stale protected frame is displayed.",
+        "Original native/SDK/trusted-M identity, durable progress and protected unknown operation survive. After genuine current authorization, automatic snapshot/pull converges without replaying monetary work.",
+        "Wrong/corrupt/missing retained custody stays unavailable; no new identity/empty-history fallback or actor substitution."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-R05",
+      "title": "Intentional stop/retirement prevents automatic writer resurrection",
+      "dependencies": [
+        "LAN-R03"
+      ],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "A REL-05/06/07",
+        "Q Q-DB-05, Q-RES-04/07",
+        "ARCH §18.1/18.5"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "Intentional stopped",
+        "Retired",
+        "Interrupted sealed handover"
+      ],
+      "actions": [
+        "Using explicit current administration stop M and drain; restart process/device and let supervisor/reconnect timers run. Separately test a genuinely recorded retired or interrupted sealed-handover state; do not perform actual replacement/central work.",
+        "Let both disconnected Clients discover other available devices and attempt ordinary financial work."
+      ],
+      "expected": [
+        "Persisted intentional stop/retirement/seal is respected; no supervisor/UI reopening silently starts an authoritative writer. Clients truthfully show unavailable/stopped/recovery-required and preserve evidence.",
+        "No timeout/discovery automatically appoints another writer, adopts copied storage or raises a new epoch. Only explicitly authorized supported resume/recovery may change the durable state."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-R06",
+      "title": "Windows/macOS service and UI ownership separation",
+      "dependencies": [
+        "LAN-B01",
+        "LAN-R03"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RETAIL"
+      ],
+      "sources": [
+        "A UX-07, REL-04",
+        "Q §14 Windows/macOS, Q-DI-02",
+        "ARCH §18.1",
+        "LAN 5"
+      ],
+      "layer": "L3+L4+L6",
+      "variants": [
+        "Native Windows M",
+        "Native macOS M"
+      ],
+      "actions": [
+        "On the installed native Windows and macOS Master separately, log out and close the cashier window while C1/C2 stay connected. Use a Client to complete one F-RETAIL sale; reopen Master UI and authenticate.",
+        "Then close a Client UI and reopen it without stopping M."
+      ],
+      "expected": [
+        "Qualified supervised Master service continues with the same single writer/native identity independently of cashier/UI lifetime. Client sale commits once with exact after_sale; other Client updates automatically.",
+        "Reopened human UI is locked until current auth, private previous data is absent, pending original work remains attributed. Client close cannot stop M or migrate ownership."
+      ],
+      "contract_questions": [
+        "LAN-Q05"
+      ],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-R07",
+      "title": "Android Master lifecycle and truthful Client availability",
+      "dependencies": [
+        "LAN-B03",
+        "LAN-R03"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-RESTAURANT"
+      ],
+      "sources": [
+        "A REL-07, UX-04/07",
+        "Q §14 Android, Q-SEC-02",
+        "ARCH §4.1/18.1",
+        "LAN 5"
+      ],
+      "layer": "L3+L4+L6",
+      "variants": [
+        "Android API24 qualification profile when officially supported",
+        "Android API31+ qualification profile when officially supported",
+        "Each named actual phone/tablet/OEM/OS profile"
+      ],
+      "actions": [
+        "On actual supported Android phone/tablet M, verify activation notice, hosting-role screen-idle policy, genuine foreground-service behavior/notification where applicable; keep C1/C2 simultaneously active.",
+        "Exercise logout/navigation, manual lock, background/app switch, swipe-away, force-stop and reopening, observing actual service availability and one protected pending original. Explicitly stop role and compare ordinary Android Client idle behavior."
+      ],
+      "expected": [
+        "Logout/navigation do not stop active hosting; screen-awake is requested only for active Master and released when stopped/retired, ordinary Clients do not inherit it. Notice accurately states operating conditions.",
+        "Where OS makes M unavailable, Clients show disconnected/recovering, retain originals and never promote/finalize independently. No claim popup/foreground API prevents manual lock/force-stop/OS termination.",
+        "Reopening still-active M offline recovers exact identity/epoch and pending results after local checks; intentionally stopped/retired roles do not resume. Automatic sync follows renewed permitted current authority."
+      ],
+      "contract_questions": [
+        "LAN-Q05"
+      ],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-R08",
+      "title": "Finite24-hour offline LAN continuity with reconciliation",
+      "dependencies": [
+        "LAN-B01",
+        "LAN-B03",
+        "LAN-B06",
+        "LAN-B07",
+        "LAN-R03"
+      ],
+      "fixtures": [
+        "F-BASE",
+        "F-SOAK24"
+      ],
+      "sources": [
+        "A REL-01/02/04, RET-01, STK-06",
+        "Q Q-RES-03/09/11, Q-PERF-05",
+        "ARCH §§16/19"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Execute exactly F-SOAK24 for24h with real M/C1/C2 processes, WAN blocked/no standby, genuine local login/refresh/re-login as needed and two simultaneous Client views. Restart M at hour12 after a known committed cut; retain one lost reply original for recovery.",
+        "At each hourly quiescent barrier reconcile durable ledgers and both Client projections; finish all planned originals and perform final independent reconciliation."
+      ],
+      "expected": [
+        "Exactly2880 sales,48 returns,24 receipts, bulk stock7408/value740800, total collected288000/refunded4800/netcash283200 minor; each drawer241600;24 burger Sends leave bread76/meat11400; zero count adjustments.",
+        "No cloud lease expires ordinary local operation; same-master restart retains original identities/results/backlog. Every accepted committed operation is accounted for once; missed/skipped/unknown work is reported distinctly, not dropped to force the totals.",
+        "All authorized views converge automatically at each stable cut; no monotonic resource leak, unbounded queue, starvation or private cross-session exposure. This3-node run does not substitute for LAN-L05 original P1 ten-Client72h qualification."
+      ],
+      "contract_questions": [
+        "LAN-Q02",
+        "LAN-Q05"
+      ],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-S01",
+      "title": "Actual local Master setup and authority separation",
+      "dependencies": [],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "O-LAN §1",
+        "B §1",
+        "A UX-01/02/03/04",
+        "Q Q-UX-06, Q-DB-05",
+        "SETUP 1–10",
+        "MASTER Immutable original"
+      ],
+      "layer": "L2+L3+L4",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "On a pristine isolated installation complete actual supported local Master setup, branch allocation and current explicit named-head/policy actions. If initial provisioning needs central work, hold that action and qualify only a transparently labelled genuinely authenticated synthetic local provisioning route; never substitute a fake registration or admission.",
+        "Record native installation/branch/device/Master SDK originals and role epoch, finish required configuration, seed opening stock and counted drawer floats through their production paths. Read setup result, then explicitly ACK and go live as separately granted actions; retry each original after a simulated lost reply.",
+        "Exercise a separate training sale/return before live setup. Attempt Master launch from a second process against the same branch storage."
+      ],
+      "expected": [
+        "Exactly one current authoritative Master and one retained original identity/epoch; second writer unavailable/refused. Read causes zero ACK/go-live; ACK causes zero go-live; go-live needs genuine settled prerequisites and records its actual authorized actor.",
+        "Original opening stocks and each 100000-minor float exist once, live paid sales/revenue zero. Training documents, numbering and transport namespace never enter live ledgers/outboxes.",
+        "Unknown/failed prerequisites or denied actions produce no setup advancement; original evidence is retained. No default administrator, implicit permission, recreated original or central-registration claim."
+      ],
+      "contract_questions": [
+        "LAN-Q06"
+      ],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-S02",
+      "title": "Two complete genuine additional-device admissions",
+      "dependencies": [
+        "LAN-S01"
+      ],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "O-LAN §1/2",
+        "A OWN-01, REL-04, UX-06",
+        "Q Q-SEC-01/02, Q-DB-03",
+        "PAIR choreography 1–9",
+        "BOUND-PAIR 1–7",
+        "ADMIT all sections",
+        "ADMIT-UI Observable behavior",
+        "ASSOC Complete original context"
+      ],
+      "layer": "L2+L3+L4",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Independently acquire C1 and C2 with distinct native/SDK keys and private storage. For each device complete explicit target review and exact original I→C→P transfer with acknowledged original intent, actual target proof, separate fresh named-head approval and separate admission on the actual M.",
+        "Import the exact approved original/root evidence on each target and verify native readback before selected-Master use. Observe M from a fresh durable connection and then leave both Clients connected."
+      ],
+      "expected": [
+        "Per original, exactly one requested admission and immutable DEVICE_ADMITTED event; fresh per-device throttle for every existing account. Existing accounts/credentials/policies/throttles do not reset.",
+        "C1 and C2 have distinct protected device/SDK identities associated to the same canonical branch AppId and intentionally selected exact original M; neither uses M or the other Client credential owner.",
+        "Transfer/review/target proof/approval alone yield zero admission; admission yields zero employee session, business grant, stock or cash effect. No synthetic consumed permit or copied evidence qualifies the positive case."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-S03",
+      "title": "Discovery and explicit trusted selection",
+      "dependencies": [
+        "LAN-S02"
+      ],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "O-LAN §1",
+        "A OWN-01, REL-03",
+        "Q Q-SEC-01/02",
+        "TRUST Single selected original",
+        "PEER Observable requirements",
+        "DISCOVERY 1–6"
+      ],
+      "layer": "L3+L4",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Complete original document-based pairing approval before the v1 discovery connection route; explicitly start M advertising and Client discovery on reviewed native interfaces. Earlier unpaired observations remain untrusted and cannot bypass approval.",
+        "With WAN inaccessible advertise the genuine M and a separate unapproved LAN Host with the same display name. Discover from both Clients, inspect/select the intended original and try protected reads before admission/authentication.",
+        "Attempt connection to the unapproved Host, a copied fingerprint descriptor, wrong branch AppId and changed original identity despite matching labels."
+      ],
+      "expected": [
+        "Genuine local discovery/selection operates without public signaling/relay/cloud. Only exact genuinely verified original trust can lead to authenticated selected-Master connection.",
+        "Discovery/selection/cached label/endpoint or descriptor equality grant zero admission/session/read/write authority. Every hostile selection refuses private serving and produces zero business effects; no wildcard or accepting empty trust fallback.",
+        "Selection uses an opaque candidate from its current retained discovery lifetime, not an invented numeric endpoint. Explicit numeric address/port fallback remains a separate path with exactly the same original-Master trust checks."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-S04",
+      "title": "Pairing/admission original binding, replay and expiry",
+      "dependencies": [
+        "LAN-S02"
+      ],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "A OWN-01, CFG-02, REL-04",
+        "Q Q-SEC-01, Q-RES-02",
+        "PAIR choreography 3–9",
+        "ADMIT Entry and authority; Retry, interruption and recovery",
+        "ASSOC Additive V2 descriptor profile"
+      ],
+      "layer": "L3+L5",
+      "variants": [
+        "Mismatches: organization, company, branch, Master original, target native key, SDK AppId, SDK PeerId/fingerprint, original action/request (8 isolated variants)",
+        "Consumed replay; expiry before protected final boundary; 30000-ms unresolved watch; target wall ±24h/reboot (4 isolated variants)"
+      ],
+      "actions": [
+        "For each finite variant change exactly one fact in a transferred original or replay a previously consumed original; use genuine native signatures/documents, not constructed accepting authority. Attempt advancement under otherwise valid state.",
+        "Test the unchanged original at its authoritative 300000-ms preparation deadline and after expiry. End a 30000-ms operation watch while actual work remains unresolved; vary only target wall time/reboot."
+      ],
+      "expected": [
+        "Changed scope/Master/target/native key/SDK identity/action/request/context, consumed replay and expired authority cannot create a new admission or signature. Exact existing completed recovery is read-only and byte-identical.",
+        "A watch timeout, target clock jump/reboot, callback error or apparent absence cannot renew the original deadline, infer rollback, allocate replacement or grant admission. No existing history/throttle reset."
+      ],
+      "contract_questions": [
+        "LAN-Q04"
+      ],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-S05",
+      "title": "Admission loss/restart preserves one original outcome",
+      "dependencies": [
+        "LAN-S02"
+      ],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "A REL-04/10, UX-06",
+        "Q Q-DB-03/04, Q-RES-02",
+        "ADMIT Atomic protected effects; Retry, interruption and recovery",
+        "ADMIT-UI Observable behavior"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "Settled rollback before commit",
+        "Commit-before-lost-reply",
+        "Unsettled/unknown cleanup"
+      ],
+      "actions": [
+        "Hold genuine admission after durable intent, before protected commit; cancel the caller or lose its reply. Separately hold after durable commit/before reply and terminate/restart M and the target UI.",
+        "Recover only through original native outcome lookup; repeat display recovery and restoration while the original outcome is unavailable."
+      ],
+      "expected": [
+        "Known precommit rollback has zero admission effects; unresolved native/driver work stays unresolved, not known-no-effect. A committed case recovers exactly one original admission/event and correct per-account device throttles after settlement.",
+        "No second admission dispatch, root/head signing, request identity, SDK acquisition or credential issuance follows uncertainty/restart. UI/journal terminal labels cannot manufacture completion."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-S06",
+      "title": "Admission versus authority withdrawal serialization",
+      "dependencies": [
+        "LAN-S02"
+      ],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "Q Q-RES-01, Q-SEC-06",
+        "A CFG-02/05",
+        "ADMIT Atomic protected effects"
+      ],
+      "layer": "L2+L3+L5",
+      "variants": [
+        "Withdrawal commits first",
+        "Admission commits first"
+      ],
+      "actions": [
+        "Use barriers to order current named-head/Master/device-census withdrawal and the admission final transaction in both orders. Do not simulate withdrawal only in the Client UI."
+      ],
+      "expected": [
+        "Withdrawal wins: zero new admission/event/throttle effects; current protected refusal. Admission durably wins: one original event/admission, then withdrawn state denies subsequent use without deleting history or permitting duplicate admission."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-S07",
+      "title": "Explicit bounded LAN policy and native attachment",
+      "dependencies": [
+        "LAN-S02"
+      ],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "O-LAN §1/2",
+        "Q Q-SEC-01/02/07",
+        "LAN 1–7",
+        "HOST 1–6",
+        "CLIENT 1–5"
+      ],
+      "layer": "L3+L5",
+      "variants": [
+        "Valid approved private LAN, port 0 Host and port 1–65535 Client",
+        "Invalid: 0 or 65 CIDRs; public/CIDR mismatch; DNS endpoint; loopback/VPN/cellular; port -1/65536; Client port 0 (7 categories)"
+      ],
+      "actions": [
+        "Choose an eligible physical private interface, approved private CIDRs and numeric endpoint; explicitly start/attach M and both Clients. With listener port zero observe/use the actual assigned nonzero port.",
+        "Independently submit the listed invalid policy/endpoint inputs; cancel a temporary waiter during acquisition, and close/retire the retained owner before a delayed factory result."
+      ],
+      "expected": [
+        "Only actual Host-listening/Client-connected observations report availability, using the retained original M/C identity. No inferred default interface/subnet or factory-READY-only healthy state.",
+        "Invalid inputs cause zero network acquisition/publication. Cancellation cannot transfer ownership or replace an unresolved lifetime. Retirement prevents late publication; cleanup uncertainty remains retained/unavailable until exact confirmed close.",
+        "A LAN-only close does not stop the authoritative Master or erase history; a Client facade never tears down M."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-S08",
+      "title": "Endpoint change cannot retarget original trust",
+      "dependencies": [
+        "LAN-S03"
+      ],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "O-LAN §1/5",
+        "Q Q-SEC-01/02, Q-RES-04",
+        "TRUST all required behavior",
+        "ASSOC Persistence and recovery",
+        "DISCOVERY 3–6"
+      ],
+      "layer": "L3+L5",
+      "variants": [
+        "N2; three independent production processes with M/C1/C2 simultaneously connected"
+      ],
+      "actions": [
+        "Reconnect to the same approved M after its LAN address changes within the approved LAN. Separately make the old address serve a different native/SDK Host with the same displayed name.",
+        "Make reconstructed actual identity differ from the retained original and hold owned cleanup uncertain."
+      ],
+      "expected": [
+        "Recovery may find/connect only the same verified original M; a changed address is not new authority. No unrelated endpoint/Host can inherit its trust, current session or pending operations.",
+        "Identity mismatch refuses before trusted use/private serving, closes only owned resources and retains original identity. Unknown close never authorizes replacement or a healthy status."
+      ],
+      "contract_questions": [],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    },
+    {
+      "id": "LAN-S09",
+      "title": "Discovery lifetime, stale candidates and explicit fallback",
+      "dependencies": [
+        "LAN-S03"
+      ],
+      "fixtures": [
+        "F-BASE"
+      ],
+      "sources": [
+        "O-LAN §1/5",
+        "Q Q-SEC-01/02/07",
+        "DISCOVERY 1–6",
+        "TRUST Single selected original"
+      ],
+      "layer": "L3+L4+L5",
+      "variants": [
+        "D1 closed before result",
+        "D1 candidate reused under D2",
+        "Discovery blocked/numeric fallback",
+        "Changed/revoked/unpaired candidate"
+      ],
+      "actions": [
+        "Start one reviewed native discovery lifetime D1, capture its opaque genuine-M candidate, then close D1 while results are delayed. Start D2 after required exact confirmed cleanup; try D1 candidate and late D1 results against D2.",
+        "Separately block discovery traffic while real numeric TCP reachability remains; explicitly choose the numeric endpoint fallback and same retained original M. Test revoked/changed/unpaired candidate and a changed native interface observation."
+      ],
+      "expected": [
+        "Closed D1 drains its exact owner and clears candidate presentation; late results cannot reconnect or repopulate D2. Stale candidate is refused before trusted connection/session/business authority.",
+        "Discovery-blocked fallback can connect genuine approved M with the same trust/admission/current-auth checks; it does not synthesize an endpoint from an opaque discovered candidate.",
+        "Wrong/changed/unpaired candidates grant0 private rows/sessions/business effects; transport connection does not promote a Client or preserve revoked permissions. Bounded discovery results stay within the published limit; missing concrete result limit is separately contract-blocked."
+      ],
+      "contract_questions": [
+        "LAN-Q02"
+      ],
+      "freeze_status": "NOT_RUN",
+      "execution_revision": null,
+      "actual_result": null,
+      "evidence": []
+    }
+  ]
+}

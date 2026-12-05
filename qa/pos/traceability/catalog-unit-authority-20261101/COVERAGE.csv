@@ -1,0 +1,13 @@
+group,original_scenarios,bounded_layer,methods,whole_group_outcome,remaining
+CUA-01,CAT-03 CAT-08,L1-V,CatalogUnitValuesV3Test.cua01_*,NOT_RUN,Trusted definition history and current authorization
+CUA-02,CAT-03 CAT-08,L1-V,CatalogUnitValuesV3Test.cua02_*,NOT_RUN,Signed original authenticity and product/version admission
+CUA-03,CAT-03 REL-08,L1-V / isolated empty-base refusal,CatalogPublicationCodecV3Test.cua03_*,NOT_RUN,Strict old-reader binary; real signatures/native retained original
+CUA-04,REL-04,Controlled snapshot read,ControlledSnapshotV3Test.cua04_*,NOT_RUN,Actual absent ledger/signing intent/native refresh failure
+CUA-05,CAT-02 REL-04,Controlled snapshot integrity,ControlledSnapshotV3Test.cua05_* and combined invalidation,NOT_RUN,Actual native storage/owner change and signature authenticity
+CUA-06,CAT-08 CAT-09,L1-A legacy identity only,CatalogUnitHistoryV3Test.cua06_*,NOT_RUN,Complete actual native/durable histories; missing/truncated/conflicting/freshness variants
+CUA-07,CAT-02 CAT-08 CAT-09,L1-A,CatalogUnitHistoryV3Test.cua07_*,NOT_RUN,Actual atomic successor admission; durable historical receipt; successor restart SOURCE-HELD
+CUA-08,CAT-03 CAT-08 STK-05,L1-V / controlled receiving resolver,CatalogUnitValuesV3Test.cua08_* and ReceivingQuantityV3Test.cua08_*,NOT_RUN,Current native source; actual receiving/purchasing commits and stock/value effects
+CUA-09,CAT-03 CAT-08,L1-A absent/ID-only evidence,CatalogUnitHistoryV3Test.cua09_*,NOT_RUN,Actual retained wrong-product/rate/endpoints/conditions and positive evidenced mass-volume
+CUA-10,CAT-08 CFG-05,UNBOUND,None,NOT_RUN,Actual current Master/native atomic activation and rejection with durable zero business delta
+CUA-11,CAT-02 CAT-03 STK-05,UNBOUND,None,NOT_RUN,Current fresh authority/use and identified 24-at-A1 / 20-at-A2 serial race
+CUA-12,REL-04 REL-08,UNBOUND,None,NOT_RUN,Durable original result/audit/outbox; duplicates/lost responses/restart/restore; successor SOURCE-HELD

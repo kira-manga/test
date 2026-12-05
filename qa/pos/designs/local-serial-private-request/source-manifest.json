@@ -1,0 +1,108 @@
+{
+  "freeze_id": "local-serial-private-request-v1",
+  "freeze_utc": "2026-11-02T05:30:27Z",
+  "status": "FROZEN_BEFORE_EXECUTION",
+  "scope": "Supplementary exact authenticated employee-private local serial-request boundary",
+  "requirement_inputs": [
+    {
+      "path": "qa/pos/contracts/local-serial-private-request.md",
+      "sha256": "e4d115652b206d9578da9754a09ea492cb6079be35c13837e1723d98b40ce65f"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    }
+  ],
+  "case_ids": [
+    "LSPR-001",
+    "LSPR-002",
+    "LSPR-003",
+    "LSPR-004",
+    "LSPR-005",
+    "LSPR-006",
+    "LSPR-007",
+    "LSPR-008"
+  ],
+  "variant_ids": [
+    "LSPR-001-OK",
+    "LSPR-001-NO-EMPLOYEE",
+    "LSPR-001-COPIED",
+    "LSPR-001-SUPPLIED-GRANT",
+    "LSPR-001-PLAN-DENIED",
+    "LSPR-001-WILDCARD",
+    "LSPR-002-UNBOUND",
+    "LSPR-002-MISSING",
+    "LSPR-002-CHANGED",
+    "LSPR-002-UNAUTHENTIC",
+    "LSPR-002-ADOPT",
+    "LSPR-003-COMPANY",
+    "LSPR-003-KIND",
+    "LSPR-003-PUBLICATION",
+    "LSPR-003-ENTITY",
+    "LSPR-003-CONTENT",
+    "LSPR-003-REQUESTER",
+    "LSPR-004-MEMBER",
+    "LSPR-004-MISSING-MEMBER",
+    "LSPR-004-SETTLED-HEAD",
+    "LSPR-004-LIFETIME",
+    "LSPR-004-SELF-CONSISTENT",
+    "LSPR-005-OTHER-PREPARE",
+    "LSPR-005-OTHER-READ",
+    "LSPR-005-SUPERVISOR",
+    "LSPR-005-OTHER-BRANCH",
+    "LSPR-005-FRESH-SESSION",
+    "LSPR-005-MOVED-DEVICE",
+    "LSPR-006-SESSION-REVOKED",
+    "LSPR-006-SESSION-EXPIRED",
+    "LSPR-006-EMPLOYEE-DISABLED",
+    "LSPR-006-DEVICE-RETIRED",
+    "LSPR-006-POLICY-REVOKED",
+    "LSPR-006-REVOKE-FIRST",
+    "LSPR-006-COMMIT-FIRST",
+    "LSPR-007-NAMED-HEAD",
+    "LSPR-007-REQUESTER-REVOKED",
+    "LSPR-007-COPIED-HEAD",
+    "LSPR-007-WRONG-COMPANY-HEAD",
+    "LSPR-007-ALTERED-ORIGINAL",
+    "LSPR-008-LOST-RESPONSE",
+    "LSPR-008-CANCEL",
+    "LSPR-008-RESTART",
+    "LSPR-008-CONCURRENT-RETRY"
+  ],
+  "artifact_sha256": {
+    "README.md": "a05200ac18278722dab7b50357d0ae8870692d6a9fc83975ba29ff28b7f35d14",
+    "cases.md": "0ccdb9cf7683887ed69fa72f57aab53f7662975e6576260a41495bc734babad6",
+    "fixtures.json": "d3fc1a937ac678cdc154533e2ada967c4569d8851f7d4b69f9389a4a0ba3dec8"
+  },
+  "execution": {
+    "status": "NOT RUN",
+    "tested_revision": null,
+    "results": [],
+    "platform_minimums": "record before platform execution"
+  },
+  "correction_policy": "Separately derived new version and rationale required; retain v1 and earlier outcomes."
+}

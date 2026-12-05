@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "freezeId": "approval-safe-replacement-v1",
+  "specificationVersion": 1,
+  "packetPath": "qa/pos/designs/approval-safe-replacement/",
+  "state": "FROZEN_EXPECTATIONS",
+  "frozenAt": "2026-11-01T21:44:45Z",
+  "hashAlgorithm": "SHA-256",
+  "contentHashes": {
+    "README.md": "c6a9ce9505f3450fb69ea37d25167b1c07a4156b9f50da9228cef3fe5e40c31f",
+    "cases.md": "3876decea5dec88fdb39525227fcdf009c156af91165ef0681c1974ba739a0e3",
+    "fixtures.json": "eb77a95066f8d78e357393d177b7770c36b13a4438451ff2c7e91209f668bf8e"
+  },
+  "requirementSourceHashes": {
+    "qa/pos/requirements/OWNER-DIRECTIVE.md": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+    "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e",
+    "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+    "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+    "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+    "qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7",
+    "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+    "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+  },
+  "assignedPreservedPacket": {
+    "packetId": "F1",
+    "packetPath": "qa/pos/designs/arrival-approval-workflow/",
+    "freezeId": "arrival-approval-workflow-v1",
+    "contentHashes": {
+      "README.md": "fc514415a97f0b4b6fc7186cb7054ff5b607b1ae0b506790f8cef2c6c3ff0d1f",
+      "cases.md": "4d069aacc3965cb10932b215855479e816118dc81aa71c148ba110836933ebf1",
+      "fixtures.json": "945f03bff1472c0d49390dd1d97dbb5f0a3c43b13b085f098249fef45cddf0f0"
+    },
+    "freezeFileSha256": "74a49495b41b17f4f5135ed27e37e7acfa4c9f1cc045ff32ebe9d482ef9bc129",
+    "requiredCompleteFixturePointers": [
+      "/authority",
+      "/policy",
+      "/retention",
+      "/sources",
+      "/products",
+      "/ruleCommon",
+      "/rules",
+      "/files",
+      "/originalManifests",
+      "/orderedSelectedOriginals",
+      "/journeys",
+      "/unknownDispatch"
+    ]
+  },
+  "caseIds": [
+    "ASR-01",
+    "ASR-02",
+    "ASR-03",
+    "ASR-04",
+    "ASR-05",
+    "ASR-06",
+    "ASR-07",
+    "ASR-08",
+    "ASR-09",
+    "ASR-10",
+    "ASR-11",
+    "ASR-12",
+    "ASR-13",
+    "ASR-14",
+    "ASR-15",
+    "ASR-16"
+  ],
+  "finiteVariantRows": 123,
+  "actionRouteTargets": 12,
+  "fullJourneys": 3,
+  "executionStatus": "NOT_RUN",
+  "allWholeCasesAndVariants": "NOT_RUN",
+  "publicProductionBindingStatus": "UNBOUND",
+  "unresolvedExpectedOutcomeDecisions": [],
+  "artifactValidation": "16 unique cases, 123 unique finite variant rows, 12 action/route targets, 3 journeys, local/external fixture references, original scenario/gate citations, independently calculated 24/6 quantity conservation and fixed financial vector, consume/retire mutual exclusion, exact 16-previous plus separate-current capacity boundary, unchanged assigned arrival packet hashes and publication-content scan checked. No application execution.",
+  "verificationBoundary": "Artifact validation freezes a requirements specification only; it establishes no production test result, native Master qualification, implementation completion or owner acceptance. Central implementation and verification remain held.",
+  "correctionPolicy": "Preserve this version and earlier freezes. Bind public production contracts without weakening semantic inputs/assertions/outcomes; expectation corrections require an additive independently derived version and rationale."
+}

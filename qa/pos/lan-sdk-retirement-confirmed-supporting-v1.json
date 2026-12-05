@@ -1,0 +1,43 @@
+{
+  "independent_design_inputs": {
+    "qa/pos/designs/lan-master-client-v1/cases.json": "8686cc95967eb67d3ebf612127046b9d124aeda25a209846c58f469100b70491",
+    "qa/pos/designs/lan-master-client-v1/fixtures.json": "929f9da823f06b1e6af1c546e10218800b13a20bde7efacb90ed55265cda396c",
+    "qa/pos/designs/lan-master-client-v1/freeze.json": "d33256cba3cd4739cd9f9d08100777dc5b110b98afd4a18775d671579234d1a5"
+  },
+  "physical_session_design": {
+    "qa/pos/designs/local-rpc-physical-session/cases.md": "a2d5c705de16216d3c327b54c32e0f7de3b7e5b47da5e94a9bfcf1bb3aff77f4",
+    "qa/pos/designs/local-rpc-physical-session/fixtures.json": "57675ceec50c2cdd896ba31665479853e289be724154cd79f9779a1c7059f165",
+    "qa/pos/designs/local-rpc-physical-session/source-manifest-v1.1.json": "cd56de71311a9400a2941aa1f235e108704eea15a82c0f52844371b6d4ce327b",
+    "qa/pos/contracts/LOCAL-RPC-PHYSICAL-SESSION.md": "eabe9ecddeeda93ddf90e74e140807d736de226dec19ee64ca6bfd70dd98ede5"
+  },
+  "watchdog_policy": {
+    "process_millis": 600000,
+    "executor_millis": 660000,
+    "barrier_millis": 180000
+  },
+  "id": "POS-LAN-SDK-RETIREMENT-CONFIRMED-SUPPORTING",
+  "mapping_version": "lan-sdk-retirement-confirmed-supporting-v1.0.0",
+  "supporting_extension": "lan-sdk-retirement-confirmed-supporting-v1.0.0",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "frozen_utc": "2026-11-20T01:08:57.038366+00:00",
+  "previous_mapping": "qa/pos/lan-exact-physical-session-supporting-v1.json",
+  "coverage": [
+    "PHS-10",
+    "PHS-11",
+    "PHS-12",
+    "PHS-13"
+  ],
+  "observations": [
+    "Use the retained original Master and both native pairings from the prior exact-session runner. Client 2 dials only after Client 1 has authenticated. On the Master verify exactly two accepted sockets and the matching actual protected original scopes.",
+    "Run the existing cancelled-read check, then revoke the exact original SDK application session while its protected callback is held. That callback must disclose no private result.",
+    "Pause once inside the official first Master TCP socket close, below the SDK physical-session capability. Require Closing, inactive original session, and independently active Client 2. Cancel only the first retirement waiter. A second observer waits while close is held.",
+    "Release the one observed raw close. Verify the actual underlying JVM socket close returns and the original waiter stays cancelled. Record the actual outcome returned by the SDK to the uncancelled observer.",
+    "Return normally from the socket close. Exact original SDK capability is Closed, cannot register again, and a read on the retired owner is refused.",
+    "Repeat exact original retirement after fresh same-key reconstruction. There is no second invocation of the original socket close. The successor and separate Client 2 retain protected serving; all roles eventually close."
+  ],
+  "limits": [
+    "Linux SOFTWARE OS and key stand-ins, actual official rc13 restricted TCP. The cut uses a controlled completion barrier or lost acknowledgement at the SDK transport SPI. It does not claim an observed spontaneous native socket, Keychain or CNG failure.",
+    "Supporting portions of PHS-10 to PHS-13 and E3-056. No production grant, artificial application session, substituted data verifier or changed SDK deadline."
+  ]
+}

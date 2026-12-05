@@ -1,0 +1,40 @@
+{
+  "accepted_at": "2026-10-24T23:09:04.781099+00:00",
+  "application_acceptance": false,
+  "central": "HELD_NOT_RUN",
+  "central_only_gates": "7_DEFERRED_NOT_PASS",
+  "current_source_assertions": "2343_NOT_RUN",
+  "current_source_cases": "645_NOT_RUN",
+  "exact_source_only": "4add67deee1863777d8297ed2db66ba0d4414dc2a65fc8b6f5445111e34b3ff4",
+  "frozen_test_oracle_changes": false,
+  "full_case_or_assertion_passes": 0,
+  "independent_metadata_reviewer": "/root/food_workflows",
+  "inventory": {
+    "assertions": 2343,
+    "cases": 645,
+    "suites": 6
+  },
+  "lead": "/root",
+  "lead_audit": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/reviews/traceability-v4/lead-20261024T230904.029725Z/AUDIT.json",
+  "lead_audit_sha256": "b5c720e1d4078b68e7d170f4b490f1d13f26d96cdf65c87211c55ad58ffe1e9b",
+  "local_mixed_requirements": "318_NOT_RUN",
+  "meaning": "Accept exact requirements/inventory/ownership/frozen-pointer/status metadata only, not component completion, requirement coverage, execution, device qualification or owner readiness.",
+  "new_runtime_execution": false,
+  "original": {
+    "features": 105,
+    "gates": 79,
+    "platform_profiles": 30,
+    "scenarios": 141
+  },
+  "pending_candidate_labels_preserved": true,
+  "platforms": "30_NOT_RUN_NOT_VERIFIED",
+  "proposer": "/root",
+  "review": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/reviews/traceability-v4/food-reviewer",
+  "review_seal_sha256": "91da34d32f258a4d07f00d3eb602a7fd4ab7596cdf89d685e6b4848c6a4faef1",
+  "schema": "lead-traceability-sidecar-disposition/v3",
+  "scope_precedence": "Original scope register and local obligations override design_scope in frozen physical docs. Q-BE-08, Q-BE-09 and Q-BE-10 are MIXED and remain local NOT_RUN. Preserve original frozen text.",
+  "sidecar": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v4-STAGED/projection-v2",
+  "sidecar_projection_manifest_sha256": "fa492cb2a2fe0f960543bf056fd37b96643e9e9a2dcabf06e5f79a4ae91e3b8f",
+  "source_inheritance": "NONE; historical23de13PARTIAL cases/33PARTIAL assertions stay historical only",
+  "status": "ACCEPTED_EXACT_SIX_SUITE_METADATA_WITH_ORIGINAL_SCOPE_PRECEDENCE"
+}

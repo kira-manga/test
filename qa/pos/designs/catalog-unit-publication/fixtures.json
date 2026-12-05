@@ -1,0 +1,167 @@
+{
+  "specificationVersion": "candidate-v1",
+  "status": "NOT_RUN",
+  "syntheticOnly": true,
+  "publicApiBinding": "UNKNOWN",
+  "interpretation": {
+    "keys": "Specification labels; not application DTOs, unit enums or wire fields.",
+    "ratio": "Exact mathematical convention: to-base quantity = entered quantity * numerator / denominator. Public encoding is unknown.",
+    "numbers": "Exact decimal or integer strings; no floating approximation. Money minor units are EGP cents.",
+    "identity": "Labels distinguish companies, branches, products and operations. Executor must bind valid scoped stable identities without altering expectations.",
+    "currency": "EGP",
+    "excludedPriceEffects": ["tax", "discount", "charge", "quantity tier", "alternate channel rule"],
+    "businessSideEffectsOfPreviewOrRejection": "ZERO; safe rejection/audit/operation records are allowed."
+  },
+  "fixtures": {
+    "F-CUP-COUNT": {
+      "company": "synthetic-company-a",
+      "branch": "synthetic-branch-a",
+      "product": "synthetic-bottle-a",
+      "baseUnit": {"label": "bottle", "dimension": "count", "precision": "0"},
+      "enteredUnit": {"label": "carton", "dimension": "count", "precision": "0"},
+      "activeConversion": {"revision": "1", "numerator": "12", "denominator": "1"},
+      "futureConversion": {"revision": "2", "numerator": "10", "denominator": "1"},
+      "packBarcodeLabel": "000012",
+      "initialOnHand": "0",
+      "previewInputs": [{"entered": "2", "revision": "1", "expectedBase": "24"}, {"entered": "2", "revision": "2", "expectedBase": "20"}]
+    },
+    "F-CUP-SECOND-PRODUCT": {
+      "company": "synthetic-company-a",
+      "branch": "synthetic-branch-a",
+      "product": "synthetic-piece-b",
+      "baseUnit": {"label": "piece", "dimension": "count", "precision": "0"},
+      "enteredUnit": {"label": "carton", "dimension": "count", "precision": "0"},
+      "conversion": {"revision": "1", "numerator": "6", "denominator": "1"},
+      "input": "2",
+      "expectedBase": "12",
+      "unauthorizedRelatedCompany": "synthetic-company-b"
+    },
+    "F-CUP-MASS": {
+      "product": "synthetic-flour",
+      "baseUnit": {"label": "kilogram", "dimension": "mass", "precision": "6"},
+      "enteredUnit": {"label": "gram", "dimension": "mass", "precision": "3"},
+      "conversion": {"revision": "1", "numerator": "1", "denominator": "1000"},
+      "input": "1125",
+      "expectedBase": "1.125"
+    },
+    "F-CUP-LENGTH": {
+      "product": "synthetic-fabric",
+      "baseUnit": {"label": "metre", "dimension": "length", "precision": "6"},
+      "enteredUnit": {"label": "centimetre", "dimension": "length", "precision": "3"},
+      "conversion": {"revision": "1", "numerator": "1", "denominator": "100"},
+      "input": "250",
+      "expectedBase": "2.5"
+    },
+    "F-CUP-VOLUME": {
+      "product": "synthetic-liquid",
+      "baseUnit": {"label": "litre", "dimension": "volume", "precision": "6"},
+      "enteredUnit": {"label": "millilitre", "dimension": "volume", "precision": "3"},
+      "conversion": {"revision": "1", "numerator": "1", "denominator": "1000"},
+      "input": "1250",
+      "expectedBase": "1.25"
+    },
+    "F-CUP-INVALID-RATIOS": {
+      "product": "synthetic-bottle-a",
+      "input": "2",
+      "invalid": [
+        {"numerator": "12", "denominator": "0", "reason": "undefined division"},
+        {"numerator": "0", "denominator": "1", "exactCandidateBase": "0", "reason": "nonpositive business quantity"},
+        {"numerator": "-12", "denominator": "1", "exactCandidateBase": "-24", "reason": "nonpositive business quantity"},
+        {"numerator": "12", "denominator": "-1", "exactCandidateBase": "-24", "reason": "nonpositive business quantity"}
+      ],
+      "activeRatioAfterRejection": {"numerator": "12", "denominator": "1"},
+      "doubleNegativeRepresentation": "UNKNOWN; mathematically positive, sign-encoding contract not assigned"
+    },
+    "F-CUP-DENSITY": {
+      "product": "synthetic-oil-o",
+      "baseUnit": {"label": "kilogram", "dimension": "mass", "precision": "6"},
+      "enteredUnit": {"label": "litre", "dimension": "volume", "precision": "6"},
+      "conversion": {"revision": "1", "numerator": "4", "denominator": "5"},
+      "evidence": {
+        "label": "synthetic-product-o-density-evidence-v1",
+        "declaredFact": "For this synthetic product and approved conditions only, one litre is exactly 0.8 kilograms.",
+        "approval": "Synthetic fixture prerequisite, not a real-world calibration or public evidence schema."
+      },
+      "input": "1.25",
+      "expectedBase": "1",
+      "productWithoutEvidence": "synthetic-water-w",
+      "invalidCrossDimensionPair": ["gram", "metre"],
+      "universalKilogramLitreMapping": "REJECT"
+    },
+    "F-CUP-PRECISION": {
+      "vectors": [
+        {"label": "entered-whole-carton", "entered": "0.5", "inputPrecision": "0", "numerator": "12", "denominator": "1", "exactCandidateBase": "6", "expected": "REJECT"},
+        {"label": "six-digit-base-boundary", "entered": "0.001", "inputPrecision": "3", "basePrecision": "6", "numerator": "1", "denominator": "1000", "expectedBase": "0.000001", "expected": "SUPPORTED"},
+        {"label": "unsupported-seventh-digit", "entered": "0.0001", "inputPrecision": "3", "basePrecision": "6", "numerator": "1", "denominator": "1000", "exactCandidateBase": "0.0000001", "expected": "REJECT"},
+        {"label": "three-digit-input-supported", "entered": "1.125", "inputPrecision": "3", "basePrecision": "3", "numerator": "1", "denominator": "1", "expectedBase": "1.125", "expected": "SUPPORTED"},
+        {"label": "three-digit-input-rejected", "entered": "1.0001", "inputPrecision": "3", "basePrecision": "3", "numerator": "1", "denominator": "1", "exactCandidateBase": "1.0001", "expected": "REJECT"},
+        {"label": "nonterminating-destination", "entered": "1", "inputPrecision": "0", "basePrecision": "6", "numerator": "1", "denominator": "3", "exactCandidateBaseFraction": "1/3", "expected": "REJECT", "forbiddenRoundedBase": "0.333333"}
+      ],
+      "definitionOfNonterminatingRatioForOtherQuantities": "UNKNOWN; only the submitted unrepresentable quantity is assigned an exact rejection oracle"
+    },
+    "F-CUP-SERIAL": {
+      "product": "synthetic-serialized-item",
+      "tracking": "serialized",
+      "baseUnit": {"label": "piece", "dimension": "count", "precision": "0"},
+      "rejectedInput": "1.5",
+      "expectedBusinessDelta": "ZERO"
+    },
+    "F-CUP-RELEASES": {
+      "scope": "Authenticated approved catalog material staged locally; fixture does not publish through central services.",
+      "revision1": {"label": "synthetic-catalog-r1", "cartonNumerator": "12", "cartonDenominator": "1"},
+      "revision2": {"label": "synthetic-catalog-r2", "requiresRevision": "1", "cartonNumerator": "10", "cartonDenominator": "1", "complete": true, "authorized": true},
+      "invalidVariants": ["gram-to-metre", "missing-required-dependency", "incompatible-schema", "out-of-order-required-dependency"],
+      "actualManifestAndApplicationApi": "UNKNOWN"
+    },
+    "F-CUP-RECEIVE": {
+      "productFixture": "F-CUP-COUNT",
+      "actor": "synthetic-authorized-receiver",
+      "initialOnHand": "0",
+      "initialValueMinor": "0",
+      "baseUnitCost": "2",
+      "allAcceptedAndReleased": true,
+      "invoicePresent": false,
+      "actualSettlement": false,
+      "receipt1": {"operation": "synthetic-receipt-op-1", "label": "R1", "enteredCartons": "2", "conversionRevision": "1", "numerator": "12", "denominator": "1", "expectedBase": "24", "expectedValueMinor": "4800"},
+      "receipt2": {"operation": "synthetic-receipt-op-2", "label": "R2", "enteredCartons": "2", "conversionRevision": "2", "numerator": "10", "denominator": "1", "expectedBase": "20", "expectedValueMinor": "4000"},
+      "afterBoth": {"onHand": "44", "valueMinor": "8800", "cashDeltaMinor": "0", "supplierInvoiceDeltaMinor": "0"},
+      "mismatchedRetry": {"operation": "synthetic-receipt-op-1", "enteredCartons": "3", "exactCandidateBase": "36", "expected": "REJECT_WITHOUT_SECOND_EFFECT"}
+    },
+    "F-CUP-SALE": {
+      "productFixture": "F-CUP-COUNT",
+      "actor": "synthetic-cashier-a",
+      "initialOnHand": "24",
+      "initialValueMinor": "4800",
+      "baseUnitPrice": "5",
+      "baseUnitCost": "2",
+      "uncommittedAutoReprice": false,
+      "originalQuoteAndLock": {"enteredCartons": "1", "conversionRevision": "1", "expectedBase": "12", "payableMinor": "6000", "reserved": "12", "onHand": "24", "available": "12"},
+      "newQuoteAfterRevision2": {"enteredCartons": "1", "conversionRevision": "2", "expectedBase": "10", "payableMinor": "5000", "quoteOnlyStockIssue": "0"},
+      "originalFinalization": {"actualCashCollectionMinor": "6000", "issuedBase": "12", "onHand": "12", "valueMinor": "2400", "soldBase": "12", "salesMinor": "6000", "collectionsMinor": "6000"},
+      "raceAllowedCommittedLocks": [
+        {"conversionRevision": "1", "base": "12", "payableMinor": "6000", "reserved": "12", "available": "12"},
+        {"conversionRevision": "2", "base": "10", "payableMinor": "5000", "reserved": "10", "available": "14"}
+      ],
+      "explicitlyStaleRaceRequest": {"expected": "REJECT_WITH_ZERO_BUSINESS_DELTA_IF_PUBLIC_CONTRACT_REQUIRES_OLD_EXPECTED_REVISION", "onHand": "24", "reserved": "0"}
+    },
+    "F-CUP-LAST-PACK": {
+      "productFixture": "F-CUP-COUNT",
+      "activeConversionRevision": "2",
+      "cartonNumerator": "10",
+      "cartonDenominator": "1",
+      "initialOnHand": "10",
+      "initialValueMinor": "2000",
+      "baseUnitPrice": "5",
+      "clients": ["synthetic-client-a", "synthetic-client-b"],
+      "operations": ["synthetic-collection-op-a", "synthetic-collection-op-b"],
+      "beforeWinnerFinalization": {"onHand": "10", "reserved": "10", "available": "0"},
+      "afterWinnerFinalization": {"onHand": "0", "valueMinor": "0", "soldBase": "10", "salesMinor": "5000", "collectionsMinor": "5000", "logicalStockIssues": "1"}
+    },
+    "F-CUP-AUTHORITY": {
+      "allowed": ["current admitted device", "current active non-retired master", "current active branch employee session", "explicit activated action grant", "correct product and branch scope"],
+      "rejectedNewOperations": ["expired session", "revoked session", "disabled employee", "permission removed before commit", "unadmitted device", "other branch or company reference", "central admin identity used as branch employee", "retired master", "stale authority"],
+      "priorCommittedReceipt": {"label": "R1", "base": "24", "valueMinor": "4800", "actor": "synthetic-authorized-receiver", "conversionRevision": "1"},
+      "grantsAndAdmissionApi": "UNKNOWN"
+    }
+  }
+}

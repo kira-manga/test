@@ -1,0 +1,2676 @@
+{
+  "design": "food-handoff-discovery-v1",
+  "original_scenario_count": 141,
+  "additive_case_count": 54,
+  "authority": "Original triggers/outcomes retained verbatim. A link is not scenario-wide proof, and absence from additive scope is not an exclusion. All prior frozen designs/141 obligations remain unchanged.",
+  "original_scenarios": [
+    {
+      "id": "CASH-01",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Cash, shifts and custody",
+      "line": 13,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L13",
+      "original_trigger": "Open a drawer with counted float 1,000",
+      "original_required_outcome": "One cashier/one active session; opening cash 1,000 and sales zero; retry creates no second opening",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "CASH-02",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Cash, shifts and custody",
+      "line": 14,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L14",
+      "original_trigger": "Attempt a second cashier session on the occupied drawer",
+      "original_required_outcome": "Reject competing custody without changing either session",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "CASH-03",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Cash, shifts and custody",
+      "line": 15,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L15",
+      "original_trigger": "Opening 1,000; received 5,000; change 400; cash refunds 200; pay-in 100; pay-out 150; safe drop 3,000; external tenders 4,000",
+      "original_required_outcome": "Expected closing cash 2,350; external tenders shown separately; no double subtraction of change",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "CASH-04",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Cash, shifts and custody",
+      "line": 16,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L16",
+      "original_trigger": "Count 2,360 against expected 2,350",
+      "original_required_outcome": "Overage 10; preserve actual count; no invented sale or forced employee debt",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "CASH-05",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Cash, shifts and custody",
+      "line": 17,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L17",
+      "original_trigger": "Retain float 500 from actual closing cash 2,360",
+      "original_required_outcome": "Closing safe transfer 1,860; safe acknowledgement shares the transfer ID and is not revenue",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "CASH-06",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Cash, shifts and custody",
+      "line": 18,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L18",
+      "original_trigger": "Logout, lock screen or move to another admitted device",
+      "original_required_outcome": "Human session changes do not close, transfer or duplicate cash custody",
+      "additive_case_ids": [
+        "FHD-001",
+        "FHD-002",
+        "FHD-003",
+        "FHD-006",
+        "FHD-010",
+        "FHD-011",
+        "FHD-043",
+        "FHD-048"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "CASH-07",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Cash, shifts and custody",
+      "line": 19,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L19",
+      "original_trigger": "Refund a previous day's receipt from today's cashier drawer",
+      "original_required_outcome": "Today's actual cash decreases; original sale linked; previous closing report remains immutable",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "CASH-08",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Cash, shifts and custody",
+      "line": 20,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L20",
+      "original_trigger": "Close during an unknown collection outcome",
+      "original_required_outcome": "Recover the original command or preserve explicit controlled exception; no silently lost payment or duplicate next-shift collection",
+      "additive_case_ids": [
+        "FHD-009",
+        "FHD-011"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "CASH-09",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Cash, shifts and custody",
+      "line": 21,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L21",
+      "original_trigger": "Submit closing while another request attempts a payment",
+      "original_required_outcome": "Deterministic closing cut: request belongs to the open session before the cut or is rejected; no uncounted post-cut movement",
+      "additive_case_ids": [
+        "FHD-011",
+        "FHD-036"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "CASH-10",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Cash, shifts and custody",
+      "line": 22,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L22",
+      "original_trigger": "Manager reviews a submitted variance after the next shift opens",
+      "original_required_outcome": "Append review/adjustment evidence; no reopening or overwriting of the original count",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "CASH-11",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Cash, shifts and custody",
+      "line": 23,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L23",
+      "original_trigger": "Safe transfer receipt is lost/duplicated",
+      "original_required_outcome": "Recover one transfer; show unresolved custody until acknowledged; never count it twice",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "CASH-12",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Cash, shifts and custody",
+      "line": 24,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L24",
+      "original_trigger": "Refund/pay-out exceeds available drawer cash",
+      "original_required_outcome": "Do not claim cash paid; retain obligation and require actual replenishment/allowed alternative",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "OWN-01",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Identity, order ownership and table/bill operations",
+      "line": 30,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L30",
+      "original_trigger": "A user from branch A attempts login/action in branch B",
+      "original_required_outcome": "Require a separate enabled B account; no inherited A permissions, drawer or orders",
+      "additive_case_ids": [
+        "FHD-015",
+        "FHD-016",
+        "FHD-018",
+        "FHD-021",
+        "FHD-022",
+        "FHD-052",
+        "FHD-054"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "OWN-02",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Identity, order ownership and table/bill operations",
+      "line": 31,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L31",
+      "original_trigger": "User B logs into a device previously used by A",
+      "original_required_outcome": "Clear A's private UI/tokens; retain protected unresolved operations attributed to A",
+      "additive_case_ids": [
+        "FHD-006",
+        "FHD-008",
+        "FHD-016",
+        "FHD-022",
+        "FHD-023",
+        "FHD-032",
+        "FHD-041",
+        "FHD-051"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "OWN-03",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Identity, order ownership and table/bill operations",
+      "line": 32,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L32",
+      "original_trigger": "Another cashier lists, opens or edits an owner's active order",
+      "original_required_outcome": "Deny ordinary access through list, direct ID, subscription and cached projection",
+      "additive_case_ids": [
+        "FHD-001",
+        "FHD-004",
+        "FHD-006",
+        "FHD-007",
+        "FHD-010",
+        "FHD-013",
+        "FHD-014",
+        "FHD-015",
+        "FHD-016",
+        "FHD-017",
+        "FHD-018",
+        "FHD-019",
+        "FHD-020",
+        "FHD-021",
+        "FHD-022",
+        "FHD-023",
+        "FHD-024",
+        "FHD-027",
+        "FHD-028",
+        "FHD-030",
+        "FHD-052",
+        "FHD-054"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "OWN-04",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Identity, order ownership and table/bill operations",
+      "line": 33,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L33",
+      "original_trigger": "Owner offers a handoff and recipient accepts twice",
+      "original_required_outcome": "Exactly one ownership transition; original creator and earlier payment actors preserved",
+      "additive_case_ids": [
+        "FHD-001",
+        "FHD-002",
+        "FHD-003",
+        "FHD-004",
+        "FHD-005",
+        "FHD-006",
+        "FHD-007",
+        "FHD-008",
+        "FHD-011",
+        "FHD-012",
+        "FHD-013",
+        "FHD-014",
+        "FHD-017",
+        "FHD-018",
+        "FHD-019",
+        "FHD-020",
+        "FHD-024",
+        "FHD-025",
+        "FHD-026",
+        "FHD-027",
+        "FHD-028",
+        "FHD-029",
+        "FHD-030",
+        "FHD-031",
+        "FHD-032",
+        "FHD-033",
+        "FHD-034",
+        "FHD-035",
+        "FHD-037",
+        "FHD-038",
+        "FHD-039",
+        "FHD-040",
+        "FHD-041",
+        "FHD-042",
+        "FHD-043",
+        "FHD-044",
+        "FHD-045",
+        "FHD-046",
+        "FHD-048",
+        "FHD-049",
+        "FHD-050",
+        "FHD-051",
+        "FHD-052",
+        "FHD-053"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "OWN-05",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Identity, order ownership and table/bill operations",
+      "line": 34,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L34",
+      "original_trigger": "Handoff races with payment/another handoff",
+      "original_required_outcome": "Version/lock policy gives one valid outcome; no second owner or relabelled collection",
+      "additive_case_ids": [
+        "FHD-003",
+        "FHD-005",
+        "FHD-009",
+        "FHD-024",
+        "FHD-026",
+        "FHD-028",
+        "FHD-029",
+        "FHD-030",
+        "FHD-031",
+        "FHD-033",
+        "FHD-034",
+        "FHD-035",
+        "FHD-036",
+        "FHD-037",
+        "FHD-045",
+        "FHD-053"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "OWN-06",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Identity, order ownership and table/bill operations",
+      "line": 35,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L35",
+      "original_trigger": "Manager reassigns an absent employee's order",
+      "original_required_outcome": "Explicit permission/reason and audit; cash already collected remains with its original session",
+      "additive_case_ids": [
+        "FHD-002",
+        "FHD-003",
+        "FHD-009",
+        "FHD-010",
+        "FHD-011",
+        "FHD-031",
+        "FHD-047",
+        "FHD-048"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "OWN-07",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Identity, order ownership and table/bill operations",
+      "line": 36,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L36",
+      "original_trigger": "Kitchen or courier opens its assigned projection",
+      "original_required_outcome": "Required task data visible; unrelated prices/customer/financial records remain inaccessible",
+      "additive_case_ids": [
+        "FHD-001",
+        "FHD-004",
+        "FHD-015",
+        "FHD-016",
+        "FHD-018",
+        "FHD-019",
+        "FHD-030"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "OWN-08",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Identity, order ownership and table/bill operations",
+      "line": 37,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L37",
+      "original_trigger": "Split or merge a bill with shared fees and partial payments",
+      "original_required_outcome": "Exact quantities, charges and collected amounts preserved once; no repeated ingredient issue",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "OWN-09",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Identity, order ownership and table/bill operations",
+      "line": 38,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L38",
+      "original_trigger": "Split/merge across incompatible branch/company or without both ownership grants",
+      "original_required_outcome": "Reject without partial mutation",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "OWN-10",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Identity, order ownership and table/bill operations",
+      "line": 39,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L39",
+      "original_trigger": "Authorized return operator looks up another cashier's historical receipt",
+      "original_required_outcome": "Only necessary receipt data accessible; create a new linked return, preserving original ownership/history",
+      "additive_case_ids": [
+        "FHD-019",
+        "FHD-048"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "OWN-11",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Identity, order ownership and table/bill operations",
+      "line": 40,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L40",
+      "original_trigger": "Staff accidentally creates two separate orders for one intended request",
+      "original_required_outcome": "Explicitly link/cancel the duplicate; preserve any real preparation/payment effects instead of treating different operation IDs as automatic transport duplicates",
+      "additive_case_ids": [
+        "FHD-029"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "KIT-01",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Kitchen, inventory issue and cancellations",
+      "line": 46,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L46",
+      "original_trigger": "Send two burgers; initial bread 10, meat 1,500 g; each requires one bread and 150 g meat",
+      "original_required_outcome": "Bread 8 and meat 1,200 g; two durable portion tasks and one set of issue effects",
+      "additive_case_ids": [
+        "FHD-001"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "KIT-02",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Kitchen, inventory issue and cancellations",
+      "line": 47,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L47",
+      "original_trigger": "Retry the same kitchen send after a lost reply/restart",
+      "original_required_outcome": "Same tasks/issue IDs and quantities; no second deduction or new independent ticket",
+      "additive_case_ids": [
+        "FHD-001",
+        "FHD-002",
+        "FHD-005",
+        "FHD-039"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "KIT-03",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Kitchen, inventory issue and cancellations",
+      "line": 48,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L48",
+      "original_trigger": "Cancel one of those two portions before verified start",
+      "original_required_outcome": "Bread 9 and meat 1,350 g; reverse original allocation for one portion only",
+      "additive_case_ids": [
+        "FHD-005",
+        "FHD-012",
+        "FHD-049"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "KIT-04",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Kitchen, inventory issue and cancellations",
+      "line": 49,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L49",
+      "original_trigger": "Cancel both after preparation starts",
+      "original_required_outcome": "Bread stays 8 and meat 1,200 g; waste/cost disposition recorded without another negative issue",
+      "additive_case_ids": [
+        "FHD-012"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "KIT-05",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Kitchen, inventory issue and cancellations",
+      "line": 50,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L50",
+      "original_trigger": "Some portions started and others not",
+      "original_required_outcome": "Restore only verified unstarted quantities; preserve started portion cost",
+      "additive_case_ids": [
+        "FHD-012"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "KIT-06",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Kitchen, inventory issue and cancellations",
+      "line": 51,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L51",
+      "original_trigger": "Start and confirm-before-start-cancellation arrive concurrently",
+      "original_required_outcome": "One transition wins; a cancelled portion cannot subsequently start from a stale screen",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "KIT-07",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Kitchen, inventory issue and cancellations",
+      "line": 52,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L52",
+      "original_trigger": "Paper ticket printed but preparation state unknown",
+      "original_required_outcome": "No automatic restock; cancellation awaits kitchen/authorized confirmation",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "KIT-08",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Kitchen, inventory issue and cancellations",
+      "line": 53,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L53",
+      "original_trigger": "Printer response lost or printer unavailable after kitchen send",
+      "original_required_outcome": "Committed issue remains durable; printing/reprint state explicit; no blind cancellation or duplicate preparation instruction",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "KIT-09",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Kitchen, inventory issue and cancellations",
+      "line": 54,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L54",
+      "original_trigger": "Recipe, yield, modifier or lot configuration changes after issue",
+      "original_required_outcome": "Cancellation uses the original snapshot/allocation; current recipe does not rewrite old consumption",
+      "additive_case_ids": [
+        "FHD-012",
+        "FHD-049"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "KIT-10",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Kitchen, inventory issue and cancellations",
+      "line": 55,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L55",
+      "original_trigger": "Merchant remakes an incorrectly prepared item",
+      "original_required_outcome": "New ingredients checked/issued; original waste recorded; one customer charge and no doubled sold quantity",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "KIT-11",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Kitchen, inventory issue and cancellations",
+      "line": 56,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L56",
+      "original_trigger": "Replacement ingredients insufficient",
+      "original_required_outcome": "Reject new preparation; offer authorized available alternative/refund, without negative stock",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "KIT-12",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Kitchen, inventory issue and cancellations",
+      "line": 57,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L57",
+      "original_trigger": "Finalize payment for portions already sent to kitchen",
+      "original_required_outcome": "Preserve prior ingredient deductions; finalization does not deduct them again",
+      "additive_case_ids": [
+        "FHD-001"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "KIT-13",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Kitchen, inventory issue and cancellations",
+      "line": 58,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L58",
+      "original_trigger": "Customer changes an already-started order",
+      "original_required_outcome": "Explicit charge/waiver and replacement decisions; old ingredients remain consumed and any paid difference is settled explicitly",
+      "additive_case_ids": [
+        "FHD-012"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "KIT-14",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Kitchen, inventory issue and cancellations",
+      "line": 59,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L59",
+      "original_trigger": "One kitchen station starts while another still shows queued",
+      "original_required_outcome": "Portion counts as started; no whole-recipe before-start reversal; ready requires every required task",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "KIT-15",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Kitchen, inventory issue and cancellations",
+      "line": 60,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L60",
+      "original_trigger": "Customer prepays before kitchen send",
+      "original_required_outcome": "Ingredients reserved before collection, retained while paid/unsent, then converted into one issue on send; cancellation releases reservation and resolves refund",
+      "additive_case_ids": [
+        "FHD-002",
+        "FHD-026",
+        "FHD-042",
+        "FHD-043"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "STK-01",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Sellable stock, receiving and counts",
+      "line": 66,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L66",
+      "original_trigger": "Sell a tracked item with zero available quantity",
+      "original_required_outcome": "Reject before requesting collection; no manager negative-stock bypass",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "STK-02",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Sellable stock, receiving and counts",
+      "line": 67,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L67",
+      "original_trigger": "Two clients compete for the last available quantity",
+      "original_required_outcome": "At most the available quantity reserved/sold; loser receives current shortage information",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "STK-03",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Sellable stock, receiving and counts",
+      "line": 68,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L68",
+      "original_trigger": "One recipe/kit component is short despite others being available",
+      "original_required_outcome": "Reject the selected batch atomically; do not partially issue hidden components",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "STK-04",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Sellable stock, receiving and counts",
+      "line": 69,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L69",
+      "original_trigger": "Stock exists only as expired, blocked, quarantined or reserved units",
+      "original_required_outcome": "Those quantities are not advertised or sold as available",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "STK-05",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Sellable stock, receiving and counts",
+      "line": 70,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L70",
+      "original_trigger": "Scan weighted/pack barcode or edit decimal quantities",
+      "original_required_outcome": "Exact configured conversion and authoritative price; leading-zero identifiers preserved; malformed formats rejected",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "STK-06",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Sellable stock, receiving and counts",
+      "line": 71,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L71",
+      "original_trigger": "Duplicate receiving/transfer receipt after lost acknowledgement",
+      "original_required_outcome": "One stock increase with the original source ID; discrepancies remain visible",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "STK-07",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Sellable stock, receiving and counts",
+      "line": 72,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L72",
+      "original_trigger": "Stock count overlaps sales/receipts",
+      "original_required_outcome": "Apply a verified movement cut/deltas or require recount; no silent balance overwrite",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "STK-08",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Sellable stock, receiving and counts",
+      "line": 73,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L73",
+      "original_trigger": "Collection outcome unknown while reservation would normally expire",
+      "original_required_outcome": "Preserve the reservation/evidence until explicit resolution; no double allocation to another sale",
+      "additive_case_ids": [
+        "FHD-009",
+        "FHD-036"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "STK-09",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Sellable stock, receiving and counts",
+      "line": 74,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L74",
+      "original_trigger": "Return accepted as damaged rather than sellable",
+      "original_required_outcome": "Quantity moves to quarantine/waste disposition; cannot be sold merely because money was refunded",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PAY-01",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Payments, unpaid service and delivery",
+      "line": 80,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L80",
+      "original_trigger": "Cashier records external terminal success while internet is unavailable",
+      "original_required_outcome": "Local validation and completion; no POS provider verification call required",
+      "additive_case_ids": [
+        "FHD-001",
+        "FHD-044"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "PAY-02",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Payments, unpaid service and delivery",
+      "line": 81,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L81",
+      "original_trigger": "Cashier records not-paid or an insufficient partial tender",
+      "original_required_outcome": "No false paid-sale finalization; remaining amount visible",
+      "additive_case_ids": [
+        "FHD-003"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "PAY-03",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Payments, unpaid service and delivery",
+      "line": 82,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L82",
+      "original_trigger": "Cash plus external tender with cash change",
+      "original_required_outcome": "Correct coverage and one net physical cash effect; no card change invented",
+      "additive_case_ids": [
+        "FHD-001",
+        "FHD-003"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "PAY-04",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Payments, unpaid service and delivery",
+      "line": 83,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L83",
+      "original_trigger": "External payment occurred, then reply/storage availability is uncertain",
+      "original_required_outcome": "Preserve attestation and operation ID; recover outcome without instructing another charge",
+      "additive_case_ids": [
+        "FHD-009",
+        "FHD-036",
+        "FHD-038",
+        "FHD-039",
+        "FHD-043"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "PAY-05",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Payments, unpaid service and delivery",
+      "line": 84,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L84",
+      "original_trigger": "Served check 300, customer pays 100 then leaves",
+      "original_required_outcome": "Actual collection 100; unpaid incident 200; no inventory restoration or automatic cashier shortage 200",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PAY-06",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Payments, unpaid service and delivery",
+      "line": 85,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L85",
+      "original_trigger": "Collect the remaining 200 in a later shift",
+      "original_required_outcome": "Current collecting session receives 200; original incident reduced once; no second sale/stock issue",
+      "additive_case_ids": [
+        "FHD-003",
+        "FHD-011"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "PAY-07",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Payments, unpaid service and delivery",
+      "line": 86,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L86",
+      "original_trigger": "Manager writes off an unpaid fulfilled check",
+      "original_required_outcome": "Approved exception and required accounting/fiscal treatment; no fictional cash movement or erasure of supply",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PAY-08",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Payments, unpaid service and delivery",
+      "line": 87,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L87",
+      "original_trigger": "COD order delivered but collector has not remitted",
+      "original_required_outcome": "Delivery, customer payment and collector custody remain separate; no second sale on remittance",
+      "additive_case_ids": [
+        "FHD-004"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "PAY-09",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Payments, unpaid service and delivery",
+      "line": 88,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L88",
+      "original_trigger": "Delivery refused/failed with prepared food or sealed goods",
+      "original_required_outcome": "Appropriate inspection/waste and fee/refund decision; no automatic ingredient restock",
+      "additive_case_ids": [
+        "FHD-004"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "PAY-10",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Payments, unpaid service and delivery",
+      "line": 89,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L89",
+      "original_trigger": "Correct wrong tender classification after shift close",
+      "original_required_outcome": "Linked adjustment explains original custody; no new physical cash entry without money moving",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PAY-11",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Payments, unpaid service and delivery",
+      "line": 90,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L90",
+      "original_trigger": "Attempt customer credit, stored balance or loyalty redemption",
+      "original_required_outcome": "Feature absent/disabled in release one; cannot use a generic tender to bypass paid coverage",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PAY-12",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Payments, unpaid service and delivery",
+      "line": 91,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L91",
+      "original_trigger": "Prepared takeaway is never collected",
+      "original_required_outcome": "Abandoned-pickup exception, actual food disposition and explicit prepaid refund/charge decision; not falsely delivered or converted into customer credit",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PAY-13",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Payments, unpaid service and delivery",
+      "line": 92,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L92",
+      "original_trigger": "Recorded external payment is later disputed/reversed",
+      "original_required_outcome": "Preserve original attestation; append evidence, reconciliation and actual subsequent cash/tender effects; no silent inventory restoration",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PAY-14",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Payments, unpaid service and delivery",
+      "line": 93,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L93",
+      "original_trigger": "Authorized exceptional retail release occurs before collection",
+      "original_required_outcome": "Availability checked, actual fulfillment/stock issue recorded once and unpaid obligation retained; no fictional payment or later second issue",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "RET-01",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Returns and exchanges",
+      "line": 99,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L99",
+      "original_trigger": "Same-branch partial return while offline",
+      "original_required_outcome": "Original local snapshot and entitlement used; no central lookup prerequisite",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "RET-02",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Returns and exchanges",
+      "line": 100,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L100",
+      "original_trigger": "Return receipt from another branch of the same company",
+      "original_required_outcome": "Reject and identify selling branch; no entitlement or stock mutation",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "RET-03",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Returns and exchanges",
+      "line": 101,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L101",
+      "original_trigger": "Simultaneous partial returns exceed remaining quantity/amount",
+      "original_required_outcome": "Atomically accept only valid remaining entitlement; duplicates return original result",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "RET-04",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Returns and exchanges",
+      "line": 102,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L102",
+      "original_trigger": "Accept return while external refund is pending/unknown",
+      "original_required_outcome": "Entitlement not reusable; refund due/unknown stays visible and recoverable",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "RET-05",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Returns and exchanges",
+      "line": 103,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L103",
+      "original_trigger": "Exchange return value 100 for replacement 130",
+      "original_required_outcome": "Linked return/new sale and restricted offset 100; actual collection 30 only",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "RET-06",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Returns and exchanges",
+      "line": 104,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L104",
+      "original_trigger": "Exchange return value 100 for replacement 80",
+      "original_required_outcome": "Restricted offset 80 and actual refund 20; no spendable store-credit balance",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "RET-07",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Returns and exchanges",
+      "line": 105,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L105",
+      "original_trigger": "Replacement becomes unavailable or collection fails during exchange",
+      "original_required_outcome": "Preserve accepted return and refund obligation; no fabricated completed replacement",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "RET-08",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Returns and exchanges",
+      "line": 106,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L106",
+      "original_trigger": "Prepared/served food refunded",
+      "original_required_outcome": "Refund handled separately; original ingredients not automatically restored",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "RET-09",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Returns and exchanges",
+      "line": 107,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L107",
+      "original_trigger": "Return after company price/tax/discount changes",
+      "original_required_outcome": "Use original permitted refundable snapshots/allocations, not today's price",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "RET-10",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Returns and exchanges",
+      "line": 108,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L108",
+      "original_trigger": "Receiptless return without enabled policy/approval",
+      "original_required_outcome": "Reject; exceptional permission cannot bypass evidence/valuation/inspection rules",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "RET-11",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Returns and exchanges",
+      "line": 109,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L109",
+      "original_trigger": "Order was created before actual customer delivery; an eligible goods return/defect claim arrives near its deadline",
+      "original_required_outcome": "Use actual receipt/delivery date and applicable category/reason policy; record claim/deadline independently of inspection or actual payout",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "RET-12",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Returns and exchanges",
+      "line": 110,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L110",
+      "original_trigger": "Change-of-mind exception applies to prepared/perishable goods, but customer reports merchant error/defect",
+      "original_required_outcome": "Separate remedy path remains available; no blanket denial and no automatic ingredient restock",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "RET-13",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Returns and exchanges",
+      "line": 111,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L111",
+      "original_trigger": "Company shortens its commercial policy after an earlier sale or ordinary operator limit blocks a remedy",
+      "original_required_outcome": "Preserve promised/applicable rights, record and escalate the claim; no erased obligation or silent application of a less favorable current rule",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "TAX-01",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Pricing, tax, reports and company separation",
+      "line": 117,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L117",
+      "original_trigger": "Company 100/revision 5; branch 120/revision 5; company 150/revision 6",
+      "original_required_outcome": "Activating revision 6 makes effective price 150; late old branch update cannot restore 120",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "TAX-02",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Pricing, tax, reports and company separation",
+      "line": 118,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L118",
+      "original_trigger": "Company changes one SKU while other SKU has a branch price",
+      "original_required_outcome": "Apply only the relevant price revisions; unrelated branch changes remain intact",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "TAX-03",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Pricing, tax, reports and company separation",
+      "line": 119,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L119",
+      "original_trigger": "Company update reaches preserved versus reprice-eligible open orders",
+      "original_required_outcome": "Apply configured policy; paid/collection-locked/customer-committed snapshots not silently changed",
+      "additive_case_ids": [
+        "FHD-049"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "TAX-04",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Pricing, tax, reports and company separation",
+      "line": 120,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L120",
+      "original_trigger": "Inclusive 114 and exclusive 100, each at illustrative 14%",
+      "original_required_outcome": "Combined net 200, tax 28 and payable 228 before other charges",
+      "additive_case_ids": [
+        "FHD-001"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "TAX-05",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Pricing, tax, reports and company separation",
+      "line": 121,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L121",
+      "original_trigger": "Fixed discount, mixed tax lines and partial return",
+      "original_required_outcome": "Advertised reduction, deterministic allocations and exact receipt totals; refund never exceeds original allocation",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "TAX-06",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Pricing, tax, reports and company separation",
+      "line": 122,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L122",
+      "original_trigger": "Dine-in service, takeaway and delivery charge policies",
+      "original_required_outcome": "Correct applicable charge bases/tax; no hidden delivery fee on takeaway or duplicate inclusive tax",
+      "additive_case_ids": [
+        "FHD-001",
+        "FHD-004"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "TAX-07",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Pricing, tax, reports and company separation",
+      "line": 123,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L123",
+      "original_trigger": "Food and clothing companies share one organization",
+      "original_required_outcome": "Independent catalogs/profiles/accounts; unauthorized cross-company IDs, sync and caches rejected",
+      "additive_case_ids": [
+        "FHD-016"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "TAX-08",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Pricing, tax, reports and company separation",
+      "line": 124,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L124",
+      "original_trigger": "Fiscal submission is delayed/retried/rejected",
+      "original_required_outcome": "Truthful document status and durable retry/exception under applicable regime; no duplicate fiscal document or rewritten original sale",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "TAX-09",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Pricing, tax, reports and company separation",
+      "line": 125,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L125",
+      "original_trigger": "Compare sales, collections, refunds, safe drops and incidents in reports",
+      "original_required_outcome": "Reconcile each category separately to its ledger; cash count is not equated with total sales",
+      "additive_case_ids": [
+        "FHD-003",
+        "FHD-011",
+        "FHD-012",
+        "FHD-048"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "REL-01",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Runtime, synchronization and recovery",
+      "line": 131,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L131",
+      "original_trigger": "One-device branch with no standby and central outage",
+      "original_required_outcome": "Existing local accounts and healthy local master continue ordinary checkout and same-branch returns",
+      "additive_case_ids": [
+        "FHD-041",
+        "FHD-044",
+        "FHD-046",
+        "FHD-052"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "REL-02",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Runtime, synchronization and recovery",
+      "line": 132,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L132",
+      "original_trigger": "Central/standby return after a long backlog",
+      "original_required_outcome": "Durable idempotent catch-up while new work continues; no repeated sales, stock issues or cash effects",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "REL-03",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Runtime, synchronization and recovery",
+      "line": 133,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L133",
+      "original_trigger": "Cashier client disconnected from master",
+      "original_required_outcome": "No independent financial finalization; preserve private drafts and unresolved evidence",
+      "additive_case_ids": [
+        "FHD-006",
+        "FHD-045",
+        "FHD-051"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "REL-04",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Runtime, synchronization and recovery",
+      "line": 134,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L134",
+      "original_trigger": "Master restarts after local commit but before response",
+      "original_required_outcome": "Original operation/result and actors recovered; outboxes remain durable",
+      "additive_case_ids": [
+        "FHD-002",
+        "FHD-006",
+        "FHD-008",
+        "FHD-025",
+        "FHD-027",
+        "FHD-029",
+        "FHD-032",
+        "FHD-033",
+        "FHD-034",
+        "FHD-038",
+        "FHD-039",
+        "FHD-040",
+        "FHD-041",
+        "FHD-042",
+        "FHD-043",
+        "FHD-044",
+        "FHD-045",
+        "FHD-050",
+        "FHD-051",
+        "FHD-053",
+        "FHD-054"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "REL-05",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Runtime, synchronization and recovery",
+      "line": 135,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L135",
+      "original_trigger": "Planned handover interrupted before/after sealing",
+      "original_required_outcome": "Safe abort before seal or controlled continuation after; no two active writers",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "REL-06",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Runtime, synchronization and recovery",
+      "line": 136,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L136",
+      "original_trigger": "Replaced old master returns",
+      "original_required_outcome": "Remains retired/isolated until controlled return; no automatic reclaiming of authority",
+      "additive_case_ids": [
+        "FHD-054"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "REL-07",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Runtime, synchronization and recovery",
+      "line": 137,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L137",
+      "original_trigger": "Mobile master activation, lock/background, force-stop and reopening",
+      "original_required_outcome": "Notice/idle policy applied; actual availability reported; reopening recovers only its still-active role",
+      "additive_case_ids": [
+        "FHD-051"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "REL-08",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Runtime, synchronization and recovery",
+      "line": 138,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L138",
+      "original_trigger": "Software upgrade with pending payment/kitchen/return work",
+      "original_required_outcome": "Compatible recovery/migration; stable operation IDs and no lost financial/stock evidence",
+      "additive_case_ids": [
+        "FHD-002",
+        "FHD-017",
+        "FHD-020",
+        "FHD-021",
+        "FHD-025",
+        "FHD-026",
+        "FHD-042",
+        "FHD-049"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "REL-09",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Runtime, synchronization and recovery",
+      "line": 139,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L139",
+      "original_trigger": "Restore branch from supported central recovery data or optional standby",
+      "original_required_outcome": "Verify coherent checkpoint, accounts/policies/orders/locks/custody/entitlements; disclose gaps; no stale bearer-token resurrection",
+      "additive_case_ids": [
+        "FHD-043",
+        "FHD-054"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "REL-10",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Runtime, synchronization and recovery",
+      "line": 140,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L140",
+      "original_trigger": "Disk full or power interruption during atomic command",
+      "original_required_outcome": "No false success; committed result recoverable or no effects; external physical payment evidence retained for reconciliation",
+      "additive_case_ids": [
+        "FHD-038",
+        "FHD-039",
+        "FHD-040"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "CFG-01",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Company permissions, report scope and approvals",
+      "line": 146,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L146",
+      "original_trigger": "Company head sets both amount and percentage discount ceilings",
+      "original_required_outcome": "Enforce both ceilings on master command and approval; changing the UI/request cannot bypass either",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "CFG-02",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Company permissions, report scope and approvals",
+      "line": 147,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L147",
+      "original_trigger": "An employee changes amount/lines after a manager approved the earlier document version",
+      "original_required_outcome": "Reject stale approval and request a valid grant; original cashier/approver identities preserved",
+      "additive_case_ids": [
+        "FHD-031",
+        "FHD-037",
+        "FHD-047"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "CFG-03",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Company permissions, report scope and approvals",
+      "line": 148,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L148",
+      "original_trigger": "Branch administrator tries to exceed delegated limits or grant themselves company-wide reports",
+      "original_required_outcome": "Reject escalation; explicit deny and company ceiling win; audit the attempt",
+      "additive_case_ids": [
+        "FHD-010",
+        "FHD-015",
+        "FHD-016",
+        "FHD-030",
+        "FHD-047"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "CFG-04",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Company permissions, report scope and approvals",
+      "line": 149,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L149",
+      "original_trigger": "Named sole operator has company-authorized self-approval for one action",
+      "original_required_outcome": "Permit only that bounded action; no implicit self-approval for cash write-off, policies or master recovery",
+      "additive_case_ids": [
+        "FHD-010",
+        "FHD-047"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "CFG-05",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Company permissions, report scope and approvals",
+      "line": 150,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L150",
+      "original_trigger": "Company revokes report/cost access while branch is offline, then reconnects",
+      "original_required_outcome": "Show central update pending; enforce current local policy until activation, then recheck sessions, queries, subscriptions and cached views",
+      "additive_case_ids": [
+        "FHD-014",
+        "FHD-015",
+        "FHD-022",
+        "FHD-023",
+        "FHD-024",
+        "FHD-031",
+        "FHD-046"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "CFG-06",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Company permissions, report scope and approvals",
+      "line": 151,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L151",
+      "original_trigger": "Cashier or inventory user requests hidden margin fields/export by direct ID or alternate endpoint",
+      "original_required_outcome": "Server filters/denies according to company-head grants; viewing quantities does not grant costs/export",
+      "additive_case_ids": [
+        "FHD-015",
+        "FHD-019",
+        "FHD-048"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "CFG-07",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Company permissions, report scope and approvals",
+      "line": 152,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L152",
+      "original_trigger": "A low-stock/payment alert is retried, opened by a removed recipient or acknowledged",
+      "original_required_outcome": "Deduplicate delivery; recheck access; acknowledgement does not create stock, resolve payment or expose sensitive lock-screen totals",
+      "additive_case_ids": [
+        "FHD-018",
+        "FHD-023"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "CFG-08",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Company permissions, report scope and approvals",
+      "line": 153,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L153",
+      "original_trigger": "Optional numeric approval limit was never configured",
+      "original_required_outcome": "Do not interpret omission as unlimited authority; show setup/action resolution without blocking unrelated routine checkout",
+      "additive_case_ids": [
+        "FHD-047"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "PRC-01",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Price rules and promotion allocations",
+      "line": 159,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L159",
+      "original_trigger": "Variant, category, channel, quantity and dated price rules overlap",
+      "original_required_outcome": "Stable documented precedence and preview; exact same result across retry/devices; protected order snapshot retained",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PRC-02",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Price rules and promotion allocations",
+      "line": 160,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L160",
+      "original_trigger": "Two automatic offers and a manual order discount target the same units",
+      "original_required_outcome": "Default exclusive group selects the eligible best reduction; only explicitly permitted stacking and limits apply",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PRC-03",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Price rules and promotion allocations",
+      "line": 161,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L161",
+      "original_trigger": "Two equal-value items cost 100 together; one is returned",
+      "original_required_outcome": "Original paid allocations are 50 each; one refund of 50, bounded remaining entitlement and no repricing the retained unit",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PRC-04",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Price rules and promotion allocations",
+      "line": 162,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L162",
+      "original_trigger": "Promotion requires unavailable component/quantity or basket changes during collection",
+      "original_required_outcome": "Reject insufficient stock/revalidate before lock; never silently change the locked payable or award nonexistent units",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PRC-05",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Price rules and promotion allocations",
+      "line": 163,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L163",
+      "original_trigger": "Company requests a globally single-use campaign across disconnected branches",
+      "original_required_outcome": "Reject unsupported configuration or require explicit allocated entitlements/coordination; ordinary branch code does not promise global uniqueness",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PRC-06",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Price rules and promotion allocations",
+      "line": 164,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L164",
+      "original_trigger": "Supplier cost changes while a price campaign is active",
+      "original_required_outcome": "Update purchase valuation only; selling price requires its authorized company release and promotion context",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "CAT-01",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Product capabilities, identity and production",
+      "line": 170,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L170",
+      "original_trigger": "Create size/color variants with only a subset of valid combinations",
+      "original_required_outcome": "Create only selected SKUs; correct independent stock/barcodes and inherited defaults; import retry produces no duplicates",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "CAT-02",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Product capabilities, identity and production",
+      "line": 171,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L171",
+      "original_trigger": "Receive two 12-unit cartons, later change future pack definition to 10",
+      "original_required_outcome": "Original receipt remains 24 base units; later document uses its own approved conversion",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "CAT-03",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Product capabilities, identity and production",
+      "line": 172,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L172",
+      "original_trigger": "Weigh an item, scan a malformed/ambiguous weighted code or use an invalid unit conversion",
+      "original_required_outcome": "Exact supported quantity; reject ambiguity/incompatible units; embedded price cannot silently bypass current company price",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "CAT-04",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Product capabilities, identity and production",
+      "line": 173,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L173",
+      "original_trigger": "Receive/return serialized product with duplicate serial or fractional quantity",
+      "original_required_outcome": "Reject invalid identity/quantity; valid return matches original sold serial and remaining entitlement",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "CAT-05",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Product capabilities, identity and production",
+      "line": 174,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L174",
+      "original_trigger": "An expiry-tracked variant exists in available and quarantined/expired lots",
+      "original_required_outcome": "Select only valid released quantities; later inspection release occurs once and retains provenance",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "CAT-06",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Product capabilities, identity and production",
+      "line": 175,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L175",
+      "original_trigger": "Prepare 10 finished units from a versioned recipe, then sell 3",
+      "original_required_outcome": "Ingredient issue occurs on production kitchen send; actual finished output posted once; sale reduces finished stock to 7 without another ingredient issue",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "CAT-07",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Product capabilities, identity and production",
+      "line": 176,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L176",
+      "original_trigger": "Sell virtual kit with mixed kitchen/retail/service components versus previously assembled stocked kit",
+      "original_required_outcome": "Virtual components preserve their own issue timing; parent payment never reissues them; assembled kit uses stocked output; no double deduction",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "CAT-08",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Product capabilities, identity and production",
+      "line": 177,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L177",
+      "original_trigger": "Configure recursive kit, fractional serial or incompatible ingredient dimensions",
+      "original_required_outcome": "Reject invalid capability combination before activation; existing valid catalog remains usable",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "CAT-09",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Product capabilities, identity and production",
+      "line": 178,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L178",
+      "original_trigger": "Change a tracked physical SKU to non-stock after selling it out",
+      "original_required_outcome": "Block casual conversion; require controlled version/migration/new SKU with preserved history, not a zero-stock bypass",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "CAT-10",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Product capabilities, identity and production",
+      "line": 179,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L179",
+      "original_trigger": "Record a refundable container deposit, return once, then retry from another client",
+      "original_required_outcome": "Separate container/liability and actual cash effects; receipt entitlement consumed once; no spendable customer balance",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PUR-01",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Purchasing, receiving and supplier settlement",
+      "line": 185,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L185",
+      "original_trigger": "Quick-receive without PO, with invoice and cash payment on one screen",
+      "original_required_outcome": "Separate linked receipt, invoice and actual pay-out; stock/cash/debt each change exactly once",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PUR-02",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Purchasing, receiving and supplier settlement",
+      "line": 186,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L186",
+      "original_trigger": "Supplier invoice arrives before goods",
+      "original_required_outcome": "Save actual invoice/unmatched status; no sellable stock increase and no fictional physical receipt",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PUR-03",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Purchasing, receiving and supplier settlement",
+      "line": 187,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L187",
+      "original_trigger": "Receive 24 units: accept 22 and hold 2 damaged",
+      "original_required_outcome": "Custody 24, sellable 22, rejected-held 2; invoice for 24 exposes mismatch; two units need fulfillment/claim resolution with no double replacement allowance; correct ownership/value treatment",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PUR-04",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Purchasing, receiving and supplier settlement",
+      "line": 188,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L188",
+      "original_trigger": "Two clients receive the last PO allocation concurrently or retry after lost reply",
+      "original_required_outcome": "At most remaining approved quantity posted; original operation recovered; no duplicate stock or billed allocation",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PUR-05",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Purchasing, receiving and supplier settlement",
+      "line": 189,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L189",
+      "original_trigger": "Partial delivery followed by excess goods with zero allowed tolerance",
+      "original_required_outcome": "Keep outstanding quantity; record excess physical custody in non-sellable hold until authorized acceptance/return; no hidden PO expansion",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PUR-06",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Purchasing, receiving and supplier settlement",
+      "line": 190,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L190",
+      "original_trigger": "Missing required inspection/lot/serial or wrong SKU supplied",
+      "original_required_outcome": "Do not release sellable stock; preserve held quantity and explicit inspection/substitution resolution",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PUR-07",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Purchasing, receiving and supplier settlement",
+      "line": 191,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L191",
+      "original_trigger": "Invoice quantity/price differs from PO and accepted receipts",
+      "original_required_outcome": "Retain supplier claim; classify discrepancy, enforce configured approval and allow only authorized uncontested settlement",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PUR-08",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Purchasing, receiving and supplier settlement",
+      "line": 192,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L192",
+      "original_trigger": "Invoice 1,000; prior allocated advance 200; pay cash 500; later credit 100",
+      "original_required_outcome": "Initially due 300, then 200; today's physical pay-out 500 only; no duplicate advance, cash, stock or expense",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PUR-09",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Purchasing, receiving and supplier settlement",
+      "line": 193,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L193",
+      "original_trigger": "Same supplier invoice entered twice locally and independently in disconnected branches",
+      "original_required_outcome": "Local duplicate guarded; cross-branch conflict detected on sync and routed to one settlement authority; no false claim of prior global uniqueness or auto-deletion of receipts",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PUR-10",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Purchasing, receiving and supplier settlement",
+      "line": 194,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L194",
+      "original_trigger": "Company allocates a shared PO to branches, then an offline branch tries another branch's allowance",
+      "original_required_outcome": "Enforce its own remaining allocation; no unallocated shared offline budget/quantity spend",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PUR-11",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Purchasing, receiving and supplier settlement",
+      "line": 195,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L195",
+      "original_trigger": "Supplier return includes units already reserved/sold or returns only rejected supplier-owned goods",
+      "original_required_outcome": "Reject unavailable quantities; preserve correct custody/value basis and separate supplier claim; no negative purchased stock",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PUR-12",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Purchasing, receiving and supplier settlement",
+      "line": 196,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L196",
+      "original_trigger": "Supplier credit arrives without physical return, or replacement arrives after dispatch",
+      "original_required_outcome": "Credit changes financial claim only; actual replacement creates one inspected receipt with explicit free/charged terms; no doubled stock or payable",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PUR-13",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Purchasing, receiving and supplier settlement",
+      "line": 197,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L197",
+      "original_trigger": "Existing 10 units at cost 20; receive 10 at cost 30",
+      "original_required_outcome": "Quantity 20, value 500, average 25; old sales/issue cost remains immutable",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PUR-14",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Purchasing, receiving and supplier settlement",
+      "line": 198,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L198",
+      "original_trigger": "Goods A 100, goods B 100, unrelated service 100 and eligible freight 30",
+      "original_required_outcome": "Allocate inventory freight 15 each to A/B, none to unrelated service; payable source and cost allocation not counted twice",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PUR-15",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Purchasing, receiving and supplier settlement",
+      "line": 199,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L199",
+      "original_trigger": "Late acquisition-cost change after part of receipt is consumed",
+      "original_required_outcome": "Explicit exact adjustment for remaining inventory and consumed-cost variance; unchanged quantities and immutable original sale/closing snapshots",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "PUR-16",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Purchasing, receiving and supplier settlement",
+      "line": 200,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L200",
+      "original_trigger": "Power loss during receipt/settlement, or restoring a branch with open purchasing disputes",
+      "original_required_outcome": "Recover operation/result, quality custody, allocations and obligations; do not replay a physical payment or silently approve a disputed invoice",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "UX-01",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Setup, daily interface and training",
+      "line": 206,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L206",
+      "original_trigger": "Setup interrupted after catalog/stock import and resumed",
+      "original_required_outcome": "Continue saved wizard state; stable import/opening operation IDs prevent duplicate SKU, stock or supplier balances",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "UX-02",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Setup, daily interface and training",
+      "line": 207,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L207",
+      "original_trigger": "Opening inventory/valuation and drawer float are entered",
+      "original_required_outcome": "Correct opening ledgers with sales/revenue zero; no fictional purchases or duplicate cash receipt",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "UX-03",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Setup, daily interface and training",
+      "line": 208,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L208",
+      "original_trigger": "A training sale/return/close is exercised, then branch goes live",
+      "original_required_outcome": "Isolated training data never enters live ledger/synchronization/fiscal submission; live setup is auditable",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    },
+    {
+      "id": "UX-04",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Setup, daily interface and training",
+      "line": 209,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L209",
+      "original_trigger": "Setup a single mobile master with no standby; later lose central access",
+      "original_required_outcome": "Apply notice/idle contract and provision local users/recovery; healthy provisioned branch continues without recurring wizard/cloud lease",
+      "additive_case_ids": [
+        "FHD-044"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "UX-05",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Setup, daily interface and training",
+      "line": 210,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L210",
+      "original_trigger": "Use Arabic RTL and English with touch, keyboard and scanner during rapid item entry",
+      "original_required_outcome": "Correct labels/layout/price interpretation and focus; shortcuts preserve identical quantity, authorization and confirmation rules",
+      "additive_case_ids": [
+        "FHD-001",
+        "FHD-007",
+        "FHD-013",
+        "FHD-014",
+        "FHD-017",
+        "FHD-020",
+        "FHD-050",
+        "FHD-051"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "UX-06",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Setup, daily interface and training",
+      "line": 211,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L211",
+      "original_trigger": "External payment/kitchen response is unknown and user taps Back, switches account or retries",
+      "original_required_outcome": "Preserve original actor/operation and recovery status; no automatic new charge, stock issue or preparation ticket",
+      "additive_case_ids": [
+        "FHD-002",
+        "FHD-005",
+        "FHD-006",
+        "FHD-007",
+        "FHD-008",
+        "FHD-009",
+        "FHD-025",
+        "FHD-026",
+        "FHD-032",
+        "FHD-040",
+        "FHD-045",
+        "FHD-051"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "UX-07",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Setup, daily interface and training",
+      "line": 212,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L212",
+      "original_trigger": "Manager approves within cashier flow, then cashier logs out on master device",
+      "original_required_outcome": "Cashier remains collector for that operation; logout clears private UI but master backend continues",
+      "additive_case_ids": [
+        "FHD-006",
+        "FHD-008",
+        "FHD-009",
+        "FHD-047",
+        "FHD-051",
+        "FHD-052"
+      ],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "ADDITIVE_REFERENCES_DO_NOT_PASS_OR_REPLACE_ORIGINAL_SCENARIO"
+    },
+    {
+      "id": "UX-08",
+      "path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Setup, daily interface and training",
+      "line": 213,
+      "link": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md#L213",
+      "original_trigger": "Printer fails or a company report includes an offline branch",
+      "original_required_outcome": "Distinguish committed local sale from print failure and stale central totals; identified reprint does not create a second sale",
+      "additive_case_ids": [],
+      "original_status": "NOT_RUN_NOT_PASS",
+      "additive_scope": "RETAINED_ORIGINAL_OBLIGATION_OUTSIDE_THIS_ADDITIVE_DESIGN_NOT_PASS"
+    }
+  ],
+  "engineering_gates": [
+    {
+      "id": "Q-DB-01",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 151,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L151",
+      "original_gate_text": "| Q-DB-01 | Export versioned schemas; fresh install plus every supported production-version upgrade, direct/chained paths as applicable; migrated schema equivalent to fresh schema; no `fallbackToDestructiveMigration` for user databases |",
+      "additive_case_ids": [
+        "FHD-042"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-DB-02",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 152,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L152",
+      "original_gate_text": "| Q-DB-02 | Preserve row counts, identities, relationships, encrypted values, null/default rules, posted totals, return entitlement and operation IDs; test corrupted/wrong schema rejection without reset |",
+      "additive_case_ids": [
+        "FHD-002",
+        "FHD-017",
+        "FHD-025",
+        "FHD-041",
+        "FHD-042",
+        "FHD-048",
+        "FHD-049"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-DB-03",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 153,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L153",
+      "original_gate_text": "| Q-DB-03 | Inject failure before/after each meaningful write in a command; operation result, stock/cash/entitlement/audit/outbox commit all-or-none; retry from a fresh process/connection |",
+      "additive_case_ids": [
+        "FHD-001",
+        "FHD-003",
+        "FHD-008",
+        "FHD-009",
+        "FHD-012",
+        "FHD-027",
+        "FHD-028",
+        "FHD-029",
+        "FHD-032",
+        "FHD-033",
+        "FHD-034",
+        "FHD-035",
+        "FHD-036",
+        "FHD-038",
+        "FHD-039",
+        "FHD-040"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-DB-04",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 154,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L154",
+      "original_gate_text": "| Q-DB-04 | Use production SQLite driver, configured journal mode and durability/flush policy on each platform; test process kill and actual power/device shutdown separately; record filesystem/device limitations rather than assuming all hardware honors flush identically |",
+      "additive_case_ids": [
+        "FHD-038",
+        "FHD-039",
+        "FHD-051"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-DB-05",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 155,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L155",
+      "original_gate_text": "| Q-DB-05 | Enforce exclusive writer instance and branch identity; two app/service processes, duplicate launch and wrong database path cannot create competing writers |",
+      "additive_case_ids": [
+        "FHD-052",
+        "FHD-054"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-DB-06",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 156,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L156",
+      "original_gate_text": "| Q-DB-06 | Disk full, read-only/corrupt pages, failed fsync/storage API, low-space during snapshot/import/migration and interrupted transaction produce a recoverable failure, never silent sale success or discarded backlog |",
+      "additive_case_ids": [
+        "FHD-021",
+        "FHD-038",
+        "FHD-040"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-DB-07",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 157,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L157",
+      "original_gate_text": "| Q-DB-07 | Query plans and measured lookup/last-unit/return-entitlement/ledger queries use justified indexes at P2 scale; pagination is stable and bounded; readers do not indefinitely starve writes |",
+      "additive_case_ids": [
+        "FHD-013",
+        "FHD-014",
+        "FHD-017",
+        "FHD-020",
+        "FHD-024",
+        "FHD-026",
+        "FHD-050",
+        "FHD-053"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-DB-08",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 158,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L158",
+      "original_gate_text": "| Q-DB-08 | Migration interruption rolls back or completes atomically under the chosen engine; unsupported downgrade refuses safely. Restore a supported old backup through its compatibility path before enabling writes |",
+      "additive_case_ids": [
+        "FHD-042"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-DB-09",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 159,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L159",
+      "original_gate_text": "| Q-DB-09 | Consistent backup includes WAL/journal cut and all required state; live-file copying without a consistency protocol fails review; large transfer/import/restore is streaming/bounded and cancellation-safe |",
+      "additive_case_ids": [
+        "FHD-043"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-DB-10",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 160,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L160",
+      "original_gate_text": "| Q-DB-10 | Protected credential/recovery material, device-key non-cloning, token invalidation and cross-branch restore rejection are tested; corrupt/truncated/tampered/wrong-key backup leaves the old usable state intact |",
+      "additive_case_ids": [
+        "FHD-043"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-SEC-01",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 187,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L187",
+      "original_gate_text": "| Q-SEC-01 | Pairing token replay, wrong branch/device certificate or key, changed master identity, stolen/retired device, encrypted-transport failure and unauthorized procedure invocation; discovery is not trust |",
+      "additive_case_ids": [
+        "FHD-016",
+        "FHD-052",
+        "FHD-054"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-SEC-02",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 188,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L188",
+      "original_gate_text": "| Q-SEC-02 | Real offline P2pKit discovery/session/RPC on supported platforms/topologies; no hidden public signaling/relay/cloud prerequisite for provisioned LAN checkout; startup without WAN is a separate case |",
+      "additive_case_ids": [
+        "FHD-001",
+        "FHD-041",
+        "FHD-044",
+        "FHD-045",
+        "FHD-051",
+        "FHD-052"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-SEC-03",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 189,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L189",
+      "original_gate_text": "| Q-SEC-03 | Login guessing with persistent rate limit, process restart, credential reset/revocation, token replay/refresh rotation/expiry and local account disable; no plaintext passwords/tokens in logs or backups |",
+      "additive_case_ids": [
+        "FHD-016",
+        "FHD-023",
+        "FHD-031"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-SEC-04",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 190,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L190",
+      "original_gate_text": "| Q-SEC-04 | Two users sequentially use one device and one account moves between admitted devices; Koin scopes/caches/UI/private drafts stay isolated while original unresolved operation attribution remains protected |",
+      "additive_case_ids": [
+        "FHD-004",
+        "FHD-006",
+        "FHD-015",
+        "FHD-016",
+        "FHD-018",
+        "FHD-022",
+        "FHD-023",
+        "FHD-032"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-SEC-05",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 191,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L191",
+      "original_gate_text": "| Q-SEC-05 | Stale/changed amount, document, actor or scope invalidates a manager approval. Named self-approval applies only to expressly granted actions; no self-elevation by editing request roles/limits |",
+      "additive_case_ids": [
+        "FHD-009",
+        "FHD-010",
+        "FHD-030",
+        "FHD-031",
+        "FHD-036",
+        "FHD-037",
+        "FHD-047"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-SEC-06",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 192,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L192",
+      "original_gate_text": "| Q-SEC-06 | Permission revocation delivered during an active session is enforced after atomic local activation on commands, reads, subscriptions, exports and cached sensitive views. Offline pending central intent is reported honestly |",
+      "additive_case_ids": [
+        "FHD-004",
+        "FHD-010",
+        "FHD-013",
+        "FHD-014",
+        "FHD-015",
+        "FHD-016",
+        "FHD-017",
+        "FHD-018",
+        "FHD-019",
+        "FHD-022",
+        "FHD-023",
+        "FHD-024",
+        "FHD-028",
+        "FHD-030",
+        "FHD-031",
+        "FHD-046",
+        "FHD-047",
+        "FHD-048"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-SEC-07",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 193,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L193",
+      "original_gate_text": "| Q-SEC-07 | Malformed/oversized/deep payloads, integer overflow, invalid enum, duplicate fields, partial frames, decompression/decoding limits, request flooding and slow consumer cannot exhaust unbounded memory or bypass validation |",
+      "additive_case_ids": [
+        "FHD-016",
+        "FHD-020",
+        "FHD-021",
+        "FHD-022",
+        "FHD-026",
+        "FHD-050"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-SEC-08",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 194,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L194",
+      "original_gate_text": "| Q-SEC-08 | Diagnostics, crash reports, analytics, screenshots/app-switcher state, copied data and notifications contain no credential secrets or unauthorized customer/margin data; exports have explicit scope and access |",
+      "additive_case_ids": [
+        "FHD-019",
+        "FHD-040",
+        "FHD-048"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-SEC-09",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 195,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L195",
+      "original_gate_text": "| Q-SEC-09 | Reject cross-branch/environment/training-live replay and stale-authority writes, old bearer tokens or invalid replayed approval proofs. After an approved epoch change, a freshly authenticated authorized caller can look up/recover the same stable branch operation ID and receive its original committed result without repeating effects; epoch change is not itself a payload mismatch. A missing unreplicated outcome or late old-master write follows explicit reconciliation rather than automatic new execution |",
+      "additive_case_ids": [
+        "FHD-039",
+        "FHD-043",
+        "FHD-054"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-RES-01",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 206,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L206",
+      "original_gate_text": "| Q-RES-01 | Last unit; simultaneous return; kitchen start/cancel; drawer close/payment; handoff/payment; split/merge/edit; receipt/PO allowance; approval/policy activation — each race matches one valid state transition and conserved totals |",
+      "additive_case_ids": [
+        "FHD-009",
+        "FHD-011",
+        "FHD-024",
+        "FHD-031",
+        "FHD-033",
+        "FHD-034",
+        "FHD-035",
+        "FHD-036",
+        "FHD-037",
+        "FHD-046",
+        "FHD-053"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-RES-02",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 207,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L207",
+      "original_gate_text": "| Q-RES-02 | Repeated request after lost response and same ID/different payload across restart preserves original outcome/actor; transport request IDs are not the only durable deduplication identity |",
+      "additive_case_ids": [
+        "FHD-002",
+        "FHD-003",
+        "FHD-005",
+        "FHD-006",
+        "FHD-008",
+        "FHD-009",
+        "FHD-025",
+        "FHD-027",
+        "FHD-028",
+        "FHD-029",
+        "FHD-030",
+        "FHD-032",
+        "FHD-033",
+        "FHD-034",
+        "FHD-038",
+        "FHD-039",
+        "FHD-041",
+        "FHD-042",
+        "FHD-045",
+        "FHD-053"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-RES-03",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 208,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L208",
+      "original_gate_text": "| Q-RES-03 | 24-hour N2 workload with local login/refresh, sale, return, kitchen, count and receiving; no cloud lease expires ordinary operation; durable backlog survives restart |",
+      "additive_case_ids": [
+        "FHD-002",
+        "FHD-044"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-RES-04",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 209,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L209",
+      "original_gate_text": "| Q-RES-04 | Partition affects one client but master serves others; never promote by health timeout. Reconnecting clients revalidate identity and query pending outcomes before issuing fresh actions |",
+      "additive_case_ids": [
+        "FHD-045"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-RES-07",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 212,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L212",
+      "original_gate_text": "| Q-RES-07 | Old master offline during replacement, later restarts with stale role: operational isolation remains until controlled retirement/reconciliation; no automatic acceptance of competing writes or blind old outbox replay |",
+      "additive_case_ids": [
+        "FHD-054"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-RES-08",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 213,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L213",
+      "original_gate_text": "| Q-RES-08 | Restore from standby, central recovery package, old compatible schema, incomplete/corrupt/stale copy and no independent copy. Verify full checkpoint coverage and show possible missing tail; no fabricated zero-loss claim |",
+      "additive_case_ids": [
+        "FHD-043"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-RES-09",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 214,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L214",
+      "original_gate_text": "| Q-RES-09 | Recovery preserves accounts/delegation, open/parked orders, unknown payments, stock/reservations/kitchen, cash custody/counts, returns/deposits, purchase disputes, receipts, audit, outboxes and operation results |",
+      "additive_case_ids": [
+        "FHD-043"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-RES-10",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 215,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L215",
+      "original_gate_text": "| Q-RES-10 | No bearer-token resurrection or old device private-key cloning; new target obtains its own admitted identity and fresh sessions while historical actors remain unchanged |",
+      "additive_case_ids": [
+        "FHD-043",
+        "FHD-054"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-RES-11",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 216,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L216",
+      "original_gate_text": "| Q-RES-11 | Room crash/recovery, sync catch-up and printing run together while new orders proceed; backpressure remains bounded and no retry loop starves foreground commits |",
+      "additive_case_ids": [
+        "FHD-044",
+        "FHD-050"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-RES-13",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 218,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L218",
+      "original_gate_text": "| Q-RES-13 | Incompatible app/schema/protocol update, interrupted installation and supported rolling client updates preserve pending work; incompatible participants show an actionable state without corrupting records |",
+      "additive_case_ids": [
+        "FHD-017",
+        "FHD-020",
+        "FHD-021",
+        "FHD-025",
+        "FHD-042",
+        "FHD-049"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-NAV-03",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 231,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L231",
+      "original_gate_text": "| Q-NAV-03 | Stale entry/session callbacks, duplicate taps, inactive host, collectors restarted after navigation and 100,000 command submissions cannot replay actions or grow an unbounded queue/history |",
+      "additive_case_ids": [
+        "FHD-007"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-NAV-04",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 232,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L232",
+      "original_gate_text": "| Q-NAV-04 | Every route's clean/dirty/dialog/search/critical-operation/root states map to one Back policy. Android system/predictive Back, iOS swipe, toolbar, Desktop Escape/Back and programmatic completion produce the same permitted result exactly once |",
+      "additive_case_ids": [
+        "FHD-005",
+        "FHD-007",
+        "FHD-051"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-NAV-05",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 233,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L233",
+      "original_gate_text": "| Q-NAV-05 | Blocked/handled-in-place Back never visually reveals a previous protected screen. Forward navigation, tab changes and alerts cannot bypass an active leave guard |",
+      "additive_case_ids": [
+        "FHD-007"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-NAV-06",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 234,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L234",
+      "original_gate_text": "| Q-NAV-06 | Cold/process recreation starts at authentication; route-only quarantine validates after login; wrong root/tab, oversized stack, unauthorized/deleted entity, repository failure or interrupted validation fails closed without even one protected frame |",
+      "additive_case_ids": [
+        "FHD-006",
+        "FHD-019",
+        "FHD-023",
+        "FHD-041",
+        "FHD-051"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-NAV-07",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 235,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L235",
+      "original_gate_text": "| Q-NAV-07 | Logout/account switch clears sensitive entry/session state while the master service continues. A recovery-required financial operation remains tied to its original actor outside the next user's ordinary UI |",
+      "additive_case_ids": [
+        "FHD-005",
+        "FHD-006",
+        "FHD-008",
+        "FHD-023",
+        "FHD-051"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-NAV-09",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 237,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L237",
+      "original_gate_text": "| Q-NAV-09 | Entry removal/reset releases Koin ViewModels, coroutines, observers and registrations; retained tabs preserve intended state only. Reentry uses correct fresh/restored scope; old registration disposal cannot remove a new guard |",
+      "additive_case_ids": [
+        "FHD-050"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-NAV-10",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 238,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L238",
+      "original_gate_text": "| Q-NAV-10 | Physical iPhone/iPad, Arabic RTL/English LTR: slow/full drag, short/fast flick, low-velocity release, reversal/cancel, repeated Back, opposite edge rejection, runtime language switch and background/lock/detach during gesture |",
+      "additive_case_ids": [
+        "FHD-007",
+        "FHD-051"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-DI-02",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 242,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L242",
+      "original_gate_text": "| Q-DI-02 | Application/master scope outlives cashier login. Human-session scope closes on logout/revocation; entry scope closes on pop/reset; collector/resource teardown is observable and leak-checked |",
+      "additive_case_ids": [
+        "FHD-006",
+        "FHD-051",
+        "FHD-052"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-UX-01",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 255,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L255",
+      "original_gate_text": "| Q-UX-01 | Arabic/English resource, plural and placeholder parity covers shared and native prompts/notifications/menus; reviewed explicit allowlist only; no release fallback concealing missing translation |",
+      "additive_case_ids": [
+        "FHD-001",
+        "FHD-007"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-UX-02",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 256,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L256",
+      "original_gate_text": "| Q-UX-02 | RTL layout, directional icons, chart/table reading order, mixed-direction numbers/barcodes/serials and receipts; runtime language changes preserve the order and do not swap amount interpretation |",
+      "additive_case_ids": [
+        "FHD-001",
+        "FHD-007"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-UX-03",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 257,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L257",
+      "original_gate_text": "| Q-UX-03 | Touch targets, keyboard-only paths, scanner focus, shortcuts, text scaling, contrast, error announcements and TalkBack/VoiceOver/Desktop assistive behavior qualified where available |",
+      "additive_case_ids": [
+        "FHD-001",
+        "FHD-007",
+        "FHD-014"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-UX-04",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 258,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L258",
+      "original_gate_text": "| Q-UX-04 | Common sale is few clear steps with no routine technical dialogs; variant/modifier/weight selection asks only applicable information. Exceptions show a specific next action, not raw stack traces |",
+      "additive_case_ids": [
+        "FHD-005",
+        "FHD-026"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-UX-05",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 259,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L259",
+      "original_gate_text": "| Q-UX-05 | Test rapid scan, duplicate key-repeat, scanner-as-keyboard suffix, simultaneous touchscreen input, modal manager approval, payment uncertainty and print failure; no hidden second submit |",
+      "additive_case_ids": [
+        "FHD-007"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-UX-07",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 261,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L261",
+      "original_gate_text": "| Q-UX-07 | Full restaurant rehearsal: table/order/partial send/modifier/start/cancel/remake/split tender/split bill/handoff/served unpaid incident/later collection/shift close |",
+      "additive_case_ids": [
+        "FHD-001",
+        "FHD-002",
+        "FHD-003",
+        "FHD-004",
+        "FHD-010",
+        "FHD-011",
+        "FHD-012"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-PERF-01",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 282,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L282",
+      "original_gate_text": "| Q-PERF-01: local command | Nominal healthy LAN/qualified device: client submit to durable response p95 ≤ 500 ms, p99 ≤ 1 s; excludes human/terminal time, paper printing and central/standby acknowledgement. Checkpoint writes remain enabled |",
+      "additive_case_ids": [
+        "FHD-050"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-PERF-05",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 286,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L286",
+      "original_gate_text": "| Q-PERF-05: offline/soak | Execute 24 h N2 operation and 72 h mixed connected/reconnecting soak at P1; ledger/entitlement reconciliation exact, no lost committed operation, crash, monotonic leak or unbounded queue |",
+      "additive_case_ids": [
+        "FHD-044"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    },
+    {
+      "id": "Q-PERF-06",
+      "path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 287,
+      "link": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md#L287",
+      "original_gate_text": "| Q-PERF-06: memory | Establish platform budgets in the foundation benchmark before feature growth; record peak/RSS/managed/native/bitmap/queue usage. After warm-up and repeated scope teardown, retained resource counts return to their designed bound; do not use a single JVM heap number for iOS |",
+      "additive_case_ids": [
+        "FHD-050"
+      ],
+      "status": "NOT_RUN_NOT_PASS"
+    }
+  ],
+  "cross_cutting_sources": [
+    "Q-LAYERS",
+    "Q-PROFILES",
+    "Q-VARIANTS",
+    "Q-EVIDENCE"
+  ],
+  "scope_retention": [
+    "Clothing, supermarket, split/merge, returns, inventory/purchasing and every other original local obligation remain required even when no FHD case is assigned.",
+    "Local portions of mixed central scenarios remain in the cited FHD cases. Deferred central results are never PASS."
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "POS-GRANULAR-LIVE-PERMISSION-LOSS-NATIVE-SUPPORTING",
+  "mapping_version": "granular-live-permission-loss-native-supporting-v1.0.1",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "frozen_utc": "2026-11-19T21:28:16.233199+00:00",
+  "original_inputs": {
+    "qa/pos/freezes/session-terminal-cleanup-v1/cases.md": "0518f113ba660b3de29bfa9ffb5145028d00b3506da85d481f50d153ee881d7a",
+    "qa/pos/freezes/session-terminal-cleanup-v1/fixtures.json": "086206862cdcf58d2a42ea2cf7619ba9f0ce3154e2263ead2e51523f93d49768"
+  },
+  "checks": [
+    "Mount the actual same-device Client cash stream and observe a private current cash session before the cut. Stage a counted pay-in in the existing encrypted Client intent journal without dispatching it.",
+    "Use actual head-authorized policy activation to remove only CASH_READ. The same employee session stays current. The old private cash selector yields an explicit denial, stops, and publishes no later private page. Direct current cash query returns authorization denial.",
+    "Inventory remains authorized, and the exact staged operation ID, display, and nonterminal state remain recoverable under current original-recovery authority. No operation result, business journal, audit row or outbox is created for the unsent staged operation.",
+    "Existing UI denial and terminal-cleanup controls cover page-entry failure, callback exceptions, late stale observations, and continued independent cleanup."
+  ],
+  "limits": [
+    "Same-device native Master/Client-gateway case with Linux POSIX files and software keys. UI controller controls separately use frozen test ports. The owner physical two-device campaign is separate."
+  ],
+  "prior_mapping_sha256": "ccda709d71b3f19dcd853b6e9bdb33e1b9a7a2970c07176f15ca846c3dd6d084",
+  "revision_notes": "The earlier executions did not reach the permission cut. In run 01 the original native preparation was unavailable after a Master work retirement and close was unconfirmed. Run 02 retained preparation unavailable with confirmed close. The subscriber now waits after receiving its genuine initial page until real policy activation has completed, so policy ceremony overlaps the mounted subscription but no second Master read. This chooses a deterministic before/after cut. All protection, outcome, staged original and terminal assertions are unchanged. No claim about the earlier overlapping preparation/retirement is made."
+}

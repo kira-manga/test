@@ -1,0 +1,1621 @@
+{
+  "schema_version": 1,
+  "freeze_version": "v1",
+  "status": "FROZEN_SPECIFICATION_NOT_RUN",
+  "scope": "Bounded explicit manager reassignment of proven clothing/supermarket unpaid unlocked retail responsibility. Full OWN-06/LF-ORDER-02/F31 and issue closure are not established by these cases.",
+  "trace_labels": {
+    "original_scenario": "OWN-06",
+    "assigned_reviewed_plan_labels": [
+      "LF-ORDER-02",
+      "F31"
+    ],
+    "literal_original_label_claim": false
+  },
+  "semantic_oracle_policy": "Freeze business inputs/results now. An independent executor may bind exact public wire fields, real production paths and fixture setup without changing outcomes. No numeric error codes or implementation class names are asserted.",
+  "matrix_policy": "Each variant is independently reset; accepted variants need fresh operation IDs except explicit same-ID replay/conflict tests. No tests have been run.",
+  "oracles": {
+    "MOVE_B": {
+      "result": "One conclusive recorded success under OP-MRA-001; the original complete body remains recoverable.",
+      "order": "ORDER-MAIN current owner EMP-B; creator EMP-C; exactly one revision advance from R17. Result, durable order and ownership audit identify the same new revision.",
+      "indexes": {
+        "EMP-A": [
+          "ORDER-A-OTHER"
+        ],
+        "EMP-B": [
+          "ORDER-B-OTHER",
+          "ORDER-MAIN"
+        ],
+        "EMP-C": [
+          "ORDER-C-OTHER"
+        ],
+        "EMP-D": [],
+        "MGR-B1": []
+      },
+      "counts": {
+        "EMP-A": 1,
+        "EMP-B": 2,
+        "total_branch_open_orders": 4,
+        "new_manager_reassignment_transitions": 1,
+        "new_manager_reassignment_audits": 1
+      },
+      "audit": "Immutable event associates OP-MRA-001, ORDER-MAIN, MGR-B1, EMP-A, EMP-B, exact reason OWNER_ABSENT.cover-20261030, EVIDENCE-MGR-001 and original attested 09:00Z. Master commit is 09:05Z; these times are distinct. No fictitious ordinary handoff offer/acceptance.",
+      "pricing_minor": {
+        "net": 26000,
+        "tax": 3640,
+        "payable": 29640,
+        "collected": 0,
+        "outstanding": 29640,
+        "refund_due": 0
+      },
+      "stock": "Shirt on-hand/available 10, reserved/issued 0; fabric on-hand/available 8, reserved/issued 0. Original demand 2 shirts/1.5 metre is unchanged.",
+      "cash_minor": {
+        "DRAWER-A": 105000,
+        "DRAWER-B": 52000,
+        "main_order_cash_delta": 0
+      },
+      "preserve": "Complete source, selected variants, line/price/tax/discount/charge/UOM/source-reference snapshots, earlier creator/handoff/collector identities, all prior immutable records and unrelated orders remain exact."
+    },
+    "UNCHANGED": "Reject or expose an unavailable/non-candidate result as applicable. At a fresh committed read cut, order owner/revision/pricing/source/history, both work indexes, stock/reservations/issues, cash/drawer/session custody, paid-sale/payment/incident facts and all immutable sentinels equal their own fixture cut. No successful reassignment audit, fake acceptance, new quote or partial transfer. A durable rejection result or separate denial/security audit is permitted; it is not a business effect.",
+    "ONE_SERIAL_MOVE": "Exactly one of the explicitly listed valid serial orders occurs. One owner, one revision advance for an accepted reassignment, matching old/new indexes and one immutable reassignment audit; loser has no business effects. Preserve all price/stock/money/history facts except effects expressly belonging to the winning competing command.",
+    "PENDING_IDENTITY": "Complete canonical staged bytes, OP-MRA-001, originating manager/evidence/reason and uncertainty survive. No optimistic authoritative transfer, automatic new operation ID, fake preparation or inferred rollback. Resolve through current-authorized Master lookup/retry of this same original request.",
+    "NO_NEW_EFFECT_ON_REPLAY": "For a currently authorized same-origin recovery, return the recorded original operation outcome and result revision with no second owner/index/audit/revision/stock/cash effect. Current aggregate state is read separately and may have advanced since that result. Invalid current session/device/actor is denied before unauthorized recovery; stored historical result/actors remain intact."
+  },
+  "source_citations": {
+    "S-NEW": "qa/pos/contracts/LOCAL-MANAGER-REASSIGNMENT-v1.md, Observable contract; Verification and retained scope; explicitly assigned bounded behavior brief",
+    "S-OPS-2": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md §2 Accounts, ownership and everyday access",
+    "S-OPS-3": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md §3 Company prices, branch changes and open orders",
+    "S-OPS-4": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md §4 Cash drawers, cashier sessions and business days, especially §4.3",
+    "S-OPS-5": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md §5 Order, preparation, fulfillment and settlement are separate",
+    "S-OPS-8": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md §8 Retail, stock availability, returns and exchanges",
+    "S-COMPANY-1": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md §1 Company head, delegation and configurable limits",
+    "S-COMPANY-1-2": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md §§1–2",
+    "S-COMPANY-8": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md §8 Everyday cashier/admin experience",
+    "S-DOMAIN-4": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md §§4.2 Local authentication and approvals, 4.4 Orders, ownership, preparation and fulfillment",
+    "S-DOMAIN-5": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md §§5.2 Master commit pipeline, 5.3 Result/recovery statuses (original requirements, not an implementation)",
+    "S-DOMAIN-6": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md §6 Local/central procedure families and bounded reads",
+    "S-DOMAIN-7": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md §7 Journal, sync, idempotency and central ingestion; local operation continuity only",
+    "S-DOMAIN-7-8": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md §§7–8; supported local recovery only",
+    "S-QUALITY-3-4": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md §§3–4 test layers, fixture/platform/network profiles",
+    "S-QUALITY-5": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md §5 Required command expansion",
+    "S-QUALITY-2-4": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md §§2–4",
+    "S-QUALITY-2-7": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md §§2, 7",
+    "S-QUALITY-5-7": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md §§5, 7",
+    "S-QUALITY-7-10": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md §§7, 10",
+    "S-QUALITY-9": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md §9 Authentication, tenancy and transport security",
+    "S-QUALITY-10": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md §10 Fault, race, recovery and reconciliation matrix",
+    "S-QUALITY-9-10": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md §§9–10",
+    "S-QUALITY-2-9-10": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md §§2, 9–10",
+    "ORIGINAL-SCENARIO-REGISTER": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md; named scenario rows in each case"
+  },
+  "integration_obligations": [
+    "L2: actual production transaction/history/current-authority/runtime path and durable Room/SQLite storage, using fresh independent committed read/ledger/result views; exercise all meaningful atomic failure boundaries. In-memory/reducer/page/handler-only tests do not establish this.",
+    "L3: protected same-device adapter for one-device operation and actual separately installed target-bound sales.order.reassignment v1 plus REASSIGN_ORDER on sales.collection.stock v2 over admitted encrypted P2pKit RPC; genuine session/device/permission/recipient checks. No old-host, owner-read or legacy fallback.",
+    "L4: installed manager Orders stage/submit workflow, old/new user privacy and recipient actionable work using real Master persistence; English/Arabic and relevant lifecycle/input variants.",
+    "L5: real controlled duplicate/concurrency/revocation/lost reply/restart/disk failure/local restore schedules, independent invariant reads, preserved seeds and exact tested revisions. OS/power/native tests are separate actual observations.",
+    "N0/N1/N2 baseline plus case-specific N3/N4/N5/N6/N7. Apply ALL-MASTER/ALL-CLIENT from original quality plan; risk-based wider pairs must be recorded, and critical authority/recovery/native variants cannot be inferred from JVM or simulator totals.",
+    "Use only synthetic local qualification accounts/data. Genuine local authorization and production fixture generation are required; unavailable current-authority/normalization/transport/storage bindings are explicit gaps, not mocked passing coverage.",
+    "Record tested revision, environment/driver/OS, public contract binding, fixture cut, actual observations, evidence and outcome separately for every variant. None exists in this design.",
+    "Central implementation and verification remain held. Original paid/partial/unknown/food/supervised ownership, peripheral/native owner acceptance and full OWN-06/LF-ORDER-02/F31 completion remain separate incomplete obligations."
+  ],
+  "cases": [
+    {
+      "case_id": "MRA-V1-001",
+      "title": "Target-bound capability and route separation",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L3",
+        "L4"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "Q-SEC-02",
+        "OWN-03"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-QUALITY-3-4"
+      ],
+      "actions": [
+        "Open existing manager:ORDER-MAIN; open explicit Orders reassign:ORDER-MAIN; request the separately installed sales.order.reassignment v1 read for that exact target."
+      ],
+      "expected": "manager: stays read-only in every variant. reassign: is an Orders page, activates no physical payment/refund or owner-edit actions. Candidate read only reports current supported state and does not grant mutation authority.",
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "variants": [
+        {
+          "setup": "stock v2 and correctly target-bound reassignment v1 installed",
+          "expected": "Eligible clothing candidate can be read; separate permission and commit checks still apply."
+        },
+        {
+          "setup": "stock v2 installed, reassignment v1 absent",
+          "expected": "New capability unavailable; no old-host/owner-read/legacy-handoff fallback and no staged guessed mutation."
+        },
+        {
+          "setup": "reassignment v1 is bound to another order or its read fails/returns incompatible version",
+          "expected": "No current candidate for ORDER-MAIN; no fallback, new quote, default eligible order or mutation."
+        }
+      ],
+      "public_binding_questions": [
+        "API-01",
+        "API-02"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-002",
+      "title": "Explicit manager success moves current responsibility once",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L2",
+        "L3"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "CASH-06",
+        "OWN-01",
+        "Q-DB-03"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-OPS-2",
+        "S-OPS-5"
+      ],
+      "actions": [
+        "With original owner absent and not impersonated, read candidate, durably stage exactly the base command, then separately submit through the current Master. Inspect durable result, order, both indexes and audit from independent committed views."
+      ],
+      "expected": [
+        "MOVE_B",
+        "The absent owner need not log in, accept a fake handoff, or surrender drawer/session custody."
+      ],
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-003",
+      "title": "Staging is durable and separate from submission",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L2",
+        "L4"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "OWN-02",
+        "UX-06"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-OPS-5",
+        "S-QUALITY-5"
+      ],
+      "actions": [
+        "Enter recipient, reason and manager evidence; stage. Observe Master before Submit. Reopen the page/local pending operation, then explicitly submit unchanged bytes."
+      ],
+      "expected": [
+        "Before separate Submit: Master facts remain UNCHANGED; one durably staged complete request has original OP-MRA-001/body/actor.",
+        "After explicit Submit: MOVE_B. Reopening, candidate refresh or staging must not auto-submit. No cashier payment/refund control or owner-edit route is activated."
+      ],
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "public_binding_questions": [
+        "API-01",
+        "API-03"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-004",
+      "title": "Exact mandatory reason-code format and preservation",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "UX-05",
+        "Q-SEC-07"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-COMPANY-1"
+      ],
+      "actions": [
+        "Reset for each reason. Use fresh operation IDs for independently submitted variants; submit the same variant twice with its same original ID. Attempt direct submission even where UI validation rejects."
+      ],
+      "expected": "Each listed accepted reason is preserved exactly and has one MOVE_B transition/audit; each listed invalid reason has UNCHANGED. No default constant event label stands in for reason.",
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "variants": [
+        {
+          "reason": "A",
+          "expected": "MOVE_B with exact one-character reason A"
+        },
+        {
+          "reason_generation": "ASCII a repeated exactly 128 times",
+          "expected": "MOVE_B; retain all 128 a characters in staged bytes and immutable audit"
+        },
+        {
+          "reason": "OWNER_ABSENT.cover-20261030",
+          "expected": "MOVE_B; retain letters/digits/dot/underscore/hyphen exactly"
+        },
+        {
+          "reason": "غياب_الموظف١",
+          "expected": "MOVE_B; preserve the original valid Arabic letters/digit without substitution"
+        },
+        {
+          "reason": null,
+          "expected": "UNCHANGED; missing mandatory reason"
+        },
+        {
+          "reason": "",
+          "expected": "UNCHANGED; length zero"
+        },
+        {
+          "reason_generation": "ASCII a repeated exactly 129 times",
+          "expected": "UNCHANGED; too long"
+        },
+        {
+          "reason": "OWNER ABSENT",
+          "expected": "UNCHANGED; embedded space forbidden"
+        },
+        {
+          "reason": " OWNER_ABSENT",
+          "expected": "UNCHANGED; leading space forbidden, no lossy trimming"
+        },
+        {
+          "reason": "OWNER_ABSENT\n",
+          "expected": "UNCHANGED; newline forbidden"
+        },
+        {
+          "reason": "OWNER/ABSENT",
+          "expected": "UNCHANGED; slash forbidden"
+        },
+        {
+          "reason": "ABSENT🙂",
+          "expected": "UNCHANGED; symbol is not a letter/digit/._-"
+        },
+        {
+          "reason": "é",
+          "expected": "UNCHANGED; combining mark is outside the listed format, no substitution into a different explicit reason"
+        }
+      ],
+      "public_binding_questions": [
+        "API-04"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-005",
+      "title": "Mandatory request/evidence fields and exact prior state",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "CFG-02",
+        "Q-SEC-05"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-OPS-2",
+        "S-COMPANY-1"
+      ],
+      "actions": [
+        "Reset and alter only the stated field; send direct boundary requests as well as page input."
+      ],
+      "expected": "UNCHANGED for every invalid variant. A refreshed/corrected body is fresh work requiring a fresh operation ID; it never silently edits the staged original bytes.",
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "variants": [
+        {
+          "alter": "missing/empty manager evidence ID",
+          "expected": "reject required evidence"
+        },
+        {
+          "alter": "missing/invalid/non-UTC manager attested time",
+          "expected": "reject required valid UTC attestation; never replace with Master time"
+        },
+        {
+          "alter": "missing/blank operation ID, order ID, previous owner ID or recipient ID; missing expected revision",
+          "expected": "reject missing required semantic identity/state"
+        },
+        {
+          "alter": "expected revision R16 while actual is R17, prior owner EMP-A",
+          "expected": "reject stale revision"
+        },
+        {
+          "alter": "expected revision R17, previous owner EMP-C while actual owner EMP-A",
+          "expected": "reject wrong prior owner independently of version"
+        },
+        {
+          "alter": "recipient EMP-A equals previous/current owner",
+          "expected": "reject self-owner transfer"
+        },
+        {
+          "alter": "unknown order or recipient identifier",
+          "expected": "reject without manufacturing a default order/recipient or leaking unauthorized details"
+        }
+      ],
+      "public_binding_questions": [
+        "API-03",
+        "API-04",
+        "API-05"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-006",
+      "title": "Current exact-target manager authority defeats client hints",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L2",
+        "L3"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "OWN-01",
+        "CFG-03",
+        "CFG-05",
+        "Q-SEC-01",
+        "Q-SEC-03",
+        "Q-SEC-05",
+        "Q-SEC-06"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-OPS-2",
+        "S-COMPANY-1",
+        "S-QUALITY-9"
+      ],
+      "actions": [
+        "Supply cached manager/allow/branch/owner hints and an earlier successful candidate read; submit with each current identity variant. Exercise admitted RPC and protected same-device boundary."
+      ],
+      "expected": "UNCHANGED; current Master authority governs, with no data leakage or accepting historical authority snapshot.",
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2",
+        "N7"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "variants": [
+        {
+          "actor": "unauthenticated or admitted-device-only"
+        },
+        {
+          "actor": "ordinary cashier/current owner with no ORDER_REASSIGN/PERFORM grant"
+        },
+        {
+          "actor": "interactive manager title but absent grant, explicit deny or delegation ceiling"
+        },
+        {
+          "actor": "grant for another order/branch, not exact ORDER-MAIN"
+        },
+        {
+          "actor": "revoked/expired/moved-away session or disabled local manager account"
+        },
+        {
+          "actor": "unadmitted/retired/wrong-branch device with copied valid user hints"
+        },
+        {
+          "actor": "service, kitchen, recovery-only or central company-administration principal without current interactive local manager authority"
+        },
+        {
+          "actor": "same person enabled only in B2; foreign company or organization manager"
+        }
+      ],
+      "public_binding_questions": [
+        "API-05"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-007",
+      "title": "Recipient must currently receive this branch work",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L2",
+        "L3"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "OWN-01",
+        "CFG-05",
+        "Q-SEC-06"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-OPS-2",
+        "S-COMPANY-1"
+      ],
+      "actions": [
+        "Keep actor/target/revision valid; independently change current recipient eligibility after any candidate read and before commit."
+      ],
+      "expected": "UNCHANGED in every listed failing variant; no partial removal from old work index. Restoring eligibility does not alter the already staged original body or make an earlier rejection a success claim.",
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2",
+        "N7"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "variants": [
+        {
+          "recipient": "unknown, inactive or locally disabled"
+        },
+        {
+          "recipient": "enabled but not accepting new work"
+        },
+        {
+          "recipient": "closing or at its currently enforced receiving capacity"
+        },
+        {
+          "recipient": "EMP-A-B2 / foreign company / foreign organization account, even with same human-directory link"
+        },
+        {
+          "recipient": "emergency-disabled locally but stale central/client snapshot says enabled"
+        },
+        {
+          "recipient": "previous owner EMP-A"
+        }
+      ],
+      "public_binding_questions": [
+        "API-06"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-008",
+      "title": "Unsupported or unproven state never becomes an empty candidate",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-LOCKED",
+        "F-MRA-PARTPAID",
+        "F-MRA-PAID",
+        "F-MRA-UNKNOWN",
+        "F-MRA-HANDOFF-PENDING",
+        "F-MRA-FOOD",
+        "F-MRA-PHYSICAL-UNKNOWN",
+        "F-MRA-SOURCE-MISSING",
+        "F-MRA-SOURCE-DAMAGED",
+        "F-MRA-HISTORY-MISSING"
+      ],
+      "layers": [
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "OWN-04",
+        "OWN-05",
+        "CASH-08",
+        "PAY-04",
+        "STK-08"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-OPS-2",
+        "S-OPS-4",
+        "S-OPS-8"
+      ],
+      "actions": [
+        "Reset each fixture. Supply its exact actual current revision/prior owner, valid manager/recipient/evidence, and favorable stale client hints. Exercise candidate read and direct mutation."
+      ],
+      "expected": [
+        "UNCHANGED relative to each fixture. No candidate or ordinary transfer from a locked/partpaid/paid/unknown/live-handoff/food/unresolved-physical/missing-source/missing-history state.",
+        "PARTPAID retains 10,000 at EMP-A/CASH-A/DRAWER-A, 19,640 owed and A cash 115,000; PAID retains 29,640 at that actor/session/drawer, A cash 134,640 and original issue/receipt IDs.",
+        "UNKNOWN retains original external operation/attestation/reservation and A cash 105,000; never expire/resell stock or instruct another charge. PHYSICAL-UNKNOWN retains its original issue/incident and 29,640 obligation.",
+        "Rejecting here does not complete broader original OWN-06, food, paid-cash or supervised recovery."
+      ],
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2",
+        "N4",
+        "N7"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "public_binding_questions": [
+        "API-02"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-009",
+      "title": "Success retains original pricing, selections and historical actors",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-REPRICED",
+        "F-MRA-HISTORY"
+      ],
+      "layers": [
+        "L2",
+        "L3"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "TAX-03",
+        "OWN-04",
+        "CASH-06",
+        "Q-DB-02"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-OPS-2",
+        "S-OPS-3",
+        "S-DOMAIN-4"
+      ],
+      "actions": [
+        "Reset each eligible variant; commit explicit reassignment, logout/switch device, and read complete original lineage plus the audit."
+      ],
+      "expected": [
+        "MOVE_B. In REPRICED, current P6 prices 15,000/4,500 do not replace P5 line snapshots: net 26,000 + tax 3,640 = payable 29,640.",
+        "In HISTORY, resolved-not-paid OP-RESOLVED-NOT-PAID retains EMP-A/CASH-A/DRAWER-A and actual collected zero; accepted legacy handoff IDs and creator EMP-C are untouched. No new snapshot, stock demand, financial custody or preparation is created."
+      ],
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-010",
+      "title": "Order and work indexes are atomic and access follows new ownership",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "OWN-03",
+        "Q-DB-03",
+        "Q-SEC-04"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-OPS-2",
+        "S-DOMAIN-6"
+      ],
+      "actions": [
+        "Observe consistent committed cuts during submission; after MOVE_B, query old/new lists and direct IDs, subscriptions and permitted refreshed caches. Try stale-owner edit/payment from EMP-A and ordinary access from EMP-D."
+      ],
+      "expected": [
+        "At every single committed cut: entire old fixture or entire MOVE_B; never owner EMP-B with old-only index, missing from both, or simultaneous actionable ownership.",
+        "EMP-B has the permitted actionable main order; EMP-A loses ordinary authoritative list/direct/subscription/edit/payment access to main. Other private orders remain invisible. Refresh/reconnect/session changes invalidate stale private projections; a cursor/cache is not an ownership grant.",
+        "Do not mistake sequential independent network reads crossing a commit for one inconsistent transactional snapshot. No assertion of immediate remote erasure on a physically disconnected device."
+      ],
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "public_binding_questions": [
+        "API-07"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-011",
+      "title": "Same original ID and body gives one recorded outcome",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L2",
+        "L3"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "REL-04",
+        "Q-RES-02"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-OPS-5",
+        "S-DOMAIN-5"
+      ],
+      "actions": [
+        "Submit OP-MRA-001/body; repeat sequentially and concurrently. Deliver 32 duplicates/reorder responses; later query with a newly authenticated but currently authorized session of the same originating manager."
+      ],
+      "expected": [
+        "MOVE_B once, then NO_NEW_EFFECT_ON_REPLAY. All successful replies recover the same original result/revision and body; no added revision/index/audit effects.",
+        "A duplicate still recovers the original accepted result after recipient capacity later becomes full; it is not fresh receiving work."
+      ],
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "public_binding_questions": [
+        "API-08"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-012",
+      "title": "Conflicting content under one original operation ID cannot execute",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L2",
+        "L3"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "OWN-11",
+        "Q-RES-02",
+        "Q-SEC-05"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-DOMAIN-5",
+        "S-QUALITY-5"
+      ],
+      "actions": [
+        "First record the exact base command. Under OP-MRA-001, change one substantive field per variant; also race two otherwise valid bodies targeting EMP-B versus EMP-D. Query original result afterward."
+      ],
+      "expected": [
+        "After base commit, each changed body is a conflict/access denial with no additional business effects; original stored body/result/audit remains exact.",
+        "Concurrent first submissions: at most one canonical body commits, matching its recipient/reason/evidence; the other cannot become a new operation. If a prior canonical body was durably registered but rejected, no changed body may silently replace it."
+      ],
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "variants": [
+        {
+          "change": "order ID"
+        },
+        {
+          "change": "previous owner ID"
+        },
+        {
+          "change": "recipient ID"
+        },
+        {
+          "change": "expected revision"
+        },
+        {
+          "change": "substantive reason code"
+        },
+        {
+          "change": "evidence ID"
+        },
+        {
+          "change": "attested UTC time"
+        },
+        {
+          "change": "command variant/legacy handoff kind"
+        },
+        {
+          "change": "originating actor"
+        }
+      ],
+      "public_binding_questions": [
+        "API-08",
+        "API-09"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-013",
+      "title": "Two managers or requests compete for the same prior revision",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "OWN-05",
+        "Q-RES-01"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-OPS-5",
+        "S-QUALITY-10"
+      ],
+      "actions": [
+        "Use distinct fresh operation IDs, both exact R17/EMP-A, recipients EMP-B and EMP-D with current valid authority. Release submissions together at a controlled barrier."
+      ],
+      "expected": [
+        "ONE_SERIAL_MOVE: winner B gives MOVE_B; winner D leaves EMP-A index [ORDER-A-OTHER], EMP-B [ORDER-B-OTHER], EMP-D [ORDER-MAIN], total four open orders. Loser rejects stale version/owner without a second audit.",
+        "Retry each original operation safely. No automatic changed-target/new-ID reassignment."
+      ],
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2",
+        "N4"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-014",
+      "title": "Reassignment races with owner offer or edit",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "OWN-04",
+        "OWN-05",
+        "Q-RES-01"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-OPS-2",
+        "S-OPS-5"
+      ],
+      "actions": [
+        "Race the base command against an authorized EMP-A legacy handoff offer at R17; separately race a valid owner edit increasing shirt quantity from 2 to 3. Preserve operation IDs."
+      ],
+      "expected": "Only the listed serial results are allowed; no merged partial transitions.",
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2",
+        "N4"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "variants": [
+        {
+          "race": "offer vs reassignment",
+          "expected": "Offer first: EMP-A remains owner with one live offer; reassignment rejects. Reassignment first: MOVE_B; old-owner stale offer rejects and creates no fake acceptance."
+        },
+        {
+          "race": "owner edit vs reassignment",
+          "expected": "Edit first: EMP-A remains owner, net 36,000 + tax 5,040 = payable 41,040 (3 shirts plus 1.5 metre); stale reassignment rejects. Reassignment first: MOVE_B at payable 29,640; stale EMP-A edit rejects. Draft stock remains unreserved in either valid serial result."
+        }
+      ],
+      "public_binding_questions": [
+        "API-09"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-015",
+      "title": "Collection fence races without moving collector or releasing stock",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE",
+        "F-MRA-LOCKED",
+        "F-MRA-PARTPAID",
+        "F-MRA-UNKNOWN"
+      ],
+      "layers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "OWN-05",
+        "PAY-04",
+        "STK-08",
+        "Q-RES-01"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-OPS-2",
+        "S-OPS-8"
+      ],
+      "actions": [
+        "Race valid EMP-A begin-collection with base reassignment before any simulated physical tender. Also attempt reassignment after the explicit locked/partpaid/unknown fixture cut."
+      ],
+      "expected": [
+        "Begin first: EMP-A remains owner/collector at CASH-A, holds shirt 2/fabric 1.5 reservation, A cash 105,000; reassignment has UNCHANGED. Reassignment first: MOVE_B; stale EMP-A begin denies before requesting tender or reserving stock.",
+        "After an actual simulated external/partial payment has occurred, this bounded path rejects and preserves original actor/session/evidence/stock. Its guard is not supervised-transfer verification."
+      ],
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2",
+        "N4"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "public_binding_questions": [
+        "API-10"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-016",
+      "title": "Activated revocation and eligibility races are checked at commit",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "CFG-05",
+        "Q-SEC-06",
+        "Q-RES-01"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-COMPANY-1",
+        "S-QUALITY-9-10"
+      ],
+      "actions": [
+        "After an eligible read and durable staging, order activation/transition against the reassignment commit using verifiable barriers/cuts."
+      ],
+      "expected": "If disqualifying current state takes effect before commit, UNCHANGED; if reassignment commits first, one MOVE_B persists with original audit, and new authority/eligibility governs subsequent work. No accepting old snapshot or retroactive historical rewrite.",
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2",
+        "N4",
+        "N7"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "variants": [
+        {
+          "activation": "manager permission deny/delegation removal"
+        },
+        {
+          "activation": "manager account disable/session revocation/device retirement"
+        },
+        {
+          "activation": "recipient disable/not-accepting/closing/capacity exhaustion"
+        },
+        {
+          "activation": "order revision/prior-owner change"
+        },
+        {
+          "activation": "physical/recovery fence activation"
+        }
+      ]
+    },
+    {
+      "case_id": "MRA-V1-017",
+      "title": "Lost request and lost committed reply recover original staged work",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "REL-03",
+        "REL-04",
+        "UX-06",
+        "Q-RES-02"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-DOMAIN-5",
+        "S-QUALITY-5"
+      ],
+      "actions": [
+        "Durably stage base bytes. Inject each deterministic network boundary; inspect Master from an independent connection before recovery."
+      ],
+      "expected": "PENDING_IDENTITY; no new operation/body and no false success or undo.",
+      "network_profiles": [
+        "N3",
+        "N4"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "variants": [
+        {
+          "failure": "request never reaches Master",
+          "expected": "Master unchanged/no known committed result. A current-authorized retry of original ID/body may perform exactly one MOVE_B."
+        },
+        {
+          "failure": "durable commit succeeds, response is lost before client receives it",
+          "expected": "Master already MOVE_B; client shows unresolved outcome. Authorized lookup/retry returns original recorded success with NO_NEW_EFFECT_ON_REPLAY."
+        },
+        {
+          "failure": "client receives reordered/duplicate responses after recovery",
+          "expected": "Original result remains conclusive; stale transport events do not create another transfer or change operation identity."
+        }
+      ],
+      "public_binding_questions": [
+        "API-08",
+        "API-11"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-018",
+      "title": "Cancellation, navigation and user switch preserve uncertainty",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "OWN-02",
+        "CASH-06",
+        "UX-06",
+        "UX-07",
+        "Q-SEC-04"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-COMPANY-8",
+        "S-QUALITY-5"
+      ],
+      "actions": [
+        "Cancel/back/close before submission; interrupt waiting after confirmed delivery; rotate/resize/background; logout and log another user onto the same device; then recover with current-authorized origin or scoped supervisor. Also logout cashier UI on the Master host."
+      ],
+      "expected": [
+        "Before delivery: no Master business effects; staged original ID/body cannot silently be recycled for changed work.",
+        "After delivery: PENDING_IDENTITY until authoritative result. Cancellation of waiting is not proof of rollback. If no commit, all business facts unchanged; if committed, MOVE_B survives and recovery has NO_NEW_EFFECT_ON_REPLAY.",
+        "Next user cannot see manager private staged bytes/evidence or become the origin actor. Authorized pending recovery stays protected and attributed to original manager; UI logout does not stop the active Master or move any cash custody."
+      ],
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2",
+        "N3",
+        "N4",
+        "N5"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "public_binding_questions": [
+        "API-11",
+        "API-12"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-019",
+      "title": "Storage failure leaves the full command atomic",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L2",
+        "L5"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "REL-10",
+        "Q-DB-03",
+        "Q-DB-06"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-QUALITY-2-7"
+      ],
+      "actions": [
+        "Inject pre-commit failure at each meaningful production durability boundary, including order/index/audit/result/required journal/outbox effects. Repeat for disk-full, read-only and I/O failure using isolated storage; reopen with a fresh connection."
+      ],
+      "expected": [
+        "No acknowledged success if durable commit failed. At a conclusive pre-commit failure, UNCHANGED; no owner-only/index-only/audit-only result. Local pending original bytes survive when client staging was previously durable.",
+        "After storage is restored, resolve same OP-MRA-001. If authoritative state recorded no commit, one retry can MOVE_B; if a durable commit actually exists, recover it without repeated effects. Do not discard backlog or synthesize empty order/history."
+      ],
+      "network_profiles": [
+        "N5"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "public_binding_questions": [
+        "API-13"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-020",
+      "title": "Process termination/restart preserves staged and committed identities",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "REL-04",
+        "REL-07",
+        "Q-DB-04",
+        "Q-RES-02"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-QUALITY-5-7",
+        "S-DOMAIN-7"
+      ],
+      "actions": [
+        "Kill/restart client with staged-not-submitted work; kill Master at controlled pre-commit and post-durable-commit/pre-response points; reopen production storage and reauthenticate before recovery."
+      ],
+      "expected": [
+        "Client staged-not-submitted: same exact original bytes/evidence/time/ID and no auto-submit. Post-commit Master: complete MOVE_B plus durable original result/audit/indexes/required jobs; replay adds zero effects.",
+        "Pre-commit Master: unchanged or explicit in-progress original operation, never partial committed ownership; retry resolves through same identity. A truly uncertain storage boundary has only complete old cut or complete committed cut, conclusively resolved on reopen.",
+        "Restart does not reactivate retired authority or revive revoked sessions. Physical power/OS device tests remain separately unverified until actually run."
+      ],
+      "network_profiles": [
+        "N5"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "public_binding_questions": [
+        "API-13"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-021",
+      "title": "Healthy local reassignment works offline; disconnected client cannot write",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "REL-01",
+        "REL-03",
+        "Q-SEC-02",
+        "Q-RES-04"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-QUALITY-2-4"
+      ],
+      "actions": [
+        "Run with WAN/central disconnected and optional standby absent; separately partition manager client from Master while another admitted client remains connected. Reconnect and resolve pending original request."
+      ],
+      "expected": [
+        "N1/N2 with current local grants and healthy Master: MOVE_B without central/standby acknowledgment.",
+        "N3: disconnected client stages/preserves original work and cannot finalize against cache, old host or guessed replacement. Master continues permitted other work. Reconnect revalidates current authority and resolves OP-MRA-001 before fresh action."
+      ],
+      "network_profiles": [
+        "N1",
+        "N2",
+        "N3"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-022",
+      "title": "Stale or nonappointed authority never accepts reassignment",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "REL-05",
+        "REL-06",
+        "Q-DB-05",
+        "Q-SEC-09",
+        "Q-RES-07"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-QUALITY-2-9-10"
+      ],
+      "actions": [
+        "Target retired/draining old Master, unappointed cache/client or second writer with apparently valid manager hints. Use approved synthetic local authority fixtures; do not invoke central qualification."
+      ],
+      "expected": "No new committed responsibility/index/audit effects at disallowed authority. Never elect/promote a writer from timeout, discovery or hint. Reconnect to the genuinely current appointed Master and resolve the original branch operation; a different epoch alone is not a new business body.",
+      "network_profiles": [
+        "N3",
+        "N6"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "public_binding_questions": [
+        "API-13"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-023",
+      "title": "Supported local restore includes responsibility, history and result",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE",
+        "F-MRA-UNKNOWN"
+      ],
+      "layers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "REL-09",
+        "Q-DB-09",
+        "Q-DB-10",
+        "Q-RES-08",
+        "Q-RES-09",
+        "Q-RES-10"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-DOMAIN-7-8",
+        "S-QUALITY-7-10"
+      ],
+      "actions": [
+        "After MOVE_B, create and actually restore a supported coherent local backup/optional local copy into an isolated authorized target. Authenticate fresh and recover OP-MRA-001. Separately try corrupt/wrong-branch/incomplete copy."
+      ],
+      "expected": [
+        "Verified copy containing the commit: original MOVE_B state/result/audit/source/indexes and operation identity survive; no copied bearer-token resurrection or changed historical actors. Recovery returns original result without new transfer.",
+        "Corrupt/wrong-branch copy cannot replace usable state with empty history. Missing tail is explicitly disclosed/reconciled, not a fabricated successful recovery or automatically recreated historical transfer. UNKNOWN fixture remains unresolved with its original evidence/reservations/custody.",
+        "Only supported local restore is eligible for execution here. Central implementation/verification stays held; central deferral and unavailable restore facilities are NOT RUN/BLOCKED, never passes."
+      ],
+      "network_profiles": [
+        "N5",
+        "N6"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "public_binding_questions": [
+        "API-13"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-024",
+      "title": "Legacy handoff offer and separate acceptance remain distinct",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE",
+        "F-MRA-HANDOFF-PENDING"
+      ],
+      "layers": [
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "OWN-04",
+        "OWN-05"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-OPS-2",
+        "S-DOMAIN-4"
+      ],
+      "actions": [
+        "Use unchanged existing owner offer/request identity, then separate recipient acceptance identity; retry acceptance twice and race with manager attempt on the pending fixture. Round-trip existing request variants/keys/historical encodings."
+      ],
+      "expected": [
+        "Offer alone leaves EMP-A owner with live offer. Acceptance by authorized recipient moves exactly once atomically; original creator/previous payment history and old offer/accept identities remain exact.",
+        "A manager reassignment does not masquerade as recipient acceptance. Pending live offer blocks bounded reassignment without canceling/replacing legacy state. manager: remains read-only; legacy request keys/encodings/wire identities remain compatible."
+      ],
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2",
+        "N4"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "public_binding_questions": [
+        "API-09"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-025",
+      "title": "Fresh legitimate later operation does not alter earlier result/history",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L2",
+        "L3"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "OWN-11",
+        "Q-RES-02"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-OPS-2",
+        "S-DOMAIN-5"
+      ],
+      "actions": [
+        "Commit OP-MRA-001 A to B. Then make EMP-A currently eligible, refresh actual new revision/prior owner B, and explicitly stage/submit distinct OP-MRA-002 B to A with reason SECOND_COVER and new evidence/time. Finally recover OP-MRA-001 unchanged."
+      ],
+      "expected": [
+        "Two legitimate transitions and two distinct immutable manager audits. Final owner EMP-A, original base work index sets restored, creator EMP-C and all money/stock/pricing unchanged; exactly two revision advances across the two operations.",
+        "OP-MRA-001 recovery still returns its original B result/revision and original reason/evidence/time; it does not reapply B ownership or adopt OP-MRA-002 current state. Separate IDs with separate explicit work are not transport duplicates."
+      ],
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-026",
+      "title": "Audit is exact, immutable and permission-scoped",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE",
+        "F-MRA-HISTORY"
+      ],
+      "layers": [
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "CFG-06",
+        "Q-SEC-08",
+        "OWN-03"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-COMPANY-1-2",
+        "S-OPS-2"
+      ],
+      "actions": [
+        "Read authorized ownership audit after success/replay; attempt unauthorized direct audit/export/subscription and historical manager/evidence overwrite through exposed paths. Activate narrower audit grants and refresh projections."
+      ],
+      "expected": [
+        "Exactly one immutable accepted manager/prior-owner/recipient/reason/evidence event per operation, original reason/time retained after retries, role changes and later transfers. Attested 09:00Z is never rewritten as commit 09:05Z.",
+        "Unauthorized callers receive no private order/evidence/history leakage and cannot rewrite the event. Separate denied-attempt audits are allowed but never substitute for successful event or mutate earlier collector/drawer facts. No tokens/credential secrets in visible audit/diagnostics."
+      ],
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2",
+        "N7"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "public_binding_questions": [
+        "API-07",
+        "API-12"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-027",
+      "title": "Malformed/resource-limited delivery cannot default or lose staged identity",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE"
+      ],
+      "layers": [
+        "L3",
+        "L5"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "Q-SEC-07",
+        "Q-RES-11"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-QUALITY-9-10"
+      ],
+      "actions": [
+        "Against published public transport/schema limits, send truncated/duplicate-field/deep/oversized frames and an oversized invalid request; use bounded concurrent duplicates and disconnected/reconnecting lookup. Record exact limits/schedules before execution."
+      ],
+      "expected": [
+        "Invalid decoding/bounds cannot become REASSIGN_ORDER with default owner/revision/reason/source and has no business effects. Master stays able to serve permitted work within documented resource bounds; no unbounded retry or pending-request deletion.",
+        "Published limits/error representation are binding gaps, not permission to invent numeric contracts or claim load/OS qualification. Existing length-129 reason rejection remains exact independent of transport limits."
+      ],
+      "network_profiles": [
+        "N3",
+        "N4",
+        "N5"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "public_binding_questions": [
+        "API-01",
+        "API-04",
+        "API-14"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-028",
+      "title": "Installed application workflow uses genuine authority and recipient work",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE",
+        "F-MRA-REPRICED"
+      ],
+      "layers": [
+        "L3",
+        "L4"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "UX-05",
+        "OWN-03",
+        "OWN-06",
+        "Q-SEC-02"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-QUALITY-3-4",
+        "S-COMPANY-8"
+      ],
+      "actions": [
+        "On installed English/Arabic apps, manager opens explicit Orders reassign: route, reads true target-bound capability, enters valid recipient/reason/evidence, stages and separately submits. Recipient then opens its actionable order; old owner attempts direct stale work. Run protected one-device adapter and admitted two-client RPC variants."
+      ],
+      "expected": [
+        "Observe MOVE_B in genuine Master durable state and both installed apps; owner actions are available only through recipient-authorized order flow. Manager page activates no physical payment/refund or owner edits.",
+        "Keyboard/touch/RTL/resize preserve exact IDs, reason, prices and operation identity. Screen-only/page/domain/handler seam evidence is unit evidence; installed workflow and real transport/persistence/current authority are required. Every unavailable platform remains unverified."
+      ],
+      "network_profiles": [
+        "N0",
+        "N1",
+        "N2",
+        "N4"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "public_binding_questions": [
+        "API-01",
+        "API-02",
+        "API-07"
+      ]
+    },
+    {
+      "case_id": "MRA-V1-029",
+      "title": "Compatible update preserves pending new and legacy identities",
+      "status": "NOT RUN",
+      "fixture_ids": [
+        "F-MRA-BASE",
+        "F-MRA-HANDOFF-PENDING",
+        "F-MRA-UNKNOWN"
+      ],
+      "layers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "scenario_gate_refs": [
+        "LF-ORDER-02",
+        "F31",
+        "OWN-06",
+        "REL-08",
+        "Q-DB-01",
+        "Q-DB-02",
+        "Q-RES-13"
+      ],
+      "source_refs": [
+        "S-NEW",
+        "S-QUALITY-7-10"
+      ],
+      "actions": [
+        "Through each actually supported upgrade/rolling-client compatibility path, retain staged reassignment, committed result, live legacy handoff and unresolved payment fixtures. Try incompatible version with the saved request intact."
+      ],
+      "expected": [
+        "Supported upgrade preserves exact original staged canonical bytes/ID/evidence/reason, committed result/actors/indexes, legacy encodings/identities and unresolved payment evidence; no auto-submit or repeated effects.",
+        "Incompatible participant exposes unavailable/actionable state without fallback/default order or destructive reset. Do not invent passed legacy migrations or native upgrade evidence; missing supported paths remain explicitly unverified."
+      ],
+      "network_profiles": [
+        "N4",
+        "N5"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "public_binding_questions": [
+        "API-09",
+        "API-13"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "runs": [
+    {
+      "run": 42704638944,
+      "attempt": 1,
+      "auxiliary_revision": "e2d6e9aaa04b8bce456331580742dadcbad2cbff",
+      "segments": [
+        {
+          "fixture": "E3-004-NATIVE-ORIGINAL-ACK-V4-C1",
+          "selectedSegment": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT",
+          "status": "FAILED",
+          "runtime": "INSTRUMENTATION_FAILED",
+          "keyProtectionRequested": "OS_ISOLATED",
+          "syntheticOnly": true,
+          "failure": {
+            "type": "java.lang.IllegalStateException",
+            "message": "An unresolved acquisition does not prove owner closure"
+          },
+          "unbound": [],
+          "events": [
+            "NATIVE_SETUP_STARTED",
+            "NATIVE_CONTEXT_UNRESOLVED"
+          ],
+          "native_context_refusals": [
+            {
+              "preparing": true,
+              "reason": "STATE_UNCERTAIN"
+            }
+          ],
+          "raw_evidence_sha256": "f668baecf782edf3b681148038476af3909544d1be1e64450a9e82a3c06f083d",
+          "tests": 1,
+          "failures": 1,
+          "native_failure_locations": [
+            "InvalidAlgorithmParameterException; android.security.keystore2.KeyStoreCryptoOperationUtils.getExceptionForCipherInit:142 <- android.security.keystore2.AndroidKeyStoreCipherSpiBase.ensureKeystoreOperationInitialized:360 <- android.security.keystore2.AndroidKeyStoreCipherSpiBase.engineInit:253 <- javax.crypto.Cipher.tryTransformWithProvider:2999"
+          ],
+          "retained_sha256": {
+            "original-ack.txt": "ae65491ad1dc28e57a06ba96d3cc3b7086e572c2e734ae091b1c7630729e745c",
+            "native-owner-log.txt": "3797ec699dca91a46acbdbb0e284fc8d1840d6c811463f2e65ffb3a7c52cb8a9",
+            "selected-segment.json": "a694fd77ed1a98295643227881868d183f46d505539d5c7263ac3974fe1b3d9f"
+          }
+        },
+        {
+          "fixture": "E3-004-NATIVE-ORIGINAL-ACK-V4-C1",
+          "selectedSegment": "CONFIRMED_CLOSE_REOPEN_REPEAT",
+          "status": "FAILED",
+          "runtime": "INSTRUMENTATION_FAILED",
+          "keyProtectionRequested": "OS_ISOLATED",
+          "syntheticOnly": true,
+          "failure": {
+            "type": "java.lang.IllegalStateException",
+            "message": "An unresolved acquisition does not prove owner closure"
+          },
+          "unbound": [],
+          "events": [
+            "NATIVE_SETUP_STARTED",
+            "NATIVE_CONTEXT_UNRESOLVED"
+          ],
+          "native_context_refusals": [
+            {
+              "preparing": true,
+              "reason": "STATE_UNCERTAIN"
+            }
+          ],
+          "raw_evidence_sha256": "2d036420818e8f4ba147f260e2407551f520ddcc0ed2246eeb41a2dc1f8cfc08",
+          "tests": 1,
+          "failures": 1,
+          "native_failure_locations": [
+            "InvalidAlgorithmParameterException; android.security.keystore2.KeyStoreCryptoOperationUtils.getExceptionForCipherInit:142 <- android.security.keystore2.AndroidKeyStoreCipherSpiBase.ensureKeystoreOperationInitialized:360 <- android.security.keystore2.AndroidKeyStoreCipherSpiBase.engineInit:253 <- javax.crypto.Cipher.tryTransformWithProvider:2999"
+          ],
+          "retained_sha256": {
+            "original-ack.txt": "4c33a739900a321dd4bcedf977a7c1dba6a89a2bb0f41684cfc66d5b3d0463fd",
+            "native-owner-log.txt": "feaf9c8871dddaf5015c663367e67578d17ad635f25b2f8d2fdbaa0a1a003c98",
+            "selected-segment.json": "f52d211a8288b99417090f5e5b6f0d5a787b6b4203fac103f0c65ab38ad915e9"
+          }
+        }
+      ]
+    },
+    {
+      "run": 42706185506,
+      "attempt": 1,
+      "auxiliary_revision": "1b9f2990af79a59f5b0db6952c20f0f26e06806d",
+      "segments": [
+        {
+          "fixture": "E3-004-NATIVE-ORIGINAL-ACK-V4-C1",
+          "selectedSegment": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT",
+          "status": "FAILED",
+          "runtime": "INSTRUMENTATION_FAILED",
+          "keyProtectionRequested": "OS_ISOLATED",
+          "syntheticOnly": true,
+          "failure": {
+            "type": "java.lang.IllegalStateException",
+            "message": "An unresolved acquisition does not prove owner closure"
+          },
+          "unbound": [],
+          "events": [
+            "NATIVE_SETUP_STARTED",
+            "NATIVE_CONTEXT_UNRESOLVED"
+          ],
+          "native_context_refusals": [
+            {
+              "preparing": true,
+              "reason": "STATE_UNCERTAIN"
+            }
+          ],
+          "raw_evidence_sha256": "980fed33e68d7419a4696254c319932ef5ed41a72d17f946b192f7bb10f7d3c9",
+          "tests": 1,
+          "failures": 1,
+          "native_failure_locations": [
+            "InvalidAlgorithmParameterException; android.security.keystore2.KeyStoreCryptoOperationUtils.getExceptionForCipherInit:142 <- android.security.keystore2.AndroidKeyStoreCipherSpiBase.ensureKeystoreOperationInitialized:360 <- com.ukkera.pos.security.AndroidSelfOwnedHistoryAnchor.writeRecord:645 <- com.ukkera.pos.security.AndroidSelfOwnedHistoryAnchor.initializeOriginalCompanion:47 <- com.ukkera.pos.security.AndroidSelfOwnedInstallationLifetime.acquireNative:265 <- com.ukkera.pos.security.AndroidSelfOwnedInstallationLifetime.prepareOriginalNative:190"
+          ],
+          "retained_sha256": {
+            "original-ack.txt": "e72d9d5732d38aa15555f3331fe52af7964652d441e00891123ff0b3d77552ab",
+            "native-owner-log.txt": "01a2fae9f691e9efd4ec17b510722965c795122e36747fa7aaa996fad1a35f7e",
+            "selected-segment.json": "821633f3f587898fdc20326c6e3fe62a21ae81779c712254cb64f4dcc9bc58a2"
+          }
+        }
+      ]
+    }
+  ],
+  "established_location": "AndroidSelfOwnedHistoryAnchor.writeRecord cipher initialization",
+  "production_correction": "6e00be27c96aeddae26edfc0bd229d4e5d7331fa",
+  "native_successor": "PENDING"
+}

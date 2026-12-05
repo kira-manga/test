@@ -1,0 +1,26 @@
+{
+  "specification": "retail-customer-receipt-restart/v1",
+  "frozenOn": "2026-11-01",
+  "sourceDesign": "qa/pos/designs/retail-customer-receipt-restart-v1",
+  "status": "NOT_RUN",
+  "caseCount": 9,
+  "artifacts": [
+    {
+      "file": "README.md",
+      "sha256": "fab53ccc4b2e2a9656c1791635c1f6eaff80bac2b434b0b48356f57089637c9b",
+      "bytes": 7155
+    },
+    {
+      "file": "cases.md",
+      "sha256": "70ccc67973e9fb109226cccde9c41a2774bf56c722c79597c4ac265cc531813b",
+      "bytes": 27447
+    },
+    {
+      "file": "fixtures.json",
+      "sha256": "fa0a418604799014ece1ccad40589e9bc490082063d3ee903694545c05627e67",
+      "bytes": 132937
+    }
+  ],
+  "correctionRule": "Preserve v1. Any correction requires a separately derived version and requirements rationale before execution.",
+  "limitations": "Native current authority, paid originals, persistence/RPC, faults/restore, public wire and exact-byte bindings remain UNBOUND. No case, layer or platform has run."
+}

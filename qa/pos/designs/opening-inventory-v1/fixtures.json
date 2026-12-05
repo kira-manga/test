@@ -1,0 +1,151 @@
+{
+  "packet": "opening-inventory-v1",
+  "status": "DESIGNED_NOT_RUN_AWAITING_LEAD_SEAL",
+  "representation": "Logical synthetic business inputs; not an application schema or guessed CSV contract. All quantities/costs are exact decimal strings; moneyMinor is an integer string in EGP.",
+  "clock": {"utc": "2026-10-28T12:00:00Z", "branchTimezone": "Africa/Cairo", "businessDayCutoff": "04:00"},
+  "currency": "EGP",
+  "rounding": {"id": "original-default-half-up", "monetaryBoundary": "EGP minor unit", "pool": "Exact owned quantity and integer-minor-unit carrying value; derive average from current totals."},
+  "operationIdentity": {
+    "scheme": "70000000-0000-4000-8000-<case number padded to 6 digits><operation ordinal padded to 6 digits>",
+    "exampleCase2Operation1": "70000000-0000-4000-8000-000002000001",
+    "rule": "Durably save before first submit; every retry/reconnect of the same semantic command uses this ID. Separate commands use increasing ordinals. Each listed variant resets the fixture independently; do not retag the original actor. Newly generated production record IDs are captured once and must remain identical across retry."
+  },
+  "identities": {
+    "organization": {"O1": "10000000-0000-4000-8000-000000000001", "O2": "10000000-0000-4000-8000-000000000002"},
+    "company": {"RETAIL": "20000000-0000-4000-8000-000000000001", "FOOD": "20000000-0000-4000-8000-000000000002", "OUTSIDER": "20000000-0000-4000-8000-000000000003"},
+    "branch": {"RETAIL_A": "30000000-0000-4000-8000-000000000001", "RETAIL_B": "30000000-0000-4000-8000-000000000002", "FOOD_A": "30000000-0000-4000-8000-000000000003", "FOOD_B": "30000000-0000-4000-8000-000000000004", "OUTSIDER_A": "30000000-0000-4000-8000-000000000005"},
+    "account": {"SETUP_A": "40000000-0000-4000-8000-000000000001", "SAME_HUMAN_B": "40000000-0000-4000-8000-000000000002", "CASHIER_A": "40000000-0000-4000-8000-000000000003", "CASHIER_B": "40000000-0000-4000-8000-000000000004", "QUANTITY_A": "40000000-0000-4000-8000-000000000005", "SUPERVISOR_A": "40000000-0000-4000-8000-000000000006", "RECEIVING_A": "40000000-0000-4000-8000-000000000007", "OUTSIDER": "40000000-0000-4000-8000-000000000008", "SETUP_FOOD_A": "40000000-0000-4000-8000-000000000009", "SETUP_A2": "40000000-0000-4000-8000-000000000010"},
+    "device": {"MASTER_A": "50000000-0000-4000-8000-000000000001", "CLIENT_A1": "50000000-0000-4000-8000-000000000002", "CLIENT_A2": "50000000-0000-4000-8000-000000000003", "UNADMITTED": "50000000-0000-4000-8000-000000000004", "RETIRED_MASTER": "50000000-0000-4000-8000-000000000005", "MASTER_FOOD_A": "50000000-0000-4000-8000-000000000006", "CLIENT_FOOD_A": "50000000-0000-4000-8000-000000000007", "MASTER_B": "50000000-0000-4000-8000-000000000008", "CLIENT_B": "50000000-0000-4000-8000-000000000009"},
+    "warehouse": {"SHOP": "60000000-0000-4000-8000-000000000001", "STORE": "60000000-0000-4000-8000-000000000002", "FOOD_STORE": "60000000-0000-4000-8000-000000000003", "RETAIL_B_STORE": "60000000-0000-4000-8000-000000000004"},
+    "location": {"FRONT": "60100000-0000-4000-8000-000000000001", "BACK": "60100000-0000-4000-8000-000000000002", "CHILL": "60100000-0000-4000-8000-000000000003", "QHOLD": "60100000-0000-4000-8000-000000000004", "FOOD_SHELF": "60100000-0000-4000-8000-000000000005", "RETAIL_B_SHELF": "60100000-0000-4000-8000-000000000006"},
+    "variant": {"SHIRT_M_BLACK": "62000000-0000-4000-8000-000000000001", "SHIRT_L_BLUE": "62000000-0000-4000-8000-000000000002", "CHEESE": "62000000-0000-4000-8000-000000000003", "BOTTLE": "62000000-0000-4000-8000-000000000004", "KETTLE": "62000000-0000-4000-8000-000000000005", "MILK": "62000000-0000-4000-8000-000000000006", "ROUND": "62000000-0000-4000-8000-000000000007", "BREAD": "62000000-0000-4000-8000-000000000008", "MEAT": "62000000-0000-4000-8000-000000000009", "BEANS": "62000000-0000-4000-8000-000000000010", "FOOD_MILK": "62000000-0000-4000-8000-000000000011"},
+    "drawer": {"A": "65000000-0000-4000-8000-000000000001", "B": "65000000-0000-4000-8000-000000000002"},
+    "safe": {"BRANCH_A": "65100000-0000-4000-8000-000000000001"},
+    "supplier": {"S1": "66000000-0000-4000-8000-000000000001"},
+    "setup": "67000000-0000-4000-8000-000000000001",
+    "importBatch": {"CATALOG": "68000000-0000-4000-8000-000000000001", "OPENING_STOCK": "68000000-0000-4000-8000-000000000002", "OPENING_SUPPLIER": "68000000-0000-4000-8000-000000000003"},
+    "environment": {"LIVE_QUALIFICATION": "69000000-0000-4000-8000-000000000001", "TRAINING": "69000000-0000-4000-8000-000000000002"}
+  },
+  "provisioning": {
+    "kind": "Clearly labelled synthetic already-provisioned local qualification fixture; does not prove real central registration.",
+    "organizationMembership": {"O1": ["RETAIL", "FOOD"], "O2": ["OUTSIDER"]},
+    "branchOwnership": {"RETAIL": ["RETAIL_A", "RETAIL_B"], "FOOD": ["FOOD_A", "FOOD_B"], "OUTSIDER": ["OUTSIDER_A"]},
+    "initialAuthority": {"branch": "RETAIL_A", "activeMaster": "MASTER_A", "epoch": "1", "admittedClients": ["CLIENT_A1", "CLIENT_A2"], "standby": "absent for N2; independently prepared before N1 restore/replication variants"},
+    "branchScopedFixtures": {"FOOD_A": {"master": "MASTER_FOOD_A", "admittedClient": "CLIENT_FOOD_A", "warehouse": "FOOD_STORE", "location": "FOOD_SHELF"}, "RETAIL_B": {"master": "MASTER_B", "admittedClient": "CLIENT_B", "warehouse": "RETAIL_B_STORE", "location": "RETAIL_B_SHELF"}, "scopeProbeRule": "Use genuine local authentication for the other branch/company fixture or verify denied sign-in at A; a forged token is not proof of a valid foreign identity boundary."},
+    "policyRevision": "1",
+    "catalogPublication": "Already approved synthetic company catalog applied locally; new catalog creation cases use an explicitly allocated QAOPEN-A namespace or remain pending real company publication. No fake company-wide uniqueness proof.",
+    "accountGrantsAreSemantic": true,
+    "accountGrants": {
+      "SETUP_A": {"branch": "RETAIL_A", "enabled": true, "grants": ["role-aware local setup", "delegated import/staging in allocated namespace", "post counted opening inventory/value", "post explicit opening supplier debt", "quantity/cost/supplier read", "acknowledge permitted local go-live"], "openingValueCeilingMinor": "100000", "cannot": ["self-elevate policy", "another branch/company", "operate another cashier drawer", "appoint a master without named recovery grant"]},
+      "SAME_HUMAN_B": {"branch": "RETAIL_B", "enabled": true, "grants": ["separately provisioned B setup scope"], "note": "Same human as SETUP_A, different branch account; A grants never inherited."},
+      "CASHIER_A": {"branch": "RETAIL_A", "enabled": true, "drawer": "A", "grants": ["ordinary sales/own receipt lookup", "own drawer open/close", "own authorized closing custody transfer to BRANCH_A safe", "policy-compliant same-branch return", "explicit supplier cash settlement up to EGP 500 with required local approval"], "cannot": ["opening inventory/value corrections", "cost/margin/supplier report", "report export", "another cashier drawer"]},
+      "CASHIER_B": {"branch": "RETAIL_A", "enabled": true, "drawer": "B", "grants": ["ordinary sales/own drawer open/close"], "cannot": ["drawer A", "opening stock/value", "cost/export"]},
+      "QUANTITY_A": {"branch": "RETAIL_A", "enabled": true, "grants": ["quantity/expiry availability read"], "cannot": ["unit cost", "carrying value", "margin", "supplier balance", "export", "opening mutation"]},
+      "SUPERVISOR_A": {"branch": "RETAIL_A", "enabled": true, "grants": ["branch quantity/cost/supplier/cash reports", "separately granted branch report export", "approve bound opening/stock corrections", "approve CASHIER_A supplier cash settlement up to EGP 500 with action/version/reason binding", "authorized receive/acknowledge BRANCH_A safe custody", "scoped recovery of SETUP_A pending operations", "named prepared-copy master recovery"], "openingApprovalCeilingMinor": "100000", "stockCorrectionCeilingMinor": "10000", "cannot": ["unbounded self-approval", "company-wide reports", "policy self-elevation"]},
+      "RECEIVING_A": {"branch": "RETAIL_A", "enabled": true, "grants": ["delegated inspected receipt and supplier invoice up to EGP 1000", "explicit perform stock count/correction up to EGP 100 with required separate SUPERVISOR_A approval", "inventory quantity/cost read"], "cannot": ["invent actual payment", "foreign branch allocation", "approve own stock correction"]},
+      "OUTSIDER": {"branch": "OUTSIDER_A", "enabled": true, "grants": ["own isolated branch only"]},
+      "SETUP_FOOD_A": {"branch": "FOOD_A", "enabled": true, "grants": ["separately provisioned role-aware food branch setup", "post counted opening inventory/value up to EGP 1000", "food-branch quantity/cost read"], "cannot": ["RETAIL_A setup or financial access"]},
+      "SETUP_A2": {"branch": "RETAIL_A", "enabled": true, "grants": ["explicit delegated catalog import/staging in allocated QAOPEN-A namespace", "explicitly delegated counted opening inventory/value up to EGP 1000", "quantity/cost read"], "note": "Second distinct account for opening races; no implicit second session for SETUP_A."}
+    },
+    "salePolicy": {"currency": "EGP", "illustrativeTaxRate": "0", "priceTaxInterpretation": "inclusive", "discountMinor": "0", "serviceChargeMinor": "0", "deliveryChargeMinor": "0", "claim": "Synthetic arithmetic policy only; no claim of launch fiscal legality or submission qualification."},
+    "closePolicy": {"actualCountRequired": true, "varianceReview": "retain actual count", "dispositionForOI004": "CASHIER_A physically transfers EGP 1300 from drawer A to BRANCH_A safe, retains 0; SUPERVISOR_A acknowledges same transfer ID", "reason": "QA counted closing cash custody transfer"},
+    "secrets": "Generate disposable test-only local credentials/session proofs when the lead provisions execution; none are contained here. Use real production authorization, no development bypass."
+  },
+  "catalogLogicalInput": {
+    "filename": "qa-opening-catalog.csv",
+    "headersForExplicitMapping": ["source_row", "sku", "name_en", "name_ar", "barcode", "base_unit", "quantity_precision", "stock_tracking", "can_sell", "can_purchase", "variant_size", "variant_color"],
+    "commonExplicitFlags": {"canSell": true, "canPurchase": true, "namespace": "QAOPEN-A"},
+    "variantSelections": {"parent": "QAOPEN-A-SHIRT", "sizes": ["M", "L"], "colors": ["BLACK", "BLUE"], "selectedOnly": [["M", "BLACK"], ["L", "BLUE"]], "notSelected": [["M", "BLUE"], ["L", "BLACK"]]},
+    "rows": [
+      {"sourceRow": "catalog/001", "sku": "QAOPEN-A-SHIRT-M-BLACK", "nameEn": "QA black shirt M", "nameAr": "قميص أسود M", "barcode": "000012340001", "baseUnit": "unit", "quantityPrecision": 0, "tracking": "stocked", "size": "M", "color": "BLACK", "saleUnitMinor": "10000"},
+      {"sourceRow": "catalog/002", "sku": "QAOPEN-A-SHIRT-L-BLUE", "nameEn": "QA blue shirt L", "nameAr": "قميص أزرق L", "barcode": "000012340002", "baseUnit": "unit", "quantityPrecision": 0, "tracking": "stocked", "size": "L", "color": "BLUE", "saleUnitMinor": "10000"},
+      {"sourceRow": "catalog/003", "sku": "QAOPEN-A-CHEESE", "nameEn": "QA cheese", "nameAr": "جبن تجريبي", "barcode": "000012340003", "baseUnit": "kg", "quantityPrecision": 3, "tracking": "stocked-lot-expiry", "saleUnitMinor": "12000"},
+      {"sourceRow": "catalog/004", "sku": "QAOPEN-A-BOTTLE", "nameEn": "QA bottle", "nameAr": "زجاجة تجريبية", "barcode": "000012340004", "baseUnit": "unit", "quantityPrecision": 0, "tracking": "stocked", "pack": {"revision": "1", "unit": "carton", "baseUnits": "12", "barcode": "000012349004"}, "saleUnitMinor": "300"},
+      {"sourceRow": "catalog/005", "sku": "QAOPEN-A-KETTLE", "nameEn": "QA serialized kettle", "nameAr": "غلاية برقم مسلسل", "barcode": "000012340005", "baseUnit": "unit", "quantityPrecision": 0, "tracking": "stocked-serial", "saleUnitMinor": "20000"},
+      {"sourceRow": "catalog/006", "sku": "QAOPEN-A-MILK", "nameEn": "QA milk", "nameAr": "حليب تجريبي", "barcode": "000012340006", "baseUnit": "unit", "quantityPrecision": 0, "tracking": "stocked-lot-expiry", "saleUnitMinor": "2500"}
+    ],
+    "expected": {"stockedVariants": 6, "shirtVariants": 2, "stockOrCashEffectsAtCatalogImport": 0, "leadingZerosPreserved": true}
+  },
+  "fixtures": {
+    "F-EMPTY": {
+      "state": "Configured and locally authenticated qualification branch with already-approved applicable catalog/units/roles, no financial or stock postings; setup incomplete.",
+      "stockValueMinor": "0", "salesMinor": "0", "revenueMinor": "0", "customerCollectionMinor": "0", "supplierOpeningMinor": "0", "supplierInvoiceMinor": "0", "supplierSettlementMinor": "0", "activeCashSessions": 0, "drawerCashMinor": "0"
+    },
+    "F-CATALOG-EMPTY": {
+      "base": "F-EMPTY",
+      "override": "Required branch users/roles/units and allocated QAOPEN-A namespace exist; the six catalogLogicalInput candidate SKUs do not yet exist. Ordinary F-EMPTY stock tests instead use the already-approved catalog.",
+      "financialEffects": "All zero; no implicit stock or cash from new catalog creation."
+    },
+    "F-OPEN": {
+      "base": "F-EMPTY",
+      "environment": "LIVE_QUALIFICATION",
+      "ownerBasis": "Every row is merchant-owned, including expired/blocked/quarantined milk. SHOP owned pools include CHILL/QHOLD positions; STORE is a separate warehouse pool.",
+      "physicalInputBeforePosting": "These goods are physically counted even before the ledger is posted. Failure/cancel cannot imply their disappearance; setup remains incomplete with explicit counted/pending evidence and an authorized resume/recount path.",
+      "rows": [
+        {"sourceRowId": "71000000-0000-4000-8000-000000000001", "variant": "SHIRT_M_BLACK", "warehouse": "SHOP", "location": "FRONT", "inputQuantity": "10", "inputUnit": "unit", "baseQuantity": "10", "unitCost": "20", "carryingValueMinor": "20000", "availability": "RELEASED"},
+        {"sourceRowId": "71000000-0000-4000-8000-000000000002", "variant": "SHIRT_M_BLACK", "warehouse": "STORE", "location": "BACK", "inputQuantity": "5", "inputUnit": "unit", "baseQuantity": "5", "unitCost": "30", "carryingValueMinor": "15000", "availability": "RELEASED"},
+        {"sourceRowId": "71000000-0000-4000-8000-000000000003", "variant": "SHIRT_L_BLUE", "warehouse": "SHOP", "location": "FRONT", "inputQuantity": "4", "inputUnit": "unit", "baseQuantity": "4", "unitCost": "25", "carryingValueMinor": "10000", "availability": "RELEASED"},
+        {"sourceRowId": "71000000-0000-4000-8000-000000000004", "variant": "CHEESE", "warehouse": "SHOP", "location": "CHILL", "inputQuantity": "2.500", "inputUnit": "kg", "baseQuantity": "2.500", "unitCost": "80", "carryingValueMinor": "20000", "lot": "QA-CHEESE-01", "expiry": "2030-12-31", "availability": "RELEASED"},
+        {"sourceRowId": "71000000-0000-4000-8000-000000000005", "variant": "BOTTLE", "warehouse": "SHOP", "location": "FRONT", "inputQuantity": "2", "inputUnit": "carton", "conversionRevision": "1", "baseUnitsPerInputUnit": "12", "baseQuantity": "24", "unitCost": "1.25", "costPerCarton": "15", "carryingValueMinor": "3000", "availability": "RELEASED"},
+        {"sourceRowId": "71000000-0000-4000-8000-000000000006", "variant": "KETTLE", "warehouse": "SHOP", "location": "FRONT", "inputQuantity": "1", "inputUnit": "unit", "baseQuantity": "1", "serial": "QA-SER-0001", "unitCost": "100", "carryingValueMinor": "10000", "availability": "RELEASED"},
+        {"sourceRowId": "71000000-0000-4000-8000-000000000007", "variant": "KETTLE", "warehouse": "SHOP", "location": "FRONT", "inputQuantity": "1", "inputUnit": "unit", "baseQuantity": "1", "serial": "QA-SER-0002", "unitCost": "100", "carryingValueMinor": "10000", "availability": "RELEASED"},
+        {"sourceRowId": "71000000-0000-4000-8000-000000000008", "variant": "MILK", "warehouse": "SHOP", "location": "CHILL", "inputQuantity": "4", "inputUnit": "unit", "baseQuantity": "4", "unitCost": "10", "carryingValueMinor": "4000", "lot": "QA-MILK-RELEASED", "expiry": "2030-12-31", "availability": "RELEASED"},
+        {"sourceRowId": "71000000-0000-4000-8000-000000000009", "variant": "MILK", "warehouse": "SHOP", "location": "CHILL", "inputQuantity": "2", "inputUnit": "unit", "baseQuantity": "2", "unitCost": "10", "carryingValueMinor": "2000", "lot": "QA-MILK-EXPIRED", "expiry": "2026-10-01", "availability": "EXPIRED"},
+        {"sourceRowId": "71000000-0000-4000-8000-000000000010", "variant": "MILK", "warehouse": "SHOP", "location": "CHILL", "inputQuantity": "1", "inputUnit": "unit", "baseQuantity": "1", "unitCost": "10", "carryingValueMinor": "1000", "lot": "QA-MILK-BLOCKED", "expiry": "2030-12-31", "availability": "BLOCKED"},
+        {"sourceRowId": "71000000-0000-4000-8000-000000000011", "variant": "MILK", "warehouse": "SHOP", "location": "QHOLD", "inputQuantity": "3", "inputUnit": "unit", "baseQuantity": "3", "unitCost": "10", "carryingValueMinor": "3000", "lot": "QA-MILK-QUARANTINE", "expiry": "2030-12-31", "availability": "QUARANTINED"}
+      ],
+      "expectedPools": [
+        {"variant": "SHIRT_M_BLACK", "warehouse": "SHOP", "ownedQuantity": "10", "availableQuantity": "10", "valueMinor": "20000", "averageCost": "20"},
+        {"variant": "SHIRT_M_BLACK", "warehouse": "STORE", "ownedQuantity": "5", "availableQuantity": "5", "valueMinor": "15000", "averageCost": "30"},
+        {"variant": "SHIRT_L_BLUE", "warehouse": "SHOP", "ownedQuantity": "4", "availableQuantity": "4", "valueMinor": "10000", "averageCost": "25"},
+        {"variant": "CHEESE", "warehouse": "SHOP", "ownedQuantity": "2.500", "availableQuantity": "2.500", "valueMinor": "20000", "averageCost": "80"},
+        {"variant": "BOTTLE", "warehouse": "SHOP", "ownedQuantity": "24", "availableQuantity": "24", "valueMinor": "3000", "averageCost": "1.25"},
+        {"variant": "KETTLE", "warehouse": "SHOP", "ownedQuantity": "2", "availableQuantity": "2", "valueMinor": "20000", "averageCost": "100"},
+        {"variant": "MILK", "warehouse": "SHOP", "ownedQuantity": "10", "availableQuantity": "4", "valueMinor": "10000", "averageCost": "10"}
+      ],
+      "totalValueMinor": "98000",
+      "derivationEGP": "10*20 + 5*30 + 4*25 + 2.500*80 + (2*12)*1.25 + 2*100 + (4+2+1+3)*10 = 980",
+      "postOpeningAbsences": {"salesMinor": "0", "revenueMinor": "0", "customerCollectionMinor": "0", "purchaseReceipts": 0, "newSupplierInvoices": 0, "actualSupplierPayments": 0, "issuedCostMinor": "0", "cashEffects": 0}
+    },
+    "F-SUPPLIER": {"base": "F-EMPTY", "supplier": "S1", "sourceRowId": "71000000-0000-4000-8000-000000000101", "migrationReference": "QA-OPEN-LEDGER-2026/0001", "recordKind": "explicit migrated opening obligation", "currency": "EGP", "dueMinor": "75000", "asOf": "2026-10-28", "dueDate": "2026-11-15", "newInvoiceCount": 0, "actualSettlementMinor": "0"},
+    "F-FLOAT": {"base": "F-EMPTY", "sourceId": "71000000-0000-4000-8000-000000000102", "sourceDescription": "QA owner-provided counted float", "physicalInputBeforePosting": "Counted actual notes are present; a failed command leaves custody unposted/pending, not cash physically reversed or lost.", "drawer": "A", "custodian": "CASHIER_A", "denominations": [{"denominationMinor": "20000", "count": 5}], "openingMinor": "100000", "customerReceiptsMinor": "0", "additionalPayInMinor": "0", "expectedClosingMinorBeforeTrading": "100000"},
+    "F-FULL": {"base": "F-EMPTY", "compose": ["F-OPEN", "F-SUPPLIER", "F-FLOAT"], "expected": {"inventoryValueMinor": "98000", "postedOpeningSupplierDueMinor": "75000", "drawerAMinor": "100000", "salesMinor": "0", "revenueMinor": "0", "customerCollectionsMinor": "0", "newPurchases": 0, "newInvoices": 0, "actualSupplierPaymentsMinor": "0"}},
+    "F-ACTIVITIES": {
+      "rule": "Four independent resets with the applicable already-provisioned profile/catalog. No activity creates an order, preparation or payment merely by posting opening stock. Food resets use FOOD_A's own master/client/user/warehouse/location from branchScopedFixtures, never RETAIL_A identity or locations; all food rows are owned released stock, measured units declare precision 3 and bread precision 0.",
+      "clothing": {"rows": "F-OPEN rows 1-3 only", "valueMinor": "45000", "calculation": "200+150+100=450"},
+      "supermarket": {"rows": "F-OPEN rows 4-11 only", "valueMinor": "53000", "calculation": "200+30+200+100=530"},
+      "restaurant": {"branch": "FOOD_A", "actor": "SETUP_FOOD_A", "rows": [{"sourceRowId": "71000000-0000-4000-8000-000000000303", "variant": "BREAD", "quantity": "10", "unit": "unit", "cost": "2", "valueMinor": "2000", "canPurchase": true, "canSell": false}, {"sourceRowId": "71000000-0000-4000-8000-000000000304", "variant": "MEAT", "quantity": "1.500", "unit": "kg", "cost": "120", "valueMinor": "18000", "canPurchase": true, "canSell": false}], "valueMinor": "20000", "calculation": "10*2+1.500*120=200"},
+      "cafe": {"branch": "FOOD_A", "actor": "SETUP_FOOD_A", "rows": [{"sourceRowId": "71000000-0000-4000-8000-000000000305", "variant": "BEANS", "quantity": "0.750", "unit": "kg", "cost": "200", "valueMinor": "15000", "canPurchase": true, "canSell": false}, {"sourceRowId": "71000000-0000-4000-8000-000000000306", "variant": "FOOD_MILK", "quantity": "3.000", "unit": "liter", "cost": "40", "valueMinor": "12000", "canPurchase": true, "canSell": false}], "valueMinor": "27000", "calculation": "0.750*200+3.000*40=270"}
+    },
+    "F-WAC": {
+      "base": "F-EMPTY",
+      "compose": ["F-SUPPLIER", "F-FLOAT"],
+      "variant": "SHIRT_M_BLACK", "warehouse": "SHOP", "location": "FRONT", "sourceRowId": "71000000-0000-4000-8000-000000000301", "openingQuantity": "12", "openingUnitCost": "20", "openingValueMinor": "24000", "saleUnitMinor": "10000",
+      "genuineReceipt": {"supplier": "S1", "reference": "QA-REAL-ARRIVAL-001", "acceptedReleasedQuantity": "10", "unit": "unit", "unitCost": "30", "valueMinor": "30000", "invoiceReference": "QA-SUP-INV-001", "invoiceMinor": "30000", "actualLaterCashSettlementMinor": "30000"},
+      "expectedSequence": [
+        {"step": "opening", "quantity": "12", "valueMinor": "24000", "averageCost": "20", "salesMinor": "0", "issuedCostMinor": "0", "customerCollectedMinor": "0", "drawerMinor": "100000", "postedOpeningAndInvoiceDueMinor": "75000"},
+        {"step": "sell 2", "quantity": "10", "valueMinor": "20000", "averageCost": "20", "salesMinor": "20000", "issuedCostMinor": "4000", "firstSaleCostMinor": "4000", "customerCollectedMinor": "20000", "drawerMinor": "120000"},
+        {"step": "genuine receipt 10 and separate invoice 300", "quantity": "20", "valueMinor": "50000", "averageCost": "25", "salesMinor": "20000", "issuedCostMinor": "4000", "firstSaleCostMinor": "4000", "customerCollectedMinor": "20000", "drawerMinor": "120000", "postedOpeningAndInvoiceDueMinor": "105000"},
+        {"step": "sell 4", "quantity": "16", "valueMinor": "40000", "averageCost": "25", "salesMinor": "60000", "issuedCostMinor": "14000", "firstSaleCostMinor": "4000", "secondSaleCostMinor": "10000", "customerCollectedMinor": "60000", "drawerMinor": "160000", "postedOpeningAndInvoiceDueMinor": "105000"},
+        {"step": "actual supplier cash payment 300", "quantity": "16", "valueMinor": "40000", "salesMinor": "60000", "issuedCostMinor": "14000", "customerCollectedMinor": "60000", "drawerMinor": "130000", "postedOpeningAndInvoiceDueMinor": "75000"},
+        {"step": "counted close then actual safe transfer", "closingExpectedMinor": "130000", "closingActualMinor": "130000", "varianceMinor": "0", "safeTransferMinor": "130000", "retainedFloatMinor": "0", "drawerAfterTransferMinor": "0", "safeReceivedMinor": "130000", "salesMinor": "60000", "issuedCostMinor": "14000", "stockValueMinor": "40000", "postedOpeningAndInvoiceDueMinor": "75000"}
+      ],
+      "independentDerivation": {"stock": "12*20 - 2*20 + 10*30 - 4*25 = 400", "averageAfterReceipt": "(10*20+10*30)/20 = 25", "cashBeforeClose": "1000+2*100+4*100-300 = 1300", "due": "750+300-300 = 750", "costConservation": "opening 240 + receipt 300 = remaining 400 + original issue costs (40+100)"},
+      "unbilledNote": "After physical receipt and before invoice, record unbilled receipt value 300 independently. Any reported unbilled accrual must be labelled separately; it cannot be a second invoice or second opening debt."
+    },
+    "F-ROUND": {
+      "base": "F-EMPTY", "compose": ["F-FLOAT"], "variant": "ROUND", "sourceRowId": "71000000-0000-4000-8000-000000000302", "baseUnit": "unit", "quantityPrecision": 0, "openingQuantity": "3", "enteredUnitCost": "0.33333333", "postedOpeningValueMinor": "100", "saleUnitMinor": "100",
+      "initialDerivation": "3*0.33333333 EGP = 0.99999999 EGP, half-up at the declared posting boundary = 100 minor units",
+      "issues": [
+        {"quantity": "1", "costMinor": "33", "remainingQuantity": "2", "remainingValueMinor": "67", "derivation": "half-up(100/3)=33"},
+        {"quantity": "1", "costMinor": "34", "remainingQuantity": "1", "remainingValueMinor": "33", "derivation": "half-up(67/2)=34"},
+        {"quantity": "1", "costMinor": "33", "remainingQuantity": "0", "remainingValueMinor": "0", "derivation": "allocate final remaining carrying value 33"}
+      ],
+      "finalExpected": {"salesMinor": "300", "issuedCostMinor": "100", "drawerMinor": "100300", "quantity": "0", "valueMinor": "0"}
+    },
+    "F-SINGLE": {"base": "F-EMPTY", "variant": "SHIRT_M_BLACK", "warehouse": "SHOP", "sourceRowId": "71000000-0000-4000-8000-000000000201", "countedQuantity": "10", "unitCost": "20", "valueMinor": "20000", "expectedRevisionInput": "Capture authoritative fresh target revision/absence once before either submit; both competing commands pin that same recorded value. No initial revision number is inferred."},
+    "F-COUNT": {"base": "F-SINGLE", "compose": ["F-FLOAT"], "capturedLedgerQuantity": "10", "saleAfterCutQuantity": "2", "saleUnitMinor": "10000", "stateAfterSale": {"quantity": "8", "valueMinor": "16000", "salesMinor": "20000", "drawerMinor": "120000"}, "count10AtCutExpected": {"quantity": "8", "valueMinor": "16000", "adjustmentQuantity": "0", "adjustmentValueMinor": "0"}, "count9AtCutExpectedAfterAuthorizedAdjustment": {"quantity": "7", "valueMinor": "14000", "adjustmentQuantity": "-1", "adjustmentValueMinor": "-2000", "reason": "QA physical recount: one missing unit"}},
+    "F-LAST": {"base": "F-EMPTY", "variant": "SHIRT_M_BLACK", "warehouse": "SHOP", "openingQuantity": "1", "openingUnitCost": "20", "openingValueMinor": "2000", "saleUnitMinor": "10000", "drawerAOpeningMinor": "100000", "drawerBOpeningMinor": "100000", "floatSources": "Two distinct identified actual float sources; two exclusive cashier sessions", "afterOneWinningSale": {"quantity": "0", "valueMinor": "0", "salesMinor": "10000", "issuedCostMinor": "2000", "winningDrawerMinor": "110000", "losingDrawerMinor": "100000", "totalDrawerMinor": "210000", "loserCollectionsMinor": "0"}},
+    "F-TRAIN": {"trainingBase": "F-WAC opening state in isolated TRAINING root", "liveBase": "F-FULL in LIVE_QUALIFICATION root", "trainingActions": "Sell 2 shirts for cash 200; inspect and return 1 as sellable, refund actual cash 100; count/close at 1100", "trainingExpected": {"quantity": "11", "stockValueMinor": "22000", "originalSalesMinor": "20000", "returnMinor": "10000", "cashCollectedMinor": "20000", "actualRefundMinor": "10000", "cashBeforeCloseMinor": "110000", "closingExpectedMinor": "110000", "closingActualMinor": "110000", "varianceMinor": "0"}, "liveExpectedAfterTraining": {"stockValueMinor": "98000", "drawerMinor": "100000", "supplierOpeningMinor": "75000", "salesMinor": "0", "returnsMinor": "0", "collectionsMinor": "0", "refundsMinor": "0", "eligibleTrainingEventsForLiveSyncOrFiscal": 0}}
+  }
+}

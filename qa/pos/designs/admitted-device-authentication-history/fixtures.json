@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "design_id": "admitted-device-authentication-history",
+  "freeze_version": "v1",
+  "execution_status": "NOT RUN",
+  "tested_revision": null,
+  "identity_notice": "Every ID and UUID is a synthetic logical fixture reference. None is genuine native/SDK proof, a credential, a bearer secret, ownership, or authorization. Execution requires actual isolated production originals and a preserved logical-to-actual relationship mapping.",
+  "logical_ids": {
+    "organization": "10000000-0000-4000-8000-000000000001",
+    "company": "10000000-0000-4000-8000-000000000002",
+    "branch": "10000000-0000-4000-8000-000000000003",
+    "original_master_device_M": "10000000-0000-4000-8000-000000000004",
+    "new_target_device_N": "10000000-0000-4000-8000-000000000005",
+    "founding_account_A0": "10000000-0000-4000-8000-000000000006",
+    "enrolled_staff_account_A1": "10000000-0000-4000-8000-000000000007",
+    "original_acquisition": "10000000-0000-4000-8000-000000000008",
+    "original_preparation": "10000000-0000-4000-8000-000000000009",
+    "original_request_R": "10000000-0000-4000-8000-000000000010",
+    "original_withdrawal_W": "10000000-0000-4000-8000-000000000011",
+    "native_target_key": "10000000-0000-4000-8000-000000000012",
+    "original_installation": "10000000-0000-4000-8000-000000000013",
+    "foreign_branch": "20000000-0000-4000-8000-000000000003",
+    "foreign_master": "20000000-0000-4000-8000-000000000004",
+    "foreign_target": "20000000-0000-4000-8000-000000000005"
+  },
+  "source_requirements": {
+    "original_master": "Actual still-active original operational branch Master with its current protected persistence and native producers; no second writer, authority inferred from copied records or replacement Master.",
+    "original_native_sdk_association": "Actual target-key possession and exact actual official Kit correspondence retained before fresh full-definition consent. Native P-256 and SDK X25519 identities remain distinct.",
+    "pairing_purpose": "EXPLICIT_NAMED_COMPANY_HEAD_ONE_NEW_DEVICE_NATIVE_P256_SDK_X25519_PAIRING_V2",
+    "original_expiry": "Captured actual original expiry; never extended or reconstructed from fixture ordinal time.",
+    "transport_for_later_lane": "Actual authenticated extra-device transport owner for the same native/SDK association. A logical peer label, fake permit or selected fingerprint is insufficient.",
+    "observation": "Supported authorized production outcome/history observations and actual native settlement/close. Concrete encoding and fault bindings are prerequisites."
+  },
+  "synthetic_throttle_policy": {
+    "notice": "Explicit allowed fixture configuration from LOCAL-AUTHENTICATION-STORAGE-BEHAVIOR-v1, not a mandatory company policy or token lifetime.",
+    "freeFailures": 0,
+    "initialDelayMillis": 1000,
+    "maximumDelayMillis": 2000,
+    "attemptTimeoutMillis": 5000,
+    "clock": "One logical same-boot suspend-inclusive monotonic clock; boot identity retained. Ordinal elapsed values do not attest real timing."
+  },
+  "fixtures": [
+    {
+      "id": "F-ADAH-BASE",
+      "status": "NOT RUN",
+      "account_set_unchanged_until_H6": ["A0", "A1"],
+      "founding_administrator": {
+        "account": "A0",
+        "origin_device_of_current_session": "M",
+        "session": "S0",
+        "requirements": "Enabled branch-local account with established credential and explicitly current branch-scoped permission for this particular admission/withdrawal. No generic administrator default.",
+        "effective_policy": "P-A0-current",
+        "session_expiry": "Actual explicitly configured supported value, captured and still live at each intended success boundary; no numeric default assumed."
+      },
+      "previously_enrolled_staff": {
+        "account": "A1",
+        "enrollment_order": "Before target acquisition/consent/admission; no later account enrollment in the first boundary.",
+        "effective_policy": "P-A1-current",
+        "requirements": "Enabled branch-local credential; own-branch quantity read permitted; margin/private export and device management denied; no inherited A0 permissions."
+      },
+      "pre_admission_throttle_history": {
+        "precondition": "Supported provisioned account and A:M dimensions for both existing accounts. Produce the A1 failure via its original supported installed-verifier attempt; no arbitrary mutable throttle callback.",
+        "A0_account": {"dimension": "account", "failed_delay_millis": 0},
+        "A0_M": {"dimension": "device:10000000-0000-4000-8000-000000000004", "failed_delay_millis": 0},
+        "A1_account": {"dimension": "account", "original_failure_count_for_delay_calculation": 1, "failure_completion_elapsed": 0, "failed_delay_millis": 1000, "next_eligible_elapsed": 1000},
+        "A1_M": {"dimension": "device:10000000-0000-4000-8000-000000000004", "original_failure_count_for_delay_calculation": 1, "failure_completion_elapsed": 0, "failed_delay_millis": 1000, "next_eligible_elapsed": 1000}
+      },
+      "history_order": [
+        "H0 original branch/M and founding A0 account/credential/policy",
+        "H1 A1 account enrollment/credential/policy and provisioned throttle dependencies",
+        "H2 current installed-verifier A0:M session S0 and original A1 failed-attempt history",
+        "H3 exact acquired/prepared target R with original native/SDK association and fresh complete named-head consent",
+        "H4 durable exact intent/consumption, one protected admission, two new device buckets, one DEVICE_ADMITTED event and exact settled native final witness",
+        "H5 current A0:M original withdrawal W, durable protected/native settlement",
+        "H6 confirmed owned close and read-only reopen of original M preserving original R completion and later W withdrawal"
+      ],
+      "admission_elapsed_for_throttle_example": 500,
+      "expected_admission_deltas": {
+        "protected_admissions": 1,
+        "initial_new_device_revision": 0,
+        "new_A_N_bucket_creations": 2,
+        "DEVICE_ADMITTED_events_for_R": 1,
+        "accounts": 0,
+        "credentials": 0,
+        "effective_policies": 0,
+        "employee_sessions": 0,
+        "employee_permissions": 0,
+        "business_effects": 0
+      },
+      "expected_retained_bucket_identity_count_at_H4": 6,
+      "expected_fresh_target_dimensions": [
+        {"account": "A0", "dimension": "device:10000000-0000-4000-8000-000000000005", "failed_delay_millis": 0},
+        {"account": "A1", "dimension": "device:10000000-0000-4000-8000-000000000005", "failed_delay_millis": 0}
+      ],
+      "expected_after_settled_withdrawal_and_reopen": {
+        "original_R_historical_admission": "completed original unchanged",
+        "current_N_trust": "withdrawn",
+        "original_withdrawal_transitions_for_W": 1,
+        "new_effects_from_lookup_retry_reopen": 0,
+        "retained_prior_bucket_account_credential_policy_facts": "preserved; physical archival layout unspecified",
+        "new_or_adopted_master_sdk_signing_authority": 0,
+        "stock_sale_cash_financial_effects": 0
+      }
+    },
+    {
+      "id": "F-ADAH-AUTH",
+      "status": "NOT RUN",
+      "base": "Independent F-ADAH-BASE with genuine extra-device transport; after H4 and before H5.",
+      "logical_monotonic_sequence": [
+        {"elapsed": 600, "action": "Explicit A0 logout of S0 on M; Master service continues."},
+        {"elapsed": 610, "action": "Original verified A0:N login creates S-A0-N through actual target transport."},
+        {"elapsed": 620, "action": "Original refresh of S-A0-N; lose reply and recover same rotation lineage, no new session."},
+        {"elapsed": 630, "action": "A0 logout on N; retain historical session and clear its private UI/secrets."},
+        {"elapsed": 640, "action": "Actual protected same-device A0:M login creates S-A0-M-return for current later withdrawal."},
+        {"elapsed": 999, "action": "A1 matching-credential attempt on N is too early for the retained account bucket; no successful login or protection reduction."},
+        {"elapsed": 1000, "action": "Original A1:N installed-verifier matching completion creates S-A1-N; clears account/A1:N failed-attempt delay atomically, preserves A1:M history."},
+        {"elapsed": 1010, "action": "Original A1:N refresh, capture old grant, then partition N; preserve exact session/rotation identity."},
+        {"elapsed": 1100, "action": "Current A0:M original withdrawal W commits before stale N requests; no notification acknowledgement is needed."},
+        {"elapsed": 1200, "action": "Confirmed close/reopen of original M; current-trust checks refuse stale N grants and preserve all earlier history."}
+      ],
+      "expected_new_employee_session_issuances_before_W": 3,
+      "logical_sessions_in_chronological_history": ["S0", "S-A0-N", "S-A0-M-return", "S-A1-N"],
+      "logical_refresh_lineages": {
+        "S-A0-N": ["original issuance", "original rotation with lost response recovered"],
+        "S-A1-N": ["original issuance", "original rotation before partition"]
+      },
+      "secret_values": "None supplied; actual opaque access/refresh secrets remain in authorized transient/protected production storage.",
+      "in_flight_variant_prerequisite": "Each is a separate H4 production run with current A0:M authority, no active A1 interactive session, the retained A1 account delay expired at elapsed 1000 or later, actual N transport, and exactly one eligible original A1:N attempt. It does not borrow the stale-session path's active A1 login.",
+      "in_flight_ordered_variants": [
+        {"order": ["original attempt reserved", "W durably wins", "genuine verifier match completes old attempt"], "expected_new_session_after_W": 0, "expected_history": "original attempt preserved; current dependency refusal or honest unresolved settlement"},
+        {"order": ["original attempt reserved", "genuine login completion durably wins", "W durably wins"], "expected_prior_login_issuances": 1, "expected_current_N_authority_after_W": "none", "expected_history": "prior committed login retained, never revived as current authority"}
+      ]
+    }
+  ],
+  "unrelated_business_state": {
+    "notice": "Record the isolated run's independently observable starting ledger and compare unchanged values; these cases perform no business command.",
+    "expected_requested_stock_sale_cash_drawer_financial_delta": 0,
+    "unresolved_original_operation_attribution": "If supplied for the installed user-switch variant, original actor/identity/evidence are unchanged; its financial workflow remains separately specified."
+  },
+  "unspecified_and_unverified": [
+    "Later account enrollment/throttle cardinality after target admission",
+    "Withdrawal event name, revision increment and concrete original-outcome API",
+    "Native proof envelope/retention/fault-observation encoding and original expiry duration",
+    "Actual token lifetime/OS minimums not fixed by the permitted inputs",
+    "Real extra-device login until genuine authenticated transport/provider prerequisites exist",
+    "Protected RPC attachment and full business/platform/owner acceptance"
+  ]
+}

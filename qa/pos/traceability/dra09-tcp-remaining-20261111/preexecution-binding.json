@@ -1,0 +1,14 @@
+{
+  "base_revision": "fbf688d86bfd0c3cc1895f7866f5e3303669f67a",
+  "status": "FROZEN_EXPECTATIONS_PRESERVED_EXECUTOR_NOT_RUN",
+  "preserved_sha256": {
+    "qa/pos/traceability/dra09-official-rpc-bridge-20261109/README.md": "6a62bc63be4ca682bcd252e7e8940ce76cb98c75baf441b8033d8deda01d539a",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/dra09officialrpc/Dra09OfficialRpcBridgeSupportingTest.kt": "c1f23c0534bbdacb328afce93874fc36e404bad7044a451ce54e7a5b4eda7e40",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/dra09officialrpc/Dra09TcpBridgeEndpoint.kt": "b07c05d7e4dda59b7e73518b9a21060e2e3a4d9b54f28f72b3ea36a322d5eeb2"
+  },
+  "executor_sha256": {
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/dra09officialrpc/Dra09TcpNamespaceSupportingTest.kt": "5a7ad1f4a9c1d6a7d6d31e85c4852402383f783065e61cffb2014497c08eece0",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/dra09officialrpc/Dra09TcpRefusalEndpoint.kt": "e376925d01c6277d90d74c4c98f89305e249cf9960a687e2b614edf148355baf",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/dra09officialrpc/Dra09OfficialRpcFixture.kt": "8d3d5d474a6c58b5d98b4246d9fca8dd6d6082232b4fd638aa31eae58e5ab315"
+  }
+}

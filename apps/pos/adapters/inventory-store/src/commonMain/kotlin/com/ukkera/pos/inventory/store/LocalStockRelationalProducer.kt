@@ -22,14 +22,8 @@ internal suspend fun requireStockRelationalTransitions(original: RetainedStreame
         localStockCheck(if (old == null) record.generation == Revision(1) && record.previous == null
             else record.generation == old.generation.next() && record.previous == StockPreviousWire(old.producer.operationId, old.generation, old.digest.value))
         val expected = StockRowEffectV2Wire(record.key.kind, record.key.id, old?.generation, old?.digest?.value, record.digest.value)
-        var found = false
-        stock.frames { frame ->
-            val effect = (frame as? RetainedCommandFrameV2.Effect)?.value
-            if (effect?.kind == LocalStockRelationalProfileV2.EFFECT_KIND && effect.id == rowEffectId(record.key)) {
-                localStockCheck(!found && stockDecode(effect.payload, StockRowEffectV2Wire.serializer()) == expected); found = true
-            }
-        }
-        localStockCheck(found)
+        val effect = stock.rowEffect(rowEffectId(record.key)) ?: inconsistentStock()
+        localStockCheck(stockDecode(effect.payload, StockRowEffectV2Wire.serializer()) == expected)
         writes = stockCheckedAdd(writes, 1)
         when (val body = record.body) {
             is StockRelationalBody.Item -> verifyItemRevision(stock, record, body, old?.body)
@@ -97,12 +91,8 @@ internal suspend fun requireStockRelationalTransitions(original: RetainedStreame
             is StreamedSourceObservationV2.EstateMember, is StreamedSourceObservationV2.EstateEnd -> inconsistentStock()
             is StreamedSourceObservationV2.StockMember -> {
                 // Ensure no orphan favorable member can skip a complete terminal range.
-                var found = false
-                stock.frames { candidate ->
-                    val terminal = (candidate as? RetainedCommandFrameV2.Source)?.value as? StreamedSourceObservationV2.StockRange
-                    if (terminal?.query == source.query) { localStockCheck(!found && source.ordinal < terminal.count); found = true }
-                }
-                localStockCheck(found)
+                val terminal = stock.stockRangeEnd(source.query) ?: inconsistentStock()
+                localStockCheck(source.ordinal < terminal.count)
             }
             else -> Unit
         }
@@ -116,7 +106,8 @@ internal suspend fun requireStockRelationalTransitions(original: RetainedStreame
             // Stock-free pickup/finalization still goes through the installed WHOLE commerce
             // verifier; a nonstock effect count is never an acceptance substitute for that call.
             localStockCheck(original.identity.producer.command == LocalStockRelationalProfileV2.FOOD_COMMAND ||
-                original.identity.producer.command == LocalStockRelationalProfileV2.COLLECTION_COMMAND)
+                original.identity.producer.command == LocalStockRelationalProfileV2.COLLECTION_COMMAND ||
+                original.identity.producer.command == LocalStockRelationalProfileV2.FLOOR_TABLE_OPS_COMMAND)
             var companion = false
             stock.frames { frame -> when (frame) {
                 is RetainedCommandFrameV2.Write -> if (frame.value.key.kind !in StockRelationalKindsV2.all) companion = true
@@ -154,8 +145,14 @@ private suspend fun stockAffectedItemIds(stock: LocalStockRelationalInspection, 
         is StockRelationalBody.Reservation -> if (stock.before(record.key) != null)
             stock.beforeAllocations(body.value.id) { consume(it.allocation.position.pool.skuId) }
         is StockRelationalBody.Hold -> stock.beforeAllocations(body.value.reservationId) { consume(it.allocation.position.pool.skuId) }
-        is StockRelationalBody.Issue -> if (stock.before(record.key) != null)
-            stock.beforeIssueSlices(body.value.id) { consume(it.allocation.position.pool.skuId) }
+        is StockRelationalBody.Issue -> if (stock.before(record.key) != null) {
+            // Allocation positions are immutable after issue: the genuine first Collection's
+            // exact paid allocation names the same SKUs as every current slice.
+            val cut = stock.settledRetailIssueCut(body.value.id)
+            if (cut != null) requireStockRetailIssuePaidAllocation(cut.first.original, cut.header) {
+                consume(it.allocation.position.pool.skuId)
+            } else stock.beforeIssueSlices(body.value.id) { consume(it.allocation.position.pool.skuId) }
+        }
         is StockRelationalBody.Item, is StockRelationalBody.Posting, is StockRelationalBody.Activation -> Unit
     } }
 }
@@ -282,7 +279,7 @@ private suspend fun verifyHold(stock: LocalStockRelationalInspection, record: St
         header.binding.exposure != CollectionExposure.UNCOLLECTED && header.expiresAtEpochMillis?.let { it <= stock.recordedAt.value.toEpochMilliseconds() } == true)
     else {
         var owns = false
-        stock.range(StockQueryV2.PositionMembers(LocalStockRelationalProfileV2.positionKey(heldPosition).id)) { row ->
+        stock.reservingPositionMembers(LocalStockRelationalProfileV2.positionKey(heldPosition).id) { row ->
             val allocation = row.body as? StockRelationalBody.Allocation
             if (allocation?.value?.reservationId == header.id) owns = true
         }
@@ -414,8 +411,8 @@ private suspend fun verifyIssueSlice(stock: LocalStockRelationalInspection, reco
     val movement = StockIntentV2Wire.Movement(slice.issueId, slice.allocation.allocationId, PositionKeyV2Wire.from(slice.allocation.position), -slice.allocation.quantity, 1)
     localStockCheck(stock.intent(stockIntentId(movement)) == movement)
     var held = stockZeroQuantity(position.onHand)
-    stock.range(StockQueryV2.PositionMembers(LocalStockRelationalProfileV2.positionKey(position.key).id)) { row ->
-        val member = row.body as? StockRelationalBody.Allocation ?: return@range
+    stock.reservingPositionMembers(LocalStockRelationalProfileV2.positionKey(position.key).id) { row ->
+        val member = row.body as? StockRelationalBody.Allocation ?: return@reservingPositionMembers
         val header = (stock.before(LocalStockRelationalProfileV2.reservationKey(member.value.reservationId))?.body as? StockRelationalBody.Reservation)?.value ?: inconsistentStock()
         if (header.retainsStockClaim) held += member.value.allocation.quantity
     }
@@ -496,6 +493,12 @@ private suspend fun verifyIntent(stock: LocalStockRelationalInspection, intent: 
                 if (intent.purpose == 1) intent.recipeId == null && intent.stationIds.isEmpty()
                 else intent.purpose == 2 && intent.recipeId != null && intent.stationIds.size in 1..32)
         }
+        is StockIntentV2Wire.RetailPoolPredecessor -> requireRetailPoolPredecessor(stock, intent)
+        is StockIntentV2Wire.RetailIssuePredecessor -> {
+            val cut = stock.settledRetailIssueCut(intent.issueId) ?: inconsistentStock()
+            localStockCheck(cut.row.generation == intent.revision && cut.row.producer.operationId == intent.writerId &&
+                cut.first.original.identity.producer.operationId == intent.firstId)
+        }
         is StockIntentV2Wire.Release -> localStockCheck(stock.reservation(intent.reservationId)?.status == ReservationStatus.RELEASED)
         is StockIntentV2Wire.ExpireSweep -> {
             localStockCheck(stock.original.identity.producer.command == LocalStockRelationalProfileV2.COMMAND)
@@ -512,8 +515,8 @@ private suspend fun verifyIntent(stock: LocalStockRelationalInspection, intent: 
             val after = stock.write(LocalStockRelationalProfileV2.positionKey(key))?.body as? StockRelationalBody.Position ?: inconsistentStock()
             localStockCheck(intent.reason in 1..2 && after.value.safety == (if (intent.reason == 1) StockSafety.RECALLED else StockSafety.EXPIRED))
             if (intent.reason == 2) localStockCheck(before.safety == StockSafety.CLEAR && before.expiresAtEpochMillis?.let { it <= stock.recordedAt.value.toEpochMilliseconds() } == true)
-            stock.range(StockQueryV2.PositionMembers(LocalStockRelationalProfileV2.positionKey(key).id)) { row ->
-                val allocation = row.body as? StockRelationalBody.Allocation ?: return@range
+            stock.reservingPositionMembers(LocalStockRelationalProfileV2.positionKey(key).id) { row ->
+                val allocation = row.body as? StockRelationalBody.Allocation ?: return@reservingPositionMembers
                 val reservation = (stock.before(LocalStockRelationalProfileV2.reservationKey(allocation.value.reservationId))?.body as? StockRelationalBody.Reservation)?.value ?: inconsistentStock()
                 if (reservation.retainsStockClaim) {
                     val hold = StockRelationalBody.Hold(InventoryHoldRecord(reservation.id, ReservationHold(stockV2Hold(intent.reason), key)))
@@ -538,6 +541,37 @@ private suspend fun verifyIntent(stock: LocalStockRelationalInspection, intent: 
         is StockIntentV2Wire.Restore -> verifyStockRestorationIntent(stock, intent)
         is StockIntentV2Wire.RetailReturn -> verifyStockRetailReturnIntent(stock, intent)
     }
+}
+
+private suspend fun requireRetailPoolPredecessor(stock: LocalStockRelationalInspection,
+    intent: StockIntentV2Wire.RetailPoolPredecessor) {
+    val command = stock.original.identity.producer.command
+    localStockCheck(command == LocalStockRelationalProfileV2.COLLECTION_COMMAND ||
+        command == LocalStockRelationalProfileV2.RETURN_COMMAND)
+    val poolKey = AggregateKey(StockRelationalKindsV2.POOL, intent.poolId)
+    val before = stock.before(poolKey) ?: inconsistentStock()
+    val pool = (before.body as? StockRelationalBody.Pool)?.value ?: inconsistentStock()
+    localStockCheck(stock.write(poolKey)?.body is StockRelationalBody.Pool)
+    var events = 0L
+    stock.records { row ->
+        val event = row.body as? StockRelationalBody.ValueEvent
+        if (event?.pool == pool.key) {
+            localStockCheck(event.before == pool)
+            if (command == LocalStockRelationalProfileV2.COLLECTION_COMMAND) {
+                localStockCheck(event.event == StockValueEventKind.ISSUE && event.issueId == event.sourceId &&
+                    stock.issue(event.sourceId)?.purpose == ValueIssuePurpose.RETAIL)
+            } else {
+                val restoration = stockRetailReturnForSource(stock, event.sourceId) ?: inconsistentStock()
+                localStockCheck(event.event == StockValueEventKind.RESTORE && event.issueId == restoration.issueId &&
+                    stock.issue(restoration.issueId)?.purpose == ValueIssuePurpose.RETAIL)
+            }
+            events = stockCheckedAdd(events, 1)
+        }
+    }
+    localStockCheck(events == 1L)
+    val event = requireRetainedPoolPredecessor(stock, before)
+    localStockCheck(event.key.id == intent.eventId)
+    requireSamePoolPredecessor(stock.before(event.key) ?: inconsistentStock(), event)
 }
 
 /** Exact original-order FEFO replay using complete literal current-position/member ranges. */
@@ -572,20 +606,27 @@ private suspend fun verifyLine(stock: LocalStockRelationalInspection, line: Stoc
         val position = (row.body as? StockRelationalBody.Position)?.value ?: inconsistentStock()
         localStockCheck(position.key.pool.skuId == line.skuId && position.key.pool.warehouseId == line.warehouseId &&
             position.onHand.unitId == line.quantity.unitId && position.onHand.scale == line.quantity.scale &&
-            (authority.tracking == 3) == (position.key.serialId != null) && (authority.tracking != 2 || position.key.lotId != null) &&
-            (!authority.requiresExpiry || position.expiresAtEpochMillis != null))
-        verifySerialPosition(stock, position)
+            (authority.tracking == 3) == (position.key.serialId != null))
+        val lotValid = authority.tracking != 2 || position.key.lotId != null
+        val expiryValid = !authority.requiresExpiry || position.expiresAtEpochMillis != null
+        val legacyMalformedReplacement = if (lotValid && expiryValid) {
+            false
+        } else {
+            localStockCheck(isLegacyPre548MalformedSupplierReturnPosition(stock, row, position))
+            true
+        }
+        verifySerialPosition(stock, position, row)
         val order = PositionOrder(position.expiresAtEpochMillis ?: Long.MAX_VALUE, position.key.lotId?.value.orEmpty(), position.key.serialId?.value.orEmpty(), row.key.id.value)
         previous?.let { localStockCheck(it < order) }; previous = order
         var actual: StockAllocation? = null
         stock.allocations(line.reservationId) { if (it.allocation.lineId == line.lineId && it.allocation.position == position.key) {
             localStockCheck(actual == null); actual = it.allocation; matchedAllocations = stockCheckedAdd(matchedAllocations, 1)
         } }
-        if (remaining.scaled == 0L || !position.isSellableAt(stock.recordedAt.value.toEpochMilliseconds())) {
+        if (legacyMalformedReplacement || remaining.scaled == 0L || !position.isSellableAt(stock.recordedAt.value.toEpochMilliseconds())) {
             localStockCheck(actual == null); return@range
         }
         var held = stockZeroQuantity(line.quantity)
-        stock.range(StockQueryV2.PositionMembers(row.key.id)) members@ { member ->
+        stock.reservingPositionMembers(row.key.id) members@ { member ->
             val allocation = member.body as? StockRelationalBody.Allocation ?: return@members
             localStockCheck(allocation.value.allocation.position == position.key)
             val reservation = (stock.before(LocalStockRelationalProfileV2.reservationKey(allocation.value.reservationId))?.body as? StockRelationalBody.Reservation)?.value ?: inconsistentStock()
@@ -619,12 +660,7 @@ private suspend fun verifyLine(stock: LocalStockRelationalInspection, line: Stoc
 internal suspend fun stockRequiredClaimSources(stock: LocalStockRelationalInspection,
     consume: suspend (StreamedSourceObservationV2.Claim) -> Unit) {
     suspend fun required(key: ClaimKey, owner: DomainId?) {
-        var actual: StreamedSourceObservationV2.Claim? = null
-        stock.frames { frame ->
-            val source = (frame as? RetainedCommandFrameV2.Source)?.value as? StreamedSourceObservationV2.Claim
-            if (source?.key == key) { localStockCheck(actual == null && source.ownerId == owner); actual = source }
-        }
-        consume(actual ?: inconsistentStock())
+        consume(stock.claimObservation(key, expectedOwner = { it == owner }))
     }
     suspend fun reservation(id: DomainId) {
         val row = stock.before(LocalStockRelationalProfileV2.reservationKey(id)) ?: inconsistentStock()
@@ -651,6 +687,9 @@ internal suspend fun stockRequiredClaimSources(stock: LocalStockRelationalInspec
         val value = (stock.before(LocalStockRelationalProfileV2.issueKey(id))?.body as? StockRelationalBody.Issue)?.value ?: inconsistentStock()
         localStockCheck(value.id == id)
         required(LocalStockStoreProfile.sourceClaim(id), id)
+        // The settled-writer cut observed no earlier restoration claims; its paid allocation
+        // and exact latest writers were closed by the typed selection itself.
+        if (stock.settledRetailIssueCut(id) != null) return
         var count = 0L; var total = Money(value.originalValue.currency, 0)
         stock.range(StockQueryV2.IssueValues(id)) { row -> when (val body = row.body) {
             is StockRelationalBody.IssueSlice -> {
@@ -665,10 +704,14 @@ internal suspend fun stockRequiredClaimSources(stock: LocalStockRelationalInspec
         } }
         localStockCheck(count == value.allocationCount && total == value.originalValue)
     }
-    suspend fun serial(position: StockPosition) {
+    suspend fun serial(position: StockPosition, row: StockRelationalRecordV2? = null) {
         val id = position.key.serialId ?: return
-        verifySerialPosition(stock, position)
-        val source = stock.source(LocalStockStoreProfile.serialKey(id)) ?: inconsistentStock()
+        verifySerialPosition(stock, position, row)
+        val source = stock.source(LocalStockStoreProfile.serialKey(id))
+        if (source == null) {
+            required(LocalStockStoreProfile.serialClaim(id), null)
+            return
+        }
         val body = stockBody(stockDecode(source.payload, StockRecordWire.serializer()).body, StockSerialWire.serializer())
         required(LocalStockStoreProfile.serialClaim(id), id)
         required(LocalStockStoreProfile.serialCodeClaim(body.serialCode), id)
@@ -696,20 +739,22 @@ internal suspend fun stockRequiredClaimSources(stock: LocalStockRelationalInspec
             StockRelationalKindsV2.ISSUE -> issue(source.key.id)
         }
     }
-    // Existing allocations observed through a complete position range require their current
-    // owner's full membership, even when the owner is RELEASED/ISSUED and retains no quantity.
+    // Every selected allocation requires its owner's exact full membership. Old
+    // originals also carry released/issued owners and still prove those literal rows.
     stock.frames { frame ->
         val source = (frame as? RetainedCommandFrameV2.Source)?.value as? StreamedSourceObservationV2.StockRange ?: return@frames
-        if (source.query is StockQueryV2.PositionMembers) stock.range(source.query) { row ->
-            val value = row.body as? StockRelationalBody.Allocation
-            if (value != null) reservation(value.value.reservationId)
+        if (source.query is StockQueryV2.PositionMembers || source.query is StockQueryV2.ReservingPositionMembers) {
+            stock.range(source.query) { row ->
+                val value = row.body as? StockRelationalBody.Allocation
+                if (value != null) reservation(value.value.reservationId)
+            }
         }
     }
     // Only Line candidates and actual issued slices perform current serial qualification reads.
     // Merely adding an unrelated serial-origin row is not permission for its claim observations.
     stock.intents { intent -> when (intent) {
         is StockIntentV2Wire.Line -> stock.range(StockQueryV2.Positions(intent.skuId, intent.warehouseId)) { row ->
-            serial((row.body as? StockRelationalBody.Position)?.value ?: inconsistentStock())
+            serial((row.body as? StockRelationalBody.Position)?.value ?: inconsistentStock(), row)
         }
         is StockIntentV2Wire.Issue -> stock.issueSlices(intent.issueId) { slice ->
             val position = (stock.before(LocalStockRelationalProfileV2.positionKey(slice.allocation.position))?.body
@@ -776,9 +821,16 @@ internal suspend fun stockClaimSourceRequired(stock: LocalStockRelationalInspect
         }
         LocalStockStoreProfile.SERIAL_ID_CLAIM, LocalStockStoreProfile.SERIAL_CODE_CLAIM -> {
             var found = false
-            suspend fun position(value: StockPosition) {
+            suspend fun position(value: StockPosition, row: StockRelationalRecordV2? = null) {
                 val id = value.key.serialId ?: return
-                val original = stock.source(LocalStockStoreProfile.serialKey(id)) ?: inconsistentStock()
+                val original = stock.source(LocalStockStoreProfile.serialKey(id))
+                if (original == null) {
+                    localStockCheck(row != null && isLegacyPre539SupplierReturnSerialPosition(stock, row, value))
+                    if (source.key == LocalStockStoreProfile.serialClaim(id)) {
+                        localStockCheck(source.ownerId == null); found = true
+                    }
+                    return
+                }
                 val serial = stockBody(stockDecode(original.payload, StockRecordWire.serializer()).body, StockSerialWire.serializer())
                 if (source.key == LocalStockStoreProfile.serialClaim(id) || source.key == LocalStockStoreProfile.serialCodeClaim(serial.serialCode)) {
                     localStockCheck(source.ownerId == id); found = true
@@ -786,7 +838,7 @@ internal suspend fun stockClaimSourceRequired(stock: LocalStockRelationalInspect
             }
             stock.intents { intent -> when (intent) {
                 is StockIntentV2Wire.Line -> stock.range(StockQueryV2.Positions(intent.skuId, intent.warehouseId)) { row ->
-                    position((row.body as? StockRelationalBody.Position)?.value ?: inconsistentStock())
+                    position((row.body as? StockRelationalBody.Position)?.value ?: inconsistentStock(), row)
                 }
                 is StockIntentV2Wire.Issue -> stock.issueSlices(intent.issueId) { slice ->
                     position((stock.before(LocalStockRelationalProfileV2.positionKey(slice.allocation.position))?.body
@@ -801,9 +853,17 @@ internal suspend fun stockClaimSourceRequired(stock: LocalStockRelationalInspect
 }
 
 /** Exact immutable serial origin/qualification at acceptance; no current renewal or accepting flag. */
-private suspend fun verifySerialPosition(stock: LocalStockRelationalInspection, position: StockPosition) {
+private suspend fun verifySerialPosition(
+    stock: LocalStockRelationalInspection,
+    position: StockPosition,
+    row: StockRelationalRecordV2? = null,
+) {
     val serialId = position.key.serialId ?: return
-    val source = stock.source(LocalStockStoreProfile.serialKey(serialId)) ?: inconsistentStock()
+    val source = stock.source(LocalStockStoreProfile.serialKey(serialId))
+    if (source == null) {
+        localStockCheck(row != null && isLegacyPre539SupplierReturnSerialPosition(stock, row, position))
+        return
+    }
     val envelope = stockDecode(source.payload, StockRecordWire.serializer())
     localStockCheck(envelope.scope.restore() == stock.scope && envelope.kind == source.key.kind && envelope.id == serialId &&
         envelope.storageRevision == source.generation && envelope.producer.operationId == source.producer.operationId &&

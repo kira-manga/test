@@ -1,0 +1,77 @@
+{
+  "run": 42729325201,
+  "attempt": 1,
+  "artifact": 13722834716,
+  "auxiliary_revision": "b185a5998b24562eed17ca20daf40babdae8bf9f",
+  "pair": {
+    "source_revision": "9661ea8e4466a026f724cfa93b5c70cb01363667",
+    "runtime_tests_source_revision": "6bec2af6eef6b6279948e6616f5e40e01a44e372",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "ecf267cb955879ffe6ceb2a8f094d8d9c6622e30f551f502373c1ed6a0eacae8",
+      "bytes": 34202286
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "41c1cb6edf03bea4aa228e87ba5b4872c3fa88fd083ac344a21c086b3f12c9b3",
+      "bytes": 5194244
+    }
+  },
+  "segment": {
+    "fixture": "E3-004-NATIVE-ORIGINAL-ACK-V4-C1",
+    "selectedSegment": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT",
+    "status": "STARTED_NOT_RUN",
+    "runtime": "INSTRUMENTATION_ATTEMPT",
+    "keyProtectionRequested": "OS_ISOLATED",
+    "syntheticOnly": true,
+    "failure": null,
+    "unbound": [],
+    "events": [
+      "NATIVE_SETUP_STARTED"
+    ],
+    "native_context_refusals": [],
+    "raw_evidence_sha256": "2ac202498e9ced8a746201f5ae6b0d60c7daccaa22dace02b5a11cb8e910b866"
+  },
+  "os_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 2939,
+        "reason": 2,
+        "subreason": 0,
+        "status": 9,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0,
+        "reason_name": "SIGNALED"
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "started_methods": 1,
+  "completed_methods": 0,
+  "passed_methods": 0,
+  "observed": "Original body reaches the generated MasterDao.insertBranch call, whose exception is mapped by RoomLocalSecurityTransaction.operation to RoomLocalStorageUncertain. Process exits with OS-recorded signal 9. No method completion, installation or ACK pass.",
+  "diagnostic_location": "RoomLocalSecurityTransaction.operation -> insertOriginalInstallationBranch -> MasterDao_Impl.insertBranch",
+  "underlying_sql_cause": "Not directly logged. Pinned Room3 bytecode independently shows that generated transactional DAO calls create SAVEPOINT 1 inside an existing transaction; the current native driver rejects every SAVEPOINT. A controlled real-Room compatibility regression is required before selecting the correction.",
+  "retained_sha256": {
+    "abi.txt": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62",
+    "api-level.txt": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5",
+    "app-package.txt": "0c8b64eae957899cbb0cba85217cd01a685239c42e11b6a489c37291b09d60a6",
+    "app-signature.txt": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1",
+    "crash-log.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "evidence-adb-context.txt": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb",
+    "failure.txt": "d4ac7b9803983237a1f34fb3f85b6c9835187f3d8042311c7004f3274bbc709f",
+    "input-apk-sha256.txt": "c498c061393ed67952247fdec9a89c3fd08b8c85b6083983ca05794cfe392e78",
+    "native-owner-log.txt": "77f46378c03811dc21ede5e0569c7e99ef4794a51948801087b79353ee70c8b2",
+    "original-ack.txt": "eadd777e430f50cf54645a4f906337446a655b3d94d427440303056e6906b34f",
+    "process-exit.json": "58c9775362f6ca2b9f463607b3c9e3e5f2cff59392fa02c5cffb9d3f2e7876a3",
+    "provenance.json": "e1eccbb5819bdac94ca7786a8410a6e6c125a5a1c5ab12f4245cd3b018b8e651",
+    "selected-segment.json": "57f872a571eef6fcbab06629d4f02421fa3fb86160c545917f2dec071a872ef1",
+    "test-package.txt": "058f14d1a88b38e7f1fca0ec63ff7b3735e3f9e975ab3ec735e33baef5e4876c",
+    "test-signature.txt": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+  }
+}

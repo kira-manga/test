@@ -1,0 +1,228 @@
+"""Assembler metadata regression checks only; synthetic records never become POS evidence."""
+import copy
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+
+HERE = Path(__file__).resolve().parent
+SPEC = importlib.util.spec_from_file_location("traceability_assembler", HERE / "assemble.py")
+asm = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(asm)
+
+
+class MetadataChecks(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.full = asm.build()
+
+    def minimal(self):
+        c = copy.deepcopy(self.full["cases"][0])
+        assertions = copy.deepcopy([a for a in self.full["assertions"] if a["case_key"] == c["case_key"]])
+        scenario = copy.deepcopy(next(s for s in self.full["scenarios"] if c["case_key"] in s["case_keys"]))
+        gate = copy.deepcopy(next(g for g in self.full["gates"] if c["case_key"] in g["case_keys"]))
+        feature = copy.deepcopy(next(f for f in self.full["features"] if c["case_key"] in f["case_keys"]))
+        for r in (scenario, gate, feature):
+            r["case_keys"] = [c["case_key"]]
+        return {"cases": [c], "assertions": assertions, "supplementary_oracles": [], "scenarios": [scenario], "gates": [gate], "features": [feature], "platform_profiles": copy.deepcopy(self.full["platform_profiles"][:1])}
+
+    def result(self, m, status="PASS", run_id="METADATA-SELFTEST-NOT-A-POS-RUN", source_hash="1" * 64):
+        target = m["assertions"][0]
+        c = m["cases"][0]
+        return {
+            "schema": asm.RESULT_SCHEMA, "run_id": run_id, "attempt_id": "1", "executor": "METADATA-SELFTEST-NO-EXECUTOR",
+            "freeze_id": c["freeze_id"], "freeze_manifest_sha256": asm.PINNED_MANIFESTS[c["freeze_id"]],
+            "source": {"revision": "SYNTHETIC_METADATA_ONLY_NO_SOURCE_TESTED", "manifest_ref": {"path": "executions/metadata-selftest/source.json", "sha256": source_hash}},
+            "environment": {"environment_id": "MEMORY_ONLY_NO_APPLICATION_EXECUTION"},
+            "observations": [{
+                "observation_id": "METADATA-OBS-1", "case_id": c["case_id"], "target_key": target["assertion_key"],
+                "frozen_ref": target["frozen_ref"], "status": status, "slice_scope": "COMPONENT",
+                "observed_result": "Synthetic assembler metadata only. No POS behavior executed or verified.",
+                "variant_id": "METADATA_SELFTEST_NOT_EXERCISED", "execution_mode": "NOT_EXERCISED",
+                "layer": "NOT_EXERCISED", "network_profile": "NOT_EXERCISED", "platform_profile_id": "",
+                "remaining_obligations": ["ALL_POS_OBLIGATIONS_NOT_RUN"],
+                "evidence_refs": [{"path": "executions/metadata-selftest/placeholder.txt", "sha256": "2" * 64}],
+            }],
+        }
+
+    def artifact(self, result):
+        raw = asm.json_bytes(result)
+        sha = asm.digest(raw)
+        return ({"sha256": sha, "bytes": len(raw), "source_paths": ["executions/metadata-selftest/" + sha + ".json"], "snapshot_path": "NOT_WRITTEN_IN_MEMORY_ONLY"}, raw)
+
+    def test_inventory_and_default_statuses(self):
+        c = self.full["counts"]
+        self.assertEqual(c["cases_by_freeze"], {"auth-v1": 73, "commerce-v1": 268, "scope-v1": 70})
+        self.assertEqual(c["explicit_assertions_by_freeze"], {"auth-v1": 301, "commerce-v1": 890, "scope-v1": 212})
+        self.assertEqual((c["scenarios"], c["features"], c["engineering_gates"]), (141, 105, 79))
+        self.assertEqual(c["frozen_files_verified"], 38)
+        self.assertEqual(c["freeze_manifests_verified"], 3)
+        for table in ("cases", "assertions", "supplementary_oracles", "scenarios", "features", "gates", "platform_profiles"):
+            self.assertTrue(all(r["execution_status"] == "NOT_RUN" for r in self.full[table]))
+            self.assertTrue(all(r["actual_evidence"] == "" and r["run_refs"] == [] for r in self.full[table]))
+        self.assertTrue(all(c["implementers"] == ["UNKNOWN"] for c in self.full["cases"]))
+
+    def test_physical_profiles_not_collapsed(self):
+        p = self.full["platform_profiles"]
+        self.assertEqual(len(p), 30)
+        pairs = [r for r in p if r["kind"] == "ORDERED_DISTINCT_DEVICE_PHYSICAL_PAIR"]
+        self.assertEqual(len(pairs), 25)
+        self.assertEqual(sum(r["master"] == r["client"] for r in pairs), 5)
+        self.assertTrue(all(r["distinct_devices"] for r in pairs))
+        self.assertTrue(all(r["hardware_status"] == "NOT_VERIFIED" for r in p))
+
+    def test_central_deferral_is_separate_from_local(self):
+        scenarios = self.full["scenarios"]
+        self.assertEqual(sum(r["central_status"] == "DEFERRED_OWNER_GATE" for r in scenarios), 18)
+        self.assertTrue(all(r["local_applicable"] and r["case_keys"] for r in scenarios))
+        gates = self.full["gates"]
+        central_only = [g for g in gates if not g["local_applicable"]]
+        self.assertEqual({g["requirement_id"] for g in central_only}, {"Q-BE-0" + str(i) for i in range(1, 8)})
+        self.assertTrue(all(not g["case_keys"] and g["central_status"] == "DEFERRED_OWNER_GATE" for g in central_only))
+
+    def test_unnamed_commerce_assertions_get_addresses_not_authored_ids(self):
+        commerce = [a for a in self.full["assertions"] if a["freeze_id"] == "commerce-v1"]
+        self.assertEqual(len(commerce), 890)
+        self.assertTrue(all(a["frozen_assertion_id"] == "" for a in commerce))
+        self.assertEqual(len({a["assertion_key"] for a in commerce}), 890)
+        self.assertTrue(all(a["frozen_ref"]["sha256"] == "755831e35d5fb93bc2f48828d891b34f4147b103549a97fb05e5ee9716ea9d04" for a in commerce))
+
+    def test_case_references_never_claim_feature_assertion_coverage(self):
+        self.assertEqual(len(self.full["requirement_case_links"]), 18806)
+        self.assertTrue(all(not r["complete_coverage_claim"] for r in self.full["requirement_case_links"]))
+        self.assertTrue(all(r["via_requirement_keys"] for r in self.full["requirement_case_links"] if r["requirement_key"].startswith("FEATURE:")))
+
+    def test_successful_slice_is_partial_everywhere(self):
+        m = self.minimal()
+        r = self.result(m)
+        r["observations"][0]["slice_scope"] = "ASSERTION_AT_NAMED_VARIANT"
+        joined = asm.join_results(m, [self.artifact(r)])
+        self.assertEqual(joined["joined_observation_count"], 1)
+        self.assertEqual(m["cases"][0]["execution_status"], "PARTIAL")
+        self.assertEqual(m["assertions"][0]["execution_status"], "PARTIAL")
+        self.assertTrue(all(x["execution_status"] == "NOT_RUN" for x in m["assertions"][1:]))
+        for table in ("scenarios", "features", "gates"):
+            self.assertEqual(m[table][0]["execution_status"], "PARTIAL")
+        self.assertEqual(joined["automatic_complete_passes"], 0)
+
+    def test_failure_survives_other_revision_success(self):
+        m = self.minimal()
+        failed = self.result(m, "FAIL", "metadata-fail-run", "1" * 64)
+        passed = self.result(m, "PASS", "metadata-later-run", "3" * 64)
+        index = asm.join_results(m, [self.artifact(failed), self.artifact(passed)])
+        self.assertEqual(m["cases"][0]["execution_status"], "FAIL")
+        self.assertEqual(m["scenarios"][0]["execution_status"], "FAIL")
+        self.assertEqual(len(index["observations"]), 2)
+        self.assertEqual(len(index["case_source_environment_slices"]), 2)
+        self.assertEqual(len(m["cases"][0]["run_refs"]), 2)
+
+    def test_reusing_failed_observation_cannot_overwrite_it(self):
+        m = self.minimal()
+        failed = self.result(m, "FAIL")
+        changed = self.result(m, "PASS")
+        index = asm.join_results(m, [self.artifact(failed), self.artifact(changed)])
+        self.assertEqual(m["cases"][0]["execution_status"], "FAIL")
+        self.assertEqual(len(index["artifact_reports"]), 2)
+        self.assertEqual(index["artifacts_with_join_errors"], 1)
+        self.assertIn("OBSERVATION_ID_REUSED", json.dumps(index["artifact_reports"][1]))
+
+    def test_partial_stays_partial_across_multiple_slices(self):
+        m = self.minimal()
+        first = self.result(m, "PARTIAL", "partial-1")
+        second = self.result(m, "PARTIAL", "partial-2")
+        asm.join_results(m, [self.artifact(first), self.artifact(second)])
+        self.assertEqual(m["scenarios"][0]["execution_status"], "PARTIAL")
+        self.assertEqual(m["cases"][0]["execution_status"], "PARTIAL")
+
+    def test_run_identity_cannot_change_source(self):
+        m = self.minimal()
+        failed = self.result(m, "FAIL", source_hash="1" * 64)
+        changed = self.result(m, "PASS", source_hash="3" * 64)
+        changed["observations"][0]["observation_id"] = "new-observation"
+        index = asm.join_results(m, [self.artifact(failed), self.artifact(changed)])
+        self.assertEqual(m["cases"][0]["execution_status"], "FAIL")
+        self.assertIn("RUN_ATTEMPT_ID_REUSED", json.dumps(index["artifact_reports"][1]))
+
+    def test_unknown_schema_is_retained_but_not_interpreted(self):
+        m = self.minimal()
+        index = asm.join_results(m, [self.artifact({"status": "PASS", "cases_passed": 411})])
+        self.assertEqual(index["raw_artifact_count"], 1)
+        self.assertEqual(index["joined_observation_count"], 0)
+        self.assertEqual(m["cases"][0]["execution_status"], "NOT_RUN")
+
+    def test_changed_expectation_ref_and_missing_evidence_rejected(self):
+        for field in ("frozen_ref", "evidence_refs"):
+            m = self.minimal()
+            r = self.result(m)
+            if field == "frozen_ref":
+                r["observations"][0][field] = {"path": "frozen/guess.json", "json_pointer": "/guess", "sha256": "0" * 64}
+            else:
+                r["observations"][0][field] = []
+            index = asm.join_results(m, [self.artifact(r)])
+            self.assertEqual(index["joined_observation_count"], 0)
+            self.assertEqual(index["artifacts_with_join_errors"], 1)
+
+    def test_bad_typed_observations_do_not_crash_or_pass(self):
+        for field in ("slice_scope", "status", "target_key", "platform_profile_id", "observation_id"):
+            m = self.minimal()
+            r = self.result(m)
+            r["observations"][0][field] = ["malformed"]
+            index = asm.join_results(m, [self.artifact(r)])
+            self.assertEqual(index["joined_observation_count"], 0)
+            self.assertEqual(index["artifacts_with_join_errors"], 1)
+
+    def test_named_platform_success_does_not_qualify_hardware(self):
+        m = self.minimal()
+        r = self.result(m)
+        r["observations"][0]["platform_profile_id"] = m["platform_profiles"][0]["profile_id"]
+        asm.join_results(m, [self.artifact(r)])
+        self.assertEqual(m["platform_profiles"][0]["execution_status"], "PARTIAL")
+        self.assertEqual(m["platform_profiles"][0]["hardware_status"], "NOT_VERIFIED")
+
+    def test_archive_is_idempotent_and_rejects_mutable_result_path(self):
+        with tempfile.TemporaryDirectory(prefix="metadata-selftest-", dir=HERE) as directory:
+            base = Path(directory)
+            with patch.object(asm, "OUTPUT", base / "views"):
+                path = base / "attempt-1.json"
+                path.write_bytes(b'{"synthetic":"metadata only","status":"FAIL"}')
+                registry = {"results": [], "owners": []}
+                asm.archive_input(path, "results", registry)
+                asm.archive_input(path, "results", registry)
+                self.assertEqual(len(registry["results"]), 1)
+                original = asm.load_archived(registry["results"][0])
+                path.write_bytes(b'{"synthetic":"metadata only","status":"PASS"}')
+                with self.assertRaisesRegex(ValueError, "Previously imported result path changed"):
+                    asm.archive_input(path, "results", registry)
+                self.assertEqual(asm.load_archived(registry["results"][0]), original)
+                new_path = base / "attempt-2.json"
+                new_path.write_bytes(path.read_bytes())
+                asm.archive_input(new_path, "results", registry)
+                self.assertEqual(len(registry["results"]), 2)
+
+    def test_tampered_archive_stops_regeneration(self):
+        with tempfile.TemporaryDirectory(prefix="metadata-selftest-", dir=HERE) as directory:
+            base = Path(directory)
+            with patch.object(asm, "OUTPUT", base / "views"):
+                path = base / "artifact.json"
+                path.write_bytes(b'{"synthetic":"metadata only"}')
+                registry = {"results": [], "owners": []}
+                asm.archive_input(path, "results", registry)
+                entry = registry["results"][0]
+                (asm.QA_ROOT / entry["snapshot_path"]).write_bytes(b"changed")
+                with self.assertRaisesRegex(ValueError, "Archived result/owner evidence changed"):
+                    asm.load_archived(entry)
+
+    def test_multiple_owners_and_executor_are_separate(self):
+        c = copy.deepcopy(self.full["cases"][:1])
+        owners = {"schema": asm.OWNER_SCHEMA, "approved_by": "/root", "suite_defaults": {"auth-v1": {"executor": "/root/backend"}}, "case_overrides": {c[0]["case_key"]: {"implementers": ["/root", "/root/independent_review"]}}}
+        asm.apply_ownership(c, owners)
+        self.assertEqual(c[0]["implementers"], ["/root", "/root/independent_review"])
+        self.assertEqual(c[0]["executor"], "/root/backend")
+        self.assertEqual(c[0]["designer"], "/root/qa_auth")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

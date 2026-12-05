@@ -29,6 +29,12 @@ public object DesktopSelfOwnedInstallationOwner {
 
     internal suspend fun prepare(os: DesktopOriginalOs, profile: SelfOwnedNativeProfileV1): SelfOwnedNativeOpenResult =
         SelfOwnedInstallationOwnerCore.prepare(DesktopSelfOwnedOriginalPlatform(os), profile)
+    internal suspend fun prepareAdditionalBranch(
+        os: DesktopOriginalOs,
+        profile: SelfOwnedNativeProfileV1,
+        packet: SelfOwnedPreparationPacketV2,
+    ): SelfOwnedNativeOpenResult =
+        SelfOwnedInstallationOwnerCore.prepareAdditionalBranch(DesktopSelfOwnedOriginalPlatform(os), profile, packet)
     internal suspend fun open(os: DesktopOriginalOs, profile: SelfOwnedNativeProfileV1): SelfOwnedNativeOpenResult =
         SelfOwnedInstallationOwnerCore.open(DesktopSelfOwnedOriginalPlatform(os), profile)
 }

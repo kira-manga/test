@@ -1,0 +1,19 @@
+frozen_case,bounded_result,observed_boundary,unverified_boundary,whole_case_result
+RRC-001,PASS_L1_PARTIAL,Strict request/domain/envelope bytes and digest,Platform/network/native authority,NOT_RUN
+RRC-002,PASS_L1_PARTIAL,Eight noncanonical requests refused without repair,Exhaustive native/persistence grammar paths,NOT_RUN
+RRC-003,PASS_L1_PARTIAL,Action pairing and permission mapping,Positive legacy SKU grammar and persisted compatibility,NOT_RUN
+RRC-004,PASS_L1_PARTIAL,Generic preparation refuses; zero stage/execute/read,Native completed-output stage,NOT_RUN
+RRC-005,PASS_L1_PARTIAL,Serializer validation retains exact identity/payload/CAS/digest,Durable journal load/restart/migration,NOT_RUN
+RRC-006,PASS_L1_PARTIAL,Malformed/wrong-company saved metadata rejects,Genuine protected storage corruption/recovery,NOT_RUN
+RRC-007,PASS_L1_PARTIAL,Six controlled retry schedules; actual saved result and original CAS retained,Real lost responses/reconnect/restart/activation,NOT_RUN
+RRC-008,PASS_L1_PARTIAL,Original attribution retention and unrelated original-owner guard,Positive other-device/delegated release and Master recovery denial,NOT_RUN
+RRC-009,PASS_L1_PARTIAL,Actual branch affirmative continuation hint,Current Master authorization,NOT_RUN
+RRC-010,PASS_L1_PARTIAL,Missing support and scope mismatch keep hint negative,Real installation/session transitions,NOT_RUN
+RRC-011,PASS_L1_PARTIAL,Branch deny and unrelated-target allow discrimination,Genuine authoritative permission/revocation enforcement,NOT_RUN
+RRC-012,PASS_L1_PARTIAL,Exact minimal applied result and historical-only navigation,Genuine durable activation/installed rendering,NOT_RUN
+RRC-013,PASS_L1_PARTIAL,Ten result-reference join mismatches remain generic,Genuine producer/trust and protected disclosure,NOT_RUN
+RRC-014,PASS_L1_PARTIAL,Three ordinary refusals and signature/flag conflicts,Authentic durable refusal/replay and native negative trust,NOT_RUN
+RRC-015,PASS_L1_PARTIAL,Five malformed/unknown results offer no policy route,Actual transport/storage malformed results,NOT_RUN
+RRC-016,PASS_L1_PARTIAL,Large decimal CAS and overflow boundaries,Native persistent counter exhaustion,NOT_RUN
+RRC-017,PASS_L1_PARTIAL,Fresh protected original history query; denied/unavailable controls,Authentic successful history disclosure and RPC,NOT_RUN
+RRC-018,PASS_L1_PARTIAL,Twelve controlled shared controller CLOSE/ACK rows and six gateway ACK rows,"Durable/lost ACK, restart and installed lifecycle",NOT_RUN

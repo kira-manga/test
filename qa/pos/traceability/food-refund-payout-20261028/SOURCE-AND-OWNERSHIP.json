@@ -1,0 +1,189 @@
+{
+  "sourceFingerprint": "b1fe564d6697b1f4b495cb28660efcebf1f25732f2d4bdfc4ea9cd2032bab4dd",
+  "sourceInputs": 905,
+  "baseCommit": "8d171fea85b9ec2d4ded4c4790de4dac9a367f82",
+  "integratorAndExecutor": "/root",
+  "reviewedProductionTargets": 101,
+  "implementation": {
+    "signed-original-return-promise-capture-and-dependencies": "/root/food_gateway_integration_delivery",
+    "actual-Room-native-terminal-close-and-receiver-correction": "/root/local_purchasing_runtime_delivery",
+    "genuine-enrolled-employee-physical-wrapper": "/root/normalized_checkout_delivery",
+    "FOOD-cash-refund-physical-accounting-and-UI": "/root/employee_enrollment_ui_delivery",
+    "FOOD-refund-status-CSV-export": "/root/food_gateway_integration_delivery",
+    "reviewed-delta-integration-and-EOF-whitespace-correction": "/root"
+  },
+  "sourceReview": {
+    "FOOD-financial-domain-history": "/root/food_gateway_integration_delivery",
+    "FOOD-physical-native-intake": "/root/normalized_checkout_delivery",
+    "combined-source-and-report-review": "/root",
+    "classification": "SOURCE_REVIEW_NOT_TEST_DESIGN_OR_ACCEPTANCE"
+  },
+  "testDesign": {
+    "caseAndExpectedResultChanges": "NONE",
+    "historicalRegressions": "UNCHANGED_NOT_COMPLETE_INDEPENDENT_ACCEPTANCE",
+    "relatedIndependentDesigners": [
+      "/root/qa_commerce",
+      "/root/authentication_storage_test_design",
+      "/root/android_checkout_test_design"
+    ],
+    "relatedFrozenPackets": [
+      "qa/pos/freezes/commerce-v1",
+      "qa/pos/freezes/local-authentication-storage-v1",
+      "qa/pos/freezes/android-local-checkout-readiness-v1"
+    ],
+    "missingCoverage": "Focused promise/native retirement/employee physical/FOOD refund/report complete workflow and recovery cases remain required. Related anchors do not constitute full new-path coverage."
+  },
+  "compile": {
+    "packet": "apps/pos/.workspace/evidence/local-compile/20261028T030354.526750Z-c174f3be18594883af28c1c0fd6ba2c2",
+    "verificationSha256": "c251a3580839083cfa91cb84634ab6e834761c872cb4d001770594a759ada09e",
+    "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+    "seconds": 246.183,
+    "sourcesUnchanged": true
+  },
+  "regressions": {
+    "packet": "apps/pos/.workspace/evidence/local-only/20261028T030928.607047Z",
+    "verificationSha256": "1d95a27118dff41a3a82f61d5585327e916472cf7bfbd1174f1eb749acc3d83b",
+    "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+    "seconds": 73.874,
+    "sourcesUnchanged": true,
+    "totals": {
+      "domain/pricing/jvmTest": {
+        "tests": 80,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "domain/inventory/jvmTest": {
+        "tests": 189,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "domain/sales/jvmTest": {
+        "tests": 75,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "adapters/sales-store/jvmTest": {
+        "tests": 33,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "adapters/inventory-store/jvmTest": {
+        "tests": 104,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "ui/app/jvmTest": {
+        "tests": 45,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "total": {
+      "tests": 526,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "packaging": {
+    "packet": "apps/pos/.workspace/evidence/local-compile/20261028T031915.610969Z-d6dc71bba0ce4c6bb70990310c174f8f",
+    "verificationSha256": "ebf64bb5bff923a6186ada7d59f18edb28db7a2e92efa688fe1ecf935d1876f5",
+    "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+    "seconds": 188.945,
+    "sourcesUnchanged": true,
+    "artifactDirectory": "apps/pos/.workspace/delivery/android-local-testing/20261028T032226.915196Z",
+    "artifact": {
+      "status": "PACKAGED_NOT_EXECUTED_NOT_OWNER_READY",
+      "synthetic_data_only": true,
+      "package": "com.ukkera.pos.local.testing",
+      "debuggable": false,
+      "ordinary_production_services_and_native_checks": true,
+      "source_fingerprint_sha256": "b1fe564d6697b1f4b495cb28660efcebf1f25732f2d4bdfc4ea9cd2032bab4dd",
+      "compile_packet": ".workspace/evidence/local-compile/20261028T031915.610969Z-d6dc71bba0ce4c6bb70990310c174f8f",
+      "compile_verification_sha256": "ebf64bb5bff923a6186ada7d59f18edb28db7a2e92efa688fe1ecf935d1876f5",
+      "unsigned_sha256": "8270438d6163a4f9caac091250d457da9e15cded10d2ba43d211f10498258803",
+      "apk": "ukkera-pos-testing.apk",
+      "apk_sha256": "fa618881f4ce9a6a750d323a791c9603bfb4ea1fd120a55b5ebb86500922c51a",
+      "apk_bytes": 26995193,
+      "signature_report_sha256": "e9231c69e82f1a4dfa544fe88aa41e163210914c658a3b994f403d5439b31d2c",
+      "badging_report_sha256": "f3f5956b4df55d95263b6f8f336c879c121011c796686da9826712d562a2ba58",
+      "packaged_utc": "2026-10-28T03:22:26.915196+00:00",
+      "central_implementation_and_verification": "HELD_NOT_RUN",
+      "limits": "Local master requires Android12/API31+ and actual native admission. Packaging is not setup/checkout/native/device acceptance. No debug-key, test authority, fixture data or permissive verifier is injected."
+    },
+    "artifactMetadataSha256": "612fcbef4fc02fc89bf1f12f05ed5616fddf584edbe35a8e8f8d2b3e3fab973a"
+  },
+  "preservedFailures": [
+    {
+      "packet": "apps/pos/.workspace/evidence/local-compile/20261028T020123.105205Z-078e7e437aa74011af59b748790a04bf",
+      "reason": "Missing Gradle distribution bootstrap; official pinned distribution later restored.",
+      "verificationSha256": "26a2bd5230b66e6e3423916b1b18f8abfbab8698048fd217fe80c85b86d57465",
+      "status": "PRESERVED_FAILURE_NOT_RELABELED"
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-compile/20261028T020921.470407Z-9bb5c6a5e48240009d7323a2089eeef2",
+      "reason": "Receiver identity compiler error; author corrected to this@RoomRuntimeHistoryOwner.",
+      "verificationSha256": "c18ad4fac3288f2b8da062f33c28ed6c247bdf9ecc91c2a1731bce45e3ef9601",
+      "status": "PRESERVED_FAILURE_NOT_RELABELED"
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-compile/20261028T025856.995442Z-d5174a5607d54938a7662f3739052c4d",
+      "reason": "HOST_MEMORY_RESERVE: owned build stopped; same-source later compile passed with reserves intact.",
+      "verificationSha256": "ff466f22e4d364d417342ed98561b49279e5759f7fd292aae9ce25c5f4dc787b",
+      "status": "PRESERVED_FAILURE_NOT_RELABELED"
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-compile/20261028T031445.843310Z-b0bfe8834434413abac53ce12e90e6df",
+      "reason": "Offline AAPT2 artifact unavailable; same pinned dependency resolved online for passing packaging.",
+      "verificationSha256": "f464f6c76c1f6b307965dd6b7aa55d9473a3bbe2809c7e5fbaaa32a7bec138ba",
+      "status": "PRESERVED_FAILURE_NOT_RELABELED"
+    }
+  ],
+  "requirements": {
+    "register": "qa/pos/traceability/employee-food-refund-20261028/REQUIREMENT-STATUS.csv",
+    "registerSha256": "e69334618ec724c827397424fe163fa4a5d88be08fdb50c3f5280e0882425258",
+    "counts": {
+      "features": 105,
+      "originalScenarios": 141,
+      "additionalGates": 79,
+      "localMixedNotRun": 318,
+      "centralDeferredNotPassed": 7
+    },
+    "completeRequirementPasses": 0,
+    "statusChanges": "NONE; this binding retains all full obligations without copying old execution claims or treating builds as case evidence."
+  },
+  "notIntegrated": [
+    "Normalized return immutable/current-source and predecessor/wiring packets: source-review resolved, awaiting next integration/build.",
+    "SDK/RPC producer/source binding: incomplete tooling correction and missing real producer inputs/qualification.",
+    "FOOD service-detail edit: isolated stage not yet integrated.",
+    "Supplier-credit adjustment: provider-interrupted, incomplete."
+  ],
+  "providerFailures": {
+    "requestedModel": "gpt-6.1-sol/max",
+    "observed": [
+      "SDK and supplier-credit helpers: token-rate limits, including bounded retry.",
+      "FOOD service helper: deployment/stream interruption; resumed source work.",
+      "Independent supplier-credit designer: token-rate limit; resumed requirements-only design, not frozen or executed at this checkpoint."
+    ],
+    "uncompletedCallsCountAsCompletion": false
+  },
+  "limits": [
+    "No native setup/login/checkout or real LAN/restart/restore business workflow verified on this APK.",
+    "No default return-rights/delivery qualification or accepting CASE source added.",
+    "Full retail/food remedies, broader purchasing/inventory/reports, local communication/backup and complete platform acceptance remain required.",
+    "Original UNKNOWN device/company/keys/requests preserved; device/peripheral checks UNVERIFIED."
+  ],
+  "centralImplementationAndVerification": "HELD",
+  "resourcePolicy": {
+    "diskReserveBytes": 4294967296,
+    "memoryReserveBytes": 6442450944,
+    "heavyBuilds": 1
+  },
+  "ignoredEvidenceIsNotShipped": true
+}

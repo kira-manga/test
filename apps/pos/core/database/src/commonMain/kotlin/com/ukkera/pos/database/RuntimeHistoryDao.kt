@@ -7,11 +7,13 @@ import com.ukkera.pos.security.NativeHistoryPhysicalCellV2
 import com.ukkera.pos.security.NativeHistoryPhysicalRowV2
 import com.ukkera.pos.security.NativeHistoryPhysicalRowWireV2
 import com.ukkera.pos.security.NativeHistoryRowBatchItemV2
+import com.ukkera.pos.security.NativeHistoryRowBatchProfileV2
 import com.ukkera.pos.security.NativeHistoryRowKindV2
 import com.ukkera.pos.security.NativeHistoryRowMetadataV2
 import com.ukkera.pos.security.NativeHistorySchemaPageV2
 import com.ukkera.pos.security.NativeHistoryReadPassV2
 import com.ukkera.pos.security.ProtectedLocalBinding
+import com.ukkera.pos.security.SelfOwnedNativeHistoryCheckpointReadSession
 import com.ukkera.pos.security.SelfOwnedNativeHistoryReadSession
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -26,24 +28,54 @@ import kotlinx.coroutines.ensureActive
  * F05's larger nested recovery capacity or bounded-memory normalization for that future
  * profile. Oversize is a failure; it never skips a row and never becomes a smaller valid row.
  */
-internal class RuntimeHistoryDao(private val session: SelfOwnedNativeHistoryReadSession) {
+internal class RuntimeHistoryDao private constructor(
+    private val batchProfile: NativeHistoryRowBatchProfileV2,
+    private val nextSchemaBatch: suspend () -> List<NativeHistorySchemaPageV2>,
+    private val nextRowBatch: suspend () -> List<NativeHistoryRowBatchItemV2>,
+    private val nextCellBatch: suspend () -> List<NativeHistoryCellChunkV2>,
+    private val profile: RuntimeHistoryColdProfile? = null,
+) {
+    constructor(session: SelfOwnedNativeHistoryReadSession, profile: RuntimeHistoryColdProfile? = null) : this(
+        batchProfile = session.rowBatchProfile,
+        nextSchemaBatch = session::readSchemaBatch,
+        nextRowBatch = session::readRowBatch,
+        nextCellBatch = session::readCellBatch,
+        profile = profile,
+    )
+
+    constructor(session: SelfOwnedNativeHistoryCheckpointReadSession) : this(
+        batchProfile = session.rowBatchProfile,
+        nextSchemaBatch = { listOfNotNull(session.readSchemaPage()) },
+        nextRowBatch = session::readRowBatch,
+        nextCellBatch = session::readCellBatch,
+        profile = null,
+    )
+
     private val pendingRows = ArrayDeque<NativeHistoryRowBatchItemV2>()
-    suspend fun schemaPage(): NativeHistorySchemaPageV2? = session.readSchemaPage()
+    private val pendingSchema = ArrayDeque<NativeHistorySchemaPageV2>()
+
+    suspend fun schemaPage(): NativeHistorySchemaPageV2? {
+        if (pendingSchema.isEmpty()) {
+            val batch = nextSchemaBatch()
+            historyShapeV2(batch.size <= NativeHistoryPhysicalReadProfileV2.SCHEMA_BATCH_PAGES)
+            pendingSchema.addAll(batch)
+        }
+        return pendingSchema.removeFirstOrNull()
+    }
 
     suspend fun next(): RuntimeHistoryReadItem? {
         try {
             currentCoroutineContext().ensureActive()
             if (pendingRows.isEmpty()) {
-                val batch = session.readRowBatch()
+                val batch = profile.observe(RuntimeHistoryColdIo.ORIGINAL) { nextRowBatch() }
                 try {
-                    historyShapeV2(batch.size <= NativeHistoryPhysicalReadProfileV2.ROW_BATCH_ROWS)
+                    historyShapeV2(batch.size <= batchProfile.rows)
                     var chunks = 0
                     var bytes = 0L
                     for (row in batch) {
                         chunks += row.chunks.size
                         bytes += row.chunks.sumOf { it.byteCount.toLong() }
-                        historyShapeV2(chunks <= NativeHistoryPhysicalReadProfileV2.ROW_BATCH_CHUNKS &&
-                            bytes <= NativeHistoryPhysicalReadProfileV2.ROW_BATCH_BYTES)
+                        historyShapeV2(chunks <= batchProfile.chunks && bytes <= batchProfile.bytes)
                     }
                     pendingRows.addAll(batch)
                 } catch (failure: Throwable) { batch.forEach { it.clear() }; throw failure }
@@ -145,7 +177,7 @@ internal class RuntimeHistoryDao(private val session: SelfOwnedNativeHistoryRead
                     // Native continuation belongs only to the final prefetched row.
                     // An earlier row with missing chunks must never borrow its cells.
                     historyShapeV2(pendingRows.isEmpty())
-                    val batch = session.readCellBatch()
+                    val batch = profile.observe(RuntimeHistoryColdIo.ORIGINAL) { nextCellBatch() }
                     try {
                         historyShapeV2(batch.isNotEmpty() && batch.size <= NativeHistoryPhysicalReadProfileV2.CELL_BATCH_CHUNKS)
                         chunks.addAll(batch)

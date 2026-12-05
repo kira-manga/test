@@ -1,0 +1,34 @@
+case_id,requirement,whole_case_result,verification_gap
+FDP-D01,Complete DELIVERY draft when only kitchen support is unavailable,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D02,"CAFE is an exact activity, not a RESTAURANT alias",NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D03,Exact required delivery metadata and technical string boundaries,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D04,Fulfillment reference remains distinct from transport/order identity,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D05,Item quotation is exact; delivery charges/eligibility are unresolved,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D06,Guarded quoted Add saves two unsent portions without taking money,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D07,Missing exact activity and malformed evidence are different failures,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D08,Current owner/session/device/scope gates apply before fresh work/read,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D09,Every unavailable unsent Send/collection/initial-instruction ingress,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D10,Mixed issued/unsent check cannot hide work behind selected/page subset,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D11,"Current diagnostic is coherent, scoped and never a positive capability",NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D12,Saved-result validation and preview/rendering cannot dispatch work,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D13,Literal guarded/legacy originals survive lost reply and source change,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D14,Changed semantic input/actor conflicts; a distinct order is not a retry,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D15,Concurrent Add/revocation admits one valid current-authority outcome,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D16,"Partition, before/after-commit failure and lifecycle remain truthful",NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D17,Current permission loss clears private views but preserves originals,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D18,Supported restoration preserves delivery intent and exact history,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D19,Current form2 conditionally stages exactly the three DELIVERY fields,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D20,Required current own-check delivery observation and strict privacy,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D21,Compatible non-delivery omission and unsupported older-client refusal,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D22,"Saved delivery metadata survives Add, retry and form reconstruction",NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-D23,Kitchen support and item quotes alone do not enable operational delivery,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-R01,Genuine support: reserve before actual prepaid/cashier collection,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-R02,Actual physical evidence survives newly unavailable support,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-R03,Paid-unsent Send converts the original reservation into one issue,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-R04,Assigned delivery facts and projections do not infer collections,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-R05,Courier collection disabled requires prepaid or explicit cashier collection,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-R06,"Controlled COD separates delivered, customer-paid and remitted",NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-R07,Failed/refused prepared delivery keeps cost and explicit fee/refund decision,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-R08,Partial delivery collection preserves exact incident and later custody,NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-R09,"Reports and alerts distinguish sale, collection, custody and private details",NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps
+FDP-R10,"Explicit prepared-food refund changes actual cash, not ingredients",NOT_RUN,Production Master/persistence/admitted RPC and full case assertions unexecuted; see frozen case binding gaps

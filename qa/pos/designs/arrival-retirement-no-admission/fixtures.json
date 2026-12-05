@@ -1,0 +1,266 @@
+{
+  "fixture_version": 1,
+  "notation": "Logical observable aliases only; map consistently to existing valid public types after freeze, preserving exact content and relationships.",
+  "workflow": "requester-origin UNPRICED Record under one selected non-Direct Separate purchasing rule",
+  "native_non_direct_business_acceptance": "UNBOUND",
+  "scope": {
+    "organization": "organization-A",
+    "company": "company-A",
+    "branch": "branch-A"
+  },
+  "origin": {
+    "requester": "requester-A",
+    "approver": "approver-A",
+    "session": "session-A0",
+    "drawer": "drawer-A",
+    "authorized_recovery_session": "session-A1"
+  },
+  "selected_rule": {
+    "rule": "record-separate-rule-A",
+    "action": "Record",
+    "route": "Separate",
+    "publication": "purchasing-publication-A",
+    "publication_revision": 5,
+    "branch": "branch-A",
+    "supplier": "supplier-A",
+    "sku": "sku-A",
+    "source_requirement": "one complete authenticated signed rule and genuine current selections; no merged/fallback rule or inferred category",
+    "direct_substitution_permitted": false
+  },
+  "selected_retention": {
+    "class": "supplier-delivery-original-A",
+    "class_revision": 2,
+    "publication": "retention-publication-A",
+    "publication_revision": 5,
+    "selected_required_originals_in_order": [
+      "original-A"
+    ],
+    "selected_optional_original_count": 0,
+    "requirement": "exact authenticated selection and genuine current original history; grants no disposal"
+  },
+  "record_A": {
+    "operation": "business-Record-A",
+    "action": "Record",
+    "approval_proof_in_original_unapproved_command": "absent",
+    "requester": "requester-A",
+    "scope": [
+      "organization-A",
+      "company-A",
+      "branch-A"
+    ],
+    "supplier": "supplier-A",
+    "product": "product-A",
+    "sku": "sku-A",
+    "warehouse": "warehouse-A",
+    "delivery": "delivery-A",
+    "line": "line-A",
+    "source": "source-A",
+    "custody": "custody-A",
+    "source_generation": 0,
+    "source_generation_meaning": "genuine exact coordinate, not missing history or a fabricated generation",
+    "cartons": 2,
+    "units_per_carton_snapshot": 12,
+    "base_unit": "unit",
+    "observed_base_units": 24,
+    "observed_disposition": "UNINSPECTED_HELD",
+    "ownership": "supplier-owned physically held",
+    "inspection_observation": "not observed; no passed default",
+    "known_lot_expiry_serial_facts": "none asserted in this non-tracked synthetic SKU",
+    "price_or_cost": "not supplied",
+    "invoice": "absent",
+    "payment": "absent",
+    "financial_status": "UNPRICED_UNRESOLVED",
+    "selected_rule": "record-separate-rule-A",
+    "selected_retention": "supplier-delivery-original-A",
+    "selected_originals_in_order": [
+      "original-A"
+    ]
+  },
+  "original_A": {
+    "alias": "original-A",
+    "operation": "business-Record-A",
+    "supplier": "supplier-A",
+    "scope": [
+      "organization-A",
+      "company-A",
+      "branch-A"
+    ],
+    "media": "text/plain; charset=utf-8",
+    "purpose": "observed supplier delivery",
+    "manifest_position": 0,
+    "original_history_head": "original-history-A0",
+    "history_generation": 0,
+    "content_utf8": "SUPPLIER DELIVERY OBSERVATION\nreference: ARRIVAL-A\nsupplier: supplier-A\nsku: sku-A\nquantity: 2 cartons x 12 units = 24 units\nwarehouse: warehouse-A\ncustody: custody-A\ninspection: not observed\nprice: not supplied\n",
+    "byte_count": 212,
+    "sha256": "73e78dac85b68375af474f0303408bcd45377e3f5ff6632c0b5ef390e795fc45",
+    "authority_requirement": "bind genuine current original/history via supported synthetic qualification sources; bytes/hash alone do not authorize"
+  },
+  "confirmation_A": {
+    "alias": "confirmed-Record-A",
+    "confirmed": true,
+    "operation": "business-Record-A",
+    "action": "Record",
+    "requester": "requester-A",
+    "selected_rule": "record-separate-rule-A",
+    "publication": "purchasing-publication-A",
+    "delivery": "delivery-A",
+    "source": "source-A",
+    "source_generation": 0,
+    "custody": "custody-A",
+    "supplier": "supplier-A",
+    "warehouse": "warehouse-A",
+    "cartons": 2,
+    "units_per_carton_snapshot": 12,
+    "base_units": 24,
+    "disposition": "UNINSPECTED_HELD",
+    "financial_status": "UNPRICED_UNRESOLVED",
+    "selected_originals_in_order": [
+      "original-A"
+    ],
+    "selected_retention": "supplier-delivery-original-A",
+    "price_invoice_settlement": "none"
+  },
+  "approval_evidence": {
+    "selected_approval": "approval-A",
+    "original_issuance_receipt": "approval-issuance-A",
+    "requester": "requester-A",
+    "approver": "approver-A",
+    "action": "Record",
+    "operation": "business-Record-A",
+    "selected_rule": "record-separate-rule-A",
+    "quantity_bound_units": 24,
+    "meaning": "retained exact original receipt from authorized fixture; not a consumption/current-usability or Direct grant"
+  },
+  "record_B": {
+    "relation": "same selected Separate rule/scope/supplier/SKU as A, otherwise its own exact record and original",
+    "operation": "business-Record-B",
+    "delivery": "delivery-B",
+    "line": "line-B",
+    "source": "source-B",
+    "custody": "custody-B",
+    "source_generation": 0,
+    "cartons": 1,
+    "units_per_carton_snapshot": 12,
+    "observed_base_units": 12,
+    "observed_disposition": "UNINSPECTED_HELD",
+    "financial_status": "UNPRICED_UNRESOLVED",
+    "original": "original-B",
+    "confirmation": "confirmed-Record-B",
+    "pending_invocation": "I3",
+    "original_content_utf8": "SUPPLIER DELIVERY OBSERVATION\nreference: ARRIVAL-B\nsupplier: supplier-A\nsku: sku-A\nquantity: 1 carton x 12 units = 12 units\nwarehouse: warehouse-A\ncustody: custody-B\ninspection: not observed\nprice: not supplied\n",
+    "original_byte_count": 211,
+    "original_sha256": "aeaac99015f6e01266780e7a6eb8af5fa270888b6d8ca5d4b9ed01dbf372f673"
+  },
+  "invocations": {
+    "I0": "prior completed received no-admission history for exact A; retained",
+    "I1": "fresh explicit retirement for exact A, unresolved once saved",
+    "I2": "fresh separate explicit retry for exact A after I1 completion; distinct from I0/I1 despite equal coordinates",
+    "I3": "distinct pending retirement for exact B",
+    "L1": "supported older unresolved exact A record without invocation identity; no accepting default"
+  },
+  "dispatches": {
+    "D1": "sole allowed handoff for I1; accepted/live variant may execute later",
+    "D2": "different later physical request/copy; may copy every A/I1 coordinate; its refusal cannot fence D1"
+  },
+  "outcome_catalog": [
+    "actually received exact I1/D1 no-admission",
+    "generic denial",
+    "busy",
+    "unavailable",
+    "storage uncertainty",
+    "transport failure",
+    "caller cancellation",
+    "lost reply",
+    "truncated/invalid reply",
+    "current lookup absence",
+    "unconsumed original issuance observation",
+    "accepted work awaiting terminal result",
+    "post-commit release failure",
+    "separately recovered exact permanent-retirement/consumption receipt"
+  ],
+  "mismatch_catalog": [
+    {
+      "id": "I0-or-I2-with-all-A-coordinates-equal",
+      "change": "different originating invocation"
+    },
+    {
+      "id": "D2-with-all-A-I1-coordinates-equal",
+      "change": "refusal only for later physical copy, not D1"
+    },
+    {
+      "id": "missing-origin-association",
+      "change": "coordinate-only response; no exact invocation association"
+    },
+    {
+      "id": "other-approval",
+      "change": "approval-B rather than A"
+    },
+    {
+      "id": "other-operation",
+      "change": "business-Record-B rather than A"
+    },
+    {
+      "id": "changed-quantity",
+      "change": "1 carton x 12 = 12 units rather than 2 x 12 = 24"
+    },
+    {
+      "id": "changed-conversion",
+      "change": "2 cartons x 10 = 20 units rather than original 24"
+    },
+    {
+      "id": "other-custody-source",
+      "change": "custody/source B rather than A"
+    },
+    {
+      "id": "other-source-generation",
+      "change": "generation 1 rather than exact 0; never fabricate it for A"
+    },
+    {
+      "id": "other-supplier",
+      "change": "supplier B rather than exact A"
+    },
+    {
+      "id": "changed-original-bytes-history",
+      "change": "Record B 12-unit original or other history head rather than exact original-A"
+    },
+    {
+      "id": "other-rule-or-publication",
+      "change": "Direct route, different rule or publication revision rather than selected Separate"
+    },
+    {
+      "id": "other-confirmed-preview",
+      "change": "12-unit preview rather than confirmed 24 units"
+    }
+  ],
+  "baseline": {
+    "captured_observed_units_A": 24,
+    "captured_observed_units_B": 12,
+    "earlier_Record_submission_count": 0,
+    "meaning": "isolated fixture setup only; no-admission is not proof of business absence",
+    "new_Record_Qualify_Reject_Dispatch_count": 0,
+    "new_posted_custody_record_count": 0,
+    "sellable_units_added": 0,
+    "valuation_minor_added": 0,
+    "invoice_count_added": 0,
+    "payable_minor_added": 0,
+    "payment_minor_added": 0,
+    "cash_movement_minor_added": 0,
+    "PO_receipt_allocation_units_added": 0,
+    "drawer_currency": "EGP",
+    "drawer_cash_minor": 100000,
+    "new_approval_reissue_count": 0,
+    "new_replacement_start_count": 0,
+    "existing_terminal_evidence": "if separately witnessed, preserve exact original receipt/result; no authenticity claim from supplied fixture"
+  },
+  "case_ids": [
+    "ARRNA-01",
+    "ARRNA-02",
+    "ARRNA-03",
+    "ARRNA-04",
+    "ARRNA-05",
+    "ARRNA-06",
+    "ARRNA-07",
+    "ARRNA-08"
+  ],
+  "execution_status": "NOT RUN"
+}

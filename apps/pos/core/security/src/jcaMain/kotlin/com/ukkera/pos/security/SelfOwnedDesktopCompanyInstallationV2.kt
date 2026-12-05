@@ -473,7 +473,7 @@ internal class SelfOwnedDesktopCompanyInstallationV2(
             if (!expectedBytes.contentEquals(retainedBytes) || complete.definitionDigest != snapshot.definitionDigest ||
                 complete.allocationDigest != snapshot.allocationDigest || complete.originalTargetKeyDigest != snapshot.originalTargetKeyDigest) uncertain()
         } finally { expectedBytes.fill(0); retainedBytes.fill(0) }
-        val original = state.original.allocations.singleOrNull()
+        val original = state.original.allocations.singleOrNull { it.body.serial == 1L }
             ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         val grant = original.grant ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         val allocation = complete.definition.allocation

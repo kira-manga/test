@@ -3,6 +3,8 @@
 package com.ukkera.pos.catalog.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.NonCashSettlementInstrument
+import com.ukkera.pos.inventory.SettlementClearanceStatus
 import com.ukkera.pos.inventory.purchaseZero
 import com.ukkera.pos.sales.SupplierCashCommitment
 import com.ukkera.pos.sales.store.*
@@ -63,7 +65,31 @@ internal data class PurchasingSupplierAllocation(
     val unappliedAdvanceBefore: Money?, val reasonCode: String,
 )
 
-@Serializable internal enum class PurchasingSettlementEventKind { START_CASH, APPLY_ORIGINAL, APPLY_RESOLUTION, ALLOCATE_ADVANCE }
+@Serializable
+internal data class PurchasingNonCashSettlement(
+    val id: DomainId,
+    val supplierId: DomainId,
+    val invoiceId: DomainId,
+    val instrument: NonCashSettlementInstrument,
+    val documentaryReference: String,
+    val evidenceId: DomainId,
+    val amount: Money,
+    val amountAppliedToInvoice: Money,
+    val excessRecordedAsAdvance: Money,
+    val allocationId: DomainId?,
+    val excessAdvanceId: DomainId?,
+    val status: SettlementClearanceStatus,
+    val basisBefore: PurchasingSupplierCashBasis,
+    val reasonCode: String,
+    val recordOperationId: OperationId,
+    val recordedAt: UtcInstant,
+    val resolutionOperationId: OperationId? = null,
+    val resolutionEvidenceId: DomainId? = null,
+    val resolutionReasonCode: String? = null,
+    val resolvedAt: UtcInstant? = null,
+)
+
+@Serializable internal enum class PurchasingSettlementEventKind { START_CASH, APPLY_ORIGINAL, APPLY_RESOLUTION, ALLOCATE_ADVANCE, RECORD_NON_CASH, RESOLVE_NON_CASH }
 /** Every invoice index generation retains its exact predecessor and command-selected source. */
 @Serializable
 internal data class PurchasingSettlementEvent(
@@ -72,13 +98,15 @@ internal data class PurchasingSettlementEvent(
     val advanceSource: PurchasingSource?, val advanceAllocationSource: PurchasingSource?,
     val cashSourcesBefore: List<PurchasingSource>, val originalSource: PurchasingSource?, val resolutionSource: PurchasingSource?,
     val originalUnknownApplicationOperationId: OperationId?,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val nonCashSource: PurchasingSource? = null,
 )
 
 internal data class PurchasingSettlementIndexImage(val source: PurchasingSource, val record: PurchasingRecord,
     val body: PurchasingBody.InvoiceSettlements, val allocated: Money = purchaseZero(), val reserved: Money = purchaseZero())
 internal data class PurchasingSettlementLedger(val index: PurchasingRow?, val allocations: List<PurchasingRow>,
     val attempts: List<PurchasingRow>, val allocatedTotal: Money, val reservedTotal: Money,
-    val indexHistory: List<PurchasingSettlementIndexImage>)
+    val indexHistory: List<PurchasingSettlementIndexImage>,
+    val nonCashSettlements: List<PurchasingRow> = emptyList())
 internal data class PurchasingAdvanceCut(val advance: PurchasingRow, val payment: PurchasingRow,
     val index: PurchasingRow, val allocations: List<PurchasingRow>, val allocated: Money, val unapplied: Money)
 

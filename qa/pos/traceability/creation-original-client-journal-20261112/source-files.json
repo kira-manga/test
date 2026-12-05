@@ -1,0 +1,46 @@
+{
+  "source_revision": "8997bd85ee9a933ec80dd3f0f4bf593bed39d7d7",
+  "base_revision": "d8b95cb7ec6b6ad23e497275c5496dfd934dc3c0",
+  "implementation_commits": [
+    "e47b9b8ca2c144f3230140a5861b23c5073787b1",
+    "7861f0bc77e414b9631e52a38c37ecf34db30ef4",
+    "8997bd85ee9a933ec80dd3f0f4bf593bed39d7d7"
+  ],
+  "files": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/androidMain/kotlin/com/ukkera/pos/app/gateway/AndroidEncryptedClientCredentialJournal.kt",
+      "sha256": "5470f0f148c309923cb81fb78ca08c763bd9a2a7c50a415b0cb2c71300d80ac6",
+      "git_blob": "4cdf344acb21a0d9504c05798eaaefff17376a5d"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalClientCredentialJournal.kt",
+      "sha256": "e3e0af1d4d32d639f5473bc5e7585ad8b9a858b49796212ad83ce8f89a399c3e",
+      "git_blob": "6d40e7472f2b132d11175cd49cc4fe70eb4e32be"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEmployeeCreationOriginalJournal.kt",
+      "sha256": "34a3f55594b9b3deb79096def5109ca80803b30eb1ff4ef86b2939c75376c179",
+      "git_blob": "7e9188a955d89cae31ba47ef721ca7ca8176cf62"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointAdministrationGateway.kt",
+      "sha256": "f13e81549bc78c3248a7399e55011157dd8480d71a74118e1b8729923ce725bd",
+      "git_blob": "b6eaf51451d8e51eef59ad84107f89c0e3a6b128"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointEnrollmentGateway.kt",
+      "sha256": "971a8e0d4b48aa1ecae2b8ebc46b2520433248d7affd629328a19c6ae9a7a571",
+      "git_blob": "30cf73161160595d04c29f13c57cf57482104234"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalStoredEmployeeCreation.kt",
+      "sha256": "cbbef1320667e73c9aa9899d3ba156077354423ff4645d78d37c56d286858852",
+      "git_blob": "a5b635cc5de43d79876204f830021383999f3a6b"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/jvmMain/kotlin/com/ukkera/pos/app/gateway/JvmEncryptedClientCredentialJournal.kt",
+      "sha256": "578e431b17aa3244ba570d4f3cf596ddd46b7cd5222e4f07c365dfb118db5bd2",
+      "git_blob": "85e9db0916a985e7ef6effbfc904539277e849ac"
+    }
+  ]
+}

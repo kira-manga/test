@@ -1,0 +1,138 @@
+{
+  "run_id": 42854976285,
+  "run_url": "https://github.com/kira-manga/test/actions/runs/42854976285",
+  "artifact_id": 13782961958,
+  "auxiliary_revision": "c737d9d536e462b41ce429d22799776b4c435c1c",
+  "source_revision": "9bf03ee1ceb315380ca8722e6c7a02cd63758c82",
+  "api": 35,
+  "abi": "x86_64",
+  "aot_compile": true,
+  "result": "FAILED_SIGNALED_AFTER_RECORDED_BEGIN_BEFORE_OBSERVED_START",
+  "methods": {
+    "started": 1,
+    "completed": 0,
+    "passed": 0
+  },
+  "verified_pair": {
+    "source_revision": "9bf03ee1ceb315380ca8722e6c7a02cd63758c82",
+    "runtime_tests_source_revision": "9bf03ee1ceb315380ca8722e6c7a02cd63758c82",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "e5131da7ad3a7d5ff5caad9565254a5e3800a80dc60f814a3c6262a748de10f2",
+      "bytes": 34235054
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "b1af41c090088ab11ebfb40c898ecb8e132a55f9d2dcb464170beef8e9988e0a",
+      "bytes": 5406403
+    }
+  },
+  "static_failure_or_exclusion_observed": [],
+  "progress": {
+    "design": "cold-original-start-v1",
+    "case": "COS-001",
+    "qualification": "Android same-device backend baseline",
+    "protection": "OS_ISOLATED",
+    "status": "SETUP_PENDING",
+    "unboundFrozenAssertions": [
+      "physical_instruction_count: no producer count projection is bound; test invocation counts are not evidence",
+      "original interactive presentation identity and displayed UI instruction: backend lifetime has no public presentation ID",
+      "receipt_count and original payment receipt identity: PaidSale is not contractually identified as a payment receipt; customer goods receipt is not substituted",
+      "full COS-001 I/L/U and N1/N3/N4 network/lost-reply variants: not exercised by this same-device backend baseline"
+    ],
+    "events": [
+      "BOUNDED_NATIVE_SCOPE",
+      "NATIVE_SETUP_STARTED",
+      "ORIGINAL_SETUP_REOBSERVED",
+      "SETUP_DELIVERY_ACK_NOT_RUN_CONTRACT_UNSPECIFIED",
+      "ACTUAL_OWNED_CLOSE_CONFIRMED_NOT_BUSINESS_SERVICE_STOP",
+      "ORIGINAL_CLIENT_OPENED_WITHOUT_AUTOMATIC_LOGIN",
+      "ORIGINAL_SETUP_REOBSERVED",
+      "FRESH_FOUNDING_EMPLOYEE_AUTHENTICATED",
+      "C0_SUPPORTED_PROTECTED_ECONOMICS_MATCH_FROZEN"
+    ],
+    "cleanup": [],
+    "genuine_sku_publication_binding_present": true,
+    "request_progress": {
+      "INSTALL_SKU": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "CONFIGURE_WAREHOUSE": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "CONFIGURE_ROUTE": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "APPROVE_OPENING": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "INITIALIZE_STOCK": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "OPENING_STOCK": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "CONFIGURE_CUSTODIAN": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "CONFIGURE_DRAWER": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "OPEN_DRAWER": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "CREATE_ORDER": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "BEGIN_COLLECTION": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      }
+    },
+    "unknown_request_symbol_count": 0,
+    "raw_evidence_sha256": "2c8297b220101d7d9eeeb7536fd5052c3bc87597c7eed847b7ed42a7ef8ca586"
+  },
+  "process_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 4209,
+        "reason": 2,
+        "subreason": 0,
+        "status": 9,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0,
+        "reason_name": "SIGNALED"
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "retained_observation_hashes": {
+    "cold-original-summary.json": "aea0bc41c755276cedae2799db36a2e021497f6de7f8ac0a8c2c0588bfe6cbba",
+    "cold-original.txt": "2cdd318b1c8b4e305ae015d0e124da0b3878d9a2a4138c0ea9c869452ca2752c",
+    "native-owner-log.txt": "6f200864b78c65d773d991f6c0ef672cc932ba6f9f24c6eb0dafdcd3b37ec1f0",
+    "process-exit.json": "2c413f9e25b851254129fa78f440fc8c933709192055f1126d652e1406c33627",
+    "provenance.json": "23405ed559a4e042e59280062f6fc56634a6cd78dea876d30bb04d62cc360830"
+  },
+  "interpretation": [
+    "Recorded opening-stock and collection-begin replies and frozen C0 economic observation returned.",
+    "The predecessor revision-zero LocalStockRejected exception was not observed. Absence of a log does not establish successful retained-stock verification.",
+    "No original Start request/reply, terminal method result, final cleanup or process-exclusion cause was observed. Signal9 does not prove a timeout, rollback, OOM or original resolution.",
+    "Earlier unresolved originals remain unknown. Original shared30000-ms native budget, all assertions/fixtures/expectations/pass gates remain unchanged.",
+    "No unchanged retry, whole workflow/platform/Epic completion, independent review or owner acceptance is claimed."
+  ]
+}

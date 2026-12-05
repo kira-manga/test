@@ -1,0 +1,10 @@
+{
+  "id": "native-paid-retail-receipt-workspace-supporting-v1.0.1",
+  "classification": "Self-authored supporting, not independent",
+  "tracks": 280,
+  "base_case": "native-paid-retail-receipt-cold-supporting-v1.0.4",
+  "scenario": "After the second observation at command sequence 18, add 239 separately committed drawer definitions and reopen the same original at command sequence 257.",
+  "expected": "Full native cold reopen reaches Operational. The exact paid sale and both receipt observations survive. Repeated lookup and execution return original command bytes, attribution and sequence. Cash remains 11900 EGP minor, stock A9/B18 and original values 4500/1800. One head, two receipt events and 257 original result, journal, audit and outbox rows.",
+  "selection": "JVM Test system property ukkera.pos.paidReceiptWorkspace=true and the method paidSaleAndTwoExactReceiptOriginalsSurviveWorkspaceBackedReopen.",
+  "limits": "One actual paid sale in a larger mixed history. No frozen paid growth rung, trusted chronology, process kill, additional role or installed-device verdict."
+}

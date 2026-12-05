@@ -1,0 +1,16 @@
+{
+  "version": "initial-admission-census-data-supporting-v1.0.0",
+  "classification": "Self-authored, NOT independent; DATA comparison only",
+  "frozen_utc": "2026-11-19T04:26:58.457967+00:00",
+  "requirements": [
+    "LOCAL-ORIGINAL-DEVICE-ADMISSION: complete approved current census, exact current original Master, new target revision0 and absence",
+    "Original ODA M-CONTEXT immutable scope/device/key/descriptor/revision/capability matrix"
+  ],
+  "expectations": [
+    "Exact complete expected/current census with an unrelated withdrawn/reinstated device can match as DATA.",
+    "Original Master must remain byte-identical revision0/admitted; changed Master scope/revision/descriptor/capabilities rejects.",
+    "New target must be revision0/admitted and absent from current census; target ID or key/fingerprint collisions reject.",
+    "Missing/extra/duplicate/unsorted/foreign-scope or changed retained rows reject; current source metadata cannot be retargeted."
+  ],
+  "limits": "No native source, original owner, SQL, authority, grant or effect proof. Production must use only after actual same-owner complete source/close/cut checks."
+}

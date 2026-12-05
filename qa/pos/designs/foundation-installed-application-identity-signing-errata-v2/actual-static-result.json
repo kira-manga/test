@@ -1,0 +1,38 @@
+{
+  "design_id": "foundation-installed-application-identity-signing-errata-v2",
+  "result": "PASS_STATIC_DATA_ONLY",
+  "result_scope": "bounded v2 machine-oracle coherence translation of independent B-01; fresh whole-contract review required",
+  "command": "python3 validate.py --v3-dir <preserved-v3> --v1-dir <preserved-v1> --json",
+  "checks": {
+    "checks": 2417,
+    "v1_files_pinned": 9,
+    "active_body_only_dual_refusal_rows": 12,
+    "active_body_only_dual_refusal_controls": 2,
+    "historical_body_only_corrected_rows": 54,
+    "v3_files_pinned": 12,
+    "canonical_vectors": 42,
+    "canonical_parents": 18,
+    "mutations": 78,
+    "corrected": 54,
+    "retained": 24,
+    "old_rows_with_code_order_ambiguity": 30,
+    "controls": 10,
+    "control_categories": {
+      "role": 2,
+      "signature": 2,
+      "trailing": 2,
+      "empty": 2,
+      "body_only": 2
+    },
+    "runtime": "NOT_RUN",
+    "native": "NOT_RUN",
+    "signature_verification": "NOT_RUN",
+    "p1": "PENDING_LEAD_OWNER_CONFIRMATION"
+  },
+  "runtime": "NOT_RUN",
+  "native": "NOT_RUN",
+  "signature_verification": "NOT_RUN",
+  "trust": "NOT_RUN",
+  "owner_acceptance": "NOT_RUN",
+  "p1": "PENDING_LEAD_OWNER_CONFIRMATION"
+}

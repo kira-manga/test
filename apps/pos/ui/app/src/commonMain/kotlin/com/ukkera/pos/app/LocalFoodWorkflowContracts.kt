@@ -207,6 +207,34 @@ fun LocalFoodUiQuery.isFinancial(): Boolean = this is LocalFoodUiQuery.Collectio
     this is LocalFoodUiQuery.Refund || this is LocalFoodUiQuery.Claim || this is LocalFoodUiQuery.OwnClaims ||
     this is LocalFoodUiQuery.PaymentOriginal || this is LocalFoodUiQuery.PaymentAttempt || this is LocalFoodUiQuery.OwnPendingPayments
 
+data class LocalFoodUiTableSeat(
+    val seatNumber: Int,
+    val guestLabel: String,
+    val portionIds: List<DomainId>,
+) {
+    init { require(seatNumber in 1..64 && guestLabel.length in 1..48 && portionIds.size <= 64) }
+}
+
+data class LocalFoodUiTableCheck(
+    val orderId: DomainId,
+    val currencyCode: String,
+    val portionIds: List<DomainId>,
+    val seats: List<LocalFoodUiTableSeat>,
+    val paymentLocked: Boolean,
+) {
+    init { require(currencyCode.length in 1..12 && portionIds.size <= 64 && seats.size <= 64) }
+}
+
+/** Authorized owner-private floor table occupancy, seats, and payable checks for this table. */
+data class LocalFoodUiTableState(
+    val revision: Revision,
+    val occupancy: String,
+    val guestCount: Int,
+    val checks: List<LocalFoodUiTableCheck>,
+) {
+    init { require(occupancy.length in 1..32 && guestCount in 0..64 && checks.size <= 32) }
+}
+
 sealed interface LocalFoodUiBody {
     /** One protected assignment response; configuration pages do not refresh these coordinates. */
     data class TableAssignment(val target: LocalFoodUiTableTarget, val floorId: DomainId?, val tableId: DomainId?,
@@ -223,7 +251,11 @@ sealed interface LocalFoodUiBody {
         init { require(tables.size <= 20 && tables.map { it.id }.distinct().size == tables.size &&
             tables.all { it.floorId == floor.id && (!it.active || floor.active) }) }
     }
-    data class Table(val floor: LocalFoodUiFloor, val table: LocalFoodUiTable) : LocalFoodUiBody {
+    data class Table(
+        val floor: LocalFoodUiFloor,
+        val table: LocalFoodUiTable,
+        val tableState: LocalFoodUiTableState? = null,
+    ) : LocalFoodUiBody {
         init { require(table.floorId == floor.id && (!table.active || floor.active)) }
     }
     /** All groups belong to this ONE authorized server response, not a merged financial/preparation cut. */

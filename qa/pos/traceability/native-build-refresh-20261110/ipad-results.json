@@ -1,0 +1,44 @@
+{
+  "date": "2026-11-10",
+  "run_id": 42759031685,
+  "artifact_id": 13737300599,
+  "harness_source_revision": "2d55c1c6fc9a95b70bc341a6ca498e313f4ef012",
+  "auxiliary_revision": "d302b70bcd56adc2ace1bda1401742b592e60923",
+  "input": {
+    "bytes": 25615375,
+    "path": "UkkeraPos-simulator.app.zip",
+    "sha256": "f13cea4ff958f88e1568cde2415c68597a6dae61aa8632bb54db516b67c9c468",
+    "source_revision": "5b6cefe7ca104a833d224d53b72740bbb3b59f2d",
+    "input_run_id": 42756459264,
+    "input_artifact_id": 13735878966,
+    "input_artifact_name": "pos-ios-native-42756459264-1"
+  },
+  "device_type": "com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-16GB",
+  "device_name": "iPad Pro 13-inch (M5) (16GB)",
+  "runtime_version": "26.5",
+  "original_launch_pid": 5245,
+  "sample_interval_seconds": 5,
+  "result": "PASS_BOUNDED_ORIGINAL_PID_STARTUP",
+  "screenshot_observation": "Unconfigured bootstrap/workspace chooser rendered; screenshot inspected.",
+  "instrumentation_methods_executed": 0,
+  "evidence_files": {
+    "HARNESS-REVISION.txt": "d744f95ab9f277f29e95ff702f26331807b17bd4c716f6867df515acb1c1d9ac",
+    "HARNESS-SOURCE.txt": "627fa2a18bfbaeff526f90de387d3458b9808a59dec90d12448ea9141ee59283",
+    "INPUT-SOURCE.txt": "8a50868b136b2a1e6dd574d5323fc24b426dea01fe8825008ab721b59f1258bc",
+    "app-log.txt": "fb662a22ccce3e641554d404ba09e9e7bb66a1ea7c33a6151a1e1657057a34d4",
+    "boot.txt": "9ce3d0f646a2049a5e9ad5b526c334aa024228c080e80d58ca57a5ae55830aa6",
+    "input-check.json": "d2c9f84237639610623ca24dd92cc1fa2775e614799bcdf583bfcca99efc9093",
+    "launch-pid.txt": "926c4518e4ab230ad8d6810221f5fb2ec9dda81ebd85f8a8c8e539d6d66200c6",
+    "launch.txt": "920669ff8eb170b6b1b8266fa9485281f909e5464c9d42cb06217f7954c14f8f",
+    "processes.txt": "7fcd74924ffeb46d560f4bb2e4cc8f0890e81bc25ac6c4223c4ff3424342fbee",
+    "screenshot.png": "5f87faa626ccc1de94890629985140c6d671f1a5521ab30086db6105b9ebcd70",
+    "simulator.json": "929730c58de0e88d54665d0cdd8e02a44246918096babf5294ce0266b72285a8",
+    "summary.txt": "4d22e6545fb461dbdbe4fbacafc354e62511bbae0c9c2045252e45086753a3db",
+    "workflow.txt": "64fa6d61c708cec73f1605416d79755577cfc86d203911e1ec5b44dba6643707",
+    "xcode.txt": "18730ed2ae28a2c9cf0c2d5db549033a4f07089331391a7133b7b32187454fa9"
+  },
+  "limits": [
+    "Exact existing package reused; no rebuild or simulator-test-method rerun.",
+    "No interactions, rotation, accessibility, signing/custody, setup, Master/Client, physical iPad or owner acceptance."
+  ]
+}

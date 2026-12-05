@@ -1,0 +1,202 @@
+{
+  "specification": "android-p256-public-point-compatibility",
+  "version": 1,
+  "status": "FROZEN_V1_NOT_RUN",
+  "classification": "public synthetic mathematical fixtures; no device private keys or live credential data",
+  "format": {
+    "encoding": "SEC1 uncompressed",
+    "bytes": 65,
+    "prefix_hex": "04",
+    "coordinate_bytes": 32,
+    "coordinate_interpretation": "unsigned big-endian; fixed-width octets"
+  },
+  "domain": {
+    "field": "prime",
+    "field_bits": 256,
+    "p_hex": "ffffffff00000001000000000000000000000000ffffffffffffffffffffffff",
+    "a_hex": "ffffffff00000001000000000000000000000000fffffffffffffffffffffffc",
+    "b_hex": "5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b",
+    "generator_x_hex": "6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296",
+    "generator_y_hex": "4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5",
+    "order_hex": "ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551",
+    "cofactor": 1
+  },
+  "valid_points": [
+    {
+      "id": "F-G",
+      "sec1_hex": "046b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5",
+      "x_hex": "6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296",
+      "y_hex": "4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5",
+      "expected": "DECODED_EXACT"
+    },
+    {
+      "id": "F-NEG-G",
+      "sec1_hex": "046b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296b01cbd1c01e58065711814b583f061e9d431cca994cea1313449bf97c840ae0a",
+      "x_hex": "6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296",
+      "y_hex": "b01cbd1c01e58065711814b583f061e9d431cca994cea1313449bf97c840ae0a",
+      "expected": "DECODED_EXACT"
+    },
+    {
+      "id": "F-4G",
+      "sec1_hex": "04e2534a3532d08fbba02dde659ee62bd0031fe2db785596ef509302446b030852e0f1575a4c633cc719dfee5fda862d764efc96c3f30ee0055c42c23f184ed8c6",
+      "x_hex": "e2534a3532d08fbba02dde659ee62bd0031fe2db785596ef509302446b030852",
+      "y_hex": "e0f1575a4c633cc719dfee5fda862d764efc96c3f30ee0055c42c23f184ed8c6",
+      "expected": "DECODED_EXACT"
+    },
+    {
+      "id": "F-ZERO-X-FINITE",
+      "sec1_hex": "04000000000000000000000000000000000000000000000000000000000000000066485c780e2f83d72433bd5d84a06bb6541c2af31dae871728bf856a174f93f4",
+      "x_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "y_hex": "66485c780e2f83d72433bd5d84a06bb6541c2af31dae871728bf856a174f93f4",
+      "expected": "DECODED_EXACT"
+    },
+    {
+      "id": "F-43G",
+      "sec1_hex": "04986ae2506f1ff104d04230861d8f4b498f4bc4c6d009b30f7544dc129b82d28d003cccc0a6460e0ae328a4d97d3c7b61d86fc6289c189f2525110c441bb07e97",
+      "x_hex": "986ae2506f1ff104d04230861d8f4b498f4bc4c6d009b30f7544dc129b82d28d",
+      "y_hex": "003cccc0a6460e0ae328a4d97d3c7b61d86fc6289c189f2525110c441bb07e97",
+      "expected": "DECODED_EXACT"
+    }
+  ],
+  "invalid_points": [
+    {
+      "id": "F-LEN-EMPTY",
+      "bytes": 0,
+      "sec1_hex": "",
+      "expected": "REJECT"
+    },
+    {
+      "id": "F-LEN-SHORT",
+      "bytes": 64,
+      "sec1_hex": "046b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51",
+      "expected": "REJECT"
+    },
+    {
+      "id": "F-LEN-LONG",
+      "bytes": 66,
+      "sec1_hex": "046b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f500",
+      "expected": "REJECT"
+    },
+    {
+      "id": "F-ENC-RAW",
+      "bytes": 64,
+      "sec1_hex": "6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5",
+      "expected": "REJECT"
+    },
+    {
+      "id": "F-ENC-COMPRESSED",
+      "bytes": 33,
+      "sec1_hex": "036b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296",
+      "expected": "REJECT"
+    },
+    {
+      "id": "F-ENC-HYBRID",
+      "bytes": 65,
+      "sec1_hex": "076b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5",
+      "expected": "REJECT"
+    },
+    {
+      "id": "F-ENC-UNDEFINED",
+      "bytes": 65,
+      "sec1_hex": "056b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5",
+      "expected": "REJECT"
+    },
+    {
+      "id": "F-RANGE-X-P",
+      "bytes": 65,
+      "sec1_hex": "04ffffffff00000001000000000000000000000000ffffffffffffffffffffffff66485c780e2f83d72433bd5d84a06bb6541c2af31dae871728bf856a174f93f4",
+      "expected": "REJECT"
+    },
+    {
+      "id": "F-RANGE-X-MAX",
+      "bytes": 65,
+      "sec1_hex": "04ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5",
+      "expected": "REJECT"
+    },
+    {
+      "id": "F-RANGE-Y-P",
+      "bytes": 65,
+      "sec1_hex": "046b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296ffffffff00000001000000000000000000000000ffffffffffffffffffffffff",
+      "expected": "REJECT"
+    },
+    {
+      "id": "F-RANGE-Y-MAX",
+      "bytes": 65,
+      "sec1_hex": "046b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "expected": "REJECT"
+    },
+    {
+      "id": "F-INFINITY-SEC1",
+      "bytes": 1,
+      "sec1_hex": "00",
+      "expected": "REJECT"
+    },
+    {
+      "id": "F-INFINITY-PADDED",
+      "bytes": 65,
+      "sec1_hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "expected": "REJECT"
+    },
+    {
+      "id": "F-CURVE-ZERO",
+      "bytes": 65,
+      "sec1_hex": "0400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "expected": "REJECT"
+    },
+    {
+      "id": "F-CURVE-ALTERED",
+      "bytes": 65,
+      "sec1_hex": "046b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f6",
+      "expected": "REJECT"
+    }
+  ],
+  "ecdsa": {
+    "algorithm": "SHA256withECDSA",
+    "message_hex": "73796e7468657469632d616e64726f69642d703235362d7075626c69632d706f696e742d7631",
+    "message_sha256_hex": "979bbceeed1b2c76427585fb02b1cdb295215252b1f94ea8efc95888d10a182b",
+    "changed_message_hex": "73796e7468657469632d616e64726f69642d703235362d7075626c69632d706f696e742d763121",
+    "r_hex": "7cf27b188d034f7e8a52380304b51ac3c08969e277f21b35a60b48fc47669978",
+    "s_low_hex": "0a471c043d0f3df9e663deff03b3743b4c61e0c3c169e5acd10d6b610e06c629",
+    "s_high_hex": "f5b8e3fac2f0c207199c2100fc4c8bc4708519e9e5adb8d822ac5f61ee5c5f28",
+    "signature_low_der_hex": "304402207cf27b188d034f7e8a52380304b51ac3c08969e277f21b35a60b48fc4766997802200a471c043d0f3df9e663deff03b3743b4c61e0c3c169e5acd10d6b610e06c629",
+    "signature_high_der_hex": "304502207cf27b188d034f7e8a52380304b51ac3c08969e277f21b35a60b48fc47669978022100f5b8e3fac2f0c207199c2100fc4c8bc4708519e9e5adb8d822ac5f61ee5c5f28",
+    "signature_changed_der_hex": "304402207cf27b188d034f7e8a52380304b51ac3c08969e277f21b35a60b48fc4766997802200a471c043d0f3df9e663deff03b3743b4c61e0c3c169e5acd10d6b610e06c628",
+    "variants": [
+      {
+        "id": "V-LOW-S",
+        "key": "F-G",
+        "message": "message_hex",
+        "signature": "signature_low_der_hex",
+        "expected_verify": true
+      },
+      {
+        "id": "V-HIGH-S",
+        "key": "F-G",
+        "message": "message_hex",
+        "signature": "signature_high_der_hex",
+        "expected_verify": true
+      },
+      {
+        "id": "V-CHANGED-MESSAGE",
+        "key": "F-G",
+        "message": "changed_message_hex",
+        "signature": "signature_low_der_hex",
+        "expected_verify": false
+      },
+      {
+        "id": "V-CHANGED-SIGNATURE",
+        "key": "F-G",
+        "message": "message_hex",
+        "signature": "signature_changed_der_hex",
+        "expected_verify": false
+      },
+      {
+        "id": "V-WRONG-PUBLIC-KEY",
+        "key": "F-4G",
+        "message": "message_hex",
+        "signature": "signature_low_der_hex",
+        "expected_verify": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,1618 @@
+{
+  "design_version": "fulfillment-handover-public-slices-v2",
+  "design_status": "PARTIALLY_FROZEN_CANDIDATE",
+  "execution_status": "NOT_RUN",
+  "format": "Design fixture descriptors, not a serialized UI wire schema. constructor names identify public alternatives; fixture_ref resolves only within this specification.",
+  "public_input": {
+    "name": "public-bindings.md",
+    "sha256": "df385b7b084cd8bcc21ed4d5c3d87d790a2edf603e5826097300071c39d0c38e"
+  },
+  "scalars": {
+    "DomainId": "canonical lowercase UUID strings, distinct from OperationId",
+    "OperationId": "canonical lowercase UUID strings; original Pickup and initial Serve IDs differ",
+    "Revision": "constructor Long values below; wire scalar decimal string only when its declared scalar serializer is separately used",
+    "UtcInstant": "exact canonical Z strings below; no age rule",
+    "Money": "EGP, scale 2, exact integer minor units",
+    "Quantity": "one UNIT_EACH, scaled 1, scale 0"
+  },
+  "ids": {
+    "COMPANY_A": "c6f1c260-f2bb-4f7e-9189-4f3b20a33fd5",
+    "COMPANY_B": "255a87b4-087a-47b1-b1d0-bf38baa26109",
+    "BRANCH_A_MAIN": "4ed75adc-cb5a-490d-8dda-2b58b30c5b8d",
+    "BRANCH_A_ALT": "93889ee9-b3f8-4b30-aad4-922a5f37d99b",
+    "BRANCH_B_MAIN": "1e313bd3-d201-4296-9b6d-6c51c57fb7b8",
+    "ACCOUNT_A_MAIN": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+    "ACCOUNT_A_SAME_BRANCH_B": "2a09f92c-6639-482d-ba8d-8cd6a1a08eb2",
+    "ACCOUNT_A_ALT": "bf887e53-06c8-463a-86d8-208d84cfafe7",
+    "ACCOUNT_B_MAIN": "e24b8901-1191-493d-99ab-0481498e4fac",
+    "ORDER_DINE_A": "34e29dda-6f83-4341-96e6-ed7ec0609e56",
+    "ORDER_DINE_A_NEXT": "a56a53da-2986-4d31-b284-6443e5affbe8",
+    "ORDER_PICKUP_A": "d9c4c218-2dbb-4096-809f-5ef0ca3bd7a2",
+    "ORDER_PICKUP_B": "76f3ea35-b5fb-40eb-86c4-b90787eef593",
+    "ORDER_A_SAME_BRANCH_B": "fb7b685e-32bd-46bf-bfde-62f1ca0dfcb3",
+    "ORDER_A_ALT": "b96f3bf6-e984-4981-aa1a-e9276d1c02a8",
+    "ORDER_B_MAIN": "f3218e08-3ec0-484f-8866-c1e000ea9fd1",
+    "COLLECTION_DINE_A": "6c0524f8-5c75-49fb-b1fa-5d72f7a02860",
+    "COLLECTION_PICKUP_A": "71ef4c01-6a5f-41af-8bf9-24c36cef8e27",
+    "COLLECTION_PICKUP_B": "b92910f8-cc74-42ca-9add-6971ab41326c",
+    "PORTION_DINE_A": "bf978c8c-f27a-4be9-a25e-d0a8bd5315ea",
+    "PORTION_DINE_A_NEXT": "7b5048ef-a165-4f55-a15c-6b889d417db8",
+    "PORTION_PICKUP_A": "19fbc182-1789-4579-a224-a4d187aca9ad",
+    "PORTION_A_SAME_BRANCH_B": "6f3843f0-82bb-495b-94d6-75c2759cea3b",
+    "PORTION_A_ALT": "41c861c8-b90a-4d62-8944-f0b40bb0b503",
+    "PORTION_B_MAIN": "5183e3ef-51d4-4a21-bdbc-894cd5204dcf",
+    "CURSOR_CHECK_BEFORE_A": "d9883e16-66e8-4b44-b2b2-e3f7a2bd9d30",
+    "CURSOR_PORTION_BEFORE_A": "8da7c685-e090-4576-b80f-e70b2a3f87e6",
+    "UNIT_EACH": "b4294b22-6cc8-4f04-b1ac-63f6c20d74c6",
+    "OP_PICKUP_ORIGINAL_A": "4d9724ba-d34c-4c55-8ab7-60290c697c9b",
+    "OP_SERVE_INITIAL_A": "f624f23f-bc7a-482a-8fff-bb9236137e9f"
+  },
+  "contexts": {
+    "A_INITIAL": {
+      "companyId": "c6f1c260-f2bb-4f7e-9189-4f3b20a33fd5",
+      "branchId": "4ed75adc-cb5a-490d-8dda-2b58b30c5b8d",
+      "actorId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+      "attachmentKey": {
+        "ownerId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+        "generation": 1
+      },
+      "branchRevision": 17,
+      "observedAt": "2026-10-29T09:00:00Z",
+      "setup_facts": {
+        "human_session": "current and ACTIVE",
+        "enabled_account": "separate account in this company/branch",
+        "owner_private_read": "authorized controlled available outcome",
+        "surface_entry": "Fulfillment owner read surface selected by the human"
+      },
+      "binding_note": "attachmentKey binds the public session-check event only; it is not a workflow-read property or a grant. Setup facts are not additional DTO fields."
+    },
+    "A_REPLACED_SESSION": {
+      "companyId": "c6f1c260-f2bb-4f7e-9189-4f3b20a33fd5",
+      "branchId": "4ed75adc-cb5a-490d-8dda-2b58b30c5b8d",
+      "actorId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+      "attachmentKey": {
+        "ownerId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+        "generation": 2
+      },
+      "branchRevision": 17,
+      "observedAt": "2026-10-29T09:00:00Z",
+      "setup_facts": {
+        "human_session": "current and ACTIVE",
+        "enabled_account": "separate account in this company/branch",
+        "owner_private_read": "authorized controlled available outcome",
+        "surface_entry": "Fulfillment owner read surface selected by the human"
+      },
+      "binding_note": "attachmentKey binds the public session-check event only; it is not a workflow-read property or a grant. Setup facts are not additional DTO fields."
+    },
+    "A_SAME_BRANCH_B": {
+      "companyId": "c6f1c260-f2bb-4f7e-9189-4f3b20a33fd5",
+      "branchId": "4ed75adc-cb5a-490d-8dda-2b58b30c5b8d",
+      "actorId": "2a09f92c-6639-482d-ba8d-8cd6a1a08eb2",
+      "attachmentKey": {
+        "ownerId": "2a09f92c-6639-482d-ba8d-8cd6a1a08eb2",
+        "generation": 1
+      },
+      "branchRevision": 17,
+      "observedAt": "2026-10-29T09:00:00Z",
+      "setup_facts": {
+        "human_session": "current and ACTIVE",
+        "enabled_account": "separate account in this company/branch",
+        "owner_private_read": "authorized controlled available outcome",
+        "surface_entry": "Fulfillment owner read surface selected by the human"
+      },
+      "binding_note": "attachmentKey binds the public session-check event only; it is not a workflow-read property or a grant. Setup facts are not additional DTO fields."
+    },
+    "A_ALT_BRANCH": {
+      "companyId": "c6f1c260-f2bb-4f7e-9189-4f3b20a33fd5",
+      "branchId": "93889ee9-b3f8-4b30-aad4-922a5f37d99b",
+      "actorId": "bf887e53-06c8-463a-86d8-208d84cfafe7",
+      "attachmentKey": {
+        "ownerId": "bf887e53-06c8-463a-86d8-208d84cfafe7",
+        "generation": 1
+      },
+      "branchRevision": 17,
+      "observedAt": "2026-10-29T09:00:00Z",
+      "setup_facts": {
+        "human_session": "current and ACTIVE",
+        "enabled_account": "separate account in this company/branch",
+        "owner_private_read": "authorized controlled available outcome",
+        "surface_entry": "Fulfillment owner read surface selected by the human"
+      },
+      "binding_note": "attachmentKey binds the public session-check event only; it is not a workflow-read property or a grant. Setup facts are not additional DTO fields."
+    },
+    "B_MAIN": {
+      "companyId": "255a87b4-087a-47b1-b1d0-bf38baa26109",
+      "branchId": "1e313bd3-d201-4296-9b6d-6c51c57fb7b8",
+      "actorId": "e24b8901-1191-493d-99ab-0481498e4fac",
+      "attachmentKey": {
+        "ownerId": "e24b8901-1191-493d-99ab-0481498e4fac",
+        "generation": 1
+      },
+      "branchRevision": 21,
+      "observedAt": "2026-10-29T10:00:00Z",
+      "setup_facts": {
+        "human_session": "current and ACTIVE",
+        "enabled_account": "separate account in this company/branch",
+        "owner_private_read": "authorized controlled available outcome",
+        "surface_entry": "Fulfillment owner read surface selected by the human"
+      },
+      "binding_note": "attachmentKey binds the public session-check event only; it is not a workflow-read property or a grant. Setup facts are not additional DTO fields."
+    }
+  },
+  "queries": {
+    "MY_DEFAULT": {
+      "constructor": "LocalWorkflowQuery",
+      "fields": {
+        "workflow": "FULFILLMENT",
+        "search": "",
+        "reference": null,
+        "cursor": null,
+        "food": {
+          "constructor": "LocalFoodUiQuery.MyChecks",
+          "fields": {
+            "after": null
+          }
+        },
+        "pricePreview": null,
+        "branchReport": null
+      }
+    },
+    "MY_AFTER": {
+      "constructor": "LocalWorkflowQuery",
+      "fields": {
+        "workflow": "FULFILLMENT",
+        "search": "",
+        "reference": null,
+        "cursor": null,
+        "food": {
+          "constructor": "LocalFoodUiQuery.MyChecks",
+          "fields": {
+            "after": "d9883e16-66e8-4b44-b2b2-e3f7a2bd9d30"
+          }
+        },
+        "pricePreview": null,
+        "branchReport": null
+      }
+    },
+    "MY_NEXT": {
+      "constructor": "LocalWorkflowQuery",
+      "fields": {
+        "workflow": "FULFILLMENT",
+        "search": "",
+        "reference": null,
+        "cursor": null,
+        "food": {
+          "constructor": "LocalFoodUiQuery.MyChecks",
+          "fields": {
+            "after": "34e29dda-6f83-4341-96e6-ed7ec0609e56"
+          }
+        },
+        "pricePreview": null,
+        "branchReport": null
+      }
+    },
+    "CHECK_DEFAULT": {
+      "constructor": "LocalWorkflowQuery",
+      "fields": {
+        "workflow": "FULFILLMENT",
+        "search": "",
+        "reference": null,
+        "cursor": null,
+        "food": {
+          "constructor": "LocalFoodUiQuery.Check",
+          "fields": {
+            "orderId": "34e29dda-6f83-4341-96e6-ed7ec0609e56",
+            "afterPortionId": null
+          }
+        },
+        "pricePreview": null,
+        "branchReport": null
+      }
+    },
+    "CHECK_AFTER": {
+      "constructor": "LocalWorkflowQuery",
+      "fields": {
+        "workflow": "FULFILLMENT",
+        "search": "",
+        "reference": null,
+        "cursor": null,
+        "food": {
+          "constructor": "LocalFoodUiQuery.Check",
+          "fields": {
+            "orderId": "34e29dda-6f83-4341-96e6-ed7ec0609e56",
+            "afterPortionId": "8da7c685-e090-4576-b80f-e70b2a3f87e6"
+          }
+        },
+        "pricePreview": null,
+        "branchReport": null
+      }
+    },
+    "CHECK_NEXT": {
+      "constructor": "LocalWorkflowQuery",
+      "fields": {
+        "workflow": "FULFILLMENT",
+        "search": "",
+        "reference": null,
+        "cursor": null,
+        "food": {
+          "constructor": "LocalFoodUiQuery.Check",
+          "fields": {
+            "orderId": "34e29dda-6f83-4341-96e6-ed7ec0609e56",
+            "afterPortionId": "bf978c8c-f27a-4be9-a25e-d0a8bd5315ea"
+          }
+        },
+        "pricePreview": null,
+        "branchReport": null
+      }
+    },
+    "COLLECTION": {
+      "constructor": "LocalWorkflowQuery",
+      "fields": {
+        "workflow": "FULFILLMENT",
+        "search": "",
+        "reference": null,
+        "cursor": null,
+        "food": {
+          "constructor": "LocalFoodUiQuery.Collection",
+          "fields": {
+            "collectionId": "6c0524f8-5c75-49fb-b1fa-5d72f7a02860"
+          }
+        },
+        "pricePreview": null,
+        "branchReport": null
+      }
+    },
+    "CHECK_SAME_BRANCH_B": {
+      "constructor": "LocalWorkflowQuery",
+      "fields": {
+        "workflow": "FULFILLMENT",
+        "search": "",
+        "reference": null,
+        "cursor": null,
+        "food": {
+          "constructor": "LocalFoodUiQuery.Check",
+          "fields": {
+            "orderId": "fb7b685e-32bd-46bf-bfde-62f1ca0dfcb3",
+            "afterPortionId": null
+          }
+        },
+        "pricePreview": null,
+        "branchReport": null
+      }
+    },
+    "CHECK_ALT_BRANCH": {
+      "constructor": "LocalWorkflowQuery",
+      "fields": {
+        "workflow": "FULFILLMENT",
+        "search": "",
+        "reference": null,
+        "cursor": null,
+        "food": {
+          "constructor": "LocalFoodUiQuery.Check",
+          "fields": {
+            "orderId": "b96f3bf6-e984-4981-aa1a-e9276d1c02a8",
+            "afterPortionId": null
+          }
+        },
+        "pricePreview": null,
+        "branchReport": null
+      }
+    },
+    "CHECK_COMPANY_B": {
+      "constructor": "LocalWorkflowQuery",
+      "fields": {
+        "workflow": "FULFILLMENT",
+        "search": "",
+        "reference": null,
+        "cursor": null,
+        "food": {
+          "constructor": "LocalFoodUiQuery.Check",
+          "fields": {
+            "orderId": "f3218e08-3ec0-484f-8866-c1e000ea9fd1",
+            "afterPortionId": null
+          }
+        },
+        "pricePreview": null,
+        "branchReport": null
+      }
+    }
+  },
+  "read_responses": {
+    "MY_DEFAULT_A": {
+      "constructor": "LocalReadResult.Available",
+      "fields": {
+        "page": {
+          "workflow": "FULFILLMENT",
+          "records": [],
+          "forms": [],
+          "notice": null,
+          "nextCursor": null,
+          "food": {
+            "query": {
+              "constructor": "LocalFoodUiQuery.MyChecks",
+              "fields": {
+                "after": null
+              }
+            },
+            "companyId": "c6f1c260-f2bb-4f7e-9189-4f3b20a33fd5",
+            "branchId": "4ed75adc-cb5a-490d-8dda-2b58b30c5b8d",
+            "actorId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+            "branchRevision": 17,
+            "observedAt": "2026-10-29T09:00:00Z",
+            "body": {
+              "constructor": "LocalFoodUiBody.Checks",
+              "fields": {
+                "checks": [
+                  {
+                    "orderId": "34e29dda-6f83-4341-96e6-ed7ec0609e56",
+                    "ownerId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+                    "orderStorageRevision": 7,
+                    "activity": "RESTAURANT",
+                    "service": {
+                      "channel": "DINE_IN",
+                      "reference": "SYNTHETIC-TABLE",
+                      "seatNote": ""
+                    },
+                    "portionCount": 2,
+                    "handoffId": null,
+                    "recipientId": null,
+                    "workClosed": false,
+                    "collectionId": "6c0524f8-5c75-49fb-b1fa-5d72f7a02860"
+                  }
+                ]
+              }
+            },
+            "next": {
+              "constructor": "LocalFoodUiQuery.MyChecks",
+              "fields": {
+                "after": "34e29dda-6f83-4341-96e6-ed7ec0609e56"
+              }
+            }
+          }
+        }
+      },
+      "request_fixture": "MY_DEFAULT",
+      "context_fixture": "A_INITIAL"
+    },
+    "MY_AFTER_A": {
+      "constructor": "LocalReadResult.Available",
+      "fields": {
+        "page": {
+          "workflow": "FULFILLMENT",
+          "records": [],
+          "forms": [],
+          "notice": null,
+          "nextCursor": null,
+          "food": {
+            "query": {
+              "constructor": "LocalFoodUiQuery.MyChecks",
+              "fields": {
+                "after": "d9883e16-66e8-4b44-b2b2-e3f7a2bd9d30"
+              }
+            },
+            "companyId": "c6f1c260-f2bb-4f7e-9189-4f3b20a33fd5",
+            "branchId": "4ed75adc-cb5a-490d-8dda-2b58b30c5b8d",
+            "actorId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+            "branchRevision": 17,
+            "observedAt": "2026-10-29T09:00:00Z",
+            "body": {
+              "constructor": "LocalFoodUiBody.Checks",
+              "fields": {
+                "checks": [
+                  {
+                    "orderId": "34e29dda-6f83-4341-96e6-ed7ec0609e56",
+                    "ownerId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+                    "orderStorageRevision": 7,
+                    "activity": "RESTAURANT",
+                    "service": {
+                      "channel": "DINE_IN",
+                      "reference": "SYNTHETIC-TABLE",
+                      "seatNote": ""
+                    },
+                    "portionCount": 2,
+                    "handoffId": null,
+                    "recipientId": null,
+                    "workClosed": false,
+                    "collectionId": "6c0524f8-5c75-49fb-b1fa-5d72f7a02860"
+                  }
+                ]
+              }
+            },
+            "next": {
+              "constructor": "LocalFoodUiQuery.MyChecks",
+              "fields": {
+                "after": "34e29dda-6f83-4341-96e6-ed7ec0609e56"
+              }
+            }
+          }
+        }
+      },
+      "request_fixture": "MY_AFTER",
+      "context_fixture": "A_INITIAL"
+    },
+    "MY_NEXT_A": {
+      "constructor": "LocalReadResult.Available",
+      "fields": {
+        "page": {
+          "workflow": "FULFILLMENT",
+          "records": [],
+          "forms": [],
+          "notice": null,
+          "nextCursor": null,
+          "food": {
+            "query": {
+              "constructor": "LocalFoodUiQuery.MyChecks",
+              "fields": {
+                "after": "34e29dda-6f83-4341-96e6-ed7ec0609e56"
+              }
+            },
+            "companyId": "c6f1c260-f2bb-4f7e-9189-4f3b20a33fd5",
+            "branchId": "4ed75adc-cb5a-490d-8dda-2b58b30c5b8d",
+            "actorId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+            "branchRevision": 17,
+            "observedAt": "2026-10-29T09:00:00Z",
+            "body": {
+              "constructor": "LocalFoodUiBody.Checks",
+              "fields": {
+                "checks": [
+                  {
+                    "orderId": "a56a53da-2986-4d31-b284-6443e5affbe8",
+                    "ownerId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+                    "orderStorageRevision": 7,
+                    "activity": "RESTAURANT",
+                    "service": {
+                      "channel": "DINE_IN",
+                      "reference": "SYNTHETIC-TABLE",
+                      "seatNote": ""
+                    },
+                    "portionCount": 2,
+                    "handoffId": null,
+                    "recipientId": null,
+                    "workClosed": false,
+                    "collectionId": null
+                  }
+                ]
+              }
+            },
+            "next": null
+          }
+        }
+      },
+      "request_fixture": "MY_NEXT",
+      "context_fixture": "A_INITIAL"
+    },
+    "CHECK_DEFAULT_A": {
+      "constructor": "LocalReadResult.Available",
+      "fields": {
+        "page": {
+          "workflow": "FULFILLMENT",
+          "records": [],
+          "forms": [],
+          "notice": null,
+          "nextCursor": null,
+          "food": {
+            "query": {
+              "constructor": "LocalFoodUiQuery.Check",
+              "fields": {
+                "orderId": "34e29dda-6f83-4341-96e6-ed7ec0609e56",
+                "afterPortionId": null
+              }
+            },
+            "companyId": "c6f1c260-f2bb-4f7e-9189-4f3b20a33fd5",
+            "branchId": "4ed75adc-cb5a-490d-8dda-2b58b30c5b8d",
+            "actorId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+            "branchRevision": 17,
+            "observedAt": "2026-10-29T09:00:00Z",
+            "body": {
+              "constructor": "LocalFoodUiBody.Check",
+              "fields": {
+                "check": {
+                  "orderId": "34e29dda-6f83-4341-96e6-ed7ec0609e56",
+                  "ownerId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+                  "orderStorageRevision": 7,
+                  "activity": "RESTAURANT",
+                  "service": {
+                    "channel": "DINE_IN",
+                    "reference": "SYNTHETIC-TABLE",
+                    "seatNote": ""
+                  },
+                  "portionCount": 2,
+                  "handoffId": null,
+                  "recipientId": null,
+                  "workClosed": false,
+                  "collectionId": "6c0524f8-5c75-49fb-b1fa-5d72f7a02860"
+                },
+                "portions": [
+                  {
+                    "portionId": "bf978c8c-f27a-4be9-a25e-d0a8bd5315ea",
+                    "description": "SYNTHETIC OLD PRIVATE PORTION",
+                    "quantity": {
+                      "unitId": "b4294b22-6cc8-4f04-b1ac-63f6c20d74c6",
+                      "scaled": 1,
+                      "scale": 0
+                    },
+                    "itemNote": "",
+                    "preparationDomainRevision": 3,
+                    "preparation": "NOT_SENT",
+                    "fulfillment": "NOT_HANDED_OVER",
+                    "started": false,
+                    "cancellationRequested": false
+                  }
+                ],
+                "originalQuotedTotal": {
+                  "currency": "EGP",
+                  "minor": 30000
+                },
+                "chargeResolutionRequired": false,
+                "financial": null
+              }
+            },
+            "next": {
+              "constructor": "LocalFoodUiQuery.Check",
+              "fields": {
+                "orderId": "34e29dda-6f83-4341-96e6-ed7ec0609e56",
+                "afterPortionId": "bf978c8c-f27a-4be9-a25e-d0a8bd5315ea"
+              }
+            }
+          }
+        }
+      },
+      "request_fixture": "CHECK_DEFAULT",
+      "context_fixture": "A_INITIAL"
+    },
+    "CHECK_AFTER_A": {
+      "constructor": "LocalReadResult.Available",
+      "fields": {
+        "page": {
+          "workflow": "FULFILLMENT",
+          "records": [],
+          "forms": [],
+          "notice": null,
+          "nextCursor": null,
+          "food": {
+            "query": {
+              "constructor": "LocalFoodUiQuery.Check",
+              "fields": {
+                "orderId": "34e29dda-6f83-4341-96e6-ed7ec0609e56",
+                "afterPortionId": "8da7c685-e090-4576-b80f-e70b2a3f87e6"
+              }
+            },
+            "companyId": "c6f1c260-f2bb-4f7e-9189-4f3b20a33fd5",
+            "branchId": "4ed75adc-cb5a-490d-8dda-2b58b30c5b8d",
+            "actorId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+            "branchRevision": 17,
+            "observedAt": "2026-10-29T09:00:00Z",
+            "body": {
+              "constructor": "LocalFoodUiBody.Check",
+              "fields": {
+                "check": {
+                  "orderId": "34e29dda-6f83-4341-96e6-ed7ec0609e56",
+                  "ownerId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+                  "orderStorageRevision": 7,
+                  "activity": "RESTAURANT",
+                  "service": {
+                    "channel": "DINE_IN",
+                    "reference": "SYNTHETIC-TABLE",
+                    "seatNote": ""
+                  },
+                  "portionCount": 2,
+                  "handoffId": null,
+                  "recipientId": null,
+                  "workClosed": false,
+                  "collectionId": "6c0524f8-5c75-49fb-b1fa-5d72f7a02860"
+                },
+                "portions": [
+                  {
+                    "portionId": "bf978c8c-f27a-4be9-a25e-d0a8bd5315ea",
+                    "description": "SYNTHETIC OLD PRIVATE PORTION",
+                    "quantity": {
+                      "unitId": "b4294b22-6cc8-4f04-b1ac-63f6c20d74c6",
+                      "scaled": 1,
+                      "scale": 0
+                    },
+                    "itemNote": "",
+                    "preparationDomainRevision": 3,
+                    "preparation": "NOT_SENT",
+                    "fulfillment": "NOT_HANDED_OVER",
+                    "started": false,
+                    "cancellationRequested": false
+                  }
+                ],
+                "originalQuotedTotal": {
+                  "currency": "EGP",
+                  "minor": 30000
+                },
+                "chargeResolutionRequired": false,
+                "financial": null
+              }
+            },
+            "next": {
+              "constructor": "LocalFoodUiQuery.Check",
+              "fields": {
+                "orderId": "34e29dda-6f83-4341-96e6-ed7ec0609e56",
+                "afterPortionId": "bf978c8c-f27a-4be9-a25e-d0a8bd5315ea"
+              }
+            }
+          }
+        }
+      },
+      "request_fixture": "CHECK_AFTER",
+      "context_fixture": "A_INITIAL"
+    },
+    "CHECK_NEXT_A": {
+      "constructor": "LocalReadResult.Available",
+      "fields": {
+        "page": {
+          "workflow": "FULFILLMENT",
+          "records": [],
+          "forms": [],
+          "notice": null,
+          "nextCursor": null,
+          "food": {
+            "query": {
+              "constructor": "LocalFoodUiQuery.Check",
+              "fields": {
+                "orderId": "34e29dda-6f83-4341-96e6-ed7ec0609e56",
+                "afterPortionId": "bf978c8c-f27a-4be9-a25e-d0a8bd5315ea"
+              }
+            },
+            "companyId": "c6f1c260-f2bb-4f7e-9189-4f3b20a33fd5",
+            "branchId": "4ed75adc-cb5a-490d-8dda-2b58b30c5b8d",
+            "actorId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+            "branchRevision": 17,
+            "observedAt": "2026-10-29T09:00:00Z",
+            "body": {
+              "constructor": "LocalFoodUiBody.Check",
+              "fields": {
+                "check": {
+                  "orderId": "34e29dda-6f83-4341-96e6-ed7ec0609e56",
+                  "ownerId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+                  "orderStorageRevision": 7,
+                  "activity": "RESTAURANT",
+                  "service": {
+                    "channel": "DINE_IN",
+                    "reference": "SYNTHETIC-TABLE",
+                    "seatNote": ""
+                  },
+                  "portionCount": 2,
+                  "handoffId": null,
+                  "recipientId": null,
+                  "workClosed": false,
+                  "collectionId": "6c0524f8-5c75-49fb-b1fa-5d72f7a02860"
+                },
+                "portions": [
+                  {
+                    "portionId": "7b5048ef-a165-4f55-a15c-6b889d417db8",
+                    "description": "SYNTHETIC NEXT PRIVATE PORTION",
+                    "quantity": {
+                      "unitId": "b4294b22-6cc8-4f04-b1ac-63f6c20d74c6",
+                      "scaled": 1,
+                      "scale": 0
+                    },
+                    "itemNote": "",
+                    "preparationDomainRevision": 3,
+                    "preparation": "NOT_SENT",
+                    "fulfillment": "NOT_HANDED_OVER",
+                    "started": false,
+                    "cancellationRequested": false
+                  }
+                ],
+                "originalQuotedTotal": {
+                  "currency": "EGP",
+                  "minor": 30000
+                },
+                "chargeResolutionRequired": false,
+                "financial": null
+              }
+            },
+            "next": null
+          }
+        }
+      },
+      "request_fixture": "CHECK_NEXT",
+      "context_fixture": "A_INITIAL"
+    },
+    "COLLECTION_A": {
+      "constructor": "LocalReadResult.Available",
+      "fields": {
+        "page": {
+          "workflow": "FULFILLMENT",
+          "records": [],
+          "forms": [],
+          "notice": null,
+          "nextCursor": null,
+          "food": {
+            "query": {
+              "constructor": "LocalFoodUiQuery.Collection",
+              "fields": {
+                "collectionId": "6c0524f8-5c75-49fb-b1fa-5d72f7a02860"
+              }
+            },
+            "companyId": "c6f1c260-f2bb-4f7e-9189-4f3b20a33fd5",
+            "branchId": "4ed75adc-cb5a-490d-8dda-2b58b30c5b8d",
+            "actorId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+            "branchRevision": 17,
+            "observedAt": "2026-10-29T09:00:00Z",
+            "body": {
+              "constructor": "LocalFoodUiBody.Financial",
+              "fields": {
+                "query": {
+                  "constructor": "LocalFoodUiQuery.Collection",
+                  "fields": {
+                    "collectionId": "6c0524f8-5c75-49fb-b1fa-5d72f7a02860"
+                  }
+                },
+                "groups": [
+                  {
+                    "key": "synthetic-private-view",
+                    "title": {
+                      "english": "Synthetic collection",
+                      "arabic": "تحصيل تجريبي"
+                    },
+                    "values": [
+                      {
+                        "label": {
+                          "english": "Marker",
+                          "arabic": "علامة"
+                        },
+                        "value": {
+                          "english": "SYNTHETIC PRIVATE COLLECTION",
+                          "arabic": "تحصيل خاص تجريبي"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "links": [
+                  {
+                    "title": {
+                      "english": "Owned check",
+                      "arabic": "فاتورة مملوكة"
+                    },
+                    "query": {
+                      "constructor": "LocalFoodUiQuery.Check",
+                      "fields": {
+                        "orderId": "34e29dda-6f83-4341-96e6-ed7ec0609e56",
+                        "afterPortionId": null
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "next": null
+          }
+        }
+      },
+      "request_fixture": "COLLECTION",
+      "context_fixture": "A_INITIAL"
+    },
+    "AUTHORIZED_EMPTY_A": {
+      "constructor": "LocalReadResult.Available",
+      "fields": {
+        "page": {
+          "workflow": "FULFILLMENT",
+          "records": [],
+          "forms": [],
+          "notice": null,
+          "nextCursor": null,
+          "food": {
+            "query": {
+              "constructor": "LocalFoodUiQuery.MyChecks",
+              "fields": {
+                "after": null
+              }
+            },
+            "companyId": "c6f1c260-f2bb-4f7e-9189-4f3b20a33fd5",
+            "branchId": "4ed75adc-cb5a-490d-8dda-2b58b30c5b8d",
+            "actorId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+            "branchRevision": 17,
+            "observedAt": "2026-10-29T09:00:00Z",
+            "body": {
+              "constructor": "LocalFoodUiBody.Checks",
+              "fields": {
+                "checks": []
+              }
+            },
+            "next": null
+          }
+        }
+      },
+      "request_fixture": "MY_DEFAULT",
+      "context_fixture": "A_INITIAL"
+    },
+    "UNAVAILABLE": {
+      "constructor": "LocalReadResult.Unavailable",
+      "fields": {
+        "problem": "UNAVAILABLE",
+        "foodReason": null
+      }
+    },
+    "DENIED": {
+      "constructor": "LocalReadResult.Unavailable",
+      "fields": {
+        "problem": "DENIED",
+        "foodReason": null
+      }
+    },
+    "SESSION_ENDED": {
+      "constructor": "LocalReadResult.Unavailable",
+      "fields": {
+        "problem": "SESSION_ENDED",
+        "foodReason": null
+      }
+    },
+    "CHECK_REPLACED_SESSION_A": {
+      "constructor": "LocalReadResult.Available",
+      "fields": {
+        "page": {
+          "workflow": "FULFILLMENT",
+          "records": [],
+          "forms": [],
+          "notice": null,
+          "nextCursor": null,
+          "food": {
+            "query": {
+              "constructor": "LocalFoodUiQuery.Check",
+              "fields": {
+                "orderId": "34e29dda-6f83-4341-96e6-ed7ec0609e56",
+                "afterPortionId": null
+              }
+            },
+            "companyId": "c6f1c260-f2bb-4f7e-9189-4f3b20a33fd5",
+            "branchId": "4ed75adc-cb5a-490d-8dda-2b58b30c5b8d",
+            "actorId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+            "branchRevision": 17,
+            "observedAt": "2026-10-29T09:00:00Z",
+            "body": {
+              "constructor": "LocalFoodUiBody.Check",
+              "fields": {
+                "check": {
+                  "orderId": "34e29dda-6f83-4341-96e6-ed7ec0609e56",
+                  "ownerId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+                  "orderStorageRevision": 7,
+                  "activity": "RESTAURANT",
+                  "service": {
+                    "channel": "DINE_IN",
+                    "reference": "SYNTHETIC-TABLE",
+                    "seatNote": ""
+                  },
+                  "portionCount": 2,
+                  "handoffId": null,
+                  "recipientId": null,
+                  "workClosed": false,
+                  "collectionId": "6c0524f8-5c75-49fb-b1fa-5d72f7a02860"
+                },
+                "portions": [
+                  {
+                    "portionId": "bf978c8c-f27a-4be9-a25e-d0a8bd5315ea",
+                    "description": "SYNTHETIC CURRENT PRIVATE PORTION",
+                    "quantity": {
+                      "unitId": "b4294b22-6cc8-4f04-b1ac-63f6c20d74c6",
+                      "scaled": 1,
+                      "scale": 0
+                    },
+                    "itemNote": "",
+                    "preparationDomainRevision": 3,
+                    "preparation": "NOT_SENT",
+                    "fulfillment": "NOT_HANDED_OVER",
+                    "started": false,
+                    "cancellationRequested": false
+                  }
+                ],
+                "originalQuotedTotal": {
+                  "currency": "EGP",
+                  "minor": 30000
+                },
+                "chargeResolutionRequired": false,
+                "financial": null
+              }
+            },
+            "next": null
+          }
+        }
+      },
+      "request_fixture": "CHECK_DEFAULT",
+      "context_fixture": "A_REPLACED_SESSION"
+    },
+    "CHECK_SAME_BRANCH_B_CURRENT": {
+      "constructor": "LocalReadResult.Available",
+      "fields": {
+        "page": {
+          "workflow": "FULFILLMENT",
+          "records": [],
+          "forms": [],
+          "notice": null,
+          "nextCursor": null,
+          "food": {
+            "query": {
+              "constructor": "LocalFoodUiQuery.Check",
+              "fields": {
+                "orderId": "fb7b685e-32bd-46bf-bfde-62f1ca0dfcb3",
+                "afterPortionId": null
+              }
+            },
+            "companyId": "c6f1c260-f2bb-4f7e-9189-4f3b20a33fd5",
+            "branchId": "4ed75adc-cb5a-490d-8dda-2b58b30c5b8d",
+            "actorId": "2a09f92c-6639-482d-ba8d-8cd6a1a08eb2",
+            "branchRevision": 17,
+            "observedAt": "2026-10-29T09:00:00Z",
+            "body": {
+              "constructor": "LocalFoodUiBody.Check",
+              "fields": {
+                "check": {
+                  "orderId": "fb7b685e-32bd-46bf-bfde-62f1ca0dfcb3",
+                  "ownerId": "2a09f92c-6639-482d-ba8d-8cd6a1a08eb2",
+                  "orderStorageRevision": 7,
+                  "activity": "RESTAURANT",
+                  "service": {
+                    "channel": "DINE_IN",
+                    "reference": "SYNTHETIC-TABLE",
+                    "seatNote": ""
+                  },
+                  "portionCount": 2,
+                  "handoffId": null,
+                  "recipientId": null,
+                  "workClosed": false,
+                  "collectionId": null
+                },
+                "portions": [
+                  {
+                    "portionId": "6f3843f0-82bb-495b-94d6-75c2759cea3b",
+                    "description": "SYNTHETIC CURRENT PRIVATE PORTION",
+                    "quantity": {
+                      "unitId": "b4294b22-6cc8-4f04-b1ac-63f6c20d74c6",
+                      "scaled": 1,
+                      "scale": 0
+                    },
+                    "itemNote": "",
+                    "preparationDomainRevision": 3,
+                    "preparation": "NOT_SENT",
+                    "fulfillment": "NOT_HANDED_OVER",
+                    "started": false,
+                    "cancellationRequested": false
+                  }
+                ],
+                "originalQuotedTotal": {
+                  "currency": "EGP",
+                  "minor": 30000
+                },
+                "chargeResolutionRequired": false,
+                "financial": null
+              }
+            },
+            "next": null
+          }
+        }
+      },
+      "request_fixture": "CHECK_SAME_BRANCH_B",
+      "context_fixture": "A_SAME_BRANCH_B"
+    },
+    "CHECK_ALT_BRANCH_CURRENT": {
+      "constructor": "LocalReadResult.Available",
+      "fields": {
+        "page": {
+          "workflow": "FULFILLMENT",
+          "records": [],
+          "forms": [],
+          "notice": null,
+          "nextCursor": null,
+          "food": {
+            "query": {
+              "constructor": "LocalFoodUiQuery.Check",
+              "fields": {
+                "orderId": "b96f3bf6-e984-4981-aa1a-e9276d1c02a8",
+                "afterPortionId": null
+              }
+            },
+            "companyId": "c6f1c260-f2bb-4f7e-9189-4f3b20a33fd5",
+            "branchId": "93889ee9-b3f8-4b30-aad4-922a5f37d99b",
+            "actorId": "bf887e53-06c8-463a-86d8-208d84cfafe7",
+            "branchRevision": 17,
+            "observedAt": "2026-10-29T09:00:00Z",
+            "body": {
+              "constructor": "LocalFoodUiBody.Check",
+              "fields": {
+                "check": {
+                  "orderId": "b96f3bf6-e984-4981-aa1a-e9276d1c02a8",
+                  "ownerId": "bf887e53-06c8-463a-86d8-208d84cfafe7",
+                  "orderStorageRevision": 7,
+                  "activity": "RESTAURANT",
+                  "service": {
+                    "channel": "DINE_IN",
+                    "reference": "SYNTHETIC-TABLE",
+                    "seatNote": ""
+                  },
+                  "portionCount": 2,
+                  "handoffId": null,
+                  "recipientId": null,
+                  "workClosed": false,
+                  "collectionId": null
+                },
+                "portions": [
+                  {
+                    "portionId": "41c861c8-b90a-4d62-8944-f0b40bb0b503",
+                    "description": "SYNTHETIC CURRENT PRIVATE PORTION",
+                    "quantity": {
+                      "unitId": "b4294b22-6cc8-4f04-b1ac-63f6c20d74c6",
+                      "scaled": 1,
+                      "scale": 0
+                    },
+                    "itemNote": "",
+                    "preparationDomainRevision": 3,
+                    "preparation": "NOT_SENT",
+                    "fulfillment": "NOT_HANDED_OVER",
+                    "started": false,
+                    "cancellationRequested": false
+                  }
+                ],
+                "originalQuotedTotal": {
+                  "currency": "EGP",
+                  "minor": 30000
+                },
+                "chargeResolutionRequired": false,
+                "financial": null
+              }
+            },
+            "next": null
+          }
+        }
+      },
+      "request_fixture": "CHECK_ALT_BRANCH",
+      "context_fixture": "A_ALT_BRANCH"
+    },
+    "CHECK_COMPANY_B_CURRENT": {
+      "constructor": "LocalReadResult.Available",
+      "fields": {
+        "page": {
+          "workflow": "FULFILLMENT",
+          "records": [],
+          "forms": [],
+          "notice": null,
+          "nextCursor": null,
+          "food": {
+            "query": {
+              "constructor": "LocalFoodUiQuery.Check",
+              "fields": {
+                "orderId": "f3218e08-3ec0-484f-8866-c1e000ea9fd1",
+                "afterPortionId": null
+              }
+            },
+            "companyId": "255a87b4-087a-47b1-b1d0-bf38baa26109",
+            "branchId": "1e313bd3-d201-4296-9b6d-6c51c57fb7b8",
+            "actorId": "e24b8901-1191-493d-99ab-0481498e4fac",
+            "branchRevision": 21,
+            "observedAt": "2026-10-29T10:00:00Z",
+            "body": {
+              "constructor": "LocalFoodUiBody.Check",
+              "fields": {
+                "check": {
+                  "orderId": "f3218e08-3ec0-484f-8866-c1e000ea9fd1",
+                  "ownerId": "e24b8901-1191-493d-99ab-0481498e4fac",
+                  "orderStorageRevision": 7,
+                  "activity": "RESTAURANT",
+                  "service": {
+                    "channel": "DINE_IN",
+                    "reference": "SYNTHETIC-TABLE",
+                    "seatNote": ""
+                  },
+                  "portionCount": 2,
+                  "handoffId": null,
+                  "recipientId": null,
+                  "workClosed": false,
+                  "collectionId": null
+                },
+                "portions": [
+                  {
+                    "portionId": "5183e3ef-51d4-4a21-bdbc-894cd5204dcf",
+                    "description": "SYNTHETIC CURRENT PRIVATE PORTION",
+                    "quantity": {
+                      "unitId": "b4294b22-6cc8-4f04-b1ac-63f6c20d74c6",
+                      "scaled": 1,
+                      "scale": 0
+                    },
+                    "itemNote": "",
+                    "preparationDomainRevision": 3,
+                    "preparation": "NOT_SENT",
+                    "fulfillment": "NOT_HANDED_OVER",
+                    "started": false,
+                    "cancellationRequested": false
+                  }
+                ],
+                "originalQuotedTotal": {
+                  "currency": "EGP",
+                  "minor": 30000
+                },
+                "chargeResolutionRequired": false,
+                "financial": null
+              }
+            },
+            "next": null
+          }
+        }
+      },
+      "request_fixture": "CHECK_COMPANY_B",
+      "context_fixture": "B_MAIN"
+    }
+  },
+  "selector_variants": [
+    {
+      "id": "SEL-1",
+      "query": "MY_DEFAULT",
+      "response": "MY_DEFAULT_A"
+    },
+    {
+      "id": "SEL-2",
+      "query": "MY_AFTER",
+      "response": "MY_AFTER_A"
+    },
+    {
+      "id": "SEL-3",
+      "query": "CHECK_DEFAULT",
+      "response": "CHECK_DEFAULT_A"
+    },
+    {
+      "id": "SEL-4",
+      "query": "CHECK_AFTER",
+      "response": "CHECK_AFTER_A"
+    },
+    {
+      "id": "SEL-5",
+      "query": "COLLECTION",
+      "response": "COLLECTION_A"
+    }
+  ],
+  "read_outcome_variants": [
+    {
+      "id": "EMPTY",
+      "response": "AUTHORIZED_EMPTY_A",
+      "presentation": "authorized_successful_empty",
+      "private_food_record_count": 0,
+      "handover_control_count": 0
+    },
+    {
+      "id": "UNAVAILABLE",
+      "response": "UNAVAILABLE",
+      "presentation": "unavailable_or_recovery_required",
+      "private_food_record_count": "not asserted; an explicitly nonactionable authorized cache is not a successful current result",
+      "handover_control_count": 0
+    },
+    {
+      "id": "DENIED",
+      "response": "DENIED",
+      "presentation": "access_failure_not_successful_empty",
+      "private_food_record_count": 0,
+      "handover_control_count": 0
+    },
+    {
+      "id": "SESSION_ENDED",
+      "response": "SESSION_ENDED",
+      "presentation": "session_failure_or_reauthentication_not_successful_empty",
+      "private_food_record_count": 0,
+      "handover_control_count": 0
+    }
+  ],
+  "denied_selector_variants": [
+    {
+      "id": "DENY-1",
+      "query": "MY_DEFAULT",
+      "response": "DENIED"
+    },
+    {
+      "id": "DENY-2",
+      "query": "CHECK_DEFAULT",
+      "response": "DENIED"
+    },
+    {
+      "id": "DENY-3",
+      "query": "COLLECTION",
+      "response": "DENIED"
+    }
+  ],
+  "context_transition_variants": [
+    {
+      "id": "SESSION_ONLY",
+      "before": "A_INITIAL",
+      "after": "A_REPLACED_SESSION",
+      "old_query": "CHECK_DEFAULT",
+      "old_response": "CHECK_DEFAULT_A",
+      "current_query": "CHECK_DEFAULT",
+      "current_response": "CHECK_REPLACED_SESSION_A"
+    },
+    {
+      "id": "ACTOR_SAME_BRANCH",
+      "before": "A_INITIAL",
+      "after": "A_SAME_BRANCH_B",
+      "old_query": "CHECK_DEFAULT",
+      "old_response": "CHECK_DEFAULT_A",
+      "current_query": "CHECK_SAME_BRANCH_B",
+      "current_response": "CHECK_SAME_BRANCH_B_CURRENT"
+    },
+    {
+      "id": "BRANCH_ACCOUNT",
+      "before": "A_INITIAL",
+      "after": "A_ALT_BRANCH",
+      "old_query": "CHECK_DEFAULT",
+      "old_response": "CHECK_DEFAULT_A",
+      "current_query": "CHECK_ALT_BRANCH",
+      "current_response": "CHECK_ALT_BRANCH_CURRENT"
+    },
+    {
+      "id": "COMPANY",
+      "before": "A_INITIAL",
+      "after": "B_MAIN",
+      "old_query": "CHECK_DEFAULT",
+      "old_response": "CHECK_DEFAULT_A",
+      "current_query": "CHECK_COMPANY_B",
+      "current_response": "CHECK_COMPANY_B_CURRENT"
+    }
+  ],
+  "read_lifecycle_variants": [
+    {
+      "id": "LIFE-1",
+      "initial_query": "MY_DEFAULT",
+      "initial_response": "MY_DEFAULT_A",
+      "trigger": "browse",
+      "request_after_trigger": "MY_DEFAULT",
+      "response_after_trigger": "MY_DEFAULT_A",
+      "mode": "same current selection; no handover or financial control is activated"
+    },
+    {
+      "id": "LIFE-2",
+      "initial_query": "MY_DEFAULT",
+      "initial_response": "MY_DEFAULT_A",
+      "trigger": "refresh",
+      "request_after_trigger": "MY_DEFAULT",
+      "response_after_trigger": "MY_DEFAULT_A",
+      "mode": "same current selection; no handover or financial control is activated"
+    },
+    {
+      "id": "LIFE-3",
+      "initial_query": "MY_DEFAULT",
+      "initial_response": "MY_DEFAULT_A",
+      "trigger": "pagination",
+      "request_after_trigger": "MY_NEXT",
+      "response_after_trigger": "MY_NEXT_A",
+      "mode": "use exactly the returned next food query"
+    },
+    {
+      "id": "LIFE-4",
+      "initial_query": "MY_DEFAULT",
+      "initial_response": "MY_DEFAULT_A",
+      "trigger": "authorized reentry",
+      "request_after_trigger": "MY_DEFAULT",
+      "response_after_trigger": "MY_DEFAULT_A",
+      "mode": "same current selection; no handover or financial control is activated"
+    },
+    {
+      "id": "LIFE-5",
+      "initial_query": "MY_DEFAULT",
+      "initial_response": "MY_DEFAULT_A",
+      "trigger": "background",
+      "request_after_trigger": "MY_DEFAULT",
+      "response_after_trigger": "MY_DEFAULT_A",
+      "mode": "same current selection; no handover or financial control is activated"
+    },
+    {
+      "id": "LIFE-6",
+      "initial_query": "MY_DEFAULT",
+      "initial_response": "MY_DEFAULT_A",
+      "trigger": "foreground",
+      "request_after_trigger": "MY_DEFAULT",
+      "response_after_trigger": "MY_DEFAULT_A",
+      "mode": "same current selection; no handover or financial control is activated"
+    },
+    {
+      "id": "LIFE-7",
+      "initial_query": "CHECK_DEFAULT",
+      "initial_response": "CHECK_DEFAULT_A",
+      "trigger": "browse",
+      "request_after_trigger": "CHECK_DEFAULT",
+      "response_after_trigger": "CHECK_DEFAULT_A",
+      "mode": "same current selection; no handover or financial control is activated"
+    },
+    {
+      "id": "LIFE-8",
+      "initial_query": "CHECK_DEFAULT",
+      "initial_response": "CHECK_DEFAULT_A",
+      "trigger": "refresh",
+      "request_after_trigger": "CHECK_DEFAULT",
+      "response_after_trigger": "CHECK_DEFAULT_A",
+      "mode": "same current selection; no handover or financial control is activated"
+    },
+    {
+      "id": "LIFE-9",
+      "initial_query": "CHECK_DEFAULT",
+      "initial_response": "CHECK_DEFAULT_A",
+      "trigger": "pagination",
+      "request_after_trigger": "CHECK_NEXT",
+      "response_after_trigger": "CHECK_NEXT_A",
+      "mode": "use exactly the returned next food query"
+    },
+    {
+      "id": "LIFE-10",
+      "initial_query": "CHECK_DEFAULT",
+      "initial_response": "CHECK_DEFAULT_A",
+      "trigger": "authorized reentry",
+      "request_after_trigger": "CHECK_DEFAULT",
+      "response_after_trigger": "CHECK_DEFAULT_A",
+      "mode": "same current selection; no handover or financial control is activated"
+    },
+    {
+      "id": "LIFE-11",
+      "initial_query": "CHECK_DEFAULT",
+      "initial_response": "CHECK_DEFAULT_A",
+      "trigger": "background",
+      "request_after_trigger": "CHECK_DEFAULT",
+      "response_after_trigger": "CHECK_DEFAULT_A",
+      "mode": "same current selection; no handover or financial control is activated"
+    },
+    {
+      "id": "LIFE-12",
+      "initial_query": "CHECK_DEFAULT",
+      "initial_response": "CHECK_DEFAULT_A",
+      "trigger": "foreground",
+      "request_after_trigger": "CHECK_DEFAULT",
+      "response_after_trigger": "CHECK_DEFAULT_A",
+      "mode": "same current selection; no handover or financial control is activated"
+    },
+    {
+      "id": "LIFE-13",
+      "initial_query": "COLLECTION",
+      "initial_response": "COLLECTION_A",
+      "trigger": "browse",
+      "request_after_trigger": "COLLECTION",
+      "response_after_trigger": "COLLECTION_A",
+      "mode": "same current selection; no handover or financial control is activated"
+    },
+    {
+      "id": "LIFE-14",
+      "initial_query": "COLLECTION",
+      "initial_response": "COLLECTION_A",
+      "trigger": "refresh",
+      "request_after_trigger": "COLLECTION",
+      "response_after_trigger": "COLLECTION_A",
+      "mode": "same current selection; no handover or financial control is activated"
+    },
+    {
+      "id": "LIFE-15",
+      "initial_query": "COLLECTION",
+      "initial_response": "COLLECTION_A",
+      "trigger": "pagination",
+      "request_after_trigger": null,
+      "response_after_trigger": null,
+      "mode": "NO_NEXT: Collection has no next query; inspect/attempt page navigation without fabricating a selector"
+    },
+    {
+      "id": "LIFE-16",
+      "initial_query": "COLLECTION",
+      "initial_response": "COLLECTION_A",
+      "trigger": "authorized reentry",
+      "request_after_trigger": "COLLECTION",
+      "response_after_trigger": "COLLECTION_A",
+      "mode": "same current selection; no handover or financial control is activated"
+    },
+    {
+      "id": "LIFE-17",
+      "initial_query": "COLLECTION",
+      "initial_response": "COLLECTION_A",
+      "trigger": "background",
+      "request_after_trigger": "COLLECTION",
+      "response_after_trigger": "COLLECTION_A",
+      "mode": "same current selection; no handover or financial control is activated"
+    },
+    {
+      "id": "LIFE-18",
+      "initial_query": "COLLECTION",
+      "initial_response": "COLLECTION_A",
+      "trigger": "foreground",
+      "request_after_trigger": "COLLECTION",
+      "response_after_trigger": "COLLECTION_A",
+      "mode": "same current selection; no handover or financial control is activated"
+    }
+  ],
+  "pending_original_response": {
+    "constructor": "LocalPendingResult.Available",
+    "fields": {
+      "operations": [
+        {
+          "operationId": "4d9724ba-d34c-4c55-8ab7-60290c697c9b",
+          "action": "FOOD_PAID_PICKUP",
+          "label": {
+            "english": "Original operation needs checking",
+            "arabic": "العملية الأصلية تحتاج إلى تحقق"
+          },
+          "summary": [],
+          "submitAllowed": false,
+          "phase": "DISPATCH_UNRESOLVED",
+          "recordedDecision": null
+        }
+      ],
+      "nextCursor": null
+    }
+  },
+  "operation_responses": {
+    "UNKNOWN": {
+      "constructor": "LocalOperationResult.Unresolved",
+      "fields": {
+        "operationId": "4d9724ba-d34c-4c55-8ab7-60290c697c9b",
+        "problem": "STORAGE_UNCERTAIN"
+      }
+    },
+    "ACCESS_DENIED_UNKNOWN": {
+      "constructor": "LocalOperationResult.Unresolved",
+      "fields": {
+        "operationId": "4d9724ba-d34c-4c55-8ab7-60290c697c9b",
+        "problem": "DENIED"
+      }
+    },
+    "ORIGINAL_APPLIED": {
+      "constructor": "LocalOperationResult.Recorded",
+      "fields": {
+        "operationId": "4d9724ba-d34c-4c55-8ab7-60290c697c9b",
+        "decision": "APPLIED",
+        "message": {
+          "english": "Synthetic original result",
+          "arabic": "نتيجة أصلية تجريبية"
+        },
+        "result": null,
+        "replayed": true,
+        "food": {
+          "code": "SYNTHETIC_ORIGINAL_RESULT",
+          "orderId": "d9c4c218-2dbb-4096-809f-5ef0ca3bd7a2",
+          "orderStorageRevision": 7,
+          "portions": [
+            {
+              "portionId": "19fbc182-1789-4579-a224-a4d187aca9ad",
+              "preparationDomainRevision": 3,
+              "preparation": "READY",
+              "originalIssueId": null
+            }
+          ],
+          "followUp": {
+            "constructor": "LocalFoodUiQuery.Check",
+            "fields": {
+              "orderId": "d9c4c218-2dbb-4096-809f-5ef0ca3bd7a2",
+              "afterPortionId": null
+            }
+          }
+        }
+      }
+    },
+    "ORIGINAL_REJECTED": {
+      "constructor": "LocalOperationResult.Recorded",
+      "fields": {
+        "operationId": "4d9724ba-d34c-4c55-8ab7-60290c697c9b",
+        "decision": "REJECTED",
+        "message": {
+          "english": "Synthetic original result",
+          "arabic": "نتيجة أصلية تجريبية"
+        },
+        "result": null,
+        "replayed": false,
+        "food": {
+          "code": "SYNTHETIC_ORIGINAL_RESULT",
+          "orderId": "d9c4c218-2dbb-4096-809f-5ef0ca3bd7a2",
+          "orderStorageRevision": 7,
+          "portions": [
+            {
+              "portionId": "19fbc182-1789-4579-a224-a4d187aca9ad",
+              "preparationDomainRevision": 3,
+              "preparation": "READY",
+              "originalIssueId": null
+            }
+          ],
+          "followUp": {
+            "constructor": "LocalFoodUiQuery.Check",
+            "fields": {
+              "orderId": "d9c4c218-2dbb-4096-809f-5ef0ca3bd7a2",
+              "afterPortionId": null
+            }
+          }
+        }
+      }
+    }
+  },
+  "recovery_variants": [
+    {
+      "id": "RECOVER-ACCESS_DENIED_UNKNOWN",
+      "final_response": "ACCESS_DENIED_UNKNOWN",
+      "expected_presentation": "access_failure_and_still_unresolved"
+    },
+    {
+      "id": "RECOVER-ORIGINAL_APPLIED",
+      "final_response": "ORIGINAL_APPLIED",
+      "expected_presentation": "recovered_original_recorded_applied"
+    },
+    {
+      "id": "RECOVER-ORIGINAL_REJECTED",
+      "final_response": "ORIGINAL_REJECTED",
+      "expected_presentation": "original_recorded_rejected"
+    }
+  ],
+  "retained_v1_alias_resolution": {
+    "baseline SELECTORS ORDER-A/COLLECTION-A": "ORDER_DINE_A/COLLECTION_DINE_A; positive Pickup scenarios use their separately named ORDER_PICKUP_A/COLLECTION_PICKUP_A",
+    "AFTER-CHECK-A": "CURSOR_CHECK_BEFORE_A; MyChecks default is null, next is ORDER_DINE_A",
+    "AFTER-PORTION-A": "CURSOR_PORTION_BEFORE_A; Check default is null, next is PORTION_DINE_A",
+    "CURRENT-A EMPLOYEE-A/SESSION-A": "ACCOUNT_A_MAIN with A_INITIAL attachment generation 1",
+    "CURRENT-B EMPLOYEE-B/SESSION-B/BRANCH-B": "ACCOUNT_B_MAIN with B_MAIN; company B has its own BRANCH_B_MAIN",
+    "actor-change-within-branch EMPLOYEE-B/SESSION-B": "ACCOUNT_A_SAME_BRANCH_B with A_SAME_BRANCH_B, distinct from ACCOUNT_B_MAIN",
+    "branch-change COMPANY-A/BRANCH-B": "BRANCH_A_ALT with its separately enabled ACCOUNT_A_ALT, not company B branch identity",
+    "OP-HANDOVER-A": "OP_PICKUP_ORIGINAL_A, FOOD_PAID_PICKUP, ORDER_PICKUP_A, PORTION_PICKUP_A; never initial Serve",
+    "initial Serve": "OP_SERVE_INITIAL_A, FOOD_SERVE, ORDER_DINE_A, PORTION_DINE_A; dispatch fixture remains design-blocked",
+    "different-owned-order relationship negative": "ORDER_DINE_A and ORDER_PICKUP_B both belong to ACCOUNT_A_MAIN in BRANCH_A_MAIN; Collection IDs are distinct. This resolves ownership aliases, not current UI relationship evidence"
+  },
+  "retained_unfrozen_money_and_status_facts": [
+    {
+      "v1_variant": "dine-in unpaid",
+      "currency": "EGP",
+      "status": "LOCKED_UNPAID",
+      "payable_minor": 30000,
+      "collected_minor": 0,
+      "remaining_minor": 30000,
+      "expected_if_public_qualifier_and_grants_are_bound": [
+        "FOOD_SERVE"
+      ],
+      "freeze_blocker": "V2-B01"
+    },
+    {
+      "v1_variant": "dine-in part-paid",
+      "currency": "EGP",
+      "status": "PART_PAID",
+      "payable_minor": 30000,
+      "collected_minor": 10000,
+      "remaining_minor": 20000,
+      "expected_if_public_qualifier_and_grants_are_bound": [
+        "FOOD_SERVE"
+      ],
+      "freeze_blocker": "V2-B01"
+    },
+    {
+      "v1_variant": "dine-in finalized-paid",
+      "currency": "EGP",
+      "status": "FINALIZED_PAID",
+      "payable_minor": 30000,
+      "collected_minor": 30000,
+      "remaining_minor": 0,
+      "expected_if_public_qualifier_and_grants_are_bound": [
+        "FOOD_SERVE"
+      ],
+      "freeze_blocker": "V2-B01"
+    },
+    {
+      "v1_variant": "counter/takeaway finalized paid",
+      "status": "FINALIZED_PAID",
+      "channels": [
+        "COUNTER",
+        "TAKEAWAY"
+      ],
+      "fulfillment": "NOT_HANDED_OVER",
+      "expected_if_public_qualifier_grants_and_relationship_are_bound": [
+        "FOOD_PAID_PICKUP"
+      ],
+      "freeze_blockers": [
+        "V2-B01",
+        "V2-B02"
+      ]
+    },
+    {
+      "v1_variant": "paid but not finalized",
+      "status": "COVERED",
+      "note": "Coverage/status does not establish FINALIZED_PAID or a complete qualifier; original zero handover expectation retained"
+    },
+    {
+      "v1_variant": "session-loss",
+      "problem": "SESSION_ENDED",
+      "required_private_and_action_clearing": true,
+      "failure_not_empty": true
+    }
+  ],
+  "non_inference_rules": [
+    "No chosen preparation/default/status/zero remaining value is asserted sufficient for eligibility. Available read fixtures with forms=[] do not establish an eligible form or a valid handover command.",
+    "Financial groups/values/links are display/navigation only, not structured current owner/order/channel evidence.",
+    "Context setup facts are controlled behavior preconditions, not new source DTO fields or actual master admission proof.",
+    "Fixture event names associate test-controlled completions with earlier requests; they are not request IDs/nonces/attachment fields added to read DTOs.",
+    "Original pending label/summary is not a structured original-actor, order or portion observation. READY in recorded metadata is not a Pickup qualifier.",
+    "No exact form version, fields, wire mapping, hidden grant or endpoint join is invented."
+  ]
+}

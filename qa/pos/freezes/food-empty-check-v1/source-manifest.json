@@ -1,0 +1,119 @@
+{
+  "schema": "requirements-source-manifest-v1",
+  "design": "food-empty-check-v1",
+  "version": 1,
+  "specificationStatus": "FROZEN_V1",
+  "executionStatus": "NOT_RUN",
+  "sources": [
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "category": "original_owner_requirement"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "category": "original_requirement_or_archive_manifest"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "category": "original_requirement_or_archive_manifest"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "category": "original_requirement_or_archive_manifest"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "category": "original_requirement_or_archive_manifest"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "category": "original_requirement_or_archive_manifest"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "category": "original_requirement_or_archive_manifest"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "category": "original_requirement_or_archive_manifest"
+    },
+    {
+      "path": "qa/pos/freezes/shared-food-source-continuity-v1/README.md",
+      "sha256": "b7896477a79b10e74a3605872beefe873cb8cd6bad7b1a222ac7efb029b41389",
+      "category": "assigned_frozen_requirement"
+    },
+    {
+      "path": "qa/pos/freezes/shared-food-source-continuity-v1/cases.md",
+      "sha256": "7a171cf7b76df123527fb223e930c95b5f28a02e302df58ad71ed7dce59819ba",
+      "category": "assigned_frozen_requirement"
+    },
+    {
+      "path": "qa/pos/freezes/shared-food-source-continuity-v1/fixtures.json",
+      "sha256": "57271548131400195df67246a3f73c35458b5e453fa15a05932bd886ee4f8af4",
+      "category": "assigned_frozen_requirement"
+    },
+    {
+      "path": "qa/pos/freezes/shared-food-source-continuity-v1/source-manifest.json",
+      "sha256": "532cb5f53c56b88bf03691744eb6066f76df44d944a71c117fa19f3ab7cd82ae",
+      "category": "assigned_frozen_requirement"
+    },
+    {
+      "path": "public-contract.md",
+      "sha256": "912f670ae70e70a8a502519c62a22804e3c9fbe4bc8a2c61aaf6d37ba8a1207b",
+      "category": "assigned_chosen_incremental_public_behavior",
+      "originalRequirementClaim": false
+    }
+  ],
+  "originalRequirementBoundary": "The original archive requires guarded order/draft workflows and safe draft checkpoints, but does not explicitly mandate empty committed creation before menu selection. Existing SFC revision 7 is a supplied frozen precondition.",
+  "chosenContractBoundary": "public-contract.md supplies this increment: explicitly confirmed durable empty check, exact selected label semantics, current authority, zero effects, original-operation at-most-once/recovery and actual current first menu save.",
+  "caseIds": [
+    "EFD-01",
+    "EFD-02",
+    "EFD-03",
+    "EFD-04",
+    "EFD-05",
+    "EFD-06",
+    "EFD-07"
+  ],
+  "originalScenarioReferences": [
+    "OWN-03",
+    "OWN-11",
+    "REL-03",
+    "REL-04",
+    "CFG-05",
+    "TAX-03",
+    "TAX-07",
+    "PRC-01",
+    "UX-05",
+    "UX-06"
+  ],
+  "engineeringGateReferences": [
+    "Q-SEC-04",
+    "Q-SEC-06",
+    "Q-RES-02",
+    "Q-RES-04",
+    "Q-NAV-03",
+    "Q-UX-04",
+    "Q-UX-05"
+  ],
+  "coverageClaim": "Focused additive assertions only; no original scenario or gate completion is claimed.",
+  "unbound": [
+    "EFD-BG-01",
+    "EFD-BG-02",
+    "EFD-BG-03",
+    "EFD-BG-04",
+    "EFD-BG-05",
+    "EFD-BG-06",
+    "EFD-BG-07"
+  ],
+  "preservation": "Seven SFC cases and previous quantity design are not changed or replaced.",
+  "central": "Execution and verification held; no central pass or provisioning is claimed."
+}

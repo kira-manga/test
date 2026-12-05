@@ -1,6 +1,8 @@
 package com.ukkera.pos.database
 
+import com.ukkera.pos.security.AuthenticationPurpose
 import com.ukkera.pos.security.PermissionVerb
+import com.ukkera.pos.security.PrincipalKind
 import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.types.Revision
 
@@ -26,7 +28,19 @@ internal enum class RuntimeHistoricalInvoiceCaptureRejectionProfile(val command:
     fun matches(header: RuntimeHistoryEventHeaderV2, value: RuntimeCommandAuthorizationEvidenceV1): Boolean =
         header.purpose == RuntimeWritePurposeV2.COMMAND_REJECT && header.changeCount == CAPTURED_CHANGES &&
             value.purposeTag == RuntimeWritePurposeV2.COMMAND_REJECT.tag && value.capturedChanges == CAPTURED_CHANGES &&
-            CommandKey(value.commandName, value.commandVersion) == command && value.actionApprovalId == null &&
+            matchesRequirement(value)
+
+    /** The live V2 capture reads a native catalog cut before computing either outcome. */
+    fun matchesPublicationSource(header: RuntimeHistoryEventHeaderV2, value: RuntimeCommandAuthorizationEvidenceV1): Boolean =
+        value.purposeTag == header.purpose.tag && value.capturedChanges == header.changeCount &&
+            (header.purpose == RuntimeWritePurposeV2.COMMAND_APPLY ||
+                (header.purpose == RuntimeWritePurposeV2.COMMAND_REJECT && header.changeCount == CAPTURED_CHANGES)) &&
+            value.authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE &&
+            value.authorization.authenticationPurpose == AuthenticationPurpose.INTERACTIVE &&
+            matchesRequirement(value)
+
+    private fun matchesRequirement(value: RuntimeCommandAuthorizationEvidenceV1): Boolean =
+        CommandKey(value.commandName, value.commandVersion) == command && value.actionApprovalId == null &&
             value.requirement.action == SecurityAction.PURCHASING_INVOICE_CAPTURE && value.requirement.verb == PermissionVerb.PERFORM &&
             value.requirement.scope == value.authorization.scope && value.requirement.operationId == value.operationId &&
             value.requirement.documentRevision == Revision(0) && value.requirement.payloadDigest == value.semanticDigest &&

@@ -1,0 +1,132 @@
+{
+  "profileVersion": "1",
+  "status": "CANDIDATE_FROZEN",
+  "executionStatus": "NOT_RUN",
+  "assignedBehaviorContract": {
+    "path": "qa/pos/contracts/LOCAL-RETAIL-RETURN-PROMISE.md",
+    "sha256": "ac0f983cf9820a957ad7ac9c5d828c5c03be9327899b02f3a0ed6696ce5ef634",
+    "citations": [
+      "Literal-only promise/descriptor order and scalars:7–13",
+      "Compact UTF-8/escaping/no appended nulls:15–18",
+      "Appended specified periods/order/ranges:20–25",
+      "Exact LF domain prefix/SHA-256/same-original descriptor:27–32",
+      "Model-only/wider unverified boundary:34–37"
+    ]
+  },
+  "frozenOriginalInputs": {
+    "fixtures": {
+      "path": "../fixtures.json",
+      "sha256": "1be804252cf0be51e86590ae8db14cd5a424797773bfe63f6e81f048b82f822f",
+      "selectors": [
+        "base (F-BASE)",
+        "validInputs/V-ORIGINAL",
+        "revisionVectors/F-REVISION-JS-PRECISION"
+      ]
+    },
+    "originalFreeze": {
+      "path": "../freeze.json",
+      "sha256": "fa84bd1bf00d3ebd0cdbc10bba0d423cd0e0228b3bb533109242b6a471f29a86"
+    },
+    "originalSourceMapping": {
+      "path": "../source-manifest.json",
+      "sha256": "8c98486a772985ac0cd16c23df8e6396079de9138721b4af4d600b152ff64d50"
+    }
+  },
+  "originalRequirementCitations": [
+    "Company-policy §5:65–80",
+    "Operational §8.1:198–202",
+    "Blueprint §2.1:31–34, §4.3:130, §10:389–393",
+    "RET-13:111"
+  ],
+  "originalSourceReferencesFromPreservedV1Manifest": [
+    {
+      "id": "S-RULES",
+      "path": "qa/pos/AGENTS.md",
+      "title": "Independent test-design rules",
+      "sha256": "3f7f4be4a9016b273c4c0325f5b8a40dda0f3334851124ed357b39bc1faa5f37",
+      "citations": [
+        "Permitted design inputs:6–21",
+        "Required test specification:23–41"
+      ]
+    },
+    {
+      "id": "S-OWNER",
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "title": "Owner local completion/independent verification directive",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "citations": [
+        "Test-design separation:12–22"
+      ]
+    },
+    {
+      "id": "S-COMPANY",
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "title": "Company-policy requirements revision 1.1",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "citations": [
+        "§3 protected quoted snapshots:47",
+        "§4 disclosed original return terms/allocations:59",
+        "§5 reasons/customer receipt/timezone:65",
+        "§5 Egypt baseline:67",
+        "§5 category/reason distinctions:69–78",
+        "§5 original promise/later rights/retention:80–86",
+        "§9 documentary source/access date:152–156"
+      ]
+    },
+    {
+      "id": "S-OPERATIONAL",
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "title": "Operational requirements revision 1.2",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "citations": [
+        "§8.1 applicable category/reason policies:196–198",
+        "§8.1 local original snapshot/evidence/entitlement:200–202",
+        "§8.1 inspection/refund/evidence separation:204–210"
+      ]
+    },
+    {
+      "id": "S-BLUEPRINT",
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "title": "Original scalar/domain/compatibility blueprint",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "citations": [
+        "§2.1 DomainId/OperationId/Revision:31–34",
+        "§2.1 time/codes/content hash:40–42",
+        "§2.2 scope/immutable facts/tenant relations:50–54",
+        "§3 embedded immutable snapshots:76",
+        "§4.3 ReturnPolicy required reason/category/period/version:130",
+        "§4.6 original sale/return/entitlement separation:176–191",
+        "§5.1 semantic payload identity:272–274",
+        "§5.2 atomic capture/retry/recovery boundaries:278–285",
+        "§10 old snapshot/result readers and original bytes:387–393"
+      ]
+    },
+    {
+      "id": "S-SCENARIOS",
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "title": "Original business acceptance register",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "citations": [
+        "RET-01 local original snapshot:99",
+        "RET-09 original allocations after changes:107",
+        "RET-11 actual receipt/reason/deadline separation:109",
+        "RET-12 exception does not erase defect/merchant remedy:110",
+        "RET-13 earlier promised/applicable rights survive shortening:111",
+        "CFG-05/06 current authority/protected disclosure:150–151",
+        "CFG-08 unspecified numeric setting is not unlimited authority:153"
+      ]
+    },
+    {
+      "id": "S-DEVICE",
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "title": "Owner implementation closure/device verification split",
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e",
+      "citations": [
+        "Implementation completion and actual non-device tests:6–14",
+        "Independent tests/real boundaries/central hold:23–26"
+      ]
+    }
+  ],
+  "mappingLimit": "Four model oracles are partial compatibility assertions. No full business scenario, native signing, persistent capture, quote, platform or owner-acceptance result is claimed.",
+  "testedRevision": null
+}

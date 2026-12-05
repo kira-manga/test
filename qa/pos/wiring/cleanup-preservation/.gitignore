@@ -1,0 +1,13 @@
+# Raw binding inventories, review copies, tool preimages and expanded generated
+# runtime matrices remain local. Keep sealed files in place, never regenerate
+# missing historical bytes to make an old packet appear complete.
+/bindings/*/*
+!/bindings/*/BINDING.json
+!/bindings/*/BINDING-SHA256.txt
+/runs/*/*
+!/runs/*/RUN-MANIFEST.json
+!/runs/*/summary.json
+# The first run's original141 observations are byte-identical and remain local;
+# publish one authoritative copy rather than duplicate generated traceability.
+!/runs/20261026T222322Z-640e0e6/original141-additive-observations.json
+/tooling-history/

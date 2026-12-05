@@ -33,7 +33,11 @@ import com.ukkera.pos.app.PlatformCapabilities
 import com.ukkera.pos.app.PlatformFamily
 import com.ukkera.pos.app.UkkeraApp
 import com.ukkera.pos.app.UkkeraRuntime
+import com.ukkera.pos.security.LocalMasterSdkProfileV1
+import com.ukkera.pos.security.LocalTrainingCompositionSlot
+import com.ukkera.pos.security.LocalTrainingSdkProfileV1
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -43,7 +47,7 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 internal fun DesktopMasterConsole(composition: DesktopClientComposition, language: AppLanguage,
-    onLanguageChange: (AppLanguage) -> Unit, window: java.awt.Window,
+    onLanguageChange: (AppLanguage) -> Unit, window: java.awt.Window, slot: LocalTrainingCompositionSlot?,
     onRuntime: (UkkeraRuntime?) -> Unit, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var attempt by remember { mutableIntStateOf(0) }
@@ -54,7 +58,10 @@ internal fun DesktopMasterConsole(composition: DesktopClientComposition, languag
         employee = false
         unavailable = false
         controller = withContext(Dispatchers.IO) {
-            runCatching { DesktopRemoteSetupController.connect(openMasterConsole(), composition.pairingDocuments, scope) }.getOrNull()
+            runCatching {
+                val profile = slot?.let(::LocalTrainingSdkProfileV1) ?: LocalMasterSdkProfileV1
+                DesktopRemoteSetupController.connectMaster(openMasterConsole(slot), composition.pairingDocuments, scope, profile)
+            }.getOrNull()
         }
         unavailable = controller == null
     }
@@ -111,25 +118,51 @@ internal fun DesktopMasterConsole(composition: DesktopClientComposition, languag
 @Composable
 private fun MacServiceAgentActions(language: AppLanguage, onBeforeChange: () -> Unit = {}, onChanged: () -> Unit) {
     val arabic = language == AppLanguage.ARABIC
+    val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf<String?>(null) }
-    var installed by remember { mutableStateOf(DesktopMacServiceAgent.isInstalled()) }
+    var installed by remember { mutableStateOf<Boolean?>(null) }
+    var busy by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        installed = withContext(Dispatchers.IO) { DesktopMacServiceAgent.isInstalled() }
+        busy = false
+    }
     Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (!installed) Button(onClick = {
+        if (installed != true) Button(enabled = !busy && installed != null, onClick = {
+            if (busy) return@Button
+            busy = true
             onBeforeChange()
-            message = DesktopMacServiceAgent.install().exceptionOrNull()?.message
-            installed = DesktopMacServiceAgent.isInstalled(); onChanged()
+            scope.launch {
+                val outcome = withContext(Dispatchers.IO) {
+                    val error = DesktopMacServiceAgent.install().exceptionOrNull()?.message
+                    error to DesktopMacServiceAgent.isInstalled()
+                }
+                message = outcome.first
+                installed = outcome.second
+                busy = false
+                onChanged()
+            }
         }) { Text(if (arabic) "تثبيت خدمة الخادم الرئيسي" else "Install Master service") }
-        else OutlinedButton(onClick = {
+        else OutlinedButton(enabled = !busy, onClick = {
+            if (busy) return@OutlinedButton
+            busy = true
             onBeforeChange()
-            message = DesktopMacServiceAgent.uninstall().exceptionOrNull()?.message
-            installed = DesktopMacServiceAgent.isInstalled(); onChanged()
+            scope.launch {
+                val outcome = withContext(Dispatchers.IO) {
+                    val error = DesktopMacServiceAgent.uninstall().exceptionOrNull()?.message
+                    error to DesktopMacServiceAgent.isInstalled()
+                }
+                message = outcome.first
+                installed = outcome.second
+                busy = false
+                onChanged()
+            }
         }) { Text(if (arabic) "إزالة خدمة الخادم الرئيسي" else "Remove Master service") }
         message?.let { Text(it) }
     }
 }
 
-private fun openMasterConsole(): DesktopSetupIpcConnection = when {
-    Platform.isWindows() -> DesktopSetupWindowsPipe.connect(DesktopWindowsPackageIdentity.TEST.target().packageFamilyName)
-    Platform.isMac() -> DesktopSetupUnixIpc.connect(DesktopMasterServiceHost.macConsoleDirectory())
+private fun openMasterConsole(slot: LocalTrainingCompositionSlot?): DesktopSetupIpcConnection = when {
+    Platform.isWindows() -> DesktopSetupWindowsPipe.connect(DesktopWindowsPackageIdentity.TEST.target().packageFamilyName, slot)
+    Platform.isMac() -> DesktopSetupUnixIpc.connect(DesktopMasterServiceHost.macConsoleDirectory(slot))
     else -> error("No desktop Master service on this platform")
 }

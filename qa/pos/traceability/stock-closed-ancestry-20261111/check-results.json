@@ -1,0 +1,1950 @@
+{
+  "source_revision": "355ea18a653800ca385fe8206c7367a7807ee007",
+  "working_tree_dirty_at_invocation": false,
+  "result": "PASS_EXISTING_INVENTORY_SALES_DATABASE_REGRESSIONS_AND_ANDROID_BOTH_IOS_INVENTORY_COMPILATION",
+  "commands": [
+    ":adapters:inventory-store:jvmTest",
+    ":adapters:sales-store:jvmTest",
+    ":core:database:jvmTest",
+    ":adapters:inventory-store:compileAndroidMain",
+    ":adapters:inventory-store:compileKotlinIosArm64",
+    ":adapters:inventory-store:compileKotlinIosSimulatorArm64"
+  ],
+  "task_summary": "100 actionable tasks: 25 executed, 75 up-to-date",
+  "totals": {
+    "tests": 1837,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2
+  },
+  "modules": {
+    "inventory": {
+      "suites": 19,
+      "tests": 183,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": [
+        {
+          "file": "TEST-c-HCTISMHQR0356.pos.inventory.store.independent.stocktransferrpcworkflowv1.StockTransferRpcV1ReadSupportingTest.xml",
+          "suite": "StockTransferRpcV1ReadSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:26:14.507Z",
+          "sha256": "c14a41294d8e7c081b4ba93af752045ab0e91472516c00b79ccfe620a51d2484",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-co-E79998JAHV89S.inventory.store.independent.stocktransferrpcworkflowv2.StockTransferRpcV2HandlerSupportingTest.xml",
+          "suite": "StockTransferRpcV2HandlerSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:26:14.531Z",
+          "sha256": "d91a42312da4fd53a1dfabe4de5541737e03218cf9b6023bc0f2b926a7e73e20",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com-6JOHNIBF9BFKM.inventory.store.independent.unpricedarrivaldirectv2.UnpricedArrivalDirectV2PhysicalSlicesTest.xml",
+          "suite": "UnpricedArrivalDirectV2PhysicalSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:26:14.657Z",
+          "sha256": "ae1b34fc984d1215b9354075423e6bafcf768e07e9905e728ccdce71aef608c7",
+          "tests": 16,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com-L5Q97A9VUJC1E.inventory.store.independent.unpricedarrivaldirectv2.UnpricedArrivalDirectV2ContractSlicesTest.xml",
+          "suite": "UnpricedArrivalDirectV2ContractSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:26:14.570Z",
+          "sha256": "be5624ff4ed85f41f61285b1bcb070935571aa1b3007e6609b686af07c6187b3",
+          "tests": 16,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.u-F956SBAP295H8.store.independent.foodcashfinancialrpcv1.FoodCashFinancialRpcProfileDiscoverySupportingTest.xml",
+          "suite": "FoodCashFinancialRpcProfileDiscoverySupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:26:14.482Z",
+          "sha256": "4f7c5d1f1abef642c13e5a7562bd93e8ec924ec19aef9b0bcdbdde782d167afa",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.u-FBUCBMRFBQPKS.pos.inventory.store.independent.kitchenrpcworkflowv1.KitchenRpcStationProfileSupportingTest.xml",
+          "suite": "KitchenRpcStationProfileSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:26:14.499Z",
+          "sha256": "fcf61f0500aebef91a85820b0d6ae913d3931fd1569225c80cf115a2edff52d7",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukke-JKGGVI802NN3O.store.independent.countsafetypreservationv1.StockCountSafetyPreservationV1SupportingTest.xml",
+          "suite": "StockCountSafetyPreservationV1SupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:26:14.143Z",
+          "sha256": "e3762f2b18b340114f4cf444b43338cfba0694a10753b4638ec41e3ab2399410",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukke-SHEV5L57HKGN6.store.independent.returnstockdisposition.ReturnStockDispositionFrozenInventorySlicesTest.xml",
+          "suite": "ReturnStockDispositionFrozenInventorySlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:26:14.501Z",
+          "sha256": "194e7a59d5abc9d00fc95bb97b044d4d21bcce92db8c97635f718830cddd7b85",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.inventory.store.InventoryReceiptCompanionCodecTest.xml",
+          "suite": "InventoryReceiptCompanionCodecTest[jvm]",
+          "timestamp": "2026-11-11T03:26:12.029Z",
+          "sha256": "3b1fa697276197b66ab54f7fa913c7d4adf64f5778473cb9f9c402477d25914f",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.inventory.store.InventoryReceiptPairValidationTest.xml",
+          "suite": "InventoryReceiptPairValidationTest[jvm]",
+          "timestamp": "2026-11-11T03:26:12.415Z",
+          "sha256": "307ff90b2b01fbffbc81ef9186e3947e4374bb83ddb239814bd88a4448dbc222",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.inventory.store.InventoryReceiptTranslationTest.xml",
+          "suite": "InventoryReceiptTranslationTest[jvm]",
+          "timestamp": "2026-11-11T03:26:12.595Z",
+          "sha256": "597385e07e92ce9b671f87f51027e03deb2f05636c7675593b800f8c65872385",
+          "tests": 21,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.inventory.store.InventoryRetailBoundsTest.xml",
+          "suite": "InventoryRetailBoundsTest[jvm]",
+          "timestamp": "2026-11-11T03:26:13.072Z",
+          "sha256": "0c981df749517bc17942f47803f092e95f76e81798b344eb2f13494ef288cb11",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.inventory.store.InventoryRetailCodecTest.xml",
+          "suite": "InventoryRetailCodecTest[jvm]",
+          "timestamp": "2026-11-11T03:26:13.541Z",
+          "sha256": "2d1742ec3f3b8199bb4fb2d813299330532ab42cd426ecd255985663ec30b2bf",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.inventory.store.InventoryRetailContributionTest.xml",
+          "suite": "InventoryRetailContributionTest[jvm]",
+          "timestamp": "2026-11-11T03:26:13.663Z",
+          "sha256": "78c8a069abe37cf48a5b20279a2129ac44fdf9ec8e8ec52685d6ec24d716e194",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.inventory.store.InventoryRetailLegacyWireCompatibilityTest.xml",
+          "suite": "InventoryRetailLegacyWireCompatibilityTest[jvm]",
+          "timestamp": "2026-11-11T03:26:13.875Z",
+          "sha256": "0fff53f1bfde051de85c675441ddeb812e2db6d1eeeb945a01dc1fc2ba4215b3",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.inventory.store.InventoryRetailPairValidationTest.xml",
+          "suite": "InventoryRetailPairValidationTest[jvm]",
+          "timestamp": "2026-11-11T03:26:13.920Z",
+          "sha256": "2f56da2c5e43025d78d07c4847ccf4e5eb9a7573e5ca5fd6bb92b0be8582fc64",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.inventory.store.InventoryRetailProducerValidationTest.xml",
+          "suite": "InventoryRetailProducerValidationTest[jvm]",
+          "timestamp": "2026-11-11T03:26:14.081Z",
+          "sha256": "e064bdf3cbe4517e3cb1a85c93e232c667a28bf6e057f3392a076da0d7d57572",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.inventory.store.independent.catalogunitsv3.ReceivingQuantityV3Test.xml",
+          "suite": "ReceivingQuantityV3Test[jvm]",
+          "timestamp": "2026-11-11T03:26:14.124Z",
+          "sha256": "15f196ddfa148fddac7d24d0bb4115d7eb7dfa0530340b65252ded7ff15d3d91",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.xml",
+          "suite": "KitchenRoutingStockFrozenSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:26:14.493Z",
+          "sha256": "ce4707ec6b7a5e486301fac45d84667e27869aa61fddbc27efdb65992c8caf25",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ]
+    },
+    "sales": {
+      "suites": 75,
+      "tests": 585,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": [
+        {
+          "file": "TEST-c-0QKAQ1I0R8AL8.pos.sales.store.independent.foodcashfinancialrpcv1.FoodCashFinancialRpcReadSourceSupportingTest.xml",
+          "suite": "FoodCashFinancialRpcReadSourceSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:28:45.331Z",
+          "sha256": "c6b412ff8d59d8339768914c091ee1e3c7aece334b79d16707c449668fe3e2e1",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-c-32TM2F4E5G9MS.sales.store.independent.returnstockdisposition.ReturnStockDispositionFrozenStateCodecSlicesTest.xml",
+          "suite": "ReturnStockDispositionFrozenStateCodecSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:47.026Z",
+          "sha256": "8492b5f90ccf52333b124b6c51d59c33311f3d41a54295ec2f028eb451588645",
+          "tests": 17,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-c-EJH4PEH258CSA.ukkera.pos.sales.store.independent.foodcurrentpayablev2.FoodCurrentPayableFrozenCodecSlicesTest.xml",
+          "suite": "FoodCurrentPayableFrozenCodecSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:45.404Z",
+          "sha256": "697f816d59792d7bad8b3a433f15875368c19beca2ca09f21d9dbe74210bed67",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-c-FA9BMC4C5SOOU.sales.store.independent.paymentcorrectionreport.PaymentCorrectionReportProjectionSupportingTest.xml",
+          "suite": "PaymentCorrectionReportProjectionSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.674Z",
+          "sha256": "6120d32daaa450491e4329c8cb76595f38d7120b137f11e1097d44a1a8f6f844",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-c-G1HTVSDTS64SI.ukkera.pos.sales.store.independent.foodoriginalresourcesv1.FoodOriginalQuotationResourcesV1Test.xml",
+          "suite": "FoodOriginalQuotationResourcesV1Test[jvm]",
+          "timestamp": "2026-11-11T03:28:45.821Z",
+          "sha256": "b91d43fd70f026d677961fc2270d47729dd594202ae0dad711034dbfcf3be012",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-c-G7724TLCBGK48.sales.store.independent.foodatomicquotationbindingv1.FoodAtomicQuotationBindingFrozenValuesTest.xml",
+          "suite": "FoodAtomicQuotationBindingFrozenValuesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:43.541Z",
+          "sha256": "f836904114a3e5ae97469428918eba309c939a360c5d60e5293e5e52deba6eff",
+          "tests": 17,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-c-HMGOR6PCJR986.pos.sales.store.independent.returnstockrefusal.ReturnStockRefusalFrozenEvidenceTimingSlicesTest.xml",
+          "suite": "ReturnStockRefusalFrozenEvidenceTimingSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:47.067Z",
+          "sha256": "89df1aeb95a6573c95b081171feb6d81450aff7b383e16ea5326ae1c3cba92f5",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-c-HQL3VOQC6TFG6.independent.returnpendingprofilecompatibilityv1.ReturnPendingProfileCompatibilityFrozenDataTest.xml",
+          "suite": "ReturnPendingProfileCompatibilityFrozenDataTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.869Z",
+          "sha256": "9a28a1e36408be06258afb4eae6f03b35d579b32bf79c6f098ced9ec95ddb2ff",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-c-JGV1QCHTA2UPQ.store.independent.returnsourceomittedexpectation.ReturnSourceOmittedExpectationSharedSlicesTest.xml",
+          "suite": "ReturnSourceOmittedExpectationSharedSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.891Z",
+          "sha256": "c7d4fd9701a072978899956f4e2b8afdc0e457e918b997d9fb1c8228bf14c784",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-c-KL62Q6C5JAU0Q.sales.store.independent.foodcashfinancialrpcv1.FoodCashFinancialRpcRetainedSourceSupportingTest.xml",
+          "suite": "FoodCashFinancialRpcRetainedSourceSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:28:45.364Z",
+          "sha256": "f6e0e9f9935fe4fc3428089f03e6d578cd28d6523e887339196993358a0071a3",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-c-P8IUBTM0SGMG8.ukkera.pos.sales.store.independent.returnpendinghistoryv1.ReturnPendingSnapshotValuesFrozenTest.xml",
+          "suite": "ReturnPendingSnapshotValuesFrozenTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.845Z",
+          "sha256": "8db601d6ce550b62d4ed85cc8518e561b4258d64af641e1831dc3cb33df7a7c4",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-c-SDMI02HIBA4GA.pos.sales.store.independent.foodquotationcompoundvaluesv1.FoodQuotationCompoundValuesFrozenTest.xml",
+          "suite": "FoodQuotationCompoundValuesFrozenTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.189Z",
+          "sha256": "f2b7a85dcc5c7aec4b01b5ec8db5750861845bcdba4b3be46e2cb7702417ab9f",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-c-TAH65JGHT94I4.ukkera.pos.sales.store.independent.foodtableassignment.FoodTableAssignmentFrozenSalesSlicesTest.xml",
+          "suite": "FoodTableAssignmentFrozenSalesSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.281Z",
+          "sha256": "8a1fffd0581c77e710c7e2ead8f67ab3ec911807605b1009513fd44ae8bc4a55",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-co-50SDADG81DHFG.store.independent.returncommercialintentv1.ReturnCommercialIntentFrozenSerializationSlicesTest.xml",
+          "suite": "ReturnCommercialIntentFrozenSerializationSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.825Z",
+          "sha256": "ceec6276d7e867d04912d5bc8c07a3d537f8df8ce923e47bfef62875feae34fd",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-co-9D95LBADIQ8VM.sales.store.independent.returnsubmissiontimingv1.ReturnSubmissionTimingFrozenNumericSlicesTest.xml",
+          "suite": "ReturnSubmissionTimingFrozenNumericSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:47.125Z",
+          "sha256": "85576bf29bc1f4d1cb4a9a6f73fbf74a9138263901c27b59474dcf260aaafd43",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-co-I0L3PT1MNJF7A.pos.sales.store.independent.ordinaryreturnqualification.OrdinaryReturnAllocationDataFrozenTest.xml",
+          "suite": "OrdinaryReturnAllocationDataFrozenTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.531Z",
+          "sha256": "29434bc9b7449a8eed93e042f764ae7324058004e799311c42a68ae45841e24f",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-co-KKRLUMHLQEBAS.independent.returnsourceomittedexpectation.ReturnSourceOmittedExpectationFrozenCodecSlicesTest.xml",
+          "suite": "ReturnSourceOmittedExpectationFrozenCodecSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.889Z",
+          "sha256": "cedb7b07dac2a9633278647aab56e1910b676cc648bbd41e246edc7b632b6880",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-co-LNLRS7PDUQ5MC.ukkera.pos.sales.store.independent.retailhandoffhistoryv1.RetailHandoffFrozenHistorySlicesTest.xml",
+          "suite": "RetailHandoffFrozenHistorySlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.714Z",
+          "sha256": "066706deb169fa4ae4d1707e64882d836f5d99511edebfd7f892723626af850e",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-co-PFFDU9RH19014.pos.sales.store.independent.foodkitchenexecutionv1.FoodKitchenExecutionFrozenProfileSlicesTest.xml",
+          "suite": "FoodKitchenExecutionFrozenProfileSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:45.502Z",
+          "sha256": "e162b4de94df2a5227eadbaf4068c14042f56f4f08c830e953003f081bd185e7",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-co-RIVVK09KBBF6K.sales.store.independent.returnabsentexpectationv3.ReturnAbsentExpectationFrozenCodecSlicesTest.xml",
+          "suite": "ReturnAbsentExpectationFrozenCodecSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.817Z",
+          "sha256": "2f1ef5325a0aaf282f717b3720bef53b9a05b2f8b4d5751f67586b5cad58f089",
+          "tests": 45,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-co-V0OTMNU06VFQS.pos.sales.store.independent.foodservingquantityv1.FoodServingQuantityFrozenReadCodecSlicesTest.xml",
+          "suite": "FoodServingQuantityFrozenReadCodecSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.276Z",
+          "sha256": "ab579e4836eda71d9864c53b6b775108c27400ffccce45837839136f2f2847de",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com-4DGRVLEOHVPIA.sales.store.independent.foodtableassignmentrpcv1.FoodTableAssignmentRpcFrozenSalesSupportTest.xml",
+          "suite": "FoodTableAssignmentRpcFrozenSalesSupportTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.309Z",
+          "sha256": "58d6f632498426550884ad50110e412cf6a5e9506157d674df96432217f0804e",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com-6I3UGF68JKN9I.sales.store.independent.foodpricepreviewv1.FoodPricePreviewFrozenContractArithmeticSlicesTest.xml",
+          "suite": "FoodPricePreviewFrozenContractArithmeticSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.178Z",
+          "sha256": "ecc3b7a50101f3b61be4818fd6765eec9b57537ca810ff93f3b8005164122c70",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com-7BLVALJNP6NU2.store.independent.returnstructuredpromise.ReturnStructuredPromiseFrozenCaptureCodecSlicesTest.xml",
+          "suite": "ReturnStructuredPromiseFrozenCaptureCodecSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:47.087Z",
+          "sha256": "4030694cbcb2f13fdebbb8152e907397fc81ec4c638de2cb73b497dc4af56220",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com-AFVEK8TNUOF5Q.pos.sales.store.independent.foodservingquantityv1.FoodServingQuantityFrozenContractSlicesTest.xml",
+          "suite": "FoodServingQuantityFrozenContractSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.272Z",
+          "sha256": "5f9f4bdc590ab2f07d40a7f9740a2549017187c73ce852bd3b6fdee1d52c5bc7",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com-AND9BLQUR3AC2.pos.sales.store.independent.foodemptykitchenstatusv1.FoodEmptyKitchenFrozenResultBoundaryTest.xml",
+          "suite": "FoodEmptyKitchenFrozenResultBoundaryTest[jvm]",
+          "timestamp": "2026-11-11T03:28:45.486Z",
+          "sha256": "73f6f5d8d53ed17908d14a70a962a539aeafe7bbc3c2a0b8fb06c32133d3533f",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com-AOVCU1IJLUHUC.independent.pay10classificationcorrection.Pay10ClassificationCorrectionContractSupportingTest.xml",
+          "suite": "Pay10ClassificationCorrectionContractSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.623Z",
+          "sha256": "49d95c3ac9ec46f23f7cd7b8e5b53ec7d11677ffdaba25825c7d4f7a2c3a7521",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com-ID5RLKAGT92RA.store.independent.foodcashfinancialrpcv1.FoodCashFinancialRpcInstalledSelectionSupportingTest.xml",
+          "suite": "FoodCashFinancialRpcInstalledSelectionSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:28:45.217Z",
+          "sha256": "8b00e0c686cf6a43b4a53b9b0eaaf20d308f867447ab72e8dfa06a4f12dccca9",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com-KABPQ4BQL3UCQ.store.independent.foodpaymentalreadyappliedv1.FoodPaymentAlreadyAppliedRetainedSourceDataTest.xml",
+          "suite": "FoodPaymentAlreadyAppliedRetainedSourceDataTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.144Z",
+          "sha256": "45df7ccbd3adbf3c5d3742828d663ceadea4e9eb75c15476d94331ae92ae8918",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com-KDFC65NJPIUAC.pos.sales.store.independent.foodemptykitchenstatusv1.FoodEmptyKitchenFrozenClassificationTest.xml",
+          "suite": "FoodEmptyKitchenFrozenClassificationTest[jvm]",
+          "timestamp": "2026-11-11T03:28:45.468Z",
+          "sha256": "b99ed418031c26ce32c3d8ea8ae033937643e318690ee9e852ceccdf15bbb5a3",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com-L5M273S9IBC4Q.pos.sales.store.independent.nativefoodcheckrefusal.NativeFoodCheckRefusalSourceSupportingTest.xml",
+          "suite": "NativeFoodCheckRefusalSourceSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.516Z",
+          "sha256": "57d08fa4b0cea7b23eb5615599fe0caf8df093493c031cfb08182758012f779d",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com-LEONTDCSLKOCM.sales.store.independent.historicaltenderreportv2.HistoricalTenderReportContractSupportingTest.xml",
+          "suite": "HistoricalTenderReportContractSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.315Z",
+          "sha256": "649fd3733c44e289bce3904dbf6df6ed572afa8302895eb34644eaf10aa4e98a",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com-MPQ0DKO1NBOVA.sales.store.independent.foodroutingpreparationvaluesv2.FoodRoutingPreparationFrozenValuesTest.xml",
+          "suite": "FoodRoutingPreparationFrozenValuesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.263Z",
+          "sha256": "af38e4bf37ec91b27fa364b797ab842f15c1ffcaf5eb2c1896421dd74a434f7f",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com-RR1R5IH18EQT0.store.independent.foodoriginalquotationmembershipv1.FoodOriginalQuotationMembershipFrozenTest.xml",
+          "suite": "FoodOriginalQuotationMembershipFrozenTest[jvm]",
+          "timestamp": "2026-11-11T03:28:45.511Z",
+          "sha256": "f91e4c7957a3244a7b855bddb2ad442e411c337c4320dc54f14b02f481f785b1",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.-4HMBRKDLFCIQA.pos.sales.store.independent.returnstockrefusal.ReturnStockRefusalFrozenPreparedPredicateTest.xml",
+          "suite": "ReturnStockRefusalFrozenPreparedPredicateTest[jvm]",
+          "timestamp": "2026-11-11T03:28:47.075Z",
+          "sha256": "e777f98f278e829aed93003c001c31e37b7d03f7c8b9fde9ff5e1819afd4f338",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.-4MD4QL73B3I66.pos.sales.store.independent.foodatomicquotationbindingv1.FoodAtomicStructuralBatchFrozenTest.xml",
+          "suite": "FoodAtomicStructuralBatchFrozenTest[jvm]",
+          "timestamp": "2026-11-11T03:28:43.745Z",
+          "sha256": "eda18d98b2be2674e6abfb028246919f77d7d15afc6fc7a886befef44d4f0705",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.-99LJ7EKH563BK.sales.store.independent.foodblockedunpaidstatev1.FoodBlockedUnpaidFrozenDiagnosticSlicesTest.xml",
+          "suite": "FoodBlockedUnpaidFrozenDiagnosticSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:44.684Z",
+          "sha256": "a4d474056d13489b2d82ff0baaf3e479b3aff9b6abc5d807d69265b33cde693a",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.-AAVG5TEPN9N6O.pos.sales.store.independent.immutablesalesdocuments.ImmutableSalesDocumentReadSupportingTest.xml",
+          "suite": "ImmutableSalesDocumentReadSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.409Z",
+          "sha256": "7e1af9b05057976da13b1754298a640cafcf0be92ab5c41d29cc402701554697",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.-IJ59D30NA6BT0.pos.sales.store.independent.paymentcorrectionreport.PaymentCorrectionReportCsvSupportingTest.xml",
+          "suite": "PaymentCorrectionReportCsvSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.665Z",
+          "sha256": "fcf3751e4388d38aacb8ad842b81eb967c162cf903d2bbd0c69e14457e029fcd",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.-K68HSNJVKBSHG.pos.sales.store.independent.historicaltenderreportv2.HistoricalTenderReportCsvSupportingTest.xml",
+          "suite": "HistoricalTenderReportCsvSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.337Z",
+          "sha256": "8a76746a56c21161ab30bff95daa3b3204f0659749aba9fe1c63c43cf23f3b88",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.-K9AVF1CRPVP06.store.independent.paymentcorrectionreport.PaymentCorrectionReportContractCodecSupportingTest.xml",
+          "suite": "PaymentCorrectionReportContractCodecSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.641Z",
+          "sha256": "bff03d2aa77b9248bf226464aa06f831e253af1647b0141a1c2dc952daf6356d",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.-R0PR7USHAPO5Q.store.independent.foodkitchenexecutionv1.FoodKitchenExecutionFrozenDraftClassifierSlicesTest.xml",
+          "suite": "FoodKitchenExecutionFrozenDraftClassifierSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:45.495Z",
+          "sha256": "d1793bc744ed9fd8ae02590addf861667536bbd300d56f5d9e5387afb8b721cc",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.u-0BLQKNO6SL8GG.pos.sales.store.independent.fooddeliverydraftsv1.FoodDeliveryDraftsFrozenContractSlicesTest.xml",
+          "suite": "FoodDeliveryDraftsFrozenContractSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:45.432Z",
+          "sha256": "2d79dc5e5816bc897f778047fb79628137bc0799c55375233492bd0e839643e9",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.u-63KO7251MPPE0.pos.sales.store.independent.foodatomicquotationbindingv1.FoodQuotationBindingPortFrozenTest.xml",
+          "suite": "FoodQuotationBindingPortFrozenTest[jvm]",
+          "timestamp": "2026-11-11T03:28:44.675Z",
+          "sha256": "c05353ad89a22989a73ea37d9e19e2b9c9e51e4b61ca9a97af8aea799cfb8ba2",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.u-8FP9962MUP2QO.store.independent.returnabsentexpectationv3.ReturnAbsentExpectationFrozenRevisionSlicesTest.xml",
+          "suite": "ReturnAbsentExpectationFrozenRevisionSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.823Z",
+          "sha256": "34650efe5b6e814bb1f9bb082c8ca290032b8c95cc59aaca7cc117a45734a386",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.u-N534UIR8SV4TO.independent.returnfactualsourcepending.ReturnFactualSourcePendingFrozenValidationSlicesTest.xml",
+          "suite": "ReturnFactualSourcePendingFrozenValidationSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.835Z",
+          "sha256": "aef0dfe52bf91015a95dbcbafc86a3e9240fe6e63495db216594066563e54f1b",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.u-PQAL3PG4T7028.independent.foodoriginalroutingcorrespondencev1.FoodOriginalRoutingFrozenCorrespondenceTest.xml",
+          "suite": "FoodOriginalRoutingFrozenCorrespondenceTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.118Z",
+          "sha256": "5dbd5dc3e4623db3e0ed5eadef9cad3abfb51d17075711cc00a7e9c59669f96e",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.u-QDSENQ0NQ7MNI.pos.sales.store.independent.ordinaryreturnqualification.OrdinaryReturnSharedProofFrozenTest.xml",
+          "suite": "OrdinaryReturnSharedProofFrozenTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.612Z",
+          "sha256": "df6c2b235fa29b552554d8a86557a449e79cb18b9210326908f8ee82223b10a8",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.u-RJGJ4HVAJNF66.store.independent.returnpendinghistoryv1.ReturnSourceStaleCaseQualificationSharedSlicesTest.xml",
+          "suite": "ReturnSourceStaleCaseQualificationSharedSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.851Z",
+          "sha256": "2404b8681eea91c074bb7b0a7e7e7c8735c757fbea5535bf49a0da6d3bd5966b",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.uk-G1AIHAU02B23U.store.independent.foodquotationkitchenobservationv1.FoodQuotationKitchenSelectorFrozenTest.xml",
+          "suite": "FoodQuotationKitchenSelectorFrozenTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.209Z",
+          "sha256": "ffdf50d93ebe6b9ea411428ff89ec82803f40be16d4fa4786ddcebb7e747dfac",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.uk-LAN0TR32PLJ2M.store.independent.historicaltenderreportv2.HistoricalTenderReportSourceGraphSupportingTest.xml",
+          "suite": "HistoricalTenderReportSourceGraphSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.350Z",
+          "sha256": "8b9387e3ead6bc1a73c814158ef258031c4c264fbf720d2a6dba47a8fb49ca2f",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.uk-R385VHBKAIEMM.pos.sales.store.independent.retailorderrpcworkflowv1.RetailOrderRpcSelectionSupportingTest.xml",
+          "suite": "RetailOrderRpcSelectionSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.794Z",
+          "sha256": "01d178c47fc6f29643ce5fd3eb31b2e4e277ada5edbf121c196d624fb37f95aa",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukk-QE21K9UO0LUSS.pos.sales.store.independent.returnstockrefusal.ReturnStockRefusalFrozenProposalSlicesTest.xml",
+          "suite": "ReturnStockRefusalFrozenProposalSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:47.083Z",
+          "sha256": "83683a406bbf166c6d83531d951ee9831eafdf483760497e6cd839cf5362f6fe",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.CashNonSaleContractTest.xml",
+          "suite": "CashNonSaleContractTest[jvm]",
+          "timestamp": "2026-11-11T03:28:42.767Z",
+          "sha256": "676eed757fb4e65698aa17fc036c950f39e1b45be5652ee5978118df49fd2c2a",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.CashNonSaleHandlerTest.xml",
+          "suite": "CashNonSaleHandlerTest[jvm]",
+          "timestamp": "2026-11-11T03:28:43.053Z",
+          "sha256": "b8198ef8ccf509cf8615af87cb1b27faf9c73073c5fd6fd68a9edc023a758a61",
+          "tests": 20,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.CashNonSaleMovementCodecTest.xml",
+          "suite": "CashNonSaleMovementCodecTest[jvm]",
+          "timestamp": "2026-11-11T03:28:43.286Z",
+          "sha256": "2df8be3bc104754d3752444f5b6663154751367f61b46d8da2106d3487a197d1",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.CashNonSaleTranslationTest.xml",
+          "suite": "CashNonSaleTranslationTest[jvm]",
+          "timestamp": "2026-11-11T03:28:43.308Z",
+          "sha256": "90c77c2739589be64c16086ae39d279993993e6a4fe5a860dae38d89938e745a",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.RetailCustomerReceiptFrozenV1ProductionTest.xml",
+          "suite": "RetailCustomerReceiptFrozenV1ProductionTest[jvm]",
+          "timestamp": "2026-11-11T03:28:43.323Z",
+          "sha256": "5cef2312cacbfb456876e72504d1408d3f88306682ef435faf5b21bdd5c2f80a",
+          "tests": 21,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.RetailCustomerReceiptFrozenV1SourceValidationTest.xml",
+          "suite": "RetailCustomerReceiptFrozenV1SourceValidationTest[jvm]",
+          "timestamp": "2026-11-11T03:28:43.437Z",
+          "sha256": "83847fa0efdba8bf14e4f18d10962da62f51c8c08bd80683f5258982ad6a5278",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.independent.counterreceiptrpc.CounterReceiptRpcCodecSupportingTest.xml",
+          "suite": "CounterReceiptRpcCodecSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:28:43.469Z",
+          "sha256": "399c6198bfe9bb4080942b5a8ecf22f793c99af5952d335181eccf4574751901",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.independent.counterreceiptrpc.CounterReceiptRpcInstalledSupportingTest.xml",
+          "suite": "CounterReceiptRpcInstalledSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:28:43.480Z",
+          "sha256": "ddef4fce348807fc602e8f6e16b2524bcd784fea40d938bce36998b3a08f605d",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.independent.foodcashcustodyv1.FoodCashCustodyDataTest.xml",
+          "suite": "FoodCashCustodyDataTest[jvm]",
+          "timestamp": "2026-11-11T03:28:44.718Z",
+          "sha256": "8eb6b6accb62611bd3dad253e2666c1a52b0d155fa80e2e10448f5f0281ea645",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.independent.foodcashcustodyv1.FoodCashSalesCustodySourceDataTest.xml",
+          "suite": "FoodCashSalesCustodySourceDataTest[jvm]",
+          "timestamp": "2026-11-11T03:28:44.943Z",
+          "sha256": "4765969d630e146a8932ead25c7d5fcf305ad803be3cdf588de70349f4034a0e",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.independent.foodcurrentpayablev3.FoodCurrentPayableV3CodecSlicesTest.xml",
+          "suite": "FoodCurrentPayableV3CodecSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:45.414Z",
+          "sha256": "52934573b6897dbdbfe7230e4a405f02a82d6adfe530d05908a0097277255fbd",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.independent.foodemptycheckv1.EmptyFoodDraftFrozenContractSlicesTest.xml",
+          "suite": "EmptyFoodDraftFrozenContractSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:45.452Z",
+          "sha256": "71645a8d5bb068d95076acb5dca49fe820dc7eb7affd2310b96c24ceab3a7c1c",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.independent.foodemptycheckv1.EmptyFoodDraftFrozenStorageSlicesTest.xml",
+          "suite": "EmptyFoodDraftFrozenStorageSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:45.461Z",
+          "sha256": "d3667f29ae4eefeac4715f6673d9d21975c98ccf9a9efa49cc7e0de1c17fc65b",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.independent.foodpricebatchoriginv1.FoodPriceBatchOriginFrozenTest.xml",
+          "suite": "FoodPriceBatchOriginFrozenTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.175Z",
+          "sha256": "ca16550d5e2691987db9aba23047c95ec55efd30695a0006ff623715153e67e9",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.independent.foodquotedaddv2.FoodQuotedAddFrozenProfileCodecTest.xml",
+          "suite": "FoodQuotedAddFrozenProfileCodecTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.212Z",
+          "sha256": "eebf7480fb8534bb5ff747eff4322b7b091fc4013c059779a19a82e2087fae4d",
+          "tests": 20,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.independent.foodroutefreeaddv1.FoodRouteFreeAddStoredCodecTest.xml",
+          "suite": "FoodRouteFreeAddStoredCodecTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.219Z",
+          "sha256": "fa604b625a7e01fde6e79d55db9c32d4c13a93046cfb90455369d6e894ffe67f",
+          "tests": 28,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.independent.kitchenrpcworkflowv1.KitchenRpcFoodHandlerSupportingTest.xml",
+          "suite": "KitchenRpcFoodHandlerSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.495Z",
+          "sha256": "3a1c93c3d045763fd8c9dfdfef02a526c881102b4566d8ea5deee65055396358",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.independent.ordinaryreturnqualification.OrdinaryReturnTimingFrozenTest.xml",
+          "suite": "OrdinaryReturnTimingFrozenTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.618Z",
+          "sha256": "4e1e593d57242daa5db6030b71dfc49188d724d42cb7b13bbddee0cc561fb880",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.independent.reportcompletev2.CompleteReportFrozenContractSlicesTest.xml",
+          "suite": "CompleteReportFrozenContractSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.676Z",
+          "sha256": "b44da0e403029b8ec07c8ab21e9b734447aa1aa023acde6f4d75c34dac7790ea",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.independent.reportcompletev2.CompleteReportFrozenCsvSlicesTest.xml",
+          "suite": "CompleteReportFrozenCsvSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.683Z",
+          "sha256": "e02a16fca9c7c7c3d4561bd51e75ea2a632291959b5cfb9c6874c798cff33000",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.independent.returnpendinghistoryv1.ReturnPendingAssessmentFrozenTest.xml",
+          "suite": "ReturnPendingAssessmentFrozenTest[jvm]",
+          "timestamp": "2026-11-11T03:28:46.843Z",
+          "sha256": "13d4e712b8c7661ed90d0d1dd25e246732cfcd85019b0ac1b3153b9376f284af",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.sales.store.physicalcataloguesuccessorv1.PhysicalCatalogueSuccessorV1Test.xml",
+          "suite": "PhysicalCatalogueSuccessorV1Test[jvm]",
+          "timestamp": "2026-11-11T03:28:47.134Z",
+          "sha256": "a0d22a767b04dcb8d67fd0136917bda4edab7d97289b302f35ce76d9ba0c8643",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ]
+    },
+    "database": {
+      "suites": 96,
+      "tests": 1069,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2,
+      "xml": [
+        {
+          "file": "TEST-c-19M8C6A95VJ2U.database.independent.supplierworkflow.LocalMasterRpcSupplierResourceSessionCutoffSupportingTest.xml",
+          "suite": "LocalMasterRpcSupplierResourceSessionCutoffSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:32:06.305Z",
+          "sha256": "d4fca58e6c8e70a3301b8ddbb408214f31bf29cabb932fb2c06d9900f3bd7cad",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-c-34P2E7DMBTCI6.pos.database.independent.retailorderrpcworkflowv1.RetailOrderRpcV1ProtocolCarrierSupportingTest.xml",
+          "suite": "RetailOrderRpcV1ProtocolCarrierSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:32:05.891Z",
+          "sha256": "2b95a175b7fdd4b5490caffee4e0d214102f56cad4c8cf685d9d96548201e162",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-c-DNJ9HFG3HQAP6.pos.database.independent.pricingoriginalworkflowv1.PricingOriginalWorkflowV1UnavailableRoomTest.xml",
+          "suite": "PricingOriginalWorkflowV1UnavailableRoomTest[jvm]",
+          "timestamp": "2026-11-11T03:32:03.424Z",
+          "sha256": "f956aa2cfc09eb2eb74e568d02d79c57efc090bdf0ca5dc8e2cb3461d682fc4e",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-c-GAR43HHLJU74A.pos.database.independent.catalogproductversionv1.CatalogProductVersionFrozenUnavailableRoomTest.xml",
+          "suite": "CatalogProductVersionFrozenUnavailableRoomTest[jvm]",
+          "timestamp": "2026-11-11T03:31:52.267Z",
+          "sha256": "b2e6a82e5604d9486963b8124b5fa6b4d1a651732161eeaa8adbf4628ef2184f",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-co-24FP58E84DGGC.pos.database.independent.policyaudithistoryvaluev2.RuntimePolicyActivationAuditValueFrozenTest.xml",
+          "suite": "RuntimePolicyActivationAuditValueFrozenTest[jvm]",
+          "timestamp": "2026-11-11T03:32:03.412Z",
+          "sha256": "ecb9f5a9fb4973bc800e0565f5a9e6a6ef3bffcdd88d4cacb40d91fc5711b7e6",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-co-3OFSRI6A4M038.ukkera.pos.database.independent.supplierworkflow.LocalMasterRpcSupplierWireCodecSupportingTest.xml",
+          "suite": "LocalMasterRpcSupplierWireCodecSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:32:06.327Z",
+          "sha256": "e7fba31c3138f1ab9defe84143b2ca3fa2b32e71735011e000b44f15b7702ebd",
+          "tests": 22,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-co-KF4F5N4FV4S8S.independent.configurationstaleoriginalcleanv1.ConfigurationStaleOriginalCleanHandlerSlicesTest.xml",
+          "suite": "ConfigurationStaleOriginalCleanHandlerSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:31:52.569Z",
+          "sha256": "e11b176eacfa391b51c425f7ebcde392ff960fdce580d34b2fdd4b627930fe40",
+          "tests": 55,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-co-NQ0K04T2COTGA.ukkera.pos.database.independent.employeepolicyfocusedv1.EmployeePolicyFocusedFrozenSessionTest.xml",
+          "suite": "EmployeePolicyFocusedFrozenSessionTest[jvm]",
+          "timestamp": "2026-11-11T03:32:03.353Z",
+          "sha256": "64776be11f21f6c6866e7615302fdffc0987ff49cd684ee69dfed78cfcf51efe",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com-3NORACH9898OA.pos.database.independent.catalogreleasesourcev1.CatalogReleaseSourceFrozenUnavailableRoomTest.xml",
+          "suite": "CatalogReleaseSourceFrozenUnavailableRoomTest[jvm]",
+          "timestamp": "2026-11-11T03:31:52.333Z",
+          "sha256": "b6ae23df637b8246ab24fc29281b645c8b1983c35a90c284f8d9d9ff90d1cdd2",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com-JD4IGOELGJI4O.pos.database.independent.admitteddevicewithdrawal.AdmittedDeviceWithdrawalV2SupplementaryTest.xml",
+          "suite": "AdmittedDeviceWithdrawalV2SupplementaryTest[jvm]",
+          "timestamp": "2026-11-11T03:31:50.874Z",
+          "sha256": "56c62ed12bc221456eaa17257be2241c3a3f45327312599442afc5b26c8b3c57",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com-K335B9IC4L1PQ.database.independent.foodtableassignmentrpcv1.FoodTableAssignmentRpcV1ProcedureSupportingTest.xml",
+          "suite": "FoodTableAssignmentRpcV1ProcedureSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:32:03.381Z",
+          "sha256": "404b4fc9f7e876b15fb5412d565cb0c67ecfa6f195682c316f5458229499030c",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com-NRE9N2VJPEO3K.independent.approvalretirementnoadmission.ApprovalRetirementNoAdmissionEndpointSchedulingTest.xml",
+          "suite": "ApprovalRetirementNoAdmissionEndpointSchedulingTest[jvm]",
+          "timestamp": "2026-11-11T03:31:51.756Z",
+          "sha256": "4471da1c641f8f0280bd44ec7903168e503c43c995b5e4020a24852668b9cb4c",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com-QDAJNU7BP2MG6.pos.database.independent.stocktransferrpcworkflowv1.StockTransferRpcV1ProcedureSupportingTest.xml",
+          "suite": "StockTransferRpcV1ProcedureSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:32:06.303Z",
+          "sha256": "bbe07afa98e6530578b6c224ad776879644c51d1555fea4bbeaef68d7b3d39dd",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.-9LTL5U4730FOU.pos.database.independent.foodpaymentalreadyappliedv1.FoodPaymentAlreadyAppliedClosedDataTest.xml",
+          "suite": "FoodPaymentAlreadyAppliedClosedDataTest[jvm]",
+          "timestamp": "2026-11-11T03:32:03.357Z",
+          "sha256": "be14091e03da03c5a5faf75f10804611f30e6250b14a40c2f498b1acb9fb6b75",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.u-SEMBS89TKF8QA.pos.database.independent.nativefoodcheckrefusal.NativeFoodCheckRefusalProfileSupportingTest.xml",
+          "suite": "NativeFoodCheckRefusalProfileSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:32:03.397Z",
+          "sha256": "4653efed70f4c430d73103fc809ae2ba059ac49868dda467694ab86e4f0ae29a",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.uk-07INJU5NNQP56.pos.database.independent.foodrejectionadmission.NativeFoodRejectionAdmissionSupportingTest.xml",
+          "suite": "NativeFoodRejectionAdmissionSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:32:03.378Z",
+          "sha256": "8abe864f5b2800c25625dca4bb04103997b2ec58dc1f8f21f97459627dea2a78",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.uk-O4R7SVJ90U2SG.independent.authenticationexchange.LocalMasterRpcAuthenticationExchangeFenceSupportingTest.xml",
+          "suite": "LocalMasterRpcAuthenticationExchangeFenceSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:31:51.952Z",
+          "sha256": "81e70b3fe9c5080de1fd2e5a0692ae0f81a8165583283181eb4c426939f79618",
+          "tests": 16,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.uk-VVG0HDDSDBBES.independent.pay10paymentcorrectionsrpcv1.Pay10PaymentCorrectionsFixedProfileSupportingTest.xml",
+          "suite": "Pay10PaymentCorrectionsFixedProfileSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:32:03.407Z",
+          "sha256": "7b8ee6941fad3bd7b86e6caaef0d84dee71798f585976b74ef8414f8140dee32",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukk-KA0H5QOLDGNTI.independent.approvalretirementnoadmission.ApprovalRetirementNoAdmissionRepresentationTest.xml",
+          "suite": "ApprovalRetirementNoAdmissionRepresentationTest[jvm]",
+          "timestamp": "2026-11-11T03:31:51.914Z",
+          "sha256": "5c4fdb6e162165cbd35edbbacf70641dd9371b20f6321ab2de6d19fae97d11ff",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.-K6KAN6J7T2TPM.catalogactivationmembershipv1.CatalogActivationMembershipV1UnavailableIntegrationTest.xml",
+          "suite": "CatalogActivationMembershipV1UnavailableIntegrationTest[jvm]",
+          "timestamp": "2026-11-11T03:31:51.997Z",
+          "sha256": "a693c01fb65a6342daa5c21406b95ab83827de1b2f103c692d870e367592d36b",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.ApprovalCrossSessionRepresentationTest.xml",
+          "suite": "ApprovalCrossSessionRepresentationTest[jvm]",
+          "timestamp": "2026-11-11T03:30:34.299Z",
+          "sha256": "5007806d68cfc092d8b7c10a1bebf49ca797451c7d0f1066eec1c8ed4752c4a8",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.ApprovalHistoryCanonicalFrameSlicesTest.xml",
+          "suite": "ApprovalHistoryCanonicalFrameSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:30:34.751Z",
+          "sha256": "0a5490c40e4fcfb42262c134b29d540ccd13480553d7f857969129a9a96cbb9a",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.ApprovalHistoryUseBindingSlicesTest.xml",
+          "suite": "ApprovalHistoryUseBindingSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:30:34.938Z",
+          "sha256": "fd8529e83ff955c65be385c40ad74b20bb39268037df85832b36fd14aefa22b5",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.ApprovalRetirementRepresentationTest.xml",
+          "suite": "ApprovalRetirementRepresentationTest[jvm]",
+          "timestamp": "2026-11-11T03:30:35.086Z",
+          "sha256": "5b2e5f4e31941f3ccd12c63932b4258923bae5447e82d81ae37e61e3116487a3",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.AtomicMasterReadRefusalTest.xml",
+          "suite": "AtomicMasterReadRefusalTest[jvm]",
+          "timestamp": "2026-11-11T03:30:35.227Z",
+          "sha256": "89b644d831051c6fe7d95d30c694b8af1f0edb622e09f441a699a53ee85db02a",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.AtomicMasterStoreTest.xml",
+          "suite": "AtomicMasterStoreTest[jvm]",
+          "timestamp": "2026-11-11T03:30:39.292Z",
+          "sha256": "e9a8a9d733c2a220e9a4bdaf3a0c8b693dfd8e9ee4abf6950c94266bc2daf832",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CashClosingRejectionCandidateSlicesTest.xml",
+          "suite": "CashClosingRejectionCandidateSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:30:39.760Z",
+          "sha256": "4f4135ae666d776f0020eb50bd50fdb8f9782e08b3fd51cde0ae8ab68cf21e45",
+          "tests": 18,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CashStoreIntegrationTest.xml",
+          "suite": "CashStoreIntegrationTest[jvm]",
+          "timestamp": "2026-11-11T03:30:39.793Z",
+          "sha256": "9abd54751b3ca23377b106f2034e5d0e2f4e38fa0ff8c80dea789d714d288323",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CheckoutAdmissionDeadlineIntegrationTest.xml",
+          "suite": "CheckoutAdmissionDeadlineIntegrationTest[jvm]",
+          "timestamp": "2026-11-11T03:30:40.609Z",
+          "sha256": "8cbd9b3e3ae87aee028b478f2a863f3c36a7f439f6f92e6215802ec8f6751620",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CheckoutAtomicityIntegrationTest.xml",
+          "suite": "CheckoutAtomicityIntegrationTest[jvm]",
+          "timestamp": "2026-11-11T03:30:42.495Z",
+          "sha256": "5152b5b0615d1f0064975bd59c6fe7a25b851073e70eabc1294279b50299ce5e",
+          "tests": 26,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CheckoutContractTest.xml",
+          "suite": "CheckoutContractTest[jvm]",
+          "timestamp": "2026-11-11T03:30:52.244Z",
+          "sha256": "866cb97ae05e120bd21be7997447e47043e012301fcd9a1270bee2242f366825",
+          "tests": 21,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CheckoutPreflightIntegrationTest.xml",
+          "suite": "CheckoutPreflightIntegrationTest[jvm]",
+          "timestamp": "2026-11-11T03:30:52.281Z",
+          "sha256": "a9692d71cbd8ec82736248b9fc6841a681b0ae280a3d8dc58334d09af4ddfdf9",
+          "tests": 22,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CheckoutProducerIntegrationTest.xml",
+          "suite": "CheckoutProducerIntegrationTest[jvm]",
+          "timestamp": "2026-11-11T03:30:57.692Z",
+          "sha256": "a86575f6d7e792cc5d4b5f084af51f5a70d7d59134853eb9e30699b8f2c147ed",
+          "tests": 20,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CheckoutStoreIntegrationTest.xml",
+          "suite": "CheckoutStoreIntegrationTest[jvm]",
+          "timestamp": "2026-11-11T03:31:03.720Z",
+          "sha256": "a85694c8ce17ce2cb1b53793b8ed62cf7f9a679e854299379aeb3b6a76d1c9e8",
+          "tests": 23,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CheckoutTranslationTest.xml",
+          "suite": "CheckoutTranslationTest[jvm]",
+          "timestamp": "2026-11-11T03:31:06.378Z",
+          "sha256": "3f0ab4fc05e9cd9a8d6dc75060c34953fdc4fa3188c02877c6e2daf8d66b7fe8",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CurrentPointKernelIntegrationTest.xml",
+          "suite": "CurrentPointKernelIntegrationTest[jvm]",
+          "timestamp": "2026-11-11T03:31:06.565Z",
+          "sha256": "80c285b9a34d0555dd304cdeb6b04fb42b2f380df57adea8c6dbf73d7543b5f6",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.CurrentPointReadTest.xml",
+          "suite": "CurrentPointReadTest[jvm]",
+          "timestamp": "2026-11-11T03:31:06.688Z",
+          "sha256": "19536ef6c18690085f9c2925fce8c41dbd48f44edde06685dd9cd30b556005c0",
+          "tests": 30,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.DurableRoomProfileTest.xml",
+          "suite": "DurableRoomProfileTest[jvm]",
+          "timestamp": "2026-11-11T03:31:07.403Z",
+          "sha256": "8924297dfeba3e1955c94e7f38eb8dc7972a2bead2d3b234207e354d36556338",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.InventoryReceiptStoreIntegrationTest.xml",
+          "suite": "InventoryReceiptStoreIntegrationTest[jvm]",
+          "timestamp": "2026-11-11T03:31:07.594Z",
+          "sha256": "cdf90a5d75114a4530e5165cf7fae92a09ba1f302f1411aa1a008330b7a01c21",
+          "tests": 23,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.InventoryRetailStoreIntegrationTest.xml",
+          "suite": "InventoryRetailStoreIntegrationTest[jvm]",
+          "timestamp": "2026-11-11T03:31:09.188Z",
+          "sha256": "b2ec2eef780e26b535c41bde4f7ece3c97a86f1470fc66d08b404d3f0f774114",
+          "tests": 23,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.KitchenDisplayPointIntegrityFrozenDaoSlicesTest.xml",
+          "suite": "KitchenDisplayPointIntegrityFrozenDaoSlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:31:10.912Z",
+          "sha256": "adbbddc27d78fa32950e5088d7a2e2ee81b1f3ae9debb1c62941cd7c2fa5fd20",
+          "tests": 20,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.LocalAccessBearerSyntaxTest.xml",
+          "suite": "LocalAccessBearerSyntaxTest[jvm]",
+          "timestamp": "2026-11-11T03:31:11.168Z",
+          "sha256": "f86e91ec4af724d12d35bb5e54efee6bd07d9f901e68b505b8780b20f8efd5e7",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.LocalAccessIssuanceCodecTest.xml",
+          "suite": "LocalAccessIssuanceCodecTest[jvm]",
+          "timestamp": "2026-11-11T03:31:11.175Z",
+          "sha256": "89af7de471da2218d14c9f49cff44783cee41f420c65e59d5dc8ca1d97985ffb",
+          "tests": 20,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.LocalAccessIssuanceMigrationTest.xml",
+          "suite": "LocalAccessIssuanceMigrationTest[jvm]",
+          "timestamp": "2026-11-11T03:31:11.225Z",
+          "sha256": "afebfd86bc2fc98b49148f68edeb2e0d645bab7c2c704afd4d5382cce30d7266",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.LocalMasterRpcSelectiveSessionInvalidationSupportingTest.xml",
+          "suite": "LocalMasterRpcSelectiveSessionInvalidationSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:31:14.520Z",
+          "sha256": "d6104e418823f68c9922d7e2ee55e001b3a7bdfbc001833cae8cabf74dd7f495",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.LocalMasterRpcSessionRevocationSupportingTest.xml",
+          "suite": "LocalMasterRpcSessionRevocationSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:31:14.544Z",
+          "sha256": "a24f66314b528479fb20a5c5b27c1a7fa7b52f62cde62531030edb19eebcf708",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.LocalSerialPrivateOriginAndPolicySlicesTest.xml",
+          "suite": "LocalSerialPrivateOriginAndPolicySlicesTest[jvm]",
+          "timestamp": "2026-11-11T03:31:14.557Z",
+          "sha256": "79b5739321183e2bceea03fbae31bfa5dc149190f43a07e70bbf595f3cb602a8",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.MasterReplacementGuardsTest.xml",
+          "suite": "MasterReplacementGuardsTest[jvm]",
+          "timestamp": "2026-11-11T03:31:14.652Z",
+          "sha256": "ff669cb10ebb495fdcc8b2975a1747c39532a37c6120181386204ccf809b78a3",
+          "tests": 17,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.MasterReplacementMigrationTest.xml",
+          "suite": "MasterReplacementMigrationTest[jvm]",
+          "timestamp": "2026-11-11T03:31:18.262Z",
+          "sha256": "6f2541e9277e0ef45607fe15f7d613c008b0dda12f7efaf836c3ab708ce8f9b3",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.MasterReplacementRegressionTest.xml",
+          "suite": "MasterReplacementRegressionTest[jvm]",
+          "timestamp": "2026-11-11T03:31:28.007Z",
+          "sha256": "ab60a2002569941566dab964f76aa39856dbd5f92853f14b4956babb24f74a12",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.ProtectedLocalMigrationTest.xml",
+          "suite": "ProtectedLocalMigrationTest[jvm]",
+          "timestamp": "2026-11-11T03:31:28.089Z",
+          "sha256": "e84c80b7fbb9019d4c9c47afb25a36b2d34caff0af63cfe9eeaa5753598d71f0",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.ProtectedLocalSecurityCodecTest.xml",
+          "suite": "ProtectedLocalSecurityCodecTest[jvm]",
+          "timestamp": "2026-11-11T03:31:28.449Z",
+          "sha256": "fc249cc3a6b7f2f75d2748fdf38102ee0bdc636d713ce5951a30287ce1b467ed",
+          "tests": 56,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RetainedCommandCodecTest.xml",
+          "suite": "RetainedCommandCodecTest[jvm]",
+          "timestamp": "2026-11-11T03:31:28.693Z",
+          "sha256": "9271410bf741bbe80c32549e169fe0127ca24245b7ce27505ac54a52ee83b02e",
+          "tests": 28,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RetainedCommandReadTest.xml",
+          "suite": "RetainedCommandReadTest[jvm]",
+          "timestamp": "2026-11-11T03:31:28.765Z",
+          "sha256": "51fefb6a561cd077291bfbef6191359b692dcde472a13d47e72b989ace7562bf",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomCurrentLocalAuthorizationAtomicityTest.xml",
+          "suite": "RoomCurrentLocalAuthorizationAtomicityTest[jvm]",
+          "timestamp": "2026-11-11T03:31:29.350Z",
+          "sha256": "ecb12d66d9beaffba49884f61826e88f52280feec713d3afba274af1fad78c9a",
+          "tests": 12,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomCurrentLocalAuthorizationLifetimeTest.xml",
+          "suite": "RoomCurrentLocalAuthorizationLifetimeTest[jvm]",
+          "timestamp": "2026-11-11T03:31:30.091Z",
+          "sha256": "36ff424e6493f386bde9fa07e0f314ff32611ced50b62fb39f386f3a80cd0966",
+          "tests": 20,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomCurrentLocalAuthorizationTest.xml",
+          "suite": "RoomCurrentLocalAuthorizationTest[jvm]",
+          "timestamp": "2026-11-11T03:31:30.683Z",
+          "sha256": "fcd13aa4ec07b5e9dcc153173b79f71b01ee528993390d2f45e0669fb201e1e0",
+          "tests": 17,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomLocalAccessConcurrencyTest.xml",
+          "suite": "RoomLocalAccessConcurrencyTest[jvm]",
+          "timestamp": "2026-11-11T03:31:31.448Z",
+          "sha256": "2b859cedc1cfb99ce5dad0b53fe97f823c3e3d6af933e46a930f7b18d7e18459",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomLocalAccessIssuanceStoreTest.xml",
+          "suite": "RoomLocalAccessIssuanceStoreTest[jvm]",
+          "timestamp": "2026-11-11T03:31:31.664Z",
+          "sha256": "a3927c93348fe6986773eca0236e63657a2ff0974609f265ac0f10549c3c2685",
+          "tests": 18,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomLocalAccessLifetimeTest.xml",
+          "suite": "RoomLocalAccessLifetimeTest[jvm]",
+          "timestamp": "2026-11-11T03:31:32.530Z",
+          "sha256": "691b88f4ac986a3faa8b2a2205bfba52c21e64547a3064eaf9d94a2a80b58119",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomLocalAccessPrincipalVerifierTest.xml",
+          "suite": "RoomLocalAccessPrincipalVerifierTest[jvm]",
+          "timestamp": "2026-11-11T03:31:34.346Z",
+          "sha256": "fece09d57df0b98c546103c7d0441cb0283021b618ceda9a0866b2d8b33bf9c9",
+          "tests": 21,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomLocalSecurityStoreTest.xml",
+          "suite": "RoomLocalSecurityStoreTest[jvm]",
+          "timestamp": "2026-11-11T03:31:35.443Z",
+          "sha256": "cf78ea9c62cd9ac0e27bbd02da7faed697ca176e9e6b87af2e2d3808f3e2e4fe",
+          "tests": 31,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomNativeDaoScopeCompatibilityTest.xml",
+          "suite": "RoomNativeDaoScopeCompatibilityTest[jvm]",
+          "timestamp": "2026-11-11T03:31:37.457Z",
+          "sha256": "1caab63cd5cf51d3fcd27f0abadc162ee3e48989ccae2cd9e1613b842f9676ff",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomPersistentThrottleStoreTest.xml",
+          "suite": "RoomPersistentThrottleStoreTest[jvm]",
+          "timestamp": "2026-11-11T03:31:37.551Z",
+          "sha256": "bb0ba84409c6db7b85c8e50cd7b23b5e666c90a4521cdb43ed24f774c9da3024",
+          "tests": 32,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.StoreBoundaryRegressionTest.xml",
+          "suite": "StoreBoundaryRegressionTest[jvm]",
+          "timestamp": "2026-11-11T03:31:47.542Z",
+          "sha256": "348261c855b72be0370ee3f6e5e5eece99e1f1775e502e4a4f17027d3b72d75e",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.StoreCommitFailureTest.xml",
+          "suite": "StoreCommitFailureTest[jvm]",
+          "timestamp": "2026-11-11T03:31:47.612Z",
+          "sha256": "f000726a62f367124b4065996306098adb6f7665f55a07d010b07a260228a778",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.StoreMigrationProfileTest.xml",
+          "suite": "StoreMigrationProfileTest[jvm]",
+          "timestamp": "2026-11-11T03:31:47.790Z",
+          "sha256": "28f9902a8250599858ce61d87aab2310ed99e5c92414ba6dccc16a01dfb58863",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.StoreProcessRecoveryTest.xml",
+          "suite": "StoreProcessRecoveryTest[jvm]",
+          "timestamp": "2026-11-11T03:31:47.827Z",
+          "sha256": "e4f98ecedae292ae6c10b3bfd8c0d8d7bef57ea1f7a3f6c3249f07369ab1062f",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.StoreRecoveryAdversarialTest.xml",
+          "suite": "StoreRecoveryAdversarialTest[jvm]",
+          "timestamp": "2026-11-11T03:31:50.142Z",
+          "sha256": "377bd95363c0ed8e59db35439fe99a76f74c822b563c985bcd0156906dd3d3c7",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.StoreRecoveryHoldBarrierTest.xml",
+          "suite": "StoreRecoveryHoldBarrierTest[jvm]",
+          "timestamp": "2026-11-11T03:31:50.414Z",
+          "sha256": "dcd0e4637bdb3de5abf136ee52776251cd7e319a8638df84b6c67dc34cc5cd48",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.StoreWireOracleTest.xml",
+          "suite": "StoreWireOracleTest[jvm]",
+          "timestamp": "2026-11-11T03:31:50.633Z",
+          "sha256": "da365a4f622ac9fc66f84849d94cfd33c096e983c80c71526bf9cb8a6332d2de",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.coldhistory.RuntimeHistoryColdDataSupportingTest.xml",
+          "suite": "RuntimeHistoryColdDataSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:31:50.697Z",
+          "sha256": "fd767a8a674b92f8c026f79a57be279f19ed2bb6153bd5c9cd46ab246ffc8002",
+          "tests": 21,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.coldhistory.RuntimeHistoryColdScanMemorySupportingTest.xml",
+          "suite": "RuntimeHistoryColdScanMemorySupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:31:50.745Z",
+          "sha256": "3e16e79284d15a84f43f938d73f57a83a6fe6962010d582aa19d8e91f50f72e5",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.androidlifecycleresumev1.LocalMasterLifecycleEventCodecTest.xml",
+          "suite": "LocalMasterLifecycleEventCodecTest[jvm]",
+          "timestamp": "2026-11-11T03:31:50.932Z",
+          "sha256": "e349cbb43f38e372ca2d12b5c9dbb092042277f3992eb29e1e2b7e0792ac14ad",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.androidlifecycleresumev1.RoomLocalMasterLifecycleDenialTest.xml",
+          "suite": "RoomLocalMasterLifecycleDenialTest[jvm]",
+          "timestamp": "2026-11-11T03:31:50.939Z",
+          "sha256": "be8005e88d94e167086e5aacdcb0b6da09df8826528b939d98e87c5d411ec1fd",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.androidlifecycleresumev1.RoomLocalMasterLifecycleServiceTest.xml",
+          "suite": "RoomLocalMasterLifecycleServiceTest[jvm]",
+          "timestamp": "2026-11-11T03:31:51.210Z",
+          "sha256": "51b4dbbb4ab897ee69772078f3ca4aabc435006b20be25ef809e3fc08093ec7e",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.androidlifecycleresumev1.RuntimeMasterLifecycleEvidenceV2Test.xml",
+          "suite": "RuntimeMasterLifecycleEvidenceV2Test[jvm]",
+          "timestamp": "2026-11-11T03:31:51.749Z",
+          "sha256": "058bca6405324274144cf83989a4233388a2dcf026ff67303e0624c849a93108",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.arrivalstockitemabsence.ArrivalStockItemAbsenceEvidenceTest.xml",
+          "suite": "ArrivalStockItemAbsenceEvidenceTest[jvm]",
+          "timestamp": "2026-11-11T03:31:51.920Z",
+          "sha256": "b3dce5003a3228201bd71049680ed508a2559cf9cfb6c424e3be49bc4e94348b",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.arrivalstockitemabsence.ArrivalStockItemAbsenceFrameTest.xml",
+          "suite": "ArrivalStockItemAbsenceFrameTest[jvm]",
+          "timestamp": "2026-11-11T03:31:51.947Z",
+          "sha256": "51f31c9784ff934f402f3fc0666bce14b1df08e5d35ee1b11f291837ab480743",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.coldoriginalstartv1.ColdFoodCashInertDataTest.xml",
+          "suite": "ColdFoodCashInertDataTest[jvm]",
+          "timestamp": "2026-11-11T03:31:52.454Z",
+          "sha256": "feefb8f43e643c6bd4a78e0f24bfa87a87453786a400d00678e51cef42739747",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.coldoriginalstartv1.ColdOriginalInertDataTest.xml",
+          "suite": "ColdOriginalInertDataTest[jvm]",
+          "timestamp": "2026-11-11T03:31:52.475Z",
+          "sha256": "d36b2a7276b1fac4632a3f6c36983ae03061b956a5f4cc27c06704b6872d6188",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.coldoriginalstartv1.ColdRefundInertDataTest.xml",
+          "suite": "ColdRefundInertDataTest[jvm]",
+          "timestamp": "2026-11-11T03:31:52.490Z",
+          "sha256": "e8fc74976010dc0291d683e57b4dcc6cf8b772e9c4a7b6cb672eb3887a090e06",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.coldoriginalstartv1.ColdSupplierInertDataTest.xml",
+          "suite": "ColdSupplierInertDataTest[jvm]",
+          "timestamp": "2026-11-11T03:31:52.523Z",
+          "sha256": "eaa2aeb9c5829ac6867c93410ff7766bc8920c7b3475a1dd6c0f941930bddcb1",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.counterreceiptrpc.CounterReceiptRpcCarrierSupportingTest.xml",
+          "suite": "CounterReceiptRpcCarrierSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:31:52.637Z",
+          "sha256": "3acc9a2de7f79a6add42280b738ea5b988f2c062cb1ac3fe96ecbe9a18cf9c8a",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.dra09officialrpc.Dra09OfficialRpcBridgeSupportingTest.xml",
+          "suite": "Dra09OfficialRpcBridgeSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:31:52.668Z",
+          "sha256": "004d023c4f955d466069b1728b2683b5168ee391957b8ecc02e78a744e0eccf3",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.dra09officialrpc.Dra09TcpNamespaceSupportingTest.xml",
+          "suite": "Dra09TcpNamespaceSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:32:03.320Z",
+          "sha256": "fb0e95b49b68aab82c6d0626cf3cbee514ee0e4328746effe8776528f0398c82",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 2
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.employeepolicyfocusedv1.EmployeePolicyFocusedFrozenCodecTest.xml",
+          "suite": "EmployeePolicyFocusedFrozenCodecTest[jvm]",
+          "timestamp": "2026-11-11T03:32:03.333Z",
+          "sha256": "1c9c61a77b05053c6047424bd99741ee95cc7ff1b7eddfe4913bb742978f4a61",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.employeepolicyfocusedv1.EmployeePolicyFocusedFrozenGrantTest.xml",
+          "suite": "EmployeePolicyFocusedFrozenGrantTest[jvm]",
+          "timestamp": "2026-11-11T03:32:03.350Z",
+          "sha256": "b33921209c69581831bce44b545dbc53c5e9fd45539d14642bc09b6fbdd5b806",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.kitchenrpcworkflowv1.KitchenRpcRetainedSessionSupportingTest.xml",
+          "suite": "KitchenRpcRetainedSessionSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:32:03.383Z",
+          "sha256": "a31471a654374a2c8268feac675d27dfa223114f2b5364bff295850a31891ebc",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.kitchenrpcworkflowv1.KitchenRpcV1ProcedureSupportingTest.xml",
+          "suite": "KitchenRpcV1ProcedureSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:32:03.393Z",
+          "sha256": "a2931e22a0327cce4e752be2425000093a2ae8c6e68b2e2809b5fa21bb6caf99",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.receiptmembershipdatav1.ReceiptMembershipDataV1SupportingTest.xml",
+          "suite": "ReceiptMembershipDataV1SupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:32:03.488Z",
+          "sha256": "016444d0c89eb40aacde2b363e30cbf1ece6307fc0dac8b491efdf40a2b0bab2",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.receiptselectorv2.ReceiptSelectorV2DetachedRoomSupportingTest.xml",
+          "suite": "ReceiptSelectorV2DetachedRoomSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:32:04.205Z",
+          "sha256": "1eb330e2b5962436aa9e3677f140e5ec45cf27cf95e613442eeebca0e16d8462",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.receiptselectorv2.ReceiptSelectorV2GrowthInputsSupportingTest.xml",
+          "suite": "ReceiptSelectorV2GrowthInputsSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:32:04.319Z",
+          "sha256": "1df07ec715ea6aff9b8630ae8b1a05442a0e2fab6adc12bc525fa9849712c56b",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.receiptselectorv2.ReceiptSelectorV2SupportingTest.xml",
+          "suite": "ReceiptSelectorV2SupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:32:05.673Z",
+          "sha256": "f5c2071adddd10a37c5a0c308306a72f1345aba0544aea8b3ee9f8eb9671bdb1",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.setupacknowledgementsv1.LocalSetupResultGrammarSupportingTest.xml",
+          "suite": "LocalSetupResultGrammarSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:32:05.897Z",
+          "sha256": "2f12c84cfb165c0f8af7a68adc6f8daf6128a2f18a7ce5677ac5188882e093c8",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.setupprovisioningv1.LocalSetupCheckpointKernelSupportingTest.xml",
+          "suite": "LocalSetupCheckpointKernelSupportingTest[jvm]",
+          "timestamp": "2026-11-11T03:32:05.913Z",
+          "sha256": "86ba9c3e20fa311474673c56c1bc918acced6dc3bd0faf3f871c68a716b701b5",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ]
+    }
+  },
+  "limits": "Only a normally completed whole stock producer graph contributes exact immutable original identities to the existing bounded private one-read proof scope. Every fresh root still traverses the full graph under the unchanged cumulative 4096-original/64-MiB envelope and cycle/resource checks. Actual direct-source original lookups, full identity/journalHash/normalized/result comparisons, selected literal writes, current rows/claims/ranges and authority checks remain. The actual root inspection is returned unchanged. The proof closes in finally before the call/projection returns. Existing 128-original/8-MiB optimization bounds fall back to full proof. No format, custody, executor/assertion or original unsplit shared30000-ms native budget change. No measured improvement, exit cause or native fix established; every earlier unknown original remains unresolved. Implementer review is not independent review or qualification."
+}

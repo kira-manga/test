@@ -1,0 +1,54 @@
+{
+  "design": "return-commercial-intent-v1",
+  "specification_date": "2026-11-02",
+  "freeze_status": "READY",
+  "tracking": {"issue": 53, "parent": 27, "applicable_policy_facts": 60, "device_owner_campaign": 61},
+  "actual_execution": {"status": "NOT RUN", "tested_revision": null, "outcomes": []},
+  "counts": {"cases": 8, "unit_serialization_cases": 2, "genuine_integration_cases": 6, "new_numeric_vectors": 0, "referenced_existing_numeric_vectors": 8},
+  "provided_behavioral_scope": {
+    "source_kind": "Supplied narrow observable supplement requirements, not a quotation from a repository file",
+    "requirements": [
+      "The QUALIFY boolean field recordOriginalCommercialTiming defaults false; omission and explicit false have the same legacy canonical request; true is distinguishable original operation intent.",
+      "The new documentary field originalCommercialTiming is nullable in assessment/protected projection and default omitted.",
+      "Populated timing is PENDING-only, source-consistent, non-authorizing and creates no eligibility, entitlement, refund, cash or stock effect.",
+      "Detailed full wire layouts and canonical goldens are not assigned; preserve original numeric freeze and intent/history."
+    ]
+  },
+  "sources": [
+    {"id": "DCT", "path": "qa/pos/contracts/LOCAL-RETURN-COMMERCIAL-TIMING.md", "sha256": "0d1a27da346bbcecb86116ebe51a32e22faa784e01fc7f2e22c9c81e9836cad6", "scope": "Entire behavior-only documentary QUALIFY contract"},
+    {"id": "OW", "path": "qa/pos/requirements/OWNER-RETURN-ELAPSED-WINDOWS.md", "sha256": "f082f2adfc519fda0423b590c37a35d31a4a55c61698f9caf2ae9af86d6d897a", "scope": "Rules 1-5, exact inclusive timing, source evidence, pending policy and overflow"},
+    {"id": "OD", "path": "qa/pos/requirements/OWNER-DIRECTIVE.md", "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d", "scope": "Independent frozen design, synthetic local scope, actual production integration and central hold"},
+    {"id": "DV", "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md", "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e", "scope": "Required non-device verification and separately unverified device campaign"},
+    {"id": "ACC", "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md", "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b", "scope": "RET-11/12/13 and REL-08; durable original source, pending claim, rights and compatibility"},
+    {"id": "OP", "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md", "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530", "scope": "8.1 Returns: original proof/entitlement, pending claims and recovery-evidence exceptions"},
+    {"id": "POL", "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md", "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60", "scope": "5. Original commercial promises, actual receipt/claimed date, genuine proof, unresolved rights and separate remedy paths"},
+    {"id": "BP", "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md", "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61", "scope": "5.1-5.3 Original canonical intent, durable operation identity and recovery; 10. Legacy formats/results and compatibility"},
+    {"id": "Q", "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md", "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee", "scope": "Invariant 3, F-RETURN, layers, duplicate/failure/UI/restart variants, Q-DB-03/04 and Q-SEC-06/07"}
+  ],
+  "numeric_dependency": {
+    "path": "qa/pos/designs/return-submission-timing-v1/fixtures.json",
+    "frozen_sha256": "6bc53731d2667332c8cd77c02147d72ae1952c1d0f2a2c192febaa8c2f7ba2a3",
+    "vectors": ["EL-01", "EL-02", "EL-03", "EL-06", "EL-07", "EL-08", "OV-01", "OV-02"],
+    "rule": "The previously frozen exact arithmetic expectations are reused unchanged; this supplement adds intent/projection/source-history contracts only."
+  },
+  "case_mapping": [
+    {"case": "RCI-U01", "scenarios": ["REL-08"], "sources": ["DCT default/legacy intent", "BP 5.1-5.3/10", "Q invariant 3", "provided canonical-equivalence scope"]},
+    {"case": "RCI-U02", "scenarios": ["REL-08"], "sources": ["DCT legacy absent assessments", "BP 10", "provided nullable/default-omitted/PENDING-only scope"]},
+    {"case": "RCI-I01", "scenarios": ["REL-08", "RET-11"], "sources": ["DCT shared review/staging/original intent", "BP 5.2-5.3", "Q UI/session transition"]},
+    {"case": "RCI-I02", "scenarios": ["RET-11", "RET-13"], "sources": ["DCT complete original sources/numeric consistency/PENDING", "OW 1-3/5", "POL 5", "Q F-RETURN"]},
+    {"case": "RCI-I03", "scenarios": ["RET-11", "REL-08"], "gates": ["Q-DB-03", "Q-DB-04"], "sources": ["DCT original history/restart", "BP 5.2-5.3/10", "Q failure-after-commit/restart", "OW 3"]},
+    {"case": "RCI-I04", "scenarios": ["REL-08"], "sources": ["DCT older rejection/original true", "BP 5.2-5.3/10", "Q duplicate/stale state and invariant 3"]},
+    {"case": "RCI-I05", "scenarios": ["RET-11", "RET-12"], "gates": ["Q-SEC-07"], "sources": ["DCT missing/partial/unsupported sources", "OW 3-4/overflow", "OP 8.1", "POL 5"]},
+    {"case": "RCI-I06", "scenarios": ["RET-13"], "gates": ["Q-SEC-06"], "sources": ["DCT documentary/PENDING/label/rights", "OW preservation", "POL 5", "Q invariants 2/8"]}
+  ],
+  "binding_summary": {
+    "bindable": ["Canonical omitted/false equality and true distinction", "Original reviewed/staged operation intent and no retry downgrade", "Nullable/default omission and preserved legacy absent profiles", "PENDING-only exact populated observation using frozen literals", "Genuine source/history reproduction and no asserted/current timestamp defaults", "Pending gaps, protected label, preserved rights and zero business effects"],
+    "unbound": ["Full canonical legacy request/result/projection profiles", "Detailed nested nullable/populated/UNAVAILABLE shape", "Mandatory populated presence for every complete opt-in source set", "Registered genuine local staging/QUALIFY/history/recovery/source/clock paths", "Actually supported old peer and non-PENDING/role fixtures", "Unsupported temporal range/precision and applicable partial-delivery policy"]
+  },
+  "frozen_artifacts": [
+    {"path": "README.md", "sha256": "9d5925b958bf8a4083fb3d7b94b192ed45989415f0b451f51f973719ee60c396"},
+    {"path": "cases.md", "sha256": "04cb23a51154d7ee2c14daa2e2e604a3622fc37b9cf0eb8e2c1663b4348747b0"},
+    {"path": "fixtures.json", "sha256": "1b971c243d1f9da5734951d397e8392168e65ba9ffdd0e717936d2470af59faf"}
+  ],
+  "freeze_rule": "The other three artifact digests freeze v1 cases/inputs/assertions before application execution. The manifest is not self-hashed. No wire golden or passing outcome is claimed; changed requirements need a separately justified version."
+}

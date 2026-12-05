@@ -1,0 +1,89 @@
+{
+  "specification_version": "native-food-rejection-admission/support-v1",
+  "expectations_state": "FROZEN_NOT_RUN",
+  "source": "qa/pos/contracts/native-food-rejection-admission.md",
+  "tested_application_revision": null,
+  "execution_environment": null,
+  "evidence": [],
+  "fixture_catalog": {
+    "N_ORDINARY_UNSUPPORTED": {
+      "command_family": "FOOD",
+      "native_history_qualification": "UNSUPPORTED_OR_ABSENT",
+      "ordinary_finite_refusal_wire_code": null,
+      "binding_rule": "Bind a valid finite FOOD refusal other than precondition.expired; retain this category and exact expected result.",
+      "expected_nonrecording_result": "CURRENT_SOURCE_UNAVAILABLE",
+      "forbidden_authority_substitutes": [
+        "finite refusal code",
+        "Client declaration",
+        "RPC profile selection"
+      ],
+      "expected_selection": "NONRECORDING_HOLD"
+    },
+    "N_EXPIRED_UNSUPPORTED": {
+      "command_family": "FOOD",
+      "refusal_code": "precondition.expired",
+      "native_history_qualification": "UNSUPPORTED_OR_ABSENT",
+      "expected_nonrecording_result": "PRECONDITION_EXPIRED",
+      "expected_selection": "NONRECORDING_HOLD"
+    },
+    "N_EXPLICIT_QUALIFICATION": {
+      "command_family": "FOOD",
+      "bounded_selection_variants": [
+        "ABSENT",
+        "UNSUPPORTED",
+        "EXPLICITLY_SUPPORTED_CLOSED_PATH"
+      ],
+      "supported_path_expected": "Existing protected recording path, still requiring actual current authorization/resources/native ownership/atomic persistence.",
+      "accepting_default": false,
+      "genuine_producer_and_before_sources": null,
+      "current_retained_disclosure_binding": null,
+      "bounded_selector_rule": "Controlled support input is not native proof and cannot claim a retained terminal result."
+    },
+    "N_NO_WRITE": {
+      "after_transient_proposal_discard_expected_appended_counts": {
+        "operations": 0,
+        "journal_entries": 0,
+        "business_mutations": 0,
+        "audit": 0,
+        "outbox": 0,
+        "native_history_events": 0
+      },
+      "retained_client_original": "EXACT_AND_PRESERVED",
+      "physical_evidence": "PRESERVED",
+      "existing_unsupported_history": "HELD; no repair or reinterpretation",
+      "genuine_source_native_storage_restart_bindings": "UNBOUND"
+    }
+  },
+  "case_execution_ledger": [
+    {
+      "case_id": "FNRA-S-001",
+      "class": "SUPPORT_NATIVE_ADMISSION",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN"
+    },
+    {
+      "case_id": "FNRA-S-002",
+      "class": "SUPPORT_NATIVE_ADMISSION",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN"
+    },
+    {
+      "case_id": "FNRA-S-003",
+      "class": "SUPPORT_NATIVE_ADMISSION",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN"
+    },
+    {
+      "case_id": "FNRA-G-004",
+      "class": "GENUINE",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN"
+    },
+    {
+      "case_id": "FNRA-G-005",
+      "class": "GENUINE",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN"
+    }
+  ]
+}

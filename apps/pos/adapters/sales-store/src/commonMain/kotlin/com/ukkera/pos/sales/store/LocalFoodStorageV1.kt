@@ -47,7 +47,9 @@ import kotlinx.serialization.Serializable
         val priceBatchId: DomainId, val quotationId: DomainId,
         val preparation: FoodPreparationState) : FoodBodyV1
     @Serializable @SerialName("PRICE_BATCH")
-    data class PriceBatch(val orderId: DomainId, val quote: String, val sources: List<LocalSalesPriceSourceV2>) : FoodBodyV1
+    data class PriceBatch(val orderId: DomainId, val quote: String, val sources: List<LocalSalesPriceSourceV2>,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val floorSplitQuotedOrigin: Boolean? = null) : FoodBodyV1
     @Serializable @SerialName("OWNER_INDEX")
     data class OwnerIndex(val orderIds: List<DomainId>) : FoodBodyV1
     @Serializable @SerialName("STATION_INDEX")
@@ -95,7 +97,7 @@ internal fun requireFoodEnvelope(value: FoodEnvelopeV1) {
         is FoodBodyV1.Portion -> {
             check(value.kind == LocalFoodProfileV1.PORTION && value.id == body.selection.portionId && value.id == body.preparation.portionId &&
                 value.id == body.recipe.portionId &&
-                value.revision.value == body.preparation.revision.value + 1 && body.selection.itemId == body.recipe.outputSkuId &&
+                value.revision.value >= body.preparation.revision.value + 1 && body.selection.itemId == body.recipe.outputSkuId &&
                 body.selection.recipeId == body.recipe.recipeId && body.selection.expectedRecipeRevision == body.recipe.recipeRevision &&
                 body.selection.choiceId == body.recipe.choiceId && body.selection.modifierIds.toSet() == body.recipe.modifierIds.toSet() &&
                 body.selection.quantity == body.recipe.portionQuantity &&
@@ -118,7 +120,7 @@ internal fun requireFoodEnvelope(value: FoodEnvelopeV1) {
         }
         is FoodBodyV1.PriceBatch -> {
             val quote = StoredPricingSnapshotCodec.decode(body.quote)
-            check(value.kind == LocalFoodProfileV1.PRICE_BATCH && value.revision == Revision(1) && quote.snapshotId == value.id && quote.revision == Revision(0) &&
+            check(value.kind == LocalFoodProfileV1.PRICE_BATCH && value.revision.value >= 1 && quote.snapshotId == value.id && quote.revision == Revision(0) &&
                 quote.currency == Currency.EGP && quote.payable.minor >= 0 && quote.charges.isEmpty() && quote.discounts.isEmpty() &&
                 quote.lines.size in 1..LocalFoodProfileV1.MAX_PORTIONS_PER_COMMAND && body.sources.size == quote.lines.size &&
                 body.sources.map { it.portionId }.toSet() == quote.lines.map { it.portionId }.toSet())
@@ -144,14 +146,30 @@ internal fun requireFoodDraftEnvelope(value: FoodEnvelopeV1) {
         order.handoff == null && order.financialCollectionId == null && order.closedByOperationId == null)
 }
 
+/** Explicit merged-out closed food order schema written atomically by floor check merge (#431). */
+public object LocalFoodMergedProfileV1 {
+    public const val ORDER_SCHEMA: String = "sales.food.order/merged-v1"
+}
+
+internal fun requireFoodMergedEnvelope(value: FoodEnvelopeV1) {
+    check(value.kind == LocalFoodProfileV1.ORDER && value.revision.value >= 2)
+    val order = value.body as? FoodBodyV1.Order ?: error("food.merged.order_required")
+    check(order.activity in setOf(LocalSalesActivity.RESTAURANT, LocalSalesActivity.CAFE) &&
+        order.service.channel == LocalSalesChannel.DINE_IN &&
+        order.portionIds.isEmpty() && order.batchIds.isEmpty() && order.originalQuotedTotal == Money(Currency.EGP, 0) &&
+        order.handoff == null && order.financialCollectionId == null && order.closedByOperationId == value.operationId)
+}
+
 internal fun foodStreamedSchema(kind: String, schema: String): Boolean = schema == foodStockSchema(kind) ||
     kind == LocalFoodProfileV1.ORDER && schema == LocalFoodDraftProfileV1.ORDER_SCHEMA ||
+    kind == LocalFoodProfileV1.ORDER && schema == LocalFoodMergedProfileV1.ORDER_SCHEMA ||
     kind == LocalFoodProfileV1.PORTION && schema == FoodQuotationStorageV1.QUOTED_PORTION_SCHEMA ||
     kind == FoodQuotationStorageV1.RECIPE_QUOTATION && schema == FoodQuotationStorageV1.RECIPE_QUOTATION_SCHEMA
 
 internal fun requireFoodStoredEnvelope(value: FoodEnvelopeV1, schema: String) {
     when (schema) {
         LocalFoodDraftProfileV1.ORDER_SCHEMA -> requireFoodDraftEnvelope(value)
+        LocalFoodMergedProfileV1.ORDER_SCHEMA -> requireFoodMergedEnvelope(value)
         FoodQuotationStorageV1.RECIPE_QUOTATION_SCHEMA, FoodQuotationStorageV1.QUOTED_PORTION_SCHEMA ->
             requireFoodQuotationEnvelope(value, schema)
         else -> {
@@ -174,13 +192,16 @@ internal fun foodStoredEnvelopeBytes(value: FoodEnvelopeV1, schema: String): Sto
 /** Never infer an empty draft from legacy bytes or an unavailable source. */
 internal fun foodStoredEnvelope(schema: String, bytes: StoredBytes): FoodEnvelopeV1 {
     val value = when (schema) {
-        LocalFoodDraftProfileV1.ORDER_SCHEMA -> localSalesDecode(bytes, FoodEnvelopeV1.serializer(), 28_672)
+        LocalFoodDraftProfileV1.ORDER_SCHEMA, LocalFoodMergedProfileV1.ORDER_SCHEMA ->
+            localSalesDecode(bytes, FoodEnvelopeV1.serializer(), 28_672)
         FoodQuotationStorageV1.RECIPE_QUOTATION_SCHEMA, FoodQuotationStorageV1.QUOTED_PORTION_SCHEMA ->
             foodQuotationEnvelope(schema, bytes)
         else -> foodEnvelope(bytes)
     }
     requireFoodStoredEnvelope(value, schema)
-    if (schema == LocalFoodDraftProfileV1.ORDER_SCHEMA) check(foodEnvelopeBytes(value) == bytes)
+    if (schema == LocalFoodDraftProfileV1.ORDER_SCHEMA || schema == LocalFoodMergedProfileV1.ORDER_SCHEMA) {
+        check(foodEnvelopeBytes(value) == bytes)
+    }
     return value
 }
 

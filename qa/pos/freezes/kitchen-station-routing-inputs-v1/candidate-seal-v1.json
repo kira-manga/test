@@ -1,0 +1,29 @@
+{
+  "version": "kitchen-stock-route-v1",
+  "candidateState": "NOT_FROZEN",
+  "executionState": "NOT_RUN",
+  "hashAlgorithm": "SHA-256",
+  "meaning": "Candidate content hashes fixed before any application execution; no freeze, test execution or passing result is asserted.",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 1136,
+      "sha256": "206e4459c91bd605c3e0556525e27e381d23bb7539f45c813516717759741c53"
+    },
+    {
+      "path": "cases-v1.md",
+      "bytes": 23592,
+      "sha256": "c510e26a610f344affdffc2b031931ae2276517e9dae9dcb0156419220cc714b"
+    },
+    {
+      "path": "fixtures-v1.json",
+      "bytes": 45193,
+      "sha256": "79f3c4732fe370cc6dcc3202eac1c06d2d0e4fb0b7de1a070073b90918450fc3"
+    },
+    {
+      "path": "source-manifest-v1.json",
+      "bytes": 7100,
+      "sha256": "6115c714702682bd75dcca2101464f41709864d6c3fd0b9a421a41f6ed76227f"
+    }
+  ]
+}

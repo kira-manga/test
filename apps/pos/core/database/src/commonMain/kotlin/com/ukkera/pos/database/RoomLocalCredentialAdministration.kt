@@ -100,7 +100,12 @@ internal class RoomLocalCredentialAdministration(
     private suspend fun admitDeviceOwned(requestId: DomainId, admission: LocalDeviceAdmission,
         nativeDispatch: NativeLocalDeviceAdmissionDispatch?): LocalCredentialAdministrationResult = bounded {
         if (admission.scope != scope || !admission.admitted) return@bounded denied()
-        val request = deviceAdmissionRequest(requestId, admission)
+        val readmission = nativeDispatch?.requested?.readmission
+        val request = if (readmission == null) deviceAdmissionRequest(requestId, admission) else {
+            if (readmission.request.requestId != requestId || readmission.request.scope != scope ||
+                readmission.request.targetId != admission.deviceId) return@bounded denied()
+            readmission.request
+        }
         val permit = (if (nativeDispatch == null) provisioning.authorize(request) else nativeDispatch.authorizeOriginal(request))
             ?: return@bounded denied()
         if ((nativeDispatch != null) != (permit.nativeDeviceAdmission != null) || permit.nativeEmployee != null ||
@@ -118,14 +123,20 @@ internal class RoomLocalCredentialAdministration(
                     admission.revision.value != previous.revision.value + 1) return@transaction false
                 if (nativeDispatch != null) {
                     val requested = nativeDispatch.requested
-                    if (previous != null || requested.sdkIdentity == null ||
-                        requested.request != request) return@transaction false
+                    if ((readmission == null && previous != null) || requested.sdkIdentity == null ||
+                        requested.request != request || (readmission != null &&
+                            (previous != null) != (readmission.mode == LocalDeviceReadmissionModeV1.REINSTATE_ORIGINAL))) return@transaction false
                     val service = ProtectedLocalSecurityCodec.encodeAdmission(admission)
                     val approvedService = requested.copyCanonicalServiceAdmission()
                     val approvedTargetService = ProtectedLocalSecurityCodec.encodeAdmission(requested.admission)
                     try {
                         if (!service.contentEquals(approvedService) || !service.contentEquals(approvedTargetService)) return@transaction false
-                        val captured = requested.masterSdkOriginal?.let { master ->
+                        val captured = if (readmission != null) {
+                            val before = retained.singleOrNull { it.deviceId == readmission.retiredAdmission.deviceId }
+                                ?: return@transaction false
+                            LocalDevicePairingDefinition.captureReadmission(LocalDeviceReadmissionDefinitionV1.capture(requestId,
+                                readmission.mode, readmission.previousOriginal, before, checkNotNull(requested.sdkIdentity), retained))
+                        } else requested.masterSdkOriginal?.let { master ->
                             LocalDevicePairingDefinition.captureMasterBound(requestId, requested.target, service,
                                 retained, checkNotNull(requested.sdkIdentity), master)
                         } ?: LocalDevicePairingDefinition.captureSdkBound(requestId, requested.target, service,
@@ -137,13 +148,26 @@ internal class RoomLocalCredentialAdministration(
                     val references = setOf(requestId, admission.deviceId, requested.target.keyId, nativeDispatch.originalActionId) +
                         checkNotNull(requested.sdkIdentity).let { setOf(it.originalAcquisitionId, it.originalPreparationId) }
                     for (id in references) if (transaction.readAuthEvent(scope, id) != null) return@transaction false
-                    if (retained.any { it.deviceId in references || it.publicKeyIdentifier == admission.publicKeyIdentifier ||
-                            it.publicFingerprint == admission.publicFingerprint }) return@transaction false
+                    if (retained.any { retainedAdmission ->
+                        val ownWithdrawn = readmission?.mode == LocalDeviceReadmissionModeV1.REINSTATE_ORIGINAL &&
+                            retainedAdmission.deviceId == readmission.retiredAdmission.deviceId
+                        !ownWithdrawn && (retainedAdmission.deviceId in references ||
+                            retainedAdmission.publicKeyIdentifier == admission.publicKeyIdentifier ||
+                            retainedAdmission.publicFingerprint == admission.publicFingerprint)
+                    }) return@transaction false
                     var accounts = 0
                     transaction.forEachAccount(scope) { account ->
-                        if (account.state.actorId in references || transaction.readThrottle(
-                                ThrottleKey(scope, account.state.actorId, ThrottleDimension.Device(admission.deviceId))) != null)
-                            transaction.refuse()
+                        if (account.state.actorId in references) transaction.refuse()
+                        val existingBucket = transaction.readThrottle(ThrottleKey(scope, account.state.actorId,
+                            ThrottleDimension.Device(admission.deviceId)))
+                        if (previous == null && existingBucket != null || previous != null && existingBucket == null) transaction.refuse()
+                        readmission?.let { input ->
+                            if (account.state.sessions.any { it.status == SessionStatus.ACTIVE &&
+                                it.deviceId in setOf(input.retiredAdmission.deviceId, admission.deviceId) }) transaction.refuse()
+                            if (transaction.readThrottle(ThrottleKey(scope, account.state.actorId, ThrottleDimension.Account)) == null ||
+                                transaction.readThrottle(ThrottleKey(scope, account.state.actorId,
+                                    ThrottleDimension.Device(input.retiredAdmission.deviceId))) == null) transaction.refuse()
+                        }
                         accounts++
                     }
                     if (accounts == 0) return@transaction false
@@ -319,8 +343,9 @@ internal class RoomLocalCredentialAdministration(
         return try {
             val receipt = native.lookupOriginalDeviceAdmission(originalActionId) ?: return LocalProvisioningStatus.Unavailable
             val requested = receipt.requested
-            if (requested.request.scope != scope || requested.sdkIdentity == null || requested.admission.revision != Revision(0) ||
-                !requested.admission.admitted || receipt.request != deviceAdmissionRequest(requested.request.requestId, requested.admission) ||
+            if (requested.request.scope != scope || requested.sdkIdentity == null ||
+                (requested.readmission == null && requested.admission.revision != Revision(0)) || !requested.admission.admitted ||
+                receipt.request != (requested.readmission?.request ?: deviceAdmissionRequest(requested.request.requestId, requested.admission)) ||
                 !receipt.isCurrent()) return LocalProvisioningStatus.Unavailable
             writer {
                 var finalization: RoomLocalProvisioningFrame? = null

@@ -1,0 +1,824 @@
+{
+  "schema_version": 1,
+  "freeze_version": "v1",
+  "status": "FROZEN_NOT_RUN",
+  "scope": "Focused additive inert historical receiving predicate for recorded retail reassignment; original OWN-06 and earlier 29-case reassignment freeze remain unchanged and incomplete as a whole.",
+  "result_families": [
+    "inert historical recipient projection",
+    "null for proven absence/ineligibility",
+    "explicit unavailable failure"
+  ],
+  "binding_policy": "Inputs/results are exact semantic expectations. Public field/error/native-cut/lifecycle/transport bindings do not change them. No implementation types, algorithms or wire encodings are guessed.",
+  "oracles": {
+    "BASE_PROJECTION": {
+      "result_family": "inert historical recipient projection",
+      "exact_semantic_fields": {
+        "actor_id": "REC-B",
+        "login_label": "b.original",
+        "account_revision": "A7",
+        "policy_revision": "P4"
+      },
+      "authority": "historical observation only; no authenticated principal, current login/session or writer grant"
+    },
+    "PROVEN_NULL": "Return null only from complete genuine native origin/history proving absence or receiving ineligibility at the selected original before-cut. No substitute/default recipient and no unavailable-to-null conversion.",
+    "UNAVAILABLE": "Explicit unavailable failure: no eligible projection and no proven-null claim. Preserve original evidence/uncertainty; missing origin, unsupported/incomplete history or callback authority cannot be papered over.",
+    "READ_ONLY": "Query produces zero changes to original order owner/creator/revision/history, work indexes, credentials/sessions, recorded-command acceptance, cash/stock or protected native history. Baseline owner EMP-A/creator EMP-C/revision R17 remain exact. No result grants current operational authority."
+  },
+  "source_citations": {
+    "S-HREC": "qa/pos/contracts/LOCAL-HISTORICAL-RECIPIENT-v1.md, Public behavior and Verification",
+    "S-OPS-2": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md §2 Accounts, ownership and everyday access; original actors/explicit transfer/current authority",
+    "S-COMPANY-1": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md §1 Company head, delegation and configurable limits; exact scope, deny precedence, activated policy and preserved history",
+    "S-DOMAIN-4": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md §§4.1–4.2 native branch accounts/activated policy/local credentials and sessions; §4.4 original order/ownership facts",
+    "S-DOMAIN-8": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md §8 Authority and complete recovery records; genuine complete coverage and original attribution",
+    "S-QUALITY-3-4": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md §§3–4 real test layers, synthetic fixtures and supported platform roles",
+    "S-QUALITY-7-9": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md §§7, 9 preservation/protected storage and scoped security",
+    "S-QUALITY-7-10": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md §§7, 10 complete crash/recovery/history/resource evidence",
+    "S-QUALITY-9": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md §9 current/scope/private security and safe diagnostics",
+    "S-QUALITY-5-9-10": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md §§5, 9–10 cancellation, isolation and resilience",
+    "ORIGINAL-SCENARIOS": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md; named scenario rows in each case",
+    "RETAINED-REASSIGNMENT": "qa/pos/contracts/LOCAL-MANAGER-REASSIGNMENT-v1.md, immutable original history/current Master authorization and retained full OWN-06 scope"
+  },
+  "integration_obligations": [
+    "L1 controlled projections/history/lifecycle fixtures verify only unit expectations. They cannot establish genuine native origin, security chronology or recorded-command acceptance.",
+    "L2 must use actual protected production persistence, supported native enrollment/security/history facts and genuine complete producer lineage; independently inspect exact original-cut fields and zero effects. Current census/audit/supplied policy/bearer substitution cannot qualify.",
+    "L3 must connect the genuine native verification/restart behavior to protected same-device and applicable admitted RPC paths with real scope/authority; no guessed standalone transport API or fake native producer.",
+    "L5 must actually exercise restart, incomplete/unsupported native history, cancellation/cleanup/capacity and retained-object/callback isolation on supported platforms, preserving independent expected outcomes.",
+    "Record public bindings, actual native origin/history coverage, fixture cut, tested revision, platform/driver/network, observed outcome and evidence separately. All cases currently NOT_RUN; unsupported/unavailable platforms and facilities remain unverified.",
+    "The predicate is historical/read-only and insufficient for full acceptance. Original manager authority, business effects/resources, native completion/current closure and all broader OWN-06 obligations remain required. Central implementation and verification stay held."
+  ],
+  "cases": [
+    {
+      "case_id": "HREC-V1-001",
+      "title": "Original before-cut projection ignores later/current rows",
+      "status": "NOT_RUN",
+      "fixture_ids": [
+        "F-HREC-BASE"
+      ],
+      "layers": [
+        "L1",
+        "L2"
+      ],
+      "scenario_gate_refs": [
+        "OWN-06",
+        "LF-ORDER-02",
+        "#25",
+        "#51",
+        "CFG-05",
+        "REL-04"
+      ],
+      "source_refs": [
+        "S-HREC",
+        "S-OPS-2",
+        "S-COMPANY-1"
+      ],
+      "actions": [
+        "Within the genuine active installed producer after complete lineage, query ORDER-HIST-001/REC-B for CMD-RECORDED-001. Repeat after observing the later disable/credential/session/re-enable history and today census."
+      ],
+      "expected": [
+        "BASE_PROJECTION exactly REC-B/b.original/A7/P4. Never b.today/A10/P5, a mixed revision tuple, or an authenticated principal.",
+        "A complete supported later history does not move the original before-cut to its end; repeated permitted observations at that same cut are equal."
+      ],
+      "common_assertions": [
+        "READ_ONLY"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER; actual native/platform evidence only",
+        "ALL-CLIENT for applicable admitted RPC integration"
+      ],
+      "network_failure_profiles": [
+        "N0",
+        "N1",
+        "N2; no central prerequisite for already available local facts",
+        "case-specific restart/lifecycle/fault variants"
+      ],
+      "public_binding_questions": [
+        "HAPI-01",
+        "HAPI-02"
+      ]
+    },
+    {
+      "case_id": "HREC-V1-002",
+      "title": "Enrollment before versus after cut and proven absence",
+      "status": "NOT_RUN",
+      "fixture_ids": [
+        "F-HREC-BASE",
+        "F-HREC-LATE-ENROLL",
+        "F-HREC-KNOWN-ABSENT",
+        "F-HREC-NO-ORIGIN"
+      ],
+      "layers": [
+        "L1",
+        "L2"
+      ],
+      "scenario_gate_refs": [
+        "OWN-06",
+        "LF-ORDER-02",
+        "#25",
+        "#51",
+        "OWN-01",
+        "Q-DB-02"
+      ],
+      "source_refs": [
+        "S-HREC",
+        "S-OPS-2",
+        "S-DOMAIN-4"
+      ],
+      "actions": [
+        "Independently query each enrollment/absence history through a complete producer. Do not fill the original account from today census."
+      ],
+      "expected": "Each listed result is exact; same supplied recipient ID never fabricates an earlier enrollment.",
+      "common_assertions": [
+        "READ_ONLY"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER; actual native/platform evidence only",
+        "ALL-CLIENT for applicable admitted RPC integration"
+      ],
+      "network_failure_profiles": [
+        "N0",
+        "N1",
+        "N2; no central prerequisite for already available local facts",
+        "case-specific restart/lifecycle/fault variants"
+      ],
+      "variants": [
+        {
+          "history": "genuine recipient enrollment before CUT-17 with all receiving conditions true",
+          "expected": "BASE_PROJECTION"
+        },
+        {
+          "history": "F-HREC-LATE-ENROLL: enrollment only CUT-18",
+          "expected": "PROVEN_NULL"
+        },
+        {
+          "history": "F-HREC-KNOWN-ABSENT: genuine complete origin/history proves no account before CUT-17",
+          "expected": "PROVEN_NULL"
+        },
+        {
+          "history": "F-HREC-NO-ORIGIN: missing original origin despite current enabled census",
+          "expected": "UNAVAILABLE, not PROVEN_NULL"
+        }
+      ],
+      "public_binding_questions": [
+        "HAPI-01",
+        "HAPI-03"
+      ]
+    },
+    {
+      "case_id": "HREC-V1-003",
+      "title": "Earlier enabled, later disabled and re-enabled cuts remain distinct",
+      "status": "NOT_RUN",
+      "fixture_ids": [
+        "F-HREC-BASE",
+        "F-HREC-AFTER-DISABLE",
+        "F-HREC-AFTER-REENABLE"
+      ],
+      "layers": [
+        "L1",
+        "L2"
+      ],
+      "scenario_gate_refs": [
+        "OWN-06",
+        "LF-ORDER-02",
+        "#25",
+        "#51",
+        "CFG-05",
+        "Q-RES-09"
+      ],
+      "source_refs": [
+        "S-HREC",
+        "S-COMPANY-1",
+        "S-DOMAIN-4"
+      ],
+      "actions": [
+        "Use separate genuine producer-bound recorded commands for original CUT-17, CUT-21 and CUT-26 over the same complete native chronology. Query the same order/recipient IDs."
+      ],
+      "expected": [
+        "CUT-17: BASE_PROJECTION REC-B/b.original/A7/P4.",
+        "CUT-21: PROVEN_NULL because known disable already happened, regardless of later re-enable.",
+        "CUT-26: exact inert REC-B/b.today/A10/P5 projection from that selected cut. A caller cannot select one of these cuts by current rows or supplied parameters."
+      ],
+      "common_assertions": [
+        "READ_ONLY"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER; actual native/platform evidence only",
+        "ALL-CLIENT for applicable admitted RPC integration"
+      ],
+      "network_failure_profiles": [
+        "N0",
+        "N1",
+        "N2; no central prerequisite for already available local facts",
+        "case-specific restart/lifecycle/fault variants"
+      ],
+      "public_binding_questions": [
+        "HAPI-01",
+        "HAPI-02"
+      ]
+    },
+    {
+      "case_id": "HREC-V1-004",
+      "title": "Credential, generation and receiving session conditions at cut",
+      "status": "NOT_RUN",
+      "fixture_ids": [
+        "F-HREC-BASE",
+        "F-HREC-NO-CREDENTIAL"
+      ],
+      "layers": [
+        "L1",
+        "L2"
+      ],
+      "scenario_gate_refs": [
+        "OWN-06",
+        "LF-ORDER-02",
+        "#25",
+        "#51",
+        "OWN-02",
+        "Q-SEC-03",
+        "Q-RES-09"
+      ],
+      "source_refs": [
+        "S-HREC",
+        "S-OPS-2",
+        "S-DOMAIN-4"
+      ],
+      "actions": [
+        "Reset known complete native history and independently change only the listed original or later receiving condition. Query within valid producer authority."
+      ],
+      "expected": "Apply the result to the original before-cut, not a login attempt or present receiving session.",
+      "common_assertions": [
+        "READ_ONLY"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER; actual native/platform evidence only",
+        "ALL-CLIENT for applicable admitted RPC integration"
+      ],
+      "network_failure_profiles": [
+        "N0",
+        "N1",
+        "N2; no central prerequisite for already available local facts",
+        "case-specific restart/lifecycle/fault variants"
+      ],
+      "variants": [
+        {
+          "state": "enabled non-exhausted original account with native credential; no active recipient session or device at original cut",
+          "expected": "BASE_PROJECTION; receiving session/device is not required"
+        },
+        {
+          "state": "all recipient sessions revoked before cut, but account remains enabled, credential present and generation non-exhausted",
+          "expected": "BASE_PROJECTION; session revocation alone is not account/credential absence"
+        },
+        {
+          "state": "known original credential absence, later credential creation",
+          "expected": "PROVEN_NULL"
+        },
+        {
+          "state": "native credential present originally, supported credential deletion/reset/rotation after cut",
+          "expected": "BASE_PROJECTION with original account/policy revisions; do not replace earlier facts"
+        },
+        {
+          "state": "authoritatively known exhausted account generation at original cut",
+          "expected": "PROVEN_NULL; non-exhausted generation is required"
+        },
+        {
+          "state": "generation/credential change is unsupported or its required original native facts are unknown",
+          "expected": "UNAVAILABLE, not guessed PROVEN_NULL or projection"
+        }
+      ],
+      "public_binding_questions": [
+        "HAPI-03",
+        "HAPI-04"
+      ]
+    },
+    {
+      "case_id": "HREC-V1-005",
+      "title": "Account label and activated policy revisions belong to one cut",
+      "status": "NOT_RUN",
+      "fixture_ids": [
+        "F-HREC-BASE",
+        "F-HREC-HISTORY-GAP"
+      ],
+      "layers": [
+        "L1",
+        "L2"
+      ],
+      "scenario_gate_refs": [
+        "OWN-06",
+        "LF-ORDER-02",
+        "#25",
+        "#51",
+        "CFG-02",
+        "CFG-05",
+        "Q-DB-02"
+      ],
+      "source_refs": [
+        "S-HREC",
+        "S-COMPANY-1",
+        "S-DOMAIN-4"
+      ],
+      "actions": [
+        "Query complete histories with changes strictly earlier or later than the selected original cut. Independently remove a needed version to create the gap fixture."
+      ],
+      "expected": "Observed label/account revision/policy revision are a coherent original tuple, not independently chosen latest fields.",
+      "common_assertions": [
+        "READ_ONLY"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER; actual native/platform evidence only",
+        "ALL-CLIENT for applicable admitted RPC integration"
+      ],
+      "network_failure_profiles": [
+        "N0",
+        "N1",
+        "N2; no central prerequisite for already available local facts",
+        "case-specific restart/lifecycle/fault variants"
+      ],
+      "variants": [
+        {
+          "change": "supported native label/account update to b.before/A6 before cut, matching activated P3/CONFIG3 at cut and exact target allow",
+          "expected": "exact inert REC-B/b.before/A6/P3 projection"
+        },
+        {
+          "change": "label/account/policy update occurs after CUT-17",
+          "expected": "BASE_PROJECTION REC-B/b.original/A7/P4"
+        },
+        {
+          "change": "matching policy deny is activated before CUT-17 and only later replaced by allow",
+          "expected": "PROVEN_NULL at CUT-17"
+        },
+        {
+          "change": "matching policy allow P4 is active at CUT-17 and deny only activates later",
+          "expected": "BASE_PROJECTION; later deny cannot rewrite earlier observation"
+        },
+        {
+          "change": "needed account/policy/configuration version missing or damaged, with otherwise plausible current values",
+          "expected": "UNAVAILABLE; no mixed tuple, default grant or truncation"
+        }
+      ],
+      "public_binding_questions": [
+        "HAPI-02",
+        "HAPI-03"
+      ]
+    },
+    {
+      "case_id": "HREC-V1-006",
+      "title": "Exact order ORDER_HANDOFF/PERFORM and scope with deny precedence",
+      "status": "NOT_RUN",
+      "fixture_ids": [
+        "F-HREC-BASE"
+      ],
+      "layers": [
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "scenario_gate_refs": [
+        "OWN-06",
+        "LF-ORDER-02",
+        "#25",
+        "#51",
+        "OWN-01",
+        "CFG-03",
+        "Q-SEC-05"
+      ],
+      "source_refs": [
+        "S-HREC",
+        "S-OPS-2",
+        "S-COMPANY-1"
+      ],
+      "actions": [
+        "Query exact ORDER-HIST-001/REC-B, independently varying genuine known before-cut policy/account scope. Untrusted current policy/session/epoch/assignment hints cannot replace the producer-bound original facts."
+      ],
+      "expected": "Only the exact original receiving grant with genuine same-branch account and matching activated configuration yields eligibility.",
+      "common_assertions": [
+        "READ_ONLY"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER; actual native/platform evidence only",
+        "ALL-CLIENT for applicable admitted RPC integration"
+      ],
+      "network_failure_profiles": [
+        "N0",
+        "N1",
+        "N2; no central prerequisite for already available local facts",
+        "case-specific restart/lifecycle/fault variants"
+      ],
+      "variants": [
+        {
+          "policy": "matching activated same-branch exact ORDER-HIST-001 ORDER_HANDOFF/PERFORM allow, no deny",
+          "expected": "BASE_PROJECTION"
+        },
+        {
+          "policy": "allow only another order, ORDER_REASSIGN, READ, REQUEST or a manager title; exact ORDER_HANDOFF/PERFORM absent",
+          "expected": "PROVEN_NULL"
+        },
+        {
+          "policy": "broad allow plus explicit exact-target or applicable scope deny",
+          "expected": "PROVEN_NULL; explicit deny wins"
+        },
+        {
+          "policy": "recipient is genuinely known only as enabled account in B2/another company; same human-directory link and foreign grant supplied",
+          "expected": "PROVEN_NULL for same-branch receiving requirement; no inherited B1 account"
+        },
+        {
+          "policy": "complete native facts prove no matching activated policy/configuration at original cut",
+          "expected": "PROVEN_NULL"
+        },
+        {
+          "policy": "matching original policy/configuration cannot be established because needed history is missing or supplied policy is substituted",
+          "expected": "UNAVAILABLE"
+        }
+      ],
+      "public_binding_questions": [
+        "HAPI-01",
+        "HAPI-04"
+      ]
+    },
+    {
+      "case_id": "HREC-V1-007",
+      "title": "Genuine original origin cannot be replaced by census, flags or bearer",
+      "status": "NOT_RUN",
+      "fixture_ids": [
+        "F-HREC-NO-ORIGIN",
+        "F-HREC-KNOWN-ABSENT"
+      ],
+      "layers": [
+        "L1",
+        "L2"
+      ],
+      "scenario_gate_refs": [
+        "OWN-06",
+        "LF-ORDER-02",
+        "#25",
+        "#51",
+        "Q-DB-02",
+        "Q-SEC-09"
+      ],
+      "source_refs": [
+        "S-HREC",
+        "S-DOMAIN-4",
+        "S-QUALITY-7-9"
+      ],
+      "actions": [
+        "With native origin missing, provide each plausible substitute through the actual permitted verification input/setup boundary. Separately supply complete genuine native origin proving absence."
+      ],
+      "expected": [
+        "Every substitute variant: UNAVAILABLE, even if it agrees byte-for-byte with expected visible fields. Genuine proven absence fixture: PROVEN_NULL.",
+        "No supplied authority snapshot, session or candidate chooses a different scope/epoch/assignment/history/policy or creates original enrollment."
+      ],
+      "common_assertions": [
+        "READ_ONLY"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER; actual native/platform evidence only",
+        "ALL-CLIENT for applicable admitted RPC integration"
+      ],
+      "network_failure_profiles": [
+        "N0",
+        "N1",
+        "N2; no central prerequisite for already available local facts",
+        "case-specific restart/lifecycle/fault variants"
+      ],
+      "variants": [
+        {
+          "substitute": "current census candidate/header",
+          "expected": "UNAVAILABLE"
+        },
+        {
+          "substitute": "audit flag claiming employee enabled or authorized",
+          "expected": "UNAVAILABLE"
+        },
+        {
+          "substitute": "caller-supplied activated policy snapshot",
+          "expected": "UNAVAILABLE"
+        },
+        {
+          "substitute": "private bearer or authenticated current principal",
+          "expected": "UNAVAILABLE"
+        },
+        {
+          "substitute": "a retained inert historical projection from another record/callback",
+          "expected": "UNAVAILABLE"
+        }
+      ],
+      "public_binding_questions": [
+        "HAPI-01",
+        "HAPI-03",
+        "HAPI-05"
+      ]
+    },
+    {
+      "case_id": "HREC-V1-008",
+      "title": "Incomplete or unsupported native chronology stays unavailable",
+      "status": "NOT_RUN",
+      "fixture_ids": [
+        "F-HREC-HISTORY-GAP",
+        "F-HREC-NO-ORIGIN"
+      ],
+      "layers": [
+        "L1",
+        "L2",
+        "L5"
+      ],
+      "scenario_gate_refs": [
+        "OWN-06",
+        "LF-ORDER-02",
+        "#25",
+        "#51",
+        "REL-09",
+        "Q-DB-02",
+        "Q-RES-08",
+        "Q-RES-09",
+        "Q-RES-11"
+      ],
+      "source_refs": [
+        "S-HREC",
+        "S-DOMAIN-8",
+        "S-QUALITY-7-10"
+      ],
+      "actions": [
+        "Feed each genuinely unqualified required native lineage condition to the verification boundary; inspect failure and preserved original facts. After an actual supported repair/complete new scan, query again in its newly valid callback."
+      ],
+      "expected": [
+        "Every listed unqualified condition: UNAVAILABLE, never truncated eligible/absent. No default account/policy/credential or partial completion.",
+        "A subsequently genuine complete supported scan can produce its own exact projection/null outcome; earlier unavailable result is not relabeled as passing evidence."
+      ],
+      "common_assertions": [
+        "READ_ONLY"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER; actual native/platform evidence only",
+        "ALL-CLIENT for applicable admitted RPC integration"
+      ],
+      "network_failure_profiles": [
+        "N0",
+        "N1",
+        "N2; no central prerequisite for already available local facts",
+        "case-specific restart/lifecycle/fault variants"
+      ],
+      "variants": [
+        {
+          "condition": "missing genuine original enrollment/account origin",
+          "expected": "UNAVAILABLE"
+        },
+        {
+          "condition": "damaged or incomplete required native account/security history",
+          "expected": "UNAVAILABLE"
+        },
+        {
+          "condition": "unsupported or unknown security change within required lineage",
+          "expected": "UNAVAILABLE"
+        },
+        {
+          "condition": "contradictory/nonchronological lineage not qualified as supported complete history",
+          "expected": "UNAVAILABLE"
+        },
+        {
+          "condition": "native history/verification capacity exhaustion before complete lineage",
+          "expected": "UNAVAILABLE"
+        }
+      ],
+      "public_binding_questions": [
+        "HAPI-03",
+        "HAPI-04",
+        "HAPI-06"
+      ]
+    },
+    {
+      "case_id": "HREC-V1-009",
+      "title": "Query authority is limited to its active installed callback",
+      "status": "NOT_RUN",
+      "fixture_ids": [
+        "F-HREC-BASE"
+      ],
+      "layers": [
+        "L1",
+        "L2"
+      ],
+      "scenario_gate_refs": [
+        "OWN-06",
+        "LF-ORDER-02",
+        "#25",
+        "#51",
+        "Q-SEC-04",
+        "Q-SEC-09"
+      ],
+      "source_refs": [
+        "S-HREC",
+        "S-QUALITY-9"
+      ],
+      "actions": [
+        "Keep order/recipient/native facts identical and attempt the public query in each lifecycle context. Do not infer query authority from a retained object."
+      ],
+      "expected": "Valid context gives BASE_PROJECTION; every disallowed context gives UNAVAILABLE, not a proven absence or borrowed result.",
+      "common_assertions": [
+        "READ_ONLY"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER; actual native/platform evidence only",
+        "ALL-CLIENT for applicable admitted RPC integration"
+      ],
+      "network_failure_profiles": [
+        "N0",
+        "N1",
+        "N2; no central prerequisite for already available local facts",
+        "case-specific restart/lifecycle/fault variants"
+      ],
+      "variants": [
+        {
+          "context": "genuine active installed producer callback after complete lineage, in its owning callback/coroutine",
+          "expected": "BASE_PROJECTION"
+        },
+        {
+          "context": "before lineage completes / no installed callback",
+          "expected": "UNAVAILABLE"
+        },
+        {
+          "context": "retained RuntimeHistoricalCommand object after originating callback returns",
+          "expected": "UNAVAILABLE"
+        },
+        {
+          "context": "another active callback, even while original callback is still active",
+          "expected": "UNAVAILABLE for borrowed old authority"
+        },
+        {
+          "context": "another coroutine borrowing the original retained command",
+          "expected": "UNAVAILABLE"
+        },
+        {
+          "context": "cancelled, abandoned or closed scan/callback",
+          "expected": "UNAVAILABLE"
+        }
+      ],
+      "public_binding_questions": [
+        "HAPI-05",
+        "HAPI-06"
+      ]
+    },
+    {
+      "case_id": "HREC-V1-010",
+      "title": "Cancellation and cleanup do not leave reusable authority",
+      "status": "NOT_RUN",
+      "fixture_ids": [
+        "F-HREC-BASE",
+        "F-HREC-HISTORY-GAP"
+      ],
+      "layers": [
+        "L1",
+        "L2",
+        "L5"
+      ],
+      "scenario_gate_refs": [
+        "OWN-06",
+        "LF-ORDER-02",
+        "#25",
+        "#51",
+        "Q-SEC-04",
+        "Q-RES-11"
+      ],
+      "source_refs": [
+        "S-HREC",
+        "S-QUALITY-5-9-10"
+      ],
+      "actions": [
+        "Start a valid native producer, capture its command object, then independently complete normally, cancel, abandon/close or terminate on unavailable lineage. Attempt query from retained object. Start a new independent genuine complete scan afterward."
+      ],
+      "expected": [
+        "After each ending, retained/borrowed old query is UNAVAILABLE; no eligible/null result from stale callback authority.",
+        "A new correctly installed complete callback can query its own original record and return BASE_PROJECTION. Previous cancellation/exception/cleanup cannot contaminate that observation or grant another callback authority.",
+        "No cleanup creates authentication, acceptance or mutates protected history. Existing returned inert value may remain a historical value, with no live capability attached."
+      ],
+      "common_assertions": [
+        "READ_ONLY"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER; actual native/platform evidence only",
+        "ALL-CLIENT for applicable admitted RPC integration"
+      ],
+      "network_failure_profiles": [
+        "N0",
+        "N1",
+        "N2; no central prerequisite for already available local facts",
+        "case-specific restart/lifecycle/fault variants"
+      ],
+      "public_binding_questions": [
+        "HAPI-05",
+        "HAPI-06"
+      ]
+    },
+    {
+      "case_id": "HREC-V1-011",
+      "title": "Projection is inert, minimal and never secret-bearing acceptance",
+      "status": "NOT_RUN",
+      "fixture_ids": [
+        "F-HREC-BASE",
+        "F-HREC-KNOWN-ABSENT",
+        "F-HREC-NO-ORIGIN"
+      ],
+      "layers": [
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "scenario_gate_refs": [
+        "OWN-06",
+        "LF-ORDER-02",
+        "#25",
+        "#51",
+        "OWN-02",
+        "Q-SEC-08",
+        "Q-SEC-09"
+      ],
+      "source_refs": [
+        "S-HREC",
+        "S-OPS-2",
+        "S-DOMAIN-4",
+        "S-QUALITY-9"
+      ],
+      "actions": [
+        "Observe projection/null/unavailable public values and any permitted serialization/diagnostic surface. Keep generated synthetic credential/account/token bytes protected. Try treating an existing inert projection as current authorization or as sufficient recorded-command acceptance while mandatory original-manager/business/native/current-closure evidence is missing."
+      ],
+      "expected": [
+        "Eligible result contains exact inert actor ID, login label, account revision and policy revision for its cut. No credential, raw account bytes, token, bearer or authenticated recipient principal is exposed by projection or failure.",
+        "Null/unavailable do not leak hidden native records or substitute an authenticated principal.",
+        "The predicate alone accepts no recorded command and grants no current login/writer authority. Missing original manager authorization, full sources/effects/resources, native completion or current closure still prevents acceptance; no ordinary transfer or auth session is created."
+      ],
+      "common_assertions": [
+        "READ_ONLY"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER; actual native/platform evidence only",
+        "ALL-CLIENT for applicable admitted RPC integration"
+      ],
+      "network_failure_profiles": [
+        "N0",
+        "N1",
+        "N2; no central prerequisite for already available local facts",
+        "case-specific restart/lifecycle/fault variants"
+      ],
+      "public_binding_questions": [
+        "HAPI-02",
+        "HAPI-05",
+        "HAPI-07"
+      ]
+    },
+    {
+      "case_id": "HREC-V1-012",
+      "title": "Native restart and real integration preserve the original observation",
+      "status": "NOT_RUN",
+      "fixture_ids": [
+        "F-HREC-BASE",
+        "F-HREC-LATE-ENROLL",
+        "F-HREC-HISTORY-GAP"
+      ],
+      "layers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "scenario_gate_refs": [
+        "OWN-06",
+        "LF-ORDER-02",
+        "#25",
+        "#51",
+        "REL-04",
+        "REL-09",
+        "Q-DB-02",
+        "Q-DB-10",
+        "Q-RES-09",
+        "Q-RES-10"
+      ],
+      "source_refs": [
+        "S-HREC",
+        "S-QUALITY-3-4",
+        "S-QUALITY-7-10"
+      ],
+      "actions": [
+        "Generate actual supported native origin/history in isolated protected production persistence; query via the real native producer. Restart/reopen, install a new genuine callback after complete lineage and query the same recorded command. Exercise the protected same-device and applicable admitted RPC verification workflows without inventing a standalone wire helper."
+      ],
+      "expected": [
+        "BASE remains exact REC-B/b.original/A7/P4 after supported restart, not today census; LATE-ENROLL remains PROVEN_NULL; incomplete required history remains UNAVAILABLE.",
+        "Old retained callback objects cannot become authoritative after restart; new valid producer derives original cut/scope from genuine original record. No bearer-token resurrection or replay as new current authorization.",
+        "Controlled projections and pure callback seams are unit evidence only. Genuine native origin/history/restart, production protected persistence and admitted RPC integration are unverified until actual execution. Central work remains held; unavailable native/platform facilities are gaps, not passes."
+      ],
+      "common_assertions": [
+        "READ_ONLY"
+      ],
+      "platform_profiles": [
+        "ALL-MASTER; actual native/platform evidence only",
+        "ALL-CLIENT for applicable admitted RPC integration"
+      ],
+      "network_failure_profiles": [
+        "N0",
+        "N1",
+        "N2; no central prerequisite for already available local facts",
+        "case-specific restart/lifecycle/fault variants"
+      ],
+      "public_binding_questions": [
+        "HAPI-01",
+        "HAPI-03",
+        "HAPI-05",
+        "HAPI-08"
+      ]
+    }
+  ]
+}

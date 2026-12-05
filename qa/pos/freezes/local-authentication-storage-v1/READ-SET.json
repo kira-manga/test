@@ -1,0 +1,80 @@
+{
+  "design": "local-authentication-storage-v1",
+  "prepared_date_utc": "2026-10-27",
+  "designer": "/root/authentication_storage_test_design",
+  "repository_root": "/root/projects/ukkera/kmp-apps-pos",
+  "input_boundary": "instruction-enforced; not an OS filesystem sandbox",
+  "assigned_write_directory": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-authentication-storage-v1",
+  "design_state": "UNFROZEN",
+  "execution_status": "NOT_RUN",
+  "inputs": [
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/AGENTS.md",
+      "sha256": "ed29f85aa0a14b887d5af4e7f2022340a4ec2691f31ecb524e4cadbee6bc94a6",
+      "read_mode": "full text; assigned QA isolation instructions"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "read_mode": "full text; owner's local scope and mandatory independent verification"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "read_mode": "full text; archive path/hash metadata only, including metadata of excluded files"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/contracts/LOCAL-AUTHENTICATION-STORAGE-BEHAVIOR-v1.md",
+      "sha256": "73a537145fe6227909a986578ecedaafcb066e307d09bc53793959fbcccd519b",
+      "read_mode": "full text; only assigned public behavior contract"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "matches_original_manifest": true,
+      "read_mode": "full-file text read requested; aggregate output truncated; relevant register plus lines 160–300 explicitly supplemented; full text loaded programmatically solely to validate referenced original IDs"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "matches_original_manifest": true,
+      "read_mode": "explicit-file heading/security keyword scans; lines 1–40"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "matches_original_manifest": true,
+      "read_mode": "explicit-file heading/security keyword scans; requested excerpts 1–116, 248–312, 349–396; relevant truncated portions explicitly supplemented at 90–115, 276–312, 349–369, 387–396"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "matches_original_manifest": true,
+      "read_mode": "explicit-file heading/security/gate scans; requested excerpts 1–128, 147–163, 181–222, 295–360; relevant truncated layer/fixture portions explicitly supplemented at 9–61 and 64–85; full text loaded programmatically solely to validate referenced original gate IDs"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "matches_original_manifest": true,
+      "read_mode": "explicit-file filtered original requirement rows: OWN-01/02, CASH-06, REL-01/04/05/06/07/08/09/10, CFG-02/04/05, UX-04/06/07"
+    }
+  ],
+  "input_sha256_method": "sha256sum on exactly the nine permitted file paths above; all five consulted original-file hashes match original-manifest.json",
+  "excluded_not_read": [
+    "qa/pos/requirements/original/BACKEND_ARCHITECTURE_REVIEW.md",
+    "qa/pos/requirements/original/backend-review/*",
+    "root/application AGENTS.md and implementation context",
+    "application/source checkouts, mirrors, diffs and implementation-derived tests",
+    "other assigned contracts/designs, frozen evidence, executor logs and implementer reasoning"
+  ],
+  "own_output_validation_reads": [
+    "qa/pos/designs/local-authentication-storage-v1/SPECIFICATION.md",
+    "qa/pos/designs/local-authentication-storage-v1/PREREQUISITES-AND-AMBIGUITIES.md",
+    "qa/pos/designs/local-authentication-storage-v1/EXECUTION-REGISTER.csv",
+    "qa/pos/designs/local-authentication-storage-v1/READ-SET.json",
+    "qa/pos/designs/local-authentication-storage-v1/ISOLATION-ATTESTATION.md"
+  ],
+  "output_hash_delivery": "Final SHA-256 values for the five output files are delivered to the lead separately, avoiding a self-referential hash inside this file.",
+  "applications_builds_tests_dependencies_backend_git_network_executed": false,
+  "nested_delegation": false
+}

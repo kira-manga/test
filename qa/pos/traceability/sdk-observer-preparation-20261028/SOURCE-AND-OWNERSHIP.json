@@ -1,0 +1,104 @@
+{
+  "baseCommit": "6bd9243b878912cdcd129bce3d4c511d9446fc14",
+  "centralImplementationAndVerification": "HELD",
+  "checks": {
+    "actualProducer": "FAIL_PREPARATION_NOT_QUALIFICATION",
+    "applicationBuildsTests": "NOT_RERUN_NO_APPLICATION_SOURCE_CHANGES",
+    "deviceNativeRpcAcceptance": "NOT_RUN",
+    "gitDiffCheck": "PASS",
+    "pythonAst": "PASS"
+  },
+  "classification": "TOOLS_SOURCE_INTEGRATION_AND_ACTUAL_FAILED_SDK_PREPARATION_NOT_ACCEPTANCE",
+  "implementer": "/root/sdk_rpc_continuation",
+  "independentTestDesigner": "NONE_FOR_THIS_TOOL_SLICE",
+  "leadReviewerIntegratorExecutor": "/root",
+  "pairingRevision001": {
+    "blockers": [
+      "EXPIRED_KNOWN_NO_SIGNATURE_CONSENT_NO_RECOVERY",
+      "ONE_WAY_PAIRING_FOREIGN_LEDGER_ID_RESERVATION"
+    ],
+    "implementer": "/root/opening_stock_delivery",
+    "leadReviewer": "/root",
+    "manifestSha256": "0f19351e1622c2a2503b869ca4397ae5767320cc7baab68b4da258b144343132",
+    "patchSha256": "aa4df17d333f76ae71c046749aab60719531808364331d990783e4f49f709353",
+    "separateSourceReviewer": "/root/opening_stock_source_review",
+    "status": "SOURCE_REVIEW_HOLD_NOT_INTEGRATED"
+  },
+  "producer": {
+    "command": "python3 -B tools/p2pkit_prepare.py producer --input-roots .workspace/sdk-producer-input-selection-20261028/INPUT-SELECTION.json",
+    "exitCode": 1,
+    "preservedArtifacts": {
+      "gradle.log": {
+        "bytes": 12946,
+        "relativePath": "apps/pos/.workspace/sdk-builds/45139a7fd28a4c5d7f415b08c71734ff18d1ce8de96cf544e624edb0330fa619/preparation/0c52105d29f24dbabc436736c8678f3f/gradle.log",
+        "sha256": "b5398841f105d62dc52342a1536c1af66ac4228036fb42ed343812dd85c7b145"
+      },
+      "preparation.json": {
+        "bytes": 5649,
+        "relativePath": "apps/pos/.workspace/sdk-builds/45139a7fd28a4c5d7f415b08c71734ff18d1ce8de96cf544e624edb0330fa619/preparation/0c52105d29f24dbabc436736c8678f3f/preparation.json",
+        "sha256": "51beb118f941c65da8cb97eac5ea9089d5957fb95c4c899831eedfdf90941697"
+      },
+      "producer-buildsrc-observer.json": {
+        "bytes": 39757,
+        "relativePath": "apps/pos/.workspace/sdk-builds/45139a7fd28a4c5d7f415b08c71734ff18d1ce8de96cf544e624edb0330fa619/preparation/0c52105d29f24dbabc436736c8678f3f/producer-buildsrc-observer.json",
+        "sha256": "cfda908ff5297b2bab61963057ee9a74366365220f78297da84cfa876d76e7a2"
+      },
+      "producer-observer.json": {
+        "bytes": 5369920,
+        "relativePath": "apps/pos/.workspace/sdk-builds/45139a7fd28a4c5d7f415b08c71734ff18d1ce8de96cf544e624edb0330fa619/preparation/0c52105d29f24dbabc436736c8678f3f/producer-observer.json",
+        "sha256": "b0227bd467d7aa8a723b5e59af4263ef00bb34f470bb5f3d962a29a01aaa4afd"
+      }
+    },
+    "runId": "0c52105d29f24dbabc436736c8678f3f",
+    "sourceRecipeSha256": "45139a7fd28a4c5d7f415b08c71734ff18d1ce8de96cf544e624edb0330fa619"
+  },
+  "readiness": "INCOMPLETE_NOT_OWNER_READY",
+  "requirementRegister": "qa/pos/traceability/device-revocation-sdk-20261028/REQUIREMENT-STATUS.csv",
+  "schema": 1,
+  "separateSourceReviewer": "/root/opening_stock_source_review",
+  "sourcePacketSeals": {
+    "SEAL.json": "6c40ca2f7c5b5e6b99839c05aade284c3a8cbbf039401f4588a47f458ad9bca3",
+    "manifest.json": "20d7da8a260dee9b5b38cba0591edb789e11b03b0e7cc819d77484a27835b4e7",
+    "pos.patch": "748af63c947597d623df6a3a195ae63e47b8f36adcd447632617407009e95987",
+    "targets.json": "bed833239c45f1d28f82258d03fff65f81a57785a33e081ae21e031b2801962b"
+  },
+  "targets": {
+    "tools/p2pkit_compile_binding.py": {
+      "after": {
+        "bytes": 109381,
+        "mode": 493,
+        "sha256": "8010a8064117088488287cbf6d6333d1d46eecc793b3969fd086423ebc5db4eb"
+      },
+      "before": {
+        "bytes": 91891,
+        "mode": 493,
+        "sha256": "bd707e44b773895c7c16f647926aceb67664fc2651eeb6d8c36ee31b351e3ba8"
+      }
+    },
+    "tools/p2pkit_prepare.py": {
+      "after": {
+        "bytes": 37890,
+        "mode": 493,
+        "sha256": "ea41f74b27cafd16829965ce7b809247cff8abcb6a837d58493c6a3311509f59"
+      },
+      "before": {
+        "bytes": 37593,
+        "mode": 493,
+        "sha256": "f3c273923bf377fc49869a2d2a14d5afbfa48808eaad0dd959002e50e00f4011"
+      }
+    },
+    "tools/p2pkit_producer_observer.gradle": {
+      "after": {
+        "bytes": 28248,
+        "mode": 420,
+        "sha256": "54c3ddc9660111ba74690c782b778a87ad4770f87f014462c9abf6d94b7279dd"
+      },
+      "before": {
+        "bytes": 19808,
+        "mode": 420,
+        "sha256": "e1398f4a05be3feb5f284ad28dc50c40096ae9e149c0c297bb2c16d32198cb08"
+      }
+    }
+  },
+  "testCasesOrExpectedResultsChanged": false
+}

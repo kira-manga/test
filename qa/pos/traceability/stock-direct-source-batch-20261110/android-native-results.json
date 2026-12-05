@@ -1,0 +1,136 @@
+{
+  "run_id": 42894356180,
+  "run_url": "https://github.com/kira-manga/test/actions/runs/42894356180",
+  "artifact_id": 13798789846,
+  "artifact_name": "pos-android-cold-original-api35-42894356180-1",
+  "result": "FAIL_PROCESS_SIGNALED_NO_COMPLETED_METHOD",
+  "methods_started": 1,
+  "methods_completed": 0,
+  "methods_passed": 0,
+  "pair": {
+    "source_revision": "0833f397f8d7e160f2acb553f0ca4b94d1adf658",
+    "runtime_tests_source_revision": "0833f397f8d7e160f2acb553f0ca4b94d1adf658",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "31f04129cf856ee261c9ef059d60d438c74c995d04124086f5865824f8a3f360",
+      "bytes": 34251438
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+      "bytes": 5406403
+    }
+  },
+  "verified_app_and_executor_bytes": true,
+  "provenance": {
+    "harness_revision": "1ea6ca0a824b4de6ec55bae811c0da46f3a29121",
+    "snapshot_source_revision": "0833f397f8d7e160f2acb553f0ca4b94d1adf658",
+    "expected_apk_source_revision": "0833f397f8d7e160f2acb553f0ca4b94d1adf658",
+    "expected_android_sdk": "35",
+    "expected_android_abi": "",
+    "expected_android_page_size": "",
+    "repository": "kira-manga/test",
+    "workflow": "POS Android cold original backend (manual, auxiliary)",
+    "run_id": "42894356180",
+    "run_attempt": "1",
+    "aot_compile_requested": "true",
+    "runner_os": "Linux",
+    "runner_arch": "X64",
+    "runner_image": "ubuntu26"
+  },
+  "process_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 3982,
+        "reason": 2,
+        "subreason": 0,
+        "status": 9,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0,
+        "reason_name": "SIGNALED"
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "request_progress": {
+    "INSTALL_SKU": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "CONFIGURE_WAREHOUSE": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "CONFIGURE_ROUTE": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "APPROVE_OPENING": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "INITIALIZE_STOCK": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "OPENING_STOCK": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "CONFIGURE_CUSTODIAN": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "CONFIGURE_DRAWER": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "OPEN_DRAWER": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "CREATE_ORDER": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "BEGIN_COLLECTION": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "ORIGINAL_START": {
+      "status": "DISPATCH_PENDING",
+      "reply_kind": null
+    }
+  },
+  "physical_start_phases": [
+    "PHYSICAL_START_AUTHENTICATION_ENTERED",
+    "PHYSICAL_START_AUTHENTICATION_RETURNED",
+    "PHYSICAL_START_PREFLIGHT_ENTERED",
+    "PHYSICAL_START_PREPARATION_ENTERED",
+    "PHYSICAL_START_PREPARATION_RETURNED"
+  ],
+  "payment_preparation_phases": [
+    "COLLECTION_ENTERED",
+    "COLLECTION_RETURNED",
+    "STOCK_ENTERED",
+    "STOCK_RETURNED",
+    "REQUIREMENT_ENTERED",
+    "REQUIREMENT_RETURNED",
+    "VACANCY_RETURNED",
+    "OBSERVATIONS_RETURNED",
+    "LITERAL_STOCK_RETURNED",
+    "EVIDENCE_SEALED"
+  ],
+  "evidence_files": {
+    "cold-original-summary.json": "0ada1077ab28f40f61790e98339e9ca6ce5a23679360566878fe53c152c69472",
+    "native-owner-log.txt": "43400af60f38d35ee459d9b121089abc19f839f0901e508478cf95740601d9e9",
+    "cold-original.txt": "2cdd318b1c8b4e305ae015d0e124da0b3878d9a2a4138c0ea9c869452ca2752c",
+    "process-exit.json": "335f8ad0f45b3b64c310d74f0c86f81e7e8c4d59adb3b75e303e3f875fe662bc"
+  },
+  "limits": "Stock and complete handler preparation returned, including requirement/vacancy/observations/literal-stock/evidence sealing. No native acquisition, Start reply or confirmed cleanup observed. Original remains unresolved; signal9 proves neither timeout nor rollback. Existing executor/frozen assertions and original unsplit shared30000-ms budget unchanged. Does not execute later resource-alias batching at612c7e92. No unchanged retry or financial-method/native/owner acceptance is claimed."
+}

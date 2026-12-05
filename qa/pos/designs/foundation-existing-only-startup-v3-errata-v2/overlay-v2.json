@@ -1,0 +1,1326 @@
+{
+  "schema": "ukkera-pos/e3-002-existing-only-startup/v3-errata-v2/overlay",
+  "status": "NOT RUN",
+  "base": {
+    "v3": {
+      "commit": "83dba361fc492de3f28c4c1334fde8a29ae73f91",
+      "path": "qa/pos/designs/foundation-existing-only-startup-v3",
+      "files": {
+        "README.md": {
+          "bytes": 20059,
+          "sha256": "f3788a6e3e6af5385755dd6bf0909b2afac74e4331016aec583bbed23e4c3a81"
+        },
+        "cases.md": {
+          "bytes": 89080,
+          "sha256": "35c9beb9f0fe3aeab708318b483d8c143c90104a28bad2ea37ad86c915af87f6"
+        },
+        "fixtures.json": {
+          "bytes": 188858,
+          "sha256": "d2d4f6c68b5b98ccbb6a89c344ecc2c4f47b58585eb72f011ba303c164949ff6"
+        },
+        "coverage.md": {
+          "bytes": 66271,
+          "sha256": "ae1d5551bfa897863b9328fb3e847887fc5b80333e9b4385812b18d9e98634d7"
+        },
+        "RATIONALE.md": {
+          "bytes": 19315,
+          "sha256": "619e7a667efcb78fd3f319f4eeb8d14aa0447f1d0e87dfb67a6fa8f2a9b62913"
+        }
+      }
+    },
+    "v1": {
+      "commit": "3ac3a0cdebb5d4be93bf0d6f15bb9f447261284b",
+      "path": "qa/pos/designs/foundation-existing-only-startup-v3-errata-v1",
+      "files": {
+        "README.md": {
+          "bytes": 23014,
+          "sha256": "aff4d5b2302d51e4ac6f1b6f75ef63874bba1214952a1e48de3efd96b131b375"
+        },
+        "cases-errata.md": {
+          "bytes": 54585,
+          "sha256": "850c6005724464f9b92f11bbe56d148e3e4ff2a7a85ae5a1f7984a1b7a8aa582"
+        },
+        "coverage-errata.md": {
+          "bytes": 26731,
+          "sha256": "76a317db687fe5c983a2af9653db97e2e689d0fe2358f7b3c9c94b2c6d94977c"
+        },
+        "inventory.json": {
+          "bytes": 62812,
+          "sha256": "78c3f28f0b17c66fbd2605f46e054829017139c91391e1e0a5d5dde72f39f79b"
+        },
+        "overlay.json": {
+          "bytes": 60036,
+          "sha256": "f88917b6e978a0aa9730b50fdf525e4534282f92da2fc714dbc9089c5ec4329b"
+        }
+      },
+      "apply_before": "this v2 overlay"
+    }
+  },
+  "effective": {
+    "case_count": 41,
+    "variant_count": 168,
+    "human_cases": "cases-errata-v2.md",
+    "inventory": "inventory-v2.json",
+    "runtime_status": "NOT RUN",
+    "precedence": [
+      "Original requirements and the assigned behavior contract D1-D10/C0-C9 remain authoritative.",
+      "C9 owner decision of 8 November 2026 (\"Allow reconnection after native validation.\") is preserved exactly.",
+      "A former target reference after Opened(master) is TRANSFERRED/ACCOUNTED to the exact returned Master; it is not a target close, native confirmation or current resource owner.",
+      "Apply the immutable v3 fixtures, then v3-errata-v1 overlay, then this v2 overlay, before any template, variant, profile or gate resolution.",
+      "cases-errata-v2.md replaces only the named human sections; all unnamed v3/v1 text is inherited.",
+      "If human replacement text and the patched machine metadata disagree, the specification is invalid; fail closed."
+    ]
+  },
+  "patch": {
+    "format": "RFC 6902 subset (test/replace/add/remove) with exact JSON pointers",
+    "allowed_operations": [
+      "test",
+      "replace",
+      "add",
+      "remove"
+    ],
+    "forbidden_operations": [
+      "move",
+      "copy"
+    ],
+    "pointer_rule": "RFC 6901; array append uses /cases/- or /variants/-",
+    "precondition_rule": "Every replace/remove is immediately preceded by a test of the old value. add requires the target to be absent and its parent to exist. Any failed test or missing pointer aborts the whole overlay.",
+    "test_value_semantics": "test values are immutable v1-effective preconditions only; they are not effective expectations. The following replace/add entries are effective.",
+    "apply_before": "template and variant scene resolution; after the v1 overlay",
+    "ops": [
+      {
+        "op": "test",
+        "path": "/schema",
+        "value": "ukkera-pos/e3-002-existing-only-startup/v3-errata-v1/fixtures"
+      },
+      {
+        "op": "replace",
+        "path": "/schema",
+        "value": "ukkera-pos/e3-002-existing-only-startup/v3-errata-v2/fixtures"
+      },
+      {
+        "op": "test",
+        "path": "/case_count",
+        "value": 40
+      },
+      {
+        "op": "replace",
+        "path": "/case_count",
+        "value": 41
+      },
+      {
+        "op": "test",
+        "path": "/variant_count",
+        "value": 162
+      },
+      {
+        "op": "replace",
+        "path": "/variant_count",
+        "value": 168
+      },
+      {
+        "op": "test",
+        "path": "/scope",
+        "value": "Existing-only automatic reopen of a retained Master and ownership/retirement of handles acquired by that path. Shared coordinator plus launch-record policy. This v3 errata v1 patches the immutable v3 files; it adds no production behavior. No production/native/owner completion claim."
+      },
+      {
+        "op": "replace",
+        "path": "/scope",
+        "value": "Existing-only automatic reopen of a retained Master and ownership/retirement of handles acquired by that path. Shared coordinator plus launch-record policy. This v3 errata v2 addendum applies after v3 errata v1 and adjudicates native target/Master custody, the transfer/accounting disposition of a former target reference, optional target-close diagnostics, and target-only retirement. It adds no production behavior. No production/native/owner completion claim."
+      },
+      {
+        "op": "test",
+        "path": "/supersedes",
+        "value": {
+          "path": "qa/pos/designs/foundation-existing-only-startup-v2",
+          "commit": "bd953295978552c32c52a6c184ce631ae82f0484",
+          "precedence": "v3-errata-v1 is the effective specification. It patches the immutable v3 files at 83dba361fc492de3f28c4c1334fde8a29ae73f91; every unpatched v3 value remains effective. v2/v1 remain historical and are not effective through cross-reference. The 34 launch-record vectors and the 24 coordinate UUIDs are unchanged."
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/supersedes",
+        "value": {
+          "path": "qa/pos/designs/foundation-existing-only-startup-v2",
+          "commit": "bd953295978552c32c52a6c184ce631ae82f0484",
+          "precedence": "v3-errata-v2 is the effective addendum. It is applied after the immutable v3 fixtures at 83dba361fc492de3f28c4c1334fde8a29ae73f91 and after v3-errata-v1 at 3ac3a0cdebb5d4be93bf0d6f15bb9f447261284b. Every unpatched v3/v1 value remains effective. v2/v1 remain historical and are not effective through cross-reference. The 34 launch-record vectors and 24 coordinate UUIDs are unchanged. The former target reference after Opened(master) is accounted as TRANSFERRED, not as an independent close obligation."
+        }
+      },
+      {
+        "op": "add",
+        "path": "/errata/v2",
+        "value": {
+          "version": "v3-errata-v2",
+          "base_v3_commit": "83dba361fc492de3f28c4c1334fde8a29ae73f91",
+          "base_v1_commit": "3ac3a0cdebb5d4be93bf0d6f15bb9f447261284b",
+          "base_v1_overlay_sha256": "f88917b6e978a0aa9730b50fdf525e4534282f92da2fc714dbc9089c5ec4329b",
+          "base_v1_inventory_sha256": "78c3f28f0b17c66fbd2605f46e054829017139c91391e1e0a5d5dde72f39f79b",
+          "human_cases": "cases-errata-v2.md",
+          "inventory": "inventory-v2.json",
+          "effective_case_count": 41,
+          "effective_variant_count": 168,
+          "adjudication": "Native target/Master custody, transfer accounting and optional target-close diagnostics",
+          "precedence": [
+            "Original requirements and the assigned behavior contract D1-D10/C0-C9 remain authoritative.",
+            "C9 owner decision of 8 November 2026 (\"Allow reconnection after native validation.\") is preserved exactly.",
+            "Apply the immutable v3 base, then the v3-errata-v1 overlay, then this v2 overlay, before any template/variant/profile/gate resolution.",
+            "cases-errata-v2.md replaces only the named human sections; all unnamed v3 and v1 text is inherited.",
+            "If human replacement text and the patched machine metadata disagree, the specification is invalid and no executor may choose one silently.",
+            "v3 and earlier versions remain immutable historical records; they are not effective through cross-reference."
+          ],
+          "runtime_status": "NOT RUN",
+          "reference_accounting": "Former target reference after Opened(master) is TRANSFERRED/ACCOUNTED to the exact returned Master; no separate close obligation."
+        }
+      },
+      {
+        "op": "test",
+        "path": "/reason_alias_semantics",
+        "value": "REASON-* and EX-* values are test-side aliases for opaque Unresolved(reason) values and thrown failures. They are not production error strings or a public error taxonomy; no native failure text is invented."
+      },
+      {
+        "op": "replace",
+        "path": "/reason_alias_semantics",
+        "value": "REASON-* and EX-* values are test-side aliases for opaque Unresolved(reason) values and thrown failures. They are not production error strings or a public error taxonomy; no native failure text is invented. They are also not a transfer-status oracle: an Unresolved/throw from openMaster does not say whether target custody transferred to an unreturned Master, nor whether any target close should be entered."
+      },
+      {
+        "op": "test",
+        "path": "/case_semantics",
+        "value": "Every variant resolves to an effective scene through scene_resolution after this overlay is applied. variant.expected is the final expected class. The complete arrange/action/assertion text remains authoritative in cases.md as corrected by cases-errata.md. v3 case/variant IDs are retained; E3V3-D7-08 and its two variants are new in this errata. The v3-errata-v1 directory is the effective version."
+      },
+      {
+        "op": "replace",
+        "path": "/case_semantics",
+        "value": "Every variant resolves to an effective scene through scene_resolution after the v1 and v2 overlays are applied. variant.expected is the final expected class. The complete arrange/action/assertion text remains authoritative in cases.md as corrected by cases-errata.md (v1) and cases-errata-v2.md (v2). v3 case/variant IDs are retained; E3V3-D7-08 and E3V3-D8-06 are addendum cases. The v3-errata-v2 directory is the effective version. Custody classes and reference dispositions in custody_semantics are test-side classifications, not public APIs or authority flags. A former target reference after Opened(master) is TRANSFERRED/ACCOUNTED to the exact returned Master and is not an independently closeable resource."
+      },
+      {
+        "op": "add",
+        "path": "/custody_semantics",
+        "value": {
+          "status": "test-side classification only; never a public API, return value, authority flag or production gate",
+          "reference_dispositions": {
+            "NATIVE_OWNER": "The returned target context currently owns the native lifetime. target.close() normal Unit is native confirmation only in this disposition. A retirement close is required.",
+            "TRANSFERRED": "openMaster returned Opened(master): the former target reference is positively accounted as transferred to the exact returned Master. It is not a current resource owner, not an independently closeable native lifetime and not a close obligation. Any actual target close is an optional diagnostic; Unit is not native confirmation and neither Unit nor throw/pending can confirm or prevent overall CLOSED once the actual current resource owners confirm.",
+            "HELD_TRANSFER_UNKNOWN": "openMaster returned Unresolved(reason) or threw and no documented public observation positively establishes retained target custody. The target reference is held/accounted with unknown transfer. No Master handle exists; no target-only CLOSED is permitted; no target close entry is required. Any actual target close is an optional diagnostic and is handle-only.",
+            "NO_HANDLE": "No target context was returned (target unresolved/throw/refused or no acquisition); no target reference exists."
+          },
+          "classes": {
+            "MASTER_NATIVE_TARGET_STALE": "openMaster returned Opened(master): Master is the native owner; the target reference disposition is TRANSFERRED and accounted to the exact returned Master; there is no separate target close obligation.",
+            "TARGET_NATIVE_PRE_TRANSFER": "openTarget returned Opened(context) and openMaster was never invoked, or a documented public retained-custody observation positively establishes retained target custody. The target is NATIVE_OWNER; target.close() Unit is native confirmation and a retirement close is required.",
+            "TARGET_CUSTODY_INDETERMINATE": "openMaster returned Unresolved/throw and no documented positive retained-custody observation exists. The target reference disposition is HELD_TRANSFER_UNKNOWN; no Master handle was returned; no target-only native CLOSED and no required target close.",
+            "NO_TARGET": "No target context was returned (target unresolved/throw/refused); no target reference exists.",
+            "NO_NATIVE_OWNER": "No native acquisition occurred (absent/STOP/read-error/unresolved record); no native owner handle exists."
+          },
+          "roles": {
+            "TARGET_NATIVE_OWNER": "The opened target context currently owns the native lifetime; disposition NATIVE_OWNER. A retirement close is required; close() normal Unit is the authoritative native close.",
+            "TARGET_TRANSFERRED_REFERENCE": "The target context was returned by openTarget, then openMaster returned Opened(master): disposition TRANSFERRED, accounted to the exact returned Master. The reference is inert for native close purposes and has no separate close obligation. An actual close is optional diagnostic only: Unit is handle-only, not native confirmation, and neither Unit nor throw/pending can confirm or prevent CLOSED once the current resource owners confirm. denyNewCeremonies is inert after transfer.",
+            "TARGET_CUSTODY_INDETERMINATE": "openMaster returned Unresolved(reason) or threw, and no documented public observation positively establishes either transfer or retained target custody. Disposition HELD_TRANSFER_UNKNOWN. No Master handle was returned. The target may still own the native lifetime or may have transferred to an unreturned Master. No target-only native CLOSED; no target close entry is required; an actual close is optional diagnostic and handle-only.",
+            "MASTER_NATIVE_OWNER": "openMaster returned Opened(master). Transfer is positively established; the Master is the current native owner. master.quiesceAndClose() true is the authoritative native close; false/throw/pending is not. The target reference is TRANSFERRED.",
+            "CLIENT_RESOURCE_OWNER": "A returned LocalSetupClient is an independent current resource/connection owner, not the target native lifetime owner. client.close() normal Unit confirms that client resource; it is not native lifetime confirmation.",
+            "NO_NATIVE_OWNER": "No target context or Master handle was returned (absent/STOP/read-error/unresolved record, target failure, or target refusal). A defensive lifecycle token may still exist, but no native owner handle exists to close."
+          },
+          "checkpoints": [
+            {
+              "phase": "openTarget in flight",
+              "native_owner": "NONE",
+              "target": "CALL_IN_FLIGHT"
+            },
+            {
+              "phase": "openTarget Opened(context), before openMaster",
+              "native_owner": "TARGET_NATIVE_OWNER",
+              "target": "NATIVE_OWNER"
+            },
+            {
+              "phase": "openMaster in flight",
+              "native_owner": "INDETERMINATE",
+              "target": "TRANSFER_IN_FLIGHT; do not close as native owner"
+            },
+            {
+              "phase": "openMaster Opened(master)",
+              "native_owner": "MASTER_NATIVE_OWNER",
+              "target": "TRANSFERRED/ACCOUNTED to the exact Master; no separate close obligation"
+            },
+            {
+              "phase": "openMaster Unresolved/throw",
+              "native_owner": "INDETERMINATE",
+              "target": "HELD_TRANSFER_UNKNOWN; no required close"
+            },
+            {
+              "phase": "retirement requested",
+              "native_owner": "current owner if positively established; otherwise INDETERMINATE",
+              "target": "deny/drain before closing; account transfer; capture late handles"
+            },
+            {
+              "phase": "target.close Unit while NATIVE_OWNER",
+              "native_owner": "NONE; native lifetime closed",
+              "target": "CLOSE_CONFIRMED"
+            },
+            {
+              "phase": "target.close Unit while TRANSFERRED",
+              "native_owner": "MASTER_NATIVE_OWNER unchanged",
+              "target": "TRANSFERRED unchanged; optional diagnostic only; not native confirmation; cannot prevent CLOSED"
+            },
+            {
+              "phase": "target.close Unit while HELD_TRANSFER_UNKNOWN",
+              "native_owner": "INDETERMINATE",
+              "target": "HELD_TRANSFER_UNKNOWN; optional diagnostic; native closure unconfirmed"
+            },
+            {
+              "phase": "master.quiesceAndClose true",
+              "native_owner": "NONE; native lifetime closed",
+              "master": "CLOSE_CONFIRMED"
+            },
+            {
+              "phase": "master.quiesceAndClose false/throw/pending",
+              "native_owner": "MASTER_NATIVE_OWNER unresolved",
+              "master": "CLOSE_UNCONFIRMED"
+            },
+            {
+              "phase": "client.close Unit",
+              "native_owner": "unchanged",
+              "client": "RESOURCE_CLOSE_CONFIRMED"
+            }
+          ],
+          "native_close_authority": {
+            "target": "Only while NATIVE_OWNER is target.close() Unit native lifetime confirmation. After Opened(master) the reference disposition is TRANSFERRED; any actual close is optional diagnostic and not native confirmation, and no separate close obligation exists. After openMaster Unresolved/throw the disposition is HELD_TRANSFER_UNKNOWN; any actual close is optional diagnostic and native closure remains unconfirmed.",
+            "master": "Only after openMaster Opened(master). quiesceAndClose() true is native lifetime confirmation; false/throw/pending is not.",
+            "client": "Independent current resource/connection owner. client.close() Unit confirms the client resource, not the target native lifetime."
+          },
+          "target_only_closed_rule": "Target-only all-confirm retirement is positively constructible only when the target is NATIVE_OWNER. The positive construction is: openTarget Opened(context), retirement requested while openTarget is held, openMaster never invoked, target.close entered once and returns Unit, no Master/Client owner, G-STARTUP-DRAIN observed, and independent normal Deferred completion. A target close after openMaster Unresolved/throw is not this construction and cannot report CLOSED; no target close entry is required after Unresolved/throw.",
+          "overall_closed_rule": "Overall retirement CLOSED requires: (1) every actual current resource owner close confirmed (target Unit while NATIVE_OWNER, Master true while MASTER_NATIVE_OWNER, each returned Client Unit); (2) the former target reference after Opened(master) accounted as TRANSFERRED to the exact returned Master (not a close or native confirmation); and (3) independent normal Deferred<Unit> completion. A transferred target reference is not a current resource owner and has no separate close obligation: an optional actual target close Unit is handle-only, and a pending/throwing optional stale close cannot confirm or prevent CLOSED once the current resource owners confirm. A target-only close cannot confirm CLOSED while custody is INDETERMINATE.",
+          "indeterminate_rule": "Native custody is indeterminate: openMaster Unresolved(reason) carries no transfer-status field. It neither establishes nor excludes transfer. The test must not infer no-transfer from the opaque reason, a missing Master handle, a binding read, a target.close outcome, a UI state, an absent close or a conservative refusal to close. The target reference is HELD_TRANSFER_UNKNOWN; no target-only CLOSED is permitted. No target close entry is required; if production enters one, it is an optional diagnostic at most once and its Unit/throw/pending is not native confirmation. Required shared-policy assertions are held ownership, no replacement and no false CLOSED. A missing optional close hook is NOT EXERCISED/UNVERIFIED for that hook, not policy failure or native PASS.",
+          "denial_rule": "denyNewCeremonies is a bounded denial while the target handle still owns custody and is inert after successful transfer; denyDataUse is a one-way pre-transfer denial, not proof of process death/resource closure; Master/Client denyNewWork are real owner-ingress boundaries. Actual calls are recorded; no exact count/order is prescribed. An effective documented denial may be evidence of retained target custody; an inert or absent result is not evidence of transfer. A denial throw is not close confirmation. An absent optional target close after Unresolved/throw is not a denial and is not a policy failure.",
+          "no_inference": [
+            "Opaque Unresolved(reason) or thrown openMaster does not establish transfer or no-transfer.",
+            "A missing Master handle does not prove the target retained custody.",
+            "Retained(material,binding) describes the original N-only positive record, not live custody.",
+            "materialAtOpen.coordinates is an immutable open-time record, not live custody.",
+            "A target close Unit is not native confirmation after transfer or while custody is indeterminate.",
+            "A transferred target reference is not an independently closeable resource; its optional close outcome cannot establish or block CLOSED.",
+            "An absent target close after Unresolved/throw is not proof of retained custody or transfer.",
+            "UI clearing, logical disconnection or localClientConnected=false is not native close confirmation.",
+            "A returned native handle does not prove a lifecycle token was not acquired."
+          ],
+          "template_custody": {
+            "T-ENTRY": "NO_NATIVE_OWNER",
+            "T-ACQUIRE": "MASTER_NATIVE_TARGET_STALE",
+            "T-TARGET-FAIL": "NO_TARGET",
+            "T-TARGET-THROW": "NO_TARGET",
+            "T-MASTER-FAIL": "TARGET_CUSTODY_INDETERMINATE",
+            "T-MASTER-THROW": "TARGET_CUSTODY_INDETERMINATE",
+            "T-MODE": "MASTER_NATIVE_TARGET_STALE",
+            "T-SETUP-DEF-NULL-RECEIPT-PRESENT": "MASTER_NATIVE_TARGET_STALE",
+            "T-SETUP-RECEIPT-NULL": "MASTER_NATIVE_TARGET_STALE",
+            "T-SETUP-BOTH-NULL": "MASTER_NATIVE_TARGET_STALE",
+            "T-SETUP-THROW": "MASTER_NATIVE_TARGET_STALE",
+            "T-CLIENT-NULL": "MASTER_NATIVE_TARGET_STALE",
+            "T-CLIENT-THROW": "MASTER_NATIVE_TARGET_STALE",
+            "T-CLIENT-STALE": "MASTER_NATIVE_TARGET_STALE",
+            "T-MISMATCH": "TARGET_NATIVE_PRE_TRANSFER",
+            "T-BINDING-CHANGED": "TARGET_NATIVE_PRE_TRANSFER",
+            "T-BINDING-UNAVAILABLE": "TARGET_NATIVE_PRE_TRANSFER",
+            "T-BINDING-DENIED": "TARGET_NATIVE_PRE_TRANSFER",
+            "T-BINDING-THROW": "TARGET_NATIVE_PRE_TRANSFER",
+            "T-GATE-HINT": "MASTER_NATIVE_TARGET_STALE",
+            "T-GATE-MODE": "MASTER_NATIVE_TARGET_STALE",
+            "T-GATE-CLIENT": "MASTER_NATIVE_TARGET_STALE",
+            "T-GATE-RETIRE": "MASTER_NATIVE_TARGET_STALE",
+            "T-LATE-MASTER": "MASTER_NATIVE_TARGET_STALE",
+            "T-LATE-CLIENT": "MASTER_NATIVE_TARGET_STALE",
+            "T-LATE-TARGET-CONFIRM": "TARGET_NATIVE_PRE_TRANSFER",
+            "T-LATE-TARGET-THROW": "TARGET_NATIVE_PRE_TRANSFER",
+            "T-RETIRE-PUBLISHED": "MASTER_NATIVE_TARGET_STALE",
+            "T-RETIRE-UNPUBLISHED": "MASTER_NATIVE_TARGET_STALE",
+            "T-RETIRE-SETUP-THROW": "MASTER_NATIVE_TARGET_STALE",
+            "T-RETIRE-TARGET-ONLY": "TARGET_CUSTODY_INDETERMINATE",
+            "T-WAITER-FIRST-CLOSE-CONFIRM": "MASTER_NATIVE_TARGET_STALE",
+            "T-WAITER-FIRST-CLOSE-THROW": "MASTER_NATIVE_TARGET_STALE",
+            "T-C7-02-SETUP-BOTH-NULL": "MASTER_NATIVE_TARGET_STALE",
+            "T-C7-02-SETUP-THROW": "MASTER_NATIVE_TARGET_STALE"
+          },
+          "expected_class_rules": {
+            "RETIRED_CLOSED": "Requires all actual current resource owner closes confirmed (target Unit while NATIVE_OWNER, Master true while MASTER_NATIVE_OWNER, each returned Client Unit), the former target reference after Opened(master) accounted as TRANSFERRED, and independent normal Deferred completion. A transferred/indeterminate target close is never required and cannot substitute for a current owner confirmation.",
+            "RETIRED_UNRESOLVED": "Required if any actual current resource owner close or unpublication is unconfirmed, or if native custody is INDETERMINATE. No CLOSED, no retry, no replacement. An absent optional target close hook is NOT EXERCISED/UNVERIFIED, not a failure or native PASS.",
+            "RETIRED_DEFENSE_CONDITIONAL": "Conditional defensive-throw outcome; the target reference is TRANSFERRED after Opened(master), so any target close is optional diagnostic and Master true plus Client confirmation are required for a CLOSED branch."
+          }
+        }
+      },
+      {
+        "op": "test",
+        "path": "/close_semantics/attempt_rule",
+        "value": "At most one close attempt per exact owner/descriptor, lifecycle-wide, and at most one confirmation per exact owner. A failed/pending/throw/false outcome is not confirmation and cannot be retried. A remaining first close of another acquired owner may be entered after a repeat request or after another owner's failure. No close is ordered relative to an optional withdrawal; optional withdrawal and independent closes have no required relative order."
+      },
+      {
+        "op": "replace",
+        "path": "/close_semantics/attempt_rule",
+        "value": "At most one close attempt per exact current resource owner/descriptor, lifecycle-wide, and at most one confirmation per exact current resource owner. A transferred target reference is not a current resource owner and has no close obligation; if production enters an optional stale close, at most one diagnostic attempt is recorded and it is not a native-owner attempt. A failed/pending/throw/false outcome is not confirmation and cannot be retried. A remaining first close of another current resource owner may be entered after a repeat request or after another owner's failure. No close is ordered relative to an optional withdrawal; optional withdrawal and independent closes have no required relative order."
+      },
+      {
+        "op": "test",
+        "path": "/close_semantics/confirmation_rule",
+        "value": "context.close()/client.close() normal Unit return or quiesceAndClose() true confirms that owner; false/throw/pending does not."
+      },
+      {
+        "op": "replace",
+        "path": "/close_semantics/confirmation_rule",
+        "value": "context.close()/client.close() normal Unit return or quiesceAndClose() true confirms that exact current resource owner close. A target Unit return is native lifetime confirmation only while the target is NATIVE_OWNER; after Opened(master) the reference is TRANSFERRED and any Unit is an optional diagnostic, not native confirmation; after openMaster Unresolved/throw it is an optional diagnostic with native custody HELD_TRANSFER_UNKNOWN. Master true is native lifetime confirmation only while the Master is the returned native owner. false/throw/pending is not confirmation. Overall CLOSED requires all actual current resource owner closes confirmed and does not require a transferred target close."
+      },
+      {
+        "op": "test",
+        "path": "/close_semantics/first_close",
+        "value": "The first_close profile applies only to the first actual suspend-close call entered among the acquired owners. It holds that call at G-FIRST-CLOSE and then returns its scripted outcome. It does not select the owner or the dispatch mode. Other independent closes may enter before or after that hold; the hold gates no other close."
+      },
+      {
+        "op": "replace",
+        "path": "/close_semantics/first_close",
+        "value": "The first_close profile applies only to the first actual suspend-close call among the current native owner and independent current resource owners (target while NATIVE_OWNER, Master while MASTER_NATIVE_OWNER, and each returned Client). A transferred target reference close is not eligible; it is not required, does not satisfy G-FIRST-CLOSE and gates no other close. If production enters an optional stale target close, it is recorded as a diagnostic. The profile does not select the owner or the dispatch mode. Other independent closes may enter before or after that hold; serial and concurrent production are both permitted."
+      },
+      {
+        "op": "test",
+        "path": "/close_semantics/rule",
+        "value": "Each acquired owner has its own close port. The controlled port responds to whichever close call production actually enters; it does not choose or constrain serial versus concurrent dispatch. No target/Master/Client close order is specified."
+      },
+      {
+        "op": "replace",
+        "path": "/close_semantics/rule",
+        "value": "Each current native/resource owner has its own close port. A transferred target reference has no required close port; an optional actual close, if production enters one, is observed. The controlled port responds to whichever close call production actually enters; it does not choose or constrain serial versus concurrent dispatch. No target/Master/Client close order is specified."
+      },
+      {
+        "op": "test",
+        "path": "/close_semantics/unentered_rule",
+        "value": "No test requires an unentered close after another owner fails/throws; every unconfirmed owner remains accounted."
+      },
+      {
+        "op": "replace",
+        "path": "/close_semantics/unentered_rule",
+        "value": "No test requires an unentered close after another handle/owner fails/throws; every unconfirmed current resource owner remains accounted. No test requires an optional target close after transfer or indeterminate custody; if production conservatively does not enter it, that conditional hook is NOT EXERCISED/UNVERIFIED, not a policy failure or native PASS."
+      },
+      {
+        "op": "test",
+        "path": "/close_semantics/repeat_rule",
+        "value": "A repeat request may admit the remaining FIRST close of another acquired owner that has not yet been entered. It must not duplicate an attempt for the exact same owner/descriptor, retry a throw/false/pending close, reacquire, publish or replace. A later first close of another owner cannot confirm a previously unconfirmed owner."
+      },
+      {
+        "op": "replace",
+        "path": "/close_semantics/repeat_rule",
+        "value": "A repeat request may admit the remaining FIRST close of another actual current resource owner that has not yet been entered. It must not duplicate an attempt for the exact same current owner/descriptor, retry a throw/false/pending close, retry or duplicate an optional stale target diagnostic, reacquire, publish or replace. A later first close of another current owner cannot confirm a previously unconfirmed owner."
+      },
+      {
+        "op": "test",
+        "path": "/close_semantics/post_closed_rule",
+        "value": "After positively confirmed CLOSED (all exact owners confirmed and independent normal Deferred completion), no new close, withdrawal, acquisition, publication or replacement is permitted."
+      },
+      {
+        "op": "replace",
+        "path": "/close_semantics/post_closed_rule",
+        "value": "After positively confirmed CLOSED (all actual current resource owner closes confirmed, transfer accounting complete and independent normal Deferred completion), no new close, withdrawal, acquisition, publication or replacement is permitted."
+      },
+      {
+        "op": "add",
+        "path": "/close_semantics/owner_term",
+        "value": "In close profiles, owner means the target/Master/Client handle or the FIRST_ENTERED eligible handle; it is not the opaque publication owner."
+      },
+      {
+        "op": "add",
+        "path": "/close_semantics/native_close_authority",
+        "value": {
+          "target": "Only while TARGET_NATIVE_OWNER. Unit is native lifetime confirmation. After Opened(master) the target is a stale handle and Unit is handle-only. After openMaster Unresolved/throw custody is indeterminate and Unit is handle-only.",
+          "master": "Only after openMaster Opened(master). quiesceAndClose() true is native lifetime confirmation; false/throw/pending is not.",
+          "client": "Independent resource/connection owner. client.close() Unit confirms the client resource, not the target native lifetime."
+        }
+      },
+      {
+        "op": "add",
+        "path": "/close_semantics/stale_handle_rule",
+        "value": "After openMaster Opened(master), the former target reference is TRANSFERRED and accounted to the exact returned Master. It is not an independently closeable resource and has no separate close obligation. If production enters an optional stale close, record it as a diagnostic; a Unit return is not native confirmation, and neither Unit nor throw/pending can confirm or prevent overall CLOSED once the Master and returned Clients confirm. Do not require or manufacture a pending/throwing native-close checkpoint on an inert reference."
+      },
+      {
+        "op": "add",
+        "path": "/close_semantics/indeterminate_rule",
+        "value": "Native custody is indeterminate: openMaster Unresolved(reason) carries no transfer-status field. It neither establishes nor excludes transfer. The test must not infer no-transfer from the opaque reason, a missing Master handle, a binding read, a target.close outcome, a UI state, an absent close or a conservative refusal to close. The target reference is HELD_TRANSFER_UNKNOWN; no target-only CLOSED is permitted. No target close entry is required; if production enters one, it is an optional diagnostic at most once and its Unit/throw/pending is not native confirmation. Required shared-policy assertions are held ownership, no replacement and no false CLOSED. A missing optional close hook is NOT EXERCISED/UNVERIFIED for that hook, not policy failure or native PASS."
+      },
+      {
+        "op": "add",
+        "path": "/close_semantics/overall_closed_rule",
+        "value": "Overall retirement CLOSED requires: (1) every actual current resource owner close confirmed (target Unit while NATIVE_OWNER, Master true while MASTER_NATIVE_OWNER, each returned Client Unit); (2) the former target reference after Opened(master) accounted as TRANSFERRED to the exact returned Master (not a close or native confirmation); and (3) independent normal Deferred<Unit> completion. A transferred target reference is not a current resource owner and has no separate close obligation: an optional actual target close Unit is handle-only, and a pending/throwing optional stale close cannot confirm or prevent CLOSED once the current resource owners confirm. A target-only close cannot confirm CLOSED while custody is INDETERMINATE."
+      },
+      {
+        "op": "test",
+        "path": "/settlement_semantics/retirement/completion_rule",
+        "value": "CLOSED requires all acquired owner closes confirmed AND independent normal Deferred<Unit> completion. A normally completed await alone does not confirm an unconfirmed native owner/publication and cannot produce CLOSED/success."
+      },
+      {
+        "op": "replace",
+        "path": "/settlement_semantics/retirement/completion_rule",
+        "value": "CLOSED requires all actual current resource owner closes confirmed (target Unit while NATIVE_OWNER, Master true while MASTER_NATIVE_OWNER, each returned Client Unit), transfer accounting for a former target reference (TRANSFERRED after Opened(master)), AND independent normal Deferred<Unit> completion. A normally completed await alone does not confirm an unconfirmed current owner/publication and cannot produce CLOSED/success. A transferred target reference has no separate close obligation; an optional target Unit/throw/pending cannot confirm or block CLOSED once current owners confirm. If native custody is INDETERMINATE, no target-only CLOSED is possible even if an optional target.close returns Unit."
+      },
+      {
+        "op": "test",
+        "path": "/settlement_semantics/retirement/closed_requires",
+        "value": [
+          "all acquired owner closes confirmed",
+          "independent normal Deferred<Unit> completion"
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/settlement_semantics/retirement/closed_requires",
+        "value": [
+          "all actual current resource owner closes confirmed: target Unit while NATIVE_OWNER, Master true while MASTER_NATIVE_OWNER, each returned Client Unit",
+          "former target reference after Opened(master) accounted as TRANSFERRED to the exact returned Master; no target close required",
+          "independent normal Deferred<Unit> completion"
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/settlement_semantics/retirement/custody_rule",
+        "value": "A target-only close is native confirmation only while the target is NATIVE_OWNER. After Opened(master) the reference is TRANSFERRED and Master true plus Client confirmations are required; any target close is optional diagnostic. After openMaster Unresolved/throw native custody is HELD_TRANSFER_UNKNOWN; no target-only CLOSED, no required target close and no false Master close is possible."
+      },
+      {
+        "op": "add",
+        "path": "/method_contract/target_open/custody_at_open",
+        "value": "Opened(context): the context is TARGET_NATIVE_OWNER until a successful transfer. Unresolved/throw: no target context is returned."
+      },
+      {
+        "op": "add",
+        "path": "/method_contract/master_open/custody_rule",
+        "value": "Opened(master): transfer is positively established; the Master is MASTER_NATIVE_OWNER and the former target reference is TRANSFERRED/ACCOUNTED to that exact Master, with no separate close obligation. Unresolved(reason)/throw: no Master handle is returned and no transfer-status field is exposed; the target reference is HELD_TRANSFER_UNKNOWN and no target close entry is required. No target-only CLOSED."
+      },
+      {
+        "op": "add",
+        "path": "/method_contract/target_close/native_authority",
+        "value": "Only while NATIVE_OWNER is target.close() Unit native lifetime confirmation. After Opened(master) the reference is TRANSFERRED; any actual close is optional diagnostic only, not native confirmation and not a close obligation. After openMaster Unresolved/throw the reference is HELD_TRANSFER_UNKNOWN; any actual close is optional diagnostic with native custody unconfirmed."
+      },
+      {
+        "op": "add",
+        "path": "/method_contract/master_close/native_authority",
+        "value": "Only after openMaster Opened(master) is quiesceAndClose() true native lifetime confirmation; false/throw/pending is not."
+      },
+      {
+        "op": "add",
+        "path": "/method_contract/client_close/resource_authority",
+        "value": "client.close() Unit confirms the independent Client resource/connection; it is not target native lifetime confirmation."
+      },
+      {
+        "op": "add",
+        "path": "/method_contract/binding_read/custody_note",
+        "value": "Retained(material,binding) describes the original N-only positive record; Unresolved reports a reason. Neither is a transfer-status or live-custody oracle."
+      },
+      {
+        "op": "add",
+        "path": "/method_contract/coordinates/custody_note",
+        "value": "materialAtOpen is an immutable open-time record, not live custody."
+      },
+      {
+        "op": "add",
+        "path": "/drain_semantics/transfer_in_flight",
+        "value": "While openMaster is in flight, transfer may occur. Do not treat the target as an independently closeable native owner and do not require a target close. Drain the in-flight openMaster to a returned or definitive outcome, then classify target/Master custody before closing. Opened(master) accounts the target reference as TRANSFERRED; Unresolved/throw leaves it HELD_TRANSFER_UNKNOWN with no required close."
+      },
+      {
+        "op": "add",
+        "path": "/drain_semantics/deny_before_close",
+        "value": "Retirement denies new ingress and drains admitted startup work before closing current owners; actual denial calls are recorded; no exact count/order is prescribed. A denial throw is not close confirmation."
+      },
+      {
+        "op": "add",
+        "path": "/scene_resolution/race_semantics",
+        "value": "A race is either a single stage {hold,on_enter,release} or {stages:[{hold,on_enter,release},...]} executed in listed order. Each stage has exactly one gate hold, zero or more positive on_enter events, and one gate release. No timer, sleep or timeout trigger is permitted. A later stage's hold is armed before the held call can return. Multi-stage schedules are test metadata, not production gates."
+      },
+      {
+        "op": "add",
+        "path": "/gates/G-TARGET-NATIVE",
+        "value": "target context is positively the current native owner: openTarget returned Opened(context) and openMaster was never invoked, or a documented public retained-custody observation positively establishes retained custody"
+      },
+      {
+        "op": "add",
+        "path": "/gates/G-MASTER-NATIVE",
+        "value": "openMaster returned Opened(master); the Master is the current native owner and the former target reference is TRANSFERRED/ACCOUNTED to the exact returned Master, with no separate target close obligation"
+      },
+      {
+        "op": "add",
+        "path": "/gates/G-CUSTODY-INDETERMINATE",
+        "value": "openMaster returned Unresolved/throw and no documented positive retained-custody observation exists; the target reference is HELD_TRANSFER_UNKNOWN, no Master handle exists, no target-only native CLOSED is permitted and no target close entry is required"
+      },
+      {
+        "op": "test",
+        "path": "/expected_classes/RETIRED_CLOSED",
+        "value": "Retirement requested; every acquired owner close confirmed AND independent normal Deferred<Unit> completion observed; retirement reports CLOSED; confirmed-retirement presentation. Optional withdrawal may be absent/unverified but is never falsely confirmed."
+      },
+      {
+        "op": "replace",
+        "path": "/expected_classes/RETIRED_CLOSED",
+        "value": "Retirement requested; every actual current resource owner close confirmed (target Unit while NATIVE_OWNER, Master true while MASTER_NATIVE_OWNER, each returned Client Unit), the former target reference after Opened(master) accounted as TRANSFERRED, AND independent normal Deferred<Unit> completion observed; retirement reports CLOSED; confirmed-retirement presentation. Optional withdrawal may be absent/unverified but is never falsely confirmed. A transferred target reference has no separate close obligation; an optional target Unit/throw/pending cannot confirm or prevent CLOSED once current owners confirm."
+      },
+      {
+        "op": "test",
+        "path": "/expected_classes/RETIRED_UNRESOLVED",
+        "value": "Retirement requested; at least one unpublication/close unconfirmed; no CLOSED; no retry/replacement; deferred is exceptional or pending-at-observation; pending is not a terminal outcome. UI/native facts are recorded separately."
+      },
+      {
+        "op": "replace",
+        "path": "/expected_classes/RETIRED_UNRESOLVED",
+        "value": "Retirement requested; at least one actual current resource owner close or unpublication is unconfirmed, OR native custody is HELD_TRANSFER_UNKNOWN (openMaster Unresolved/throw without a documented positive retained-custody observation); no CLOSED; no retry/replacement; the deferred is exceptional or pending-at-observation; pending is not a terminal outcome. UI/native facts are recorded separately. An optional target close after Unresolved is handle-only and its absence is NOT EXERCISED/UNVERIFIED, not a policy failure or native PASS."
+      },
+      {
+        "op": "test",
+        "path": "/expected_classes/MASTER_HELD",
+        "value": "Target acquired; no Client publication; returned owners accounted as held or confirmed closed, never unaccounted; RUN-PROTECTED."
+      },
+      {
+        "op": "replace",
+        "path": "/expected_classes/MASTER_HELD",
+        "value": "Startup/retirement held before publication; target/Master custody is recorded per custody_semantics; no CLOSED claim. openMaster Unresolved/throw leaves the target reference HELD_TRANSFER_UNKNOWN; an Opened non-operational Master makes the Master the native owner and the target reference TRANSFERRED."
+      },
+      {
+        "op": "test",
+        "path": "/expected_classes/TARGET_FAILED",
+        "value": "openTarget attempted once; no owner returned; no openMaster/connect/publish; no fallback; RUN-PROTECTED."
+      },
+      {
+        "op": "replace",
+        "path": "/expected_classes/TARGET_FAILED",
+        "value": "Target open did not return a context; no native owner handle exists. A defensive lifecycle token may still exist; no native close is possible or claimed."
+      },
+      {
+        "op": "test",
+        "path": "/expected_classes/CLIENT_HELD",
+        "value": "Target, Master and returned Client accounted; no publication; RUN-PROTECTED."
+      },
+      {
+        "op": "replace",
+        "path": "/expected_classes/CLIENT_HELD",
+        "value": "Master is the native owner; the returned Client resource is unconfirmed; the target reference is TRANSFERRED/ACCOUNTED. No CLOSED claim."
+      },
+      {
+        "op": "test",
+        "path": "/expected_classes/RETIRED_DEFENSE_CONDITIONAL",
+        "value": "Retirement requested on an acquired, unpublished lifecycle with the optional defensive withdrawal profile selected. If withdrawClient is not entered, the defensive path is NOT EXERCISED/UNVERIFIED. If entered, it uses the actual acquired lifecycle token and throws; no retry and no false withdrawal confirmation. Allowed final classes are RETIRED_CLOSED and RETIRED_UNRESOLVED. RETIRED_CLOSED is permitted only if every acquired owner close is confirmed and independent normal Deferred<Unit> completion is observed. RETIRED_UNRESOLVED is required if any owner is unconfirmed, and is also permitted if the coordinator retains unresolved custody after the defensive throw even though owner closes confirm; record exceptional completion or pending-at-observation. Neither final Deferred outcome is imposed by the specification."
+      },
+      {
+        "op": "replace",
+        "path": "/expected_classes/RETIRED_DEFENSE_CONDITIONAL",
+        "value": "Retirement requested on an acquired, unpublished lifecycle with the optional defensive withdrawal profile selected. If withdrawClient is not entered, the defensive path is NOT EXERCISED/UNVERIFIED. If entered, it uses the actual acquired lifecycle token and throws; no retry and no false withdrawal confirmation. Custody: Opened(master) makes the target reference TRANSFERRED and the Master the native owner; any target close is optional diagnostic. Allowed final classes are RETIRED_CLOSED and RETIRED_UNRESOLVED. RETIRED_CLOSED is permitted only if every actual current resource owner close is confirmed (Master true; returned Client Unit), the former target reference is accounted as TRANSFERRED, and independent normal Deferred<Unit> completion is observed. RETIRED_UNRESOLVED is required if any current owner is unconfirmed, and is also permitted if the coordinator retains unresolved custody after the defensive throw even though owner closes confirm. Neither final Deferred outcome is imposed by the specification."
+      },
+      {
+        "op": "add",
+        "path": "/profiles/closes/CLOSE-FIRST-ENTERED-HELD-CONFIRM/eligible_owners",
+        "value": "actual current native owner and independent current resource owners only; a transferred target reference is not eligible and its optional close is recorded but does not satisfy G-FIRST-CLOSE and gates no other close"
+      },
+      {
+        "op": "add",
+        "path": "/profiles/closes/CLOSE-FIRST-ENTERED-HELD-THROW/eligible_owners",
+        "value": "actual current native owner and independent current resource owners only; a transferred target reference is not eligible and its optional close is recorded but does not satisfy G-FIRST-CLOSE and gates no other close"
+      },
+      {
+        "op": "add",
+        "path": "/observation_aliases/custody",
+        "value": "CUSTODY-<n> is test metadata classifying a target reference as NATIVE_OWNER, TRANSFERRED or HELD_TRANSFER_UNKNOWN; it is never a public API, return value or authority flag."
+      },
+      {
+        "op": "test",
+        "path": "/cases/24/notes",
+        "value": "Each failure point; every returned owner accounted; no publication; RUN-PROTECTED."
+      },
+      {
+        "op": "replace",
+        "path": "/cases/24/notes",
+        "value": "Each failure point; every returned reference accounted by disposition NATIVE_OWNER, TRANSFERRED, HELD_TRANSFER_UNKNOWN or NO_HANDLE; no publication; RUN-PROTECTED. Custody per K-1: target failure has no target handle; openMaster Unresolved/throw leaves the target reference HELD_TRANSFER_UNKNOWN with no required close; Opened(master) makes the Master the native owner and the target reference TRANSFERRED with no separate close obligation. A target close Unit is native confirmation only in NATIVE_OWNER; after Opened(master) it is optional diagnostic only; after Unresolved/throw it does not establish native closure. No CLOSED claim in this failure case."
+      },
+      {
+        "op": "test",
+        "path": "/cases/25/notes",
+        "value": "No publication. WD-CONDITIONAL permits zero or more defensive withdrawal/denial calls without prior publication; any call uses the actual acquired lifecycle token, no unrelated owner, no exact count/lower bound, throw not confirmation/no retry. Close every acquired owner at most once; CLOSED only with all confirmations and independent normal Deferred completion."
+      },
+      {
+        "op": "replace",
+        "path": "/cases/25/notes",
+        "value": "No publication. WD-CONDITIONAL permits zero or more defensive withdrawal/denial calls without prior publication; any call uses the actual acquired lifecycle token, no unrelated owner, no exact count/lower bound, throw not confirmation/no retry. Custody per K-1: both variants have Opened(master), so Master is the native owner and the target reference is TRANSFERRED/ACCOUNTED; Master true is native confirmation, any target close is optional diagnostic. Close every actual current resource owner at most once; CLOSED only with all current resource owner closes confirmed, transfer accounting, and independent normal Deferred completion."
+      },
+      {
+        "op": "test",
+        "path": "/cases/26/notes",
+        "value": "Published lifecycle; matching-owner withdrawal; all owners close; native confirmation separate from UI."
+      },
+      {
+        "op": "replace",
+        "path": "/cases/26/notes",
+        "value": "Published lifecycle; matching-owner withdrawal; all current resource owners close; native confirmation separate from UI. Custody per K-1: Opened(master) made Master the native owner and the target reference TRANSFERRED/ACCOUNTED; Master true is native confirmation, any target close is optional diagnostic. CLOSED requires all current resource owner closes confirmed, transfer accounting, and independent normal Deferred completion."
+      },
+      {
+        "op": "test",
+        "path": "/cases/29/notes",
+        "value": "Pending close and CLOSED; repeat entry/retirement refused; actual denial methods recorded; drain checkpoint; no exact count/order."
+      },
+      {
+        "op": "replace",
+        "path": "/cases/29/notes",
+        "value": "Pending close and CLOSED; repeat entry/retirement refused; actual denial methods recorded; drain checkpoint; no exact count/order. Custody per K-1: published lifecycle has Master as native owner and target reference TRANSFERRED/ACCOUNTED; the held Master close is the native-owner checkpoint; any target close is optional diagnostic. CLOSED requires all current resource owner closes confirmed, transfer accounting, and independent normal Deferred completion."
+      },
+      {
+        "op": "test",
+        "path": "/cases/27/notes",
+        "value": "Hold openMaster; request retirement; release; late Master captured/closed; zero progression."
+      },
+      {
+        "op": "replace",
+        "path": "/cases/27/notes",
+        "value": "Hold openMaster; request retirement; release; late Master captured/closed; zero progression. Custody per K-1: the late Opened(master) positively establishes transfer; Master is the native owner and the target reference is TRANSFERRED/ACCOUNTED. Master true is native confirmation; any target close is optional diagnostic. CLOSED requires Master true, any returned Client confirmation, transfer accounting, and independent normal Deferred completion."
+      },
+      {
+        "op": "test",
+        "path": "/cases/28/notes",
+        "value": "Hold connectClient; request retirement; release; late Client captured/closed; zero publication."
+      },
+      {
+        "op": "replace",
+        "path": "/cases/28/notes",
+        "value": "Hold connectClient; request retirement; release; late Client captured/closed; zero publication. Custody per K-1: Opened(master) established transfer before the held connect; Master is the native owner, target reference TRANSFERRED/ACCOUNTED, Client is an independent current resource owner. Master true is native confirmation; Client Unit is resource confirmation; any target close is optional diagnostic."
+      },
+      {
+        "op": "test",
+        "path": "/cases/30/notes",
+        "value": "New v3 handoff/drain case. Hold openTarget; request retirement; positive G-STARTUP-DRAIN requires the in-flight target call to return/definitively fail and its owner to be captured before retirement completion. Zero openMaster/connect/publish after retirement. Late target closed; no progression."
+      },
+      {
+        "op": "replace",
+        "path": "/cases/30/notes",
+        "value": "Late-target/drain case. Hold openTarget; request retirement; positive G-STARTUP-DRAIN requires the in-flight target call to return/definitively fail and its owner to be captured before retirement completion. Zero openMaster/connect/publish after retirement. Custody per K-1/K-2: openMaster is never invoked, so the target is positively NATIVE_OWNER; target.close Unit is native confirmation and target-only all-confirm retirement is valid. A target close throw is unresolved. V04/V05 add the real pre-transfer target pending confirm/throw checkpoints."
+      },
+      {
+        "op": "test",
+        "path": "/cases/39/notes",
+        "value": "Effective selector for WD-DEFENSIVE-THROW. Target and Master are acquired by the automatic path; setup read throws before any Client/publication, so no publication owner exists. A defensive withdrawal/denial may be attempted or omitted. If omitted, that path is NOT EXERCISED/UNVERIFIED. If attempted, it must use the actual acquired lifecycle token and throws; no retry. Owner-close and Deferred outcomes are conditional and recorded, never a false CLOSED or false withdrawal confirmation."
+      },
+      {
+        "op": "replace",
+        "path": "/cases/39/notes",
+        "value": "Effective selector for WD-DEFENSIVE-THROW. Target and Master are acquired by the automatic path; setup read throws before any Client/publication, so no publication owner exists. Custody per K-1: Opened(master) established transfer; Master is the native owner and the target reference is TRANSFERRED/ACCOUNTED. Any target close is optional diagnostic; Master true is native confirmation. A defensive withdrawal/denial may be attempted or omitted. If omitted, that path is NOT EXERCISED/UNVERIFIED. If attempted, it must use the actual acquired lifecycle token and throws; no retry. Owner-close and Deferred outcomes are conditional and recorded, never a false CLOSED or false withdrawal confirmation. CLOSED requires all actual current resource owner closes confirmed, transfer accounting, and independent normal Deferred completion."
+      },
+      {
+        "op": "test",
+        "path": "/cases/31/notes",
+        "value": "Hold the FIRST actual entered suspend-close (whichever owner; actual identity recorded), observe its return withheld, the shared retirement Deferred pending and a separate waiter actually suspended; cancel only the waiter; release the real close; independently observe cleanup/retirement. Cleanup remains alive. Works for serial or concurrent production close order."
+      },
+      {
+        "op": "replace",
+        "path": "/cases/31/notes",
+        "value": "Hold the FIRST actual entered suspend-close among the actual current native owner and independent current resource owners (Master and/or Client after publication; the target reference is TRANSFERRED after Opened(master)); observe its return withheld, the shared retirement Deferred pending and a separate waiter actually suspended; cancel only the waiter; release the real close; independently observe cleanup/retirement. An optional stale target close, if entered, is recorded but is not required and does not satisfy G-FIRST-CLOSE and gates no other close. Cleanup remains alive. Works for serial or concurrent production close order."
+      },
+      {
+        "op": "test",
+        "path": "/cases/32/notes",
+        "value": "Published lifecycle; withdrawal throws; no retry of that token; no CLOSED; other owners' first closes may or may not enter; all unconfirmed owners accounted."
+      },
+      {
+        "op": "replace",
+        "path": "/cases/32/notes",
+        "value": "Published lifecycle; withdrawal throws; no retry of that token; no CLOSED; other current resource owners' first closes may or may not enter; all unconfirmed owners accounted. Custody per K-1: Opened(master) made Master the native owner and the target reference TRANSFERRED/ACCOUNTED; Master true is native confirmation, any target close is optional diagnostic. A withdrawal throw keeps overall retirement unresolved even if Master/Client closes confirm; native lifetime closure is recorded separately from withdrawal confirmation."
+      },
+      {
+        "op": "test",
+        "path": "/cases/33/notes",
+        "value": "Pending is an entered call not returned at a positive held checkpoint; it is not a terminal outcome. Other owners may or may not enter; no unentered close is required after a failure. No CLOSED unless every acquired owner confirms and independent normal Deferred completion is observed."
+      },
+      {
+        "op": "replace",
+        "path": "/cases/33/notes",
+        "value": "Pending is an entered call not returned at a positive held checkpoint; it is not a terminal outcome. V01/V04/V07 are pre-transfer target-only scenes rebound from the former post-transfer stale-target scenes: openMaster is never invoked, the target is NATIVE_OWNER and V01 pending confirm, V04 pending throw, V07 immediate throw exercise the genuine target checkpoints. V02/V05/V09/V10 exercise the post-transfer Master native-owner close; V03/V06/V08 exercise the independent Client resource. The target reference in the post-transfer variants is TRANSFERRED and has no separate close obligation. No CLOSED unless every actual current resource owner close confirms, transfer accounting is recorded, and independent normal Deferred completion is observed. An optional stale target close cannot substitute for Master true and cannot prevent CLOSED."
+      },
+      {
+        "op": "test",
+        "path": "/cases/34/notes",
+        "value": "Repeat after the actual outcome checkpoint. The repeat may admit a remaining FIRST close of another acquired owner; it may not retry the failed/uncertain owner or make that owner CLOSED. No duplicate close per exact owner/descriptor."
+      },
+      {
+        "op": "replace",
+        "path": "/cases/34/notes",
+        "value": "Repeat after the actual outcome checkpoint. The repeat may admit a remaining FIRST close of another actual current resource owner; it may not retry the failed/uncertain owner or make that owner CLOSED. Custody per K-1: post-transfer target reference is TRANSFERRED/ACCOUNTED; Master is the native owner; Client is an independent current resource. No duplicate close per exact current owner/descriptor; no stale target close obligation. A later first close cannot confirm a previously unconfirmed owner."
+      },
+      {
+        "op": "test",
+        "path": "/cases/35/notes",
+        "value": "No fixture-selected close-dispatch field. Controlled ports respond to whichever close production enters; serial and concurrent are both permitted. Actual entered order is evidence only; unexecuted permutations are not passing runs. Each acquired owner has at most one close attempt; a remaining first close may enter after another owner's outcome."
+      },
+      {
+        "op": "replace",
+        "path": "/cases/35/notes",
+        "value": "No fixture-selected close-dispatch field. Controlled ports respond to whichever close production enters; serial and concurrent are both permitted. Actual entered order is evidence only; unexecuted permutations are not passing runs. Each actual current resource owner has at most one close attempt; a remaining first close may enter after another outcome. Custody per K-1: V01/V03/V04 are post-transfer (Master native owner, target reference TRANSFERRED/ACCOUNTED, Client resource); V02 and V05 are pre-transfer target-only (openMaster never invoked, target NATIVE_OWNER) and are not cross-owner order claims. V05 is the positive target-only all-confirm construction. A transferred target reference has no separate close obligation; an optional stale close cannot prevent CLOSED."
+      },
+      {
+        "op": "add",
+        "path": "/cases/30/variants/-",
+        "value": {
+          "variant_id": "E3V3-D7-07.V04-LATE-TARGET-PENDING-CONFIRM",
+          "slug": "LATE-TARGET-PENDING-CONFIRM",
+          "base": "T-LATE-TARGET-CONFIRM",
+          "set": {
+            "close_target": "CLOSE-TARGET-HELD-CONFIRM",
+            "race": {
+              "stages": [
+                {
+                  "hold": "G-TARGET",
+                  "on_enter": [
+                    "EV-REQUEST-RETIREMENT"
+                  ],
+                  "release": "G-TARGET"
+                },
+                {
+                  "hold": "G-CLOSE-TARGET",
+                  "release": "G-CLOSE-TARGET"
+                }
+              ]
+            },
+            "expected": "RETIRED_CLOSED"
+          },
+          "expected": "RETIRED_CLOSED",
+          "extra": "Pre-transfer target native owner: openMaster never invoked. G-TARGET releases the late target; G-CLOSE-TARGET holds its close; Unit return is native confirmation."
+        }
+      },
+      {
+        "op": "add",
+        "path": "/cases/30/variants/-",
+        "value": {
+          "variant_id": "E3V3-D7-07.V05-LATE-TARGET-PENDING-THROW",
+          "slug": "LATE-TARGET-PENDING-THROW",
+          "base": "T-LATE-TARGET-CONFIRM",
+          "set": {
+            "close_target": "CLOSE-TARGET-HELD-THROW",
+            "race": {
+              "stages": [
+                {
+                  "hold": "G-TARGET",
+                  "on_enter": [
+                    "EV-REQUEST-RETIREMENT"
+                  ],
+                  "release": "G-TARGET"
+                },
+                {
+                  "hold": "G-CLOSE-TARGET",
+                  "release": "G-CLOSE-TARGET"
+                }
+              ]
+            },
+            "close_expectation": "UNRESOLVED",
+            "presentation": "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+            "expected": "RETIRED_UNRESOLVED"
+          },
+          "expected": "RETIRED_UNRESOLVED",
+          "extra": "Pre-transfer target native owner: openMaster never invoked. Held target close throws; no native confirmation; no retry."
+        }
+      },
+      {
+        "op": "add",
+        "path": "/cases/33/variants/-",
+        "value": {
+          "variant_id": "E3V3-D8-03.V10-MASTER-PENDING-THROW",
+          "slug": "MASTER-PENDING-THROW",
+          "base": "T-RETIRE-PUBLISHED",
+          "set": {
+            "close_master": "CLOSE-MASTER-HELD-THROW",
+            "race": {
+              "hold": "G-CLOSE-MASTER",
+              "release": "G-CLOSE-MASTER"
+            },
+            "close_expectation": "UNRESOLVED",
+            "presentation": "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+            "expected": "RETIRED_UNRESOLVED"
+          },
+          "expected": "RETIRED_UNRESOLVED",
+          "extra": "Post-transfer Master native owner: held close then throw; false/throw/pending is not native confirmation; the target reference is TRANSFERRED/ACCOUNTED and any target close is optional diagnostic, never a substitute."
+        }
+      },
+      {
+        "op": "test",
+        "path": "/cases/35/variants/4/base",
+        "value": "T-RETIRE-TARGET-ONLY"
+      },
+      {
+        "op": "replace",
+        "path": "/cases/35/variants/4/base",
+        "value": "T-LATE-TARGET-CONFIRM"
+      },
+      {
+        "op": "test",
+        "path": "/cases/35/variants/4/extra",
+        "value": ""
+      },
+      {
+        "op": "replace",
+        "path": "/cases/35/variants/4/extra",
+        "value": "Pre-transfer target-only: openMaster never invoked, target NATIVE_OWNER; target.close Unit is native confirmation; no Master/Client owner. This is not the Master-Unresolved target-only case; D8-06 covers that unresolved custody. The post-transfer target reference is never an independent close obligation."
+      },
+      {
+        "op": "add",
+        "path": "/cases/-",
+        "value": {
+          "case_id": "E3V3-D8-06",
+          "title": "Unresolved Master open leaves target custody indeterminate",
+          "kind": "runtime",
+          "d_clauses": [
+            "D7.1",
+            "D7.2",
+            "D7.3",
+            "D7.9",
+            "D8.3",
+            "D8.7",
+            "D8.9",
+            "D8.10",
+            "D8.11",
+            "D8.12",
+            "C3.2",
+            "C3.3",
+            "C3.4",
+            "C5.1",
+            "C5.2",
+            "C5.7",
+            "C6.5"
+          ],
+          "source_refs": [
+            "ARCH-4.1",
+            "ARCH-18.1",
+            "ARCH-18.5"
+          ],
+          "notes": "Unresolved Master-open custody indeterminacy. Target/binding match; openMaster returns Unresolved(reason) and no Master handle is returned; no Client/publication. The Unresolved result has no transfer-status field, so transfer is neither established nor excluded. The target reference is HELD_TRANSFER_UNKNOWN; no target close entry is required. V03 is the required shared-policy core and arranges no target close: held ownership/no replacement/no false CLOSED; if production nevertheless enters an optional close, record it as a diagnostic without changing the expected class. V01/V02 are optional actual-close diagnostics: if production enters a target close, Unit/throw is handle-only and not native confirmation; if not entered, that hook is NOT EXERCISED/UNVERIFIED. All variants remain RETIRED_UNRESOLVED; no retry/replacement/publication; no target-only CLOSED.",
+          "variants": [
+            {
+              "variant_id": "E3V3-D8-06.V01-TARGET-CLOSE-UNIT",
+              "slug": "TARGET-CLOSE-UNIT",
+              "base": "T-RETIRE-TARGET-ONLY",
+              "set": {
+                "close_target": "CLOSE-TARGET-OPTIONAL-UNIT",
+                "close_expectation": "UNRESOLVED",
+                "presentation": "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+                "expected": "RETIRED_UNRESOLVED"
+              },
+              "expected": "RETIRED_UNRESOLVED",
+              "extra": "Optional actual target close diagnostic: if production enters target.close, Unit is handle-only and not native lifetime confirmation. Entry is not required; if absent, the hook is NOT EXERCISED/UNVERIFIED. Native custody remains HELD_TRANSFER_UNKNOWN; no CLOSED."
+            },
+            {
+              "variant_id": "E3V3-D8-06.V02-TARGET-CLOSE-THROW",
+              "slug": "TARGET-CLOSE-THROW",
+              "base": "T-RETIRE-TARGET-ONLY",
+              "set": {
+                "close_target": "CLOSE-TARGET-OPTIONAL-THROW",
+                "close_expectation": "UNRESOLVED",
+                "presentation": "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+                "expected": "RETIRED_UNRESOLVED"
+              },
+              "expected": "RETIRED_UNRESOLVED",
+              "extra": "Optional actual target close diagnostic: if production enters target.close and it throws, no retry and no native confirmation. Entry is not required; if absent, the hook is NOT EXERCISED/UNVERIFIED. Native custody remains HELD_TRANSFER_UNKNOWN; no CLOSED."
+            },
+            {
+              "variant_id": "E3V3-D8-06.V03-TARGET-CLOSE-NOT-ENTERED",
+              "slug": "TARGET-CLOSE-NOT-ENTERED",
+              "base": "T-RETIRE-TARGET-ONLY",
+              "set": {
+                "close_target": "CLOSE-NONE",
+                "close_expectation": "UNRESOLVED",
+                "presentation": "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+                "expected": "RETIRED_UNRESOLVED"
+              },
+              "expected": "RETIRED_UNRESOLVED",
+              "extra": "Required shared-policy core and no close script: no target close entry is required or assumed. Target reference is HELD_TRANSFER_UNKNOWN; held ownership, no replacement, no false CLOSED. If production conservatively refuses an unqualified close, that is expected, not a policy failure or native PASS. If production nevertheless enters an optional close, record it as a diagnostic without changing the expected class."
+            }
+          ]
+        }
+      },
+      {
+        "op": "add",
+        "path": "/close_semantics/transfer_accounting_rule",
+        "value": "Positive transfer accounting: exactly one Opened(master) response establishes the target reference disposition TRANSFERRED to the exact returned Master. Record this once; it is not a target close, not a native confirmation and not a current resource owner. A target close Unit/throw/pending observed after transfer is an optional diagnostic and has no effect on the current resource-owner close set."
+      },
+      {
+        "op": "add",
+        "path": "/close_semantics/optional_close_rule",
+        "value": "Optional close scripts: a transferred target reference or an indeterminate target reference may or may not receive an actual close call from production. The test scripts an outcome only if the call is entered; it must not require entry, must not force a native close on an inert/unknown reference, and must record a missing hook as NOT EXERCISED/UNVERIFIED for that hook. Optional outcomes never create a resource obligation, never confirm native lifetime closure, and never block CLOSED once current resource owners confirm."
+      },
+      {
+        "op": "add",
+        "path": "/gates/G-TRANSFER-ACCOUNTED",
+        "value": "Opened(master) positively establishes transfer; record the former target reference as TRANSFERRED to the exact returned Master once; it is not a target close, native confirmation or current resource owner."
+      },
+      {
+        "op": "add",
+        "path": "/profiles/closes/CLOSE-TARGET-OPTIONAL-UNIT",
+        "value": {
+          "gate": null,
+          "outcome": "CONFIRM",
+          "owner": "target",
+          "type": "close",
+          "optional": true,
+          "rule": "Optional diagnostic on a TRANSFERRED or HELD_TRANSFER_UNKNOWN target reference. Entry is not required. Unit is handle-only, not native confirmation, and cannot confirm or prevent CLOSED once current resource owners confirm."
+        }
+      },
+      {
+        "op": "add",
+        "path": "/profiles/closes/CLOSE-TARGET-OPTIONAL-THROW",
+        "value": {
+          "gate": null,
+          "outcome": "THROW",
+          "owner": "target",
+          "type": "close",
+          "optional": true,
+          "rule": "Optional diagnostic on a TRANSFERRED or HELD_TRANSFER_UNKNOWN target reference. Entry is not required. Throw is not confirmation, no retry and no effect on the current resource-owner close set."
+        }
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-MODE/close_target",
+        "value": "CLOSE-TARGET-CONFIRM"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-MODE/close_target",
+        "value": "CLOSE-NONE"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-SETUP-THROW/close_target",
+        "value": "CLOSE-TARGET-CONFIRM"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-SETUP-THROW/close_target",
+        "value": "CLOSE-NONE"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-CLIENT-NULL/close_target",
+        "value": "CLOSE-TARGET-CONFIRM"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-CLIENT-NULL/close_target",
+        "value": "CLOSE-NONE"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-CLIENT-THROW/close_target",
+        "value": "CLOSE-TARGET-CONFIRM"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-CLIENT-THROW/close_target",
+        "value": "CLOSE-NONE"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-CLIENT-STALE/close_target",
+        "value": "CLOSE-TARGET-CONFIRM"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-CLIENT-STALE/close_target",
+        "value": "CLOSE-NONE"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-GATE-HINT/close_target",
+        "value": "CLOSE-TARGET-CONFIRM"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-GATE-HINT/close_target",
+        "value": "CLOSE-NONE"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-GATE-MODE/close_target",
+        "value": "CLOSE-TARGET-CONFIRM"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-GATE-MODE/close_target",
+        "value": "CLOSE-NONE"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-GATE-CLIENT/close_target",
+        "value": "CLOSE-TARGET-CONFIRM"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-GATE-CLIENT/close_target",
+        "value": "CLOSE-NONE"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-GATE-RETIRE/close_target",
+        "value": "CLOSE-TARGET-CONFIRM"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-GATE-RETIRE/close_target",
+        "value": "CLOSE-NONE"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-LATE-MASTER/close_target",
+        "value": "CLOSE-TARGET-CONFIRM"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-LATE-MASTER/close_target",
+        "value": "CLOSE-NONE"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-LATE-CLIENT/close_target",
+        "value": "CLOSE-TARGET-CONFIRM"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-LATE-CLIENT/close_target",
+        "value": "CLOSE-NONE"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-RETIRE-PUBLISHED/close_target",
+        "value": "CLOSE-TARGET-CONFIRM"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-RETIRE-PUBLISHED/close_target",
+        "value": "CLOSE-NONE"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-RETIRE-UNPUBLISHED/close_target",
+        "value": "CLOSE-TARGET-CONFIRM"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-RETIRE-UNPUBLISHED/close_target",
+        "value": "CLOSE-NONE"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-RETIRE-SETUP-THROW/close_target",
+        "value": "CLOSE-TARGET-CONFIRM"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-RETIRE-SETUP-THROW/close_target",
+        "value": "CLOSE-NONE"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-WAITER-FIRST-CLOSE-CONFIRM/close_target",
+        "value": "CLOSE-TARGET-CONFIRM"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-WAITER-FIRST-CLOSE-CONFIRM/close_target",
+        "value": "CLOSE-NONE"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-WAITER-FIRST-CLOSE-THROW/close_target",
+        "value": "CLOSE-TARGET-CONFIRM"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-WAITER-FIRST-CLOSE-THROW/close_target",
+        "value": "CLOSE-NONE"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-C7-02-SETUP-THROW/close_target",
+        "value": "CLOSE-TARGET-CONFIRM"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-C7-02-SETUP-THROW/close_target",
+        "value": "CLOSE-NONE"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-MASTER-FAIL/close_target",
+        "value": "CLOSE-TARGET-CONFIRM"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-MASTER-FAIL/close_target",
+        "value": "CLOSE-NONE"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-MASTER-THROW/close_target",
+        "value": "CLOSE-TARGET-CONFIRM"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-MASTER-THROW/close_target",
+        "value": "CLOSE-NONE"
+      },
+      {
+        "op": "test",
+        "path": "/templates/T-RETIRE-TARGET-ONLY/close_target",
+        "value": "CLOSE-TARGET-CONFIRM"
+      },
+      {
+        "op": "replace",
+        "path": "/templates/T-RETIRE-TARGET-ONLY/close_target",
+        "value": "CLOSE-NONE"
+      },
+      {
+        "op": "test",
+        "path": "/cases/33/variants/0/base",
+        "value": "T-RETIRE-PUBLISHED"
+      },
+      {
+        "op": "replace",
+        "path": "/cases/33/variants/0/base",
+        "value": "T-LATE-TARGET-CONFIRM"
+      },
+      {
+        "op": "test",
+        "path": "/cases/33/variants/0/extra",
+        "value": ""
+      },
+      {
+        "op": "replace",
+        "path": "/cases/33/variants/0/extra",
+        "value": "Pre-transfer target native owner: openMaster never invoked. G-TARGET releases the late target; G-CLOSE-TARGET holds its close; Unit return is native confirmation. Rebound from the former post-transfer stale-target scene; the target reference is not an independent resource after transfer."
+      },
+      {
+        "op": "test",
+        "path": "/cases/33/variants/0/set/race",
+        "value": {
+          "hold": "G-CLOSE-TARGET",
+          "release": "G-CLOSE-TARGET"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/cases/33/variants/0/set/race",
+        "value": {
+          "stages": [
+            {
+              "hold": "G-TARGET",
+              "on_enter": [
+                "EV-REQUEST-RETIREMENT"
+              ],
+              "release": "G-TARGET"
+            },
+            {
+              "hold": "G-CLOSE-TARGET",
+              "release": "G-CLOSE-TARGET"
+            }
+          ]
+        }
+      },
+      {
+        "op": "test",
+        "path": "/cases/33/variants/3/base",
+        "value": "T-RETIRE-PUBLISHED"
+      },
+      {
+        "op": "replace",
+        "path": "/cases/33/variants/3/base",
+        "value": "T-LATE-TARGET-CONFIRM"
+      },
+      {
+        "op": "test",
+        "path": "/cases/33/variants/3/extra",
+        "value": ""
+      },
+      {
+        "op": "replace",
+        "path": "/cases/33/variants/3/extra",
+        "value": "Pre-transfer target native owner: openMaster never invoked. Held target close throws; no native confirmation; no retry. Rebound from the former post-transfer stale-target scene; post-transfer target close is not a required resource."
+      },
+      {
+        "op": "test",
+        "path": "/cases/33/variants/3/set/race",
+        "value": {
+          "hold": "G-CLOSE-TARGET",
+          "release": "G-CLOSE-TARGET"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/cases/33/variants/3/set/race",
+        "value": {
+          "stages": [
+            {
+              "hold": "G-TARGET",
+              "on_enter": [
+                "EV-REQUEST-RETIREMENT"
+              ],
+              "release": "G-TARGET"
+            },
+            {
+              "hold": "G-CLOSE-TARGET",
+              "release": "G-CLOSE-TARGET"
+            }
+          ]
+        }
+      },
+      {
+        "op": "test",
+        "path": "/cases/33/variants/6/base",
+        "value": "T-RETIRE-PUBLISHED"
+      },
+      {
+        "op": "replace",
+        "path": "/cases/33/variants/6/base",
+        "value": "T-LATE-TARGET-CONFIRM"
+      },
+      {
+        "op": "test",
+        "path": "/cases/33/variants/6/extra",
+        "value": ""
+      },
+      {
+        "op": "replace",
+        "path": "/cases/33/variants/6/extra",
+        "value": "Pre-transfer target native owner: openMaster never invoked. Immediate target close throw; no native confirmation; no retry. Rebound from the former post-transfer stale-target scene; post-transfer target close is not a required resource."
+      },
+      {
+        "op": "test",
+        "path": "/cases/35/variants/1/base",
+        "value": "T-RETIRE-PUBLISHED"
+      },
+      {
+        "op": "replace",
+        "path": "/cases/35/variants/1/base",
+        "value": "T-LATE-TARGET-THROW"
+      },
+      {
+        "op": "test",
+        "path": "/cases/35/variants/1/extra",
+        "value": ""
+      },
+      {
+        "op": "replace",
+        "path": "/cases/35/variants/1/extra",
+        "value": "Rebound to the pre-transfer target-only scene: openMaster never invoked, target NATIVE_OWNER; target throw is a genuine native-owner failure. The former post-transfer target-throw identity is retained but no longer asserts a stale target close checkpoint."
+      },
+      {
+        "op": "test",
+        "path": "/cases/25/title",
+        "value": "Retirement after unpublished failure closes every acquired owner"
+      },
+      {
+        "op": "replace",
+        "path": "/cases/25/title",
+        "value": "Retirement after unpublished failure closes every current resource owner"
+      },
+      {
+        "op": "test",
+        "path": "/cases/26/title",
+        "value": "Retirement after publication withdraws the matching owner and closes all owners"
+      },
+      {
+        "op": "replace",
+        "path": "/cases/26/title",
+        "value": "Retirement after publication withdraws the matching owner and closes all current resource owners"
+      },
+      {
+        "op": "add",
+        "path": "/close_semantics/inherited_phrase_rule",
+        "value": "Where inherited v3/v1 text says every/all/each/another acquired owner, all closes confirm, every acquired owner confirmed, target and Master close, close Client/Master/target, close Master and target, or target close confirms, read actual current resource owner(s) and transfer accounting: a former target reference after Opened(master) is TRANSFERRED/ACCOUNTED and has no separate close obligation; target close is native confirmation only while NATIVE_OWNER; any post-transfer target close is an optional diagnostic. IDs and expected classes are unchanged."
+      }
+    ]
+  }
+}

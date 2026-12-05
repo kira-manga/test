@@ -1,0 +1,20 @@
+{
+  "version": "training-master-isolation-native-supporting-v1.0.2",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "provenance": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "requirement": "E3-007",
+  "issue": "https://github.com/ukkera/kmp-apps/issues/228",
+  "independent_profile_expectations_sha256": "e104ce07568cc251680a983bb7fda9aeb26f80ffc994e72a9c95715c0458196c",
+  "selector": "com.ukkera.pos.database.TrainingMasterIsolationNativeSupportingTest.originalProfilesStayIsolatedThroughCloseAndReopen",
+  "input": "One private synthetic application parent, persistent Linux software custody, real native shared original owners and Room for LIVE, TRAINING_1 and TRAINING_2. Use the existing provisioner and fixed typed slot selection. Submit the same operation ID per profile for a nonmonetary custodian configuration under that original's employee.",
+  "revision_note": "v1.0.1 awaits actual cleanup after the refused existing-only open before the separate intentional enrolment. v1.0.0 started TRAINING_2 enrolment during asynchronous cleanup and refused BUSY. v1.0.2 adds the controlled wrong-public-key observation after the first set of confirmed closes, before re-opening the correct originals. Previous expected outcomes are intact.",
+  "expected": [
+    "An existing-only request for an absent training slot stays unresolved and creates no target directory even with the live original present.",
+    "Each profile becomes operational under its own storage object, native binding and retained SDK AppId, peer and fingerprint.",
+    "Current owner credentials disclose the bound live setup result. Training and requests for another installation are refused by the live setup-result route.",
+    "Each isolated database records one result, journal, audit and outbox intent for the same literal operation ID, each bound to the database's own scope.",
+    "Confirmed close and existing-only reopen retain the original storage instance, receipt and SDK bytes. Exact retry preserves the original recorded result and adds no row or cross-profile effect.",
+    "A test software custody observation returns the real training public point for the live target alias. The genuine existing-only native owner refuses KEY_STATE_UNCERTAIN. All original receipts, identities and effects survive subsequent reopen using their correct custody."
+  ],
+  "limits": "Live/training native setup and local protected effects on a Linux software-backed host. Installed keystore/CNG/Keychain behavior, paired Client journals, receipt numbering, actual network discovery/transport and external outbox delivery require separate execution."
+}

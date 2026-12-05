@@ -30,34 +30,45 @@ Runtime-tool failure must not suspend independent development. Troubleshoot only
 with a bounded diagnostic plan and a changed underlying condition; otherwise
 preserve diagnostics, defer the run and finish actionable implementation work.
 
-## Reuse the existing hierarchy
+## Granular hierarchy and closure — 16 November 2026
 
-- #3–#10 retain their local implementation/automated-quality outcomes; #11 and
-  #44–#47 remain held-central scope. No requirement is removed or copied into a
-  competing implementation backlog.
-- #42 owns independent automated business/production integration, with #58 evidence
-  reconciliation and #59 genuine persistence/RPC fixtures. Original design freezes
-  remain immutable; the implementer cannot author their component's test oracles.
-- #43 owns the runnable prototype, signed/local artifacts, synthetic setup and
-  operating instructions. Owner execution is not its closure criterion.
-- #61 is the **manual-acceptance hub**, directly under #2 rather than inside the
-  development Epic's completion count. #60 records external/owner facts beneath
-  that hub, not as a universal blocker on #43 or unrelated development.
-- [#63](https://github.com/ukkera/kmp-apps/issues/63) owns all deferred emulator,
-  iOS simulator, installed/physical-device and peripheral runs under #61. It
-  links original cases and implementation owners; pending runs alone do not
-  block implementation closure. Known application failures remain with their
-  development owners as well as in the campaign's evidence.
-- Two GitHub milestones and `pos:development` / `pos:manual-acceptance` labels expose
-  the two lanes. Closed development Issues are development outcomes only. The manual
-  hub uses actual case/variant results, not its child-Issue count, as acceptance.
+The owner's latest restructuring instruction separates implementation, compilation,
+unit/native tests, production integration, packaging and installed/device acceptance.
+A task closes when **its own** reviewed, integrated deliverable and specifically
+required checks pass. Pending unrelated Apple compilation or device execution does
+not keep that implementation task open. Keep all required downstream work as linked
+issues; never remove a quality, security, integration or platform obligation.
 
-The original 105 features, 141 scenarios and 79 gates remain linked through
-[the original requirement map](REQUIREMENT-ISSUE-MAP.csv). Its bootstrap and historic
-whole-requirement scalar states are dated evidence, **not** development percentages.
-Local portions of mixed requirements remain local; their central portions remain
-held. All four activities, all five platforms, 25 ordered master/client pairs and
-five protected same-device profiles remain required.
+[Issue conventions](ISSUE-CONVENTIONS.md) define the concise card, labels, ownership
+and native dependencies. Use **Epic → capability parent → deliverable task**. Existing
+oversized issues become tracking parents with their discussions and historical scope
+preserved. The [manager overview #2](https://github.com/ukkera/kmp-apps/issues/2) links
+the live leaf/status/platform queues. Source, build/workflow and upstream SDK issues
+stay in their owning repositories.
+
+A parent/product closes only after its full required scope is satisfied. Development
+Complete and Owner Acceptance Complete above retain their meaning. Deferred device
+execution stays separate; missing code and known defects remain visible engineering
+work. A downstream regression creates a focused defect linked to the completed work.
+
+## Agent work loop
+
+1. Read START-HERE, the owning issue and its actual prerequisites. The tracking
+   restructure is complete; follow the owner-resumed runtime and installer sequence.
+   The original four workers finished. Launch no new development agents.
+2. Claim one ready leaf, set In Progress and name the branch/owner. Respect
+   concrete file ownership when working in parallel.
+3. Implement or execute only the named phase; use the relevant checks. Preserve frozen
+   expectations and mark self-authored supporting tests truthfully.
+4. Review and integrate source work on the authorized branch with `[skip ci]`; record
+   exact source/results. A compilation or test-execution task records its own outcome.
+5. Close satisfied scope promptly. Link defects/downstream checks; update the capability
+   or Epic summary only after a meaningful changed outcome or blocker.
+
+Use one status per open leaf: Ready, Not Started, In Progress, In Review, Blocked or
+Paused (`pos:*` labels). Closed is Done; central authorization remains Held. No agent
+is active merely because an old issue label said In Progress. No percentage is a
+whole-product completion claim.
 
 ## Meaningful updates, not administrative churn
 

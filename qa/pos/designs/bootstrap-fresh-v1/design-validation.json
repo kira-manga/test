@@ -1,0 +1,50 @@
+{
+  "validation_type": "STATIC_DESIGN_ONLY_NOT_APPLICATION_EVIDENCE",
+  "business_execution": "NONE",
+  "all_case_status": "NOT_RUN",
+  "case_count": 68,
+  "original_scenario_rows": 141,
+  "original_columns_preserved_verbatim": true,
+  "unique_known_case_scenario_fixture_ambiguity_references": true,
+  "source_gate_identifiers_found_in_original_quality_plan": true,
+  "original_scenarios_linked_in_this_bounded_pack": 40,
+  "primary_local_design_scenarios": 20,
+  "source_files_read": 12,
+  "independent_arithmetic_checks": {
+    "restaurant": {
+      "opening_value_minor": "8000.00",
+      "closing_cash_before_disposition_minor": "110000",
+      "stock_value_after_minor": "6400.00"
+    },
+    "cafe": {
+      "opening_value_minor": "118000.00",
+      "closing_cash_before_disposition_minor": "100000",
+      "stock_value_after_minor": "116600.00"
+    },
+    "clothing": {
+      "opening_value_minor": "95000",
+      "closing_cash_before_disposition_minor": "100000",
+      "stock_value_after_minor": "95000"
+    },
+    "supermarket": {
+      "opening_value_minor": "49500.0",
+      "closing_cash_before_disposition_minor": "104000",
+      "stock_value_after_minor": "46750.00"
+    }
+  },
+  "rich_stock_value_minor": "45200",
+  "rich_total_physical_custody_minor": "170500",
+  "central_only_obligations": "HELD_NOT_PASSED",
+  "missing_public_contracts": 14,
+  "note": "Counts and source/arithmetic checks do not establish any implementation pass, backup validity, real install, physical qualification or readiness. Lead freezes separately.",
+  "administrative_amendment": {
+    "id": "BF-AMEND-001",
+    "action_ids": 144,
+    "assertion_ids": 202,
+    "exact_case_bytes_unchanged": true,
+    "exact_action_assertion_strings_unchanged": true,
+    "reference_inventory": "amendment-validation.json",
+    "status": "NOT_RUN",
+    "freeze_performed": false
+  }
+}

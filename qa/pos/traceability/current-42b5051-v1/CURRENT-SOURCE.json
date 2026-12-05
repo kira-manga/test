@@ -1,0 +1,29 @@
+{
+  "schema": "current-source-traceability-cut/v1",
+  "git_commit": "b0bb87b91fcf8eb745bb9aedf42b7eaec3f511d1",
+  "git_commit_provenance": "Lead supplied; exact separate build/auth audits agree. Helper ran no Git commands.",
+  "source_fingerprint_sha256": "42b5051f566e19ffa01f2d218c1b3e72c74e541e17a69a13b6565c575c0c7069",
+  "source_input_count": 653,
+  "source_manifest_file": "CURRENT-SOURCE-MANIFEST.json",
+  "manifest_copy_reference": {
+    "repository_path": "apps/pos/.workspace/evidence/local-delivery-20261025/20261025T003920.832912Z-ui-build-81eead95a48a41ce969b8774e081c003/source-after.json",
+    "sha256": "f2b895f67d4b4d1cb79e6b1efb218aaed4554ff92fcedfb904eed78a4b6b9d21",
+    "bytes": 149260
+  },
+  "manifest_copy_byte_identical": true,
+  "canonical_fingerprint_recomputed": true,
+  "canonical_fingerprint_algorithm": "SHA256(UTF8(json.dumps(manifest without sha256, sort_keys=True, separators=(comma,colon), ensure_ascii=True)))",
+  "live_653_input_hash_sizes_modes_checked": true,
+  "build_captured_653_input_hash_sizes_checked": true,
+  "build_and_auth_four_source_manifests_semantically_identical": true,
+  "note_manifest_serialization": "Build and auth JSON pretty-print byte hashes differ; canonical data/file identities and aggregate fingerprint match.",
+  "build_status": "PASS_LOCAL_COMPILE_ONLY_NOT_TESTED_NOT_APPLICATION_ACCEPTANCE",
+  "build_is_test_or_application_acceptance": false,
+  "auth_evidence_status": "LEAD_AUDITED_PARTIAL_SLICES_ONLY",
+  "new_runtime_execution_by_this_metadata_task": false,
+  "external_toolchain_dependency_sdk_environment_limit": "NOT_COMPREHENSIVELY_CAPTURED",
+  "external_dependency_bytes_limit": "NOT_COMPREHENSIVELY_CAPTURED",
+  "application_acceptance": false,
+  "owner_readiness": "NOT_READY",
+  "central_implementation_and_verification": "HELD_NOT_RUN"
+}

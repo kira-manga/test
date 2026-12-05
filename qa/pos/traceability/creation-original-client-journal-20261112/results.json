@@ -1,0 +1,22 @@
+{
+  "source_revision": "7861f0bc77e414b9631e52a38c37ecf34db30ef4",
+  "source_clean_at_request": true,
+  "status": "NOT_RUN; verification was never admitted",
+  "requested_tasks": [
+    ":adapters:app-gateway:jvmTest",
+    ":adapters:app-gateway:compileAndroidMain",
+    ":adapters:app-gateway:compileKotlinIosArm64",
+    ":adapters:app-gateway:compileKotlinIosSimulatorArm64"
+  ],
+  "coordinator_exit_code": 75,
+  "reason": "Shared resource admission timed out below its disk free-space floor before starting Gradle",
+  "gradle_started": false,
+  "compilation": "NOT_RUN",
+  "tests": "NOT_RUN; no current-source reused results are attributed",
+  "independent_focused_v4_lifecycle_qualification": "NOT_RUN; no new independent cases or source review claimed",
+  "tests_and_frozen_expectations_changed": false,
+  "build_log_sha256": "46ae8a73dd5ef301da108d5500ba41a8a6f6b234228046edcc65d56360b7cab7",
+  "prior_required_failure": "At 979fa62a one DR-A09 TCP retained-byte equality failed. That result remains unresolved; this increment did not rerun it.",
+  "current_source_revision": "8997bd85ee9a933ec80dd3f0f4bf593bed39d7d7",
+  "current_source_status": "NOT_RUN; the post-write cancellation fence was added after the unadmitted request; the shared disk gate remains below its floor. No passing or reused result is claimed."
+}

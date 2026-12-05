@@ -1,0 +1,2211 @@
+{
+  "schemaVersion": 1,
+  "freezeVersion": "return-elapsed-windows-v1",
+  "designState": "READY",
+  "applicationExecutionStatus": "NOT RUN",
+  "testedRevision": null,
+  "oracleDefinitions": {
+    "daySeconds": "86400",
+    "nanosecondsPerSecond": "1000000000",
+    "exactExpiry": "approvedStartEpochNanosecond + approvedDays * 86400 * 1000000000",
+    "withinOrdinaryWindow": "verifiedAuthoritativeSubmission <= exactExpiry",
+    "pureVectorsDoNotEstablishLegalEligibilityOrPhysicalReceipt": true,
+    "allEpochIntegerValuesAreDecimalStrings": true,
+    "sourceAndPolicyApprovalAreExplicitPrerequisites": true,
+    "syntheticBoundedRangesDoNotSpecifyProductionStorage": true,
+    "noApplicationExecutionOrProductionDerivedExpectedValues": true
+  },
+  "configurable_periods": [
+    {
+      "id": "CFG-14",
+      "approvedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "approvedDays": 14,
+      "durationHours": "336",
+      "durationSeconds": "1209600",
+      "authoritativeSubmission": {
+        "utc": "2026-10-16T12:34:56.250000000Z",
+        "epochSecond": "1792154096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792154096250000000"
+      },
+      "expectedExpiry": {
+        "utc": "2026-10-15T12:34:56.250000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792067696250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "86400000000000",
+      "expectedTiming": "OUTSIDE_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "CFG-21",
+      "approvedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "approvedDays": 21,
+      "durationHours": "504",
+      "durationSeconds": "1814400",
+      "authoritativeSubmission": {
+        "utc": "2026-10-16T12:34:56.250000000Z",
+        "epochSecond": "1792154096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792154096250000000"
+      },
+      "expectedExpiry": {
+        "utc": "2026-10-22T12:34:56.250000000Z",
+        "epochSecond": "1792672496",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792672496250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "-518400000000000",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "CFG-30",
+      "approvedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "approvedDays": 30,
+      "durationHours": "720",
+      "durationSeconds": "2592000",
+      "authoritativeSubmission": {
+        "utc": "2026-10-16T12:34:56.250000000Z",
+        "epochSecond": "1792154096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792154096250000000"
+      },
+      "expectedExpiry": {
+        "utc": "2026-10-31T12:34:56.250000000Z",
+        "epochSecond": "1793450096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1793450096250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "-1296000000000000",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "CFG-45",
+      "approvedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "approvedDays": 45,
+      "durationHours": "1080",
+      "durationSeconds": "3888000",
+      "authoritativeSubmission": {
+        "utc": "2026-10-16T12:34:56.250000000Z",
+        "epochSecond": "1792154096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792154096250000000"
+      },
+      "expectedExpiry": {
+        "utc": "2026-11-15T12:34:56.250000000Z",
+        "epochSecond": "1794746096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1794746096250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "-2592000000000000",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "CFG-90",
+      "approvedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "approvedDays": 90,
+      "durationHours": "2160",
+      "durationSeconds": "7776000",
+      "authoritativeSubmission": {
+        "utc": "2026-10-16T12:34:56.250000000Z",
+        "epochSecond": "1792154096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792154096250000000"
+      },
+      "expectedExpiry": {
+        "utc": "2026-12-30T12:34:56.250000000Z",
+        "epochSecond": "1798634096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1798634096250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "-6480000000000000",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false
+    }
+  ],
+  "millisecond_boundary": [
+    {
+      "id": "MS14-BEFORE",
+      "approvedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "approvedDays": 14,
+      "durationHours": "336",
+      "durationSeconds": "1209600",
+      "authoritativeSubmission": {
+        "utc": "2026-10-15T12:34:56.249000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "249000000",
+        "epochNanosecond": "1792067696249000000"
+      },
+      "expectedExpiry": {
+        "utc": "2026-10-15T12:34:56.250000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792067696250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "-1000000",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "MS14-AT",
+      "approvedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "approvedDays": 14,
+      "durationHours": "336",
+      "durationSeconds": "1209600",
+      "authoritativeSubmission": {
+        "utc": "2026-10-15T12:34:56.250000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792067696250000000"
+      },
+      "expectedExpiry": {
+        "utc": "2026-10-15T12:34:56.250000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792067696250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "0",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "MS14-AFTER",
+      "approvedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "approvedDays": 14,
+      "durationHours": "336",
+      "durationSeconds": "1209600",
+      "authoritativeSubmission": {
+        "utc": "2026-10-15T12:34:56.251000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "251000000",
+        "epochNanosecond": "1792067696251000000"
+      },
+      "expectedExpiry": {
+        "utc": "2026-10-15T12:34:56.250000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792067696250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "1000000",
+      "expectedTiming": "OUTSIDE_WINDOW",
+      "legalEligibilityAsserted": false
+    }
+  ],
+  "nanosecond_boundary": [
+    {
+      "id": "NS14-BEFORE",
+      "approvedStart": {
+        "utc": "2026-10-01T12:34:56.123456789Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "123456789",
+        "epochNanosecond": "1790858096123456789"
+      },
+      "approvedDays": 14,
+      "durationHours": "336",
+      "durationSeconds": "1209600",
+      "authoritativeSubmission": {
+        "utc": "2026-10-15T12:34:56.123456788Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "123456788",
+        "epochNanosecond": "1792067696123456788"
+      },
+      "expectedExpiry": {
+        "utc": "2026-10-15T12:34:56.123456789Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "123456789",
+        "epochNanosecond": "1792067696123456789"
+      },
+      "submissionMinusExpiryNanoseconds": "-1",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "NS14-AT",
+      "approvedStart": {
+        "utc": "2026-10-01T12:34:56.123456789Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "123456789",
+        "epochNanosecond": "1790858096123456789"
+      },
+      "approvedDays": 14,
+      "durationHours": "336",
+      "durationSeconds": "1209600",
+      "authoritativeSubmission": {
+        "utc": "2026-10-15T12:34:56.123456789Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "123456789",
+        "epochNanosecond": "1792067696123456789"
+      },
+      "expectedExpiry": {
+        "utc": "2026-10-15T12:34:56.123456789Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "123456789",
+        "epochNanosecond": "1792067696123456789"
+      },
+      "submissionMinusExpiryNanoseconds": "0",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "NS14-AFTER",
+      "approvedStart": {
+        "utc": "2026-10-01T12:34:56.123456789Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "123456789",
+        "epochNanosecond": "1790858096123456789"
+      },
+      "approvedDays": 14,
+      "durationHours": "336",
+      "durationSeconds": "1209600",
+      "authoritativeSubmission": {
+        "utc": "2026-10-15T12:34:56.123456790Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "123456790",
+        "epochNanosecond": "1792067696123456790"
+      },
+      "expectedExpiry": {
+        "utc": "2026-10-15T12:34:56.123456789Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "123456789",
+        "epochNanosecond": "1792067696123456789"
+      },
+      "submissionMinusExpiryNanoseconds": "1",
+      "expectedTiming": "OUTSIDE_WINDOW",
+      "legalEligibilityAsserted": false
+    }
+  ],
+  "fractional_carry": [
+    {
+      "id": "CARRY14-BEFORE",
+      "approvedStart": {
+        "utc": "2026-10-01T12:34:56.999999999Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "999999999",
+        "epochNanosecond": "1790858096999999999"
+      },
+      "approvedDays": 14,
+      "durationHours": "336",
+      "durationSeconds": "1209600",
+      "authoritativeSubmission": {
+        "utc": "2026-10-15T12:34:56.999999998Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "999999998",
+        "epochNanosecond": "1792067696999999998"
+      },
+      "expectedExpiry": {
+        "utc": "2026-10-15T12:34:56.999999999Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "999999999",
+        "epochNanosecond": "1792067696999999999"
+      },
+      "submissionMinusExpiryNanoseconds": "-1",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "CARRY14-AT",
+      "approvedStart": {
+        "utc": "2026-10-01T12:34:56.999999999Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "999999999",
+        "epochNanosecond": "1790858096999999999"
+      },
+      "approvedDays": 14,
+      "durationHours": "336",
+      "durationSeconds": "1209600",
+      "authoritativeSubmission": {
+        "utc": "2026-10-15T12:34:56.999999999Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "999999999",
+        "epochNanosecond": "1792067696999999999"
+      },
+      "expectedExpiry": {
+        "utc": "2026-10-15T12:34:56.999999999Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "999999999",
+        "epochNanosecond": "1792067696999999999"
+      },
+      "submissionMinusExpiryNanoseconds": "0",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "CARRY14-AFTER-NEXT-SECOND",
+      "approvedStart": {
+        "utc": "2026-10-01T12:34:56.999999999Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "999999999",
+        "epochNanosecond": "1790858096999999999"
+      },
+      "approvedDays": 14,
+      "durationHours": "336",
+      "durationSeconds": "1209600",
+      "authoritativeSubmission": {
+        "utc": "2026-10-15T12:34:57.000000000Z",
+        "epochSecond": "1792067697",
+        "nanosecond": "000000000",
+        "epochNanosecond": "1792067697000000000"
+      },
+      "expectedExpiry": {
+        "utc": "2026-10-15T12:34:56.999999999Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "999999999",
+        "epochNanosecond": "1792067696999999999"
+      },
+      "submissionMinusExpiryNanoseconds": "1",
+      "expectedTiming": "OUTSIDE_WINDOW",
+      "legalEligibilityAsserted": false
+    }
+  ],
+  "calendar_crossings": [
+    {
+      "id": "LEAP14-BEFORE",
+      "approvedStart": {
+        "utc": "2024-02-16T06:00:00.500000000Z",
+        "epochSecond": "1708063200",
+        "nanosecond": "500000000",
+        "epochNanosecond": "1708063200500000000"
+      },
+      "approvedDays": 14,
+      "durationHours": "336",
+      "durationSeconds": "1209600",
+      "authoritativeSubmission": {
+        "utc": "2024-03-01T06:00:00.499999999Z",
+        "epochSecond": "1709272800",
+        "nanosecond": "499999999",
+        "epochNanosecond": "1709272800499999999"
+      },
+      "expectedExpiry": {
+        "utc": "2024-03-01T06:00:00.500000000Z",
+        "epochSecond": "1709272800",
+        "nanosecond": "500000000",
+        "epochNanosecond": "1709272800500000000"
+      },
+      "submissionMinusExpiryNanoseconds": "-1",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "LEAP14-AT",
+      "approvedStart": {
+        "utc": "2024-02-16T06:00:00.500000000Z",
+        "epochSecond": "1708063200",
+        "nanosecond": "500000000",
+        "epochNanosecond": "1708063200500000000"
+      },
+      "approvedDays": 14,
+      "durationHours": "336",
+      "durationSeconds": "1209600",
+      "authoritativeSubmission": {
+        "utc": "2024-03-01T06:00:00.500000000Z",
+        "epochSecond": "1709272800",
+        "nanosecond": "500000000",
+        "epochNanosecond": "1709272800500000000"
+      },
+      "expectedExpiry": {
+        "utc": "2024-03-01T06:00:00.500000000Z",
+        "epochSecond": "1709272800",
+        "nanosecond": "500000000",
+        "epochNanosecond": "1709272800500000000"
+      },
+      "submissionMinusExpiryNanoseconds": "0",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "LEAP14-AFTER",
+      "approvedStart": {
+        "utc": "2024-02-16T06:00:00.500000000Z",
+        "epochSecond": "1708063200",
+        "nanosecond": "500000000",
+        "epochNanosecond": "1708063200500000000"
+      },
+      "approvedDays": 14,
+      "durationHours": "336",
+      "durationSeconds": "1209600",
+      "authoritativeSubmission": {
+        "utc": "2024-03-01T06:00:00.500000001Z",
+        "epochSecond": "1709272800",
+        "nanosecond": "500000001",
+        "epochNanosecond": "1709272800500000001"
+      },
+      "expectedExpiry": {
+        "utc": "2024-03-01T06:00:00.500000000Z",
+        "epochSecond": "1709272800",
+        "nanosecond": "500000000",
+        "epochNanosecond": "1709272800500000000"
+      },
+      "submissionMinusExpiryNanoseconds": "1",
+      "expectedTiming": "OUTSIDE_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "MONTH30-BEFORE",
+      "approvedStart": {
+        "utc": "2026-01-31T18:45:12.250000000Z",
+        "epochSecond": "1769885112",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1769885112250000000"
+      },
+      "approvedDays": 30,
+      "durationHours": "720",
+      "durationSeconds": "2592000",
+      "authoritativeSubmission": {
+        "utc": "2026-03-02T18:45:12.249999999Z",
+        "epochSecond": "1772477112",
+        "nanosecond": "249999999",
+        "epochNanosecond": "1772477112249999999"
+      },
+      "expectedExpiry": {
+        "utc": "2026-03-02T18:45:12.250000000Z",
+        "epochSecond": "1772477112",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1772477112250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "-1",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "MONTH30-AT",
+      "approvedStart": {
+        "utc": "2026-01-31T18:45:12.250000000Z",
+        "epochSecond": "1769885112",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1769885112250000000"
+      },
+      "approvedDays": 30,
+      "durationHours": "720",
+      "durationSeconds": "2592000",
+      "authoritativeSubmission": {
+        "utc": "2026-03-02T18:45:12.250000000Z",
+        "epochSecond": "1772477112",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1772477112250000000"
+      },
+      "expectedExpiry": {
+        "utc": "2026-03-02T18:45:12.250000000Z",
+        "epochSecond": "1772477112",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1772477112250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "0",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "MONTH30-AFTER",
+      "approvedStart": {
+        "utc": "2026-01-31T18:45:12.250000000Z",
+        "epochSecond": "1769885112",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1769885112250000000"
+      },
+      "approvedDays": 30,
+      "durationHours": "720",
+      "durationSeconds": "2592000",
+      "authoritativeSubmission": {
+        "utc": "2026-03-02T18:45:12.250000001Z",
+        "epochSecond": "1772477112",
+        "nanosecond": "250000001",
+        "epochNanosecond": "1772477112250000001"
+      },
+      "expectedExpiry": {
+        "utc": "2026-03-02T18:45:12.250000000Z",
+        "epochSecond": "1772477112",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1772477112250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "1",
+      "expectedTiming": "OUTSIDE_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "LEAP365-BEFORE",
+      "approvedStart": {
+        "utc": "2024-02-29T00:00:00.125000000Z",
+        "epochSecond": "1709164800",
+        "nanosecond": "125000000",
+        "epochNanosecond": "1709164800125000000"
+      },
+      "approvedDays": 365,
+      "durationHours": "8760",
+      "durationSeconds": "31536000",
+      "authoritativeSubmission": {
+        "utc": "2025-02-28T00:00:00.124999999Z",
+        "epochSecond": "1740700800",
+        "nanosecond": "124999999",
+        "epochNanosecond": "1740700800124999999"
+      },
+      "expectedExpiry": {
+        "utc": "2025-02-28T00:00:00.125000000Z",
+        "epochSecond": "1740700800",
+        "nanosecond": "125000000",
+        "epochNanosecond": "1740700800125000000"
+      },
+      "submissionMinusExpiryNanoseconds": "-1",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "LEAP365-AT",
+      "approvedStart": {
+        "utc": "2024-02-29T00:00:00.125000000Z",
+        "epochSecond": "1709164800",
+        "nanosecond": "125000000",
+        "epochNanosecond": "1709164800125000000"
+      },
+      "approvedDays": 365,
+      "durationHours": "8760",
+      "durationSeconds": "31536000",
+      "authoritativeSubmission": {
+        "utc": "2025-02-28T00:00:00.125000000Z",
+        "epochSecond": "1740700800",
+        "nanosecond": "125000000",
+        "epochNanosecond": "1740700800125000000"
+      },
+      "expectedExpiry": {
+        "utc": "2025-02-28T00:00:00.125000000Z",
+        "epochSecond": "1740700800",
+        "nanosecond": "125000000",
+        "epochNanosecond": "1740700800125000000"
+      },
+      "submissionMinusExpiryNanoseconds": "0",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "LEAP365-AFTER",
+      "approvedStart": {
+        "utc": "2024-02-29T00:00:00.125000000Z",
+        "epochSecond": "1709164800",
+        "nanosecond": "125000000",
+        "epochNanosecond": "1709164800125000000"
+      },
+      "approvedDays": 365,
+      "durationHours": "8760",
+      "durationSeconds": "31536000",
+      "authoritativeSubmission": {
+        "utc": "2025-02-28T00:00:00.125000001Z",
+        "epochSecond": "1740700800",
+        "nanosecond": "125000001",
+        "epochNanosecond": "1740700800125000001"
+      },
+      "expectedExpiry": {
+        "utc": "2025-02-28T00:00:00.125000000Z",
+        "epochSecond": "1740700800",
+        "nanosecond": "125000000",
+        "epochNanosecond": "1740700800125000000"
+      },
+      "submissionMinusExpiryNanoseconds": "1",
+      "expectedTiming": "OUTSIDE_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "MIDNIGHT1-BEFORE",
+      "approvedStart": {
+        "utc": "2026-10-01T23:59:59.999999999Z",
+        "epochSecond": "1790899199",
+        "nanosecond": "999999999",
+        "epochNanosecond": "1790899199999999999"
+      },
+      "approvedDays": 1,
+      "durationHours": "24",
+      "durationSeconds": "86400",
+      "authoritativeSubmission": {
+        "utc": "2026-10-02T23:59:59.999999998Z",
+        "epochSecond": "1790985599",
+        "nanosecond": "999999998",
+        "epochNanosecond": "1790985599999999998"
+      },
+      "expectedExpiry": {
+        "utc": "2026-10-02T23:59:59.999999999Z",
+        "epochSecond": "1790985599",
+        "nanosecond": "999999999",
+        "epochNanosecond": "1790985599999999999"
+      },
+      "submissionMinusExpiryNanoseconds": "-1",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "MIDNIGHT1-AT",
+      "approvedStart": {
+        "utc": "2026-10-01T23:59:59.999999999Z",
+        "epochSecond": "1790899199",
+        "nanosecond": "999999999",
+        "epochNanosecond": "1790899199999999999"
+      },
+      "approvedDays": 1,
+      "durationHours": "24",
+      "durationSeconds": "86400",
+      "authoritativeSubmission": {
+        "utc": "2026-10-02T23:59:59.999999999Z",
+        "epochSecond": "1790985599",
+        "nanosecond": "999999999",
+        "epochNanosecond": "1790985599999999999"
+      },
+      "expectedExpiry": {
+        "utc": "2026-10-02T23:59:59.999999999Z",
+        "epochSecond": "1790985599",
+        "nanosecond": "999999999",
+        "epochNanosecond": "1790985599999999999"
+      },
+      "submissionMinusExpiryNanoseconds": "0",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    {
+      "id": "MIDNIGHT1-AFTER",
+      "approvedStart": {
+        "utc": "2026-10-01T23:59:59.999999999Z",
+        "epochSecond": "1790899199",
+        "nanosecond": "999999999",
+        "epochNanosecond": "1790899199999999999"
+      },
+      "approvedDays": 1,
+      "durationHours": "24",
+      "durationSeconds": "86400",
+      "authoritativeSubmission": {
+        "utc": "2026-10-03T00:00:00.000000000Z",
+        "epochSecond": "1790985600",
+        "nanosecond": "000000000",
+        "epochNanosecond": "1790985600000000000"
+      },
+      "expectedExpiry": {
+        "utc": "2026-10-02T23:59:59.999999999Z",
+        "epochSecond": "1790985599",
+        "nanosecond": "999999999",
+        "epochNanosecond": "1790985599999999999"
+      },
+      "submissionMinusExpiryNanoseconds": "1",
+      "expectedTiming": "OUTSIDE_WINDOW",
+      "legalEligibilityAsserted": false
+    }
+  ],
+  "dst_utc_invariance": {
+    "retainedOriginalReceiptTimeZoneId": "Africa/Cairo",
+    "pureMetadataZoneIds": [
+      "UTC",
+      "Africa/Cairo",
+      "America/New_York",
+      "Pacific/Auckland"
+    ],
+    "productionReceiptWriteStillRequiresExplicitAfricaCairo": true,
+    "deviceDisplayZoneIds": [
+      "UTC",
+      "Africa/Cairo",
+      "America/New_York",
+      "Pacific/Auckland"
+    ],
+    "exactLocalDstProjectionNotClaimedFromTheseSources": true,
+    "vectors": [
+      {
+        "id": "CAIRO-SPRING14-BEFORE",
+        "approvedStart": {
+          "utc": "2026-04-10T00:30:00.250000000Z",
+          "epochSecond": "1775781000",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1775781000250000000"
+        },
+        "approvedDays": 14,
+        "durationHours": "336",
+        "durationSeconds": "1209600",
+        "authoritativeSubmission": {
+          "utc": "2026-04-24T00:30:00.249000000Z",
+          "epochSecond": "1776990600",
+          "nanosecond": "249000000",
+          "epochNanosecond": "1776990600249000000"
+        },
+        "expectedExpiry": {
+          "utc": "2026-04-24T00:30:00.250000000Z",
+          "epochSecond": "1776990600",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1776990600250000000"
+        },
+        "submissionMinusExpiryNanoseconds": "-1000000",
+        "expectedTiming": "WITHIN_WINDOW",
+        "legalEligibilityAsserted": false
+      },
+      {
+        "id": "CAIRO-SPRING14-AT",
+        "approvedStart": {
+          "utc": "2026-04-10T00:30:00.250000000Z",
+          "epochSecond": "1775781000",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1775781000250000000"
+        },
+        "approvedDays": 14,
+        "durationHours": "336",
+        "durationSeconds": "1209600",
+        "authoritativeSubmission": {
+          "utc": "2026-04-24T00:30:00.250000000Z",
+          "epochSecond": "1776990600",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1776990600250000000"
+        },
+        "expectedExpiry": {
+          "utc": "2026-04-24T00:30:00.250000000Z",
+          "epochSecond": "1776990600",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1776990600250000000"
+        },
+        "submissionMinusExpiryNanoseconds": "0",
+        "expectedTiming": "WITHIN_WINDOW",
+        "legalEligibilityAsserted": false
+      },
+      {
+        "id": "CAIRO-SPRING14-AFTER",
+        "approvedStart": {
+          "utc": "2026-04-10T00:30:00.250000000Z",
+          "epochSecond": "1775781000",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1775781000250000000"
+        },
+        "approvedDays": 14,
+        "durationHours": "336",
+        "durationSeconds": "1209600",
+        "authoritativeSubmission": {
+          "utc": "2026-04-24T00:30:00.251000000Z",
+          "epochSecond": "1776990600",
+          "nanosecond": "251000000",
+          "epochNanosecond": "1776990600251000000"
+        },
+        "expectedExpiry": {
+          "utc": "2026-04-24T00:30:00.250000000Z",
+          "epochSecond": "1776990600",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1776990600250000000"
+        },
+        "submissionMinusExpiryNanoseconds": "1000000",
+        "expectedTiming": "OUTSIDE_WINDOW",
+        "legalEligibilityAsserted": false
+      },
+      {
+        "id": "CAIRO-FALL14-BEFORE",
+        "approvedStart": {
+          "utc": "2026-10-16T00:30:00.250000000Z",
+          "epochSecond": "1792110600",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1792110600250000000"
+        },
+        "approvedDays": 14,
+        "durationHours": "336",
+        "durationSeconds": "1209600",
+        "authoritativeSubmission": {
+          "utc": "2026-10-30T00:30:00.249000000Z",
+          "epochSecond": "1793320200",
+          "nanosecond": "249000000",
+          "epochNanosecond": "1793320200249000000"
+        },
+        "expectedExpiry": {
+          "utc": "2026-10-30T00:30:00.250000000Z",
+          "epochSecond": "1793320200",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1793320200250000000"
+        },
+        "submissionMinusExpiryNanoseconds": "-1000000",
+        "expectedTiming": "WITHIN_WINDOW",
+        "legalEligibilityAsserted": false
+      },
+      {
+        "id": "CAIRO-FALL14-AT",
+        "approvedStart": {
+          "utc": "2026-10-16T00:30:00.250000000Z",
+          "epochSecond": "1792110600",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1792110600250000000"
+        },
+        "approvedDays": 14,
+        "durationHours": "336",
+        "durationSeconds": "1209600",
+        "authoritativeSubmission": {
+          "utc": "2026-10-30T00:30:00.250000000Z",
+          "epochSecond": "1793320200",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1793320200250000000"
+        },
+        "expectedExpiry": {
+          "utc": "2026-10-30T00:30:00.250000000Z",
+          "epochSecond": "1793320200",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1793320200250000000"
+        },
+        "submissionMinusExpiryNanoseconds": "0",
+        "expectedTiming": "WITHIN_WINDOW",
+        "legalEligibilityAsserted": false
+      },
+      {
+        "id": "CAIRO-FALL14-AFTER",
+        "approvedStart": {
+          "utc": "2026-10-16T00:30:00.250000000Z",
+          "epochSecond": "1792110600",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1792110600250000000"
+        },
+        "approvedDays": 14,
+        "durationHours": "336",
+        "durationSeconds": "1209600",
+        "authoritativeSubmission": {
+          "utc": "2026-10-30T00:30:00.251000000Z",
+          "epochSecond": "1793320200",
+          "nanosecond": "251000000",
+          "epochNanosecond": "1793320200251000000"
+        },
+        "expectedExpiry": {
+          "utc": "2026-10-30T00:30:00.250000000Z",
+          "epochSecond": "1793320200",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1793320200250000000"
+        },
+        "submissionMinusExpiryNanoseconds": "1000000",
+        "expectedTiming": "OUTSIDE_WINDOW",
+        "legalEligibilityAsserted": false
+      }
+    ],
+    "repeatedWallReadingProbe": {
+      "explicitOffsetReadingEarlier": "2026-10-29T23:30:00.250000000+03:00",
+      "explicitOffsetReadingLater": "2026-10-29T23:30:00.250000000+02:00",
+      "expectedElapsedSecondsBetweenReadings": "3600",
+      "offsetExamplesAreExplicitFixtureInputsNotDeliveryPolicyOrTimezoneSchedule": true,
+      "vectors": [
+        {
+          "id": "REPEATED-EARLIER-OFFSET",
+          "approvedStart": {
+            "utc": "2026-10-15T21:30:00.250000000Z",
+            "epochSecond": "1792099800",
+            "nanosecond": "250000000",
+            "epochNanosecond": "1792099800250000000"
+          },
+          "approvedDays": 14,
+          "durationHours": "336",
+          "durationSeconds": "1209600",
+          "authoritativeSubmission": {
+            "utc": "2026-10-29T20:30:00.250000000Z",
+            "epochSecond": "1793305800",
+            "nanosecond": "250000000",
+            "epochNanosecond": "1793305800250000000"
+          },
+          "expectedExpiry": {
+            "utc": "2026-10-29T21:30:00.250000000Z",
+            "epochSecond": "1793309400",
+            "nanosecond": "250000000",
+            "epochNanosecond": "1793309400250000000"
+          },
+          "submissionMinusExpiryNanoseconds": "-3600000000000",
+          "expectedTiming": "WITHIN_WINDOW",
+          "legalEligibilityAsserted": false
+        },
+        {
+          "id": "REPEATED-EXACT-LATER-OFFSET",
+          "approvedStart": {
+            "utc": "2026-10-15T21:30:00.250000000Z",
+            "epochSecond": "1792099800",
+            "nanosecond": "250000000",
+            "epochNanosecond": "1792099800250000000"
+          },
+          "approvedDays": 14,
+          "durationHours": "336",
+          "durationSeconds": "1209600",
+          "authoritativeSubmission": {
+            "utc": "2026-10-29T21:30:00.250000000Z",
+            "epochSecond": "1793309400",
+            "nanosecond": "250000000",
+            "epochNanosecond": "1793309400250000000"
+          },
+          "expectedExpiry": {
+            "utc": "2026-10-29T21:30:00.250000000Z",
+            "epochSecond": "1793309400",
+            "nanosecond": "250000000",
+            "epochNanosecond": "1793309400250000000"
+          },
+          "submissionMinusExpiryNanoseconds": "0",
+          "expectedTiming": "WITHIN_WINDOW",
+          "legalEligibilityAsserted": false
+        },
+        {
+          "id": "REPEATED-AFTER",
+          "approvedStart": {
+            "utc": "2026-10-15T21:30:00.250000000Z",
+            "epochSecond": "1792099800",
+            "nanosecond": "250000000",
+            "epochNanosecond": "1792099800250000000"
+          },
+          "approvedDays": 14,
+          "durationHours": "336",
+          "durationSeconds": "1209600",
+          "authoritativeSubmission": {
+            "utc": "2026-10-29T21:30:00.251000000Z",
+            "epochSecond": "1793309400",
+            "nanosecond": "251000000",
+            "epochNanosecond": "1793309400251000000"
+          },
+          "expectedExpiry": {
+            "utc": "2026-10-29T21:30:00.250000000Z",
+            "epochSecond": "1793309400",
+            "nanosecond": "250000000",
+            "epochNanosecond": "1793309400250000000"
+          },
+          "submissionMinusExpiryNanoseconds": "1000000",
+          "expectedTiming": "OUTSIDE_WINDOW",
+          "legalEligibilityAsserted": false
+        }
+      ]
+    }
+  },
+  "closing_cutoff": {
+    "syntheticLocalStoreClosing": "20:00",
+    "syntheticOperationalCutoff": "04:00",
+    "alternateLocalStoreClosing": "18:00",
+    "alternateOperationalCutoff": "06:00",
+    "settingsMustNotChangeAnyVectorExpiryOrTiming": true,
+    "vectors": [
+      {
+        "id": "CLOSE14-BEFORE",
+        "approvedStart": {
+          "utc": "2026-10-01T18:05:00.250000000Z",
+          "epochSecond": "1790877900",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1790877900250000000"
+        },
+        "approvedDays": 14,
+        "durationHours": "336",
+        "durationSeconds": "1209600",
+        "authoritativeSubmission": {
+          "utc": "2026-10-15T18:05:00.249000000Z",
+          "epochSecond": "1792087500",
+          "nanosecond": "249000000",
+          "epochNanosecond": "1792087500249000000"
+        },
+        "expectedExpiry": {
+          "utc": "2026-10-15T18:05:00.250000000Z",
+          "epochSecond": "1792087500",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1792087500250000000"
+        },
+        "submissionMinusExpiryNanoseconds": "-1000000",
+        "expectedTiming": "WITHIN_WINDOW",
+        "legalEligibilityAsserted": false,
+        "laterProcessing": {
+          "utc": "2026-10-17T18:05:00.250000000Z",
+          "epochSecond": "1792260300",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1792260300250000000"
+        },
+        "processingMinusExpiryNanoseconds": "172800000000000"
+      },
+      {
+        "id": "CLOSE14-AT",
+        "approvedStart": {
+          "utc": "2026-10-01T18:05:00.250000000Z",
+          "epochSecond": "1790877900",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1790877900250000000"
+        },
+        "approvedDays": 14,
+        "durationHours": "336",
+        "durationSeconds": "1209600",
+        "authoritativeSubmission": {
+          "utc": "2026-10-15T18:05:00.250000000Z",
+          "epochSecond": "1792087500",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1792087500250000000"
+        },
+        "expectedExpiry": {
+          "utc": "2026-10-15T18:05:00.250000000Z",
+          "epochSecond": "1792087500",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1792087500250000000"
+        },
+        "submissionMinusExpiryNanoseconds": "0",
+        "expectedTiming": "WITHIN_WINDOW",
+        "legalEligibilityAsserted": false,
+        "laterProcessing": {
+          "utc": "2026-10-17T18:05:00.250000000Z",
+          "epochSecond": "1792260300",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1792260300250000000"
+        },
+        "processingMinusExpiryNanoseconds": "172800000000000"
+      },
+      {
+        "id": "CLOSE14-AFTER",
+        "approvedStart": {
+          "utc": "2026-10-01T18:05:00.250000000Z",
+          "epochSecond": "1790877900",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1790877900250000000"
+        },
+        "approvedDays": 14,
+        "durationHours": "336",
+        "durationSeconds": "1209600",
+        "authoritativeSubmission": {
+          "utc": "2026-10-15T18:05:00.251000000Z",
+          "epochSecond": "1792087500",
+          "nanosecond": "251000000",
+          "epochNanosecond": "1792087500251000000"
+        },
+        "expectedExpiry": {
+          "utc": "2026-10-15T18:05:00.250000000Z",
+          "epochSecond": "1792087500",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1792087500250000000"
+        },
+        "submissionMinusExpiryNanoseconds": "1000000",
+        "expectedTiming": "OUTSIDE_WINDOW",
+        "legalEligibilityAsserted": false,
+        "laterProcessing": {
+          "utc": "2026-10-17T18:05:00.250000000Z",
+          "epochSecond": "1792260300",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1792260300250000000"
+        },
+        "processingMinusExpiryNanoseconds": "172800000000000"
+      }
+    ]
+  },
+  "later_processing": [
+    {
+      "id": "PROCESS14-BEFORE",
+      "approvedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "approvedDays": 14,
+      "durationHours": "336",
+      "durationSeconds": "1209600",
+      "authoritativeSubmission": {
+        "utc": "2026-10-15T12:34:56.249000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "249000000",
+        "epochNanosecond": "1792067696249000000"
+      },
+      "expectedExpiry": {
+        "utc": "2026-10-15T12:34:56.250000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792067696250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "-1000000",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false,
+      "laterProcessing": {
+        "utc": "2026-10-17T12:34:56.250000000Z",
+        "epochSecond": "1792240496",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792240496250000000"
+      },
+      "processingMinusExpiryNanoseconds": "172800000000000"
+    },
+    {
+      "id": "PROCESS14-AT",
+      "approvedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "approvedDays": 14,
+      "durationHours": "336",
+      "durationSeconds": "1209600",
+      "authoritativeSubmission": {
+        "utc": "2026-10-15T12:34:56.250000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792067696250000000"
+      },
+      "expectedExpiry": {
+        "utc": "2026-10-15T12:34:56.250000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792067696250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "0",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false,
+      "laterProcessing": {
+        "utc": "2026-10-17T12:34:56.250000000Z",
+        "epochSecond": "1792240496",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792240496250000000"
+      },
+      "processingMinusExpiryNanoseconds": "172800000000000"
+    },
+    {
+      "id": "PROCESS14-AFTER",
+      "approvedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "approvedDays": 14,
+      "durationHours": "336",
+      "durationSeconds": "1209600",
+      "authoritativeSubmission": {
+        "utc": "2026-10-15T12:34:56.251000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "251000000",
+        "epochNanosecond": "1792067696251000000"
+      },
+      "expectedExpiry": {
+        "utc": "2026-10-15T12:34:56.250000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792067696250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "1000000",
+      "expectedTiming": "OUTSIDE_WINDOW",
+      "legalEligibilityAsserted": false,
+      "laterProcessing": {
+        "utc": "2026-10-17T12:34:56.250000000Z",
+        "epochSecond": "1792240496",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792240496250000000"
+      },
+      "processingMinusExpiryNanoseconds": "172800000000000"
+    }
+  ],
+  "evidence_guards": [
+    {
+      "id": "NO-APPROVED-START",
+      "claimedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "claimedSubmission": {
+        "utc": "2026-10-15T12:34:56.250000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792067696250000000"
+      },
+      "missingOrUntrustedPrerequisite": "approvedStart",
+      "expectedState": "PENDING_EVIDENCE",
+      "expectedAuthoritativeTiming": null,
+      "expectedAuthoritativeExpiry": null,
+      "positiveEligibilityAllowed": false,
+      "businessEffects": "NONE",
+      "claimOrRefusalAuditMayBeRecordedOnlyUnderItsSeparateAuthority": true
+    },
+    {
+      "id": "CUSTOMER-START-ONLY",
+      "claimedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "claimedSubmission": {
+        "utc": "2026-10-15T12:34:56.250000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792067696250000000"
+      },
+      "missingOrUntrustedPrerequisite": "authoritativeDeliveryEvidence",
+      "expectedState": "PENDING_EVIDENCE",
+      "expectedAuthoritativeTiming": null,
+      "expectedAuthoritativeExpiry": null,
+      "positiveEligibilityAllowed": false,
+      "businessEffects": "NONE",
+      "claimOrRefusalAuditMayBeRecordedOnlyUnderItsSeparateAuthority": true
+    },
+    {
+      "id": "NO-SUBMISSION",
+      "claimedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "claimedSubmission": {
+        "utc": "2026-10-15T12:34:56.250000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792067696250000000"
+      },
+      "missingOrUntrustedPrerequisite": "authoritativeSubmission",
+      "expectedState": "PENDING_EVIDENCE",
+      "expectedAuthoritativeTiming": null,
+      "expectedAuthoritativeExpiry": null,
+      "positiveEligibilityAllowed": false,
+      "businessEffects": "NONE",
+      "claimOrRefusalAuditMayBeRecordedOnlyUnderItsSeparateAuthority": true
+    },
+    {
+      "id": "CUSTOMER-SUBMISSION-ONLY",
+      "claimedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "claimedSubmission": {
+        "utc": "2026-10-15T12:34:56.250000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792067696250000000"
+      },
+      "missingOrUntrustedPrerequisite": "authoritativeSubmissionEvidence",
+      "expectedState": "PENDING_EVIDENCE",
+      "expectedAuthoritativeTiming": null,
+      "expectedAuthoritativeExpiry": null,
+      "positiveEligibilityAllowed": false,
+      "businessEffects": "NONE",
+      "claimOrRefusalAuditMayBeRecordedOnlyUnderItsSeparateAuthority": true
+    },
+    {
+      "id": "CLIENT-DRAFT-ONLY",
+      "claimedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "claimedSubmission": {
+        "utc": "2026-10-15T12:34:56.250000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792067696250000000"
+      },
+      "missingOrUntrustedPrerequisite": "authoritativeSubmissionEvidence",
+      "expectedState": "PENDING_EVIDENCE",
+      "expectedAuthoritativeTiming": null,
+      "expectedAuthoritativeExpiry": null,
+      "positiveEligibilityAllowed": false,
+      "businessEffects": "NONE",
+      "claimOrRefusalAuditMayBeRecordedOnlyUnderItsSeparateAuthority": true
+    },
+    {
+      "id": "DISPATCH-TIME-ONLY",
+      "claimedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "claimedSubmission": {
+        "utc": "2026-10-15T12:34:56.250000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792067696250000000"
+      },
+      "missingOrUntrustedPrerequisite": "authoritativeSubmissionEvidence",
+      "expectedState": "PENDING_EVIDENCE",
+      "expectedAuthoritativeTiming": null,
+      "expectedAuthoritativeExpiry": null,
+      "positiveEligibilityAllowed": false,
+      "businessEffects": "NONE",
+      "claimOrRefusalAuditMayBeRecordedOnlyUnderItsSeparateAuthority": true
+    },
+    {
+      "id": "ORIGINAL-UNAVAILABLE",
+      "claimedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "claimedSubmission": {
+        "utc": "2026-10-15T12:34:56.250000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792067696250000000"
+      },
+      "missingOrUntrustedPrerequisite": "verifiedOriginalSalePortion",
+      "expectedState": "PENDING_EVIDENCE",
+      "expectedAuthoritativeTiming": null,
+      "expectedAuthoritativeExpiry": null,
+      "positiveEligibilityAllowed": false,
+      "businessEffects": "NONE",
+      "claimOrRefusalAuditMayBeRecordedOnlyUnderItsSeparateAuthority": true
+    },
+    {
+      "id": "ZONE-MISSING",
+      "claimedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "claimedSubmission": {
+        "utc": "2026-10-15T12:34:56.250000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792067696250000000"
+      },
+      "missingOrUntrustedPrerequisite": "approvedReceiptTimeZone",
+      "expectedState": "PENDING_EVIDENCE",
+      "expectedAuthoritativeTiming": null,
+      "expectedAuthoritativeExpiry": null,
+      "positiveEligibilityAllowed": false,
+      "businessEffects": "NONE",
+      "claimOrRefusalAuditMayBeRecordedOnlyUnderItsSeparateAuthority": true
+    },
+    {
+      "id": "NO-APPLICABLE-POLICY",
+      "approvedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "authoritativeSubmission": {
+        "utc": "2026-10-15T12:34:56.250000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792067696250000000"
+      },
+      "missingOrUntrustedPrerequisite": "approvedApplicablePolicyAndClassification",
+      "expectedState": "PENDING_POLICY",
+      "expectedAuthoritativeTiming": null,
+      "expectedAuthoritativeExpiry": null,
+      "positiveEligibilityAllowed": false,
+      "businessEffects": "NONE"
+    },
+    {
+      "id": "RECEIPT-WRITE-NO-EXPLICIT-ZONE",
+      "writeContract": "sales.customer-receipt.write/v1",
+      "receiptTimeZoneId": null,
+      "receivedAt": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "expectedState": "INVALID_INPUT",
+      "newReceiptEvents": 0,
+      "headRevisionIncrement": 0,
+      "businessEffects": "NONE"
+    },
+    {
+      "id": "RECEIPT-WRITE-CUSTOMER-CLOCK-INFERRED",
+      "writeContract": "sales.customer-receipt.write/v1",
+      "receiptTimeZoneId": "Africa/Cairo",
+      "receivedAt": null,
+      "customerEnteredDate": "2026-10-01",
+      "expectedState": "INVALID_INPUT",
+      "newReceiptEvents": 0,
+      "headRevisionIncrement": 0,
+      "businessEffects": "NONE"
+    }
+  ],
+  "published_period_bounds": [
+    {
+      "id": "PERIOD-ZERO",
+      "receiptWindowDays": "0",
+      "expectedState": "INVALID_INPUT",
+      "contract": "LocalReturnRightsRule.receiptWindowDays",
+      "previousActivationMustRemainUnchanged": true,
+      "computedDeadline": null,
+      "positiveEligibilityAllowed": false,
+      "businessEffects": "NONE"
+    },
+    {
+      "id": "PERIOD-NEGATIVE",
+      "receiptWindowDays": "-1",
+      "expectedState": "INVALID_INPUT",
+      "contract": "LocalReturnRightsRule.receiptWindowDays",
+      "previousActivationMustRemainUnchanged": true,
+      "computedDeadline": null,
+      "positiveEligibilityAllowed": false,
+      "businessEffects": "NONE"
+    },
+    {
+      "id": "PERIOD-OVER-SIGNED32",
+      "receiptWindowDays": "2147483648",
+      "expectedState": "INVALID_INPUT",
+      "contract": "LocalReturnRightsRule.receiptWindowDays",
+      "previousActivationMustRemainUnchanged": true,
+      "computedDeadline": null,
+      "positiveEligibilityAllowed": false,
+      "businessEffects": "NONE"
+    }
+  ],
+  "overflow_exact_seconds": [
+    {
+      "id": "WIDE-24856-DAYS-BEFORE",
+      "approvedStart": {
+        "utc": "1970-01-01T00:00:00.250000000Z",
+        "epochSecond": "0",
+        "nanosecond": "250000000",
+        "epochNanosecond": "250000000"
+      },
+      "approvedDays": 24856,
+      "durationHours": "596544",
+      "durationSeconds": "2147558400",
+      "authoritativeSubmission": {
+        "utc": "2038-01-20T00:00:00.249999999Z",
+        "epochSecond": "2147558400",
+        "nanosecond": "249999999",
+        "epochNanosecond": "2147558400249999999"
+      },
+      "expectedExpiry": {
+        "utc": "2038-01-20T00:00:00.250000000Z",
+        "epochSecond": "2147558400",
+        "nanosecond": "250000000",
+        "epochNanosecond": "2147558400250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "-1",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false,
+      "declaredRepresentation": "EXACT_EPOCH_SECONDS_PLUS_NANOSECOND_FRACTION"
+    },
+    {
+      "id": "WIDE-24856-DAYS-AT",
+      "approvedStart": {
+        "utc": "1970-01-01T00:00:00.250000000Z",
+        "epochSecond": "0",
+        "nanosecond": "250000000",
+        "epochNanosecond": "250000000"
+      },
+      "approvedDays": 24856,
+      "durationHours": "596544",
+      "durationSeconds": "2147558400",
+      "authoritativeSubmission": {
+        "utc": "2038-01-20T00:00:00.250000000Z",
+        "epochSecond": "2147558400",
+        "nanosecond": "250000000",
+        "epochNanosecond": "2147558400250000000"
+      },
+      "expectedExpiry": {
+        "utc": "2038-01-20T00:00:00.250000000Z",
+        "epochSecond": "2147558400",
+        "nanosecond": "250000000",
+        "epochNanosecond": "2147558400250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "0",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false,
+      "declaredRepresentation": "EXACT_EPOCH_SECONDS_PLUS_NANOSECOND_FRACTION"
+    },
+    {
+      "id": "WIDE-24856-DAYS-AFTER",
+      "approvedStart": {
+        "utc": "1970-01-01T00:00:00.250000000Z",
+        "epochSecond": "0",
+        "nanosecond": "250000000",
+        "epochNanosecond": "250000000"
+      },
+      "approvedDays": 24856,
+      "durationHours": "596544",
+      "durationSeconds": "2147558400",
+      "authoritativeSubmission": {
+        "utc": "2038-01-20T00:00:00.250000001Z",
+        "epochSecond": "2147558400",
+        "nanosecond": "250000001",
+        "epochNanosecond": "2147558400250000001"
+      },
+      "expectedExpiry": {
+        "utc": "2038-01-20T00:00:00.250000000Z",
+        "epochSecond": "2147558400",
+        "nanosecond": "250000000",
+        "epochNanosecond": "2147558400250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "1",
+      "expectedTiming": "OUTSIDE_WINDOW",
+      "legalEligibilityAsserted": false,
+      "declaredRepresentation": "EXACT_EPOCH_SECONDS_PLUS_NANOSECOND_FRACTION"
+    },
+    {
+      "id": "WIDE-MAX-PERIOD-AT",
+      "approvedStart": {
+        "utc": "1970-01-01T00:00:00.250000000Z",
+        "epochSecond": "0",
+        "nanosecond": "250000000",
+        "epochNanosecond": "250000000"
+      },
+      "approvedDays": 2147483647,
+      "durationHours": "51539607528",
+      "durationSeconds": "185542587100800",
+      "authoritativeSubmission": {
+        "utc": null,
+        "epochSecond": "185542587100800",
+        "nanosecond": "250000000",
+        "epochNanosecond": "185542587100800250000000"
+      },
+      "expectedExpiry": {
+        "utc": null,
+        "epochSecond": "185542587100800",
+        "nanosecond": "250000000",
+        "epochNanosecond": "185542587100800250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "0",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false,
+      "declaredRepresentation": "SIGNED_64_EPOCH_SECONDS_PLUS_NANOSECOND_FRACTION",
+      "productionIsoRangeIsNotAsserted": true
+    },
+    {
+      "id": "WIDE-MAX-PERIOD-AFTER",
+      "approvedStart": {
+        "utc": "1970-01-01T00:00:00.250000000Z",
+        "epochSecond": "0",
+        "nanosecond": "250000000",
+        "epochNanosecond": "250000000"
+      },
+      "approvedDays": 2147483647,
+      "durationHours": "51539607528",
+      "durationSeconds": "185542587100800",
+      "authoritativeSubmission": {
+        "utc": null,
+        "epochSecond": "185542587100800",
+        "nanosecond": "250000001",
+        "epochNanosecond": "185542587100800250000001"
+      },
+      "expectedExpiry": {
+        "utc": null,
+        "epochSecond": "185542587100800",
+        "nanosecond": "250000000",
+        "epochNanosecond": "185542587100800250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "1",
+      "expectedTiming": "OUTSIDE_WINDOW",
+      "legalEligibilityAsserted": false,
+      "declaredRepresentation": "SIGNED_64_EPOCH_SECONDS_PLUS_NANOSECOND_FRACTION",
+      "productionIsoRangeIsNotAsserted": true
+    }
+  ],
+  "overflow_checked_ticks": [
+    {
+      "id": "SIGNED64-NS-MAX-PERIOD-CONVERSION",
+      "declaredRepresentation": "SIGNED_64_DURATION_NANOSECONDS",
+      "minimumTick": "-9223372036854775808",
+      "maximumTick": "9223372036854775807",
+      "approvedDays": 2147483647,
+      "exactDurationSeconds": "185542587100800",
+      "exactDurationNanoseconds": "185542587100800000000000",
+      "expectedState": "ARITHMETIC_RANGE_ERROR",
+      "expectedComputedDeadline": null,
+      "positiveEligibilityAllowed": false,
+      "businessEffects": "NONE"
+    },
+    {
+      "id": "SIGNED64-MS-EXPIRY-OVERFLOW",
+      "declaredRepresentation": "SIGNED_64_EPOCH_MILLISECONDS",
+      "minimumTick": "-9223372036854775808",
+      "maximumTick": "9223372036854775807",
+      "approvedStartTick": "9223372036851175807",
+      "approvedDays": 14,
+      "durationTicks": "1209600000",
+      "authoritativeSubmissionTick": "9223372036854775807",
+      "exactUnboundedExpiryTick": "9223372038060775807",
+      "expectedState": "ARITHMETIC_RANGE_ERROR",
+      "expectedComputedDeadline": null,
+      "positiveEligibilityAllowed": false,
+      "businessEffects": "NONE"
+    },
+    {
+      "id": "SIGNED64-MS-EXACT-MAX-BEFORE",
+      "declaredRepresentation": "SIGNED_64_EPOCH_MILLISECONDS",
+      "minimumTick": "-9223372036854775808",
+      "maximumTick": "9223372036854775807",
+      "approvedStartTick": "9223372035645175807",
+      "approvedDays": 14,
+      "durationTicks": "1209600000",
+      "authoritativeSubmissionTick": "9223372036854775806",
+      "exactExpiryTick": "9223372036854775807",
+      "expectedState": "WITHIN_WINDOW",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false,
+      "businessEffects": "NONE"
+    },
+    {
+      "id": "SIGNED64-MS-EXACT-MAX-AT",
+      "declaredRepresentation": "SIGNED_64_EPOCH_MILLISECONDS",
+      "minimumTick": "-9223372036854775808",
+      "maximumTick": "9223372036854775807",
+      "approvedStartTick": "9223372035645175807",
+      "approvedDays": 14,
+      "durationTicks": "1209600000",
+      "authoritativeSubmissionTick": "9223372036854775807",
+      "exactExpiryTick": "9223372036854775807",
+      "expectedState": "WITHIN_WINDOW",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false,
+      "businessEffects": "NONE"
+    },
+    {
+      "id": "SIGNED64-MS-EXACT-MAX-AFTER-INPUT-OUT-OF-RANGE",
+      "declaredRepresentation": "SIGNED_64_EPOCH_MILLISECONDS",
+      "minimumTick": "-9223372036854775808",
+      "maximumTick": "9223372036854775807",
+      "approvedStartTick": "9223372035645175807",
+      "approvedDays": 14,
+      "durationTicks": "1209600000",
+      "authoritativeSubmissionTick": "9223372036854775808",
+      "exactExpiryTick": "9223372036854775807",
+      "expectedState": "INVALID_INPUT",
+      "expectedTiming": null,
+      "legalEligibilityAsserted": false,
+      "businessEffects": "NONE"
+    }
+  ],
+  "promised_period": {
+    "originalPromiseIdentity": "PROMISE-30-REV-1",
+    "laterPolicyIdentity": "POLICY-14-REV-2",
+    "literalPromiseMustRemainLiteral": true,
+    "applicabilityAndStartApprovalRequired": true,
+    "preservedOriginalTiming": {
+      "id": "PROMISE-30-AT-DAY20",
+      "approvedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "approvedDays": 30,
+      "durationHours": "720",
+      "durationSeconds": "2592000",
+      "authoritativeSubmission": {
+        "utc": "2026-10-21T12:34:56.250000000Z",
+        "epochSecond": "1792586096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792586096250000000"
+      },
+      "expectedExpiry": {
+        "utc": "2026-10-31T12:34:56.250000000Z",
+        "epochSecond": "1793450096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1793450096250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "-864000000000000",
+      "expectedTiming": "WITHIN_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    "forbiddenReplacementCounterexample": {
+      "id": "CURRENT-14-AT-DAY20",
+      "approvedStart": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "approvedDays": 14,
+      "durationHours": "336",
+      "durationSeconds": "1209600",
+      "authoritativeSubmission": {
+        "utc": "2026-10-21T12:34:56.250000000Z",
+        "epochSecond": "1792586096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792586096250000000"
+      },
+      "expectedExpiry": {
+        "utc": "2026-10-15T12:34:56.250000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792067696250000000"
+      },
+      "submissionMinusExpiryNanoseconds": "518400000000000",
+      "expectedTiming": "OUTSIDE_WINDOW",
+      "legalEligibilityAsserted": false
+    },
+    "expectedWhenJoinUnresolved": "PENDING_POLICY",
+    "expectedBusinessEffectsBeforeSeparateAcceptance": "NONE"
+  },
+  "history_full": {
+    "id": "HISTORY-FULL",
+    "identities": {
+      "organizationId": "10000000-0000-4000-8000-000000000001",
+      "companyId": "20000000-0000-4000-8000-000000000001",
+      "branchId": "30000000-0000-4000-8000-000000000001",
+      "saleId": "40000000-0000-4000-8000-000000000001",
+      "portionId": "50000000-0000-4000-8000-000000000001",
+      "originalCollectorId": "60000000-0000-4000-8000-000000000001",
+      "receiptOperationId": "70000000-0000-4000-8000-000000000001",
+      "submissionOperationId": "80000000-0000-4000-8000-000000000001",
+      "policyId": "90000000-0000-4000-8000-000000000001"
+    },
+    "originalSource": {
+      "orderCreatedAt": {
+        "utc": "2026-09-15T09:00:00.000000000Z",
+        "epochSecond": "1789462800",
+        "nanosecond": "000000000",
+        "epochNanosecond": "1789462800000000000"
+      },
+      "genuinePaidFinalizeAt": {
+        "utc": "2026-09-20T09:00:00.000000000Z",
+        "epochSecond": "1789894800",
+        "nanosecond": "000000000",
+        "epochNanosecond": "1789894800000000000"
+      },
+      "sourceMustBeCreatedThroughGenuineNormalProductionSalePath": true,
+      "soldQuantity": "2",
+      "baseUnit": "EA",
+      "precision": 0,
+      "currency": "EGP",
+      "netMinor": "18000",
+      "taxMinor": "2000",
+      "grossMinor": "20000",
+      "discountMinor": "0",
+      "cashPaidMinor": "20000",
+      "cashReceivedMinor": "20000",
+      "cashChangeMinor": "0",
+      "originalAllocatedPerUnit": {
+        "netMinor": "9000",
+        "taxMinor": "1000",
+        "grossMinor": "10000",
+        "issuedCostMinor": "5000"
+      },
+      "syntheticOriginalTaxRule": {
+        "rateNumerator": "1",
+        "rateDenominator": "9",
+        "meaning": "Exact fraction of original net; independently configured synthetic tax rule, no jurisdiction tax claim"
+      }
+    },
+    "genuineReceiptWriteRequired": true,
+    "expectedHeadRevisionBeforeReceipt": "0",
+    "receiptEvent": {
+      "operationId": "70000000-0000-4000-8000-000000000001",
+      "observedQuantity": "2",
+      "receivedAt": {
+        "utc": "2026-10-01T12:34:56.250000000Z",
+        "epochSecond": "1790858096",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1790858096250000000"
+      },
+      "receiptTimeZoneId": "Africa/Cairo",
+      "recordedAt": {
+        "utc": "2026-10-01T14:34:56.750000000Z",
+        "epochSecond": "1790865296",
+        "nanosecond": "750000000",
+        "epochNanosecond": "1790865296750000000"
+      },
+      "observation": "CUSTOMER_RECEIVED_AT_COUNTER"
+    },
+    "expectedHeadRevisionAfterReceipt": "1",
+    "expectedEventCount": 1,
+    "expectedCumulativeReceivedQuantity": "2",
+    "approvedStartPrerequisite": "Explicit independently approved actual-receipt/start evidence; no latest-date inference",
+    "applicablePolicyPrerequisite": "Genuine protected applicable classification/policy and original promise join; no documentary-only grant",
+    "authoritativeSubmissionPrerequisite": "Genuine immutable approved authoritative submission producer and protected audit/read",
+    "approvedDays": 14,
+    "unchangedBusinessBaseline": {
+      "currency": "EGP",
+      "remainingEntitlementQuantity": "2",
+      "remainingEntitlementMinor": "20000",
+      "acceptedReturnQuantity": "0",
+      "acceptedReturnMinor": "0",
+      "refundDueMinor": "0",
+      "actualRefundPaidMinor": "0",
+      "cashDrawerMinor": "40000",
+      "sellableStockQuantity": "10",
+      "sellableStockValueMinor": "50000",
+      "quarantineQuantity": "0",
+      "quarantineValueMinor": "0",
+      "originalSaleGrossMinor": "20000",
+      "originalSaleIssuedCostMinor": "10000"
+    },
+    "timingVectorIds": [
+      "MS14-BEFORE",
+      "MS14-AT",
+      "MS14-AFTER"
+    ],
+    "laterProcessing": {
+      "utc": "2026-10-17T12:34:56.250000000Z",
+      "epochSecond": "1792240496",
+      "nanosecond": "250000000",
+      "epochNanosecond": "1792240496250000000"
+    },
+    "assessmentCreatesNoReturnRefundStockOrEntitlementEffect": true
+  },
+  "history_multi_date": {
+    "id": "HISTORY-MULTI-DATE",
+    "isolatedSyntheticFixtureBasedOn": "HISTORY-FULL",
+    "originalSoldQuantity": "2",
+    "baseUnit": "EA",
+    "precision": 0,
+    "receiptEvents": [
+      {
+        "id": "RECEIPT-1",
+        "operationId": "70000000-0000-4000-8000-000000000011",
+        "receivedQuantity": "1",
+        "receivedAt": {
+          "utc": "2026-10-01T12:34:56.250000000Z",
+          "epochSecond": "1790858096",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1790858096250000000"
+        },
+        "receiptTimeZoneId": "Africa/Cairo",
+        "recordedAt": {
+          "utc": "2026-10-01T14:34:56.250000000Z",
+          "epochSecond": "1790865296",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1790865296250000000"
+        }
+      },
+      {
+        "id": "RECEIPT-2",
+        "operationId": "70000000-0000-4000-8000-000000000012",
+        "receivedQuantity": "1",
+        "receivedAt": {
+          "utc": "2026-10-03T12:34:56.250000000Z",
+          "epochSecond": "1791030896",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1791030896250000000"
+        },
+        "receiptTimeZoneId": "Africa/Cairo",
+        "recordedAt": {
+          "utc": "2026-10-03T14:34:56.250000000Z",
+          "epochSecond": "1791038096",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1791038096250000000"
+        }
+      }
+    ],
+    "headRevision": "2",
+    "eventCount": 2,
+    "cumulativeReceivedQuantity": "2",
+    "requestedReturnQuantity": "1",
+    "authoritativeSubmission": {
+      "utc": "2026-10-16T12:34:56.250000000Z",
+      "epochSecond": "1792154096",
+      "nanosecond": "250000000",
+      "epochNanosecond": "1792154096250000000"
+    },
+    "approvedReturnedQuantityToReceiptEventAllocation": null,
+    "conditionalTimingOnly": [
+      {
+        "id": "MULTI-IF-APPROVED-S1",
+        "approvedStart": {
+          "utc": "2026-10-01T12:34:56.250000000Z",
+          "epochSecond": "1790858096",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1790858096250000000"
+        },
+        "approvedDays": 14,
+        "durationHours": "336",
+        "durationSeconds": "1209600",
+        "authoritativeSubmission": {
+          "utc": "2026-10-16T12:34:56.250000000Z",
+          "epochSecond": "1792154096",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1792154096250000000"
+        },
+        "expectedExpiry": {
+          "utc": "2026-10-15T12:34:56.250000000Z",
+          "epochSecond": "1792067696",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1792067696250000000"
+        },
+        "submissionMinusExpiryNanoseconds": "86400000000000",
+        "expectedTiming": "OUTSIDE_WINDOW",
+        "legalEligibilityAsserted": false
+      },
+      {
+        "id": "MULTI-IF-APPROVED-S2",
+        "approvedStart": {
+          "utc": "2026-10-03T12:34:56.250000000Z",
+          "epochSecond": "1791030896",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1791030896250000000"
+        },
+        "approvedDays": 14,
+        "durationHours": "336",
+        "durationSeconds": "1209600",
+        "authoritativeSubmission": {
+          "utc": "2026-10-16T12:34:56.250000000Z",
+          "epochSecond": "1792154096",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1792154096250000000"
+        },
+        "expectedExpiry": {
+          "utc": "2026-10-17T12:34:56.250000000Z",
+          "epochSecond": "1792240496",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1792240496250000000"
+        },
+        "submissionMinusExpiryNanoseconds": "-86400000000000",
+        "expectedTiming": "WITHIN_WINDOW",
+        "legalEligibilityAsserted": false
+      }
+    ],
+    "expectedClaimState": "PENDING_POLICY",
+    "expectedPositiveEligibility": false,
+    "expectedBusinessEffects": "NONE",
+    "expectedRetainedReceiptEventCount": 2,
+    "selectingLatestOrEarliestAsApprovedStartIsForbidden": true
+  },
+  "history_partial": {
+    "id": "HISTORY-PARTIAL",
+    "isolatedSyntheticFixtureBasedOn": "HISTORY-FULL",
+    "originalSoldQuantity": "2",
+    "recordedReceivedQuantity": "1",
+    "receiptEvents": [
+      {
+        "id": "RECEIPT-1",
+        "operationId": "70000000-0000-4000-8000-000000000011",
+        "receivedQuantity": "1",
+        "receivedAt": {
+          "utc": "2026-10-01T12:34:56.250000000Z",
+          "epochSecond": "1790858096",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1790858096250000000"
+        },
+        "receiptTimeZoneId": "Africa/Cairo",
+        "recordedAt": {
+          "utc": "2026-10-01T14:34:56.250000000Z",
+          "epochSecond": "1790865296",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1790865296250000000"
+        }
+      }
+    ],
+    "headRevision": "1",
+    "eventCount": 1,
+    "requestedReturnQuantity": "1",
+    "authoritativeSubmission": {
+      "utc": "2026-10-16T12:34:56.250000000Z",
+      "epochSecond": "1792154096",
+      "nanosecond": "250000000",
+      "epochNanosecond": "1792154096250000000"
+    },
+    "approvedReturnedQuantityToDeliveredQuantityAllocation": null,
+    "remainingSoldQuantityWithoutReceiptObservation": "1",
+    "expectedClaimState": "PENDING_EVIDENCE",
+    "expectedPositiveEligibility": false,
+    "expectedBusinessEffects": "NONE",
+    "absenceOfObservationIsNotProofOfPhysicalNonDelivery": true
+  },
+  "history_remaining_one": {
+    "id": "HISTORY-REMAINING-ONE",
+    "isolatedSyntheticFixtureBasedOn": "HISTORY-FULL",
+    "originalSoldAndRecordedQuantityRemain": "2",
+    "genuinePriorAcceptedReturnQuantity": "1",
+    "genuinePriorAcceptedReturnMinor": "10000",
+    "genuinePriorRefundDueMinor": "10000",
+    "genuinePriorActualRefundPaidMinor": "0",
+    "remainingEntitlementQuantity": "1",
+    "remainingEntitlementMinor": "10000",
+    "sellableQuantity": "10",
+    "sellableValueMinor": "50000",
+    "priorPhysicalReturnQuarantineQuantity": "1",
+    "priorQuarantineValueMinor": "5000",
+    "requestedQuantityPerConcurrentSubmission": "1",
+    "concurrentSubmissionIds": [
+      "80000000-0000-4000-8000-000000000021",
+      "80000000-0000-4000-8000-000000000022"
+    ],
+    "authoritativeSubmissionTimes": [
+      {
+        "utc": "2026-10-15T12:34:56.249000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "249000000",
+        "epochNanosecond": "1792067696249000000"
+      },
+      {
+        "utc": "2026-10-15T12:34:56.250000000Z",
+        "epochSecond": "1792067696",
+        "nanosecond": "250000000",
+        "epochNanosecond": "1792067696250000000"
+      }
+    ],
+    "laterProcessing": {
+      "utc": "2026-10-17T12:34:56.250000000Z",
+      "epochSecond": "1792240496",
+      "nanosecond": "250000000",
+      "epochNanosecond": "1792240496250000000"
+    },
+    "separateAcceptanceRequiresAllIndependentlyApprovedNonTimingPrerequisites": true,
+    "configuredInspectionDisposition": "QUARANTINE",
+    "genuinePhysicalReturnEvidence": "One additional original unit; duplicate operator claims are not additional physical units",
+    "expectedValidRaceNewAcceptanceCount": 1,
+    "expectedAfterValidOneWinnerNoActualRefund": {
+      "currency": "EGP",
+      "remainingEntitlementQuantity": "0",
+      "remainingEntitlementMinor": "0",
+      "acceptedReturnQuantity": "2",
+      "acceptedReturnMinor": "20000",
+      "refundDueMinor": "20000",
+      "actualRefundPaidMinor": "0",
+      "cashDrawerMinor": "40000",
+      "sellableStockQuantity": "10",
+      "sellableStockValueMinor": "50000",
+      "quarantineQuantity": "2",
+      "quarantineValueMinor": "10000",
+      "originalSaleGrossMinor": "20000",
+      "originalSaleIssuedCostMinor": "10000"
+    },
+    "expectedAfterWinningReplay": "IDENTICAL_TO_ONE_WINNER_STATE"
+  },
+  "unresolved_defect": {
+    "id": "UNRESOLVED-DEFECT",
+    "isolatedSyntheticFixtureBasedOn": "HISTORY-FULL",
+    "allegedReasons": [
+      "DEFECTIVE_OR_DAMAGED",
+      "MERCHANT_PREPARATION_ERROR"
+    ],
+    "classificationAndApplicableDefectPolicyApproved": false,
+    "partialDeliveryAllocationApproved": false,
+    "documentaryConditionalDaysOnly": 30,
+    "conditionalTimingOnly": [
+      {
+        "id": "DEFECT30-CONDITIONAL-BEFORE",
+        "approvedStart": {
+          "utc": "2026-10-01T12:34:56.250000000Z",
+          "epochSecond": "1790858096",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1790858096250000000"
+        },
+        "approvedDays": 30,
+        "durationHours": "720",
+        "durationSeconds": "2592000",
+        "authoritativeSubmission": {
+          "utc": "2026-10-31T12:34:56.249999999Z",
+          "epochSecond": "1793450096",
+          "nanosecond": "249999999",
+          "epochNanosecond": "1793450096249999999"
+        },
+        "expectedExpiry": {
+          "utc": "2026-10-31T12:34:56.250000000Z",
+          "epochSecond": "1793450096",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1793450096250000000"
+        },
+        "submissionMinusExpiryNanoseconds": "-1",
+        "expectedTiming": "WITHIN_WINDOW",
+        "legalEligibilityAsserted": false,
+        "laterProcessing": {
+          "utc": "2026-11-02T12:34:56.250000000Z",
+          "epochSecond": "1793622896",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1793622896250000000"
+        },
+        "processingMinusExpiryNanoseconds": "172800000000000"
+      },
+      {
+        "id": "DEFECT30-CONDITIONAL-AT",
+        "approvedStart": {
+          "utc": "2026-10-01T12:34:56.250000000Z",
+          "epochSecond": "1790858096",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1790858096250000000"
+        },
+        "approvedDays": 30,
+        "durationHours": "720",
+        "durationSeconds": "2592000",
+        "authoritativeSubmission": {
+          "utc": "2026-10-31T12:34:56.250000000Z",
+          "epochSecond": "1793450096",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1793450096250000000"
+        },
+        "expectedExpiry": {
+          "utc": "2026-10-31T12:34:56.250000000Z",
+          "epochSecond": "1793450096",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1793450096250000000"
+        },
+        "submissionMinusExpiryNanoseconds": "0",
+        "expectedTiming": "WITHIN_WINDOW",
+        "legalEligibilityAsserted": false,
+        "laterProcessing": {
+          "utc": "2026-11-02T12:34:56.250000000Z",
+          "epochSecond": "1793622896",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1793622896250000000"
+        },
+        "processingMinusExpiryNanoseconds": "172800000000000"
+      },
+      {
+        "id": "DEFECT30-CONDITIONAL-AFTER",
+        "approvedStart": {
+          "utc": "2026-10-01T12:34:56.250000000Z",
+          "epochSecond": "1790858096",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1790858096250000000"
+        },
+        "approvedDays": 30,
+        "durationHours": "720",
+        "durationSeconds": "2592000",
+        "authoritativeSubmission": {
+          "utc": "2026-10-31T12:34:56.250000001Z",
+          "epochSecond": "1793450096",
+          "nanosecond": "250000001",
+          "epochNanosecond": "1793450096250000001"
+        },
+        "expectedExpiry": {
+          "utc": "2026-10-31T12:34:56.250000000Z",
+          "epochSecond": "1793450096",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1793450096250000000"
+        },
+        "submissionMinusExpiryNanoseconds": "1",
+        "expectedTiming": "OUTSIDE_WINDOW",
+        "legalEligibilityAsserted": false,
+        "laterProcessing": {
+          "utc": "2026-11-02T12:34:56.250000000Z",
+          "epochSecond": "1793622896",
+          "nanosecond": "250000000",
+          "epochNanosecond": "1793622896250000000"
+        },
+        "processingMinusExpiryNanoseconds": "172800000000000"
+      }
+    ],
+    "expectedClaimState": "PENDING_POLICY",
+    "expectedPositiveEligibility": false,
+    "expectedBusinessEffects": "NONE",
+    "claimEvidenceAndContinuingRightsMustRemainAvailable": true,
+    "coveredResolutionClockStartIsNotInvented": true,
+    "changeOfMindExceptionCannotSuppressSeparateDefectOrMerchantFaultAllegation": true
+  },
+  "gaps": [
+    "G-SUBMISSION",
+    "G-START",
+    "G-POLICY",
+    "G-PRECISION",
+    "G-RANGE",
+    "G-ACCEPT",
+    "G-DST-DISPLAY"
+  ],
+  "integrationBindingStatus": "UNBOUND",
+  "nativeExecutionBindingStatus": "UNBOUND",
+  "pureTimingVectorStatus": "FROZEN_READY_FOR_WIRING"
+}

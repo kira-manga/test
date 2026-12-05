@@ -1,0 +1,34 @@
+{
+  "schema": "frozen-acceptance-manifest-v1",
+  "design": "shared-food-source-continuity-v1",
+  "version": 1,
+  "frozenUtc": "2026-10-30T01:09:13.453849+00:00",
+  "status": "FROZEN_NOT_RUN",
+  "payload": [
+    {
+      "path": "README.md",
+      "bytes": 1853,
+      "sha256": "b7896477a79b10e74a3605872beefe873cb8cd6bad7b1a222ac7efb029b41389"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 24854,
+      "sha256": "7a171cf7b76df123527fb223e930c95b5f28a02e302df58ad71ed7dce59819ba"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 24899,
+      "sha256": "57271548131400195df67246a3f73c35458b5e453fa15a05932bd886ee4f8af4"
+    },
+    {
+      "path": "source-manifest.json",
+      "bytes": 9321,
+      "sha256": "532cb5f53c56b88bf03691744eb6066f76df44d944a71c117fa19f3ab7cd82ae"
+    }
+  ],
+  "payloadSha256": "39c9d79d769509453eb6f9ad954263d57eac0fe9ebeaf3d7ff41d074fa7e46f0",
+  "payloadHashRule": "SHA-256 of UTF-8 path + LF + file SHA-256 + LF for each payload file sorted by path.",
+  "freezeIdentifierRule": "SHA-256 of this complete freeze.json file. The manifest does not include its own hash.",
+  "expectationChangePolicy": "Retain v1 unchanged. Corrections require a separately derived new version and rationale.",
+  "executionEvidence": null
+}

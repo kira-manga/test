@@ -1,0 +1,1106 @@
+{
+  "schema": "food-quotation-kitchen-observation-fixtures/v1",
+  "frozenDate": "2026-10-31",
+  "dataClass": "isolated synthetic local data only",
+  "executionStatus": "NOT_RUN",
+  "scope": {
+    "organizationId": "10000000-0000-4000-8000-000000000001",
+    "companyId": "10000000-0000-4000-8000-000000000002",
+    "branchId": "10000000-0000-4000-8000-000000000003",
+    "otherBranchId": "10000000-0000-4000-8000-000000000004",
+    "otherCompanyId": "10000000-0000-4000-8000-000000000005",
+    "otherOrganizationId": "10000000-0000-4000-8000-000000000006",
+    "activity": "RESTAURANT",
+    "serviceChannel": "DINE_IN",
+    "serviceEncoding": "Semantic fixture channel; use the unchanged genuine FOOD service codec and compare the exact stored channel, never an invented caller flag."
+  },
+  "actors": {
+    "owner": {
+      "accountId": "20000000-0000-4000-8000-000000000001",
+      "deviceId": "20000000-0000-4000-8000-000000000101",
+      "sessionId": "20000000-0000-4000-8000-000000000201",
+      "state": "current admitted branch employee/session/device with exact own-check read permission"
+    },
+    "otherCashier": {
+      "accountId": "20000000-0000-4000-8000-000000000002",
+      "deviceId": "20000000-0000-4000-8000-000000000102",
+      "state": "same branch, independent account, no own-check override for the owner's order"
+    },
+    "transferredOwner": {
+      "accountId": "20000000-0000-4000-8000-000000000002",
+      "state": "becomes owner only through an actual committed valid handoff in that schedule"
+    }
+  },
+  "sourceFixture": {
+    "recipeId": "70000000-0000-4000-8000-000000000001",
+    "originalRecipePublicationId": "70000000-0000-4000-8000-000000000002",
+    "outputId": "70000000-0000-4000-8000-000000000003",
+    "breadSkuId": "70000000-0000-4000-8000-000000000004",
+    "meatSkuId": "70000000-0000-4000-8000-000000000005",
+    "warehouseId": "90000000-0000-4000-8000-000000000001",
+    "routeKeysInOrder": [
+      "80000000-0000-4000-8000-000000000001",
+      "80000000-0000-4000-8000-000000000002"
+    ],
+    "stationsInOrder": [
+      "80000000-0000-4000-8000-000000000101",
+      "80000000-0000-4000-8000-000000000102"
+    ],
+    "stationModes": [
+      "DISPLAY",
+      "DISPLAY"
+    ],
+    "requiredPerServing": {
+      "breadUnits": 1,
+      "meatGrams": 150
+    },
+    "originalFacts": "Same authentic original recipe/output/ingredient publications remain applicable in READY. Actual source storage and definition revisions are captured independently and need not be equal.",
+    "nativeCustody": "Authentic signed quotation, PRICE_BATCH, literal producing operation/request/actor, exact prior/current rows, write/claim/job/source complement and native same-loan ownership are mandatory. These synthetic IDs and labels do not prove native authority.",
+    "resourceUnion": "Capture the exact complete native manifest union before the tested read: original quotation/routing aliases, authorization and authentic observed publication/signing/configuration versions, warehouse/stock/snapshot, order/owner/financial/native dependencies. Missing or extra unexplained observations reject.",
+    "faultIsolation": "Apply faults only to a disposable synthetic fixture or its exposed source/lifecycle boundary. Preserve the clean fixture and all protected historical/frozen artifacts. Never repair the tested fault using new current facts."
+  },
+  "revisionRules": {
+    "orderStorageRevision": "For every fixture alias, capture the exact current durable order revision from genuine setup settlement/result and a fresh storage observation before the diagnostic. Assert literal equality, not merely a nonzero value.",
+    "memberStorageRevisions": "Capture literal actual member revisions; quoted initial preparation revision is exactly 0. Bound/routed/cancelled fixtures retain their actual stored schemas and genuine later revisions.",
+    "originalReferenceRevisions": "Use actual positive native publication/route/station versions and exact captured signed references; source storage revision may differ from definition revision.",
+    "noSelfOracle": "Never copy an ID/revision/status/count from the diagnostic response under test to define its expected cut."
+  },
+  "setupActions": [
+    "Provision an isolated already-qualified local branch with authentic branch-applied RESTAURANT activity, current catalog/recipe/SKU/pricing sources, admitted owner and current own-check permission. No central setup, real credentials or live data.",
+    "Install the registered quotation profile and genuine normalized FOOD production/history path. Create the explicit activity-protected empty unpaid order using the existing supported request profile.",
+    "At synthetic recorded time 2026-10-31T08:00:00Z, submit the first form3 ActivityProtectedQuotedAdd for ordered P01-P08 at effective unit price 11000 minor EGP. Capture its genuine original, PB_A and exact sidecar/member IDs and native source census.",
+    "Activate unit price 14000 with the original recipe facts still applicable. At 2026-10-31T08:10:00Z submit ordered P09/P10 as a second genuine form3 Add; capture its original, PB_B and native census. Earlier quotations stay unchanged.",
+    "Cross-check the saved order, its exact actual storage revision, memberships and complete authentic original chain before beginning an observation test. Record baseline FOOD/stock/kitchen/financial/operation/audit/outbox rows.",
+    "Provision READY or one specified ordinary absence variant through genuine current configuration and Master lifecycle ownership. Current preparation and observation must not write a binding."
+  ],
+  "fixtures": {
+    "Q10": {
+      "orderId": "30000000-0000-4000-8000-000000000010",
+      "storageRevisionAlias": "r_Q10",
+      "setupOperationIds": {
+        "draft": "60000000-0000-4000-8000-000000001000",
+        "addA": "60000000-0000-4000-8000-000000001001",
+        "addB": "60000000-0000-4000-8000-000000001002"
+      },
+      "actualBatchIds": "PB_A and PB_B are literal captured generation-one IDs belonging to those producing operations; do not choose an unrelated batch identity.",
+      "state": "unpaid/open; current owner; no pending handoff; ten quoted NOT_SENT members",
+      "members": [
+        {
+          "alias": "P01",
+          "id": "40000000-0000-4000-8000-000000010001",
+          "servings": 2,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 22000,
+          "batch": "PB_A",
+          "quotationId": "capture literal saved sidecar for P01 and its exact original publication; do not synthesize custody",
+          "initialPreparation": {
+            "status": "NOT_SENT",
+            "revision": "0",
+            "fulfillment": "NOT_HANDED_OVER",
+            "tasks": [],
+            "reservationId": null,
+            "issueId": null,
+            "issueRevision": null,
+            "sentAt": null,
+            "cancellationReasonId": null,
+            "cancellationRequestedAt": null,
+            "servedAt": null
+          },
+          "notes": "No extra salt"
+        },
+        {
+          "alias": "P02",
+          "id": "40000000-0000-4000-8000-000000010002",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_A",
+          "quotationId": "capture literal saved sidecar for P02 and its exact original publication; do not synthesize custody",
+          "initialPreparation": {
+            "status": "NOT_SENT",
+            "revision": "0",
+            "fulfillment": "NOT_HANDED_OVER",
+            "tasks": [],
+            "reservationId": null,
+            "issueId": null,
+            "issueRevision": null,
+            "sentAt": null,
+            "cancellationReasonId": null,
+            "cancellationRequestedAt": null,
+            "servedAt": null
+          },
+          "notes": ""
+        },
+        {
+          "alias": "P03",
+          "id": "40000000-0000-4000-8000-000000010003",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_A",
+          "quotationId": "capture literal saved sidecar for P03 and its exact original publication; do not synthesize custody",
+          "initialPreparation": {
+            "status": "NOT_SENT",
+            "revision": "0",
+            "fulfillment": "NOT_HANDED_OVER",
+            "tasks": [],
+            "reservationId": null,
+            "issueId": null,
+            "issueRevision": null,
+            "sentAt": null,
+            "cancellationReasonId": null,
+            "cancellationRequestedAt": null,
+            "servedAt": null
+          },
+          "notes": ""
+        },
+        {
+          "alias": "P04",
+          "id": "40000000-0000-4000-8000-000000010004",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_A",
+          "quotationId": "capture literal saved sidecar for P04 and its exact original publication; do not synthesize custody",
+          "initialPreparation": {
+            "status": "NOT_SENT",
+            "revision": "0",
+            "fulfillment": "NOT_HANDED_OVER",
+            "tasks": [],
+            "reservationId": null,
+            "issueId": null,
+            "issueRevision": null,
+            "sentAt": null,
+            "cancellationReasonId": null,
+            "cancellationRequestedAt": null,
+            "servedAt": null
+          },
+          "notes": ""
+        },
+        {
+          "alias": "P05",
+          "id": "40000000-0000-4000-8000-000000010005",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_A",
+          "quotationId": "capture literal saved sidecar for P05 and its exact original publication; do not synthesize custody",
+          "initialPreparation": {
+            "status": "NOT_SENT",
+            "revision": "0",
+            "fulfillment": "NOT_HANDED_OVER",
+            "tasks": [],
+            "reservationId": null,
+            "issueId": null,
+            "issueRevision": null,
+            "sentAt": null,
+            "cancellationReasonId": null,
+            "cancellationRequestedAt": null,
+            "servedAt": null
+          },
+          "notes": ""
+        },
+        {
+          "alias": "P06",
+          "id": "40000000-0000-4000-8000-000000010006",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_A",
+          "quotationId": "capture literal saved sidecar for P06 and its exact original publication; do not synthesize custody",
+          "initialPreparation": {
+            "status": "NOT_SENT",
+            "revision": "0",
+            "fulfillment": "NOT_HANDED_OVER",
+            "tasks": [],
+            "reservationId": null,
+            "issueId": null,
+            "issueRevision": null,
+            "sentAt": null,
+            "cancellationReasonId": null,
+            "cancellationRequestedAt": null,
+            "servedAt": null
+          },
+          "notes": ""
+        },
+        {
+          "alias": "P07",
+          "id": "40000000-0000-4000-8000-000000010007",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_A",
+          "quotationId": "capture literal saved sidecar for P07 and its exact original publication; do not synthesize custody",
+          "initialPreparation": {
+            "status": "NOT_SENT",
+            "revision": "0",
+            "fulfillment": "NOT_HANDED_OVER",
+            "tasks": [],
+            "reservationId": null,
+            "issueId": null,
+            "issueRevision": null,
+            "sentAt": null,
+            "cancellationReasonId": null,
+            "cancellationRequestedAt": null,
+            "servedAt": null
+          },
+          "notes": ""
+        },
+        {
+          "alias": "P08",
+          "id": "40000000-0000-4000-8000-000000010008",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_A",
+          "quotationId": "capture literal saved sidecar for P08 and its exact original publication; do not synthesize custody",
+          "initialPreparation": {
+            "status": "NOT_SENT",
+            "revision": "0",
+            "fulfillment": "NOT_HANDED_OVER",
+            "tasks": [],
+            "reservationId": null,
+            "issueId": null,
+            "issueRevision": null,
+            "sentAt": null,
+            "cancellationReasonId": null,
+            "cancellationRequestedAt": null,
+            "servedAt": null
+          },
+          "notes": ""
+        },
+        {
+          "alias": "P09",
+          "id": "40000000-0000-4000-8000-000000010009",
+          "servings": 2,
+          "unitPriceMinorEgp": 14000,
+          "originalLineMinorEgp": 28000,
+          "batch": "PB_B",
+          "quotationId": "capture literal saved sidecar for P09 and its exact original publication; do not synthesize custody",
+          "initialPreparation": {
+            "status": "NOT_SENT",
+            "revision": "0",
+            "fulfillment": "NOT_HANDED_OVER",
+            "tasks": [],
+            "reservationId": null,
+            "issueId": null,
+            "issueRevision": null,
+            "sentAt": null,
+            "cancellationReasonId": null,
+            "cancellationRequestedAt": null,
+            "servedAt": null
+          },
+          "notes": ""
+        },
+        {
+          "alias": "P10",
+          "id": "40000000-0000-4000-8000-000000010010",
+          "servings": 1,
+          "unitPriceMinorEgp": 14000,
+          "originalLineMinorEgp": 14000,
+          "batch": "PB_B",
+          "quotationId": "capture literal saved sidecar for P10 and its exact original publication; do not synthesize custody",
+          "initialPreparation": {
+            "status": "NOT_SENT",
+            "revision": "0",
+            "fulfillment": "NOT_HANDED_OVER",
+            "tasks": [],
+            "reservationId": null,
+            "issueId": null,
+            "issueRevision": null,
+            "sentAt": null,
+            "cancellationReasonId": null,
+            "cancellationRequestedAt": null,
+            "servedAt": null
+          },
+          "notes": ""
+        }
+      ],
+      "wholeOrderUnsentPortionCount": 10,
+      "totalServings": 12,
+      "originalBatches": [
+        {
+          "alias": "PB_A",
+          "members": [
+            "P01",
+            "P02",
+            "P03",
+            "P04",
+            "P05",
+            "P06",
+            "P07",
+            "P08"
+          ],
+          "profile": "QUOTED_ADD",
+          "originalMinorEgp": 99000
+        },
+        {
+          "alias": "PB_B",
+          "members": [
+            "P09",
+            "P10"
+          ],
+          "profile": "QUOTED_ADD",
+          "originalMinorEgp": 42000
+        }
+      ],
+      "originalTotalMinorEgp": 141000,
+      "taxMinorEgp": 0,
+      "chargesMinorEgp": 0,
+      "discountMinorEgp": 0,
+      "stock": {
+        "availableBreadUnits": 100,
+        "availableMeatGrams": 15000,
+        "reservedBreadUnits": 0,
+        "reservedMeatGrams": 0,
+        "issuedBreadUnits": 0,
+        "issuedMeatGrams": 0
+      },
+      "effects": {
+        "reservations": 0,
+        "issues": 0,
+        "kitchenTasks": 0,
+        "kitchenJobs": 0,
+        "collections": 0,
+        "attempts": 0,
+        "physicalInstructions": 0,
+        "cashMinorEgp": 0,
+        "sales": 0
+      },
+      "baselineBusinessWrites": "Only genuine setup originals/effects; observation adds zero writes."
+    },
+    "Q32": {
+      "orderId": "30000000-0000-4000-8000-000000000032",
+      "storageRevisionAlias": "r_Q32",
+      "members": [
+        {
+          "alias": "S01",
+          "id": "40000000-0000-4000-8000-000000032001",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_1"
+        },
+        {
+          "alias": "S02",
+          "id": "40000000-0000-4000-8000-000000032002",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_1"
+        },
+        {
+          "alias": "S03",
+          "id": "40000000-0000-4000-8000-000000032003",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_1"
+        },
+        {
+          "alias": "S04",
+          "id": "40000000-0000-4000-8000-000000032004",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_1"
+        },
+        {
+          "alias": "S05",
+          "id": "40000000-0000-4000-8000-000000032005",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_1"
+        },
+        {
+          "alias": "S06",
+          "id": "40000000-0000-4000-8000-000000032006",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_1"
+        },
+        {
+          "alias": "S07",
+          "id": "40000000-0000-4000-8000-000000032007",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_1"
+        },
+        {
+          "alias": "S08",
+          "id": "40000000-0000-4000-8000-000000032008",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_1"
+        },
+        {
+          "alias": "S09",
+          "id": "40000000-0000-4000-8000-000000032009",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_2"
+        },
+        {
+          "alias": "S10",
+          "id": "40000000-0000-4000-8000-000000032010",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_2"
+        },
+        {
+          "alias": "S11",
+          "id": "40000000-0000-4000-8000-000000032011",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_2"
+        },
+        {
+          "alias": "S12",
+          "id": "40000000-0000-4000-8000-000000032012",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_2"
+        },
+        {
+          "alias": "S13",
+          "id": "40000000-0000-4000-8000-000000032013",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_2"
+        },
+        {
+          "alias": "S14",
+          "id": "40000000-0000-4000-8000-000000032014",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_2"
+        },
+        {
+          "alias": "S15",
+          "id": "40000000-0000-4000-8000-000000032015",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_2"
+        },
+        {
+          "alias": "S16",
+          "id": "40000000-0000-4000-8000-000000032016",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_2"
+        },
+        {
+          "alias": "S17",
+          "id": "40000000-0000-4000-8000-000000032017",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_3"
+        },
+        {
+          "alias": "S18",
+          "id": "40000000-0000-4000-8000-000000032018",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_3"
+        },
+        {
+          "alias": "S19",
+          "id": "40000000-0000-4000-8000-000000032019",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_3"
+        },
+        {
+          "alias": "S20",
+          "id": "40000000-0000-4000-8000-000000032020",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_3"
+        },
+        {
+          "alias": "S21",
+          "id": "40000000-0000-4000-8000-000000032021",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_3"
+        },
+        {
+          "alias": "S22",
+          "id": "40000000-0000-4000-8000-000000032022",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_3"
+        },
+        {
+          "alias": "S23",
+          "id": "40000000-0000-4000-8000-000000032023",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_3"
+        },
+        {
+          "alias": "S24",
+          "id": "40000000-0000-4000-8000-000000032024",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_3"
+        },
+        {
+          "alias": "S25",
+          "id": "40000000-0000-4000-8000-000000032025",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_4"
+        },
+        {
+          "alias": "S26",
+          "id": "40000000-0000-4000-8000-000000032026",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_4"
+        },
+        {
+          "alias": "S27",
+          "id": "40000000-0000-4000-8000-000000032027",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_4"
+        },
+        {
+          "alias": "S28",
+          "id": "40000000-0000-4000-8000-000000032028",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_4"
+        },
+        {
+          "alias": "S29",
+          "id": "40000000-0000-4000-8000-000000032029",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_4"
+        },
+        {
+          "alias": "S30",
+          "id": "40000000-0000-4000-8000-000000032030",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_4"
+        },
+        {
+          "alias": "S31",
+          "id": "40000000-0000-4000-8000-000000032031",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_4"
+        },
+        {
+          "alias": "S32",
+          "id": "40000000-0000-4000-8000-000000032032",
+          "servings": 1,
+          "unitPriceMinorEgp": 11000,
+          "originalLineMinorEgp": 11000,
+          "batch": "PB_32_4"
+        }
+      ],
+      "batchProfiles": [
+        "QUOTED_ADD",
+        "QUOTED_ADD",
+        "QUOTED_ADD",
+        "QUOTED_ADD"
+      ],
+      "originalBatchTotalsMinorEgp": [
+        88000,
+        88000,
+        88000,
+        88000
+      ],
+      "wholeOrderUnsentPortionCount": 32,
+      "totalServings": 32,
+      "originalTotalMinorEgp": 352000,
+      "state": "unpaid/open; four genuine eight-member quoted Add batches; all NOT_SENT/revision0",
+      "stock": {
+        "availableBreadUnits": 100,
+        "availableMeatGrams": 15000,
+        "reservedBreadUnits": 0,
+        "reservedMeatGrams": 0,
+        "issuedBreadUnits": 0,
+        "issuedMeatGrams": 0
+      },
+      "effects": {
+        "reservations": 0,
+        "issues": 0,
+        "kitchenTasks": 0,
+        "kitchenJobs": 0,
+        "collections": 0,
+        "attempts": 0,
+        "physicalInstructions": 0,
+        "cashMinorEgp": 0,
+        "sales": 0
+      }
+    },
+    "MIXED10": {
+      "independentCloneOf": "Q10",
+      "orderId": "30000000-0000-4000-8000-000000000011",
+      "storageRevisionAlias": "r_MIXED10",
+      "routedIssuedMembers": [
+        "P02",
+        "P03",
+        "P04",
+        "P05"
+      ],
+      "quotedNotSentMembers": [
+        "P01",
+        "P06",
+        "P07",
+        "P08",
+        "P09",
+        "P10"
+      ],
+      "sourceRequirement": "Four members were genuinely sent/issued through supported production history; actual routed bodies and complete historical snapshots remain. Both original batches are still QUOTED_ADD.",
+      "wholeOrderUnsentPortionCount": 6,
+      "unsentServings": 8,
+      "stock": {
+        "availableBreadUnits": 96,
+        "availableMeatGrams": 14400,
+        "reservedBreadUnits": 0,
+        "reservedMeatGrams": 0,
+        "issuedBreadUnits": 4,
+        "issuedMeatGrams": 600
+      },
+      "effects": {
+        "existingKitchenTasks": 8,
+        "cashMinorEgp": 0,
+        "sales": 0
+      },
+      "assertion": "Compare exact retained issue/task/job identities and native census from setup; diagnostic causes zero deltas."
+    },
+    "HYBRID10": {
+      "independentCloneOfEconomics": "Q10",
+      "orderId": "30000000-0000-4000-8000-000000000012",
+      "storageRevisionAlias": "r_HYBRID10",
+      "routedOriginMembers": [
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05",
+        "P06",
+        "P07",
+        "P08"
+      ],
+      "quotedOriginMembers": [
+        "P09",
+        "P10"
+      ],
+      "batchProfiles": {
+        "PB_A": "ROUTED_CREATE_OR_ADD",
+        "PB_B": "QUOTED_ADD"
+      },
+      "state": "all ten genuinely retained NOT_SENT/unpaid members; legacy routed-origin batch has no retrofitted sidecars",
+      "sourceRequirement": "Requires a real compatible synthetic historical routed Add original, not a fresh legacy bypass, fabricated historical view or classification from read absence. Current quoted Add and complete custody must also be genuine.",
+      "wholeOrderUnsentPortionCount": 10,
+      "incompleteCombinedSupport": "The exact pinned route required by at least one routed unsent member lacks execution; the current quoted subset's prepared routing is genuinely covered. This is not a selected-subset readiness check.",
+      "stock": {
+        "availableBreadUnits": 100,
+        "availableMeatGrams": 15000,
+        "reservedBreadUnits": 0,
+        "reservedMeatGrams": 0,
+        "issuedBreadUnits": 0,
+        "issuedMeatGrams": 0
+      },
+      "effects": {
+        "kitchenTasks": 0,
+        "cashMinorEgp": 0,
+        "sales": 0
+      },
+      "availability": "UNBOUND/UNVERIFIED unless this exact genuine reachable native history fixture can be supplied."
+    },
+    "ALL_ROUTED10": {
+      "independentCloneOf": "MIXED10",
+      "orderId": "30000000-0000-4000-8000-000000000013",
+      "storageRevisionAlias": "r_ALL_ROUTED10",
+      "routedIssuedMembers": [
+        "P02",
+        "P03",
+        "P04",
+        "P05"
+      ],
+      "routedReservedNotSentMembers": [
+        "P01",
+        "P06",
+        "P07",
+        "P08",
+        "P09",
+        "P10"
+      ],
+      "sourceRequirement": "Actual later production binding/collection history must explain the routed bodies and reservations. Original PB_A/PB_B are QUOTED_ADD, with ten literal immutable sidecars and all actual historical/native joins.",
+      "wholeOrderUnsentPortionCount": 6,
+      "unsentServings": 8,
+      "stock": {
+        "availableBreadUnits": 88,
+        "availableMeatGrams": 13200,
+        "reservedBreadUnits": 8,
+        "reservedMeatGrams": 1200,
+        "issuedBreadUnits": 4,
+        "issuedMeatGrams": 600
+      },
+      "effects": {
+        "existingKitchenTasks": 8,
+        "cashMinorEgp": 0,
+        "sales": 0,
+        "collection": "existing genuine unpaid lock; exact identity/amount/evidence captured from setup and preserved"
+      },
+      "availability": "UNBOUND/UNVERIFIED unless the actual reachable routed/collection history and native producer closure can be supplied; no collection is executed by this diagnostic test."
+    },
+    "ALL_ISSUED10": {
+      "independentCloneOf": "Q10",
+      "orderId": "30000000-0000-4000-8000-000000000014",
+      "storageRevisionAlias": "r_ALL_ISSUED10",
+      "state": "all ten genuinely issued routed members, unpaid; original quoted batches retained",
+      "wholeOrderUnsentPortionCount": 0,
+      "stock": {
+        "availableBreadUnits": 88,
+        "availableMeatGrams": 13200,
+        "reservedBreadUnits": 0,
+        "reservedMeatGrams": 0,
+        "issuedBreadUnits": 12,
+        "issuedMeatGrams": 1800
+      },
+      "effects": {
+        "existingKitchenTasks": 20,
+        "cashMinorEgp": 0,
+        "sales": 0
+      }
+    },
+    "CANCEL_ONE10": {
+      "independentCloneOf": "Q10",
+      "orderId": "30000000-0000-4000-8000-000000000015",
+      "storageRevisionAlias": "r_CANCEL_ONE10",
+      "state": "P01 genuinely cancelled unpaid before send; remaining nine quoted NOT_SENT members",
+      "cancelledMembers": [
+        "P01"
+      ],
+      "wholeOrderUnsentPortionCount": 9,
+      "unsentServings": 10,
+      "retainedOriginalLineMinorEgp": {
+        "P01": 22000
+      },
+      "retainedOriginalBatchTotalsMinorEgp": [
+        99000,
+        42000
+      ],
+      "currentPayableTotal": "Not inferred from the bounded cancellation contract; original literal economics are asserted.",
+      "stock": {
+        "availableBreadUnits": 100,
+        "availableMeatGrams": 15000,
+        "reservedBreadUnits": 0,
+        "reservedMeatGrams": 0,
+        "issuedBreadUnits": 0,
+        "issuedMeatGrams": 0
+      },
+      "effects": {
+        "issues": 0,
+        "kitchenTasks": 0,
+        "cashMinorEgp": 0,
+        "sales": 0
+      }
+    },
+    "ALL_CANCELLED10": {
+      "independentCloneOf": "Q10",
+      "orderId": "30000000-0000-4000-8000-000000000016",
+      "storageRevisionAlias": "r_ALL_CANCELLED10",
+      "state": "all ten genuinely cancelled unpaid before send; literal quotations/batches/original economics retained",
+      "wholeOrderUnsentPortionCount": 0,
+      "stock": {
+        "availableBreadUnits": 100,
+        "availableMeatGrams": 15000,
+        "reservedBreadUnits": 0,
+        "reservedMeatGrams": 0,
+        "issuedBreadUnits": 0,
+        "issuedMeatGrams": 0
+      },
+      "effects": {
+        "issues": 0,
+        "kitchenTasks": 0,
+        "cashMinorEgp": 0,
+        "sales": 0
+      }
+    },
+    "EMPTY": {
+      "orderId": "30000000-0000-4000-8000-000000000017",
+      "storageRevisionAlias": "r_EMPTY",
+      "state": "genuine protected empty unpaid draft; no quotation or portion",
+      "members": [],
+      "wholeOrderUnsentPortionCount": 0,
+      "stock": {
+        "availableBreadUnits": 100,
+        "availableMeatGrams": 15000,
+        "reservedBreadUnits": 0,
+        "reservedMeatGrams": 0,
+        "issuedBreadUnits": 0,
+        "issuedMeatGrams": 0
+      },
+      "effects": {
+        "reservations": 0,
+        "issues": 0,
+        "kitchenTasks": 0,
+        "kitchenJobs": 0,
+        "collections": 0,
+        "attempts": 0,
+        "physicalInstructions": 0,
+        "cashMinorEgp": 0,
+        "sales": 0
+      },
+      "exactStatus": "UNBOUND by Q-FQKO-001"
+    }
+  },
+  "cloneIdentityRule": "Each independently cloned fixture uses its own specified order ID and genuine producing operations/member identities consistently. Q10 member aliases preserve quantities and economics; never reuse an actual aggregate ID across separate live orders or manufacture mismatched sidecar/order membership.",
+  "readinessStates": {
+    "READY": "Complete authentic original closure, installed genuine quotation binding/current producer-history path on the protected Master loan, current applicability and routing for both original route keys, plus real Master-owned execution/lifecycle support for the exact whole combined unsent activity/channel/routes. Configured values/proposals alone do not satisfy this state.",
+    "NO_KITCHEN": "Authentic closure and quotation routing/binding are available; applicable Master-owned kitchen execution support alone is absent.",
+    "expectedNonemptyReadyStatus": "UNKNOWN",
+    "expectedNonemptyOrdinaryAbsenceStatus": "UNAVAILABLE",
+    "neverPositiveReadStatus": "AVAILABLE"
+  },
+  "unavailableSupportVariants": [
+    {
+      "id": "BINDING_NOT_INSTALLED",
+      "change": "Only the current quotation binding boundary is unavailable; genuine original read closure still completes."
+    },
+    {
+      "id": "NO_CURRENT_ROUTE_CLAIM",
+      "change": "No applicable current route claim; original immutable quotations and sources remain intact."
+    },
+    {
+      "id": "INACTIVE_CURRENT_ROUTING",
+      "change": "Current authentic routing configuration is inactive, without a dangling/malformed claim."
+    },
+    {
+      "id": "NO_CURRENT_WAREHOUSE",
+      "change": "Applicable current warehouse configuration is ordinarily unavailable; no required immutable version is lost."
+    },
+    {
+      "id": "ORIGINAL_RECIPE_REPLACED",
+      "change": "The saved original recipe is no longer currently applicable; literal original evidence remains valid and unchanged."
+    },
+    {
+      "id": "KITCHEN_NOT_INSTALLED",
+      "change": "No applicable genuine execution installation."
+    },
+    {
+      "id": "CONFIGURATION_ONLY",
+      "change": "Recipe, active configured stations and company activity exist, with no genuine execution/lifecycle installation."
+    },
+    {
+      "id": "WRONG_ACTIVITY",
+      "change": "Execution installation covers CAFE only; the actual order is RESTAURANT."
+    },
+    {
+      "id": "WRONG_SERVICE_CHANNEL",
+      "change": "Installation covers another concrete service channel, not the actual stored order channel."
+    },
+    {
+      "id": "SECOND_ROUTE_UNSUPPORTED",
+      "change": "First required DISPLAY station is genuinely covered; the second required station/route lacks execution."
+    },
+    {
+      "id": "PAPER_UNSUPPORTED",
+      "change": "Actual second required route mode is PAPER; installation covers DISPLAY only."
+    },
+    {
+      "id": "DELIVERY_UNSUPPORTED",
+      "change": "Use a genuine DELIVERY service fixture with required recipient/contact/address. Local DISPLAY routes are supported but its required DELIVERY execution path is not."
+    }
+  ],
+  "genuineCoveredComparisons": [
+    {
+      "id": "DISPLAY_COVERED",
+      "expectedStatus": "UNKNOWN",
+      "requiredFixture": "genuine complete Master-owned DISPLAY lifecycle installation for both required routes"
+    },
+    {
+      "id": "PAPER_COVERED_PRINTER_OFFLINE",
+      "expectedStatus": "UNKNOWN",
+      "requiredFixture": "genuine applicable PAPER execution ownership/source evidence while peripheral is offline; no printing/ACK required by read",
+      "availability": "UNBOUND/UNVERIFIED without the real installed adapter/source fixture"
+    },
+    {
+      "id": "DELIVERY_COVERED",
+      "expectedStatus": "UNKNOWN",
+      "requiredFixture": "genuine complete applicable DELIVERY execution path and station support",
+      "availability": "UNBOUND/UNVERIFIED without a supported real production installation; DISPLAY is insufficient"
+    }
+  ],
+  "originalClosureFaults": [
+    {
+      "id": "H_SIDECAR_MISSING",
+      "effect": "The hidden member's literal immutable quotation sidecar is missing."
+    },
+    {
+      "id": "H_SIDECAR_MEMBERSHIP_MISMATCH",
+      "effect": "Hidden sidecar order/portion/price-batch membership contradicts the actual batch/member."
+    },
+    {
+      "id": "BATCH_MEMBER_MISSING_OR_EXTRA",
+      "effect": "Actual ordered commercial/portion membership omits H or has an unexplained extra/duplicate member."
+    },
+    {
+      "id": "SIGNED_ORIGINAL_SOURCE_MISSING_OR_CORRUPT",
+      "effect": "A required original recipe/SKU/publication/pricing source or signed original quotation is missing/corrupt."
+    },
+    {
+      "id": "ORIGINAL_PRODUCER_UNKNOWN_OR_CONTRADICTORY",
+      "effect": "No exact valid original producer/profile, contradictory profiles, or multiple producers; never infer legacy from absence."
+    },
+    {
+      "id": "LITERAL_SOURCE_OBSERVATION_MISSING",
+      "effect": "A required original/native source observation is absent; absence has not been proved."
+    },
+    {
+      "id": "UNEXPLAINED_NATIVE_SOURCE_OR_CLAIM",
+      "effect": "An extra unexplained source/write/claim observation fails complete native census."
+    },
+    {
+      "id": "ROUTED_H_HISTORY_MISSING",
+      "fixture": "ALL_ROUTED10",
+      "effect": "The hidden routed member lacks its complete actual historical snapshot on the same source loan."
+    }
+  ],
+  "routingPreparationFaults": [
+    {
+      "id": "DANGLING_ROUTE_CLAIM",
+      "effect": "A retained claim points to absent required immutable route/version evidence."
+    },
+    {
+      "id": "IMMUTABLE_STATION_VERSION_MISSING",
+      "effect": "An actual required station/version publication is missing, rather than ordinary current absence."
+    },
+    {
+      "id": "CORRUPT_ORIGINAL_FACT",
+      "effect": "A saved original quotation fact or signed reference is corrupt."
+    },
+    {
+      "id": "SOURCE_IO_FAILURE",
+      "effect": "Real source I/O fails during read-only preparation."
+    },
+    {
+      "id": "SOURCE_LOAN_EXPIRED",
+      "effect": "The actual borrowed current/original source loan expires before completion."
+    },
+    {
+      "id": "PREPARATION_CANCELLED",
+      "effect": "Cancellation interrupts actual preparation before protected release."
+    }
+  ],
+  "authorityRefusals": [
+    {
+      "id": "OWN_READ_PERMISSION_REVOKED",
+      "change": "Atomic local revocation completed before the current read cut; client retains stale grants/observation and may miss ACK."
+    },
+    {
+      "id": "SESSION_REVOKED_OR_EXPIRED",
+      "change": "Current authoritative session is revoked/expired; old client session/observation cannot authorize."
+    },
+    {
+      "id": "WRONG_OR_FORMER_OWNER",
+      "change": "Another cashier, or the former owner after a valid committed handoff, submits the exact order selector."
+    },
+    {
+      "id": "DEVICE_RETIRED_OR_UNADMITTED",
+      "change": "No current admitted device authority for the request, regardless of cached account state."
+    },
+    {
+      "id": "WRONG_BRANCH_SCOPE",
+      "change": "An independent other-branch account/device submits the Q10 direct order ID; branch scope is authenticated, not caller-supplied."
+    }
+  ],
+  "staleAndFailureSchedules": [
+    "Permission/session/device change committed before current-cut admission => refusal.",
+    "Read fully completes before revocation, then delayed callback arrives after retirement => cannot repopulate old private UI.",
+    "Valid handoff completes before former-owner request => own-check refusal.",
+    "Master/native loan ownership ends before unfinished protected release => failure, not successful prepared data.",
+    "Cancel before first batch, between batches, or after routing preparation but before release => no usable cut and no business writes.",
+    "Stop after incomplete closure/preparation; restart same durable store and obtain fresh session; intact sources require fresh complete closure, hidden corrupt source refuses.",
+    "Drop/reorder read response or partition one client; repeat only current authorized read, with no diagnostic business operation identity or cached capability fallback."
+  ],
+  "nativeFixtureGaps": [
+    {
+      "id": "GAP_NATIVE_CURRENT_ORIGINAL_CLOSURE",
+      "appliesTo": "all production cases",
+      "gap": "Exact production native producer/source/writer/claim fixture and observation hooks must exist. Value-only fixture or source-verification boolean is insufficient."
+    },
+    {
+      "id": "GAP_HYBRID_REACHABLE_HISTORY",
+      "appliesTo": "FQKO-006/HYBRID10",
+      "gap": "Authentic retained legacy routed origin and new quoted origin must be reachable/verified without a fresh legacy bypass."
+    },
+    {
+      "id": "GAP_ALL_ROUTED_REACHABLE_HISTORY",
+      "appliesTo": "FQKO-006/FQKO-010/ALL_ROUTED10",
+      "gap": "Genuine binding/reservation/current-history path and literal original quotation closure must be available; no collection/payment harness is added here."
+    },
+    {
+      "id": "GAP_NATIVE_SOURCE_LIFETIME_FAULTS",
+      "appliesTo": "FQKO-010/FQKO-011/FQKO-015/FQKO-016/FQKO-017",
+      "gap": "Fault and lifetime schedules need actual bounded production source/lifecycle boundaries; a detached fake cannot qualify the integrated case."
+    },
+    {
+      "id": "GAP_PLATFORM_CHANNEL_SUPPORT",
+      "appliesTo": "genuine PAPER/DELIVERY comparisons and platform matrix",
+      "gap": "An unavailable genuine adapter or physical platform remains UNBOUND/UNVERIFIED; no stronger platform/readiness claim."
+    }
+  ],
+  "requirementsQuestions": [
+    {
+      "id": "Q-FQKO-001",
+      "case": "FQKO-023",
+      "state": "UNBOUND",
+      "question": "For an authorized empty unpaid draft with no kitchen support, should the diagnostic emit NO_UNSENT_WORK or UNAVAILABLE? Does that also determine the empty draft's status when matching support exists?",
+      "retainedBoundAssertions": [
+        "exact order/revision",
+        "whole-order count0",
+        "empty page",
+        "no AVAILABLE",
+        "passive read",
+        "current authorization/lifetime"
+      ]
+    }
+  ],
+  "notInScope": [
+    "central implementation or verification",
+    "new menu behavior",
+    "payment execution",
+    "full Send/collection verification",
+    "activity-disable/draining policy for existing checks",
+    "broader original-result disclosure after read revocation",
+    "undocumented legacy page ordering/cursor errors"
+  ]
+}

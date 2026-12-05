@@ -1,0 +1,110 @@
+{
+  "date": "2026-10-29",
+  "baselineRevision": "21da266cf317332247878a100e9f97b48e7708d6",
+  "issues": [
+    50,
+    14,
+    3
+  ],
+  "scope": "Same-connection, same-policy generation-bound session adapter replacement",
+  "sourceReview": "NO_BLOCKING_DEFECT_FOUND_IN_BOUNDED_SCOPE",
+  "reviewedAndExecutedFiles": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointBranchGateway.kt",
+      "sha256": "093c6089e8ae876bcbd30a258c8dcf8ba265990630b7aa1a0dcc7d384ce89ca1"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/independent/sessionpresentationv1/FrozenSessionPresentationV1.kt",
+      "sha256": "bf6ba053212abf81731e3a750d15a86885c4eccf8d33ad71f9542bab04fbe471"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/independent/sessionpresentationv1/SessionGatewayFixture.kt",
+      "sha256": "d8552c4843a13421006760706c3056a2f18ebf931016cd4220ed514c3eba2c6d"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/independent/sessionpresentationv1/SessionGatewayFrozenSlicesTest.kt",
+      "sha256": "53f273fbdcb3fa8ed0fae93aee1d1e9f0b9f1a48b06f24f1e7157ad81cf2d893"
+    }
+  ],
+  "frozenInputs": [
+    {
+      "path": "qa/pos/freezes/local-session-presentation-v1/FREEZE.json",
+      "sha256": "3dc17f0ce7fc990156abdbfde22e8d421bab65fe71523ce302de31b9ac7b536a"
+    },
+    {
+      "path": "qa/pos/freezes/local-session-presentation-v1/README.md",
+      "sha256": "d6946fa2b7b749214ae3e94a597bf223f120ec1806b42853132fc942b940a9cd"
+    },
+    {
+      "path": "qa/pos/freezes/local-session-presentation-v1/cases.json",
+      "sha256": "600eca0f7fabc528338eb91f9fb38ce6eef40cb4e50b9c89f2696f8dc0a3f124"
+    },
+    {
+      "path": "qa/pos/freezes/local-session-presentation-v1/fixtures.json",
+      "sha256": "32f005a31903267406e83e27c502c18bcdebfe326eca995a5fbb3be4c28ffee2"
+    },
+    {
+      "path": "qa/pos/freezes/local-session-presentation-v1/PUBLIC-BEHAVIOR-INPUT.md",
+      "sha256": "3c2ac89ba4a4dcb72f11dcb2e2a7b1e619c83a2e163dd4706d953c5becf31303"
+    }
+  ],
+  "verification": {
+    "sourceFingerprint": "5365c2e186b068f6310a86719d63d28629f9df9bda97eccf56da69d69c8583e3",
+    "sourcesUnchangedDuringExecution": true,
+    "tests": [
+      {
+        "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenSlicesTest",
+        "reportedMethod": "lsp003A03V02_unrecoverableConcurrentTriggersStartNoBusinessWork[jvm]"
+      },
+      {
+        "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenSlicesTest",
+        "reportedMethod": "lsp004A03_lostReplyFallbackStartsNoBusinessWorkBeforeLogin[jvm]"
+      },
+      {
+        "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenSlicesTest",
+        "reportedMethod": "lsp005A01_supersededAdapterZeroWorkAndFreshQuantityInitiation[jvm]"
+      },
+      {
+        "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenSlicesTest",
+        "reportedMethod": "lsp009A01A02_clientCloseDefeatsHeldSuccess[jvm]"
+      }
+    ],
+    "reports": [
+      {
+        "file": "TEST-com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenSlicesTest.xml",
+        "sha256": "4a0e5d1ead7591896eefb5628b7303db062771f8a830aa3a6369ba208cfdb280",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "targets": {
+      ":adapters:app-gateway:jvmTest": "EXECUTED",
+      ":apps:android:compileLocalTestingKotlin": "EXECUTED",
+      ":apps:desktop:compileKotlin": "UP-TO-DATE"
+    },
+    "classification": "FOUR_FROZEN_CLIENT_JOURNAL_ASSERTION_SLICES_AND_COMPILATION",
+    "reportBinding": "Exact method names with the Kotlin JVM target suffix were reconciled against preserved XML; no test or expected result changed and no second application run was performed.",
+    "persistence": "Production encrypted JVM credential and intent journals with synthetic custody; reopened through production APIs.",
+    "transport": "CONTROLLED_CLIENT_REPLIES_NOT_ADMITTED_RPC",
+    "sdkArtifactBinding": "NOT_ACCEPTED"
+  },
+  "remaining": {
+    "completeSessionCases": {
+      "count": 33,
+      "status": "NOT_RUN"
+    },
+    "completeSessionVariants": {
+      "count": 70,
+      "status": "NOT_RUN"
+    },
+    "originalPaymentTuple": "NOT_RUN_MISSING_ORIGINAL_FIXTURE",
+    "masterPermissionAndRevocationRaces": "NOT_RUN",
+    "nativeConnectionReplacementAndConfirmedClose": "NOT_RUN",
+    "currentPolicyContinuity": "UNFINISHED",
+    "iosExecution": "NOT_RUN",
+    "ownerAcceptance": "PENDING",
+    "centralImplementationAndVerification": "HELD"
+  }
+}

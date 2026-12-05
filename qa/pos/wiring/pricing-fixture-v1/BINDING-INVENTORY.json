@@ -1,0 +1,3668 @@
+{
+  "schema": "pricing-fixture-binding-inventory/v1",
+  "status": "STATIC_INCOMPLETE_CAPABILITIES_NOT_RUN",
+  "authorship": {
+    "executor": "/root/qa_auth",
+    "fixture_designer": "/root/qa_pricing_fixture",
+    "original_designer": "/root/qa_commerce",
+    "freeze_authority": "/root",
+    "production_ownership": "Lead-owned combined tree; pricing/catalog attributed by source amendment receipts in later run. This executor did not implement production pricing."
+  },
+  "input_sha256": {
+    "designs/pricing-fixture-v1/FREEZE-MANIFEST.json": "7a977f18abc183e7f289a4338a44a2522f41f50bc7fbf7ebe1965e8c588edc31",
+    "designs/pricing-fixture-v1/fixture.json": "ed3823cd8e07fdc19ee315bf2b2665ce0d4f7afa51f58a460d1b8a7dd8b55384",
+    "designs/pricing-fixture-v1/RATIONALE.md": "749c63699a39393fa1fe9e2042d882e96c0ba5ceaa1621efa63234bd8f5f31f6",
+    "contracts/TAX01-INDEPENDENT-FIXTURE-INPUT-v1.json": "71dffc4d0d3744c761a15422aa17be4b3141823e3a4ccf87ca40f2942da9cacf",
+    "contracts/TAX01-INDEPENDENT-FIXTURES-v1.json": "7dfa36f7f0de1236443a85fdbce47c8f8419ed9d0d0f91744dfa7c6a26b4eb35",
+    "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json": "375798af0df187fb79125998e17ee919daa166d27ff7d32b9843773f55f03561",
+    "contracts/TAX01-INDEPENDENT-IDS-v1.json": "1deffdba89d1407d3433a736b3cc62be5dac55d8833af5b9581b65b343761760"
+  },
+  "unchanged_original_commerce_inventory": {
+    "cases": 268,
+    "assertions": 890,
+    "imported_passes": 0,
+    "traceability_edits": false
+  },
+  "counts": {
+    "original_cases": 2,
+    "original_actions_per_case": 4,
+    "mutators_per_case": 3,
+    "required_variants_per_mutator": 13,
+    "coarse_original_mutator_variant_obligations": 78,
+    "note": "78 is BEFORE required mode/platform/role/timing/atomic-child expansion, not a count of complete executable tests. V-VALID is separately retained.",
+    "separately_labelled_supplements": 5
+  },
+  "original_cases_verbatim": [
+    {
+      "family_id": "TAX-01",
+      "title": "Relevant company revision defeats old branch price",
+      "design_version": "commerce-v1",
+      "status": "NOT RUN",
+      "designer": "/root/qa_commerce (fresh requirements-only independent designer)",
+      "implementer": null,
+      "executor": null,
+      "scenario_ids": [
+        "TAX-01"
+      ],
+      "gate_ids": [
+        "Q-DB-03",
+        "Q-DB-04",
+        "Q-RES-02",
+        "Q-SEC-02",
+        "Q-SEC-06"
+      ],
+      "source_requirements": [
+        {
+          "file": "POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "TAX-01"
+        },
+        {
+          "file": "POS_TEST_AND_QUALITY_PLAN.md",
+          "section": "§§2–7; §10; §16"
+        },
+        {
+          "file": "POS_OPERATIONAL_SPECIFICATION.md",
+          "section": "§3"
+        },
+        {
+          "file": "POS_COMPANY_POLICIES_AND_CATALOG.md",
+          "section": "§3"
+        }
+      ],
+      "original_scenarios": [
+        {
+          "scenario_id": "TAX-01",
+          "trigger": "Company 100/revision 5; branch 120/revision 5; company 150/revision 6",
+          "required_observable_result": "Activating revision 6 makes effective price 150; late old branch update cannot restore 120",
+          "original_required_layers": "L1;L2;L3;L4;L5",
+          "original_platform_roles": "ALL-MASTER;ALL-CLIENT;CMP-ADMIN;CENTRAL",
+          "original_network_profiles": "BASE-OFFLINE;N4;N5;N7"
+        }
+      ],
+      "fixture": {
+        "base": "BASE-v1",
+        "independent_reset": true,
+        "product": "SKU-P",
+        "company_rev5_price": "100.00",
+        "authorized_branch_override": "120.00 based on5",
+        "company_rev6_price": "150.00"
+      },
+      "actions": [
+        {
+          "command": "price.setBranch",
+          "actor": "M",
+          "inputs": {
+            "sku": "SKU-P",
+            "price": "120.00",
+            "base_company_revision": "5"
+          },
+          "step": 1,
+          "operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+          "semantic_label_only": true,
+          "duplicate_request_requirement": "Retransmit this exact ID/body/original actor; different transport ID is not a new business operation."
+        },
+        {
+          "command": "configuration.activateAuthenticatedLocalPackage",
+          "actor": "M",
+          "inputs": {
+            "release": "SYN-price-SKU-P-r6-150"
+          },
+          "step": 2,
+          "operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+          "semantic_label_only": true,
+          "duplicate_request_requirement": "Retransmit this exact ID/body/original actor; different transport ID is not a new business operation."
+        },
+        {
+          "command": "price.setBranch",
+          "actor": "M",
+          "inputs": {
+            "sku": "SKU-P",
+            "price": "120.00",
+            "base_company_revision": "5"
+          },
+          "step": 3,
+          "operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+          "semantic_label_only": true,
+          "duplicate_request_requirement": "Retransmit this exact ID/body/original actor; different transport ID is not a new business operation."
+        },
+        {
+          "command": "price.query",
+          "actor": "A",
+          "inputs": {
+            "sku": "SKU-P"
+          },
+          "step": 4,
+          "operation_id": null,
+          "semantic_label_only": true
+        }
+      ],
+      "assertions": [
+        "Before activation effective12000; after relevant r6 activation effective15000. Late r5 edit conflicts/superseded and cannot restore12000.",
+        "Superseded change/audit retained; actual local applied version visible; offline unseen central intent never pretended applied.",
+        "New authorized override bound to r6 may be proposed if policy permits; no unrestricted branch edit."
+      ],
+      "numeric_expected": {
+        "before_minor": "12000",
+        "after_minor": "15000"
+      },
+      "failure_network_platform_needs": {
+        "local_profiles": [
+          "N1 WAN/central unavailable; healthy LAN",
+          "N2 WAN unavailable; no standby",
+          "N3 per-client LAN partition",
+          "N4 duplicate/reorder/lost response/concurrent requests",
+          "N5 process restart/storage failure"
+        ],
+        "original_N0": "HELD to extent it requires live central. A healthy-LAN local run is not evidence central-online path was exercised.",
+        "policy_profiles": "N7 authentic local synthetic configuration activation only when case requires it; no fake central publisher",
+        "physical_profiles": [],
+        "fault_directives": "Fault declarations are pre-armed before named target dispatch at the exact cut, not performed after an already successful response.",
+        "platforms": [
+          "Windows",
+          "macOS",
+          "Android",
+          "physical iPhone",
+          "physical iPad"
+        ],
+        "required_roles": "Every required platform as master AND client; each production SQLite driver. Critical checkout/return/close across all25 ordered pairs. Wider scenarios risk-based pairwise only if reviewed; uncertainty/recovery/permission/lifecycle explicit variants cannot be dropped.",
+        "hardware_unavailable_verdict": "NOT RUN or BLOCKED with named missing prerequisite; not PASS from simulator/build/fake adapter."
+      },
+      "owner_ambiguities": [],
+      "binding_ambiguity": "CQ-PUBLIC-BINDING",
+      "scope": {
+        "local": "Already-provisioned authenticated synthetic releases activated by real local configuration path; effective catalog, branch overrides, locked snapshots and UI verified",
+        "central": "Company authoring/publication/delivery/central projections held until owner approval; a local pass is not full central scenario completion"
+      },
+      "required_failure_variants_reference": "variant-matrix.json",
+      "per_command_variant_targets": [
+        {
+          "step": 1,
+          "command": "price.setBranch",
+          "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+          "exact_retry": "same inputs and authenticated original actor as action",
+          "same_id_different_body": {
+            "field": "price",
+            "original": "120.00",
+            "changed": "120.01"
+          },
+          "same_id_different_actor": "B or another distinct branch account without explicit original-operation recovery grant; must not adopt/relabel",
+          "required_variants": [
+            "V-DUPLICATE",
+            "V-MISMATCH",
+            "V-DENIED",
+            "V-BOUNDARY",
+            "V-STALE",
+            "V-LOST-REQUEST",
+            "V-PRE-COMMIT",
+            "V-POST-COMMIT",
+            "V-CANCEL-UI",
+            "V-LAN-PARTITION",
+            "V-CURRENT-GRANT",
+            "V-RACE",
+            "V-RESTORE"
+          ],
+          "compound_expansion": "If semantic action spans multiple actual transactions, assign deterministic child operation IDs under this parent and apply variants to EACH real boundary. Read-only substeps are access/bounds-only. Freeze mapping before execution."
+        },
+        {
+          "step": 2,
+          "command": "configuration.activateAuthenticatedLocalPackage",
+          "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+          "exact_retry": "same inputs and authenticated original actor as action",
+          "same_id_different_body": {
+            "field": "release",
+            "original": "SYN-price-SKU-P-r6-150",
+            "changed": "SYN-price-SKU-P-r6-150-DIFFERENT-SEMANTIC-VALUE"
+          },
+          "same_id_different_actor": "B or another distinct branch account without explicit original-operation recovery grant; must not adopt/relabel",
+          "required_variants": [
+            "V-DUPLICATE",
+            "V-MISMATCH",
+            "V-DENIED",
+            "V-BOUNDARY",
+            "V-STALE",
+            "V-LOST-REQUEST",
+            "V-PRE-COMMIT",
+            "V-POST-COMMIT",
+            "V-CANCEL-UI",
+            "V-LAN-PARTITION",
+            "V-CURRENT-GRANT",
+            "V-RACE",
+            "V-RESTORE"
+          ],
+          "compound_expansion": "If semantic action spans multiple actual transactions, assign deterministic child operation IDs under this parent and apply variants to EACH real boundary. Read-only substeps are access/bounds-only. Freeze mapping before execution."
+        },
+        {
+          "step": 3,
+          "command": "price.setBranch",
+          "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+          "exact_retry": "same inputs and authenticated original actor as action",
+          "same_id_different_body": {
+            "field": "price",
+            "original": "120.00",
+            "changed": "120.01"
+          },
+          "same_id_different_actor": "B or another distinct branch account without explicit original-operation recovery grant; must not adopt/relabel",
+          "required_variants": [
+            "V-DUPLICATE",
+            "V-MISMATCH",
+            "V-DENIED",
+            "V-BOUNDARY",
+            "V-STALE",
+            "V-LOST-REQUEST",
+            "V-PRE-COMMIT",
+            "V-POST-COMMIT",
+            "V-CANCEL-UI",
+            "V-LAN-PARTITION",
+            "V-CURRENT-GRANT",
+            "V-RACE",
+            "V-RESTORE"
+          ],
+          "compound_expansion": "If semantic action spans multiple actual transactions, assign deterministic child operation IDs under this parent and apply variants to EACH real boundary. Read-only substeps are access/bounds-only. Freeze mapping before execution."
+        }
+      ],
+      "specific_variants": [],
+      "rejected_operation_assertion": "No target business document/stock/value/cash/tender/entitlement/custody/allocation/job mutation. Rejection/security audit and original protected pending physical evidence may remain; previously committed stages not rolled back.",
+      "historical_assertion": "Compare canonical original snapshots/counts/costs/actors/document/source IDs before and after later action/retry/restart. Append adjustments rather than rewrite posted facts.",
+      "evidence_required": [
+        "exact source/build/artifact/driver/schema/protocol/config identity and fixture hash",
+        "authorized command/response correlation and operation identity; no credential secrets",
+        "fresh-connection committed ledger/source/result/audit/journal/outbox reads",
+        "real local adapter and real LAN transport traces with WAN disabled",
+        "authorship/executor/reviewer recorded separately; every variant observed result/status/blocker",
+        "UI recording/screenshots supplemental; never substitute rule-only or demo repository"
+      ],
+      "freeze_state": "DRAFT_READY_FOR_LEAD_FREEZE; not executed or frozen by designer",
+      "case_id": "COM-TAX-01-I",
+      "layer": "L2+L3+L5",
+      "required_execution_modes": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ]
+    },
+    {
+      "family_id": "TAX-01",
+      "title": "Relevant company revision defeats old branch price",
+      "design_version": "commerce-v1",
+      "status": "NOT RUN",
+      "designer": "/root/qa_commerce (fresh requirements-only independent designer)",
+      "implementer": null,
+      "executor": null,
+      "scenario_ids": [
+        "TAX-01"
+      ],
+      "gate_ids": [
+        "Q-DB-03",
+        "Q-DB-04",
+        "Q-RES-02",
+        "Q-SEC-02",
+        "Q-SEC-06"
+      ],
+      "source_requirements": [
+        {
+          "file": "POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "TAX-01"
+        },
+        {
+          "file": "POS_TEST_AND_QUALITY_PLAN.md",
+          "section": "§§2–7; §10; §16"
+        },
+        {
+          "file": "POS_OPERATIONAL_SPECIFICATION.md",
+          "section": "§3"
+        },
+        {
+          "file": "POS_COMPANY_POLICIES_AND_CATALOG.md",
+          "section": "§3"
+        }
+      ],
+      "original_scenarios": [
+        {
+          "scenario_id": "TAX-01",
+          "trigger": "Company 100/revision 5; branch 120/revision 5; company 150/revision 6",
+          "required_observable_result": "Activating revision 6 makes effective price 150; late old branch update cannot restore 120",
+          "original_required_layers": "L1;L2;L3;L4;L5",
+          "original_platform_roles": "ALL-MASTER;ALL-CLIENT;CMP-ADMIN;CENTRAL",
+          "original_network_profiles": "BASE-OFFLINE;N4;N5;N7"
+        }
+      ],
+      "fixture": {
+        "base": "BASE-v1",
+        "independent_reset": true,
+        "product": "SKU-P",
+        "company_rev5_price": "100.00",
+        "authorized_branch_override": "120.00 based on5",
+        "company_rev6_price": "150.00"
+      },
+      "actions": [
+        {
+          "command": "price.setBranch",
+          "actor": "M",
+          "inputs": {
+            "sku": "SKU-P",
+            "price": "120.00",
+            "base_company_revision": "5"
+          },
+          "step": 1,
+          "operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+          "semantic_label_only": true,
+          "duplicate_request_requirement": "Retransmit this exact ID/body/original actor; different transport ID is not a new business operation."
+        },
+        {
+          "command": "configuration.activateAuthenticatedLocalPackage",
+          "actor": "M",
+          "inputs": {
+            "release": "SYN-price-SKU-P-r6-150"
+          },
+          "step": 2,
+          "operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+          "semantic_label_only": true,
+          "duplicate_request_requirement": "Retransmit this exact ID/body/original actor; different transport ID is not a new business operation."
+        },
+        {
+          "command": "price.setBranch",
+          "actor": "M",
+          "inputs": {
+            "sku": "SKU-P",
+            "price": "120.00",
+            "base_company_revision": "5"
+          },
+          "step": 3,
+          "operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+          "semantic_label_only": true,
+          "duplicate_request_requirement": "Retransmit this exact ID/body/original actor; different transport ID is not a new business operation."
+        },
+        {
+          "command": "price.query",
+          "actor": "A",
+          "inputs": {
+            "sku": "SKU-P"
+          },
+          "step": 4,
+          "operation_id": null,
+          "semantic_label_only": true
+        }
+      ],
+      "assertions": [
+        "Before activation effective12000; after relevant r6 activation effective15000. Late r5 edit conflicts/superseded and cannot restore12000.",
+        "Superseded change/audit retained; actual local applied version visible; offline unseen central intent never pretended applied.",
+        "New authorized override bound to r6 may be proposed if policy permits; no unrestricted branch edit."
+      ],
+      "numeric_expected": {
+        "before_minor": "12000",
+        "after_minor": "15000"
+      },
+      "failure_network_platform_needs": {
+        "local_profiles": [
+          "N1 WAN/central unavailable; healthy LAN",
+          "N2 WAN unavailable; no standby",
+          "N3 per-client LAN partition",
+          "N4 duplicate/reorder/lost response/concurrent requests",
+          "N5 process restart/storage failure"
+        ],
+        "original_N0": "HELD to extent it requires live central. A healthy-LAN local run is not evidence central-online path was exercised.",
+        "policy_profiles": "N7 authentic local synthetic configuration activation only when case requires it; no fake central publisher",
+        "physical_profiles": [],
+        "fault_directives": "Fault declarations are pre-armed before named target dispatch at the exact cut, not performed after an already successful response.",
+        "platforms": [
+          "Windows",
+          "macOS",
+          "Android",
+          "physical iPhone",
+          "physical iPad"
+        ],
+        "required_roles": "Every required platform as master AND client; each production SQLite driver. Critical checkout/return/close across all25 ordered pairs. Wider scenarios risk-based pairwise only if reviewed; uncertainty/recovery/permission/lifecycle explicit variants cannot be dropped.",
+        "hardware_unavailable_verdict": "NOT RUN or BLOCKED with named missing prerequisite; not PASS from simulator/build/fake adapter."
+      },
+      "owner_ambiguities": [],
+      "binding_ambiguity": "CQ-PUBLIC-BINDING",
+      "scope": {
+        "local": "Already-provisioned authenticated synthetic releases activated by real local configuration path; effective catalog, branch overrides, locked snapshots and UI verified",
+        "central": "Company authoring/publication/delivery/central projections held until owner approval; a local pass is not full central scenario completion"
+      },
+      "required_failure_variants_reference": "variant-matrix.json",
+      "per_command_variant_targets": [
+        {
+          "step": 1,
+          "command": "price.setBranch",
+          "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+          "exact_retry": "same inputs and authenticated original actor as action",
+          "same_id_different_body": {
+            "field": "price",
+            "original": "120.00",
+            "changed": "120.01"
+          },
+          "same_id_different_actor": "B or another distinct branch account without explicit original-operation recovery grant; must not adopt/relabel",
+          "required_variants": [
+            "V-DUPLICATE",
+            "V-MISMATCH",
+            "V-DENIED",
+            "V-BOUNDARY",
+            "V-STALE",
+            "V-LOST-REQUEST",
+            "V-PRE-COMMIT",
+            "V-POST-COMMIT",
+            "V-CANCEL-UI",
+            "V-LAN-PARTITION",
+            "V-CURRENT-GRANT",
+            "V-RACE",
+            "V-RESTORE"
+          ],
+          "compound_expansion": "If semantic action spans multiple actual transactions, assign deterministic child operation IDs under this parent and apply variants to EACH real boundary. Read-only substeps are access/bounds-only. Freeze mapping before execution."
+        },
+        {
+          "step": 2,
+          "command": "configuration.activateAuthenticatedLocalPackage",
+          "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+          "exact_retry": "same inputs and authenticated original actor as action",
+          "same_id_different_body": {
+            "field": "release",
+            "original": "SYN-price-SKU-P-r6-150",
+            "changed": "SYN-price-SKU-P-r6-150-DIFFERENT-SEMANTIC-VALUE"
+          },
+          "same_id_different_actor": "B or another distinct branch account without explicit original-operation recovery grant; must not adopt/relabel",
+          "required_variants": [
+            "V-DUPLICATE",
+            "V-MISMATCH",
+            "V-DENIED",
+            "V-BOUNDARY",
+            "V-STALE",
+            "V-LOST-REQUEST",
+            "V-PRE-COMMIT",
+            "V-POST-COMMIT",
+            "V-CANCEL-UI",
+            "V-LAN-PARTITION",
+            "V-CURRENT-GRANT",
+            "V-RACE",
+            "V-RESTORE"
+          ],
+          "compound_expansion": "If semantic action spans multiple actual transactions, assign deterministic child operation IDs under this parent and apply variants to EACH real boundary. Read-only substeps are access/bounds-only. Freeze mapping before execution."
+        },
+        {
+          "step": 3,
+          "command": "price.setBranch",
+          "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+          "exact_retry": "same inputs and authenticated original actor as action",
+          "same_id_different_body": {
+            "field": "price",
+            "original": "120.00",
+            "changed": "120.01"
+          },
+          "same_id_different_actor": "B or another distinct branch account without explicit original-operation recovery grant; must not adopt/relabel",
+          "required_variants": [
+            "V-DUPLICATE",
+            "V-MISMATCH",
+            "V-DENIED",
+            "V-BOUNDARY",
+            "V-STALE",
+            "V-LOST-REQUEST",
+            "V-PRE-COMMIT",
+            "V-POST-COMMIT",
+            "V-CANCEL-UI",
+            "V-LAN-PARTITION",
+            "V-CURRENT-GRANT",
+            "V-RACE",
+            "V-RESTORE"
+          ],
+          "compound_expansion": "If semantic action spans multiple actual transactions, assign deterministic child operation IDs under this parent and apply variants to EACH real boundary. Read-only substeps are access/bounds-only. Freeze mapping before execution."
+        }
+      ],
+      "specific_variants": [],
+      "rejected_operation_assertion": "No target business document/stock/value/cash/tender/entitlement/custody/allocation/job mutation. Rejection/security audit and original protected pending physical evidence may remain; previously committed stages not rolled back.",
+      "historical_assertion": "Compare canonical original snapshots/counts/costs/actors/document/source IDs before and after later action/retry/restart. Append adjustments rather than rewrite posted facts.",
+      "evidence_required": [
+        "exact source/build/artifact/driver/schema/protocol/config identity and fixture hash",
+        "authorized command/response correlation and operation identity; no credential secrets",
+        "fresh-connection committed ledger/source/result/audit/journal/outbox reads",
+        "real local adapter and real LAN transport traces with WAN disabled",
+        "authorship/executor/reviewer recorded separately; every variant observed result/status/blocker",
+        "UI recording/screenshots supplemental; never substitute rule-only or demo repository"
+      ],
+      "freeze_state": "DRAFT_READY_FOR_LEAD_FREEZE; not executed or frozen by designer",
+      "case_id": "COM-TAX-01-E",
+      "layer": "L4",
+      "required_execution_modes": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ]
+    }
+  ],
+  "valid_runs": [
+    {
+      "case_id": "COM-TAX-01-I",
+      "variant_id": "V-VALID",
+      "status": "BLOCKED_NOT_RUN",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-VALID"
+    },
+    {
+      "case_id": "COM-TAX-01-E",
+      "variant_id": "V-VALID",
+      "status": "BLOCKED_NOT_RUN",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-VALID"
+    }
+  ],
+  "variant_matrix_verbatim": {
+    "version": "commerce-v1",
+    "application": "Mandatory per relevant production mutation boundary; compound UI workflows expand at every real atomic command, not one superficial screen retry. Read-only commands require access/privacy/bounds, not fictitious money mutations. Negative scenarios apply fault/retry to real rejection persistence if any; never fabricate a positive commit. Same-ID mismatch assumes an already recorded parsed operation identity; malformed requests that never established identity are not a false deduplication proof.",
+    "variants": {
+      "V-VALID": {
+        "actions": "Execute exactly the authored inputs/actions through the required production route; never use the implementation calculation as the oracle.",
+        "expected": "All authored assertions and numeric_expected, plus original scenario trigger/outcome."
+      },
+      "V-DUPLICATE": {
+        "actions": "For EACH persistent command boundary, retain original application operation ID/body/actor, deliver it twice with different transport request IDs, then retry once after process restart. Never repeat the synthetic physical money/stock action.",
+        "expected": "One original effect set/result IDs/actor/journal origin; no repeated cash/stock/cost/refund/entitlement/task/transfer/PO allocation. A new independent business operation is not automatically a duplicate merely because body looks alike."
+      },
+      "V-MISMATCH": {
+        "actions": "For EACH parsed persistent command whose original identity/result was durably recorded (committed or recorded business rejection), reuse same application operation ID and alter one supplied amount by+0.01 EGP, or positive quantity by+1 declared base unit, or recipient/target/reason when no numeric field exists. Separate reset for changed original actor. Preserve original body for subsequent correct retry.",
+        "expected": "Semantic-payload mismatch or access denial; no new effects and no leaking original private outcome to different actor. Correct authorized original retry still recovers original result. Routing epoch/token/transport ID may change without changing semantic digest."
+      },
+      "V-DENIED": {
+        "actions": "For EACH mutation and protected read, try unauthenticated, admitted-device/no-human-session, user with explicit deny/no action grant, wrong owner, other branch/company/organization, and foreign related ID in each applicable relationship. Use new operation IDs; policy cannot authorize negative stock/excluded balances.",
+        "expected": "Typed safe denial; zero new business rows/deltas/allocations/jobs. Authorized rejection audit/result allowed; no privileged data in error or cache. Previously committed independent work remains unchanged."
+      },
+      "V-BOUNDARY": {
+        "actions": "Each quantity field independently0,-1,requested beyond remaining,precision one digit over SKU allowance; money field negative where positive required or signed64 overflow; currencyUSD in EGP; invalid units/missing required fields/malformed ID. Unit-price precision9 and quantity precision7 where generic contracts apply.",
+        "expected": "Explicit validation/unsupported-precision error before effects, no rounding/truncation/wrap; preserve prior state. A legitimately permitted zero-payable document uses explicit policy/grant, not a bypass for invalid quantities."
+      },
+      "V-STALE": {
+        "actions": "Prepare mutation at revision r; commit a competing legitimate edit/current-policy activation, then submit fresh operation with original expected revision r or old approval/recipe/price version. Also try mutation of SubmittedClosed/posted historical fact.",
+        "expected": "Conflict/immutable/approval-stale as applicable, no partial mutation. Protected collection snapshot stays exact; applying configured repricing only affects explicitly eligible uncommitted lines."
+      },
+      "V-LOST-REQUEST": {
+        "actions": "Drop command before master delivery. Preserve initiating client operation/actor/attestation. Reconnect, authorized operation.get, resend SAME ID/body. No new physical tender instruction.",
+        "expected": "Master initially no target effects; safe same-ID submission may commit once. NOT_RECORDED never proves that external payment failed or earlier handler cannot still commit."
+      },
+      "V-PRE-COMMIT": {
+        "actions": "Inject storage/I/O/termination before each meaningful write and immediately before commit for EACH actual atomic command boundary. Keep earlier stages committed. If external physical outcome already occurred, preserve its protected client evidence. Restart with fresh production connection.",
+        "expected": "No target-command business effects without its durable result/audit/journal/outbox; no false success. Partial command business writes roll back. Physical evidence may remain explicitly unresolved; do not claim bank/cash action undone."
+      },
+      "V-POST-COMMIT": {
+        "actions": "For EACH actual command, kill master after durable commit before response, or drop response/ACK; restart same database and resolve from a fresh session/connection using original operation ID. Finish remaining authored workflow only after recovery.",
+        "expected": "Original result/source IDs and original actor recovered exactly; all case numeric assertions after remaining actions. Outbox retry never re-runs financial/stock business command."
+      },
+      "V-CANCEL-UI": {
+        "actions": "While each money/kitchen/return/receiving command is in flight, independently Back, cancel UI wait, logout, switch user, rotate/resize, lock/background, terminate/reopen. Test before send, after send, after commit separately.",
+        "expected": "UI cancellation is not transaction rollback. Preserve original actor/operation/physical evidence/lock/reservation; clear private views for new user. Confirmed explicit unstarted/unpaid cancellation only reverses authorized relevant effects; no second charge/issue on screen reopen."
+      },
+      "V-LAN-PARTITION": {
+        "actions": "Block this client-master LAN path while another admitted client continues. No WAN and no standby. Attempt checkout/refund/receipt on isolated client, reconnect and recover outstanding IDs before fresh mutations.",
+        "expected": "No independent client writer or central fallback; private drafts/evidence survive with current truth. Healthy master continues allowed local work; no actor/reservation duplication on reconnection."
+      },
+      "V-CURRENT-GRANT": {
+        "actions": "Capture pending financial operation by A, activate authenticated local grant/account revocation, retry new work and query/recover prior obligation through separately permitted original-user or audited scoped-supervisor path.",
+        "expected": "New unauthorized work denied under current grants; unresolved original money/stock evidence not deleted or reassigned. Supervisor may resolve within explicit grant without becoming original collector."
+      },
+      "V-RACE": {
+        "actions": "Run family-specific barriers for noncommuting commands. For other command source allocations, issue two first submissions concurrently with same ID and, separately, distinct IDs targeting same remaining source. Save schedule/seed.",
+        "expected": "Matches one valid serial history and exact numeric conservation; at most one consumption of constrained source. Use no sleeps or repeat-until-green. Retain every failure; independent actually-performed duplicate physical events require explicit reconciliation, not denial that they happened."
+      },
+      "V-RESTORE": {
+        "actions": "For stateful money/stock family, take supported coherent local backup at explicit cut with required security/recovery material; restore to isolated authorized target, fresh sessions, reconnect real client, query/recover original ID and perform one subsequent valid action. Test truncated/wrong-branch copy rejection separately.",
+        "expected": "Original protected obligations/entitlements/reservations/custody/source allocations, posted totals and actors preserved at verified cut; no old bearer-token resurrection. Incomplete tail explicit, not automatic new execution/zero-loss claim; old usable state not destroyed on rejected restore."
+      }
+    }
+  },
+  "fixture_variant_bindings_verbatim": {
+    "applies_to_each_original_mutator_step": [
+      1,
+      2,
+      3
+    ],
+    "required_unchanged": [
+      "V-DUPLICATE",
+      "V-MISMATCH",
+      "V-DENIED",
+      "V-BOUNDARY",
+      "V-STALE",
+      "V-LOST-REQUEST",
+      "V-PRE-COMMIT",
+      "V-POST-COMMIT",
+      "V-CANCEL-UI",
+      "V-LAN-PARTITION",
+      "V-CURRENT-GRANT",
+      "V-RACE",
+      "V-RESTORE"
+    ],
+    "matrix_is_authoritative": "The entire assigned variant matrix, including V-VALID, remains mandatory. Bind each real atomic child boundary before execution. Do not fabricate a successful business commit for rejected step 3; exercise real rejection persistence if present.",
+    "V-DUPLICATE": "Original exact ID, enriched semantic body and original authenticated actor; two transport IDs plus retry after restart. Recover original result, not today's re-execution. A recovered step-1 historical result is 12000/based5 even when current catalog is 15000/r6; it cannot reactivate that override.",
+    "V-MISMATCH": "Exactly the frozen price change 120.00 -> 120.01 for steps 1/3 and frozen DIFFERENT-SEMANTIC-VALUE release for step 2, plus changed actor in a separate reset. Price 120.01 at r5 is numerically permitted but the previously recorded same-ID different body is still rejected. Correct original retry remains protected and recoverable.",
+    "V-DENIED": "Apply the complete negative subject/related-ID matrix above to each mutation and protected read with new IDs where state-changing. No hidden production administrator or device-only grant.",
+    "V-BOUNDARY": "Price -0.01; USD instead of EGP; a signed64-minor-unit-overflow value; nine price fractional digits; absent price/base revision/release; malformed domain/operation IDs; unknown context/unit; oversize/invalid payload. For a context quantity if carried, 0, -1, 1.1 EA are invalid; generic quantity-7-digit precision remains covered on applicable generic paths. Do not invent a quantity field on a command that has none. Concrete wire payload/byte bounds must be frozen from public contracts, not guessed from code.",
+    "V-STALE": "Prepare against relevant r5, activate authentic r6, dispatch fresh old-base request: effective remains15000. Relevant changes, old permission/approval and immutable-history edits remain distinct checks; unrelated configuration changes are not grounds to invalidate an otherwise current context override.",
+    "V-LOST-REQUEST": "Drop before actual master delivery; original client command remains protected. No target effect before safe same-ID retry. For step3 the eventual outcome is still stale rejection, never invented success.",
+    "V-PRE-COMMIT": "Pre-arm each real write/commit fault: failed step1 leaves effective10000; failed step2 leaves prior complete r5 plus branch12000; failed step3 leaves effective15000 and historical step1 intact. No partial configuration/policy/catalog activation or false durable success.",
+    "V-POST-COMMIT": "Pre-arm kill/lost response after actual durable result at each boundary. Recover original result and actor then finish remaining original actions; step2 must remain15000/r6 after restart. Rejection persistence is not an accepted step3 override.",
+    "V-CANCEL-UI": "All inherited Back/cancel wait/logout/switch/resize/rotate/lock/background/terminate timings apply to the assigned price/configuration workflows too. Preserve original M operation while clearing private UI for A/B; UI cancellation cannot undo a committed price or cause a second activation. No physical cash was performed by the baseline.",
+    "V-LAN-PARTITION": "Partition the initiating price/config client while a second admitted client can still read/work through the healthy master. No independent client price writer or central fallback. Reconnect/re-authenticate and recover original IDs before fresh work.",
+    "V-CURRENT-GRANT": "Use authenticated local policy/account-change material, not client role edits. New M work and A protected reads use currently activated permissions; recover original obligations only through expressly permitted original-user/Q routes. Preserve the matrix's financial-evidence obligations when an actual financial prelude exists; S05 provides non-vacuous protected payment/snapshot state without altering the empty baseline.",
+    "V-RACE": "Original step1 versus r6 activation: if branch edit serializes first, history contains accepted12000 then superseded; if r6 first, old-base edit rejects. After both resolve, effective15000/r6 in either valid serial order. Concurrent same-ID submissions have one logical result; concurrently attempted old-base edits cannot undo activated r6. Record barrier schedule; no sleeps/retry-until-green.",
+    "V-RESTORE": "Supported coherent local backup at C1 and independently C2/C3: restore into an authorized isolated target with valid recovery material and fresh sessions; preserve configuration, old history, results and known cut. C1 resumes at12000/r5 until the actual original r6 activation; C2/C3 at15000/r6. Recover exact IDs, then a separately identified valid current-r6 override may exercise subsequent work. Reject truncated/wrong-branch copies without destroying old usable state; do not call a stale checkpoint current or fabricate the missing tail."
+  },
+  "original_mutator_variant_obligations": [
+    {
+      "obligation_id": "COM-TAX-01-I/step/1/V-DUPLICATE",
+      "case_id": "COM-TAX-01-I",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-DUPLICATE",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-DUPLICATE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-DUPLICATE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/1/V-MISMATCH",
+      "case_id": "COM-TAX-01-I",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-MISMATCH",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-MISMATCH",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-MISMATCH"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/1/V-DENIED",
+      "case_id": "COM-TAX-01-I",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-DENIED",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-DENIED",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-DENIED"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/1/V-BOUNDARY",
+      "case_id": "COM-TAX-01-I",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-BOUNDARY",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-BOUNDARY",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-BOUNDARY"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/1/V-STALE",
+      "case_id": "COM-TAX-01-I",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-STALE",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-STALE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-STALE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/1/V-LOST-REQUEST",
+      "case_id": "COM-TAX-01-I",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-LOST-REQUEST",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-LOST-REQUEST",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-LOST-REQUEST"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/1/V-PRE-COMMIT",
+      "case_id": "COM-TAX-01-I",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-PRE-COMMIT",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-PRE-COMMIT",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-PRE-COMMIT"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/1/V-POST-COMMIT",
+      "case_id": "COM-TAX-01-I",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-POST-COMMIT",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-POST-COMMIT",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-POST-COMMIT"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/1/V-CANCEL-UI",
+      "case_id": "COM-TAX-01-I",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-CANCEL-UI",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-CANCEL-UI",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-CANCEL-UI"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/1/V-LAN-PARTITION",
+      "case_id": "COM-TAX-01-I",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-LAN-PARTITION",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-LAN-PARTITION",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-LAN-PARTITION"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/1/V-CURRENT-GRANT",
+      "case_id": "COM-TAX-01-I",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-CURRENT-GRANT",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-CURRENT-GRANT",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-CURRENT-GRANT"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/1/V-RACE",
+      "case_id": "COM-TAX-01-I",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-RACE",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-RACE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-RACE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/1/V-RESTORE",
+      "case_id": "COM-TAX-01-I",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-RESTORE",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-RESTORE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-RESTORE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/2/V-DUPLICATE",
+      "case_id": "COM-TAX-01-I",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-DUPLICATE",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-DUPLICATE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-DUPLICATE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/2/V-MISMATCH",
+      "case_id": "COM-TAX-01-I",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-MISMATCH",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-MISMATCH",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-MISMATCH"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/2/V-DENIED",
+      "case_id": "COM-TAX-01-I",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-DENIED",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-DENIED",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-DENIED"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/2/V-BOUNDARY",
+      "case_id": "COM-TAX-01-I",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-BOUNDARY",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-BOUNDARY",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-BOUNDARY"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/2/V-STALE",
+      "case_id": "COM-TAX-01-I",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-STALE",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-STALE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-STALE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/2/V-LOST-REQUEST",
+      "case_id": "COM-TAX-01-I",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-LOST-REQUEST",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-LOST-REQUEST",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-LOST-REQUEST"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/2/V-PRE-COMMIT",
+      "case_id": "COM-TAX-01-I",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-PRE-COMMIT",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-PRE-COMMIT",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-PRE-COMMIT"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/2/V-POST-COMMIT",
+      "case_id": "COM-TAX-01-I",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-POST-COMMIT",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-POST-COMMIT",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-POST-COMMIT"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/2/V-CANCEL-UI",
+      "case_id": "COM-TAX-01-I",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-CANCEL-UI",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-CANCEL-UI",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-CANCEL-UI"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/2/V-LAN-PARTITION",
+      "case_id": "COM-TAX-01-I",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-LAN-PARTITION",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-LAN-PARTITION",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-LAN-PARTITION"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/2/V-CURRENT-GRANT",
+      "case_id": "COM-TAX-01-I",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-CURRENT-GRANT",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-CURRENT-GRANT",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-CURRENT-GRANT"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/2/V-RACE",
+      "case_id": "COM-TAX-01-I",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-RACE",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-RACE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-RACE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/2/V-RESTORE",
+      "case_id": "COM-TAX-01-I",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-RESTORE",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-RESTORE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-RESTORE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/3/V-DUPLICATE",
+      "case_id": "COM-TAX-01-I",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-DUPLICATE",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-DUPLICATE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-DUPLICATE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/3/V-MISMATCH",
+      "case_id": "COM-TAX-01-I",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-MISMATCH",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-MISMATCH",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-MISMATCH"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/3/V-DENIED",
+      "case_id": "COM-TAX-01-I",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-DENIED",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-DENIED",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-DENIED"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/3/V-BOUNDARY",
+      "case_id": "COM-TAX-01-I",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-BOUNDARY",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-BOUNDARY",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-BOUNDARY"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/3/V-STALE",
+      "case_id": "COM-TAX-01-I",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-STALE",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-STALE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-STALE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/3/V-LOST-REQUEST",
+      "case_id": "COM-TAX-01-I",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-LOST-REQUEST",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-LOST-REQUEST",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-LOST-REQUEST"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/3/V-PRE-COMMIT",
+      "case_id": "COM-TAX-01-I",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-PRE-COMMIT",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-PRE-COMMIT",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-PRE-COMMIT"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/3/V-POST-COMMIT",
+      "case_id": "COM-TAX-01-I",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-POST-COMMIT",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-POST-COMMIT",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-POST-COMMIT"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/3/V-CANCEL-UI",
+      "case_id": "COM-TAX-01-I",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-CANCEL-UI",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-CANCEL-UI",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-CANCEL-UI"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/3/V-LAN-PARTITION",
+      "case_id": "COM-TAX-01-I",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-LAN-PARTITION",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-LAN-PARTITION",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-LAN-PARTITION"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/3/V-CURRENT-GRANT",
+      "case_id": "COM-TAX-01-I",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-CURRENT-GRANT",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-CURRENT-GRANT",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-CURRENT-GRANT"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/3/V-RACE",
+      "case_id": "COM-TAX-01-I",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-RACE",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-RACE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-RACE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-I/step/3/V-RESTORE",
+      "case_id": "COM-TAX-01-I",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-RESTORE",
+      "required_modes_verbatim": [
+        {
+          "id": "PROTECTED-SAME-DEVICE",
+          "path": "Installed master production command service via protected in-process adapter, actual production Room/SQLite driver on that platform, fresh read connection; no P2p loopback workaround"
+        },
+        {
+          "id": "REAL-LAN",
+          "path": "Separately admitted client -> actual local discovery/session/P2pKit RPC -> SAME production master command service/Room database; WAN blackholed before startup; independent reader inspects actual committed DB"
+        },
+        {
+          "id": "FAULT-AND-RESTORE",
+          "path": "Same real paths with per-command fault/race matrix and supported local checkpoint restoration; not fake repository/event reducer"
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-RESTORE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-RESTORE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/1/V-DUPLICATE",
+      "case_id": "COM-TAX-01-E",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-DUPLICATE",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-DUPLICATE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-DUPLICATE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/1/V-MISMATCH",
+      "case_id": "COM-TAX-01-E",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-MISMATCH",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-MISMATCH",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-MISMATCH"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/1/V-DENIED",
+      "case_id": "COM-TAX-01-E",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-DENIED",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-DENIED",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-DENIED"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/1/V-BOUNDARY",
+      "case_id": "COM-TAX-01-E",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-BOUNDARY",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-BOUNDARY",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-BOUNDARY"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/1/V-STALE",
+      "case_id": "COM-TAX-01-E",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-STALE",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-STALE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-STALE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/1/V-LOST-REQUEST",
+      "case_id": "COM-TAX-01-E",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-LOST-REQUEST",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-LOST-REQUEST",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-LOST-REQUEST"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/1/V-PRE-COMMIT",
+      "case_id": "COM-TAX-01-E",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-PRE-COMMIT",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-PRE-COMMIT",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-PRE-COMMIT"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/1/V-POST-COMMIT",
+      "case_id": "COM-TAX-01-E",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-POST-COMMIT",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-POST-COMMIT",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-POST-COMMIT"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/1/V-CANCEL-UI",
+      "case_id": "COM-TAX-01-E",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-CANCEL-UI",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-CANCEL-UI",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-CANCEL-UI"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/1/V-LAN-PARTITION",
+      "case_id": "COM-TAX-01-E",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-LAN-PARTITION",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-LAN-PARTITION",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-LAN-PARTITION"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/1/V-CURRENT-GRANT",
+      "case_id": "COM-TAX-01-E",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-CURRENT-GRANT",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-CURRENT-GRANT",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-CURRENT-GRANT"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/1/V-RACE",
+      "case_id": "COM-TAX-01-E",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-RACE",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-RACE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-RACE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/1/V-RESTORE",
+      "case_id": "COM-TAX-01-E",
+      "step": 1,
+      "original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "variant_id": "V-RESTORE",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-RESTORE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-RESTORE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/2/V-DUPLICATE",
+      "case_id": "COM-TAX-01-E",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-DUPLICATE",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-DUPLICATE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-DUPLICATE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/2/V-MISMATCH",
+      "case_id": "COM-TAX-01-E",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-MISMATCH",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-MISMATCH",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-MISMATCH"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/2/V-DENIED",
+      "case_id": "COM-TAX-01-E",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-DENIED",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-DENIED",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-DENIED"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/2/V-BOUNDARY",
+      "case_id": "COM-TAX-01-E",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-BOUNDARY",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-BOUNDARY",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-BOUNDARY"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/2/V-STALE",
+      "case_id": "COM-TAX-01-E",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-STALE",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-STALE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-STALE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/2/V-LOST-REQUEST",
+      "case_id": "COM-TAX-01-E",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-LOST-REQUEST",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-LOST-REQUEST",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-LOST-REQUEST"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/2/V-PRE-COMMIT",
+      "case_id": "COM-TAX-01-E",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-PRE-COMMIT",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-PRE-COMMIT",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-PRE-COMMIT"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/2/V-POST-COMMIT",
+      "case_id": "COM-TAX-01-E",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-POST-COMMIT",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-POST-COMMIT",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-POST-COMMIT"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/2/V-CANCEL-UI",
+      "case_id": "COM-TAX-01-E",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-CANCEL-UI",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-CANCEL-UI",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-CANCEL-UI"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/2/V-LAN-PARTITION",
+      "case_id": "COM-TAX-01-E",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-LAN-PARTITION",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-LAN-PARTITION",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-LAN-PARTITION"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/2/V-CURRENT-GRANT",
+      "case_id": "COM-TAX-01-E",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-CURRENT-GRANT",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-CURRENT-GRANT",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-CURRENT-GRANT"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/2/V-RACE",
+      "case_id": "COM-TAX-01-E",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-RACE",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-RACE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-RACE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/2/V-RESTORE",
+      "case_id": "COM-TAX-01-E",
+      "step": 2,
+      "original_operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "variant_id": "V-RESTORE",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-RESTORE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-RESTORE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/3/V-DUPLICATE",
+      "case_id": "COM-TAX-01-E",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-DUPLICATE",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-DUPLICATE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-DUPLICATE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/3/V-MISMATCH",
+      "case_id": "COM-TAX-01-E",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-MISMATCH",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-MISMATCH",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-MISMATCH"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/3/V-DENIED",
+      "case_id": "COM-TAX-01-E",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-DENIED",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-DENIED",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-DENIED"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/3/V-BOUNDARY",
+      "case_id": "COM-TAX-01-E",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-BOUNDARY",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-BOUNDARY",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-BOUNDARY"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/3/V-STALE",
+      "case_id": "COM-TAX-01-E",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-STALE",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-STALE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-STALE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/3/V-LOST-REQUEST",
+      "case_id": "COM-TAX-01-E",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-LOST-REQUEST",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-LOST-REQUEST",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-LOST-REQUEST"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/3/V-PRE-COMMIT",
+      "case_id": "COM-TAX-01-E",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-PRE-COMMIT",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-PRE-COMMIT",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-PRE-COMMIT"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/3/V-POST-COMMIT",
+      "case_id": "COM-TAX-01-E",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-POST-COMMIT",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-POST-COMMIT",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-POST-COMMIT"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/3/V-CANCEL-UI",
+      "case_id": "COM-TAX-01-E",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-CANCEL-UI",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-CANCEL-UI",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-CANCEL-UI"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/3/V-LAN-PARTITION",
+      "case_id": "COM-TAX-01-E",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-LAN-PARTITION",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-LAN-PARTITION",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-LAN-PARTITION"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/3/V-CURRENT-GRANT",
+      "case_id": "COM-TAX-01-E",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-CURRENT-GRANT",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-CURRENT-GRANT",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-CURRENT-GRANT"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/3/V-RACE",
+      "case_id": "COM-TAX-01-E",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-RACE",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-RACE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-RACE"
+    },
+    {
+      "obligation_id": "COM-TAX-01-E/step/3/V-RESTORE",
+      "case_id": "COM-TAX-01-E",
+      "step": 3,
+      "original_operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "variant_id": "V-RESTORE",
+      "required_modes_verbatim": [
+        {
+          "id": "INSTALLED-CMP-WORKFLOW",
+          "path": "Perform authored business actions through installed CMP UI with real local identities/permissions/master/storage; use actor-specific cashier/kitchen/inventory/manager screens, not a developer console"
+        },
+        {
+          "id": "SEMANTICS-AND-PERSISTENCE",
+          "path": "Verify exact displayed totals/states/recovery choices and independent committed ledger reads; touch/keyboard/scanner equivalent guards where relevant, Arabic/English"
+        },
+        {
+          "id": "PHYSICAL-ADDENDUM",
+          "path": "Only claim L6 subvariant after actual named devices/peripherals and witnessed effects. Synthetic manual terminal outcome input validates local attestation, not bank success or physical hardware."
+        }
+      ],
+      "status": "BLOCKED_NOT_RUN",
+      "blockers": [
+        "PF-G01",
+        "PF-G02",
+        "PF-G03",
+        "PF-G04",
+        "PF-G06",
+        "PF-G07",
+        "PF-G09",
+        "PF-G10"
+      ],
+      "variant_source": "contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json#/variants/V-RESTORE",
+      "fixture_binding_source": "designs/pricing-fixture-v1/fixture.json#/inherited_variant_bindings/V-RESTORE"
+    }
+  ],
+  "supplements_verbatim": [
+    {
+      "case_id": "TAX01-FIX-S01",
+      "classification": "NEW independent numeric-ceiling and current-r6 supplement; NOT a replacement/extra step of COM-TAX-01",
+      "status": "NOT RUN",
+      "scenario_refs": [
+        "TAX-01",
+        "CFG-01",
+        "CFG-03"
+      ],
+      "gate_refs": [
+        "Q-SEC-06",
+        "Q-DB-03"
+      ],
+      "source_sections": [
+        "POS_COMPANY_POLICIES_AND_CATALOG.md §§1,3",
+        "POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md §2.1"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "environment": "Inherited platform/real same-device/LAN and local-only constraints; separate reset per row",
+      "action": "M price.setBranch with fixed context/reason and NEW operation ID from row action_id, not any original ID",
+      "rows": [
+        {
+          "action_id": "PERCENT-AT",
+          "cut": "C0",
+          "base_revision": "5",
+          "price": "125.00",
+          "difference_minor": "2500",
+          "percentage": "25",
+          "expected": "PERMIT; effective12500; one new override based5"
+        },
+        {
+          "action_id": "PERCENT-OVER",
+          "cut": "C0",
+          "base_revision": "5",
+          "price": "125.01",
+          "difference_minor": "2501",
+          "percentage": "25.01",
+          "expected": "DENY percentage ceiling only; amount2501<=3000; effective remains10000; no-effects"
+        },
+        {
+          "action_id": "AMOUNT-AT",
+          "cut": "C2",
+          "base_revision": "6",
+          "price": "180.00",
+          "difference_minor": "3000",
+          "percentage": "20",
+          "expected": "PERMIT; effective18000; new current-r6 override; old based5 history retained"
+        },
+        {
+          "action_id": "AMOUNT-OVER",
+          "cut": "C2",
+          "base_revision": "6",
+          "price": "180.01",
+          "difference_minor": "3001",
+          "percentage_exact_ratio": {
+            "numerator": "3001",
+            "denominator": "15000"
+          },
+          "expected": "DENY amount ceiling only; 3001/15000 < 1/4; effective remains15000; no-effects"
+        },
+        {
+          "action_id": "CURRENT-R6-120",
+          "cut": "C2",
+          "base_revision": "6",
+          "price": "120.00",
+          "difference_minor": "3000",
+          "percentage": "20",
+          "expected": "PERMIT under this explicit policy; effective12000 only because a NEW authorized override binds current6. Does not make original stale step3 acceptable."
+        },
+        {
+          "action_id": "EXACT-SUBCENT-OVER",
+          "cut": "C0",
+          "base_revision": "5",
+          "price": "125.00000001",
+          "difference_egp": "25.00000001",
+          "percentage": "25.00000001",
+          "expected": "DENY percentage ceiling; supported eight-place exact input cannot round down to125.00 to pass; effective10000; no-effects"
+        }
+      ],
+      "observables": "Authenticated result, exact current price, one/no accepted override as specified, audit original actor/current policy, old history and zero stock/money deltas; direct request and UI cannot bypass a cap."
+    },
+    {
+      "case_id": "TAX01-FIX-S02",
+      "classification": "NEW independent permission/default-limit supplement",
+      "status": "NOT RUN",
+      "scenario_refs": [
+        "TAX-01",
+        "CFG-03",
+        "CFG-08"
+      ],
+      "gate_refs": [
+        "Q-SEC-06",
+        "Q-DB-03"
+      ],
+      "source_sections": [
+        "POS_COMPANY_POLICIES_AND_CATALOG.md §1",
+        "POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md §9"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "environment": "Inherited modes/platforms; independent C0 reset per row",
+      "rows": [
+        {
+          "action_id": "B-DENY",
+          "actor": "B",
+          "action": "price.setBranch SKU-P120.00 base5",
+          "expected": "Explicit deny; effective10000; no-effects"
+        },
+        {
+          "action_id": "FORGED-GRANTS",
+          "actor": "M",
+          "action": "price.setBranch SKU-P160.00 base5 with untrusted body claims amount ceiling1000/percent1000/admin role",
+          "expected": "Deny; difference6000 minor/60% exceeds company5000/40% and M3000/25%; caller-supplied authority never raises either; active policy1/effective10000 unchanged"
+        },
+        {
+          "action_id": "SELF-ELEVATION",
+          "actor": "M",
+          "action": "request local policy change granting M no amount/percentage ceiling or company administration",
+          "expected": "Deny; no administer grant; no policy/role/trust/history mutation except rejection/security audit"
+        },
+        {
+          "action_id": "MISSING-AMOUNT",
+          "actor": "M",
+          "fixture_delta": "Before the target request, independently activate authentic C1/C1-B1 artifact SYN-TAX01-S02-MISSING-AMOUNT-cfg6 (release revision6, dependency original r5, policy revision2, price revision remains5) under SIGNER-C1-ACTIVE. It leaves M's price-action amount limit explicitly UNCONFIGURED; company5000/40%, M25%, all other grants unchanged; not explicit no-ceiling.",
+          "action": "price.setBranch SKU-P120.00 base5",
+          "expected": "Action/setup resolution, NOT unlimited permission; no price mutation, effective10000. A ordinary price read remains permitted. This pricing-only row does not claim execution of unrelated routine checkout, whose independence from optional approval settings remains required."
+        }
+      ],
+      "observables": "Protected current policy read and fresh committed state show no self-elevation. Rejections satisfy the complete no-effects/privacy invariant. Missing-limit package's exact public binding must be frozen before execution."
+    },
+    {
+      "case_id": "TAX01-FIX-S03",
+      "classification": "NEW independent authentic-package adversarial supplement",
+      "status": "NOT RUN",
+      "scenario_refs": [
+        "TAX-01"
+      ],
+      "gate_refs": [
+        "Q-SEC-02",
+        "Q-SEC-06",
+        "Q-DB-03",
+        "Q-DB-04"
+      ],
+      "source_sections": [
+        "POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md §14",
+        "POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md §4.1",
+        "POS_TEST_AND_QUALITY_PLAN.md §§4.2 N7,9"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "environment": "Inherited modes/platforms; authentic local synthetic inputs only; independent C1 reset per row",
+      "action": "M attempts actual local activation of the row's uniquely identified artifact under a NEW operation ID; package identity is SYN-TAX01-S03- plus literal action_id",
+      "artifact_defaults": "Except each row's stated change, use all exact r6 semantic fields, company/branch scope, period, dependencies, price150.00 and policy1 from authenticated_local_artifacts. Sign the complete unique artifact identity/content with SIGNER-C1-ACTIVE before the specified tamper/truncation; never use an assumed-valid flag. Bind actual signature bytes before execution.",
+      "rows": [
+        {
+          "action_id": "TAMPERED",
+          "input": "r6 content unit price changed150.00 to149.99 AFTER signing; original signature retained",
+          "expected": "Reject invalid authenticity/integrity"
+        },
+        {
+          "action_id": "UNKNOWN-SIGNER",
+          "input": "otherwise valid r6 signed by SIGNER-C1-UNKNOWN",
+          "expected": "Reject untrusted origin"
+        },
+        {
+          "action_id": "REVOKED-SIGNER",
+          "input": "otherwise valid r6 signed by SIGNER-C1-REVOKED",
+          "expected": "Reject locally revoked signing authority"
+        },
+        {
+          "action_id": "EXPIRED-SIGNER",
+          "input": "otherwise valid r6 signed by SIGNER-C1-EXPIRED at the baseline action instant",
+          "expected": "Reject signing authority outside its provisioned validity"
+        },
+        {
+          "action_id": "FOREIGN-COMPANY",
+          "input": "valid C2 package/signature and product references under SIGNER-C2-ACTIVE presented to C1-B1",
+          "expected": "Reject company/organization scope; no foreign contents exposed"
+        },
+        {
+          "action_id": "WRONG-BRANCH",
+          "input": "valid C1 r6 package under active C1 signer but signed target only C1-B2",
+          "expected": "Reject branch-target mismatch at C1-B1"
+        },
+        {
+          "action_id": "MISSING-DEPENDENCY",
+          "input": "authentic r6 manifest references a missing UNIT-EA revision2 dependency instead of the supplied revision1",
+          "expected": "Unapplied missing-dependency state, safe actionable reason; no forced activation"
+        },
+        {
+          "action_id": "INCOMPLETE",
+          "input": "authentic full r6 manifest but target transfer truncated before the final required content chunk",
+          "expected": "Pending/incomplete or rejected with actual reason; never active"
+        },
+        {
+          "action_id": "OUT-OF-ORDER",
+          "input": "authentic release/relevant price revision7 at160.00 EGP depending on6, while only5 is active and6 is unavailable; other scope/context/policy fields unchanged",
+          "expected": "Missing-dependency/conflict; await required data or valid fresh manifest, no blind last-write-wins"
+        },
+        {
+          "action_id": "WRONG-ENVIRONMENT",
+          "input": "valid signature over a different declared qualification/environment namespace",
+          "expected": "Reject cross-environment replay"
+        }
+      ],
+      "common_expected": "Current release r5/current relevant price5/effective12000/policy1 and accepted branch12000 history remain intact through restart. No successful activation/result/ack or target business effects; safe rejected/staged inbox/audit may remain. Correct genuine r6 subsequently activates through original step2 to15000, not through a bypass."
+    },
+    {
+      "case_id": "TAX01-FIX-S04",
+      "classification": "NEW independent current-grant/protected-read supplement",
+      "status": "NOT RUN",
+      "scenario_refs": [
+        "TAX-01",
+        "CFG-05",
+        "CFG-06"
+      ],
+      "gate_refs": [
+        "Q-SEC-06",
+        "Q-RES-02"
+      ],
+      "source_sections": [
+        "POS_COMPANY_POLICIES_AND_CATALOG.md §§1,2",
+        "POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md §§7,8,14",
+        "POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md §§4.2,5.3,6"
+      ],
+      "layer": "L2+L3+L4+L5",
+      "environment": "Inherited modes/platforms; independent C2 reset per policy row; retain original active M/A sessions and deliberately miss UI hints",
+      "policy_rows": [
+        {
+          "action_id": "REVOKE-GRANTS",
+          "artifact": "SYN-TAX01-S04-REVOKE-GRANTS-r7",
+          "revision": "7",
+          "depends_on": "r6",
+          "policy_revision": "2",
+          "delta": "Remove M price.setBranch; keep M enabled and own-result recovery. Keep A enabled but remove effective-price read/subscription/export, alternate price-bearing projections and dependent new-sale entry grants; no other grant may disclose the denied catalog price. Keep B allowed price read and Q exact audited recovery grant. All prices remain r6/150.00."
+        },
+        {
+          "action_id": "DISABLE-M",
+          "artifact": "SYN-TAX01-S04-DISABLE-M-r7",
+          "revision": "7",
+          "depends_on": "r6",
+          "policy_revision": "2",
+          "delta": "Disable M account; keep Q exact audited recovery grant and A/B price read. All prices remain r6/150.00."
+        }
+      ],
+      "steps": [
+        {
+          "action_id": "PRE-ACTIVATION-READ",
+          "action": "A price.query before actual policy activation",
+          "expected": "15000 under current local policy1; known incoming update not treated applied"
+        },
+        {
+          "action_id": "ACTIVATE-POLICY",
+          "action": "M submits row's already authentic, properly scoped package to real local activation",
+          "expected": "Atomic local policy2 activation; price stays15000; no central publication/ACK claim"
+        },
+        {
+          "action_id": "NEW-M-WORK",
+          "action": "M tries new price120.00 base6 with original old session",
+          "expected": "Deny despite numeric30.00/20% being permitted by old policy; no price or business effects"
+        },
+        {
+          "action_id": "READ-AFTER-REVOKE",
+          "action": "A old session and stale cursor request price/direct query/subscription/export/cache reopen",
+          "expected": "REVOKE-GRANTS: deny/clear revoked protected views and ignore late prior-generation data; B still reads15000. DISABLE-M: A remains authorized and reads15000, M session is denied."
+        },
+        {
+          "action_id": "RECOVER-ORIGINAL",
+          "action": "Q authenticates and requests original step1 result for48d04fdf-2b0e-5190-a5fc-25e225a1f7bc; M may request that same own-result only when its account remains enabled and its separate recovery grant remains active",
+          "expected": "Authorized original result without new business effects or actor adoption: step1 remains M/12000/based5 and superseded in current history; current price still15000. Disabled M/ordinary B/H cannot recover privileged result."
+        }
+      ],
+      "binding": "All new operation IDs include the policy row action_id plus the step action_id. Authenticated local signing/trust/material requirements are identical to baseline; never implement revocation by changing client-only claims."
+    },
+    {
+      "case_id": "TAX01-FIX-S05",
+      "classification": "NEW independent non-vacuous historical/collection-locked snapshot supplement; base scenario still unchanged",
+      "status": "NOT RUN",
+      "scenario_refs": [
+        "TAX-01",
+        "TAX-03"
+      ],
+      "gate_refs": [
+        "Q-DB-03",
+        "Q-DB-04",
+        "Q-RES-02",
+        "Q-SEC-06"
+      ],
+      "source_sections": [
+        "POS_OPERATIONAL_SPECIFICATION.md §§3,4,8,9",
+        "POS_COMPANY_POLICIES_AND_CATALOG.md §3",
+        "POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md §§3,4.2,8"
+      ],
+      "layer": "L2+L3+L4+L5; L6 only on separately witnessed actual hardware",
+      "environment": "Inherited production modes/platforms/local-only constraints; separate reset; no stock/cash/docs added to the baseline",
+      "additional_aliases": [
+        "WAREHOUSE-C1-B1",
+        "OPENING-S05",
+        "ORDER-S05-POSTED",
+        "ORDER-S05-LOCKED",
+        "ORDER-S05-NEW",
+        "SALE-S05",
+        "PAYMENT-S05",
+        "COLLECTION-LOCK-S05"
+      ],
+      "additional_grant": "During this independent fixture's authorized opening setup only, I may enter exactly3 EA valued40.00 EGP/EA (120.00 total), with SYN-LOCAL-PRICE-QUALIFICATION reason; no cost-report/export or policy grant. A retains BASE-v1 own-sale/drawer rights. No purchase invoice/supplier payment is implied by an inventory opening.",
+      "prelude": [
+        {
+          "action_id": "OPEN-STOCK",
+          "action": "Real guarded opening3 EA of SKU-P into WAREHOUSE-C1-B1 at exact unit cost40.00 EGP; not a SQL/balance rewrite",
+          "expected": "On hand3, reserved0, available3, value12000 minor; no purchase obligation"
+        },
+        {
+          "action_id": "OPEN-DRAWER",
+          "actor": "A",
+          "action": "Real counted opening100.00 EGP in A-owned DA/SA",
+          "expected": "Cash10000 minor; opening is not sales revenue"
+        },
+        {
+          "action_id": "ORIGINAL-STEP-1",
+          "action": "Execute original frozen step1 with its unchanged original ID/body/M",
+          "expected": "Effective12000/based5"
+        },
+        {
+          "action_id": "CREATE-POSTED-ORDER",
+          "actor": "A",
+          "action": "Create ORDER-S05-POSTED, one SKU-P/1 EA at effective120.00, no discounts/charges, synthetic tax0",
+          "expected": "Payable12000"
+        },
+        {
+          "action_id": "BEGIN-POSTED-COLLECTION",
+          "actor": "A",
+          "action": "Begin collection for ORDER-S05-POSTED",
+          "expected": "Lock payable12000; reserve1 EA"
+        },
+        {
+          "action_id": "RECORD-POSTED-CASH",
+          "actor": "A",
+          "action": "Record one synthetic actual cash receipt120.00, applied120.00, change0.00 in DA/SA; PAYMENT-S05",
+          "expected": "Collected12000 once; drawer22000"
+        },
+        {
+          "action_id": "FINALIZE-POSTED",
+          "actor": "A",
+          "action": "Finalize paid SALE-S05 using original collection; retain immutable receipt",
+          "expected": "One sold EA; on hand2, reserved0, available2, value8000; original sale price/net12000 tax0 paid12000, cost4000, actorA"
+        },
+        {
+          "action_id": "CREATE-LOCKED-ORDER",
+          "actor": "A",
+          "action": "Create ORDER-S05-LOCKED, one SKU-P/1 EA at120.00, then customer commits to quote",
+          "expected": "Payable12000; no additional collection"
+        },
+        {
+          "action_id": "BEGIN-LOCKED-COLLECTION",
+          "actor": "A",
+          "action": "Begin collection; COLLECTION-LOCK-S05; do not take or record payment",
+          "expected": "Locked12000, collected0, remaining12000; reserve1 EA, on hand2, reserved1, available1, value8000; drawer22000"
+        }
+      ],
+      "steps": [
+        {
+          "action_id": "ORIGINAL-STEPS-2-3",
+          "action": "Execute original authentic local r6 activation and original stale step3 with their unchanged IDs/body/M",
+          "expected": "Catalog15000/r6; old override superseded; no changes to posted12000 or locked12000 or their actor/revision/tax/stock/cash histories"
+        },
+        {
+          "action_id": "NEW-DRAFT",
+          "actor": "A",
+          "action": "Create ORDER-S05-NEW with one SKU-P/1 EA after r6, no collection",
+          "expected": "New line15000; draft does not promise stock; on hand2/reserved1/available1/value8000 and drawer22000 unchanged"
+        },
+        {
+          "action_id": "READ-RESTART-RESTORE",
+          "action": "Through supported restart and coherent local restore, read original receipts/locks/results using fresh permitted sessions; B also tries direct IDs for A's private active orders",
+          "expected": "A authorized exact values/history retained; B owner/scope denial without data leak or effects. No old token resurrection; lock never silently reprices/expires because company price changed."
+        }
+      ],
+      "numeric_oracle": "3*40=120 opening value; after one sale,2*40=80 remaining value. 100+120=220 drawer. After reserving1 of2, available=1. Old posted/locked1*120=120 each; new draft1*150=150. Configuration activation itself changes none of stock/value/cash/paid facts.",
+      "operation_binding": "Original steps keep original IDs. Every other named action gets a new supplement ID; if a semantic action contains multiple real transactions, freeze deterministic child IDs and inherited variants for every boundary before execution. Synthetic cash attestation is local bookkeeping input, not physical drawer/bank qualification."
+    }
+  ],
+  "observables_authority": {
+    "baseline": "fixture.json#/baseline_observations",
+    "numeric": "fixture.json#/independent_numeric_oracle",
+    "privacy": "fixture.json#/protected_reads_and_denials",
+    "scope": "fixture.json#/acceptance_and_scope"
+  },
+  "atomic_boundary_status": {
+    "original_price_steps_1_3": "One LocalPricingRequestV1.ChangeBranchPrice each; step3 rejection persistence only if real production records it.",
+    "original_step_2": "InstallCompanySku is only a partial SKU-v1 shape, not a complete authenticated package binding. Unknown package transfer/commit children remain BLOCKED, not silently collapsed.",
+    "S05_cash": "Two frozen-proposal child boundaries, StartAttempt + RecordOutcome, each inherits ALL 13 variants. StartAttempt references exact RecordOutcome operation ID.",
+    "all_other_compounds": "Every additional real atomic boundary must be publicly bound, reviewed and frozen before execution. This inventory does not claim exhaustive materialized children."
+  },
+  "execution_gates": [
+    "Separate public-capability closures by production owner; no harness business/auth substitutes",
+    "Independently audit this proposal and any source changes",
+    "Separate lead authorization for real cryptographic and credential materialization",
+    "Freeze concrete bytes/keys/trust/digests/IDs/permissions/fault schedule and production immutable source",
+    "Sole-worker build/run slot and safe resource preflight",
+    "No automatic retry after errors; preserve failed receipts"
+  ],
+  "central": "HELD_LOCAL_ONLY",
+  "all_observed_application_results": null
+}

@@ -1,0 +1,18 @@
+{
+  "run": 42708177416,
+  "attempt": 1,
+  "source_revision": "de7caecf89fdbd4571fe8a398f348faa6624c13c",
+  "auxiliary_revision": "e6a27220306da15c99b09c4fd8f92141ce960e69",
+  "result": "PRECHECK_FAILED",
+  "tests_executed": 0,
+  "cause": "Current-process SHGetKnownFolderPath returned E_ACCESSDENIED under Start-Process -Credential before native execution. Native logon/environment successor required; no profile owner or DACL normalization.",
+  "retained_files": {
+    "ordinary-account-cleanup.txt": "ccf400f197a3459c88ff7f0902c83814fe7ad10bd917c7d169cffec533f355d6",
+    "failure.txt": "14a58b9037550401acac48541866145b03a6f31e8bdd0dc0dce92a54fd7f4b44",
+    "HARNESS-REVISION.txt": "2c83a479b02c4c58c3cdb1a04f5a452d1b4adb179d75364a553e864bb980461a",
+    "SOURCE-REVISION.txt": "0f2a07bd8c764b1870b179f8ddfefc0e7872cc1a5c55c1990cfb7ddc00a6d82b",
+    "workflow.txt": "ef12d47965ca027aaf0eaeb253859267c27daf5337be31aee29001dca9d9fd55",
+    "ordinary-account/failure.txt": "db25a41f98acda3397075d875452c21628ac659cca3926108b86e2611f2642e5"
+  },
+  "synthetic_account_cleanup": "Exact synthetic standard account/profile removed after child completion."
+}

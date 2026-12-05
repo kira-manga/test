@@ -9,6 +9,7 @@ import com.ukkera.pos.database.PhysicalRecordingParticipants
 import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.recovery.AuthorityIdentity
 import com.ukkera.pos.recovery.RecoveryResourceKey
+import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.sales.ExternalTenderKind
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.PayloadDigest
@@ -68,6 +69,28 @@ internal data class LocalRetailDomainRequirementV3(
     val financialResources: List<RecoveryResourceKey>,
 )
 
+// The compact refund form keeps the complete recovery footprint inside the
+// same durable frame bounds. Schema 3, all payment cuts, and existing bytes
+// keep their original representation and cardinality checks.
+internal const val COMPACT_RETAIL_REFUND_REQUIREMENT_SCHEMA = 4
+private const val MAX_COMPACT_REFUND_RESOURCES = 128
+
+@Serializable
+private data class RetailRefundResourceGroup(val kind: RecoveryResourceKind, val ids: List<DomainId>)
+
+@Serializable
+private data class CompactRetailRefundRequirement(
+    val cut: LocalRetailDomainRequirementV3,
+    val resourceGroups: List<RetailRefundResourceGroup>,
+)
+
+private fun validRetailResourceCount(kind: SalesRecordingKind, schema: Int, count: Int): Boolean = when (schema) {
+    3 -> count in 1..LocalFinancialJournalProfileV3.MAX_FINANCIAL_RESOURCES
+    COMPACT_RETAIL_REFUND_REQUIREMENT_SCHEMA -> kind == SalesRecordingKind.REFUND_ATTESTATION &&
+        count in (LocalFinancialJournalProfileV3.MAX_FINANCIAL_RESOURCES + 1)..MAX_COMPACT_REFUND_RESOURCES
+    else -> false
+}
+
 internal suspend fun prepareRetailRequirement(
     view: CommandReadView, context: CommandContext, source: TransactionRetailJournalParticipantsSource,
     target: LocalJournalTargetV3, amount: Money, tender: LocalTenderViewV1,
@@ -79,8 +102,11 @@ internal suspend fun prepareRetailRequirement(
     check(context.scope == view.scope && installed.masterOwner.scope == view.scope && installed.clientOwner.scope == view.scope &&
         installed.masterOwner.deviceId == participants.authority.deviceId && installed.clientOwner.deviceId == participants.clientDeviceId &&
         target.intentOperationId == context.operationId && context.key == retailJournalCommandV3(target.kind)) { "sales.journal.participants" }
-    if (financialResources.size !in 1..LocalFinancialJournalProfileV3.MAX_FINANCIAL_RESOURCES) return null
-    val domain = LocalRetailDomainRequirementV3(3, target, amount, tender, documentRevision, sessionRevision,
+    val schema = if (target.kind == SalesRecordingKind.REFUND_ATTESTATION &&
+        financialResources.size > LocalFinancialJournalProfileV3.MAX_FINANCIAL_RESOURCES)
+        COMPACT_RETAIL_REFUND_REQUIREMENT_SCHEMA else 3
+    if (!validRetailResourceCount(target.kind, schema, financialResources.size)) return null
+    val domain = LocalRetailDomainRequirementV3(schema, target, amount, tender, documentRevision, sessionRevision,
         participants.authority, LocalRetailJournalOwnerV3.from(installed.masterOwner),
         LocalRetailJournalOwnerV3.from(installed.clientOwner), sortedRetailResources(financialResources))
     return try {
@@ -98,12 +124,53 @@ internal suspend fun prepareRetailRequirement(
     }
 }
 
-internal fun retailDomainBytesV3(value: LocalRetailDomainRequirementV3): StoredBytes = localSalesEncode(
-    value, LocalRetailDomainRequirementV3.serializer(), LocalFinancialJournalProfileV3.MAX_DOMAIN_REQUIREMENT_BYTES)
+internal fun retailDomainBytesV3(value: LocalRetailDomainRequirementV3): StoredBytes {
+    val bound = LocalFinancialJournalProfileV3.MAX_DOMAIN_REQUIREMENT_BYTES
+    if (value.schemaVersion != COMPACT_RETAIL_REFUND_REQUIREMENT_SCHEMA)
+        return localSalesEncode(value, LocalRetailDomainRequirementV3.serializer(), bound)
+    require(validRetailResourceCount(value.target.kind, value.schemaVersion, value.financialResources.size))
+    val groups = value.financialResources.groupBy { it.kind }.map { (kind, resources) ->
+        RetailRefundResourceGroup(kind, resources.map { it.resourceId })
+    }
+    val compact = CompactRetailRefundRequirement(value.copy(financialResources = emptyList()), groups)
+    val payload = localSalesEncode(compact, CompactRetailRefundRequirement.serializer(), bound - 1).copyBytes()
+    return try { StoredBytes(byteArrayOf(COMPACT_RETAIL_REFUND_REQUIREMENT_SCHEMA.toByte()) + payload) }
+    finally { payload.fill(0) }
+}
 
-internal fun retailDomainRequirementV3(requirement: LocalPhysicalJournalRequirementV1): LocalRetailDomainRequirementV3 =
-    localSalesDecode(requirement.canonicalDomainRequirement, LocalRetailDomainRequirementV3.serializer(),
-        LocalFinancialJournalProfileV3.MAX_DOMAIN_REQUIREMENT_BYTES)
+internal fun retailDomainRequirementV3(requirement: LocalPhysicalJournalRequirementV1): LocalRetailDomainRequirementV3 {
+    val bytes = requirement.canonicalDomainRequirement
+    val bound = LocalFinancialJournalProfileV3.MAX_DOMAIN_REQUIREMENT_BYTES
+    require(bytes.size in 1..bound)
+    if (requirement.command == LocalFinancialJournalProfileV3.COLLECTION_COMMAND) {
+        return localSalesDecode(bytes, LocalRetailDomainRequirementV3.serializer(), bound).also {
+            require(it.schemaVersion == 3)
+        }
+    }
+    val wire = bytes.copyBytes()
+    try {
+        if (wire[0] != COMPACT_RETAIL_REFUND_REQUIREMENT_SCHEMA.toByte()) {
+            val legacy = localSalesDecode(bytes, LocalRetailDomainRequirementV3.serializer(), bound)
+            require(legacy.schemaVersion == 3)
+            return legacy
+        }
+        val payload = wire.copyOfRange(1, wire.size)
+        val compact = try {
+            localSalesDecode(StoredBytes(payload), CompactRetailRefundRequirement.serializer(), bound - 1)
+        } finally { payload.fill(0) }
+        val cut = compact.cut
+        require(cut.schemaVersion == COMPACT_RETAIL_REFUND_REQUIREMENT_SCHEMA && cut.financialResources.isEmpty() &&
+            compact.resourceGroups.size in 1..RecoveryResourceKind.entries.size &&
+            compact.resourceGroups.all { it.ids.isNotEmpty() } &&
+            compact.resourceGroups.map { it.kind.name } == compact.resourceGroups.map { it.kind.name }.distinct().sorted())
+        val resources = compact.resourceGroups.flatMap { group ->
+            group.ids.map { id -> RecoveryResourceKey(group.kind, id) }
+        }
+        require(validRetailResourceCount(cut.target.kind, cut.schemaVersion, resources.size) &&
+            resources == sortedRetailResources(resources.toSet()))
+        return cut.copy(financialResources = resources)
+    } finally { wire.fill(0) }
+}
 
 internal fun sortedRetailResources(resources: Set<RecoveryResourceKey>): List<RecoveryResourceKey> =
     resources.sortedWith(compareBy<RecoveryResourceKey> { it.kind.name }.thenBy { it.resourceId.value })
@@ -175,13 +242,13 @@ public object LocalRetailRefundJournalDomain : LocalPhysicalJournalDomain {
 
 private fun validateRetailRequirementV3(requirement: LocalPhysicalJournalRequirementV1, kind: SalesRecordingKind) {
     val value = retailDomainRequirementV3(requirement)
-    check(value.schemaVersion == 3 && value.target.kind == kind && requirement.domainProfile == retailJournalProfileV3(kind) &&
+    check(value.target.kind == kind && requirement.domainProfile == retailJournalProfileV3(kind) &&
         requirement.command == retailJournalCommandV3(kind) && requirement.targetBinding == retailJournalTargetBindingV3(value.target) &&
         value.target.intentOperationId == requirement.intentOperationId && value.target.recordingOperationId == requirement.recordingOperationId &&
         value.target.resolutionOperationId == requirement.resolutionOperationId && value.target.attemptId == requirement.attemptId &&
         value.amount.minor > 0L && value.masterOwner.deviceId == requirement.masterDeviceId &&
         value.clientOwner.deviceId == requirement.clientDeviceId && value.authority.deviceId == requirement.masterDeviceId &&
-        value.financialResources.size in 1..LocalFinancialJournalProfileV3.MAX_FINANCIAL_RESOURCES &&
+        validRetailResourceCount(kind, value.schemaVersion, value.financialResources.size) &&
         value.financialResources == sortedRetailResources(value.financialResources.toSet()) &&
         retailDomainBytesV3(value) == requirement.canonicalDomainRequirement)
     val tender = value.tender

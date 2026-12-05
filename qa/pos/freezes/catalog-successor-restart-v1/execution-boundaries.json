@@ -1,0 +1,332 @@
+{
+  "candidateVersion": 1,
+  "status": "NOT_RUN",
+  "boundedSubrunPolicy": "Record a bounded supporting result separately; never relabel it as the complete production case. Use identical frozen semantic inputs/oracles for its applicable slice and retain all unexecuted genuine native/RPC/restart/application variants.",
+  "cases": [
+    {
+      "caseId": "CSR-001",
+      "status": "NOT_RUN",
+      "requiredProductionLayers": [
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "realMasterPersistenceRequired": true,
+      "realOriginalNativeOwnerHistoryRequired": true,
+      "actualLocalAuthorityAndCurrentPolicyRequired": true,
+      "sameDeviceAndRealRpcVariantsRequiredWhenActivationOrBusinessCommandUsed": true,
+      "boundedSupport": "inert public semantic value/codec or isolated admission fixtures only; supports arithmetic/rejection oracles, cannot satisfy real native history/current policy/RPC/commit/restart/application case",
+      "unavailableProductionBoundary": "retain required case NOT_RUN or BLOCKED at execution; bounded support is not a substitute",
+      "fullScenarioCoverage": false
+    },
+    {
+      "caseId": "CSR-002",
+      "status": "NOT_RUN",
+      "requiredProductionLayers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "realMasterPersistenceRequired": true,
+      "realOriginalNativeOwnerHistoryRequired": true,
+      "actualLocalAuthorityAndCurrentPolicyRequired": true,
+      "sameDeviceAndRealRpcVariantsRequiredWhenActivationOrBusinessCommandUsed": true,
+      "boundedSupport": "inert public semantic value/codec or isolated admission fixtures only; supports arithmetic/rejection oracles, cannot satisfy real native history/current policy/RPC/commit/restart/application case",
+      "unavailableProductionBoundary": "retain required case NOT_RUN or BLOCKED at execution; bounded support is not a substitute",
+      "fullScenarioCoverage": false
+    },
+    {
+      "caseId": "CSR-003",
+      "status": "NOT_RUN",
+      "requiredProductionLayers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "realMasterPersistenceRequired": true,
+      "realOriginalNativeOwnerHistoryRequired": true,
+      "actualLocalAuthorityAndCurrentPolicyRequired": true,
+      "sameDeviceAndRealRpcVariantsRequiredWhenActivationOrBusinessCommandUsed": true,
+      "boundedSupport": "inert public semantic value/codec or isolated admission fixtures only; supports arithmetic/rejection oracles, cannot satisfy real native history/current policy/RPC/commit/restart/application case",
+      "unavailableProductionBoundary": "retain required case NOT_RUN or BLOCKED at execution; bounded support is not a substitute",
+      "fullScenarioCoverage": false
+    },
+    {
+      "caseId": "CSR-004",
+      "status": "NOT_RUN",
+      "requiredProductionLayers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "realMasterPersistenceRequired": true,
+      "realOriginalNativeOwnerHistoryRequired": true,
+      "actualLocalAuthorityAndCurrentPolicyRequired": true,
+      "sameDeviceAndRealRpcVariantsRequiredWhenActivationOrBusinessCommandUsed": true,
+      "boundedSupport": "inert public semantic value/codec or isolated admission fixtures only; supports arithmetic/rejection oracles, cannot satisfy real native history/current policy/RPC/commit/restart/application case",
+      "unavailableProductionBoundary": "retain required case NOT_RUN or BLOCKED at execution; bounded support is not a substitute",
+      "fullScenarioCoverage": false
+    },
+    {
+      "caseId": "CSR-005",
+      "status": "NOT_RUN",
+      "requiredProductionLayers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "realMasterPersistenceRequired": true,
+      "realOriginalNativeOwnerHistoryRequired": true,
+      "actualLocalAuthorityAndCurrentPolicyRequired": true,
+      "sameDeviceAndRealRpcVariantsRequiredWhenActivationOrBusinessCommandUsed": true,
+      "boundedSupport": "inert public semantic value/codec or isolated admission fixtures only; supports arithmetic/rejection oracles, cannot satisfy real native history/current policy/RPC/commit/restart/application case",
+      "unavailableProductionBoundary": "retain required case NOT_RUN or BLOCKED at execution; bounded support is not a substitute",
+      "fullScenarioCoverage": false
+    },
+    {
+      "caseId": "CSR-006",
+      "status": "NOT_RUN",
+      "requiredProductionLayers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "realMasterPersistenceRequired": true,
+      "realOriginalNativeOwnerHistoryRequired": true,
+      "actualLocalAuthorityAndCurrentPolicyRequired": true,
+      "sameDeviceAndRealRpcVariantsRequiredWhenActivationOrBusinessCommandUsed": true,
+      "boundedSupport": "inert public semantic value/codec or isolated admission fixtures only; supports arithmetic/rejection oracles, cannot satisfy real native history/current policy/RPC/commit/restart/application case",
+      "unavailableProductionBoundary": "retain required case NOT_RUN or BLOCKED at execution; bounded support is not a substitute",
+      "fullScenarioCoverage": false
+    },
+    {
+      "caseId": "CSR-007",
+      "status": "NOT_RUN",
+      "requiredProductionLayers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "realMasterPersistenceRequired": true,
+      "realOriginalNativeOwnerHistoryRequired": true,
+      "actualLocalAuthorityAndCurrentPolicyRequired": true,
+      "sameDeviceAndRealRpcVariantsRequiredWhenActivationOrBusinessCommandUsed": true,
+      "boundedSupport": "inert public semantic value/codec or isolated admission fixtures only; supports arithmetic/rejection oracles, cannot satisfy real native history/current policy/RPC/commit/restart/application case",
+      "unavailableProductionBoundary": "retain required case NOT_RUN or BLOCKED at execution; bounded support is not a substitute",
+      "fullScenarioCoverage": false
+    },
+    {
+      "caseId": "CSR-008",
+      "status": "NOT_RUN",
+      "requiredProductionLayers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "realMasterPersistenceRequired": true,
+      "realOriginalNativeOwnerHistoryRequired": true,
+      "actualLocalAuthorityAndCurrentPolicyRequired": true,
+      "sameDeviceAndRealRpcVariantsRequiredWhenActivationOrBusinessCommandUsed": true,
+      "boundedSupport": "inert public semantic value/codec or isolated admission fixtures only; supports arithmetic/rejection oracles, cannot satisfy real native history/current policy/RPC/commit/restart/application case",
+      "unavailableProductionBoundary": "retain required case NOT_RUN or BLOCKED at execution; bounded support is not a substitute",
+      "fullScenarioCoverage": false
+    },
+    {
+      "caseId": "CSR-009",
+      "status": "NOT_RUN",
+      "requiredProductionLayers": [
+        "L3",
+        "L5"
+      ],
+      "realMasterPersistenceRequired": false,
+      "realOriginalNativeOwnerHistoryRequired": true,
+      "actualLocalAuthorityAndCurrentPolicyRequired": false,
+      "sameDeviceAndRealRpcVariantsRequiredWhenActivationOrBusinessCommandUsed": false,
+      "boundedSupport": "inert public semantic value/codec or isolated admission fixtures only; supports arithmetic/rejection oracles, cannot satisfy real native history/current policy/RPC/commit/restart/application case",
+      "unavailableProductionBoundary": "retain required case NOT_RUN or BLOCKED at execution; bounded support is not a substitute",
+      "fullScenarioCoverage": false
+    },
+    {
+      "caseId": "CSR-010",
+      "status": "NOT_RUN",
+      "requiredProductionLayers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "realMasterPersistenceRequired": true,
+      "realOriginalNativeOwnerHistoryRequired": true,
+      "actualLocalAuthorityAndCurrentPolicyRequired": true,
+      "sameDeviceAndRealRpcVariantsRequiredWhenActivationOrBusinessCommandUsed": true,
+      "boundedSupport": "inert public semantic value/codec or isolated admission fixtures only; supports arithmetic/rejection oracles, cannot satisfy real native history/current policy/RPC/commit/restart/application case",
+      "unavailableProductionBoundary": "retain required case NOT_RUN or BLOCKED at execution; bounded support is not a substitute",
+      "fullScenarioCoverage": false
+    },
+    {
+      "caseId": "CSR-011",
+      "status": "NOT_RUN",
+      "requiredProductionLayers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "realMasterPersistenceRequired": true,
+      "realOriginalNativeOwnerHistoryRequired": true,
+      "actualLocalAuthorityAndCurrentPolicyRequired": true,
+      "sameDeviceAndRealRpcVariantsRequiredWhenActivationOrBusinessCommandUsed": true,
+      "boundedSupport": "inert public semantic value/codec or isolated admission fixtures only; supports arithmetic/rejection oracles, cannot satisfy real native history/current policy/RPC/commit/restart/application case",
+      "unavailableProductionBoundary": "retain required case NOT_RUN or BLOCKED at execution; bounded support is not a substitute",
+      "fullScenarioCoverage": false
+    },
+    {
+      "caseId": "CSR-012",
+      "status": "NOT_RUN",
+      "requiredProductionLayers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "realMasterPersistenceRequired": true,
+      "realOriginalNativeOwnerHistoryRequired": true,
+      "actualLocalAuthorityAndCurrentPolicyRequired": true,
+      "sameDeviceAndRealRpcVariantsRequiredWhenActivationOrBusinessCommandUsed": true,
+      "boundedSupport": "inert public semantic value/codec or isolated admission fixtures only; supports arithmetic/rejection oracles, cannot satisfy real native history/current policy/RPC/commit/restart/application case",
+      "unavailableProductionBoundary": "retain required case NOT_RUN or BLOCKED at execution; bounded support is not a substitute",
+      "fullScenarioCoverage": false
+    },
+    {
+      "caseId": "CSR-013",
+      "status": "NOT_RUN",
+      "requiredProductionLayers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "realMasterPersistenceRequired": true,
+      "realOriginalNativeOwnerHistoryRequired": true,
+      "actualLocalAuthorityAndCurrentPolicyRequired": true,
+      "sameDeviceAndRealRpcVariantsRequiredWhenActivationOrBusinessCommandUsed": true,
+      "boundedSupport": "inert public semantic value/codec or isolated admission fixtures only; supports arithmetic/rejection oracles, cannot satisfy real native history/current policy/RPC/commit/restart/application case",
+      "unavailableProductionBoundary": "retain required case NOT_RUN or BLOCKED at execution; bounded support is not a substitute",
+      "fullScenarioCoverage": false
+    },
+    {
+      "caseId": "CSR-014",
+      "status": "NOT_RUN",
+      "requiredProductionLayers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "realMasterPersistenceRequired": true,
+      "realOriginalNativeOwnerHistoryRequired": true,
+      "actualLocalAuthorityAndCurrentPolicyRequired": true,
+      "sameDeviceAndRealRpcVariantsRequiredWhenActivationOrBusinessCommandUsed": true,
+      "boundedSupport": "inert public semantic value/codec or isolated admission fixtures only; supports arithmetic/rejection oracles, cannot satisfy real native history/current policy/RPC/commit/restart/application case",
+      "unavailableProductionBoundary": "retain required case NOT_RUN or BLOCKED at execution; bounded support is not a substitute",
+      "fullScenarioCoverage": false
+    },
+    {
+      "caseId": "CSR-015",
+      "status": "NOT_RUN",
+      "requiredProductionLayers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "realMasterPersistenceRequired": true,
+      "realOriginalNativeOwnerHistoryRequired": true,
+      "actualLocalAuthorityAndCurrentPolicyRequired": true,
+      "sameDeviceAndRealRpcVariantsRequiredWhenActivationOrBusinessCommandUsed": true,
+      "boundedSupport": "inert public semantic value/codec or isolated admission fixtures only; supports arithmetic/rejection oracles, cannot satisfy real native history/current policy/RPC/commit/restart/application case",
+      "unavailableProductionBoundary": "retain required case NOT_RUN or BLOCKED at execution; bounded support is not a substitute",
+      "fullScenarioCoverage": false
+    },
+    {
+      "caseId": "CSR-016",
+      "status": "NOT_RUN",
+      "requiredProductionLayers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "realMasterPersistenceRequired": true,
+      "realOriginalNativeOwnerHistoryRequired": true,
+      "actualLocalAuthorityAndCurrentPolicyRequired": true,
+      "sameDeviceAndRealRpcVariantsRequiredWhenActivationOrBusinessCommandUsed": true,
+      "boundedSupport": "inert public semantic value/codec or isolated admission fixtures only; supports arithmetic/rejection oracles, cannot satisfy real native history/current policy/RPC/commit/restart/application case",
+      "unavailableProductionBoundary": "retain required case NOT_RUN or BLOCKED at execution; bounded support is not a substitute",
+      "fullScenarioCoverage": false
+    },
+    {
+      "caseId": "CSR-017",
+      "status": "NOT_RUN",
+      "requiredProductionLayers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "realMasterPersistenceRequired": true,
+      "realOriginalNativeOwnerHistoryRequired": true,
+      "actualLocalAuthorityAndCurrentPolicyRequired": true,
+      "sameDeviceAndRealRpcVariantsRequiredWhenActivationOrBusinessCommandUsed": true,
+      "boundedSupport": "inert public semantic value/codec or isolated admission fixtures only; supports arithmetic/rejection oracles, cannot satisfy real native history/current policy/RPC/commit/restart/application case",
+      "unavailableProductionBoundary": "retain required case NOT_RUN or BLOCKED at execution; bounded support is not a substitute",
+      "fullScenarioCoverage": false
+    },
+    {
+      "caseId": "CSR-018",
+      "status": "NOT_RUN",
+      "requiredProductionLayers": [
+        "L3",
+        "L5"
+      ],
+      "realMasterPersistenceRequired": false,
+      "realOriginalNativeOwnerHistoryRequired": true,
+      "actualLocalAuthorityAndCurrentPolicyRequired": false,
+      "sameDeviceAndRealRpcVariantsRequiredWhenActivationOrBusinessCommandUsed": false,
+      "boundedSupport": "inert public semantic value/codec or isolated admission fixtures only; supports arithmetic/rejection oracles, cannot satisfy real native history/current policy/RPC/commit/restart/application case",
+      "unavailableProductionBoundary": "retain required case NOT_RUN or BLOCKED at execution; bounded support is not a substitute",
+      "fullScenarioCoverage": false
+    },
+    {
+      "caseId": "CSR-019",
+      "status": "NOT_RUN",
+      "requiredProductionLayers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "realMasterPersistenceRequired": true,
+      "realOriginalNativeOwnerHistoryRequired": true,
+      "actualLocalAuthorityAndCurrentPolicyRequired": true,
+      "sameDeviceAndRealRpcVariantsRequiredWhenActivationOrBusinessCommandUsed": true,
+      "boundedSupport": "inert public semantic value/codec or isolated admission fixtures only; supports arithmetic/rejection oracles, cannot satisfy real native history/current policy/RPC/commit/restart/application case",
+      "unavailableProductionBoundary": "retain required case NOT_RUN or BLOCKED at execution; bounded support is not a substitute",
+      "fullScenarioCoverage": false
+    },
+    {
+      "caseId": "CSR-020",
+      "status": "NOT_RUN",
+      "requiredProductionLayers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "realMasterPersistenceRequired": true,
+      "realOriginalNativeOwnerHistoryRequired": true,
+      "actualLocalAuthorityAndCurrentPolicyRequired": true,
+      "sameDeviceAndRealRpcVariantsRequiredWhenActivationOrBusinessCommandUsed": true,
+      "boundedSupport": "inert public semantic value/codec or isolated admission fixtures only; supports arithmetic/rejection oracles, cannot satisfy real native history/current policy/RPC/commit/restart/application case",
+      "unavailableProductionBoundary": "retain required case NOT_RUN or BLOCKED at execution; bounded support is not a substitute",
+      "fullScenarioCoverage": false
+    }
+  ]
+}

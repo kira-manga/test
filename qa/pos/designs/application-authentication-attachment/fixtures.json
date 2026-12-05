@@ -1,0 +1,147 @@
+{
+  "design": "application-authentication-attachment",
+  "version": 1,
+  "status": "NOT RUN",
+  "purpose": "Synthetic planned inputs only; no credential values, native evidence or execution results",
+  "reset": "Each case and schedule starts independently from its declared cut; preserve originals and earlier specification versions",
+  "fixtures": {
+    "AA-F-BASE": {
+      "original_fixture_refs": ["F-BASE", "F-AUTH", "F-SETUP"],
+      "provisioning": "Already-provisioned synthetic local qualification branch, not central registration or a production default administrator",
+      "identities": {
+        "ORG_ONE": "10000000-0000-4000-8000-000000000001",
+        "ORG_OTHER": "10000000-0000-4000-8000-000000000002",
+        "COMPANY_CLOTHING": "20000000-0000-4000-8000-000000000001",
+        "COMPANY_FOOD": "20000000-0000-4000-8000-000000000002",
+        "BRANCH_A": "30000000-0000-4000-8000-000000000001",
+        "BRANCH_B": "30000000-0000-4000-8000-000000000002",
+        "EMP_A": "50000000-0000-4000-8000-000000000001",
+        "EMP_OTHER": "50000000-0000-4000-8000-000000000002",
+        "EMP_A_IN_B": "50000000-0000-4000-8000-000000000003"
+      },
+      "accounts": {
+        "EMP_A": {"branch": "BRANCH_A", "login_identifier": "0017", "enabled": true, "human_link": "HUMAN_A"},
+        "EMP_OTHER": {"branch": "BRANCH_A", "login_identifier": "0042", "enabled": true, "human_link": "HUMAN_OTHER"},
+        "EMP_A_IN_B": {"branch": "BRANCH_B", "login_identifier": "0017", "enabled": true, "human_link": "HUMAN_A", "credential": "Independent B credential; never inherited from EMP_A"}
+      },
+      "tenant_relationships": {
+        "COMPANY_CLOTHING": "ORG_ONE",
+        "COMPANY_FOOD": "ORG_ONE",
+        "BRANCH_A": "COMPANY_CLOTHING",
+        "BRANCH_B": "COMPANY_CLOTHING"
+      },
+      "native_original_slots": {
+        "MASTER_M1": "Capture the genuine existing operational Master identity in BRANCH_A",
+        "MASTER_B": "Capture a distinct genuine operational Master in BRANCH_B",
+        "DEVICE_D1": "Capture the additional enrolled device identity from CLIENT_D1_ORIGINAL",
+        "DEVICE_D2": "Capture a different admitted device identity from CLIENT_D2_ORIGINAL",
+        "CLIENT_D1_ORIGINAL": "Retain the exact original approved Client, not its endpoint or UI projection",
+        "CLIENT_D2_ORIGINAL": "Retain a second distinct original; it cannot replace D1 custody",
+        "CLIENT_BRANCH_B_ORIGINAL": "Retain an actual approved original admitted to MASTER_B/BRANCH_B for OWN-01 variants",
+        "COHOST_D0_OWNER": "Capture the first-cohost owner, distinct from the additional D1 credential owner",
+        "FRESH_TARGET": "An initial fresh target that cannot authenticate in place of the approved D1 original"
+      },
+      "attachment_slots": {"A1": "D1 original owner", "A2": "D2 original owner", "CORR_A1": "Local correlation only; never a physical/device identity"},
+      "same_endpoint_variant": "Two distinct original owners may be presented with the same numeric endpoint text; text does not establish identity/currentness",
+      "networks": ["N1", "N2", "N3", "N4", "N5", "N7"],
+      "central_execution": "HELD"
+    },
+    "AA-F-AUTH": {
+      "original_fixture_refs": ["F-AUTH", "F-RECOVERY", "F-UI"],
+      "native_custody_precondition": "Operator explicitly chose REOPEN for valid existing D1 custody before raw target transfer; never an inferred/default choice",
+      "policy": {
+        "P_SINGLE": "Explicitly activated: one interactive session per branch account; move requires affirmative consent",
+        "P_DENY": "Explicitly activated local deny for report margin/export and stock adjustment; never inferred from a role label",
+        "P_STALE_VIEW": "Earlier display snapshot may show an allow; it has no authority after current local activation",
+        "throttle_K_and_window": "Unspecified; AA-GAP-02 must be resolved before numeric throttle execution",
+        "access_and_work_lifetimes": "Record the explicitly activated values; no illustrative lifetime assumed",
+        "P_MULTI": "Unspecified; no multi-session acceptance policy invented"
+      },
+      "runtime_secret_slots": {
+        "PASSWORD_A": "Synthetic correct branch-A credential supplied in owned runtime buffers only",
+        "PASSWORD_OTHER": "Different synthetic correct credential for EMP_OTHER",
+        "PASSWORD_A_IN_B": "Independent synthetic branch-B credential",
+        "PASSWORD_WRONG": "Synthetic value that does not verify for EMP_A",
+        "S1_ACCESS": "Actual Master-issued first access secret; record no value",
+        "S1_REFRESH": "Actual Master-issued first refresh secret; record no value",
+        "S2_ACCESS": "Actual Master-issued rotated access secret; distinct from S1_ACCESS",
+        "S2_REFRESH": "Actual Master-issued rotated refresh secret; distinct from S1_REFRESH"
+      },
+      "issued_identity_slots": {
+        "S1": "Capture actual issued employee/device/branch/session/work-lineage/work-deadline tuple",
+        "S2": "Capture actual successor; same employee/device/branch/work lineage/deadline, different session and both secrets",
+        "W1": "Captured original work lineage; not a Client-selected value"
+      },
+      "exchange_ids": {
+        "LOGIN_1": "40000000-0000-4000-8000-000000000001",
+        "LOGIN_MOVE": "40000000-0000-4000-8000-000000000002",
+        "LOGIN_RELOGIN": "40000000-0000-4000-8000-000000000003",
+        "CURRENT_1": "40000000-0000-4000-8000-000000000004",
+        "CURRENT_2": "40000000-0000-4000-8000-000000000005",
+        "REFRESH_1": "40000000-0000-4000-8000-000000000006",
+        "LOGOUT_1": "40000000-0000-4000-8000-000000000007",
+        "LOGOUT_2": "40000000-0000-4000-8000-000000000008"
+      },
+      "business_attachment": "AUTH_ONLY unless a case explicitly requires an existing genuine protected business surface"
+    },
+    "AA-F-BUSINESS-CUT": {
+      "original_fixture_refs": ["F-ORDER", "F-CASH", "F-PAY", "F-STOCK", "F-RETURN", "F-RECOVERY"],
+      "money": {"currency": "EGP", "minor_units_per_major": 100},
+      "cash": {"session": "CASH_A", "drawer": "DRAWER_A", "custodian": "EMP_A", "opening_minor": 100000, "posted_cash_received_minor": 10000, "expected_minor": 110000, "state": "OPEN", "movement_count": 1},
+      "order": {"id": "ORDER_A", "creator": "EMP_A", "owner": "EMP_A", "revision": 7, "payable_minor": 20000},
+      "stock": {"sku": "SKU_A", "on_hand": 5, "reserved": 1, "available": 4, "reservation": "RES_A"},
+      "committed": {"operation": "OP_COMMITTED_A", "actor": "EMP_A", "cash_session": "CASH_A", "amount_minor": 10000, "original_result": "RESULT_COMMITTED_A", "outbox_identity": "OUTBOX_COMMITTED_A"},
+      "unresolved": {"operation": "OP_UNKNOWN_A", "actor": "EMP_A", "cash_session": "CASH_A", "external_attestation_minor": 20000, "state": "UNKNOWN", "new_cash_or_sale_effect": 0},
+      "entitlement": {"receipt": "RECEIPT_A", "remaining_quantity": 1, "remaining_refund_minor": 10000},
+      "every_auth_only_or_denial_delta": {"cash_minor": 0, "on_hand": 0, "reserved": 0, "available": 0, "sale_count": 0, "business_operation_commits": 0, "entitlement_quantity": 0, "entitlement_refund_minor": 0}
+    },
+    "AA-F-NATIVE-DISPOSITION": {
+      "original_fixture_refs": ["F-AUTH", "F-SETUP", "F-RECOVERY"],
+      "selection": ["NONE", "ENROLL", "REOPEN", "RECOVER"],
+      "selection_rule": "Operator choice precedes raw target transfer, is retained with its exact attachment and cannot change on retry",
+      "states": {
+        "PRISTINE_D1_ALLOCATION": "Actually approved pristine native allocation with genuine original identity/currentness evidence; no existing or uncertain artifact",
+        "EXISTING_D1_CUSTODY": "Valid original D1 branch/device protected key and credential history; not merely a directory listing",
+        "PENDING_D1_WRITE": "One original pending credential write with actual original native fence, key/record and branch/device identity; expected completion preserves that write identity",
+        "UNKNOWN_ARTIFACTS": "Artifact existence, commit or native custody is uncertain; never pristine",
+        "WRONG_ORIGINAL_PENDING": "Pending material/fence belongs to a different native original or branch/device",
+        "MISSING": "No valid original existing credential owner/history"
+      },
+      "NONE": "Transport-only; no silent enrollment or authentication availability",
+      "ENROLL": "Pristine approved native allocation only; existing/uncertain refuses without replacement",
+      "REOPEN": "Existing-only; missing/corrupt/unproved owner cannot create keys/history",
+      "RECOVER": "Completes only original native-fenced pending writes; never fresh/replacement keys/history",
+      "chosen_failure": "No authentication or raw target transfer for that attempt; independent transport work remains independent",
+      "evidence_notice": "These are required planned native facts, not an attestation that any runtime has been observed"
+    },
+    "AA-F-FAILURES": {
+      "original_fixture_refs": ["F-AUTH", "F-RECOVERY"],
+      "intent_retention": ["known failure before dispatch", "unknown retention before dispatch"],
+      "credential_retention": ["missing", "corrupt", "uncertain commit", "wrong branch", "wrong device", "wrong original owner", "first-cohost owner substituted"],
+      "delivery": ["duplicate original exchange", "lost LOGIN reply", "lost REFRESH reply", "lost LOGOUT reply", "late Current/display/refresh result"],
+      "lifetime": ["transport loss", "original native admission denial", "connection retirement", "application close", "unknown exact native close"],
+      "schedule_rule": "Observe each named barrier before advancing; a local failure never asserts Master rollback"
+    },
+    "AA-F-CLOCK": {
+      "original_fixture_refs": ["F-AUTH", "F-RECOVERY"],
+      "client_monotonic_variants": ["far below the numerical Master deadline", "far above the numerical Master deadline"],
+      "wall_clock_variants": ["forward jump", "backward jump", "timezone change"],
+      "oracle": "Unchanged current Master identity/view governs adoption; no Client comparison against a received Master monotonic deadline; actual Master expiry denies"
+    },
+    "AA-F-ANDROID": {
+      "original_fixture_refs": ["F-AUTH", "F-RECOVERY"],
+      "runtime_rows": ["API24 installed emulator where available", "API24 named physical device", "API31+ installed emulator where available", "API31+ named physical device"],
+      "policy_evidence_matrix": [
+        {"supplied_genuine_fact": "OS isolation proved; software provider", "OS_ISOLATED": "eligible", "SECURE_HARDWARE": "refuse", "STRONGBOX": "refuse"},
+        {"supplied_genuine_fact": "OS isolation proved; exact hardware kind unknown and secure hardware unproved", "OS_ISOLATED": "eligible", "SECURE_HARDWARE": "refuse", "STRONGBOX": "refuse"},
+        {"supplied_genuine_fact": "Secure hardware proved; exact kind unavailable", "OS_ISOLATED": "eligible", "SECURE_HARDWARE": "eligible", "STRONGBOX": "refuse; do not label TEE or StrongBox"},
+        {"supplied_genuine_fact": "Exact StrongBox protection genuinely proved", "OS_ISOLATED": "eligible", "SECURE_HARDWARE": "eligible", "STRONGBOX": "eligible"},
+        {"supplied_genuine_fact": "Protection or required unlocked-user evidence unavailable/unproved", "OS_ISOLATED": "refuse or explicitly unresolved", "SECURE_HARDWARE": "refuse or explicitly unresolved", "STRONGBOX": "refuse or explicitly unresolved"}
+      ],
+      "evidence_notice": "Rows are planned input classifications, not claims that any named device or emulator has those capabilities. Eligible still requires all exact-owner, record, unlocked-user and current-Master checks.",
+      "custody_variants": ["same UID and original owner", "different application/UID", "wrong branch/device owner", "locked user", "wrong key", "corrupt/tampered record", "older valid record replay", "final-component symlink", "excess or invalid directory entry"],
+      "recovery_variants": ["close/reopen", "process restart", "supported OS upgrade with the same valid key/record", "unavailable or unproved upgraded evidence"],
+      "native_evidence_required": ["actual key nonexportability and application/UID protection", "encrypted record owner and anti-rollback evidence", "final-component symlink refusal", "atomic close-on-exec", "directory/file identity and locks", "streaming bounded enumeration", "actual exact native close; an unknown close stays unproved"]
+    }
+  }
+}

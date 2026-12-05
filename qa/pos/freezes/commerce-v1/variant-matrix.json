@@ -1,0 +1,62 @@
+{
+  "version": "commerce-v1",
+  "application": "Mandatory per relevant production mutation boundary; compound UI workflows expand at every real atomic command, not one superficial screen retry. Read-only commands require access/privacy/bounds, not fictitious money mutations. Negative scenarios apply fault/retry to real rejection persistence if any; never fabricate a positive commit. Same-ID mismatch assumes an already recorded parsed operation identity; malformed requests that never established identity are not a false deduplication proof.",
+  "variants": {
+    "V-VALID": {
+      "actions": "Execute exactly the authored inputs/actions through the required production route; never use the implementation calculation as the oracle.",
+      "expected": "All authored assertions and numeric_expected, plus original scenario trigger/outcome."
+    },
+    "V-DUPLICATE": {
+      "actions": "For EACH persistent command boundary, retain original application operation ID/body/actor, deliver it twice with different transport request IDs, then retry once after process restart. Never repeat the synthetic physical money/stock action.",
+      "expected": "One original effect set/result IDs/actor/journal origin; no repeated cash/stock/cost/refund/entitlement/task/transfer/PO allocation. A new independent business operation is not automatically a duplicate merely because body looks alike."
+    },
+    "V-MISMATCH": {
+      "actions": "For EACH parsed persistent command whose original identity/result was durably recorded (committed or recorded business rejection), reuse same application operation ID and alter one supplied amount by+0.01 EGP, or positive quantity by+1 declared base unit, or recipient/target/reason when no numeric field exists. Separate reset for changed original actor. Preserve original body for subsequent correct retry.",
+      "expected": "Semantic-payload mismatch or access denial; no new effects and no leaking original private outcome to different actor. Correct authorized original retry still recovers original result. Routing epoch/token/transport ID may change without changing semantic digest."
+    },
+    "V-DENIED": {
+      "actions": "For EACH mutation and protected read, try unauthenticated, admitted-device/no-human-session, user with explicit deny/no action grant, wrong owner, other branch/company/organization, and foreign related ID in each applicable relationship. Use new operation IDs; policy cannot authorize negative stock/excluded balances.",
+      "expected": "Typed safe denial; zero new business rows/deltas/allocations/jobs. Authorized rejection audit/result allowed; no privileged data in error or cache. Previously committed independent work remains unchanged."
+    },
+    "V-BOUNDARY": {
+      "actions": "Each quantity field independently0,-1,requested beyond remaining,precision one digit over SKU allowance; money field negative where positive required or signed64 overflow; currencyUSD in EGP; invalid units/missing required fields/malformed ID. Unit-price precision9 and quantity precision7 where generic contracts apply.",
+      "expected": "Explicit validation/unsupported-precision error before effects, no rounding/truncation/wrap; preserve prior state. A legitimately permitted zero-payable document uses explicit policy/grant, not a bypass for invalid quantities."
+    },
+    "V-STALE": {
+      "actions": "Prepare mutation at revision r; commit a competing legitimate edit/current-policy activation, then submit fresh operation with original expected revision r or old approval/recipe/price version. Also try mutation of SubmittedClosed/posted historical fact.",
+      "expected": "Conflict/immutable/approval-stale as applicable, no partial mutation. Protected collection snapshot stays exact; applying configured repricing only affects explicitly eligible uncommitted lines."
+    },
+    "V-LOST-REQUEST": {
+      "actions": "Drop command before master delivery. Preserve initiating client operation/actor/attestation. Reconnect, authorized operation.get, resend SAME ID/body. No new physical tender instruction.",
+      "expected": "Master initially no target effects; safe same-ID submission may commit once. NOT_RECORDED never proves that external payment failed or earlier handler cannot still commit."
+    },
+    "V-PRE-COMMIT": {
+      "actions": "Inject storage/I/O/termination before each meaningful write and immediately before commit for EACH actual atomic command boundary. Keep earlier stages committed. If external physical outcome already occurred, preserve its protected client evidence. Restart with fresh production connection.",
+      "expected": "No target-command business effects without its durable result/audit/journal/outbox; no false success. Partial command business writes roll back. Physical evidence may remain explicitly unresolved; do not claim bank/cash action undone."
+    },
+    "V-POST-COMMIT": {
+      "actions": "For EACH actual command, kill master after durable commit before response, or drop response/ACK; restart same database and resolve from a fresh session/connection using original operation ID. Finish remaining authored workflow only after recovery.",
+      "expected": "Original result/source IDs and original actor recovered exactly; all case numeric assertions after remaining actions. Outbox retry never re-runs financial/stock business command."
+    },
+    "V-CANCEL-UI": {
+      "actions": "While each money/kitchen/return/receiving command is in flight, independently Back, cancel UI wait, logout, switch user, rotate/resize, lock/background, terminate/reopen. Test before send, after send, after commit separately.",
+      "expected": "UI cancellation is not transaction rollback. Preserve original actor/operation/physical evidence/lock/reservation; clear private views for new user. Confirmed explicit unstarted/unpaid cancellation only reverses authorized relevant effects; no second charge/issue on screen reopen."
+    },
+    "V-LAN-PARTITION": {
+      "actions": "Block this client-master LAN path while another admitted client continues. No WAN and no standby. Attempt checkout/refund/receipt on isolated client, reconnect and recover outstanding IDs before fresh mutations.",
+      "expected": "No independent client writer or central fallback; private drafts/evidence survive with current truth. Healthy master continues allowed local work; no actor/reservation duplication on reconnection."
+    },
+    "V-CURRENT-GRANT": {
+      "actions": "Capture pending financial operation by A, activate authenticated local grant/account revocation, retry new work and query/recover prior obligation through separately permitted original-user or audited scoped-supervisor path.",
+      "expected": "New unauthorized work denied under current grants; unresolved original money/stock evidence not deleted or reassigned. Supervisor may resolve within explicit grant without becoming original collector."
+    },
+    "V-RACE": {
+      "actions": "Run family-specific barriers for noncommuting commands. For other command source allocations, issue two first submissions concurrently with same ID and, separately, distinct IDs targeting same remaining source. Save schedule/seed.",
+      "expected": "Matches one valid serial history and exact numeric conservation; at most one consumption of constrained source. Use no sleeps or repeat-until-green. Retain every failure; independent actually-performed duplicate physical events require explicit reconciliation, not denial that they happened."
+    },
+    "V-RESTORE": {
+      "actions": "For stateful money/stock family, take supported coherent local backup at explicit cut with required security/recovery material; restore to isolated authorized target, fresh sessions, reconnect real client, query/recover original ID and perform one subsequent valid action. Test truncated/wrong-branch copy rejection separately.",
+      "expected": "Original protected obligations/entitlements/reservations/custody/source allocations, posted totals and actors preserved at verified cut; no old bearer-token resurrection. Incomplete tail explicit, not automatic new execution/zero-loss claim; old usable state not destroyed on rejected restore."
+    }
+  }
+}

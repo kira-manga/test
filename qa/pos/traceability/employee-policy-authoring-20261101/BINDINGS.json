@@ -1,0 +1,809 @@
+{
+  "freeze": "../../freezes/employee-policy-authoring-v2/FREEZE.json",
+  "status": "SOURCE_REVIEWED_BOUNDED_METHODS_EXECUTED",
+  "counts": {
+    "groups": 45,
+    "vectors": 174,
+    "sourceMethods": 63,
+    "partialSourceBoundVectors": 57,
+    "whollyUnboundVectors": 117,
+    "executedMethods": 63,
+    "wholeGroupPasses": 0,
+    "wholeVectorPasses": 0,
+    "requiredVocabularySubruns": 4,
+    "partiallySourceBoundVocabularySubruns": 2,
+    "whollyUnboundVocabularySubruns": 2,
+    "executedVocabularySubruns": 2
+  },
+  "interpretation": "Bindings describe only partial assertions. Whole vectors, native and owner acceptance remain NOT_RUN. Shared method execution does not imply separately executed networks/platforms.",
+  "limits": {
+    "L1": "No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L2": "No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence. Native-generated action/head metadata and production prepared-review authority are not bound. Installed language/accessibility is not bound. Rendered extra/stale-row traversal and actual lazy grant-row count, including the complete no-inherited CASH_OPEN/former ANY_OWNER grant obligation, remain UNBOUND. Displayed count is a label-bound value, not actual row enumeration. Per-grant scope-field display association is not asserted; last available non-grant Branch scope value is label-bound. This is not full/exact rendered grant-list equality. Retained-policy-block versus selected-original Branch scope association remains UNBOUND; the matcher asserts only the last available non-grant label-bound Branch scope value.",
+    "L3": "Scope is fixed by setup DATA, revision is derived, and grant list is explicit (empty is not omitted); no supported raw missing-member native binding.",
+    "L4": "Typed complete policy cannot omit raw scope/revision/grant-list members. Complete raw-member/native rejection and retained-original baseline are unbound. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L5": "This is editor missing-field coverage, not raw whole-member omission or native retained-history rejection. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L6": "No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence. This alone is not a complete controller/native rejection case.",
+    "L7": "No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence. Rendered extra/stale-row traversal and actual lazy grant-row count, including the complete no-inherited CASH_OPEN/former ANY_OWNER grant obligation, remain UNBOUND. Displayed count is a label-bound value, not actual row enumeration. Per-grant scope-field display association is not asserted; last available non-grant Branch scope value is label-bound. This is not full/exact rendered grant-list equality. Retained-policy-block versus selected-original Branch scope association remains UNBOUND; the matcher asserts only the last available non-grant label-bound Branch scope value.",
+    "L8": "No separately editable successor/native predecessor binding; same/skipped/zero and exact overflow/wrap native inputs are not representable here.",
+    "L9": "The UI derives its successor and has no editable successor field. The frozen negative/overflow successor injection itself and actual exhausted predecessor/native rejection are UNBOUND. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L10": "No native policy admission/preparation/rejection, current Master authority, durable policy/history/session/business baseline, approved original, RPC, fault/restart or physical-platform binding. The malformed literal cannot become a typed public permission; enum-input rejection is not a native/controlled authoring-owner outcome.",
+    "L11": "No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence. No accepted positive cardinality fixture or unknown permission enum is invented.",
+    "L12": "Unknown permission cannot be represented as a lossless existing public enum; no synthetic accepted permission or parser is invented.",
+    "L13": "Absence/no inheritance is separately checked in complete profile DATA. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L14": "Required controlled conclusive native rejection, retained original and baseline are not bound. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L15": "No native confirmation, approval or monetary operation. Required conclusive native rejection subrun remains unbound. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence. Rendered extra/stale-row and alternate infinity display elsewhere remain UNBOUND; only the specified CASH_OPEN fields are asserted.",
+    "L16": "Shared coordinator valid-owner duplicate handling, native-owned action and per-intent task bound are UNBOUND. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L17": "No qualified original native owner/action reply fixture, so conclusive denied/stale/wrong-owner responses are unbound.",
+    "L18": "Existing genuine owner made unavailable, unchanged active policy/business baseline and retained-original history are UNBOUND. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L19": "No qualified native preparation/lost-reply/exception injection or exact original-history lookup binding.",
+    "L20": "No caller CharArray exists on canceled presentation; its C20 buffer obligation and actual native history are UNBOUND. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L21": "Named-head credential/purpose/approval-attempt/action proof and 24-byte accepted-tail buffer are UNBOUND. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L22": "No genuine or supplied native proof constructor/binding; head/purpose/action/definition/subject proof mismatches remain unbound.",
+    "L23": "Actual native approval/current custody and 24-byte accepted-tail path are UNBOUND. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L24": "No conclusive native denied/expired/stale approval result binding; approval success is represented only as controlled rendered DATA.",
+    "L25": "Lost/inconclusive native dispatch/reply injection, original approval-attempt identity and all terminal buffer categories are UNBOUND. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L26": "Valid-owner shared/native activation and edited/newer-definition rejection are UNBOUND. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L27": "There is no editable/newer-definition continuation binding for a genuine original approved policy.",
+    "L28": "No qualified native activation/rejection/baseline fixture; no accepting success substitute is used.",
+    "L29": "Actual lost reply or owned native in-progress work and exact history resolution are UNBOUND. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L30": "No returned native retained-history result or currently-authorized continuation is exercised. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L31": "No native retained-history lookup result/current-authority binding for the specified state.",
+    "L32": "No wrong native lookup-result/owner reply injection or exact selected-original identity boundary binding.",
+    "L33": "Accepted 24-byte tail, genuine protected verification, saved/pending/log surfaces and other admission/terminal categories remain UNBOUND. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L34": "Specified genuine admission/terminal path or exact caller-buffer category is unavailable; no accepting custody/verification is fabricated.",
+    "L35": "Qualified policy-review malformed-input/native terminal path and forbidden persisted/saved surfaces are UNBOUND. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L36": "Already-owned genuine native work and saved/pending/log surfaces are UNBOUND. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L37": "The frozen caller-buffer cancellation obligation is UNBOUND because this path creates no caller CharArray. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L38": "Actual shared/native writer, owned workflow and retained-history recovery are UNBOUND. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L39": "No actual writer was acquired; no-close/owned native history claim is made. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L40": "Actual owned native approval/activation, late result and no-close writer/history binding are unavailable.",
+    "L41": "No qualified retained prepared/approved/unknown original and leave-guard/navigation recovery binding.",
+    "L42": "No actual account/session/native-owner retirement/attribution binding.",
+    "L43": "Actual replacement owner/current authentication, branch-B binding and native retained original are UNBOUND. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L44": "No asynchronous native late reply crossing actual owner/guard boundaries or restored authorized lookup binding.",
+    "L45": "No production serialized presentation/route/pending or process/history recovery binding.",
+    "L46": "Serialized saved state, actual process/native storage/history recovery and qualified owner reauthentication are UNBOUND. No actual native owner, current Master authority, production canonical-policy equality, protected named-head credential, SQLite policy/history, admitted RPC, restart, fault-cut or physical-platform evidence.",
+    "L47": "No one-pending-valid-original shared-controller binding for 100000 duplicate intents, collectors/reentry and old guard disposal.",
+    "L48": "Required genuine native setup/approval/current Master/production persistence/fresh read/RPC/platform/fault/restart integration is UNBOUND in this focused wiring task.",
+    "L49": "Literal malformed action/verb is unrepresentable in the supplied genuine typed native boundary; no new parser/procedure or native/RPC rejection is fabricated. Genuine production admission, authority, durable history/business baseline/fault/restart/platform obligations remain UNBOUND.",
+    "L50": "Required installed/physical owner-platform acceptance is NOT_RUN; no controller/build/simulator substitute."
+  },
+  "bindings": {
+    "B1": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact replacement semantic fields and original request/predecessor in a public DTO; opaque frozen semantic JSON bytes only.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC01CompleteFrozenReplacementSurvivesPublicReviewData",
+      "unboundObligations": "L1"
+    },
+    "B2": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact frozen full editor callback and one explicit preparation; partial controlled review display slice: label-bound original request/policy employee/last available non-grant Branch scope value/predecessor/successor/grant-count value; indexed-grant-heading-scoped action/verb/effect/owner/named subject/targets/raw amount/raw percentage/no-ceiling/null delegation; label-bound session/throttle/approval fields; no approval or activation. Frozen EGP 50.00 and 10.00% human display are paired with their labels in DISCOUNT grant 2.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC01EnglishCompleteEditorAndReview",
+      "unboundObligations": "L2"
+    },
+    "B3": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact frozen full editor callback and one explicit preparation; partial controlled review display slice: label-bound original request/policy employee/last available non-grant Branch scope value/predecessor/successor/grant-count value; indexed-grant-heading-scoped action/verb/effect/owner/named subject/targets/raw amount/raw percentage/no-ceiling/null delegation; label-bound session/throttle/approval fields; no approval or activation. Frozen EGP 50.00 and 10.00% human display are paired with their labels in DISCOUNT grant 2.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC01ArabicCompleteEditorAndReview",
+      "unboundObligations": "L2"
+    },
+    "B4": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Blank exact employee or expected predecessor prevents eligible rendered editor/dispatch.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC02AbsentEmployeeOrPredecessorCannotPrepare",
+      "unboundObligations": "L4"
+    },
+    "B5": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Blank session scalar, or all throttle scalars, cannot dispatch a complete rendered policy.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC02AbsentSessionOrThrottleCannotPrepare",
+      "unboundObligations": "L5"
+    },
+    "B6": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact frozen profile or one-field patch through existing public value constructors; valid profiles retain exact complete DATA; invalid values cannot construct accepted complete DATA.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03MinimumValuesStayExactInPublicData",
+      "unboundObligations": "L6"
+    },
+    "B7": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact frozen full editor callback and one explicit preparation; partial controlled review display slice: label-bound original request/policy employee/last available non-grant Branch scope value/predecessor/successor/grant-count value; indexed-grant-heading-scoped action/verb/effect/owner/named subject/targets/raw amount/raw percentage/no-ceiling/null delegation; label-bound session/throttle/approval fields; no approval or activation.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC03MinimumProfileThroughCompleteRenderedEditor",
+      "unboundObligations": "L7"
+    },
+    "B8": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact frozen profile or one-field patch through existing public value constructors; valid profiles retain exact complete DATA; invalid values cannot construct accepted complete DATA.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03MaximumValuesStayExactInPublicData",
+      "unboundObligations": "L6"
+    },
+    "B9": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact frozen full editor callback and one explicit preparation; partial controlled review display slice: label-bound original request/policy employee/last available non-grant Branch scope value/predecessor/successor/grant-count value; indexed-grant-heading-scoped action/verb/effect/owner/named subject/targets/raw amount/raw percentage/no-ceiling/null delegation; label-bound session/throttle/approval fields; no approval or activation.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC03MaximumProfileThroughCompleteRenderedEditor",
+      "unboundObligations": "L7"
+    },
+    "B10": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen profile or one-field patch through existing public value constructors; valid profiles retain exact complete DATA; invalid values cannot construct accepted complete DATA.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03CapZeroIsRejectedByPublicValues",
+      "unboundObligations": "L6"
+    },
+    "B11": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact frozen one-field patch through the full rendered editor; explicit consent/submission; no prepare/sign/activate.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC03InvalidNumericInputsCannotPrepareOrClamp",
+      "unboundObligations": "L1"
+    },
+    "B12": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen profile or one-field patch through existing public value constructors; valid profiles retain exact complete DATA; invalid values cannot construct accepted complete DATA.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03CapSeventeenIsRejectedByPublicValues",
+      "unboundObligations": "L6"
+    },
+    "B13": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen profile or one-field patch through existing public value constructors; valid profiles retain exact complete DATA; invalid values cannot construct accepted complete DATA.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03FreeMinusOneIsRejectedByPublicValues",
+      "unboundObligations": "L6"
+    },
+    "B14": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen profile or one-field patch through existing public value constructors; valid profiles retain exact complete DATA; invalid values cannot construct accepted complete DATA.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03FreeSixIsRejectedByPublicValues",
+      "unboundObligations": "L6"
+    },
+    "B15": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen profile or one-field patch through existing public value constructors; valid profiles retain exact complete DATA; invalid values cannot construct accepted complete DATA.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03Initial999IsRejectedByPublicValues",
+      "unboundObligations": "L6"
+    },
+    "B16": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen profile or one-field patch through existing public value constructors; valid profiles retain exact complete DATA; invalid values cannot construct accepted complete DATA.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03Initial60001IsRejectedByPublicValues",
+      "unboundObligations": "L6"
+    },
+    "B17": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen profile or one-field patch through existing public value constructors; valid profiles retain exact complete DATA; invalid values cannot construct accepted complete DATA.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03MaximumBelowInitialIsRejectedByPublicValues",
+      "unboundObligations": "L6"
+    },
+    "B18": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen profile or one-field patch through existing public value constructors; valid profiles retain exact complete DATA; invalid values cannot construct accepted complete DATA.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03Maximum86400001IsRejectedByPublicValues",
+      "unboundObligations": "L6"
+    },
+    "B19": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen profile or one-field patch through existing public value constructors; valid profiles retain exact complete DATA; invalid values cannot construct accepted complete DATA.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03Timeout999IsRejectedByPublicValues",
+      "unboundObligations": "L6"
+    },
+    "B20": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen profile or one-field patch through existing public value constructors; valid profiles retain exact complete DATA; invalid values cannot construct accepted complete DATA.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03Timeout300001IsRejectedByPublicValues",
+      "unboundObligations": "L6"
+    },
+    "B21": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen profile or one-field patch through existing public value constructors; valid profiles retain exact complete DATA; invalid values cannot construct accepted complete DATA.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03ApprovalZeroIsRejectedByPublicValues",
+      "unboundObligations": "L6"
+    },
+    "B22": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen profile or one-field patch through existing public value constructors; valid profiles retain exact complete DATA; invalid values cannot construct accepted complete DATA.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03Approval600001IsRejectedByPublicValues",
+      "unboundObligations": "L6"
+    },
+    "B23": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact exhausted predecessor text 9223372036854775807 prevents a successor editor or dispatch.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC04ExhaustedPredecessorCannotCreateASuccessorEditor",
+      "unboundObligations": "L9"
+    },
+    "B24": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactBoundary": "Existing SecurityAction.valueOf and PermissionVerb.valueOf raw-name-to-typed input, called by frozen fixture binding; not a new parser or native authoring boundary.",
+      "exactScope": "Construct and assert the exact valid complete frozen v2 replacement outside assertFails. Replace only /grants/1/permission with exact frozen grant_invalid.unknown_permission; public enum input rejects the malformed literal without normalization or grant omission.",
+      "frozenSubrunId": "EPA-C05/unknown_permission/unknown_action",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05UnknownActionIsRejectedByPublicPermissionInput",
+      "unboundObligations": "L10"
+    },
+    "B25": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactBoundary": "Existing SecurityAction.valueOf and PermissionVerb.valueOf raw-name-to-typed input, called by frozen fixture binding; not a new parser or native authoring boundary.",
+      "exactScope": "Construct and assert the exact valid complete frozen v2 replacement outside assertFails. Replace only /grants/2/permission with exact frozen grant_invalid.unknown_verb_read; public enum input rejects the malformed literal without normalization or grant omission.",
+      "frozenSubrunId": "EPA-C05/unknown_permission/unknown_verb_read",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05UnsupportedReadVerbIsRejectedByPublicPermissionInput",
+      "unboundObligations": "L10"
+    },
+    "B26": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen invalid grant patch, generated target set or exact copied grant cardinality; existing public value constructor/shared action input rejects it.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05WrongTenantIsRejectedByPublicValues",
+      "unboundObligations": "L11"
+    },
+    "B27": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen invalid grant patch, generated target set or exact copied grant cardinality; existing public value constructor/shared action input rejects it.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05WrongSubjectIsRejectedByPublicValues",
+      "unboundObligations": "L11"
+    },
+    "B28": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen invalid grant patch, generated target set or exact copied grant cardinality; existing public value constructor/shared action input rejects it.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05NegativeAmountIsRejectedByPublicValues",
+      "unboundObligations": "L11"
+    },
+    "B29": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact -1 EGP-minor input; the value paired with Complete grant count remains 0 after Add; no prepare/sign/activate dispatch.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC05NegativeAmountCannotBeAddedAsAnAllowedGrant",
+      "unboundObligations": "L1"
+    },
+    "B30": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen invalid grant patch, generated target set or exact copied grant cardinality; existing public value constructor/shared action input rejects it.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05PercentageMinusOneIsRejectedByPublicValues",
+      "unboundObligations": "L11"
+    },
+    "B31": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact frozen -1 and 10001 percentage inputs; the value paired with Complete grant count remains 0 after each Add; no prepare/sign/activate dispatch.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC05OutOfRangePercentagesCannotBeAddedAsAllowedGrants",
+      "unboundObligations": "L1"
+    },
+    "B32": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen invalid grant patch, generated target set or exact copied grant cardinality; existing public value constructor/shared action input rejects it.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05Percentage10001IsRejectedByPublicValues",
+      "unboundObligations": "L11"
+    },
+    "B33": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen invalid grant patch, generated target set or exact copied grant cardinality; existing public value constructor/shared action input rejects it.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05FiniteAndNoCeilingIsRejectedByPublicValues",
+      "unboundObligations": "L11"
+    },
+    "B34": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen invalid grant patch, generated target set or exact copied grant cardinality; existing public value constructor/shared action input rejects it.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05EmptyTargetSetIsRejectedByPublicValues",
+      "unboundObligations": "L11"
+    },
+    "B35": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen invalid grant patch, generated target set or exact copied grant cardinality; existing public value constructor/shared action input rejects it.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05TargetSet257IsRejectedByPublicValues",
+      "unboundObligations": "L11"
+    },
+    "B36": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact valid full frozen v2 baseline is constructed and asserted outside the negative assertion before this original invalid mutation. Exact frozen invalid grant patch, generated target set or exact copied grant cardinality; existing public value constructor/shared action input rejects it.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05Grants1025IsRejectedByPublicValues",
+      "unboundObligations": "L11"
+    },
+    "B37": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact frozen invalid grant patch, generated target set or exact copied grant cardinality; existing public value constructor/shared action input rejects it.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05UnknownSelfActionIsRejectedBySharedActionInput",
+      "unboundObligations": "L11"
+    },
+    "B38": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact full profile through public DTO DATA; null/empty/zero/explicit EGP/missing semantics remain exact.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC06EmptyCompletePolicyStaysEmpty",
+      "unboundObligations": "L1"
+    },
+    "B39": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact frozen full editor callback and one explicit preparation; partial controlled review display slice: label-bound original request/policy employee/last available non-grant Branch scope value/predecessor/successor/grant-count value; indexed-grant-heading-scoped action/verb/effect/owner/named subject/targets/raw amount/raw percentage/no-ceiling/null delegation; label-bound session/throttle/approval fields; no approval or activation.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC06EmptyCompletePolicyDoesNotInheritGrantsOrApproval",
+      "unboundObligations": "L7"
+    },
+    "B40": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Shared explicit empty and DISCOUNT self-approval input sets remain exact.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC06EmptyAndNamedSelfApprovalSelectionsAreExact",
+      "unboundObligations": "L13"
+    },
+    "B41": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact full profile through public DTO DATA; null/empty/zero/explicit EGP/missing semantics remain exact.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC06NullApprovalStaysAbsent",
+      "unboundObligations": "L1"
+    },
+    "B42": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact frozen full editor callback and one explicit preparation; partial controlled review display slice: label-bound original request/policy employee/last available non-grant Branch scope value/predecessor/successor/grant-count value; indexed-grant-heading-scoped action/verb/effect/owner/named subject/targets/raw amount/raw percentage/no-ceiling/null delegation; label-bound session/throttle/approval fields; no approval or activation.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC06NullApprovalDoesNotInheritApproval",
+      "unboundObligations": "L7"
+    },
+    "B43": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact full profile through public DTO DATA; null/empty/zero/explicit EGP/missing semantics remain exact.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC06ZeroCeilingsStayZero",
+      "unboundObligations": "L1"
+    },
+    "B44": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact frozen full editor callback and one explicit preparation; partial controlled review display slice: label-bound original request/policy employee/last available non-grant Branch scope value/predecessor/successor/grant-count value; indexed-grant-heading-scoped action/verb/effect/owner/named subject/targets/raw amount/raw percentage/no-ceiling/null delegation; label-bound session/throttle/approval fields; no approval or activation.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC06ZeroCeilingsStayVisibleZero",
+      "unboundObligations": "L7"
+    },
+    "B45": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact full profile through public DTO DATA; null/empty/zero/explicit EGP/missing semantics remain exact.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC06ExplicitNoCeilingRetainsExactCurrency",
+      "unboundObligations": "L1"
+    },
+    "B46": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact frozen full editor callback and one explicit preparation; partial controlled review display slice: label-bound original request/policy employee/last available non-grant Branch scope value/predecessor/successor/grant-count value; indexed-grant-heading-scoped action/verb/effect/owner/named subject/targets/raw amount/raw percentage/no-ceiling/null delegation; label-bound session/throttle/approval fields; no approval or activation.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC06ExplicitNoCeilingRetainsOnlyEGP",
+      "unboundObligations": "L7"
+    },
+    "B47": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Exact full profile through public DTO DATA; null/empty/zero/explicit EGP/missing semantics remain exact.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "public",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringPublicDataTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC06MissingMonetaryBoundStaysMissingInPublicData",
+      "unboundObligations": "L1"
+    },
+    "B48": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Missing amount and no-ceiling declaration for allowed CASH_OPEN; the value paired with Complete grant count remains 0 after Add; no prepare/sign/activate dispatch.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC06MissingMonetaryBoundIsRejectedByTheRenderedGrantEditor",
+      "unboundObligations": "L14"
+    },
+    "B49": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Supplied exact public DTO; Action code=CASH_OPEN, Maximum amount (minor units)=Unspecified and Explicit no monetary ceiling (currency)=Not declared are each label-paired within frozen grant 2.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC06ControlledUnresolvedMonetaryReviewNeverDisplaysInfinity",
+      "unboundObligations": "L15"
+    },
+    "B50": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "One rendered dispatch changes to a controlled pending view; prepare disappears, lookup is disabled during work; later explicit lookup retains request and no unlearned action.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC07PendingPreparationBlocksAnotherRenderedSubmission",
+      "unboundObligations": "L16"
+    },
+    "B51": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Cold/shared coordinator without a qualified original owner rejects public policy work before any native/storage call.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "coordinator",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringCoordinatorAdmissionTest.kt",
+      "testSelector": "com.ukkera.pos.app.gateway.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringCoordinatorAdmissionTest.epaC08UnavailableOwnerBeforeSubmissionCannotAdmitPolicyWork",
+      "unboundObligations": "L18"
+    },
+    "B52": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Prepared controlled review: type frozen head marker, inspect original, use Back/lock; no signing/activation; no remaining secret field/marker.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC11InspectAndCancelCannotSignOrLeakTheTypedHeadSecret",
+      "unboundObligations": "L20"
+    },
+    "B53": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Separate rendered consent and approval; exact review discriminator, unchanged requested DATA, 16-byte caller buffer cleared; approved view requires later confirmation.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC11ExplicitApprovalClearsCallerBufferAndDoesNotActivate",
+      "unboundObligations": "L21"
+    },
+    "B54": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Controlled approved view after explicit approval; zero activation; unchanged original definition and cleared 16-byte caller buffer.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC11ExplicitApprovalClearsCallerBufferAndDoesNotActivate",
+      "unboundObligations": "L23"
+    },
+    "B55": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Supplied unresolved-approval DTO has explicit original inspection only; request/action DATA stay exact; no signing/activation.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC14UnresolvedApprovalAllowsOriginalInspectionWithoutSigningAgain",
+      "unboundObligations": "L25"
+    },
+    "B56": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Approved controlled DTO: activation disabled without separate consent; explicit consent makes one call with exact review ID and same complete approved definition.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC15ActivationNeedsItsOwnConfirmationAndKeepsTheApprovedDefinition",
+      "unboundObligations": "L26"
+    },
+    "B57": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Supplied unresolved-activation DTO exposes lookup only, retains request DATA and dispatches no new prepare/sign/activate.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC17UnresolvedActivationOnlyInspectsItsExistingOriginal",
+      "unboundObligations": "L29"
+    },
+    "B58": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Prepared controlled view inspection forwards its current review discriminator and does not execute the next decisions.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC11InspectAndCancelCannotSignOrLeakTheTypedHeadSecret",
+      "unboundObligations": "L30"
+    },
+    "B59": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Rendered explicit approval creates and clears the exact 16-byte caller buffer; no marker remains displayed.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC11ExplicitApprovalClearsCallerBufferAndDoesNotActivate",
+      "unboundObligations": "L33"
+    },
+    "B60": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Public shared coordinator rejects absent/stale presentation before acquisition; clears the exact 16/24-byte prefix/tail buffers.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "coordinator",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringCoordinatorAdmissionTest.kt",
+      "testSelector": "com.ukkera.pos.app.gateway.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringCoordinatorAdmissionTest.epaC20EarlyInvalidViewRejectionClearsPrefixAndUnusedTail",
+      "unboundObligations": "L35"
+    },
+    "B61": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Public shared controller locked/retired early admission clears exact 16/24-byte prefix/tail buffers and creates no native/storage calls.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "coordinator",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringCoordinatorAdmissionTest.kt",
+      "testSelector": "com.ukkera.pos.app.gateway.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringCoordinatorAdmissionTest.epaC20LockedViewRejectionClearsPrefixAndUnusedTail",
+      "unboundObligations": "L36"
+    },
+    "B62": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Public shared controller locked/retired early admission clears exact 16/24-byte prefix/tail buffers and creates no native/storage calls.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "coordinator",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringCoordinatorAdmissionTest.kt",
+      "testSelector": "com.ukkera.pos.app.gateway.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringCoordinatorAdmissionTest.epaC20RetiredViewRejectionClearsPrefixAndUnusedTail",
+      "unboundObligations": "L36"
+    },
+    "B63": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Typed transient secret field is disposed by Back/lock and cannot be seen in the next visible view.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC11InspectAndCancelCannotSignOrLeakTheTypedHeadSecret",
+      "unboundObligations": "L37"
+    },
+    "B64": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Public setup screen suppresses deliberately stale protected controlled DTO/head form on lock; admits no rendered mutation.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC21LockHidesTheProtectedPolicyAndHeadEditor",
+      "unboundObligations": "L38"
+    },
+    "B65": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Public shared coordinator idle lock denies policy actions, publishes no private policy, keeps controller observation alive and invokes no retirement callback.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "coordinator",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringCoordinatorAdmissionTest.kt",
+      "testSelector": "com.ukkera.pos.app.gateway.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringCoordinatorAdmissionTest.epaC21IdleLockDeniesPresentationActionsWithoutRetiringTheOwner",
+      "unboundObligations": "L39"
+    },
+    "B66": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Replace a controlled prepared policy view after typing the head marker; new empty view shows no prior target/request/secret/approval.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "rendered",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringRenderedTest.kt",
+      "testSelector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC23ReplacementOwnerViewDoesNotAdoptThePriorHeadInputOrPolicy",
+      "unboundObligations": "L43"
+    },
+    "B67": {
+      "coverage": "PARTIAL_ASSERTION_SLICE",
+      "exactScope": "Recreate the public shared coordinator with no native owner; route/original identifiers cannot publish policy or auto-activate and no storage/native calls occur.",
+      "harnessStatus": "BOUND_BOUNDED_ASSERTIONS_EXECUTED",
+      "layer": "coordinator",
+      "sliceOutcome": "PASS",
+      "sourceFile": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/setup/independent/employeepolicyauthoring/EmployeePolicyAuthoringCoordinatorAdmissionTest.kt",
+      "testSelector": "com.ukkera.pos.app.gateway.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringCoordinatorAdmissionTest.epaC25ColdRecreationAndRouteIdentityCannotGrantProtectedPresentation",
+      "unboundObligations": "L46"
+    }
+  },
+  "requiredVocabularySubruns": [
+    {
+      "id": "EPA-C05/unknown_permission/unknown_action",
+      "requiredLayer": "controlled",
+      "fixtureSource": "qa/pos/freezes/employee-policy-authoring-v2/fixtures.json#grant_invalid.unknown_permission",
+      "patchTarget": "/replacement_policy/grants/1/permission",
+      "exactInput": {
+        "action": "UNKNOWN_SYNTHETIC_ACTION",
+        "verb": "PERFORM"
+      },
+      "outcome": "NOT_RUN",
+      "harnessStatus": "PARTIAL_BOUND_PUBLIC_INPUT_EXECUTED",
+      "networkBinding": "No network operation in this pure public input slice; native/profile qualification UNBOUND.",
+      "remainingBinding": "L10",
+      "assertionBindings": [
+        "B24"
+      ]
+    },
+    {
+      "id": "EPA-C05/unknown_permission/unknown_verb_read",
+      "requiredLayer": "controlled",
+      "fixtureSource": "qa/pos/freezes/employee-policy-authoring-v2/fixtures.json#grant_invalid.unknown_verb_read",
+      "patchTarget": "/replacement_policy/grants/2/permission",
+      "exactInput": {
+        "action": "ORDER_READ",
+        "verb": "READ"
+      },
+      "outcome": "NOT_RUN",
+      "harnessStatus": "PARTIAL_BOUND_PUBLIC_INPUT_EXECUTED",
+      "networkBinding": "No network operation in this pure public input slice; native/profile qualification UNBOUND.",
+      "remainingBinding": "L10",
+      "assertionBindings": [
+        "B25"
+      ]
+    },
+    {
+      "id": "EPA-P02/unknown_permission/unknown_action",
+      "requiredLayer": "production",
+      "outcome": "NOT_RUN",
+      "harnessStatus": "UNBOUND",
+      "fixtureSource": "qa/pos/freezes/employee-policy-authoring-v2/fixtures.json#grant_invalid.unknown_permission",
+      "exactInput": {
+        "action": "UNKNOWN_SYNTHETIC_ACTION",
+        "verb": "PERFORM"
+      },
+      "remainingBinding": "L49",
+      "assertionBindings": []
+    },
+    {
+      "id": "EPA-P02/unknown_permission/unknown_verb_read",
+      "requiredLayer": "production",
+      "outcome": "NOT_RUN",
+      "harnessStatus": "UNBOUND",
+      "fixtureSource": "qa/pos/freezes/employee-policy-authoring-v2/fixtures.json#grant_invalid.unknown_verb_read",
+      "exactInput": {
+        "action": "ORDER_READ",
+        "verb": "READ"
+      },
+      "remainingBinding": "L49",
+      "assertionBindings": []
+    }
+  ]
+}

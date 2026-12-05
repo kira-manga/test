@@ -1,0 +1,92 @@
+{
+  "designer": "/root/qa_bootstrap_fresh",
+  "design_version": "bootstrap-fresh-v1",
+  "date": "2026-10-24",
+  "read_files": [
+    {
+      "citation_key": "ACCEPT",
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "semantic_read_scope": "Whole register read (initial output truncation repaired for lines 155–end); all 141 rows retained from source CSV.",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "note": "Whole permitted file bytes additionally read only for SHA-256 source identity in static design validation."
+    },
+    {
+      "citation_key": "OPS",
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "semantic_read_scope": "Headings; content lines 1–108 and 260–295.",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "note": "Whole permitted file bytes additionally read only for SHA-256 source identity in static design validation."
+    },
+    {
+      "citation_key": "BLUE",
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "semantic_read_scope": "Headings and install/training/backup keyword locators; content 1–116, 209–369, 387–418; truncated auth/envelope section re-read at 106–116 and 248–312.",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "note": "Whole permitted file bytes additionally read only for SHA-256 source identity in static design validation."
+    },
+    {
+      "citation_key": "ARCH",
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "semantic_read_scope": "Headings; content 1–304, 354–387, 409–428, 457–591, 705–734.",
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "note": "Whole permitted file bytes additionally read only for SHA-256 source identity in static design validation."
+    },
+    {
+      "citation_key": "QUALITY",
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "semantic_read_scope": "Headings/keyword locators; content 1–163 and 181–352. Central backend gate body 164–180 was not a design input.",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "note": "Whole permitted file bytes additionally read only for SHA-256 source identity in static design validation."
+    },
+    {
+      "citation_key": "CAT",
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "semantic_read_scope": "Headings; content 1–36 and 88–155.",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "note": "Whole permitted file bytes additionally read only for SHA-256 source identity in static design validation."
+    },
+    {
+      "citation_key": "DECISIONS",
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPEN_DECISIONS_REVIEW.md",
+      "semantic_read_scope": "Headings/keyword locators; content 73–105.",
+      "sha256": "504b450c9c4f24fe3fba1fee0441b69a734a915d95a1ea29aab2de21bafce0a4",
+      "note": "Whole permitted file bytes additionally read only for SHA-256 source identity in static design validation."
+    },
+    {
+      "citation_key": "TECH",
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "semantic_read_scope": "Install/training/backup/permission keyword locators; content 71–94 and 145–159.",
+      "sha256": "a93c23e7a3c152e7ab16d3a00c5a337aa9af1c7dd5256f893610e7040e9ef6ba",
+      "note": "Whole permitted file bytes additionally read only for SHA-256 source identity in static design validation."
+    },
+    {
+      "citation_key": "TRACE",
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "semantic_read_scope": "Whole CSV parsed for original scenario IDs, original trigger/result, platform scope and exact preservation.",
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "note": "Whole permitted file bytes additionally read only for SHA-256 source identity in static design validation."
+    },
+    {
+      "citation_key": "WORKSPACE_INSTRUCTIONS",
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/AGENTS.md",
+      "semantic_read_scope": "Whole file.",
+      "sha256": "ed29f85aa0a14b887d5af4e7f2022340a4ec2691f31ecb524e4cadbee6bc94a6"
+    },
+    {
+      "citation_key": "OWNER",
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/OWNER-DIRECTIVE.md",
+      "semantic_read_scope": "Whole file.",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "citation_key": "MANIFEST",
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original-manifest.json",
+      "semantic_read_scope": "Whole permitted manifest, including filenames/hashes only for excluded entries; no excluded body opened.",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    }
+  ],
+  "enumeration": "Allowed original filenames enumerated under requirements/original with excluded bodies omitted; no other design/application/plan/execution paths listed/read.",
+  "own_output_reads": "Only this assigned designs/bootstrap-fresh-v1/ directory for authorship and static validation.",
+  "original_authority_reference": "/root/projects/ukkera/ukkera-pos-agent-handoff-2026-10-21 (not opened; authority mirrored under allowed requirements/original).",
+  "attestation": "Instruction-enforced requirements-only boundary; no application source/diffs/tests/build logs, implementation/execution/wiring mirrors, other designs or reasoning, excluded historical backend review/evidence bodies; no network/Git/builds/application execution/central work/further delegation. Not an OS sandbox claim."
+}

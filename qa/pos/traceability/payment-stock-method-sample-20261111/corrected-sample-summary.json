@@ -1,0 +1,320 @@
+{
+  "result": "USABLE_BOUNDED_MANAGED_STACK_SAMPLE",
+  "application_source_revision": "dbd8944046ec3b42e9cf8908a134fa34d0f9f2d0",
+  "auxiliary_snapshot_revision": "7114d9b11b4cdd824c5580c65370465d1299cc86",
+  "run_id": 42939426183,
+  "trace_sha256": "c5e28fac6086f6bbf4348419a335acb21b08570f2358038f77b8184d4b766d63",
+  "trace_bytes": 297563,
+  "records": 12396,
+  "stack_mismatches": 0,
+  "properties": {
+    "data-file-overflow": "false",
+    "clock": "dual",
+    "elapsed-time-usec": "5022410",
+    "num-method-calls": "12396",
+    "clock-call-overhead-nsec": "805",
+    "vm": "art",
+    "pid": "4144"
+  },
+  "thread_cpu_microseconds": [
+    {
+      "thread_id": 12,
+      "thread_name": "DefaultDispatcher-worker-4",
+      "microseconds": 4730766
+    },
+    {
+      "thread_id": 3,
+      "thread_name": "ReferenceQueueDaemon",
+      "microseconds": 160659
+    },
+    {
+      "thread_id": 5,
+      "thread_name": "FinalizerWatchdogDaemon",
+      "microseconds": 22
+    },
+    {
+      "thread_id": 1,
+      "thread_name": "main",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 2,
+      "thread_name": "HeapTaskDaemon",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 4,
+      "thread_name": "FinalizerDaemon",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 6,
+      "thread_name": "Instr: androidx.test.runner.AndroidJUnitRunner",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 7,
+      "thread_name": "InstrumentationConnectionThread",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 8,
+      "thread_name": "DefaultDispatcher-worker-1",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 9,
+      "thread_name": "DefaultDispatcher-worker-2",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 10,
+      "thread_name": "DefaultDispatcher-worker-3",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 11,
+      "thread_name": "WifiManagerThread",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 13,
+      "thread_name": "DefaultDispatcher-worker-5",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 14,
+      "thread_name": "ukkera-self-owned-installation-watchdog",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 15,
+      "thread_name": "kotlinx.coroutines.DefaultExecutor",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 16,
+      "thread_name": "ukkera-owned-master-watchdog",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 17,
+      "thread_name": "ukkera-client-journal-watchdog",
+      "microseconds": 0
+    },
+    {
+      "thread_id": 18,
+      "thread_name": "ukkera-client-journal-watchdog",
+      "microseconds": 0
+    }
+  ],
+  "top_self_cpu": [
+    {
+      "method_id": "0x3c8",
+      "class": "com.android.icu.charset.NativeConverter",
+      "method": "decode",
+      "signature": "(J[BI[CI[IZ)I",
+      "microseconds": 487790
+    },
+    {
+      "method_id": "0x2d4",
+      "class": "com.android.icu.charset.NativeConverter",
+      "method": "openConverter",
+      "signature": "(Ljava/lang/String;)J",
+      "microseconds": 450712
+    },
+    {
+      "method_id": "0x444",
+      "class": "com.android.icu.charset.NativeConverter",
+      "method": "encode",
+      "signature": "(J[CI[BI[IZ)I",
+      "microseconds": 385825
+    },
+    {
+      "method_id": "0x5e0",
+      "class": "com.android.org.conscrypt.NativeCrypto",
+      "method": "EVP_DigestUpdate",
+      "signature": "(Lcom/android/org/conscrypt/NativeRef$EVP_MD_CTX;[BII)V",
+      "microseconds": 233057
+    },
+    {
+      "method_id": "0x630",
+      "class": "com.android.icu.charset.NativeConverter",
+      "method": "setCallbackDecode",
+      "signature": "(JIILjava/lang/String;)V",
+      "microseconds": 178590
+    },
+    {
+      "method_id": "0x330",
+      "class": "java.lang.StringFactory",
+      "method": "newStringFromUtf8Bytes",
+      "signature": "([BII)Ljava/lang/String;",
+      "microseconds": 175921
+    },
+    {
+      "method_id": "0x424",
+      "class": "com.android.icu.charset.NativeConverter",
+      "method": "setCallbackEncode",
+      "signature": "(JII[B)V",
+      "microseconds": 166189
+    },
+    {
+      "method_id": "0x3c",
+      "class": "java.lang.Object",
+      "method": "wait",
+      "signature": "(JI)V",
+      "microseconds": 153536
+    },
+    {
+      "method_id": "0x270",
+      "class": "com.android.icu.util.regex.PatternNative",
+      "method": "openMatcherImpl",
+      "signature": "(J)J",
+      "microseconds": 104533
+    },
+    {
+      "method_id": "0x768",
+      "class": "androidx.sqlite.driver.bundled.BundledSQLiteStatementKt",
+      "method": "nativeGetBlob",
+      "signature": "(JI)[B",
+      "microseconds": 80253
+    },
+    {
+      "method_id": "0x284",
+      "class": "java.lang.Object",
+      "method": "internalClone",
+      "signature": "()Ljava/lang/Object;",
+      "microseconds": 79201
+    },
+    {
+      "method_id": "0x43c",
+      "class": "java.util.Arrays",
+      "method": "fill",
+      "signature": "([BIIB)V",
+      "microseconds": 68712
+    },
+    {
+      "method_id": "0x6e8",
+      "class": "com.android.icu.util.regex.MatcherNative",
+      "method": "matchesImpl",
+      "signature": "(J[I)Z",
+      "microseconds": 66589
+    },
+    {
+      "method_id": "0x35c",
+      "class": "kotlin.coroutines.jvm.internal.SuspendLambda",
+      "method": "<init>",
+      "signature": "(ILkotlin/coroutines/Continuation;)V",
+      "microseconds": 61670
+    },
+    {
+      "method_id": "0x930",
+      "class": "libcore.util.NativeAllocationRegistry",
+      "method": "registerNativeAllocation",
+      "signature": "(J)V",
+      "microseconds": 61142
+    }
+  ],
+  "selected_inclusive_cpu": [
+    {
+      "method_id": "0x1c4",
+      "class": "com.ukkera.pos.inventory.store.LocalStockRelationalRead",
+      "method": "reservationWithMembers-8hzvyew",
+      "signature": "(Ljava/lang/String;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+      "microseconds": 4730766
+    },
+    {
+      "method_id": "0x1cc",
+      "class": "com.ukkera.pos.inventory.store.LocalStockRelationalRead",
+      "method": "record$com_ukkera_pos_inventory_store",
+      "signature": "(Lcom/ukkera/pos/database/AggregateKey;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+      "microseconds": 4730766
+    },
+    {
+      "method_id": "0x1d0",
+      "class": "com.ukkera.pos.inventory.store.LocalStockRelationalRead",
+      "method": "original-XuAALAY$com_ukkera_pos_inventory_store",
+      "signature": "(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+      "microseconds": 4730766
+    },
+    {
+      "method_id": "0x22c",
+      "class": "com.ukkera.pos.inventory.store.LocalStockRelationalRepository",
+      "method": "requireComplete",
+      "signature": "(Lcom/ukkera/pos/database/RetainedStreamedCommand;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+      "microseconds": 4690694
+    },
+    {
+      "method_id": "0x230",
+      "class": "com.ukkera.pos.inventory.store.LocalStockRelationalRepository",
+      "method": "requireOneComplete",
+      "signature": "(Lcom/ukkera/pos/database/RetainedStreamedCommand;Lcom/ukkera/pos/inventory/store/StockOriginalTraversal;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+      "microseconds": 4690694
+    },
+    {
+      "method_id": "0x1c8",
+      "class": "com.ukkera.pos.inventory.store.LocalStockRelationalRead",
+      "method": "reservationRecord-8QTApM0$com_ukkera_pos_inventory_store",
+      "signature": "(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+      "microseconds": 3304696
+    },
+    {
+      "method_id": "0x658",
+      "class": "com.ukkera.pos.inventory.store.LocalStockRelationalRead",
+      "method": "requireDirectSources",
+      "signature": "(Lcom/ukkera/pos/database/RetainedStreamedCommand;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+      "microseconds": 3217952
+    },
+    {
+      "method_id": "0x65c",
+      "class": "com.ukkera.pos.inventory.store.LocalStockRelationalRead",
+      "method": "requireDirectSources$flush",
+      "signature": "(Ljava/util/List;Lcom/ukkera/pos/database/RetainedStreamedCommand;Lcom/ukkera/pos/inventory/store/LocalStockRelationalRead;Lkotlin/jvm/internal/Ref$LongRef;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+      "microseconds": 3207950
+    },
+    {
+      "method_id": "0xa64",
+      "class": "com.ukkera.pos.inventory.store.LocalStockRelationalRead",
+      "method": "reservationMembers",
+      "signature": "(Lcom/ukkera/pos/inventory/store/StockRelationalRecordV2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+      "microseconds": 1426070
+    },
+    {
+      "method_id": "0xa68",
+      "class": "com.ukkera.pos.inventory.store.LocalStockRelationalRead",
+      "method": "query$com_ukkera_pos_inventory_store",
+      "signature": "(Lcom/ukkera/pos/database/StockQueryV2;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+      "microseconds": 1426070
+    },
+    {
+      "method_id": "0x20c",
+      "class": "com.ukkera.pos.database.StockFrameWriterV2",
+      "method": "text",
+      "signature": "(Ljava/lang/String;I)V",
+      "microseconds": 1168309
+    },
+    {
+      "method_id": "0x2c0",
+      "class": "com.ukkera.pos.database.StockFrameReaderV2",
+      "method": "text",
+      "signature": "(I)Ljava/lang/String;",
+      "microseconds": 1148077
+    },
+    {
+      "method_id": "0x24c",
+      "class": "com.ukkera.pos.database.StockFrameReaderV2",
+      "method": "id-_PWGK5g",
+      "signature": "()Ljava/lang/String;",
+      "microseconds": 601786
+    },
+    {
+      "method_id": "0x3e4",
+      "class": "com.ukkera.pos.database.StockFrameReaderV2",
+      "method": "key",
+      "signature": "()Lcom/ukkera/pos/database/AggregateKey;",
+      "microseconds": 392929
+    }
+  ],
+  "analysis": "The observed five-second sample includes repeated complete producer verification from reservation/current-row access and direct sources, plus strict text conversion and digest work. Inclusive entries overlap and must not be summed. It supports investigating duplicate proof work; it does not prove the cause of signal9 or establish the current production change as a native fix.",
+  "limits": "Diagnostic sampled managed stacks only. Time charged between recorded sampled transitions, inclusive time deduplicated per method within each stack. Not native instruction/CPU coverage, complete workflow, authority, native outcome, independent qualification or cause proof."
+}

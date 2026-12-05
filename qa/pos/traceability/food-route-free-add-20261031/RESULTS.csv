@@ -1,0 +1,26 @@
+module,suite,executed_methods,failures,errors,skipped,qualification
+adapters/sales-store,FoodBlockedUnpaidFrozenDiagnosticSlicesTest[jvm],6,0,0,0,bounded JVM; not native business or admitted RPC
+adapters/sales-store,FoodKitchenExecutionFrozenDraftClassifierSlicesTest[jvm],3,0,0,0,bounded JVM; not native business or admitted RPC
+adapters/sales-store,EmptyFoodDraftFrozenStorageSlicesTest[jvm],6,0,0,0,bounded JVM; not native business or admitted RPC
+adapters/sales-store,FoodQuotedAddFrozenProfileCodecTest[jvm],20,0,0,0,bounded JVM; not native business or admitted RPC
+adapters/sales-store,FoodRouteFreeAddStoredCodecTest[jvm],28,0,0,0,bounded JVM; not native business or admitted RPC
+adapters/app-gateway,FoodQuotationDiscoveryFrozenPreviewInputTest[jvm],13,0,0,0,bounded JVM; not native business or admitted RPC
+adapters/app-gateway,FoodActivityAuthorityFrozenRecordedSlicesTest[jvm],9,0,0,0,bounded JVM; not native business or admitted RPC
+adapters/app-gateway,FoodEmptyCheckFrozenGatewaySlicesTest[jvm],6,0,0,0,bounded JVM; not native business or admitted RPC
+adapters/app-gateway,FoodGuardedAddFrozenCodecSlicesTest[jvm],9,0,0,0,bounded JVM; not native business or admitted RPC
+adapters/app-gateway,FoodGuardedAddFrozenGatewaySlicesTest[jvm],18,0,0,0,bounded JVM; not native business or admitted RPC
+adapters/app-gateway,FoodGuardedAddFrozenRecordedSlicesTest[jvm],9,0,0,0,bounded JVM; not native business or admitted RPC
+adapters/app-gateway,FoodQuotedAddFrozenMenuTest[jvm],10,0,0,0,bounded JVM; not native business or admitted RPC
+adapters/app-gateway,FoodQuotedAddFrozenRecordedResultTest[jvm],15,0,0,0,bounded JVM; not native business or admitted RPC
+adapters/app-gateway,FoodQuotedAddFrozenSavedIntentTest[jvm],10,0,0,0,bounded JVM; not native business or admitted RPC
+adapters/app-gateway,FoodQuotedAddFrozenStagingTest[jvm],8,0,0,0,bounded JVM; not native business or admitted RPC
+adapters/catalog-store,FoodRecipeQuotationFrozenEarlyRefusalSlicesTest[jvm],3,0,0,0,bounded JVM; not native business or admitted RPC
+adapters/catalog-store,FoodRecipeQuotationFrozenPublicSlicesTest[jvm],25,0,0,0,bounded JVM; not native business or admitted RPC
+adapters/catalog-store,FoodRecipeQuotationVerificationBindingV1Test[jvm],16,0,0,0,bounded JVM; not native business or admitted RPC
+adapters/catalog-store,FoodKitchenExecutionFrozenCatalogSlicesTest[jvm],2,0,0,0,bounded JVM; not native business or admitted RPC
+adapters/catalog-store,FoodQuotationDiscoveryFrozenRegistrySeamTest[jvm],1,0,0,0,bounded JVM; not native business or admitted RPC
+ui/app,FoodPricePreviewFrozenControllerSlicesTest[jvm],15,0,0,0,bounded JVM; not native business or admitted RPC
+core/recovery,RecoveryAdmissionTest[jvm],15,0,0,0,bounded JVM; not native business or admitted RPC
+core/recovery,RecoveryFixtureFileTest[jvm],1,0,0,0,bounded JVM; not native business or admitted RPC
+core/recovery,RecoveryHoldBarrierTest[jvm],13,0,0,0,bounded JVM; not native business or admitted RPC
+core/database,RetainedCommandCodecTest[jvm],28,0,0,0,bounded JVM; not native business or admitted RPC

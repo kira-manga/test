@@ -1,0 +1,107 @@
+{
+  "schema": "new-source-non-inheriting-traceability/v1",
+  "utc": "2026-10-27T03:14:48.008089+00:00",
+  "metadata_author": "/root",
+  "base_git_commit": "0c1cf2f0f9e6efdbfa95a4d82720010fc2c7954c",
+  "source_fingerprint_sha256": "1fea3bc9bf41c32093aca346a5462e26ba8eb8ebc9fed6ad5da8b8213bc89e73",
+  "source_input_count": 743,
+  "new_component_implementer_and_integrator": "/root",
+  "new_components": [
+    "Purchasing section/cost selectors and exact production query validation",
+    "PO approval, actual supplier invoice recording and accepted-receipt matching forms",
+    "Canonical review, current/nullable revision binding, immutable command staging and recovery",
+    "Recorded-result navigation preserving document and authorized cost scope"
+  ],
+  "existing_frozen_case_links": [
+    "COM-PUR-02-I",
+    "COM-PUR-02-E",
+    "COM-PUR-07-I",
+    "COM-PUR-07-E",
+    "COM-PUR-09-I",
+    "COM-PUR-09-E",
+    "COM-X-PROCUREMENT-PLANNING-I",
+    "COM-X-PROCUREMENT-PLANNING-E"
+  ],
+  "case_links_are_complete_coverage": false,
+  "frozen_suite": "qa/pos/freezes/commerce-v1",
+  "new_test_cases_or_expected_values_authored": false,
+  "modified_test_inputs_assertions_or_expected_values": false,
+  "new_independent_test_design": "NONE; complete focused purchasing gateway, canonical journal, cost disclosure, optional read failures, variance/settlement and restart coverage remains missing; source-aware solo lead authored no cases or oracles",
+  "independent_acceptance_executor": "NO_CURRENT_SOURCE_ACCEPTANCE_EXECUTION",
+  "existing_regression_executor": "/root",
+  "evidence": [
+    {
+      "repository_relative_local_packet": "apps/pos/.workspace/evidence/local-compile/20261027T030224.275908Z-96181b703da54f8188b9bc5c0a36d765",
+      "verification_sha256": "1f62875cf368214ceb69cc78759d8b0206b568c6a95314c1d0a8cad6eff8d47a",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "application_acceptance": false,
+      "phases": [
+        {
+          "label": "essential-local-compile",
+          "status": "PASS",
+          "duration_seconds": 107.015
+        }
+      ],
+      "regressions": {}
+    },
+    {
+      "repository_relative_local_packet": "apps/pos/.workspace/evidence/local-only/20261027T030609.777317Z",
+      "verification_sha256": "6248e8d0d4c20af34885d507d54b5d3dce55efdc6cc05477cc080e35bbbf53c4",
+      "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+      "application_acceptance": false,
+      "phases": [
+        {
+          "label": "host-regressions",
+          "status": "PASS",
+          "duration_seconds": 55.387
+        }
+      ],
+      "regressions": {
+        "domain/inventory/jvmTest": {
+          "tests": 189,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "ui/app/jvmTest": {
+          "tests": 45,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    }
+  ],
+  "known_verification_blockers": [
+    "Genuine operational runtime publication and protected client-journal/additional-device enrollment absent",
+    "Invoice item/unit variance, service/unallocated/non-PO variants, PUR-07 uncontested dispute settlement, configurable reference normalization, advances/credits/returns/amendments and full capacity incomplete",
+    "No purchasing complete-case durable/native/LAN acceptance, installed/device execution or current APK",
+    "Two unchanged core/security protected-table expectations fail (5 versus 10); not rerun on this source",
+    "Database native-startup fixture hold remains; previous 461 failures are not current-source acceptance",
+    "Missing focused independent design/review and complete business E2E/integration/platform/peripheral qualification"
+  ],
+  "original_requirements": {
+    "features": 105,
+    "scenarios": 141,
+    "gates": 79,
+    "local_or_mixed_not_accepted": 318,
+    "central_only_deferred_not_pass": [
+      "Q-BE-01",
+      "Q-BE-02",
+      "Q-BE-03",
+      "Q-BE-04",
+      "Q-BE-05",
+      "Q-BE-06",
+      "Q-BE-07"
+    ]
+  },
+  "source_status_inheritance": "NONE",
+  "whole_case_implementers": "UNKNOWN where not separately established; component changes do not assign whole-case authorship",
+  "central_implementation_and_verification": "HELD_NOT_RUN",
+  "source_matrices_reused_for_structure_only": [
+    "qa/pos/traceability/current-23e532f-v1/STRUCTURAL-REFERENCES.json",
+    "qa/pos/traceability/current-23e532f-v1/FHD-REQUIREMENT-CASE.csv"
+  ],
+  "requirement_table_sha256": "e83a26a2e13a6487a1c71fc575ac019a5d0f9225519427a675a52c765ea997f2",
+  "independent_designer_for_existing_commerce_cases": "/root/qa_commerce"
+}

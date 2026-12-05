@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "design_id": "installer-attempt-transfer",
+  "version": 1,
+  "freeze_date": "2026-11-04",
+  "status": "NOT RUN",
+  "tested_revision": null,
+  "runs": [],
+  "cases": [
+    {
+      "id": "IAT-P001",
+      "layer": "portable_scratch_support",
+      "status": "NOT RUN",
+      "result": null
+    },
+    {
+      "id": "IAT-P002",
+      "layer": "portable_scratch_support",
+      "status": "NOT RUN",
+      "result": null
+    },
+    {
+      "id": "IAT-P003",
+      "layer": "portable_scratch_support",
+      "status": "NOT RUN",
+      "result": null
+    },
+    {
+      "id": "IAT-N001",
+      "layer": "genuine_native_reservation_and_derivation_order",
+      "status": "NOT RUN",
+      "result": null
+    },
+    {
+      "id": "IAT-N002",
+      "layer": "genuine_native_password_derivation_and_cleanup",
+      "status": "NOT RUN",
+      "result": null
+    },
+    {
+      "id": "IAT-N003",
+      "layer": "genuine_native_final_authentication_signing_and_persistence",
+      "status": "NOT RUN",
+      "result": null
+    },
+    {
+      "id": "IAT-N004",
+      "layer": "genuine_native_one_use_cancellation_and_lifecycle_race",
+      "status": "NOT RUN",
+      "result": null
+    },
+    {
+      "id": "IAT-N005",
+      "layer": "genuine_native_budget_restart_and_retained_recovery",
+      "status": "NOT RUN",
+      "result": null
+    }
+  ],
+  "unverified": [
+    "Every portable case and every native group; no application execution is recorded.",
+    "Actual owned-array erasure and zero transient scratch copies without faithful observation.",
+    "Genuine native reservation, original KDF/HMAC, account/penalty mutation, signing, retention and full durable readback.",
+    "Private exact one-use capabilities and qualified constant-time verifier comparison review.",
+    "Native admission/close races, original deadlines, process interruption/restart and unknown issuance outcomes.",
+    "Current Master authentication, full security/business gates and owner/device acceptance."
+  ]
+}

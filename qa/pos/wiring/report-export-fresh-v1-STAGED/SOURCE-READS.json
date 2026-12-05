@@ -1,0 +1,2789 @@
+{
+  "created_utc": "2026-10-24T18:52:59.201632+00:00",
+  "scope": "LOCAL_ONLY",
+  "executor": "/root/qa_auth",
+  "designer": "/root/qa_export_fresh",
+  "status": "NOT_RUN",
+  "phase": "SOURCE_AWARE_EXECUTOR_WIRING_PLANNING_ONLY",
+  "freeze_manifest_sha256": "5229c64b140b9c93a76d4c1c06109b5ab06af2492ec98657b7548f937250c5fc",
+  "design_version": "report-export-fresh-v1.1-amendment-1",
+  "baseline_source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+  "eventual_tested_combined_source_manifest": null,
+  "candidate_export_stage": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2",
+  "candidate_stage_source_manifest_sha256": "1157b31e97fe4273ec9db22c9934c271bf0d6441674d4abf087e151b2e631ede",
+  "candidate_source_is_integration_or_execution_evidence": false,
+  "application_execution_count": 0,
+  "assertion_evaluation_count": 0,
+  "complete_case_pass_count": 0,
+  "complete_original_scenario_pass_count": 0,
+  "coverage_import": "NONE",
+  "central": "HELD_PENDING_OWNER_HANDS_ON_AND_EXPLICIT_APPROVAL",
+  "frozen_copy_rule": "All frozen_* JSON objects are exact value copies under original file SHA-256 + JSON pointer; no input, expected result, action order, variant, assertion, status or attribution inside them is modified.",
+  "schema": "report-export-executor-source-read-ledger/v1",
+  "isolation": "Instruction-enforced read/write boundary, not OS sandbox. Existing source-aware executor, no source-blind design claim.",
+  "initial_inventory_reference": {
+    "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/wiring/report-export-fresh-v1-STAGED/INITIAL-INPUTS.json",
+    "sha256": "8edb5a3b21f92747f6ebccd92442a955801d9d70d4e7ccf6681d59e59ad88371"
+  },
+  "capture_references": [
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/wiring/report-export-fresh-v1-STAGED/SOURCE-INPUTS-CAPTURE-001.json",
+      "sha256": "bda01d130a787db64187530c09c58c7e2b860d0692f657e736f11cd1cf61c82d"
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/wiring/report-export-fresh-v1-STAGED/SOURCE-INPUTS-CAPTURE-002.json",
+      "sha256": "12539b8696021b32a35ab877f32b3153f744e7bf338c575a5ca3316b43761361"
+    }
+  ],
+  "prior_selected_read_description": "Prior phase read frozen README/ORACLES/PUBLIC-CLARIFICATIONS/AMENDMENT and assigned contracts/dependencies/case overviews; export-v2 SCOPE/HANDOFF/PUBLIC-BEHAVIOR/production-paths and selected production signatures/bodies. Exact input paths are conservatively recorded in existing captures. No comprehensive semantic review is asserted for opaque members.",
+  "current_exact_selected_source_ranges": [
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportWorkflow.kt",
+      "sha256": "5865c2002cffc3d7948040c345daf573002939cbfb748336c085eb0714e7b0d3",
+      "ranges": [
+        [
+          20,
+          48
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchCommerceRegistry.kt",
+      "sha256": "b1cad94c4e5d2f5dbb21e64384fb93a702cccb0fa009db2f2348eab7f76b3845",
+      "ranges": [
+        [
+          1,
+          47
+        ],
+        [
+          26,
+          47
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchPricingStore.kt",
+      "sha256": "4a0bf304a758d03f9ed756870a500153fe65593efc19c32a82514431fa10eeeb",
+      "ranges": [
+        [
+          1,
+          90
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/JvmMasterHost.kt",
+      "sha256": "2c0c847134bef26c0c822881bd7de4da355de9ebc48dd992156bb80a95558686",
+      "ranges": [
+        [
+          130,
+          181
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/LocalMasterHostPorts.kt",
+      "sha256": "6e2c37dd23ffa2dc6b10fc95bb84668ae8e8527dffb8876f705b09697abfa448",
+      "ranges": [
+        [
+          85,
+          113
+        ],
+        [
+          124,
+          183
+        ],
+        [
+          139,
+          183
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportContract.kt",
+      "sha256": "55f57b872e8b8f8194831a2b9b70efef8863761914ff5a57577925d374a455f2",
+      "ranges": [
+        [
+          15,
+          83
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportCsv.kt",
+      "sha256": "f36265b66a5d756a3003f6ebaa48c5c809b38fcfd00b8e6a7ea872a4b84ae5b6",
+      "ranges": [
+        [
+          14,
+          38
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportContractV1.kt",
+      "sha256": "30f2998294bdd592a9af2565f6feae54c95d3a3fb9d22f6ab68b4c19018a410e",
+      "ranges": [
+        [
+          16,
+          122
+        ],
+        [
+          103,
+          121
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportHandlersV1.kt",
+      "sha256": "3f6ba78e93906bc06620458689e615486279ad59a8e688ffbb1ccf626f2809bb",
+      "ranges": [
+        [
+          12,
+          54
+        ],
+        [
+          57,
+          85
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportStorageV1.kt",
+      "sha256": "b34adde3da4c53c07e90e2a5e6d7e9319d26e5fc2f78566989e3b104ce644b54",
+      "ranges": [
+        [
+          17,
+          83
+        ],
+        [
+          91,
+          144
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportReads.kt",
+      "sha256": "551dfc4f9a56bb98853f56c3b3bdaaa8e087d2a2a78fd6acf67cd52337162bd2",
+      "ranges": [
+        [
+          22,
+          66
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashContract.kt",
+      "sha256": "16d8844c7574fbc9f92063c36745c74a23dd1acfdfde3b56fd07fef874c5aad5",
+      "ranges": [
+        [
+          15,
+          84
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCollectionContract.kt",
+      "sha256": "093bcc6822e564928455778fd1f4a5f7c7f9e1cb70e6d266e9fd5f2a2ebbe934",
+      "ranges": [
+        [
+          14,
+          76
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalOrderContract.kt",
+      "sha256": "09750385c611160234675bc5d9b1de4cb88e558782a8a3c626d76603231c8d1e",
+      "ranges": [
+        [
+          29,
+          76
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseContractV1.kt",
+      "sha256": "450ade0be688ae3b53a8114d225ee9442db0eb3ce3648b610436aeaaef052bf1",
+      "ranges": [
+        [
+          1,
+          78
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnContract.kt",
+      "sha256": "aa50515cca51fdd1f69f5166dcae24037db361d6a5efddb47e3838610623afd9",
+      "ranges": [
+        [
+          16,
+          100
+        ],
+        [
+          106,
+          125
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+      "sha256": "4ebaf0b0e35beab4a1bf3f4016c98577fd0e739ca9f867d068d8b918c552ebf0",
+      "ranges": [
+        [
+          1,
+          35
+        ],
+        [
+          1,
+          55
+        ],
+        [
+          41,
+          55
+        ],
+        [
+          41,
+          78
+        ],
+        [
+          44,
+          69
+        ],
+        [
+          53,
+          77
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+      "sha256": "77b232a9387de71941a3ab6ca4590cc70beaa3c19651e33c5fa08c39234ed8d2",
+      "ranges": [
+        [
+          44,
+          54
+        ],
+        [
+          214,
+          235
+        ],
+        [
+          353,
+          415
+        ],
+        [
+          437,
+          497
+        ],
+        [
+          826,
+          828
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CommandContract.kt",
+      "sha256": "6d18b2a2e7f52d133d4525373b161c1201f71765be03d6cb2ca39a97f69af0df",
+      "ranges": [
+        [
+          249,
+          274
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/DurableRoomProfile.kt",
+      "sha256": "2bf63eb79ef75575e3783db833f79a79025c48ff2b98b2a7b30688e00ba9c058",
+      "ranges": [
+        [
+          16,
+          42
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClient.kt",
+      "sha256": "8dd9491ea9ffa8e4cacfb40575f26be0d1beacc3313c20f583b616c4f99898ad",
+      "ranges": [
+        [
+          14,
+          40
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+      "sha256": "2bc00124dc216d20a3cde1878c16667c09104b4da2d2e685437167a337d2d949",
+      "ranges": [
+        [
+          115,
+          143
+        ],
+        [
+          136,
+          143
+        ],
+        [
+          185,
+          219
+        ],
+        [
+          210,
+          242
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt",
+      "sha256": "dd22a20602aebbd1dec7164c44d88a3868d097f596d15fb80ebdd54d7a7e906d",
+      "ranges": [
+        [
+          8,
+          55
+        ],
+        [
+          35,
+          55
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterRoomDatabase.kt",
+      "sha256": "3acd953330f527d9cd2eecb540b529e5cb2e49c9e4e1ee14605391e1584d2eae",
+      "ranges": [
+        [
+          17,
+          135
+        ],
+        [
+          256,
+          277
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ReadContract.kt",
+      "sha256": "3598d0b8d3ca617093ed04c018cb6bae0c076e909d2448c402957aee68a580af",
+      "ranges": [
+        [
+          44,
+          65
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RetainedCommandEvidence.kt",
+      "sha256": "03dc53b85ab5c66d719d5a7fdc86d8d76690e9128e05dd2817854f697232dc0a",
+      "ranges": [
+        [
+          22,
+          77
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalBranchInitializer.kt",
+      "sha256": "d5a927f54385d8e08679aa70ccbefc1a714190d7ea71d4c5a34aa3f34e54179b",
+      "ranges": [
+        [
+          16,
+          57
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalCredentialAdministration.kt",
+      "sha256": "4c24f7064d75e185b5653859489b5c21641c6a688e54881c5761d59b578b8350",
+      "ranges": [
+        [
+          28,
+          40
+        ],
+        [
+          295,
+          332
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+      "sha256": "e460dbc68a78ab454935c631292dd88715f606143c1f69a477db17d3ce792ec6",
+      "ranges": [
+        [
+          70,
+          83
+        ],
+        [
+          142,
+          173
+        ],
+        [
+          142,
+          179
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/security/src/commonMain/kotlin/com/ukkera/pos/security/ResultRecovery.kt",
+      "sha256": "3a19554b7bcf289cb144a2abb1219700c73ed6defe70980ca8012df5151a0125",
+      "ranges": [
+        [
+          1,
+          110
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+      "sha256": "99cf4a658155e491c2f20329ce72c457bc4ee58b71725cea3739bd9506b759b6",
+      "ranges": [
+        [
+          41,
+          85
+        ],
+        [
+          121,
+          200
+        ],
+        [
+          204,
+          267
+        ],
+        [
+          222,
+          267
+        ],
+        [
+          309,
+          325
+        ],
+        [
+          374,
+          379
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+      "sha256": "96a6a7e00d2696aa1cc6f56d8834aa907246e6902860d65c83f5aca0c2b94a9d",
+      "ranges": [
+        [
+          76,
+          114
+        ],
+        [
+          350,
+          365
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/apps/android/src/main/AndroidManifest.xml",
+      "sha256": "7e3f57a5f39c46c64bda63f4ad2df0e48345cf992d71d9c92e3ce49e0f3d66e3",
+      "ranges": [
+        [
+          1,
+          22
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/apps/android/src/main/kotlin/com/ukkera/pos/android/MainActivity.kt",
+      "sha256": "0077b0b3748f7699d5b6e7391470cf6a971e0c115c1efdb818f2b6b59d3f6f2b",
+      "ranges": [
+        [
+          16,
+          58
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/apps/desktop/src/main/kotlin/com/ukkera/pos/desktop/Main.kt",
+      "sha256": "e141a33e6d5745480d0897f3867c6269ca9c90b1677c113fa9c60b9224d21087",
+      "ranges": [
+        [
+          22,
+          48
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportDocumentsProvider.kt",
+      "sha256": "454f866442df52c0ae729c75e3757c3a009cca7c9d38ae25b1351abd33dc2df6",
+      "ranges": [
+        [
+          35,
+          67
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportFiles.kt",
+      "sha256": "c0f33bc753d4ca60e634fe8063a54b8bfd98c3515506e90494d707c5274be830",
+      "ranges": [
+        [
+          54,
+          105
+        ],
+        [
+          392,
+          457
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportExportPresentation.kt",
+      "sha256": "1fb9903be7311703b8c2f8366480e2015291fc34a120e3e7ed9bf62d7776dd83",
+      "ranges": [
+        [
+          5,
+          31
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+      "sha256": "fdc246ac4d81f32d961f13d93238d0726f9922f2aa05afa53cc0079d64792712",
+      "ranges": [
+        [
+          117,
+          178
+        ],
+        [
+          133,
+          178
+        ],
+        [
+          225,
+          279
+        ],
+        [
+          232,
+          258
+        ],
+        [
+          282,
+          334
+        ],
+        [
+          346,
+          389
+        ],
+        [
+          385,
+          436
+        ],
+        [
+          454,
+          460
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "sha256": "bc60ef9bde8dcb271c683f081502d728ebe18afacc4e8a0b80995ba27b00f85e",
+      "ranges": [
+        [
+          192,
+          286
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalBranchReportScreen.kt",
+      "sha256": "37136a5e3d4de2e9d0b64cea6c3ad799ae9ee96e7529cdde6162d27c61988b7f",
+      "ranges": [
+        [
+          1,
+          90
+        ]
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/jvmMain/kotlin/com/ukkera/pos/app/files/DesktopLocalBranchReportFiles.kt",
+      "sha256": "7e3a658f72817c24d81abad4838093cc1b86529fb7d11b4cf0da189cdb04ec3c",
+      "ranges": [
+        [
+          49,
+          90
+        ],
+        [
+          405,
+          428
+        ]
+      ]
+    }
+  ],
+  "metadata_read_records": [
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/AGENTS.md",
+      "sha256": "ed29f85aa0a14b887d5af4e7f2022340a4ec2691f31ecb524e4cadbee6bc94a6",
+      "bytes": 1739,
+      "inspections": [
+        "Frozen public/original input byte-identity verification; not new oracle authorship.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final public/original input byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-BRANCH-REPORT-PAGE-v1.md",
+      "sha256": "28c2697343259910e323b793a5bfde5d9afb93cad1c1cba81a3bb9866001037f",
+      "bytes": 5710,
+      "inspections": [
+        "Frozen public/original input byte-identity verification; not new oracle authorship.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final public/original input byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-REPORT-EXPORT-AUDIT-v1.1.md",
+      "sha256": "c6de620917cc5b509a8996286d550faaf3381e0fc2d510f4874defb0b07c6dee",
+      "bytes": 9691,
+      "inspections": [
+        "Frozen public/original input byte-identity verification; not new oracle authorship.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final public/original input byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-REPORT-EXPORT-AUDIT-v1.md",
+      "sha256": "7d1ca3820dfeb97ef58d8c42658a729e6190df8d393198b78b35282abe39523b",
+      "bytes": 7617,
+      "inspections": [
+        "Frozen public/original input byte-identity verification; not new oracle authorship.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final public/original input byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/AMENDMENT-v1.1.md",
+      "sha256": "4c72e56c4a75ab8b058646efd05e81e9d6146b6eb12b853fe509498896028e9a",
+      "bytes": 5794,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/DESIGN-STRUCTURE.json",
+      "sha256": "f14fd8820e00fb436fb5f8770b5689b8df9a16cf483fe8c80c930d7f16d430e7",
+      "bytes": 490,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/FREEZE-MANIFEST.json",
+      "sha256": "5229c64b140b9c93a76d4c1c06109b5ab06af2492ec98657b7548f937250c5fc",
+      "bytes": 13794,
+      "inspections": [
+        "Metadata JSON parsed; no embedded code executed.",
+        "Opaque byte identity check only; not acceptance."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/ORACLES.md",
+      "sha256": "a8a19f7fdadbdc25c6b53e3d12491528a045e6ac1244c633368eb32f12943ba4",
+      "bytes": 11357,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/PUBLIC-CLARIFICATIONS.md",
+      "sha256": "f19dc5d492c91a7b610acd2ceac9c1782f8e7e4610fe718090fa9d5b03669772",
+      "bytes": 3308,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/README.md",
+      "sha256": "144569d8bfc05ff4429afe54ba943640a938a7a8c039f6ceff3566211e4f5561",
+      "bytes": 5998,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/SOURCE-READS.json",
+      "sha256": "253f613ab79debcc9477eb1bec0c2b52dad19cacb2eed6ba93ce789d232ba325",
+      "bytes": 10136,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+      "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+      "bytes": 230676,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Metadata JSON parsed; no embedded code executed.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/cases.json",
+      "sha256": "63261404d55c4ea5b1de801719b8d07bcf6211896aadc15274971cf972a124d8",
+      "bytes": 1333657,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "All frozen cases/actions/substeps/assertions parsed and preserved verbatim as JSON values for wiring references.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+      "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+      "bytes": 26918,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Metadata JSON parsed; no embedded code executed.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/design_builder.py",
+      "sha256": "9d2cacf282b294baf71050cd1c15afc8df32f426ee13c9d41431ebf165cb0269",
+      "bytes": 222195,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/engineering-gates.json",
+      "sha256": "0bce4be6e174351e41a8901677440aab30e25fca2f0a30df8ff2a224d0ef6a1d",
+      "bytes": 66869,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Metadata JSON parsed; no embedded code executed.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/fixtures.json",
+      "sha256": "f39f8e5b2ead038ca2e32a85b00e0fb6eb38895a4865887849c29c836d5bce4d",
+      "bytes": 35155,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Metadata JSON parsed; no embedded code executed.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/original141-linkage.json",
+      "sha256": "11d4fbd38885175480bc983e56f081624a68846bbacd91edfa4e67fd90599403",
+      "bytes": 398760,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Metadata JSON parsed; no embedded code executed.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/submission-manifest.json",
+      "sha256": "60ba0fcae35acd32875670014e750ba81de3ae0c3d41b8c93a101d09bd0192a9",
+      "bytes": 9918,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/versions/pre-public-v1.1/DESIGN-STRUCTURE.json",
+      "sha256": "bebd6bd7c315e67f59928cc86b3d3c3e3af6453cc63fd9e97e4b198666a7b905",
+      "bytes": 490,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/versions/pre-public-v1.1/ORACLES.md",
+      "sha256": "c30954ba3673126f22f709e9f3252a30f41fe18a6bccb1311532b1632ba2f571",
+      "bytes": 10060,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/versions/pre-public-v1.1/PUBLIC-CLARIFICATIONS.md",
+      "sha256": "bedcee18063194ee3521f2d4897b39dbf67ac3e306d6847b13a337ff2cd4269b",
+      "bytes": 1893,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/versions/pre-public-v1.1/README.md",
+      "sha256": "58a544549470c1b643338fac3d25387613c1c170090e48a9a4ca73e790ad9116",
+      "bytes": 5518,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/versions/pre-public-v1.1/SOURCE-READS.json",
+      "sha256": "4eac76ebf41257d28e9ba1f6e55c4e20d843ad88e0ecd55c0d382f0d34b4aa69",
+      "bytes": 9651,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/versions/pre-public-v1.1/bindings.json",
+      "sha256": "b354f90fb50c629aef74147531cc718d502007c8719eea1f27bcafdacb3792a3",
+      "bytes": 215973,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/versions/pre-public-v1.1/cases.json",
+      "sha256": "dd7189d22c2612c22e292f2db29c0b26325239dc47c7f1fbe68e7540adac05a3",
+      "bytes": 1191772,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/versions/pre-public-v1.1/dependencies.json",
+      "sha256": "26d3bbdfe53d4763877d79e86f3b013ea532a5710314f00882f4829ac601dfda",
+      "bytes": 26196,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/versions/pre-public-v1.1/design_builder.py",
+      "sha256": "daaf10a4246f2a0fdd1dbda747ba2b44dd2782c2053807001311e9af476fe6e8",
+      "bytes": 205211,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/versions/pre-public-v1.1/engineering-gates.json",
+      "sha256": "350c5b965ca7a3408ff8e3157dca2a4e679121db288c525218e561d861ffd803",
+      "bytes": 66489,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/versions/pre-public-v1.1/fixtures.json",
+      "sha256": "9944a4aa213e306e40e65127c351b77dfe39fb393582e78cc9569fc045e1a8c1",
+      "bytes": 33504,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/versions/pre-public-v1.1/manifest.json",
+      "sha256": "7bbd25d5532c6ff104af1868ebb0674acc4b564d6b4c85e16cbd1ac45955547a",
+      "bytes": 2069,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/versions/pre-public-v1.1/original141-linkage.json",
+      "sha256": "5dc994e06b00b2143cd2f40b3f6cb5c30f8e65bb31598ccec082c6070320abd1",
+      "bytes": 398304,
+      "inspections": [
+        "Frozen member byte-identity verification only; design_builder.py is NEVER executed.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final frozen byte-identity preservation check, no execution."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/AGENTS.md",
+      "sha256": "c35f522cf5b0419c44900b04611c8c09a03a1327bde335c60e5ab3832828cfe3",
+      "bytes": 1297,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-after-compile.json",
+      "sha256": "42e0573085a28def9254318eea5b980d562890c99dc2b11b4de5abd285a86436",
+      "bytes": 122641,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportWorkflow.kt",
+      "sha256": "5865c2002cffc3d7948040c345daf573002939cbfb748336c085eb0714e7b0d3",
+      "bytes": 13044,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalClientIntentJournal.kt",
+      "sha256": "e4b03d33bc91da58ed6513a3c7e64d3ef4d2520a580ed4cfbfde54e1e3eee4fc",
+      "bytes": 11673,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointBranchGateway.kt",
+      "sha256": "d9ddbb5a01850516592b86e63fb0b542598dfbd0a37bf0c4f3bd96291b719e8d",
+      "bytes": 31800,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+      "sha256": "217680ce2294c721e0c593fe7033ddc37ce9479478d5da3fe5d759ae936b9af7",
+      "bytes": 22211,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchCommerceRegistry.kt",
+      "sha256": "b1cad94c4e5d2f5dbb21e64384fb93a702cccb0fa009db2f2348eab7f76b3845",
+      "bytes": 3272,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchPricingStore.kt",
+      "sha256": "4a0bf304a758d03f9ed756870a500153fe65593efc19c32a82514431fa10eeeb",
+      "bytes": 22435,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/JvmMasterHost.kt",
+      "sha256": "2c0c847134bef26c0c822881bd7de4da355de9ebc48dd992156bb80a95558686",
+      "bytes": 18267,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/LocalMasterHostPorts.kt",
+      "sha256": "6e2c37dd23ffa2dc6b10fc95bb84668ae8e8527dffb8876f705b09697abfa448",
+      "bytes": 9127,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportContract.kt",
+      "sha256": "55f57b872e8b8f8194831a2b9b70efef8863761914ff5a57577925d374a455f2",
+      "bytes": 3777,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportCsv.kt",
+      "sha256": "f36265b66a5d756a3003f6ebaa48c5c809b38fcfd00b8e6a7ea872a4b84ae5b6",
+      "bytes": 2544,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportContractV1.kt",
+      "sha256": "30f2998294bdd592a9af2565f6feae54c95d3a3fb9d22f6ab68b4c19018a410e",
+      "bytes": 5484,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportHandlersV1.kt",
+      "sha256": "3f6ba78e93906bc06620458689e615486279ad59a8e688ffbb1ccf626f2809bb",
+      "bytes": 6023,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportStorageV1.kt",
+      "sha256": "b34adde3da4c53c07e90e2a5e6d7e9319d26e5fc2f78566989e3b104ce644b54",
+      "bytes": 8560,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportReads.kt",
+      "sha256": "551dfc4f9a56bb98853f56c3b3bdaaa8e087d2a2a78fd6acf67cd52337162bd2",
+      "bytes": 12500,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashContract.kt",
+      "sha256": "16d8844c7574fbc9f92063c36745c74a23dd1acfdfde3b56fd07fef874c5aad5",
+      "bytes": 6031,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCollectionContract.kt",
+      "sha256": "093bcc6822e564928455778fd1f4a5f7c7f9e1cb70e6d266e9fd5f2a2ebbe934",
+      "bytes": 6319,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalOrderContract.kt",
+      "sha256": "09750385c611160234675bc5d9b1de4cb88e558782a8a3c626d76603231c8d1e",
+      "bytes": 7206,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseContractV1.kt",
+      "sha256": "450ade0be688ae3b53a8114d225ee9442db0eb3ce3648b610436aeaaef052bf1",
+      "bytes": 6494,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnContract.kt",
+      "sha256": "aa50515cca51fdd1f69f5166dcae24037db361d6a5efddb47e3838610623afd9",
+      "bytes": 7076,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+      "sha256": "4ebaf0b0e35beab4a1bf3f4016c98577fd0e739ca9f867d068d8b918c552ebf0",
+      "bytes": 6188,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+      "sha256": "77b232a9387de71941a3ab6ca4590cc70beaa3c19651e33c5fa08c39234ed8d2",
+      "bytes": 51007,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CommandContract.kt",
+      "sha256": "6d18b2a2e7f52d133d4525373b161c1201f71765be03d6cb2ca39a97f69af0df",
+      "bytes": 13929,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CurrentPointReads.kt",
+      "sha256": "f128b538cfb036623cec25ee9ffc70f77b28a1927955f5ce6b1cdcb75a6d2347",
+      "bytes": 3384,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/DurableRoomProfile.kt",
+      "sha256": "2bf63eb79ef75575e3783db833f79a79025c48ff2b98b2a7b30688e00ba9c058",
+      "bytes": 5728,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClient.kt",
+      "sha256": "8dd9491ea9ffa8e4cacfb40575f26be0d1beacc3313c20f583b616c4f99898ad",
+      "bytes": 5735,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+      "sha256": "2bc00124dc216d20a3cde1878c16667c09104b4da2d2e685437167a337d2d949",
+      "bytes": 32609,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt",
+      "sha256": "dd22a20602aebbd1dec7164c44d88a3868d097f596d15fb80ebdd54d7a7e906d",
+      "bytes": 7641,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterRoomDatabase.kt",
+      "sha256": "3acd953330f527d9cd2eecb540b529e5cb2e49c9e4e1ee14605391e1584d2eae",
+      "bytes": 12335,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ReadContract.kt",
+      "sha256": "3598d0b8d3ca617093ed04c018cb6bae0c076e909d2448c402957aee68a580af",
+      "bytes": 3174,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RetainedCommandEvidence.kt",
+      "sha256": "03dc53b85ab5c66d719d5a7fdc86d8d76690e9128e05dd2817854f697232dc0a",
+      "bytes": 3362,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomCurrentLocalAuthorizationSource.kt",
+      "sha256": "b123af372dc0cad91c21fdc22b6d1f2ccbba819d6cd11edf0f344031be2458f5",
+      "bytes": 10799,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAuthenticationService.kt",
+      "sha256": "d3c437ce42c8dbbada073ebe62c991d222553a841ec20ecb3a0b196301553f4c",
+      "bytes": 21620,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalBranchInitializer.kt",
+      "sha256": "d5a927f54385d8e08679aa70ccbefc1a714190d7ea71d4c5a34aa3f34e54179b",
+      "bytes": 9625,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalCredentialAdministration.kt",
+      "sha256": "4c24f7064d75e185b5653859489b5c21641c6a688e54881c5761d59b578b8350",
+      "bytes": 36566,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalProvisioningFrame.kt",
+      "sha256": "e7b35254a6b8b7c5c9770fc93773cb3ffed2c52a062c67865ac4709c405e3b30",
+      "bytes": 24946,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalSecurityBoundary.kt",
+      "sha256": "b08defb9c4b0c6d3f8b5296ac93e9f176669ebdd5f0e0cf6d9db2accafeaf301",
+      "bytes": 2650,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalSecurityStore.kt",
+      "sha256": "9546c89c9c18f63d56ed1f0dc2fb6c7a50d5d715daedb59134c5edcfb5e2b83c",
+      "bytes": 61802,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+      "sha256": "e460dbc68a78ab454935c631292dd88715f606143c1f69a477db17d3ce792ec6",
+      "bytes": 9363,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmMasterStore.kt",
+      "sha256": "8ed618464222344681d1a2d55609d4fd9e68487f4e0f47fddf0dcabba527aaf1",
+      "bytes": 1482,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Digest.kt",
+      "sha256": "d0bf9394d5844d6573a888a0d3479d4c407e5e877e265043df7de851969748bc",
+      "bytes": 2306,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/security/src/commonMain/kotlin/com/ukkera/pos/security/ResultRecovery.kt",
+      "sha256": "3a19554b7bcf289cb144a2abb1219700c73ed6defe70980ca8012df5151a0125",
+      "bytes": 5280,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Scope.kt",
+      "sha256": "0636c9ec67e08304a59a78f6b8ea71b19f2d91eec421a04633b4df5412388880",
+      "bytes": 1029,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt",
+      "sha256": "4dd43f7482009c4ed231998db0444f8081eafb86a646023a823788c7e82540a4",
+      "bytes": 8521,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportPresentation.kt",
+      "sha256": "c938e80ff34eb88f4e16afaf974037581d6673f4f1ed3df3fa68a8a6d79ccb03",
+      "bytes": 2661,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "sha256": "8f85b882aab51e2f263a63e7085587cf1f316b7323b360e9124c03087582c88e",
+      "bytes": 23067,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "sha256": "02e900cd445944e311537d2dbd81a2cdb340bf0ea163aa663dd47f791a006f5a",
+      "bytes": 43715,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraRuntime.kt",
+      "sha256": "096b4898a8a3bab8ce4e8d5f2e6ebcc0f35ea14dec28a53d941e8bd9257bb327",
+      "bytes": 26611,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalBranchReportScreen.kt",
+      "sha256": "f04bd085a628ff5922adfab35716bff9a9905df8cca38a680e69c23c2b0a0bfa",
+      "bytes": 17764,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "bytes": 3210,
+      "inspections": [
+        "Frozen public/original input byte-identity verification; not new oracle authorship.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final public/original input byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "bytes": 3368,
+      "inspections": [
+        "Frozen public/original input byte-identity verification; not new oracle authorship.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final public/original input byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "bytes": 28478,
+      "inspections": [
+        "Frozen public/original input byte-identity verification; not new oracle authorship.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final public/original input byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "bytes": 27227,
+      "inspections": [
+        "Frozen public/original input byte-identity verification; not new oracle authorship.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final public/original input byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "bytes": 74709,
+      "inspections": [
+        "Frozen public/original input byte-identity verification; not new oracle authorship.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final public/original input byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPEN_DECISIONS_REVIEW.md",
+      "sha256": "504b450c9c4f24fe3fba1fee0441b69a734a915d95a1ea29aab2de21bafce0a4",
+      "bytes": 14941,
+      "inspections": [
+        "Frozen public/original input byte-identity verification; not new oracle authorship.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final public/original input byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "bytes": 47570,
+      "inspections": [
+        "Frozen public/original input byte-identity verification; not new oracle authorship.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final public/original input byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "bytes": 87355,
+      "inspections": [
+        "Frozen public/original input byte-identity verification; not new oracle authorship.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final public/original input byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7",
+      "bytes": 20582,
+      "inspections": [
+        "Frozen public/original input byte-identity verification; not new oracle authorship.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final public/original input byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "sha256": "a93c23e7a3c152e7ab16d3a00c5a337aa9af1c7dd5256f893610e7040e9ef6ba",
+      "bytes": 46953,
+      "inspections": [
+        "Frozen public/original input byte-identity verification; not new oracle authorship.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final public/original input byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "bytes": 52836,
+      "inspections": [
+        "Frozen public/original input byte-identity verification; not new oracle authorship.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final public/original input byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "bytes": 88119,
+      "inspections": [
+        "Frozen public/original input byte-identity verification; not new oracle authorship.",
+        "Opaque byte identity check only; not acceptance.",
+        "Final public/original input byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/wiring/AGENTS.md",
+      "sha256": "5e4dafd34636020329cb6816cf47c797e37b843de5bc44e9236d5517e4f955ea",
+      "bytes": 495,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/wiring/report-export-fresh-v1-STAGED/INITIAL-INPUTS.json",
+      "sha256": "8edb5a3b21f92747f6ebccd92442a955801d9d70d4e7ccf6681d59e59ad88371",
+      "bytes": 17136,
+      "inspections": [
+        "Metadata JSON parsed; no embedded code executed."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/wiring/report-export-fresh-v1-STAGED/PHASE-TRANSITION.json",
+      "sha256": "a4a1af1ce1e9e1102ad161430c709c6d25ebeb815ace92b7bb5b2fc4105110d0",
+      "bytes": 3022,
+      "inspections": [
+        "Metadata JSON parsed; no embedded code executed."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/wiring/report-export-fresh-v1-STAGED/SOURCE-INPUTS-CAPTURE-001.json",
+      "sha256": "bda01d130a787db64187530c09c58c7e2b860d0692f657e736f11cd1cf61c82d",
+      "bytes": 94953,
+      "inspections": [
+        "Metadata JSON parsed; no embedded code executed."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/wiring/report-export-fresh-v1-STAGED/SOURCE-INPUTS-CAPTURE-002.json",
+      "sha256": "12539b8696021b32a35ab877f32b3153f744e7bf338c575a5ca3316b43761361",
+      "bytes": 15510,
+      "inspections": [
+        "Metadata JSON parsed; no embedded code executed."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/AMENDMENT.md",
+      "sha256": "d38e10c62c716778ab452bad66661024f2f79026fe7b5f80ac6ca5177dbdb360",
+      "bytes": 7844,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ANDROID-SOURCE-EVIDENCE.json",
+      "sha256": "023291bdcab57952f7084eddf51c3e45e81ec47f00b0c8a6817af666f324f57a",
+      "bytes": 29100,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/HANDOFF.md",
+      "sha256": "00a89785f013a8706a6cd79881560d46affd7352082da35b258006f5721e86ab",
+      "bytes": 9179,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/PUBLIC-BEHAVIOR.md",
+      "sha256": "11419cc68934413e09ce358802c4aa9cbe65e87961d995a5af3e33e66ad728b2",
+      "bytes": 12909,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/SCOPE.md",
+      "sha256": "8634f01b0ed1e7658c0c3b3f7fa410be714d260bbf809ded2eedaa47ed1a62e4",
+      "bytes": 4093,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_base/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+      "sha256": "217680ce2294c721e0c593fe7033ddc37ce9479478d5da3fe5d759ae936b9af7",
+      "bytes": 22211,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_base/apps/android/src/main/AndroidManifest.xml",
+      "sha256": "6c1768be321372bd8f07818d65af60c63923b13806c682b45040aabfdb294370",
+      "bytes": 799,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_base/apps/android/src/main/kotlin/com/ukkera/pos/android/MainActivity.kt",
+      "sha256": "7b9f48adc95ebfb13f81f51a799bbefe1b1563848a53a8011dddc244d1ccfbee",
+      "bytes": 1860,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_base/apps/desktop/src/main/kotlin/com/ukkera/pos/desktop/Main.kt",
+      "sha256": "78e8875a8131878201fba959a765d113db5b7bf443da993ff2bd43814be5b8d1",
+      "bytes": 2214,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_base/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt",
+      "sha256": "4dd43f7482009c4ed231998db0444f8081eafb86a646023a823788c7e82540a4",
+      "bytes": 8521,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_base/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "sha256": "8f85b882aab51e2f263a63e7085587cf1f316b7323b360e9124c03087582c88e",
+      "bytes": 23067,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_base/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "sha256": "02e900cd445944e311537d2dbd81a2cdb340bf0ea163aa663dd47f791a006f5a",
+      "bytes": 43715,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_base/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalBranchReportScreen.kt",
+      "sha256": "f04bd085a628ff5922adfab35716bff9a9905df8cca38a680e69c23c2b0a0bfa",
+      "bytes": 17764,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_base/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalWorkflowScreens.kt",
+      "sha256": "5faf6eb02a01bbc5ad6178b3ed551ecbf2d535181908908e27a3d1c711375e3d",
+      "bytes": 42077,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+      "sha256": "b0ffc6542bd32b144757beaf75f102b7465be01ddcaa00002edf81278aa1ebc6",
+      "bytes": 29772,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+      "sha256": "96a6a7e00d2696aa1cc6f56d8834aa907246e6902860d65c83f5aca0c2b94a9d",
+      "bytes": 25867,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/apps/android/src/main/AndroidManifest.xml",
+      "sha256": "7e3f57a5f39c46c64bda63f4ad2df0e48345cf992d71d9c92e3ce49e0f3d66e3",
+      "bytes": 1284,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/apps/android/src/main/kotlin/com/ukkera/pos/android/MainActivity.kt",
+      "sha256": "0077b0b3748f7699d5b6e7391470cf6a971e0c115c1efdb818f2b6b59d3f6f2b",
+      "bytes": 2441,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/apps/desktop/src/main/kotlin/com/ukkera/pos/desktop/Main.kt",
+      "sha256": "e141a33e6d5745480d0897f3867c6269ca9c90b1677c113fa9c60b9224d21087",
+      "bytes": 2566,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportDocumentsProvider.kt",
+      "sha256": "454f866442df52c0ae729c75e3757c3a009cca7c9d38ae25b1351abd33dc2df6",
+      "bytes": 5365,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportFiles.kt",
+      "sha256": "f53471714e59cf45b473f82b2faf43182dd57e6ff5900738baf41cccce2a415c",
+      "bytes": 19583,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt",
+      "sha256": "aa8feff879a5c4ece544aec1a16b5f932ebfaf7177ca762027aa2b5260725343",
+      "bytes": 8723,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportExportPresentation.kt",
+      "sha256": "1fb9903be7311703b8c2f8366480e2015291fc34a120e3e7ed9bf62d7776dd83",
+      "bytes": 2233,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+      "sha256": "c3a72cb35012bcf67c239360574d1db3eae0b810d2d3d0f5b35992473d105dac",
+      "bytes": 32338,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "sha256": "affe3cfeb76de72c3f4406f5e7669f05174a5b01e331340490811e5242c4d8c5",
+      "bytes": 24124,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "sha256": "02a59644003770d15293fa512cda2854864df8e54073b98c51a754038f931aa7",
+      "bytes": 50920,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalBranchReportScreen.kt",
+      "sha256": "37136a5e3d4de2e9d0b64cea6c3ad799ae9ee96e7529cdde6162d27c61988b7f",
+      "bytes": 37116,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalWorkflowScreens.kt",
+      "sha256": "061bab3f67d67c36bcffaf491373a5ad3fb8ea3722dc6eb569b70f7e6d9a12b1",
+      "bytes": 42433,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/ui/app/src/jvmMain/kotlin/com/ukkera/pos/app/files/DesktopLocalBranchReportFiles.kt",
+      "sha256": "22905ffa15f020a2ba80acdb282a64cf3cc431e002641d5f2d3477c46a881ef0",
+      "bytes": 21094,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+      "sha256": "99cf4a658155e491c2f20329ce72c457bc4ee58b71725cea3739bd9506b759b6",
+      "bytes": 29731,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+      "sha256": "96a6a7e00d2696aa1cc6f56d8834aa907246e6902860d65c83f5aca0c2b94a9d",
+      "bytes": 25867,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/amendment-base.sha256",
+      "sha256": "8dbd4a5058daeff897c9d2afbbd62f982ca91cfd3dccb0e4bc190cf1cc46dc8b",
+      "bytes": 2236,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/amendment-manifest.json",
+      "sha256": "b40f89618133b3f66b788d262932039d74232442a0deb41fb3969c643beb6ffc",
+      "bytes": 13444,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/amendment.patch",
+      "sha256": "0ea04ddfa4b7582bd14576fb834c2c8afd2b8dfbb54fd91a7717a10510695ece",
+      "bytes": 39787,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/apps/android/src/main/AndroidManifest.xml",
+      "sha256": "7e3f57a5f39c46c64bda63f4ad2df0e48345cf992d71d9c92e3ce49e0f3d66e3",
+      "bytes": 1284,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/apps/android/src/main/kotlin/com/ukkera/pos/android/MainActivity.kt",
+      "sha256": "0077b0b3748f7699d5b6e7391470cf6a971e0c115c1efdb818f2b6b59d3f6f2b",
+      "bytes": 2441,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/apps/desktop/src/main/kotlin/com/ukkera/pos/desktop/Main.kt",
+      "sha256": "e141a33e6d5745480d0897f3867c6269ca9c90b1677c113fa9c60b9224d21087",
+      "bytes": 2566,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/artifact.sha256",
+      "sha256": "3ef91528d379b27b0899c93508f1a02e6551e37df599268933c0b09286c984a3",
+      "bytes": 16406,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/base-manifest.json",
+      "sha256": "e933d7ecb2a21b86e9aa14fc10aee1485487b0ff9bdf06a8039f190c54354f50",
+      "bytes": 8058,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/base.sha256",
+      "sha256": "9dac419d0212776d8c4845a3ab4fa9bb5bd6d08e6b4c31d9a4f19bc7242c6fa1",
+      "bytes": 1289,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/changes.patch",
+      "sha256": "8c70f1c058e791bc7a794a8efdd04b6450d1d5ad2d9fa382322dbf885d4ba101",
+      "bytes": 178293,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/dependencies.sha256",
+      "sha256": "c0d05b4e2ac29d806b7fd25d10d91998de6cdfd1fb14253910d2a6a9c00b3539",
+      "bytes": 5727,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/dependency-manifest.json",
+      "sha256": "40a7fdd935844cf5aedee18e2ad768712427fb6daf22d435b55f09d076f6c14c",
+      "bytes": 29434,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/dependency-snapshots.sha256",
+      "sha256": "deedfb6c95cc6baf49a3646498f5ebea366933eb9ed4ab9d4f91eaa1e31c3188",
+      "bytes": 5298,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs-manifest.json",
+      "sha256": "b003c56ff5d2c3cb052b414ec5774cddf5a4bca77a2463979f5255981ed202e7",
+      "bytes": 36564,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/contracts/BRANCH-REPORTS-V2-PUBLIC-CONTRACT.md",
+      "sha256": "28c2697343259910e323b793a5bfde5d9afb93cad1c1cba81a3bb9866001037f",
+      "bytes": 5710,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/contracts/EXPORT-AUDIT-V2-PUBLIC-CONTRACT.md",
+      "sha256": "c6de620917cc5b509a8996286d550faaf3381e0fc2d510f4874defb0b07c6dee",
+      "bytes": 9691,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/app-gateway/build.gradle.kts",
+      "sha256": "0ac5441dada3cb2c405c094784629b71f2e368b13879a065fc89b166342110ad",
+      "bytes": 1242,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportWorkflow.kt",
+      "sha256": "5865c2002cffc3d7948040c345daf573002939cbfb748336c085eb0714e7b0d3",
+      "bytes": 13044,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointBranchGateway.kt",
+      "sha256": "d9ddbb5a01850516592b86e63fb0b542598dfbd0a37bf0c4f3bd96291b719e8d",
+      "bytes": 31800,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalWorkflowMapping.kt",
+      "sha256": "a2721e5304873cd5b33efe306f35ed019dc7118be71313993fd057d06907cad9",
+      "bytes": 32128,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportContract.kt",
+      "sha256": "55f57b872e8b8f8194831a2b9b70efef8863761914ff5a57577925d374a455f2",
+      "bytes": 3777,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportCsv.kt",
+      "sha256": "f36265b66a5d756a3003f6ebaa48c5c809b38fcfd00b8e6a7ea872a4b84ae5b6",
+      "bytes": 2544,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportContractV1.kt",
+      "sha256": "30f2998294bdd592a9af2565f6feae54c95d3a3fb9d22f6ab68b4c19018a410e",
+      "bytes": 5484,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportHandlersV1.kt",
+      "sha256": "3f6ba78e93906bc06620458689e615486279ad59a8e688ffbb1ccf626f2809bb",
+      "bytes": 6023,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportStorageV1.kt",
+      "sha256": "b34adde3da4c53c07e90e2a5e6d7e9319d26e5fc2f78566989e3b104ce644b54",
+      "bytes": 8560,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportReads.kt",
+      "sha256": "551dfc4f9a56bb98853f56c3b3bdaaa8e087d2a2a78fd6acf67cd52337162bd2",
+      "bytes": 12500,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+      "sha256": "4ebaf0b0e35beab4a1bf3f4016c98577fd0e739ca9f867d068d8b918c552ebf0",
+      "bytes": 6188,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/apps/android/build.gradle.kts",
+      "sha256": "927486b784ad9f3a57b1794ecf1ad5260ce45e6369a09357b8de64b6d68035e7",
+      "bytes": 623,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/apps/desktop/build.gradle.kts",
+      "sha256": "826cd53d774907d26c81175fb55e89a1ea4c76c47d20c22a13558f8a543dc417",
+      "bytes": 1022,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CommandContract.kt",
+      "sha256": "6d18b2a2e7f52d133d4525373b161c1201f71765be03d6cb2ca39a97f69af0df",
+      "bytes": 13929,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClient.kt",
+      "sha256": "8dd9491ea9ffa8e4cacfb40575f26be0d1beacc3313c20f583b616c4f99898ad",
+      "bytes": 5735,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+      "sha256": "2bc00124dc216d20a3cde1878c16667c09104b4da2d2e685437167a337d2d949",
+      "bytes": 32609,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt",
+      "sha256": "dd22a20602aebbd1dec7164c44d88a3868d097f596d15fb80ebdd54d7a7e906d",
+      "bytes": 7641,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ReadContract.kt",
+      "sha256": "3598d0b8d3ca617093ed04c018cb6bae0c076e909d2448c402957aee68a580af",
+      "bytes": 3174,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/recovery/src/commonMain/kotlin/com/ukkera/pos/recovery/RecoveryAdmission.kt",
+      "sha256": "4cd9c0a1628f9a492ae5dce6ad07c19f9171e864a743bec8ebe8b631b3196a4c",
+      "bytes": 29834,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Digest.kt",
+      "sha256": "d0bf9394d5844d6573a888a0d3479d4c407e5e877e265043df7de851969748bc",
+      "bytes": 2306,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/security/src/commonMain/kotlin/com/ukkera/pos/security/ResultRecovery.kt",
+      "sha256": "3a19554b7bcf289cb144a2abb1219700c73ed6defe70980ca8012df5151a0125",
+      "bytes": 5280,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Scope.kt",
+      "sha256": "0636c9ec67e08304a59a78f6b8ea71b19f2d91eec421a04633b4df5412388880",
+      "bytes": 1029,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/types/src/commonMain/kotlin/com/ukkera/pos/types/BusinessTime.kt",
+      "sha256": "f8401f7e331a92ba95fb6fd3d0b1b33dd77b96f6b965e3e3b260c113988bdcc4",
+      "bytes": 7048,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/types/src/commonMain/kotlin/com/ukkera/pos/types/Identifiers.kt",
+      "sha256": "3f2caa32fb46f699006131e62fbeb24e77157a1e5fd73ea935d08998bc8e8e2f",
+      "bytes": 4633,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/gradle/libs.versions.toml",
+      "sha256": "33e089b6fcde058b525dcbf550a846a41b1778cef19e5c29a290eabfa0765b62",
+      "bytes": 3241,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/ui/app/build.gradle.kts",
+      "sha256": "8adf1550dbb62e00128154bc842feb4f1def4961fe394c4eb7963f0ab28c8f08",
+      "bytes": 2276,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportPresentation.kt",
+      "sha256": "c938e80ff34eb88f4e16afaf974037581d6673f4f1ed3df3fa68a8a6d79ccb03",
+      "bytes": 2661,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraApp.kt",
+      "sha256": "3479df063c42acf3f247d1dcec733074a32b57e61d5846db5724a94b51afb006",
+      "bytes": 20451,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraRuntime.kt",
+      "sha256": "096b4898a8a3bab8ce4e8d5f2e6ebcc0f35ea14dec28a53d941e8bd9257bb327",
+      "bytes": 26611,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/navigation/AppNavigator.kt",
+      "sha256": "3e03ea3cb53815e28e3047469020100bf12dcc1e3d6809656c966f600d9cfd70",
+      "bytes": 18141,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/navigation/AppRoute.kt",
+      "sha256": "e67c9e9760e4cffad37d681f7dfa0c048df08a631e4e84ce2e878101c9ca3ef3",
+      "bytes": 5247,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/Copy.kt",
+      "sha256": "2800d590ac1c414eda4a6c0858a54073f01b7f0cefac41ed7e25e1daf29d6965",
+      "bytes": 21482,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/DesignSystem.kt",
+      "sha256": "99a9c50985f468bdfeff1bc87f3eb1357c53118dd407b6f9cc5dd304430355d0",
+      "bytes": 11028,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/HANDOFF.md",
+      "sha256": "fb807f79ebc44349b51e6e61ff45db7e5ff2359d882b0a035d7c13b546437720",
+      "bytes": 6312,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/PUBLIC-BEHAVIOR.md",
+      "sha256": "759aec9127984ae26e5d1d7df8df3ce003ff72532756b5853d8fd23221a58504",
+      "bytes": 8239,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/SCOPE.md",
+      "sha256": "4209def355560a0b3addab551eec96ea473d5f06cdab6d0bdff87a8bbb5a9d2a",
+      "bytes": 2616,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/artifact.sha256",
+      "sha256": "a4df567c413ce4ead27a5b774b5f153a27d98e2514e6da571c17b72004ed26a9",
+      "bytes": 4737,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/base-manifest.json",
+      "sha256": "504f5fd504a49764e333dca5cb8e9463a82af34176c64a1528c319a4fdf48ab0",
+      "bytes": 3241,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/changes.patch",
+      "sha256": "0d6af561128d786ecf3f5df955b4d65b67bae7080b0ace448dce593117284a92",
+      "bytes": 165328,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/dependencies.sha256",
+      "sha256": "f9598425f6eb7132e8ef822169ad1ba22737f23153506eb3068968454dce600a",
+      "bytes": 5361,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/final-live-observations.json",
+      "sha256": "32a53bd69e94a848ee74bac6aa6d1cd1e3f0c03d582ed8e9fd669389a6fd1051",
+      "bytes": 4135,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/live-basis-observations.json",
+      "sha256": "8b5b9b77078d42c3e7209911f8930373059dcf4489a67c2cc2e820f1cd389577",
+      "bytes": 2734,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/prerequisite-pins.sha256",
+      "sha256": "16aa0099c128f5f7bf8c6353f483fed0c973c90faa55901e6fa1daddd8e6dbb1",
+      "bytes": 7017,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/provenance.sha256",
+      "sha256": "46621b0bb1f19e694cc45251f6a583b265e7d8f6f3f9fc361cb07d519f49c92e",
+      "bytes": 738,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/source-manifest.json",
+      "sha256": "664c7dd414879eb717e24809801250effffcc44ec4cbc23f722697d2f5acf9ba",
+      "bytes": 7428,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/integration/audit-integrated/RESULT.json",
+      "sha256": "eedc292132ef5dfb20a610e7d0e144a18660ef74161914423ffdcc9b877a2c7f",
+      "bytes": 2479,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/integration/audit-integrated/source-after.json",
+      "sha256": "27ec4d9d220d62389873ba3352566d8849883dd7345a3c046df670e6df5085a4",
+      "bytes": 122294,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/integration/current-frozen/RESULT.json",
+      "sha256": "d5e547ee4503e3e3af387ce45f55a591fbe3169baed8dff45d4a3d067fd6c040",
+      "bytes": 527,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/integration/current-frozen/source-after.json",
+      "sha256": "7ce716f440dc03680a376a0f4f2b12755afd4f42c2a9b62447f99e6eb6fc6f18",
+      "bytes": 122482,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/platform-source/CACHE-PROVENANCE.json",
+      "sha256": "7a8e2704a45304802b0a95deedc2e4f6e7786318d3943b955f2eadefc62747c5",
+      "bytes": 5094,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/platform-source/android-16.0.0_r1-FileOutputStream.java",
+      "sha256": "f16972f1f1d4b059e2a4d4fda1fb1d432f645e80f7c96d6fd4b2c719917ad139",
+      "bytes": 23640,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/platform-source/android-16.0.0_r1-Os.java",
+      "sha256": "3626c380001e14ccdc8a0cc84cec33ff38987d8a07a16b5c1441c7d50a5094ac",
+      "bytes": 48842,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/platform-source/android-16.0.0_r1-OsConstants.java",
+      "sha256": "fb539b5ceebd52cfcd4f5e2eafebf7252b7ded3c7886eb9c22d74803cfa33dad",
+      "bytes": 55600,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/platform-source/android-7.0.0_r1-FileOutputStream.java",
+      "sha256": "a2ac1e58af935ea841dfa64bc97ea7c3dd1cd4709cbd74904b7549551da8ea55",
+      "bytes": 16376,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/platform-source/android-7.0.0_r1-Os.java",
+      "sha256": "f94be72dfc68ebac1c6242056132449efe6840a185c25213a3800a653d6310d8",
+      "bytes": 28673,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/platform-source/android-7.0.0_r1-OsConstants.java",
+      "sha256": "75ebebfc5fc2c57d24896411e514c679fcc8c71bdd9207b1a72be441e8bb54cd",
+      "bytes": 39635,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/platform-source/android-7.0.0_r1-StructStat.java",
+      "sha256": "688f61776a9fa06ec2bfb90a97c6360950a0a15fa3ad44f601dcc40c4a490739",
+      "bytes": 3089,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/platform-source/android-reference-Os.html",
+      "sha256": "594d5085a27368bacc769791259035495fd1cfd94087dfd1255a4b644a373e2b",
+      "bytes": 2467085,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/platform-source/android-reference-OsConstants.html",
+      "sha256": "c0cdad698dfa07bf76fe3bc79a565bd7a7091d30fedbe08c3706d7269042171e",
+      "bytes": 2684640,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/review-v1/AOSP-CONTEXTIMPL-EVIDENCE.json",
+      "sha256": "23592e446717a0c30c18fbbf08d6ab21af1d88e19405bac5d4c3563f168b36b6",
+      "bytes": 7947,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/review-v1/DELIVERY.json",
+      "sha256": "00764e25cb962aab8122baec28c44c333532645c28f24ee5a5b58f11ff5be06f",
+      "bytes": 4946,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/review-v1/REVIEW.md",
+      "sha256": "62e06a05b466dc329450dd126b625f7b88f71335eb67b2f0ff5e7045903355ff",
+      "bytes": 12719,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/review-v1/SEAL.sha256",
+      "sha256": "019c4f600d1f7c64fa3de1ec7c5e1c9a5c2dcf091d538779db1b0ad5c92f3ff3",
+      "bytes": 699,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/prerequisite-pins.sha256",
+      "sha256": "0bcda36603a15fbb264243f4c7e2e58a4b3820ec9d36c5286c9e2bb855066cef",
+      "bytes": 4719,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/production-paths.txt",
+      "sha256": "6a2d8655681b215aca6e2ebec1ba53eb4655a86be9b81c032700abfc0fdebc05",
+      "bytes": 1186,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/provenance.sha256",
+      "sha256": "09a7009feaed2fa25f7220468d4f7a02daa44e9963ecdf2c5c07018ab69f2d02",
+      "bytes": 863,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/source-integrity.txt",
+      "sha256": "7f8fac0d6789496009d70f4e4f578315dd2002316b7c7ad2571a919b90c41dfc",
+      "bytes": 1941,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/source-manifest.json",
+      "sha256": "1157b31e97fe4273ec9db22c9934c271bf0d6441674d4abf087e151b2e631ede",
+      "bytes": 18349,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/source-readback.json",
+      "sha256": "cea1463ae743072e919e3a5506fd6a57c1387eb7880cb4aacc2edc1392cce40d",
+      "bytes": 20041,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/staged.sha256",
+      "sha256": "f9d1d7b33759ad88b044eac5899fdd2e5b71bb0b73e09ce268829e313c46c691",
+      "bytes": 2176,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportDocumentsProvider.kt",
+      "sha256": "454f866442df52c0ae729c75e3757c3a009cca7c9d38ae25b1351abd33dc2df6",
+      "bytes": 5365,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportFiles.kt",
+      "sha256": "c0f33bc753d4ca60e634fe8063a54b8bfd98c3515506e90494d707c5274be830",
+      "bytes": 26242,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt",
+      "sha256": "aa8feff879a5c4ece544aec1a16b5f932ebfaf7177ca762027aa2b5260725343",
+      "bytes": 8723,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportExportPresentation.kt",
+      "sha256": "1fb9903be7311703b8c2f8366480e2015291fc34a120e3e7ed9bf62d7776dd83",
+      "bytes": 2233,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+      "sha256": "fdc246ac4d81f32d961f13d93238d0726f9922f2aa05afa53cc0079d64792712",
+      "bytes": 36490,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "sha256": "affe3cfeb76de72c3f4406f5e7669f05174a5b01e331340490811e5242c4d8c5",
+      "bytes": 24124,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "sha256": "bc60ef9bde8dcb271c683f081502d728ebe18afacc4e8a0b80995ba27b00f85e",
+      "bytes": 51041,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalBranchReportScreen.kt",
+      "sha256": "37136a5e3d4de2e9d0b64cea6c3ad799ae9ee96e7529cdde6162d27c61988b7f",
+      "bytes": 37116,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalWorkflowScreens.kt",
+      "sha256": "061bab3f67d67c36bcffaf491373a5ad3fb8ea3722dc6eb569b70f7e6d9a12b1",
+      "bytes": 42433,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/jvmMain/kotlin/com/ukkera/pos/app/files/DesktopLocalBranchReportFiles.kt",
+      "sha256": "7e3a658f72817c24d81abad4838093cc1b86529fb7d11b4cf0da189cdb04ec3c",
+      "bytes": 22759,
+      "inspections": [
+        "Opaque byte identity check only; not acceptance.",
+        "Selected production source anchors read for wiring ONLY; never expected-result authority.",
+        "Production source excerpt inventory for already selected wiring anchors.",
+        "Final captured-source byte-identity preservation check."
+      ]
+    }
+  ],
+  "byte_pinning_does_not_imply_semantic_review": true,
+  "never_executed": [
+    "frozen design_builder.py",
+    "application/compiler/Gradle",
+    "production serializers/hashes/validators",
+    "case evaluator",
+    "network/dependency commands"
+  ],
+  "writes_only": "/root/projects/ukkera/ukkera-pos-independent-qa/wiring/report-export-fresh-v1-STAGED",
+  "planned_followup_excluded": "Lead separately assigned Unicode filename stage source review AFTER this seal. That stage has not been read/pinned/reviewed here; no resolution inferred."
+}

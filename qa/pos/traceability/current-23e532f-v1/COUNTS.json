@@ -1,0 +1,33 @@
+{
+  "source_fingerprint_sha256": "23e532f7f374b4b5a3f1ce849055c314284d1dcf7000cfc1d99687ddd0f0fa2f",
+  "source_inputs": 661,
+  "requirements": 325,
+  "features": 105,
+  "original_scenarios": 141,
+  "gates": 79,
+  "local_or_mixed_NOT_RUN": 318,
+  "central_only_DEFERRED_NOT_PASS": 7,
+  "cases": {
+    "total": 699,
+    "NOT_RUN": 699,
+    "PARTIAL": 0,
+    "PASS": 0
+  },
+  "assertions": {
+    "total": 2576,
+    "NOT_RUN": 2576,
+    "PARTIAL": 0,
+    "PASS": 0
+  },
+  "platform_profiles_NOT_RUN_NOT_VERIFIED": 30,
+  "prior_source_outcomes_inherited": false,
+  "fhd": {
+    "cases": 54,
+    "assertions": 233,
+    "global_invariants": 6,
+    "originals_referenced_not_completed": 53
+  },
+  "all_full_passes": 0,
+  "owner_readiness": "NOT_READY",
+  "application_acceptance": false
+}

@@ -28,12 +28,27 @@ internal suspend fun PurchasingReader.advance(id: DomainId): PurchasingAdvanceCu
     }
     val value = (advance.value.body as PurchasingBody.SupplierAdvance).value
     check(advance.row.revision == Revision(1) && value.id == id && value.amount.currency == Currency.EGP && value.amount.minor > 0L)
-    val payment = row(LocalSupplierSettlementProfile.PAYMENT, value.paymentId) ?: error("Purchasing advance payment unavailable")
-    val paid = (payment.value.body as PurchasingBody.SupplierPayment).value
-    supplierAttempt(paid.target.settlementId) ?: error("Purchasing advance payout attempt unavailable")
-    check(payment.row.revision == Revision(1) && paid.id == id && value.paymentId == id && paid.supplierId == value.supplierId &&
-        paid.target.invoiceId == null && paid.target.allocationId == null && value.amount == paid.amount &&
-        value.paymentSource == PurchasingSource.from(payment.row))
+    val payment: PurchasingRow = when (value.paymentSource.kind) {
+        LocalSupplierSettlementProfile.PAYMENT -> {
+            val row = row(LocalSupplierSettlementProfile.PAYMENT, value.paymentId) ?: error("Purchasing advance payment unavailable")
+            val paid = (row.value.body as PurchasingBody.SupplierPayment).value
+            supplierAttempt(paid.target.settlementId) ?: error("Purchasing advance payout attempt unavailable")
+            check(row.row.revision == Revision(1) && paid.id == id && value.paymentId == id && paid.supplierId == value.supplierId &&
+                paid.target.invoiceId == null && paid.target.allocationId == null && value.amount == paid.amount &&
+                value.paymentSource == PurchasingSource.from(row.row))
+            row
+        }
+        LocalSupplierSettlementProfile.NON_CASH -> {
+            val row = row(LocalSupplierSettlementProfile.NON_CASH, value.paymentId) ?: error("Purchasing advance non-cash source unavailable")
+            val nonCash = (row.value.body as PurchasingBody.NonCashSettlement).value
+            check(row.row.revision in setOf(Revision(1), Revision(2)) && nonCash.id == value.paymentId &&
+                nonCash.supplierId == value.supplierId && nonCash.status == SettlementClearanceStatus.CLEARED &&
+                nonCash.excessAdvanceId == id && nonCash.excessRecordedAsAdvance == value.amount &&
+                value.paymentSource == PurchasingSource.from(row.row))
+            row
+        }
+        else -> error("Purchasing advance payment source kind unsupported: ${value.paymentSource.kind}")
+    }
     val index = row(LocalSupplierSettlementProfile.ADVANCE_ALLOCATIONS, id) ?: error("Purchasing advance allocation index unavailable")
     val state = index.value.body as PurchasingBody.AdvanceAllocations
     check(state.advanceId == id && state.allocationIds.size <= LocalSupplierSettlementProfile.MAX_ENTRIES &&
@@ -48,7 +63,7 @@ internal suspend fun PurchasingReader.advance(id: DomainId): PurchasingAdvanceCu
         val entry = row(LocalSupplierSettlementProfile.ALLOCATION, allocationId) ?: error("Purchasing advance allocation unavailable")
         val allocation = (entry.value.body as PurchasingBody.SettlementAllocation).value
         check(entry.row.revision == Revision(1) && allocation.id == allocationId && allocation.advanceId == id &&
-            allocation.supplierId == value.supplierId && allocation.paymentId == paid.id && allocation.paymentSource == value.paymentSource &&
+            allocation.supplierId == value.supplierId && allocation.paymentId == value.paymentId && allocation.paymentSource == value.paymentSource &&
             allocation.advanceSource == PurchasingSource.from(advance.row) && allocation.advanceAllocationSource == previousSource &&
             allocation.unappliedAdvanceBefore == value.amount - allocated && allocation.amount.currency == value.amount.currency &&
             allocation.amount.minor in 1L..(value.amount - allocated).minor)
@@ -91,7 +106,10 @@ internal suspend fun PurchasingReader.invoiceSettlements(
             image.source.kind == LocalSupplierSettlementProfile.INVOICE_SETTLEMENTS && image.source.revision.value >= 1L &&
             state.allocationIds.size <= LocalSupplierSettlementProfile.MAX_ENTRIES &&
             state.settlementIds.size <= LocalSupplierSettlementProfile.MAX_ENTRIES &&
-            state.allocationIds.distinct().size == state.allocationIds.size && state.settlementIds.distinct().size == state.settlementIds.size &&
+            state.nonCashSettlementIds.size <= LocalSupplierSettlementProfile.MAX_ENTRIES &&
+            state.allocationIds.distinct().size == state.allocationIds.size &&
+            state.settlementIds.distinct().size == state.settlementIds.size &&
+            state.nonCashSettlementIds.distinct().size == state.nonCashSettlementIds.size &&
             eventIds.add(state.lastEventId))
         val original = originalCommand(image.record.producer.operationId)
         val eventWrite = original.aggregateWrites.single { it.key == purchasingKey(LocalSupplierSettlementProfile.EVENT, state.lastEventId) }
@@ -109,8 +127,11 @@ internal suspend fun PurchasingReader.invoiceSettlements(
     val images = mutableListOf<PurchasingSettlementIndexImage>()
     var allocationIds = emptyList<DomainId>()
     var settlementIds = emptyList<DomainId>()
+    var nonCashIds = emptyList<DomainId>()
     val attempts = mutableMapOf<DomainId, PurchasingSupplierAttempt>()
     val attemptSources = mutableMapOf<DomainId, PurchasingSource>()
+    val nonCashEntries = mutableMapOf<DomainId, PurchasingNonCashSettlement>()
+    val nonCashSources = mutableMapOf<DomainId, PurchasingSource>()
     var allocated = purchaseZero()
     var reserved = purchaseZero()
     for (current in reverse.asReversed()) {
@@ -134,7 +155,7 @@ internal suspend fun PurchasingReader.invoiceSettlements(
                 observeSupplierCashStart(LocalSupplierCashFacts.requireStart(original))
                 check(selected.invoiceId == value.id && selected.supplierId == value.supplierId &&
                     purchasingSupplierSelectionMatches(selected, event.basisBefore) && request.settlementId !in settlementIds &&
-                    event.attemptSource == null && event.originalSource == null && event.resolutionSource == null)
+                    event.attemptSource == null && event.originalSource == null && event.resolutionSource == null && event.nonCashSource == null)
                 val write = original.aggregateWrites.single { it.key == purchasingKey(LocalSupplierSettlementProfile.ATTEMPT, request.settlementId) }
                 val attempt = (decodePurchasingRecord(write.payload).body as PurchasingBody.SettlementAttempt).value
                 check(attempt.status == PurchasingSupplierAttemptStatus.AWAITING_ATTESTATION && attempt.basisBefore == event.basisBefore &&
@@ -147,7 +168,7 @@ internal suspend fun PurchasingReader.invoiceSettlements(
                 val result = LocalSupplierCashCodec.result(original.result) as LocalSupplierCashResult.Applied
                 val id = result.target.settlementId
                 val before = attempts[id] ?: error("Purchasing application lost its Start")
-                check(event.attemptSource == attemptSources.getValue(id) && result.target == before.target)
+                check(event.attemptSource == attemptSources.getValue(id) && result.target == before.target && event.nonCashSource == null)
                 val write = original.aggregateWrites.single { it.key == purchasingKey(LocalSupplierSettlementProfile.ATTEMPT, id) }
                 val after = (decodePurchasingRecord(write.payload).body as PurchasingBody.SettlementAttempt).value
                 requireSupplierAttemptTransition(before, after, original.operationId, result.action, result.phase)
@@ -168,7 +189,8 @@ internal suspend fun PurchasingReader.invoiceSettlements(
             }
             PurchasingSettlementEventKind.ALLOCATE_ADVANCE -> {
                 val request = LocalSupplierSettlementCodec.allocation(original.normalized)
-                check(request.invoice.invoiceId == value.id && purchasingSupplierSelectionMatches(request.invoice, event.basisBefore))
+                check(request.invoice.invoiceId == value.id && purchasingSupplierSelectionMatches(request.invoice, event.basisBefore) &&
+                    event.nonCashSource == null)
                 val entry = row(LocalSupplierSettlementProfile.ALLOCATION, request.allocationId)
                     ?: error("Purchasing explicit advance allocation unavailable")
                 val allocation = (entry.value.body as PurchasingBody.SettlementAllocation).value
@@ -178,9 +200,97 @@ internal suspend fun PurchasingReader.invoiceSettlements(
                 requireAllocationFunds(allocation)
                 allocationIds += request.allocationId; allocated += request.amount
             }
+            PurchasingSettlementEventKind.RECORD_NON_CASH -> {
+                val request = LocalSupplierSettlementCodec.recordNonCash(original.normalized)
+                check(request.invoice.invoiceId == value.id && request.invoice.supplierId == value.supplierId &&
+                    purchasingSupplierSelectionMatches(request.invoice, event.basisBefore) && request.settlementId !in nonCashIds &&
+                    event.attemptSource == null && event.nonCashSource == null && event.originalSource == null && event.resolutionSource == null)
+                val write = original.aggregateWrites.single { it.key == purchasingKey(LocalSupplierSettlementProfile.NON_CASH, request.settlementId) }
+                val nc = (decodePurchasingRecord(write.payload).body as PurchasingBody.NonCashSettlement).value
+                val writeSource = purchasingSource(write)
+                check(nc.id == request.settlementId && nc.invoiceId == value.id && nc.supplierId == value.supplierId &&
+                    nc.instrument == request.instrument && nc.documentaryReference == request.documentaryReference &&
+                    nc.evidenceId == request.evidenceId && nc.amount == request.amount && nc.basisBefore == event.basisBefore &&
+                    nc.recordOperationId == original.operationId && nc.resolutionOperationId == null &&
+                    nc.amountAppliedToInvoice.minor + nc.excessRecordedAsAdvance.minor == nc.amount.minor &&
+                    nc.amountAppliedToInvoice.minor <= (checkNotNull(event.basisBefore.remainingDue) - reserved).minor)
+                when (nc.status) {
+                    SettlementClearanceStatus.PENDING_CLEARANCE -> {
+                        reserved += nc.amountAppliedToInvoice
+                    }
+                    SettlementClearanceStatus.CLEARED -> {
+                        if (nc.amountAppliedToInvoice.minor > 0L) {
+                            val allocationId = checkNotNull(nc.allocationId)
+                            val allocationRow = row(LocalSupplierSettlementProfile.ALLOCATION, allocationId)
+                                ?: error("Purchasing non-cash cleared allocation unavailable")
+                            val allocatedValue = (allocationRow.value.body as PurchasingBody.SettlementAllocation).value
+                            check(allocatedValue.basisBefore == event.basisBefore && allocatedValue.advanceId == null &&
+                                allocatedValue.id == allocationId && allocatedValue.invoiceId == value.id &&
+                                allocatedValue.supplierId == value.supplierId && allocatedValue.paymentId == nc.id &&
+                                allocatedValue.paymentSource == writeSource && allocatedValue.amount == nc.amountAppliedToInvoice)
+                            requireAllocationFunds(allocatedValue)
+                            allocationIds += allocationId; allocated += nc.amountAppliedToInvoice
+                        }
+                        if (nc.excessRecordedAsAdvance.minor > 0L) {
+                            val excessId = checkNotNull(nc.excessAdvanceId)
+                            val advCut = advance(excessId) ?: error("Purchasing non-cash cleared advance unavailable")
+                            val adv = (advCut.advance.value.body as PurchasingBody.SupplierAdvance).value
+                            check(adv.paymentId == nc.id && adv.paymentSource == writeSource && adv.amount == nc.excessRecordedAsAdvance)
+                        }
+                    }
+                    SettlementClearanceStatus.BOUNCED_REVERSED -> error("Recorded non-cash settlement cannot start bounced")
+                }
+                nonCashEntries[request.settlementId] = nc
+                nonCashSources[request.settlementId] = writeSource
+                nonCashIds += request.settlementId
+            }
+            PurchasingSettlementEventKind.RESOLVE_NON_CASH -> {
+                val request = LocalSupplierSettlementCodec.resolveNonCash(original.normalized)
+                val before = nonCashEntries[request.settlementId] ?: error("Purchasing non-cash resolution lost its record")
+                check(before.status == SettlementClearanceStatus.PENDING_CLEARANCE &&
+                    event.nonCashSource == nonCashSources.getValue(request.settlementId) &&
+                    request.invoice.invoiceId == value.id && request.invoice.supplierId == value.supplierId &&
+                    purchasingSupplierSelectionMatches(request.invoice, event.basisBefore) &&
+                    event.attemptSource == null && event.originalSource == null && event.resolutionSource == null)
+                val write = original.aggregateWrites.single { it.key == purchasingKey(LocalSupplierSettlementProfile.NON_CASH, request.settlementId) }
+                val after = (decodePurchasingRecord(write.payload).body as PurchasingBody.NonCashSettlement).value
+                val writeSource = purchasingSource(write)
+                requireNonCashTransition(before, after, original.operationId, request.cleared, request.evidenceId, request.reasonCode, original.recordedAt)
+                reserved -= before.amountAppliedToInvoice
+                if (request.cleared) {
+                    if (after.amountAppliedToInvoice.minor > 0L) {
+                        val allocationId = checkNotNull(after.allocationId)
+                        val allocationRow = row(LocalSupplierSettlementProfile.ALLOCATION, allocationId)
+                            ?: error("Purchasing non-cash cleared allocation unavailable")
+                        val allocatedValue = (allocationRow.value.body as PurchasingBody.SettlementAllocation).value
+                        check(allocatedValue.basisBefore == event.basisBefore && allocatedValue.advanceId == null &&
+                            allocatedValue.id == allocationId && allocatedValue.invoiceId == value.id &&
+                            allocatedValue.supplierId == value.supplierId && allocatedValue.paymentId == after.id &&
+                            allocatedValue.paymentSource == writeSource && allocatedValue.amount == after.amountAppliedToInvoice)
+                        requireAllocationFunds(allocatedValue)
+                        allocationIds += allocationId; allocated += after.amountAppliedToInvoice
+                    }
+                    if (after.excessRecordedAsAdvance.minor > 0L) {
+                        val excessId = checkNotNull(after.excessAdvanceId)
+                        val advCut = advance(excessId) ?: error("Purchasing non-cash cleared advance unavailable")
+                        val adv = (advCut.advance.value.body as PurchasingBody.SupplierAdvance).value
+                        check(adv.paymentId == after.id && adv.paymentSource == writeSource && adv.amount == after.excessRecordedAsAdvance)
+                    }
+                } else {
+                    after.allocationId?.let { id -> check(row(LocalSupplierSettlementProfile.ALLOCATION, id) == null) }
+                    after.excessAdvanceId?.let { id ->
+                        row(LocalSupplierSettlementProfile.ADVANCE, id)?.let { existing ->
+                            check((existing.value.body as PurchasingBody.SupplierAdvance).value.paymentId != after.id)
+                        }
+                    }
+                }
+                nonCashEntries[request.settlementId] = after
+                nonCashSources[request.settlementId] = writeSource
+            }
         }
-        check(current.body.allocationIds == allocationIds && current.body.settlementIds == settlementIds)
-        check(supplierInvoiceHeadroomFits(images.size + 1, allocationIds.size, attempts.values))
+        check(current.body.allocationIds == allocationIds && current.body.settlementIds == settlementIds &&
+            current.body.nonCashSettlementIds == nonCashIds)
+        check(supplierInvoiceHeadroomFits(images.size + 1, allocationIds.size, attempts.values, nonCashEntries = nonCashEntries.values))
         check(allocated.minor >= 0L && reserved.minor >= 0L)
         images += current.copy(allocated = allocated, reserved = reserved)
     }
@@ -191,7 +301,13 @@ internal suspend fun PurchasingReader.invoiceSettlements(
             (current.value.body as PurchasingBody.SettlementAttempt).value == attempts.getValue(id))
         current
     }
-    return PurchasingSettlementLedger(index, currentAllocations, currentAttempts, allocated, reserved, images)
+    val currentNonCash = nonCashIds.map { id ->
+        val current = row(LocalSupplierSettlementProfile.NON_CASH, id) ?: error("Purchasing non-cash settlement unavailable")
+        check(PurchasingSource.from(current.row) == nonCashSources.getValue(id) &&
+            (current.value.body as PurchasingBody.NonCashSettlement).value == nonCashEntries.getValue(id))
+        current
+    }
+    return PurchasingSettlementLedger(index, currentAllocations, currentAttempts, allocated, reserved, images, currentNonCash)
 }
 
 internal fun purchasingSupplierSelectionMatches(selection: LocalSupplierCashSource, basis: PurchasingSupplierCashBasis): Boolean {
@@ -254,20 +370,63 @@ internal suspend fun PurchasingReader.requireSettlementRecognitionBasis(invoice:
         basis.recognized == matches.take(count.toInt()).fold(purchaseZero()) { total, event -> total + event.net + event.tax })
 }
 
+internal fun requireNonCashTransition(
+    before: PurchasingNonCashSettlement,
+    after: PurchasingNonCashSettlement,
+    resolutionOperationId: OperationId,
+    cleared: Boolean,
+    evidenceId: DomainId,
+    reasonCode: String,
+    resolvedAt: UtcInstant,
+) {
+    check(before.status == SettlementClearanceStatus.PENDING_CLEARANCE &&
+        before.resolutionOperationId == null && before.resolutionEvidenceId == null &&
+        before.resolutionReasonCode == null && before.resolvedAt == null)
+    check(after == before.copy(
+        status = if (cleared) SettlementClearanceStatus.CLEARED else SettlementClearanceStatus.BOUNCED_REVERSED,
+        resolutionOperationId = resolutionOperationId,
+        resolutionEvidenceId = evidenceId,
+        resolutionReasonCode = reasonCode,
+        resolvedAt = resolvedAt,
+    ))
+}
+
 internal suspend fun PurchasingReader.requireAllocationFunds(allocation: PurchasingSupplierAllocation) {
     check(allocation.amount.currency == Currency.EGP && allocation.amount.minor > 0L)
-    val payment = row(LocalSupplierSettlementProfile.PAYMENT, allocation.paymentId) ?: error("Purchasing source payment unavailable")
-    val paid = (payment.value.body as PurchasingBody.SupplierPayment).value
-    check(payment.row.revision == Revision(1) && PurchasingSource.from(payment.row) == allocation.paymentSource && paid.supplierId == allocation.supplierId)
-    supplierAttempt(paid.target.settlementId) ?: error("Purchasing source payout attempt unavailable")
-    if (allocation.advanceId == null) {
-        check(paid.target.invoiceId == allocation.invoiceId && paid.target.allocationId == allocation.id && paid.amount == allocation.amount &&
-            allocation.advanceSource == null && allocation.advanceAllocationSource == null && allocation.unappliedAdvanceBefore == null)
-    } else {
-        val advance = advance(allocation.advanceId) ?: error("Purchasing source advance unavailable")
-        check(advance.payment.row.key.id == paid.id && advance.advance.row.key.id == allocation.advanceId &&
-            allocation.id in (advance.index.value.body as PurchasingBody.AdvanceAllocations).allocationIds &&
-            PurchasingSource.from(advance.advance.row) == allocation.advanceSource)
+    when (allocation.paymentSource.kind) {
+        LocalSupplierSettlementProfile.PAYMENT -> {
+            val payment = row(LocalSupplierSettlementProfile.PAYMENT, allocation.paymentId) ?: error("Purchasing source payment unavailable")
+            val paid = (payment.value.body as PurchasingBody.SupplierPayment).value
+            check(payment.row.revision == Revision(1) && PurchasingSource.from(payment.row) == allocation.paymentSource && paid.supplierId == allocation.supplierId)
+            supplierAttempt(paid.target.settlementId) ?: error("Purchasing source payout attempt unavailable")
+            if (allocation.advanceId == null) {
+                check(paid.target.invoiceId == allocation.invoiceId && paid.target.allocationId == allocation.id && paid.amount == allocation.amount &&
+                    allocation.advanceSource == null && allocation.advanceAllocationSource == null && allocation.unappliedAdvanceBefore == null)
+            } else {
+                val advance = advance(allocation.advanceId) ?: error("Purchasing source advance unavailable")
+                check(advance.payment.row.key.id == paid.id && advance.advance.row.key.id == allocation.advanceId &&
+                    allocation.id in (advance.index.value.body as PurchasingBody.AdvanceAllocations).allocationIds &&
+                    PurchasingSource.from(advance.advance.row) == allocation.advanceSource)
+            }
+        }
+        LocalSupplierSettlementProfile.NON_CASH -> {
+            val nonCashRow = row(LocalSupplierSettlementProfile.NON_CASH, allocation.paymentId) ?: error("Purchasing source non-cash settlement unavailable")
+            val nonCash = (nonCashRow.value.body as PurchasingBody.NonCashSettlement).value
+            check(nonCashRow.row.revision in setOf(Revision(1), Revision(2)) &&
+                PurchasingSource.from(nonCashRow.row) == allocation.paymentSource &&
+                nonCash.supplierId == allocation.supplierId && nonCash.status == SettlementClearanceStatus.CLEARED)
+            if (allocation.advanceId == null) {
+                check(nonCash.invoiceId == allocation.invoiceId && nonCash.allocationId == allocation.id &&
+                    nonCash.amountAppliedToInvoice == allocation.amount &&
+                    allocation.advanceSource == null && allocation.advanceAllocationSource == null && allocation.unappliedAdvanceBefore == null)
+            } else {
+                val advance = advance(allocation.advanceId) ?: error("Purchasing source non-cash advance unavailable")
+                check(advance.payment.row.key.id == nonCash.id && advance.advance.row.key.id == allocation.advanceId &&
+                    allocation.id in (advance.index.value.body as PurchasingBody.AdvanceAllocations).allocationIds &&
+                    PurchasingSource.from(advance.advance.row) == allocation.advanceSource)
+            }
+        }
+        else -> error("Purchasing allocation payment source kind unsupported: ${allocation.paymentSource.kind}")
     }
 }
 

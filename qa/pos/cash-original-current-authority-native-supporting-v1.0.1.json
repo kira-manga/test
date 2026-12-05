@@ -1,0 +1,33 @@
+{
+  "id": "POS-CASH-ORIGINAL-CURRENT-AUTHORITY-NATIVE-SUPPORTING",
+  "mapping_version": "cash-original-current-authority-native-supporting-v1.0.1",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "frozen_utc": "2026-11-19T21:10:24.182682+00:00",
+  "original_inputs": {
+    "qa/pos/freezes/local-checkout-restart-v1/cases.md": "333cc0f87da89f20a90e32de57cd1932d60736b102b69daacb2f456fbd72ea64",
+    "qa/pos/freezes/local-checkout-restart-v1/fixtures.json": "39305e7b56b511053cf85681e90d69252cd2f47ea076cbaf3b98e4d8224cc9f0"
+  },
+  "supporting_cases": [
+    "LCR-006",
+    "LCR-008",
+    "LCR-009",
+    "LCR-010"
+  ],
+  "checks": [
+    "Record a real 11400 minor EGP counted pay-in and a separate exact stale-revision refusal against 100000 minor EGP opening cash. Verify exact original canonical body and retained outcomes independently.",
+    "Use a genuinely enrolled current foreign actor to look up both existing originals and a nonexistent operation for the original owner. The same authority refusal discloses no original or existence information.",
+    "Apply an actual head-approved policy successor removing CASH_MOVE while preserving scoped current read and original recovery. Confirm existing-only native Master reopen and fresh same-actor authentication. No newly requested pay-in can commit, while both original results and same-ID retries preserve original actor, payload, sequence, epoch and time.",
+    "A changed payload conflicts and a never submitted original returns writer-confirmed absence. An explicitly targeted current OPERATION_RESULT_RECOVERY denial blocks the applied original and its retry. The other original remains accessible, and cash stays 111400 with revision 1, one cash movement and one retained result/journal/audit/outbox set per original."
+  ],
+  "supplementary_evidence": [
+    "#270 accepted-caller interruption, native Client and Master close/reopen, exact retained result and same-ID replay.",
+    "#266 genuine current device withdrawal and loss of access.",
+    "Existing native tampered NonSale result/source refusal and controlled unavailable-transport outcomes. Corruption and transport uncertainty cannot be classified as authoritative absence."
+  ],
+  "limits": [
+    "Linux same-device native POSIX with software key custody. This supports the named cash command/current-authority path. Real installed device and broader RPC/application scenarios remain separate."
+  ],
+  "revision_notes": "The frozen v1.0.0 checks remain. Run 02 observed a genuine audited supervisor lookup because the stock fixture granted OPERATION_RESULT_RECOVERY. Enroll the synthetic foreign actor without that explicit supervisory permission, assert its genuine current session, and keep the identical denied-outcome checks. Native root, exact audit, old mapping and failed assertion are preserved. No production grant/owner/audit behavior changes.",
+  "prior_mapping_sha256": "cf088dba411f42cf6c48aa0525371278c369028ccf1b85535887d92110f577c9"
+}

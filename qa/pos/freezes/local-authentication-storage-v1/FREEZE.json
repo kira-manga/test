@@ -1,0 +1,55 @@
+{
+  "freeze_format": 1,
+  "version": "local-authentication-storage-v1",
+  "frozen_at_utc": "2026-10-27T18:06:34.864625+00:00",
+  "state": "FROZEN_NOT_EXECUTED_PREREQUISITES_OPEN",
+  "design": "qa/pos/designs/local-authentication-storage-v1",
+  "designer": "/root/authentication_storage_test_design",
+  "lead_freezer": "/root",
+  "implementers": {
+    "authentication_and_persistence": [
+      "/root/independent_review",
+      "/root"
+    ]
+  },
+  "executor": "NOT_ASSIGNED",
+  "source_at_freeze": "92136886c04ce7c99dcb90cff0f73733102f9cf3",
+  "source_state": "DIRTY_SOURCE_NOT_EXECUTION_EVIDENCE",
+  "review": "Lead integrity/isolation review: five delivered hashes and nine permitted input hashes checked. All expectations copied byte-for-byte; original draft/unfrozen labels preserved as immutable designer output. This manifest freezes the packet. No application or case execution.",
+  "case_count": 24,
+  "original_scenarios": {
+    "path": "qa/pos/requirements/original/POS_TEST_TRACEABILITY.csv",
+    "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+    "count": 141,
+    "status": "UNCHANGED_NO_NEW_PASS"
+  },
+  "central_status": "HELD_NOT_RUN",
+  "execution_policy": "Bind public production operations, genuine synthetic protected provisioning, real durable storage, read-only observations, dependencies/faults/clocks and compatibility corpus separately before affected cases. Preserve all case inputs/assertions/oracles and explicit ambiguities. No unsafe raw callback, mock credential verification or inherited native/physical/RPC qualification.",
+  "members": [
+    {
+      "name": "EXECUTION-REGISTER.csv",
+      "sha256": "a50d14eb4379c89c0c4bbac552296feba97fb0c7aee9eab4697487bf9ce390d6",
+      "bytes": 14740
+    },
+    {
+      "name": "ISOLATION-ATTESTATION.md",
+      "sha256": "f6019d798a4c83d40927df086fe2d0d6960f6e7daf95abec8b6b73698cc0e741",
+      "bytes": 3058
+    },
+    {
+      "name": "PREREQUISITES-AND-AMBIGUITIES.md",
+      "sha256": "dfb853ae249201d9c73fdc1509d7ac5719b281477746554a9ca3a054e5c0d52b",
+      "bytes": 10563
+    },
+    {
+      "name": "READ-SET.json",
+      "sha256": "1a31fd3cd4d1272060e8f2893ef667e332da61615db85c100b3a6a94b08f77d1",
+      "bytes": 5010
+    },
+    {
+      "name": "SPECIFICATION.md",
+      "sha256": "790fd8b355a78fb7ded5209752018f37a3a29e9cce04923397a3422447dd59a6",
+      "bytes": 45039
+    }
+  ]
+}

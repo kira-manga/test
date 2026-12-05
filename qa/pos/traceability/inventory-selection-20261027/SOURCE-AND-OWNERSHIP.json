@@ -1,0 +1,180 @@
+{
+  "schema": "new-source-non-inheriting-traceability/v1",
+  "utc": "2026-10-27T12:59:18.540693+00:00",
+  "metadata_author": "/root",
+  "base_git_commit": "7a334d9292b2a48633efbb0ada272444c1df02c9",
+  "source_fingerprint_sha256": "10ca821cba81df954264d443406e2405e294a043e31e3ff68f40a62ed38f25f9",
+  "source_input_count": 787,
+  "new_component_implementer_and_integrator": "/root",
+  "source_reviewer": "/root (lead only; NOT independent review)",
+  "new_components": [
+    "Paged current-session SKU/supplier/warehouse picker for retail/purchasing/allowances/routes/legacy transfers",
+    "Separate authorized stock costs/profile reads and durable fresh-empty initialization using existing handler/bytes",
+    "Shared refresh/post-acknowledgement query construction retains inventory section"
+  ],
+  "production_files": {
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalConfigurationWorkflow.kt": "44e14f392550ba570d135f32eca0fc7d62ddcfdd509244647850c14454fd7050",
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt": "f0636efef7ca8dce5b27f7055938a1eb40de58932e7dc4c03d54961c74a9db7b",
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalOrderWorkflow.kt": "8936d9aa40065c2fec504c9651ed1d5c6b41be45a7a46ca52bfc9f9157826426",
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalPurchasingForms.kt": "935bf3eeb076e01feb777ea2907fd6621dba485b5d3e4e99e9e9e65fa168dc24",
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalReferenceSelection.kt": "3063994afcaa9e62141ffc32ae8833035163094e6bbcf020132b91276b86f40c",
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalStockAdministrationWorkflow.kt": "80afafc04d2d1afcc5a45c6bbe2df3705e7ed96cac20d03e5bf20fbc6bde9972",
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalStockWorkflow.kt": "be140ea8d864e4cf0705ce38b5a9aed6523cc80d1a8846ca77998ded577329e5",
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalWorkflowLabels.kt": "85107837201ba1456da16546e64e5adb021ebffb60c1549751cfddb0d4136817",
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalWorkflowMapping.kt": "424447af99584efedef1a901631db4d25f37d90f0ba820de6c2ea34240a05913",
+    "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockRelationalContractV2.kt": "314e5826ca1194416f5a09acca4f13a0e756b1469c24d8823b034595b7101529",
+    "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockRelationalInitialization.kt": "1673c7ba8db48881cbaa6dc96360798dcc60fc87e8f7680883951b2bcfb2cffa",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalFormInput.kt": "dae9f98a4d8bad66733c0277b4ad252ee1c4979ff2cbae17d825af57b494c14b",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalReferenceSelection.kt": "50559a4e30ceb69701f3af4f0576392c589dca0b1ee36379988885dc28969432",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt": "8e34edc49fdd5f7e127462d75eaea67a966aa3c7abb9e97db05641bc366c5ff0",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt": "d0c2d53f4b3c3767f6adab9f57b43c2e380b54c133f9a9992affc0ca07639fc8",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalReferencePickerDialog.kt": "4bd47f1d347c6e5209e73d90b37b93d85715ac066a61b3ba3636013ab1b27d62",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalWorkflowScreens.kt": "9cdb5f594b2f3230f25490287307161e2ec8a6ce99b82e8d926946662f5c33b5"
+  },
+  "source_requirements": [
+    "POS_OPERATIONAL_SPECIFICATION.md \u00a7\u00a72/3/8/11",
+    "POS_COMPANY_POLICIES_AND_CATALOG.md \u00a7\u00a77/8",
+    "POS_PURCHASING_AND_RECEIVING_DESIGN.md \u00a7\u00a73/4/7",
+    "FINAL-PLAN.md \u00a7\u00a74/7/8/10/12/14"
+  ],
+  "independent_designer_for_existing_commerce_cases": "/root/qa_commerce",
+  "existing_frozen_case_links": [
+    "COM-X-SETUP-OPENINGS-I",
+    "COM-X-SETUP-OPENINGS-E",
+    "COM-STK-06-I",
+    "COM-STK-06-E",
+    "COM-STK-07-I",
+    "COM-STK-07-E",
+    "COM-PUR-02-I",
+    "COM-PUR-02-E",
+    "COM-PUR-09-I",
+    "COM-PUR-09-E",
+    "COM-TAX-03-I",
+    "COM-TAX-03-E"
+  ],
+  "case_links_are_complete_coverage": false,
+  "new_path_specific_independent_designer": null,
+  "new_independent_test_design": "MISSING focused picker/initialization/cost-disclosure/lifecycle/fault coverage. Existing frozen anchors are not exhaustive coverage or passes. No helpers or implementer-derived oracles.",
+  "frozen_hashes": {
+    "qa/pos/freezes/commerce-v1/cases.json": "755831e35d5fb93bc2f48828d891b34f4147b103549a97fb05e5ee9716ea9d04",
+    "qa/pos/freezes/commerce-v1/FREEZE-MANIFEST.json": "45b4e5cdf94f73fb51726acacfe96f742ca4a61d167ad425d5637a277a2eec0d",
+    "qa/pos/freezes/commerce-v1/ISOLATION.md": "2cd1f621b6c7f19eba7903d314f5a92f04201c37ffeb6a37ae4be02b79cabfd5",
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/freezes/auth-v1/FREEZE-MANIFEST.json": "697f7732ac1b6f24bf7b854b9f605d3cf2b2c48c32b50db2285219fbe5f52018",
+    "qa/pos/freezes/auth-v1/ISOLATION.md": "1c3db4bd9ae0ccccd32cd0b8769dc1622ad74e5dce70e03f9e1d35d241eeda23"
+  },
+  "new_test_cases_or_expected_values_authored": false,
+  "modified_test_inputs_assertions_or_expected_values": false,
+  "independent_acceptance_executor": "NO_CURRENT_SOURCE_ACCEPTANCE_EXECUTION",
+  "existing_regression_executor": "/root; unchanged historical regressions, NOT independent acceptance",
+  "current_existing_regression_counts": {
+    "domain/inventory": {
+      "tests": 189,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "adapters/inventory-store": {
+      "tests": 104,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "ui/app": {
+      "tests": 45,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "evidence": [
+    {
+      "packet": "apps/pos/.workspace/evidence/local-compile/20261027T125007.640263Z-5557c977c84746f5926a8e68ded36efd",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "source_fingerprint_sha256": "10ca821cba81df954264d443406e2405e294a043e31e3ff68f40a62ed38f25f9",
+      "verification_sha256": "49c52c7c4e9aa7e3e35036099524dfb16261f80cca396d1e9b5be972c89b4c1c",
+      "source_manifest_sha256": "38069856bf5ff5af7bceeaecc6931d559e21264648772c6403eda83d3b4bc391",
+      "durations_seconds": [
+        147.708
+      ],
+      "source_unchanged": true
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-only/20261027T125404.207901Z",
+      "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+      "source_fingerprint_sha256": "10ca821cba81df954264d443406e2405e294a043e31e3ff68f40a62ed38f25f9",
+      "verification_sha256": "fb4e24e94cd6adab74c0479168ea2654e02f68862979be3411d5031a954ae164",
+      "source_manifest_sha256": "38069856bf5ff5af7bceeaecc6931d559e21264648772c6403eda83d3b4bc391",
+      "durations_seconds": [
+        68.645
+      ],
+      "source_unchanged": true
+    }
+  ],
+  "earlier_evidence_not_inherited": [
+    {
+      "packet": "apps/pos/.workspace/evidence/local-only/20261027T112045.698093Z",
+      "status": "FAIL",
+      "source_fingerprint_sha256": "df95b401e06aebbff7e9e0e55295cc05199f2311de36c3b8342f60dc6553708a",
+      "verification_sha256": "ced106b3096bc4619e04cd6710f4fe94ddf4e300fc4240f6f9b3ccf58bd9ad16",
+      "source_manifest_sha256": "b5831711ed016fbb12d433b363f3161193da5c69d50d5597d438c9becc35955f",
+      "durations_seconds": [
+        28.944
+      ],
+      "source_unchanged": true
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-only/20261027T095805.619314Z",
+      "status": "FAIL",
+      "source_fingerprint_sha256": "ed90e11c350ef1f3a37df25acacdb709f1def574d366c604bff2b0350bfc7a86",
+      "verification_sha256": "2b6645d8efb512c67978ca8d6aec5e9bbebfe1f956673fc656a7ba97ef207fc2",
+      "source_manifest_sha256": "bbcbd92e394ce9225d71476b9e03a2844ddaf526bdf23e103f0420e45193ca84",
+      "durations_seconds": [
+        63.944
+      ],
+      "source_unchanged": true
+    }
+  ],
+  "assembled_debug_artifact": {
+    "source_fingerprint_sha256": "10ca821cba81df954264d443406e2405e294a043e31e3ff68f40a62ed38f25f9",
+    "base_git_commit": "7a334d9292b2a48633efbb0ada272444c1df02c9",
+    "assembly_packet": "apps/pos/.workspace/evidence/local-compile/20261027T125007.640263Z-5557c977c84746f5926a8e68ded36efd",
+    "apk": "android-debug.apk",
+    "bytes": 31365286,
+    "sha256": "ab20bed1315cd983a426c2b5e788d43501f2aa1cfb77f6c4a0e56ac5a675a961",
+    "classification": "DEBUG_ASSEMBLY_ONLY_NOT_NATIVE_QUALIFIED_NOT_OWNER_READY",
+    "captured_utc": "2026-10-27T12:54:47.894145+00:00",
+    "local_packet": "apps/pos/.workspace/evidence/inventory-selection-artifact/20261027T125447.894145Z",
+    "zip_crc_check": "PASS",
+    "observed_dex_members": {
+      "LocalReferencePickerDialog": [
+        "classes9.dex"
+      ],
+      "LocalStockAdministrationWorkflowKt": [
+        "classes7.dex"
+      ],
+      "LocalReferenceSelectionKt": [
+        "classes7.dex"
+      ]
+    },
+    "integrity_classification": "LEAD_ARTIFACT_INTEGRITY_ONLY_NOT_DEVICE_EXECUTION"
+  },
+  "database_latest_attempt": "Earlier ed90e11c failed test compilation at removed raw throttle callback; zero DB executions. No DB execution on this source.",
+  "security_latest_attempt": "Earlier df95b401: 139 executed, 2 unchanged table-profile failures. Not rerun or inherited here.",
+  "scope_totals": {
+    "features": 105,
+    "original_scenarios": 141,
+    "gates": 79,
+    "local_or_mixed_NOT_RUN": 318,
+    "central_only_DEFERRED_NOT_PASS": 7
+  },
+  "complete_requirement_passes": 0,
+  "central_implementation_and_verification": "HELD_NOT_RUN",
+  "remaining_blockers": [
+    "Operational original native/Room installation and general restart/recovery",
+    "Genuine company Ed25519 publication/native P-256 trust join; no signature reinterpretation",
+    "Physical money/return authorities; employee/device enrollment; full local workflows/LAN/backup",
+    "Normalized warehouse transfers, linked cost corrections, imports/openings and full retail/food capacity",
+    "Independent acceptance/focused design and real device/platform/peripheral qualification"
+  ]
+}

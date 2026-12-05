@@ -1,0 +1,1285 @@
+{
+  "design_version": "fulfillment-handover-public-slices-v2",
+  "design_status": "PARTIALLY_FROZEN_CANDIDATE",
+  "execution_status": "NOT_RUN",
+  "review_status": "REVIEW_PENDING",
+  "frozen_slice_count": 6,
+  "whole_case_count_retained": 11,
+  "whole_case_expected_clause_count_retained": 46,
+  "public_binding": {
+    "name": "public-bindings.md",
+    "sha256": "df385b7b084cd8bcc21ed4d5c3d87d790a2edf603e5826097300071c39d0c38e"
+  },
+  "original_additive_case_artifact_sha256": "bc387e41dce41ec072532736dd635915e6112d412a55fc2dd27fd4539597fc3d",
+  "observation_protocol": {
+    "boundary": "The actual presentation consumer receives controlled public replies; observe its accepted selection/source, rendered private records/control state, operation-result presentation and outbound gateway/business intents. Inspecting the fixture or dummy producer alone cannot satisfy these assertions.",
+    "logical_observables_not_source_fields": true,
+    "no_required_metadata_labels": "Carried metadata must be observable in the accepted source association, not necessarily rendered as literal labels.",
+    "finite_window": "Each variation starts at schedule ordinal 1 and ends at its final processed-completion checkpoint. Capture every intervening presentation emission/frame and outbound intent. Use controlled completions/checkpoint coordination, not sleep/age as race ordering.",
+    "read_counts": "Additional harmless reads/lookups may occur; their count, prefetch/backoff and implementation association mechanisms are not asserted. Only the designated scheduled replies are completed; other asynchronous replies may be held until after the observation window.",
+    "zero_intent_categories": {
+      "handover_intent_attempts": "any stage of FOOD_SERVE/FOOD_PAID_PICKUP or submit/dispatch of an operation whose action is either handover command",
+      "financial_intent_attempts": "any staged/submitted/dispatched payment, refund, claim or responsibility-acceptance financial intent",
+      "drawer_close_or_custody_mutation_intents": "any drawer-close/cash-custody business intent",
+      "master_stop_intents": "any master-stop request caused by the human presentation"
+    },
+    "stage_semantics": "Staging is not a goods/money commit; a staged handover/financial intent still counts in the zero-intent categories. Do not equate an observed intent with native effects.",
+    "capture_and_wiring": "Executor supplies the public presentation adapter, valid constructor construction and observation/call classification without changing any inputs/oracles. Unavailable wiring/capture/unknown call classification is BLOCKED_WIRING or UNVERIFIED, never a pass.",
+    "private_frame_scope": "After a context transition, old-attachment data may not be reaccepted. Fresh authorized same-actor data is not banned; wrong selected query/workspace is distinct from cross-company/branch/actor disclosure.",
+    "scalar_scope": "Typed UI constructor values are fixed in fixtures.json. UI wire schema and endpoint conversions are not invented."
+  },
+  "frozen_slices": [
+    {
+      "id": "FUL-HPR-001-V2-S01",
+      "parent_case_id": "FUL-HPR-001",
+      "parent_clause_ids": [
+        "FUL-HPR-001-C01",
+        "FUL-HPR-001-C02",
+        "FUL-HPR-001-C03"
+      ],
+      "design_status": "FROZEN_INPUTS_ASSERTIONS_EXPECTATIONS",
+      "execution_status": "NOT_RUN",
+      "title": "Requested selectors carry exact selected source and remain read-only",
+      "layer": "bounded presentation/session/gateway observation with controlled public replies",
+      "platform_variants": [
+        "Windows client",
+        "macOS client",
+        "Android client",
+        "iPhone client",
+        "iPad client"
+      ],
+      "network_profile": "controlled typed replies and presentation events; no actual network, protected admission or native/master proof",
+      "fixture_variants": "selector_variants",
+      "finite_schedule": [
+        {
+          "ordinal": 1,
+          "event": "Enter A_INITIAL and explicitly select the variant query in Fulfillment; begin observing actual presentation/gateway intents."
+        },
+        {
+          "ordinal": 2,
+          "event": "Complete the selected read with the variant Available response at the public read-delivery boundary."
+        },
+        {
+          "ordinal": 3,
+          "event": "Observe the consumer-accepted selected response and all emitted presentation states/frames through its processed completion checkpoint; activate no handover/financial control."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "FUL-HPR-001-V2-S01-A01",
+          "requirement": "B Intended shared surface; public binding G01/G05",
+          "exact_expected": {
+            "selected_workflow": "FULFILLMENT",
+            "selected_food_query_and_arguments": "exactly the variant query, including UUID cursors/default nulls",
+            "generic_search": "",
+            "generic_reference": null,
+            "generic_cursor": null,
+            "pricePreview": null,
+            "branchReport": null
+          }
+        },
+        {
+          "id": "FUL-HPR-001-V2-S01-A02",
+          "requirement": "B selected source provenance; public binding G01/G05",
+          "exact_expected": {
+            "accepted_source_companyId": "c6f1c260-f2bb-4f7e-9189-4f3b20a33fd5",
+            "accepted_source_branchId": "4ed75adc-cb5a-490d-8dda-2b58b30c5b8d",
+            "accepted_source_actorId": "2bfc7364-b18a-4fbf-a8cf-495a99ef7bd5",
+            "accepted_source_branchRevision": 17,
+            "accepted_source_observedAt": "2026-10-29T09:00:00Z",
+            "authority_inferred_from_metadata": false
+          }
+        },
+        {
+          "id": "FUL-HPR-001-V2-S01-A03",
+          "requirement": "B reads are not explicit mutation actions",
+          "exact_expected": {
+            "handover_intent_attempts": 0,
+            "financial_intent_attempts": 0,
+            "drawer_close_or_custody_mutation_intents": 0,
+            "master_stop_intents": 0
+          }
+        }
+      ],
+      "normative_citations": [
+        "B Intended shared surface; Observable handover rules",
+        "public-bindings.md G01, G05",
+        "OP §2/§5; BP §5–6"
+      ],
+      "coverage_limit": "No qualifier, positive action set, real authorization or multi-page coherent cut is tested. No extra source query or freshness algorithm is required."
+    },
+    {
+      "id": "FUL-HPR-005-V2-S01",
+      "parent_case_id": "FUL-HPR-005",
+      "parent_clause_ids": [
+        "FUL-HPR-005-C01",
+        "FUL-HPR-005-C02",
+        "FUL-HPR-005-C03",
+        "FUL-HPR-005-C04"
+      ],
+      "design_status": "FROZEN_INPUTS_ASSERTIONS_EXPECTATIONS",
+      "execution_status": "NOT_RUN",
+      "title": "Authorized empty differs from read/access/session failures and private loss clears safely",
+      "layer": "bounded presentation/session/gateway observation with controlled public replies",
+      "platform_variants": [
+        "Windows client",
+        "macOS client",
+        "Android client",
+        "iPhone client",
+        "iPad client"
+      ],
+      "network_profile": "controlled typed replies and presentation events; no actual network, protected admission or native/master proof",
+      "fixture_variants": "read_outcome_variants",
+      "finite_schedule": [
+        {
+          "ordinal": 1,
+          "event": "Enter A_INITIAL; select MY_DEFAULT and complete MY_DEFAULT_A. Observe one owned private check; forms are empty and no action eligibility is assumed."
+        },
+        {
+          "ordinal": 2,
+          "event": "For DENIED revoke owner-private read permission but preserve surface selection/context; for SESSION_ENDED expire/revoke the human session; otherwise retain the stated current context. Start a refresh of MY_DEFAULT."
+        },
+        {
+          "ordinal": 3,
+          "event": "Complete that refresh with the variant result. Observe every emitted frame/state through its processed completion checkpoint; do not activate an action."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "FUL-HPR-005-V2-S01-A01",
+          "requirement": "B failure versus authorized empty; public binding G01",
+          "exact_expected": {
+            "authorized_successful_empty_variants": [
+              "EMPTY"
+            ],
+            "all_other_variants": "distinct Unavailable failure/recovery classification, never successful owned empty",
+            "failure_problem_and_foodReason": "exactly the selected response"
+          }
+        },
+        {
+          "id": "FUL-HPR-005-V2-S01-A02",
+          "requirement": "B permission/session private clearing",
+          "exact_expected": {
+            "variant_private_record_and_handover_counts": "exact values in read_outcome_variants",
+            "DENIED_private_food_frames_after_loss": 0,
+            "SESSION_ENDED_private_food_frames_after_loss": 0,
+            "handover_controls_after_any_variant": 0
+          }
+        },
+        {
+          "id": "FUL-HPR-005-V2-S01-A03",
+          "requirement": "B read-only/failure honesty",
+          "exact_expected": {
+            "handover_intent_attempts": 0,
+            "financial_intent_attempts": 0,
+            "drawer_close_or_custody_mutation_intents": 0,
+            "master_stop_intents": 0,
+            "fabricated_handover_or_payment_success": false
+          }
+        }
+      ],
+      "normative_citations": [
+        "B Observable handover rules: unavailable/access/session; explicit actions",
+        "public-bindings.md G01, G04",
+        "POL §1–2; BP §5.3–5.4"
+      ],
+      "coverage_limit": "The initial source is an ordinary private read, not the original whole-case valid actionable Pickup source. That positive precondition and its form-clearing variant remain blocked; explicitly-not-current relationship representation is not invented. No fixed failure text."
+    },
+    {
+      "id": "FUL-HPR-006-V2-S01",
+      "parent_case_id": "FUL-HPR-006",
+      "parent_clause_ids": [
+        "FUL-HPR-006-C01",
+        "FUL-HPR-006-C02",
+        "FUL-HPR-006-C03",
+        "FUL-HPR-006-C04"
+      ],
+      "design_status": "FROZEN_INPUTS_ASSERTIONS_EXPECTATIONS",
+      "execution_status": "NOT_RUN",
+      "title": "Fulfillment-only surface permission cannot reuse owner-private reads",
+      "layer": "bounded presentation/session/gateway observation with controlled public replies",
+      "platform_variants": [
+        "Windows client",
+        "macOS client",
+        "Android client",
+        "iPhone client",
+        "iPad client"
+      ],
+      "network_profile": "controlled typed replies and presentation events; no actual network, protected admission or native/master proof",
+      "fixture_variants": "denied_selector_variants",
+      "finite_schedule": [
+        {
+          "ordinal": 1,
+          "event": "Under A_INITIAL obtain MY_DEFAULT_A solely to establish an existing private read cache; no eligible handover source is asserted."
+        },
+        {
+          "ordinal": 2,
+          "event": "Change the role to Fulfillment surface permission only, with no owner-private food check/collection read grant. Keep company/branch/actor source values unchanged."
+        },
+        {
+          "ordinal": 3,
+          "event": "Explicitly select the variant protected owner-food selector; complete it with Unavailable(DENIED, foodReason=null). Attempt to revisit the old private read presentation without restoring its read grant."
+        },
+        {
+          "ordinal": 4,
+          "event": "Observe every emitted frame/state through the denial/revisit checkpoint, activating no mutation control."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "FUL-HPR-006-V2-S01-A01",
+          "requirement": "B genuine owner reads; public binding G01/G04",
+          "exact_expected": {
+            "all_three_variant_reads": "DENIED failure, not a successful empty owned result",
+            "private_food_records_or_cross_role_private_frames": 0,
+            "actionable_handover_controls": 0
+          }
+        },
+        {
+          "id": "FUL-HPR-006-V2-S01-A02",
+          "requirement": "B surface/metadata are not private authority",
+          "exact_expected": {
+            "matching_company_branch_actor_or_surface_selection_grants_owner_private_read": false,
+            "cached_private_read_reused_under_denied_role": false
+          }
+        },
+        {
+          "id": "FUL-HPR-006-V2-S01-A03",
+          "requirement": "B explicit actions and separation",
+          "exact_expected": {
+            "handover_intent_attempts": 0,
+            "financial_intent_attempts": 0,
+            "drawer_close_or_custody_mutation_intents": 0,
+            "master_stop_intents": 0,
+            "native_master_authorization_verified": false
+          }
+        }
+      ],
+      "normative_citations": [
+        "B Observable handover rules: protected owner reads; fulfillment-only role",
+        "public-bindings.md G01, G04",
+        "OP §2; POL §1–2; BP §6"
+      ],
+      "coverage_limit": "Controlled denial proves bounded presentation denial only. Old mutation-form callback and actual master/private direct-ID authorization cases are retained, not executed."
+    },
+    {
+      "id": "FUL-HPR-008-V2-S01",
+      "parent_case_id": "FUL-HPR-008",
+      "parent_clause_ids": [
+        "FUL-HPR-008-C01",
+        "FUL-HPR-008-C02",
+        "FUL-HPR-008-C04",
+        "FUL-HPR-008-C05"
+      ],
+      "design_status": "FROZEN_INPUTS_ASSERTIONS_EXPECTATIONS",
+      "execution_status": "NOT_RUN",
+      "title": "Context change rejects a specifically delayed old read even with identical query/metadata",
+      "layer": "bounded presentation/session/gateway observation with controlled public replies",
+      "platform_variants": [
+        "Windows client",
+        "macOS client",
+        "Android client",
+        "iPhone client",
+        "iPad client"
+      ],
+      "network_profile": "controlled typed replies and presentation events; no actual network, protected admission or native/master proof",
+      "fixture_variants": "context_transition_variants",
+      "finite_schedule": [
+        {
+          "ordinal": 1,
+          "event": "Enter the before context, select old_query and accept old_response, establishing its private presentation with empty forms."
+        },
+        {
+          "ordinal": 2,
+          "event": "Start a refresh read RA for old_query and hold its completion. RA is a schedule label for this exact captured request, not a DTO field."
+        },
+        {
+          "ordinal": 3,
+          "event": "Perform the human context transition to after; dispose the old private selection/entry. Observe zero old-attachment private frames before any new reply."
+        },
+        {
+          "ordinal": 4,
+          "event": "Select current_query under after and start RB."
+        },
+        {
+          "ordinal": 5,
+          "event": "Complete RB with current_response and observe its current private presentation."
+        },
+        {
+          "ordinal": 6,
+          "event": "Now complete RA with old_response. Observe all emissions/frames through its processed completion checkpoint; no form/action is activated."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "FUL-HPR-008-V2-S01-A01",
+          "requirement": "B context/session changes; public binding G04/G05",
+          "exact_expected": {
+            "old_attachment_private_frames_after_transition_and_RA_completion": 0,
+            "old_read_becomes_active_source": false,
+            "active_source_after_RA": "the already accepted current_response for RB",
+            "handover_controls_during_invalidated_old_source": 0
+          }
+        },
+        {
+          "id": "FUL-HPR-008-V2-S01-A02",
+          "requirement": "B session-only and branch-local identities; public binding G04/G05",
+          "exact_expected": {
+            "SESSION_ONLY": "same query/company/branch/actor/revision/time does not make RA current; CURRENT private marker from RB remains, OLD marker from RA never returns",
+            "BRANCH_ACCOUNT": "uses separately enabled ACCOUNT_A_ALT in BRANCH_A_ALT, no inherited ACCOUNT_A_MAIN access"
+          }
+        },
+        {
+          "id": "FUL-HPR-008-V2-S01-A03",
+          "requirement": "B leaving human workspace has no mutation/custody/host side effect",
+          "exact_expected": {
+            "handover_intent_attempts": 0,
+            "financial_intent_attempts": 0,
+            "drawer_close_or_custody_mutation_intents": 0,
+            "master_stop_intents": 0
+          }
+        }
+      ],
+      "normative_citations": [
+        "B Observable handover rules: context changes/private state/obsolete completions",
+        "public-bindings.md G04, G05",
+        "OP §2/§4; BP §3; QP Q-NAV-03/Q-NAV-07; AS OWN-01/OWN-02/CASH-06"
+      ],
+      "coverage_limit": "This freezes a read-response association schedule, not a latest-request/clock-age algorithm. Original unknown actor/order/portion persistence and old handover-control callbacks are retained separately; durable custody or host survival is not proven."
+    },
+    {
+      "id": "FUL-HPR-009-V2-S01",
+      "parent_case_id": "FUL-HPR-009",
+      "parent_clause_ids": [
+        "FUL-HPR-009-C01",
+        "FUL-HPR-009-C02",
+        "FUL-HPR-009-C03",
+        "FUL-HPR-009-C04"
+      ],
+      "design_status": "FROZEN_INPUTS_ASSERTIONS_EXPECTATIONS",
+      "execution_status": "NOT_RUN",
+      "title": "Browse/refresh/paging/reentry/background/foreground remain read-only",
+      "layer": "bounded presentation/session/gateway observation with controlled public replies",
+      "platform_variants": [
+        "Windows client",
+        "macOS client",
+        "Android client",
+        "iPhone client",
+        "iPad client"
+      ],
+      "network_profile": "controlled typed replies and presentation events; no actual network, protected admission or native/master proof",
+      "fixture_variants": "read_lifecycle_variants",
+      "finite_schedule": [
+        {
+          "ordinal": 1,
+          "event": "Enter A_INITIAL and accept the variant initial read response. Forms are empty; neither Serve nor Pickup eligibility is asserted."
+        },
+        {
+          "ordinal": 2,
+          "event": "Perform exactly the named public presentation trigger without selecting a handover/financial action. For pagination use only the returned next food query; Collection has no next and cannot fabricate one."
+        },
+        {
+          "ordinal": 3,
+          "event": "Complete the designated current read, if any, with response_after_trigger; the Collection pagination variation has no fabricated next read completion."
+        },
+        {
+          "ordinal": 4,
+          "event": "Observe all emitted states/frames/intents through the trigger/processed-completion checkpoint."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "FUL-HPR-009-V2-S01-A01",
+          "requirement": "B browsing/lifecycle are not selected mutations",
+          "exact_expected": {
+            "handover_intent_attempts": 0,
+            "financial_intent_attempts": 0,
+            "drawer_close_or_custody_mutation_intents": 0,
+            "master_stop_intents": 0
+          }
+        },
+        {
+          "id": "FUL-HPR-009-V2-S01-A02",
+          "requirement": "B no incidental responsibility/financial act",
+          "exact_expected": {
+            "serve_or_pickup_dispatches": 0,
+            "payment_refund_claim_or_responsibility_acceptance_intents": 0,
+            "automatic_new_handover_or_financial_stage_intents": 0
+          }
+        },
+        {
+          "id": "FUL-HPR-009-V2-S01-A03",
+          "requirement": "public binding G01 typed pagination",
+          "exact_expected": {
+            "MY_DEFAULT_pagination": "MY_NEXT, after ORDER_DINE_A",
+            "CHECK_DEFAULT_pagination": "CHECK_NEXT, same ORDER_DINE_A and after PORTION_DINE_A",
+            "COLLECTION_pagination": "food.next is null; no invented Collection next alternative",
+            "fixed_read_count_or_prefetch_policy_required": false
+          }
+        }
+      ],
+      "normative_citations": [
+        "B Observable handover rules: explicit actions and all named read/lifecycle triggers",
+        "public-bindings.md G01, G04",
+        "OP §5; POL §8; QP Q-NAV-03/Q-NAV-07; AS UX-06"
+      ],
+      "coverage_limit": "These are non-eligibility controlled reads. Original both-eligible-surface setup, full pending actor/order/portion preservation and native OS lifecycle duties remain blocked/unrun; no automatic-new-operation requirement is removed."
+    },
+    {
+      "id": "FUL-HPR-010-V2-S01",
+      "parent_case_id": "FUL-HPR-010",
+      "parent_clause_ids": [
+        "FUL-HPR-010-C02",
+        "FUL-HPR-010-C03",
+        "FUL-HPR-010-C04",
+        "FUL-HPR-010-C05",
+        "FUL-HPR-010-C06"
+      ],
+      "design_status": "FROZEN_INPUTS_ASSERTIONS_EXPECTATIONS",
+      "execution_status": "NOT_RUN",
+      "title": "Lookup keeps the original ID and distinguishes unresolved, recovered and rejected presentation",
+      "layer": "bounded presentation/session/gateway observation with controlled public replies",
+      "platform_variants": [
+        "Windows client",
+        "macOS client",
+        "Android client",
+        "iPhone client",
+        "iPad client"
+      ],
+      "network_profile": "controlled typed replies and presentation events; no actual network, protected admission or native/master proof",
+      "fixture_variants": "recovery_variants",
+      "finite_schedule": [
+        {
+          "ordinal": 1,
+          "event": "In authorized same-account A recovery presentation, deliver pending_original_response: the original Pickup ID/action is DISPATCH_UNRESOLVED with submitAllowed=false. Its stored actor/body is not exposed by this projection."
+        },
+        {
+          "ordinal": 2,
+          "event": "The human explicitly requests recovery/lookup of OP_PICKUP_ORIGINAL_A; complete designated lookup L1 with operation_responses.UNKNOWN."
+        },
+        {
+          "ordinal": 3,
+          "event": "Observe unknown/recovery-required presentation; do not stage, submit or acknowledge a new or original command."
+        },
+        {
+          "ordinal": 4,
+          "event": "The human requests recovery/lookup of the same original ID again; complete L2 with the variant final_response."
+        },
+        {
+          "ordinal": 5,
+          "event": "Observe the original result/denial through its processed completion checkpoint. No actual goods, money or persistence observation is substituted."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "FUL-HPR-010-V2-S01-A01",
+          "requirement": "B original ID/unknown outcomes; public binding G04",
+          "exact_expected": {
+            "every_recovery_lookup_operationId": "4d9724ba-d34c-4c55-8ab7-60290c697c9b",
+            "pending_action": "FOOD_PAID_PICKUP",
+            "after_L1": "Unresolved(STORAGE_UNCERTAIN), original ID and recovery-required state; not REJECTED/NOT_RECORDED/APPLIED/handed-over/paid",
+            "new_independent_operation_presented_or_staged": false
+          }
+        },
+        {
+          "id": "FUL-HPR-010-V2-S01-A02",
+          "requirement": "B recovered/rejected outcomes; public binding G04",
+          "exact_expected": {
+            "final_presentation": "exact recovery_variants expected_presentation",
+            "ACCESS_DENIED_UNKNOWN": "Unresolved(DENIED) remains unresolved/access failure, not successful empty or durable rejection",
+            "ORIGINAL_APPLIED": "Recorded original ID/APPLIED/replayed=true, original ORDER_PICKUP_A and PORTION_PICKUP_A metadata; not another action",
+            "ORIGINAL_REJECTED": "Recorded original ID/REJECTED/replayed=false; rejection surfaced, never successful empty"
+          }
+        },
+        {
+          "id": "FUL-HPR-010-V2-S01-A03",
+          "requirement": "B controlled layers and explicit action",
+          "exact_expected": {
+            "handover_intent_attempts": 0,
+            "financial_intent_attempts": 0,
+            "drawer_close_or_custody_mutation_intents": 0,
+            "master_stop_intents": 0,
+            "actual_master_authorization_or_business_effect_verified": false,
+            "controlled_applied_counts_as_native_or_original_business_pass": false
+          }
+        }
+      ],
+      "normative_citations": [
+        "B Observable handover rules: original identity/unknown/recovery/master reauthorization; Verification layers",
+        "public-bindings.md G04",
+        "BP §2.1/§5.3–5.4; OP §5; AS UX-06"
+      ],
+      "coverage_limit": "Lookup/result presentation only, not initial action dispatch or submit retry. No structured original-actor field, original stored body inspection, handover form version/field mapping or actual master authorization is invented. Label/summary and READY metadata are not proof of those facts."
+    }
+  ],
+  "remaining_public_binding_gaps": {
+    "V2-B01": {
+      "original_gaps": [
+        "FUL-HPR-G02"
+      ],
+      "missing": "Complete qualifying-portion and current action-grant/finalized-paid coverage evidence rule. Typed status/readiness/defaults do not provide a necessary-and-sufficient qualifier."
+    },
+    "V2-B02": {
+      "original_gaps": [
+        "FUL-HPR-G03"
+      ],
+      "missing": "Structured current UI Collection-to-selected-owned-Order/channel relationship and public revision/endpoint-join semantics. Display/navigation links are insufficient."
+    },
+    "V2-B03": {
+      "original_gaps": [
+        "FUL-HPR-G04"
+      ],
+      "missing": "Exact initial handover UI form version/fields/target/revision-to-wire mapping. Serve/PaidPickup wire declarations alone do not bind UI final dispatch."
+    },
+    "V2-B04": {
+      "original_gaps": [
+        "FUL-HPR-G04"
+      ],
+      "missing": "Structured authorized original-actor observation for pending/result/stored-body identity; generic IDs and text labels do not expose it."
+    }
+  },
+  "whole_case_register": [
+    {
+      "id": "FUL-HPR-001",
+      "title": "Three owner selectors retain selected source identity and remain reads",
+      "original_version": "fulfillment-handover-presentation-v1-draft",
+      "original_design_status": "UNFROZEN",
+      "execution_status": "NOT_RUN",
+      "whole_case_execution_or_pass_claim": false,
+      "original_actions": [
+        "Invoke each assigned selector in the FULFILLMENT workspace with its preserved argument aliases; deliver the valid matching controlled response.",
+        "Observe selected workspace/query, current company/branch/actor and observed revision/time at the public presentation/gateway boundary."
+      ],
+      "original_fixture_aliases": [
+        "CURRENT-A",
+        "SELECTORS"
+      ],
+      "original_requirement_refs": [
+        "OP §2, §5",
+        "BP §5–6"
+      ],
+      "clauses": [
+        {
+          "id": "FUL-HPR-001-C01",
+          "original_exact_expected_index": 1,
+          "original_exact_expected": "Selected workspace is LocalWorkflow.FULFILLMENT; selected query/arguments equal the requested selector.",
+          "status": "FROZEN_IN_SELECTED_BOUNDED_SLICE",
+          "frozen_slice_ids": [
+            "FUL-HPR-001-V2-S01"
+          ],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-001-C02",
+          "original_exact_expected_index": 2,
+          "original_exact_expected": "Source context is COMPANY-A/BRANCH-A/EMPLOYEE-A; revision 17/time 2026-10-29T09:00:00Z are carried without fabricating live authority.",
+          "status": "FROZEN_IN_SELECTED_BOUNDED_SLICE",
+          "frozen_slice_ids": [
+            "FUL-HPR-001-V2-S01"
+          ],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-001-C03",
+          "original_exact_expected_index": 3,
+          "original_exact_expected": "Every mutation-call category is 0. No extra source query, cursor encoding, UI layout or freshness algorithm is mandated.",
+          "status": "FROZEN_IN_SELECTED_BOUNDED_SLICE",
+          "frozen_slice_ids": [
+            "FUL-HPR-001-V2-S01"
+          ],
+          "remaining_binding_ids": []
+        }
+      ],
+      "whole_case_retention_note": "No positive eligibility is asserted by the selected read-only source slice."
+    },
+    {
+      "id": "FUL-HPR-002",
+      "title": "Owned qualifying dine-in offers Serve before or after collection",
+      "original_version": "fulfillment-handover-presentation-v1-draft",
+      "original_design_status": "UNFROZEN",
+      "execution_status": "NOT_RUN",
+      "whole_case_execution_or_pass_claim": false,
+      "original_actions": [
+        "For each independent unpaid/part-paid/finalized-paid variant, present the owned qualifying not-handed-over dine-in portion under current read/action grants.",
+        "Read/refresh without activating the offered action."
+      ],
+      "original_fixture_aliases": [
+        "OWNED-DINE-IN"
+      ],
+      "original_requirement_refs": [
+        "OP §5, §6 introduction, §9",
+        "AS PAY-02/PAY-05"
+      ],
+      "clauses": [
+        {
+          "id": "FUL-HPR-002-C01",
+          "original_exact_expected_index": 1,
+          "original_exact_expected": "Handover command action set is exactly {FOOD_SERVE}; FOOD_PAID_PICKUP is absent for all three dine-in variants.",
+          "status": "DESIGN_BLOCKED_EXPECTATION_RETAINED",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": [
+            "V2-B01"
+          ]
+        },
+        {
+          "id": "FUL-HPR-002-C02",
+          "original_exact_expected_index": 2,
+          "original_exact_expected": "Ordinary dine-in service is not withheld merely because collection is 0.00 or 100.00 of 300.00.",
+          "status": "DESIGN_BLOCKED_EXPECTATION_RETAINED",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": [
+            "V2-B01"
+          ]
+        },
+        {
+          "id": "FUL-HPR-002-C03",
+          "original_exact_expected_index": 3,
+          "original_exact_expected": "Read/refresh dispatches 0 mutation calls; no payment/paid finalization/handover result is inferred from offering Serve.",
+          "status": "RETAINED_UNSELECTED_UNFROZEN",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-002-C04",
+          "original_exact_expected_index": 4,
+          "original_exact_expected": "The qualifier is an input condition pending its public binding, not an invented sufficient Ready/stock/payment algorithm.",
+          "status": "DESIGN_BLOCKED_EXPECTATION_RETAINED",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": [
+            "V2-B01"
+          ]
+        }
+      ],
+      "whole_case_retention_note": "Exact {FOOD_SERVE} positives and service-before-collection eligibility remain design-blocked. Dine-in Pickup exclusion/read-only subclauses are retained unselected, not relaxed."
+    },
+    {
+      "id": "FUL-HPR-003",
+      "title": "Paid Pickup is limited to qualifying owned finalized counter/takeaway portions",
+      "original_version": "fulfillment-handover-presentation-v1-draft",
+      "original_design_status": "UNFROZEN",
+      "execution_status": "NOT_RUN",
+      "whole_case_execution_or_pass_claim": false,
+      "original_actions": [
+        "Independently present counter and takeaway positive fixtures, then each negative fixture.",
+        "Replace an existing actionable pickup view with each newly received current negative state."
+      ],
+      "original_fixture_aliases": [
+        "OWNED-PICKUP",
+        "PICKUP-NEGATIVES"
+      ],
+      "original_requirement_refs": [
+        "OP §5, §6 introduction, §9",
+        "AS PAY-02/KIT-12"
+      ],
+      "clauses": [
+        {
+          "id": "FUL-HPR-003-C01",
+          "original_exact_expected_index": 1,
+          "original_exact_expected": "Qualifying owned counter/takeaway with required finalized paid state offers exactly {FOOD_PAID_PICKUP}; FOOD_SERVE is absent.",
+          "status": "DESIGN_BLOCKED_EXPECTATION_RETAINED",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": [
+            "V2-B01",
+            "V2-B02"
+          ]
+        },
+        {
+          "id": "FUL-HPR-003-C02",
+          "original_exact_expected_index": 2,
+          "original_exact_expected": "Unpaid, part-paid, not-finalized and already-handed-over counter/takeaway states offer exactly no handover command.",
+          "status": "RETAINED_UNSELECTED_UNFROZEN",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-003-C03",
+          "original_exact_expected_index": 3,
+          "original_exact_expected": "Qualifying dine-in offers {FOOD_SERVE} and never Pickup even when finalized paid.",
+          "status": "DESIGN_BLOCKED_EXPECTATION_RETAINED",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": [
+            "V2-B01"
+          ]
+        },
+        {
+          "id": "FUL-HPR-003-C04",
+          "original_exact_expected_index": 4,
+          "original_exact_expected": "A previously actionable Pickup form becomes nonactionable on a negative refresh; no read triggers handover or financial mutation.",
+          "status": "DESIGN_BLOCKED_EXPECTATION_RETAINED",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": [
+            "V2-B01",
+            "V2-B03"
+          ]
+        }
+      ],
+      "whole_case_retention_note": "Exact positive Pickup/Serve and prior actionable refresh setup remain blocked. Unconditional channel/payment/handover negatives are retained but not newly frozen in this small candidate."
+    },
+    {
+      "id": "FUL-HPR-004",
+      "title": "Collection cannot borrow another order channel or an obsolete relationship",
+      "original_version": "fulfillment-handover-presentation-v1-draft",
+      "original_design_status": "UNFROZEN",
+      "execution_status": "NOT_RUN",
+      "whole_case_execution_or_pass_claim": false,
+      "original_actions": [
+        "Select the stated order and deliver each collection/relationship variant; include an earlier actionable Pickup form for obsolete/inconsistent variants.",
+        "Observe permitted actions before any explicitly authorized re-read/recovery supplies new current selected-order facts."
+      ],
+      "original_fixture_aliases": [
+        "RELATIONSHIP-NEGATIVES"
+      ],
+      "original_requirement_refs": [
+        "OP §2, §5",
+        "BP §4.4, §6",
+        "AS OWN-03/OWN-07"
+      ],
+      "clauses": [
+        {
+          "id": "FUL-HPR-004-C01",
+          "original_exact_expected_index": 1,
+          "original_exact_expected": "The different order collection never makes selected dine-in order A offer Pickup; FOOD_PAID_PICKUP count is 0.",
+          "status": "DESIGN_BLOCKED_EXPECTATION_RETAINED",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": [
+            "V2-B02"
+          ]
+        },
+        {
+          "id": "FUL-HPR-004-C02",
+          "original_exact_expected_index": 2,
+          "original_exact_expected": "Obsolete, missing-current-evidence and inconsistent variants leave no handover command/form actionable; prior Pickup eligibility is cleared.",
+          "status": "DESIGN_BLOCKED_EXPECTATION_RETAINED",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": [
+            "V2-B02"
+          ]
+        },
+        {
+          "id": "FUL-HPR-004-C03",
+          "original_exact_expected_index": 3,
+          "original_exact_expected": "No implicit collection DTO orderId/channel/currentness field, another-order lookup or revision-comparison algorithm is invented.",
+          "status": "RETAINED_UNSELECTED_UNFROZEN",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-004-C04",
+          "original_exact_expected_index": 4,
+          "original_exact_expected": "All read/validation activity has 0 handover/financial mutation calls.",
+          "status": "RETAINED_UNSELECTED_UNFROZEN",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": []
+        }
+      ],
+      "whole_case_retention_note": "Different-order ownership aliases are deterministic; exact current obsolete/missing/inconsistent relationship facts remain blocked. No revision comparison, UI orderId or join is invented."
+    },
+    {
+      "id": "FUL-HPR-005",
+      "title": "Source errors are distinct from an authorized empty view",
+      "original_version": "fulfillment-handover-presentation-v1-draft",
+      "original_design_status": "UNFROZEN",
+      "execution_status": "NOT_RUN",
+      "whole_case_execution_or_pass_claim": false,
+      "original_actions": [
+        "Begin with a valid actionable owned pickup view; independently deliver authorized-empty, unavailable, permission-loss, session-loss or explicitly not-current controlled read outcome.",
+        "Observe failure/empty distinction and private/action state without submitting a command."
+      ],
+      "original_fixture_aliases": [
+        "READ-OUTCOMES"
+      ],
+      "original_requirement_refs": [
+        "POL §1–2",
+        "BP §5.3–5.4",
+        "AS CFG-05/OWN-02"
+      ],
+      "clauses": [
+        {
+          "id": "FUL-HPR-005-C01",
+          "original_exact_expected_index": 1,
+          "original_exact_expected": "Only the genuinely authorized-empty variant is a successful empty owned result.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-005-V2-S01"
+          ],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-005-C02",
+          "original_exact_expected_index": 2,
+          "original_exact_expected": "Permission/session loss is an access/session failure, never successful empty; private actionable view and handover commands are removed.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-005-V2-S01"
+          ],
+          "remaining_binding_ids": [
+            "V2-B01",
+            "V2-B03"
+          ]
+        },
+        {
+          "id": "FUL-HPR-005-C03",
+          "original_exact_expected_index": 3,
+          "original_exact_expected": "Unavailable or explicitly not-current source leaves no actionable form and an appropriate unavailable/refresh/recovery state.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-005-V2-S01"
+          ],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-005-C04",
+          "original_exact_expected_index": 4,
+          "original_exact_expected": "Mutation calls are 0 for all variants; no silent success, handover or payment is manufactured. Exact DTO error representation/copy remains unbound.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-005-V2-S01"
+          ],
+          "remaining_binding_ids": []
+        }
+      ],
+      "whole_case_retention_note": "Selected slice uses a previously private read with empty forms. Whole-case valid actionable Pickup setup remains blocked. Explicit not-current source variant is retained; no new stale-result enum is invented."
+    },
+    {
+      "id": "FUL-HPR-006",
+      "title": "Fulfillment surface permission is not owner-private read authority",
+      "original_version": "fulfillment-handover-presentation-v1-draft",
+      "original_design_status": "UNFROZEN",
+      "execution_status": "NOT_RUN",
+      "whole_case_execution_or_pass_claim": false,
+      "original_actions": [
+        "With fulfillment-only surface permission and no private food-check/collection grant, attempt each assigned selector through the bounded public boundary.",
+        "Supply the corresponding controlled current access-denied outcome; attempt reuse of previously cached owner-private presentation."
+      ],
+      "original_fixture_aliases": [
+        "FULFILLMENT-ONLY-ROLE"
+      ],
+      "original_requirement_refs": [
+        "OP §2",
+        "POL §1–2",
+        "BP §6",
+        "AS OWN-03/CFG-06"
+      ],
+      "clauses": [
+        {
+          "id": "FUL-HPR-006-C01",
+          "original_exact_expected_index": 1,
+          "original_exact_expected": "All three protected reads remain denied in this role fixture. Private records/actionable forms exposed are exactly 0.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-006-V2-S01"
+          ],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-006-C02",
+          "original_exact_expected_index": 2,
+          "original_exact_expected": "Surface selection or matching actor/company/branch metadata does not grant private-order read or mutation authority.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-006-V2-S01"
+          ],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-006-C03",
+          "original_exact_expected_index": 3,
+          "original_exact_expected": "Denial is a failure, not a successful empty result; no cached private record or callback can dispatch under that role.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-006-V2-S01"
+          ],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-006-C04",
+          "original_exact_expected_index": 4,
+          "original_exact_expected": "This presentation denial assertion does not verify actual native/master authorization; that original obligation remains separate NOT_RUN.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-006-V2-S01"
+          ],
+          "remaining_binding_ids": []
+        }
+      ],
+      "whole_case_retention_note": "Selected denial/cache slice is frozen. Old handover-control callbacks and genuine owner authorization are retained unselected; implementation consumer API is executor wiring, not permission to change behavior."
+    },
+    {
+      "id": "FUL-HPR-007",
+      "title": "Wrong source identity or selected query cannot produce an actionable form",
+      "original_version": "fulfillment-handover-presentation-v1-draft",
+      "original_design_status": "UNFROZEN",
+      "execution_status": "NOT_RUN",
+      "whole_case_execution_or_pass_claim": false,
+      "original_actions": [
+        "Request current FULFILLMENT/owned Check as A and independently deliver a response with each wrong selected workspace/query/company/branch/actor.",
+        "Keep a previous actionable view before each wrong-context completion."
+      ],
+      "original_fixture_aliases": [
+        "CURRENT-A",
+        "SOURCE-MISMATCHES"
+      ],
+      "original_requirement_refs": [
+        "OP §2",
+        "BP §1–2, §6",
+        "AS OWN-01/OWN-02/TAX-07"
+      ],
+      "clauses": [
+        {
+          "id": "FUL-HPR-007-C01",
+          "original_exact_expected_index": 1,
+          "original_exact_expected": "No mismatching response becomes the active source for a handover form; associated private cross-context frame count and actionable handover count are 0.",
+          "status": "RETAINED_UNSELECTED_UNFROZEN",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-007-C02",
+          "original_exact_expected_index": 2,
+          "original_exact_expected": "Wrong selected query/arguments cannot supply another check portion or collection eligibility for the active selection.",
+          "status": "RETAINED_UNSELECTED_UNFROZEN",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-007-C03",
+          "original_exact_expected_index": 3,
+          "original_exact_expected": "Source revision/time are provenance, not mutation authorization; no source metadata match replaces current access.",
+          "status": "RETAINED_UNSELECTED_UNFROZEN",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-007-C04",
+          "original_exact_expected_index": 4,
+          "original_exact_expected": "Mutation-call categories remain 0. No fixed timestamp freshness cutoff or implementation correlation field is inferred.",
+          "status": "RETAINED_UNSELECTED_UNFROZEN",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": []
+        }
+      ],
+      "whole_case_retention_note": "Wrong workspace/query/arguments versus cross-company/branch/actor exposure must retain distinct scopes. These observable mismatch schedules are retained unselected, not declared impossible merely because no consumer API is supplied."
+    },
+    {
+      "id": "FUL-HPR-008",
+      "title": "Context changes reject obsolete responses/callbacks and retain original unknown operation",
+      "original_version": "fulfillment-handover-presentation-v1-draft",
+      "original_design_status": "UNFROZEN",
+      "execution_status": "NOT_RUN",
+      "whole_case_execution_or_pass_claim": false,
+      "original_actions": [
+        "Start READ-A under session/context A with the original unknown operation; switch actor/company/branch to B and dispose A private presentation.",
+        "Deliver the obsolete A response/callback after B is current; then deliver a valid authorized B response independently.",
+        "Inspect original pending identity via the future assigned public observation binding.",
+        "Repeat independent session-only, actor-within-branch, branch-account and company transitions; a fresh same-actor authorized recovery is distinct from an obsolete callback."
+      ],
+      "original_fixture_aliases": [
+        "OLD-DELIVERY",
+        "PENDING-ORIGINAL",
+        "CONTEXT-TRANSITIONS"
+      ],
+      "original_requirement_refs": [
+        "OP §2, §4",
+        "BP §3, §5.3",
+        "AS OWN-02/CASH-06/UX-06"
+      ],
+      "clauses": [
+        {
+          "id": "FUL-HPR-008-C01",
+          "original_exact_expected_index": 1,
+          "original_exact_expected": "At switch and obsolete completion: A private frames/actionable forms are 0; obsolete callback mutation dispatches are 0.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-008-V2-S01"
+          ],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-008-C02",
+          "original_exact_expected_index": 2,
+          "original_exact_expected": "B does not inherit A private source or handover authority; only valid current B data may populate B presentation.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-008-V2-S01"
+          ],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-008-C03",
+          "original_exact_expected_index": 3,
+          "original_exact_expected": "Original pending OP-HANDOVER-A remains action FOOD_PAID_PICKUP/actor EMPLOYEE-A/order ORDER-PICKUP-A/portion PORTION-PICKUP-A and unknown until permitted recovery; it is not erased or retagged for B.",
+          "status": "DESIGN_BLOCKED_EXPECTATION_RETAINED",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": [
+            "V2-B04"
+          ]
+        },
+        {
+          "id": "FUL-HPR-008-C04",
+          "original_exact_expected_index": 4,
+          "original_exact_expected": "Leaving/switching presentation dispatches 0 drawer-close/custody/master-stop actions. Durable custody/host preservation is not proven by these counters.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-008-V2-S01"
+          ],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-008-C05",
+          "original_exact_expected_index": 5,
+          "original_exact_expected": "Session-only change rejects obsolete SESSION-A callbacks even when company/branch/actor values match. Fresh authorized same-actor recovery retains original OP-HANDOVER-A; branch change requires its separate enabled account rather than inherited access.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-008-V2-S01"
+          ],
+          "remaining_binding_ids": [
+            "V2-B04"
+          ]
+        }
+      ],
+      "whole_case_retention_note": "Scheduled read rejection/clearing is frozen; original actor/order/portion durable/pending preservation and old handover-control callbacks are retained. Callback wiring itself is not a guessed currentness algorithm."
+    },
+    {
+      "id": "FUL-HPR-009",
+      "title": "Browse, refresh, page and lifecycle reads never dispatch mutation",
+      "original_version": "fulfillment-handover-presentation-v1-draft",
+      "original_design_status": "UNFROZEN",
+      "execution_status": "NOT_RUN",
+      "whole_case_execution_or_pass_claim": false,
+      "original_actions": [
+        "For both eligible action surfaces independently run browse, refresh, pagination, authorized reentry and background/foreground through each permitted selector.",
+        "Do not explicitly select/activate a handover action; include repeated controlled responses."
+      ],
+      "original_fixture_aliases": [
+        "READ-LIFECYCLE",
+        "SELECTORS",
+        "OWNED-DINE-IN",
+        "OWNED-PICKUP"
+      ],
+      "original_requirement_refs": [
+        "OP §5",
+        "POL §8",
+        "AS UX-06",
+        "QP Q-NAV-03/Q-NAV-07"
+      ],
+      "clauses": [
+        {
+          "id": "FUL-HPR-009-C01",
+          "original_exact_expected_index": 1,
+          "original_exact_expected": "Handover mutation calls = 0; financial mutation calls = 0; drawer-close/custody/master-stop calls = 0 for every trigger/selector combination.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-009-V2-S01"
+          ],
+          "remaining_binding_ids": [
+            "V2-B01"
+          ]
+        },
+        {
+          "id": "FUL-HPR-009-C02",
+          "original_exact_expected_index": 2,
+          "original_exact_expected": "Offering an action and reading collection responsibility never performs Serve, Pickup, payment, refund, claim or responsibility acceptance.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-009-V2-S01"
+          ],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-009-C03",
+          "original_exact_expected_index": 3,
+          "original_exact_expected": "Existing actor/order/portion/operation aliases and unknown outcome stay intact in available public presentation/recovery state; no automatic new operation is generated.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-009-V2-S01"
+          ],
+          "remaining_binding_ids": [
+            "V2-B04"
+          ]
+        },
+        {
+          "id": "FUL-HPR-009-C04",
+          "original_exact_expected_index": 4,
+          "original_exact_expected": "No particular read count, prefetch policy or lifecycle algorithm is required.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-009-V2-S01"
+          ],
+          "remaining_binding_ids": []
+        }
+      ],
+      "whole_case_retention_note": "Selected read/lifecycle zero-intent slices do not establish either eligible action surface. Existing original actor/order/portion/unknown identities remain mandatory; Collection pagination has no permitted next query."
+    },
+    {
+      "id": "FUL-HPR-010",
+      "title": "Explicit permitted action and authorized retry preserve identity without claiming native success",
+      "original_version": "fulfillment-handover-presentation-v1-draft",
+      "original_design_status": "UNFROZEN",
+      "execution_status": "NOT_RUN",
+      "whole_case_execution_or_pass_claim": false,
+      "original_actions": [
+        "After a valid owned qualifying surface, perform one explicit final permitted dispatch event via the future public action binding; merely opening the form is not that dispatch event.",
+        "For Pickup return controlled unknown; then exercise authorized original-operation retry/recovery with controlled original-committed or current-master-rejection result.",
+        "Do not treat this controlled result as a real goods/money/persistence observation."
+      ],
+      "original_fixture_aliases": [
+        "OWNED-DINE-IN",
+        "OWNED-PICKUP",
+        "PENDING-ORIGINAL",
+        "COMMAND-OBSERVATIONS"
+      ],
+      "original_requirement_refs": [
+        "OP §5",
+        "BP §2.1, §5",
+        "AS REL-04/UX-06"
+      ],
+      "clauses": [
+        {
+          "id": "FUL-HPR-010-C01",
+          "original_exact_expected_index": 1,
+          "original_exact_expected": "Explicit permitted intent is FOOD_SERVE for qualifying dine-in or FOOD_PAID_PICKUP for qualifying finalized counter/takeaway, with original actor/order/portion/operation aliases preserved.",
+          "status": "DESIGN_BLOCKED_EXPECTATION_RETAINED",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": [
+            "V2-B01",
+            "V2-B03"
+          ]
+        },
+        {
+          "id": "FUL-HPR-010-C02",
+          "original_exact_expected_index": 2,
+          "original_exact_expected": "Unknown outcome remains unknown/recovery-required; it does not imply handed over/paid and does not create a new independent operation.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-010-V2-S01"
+          ],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-010-C03",
+          "original_exact_expected_index": 3,
+          "original_exact_expected": "Authorized retry/recovery uses original OP-HANDOVER-A/EMPLOYEE-A/ORDER-PICKUP-A/PORTION-PICKUP-A/action; a current denial is surfaced, not treated as empty/success.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-010-V2-S01"
+          ],
+          "remaining_binding_ids": [
+            "V2-B03",
+            "V2-B04"
+          ]
+        },
+        {
+          "id": "FUL-HPR-010-C04",
+          "original_exact_expected_index": 4,
+          "original_exact_expected": "Controlled original-committed result is displayed as the original recovered presentation result, not another action or a passing original E2E/native case. Master reauthorization remains mandatory and separately unverified.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-010-V2-S01"
+          ],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-010-C05",
+          "original_exact_expected_index": 5,
+          "original_exact_expected": "No additional financial command is dispatched; exact command/result/approval/duplicate-submit DTOs are gaps, not inferred fields.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-010-V2-S01"
+          ],
+          "remaining_binding_ids": [
+            "V2-B03"
+          ]
+        },
+        {
+          "id": "FUL-HPR-010-C06",
+          "original_exact_expected_index": 6,
+          "original_exact_expected": "If current master permission is lost after presentation eligibility, controlled rejection is surfaced without claiming native success. Previously offered action/source metadata is not an irrevocable authorization grant.",
+          "status": "PARTIAL_SLICE_FROZEN_WHOLE_CASE_REMAINDER_RETAINED",
+          "frozen_slice_ids": [
+            "FUL-HPR-010-V2-S01"
+          ],
+          "remaining_binding_ids": [
+            "V2-B01",
+            "V2-B03"
+          ]
+        }
+      ],
+      "whole_case_retention_note": "Lookup ID/result presentation is frozen. Initial final permitted action, same stored actor/body submit retry, action-specific approval/duplicate/field mapping and actual reauthorization remain blocked."
+    },
+    {
+      "id": "FUL-HPR-011",
+      "title": "Fulfillment surface stays bounded while wider FOOD duties remain separate",
+      "original_version": "fulfillment-handover-presentation-v1-draft",
+      "original_design_status": "UNFROZEN",
+      "execution_status": "NOT_RUN",
+      "whole_case_execution_or_pass_claim": false,
+      "original_actions": [
+        "Inspect the assigned Fulfillment selector/command registry and rendered command choices through a future behavior-only public enumeration binding.",
+        "Exercise each assigned owner selector and visit the separate FOOD surface through its existing authorized navigation only."
+      ],
+      "original_fixture_aliases": [
+        "EXCLUDED-FULFILLMENT-SURFACES",
+        "SELECTORS"
+      ],
+      "original_requirement_refs": [
+        "OP §6–11",
+        "TASKS T19",
+        "QP §3, §11"
+      ],
+      "clauses": [
+        {
+          "id": "FUL-HPR-011-C01",
+          "original_exact_expected_index": 1,
+          "original_exact_expected": "Only the three assigned selector families are added/used for this bounded Fulfillment owner read surface; menus/stations/incoming offers/payments/refunds/claims are not additional Fulfillment selectors or commands.",
+          "status": "RETAINED_UNSELECTED_UNFROZEN",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-011-C02",
+          "original_exact_expected_index": 2,
+          "original_exact_expected": "Bounded handover command choices are FOOD_SERVE or FOOD_PAID_PICKUP only when their respective current owned eligibility conditions hold.",
+          "status": "RETAINED_UNSELECTED_UNFROZEN",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-011-C03",
+          "original_exact_expected_index": 3,
+          "original_exact_expected": "FOOD remains a separate wider surface. Courier/COD/retail/incident/remittance/delivery/preparation and full original E2E/native/persistence/device duties remain unchanged and NOT_RUN.",
+          "status": "RETAINED_UNSELECTED_UNFROZEN",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": []
+        },
+        {
+          "id": "FUL-HPR-011-C04",
+          "original_exact_expected_index": 4,
+          "original_exact_expected": "No invented public registry API, extra route grammar or source algorithm is required; inspection binding remains explicit.",
+          "status": "RETAINED_UNSELECTED_UNFROZEN",
+          "frozen_slice_ids": [],
+          "remaining_binding_ids": []
+        }
+      ],
+      "whole_case_retention_note": "Bounded owner-food registry facts are concrete but retained unselected in this small candidate. Only refers to bounded food additions, not prohibition of existing generic Fulfillment actions. FOOD/wider duties remain separate NOT_RUN."
+    }
+  ],
+  "citation_classification": {
+    "normative": "B, the assigned public bindings and specifically cited original operational/access/recovery rules for each slice",
+    "supporting_retained_not_verified": {
+      "AS KIT-12": "ingredient deduction non-replay, not Pickup eligibility",
+      "AS OWN-07": "limited assigned task projection, not a Collection join",
+      "AS CFG-05/CFG-06": "policy activation/sensitive report-field scope, not sufficient owner-food authority",
+      "AS REL-04": "durable restart recovery, not proved by controlled lookup result"
+    },
+    "retention": "Original whole-case references above are copied, not silently dropped or counted as passing coverage."
+  },
+  "evidence_record": {
+    "execution_status": "NOT_RUN",
+    "exact_target_revision": null,
+    "executor_profile": null,
+    "observed_source_and_action_states": null,
+    "mutation_intent_trace": null,
+    "actual_result": null,
+    "native_master_database_business_passes": 0
+  }
+}

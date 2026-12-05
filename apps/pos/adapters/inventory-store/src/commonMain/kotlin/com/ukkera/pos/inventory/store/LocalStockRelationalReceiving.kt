@@ -24,7 +24,8 @@ internal const val STOCK_RECEIVING_EFFECT_V2: String = "local.stock.v2.receiving
 internal val stockReceivingDocumentKinds: Set<String> get() = setOf(LocalStockStoreProfile.RECEIPT_DOCUMENT,
     LocalStockStoreProfile.ALLOWANCE, LocalStockStoreProfile.SERIAL_ORIGIN)
 internal val stockDocumentKinds: Set<String> get() = stockReceivingDocumentKinds + setOf(
-    LocalStockStoreProfile.COUNT_DOCUMENT, LocalStockStoreProfile.INSPECTION, LocalStockStoreProfile.TRANSFER_DOCUMENT)
+    LocalStockStoreProfile.COUNT_DOCUMENT, LocalStockStoreProfile.INSPECTION, LocalStockStoreProfile.TRANSFER_DOCUMENT,
+    LocalStockStoreProfile.INTER_BRANCH_ROUTE_DOCUMENT, LocalStockStoreProfile.INTER_BRANCH_TRANSFER_DOCUMENT)
 internal val stockReceivingClaimNamespaces: Set<String> get() = setOf(LocalStockStoreProfile.ITEM_CLAIM,
     LocalStockStoreProfile.SOURCE_CLAIM, LocalStockStoreProfile.DOCUMENT_CLAIM, LocalStockStoreProfile.RECEIPT_LINE_CLAIM,
     LocalStockStoreProfile.ALLOWANCE_CLAIM, LocalStockStoreProfile.SERIAL_ID_CLAIM, LocalStockStoreProfile.SERIAL_CODE_CLAIM)
@@ -41,18 +42,26 @@ internal fun stockReceivingOperation(request: LocalStockRelationalCommand): Oper
 }
 private fun stockOpening(request: LocalStockRelationalCommand): Boolean = (request as? LocalStockRelationalCommand.Receive)?.opening == true
 
+internal fun LocalStockRelationalCommand.isDirectReceivingCut(): Boolean =
+    this is LocalStockRelationalCommand.Receive && !opening && request.lines.all {
+        it.disposition == LocalReceiptDisposition.RELEASED && it.serialId == null && it.serialCode == null && it.expiresAt == null
+    }
+
 /** Existing bounded receiving/PO input limits remain unchanged. This is NOT food/retail capacity. */
 internal class StockReceivingInputs(val request: LocalStockRelationalCommand, val input: StockReceiptPreparationInput,
     val basis: LocalStockReceivingBasis, val items: Map<DomainId, LocalStockItemAuthority>,
     val warehouses: Map<DomainId, LocalStockWarehouseAuthority>, val registrations: Map<DomainId, LocalStockSerialRegistration?>,
-    val purchase: LocalStockApprovedPurchaseOrderV1?, val authority: LocalStockRelationalAuthorityReader)
+    val purchase: LocalStockApprovedPurchaseOrderV1?, val authority: LocalStockRelationalAuthorityReader,
+    val bulkOpeningChunk: LocalStockBulkOpeningChunkAuthority? = null)
 
 private suspend fun currentReceivingInputs(repository: LocalStockRepository, authority: LocalStockAuthorityReader,
     read: LocalStockRelationalRead, request: LocalStockRelationalCommand): StockReceivingInputs {
     val installed = repository.receivingAuthority(authority)
     val input = stockReceivingInput(request)
-    val basis = (if (stockOpening(request)) installed.openingBasis(read.view, input.basisId) else installed.receivingBasis(read.view, input.basisId))
+    val opening = stockOpening(request)
+    val basis = (if (opening) installed.openingBasis(read.view, input.basisId) else installed.receivingBasis(read.view, input.basisId))
         ?: throw LocalStockRejected(LocalStockFailure.BASIS_UNAVAILABLE)
+    val bulkOpeningChunk = if (opening) installed.currentBulkOpeningNextChunk(read.view, input.basisId) else null
     val items = input.items.associate { it.skuId to (installed.item(read.view, it.skuId) ?: throw LocalStockRejected(LocalStockFailure.ITEM_UNAVAILABLE)) }
     val warehouses = input.lines.map { it.warehouseId }.distinct().associateWith {
         installed.warehouse(read.view, it) ?: throw LocalStockRejected(LocalStockFailure.WAREHOUSE_UNAVAILABLE) }
@@ -60,19 +69,21 @@ private suspend fun currentReceivingInputs(repository: LocalStockRepository, aut
         checkNotNull(it.serialId) to installed.serialRegistration(read.view, checkNotNull(it.serialId)) }
     val purchase = if (request is LocalStockRelationalCommand.ReceivePo) installed.currentPurchaseOrder(read.view, input.basisId)
         ?: throw LocalStockRejected(LocalStockFailure.BASIS_UNAVAILABLE) else null
-    return StockReceivingInputs(request, input, basis, items, warehouses, registrations, purchase, installed)
+    return StockReceivingInputs(request, input, basis, items, warehouses, registrations, purchase, installed, bulkOpeningChunk)
 }
 
 private suspend fun retainedReceivingInputs(original: RetainedStreamedCommand,
     authority: LocalStockRelationalAuthorityReader, request: LocalStockRelationalCommand): StockReceivingInputs {
     val input = stockReceivingInput(request)
+    val opening = stockOpening(request)
     val basis = authority.retainedBasis(original, input.basisId)
+    val bulkOpeningChunk = if (opening) authority.retainedBulkOpeningNextChunk(original, input.basisId) else null
     val items = input.items.associate { it.skuId to authority.retainedItem(original, it.skuId) }
     val warehouses = input.lines.map { it.warehouseId }.distinct().associateWith { authority.retainedWarehouse(original, it) }
     val registrations = input.lines.filter { it.serialId != null && it.disposition != LocalReceiptDisposition.REFUSED }.associate {
         checkNotNull(it.serialId) to authority.retainedSerialRegistration(original, checkNotNull(it.serialId)) }
     val purchase = if (request is LocalStockRelationalCommand.ReceivePo) authority.retainedPurchaseOrder(original, input.basisId) else null
-    return StockReceivingInputs(request, input, basis, items, warehouses, registrations, purchase, authority)
+    return StockReceivingInputs(request, input, basis, items, warehouses, registrations, purchase, authority, bulkOpeningChunk)
 }
 
 /** Read implementations consume actual current owner rows OR literal validated original frames.
@@ -94,16 +105,22 @@ internal interface StockReceiptAccess : StockPoolHistoryAccess {
     suspend fun current(stamp: LocalStockSourceStamp)
     suspend fun absent(key: AggregateKey)
     suspend fun arrivalV2NegativeProfile(): Boolean
+    suspend fun enforcesGlobalSerialPositionScan(): Boolean = false
+    suspend fun enforcesBulkOpeningBatchBinding(basisId: DomainId): Boolean = false
+    suspend fun enforcesBulkOpeningReceiptReservation(documentId: DomainId): Boolean = false
+    suspend fun bulkOpeningContinuationProfile(receiptId: DomainId, basisId: DomainId): Boolean = false
+    suspend fun poolPredecessor(before: StockRelationalRecordV2): StockIntentV2Wire.RetailPoolPredecessor? = null
     override suspend fun range(query: StockQueryV2, consume: suspend (StockRelationalRecordV2) -> Unit)
 }
 
 internal class CurrentReceiptAccess(private val repository: LocalStockRepository, private val read: LocalStockRelationalRead,
-    private val context: CommandContext, override val now: UtcInstant) : StockReceiptAccess {
+    private val context: CommandContext, override val now: UtcInstant,
+    private val selectSettledPools: Boolean = false) : StockReceiptAccess {
     override val scope: BranchScope get() = read.scope
     override val operationId: OperationId get() = context.operationId
     override val actorId: DomainId get() = context.originalActorId
     override suspend fun normal(key: AggregateKey): StockRelationalRecordV2? = read.record(key)?.also {
-        (it.body as? StockRelationalBody.Position)?.value?.let { position -> requireRelationalStockSerialPosition(read, repository, position) }
+        (it.body as? StockRelationalBody.Position)?.value?.let { position -> requireRelationalStockSerialPosition(read, repository, position, it) }
     }
     override suspend fun document(key: AggregateKey): StoredAggregate? {
         localStockCheck(key.kind in stockDocumentKinds)
@@ -114,6 +131,8 @@ internal class CurrentReceiptAccess(private val repository: LocalStockRepository
             LocalStockStoreProfile.COUNT_DOCUMENT -> stockDocument(repository, read.view, key.kind, key.id, StockCountWire.serializer())
             LocalStockStoreProfile.INSPECTION -> stockDocument(repository, read.view, key.kind, key.id, StockInspectionWire.serializer())
             LocalStockStoreProfile.TRANSFER_DOCUMENT -> stockDocument(repository, read.view, key.kind, key.id, StockTransferWire.serializer())
+            LocalStockStoreProfile.INTER_BRANCH_ROUTE_DOCUMENT -> stockDocument(repository, read.view, key.kind, key.id, StockInterBranchRouteDocumentWire.serializer())
+            LocalStockStoreProfile.INTER_BRANCH_TRANSFER_DOCUMENT -> stockDocument(repository, read.view, key.kind, key.id, StockInterBranchTransferDocumentV2Wire.serializer())
             else -> inconsistentStock()
         }
         if (record == null) { absent(key); return null }
@@ -129,6 +148,17 @@ internal class CurrentReceiptAccess(private val repository: LocalStockRepository
         checkNotNull(read.sink).source(StreamedSourceObservationV2.CurrentAbsent(key))
     }
     override suspend fun arrivalV2NegativeProfile(): Boolean = true
+    override suspend fun enforcesGlobalSerialPositionScan(): Boolean = true
+    override suspend fun enforcesBulkOpeningBatchBinding(basisId: DomainId): Boolean = true
+    override suspend fun enforcesBulkOpeningReceiptReservation(documentId: DomainId): Boolean = true
+    override suspend fun bulkOpeningContinuationProfile(receiptId: DomainId, basisId: DomainId): Boolean = true
+    override suspend fun poolPredecessor(before: StockRelationalRecordV2): StockIntentV2Wire.RetailPoolPredecessor? {
+        if (!selectSettledPools) return null
+        val original = read.retainedStockOriginal(before.producer.operationId)
+        val event = requireRetainedPoolPredecessor(original, before)
+        requireSamePoolPredecessor(normal(event.key) ?: inconsistentStock(), event)
+        return StockIntentV2Wire.RetailPoolPredecessor(before.key.id, event.key.id)
+    }
     override suspend fun range(query: StockQueryV2, consume: suspend (StockRelationalRecordV2) -> Unit) {
         read.query(query) { index ->
             val row = normal(index.identity.key) ?: inconsistentStock()
@@ -144,6 +174,14 @@ internal class RetainedReceiptAccess(private val stock: LocalStockRelationalInsp
     override val actorId: DomainId get() = stock.original.identity.producer.originalActorId
     override val now: UtcInstant get() = stock.recordedAt
     private var hasArrivalV2NegativeProfile: Boolean? = null
+    override suspend fun poolPredecessor(before: StockRelationalRecordV2): StockIntentV2Wire.RetailPoolPredecessor? {
+        val id = stockIntentId(StockIntentV2Wire.RetailPoolPredecessor(before.key.id, before.key.id))
+        val intent = stock.intent(id) as? StockIntentV2Wire.RetailPoolPredecessor ?: return null
+        val event = requireRetainedPoolPredecessor(stock, before)
+        localStockCheck(intent.eventId == event.key.id)
+        requireSamePoolPredecessor(normal(event.key) ?: inconsistentStock(), event)
+        return intent
+    }
     private suspend fun literal(key: AggregateKey): StreamedSourceObservationV2.Aggregate? = stock.source(key)?.also { observe(it) }
     override suspend fun normal(key: AggregateKey): StockRelationalRecordV2? {
         val source = literal(key) ?: return null
@@ -151,13 +189,22 @@ internal class RetainedReceiptAccess(private val stock: LocalStockRelationalInsp
         val position = (row.body as? StockRelationalBody.Position)?.value
         if (position?.key?.serialId != null) {
             val id = checkNotNull(position.key.serialId)
-            val serialRow = document(LocalStockStoreProfile.serialKey(id)) ?: inconsistentStock()
-            val serial = receiptDocument(serialRow, scope, StockSerialWire.serializer()).value
-            requireStockSerialPosition(serial, position)
-            requireStockSerialCode(serial.serialCode)
-            localStockCheck(claim(LocalStockStoreProfile.serialClaim(id)) == id && claim(LocalStockStoreProfile.serialCodeClaim(serial.serialCode)) == id)
-            serial.registration?.let { requireSerialRegistration(it.restore(), scope, id, serial.skuId, serial.serialCode,
-                serial.registeredAt ?: inconsistentStock()) }
+            val serialKey = LocalStockStoreProfile.serialKey(id)
+            val serialRow = if (stock.source(serialKey) != null) document(serialKey) else null
+            if (serialRow != null) {
+                val serial = receiptDocument(serialRow, scope, StockSerialWire.serializer()).value
+                requireStockSerialPosition(serial, position)
+                requireStockSerialCode(serial.serialCode)
+                localStockCheck(claim(LocalStockStoreProfile.serialClaim(id)) == id && claim(LocalStockStoreProfile.serialCodeClaim(serial.serialCode)) == id)
+                serial.registration?.let { requireSerialRegistration(it.restore(), scope, id, serial.skuId, serial.serialCode,
+                    serial.registeredAt ?: inconsistentStock()) }
+            } else {
+                localStockCheck(
+                    isLegacyPre539SupplierReturnSerialPosition(stock, row, position) &&
+                        claim(LocalStockStoreProfile.serialClaim(id)) == null,
+                    LocalStockFailure.STORAGE_INCONSISTENT,
+                )
+            }
         }
         return row
     }
@@ -198,6 +245,41 @@ internal class RetainedReceiptAccess(private val stock: LocalStockRelationalInsp
         hasArrivalV2NegativeProfile = present
         return present
     }
+    override suspend fun enforcesGlobalSerialPositionScan(): Boolean {
+        var present = false
+        stock.frames { frame ->
+            val range = (frame as? RetainedCommandFrameV2.Source)?.value as? StreamedSourceObservationV2.StockRange
+            if (range?.query == StockQueryV2.AllPositions) present = true
+        }
+        return present
+    }
+    override suspend fun enforcesBulkOpeningBatchBinding(basisId: DomainId): Boolean {
+        val target = LocalStockStoreProfile.bulkOpeningBasisClaim(basisId)
+        var present = false
+        stock.frames { frame ->
+            val source = (frame as? RetainedCommandFrameV2.Source)?.value as? StreamedSourceObservationV2.Claim
+            if (source?.key == target) present = true
+        }
+        return present
+    }
+    override suspend fun enforcesBulkOpeningReceiptReservation(documentId: DomainId): Boolean {
+        val target = LocalStockStoreProfile.bulkOpeningReceiptClaim(documentId)
+        var present = false
+        stock.frames { frame ->
+            val source = (frame as? RetainedCommandFrameV2.Source)?.value as? StreamedSourceObservationV2.Claim
+            if (source?.key == target) present = true
+        }
+        return present
+    }
+    override suspend fun bulkOpeningContinuationProfile(receiptId: DomainId, basisId: DomainId): Boolean {
+        val target = LocalStockStoreProfile.bulkOpeningContinuationClaim(receiptId, basisId)
+        var present = false
+        stock.frames { frame ->
+            val source = (frame as? RetainedCommandFrameV2.Source)?.value as? StreamedSourceObservationV2.Claim
+            if (source?.key == target) present = true
+        }
+        return present
+    }
     override suspend fun range(query: StockQueryV2, consume: suspend (StockRelationalRecordV2) -> Unit) {
         var count = 0L
         stock.stockRange(query) { index ->
@@ -221,10 +303,11 @@ internal fun <T> receiptDocument(row: StoredAggregate, scope: BranchScope, seria
 internal class ReceiptDocumentDraft(val key: AggregateKey, val before: StoredAggregate?, val body: String)
 internal class StockReceiptPlan(val records: Map<AggregateKey, StockRelationalBody>, val documents: List<ReceiptDocumentDraft>,
     val claims: Map<ClaimKey, DomainId>, val companionResources: Set<RecoveryResourceKey>,
-    val result: StoredBytes, val deadline: UtcInstant?)
+    val result: StoredBytes, val deadline: UtcInstant?,
+    val poolPredecessors: Map<DomainId, StockIntentV2Wire.RetailPoolPredecessor> = emptyMap())
 
-/** Literal deterministic receiving transition. Only command-bounded input/delta maps are held;
- * all lot/position/value-history sources are consumed completely as streams. */
+/** Literal deterministic receiving transition. The rooted direct receipt binds the exact
+ * latest valuation writer and current position totals. Other receipts check full pool history. */
 internal suspend fun receiptPlan(inputs: StockReceivingInputs, read: StockReceiptAccess): StockReceiptPlan {
     val input = inputs.input; val basis = inputs.basis; val opening = stockOpening(inputs.request)
     localStockCheck(stockReceivingOperation(inputs.request) == read.operationId && basis.scope == read.scope && basis.basisId == input.basisId,
@@ -234,12 +317,54 @@ internal suspend fun receiptPlan(inputs: StockReceivingInputs, read: StockReceip
     localStockCheck(basis.revision == input.expectedBasisRevision, LocalStockFailure.STALE_REVISION)
     localStockCheck((basis.kind == LocalStockBasisKind.OPENING) == opening && read.now >= basis.validFrom &&
         (basis.validUntil == null || read.now < basis.validUntil), LocalStockFailure.BASIS_EXPIRED)
-    localStockCheck(!opening || input.items.all { it.storageRevision == null } && input.lines.all {
+    localStockCheck(!opening || input.lines.all {
         it.disposition == LocalReceiptDisposition.RELEASED || it.disposition == LocalReceiptDisposition.QUARANTINE }, LocalStockFailure.OPENING_ALREADY_ESTABLISHED)
+    val boundBulkOpeningChunk: LocalStockBulkOpeningChunkAuthority? = if (opening && read.enforcesBulkOpeningBatchBinding(basis.basisId)) {
+        val bulkBatchOwner = read.claim(LocalStockStoreProfile.bulkOpeningBasisClaim(basis.basisId))
+        if (bulkBatchOwner == null) {
+            localStockCheck(inputs.bulkOpeningChunk == null, LocalStockFailure.STORAGE_INCONSISTENT)
+            localStockCheck(input.items.none { it.storageRevision != null }, LocalStockFailure.OPENING_ALREADY_ESTABLISHED)
+            null
+        } else {
+            val expectedChunk = inputs.bulkOpeningChunk ?: throw LocalStockRejected(LocalStockFailure.BASIS_UNAVAILABLE)
+            localStockCheck(
+                expectedChunk.scope == read.scope &&
+                    expectedChunk.batchId == bulkBatchOwner &&
+                    expectedChunk.basisId == basis.basisId &&
+                    expectedChunk.basisRevision == basis.revision &&
+                    input.receiptId == expectedChunk.chunkReceiptId &&
+                    input.reasonCode == expectedChunk.reasonCode &&
+                    input.items.map { it.skuId }.toSet() == expectedChunk.slices.map { it.skuId }.toSet(),
+                LocalStockFailure.BASIS_UNAVAILABLE,
+            )
+            if (expectedChunk.chunkIndex == 0) {
+                localStockCheck(input.items.none { it.storageRevision != null }, LocalStockFailure.OPENING_ALREADY_ESTABLISHED)
+            } else {
+                localStockCheck(
+                    read.claim(LocalStockStoreProfile.bulkOpeningContinuationClaim(input.receiptId, basis.basisId)) == bulkBatchOwner,
+                    LocalStockFailure.OPENING_ALREADY_ESTABLISHED,
+                )
+            }
+            expectedChunk
+        }
+    } else {
+        if (opening && input.items.any { it.storageRevision != null }) {
+            localStockCheck(
+                read.bulkOpeningContinuationProfile(input.receiptId, basis.basisId) &&
+                    read.claim(LocalStockStoreProfile.bulkOpeningContinuationClaim(input.receiptId, basis.basisId)) != null,
+                LocalStockFailure.OPENING_ALREADY_ESTABLISHED,
+            )
+        }
+        null
+    }
     val records = linkedMapOf<AggregateKey, StockRelationalBody>()
     val claims = linkedMapOf<ClaimKey, DomainId>()
     val documents = mutableListOf<ReceiptDocumentDraft>()
     val resources = linkedSetOf<RecoveryResourceKey>()
+    val poolPredecessors = linkedMapOf<DomainId, StockIntentV2Wire.RetailPoolPredecessor>()
+    val existingSkuPositions = linkedMapOf<DomainId, List<StockPosition>>()
+    val existingPools = linkedMapOf<AggregateKey, StockRelationalRecordV2?>()
+    val verifiedPools = linkedSetOf<DomainId>()
     fun resource(kind: RecoveryResourceKind, id: DomainId) { resources += RecoveryResourceKey(kind, id) }
     suspend fun acquire(key: ClaimKey, owner: DomainId) {
         localStockCheck(key !in claims && read.claim(key) == null, LocalStockFailure.SOURCE_ALREADY_USED); claims[key] = owner
@@ -250,13 +375,41 @@ internal suspend fun receiptPlan(inputs: StockReceivingInputs, read: StockReceip
         localStockCheck(row?.generation == expected.storageRevision, LocalStockFailure.STALE_REVISION)
         val authority = inputs.items.getValue(expected.skuId)
         localStockCheck(authority.scope == read.scope && authority.skuId == expected.skuId)
-        if (row != null) localStockCheck(row.body == StockRelationalBody.Item(authority.skuId, authority.baseUnitId,
-            authority.quantityScale, authority.tracking == StockTracking.SERIAL), LocalStockFailure.INVALID_UNIT)
-        else read.range(StockQueryV2.SkuPositions(expected.skuId)) { inconsistentStock() }
+        if (row != null) {
+            localStockCheck(row.body == StockRelationalBody.Item(authority.skuId, authority.baseUnitId,
+                authority.quantityScale, authority.tracking == StockTracking.SERIAL), LocalStockFailure.INVALID_UNIT)
+            if (opening) existingSkuPositions[expected.skuId] = requireSameBasisOpeningContinuation(read, expected.skuId, basis.basisId)
+        } else {
+            read.range(StockQueryV2.SkuPositions(expected.skuId)) { inconsistentStock() }
+            existingSkuPositions[expected.skuId] = emptyList()
+        }
         expected.skuId to row
     }
     localStockCheck(read.document(AggregateKey(LocalStockStoreProfile.RECEIPT_DOCUMENT, input.receiptId)) == null, LocalStockFailure.SOURCE_ALREADY_USED)
+    if (read.enforcesBulkOpeningReceiptReservation(input.receiptId)) {
+        val reservedBatchId = read.claim(LocalStockStoreProfile.bulkOpeningReceiptClaim(input.receiptId))
+        if (reservedBatchId != null) {
+            localStockCheck(
+                opening && boundBulkOpeningChunk != null && boundBulkOpeningChunk.batchId == reservedBatchId,
+                LocalStockFailure.SOURCE_ALREADY_USED,
+            )
+        }
+    }
     acquire(LocalStockStoreProfile.documentClaim(input.receiptId), input.receiptId)
+    val incomingSerialIds = input.lines
+        .filter { it.disposition != LocalReceiptDisposition.REFUSED }
+        .mapNotNull { it.serialId }
+        .toSet()
+    if (incomingSerialIds.isNotEmpty() && read.enforcesGlobalSerialPositionScan()) {
+        var duplicateSerial = false
+        read.range(StockQueryV2.AllPositions) { row ->
+            val candidate = (row.body as? StockRelationalBody.Position)?.value ?: inconsistentStock()
+            if (candidate.key.serialId != null && candidate.key.serialId in incomingSerialIds) {
+                duplicateSerial = true
+            }
+        }
+        localStockCheck(!duplicateSerial, LocalStockFailure.SOURCE_ALREADY_USED)
+    }
     val allowances = input.lines.map { it.allocationId }.distinct().associateWith { id ->
         val row = read.document(AggregateKey(LocalStockStoreProfile.ALLOWANCE, id))
         localStockCheck(read.claim(LocalStockStoreProfile.allowanceClaim(id)) == row?.key?.id)
@@ -269,10 +422,11 @@ internal suspend fun receiptPlan(inputs: StockReceivingInputs, read: StockReceip
     for (observation in inputs.authority.receivingClaims(basis, inputs.purchase)) localStockCheck(read.claim(observation.key) == observation.ownerId)
     val (request, poProof) = input.resolve(inputs.purchase, basis, allowances)
     val rawStamps = basis.sources + inputs.items.values.flatMap { it.sources } + inputs.warehouses.values.flatMap { it.sources } +
-        inputs.registrations.values.filterNotNull().flatMap { it.sources } + listOfNotNull(inputs.purchase?.source)
+        inputs.registrations.values.filterNotNull().flatMap { it.sources } + listOfNotNull(inputs.purchase?.source, boundBulkOpeningChunk?.source)
     val stamps = rawStamps.distinctBy { it.key }.sortedWith(compareBy({ it.key.kind }, { it.key.id.value }))
     for (stamp in rawStamps) localStockCheck(stamps.single { it.key == stamp.key } == stamp)
     for (stamp in stamps) { read.current(stamp); resource(RecoveryResourceKind.AUTHORIZATION, stamp.key.id) }
+    boundBulkOpeningChunk?.let { resource(RecoveryResourceKind.STOCK, it.batchId) }
     resource(RecoveryResourceKind.STOCK, input.receiptId)
     resource(RecoveryResourceKind.PURCHASE_CUSTODY, input.receiptId); resource(RecoveryResourceKind.PO_ALLOWANCE, basis.basisId)
     resource(RecoveryResourceKind.AUTHORIZATION, basis.approvedBy); resource(RecoveryResourceKind.AUTHORIZATION, basis.policyId)
@@ -305,6 +459,30 @@ internal suspend fun receiptPlan(inputs: StockReceivingInputs, read: StockReceip
         registration?.let { resources += serialRegistrationResources(it) }
         resolved
     }
+    boundBulkOpeningChunk?.let { expectedChunk ->
+        localStockCheck(lines.size == expectedChunk.slices.size, LocalStockFailure.BASIS_UNAVAILABLE)
+        val actualBySource = lines.associateBy { it.request.sourceId }
+        localStockCheck(actualBySource.size == expectedChunk.slices.size, LocalStockFailure.BASIS_UNAVAILABLE)
+        for (expectedSlice in expectedChunk.slices) {
+            val actual = actualBySource[expectedSlice.sourceId]
+                ?: throw LocalStockRejected(LocalStockFailure.BASIS_UNAVAILABLE)
+            val req = actual.request.restore()
+            localStockCheck(
+                req.conversion == null &&
+                    req.allocationId == expectedSlice.allocationId &&
+                    req.skuId == expectedSlice.skuId &&
+                    req.warehouseId == expectedSlice.warehouseId &&
+                    actual.baseQuantity == expectedSlice.quantity &&
+                    req.originalValue == expectedSlice.ownedValue &&
+                    req.lotId == expectedSlice.lotId &&
+                    req.expiresAt == expectedSlice.expiresAt &&
+                    req.serialId == expectedSlice.serialId &&
+                    req.serialCode == expectedSlice.serialCode &&
+                    req.disposition == expectedSlice.disposition,
+                LocalStockFailure.BASIS_UNAVAILABLE,
+            )
+        }
+    }
     localStockCheck(lines.filter { it.request.disposition != LocalReceiptDisposition.REFUSED.name }.groupBy { it.request.skuId to it.request.lotId }
         .values.all { group -> group.map { it.request.expiresAt }.distinct().size == 1 }, LocalStockFailure.INVALID_LOT)
     val arrived = lines.filter { it.request.disposition != LocalReceiptDisposition.REFUSED.name }
@@ -329,8 +507,14 @@ internal suspend fun receiptPlan(inputs: StockReceivingInputs, read: StockReceip
         val current = read.normal(key)
         val previous = (records[key] ?: current?.body) as? StockRelationalBody.Position
         var recalled = false; var expired = false
-        read.range(StockQueryV2.SkuPositions(value.skuId)) { row ->
-            val candidate = (row.body as? StockRelationalBody.Position)?.value ?: inconsistentStock()
+        val skuPositions = existingSkuPositions.getOrPut(value.skuId) {
+            buildList {
+                read.range(StockQueryV2.SkuPositions(value.skuId)) { row ->
+                    add((row.body as? StockRelationalBody.Position)?.value ?: inconsistentStock())
+                }
+            }
+        }
+        for (candidate in skuPositions) {
             if (value.serialId != null) localStockCheck(candidate.key.serialId != value.serialId, LocalStockFailure.SOURCE_ALREADY_USED)
             if (candidate.key.lotId == value.lotId) {
                 localStockCheck(candidate.expiresAtEpochMillis == value.expiresAt?.value?.toEpochMilliseconds(), LocalStockFailure.INVALID_LOT)
@@ -346,9 +530,28 @@ internal suspend fun receiptPlan(inputs: StockReceivingInputs, read: StockReceip
             safety, value.expiresAt?.value?.toEpochMilliseconds(), line.serialRegistration?.registrationId))
         if (positionKey.pool.ownership == StockOwnership.CompanyOwned) {
             val poolKey = LocalStockRelationalProfileV2.poolKey(positionKey.pool)
-            val currentPool = read.normal(poolKey)
+            val currentPool = existingPools.getOrPut(poolKey) { read.normal(poolKey) }
             val old = (currentPool?.body as? StockRelationalBody.Pool)?.value
-            requireReceiptPoolBefore(read, positionKey.pool, old, line.baseQuantity)
+            if (verifiedPools.add(poolKey.id)) {
+                val predecessor = if (currentPool != null && inputs.request.isDirectReceivingCut())
+                    read.poolPredecessor(currentPool) else null
+                if (predecessor == null) {
+                    requireReceiptPoolBefore(read, positionKey.pool, old, line.baseQuantity)
+                } else {
+                    checkNotNull(old)
+                    var positions = 0L
+                    var quantity = stockZeroQuantity(old.onHand)
+                    read.range(StockQueryV2.Positions(old.key.skuId, old.key.warehouseId)) { row ->
+                        val position = (row.body as? StockRelationalBody.Position)?.value ?: inconsistentStock()
+                        if (position.key.pool == old.key) {
+                            positions = stockCheckedAdd(positions, 1)
+                            quantity += position.onHand
+                        }
+                    }
+                    localStockCheck(positions > 0 && quantity == old.onHand, LocalStockFailure.STORAGE_INCONSISTENT)
+                    poolPredecessors[poolKey.id] = predecessor
+                }
+            }
             val before = (records[poolKey] as? StockRelationalBody.Pool)?.value ?: old ?:
                 // Mathematical identity ONLY for a proven new pool with no positions or events.
                 // It is not stocked inventory/default cost and is never separately committed.
@@ -396,7 +599,7 @@ internal suspend fun receiptPlan(inputs: StockReceivingInputs, read: StockReceip
     val deadline = (listOfNotNull(basis.validUntil) + inputs.registrations.values.mapNotNull { it?.validUntil } +
         lines.filter { it.request.disposition == LocalReceiptDisposition.RELEASED.name }.mapNotNull { it.request.expiresAt }).minOrNull()
     return StockReceiptPlan(records, documents, claims, resources, stockResult(if (opening) LocalStockResultKind.OPENED else LocalStockResultKind.RECEIVED,
-        input.receiptId, afterVersions), deadline)
+        input.receiptId, afterVersions), deadline, poolPredecessors)
 }
 
 /** The fresh profile cannot silently reuse unpriced custody. New live receiving observes both
@@ -427,6 +630,79 @@ private suspend fun requireReceiptArrivalAbsence(read: StockReceiptAccess, line:
     }
 }
 
+/**
+ * Multi-chunk resumable opening (#141/#18) may post additional opening slices for a SKU whose item
+ * record was already created by an earlier chunk of the EXACT same `OPENING` basis. Any SKU that
+ * has non-opening stock activity (receiving, sales, transfers, adjustments) or opening stock from
+ * a different basis is strictly refused with `OPENING_ALREADY_ESTABLISHED`.
+ */
+private suspend fun requireSameBasisOpeningContinuation(
+    read: StockReceiptAccess,
+    skuId: DomainId,
+    basisId: DomainId,
+): List<StockPosition> {
+    val pools = linkedSetOf<StockPoolKey>()
+    val positionIds = mutableListOf<DomainId>()
+    val positions = mutableListOf<StockPosition>()
+    var invalid = false
+    read.range(StockQueryV2.SkuPositions(skuId)) { row ->
+        val position = (row.body as? StockRelationalBody.Position)?.value ?: inconsistentStock()
+        if (
+            position.key.pool.ownership != StockOwnership.CompanyOwned ||
+            position.safety != StockSafety.CLEAR ||
+            (position.key.custody != StockCustody.RELEASED && position.key.custody != StockCustody.QUARANTINE)
+        ) {
+            invalid = true
+        }
+        positionIds += row.key.id
+        positions += position
+        pools += position.key.pool
+    }
+    localStockCheck(!invalid && pools.isNotEmpty(), LocalStockFailure.OPENING_ALREADY_ESTABLISHED)
+    for (positionId in positionIds) {
+        var reserved = false
+        read.range(StockQueryV2.ReservingPositionMembers(positionId)) {
+            reserved = true
+        }
+        localStockCheck(!reserved, LocalStockFailure.OPENING_ALREADY_ESTABLISHED)
+    }
+    val verifiedReceipts = hashSetOf<DomainId>()
+    for (pool in pools) {
+        var eventCount = 0L
+        var poolInvalid = false
+        val poolSourceIds = mutableListOf<DomainId>()
+        read.range(StockQueryV2.PoolValues(LocalStockRelationalProfileV2.poolKey(pool).id)) { row ->
+            when (val body = row.body) {
+                is StockRelationalBody.ValueEvent -> {
+                    if (body.event != StockValueEventKind.OPENING) {
+                        poolInvalid = true
+                    } else {
+                        poolSourceIds += body.sourceId
+                        eventCount = stockCheckedAdd(eventCount, 1)
+                    }
+                }
+                is StockRelationalBody.ValueSlice -> Unit
+                else -> poolInvalid = true
+            }
+        }
+        localStockCheck(!poolInvalid && eventCount > 0L, LocalStockFailure.OPENING_ALREADY_ESTABLISHED)
+        for (sourceId in poolSourceIds) {
+            val receiptId = read.claim(LocalStockStoreProfile.receiptLineClaim(sourceId))
+                ?: throw LocalStockRejected(LocalStockFailure.OPENING_ALREADY_ESTABLISHED)
+            if (verifiedReceipts.add(receiptId)) {
+                val receiptRow = read.document(AggregateKey(LocalStockStoreProfile.RECEIPT_DOCUMENT, receiptId))
+                    ?: throw LocalStockRejected(LocalStockFailure.OPENING_ALREADY_ESTABLISHED)
+                val receipt = receiptDocument(receiptRow, read.scope, StockReceiptWire.serializer()).value
+                localStockCheck(
+                    receipt.basisKind == LocalStockBasisKind.OPENING.name && receipt.basisId == basisId,
+                    LocalStockFailure.OPENING_ALREADY_ESTABLISHED,
+                )
+            }
+        }
+    }
+    return positions
+}
+
 /** Complete current position/value closure, not the last page or a chosen favorable event.
  * Every event is the actual scalar source, every slice joins its event and immutable original
  * issue allocation in both directions, and the entire consecutive history ends at the literal
@@ -435,7 +711,7 @@ private suspend fun requireReceiptArrivalAbsence(read: StockReceiptAccess, line:
  * Same-branch transfers join both immutable edges and their original carrying value.
  * Linked corrections remain unsupported; they are NEVER dropped from this fold. */
 internal suspend fun requireReceiptPoolBefore(read: StockPoolHistoryAccess, pool: StockPoolKey,
-    before: InventoryPoolProjection?, unit: Quantity) {
+    before: InventoryPoolProjection?, unit: Quantity, observeIssue: (suspend (DomainId) -> Unit)? = null) {
     localStockCheck(pool.ownership == StockOwnership.CompanyOwned)
     var positions = 0L; var quantity = stockZeroQuantity(unit)
     read.range(StockQueryV2.Positions(pool.skuId, pool.warehouseId)) { row ->
@@ -474,16 +750,17 @@ internal suspend fun requireReceiptPoolBefore(read: StockPoolHistoryAccess, pool
                     val source = stockRestoredIssueSource(read, original.issueId)
                     requireStockRestoredSliceHistory(read, row, source)
                 }
+                observeIssue?.invoke(original.issueId)
             }
             is StockRelationalBody.ValueEvent -> {
                 closeEvent()
                 localStockCheck(body.pool == pool && body.before == previous && body.ordinal == stockCheckedAdd(previous.lastEventOrdinal, 1))
                 val delta = when (body.event) {
-                    StockValueEventKind.OPENING, StockValueEventKind.RECEIVE, StockValueEventKind.COUNT_SURPLUS -> {
+                    StockValueEventKind.OPENING, StockValueEventKind.RECEIVE, StockValueEventKind.COUNT_SURPLUS, StockValueEventKind.INTER_BRANCH_IN, StockValueEventKind.PRODUCTION_YIELD, StockValueEventKind.SUPPLIER_RETURN_REPLACEMENT -> {
                         localStockCheck(body.issueId == null && body.sliceCount == 1L && body.originalValueDelta == body.carryingValueDelta)
                         InventoryValuationProjection.receive(previous, body.quantityDelta, body.originalValueDelta)
                     }
-                    StockValueEventKind.COUNT_SHORTAGE -> {
+                    StockValueEventKind.COUNT_SHORTAGE, StockValueEventKind.INTER_BRANCH_OUT, StockValueEventKind.PRODUCTION_ISSUE, StockValueEventKind.PRODUCTION_SALE, StockValueEventKind.SUPPLIER_RETURN_OUT -> {
                         localStockCheck(body.issueId == null && body.sliceCount == 1L && body.originalValueDelta == body.carryingValueDelta)
                         InventoryValuationProjection.issue(previous, -body.quantityDelta)
                     }
@@ -570,8 +847,10 @@ internal suspend fun receiveStock(repository: LocalStockRepository, authority: L
     localStockCheck(context.key == LocalStockRelationalProfileV2.COMMAND && context.operationId == stockReceivingOperation(request))
     val read = repository.receivingRelationalRead(view, context, sink)
     val inputs = currentReceivingInputs(repository, authority, read, request)
-    val plan = receiptPlan(inputs, CurrentReceiptAccess(repository, read, context, now))
+    val selectSettledPools = request.isDirectReceivingCut() && sink.canSelectSettledPoolPredecessor()
+    val plan = receiptPlan(inputs, CurrentReceiptAccess(repository, read, context, now, selectSettledPools))
     val work = StockPostingBuilder(read, context, sink)
+    for (dependency in plan.poolPredecessors.values) work.intent(dependency)
     for ((_, body) in plan.records) work.put(body)
     for ((key, owner) in plan.claims) work.acquire(key, owner)
     for (draft in plan.documents) sink.change(AggregateChange(draft.key, draft.before?.revision, stockSchema(draft.key.kind, draft.body),
@@ -633,6 +912,7 @@ internal suspend fun requireScalarStockPlan(original: RetainedStreamedCommand,
     stock: LocalStockRelationalInspection, plan: StockReceiptPlan, effectKind: String, effectId: DomainId) {
     localStockCheck(original.result == plan.result && (plan.deadline == null || stock.recordedAt < plan.deadline))
     var writes = 0L; var claims = 0L; var rowEffects = 0L; var receiptEffects = 0L
+    val verifiedPredecessors = mutableSetOf<DomainId>()
     original.frames { frame -> when (frame) {
         is RetainedCommandFrameV2.Write -> {
             val value = frame.value
@@ -672,6 +952,12 @@ internal suspend fun requireScalarStockPlan(original: RetainedStreamedCommand,
                     value == StockRowEffectV2Wire(key.kind, key.id, before?.generation, before?.digest?.value, after.digest.value))
                 rowEffects = stockCheckedAdd(rowEffects, 1)
             }
+            STOCK_ACTION_EFFECT_V2 -> {
+                val predecessor = stockDecode(frame.value.payload, StockIntentV2Wire.serializer())
+                    as? StockIntentV2Wire.RetailPoolPredecessor ?: inconsistentStock()
+                localStockCheck(effectKind == STOCK_RECEIVING_EFFECT_V2 && frame.value.id == stockIntentId(predecessor) &&
+                    plan.poolPredecessors[predecessor.poolId] == predecessor && verifiedPredecessors.add(predecessor.poolId))
+            }
             effectKind -> {
                 localStockCheck(frame.value.id == effectId && frame.value.payload == original.normalized)
                 receiptEffects = stockCheckedAdd(receiptEffects, 1)
@@ -682,5 +968,6 @@ internal suspend fun requireScalarStockPlan(original: RetainedStreamedCommand,
         else -> Unit
     } }
     localStockCheck(writes == plan.records.size.toLong() + plan.documents.size.toLong() + 1L && claims == plan.claims.size.toLong() &&
-        rowEffects == plan.records.size.toLong() && receiptEffects == 1L)
+        rowEffects == plan.records.size.toLong() && receiptEffects == 1L &&
+        verifiedPredecessors == plan.poolPredecessors.keys)
 }

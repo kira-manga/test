@@ -9,9 +9,11 @@ import com.ukkera.pos.pricing.TaxSnapshot
 import com.ukkera.pos.sales.store.*
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.*
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlin.test.*
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Self-authored, NOT independent. Supporting CAT-10 checks using synthetic identities/grants and
@@ -239,6 +241,131 @@ class DepositStoreIntegrationTest {
             assertEquals(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.UNSUPPORTED_ACTIVITY),
                 LocalSalesResultCodec.decode(reply.result))
             assertEquals(egp(1_000), store.balance().expectedCash)
+        } finally { kernel.close() }
+    }
+
+    @Test fun branchReportSeparatesDepositsFromSalesAndCashCloseIncludesNetDeposits(): Unit = runBlocking {
+        val kernel = DepositNativeFixture()
+        try {
+            val (store) = prepare(kernel)
+            val collected = recorded(store.deposit(collect())).deposit
+
+            suspend fun reportPage(section: LocalBranchReportSectionV1): LocalBranchReportResultV1.Page =
+                assertIs<LocalBranchReportResultV1.Page>(
+                    LocalBranchReportReadCodec.decode(
+                        assertIs<ReadReply.Data>(store.read(LocalBranchReportReadCodec.request(LocalBranchReportQueryV1(section)))).payload,
+                    ),
+                )
+
+            // 1. After collecting 2 x EGP 1.00 = EGP 2.00: HELD with pendingCount=2; PAID_SALES stays EGP 0.00
+            val heldPage = reportPage(LocalBranchReportSectionV1.CONTAINER_DEPOSITS)
+            val heldRow = heldPage.rows.single()
+            assertEquals(collected.id, heldRow.id)
+            assertEquals("HELD", heldRow.status)
+            assertEquals(2, heldRow.pendingCount)
+            assertEquals(sale, heldRow.relatedDocumentId)
+            assertEquals(session, heldRow.cashSessionId)
+            assertEquals(
+                mapOf(
+                    LocalBranchReportMetricV1.DEPOSIT_COLLECTED to egp(200),
+                    LocalBranchReportMetricV1.DEPOSIT_REFUNDED to egp(0),
+                    LocalBranchReportMetricV1.DEPOSIT_OUTSTANDING to egp(200),
+                ),
+                heldRow.amounts.associate { it.metric to it.amount },
+            )
+            val salesRow = reportPage(LocalBranchReportSectionV1.PAID_SALES).rows.single()
+            assertEquals(egp(0), salesRow.amounts.single { it.metric == LocalBranchReportMetricV1.PAID_DOCUMENT_TOTAL }.amount)
+
+            // 2. After partial refund of 1 container (EGP 1.00): PARTIALLY_RETURNED, pendingCount=1, outstanding=100
+            recorded(store.deposit(refund(collected.id, depositRevision = 0, sessionRevision = 1, count = 1)))
+            val partialRow = reportPage(LocalBranchReportSectionV1.CONTAINER_DEPOSITS).rows.single()
+            assertEquals("PARTIALLY_RETURNED", partialRow.status)
+            assertEquals(1, partialRow.pendingCount)
+            assertEquals(
+                mapOf(
+                    LocalBranchReportMetricV1.DEPOSIT_COLLECTED to egp(200),
+                    LocalBranchReportMetricV1.DEPOSIT_REFUNDED to egp(100),
+                    LocalBranchReportMetricV1.DEPOSIT_OUTSTANDING to egp(100),
+                ),
+                partialRow.amounts.associate { it.metric to it.amount },
+            )
+
+            // 3. Cash close expected cash includes opening (1000) + collected (200) - refunded (100) = 1100
+            val ownCash = assertIs<LocalCashReadResultV1.OwnCash>(LocalCashReadCodec.decode(
+                assertIs<ReadReply.Data>(store.read(LocalCashReadCodec.request(LocalCashQueryV1.OwnCash))).payload))
+            store.cash(LocalCashRequestV1.BeginClosing(session, store.balance().revision, ownCash.workRevision))
+            val cashReportRow = reportPage(LocalBranchReportSectionV1.CASH_SESSIONS).rows.single()
+            val cashAmounts = cashReportRow.amounts.associate { it.metric to it.amount }
+            assertEquals(egp(1_100), cashAmounts[LocalBranchReportMetricV1.EXPECTED_CASH])
+            assertEquals(egp(200), cashAmounts[LocalBranchReportMetricV1.PAY_INS])
+            assertEquals(egp(100), cashAmounts[LocalBranchReportMetricV1.PAY_OUTS])
+        } finally { kernel.close() }
+    }
+
+    @Test fun wholePeriodSummaryAttributesContainerDepositCollectionAndRefundsToExactPeriods(): Unit = runBlocking {
+        val kernel = DepositNativeFixture()
+        try {
+            val (store, _) = prepare(kernel)
+            suspend fun summary(from: UtcInstant? = null, through: UtcInstant? = null): LocalBranchSummaryV1 =
+                LocalBranchSummaryCodec.decode(
+                    assertIs<ReadReply.Data>(
+                        store.read(
+                            LocalBranchSummaryCodec.read(
+                                LocalBranchSummaryQueryV1(
+                                    currency = Currency.EGP,
+                                    maxDocumentsPerSection = 500,
+                                    wholePeriod = true,
+                                    periodFromInclusive = from,
+                                    periodThroughExclusive = through,
+                                ),
+                            ),
+                        ),
+                    ).payload,
+                )
+
+            // Period 1 (e.g. Monday): collect 2 containers (EGP 200).
+            val collected = recorded(store.deposit(collect())).deposit
+            val tCollect = collected.collectedAt
+            delay(25)
+            // Period 2 (e.g. Tuesday): partial refund of 1 container (EGP 100).
+            val afterPartial = recorded(store.deposit(refund(collected.id, depositRevision = 0, sessionRevision = 1, count = 1))).deposit
+            val tRefund1 = afterPartial.refunds.single().recordedAt
+            assertTrue(tCollect < tRefund1, "Expected refund1 timestamp strictly after collection timestamp")
+            delay(25)
+            // Period 3 (e.g. Wednesday): final refund of 1 container (EGP 100).
+            val afterFull = recorded(store.deposit(refund(collected.id, depositRevision = 1, sessionRevision = 2, count = 1))).deposit
+            val tRefund2 = afterFull.refunds.last().recordedAt
+            assertTrue(tRefund1 < tRefund2, "Expected refund2 timestamp strictly after refund1 timestamp")
+            val tAfter = UtcInstant(tRefund2.value + 1_000.milliseconds)
+
+            // Period 1 [tCollect, tRefund1): includes collection (200), excludes later refunds (0), outstanding at end of period = 200.
+            val day1 = summary(from = tCollect, through = tRefund1)
+            assertEquals(1, day1.containerDepositCount)
+            assertEquals(egp(200), day1.containerDepositCollected)
+            assertEquals(egp(0), day1.containerDepositRefunded)
+            assertEquals(egp(200), day1.containerDepositOutstanding)
+
+            // Period 2 [tRefund1, tRefund2): no new collection (0), includes partial refund (100), outstanding at end of period = 100.
+            val day2 = summary(from = tRefund1, through = tRefund2)
+            assertEquals(0, day2.containerDepositCount)
+            assertEquals(egp(0), day2.containerDepositCollected)
+            assertEquals(egp(100), day2.containerDepositRefunded)
+            assertEquals(egp(100), day2.containerDepositOutstanding)
+
+            // Period 3 [tRefund2, tAfter): no new collection (0), includes final refund (100), outstanding at end of period = 0.
+            val day3 = summary(from = tRefund2, through = tAfter)
+            assertEquals(0, day3.containerDepositCount)
+            assertEquals(egp(0), day3.containerDepositCollected)
+            assertEquals(egp(100), day3.containerDepositRefunded)
+            assertEquals(egp(0), day3.containerDepositOutstanding)
+
+            // Combined [tCollect, tAfter) and unbounded whole-period summary reconcile all collections & refunds.
+            for (full in listOf(summary(from = tCollect, through = tAfter), summary())) {
+                assertEquals(1, full.containerDepositCount)
+                assertEquals(egp(200), full.containerDepositCollected)
+                assertEquals(egp(200), full.containerDepositRefunded)
+                assertEquals(egp(0), full.containerDepositOutstanding)
+            }
         } finally { kernel.close() }
     }
 }

@@ -1,0 +1,22 @@
+{
+  "agent": "/root/session_presentation_independent_design",
+  "authorizedWork": [
+    "Read-only source review of shared local session and captured adapter renewal (#50).",
+    "Wire unchanged frozen expectations in separately owned QA harness; no production edits or new/changed expectations.",
+    "Report exact unavailable actual RPC/native/head/platform fixtures instead of substituting mocks or fake authority."
+  ],
+  "executionStatus": "NOT_RUN",
+  "freezeSha256": "3dc17f0ce7fc990156abdbfde22e8d421bab65fe71523ce302de31b9ac7b536a",
+  "frozenPacket": "qa/pos/freezes/local-session-presentation-v1",
+  "lead": "/root",
+  "phase": "DESIGN_FROZEN_TO_EXECUTION_AND_SOURCE_REVIEW",
+  "recordedAtUtc": "2026-10-28T23:51:09.042376+00:00",
+  "restrictions": [
+    "No further source-blind design or amendments in this agent context.",
+    "No production edits, Git/network, test execution/build without lead heavy-operation slot.",
+    "Partial assertion/layer checks do not satisfy complete cases, variants or original requirement acceptance.",
+    "No access to protected food-before-start-restoration design or changes to any frozen packet."
+  ],
+  "schema": 1,
+  "treeSha256": "dad88fae9ef2f5d51e428dcb446541cf13e9495f1684c2c6d2ac16e7e7b5eec2"
+}

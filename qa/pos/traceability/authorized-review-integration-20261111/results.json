@@ -1,0 +1,35 @@
+{
+  "schema": "pos-authorized-review-integration/v1",
+  "integration_commit": "78fca83f58723afc13f7b0f403474472354e9e6e",
+  "parent_commit": "afdd78b427017e7824c10c77a6385cb762a79801",
+  "integrated_tree": "e6ad759c081f5c4e9be5e508d8dca9ce65fb85dc",
+  "source_snapshot": "418792d2c8c4a7914d91f10d1e8de0afd13bd3bf",
+  "followup_patch_sha256": "234eefbd149a3f6c0f6bdc06d47e1b492be8c77bb705b28b5c0cf3eee71ab57c",
+  "branch": "implement/ukkera-pos-local",
+  "integration_scope_files": 1062,
+  "verified_at_utc": "2026-11-11T13:57:00.263160+00:00",
+  "tree": {
+    "all_tracked_tree_blobs_and_executable_modes_verified": 5665,
+    "tree": "e6ad759c081f5c4e9be5e508d8dca9ce65fb85dc"
+  },
+  "retained_evidence_checks": {
+    "retained_source_binding_checks": 822,
+    "prior_gateway_xml_hashes_verified": 152,
+    "prepared_original_xml_hashes_verified": 1,
+    "retained_android_sha256": "49c9eba0920e8aef13b2776e18ec56912b517656d7a8be4c8128b2515384eb1a",
+    "commerce_inventory_binding_checks": 138,
+    "new_behavioral_tests_executed": 0
+  },
+  "static_configuration": {
+    "command": "bash scripts/pos/validate-config.sh",
+    "exit_status": 0,
+    "result": "All POS native packaging configuration checks passed."
+  },
+  "followup_whitespace_check": "PASS",
+  "historical_whitespace_warnings_unchanged": true,
+  "frozen_expectations_unchanged_from_executed_source": true,
+  "new_behavioral_tests_executed": 0,
+  "prior_executions_kept_separate": true,
+  "actions_or_device_runs_started": false,
+  "owner_or_platform_acceptance_claimed": false
+}

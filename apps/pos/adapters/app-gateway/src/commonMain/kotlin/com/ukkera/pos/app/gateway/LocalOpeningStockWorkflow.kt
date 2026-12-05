@@ -16,8 +16,13 @@ internal suspend fun openingStockWorkflow(access: GatewayAccess, query: LocalWor
     val reference = query.reference ?: when {
         query.search.startsWith("basis:") -> LocalRecordReference(LocalRecordKind.RECEIVING_BASIS, searchedId(query.search.removePrefix("basis:")))
         query.search.startsWith("receipt:") -> LocalRecordReference(LocalRecordKind.RECEIPT, searchedId(query.search.removePrefix("receipt:")))
+        query.search.startsWith("batch:") -> LocalRecordReference(LocalRecordKind.OPENING_BULK_BATCH, searchedId(query.search.removePrefix("batch:")))
         else -> null
     }
+    if (reference?.kind == LocalRecordKind.OPENING_BULK_BATCH)
+        return bulkOpeningBatchWorkflow(access, query, reference.id)
+    if (reference?.kind == LocalRecordKind.OPENING_BULK_CHUNK)
+        return openingReceiptWorkflow(access, query, LocalRecordReference(LocalRecordKind.RECEIPT, reference.id))
     if (reference?.kind in setOf(LocalRecordKind.RECEIPT, LocalRecordKind.RECEIPT_LINE))
         return openingReceiptWorkflow(access, query, checkNotNull(reference))
     // A real SKU without a basis parent is the explicit current-value navigation, not an opener.
@@ -47,16 +52,20 @@ internal suspend fun openingStockWorkflow(access: GatewayAccess, query: LocalWor
     val groups = approval.lines.groupBy { it.skuId }.entries.sortedBy { it.key.value }
     val offset = offsetCursor(query.cursor, "opening-skus", groups.size)
     val visible = groups.drop(offset).take(16)
-    return LocalWorkflowPage(query.workflow, listOf(openingBasisRecord(approval, row, selectable = false)) + visible.map { (sku, lines) ->
+    val persistedBatches = if (offset == 0) bulkOpeningBatchesForBasis(access, basisId) else emptyList()
+    val bulkPlanForm = openingBulkPlanForm(access, approval, row.revision)
+    return LocalWorkflowPage(query.workflow, listOf(openingBasisRecord(approval, row, selectable = false)) +
+        persistedBatches.map { bulkOpeningBatchRecord(it) } +
+        visible.map { (sku, lines) ->
         LocalRecord(LocalRecordReference(LocalRecordKind.SKU, sku, parentId = basisId),
             text("Select existing catalog SKU for counted opening", "اختر صنف الكتالوج القائم للافتتاحي المعدود"), values = listOf(
                 recordValue(fieldLabel(LocalField.SKU_ID), literal(sku.value)),
                 recordValue(text("Approved allocation rows for this SKU", "سطور التخصيص المعتمدة لهذا الصنف"), literal(lines.size.toString())),
                 recordValue(text("Sum of approved value ceilings — not remaining", "مجموع حدود القيمة المعتمدة — ليس المتبقي"),
                     moneyText(openingValueTotal(lines.map { it.maximumOwnedValue })))))
-    }, emptyList(), text(
-        "This is an approved allowance, NOT posted opening stock. Select one existing catalog SKU to review all of its counted location/lot/serial/value slices together before its first stock entry. Ceilings are not remaining balances; the master checks exact prior use. Later opening and bulk/resumable import remain required, not supplied by this bounded editor. ${readCut(cut.reply).english}",
-        "هذا سماح معتمد، وليس مخزونًا افتتاحيًا مرحلًا. اختر صنف كتالوج قائمًا لمراجعة كل أجزائه المعدودة حسب الموقع والتشغيلة والمسلسل والقيمة معًا قبل أول قيد مخزون له. الحدود ليست أرصدة متبقية؛ يتحقق الجهاز الرئيسي من الاستخدام السابق الدقيق. يبقى الافتتاحي اللاحق والاستيراد الكبير القابل للاستئناف مطلوبين، ولا يوفرهما هذا المحرر المحدود. ${readCut(cut.reply).arabic}"),
+    }, listOfNotNull(bulkPlanForm), text(
+        "This is an approved allowance, NOT posted opening stock. Select one catalog SKU for bounded single-SKU counted opening, or plan/resume a multi-SKU resumable bulk opening batch partitioned into 16-slice chunks with durable checkpoints surviving restarts. Ceilings are not remaining balances; the master checks exact prior use. ${readCut(cut.reply).english}",
+        "هذا سماح معتمد، وليس مخزونًا افتتاحيًا مرحلًا. اختر صنف كتالوج للافتتاحي الفردي المحدود، أو خطّط واستأنف دفعة افتتاحي مجمّعة قابلة للاستئناف مقسَّمة إلى دفعات فرعية من 16 جزءًا بنقاط استئناف دائمة بعد إعادة التشغيل. الحدود ليست أرصدة متبقية؛ يتحقق الجهاز الرئيسي من الاستخدام السابق الدقيق. ${readCut(cut.reply).arabic}"),
         if (offset + visible.size < groups.size) "opening-skus:${offset + visible.size}" else null)
 }
 
@@ -168,8 +177,8 @@ private suspend fun openingSkuWorkflow(access: GatewayAccess, query: LocalWorkfl
             "لم تُستوفَ متطلبات الكتالوج أو الوحدة أو التتبع أو صلاحية الاعتماد الحالية. لا يُعرض نموذج افتتاحي؛ لا تُستنتج كمية معدودة أو قيمة.")
         allocationPage == null -> text("The existing post command or current permission/source requirements are not met. No opening was posted.",
             "لم تُستوفَ متطلبات أمر الترحيل القائم أو الصلاحية أو المصدر الحالية. لم يُرحل افتتاحي.")
-        else -> text("Count every one of this SKU's ${allocations.size} approved allocations across the pages. Enter all actual warehouse/lot/serial slices and exact owned values, or explicitly confirm an actual ZERO count for an allocation. Removing a slice never records zero. All positive slices must be saved together; more than 16 positive physical slices cannot be posted through the existing receiving service. Later opening and bulk/resumable import remain unfinished.",
-            "عدّ جميع تخصيصات هذا الصنف المعتمدة وعددها ${allocations.size} عبر الصفحات. أدخل كل الأجزاء الفعلية حسب المخزن والتشغيلة والمسلسل وقيمها المملوكة الدقيقة، أو أكد صراحةً أن العد الفعلي للتخصيص صفر. حذف جزء لا يسجل صفرًا. يجب حفظ جميع الأجزاء ذات الكمية الموجبة معًا؛ لا يمكن ترحيل أكثر من 16 جزءًا فعليًا موجبًا عبر خدمة الاستلام الحالية. يبقى الافتتاحي اللاحق والاستيراد الكبير القابل للاستئناف غير مكتملين.")
+        else -> text("Count every one of this SKU's ${allocations.size} approved allocations across the pages. Enter all actual warehouse/lot/serial slices and exact owned values, or explicitly confirm an actual ZERO count for an allocation. Removing a slice never records zero. For batches exceeding 16 positive slices or spanning multiple SKUs, use the resumable bulk opening batch workflow on the opening basis page.",
+            "عدّ جميع تخصيصات هذا الصنف المعتمدة وعددها ${allocations.size} عبر الصفحات. أدخل كل الأجزاء الفعلية حسب المخزن والتشغيلة والمسلسل وقيمها المملوكة الدقيقة، أو أكد صراحةً أن العد الفعلي للتخصيص صفر. حذف جزء لا يسجل صفرًا. للدفعات التي تتجاوز 16 جزءًا موجبًا أو تشمل عدة أصناف، استخدم مسار الافتتاحي المجمّع القابل للاستئناف في صفحة الأساس الافتتاحي.")
     }
     return LocalWorkflowPage(query.workflow, listOf(openingBasisRecord(approval, row), sku) + allocationRecords,
         listOfNotNull(post), text("${reason.english} Ceilings are not remaining balances. This operation adds stock/value, not sales, revenue, supplier debt or drawer float. Source reads are separate current cuts; the master validates the saved original. ${readCut(basisCut.reply).english} ${readCut(quantities.reply).english}",
@@ -192,8 +201,8 @@ private fun countedOpeningForm(template: LocalActionForm, source: LocalOpeningAl
     fields = template.fields.map { field -> if (field is LocalFormField.Lines) field.copy(
         label = text("Actual counted stock", "المخزون المعدود فعليًا"), minimumLines = 0, maximumLines = 64,
         initialLines = emptyList(), allowBlankLines = false) else field },
-    explanation = text("Review every approved allocation across the pages. Count stock here to enter its actual location/lot/serial slices and owned values; confirm ZERO only after physically counting no stock for that allocation. Empty fields and removed rows are not zero counts. Split only for additional actual physical slices. Required inspection and pending serial registration keep stock quarantined. More than 16 positive slices cannot be posted; do not hide positive stock or use another receipt to finish this first entry. All-zero counts post nothing. Later opening and bulk import are not provided here.",
-        "راجع كل تخصيص معتمد عبر الصفحات. اختر عد المخزون هنا لإدخال أجزائه الفعلية حسب الموقع والتشغيلة والمسلسل وقيمها المملوكة؛ أكد صفرًا فقط بعد العد الفعلي وعدم وجود مخزون لهذا التخصيص. الحقول الفارغة والسطور المحذوفة ليست عدًا صفريًا. قسّم فقط لأجزاء فعلية إضافية. يبقى المخزون المطلوب فحصه أو المعلق تسجيل مسلسله محجورًا. لا يمكن ترحيل أكثر من 16 جزءًا موجبًا؛ لا تخف مخزونًا موجبًا ولا تستخدم إيصالًا آخر لإكمال هذا القيد الأول. العد الصفري بالكامل لا يرحل شيئًا. لا يوفر هذا النموذج الافتتاحي اللاحق أو الاستيراد الكبير."),
+    explanation = text("Review every approved allocation across the pages. Count stock here to enter its actual location/lot/serial slices and owned values; confirm ZERO only after physically counting no stock for that allocation. Empty fields and removed rows are not zero counts. Split only for additional actual physical slices. Required inspection and pending serial registration keep stock quarantined. For >16 positive slices or multi-SKU batches, use the resumable bulk opening batch workflow on the opening basis page. All-zero counts post nothing.",
+        "راجع كل تخصيص معتمد عبر الصفحات. اختر عد المخزون هنا لإدخال أجزائه الفعلية حسب الموقع والتشغيلة والمسلسل وقيمها المملوكة؛ أكد صفرًا فقط بعد العد الفعلي وعدم وجود مخزون لهذا التخصيص. الحقول الفارغة والسطور المحذوفة ليست عدًا صفريًا. قسّم فقط لأجزاء فعلية إضافية. يبقى المخزون المطلوب فحصه أو المعلق تسجيل مسلسله محجورًا. لأكثر من 16 جزءًا موجبًا أو عدة أصناف، استخدم مسار الافتتاحي المجمّع القابل للاستئناف في صفحة الأساس الافتتاحي. العد الصفري بالكامل لا يرحل شيئًا."),
     confirmation = text("I physically counted and reviewed every allocation for this SKU, all positive slices and exact owned values together. Every allocation without a positive slice was explicitly counted ZERO, not skipped or left unfinished. This is first opening stock, not a purchase, sale, supplier debt or drawer float. Save one original request and use that same request if its outcome is uncertain.",
         "عددت وراجعت فعليًا كل تخصيص لهذا الصنف وجميع أجزائه الموجبة وقيمها المملوكة الدقيقة معًا. كل تخصيص بلا جزء موجب عُدّ صفرًا صراحةً، ولم يُتجاوز أو يُترك غير مكتمل. هذا مخزون افتتاحي أول، لا شراء أو بيع أو دين مورد أو رصيد درج. احفظ طلبًا أصليًا واحدًا واستخدم الطلب نفسه إذا كانت نتيجته غير مؤكدة."),
     openingAllocations = source)

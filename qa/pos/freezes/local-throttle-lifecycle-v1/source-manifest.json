@@ -1,0 +1,100 @@
+{
+  "design": "local-throttle-lifecycle",
+  "version": "1",
+  "dateUtc": "2026-10-30",
+  "status": "READY_FOR_FREEZE_NOT_RUN",
+  "caseIds": [
+    "LTL-01",
+    "LTL-02",
+    "LTL-03",
+    "LTL-04",
+    "LTL-05",
+    "LTL-06",
+    "LTL-07",
+    "LTL-08",
+    "LTL-09",
+    "LTL-10",
+    "LTL-11",
+    "LTL-12",
+    "LTL-13",
+    "LTL-14",
+    "LTL-15",
+    "LTL-16",
+    "LTL-17",
+    "LTL-18",
+    "LTL-19",
+    "LTL-20",
+    "LTL-21",
+    "LTL-22",
+    "LTL-23",
+    "LTL-24",
+    "LTL-25",
+    "LTL-26",
+    "LTL-27",
+    "LTL-28",
+    "LTL-29",
+    "LTL-30",
+    "LTL-31",
+    "LTL-32",
+    "LTL-33",
+    "LTL-34"
+  ],
+  "originalScenarioRegisterCount": 141,
+  "scope": "Focused local authentication/throttle contribution; no complete scenario closure or central qualification",
+  "sources": [
+    {
+      "path": "qa/pos/AGENTS.md",
+      "sha256": "f82ce2df7d83bdb421d9d731d011fe5e709e73292ddb2c19d9aa714d23a4b3c2",
+      "citations": "Independent design and freeze rules"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "citations": "Local scope, independent design, synthetic provisioning, honest actual integration"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "citations": "Original archive identification; origin metadata is not copied"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "citations": "Section 2; lines 26-30"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "citations": "Sections 1, 2.1-2.2, 3, 4.2, 5.2-5.4"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "citations": "Sections 2-5, 7, 9-10; local authentication/storage/security/recovery gates"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "citations": "OWN-01/02; CASH-06; REL-01/04/06/07/09/10; CFG-01/02/05, focused local contributions only"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "citations": "Original scenario references, fixture/layer/platform/failure profile mapping"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-AUTHENTICATION-STORAGE-BEHAVIOR-v1.md",
+      "sha256": "73a537145fe6227909a986578ecedaafcb066e307d09bc53793959fbcccd519b",
+      "citations": "Credential-attempt boundary; throttle policy/clocks; protected record compatibility; verification boundaries"
+    }
+  ],
+  "runtimeExecution": {
+    "status": "NOT_RUN",
+    "testedRevision": null,
+    "evidence": []
+  },
+  "freeze": {
+    "status": "PENDING",
+    "instruction": "Freeze/version all four specification files before an executor binds the cases; retain previous versions"
+  }
+}

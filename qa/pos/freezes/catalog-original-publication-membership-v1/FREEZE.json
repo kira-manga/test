@@ -1,0 +1,11 @@
+{
+  "version": "catalog-original-publication-membership-v1",
+  "frozenAtUtc": "2026-11-01T09:07:17.349617+00:00",
+  "files": [
+    "README.md",
+    "cases.md",
+    "fixtures.json"
+  ],
+  "status": "FROZEN_EXPECTATIONS_NOT_RUN",
+  "limits": "10 whole groups remain NOT_RUN. Six portable groups require real binding; four native obligations remain UNBOUND. No codec representation, signature or custody is invented."
+}

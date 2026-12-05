@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
@@ -20,6 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,13 +58,28 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
     onRequestLanPermission: (() -> Unit)? = null) {
     val profile = controller.compositionProfile
     val selected = view.freshDevicePairing
+    val isMaster = selected?.role == LocalSetupFreshDevicePairingRole.ORIGINAL_MASTER
     val retiredChallenge = selected?.retirement?.originalChallenge
     val showRetiredChallenge = retiredChallenge != null && retiredChallenge.challengeDigest != selected?.challenge?.challengeDigest
     val lanClientOwnsTarget = view.lan.role == LocalSetupLanRole.CLIENT && view.lan.status != LocalSetupLanStatus.NOT_ATTACHED
     val enabled = !view.locked && view.work == null && view.problem != LocalSetupProblem.CLOSE_UNCONFIRMED && !lanClientOwnsTarget
+    val listState = rememberLazyListState()
+    var requestedChallenge by remember { mutableStateOf<DomainId?>(null) }
+    val readyChallenge = selected?.takeIf { isMaster && enabled &&
+        it.stage == LocalSetupFreshDevicePairingStage.MASTER_CHALLENGE_READY }?.originalRequestId
+    val completedMasterExport = selected?.document?.takeIf { isMaster && enabled &&
+        it.outcome == LocalSetupPairingDocumentOutcome.EXPORTED &&
+        (it.kind == LocalSetupPairingDocumentKind.CHALLENGE || it.kind == LocalSetupPairingDocumentKind.APPROVED_MASTER) }
+    LaunchedEffect(readyChallenge, requestedChallenge, completedMasterExport) {
+        if (completedMasterExport != null || readyChallenge != null && readyChallenge == requestedChallenge) {
+            // The header and identity are one item before the Master exchange.
+            listState.scrollToItem(1)
+            requestedChallenge = null
+        }
+    }
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
-            LazyColumn(modifier.fillMaxSize().widthIn(max = 960.dp).padding(24.dp),
+            LazyColumn(modifier.fillMaxSize().widthIn(max = 960.dp).padding(24.dp), state = listState,
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 item {
                     LocalSetupCompositionNotice(controller)
@@ -89,6 +106,13 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
                     view.nativeProblem?.let { Notice(problemText(it), caution = true) }
                     LocalSetupLanSection(controller, view, lanPermissionGranted, onRequestLanPermission)
+                    if (lanClientOwnsTarget || selected?.verifiedMaster != null && selected.role == LocalSetupFreshDevicePairingRole.FRESH_TARGET) {
+                        OutlinedButton(onClick = controller::openRetainedClientReadmission,
+                            enabled = !view.locked && view.work == null && view.problem != LocalSetupProblem.CLOSE_UNCONFIRMED,
+                            modifier = Modifier.fillMaxWidth().touchTarget()) {
+                            Text(t("Restore this Client's withdrawn access", "إعادة قبول هذا العميل المسحوب"))
+                        }
+                    }
                     if (lanClientOwnsTarget) Notice(t(
                         "The retained LAN Client owns this target's transfer attempt. Earlier target pairing actions are disabled. Use the LAN attachment's explicit refresh or close controls.",
                         "يملك عميل الشبكة المحلية المحفوظ محاولة نقل هذا الهدف. تُعطَّل إجراءات اقتران الهدف السابقة. استخدم عناصر تحديث اتصال الشبكة المحلية أو إغلاقه الصريحة."), caution = true)
@@ -100,7 +124,14 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
                     } else if (selected != null) {
                         ReviewField(t("Device role", "دور الجهاز"), if (selected.role == LocalSetupFreshDevicePairingRole.FRESH_TARGET)
                             t("New physical target", "الجهاز الهدف الفعلي الجديد") else t("Original operational branch Master", "الجهاز الرئيسي الأصلي التشغيلي للفرع"), code = false)
-                        Notice(freshPairingStageText(selected.stage), caution = selected.stage in FRESH_PAIRING_UNRESOLVED_STAGES)
+                        selected.readmission?.let { selection ->
+                            SectionHeading(t("Explicit device readmission", "إعادة قبول جهاز صريحة"))
+                            ReviewField(t("Withdrawn device", "الجهاز المسحوب"), selection.retiredDeviceId.value)
+                            ReviewField(t("Requested mode", "النمط المطلوب"), selection.mode.name)
+                            Notice(t("Import the same original identity to reinstate it, or a distinct new target identity for replacement. The Master verifies the actual withdrawal and current census before preparation. Old sessions do not resume.",
+                                "استورد الهوية الأصلية نفسها لإعادة قبولها، أو هوية هدف جديد مختلف للاستبدال. يتحقق الرئيسي من السحب الفعلي والقائمة الحالية قبل التحضير. لا تُستأنف الجلسات القديمة."))
+                        }
+                        if (!isMaster) Notice(freshPairingStageText(selected.stage), caution = selected.stage in FRESH_PAIRING_UNRESOLVED_STAGES)
                         selected.originalIntentId?.let { ReviewField(t("Retained local target intent", "نية الهدف المحلية المحفوظة"), it.value) }
                         selected.originalRequestId?.let { ReviewField(t("Exact original Master request", "طلب الجهاز الرئيسي الأصلي الدقيق"), it.value) }
                         selected.nativePhase?.let { ReviewField(t("Native original Master phase", "مرحلة الجهاز الرئيسي الأصلية"), freshMasterNativePhaseText(it), code = false) }
@@ -142,20 +173,35 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
                                 "This historical SDK identity is not compatible with the branch RPC namespace. Original documents remain readable; new pairing effects are unavailable.",
                                 "هوية SDK التاريخية هذه غير متوافقة مع معرّف RPC الخاص بالفرع. تبقى المستندات الأصلية قابلة للقراءة؛ ولا تتاح آثار اقتران جديدة."), caution = true)
                         }
-                        selected.challenge?.let { FreshChallengeDetails(it) }
-                        selected.masterTransfer?.let { transfer ->
-                            SectionHeading(t("Original Master approval / root transfer", "نقل اعتماد الجهاز الرئيسي / الأصل الأصلي"))
-                            ReviewField(t("Complete transfer digest", "بصمة النقل الكامل"), transfer.transferDigest.value)
-                            Notice(t("This imported document is review DATA only. Verify its signatures and exact retained challenge/response using this target's native owner before treating the Master as selected.",
-                                "المستند المستورد بيانات للمراجعة فقط. تحقّق من توقيعاته ومن تحدّيه واستجابته المحفوظين بدقة باستخدام المالك الأصلي لهذا الهدف قبل اعتبار الجهاز الرئيسي مختارًا."), caution = true)
+                    }
+                }
+                if (selected != null && isMaster) {
+                    // Keep the reviewed identity above this item. Preparation and its native
+                    // result share one scroll anchor, before the newly published proof details.
+                    item(key = "original-master-document-exchange") {
+                        Notice(freshPairingStageText(selected.stage), caution = selected.stage in FRESH_PAIRING_UNRESOLVED_STAGES,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        selected.document?.let { FreshPairingDocumentStatus(it) }
+                        FreshMasterDocumentActions(controller, selected, enabled, profile) {
+                            requestedChallenge = selected.originalRequestId
+                            controller.prepareFreshDeviceChallenge(selected.reviewId)
                         }
-                        selected.verifiedMaster?.let { master ->
-                            SectionHeading(t("Native-verified original Master selection", "اختيار الجهاز الرئيسي الأصلي المتحقق منه أصليًا"))
-                            ReviewField(t("Original Master name", "اسم الجهاز الرئيسي الأصلي"), master.exactDeviceName, code = false)
-                            ReviewField(t("Original Master fingerprint", "بصمة الجهاز الرئيسي الأصلي"), master.fingerprint.value)
-                            Notice(t("The target's native readback verified the original root and approved endorsement for its retained challenge/response. This selects an identity only: device admission, employee authentication, permissions and RPC startup are still separate.",
-                                "تحققت القراءة الأصلية للهدف من الأصل وتوقيع الاعتماد الأصلي لتحدّيه واستجابته المحفوظين. يختار هذا الهوية فقط؛ وما زال قبول الجهاز وتسجيل دخول الموظف والصلاحيات وبدء RPC خطوات منفصلة."))
-                        }
+                    }
+                }
+                if (selected != null && (selected.challenge != null || selected.masterTransfer != null || selected.verifiedMaster != null)) item {
+                    selected.challenge?.let { FreshChallengeDetails(it) }
+                    selected.masterTransfer?.let { transfer ->
+                        SectionHeading(t("Original Master approval / root transfer", "نقل اعتماد الجهاز الرئيسي / الأصل الأصلي"))
+                        ReviewField(t("Complete transfer digest", "بصمة النقل الكامل"), transfer.transferDigest.value)
+                        Notice(t("This imported document is review DATA only. Verify its signatures and exact retained challenge/response using this target's native owner before treating the Master as selected.",
+                            "المستند المستورد بيانات للمراجعة فقط. تحقّق من توقيعاته ومن تحدّيه واستجابته المحفوظين بدقة باستخدام المالك الأصلي لهذا الهدف قبل اعتبار الجهاز الرئيسي مختارًا."), caution = true)
+                    }
+                    selected.verifiedMaster?.let { master ->
+                        SectionHeading(t("Native-verified original Master selection", "اختيار الجهاز الرئيسي الأصلي المتحقق منه أصليًا"))
+                        ReviewField(t("Original Master name", "اسم الجهاز الرئيسي الأصلي"), master.exactDeviceName, code = false)
+                        ReviewField(t("Original Master fingerprint", "بصمة الجهاز الرئيسي الأصلي"), master.fingerprint.value)
+                        Notice(t("The target's native readback verified the original root and approved endorsement for its retained challenge/response. This selects an identity only: device admission, employee authentication, permissions and RPC startup are still separate.",
+                            "تحققت القراءة الأصلية للهدف من الأصل وتوقيع الاعتماد الأصلي لتحدّيه واستجابته المحفوظين. يختار هذا الهوية فقط؛ وما زال قبول الجهاز وتسجيل دخول الموظف والصلاحيات وبدء RPC خطوات منفصلة."))
                     }
                 }
                 items(selected?.challenge?.requested?.retainedAdmissions.orEmpty(), key = { "census-${it.deviceId.value}" }) { admission ->
@@ -187,16 +233,7 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
                             Notice(t("A transferred signature is public DATA. Only the original Master can confirm this exact target proof under its current native authority.",
                                 "التوقيع المنقول بيانات عامة. وحده الجهاز الرئيسي الأصلي يؤكد إثبات هذا الهدف بعينه تحت سلطته الأصلية الحالية."))
                         }
-                        selected.document?.let { document ->
-                            val name = freshDocumentName(document.kind)
-                            val result = when (document.outcome) {
-                                LocalSetupPairingDocumentOutcome.IMPORTED -> t("Complete document imported for review", "استُورد المستند الكامل للمراجعة")
-                                LocalSetupPairingDocumentOutcome.EXPORTED -> t("Exact retained document exported", "صُدّر المستند المحفوظ الدقيق")
-                                LocalSetupPairingDocumentOutcome.CANCELLED -> t("Document transfer cancelled", "أُلغي نقل المستند")
-                                LocalSetupPairingDocumentOutcome.UNAVAILABLE -> t("Document transfer unavailable", "نقل المستند غير متاح")
-                            }
-                            Notice("$name: $result" + (document.byteCount?.let { " ($it ${t("bytes", "بايت")})" } ?: ""))
-                        }
+                        if (!isMaster) selected.document?.let { FreshPairingDocumentStatus(it) }
                         FreshPairingActions(controller, selected, enabled, profile)
                         Notice(t("Transfer the complete binary document. Identity: up to 16,384 bytes; challenge: up to 2,113,536; response: up to 2,048; retirement: up to 2,187,264. Cancellation or partial transfer is not success. A large valid challenge may still exceed native retained signing capacity; refusal preserves this original without a replacement.",
                             "انقل المستند الثنائي كاملًا. الهوية: حتى 16,384 بايت؛ التحدي: حتى 2,113,536؛ الاستجابة: حتى 2,048؛ الإنهاء: حتى 2,187,264. الإلغاء أو النقل الجزئي ليس نجاحًا. قد يتجاوز تحدٍّ كبير صحيح سعة الحفظ الأصلية اللازمة للتوقيع؛ ويحفظ الرفض هذا الأصل دون بديل."))
@@ -298,14 +335,6 @@ private fun FreshPairingActions(controller: LocalSetupController, selected: Loca
             t("Acquire only this target's actual original SDK identity with the reviewed AppId and private name. Do not connect or start transport.",
                 "احصل فقط على هوية SDK الفعلية الأصلية لهذا الهدف بمعرّف التطبيق والاسم الخاص اللذين روجعا. لا تصل الجهاز ولا تبدأ النقل."),
             t("Retain intent and acquire original SDK identity", "حفظ النية والحصول على هوية SDK الأصلية")) { controller.acquireFreshDeviceSdkIdentity(reviewId) }
-        LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_IMPORT, LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_REVIEW -> {
-            OutlinedButton(onClick = { controller.importFreshDeviceIdentity(reviewId) }, enabled = enabled,
-                modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Import the target identity document (I)", "استيراد مستند هوية الهدف (I)")) }
-            if (selected.stage == LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_REVIEW) FreshExplicitAction(reviewId, enabled && namespaceCompatible,
-                t("I reviewed this complete native/SDK identity and requested admission for this original branch Master. Retain this exact request before preparing its challenge.",
-                    "راجعت هوية البيئة الأصلية وSDK كاملةً والقبول المطلوب لهذا الجهاز الرئيسي الأصلي للفرع. احفظ هذا الطلب بعينه قبل تحضير تحديه."),
-                t("Retain original request and prepare challenge", "حفظ الطلب الأصلي وتحضير التحدي")) { controller.prepareFreshDeviceChallenge(reviewId) }
-        }
         LocalSetupFreshDevicePairingStage.TARGET_CHALLENGE_REVIEW -> FreshExplicitAction(reviewId, enabled && namespaceCompatible,
             t("I reviewed the complete original Master context, request, census, native target and SDK identity. This unsigned challenge does not authenticate the Master. Produce only this original possession response.",
                 "راجعت سياق الجهاز الرئيسي الأصلي والطلب وقائمة القبول والهدف الأصلي وهوية SDK كاملًا. لا يوثّق هذا التحدي غير الموقّع الجهاز الرئيسي. أنتج استجابة حيازة المفتاح الأصلية هذه فقط."),
@@ -364,7 +393,37 @@ private fun FreshPairingActions(controller: LocalSetupController, selected: Loca
                 modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Read only the native-verified original Master", "قراءة الجهاز الرئيسي الأصلي المتحقق منه أصليًا فقط")) }
         }
     }
-    if (selected.role == LocalSetupFreshDevicePairingRole.ORIGINAL_MASTER && selected.challenge != null && !selected.retirementAttempted &&
+}
+
+@Composable
+private fun FreshPairingDocumentStatus(document: LocalSetupPairingDocumentView) {
+    val name = freshDocumentName(document.kind)
+    val result = when (document.outcome) {
+        LocalSetupPairingDocumentOutcome.IMPORTED -> t("Complete document imported for review", "استُورد المستند الكامل للمراجعة")
+        LocalSetupPairingDocumentOutcome.EXPORTED -> t("Exact retained document exported", "صُدّر المستند المحفوظ الدقيق")
+        LocalSetupPairingDocumentOutcome.CANCELLED -> t("Document transfer cancelled", "أُلغي نقل المستند")
+        LocalSetupPairingDocumentOutcome.UNAVAILABLE -> t("Document transfer unavailable", "نقل المستند غير متاح")
+    }
+    Notice("$name: $result" + (document.byteCount?.let { " ($it ${t("bytes", "بايت")})" } ?: ""))
+}
+
+@Composable
+private fun FreshMasterDocumentActions(controller: LocalSetupController, selected: LocalSetupFreshDevicePairingView,
+    enabled: Boolean, profile: LocalCompositionSdkProfileV1?, prepareChallenge: () -> Unit) {
+    val reviewId = selected.reviewId
+    if (selected.stage == LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_IMPORT ||
+        selected.stage == LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_REVIEW) {
+        OutlinedButton(onClick = { controller.importFreshDeviceIdentity(reviewId) }, enabled = enabled,
+            modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Import the target identity document (I)", "استيراد مستند هوية الهدف (I)")) }
+        if (selected.stage == LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_REVIEW) {
+            val namespaceCompatible = selected.identity?.let { it.appId == profile?.appId(it.target.admission.scope) } == true
+            FreshExplicitAction(reviewId, enabled && namespaceCompatible,
+                t("I reviewed this complete native/SDK identity and requested admission for this original branch Master. Retain this exact request before preparing its challenge.",
+                    "راجعت هوية البيئة الأصلية وSDK كاملةً والقبول المطلوب لهذا الجهاز الرئيسي الأصلي للفرع. احفظ هذا الطلب بعينه قبل تحضير تحديه."),
+                t("Retain original request and prepare challenge", "حفظ الطلب الأصلي وتحضير التحدي"), prepareChallenge)
+        }
+    }
+    if (selected.challenge != null && !selected.retirementAttempted &&
         selected.retirement == null && selected.stage !in setOf(LocalSetupFreshDevicePairingStage.MASTER_UNSIGNED_RETIREMENT_UNRESOLVED,
             LocalSetupFreshDevicePairingStage.MASTER_UNSIGNED_RETIRED)) {
         OutlinedButton(onClick = { controller.exportFreshDeviceDocument(reviewId, LocalSetupPairingDocumentKind.CHALLENGE) }, enabled = enabled,

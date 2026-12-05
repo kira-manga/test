@@ -1,0 +1,37 @@
+{
+  "specification": "retail-customer-receipt-batch-editor/v1",
+  "reviewedCandidate": "v1.1",
+  "frozenOn": "2026-11-01",
+  "caseCount": 24,
+  "variantCount": 184,
+  "status": "NOT_RUN",
+  "bindingStatus": "UNBOUND",
+  "artifacts": [
+    {
+      "file": "README.md",
+      "sha256": "6424358c75002b6ca88e7b5a3039fa6b2bd798488439ab51c95e0314fda40200",
+      "bytes": 7463
+    },
+    {
+      "file": "cases.md",
+      "sha256": "2ca8a8b461f1302f13640cc3962dc7369ccad824d9b6ad4cdbf986f5b75a56c2",
+      "bytes": 23671
+    },
+    {
+      "file": "fixtures.json",
+      "sha256": "eb0c0d248c163144a1630bf298d0839c529c378cec816e2ee0893079300598d3",
+      "bytes": 127150
+    },
+    {
+      "file": "bindings.md",
+      "sha256": "0558838026c5120978aa7a464587d17d5b749d252247b337831f0348bfbecda8",
+      "bytes": 5545
+    },
+    {
+      "file": "outcomes.json",
+      "sha256": "bf67a2f7d612405902ff81ae09465c05a5a6157efd59e8b9e464b187a30c7c26",
+      "bytes": 39388
+    }
+  ],
+  "correctionRule": "Preserve frozen inputs/assertions; expectation changes require a separately reviewed requirements-based version before execution."
+}

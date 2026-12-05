@@ -1,0 +1,38 @@
+{
+  "schema": "pos-workflow-original-association-jvm-class-inspection/v1",
+  "observed_at_utc": "2026-11-11T13:00:47.643774+00:00",
+  "command": [
+    "javap",
+    "-private",
+    "apps/pos/adapters/app-gateway/build/classes/kotlin/jvm/main/com/ukkera/pos/app/gateway/LocalWorkflowSessionAssociation.class"
+  ],
+  "class_sha256": "236fb854adacb03d69e9db44a2e8b59374e3d69aef19ecbdede00d76727ce7eb",
+  "private_final_fields": [
+    {
+      "name": "identity",
+      "type": "com.ukkera.pos.app.gateway.LocalClientIdentity"
+    },
+    {
+      "name": "login",
+      "type": "com.ukkera.pos.security.LocalLoginIdentifier"
+    },
+    {
+      "name": "sessionId",
+      "type": "java.lang.String"
+    },
+    {
+      "name": "generation",
+      "type": "com.ukkera.pos.security.SessionGeneration"
+    },
+    {
+      "name": "accessExpiresAt",
+      "type": "com.ukkera.pos.security.MonotonicMoment"
+    },
+    {
+      "name": "workExpiresAt",
+      "type": "com.ukkera.pos.security.MonotonicMoment"
+    }
+  ],
+  "journal_row_or_credential_field_present": false,
+  "limits": "Inspection of the compiled JVM association holder only. Not native memory erasure, full heap retention or runtime authority qualification."
+}

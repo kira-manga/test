@@ -1,0 +1,124 @@
+{
+  "source_revision": "414556d73d5c0c19d0ccf17216ccd58dc52955dc",
+  "auxiliary_revision": "dc0d6c9d9f33e0c54b397baae9aee607df8d07b0",
+  "qualification": "Supporting diagnostic only; not independent acceptance design",
+  "runs": [
+    {
+      "run": 42698099376,
+      "artifact_id": 13709778219,
+      "tests": 9,
+      "passed": 1,
+      "failures": 8,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "328cd6bd21ac62ba519c0ea5a8a71ef6b4ad45de2dc92a80033f5df3783ef732",
+      "testcases": [
+        {
+          "method": "mackc007SameProcessConcurrentPutIfAbsentHasExactlyOneWinner[jvm]",
+          "result": "FAIL",
+          "message": "java.lang.AssertionError: MACKC-007 worker failed"
+        },
+        {
+          "method": "mackc005InputsAndOutputsAreDefensiveCopies[jvm]",
+          "result": "FAIL",
+          "message": "java.lang.IllegalStateException: Keychain identity creation failed (-34018)"
+        },
+        {
+          "method": "mackc003EmptyCycleAndLargeBinaryValuesRoundTripExactly[jvm]",
+          "result": "FAIL",
+          "message": "java.lang.IllegalStateException: Keychain identity creation failed (-34018)"
+        },
+        {
+          "method": "mackc006DeleteRemovesExactRecordAndIsIdempotent[jvm]",
+          "result": "FAIL",
+          "message": "java.lang.IllegalStateException: Keychain identity creation failed (-34018)"
+        },
+        {
+          "method": "mackc009DistinctNamespacesDoNotCollideOrLeak[jvm]",
+          "result": "FAIL",
+          "message": "java.lang.IllegalStateException: Keychain identity creation failed (-34018)"
+        },
+        {
+          "method": "mackc001NonMacSkipsAndMacOpensGenuineStore[jvm]",
+          "result": "PASS",
+          "message": null
+        },
+        {
+          "method": "mackc008IndependentOpenInstancesShareDurableStore[jvm]",
+          "result": "FAIL",
+          "message": "java.lang.IllegalStateException: Keychain identity creation failed (-34018)"
+        },
+        {
+          "method": "mackc002AbsentNamespaceReadsNullAndDeletesFalse[jvm]",
+          "result": "FAIL",
+          "message": "java.lang.IllegalStateException: Keychain identity deletion failed (-34018)"
+        },
+        {
+          "method": "mackc004ExistingWinnerIsReturnedAndNeverReplaced[jvm]",
+          "result": "FAIL",
+          "message": "java.lang.IllegalStateException: Keychain identity creation failed (-34018)"
+        }
+      ],
+      "native_result": -34018
+    },
+    {
+      "run": 42698157755,
+      "artifact_id": 13709439260,
+      "tests": 9,
+      "passed": 1,
+      "failures": 8,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "b22ccf83a8c55e62d3a6ee672ede6fa76f8ac806bafb946a61cbc71f2046909c",
+      "testcases": [
+        {
+          "method": "mackc007SameProcessConcurrentPutIfAbsentHasExactlyOneWinner[jvm]",
+          "result": "FAIL",
+          "message": "java.lang.AssertionError: MACKC-007 worker failed"
+        },
+        {
+          "method": "mackc005InputsAndOutputsAreDefensiveCopies[jvm]",
+          "result": "FAIL",
+          "message": "java.lang.IllegalStateException: Keychain identity creation failed (-34018)"
+        },
+        {
+          "method": "mackc003EmptyCycleAndLargeBinaryValuesRoundTripExactly[jvm]",
+          "result": "FAIL",
+          "message": "java.lang.IllegalStateException: Keychain identity creation failed (-34018)"
+        },
+        {
+          "method": "mackc006DeleteRemovesExactRecordAndIsIdempotent[jvm]",
+          "result": "FAIL",
+          "message": "java.lang.IllegalStateException: Keychain identity creation failed (-34018)"
+        },
+        {
+          "method": "mackc009DistinctNamespacesDoNotCollideOrLeak[jvm]",
+          "result": "FAIL",
+          "message": "java.lang.IllegalStateException: Keychain identity creation failed (-34018)"
+        },
+        {
+          "method": "mackc001NonMacSkipsAndMacOpensGenuineStore[jvm]",
+          "result": "PASS",
+          "message": null
+        },
+        {
+          "method": "mackc008IndependentOpenInstancesShareDurableStore[jvm]",
+          "result": "FAIL",
+          "message": "java.lang.IllegalStateException: Keychain identity creation failed (-34018)"
+        },
+        {
+          "method": "mackc002AbsentNamespaceReadsNullAndDeletesFalse[jvm]",
+          "result": "FAIL",
+          "message": "java.lang.IllegalStateException: Keychain identity deletion failed (-34018)"
+        },
+        {
+          "method": "mackc004ExistingWinnerIsReturnedAndNeverReplaced[jvm]",
+          "result": "FAIL",
+          "message": "java.lang.IllegalStateException: Keychain identity creation failed (-34018)"
+        }
+      ],
+      "native_result": -34018
+    }
+  ],
+  "status": "FAILED; data-protection Keychain context prerequisite unresolved"
+}

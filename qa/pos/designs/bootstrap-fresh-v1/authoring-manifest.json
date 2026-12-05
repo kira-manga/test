@@ -1,0 +1,91 @@
+{
+  "design_version": "bootstrap-fresh-v1",
+  "administrative_amendment": "BF-AMEND-001",
+  "designer": "/root/qa_bootstrap_fresh",
+  "state": "AUTHOR_COMPLETE_PENDING_LEAD_FREEZE_HOLD",
+  "application_execution": "NONE",
+  "all_cases_actions_assertions": "NOT_RUN",
+  "case_count": 68,
+  "action_count": 144,
+  "assertion_count": 202,
+  "file_count": 15,
+  "files": [
+    {
+      "path": "BINDINGS.md",
+      "bytes": 4736,
+      "sha256": "efbad4670bd31d5aab81039e450112de2e5965fb4aac0128244c9052582df849"
+    },
+    {
+      "path": "MANUAL-CHECKLIST.md",
+      "bytes": 5024,
+      "sha256": "c4d888b19fd2515e0c1fb545ca2bc1e597c666ebf22bad966335bf9d3a4d81d3"
+    },
+    {
+      "path": "ORACLES.md",
+      "bytes": 23828,
+      "sha256": "b0d2dfce0d1f2d67e6cc32be587ffcdfee54f0aa4da5a6223a7b1a7a7be49263"
+    },
+    {
+      "path": "README.md",
+      "bytes": 9312,
+      "sha256": "ab7541df93feccbef55d77a0f4effc3c275f55de6178a38da46382c01499d792"
+    },
+    {
+      "path": "SOURCES.md",
+      "bytes": 3053,
+      "sha256": "eb8e007bdb397a62a20fd1037b53f28c8b6a7a34910fce88e4fb4e8e85fb5fff"
+    },
+    {
+      "path": "action-assertion-map.json",
+      "bytes": 197259,
+      "sha256": "96601584d6a8383be898a779bb1d4efdc34b6e872ece1b93ab8b196e0229581a"
+    },
+    {
+      "path": "action-assertion-map.schema.json",
+      "bytes": 5046,
+      "sha256": "6d3792a7544a0fc18be5fd7455b72917c944d0fdeb447e1d885094ef49482a91"
+    },
+    {
+      "path": "ambiguities.json",
+      "bytes": 7485,
+      "sha256": "0710c206c10bb027faa5fec2b462f5b5b275068c79d2d606a39e8dae12110e3b"
+    },
+    {
+      "path": "amendment-001-prestate.json",
+      "bytes": 1812,
+      "sha256": "2e821891e43e4caddc03b857bc4bd340f4a52394856bc3ccf504a3919b2d94ac"
+    },
+    {
+      "path": "amendment-validation.json",
+      "bytes": 18481,
+      "sha256": "556a86a0870a9ec28d1d3459616421c7a082029dcbd3054ed7ffde2a6fa415c2"
+    },
+    {
+      "path": "cases.json",
+      "bytes": 155726,
+      "sha256": "720b75a252777ce8efc60c1c812dc56cd27beb8716fd9635d939987c222a648c"
+    },
+    {
+      "path": "design-validation.json",
+      "bytes": 1864,
+      "sha256": "49f36a202c220dbb0257609a8e5768d7e49a1fe288601ed07ba9474abe6d6414"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 40704,
+      "sha256": "87e9f91dc49642a7e2f0dbdde3d827a1f4d2c9394332381b882d194d9d594c19"
+    },
+    {
+      "path": "original141-scope.csv",
+      "bytes": 142609,
+      "sha256": "5d5b2f610d7ea993ed72e8b822e2c56f7ffbbd51f0dc8be85b846761e2dfd58e"
+    },
+    {
+      "path": "read-inventory.json",
+      "bytes": 6248,
+      "sha256": "451d65d3c72887c82cc9ec6ef8e25d607bb4b586a626b04314ec5f4a419fa7a6"
+    }
+  ],
+  "prior_hash_receipt": "amendment-001-prestate.json",
+  "note": "Updated seal candidates only; lead separately freezes/version-controls. No numeric/behavior expectation changed, and no application execution or readiness claim."
+}

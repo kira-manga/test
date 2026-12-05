@@ -1,0 +1,17 @@
+{
+  "source_revision": "99e8ba9e74b41406871d398193aaeaac1adac71d",
+  "working_tree_dirty": false,
+  "result": "PASS_APPLICATION_PACKAGING_FATAL_LINT_AND_RETAINED_FROZEN_EXECUTOR_SIGNATURE",
+  "commands": [
+    ":apps:android:assembleLocalTesting (including fatal lint)",
+    ":apps:android-runtime-tests:assembleLocalTesting (rebuilt APK retained but rejected for frozen-byte selection)"
+  ],
+  "wrapper": "apps/pos/gradlew (Gradle 9.7.0)",
+  "successful_builds": 2,
+  "task_summaries": [
+    "372 actionable tasks: 174 executed, 35 from cache, 163 up-to-date",
+    "263 actionable tasks: 38 executed, 20 from cache, 205 up-to-date"
+  ],
+  "executor_selection": "Use exact retained executor 3213c7a0 from clean source51ae7d7c; rebuilt executor d122a297 rejected before any native dispatch. All415 uncompressed ZIP entries match, but container bytes differ. Retained APK and source provenance remain unchanged.",
+  "limits": "Packaging/signing is not native, financial, independent source/semantic qualification or owner acceptance. Original unsplit shared30000-ms native work budget, production authority and frozen inputs/assertions remain unchanged. Preserve all earlier unresolved originals/finalizations."
+}

@@ -1,0 +1,178 @@
+{
+  "design_version": "v1",
+  "frozen_utc": "2026-10-30T12:03:40Z",
+  "status": "FROZEN_NOT_RUN",
+  "schema_note": "Semantic test inputs only. Names below are fixture labels, not production record fields, constructors, procedure names or accepted credentials.",
+  "F-ID": {
+    "scope_A": {
+      "organization": "ORG-A",
+      "company": "COMP-A",
+      "branch": "BRANCH-A",
+      "namespace": "QUALIFICATION-A"
+    },
+    "scope_other": {
+      "organization": "ORG-B",
+      "company": "COMP-B",
+      "branch": "BRANCH-B",
+      "namespace": "QUALIFICATION-B"
+    },
+    "original": {
+      "employee": "EMP-A",
+      "device": "DEVICE-A",
+      "session": "SESSION-A",
+      "generation": "GEN-7",
+      "admission_revision": "ADM-17",
+      "purpose": "interactive branch employee",
+      "state": "currently verified, enabled and unrevoked",
+      "expires_at_clock_second": 1100
+    },
+    "successors": [
+      "EMP-B / SESSION-B / GEN-8 on DEVICE-A",
+      "EMP-A / SESSION-A2 / GEN-8 on DEVICE-A",
+      "EMP-A / SESSION-A2 / GEN-8 on DEVICE-B"
+    ],
+    "verification": "The authoritative test source verifies the credential presented to it and returns the scheduled current principal or refusal. It records only credential labels and buffer identity, never bearer bytes.",
+    "original_tuple": [
+      "organization",
+      "company",
+      "branch",
+      "namespace",
+      "employee",
+      "device",
+      "session",
+      "generation",
+      "admission_revision"
+    ],
+    "clock": {
+      "initial_second": 1000,
+      "before_principal_expiry": 1099,
+      "at_principal_expiry": 1100,
+      "after_principal_expiry": 1101
+    },
+    "negative_purposes": [
+      "company administration",
+      "master service",
+      "kitchen display service",
+      "recovery authority",
+      "missing or unverified purpose"
+    ]
+  },
+  "F-PEER": {
+    "admission": "DEVICE-A is admitted to scope_A at ADM-17 with trusted fingerprint FP-A; DEVICE-B has a separate valid admission.",
+    "original": {
+      "actual_device": "DEVICE-A",
+      "authenticated_fingerprint": "FP-A",
+      "physical_lifetime": "LIFE-A",
+      "authenticated_connection": "CONNECTION-A",
+      "current": true,
+      "authenticated": true
+    },
+    "native_expiry": {
+      "qualified_expiry_second": 1020,
+      "before": 1019,
+      "at": 1020,
+      "after": 1021
+    },
+    "new_connection": "Same admitted DEVICE-A and FP-A, but LIFE-A2 / CONNECTION-A2. This is fresh trusted evidence for a new binding, never continuity of the old one.",
+    "decoys": "RPC body, discovery, human login label, cached permissions and endpoint labels can claim any tuple; none constitutes authenticated physical evidence."
+  },
+  "F-TTL": {
+    "trusted_positive_sdk_lifetime": "30 seconds, supplied explicitly by trusted composition",
+    "invalid_lifetimes": [
+      "absent",
+      "zero",
+      "negative finite",
+      "positive infinity",
+      "negative infinity",
+      "other nonfinite value if representable"
+    ],
+    "relationship": "SDK lifetime is an additional finite bound. Native expiry at second 1020 and principal expiry at 1100 remain independent. Untrusted payload lifetime hints cannot replace any bound.",
+    "sdk_expiry_observation": "Use the actual SDK deadline and clock semantics during integration; no assumed private timer or constructor is part of this fixture."
+  },
+  "F-SECRET": {
+    "material": "Generate separate in-memory mutable synthetic buffers for credential labels CRED-A and CRED-B. Use test-only recognizable canaries; do not put raw bytes in case files or evidence.",
+    "ownership": "Caller retains each original buffer. A lifetime probe records copy/borrow/release events and whether a buffer remains usable, without exporting contents.",
+    "source_probe": "At a verification barrier compare argument buffer identity with caller buffer, then optionally overwrite the received argument. Verify caller buffer separately in memory.",
+    "redaction_probe": "Search public representations and permitted serialization/error surfaces for raw and common hex/base64 encodings of the generated canary; record booleans only.",
+    "release_cut": "After failed binding completes, or retirement completes and any in-flight verification has unwound, no binding-owned usable bearer remains. Production observability must be qualified separately."
+  },
+  "F-RACE": {
+    "barriers": [
+      "before principal verification resolves",
+      "before identity outcome is published",
+      "before final Master authorization/commit",
+      "after durable commit before response",
+      "before SDK private outbound commitment"
+    ],
+    "coordination": "Use explicit barriers and bounded completion checks. A source may finish late after cancellation/retirement to challenge late-success suppression; no sleeps or retry-until-pass."
+  },
+  "F-MASTER": {
+    "provisioning": "Isolated real local Master and native clients with a clearly labeled synthetic qualification provisioning fixture; no central service substitute and no real credentials or transactions.",
+    "orders": "ORDER-A is owned by EMP-A; ORDER-B by EMP-B. Ordinary employee access to the other active order is denied, including direct IDs, reads and subscriptions.",
+    "sale": {
+      "operation": "OP-A",
+      "origin_actor": "EMP-A",
+      "item_quantity": 1,
+      "unit_price_minor": 100,
+      "currency": "EGP",
+      "unit_cost_minor": 40,
+      "payment": "synthetic cash attestation of 100 minor"
+    },
+    "before": {
+      "stock_quantity": 1,
+      "stock_value_minor": 40,
+      "drawer_cash_minor": 1000,
+      "sales_minor": 0,
+      "cost_of_goods_minor": 0,
+      "receipt_count": 0,
+      "operation_result_count": 0
+    },
+    "after_one_commit": {
+      "stock_quantity": 0,
+      "stock_value_minor": 0,
+      "drawer_cash_minor": 1100,
+      "sales_minor": 100,
+      "cost_of_goods_minor": 40,
+      "receipt_count": 1,
+      "operation_result_count": 1,
+      "sale_actor": "EMP-A",
+      "operation": "OP-A"
+    },
+    "observations": "Read committed ledgers, original result, audit actor and required outbox effects independently through a fresh production read path. Refusal preserves before; retries preserve after_one_commit.",
+    "physical_safety": "Cash is synthetic ledger data; never move actual money or operate real payment providers."
+  },
+  "F-SDK": {
+    "official_modules": {
+      "core": "0.8.0-rc8",
+      "LAN": "0.8.0-rc8",
+      "RPC": "0.8.0-rc8"
+    },
+    "private_boundary": "Real official scoped registration, original immutable binding, explicit positive finite lifetime and qualified current native evidence.",
+    "negative_configuration": [
+      "scoped registration unavailable",
+      "finite lifetime omitted",
+      "native provider/trust unavailable",
+      "proposed legacy device-only registration fallback"
+    ],
+    "profile": "Selected invoke-only profile must be documented by its public allowed procedures and denied capabilities before integration wiring; discovery, status and errors must obey the same privacy boundary."
+  },
+  "F-PLATFORM": {
+    "required_platforms": [
+      "Windows",
+      "macOS",
+      "Android",
+      "physical iPhone",
+      "physical iPad"
+    ],
+    "networks": [
+      "N0 healthy admitted LAN",
+      "N1 WAN/central unavailable",
+      "N2 WAN/central and standby unavailable",
+      "N3 partition and reconnect",
+      "N4 lost/duplicate responses",
+      "N5 process termination/restart/native permission loss"
+    ],
+    "scope": "Use real packaged native providers and named physical environments. Shared/JVM or simulator evidence cannot satisfy native admission, expiry, secure storage, OS lifecycle or physical-platform results.",
+    "pairs": "Critical integrated login/financial flow qualification retains all 25 ordered Master/client platform pairs from original quality plan section 4.3. Wider identity faults use recorded risk-based pairs without dropping any native provider."
+  }
+}

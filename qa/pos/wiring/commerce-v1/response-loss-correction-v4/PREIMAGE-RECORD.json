@@ -1,0 +1,60 @@
+{
+  "schema": "independent-commerce-executor-correction-preimage/v1",
+  "correction": "commerce-tooling-v4-real-initiator-response-withholding",
+  "status": "PREIMAGE_CAPTURED_BEFORE_SOURCE_CORRECTION_NOT_EXECUTED",
+  "captured_at_utc": "2026-10-24T13:15:59Z",
+  "executor": "/root/qa_auth",
+  "reviewer_requested": "/root/backend",
+  "original_plan": "/root/projects/ukkera/ukkera-pos-agent-handoff-2026-10-21",
+  "scope": "LOCAL ONLY; central/backend phase HELD; existing frozen commerce-v1 executor only",
+  "authorization": {
+    "source": "Lead /root task message received before this capture",
+    "allowed": "Narrow executor-only correction of LOST_RESPONSE_RESTART: prearmed adapter withholds server reply from a distinct initiating continuation; separate server-side observation; actual pending/no-result initiator before existing SIGKILL/reap; original successor lookup/retry retained.",
+    "not_authorized": "New cases/oracles, changed frozen expectations, production business-source edits, probes, builds, imports or execution. This is not source/binding freeze approval."
+  },
+  "reported_defect": {
+    "reported_by": "/root/backend via /root",
+    "description": "Candidate submit(suppressResponse=true) still returned its MutationReply to the same calling continuation. Telemetry flags alone did not establish actual response loss."
+  },
+  "preimages": [
+    {
+      "source": "ukkera-pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/CommerceV1Fixture.kt",
+      "archive": "preimage/CommerceV1Fixture.kt.preimage",
+      "sha256": "16a6783f4e5db1e3daf23ea8a215922263be5715cb62128c7aa122e91a3681ff"
+    },
+    {
+      "source": "ukkera-pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/CommerceV1Runner.kt",
+      "archive": "preimage/CommerceV1Runner.kt.preimage",
+      "sha256": "bd6baa1647e005e33ffd42d03160ceafd302719a37d8a753241f1617f2d692ee"
+    },
+    {
+      "source": "ukkera-pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/CommerceV1Observations.kt",
+      "archive": "preimage/CommerceV1Observations.kt.preimage",
+      "sha256": "9409338ab89069653dc345d53a5e65e1179eff6359eabc18ef285160b82d596d"
+    },
+    {
+      "source": "ukkera-pos/tools/execute_independent_commerce_v1.py",
+      "archive": "preimage/execute_independent_commerce_v1.py.preimage",
+      "sha256": "5abe906504e1b705763301d7d8c03aaf693b60e62d02ce061954b58622d1ae75"
+    },
+    {
+      "source": "ukkera-pos-independent-qa/wiring/commerce-v1/BINDING-v2.json",
+      "archive": "preimage/BINDING-v2.json.preimage",
+      "sha256": "46b14bfed68ab484ad448706fb9fbf5ebc66e76ea9ea3239c5c103a2a9874871"
+    },
+    {
+      "source": "ukkera-pos-independent-qa/wiring/commerce-v1/TOOLING-EXPANSION-v3.json",
+      "archive": "preimage/TOOLING-EXPANSION-v3.json.preimage",
+      "sha256": "594f9e83eff52a5b71ce24e95f09d75116d7cf689d0fec48a0a1eddf02a27442"
+    }
+  ],
+  "frozen_design": {
+    "manifest_sha256": "45b4e5cdf94f73fb51726acacfe96f742ca4a61d167ad425d5637a277a2eec0d",
+    "cases_sha256": "755831e35d5fb93bc2f48828d891b34f4147b103549a97fb05e5ee9716ea9d04",
+    "cases": 268,
+    "assertions": 890,
+    "original_ids_and_expectations": "MUST_REMAIN_UNCHANGED"
+  },
+  "preservation": "Every listed source and archive hash matched at capture. This record and its byte-for-byte preimages are retained; later correction details belong in a separate completion record. No correction to live source had been made when this record was authored.",
+  "execution": "NONE"
+}

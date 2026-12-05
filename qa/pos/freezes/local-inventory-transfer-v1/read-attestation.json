@@ -1,0 +1,169 @@
+{
+  "packet": "local-inventory-transfer-v1",
+  "version": "draft-v1",
+  "status": "NOT_RUN",
+  "frozen": false,
+  "designer": "/root/inventory_transfer_test_design",
+  "implementer": "/root",
+  "executor": null,
+  "created_utc": "2026-10-27T17:33:42.401694+00:00",
+  "isolation_type": "INSTRUCTION_ENFORCED_ONLY; filesystem permission profile does not provide an OS sandbox",
+  "exact_requirement_content_read_paths_and_hashes": [
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/AGENTS.md",
+      "bytes": 1739,
+      "sha256": "ed29f85aa0a14b887d5af4e7f2022340a4ec2691f31ecb524e4cadbee6bc94a6",
+      "read_kind": "Requirement content, permitted section/search/parse; final full-file hash",
+      "matches_original_manifest": null
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "read_kind": "Requirement content, permitted section/search/parse; final full-file hash",
+      "matches_original_manifest": null
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "read_kind": "Requirement content, permitted section/search/parse; final full-file hash",
+      "matches_original_manifest": null
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "read_kind": "Requirement content, permitted section/search/parse; final full-file hash",
+      "matches_original_manifest": true
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "bytes": 88119,
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "read_kind": "Requirement content, permitted section/search/parse; final full-file hash",
+      "matches_original_manifest": true
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "bytes": 47570,
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "read_kind": "Requirement content, permitted section/search/parse; final full-file hash",
+      "matches_original_manifest": true
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "read_kind": "Requirement content, permitted section/search/parse; final full-file hash",
+      "matches_original_manifest": true
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "bytes": 20582,
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7",
+      "read_kind": "Requirement content, permitted section/search/parse; final full-file hash",
+      "matches_original_manifest": true
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "bytes": 27227,
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "read_kind": "Requirement content, permitted section/search/parse; final full-file hash",
+      "matches_original_manifest": true
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "read_kind": "Requirement content, permitted section/search/parse; final full-file hash",
+      "matches_original_manifest": true
+    }
+  ],
+  "exact_own_output_read_paths_and_hashes": [
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-inventory-transfer-v1/build_packet.py",
+      "bytes": 145987,
+      "sha256": "db7f007ce33b84df9dd0123534e6179d681a48a96bbabb32ff6818ebbe8a6e86"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-inventory-transfer-v1/fixtures.json",
+      "bytes": 92211,
+      "sha256": "a05a6e5712d31d59cf8e3b30cd9583e628b90d025534ce20a17490b861d6db40"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-inventory-transfer-v1/cases.json",
+      "bytes": 308178,
+      "sha256": "a663119400573536c61f15915e5a0cf4bb8a5eaae44c3d96825329d3161685c1"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-inventory-transfer-v1/case-index.csv",
+      "bytes": 30358,
+      "sha256": "1748f82fcf198eae5f7327ccd973bddfa5791a45a50be177ef5a6d0e64e0d417"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-inventory-transfer-v1/original-scenario-applicability.json",
+      "bytes": 419085,
+      "sha256": "393c15fbe0f3973584e6912cfe38f9b62e0b688effd0be6dc128505da92234e1"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-inventory-transfer-v1/original-scenario-rows.csv",
+      "bytes": 88119,
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532"
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-inventory-transfer-v1/README.md",
+      "bytes": 6359,
+      "sha256": "febe142a7253e1f8930c5afee463606ad55a2acace58cec2346a3ef90ba0074b"
+    }
+  ],
+  "own_attestation_note": "This final attestation is written after the recorded artifact checks and is not read by its authoring run. Its self hash is reported separately in the final handoff; embedding that hash would be self-referential.",
+  "metadata_only_enumeration": {
+    "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original",
+    "method": "rg --files enumeration only",
+    "note": "The backend-review/generator-verification.json filename appeared in enumeration, and excluded hashes/names occur in the authorized original manifest. Neither excluded file content was opened/hashed/searched. No source expectation derives from that metadata."
+  },
+  "other_requirement_input": {
+    "kind": "lead fresh requirements-only task message and clarification",
+    "content": "Public same-branch intended behavior and current safe-stock positive applicability; lead confirmed preserve ambiguities, use original default numeric policy and leave alternatives separately unbound."
+  },
+  "excluded_paths_not_read": [
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/BACKEND_ARCHITECTURE_REVIEW.md",
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/backend-review/generator-verification.json",
+    "/root/projects/ukkera/ukkera-pos",
+    "/root/projects/ukkera/ukkera-pos-plan-review",
+    "application AGENTS/handoffs/source/diffs/builds/logs/tests",
+    "other designers/stages/plan-review/generator evidence",
+    "implementer code or reasoning"
+  ],
+  "prohibited_activity_performed": {
+    "git": false,
+    "network": false,
+    "dependencies": false,
+    "application_code_or_test_execution": false,
+    "backend_work": false,
+    "nested_delegation": false,
+    "other_design_reads": false,
+    "implementation_reads": false
+  },
+  "write_boundary": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/local-inventory-transfer-v1",
+  "no_expectations_from_implementation": true,
+  "design_artifact_checks": {
+    "checked": true,
+    "application_tests_run": false,
+    "acceptance_or_integration_pass_claim": false,
+    "finite_cases": 28,
+    "safe_cases": 24,
+    "explicit_original_residual_cases": 4,
+    "variants": 42,
+    "complete_original_rows_retained": 141,
+    "original_csv_byte_copy_sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+    "checks": [
+      "JSON/CSV parse and stable IDs/references",
+      "all own case/variant/map statuses NOT_RUN and frozen=false",
+      "all 141 original row strings and complete fields match verbatim; CSV copy byte-identical",
+      "independent rational cost/cash/final-residual/claim/shortage arithmetic",
+      "manifest hashes of seven permitted original input files match"
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "source_revision": "e383fbc8c9987f6d777aab498280211c5239efc1",
+  "working_tree_dirty": false,
+  "result": "PASS_STOCK_PROJECTION_PROOF_PAIR_PACKAGING_LINT_AND_SIGNING_ONLY",
+  "commands": [
+    ":apps:android:assembleLocalTesting (including fatal lint)",
+    ":apps:android-runtime-tests:assembleLocalTesting"
+  ],
+  "successful_builds": 2,
+  "task_summaries": [
+    "372 actionable tasks: 36 executed, 2 from cache, 334 up-to-date",
+    "263 actionable tasks: 24 executed, 2 from cache, 237 up-to-date"
+  ],
+  "limits": "Only one protected stock projection preparation shares normally completed immutable producer proof. Every actual original lookup/full identity comparison, direct-source/selected-write/current-row/claim/range check and authorization remains. finally clears proof on success/failure/cancellation before PreparedRead returns. Existing bounded bookkeeping falls back to full proof. No stored format, native authority/custody, frozen executor/assertion or original unsplit shared30000-ms native-budget change. Not a proven process-exit cause or native financial fix. All unknown originals stay unresolved. Independent source/semantic qualification and full financial/platform/Epic/owner acceptance remain open. Packaging is not native qualification, independent review or owner acceptance."
+}

@@ -1,0 +1,176 @@
+{
+  "baseCommit": "10ea8c9a7fe3ef3fadcfa279d22dea1fa4f8c306",
+  "sourceFingerprint": "ad17d7d42f5931b7b41cb8146f6610ff58a07f80a30d1ddc0214e87955c08a27",
+  "sourceInputCount": 959,
+  "files": [
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAccountAdministrationFrame.kt",
+      "sha256": "ce39e25f604dc921ec4b7fe54f43f211533d0a5949e5903c779ef9ae2b681089",
+      "bytes": 13888,
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "account-disable-and-credential-reset-native-history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeAccountDisableEvidence.kt",
+      "sha256": "6d1b12d0abe5961652d4d43dd6fbdb95f92efed39cf6e2ad5258e1bdc8262505",
+      "bytes": 10351,
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "account-disable-and-credential-reset-native-history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeCredentialResetEvidence.kt",
+      "sha256": "7c3eb9b6059c72b8102ffb3576380c2213b9daf3066d06ad7cd84773530c7bfd",
+      "bytes": 10533,
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "account-disable-and-credential-reset-native-history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeAuthenticationReplay.kt",
+      "sha256": "1bfd48357281fa413dee324bca8f2cc0f483cc06657502f12099b8b666d089b3",
+      "bytes": 36144,
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "account-disable-and-credential-reset-native-history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeEnrollmentHistoryJoin.kt",
+      "sha256": "acaea11d2ece8d20e569d425436c2feab72d64d952f51aa15b04368b7ebc19e4",
+      "bytes": 35247,
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "account-disable-and-credential-reset-native-history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryScanner.kt",
+      "sha256": "680ab687f91697340b9f95057cca1f87d685feb4c1093a92acf4fa6be7096af0",
+      "bytes": 144333,
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "account-disable-and-credential-reset-native-history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeOriginalAuthenticationReplay.kt",
+      "sha256": "db78af0adb41b54a1fa624f37f2f342d7b34e258292adb9894d931c1e5e95f8f",
+      "bytes": 35672,
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "account-disable-and-credential-reset-native-history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeRetainedSessionRevocationEvidence.kt",
+      "sha256": "bd118a2237308d3ea34bbef729895739d944278656dc8d1e6ad7b654ccedb719",
+      "bytes": 19459,
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "account-disable-and-credential-reset-native-history"
+    },
+    {
+      "path": "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidSelfOwnedHistoryReadStorage.kt",
+      "sha256": "9f174c6ee1cca5d044378b95cfdd516c0ed8fc9fc7a840fc06a595d50c7524ed",
+      "bytes": 60147,
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "account-disable-and-credential-reset-native-history"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/SelfOwnedNativeHistoryCustody.kt",
+      "sha256": "c93018ba8d647816b1d6aaa1c28269154c627a77deef48d315d00fdc7de58aaa",
+      "bytes": 20515,
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "account-disable-and-credential-reset-native-history"
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_compile_binding.py",
+      "sha256": "5fb06ec981192113548b93d2431c4ef99c344b9c098764a39dc41e7c68630083",
+      "bytes": 73805,
+      "implementer": "/root/sdk_rpc_continuation",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "sdk-producer-lifecycle-and-strict-numeric-version"
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_producer_observer.gradle",
+      "sha256": "25bed48f0e703235183e76d8db9c94fb471d1e8e1ae15ee4dd0d31610d0fd664",
+      "bytes": 19686,
+      "implementer": "/root/sdk_rpc_continuation",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "sdk-producer-lifecycle-and-strict-numeric-version"
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_resolve_observer.gradle",
+      "sha256": "140799156391ab6c10b9207269acb7edfd7b4bd2bec196cb8d4b05aa824af58c",
+      "bytes": 10983,
+      "implementer": "/root/sdk_rpc_continuation",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "sdk-producer-lifecycle-and-strict-numeric-version"
+    }
+  ],
+  "integrationRecords": [
+    {
+      "path": "apps/pos/.workspace/lead-account-disable-integration-20261028/integration.json",
+      "sha256": "d90b4776fd9c3d16d8d658b2955a32fa42f0c9272f4a9a7ed7dcacb533feee64"
+    },
+    {
+      "path": "apps/pos/.workspace/lead-credential-reset-integration-20261028/integration.json",
+      "sha256": "e654c1eaf71a3f9e2a1179120beeff093b9fcb7e6537f5557289fcdb78de07fc"
+    },
+    {
+      "path": "apps/pos/.workspace/lead-sdk-version-integration-20261028/integration.json",
+      "sha256": "a9a73e03016414c2d5029ffa76981c8ed412b20822c93af727fcee672604acc5"
+    },
+    {
+      "path": "apps/pos/.workspace/lead-account-disable-integration-20261028/security-regression-failure.json",
+      "sha256": "39faa82d2cb5a5c64baa3a40db8ca02876a7ed24b75fe87a8fe9ecb1b3960ce5"
+    },
+    {
+      "path": "apps/pos/.workspace/lead-account-disable-integration-20261028/database-regression-failure.json",
+      "sha256": "4181f74d9ecde1dc65e534cd4ccede7f3e019a86971b58c57a7e2a26ead88a83"
+    }
+  ],
+  "limitations": [
+    "Compile-only on this combined cut; no new regression or independent acceptance passes.",
+    "SDK-owner correction and administration cancellation remain isolated, not these postimages."
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "parent_revision": "c0302d3be3ef45093ac335a0d0b13030a0d4a122",
+  "frozen_files": {
+    "qa/pos/designs/remote-employee-authentication/cases.md": "11733db43b1db894b73ded18006f0a6cdb86a653f0e94917826c16efc80ea46b",
+    "qa/pos/designs/remote-employee-authentication/fixtures.json": "922509c2936525d54f02e541bd9d521d825ab5451fd75dd5e00dec0ea5f7c9ee",
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/wiring/auth-v1/wiring-v3.json": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be",
+    "qa/pos/freezes/local-throttle-lifecycle-v1/cases.md": "93cc1ae4707975c8c201576321207cead5e873bbf9529db1f0e23167d17cbd46"
+  },
+  "executor_files": {
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpThrottleSlice.kt": "2a764f02c19ab2d6961ee6ef97f075918e7e821633b7634caf020027d917d9ff",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpEndpoint.kt": "fc366e93f8494e2266423738595c7bc8057ae35501e21bd74e4dae7152ff5378",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/RoomPersistentThrottleStoreTest.kt": "e941841a0034079459a8f66f7702e6af5da059537653b98a0b678c09a7601de4"
+  },
+  "scope": "Unchanged REMP-R04 device-switch observables added to existing real grouped Room and official strict OrganizationLan TCP executor. Synthetic provisioning/admission association/clock/JCA keys. Existing captured-attempt tests run unchanged as bounded LTL-13/14 storage regressions; no full REMP-R04, native ingress, durable credential journal, native custody or restart qualification.",
+  "selection": [
+    "RoomAuthenticationTcpFrozenSlicesTest.rempR04_frozenPasswordDelayScheduleOverTcpAndRoom",
+    "RoomAuthenticationReopenFrozenSlicesTest",
+    "RoomPersistentThrottleStoreTest.foreignEqualScalarCaptureCannotConsumePermitOrMutateAuthenticPair",
+    "RoomPersistentThrottleStoreTest.concurrentCapturesSerializeExactlyOneReservationWithoutEqualizingBuckets",
+    "RoomPersistentThrottleStoreTest.recapturingAfterCredentialChangeCannotAdoptAnOldStillMatchingPermit",
+    "RoomPersistentThrottleStoreTest.oneCapturedContextPublishesAtMostOnePermitUnderConcurrentReserveReentry",
+    "RoomPersistentThrottleStoreTest.oldUncompletedPermitCannotClearReusedSameIdWithNewerStartWhileCurrentPermitWorks",
+    "RoomPersistentThrottleStoreTest.retiredCompletionCannotClearReusedIdEvenAtIdenticalMonotonicTick",
+    "RoomPersistentThrottleStoreTest.identicalIdsInAnotherDatabaseCannotAdoptAnIssuedPermit"
+  ]
+}

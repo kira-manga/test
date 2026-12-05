@@ -1,0 +1,10 @@
+{
+  "scope": "Executor wiring only; frozen inputs, expected counts/hashes, assertions and original shared deadline preserved. No independent new test design is claimed.",
+  "predecessor_revision": "631df2012b23aefca9e7d5068314ac8e70e70054",
+  "files": {
+    "apps/pos/apps/android/src/androidTest/kotlin/com/ukkera/pos/android/independent/aosfsetupv2/AosfNativeCut.kt": "b0631e4a2cc262b7f206eac0a7a90502ddf98a7a64c6ef8e3da2d99705a94fef",
+    "apps/pos/apps/android/src/androidTest/kotlin/com/ukkera/pos/android/independent/nativeoriginalackv4/NativeOriginalAckRecoveryTest.kt": "2097ff8cea2b66d81582fd434a5b6bf67d9e85cfa216b19340e6f776f8358d60"
+  },
+  "planned_wiring": "Replace only single-chunk retrieval with a bounded per-row queue from public readCellBatch. Keep every existing per-chunk metadata/offset/last/progress/hash check and row/census/close/reopen comparison. Require no surplus chunks and clear buffered DATA on every exit. Keep the ACK test class, cases, inputs, selectors and assertions byte-identical.",
+  "native_watchdog": "Existing one runRoomWork loan; 30000 ms unchanged, not split/extended/renewed."
+}

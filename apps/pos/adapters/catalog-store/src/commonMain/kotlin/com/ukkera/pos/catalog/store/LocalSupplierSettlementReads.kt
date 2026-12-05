@@ -61,6 +61,10 @@ internal class SupplierSettlementSourceRead(private val stock: LocalStockReposit
 internal class SupplierAdvanceRead : MasterReadHandler {
     override val key: ReadKey = LocalSupplierSettlementProfile.READ_ADVANCES
     override fun normalize(input: StoredBytes): StoredBytes = LocalSupplierSettlementCodec.advances(purchasingDecode(input, LocalSupplierAdvanceQueryV1.serializer()))
+    override fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
+        profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
+            !purchasingDecode(normalized, LocalSupplierAdvanceQueryV1.serializer()).export &&
+            normalize(normalized) == normalized
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
         requirePurchasingReadContext(view, context, key, normalized)
         val query = purchasingDecode(normalized, LocalSupplierAdvanceQueryV1.serializer())
@@ -190,7 +194,7 @@ private fun unavailableSupplierSource(query: LocalSupplierSettlementSourceQueryV
     LocalSupplierSettlementSourceV1(query, null, null, null, null, null, null, null, null, null, null, null, null, null, null, code)
 
 /** Costs and physical evidence are never revealed through an unrestricted purchasing read. */
-private fun supplierPreparedRead(context: ReadContext, bindings: List<Pair<DomainId, Revision>>,
+internal fun supplierPreparedRead(context: ReadContext, bindings: List<Pair<DomainId, Revision>>,
     cash: Pair<DomainId, Pair<Revision, DomainId>>?, requestedSession: DomainId?, projection: () -> StoredBytes,
     export: Boolean = false, ownerIfMissing: DomainId? = null): PreparedRead = object : PreparedRead() {
     override val requirements: List<AuthorizationRequirement> = bindings.distinct().flatMap { (id, revision) ->

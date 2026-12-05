@@ -23,6 +23,12 @@ internal suspend fun requireStockAdministrationHistoryDeadline(command: RuntimeH
             retainedCountStockDeadline(stock, repository.receivingAuthority(), request)
         is LocalStockRelationalCommand.Transfer ->
             retainedTransferStockDeadline(stock, repository.receivingAuthority(), request)
+        is LocalStockRelationalCommand.ActivateInterBranchRoute,
+        is LocalStockRelationalCommand.DispatchInterBranch,
+        is LocalStockRelationalCommand.ReceiveInterBranch,
+        is LocalStockRelationalCommand.RecordInterBranchReceipt,
+        is LocalStockRelationalCommand.SettleInterBranchShortage ->
+            retainedInterBranchStockDeadline(stock, repository.receivingAuthority(), repository.interBranchAuthority(), request)
         is LocalStockRelationalCommand.InitializeFresh, is LocalStockRelationalCommand.Recall,
         is LocalStockRelationalCommand.Expire -> null
     }

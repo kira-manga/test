@@ -1,0 +1,180 @@
+{
+  "baseCommit": "38f3b4ed5de6cb262b8872df9ec9353e37c471bb",
+  "sourceFingerprint": "8b8c159fe5db5ef0e794422ba1d2d1fef82abd9982feea967934cf95004c4eff",
+  "reviewedBy": "/root",
+  "sourceOnlyReviewNotAcceptance": true,
+  "files": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalFoodWorkflowIntent.kt",
+      "baseSha256": "06df2a8898afe390a2fdd2dbdece2c4ae552369cf9307733a60824c29d49e617",
+      "reviewedSha256": "474482a903aed80fcb7e80913dab2ef6201cd80770a606feb834a4d194a09f1c",
+      "bytes": 35335,
+      "integrationReceipts": [
+        "food-service-details-integrated.json"
+      ]
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchCommerceRegistry.kt",
+      "baseSha256": "a9d1d9174e5d880d2b4369113eb803da6c882cd7368cba11192ec8e44ba5e2f3",
+      "reviewedSha256": "5ff6cccb4af194e6dd3692827f450caa8ce2a4b02adf2fbc7d7484c7a8aa1b5f",
+      "bytes": 11567,
+      "integrationReceipts": [
+        "local-normalized-return-wiring-20261028-integrated.json"
+      ]
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCollectionStockProducer.kt",
+      "baseSha256": "24d9d161ad26910eff0394f366c69f357dc3d8ea7edf1f38370164d59df72601",
+      "reviewedSha256": "08210249ab9f2c5303d5104ae56412b900ae4a8d4218e4b1015f8fa075147599",
+      "bytes": 62430,
+      "integrationReceipts": [
+        "local-normalized-return-wiring-20261028-integrated.json"
+      ]
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFinancialInteractiveAuthorization.kt",
+      "baseSha256": "ae0a21a0bef8bf1bc7d1aa3845a48409c80a24a9ea0f086e61d7325a98ac2e61",
+      "reviewedSha256": "fda06d8986c961a3b5e91b0df7797922575ee7a0d746f00bb65bec65733dea5d",
+      "bytes": 23031,
+      "integrationReceipts": [
+        "local-normalized-return-wiring-20261028-integrated.json"
+      ]
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodContractV1.kt",
+      "baseSha256": "5d59f1c744a0a2a856b82eaedb3dd4d0d3693d07485b7bb6875066649c728254",
+      "reviewedSha256": "b57c3c48afc12dcf2296d33e652adb3f71645ce2492d033a461dc72253804afa",
+      "bytes": 15317,
+      "integrationReceipts": [
+        "food-service-details-integrated.json"
+      ]
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodHandler.kt",
+      "baseSha256": "97da6f2f9a398e4bb656a6010bd8a14a5d8a7d6aa5459ecbc8c1a50f139a3d8e",
+      "reviewedSha256": "737934348c649dd54274ee0d3b56f7f67f1fef019384857572992ddb1271ecad",
+      "bytes": 31265,
+      "integrationReceipts": [
+        "food-service-details-integrated.json"
+      ]
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodOperationHistoryProducer.kt",
+      "baseSha256": "9681c801b372cdbcf4efa72a3c6fcafacc2adba2094f949c6fe7599c93e91e2e",
+      "reviewedSha256": "d7b6b500b57845c5584bdcaa5fc8d1f761d00ade23cc5cd4dad60280a3481fb6",
+      "bytes": 9688,
+      "integrationReceipts": [
+        "food-service-details-integrated.json"
+      ]
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodProducer.kt",
+      "baseSha256": "b27ea569ca99600970a180c427def4bff2235139d201cd33505c60621d5d47f3",
+      "reviewedSha256": "26fc872e44b8fb5c9e97e8d6b84db273f0d7bffb2841847dfb0d0bdd4506e1f2",
+      "bytes": 31113,
+      "integrationReceipts": [
+        "food-service-details-integrated.json"
+      ]
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodRequestMapping.kt",
+      "baseSha256": "5e3657978c69569728b93e73ec013ffdeadfd2db70b15387c40896c4751e187b",
+      "reviewedSha256": "388db10804cb29f74b269474028e144f752807ad25d38bb52a69349f6f4ebc13",
+      "bytes": 4043,
+      "integrationReceipts": [
+        "food-service-details-integrated.json"
+      ]
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodStockBridge.kt",
+      "baseSha256": "401173ea1d6eb705975e77cd81e1904b3338c4163fa7847d356a7507cbadeb3e",
+      "reviewedSha256": "1f0756d6422eb257f195cc8102745f9bb39aa4fbd6158d97f5b61fe15f255271",
+      "bytes": 128550,
+      "integrationReceipts": [
+        "food-service-details-integrated.json"
+      ]
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalJournalFinancialHandlers.kt",
+      "baseSha256": "be3ec3b12a34957f19aa51702c93820ea28e9ebe7c007b2b0cb462cef4361fb2",
+      "reviewedSha256": "ac4dc7f322eb3f33143bf2ce6a8aae1ffd477e014c9b2a26a25092c2d44fb79a",
+      "bytes": 12792,
+      "integrationReceipts": [
+        "local-normalized-return-wiring-20261028-integrated.json"
+      ]
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalNormalizedReturnSource.kt",
+      "baseSha256": null,
+      "reviewedSha256": "832a041da318de6902213a422d9219f6f50684cb80d3cdc345381d1f48b9e90b",
+      "bytes": 16874,
+      "integrationReceipts": [
+        "local-normalized-return-source-20261028-integrated.json",
+        "local-normalized-return-predecessor-20261028-integrated.json"
+      ]
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalRetailRefundHistorySources.kt",
+      "baseSha256": "d2f853d519523d7e01101422a7931cbe55d24ec3168370e0c9e7cff27c50bacd",
+      "reviewedSha256": "b2dfe9aa50366370d62a8ff99092e4689d3f78f505cc0e5fdb316af40062b239",
+      "bytes": 34726,
+      "integrationReceipts": [
+        "local-normalized-return-source-20261028-integrated.json"
+      ]
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseProvenance.kt",
+      "baseSha256": "711b1befb1d3a379102542dcfdbdb5cf4b1bd3caddd9e5d55fbe66546940d227",
+      "reviewedSha256": "edd1855eda1343418277413f518645b138411bdcd8f9708cc7a2171b7adfde70",
+      "bytes": 33567,
+      "integrationReceipts": [
+        "local-normalized-return-source-20261028-integrated.json"
+      ]
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseStorageV1.kt",
+      "baseSha256": "7b4957b59eae0f1330d2e2adfe2af85976454bca4dfccefb36b433d455467c41",
+      "reviewedSha256": "5e4b9649688342bd461ebcb5241f39f2400c421a3f8037df0e21daa575326b3f",
+      "bytes": 25483,
+      "integrationReceipts": [
+        "local-normalized-return-source-20261028-integrated.json"
+      ]
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnStorage.kt",
+      "baseSha256": "2de0fb1ad5947e3eda0ca3e20fb47581c03aab82cb79134533e53d89a5667733",
+      "reviewedSha256": "b549c54865e4ef2be72508eabb7452c7a476a1a64783867c37fa99c7cc2a8495",
+      "bytes": 11858,
+      "integrationReceipts": [
+        "local-normalized-return-source-20261028-integrated.json"
+      ]
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesPriceStorageV2.kt",
+      "baseSha256": "7dd3925ec1554fcbd765c0ddf16352fb437439fe53b9939f42254e3b0c253b90",
+      "reviewedSha256": "689015b37cd37565da9c6fb43bbaad467a8a07f085ed4d369cad7d00890850cf",
+      "bytes": 14694,
+      "integrationReceipts": [
+        "local-normalized-return-source-20261028-integrated.json"
+      ]
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+      "baseSha256": "0f5123afe4ad00e24b7da19632b61a417628db092b88581fc9c9bfcc5cc675e8",
+      "reviewedSha256": "4d85d41565bfb95a5ad7ed3faf6f7db416d5b7a25b2564d6b2b2797815a45616",
+      "bytes": 8479,
+      "integrationReceipts": [
+        "local-normalized-return-wiring-20261028-integrated.json"
+      ]
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "baseSha256": "752c1a5b50a71710a5e83c4a98cfe5200d2dec723437cb10310d80c1561fc637",
+      "reviewedSha256": "2af9b8337c3b7d1839e83904d02921dcce8b745b0dda811169b9fab8777f52a4",
+      "bytes": 32016,
+      "integrationReceipts": [
+        "food-service-details-integrated.json"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1215 @@
+{
+  "version": "v2",
+  "execution_status": "NOT_EXECUTED",
+  "format": "Semantic synthetic fixtures; not a canonical wire vector or inferred production schema.",
+  "identifier_note": "Exact synthetic UUID values are frozen. The permitted contracts do not specify the strict ID grammar. Bind these values using the existing public typed ID; if it rejects them, block and independently version the fixture correction rather than changing v1.",
+  "money_note": "Synthetic two-decimal money units. Minor-unit integers and decimal expectations describe values, not a production currency or wire amount encoding. Decimal quantity equality is numeric; padding is not a required UI format.",
+  "ids": {
+    "organization": "00000000-0000-4000-8000-000000000001",
+    "retail_company": "00000000-0000-4000-8000-000000000011",
+    "food_company": "00000000-0000-4000-8000-000000000012",
+    "branch_A": "00000000-0000-4000-8000-000000000021",
+    "branch_B": "00000000-0000-4000-8000-000000000022",
+    "manager_A": "00000000-0000-4000-8000-000000000101",
+    "absent_owner_A": "00000000-0000-4000-8000-000000000102",
+    "earlier_collector_A": "00000000-0000-4000-8000-000000000103",
+    "ordinary_cashier_A": "00000000-0000-4000-8000-000000000104",
+    "same_person_manager_B": "00000000-0000-4000-8000-000000000105",
+    "master_A": "00000000-0000-4000-8000-000000000201",
+    "client_A1": "00000000-0000-4000-8000-000000000202",
+    "client_A2": "00000000-0000-4000-8000-000000000203",
+    "manager_lease": "00000000-0000-4000-8000-000000000301",
+    "replacement_cashier_lease": "00000000-0000-4000-8000-000000000302",
+    "legacy_target": "00000000-0000-4000-8000-000000000401",
+    "normalized_target": "00000000-0000-4000-8000-000000000402",
+    "absent_retail_target": "00000000-0000-4000-8000-000000000403",
+    "conflicting_selected_target": "00000000-0000-4000-8000-000000000404",
+    "food_only_target": "00000000-0000-4000-8000-000000000405",
+    "shirt_sku": "00000000-0000-4000-8000-000000000501",
+    "scarf_sku": "00000000-0000-4000-8000-000000000502",
+    "fabric_sku": "00000000-0000-4000-8000-000000000503",
+    "belt_sku": "00000000-0000-4000-8000-000000000504",
+    "legacy_collection": "00000000-0000-4000-8000-000000000601",
+    "normalized_collection": "00000000-0000-4000-8000-000000000602",
+    "normalized_sale": "00000000-0000-4000-8000-000000000701",
+    "legacy_handoff": "00000000-0000-4000-8000-000000000801",
+    "earlier_drawer": "00000000-0000-4000-8000-000000001001",
+    "earlier_cash_session": "00000000-0000-4000-8000-000000001101",
+    "unknown_collection_operation": "00000000-0000-4000-8000-000000001201",
+    "many_portions_target": "00000000-0000-4000-8000-000000000406",
+    "many_portions_collection": "00000000-0000-4000-8000-000000000603",
+    "many_portions_sale": "00000000-0000-4000-8000-000000000702",
+    "resolved_original_operation": "00000000-0000-4000-8000-000000001301"
+  },
+  "actors": [
+    {
+      "employee_id": "00000000-0000-4000-8000-000000000101",
+      "name": "Mira Manager",
+      "branch_id": "00000000-0000-4000-8000-000000000021",
+      "role_label": "manager"
+    },
+    {
+      "employee_id": "00000000-0000-4000-8000-000000000102",
+      "name": "Nader Absent Owner",
+      "branch_id": "00000000-0000-4000-8000-000000000021",
+      "absent_from_shift": true
+    },
+    {
+      "employee_id": "00000000-0000-4000-8000-000000000103",
+      "name": "Lina Earlier Collector",
+      "branch_id": "00000000-0000-4000-8000-000000000021"
+    },
+    {
+      "employee_id": "00000000-0000-4000-8000-000000000104",
+      "name": "Omar Ordinary Cashier",
+      "branch_id": "00000000-0000-4000-8000-000000000021"
+    },
+    {
+      "employee_id": "00000000-0000-4000-8000-000000000105",
+      "name": "Mira Separate Branch B Account",
+      "branch_id": "00000000-0000-4000-8000-000000000022",
+      "same_human_as": "00000000-0000-4000-8000-000000000101"
+    }
+  ],
+  "environment": {
+    "data": "synthetic local only",
+    "master_device": "00000000-0000-4000-8000-000000000201",
+    "clients": [
+      "00000000-0000-4000-8000-000000000202",
+      "00000000-0000-4000-8000-000000000203"
+    ],
+    "central": "disconnected/held",
+    "standby": "disconnected",
+    "initial_client_actor": "00000000-0000-4000-8000-000000000101",
+    "initial_lease": "00000000-0000-4000-8000-000000000301",
+    "replacement_client_actor": "00000000-0000-4000-8000-000000000104",
+    "replacement_lease": "00000000-0000-4000-8000-000000000302",
+    "default_locales": [
+      "en",
+      "ar"
+    ],
+    "controlled_platform": "shared Orders connection with an observable controlled gateway",
+    "genuine_platforms": "each actually supported installed client/Master platform; roster not supplied in permitted inputs"
+  },
+  "read_contract": {
+    "key": "sales.order.manager-review",
+    "version": 1,
+    "logical_input_field_set_exactly": [
+      "orderId"
+    ],
+    "canonical_input_bound_bytes": 2048,
+    "canonical_serializer": "existing strict sales serialization; no bytes invented here",
+    "result_record_type": "LocalProfiledOrderV2",
+    "present_record_count": 1,
+    "continuation": null,
+    "master_permission": {
+      "action": "ORDER_REASSIGN",
+      "operation": "PERFORM",
+      "purpose": "order.manager-review"
+    },
+    "revision_binding": "actual stored business revision; absent retail target revision zero",
+    "digest_binding": "normalized request digest produced by mandated existing serialization; no fabricated digest"
+  },
+  "authority": {
+    "current_policy_revision": 43,
+    "stale_cached_hint_revision": 42,
+    "allow_current_target_bindings": [
+      {
+        "target": "00000000-0000-4000-8000-000000000401",
+        "business_revision": 17
+      },
+      {
+        "target": "00000000-0000-4000-8000-000000000402",
+        "business_revision": 23
+      },
+      {
+        "target": "00000000-0000-4000-8000-000000000403",
+        "business_revision": 0
+      },
+      {
+        "target": "00000000-0000-4000-8000-000000000406",
+        "business_revision": 31
+      }
+    ],
+    "stale_hint_variant": {
+      "client_hint": "allows target at cached policy revision 42",
+      "current_master_policy_revision": 43,
+      "master_decision": "deny target ORDER_REASSIGN / PERFORM"
+    },
+    "generation_decoys": {
+      "legacy_target_raw_storage_generation": 901,
+      "normalized_target_raw_storage_generation": 2097,
+      "many_portions_raw_storage_generation": 3109
+    },
+    "business_revision_change_variant": {
+      "target": "00000000-0000-4000-8000-000000000401",
+      "old_business_revision": 17,
+      "new_business_revision": 18,
+      "raw_storage_generation": 902,
+      "old_target_grant_revision": 17,
+      "new_current_grant_revision": 18
+    }
+  },
+  "records": {
+    "legacy": {
+      "order_id": "00000000-0000-4000-8000-000000000401",
+      "company_id": "00000000-0000-4000-8000-000000000011",
+      "branch_id": "00000000-0000-4000-8000-000000000021",
+      "current_owner_employee_id": "00000000-0000-4000-8000-000000000102",
+      "business_revision": 17,
+      "stock_profile": "LEGACY_BOUNDED",
+      "stored_source_kind": "LEGACY_BOUNDED",
+      "quote_price_revision": 5,
+      "quote_protection": "collection-locked",
+      "lines": [
+        {
+          "sku_id": "00000000-0000-4000-8000-000000000501",
+          "recorded_name": "Classic linen shirt",
+          "quantity_decimal": "2",
+          "measure": "piece",
+          "recorded_selection": {
+            "size": "L",
+            "color": "blue"
+          },
+          "unit_price_minor": 12000,
+          "discount_minor": 1500,
+          "net_minor": 22500,
+          "tax_minor": 3150,
+          "payable_minor": 25650
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000000502",
+          "recorded_name": "Cotton scarf",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {
+            "color": "white"
+          },
+          "unit_price_minor": 7500,
+          "discount_minor": 0,
+          "net_minor": 7500,
+          "tax_minor": 1050,
+          "payable_minor": 8550
+        }
+      ],
+      "quote": {
+        "subtotal_minor": 31500,
+        "discount_minor": 1500,
+        "net_minor": 30000,
+        "tax_basis": "exclusive, illustrative 14 percent",
+        "tax_minor": 4200,
+        "other_charges_minor": 0,
+        "payable_minor": 34200,
+        "payable_decimal": "342.00"
+      },
+      "collection_reference_ids": [
+        "00000000-0000-4000-8000-000000000601"
+      ],
+      "sale_reference_id": null,
+      "handoff_reference_ids": [
+        "00000000-0000-4000-8000-000000000801"
+      ],
+      "recorded_collected_minor": 10000,
+      "recorded_remaining_minor": 24200
+    },
+    "normalized": {
+      "order_id": "00000000-0000-4000-8000-000000000402",
+      "company_id": "00000000-0000-4000-8000-000000000011",
+      "branch_id": "00000000-0000-4000-8000-000000000021",
+      "current_owner_employee_id": "00000000-0000-4000-8000-000000000102",
+      "business_revision": 23,
+      "stock_profile": "NORMALIZED",
+      "stored_source_kind": "NORMALIZED",
+      "quote_price_revision": 5,
+      "quote_protection": "paid",
+      "lines": [
+        {
+          "sku_id": "00000000-0000-4000-8000-000000000503",
+          "recorded_name": "Recorded woven fabric",
+          "quantity_decimal": "1.250",
+          "measure": "metre",
+          "recorded_selection": {
+            "color": "green"
+          },
+          "unit_price_minor": 8000,
+          "discount_minor": 0,
+          "net_minor": 10000,
+          "tax_minor": 1400,
+          "payable_minor": 11400
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000000504",
+          "recorded_name": "Recorded leather belt",
+          "quantity_decimal": "2",
+          "measure": "piece",
+          "recorded_selection": {
+            "size": "M",
+            "color": "black"
+          },
+          "unit_price_minor": 4500,
+          "discount_minor": 0,
+          "net_minor": 9000,
+          "tax_minor": 1260,
+          "payable_minor": 10260
+        }
+      ],
+      "quote": {
+        "subtotal_minor": 19000,
+        "discount_minor": 0,
+        "net_minor": 19000,
+        "tax_basis": "exclusive, illustrative 14 percent",
+        "tax_minor": 2660,
+        "other_charges_minor": 0,
+        "payable_minor": 21660,
+        "payable_decimal": "216.60"
+      },
+      "collection_reference_ids": [
+        "00000000-0000-4000-8000-000000000602"
+      ],
+      "sale_reference_id": "00000000-0000-4000-8000-000000000701",
+      "handoff_reference_ids": [],
+      "recorded_collected_minor": 21660,
+      "recorded_remaining_minor": 0
+    },
+    "many_portions": {
+      "order_id": "00000000-0000-4000-8000-000000000406",
+      "company_id": "00000000-0000-4000-8000-000000000011",
+      "branch_id": "00000000-0000-4000-8000-000000000021",
+      "current_owner_employee_id": "00000000-0000-4000-8000-000000000102",
+      "business_revision": 31,
+      "stock_profile": "NORMALIZED",
+      "stored_source_kind": "NORMALIZED",
+      "quote_price_revision": 5,
+      "quote_protection": "paid",
+      "lines": [
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002201",
+          "recorded_name": "Recorded cotton item 001",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002202",
+          "recorded_name": "Recorded cotton item 002",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002203",
+          "recorded_name": "Recorded cotton item 003",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002204",
+          "recorded_name": "Recorded cotton item 004",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002205",
+          "recorded_name": "Recorded cotton item 005",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002206",
+          "recorded_name": "Recorded cotton item 006",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002207",
+          "recorded_name": "Recorded cotton item 007",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002208",
+          "recorded_name": "Recorded cotton item 008",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002209",
+          "recorded_name": "Recorded cotton item 009",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002210",
+          "recorded_name": "Recorded cotton item 010",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002211",
+          "recorded_name": "Recorded cotton item 011",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002212",
+          "recorded_name": "Recorded cotton item 012",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002213",
+          "recorded_name": "Recorded cotton item 013",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002214",
+          "recorded_name": "Recorded cotton item 014",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002215",
+          "recorded_name": "Recorded cotton item 015",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002216",
+          "recorded_name": "Recorded cotton item 016",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002217",
+          "recorded_name": "Recorded cotton item 017",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002218",
+          "recorded_name": "Recorded cotton item 018",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002219",
+          "recorded_name": "Recorded cotton item 019",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002220",
+          "recorded_name": "Recorded cotton item 020",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002221",
+          "recorded_name": "Recorded cotton item 021",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002222",
+          "recorded_name": "Recorded cotton item 022",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002223",
+          "recorded_name": "Recorded cotton item 023",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002224",
+          "recorded_name": "Recorded cotton item 024",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002225",
+          "recorded_name": "Recorded cotton item 025",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002226",
+          "recorded_name": "Recorded cotton item 026",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002227",
+          "recorded_name": "Recorded cotton item 027",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002228",
+          "recorded_name": "Recorded cotton item 028",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002229",
+          "recorded_name": "Recorded cotton item 029",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002230",
+          "recorded_name": "Recorded cotton item 030",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "sku_id": "00000000-0000-4000-8000-000000002231",
+          "recorded_name": "Recorded cotton item 031",
+          "quantity_decimal": "1",
+          "measure": "piece",
+          "recorded_selection": {},
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        }
+      ],
+      "supported_portions": [
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002001",
+          "ordinal": 1,
+          "sku_id": "00000000-0000-4000-8000-000000002201",
+          "recorded_name": "Recorded cotton item 001",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002002",
+          "ordinal": 2,
+          "sku_id": "00000000-0000-4000-8000-000000002202",
+          "recorded_name": "Recorded cotton item 002",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002003",
+          "ordinal": 3,
+          "sku_id": "00000000-0000-4000-8000-000000002203",
+          "recorded_name": "Recorded cotton item 003",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002004",
+          "ordinal": 4,
+          "sku_id": "00000000-0000-4000-8000-000000002204",
+          "recorded_name": "Recorded cotton item 004",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002005",
+          "ordinal": 5,
+          "sku_id": "00000000-0000-4000-8000-000000002205",
+          "recorded_name": "Recorded cotton item 005",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002006",
+          "ordinal": 6,
+          "sku_id": "00000000-0000-4000-8000-000000002206",
+          "recorded_name": "Recorded cotton item 006",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002007",
+          "ordinal": 7,
+          "sku_id": "00000000-0000-4000-8000-000000002207",
+          "recorded_name": "Recorded cotton item 007",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002008",
+          "ordinal": 8,
+          "sku_id": "00000000-0000-4000-8000-000000002208",
+          "recorded_name": "Recorded cotton item 008",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002009",
+          "ordinal": 9,
+          "sku_id": "00000000-0000-4000-8000-000000002209",
+          "recorded_name": "Recorded cotton item 009",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002010",
+          "ordinal": 10,
+          "sku_id": "00000000-0000-4000-8000-000000002210",
+          "recorded_name": "Recorded cotton item 010",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002011",
+          "ordinal": 11,
+          "sku_id": "00000000-0000-4000-8000-000000002211",
+          "recorded_name": "Recorded cotton item 011",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002012",
+          "ordinal": 12,
+          "sku_id": "00000000-0000-4000-8000-000000002212",
+          "recorded_name": "Recorded cotton item 012",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002013",
+          "ordinal": 13,
+          "sku_id": "00000000-0000-4000-8000-000000002213",
+          "recorded_name": "Recorded cotton item 013",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002014",
+          "ordinal": 14,
+          "sku_id": "00000000-0000-4000-8000-000000002214",
+          "recorded_name": "Recorded cotton item 014",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002015",
+          "ordinal": 15,
+          "sku_id": "00000000-0000-4000-8000-000000002215",
+          "recorded_name": "Recorded cotton item 015",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002016",
+          "ordinal": 16,
+          "sku_id": "00000000-0000-4000-8000-000000002216",
+          "recorded_name": "Recorded cotton item 016",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002017",
+          "ordinal": 17,
+          "sku_id": "00000000-0000-4000-8000-000000002217",
+          "recorded_name": "Recorded cotton item 017",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002018",
+          "ordinal": 18,
+          "sku_id": "00000000-0000-4000-8000-000000002218",
+          "recorded_name": "Recorded cotton item 018",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002019",
+          "ordinal": 19,
+          "sku_id": "00000000-0000-4000-8000-000000002219",
+          "recorded_name": "Recorded cotton item 019",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002020",
+          "ordinal": 20,
+          "sku_id": "00000000-0000-4000-8000-000000002220",
+          "recorded_name": "Recorded cotton item 020",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002021",
+          "ordinal": 21,
+          "sku_id": "00000000-0000-4000-8000-000000002221",
+          "recorded_name": "Recorded cotton item 021",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002022",
+          "ordinal": 22,
+          "sku_id": "00000000-0000-4000-8000-000000002222",
+          "recorded_name": "Recorded cotton item 022",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002023",
+          "ordinal": 23,
+          "sku_id": "00000000-0000-4000-8000-000000002223",
+          "recorded_name": "Recorded cotton item 023",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002024",
+          "ordinal": 24,
+          "sku_id": "00000000-0000-4000-8000-000000002224",
+          "recorded_name": "Recorded cotton item 024",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002025",
+          "ordinal": 25,
+          "sku_id": "00000000-0000-4000-8000-000000002225",
+          "recorded_name": "Recorded cotton item 025",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002026",
+          "ordinal": 26,
+          "sku_id": "00000000-0000-4000-8000-000000002226",
+          "recorded_name": "Recorded cotton item 026",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002027",
+          "ordinal": 27,
+          "sku_id": "00000000-0000-4000-8000-000000002227",
+          "recorded_name": "Recorded cotton item 027",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002028",
+          "ordinal": 28,
+          "sku_id": "00000000-0000-4000-8000-000000002228",
+          "recorded_name": "Recorded cotton item 028",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002029",
+          "ordinal": 29,
+          "sku_id": "00000000-0000-4000-8000-000000002229",
+          "recorded_name": "Recorded cotton item 029",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002030",
+          "ordinal": 30,
+          "sku_id": "00000000-0000-4000-8000-000000002230",
+          "recorded_name": "Recorded cotton item 030",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        },
+        {
+          "portion_id": "00000000-0000-4000-8000-000000002031",
+          "ordinal": 31,
+          "sku_id": "00000000-0000-4000-8000-000000002231",
+          "recorded_name": "Recorded cotton item 031",
+          "quantity_decimal": "1",
+          "unit_price_minor": 1000,
+          "discount_minor": 0,
+          "net_minor": 1000,
+          "tax_minor": 140,
+          "payable_minor": 1140
+        }
+      ],
+      "quote": {
+        "subtotal_minor": 31000,
+        "discount_minor": 0,
+        "net_minor": 31000,
+        "tax_basis": "exclusive, illustrative 14 percent",
+        "tax_minor": 4340,
+        "other_charges_minor": 0,
+        "payable_minor": 35340,
+        "payable_decimal": "353.40"
+      },
+      "collection_reference_ids": [
+        "00000000-0000-4000-8000-000000000603"
+      ],
+      "sale_reference_id": "00000000-0000-4000-8000-000000000702",
+      "handoff_reference_ids": [],
+      "recorded_collected_minor": 35340,
+      "recorded_remaining_minor": 0
+    }
+  },
+  "catalog_decoys_not_original_quote": {
+    "price_revision": 6,
+    "items": [
+      {
+        "sku_id": "00000000-0000-4000-8000-000000000501",
+        "current_name": "Updated linen shirt",
+        "unit_price_minor": 15000
+      },
+      {
+        "sku_id": "00000000-0000-4000-8000-000000000502",
+        "current_name": "Updated scarf",
+        "unit_price_minor": 9000
+      },
+      {
+        "sku_id": "00000000-0000-4000-8000-000000000503",
+        "current_name": "Updated woven fabric",
+        "unit_price_minor": 10000
+      },
+      {
+        "sku_id": "00000000-0000-4000-8000-000000000504",
+        "current_name": "Updated belt",
+        "unit_price_minor": 5000
+      }
+    ],
+    "forbidden_repriced_payables_if_old_discount_kept": {
+      "legacy_minor": 42750,
+      "normalized_minor": 25650
+    }
+  },
+  "native_only_baseline_not_supplied_by_review": {
+    "creator_employee_id_for_both_orders": "00000000-0000-4000-8000-000000000103",
+    "legacy_collection": {
+      "id": "00000000-0000-4000-8000-000000000601",
+      "actor_employee_id": "00000000-0000-4000-8000-000000000103",
+      "cash_session_id": "00000000-0000-4000-8000-000000001101",
+      "cash_received_minor": 10000
+    },
+    "normalized_collection": {
+      "id": "00000000-0000-4000-8000-000000000602",
+      "actor_employee_id": "00000000-0000-4000-8000-000000000103",
+      "tender_kind": "recorded external",
+      "amount_minor": 21660,
+      "cash_effect_minor": 0
+    },
+    "legacy_handoff": {
+      "id": "00000000-0000-4000-8000-000000000801",
+      "from_employee_id": "00000000-0000-4000-8000-000000000103",
+      "to_employee_id": "00000000-0000-4000-8000-000000000102"
+    },
+    "cash_custody": {
+      "drawer_id": "00000000-0000-4000-8000-000000001001",
+      "session_id": "00000000-0000-4000-8000-000000001101",
+      "employee_id": "00000000-0000-4000-8000-000000000103",
+      "opening_minor": 100000,
+      "received_minor": 10000,
+      "change_refund_other_movements_minor": 0,
+      "expected_cash_minor": 110000
+    },
+    "stock_available": {
+      "shirt_pieces": "5",
+      "scarf_pieces": "8",
+      "fabric_metres": "6.500",
+      "belt_pieces": "4"
+    },
+    "unresolved_payment": {
+      "operation_id": "00000000-0000-4000-8000-000000001201",
+      "order_id": "00000000-0000-4000-8000-000000000401",
+      "actor_employee_id": "00000000-0000-4000-8000-000000000103",
+      "status": "UNKNOWN",
+      "amount_minor": 2500,
+      "counted_as_received_minor": 0
+    },
+    "after_every_review": "Every baseline identity, amount, quantity, owner, revision and unresolved status remains equal to before; snapshot business command/journal/audit/outbox sets and require no added, removed or altered entries."
+  },
+  "controlled_replies": {
+    "legacy_present": {
+      "records": [
+        "legacy"
+      ],
+      "continuation": null
+    },
+    "normalized_present": {
+      "records": [
+        "normalized"
+      ],
+      "continuation": null
+    },
+    "authorized_empty": {
+      "records": [],
+      "continuation": null
+    },
+    "denied": {
+      "kind": "Master authorization denial; not an empty payload"
+    },
+    "unavailable": {
+      "kind": "Master unavailable; not an empty payload"
+    },
+    "uncertain": {
+      "kind": "read outcome uncertain; not an empty payload"
+    },
+    "many_portions_present": {
+      "records": [
+        "many_portions"
+      ],
+      "continuation": null
+    }
+  },
+  "fixed_cursor_conflict": "cursor.v1.synthetic.01",
+  "numeric_derivations": [
+    "Legacy: 2 * 120.00 + 1 * 75.00 = 315.00; less 15.00 = 300.00; 14% = 42.00; payable 342.00; recorded 100.00 leaves 242.00.",
+    "Legacy line allocations: 240.00 - 15.00 = 225.00; tax 31.50; payable 256.50. Scarf net 75.00; tax 10.50; payable 85.50.",
+    "Normalized: 1.250 * 80.00 = 100.00; 2 * 45.00 = 90.00; net 190.00; tax 26.60; payable 216.60; fully recorded collection leaves zero.",
+    "Current-catalog decoys: legacy (2 * 150.00 + 90.00 - 15.00) * 1.14 = 427.50; normalized (1.250 * 100.00 + 2 * 50.00) * 1.14 = 256.50.",
+    "Original drawer: 1000.00 + 100.00 = 1100.00. External collection 216.60 and unknown 25.00 add no drawer cash. Review delta is exactly zero.",
+    "Many portions: 31 * 10.00 = 310.00 net; 14% = 43.40; payable 353.40. Each portion is 10.00 + 1.40 = 11.40. Current catalog decoy: 31 * 12.00 * 1.14 = 424.08, never substituted."
+  ],
+  "sole_grant_navigation": {
+    "actor_employee_id": "00000000-0000-4000-8000-000000000101",
+    "target": "00000000-0000-4000-8000-000000000401",
+    "grants_exactly": [
+      {
+        "action": "ORDER_REASSIGN",
+        "operation": "PERFORM",
+        "target": "00000000-0000-4000-8000-000000000401"
+      }
+    ],
+    "owner_read_grant": false,
+    "catalog_grant": false,
+    "handoff_grant": false,
+    "installed_manager_read": {
+      "key": "sales.order.manager-review",
+      "version": 1
+    }
+  },
+  "durable_client_originals_for_isolation_cases": [
+    {
+      "operation_id": "00000000-0000-4000-8000-000000001201",
+      "order_id": "00000000-0000-4000-8000-000000000401",
+      "original_actor_employee_id": "00000000-0000-4000-8000-000000000103",
+      "amount_minor": 2500,
+      "outcome": "UNKNOWN",
+      "acknowledged": false,
+      "deleted": false
+    },
+    {
+      "operation_id": "00000000-0000-4000-8000-000000001301",
+      "order_id": "00000000-0000-4000-8000-000000000401",
+      "original_actor_employee_id": "00000000-0000-4000-8000-000000000103",
+      "collection_reference_id": "00000000-0000-4000-8000-000000000601",
+      "cash_session_id": "00000000-0000-4000-8000-000000001101",
+      "amount_minor": 10000,
+      "outcome": "COMMITTED",
+      "acknowledged": false,
+      "deleted": false
+    }
+  ],
+  "many_portions_catalog_decoy": {
+    "price_revision": 6,
+    "current_name_rule": "Updated cotton item NNN, matching ordinal but not the recorded name",
+    "current_unit_price_minor_for_every_item": 1200,
+    "forbidden_repriced_payable_minor": 42408
+  },
+  "many_portions_fixture_note": "This independent numerical fixture supplies exactly 31 supported portion details under one NORMALIZED retail target. Semantic portion keys are oracle identities, not an undocumented wire schema. The existing public result type must qualify the full fixture before execution; incompatible typed limits block instead of silently truncating/changing the fixture. Display may use rows, cards or inline detail; component count/style is not prescribed.",
+  "lineage": "v1 fixtures preserved unchanged; v2 adds only public-clarification fixtures and retains all prior values."
+}

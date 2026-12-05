@@ -54,10 +54,21 @@ public data class LocalCollectionStockHoldV1(
 )
 
 @Serializable
+public data class LocalOrderChargeViewV1(
+    public val chargeId: DomainId,
+    public val revision: Revision,
+    public val kind: String,
+    public val refundTreatment: String,
+    public val taxCategoryCode: String,
+)
+
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
 public data class LocalPaidSaleViewV1(
     public val saleId: DomainId, public val beforeDiscount: Money, public val discount: Money, public val payable: Money,
     public val lines: List<LocalOrderPriceLineV1>, public val components: List<LocalOrderComponentV1>,
     public val tenders: List<LocalRefundObligationViewV1>,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val charges: List<LocalOrderChargeViewV1> = emptyList(),
 )
 
 @Serializable
@@ -92,6 +103,9 @@ public class LocalCollectionReadHandler(private val stock: LocalStockRepository)
     override public val key: ReadKey get() = LocalCollectionReadCodec.QUERY
     override public fun normalize(input: StoredBytes): StoredBytes =
         LocalCollectionReadCodec.encode(localSalesDecode(input, LocalCollectionQueryV1.serializer(), 2_048))
+
+    override public fun supportsSettledCheckpointRetailCashierPreview(normalized: StoredBytes): Boolean =
+        localSalesDecode(normalized, LocalCollectionQueryV1.serializer(), 2_048) is LocalCollectionQueryV1.PaidSale
 
     override public fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean {
         if (profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS || normalize(normalized) != normalized) return false
@@ -177,7 +191,9 @@ public class LocalCollectionReadHandler(private val stock: LocalStockRepository)
                 // A normalized recorded sale closes its immutable quote/Finalize independently
                 // of today's remaining return rights. Explicit older profiles retain their
                 // previous identical-sale/entitlement check; no weaker legacy proof is inferred.
-                val original = readReturnSaleSource(view, query.saleId)
+                val original = if (view is CommerceLoan && view.returnPaymentOriginals == null)
+                    view.withReturnStockOriginals { readReturnSaleSource(view, query.saleId) }
+                else readReturnSaleSource(view, query.saleId)
                 val revision = if (original.priceSources?.value?.normalizedStock == true)
                     original.sale.stored.domainRevision()
                 else readEntitlement(view, query.saleId).entitlement.value.revision
@@ -185,7 +201,8 @@ public class LocalCollectionReadHandler(private val stock: LocalStockRepository)
                 val result = LocalPaidSaleViewV1(sale.id, sale.quote.beforeDiscountPayable, sale.quote.advertisedDiscount, sale.quote.payable,
                     sale.quote.lines.map { LocalOrderPriceLineV1(it.portionId, it.quantity, it.payable) },
                     sale.quote.components.map { LocalOrderComponentV1(it.key, it.portionId, it.chargeId, it.kind.name, it.posted, it.tax.categoryCode) },
-                    sale.payments.map { LocalRefundObligationViewV1(it.attemptId, tenderView(it.tender), it.amount) })
+                    sale.payments.map { LocalRefundObligationViewV1(it.attemptId, tenderView(it.tender), it.amount) },
+                    sale.quote.charges.map { LocalOrderChargeViewV1(it.chargeId, it.revision, it.kind.name, it.refundTreatment.name, it.tax.categoryCode) })
                 localSalesRead(context, SecurityAction.RETURN_RECEIPT_LOOKUP, sale.id, revision, context.actorId,
                     "collection.read.paid_sale", LocalCollectionReadResultV1.PaidSale(result), LocalCollectionReadResultV1.serializer())
             }

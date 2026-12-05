@@ -1,0 +1,95 @@
+{
+  "design_id": "supplier-credit-adjustment-v1",
+  "design_date_utc": "2026-10-28",
+  "status": "DESIGN_COMPLETE_NOT_FROZEN",
+  "execution_status": "NOT_RUN",
+  "designer": "/root/supplier_credit_test_design",
+  "implementer": "Not consulted or inspected; lead records identity independently",
+  "executor": "Not assigned by designer; lead must assign independently",
+  "freeze_owner": "Lead; preserve versions and record clarification before executing affected variants",
+  "work_root": "/root/projects/ukkera/kmp-apps-pos",
+  "output_directory": "qa/pos/designs/supplier-credit-adjustment-v1",
+  "artifacts": ["DESIGN.md", "OWNER-QUESTIONS.md", "manifest.json"],
+  "scope": "Bounded local supplier financial CREDIT/DEBIT source agreement and allocation acceptance plus actual branch-persistence integration; original adjacent local obligations retained without a full-scenario readiness claim",
+  "case_count": 12,
+  "oracle_basis": "Independently handwritten integer-minor-unit arithmetic and original business outcomes; no production algorithm/calculator, implementation source, implementation tests, or execution evidence used",
+  "core_oracle_minor_egp": {
+    "invoice_original": "100000",
+    "earlier_advance_already_allocated": "20000",
+    "new_actual_cash": "50000",
+    "money_allocation_before_credit": "70000",
+    "due_before_credit": "30000",
+    "agreed_credit": "10000",
+    "due_after_credit": "20000",
+    "today_drawer_outflow_after_credit": "50000",
+    "drawer_opening": "200000",
+    "drawer_after_credit": "150000"
+  },
+  "sources": [
+    {"path": "qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md", "sha256_from_original_manifest": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7", "citations": "Sections 1,2,5,6,7,8,9; exact line ranges in DESIGN.md"},
+    {"path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md", "sha256_from_original_manifest": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b", "citations": "Revision 1.2; exact case/scenario line citations in DESIGN.md"},
+    {"path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md", "sha256_from_original_manifest": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61", "citations": "Sections 1,2.1,4.8,4.9,5,8"},
+    {"path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md", "sha256_from_original_manifest": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60", "citations": "Sections 1,2,3; setup/activity obligations read without implementation evidence"},
+    {"path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md", "sha256_from_original_manifest": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530", "citations": "Purchasing and local workflow scope, lines 273,286-294"},
+    {"path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md", "sha256_from_original_manifest": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee", "citations": "Sections 1-7,9,10,16; named local Q-gates in cases"},
+    {"path": "qa/pos/requirements/original/POS_TEST_TRACEABILITY.csv", "sha256_from_original_manifest": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532", "citations": "Original purchasing scenario inventory and minimum L1-L5 / ALL-MASTER / ALL-CLIENT profiles; not execution evidence"},
+    {"path": "qa/pos/requirements/original/POS_OPEN_DECISIONS_REVIEW.md", "sha256_from_original_manifest": "504b450c9c4f24fe3fba1fee0441b69a734a915d95a1ea29aab2de21bafce0a4", "citations": "Sections 2-3, lines 54-86: agreed scope retained and external fiscal/hardware facts"}
+  ],
+  "cases": [
+    {"id": "SCAD-01", "name": "Invoice advance cash credit partial settlement", "scenarios": ["PUR-01", "PUR-08", "PUR-12", "TAX-09"], "gates": ["Q-DB-03", "Q-RES-02"], "layers": ["L2", "L3-local", "L4"], "profiles": ["N1", "N2"]},
+    {"id": "SCAD-02", "name": "Agreed upward correction and immutable originals", "scenarios": ["PUR-07", "PUR-08", "PUR-12"], "gates": ["Q-DB-03"], "layers": ["L2", "L3-local", "L4", "L5"], "profiles": ["N1", "N2", "N4", "N5"], "decision": "Q-SCAD-01 labels/sign only; financial increase intent explicit"},
+    {"id": "SCAD-03", "name": "Agreement delegation version-bound approval", "scenarios": ["PUR-07", "CFG-02", "CFG-03", "CFG-04", "CFG-08"], "gates": ["Q-SEC-05", "Q-SEC-06", "Q-DB-03", "Q-RES-02"], "layers": ["L2", "L3-local", "L4", "L5"], "profiles": ["N1", "N2", "N4", "N5", "N7"], "decision": "Q-SCAD-04 required evidence definition"},
+    {"id": "SCAD-04", "name": "Cross-scope permissions cash and read separation", "scenarios": ["OWN-01", "TAX-07", "PUR-09", "CFG-03", "CFG-06"], "gates": ["Q-SEC-01", "Q-SEC-04", "Q-SEC-06", "Q-SEC-09"], "layers": ["L2", "L3-local", "L4", "L5"], "profiles": ["N1", "N2"]},
+    {"id": "SCAD-05", "name": "Operation duplicates and distinct source conservation", "scenarios": ["PUR-08", "PUR-09", "REL-04"], "gates": ["Q-RES-02", "Q-DB-03"], "layers": ["L2", "L3-local", "L4", "L5"], "profiles": ["N4", "N5"], "decision": "Q-SCAD-04 reference-only duplicate policy; same-source conservation unconditional"},
+    {"id": "SCAD-06", "name": "Minor units exact large values tax invalid money", "scenarios": ["PUR-08", "PUR-12", "PUR-15", "TAX-04", "TAX-05"], "gates": ["Q-SEC-07"], "layers": ["L2", "L3-local", "L4"], "profiles": ["N1", "N2"], "decision": "Q-SCAD-01 sign/zero; Q-SCAD-05 agreed tax/cost policy"},
+    {"id": "SCAD-07", "name": "Source race independent credits cash concurrency", "scenarios": ["PUR-08"], "gates": ["Q-RES-01", "Q-RES-02", "Q-DB-03"], "layers": ["L2", "L3-local", "L5"], "profiles": ["N4"]},
+    {"id": "SCAD-08", "name": "Unmatched pre-invoice and accepted return claim", "scenarios": ["PUR-02", "PUR-07", "PUR-11", "PUR-12", "PUR-15"], "gates": ["Q-DB-03"], "layers": ["L2", "L3-local", "L4", "L5"], "profiles": ["N1", "N2", "N4", "N5"], "decision": "Q-SCAD-03 timing, Q-SCAD-05 linked cost/variance recognition; original 250/300/50 values unconditional"},
+    {"id": "SCAD-09", "name": "Commit faults lost response cancellation restart", "scenarios": ["PUR-08", "PUR-16", "REL-03", "REL-04", "REL-07", "REL-10", "UX-06"], "gates": ["Q-DB-03", "Q-DB-04", "Q-DB-06", "Q-RES-02", "Q-RES-04"], "layers": ["L2", "L3-local", "L4", "L5", "L6"], "profiles": ["N3", "N4", "N5"]},
+    {"id": "SCAD-10", "name": "Revocation approval account switch recovery", "scenarios": ["CFG-02", "CFG-05", "CFG-06", "OWN-02", "REL-04", "UX-06", "UX-07"], "gates": ["Q-SEC-03", "Q-SEC-04", "Q-SEC-05", "Q-SEC-06", "Q-SEC-09", "Q-RES-01", "Q-RES-02"], "layers": ["L2", "L3-local", "L4", "L5"], "profiles": ["N4", "N7"]},
+    {"id": "SCAD-11", "name": "Coherent local restore copy coverage continuing work", "scenarios": ["PUR-16", "REL-04", "REL-09", "REL-10"], "gates": ["Q-DB-02", "Q-DB-09", "Q-DB-10", "Q-RES-08", "Q-RES-09", "Q-RES-10", "Q-RES-14"], "layers": ["L2", "L4", "L5", "L6"], "profiles": ["N2", "N5", "N6"]},
+    {"id": "SCAD-12", "name": "Zero payable excess credit fully settled invoice", "scenarios": ["PUR-08", "PUR-12", "PUR-16"], "gates": ["Q-DB-03", "Q-RES-02"], "layers": ["L2", "L3-local", "L4", "L5"], "profiles": ["N1", "N2", "N4", "N5"], "decision": "Q-SCAD-02 excess/residual/settled policy; exact due300 credit300 zero boundary unconditional"}
+  ],
+  "owner_decisions": ["Q-SCAD-01", "Q-SCAD-02", "Q-SCAD-03", "Q-SCAD-04", "Q-SCAD-05"],
+  "reads": {
+    "content_files_absolute": [
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/AGENTS.md",
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original-manifest.json",
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_OPEN_DECISIONS_REVIEW.md"
+    ],
+    "own_output_content_reads_absolute": [
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/supplier-credit-adjustment-v1/DESIGN.md",
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/supplier-credit-adjustment-v1/OWNER-QUESTIONS.md",
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/supplier-credit-adjustment-v1/manifest.json"
+    ],
+    "directory_enumerations_absolute": [
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original",
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/supplier-credit-adjustment-v1"
+    ],
+    "method": "Lead explicitly confirmed filesystem-only cat/sed/rg and filesystem-only Python reads/writes at permitted paths are allowed; no application/test/build execution. Original enumeration and manifest exposed excluded filenames/metadata only; neither excluded file's contents was opened. Output directory initially had no files.",
+    "excluded_contents_not_read": [
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/BACKEND_ARCHITECTURE_REVIEW.md",
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/backend-review/generator-verification.json"
+    ]
+  },
+  "isolation_attestation": {
+    "enforcement": "Instruction-enforced read/write boundary, not an OS filesystem sandbox or independent container",
+    "allowed_inputs_only": true,
+    "implementation_source_diffs_tests_logs_read": false,
+    "implementation_mirrors_active_handoffs_other_designs_contracts_read": false,
+    "paused_food_before_start_restoration_v1_read": false,
+    "implementer_algorithms_or_reasoning_received": false,
+    "git_network_dependencies_application_test_build_execution": false,
+    "nested_agents_spawned": false,
+    "writes_outside_assigned_directory": false,
+    "notifications_or_external_sharing_sent": false,
+    "freeze_or_execution_claimed": false
+  }
+}

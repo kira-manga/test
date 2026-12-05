@@ -14,6 +14,19 @@ internal class AndroidSelfOwnedInstallationJournal(
     val format: SelfOwnedOriginalFormat = environment.originalFormat()
     private var originalIntent: SelfOwnedOriginalIntent? = null
     private var initialBindingCommitArmed = false
+    private val continuityBracketDepth = ThreadLocal.withInitial { 0 }
+
+    /** Run synchronous read-only interior steps that the caller already brackets with
+     * full [SelfOwnedOriginalDatabaseNamespace.assertContinuity] before and after. */
+    internal fun <T> withContinuityBracketAlreadyChecked(block: () -> T): T {
+        val depth = continuityBracketDepth.get()
+        continuityBracketDepth.set(depth + 1)
+        return try { block() } finally { continuityBracketDepth.set(depth) }
+    }
+
+    internal fun isCompleteV2(): Boolean = (originalIntent as? SelfOwnedOriginalIntent.V2)?.let {
+        it.complete() && it.bindingStarted
+    } == true
 
     fun openNative() {
         environment.requireCurrent(); namespace.assertContinuity()
@@ -32,7 +45,10 @@ internal class AndroidSelfOwnedInstallationJournal(
         work.requireActive()
     }
 
-    fun originalIntentOrNull(): SelfOwnedOriginalIntent? { namespace.assertContinuity(); return originalIntent }
+    fun originalIntentOrNull(): SelfOwnedOriginalIntent? {
+        if (continuityBracketDepth.get() == 0) namespace.assertContinuity() else work.requireActive()
+        return originalIntent
+    }
     fun originalIntent(): SelfOwnedOriginalIntent =
         originalIntentOrNull() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
 
@@ -137,8 +153,9 @@ internal class AndroidSelfOwnedInstallationJournal(
     /** Authenticated positive native state only; absence after a prior binding marker is unresolved. */
     fun readState(signing: SelfOwnedOriginalSigning,
         material: SelfOwnedOriginalDataKeys): SelfOwnedOriginalJournalState? {
+        val inBracket = continuityBracketDepth.get() > 0
         val original = originalIntent()
-        val encoded = namespace.readState() ?: return null
+        val encoded = (if (inBracket) namespace.readStateInBracket() else namespace.readState()) ?: return null
         try {
             known(original.complete() && original.bindingStarted)
             val envelope = SelfOwnedOriginalJournalEnvelope.decode(format, encoded)
@@ -146,7 +163,7 @@ internal class AndroidSelfOwnedInstallationJournal(
             val state = try { signing.openOriginalJournalState(aad, envelope, material) }
             finally { aad.fill(0); envelope.clear() }
             known(state.format == format)
-            namespace.assertContinuity()
+            if (!inBracket) namespace.assertContinuity()
             return state
         } finally { encoded.fill(0) }
     }

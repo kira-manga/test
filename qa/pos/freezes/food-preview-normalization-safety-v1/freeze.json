@@ -1,0 +1,68 @@
+{
+  "schema": "requirements-freeze-v1",
+  "design": "food-preview-normalization-safety",
+  "version": 1,
+  "frozenUtc": "2026-10-31T09:29:19.597252+00:00",
+  "freezeStatus": "FROZEN",
+  "executionStatus": "NOT_RUN",
+  "caseCount": 4,
+  "namedVariantCount": 23,
+  "publicRequirementInputs": [
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/freezes/food-advisory-route-independent-v1/cases.md",
+      "bytes": 12372,
+      "sha256": "4676713904f40ca7f8186358ea7da64b0bf57af8abe59f16f83005e34bdc49b9"
+    },
+    {
+      "path": "qa/pos/freezes/food-advisory-route-independent-v1/public-contract.md",
+      "bytes": 6817,
+      "sha256": "2f876ad1c8230ac7349591a034661f17a976796f9a61cd6a77e8e22d107b0379"
+    },
+    {
+      "path": "qa/pos/freezes/food-advisory-route-independent-v1/fixtures.json",
+      "bytes": 44697,
+      "sha256": "e1ef87221b3d7a961f8f86cb3e2983e5ace9a617850518dac1de296d2c3227f6"
+    },
+    {
+      "path": "qa/pos/freezes/food-advisory-route-independent-v1/requirement-map.md",
+      "bytes": 3881,
+      "sha256": "f9d474735fb89708b6034abe7592c03db97a50a52711bbd959f9182352a58502"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    }
+  ],
+  "assignedScope": "Fresh preview may normalize legal JSON formatting only; strict syntax/UTF-8/bounds and exact fields/strings/lists/numeric values remain unchanged. Existing canonical saved/mutation/history identity is preserved; historical formatting-only policy is UNBOUND.",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 1629,
+      "sha256": "64b45ddfb5c39c778f23e1c76fbf8d6afa00152f6b805dce2d9247d235d5bd01"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 7399,
+      "sha256": "be91092168b279920b570329d7144a089b6421186b98e5fe03c2bfdba3b066bd"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 21958,
+      "sha256": "03e335b72e011f11ce07cbf538004004ee1ae6eca241df805fdb8748e2781b76"
+    }
+  ],
+  "freezeIdentifierRule": "SHA-256 of exact freeze.json bytes; this manifest does not hash itself.",
+  "correctionPolicy": "Preserve v1; independently derive and freeze a separate corrected version/rationale.",
+  "verificationLimit": "Document/fixture/manifest consistency only. No application/source/codec tests, Master, persistence, RPC, native or history execution occurred."
+}

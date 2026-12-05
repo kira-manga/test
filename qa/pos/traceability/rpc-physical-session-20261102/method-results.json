@@ -1,0 +1,248 @@
+{
+  "evidence_level": "bounded JVM adapter and controlled SDK wrapper slices; no native admission/LAN/Master acceptance",
+  "source_base_commit": "9f32f6232530d9cd098b36c7230b4a7e955ee3f3",
+  "verified_increment": "official rc10 and exact physical-session binding committed with this report",
+  "summary": {
+    "PASS": 36,
+    "FAIL": 0,
+    "ERROR": 0,
+    "SKIP": 0
+  },
+  "methods": [
+    {
+      "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCreationSlicesTest",
+      "method": "rpcid006RepresentableInvalidSdkLifetimesRefuseAndNativeDeadlineIsIndependent[jvm]",
+      "status": "PASS",
+      "selection": "unchanged_identity_regressions"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCreationSlicesTest",
+      "method": "rpcid001OriginalCredentialAndSessionAreRecheckedForEachScopeAttempt[jvm]",
+      "status": "PASS",
+      "selection": "unchanged_identity_regressions"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCreationSlicesTest",
+      "method": "rpcid007RepresentableMissingChangedAndNoncurrentTrustedPeerRowsRefuseCreation[jvm]",
+      "status": "PASS",
+      "selection": "unchanged_identity_regressions"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCreationSlicesTest",
+      "method": "rpcid004SuccessorsUseFreshOwnersAndCannotAdoptRetiredOriginalBinding[jvm]",
+      "status": "PASS",
+      "selection": "unchanged_identity_regressions"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCreationSlicesTest",
+      "method": "rpcid005PrincipalDeadlineRefusesAtAndAfterTheExactFrozenSecond[jvm]",
+      "status": "PASS",
+      "selection": "unchanged_identity_regressions"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCreationSlicesTest",
+      "method": "rpcid002ScheduledAuthoritativeRefusalsAndRepresentableNoninteractivePurposesRefuseBothGates[jvm]",
+      "status": "PASS",
+      "selection": "unchanged_identity_regressions"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCreationSlicesTest",
+      "method": "rpcid019SuccessReturnsSdkIdentityResourceMetadataNotMasterOrDurableAuthority[jvm]",
+      "status": "PASS",
+      "selection": "unchanged_identity_regressions"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCreationSlicesTest",
+      "method": "rpcid008MissingOrChangedTrustedContextNeverFallsBackToOriginalDescription[jvm]",
+      "status": "PASS",
+      "selection": "unchanged_identity_regressions"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCredentialSlicesTest",
+      "method": "rpcid016SupportedPublicRepresentationsStayRedactedBeforeRefusalAndAfterRetirement[jvm]",
+      "status": "PASS",
+      "selection": "unchanged_identity_regressions"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCredentialSlicesTest",
+      "method": "rpcid017ObservableDisposableCopiesReleaseAfterFailedCreationAndJoinedRetirementCuts[jvm]",
+      "status": "PASS",
+      "selection": "unchanged_identity_regressions"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCredentialSlicesTest",
+      "method": "rpcid018RetiringAndMutatingADoesNotClearRetagOrAdoptIndependentBindingB[jvm]",
+      "status": "PASS",
+      "selection": "unchanged_identity_regressions"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCredentialSlicesTest",
+      "method": "rpcid014DestructiveSourceActionsNeverReceiveOrClearCallerOwnedCredentialMemory[jvm]",
+      "status": "PASS",
+      "selection": "unchanged_identity_regressions"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCredentialSlicesTest",
+      "method": "rpcid015CallerClearOrSuccessorSubstitutionCannotChangePrivateOriginalVerification[jvm]",
+      "status": "PASS",
+      "selection": "unchanged_identity_regressions"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityRecheckSlicesTest",
+      "method": "rpcid011CancellationRemainsCancellationAfterLateSuccessNullOrOrdinaryErrorAtEitherSource[jvm]",
+      "status": "PASS",
+      "selection": "unchanged_identity_regressions"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityRecheckSlicesTest",
+      "method": "rpcid013RetirementIsIrreversibleAcrossLateVerifierAndThirtyTwoIndependentCycles[jvm]",
+      "status": "PASS",
+      "selection": "unchanged_identity_regressions"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityRecheckSlicesTest",
+      "method": "rpcid009MissingEndedExpiredOrChangedPhysicalContextCannotAdoptOriginalLifetime[jvm]",
+      "status": "PASS",
+      "selection": "unchanged_identity_regressions"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityRecheckSlicesTest",
+      "method": "rpcid010LostContinuityDuringPrincipalVerificationSuppressesLateScopePublication[jvm]",
+      "status": "PASS",
+      "selection": "unchanged_identity_regressions"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityRecheckSlicesTest",
+      "method": "rpcid003EightRepresentableOriginalAxesRemainImmutableAcrossRepeatedReplacementAttempts[jvm]",
+      "status": "PASS",
+      "selection": "unchanged_identity_regressions"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityRecheckSlicesTest",
+      "method": "rpcid012LocalPrincipalPeerAndCurrentLifetimeErrorsRefuseWithoutPublicDiagnostics[jvm]",
+      "status": "PASS",
+      "selection": "unchanged_identity_regressions"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionFailureSlicesTest",
+      "method": "phs014BindingAndAuthorizationCancellationRemainCancellationAfterLateSourceOutcomes[jvm]",
+      "status": "PASS",
+      "selection": "final_physical_wiring"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionFailureSlicesTest",
+      "method": "phs014OrdinaryPrincipalProvenanceAndCurrentnessErrorsFailClosedAndRedacted[jvm]",
+      "status": "PASS",
+      "selection": "final_physical_wiring"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionIdentitySlicesTest",
+      "method": "phs005CapturedOriginalCredentialSurvivesCallerStorageEdits[jvm]",
+      "status": "PASS",
+      "selection": "final_physical_wiring"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionIdentitySlicesTest",
+      "method": "phs007DisconnectDuringSourceCheckSuppressesPublication[jvm]",
+      "status": "PASS",
+      "selection": "final_physical_wiring"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionIdentitySlicesTest",
+      "method": "phs006CurrentPrincipalNullPurposeAndOriginalAxesAreRechecked[jvm]",
+      "status": "PASS",
+      "selection": "final_physical_wiring"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionIdentitySlicesTest",
+      "method": "phs004UnscopedMissingPhysicalAndLegacyEntriesAreIneligibleForPhysicalLogin[jvm]",
+      "status": "PASS",
+      "selection": "final_physical_wiring"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionIdentitySlicesTest",
+      "method": "phs007InvalidRepresentableBoundsAndControlledCurrentnessRefuse[jvm]",
+      "status": "PASS",
+      "selection": "final_physical_wiring"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionIdentitySlicesTest",
+      "method": "phs004OriginalAndOperationCapabilityAxesRefuseMixedContextData[jvm]",
+      "status": "PASS",
+      "selection": "final_physical_wiring"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionIdentitySlicesTest",
+      "method": "phs001ExactSyntheticCallbackDataRetainsOriginalIdentityAndScope[jvm]",
+      "status": "PASS",
+      "selection": "final_physical_wiring"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionIdentitySlicesTest",
+      "method": "phs003EqualPeerAndGenerationSuccessorDataCannotAdoptOriginalBinding[jvm]",
+      "status": "PASS",
+      "selection": "final_physical_wiring"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionIdentitySlicesTest",
+      "method": "phs002AbsentNativeOrConflictingPeerDataRefusesPhysicalBinding[jvm]",
+      "status": "PASS",
+      "selection": "final_physical_wiring"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionRetirementSlicesTest",
+      "method": "phs012SuccessorOnlyAcknowledgementCannotConfirmPendingOriginal[jvm]",
+      "status": "PASS",
+      "selection": "final_physical_wiring"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionRetirementSlicesTest",
+      "method": "phs013CallerCancellationPreservesEventualSyntheticCleanupOutcome[jvm]",
+      "status": "PASS",
+      "selection": "final_physical_wiring"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionRetirementSlicesTest",
+      "method": "phs012RepeatedRetainedSyntheticFailureNeverConfirmsOrRetargets[jvm]",
+      "status": "PASS",
+      "selection": "final_physical_wiring"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionRetirementSlicesTest",
+      "method": "phs010RetirementRefusesEveryEntryWhileExactSyntheticClosePending[jvm]",
+      "status": "PASS",
+      "selection": "final_physical_wiring"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionRetirementSlicesTest",
+      "method": "phs011RepeatedConfirmedSyntheticCloseRetainsExactOriginalTarget[jvm]",
+      "status": "PASS",
+      "selection": "final_physical_wiring"
+    },
+    {
+      "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionRetirementSlicesTest",
+      "method": "phs010RetirementWinningLateAuthorizerRefusesBeforePhysicalAcknowledgement[jvm]",
+      "status": "PASS",
+      "selection": "final_physical_wiring"
+    }
+  ],
+  "selections": [
+    {
+      "id": "unchanged_identity_regressions",
+      "command": "./gradlew :adapters:local-rpc:jvmTest --tests 'com.ukkera.pos.rpc.independent.identityv1.*' --tests 'com.ukkera.pos.rpc.independent.physicalsession.*' --console=plain",
+      "result": "36 PASS, including the 19 unchanged identity methods retained here; physical results superseded by final affected selection"
+    },
+    {
+      "id": "final_physical_wiring",
+      "command": "./gradlew :adapters:local-rpc:jvmTest --tests 'com.ukkera.pos.rpc.independent.physicalsession.*' --console=plain",
+      "result": "17 PASS; final reviewed physical wiring"
+    }
+  ],
+  "earlier_run": {
+    "PASS": 34,
+    "FAIL": 2,
+    "ERROR": 0,
+    "SKIP": 0,
+    "cause": "synthetic failure identity changed by JVM coroutine stack-trace recovery; corrected only synthetic exception copying and test cleanup compatibility"
+  }
+}

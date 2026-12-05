@@ -1,0 +1,33 @@
+{
+  "version": "catalog-successor-restart-v1",
+  "frozenAtUtc": "2026-11-01T07:16:18.865638+00:00",
+  "sourceVersion": "candidate-v1",
+  "status": "FROZEN_EXPECTATIONS_NOT_RUN",
+  "files": {
+    "README.md": {
+      "source": "qa/pos/designs/catalog-successor-restart/README.md",
+      "sha256": "1f32a92142094794c0bb3c36e4528842f7912b799e2496a496c4d9456190bc8f"
+    },
+    "cases.md": {
+      "source": "qa/pos/designs/catalog-successor-restart/cases.md",
+      "sha256": "e9fcb0d2a7d01b27f74bd0284dbc050083a4ee0f0635f2fba759d1c5cf6fe9fc"
+    },
+    "fixtures.json": {
+      "source": "qa/pos/designs/catalog-successor-restart/fixtures.json",
+      "sha256": "145951682a0e7e4a47a188f0abf34ce7e4a7f912837ca52adf7371786da0b252"
+    },
+    "scenario-map.csv": {
+      "source": "qa/pos/designs/catalog-successor-restart/scenario-map.csv",
+      "sha256": "db83baa0c76a823a1d8434285c9c9e5185d1aa7054b4ee778dda0e70692abb67"
+    },
+    "sources.json": {
+      "source": "qa/pos/designs/catalog-successor-restart/sources.json",
+      "sha256": "986ce936564f7d3673d3f3f136309d6db129e94fb239fd27fc55862b6a12f210"
+    },
+    "execution-boundaries.json": {
+      "source": "qa/pos/designs/catalog-successor-restart/execution-boundaries.json",
+      "sha256": "5f1e7262dd1fb9a60e3e293147326b6cd3cac9ff5ad6da57eb7ee2529474af50"
+    }
+  },
+  "limits": "All 20 whole production case families remain NOT_RUN; bounded support cannot replace native authority, persistence, RPC or restart."
+}

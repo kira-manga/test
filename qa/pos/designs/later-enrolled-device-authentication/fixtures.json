@@ -1,0 +1,260 @@
+{
+  "schema_version": 1,
+  "design_id": "later-enrolled-device-authentication",
+  "frozen_version": 1,
+  "frozen_on": "2026-11-03",
+  "execution_status": "NOT RUN",
+  "synthetic_only": true,
+  "identities": {
+    "organization": "71000000-0000-4000-8000-000000000001",
+    "company": "72000000-0000-4000-8000-000000000001",
+    "branch_A": "73000000-0000-4000-8000-000000000001",
+    "branch_B": "73000000-0000-4000-8000-000000000002",
+    "accounts": {
+      "ADMIN": "74000000-0000-4000-8000-000000000001",
+      "INCUMBENT": "74000000-0000-4000-8000-000000000002",
+      "CONTROL": "74000000-0000-4000-8000-000000000003",
+      "LATE": "74000000-0000-4000-8000-000000000004",
+      "LATER2": "74000000-0000-4000-8000-000000000005",
+      "SAME_HUMAN_BRANCH_B": "74000000-0000-4000-8000-000000000006"
+    },
+    "devices": {
+      "D1": "75000000-0000-4000-8000-000000000001",
+      "D2": "75000000-0000-4000-8000-000000000002",
+      "D3": "75000000-0000-4000-8000-000000000003",
+      "UNADMITTED": "75000000-0000-4000-8000-000000000004"
+    },
+    "incumbent_private_order": "76000000-0000-4000-8000-000000000001",
+    "incumbent_pending_operation": "77000000-0000-4000-8000-000000000001",
+    "late_private_order": "76000000-0000-4000-8000-000000000002"
+  },
+  "account_census": {
+    "initial_branch_A": [
+      "ADMIN",
+      "INCUMBENT",
+      "CONTROL"
+    ],
+    "after_first_later_activation": [
+      "ADMIN",
+      "INCUMBENT",
+      "CONTROL",
+      "LATE"
+    ],
+    "after_second_later_activation": [
+      "ADMIN",
+      "INCUMBENT",
+      "CONTROL",
+      "LATE",
+      "LATER2"
+    ],
+    "branch_B": [
+      "SAME_HUMAN_BRANCH_B"
+    ],
+    "creation_authority": "ADMIN has a current explicit local delegation; no generic administrator or central identity is substituted.",
+    "credentials": "Runtime-generated synthetic local credentials established by the supported production activation/reset flow. No real secrets, verifiers or bearer tokens are stored here.",
+    "roles": "LATE may use the fixture's own-order projection/edit; it has no account provisioning, device admission or company-wide administration permission.",
+    "session_policy": "One active interactive session per account. Sequential device movement explicitly logs out/revokes the prior session."
+  },
+  "native_prerequisites": {
+    "original_master": "Use the actual original operational branch Master and its current native protected security/persistence owner.",
+    "D1_D2": "Their current native admissions predate LATE. Their actual original native signing identities and official SDK application/transport associations must be obtained from supported original ceremonies.",
+    "D3": "Fresh device, revision zero, original native target possession, complete V2 SDK-bound definition, fresh named-head consent and original expiry before admission.",
+    "native_and_sdk_values": "Retain actual original returned identities/evidence; these scalar fixture IDs are DATA and construct no native admission, attempt or physical-session capability.",
+    "remote_route": "Current protected admission and exact official SDK-owned authenticated physical lifetime are required. Same-key successor connections require new bindings.",
+    "local_route": "Use the supported protected same-device adapter under the same Master authority, not unsupported loopback RPC.",
+    "reconstruction": "Reopen originals through their actual native owners. No copied certificates, controlled permits or caller-claimed MATCH results qualify."
+  },
+  "throttle_inventory": {
+    "dimensions_per_attempt": [
+      "account",
+      "device:<selected canonical device UUID>"
+    ],
+    "required_known_keys_for_LATE_D1_D2": [
+      {
+        "actor": "LATE",
+        "dimension": "account"
+      },
+      {
+        "actor": "LATE",
+        "dimension": "device:75000000-0000-4000-8000-000000000001"
+      },
+      {
+        "actor": "LATE",
+        "dimension": "device:75000000-0000-4000-8000-000000000002"
+      }
+    ],
+    "required_known_key_count_for_D1_D2_use": 3,
+    "total_inventory_at_later_enrollment_response": null,
+    "total_inventory_open_item": "LDEA-D01",
+    "pre_attempt_requirement": "Each required account/selected-device key already exists in current protected branch state before the attempt. Missing records cannot be created as fresh buckets during login.",
+    "additional_existing_admitted_device_keys": "Unspecified by this fixture. Capture the complete actual protected baseline inventory and preserve every existing identity and its protection.",
+    "D3_addition_after_second_later_activation": {
+      "fresh_device_dimension": "device:75000000-0000-4000-8000-000000000003",
+      "actors": [
+        "ADMIN",
+        "INCUMBENT",
+        "CONTROL",
+        "LATE",
+        "LATER2"
+      ],
+      "exact_added_device_bucket_count": 5,
+      "exact_added_account_bucket_count": 0,
+      "exact_added_admission_count": 1,
+      "exact_added_DEVICE_ADMITTED_event_count": 1,
+      "required_known_LATE_key_count_after_D3": 4,
+      "total_retained_bucket_count_after_D3": null
+    }
+  },
+  "throttle_policy": {
+    "explicit_fixture_policy_not_default": true,
+    "freeFailures": 1,
+    "initialDelayMillis": 1000,
+    "maximumDelayMillis": 4000,
+    "attemptTimeoutMillis": 5000,
+    "initial_policy_revision": 17,
+    "later_policy_revision": 18,
+    "later_numeric_values_unchanged": true,
+    "explicit_unblock_or_throttle_reset_authorized": false
+  },
+  "incumbent_penalty_before_later_enrollment": {
+    "fixture": "F-BASE",
+    "actor": "INCUMBENT",
+    "device": "D1",
+    "boot": "B1",
+    "method": "Create through genuine settled wrong-credential attempts; do not fabricate native capabilities or substitute a test authentication service.",
+    "sequence": [
+      {
+        "failure_number": 1,
+        "completion_elapsed_ms": 90000,
+        "delay_ms": 0,
+        "next_eligible_elapsed_ms": 90000
+      },
+      {
+        "failure_number": 2,
+        "completion_elapsed_ms": 90010,
+        "delay_ms": 1000,
+        "next_eligible_elapsed_ms": 91010
+      },
+      {
+        "failure_number": 3,
+        "completion_elapsed_ms": 91010,
+        "delay_ms": 2000,
+        "next_eligible_elapsed_ms": 93010
+      }
+    ],
+    "later_account_created_elapsed_ms": 91020,
+    "expected_retained_deadline_for_account_and_D1_ms": 93010,
+    "remaining_delay_at_later_account_creation_ms": 1990
+  },
+  "later_actor_failure_sequence": {
+    "fixture": "F-THROTTLE",
+    "actor": "LATE",
+    "device": "D1",
+    "boot": "B1",
+    "initial_state": "Account and D1/D2 buckets are provisioned and fresh; LATE has no active interactive session.",
+    "sequence": [
+      {
+        "failure_number": 1,
+        "completion_elapsed_ms": 100000,
+        "delay_ms": 0,
+        "next_eligible_elapsed_ms": 100000
+      },
+      {
+        "failure_number": 2,
+        "completion_elapsed_ms": 100010,
+        "delay_ms": 1000,
+        "next_eligible_elapsed_ms": 101010
+      },
+      {
+        "failure_number": 3,
+        "completion_elapsed_ms": 101010,
+        "delay_ms": 2000,
+        "next_eligible_elapsed_ms": 103010
+      },
+      {
+        "failure_number": 4,
+        "completion_elapsed_ms": 103010,
+        "delay_ms": 4000,
+        "next_eligible_elapsed_ms": 107010
+      },
+      {
+        "failure_number": 5,
+        "completion_elapsed_ms": 107010,
+        "delay_ms": 4000,
+        "next_eligible_elapsed_ms": 111010
+      }
+    ],
+    "same_actor_D2_early_attempt_after_failure_4_elapsed_ms": 103011,
+    "same_actor_D3_early_attempt_after_later_changes_elapsed_ms": 103999,
+    "correct_match_after_failure_5_elapsed_ms": 111010,
+    "correct_match_effect": "Clear enforced failed-attempt delay and durably issue one session atomically. Stored post-match counter representation is unspecified."
+  },
+  "retained_restart_penalty": {
+    "boot": "B1",
+    "failure_4_completed_elapsed_ms": 103010,
+    "shutdown_elapsed_ms": 104010,
+    "retained_deadline_elapsed_ms": 107010,
+    "remaining_at_shutdown_ms": 3000,
+    "same_boot_denied_elapsed_ms": 107009,
+    "same_boot_eligible_elapsed_ms": 107010,
+    "same_boot_rollback_elapsed_ms": 103009,
+    "new_boot": "B2",
+    "new_boot_first_attempt_elapsed_ms": 500,
+    "wall_time_advance_ms": 86400000,
+    "immediate_new_boot_expected": "Denied; elapsed wall time pays none of the retained delay.",
+    "exact_new_boot_eligibility_elapsed_ms": null,
+    "open_item": "LDEA-D04"
+  },
+  "storage_codec_slice": {
+    "case_id": "LDEA-DATA-01",
+    "table_wire_identity": "throttle",
+    "record_identity": "local actor plus dimension",
+    "scope": "organization/company/branch_A",
+    "actor": "LATE",
+    "dimension": "device:75000000-0000-4000-8000-000000000001",
+    "record_revision": 7,
+    "table_schema": 1,
+    "protected_envelope_format": 1,
+    "algorithm": "AES-256-GCM",
+    "nonce_bytes": 12,
+    "tag_bytes": 16,
+    "maximum_plaintext_bytes": 4096,
+    "oversized_plaintext_bytes": 4097,
+    "controlled_key_material": true,
+    "establishes_native_or_login_authority": false
+  },
+  "fixture_bindings": {
+    "F-BASE": "Supported synthetic production provisioning; initial roster and native admissions; protected incumbent penalty/private state.",
+    "F-THROTTLE": "F-BASE with LATE activated and required protected buckets fresh; numeric clock schedules as listed.",
+    "F-CURRENT": "F-THROTTLE plus supported authoritative transaction barriers; original installed-verifier attempt capabilities.",
+    "F-RESTART": "Original native ownership, durable SQLite state and supported process/reopen/fault bindings.",
+    "F-DAMAGE": "Actual protected SQLite records and isolated storage fault injection; no login-time repair or in-memory repository substitution."
+  },
+  "case_fixtures": {
+    "LDEA-01": [
+      "F-BASE"
+    ],
+    "LDEA-02": [
+      "F-THROTTLE"
+    ],
+    "LDEA-03": [
+      "F-THROTTLE"
+    ],
+    "LDEA-04": [
+      "F-CURRENT"
+    ],
+    "LDEA-05": [
+      "F-RESTART",
+      "F-THROTTLE"
+    ],
+    "LDEA-06": [
+      "F-DAMAGE",
+      "F-THROTTLE"
+    ],
+    "LDEA-DATA-01": [
+      "storage_codec_slice"
+    ]
+  },
+  "status_and_observation_binding": "Use existing stable safe public categories/projections. Unsupported fault/provisioning/native reconstruction/observation bindings are LDEA-B01 prerequisites, not new API assumptions.",
+  "verdict_rules": "No case is PASS from fixture presence, compilation, DATA decoding, source inspection or unrun/blocked/deferred execution."
+}

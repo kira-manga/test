@@ -1,0 +1,57 @@
+{
+  "packet": "local-session-presentation-v1",
+  "content_status": "Delivered independent design; NOT FROZEN / NOT RUN",
+  "tree_sha256": "dad88fae9ef2f5d51e428dcb446541cf13e9495f1684c2c6d2ac16e7e7b5eec2",
+  "tree_algorithm": "SHA-256 of UTF-8 concatenation of each leaf line: lowercase_sha256 + two spaces + relative_filename + LF; filenames sorted lexicographically. This manifest itself is excluded from the tree to avoid recursion.",
+  "files": [
+    {
+      "path": "EVIDENCE-TEMPLATE.json",
+      "bytes": 1142,
+      "sha256": "879e61b613c2378301c5021938e619d6e58677409b089e58f2331cc7e190e964"
+    },
+    {
+      "path": "PUBLIC-BEHAVIOR-INPUT.md",
+      "bytes": 4904,
+      "sha256": "3c2ac89ba4a4dcb72f11dcb2e2a7b1e619c83a2e163dd4706d953c5becf31303"
+    },
+    {
+      "path": "README.md",
+      "bytes": 5702,
+      "sha256": "d6946fa2b7b749214ae3e94a597bf223f120ec1806b42853132fc942b940a9cd"
+    },
+    {
+      "path": "ambiguities.json",
+      "bytes": 8532,
+      "sha256": "8dca317db92f3808fdb413b8c7a4cf0b4ae36b22ac152636523b2f3d325c9084"
+    },
+    {
+      "path": "cases.json",
+      "bytes": 216914,
+      "sha256": "600eca0f7fabc528338eb91f9fb38ce6eef40cb4e50b9c89f2696f8dc0a3f124"
+    },
+    {
+      "path": "coverage.csv",
+      "bytes": 18066,
+      "sha256": "28ede3a1c6e7d7bb9c3db259641483fc6bc74173946884600f8524afabe3691b"
+    },
+    {
+      "path": "design_integrity.json",
+      "bytes": 1520,
+      "sha256": "d7edf0c33ed2d96a6fccbfaa6e7fc139d3ef2f1122712b441a0912dfa6add1ae"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 27586,
+      "sha256": "32f005a31903267406e83e27c502c18bcdebfe326eca995a5fbb3be4c28ffee2"
+    },
+    {
+      "path": "source_manifest.json",
+      "bytes": 29183,
+      "sha256": "3d758eb7097b5cbe44be101af4d05e2a2dc40495a337a949fa631d51ae730f2f"
+    }
+  ],
+  "freeze_rule": "Content hashes identify this exact delivered design. No file permissions are changed and no freeze is asserted. Lead must record/version freeze before separate execution; no expected result may be weakened. New clarification requires separately preserved version.",
+  "source_pin_manifest": "source_manifest.json",
+  "design_integrity": "design_integrity.json",
+  "known_unresolved_fixture_binding": "#59: exact full original public SKU review/schema and actual local/native head-proof qualification, plus named platform/authority/public-route prerequisites as documented."
+}

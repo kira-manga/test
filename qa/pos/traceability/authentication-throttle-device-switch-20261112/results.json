@@ -1,0 +1,164 @@
+{
+  "scope": "Supporting REMP-R04 admitted-device delay preservation over real grouped Room and official strict TCP, plus unchanged bounded captured-attempt/reopen regressions. No whole frozen case or native qualification.",
+  "frozen_files": {
+    "qa/pos/designs/remote-employee-authentication/cases.md": "11733db43b1db894b73ded18006f0a6cdb86a653f0e94917826c16efc80ea46b",
+    "qa/pos/designs/remote-employee-authentication/fixtures.json": "922509c2936525d54f02e541bd9d521d825ab5451fd75dd5e00dec0ea5f7c9ee",
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/wiring/auth-v1/wiring-v3.json": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be",
+    "qa/pos/freezes/local-throttle-lifecycle-v1/cases.md": "93cc1ae4707975c8c201576321207cead5e873bbf9529db1f0e23167d17cbd46"
+  },
+  "first_execution": {
+    "source_revision": "d21b1355844752ba56c2b0352ef09ea49e4923ca",
+    "clean_at_execution": true,
+    "build_result": "BUILD FAILED in 2m 4s",
+    "counts": {
+      "tests": 10,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "suites": [
+      {
+        "suite": "RoomAuthenticationReopenFrozenSlicesTest[jvm]",
+        "tests": 2,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0,
+        "sha256": "2734fb8f983f05a3a396285461bf4f41673c3fe7723da4a4e46b7556b0d934c6",
+        "methods": [
+          {
+            "name": "rempR10_rollbackAndNewBootCannotCreditRetainedDelay[jvm]",
+            "status": "PASS"
+          },
+          {
+            "name": "rempR10_retainedDelayAuditAndOldBearersAcrossServiceReopen[jvm]",
+            "status": "FAIL"
+          }
+        ]
+      },
+      {
+        "suite": "RoomAuthenticationTcpFrozenSlicesTest[jvm]",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "sha256": "91fed3b3748f4805d159d5e944ceb7980985e94af1c79900935c44b89f08261e",
+        "methods": [
+          {
+            "name": "rempR04_frozenPasswordDelayScheduleOverTcpAndRoom[jvm]",
+            "status": "PASS"
+          }
+        ]
+      },
+      {
+        "suite": "RoomPersistentThrottleStoreTest[jvm]",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "sha256": "8b0f7877f3ca505e33590e2d375982853130ccec0058488bd338e8287d6d2a40",
+        "methods": [
+          {
+            "name": "retiredCompletionCannotClearReusedIdEvenAtIdenticalMonotonicTick[jvm]",
+            "status": "PASS"
+          },
+          {
+            "name": "oldUncompletedPermitCannotClearReusedSameIdWithNewerStartWhileCurrentPermitWorks[jvm]",
+            "status": "PASS"
+          },
+          {
+            "name": "foreignEqualScalarCaptureCannotConsumePermitOrMutateAuthenticPair[jvm]",
+            "status": "PASS"
+          },
+          {
+            "name": "oneCapturedContextPublishesAtMostOnePermitUnderConcurrentReserveReentry[jvm]",
+            "status": "PASS"
+          },
+          {
+            "name": "concurrentCapturesSerializeExactlyOneReservationWithoutEqualizingBuckets[jvm]",
+            "status": "PASS"
+          },
+          {
+            "name": "identicalIdsInAnotherDatabaseCannotAdoptAnIssuedPermit[jvm]",
+            "status": "PASS"
+          },
+          {
+            "name": "recapturingAfterCredentialChangeCannotAdoptAnOldStillMatchingPermit[jvm]",
+            "status": "PASS"
+          }
+        ]
+      }
+    ],
+    "build_log_sha256": "adae3eadba37da26d0516c17d26320e1e5a62ad8a06627bb891a69b25d440128",
+    "failure": "New device-switch count was asserted in the shared matched helper, also used by the unchanged no-switch REMP-R10 service-reopen executor. Expected 5 but observed 0 there. The new TCP method, other reopen method and seven unchanged captured-attempt methods passed.",
+    "correction_record": "executor-correction-binding.json"
+  },
+  "corrected_execution": {
+    "source_revision": "164d772f503c75d54190d9a2218e8906c2c56ddb",
+    "clean_at_execution": true,
+    "build_result": "BUILD SUCCESSFUL in 1m 55s",
+    "counts": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "suites": [
+      {
+        "suite": "RoomAuthenticationReopenFrozenSlicesTest[jvm]",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "sha256": "5ea37229ef63c23b5af92c1885718b29fd4fa31779f89ac0b27a7930e0618b90",
+        "methods": [
+          {
+            "name": "rempR10_retainedDelayAuditAndOldBearersAcrossServiceReopen[jvm]",
+            "status": "PASS"
+          }
+        ]
+      },
+      {
+        "suite": "RoomAuthenticationTcpFrozenSlicesTest[jvm]",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "sha256": "726d404abf548c2174b9d351c0cfc283128a4dd062c69b98add9c2dc38ac60ed",
+        "methods": [
+          {
+            "name": "rempR04_frozenPasswordDelayScheduleOverTcpAndRoom[jvm]",
+            "status": "PASS"
+          }
+        ]
+      }
+    ],
+    "build_log_sha256": "79c7f6016526608d1a392f937906c95f0fbfefdf10ce1b0115d95750d375b152",
+    "retained_tcp_fixture": {
+      "switched_snapshot_ids": [
+        "tcp-throttle-throttle-switched-2",
+        "tcp-throttle-throttle-switched-3",
+        "tcp-throttle-throttle-switched-4",
+        "tcp-throttle-throttle-switched-5",
+        "tcp-throttle-throttle-switched-6"
+      ],
+      "confirmed_grouped_close_records": 1,
+      "observations_sha256": "2e861e3f20b1fa9238a55378713857a697cd857b2f686200f33bb95dad76a496",
+      "controlled_database_sha256": "953851b7c4ea4ed00a6dda5143043b2f74bc0e74164171801a39a0221b332884",
+      "limits": "Controlled keys/observations and synthetic admitted-to-SDK mapping; ciphertext is not an OS-native restart fixture."
+    }
+  },
+  "latest_distinct_method_outcomes": {
+    "tests": 10,
+    "passed": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "source_runs": 2,
+    "warning": "Not one ten-method passing run at one source revision."
+  },
+  "production_changed": false,
+  "frozen_expectations_changed": false,
+  "existing_captured_attempt_source_changed": false,
+  "verification_date_utc": "2026-11-12"
+}

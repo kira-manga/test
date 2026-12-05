@@ -1,0 +1,58 @@
+{
+  "schema": "source-specific-traceability-lead-disposition/v1",
+  "recorded_at_utc": "2026-10-25T01:25:17.569062+00:00",
+  "reviewer": "/root",
+  "proposer": "/root/qa_physical_design",
+  "status": "ADMITTED_SOURCE_SPECIFIC_METADATA_NOT_APPLICATION_ACCEPTANCE",
+  "source_commit": "b0bb87b91fcf8eb745bb9aedf42b7eaec3f511d1",
+  "source_fingerprint_sha256": "42b5051f566e19ffa01f2d218c1b3e72c74e541e17a69a13b6565c575c0c7069",
+  "source_input_count": 653,
+  "destination": "qa/pos/traceability/current-42b5051-v1",
+  "copied_byte_exact": true,
+  "candidate_manifest_sha256": "9622138fa345adcd19b1f4d47bb4c9f584b8289c94b5f52eb895a7f2c7fd4df1",
+  "proposer_final_seal_sha256": "2357491ecf8da5dc9c2f9b8abda312a0034e2d7fd7459e528e04b377c0837239",
+  "lead_audit": {
+    "repository_path": "qa/pos/traceability/current-42b5051-v1-LEAD-AUDIT.json",
+    "sha256": "26a07430356271f790392dc6f27cfe8117503c361d2e6ab30ab31893bf131479",
+    "bytes": 1888
+  },
+  "preserved_candidate_labels": "All candidate/readback pending and CANDIDATE text is unchanged. This separate disposition is the only admission statement.",
+  "counts": {
+    "features": 105,
+    "original_scenarios": 141,
+    "gates": 79,
+    "suites": 6,
+    "cases": 645,
+    "assertions": 2343,
+    "profiles": 30
+  },
+  "results": {
+    "requirements_NOT_RUN": 318,
+    "central_only_DEFERRED_NOT_PASS": 7,
+    "cases_PARTIAL": 11,
+    "cases_NOT_RUN": 634,
+    "assertions_PARTIAL": 28,
+    "assertions_NOT_RUN": 2315,
+    "auth_matching_slices": 39,
+    "auth_slice_assertion_links": 50,
+    "full_passes": 0
+  },
+  "additional_lead_checks": {
+    "original_archive_copies": 3,
+    "files_per_copy": 19,
+    "original_bytes_preserved": true,
+    "original141_scenario_ids_exact": true,
+    "copied_payload_files": 24
+  },
+  "audit_tool_correction": {
+    "failed_attempt": "apps/pos/.workspace/evidence/local-delivery-20261025/traceability-audit-20261025T012403.583849Z-77566f3a1c024ce0978f5b282200d6f0",
+    "cause": "Lead v1 metadata validator assumed every source_inheritance literal was NONE; actual documented partial rows use NONE_CURRENT_AUTH_DELTAS_ONLY. v2 checks that literal only for current PARTIAL rows and validates their actual fresh evidence. Candidate and expectations unchanged. Not an application failure."
+  },
+  "no_source_outcome_transfer": "Later modified source requires a new cut/execution; this directory is never overwritten.",
+  "ownership_limit": "Design/implementer/executor declarations and remaining UNKNOWN identities are retained, not guessed from filenames.",
+  "evidence_availability": "Raw execution packets, build logs and audit scripts remain local ignored evidence. Only metadata/references are committed.",
+  "central_implementation_and_verification": "HELD_NOT_RUN",
+  "application_acceptance": false,
+  "owner_readiness": "NOT_READY",
+  "storage_limit": "Ordinary content-hash/read-only files; not hostile-root tamper-proof storage."
+}

@@ -1,0 +1,310 @@
+{
+  "schema": "requirements-source-manifest-v1",
+  "design": "shared-food-source-continuity-v1",
+  "version": 1,
+  "originalRequirementsManifest": {
+    "path": "qa/pos/requirements/original-manifest.json",
+    "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+  },
+  "sources": [
+    {
+      "key": "OWNER",
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "sections": [
+        "Local scope",
+        "Test-design separation (mandatory)"
+      ]
+    },
+    {
+      "key": "SESSION",
+      "path": "qa/pos/contracts/LOCAL-SESSION-RENEWAL-IDENTITY-v1.md",
+      "sha256": "1e1b8e9f47f26a96d96fd2c563f064f3fcb20cea03df0d973fc2b7b3585a2a32",
+      "sections": [
+        "Existing API contract",
+        "Authority and verification limits"
+      ]
+    },
+    {
+      "key": "FOOD",
+      "path": "qa/pos/contracts/LOCAL-FOOD-HANDOFF-DISCOVERY-v1.md",
+      "sha256": "bbf8910c69c93515b454901b13686ded774a45e8bd8da9149499afcf16477bbe",
+      "sections": [
+        "Required business behavior",
+        "Intended public discovery surface",
+        "Independent design boundary"
+      ]
+    },
+    {
+      "key": "OPER",
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "sections": [
+        "§2",
+        "§3",
+        "§5",
+        "§6",
+        "§10",
+        "§11",
+        "§12"
+      ],
+      "originalArchiveSha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530"
+    },
+    {
+      "key": "ARCH",
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "sections": [
+        "§7",
+        "§8",
+        "§11",
+        "§15",
+        "§16",
+        "§18.4",
+        "§18.5"
+      ],
+      "originalArchiveSha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d"
+    },
+    {
+      "key": "BLUEPRINT",
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "sections": [
+        "§4.2",
+        "§4.4",
+        "§5.1",
+        "§5.2",
+        "§5.3",
+        "§5.4",
+        "§6"
+      ],
+      "originalArchiveSha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "key": "POLICY",
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "sections": [
+        "§1",
+        "§3",
+        "§6",
+        "§8"
+      ],
+      "originalArchiveSha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60"
+    },
+    {
+      "key": "ACCEPT",
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "sections": [
+        "Identity, order ownership and table/bill operations",
+        "Pricing, tax, reports and company separation",
+        "Runtime, synchronization and recovery",
+        "Company permissions, report scope and approvals",
+        "Price rules and promotion allocations",
+        "Setup, daily interface and training"
+      ],
+      "originalArchiveSha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b"
+    },
+    {
+      "key": "QUALITY",
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "sections": [
+        "§2",
+        "§3",
+        "§4.1",
+        "§4.2",
+        "§4.3",
+        "§5",
+        "§9",
+        "§10",
+        "§11",
+        "§12"
+      ],
+      "originalArchiveSha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    },
+    {
+      "key": "ORIGINAL141",
+      "path": "qa/pos/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "sections": [
+        "original 141 business scenario rows"
+      ],
+      "originalArchiveSha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532"
+    }
+  ],
+  "original141RegisterRowCount": 141,
+  "caseLinkage": [
+    {
+      "caseId": "SFC-01",
+      "coverageClaim": "focused additive coverage only; original scenario remains independently required",
+      "original141": [
+        {
+          "scenarioId": "REL-03",
+          "ordinal": 86,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:133"
+        },
+        {
+          "scenarioId": "UX-05",
+          "ordinal": 138,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:210"
+        }
+      ]
+    },
+    {
+      "caseId": "SFC-02",
+      "coverageClaim": "focused additive coverage only; original scenario remains independently required",
+      "original141": [
+        {
+          "scenarioId": "OWN-04",
+          "ordinal": 16,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:33"
+        },
+        {
+          "scenarioId": "UX-05",
+          "ordinal": 138,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:210"
+        }
+      ]
+    },
+    {
+      "caseId": "SFC-03",
+      "coverageClaim": "focused additive coverage only; original scenario remains independently required",
+      "original141": [
+        {
+          "scenarioId": "TAX-03",
+          "ordinal": 77,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:119"
+        },
+        {
+          "scenarioId": "CFG-02",
+          "ordinal": 95,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:147"
+        },
+        {
+          "scenarioId": "CFG-05",
+          "ordinal": 98,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:150"
+        },
+        {
+          "scenarioId": "PRC-01",
+          "ordinal": 102,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:159"
+        }
+      ]
+    },
+    {
+      "caseId": "SFC-04",
+      "coverageClaim": "focused additive coverage only; original scenario remains independently required",
+      "original141": [
+        {
+          "scenarioId": "OWN-03",
+          "ordinal": 15,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:32"
+        },
+        {
+          "scenarioId": "OWN-05",
+          "ordinal": 17,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:34"
+        },
+        {
+          "scenarioId": "CFG-05",
+          "ordinal": 98,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:150"
+        },
+        {
+          "scenarioId": "TAX-03",
+          "ordinal": 77,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:119"
+        }
+      ]
+    },
+    {
+      "caseId": "SFC-05",
+      "coverageClaim": "focused additive coverage only; original scenario remains independently required",
+      "original141": [
+        {
+          "scenarioId": "OWN-01",
+          "ordinal": 13,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:30"
+        },
+        {
+          "scenarioId": "OWN-02",
+          "ordinal": 14,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:31"
+        },
+        {
+          "scenarioId": "OWN-03",
+          "ordinal": 15,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:32"
+        },
+        {
+          "scenarioId": "TAX-07",
+          "ordinal": 81,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:123"
+        }
+      ]
+    },
+    {
+      "caseId": "SFC-06",
+      "coverageClaim": "focused additive coverage only; original scenario remains independently required",
+      "original141": [
+        {
+          "scenarioId": "CFG-05",
+          "ordinal": 98,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:150"
+        },
+        {
+          "scenarioId": "UX-06",
+          "ordinal": 139,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:211"
+        }
+      ]
+    },
+    {
+      "caseId": "SFC-07",
+      "coverageClaim": "focused additive coverage only; original scenario remains independently required",
+      "original141": [
+        {
+          "scenarioId": "OWN-04",
+          "ordinal": 16,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:33"
+        },
+        {
+          "scenarioId": "REL-03",
+          "ordinal": 86,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:133"
+        },
+        {
+          "scenarioId": "REL-04",
+          "ordinal": 87,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:134"
+        },
+        {
+          "scenarioId": "UX-06",
+          "ordinal": 139,
+          "acceptanceSource": "POS_ACCEPTANCE_SCENARIOS.md:211"
+        }
+      ]
+    }
+  ],
+  "engineeringGates": [
+    "Q-SEC-03",
+    "Q-SEC-04",
+    "Q-SEC-05",
+    "Q-SEC-06",
+    "Q-RES-01",
+    "Q-RES-02",
+    "Q-RES-04",
+    "Q-NAV-03",
+    "Q-NAV-07",
+    "Q-UX-04",
+    "Q-UX-07"
+  ],
+  "scopeLimits": [
+    "No original141 scenario completion is claimed.",
+    "No central execution/verification is claimed.",
+    "Menu/command producer bindings and optional restoration behavior remain explicitly UNBOUND in cases.md."
+  ]
+}

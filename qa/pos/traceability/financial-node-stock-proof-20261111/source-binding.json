@@ -1,0 +1,12 @@
+{
+  "production_source_revision": "b5e52af5756d41fc67922c6da50c4650f9a85d85",
+  "production_files": {
+    "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockPaymentObservations.kt": "aec1956fb1dfeb9d888988efa1c8af5077008d5ca330671b52c42e11e3cd671e",
+    "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockRelationalRepository.kt": "e9805151fb442fe2037a113c28bcac847c9e4ba9eafb6601efccaba5692132a9",
+    "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockRepository.kt": "f5f12b14a90374ebf61208006982fb42dedb899c98127388a832ac56df059a42",
+    "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalNormalizedPayment.kt": "0da68d08afb65b3fea946f68eff9deb70118f34222ba7ceb477320490b4f423d"
+  },
+  "test_oracle_or_executor_edits": false,
+  "native_budget_change": false,
+  "codecs_or_persistent_format_edits": false
+}

@@ -1,0 +1,39 @@
+{
+  "id": "NATIVE-SDK-PAIRING-RETENTION",
+  "version": "1.0.0",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "original_design_inputs": {
+    "qa/pos/freezes/native-sdk-association-v1/fixtures.json": "765e03a4056fe5f7dcad6a0ac075bd3b44ac3fe578c65ad90db85792c473d6a8",
+    "qa/pos/freezes/native-sdk-association-v1/cases.md": "350327f2d5443fc198a831b18439024e6ae5b5dd93386cf4aa1f8a51547468a6",
+    "qa/pos/designs/master-bound-device-pairing/fixtures-v1.json": "0e5b6027531dd74d84dc13ac9a1743a408340e7f31edaa9ffc8905175ccfca70",
+    "qa/pos/designs/master-bound-device-pairing/cases-v1.md": "885e85663a6be2627a45d89496e2570bc212031a2e6a44078b6ab76efdda01bc"
+  },
+  "cases": [
+    {
+      "method": "unknownSdkMetadataSigningKeepsTheOriginalAcquisitionAcrossReopen",
+      "related": ["NSA-012", "NSA-013", "NSA-015"],
+      "cut": "After durable metadata-signing intent and successful original SDK metadata signature, discard only the software-native return.",
+      "expected": "Exact original preparation, key, device, SDK acquisition and intent across existing-only reopen. No ready record, no new key or SDK construction and zero retry signatures. Same context stays uncertain and changed name or application conflicts."
+    },
+    {
+      "method": "unknownPossessionKeepsTheExactChallengeAndNeverSignsAgain",
+      "related": ["NSA-013", "MBP-03"],
+      "cut": "After loaded original SDK, real Master challenge and durable target response intent, discard the first original target signature return.",
+      "expected": "Exact retained action, challenge digest, SDK digest and intent bytes. No possession completion, new key, second SDK owner, retry signature, Master approval or device admission. Refuse a genuinely separately prepared target context."
+    },
+    {
+      "method": "foreignSdkReconstructionClosesAndTheCompletedOriginalRecoversExactly",
+      "related": ["NSA-014", "NSA-015", "MBP-03", "MBP-04", "MBP-06"],
+      "cut": "Open the retained target with an official SDK built from a separate existing identity with the same visible name and branch AppId. Then use the actual original SDK and complete the target possession and named-head approval, retaining the replies only as the observation oracle.",
+      "expected": "Reject the foreign owner and confirm its close before new intent or signature. Read the original SDK DATA exactly, complete with the genuine original and recover the identical challenge, possession, certificate and root after existing-only reopen. No additional signing, replacement or admission from evidence recovery."
+    },
+    {
+      "method": "unknownNamedHeadEndorsementCannotBeRepeatedAfterColdReopen",
+      "related": ["NSA-012", "NSA-013", "MBP-04"],
+      "cut": "With the actual explicit named-head password and exact target possession, discard only the genuine root pairing-endorsement signature return.",
+      "expected": "Review retains the exact original signing intent through an operational cold Master reopen. No second endorsement, original approval, replacement ceremony or added device admission."
+    }
+  ],
+  "boundary": "Actual official SDK construction, protected storage, P256 signing, named-head action and existing-only Master history over a Linux software-native fixture. These cases do not qualify hardware keys, killed processes, installed applications or independent full-matrix acceptance."
+}

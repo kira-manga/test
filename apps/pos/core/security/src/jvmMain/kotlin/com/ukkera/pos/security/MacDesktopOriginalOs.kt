@@ -70,9 +70,8 @@ internal class MacMasterFiles(override val baseDirectory: String) : DesktopFiles
         desktopKnown(MacOriginalNative.mkdir(Path.of(path)))
     }
 
-    override fun names(directory: String): List<String> = try {
-        Files.list(Path.of(directory)).use { stream -> stream.map { it.fileName.toString() }.toList() }
-    } catch (_: java.io.IOException) { selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN) }
+    override fun names(directory: String): List<String> =
+        java.io.File(directory).list()?.asList() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
 
     override fun remove(path: String) {
         val stamp = MacOriginalNative.lstat(Path.of(path)) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)

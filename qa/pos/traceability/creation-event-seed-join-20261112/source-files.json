@@ -1,0 +1,28 @@
+{
+  "source_revision": "f92bf8faf2556b5a0aa95a821cfc0bfd70759422",
+  "predecessor": "98ab87f7c6bb479070f7f9ec8ce9221671321988",
+  "new_tests_or_oracles": false,
+  "frozen_expectations_changed": false,
+  "files": [
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeDelegatedEmployeeCreationEvidence.kt",
+      "sha256": "5e1c4fcbf8642dbd0a34c7a0fcbef9f855b503858dfe6543dc9b521c56117038"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeDelegatedEmployeeCreationSeedJoin.kt",
+      "sha256": "f948bcafcfed9c6aafa49ac08b5e8558ce53559bff1f862dd2f39aa71fcdf6fb"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeEnrollmentHistoryJoin.kt",
+      "sha256": "2d884bb27253bb7078a5d9b76cac452ae66918157d6cd02a5e466c28b4f550ae"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryScanner.kt",
+      "sha256": "70ff8244f32a85a807e253a4c293c69e0aea6544d0574c3332f828334d95758a"
+    },
+    {
+      "path": "qa/pos/contracts/local-delegated-employee-creation-seeds-v1.md",
+      "sha256": "3f65101f1b7a09676e6b7551df273c4db36ebffca03c7158a184d22c24890ba0"
+    }
+  ]
+}

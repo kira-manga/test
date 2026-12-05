@@ -3,6 +3,7 @@ package com.ukkera.pos.android
 import android.app.Activity
 import android.app.Application
 import android.app.KeyguardManager
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -14,6 +15,8 @@ import android.os.Looper
 import android.os.PowerManager
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.util.Log
+import com.ukkera.pos.app.files.LocalDocumentPickerSlot
 import com.ukkera.pos.app.gateway.setup.LocalSetupPairingDocumentExportResult
 import com.ukkera.pos.app.gateway.setup.LocalSetupPairingDocumentImportResult
 import com.ukkera.pos.app.gateway.setup.LocalSetupPairingDocuments
@@ -41,7 +44,7 @@ import kotlinx.coroutines.withContext
 internal class AndroidLocalSetupPairingDocuments(private val application: Application) : LocalSetupPairingDocuments {
     private val main = Handler(Looper.getMainLooper())
     private val host = AtomicReference<Host?>(null)
-    private val pending = AtomicReference<Request?>(null)
+    private val pending = LocalDocumentPickerSlot<Request>()
     private val io = Mutex()
     private val closureUncertain = AtomicBoolean(false)
     private var unresolvedStream: Closeable? = null
@@ -71,6 +74,7 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
         check(Looper.myLooper() == Looper.getMainLooper() && activity.application === application)
         val captured = Host(activity, launch, onInvalidated)
         host.getAndSet(captured)?.let(::end)
+        report(Phase.BOUND)
         captured.screenOff = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action == Intent.ACTION_SCREEN_OFF) end(captured)
@@ -84,19 +88,25 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
             resume = {
                 if (captured.alive.get() && deviceUnlocked()) {
                     captured.resumed.set(true)
-                    pending.get()?.takeIf { it.host === captured }?.let(::deliver)
+                    report(Phase.HOST_RESUMED)
+                    pending.current()?.takeIf { it.host === captured }?.let(::deliver)
                 } else end(captured)
             },
-            pause = { captured.resumed.set(false) },
-            pickerStop = {
-                val request = pending.get()
+            pause = {
                 captured.resumed.set(false)
-                captured.alive.get() && host.get() === captured && request != null && request.host === captured &&
-                    request.launched && request.outstanding && request.continuation.isActive &&
+                report(Phase.HOST_PAUSED)
+            },
+            pickerStop = {
+                val request = pending.current()
+                captured.resumed.set(false)
+                val retained = captured.alive.get() && host.get() === captured && request != null &&
+                    request.host === captured && request.launched && request.outstanding && request.continuation.isActive &&
                     safeCurrent(request.current) && deviceUnlocked() && !activity.isFinishing &&
                     !activity.isDestroyed && !activity.isChangingConfigurations
+                report(if (retained) Phase.STOP_FOR_PICKER else Phase.STOP_WITHOUT_CURRENT_PICKER)
+                retained
             },
-            retire = { end(captured) },
+            retire = { report(Phase.RETIRE_REQUESTED); end(captured) },
         )
     }
 
@@ -112,15 +122,20 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
     /** A cancelled/abandoned request stays outstanding until its actual native result. */
     fun onActivityResult(activity: Activity, resultCode: Int, data: Intent?) {
         check(Looper.myLooper() == Looper.getMainLooper())
-        val request = pending.get() ?: return
-        if (!request.outstanding) return
+        val request = pending.current() ?: run { report(Phase.RESULT_WITHOUT_REQUEST); return }
+        if (!request.outstanding) { report(Phase.RESULT_ALREADY_OBSERVED); return }
         request.outstanding = false
         request.result = when {
             resultCode == Activity.RESULT_CANCELED -> Choice.Cancelled
             resultCode != Activity.RESULT_OK || data?.data == null -> Choice.Unavailable(LocalSetupProblem.NATIVE_UNAVAILABLE)
             else -> Choice.Document(checkNotNull(data.data))
         }
-        if (request.host.activity !== activity) end(request.host)
+        report(when (request.result) {
+            is Choice.Document -> Phase.RESULT_DOCUMENT
+            Choice.Cancelled -> Phase.RESULT_CANCELLED
+            else -> Phase.RESULT_UNAVAILABLE
+        })
+        if (request.host.activity !== activity) { report(Phase.RESULT_FOREIGN_HOST); end(request.host) }
         deliver(request) // DATA selection only; this callback opens no stream or native ceremony.
     }
 
@@ -139,6 +154,7 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
                 is Choice.Document -> Unit
             }
             return withContext(Dispatchers.IO) {
+                report(Phase.IMPORT_IO_ENTERED)
                 val check = { requireCurrent(captured, isCurrent) }
                 check(); requireDocumentUri(choice.uri)
                 val advertised = advertisedSize(choice.uri, check)
@@ -152,11 +168,17 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
                     val complete = checkNotNull(bytes)
                     if (advertised != null && advertised != complete.size.toLong()) documentFailure()
                     check()
-                    LocalSetupPairingDocumentImportResult.Completed(kind, complete)
+                    LocalSetupPairingDocumentImportResult.Completed(kind, complete).also { report(Phase.IMPORT_COMPLETE) }
                 } finally { bytes?.fill(0) }
             }
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) { return LocalSetupPairingDocumentImportResult.Unavailable(problem(failure)) }
+        catch (failure: Exception) {
+            val refusal = problem(failure)
+            if (refusal == LocalSetupProblem.USER_LOCKED || refusal == LocalSetupProblem.ORIGINAL_ACTION_REQUIRED)
+                report(Phase.IMPORT_ORIGINAL_UNAVAILABLE)
+            else report(Phase.IMPORT_UNAVAILABLE)
+            return LocalSetupPairingDocumentImportResult.Unavailable(refusal)
+        }
         finally { io.unlock() }
     }
 
@@ -215,7 +237,7 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
         suspendCancellableCoroutine { continuation ->
             val request = Request(captured, current, continuation)
             continuation.invokeOnCancellation { main.post {
-                if (!request.outstanding) pending.compareAndSet(request, null)
+                if (!request.outstanding) pending.releaseCompleted(request)
                 // A still outstanding OS picker is retained as a tombstone, never reassigned.
             } }
             main.post {
@@ -223,12 +245,19 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
                     !continuation.isActive -> Unit
                     !hostCurrent(captured) -> continuation.resume(Choice.Unavailable(LocalSetupProblem.USER_LOCKED))
                     !safeCurrent(current) -> continuation.resume(Choice.Unavailable(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED))
-                    !pending.compareAndSet(null, request) -> continuation.resume(Choice.Unavailable(LocalSetupProblem.BUSY))
+                    !pending.tryReserve(request) -> continuation.resume(Choice.Unavailable(LocalSetupProblem.BUSY))
                     else -> try {
                         request.launched = true
+                        report(Phase.PICKER_LAUNCHED)
                         captured.launch(intent)
-                    }
-                    catch (_: Exception) {
+                    } catch (_: ActivityNotFoundException) {
+                        // Definitive synchronous refusal before any OS Activity started: no result
+                        // can arrive, so release the request slot to allow a later attempt.
+                        request.launched = false
+                        request.outstanding = false
+                        pending.releaseDefinitiveNoHandler(request)
+                        continuation.resume(Choice.Unavailable(LocalSetupProblem.NATIVE_UNAVAILABLE))
+                    } catch (_: Exception) {
                         // Invocation may already have reached the OS. Preserve its exact
                         // outstanding request; an exception never binds a late result anew.
                         continuation.resume(Choice.Unavailable(LocalSetupProblem.NATIVE_UNAVAILABLE))
@@ -239,28 +268,51 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
 
     private fun deliver(request: Request) {
         val choice = request.result ?: return
-        val alive = request.host.alive.get() && host.get() === request.host && safeCurrent(request.current)
-        if (alive && request.continuation.isActive && !request.host.resumed.get()) return
+        val sameHost = request.host.alive.get() && host.get() === request.host
+        // Activity results can arrive before onResume. Keep the exact selection
+        // pending while its own host is paused. Checking the setup original then
+        // can invalidate an otherwise recoverable presentation during reattachment.
+        if (sameHost && request.continuation.isActive && !request.host.resumed.get()) {
+            report(Phase.RESULT_WAITING_FOR_RESUME)
+            return
+        }
         if (!request.handled.compareAndSet(false, true)) return
-        pending.compareAndSet(request, null)
-        if (!request.continuation.isActive) return
-        request.continuation.resume(if (alive && hostCurrent(request.host)) choice
-            else Choice.Unavailable(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED))
+        pending.releaseCompleted(request)
+        if (!request.continuation.isActive) { report(Phase.RESULT_INACTIVE); return }
+        val delivered = sameHost && hostCurrent(request.host) && safeCurrent(request.current)
+        report(if (delivered) Phase.RESULT_DELIVERED else Phase.RESULT_ORIGINAL_UNAVAILABLE)
+        request.continuation.resume(if (delivered) choice else Choice.Unavailable(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED))
     }
 
     private fun end(captured: Host) {
         if (!captured.alive.compareAndSet(true, false)) return
+        report(Phase.HOST_RETIRED)
         captured.resumed.set(false)
         host.compareAndSet(captured, null)
         captured.screenOff?.let { receiver ->
             captured.screenOff = null
             try { application.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) { /* already detached */ }
         }
-        pending.get()?.takeIf { it.host === captured }?.let { request ->
+        pending.current()?.takeIf { it.host === captured }?.let { request ->
             if (!request.outstanding) deliver(request)
             else if (request.continuation.isActive) request.continuation.resume(Choice.Unavailable(LocalSetupProblem.USER_LOCKED))
         }
         captured.invalidated()
+    }
+
+    // These status names contain no document, URI, identity, or native evidence.
+    private enum class Phase {
+        BOUND, HOST_RESUMED, HOST_PAUSED, STOP_FOR_PICKER, STOP_WITHOUT_CURRENT_PICKER, RETIRE_REQUESTED, HOST_RETIRED,
+        PICKER_LAUNCHED, RESULT_WITHOUT_REQUEST, RESULT_ALREADY_OBSERVED, RESULT_DOCUMENT, RESULT_CANCELLED,
+        RESULT_UNAVAILABLE, RESULT_FOREIGN_HOST, RESULT_WAITING_FOR_RESUME, RESULT_INACTIVE,
+        RESULT_DELIVERED, RESULT_ORIGINAL_UNAVAILABLE, IMPORT_COMPLETE, IMPORT_ORIGINAL_UNAVAILABLE, IMPORT_UNAVAILABLE,
+        IMPORT_IO_ENTERED, IO_HOST_REPLACED_OR_RETIRED, IO_HOST_PAUSED, IO_ACTIVITY_FINISHED, IO_HOST_LOCKED,
+        IO_HOST_STATE_CHANGED, IO_ORIGINAL_NOT_CURRENT,
+    }
+
+    private fun report(phase: Phase) {
+        if (application.packageName != "com.ukkera.pos.local.testing") return
+        try { Log.i("UkkeraPairingPicker", phase.name) } catch (_: Exception) { /* observation only */ }
     }
 
     private fun hostCurrent(captured: Host): Boolean = Build.VERSION.SDK_INT >= 24 && host.get() === captured &&
@@ -269,8 +321,20 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
 
     private fun requireCurrent(captured: Host, current: () -> Boolean) {
         if (closureUncertain.get()) documentFailure(LocalSetupProblem.CLOSE_UNCONFIRMED)
-        if (!hostCurrent(captured)) documentFailure(LocalSetupProblem.USER_LOCKED)
-        if (!safeCurrent(current)) documentFailure(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED)
+        if (!hostCurrent(captured)) {
+            if (application.packageName == "com.ukkera.pos.local.testing") report(when {
+                host.get() !== captured || !captured.alive.get() -> Phase.IO_HOST_REPLACED_OR_RETIRED
+                !captured.resumed.get() -> Phase.IO_HOST_PAUSED
+                captured.activity.isFinishing || captured.activity.isDestroyed -> Phase.IO_ACTIVITY_FINISHED
+                !deviceUnlocked() -> Phase.IO_HOST_LOCKED
+                else -> Phase.IO_HOST_STATE_CHANGED
+            })
+            documentFailure(LocalSetupProblem.USER_LOCKED)
+        }
+        if (!safeCurrent(current)) {
+            report(Phase.IO_ORIGINAL_NOT_CURRENT)
+            documentFailure(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED)
+        }
     }
 
     private fun admissionProblem(): LocalSetupProblem? = when {

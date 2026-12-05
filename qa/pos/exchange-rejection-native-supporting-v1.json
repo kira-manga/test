@@ -1,0 +1,48 @@
+{
+  "id": "POS-EXCHANGE-REJECTION-NATIVE-SUPPORTING",
+  "version": "1.0.0",
+  "classification": "Self-authored, NOT independent",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "deliverable": "https://github.com/ukkera/kmp-apps/issues/216",
+  "basis": {
+    "unchanged_positive_scenario_sha256": "9cea1037f83e9e3e59ff3c6658f0d1eec1595ccd3c5c55435b7860f6e7d893eb",
+    "positive_input_version": "legacy-exchange-native-supporting-v1.0.5",
+    "positive_input_sha256": "87911498f62ae3f8bcbefc9df29ce58fcdee81650176c57f49d975d1a2ef2b9a"
+  },
+  "cases": [
+    {
+      "id": "EXR-01",
+      "given": "Genuine native paid sale22800, signed-source accepted return11400 and open replacement collection11400",
+      "when": "Before valid exchange, request stale return revision then slice amount6000; after valid exchange, submit same allocated exchange ID under a new operation ID",
+      "expect": [
+        "Exact recorded REVISION_CONFLICT and INSUFFICIENT_COVERAGE domain refusals, then exact exchange DUPLICATE refusal",
+        "No money/return/collection changes from any refusal; only five exact authenticated nonbusiness mutations",
+        "All original successful exchange/source/balance/stock/supplierUNKNOWN/two-cold expectations remain unchanged"
+      ]
+    },
+    {
+      "id": "EXR-02",
+      "when": "Lookup and replay each recorded refusal on hot and existing-only cold owners",
+      "expect": [
+        "Exact original ID/actor/result/code/time/sequence/authority epoch; no replacement ID or additional effect",
+        "Exactly one result/journal/audit/outbox per original; no stock/cash drift",
+        "OPERATIONAL admission across both original cold boots"
+      ]
+    },
+    {
+      "id": "EXR-03",
+      "when": "Alter candidate action, owner, amount, purpose, count, key/version or refusal code",
+      "expect": [
+        "Reject invalid carrier; no carrier alone qualifies original authority/native source/effects",
+        "Missing targets/no-amount requirements remain current authorization denials, never fabricated recorded originals"
+      ]
+    }
+  ],
+  "constraints": [
+    "Do not modify original v1.0.5 scenario or its assertions",
+    "Reuse actual native BEFORE/whole earlier writers and current kernel authority",
+    "No fake CommandReadView, command/grant, read observations, physical evidence or accepting defaults",
+    "Preserve code/wire/schema/identity/deadlines; old configuration enum/matchers unchanged"
+  ],
+  "limits": "Same-OS Linux SOFTWARE cohost supporting tests, actual current paid exchange, not historical production recovery/TCP/additional-device/installed OS/independent/owner acceptance."
+}

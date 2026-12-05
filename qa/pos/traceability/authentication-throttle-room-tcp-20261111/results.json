@@ -1,0 +1,124 @@
+{
+  "status": "PASS_FOR_NAMED_SUPPORTING_SLICES_ONLY",
+  "source_revision": "275cd268830fcccdb4aebc291785edb9a31bc666",
+  "clean_at_execution": true,
+  "parent_revision": "eb00482be450d1762f4af4e1eafce915a0721df8",
+  "recorded_at": "2026-11-11T23:24:49.106295+00:00",
+  "command": "POS_DISPOSABLE_TCP_NAMESPACE=true ./gradlew :core:database:jvmTest --tests 'com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest' --tests 'com.ukkera.pos.database.AuthV1StoredServiceFrozenSlicesTest' --tests 'com.ukkera.pos.database.RoomAuthenticationClientRetirementFrozenSlicesTest' --tests 'com.ukkera.pos.database.RoomAuthenticationObservationRaceFrozenSlicesTest' --tests 'com.ukkera.pos.database.RoomAdministrationClientRetirementFrozenSlicesTest' --console=plain",
+  "build_result": "BUILD SUCCESSFUL in 6m 33s",
+  "build_log_sha256": "f1b74d5eb93ea11c054186710f644d430a6a082e94cdc2f510b15e01ddaa8eab",
+  "suite_count": 5,
+  "counts": {
+    "tests": 17,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "tcp_method_count": 5,
+  "endpoint_evidence": "Executed parent assertions check both endpoint pass markers and exits; Host asserts distinct SDK peers; endpoint temporary files are not separately retained after successful executor cleanup. XML/stdout and build log are retained locally.",
+  "preserved_frozen_files": {
+    "qa/pos/designs/remote-employee-authentication/cases.md": "11733db43b1db894b73ded18006f0a6cdb86a653f0e94917826c16efc80ea46b",
+    "qa/pos/designs/remote-employee-authentication/fixtures.json": "922509c2936525d54f02e541bd9d521d825ab5451fd75dd5e00dec0ea5f7c9ee",
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/wiring/auth-v1/wiring-v3.json": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be"
+  },
+  "suites": [
+    {
+      "suite": "AuthV1StoredServiceFrozenSlicesTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.database.AuthV1StoredServiceFrozenSlicesTest.xml",
+      "sha256": "266c0f432caa8714f033b9aa8e53977297358faf4352e48e4af39e18edb7a946",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        "unchangedFrozenHostSlicesThroughControlledStoredService[jvm]"
+      ]
+    },
+    {
+      "suite": "RoomAdministrationClientRetirementFrozenSlicesTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.database.RoomAdministrationClientRetirementFrozenSlicesTest.xml",
+      "sha256": "99511da3678f5c5175106b6d561ce10712ddbb80f917f4ac63ee3be523bb9d79",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        "authI014AuthorizedNewerResolutionRequiresFreshLoginAndPreservesHistory[jvm]",
+        "stcS10_authI014ActualDisableRetiresOldRootAndRetainsOriginals[jvm]",
+        "stcS10_authI013ActualCredentialResetRetiresOldRootAndRetainsOriginals[jvm]",
+        "stcS10_scopedAdministrationDenialDoesNotEndTheCurrentEmployee[jvm]",
+        "authI013DelegatedFirstCredentialActivatesDisabledUWithoutChangingPriorActors[jvm]"
+      ]
+    },
+    {
+      "suite": "RoomAuthenticationClientRetirementFrozenSlicesTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.database.RoomAuthenticationClientRetirementFrozenSlicesTest.xml",
+      "sha256": "8c27f2960fb4fb1e8e342d521d3079fbe35a4b93c4306f4636400bf7a890c85a",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        "stcS01_reachableMasterLogoutRevokesActualTokensAndRetiresOldClientRoot[jvm]",
+        "stcS04_concurrentDenialCallersCannotRestoreTheLoggedOutRootOrEndOtherUser[jvm]",
+        "authV1E005_stcS10_explicitDeviceMoveKeepsSuccessorCurrentButCannotRebindOldRoot[jvm]",
+        "stcS09_externalRefreshRotationCannotRepairAnOldClientCredentialBinding[jvm]"
+      ]
+    },
+    {
+      "suite": "RoomAuthenticationObservationRaceFrozenSlicesTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.database.RoomAuthenticationObservationRaceFrozenSlicesTest.xml",
+      "sha256": "12085a1e8587a3c332ad3b97634870cca16e172bf038bac29cac21291354c1b3",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        "stcS11_callerCancellationCannotDiscardActualSecondObservationDenial[jvm]",
+        "stcS10_logoutAfterCredentialAcquisitionRetiresBeforeAnotherObservation[jvm]"
+      ]
+    },
+    {
+      "suite": "RoomAuthenticationTcpFrozenSlicesTest[jvm]",
+      "xml": "TEST-com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest.xml",
+      "sha256": "561d4e4b9d6998c9d7fe2244d2910ac1d1ee36fcddd31f1f87cc2a04e3b67a16",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "methods": [
+        "authV1I009_stcS10_explicitMoveOverTcpAndRoom[jvm]",
+        "rempR04_frozenPasswordDelayScheduleOverTcpAndRoom[jvm]",
+        "authV1_refreshWrongDeviceOverTcpAndRoom[jvm]",
+        "stcS01_loginCurrentLogoutOverTcpAndRoom[jvm]",
+        "stcS09_refreshRotationOverTcpAndRoom[jvm]"
+      ]
+    }
+  ],
+  "coverage": {
+    "new": "REMP-R03 wrong-password refusal; REMP-R04 exact delay/equality/valid-match schedule only",
+    "actual": [
+      "JVM PBKDF2/HMAC password verification",
+      "grouped Room authentication service and protected bucket reads",
+      "official rc12 authenticated encrypted strict OrganizationLan TCP across separate network namespaces",
+      "confirmed service close"
+    ],
+    "controlled": [
+      "synthetic JCA storage/pepper keys",
+      "synthetic monotonic observations",
+      "test-only provisioning and pinned SDK peer to existing auth-v1 fixture admission mapping"
+    ],
+    "unverified": [
+      "remaining REMP-R03 failure variants",
+      "REMP-R04 device switching and captured-attempt reuse",
+      "restart/clock discontinuity and lost replies",
+      "production native RPC ingress, admission registry and original Host/Client owners",
+      "v2 CURRENT renewal",
+      "native keys/custody, installed UI, platform or owner acceptance"
+    ],
+    "new_independent_review": false,
+    "new_independent_oracles_authored": false,
+    "production_source_changed": false
+  }
+}

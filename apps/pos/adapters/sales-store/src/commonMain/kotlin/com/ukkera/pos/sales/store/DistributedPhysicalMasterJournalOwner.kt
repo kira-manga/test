@@ -10,6 +10,7 @@ import com.ukkera.pos.database.LocalMasterPhysicalOriginalRetentionV1
 import com.ukkera.pos.database.LocalMasterPhysicalRemoteInvocation
 import com.ukkera.pos.database.LocalMasterPhysicalRpcBodyV1
 import com.ukkera.pos.database.NativeOriginalAcquire
+import com.ukkera.pos.database.NativeOriginalDiscoverySource
 import com.ukkera.pos.database.NativeOriginalIntake
 import com.ukkera.pos.database.NativeOriginalIntakeDisposition
 import com.ukkera.pos.database.NativeOriginalIntakeInvocation
@@ -609,11 +610,14 @@ public class DistributedPhysicalMasterJournalOwner internal constructor(
                 val start = ((intakeAfter?.let(ids::indexOf) ?: -1) + 1) % ids.size
                 for (offset in ids.indices) {
                     val id = ids[(start + offset) % ids.size]
+                    val receipt = catalogue.readExpectedReceipt(id)
+                    if (receipt == null || !validMasterReceipt(receipt)) {
+                        intakeAfter = id // Leave this exact suspect entry for another pass.
+                        return@withLock
+                    }
+                    if (selected.enqueueDiscovered(NativeOriginalIntakeLocator(receipt.binding.requirement.clientAllocationId),
+                            NativeOriginalDiscoverySource.REMOTE) != NativeOriginalIntakeSubmission.QUEUED) break
                     intakeAfter = id
-                    val receipt = catalogue.readExpectedReceipt(id) ?: return@withLock
-                    if (!validMasterReceipt(receipt)) return@withLock
-                    if (selected.enqueue(NativeOriginalIntakeLocator(receipt.binding.requirement.clientAllocationId)) !=
-                        NativeOriginalIntakeSubmission.QUEUED) break
                 }
             }
         } ?: return

@@ -1,0 +1,215 @@
+{
+  "schema": "rpc-identity-method-results/v1",
+  "date": "2026-10-30",
+  "source": "Commit introducing this directory; final production/test/configuration inputs were unchanged during successful execution.",
+  "base_revision": "c9a6b756016216576b4df226a76bc5e2e4d2b868",
+  "official_dependency": "0.8.0-rc8",
+  "command": "./gradlew :adapters:local-rpc:jvmTest --tests 'com.ukkera.pos.rpc.independent.identityv1.*' :adapters:local-rpc:compileAndroidMain --console=plain",
+  "exit_code": 0,
+  "junit": {
+    "tests": 19,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "android_production_compilation": "EXECUTED_PASS",
+  "jvm_production_compilation": "Executed successfully during initial focused offline attempt; unchanged inputs were up to date during successful online run.",
+  "case_records": [
+    {
+      "case_id": "RPCID-001",
+      "test": "apps/pos/adapters/local-rpc/src/jvmTest/kotlin/com/ukkera/pos/rpc/independent/identityv1/LocalRpcIdentityCreationSlicesTest.kt#rpcid001OriginalCredentialAndSessionAreRecheckedForEachScopeAttempt",
+      "method_result": "PASS",
+      "whole_case_result": "INCOMPLETE",
+      "verified_slice": "Actual binding creation + two authorizationScope checks; original CRED-A verified three times; exact public rc8 principal/session/fingerprint metadata and same session instance.",
+      "remaining_gap": "SDK-internal currentOriginalPrincipal callback and full private tuple/native physical provenance/resource permission/outbound conclusions are unbound."
+    },
+    {
+      "case_id": "RPCID-002",
+      "test": "apps/pos/adapters/local-rpc/src/jvmTest/kotlin/com/ukkera/pos/rpc/independent/identityv1/LocalRpcIdentityCreationSlicesTest.kt#rpcid002ScheduledAuthoritativeRefusalsAndRepresentableNoninteractivePurposesRefuseBothGates",
+      "method_result": "PASS",
+      "whole_case_result": "INCOMPLETE",
+      "verified_slice": "Scheduled null/current/revoked/disabled/expired/session-admission refusals at both gates; CRED-B invalid for A; public PRIVILEGED_APPROVAL/PREPARED_LOCAL_RECOVERY/SERVICE purposes.",
+      "remaining_gap": "Missing nonnullable credential/purpose and distinct central/master/kitchen/recovery source record classes cannot be injected through this local API; actual registry predicates and retained-owner release are unbound."
+    },
+    {
+      "case_id": "RPCID-003",
+      "test": "apps/pos/adapters/local-rpc/src/jvmTest/kotlin/com/ukkera/pos/rpc/independent/identityv1/LocalRpcIdentityRecheckSlicesTest.kt#rpcid003EightRepresentableOriginalAxesRemainImmutableAcrossRepeatedReplacementAttempts",
+      "method_result": "PASS",
+      "whole_case_result": "INCOMPLETE",
+      "verified_slice": "Eight separately changed public axes, two refusal attempts per axis: organization/company/branch/employee/device/session/generation/admission_revision; original credential retained.",
+      "remaining_gap": "Namespace has no field in BranchScope/VerifiedLocalIdentity. All mandatory missing-axis rows and in-place mutation of immutable returned records are unbound, not replaced with null/default axes."
+    },
+    {
+      "case_id": "RPCID-004",
+      "test": "apps/pos/adapters/local-rpc/src/jvmTest/kotlin/com/ukkera/pos/rpc/independent/identityv1/LocalRpcIdentityCreationSlicesTest.kt#rpcid004SuccessorsUseFreshOwnersAndCannotAdoptRetiredOriginalBinding",
+      "method_result": "PASS",
+      "whole_case_result": "INCOMPLETE",
+      "verified_slice": "All three fixed successors refuse old binding; fresh controlled binding accepts its own CRED-B identity/session/device; distinct actual SDK sessions; explicit old retirement irreversible.",
+      "remaining_gap": "Actual fresh native connection/admission and SDK-authenticated callback contexts remain unbound; controlled descriptors are not native proof."
+    },
+    {
+      "case_id": "RPCID-005",
+      "test": "apps/pos/adapters/local-rpc/src/jvmTest/kotlin/com/ukkera/pos/rpc/independent/identityv1/LocalRpcIdentityCreationSlicesTest.kt#rpcid005PrincipalDeadlineRefusesAtAndAfterTheExactFrozenSecond",
+      "method_result": "PASS",
+      "whole_case_result": "INCOMPLETE",
+      "verified_slice": "Scheduled principal expiry:1099 accepts,1100 and1101 refuse while unit peer currentness remains valid; original credential rechecked.",
+      "remaining_gap": "Production authority-clock/session expiry and genuine native independent validity remain unbound."
+    },
+    {
+      "case_id": "RPCID-006",
+      "test": "apps/pos/adapters/local-rpc/src/jvmTest/kotlin/com/ukkera/pos/rpc/independent/identityv1/LocalRpcIdentityCreationSlicesTest.kt#rpcid006RepresentableInvalidSdkLifetimesRefuseAndNativeDeadlineIsIndependent",
+      "method_result": "PASS",
+      "whole_case_result": "INCOMPLETE",
+      "verified_slice": "Zero,-30seconds,+infinity,-infinity refuse; explicit trusted30seconds passed to actual binding/SDK session; unit native current1019 accepts and1020/1021 refuse.",
+      "remaining_gap": "Absent Duration is not representable by required nonnullable argument; other nonfinite only if representable. Public SDK deadline/clock injection absent; actual SDK30second expiry/native expiry/hint exclusion remain unbound."
+    },
+    {
+      "case_id": "RPCID-007",
+      "test": "apps/pos/adapters/local-rpc/src/jvmTest/kotlin/com/ukkera/pos/rpc/independent/identityv1/LocalRpcIdentityCreationSlicesTest.kt#rpcid007RepresentableMissingChangedAndNoncurrentTrustedPeerRowsRefuseCreation",
+      "method_result": "PASS",
+      "whole_case_result": "INCOMPLETE",
+      "verified_slice": "SDK fingerprint absent,provenance absent,ended currentness,wrong device,fingerprint mismatch/null fingerprint,and wrong peer scope refuse creation; caller intact.",
+      "remaining_gap": "Missing nonnullable actual-device/connection/lifetime axes,distinct unauthenticated transport/admission fingerprint/retired admission require qualified trusted/native interfaces and remain unbound."
+    },
+    {
+      "case_id": "RPCID-008",
+      "test": "apps/pos/adapters/local-rpc/src/jvmTest/kotlin/com/ukkera/pos/rpc/independent/identityv1/LocalRpcIdentityCreationSlicesTest.kt#rpcid008MissingOrChangedTrustedContextNeverFallsBackToOriginalDescription",
+      "method_result": "PASS",
+      "whole_case_result": "INCOMPLETE",
+      "verified_slice": "Missing trusted peer and changed trusted current session refuse through actual scope API, no original-description fallback or credential substitution.",
+      "remaining_gap": "No body/discovery/login-label/permission/TTL hint inputs exist at this seam. Exact decoy injection and advisory-only invariance remain unbound, never simulated as unused inputs."
+    },
+    {
+      "case_id": "RPCID-009",
+      "test": "apps/pos/adapters/local-rpc/src/jvmTest/kotlin/com/ukkera/pos/rpc/independent/identityv1/LocalRpcIdentityRecheckSlicesTest.kt#rpcid009MissingEndedExpiredOrChangedPhysicalContextCannotAdoptOriginalLifetime",
+      "method_result": "PASS",
+      "whole_case_result": "INCOMPLETE",
+      "verified_slice": "Missing/ended/expiry/device/fingerprint/new physical lifetime/new connection context refuses unchanged binding; same device/fingerprint successor lifetime cannot adopt it.",
+      "remaining_gap": "End/current=false share isCurrent public observation. Actual callback-to-physical lifetime/native expiry,untrusted label changes and independent physical-token evidence are unbound."
+    },
+    {
+      "case_id": "RPCID-010",
+      "test": "apps/pos/adapters/local-rpc/src/jvmTest/kotlin/com/ukkera/pos/rpc/independent/identityv1/LocalRpcIdentityRecheckSlicesTest.kt#rpcid010LostContinuityDuringPrincipalVerificationSuppressesLateScopePublication",
+      "method_result": "PASS",
+      "whole_case_result": "INCOMPLETE",
+      "verified_slice": "Explicit principal barrier: creation end/expiry and authorization same-fingerprint new-lifetime/expiry suppress late successful scope publication.",
+      "remaining_gap": "Actual native/SDK callback,outbound/private publication ordering beyond the public identity metadata seam remains unbound."
+    },
+    {
+      "case_id": "RPCID-011",
+      "test": "apps/pos/adapters/local-rpc/src/jvmTest/kotlin/com/ukkera/pos/rpc/independent/identityv1/LocalRpcIdentityRecheckSlicesTest.kt#rpcid011CancellationRemainsCancellationAfterLateSuccessNullOrOrdinaryErrorAtEitherSource",
+      "method_result": "PASS",
+      "whole_case_result": "INCOMPLETE",
+      "verified_slice": "Twelve explicit owner-cancel schedules:creation/authorization times principal/peer source times late NonCancellable success/null/ordinary-error; cancellation caught at actual binding call, no normal return; joined work; explicit separate retirement.",
+      "remaining_gap": "Complete private retained-owner disposal and genuine native/SDK private authority/outbound late-completion enforcement remain unbound."
+    },
+    {
+      "case_id": "RPCID-012",
+      "test": "apps/pos/adapters/local-rpc/src/jvmTest/kotlin/com/ukkera/pos/rpc/independent/identityv1/LocalRpcIdentityRecheckSlicesTest.kt#rpcid012LocalPrincipalPeerAndCurrentLifetimeErrorsRefuseWithoutPublicDiagnostics",
+      "method_result": "PASS",
+      "whole_case_result": "INCOMPLETE",
+      "verified_slice": "Six ordinary-error gates:creation/authorization times principal/provenance/current-lifetime; nullable refusal and supported public representations scanned for generated bearer encodings,fingerprint,diagnostic; caller intact/source disposable cleanup.",
+      "remaining_gap": "Public production diagnostics/logs/serialization/native errors and all retained-owner cleanup lack qualified observations and remain unbound."
+    },
+    {
+      "case_id": "RPCID-013",
+      "test": "apps/pos/adapters/local-rpc/src/jvmTest/kotlin/com/ukkera/pos/rpc/independent/identityv1/LocalRpcIdentityRecheckSlicesTest.kt#rpcid013RetirementIsIrreversibleAcrossLateVerifierAndThirtyTwoIndependentCycles",
+      "method_result": "PASS",
+      "whole_case_result": "INCOMPLETE",
+      "verified_slice": "Idle and in-flight retirement plus exactly32independent bind/check/retire cycles; all retired handles refuse; actual SDK session revoked; source-disposable copies released after join.",
+      "remaining_gap": "All private binding-owned retained bearer usability/release is not publicly observed; no garbage-collection or refusal inference."
+    },
+    {
+      "case_id": "RPCID-014",
+      "test": "apps/pos/adapters/local-rpc/src/jvmTest/kotlin/com/ukkera/pos/rpc/independent/identityv1/LocalRpcIdentityCredentialSlicesTest.kt#rpcid014DestructiveSourceActionsNeverReceiveOrClearCallerOwnedCredentialMemory",
+      "method_result": "PASS",
+      "whole_case_result": "INCOMPLETE",
+      "verified_slice": "Distinct received OpaqueCredential and borrowed buffer identities; destructive source borrow/destroy at successful/refused creation and follow-up/error; caller bytes/opaque ownership unchanged through retirement.",
+      "remaining_gap": "Native secure-storage/private retained-memory isolation remains unbound; source-disposable observation is unit-only."
+    },
+    {
+      "case_id": "RPCID-015",
+      "test": "apps/pos/adapters/local-rpc/src/jvmTest/kotlin/com/ukkera/pos/rpc/independent/identityv1/LocalRpcIdentityCredentialSlicesTest.kt#rpcid015CallerClearOrSuccessorSubstitutionCannotChangePrivateOriginalVerification",
+      "method_result": "PASS",
+      "whole_case_result": "INCOMPLETE",
+      "verified_slice": "Caller raw clear + caller opaque destroy or successor byte substitution after bind; private original CRED-A still rechecked,original revocation refuses; caller mutation established in memory without raw output.",
+      "remaining_gap": "Retained-owner release after retirement remains unbound; not inferred from retired-handle/source-copy behavior."
+    },
+    {
+      "case_id": "RPCID-016",
+      "test": "apps/pos/adapters/local-rpc/src/jvmTest/kotlin/com/ukkera/pos/rpc/independent/identityv1/LocalRpcIdentityCredentialSlicesTest.kt#rpcid016SupportedPublicRepresentationsStayRedactedBeforeRefusalAndAfterRetirement",
+      "method_result": "PASS",
+      "whole_case_result": "INCOMPLETE",
+      "verified_slice": "Supported binding/SDK scope/session/caller credential/peer toString representations scanned for generated raw,hex,base64 canaries before refusal/after retirement.",
+      "remaining_gap": "No public application-supported binding/retained-bearer serialization/export/debug/restore API identified; exact serialization and native logging/backup assertions remain unbound, not fabricated."
+    },
+    {
+      "case_id": "RPCID-017",
+      "test": "apps/pos/adapters/local-rpc/src/jvmTest/kotlin/com/ukkera/pos/rpc/independent/identityv1/LocalRpcIdentityCredentialSlicesTest.kt#rpcid017ObservableDisposableCopiesReleaseAfterFailedCreationAndJoinedRetirementCuts",
+      "method_result": "PASS",
+      "whole_case_result": "INCOMPLETE",
+      "verified_slice": "Failed creations,cancelled joined creation,idle/in-flight joined retirement: received source-disposable handles unusable and borrowed buffers zeroed; failed creation/retired handles refuse.",
+      "remaining_gap": "ENTIRE all-retained-owner usability/release assertion is UNBOUND: no qualified public lifetime/disposal probe for private ownedBearer. Source copies are not proof of every retained copy or host registration cleanup."
+    },
+    {
+      "case_id": "RPCID-018",
+      "test": "apps/pos/adapters/local-rpc/src/jvmTest/kotlin/com/ukkera/pos/rpc/independent/identityv1/LocalRpcIdentityCredentialSlicesTest.kt#rpcid018RetiringAndMutatingADoesNotClearRetagOrAdoptIndependentBindingB",
+      "method_result": "PASS",
+      "whole_case_result": "INCOMPLETE",
+      "verified_slice": "Separate EMP-A/DEVICE-A/CRED-A and EMP-B/DEVICE-B/CRED-B SDK sessions; retire/mutate A leaves B exact metadata and original credential usable/current; no source caller alias.",
+      "remaining_gap": "All retained-owner release,genuine physical ownership/admission and callback separation remain unbound."
+    },
+    {
+      "case_id": "RPCID-019",
+      "test": "apps/pos/adapters/local-rpc/src/jvmTest/kotlin/com/ukkera/pos/rpc/independent/identityv1/LocalRpcIdentityCreationSlicesTest.kt#rpcid019SuccessReturnsSdkIdentityResourceMetadataNotMasterOrDurableAuthority",
+      "method_result": "PASS",
+      "whole_case_result": "INCOMPLETE",
+      "verified_slice": "Actual identity check returns SDK principal/session/resource metadata for frozen ORDER-B,without constructing a Master,host,grant,result or outbound authority.",
+      "remaining_gap": "No unit seam establishes real denied resource enforcement,zero durable effects or private installation/outbound policy; exact RPCID-020-025 obligations remain unbound."
+    },
+    {
+      "case_id": "RPCID-020",
+      "method_result": "NOT_RUN",
+      "whole_case_result": "NOT_RUN",
+      "remaining_gap": "Installation/official-profile qualification remains unexecuted."
+    },
+    {
+      "case_id": "RPCID-021",
+      "method_result": "NOT_RUN",
+      "whole_case_result": "NOT_RUN",
+      "remaining_gap": "Genuine native/LAN/SDK/Master/persistence/restart/platform integration remains unexecuted."
+    },
+    {
+      "case_id": "RPCID-022",
+      "method_result": "NOT_RUN",
+      "whole_case_result": "NOT_RUN",
+      "remaining_gap": "Genuine native/LAN/SDK/Master/persistence/restart/platform integration remains unexecuted."
+    },
+    {
+      "case_id": "RPCID-023",
+      "method_result": "NOT_RUN",
+      "whole_case_result": "NOT_RUN",
+      "remaining_gap": "Genuine native/LAN/SDK/Master/persistence/restart/platform integration remains unexecuted."
+    },
+    {
+      "case_id": "RPCID-024",
+      "method_result": "NOT_RUN",
+      "whole_case_result": "NOT_RUN",
+      "remaining_gap": "Genuine native/LAN/SDK/Master/persistence/restart/platform integration remains unexecuted."
+    },
+    {
+      "case_id": "RPCID-025",
+      "method_result": "NOT_RUN",
+      "whole_case_result": "NOT_RUN",
+      "remaining_gap": "Genuine native/LAN/SDK/Master/persistence/restart/platform integration remains unexecuted."
+    }
+  ],
+  "whole_case_passes": 0,
+  "limitations": [
+    "Controlled principal/peer seams do not establish native identity or current Master authority.",
+    "RPCID-017 all private retained-owner bearer release remains unbound; observable disposable cleanup is not a whole-case pass.",
+    "No actual currentOriginalPrincipal callback/session-instance branch, installed host/client, authenticated LAN, native expiry or persistence/restart execution.",
+    "Apple builds/runtime and installed Android/Desktop behavior NOT_RUN."
+  ],
+  "previous_attempt": "Offline run compiled final JVM source/test inputs but failed before JUnit because two new runtime dependencies were not cached; online resolution allowed the unchanged harness to execute. Not an application assertion failure."
+}

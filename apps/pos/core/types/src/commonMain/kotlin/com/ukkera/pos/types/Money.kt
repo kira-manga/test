@@ -45,11 +45,23 @@ public object MinorUnitsSerializer : KSerializer<Long> {
 
     override fun deserialize(decoder: Decoder): Long {
         val text = decoder.strictScalarString("Minor units", 20)
-        if (!canonicalInteger.matches(text)) {
+        if (!isCanonicalInteger(text)) {
             throw SerializationException("Minor units must be a canonical signed integer string")
         }
         return text.toLongOrNull() ?: throw SerializationException("Minor units exceed signed 64-bit bounds")
     }
 
-    private val canonicalInteger = Regex("(?:0|[1-9][0-9]{0,18}|-[1-9][0-9]{0,18})")
+    private fun isCanonicalInteger(text: String): Boolean {
+        val len = text.length
+        if (len == 0) return false
+        if (len == 1) return text[0] in '0'..'9'
+        val start = if (text[0] == '-') 1 else 0
+        val digits = len - start
+        if (digits !in 1..19) return false
+        if (text[start] !in '1'..'9') return false
+        for (i in start + 1 until len) {
+            if (text[i] !in '0'..'9') return false
+        }
+        return true
+    }
 }

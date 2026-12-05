@@ -1,0 +1,29 @@
+{
+  "run": 42709563644,
+  "attempt": 1,
+  "source_revision": "de7c87104db01d0722dfe5047a00fe928e16f0f1",
+  "auxiliary_revision": "cef712b84bae68054eea6c2a8532c45ac583b73b",
+  "profile": {
+    "context": "fresh synthetic local standard-user account",
+    "administrative_token": false,
+    "local_app_data": "existing genuine OS-known-folder path",
+    "local_app_data_owner_adjusted": false,
+    "local_app_data_owner_matches": true,
+    "production_owner_and_dacl_checks": "unchanged",
+    "credentials_logged": false
+  },
+  "result": "GRADLE_CONFIGURATION_FAILED",
+  "tests_executed": 0,
+  "cause": "Native standard-user profile checks passed. Gradle could not install pinned NDK into shared administrator-owned Android SDK.",
+  "retained_files": {
+    "ordinary-account-cleanup.txt": "ccf400f197a3459c88ff7f0902c83814fe7ad10bd917c7d169cffec533f355d6",
+    "failure.txt": "14a58b9037550401acac48541866145b03a6f31e8bdd0dc0dce92a54fd7f4b44",
+    "HARNESS-REVISION.txt": "0f3231dc91e7add898fd7a324cfdb4cd93ab1acda62686add119fcfd506c725c",
+    "SOURCE-REVISION.txt": "d7bc8c612da44ea1a4cd55c3748bf11b855dcb902c5145a22c301143ebe76655",
+    "workflow.txt": "ce822fc45a09c133cea34c9f272b9397cfe63b3e933f8f18d606f1b6e42490d5",
+    "ordinary-account/failure.txt": "6afd0662cf31bdf8295dcc10c04f6924c4a9d3aa96618c60878b935667b80c3f",
+    "ordinary-account/gradle.txt": "eedff53e5a4091be342d3a5ba6c2cefaaae57a219d62180d3df90aa387b59ff8",
+    "ordinary-account/profile.json": "fbaf78b4eb7b2198b05b2f6dea43258dd0c22a889c22d543abc971982a62c7bd"
+  },
+  "synthetic_account_cleanup": "Exact synthetic standard account/profile removed after child completion."
+}

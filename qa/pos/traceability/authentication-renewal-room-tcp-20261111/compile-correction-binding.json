@@ -1,0 +1,11 @@
+{
+  "failed_revision": "1e1d150723bafeef37ab0739f82481a3ecb18b96",
+  "stage": "compileTestKotlinJvm",
+  "tests_executed": 0,
+  "build_result": "BUILD FAILED in 1m 8s",
+  "log_sha256": "ca394240894acaf279814c950a820461f8f58b52a643035fe311dc4264a3ccc4",
+  "correction": "SDK scoped authorization callback takes one RpcAuthorizationContext, not context plus request. Executor callback signature only; frozen assertions and production unchanged.",
+  "file": "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpRenewalSlice.kt",
+  "before_sha256": "5412e0aa6afad05b957956c670922c34dede6942b915c70c5cc9541fc78a39a7",
+  "after_sha256": "6e5b77f8c3bca5b3bf859fdbf1aa3a82af0af522c6740b67244e812aa019f8f2"
+}

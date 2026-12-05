@@ -29,9 +29,12 @@ internal class LocalPurchasingHistoryProducer(
     override suspend fun join(command: RuntimeHistoricalCommand): Boolean {
         if (command.command !in commands || command.original !is RetainedOriginalV2.Legacy) return false
         val original = (command.original as RetainedOriginalV2.Legacy).evidence
-        requirePurchasingProducer(original)
+        if (original.committed) requirePurchasingProducer(original)
+        else if (command.command != LocalPurchasingProfile.APPROVE_ORDER ||
+            original.code != "purchasing.approval_not_current") return false
         return when (command.command) {
-            LocalPurchasingProfile.APPROVE_ORDER -> approve(command, purchasingDecode(command.normalized, LocalApprovePurchaseOrderV1.serializer()))
+            LocalPurchasingProfile.APPROVE_ORDER -> approve(command,
+                purchasingDecode(command.normalized, LocalApprovePurchaseOrderV1.serializer()), original.committed)
             LocalPurchasingProfile.RECORD_INVOICE -> invoice(command, purchasingDecode(command.normalized, LocalRecordSupplierInvoiceV1.serializer()))
             LocalPurchasingProfile.MATCH_INVOICE -> match(command, purchasingDecode(command.normalized, LocalMatchSupplierInvoiceV1.serializer()))
             LocalPurchasingProfile.MATCH_UNCONTESTED_INVOICE -> LocalPurchasingCodec.decodeUncontestedMatch(command.normalized).let {
@@ -42,10 +45,15 @@ internal class LocalPurchasingHistoryProducer(
         }
     }
 
-    private suspend fun approve(command: RuntimeHistoricalCommand, request: LocalApprovePurchaseOrderV1): Boolean {
+    private suspend fun approve(command: RuntimeHistoricalCommand, request: LocalApprovePurchaseOrderV1,
+        committed: Boolean): Boolean {
         val order = request.order
         val deadline = order.validUntil
-        if (deadline != null && !command.tryRequireFinalDeadlineDecision(deadline)) return false
+        val finalDecisionUnavailable = committed && deadline != null && !command.tryRequireFinitePurchaseApprovalDeadline(deadline)
+        if (!committed) {
+            if (deadline == null) return false
+            check(LocalPurchasingCodec.approve(request) == command.normalized)
+        }
         requirement(command, order.id, Revision(0), request.reasonCode, order.total())
         val reader = PurchasingReader(command)
         check(reader.row(LocalPurchasingProfile.ORDER, order.id) == null &&
@@ -68,8 +76,18 @@ internal class LocalPurchasingHistoryProducer(
             check(row.revision == stamp.storageRevision && row.digest == stamp.digest)
             row
         } + supplier.first
-        check(supplier.second.active && supplier.first.revision == request.expectedSupplierRevision &&
-            order.isApprovalEvaluationCurrent(command.recordedAt))
+        val resources = purchasingResources(order) + sources.flatMap { row ->
+            val record = decodeRecord(command.scope, row)
+            listOf(authorizationResource(row.key.id), authorizationResource(record.authorizedBy))
+        } + RecoveryResourceKey(RecoveryResourceKind.SUPPLIER_SETTLEMENT, purchasingReferenceResource(reference)) + authorizationResource(command.actorId)
+        check(supplier.second.active && supplier.first.revision == request.expectedSupplierRevision)
+        if (!committed) {
+            check(!order.isApprovalEvaluationCurrent(command.recordedAt))
+            val code = "purchasing.approval_not_current"
+            command.requirePurchaseOrderValidityRejection(ProposedOutcome.Reject(code, purchasingResult(code, order.id)), resources)
+            return true
+        }
+        check(order.isApprovalEvaluationCurrent(command.recordedAt))
         for (line in order.lines) {
             val goods = line.goods
             val item = items[goods.skuId] ?: error("Original purchasing item unavailable")
@@ -103,12 +121,13 @@ internal class LocalPurchasingHistoryProducer(
             claims += purchasingAcquisition(LocalPurchasingProfile.ORDER_BILLED, line.allocationId)
             claims += ClaimChange.Acquire(ClaimKey(LocalConfigurationProfile.SOURCE_CLAIM, "allocation/${line.allocationId.value}"), order.id)
         }
-        val resources = purchasingResources(order) + sources.flatMap { row ->
-            val record = decodeRecord(command.scope, row)
-            listOf(authorizationResource(row.key.id), authorizationResource(record.authorizedBy))
-        } + RecoveryResourceKey(RecoveryResourceKind.SUPPLIER_SETTLEMENT, purchasingReferenceResource(reference)) + authorizationResource(command.actorId)
-        command.requireLegacyEffects(ProposedOutcome.Apply(purchasingResult("purchasing.order_approved", order.id, Revision(1)),
-            changes, claims, mustCommitBefore = order.validUntil), resources)
+        val expected = ProposedOutcome.Apply(purchasingResult("purchasing.order_approved", order.id, Revision(1)),
+            changes, claims, mustCommitBefore = deadline)
+        if (finalDecisionUnavailable) {
+            command.inspectUnqualifiedFinitePurchaseApproval(expected, resources)
+            return false
+        }
+        command.requireLegacyEffects(expected, resources)
         return true
     }
 

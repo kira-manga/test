@@ -1,0 +1,203 @@
+{
+  "schema": "new-source-non-inheriting-traceability/v1",
+  "utc": "2026-10-27T10:27:18.571159+00:00",
+  "metadata_author": "/root",
+  "base_git_commit": "48809bfea7d824e32d8df62e7e641457b7d93f4e",
+  "source_fingerprint_sha256": "b8a1ead60b813683077361c18419ece4a797d1f46c2fff145dc30c7819c2f4ac",
+  "source_input_count": 778,
+  "new_component_implementer_and_integrator": "/root",
+  "source_reviewer": "/root (lead only; NOT independent review)",
+  "new_components": [
+    "Append-only closed-cash explanations through UI, durable client intent/result/ACK and production command/read registration",
+    "Own/reviewer five-note paging with original close, author, evidence and operation binding",
+    "Missing/foreign count-history cursor refusal without weakening corrupt-source checks",
+    "Cash form reason limits aligned to existing 256-character domain contract"
+  ],
+  "production_files": {
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalCashCloseNotesWorkflow.kt": "464a383503635767bb67421cd617b5d74facd165f3a9c6309dce6713a4f5fb28",
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalCashClosingWorkflow.kt": "3c00d3e4f834755a49fca6193b21059452219bce5b93a314b226f4c24bf37037",
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalCashCountWorkflow.kt": "3fbfaf21401f4886848d73bd8bfe29b0941f731b9cb1a523453c6f5decda12b9",
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalCashWorkflow.kt": "2697db3cf01fd773f715f6b326dbfd8ff6adfdc3d9d75c98f01d1049f1c96f72",
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalWorkflowLabels.kt": "349017bea331aa26c0390c1b6cae0ac7d19fda0cbf3f78179646985f5926a960",
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalWorkflowMapping.kt": "34fa740b052046e06b1024c58d0f39a37686c423cb74dba92336df45e74f0729",
+    "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashCloseNotes.kt": "ef690fa03ae08858745c43633d33f272d59b790b20609cebbdecdeaa6b4af9db",
+    "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashCountReads.kt": "019d345509c35c8263d2287045e3fe398af88c9e77cb48993e14c66ffb66cf3c",
+    "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashCountStorage.kt": "ec3836411d8d22a195dfe855a38e3e7bb93ed211b9ca24b7ff814794260e7a4e",
+    "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt": "8841a16e9a0f4a3dd8bd11a45944a0821e88d8064a27b025e3c74dc6c14ebfba",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt": "114a5fc15cecdcd357750fe5037a2428707b9bed6a5411278d8256896e589bbf",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt": "d091866b4fea361468c0ecc1c0968a3254f2fe8dc705672834c5bfd5aab5c675"
+  },
+  "source_requirements": [
+    "POS_OPERATIONAL_SPECIFICATION.md §4.3 step7 (linked explanations)",
+    "POS_OPERATIONAL_SPECIFICATION.md §9 and PAY-10 remain separate unfinished financial corrections"
+  ],
+  "independent_designer_for_existing_cash_cases": "/root/qa_commerce",
+  "existing_frozen_case_links": [
+    "COM-CASH-04-I",
+    "COM-CASH-04-E",
+    "COM-CASH-05-I",
+    "COM-CASH-05-E",
+    "COM-CASH-10-I",
+    "COM-CASH-10-E",
+    "COM-CASH-11-I",
+    "COM-CASH-11-E",
+    "COM-PAY-10-I",
+    "COM-PAY-10-E"
+  ],
+  "case_links_are_complete_coverage": false,
+  "note_specific_independent_designer": null,
+  "new_independent_test_design": "MISSING for explanatory note command/read, paging/CAS/permission/restart and UI integration; no helper reactivated or implementation-derived oracle authored",
+  "frozen_hashes": {
+    "qa/pos/freezes/commerce-v1/cases.json": "755831e35d5fb93bc2f48828d891b34f4147b103549a97fb05e5ee9716ea9d04",
+    "qa/pos/freezes/commerce-v1/FREEZE-MANIFEST.json": "45b4e5cdf94f73fb51726acacfe96f742ca4a61d167ad425d5637a277a2eec0d",
+    "qa/pos/freezes/commerce-v1/ISOLATION.md": "2cd1f621b6c7f19eba7903d314f5a92f04201c37ffeb6a37ae4be02b79cabfd5",
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/freezes/auth-v1/FREEZE-MANIFEST.json": "697f7732ac1b6f24bf7b854b9f605d3cf2b2c48c32b50db2285219fbe5f52018",
+    "qa/pos/freezes/auth-v1/ISOLATION.md": "1c3db4bd9ae0ccccd32cd0b8769dc1622ad74e5dce70e03f9e1d35d241eeda23"
+  },
+  "new_test_cases_or_expected_values_authored": false,
+  "modified_test_inputs_assertions_or_expected_values": false,
+  "independent_acceptance_executor": "NO_CURRENT_SOURCE_ACCEPTANCE_EXECUTION",
+  "existing_regression_executor": "/root; unchanged historical regressions, NOT independent acceptance",
+  "current_existing_regression_counts": {
+    "tests": 153,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "evidence": [
+    {
+      "packet": "apps/pos/.workspace/evidence/local-compile/20261027T102150.627525Z-8a4a4f40b8c94402ab78e2d1393e1ff6",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "source_fingerprint_sha256": "b8a1ead60b813683077361c18419ece4a797d1f46c2fff145dc30c7819c2f4ac",
+      "verification_sha256": "5c378132f35d9fd4a3a57d037cb5c1e7fdc1c492b1c0b6f0ed646351c175b576",
+      "source_manifest_sha256": "fe0cab3098d05917de2eb1eb4fc3b6b5f99f8d57c56c10e0ae657f71755ea3ff",
+      "durations_seconds": [
+        85.704
+      ],
+      "source_unchanged": true
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-only/20261027T102318.691202Z",
+      "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+      "source_fingerprint_sha256": "b8a1ead60b813683077361c18419ece4a797d1f46c2fff145dc30c7819c2f4ac",
+      "verification_sha256": "90a0d6eecc23d56d5fad097082ad2fc1eb6ce13534e32b542a9f9aea15923023",
+      "source_manifest_sha256": "fe0cab3098d05917de2eb1eb4fc3b6b5f99f8d57c56c10e0ae657f71755ea3ff",
+      "durations_seconds": [
+        44.897
+      ],
+      "source_unchanged": true
+    }
+  ],
+  "earlier_evidence_not_inherited": [
+    {
+      "packet": "apps/pos/.workspace/evidence/local-compile/20261027T094835.513989Z-489001d1ffd143ceb7af7d2483cafdbe",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "source_fingerprint_sha256": "ed90e11c350ef1f3a37df25acacdb709f1def574d366c604bff2b0350bfc7a86",
+      "verification_sha256": "99331beb90fef309861eed360886f7256fe6530c7fd0081e3617af22b2ba10c8",
+      "source_manifest_sha256": "bbcbd92e394ce9225d71476b9e03a2844ddaf526bdf23e103f0420e45193ca84",
+      "durations_seconds": [
+        340.455
+      ],
+      "source_unchanged": true
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-only/20261027T095438.045265Z",
+      "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+      "source_fingerprint_sha256": "ed90e11c350ef1f3a37df25acacdb709f1def574d366c604bff2b0350bfc7a86",
+      "verification_sha256": "687ea890a3efdd97e1d77e3ab1adb7d3d6ce2d3af21e5f61ca8856bf73267731",
+      "source_manifest_sha256": "bbcbd92e394ce9225d71476b9e03a2844ddaf526bdf23e103f0420e45193ca84",
+      "durations_seconds": [
+        70.553
+      ],
+      "source_unchanged": true
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-only/20261027T095716.308816Z",
+      "status": "FAIL",
+      "source_fingerprint_sha256": "ed90e11c350ef1f3a37df25acacdb709f1def574d366c604bff2b0350bfc7a86",
+      "verification_sha256": "a576437868087a7fde2161289b408e21a0615d9d2b1ae07006d7a9fb63760f66",
+      "source_manifest_sha256": "bbcbd92e394ce9225d71476b9e03a2844ddaf526bdf23e103f0420e45193ca84",
+      "durations_seconds": [
+        46.945
+      ],
+      "source_unchanged": true
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-only/20261027T095805.619314Z",
+      "status": "FAIL",
+      "source_fingerprint_sha256": "ed90e11c350ef1f3a37df25acacdb709f1def574d366c604bff2b0350bfc7a86",
+      "verification_sha256": "2b6645d8efb512c67978ca8d6aec5e9bbebfe1f956673fc656a7ba97ef207fc2",
+      "source_manifest_sha256": "bbcbd92e394ce9225d71476b9e03a2844ddaf526bdf23e103f0420e45193ca84",
+      "durations_seconds": [
+        63.944
+      ],
+      "source_unchanged": true
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-compile/20261027T101142.131411Z-f8250898122a43a7a718f4ec92882782",
+      "status": "FAIL",
+      "source_fingerprint_sha256": "4a97084aaa3d1bcd12b635767eee75e18b0a8aaa24d442d83cf6aa5a1d0ae746",
+      "verification_sha256": "080397a29a9c71cf1c7628a8e06e12058cc0283c5cc7c030be880ee62cde60e5",
+      "source_manifest_sha256": "8baac5c06ab3afd64dcb3dd9c24bf2e4a72c0be4c5c1de0e112047d2ffd31a39",
+      "durations_seconds": [
+        52.641
+      ],
+      "source_unchanged": true
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-compile/20261027T101338.392400Z-6f59b6ad2a4149ad9fda6fdb6e38cf9f",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "source_fingerprint_sha256": "097a257763a43e1722febb43ca67c5ea87ad39d035292368ea235163a1c500ed",
+      "verification_sha256": "6484bd81fd22a177302b161dfabec6037478e9a00e7f131767436a7032703578",
+      "source_manifest_sha256": "5a72046c54f8fedb957d5f3f5fbf10e0c7656d8248375ce64ee31e4c6a14d0fa",
+      "durations_seconds": [
+        224.142
+      ],
+      "source_unchanged": true
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-only/20261027T101812.279136Z",
+      "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+      "source_fingerprint_sha256": "097a257763a43e1722febb43ca67c5ea87ad39d035292368ea235163a1c500ed",
+      "verification_sha256": "bf1f578f58193198e1f91612c8bb59cf926e0966b9302935aad2d38350614b67",
+      "source_manifest_sha256": "5a72046c54f8fedb957d5f3f5fbf10e0c7656d8248375ce64ee31e4c6a14d0fa",
+      "durations_seconds": [
+        60.486
+      ],
+      "source_unchanged": true
+    }
+  ],
+  "database_latest_attempt": "ed90e11c... failed compileTestKotlinJvm: RoomPersistentThrottleStoreTest invokes removed transaction callback. Zero database tests executed in that attempt; historical623/461 XML is not current execution.",
+  "security_latest_attempt": "ed90e11c... ran139;2 existing protected-table expectations failed. Not rerun on cash-only source.",
+  "known_verification_blockers": [
+    "Full native/Room runtime publication and genuine client journal enrollment missing",
+    "Database harness compilation and owned-native startup fixture remain unresolved; no raw production callback or legacy schema7 opener added",
+    "Note-specific independent design/source review and actual production integration remain missing",
+    "PAY-10 monetary reclassification and complete local workflows remain required",
+    "No current APK/native device/LAN/restore or all-platform/peripheral qualification"
+  ],
+  "original_requirements": {
+    "features": 105,
+    "scenarios": 141,
+    "gates": 79,
+    "local_or_mixed_not_accepted": 318,
+    "central_only_deferred_not_pass": [
+      "Q-BE-01",
+      "Q-BE-02",
+      "Q-BE-03",
+      "Q-BE-04",
+      "Q-BE-05",
+      "Q-BE-06",
+      "Q-BE-07"
+    ]
+  },
+  "source_status_inheritance": "NONE",
+  "whole_case_implementers": "UNKNOWN where not separately established; component work does not assign whole-case authorship",
+  "central_implementation_and_verification": "HELD_NOT_RUN",
+  "source_matrices_reused_for_structure_only": [
+    "qa/pos/traceability/runtime-authentication-20261027/REQUIREMENT-STATUS.csv",
+    "qa/pos/traceability/current-23e532f-v1/STRUCTURAL-REFERENCES.json"
+  ],
+  "requirement_table_sha256": "a28e3679eead0457e924b47bd4fcea66f9282f8b2c4c0edd0a3fea982fe54ac9"
+}

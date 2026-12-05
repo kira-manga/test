@@ -127,7 +127,7 @@ internal suspend fun observeArrivalStockV2(stock: LocalStockRepository, view: Co
             val position = arrivalRelationalPositionV2(row)
             check(items.getValue(skuId) != null && position.value.key.pool.skuId == skuId &&
                 position.value.key.lotId == lotId && positions.put(row.key, position) == null)
-            requireRelationalStockSerialPosition(read, stock, position.value)
+            requireRelationalStockSerialPosition(read, stock, position.value, row)
         }
     }
     return ArrivalStockCutV2(view.scope, ArrivalStockProfileV2.RELATIONAL_V2, requireArrivalStockActivationV2(activation),

@@ -1,0 +1,72 @@
+original_id,original_title,current_deliverable_url,original_prerequisites,original_scope_owners
+E3-001,Qualify the retained-launch record,https://github.com/ukkera/kmp-apps/issues/66,None,#15 #55 #56 #57
+E3-002,Qualify existing-only startup in the shared coordinator,https://github.com/ukkera/kmp-apps/issues/72,E3-001,#15 #55 #56 #57 #59
+E3-003,Deliver the minimal Android original-setup fixture,https://github.com/ukkera/kmp-apps/issues/224,E3-002,#15 #55 #59
+E3-004,Resume the original native installation acknowledgement,https://github.com/ukkera/kmp-apps/issues/225,E3-003,#15 #51 #55 #59
+E3-005,Make setup delivery and responsible go-live acknowledgement explicit,https://github.com/ukkera/kmp-apps/issues/226,E3-004,#15 #13 #59
+E3-006,Qualify Android persisted STOP and lifecycle ownership,https://github.com/ukkera/kmp-apps/issues/227,"E3-002,E3-003",#15 #55 #63
+E3-007,Enforce setup training/live namespace separation,https://github.com/ukkera/kmp-apps/issues/228,E3-003,#15 #12 #59
+E3-008,Add compatible installed-application identity variants,https://github.com/ukkera/kmp-apps/issues/78,E3-001,#56 #57 #12
+E3-009,Add compatible native namespace and opened-object identities,https://github.com/ukkera/kmp-apps/issues/229,E3-008,#56 #57 #51
+E3-010,Add compatible boot and lifetime observations,https://github.com/ukkera/kmp-apps/issues/230,E3-008,#56 #57 #14
+E3-011,Define and bind native protection policies without downgrade,https://github.com/ukkera/kmp-apps/issues/231,"E3-008,E3-010",#56 #57 #14
+E3-012,Carry new target profiles through native/SDK association,https://github.com/ukkera/kmp-apps/issues/232,"E3-008,E3-009,E3-011",#49 #56 #57 #16
+E3-013,Qualify the shared owned-Room startup boundary,https://github.com/ukkera/kmp-apps/issues/233,"E3-009,E3-010,E3-011",#12 #51 #56 #57 #59
+E3-014,Windows: observe native context and storage objects,https://github.com/ukkera/kmp-apps/issues/234,"E3-008,E3-009,E3-010",#56 #12
+E3-015,Windows: original protected key custody,https://github.com/ukkera/kmp-apps/issues/235,"E3-014,E3-011",#56 #14 #51
+E3-016,Windows: acquire owned current-schema Room,https://github.com/ukkera/kmp-apps/issues/236,"E3-014,E3-015,E3-013",#56 #12 #51 #59
+E3-017,Windows: protected client journals and secrets,https://github.com/ukkera/kmp-apps/issues/237,"E3-015,E3-016",#56 #14 #50 #59
+E3-018,Windows: compose the real Master application,https://github.com/ukkera/kmp-apps/issues/238,"E3-016,E3-017,E3-002,E3-004",#56 #15 #55 #59
+E3-019,Windows: compose the real Client application,https://github.com/ukkera/kmp-apps/issues/239,"E3-017,E3-018,E3-012",#56 #16 #49 #50 #59
+E3-020,Windows: minimal genuine setup/reopen fixture,https://github.com/ukkera/kmp-apps/issues/240,"E3-018,E3-019,E3-003",#56 #15 #51 #59
+E3-021,macOS: observe native context and storage objects,https://github.com/ukkera/kmp-apps/issues/241,"E3-008,E3-009,E3-010",#56 #12
+E3-022,macOS: original protected key custody,https://github.com/ukkera/kmp-apps/issues/242,"E3-021,E3-011",#56 #14 #51
+E3-023,macOS: acquire owned current-schema Room,https://github.com/ukkera/kmp-apps/issues/243,"E3-021,E3-022,E3-013",#56 #12 #51 #59
+E3-024,macOS: protected client journals and secrets,https://github.com/ukkera/kmp-apps/issues/244,"E3-022,E3-023",#56 #14 #50 #59
+E3-025,macOS: compose the real Master application,https://github.com/ukkera/kmp-apps/issues/245,"E3-023,E3-024,E3-002,E3-004",#56 #15 #55 #59
+E3-026,macOS: compose the real Client application,https://github.com/ukkera/kmp-apps/issues/246,"E3-024,E3-025,E3-012",#56 #16 #49 #50 #59
+E3-027,macOS: minimal genuine setup/reopen fixture,https://github.com/ukkera/kmp-apps/issues/247,"E3-025,E3-026,E3-003",#56 #15 #51 #59
+E3-028,iPhone/iPad: observe native context and storage objects,https://github.com/ukkera/kmp-apps/issues/248,"E3-008,E3-009,E3-010",#57 #12
+E3-029,iPhone/iPad: original protected key custody,https://github.com/ukkera/kmp-apps/issues/249,"E3-028,E3-011",#57 #14 #51
+E3-030,iPhone/iPad: acquire owned current-schema Room,https://github.com/ukkera/kmp-apps/issues/250,"E3-028,E3-029,E3-013",#57 #12 #51 #59
+E3-031,iPhone/iPad: protected client journals and secrets,https://github.com/ukkera/kmp-apps/issues/251,"E3-029,E3-030",#57 #14 #50 #59
+E3-032,iPhone/iPad: compose the real Master application,https://github.com/ukkera/kmp-apps/issues/252,"E3-030,E3-031,E3-002,E3-004",#57 #15 #55 #59
+E3-033,iPhone/iPad: compose the real Client application,https://github.com/ukkera/kmp-apps/issues/253,"E3-031,E3-032,E3-012",#57 #16 #49 #50 #59
+E3-034,iPhone/iPad: minimal genuine setup/reopen fixture,https://github.com/ukkera/kmp-apps/issues/254,"E3-032,E3-033,E3-003",#57 #15 #51 #59
+E3-035,Qualify real employee login and durable throttling,https://github.com/ukkera/kmp-apps/issues/255,"E3-003,E3-013",#13 #14 #59
+E3-036,Qualify refresh rotation and lost-response recovery,https://github.com/ukkera/kmp-apps/issues/256,E3-035,#14 #50 #59
+E3-037,Enforce interactive session limits and explicit device move,https://github.com/ukkera/kmp-apps/issues/257,"E3-035,E3-036",#14 #13 #50
+E3-038,Complete delegated employee enrollment and current directory discovery,https://github.com/ukkera/kmp-apps/issues/258,E3-035,#13 #15 #59
+E3-039,Complete explicit role policy authoring and activation,https://github.com/ukkera/kmp-apps/issues/259,E3-038,#13 #14 #59
+E3-040,Complete delegated credential reset,https://github.com/ukkera/kmp-apps/issues/260,"E3-038,E3-039",#13 #14 #59
+E3-041,Complete employee disable and affected-session revocation,https://github.com/ukkera/kmp-apps/issues/261,"E3-039,E3-040",#13 #14 #50 #59
+E3-042,Complete exact-action approval request and decision,https://github.com/ukkera/kmp-apps/issues/262,"E3-035,E3-039",#13 #12 #59
+E3-043,Retire approval workflows and preserve unknown originals,https://github.com/ukkera/kmp-apps/issues/263,E3-042,#13 #14 #50 #59
+E3-044,Qualify original native/SDK pairing ceremony,https://github.com/ukkera/kmp-apps/issues/264,"E3-012,E3-038",#16 #49 #59
+E3-045,Admit the exact original device at the Master,https://github.com/ukkera/kmp-apps/issues/265,"E3-044,E3-039",#16 #49 #13 #59
+E3-046,Revoke device trust on current connections,https://github.com/ukkera/kmp-apps/issues/266,"E3-045,E3-041",#16 #49 #50 #59
+E3-047,Require explicit readmission after changed or retired identity,https://github.com/ukkera/kmp-apps/issues/267,"E3-045,E3-046",#16 #49 #59
+E3-048,Qualify authentication on the exact SDK physical session,https://github.com/ukkera/kmp-apps/issues/268,"E3-036,E3-045",#16 #49 #50 #59
+E3-049,Inventory protected routes and enforce compatible admission,https://github.com/ukkera/kmp-apps/issues/269,E3-048,#12 #16 #48 #59
+E3-050,Qualify durable command intent and atomic outcome,https://github.com/ukkera/kmp-apps/issues/270,"E3-035,E3-049",#12 #51 #59
+E3-051,Qualify original-result recovery under current authority,https://github.com/ukkera/kmp-apps/issues/271,"E3-050,E3-046",#12 #14 #16 #51 #59
+E3-052,Qualify snapshot pagination and missed-notification pull,https://github.com/ukkera/kmp-apps/issues/114,"E3-049,E3-051",#16 #12 #59
+E3-053,Qualify subscription revocation and safe resynchronization,https://github.com/ukkera/kmp-apps/issues/114,"E3-052,E3-046",#16 #14 #50 #59
+E3-054,Qualify LAN discovery and numeric fallback without trust bypass,https://github.com/ukkera/kmp-apps/issues/272,"E3-047,E3-048",#16 #48 #49 #55 #56 #57
+E3-055,Complete granular permission-loss cleanup,https://github.com/ukkera/kmp-apps/issues/273,"E3-039,E3-051,E3-053",#14 #50 #59
+E3-056,Qualify exact-owner cleanup and replacement failures,https://github.com/ukkera/kmp-apps/issues/274,"E3-002,E3-048,E3-055",#14 #16 #50 #59
+E3-057,Prove permission/session/device mutation versus command commit,https://github.com/ukkera/kmp-apps/issues/275,"E3-041,E3-046,E3-050,E3-055",#12 #13 #14 #16 #59
+E3-058,Qualify authentication and throttle cold-history replay,https://github.com/ukkera/kmp-apps/issues/276,"E3-035,E3-036,E3-013",#12 #14 #51 #59
+E3-059,Qualify employee and activated-policy cold-history replay,https://github.com/ukkera/kmp-apps/issues/277,"E3-038,E3-039,E3-058",#12 #13 #51 #59
+E3-060,Qualify device admission and revocation cold-history replay,https://github.com/ukkera/kmp-apps/issues/278,"E3-045,E3-046,E3-047,E3-058",#12 #16 #49 #51 #59
+E3-061,Qualify approval original history and held-runtime response,https://github.com/ukkera/kmp-apps/issues/279,"E3-042,E3-043,E3-057,E3-058",#12 #13 #51 #59
+E3-063,Close the installed-route native-history inventory,https://github.com/ukkera/kmp-apps/issues/51,"E3-049,E3-051,E3-061,E3-058,E3-059,E3-060",#12 #51 #59
+E3-062,Qualify bounded history growth and recovery failure behavior,https://github.com/ukkera/kmp-apps/issues/280,"E3-058,E3-059,E3-060,E3-061,E3-063",#12 #51 #59
+E3-064,Consume official durable-result/Receipt support when available,https://github.com/ukkera/kmp-apps/issues/106,E3-051; official upstream #543 release/API,#16 #48 #59
+E3-065,Android phone/tablet: deliver the bounded foundation acceptance build,https://github.com/ukkera/kmp-apps/issues/340,"E3-006,E3-005,E3-007,E3-037,E3-041,E3-047,E3-051,E3-054,E3-055,E3-056,E3-057,E3-063,E3-062",#55 #43 #59 #61 #63
+E3-066,Windows Desktop: deliver the bounded foundation acceptance build,https://github.com/ukkera/kmp-apps/issues/341,"E3-020,E3-005,E3-007,E3-037,E3-041,E3-047,E3-051,E3-054,E3-055,E3-056,E3-057,E3-063,E3-062",#56 #43 #59 #61 #63
+E3-067,macOS Desktop: deliver the bounded foundation acceptance build,https://github.com/ukkera/kmp-apps/issues/342,"E3-027,E3-005,E3-007,E3-037,E3-041,E3-047,E3-051,E3-054,E3-055,E3-056,E3-057,E3-063,E3-062",#56 #43 #59 #61 #63
+E3-068,iPhone: deliver the bounded foundation acceptance build,https://github.com/ukkera/kmp-apps/issues/349,"E3-034,E3-005,E3-007,E3-037,E3-041,E3-047,E3-051,E3-054,E3-055,E3-056,E3-057,E3-063,E3-062",#57 #43 #59 #61 #63
+E3-069,iPad: deliver the bounded foundation acceptance build,https://github.com/ukkera/kmp-apps/issues/349,"E3-034,E3-068,E3-005,E3-007,E3-037,E3-041,E3-047,E3-051,E3-054,E3-055,E3-056,E3-057,E3-063,E3-062",#57 #43 #59 #61 #63
+E3-070,Qualify ordered Master/Client platform combinations,https://github.com/ukkera/kmp-apps/issues/281,"E3-065,E3-066,E3-067,E3-068,E3-069",#16 #48 #49 #59 #61 #63
+E3-071,Reconcile Epic #3 development and verification exit,https://github.com/ukkera/kmp-apps/issues/282,All required E3 tasks and any exact installed-profile gap tasks from E3-063,#3 #12 #13 #14 #15 #16 #48 #49 #50 #51 #55 #56 #57 #58 #59 #61 #63

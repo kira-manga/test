@@ -12,6 +12,7 @@ import com.ukkera.pos.inventory.store.LocalStockCompositeVerifier
 import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.inventory.store.LocalStockAuthorityReader
 import com.ukkera.pos.inventory.store.LocalStockRelationalCompositeVerifier
+import com.ukkera.pos.inventory.store.LocalStockStoreProfile
 import com.ukkera.pos.database.StockStreamingCommandsV2
 import com.ukkera.pos.recovery.OperationIdentity
 import com.ukkera.pos.security.LocalGatewayCredentials
@@ -61,7 +62,8 @@ public object LocalSalesHandlers {
     public fun normalizedStockCompositeVerifiers(quotes: TransactionSalesStockQuoteSource,
         recipes: TransactionFoodStockSource,
         tenderPolicies: HistoricalSalesTenderPolicySourceV1 = UnavailableHistoricalSalesTenderPolicySourceV1): List<LocalStockRelationalCompositeVerifier> = listOf(
-        LocalCollectionCompositeVerifier.normalized(quotes, tenderPolicies), LocalFoodStockServices.producer(recipes), LocalReturnStockProducer())
+        LocalCollectionCompositeVerifier.normalized(quotes, tenderPolicies), LocalFoodStockServices.producer(recipes),
+        LocalReturnStockProducer(tenderPolicies), LocalProductionBatchCompositeVerifier(), LocalFloorTableOpsCompositeVerifier())
 
     /** No gateway/registry activation, writer right or physical monetary admission is supplied. */
     public fun normalizedStockCommands(stock: LocalStockRepository, authority: LocalStockAuthorityReader,
@@ -69,13 +71,23 @@ public object LocalSalesHandlers {
         tenderPolicies: HistoricalSalesTenderPolicySourceV1 = UnavailableHistoricalSalesTenderPolicySourceV1,
         foodCheckRefusals: LocalFoodCheckRefusalSupport? = null): List<MasterCommandHandler> = listOf(
         LocalCollectionStockHandler(stock, authority, quotes, tenderPolicies), LocalFoodStockServices.handler(stock, authority, recipes, foodCheckRefusals),
-        LocalReturnStockHandler(stock, authority))
+        LocalReturnStockHandler(stock, authority, tenderPolicies))
 
     /** Recipient discovery and responsibility use the same original-stock proof as order reads. */
     public fun foodHandoffReads(stock: LocalStockRepository,
         tenderPolicies: HistoricalSalesTenderPolicySourceV1 = UnavailableHistoricalSalesTenderPolicySourceV1): List<MasterReadHandler> = listOf(
         LocalFoodHandoffDirectoryReadHandler(), LocalFoodHandoffResponsibilityReadHandler(LocalFoodHandoffPrecollection))
         .map { CommerceReadHandler(it, stock, tenderPolicies) }
+
+    /** Availability and valuation can both revisit the same closed payment and return sources. */
+    public fun stockValuationReads(reads: List<MasterReadHandler>, stock: LocalStockRepository,
+        tenderPolicies: HistoricalSalesTenderPolicySourceV1): List<MasterReadHandler> =
+        reads.map { read ->
+            if (read.key == LocalStockStoreProfile.COSTS || read.key == LocalStockStoreProfile.QUANTITIES ||
+                read.key == LocalStockStoreProfile.QUANTITY_POSITION)
+                CommerceReadHandler(read, stock, tenderPolicies, shareReturnProofs = true)
+            else read
+        }
 
     public fun commands(stock: LocalStockRepository, quoteSource: TransactionSalesQuoteSource,
         tenderSource: TransactionSalesTenderSource, returnPolicy: TransactionSalesReturnPolicySource,
@@ -93,7 +105,16 @@ public object LocalSalesHandlers {
         CommerceCommandHandler(LocalRetailCustomerReceiptHandler(), stock, tenderPolicies, originalSources), LocalBranchReportExportHandler(),
         LocalPaymentCorrectionHandler(stock, tenderSource, tenderPolicies),
         CommerceCommandHandler(LocalExchangeHandler(stock, tenderPolicies), stock, tenderPolicies, originalSources),
-        CommerceCommandHandler(LocalDepositHandler(depositTerms), stock, tenderPolicies, originalSources))
+        CommerceCommandHandler(LocalDepositHandler(depositTerms), stock, tenderPolicies, originalSources),
+        CommerceCommandHandler(LocalTipHandler(), stock, tenderPolicies, originalSources),
+        LocalFiscalDocumentHandler(), LocalDestinationQueueHandler(),
+        LocalDocumentReprintHandler(),
+        LocalFulfillmentHandler(), LocalSuppliedUnpaidHandler(),
+        LocalOperationalAlertHandler(),
+        LocalKitchenRoutingHandler(), LocalFloorTableOpsHandler(stock),
+        LocalProductionBatchHandler(stock), LocalConfigurableKitHandler(),
+        LocalPeripheralOutputHandler(),
+        LocalAuthorityHandoverHandler())
 
     public fun reads(stock: LocalStockRepository, foodRecipes: TransactionFoodRecipeSourceV1? = null,
         tenderPolicies: HistoricalSalesTenderPolicySourceV1 = UnavailableHistoricalSalesTenderPolicySourceV1,
@@ -101,8 +122,20 @@ public object LocalSalesHandlers {
         listOf(LocalCashReadHandler(), LocalCashCloseReadHandler(), LocalCashCountReadHandler(), LocalCashCloseNotesReadHandler(), LocalSafeFloatReadHandler(), LocalOrderReadHandler(), LocalOrderReadHandler.withStockProfile(), LocalManagerOrderReviewReadHandler(), LocalManagerOriginalQuoteReadHandler(), LocalManagerReassignmentReadHandler(), LocalCollectionReadHandler(stock), LocalReturnReadHandler(),
             LocalHistoricalFinancialReadHandler(), LocalCollectionStockReadHandler(stock), LocalReturnStockReadHandler(stock), LocalReturnCaseReadHandler(),
             LocalRetailCustomerReceiptReadHandler(), LocalBranchReportReadHandler(stock, foodRecipes), LocalBranchReportExportReadHandler(),
-            LocalPaymentCorrectionReadHandler(stock, tenderPolicies), LocalDepositReadHandler())
-            .map { CommerceReadHandler(it, stock, tenderPolicies, originalSources) }
+            LocalPaymentCorrectionReadHandler(stock, tenderPolicies), LocalDepositReadHandler(), LocalTipReadHandler(),
+            LocalAccountingExportReadHandler(), LocalDestinationQueueReadHandler(),
+            LocalImmutableDocumentReadHandler(), LocalDocumentReprintReadHandler(),
+            LocalFulfillmentReadHandler(), LocalSuppliedUnpaidReadHandler(),
+            LocalOperationalAlertReadHandler(), LocalBranchFreshnessReadHandler(), LocalBranchSummaryReadHandler(foodRecipes),
+            LocalKitchenRoutingReadHandler(), LocalFloorTableOpsReadHandler(),
+            LocalProductionBatchReadHandler(), LocalConfigurableKitReadHandler(),
+            LocalPeripheralOutputReadHandler(),
+            LocalAuthorityHandoverReadHandler())
+            .map {
+                CommerceReadHandler(it, stock, tenderPolicies, originalSources,
+                    shareReturnProofs = it is LocalReturnReadHandler || it is LocalBranchReportReadHandler || it is LocalReturnStockReadHandler || it is LocalBranchSummaryReadHandler,
+                    batchPointReads = it is LocalBranchSummaryReadHandler)
+            }
 }
 
 /**
@@ -117,7 +150,15 @@ public class LocalSalesService(private val endpoint: LocalMasterEndpoint) {
             LocalSalesStoreProfile.COLLECTION_COMMAND_V2, LocalSalesStoreProfile.RETURN_COMMAND_V2,
             LocalReturnCaseProfileV1.COMMAND, LocalRetailCustomerReceiptCodec.COMMAND,
             LocalBranchReportExportCodecV1.COMMAND, LocalCashCloseNoteCodec.COMMAND, LocalSafeFloatCodec.COMMAND, StockStreamingCommandsV2.COLLECTION,
-            StockStreamingCommandsV2.RETURN, LocalPaymentCorrectionCodec.COMMAND, LocalExchangeCodec.COMMAND, LocalDepositCodec.COMMAND)) { "sales.command.unsupported" }
+            StockStreamingCommandsV2.RETURN, LocalPaymentCorrectionCodec.COMMAND, LocalExchangeCodec.COMMAND, LocalDepositCodec.COMMAND, LocalTipCodec.COMMAND,
+            LocalFiscalDocumentCodec.COMMAND, LocalDestinationQueueCodec.COMMAND,
+            LocalImmutableDocumentCodec.REPRINT_COMMAND,
+            LocalFulfillmentCodec.COMMAND, LocalSuppliedUnpaidCodec.COMMAND,
+            LocalOperationalAlertCodec.COMMAND,
+            LocalKitchenRoutingCodec.COMMAND, LocalFloorTableOpsCodec.COMMAND,
+            LocalProductionBatchCodec.COMMAND, LocalConfigurableKitCodec.COMMAND,
+            LocalPeripheralOutputCodec.COMMAND,
+            LocalAuthorityHandoverCodec.COMMAND)) { "sales.command.unsupported" }
         return endpoint.execute(credentials, request)
     }
     public suspend fun lookup(credentials: LocalGatewayCredentials, originalIdentity: OperationIdentity): LookupReply =
@@ -127,7 +168,15 @@ public class LocalSalesService(private val endpoint: LocalMasterEndpoint) {
             LocalCollectionReadCodec.QUERY, LocalReturnReadCodec.QUERY, LocalFinancialReadCodecV2.QUERY,
             LocalCollectionStockReadCodecV2.QUERY, LocalReturnStockProfileV1.QUERY, LocalReturnCaseReadCodecV1.QUERY, LocalRetailCustomerReceiptReadCodec.QUERY,
             LocalBranchReportReadCodec.QUERY, LocalBranchReportExportCodecV1.QUERY,
-            LocalPaymentCorrectionCodec.QUERY, LocalDepositCodec.QUERY)) { "sales.query.unsupported" }
+            LocalPaymentCorrectionCodec.QUERY, LocalDepositCodec.QUERY, LocalTipCodec.QUERY,
+            LocalFiscalDocumentCodec.QUERY, LocalDestinationQueueCodec.QUERY,
+            LocalImmutableDocumentCodec.DOCUMENT_QUERY, LocalImmutableDocumentCodec.REPRINT_QUERY,
+            LocalFulfillmentCodec.QUERY, LocalSuppliedUnpaidCodec.QUERY,
+            LocalOperationalAlertCodec.QUERY, LocalBranchFreshnessCodec.QUERY, LocalBranchSummaryCodec.QUERY,
+            LocalKitchenRoutingCodec.QUERY, LocalFloorTableOpsCodec.QUERY,
+            LocalProductionBatchCodec.QUERY, LocalConfigurableKitCodec.QUERY,
+            LocalPeripheralOutputCodec.READ,
+            LocalAuthorityHandoverCodec.READ)) { "sales.query.unsupported" }
         return endpoint.read(credentials, request)
     }
 }

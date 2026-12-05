@@ -59,6 +59,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -112,6 +113,118 @@ import com.ukkera.pos.app.navigation.AppRoute
 import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.navigation.RouteRegistry
+import com.ukkera.pos.types.DomainId
+
+internal data class CustomerReceiptLookupParse(
+    val saleId: DomainId?,
+    val operationId: DomainId?,
+    val saleIdInvalid: Boolean,
+    val operationIdInvalid: Boolean,
+) {
+    val selector: String?
+        get() = when {
+            saleId == null || saleIdInvalid || operationIdInvalid -> null
+            operationId == null -> "customer-receipt:${saleId.value}"
+            else -> "customer-receipt-event:${saleId.value}:${operationId.value}"
+        }
+}
+
+internal fun parseCustomerReceiptLookup(saleInput: String, operationInput: String): CustomerReceiptLookupParse {
+    val trimmedSale = saleInput.trim()
+    val trimmedOp = operationInput.trim()
+    val saleId = if (trimmedSale.isEmpty()) null else runCatching { DomainId(trimmedSale) }.getOrNull()
+    val opId = if (trimmedOp.isEmpty()) null else runCatching { DomainId(trimmedOp) }.getOrNull()
+    return CustomerReceiptLookupParse(
+        saleId = saleId,
+        operationId = opId,
+        saleIdInvalid = trimmedSale.isNotEmpty() && saleId == null,
+        operationIdInvalid = trimmedOp.isNotEmpty() && opId == null,
+    )
+}
+
+internal fun extractCustomerReceiptLookupInputs(search: String): Pair<String, String>? {
+    val trimmed = search.trim()
+    return when {
+        trimmed.startsWith("customer-receipt:") -> trimmed.removePrefix("customer-receipt:") to ""
+        trimmed.startsWith("customer-receipt-event:") -> {
+            val parts = trimmed.removePrefix("customer-receipt-event:").split(':')
+            if (parts.size == 2) parts[0] to parts[1] else null
+        }
+        else -> null
+    }
+}
+
+@Composable
+internal fun CustomerReceiptLookupFields(
+    currentSearch: String,
+    enabled: Boolean,
+    onLookup: (String) -> Unit,
+) {
+    val language = LocalAppLanguage.current
+    var saleInput by remember { mutableStateOf(extractCustomerReceiptLookupInputs(currentSearch)?.first.orEmpty()) }
+    var operationInput by remember { mutableStateOf(extractCustomerReceiptLookupInputs(currentSearch)?.second.orEmpty()) }
+    LaunchedEffect(currentSearch) {
+        extractCustomerReceiptLookupInputs(currentSearch)?.let { (sale, op) ->
+            if (sale != saleInput) saleInput = sale
+            if (op != operationInput) operationInput = op
+        }
+    }
+    val parsed = parseCustomerReceiptLookup(saleInput, operationInput)
+    val invalidIdMessage = language.text(LocalText(
+        "Enter a valid UUID (for example 00000000-0000-4000-8000-000000000001).",
+        "أدخل معرف UUID صالحًا (على سبيل المثال 00000000-0000-4000-8000-000000000001)."))
+    Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(language.text(LocalText(
+                "Read-only original goods-receipt lookup",
+                "البحث للقراءة فقط عن استلام البضاعة الأصلي")),
+                style = MaterialTheme.typography.titleSmall)
+            Text(language.text(LocalText(
+                "Paste a known paid sale ID to inspect its original receipt observations, or add an original operation ID to inspect one event. Lookup is read-only and never submits a receipt, claim, or refund.",
+                "الصق معرف بيع مدفوع معروف لعرض ملاحظات استلام البضاعة الأصلية، أو أضف معرف العملية الأصلية لعرض حدث محدد. البحث للقراءة فقط ولا يُنشئ إيصالًا أو مطالبة أو رد أموال.")),
+                style = MaterialTheme.typography.bodySmall, color = Muted)
+            OutlinedTextField(
+                value = saleInput,
+                onValueChange = { saleInput = it.take(64) },
+                enabled = enabled,
+                singleLine = true,
+                isError = parsed.saleIdInvalid,
+                label = { Text(language.text(LocalText("Sale ID", "معرف البيع"))) },
+                supportingText = {
+                    Text(if (parsed.saleIdInvalid) invalidIdMessage else language.text(LocalText(
+                        "Required paid sale UUID.",
+                        "معرف البيع المدفوع المطلوب (UUID).")))
+                },
+                modifier = Modifier.fillMaxWidth().semantics {
+                    if (parsed.saleIdInvalid) error(invalidIdMessage)
+                },
+            )
+            OutlinedTextField(
+                value = operationInput,
+                onValueChange = { operationInput = it.take(64) },
+                enabled = enabled,
+                singleLine = true,
+                isError = parsed.operationIdInvalid,
+                label = { Text(language.text(LocalText("Original operation ID (optional)", "معرف العملية الأصلية (اختياري)"))) },
+                supportingText = {
+                    Text(if (parsed.operationIdInvalid) invalidIdMessage else language.text(LocalText(
+                        "Optional original observation operation UUID.",
+                        "معرف عملية الملاحظة الأصلية الاختياري (UUID).")))
+                },
+                modifier = Modifier.fillMaxWidth().semantics {
+                    if (parsed.operationIdInvalid) error(invalidIdMessage)
+                },
+            )
+            Button(
+                onClick = { parsed.selector?.let(onLookup) },
+                enabled = enabled && parsed.selector != null,
+                modifier = Modifier.touchTarget(),
+            ) {
+                Text(language.text(LocalText("Look up original receipt", "البحث عن الإيصال الأصلي")))
+            }
+        }
+    }
+}
 
 /** Areas are presentation grouping, never a replacement for the service's per-action policy. */
 internal fun localWorkflows(area: AppArea, workspaceMode: LocalSessionWorkspaceMode = LocalSessionWorkspaceMode.POLICY_FILTERED): List<LocalWorkflow> =
@@ -174,6 +287,9 @@ internal fun localProblem(problem: LocalServiceProblem): String = when (problem)
     LocalServiceProblem.PURCHASING_CAPACITY_REQUIRED -> LocalAppLanguage.current.text(LocalText(
         "The complete purchasing history does not fit this read. Nothing was shown as empty, zero or matched. A bounded history/paging extension is required.",
         "لا يتسع هذا الفحص لسجل الشراء الكامل. لم تُعرض البيانات كفارغة أو صفرية أو مطابقة. يلزم دعم قراءة السجل على أجزاء محدودة."))
+    LocalServiceProblem.PURCHASING_MATCH_SOURCE_UNAVAILABLE -> LocalAppLanguage.current.text(LocalText(
+        "The invoice match source is unavailable. Retry the saved request when the source is available.",
+        "مصدر مطابقة الفاتورة غير متاح. أعد محاولة الطلب المحفوظ عند توفر المصدر."))
     LocalServiceProblem.FOOD_TARGET_UNAVAILABLE, LocalServiceProblem.FOOD_CAPACITY_REQUIRED,
     LocalServiceProblem.FOOD_NOT_PRECOLLECTION, LocalServiceProblem.FOOD_PAYMENT_UNRESOLVED -> LocalAppLanguage.current.text(foodUnavailableText(checkNotNull(foodUnavailableReason(problem))))
     LocalServiceProblem.REPORT_RESTART_REQUIRED -> LocalAppLanguage.current.text(LocalText(
@@ -284,6 +400,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
         LocalBranchReportScreen(state, controller.reportDisplayCurrent(token),
             selectSection = { controller.selectBranchReportSection(it, token) },
             selectReportSale = { controller.selectReportSale(it, token) },
+            selectReportPeriod = { from, through -> controller.selectReportPeriod(from, through, token) },
             restart = { controller.restartBranchReport(token) },
             next = { controller.nextBranchReportPage(token) },
             retry = { controller.retryBranchReport(token) },
@@ -505,6 +622,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
             state, controller.reportDisplayCurrent(token),
             selectSection = { controller.selectBranchReportSection(it, token) },
             selectReportSale = { controller.selectReportSale(it, token) },
+            selectReportPeriod = { from, through -> controller.selectReportPeriod(from, through, token) },
             restart = { controller.restartBranchReport(token) },
             next = { controller.nextBranchReportPage(token) },
             retry = { controller.retryBranchReport(token) },
@@ -729,14 +847,24 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                             }
                         }
                         Text(language.text(if (customerReceiptsOnly)
-                            LocalText("Inspect only original counter goods-receipt observations. Use customer-receipt:SALE_UUID for a known paid sale. A missing observation does not establish non-delivery or reject a claim; claim intake is a separate workflow.",
-                                "اعرض فقط ملاحظات استلام البضاعة الأصلية من المنضدة. استخدم customer-receipt:SALE_UUID لبيع مدفوع معلوم. غياب الملاحظة لا يثبت عدم التسليم ولا يرفض المطالبة؛ تسجيل المطالبات مسار عمل منفصل.")
+                            LocalText("Inspect only original counter goods-receipt observations. Enter a paid sale ID (and an optional original operation ID) below, or enter an exact reference in search. A missing observation does not establish non-delivery or reject a claim; claim intake is a separate workflow.",
+                                "اعرض فقط ملاحظات استلام البضاعة الأصلية من المنضدة. أدخل معرف البيع المدفوع (ومعرف العملية الأصلية اختياريًا) أدناه، أو أدخل مرجعًا دقيقًا في البحث. غياب الملاحظة لا يثبت عدم التسليم ولا يرفض المطالبة؛ تسجيل المطالبات مسار عمل منفصل.")
                         else if (state.returnQuery.section == LocalReturnSection.RECEIPTS)
-                            LocalText("Enter the original local sale ID. A missing receipt does not erase a claim; record it under My remedy claims.",
-                                "أدخل معرف البيع المحلي الأصلي. غياب الإيصال لا يمحو المطالبة؛ سجلها في مطالبات المعالجة الخاصة بي.")
+                            LocalText("Enter the original local sale ID (and optional original operation ID) below. A missing receipt does not erase a claim; record it under My remedy claims.",
+                                "أدخل معرف البيع المحلي الأصلي (ومعرف العملية الأصلية اختياريًا) أدناه. غياب الإيصال لا يمحو المطالبة؛ سجلها في مطالبات المعالجة الخاصة بي.")
                         else LocalText("Leave search empty for your cases, or enter an exact case ID. Intake is separate from eligibility, stock and payment.",
                             "اترك البحث فارغًا لعرض مطالباتك، أو أدخل معرف المطالبة. التسجيل منفصل عن الأهلية والمخزون والدفع.")),
                             style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (customerReceiptsOnly || (state.workflow == LocalWorkflow.RETURNS && state.returnQuery.section == LocalReturnSection.RECEIPTS)) {
+                        CustomerReceiptLookupFields(
+                            currentSearch = state.search,
+                            enabled = !localBusy && !state.formFrozen,
+                            onLookup = { selector ->
+                                controller.changeSearch(selector, token)
+                                controller.refresh(token)
+                            },
+                        )
                     }
                     if (state.workflow == LocalWorkflow.INVENTORY) {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -765,14 +893,17 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                                     label = { Text(language.text(when (section) {
                                         LocalPurchasingSection.SUPPLIERS -> LocalText("Suppliers", "الموردون")
                                         LocalPurchasingSection.RECEIVING_ALLOWANCES -> LocalText("Receiving allowances", "سماح الاستلام")
+                                        LocalPurchasingSection.REQUISITIONS -> LocalText("Requisitions / reorder proposals", "طلبات الشراء / مقترحات إعادة الطلب")
                                         LocalPurchasingSection.ORDERS -> if (invoiceCaptureOnly)
                                             LocalText("Existing purchase-order context", "سياق أمر شراء موجود")
                                         else if (invoiceMatchingOnly) LocalText("Purchase orders — read only", "أوامر الشراء — للقراءة فقط")
                                         else LocalText("Purchase orders", "أوامر الشراء")
                                         LocalPurchasingSection.INVOICES -> LocalText("Supplier invoices", "فواتير الموردين")
                                         LocalPurchasingSection.PAYABLES -> LocalText("Unsettled payables", "المستحقات غير المسددة")
+                                        LocalPurchasingSection.NON_CASH_SETTLEMENTS -> LocalText("Cheque / bank settlements", "تسويات الشيكات والتحويلات البنكية")
                                         LocalPurchasingSection.ADVANCES -> LocalText("Paid advances / explicit allocation", "دفعات مقدمة مدفوعة أو تخصيص صريح")
                                         LocalPurchasingSection.OPENING_OBLIGATIONS -> LocalText("Opening supplier debt", "ديون الموردين الافتتاحية")
+                                        LocalPurchasingSection.SUPPLIER_RETURNS -> LocalText("Supplier returns / claims / replacements", "مرتجعات ومطالبات واستبدالات الموردين")
                                         LocalPurchasingSection.DOCUMENTS -> LocalText("Original supplier documents", "مستندات المورد الأصلية")
                                     })) }, modifier = Modifier.touchTarget())
                             }
@@ -1237,13 +1368,15 @@ private fun PricePreviewControls(draft: LocalPricePreviewDraft, enabled: Boolean
         IdentifierText(language.text(LocalText("SKU", "الصنف")), draft.controls.skuId.value)
         IdentifierText(language.text(LocalText("Base unit · quantity scale", "الوحدة الأساسية · دقة الكمية")),
             "${draft.controls.unitId.value} · ${draft.controls.quantityScale}")
+        val quantityError = if (draft.issue == LocalField.QUANTITY) copy(Copy.INPUT_INVALID) else null
         OutlinedTextField(value = draft.quantity, onValueChange = { if (it.length <= 32) changeQuantity(it) },
-            enabled = enabled, singleLine = true, isError = draft.issue == LocalField.QUANTITY,
+            enabled = enabled, singleLine = true, isError = quantityError != null,
             label = { Text(language.text(LocalText("Exact quantity", "الكمية الدقيقة"))) },
-            supportingText = { if (draft.issue == LocalField.QUANTITY) Text(copy(Copy.INPUT_INVALID)) },
+            supportingText = { quantityError?.let { Text(it) } },
             textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { preview() }), modifier = Modifier.fillMaxWidth())
+            keyboardActions = KeyboardActions(onDone = { preview() }),
+            modifier = Modifier.fillMaxWidth().semantics { quantityError?.let { error(it) } })
         Text(language.text(LocalText("Channel", "القناة")), style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("COUNTER" to LocalText("Counter", "الكاونتر"), "DINE_IN" to LocalText("Dine in", "داخل المكان"),
@@ -1334,7 +1467,14 @@ internal fun RecordValues(values: List<LocalRecordValue>) {
 
 @Composable
 internal fun ConfirmRow(label: String, checked: Boolean, enabled: Boolean, change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().touchTarget().toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = change),
+    ConfirmRow(label, checked, enabled, validationError = null, change)
+}
+
+@Composable
+private fun ConfirmRow(label: String, checked: Boolean, enabled: Boolean, validationError: String?,
+    change: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().touchTarget().semantics { validationError?.let { error(it) } }
+        .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = change),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
         Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
@@ -1342,7 +1482,7 @@ internal fun ConfirmRow(label: String, checked: Boolean, enabled: Boolean, chang
 }
 
 @Composable
-private fun ScalarEditor(field: LocalFormField.Scalar, input: LocalDraftValue, enabled: Boolean, isError: Boolean,
+internal fun ScalarEditor(field: LocalFormField.Scalar, input: LocalDraftValue, enabled: Boolean, isError: Boolean,
     chooseReference: () -> Unit, change: (LocalDraftValue) -> Unit) {
     val language = LocalAppLanguage.current
     val focusManager = LocalFocusManager.current
@@ -1351,21 +1491,27 @@ private fun ScalarEditor(field: LocalFormField.Scalar, input: LocalDraftValue, e
     var choosing by remember(field.field) { mutableStateOf(false) }
     LaunchedEffect(enabled, field.readOnly) { if (!editable) choosing = false }
     val label = language.text(field.label)
+    val validationError = if (isError) copy(Copy.INPUT_INVALID) else null
     when (field.kind) {
         LocalInputKind.CHECKBOX -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            ConfirmRow(label, (input.selected as? LocalScalarValue.Flag)?.value ?: false, editable) { change(LocalDraftValue(selected = LocalScalarValue.Flag(it))) }
-            if (isError) Text(copy(Copy.INPUT_INVALID), color = MaterialTheme.colorScheme.error)
+            ConfirmRow(label, (input.selected as? LocalScalarValue.Flag)?.value ?: false, editable, validationError) {
+                change(LocalDraftValue(selected = LocalScalarValue.Flag(it)))
+            }
+            validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             field.help?.let { Text(language.text(it), style = MaterialTheme.typography.bodySmall, color = Muted) }
         }
         LocalInputKind.CHOICE, LocalInputKind.REFERENCE, LocalInputKind.MULTI_CHOICE, LocalInputKind.MULTI_REFERENCE -> {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(label + if (field.required) " *" else "", style = MaterialTheme.typography.labelLarge)
                 OutlinedButton(onClick = { if (field.referenceSource != null) chooseReference() else choosing = true }, enabled = editable,
-                    modifier = Modifier.fillMaxWidth().touchTarget().semantics { contentDescription = label }) {
+                    modifier = Modifier.fillMaxWidth().touchTarget().semantics {
+                        contentDescription = label
+                        validationError?.let { error(it) }
+                    }) {
                     val chosen = selectedLabels(field, input).map(language::text)
                     Text(if (chosen.isEmpty()) copy(Copy.CHOOSE_VALUE) else chosen.joinToString(" · "))
                 }
-                if (isError) Text(copy(Copy.INPUT_INVALID), color = MaterialTheme.colorScheme.error)
+                validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 field.help?.let { Text(language.text(it), style = MaterialTheme.typography.bodySmall, color = Muted) }
                 if (field.referenceSource != null && !field.required && input.selected != null)
                     TextButton(onClick = { change(LocalDraftValue()) }, enabled = editable, modifier = Modifier.touchTarget()) {
@@ -1382,7 +1528,7 @@ private fun ScalarEditor(field: LocalFormField.Scalar, input: LocalDraftValue, e
                 enabled = enabled, readOnly = field.readOnly, label = { Text(label + if (field.required) " *" else "") },
                 singleLine = field.kind != LocalInputKind.MULTILINE, minLines = if (field.kind == LocalInputKind.MULTILINE) 3 else 1,
                 isError = isError, supportingText = {
-                    if (isError) Text(copy(Copy.INPUT_INVALID))
+                    if (validationError != null) Text(validationError)
                     else field.help?.let { Text(language.text(it)) } ?: if (!field.required) Text(copy(Copy.OPTIONAL)) else Unit
                 },
                 textStyle = MaterialTheme.typography.bodyLarge.let { if (technical) it.copy(textDirection = TextDirection.Ltr) else it },
@@ -1392,7 +1538,7 @@ private fun ScalarEditor(field: LocalFormField.Scalar, input: LocalDraftValue, e
                     else -> KeyboardType.Text
                 }, imeAction = if (field.kind == LocalInputKind.MULTILINE) ImeAction.Default else ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) }),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus))
+                modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { validationError?.let { error(it) } })
         }
     }
 }

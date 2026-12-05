@@ -1,0 +1,1328 @@
+{
+  "version": 1,
+  "status": "CANDIDATE",
+  "representation": "Semantic typed values, not serializer bytes. Decimal strings denote exact integers. EGP denotes the existing currency value. No production permission or protocol names are introduced.",
+  "ids": {
+    "organization_a": "11111111-1111-4111-8111-111111111111",
+    "organization_other": "11111111-1111-4111-8111-111111111112",
+    "company_a": "22222222-2222-4222-8222-222222222221",
+    "company_other": "22222222-2222-4222-8222-222222222222",
+    "branch_a": "33333333-3333-4333-8333-333333333331",
+    "branch_b": "33333333-3333-4333-8333-333333333332",
+    "employee_a": "44444444-4444-4444-8444-444444444441",
+    "employee_other": "44444444-4444-4444-8444-444444444442",
+    "nonexistent_employee": "44444444-4444-4444-8444-444444444449",
+    "same_person_branch_b_account": "44444444-4444-4444-8444-444444444443",
+    "named_company_head": "55555555-5555-4555-8555-555555555551",
+    "other_head": "55555555-5555-4555-8555-555555555552",
+    "order_a1": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+    "order_a2": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+    "other_owner_order": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3"
+  },
+  "scope": {
+    "organizationId": "11111111-1111-4111-8111-111111111111",
+    "companyId": "22222222-2222-4222-8222-222222222221",
+    "branchId": "33333333-3333-4333-8333-333333333331"
+  },
+  "initial_policy": {
+    "scope": {
+      "organizationId": "11111111-1111-4111-8111-111111111111",
+      "companyId": "22222222-2222-4222-8222-222222222221",
+      "branchId": "33333333-3333-4333-8333-333333333331"
+    },
+    "actorId": "44444444-4444-4444-8444-444444444441",
+    "revision": "7",
+    "grants": [
+      {
+        "permission": {
+          "action": "ORDER_CREATE",
+          "verb": "PERFORM"
+        },
+        "scope": {
+          "organizationId": "11111111-1111-4111-8111-111111111111",
+          "companyId": "22222222-2222-4222-8222-222222222221",
+          "branchId": "33333333-3333-4333-8333-333333333331"
+        },
+        "effect": "ALLOW",
+        "limits": {
+          "maximumAmount": null,
+          "maximumPercentageBasisPoints": null,
+          "noMonetaryCeiling": null
+        },
+        "ownerAccess": "OWN_ONLY",
+        "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+        "targetIds": null,
+        "delegationCeiling": null
+      },
+      {
+        "permission": {
+          "action": "DISCOUNT",
+          "verb": "PERFORM"
+        },
+        "scope": {
+          "organizationId": "11111111-1111-4111-8111-111111111111",
+          "companyId": "22222222-2222-4222-8222-222222222221",
+          "branchId": "33333333-3333-4333-8333-333333333331"
+        },
+        "effect": "ALLOW",
+        "limits": {
+          "maximumAmount": {
+            "currency": "EGP",
+            "minor": "10000"
+          },
+          "maximumPercentageBasisPoints": 2000,
+          "noMonetaryCeiling": null
+        },
+        "ownerAccess": "OWN_ONLY",
+        "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+        "targetIds": null,
+        "delegationCeiling": null
+      },
+      {
+        "permission": {
+          "action": "ORDER_READ",
+          "verb": "READ"
+        },
+        "scope": {
+          "organizationId": "11111111-1111-4111-8111-111111111111",
+          "companyId": "22222222-2222-4222-8222-222222222221",
+          "branchId": "33333333-3333-4333-8333-333333333331"
+        },
+        "effect": "ALLOW",
+        "limits": {
+          "maximumAmount": null,
+          "maximumPercentageBasisPoints": null,
+          "noMonetaryCeiling": null
+        },
+        "ownerAccess": "ANY_OWNER",
+        "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+        "targetIds": null,
+        "delegationCeiling": null
+      },
+      {
+        "permission": {
+          "action": "CASH_OPEN",
+          "verb": "PERFORM"
+        },
+        "scope": {
+          "organizationId": "11111111-1111-4111-8111-111111111111",
+          "companyId": "22222222-2222-4222-8222-222222222221",
+          "branchId": "33333333-3333-4333-8333-333333333331"
+        },
+        "effect": "ALLOW",
+        "limits": {
+          "maximumAmount": {
+            "currency": "EGP",
+            "minor": "100000"
+          },
+          "maximumPercentageBasisPoints": null,
+          "noMonetaryCeiling": null
+        },
+        "ownerAccess": "OWN_ONLY",
+        "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+        "targetIds": null,
+        "delegationCeiling": null
+      }
+    ],
+    "sessionPolicy": {
+      "maximumConcurrentSessions": 3
+    },
+    "throttlePolicy": {
+      "freeFailures": 1,
+      "initialDelayMillis": 1000,
+      "maximumDelayMillis": 4000,
+      "attemptTimeoutMillis": 5000
+    },
+    "approvalPolicy": {
+      "validForMillis": 60000,
+      "namedSelfApprovalActions": []
+    }
+  },
+  "replacement_policy": {
+    "scope": {
+      "organizationId": "11111111-1111-4111-8111-111111111111",
+      "companyId": "22222222-2222-4222-8222-222222222221",
+      "branchId": "33333333-3333-4333-8333-333333333331"
+    },
+    "actorId": "44444444-4444-4444-8444-444444444441",
+    "revision": "8",
+    "grants": [
+      {
+        "permission": {
+          "action": "ORDER_CREATE",
+          "verb": "PERFORM"
+        },
+        "scope": {
+          "organizationId": "11111111-1111-4111-8111-111111111111",
+          "companyId": "22222222-2222-4222-8222-222222222221",
+          "branchId": "33333333-3333-4333-8333-333333333331"
+        },
+        "effect": "ALLOW",
+        "limits": {
+          "maximumAmount": null,
+          "maximumPercentageBasisPoints": null,
+          "noMonetaryCeiling": null
+        },
+        "ownerAccess": "OWN_ONLY",
+        "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+        "targetIds": null,
+        "delegationCeiling": null
+      },
+      {
+        "permission": {
+          "action": "DISCOUNT",
+          "verb": "PERFORM"
+        },
+        "scope": {
+          "organizationId": "11111111-1111-4111-8111-111111111111",
+          "companyId": "22222222-2222-4222-8222-222222222221",
+          "branchId": "33333333-3333-4333-8333-333333333331"
+        },
+        "effect": "ALLOW",
+        "limits": {
+          "maximumAmount": {
+            "currency": "EGP",
+            "minor": "5000"
+          },
+          "maximumPercentageBasisPoints": 1000,
+          "noMonetaryCeiling": null
+        },
+        "ownerAccess": "OWN_ONLY",
+        "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+        "targetIds": null,
+        "delegationCeiling": null
+      },
+      {
+        "permission": {
+          "action": "ORDER_READ",
+          "verb": "READ"
+        },
+        "scope": {
+          "organizationId": "11111111-1111-4111-8111-111111111111",
+          "companyId": "22222222-2222-4222-8222-222222222221",
+          "branchId": "33333333-3333-4333-8333-333333333331"
+        },
+        "effect": "ALLOW",
+        "limits": {
+          "maximumAmount": null,
+          "maximumPercentageBasisPoints": null,
+          "noMonetaryCeiling": null
+        },
+        "ownerAccess": "OWN_ONLY",
+        "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+        "targetIds": [
+          "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2"
+        ],
+        "delegationCeiling": null
+      }
+    ],
+    "sessionPolicy": {
+      "maximumConcurrentSessions": 2
+    },
+    "throttlePolicy": {
+      "freeFailures": 2,
+      "initialDelayMillis": 2000,
+      "maximumDelayMillis": 8000,
+      "attemptTimeoutMillis": 10000
+    },
+    "approvalPolicy": {
+      "validForMillis": 120000,
+      "namedSelfApprovalActions": [
+        "DISCOUNT"
+      ]
+    }
+  },
+  "profiles": {
+    "minimum_values": {
+      "scope": {
+        "organizationId": "11111111-1111-4111-8111-111111111111",
+        "companyId": "22222222-2222-4222-8222-222222222221",
+        "branchId": "33333333-3333-4333-8333-333333333331"
+      },
+      "actorId": "44444444-4444-4444-8444-444444444441",
+      "revision": "8",
+      "grants": [
+        {
+          "permission": {
+            "action": "ORDER_CREATE",
+            "verb": "PERFORM"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": null,
+          "delegationCeiling": null
+        },
+        {
+          "permission": {
+            "action": "DISCOUNT",
+            "verb": "PERFORM"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": {
+              "currency": "EGP",
+              "minor": "5000"
+            },
+            "maximumPercentageBasisPoints": 1000,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": null,
+          "delegationCeiling": null
+        },
+        {
+          "permission": {
+            "action": "ORDER_READ",
+            "verb": "READ"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": [
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2"
+          ],
+          "delegationCeiling": null
+        }
+      ],
+      "sessionPolicy": {
+        "maximumConcurrentSessions": 1
+      },
+      "throttlePolicy": {
+        "freeFailures": 0,
+        "initialDelayMillis": 1000,
+        "maximumDelayMillis": 1000,
+        "attemptTimeoutMillis": 1000
+      },
+      "approvalPolicy": {
+        "validForMillis": 1,
+        "namedSelfApprovalActions": []
+      }
+    },
+    "maximum_values": {
+      "scope": {
+        "organizationId": "11111111-1111-4111-8111-111111111111",
+        "companyId": "22222222-2222-4222-8222-222222222221",
+        "branchId": "33333333-3333-4333-8333-333333333331"
+      },
+      "actorId": "44444444-4444-4444-8444-444444444441",
+      "revision": "8",
+      "grants": [
+        {
+          "permission": {
+            "action": "ORDER_CREATE",
+            "verb": "PERFORM"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": null,
+          "delegationCeiling": null
+        },
+        {
+          "permission": {
+            "action": "DISCOUNT",
+            "verb": "PERFORM"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": {
+              "currency": "EGP",
+              "minor": "5000"
+            },
+            "maximumPercentageBasisPoints": 1000,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": null,
+          "delegationCeiling": null
+        },
+        {
+          "permission": {
+            "action": "ORDER_READ",
+            "verb": "READ"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": [
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2"
+          ],
+          "delegationCeiling": null
+        }
+      ],
+      "sessionPolicy": {
+        "maximumConcurrentSessions": 16
+      },
+      "throttlePolicy": {
+        "freeFailures": 5,
+        "initialDelayMillis": 60000,
+        "maximumDelayMillis": 86400000,
+        "attemptTimeoutMillis": 300000
+      },
+      "approvalPolicy": {
+        "validForMillis": 600000,
+        "namedSelfApprovalActions": [
+          "DISCOUNT"
+        ]
+      }
+    },
+    "empty_complete": {
+      "scope": {
+        "organizationId": "11111111-1111-4111-8111-111111111111",
+        "companyId": "22222222-2222-4222-8222-222222222221",
+        "branchId": "33333333-3333-4333-8333-333333333331"
+      },
+      "actorId": "44444444-4444-4444-8444-444444444441",
+      "revision": "8",
+      "grants": [],
+      "sessionPolicy": {
+        "maximumConcurrentSessions": 2
+      },
+      "throttlePolicy": {
+        "freeFailures": 2,
+        "initialDelayMillis": 2000,
+        "maximumDelayMillis": 8000,
+        "attemptTimeoutMillis": 10000
+      },
+      "approvalPolicy": null
+    },
+    "null_approval": {
+      "scope": {
+        "organizationId": "11111111-1111-4111-8111-111111111111",
+        "companyId": "22222222-2222-4222-8222-222222222221",
+        "branchId": "33333333-3333-4333-8333-333333333331"
+      },
+      "actorId": "44444444-4444-4444-8444-444444444441",
+      "revision": "8",
+      "grants": [
+        {
+          "permission": {
+            "action": "ORDER_CREATE",
+            "verb": "PERFORM"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": null,
+          "delegationCeiling": null
+        },
+        {
+          "permission": {
+            "action": "DISCOUNT",
+            "verb": "PERFORM"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": {
+              "currency": "EGP",
+              "minor": "5000"
+            },
+            "maximumPercentageBasisPoints": 1000,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": null,
+          "delegationCeiling": null
+        },
+        {
+          "permission": {
+            "action": "ORDER_READ",
+            "verb": "READ"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": [
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2"
+          ],
+          "delegationCeiling": null
+        }
+      ],
+      "sessionPolicy": {
+        "maximumConcurrentSessions": 2
+      },
+      "throttlePolicy": {
+        "freeFailures": 2,
+        "initialDelayMillis": 2000,
+        "maximumDelayMillis": 8000,
+        "attemptTimeoutMillis": 10000
+      },
+      "approvalPolicy": null
+    },
+    "zero_ceilings": {
+      "scope": {
+        "organizationId": "11111111-1111-4111-8111-111111111111",
+        "companyId": "22222222-2222-4222-8222-222222222221",
+        "branchId": "33333333-3333-4333-8333-333333333331"
+      },
+      "actorId": "44444444-4444-4444-8444-444444444441",
+      "revision": "8",
+      "grants": [
+        {
+          "permission": {
+            "action": "ORDER_CREATE",
+            "verb": "PERFORM"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": null,
+          "delegationCeiling": null
+        },
+        {
+          "permission": {
+            "action": "DISCOUNT",
+            "verb": "PERFORM"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": {
+              "currency": "EGP",
+              "minor": "0"
+            },
+            "maximumPercentageBasisPoints": 0,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": null,
+          "delegationCeiling": null
+        },
+        {
+          "permission": {
+            "action": "ORDER_READ",
+            "verb": "READ"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": [
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2"
+          ],
+          "delegationCeiling": null
+        }
+      ],
+      "sessionPolicy": {
+        "maximumConcurrentSessions": 2
+      },
+      "throttlePolicy": {
+        "freeFailures": 2,
+        "initialDelayMillis": 2000,
+        "maximumDelayMillis": 8000,
+        "attemptTimeoutMillis": 10000
+      },
+      "approvalPolicy": {
+        "validForMillis": 120000,
+        "namedSelfApprovalActions": [
+          "DISCOUNT"
+        ]
+      }
+    },
+    "explicit_no_ceiling": {
+      "scope": {
+        "organizationId": "11111111-1111-4111-8111-111111111111",
+        "companyId": "22222222-2222-4222-8222-222222222221",
+        "branchId": "33333333-3333-4333-8333-333333333331"
+      },
+      "actorId": "44444444-4444-4444-8444-444444444441",
+      "revision": "8",
+      "grants": [
+        {
+          "permission": {
+            "action": "ORDER_CREATE",
+            "verb": "PERFORM"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": null,
+          "delegationCeiling": null
+        },
+        {
+          "permission": {
+            "action": "CASH_OPEN",
+            "verb": "PERFORM"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": "EGP"
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": null,
+          "delegationCeiling": null
+        },
+        {
+          "permission": {
+            "action": "ORDER_READ",
+            "verb": "READ"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": [
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2"
+          ],
+          "delegationCeiling": null
+        }
+      ],
+      "sessionPolicy": {
+        "maximumConcurrentSessions": 2
+      },
+      "throttlePolicy": {
+        "freeFailures": 2,
+        "initialDelayMillis": 2000,
+        "maximumDelayMillis": 8000,
+        "attemptTimeoutMillis": 10000
+      },
+      "approvalPolicy": {
+        "validForMillis": 120000,
+        "namedSelfApprovalActions": [
+          "DISCOUNT"
+        ]
+      }
+    },
+    "missing_monetary_limit": {
+      "scope": {
+        "organizationId": "11111111-1111-4111-8111-111111111111",
+        "companyId": "22222222-2222-4222-8222-222222222221",
+        "branchId": "33333333-3333-4333-8333-333333333331"
+      },
+      "actorId": "44444444-4444-4444-8444-444444444441",
+      "revision": "8",
+      "grants": [
+        {
+          "permission": {
+            "action": "ORDER_CREATE",
+            "verb": "PERFORM"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": null,
+          "delegationCeiling": null
+        },
+        {
+          "permission": {
+            "action": "CASH_OPEN",
+            "verb": "PERFORM"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": null,
+          "delegationCeiling": null
+        },
+        {
+          "permission": {
+            "action": "ORDER_READ",
+            "verb": "READ"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": [
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2"
+          ],
+          "delegationCeiling": null
+        }
+      ],
+      "sessionPolicy": {
+        "maximumConcurrentSessions": 2
+      },
+      "throttlePolicy": {
+        "freeFailures": 2,
+        "initialDelayMillis": 2000,
+        "maximumDelayMillis": 8000,
+        "attemptTimeoutMillis": 10000
+      },
+      "approvalPolicy": {
+        "validForMillis": 120000,
+        "namedSelfApprovalActions": [
+          "DISCOUNT"
+        ]
+      }
+    },
+    "explicit_deny": {
+      "scope": {
+        "organizationId": "11111111-1111-4111-8111-111111111111",
+        "companyId": "22222222-2222-4222-8222-222222222221",
+        "branchId": "33333333-3333-4333-8333-333333333331"
+      },
+      "actorId": "44444444-4444-4444-8444-444444444441",
+      "revision": "8",
+      "grants": [
+        {
+          "permission": {
+            "action": "ORDER_CREATE",
+            "verb": "PERFORM"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": null,
+          "delegationCeiling": null
+        },
+        {
+          "permission": {
+            "action": "DISCOUNT",
+            "verb": "PERFORM"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": {
+              "currency": "EGP",
+              "minor": "5000"
+            },
+            "maximumPercentageBasisPoints": 1000,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": null,
+          "delegationCeiling": null
+        },
+        {
+          "permission": {
+            "action": "ORDER_READ",
+            "verb": "READ"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": [
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2"
+          ],
+          "delegationCeiling": null
+        },
+        {
+          "permission": {
+            "action": "ORDER_READ",
+            "verb": "READ"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "DENY",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "ANY_OWNER",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": null,
+          "delegationCeiling": null
+        }
+      ],
+      "sessionPolicy": {
+        "maximumConcurrentSessions": 2
+      },
+      "throttlePolicy": {
+        "freeFailures": 2,
+        "initialDelayMillis": 2000,
+        "maximumDelayMillis": 8000,
+        "attemptTimeoutMillis": 10000
+      },
+      "approvalPolicy": {
+        "validForMillis": 120000,
+        "namedSelfApprovalActions": [
+          "DISCOUNT"
+        ]
+      }
+    },
+    "cap_one_after_eight": {
+      "scope": {
+        "organizationId": "11111111-1111-4111-8111-111111111111",
+        "companyId": "22222222-2222-4222-8222-222222222221",
+        "branchId": "33333333-3333-4333-8333-333333333331"
+      },
+      "actorId": "44444444-4444-4444-8444-444444444441",
+      "revision": "9",
+      "grants": [
+        {
+          "permission": {
+            "action": "ORDER_CREATE",
+            "verb": "PERFORM"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": null,
+          "delegationCeiling": null
+        },
+        {
+          "permission": {
+            "action": "DISCOUNT",
+            "verb": "PERFORM"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": {
+              "currency": "EGP",
+              "minor": "5000"
+            },
+            "maximumPercentageBasisPoints": 1000,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": null,
+          "delegationCeiling": null
+        },
+        {
+          "permission": {
+            "action": "ORDER_READ",
+            "verb": "READ"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": [
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2"
+          ],
+          "delegationCeiling": null
+        }
+      ],
+      "sessionPolicy": {
+        "maximumConcurrentSessions": 1
+      },
+      "throttlePolicy": {
+        "freeFailures": 2,
+        "initialDelayMillis": 2000,
+        "maximumDelayMillis": 8000,
+        "attemptTimeoutMillis": 10000
+      },
+      "approvalPolicy": {
+        "validForMillis": 120000,
+        "namedSelfApprovalActions": [
+          "DISCOUNT"
+        ]
+      }
+    },
+    "competing_replacement": {
+      "scope": {
+        "organizationId": "11111111-1111-4111-8111-111111111111",
+        "companyId": "22222222-2222-4222-8222-222222222221",
+        "branchId": "33333333-3333-4333-8333-333333333331"
+      },
+      "actorId": "44444444-4444-4444-8444-444444444441",
+      "revision": "8",
+      "grants": [
+        {
+          "permission": {
+            "action": "ORDER_CREATE",
+            "verb": "PERFORM"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": null,
+          "delegationCeiling": null
+        },
+        {
+          "permission": {
+            "action": "DISCOUNT",
+            "verb": "PERFORM"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": {
+              "currency": "EGP",
+              "minor": "4000"
+            },
+            "maximumPercentageBasisPoints": 1000,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": null,
+          "delegationCeiling": null
+        },
+        {
+          "permission": {
+            "action": "ORDER_READ",
+            "verb": "READ"
+          },
+          "scope": {
+            "organizationId": "11111111-1111-4111-8111-111111111111",
+            "companyId": "22222222-2222-4222-8222-222222222221",
+            "branchId": "33333333-3333-4333-8333-333333333331"
+          },
+          "effect": "ALLOW",
+          "limits": {
+            "maximumAmount": null,
+            "maximumPercentageBasisPoints": null,
+            "noMonetaryCeiling": null
+          },
+          "ownerAccess": "OWN_ONLY",
+          "namedSubjectId": "44444444-4444-4444-8444-444444444441",
+          "targetIds": [
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2"
+          ],
+          "delegationCeiling": null
+        }
+      ],
+      "sessionPolicy": {
+        "maximumConcurrentSessions": 2
+      },
+      "throttlePolicy": {
+        "freeFailures": 2,
+        "initialDelayMillis": 2000,
+        "maximumDelayMillis": 8000,
+        "attemptTimeoutMillis": 10000
+      },
+      "approvalPolicy": {
+        "validForMillis": 120000,
+        "namedSelfApprovalActions": [
+          "DISCOUNT"
+        ]
+      }
+    }
+  },
+  "journey": {
+    "expectedPredecessor": "7",
+    "requestedReplacement": "8",
+    "purpose": "existing complete employee-policy change",
+    "controlled_original_request": "66666666-6666-4666-8666-666666666661",
+    "controlled_action": "77777777-7777-4777-8777-777777777771",
+    "controlled_approval_attempt": "88888888-8888-4888-8888-888888888881",
+    "controlled_activation_operation": "99999999-9999-4999-8999-999999999991",
+    "alternate_original_request": "66666666-6666-4666-8666-666666666662",
+    "native_identity_binding": "Capture official native-generated identities once per actual original, then reuse those exact identities. Separate step identity types remain distinct."
+  },
+  "numerical_derivations": {
+    "revision": "7 + 1 = 8; after committed revision 8 a subsequent replacement is 8 + 1 = 9",
+    "revision_maximum": "9223372036854775807",
+    "overflow_text": "9223372036854775808",
+    "wrapped_negative": "-9223372036854775808",
+    "amount": "5000 EGP minor = EGP 50.00",
+    "percentage": "1000 basis points = 10.00%",
+    "discount_boundary": {
+      "baseMinor": "50000",
+      "discountMinor": "5000",
+      "percentageBasisPoints": 1000,
+      "resultMinor": "45000"
+    },
+    "discount_above_amount": {
+      "baseMinor": "60000",
+      "discountMinor": "5001",
+      "result": "DENIED",
+      "unchangedMinor": "60000",
+      "percentage": "833.5 basis points"
+    },
+    "discount_above_percentage": {
+      "baseMinor": "20000",
+      "discountMinor": "2100",
+      "percentageBasisPoints": 1050,
+      "result": "DENIED",
+      "unchangedMinor": "20000"
+    }
+  },
+  "numeric_invalid": {
+    "cap_zero": {
+      "path": "sessionPolicy.maximumConcurrentSessions",
+      "value": 0
+    },
+    "cap_seventeen": {
+      "path": "sessionPolicy.maximumConcurrentSessions",
+      "value": 17
+    },
+    "free_minus_one": {
+      "path": "throttlePolicy.freeFailures",
+      "value": -1
+    },
+    "free_six": {
+      "path": "throttlePolicy.freeFailures",
+      "value": 6
+    },
+    "initial_999": {
+      "path": "throttlePolicy.initialDelayMillis",
+      "value": 999
+    },
+    "initial_60001": {
+      "path": "throttlePolicy.initialDelayMillis",
+      "value": 60001
+    },
+    "maximum_below_initial": {
+      "path": "throttlePolicy.maximumDelayMillis",
+      "value": 1999
+    },
+    "maximum_86400001": {
+      "path": "throttlePolicy.maximumDelayMillis",
+      "value": 86400001
+    },
+    "timeout_999": {
+      "path": "throttlePolicy.attemptTimeoutMillis",
+      "value": 999
+    },
+    "timeout_300001": {
+      "path": "throttlePolicy.attemptTimeoutMillis",
+      "value": 300001
+    },
+    "approval_zero": {
+      "path": "approvalPolicy.validForMillis",
+      "value": 0
+    },
+    "approval_600001": {
+      "path": "approvalPolicy.validForMillis",
+      "value": 600001
+    }
+  },
+  "omitted_input_members": [
+    "scope",
+    "actorId",
+    "expectedPredecessor",
+    "revision",
+    "grants",
+    "sessionPolicy",
+    "throttlePolicy"
+  ],
+  "grant_invalid": {
+    "unknown_permission": {
+      "action": "UNKNOWN_SYNTHETIC_ACTION",
+      "verb": "PERFORM"
+    },
+    "wrong_tenant": {
+      "replace_grant_scope_branch": "33333333-3333-4333-8333-333333333332"
+    },
+    "wrong_subject": {
+      "replace_namedSubjectId": "44444444-4444-4444-8444-444444444442"
+    },
+    "negative_amount": {
+      "minor": "-1",
+      "currency": "EGP"
+    },
+    "percentage_minus_one": -1,
+    "percentage_10001": 10001,
+    "finite_and_no_ceiling": {
+      "maximumAmount": {
+        "currency": "EGP",
+        "minor": "5000"
+      },
+      "noMonetaryCeiling": "EGP"
+    },
+    "empty_target_set": [],
+    "target_set_257": {
+      "count": 257,
+      "definition": "257 distinct UUID values: aaaaaaaa-aaaa-4aaa-8aaa- followed by hexadecimal integers 1 through 257 padded to 12 digits"
+    },
+    "grants_1025": {
+      "count": 1025,
+      "definition": "1025 exact copies of replacement_policy.grants[0]; invalid cardinality, never an accepted positive fixture"
+    },
+    "unknown_self_action": [
+      "UNKNOWN_SYNTHETIC_ACTION"
+    ]
+  },
+  "secret_fixture": {
+    "controlled_ascii": "EPA-TEST-SECRET!",
+    "length": 16,
+    "expected_after_accept_or_reject": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "tail_variant": {
+      "prefix_ascii": "EPA-TEST-SECRET!",
+      "tail_bytes": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "expected_after_accept_or_reject": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "native": "Provision a synthetic named-head credential through the supported protected local qualification path. Keep the generated raw value ephemeral; bind marker identity locally; never export it as evidence."
+  },
+  "seeded_state": {
+    "authoring_owner": "A is the original valid local setup connection for branch A; B is a distinct/replacement owner.",
+    "head": "Named company head A has the exact existing purpose authority for company A; other head lacks that named authority. Neither has a branch employee session merely from approval.",
+    "sessions": "Two valid interactive sessions for employee A on admitted same-branch devices under initial cap 3; separate branch-B account for the same human.",
+    "orders": "order_a1 and order_a2 are employee A's permitted orders; other_owner_order belongs to employee_other.",
+    "unchanged_baseline": "No new sales, cash sessions, cash movements, stock movements, device admissions, employee credentials or token-lifetime settings from preparation/approval/rejected activation.",
+    "authority_rejection": "Change the actual current authorizing employee/session/device/owner state. Do not infer authority from input IDs; do not assume a disabled target employee's policy is inherently uneditable."
+  },
+  "missing_limits": "Omitted amount and noMonetaryCeiling remain missing; monetary work cannot become unlimited. The contract does not specify whether the authoring validator rejects such a grant before review or permits a visibly unresolved bound.",
+  "vocabulary_limit": "Do not fabricate 257 accepted action names. Unknown-name rejection is specified. A pure 257-known-action capacity fixture needs a sufficient genuine existing vocabulary; otherwise record that capacity edge as unexercised."
+}

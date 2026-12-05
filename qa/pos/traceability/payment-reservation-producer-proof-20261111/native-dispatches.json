@@ -1,0 +1,49 @@
+{
+  "production_source_revision": "a76724d4e9cb67c9ecebb8e5e04c136c06f4a866",
+  "condition": "Repeated completed immutable stock producer proof is shared only within one observePaymentReservation call after every actual original lookup and full identity/journal/body comparison. Current rows/claims/complete ranges/direct sources/exact selected writes remain. Entry only follows normal complete traversal; finally clears it. Private 128-original/8MiB optimization limits fall back to full proof. No change to activation/native authority/format/frozen executor or original unsplit shared30000-ms budget.",
+  "dispatch_count": 1,
+  "maximum_dispatches": 1,
+  "android_api": 35,
+  "android_abi": "x86_64",
+  "aot_compile": true,
+  "native_budget_millis": 30000,
+  "native_budget_extended_renewed_or_split": false,
+  "auxiliary_visibility": "PUBLIC",
+  "checks": "PASS_EXISTING_INVENTORY_SALES_DATABASE_REGRESSIONS_AND_ANDROID_BOTH_IOS_COMPILATION",
+  "packaging": "PASS_CLEAN_SIGNED_PAIR_FATAL_LINT",
+  "predecessor_run_id": 42935013259,
+  "predecessor_result": "FAIL_START_STORAGE_UNCERTAIN_NATIVE_CLOSE_UNCONFIRMED",
+  "limits": "Source-backed duplicate-work reduction; not a proven cause or fix for previous unknown outcomes. All previous unknown originals stay unresolved. Independent source review/qualification, whole workflow/platform/Epic and owner acceptance remain open.",
+  "check_totals": {
+    "tests": 1837,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2
+  },
+  "dex_preparation": "PASS",
+  "app_sha256": "6336564932d24ef5ee48202a8ec4d7e9929d2c711577a310678d61c4ba894eb4",
+  "app_bytes": 34251438,
+  "executor_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "executor_bytes": 5406403,
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "auxiliary_snapshot_revision": "d6d4058dd50a6409543aaa77a0fc8a2454e0ae90",
+  "dispatch_status": "BOTH_TERMINAL_COLLECTED_ANDROID_ADOPTED_CAPTURE_UNOBSERVED_APPLE_REGRESSIONS_PASS",
+  "android_run": {
+    "run_id": 42941979749,
+    "url": "https://github.com/kira-manga/test/actions/runs/42941979749",
+    "created_at": "2026-11-11T01:51:53Z",
+    "status": "completed",
+    "conclusion": "failure",
+    "result": "FAIL_PROCESS_EXIT_AFTER_NATIVE_ADOPTION_CAPTURE_UNOBSERVED",
+    "artifact_id": 13821129092
+  },
+  "apple_run": {
+    "run_id": 42941987581,
+    "url": "https://github.com/kira-manga/test/actions/runs/42941987581",
+    "created_at": "2026-11-11T01:51:57Z",
+    "status": "completed",
+    "conclusion": "success",
+    "result": "PASS_EXISTING_NATIVE_SIMULATOR_REGRESSIONS_ONLY",
+    "artifact_id": 13821463279
+  }
+}

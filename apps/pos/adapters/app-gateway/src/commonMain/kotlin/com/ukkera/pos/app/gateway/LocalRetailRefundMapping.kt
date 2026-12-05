@@ -72,6 +72,20 @@ internal fun requireAcceptedRefund(value: LocalAcceptedReturnViewV1) {
         else -> RefundStatus.DUE
     }
     require(value.status == status.name)
+    val joinedPresent = listOf(
+        value.stockDispositionStatus, value.stockPostedQuantity, value.stockRemainingQuantity, value.completionStatus,
+    ).any { it != null }
+    if (joinedPresent) {
+        val stockStatus = requireNotNull(value.stockDispositionStatus)
+        val posted = requireNotNull(value.stockPostedQuantity)
+        val remaining = requireNotNull(value.stockRemainingQuantity)
+        val completion = requireNotNull(value.completionStatus)
+        require(returnStockConserves(value.quantity, posted, remaining))
+        require(stockStatus == returnStockStatus(value.quantity, posted))
+        val refundSettled = status == RefundStatus.SETTLED && value.due.minor == 0L &&
+            value.attempts.none { refundUnresolved(it.status) }
+        require(completion == returnCompletionStatus(stockStatus, refundSettled))
+    }
 }
 
 internal fun retailRefundDues(value: LocalAcceptedReturnViewV1): List<LocalRetailRefundDue> {

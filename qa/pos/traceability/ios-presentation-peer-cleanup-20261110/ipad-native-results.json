@@ -1,0 +1,34 @@
+{
+  "run_id": 42876800066,
+  "run_url": "https://github.com/kira-manga/test/actions/runs/42876800066",
+  "artifact_id": 13791819042,
+  "artifact_name": "pos-ipad-smoke-42876800066-1",
+  "result": "PASS_EXACT_PACKAGE_IPAD_SIMULATOR_ORIGINAL_PID_STARTUP",
+  "input": {
+    "bytes": 25630112,
+    "path": "UkkeraPos-simulator.app.zip",
+    "sha256": "81fe8cdc1d4c6e11e45f0fc63be608482134522aa1232b2e34ca699594d57788",
+    "source_revision": "8a7f7888c7f23d08530e93854cbff974696b485e",
+    "input_run_id": 42867498835,
+    "input_artifact_id": 13791088633,
+    "input_artifact_name": "pos-ios-native-42867498835-1"
+  },
+  "simulator": {
+    "created": true,
+    "device_name": "iPad Pro 13-inch (M5) (16GB)",
+    "device_type": "com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-16GB",
+    "name": "UkkeraPOS CI 1284",
+    "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-26-5",
+    "runtime_version": "26.5",
+    "udid": "71E36B4F-E8D1-4233-AB52-546E18803BFA"
+  },
+  "launch_pid": 5290,
+  "diagnostic_hashes": {
+    "input-check.json": "a2ade90819da609c61a52542404d2b198add09b76ff75cf82d6cc4e59e350115",
+    "summary.txt": "4d22e6545fb461dbdbe4fbacafc354e62511bbae0c9c2045252e45086753a3db",
+    "launch-pid.txt": "cd46de89f7c34febe64a548f2a948cc6b9e8af9724a496b28331dbe09769f79e",
+    "processes.txt": "ad31bdfd6cc0fc78cedd6ee47bf62f68c8de6b0ff721e9301145adfc393037dc",
+    "screenshot.png": "9a3fc44dd8b10f3719c793298c80d1de50d45cddc92fbe2ab5ddddda2e01e69b"
+  },
+  "limits": "Exact previously verified package reused without compilation. Original launch PID observed after five seconds. No physical signing, native identity/custody/setup/Master/Client, cleanup-failure injection or owner acceptance."
+}

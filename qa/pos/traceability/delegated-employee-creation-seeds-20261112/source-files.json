@@ -1,0 +1,49 @@
+{
+  "source_revision": "dfbcdadd0d91da11a31de9eb56464ffd2db3f442",
+  "predecessor": "c66b0436eb309d4d0dfd0620f621e7f9c65af57e",
+  "new_tests_or_oracles": false,
+  "frozen_expectations_changed": false,
+  "new_focused_execution": "NOT_RUN",
+  "files": [
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalAuthenticationCodec.kt",
+      "sha256": "d6108939afa34bc3151a965d43dffd627e69bd49820c911f18a5d4890e22faa3"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/PhysicalInstructionPublicationRegistry.kt",
+      "sha256": "e44303b87d210a5134dacf90004448744ad95db396d16e4a017faf92f9d0872c"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalCredentialAdministration.kt",
+      "sha256": "53782ed63ae00ea35ada765e12e534e9569cc8bab56b9888ac06a657ff0cadae"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeActionApprovalHistoryJoin.kt",
+      "sha256": "b80ee291c9e9926cca9427311fbec2d59c4cd960d90d6c50a286fad0060fb99f"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeDelegatedEmployeeCreationEvidence.kt",
+      "sha256": "ea109ff8df176aca0a6680d36f6be8c9756fa95ba54d06923bc5a9b4a0ed9452"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeDelegatedEmployeeCreationSeedJoin.kt",
+      "sha256": "f8ff81216f445afd491297d0565db525b4bbffd634631d63e70d37bc21632160"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeCreationSeed.kt",
+      "sha256": "9cb24d504bdaed5b58945b69399e31a79bc76a6404be4c9f2fee80e5f94413b1"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAuthenticationRecords.kt",
+      "sha256": "7fe54feef9fdfcc3ad8b19fb48ef572f4c446590815de5d8ad609926f0a0ff0a"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalEmployeeDelegationReviewV1.kt",
+      "sha256": "7c9db4220c0eb15e96dcd77f7cb2c318821a5ad7dbeece7d296a78b07094a9ca"
+    },
+    {
+      "path": "qa/pos/contracts/local-delegated-employee-creation-seeds-v1.md",
+      "sha256": "ab258f63309872caad613dc15e2a4110563965d03510a7374d55842316fe0f2f"
+    }
+  ]
+}

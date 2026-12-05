@@ -1,0 +1,49 @@
+{
+  "format": "opening-executor-frozen-binding/v1",
+  "created_at_utc": "2026-10-28T08:55:55.313609+00:00",
+  "designer": "/root/opening_stock_test_design",
+  "implementer": "/root/opening_stock_delivery",
+  "executor": "/root/opening_stock_source_review",
+  "lead": "/root",
+  "assignment": "SOURCE-AWARE TEST EXECUTOR, NOT DESIGNER OR IMPLEMENTER",
+  "freeze": {
+    "path": "qa/pos/freezes/opening-inventory-v1/FREEZE.json",
+    "sha256": "87bc854dfaea6069e08487bf66e4c4f537a8e86644f5897a907fb1054491cddc",
+    "historical_executor_field": "NOT_ASSIGNED; preserved, not edited"
+  },
+  "design": {
+    "path": "qa/pos/designs/opening-inventory-v1",
+    "members": [
+      {
+        "name": "README.md",
+        "bytes": 16050,
+        "sha256": "d996841762be01dfed58e61faac4d51db73b6d837030d6cfb494f0a5e4c10ecc"
+      },
+      {
+        "name": "cases.md",
+        "bytes": 47762,
+        "sha256": "3a1d65c40c3706812c771bea84ad20534afd64f7cb27cee2c87fdc2727bbd029"
+      },
+      {
+        "name": "fixtures.json",
+        "bytes": 27752,
+        "sha256": "2b00be3b500abe459562957c401425aa2d493d2ed3ba062c86164d8dd95d64c6"
+      },
+      {
+        "name": "source-manifest.json",
+        "bytes": 8189,
+        "sha256": "a8cf08422a95e7939bcfe197d60f5d5c48a5b54317e4b73be7fbd7f30d05f246"
+      }
+    ],
+    "integrity": "FOUR EXACT HASHES AND SIZES MATCH"
+  },
+  "live_opening_integration": {
+    "path": "apps/pos/.workspace/lead-opening-stock-integration-20261028/integration.json",
+    "sha256": "126080e04b72f693ec113bdb36472d6a7b4204af913e11ff392e026651a0d71d",
+    "meaning": "Lead integration receipt; not executable test evidence or business acceptance."
+  },
+  "oracle_policy": "All inputs, assertions, expected quantities/values and positive full-case outcomes remain verbatim in the frozen files. This stage adds no expected result or replacement assertion.",
+  "execution_status": "ALL_22_CASES_AND_REQUIRED_VARIANTS_NOT_RUN",
+  "central": "HELD_NOT_RUN",
+  "original_unknown_states": "Installation/company/AVD/keys/requests untouched."
+}

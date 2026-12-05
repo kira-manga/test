@@ -1,0 +1,60 @@
+{
+  "freeze_format": 1,
+  "frozen_at_utc": "2026-10-27T16:36:45.150938+00:00",
+  "state": "FROZEN_NOT_EXECUTED",
+  "version": "local-checkout-restart-v1",
+  "design": "qa/pos/designs/local-checkout-restart-v1",
+  "designer": "/root/local_restart_test_design",
+  "lead_freezer": "/root",
+  "implementers": {
+    "original_android_connection_and_integration": "/root",
+    "runtime_authorization_capture": "/root/android_runtime_continuity",
+    "business_history_restart": "/root/android_business_reopen",
+    "native_catalog_publications": "/root/catalog_publication_delivery",
+    "original_physical_payment_gate": "/root/android_physical_delivery"
+  },
+  "executor": "NOT_ASSIGNED",
+  "source_at_freeze": "92136886c04ce7c99dcb90cff0f73733102f9cf3",
+  "review": "Integrity and instruction-isolation review only; seven designer-reported hashes verified and original scenario fields compared verbatim. No implementation-derived cases/oracles or runtime/independent approval is implied. P-01 through P-09 remain prerequisite bindings.",
+  "case_count": 17,
+  "original_scenario_count": 141,
+  "named_quality_gate_count": 79,
+  "central_status": "HELD_NOT_RUN",
+  "members": [
+    {
+      "name": "README.md",
+      "bytes": 12105,
+      "sha256": "473d6653f369ed970d8fef24f90e0dd74def1c467b2f893af08ff92be5a6e01c"
+    },
+    {
+      "name": "case-index.csv",
+      "bytes": 17751,
+      "sha256": "4be54bb9bf3b20775fda76b2bae53e72860be51dd62dc8bec24543fca472b519"
+    },
+    {
+      "name": "cases.md",
+      "bytes": 26562,
+      "sha256": "333cc0f87da89f20a90e32de57cd1932d60736b102b69daacb2f456fbd72ea64"
+    },
+    {
+      "name": "engineering-applicability.csv",
+      "bytes": 55029,
+      "sha256": "26883ba5fcf9dc7040e7dcde40a04c3ec5a3b478b2095dfab064244f14c35cd4"
+    },
+    {
+      "name": "fixtures.json",
+      "bytes": 14348,
+      "sha256": "39305e7b56b511053cf85681e90d69252cd2f47ea076cbaf3b98e4d8224cc9f0"
+    },
+    {
+      "name": "read-attestation.json",
+      "bytes": 4804,
+      "sha256": "f5478a2df8e8b874574577f7eee90d5e60189c1232a99a93b45f5889782e140f"
+    },
+    {
+      "name": "scenario-applicability.csv",
+      "bytes": 186711,
+      "sha256": "71d14ff737a92322aa6eb61647a66ba44c5bc465d056f665c0e9dc34b8657e87"
+    }
+  ]
+}

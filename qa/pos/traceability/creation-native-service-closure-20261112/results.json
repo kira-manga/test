@@ -1,0 +1,34 @@
+{
+  "source_revision": "d71b6211d17f5bccd4d2a6da8d597804b22eb067",
+  "recorded_at_utc": "2026-11-12T11:59:22.890527+00:00",
+  "state": "NOT_RUN",
+  "gradle_started": false,
+  "new_build_request_submitted": false,
+  "reason": "Shared resource admission remains unavailable. No repeat request or bypass; no previous execution attributed to this source.",
+  "patch_check": {
+    "command": "git show --check --oneline d71b6211d17f5bccd4d2a6da8d597804b22eb067",
+    "exit_code": 0,
+    "scope": "Patch whitespace only"
+  },
+  "room_service_invokes_actual_creation_and_cancellation_coordinators_in_source": true,
+  "unconditional_hold_after_successful_creation_family_join_removed_in_source": true,
+  "complete_native_cold_admission_qualification": "NOT_RUN",
+  "public_creation_ui_or_rpc_consumer_added": false,
+  "missing_providers_remain_unavailable": true,
+  "focused_independent_cases_and_review": "ABSENT for this increment",
+  "required_verification": [
+    "core/database JVM compilation and regression",
+    "core/security and app-gateway regression",
+    "affected Android and both iOS Kotlin target compilation",
+    "complete creation/cancellation cold-reopen and admission qualification"
+  ],
+  "journal_v4_lifecycle_qualified": false,
+  "prior_tcp_retained_payload_failure": "UNRESOLVED; no changed expectation or rerun",
+  "tests_or_frozen_expectations_changed": false,
+  "persisted_or_wire_layout_changed_by_this_delta": false,
+  "native_operation_budget_changed": false,
+  "owner_package_application_revision": "a00d8303",
+  "new_source_in_owner_packages": false,
+  "new_actions_or_native_execution": false,
+  "epic_complete": false
+}

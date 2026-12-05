@@ -31,7 +31,7 @@ internal class RoomLocalDeviceRevocationFrame(
     private val targetAfter: LocalDeviceAdmission?
     private val expectedEventDigest: PayloadDigest
     private var deviceHistory: RuntimeDeviceRevocationCapture? = null
-    private var additionalDeviceHistory: RuntimeDeviceRevocationCaptureV2? = null
+    private var additionalDeviceHistory: RuntimeAdditionalDeviceRevocationCapture? = null
 
     init {
         val requirement = authorization.requirement
@@ -120,7 +120,11 @@ internal class RoomLocalDeviceRevocationFrame(
             val census = mutableListOf<RuntimeDeviceRevocationAccountV1>()
             val expected = linkedMapOf<com.ukkera.pos.types.DomainId, PayloadDigest>()
             val afterAdmission = checkNotNull(targetAfter)
-            val predictedImages = mutableListOf(RuntimeDeviceRevocationImageV1.capture(
+            fun image(key: ProtectedLocalRecordKey, revision: com.ukkera.pos.types.Revision,
+                bytes: ByteArray): RuntimeAdditionalDeviceRevocationImage = if (targetBefore.revision == com.ukkera.pos.types.Revision(0))
+                    RuntimeDeviceRevocationImageV1.capture(key, revision, bytes)
+                else RuntimeDeviceRevocationImageV3.capture(key, revision, bytes)
+            val predictedImages = mutableListOf(image(
                 ProtectedLocalRecordKey.Admission(principal.scope, targetBefore.deviceId), afterAdmission.revision,
                 ProtectedLocalSecurityCodec.encodeAdmission(afterAdmission)))
             // Capture the WHOLE account BEFORE set independently of the writer's later
@@ -130,14 +134,17 @@ internal class RoomLocalDeviceRevocationFrame(
                 val after = deviceRevocationAccountAfterV1(before, targetBefore.deviceId)
                 check(expected.put(record.actorId, digestOwned(ProtectedLocalSecurityCodec.encodeAccount(after))) == null)
                 census += record
-                if (record.affected) predictedImages += RuntimeDeviceRevocationImageV1.capture(
+                if (record.affected) predictedImages += image(
                     ProtectedLocalRecordKey.Account(principal.scope, record.actorId), after.state.revision,
                     ProtectedLocalSecurityCodec.encodeAccount(after))
             }
-            predictedImages += RuntimeDeviceRevocationImageV1.capture(ProtectedLocalRecordKey.AuthEvent(principal.scope, event.eventId),
+            predictedImages += image(ProtectedLocalRecordKey.AuthEvent(principal.scope, event.eventId),
                 com.ukkera.pos.types.Revision(0), LocalAuthenticationCodec.encodeEvent(event))
-            val capture = RuntimeDeviceRevocationCaptureV2.capture(principal, original, authorization,
-                originalCommand, checkNotNull(originalObservation), event, targetBefore, census, predictedImages, expected)
+            val capture: RuntimeAdditionalDeviceRevocationCapture = if (targetBefore.revision == com.ukkera.pos.types.Revision(0))
+                RuntimeDeviceRevocationCaptureV2.capture(principal, original, authorization,
+                    originalCommand, checkNotNull(originalObservation), event, targetBefore, census, predictedImages.map { it as RuntimeDeviceRevocationImageV1 }, expected)
+            else RuntimeDeviceRevocationCaptureV3.capture(principal, original, authorization,
+                originalCommand, checkNotNull(originalObservation), event, targetBefore, census, predictedImages.map { it as RuntimeDeviceRevocationImageV3 }, expected)
             additionalDeviceHistory = capture
             transaction.beginHistoryAdditionalDeviceRevocation(capture)
         }

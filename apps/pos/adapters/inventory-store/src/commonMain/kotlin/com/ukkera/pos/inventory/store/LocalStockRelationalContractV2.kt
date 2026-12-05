@@ -33,6 +33,9 @@ public object LocalStockRelationalProfileV2 {
     public val FOOD_COMMAND: CommandKey = StockStreamingCommandsV2.FOOD
     public val COLLECTION_COMMAND: CommandKey = StockStreamingCommandsV2.COLLECTION
     public val RETURN_COMMAND: CommandKey = StockStreamingCommandsV2.RETURN
+    public val PRODUCTION_COMMAND: CommandKey = StockStreamingCommandsV2.PRODUCTION
+    public val FLOOR_TABLE_OPS_COMMAND: CommandKey = StockStreamingCommandsV2.FLOOR_TABLE_OPS
+    public val SUPPLIER_RETURN_COMMAND: CommandKey = StockStreamingCommandsV2.SUPPLIER_RETURN
     public const val MAX_FOOD_PORTIONS: Int = 32
     public const val MAX_INGREDIENTS_PER_PORTION: Int = 16
     public const val MAX_RETAIL_LINES: Int = 256
@@ -135,11 +138,20 @@ public interface LocalStockRelationalCompositeVerifier {
         view: com.ukkera.pos.database.CommandReadView, original: com.ukkera.pos.database.RetainedOriginalV2,
         observation: com.ukkera.pos.database.StreamedSourceObservationV2.Aggregate): Unit =
         requireOriginalSource(view, original, observation)
+
+    /** The same retained producer and already matched literal sources from one bounded batch. */
+    public suspend fun requireOriginalSources(repository: LocalStockRepository,
+        view: com.ukkera.pos.database.CommandReadView, original: com.ukkera.pos.database.RetainedOriginalV2,
+        observations: List<com.ukkera.pos.database.StreamedSourceObservationV2.Aggregate>) {
+        for (observation in observations) requireOriginalSource(repository, view, original, observation)
+    }
 }
 
 /** Source-linked frontier input, not a whole pool history or a digest-only correction authority. */
 internal enum class StockValueEventKind(val tag: Int) {
-    RECEIVE(1), ISSUE(2), RESTORE(3), TRANSFER_OUT(4), TRANSFER_IN(5), CORRECTION(6), OPENING(7), COUNT_SHORTAGE(8), COUNT_SURPLUS(9);
+    RECEIVE(1), ISSUE(2), RESTORE(3), TRANSFER_OUT(4), TRANSFER_IN(5), CORRECTION(6), OPENING(7), COUNT_SHORTAGE(8), COUNT_SURPLUS(9),
+    INTER_BRANCH_OUT(10), INTER_BRANCH_IN(11), PRODUCTION_ISSUE(12), PRODUCTION_YIELD(13), PRODUCTION_SALE(14),
+    SUPPLIER_RETURN_OUT(15), SUPPLIER_RETURN_REPLACEMENT(16);
     companion object { fun fromTag(tag: Int): StockValueEventKind = entries.singleOrNull { it.tag == tag }
         ?: throw LocalStockRejected(LocalStockFailure.STORAGE_INCONSISTENT) }
 }
@@ -301,6 +313,16 @@ public sealed interface LocalStockRelationalCommand {
         public val request: LocalCountPostRequest) : LocalStockRelationalCommand
     public data class Transfer(public val operationId: com.ukkera.pos.types.OperationId,
         public val request: LocalWarehouseTransferRequest) : LocalStockRelationalCommand
+    public data class ActivateInterBranchRoute(public val operationId: com.ukkera.pos.types.OperationId,
+        public val request: LocalInterBranchRouteActivationRequest) : LocalStockRelationalCommand
+    public data class DispatchInterBranch(public val operationId: com.ukkera.pos.types.OperationId,
+        public val request: LocalInterBranchDispatchRequest) : LocalStockRelationalCommand
+    public data class ReceiveInterBranch(public val operationId: com.ukkera.pos.types.OperationId,
+        public val request: LocalInterBranchReceiveRequest) : LocalStockRelationalCommand
+    public data class RecordInterBranchReceipt(public val operationId: com.ukkera.pos.types.OperationId,
+        public val request: LocalInterBranchReceiptObservationRequest) : LocalStockRelationalCommand
+    public data class SettleInterBranchShortage(public val operationId: com.ukkera.pos.types.OperationId,
+        public val request: LocalInterBranchShortageSettlementRequest) : LocalStockRelationalCommand
     public data class Recall(public val skuId: DomainId, public val lotId: DomainId,
         public val expectedItemRevision: Revision, public val reasonCode: String) : LocalStockRelationalCommand
     public data class Expire(public val sweepId: DomainId, public val reasonCode: String) : LocalStockRelationalCommand
@@ -333,10 +355,16 @@ public object LocalStockRelationalCommandsV2 {
             localStockCheck(value.format == 2 && value.action == 1 && value.id == input.lotId)
             LocalStockResult(LocalStockResultKind.RECALLED, value.id, emptyList())
         }
-        is LocalStockRelationalCommand.InitializeFresh, is LocalStockRelationalCommand.Expire ->
+        is LocalStockRelationalCommand.InitializeFresh, is LocalStockRelationalCommand.Expire,
+        is LocalStockRelationalCommand.ActivateInterBranchRoute, is LocalStockRelationalCommand.DispatchInterBranch,
+        is LocalStockRelationalCommand.ReceiveInterBranch, is LocalStockRelationalCommand.RecordInterBranchReceipt,
+        is LocalStockRelationalCommand.SettleInterBranchShortage ->
             throw LocalStockRejected(LocalStockFailure.MALFORMED)
         else -> LocalStockCommandCodec.decodeResult(result)
     }
+
+    public fun decodeInterBranchResult(request: StoredBytes, result: StoredBytes): LocalInterBranchResultV1 =
+        decodeInterBranchResult(decode(request), result)
 
     /** Decode only the exact existing action3/result pair; profile reads cannot supply this. */
     public fun decodeInitializationResult(request: StoredBytes, result: StoredBytes): LocalStockInitializationResult {
@@ -367,7 +395,27 @@ public object LocalStockRelationalCommandsV2 {
         com.ukkera.pos.database.MutationRequest(operationId, LocalStockRelationalProfileV2.COMMAND, encode(LocalStockRelationalCommand.PostCount(operationId, request)))
     public fun transfer(operationId: com.ukkera.pos.types.OperationId, request: LocalWarehouseTransferRequest): com.ukkera.pos.database.MutationRequest =
         com.ukkera.pos.database.MutationRequest(operationId, LocalStockRelationalProfileV2.COMMAND, encode(LocalStockRelationalCommand.Transfer(operationId, request)))
+    public fun activateInterBranchRoute(operationId: com.ukkera.pos.types.OperationId, request: LocalInterBranchRouteActivationRequest): com.ukkera.pos.database.MutationRequest =
+        com.ukkera.pos.database.MutationRequest(operationId, LocalStockRelationalProfileV2.COMMAND, encode(LocalStockRelationalCommand.ActivateInterBranchRoute(operationId, request)))
+    public fun dispatchInterBranch(operationId: com.ukkera.pos.types.OperationId, request: LocalInterBranchDispatchRequest): com.ukkera.pos.database.MutationRequest =
+        com.ukkera.pos.database.MutationRequest(operationId, LocalStockRelationalProfileV2.COMMAND, encode(LocalStockRelationalCommand.DispatchInterBranch(operationId, request)))
+    public fun receiveInterBranch(operationId: com.ukkera.pos.types.OperationId, request: LocalInterBranchReceiveRequest): com.ukkera.pos.database.MutationRequest =
+        com.ukkera.pos.database.MutationRequest(operationId, LocalStockRelationalProfileV2.COMMAND, encode(LocalStockRelationalCommand.ReceiveInterBranch(operationId, request)))
+    public fun recordInterBranchReceipt(operationId: com.ukkera.pos.types.OperationId, request: LocalInterBranchReceiptObservationRequest): com.ukkera.pos.database.MutationRequest =
+        com.ukkera.pos.database.MutationRequest(operationId, LocalStockRelationalProfileV2.COMMAND, encode(LocalStockRelationalCommand.RecordInterBranchReceipt(operationId, request)))
+    public fun settleInterBranchShortage(operationId: com.ukkera.pos.types.OperationId, request: LocalInterBranchShortageSettlementRequest): com.ukkera.pos.database.MutationRequest =
+        com.ukkera.pos.database.MutationRequest(operationId, LocalStockRelationalProfileV2.COMMAND, encode(LocalStockRelationalCommand.SettleInterBranchShortage(operationId, request)))
     public fun encode(value: LocalStockRelationalCommand): StoredBytes = when (value) {
+        is LocalStockRelationalCommand.ActivateInterBranchRoute -> stockEncode(StockInterBranchRequestV2Wire(11, value.operationId,
+            routeActivation = value.request).also { it.restore() }, StockInterBranchRequestV2Wire.serializer())
+        is LocalStockRelationalCommand.DispatchInterBranch -> stockEncode(StockInterBranchRequestV2Wire(12, value.operationId,
+            dispatch = StockInterBranchDispatchRequestWire.from(value.request)).also { it.restore() }, StockInterBranchRequestV2Wire.serializer())
+        is LocalStockRelationalCommand.ReceiveInterBranch -> stockEncode(StockInterBranchRequestV2Wire(13, value.operationId,
+            receive = StockInterBranchReceiveRequestWire.from(value.request)).also { it.restore() }, StockInterBranchRequestV2Wire.serializer())
+        is LocalStockRelationalCommand.RecordInterBranchReceipt -> stockEncode(StockInterBranchRequestV2Wire(14, value.operationId,
+            receiptObservation = StockInterBranchReceiptObservationWire.from(value.request)).also { it.restore() }, StockInterBranchRequestV2Wire.serializer())
+        is LocalStockRelationalCommand.SettleInterBranchShortage -> stockEncode(StockInterBranchRequestV2Wire(15, value.operationId,
+            shortageSettlement = StockInterBranchShortageSettlementWire.from(value.request)).also { it.restore() }, StockInterBranchRequestV2Wire.serializer())
         is LocalStockRelationalCommand.Transfer -> stockEncode(StockTransferRequestV2Wire(10, value.operationId,
             StockTransferRequestWire.from(value.request)).also { it.restore() }, StockTransferRequestV2Wire.serializer())
         is LocalStockRelationalCommand.Inspect -> stockEncode(StockInspectionRequestV2Wire(9, value.operationId,
@@ -390,10 +438,16 @@ public object LocalStockRelationalCommandsV2 {
         // Canonical first scalar selects the bounded FULL decoder below. No permissive JSON
         // parse before its depth/size guard; old action1/2 literal encodings remain unchanged.
         localStockCheck(text.startsWith("{\"action\":") && text.length > 12)
-        // Action10 is an additive wire case, not a reinterpretation of saved action1.
-        // Only the two explicitly supported discriminator widths are admitted.
-        val action = if (text.startsWith("{\"action\":10,")) 10 else {
-            localStockCheck(text[11] == ','); text[10].digitToIntOrNull() ?: inconsistentStock()
+        // Actions 10..15 are additive wire cases, not reinterpretations of saved action1.
+        // Only the explicitly supported 1-digit and 2-digit discriminator widths are admitted.
+        val action = if (text[11] == ',') {
+            text[10].digitToIntOrNull() ?: inconsistentStock()
+        } else {
+            localStockCheck(text.length > 13 && text[12] == ',')
+            val tens = text[10].digitToIntOrNull() ?: inconsistentStock()
+            val ones = text[11].digitToIntOrNull() ?: inconsistentStock()
+            localStockCheck(tens == 1)
+            tens * 10 + ones
         }
         when (action) {
             1, 2 -> stockDecode(bytes, StockAdminV2Wire.serializer()).restore()
@@ -402,6 +456,7 @@ public object LocalStockRelationalCommandsV2 {
             7, 8 -> stockDecode(bytes, StockCountRequestV2Wire.serializer()).restore()
             9 -> stockDecode(bytes, StockInspectionRequestV2Wire.serializer()).restore()
             10 -> stockDecode(bytes, StockTransferRequestV2Wire.serializer()).restore()
+            11, 12, 13, 14, 15 -> stockDecode(bytes, StockInterBranchRequestV2Wire.serializer()).restore()
             else -> inconsistentStock()
         }
     }
@@ -438,6 +493,13 @@ public object LocalStockRelationalCommandsV2 {
     @kotlinx.serialization.Serializable @kotlinx.serialization.SerialName("issue") data class Issue(
         val reservationId: DomainId, val revision: Revision, val issueId: DomainId, val purpose: Int,
         val recipeId: DomainId?, val stationIds: List<DomainId>) : StockIntentV2Wire
+    @kotlinx.serialization.Serializable @kotlinx.serialization.SerialName("retail-pool-predecessor") data class RetailPoolPredecessor(
+        val poolId: DomainId, val eventId: DomainId) : StockIntentV2Wire
+    /** Held settled-writer cut (fresh format): the current authenticated issue header generation,
+     * its exact latest writer and the genuine first paid Collection selected by one ordinary Return. */
+    @kotlinx.serialization.Serializable @kotlinx.serialization.SerialName("retail-issue-predecessor") data class RetailIssuePredecessor(
+        val issueId: DomainId, val revision: Revision, val writerId: com.ukkera.pos.types.OperationId,
+        val firstId: com.ukkera.pos.types.OperationId) : StockIntentV2Wire
     @kotlinx.serialization.Serializable @kotlinx.serialization.SerialName("release") data class Release(
         val reservationId: DomainId, val revision: Revision, val resolutionId: DomainId?, val orderId: DomainId?,
         val collectionId: DomainId?, val obligationId: DomainId?) : StockIntentV2Wire
@@ -465,6 +527,8 @@ internal fun stockIntentId(value: StockIntentV2Wire): DomainId = localStockId("v
     is StockIntentV2Wire.Reserve -> "reserve/${value.id.value}"
     is StockIntentV2Wire.Line -> "line/${value.reservationId.value}/${value.ordinal}"
     is StockIntentV2Wire.Issue -> "issue/${value.issueId.value}"
+    is StockIntentV2Wire.RetailPoolPredecessor -> "retail-pool-predecessor/${value.poolId.value}"
+    is StockIntentV2Wire.RetailIssuePredecessor -> "retail-issue-predecessor/${value.issueId.value}"
     is StockIntentV2Wire.Release -> "release/${value.reservationId.value}"
     is StockIntentV2Wire.ExpireSweep -> "expire-sweep/${value.sweepId.value}"
     is StockIntentV2Wire.Safety -> "safety/${stockBody(value.position, PositionKeyV2Wire.serializer())}/${value.reason}"

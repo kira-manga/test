@@ -1,0 +1,542 @@
+{
+  "schema": "external-physical-probe-wiring/v1",
+  "status": "SOURCE_AUTHORED_NOT_COMPILED_NOT_EXECUTED",
+  "recorded_at_utc": "2026-10-24T22:52:15.380293+00:00",
+  "freeze_manifest_sha256": "6faa8ea4fcaa9d934458c5a240a38fc0e6a8316528af7ad528ac055e19d98b4a",
+  "executor": "/root/qa_physical_design",
+  "pos_component_implementer": false,
+  "expected_authority": "unchanged physical-observation-v1 freeze only; no expected values or evaluations added",
+  "original_authority": "/root/projects/ukkera/ukkera-pos-agent-handoff-2026-10-21",
+  "authored_files": [
+    {
+      "path": "probe/README.md",
+      "sha256": "8fe605332c4aa4af55f70e59e33d55a034b41a6fe2f894ada7a1b9e18364f9a6",
+      "bytes": 6152,
+      "kind": "WIRING_DOCUMENT"
+    },
+    {
+      "path": "probe/binding-requirements.json",
+      "sha256": "d0accfebcfc5c93c00a902fe4f47fe630db1232068ff8095bd888c91440048cb",
+      "bytes": 2109,
+      "kind": "WIRING_DOCUMENT"
+    },
+    {
+      "path": "probe/src/main/kotlin/com/ukkera/pos/independentqa/physicalobservation/BusinessReadAdapters.kt",
+      "sha256": "b4a0b4c1df6483653dfdbe547de466c829c25bd064edffb7dcbb91915b1d79f4",
+      "bytes": 11321,
+      "kind": "KOTLIN_SOURCE_UNCOMPILED"
+    },
+    {
+      "path": "probe/src/main/kotlin/com/ukkera/pos/independentqa/physicalobservation/CommandAdapters.kt",
+      "sha256": "9f6a8e09cb85df4fab07d1624165358f2363baa92d8566cac4d2bb1589b64634",
+      "bytes": 2464,
+      "kind": "KOTLIN_SOURCE_UNCOMPILED"
+    },
+    {
+      "path": "probe/src/main/kotlin/com/ukkera/pos/independentqa/physicalobservation/FrozenEvidence.kt",
+      "sha256": "418f2535c443f3bd169ad5fe8ca03643625fb9e406ff74cd53cc920c03b508f5",
+      "bytes": 12296,
+      "kind": "KOTLIN_SOURCE_UNCOMPILED"
+    },
+    {
+      "path": "probe/src/main/kotlin/com/ukkera/pos/independentqa/physicalobservation/ProductionEndpointProbe.kt",
+      "sha256": "b3ae0933f5c0ba77e35a22445dabdee609107570470d68f0fc4d4a00100761c7",
+      "bytes": 12623,
+      "kind": "KOTLIN_SOURCE_UNCOMPILED"
+    },
+    {
+      "path": "probe/src/main/kotlin/com/ukkera/pos/independentqa/physicalobservation/StockReadProjections.kt",
+      "sha256": "069f6262c4440791ef592768dedf9e65cf07f22c954f0034963481f437e45d61",
+      "bytes": 3355,
+      "kind": "KOTLIN_SOURCE_UNCOMPILED"
+    }
+  ],
+  "direct_production_interface_sources": [
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+      "sha256": "7461a512892762a27752b6d890312f80c3c8b814f105426863b8de49fef65a85",
+      "bytes": 38437,
+      "anchors": [
+        {
+          "needle": "public class LocalMasterEndpoint internal constructor(",
+          "line": 76,
+          "text": "public class LocalMasterEndpoint internal constructor("
+        },
+        {
+          "needle": "fun execute(credentials:",
+          "line": 160,
+          "text": "    override public suspend fun execute(credentials: LocalGatewayCredentials, request: MutationRequest): MutationReply ="
+        },
+        {
+          "needle": "fun lookup(credentials:",
+          "line": 163,
+          "text": "    override public suspend fun lookup(credentials: LocalGatewayCredentials, identity: OperationIdentity): LookupReply ="
+        },
+        {
+          "needle": "fun read(credentials:",
+          "line": 166,
+          "text": "    override public suspend fun read(credentials: LocalGatewayCredentials, request: ReadRequest): ReadReply ="
+        }
+      ]
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CommandContract.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/CommandContract.kt",
+      "sha256": "aec8333b3db9e5129bd9710850373d7167c336901eae51a5be10e7fd36f54aaf",
+      "bytes": 16153,
+      "anchors": [
+        {
+          "needle": "class StoredBytes",
+          "line": 20,
+          "text": "public class StoredBytes(bytes: ByteArray) {"
+        },
+        {
+          "needle": "class MutationRequest",
+          "line": 36,
+          "text": "public class MutationRequest("
+        },
+        {
+          "needle": "sealed interface MutationReply",
+          "line": 280,
+          "text": "public sealed interface MutationReply {"
+        },
+        {
+          "needle": "sealed interface LookupReply",
+          "line": 301,
+          "text": "public sealed interface LookupReply {"
+        }
+      ]
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ReadContract.kt",
+      "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/ReadContract.kt",
+      "sha256": "3598d0b8d3ca617093ed04c018cb6bae0c076e909d2448c402957aee68a580af",
+      "bytes": 3174,
+      "anchors": [
+        {
+          "needle": "class ReadRequest",
+          "line": 16,
+          "text": "public class ReadRequest(public val query: ReadKey, public val payload: StoredBytes)"
+        },
+        {
+          "needle": "sealed interface ReadReply",
+          "line": 50,
+          "text": "public sealed interface ReadReply {"
+        }
+      ]
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/recovery/src/commonMain/kotlin/com/ukkera/pos/recovery/RecoveryModels.kt",
+      "relative_path": "core/recovery/src/commonMain/kotlin/com/ukkera/pos/recovery/RecoveryModels.kt",
+      "sha256": "b782fa932f8d6f8522a0673d4f1d0ed6051bc9b2f3d4ba83c69f4782fe09405f",
+      "bytes": 5660,
+      "anchors": [
+        {
+          "needle": "class OperationIdentity",
+          "line": 67,
+          "text": "public data class OperationIdentity("
+        }
+      ]
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Principal.kt",
+      "relative_path": "core/security/src/commonMain/kotlin/com/ukkera/pos/security/Principal.kt",
+      "sha256": "4653a2ae3cd72c9992cc2ad5c0461aba10cd8ed67d2fa6efc0285cbb59ca2402",
+      "bytes": 9795,
+      "anchors": [
+        {
+          "needle": "class LocalGatewayCredentials",
+          "line": 58,
+          "text": "public class LocalGatewayCredentials("
+        }
+      ]
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/types/src/commonMain/kotlin/com/ukkera/pos/types/Identifiers.kt",
+      "relative_path": "core/types/src/commonMain/kotlin/com/ukkera/pos/types/Identifiers.kt",
+      "sha256": "3f2caa32fb46f699006131e62fbeb24e77157a1e5fd73ea935d08998bc8e8e2f",
+      "bytes": 4633,
+      "anchors": [
+        {
+          "needle": "value class DomainId",
+          "line": 18,
+          "text": "public value class DomainId(public val value: String) {"
+        },
+        {
+          "needle": "value class OperationId",
+          "line": 32,
+          "text": "public value class OperationId(public val value: String) {"
+        },
+        {
+          "needle": "class Revision",
+          "line": 60,
+          "text": "public data class Revision("
+        },
+        {
+          "needle": "class JournalSequence",
+          "line": 77,
+          "text": "public data class JournalSequence(public val value: Long) : Comparable<JournalSequence> {"
+        }
+      ]
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/types/src/commonMain/kotlin/com/ukkera/pos/types/BusinessTime.kt",
+      "relative_path": "core/types/src/commonMain/kotlin/com/ukkera/pos/types/BusinessTime.kt",
+      "sha256": "f8401f7e331a92ba95fb6fd3d0b1b33dd77b96f6b965e3e3b260c113988bdcc4",
+      "bytes": 7048,
+      "anchors": [
+        {
+          "needle": "class UtcInstant",
+          "line": 24,
+          "text": "public data class UtcInstant(public val value: Instant) : Comparable<UtcInstant> {"
+        }
+      ]
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/types/src/commonMain/kotlin/com/ukkera/pos/types/Money.kt",
+      "relative_path": "core/types/src/commonMain/kotlin/com/ukkera/pos/types/Money.kt",
+      "sha256": "30dcade37e1ea78ff3f00b57c9e868588762eae4badc3b3cd726b60a3f20e843",
+      "bytes": 2349,
+      "anchors": [
+        {
+          "needle": "class Money",
+          "line": 21,
+          "text": "public data class Money("
+        }
+      ]
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/core/types/src/commonMain/kotlin/com/ukkera/pos/types/Quantity.kt",
+      "relative_path": "core/types/src/commonMain/kotlin/com/ukkera/pos/types/Quantity.kt",
+      "sha256": "20e91b4b8a830cebd9131a1ae74abfb3d85ed4d04bc46552d166e571d8a0ee54",
+      "bytes": 4771,
+      "anchors": [
+        {
+          "needle": "class Quantity(",
+          "line": 28,
+          "text": "public data class Quantity("
+        }
+      ]
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashContract.kt",
+      "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashContract.kt",
+      "sha256": "16d8844c7574fbc9f92063c36745c74a23dd1acfdfde3b56fd07fef874c5aad5",
+      "bytes": 6031,
+      "anchors": [
+        {
+          "needle": "sealed interface LocalCashRequestV1",
+          "line": 18,
+          "text": "public sealed interface LocalCashRequestV1 {"
+        },
+        {
+          "needle": "class Open(",
+          "line": 34,
+          "text": "    public data class Open("
+        }
+      ]
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+      "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+      "sha256": "4ebaf0b0e35beab4a1bf3f4016c98577fd0e739ca9f867d068d8b918c552ebf0",
+      "bytes": 6188,
+      "anchors": [
+        {
+          "needle": "object LocalSalesCommands",
+          "line": 19,
+          "text": "public object LocalSalesCommands {"
+        },
+        {
+          "needle": "fun cash(",
+          "line": 20,
+          "text": "    public fun cash(operationId: OperationId, request: LocalCashRequestV1, actionApprovalId: DomainId? = null): MutationRequest ="
+        }
+      ]
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashReads.kt",
+      "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashReads.kt",
+      "sha256": "016a2e3f75b6ab86a5498a715f3a4df905ef0a4a2f4405b5985d19e587429ce4",
+      "bytes": 16592,
+      "anchors": [
+        {
+          "needle": "sealed interface LocalCashQueryV1",
+          "line": 30,
+          "text": "public sealed interface LocalCashQueryV1 {"
+        },
+        {
+          "needle": "sealed interface LocalCashReadResultV1",
+          "line": 64,
+          "text": "public sealed interface LocalCashReadResultV1 {"
+        },
+        {
+          "needle": "object LocalCashReadCodec",
+          "line": 102,
+          "text": "public object LocalCashReadCodec {"
+        }
+      ]
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCollectionReads.kt",
+      "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCollectionReads.kt",
+      "sha256": "ebd4df1e38d64f88573529bfec476d35d9dd1b9741f21c8260f1f3e46dbbe1eb",
+      "bytes": 12596,
+      "anchors": [
+        {
+          "needle": "sealed interface LocalCollectionQueryV1",
+          "line": 22,
+          "text": "public sealed interface LocalCollectionQueryV1 {"
+        },
+        {
+          "needle": "sealed interface LocalCollectionReadResultV1",
+          "line": 63,
+          "text": "public sealed interface LocalCollectionReadResultV1 {"
+        },
+        {
+          "needle": "object LocalCollectionReadCodec",
+          "line": 76,
+          "text": "public object LocalCollectionReadCodec {"
+        }
+      ]
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnReads.kt",
+      "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnReads.kt",
+      "sha256": "fcb063246fc9384b527ae477d513fc0156c00031ddceb70678d7155905b95b82",
+      "bytes": 15151,
+      "anchors": [
+        {
+          "needle": "sealed interface LocalReturnQueryV1",
+          "line": 24,
+          "text": "public sealed interface LocalReturnQueryV1 {"
+        },
+        {
+          "needle": "sealed interface LocalReturnReadResultV1",
+          "line": 80,
+          "text": "public sealed interface LocalReturnReadResultV1 {"
+        },
+        {
+          "needle": "object LocalReturnReadCodec",
+          "line": 92,
+          "text": "public object LocalReturnReadCodec {"
+        }
+      ]
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFinancialReadsV3.kt",
+      "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFinancialReadsV3.kt",
+      "sha256": "806e7867c6335ab3923bb42f9928b4053722f28a225cbd4d1a5de556c0d11228",
+      "bytes": 10465,
+      "anchors": [
+        {
+          "needle": "sealed interface LocalFinancialQueryV3",
+          "line": 20,
+          "text": "public sealed interface LocalFinancialQueryV3 {"
+        },
+        {
+          "needle": "sealed interface LocalFinancialReadResultV3",
+          "line": 45,
+          "text": "public sealed interface LocalFinancialReadResultV3 {"
+        },
+        {
+          "needle": "object LocalFinancialReadCodecV3",
+          "line": 62,
+          "text": "public object LocalFinancialReadCodecV3 {"
+        }
+      ]
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFinancialContractV3.kt",
+      "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFinancialContractV3.kt",
+      "sha256": "57624003b31ebc13b671520f438e31b14f158b96c8d4687e35ad9508bb3728dd",
+      "bytes": 14816,
+      "anchors": [
+        {
+          "needle": "sealed interface LocalCollectionRequestV3",
+          "line": 71,
+          "text": "public sealed interface LocalCollectionRequestV3 {"
+        },
+        {
+          "needle": "sealed interface LocalReturnRequestV3",
+          "line": 104,
+          "text": "public sealed interface LocalReturnRequestV3 {"
+        },
+        {
+          "needle": "object LocalCollectionCommandCodecV3",
+          "line": 130,
+          "text": "public object LocalCollectionCommandCodecV3 {"
+        },
+        {
+          "needle": "object LocalReturnCommandCodecV3",
+          "line": 154,
+          "text": "public object LocalReturnCommandCodecV3 {"
+        }
+      ]
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFinancialProfileV3.kt",
+      "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFinancialProfileV3.kt",
+      "sha256": "66f1a3d501296f91a116f044e8f0ffe20073c185abec6983a03cd05c7c6e636e",
+      "bytes": 5805,
+      "anchors": [
+        {
+          "needle": "object LocalFinancialJournalProfileV3",
+          "line": 13,
+          "text": "public object LocalFinancialJournalProfileV3 {"
+        },
+        {
+          "needle": "val COLLECTION_COMMAND",
+          "line": 14,
+          "text": "    public val COLLECTION_COMMAND: CommandKey = CommandKey(\"sales.collection.write\", 3)"
+        },
+        {
+          "needle": "val RETURN_COMMAND",
+          "line": 15,
+          "text": "    public val RETURN_COMMAND: CommandKey = CommandKey(\"sales.return.write\", 3)"
+        }
+      ]
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportContract.kt",
+      "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportContract.kt",
+      "sha256": "55f57b872e8b8f8194831a2b9b70efef8863761914ff5a57577925d374a455f2",
+      "bytes": 3777,
+      "anchors": [
+        {
+          "needle": "class LocalBranchReportQueryV1",
+          "line": 22,
+          "text": "public data class LocalBranchReportQueryV1("
+        },
+        {
+          "needle": "sealed interface LocalBranchReportResultV1",
+          "line": 64,
+          "text": "public sealed interface LocalBranchReportResultV1 {"
+        },
+        {
+          "needle": "object LocalBranchReportReadCodec",
+          "line": 76,
+          "text": "public object LocalBranchReportReadCodec {"
+        }
+      ]
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockContract.kt",
+      "relative_path": "adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockContract.kt",
+      "sha256": "c23b805301a6b745015108222cf61ac8478d74552200e447639aaee99d1a39ed",
+      "bytes": 21197,
+      "anchors": [
+        {
+          "needle": "class LocalStockPositionRef",
+          "line": 149,
+          "text": "public data class LocalStockPositionRef("
+        },
+        {
+          "needle": "object LocalStockCommands",
+          "line": 266,
+          "text": "public object LocalStockCommands {"
+        },
+        {
+          "needle": "fun quantities(",
+          "line": 296,
+          "text": "    public fun quantities(skuId: DomainId, after: DomainId? = null, limit: Int = 25): ReadRequest ="
+        },
+        {
+          "needle": "fun costs(",
+          "line": 301,
+          "text": "    public fun costs(skuId: DomainId, after: DomainId? = null, limit: Int = 25): ReadRequest ="
+        }
+      ]
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockReadContract.kt",
+      "relative_path": "adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockReadContract.kt",
+      "sha256": "db0b7a3d1bb787cd0f857b008de015c9fc921e483dd64dbaf24f623183a7212e",
+      "bytes": 23574,
+      "anchors": [
+        {
+          "needle": "class LocalStockQuantityPage",
+          "line": 38,
+          "text": "public class LocalStockQuantityPage("
+        },
+        {
+          "needle": "class LocalStockCostPage",
+          "line": 49,
+          "text": "public class LocalStockCostPage("
+        },
+        {
+          "needle": "object LocalStockQueries",
+          "line": 132,
+          "text": "public object LocalStockQueries {"
+        },
+        {
+          "needle": "fun decodeQuantities(",
+          "line": 137,
+          "text": "    public fun decodeQuantities(bytes: StoredBytes): LocalStockQuantityPage = stockDecode(bytes, StockQuantitiesReadWire.serializer()).let { wire ->"
+        },
+        {
+          "needle": "fun decodeCosts(",
+          "line": 173,
+          "text": "    public fun decodeCosts(bytes: StoredBytes): LocalStockCostPage = stockDecode(bytes, StockCostsReadWire.serializer()).let { wire ->"
+        }
+      ]
+    }
+  ],
+  "adapter_route_refs": [
+    {
+      "file": "ProductionEndpointProbe.kt",
+      "routes": [
+        "R-COMMAND",
+        "R-LOOKUP",
+        "R-READ"
+      ]
+    },
+    {
+      "file": "BusinessReadAdapters.kt",
+      "routes": [
+        "R-CASH-R",
+        "R-COLLECTION-R",
+        "R-RETURN-R",
+        "R-FIN-R",
+        "R-REPORT",
+        "R-STOCK-R"
+      ]
+    },
+    {
+      "file": "StockReadProjections.kt",
+      "routes": [
+        "R-STOCK-R"
+      ]
+    },
+    {
+      "file": "CommandAdapters.kt",
+      "routes": [
+        "R-CASH-W",
+        "R-COLLECT-V3",
+        "R-REFUND-V3",
+        "R-RESOLVE-V3"
+      ]
+    },
+    {
+      "file": "FrozenEvidence.kt",
+      "routes": []
+    }
+  ],
+  "baseline_candidate_assertion_ref": "PO-BIZ-001.A01",
+  "baseline_candidate_status": "PARTIAL_BINDING_NOT_RUN_NOT_CURRENTLY_RUNNABLE",
+  "required_fixture_refs": [
+    "F-IDENTITY",
+    "F-SIMPLE"
+  ],
+  "completed_executable_assertions": [],
+  "case_schedules": [],
+  "assertion_results": [],
+  "case_passes": 0,
+  "compiler_invoked": false,
+  "application_or_native_execution_performed": false,
+  "heavy_slot_granted": false,
+  "source_manifest_note": "Selected direct source coordinates only, NOT a full tested production source manifest or binary identity",
+  "no_main_or_bootstrap": "Library source only. Missing qualification is not filled by an accepting provider, alternate registry, fake remote adapter, native seeding or source-derived expected values.",
+  "central": "HELD_PENDING_OWNER_LOCAL_TEST_AND_EXPLICIT_APPROVAL"
+}

@@ -1,0 +1,725 @@
+{
+  "design_id": "cold-history-bounded-workspace-v1",
+  "frozen_version": 1,
+  "status": "SPECIFIED_NOT_EXECUTED",
+  "semantics": "Logical fixture labels and expected business values; not native wire format, storage layout or accepting authority.",
+  "identity_binding": {
+    "logical_labels_are_wire_ids": false,
+    "concrete_ids": "Allocate canonical cryptographically generated UUIDs once and freeze the logical-to-concrete roster before first request.",
+    "commands": "Freeze normalized semantic requests, canonical ordering, stable originating actor and original operation identities before dispatch.",
+    "original_recovery": "Reuse the same original operation/body/actor; never rebuild from latest head, timestamp, price or session.",
+    "authority": "Actor/scope/producer/policy authority comes from genuine current Master context, never a request-body fixture identity."
+  },
+  "environment": {
+    "company": "SYNTHETIC_RETAIL_COMPANY",
+    "branch": "SELLING_BRANCH",
+    "other_branch": "OTHER_BRANCH",
+    "original_collector": "CASHIER_A",
+    "other_cashier": "CASHIER_B",
+    "qualified_return_operator": "RETURN_OPERATOR",
+    "local_administration": "SCOPED_LOCAL_ADMINISTRATOR",
+    "mode": "already-provisioned isolated local qualification",
+    "central_registration_claim": false,
+    "primary_network": "N2",
+    "variants": [
+      "N3",
+      "N4",
+      "N5",
+      "N7"
+    ],
+    "all_data_synthetic": true,
+    "secret_material_in_publishable_fixture": false,
+    "current_required_grants": [
+      "explicit supported sale/collection/drawer permissions",
+      "CUSTOMER_RECEIPT_RECORD/PERFORM own or explicitly ANY_OWNER",
+      "RETURN_RECEIPT_LOOKUP/PERFORM only for documentary RETURN_LOOKUP",
+      "explicit same-branch return/inspection permission",
+      "separate explicit scoped administration for authority changes"
+    ]
+  },
+  "history_factory": {
+    "maximum_sale_index": 500000,
+    "grow_same_history_without_discarding_earlier_originals": true,
+    "checkpoints": [
+      1000,
+      10000,
+      250000,
+      500000
+    ],
+    "seed_time_base_utc": "2026-08-01T08:00:00.000Z",
+    "finalize_schedule": "base + floor((i-1)/5000)*86400 seconds + ((i-1) mod 5000)*5 seconds",
+    "business_timezone": "Africa/Cairo",
+    "sales_per_business_day": 5000,
+    "currency": "EGP",
+    "money_unit": "integer minor units",
+    "synthetic_tax": "explicitly configured zero tax for this arithmetic fixture; no fiscal qualification claim",
+    "charges_minor": "0",
+    "discounts_minor": "0",
+    "sku_A": {
+      "logical_portion": "portion/sale-i/A",
+      "base_unit": "UNIT",
+      "precision": 0,
+      "sale_quantity": "1",
+      "unit_price_minor": "1200",
+      "original_unit_cost_minor": "500",
+      "opening_quantity": "500010"
+    },
+    "sku_B": {
+      "logical_portion": "portion/sale-i/B",
+      "base_unit": "UNIT",
+      "precision": 0,
+      "sale_quantity": "2",
+      "unit_price_minor": "350",
+      "original_unit_cost_minor": "100",
+      "opening_quantity": "1000020"
+    },
+    "sale_expected": {
+      "portion_count": 2,
+      "original_sold": {
+        "A": "1",
+        "B": "2"
+      },
+      "payable_minor": "1900",
+      "original_issue_cost_minor": "700",
+      "original_collector": "CASHIER_A"
+    },
+    "tenders": {
+      "odd_sale": {
+        "method": "CASH",
+        "received_minor": "2000",
+        "change_minor": "100",
+        "coverage_minor": "1900",
+        "drawer_net_minor": "1900"
+      },
+      "even_sale": {
+        "method": "EXTERNAL_ATTESTATION",
+        "recorded_minor": "1900",
+        "drawer_net_minor": "0"
+      },
+      "real_bank_calls_or_charges": false
+    },
+    "receipt_rules": {
+      "version": 1,
+      "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+      "explicit_zone": "Africa/Cairo",
+      "canonical_portion_order": "Sort the frozen actual canonical portion UUIDs; logical A/B order does not override this.",
+      "sale_1": "No observation exists; a proved original and proved head absence yield NotRecorded(original), revision 0.",
+      "sale_2": "Two separately observed physical handovers, specified in earlier_originals.",
+      "sale_3_through_N": {
+        "expectedHeadRevision": "0",
+        "receivedAt": "that sale's paid Finalize + 100 milliseconds",
+        "master_recordedAt": "that sale's paid Finalize + 200 milliseconds",
+        "portions": {
+          "A": "1",
+          "B": "2"
+        },
+        "result_head_revision": "1",
+        "result_event_count": 1
+      },
+      "current_per_request_portion_limit": 32,
+      "current_head_original_portion_limit": 256,
+      "current_head_event_limit": 64,
+      "current_request_bytes_limit": 8192,
+      "current_aggregate_bytes_limit": 65536,
+      "limits_must_not_increase": true,
+      "seed_wire_bytes": "Measure/freeze all actual request and stored individual record lengths against their supported public limits before the run."
+    },
+    "timely_return": {
+      "logical_original": "return/sale-2/A",
+      "sale": "sale/2",
+      "source": "genuine original portion/sale-2/A and original paid allocation",
+      "category": "approved ordinary unchanged nonperishable RETAIL",
+      "quantity": "1",
+      "submittedAt": "2026-08-01T08:00:05.500Z",
+      "master_accept_at": "2026-08-01T08:00:05.600Z",
+      "actual_receipt_source": "2026-08-01T08:00:05.100Z",
+      "configured_window_days": 14,
+      "elapsed_window_hours": 336,
+      "inspection": "required configured inspection completed; sellable restock explicitly accepted",
+      "returned_inventory_value_minor": "500",
+      "refund_due_minor": "1200",
+      "refund_paid_minor": "0",
+      "refund_method": "original external tender allocation",
+      "remaining_entitlement_sale_2": {
+        "A": "0",
+        "B": "2"
+      },
+      "original_sold_sale_2": {
+        "A": "1",
+        "B": "2"
+      },
+      "receipt_cumulative_sale_2": {
+        "A": "1",
+        "B": "2"
+      },
+      "preserve_unresolved_claim_after_window": true
+    },
+    "cash_custody": {
+      "opening_float_minor": "10000",
+      "complete_day_sales": 5000,
+      "complete_day_cash_sale_net_minor": "4750000",
+      "complete_day_expected_and_actual_close_minor": "4760000",
+      "retained_and_recounted_float_minor": "10000",
+      "complete_day_safe_transfer_acknowledged_minor": "4750000",
+      "transfer_creates_revenue": false,
+      "active_drawer_formula_minor": "10000 + 950*(N mod 5000)",
+      "safe_customer_cash_formula_minor": "4750000*floor(N/5000)",
+      "submitted_close_reports_formula": "floor(N/5000)",
+      "total_customer_cash_plus_single_float_minor": "950*N + 10000"
+    },
+    "original_inventory_value_minor": "350007000",
+    "additional_seed_transactions": "All real setup/collection/closing/return/configuration operations and downstream durable identities must be frozen in the complete expected roster; do not infer them from a surviving census.",
+    "journal_lower_bound": "2*N committed sale-finalization/receipt transactions; count actual additional amplification separately."
+  },
+  "expected_rungs": [
+    {
+      "accepted_sales": 1000,
+      "minimum_sale_and_receipt_journal_transactions": 2000,
+      "receipt_heads": 999,
+      "receipt_events": 1000,
+      "receipt_event_portion_entries": 1999,
+      "original_sold": {
+        "A": 1000,
+        "B": 2000
+      },
+      "recorded_receipt_quantity": {
+        "A": 999,
+        "B": 1998
+      },
+      "returned_and_inspected_sellable": {
+        "A": 1,
+        "B": 0
+      },
+      "remaining_entitlement": {
+        "A": 999,
+        "B": 2000
+      },
+      "on_hand": {
+        "A": 499011,
+        "B": 998020
+      },
+      "inventory_value_minor": "349307500",
+      "original_sale_payable_minor": "1900000",
+      "original_sale_cost_minor": "700000",
+      "net_inventory_issued_value_minor": "699500",
+      "cash_sale_received_minor": "1000000",
+      "cash_sale_change_minor": "50000",
+      "cash_sale_net_minor": "950000",
+      "external_collected_minor": "950000",
+      "refund_due_minor": "1200",
+      "refund_paid_minor": "0",
+      "complete_business_days": 0,
+      "open_day_sales": 1000,
+      "submitted_close_reports": 0,
+      "safe_received_customer_cash_minor": "0",
+      "active_drawer_expected_minor": "960000"
+    },
+    {
+      "accepted_sales": 10000,
+      "minimum_sale_and_receipt_journal_transactions": 20000,
+      "receipt_heads": 9999,
+      "receipt_events": 10000,
+      "receipt_event_portion_entries": 19999,
+      "original_sold": {
+        "A": 10000,
+        "B": 20000
+      },
+      "recorded_receipt_quantity": {
+        "A": 9999,
+        "B": 19998
+      },
+      "returned_and_inspected_sellable": {
+        "A": 1,
+        "B": 0
+      },
+      "remaining_entitlement": {
+        "A": 9999,
+        "B": 20000
+      },
+      "on_hand": {
+        "A": 490011,
+        "B": 980020
+      },
+      "inventory_value_minor": "343007500",
+      "original_sale_payable_minor": "19000000",
+      "original_sale_cost_minor": "7000000",
+      "net_inventory_issued_value_minor": "6999500",
+      "cash_sale_received_minor": "10000000",
+      "cash_sale_change_minor": "500000",
+      "cash_sale_net_minor": "9500000",
+      "external_collected_minor": "9500000",
+      "refund_due_minor": "1200",
+      "refund_paid_minor": "0",
+      "complete_business_days": 2,
+      "open_day_sales": 0,
+      "submitted_close_reports": 2,
+      "safe_received_customer_cash_minor": "9500000",
+      "active_drawer_expected_minor": "10000"
+    },
+    {
+      "accepted_sales": 250000,
+      "minimum_sale_and_receipt_journal_transactions": 500000,
+      "receipt_heads": 249999,
+      "receipt_events": 250000,
+      "receipt_event_portion_entries": 499999,
+      "original_sold": {
+        "A": 250000,
+        "B": 500000
+      },
+      "recorded_receipt_quantity": {
+        "A": 249999,
+        "B": 499998
+      },
+      "returned_and_inspected_sellable": {
+        "A": 1,
+        "B": 0
+      },
+      "remaining_entitlement": {
+        "A": 249999,
+        "B": 500000
+      },
+      "on_hand": {
+        "A": 250011,
+        "B": 500020
+      },
+      "inventory_value_minor": "175007500",
+      "original_sale_payable_minor": "475000000",
+      "original_sale_cost_minor": "175000000",
+      "net_inventory_issued_value_minor": "174999500",
+      "cash_sale_received_minor": "250000000",
+      "cash_sale_change_minor": "12500000",
+      "cash_sale_net_minor": "237500000",
+      "external_collected_minor": "237500000",
+      "refund_due_minor": "1200",
+      "refund_paid_minor": "0",
+      "complete_business_days": 50,
+      "open_day_sales": 0,
+      "submitted_close_reports": 50,
+      "safe_received_customer_cash_minor": "237500000",
+      "active_drawer_expected_minor": "10000"
+    },
+    {
+      "accepted_sales": 500000,
+      "minimum_sale_and_receipt_journal_transactions": 1000000,
+      "receipt_heads": 499999,
+      "receipt_events": 500000,
+      "receipt_event_portion_entries": 999999,
+      "original_sold": {
+        "A": 500000,
+        "B": 1000000
+      },
+      "recorded_receipt_quantity": {
+        "A": 499999,
+        "B": 999998
+      },
+      "returned_and_inspected_sellable": {
+        "A": 1,
+        "B": 0
+      },
+      "remaining_entitlement": {
+        "A": 499999,
+        "B": 1000000
+      },
+      "on_hand": {
+        "A": 11,
+        "B": 20
+      },
+      "inventory_value_minor": "7500",
+      "original_sale_payable_minor": "950000000",
+      "original_sale_cost_minor": "350000000",
+      "net_inventory_issued_value_minor": "349999500",
+      "cash_sale_received_minor": "500000000",
+      "cash_sale_change_minor": "25000000",
+      "cash_sale_net_minor": "475000000",
+      "external_collected_minor": "475000000",
+      "refund_due_minor": "1200",
+      "refund_paid_minor": "0",
+      "complete_business_days": 100,
+      "open_day_sales": 0,
+      "submitted_close_reports": 100,
+      "safe_received_customer_cash_minor": "475000000",
+      "active_drawer_expected_minor": "10000"
+    }
+  ],
+  "earlier_originals": {
+    "paid_finalize_sale_2_at": "2026-08-01T08:00:05.000Z",
+    "receipt_2_first": {
+      "sale_label": "sale/2",
+      "operation_label": "receipt/2/a",
+      "command": "sales.customer-receipt.write",
+      "version": 1,
+      "expectedHeadRevision": "0",
+      "receivedAt": "2026-08-01T08:00:05.100Z",
+      "receiptTimeZoneId": "Africa/Cairo",
+      "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+      "portions": {
+        "A": "1",
+        "B": "1"
+      },
+      "original_actor": "CASHIER_A",
+      "original_committed_result": {
+        "headRevision": "1",
+        "event_label": "receipt/2/a",
+        "receivedAt": "2026-08-01T08:00:05.100Z",
+        "receiptTimeZoneId": "Africa/Cairo",
+        "recordedAt": "2026-08-01T08:00:05.200Z"
+      }
+    },
+    "receipt_2_second": {
+      "sale_label": "sale/2",
+      "operation_label": "receipt/2/b",
+      "command": "sales.customer-receipt.write",
+      "version": 1,
+      "expectedHeadRevision": "1",
+      "receivedAt": "2026-08-01T08:00:05.300Z",
+      "receiptTimeZoneId": "Africa/Cairo",
+      "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+      "portions": {
+        "B": "1"
+      },
+      "original_actor": "CASHIER_A",
+      "original_committed_result": {
+        "headRevision": "2",
+        "event_label": "receipt/2/b",
+        "receivedAt": "2026-08-01T08:00:05.300Z",
+        "receiptTimeZoneId": "Africa/Cairo",
+        "recordedAt": "2026-08-01T08:00:05.400Z"
+      }
+    },
+    "current_sale_2_head": {
+      "headRevision": "2",
+      "event_count": 2,
+      "original_sold": {
+        "A": "1",
+        "B": "2"
+      },
+      "recorded_cumulative": {
+        "A": "1",
+        "B": "2"
+      },
+      "latest_event_label": "receipt/2/b",
+      "collector": "CASHIER_A"
+    },
+    "explicit_probe_indices": [
+      1,
+      2,
+      3,
+      999,
+      1000,
+      1001,
+      9999,
+      10000,
+      249999,
+      250000,
+      499999,
+      500000
+    ],
+    "probes_only_when_created": true,
+    "probes_replace_full_census_or_original_roster_verification": false,
+    "conflict_variants_one_change_each": [
+      "quantity",
+      "receivedAt",
+      "receiptTimeZoneId",
+      "expectedHeadRevision",
+      "actor"
+    ]
+  },
+  "one_new_cash_sale": {
+    "independent_case_rungs": [
+      10000,
+      500000
+    ],
+    "deltas": {
+      "sales": 1,
+      "receipt_heads": 1,
+      "receipt_events": 1,
+      "stock": {
+        "A": "-1",
+        "B": "-2"
+      },
+      "payable_minor": "1900",
+      "original_issue_cost_minor": "700",
+      "cash_received_minor": "2000",
+      "cash_change_minor": "100",
+      "cash_net_minor": "1900",
+      "active_drawer_minor": "1900",
+      "refund_due_minor": "0",
+      "refund_paid_minor": "0"
+    },
+    "final_at_largest_rung": {
+      "on_hand": {
+        "A": "10",
+        "B": "18"
+      },
+      "inventory_value_minor": "6800",
+      "active_drawer_expected_minor": "11900",
+      "refund_due_minor": "1200",
+      "refund_paid_minor": "0"
+    },
+    "future_price_change": {
+      "sku": "A",
+      "activated_new_unit_price_minor": "9999",
+      "earlier_original_sale_unit_price_minor": "1200",
+      "earlier_original_sale_payable_minor": "1900",
+      "earlier_original_refund_allocation_minor": "1200"
+    }
+  },
+  "current_authority_variants": [
+    {
+      "id": "AUTH-PERMISSION",
+      "change": "remove current receipt RECORD permission only; Client misses notification",
+      "expected": "DENIED_NO_PROTECTED_FIELDS_NO_EFFECTS"
+    },
+    {
+      "id": "AUTH-SESSION",
+      "change": "revoke active original Client session",
+      "expected": "DENIED_NO_PROTECTED_FIELDS_NO_EFFECTS"
+    },
+    {
+      "id": "AUTH-ACCOUNT",
+      "change": "disable account on Master",
+      "expected": "DENIED_NO_PROTECTED_FIELDS_NO_EFFECTS"
+    },
+    {
+      "id": "AUTH-DEVICE",
+      "change": "retire admitted device",
+      "expected": "DENIED_NO_PROTECTED_FIELDS_NO_EFFECTS"
+    },
+    {
+      "id": "AUTH-RACE",
+      "change": "activate revocation before final authoritative access-decision barrier releases",
+      "expected": "DENIED_NO_PROTECTED_FIELDS_NO_EFFECTS"
+    },
+    {
+      "id": "AUTH-DOCUMENTARY",
+      "change": "RETURN_LOOKUP permission alone, without RECORD",
+      "expected": "DOCUMENTARY_SCOPE_ONLY_NO_RECORD_EDITOR_NO_FALLBACK"
+    },
+    {
+      "id": "AUTH-RESTORED",
+      "change": "supported fresh authentication/admission and explicit restoration of current required permission",
+      "expected": "UNCHANGED_AUTHORIZED_ORIGINAL_NO_DUPLICATE_EFFECTS"
+    }
+  ],
+  "closure_faults": [
+    {
+      "id": "CLOSE-MISSING-EVENT",
+      "observation": "old receipt/2/a event unavailable while its lineage/original/current tail are otherwise presented",
+      "expected": "UNAVAILABLE_NO_ACCEPTANCE_NO_NOTRECORDED_NO_EFFECTS"
+    },
+    {
+      "id": "CLOSE-MISSING-LINEAGE",
+      "observation": "receipt/2/a lineage unavailable while event/original/current tail are presented",
+      "expected": "UNAVAILABLE_NO_ACCEPTANCE_NO_NOTRECORDED_NO_EFFECTS"
+    },
+    {
+      "id": "CLOSE-MISSING-ORIGINAL",
+      "observation": "receipt/2/a original command/result unavailable while event/lineage/current tail are presented",
+      "expected": "UNAVAILABLE_NO_ACCEPTANCE_NO_NOTRECORDED_NO_EFFECTS"
+    },
+    {
+      "id": "CLOSE-SWAPPED-LINEAGE",
+      "observation": "lineage for receipt/3/a is presented as belonging to receipt/2/a",
+      "expected": "UNAVAILABLE_NO_ACCEPTANCE_NO_NOTRECORDED_NO_EFFECTS"
+    },
+    {
+      "id": "CLOSE-CHANGED-ORIGINAL",
+      "observation": "receipt/2/a original claims B quantity 2 instead of 1, or original actor CASHIER_B instead of CASHIER_A; separate variants",
+      "expected": "UNAVAILABLE_NO_ACCEPTANCE_NO_NOTRECORDED_NO_EFFECTS"
+    },
+    {
+      "id": "CLOSE-WRONG-CURRENT",
+      "observation": "sale/2 current receipt head reports A 0/B 2 instead of A 1/B 2, substituting remaining entitlement for immutable receipt sources",
+      "expected": "UNAVAILABLE_NO_ACCEPTANCE_NO_NOTRECORDED_NO_EFFECTS"
+    },
+    {
+      "id": "CLOSE-EQUAL-COUNT-SUBSTITUTION",
+      "observation": "one early expected native identity is omitted and one foreign/orphan identity added so total count matches",
+      "expected": "UNAVAILABLE_NO_ACCEPTANCE_NO_NOTRECORDED_NO_EFFECTS"
+    },
+    {
+      "id": "CLOSE-PREFIX",
+      "observation": "enumeration/read ends after a valid prefix and omits its remaining expected history",
+      "expected": "UNAVAILABLE_NO_ACCEPTANCE_NO_NOTRECORDED_NO_EFFECTS"
+    },
+    {
+      "id": "CLOSE-ORPHAN-HEAD",
+      "observation": "sale/1 has a purported revision-1 head A 1/B 2 whose named original event is unavailable",
+      "expected": "UNAVAILABLE_NO_ACCEPTANCE_NO_NOTRECORDED_NO_EFFECTS"
+    },
+    {
+      "id": "CLOSE-DUPLICATE-OR-INVALID",
+      "observation": "duplicate native identity or invalid/excess name within the declared native-history census; separate variants",
+      "expected": "EXPLICIT_REFUSAL_NO_TRUNCATED_ACCEPTING_CENSUS_NO_EFFECTS"
+    }
+  ],
+  "tombstone_sequence": {
+    "fixture_kind": "supported synthetic nonfinancial native persistence contract",
+    "new_business_api_authorized": false,
+    "receipt_event_or_head_deletion_authorized": false,
+    "logical_key": "K",
+    "record_identity_reuse": false,
+    "actions": [
+      {
+        "operation": "K/create-v1",
+        "value": {
+          "marker": "V1"
+        },
+        "expected_BEFORE": "ABSENT",
+        "expected_after": {
+          "marker": "V1"
+        }
+      },
+      {
+        "append_sales": [
+          1,
+          1000
+        ]
+      },
+      {
+        "operation": "K/tombstone",
+        "expected_BEFORE": {
+          "marker": "V1"
+        },
+        "expected_after": "TOMBSTONE"
+      },
+      {
+        "append_sales": [
+          1001,
+          2000
+        ]
+      },
+      {
+        "operation": "K/create-v2",
+        "new_original_record_identity": true,
+        "value": {
+          "marker": "V2"
+        },
+        "expected_BEFORE": "ABSENT_AFTER_TOMBSTONE",
+        "expected_after": {
+          "marker": "V2"
+        }
+      },
+      {
+        "append_sales": [
+          2001,
+          10000
+        ]
+      }
+    ],
+    "expected_current": {
+      "marker": "V2"
+    },
+    "contradictory_variant": "BEFORE(K/create-v2) reports V1 by skipping the immediate tombstone",
+    "contradictory_expected": "UNAVAILABLE_NO_ACCEPTANCE_NO_EFFECTS",
+    "unsupported_fixture_seam_status": "UNRESOLVED_NOT_PASS"
+  },
+  "read_close_faults": [
+    {
+      "id": "NATIVE-VALID",
+      "observation": "complete original native read, required metadata/security/ownership/lock checks and proved actual close",
+      "expected": "AVAILABLE_EXACT_S_N"
+    },
+    {
+      "id": "NATIVE-PREMATURE-EOF",
+      "observation": "valid prefix then premature EOF",
+      "expected": "UNPROVED_UNAVAILABLE_NO_EFFECTS"
+    },
+    {
+      "id": "NATIVE-READ-FAILURE",
+      "observation": "read error after partial original consumption",
+      "expected": "UNPROVED_UNAVAILABLE_NO_EFFECTS"
+    },
+    {
+      "id": "NATIVE-CLOSE-UNPROVED",
+      "observation": "original close result cannot establish closure",
+      "expected": "UNPROVED_UNAVAILABLE_NO_EFFECTS_NO_CONSUMED_CLOSE_RETRY"
+    },
+    {
+      "id": "NATIVE-IDENTITY-MISMATCH",
+      "observation": "metadata/identity evidence describes a different native file/read",
+      "expected": "UNPROVED_UNAVAILABLE_NO_EFFECTS"
+    },
+    {
+      "id": "NATIVE-WRONG-READ-CLOSE",
+      "observation": "a different independently opened read is closed instead of the verified original",
+      "expected": "UNPROVED_UNAVAILABLE_NO_EFFECTS"
+    },
+    {
+      "id": "NATIVE-SAVED-PROOF",
+      "observation": "prior saved/serialized verification data or decoded copy substitutes for the current original native read/close",
+      "expected": "NO_ACCEPTING_AUTHORITY_UNPROVED_UNAVAILABLE_NO_EFFECTS"
+    },
+    {
+      "id": "NATIVE-FINAL-SYMLINK",
+      "observation": "protected final native component is a symlink",
+      "expected": "EXPLICIT_REFUSAL_NO_ACCESS_FALLBACK_NO_EFFECTS"
+    }
+  ],
+  "cancellation_and_storage_faults": {
+    "cancellation_points": [
+      "native consumption",
+      "workspace append",
+      "workspace replay",
+      "before final verification release"
+    ],
+    "infrastructure_faults": [
+      "temporary create denied",
+      "temporary write disk full",
+      "temporary read error",
+      "workspace close unproved",
+      "original native close unproved"
+    ],
+    "expected": "CANCELLED_OR_UNAVAILABLE_UNPROVED_NEVER_COMMITTED_NEVER_NOTRECORDED_BUSINESS_DELTA_ZERO",
+    "original_artifacts_modified": false,
+    "consumed_close_retry_permitted": false,
+    "after_fault_removal": "fresh owned context verifies full unchanged S(N)",
+    "cleanup_pass_requires_actual_proof": true
+  },
+  "nondevice_workspace": {
+    "applicable_boundary": "existing documented production private temporary-storage contract",
+    "bytes": 1048589,
+    "full_chunks": 128,
+    "full_chunk_bytes": 8192,
+    "final_chunk_bytes": 13,
+    "independent_expected_byte": "absoluteOffset modulo 251",
+    "cancel_or_fault_after_full_chunks": 32,
+    "accepted_prefix_bytes_at_fault": 262144,
+    "expected_complete_length_after_partial_fault": "NONE",
+    "complete_acceptance_for_partial_content": false,
+    "expected_owned_files_after_proved_teardown": 0,
+    "expected_owned_handles_after_proved_teardown": 0,
+    "unauthorized_identity_access": "DENIED",
+    "next_account_private_content_release": 0,
+    "public_api_creation_required": false,
+    "native_or_business_integration_claim_from_this_subset": false
+  },
+  "resource_profile_binding": {
+    "status": "UNRESOLVED_IF_NO_QUALIFIED_PUBLIC_PROFILE",
+    "freeze_before_run": [
+      "platform/minimum OS and actual native protection",
+      "peak working managed and native byte bounds independent of N",
+      "outstanding buffer/read/queue and owned-handle bounds independent of N",
+      "private temporary-storage allowance for complete history",
+      "retained-resource designed bound after teardown",
+      "supported native per-record and directory-enumeration limits"
+    ],
+    "cycle_count_per_rung_after_warmup": 10,
+    "owned_temporary_files_after_proved_teardown": 0,
+    "owned_handles_after_proved_teardown": 0,
+    "truncated_census_permitted": false,
+    "raise_per_command_limits_permitted": false,
+    "complete_P1_or_P2_capacity_claim": false,
+    "provisional_P1_restart_reference_seconds": 60,
+    "P1_reference_becomes_full_profile_verdict_without_qualification": false
+  },
+  "expected_status_rules": {
+    "negative_variants": "zero canonical committed acceptance; zero fabricated/mis-scoped protected result; zero added stock/money/entitlement/receipt effects",
+    "history_unavailable_is_not_absence": true,
+    "missing_history_may_be_accepted": false,
+    "original_request_may_be_rebuilt": false,
+    "authority_may_be_forged_or_restored_from_serialized_proof": false,
+    "earlier_expected_results_may_be_weakened": false,
+    "unrun_blocked_failed_or_central_deferred_is_pass": false
+  }
+}

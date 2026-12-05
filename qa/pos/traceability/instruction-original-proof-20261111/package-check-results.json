@@ -1,0 +1,15 @@
+{
+  "source_revision": "9087e1171a9f3859e3a22fc7756f6943beb5bb5a",
+  "working_tree_dirty": false,
+  "result": "PASS_INSTRUCTION_ORIGINAL_PROOF_PAIR_PACKAGING_LINT_AND_SIGNING_ONLY",
+  "commands": [
+    ":apps:android:assembleLocalTesting (including fatal lint)",
+    ":apps:android-runtime-tests:assembleLocalTesting"
+  ],
+  "successful_builds": 2,
+  "task_summaries": [
+    "372 actionable tasks: 35 executed, 2 from cache, 335 up-to-date",
+    "263 actionable tasks: 24 executed, 2 from cache, 237 up-to-date"
+  ],
+  "limits": "One-authorization immutable original proof sharing after actual source lookup and full identity comparison, with all current-row/link/native/permission checks retained. No authority, custody, currentness, cleanup, format, test or original unsplit shared30000-ms budget change. Packaging is not native qualification, independent review or owner acceptance."
+}

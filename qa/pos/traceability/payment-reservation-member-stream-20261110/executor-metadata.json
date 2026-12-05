@@ -1,0 +1,11 @@
+{
+  "result": "SIGNED_PAYMENT_MEMBER_STREAM_PAIR_NOT_EXECUTED",
+  "source_revision": "b28638dff97f7069fc04aa8002b96ae1f6096f53",
+  "working_tree_dirty": false,
+  "apk": "ukkera-pos-runtime-tests.apk",
+  "apk_bytes": 5406403,
+  "apk_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "build_command": ":apps:android-runtime-tests:assembleLocalTesting",
+  "limits": "Changed payment/issued production reads collect their existing allocation cut during one complete checked reservation/member stream on the actual loan; fixed physical Start phases carry static enum names only. All source/claim/count/demand/issue checks, executor fixtures/assertions/opt-ins/pass gates and original shared30000-ms native deadline remain. Compilation and signature verification are not native execution or acceptance."
+}

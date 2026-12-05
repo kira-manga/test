@@ -117,7 +117,8 @@ internal suspend fun requireReturnCaseEntitlementContribution(view: CommandReadV
     if (write == null) {
         // Preserve the exact pre-linkage producer profile. Partial new contributions cannot
         // shed their required locator/linkage and fall back to the old selected-CASE path.
-        requireLocalSalesSource(original.aggregateWrites.none { it.key.kind in setOf(profile.LOCATOR, profile.CONTRIBUTION) } &&
+        requireLocalSalesSource(original.aggregateWrites.none { it.key.kind in setOf(profile.LOCATOR, profile.CONTRIBUTION,
+                LocalReturnEntitlementWitnessProfile.KIND) } &&
             original.claimChanges.none { it.key.namespace == profile.NAMESPACE } && view.aggregate(key) == null &&
             view.claim(profile.contributionClaim(original.operationId)) == null)
         return
@@ -138,6 +139,7 @@ internal suspend fun requireReturnCaseEntitlementContribution(view: CommandReadV
         locator.storageGeneration == SalesStorageRevision.toDomain(value.afterGeneration) &&
         locator.payload == returnEntitlementLocatorPayload(value, row.stored.digest) && sha256(locator.payload.copyBytes()) == locator.payloadDigest)
     keys += listOf(key, locator.key)
+    requireReturnEntitlementWitnessWrite(original, saleId, value)?.let { keys += it }
     claims += ClaimChange.Acquire(profile.contributionClaim(original.operationId), saleId)
     if (value.beforeGeneration == Revision(1)) claims += ClaimChange.Acquire(profile.locatorClaim(saleId), saleId)
 }
@@ -148,10 +150,16 @@ internal class LocalReturnEntitlementSourceCut(
     val locator: LocalSalesRow<LocalReturnEntitlementLocator>?,
     val contribution: LocalSalesRow<LocalReturnEntitlementContribution>?,
     val advances: Int, private val proof: LocalReturnEntitlementProofBudget,
+    /** Held, default-off observation of the immutable part of this walk; never read for authority. */
+    internal val witness: LocalReturnEntitlementWitnessCoverage? = null,
 ) {
     val recoveryResources: Set<RecoveryResourceKey> get() = proof.resources()
     internal fun appendProof(): LocalReturnEntitlementProofBudget = proof.copy()
 }
+
+internal fun returnEntitlementWriter(identity: LocalReturnCaseProductionIdentity, caseId: DomainId): LocalReturnEntitlementProducer =
+    LocalReturnEntitlementProducer(identity.operationId, identity.actorId, LocalReturnCaseProfileV1.COMMAND.name,
+        LocalReturnCaseProfileV1.COMMAND.version, identity.semanticDigest, caseId)
 
 internal fun entitlementSourceResources(value: LocalEntitlementCut?): Set<RecoveryResourceKey> =
     value?.normalizedSource?.recoveryResources.orEmpty()
@@ -159,14 +167,15 @@ internal fun entitlementSourceResources(value: LocalEntitlementCut?): Set<Recove
 /** New records are produced only after reading a genuine initial/fully linked current source. */
 internal class LocalReturnEntitlementAppend(private val source: LocalReturnEntitlementSourceCut,
     private val original: LocalEntitlementCut, private val identity: LocalReturnCaseProductionIdentity,
-    private val caseId: DomainId, private val normalized: StoredBytes, private val proof: LocalReturnEntitlementProofBudget) {
+    private val caseId: DomainId, private val normalized: StoredBytes, private val proof: LocalReturnEntitlementProofBudget,
+    /** Held witness change only, prepared from the same complete source walk and current-row crosswalk. */
+    private val witness: AggregateChange? = null) {
     val recoveryResources: Set<RecoveryResourceKey> get() = proof.resources()
     fun changes(after: AggregateChange): List<AggregateChange> {
         check(after.key == original.entitlement.stored.key && after.expectedRevision == original.entitlement.stored.revision)
         val before = original.entitlement.stored
         val contribution = LocalReturnEntitlementContribution(LocalSalesScope.from(identity.scope), original.sale.value.id,
-            LocalReturnEntitlementProducer(identity.operationId, identity.actorId, LocalReturnCaseProfileV1.COMMAND.name,
-                LocalReturnCaseProfileV1.COMMAND.version, identity.semanticDigest, caseId),
+            returnEntitlementWriter(identity, caseId),
             source.latestProducer, source.finalizeProducer, before.revision, before.digest, before.revision.next(),
             sha256(after.payload.copyBytes()), source.contribution?.stored?.digest)
         val payload = localSalesEncode(contribution, LocalReturnEntitlementContribution.serializer(), LocalReturnEntitlementProvenanceProfile.MAX_BYTES)
@@ -174,7 +183,7 @@ internal class LocalReturnEntitlementAppend(private val source: LocalReturnEntit
             LocalSalesStoreProfile.schema(LocalReturnEntitlementProvenanceProfile.CONTRIBUTION), payload),
             AggregateChange(LocalReturnEntitlementProvenanceProfile.locator(contribution.saleId), source.locator?.stored?.revision,
                 LocalSalesStoreProfile.schema(LocalReturnEntitlementProvenanceProfile.LOCATOR),
-                returnEntitlementLocatorPayload(contribution, sha256(payload.copyBytes()))))
+                returnEntitlementLocatorPayload(contribution, sha256(payload.copyBytes())))) + listOfNotNull(witness)
     }
     fun claims(): List<ClaimChange> = listOf(ClaimChange.Acquire(
         LocalReturnEntitlementProvenanceProfile.contributionClaim(identity.operationId), original.sale.value.id)) +
@@ -185,7 +194,7 @@ internal class LocalReturnEntitlementAppend(private val source: LocalReturnEntit
     fun bounded(proposal: ProposedOutcome): ProposedOutcome {
         if (proposal !is ProposedOutcome.Apply) return proposal
         val added = normalized.size.toLong() + proposal.result.size +
-            proposal.changes.sumOf { it.payload.size.toLong() + it.key.kind.length + it.key.id.value.length + it.schema.length + 80L } +
+            proposal.changes.filter { it.key.kind != LocalReturnEntitlementWitnessProfile.KIND }.sumOf { it.payload.size.toLong() + it.key.kind.length + it.key.id.value.length + it.schema.length + 80L } +
             proposal.claims.sumOf { it.key.namespace.length.toLong() + it.key.key.length + it.ownerId.value.length + 64L } +
             proposal.jobs.sumOf { it.body.size.toLong() + it.kind.length + 16L } + 2_048L
         return if (source.advances >= LocalReturnEntitlementProvenanceProfile.MAX_ADVANCES ||
@@ -205,5 +214,15 @@ internal suspend fun prepareReturnEntitlementAppend(view: CommandReadView, origi
     val cut = readReturnCase(view, request.caseId, LocalReturnCaseDependencies(proof::original))
     proof.resource(returnCaseResources(cut) + entitlementResource(request.returnId) +
         entitlementResource(DomainId(identity.operationId.value)))
-    return LocalReturnEntitlementAppend(source, original, identity, request.caseId, LocalReturnCaseCommandCodecV1.encode(request), proof)
+    // Held only. The initial (Finalize-only) cut never writes one; a later held Accept inserts one
+    // bounded delta only when the rooted case-k Accept continued the chain.
+    val witness = source.witness?.takeIf { source.locator != null }?.let { coverage ->
+        requireLocalSalesSource(view.aggregate(LocalReturnEntitlementWitnessProfile.key(identity.operationId)) == null)
+        val previous = coverage.latest?.takeIf { source.advances >= 2 }?.let {
+            view.aggregate(LocalReturnEntitlementWitnessProfile.key(it.operationId))
+        }
+        returnEntitlementWitnessChange(coverage, LocalSalesScope.from(view.scope), returnEntitlementWriter(identity, request.caseId),
+            checkNotNull(source.locator).value, source.advances, returnEntitlementWitnessPrevious(coverage, source.advances, previous))
+    }
+    return LocalReturnEntitlementAppend(source, original, identity, request.caseId, LocalReturnCaseCommandCodecV1.encode(request), proof, witness)
 }

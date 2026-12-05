@@ -1,0 +1,547 @@
+{
+  "format": "original-device-admission-semantic-fixtures/v1",
+  "design_version": "1.0.0",
+  "freeze_state": "READY_FOR_FREEZE",
+  "execution_status": "NOT RUN",
+  "interpretation": [
+    "This JSON specifies synthetic semantic fixtures and public DATA syntax, not a native proof envelope, production wire schema or dispatch capability.",
+    "CAPTURE references name exact original native/SDK/protected facts acquired by the frozen fixture procedure before the relevant irreversible attempt or admission. They are not accepting defaults.",
+    "Native-generated values are captured under their original slots and checked for required distinctness/exact correspondence; no admission result generates its own expected facts.",
+    "Complete original capture includes every concrete-profile field, even when its field name/encoding is not prescribed here. No original is renewed, re-signed, replaced or rebased on retry.",
+    "Each independent case starts before first consumption. Replay/concurrency/restart variants preserve the same captured original.",
+    "All restaurants, accounts, keys and business data in a run are synthetic; actual native keys and credentials remain local and are never included in published fixtures."
+  ],
+  "source_archive_hashes": [
+    {
+      "path": "POS_AGENT_TASKS.md",
+      "sha256": "3d8455880262eb0653e87c5e46872336f9ac637b52691c52868e0d30ab9cc57c"
+    },
+    {
+      "path": "POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b"
+    },
+    {
+      "path": "POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    },
+    {
+      "path": "POS_TEST_TRACEABILITY.csv",
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532"
+    },
+    {
+      "path": "POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d"
+    },
+    {
+      "path": "POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "sha256": "a93c23e7a3c152e7ab16d3a00c5a337aa9af1c7dd5256f893610e7040e9ef6ba"
+    }
+  ],
+  "case_statuses": {
+    "ODA-001": "NOT RUN",
+    "ODA-002": "NOT RUN",
+    "ODA-003": "NOT RUN",
+    "ODA-004": "NOT RUN",
+    "ODA-005": "NOT RUN",
+    "ODA-006": "NOT RUN",
+    "ODA-007": "NOT RUN",
+    "ODA-008": "NOT RUN",
+    "ODA-009": "NOT RUN",
+    "ODA-010": "NOT RUN",
+    "ODA-011": "NOT RUN",
+    "ODA-012": "NOT RUN",
+    "ODA-013": "NOT RUN",
+    "ODA-014": "NOT RUN",
+    "ODA-015": "NOT RUN",
+    "ODA-016": "NOT RUN",
+    "ODA-017": "NOT RUN",
+    "ODA-018": "NOT RUN",
+    "ODA-019": "NOT RUN",
+    "ODA-020": "NOT RUN",
+    "ODA-021": "NOT RUN",
+    "ODA-022": "NOT RUN",
+    "ODA-023": "NOT RUN",
+    "ODA-024": "NOT RUN",
+    "ODA-025": "NOT RUN",
+    "ODA-026": "NOT RUN",
+    "ODA-027": "NOT RUN",
+    "ODA-028": "NOT RUN",
+    "ODA-029": "NOT RUN",
+    "ODA-030": "NOT RUN"
+  },
+  "F_ODA_DATA": {
+    "purpose": "EXPLICIT_NAMED_COMPANY_HEAD_ONE_NEW_DEVICE_NATIVE_P256_SDK_X25519_PAIRING_V2",
+    "domain": "original-native-device-sdk-identity-data/v2",
+    "maximum_descriptor_bytes": 16384,
+    "maximum_app_id_utf8_bytes": 255,
+    "data_only_sdk": {
+      "AppId": "ukkera.pos.synthetic.original-admission.v1",
+      "PeerId": "p2id2-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "fingerprint": "p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "canonical_pairing_QR": "p2pkit:v2:p2a1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "evidence_limit": "These all-a canonical texts are syntactic public DATA only and authenticate no actual peer or Kit."
+    },
+    "required_distinct_uuid_examples": {
+      "organization": "81000000-0000-4000-8000-000000000001",
+      "company": "81000000-0000-4000-8000-000000000002",
+      "branch": "81000000-0000-4000-8000-000000000003",
+      "original_master_device": "81000000-0000-4000-8000-000000000008",
+      "new_target_device": "81000000-0000-4000-8000-000000000009",
+      "existing_client_device": "81000000-0000-4000-8000-000000000010",
+      "original_master_native_key": "81000000-0000-4000-8000-000000000011",
+      "target_native_key": "81000000-0000-4000-8000-000000000012",
+      "existing_client_native_key": "81000000-0000-4000-8000-000000000013",
+      "acquisition": "81000000-0000-4000-8000-000000000014",
+      "preparation": "81000000-0000-4000-8000-000000000015"
+    },
+    "utf8_app_id_variants": [
+      {
+        "id": "APP-255-ASCII",
+        "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "utf8_bytes": 255,
+        "expected": "Syntactically permitted DATA; no actual Kit assertion"
+      },
+      {
+        "id": "APP-256-ASCII",
+        "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "utf8_bytes": 256,
+        "expected": "Reject DATA"
+      },
+      {
+        "id": "APP-255-UTF8",
+        "value": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééa",
+        "utf8_bytes": 255,
+        "expected": "Syntactically permitted DATA; preserve exact bytes"
+      },
+      {
+        "id": "APP-256-UTF8",
+        "value": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+        "utf8_bytes": 256,
+        "expected": "Reject DATA"
+      },
+      {
+        "id": "APP-SPACES",
+        "value": " ukkera.pos.synthetic.original-admission.v1 ",
+        "expected": "Preserve exact nonblank bytes; do not trim or adopt another Kit"
+      },
+      {
+        "id": "APP-BLANK",
+        "value": "",
+        "expected": "Reject DATA"
+      }
+    ],
+    "noncanonical_text_variants": [
+      {
+        "id": "PEER-UPPER",
+        "field": "PeerId",
+        "value": "P2ID2-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      {
+        "id": "PEER-PADDED",
+        "field": "PeerId",
+        "value": "p2id2-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa="
+      },
+      {
+        "id": "PEER-SHORT",
+        "field": "PeerId",
+        "value": "p2id2-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "id": "PEER-LONG",
+        "field": "PeerId",
+        "value": "p2id2-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "id": "PEER-RESIDUAL",
+        "field": "PeerId",
+        "value": "p2id2-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab"
+      },
+      {
+        "id": "FINGERPRINT-RESIDUAL",
+        "field": "fingerprint",
+        "value": "p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab"
+      },
+      {
+        "id": "QR-RESIDUAL",
+        "field": "canonical_pairing_QR",
+        "value": "p2pkit:v2:p2a1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab:p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "id": "QR-OTHER-FINGERPRINT",
+        "field": "canonical_pairing_QR",
+        "value": "p2pkit:v2:p2a1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:p2f1-qaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "id": "QR-TRAILING-LF",
+        "field": "canonical_pairing_QR",
+        "value": "p2pkit:v2:p2a1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+      },
+      {
+        "id": "QR-WRONG-VERSION",
+        "field": "canonical_pairing_QR",
+        "value": "p2pkit:v1:p2a1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ],
+    "encoded_data_variants": [
+      {
+        "id": "INVALID-UTF8",
+        "raw_hex": "80",
+        "expected": "Reject malformed public descriptor DATA"
+      },
+      {
+        "id": "TRAILING-BYTE",
+        "action": "Append one byte to a profile-valid exact descriptor encoding",
+        "expected": "Reject; do not normalize to the retained original"
+      },
+      {
+        "id": "OVERSIZE",
+        "byte_length": 16385,
+        "expected": "Reject beyond the 16 KiB descriptor bound"
+      },
+      {
+        "id": "WRONG-DOMAIN",
+        "value": "original-native-device-sdk-identity-data/v1",
+        "expected": "Reject as this V2 profile"
+      },
+      {
+        "id": "WRONG-PURPOSE",
+        "value": "ONE_NEW_DEVICE",
+        "expected": "Reject as this V2 profile"
+      },
+      {
+        "id": "DUPLICATE-IDENTITY",
+        "action": "Set each required distinct identity equal to another required identity, one pair per variant",
+        "expected": "Reject invalid DATA / no trusted admission"
+      }
+    ],
+    "legacy_v1": {
+      "original_bytes_ref": "CAPTURE.exact-retained-legacy-V1-bytes",
+      "association": "absent",
+      "expected_for_new_workflow": "Insufficient; preserve original bytes and do not append or reinterpret SDK facts"
+    }
+  },
+  "F_ODA_BASE": {
+    "already_provisioned_original_master": "CAPTURE.actual-original-operational-master-A",
+    "branch_scope": {
+      "organization_id": "81000000-0000-4000-8000-000000000001",
+      "company_id": "81000000-0000-4000-8000-000000000002",
+      "branch_id": "81000000-0000-4000-8000-000000000003"
+    },
+    "unrelated_scope": {
+      "branch_id": "81000000-0000-4000-8000-000000000004",
+      "organization_id": "81000000-0000-4000-8000-000000000030",
+      "company_id": "81000000-0000-4000-8000-000000000031"
+    },
+    "original_context": {
+      "master": {
+        "device_id": "81000000-0000-4000-8000-000000000008",
+        "installation_id": "81000000-0000-4000-8000-000000000006",
+        "root_ref": "CAPTURE.original-master-root-A",
+        "protected_security_persistence_ref": "CAPTURE.actual-original-protected-security-owner-A",
+        "native_owner_ref": "CAPTURE.actual-original-native-master-producer-A",
+        "authority_ref": "CAPTURE.current-original-master-authority-A"
+      },
+      "target": {
+        "device_id": "81000000-0000-4000-8000-000000000009",
+        "requested_revision": "0",
+        "installation_id": "81000000-0000-4000-8000-000000000007",
+        "installed_application_facts_ref": "CAPTURE.complete-original-installed-application-facts-A",
+        "native_key_id_ref": "CAPTURE.original-target-native-key-id-A",
+        "complete_native_key_descriptor_ref": "CAPTURE.exact-original-native-P256-target-descriptor-A",
+        "target_key_possession_ref": "CAPTURE.actual-original-native-target-key-owner-A",
+        "actual_sdk_AppId": "ukkera.pos.synthetic.original-admission.v1",
+        "actual_sdk_PeerId_ref": "CAPTURE.actual-original-official-Kit-PeerId-A",
+        "actual_sdk_fingerprint_ref": "CAPTURE.actual-original-official-Kit-fingerprint-A",
+        "actual_sdk_canonical_QR_ref": "CAPTURE.actual-original-official-Kit-canonical-QR-A"
+      },
+      "acquisition_id_ref": "CAPTURE.original-native-acquisition-id-A",
+      "preparation_id_ref": "CAPTURE.original-native-preparation-id-A",
+      "original_pairing_action_id": "81000000-0000-4000-8000-000000000016",
+      "original_request_id": "81000000-0000-4000-8000-000000000017",
+      "original_approval_id": "81000000-0000-4000-8000-000000000018",
+      "exact_purpose": "EXPLICIT_NAMED_COMPANY_HEAD_ONE_NEW_DEVICE_NATIVE_P256_SDK_X25519_PAIRING_V2",
+      "exact_domain": "original-native-device-sdk-identity-data/v2",
+      "complete_requested_admission_ref": "CAPTURE.complete-original-revision-zero-admission-definition-A",
+      "complete_association_definition_ref": "CAPTURE.complete-original-native-SDK-association-definition-A",
+      "descriptor_original_bytes_and_digest_ref": "CAPTURE.exact-original-V2-descriptor-bytes-and-digest-A",
+      "head": {
+        "named_head_identity_id": "81000000-0000-4000-8000-000000000019",
+        "current_authority_ref": "CAPTURE.current-protected-named-head-full-action-authority-A",
+        "fresh_full_definition_consent_ref": "CAPTURE.actual-original-full-V2-definition-head-consent-A"
+      },
+      "original_expiry_ref": "CAPTURE.existing-original-expiry-A",
+      "complete_approved_census_ref": "CAPTURE.complete-original-approved-protected-census-A",
+      "pre_signing_intent_ref": "CAPTURE.durable-original-native-signing-intent-A",
+      "pre_uncertain_commit_consumption_intent_ref": "CAPTURE.durable-original-consumption-intent-A",
+      "native_final_witness_ref": "CAPTURE.exact-retained-original-native-final-witness-A-if-actually-settled",
+      "actual_driver_settlement_ref": "CAPTURE.actual-original-protected-driver-settlement-A-if-actually-settled"
+    },
+    "accounts": [
+      {
+        "id": "81000000-0000-4000-8000-000000000020",
+        "fixture_name": "cashier-a",
+        "enabled": true,
+        "service": false,
+        "credential_ref": "CAPTURE.original-credential-A",
+        "effective_policy_ref": "CAPTURE.original-policy-A"
+      },
+      {
+        "id": "81000000-0000-4000-8000-000000000021",
+        "fixture_name": "disabled-b",
+        "enabled": false,
+        "service": false,
+        "credential_ref": "CAPTURE.original-credential-B",
+        "effective_policy_ref": "CAPTURE.original-policy-B"
+      },
+      {
+        "id": "81000000-0000-4000-8000-000000000022",
+        "fixture_name": "service-c",
+        "enabled": true,
+        "service": true,
+        "credential_ref": "CAPTURE.original-service-credential-C",
+        "effective_policy_ref": "CAPTURE.original-service-policy-C"
+      }
+    ],
+    "existing_admissions": [
+      {
+        "device_id": "81000000-0000-4000-8000-000000000008",
+        "fixture_role": "original Master",
+        "native_key_id_ref": "CAPTURE.original-master-native-key-id",
+        "admission_ref": "CAPTURE.retained-original-Master-admission"
+      },
+      {
+        "device_id": "81000000-0000-4000-8000-000000000010",
+        "fixture_role": "previous Client",
+        "native_key_id_ref": "CAPTURE.existing-client-native-key-id",
+        "admission_ref": "CAPTURE.retained-existing-client-admission"
+      }
+    ],
+    "existing_throttles": [
+      {
+        "account_id": "81000000-0000-4000-8000-000000000020",
+        "device_id": "81000000-0000-4000-8000-000000000008",
+        "failure_count": 3,
+        "retained_penalty_fact_ref": "CAPTURE.throttle-A-master-original-penalty"
+      },
+      {
+        "account_id": "81000000-0000-4000-8000-000000000020",
+        "device_id": "81000000-0000-4000-8000-000000000010",
+        "failure_count": 2,
+        "retained_penalty_fact_ref": "CAPTURE.throttle-A-client-original-penalty"
+      },
+      {
+        "account_id": "81000000-0000-4000-8000-000000000021",
+        "device_id": "81000000-0000-4000-8000-000000000008",
+        "failure_count": 5,
+        "retained_penalty_fact_ref": "CAPTURE.throttle-B-master-original-penalty"
+      },
+      {
+        "account_id": "81000000-0000-4000-8000-000000000021",
+        "device_id": "81000000-0000-4000-8000-000000000010",
+        "failure_count": 1,
+        "retained_penalty_fact_ref": "CAPTURE.throttle-B-client-original-penalty"
+      },
+      {
+        "account_id": "81000000-0000-4000-8000-000000000022",
+        "device_id": "81000000-0000-4000-8000-000000000008",
+        "failure_count": 1,
+        "retained_penalty_fact_ref": "CAPTURE.throttle-C-master-original-penalty"
+      },
+      {
+        "account_id": "81000000-0000-4000-8000-000000000022",
+        "device_id": "81000000-0000-4000-8000-000000000010",
+        "failure_count": 4,
+        "retained_penalty_fact_ref": "CAPTURE.throttle-C-client-original-penalty"
+      }
+    ],
+    "existing_admission_events": [
+      {
+        "event_id": "81000000-0000-4000-8000-000000000023",
+        "device_id": "81000000-0000-4000-8000-000000000008",
+        "request_ref": "CAPTURE.original-Master-admission-request"
+      },
+      {
+        "event_id": "81000000-0000-4000-8000-000000000024",
+        "device_id": "81000000-0000-4000-8000-000000000010",
+        "request_ref": "CAPTURE.existing-client-admission-request"
+      }
+    ],
+    "new_event_original_identity_ref": "CAPTURE.distinct-original-target-admission-event-identity-A",
+    "unchanged_business_state": {
+      "retained_account_count": 3,
+      "retained_credential_count": 3,
+      "target_employee_session_count": 0,
+      "target_business_grant_count": 0,
+      "stock_fixture_quantity": "12",
+      "cash_fixture_EGP_minor": "50000",
+      "protected_business_fact_set_ref": "CAPTURE.unchanged-synthetic-business-cut-A"
+    },
+    "expected_success": {
+      "protected_admission_count": 3,
+      "new_target_admission_count": 1,
+      "target_admission_revision": "0",
+      "throttle_count": 9,
+      "new_target_throttle_count": 3,
+      "new_target_throttle_failure_counts": [
+        0,
+        0,
+        0
+      ],
+      "retained_old_throttle_failure_counts": [
+        3,
+        2,
+        5,
+        1,
+        1,
+        4
+      ],
+      "admission_audit_event_count": 3,
+      "original_target_request_DEVICE_ADMITTED_count": 1,
+      "new_employee_sessions": 0,
+      "new_business_permissions": 0,
+      "replaced_accounts_credentials_policies_or_old_throttles": 0,
+      "stock_cash_financial_business_deltas": 0,
+      "automatic_LAN_starts_peer_attachments_private_serving": 0,
+      "requirement": "Durable complete protected commit AND confirmed actual original native/driver settlement"
+    },
+    "expected_conclusive_no_effect": {
+      "new_target_admissions": 0,
+      "new_target_throttles": 0,
+      "original_target_request_DEVICE_ADMITTED_events": 0,
+      "preserved_existing_admissions": 2,
+      "preserved_existing_throttles": 6,
+      "preserved_existing_admission_events": 2,
+      "preserved_existing_accounts_credentials_and_business_facts": true,
+      "retained_original_intent_and_outcome": true,
+      "allowed_only_after": "Conclusive refusal or actual original unused/no-child or rollback settlement; not an absence query or caller cancellation"
+    }
+  },
+  "F_ODA_CONTEXT_MUTATIONS": [
+    "organization/company/branch",
+    "original Master device, authority, root or protected owner",
+    "original installation and complete installed-application facts",
+    "original acquisition/preparation",
+    "target device, complete native key descriptor or actual original possession",
+    "actual SDK AppId/PeerId/fingerprint/canonical QR",
+    "purpose/domain/exact pairing action/complete requested admission",
+    "original request/approval or fresh named-head consent",
+    "requested device revision differs from zero",
+    "current protected named-head authority",
+    "existing original expiry",
+    "a fact in the complete original approved protected census"
+  ],
+  "F_ODA_TIME": {
+    "clearly_before_expiry": "An authoritative profile-valid instant strictly before CAPTURE.existing-original-expiry-A",
+    "clearly_after_expiry": "An authoritative profile-valid instant strictly after CAPTURE.existing-original-expiry-A",
+    "equality_at_expiry": "UNSPECIFIED U-02",
+    "expiry_duration_or_status_code": "NOT INVENTED",
+    "recovery_after_expiry": "Read-only exact retained completed witness/history; no expiry renewal or fresh dispatch"
+  },
+  "F_ODA_RACES": [
+    {
+      "id": "SAME-ORIGINAL",
+      "contenders": "Two or more calls for the same captured original",
+      "expected": "At most one dispatch and exact one effect set if admission wins"
+    },
+    {
+      "id": "WITHDRAWAL-FIRST",
+      "ordered_cut": "Relevant protected authority withdrawal wins before admission",
+      "expected": "NoNewAdmission"
+    },
+    {
+      "id": "ADMISSION-FIRST",
+      "ordered_cut": "Durable protected admission wins before later authority withdrawal",
+      "expected": "Retain original admission/history; no duplicate or current-use grant"
+    },
+    {
+      "id": "CENSUS-FIRST",
+      "ordered_cut": "An authorized protected census change wins before original recapture",
+      "expected": "Old approved original refuses changed census"
+    },
+    {
+      "id": "COLLIDING-ORIGINALS",
+      "contenders": "Two first-admission originals approved against the same census and incompatible related identities",
+      "expected": "At most one permitted complete effect set; preserve both original outcomes"
+    },
+    {
+      "id": "ABSENT-READER-LIVE-WRITER",
+      "ordered_cut": "Reader sees no admission while original writer can still commit",
+      "expected": "Uncertain; do not infer known no-effect or dispatch a replacement"
+    }
+  ],
+  "F_ODA_HISTORY": {
+    "ordered_capture_steps": [
+      "Retained original Master/client admissions, original credentials/policies and six old throttle penalty facts",
+      "Complete original V2 association and fresh full-definition named-head consent; signing/consumption intent before their irreversible or uncertain boundaries",
+      "Original durable revision-zero admission, three fresh throttle starts and one immutable DEVICE_ADMITTED event",
+      "Confirmed exact original native final witness and actual protected driver settlement",
+      "Retained later target penalty facts: cashier-a 3 failures, disabled-b 0, service-c 0",
+      "Retained later explicit target/current-authority withdrawal",
+      "Restart and recovery after the same original expiry"
+    ],
+    "current_target_throttle_failure_counts_after_history": [
+      3,
+      0,
+      0
+    ],
+    "current_target_trust": "Withdrawn, as a protected historical fixture fact; no new admission",
+    "expected_recovery": "Join exact original native final witness to complete chronological protected admission/event/throttle history; read-only retained original result, no current-state reset",
+    "forbidden_history_shortcuts": [
+      "native witness or SQL row alone",
+      "copied certificate/public matching IDs",
+      "missing/conflicting/ambiguous original intent or wrong native owner",
+      "missing or partial admission/event/throttle chronology",
+      "missing later penalty or withdrawal history",
+      "repair/deletion/accepting default/re-sign/new dispatch/private disclosure"
+    ]
+  },
+  "installed_variants": [
+    {
+      "profile": "Android",
+      "minimum_OS_variant": "API24",
+      "roles": "actual original Master and actual new target",
+      "status": "NOT RUN"
+    },
+    {
+      "profile": "Android",
+      "minimum_OS_variant": "API31+",
+      "roles": "actual original Master and actual new target",
+      "status": "NOT RUN"
+    },
+    {
+      "profile": "iPhone",
+      "minimum_OS": "Concrete compatible minimum/CPU pending U-05",
+      "roles": "actual original Master and actual new target",
+      "status": "NOT RUN"
+    },
+    {
+      "profile": "iPad",
+      "minimum_OS": "Concrete compatible minimum/CPU pending U-05",
+      "roles": "actual original Master and actual new target",
+      "status": "NOT RUN"
+    },
+    {
+      "profile": "Windows",
+      "minimum_OS": "Concrete compatible minimum/CPU pending U-05",
+      "roles": "actual original Master and actual new target",
+      "status": "NOT RUN"
+    },
+    {
+      "profile": "macOS",
+      "minimum_OS": "Concrete compatible minimum/CPU pending U-05",
+      "roles": "actual original Master and actual new target",
+      "status": "NOT RUN"
+    }
+  ],
+  "unresolved_profile_ids": [
+    "U-01",
+    "U-02",
+    "U-03",
+    "U-04",
+    "U-05"
+  ]
+}

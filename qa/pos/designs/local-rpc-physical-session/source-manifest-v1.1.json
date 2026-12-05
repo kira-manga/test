@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "design_version": "physical-session-v1.1",
+  "freeze": {
+    "status": "FROZEN_BEFORE_EXECUTION",
+    "created_utc": "2026-11-02T06:19:49.676468+00:00",
+    "case_ids": [
+      "PHS-01",
+      "PHS-02",
+      "PHS-03",
+      "PHS-04",
+      "PHS-05",
+      "PHS-06",
+      "PHS-07",
+      "PHS-08",
+      "PHS-09",
+      "PHS-10",
+      "PHS-11",
+      "PHS-12",
+      "PHS-13",
+      "PHS-14",
+      "PHS-15"
+    ],
+    "amendment": {
+      "path": "qa/pos/designs/local-rpc-physical-session/UNIT-DATA-CLARIFICATION-v1.1.md",
+      "sha256": "7f39002c7bbeed196532f2ee34bcfab535734135970a109367121cd7ddd97e3e",
+      "bytes": 3668
+    }
+  },
+  "immutable_base": {
+    "design_version": "physical-session-v1",
+    "source_manifest_path": "qa/pos/designs/local-rpc-physical-session/source-manifest.json",
+    "source_manifest_sha256": "89786406fe35389483cd23da894e44a5781de4464228bfa748e5bdc000cb73c6",
+    "artifacts": [
+      {
+        "path": "qa/pos/designs/local-rpc-physical-session/README.md",
+        "sha256": "bbb23486a2943efc769645a7bc74c040358f6b50cb4a9c69721e66847a50f08e",
+        "bytes": 5160
+      },
+      {
+        "path": "qa/pos/designs/local-rpc-physical-session/cases.md",
+        "sha256": "a2d5c705de16216d3c327b54c32e0f7de3b7e5b47da5e94a9bfcf1bb3aff77f4",
+        "bytes": 24243
+      },
+      {
+        "path": "qa/pos/designs/local-rpc-physical-session/fixtures.json",
+        "sha256": "57675ceec50c2cdd896ba31665479853e289be724154cd79f9779a1c7059f165",
+        "bytes": 10212
+      }
+    ]
+  },
+  "rationale_sources": [
+    {
+      "path": "qa/pos/contracts/LOCAL-RPC-IDENTITY-v1.md",
+      "sha256": "2bc86e9eb1d21080dd91f02f42733283ed17371e3658d19b8e8b08139822f228",
+      "bytes": 2980
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-RPC-PHYSICAL-SESSION.md",
+      "sha256": "eabe9ecddeeda93ddf90e74e140807d736de226dec19ee64ca6bfd70dd98ede5",
+      "bytes": 2934
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "bytes": 52836
+    }
+  ],
+  "change": {
+    "kind": "controlled-L1-data clarification only",
+    "case_ids_changed": false,
+    "fixture_data_changed": false,
+    "assertions_or_exact_expected_outcomes_changed": false,
+    "native_callback_admission_close_or_integration_oracles_changed": false,
+    "description": "Explicitly permits labeled controlled capability/context data or handles for actual adapter guard evidence at L1, without native provenance or invented SDK construction APIs."
+  },
+  "execution": {
+    "status": "NOT_RUN",
+    "tested_revision": null,
+    "evidence": [],
+    "native_authority_claimed": false,
+    "central_implementation_and_verification": "HELD"
+  }
+}

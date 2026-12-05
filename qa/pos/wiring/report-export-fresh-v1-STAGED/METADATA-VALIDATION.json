@@ -1,0 +1,85 @@
+{
+  "created_utc": "2026-10-24T18:52:59.201632+00:00",
+  "scope": "LOCAL_ONLY",
+  "executor": "/root/qa_auth",
+  "designer": "/root/qa_export_fresh",
+  "status": "NOT_RUN",
+  "phase": "SOURCE_AWARE_EXECUTOR_WIRING_PLANNING_ONLY",
+  "freeze_manifest_sha256": "5229c64b140b9c93a76d4c1c06109b5ab06af2492ec98657b7548f937250c5fc",
+  "design_version": "report-export-fresh-v1.1-amendment-1",
+  "baseline_source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+  "eventual_tested_combined_source_manifest": null,
+  "candidate_export_stage": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2",
+  "candidate_stage_source_manifest_sha256": "1157b31e97fe4273ec9db22c9934c271bf0d6441674d4abf087e151b2e631ede",
+  "candidate_source_is_integration_or_execution_evidence": false,
+  "application_execution_count": 0,
+  "assertion_evaluation_count": 0,
+  "complete_case_pass_count": 0,
+  "complete_original_scenario_pass_count": 0,
+  "coverage_import": "NONE",
+  "central": "HELD_PENDING_OWNER_HANDS_ON_AND_EXPLICIT_APPROVAL",
+  "frozen_copy_rule": "All frozen_* JSON objects are exact value copies under original file SHA-256 + JSON pointer; no input, expected result, action order, variant, assertion, status or attribution inside them is modified.",
+  "schema": "report-export-wiring-metadata-validation/v1",
+  "result": "METADATA_INTEGRITY_VERIFIED_ONLY_NOT_APPLICATION_EVIDENCE",
+  "checks": {
+    "CASE-MAP.json": {
+      "count": 95,
+      "exact_frozen_values_preserved": true
+    },
+    "ACTION-MAP.json": {
+      "count": 450,
+      "exact_frozen_values_preserved": true
+    },
+    "SUBSTEP-MAP.json": {
+      "count": 803,
+      "exact_frozen_values_preserved": true
+    },
+    "ASSERTION-MAP.json": {
+      "count": 453,
+      "exact_frozen_values_preserved": true
+    },
+    "BINDING-MAP.json": {
+      "count": 76,
+      "exact_frozen_values_preserved": true
+    },
+    "FIXTURE-MAP.json": {
+      "count": 11,
+      "exact_frozen_values_preserved": true
+    },
+    "PUBLIC-CONTRACT-GAPS.json": {
+      "count": 24,
+      "exact_frozen_values_preserved": true
+    }
+  },
+  "counts": {
+    "cases": 95,
+    "actions": 450,
+    "substeps": 803,
+    "assertions": 453,
+    "bindings": 76,
+    "fixtures": 11,
+    "dependencies": 24,
+    "original_scenarios": 141,
+    "engineering_gates": 79,
+    "platform_pairs": 25,
+    "routes": 27,
+    "executor_gaps": 22
+  },
+  "unique_ids_and_links_preserved": true,
+  "frozen_statuses_preserved": true,
+  "generated_checkpoints_match_frozen_links": true,
+  "frozen_members_unchanged": 27,
+  "frozen_public_original_inputs_unchanged": 16,
+  "baseline_selected_files_unchanged": 48,
+  "captured_stage_members_unchanged": 127,
+  "source_references_match_captured_hashes": true,
+  "exact_candidate_vs_baseline_distinction_retained": true,
+  "code_or_case_execution": false,
+  "observer_or_evaluator_instantiated": false,
+  "central_work": false,
+  "dependencies_installed": false,
+  "network": false,
+  "traceability_import": false,
+  "production_or_frozen_design_edits": false,
+  "note": "Python standard-library metadata copying/hashing/link validation only. This is not a build, harness execution, assertion verdict, file durability experiment, full source review or acceptance."
+}

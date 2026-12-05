@@ -893,20 +893,12 @@ internal class AndroidClientJournalNative(
             beforePublish()
             val destination = File(if (archive) archiveDirectory else directory, name)
             if (archive) {
-                // link is an atomic no-replace publication, unlike a check-then-rename race.
-                // The only unlink is this known own temporary AFTER its exact archive is forced.
-                Os.link(temporary.path, destination.path)
-                val linked = stamp(Os.fstat(descriptor.fd))
-                known(linked.sameIdentityExceptLinks(written) && linked.links == 2L &&
-                    linked.sameFile(stamp(Os.lstat(temporary.path))) &&
-                    linked.sameFile(stamp(Os.lstat(destination.path))))
+                // Android's app sandbox denies hard links. Atomic no-replace publication
+                // preserves the archive exclusion and the existing before/after recovery cuts.
+                AndroidNativeFiles.moveNoReplace(heldDirectories.getValue(directory).first.fd, TEMPORARY,
+                    heldDirectories.getValue(archiveDirectory).first.fd, name)
                 Os.fsync(heldDirectories.getValue(archiveDirectory).first.fd)
-                assertBase()
-                known(linked.sameFile(stamp(Os.lstat(temporary.path))) &&
-                    linked.sameFile(stamp(Os.lstat(destination.path))))
-                Os.remove(temporary.path)
                 Os.fsync(heldDirectories.getValue(directory).first.fd)
-                Os.fsync(heldDirectories.getValue(archiveDirectory).first.fd)
             } else {
                 Os.rename(temporary.path, destination.path)
                 Os.fsync(heldDirectories.getValue(directory).first.fd)

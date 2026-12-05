@@ -1,0 +1,239 @@
+{
+  "metadata": {
+    "schema_version": "1.0",
+    "design_version": "scope-v1",
+    "designer": "qa_scope (independent requirements/test designer)",
+    "created_date_utc": "2026-10-24",
+    "state": "READY_FOR_LEAD_FREEZE_NOT_EXECUTED",
+    "freeze_owner": "lead; no claim that this draft was already frozen",
+    "requirements_only": true,
+    "isolation": "Instruction-enforced read/write boundaries; NOT an OS sandbox.",
+    "execution_status": "NOT_EXECUTED",
+    "tested_revision": "",
+    "actual_evidence": "",
+    "not_a_readiness_claim": "Inventory/design validation only. No POS build, service, business integration, UI, platform or hardware test was executed."
+  },
+  "boundary": "Exact instruction-enforced allowlist; not OS-enforced isolation.",
+  "input_files": [
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/AGENTS.md",
+      "relative_path": "AGENTS.md",
+      "sha256": "ed29f85aa0a14b887d5af4e7f2022340a4ec2691f31ecb524e4cadbee6bc94a6",
+      "bytes": 1739,
+      "read_scope": "Full instruction file",
+      "input_kind": "instruction_or_original_requirement",
+      "implementation_input": false
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/OWNER-DIRECTIVE.md",
+      "relative_path": "requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "bytes": 3210,
+      "read_scope": "Full owner requirement directive",
+      "input_kind": "instruction_or_original_requirement",
+      "implementation_input": false
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original-manifest.json",
+      "relative_path": "requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "bytes": 3368,
+      "read_scope": "Full source-copy hash/inventory manifest; prohibited source entries listed here were not opened",
+      "input_kind": "instruction_or_original_requirement",
+      "implementation_input": false
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "relative_path": "requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "bytes": 28478,
+      "read_scope": "Full; all141 rows extracted with exact source line and section",
+      "input_kind": "instruction_or_original_requirement",
+      "implementation_input": false
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "relative_path": "requirements/original/POS_TEST_TRACEABILITY.csv",
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "bytes": 88119,
+      "read_scope": "Full CSV parsed for original requirement-layer/fixture/profile/task metadata, not implementation tests; source status/evidence remain unexecuted/blank",
+      "input_kind": "instruction_or_original_requirement",
+      "implementation_input": false
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "relative_path": "requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "bytes": 52836,
+      "read_scope": "Full; first full display and separate lines147-222 to recover omitted display; all79 gate rows parsed",
+      "input_kind": "instruction_or_original_requirement",
+      "implementation_input": false
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "relative_path": "requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "bytes": 47570,
+      "read_scope": "Full content in two ranges1-160 and160-352",
+      "input_kind": "instruction_or_original_requirement",
+      "implementation_input": false
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "relative_path": "requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "bytes": 27227,
+      "read_scope": "Full",
+      "input_kind": "instruction_or_original_requirement",
+      "implementation_input": false
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "relative_path": "requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7",
+      "bytes": 20582,
+      "read_scope": "Full",
+      "input_kind": "instruction_or_original_requirement",
+      "implementation_input": false
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_AGENT_TASKS.md",
+      "relative_path": "requirements/original/POS_AGENT_TASKS.md",
+      "sha256": "3d8455880262eb0653e87c5e46872336f9ac637b52691c52868e0d30ab9cc57c",
+      "bytes": 37013,
+      "read_scope": "Full in ranges1-145 and146-270",
+      "input_kind": "instruction_or_original_requirement",
+      "implementation_input": false
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "relative_path": "requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "bytes": 74709,
+      "read_scope": "Headings all; reviewed content lines1-82 and248-408 (sections1-3,5-10 and start11). Section4 record tables not used as hidden implementation input.",
+      "input_kind": "instruction_or_original_requirement",
+      "implementation_input": false
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "relative_path": "requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "bytes": 87355,
+      "read_scope": "Headings all; reviewed lines1-609 and705-734 (sections1-20,23-24); no external reference target opened",
+      "input_kind": "instruction_or_original_requirement",
+      "implementation_input": false
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "relative_path": "requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "sha256": "a93c23e7a3c152e7ab16d3a00c5a337aa9af1c7dd5256f893610e7040e9ef6ba",
+      "bytes": 46953,
+      "read_scope": "Headings all; reviewed lines1-217 (sections1-11). Referenced repositories/URLs never accessed.",
+      "input_kind": "instruction_or_original_requirement",
+      "implementation_input": false
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPEN_DECISIONS_REVIEW.md",
+      "relative_path": "requirements/original/POS_OPEN_DECISIONS_REVIEW.md",
+      "sha256": "504b450c9c4f24fe3fba1fee0441b69a734a915d95a1ea29aab2de21bafce0a4",
+      "bytes": 14941,
+      "read_scope": "Full ORIGINAL requirement decisions/defaults/deployment facts only; no later plan-review documents or linked historical code review opened",
+      "input_kind": "instruction_or_original_requirement",
+      "implementation_input": false
+    }
+  ],
+  "own_design_files_read": [
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/scope-v1/assemble-design.py",
+      "sha256": "e4b94a1f9090890ba33091f7fa9336d49bf7a1e2b1877518f65c8144568da2d5",
+      "input_kind": "own_requirements_design_assembly_not_application_tests"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/scope-v1/business-features.py",
+      "sha256": "ba6f3953808b393ca0063e5d20818bbd6d211edad41976a73b977e83b8541bed",
+      "input_kind": "own_requirements_design_assembly_not_application_tests"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/scope-v1/runtime-features.py",
+      "sha256": "ff8333638719afe73bf646e6cc3625e9b1b93ef869502fc1f328a4f2cc9e8f63",
+      "input_kind": "own_requirements_design_assembly_not_application_tests"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/scope-v1/resilience-fixtures.py",
+      "sha256": "cc2b2b658596e29a4807aae4d281b1c45f3b827f5a4dac04b6b4d3ebe3c0b145",
+      "input_kind": "own_requirements_design_assembly_not_application_tests"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/scope-v1/resilience-cases-core.py",
+      "sha256": "970dc0b40253e6e846467ad333472ac011a5d2261697d6faa619b755e3e13fc6",
+      "input_kind": "own_requirements_design_assembly_not_application_tests"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/scope-v1/resilience-cases-recovery.py",
+      "sha256": "5287b88668365f9053024808a782d7ea3d676c107d5f587697f49abede9007fd",
+      "input_kind": "own_requirements_design_assembly_not_application_tests"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/scope-v1/resilience-cases-native.py",
+      "sha256": "df781caa65908d07222b377aa56fa7d66c2abbddcf9320dbaca94861b8c8c746",
+      "input_kind": "own_requirements_design_assembly_not_application_tests"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/scope-v1/finish-design.py",
+      "sha256": "d23d2d6dfe74a901e798acb15e57b34c898e15c7426e23a9f54c659a3a107c53",
+      "input_kind": "own_requirements_design_assembly_not_application_tests"
+    }
+  ],
+  "own_outputs_read_for_final_structural_review": [
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/scope-v1/traceability.json",
+      "input_kind": "own_generated_design_not_implementation"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/scope-v1/traceability.csv",
+      "input_kind": "own_generated_design_not_implementation"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/scope-v1/feature-register.json",
+      "input_kind": "own_generated_design_not_implementation"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/scope-v1/resilience-cases.json",
+      "input_kind": "own_generated_design_not_implementation"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/scope-v1/design-validation.json",
+      "input_kind": "own_generated_design_not_implementation"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/scope-v1/read-manifest.json",
+      "input_kind": "own_generated_design_not_implementation"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/scope-v1/README.md",
+      "input_kind": "own_generated_design_not_implementation"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/scope-v1/ISOLATION.md",
+      "input_kind": "own_generated_design_not_implementation"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/scope-v1/REQUIREMENTS-QUESTIONS.md",
+      "input_kind": "own_generated_design_not_implementation"
+    }
+  ],
+  "directory_metadata_only": [
+    "requirements/original filenames were enumerated with find; no forbidden file content was opened"
+  ],
+  "explicitly_not_read": [
+    "/root/projects/ukkera/ukkera-pos (application checkout and all source/tests/diffs/build logs)",
+    "/root/projects/ukkera/ukkera-pos-plan-review (later review/reasoning)",
+    "requirements/original/BACKEND_ARCHITECTURE_REVIEW.md",
+    "requirements/original/backend-review/generator-verification.json",
+    "Other independent designers outputs or implementation-agent reasoning",
+    "Original archive outside this exact copied requirements/original input tree",
+    "External URLs/repositories/dependencies/network services"
+  ],
+  "no_builds_application_tests_network_git_or_delegation": true,
+  "execution": "Only own Python design-file assembly/structural and independent arithmetic validation; no application execution."
+}

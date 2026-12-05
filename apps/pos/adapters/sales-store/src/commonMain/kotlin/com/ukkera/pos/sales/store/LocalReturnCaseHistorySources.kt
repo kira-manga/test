@@ -102,7 +102,7 @@ internal class LocalReturnCaseHistorySources(private val command: BusinessOrigin
         check(first.value.action == LocalReturnCaseActionV1.RECORDED && first.value.after.caseId == caseId &&
             first.value.after.ownerId == value.ownerId && first.value.after.scope == value.scope &&
             first.value.after.facts == value.facts && first.value.after.recordedAt == value.recordedAt)
-        val work = findWork(value.ownerId, dependencies) ?: error("sales.return.case_history.work_missing")
+        val work = dependencies.live { findWork(value.ownerId, dependencies) } ?: error("sales.return.case_history.work_missing")
         check(work.value.entries.singleOrNull { it.caseId == caseId } == LocalReturnCaseWorkEntryV1(caseId, value.revision, value.stage))
         val binding = value.bindingOperationId?.let { operationId ->
             val selected = if (operationId == value.lastOperationId) current else readEvent(operationId, dependencies)
@@ -127,10 +127,13 @@ internal class LocalReturnCaseHistorySources(private val command: BusinessOrigin
         return LocalReturnCaseCut(LocalSalesRow(row, value), current, work, binding, decision, dependencies.snapshot())
     }
 
-    suspend fun readClaim(originalSale: LocalEntitlementCut, caseId: DomainId): LocalClaimCut {
+    suspend fun readClaim(originalSale: LocalEntitlementCut, caseId: DomainId): LocalClaimCut =
+        readClaim(originalSale, readCase(caseId))
+
+    suspend fun readClaim(originalSale: LocalEntitlementCut, cut: LocalReturnCaseCut): LocalClaimCut {
         val dependencies = LocalReturnCaseDependencies()
-        val cut = readCase(caseId, dependencies)
         val state = cut.row.value
+        val caseId = state.caseId
         val binding = returnCaseRequired(cut.binding?.value?.binding)
         val decision = returnCaseRequired(cut.decision?.value)
         val assessment = returnCaseRequired(decision.assessment)

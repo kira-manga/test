@@ -1,0 +1,37 @@
+{
+  "version": "catalog-unit-authoring-v1",
+  "frozenAtUtc": "2026-11-01T07:16:47.810287+00:00",
+  "sourceVersion": "candidate-v1",
+  "status": "FROZEN_EXPECTATIONS_NOT_RUN",
+  "files": {
+    "README.md": {
+      "source": "qa/pos/designs/catalog-unit-authoring/README.md",
+      "sha256": "39116eb98b2dd0d6f8946528ecc5f36ee0e0ed2dce666c9006c672dec4e15c13"
+    },
+    "cases.md": {
+      "source": "qa/pos/designs/catalog-unit-authoring/cases.md",
+      "sha256": "bfbc266b61126c6dbe24d4e633dc177c19b309cc45f68ae511734b6cdc9fe019"
+    },
+    "fixtures.json": {
+      "source": "qa/pos/designs/catalog-unit-authoring/fixtures.json",
+      "sha256": "e1b0ed91b5527ce9c39e35b224a58822c40962b6388b24fbe76eaa54be4f36e8"
+    },
+    "requirements-map.csv": {
+      "source": "qa/pos/designs/catalog-unit-authoring/requirements-map.csv",
+      "sha256": "1fea7b949b344468e467a42cedae0e8ebc286ca4c3c48fc1d6d05c773b4aff80"
+    },
+    "status.json": {
+      "source": "qa/pos/designs/catalog-unit-authoring/status.json",
+      "sha256": "ed0cb691dc278bfd7c05860aaca8f0756415bae7f57e4b1feff9e79d968235d7"
+    },
+    "LOCAL-CATALOG-UNIT-AUTHORING.md": {
+      "source": "qa/pos/contracts/LOCAL-CATALOG-UNIT-AUTHORING.md",
+      "sha256": "a338bc7874719c2e5b508cce4982cae90be2cff3e0f1e4d6fc015220c139c255"
+    },
+    "LOCAL-CATALOG-UNIT-AUTHORITY.md": {
+      "source": "qa/pos/contracts/LOCAL-CATALOG-UNIT-AUTHORITY.md",
+      "sha256": "90834f6f1ca1caf75a1e0f9dfd5925c501a9e16f309f0e79fb5d30638b6d44e3"
+    }
+  },
+  "limits": "All 30 whole case families remain NOT_RUN; public/editor/controlled-port support cannot replace native signing, journal, Master persistence, RPC or restart."
+}

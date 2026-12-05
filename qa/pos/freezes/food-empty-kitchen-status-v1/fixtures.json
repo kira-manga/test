@@ -1,0 +1,1198 @@
+{
+  "schema": "food-empty-kitchen-status-fixture-descriptors/v1",
+  "specificationVersion": "food-empty-kitchen-status/v1",
+  "frozenDate": "2026-10-31",
+  "dataClass": "synthetic requirements-derived descriptors only; no credentials, signed originals or native evidence",
+  "executionStatus": "NOT_RUN",
+  "testedApplicationRevision": null,
+  "requirementDecision": {
+    "source": "OWNER-FOOD-EMPTY-KITCHEN-STATUS.md",
+    "date": "2026-10-31",
+    "authorizedActualEmptyUnpaidCheck": {
+      "unsentPortionCount": 0,
+      "status": "NO_UNSENT_WORK",
+      "independentOfKitchenSendingSupport": true
+    },
+    "authorizationAndValidationGrants": "none"
+  },
+  "scopes": {
+    "RESTAURANT_SCOPE": {
+      "organizationId": "f3100000-0000-4000-8000-000000000001",
+      "companyId": "f3100000-0000-4000-8000-000000000002",
+      "branchId": "f3100000-0000-4000-8000-000000000003",
+      "appliedActivity": "RESTAURANT"
+    },
+    "CAFE_SCOPE": {
+      "organizationId": "f3100000-0000-4000-8000-000000000001",
+      "companyId": "f3100000-0000-4000-8000-000000000004",
+      "branchId": "f3100000-0000-4000-8000-000000000005",
+      "appliedActivity": "CAFE"
+    },
+    "negativeScopeIds": {
+      "otherBranchId": "f3100000-0000-4000-8000-000000000006",
+      "otherCompanyId": "f3100000-0000-4000-8000-000000000007",
+      "otherOrganizationId": "f3100000-0000-4000-8000-000000000008"
+    }
+  },
+  "actors": {
+    "ownerEmployeeId": "f3100000-0000-4000-8000-000000000011",
+    "otherCashierEmployeeId": "f3100000-0000-4000-8000-000000000012",
+    "masterDeviceId": "f3100000-0000-4000-8000-000000000021",
+    "admittedClientDeviceId": "f3100000-0000-4000-8000-000000000022",
+    "unadmittedOrRetiredDeviceId": "f3100000-0000-4000-8000-000000000023",
+    "credentialRule": "real synthetic local provisioning supplies sessions/admission; no tokens or credentials are frozen here"
+  },
+  "revisionRules": {
+    "endpoint": "Capture exact completed setup settlement revision and corroborating fresh durable census before the diagnostic. The diagnostic return is never its own expected value.",
+    "aliases": [
+      "rEmpty[fixtureId]",
+      "rQuoted2",
+      "rIssued2",
+      "rCancelled2",
+      "rPaidReserved2",
+      "rAfterAdd"
+    ],
+    "l1": "Fixed semantic integer examples 7,13,17,19,21 are lawful public scalar expectations, not forecasts of production setup increments. Preserve existing field value/wire semantics."
+  },
+  "EMPTY_ACTIVITY_CHANNEL": [
+    {
+      "fixtureId": "EMPTY-R-DINE_IN",
+      "orderId": "f3100000-0000-4000-8000-000000001001",
+      "scopeRef": "RESTAURANT_SCOPE",
+      "activity": "RESTAURANT",
+      "service": {
+        "channel": "DINE_IN",
+        "reference": "EMPTY-1",
+        "seatNote": ""
+      },
+      "state": "actual authorized current unpaid OPEN order with zero stored portion members, no pending handoff or collection",
+      "memberIds": [],
+      "unsentPortionCount": 0,
+      "expectedOrderStorageRevision": {
+        "fixtureCutAlias": "rEmpty[EMPTY-R-DINE_IN]",
+        "independentSource": "completed genuine creation settlement and fresh durable whole-order census before diagnostic"
+      },
+      "readSelectors": [
+        {
+          "type": "ORDER",
+          "orderId": "f3100000-0000-4000-8000-000000001001",
+          "limit": 1
+        },
+        {
+          "type": "ORDER",
+          "orderId": "f3100000-0000-4000-8000-000000001001",
+          "limit": 8
+        }
+      ],
+      "expectedKitchenStatusForEverySupportProfile": "NO_UNSENT_WORK",
+      "originalPriceBatchCount": 0,
+      "reservationCount": 0,
+      "issueCount": 0,
+      "kitchenTaskCount": 0,
+      "collectionCount": 0,
+      "moneyEffectMinor": 0
+    },
+    {
+      "fixtureId": "EMPTY-R-COUNTER",
+      "orderId": "f3100000-0000-4000-8000-000000001002",
+      "scopeRef": "RESTAURANT_SCOPE",
+      "activity": "RESTAURANT",
+      "service": {
+        "channel": "COUNTER",
+        "reference": "EMPTY-2",
+        "seatNote": ""
+      },
+      "state": "actual authorized current unpaid OPEN order with zero stored portion members, no pending handoff or collection",
+      "memberIds": [],
+      "unsentPortionCount": 0,
+      "expectedOrderStorageRevision": {
+        "fixtureCutAlias": "rEmpty[EMPTY-R-COUNTER]",
+        "independentSource": "completed genuine creation settlement and fresh durable whole-order census before diagnostic"
+      },
+      "readSelectors": [
+        {
+          "type": "ORDER",
+          "orderId": "f3100000-0000-4000-8000-000000001002",
+          "limit": 1
+        },
+        {
+          "type": "ORDER",
+          "orderId": "f3100000-0000-4000-8000-000000001002",
+          "limit": 8
+        }
+      ],
+      "expectedKitchenStatusForEverySupportProfile": "NO_UNSENT_WORK",
+      "originalPriceBatchCount": 0,
+      "reservationCount": 0,
+      "issueCount": 0,
+      "kitchenTaskCount": 0,
+      "collectionCount": 0,
+      "moneyEffectMinor": 0
+    },
+    {
+      "fixtureId": "EMPTY-R-TAKEAWAY",
+      "orderId": "f3100000-0000-4000-8000-000000001003",
+      "scopeRef": "RESTAURANT_SCOPE",
+      "activity": "RESTAURANT",
+      "service": {
+        "channel": "TAKEAWAY",
+        "reference": "EMPTY-3",
+        "seatNote": ""
+      },
+      "state": "actual authorized current unpaid OPEN order with zero stored portion members, no pending handoff or collection",
+      "memberIds": [],
+      "unsentPortionCount": 0,
+      "expectedOrderStorageRevision": {
+        "fixtureCutAlias": "rEmpty[EMPTY-R-TAKEAWAY]",
+        "independentSource": "completed genuine creation settlement and fresh durable whole-order census before diagnostic"
+      },
+      "readSelectors": [
+        {
+          "type": "ORDER",
+          "orderId": "f3100000-0000-4000-8000-000000001003",
+          "limit": 1
+        },
+        {
+          "type": "ORDER",
+          "orderId": "f3100000-0000-4000-8000-000000001003",
+          "limit": 8
+        }
+      ],
+      "expectedKitchenStatusForEverySupportProfile": "NO_UNSENT_WORK",
+      "originalPriceBatchCount": 0,
+      "reservationCount": 0,
+      "issueCount": 0,
+      "kitchenTaskCount": 0,
+      "collectionCount": 0,
+      "moneyEffectMinor": 0
+    },
+    {
+      "fixtureId": "EMPTY-R-DELIVERY",
+      "orderId": "f3100000-0000-4000-8000-000000001004",
+      "scopeRef": "RESTAURANT_SCOPE",
+      "activity": "RESTAURANT",
+      "service": {
+        "channel": "DELIVERY",
+        "reference": "EMPTY-4",
+        "seatNote": ""
+      },
+      "state": "actual authorized current unpaid OPEN order with zero stored portion members, no pending handoff or collection",
+      "memberIds": [],
+      "unsentPortionCount": 0,
+      "expectedOrderStorageRevision": {
+        "fixtureCutAlias": "rEmpty[EMPTY-R-DELIVERY]",
+        "independentSource": "completed genuine creation settlement and fresh durable whole-order census before diagnostic"
+      },
+      "readSelectors": [
+        {
+          "type": "ORDER",
+          "orderId": "f3100000-0000-4000-8000-000000001004",
+          "limit": 1
+        },
+        {
+          "type": "ORDER",
+          "orderId": "f3100000-0000-4000-8000-000000001004",
+          "limit": 8
+        }
+      ],
+      "expectedKitchenStatusForEverySupportProfile": "NO_UNSENT_WORK",
+      "originalPriceBatchCount": 0,
+      "reservationCount": 0,
+      "issueCount": 0,
+      "kitchenTaskCount": 0,
+      "collectionCount": 0,
+      "moneyEffectMinor": 0
+    },
+    {
+      "fixtureId": "EMPTY-C-DINE_IN",
+      "orderId": "f3100000-0000-4000-8000-000000001005",
+      "scopeRef": "CAFE_SCOPE",
+      "activity": "CAFE",
+      "service": {
+        "channel": "DINE_IN",
+        "reference": "EMPTY-5",
+        "seatNote": ""
+      },
+      "state": "actual authorized current unpaid OPEN order with zero stored portion members, no pending handoff or collection",
+      "memberIds": [],
+      "unsentPortionCount": 0,
+      "expectedOrderStorageRevision": {
+        "fixtureCutAlias": "rEmpty[EMPTY-C-DINE_IN]",
+        "independentSource": "completed genuine creation settlement and fresh durable whole-order census before diagnostic"
+      },
+      "readSelectors": [
+        {
+          "type": "ORDER",
+          "orderId": "f3100000-0000-4000-8000-000000001005",
+          "limit": 1
+        },
+        {
+          "type": "ORDER",
+          "orderId": "f3100000-0000-4000-8000-000000001005",
+          "limit": 8
+        }
+      ],
+      "expectedKitchenStatusForEverySupportProfile": "NO_UNSENT_WORK",
+      "originalPriceBatchCount": 0,
+      "reservationCount": 0,
+      "issueCount": 0,
+      "kitchenTaskCount": 0,
+      "collectionCount": 0,
+      "moneyEffectMinor": 0
+    },
+    {
+      "fixtureId": "EMPTY-C-COUNTER",
+      "orderId": "f3100000-0000-4000-8000-000000001006",
+      "scopeRef": "CAFE_SCOPE",
+      "activity": "CAFE",
+      "service": {
+        "channel": "COUNTER",
+        "reference": "EMPTY-6",
+        "seatNote": ""
+      },
+      "state": "actual authorized current unpaid OPEN order with zero stored portion members, no pending handoff or collection",
+      "memberIds": [],
+      "unsentPortionCount": 0,
+      "expectedOrderStorageRevision": {
+        "fixtureCutAlias": "rEmpty[EMPTY-C-COUNTER]",
+        "independentSource": "completed genuine creation settlement and fresh durable whole-order census before diagnostic"
+      },
+      "readSelectors": [
+        {
+          "type": "ORDER",
+          "orderId": "f3100000-0000-4000-8000-000000001006",
+          "limit": 1
+        },
+        {
+          "type": "ORDER",
+          "orderId": "f3100000-0000-4000-8000-000000001006",
+          "limit": 8
+        }
+      ],
+      "expectedKitchenStatusForEverySupportProfile": "NO_UNSENT_WORK",
+      "originalPriceBatchCount": 0,
+      "reservationCount": 0,
+      "issueCount": 0,
+      "kitchenTaskCount": 0,
+      "collectionCount": 0,
+      "moneyEffectMinor": 0
+    },
+    {
+      "fixtureId": "EMPTY-C-TAKEAWAY",
+      "orderId": "f3100000-0000-4000-8000-000000001007",
+      "scopeRef": "CAFE_SCOPE",
+      "activity": "CAFE",
+      "service": {
+        "channel": "TAKEAWAY",
+        "reference": "EMPTY-7",
+        "seatNote": ""
+      },
+      "state": "actual authorized current unpaid OPEN order with zero stored portion members, no pending handoff or collection",
+      "memberIds": [],
+      "unsentPortionCount": 0,
+      "expectedOrderStorageRevision": {
+        "fixtureCutAlias": "rEmpty[EMPTY-C-TAKEAWAY]",
+        "independentSource": "completed genuine creation settlement and fresh durable whole-order census before diagnostic"
+      },
+      "readSelectors": [
+        {
+          "type": "ORDER",
+          "orderId": "f3100000-0000-4000-8000-000000001007",
+          "limit": 1
+        },
+        {
+          "type": "ORDER",
+          "orderId": "f3100000-0000-4000-8000-000000001007",
+          "limit": 8
+        }
+      ],
+      "expectedKitchenStatusForEverySupportProfile": "NO_UNSENT_WORK",
+      "originalPriceBatchCount": 0,
+      "reservationCount": 0,
+      "issueCount": 0,
+      "kitchenTaskCount": 0,
+      "collectionCount": 0,
+      "moneyEffectMinor": 0
+    },
+    {
+      "fixtureId": "EMPTY-C-DELIVERY",
+      "orderId": "f3100000-0000-4000-8000-000000001008",
+      "scopeRef": "CAFE_SCOPE",
+      "activity": "CAFE",
+      "service": {
+        "channel": "DELIVERY",
+        "reference": "EMPTY-8",
+        "seatNote": ""
+      },
+      "state": "actual authorized current unpaid OPEN order with zero stored portion members, no pending handoff or collection",
+      "memberIds": [],
+      "unsentPortionCount": 0,
+      "expectedOrderStorageRevision": {
+        "fixtureCutAlias": "rEmpty[EMPTY-C-DELIVERY]",
+        "independentSource": "completed genuine creation settlement and fresh durable whole-order census before diagnostic"
+      },
+      "readSelectors": [
+        {
+          "type": "ORDER",
+          "orderId": "f3100000-0000-4000-8000-000000001008",
+          "limit": 1
+        },
+        {
+          "type": "ORDER",
+          "orderId": "f3100000-0000-4000-8000-000000001008",
+          "limit": 8
+        }
+      ],
+      "expectedKitchenStatusForEverySupportProfile": "NO_UNSENT_WORK",
+      "originalPriceBatchCount": 0,
+      "reservationCount": 0,
+      "issueCount": 0,
+      "kitchenTaskCount": 0,
+      "collectionCount": 0,
+      "moneyEffectMinor": 0
+    }
+  ],
+  "SUPPORT_PROFILE": [
+    {
+      "id": "READY",
+      "premise": "genuine current Master-owned execution installation and, for nonempty quoted controls, authentic preparation/binding/routing covering the exact work; no positive capability claim"
+    },
+    {
+      "id": "NO_EXECUTION",
+      "premise": "only applicable kitchen sending execution support absent; protected diagnostic/order/source read works"
+    },
+    {
+      "id": "BINDING_UNAVAILABLE",
+      "premise": "only quotation-to-current-routing binding support absent; genuine empty-order evidence/read intact"
+    },
+    {
+      "id": "NO_ROUTING",
+      "premise": "only branch routing/warehouse/station setup for later sending absent; genuine empty-order evidence/read intact"
+    },
+    {
+      "id": "CONFIGURATION_ONLY",
+      "premise": "recipe/station/client configuration present without genuine Master execution support; diagnostic remains readable"
+    },
+    {
+      "id": "PARTIAL_OR_CHANNEL_MISMATCH",
+      "premise": "installation supports only some future activity/channel/mode obligations, such as DISPLAY without DELIVERY/PAPER; current empty order/read authorization remains valid"
+    }
+  ],
+  "commercialAndIngredientSourceDescriptor": {
+    "scopeRef": "RESTAURANT_SCOPE",
+    "activity": "RESTAURANT",
+    "channel": "DINE_IN",
+    "recipeId": "f3100000-0000-4000-8000-000000000202",
+    "publicationId": "f3100000-0000-4000-8000-000000000201",
+    "outputSkuId": "f3100000-0000-4000-8000-000000000203",
+    "choiceId": "f3100000-0000-4000-8000-000000000204",
+    "pricingSkuId": "f3100000-0000-4000-8000-000000000203",
+    "breadComponentId": "f3100000-0000-4000-8000-000000000205",
+    "breadSkuId": "f3100000-0000-4000-8000-000000000206",
+    "meatComponentId": "f3100000-0000-4000-8000-000000000207",
+    "meatSkuId": "f3100000-0000-4000-8000-000000000208",
+    "servingUnitId": "f3100000-0000-4000-8000-000000000209",
+    "breadUnitId": "f3100000-0000-4000-8000-000000000210",
+    "gramUnitId": "f3100000-0000-4000-8000-000000000211",
+    "symbolicRouteKeyId": "f3100000-0000-4000-8000-000000000212",
+    "description": "Burger",
+    "modifierIds": [],
+    "definitionRevisions": 1,
+    "publicationStorageGeneration": 1,
+    "yieldServings": 1,
+    "breadPerServing": 1,
+    "meatGramsPerServing": 150,
+    "unitPriceMinorEGP": 11000,
+    "taxMinor": 0,
+    "serviceChargeMinor": 0,
+    "discountMinor": 0,
+    "nativeSignedPublicationAndReferences": "UNBOUND: obtain literal canonical signed publication, actual producing operation, pinned trust, distinct catalog references and genuine original/native ownership. Never substitute descriptor UUIDs, a valid DTO or fixture-only signature.",
+    "quotationIdentityRule": "SHA-256 UTF-8 ukkera.local-food/v1/recipe-quotation/<portionId>/<publicationId>; first 32 digest hex digits grouped 8-4-4-4-12",
+    "quantities": "Actual public quotation must use compatible positive unit/scale and exact per-yield times portion/yield ratios; no rounding, invented field or generation/revision alias."
+  },
+  "portions": [
+    {
+      "portionId": "f3100000-0000-4000-8000-000000000101",
+      "publicationId": "f3100000-0000-4000-8000-000000000201",
+      "quotationId": "44a4d313-8eca-e7e4-f5ac-c0b5c63bae74",
+      "fixtureRole": "NONEMPTY2 history",
+      "servings": 2,
+      "amountMinorEGP": 22000,
+      "itemNote": "",
+      "seatNote": "",
+      "lineId": null,
+      "modifierIds": [],
+      "selectionConstruction": "existing LocalFoodPortionSelectionV1 names/order/default rules; no caller price/recipe/routing/permission fields"
+    },
+    {
+      "portionId": "f3100000-0000-4000-8000-000000000102",
+      "publicationId": "f3100000-0000-4000-8000-000000000201",
+      "quotationId": "c51b248f-43a7-3de7-0504-4173a2252e4e",
+      "fixtureRole": "NONEMPTY2 history",
+      "servings": 1,
+      "amountMinorEGP": 11000,
+      "itemNote": "",
+      "seatNote": "",
+      "lineId": null,
+      "modifierIds": [],
+      "selectionConstruction": "existing LocalFoodPortionSelectionV1 names/order/default rules; no caller price/recipe/routing/permission fields"
+    },
+    {
+      "portionId": "f3100000-0000-4000-8000-000000000103",
+      "publicationId": "f3100000-0000-4000-8000-000000000201",
+      "quotationId": "dd882c8c-3525-fe3f-d92c-603fbeab2cae",
+      "fixtureRole": "EMPTY-R-DINE_IN Add transition",
+      "servings": 1,
+      "amountMinorEGP": 11000,
+      "itemNote": "",
+      "seatNote": "",
+      "lineId": null,
+      "modifierIds": [],
+      "selectionConstruction": "existing LocalFoodPortionSelectionV1 names/order/default rules; no caller price/recipe/routing/permission fields"
+    }
+  ],
+  "nonemptyHistory": {
+    "orderId": "f3100000-0000-4000-8000-000000002001",
+    "scopeRef": "RESTAURANT_SCOPE",
+    "activity": "RESTAURANT",
+    "channel": "DINE_IN",
+    "portionIds": [
+      "f3100000-0000-4000-8000-000000000101",
+      "f3100000-0000-4000-8000-000000000102"
+    ],
+    "priceBatchId": "f3100000-0000-4000-8000-000000000301",
+    "originalAmountMinorEGP": 33000,
+    "originalOperationIdentityRule": "genuine recorded original Create/Add/Send/cancel/collection IDs/digests/actors/results are fixed by successful fixture setup and preserved exactly; no diagnostic rekey",
+    "resetRule": "The histories below are mutually exclusive resets of the same genuine order/member/quotation identities. They are not simultaneously inserted synthetic rows.",
+    "QUOTED2": {
+      "revisionAlias": "rQuoted2",
+      "portionRecordCount": 2,
+      "servingCount": 3,
+      "unsentPortionCount": 2,
+      "preparation": "both NOT_SENT/revision0, quoted without reservation/issue/tasks",
+      "stock": {
+        "onHand": {
+          "bread": 10,
+          "meatGrams": 1500
+        },
+        "available": {
+          "bread": 10,
+          "meatGrams": 1500
+        },
+        "reserved": {
+          "bread": 0,
+          "meatGrams": 0
+        },
+        "issued": {
+          "bread": 0,
+          "meatGrams": 0
+        }
+      },
+      "moneyEffectMinor": 0,
+      "expectedStatus": {
+        "READY": "UNKNOWN",
+        "NO_EXECUTION": "UNAVAILABLE"
+      }
+    },
+    "ALL_ISSUED2": {
+      "revisionAlias": "rIssued2",
+      "portionRecordCount": 2,
+      "servingCount": 3,
+      "unsentPortionCount": 0,
+      "setup": "genuine single initial send of all three servings, not fabricated issued DTOs",
+      "stock": {
+        "onHand": {
+          "bread": 7,
+          "meatGrams": 1050
+        },
+        "available": {
+          "bread": 7,
+          "meatGrams": 1050
+        },
+        "reserved": {
+          "bread": 0,
+          "meatGrams": 0
+        },
+        "issued": {
+          "bread": 3,
+          "meatGrams": 450
+        }
+      },
+      "retainedTasksAndIssueIds": "exact genuine pre-read fixture census, unchanged by observation",
+      "expectedStatusForReadyOrNoExecution": "NO_UNSENT_WORK"
+    },
+    "ALL_CANCELLED2": {
+      "revisionAlias": "rCancelled2",
+      "portionRecordCount": 2,
+      "servingCount": 3,
+      "unsentPortionCount": 0,
+      "setup": "genuine unpaid pre-send cancellation of both portions; no before-start ingredient restoration workflow",
+      "stock": {
+        "onHand": {
+          "bread": 10,
+          "meatGrams": 1500
+        },
+        "available": {
+          "bread": 10,
+          "meatGrams": 1500
+        },
+        "reserved": {
+          "bread": 0,
+          "meatGrams": 0
+        },
+        "issued": {
+          "bread": 0,
+          "meatGrams": 0
+        }
+      },
+      "taskCount": 0,
+      "moneyEffectMinor": 0,
+      "expectedStatusForReadyOrNoExecution": "NO_UNSENT_WORK",
+      "currentCancellationPayableRule": "not specified here; immutable original amount33000 remains exact"
+    },
+    "PAID_RESERVED2": {
+      "revisionAlias": "rPaidReserved2",
+      "portionRecordCount": 2,
+      "servingCount": 3,
+      "unsentPortionCount": 2,
+      "setup": "genuine reserve/collection with support, then only current execution support unavailable; current own-check authorization must independently remain valid",
+      "stock": {
+        "onHand": {
+          "bread": 10,
+          "meatGrams": 1500
+        },
+        "available": {
+          "bread": 7,
+          "meatGrams": 1050
+        },
+        "reserved": {
+          "bread": 3,
+          "meatGrams": 450
+        },
+        "issued": {
+          "bread": 0,
+          "meatGrams": 0
+        }
+      },
+      "originalCollectedAmountMinorEGP": 33000,
+      "retainedFinancialIdentity": "exact existing lock/attempt/payment/custody/original evidence census; observation causes no new effect",
+      "expectedStatusWithNoExecution": "UNAVAILABLE"
+    }
+  },
+  "addTransition": {
+    "orderId": "f3100000-0000-4000-8000-000000001001",
+    "portionId": "f3100000-0000-4000-8000-000000000103",
+    "quotationId": "dd882c8c-3525-fe3f-d92c-603fbeab2cae",
+    "priceBatchId": "f3100000-0000-4000-8000-000000000302",
+    "discriminator": "ACTIVITY_PROTECTED_QUOTED_ADD",
+    "normalizedCommand": "sales.food.stock v2 FOOD_ADD form3",
+    "currentRevisionInput": "exact rEmpty and authentic current catalog revision captured before Add",
+    "validSelectionPremise": "P03 one serving; exact recipe/choice/modifier/quantity and original price source; no pending handoff, unpaid open order, current activity/session/device/action grant and full resource admission",
+    "expectedResultType": "food.order.added",
+    "expectedAddedPortionIds": [
+      "f3100000-0000-4000-8000-000000000103"
+    ],
+    "expectedAmountMinorEGP": 11000,
+    "expectedAfterAddRevisionAlias": "rAfterAdd",
+    "expectedAfterAddCount": 1,
+    "expectedAfterAddStatusWithNoExecution": "UNAVAILABLE",
+    "initialPortionEnvelopeRevision": "1",
+    "initialPreparationRevision": "0",
+    "initialPreparationStatus": "NOT_SENT",
+    "reservationId": null,
+    "issueId": null,
+    "tasks": [],
+    "stockActionCount": 0,
+    "moneyEffectMinor": 0,
+    "preparationSettlementRule": "Add writes its required atomic quotation/portion/batch/order/original resources once; read deltas exclude independently recorded setup writes"
+  },
+  "AUTHORITY_REFUSAL": [
+    "unauthenticated caller",
+    "device not admitted",
+    "retired device",
+    "session expired",
+    "session revoked",
+    "employee disabled",
+    "own-check read grant absent or explicitly denied",
+    "other cashier without accepted handoff",
+    "wrong branch/company/organization",
+    "manager title without actual own-check grant",
+    "narrow kitchen/delivery/service account without ordinary own-check grant"
+  ],
+  "ORDER_EVIDENCE_FAULT": [
+    {
+      "id": "ORDER_READ_UNAVAILABLE",
+      "premise": "required protected current order or complete membership source cannot be read"
+    },
+    {
+      "id": "ORDER_EVIDENCE_MISSING",
+      "premise": "required actual current/original order evidence is absent; cached empty view is present"
+    },
+    {
+      "id": "ORDER_EVIDENCE_CORRUPT",
+      "premise": "required durable order/original evidence has invalid canonical bytes, wrong identity/revision or corrupt actor/result/source relationship"
+    },
+    {
+      "id": "MEMBERSHIP_INCONSISTENT",
+      "premise": "durable order member and portion/order/batch memberships disagree or complete reading stops after an empty prefix"
+    },
+    {
+      "id": "HIDDEN_ORIGINAL_FAILURE",
+      "premise": "nonempty quotation history required hidden sidecar/batch/producer/source evidence fails outside the selected empty page"
+    },
+    {
+      "id": "READ_IO_FAILURE",
+      "premise": "actual required read returns I/O failure; ordinary kitchen support absence remains separate"
+    }
+  ],
+  "orderedSchedules": [
+    "Completed Add settlement before fresh read-cut admission: exact rAfterAdd/count1/UNAVAILABLE.",
+    "Completed empty read-cut release before Add settlement: old exact rEmpty/count0/NO_UNSENT_WORK; new admitted read exact rAfterAdd/count1/UNAVAILABLE.",
+    "Activated authority refusal or accepted handoff before fresh cut: no protected read release.",
+    "Completed read then known navigation/revocation/account change then delayed callback: no private state restoration or staged grant.",
+    "Cancellation/source lifetime expiration/ended Master ownership before unfinished protected release: failure, not empty success.",
+    "Lost completed response/retry with unchanged durable cut: same exact read observation, zero cumulative business writes.",
+    "Fresh authorized restart with same durable valid Master/order evidence: establish actual current cut again; no old token/cache resurrection."
+  ],
+  "L1_DIAGNOSTIC_RESULT_SCALAR_V1": {
+    "layer": "L1",
+    "network": "NONE",
+    "persistence": "NONE",
+    "authorization": "NOT_ESTABLISHED",
+    "nativeEvidence": "NOT_ESTABLISHED",
+    "masterOwnership": "NOT_ESTABLISHED",
+    "construction": "Separate executor binds an actual local pure helper/consumer and supplies these semantic fixture facts using its real signature. No constructor/callback/implementation construction is prescribed. Missing wiring is UNBOUND.",
+    "fieldComparison": "Compare existing public result fields exactly. Semantic revisions are fixed integers; use the existing value/codec type rather than adding a new field or wire encoding.",
+    "premisesRule": "Empty/whole-order count/read-authorized/unpaid/original/support facts are synthetic supplied premises for the scalar oracle. This profile never proves those premises at a real Master.",
+    "observations": [
+      {
+        "sliceId": "FEKS-L1-001",
+        "variant": "EMPTY-R-DINE_IN-ALL_SUPPORT_PROFILES",
+        "input": {
+          "orderId": "f3100000-0000-4000-8000-000000001001",
+          "semanticStorageRevision": 7,
+          "actualEmptyPremise": true,
+          "unpaidPremise": true,
+          "activity": "RESTAURANT",
+          "channel": "DINE_IN",
+          "wholeOrderUnsentPortionCount": 0,
+          "visiblePortionIds": [],
+          "supportPremises": [
+            "READY",
+            "NO_EXECUTION",
+            "BINDING_UNAVAILABLE",
+            "NO_ROUTING",
+            "CONFIGURATION_ONLY",
+            "PARTIAL_OR_CHANNEL_MISMATCH"
+          ]
+        },
+        "expectedKitchen": {
+          "orderId": "f3100000-0000-4000-8000-000000001001",
+          "orderStorageRevision": {
+            "semanticInteger": 7,
+            "wireEncoding": "existing representation; this descriptor does not prescribe JSON string versus number"
+          },
+          "unsentPortionCount": 0,
+          "status": "NO_UNSENT_WORK"
+        }
+      },
+      {
+        "sliceId": "FEKS-L1-001",
+        "variant": "EMPTY-R-COUNTER-ALL_SUPPORT_PROFILES",
+        "input": {
+          "orderId": "f3100000-0000-4000-8000-000000001002",
+          "semanticStorageRevision": 7,
+          "actualEmptyPremise": true,
+          "unpaidPremise": true,
+          "activity": "RESTAURANT",
+          "channel": "COUNTER",
+          "wholeOrderUnsentPortionCount": 0,
+          "visiblePortionIds": [],
+          "supportPremises": [
+            "READY",
+            "NO_EXECUTION",
+            "BINDING_UNAVAILABLE",
+            "NO_ROUTING",
+            "CONFIGURATION_ONLY",
+            "PARTIAL_OR_CHANNEL_MISMATCH"
+          ]
+        },
+        "expectedKitchen": {
+          "orderId": "f3100000-0000-4000-8000-000000001002",
+          "orderStorageRevision": {
+            "semanticInteger": 7,
+            "wireEncoding": "existing representation; this descriptor does not prescribe JSON string versus number"
+          },
+          "unsentPortionCount": 0,
+          "status": "NO_UNSENT_WORK"
+        }
+      },
+      {
+        "sliceId": "FEKS-L1-001",
+        "variant": "EMPTY-R-TAKEAWAY-ALL_SUPPORT_PROFILES",
+        "input": {
+          "orderId": "f3100000-0000-4000-8000-000000001003",
+          "semanticStorageRevision": 7,
+          "actualEmptyPremise": true,
+          "unpaidPremise": true,
+          "activity": "RESTAURANT",
+          "channel": "TAKEAWAY",
+          "wholeOrderUnsentPortionCount": 0,
+          "visiblePortionIds": [],
+          "supportPremises": [
+            "READY",
+            "NO_EXECUTION",
+            "BINDING_UNAVAILABLE",
+            "NO_ROUTING",
+            "CONFIGURATION_ONLY",
+            "PARTIAL_OR_CHANNEL_MISMATCH"
+          ]
+        },
+        "expectedKitchen": {
+          "orderId": "f3100000-0000-4000-8000-000000001003",
+          "orderStorageRevision": {
+            "semanticInteger": 7,
+            "wireEncoding": "existing representation; this descriptor does not prescribe JSON string versus number"
+          },
+          "unsentPortionCount": 0,
+          "status": "NO_UNSENT_WORK"
+        }
+      },
+      {
+        "sliceId": "FEKS-L1-001",
+        "variant": "EMPTY-R-DELIVERY-ALL_SUPPORT_PROFILES",
+        "input": {
+          "orderId": "f3100000-0000-4000-8000-000000001004",
+          "semanticStorageRevision": 7,
+          "actualEmptyPremise": true,
+          "unpaidPremise": true,
+          "activity": "RESTAURANT",
+          "channel": "DELIVERY",
+          "wholeOrderUnsentPortionCount": 0,
+          "visiblePortionIds": [],
+          "supportPremises": [
+            "READY",
+            "NO_EXECUTION",
+            "BINDING_UNAVAILABLE",
+            "NO_ROUTING",
+            "CONFIGURATION_ONLY",
+            "PARTIAL_OR_CHANNEL_MISMATCH"
+          ]
+        },
+        "expectedKitchen": {
+          "orderId": "f3100000-0000-4000-8000-000000001004",
+          "orderStorageRevision": {
+            "semanticInteger": 7,
+            "wireEncoding": "existing representation; this descriptor does not prescribe JSON string versus number"
+          },
+          "unsentPortionCount": 0,
+          "status": "NO_UNSENT_WORK"
+        }
+      },
+      {
+        "sliceId": "FEKS-L1-001",
+        "variant": "EMPTY-C-DINE_IN-ALL_SUPPORT_PROFILES",
+        "input": {
+          "orderId": "f3100000-0000-4000-8000-000000001005",
+          "semanticStorageRevision": 7,
+          "actualEmptyPremise": true,
+          "unpaidPremise": true,
+          "activity": "CAFE",
+          "channel": "DINE_IN",
+          "wholeOrderUnsentPortionCount": 0,
+          "visiblePortionIds": [],
+          "supportPremises": [
+            "READY",
+            "NO_EXECUTION",
+            "BINDING_UNAVAILABLE",
+            "NO_ROUTING",
+            "CONFIGURATION_ONLY",
+            "PARTIAL_OR_CHANNEL_MISMATCH"
+          ]
+        },
+        "expectedKitchen": {
+          "orderId": "f3100000-0000-4000-8000-000000001005",
+          "orderStorageRevision": {
+            "semanticInteger": 7,
+            "wireEncoding": "existing representation; this descriptor does not prescribe JSON string versus number"
+          },
+          "unsentPortionCount": 0,
+          "status": "NO_UNSENT_WORK"
+        }
+      },
+      {
+        "sliceId": "FEKS-L1-001",
+        "variant": "EMPTY-C-COUNTER-ALL_SUPPORT_PROFILES",
+        "input": {
+          "orderId": "f3100000-0000-4000-8000-000000001006",
+          "semanticStorageRevision": 7,
+          "actualEmptyPremise": true,
+          "unpaidPremise": true,
+          "activity": "CAFE",
+          "channel": "COUNTER",
+          "wholeOrderUnsentPortionCount": 0,
+          "visiblePortionIds": [],
+          "supportPremises": [
+            "READY",
+            "NO_EXECUTION",
+            "BINDING_UNAVAILABLE",
+            "NO_ROUTING",
+            "CONFIGURATION_ONLY",
+            "PARTIAL_OR_CHANNEL_MISMATCH"
+          ]
+        },
+        "expectedKitchen": {
+          "orderId": "f3100000-0000-4000-8000-000000001006",
+          "orderStorageRevision": {
+            "semanticInteger": 7,
+            "wireEncoding": "existing representation; this descriptor does not prescribe JSON string versus number"
+          },
+          "unsentPortionCount": 0,
+          "status": "NO_UNSENT_WORK"
+        }
+      },
+      {
+        "sliceId": "FEKS-L1-001",
+        "variant": "EMPTY-C-TAKEAWAY-ALL_SUPPORT_PROFILES",
+        "input": {
+          "orderId": "f3100000-0000-4000-8000-000000001007",
+          "semanticStorageRevision": 7,
+          "actualEmptyPremise": true,
+          "unpaidPremise": true,
+          "activity": "CAFE",
+          "channel": "TAKEAWAY",
+          "wholeOrderUnsentPortionCount": 0,
+          "visiblePortionIds": [],
+          "supportPremises": [
+            "READY",
+            "NO_EXECUTION",
+            "BINDING_UNAVAILABLE",
+            "NO_ROUTING",
+            "CONFIGURATION_ONLY",
+            "PARTIAL_OR_CHANNEL_MISMATCH"
+          ]
+        },
+        "expectedKitchen": {
+          "orderId": "f3100000-0000-4000-8000-000000001007",
+          "orderStorageRevision": {
+            "semanticInteger": 7,
+            "wireEncoding": "existing representation; this descriptor does not prescribe JSON string versus number"
+          },
+          "unsentPortionCount": 0,
+          "status": "NO_UNSENT_WORK"
+        }
+      },
+      {
+        "sliceId": "FEKS-L1-001",
+        "variant": "EMPTY-C-DELIVERY-ALL_SUPPORT_PROFILES",
+        "input": {
+          "orderId": "f3100000-0000-4000-8000-000000001008",
+          "semanticStorageRevision": 7,
+          "actualEmptyPremise": true,
+          "unpaidPremise": true,
+          "activity": "CAFE",
+          "channel": "DELIVERY",
+          "wholeOrderUnsentPortionCount": 0,
+          "visiblePortionIds": [],
+          "supportPremises": [
+            "READY",
+            "NO_EXECUTION",
+            "BINDING_UNAVAILABLE",
+            "NO_ROUTING",
+            "CONFIGURATION_ONLY",
+            "PARTIAL_OR_CHANNEL_MISMATCH"
+          ]
+        },
+        "expectedKitchen": {
+          "orderId": "f3100000-0000-4000-8000-000000001008",
+          "orderStorageRevision": {
+            "semanticInteger": 7,
+            "wireEncoding": "existing representation; this descriptor does not prescribe JSON string versus number"
+          },
+          "unsentPortionCount": 0,
+          "status": "NO_UNSENT_WORK"
+        }
+      },
+      {
+        "sliceId": "FEKS-L1-003",
+        "variant": "QUOTED2-READY-EMPTY_PAGE",
+        "input": {
+          "orderId": "f3100000-0000-4000-8000-000000002001",
+          "semanticStorageRevision": 13,
+          "actualEmptyPremise": false,
+          "wholeOrderUnsentPortionCount": 2,
+          "portionIds": [
+            "f3100000-0000-4000-8000-000000000101",
+            "f3100000-0000-4000-8000-000000000102"
+          ],
+          "servingCount": 3,
+          "visiblePortionIds": [],
+          "supportPremise": "READY",
+          "originalClosurePremise": "complete authentic quotations, preparation/binding/routing and exact installed execution; not proven by L1"
+        },
+        "expectedKitchen": {
+          "orderId": "f3100000-0000-4000-8000-000000002001",
+          "orderStorageRevision": {
+            "semanticInteger": 13,
+            "wireEncoding": "existing representation; this descriptor does not prescribe JSON string versus number"
+          },
+          "unsentPortionCount": 2,
+          "status": "UNKNOWN"
+        }
+      },
+      {
+        "sliceId": "FEKS-L1-003",
+        "variant": "QUOTED2-NO_EXECUTION-EMPTY_PAGE",
+        "input": {
+          "orderId": "f3100000-0000-4000-8000-000000002001",
+          "semanticStorageRevision": 13,
+          "actualEmptyPremise": false,
+          "wholeOrderUnsentPortionCount": 2,
+          "portionIds": [
+            "f3100000-0000-4000-8000-000000000101",
+            "f3100000-0000-4000-8000-000000000102"
+          ],
+          "servingCount": 3,
+          "visiblePortionIds": [],
+          "supportPremise": "NO_EXECUTION",
+          "originalClosurePremise": "complete authentic original read; not proven by L1"
+        },
+        "expectedKitchen": {
+          "orderId": "f3100000-0000-4000-8000-000000002001",
+          "orderStorageRevision": {
+            "semanticInteger": 13,
+            "wireEncoding": "existing representation; this descriptor does not prescribe JSON string versus number"
+          },
+          "unsentPortionCount": 2,
+          "status": "UNAVAILABLE"
+        }
+      },
+      {
+        "sliceId": "FEKS-L1-004",
+        "variant": "ALL_ISSUED2",
+        "input": {
+          "orderId": "f3100000-0000-4000-8000-000000002001",
+          "semanticStorageRevision": 19,
+          "actualEmptyPremise": false,
+          "wholeOrderUnsentPortionCount": 0,
+          "portionIds": [
+            "f3100000-0000-4000-8000-000000000101",
+            "f3100000-0000-4000-8000-000000000102"
+          ],
+          "preparationPremise": "all issued",
+          "supportPremises": [
+            "READY",
+            "NO_EXECUTION"
+          ]
+        },
+        "expectedKitchen": {
+          "orderId": "f3100000-0000-4000-8000-000000002001",
+          "orderStorageRevision": {
+            "semanticInteger": 19,
+            "wireEncoding": "existing representation; this descriptor does not prescribe JSON string versus number"
+          },
+          "unsentPortionCount": 0,
+          "status": "NO_UNSENT_WORK"
+        }
+      },
+      {
+        "sliceId": "FEKS-L1-004",
+        "variant": "ALL_CANCELLED2",
+        "input": {
+          "orderId": "f3100000-0000-4000-8000-000000002001",
+          "semanticStorageRevision": 17,
+          "actualEmptyPremise": false,
+          "wholeOrderUnsentPortionCount": 0,
+          "portionIds": [
+            "f3100000-0000-4000-8000-000000000101",
+            "f3100000-0000-4000-8000-000000000102"
+          ],
+          "preparationPremise": "all genuinely cancelled before send",
+          "supportPremises": [
+            "READY",
+            "NO_EXECUTION"
+          ]
+        },
+        "expectedKitchen": {
+          "orderId": "f3100000-0000-4000-8000-000000002001",
+          "orderStorageRevision": {
+            "semanticInteger": 17,
+            "wireEncoding": "existing representation; this descriptor does not prescribe JSON string versus number"
+          },
+          "unsentPortionCount": 0,
+          "status": "NO_UNSENT_WORK"
+        }
+      },
+      {
+        "sliceId": "FEKS-L1-005",
+        "variant": "PAID_RESERVED2-NO_EXECUTION",
+        "input": {
+          "orderId": "f3100000-0000-4000-8000-000000002001",
+          "semanticStorageRevision": 21,
+          "actualEmptyPremise": false,
+          "wholeOrderUnsentPortionCount": 2,
+          "portionIds": [
+            "f3100000-0000-4000-8000-000000000101",
+            "f3100000-0000-4000-8000-000000000102"
+          ],
+          "preparationPremise": "paid reserved NOT_SENT",
+          "supportPremise": "NO_EXECUTION"
+        },
+        "expectedKitchen": {
+          "orderId": "f3100000-0000-4000-8000-000000002001",
+          "orderStorageRevision": {
+            "semanticInteger": 21,
+            "wireEncoding": "existing representation; this descriptor does not prescribe JSON string versus number"
+          },
+          "unsentPortionCount": 2,
+          "status": "UNAVAILABLE"
+        }
+      },
+      {
+        "sliceId": "FEKS-L1-014",
+        "variant": "OPTIONAL_KITCHEN_ABSENT",
+        "input": {
+          "foodOrderId": "f3100000-0000-4000-8000-000000001001",
+          "foodSemanticStorageRevision": 7,
+          "kitchenPresent": false
+        },
+        "expected": {
+          "kitchenPresent": false,
+          "capabilityMeaning": "UNKNOWN",
+          "syntheticNoUnsentWorkObservation": false,
+          "positiveCapabilityOrPermission": false
+        }
+      }
+    ],
+    "resultConsistencyVariants": {
+      "sliceId": "FEKS-L1-012",
+      "validEmpty": {
+        "selectedOrderId": "f3100000-0000-4000-8000-000000001001",
+        "foodOrderId": "f3100000-0000-4000-8000-000000001001",
+        "foodSemanticStorageRevision": 7,
+        "kitchen": {
+          "orderId": "f3100000-0000-4000-8000-000000001001",
+          "orderStorageRevision": {
+            "semanticInteger": 7,
+            "wireEncoding": "existing representation; this descriptor does not prescribe JSON string versus number"
+          },
+          "unsentPortionCount": 0,
+          "status": "NO_UNSENT_WORK"
+        },
+        "visiblePortionIds": []
+      },
+      "invalidInputs": [
+        {
+          "id": "WRONG_ORDER_ID",
+          "kitchenOrderId": "f3100000-0000-4000-8000-000000001002",
+          "foodOrderId": "f3100000-0000-4000-8000-000000001001",
+          "expected": "cannot form same-order consistent cut"
+        },
+        {
+          "id": "WRONG_REVISION",
+          "kitchenSemanticStorageRevision": 8,
+          "foodSemanticStorageRevision": 7,
+          "expected": "cannot form same-revision consistent cut"
+        },
+        {
+          "id": "COUNT_MINUS_ONE",
+          "unsentPortionCount": -1,
+          "expected": "outside public0–32 bound"
+        },
+        {
+          "id": "COUNT_THIRTY_THREE",
+          "unsentPortionCount": 33,
+          "expected": "outside public0–32 bound"
+        },
+        {
+          "id": "NO_UNSENT_WITH_POSITIVE_COUNT",
+          "unsentPortionCount": 1,
+          "status": "NO_UNSENT_WORK",
+          "expected": "contradicts zero-unsent status"
+        },
+        {
+          "id": "COUNT_ZERO_VISIBLE_NOT_SENT",
+          "orderId": "f3100000-0000-4000-8000-000000002001",
+          "semanticStorageRevision": 13,
+          "unsentPortionCount": 0,
+          "visibleNotSentPortionIds": [
+            "f3100000-0000-4000-8000-000000000101"
+          ],
+          "expected": "contradicts actually supplied visible unsent member"
+        },
+        {
+          "id": "UNSUPPORTED_POSITIVE_STATUS",
+          "status": "AVAILABLE",
+          "expected": "unsupported status; no positive capability"
+        },
+        {
+          "id": "NONZERO_FOR_SUPPLIED_COMPLETE_EMPTY_FACT",
+          "actualCompleteEmptyPremise": true,
+          "unsentPortionCount": 1,
+          "status": "UNAVAILABLE",
+          "expected": "does not match independent actual-empty scalar oracle; client cannot infer complete emptiness from empty page alone"
+        }
+      ],
+      "consumerRule": "Report only an actual pure consumer's observable result if bound. Do not claim the existence of a validator or hidden-membership inference from these descriptors.",
+      "validHiddenWorkControl": {
+        "actualEmptyPremise": false,
+        "visiblePortionIds": [],
+        "wholeOrderUnsentPortionCount": 2,
+        "status": "UNAVAILABLE",
+        "expected": "empty page alone does not invalidate this nonempty whole-order observation"
+      }
+    },
+    "outcomeRule": "Record pure-helper observed fields and tested revision separately. No L1 result establishes whole-case PASS, authentic order state, current authority, evidence, durable effects, calls/writes, UI or native/platform acceptance."
+  },
+  "constructionGaps": [
+    {
+      "id": "G-FEKS-001",
+      "state": "UNBOUND",
+      "appliesTo": "endpoint fixtures and fresh Draft/Create inputs",
+      "gap": "Exact lawful production local provisioning/activity/catalog installation, empty-order Create profile/service metadata and independent durable cut acquisition are not fully supplied by the assigned public contracts. Use genuine synthetic local setup; no fake central grant, row insertion or expected revision copied from diagnostic."
+    },
+    {
+      "id": "G-FEKS-002",
+      "state": "UNBOUND",
+      "appliesTo": "nonempty quotation controls, Add transition and direct gate commands",
+      "gap": "Bind actual authentic current recipe/catalog/price sources, literal canonical signed publication/trust, native producing originals and command/full-resource admission. Outer concrete construction is executor wiring; descriptor identities/quantities never manufacture custody."
+    },
+    {
+      "id": "G-FEKS-003",
+      "state": "UNBOUND",
+      "appliesTo": "ALL_ISSUED2/ALL_CANCELLED2/PAID_RESERVED2",
+      "gap": "Establish genuine reachable production histories and exact original stock/task/collection identities. Paid-history current diagnostic authorization must independently exist; no new grant or historical-result exception is prescribed."
+    },
+    {
+      "id": "G-FEKS-004",
+      "state": "UNBOUND",
+      "appliesTo": "accepted trailing empty page, evidence/storage/cancellation/lifetime/concurrent-cut fault variants",
+      "gap": "Existing cursor ordering/trailing-page acceptance and actual observable production barriers/fault hooks are not specified. Ordered completed public-cut schedules remain fixed; no invented internal callback or sleep-based race is permitted."
+    },
+    {
+      "id": "G-FEKS-005",
+      "state": "UNBOUND",
+      "appliesTo": "L1 diagnostic-result/helper/consumer slices",
+      "gap": "Executor may wire an actual local pure helper to supplied semantic inputs and compare exact public output fields. This design does not prescribe implementation construction or assume a pure validator/legacy-value constructor. Missing mapping stays UNBOUND and no surrounding authority/evidence/passivity assertion is eligible."
+    },
+    {
+      "id": "G-FEKS-006",
+      "state": "UNBOUND",
+      "appliesTo": "L4 localization/privacy/navigation and real platform/driver/device matrix",
+      "gap": "Actual application paths, observable UI/request boundary and named native/platform fixtures require execution binding. Semantic English/Arabic expectations remain fixed; physical platforms not run stay unverified."
+    },
+    {
+      "id": "G-FEKS-007",
+      "state": "UNBOUND",
+      "appliesTo": "legacy-only/optional observation compatibility variant",
+      "gap": "Obtain a genuine compatible legacy-readable fixture/server and lawful absent optional-kitchen result boundary. Do not make a modern advertised diagnostic silently legacy or invent missing-result construction."
+    }
+  ],
+  "notDecidedHere": [
+    "existing-check branch disable/draining/reassignment",
+    "broader original-result disclosure after permission revocation",
+    "complete Send/collection/payment/kitchen execution or restoration work",
+    "physical peripheral/native/owner acceptance",
+    "central implementation or verification"
+  ]
+}

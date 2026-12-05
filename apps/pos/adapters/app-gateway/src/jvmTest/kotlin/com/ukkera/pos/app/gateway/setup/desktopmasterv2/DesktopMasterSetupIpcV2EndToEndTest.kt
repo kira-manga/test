@@ -26,6 +26,8 @@ import com.ukkera.pos.security.LocalLoginIdentifier
 import com.ukkera.pos.security.LocalSessionPolicy
 import com.ukkera.pos.security.LocalTokenPolicy
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
+import com.ukkera.pos.security.LocalTrainingSdkProfileV1
+import com.ukkera.pos.security.LocalMasterSdkProfileV1
 import com.ukkera.pos.security.OwnerAccess
 import com.ukkera.pos.security.Permission
 import com.ukkera.pos.security.PermissionGrant
@@ -44,6 +46,7 @@ import java.nio.file.attribute.PosixFilePermissions
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.fail
 import kotlinx.coroutines.flow.first
@@ -128,13 +131,39 @@ class DesktopMasterSetupIpcV2EndToEndTest {
     }
 
     @Test
+    fun selectedMasterProfileRefusesLiveAndOtherTrainingGreetings(): Unit = runBlocking {
+        val service = coordinator()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val server = DesktopSetupIpcServer(service, DesktopSetupIpcDocuments(), scope)
+        val ipc = Files.createDirectory(base.resolve("profile-ipc"), ownerOnly)
+        server.serve(DesktopSetupUnixIpc.listen(ipc))
+        try {
+            for (wrong in listOf(LocalMasterSdkProfileV1, LocalTrainingSdkProfileV1(LocalTrainingCompositionSlot.TRAINING_2))) {
+                assertFailsWith<IllegalStateException> {
+                    DesktopRemoteSetupController.connectMaster(DesktopSetupUnixIpc.connect(ipc), null, scope, wrong)
+                }
+            }
+            val selected = LocalTrainingSdkProfileV1(slot)
+            DesktopRemoteSetupController.connectMaster(DesktopSetupUnixIpc.connect(ipc), null, scope, selected).use { setup ->
+                assertEquals(selected, setup.compositionProfile)
+                setup.settle(LocalSetupPhase.CHOOSE_ROUTE, "selected training")
+            }
+            assertEquals(LocalSetupPhase.CHOOSE_ROUTE, service.state.value.phase)
+        } finally {
+            server.close(); scope.cancel()
+            withTimeoutOrNull(60_000L) { service.requestRetirement().await() }
+        }
+    }
+
+    @Test
     fun remoteConsoleInstallsDesktopMasterOriginalBranch(): Unit = runBlocking {
         val service = coordinator()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val server = DesktopSetupIpcServer(service, DesktopSetupIpcDocuments(), scope)
         val ipc = Files.createDirectory(base.resolve("ipc"), ownerOnly)
         server.serve(DesktopSetupUnixIpc.listen(ipc))
-        val setup = DesktopRemoteSetupController.connect(DesktopSetupUnixIpc.connect(ipc), null, scope)
+        val setup = DesktopRemoteSetupController.connectMaster(DesktopSetupUnixIpc.connect(ipc), null, scope,
+            LocalTrainingSdkProfileV1(slot))
         assertEquals(service.compositionProfile?.let { it::class }, setup.compositionProfile?.let { it::class })
         withTimeoutOrNull(30_000L) { setup.state.first { !it.locked || it.phase == LocalSetupPhase.CHOOSE_ROUTE } }
         try {

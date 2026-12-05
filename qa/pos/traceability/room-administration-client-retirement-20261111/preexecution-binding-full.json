@@ -1,0 +1,39 @@
+{
+  "schema": "pos-room-administration-client-retirement-binding/v1",
+  "base_revision": "7be48136f05a9e85a16042868697ecd77d0eb57f",
+  "declared_at_utc": "2026-11-11T15:43:17.570129+00:00",
+  "harness_sha256": {
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/sessionterminalroomadministrationv1/RoomAdministrationClientRetirementFrozenSlicesTest.kt": "452aaa9fa7b32d100b12087d3d7f9293f905bb60cb952fa371f5e1ae837b29d1",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1Fixture.kt": "f51dfc27c58a335696f6994fda0fdcb14dc032490df42334a970473c4a4cd920",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1SyntheticPorts.kt": "35f51d3d9e42abe01652a84957d5d3f360fb96326dad9cf1a4f8a61c3fe3354b",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1Evidence.kt": "cb5e7781cfea27ae5d5ebb8f47e045be84496a025a809c2ac72bfce4d241da78",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1FlowEvidence.kt": "6bb2a8062714fe81cb045aab5669152acad03df24e99228834cde886a6f28a5a"
+  },
+  "frozen_and_wiring_sha256": {
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/wiring/auth-v1/wiring-v3.json": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be",
+    "qa/pos/freezes/session-terminal-cleanup-v1/cases.md": "0518f113ba660b3de29bfa9ffb5145028d00b3506da85d481f50d153ee881d7a",
+    "qa/pos/freezes/session-terminal-cleanup-v1/fixtures.json": "086206862cdcf58d2a42ea2cf7619ba9f0ce3154e2263ead2e51523f93d49768"
+  },
+  "selection": "com.ukkera.pos.database.RoomAdministrationClientRetirementFrozenSlicesTest",
+  "assigned_observables": {
+    "stcS10_scopedAdministrationDenialDoesNotEndTheCurrentEmployee": [
+      "STC-S10 scoped denial does not invalidate unrelated rights; unchanged existing AdministrationTerminalReadFrozenSlicesTest scoped-denial assertions. Actual ordinary A lacks administration; actual M and B remain current."
+    ],
+    "stcS10_authI014ActualDisableRetiresOldRootAndRetainsOriginals": [
+      "QA-AUTH-I014 and STC-S10: authorized M disables A; actual old access/refresh deny and old client locally retires before extra endpoint observation; B facts and A policy unchanged; original M request/receipt retained. Existing auth-v1 authorized_disable_auth_paths and administration terminal assertions supply expectations."
+    ],
+    "stcS10_authI013ActualCredentialResetRetiresOldRootAndRetainsOriginals": [
+      "QA-AUTH-I013 and STC-S10: authorized M resets A credential, revokes original A session, same enabled account/policy, old access/refresh denied, old root retires and original request/receipt retained. Existing auth-v1 authorized_reset_old_and_new_credentials and administration terminal assertions supply expectations."
+    ]
+  },
+  "fixture": "Existing F-AUTH-BASE-v1 unchanged scoped A/B/M accounts and current synthetic peers. Only B is initially signed in by fixture; A and M genuinely sign in through separate public client roots. Real grouped service, Room protected administration/password hashing, exact command preparation/submission, encrypted credentials/intents. Original A credential facts are decoded by the production reader before/after refusal; empty financial-intent byte hashes are compared separately.",
+  "changes": "Two test-only fixture accessors return a password COPY and current synthetic peer for actual public-root composition. No existing method/oracle/flow/provisioning/grant changes. New supporting adapter reuses frozen observable expectations; no new independent design/review claimed.",
+  "full_frozen_cases_qualified": false,
+  "limits": "Supporting auth/administration/client boundary only. Synthetic provisioning/JCA keys/peers/fixed clocks, controlled schema-7. Empty financial-intent journals and no business handlers. No populated financial/private state, native custody/history/approval, RPC, process restart/crash, schema approval, platform/owner qualification.",
+  "phase": "full-regression-with-redacted-cleanup-diagnostics",
+  "fixture_correction": "Initial execution refused different endpoint object identities before assertions. The counting wrapper now delegates authentication AND administration to the same real endpoint, and that exact wrapper is supplied for both connection interfaces. No assertion/expected-result/grant change.",
+  "receipt_observation_correction": "The first candidate passed scoped denial and reached APPLIED for disable/reset, then failed a harness assumption that submit already returned a full receipt. Public LocalAdministrationPending.receipt is nullable; submission retains the observed event ID. Now an explicit same-request lookup obtains the original receipt before the unchanged receipt/pending assertions. No repeat submit, new ID, oracle weakening or production change.",
+  "credential_observation_correction": "The previous attempt reached terminal local retirement and obtained the same-original receipt, then failed equality of encrypted credential bytes. Frozen retention is preservation of original identities/evidence, not ciphertext/revision/negative-cleanup metadata immutability. Read-only test reflection now invokes the real internal encrypted reader/validator, compares exact original session identity/login/binding/generation/deadlines and access/refresh digests plus other-record counts, and destroys decoded secrets in finally. Empty financial-intent files still compare byte hashes. No mutable field/constructor or alternative decoder; no production seam or oracle change.",
+  "diagnostics_only_successor": "After the decoded-original focused pass, add redacted journal revision/session count/negative phase/revoked metadata to the private observation journal. Assertions, inputs, original-field comparison and production remain unchanged. Full regression executes this exact successor; focused result retains its previous hash."
+}

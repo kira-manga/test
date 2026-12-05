@@ -1,0 +1,37 @@
+{
+  "design": "counter-receipt-rpc",
+  "version": "v1.1-supplement",
+  "status": "FROZEN",
+  "frozenAtUtc": "2026-11-04T17:10:44Z",
+  "baseManifest": {
+    "path": "freeze-manifest.json",
+    "version": "v1",
+    "sha256": "51d31326aed91fb9999ddcb09ab771610be562180bdf48a7af1313880ddac7f5",
+    "unchanged": true
+  },
+  "publicBinding": {
+    "path": "qa/pos/contracts/LOCAL-RETAIL-CUSTOMER-RECEIPT-RESULT-CODES.md",
+    "section": "Counter receipt — public result-code binding; bullets1–3 and final paragraph",
+    "sha256": "151f77787caf922b69ac5551958d78a07889ba5188727681d4b87e2946a2c87f"
+  },
+  "files": [
+    {
+      "path": "result-bindings-v1.1.md",
+      "bytes": 2815,
+      "sha256": "0d792593308b79f60f8052dc2ef8c331f1ee2b0e7807f2be056de18f462c7200"
+    },
+    {
+      "path": "result-bindings-v1.1.json",
+      "bytes": 5180,
+      "sha256": "68e13d7abd19f71d9e307b434eb96c395b87ce28424f9b115dd1518f94635f29"
+    }
+  ],
+  "primaryExistingCase": "CRRPC-V1-019",
+  "executionStatus": "NOT_RUN",
+  "testedRevision": null,
+  "preservation": "Supplement only; all frozen v1 files/oracles remain unchanged. Retain v1 and v1.1; separately version any further clarification.",
+  "unresolved": [
+    "public byte accounting and reachable exact valid request/head byte edges for025–026",
+    "exact257-original unsupported producer refusal binding for026"
+  ]
+}

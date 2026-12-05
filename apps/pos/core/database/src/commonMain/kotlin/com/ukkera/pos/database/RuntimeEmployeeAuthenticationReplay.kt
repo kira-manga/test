@@ -40,6 +40,7 @@ internal class RuntimeEmployeeAuthenticationReplay private constructor(
         val source: NativeDeviceAdmissionHistorySource, val admissionDigest: PayloadDigest,
         val throttleSeed: LocalEmployeeEnrollmentProtectedImage)
     private val enrollmentDeviceAdmissionOrigins = linkedMapOf<DomainId, EnrollmentDeviceAdmissionOrigin>()
+    private val readmissionInheritedThrottles = linkedMapOf<DomainId, LocalEmployeeEnrollmentProtectedImage>()
     private var policyDigest = source.seedImages[1].plaintextDigest
     private val configurationDigest = source.seedImages[2].plaintextDigest
     private val admissionDigest = source.admissionDigests.single { it.first == cohostDeviceId }.second
@@ -150,6 +151,37 @@ internal class RuntimeEmployeeAuthenticationReplay private constructor(
         throttles[key] = fresh
     }
 
+    internal fun deviceReadmission(session: SelfOwnedNativeHistoryReadSession, origin: NativeDeviceAdmissionHistorySource) {
+        requireHandoffRecipientSource(session)
+        val evidence = origin.evidence as? LocalDeviceReadmissionEffectEvidenceV1 ?: malformed()
+        val input = evidence.readmission
+        val before = additionalAdmissions[input.retiredAdmission.deviceId]
+            ?: source.admissions.singleOrNull { it.deviceId == input.retiredAdmission.deviceId } ?: malformed()
+        historyShapeV2(enabled && origin.requested.request.scope == scope && origin.originalCohostDeviceId == cohostDeviceId &&
+            source.child.historySequence < origin.child.historySequence && !before.admitted &&
+            digest(ProtectedLocalSecurityCodec.encodeAdmission(before)) == digest(ProtectedLocalSecurityCodec.encodeAdmission(input.retiredAdmission)) &&
+            evidence.accountDigests.singleOrNull { it.first == actor }?.second == digest(ProtectedLocalSecurityCodec.encodeAccount(account)) &&
+            account.state.sessions.none { it.status == SessionStatus.ACTIVE &&
+                it.deviceId in setOf(before.deviceId, input.admission.deviceId) })
+        for (dimension in listOf(ThrottleDimension.Account, ThrottleDimension.Device(before.deviceId))) {
+            val key = ThrottleKey(scope, actor, dimension)
+            val actual = throttles[key] ?: malformed()
+            val preserved = evidence.preservedThrottles.single { it.actorId == actor &&
+                it.dimension == ProtectedLocalRecordKey.Throttle(key).dimensionKey }
+            historyShapeV2(preserved.revision == actual.revision && preserved.plaintextDigest == digest(ProtectedLocalSecurityCodec.encodeThrottle(actual)))
+        }
+        if (input.mode == LocalDeviceReadmissionModeV1.REPLACE_ORIGINAL) deviceAdmissionThrottle(origin)
+        else {
+            additionalAdmissions[before.deviceId] = input.admission
+            additionalCommandAdmissionOrigins[before.deviceId] = origin
+            val key = ThrottleKey(scope, actor, ThrottleDimension.Device(before.deviceId))
+            source.seedImages.singleOrNull { it.table == ProtectedLocalTable.THROTTLE && it.recordId == actor &&
+                it.dimension == ProtectedLocalRecordKey.Throttle(key).dimensionKey }?.let { seed ->
+                readmissionInheritedThrottles[before.deviceId] = seed
+            }
+        }
+    }
+
     /** Admission preceded this enrollment. Bind only its genuine still-admitted original
      * to the already-opened enrollment seeds; no bucket, account state or count is changed. */
     internal fun enrollmentDeviceAdmission(session: SelfOwnedNativeHistoryReadSession,
@@ -182,16 +214,25 @@ internal class RuntimeEmployeeAuthenticationReplay private constructor(
     internal fun ownsEnrollmentDeviceThrottle(session: SelfOwnedNativeHistoryReadSession,
         origin: NativeDeviceAdmissionHistorySource, commitment: PayloadDigest, sequence: Long): Boolean {
         val deviceId = origin.requested.request.targetId
-        val binding = enrollmentDeviceAdmissionOrigins[deviceId] ?: return false
         val device = additionalAdmissions[deviceId] ?: return false
         val key = ThrottleKey(scope, actor, ThrottleDimension.Device(deviceId))
-        return enabled && binding.session === session && binding.source === origin && binding.admissionDigest == commitment &&
-            source.matchesNativeSelection(session) && session.deviceAdmissions.any { it === origin } &&
-            origin.child.historySequence < source.child.historySequence && source.child.historySequence < sequence &&
-            device.admitted && device.revision == Revision(0) &&
-            digest(ProtectedLocalSecurityCodec.encodeAdmission(device)) == commitment && throttles[key]?.key == key &&
-            source.seedImages.singleOrNull { it.table == ProtectedLocalTable.THROTTLE && it.recordId == actor &&
-                it.dimension == ProtectedLocalRecordKey.Throttle(key).dimensionKey } === binding.throttleSeed
+        if (!enabled || additionalCommandAdmissionOrigins[deviceId] !== origin ||
+            !source.matchesNativeSelection(session) || !session.deviceAdmissions.any { it === origin } ||
+            source.child.historySequence >= sequence || origin.child.historySequence >= sequence ||
+            !device.admitted || device.revision != origin.requested.admission.revision ||
+            digest(ProtectedLocalSecurityCodec.encodeAdmission(device)) != commitment ||
+            origin.evidence.images.first().plaintextDigest != commitment || throttles[key]?.key != key) return false
+        val seed = source.seedImages.singleOrNull { it.table == ProtectedLocalTable.THROTTLE && it.recordId == actor &&
+            it.dimension == ProtectedLocalRecordKey.Throttle(key).dimensionKey } ?: return false
+        if (origin.requested.readmission?.mode == LocalDeviceReadmissionModeV1.REINSTATE_ORIGINAL &&
+            source.child.historySequence < origin.child.historySequence) {
+            // Readmission preserves the actual enrollment-owned bucket. The new native
+            // admission is authority evidence, never a replacement throttle seed.
+            return readmissionInheritedThrottles[deviceId] === seed
+        }
+        val binding = enrollmentDeviceAdmissionOrigins[deviceId] ?: return false
+        return binding.session === session && binding.source === origin && binding.admissionDigest == commitment &&
+            origin.child.historySequence < source.child.historySequence && seed === binding.throttleSeed
     }
 
     /** The coordinator calls this only after the exact initial event activates its origin.
@@ -618,11 +659,11 @@ internal class RuntimeEmployeeAuthenticationReplay private constructor(
         eventDigest: PayloadDigest): RuntimeEmployeeConfigurationRejectionHistoryAuthorization? {
         historyShapeV2(enabled)
         value.validate()
-        val profile = RuntimeHistoricalConfigurationRejectionProfile.fromCommand(CommandKey(value.commandName, value.commandVersion)) ?: return null
+        val profile = RuntimeHistoricalConfigurationRejectionSelector.fromCommand(CommandKey(value.commandName, value.commandVersion)) ?: return null
         if (!profile.matches(header, value)) return null
         if (value.authorization.deviceId == cohostDeviceId) {
             if (!originalInteractiveRequirement(value, header)) return null
-        } else if (!profile.matchesAdditionalDeviceNonSale(header, value) || !ordinaryInteractiveRequirement(value, header)) return null
+        } else if (!profile.matchesAdditionalDeviceCandidate(header, value) || !ordinaryInteractiveRequirement(value, header)) return null
         requireCommandCapacity(header.sequence)
         val device = authenticationAdmission(value.authorization.deviceId)
         val proof = RuntimeEmployeeConfigurationRejectionHistoryAuthorization(this, source, header, eventDigest, profile, value, policyDigest,
@@ -772,7 +813,7 @@ internal class RuntimeEmployeeAuthenticationReplay private constructor(
         if (device == cohostDeviceId) return originalInteractiveRequirement(value, header)
         val origin = additionalCommandAdmissionOrigins[device] ?: return false
         val observed = additionalAdmissions[device] ?: return false
-        if (!observed.admitted || observed.revision != Revision(0) ||
+        if (!observed.admitted || observed.revision != origin.requested.admission.revision ||
             origin.requested.request.targetId != device || origin.child.historySequence >= header.sequence ||
             origin.child.commandEpoch != header.commandEpoch ||
             origin.child.installationGenesisDigest != header.installationGenesisDigest) return false
@@ -1153,7 +1194,7 @@ internal class RuntimeEmployeeAuthenticationReplay private constructor(
 
     /** Separate additional-device profile. Target history is proved by the admission
      * coordinator; this helper proves only this original operator's current event cut. */
-    internal fun additionalDeviceRevocationAuthority(value: RuntimeDeviceRevocationEvidenceV2,
+    internal fun additionalDeviceRevocationAuthority(value: RuntimeAdditionalDeviceRevocationEvidence,
         finalDecision: NativeHistoryProtectedFinalDecision): Boolean {
         historyShapeV2(enabled)
         value.validate()
@@ -1171,14 +1212,14 @@ internal class RuntimeEmployeeAuthenticationReplay private constructor(
 
     /** Exact account effect only after the coordinator's complete PRE-effect census and
      * original operator/native-final proof. Credentials and immutable issuances stay intact. */
-    internal fun additionalDeviceRevocationAccount(value: RuntimeDeviceRevocationEvidenceV2,
+    internal fun additionalDeviceRevocationAccount(value: RuntimeAdditionalDeviceRevocationEvidence,
         record: RuntimeDeviceRevocationAccountV1) {
         historyShapeV2(enabled && record.actorId == actor && record == additionalDeviceRevocationCensus(value.command.targetId))
         val next = deviceRevocationAccountAfterV1(account, value.command.targetId)
         if (!record.affected) { historyShapeV2(next === account); return }
         val target = additionalAdmissions[value.command.targetId] ?: malformed()
         historyShapeV2(target.admitted && digest(ProtectedLocalSecurityCodec.encodeAdmission(target)) == value.admissionBeforeDigest)
-        val expected = RuntimeDeviceRevocationImageV1.capture(ProtectedLocalRecordKey.Account(scope, actor), next.state.revision,
+        val expected = additionalDeviceRevocationImage(value, ProtectedLocalRecordKey.Account(scope, actor), next.state.revision,
             ProtectedLocalSecurityCodec.encodeAccount(next))
         historyShapeV2(expected == value.images.single { it.table == RuntimeHistoryTableV2.ACCOUNT && it.recordId == actor })
         account = next
@@ -1187,20 +1228,20 @@ internal class RuntimeEmployeeAuthenticationReplay private constructor(
 
     /** Negative-only projection after every complete target-session account effect,
      * including origins bound to later enrollment seeds. No positive lane is manufactured. */
-    internal fun additionalDeviceRevocationAdmission(value: RuntimeDeviceRevocationEvidenceV2) {
+    internal fun additionalDeviceRevocationAdmission(value: RuntimeAdditionalDeviceRevocationEvidence) {
         val before = additionalAdmissions[value.command.targetId] ?: return
         historyShapeV2(account.state.sessions.none {
             it.deviceId == before.deviceId && it.status == SessionStatus.ACTIVE
         } && digest(ProtectedLocalSecurityCodec.encodeAdmission(before)) == value.admissionBeforeDigest)
-        val next = deviceRevocationAdmissionAfterV1(before)
-        historyShapeV2(RuntimeDeviceRevocationImageV1.capture(ProtectedLocalRecordKey.Admission(scope, before.deviceId),
+        val next = additionalDeviceRevocationAdmissionAfter(value, before)
+        historyShapeV2(additionalDeviceRevocationImage(value, ProtectedLocalRecordKey.Admission(scope, before.deviceId),
             next.revision, ProtectedLocalSecurityCodec.encodeAdmission(next)) == value.images.first())
         additionalAdmissions[before.deviceId] = next
     }
 
-    internal fun additionalDeviceRevocationAudit(value: RuntimeDeviceRevocationEvidenceV2) {
+    internal fun additionalDeviceRevocationAudit(value: RuntimeAdditionalDeviceRevocationEvidence) {
         historyShapeV2(value.authorization.scope == scope && value.authorization.actorId == actor &&
-            deviceRevocationAuditImageV2(value) == value.images.last())
+            additionalDeviceRevocationAuditImage(value) == value.images.last())
         mutationCount = historyAddV2(mutationCount, 1L, RuntimeHistoryProfileV2.MAX_MUTATIONS)
         rows[RuntimeHistoryTableV2.AUTH_EVENT.ordinal] = historyAddV2(rows[RuntimeHistoryTableV2.AUTH_EVENT.ordinal], 1L,
             RuntimeHistoryProfileV2.MAX_MUTATIONS)
@@ -1315,8 +1356,12 @@ internal class RuntimeEmployeeAuthenticationReplay private constructor(
             before.generation == target.accountGeneration && account.credentialRevision == target.credentialRevision &&
             digest(ProtectedLocalSecurityCodec.encodeAccount(account)) == target.accountBeforeDigest &&
             issuances.keys == before.sessions.map { it.sessionId }.toSet() && before.sessions.all {
-                it.scope == scope && it.actorId == actor && it.deviceId == cohostDeviceId &&
-                    it.authenticationPurpose == AuthenticationPurpose.INTERACTIVE
+                // The issuance reducer has already joined the native admission at issue.
+                // A later admission change cannot replace those immutable session facts.
+                val issued = checkNotNull(issuances[it.sessionId])
+                it.scope == scope && it.actorId == actor && it.authenticationPurpose == AuthenticationPurpose.INTERACTIVE &&
+                    retainedSessionIssuancesMatch(it, issued.access.credentialRevisionAtIssue,
+                        issued.access.admissionRevisionAtIssue, issued.access, issued.refresh)
             })
         val revoked = before.sessions.filter { it.status == SessionStatus.ACTIVE }.map { it.sessionId }.toSet()
         val transition = LocalSessions.disable(before) as? SessionTransition.Applied ?: malformed()
@@ -1456,8 +1501,10 @@ internal class RuntimeEmployeeAuthenticationReplay private constructor(
             before.generation == target.accountGeneration && account.credentialRevision == target.credentialRevision &&
             digest(ProtectedLocalSecurityCodec.encodeAccount(account)) == target.accountBeforeDigest &&
             issuances.keys == before.sessions.map { it.sessionId }.toSet() && before.sessions.all {
-                it.scope == scope && it.actorId == actor && it.deviceId == cohostDeviceId &&
-                    it.authenticationPurpose == AuthenticationPurpose.INTERACTIVE
+                val issued = checkNotNull(issuances[it.sessionId])
+                it.scope == scope && it.actorId == actor && it.authenticationPurpose == AuthenticationPurpose.INTERACTIVE &&
+                    retainedSessionIssuancesMatch(it, issued.access.credentialRevisionAtIssue,
+                        issued.access.admissionRevisionAtIssue, issued.access, issued.refresh)
             })
         val replacement = actualAfter.credential ?: malformed()
         historyShapeV2(actualAfter.state.scope == scope && actualAfter.state.actorId == actor &&
@@ -1534,7 +1581,7 @@ internal class RuntimeEmployeeAuthenticationReplay private constructor(
         foodPaymentRejections.values.forEach { it.clear() }; foodPaymentRejections.clear()
         returnCaseQualificationRejections.values.forEach { it.clear() }; returnCaseQualificationRejections.clear()
         returnStockDispositionRejections.values.forEach { it.clear() }; returnStockDispositionRejections.clear(); issuances.clear(); throttles.clear()
-        additionalAdmissions.clear(); additionalCommandAdmissionOrigins.clear(); enrollmentDeviceAdmissionOrigins.clear(); nativeOriginalPrefixMode = null }
+        additionalAdmissions.clear(); additionalCommandAdmissionOrigins.clear(); enrollmentDeviceAdmissionOrigins.clear(); readmissionInheritedThrottles.clear(); nativeOriginalPrefixMode = null }
 
     companion object {
         /** Construction is confined to the actual seed-prepass join, after every retained
@@ -1584,7 +1631,7 @@ internal class RuntimeEmployeeAuthenticationReplay private constructor(
                 origin.child.commandEpoch != enrollment.child.commandEpoch ||
                 origin.child.installationGenesisDigest != enrollment.child.installationGenesisDigest ||
                 origin.evidence.accountDigests.any { it.first == actor } || retained.scope != scope ||
-                !retained.admitted || retained.revision != Revision(0) ||
+                !retained.admitted || retained.revision != origin.requested.admission.revision ||
                 enrollment.admissionDigests.singleOrNull { it.first == device }?.second != commitment ||
                 origin.evidence.images.first().plaintextDigest != commitment) return false
             val key = ThrottleKey(scope, actor, ThrottleDimension.Device(device))

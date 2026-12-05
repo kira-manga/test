@@ -1,0 +1,23 @@
+{
+  "review_type": "IMPLEMENTER_SELF_INSPECTION_NOT_INDEPENDENT",
+  "scope": [
+    "LocalNormalizedPayment.kt",
+    "LocalRetailNativeOriginalImport.kt"
+  ],
+  "finding": "Existing native normalized-payment verifyExisting repeats full financial ancestry through complete slot/fact/application readers and explicit historical Start validation. Diagnostic sampled that exact path. Reuse existing finite traversal through one verifyExisting on one writer loan, retaining every actual lookup and current-row/identity/hash/native-provenance comparison.",
+  "constraints": [
+    "only RETAIL_PAYMENT_V3 normalized historical Starts and real CommerceStockView",
+    "same existing 4096-original/64MiB cumulative limits",
+    "each top-level reader drains required ancestry before returning",
+    "false, exception and normal return all discard in finally",
+    "no pending graph accepted as complete",
+    "plain payment/refund paths unchanged",
+    "no native budget, frozen executor/assertion, wire/format/authority change",
+    "private generic scope preserves existing collection-instruction wrapper signature",
+    "new wrapper used only by concrete existing native retail interpreter; no externally supplied permit",
+    "shared traversal retains full original comparisons and cycle checks before setting complete"
+  ],
+  "verification": "EXISTING_SALES_DATABASE_TESTS_AND_ANDROID_BOTH_IOS_KLIB_PASS_ROOT_WRAPPER_9_6_1; POS_9_7_0_DEX_APPLICATION_FATAL_LINT_PASS; RETAINED_FROZEN_EXECUTOR_SELECTED; NATIVE_PENDING",
+  "date": "2026-11-11T04:32:09.057489+00:00",
+  "source_revision": "99e8ba9e74b41406871d398193aaeaac1adac71d"
+}

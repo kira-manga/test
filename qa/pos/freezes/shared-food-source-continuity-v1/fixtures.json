@@ -1,0 +1,636 @@
+{
+  "schema": "requirements-fixtures-v1",
+  "design": "shared-food-source-continuity-v1",
+  "executionStatus": "NOT RUN",
+  "interpretation": [
+    "Synthetic business data only. Every case/variant begins at an independently reset local business cut.",
+    "IDs are concrete requirements-level fixture identities. A producer must record any necessary native-ID binding while preserving all original equality and cross-source assertions.",
+    "These objects describe business facts and frozen semantic inputs; they do not assert application database layout, wire field names, algorithms or production provisioning routes.",
+    "No credentials or bearer tokens are present. Issue real synthetic local sessions using the permitted production qualification fixture.",
+    "P is fixed once from a genuinely later recipient page; session issuance IDs and exact original native bodies are fixed at their specified checkpoints. Successor values never replace those frozen comparisons."
+  ],
+  "ids": {
+    "organization": "a0000000-0000-4000-8000-000000000001",
+    "foodCompany": "a0000000-0000-4000-8000-000000000002",
+    "otherCompany": "a0000000-0000-4000-8000-000000000003",
+    "foodBranch": "a0000000-0000-4000-8000-000000000004",
+    "otherFoodBranch": "a0000000-0000-4000-8000-000000000005",
+    "ownerA": "b0000000-0000-4000-8000-000000000001",
+    "otherEmployee": "b0000000-0000-4000-8000-000000000002",
+    "manager": "b0000000-0000-4000-8000-000000000003",
+    "kitchenAccount": "b0000000-0000-4000-8000-000000000004",
+    "admittedClient": "d0000000-0000-4000-8000-000000000001",
+    "admittedMaster": "d0000000-0000-4000-8000-000000000002",
+    "differentClient": "d0000000-0000-4000-8000-000000000003",
+    "oldSession": "e0000000-0000-4000-8000-000000000001",
+    "successorSession": "e0000000-0000-4000-8000-000000000002",
+    "otherSession": "e0000000-0000-4000-8000-000000000003",
+    "menuDraftOrder": "f0000000-0000-4000-8000-000000000001",
+    "menuLookalikeOrder": "f0000000-0000-4000-8000-000000000002",
+    "handoffOrder": "f0000000-0000-4000-8000-000000000003",
+    "handoffLookalikeOrder": "f0000000-0000-4000-8000-000000000004",
+    "selectedProduct": "f1000000-0000-4000-8000-000000000001",
+    "selectedVariant": "f1000000-0000-4000-8000-000000000002",
+    "cheeseOption": "f1000000-0000-4000-8000-000000000003",
+    "lookalikeProduct": "f1000000-0000-4000-8000-000000000004",
+    "lookalikeVariant": "f1000000-0000-4000-8000-000000000005",
+    "lookalikeOption": "f1000000-0000-4000-8000-000000000006",
+    "bread": "f2000000-0000-4000-8000-000000000001",
+    "meat": "f2000000-0000-4000-8000-000000000002",
+    "cheese": "f2000000-0000-4000-8000-000000000003",
+    "warehouse": "f2000000-0000-4000-8000-000000000004",
+    "kitchenStation": "f2000000-0000-4000-8000-000000000005",
+    "menuLine": "f3000000-0000-4000-8000-000000000001",
+    "handoffLine": "f3000000-0000-4000-8000-000000000002",
+    "menuOperation": "f4000000-0000-4000-8000-000000000001",
+    "offerOperation": "f4000000-0000-4000-8000-000000000002",
+    "acceptOperation": "f4000000-0000-4000-8000-000000000003",
+    "offer": "f5000000-0000-4000-8000-000000000001",
+    "handoffLookalikeLine": "f3000000-0000-4000-8000-000000000003"
+  },
+  "branch": {
+    "organizationId": "a0000000-0000-4000-8000-000000000001",
+    "companyId": "a0000000-0000-4000-8000-000000000002",
+    "branchId": "a0000000-0000-4000-8000-000000000004",
+    "activityVariants": [
+      "RESTAURANT",
+      "CAFE"
+    ],
+    "enabledService": "DINE_IN",
+    "tableReference": "T-02",
+    "currency": "EGP",
+    "timezone": "Africa/Cairo",
+    "tax": {
+      "policyRevision": "1",
+      "category": "SYNTHETIC_ZERO_RATE",
+      "rate": "0",
+      "priceIncludesTax": true
+    },
+    "discountMinor": "0",
+    "serviceChargeMinor": "0",
+    "deliveryChargeMinor": "0",
+    "localAuthority": "one active healthy admitted Master",
+    "baselineNetwork": "WAN/central unavailable; LAN healthy; no standby required",
+    "openOrderPricingPolicy": "Preserve existing committed/quoted lines; new lines use current effective rules."
+  },
+  "peopleAndRoles": {
+    "ownerA": {
+      "id": "b0000000-0000-4000-8000-000000000001",
+      "branchId": "a0000000-0000-4000-8000-000000000004",
+      "active": true,
+      "role": "cashier",
+      "permissions": [
+        "own-order read/edit",
+        "current menu read",
+        "own-order handoff discovery/offer",
+        "authorized original-operation recovery"
+      ],
+      "accountRevision": "1",
+      "activatedPolicyRevision": "10"
+    },
+    "manager": {
+      "id": "b0000000-0000-4000-8000-000000000003",
+      "branchId": "a0000000-0000-4000-8000-000000000004",
+      "active": true,
+      "role": "explicitly authorized local policy/order supervisor",
+      "permissions": [
+        "fixture local policy activation",
+        "audited order reassignment"
+      ],
+      "noImplicitRecoveryGrant": true
+    },
+    "otherEmployee": {
+      "id": "b0000000-0000-4000-8000-000000000002",
+      "branchId": "a0000000-0000-4000-8000-000000000004",
+      "active": true,
+      "role": "ordinary unrelated cashier",
+      "ordinaryOwnerAccessToA": false
+    },
+    "kitchenAccount": {
+      "id": "b0000000-0000-4000-8000-000000000004",
+      "branchId": "a0000000-0000-4000-8000-000000000004",
+      "role": "station projection only",
+      "ordinaryOwnerAccessToA": false
+    },
+    "eligibleRecipients": {
+      "ids": [
+        "c1000000-0000-4000-8000-000000000001",
+        "c1000000-0000-4000-8000-000000000002",
+        "c1000000-0000-4000-8000-000000000003",
+        "c1000000-0000-4000-8000-000000000004",
+        "c1000000-0000-4000-8000-000000000005",
+        "c1000000-0000-4000-8000-000000000006",
+        "c1000000-0000-4000-8000-000000000007",
+        "c1000000-0000-4000-8000-000000000008",
+        "c1000000-0000-4000-8000-000000000009",
+        "c1000000-0000-4000-8000-000000000010",
+        "c1000000-0000-4000-8000-000000000011",
+        "c1000000-0000-4000-8000-000000000012",
+        "c1000000-0000-4000-8000-000000000013",
+        "c1000000-0000-4000-8000-000000000014",
+        "c1000000-0000-4000-8000-000000000015",
+        "c1000000-0000-4000-8000-000000000016",
+        "c1000000-0000-4000-8000-000000000017",
+        "c1000000-0000-4000-8000-000000000018",
+        "c1000000-0000-4000-8000-000000000019",
+        "c1000000-0000-4000-8000-000000000020",
+        "c1000000-0000-4000-8000-000000000021"
+      ],
+      "count": 21,
+      "branchId": "a0000000-0000-4000-8000-000000000004",
+      "active": true,
+      "accountRevision": "1",
+      "policyRevision": "10",
+      "roles": [
+        "eligible branch cashier",
+        "addressed-offer accept"
+      ],
+      "displayLabelRule": "Recipient 01 through Recipient 21 / مستلم 01 through مستلم 21"
+    },
+    "noneligibleAccounts": [
+      {
+        "id": "c2000000-0000-4000-8000-000000000001",
+        "branchId": "a0000000-0000-4000-8000-000000000004",
+        "active": false,
+        "reason": "disabled account"
+      },
+      {
+        "id": "c2000000-0000-4000-8000-000000000002",
+        "branchId": "a0000000-0000-4000-8000-000000000005",
+        "active": true,
+        "reason": "other branch"
+      },
+      {
+        "id": "c2000000-0000-4000-8000-000000000003",
+        "companyId": "a0000000-0000-4000-8000-000000000003",
+        "active": true,
+        "reason": "other company"
+      },
+      {
+        "id": "b0000000-0000-4000-8000-000000000004",
+        "branchId": "a0000000-0000-4000-8000-000000000004",
+        "active": true,
+        "reason": "narrow station projection is not ordinary recipient eligibility"
+      }
+    ]
+  },
+  "AUTH-A": {
+    "employeeId": "b0000000-0000-4000-8000-000000000001",
+    "branchId": "a0000000-0000-4000-8000-000000000004",
+    "deviceId": "d0000000-0000-4000-8000-000000000001",
+    "initialSessionId": "e0000000-0000-4000-8000-000000000001",
+    "issuedSuccessorSessionId": "e0000000-0000-4000-8000-000000000002",
+    "testClock": "2026-10-30T09:00:00Z",
+    "originalWorkDeadline": "2026-10-30T17:00:00Z",
+    "currentPolicyRevision": "10",
+    "refreshPolicyRevisionSameGrants": "11",
+    "expectedRenewal": {
+      "bothTokensRotate": true,
+      "durableOriginalLineageRequired": true,
+      "sameEmployeeDeviceBranch": true,
+      "deadlineAfter": "2026-10-30T17:00:00Z"
+    },
+    "revokePatch": {
+      "locallyActivatedPolicyRevision": "12",
+      "removedGrantVariants": [
+        "own-order edit",
+        "handoff discovery/offer"
+      ],
+      "identityVariants": [
+        "session revoked",
+        "device no longer admitted",
+        "account disabled"
+      ]
+    }
+  },
+  "AUTH-P": {
+    "employeeIdRule": "P fixed by SFC-02 later-page checkpoint",
+    "branchId": "a0000000-0000-4000-8000-000000000004",
+    "deviceId": "d0000000-0000-4000-8000-000000000001",
+    "authorizedOfferId": "f5000000-0000-4000-8000-000000000001",
+    "currentPermission": "addressed-offer accept and permitted original result recovery",
+    "renewalRule": "same employee/device/branch and original work deadline; fresh issued session ID and both tokens"
+  },
+  "AUTH-OTHER": {
+    "employeeId": "b0000000-0000-4000-8000-000000000002",
+    "sessionId": "e0000000-0000-4000-8000-000000000003",
+    "branchId": "a0000000-0000-4000-8000-000000000004",
+    "deviceId": "d0000000-0000-4000-8000-000000000001",
+    "otherScopeVariants": [
+      "otherFoodBranch",
+      "otherCompany"
+    ],
+    "cannotAdoptOriginalAInputOrOperation": true
+  },
+  "stockAtInitialCut": {
+    "warehouseId": "f2000000-0000-4000-8000-000000000004",
+    "ingredients": [
+      {
+        "id": "f2000000-0000-4000-8000-000000000001",
+        "unit": "each",
+        "available": "20",
+        "reserved": "0",
+        "costPerBaseUnitMinor": "100",
+        "valueMinor": "2000"
+      },
+      {
+        "id": "f2000000-0000-4000-8000-000000000002",
+        "unit": "g",
+        "available": "4000",
+        "reserved": "0",
+        "costPerBaseUnitMinor": "1",
+        "valueMinor": "4000"
+      },
+      {
+        "id": "f2000000-0000-4000-8000-000000000003",
+        "unit": "each",
+        "available": "20",
+        "reserved": "0",
+        "costPerBaseUnitMinor": "50",
+        "valueMinor": "1000"
+      }
+    ],
+    "totalValueMinor": "7000",
+    "blockedExpiredQuarantined": "0",
+    "drawerOpeningMinor": "100000",
+    "drawerSalesCollectionsMinor": "0",
+    "kitchenTasks": [],
+    "ingredientIssues": [],
+    "payments": [],
+    "businessDocuments": []
+  },
+  "MENU-A": {
+    "orderId": "f0000000-0000-4000-8000-000000000001",
+    "expectedOrderRevision": "7",
+    "creatorId": "b0000000-0000-4000-8000-000000000001",
+    "ownerId": "b0000000-0000-4000-8000-000000000001",
+    "commercialState": "unpaid unlocked draft",
+    "persistedLines": [],
+    "persistedPayableMinor": "0",
+    "collectionLock": null,
+    "productId": "f1000000-0000-4000-8000-000000000001",
+    "variantId": "f1000000-0000-4000-8000-000000000002",
+    "displayName": "Burger / برجر",
+    "variantLabel": "Standard / عادي",
+    "basePriceRevision": "5",
+    "basePriceMinor": "10000",
+    "recipeRevision": "1",
+    "requiredChoice": "one valid variant, Standard already selected",
+    "optionalChoices": [
+      {
+        "id": "f1000000-0000-4000-8000-000000000003",
+        "label": "Cheese / جبن",
+        "priceRevision": "1",
+        "addOnPriceMinor": "1000",
+        "recipeEffect": {
+          "ingredientId": "f2000000-0000-4000-8000-000000000003",
+          "quantity": "1",
+          "unit": "each"
+        }
+      }
+    ],
+    "selectedOptionIds": [
+      "f1000000-0000-4000-8000-000000000003"
+    ],
+    "recipeBase": [
+      {
+        "ingredientId": "f2000000-0000-4000-8000-000000000001",
+        "quantity": "1",
+        "unit": "each"
+      },
+      {
+        "ingredientId": "f2000000-0000-4000-8000-000000000002",
+        "quantity": "150",
+        "unit": "g"
+      }
+    ],
+    "kitchenStationId": "f2000000-0000-4000-8000-000000000005",
+    "sendState": "unsent",
+    "editableInput": {
+      "quantity": "2",
+      "itemNote": "no salt / بدون ملح",
+      "seatNote": "Seat 02 / المقعد 02"
+    },
+    "initialExpectedProposal": {
+      "unitPayableMinor": "11000",
+      "quantity": "2",
+      "linePayableMinor": "22000",
+      "taxMinor": "0"
+    },
+    "afterExplicitSaveOnly": {
+      "persistedLineCount": 1,
+      "quantity": "2",
+      "payableMinor": "22000",
+      "stockMoneyTaskOfferDeltas": "0"
+    }
+  },
+  "MENU-A-CURRENT": {
+    "baseFixture": "MENU-A",
+    "unchangedIds": [
+      "productId",
+      "variantId",
+      "selectedOptionIds",
+      "orderId"
+    ],
+    "displayName": "Burger today / برجر اليوم",
+    "basePriceRevision": "6",
+    "basePriceMinor": "13000",
+    "recipeRevision": "2",
+    "recipeBase": [
+      {
+        "ingredientId": "f2000000-0000-4000-8000-000000000001",
+        "quantity": "1",
+        "unit": "each"
+      },
+      {
+        "ingredientId": "f2000000-0000-4000-8000-000000000002",
+        "quantity": "160",
+        "unit": "g"
+      }
+    ],
+    "optionPriceMinor": "1000",
+    "optionIdAndCompatibilityUnchanged": true,
+    "expectedCurrentProposal": {
+      "unitPayableMinor": "14000",
+      "quantity": "2",
+      "linePayableMinor": "28000",
+      "taxMinor": "0"
+    },
+    "historicalLineRule": "Existing committed/quoted lines preserve their original snapshot; this variant starts with no such line."
+  },
+  "MENU-LOOKALIKE": {
+    "orderId": "f0000000-0000-4000-8000-000000000002",
+    "expectedOrderRevision": "7",
+    "ownerId": "b0000000-0000-4000-8000-000000000001",
+    "productId": "f1000000-0000-4000-8000-000000000004",
+    "variantId": "f1000000-0000-4000-8000-000000000005",
+    "cheeseOptionId": "f1000000-0000-4000-8000-000000000006",
+    "displayName": "Burger / برجر",
+    "variantLabel": "Standard / عادي",
+    "optionLabel": "Cheese / جبن",
+    "independentRecipeAndPrice": "same compatible capabilities and initial numeric values, different exact source identities",
+    "initialEditableState": "no user-entered MENU-A quantity/notes/options; no prior MENU-A confirmation",
+    "basePriceRevision": "5",
+    "basePriceMinor": "10000",
+    "recipeRevision": "1",
+    "recipeBase": [
+      {
+        "ingredientId": "f2000000-0000-4000-8000-000000000001",
+        "quantity": "1",
+        "unit": "each"
+      },
+      {
+        "ingredientId": "f2000000-0000-4000-8000-000000000002",
+        "quantity": "150",
+        "unit": "g"
+      }
+    ],
+    "optionAddOnPriceMinor": "1000",
+    "optionRecipeEffect": {
+      "ingredientId": "f2000000-0000-4000-8000-000000000003",
+      "quantity": "1",
+      "unit": "each"
+    },
+    "requiredChoice": "one valid variant; lookalike Standard selected in its separate editor",
+    "initialSelectedOptionIds": [],
+    "initialUserEnteredNotes": [],
+    "persistedLines": [],
+    "persistedPayableMinor": "0",
+    "selectedOrderProductVariantOptionIdsDifferFromMENU-A": true
+  },
+  "HANDOFF-A": {
+    "orderId": "f0000000-0000-4000-8000-000000000003",
+    "expectedOrderRevision": "7",
+    "creatorId": "b0000000-0000-4000-8000-000000000001",
+    "ownerId": "b0000000-0000-4000-8000-000000000001",
+    "service": "DINE_IN",
+    "tableReference": "T-02",
+    "activityVariants": [
+      "RESTAURANT",
+      "CAFE"
+    ],
+    "commercialState": "unpaid unlocked; no payment in progress",
+    "line": {
+      "id": "f3000000-0000-4000-8000-000000000002",
+      "productId": "f1000000-0000-4000-8000-000000000001",
+      "variantId": "f1000000-0000-4000-8000-000000000002",
+      "optionIds": [
+        "f1000000-0000-4000-8000-000000000003"
+      ],
+      "quantity": "2",
+      "quotedPayableMinor": "22000",
+      "priceRevision": "5",
+      "recipeRevision": "1",
+      "sendState": "unsent"
+    },
+    "portionCount": 2,
+    "payableMinor": "22000",
+    "recordedPaymentsMinor": "0",
+    "collectionLock": null,
+    "pendingOffersAtInitialCut": [],
+    "acceptDecisionsAtInitialCut": [],
+    "eligibleRecipientIds": [
+      "c1000000-0000-4000-8000-000000000001",
+      "c1000000-0000-4000-8000-000000000002",
+      "c1000000-0000-4000-8000-000000000003",
+      "c1000000-0000-4000-8000-000000000004",
+      "c1000000-0000-4000-8000-000000000005",
+      "c1000000-0000-4000-8000-000000000006",
+      "c1000000-0000-4000-8000-000000000007",
+      "c1000000-0000-4000-8000-000000000008",
+      "c1000000-0000-4000-8000-000000000009",
+      "c1000000-0000-4000-8000-000000000010",
+      "c1000000-0000-4000-8000-000000000011",
+      "c1000000-0000-4000-8000-000000000012",
+      "c1000000-0000-4000-8000-000000000013",
+      "c1000000-0000-4000-8000-000000000014",
+      "c1000000-0000-4000-8000-000000000015",
+      "c1000000-0000-4000-8000-000000000016",
+      "c1000000-0000-4000-8000-000000000017",
+      "c1000000-0000-4000-8000-000000000018",
+      "c1000000-0000-4000-8000-000000000019",
+      "c1000000-0000-4000-8000-000000000020",
+      "c1000000-0000-4000-8000-000000000021"
+    ],
+    "selectedRecipientRule": "P is any one ID first returned only after at least one nonterminal continuation was consumed; capture that exact P once before refresh.",
+    "selectedRecipientAfterCapture": "P, never a subsequently observed replacement value",
+    "handoffReason": "Finishing shift / نهاية الوردية",
+    "expectedAfterOffer": {
+      "offerCountForOriginalOperation": 1,
+      "recipientId": "P",
+      "ownerId": "b0000000-0000-4000-8000-000000000001",
+      "stockMoneyTaskDeltas": "0"
+    },
+    "expectedAfterAccept": {
+      "acceptanceCountForOriginalOffer": 1,
+      "ownerId": "P",
+      "creatorId": "b0000000-0000-4000-8000-000000000001",
+      "stockMoneyTaskDeltas": "0"
+    },
+    "paidOrderCoverageClaim": false
+  },
+  "HANDOFF-A-RENAMED": {
+    "baseFixture": "HANDOFF-A",
+    "selectedId": "P",
+    "activeAndEligible": true,
+    "branchUnchanged": true,
+    "newDisplayLabel": "Recipient renamed / المستلم باسم جديد",
+    "accountRevision": "2",
+    "policyRevision": "11",
+    "equalLabelAlternative": {
+      "id": "b0000000-0000-4000-8000-000000000002",
+      "ordinaryEligibilityIfExplicitlyGranted": true,
+      "neverAutomaticReplacementForP": true
+    }
+  },
+  "HANDOFF-LOOKALIKE": {
+    "orderId": "f0000000-0000-4000-8000-000000000004",
+    "expectedOrderRevision": "7",
+    "creatorId": "b0000000-0000-4000-8000-000000000001",
+    "ownerId": "b0000000-0000-4000-8000-000000000001",
+    "service": "DINE_IN",
+    "tableReference": "T-02",
+    "sameVisibleBusinessSummary": true,
+    "mustNotAdoptHANDOFF-AProposalOrConfirmation": true,
+    "baseFixture": "HANDOFF-A",
+    "line": {
+      "id": "f3000000-0000-4000-8000-000000000003",
+      "productId": "f1000000-0000-4000-8000-000000000001",
+      "variantId": "f1000000-0000-4000-8000-000000000002",
+      "optionIds": [
+        "f1000000-0000-4000-8000-000000000003"
+      ],
+      "quantity": "2",
+      "quotedPayableMinor": "22000",
+      "priceRevision": "5",
+      "recipeRevision": "1",
+      "sendState": "unsent"
+    },
+    "portionCount": 2,
+    "payableMinor": "22000",
+    "recordedPaymentsMinor": "0",
+    "collectionLock": null,
+    "pendingOffersAtInitialCut": [],
+    "acceptDecisionsAtInitialCut": []
+  },
+  "negativeSourcePatches": [
+    {
+      "name": "MENU_VARIANT_MISSING",
+      "baseFixture": "MENU-A",
+      "change": "original variant archived/unavailable; MENU-LOOKALIKE remains available"
+    },
+    {
+      "name": "MENU_OPTION_INCOMPATIBLE",
+      "baseFixture": "MENU-A",
+      "change": "selected cheese option removed from this variant; same-label lookalike option remains elsewhere"
+    },
+    {
+      "name": "RECIPIENT_DISABLED",
+      "baseFixture": "HANDOFF-A",
+      "change": "P account becomes inactive; original P identity is not changed"
+    },
+    {
+      "name": "RECIPIENT_PERMISSION_REMOVED",
+      "baseFixture": "HANDOFF-A",
+      "change": "P loses current recipient eligibility after local activation"
+    },
+    {
+      "name": "RECIPIENT_WRONG_SCOPE",
+      "baseFixture": "HANDOFF-A",
+      "change": "fresh source is for otherFoodBranch or supplies another-branch account, never authoritative for original P"
+    },
+    {
+      "name": "ORDER_CHANGED",
+      "baseFixture": "HANDOFF-A",
+      "change": "authorized concurrent order edit increments the current revision beyond 7, or audited reassignment changes owner before the old offer attempt"
+    },
+    {
+      "name": "ACTOR_ACCESS_LOST",
+      "baseFixture": "AUTH-A",
+      "change": "one explicitly listed revoke/deny variant becomes current locally"
+    }
+  ],
+  "laterEdit": {
+    "menuQuantity": "3",
+    "menuItemNote": "no pepper / بدون فلفل",
+    "menuExpectedProposedPayableMinor": "33000",
+    "persistedPayableMinorBeforeSave": "0",
+    "recipientRule": "A separately user-selected current eligible ID Q distinct from P; freeze Q before delivering the pending reply."
+  },
+  "ORIGINALS": {
+    "bodyBinding": "Each operation below freezes semantic inputs only. Bind normal production workflow after freeze, capture its exact native business body once before the fault, and compare every body field to that original checkpoint. Never add an invented wire field or replace expected original content with successor content.",
+    "preserveAtEveryBoundary": [
+      "operationId",
+      "exact original native business body",
+      "originating employee",
+      "original branch and source IDs",
+      "pinned source revisions",
+      "captured historical session/evidence references if present",
+      "original unresolved/resolved result association"
+    ],
+    "transientAuthOutsideBody": [
+      "live bearer credentials",
+      "transport request/connection identity"
+    ],
+    "menuSave": {
+      "operationId": "f4000000-0000-4000-8000-000000000001",
+      "commandFamilyFromOriginalBlueprint": "order.edit",
+      "employeeId": "b0000000-0000-4000-8000-000000000001",
+      "branchId": "a0000000-0000-4000-8000-000000000004",
+      "orderId": "f0000000-0000-4000-8000-000000000001",
+      "expectedOrderRevision": "7",
+      "lineId": "f3000000-0000-4000-8000-000000000001",
+      "productId": "f1000000-0000-4000-8000-000000000001",
+      "variantId": "f1000000-0000-4000-8000-000000000002",
+      "selectedOptionIds": [
+        "f1000000-0000-4000-8000-000000000003"
+      ],
+      "quantity": "2",
+      "itemNote": "no salt / بدون ملح",
+      "seatNote": "Seat 02 / المقعد 02",
+      "originalSourceReferences": {
+        "priceRevision": "5",
+        "recipeRevision": "1",
+        "taxPolicyRevision": "1"
+      },
+      "originalExpectedPayableMinor": "22000",
+      "historicalSessionCheckpoint": "e0000000-0000-4000-8000-000000000001"
+    },
+    "handoffOffer": {
+      "operationId": "f4000000-0000-4000-8000-000000000002",
+      "commandFamilyFromOriginalBlueprint": "handoff.offer",
+      "employeeId": "b0000000-0000-4000-8000-000000000001",
+      "branchId": "a0000000-0000-4000-8000-000000000004",
+      "orderId": "f0000000-0000-4000-8000-000000000003",
+      "expectedOrderRevision": "7",
+      "recipientId": "P fixed before refresh",
+      "offerId": "f5000000-0000-4000-8000-000000000001",
+      "reason": "Finishing shift / نهاية الوردية",
+      "historicalSessionCheckpoint": "e0000000-0000-4000-8000-000000000001"
+    },
+    "handoffAccept": {
+      "operationId": "f4000000-0000-4000-8000-000000000003",
+      "commandFamilyFromOriginalBlueprint": "handoff.accept",
+      "employeeId": "P",
+      "branchId": "a0000000-0000-4000-8000-000000000004",
+      "orderId": "f0000000-0000-4000-8000-000000000003",
+      "offerId": "f5000000-0000-4000-8000-000000000001",
+      "expectedOrderRevisionRule": "The exact current revision returned by original offer creation is pinned once before accept submission; no specific revision increment is assumed.",
+      "historicalSessionCheckpointRule": "The addressed P session captured before accept; renewal preserves that historical reference."
+    },
+    "stagedExpectedAutomaticSubmissions": 0,
+    "unknownExpectedAutomaticSubmissions": 0,
+    "allowedExplicitRecovery": "Authorized lookup of the exact original operation; no new business mutation.",
+    "allowedExplicitRetryIfRequired": "Only the exact original operation ID and business body under current authorization; mismatch fails with no effects."
+  },
+  "independentArithmetic": {
+    "initialUnit": "10000 + 1000 = 11000 minor EGP",
+    "initialTwoPortions": "2 * 11000 = 22000 minor EGP",
+    "currentUnit": "13000 + 1000 = 14000 minor EGP",
+    "currentTwoPortions": "2 * 14000 = 28000 minor EGP",
+    "laterThreePortionsInitialMenu": "3 * 11000 = 33000 minor EGP",
+    "allTaxDiscountCharges": "0",
+    "stockValue": "20*100 + 4000*1 + 20*50 = 7000 minor EGP",
+    "beforeSendOrCollection": "No ingredient issue/reservation, kitchen task, cash movement or payment is expected."
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "base_revision": "0663ca23050f86c439748eeee16e559e907a2b3f",
+  "native_runtime": "NOT_RUN",
+  "build_exit": 0,
+  "elapsed_seconds": 116.4,
+  "artifacts": [
+    {
+      "kind": "application",
+      "apk": "apps/android/build/outputs/apk/localTesting/android-localTesting.apk",
+      "bytes": 27913507,
+      "sha256": "1b4bb40e760b3903a987677380826ce2fd9373cd040ee55a4ac2fb0c230481c0",
+      "certificate_sha256": "ae3ac7d57bcca7b8678727bf714bacc52d214d2a11e70f39814207dceb45a693"
+    },
+    {
+      "kind": "instrumentation",
+      "apk": "apps/android/build/outputs/apk/androidTest/localTesting/android-localTesting-androidTest.apk",
+      "bytes": 458698,
+      "sha256": "da3fafe96112da73a2a94a5858635a6335a4180b704b552f524035a522a62098",
+      "certificate_sha256": "ae3ac7d57bcca7b8678727bf714bacc52d214d2a11e70f39814207dceb45a693"
+    }
+  ],
+  "checks": "matching single signer; isolated app/test package; expected runner; nondebuggable app; byte-equal frozen opening assets",
+  "source_binding": "base revision plus the dedicated native refusal instrumentation/assets in the containing commit"
+}

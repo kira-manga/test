@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "status": "FROZEN_BEFORE_EXECUTION",
+  "frozenUTC": "2026-11-01T05:00:15.723013+00:00",
+  "counts": {
+    "groups": 45,
+    "vectors": 174,
+    "controlledGroups": 26,
+    "controlledVectors": 113,
+    "productionGroups": 14,
+    "productionVectors": 56,
+    "ownerGroups": 5,
+    "ownerVectors": 5
+  },
+  "files": {
+    "DESIGN.md": {
+      "source": "qa/pos/designs/employee-policy-authoring/README.md",
+      "sha256": "cadaf1b2ae81e9ccf655bd77db0033b76eb0bedaed157b6ba32e8848c81ac349"
+    },
+    "bindings.md": {
+      "source": "qa/pos/designs/employee-policy-authoring/bindings.md",
+      "sha256": "aff1c82e2f8ce0a527c108bd44588b8f8d8de0bf9cc5ea2f89942a6e36805eb6"
+    },
+    "case-index.json": {
+      "source": "qa/pos/designs/employee-policy-authoring/case-index.json",
+      "sha256": "272e2c59e447422db2cedaa1d7b00e56caec61567741a212b797ab3e7df578de"
+    },
+    "cases.md": {
+      "source": "qa/pos/designs/employee-policy-authoring/cases.md",
+      "sha256": "f03732000f1dd7decc1a9f434a5945b5b0a539b51a242ef542e261d36a17664a"
+    },
+    "fixtures.json": {
+      "source": "qa/pos/designs/employee-policy-authoring/fixtures.json",
+      "sha256": "caa18ca662182c4b1f9eeba042c3a9f2c7babd73da78f2179c946aa46439820c"
+    },
+    "outcome-slots.json": {
+      "source": "qa/pos/designs/employee-policy-authoring/outcome-slots.json",
+      "sha256": "4b75570e83710a31df24fd4e93a55f5de43439f56c587cb50e49385c82a56e62"
+    },
+    "requirement-map.md": {
+      "source": "qa/pos/designs/employee-policy-authoring/requirement-map.md",
+      "sha256": "c06a0db55d99fbd1447dbd45b4f273b1887bd6f48fd9bf9d09ebdf6a065a343c"
+    }
+  },
+  "contract": "qa/pos/contracts/LOCAL-EMPLOYEE-POLICY-AUTHORING.md",
+  "contractSha256": "f3482166568985b27697578743cf993d63262f2d7a0181ab96cf043ba81c4673",
+  "expectationsChanged": false,
+  "execution": "NOT RUN"
+}

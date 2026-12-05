@@ -8,6 +8,7 @@ import com.ukkera.pos.sales.FoodFulfillmentStatus
 import com.ukkera.pos.sales.FoodPreparationStatus
 import com.ukkera.pos.sales.FoodStockOrigin
 import com.ukkera.pos.sales.store.*
+import com.ukkera.pos.security.LocalSessionView
 import com.ukkera.pos.security.LocalSessionViewResult
 import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.security.Permission
@@ -33,8 +34,10 @@ public class LocalRetailPhysicalBinding(
 )
 
 /** Exact pre-await session epoch; contains no refresh or replacement-employee fallback. */
-internal class LocalRetailOriginalCredential(val lease: LocalWorkflowCredentialLease, val epoch: LocalRetailPhysicalLifetime)
-internal fun interface LocalRetailOriginalCredentialSource { suspend fun acquire(): LocalRetailOriginalCredential? }
+internal class LocalRetailOriginalCredential(val lease: LocalWorkflowCredentialLease, val epoch: LocalRetailPhysicalLifetime,
+    val currentView: LocalSessionView)
+internal fun interface LocalRetailOriginalCredentialRequest { suspend fun acquire(): LocalRetailOriginalCredential? }
+internal fun interface LocalRetailOriginalCredentialSource { fun capture(): LocalRetailOriginalCredentialRequest? }
 
 /**
  * Actual durable client intent + concrete B4/native adapter. All new request bodies are produced
@@ -341,17 +344,20 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
         try {
             currentCoroutineContext().ensureActive()
             if (originalEntry.denied) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-            // This source captures the old epoch BEFORE its first await; never call auto-refresh.
-            val original = originals.acquire() ?: throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-            captured = original
+            // Capture the original epoch before waiting. Check current authority
+            // after owning the request lock and never refresh this attachment.
+            val requestCredential = originals.capture() ?: throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
             val reply = journal.requests.withLock {
-                withLease(original.lease) { access ->
+                if (originalEntry.denied) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+                val original = requestCredential.acquire() ?: throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+                captured = original
+                withCurrentView(original.lease, original.currentView) { access ->
                     if (originalEntry.denied || original.epoch.denied) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
                     val entry = required(journal.find(operationId)) ?: unavailable()
                     requirePhysicalEntry(entry)
                     if (entry.localAction !in physicalStartActions) invalid()
                     if (entry.localPhase != LocalPendingPhase.STAGED || entry.recorded != null || entry.acknowledged)
-                        return@withLease recoverEntry(access, entry) // Never absent => start again.
+                        return@withCurrentView recoverEntry(access, entry) // Never absent => start again.
                     if (instruction.value?.deliverable() == true) throw GatewayFailure(LocalServiceProblem.RETRY_LATER)
                     val request = entry.request()
                     if (!installed.has(request.command)) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
@@ -436,7 +442,7 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
         try {
             currentCoroutineContext().ensureActive()
             if (originalEntry.denied || !physical.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-            val original = originals.acquire() ?: throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+            val original = originals.capture()?.acquire() ?: throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
             captured = original
             val reply = journal.requests.withLock {
                 withLease(original.lease) { access ->
@@ -1006,8 +1012,7 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
         summary: List<LocalRecordValue>): Preparation = Preparation(this, physicalIntent(journal.owner, request, title, summary), kind)
 
     private suspend fun begin(access: GatewayAccess, selected: LocalRetailPhysicalRequest.BeginCollection): Preparation {
-        val result = LocalOrderReadCodec.decode(access.read(LocalOrderReadCodec.request(LocalOrderQueryV1.Order(selected.orderId))).payload)
-        val order = result.orders.singleOrNull() ?: unavailable()
+        val order = orderRead(access, LocalOrderQueryV1.Order(selected.orderId)).orders.singleOrNull() ?: unavailable()
         require(order.orderId == selected.orderId && order.ownerId == access.view.actorId)
         if (order.collectionId != null || order.saleId != null || order.handoffId != null || order.payable.minor <= 0L) invalid()
         hint(access, SecurityAction.COLLECTION_BEGIN, order.orderId)
@@ -1055,7 +1060,6 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
             is LocalCollectionStockReadResultV2.NormalizedCut -> {
                 require(stock.collectionId == collection.collectionId && stock.reservationId == collection.reservationId)
                 if (stock.status != "RESERVED" || stock.holdCount != 0L || stock.allocationCount <= 0L) unavailable()
-                if (selected.externalTenderId != null) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
                 reservationRevision = stock.reservationRevision; items = stock.items
             }
             is LocalCollectionStockReadResultV2.StockCut -> {
@@ -1811,7 +1815,14 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
             LocalSessionViewResult.Unavailable -> throw GatewayFailure(LocalServiceProblem.UNAVAILABLE)
             LocalSessionViewResult.StorageUncertain -> throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
         }
-        if (view.actorId != journal.owner.actorId || view.scope != journal.owner.scope || view.deviceId != journal.owner.deviceId)
+        return withCurrentView(lease, view, body)
+    }
+
+    private suspend fun <T> withCurrentView(lease: LocalWorkflowCredentialLease, view: LocalSessionView,
+        body: suspend (GatewayAccess) -> T): T {
+        currentCoroutineContext().ensureActive()
+        if (!lease.isCurrent() || view.actorId != journal.owner.actorId || view.scope != journal.owner.scope ||
+            view.deviceId != journal.owner.deviceId)
             throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
         val access = GatewayAccess(endpoint, lease, view, installed, retainForReceipt = ::retainForTransportReceipt)
         val result = body(access)

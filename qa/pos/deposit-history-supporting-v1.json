@@ -1,0 +1,16 @@
+{
+  "id": "POS-DEPOSIT-HISTORY-SUPPORTING",
+  "version": "1.0.0",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "classification": "Self-authored, NOT independent",
+  "deliverable": "https://github.com/ukkera/kmp-apps/issues/217",
+  "scope": "Deposit Collect/Refund native history producer and minimum exact original terms, refusal and registry integration. Full cold campaign #218 remains separate.",
+  "cases": [
+    {"id": "DHC-01", "given": "Actual head-signed SKU terms of 100 EGP minor units per container, genuine normalized finalized zero-priced sale of two containers and an OPEN drawer with 1000", "when": "First prove the source-only history cold-opens; Collect two deposits, refund one container twice, then confirmed close and existing-only reopen", "expect": ["Cash 1000 -> 1200 -> 1100 -> 1000, pay-ins 200 and pay-outs 200", "Deposit collected 2, returned 2, exact original terms, three distinct movements and exact claims", "OPERATIONAL cold admission and exact same successful originals/results; retries create no extra effects"]},
+    {"id": "DHC-02", "when": "Use missing sale/deposit, signed absence of deposit terms, stale revisions, duplicate allocated IDs/portion or return more than remaining containers", "expect": ["Exact first installed typed refusal and original owner/amount/revision requirement", "Signed absence is NO_DEPOSIT_TERMS; unqualified/unavailable source never becomes signed absence", "No business write, claim, job or cash effect; only five exact authenticated nonbusiness mutations for recorded refusals", "Exact refused originals remain recoverable after cold reopen"]},
+    {"id": "DHC-03", "when": "A later genuine signed SKU publication changes the container amount to 999 after the original zero-priced sale", "expect": ["Deposit collection still uses the original publication and 100 per container", "Whole original publication/installer/native BEFORE sources must join, not current catalog substitution"]},
+    {"id": "DHC-04", "when": "Change deposit amount/returned evidence/claim or remove its signed original source after confirmed close, preserving genuine native history", "expect": ["Refuse operational native admission; equal final totals or valid-looking local hashes are insufficient", "No accepting fallback or invented original authority", "Record whether refusal occurs before business replay rather than claiming isolated producer coverage"]}
+  ],
+  "compatibility": ["Preserve sales.deposit.write v1 canonical bytes, schemas and operation IDs", "Reuse actual native original-source APIs, never construct a historical CommandReadView or SalesCommand", "Keep original configuration rejection enum variants and matcher bodies unchanged", "History arithmetic returns inert values only"],
+  "limits": "Genuine protected native/Room supporting fixtures on Linux SOFTWARE custody, including actual signed publications and zero-priced goods. Not physical-payment, genuine TCP, additional-device, installed OS-key, independent frozen-case or owner acceptance."
+}

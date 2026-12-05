@@ -1,0 +1,261 @@
+{
+  "specification": "client-original-publication",
+  "version": "1.0.0",
+  "execution_state": "NOT RUN",
+  "case_ids": [
+    "COP-01",
+    "COP-02",
+    "COP-03",
+    "COP-04",
+    "COP-05"
+  ],
+  "contract": "../../contracts/client-original-publication-v1.md",
+  "carrier_kind": "Requirements-only descriptive DATA bindings, publication counters and gated schedules; not production schema, opaque native identity or wire codec.",
+  "markers": {
+    "L1": "Retained application lifetime",
+    "H1": "Retained original-read owner",
+    "R1": "Single admitted original read",
+    "S1": "Exact native source bound to R1; a controlled source is not native evidence",
+    "W1_W2_W3": "Temporary waiters",
+    "D1": "Newly returned bounded synthetic descriptive original",
+    "D0": "Descriptive original DATA legitimately captured before retirement"
+  },
+  "producer_availability": "NOT PROVIDED by requirements-only inputs. Every returning-original variant NOT RUN pending an approved valid producer; no accepting API/reflection/format/build workaround just to execute.",
+  "descriptive_input_bindings": {
+    "D1": "Bind complete bounded eligible synthetic descriptive DATA under an already approved public DATA contract before the schedule runs. All returned original identity/name fields must equal this input exactly. This candidate is not an authenticated native original/role.",
+    "D0": "Bind complete eligible descriptive DATA and its original identity/name fields before legitimate capture under current L1/H1. Retain the original exact bytes if the existing public contract supplies them; compare them unchanged after retirement.",
+    "prohibited": "Do not fabricate opaque native success, invent a codec/accepting constructor, reflect into a private representation, weaken input eligibility or generate the currentness oracle from implementation."
+  },
+  "publication_count_definition": "One new original DATA capture by the retained owner, not each waiter reading an already captured value. Raw admitted-result retention for cleanup is not newly published identity.",
+  "cases": [
+    {
+      "id": "COP-01",
+      "execution_state": "NOT RUN",
+      "returning_original_state": "NOT RUN pending valid producer",
+      "contract_lines": [
+        [
+          9,
+          15
+        ]
+      ],
+      "gates": [
+        "Q-SEC-01",
+        "Q-SEC-04",
+        "Q-SEC-09"
+      ],
+      "initial": {
+        "retained_lifetime_active": true,
+        "owner_acquiring": true,
+        "original_captured": false
+      },
+      "actions": [
+        "Admit and hold R1 successfully returning D1",
+        "Explicitly close H1 before releasing D1",
+        "Release D1; observe existing and later waiters plus same-source cleanup"
+      ],
+      "expected": {
+        "original_read_calls": 1,
+        "new_publication_capture_after_retirement": 0,
+        "new_identity_deliveries_from_retired_read": 0,
+        "replacement_reads": 0,
+        "replacement_role_constructions": 0,
+        "holder_resets": 0,
+        "drained_read_ref": "R1",
+        "cleanup_source_ref": "S1"
+      }
+    },
+    {
+      "id": "COP-02",
+      "execution_state": "NOT RUN",
+      "returning_original_state": "NOT RUN pending valid producer",
+      "contract_lines": [
+        [
+          9,
+          15
+        ],
+        [
+          19,
+          21
+        ]
+      ],
+      "gates": [
+        "Q-SEC-01",
+        "Q-SEC-04",
+        "Q-SEC-09"
+      ],
+      "initial": {
+        "retained_lifetime_active": true,
+        "owner_acquiring": true,
+        "original_captured": false
+      },
+      "actions": [
+        "Admit and hold R1 successfully returning D1",
+        "Cancel/retire L1 itself, not a temporary waiter",
+        "Release D1; include later caller while owner may still look acquiring during retirement"
+      ],
+      "expected": {
+        "retained_lifetime_current_after_retirement": false,
+        "original_read_calls": 1,
+        "new_publication_capture_after_retirement": 0,
+        "new_identity_deliveries_from_retired_read": 0,
+        "replacement_reads": 0,
+        "replacement_role_constructions": 0,
+        "holder_resets": 0,
+        "drained_read_ref": "R1",
+        "cleanup_source_ref": "S1"
+      }
+    },
+    {
+      "id": "COP-03",
+      "execution_state": "NOT RUN",
+      "returning_original_state": "NOT RUN pending valid producer",
+      "contract_lines": [
+        [
+          6,
+          10
+        ],
+        [
+          19,
+          21
+        ]
+      ],
+      "gates": [
+        "Q-SEC-04",
+        "Q-SEC-09"
+      ],
+      "actions": [
+        "Admit/hold R1 under current L1/H1",
+        "Cancel only W1",
+        "W2 joins before or after same R1 returns D1; later current W3 also obtains shared result"
+      ],
+      "expected": {
+        "parent_retirements_due_to_waiter": 0,
+        "admitted_work_cancellations_due_to_waiter": 0,
+        "source_closes_due_to_waiter": 0,
+        "original_read_calls": 1,
+        "replacement_reads": 0,
+        "retained_original_capture_count": 1,
+        "current_W2_result_exact_ref": "D1",
+        "current_W3_result_exact_ref": "D1",
+        "native_recovery_or_authority_proven": false
+      }
+    },
+    {
+      "id": "COP-04",
+      "execution_state": "NOT RUN",
+      "returning_original_state": "NOT RUN pending valid producer and retained-history view",
+      "contract_lines": [
+        [
+          16,
+          21
+        ]
+      ],
+      "gates": [
+        "Q-SEC-04",
+        "Q-SEC-09"
+      ],
+      "retirement_variants": [
+        "explicit close",
+        "retained-parent cancellation"
+      ],
+      "actions": [
+        "Legitimately capture D0 under current L1/H1",
+        "Snapshot complete original identity/name and applicable exact bytes",
+        "Retire owner/lifetime; inspect already captured DATA through existing permitted view"
+      ],
+      "expected": {
+        "captured_original_exact_ref": "D0",
+        "original_field_name_byte_changes": 0,
+        "original_erasure_or_replacement": 0,
+        "replacement_reads": 0,
+        "replacement_role_constructions": 0,
+        "rollback_renewed_authority_or_restart_inferred": false,
+        "retired_owner_made_current_by_preservation": false
+      }
+    },
+    {
+      "id": "COP-05",
+      "execution_state": "NOT RUN",
+      "returning_original_state": "NOT RUN pending valid producer; actual-native cleanup binding separately required",
+      "contract_lines": [
+        [
+          13,
+          15
+        ],
+        [
+          19,
+          21
+        ]
+      ],
+      "gates": [
+        "Q-SEC-01",
+        "Q-SEC-09"
+      ],
+      "retirement_variants": [
+        "explicit close",
+        "retained-parent cancellation"
+      ],
+      "actions": [
+        "Hold admitted R1 and exact S1 close completion",
+        "Retire owner/lifetime; release late D1 while source cleanup remains held",
+        "Report stopped before actual close completion; separately exercise failed/unknown cleanup"
+      ],
+      "expected": {
+        "cleanup_source_ref": "S1",
+        "other_source_cleanup": 0,
+        "replacement_reads": 0,
+        "replacement_role_constructions": 0,
+        "holder_resets": 0,
+        "late_publication_capture": 0,
+        "stopped_or_null_handle_is_actual_close_evidence": false,
+        "failed_unknown_cleanup_proves_actual_close": false,
+        "successful_holder_cleanup_complete_before_same_read_drained": false,
+        "successful_holder_cleanup_complete_before_exact_source_actual_close": false
+      },
+      "ordering_boundary": "Both read drain and exact source actual-close completion precede completed holder close. Relative order of read drain versus source-close initiation and idempotent close-call count are not specified here."
+    }
+  ],
+  "supporting_observation_limit": "A missing/read-failure provider may support one admitted read/no-replacement/cancellation or controlled close-callback observations only. It cannot replace successful D1 return, legitimate D0 capture or actual native close and cannot pass those whole variants.",
+  "native_binding_limit": "No new native/factory campaign. Actual authenticated original recovery, official reconstruction, exact factory/source close, custody, transport, authority, persistence and restart remain separately required by earlier RFIR/RFLC and applicable original contracts, #59/#63 by actual layer.",
+  "layer_and_profile_rules": {
+    "shared_controlled": "L1 currentness only, with valid returning-descriptive producer; no live network needed.",
+    "native": "Separate genuine integration #59; installed platform #63. Controlled callbacks are not actual source/factory close.",
+    "failure_boundaries": [
+      "temporary waiter cancellation",
+      "retained-parent retirement",
+      "explicit close",
+      "held successful late return",
+      "repeated/lost waiter delivery",
+      "pending/failed/unknown close"
+    ],
+    "platforms": [
+      "Windows",
+      "macOS",
+      "Android",
+      "iPhone",
+      "iPad"
+    ],
+    "record": "Actual layer/platform/minimum OS, source/artifact revision, approved fixture binding, gates, observed results and limits; controlled parent flags are not process restart evidence."
+  },
+  "missing_bindings": [
+    {
+      "id": "CPU-01",
+      "fact": "Approved bounded descriptive returning-original fixture/producer and complete public fields/byte contract."
+    },
+    {
+      "id": "CPU-02",
+      "fact": "Existing permitted retained original/history read view for exact pre/post preservation."
+    },
+    {
+      "id": "CPU-03",
+      "fact": "Exact native source actual-close and any applicable official factory evidence; prior native campaigns remain unverified here."
+    },
+    {
+      "id": "CPU-04",
+      "fact": "Public typed currentness refusal/cleanup outcomes; no implementation-derived enum names or accepting defaults."
+    }
+  ],
+  "revision_policy": "Preserve earlier RFIR/RFLC and all other freezes/inputs/assertions/results unchanged. Corrections require a separately versioned requirements-derived rationale; no weakening for producer limitations.",
+  "evidence_limit": "Every case/variant NOT RUN. Specification consistency is not an application/native pass. Bounded synthetic descriptive DATA establishes only common currentness, not authenticated recovery, factory role/close, key custody, admission, permission, persistence or restart.",
+  "close_completion_definition": "Successful drained/actual-cleanup completion, not an error/refusal return or cancellation of an awaiting task."
+}

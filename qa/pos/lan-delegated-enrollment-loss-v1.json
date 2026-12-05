@@ -1,0 +1,50 @@
+{
+  "id": "POS-LAN-DELEGATED-ENROLLMENT-LOST-REPLY",
+  "mapping_version": "lan-delegated-enrollment-loss-v1.0.0",
+  "supporting_extension": "lan-delegated-enrollment-loss-v1.0.0",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "frozen_utc": "2026-11-19T18:01:33.534198+00:00",
+  "independent_design_inputs": {
+    "qa/pos/designs/lan-master-client-v1/cases.json": "8686cc95967eb67d3ebf612127046b9d124aeda25a209846c58f469100b70491",
+    "qa/pos/designs/lan-master-client-v1/fixtures.json": "929f9da823f06b1e6af1c546e10218800b13a20bde7efacb90ed55265cda396c",
+    "qa/pos/designs/lan-master-client-v1/freeze.json": "d33256cba3cd4739cd9f9d08100777dc5b110b98afd4a18775d671579234d1a5"
+  },
+  "contract": {
+    "qa/pos/contracts/local-delegated-employee-creation-configuration-v1.md": "a3874e2dbbf9a5712ff09510651f035564e79f46d1e45fdf73db472d094e2b96"
+  },
+  "watchdog_policy": {
+    "process_millis": 600000,
+    "executor_millis": 660000,
+    "barrier_millis": 180000
+  },
+  "cases": [
+    {
+      "id": "DEC01",
+      "steps": "Actual head-approved creator uses one ADMINISTER grant scoped to the selected recipient and one explicit transferable OWN_ONLY CASH_READ grant. Company configuration offers one exact named profile. A bound creator sees the actual admitted-device census and complete current profile. Other targets and B have no creator authority."
+    },
+    {
+      "id": "DEL01",
+      "steps": "After durably preparing the same earlier-bound enrollment, press Submit once. Match actual scoped creation callback publication before the handler starts. Hold only opaque downstream TCP at that cut. The Master must observe the exact recipient absent first and committed while the reply is held. Drop those sockets without forwarding the response. Client must receive an unresolved result for the same ID and scrub the password."
+    },
+    {
+      "id": "DEL02",
+      "steps": "Retire the old UI and prove the old session cannot recover the original while the actual paired native credential journal still contains the unchanged DISPATCHED original. Confirm full old Client close. Fresh setup opens existing-only paired device and actor journals. Fresh authorized creator resolves the same APPLIED receipt through protected lookup and a duplicate Submit obtains Existing without changing credentials. Client2 cannot adopt that original."
+    },
+    {
+      "id": "DEC03",
+      "steps": "Close original Client sessions, gateway, native credential journals and SDK owner. Reopen the same original paired device and journals existing-only through production setup and renew current sign-in. Retained Data and actual Master lookup return the exact original while the separate B cannot recover A’s original. Both Clients complete automatic updates and confirmed close."
+    },
+    {
+      "id": "DEC04",
+      "steps": "Fresh Master JVM reopens the existing native history operationally. Current authorized creator can obtain the exact immutable result. Created employee logs in with the original password and uses the actually delegated own cash read. No new original, account or staff role is fabricated."
+    }
+  ],
+  "limits": [
+    "Supporting self-authored scenario. The deliberately partial teardown is closed UI with a still-open original native journal. Production native-close failure qualification is separate.",
+    "No installed Android/macOS/Windows hardware, independent whole or owner acceptance claims. Only synthetic data."
+  ],
+  "same_input_baseline": {
+    "qa/pos/lan-delegated-enrollment-supporting-v1.json": "772c27118fa065d71b94f9fec86d4e0a21ff58a83cb9f76de4130618e6126695"
+  }
+}

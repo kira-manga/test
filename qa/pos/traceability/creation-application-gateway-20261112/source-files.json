@@ -1,0 +1,51 @@
+{
+  "source_revision": "886532385aa5d890943f37a14ee27b5e61bc4a0a",
+  "parent_revision": "7a8c3ba44bb80351725bcade9a9ed2bff3e37646",
+  "files": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEmployeeCreationOriginalControl.kt",
+      "git_blob": "f26d5a84834ee4c0bcd6c298c75f98332fa77909",
+      "sha256": "b01ab9a1a20287c37226233591f09a296102f467e53d8a50692455a0a66e2f50"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEmployeeCreationOriginalJournal.kt",
+      "git_blob": "90d68502af66ece8a3493fffe1b0939dd69eb22f",
+      "sha256": "120225df2c861c5ad3b6bce729f251a53894eb1ec5a046165a71d25d9dc43f9f"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEmployeeCreationOriginalRecovery.kt",
+      "git_blob": "0cec1412d6344ab0b1e554dd2c10829c9ab3ed1c",
+      "sha256": "8d970119fd0a8f98a478fd3065c570deba285494ecd07a65fbd8a6dab21873eb"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEmployeeCreationOriginalSubmission.kt",
+      "git_blob": "009c1a5edab18a2cacd4a9395dfa53d864932c57",
+      "sha256": "cdd05470e95e7bec024785f2506748c21cab8cce16756cb7888d7f356c0939d8"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointAdministrationGateway.kt",
+      "git_blob": "de7a6d74eae0319561c6cfe1f897aea1ece6f840",
+      "sha256": "c7ac8aef668ad36143dfc836d864cd81b278470bc1bb8ddd5b1adf6e1b413eb0"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointEmployeeCreationGateway.kt",
+      "git_blob": "45fbcb6516980765c7f1a374984090025b48be00",
+      "sha256": "bc534ffa9568a90ac9e72a95774a1982aee0c65462b2bbdc4b52c0dd54413bab"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalStoredEmployeeCreation.kt",
+      "git_blob": "b2a21bbbf95ff6e216c6655fb2835bbea992d416",
+      "sha256": "1cae9ae7b63fb1eb5802ee0d9ece201909a19e9dedb82d9d8bf3d24e4b0eb569"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalAdministrationContracts.kt",
+      "git_blob": "1befbc2ab1a4c0b3a3945db4521ae0962ec99da3",
+      "sha256": "5c783e4d18652ea92216bf8cd998892be400cbf8ae84a6505e0d36777e343c23"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalEmployeeCreationContracts.kt",
+      "git_blob": "83d25178d91e01d3d131a8fea1889fb9909eb630",
+      "sha256": "06411e5da8b2a77c33b52548daba52794a31858bed2fbae3a6619e3a6cc95e60"
+    }
+  ]
+}

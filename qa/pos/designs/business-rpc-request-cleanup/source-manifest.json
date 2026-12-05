@@ -1,0 +1,85 @@
+{
+  "freeze_version": "1.0",
+  "frozen_utc": "2026-11-04T05:43:14+00:00",
+  "scope": "Business RPC request ownership, callback custody, retained decoder and completed cleanup; supporting specification only.",
+  "template_count": 15,
+  "expanded_supporting_case_count": 99,
+  "execution_status": "NOT RUN",
+  "tested_revision": "NOT RUN",
+  "inputs": [
+    {
+      "path": "qa/pos/contracts/local-business-rpc-request-cleanup.md",
+      "bytes": 3820,
+      "sha256": "cd4aa65254af4de3d6371a3ba8b4f3e21b65781ad556256ec659af699e5bf43b"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "bytes": 1778,
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_AGENT_TASKS.md",
+      "bytes": 37013,
+      "sha256": "3d8455880262eb0653e87c5e46872336f9ac637b52691c52868e0d30ab9cc57c"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "bytes": 46953,
+      "sha256": "a93c23e7a3c152e7ab16d3a00c5a337aa9af1c7dd5256f893610e7040e9ef6ba"
+    }
+  ],
+  "optional_assigned_input": {
+    "path": "qa/pos/requirements/OWNER-MASTER-AUTHORITATIVE-PERMISSIONS.md",
+    "availability_at_design": "absent",
+    "used": false
+  },
+  "frozen_artifacts": [
+    {
+      "path": "qa/pos/designs/business-rpc-request-cleanup/README.md",
+      "bytes": 5591,
+      "sha256": "7507de67b3be38b060b7671ad79155dbb7adc0ba73a676957f75cf940f97e552"
+    },
+    {
+      "path": "qa/pos/designs/business-rpc-request-cleanup/cases.md",
+      "bytes": 16220,
+      "sha256": "acae431435cf236c3863b27a6c908a6f21879255a7fcba1ada2c0b8e1af75900"
+    },
+    {
+      "path": "qa/pos/designs/business-rpc-request-cleanup/fixtures.json",
+      "bytes": 81414,
+      "sha256": "65c1f9d0fb513fdf85ab9d7960e64c8c8a79087486415665ce9a5ebfe4c98570"
+    },
+    {
+      "path": "qa/pos/designs/business-rpc-request-cleanup/results.csv",
+      "bytes": 14457,
+      "sha256": "94f244cab2bfdcdffa6ca1d7ff552970ad812177c54cc90fa1dd8916fa37309b"
+    }
+  ],
+  "correction_rule": "Retain version 1.0; independently version any requirement correction. Harness binding may not change frozen inputs/actions/assertions/outcomes.",
+  "result_rule": "Structural validation is not application execution. Supporting results do not qualify genuine admitted RPC/native authority/persistence/restart or installed-device/owner groups."
+}

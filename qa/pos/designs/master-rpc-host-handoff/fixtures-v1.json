@@ -1,0 +1,547 @@
+{
+  "specification": "master-rpc-host-handoff",
+  "version": "1.0.0",
+  "execution_state": "NOT RUN",
+  "whole_case_ids": [
+    "MHH-01",
+    "MHH-02",
+    "MHH-03",
+    "MHH-04",
+    "MHH-05",
+    "MHH-06",
+    "MHH-07"
+  ],
+  "carrier_kind": "Requirements-only lifecycle markers/schedules; not application types, SDK wire schema, keys, PeerIds or QR payloads.",
+  "contracts": [
+    "../../contracts/master-rpc-host-handoff-v1.md",
+    "../../contracts/master-original-data-v1.md"
+  ],
+  "markers": {
+    "S1": "One actual operational authoritative Master service lifetime.",
+    "R1": "The exact common Host resource retained by S1 before asynchronous acquisition work.",
+    "R2": "Second resource submitted for retention in the same S1; it must refuse without replacing R1.",
+    "A1": "One admitted retained original/SDK acquisition shared by all temporary waiters.",
+    "O1": "Complete genuine synthetic authenticated current-record6 original; dynamic prerequisite, not literal candidate DATA.",
+    "F1": "The exact official Host role actually returned by reconstruction of O1; distinct from R1.",
+    "W1_W2_W3": "Temporary waiters; cancelling one cannot cancel admitted A1.",
+    "C-CLOSE": "A controlled non-SDK close-completion marker used only for supporting negative/drain-order observations; not an official factory role."
+  },
+  "native_original_availability_at_freeze": "NOT PROVIDED by requirements-only inputs. Genuine native cases remain NOT RUN pending valid separate prerequisite binding; no environment-availability claim is made.",
+  "O1_binding_prerequisites": [
+    "Actual synthetic complete native production original authenticated by the current record6 and bound to the exact same allocation/descriptor/branch.",
+    "O1 already exists at handoff; do not manufacture it by creating an initial/partial Kit within the same operational S1 lifetime.",
+    "Complete public original fields and exact original bytes captured and retained before comparison; no edited AppId/PeerId/name/fingerprint/QR or partial original.",
+    "Expected AppId independently derived as ukkera-pos.rpc.branch.v1:<organizationUuid>:<companyUuid>:<branchUuid> from original canonical lower-case scope.",
+    "Expected SDK AppId, PeerId, fingerprint, canonical QR and acquired name are all exact O1 values; reconstruction uses retained name, never a replacement/default label.",
+    "Native owner independently establishes that no initial/partial Kit has been created earlier in this operational lifetime; null handle is insufficient.",
+    "Native registration and retained application lifetime current before construction and publication.",
+    "Actual official Host factory and exact returned F1/actual-close observations; pin suitable official library dependencies, not a maintained POS SDK fork."
+  ],
+  "original_namespace_utf8_arithmetic": {
+    "literal_prefix_bytes": 24,
+    "separator_colons": 3,
+    "canonical_scope_uuid_count": 3,
+    "bytes_per_uuid": 36,
+    "expected_appId_bytes": 135,
+    "device_acquisition_or_name_contribution": 0
+  },
+  "existing_only_eligibility_matrix": [
+    {
+      "variant_id": "MHH-02-G1",
+      "original": "GENUINE_AUTHENTICATED_RECORD6",
+      "allocation_and_namespace_match": true,
+      "prior_native_initial_partial_Kit": "INDEPENDENTLY_PROVEN_NONE",
+      "eligible": true,
+      "remaining_current_lifetime_guards_required": true,
+      "execution_state": "NOT RUN"
+    },
+    {
+      "variant_id": "MHH-02-G2",
+      "original": "MISSING",
+      "eligible": false,
+      "execution_state": "NOT RUN"
+    },
+    {
+      "variant_id": "MHH-02-G3",
+      "original": "LEGACY_WITHOUT_ORIGINAL",
+      "legacy_revisions": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "eligible": false,
+      "absence_proves_no_prior_Kit": false,
+      "execution_state": "NOT RUN"
+    },
+    {
+      "variant_id": "MHH-02-G4",
+      "original": "CANDIDATE_OR_DECODED_UNAUTHENTICATED_RECORD6",
+      "allocation_and_namespace_match": true,
+      "eligible": false,
+      "candidate_establishes_native_provenance": false,
+      "execution_state": "NOT RUN"
+    },
+    {
+      "variant_id": "MHH-02-G5",
+      "original": "GENUINE_AUTHENTICATED_RECORD6",
+      "allocation_matches": false,
+      "namespace_matches": true,
+      "prior_native_initial_partial_Kit": "INDEPENDENTLY_PROVEN_NONE",
+      "eligible": false,
+      "execution_state": "NOT RUN"
+    },
+    {
+      "variant_id": "MHH-02-G6",
+      "original": "GENUINE_AUTHENTICATED_RECORD6",
+      "allocation_matches": true,
+      "namespace_matches": false,
+      "prior_native_initial_partial_Kit": "INDEPENDENTLY_PROVEN_NONE",
+      "eligible": false,
+      "execution_state": "NOT RUN"
+    },
+    {
+      "variant_id": "MHH-02-G7",
+      "original": "READ_AUTHENTICATION_OR_ORIGINAL_OUTCOME_UNCERTAIN",
+      "eligible": false,
+      "execution_state": "NOT RUN"
+    },
+    {
+      "variant_id": "MHH-02-G8",
+      "original": "GENUINE_AUTHENTICATED_RECORD6",
+      "allocation_and_namespace_match": true,
+      "prior_native_initial_partial_Kit": "CREATED_EARLIER_IN_SAME_OPERATIONAL_LIFETIME",
+      "current_public_handle": null,
+      "eligible": false,
+      "null_handle_proves_no_prior_Kit": false,
+      "execution_state": "NOT RUN"
+    },
+    {
+      "variant_id": "MHH-02-G9",
+      "original": "GENUINE_AUTHENTICATED_RECORD6",
+      "allocation_and_namespace_match": true,
+      "prior_native_initial_partial_Kit": "UNCERTAIN",
+      "eligible": false,
+      "execution_state": "NOT RUN"
+    }
+  ],
+  "exact_counter_expectations": {
+    "retention": {
+      "accepted_resources_per_S1": 1,
+      "accepted_second_resources": 0,
+      "replacement_resources": 0,
+      "replacement_acquisitions_due_to_duplicate_retention": 0
+    },
+    "ineligible_original_per_attempt": {
+      "factory_reconstruction_calls": 0,
+      "fresh_original_capture_calls": 0,
+      "original_repair_calls": 0,
+      "original_substitution_calls": 0,
+      "new_initial_partial_native_Kit_creation_calls": 0,
+      "replacement_acquisitions": 0
+    },
+    "shared_A1": {
+      "original_read_calls": 1,
+      "factory_construction_calls_max": 1,
+      "replacement_acquisitions_after_failure_lost_delivery_or_later_waiter": 0
+    },
+    "stale_before_construction": {
+      "factory_construction_calls": 0,
+      "publication_effects": 0
+    },
+    "stale_before_publication": {
+      "factory_construction_calls_max": 1,
+      "publication_effects": 0,
+      "returned_role_if_any_retained_for_exact_cleanup": true
+    },
+    "temporary_waiter_cancellation": {
+      "admitted_original_SDK_work_cancellations_due_to_waiter": 0,
+      "replacement_acquisitions": 0,
+      "original_read_calls": 1,
+      "factory_construction_calls_max": 1
+    },
+    "yield_or_client_facade_close_without_service_teardown": {
+      "authoritative_Master_close_retire_effects": 0,
+      "authoritative_Room_history_close_effects": 0,
+      "authoritative_native_custody_key_release_effects": 0,
+      "namespace_change_effects": 0,
+      "authoritative_lease_retirement_effects": 0,
+      "network_start_calls": 0,
+      "new_device_employee_business_authority": 0
+    },
+    "Host_close": {
+      "publication_effects_after_close": 0,
+      "replacement_acquisitions": 0,
+      "other_role_substitution_close_effects": 0,
+      "host_close_completion_before_F1_actual_close": false,
+      "stopped_report_or_null_handle_is_actual_close_evidence": false,
+      "idempotent_close_invocation_count": "Not specified; exact returned role and actual-close completion are required."
+    },
+    "service_teardown_pending_failed_unknown_Host_cleanup": {
+      "native_participant_close_release_effects": 0,
+      "successful_teardown_claim": false,
+      "installation_slot_held_during_Host_drain": false,
+      "native_Room_loan_held_during_Host_drain": false
+    },
+    "successful_exact_reconstruction": {
+      "original_read_calls": 1,
+      "official_factory_construction_calls": 1,
+      "underlying_returned_factory_roles": 1,
+      "all_four_public_SDK_values_and_acquired_name_match_exact_O1": true,
+      "original_allocation_descriptor_and_bytes_unchanged": true
+    }
+  },
+  "required_event_orders": [
+    {
+      "id": "ORDER-01",
+      "before_complete": "R1 accepted and retained by S1",
+      "after_may_begin": "First asynchronous original read"
+    },
+    {
+      "id": "ORDER-02",
+      "before_complete": "R1 accepted and retained by S1",
+      "after_may_begin": "First official factory construction"
+    },
+    {
+      "id": "ORDER-03",
+      "before_complete": "Current native registration and retained lifetime verified",
+      "after_may_begin": "Official factory construction"
+    },
+    {
+      "id": "ORDER-04",
+      "before_complete": "Current native registration and retained lifetime verified",
+      "after_may_begin": "Host publication"
+    },
+    {
+      "id": "ORDER-05",
+      "before_complete": "Host close denies further publication",
+      "after_may_begin": "Drain same A1; no new publication is permitted thereafter"
+    },
+    {
+      "id": "ORDER-06",
+      "before_complete": "Exact returned F1 actual close completion",
+      "after_may_begin": "Host close reports completed"
+    },
+    {
+      "id": "ORDER-07",
+      "before_complete": "S1 teardown denies new work and releases installation-slot/native-Room-loan ownership for draining",
+      "after_may_begin": "Drain exact retained R1 outside both ownership scopes"
+    },
+    {
+      "id": "ORDER-08",
+      "before_complete": "Exact returned F1 actual close completion and successful Host drain",
+      "after_may_begin": "First native participant close or ownership release"
+    }
+  ],
+  "schedule_rules": [
+    "Use deterministic admission/completion gates, not sleep-based race coordination or retry-until-green.",
+    "Pause original read, admitted official factory construction, role delivery, and actual role-close completion independently where genuine prerequisites permit.",
+    "Close/cancel/stale registration changes occur at the specified gate; temporary waiter cancellation is distinct from retained owner/service close.",
+    "Known missing/read-failure completion can exercise portable negative work continuation; it cannot provide positive O1/F1 construction.",
+    "Uncertain constructor/close state remains retained/unavailable. Do not infer cleanup from a stopped report, null handle or discarded return value.",
+    "Actual native participant close/release stays forbidden while Host cleanup is pending, failed or unknown."
+  ],
+  "whole_cases": [
+    {
+      "id": "MHH-01",
+      "execution_state": "NOT RUN",
+      "handoff_lines": [
+        7,
+        9
+      ],
+      "original_gates": [
+        "Q-SEC-01",
+        "Q-SEC-09"
+      ],
+      "required_native_scope": "Actual operational S1 once-only retention before acquisition; exact R1 drain target.",
+      "supporting_variants": [
+        "MHH-01-P1"
+      ]
+    },
+    {
+      "id": "MHH-02",
+      "execution_state": "NOT RUN",
+      "handoff_lines": [
+        10,
+        14
+      ],
+      "original_gates": [
+        "Q-SEC-01",
+        "Q-SEC-07",
+        "Q-SEC-09"
+      ],
+      "required_native_scope": "Authenticated existing-only original/allocation/namespace and independently established operational no-prior-initial/partial-Kit fact; eligibility G1..G9.",
+      "supporting_variants": [
+        "MHH-02-P1",
+        "MHH-02-P2"
+      ]
+    },
+    {
+      "id": "MHH-03",
+      "execution_state": "NOT RUN",
+      "handoff_lines": [
+        15,
+        23
+      ],
+      "original_gates": [
+        "Q-SEC-01",
+        "Q-SEC-09"
+      ],
+      "required_native_scope": "Actual exact official Host identity/name reconstruction from O1 without closing authoritative Master/resources or starting networking/authority.",
+      "supporting_variants": []
+    },
+    {
+      "id": "MHH-04",
+      "execution_state": "NOT RUN",
+      "handoff_lines": [
+        19,
+        23
+      ],
+      "original_gates": [
+        "Q-SEC-01",
+        "Q-SEC-09"
+      ],
+      "required_native_scope": "One A1 across concurrent/later waiters, lost delivery/failure and current registration/lifetime gates before construction/publication.",
+      "supporting_variants": [
+        "MHH-04-P1"
+      ]
+    },
+    {
+      "id": "MHH-05",
+      "execution_state": "NOT RUN",
+      "handoff_lines": [
+        19,
+        27
+      ],
+      "original_gates": [
+        "Q-SEC-01",
+        "Q-SEC-09"
+      ],
+      "required_native_scope": "Admitted native original/SDK work survives temporary cancellation, including sole waiter and undelivered F1; exact retained cleanup.",
+      "supporting_variants": [
+        "MHH-05-P1",
+        "MHH-05-P2"
+      ]
+    },
+    {
+      "id": "MHH-06",
+      "execution_state": "NOT RUN",
+      "handoff_lines": [
+        24,
+        27
+      ],
+      "original_gates": [
+        "Q-SEC-01",
+        "Q-SEC-09"
+      ],
+      "required_native_scope": "Close/no-publication race and actual exact F1 close before completed cleanup; uncertainty retained and unavailable.",
+      "supporting_variants": [
+        "MHH-06-P1",
+        "MHH-06-P2"
+      ]
+    },
+    {
+      "id": "MHH-07",
+      "execution_state": "NOT RUN",
+      "handoff_lines": [
+        28,
+        31
+      ],
+      "original_gates": [
+        "Q-SEC-01",
+        "Q-SEC-09"
+      ],
+      "required_native_scope": "Actual S1 exact Host drain outside installation slot/native-Room loan, before native-participant close/release; no authoritative close through client facade.",
+      "supporting_variants": [
+        "MHH-07-P1",
+        "MHH-07-P2"
+      ]
+    }
+  ],
+  "portable_negative_supporting_variants": [
+    {
+      "id": "MHH-01-P1",
+      "whole_case": "MHH-01",
+      "execution_state": "NOT RUN",
+      "input": "Controlled R1 with held original-read provider ending as explicit missing/failure; submit R2 before, during and after A1.",
+      "expected": {
+        "accepted_retention_count": 1,
+        "accepted_second_retention_count": 0,
+        "retained_resource_ref": "R1",
+        "replacement_acquisitions": 0,
+        "factory_construction_calls": 0
+      },
+      "limit": "Controlled retention only; no actual operational service/slot proof."
+    },
+    {
+      "id": "MHH-02-P1",
+      "whole_case": "MHH-02",
+      "execution_state": "NOT RUN",
+      "input": "Explicit missing original; two temporary await attempts through the same retained owner.",
+      "expected": {
+        "original_read_calls": 1,
+        "factory_construction_calls": 0,
+        "capture_repair_substitution_calls": 0,
+        "new_initial_partial_Kit_creation_calls": 0,
+        "replacement_acquisitions": 0
+      },
+      "limit": "Missing-original refusal only, not native no-prior-Kit or authenticated-history proof."
+    },
+    {
+      "id": "MHH-02-P2",
+      "whole_case": "MHH-02",
+      "execution_state": "NOT RUN",
+      "input": "Public legacy revision 2/3/4/5 without original, or explicit original-read failure/uncertainty; no candidate positive original.",
+      "expected": {
+        "factory_construction_calls": 0,
+        "capture_repair_substitution_calls": 0,
+        "legacy_upgrade_calls": 0,
+        "replacement_acquisitions": 0
+      },
+      "limit": "Controlled unsupported/unknown refusal only; no native authentication/custody."
+    },
+    {
+      "id": "MHH-04-P1",
+      "whole_case": "MHH-04",
+      "execution_state": "NOT RUN",
+      "input": "W1/W2 concurrent held original read ending as missing/failure; add W3 after first failure/lost delivery.",
+      "expected": {
+        "original_read_calls": 1,
+        "factory_construction_calls": 0,
+        "replacement_acquisitions": 0,
+        "all_waiters_use_acquisition_ref": "A1"
+      },
+      "limit": "One admitted read and retained failure only, not positive original/Host identity."
+    },
+    {
+      "id": "MHH-05-P1",
+      "whole_case": "MHH-05",
+      "execution_state": "NOT RUN",
+      "input": "Cancel W1 after original-read admission while W2 remains; release read to explicit missing/failure result, then add W3.",
+      "expected": {
+        "original_read_calls": 1,
+        "admitted_work_cancellations_due_to_waiter": 0,
+        "factory_construction_calls": 0,
+        "replacement_acquisitions": 0,
+        "later_waiters_use_acquisition_ref": "A1"
+      },
+      "limit": "Continuation of admitted read only; no SDK construction/custody."
+    },
+    {
+      "id": "MHH-05-P2",
+      "whole_case": "MHH-05",
+      "execution_state": "NOT RUN",
+      "input": "Only W1 cancels after read admission; add W3 before or after the same read completes as missing/failure.",
+      "expected": {
+        "original_read_calls": 1,
+        "admitted_work_cancellations_due_to_waiter": 0,
+        "factory_construction_calls": 0,
+        "replacement_acquisitions": 0
+      },
+      "limit": "No-waiter continuation of admitted read only; no returned native role."
+    },
+    {
+      "id": "MHH-06-P1",
+      "whole_case": "MHH-06",
+      "execution_state": "NOT RUN",
+      "input": "Close retained R1 while an admitted read is held; attempted later waiter/publication; release read as missing/failure.",
+      "expected": {
+        "publications_after_close": 0,
+        "factory_construction_calls": 0,
+        "replacement_acquisitions": 0,
+        "drained_acquisition_ref": "A1",
+        "close_complete_before_read_drained": false
+      },
+      "limit": "Common closed-state/read drain only; cannot prove actual factory-role close."
+    },
+    {
+      "id": "MHH-06-P2",
+      "whole_case": "MHH-06",
+      "execution_state": "NOT RUN",
+      "input": "Retained controlled non-SDK C-CLOSE marker reports stopped while its actual controlled close completion remains held.",
+      "expected": {
+        "host_close_complete_before_marker_close_complete": false,
+        "stopped_report_is_close_evidence": false,
+        "replacement_acquisitions": 0
+      },
+      "limit": "Controlled cleanup-gate distinction only, not genuine F1/official factory actual close."
+    },
+    {
+      "id": "MHH-07-P1",
+      "whole_case": "MHH-07",
+      "execution_state": "NOT RUN",
+      "input": "Controlled retained R1/C-CLOSE, installation-slot/loan markers and native-participant callbacks; hold cleanup, then complete it.",
+      "expected": {
+        "drained_resource_ref": "R1",
+        "installation_slot_held_during_drain": false,
+        "native_Room_loan_held_during_drain": false,
+        "native_participant_callbacks_before_cleanup_complete": 0
+      },
+      "limit": "Marker/callback route only; not real service-slot, native loan or ownership release."
+    },
+    {
+      "id": "MHH-07-P2",
+      "whole_case": "MHH-07",
+      "execution_state": "NOT RUN",
+      "input": "Controlled Host cleanup fails or stays unknown; independently close a client facade without S1 teardown.",
+      "expected": {
+        "native_participant_callbacks_after_failed_unknown_cleanup": 0,
+        "successful_cleanup_claim": false,
+        "client_facade_authoritative_Master_teardown_calls": 0,
+        "replacement_acquisitions": 0
+      },
+      "limit": "Negative callback/authority separation only; no native release/cleanup pass."
+    }
+  ],
+  "support_result_rule": "Supporting results are separate from whole native case status. No simulated O1/F1, controlled stopped state, resource callback or candidate DATA may establish positive native reconstruction/custody/actual factory close/service-slot behavior. Whole cases remain unverified until all genuine applicable expectations execute.",
+  "production_profiles": {
+    "platforms": [
+      "Windows",
+      "macOS",
+      "Android",
+      "iPhone",
+      "iPad"
+    ],
+    "Android_installed_profiles": [
+      "API24",
+      "API31+"
+    ],
+    "controlled_network": "No live network prerequisite; no networking is started by this handoff.",
+    "N1_N2": "WAN/standby absence does not authorize mismatched/unknown original or replacement; native exact identity/refusal requirements unchanged.",
+    "N4": "Repeated/lost delivery and concurrent waiters retain same A1/O1/F1, with no replacement acquisition.",
+    "N5": "Temporary cancellation, actual teardown and actual restart/lifecycle are distinct. Controlled flags/reload are not native restart evidence.",
+    "evidence_campaigns": {
+      "genuine_non_device_production": "#59",
+      "installed_emulator_simulator_physical": "#63"
+    },
+    "evidence_to_record": "Actual applicable platform/minimum OS, source/artifact/library revisions, genuine fixture eligibility, gate schedule, unchanged expectations, observed effects and limits. No production/device result is supplied here."
+  },
+  "unresolved_prerequisites": [
+    {
+      "id": "MHU-01",
+      "fact": "Complete approved authenticated record6/allocation/descriptor/original codec and genuine fixture binding."
+    },
+    {
+      "id": "MHU-02",
+      "fact": "Independent native no-prior-initial/partial-Kit evidence for the actual operational lifetime."
+    },
+    {
+      "id": "MHU-03",
+      "fact": "Actual current native registration and retained application-lifetime observations."
+    },
+    {
+      "id": "MHU-04",
+      "fact": "Exact returned official factory role actual-close evidence, including constructor/close uncertainty."
+    },
+    {
+      "id": "MHU-05",
+      "fact": "Actual installation-slot/native-Room-loan ownership and native-participant release observations."
+    },
+    {
+      "id": "MHU-06",
+      "fact": "Public typed failure names and bounded cleanup/reconciliation remedy; no automatic reset, replacement or release under uncertainty."
+    }
+  ],
+  "revision_policy": "Freeze before execution; preserve prior identity/DATA/namespace freezes and all results. Corrections need a separately versioned requirements-derived rationale; never weaken earlier expected results.",
+  "evidence_limit": "All whole cases and variants NOT RUN. Specification consistency is not an application/native result. Controlled support cannot prove genuine yield/original reconstruction, actual factory close, service-slot/native loan behavior, force/readback, custody, admission, LAN, persistence or restart."
+}

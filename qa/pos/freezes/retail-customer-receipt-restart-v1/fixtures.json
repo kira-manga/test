@@ -1,0 +1,3890 @@
+{
+  "metadata": {
+    "design_version": "retail-customer-receipt-restart-v1",
+    "design_status": "FROZEN_V1",
+    "freeze_status": "FROZEN_V1",
+    "case_count": 9,
+    "case_ids": [
+      "RCR-RST-01",
+      "RCR-RST-02",
+      "RCR-RST-03",
+      "RCR-RST-04",
+      "RCR-RST-05",
+      "RCR-RST-06",
+      "RCR-RST-07",
+      "RCR-RST-08",
+      "RCR-RST-09"
+    ],
+    "all_execution_outcomes": "NOT_RUN",
+    "tested_production_revision": "UNBOUND",
+    "fixture_kind": "REQUIREMENTS_ONLY_SEMANTIC_SYNTHETIC",
+    "not_a_native_wire_or_database_fixture": true,
+    "binding_status": {
+      "wire_and_canonical_receipt_codes": "UNBOUND",
+      "native_paid_originals": "UNBOUND",
+      "native_production_persistence_transport_and_faults": "UNBOUND",
+      "complete_current_authority_credentials_and_restore": "UNBOUND",
+      "request_8KiB_and_aggregate_64KiB_exact_encoding": "UNBOUND",
+      "native_unavailable_and_missing_tail_details": "UNBOUND"
+    },
+    "sources": [
+      "LOCAL-RETAIL-CUSTOMER-RECEIPT.md: Public write contract; Success, failure and recovery; Protected read contract; Required verification",
+      "POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md: 2.1–2.2, 4.1–4.2, 4.4, 4.6, 5.1–5.4, 7–8",
+      "POS_OPERATIONAL_SPECIFICATION.md: 2, 5, 8–8.1",
+      "POS_COMPANY_POLICIES_AND_CATALOG.md: 1–2, 5, 7–8",
+      "POS_ACCEPTANCE_SCENARIOS.md: linked case IDs",
+      "POS_TEST_AND_QUALITY_PLAN.md: linked gates",
+      "OWNER-DIRECTIVE.md",
+      "original-manifest.json"
+    ],
+    "notes": [
+      "Every case is instantiated independently for both employee origins; shared IDs here do not authorize access.",
+      "All quantity objects describe exact semantic unit/scale/scaled-integer values, not an invented public Quantity encoding.",
+      "Operation identity excludes fresh bearer credentials/transport request identity/legitimate authority routing changes.",
+      "Actor, effective branch, producer and current authentication/policy derive from trusted Master context, never the receipt body.",
+      "Current full authority is retained; original receipt authority/provenance remains historical.",
+      "Conclusive ordinary refused-operation results remain REJECTED after restart, including a future-time request that becomes temporally eligible.",
+      "Canonical receipt success and refusal codes/fields remain UNBOUND; COMMITTED and REJECTED are the original contract's semantic result classes.",
+      "Only independently proved genuine-original plus head absence is NotRecorded(original); corrupt/missing/unsupported evidence is unavailable.",
+      "All application/integration/device/owner outcomes are NOT_RUN."
+    ]
+  },
+  "identities": {
+    "organization": "71000000-0000-4000-8000-000000000001",
+    "company": "71000000-0000-4000-8000-000000000002",
+    "branch": "71000000-0000-4000-8000-000000000003",
+    "master": "71000000-0000-4000-8000-000000000004",
+    "founder": "71000000-0000-4000-8000-000000000011",
+    "enrolled": "71000000-0000-4000-8000-000000000012",
+    "anyOwner": "71000000-0000-4000-8000-000000000013",
+    "documentaryReader": "71000000-0000-4000-8000-000000000014",
+    "masterDevice": "71000000-0000-4000-8000-000000000021",
+    "founderClient": "71000000-0000-4000-8000-000000000022",
+    "enrolledClient": "71000000-0000-4000-8000-000000000023",
+    "anyOwnerClient": "71000000-0000-4000-8000-000000000024",
+    "restoredTargetDevice": "71000000-0000-4000-8000-000000000025"
+  },
+  "required_instances": [
+    {
+      "name": "FOUNDER",
+      "actorId": "71000000-0000-4000-8000-000000000011",
+      "saleId": "74000000-0000-4000-8000-000000000001",
+      "capacitySaleId": "74000000-0000-4000-8000-000000000003"
+    },
+    {
+      "name": "ENROLLED",
+      "actorId": "71000000-0000-4000-8000-000000000012",
+      "saleId": "74000000-0000-4000-8000-000000000002",
+      "capacitySaleId": "74000000-0000-4000-8000-000000000004"
+    }
+  ],
+  "current_authority": {
+    "fixture_id": "CURRENT-12",
+    "current_activated_policy_revision": "12",
+    "activated_at": "2026-11-01T09:00:00Z",
+    "historical_receipt_commit_policy_revision": "11",
+    "historical_active_profile": {
+      "fixture_id": "ORIGINAL-11",
+      "policy_revision": "11",
+      "fixture_period": "October 30–31 genuine Finalizes/E1/E2/count-capacity series and stale refusal",
+      "both_employee_accounts_and_devices_already_activated": true,
+      "explicit_receipt_record_grants": "OWN_ORIGINAL_COLLECTOR for both FOUNDER and ENROLLED",
+      "not_a_substitute_for_current_authority_after_restart": true,
+      "native_activated_profile_binding": "UNBOUND"
+    },
+    "fixture_chronology": [
+      "2026-10-25: authorized synthetic local setup establishes founding account",
+      "2026-10-29: authorized audited local enrollment establishes enrolled account",
+      "2026-10-30–31: ORIGINAL-11 governs original paid Finalizes, E1/E2, stale refusal and capacity observations/refusal",
+      "2026-11-01T09:00:00Z: CURRENT-12 is legitimately activated and retained before the final restart/complete recovery cut",
+      "2026-11-01T10:00:00Z: later conclusive time/zone/quantity refusals use CURRENT-12",
+      "Current revocation variants activate their real current state before restart; historical profiles remain history only"
+    ],
+    "scope": {
+      "organizationId": "71000000-0000-4000-8000-000000000001",
+      "companyId": "71000000-0000-4000-8000-000000000002",
+      "branchId": "71000000-0000-4000-8000-000000000003",
+      "currency": "EGP",
+      "timeZoneId": "Africa/Cairo"
+    },
+    "master": {
+      "deviceId": "71000000-0000-4000-8000-000000000021",
+      "authority_epoch": "7",
+      "lifecycle": "ACTIVE",
+      "exclusive_writer": "REQUIRED",
+      "actual_native_authority_evidence": "UNBOUND"
+    },
+    "provisioning": {
+      "kind": "SYNTHETIC_LOCAL_QUALIFICATION_OF_ALREADY_PROVISIONED_BEHAVIOR",
+      "setup_at": "2026-10-25T06:00:00Z",
+      "does_not_claim_real_central_registration": true
+    },
+    "accounts": [
+      {
+        "actorId": "71000000-0000-4000-8000-000000000011",
+        "origin": "FOUNDER",
+        "branchId": "71000000-0000-4000-8000-000000000003",
+        "activated_at": "2026-10-25T06:00:00Z",
+        "status": "ACTIVE",
+        "current_grants": [
+          {
+            "action": "CUSTOMER_RECEIPT_RECORD",
+            "ability": "PERFORM",
+            "scope": "OWN_ORIGINAL_COLLECTOR"
+          }
+        ],
+        "credential_fixture": "UNBOUND_PROTECTED_SYNTHETIC_CREDENTIAL"
+      },
+      {
+        "actorId": "71000000-0000-4000-8000-000000000012",
+        "origin": "ENROLLED",
+        "branchId": "71000000-0000-4000-8000-000000000003",
+        "activated_at": "2026-10-29T09:00:00Z",
+        "audited_local_enrollment": "REQUIRED",
+        "status": "ACTIVE",
+        "current_grants": [
+          {
+            "action": "CUSTOMER_RECEIPT_RECORD",
+            "ability": "PERFORM",
+            "scope": "OWN_ORIGINAL_COLLECTOR"
+          }
+        ],
+        "credential_fixture": "UNBOUND_PROTECTED_SYNTHETIC_CREDENTIAL"
+      },
+      {
+        "actorId": "71000000-0000-4000-8000-000000000013",
+        "origin": "EXPLICIT_ANY_OWNER",
+        "branchId": "71000000-0000-4000-8000-000000000003",
+        "status": "ACTIVE",
+        "current_grants": [
+          {
+            "action": "CUSTOMER_RECEIPT_RECORD",
+            "ability": "PERFORM",
+            "scope": "ANY_OWNER"
+          }
+        ],
+        "explicit_scoped_original_receipt_result_recovery": {
+          "required_for_case_06_actor_conflict_variant": true,
+          "scope": "Selected original receipt operation/result; original actor remains unchanged",
+          "native_grant_and_projection_binding": "UNBOUND",
+          "not_implied_by_ANY_OWNER_or_manager_role": true
+        },
+        "separate_named_recovery_delegation": {
+          "revision": "3",
+          "target_device": "71000000-0000-4000-8000-000000000025",
+          "branchId": "71000000-0000-4000-8000-000000000003",
+          "prepared_local_recovery_authentication": "REQUIRED_UNBOUND",
+          "not_implied_by_manager_role": true
+        },
+        "credential_fixture": "UNBOUND_PROTECTED_SYNTHETIC_CREDENTIAL"
+      },
+      {
+        "actorId": "71000000-0000-4000-8000-000000000014",
+        "origin": "DOCUMENTARY_ONLY",
+        "branchId": "71000000-0000-4000-8000-000000000003",
+        "status": "ACTIVE",
+        "current_grants": [
+          {
+            "action": "RETURN_RECEIPT_LOOKUP",
+            "ability": "PERFORM",
+            "scope": "EXPLICIT_LIMITED_RECEIPT_EVIDENCE"
+          }
+        ],
+        "receipt_record_grant": "NONE",
+        "credential_fixture": "UNBOUND_PROTECTED_SYNTHETIC_CREDENTIAL"
+      }
+    ],
+    "admissions": [
+      {
+        "deviceId": "71000000-0000-4000-8000-000000000021",
+        "branchId": "71000000-0000-4000-8000-000000000003",
+        "status": "ADMITTED"
+      },
+      {
+        "deviceId": "71000000-0000-4000-8000-000000000022",
+        "branchId": "71000000-0000-4000-8000-000000000003",
+        "status": "ADMITTED"
+      },
+      {
+        "deviceId": "71000000-0000-4000-8000-000000000023",
+        "branchId": "71000000-0000-4000-8000-000000000003",
+        "status": "ADMITTED"
+      },
+      {
+        "deviceId": "71000000-0000-4000-8000-000000000024",
+        "branchId": "71000000-0000-4000-8000-000000000003",
+        "status": "ADMITTED"
+      }
+    ],
+    "session_context": {
+      "fresh_legitimate_same_actor_sign_in_allowed": true,
+      "default_one_interactive_account_session": true,
+      "native_session_rotation_revocation_binding": "UNBOUND",
+      "no_bearer_values_in_fixture": true
+    },
+    "complete_current_source_coverage": [
+      "Organization/company/branch identity and activated configuration dependencies",
+      "Every current local user, including audited post-setup enrollment",
+      "Protected credential lifecycle/usability and persistent throttling",
+      "Current roles/grants/explicit denies/delegation/revocation",
+      "Device enrollment/admission, current sessions and session revocation",
+      "Active Master identity/epoch/lifecycle, exclusive storage ownership and recovery state",
+      "Sales/original portions, receipt head/events/results, current money/stock/entitlement",
+      "Ordered journal/authority/numbering, audit, inbox/outbox and unresolved job identities"
+    ],
+    "revocation_variants": [
+      {
+        "variant": "RECORD_REMOVED_DOCUMENTARY_RETAINED",
+        "current_policy_revision": "13",
+        "affected_actor": "SELECTED_FOUNDER_OR_ENROLLED",
+        "record_permission": "REMOVED",
+        "return_receipt_lookup": "EXPLICITLY_RETAINED",
+        "default_RECORD": "DENIED",
+        "explicit_RETURN_LOOKUP": "LIMITED_READ_ONLY"
+      },
+      {
+        "variant": "EXPLICIT_RECORD_DENY",
+        "current_policy_revision": "13",
+        "record_permission": "DENY",
+        "historical_policy_11": "RETAINED_AS_HISTORY_ONLY"
+      },
+      {
+        "variant": "ACCOUNT_DISABLED",
+        "affected_actor": "SELECTED_FOUNDER_OR_ENROLLED",
+        "status": "DISABLED"
+      },
+      {
+        "variant": "SESSION_REVOKED",
+        "affected_session": "ORIGINAL_CURRENT_SESSION",
+        "revocation": "PERSISTED",
+        "fresh_permitted_authentication": "REQUIRED_FOR_RENEWED_ACCESS"
+      },
+      {
+        "variant": "DEVICE_REVOKED",
+        "affected_device": "SELECTED_ADMITTED_DEVICE",
+        "admission": "REVOKED"
+      }
+    ]
+  },
+  "retail_fixtures": [
+    {
+      "fixture_id": "F-RETAIL",
+      "instance": "FOUNDER",
+      "actorId": "71000000-0000-4000-8000-000000000011",
+      "original_collector_id": "71000000-0000-4000-8000-000000000011",
+      "saleId": "74000000-0000-4000-8000-000000000001",
+      "genuine_original_source": {
+        "kind": "NORMALIZED_BASE_UNIT_RETAIL",
+        "paid_finalize_at": "2026-10-30T07:00:00Z",
+        "genuine_finalize_operation_and_coverage": "UNBOUND_NATIVE_PAID_SOURCE",
+        "immutable_portions": [
+          {
+            "portionId": "73000000-0000-4000-8000-000000000101",
+            "sold": {
+              "unit": "unit",
+              "scale": 0,
+              "scaled_integer": "7",
+              "exact_decimal": "7"
+            },
+            "unit_price": {
+              "currency": "EGP",
+              "minor": "2200"
+            },
+            "original_paid_allocation": {
+              "currency": "EGP",
+              "minor": "15400"
+            },
+            "original_issued_value": {
+              "currency": "EGP",
+              "minor": "7000"
+            }
+          },
+          {
+            "portionId": "73000000-0000-4000-8000-000000000102",
+            "sold": {
+              "unit": "kg",
+              "scale": 3,
+              "scaled_integer": "2750",
+              "exact_decimal": "2.750"
+            },
+            "unit_price_per_kg": {
+              "currency": "EGP",
+              "minor": "8000"
+            },
+            "original_paid_allocation": {
+              "currency": "EGP",
+              "minor": "22000"
+            },
+            "original_issued_value": {
+              "currency": "EGP",
+              "minor": "8800"
+            }
+          }
+        ]
+      },
+      "post_finalize_baseline": {
+        "stock": {
+          "unit_sku": {
+            "initial": {
+              "unit": "unit",
+              "scale": 0,
+              "scaled_integer": "30",
+              "exact_decimal": "30"
+            },
+            "sold": {
+              "unit": "unit",
+              "scale": 0,
+              "scaled_integer": "7",
+              "exact_decimal": "7"
+            },
+            "sellable": {
+              "unit": "unit",
+              "scale": 0,
+              "scaled_integer": "23",
+              "exact_decimal": "23"
+            },
+            "quarantine": {
+              "unit": "unit",
+              "scale": 0,
+              "scaled_integer": "0",
+              "exact_decimal": "0"
+            },
+            "reserved": {
+              "unit": "unit",
+              "scale": 0,
+              "scaled_integer": "0",
+              "exact_decimal": "0"
+            },
+            "initial_carrying_value": {
+              "currency": "EGP",
+              "minor": "30000"
+            },
+            "issued_value": {
+              "currency": "EGP",
+              "minor": "7000"
+            },
+            "current_carrying_value": {
+              "currency": "EGP",
+              "minor": "23000"
+            }
+          },
+          "kg_sku": {
+            "initial": {
+              "unit": "kg",
+              "scale": 3,
+              "scaled_integer": "12500",
+              "exact_decimal": "12.500"
+            },
+            "sold": {
+              "unit": "kg",
+              "scale": 3,
+              "scaled_integer": "2750",
+              "exact_decimal": "2.750"
+            },
+            "sellable": {
+              "unit": "kg",
+              "scale": 3,
+              "scaled_integer": "9750",
+              "exact_decimal": "9.750"
+            },
+            "quarantine": {
+              "unit": "kg",
+              "scale": 3,
+              "scaled_integer": "0",
+              "exact_decimal": "0.000"
+            },
+            "reserved": {
+              "unit": "kg",
+              "scale": 3,
+              "scaled_integer": "0",
+              "exact_decimal": "0.000"
+            },
+            "initial_carrying_value": {
+              "currency": "EGP",
+              "minor": "40000"
+            },
+            "issued_value": {
+              "currency": "EGP",
+              "minor": "8800"
+            },
+            "current_carrying_value": {
+              "currency": "EGP",
+              "minor": "31200"
+            }
+          }
+        },
+        "sale": {
+          "count": "1",
+          "immutable_net": {
+            "currency": "EGP",
+            "minor": "37400"
+          },
+          "tax": {
+            "currency": "EGP",
+            "minor": "0"
+          },
+          "discount": {
+            "currency": "EGP",
+            "minor": "0"
+          },
+          "charges": {
+            "currency": "EGP",
+            "minor": "0"
+          },
+          "gross": {
+            "currency": "EGP",
+            "minor": "37400"
+          },
+          "collections": {
+            "currency": "EGP",
+            "minor": "37400"
+          },
+          "payment_record_count": "1",
+          "tender": "CASH"
+        },
+        "cash_session": {
+          "opening_float": {
+            "currency": "EGP",
+            "minor": "10000"
+          },
+          "net_cash_collection": {
+            "currency": "EGP",
+            "minor": "37400"
+          },
+          "physical_refund": {
+            "currency": "EGP",
+            "minor": "0"
+          },
+          "expected_cash": {
+            "currency": "EGP",
+            "minor": "47400"
+          }
+        },
+        "entitlement": {
+          "original_unit": {
+            "unit": "unit",
+            "scale": 0,
+            "scaled_integer": "7",
+            "exact_decimal": "7"
+          },
+          "original_kg": {
+            "unit": "kg",
+            "scale": 3,
+            "scaled_integer": "2750",
+            "exact_decimal": "2.750"
+          },
+          "remaining_unit": {
+            "unit": "unit",
+            "scale": 0,
+            "scaled_integer": "7",
+            "exact_decimal": "7"
+          },
+          "remaining_kg": {
+            "unit": "kg",
+            "scale": 3,
+            "scaled_integer": "2750",
+            "exact_decimal": "2.750"
+          },
+          "unit_refundable": {
+            "currency": "EGP",
+            "minor": "15400"
+          },
+          "kg_refundable": {
+            "currency": "EGP",
+            "minor": "22000"
+          },
+          "remaining_refundable": {
+            "currency": "EGP",
+            "minor": "37400"
+          },
+          "accepted_return_count": "0",
+          "refund_count": "0",
+          "refund_due": {
+            "currency": "EGP",
+            "minor": "0"
+          }
+        },
+        "kitchen": {
+          "tasks": "0",
+          "issues": "0",
+          "reversals": "0",
+          "waste_records": "0"
+        }
+      },
+      "states": {
+        "H0": {
+          "head": "PROVED_ABSENT",
+          "orphan_events": "PROVED_NONE",
+          "protected_head_outcome": "NotRecorded(original)",
+          "observed_revision": "0",
+          "recorded_unit": {
+            "unit": "unit",
+            "scale": 0,
+            "scaled_integer": "0",
+            "exact_decimal": "0"
+          },
+          "recorded_kg": {
+            "unit": "kg",
+            "scale": 3,
+            "scaled_integer": "0",
+            "exact_decimal": "0.000"
+          },
+          "physical_nonreceipt_inference": "FORBIDDEN"
+        },
+        "H1": {
+          "revision": "1",
+          "event_count": "1",
+          "recorded_unit": {
+            "unit": "unit",
+            "scale": 0,
+            "scaled_integer": "2",
+            "exact_decimal": "2"
+          },
+          "recorded_kg": {
+            "unit": "kg",
+            "scale": 3,
+            "scaled_integer": "650",
+            "exact_decimal": "0.650"
+          },
+          "latest_operation_id": "72000000-0000-4000-8000-000000000101"
+        },
+        "H2": {
+          "revision": "2",
+          "event_count": "2",
+          "recorded_unit": {
+            "unit": "unit",
+            "scale": 0,
+            "scaled_integer": "3",
+            "exact_decimal": "3"
+          },
+          "recorded_kg": {
+            "unit": "kg",
+            "scale": 3,
+            "scaled_integer": "1550",
+            "exact_decimal": "1.550"
+          },
+          "unobserved_unit": {
+            "unit": "unit",
+            "scale": 0,
+            "scaled_integer": "4",
+            "exact_decimal": "4"
+          },
+          "unobserved_kg": {
+            "unit": "kg",
+            "scale": 3,
+            "scaled_integer": "1200",
+            "exact_decimal": "1.200"
+          },
+          "latest_operation_id": "72000000-0000-4000-8000-000000000102"
+        }
+      },
+      "accepted_operations": [
+        {
+          "label": "E1",
+          "request": {
+            "command": "sales.customer-receipt.write",
+            "version": "1",
+            "operationId": "72000000-0000-4000-8000-000000000101",
+            "trusted_fixture_context": {
+              "originating_actor_id": "71000000-0000-4000-8000-000000000011",
+              "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+              "not_request_payload": true
+            },
+            "semantic_body": {
+              "saleId": "74000000-0000-4000-8000-000000000001",
+              "expectedHeadRevision": "0",
+              "receivedAt": "2026-10-30T07:20:00Z",
+              "receiptTimeZoneId": "Africa/Cairo",
+              "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+              "portions": [
+                {
+                  "portionId": "73000000-0000-4000-8000-000000000101",
+                  "semantic_quantity": {
+                    "unit": "unit",
+                    "scale": 0,
+                    "scaled_integer": "2",
+                    "exact_decimal": "2"
+                  },
+                  "quantity_wire_encoding": "UNBOUND"
+                },
+                {
+                  "portionId": "73000000-0000-4000-8000-000000000102",
+                  "semantic_quantity": {
+                    "unit": "kg",
+                    "scale": 3,
+                    "scaled_integer": "650",
+                    "exact_decimal": "0.650"
+                  },
+                  "quantity_wire_encoding": "UNBOUND"
+                }
+              ]
+            },
+            "native_wire_encoding": "UNBOUND"
+          },
+          "master_commit_instant": "2026-10-30T07:25:00Z",
+        "expected_semantic_result": {
+          "expected_status": "COMMITTED",
+            "canonical_wire_code": "UNBOUND",
+            "saleId": "74000000-0000-4000-8000-000000000001",
+            "eventOperationId": "72000000-0000-4000-8000-000000000101",
+            "newHeadRevision": "1",
+            "receivedAt": "2026-10-30T07:20:00Z",
+            "receiptTimeZoneId": "Africa/Cairo",
+            "recordedAt": "2026-10-30T07:25:00Z",
+            "original_actor_id": "71000000-0000-4000-8000-000000000011",
+            "original_authority_epoch": "7",
+            "all_business_effect_deltas": "ZERO",
+            "application_outcome": "NOT_RUN"
+          }
+        },
+        {
+          "label": "E2",
+          "request": {
+            "command": "sales.customer-receipt.write",
+            "version": "1",
+            "operationId": "72000000-0000-4000-8000-000000000102",
+            "trusted_fixture_context": {
+              "originating_actor_id": "71000000-0000-4000-8000-000000000011",
+              "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+              "not_request_payload": true
+            },
+            "semantic_body": {
+              "saleId": "74000000-0000-4000-8000-000000000001",
+              "expectedHeadRevision": "1",
+              "receivedAt": "2026-10-31T08:30:00Z",
+              "receiptTimeZoneId": "Africa/Cairo",
+              "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+              "portions": [
+                {
+                  "portionId": "73000000-0000-4000-8000-000000000101",
+                  "semantic_quantity": {
+                    "unit": "unit",
+                    "scale": 0,
+                    "scaled_integer": "1",
+                    "exact_decimal": "1"
+                  },
+                  "quantity_wire_encoding": "UNBOUND"
+                },
+                {
+                  "portionId": "73000000-0000-4000-8000-000000000102",
+                  "semantic_quantity": {
+                    "unit": "kg",
+                    "scale": 3,
+                    "scaled_integer": "900",
+                    "exact_decimal": "0.900"
+                  },
+                  "quantity_wire_encoding": "UNBOUND"
+                }
+              ]
+            },
+            "native_wire_encoding": "UNBOUND"
+          },
+          "master_commit_instant": "2026-10-31T08:35:00Z",
+        "expected_semantic_result": {
+          "expected_status": "COMMITTED",
+            "canonical_wire_code": "UNBOUND",
+            "saleId": "74000000-0000-4000-8000-000000000001",
+            "eventOperationId": "72000000-0000-4000-8000-000000000102",
+            "newHeadRevision": "2",
+            "receivedAt": "2026-10-31T08:30:00Z",
+            "receiptTimeZoneId": "Africa/Cairo",
+            "recordedAt": "2026-10-31T08:35:00Z",
+            "original_actor_id": "71000000-0000-4000-8000-000000000011",
+            "original_authority_epoch": "7",
+            "all_business_effect_deltas": "ZERO",
+            "application_outcome": "NOT_RUN"
+          }
+        }
+      ]
+    },
+    {
+      "fixture_id": "F-RETAIL",
+      "instance": "ENROLLED",
+      "actorId": "71000000-0000-4000-8000-000000000012",
+      "original_collector_id": "71000000-0000-4000-8000-000000000012",
+      "saleId": "74000000-0000-4000-8000-000000000002",
+      "genuine_original_source": {
+        "kind": "NORMALIZED_BASE_UNIT_RETAIL",
+        "paid_finalize_at": "2026-10-30T07:00:00Z",
+        "genuine_finalize_operation_and_coverage": "UNBOUND_NATIVE_PAID_SOURCE",
+        "immutable_portions": [
+          {
+            "portionId": "73000000-0000-4000-8000-000000000201",
+            "sold": {
+              "unit": "unit",
+              "scale": 0,
+              "scaled_integer": "7",
+              "exact_decimal": "7"
+            },
+            "unit_price": {
+              "currency": "EGP",
+              "minor": "2200"
+            },
+            "original_paid_allocation": {
+              "currency": "EGP",
+              "minor": "15400"
+            },
+            "original_issued_value": {
+              "currency": "EGP",
+              "minor": "7000"
+            }
+          },
+          {
+            "portionId": "73000000-0000-4000-8000-000000000202",
+            "sold": {
+              "unit": "kg",
+              "scale": 3,
+              "scaled_integer": "2750",
+              "exact_decimal": "2.750"
+            },
+            "unit_price_per_kg": {
+              "currency": "EGP",
+              "minor": "8000"
+            },
+            "original_paid_allocation": {
+              "currency": "EGP",
+              "minor": "22000"
+            },
+            "original_issued_value": {
+              "currency": "EGP",
+              "minor": "8800"
+            }
+          }
+        ]
+      },
+      "post_finalize_baseline": {
+        "stock": {
+          "unit_sku": {
+            "initial": {
+              "unit": "unit",
+              "scale": 0,
+              "scaled_integer": "30",
+              "exact_decimal": "30"
+            },
+            "sold": {
+              "unit": "unit",
+              "scale": 0,
+              "scaled_integer": "7",
+              "exact_decimal": "7"
+            },
+            "sellable": {
+              "unit": "unit",
+              "scale": 0,
+              "scaled_integer": "23",
+              "exact_decimal": "23"
+            },
+            "quarantine": {
+              "unit": "unit",
+              "scale": 0,
+              "scaled_integer": "0",
+              "exact_decimal": "0"
+            },
+            "reserved": {
+              "unit": "unit",
+              "scale": 0,
+              "scaled_integer": "0",
+              "exact_decimal": "0"
+            },
+            "initial_carrying_value": {
+              "currency": "EGP",
+              "minor": "30000"
+            },
+            "issued_value": {
+              "currency": "EGP",
+              "minor": "7000"
+            },
+            "current_carrying_value": {
+              "currency": "EGP",
+              "minor": "23000"
+            }
+          },
+          "kg_sku": {
+            "initial": {
+              "unit": "kg",
+              "scale": 3,
+              "scaled_integer": "12500",
+              "exact_decimal": "12.500"
+            },
+            "sold": {
+              "unit": "kg",
+              "scale": 3,
+              "scaled_integer": "2750",
+              "exact_decimal": "2.750"
+            },
+            "sellable": {
+              "unit": "kg",
+              "scale": 3,
+              "scaled_integer": "9750",
+              "exact_decimal": "9.750"
+            },
+            "quarantine": {
+              "unit": "kg",
+              "scale": 3,
+              "scaled_integer": "0",
+              "exact_decimal": "0.000"
+            },
+            "reserved": {
+              "unit": "kg",
+              "scale": 3,
+              "scaled_integer": "0",
+              "exact_decimal": "0.000"
+            },
+            "initial_carrying_value": {
+              "currency": "EGP",
+              "minor": "40000"
+            },
+            "issued_value": {
+              "currency": "EGP",
+              "minor": "8800"
+            },
+            "current_carrying_value": {
+              "currency": "EGP",
+              "minor": "31200"
+            }
+          }
+        },
+        "sale": {
+          "count": "1",
+          "immutable_net": {
+            "currency": "EGP",
+            "minor": "37400"
+          },
+          "tax": {
+            "currency": "EGP",
+            "minor": "0"
+          },
+          "discount": {
+            "currency": "EGP",
+            "minor": "0"
+          },
+          "charges": {
+            "currency": "EGP",
+            "minor": "0"
+          },
+          "gross": {
+            "currency": "EGP",
+            "minor": "37400"
+          },
+          "collections": {
+            "currency": "EGP",
+            "minor": "37400"
+          },
+          "payment_record_count": "1",
+          "tender": "CASH"
+        },
+        "cash_session": {
+          "opening_float": {
+            "currency": "EGP",
+            "minor": "10000"
+          },
+          "net_cash_collection": {
+            "currency": "EGP",
+            "minor": "37400"
+          },
+          "physical_refund": {
+            "currency": "EGP",
+            "minor": "0"
+          },
+          "expected_cash": {
+            "currency": "EGP",
+            "minor": "47400"
+          }
+        },
+        "entitlement": {
+          "original_unit": {
+            "unit": "unit",
+            "scale": 0,
+            "scaled_integer": "7",
+            "exact_decimal": "7"
+          },
+          "original_kg": {
+            "unit": "kg",
+            "scale": 3,
+            "scaled_integer": "2750",
+            "exact_decimal": "2.750"
+          },
+          "remaining_unit": {
+            "unit": "unit",
+            "scale": 0,
+            "scaled_integer": "7",
+            "exact_decimal": "7"
+          },
+          "remaining_kg": {
+            "unit": "kg",
+            "scale": 3,
+            "scaled_integer": "2750",
+            "exact_decimal": "2.750"
+          },
+          "unit_refundable": {
+            "currency": "EGP",
+            "minor": "15400"
+          },
+          "kg_refundable": {
+            "currency": "EGP",
+            "minor": "22000"
+          },
+          "remaining_refundable": {
+            "currency": "EGP",
+            "minor": "37400"
+          },
+          "accepted_return_count": "0",
+          "refund_count": "0",
+          "refund_due": {
+            "currency": "EGP",
+            "minor": "0"
+          }
+        },
+        "kitchen": {
+          "tasks": "0",
+          "issues": "0",
+          "reversals": "0",
+          "waste_records": "0"
+        }
+      },
+      "states": {
+        "H0": {
+          "head": "PROVED_ABSENT",
+          "orphan_events": "PROVED_NONE",
+          "protected_head_outcome": "NotRecorded(original)",
+          "observed_revision": "0",
+          "recorded_unit": {
+            "unit": "unit",
+            "scale": 0,
+            "scaled_integer": "0",
+            "exact_decimal": "0"
+          },
+          "recorded_kg": {
+            "unit": "kg",
+            "scale": 3,
+            "scaled_integer": "0",
+            "exact_decimal": "0.000"
+          },
+          "physical_nonreceipt_inference": "FORBIDDEN"
+        },
+        "H1": {
+          "revision": "1",
+          "event_count": "1",
+          "recorded_unit": {
+            "unit": "unit",
+            "scale": 0,
+            "scaled_integer": "2",
+            "exact_decimal": "2"
+          },
+          "recorded_kg": {
+            "unit": "kg",
+            "scale": 3,
+            "scaled_integer": "650",
+            "exact_decimal": "0.650"
+          },
+          "latest_operation_id": "72000000-0000-4000-8000-000000000201"
+        },
+        "H2": {
+          "revision": "2",
+          "event_count": "2",
+          "recorded_unit": {
+            "unit": "unit",
+            "scale": 0,
+            "scaled_integer": "3",
+            "exact_decimal": "3"
+          },
+          "recorded_kg": {
+            "unit": "kg",
+            "scale": 3,
+            "scaled_integer": "1550",
+            "exact_decimal": "1.550"
+          },
+          "unobserved_unit": {
+            "unit": "unit",
+            "scale": 0,
+            "scaled_integer": "4",
+            "exact_decimal": "4"
+          },
+          "unobserved_kg": {
+            "unit": "kg",
+            "scale": 3,
+            "scaled_integer": "1200",
+            "exact_decimal": "1.200"
+          },
+          "latest_operation_id": "72000000-0000-4000-8000-000000000202"
+        }
+      },
+      "accepted_operations": [
+        {
+          "label": "E1",
+          "request": {
+            "command": "sales.customer-receipt.write",
+            "version": "1",
+            "operationId": "72000000-0000-4000-8000-000000000201",
+            "trusted_fixture_context": {
+              "originating_actor_id": "71000000-0000-4000-8000-000000000012",
+              "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+              "not_request_payload": true
+            },
+            "semantic_body": {
+              "saleId": "74000000-0000-4000-8000-000000000002",
+              "expectedHeadRevision": "0",
+              "receivedAt": "2026-10-30T07:20:00Z",
+              "receiptTimeZoneId": "Africa/Cairo",
+              "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+              "portions": [
+                {
+                  "portionId": "73000000-0000-4000-8000-000000000201",
+                  "semantic_quantity": {
+                    "unit": "unit",
+                    "scale": 0,
+                    "scaled_integer": "2",
+                    "exact_decimal": "2"
+                  },
+                  "quantity_wire_encoding": "UNBOUND"
+                },
+                {
+                  "portionId": "73000000-0000-4000-8000-000000000202",
+                  "semantic_quantity": {
+                    "unit": "kg",
+                    "scale": 3,
+                    "scaled_integer": "650",
+                    "exact_decimal": "0.650"
+                  },
+                  "quantity_wire_encoding": "UNBOUND"
+                }
+              ]
+            },
+            "native_wire_encoding": "UNBOUND"
+          },
+          "master_commit_instant": "2026-10-30T07:25:00Z",
+        "expected_semantic_result": {
+          "expected_status": "COMMITTED",
+            "canonical_wire_code": "UNBOUND",
+            "saleId": "74000000-0000-4000-8000-000000000002",
+            "eventOperationId": "72000000-0000-4000-8000-000000000201",
+            "newHeadRevision": "1",
+            "receivedAt": "2026-10-30T07:20:00Z",
+            "receiptTimeZoneId": "Africa/Cairo",
+            "recordedAt": "2026-10-30T07:25:00Z",
+            "original_actor_id": "71000000-0000-4000-8000-000000000012",
+            "original_authority_epoch": "7",
+            "all_business_effect_deltas": "ZERO",
+            "application_outcome": "NOT_RUN"
+          }
+        },
+        {
+          "label": "E2",
+          "request": {
+            "command": "sales.customer-receipt.write",
+            "version": "1",
+            "operationId": "72000000-0000-4000-8000-000000000202",
+            "trusted_fixture_context": {
+              "originating_actor_id": "71000000-0000-4000-8000-000000000012",
+              "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+              "not_request_payload": true
+            },
+            "semantic_body": {
+              "saleId": "74000000-0000-4000-8000-000000000002",
+              "expectedHeadRevision": "1",
+              "receivedAt": "2026-10-31T08:30:00Z",
+              "receiptTimeZoneId": "Africa/Cairo",
+              "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+              "portions": [
+                {
+                  "portionId": "73000000-0000-4000-8000-000000000201",
+                  "semantic_quantity": {
+                    "unit": "unit",
+                    "scale": 0,
+                    "scaled_integer": "1",
+                    "exact_decimal": "1"
+                  },
+                  "quantity_wire_encoding": "UNBOUND"
+                },
+                {
+                  "portionId": "73000000-0000-4000-8000-000000000202",
+                  "semantic_quantity": {
+                    "unit": "kg",
+                    "scale": 3,
+                    "scaled_integer": "900",
+                    "exact_decimal": "0.900"
+                  },
+                  "quantity_wire_encoding": "UNBOUND"
+                }
+              ]
+            },
+            "native_wire_encoding": "UNBOUND"
+          },
+          "master_commit_instant": "2026-10-31T08:35:00Z",
+        "expected_semantic_result": {
+          "expected_status": "COMMITTED",
+            "canonical_wire_code": "UNBOUND",
+            "saleId": "74000000-0000-4000-8000-000000000002",
+            "eventOperationId": "72000000-0000-4000-8000-000000000202",
+            "newHeadRevision": "2",
+            "receivedAt": "2026-10-31T08:30:00Z",
+            "receiptTimeZoneId": "Africa/Cairo",
+            "recordedAt": "2026-10-31T08:35:00Z",
+            "original_actor_id": "71000000-0000-4000-8000-000000000012",
+            "original_authority_epoch": "7",
+            "all_business_effect_deltas": "ZERO",
+            "application_outcome": "NOT_RUN"
+          }
+        }
+      ]
+    }
+  ],
+  "ordinary_refused_requests": [
+    {
+      "label": "REFUSE-STALE",
+      "instance": "FOUNDER",
+      "initial_head": "H1",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000111",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000011",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000001",
+          "expectedHeadRevision": "0",
+          "receivedAt": "2026-10-30T07:30:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000101",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "1",
+                "exact_decimal": "1"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-10-30T07:35:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "REVISION_CONFLICT",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "observed_revision": "0",
+        "head_revision_at_original_refusal": "1",
+        "head_revision_after_separate_E2": "2"
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-BEFORE-FINALIZE",
+      "instance": "FOUNDER",
+      "initial_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000112",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000011",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000001",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-10-30T06:59:59Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000101",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "1",
+                "exact_decimal": "1"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-11-01T10:00:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "INVALID_OBSERVATION_TIME",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "seconds_before_finalize": "1"
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-FUTURE",
+      "instance": "FOUNDER",
+      "initial_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000113",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000011",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000001",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T11:00:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000101",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "1",
+                "exact_decimal": "1"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-11-01T10:00:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "INVALID_OBSERVATION_TIME",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "seconds_after_original_master_instant": "3600",
+        "retry_master_instant": "2026-11-01T11:30:00Z",
+        "seconds_before_retry_master_instant": "1800",
+        "must_remain_original_refusal": true
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-ZONE",
+      "instance": "FOUNDER",
+      "initial_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000114",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000011",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000001",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T09:50:00Z",
+          "receiptTimeZoneId": "UTC",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000101",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "1",
+                "exact_decimal": "1"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-11-01T10:00:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "INVALID_ZONE_PROFILE",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "required_explicit_zone": "Africa/Cairo",
+        "automatic_substitution": "FORBIDDEN"
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-ZERO",
+      "instance": "FOUNDER",
+      "initial_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000115",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000011",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000001",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T09:50:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000101",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "0",
+                "exact_decimal": "0"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-11-01T10:00:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "INVALID_QUANTITY",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "positive_quantity_requirement": true
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-NEGATIVE",
+      "instance": "FOUNDER",
+      "initial_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000116",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000011",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000001",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T09:50:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000101",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "-1",
+                "exact_decimal": "-1"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-11-01T10:00:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "INVALID_QUANTITY",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "positive_quantity_requirement": true
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-WRONG-UNIT",
+      "instance": "FOUNDER",
+      "initial_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000117",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000011",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000001",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T09:50:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000101",
+              "semantic_quantity": {
+                "unit": "kg",
+                "scale": 3,
+                "scaled_integer": "1000",
+                "exact_decimal": "1.000"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-11-01T10:00:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "INVALID_UNIT",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "original_unit": "unit",
+        "original_scale": 0,
+        "declared_unit": "kg",
+        "no_conversion": true
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-PRECISION",
+      "instance": "FOUNDER",
+      "initial_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000118",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000011",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000001",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T09:50:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000102",
+              "semantic_quantity": {
+                "unit": "kg",
+                "scale": 4,
+                "scaled_integer": "1",
+                "exact_decimal": "0.0001"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-11-01T10:00:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "PRECISION_UNSUPPORTED",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "original_scale": 3,
+        "requested_scale": 4,
+        "no_rounding": true
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-UNIT-EXCESS",
+      "instance": "FOUNDER",
+      "initial_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000119",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000011",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000001",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T09:50:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000101",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "5",
+                "exact_decimal": "5"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-11-01T10:00:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "QUANTITY_EXCEEDED",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "previously_recorded": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "3",
+          "exact_decimal": "3"
+        },
+        "attempted_total": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "8",
+          "exact_decimal": "8"
+        },
+        "sold": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "7",
+          "exact_decimal": "7"
+        },
+        "excess": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "1",
+          "exact_decimal": "1"
+        }
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-KG-EXCESS",
+      "instance": "FOUNDER",
+      "initial_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000120",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000011",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000001",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T09:50:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000102",
+              "semantic_quantity": {
+                "unit": "kg",
+                "scale": 3,
+                "scaled_integer": "1201",
+                "exact_decimal": "1.201"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-11-01T10:00:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "QUANTITY_EXCEEDED",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "previously_recorded": {
+          "unit": "kg",
+          "scale": 3,
+          "scaled_integer": "1550",
+          "exact_decimal": "1.550"
+        },
+        "attempted_total": {
+          "unit": "kg",
+          "scale": 3,
+          "scaled_integer": "2751",
+          "exact_decimal": "2.751"
+        },
+        "sold": {
+          "unit": "kg",
+          "scale": 3,
+          "scaled_integer": "2750",
+          "exact_decimal": "2.750"
+        },
+        "excess": {
+          "unit": "kg",
+          "scale": 3,
+          "scaled_integer": "1",
+          "exact_decimal": "0.001"
+        }
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-MIXED-EXCESS",
+      "instance": "FOUNDER",
+      "initial_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000121",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000011",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000001",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T09:50:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000101",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "1",
+                "exact_decimal": "1"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            },
+            {
+              "portionId": "73000000-0000-4000-8000-000000000102",
+              "semantic_quantity": {
+                "unit": "kg",
+                "scale": 3,
+                "scaled_integer": "1201",
+                "exact_decimal": "1.201"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-11-01T10:00:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "QUANTITY_EXCEEDED",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "valid_unit_request": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "1",
+          "exact_decimal": "1"
+        },
+        "kg_request": {
+          "unit": "kg",
+          "scale": 3,
+          "scaled_integer": "1201",
+          "exact_decimal": "1.201"
+        },
+        "expected_recorded_after_refusal_unit": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "3",
+          "exact_decimal": "3"
+        },
+        "expected_recorded_after_refusal_kg": {
+          "unit": "kg",
+          "scale": 3,
+          "scaled_integer": "1550",
+          "exact_decimal": "1.550"
+        },
+        "atomic_whole_request_refusal": true
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-STALE",
+      "instance": "ENROLLED",
+      "initial_head": "H1",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000211",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000012",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000002",
+          "expectedHeadRevision": "0",
+          "receivedAt": "2026-10-30T07:30:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000201",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "1",
+                "exact_decimal": "1"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-10-30T07:35:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "REVISION_CONFLICT",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "observed_revision": "0",
+        "head_revision_at_original_refusal": "1",
+        "head_revision_after_separate_E2": "2"
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-BEFORE-FINALIZE",
+      "instance": "ENROLLED",
+      "initial_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000212",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000012",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000002",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-10-30T06:59:59Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000201",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "1",
+                "exact_decimal": "1"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-11-01T10:00:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "INVALID_OBSERVATION_TIME",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "seconds_before_finalize": "1"
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-FUTURE",
+      "instance": "ENROLLED",
+      "initial_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000213",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000012",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000002",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T11:00:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000201",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "1",
+                "exact_decimal": "1"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-11-01T10:00:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "INVALID_OBSERVATION_TIME",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "seconds_after_original_master_instant": "3600",
+        "retry_master_instant": "2026-11-01T11:30:00Z",
+        "seconds_before_retry_master_instant": "1800",
+        "must_remain_original_refusal": true
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-ZONE",
+      "instance": "ENROLLED",
+      "initial_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000214",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000012",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000002",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T09:50:00Z",
+          "receiptTimeZoneId": "UTC",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000201",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "1",
+                "exact_decimal": "1"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-11-01T10:00:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "INVALID_ZONE_PROFILE",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "required_explicit_zone": "Africa/Cairo",
+        "automatic_substitution": "FORBIDDEN"
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-ZERO",
+      "instance": "ENROLLED",
+      "initial_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000215",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000012",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000002",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T09:50:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000201",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "0",
+                "exact_decimal": "0"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-11-01T10:00:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "INVALID_QUANTITY",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "positive_quantity_requirement": true
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-NEGATIVE",
+      "instance": "ENROLLED",
+      "initial_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000216",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000012",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000002",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T09:50:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000201",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "-1",
+                "exact_decimal": "-1"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-11-01T10:00:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "INVALID_QUANTITY",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "positive_quantity_requirement": true
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-WRONG-UNIT",
+      "instance": "ENROLLED",
+      "initial_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000217",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000012",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000002",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T09:50:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000201",
+              "semantic_quantity": {
+                "unit": "kg",
+                "scale": 3,
+                "scaled_integer": "1000",
+                "exact_decimal": "1.000"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-11-01T10:00:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "INVALID_UNIT",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "original_unit": "unit",
+        "original_scale": 0,
+        "declared_unit": "kg",
+        "no_conversion": true
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-PRECISION",
+      "instance": "ENROLLED",
+      "initial_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000218",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000012",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000002",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T09:50:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000202",
+              "semantic_quantity": {
+                "unit": "kg",
+                "scale": 4,
+                "scaled_integer": "1",
+                "exact_decimal": "0.0001"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-11-01T10:00:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "PRECISION_UNSUPPORTED",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "original_scale": 3,
+        "requested_scale": 4,
+        "no_rounding": true
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-UNIT-EXCESS",
+      "instance": "ENROLLED",
+      "initial_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000219",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000012",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000002",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T09:50:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000201",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "5",
+                "exact_decimal": "5"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-11-01T10:00:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "QUANTITY_EXCEEDED",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "previously_recorded": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "3",
+          "exact_decimal": "3"
+        },
+        "attempted_total": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "8",
+          "exact_decimal": "8"
+        },
+        "sold": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "7",
+          "exact_decimal": "7"
+        },
+        "excess": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "1",
+          "exact_decimal": "1"
+        }
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-KG-EXCESS",
+      "instance": "ENROLLED",
+      "initial_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000220",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000012",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000002",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T09:50:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000202",
+              "semantic_quantity": {
+                "unit": "kg",
+                "scale": 3,
+                "scaled_integer": "1201",
+                "exact_decimal": "1.201"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-11-01T10:00:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "QUANTITY_EXCEEDED",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "previously_recorded": {
+          "unit": "kg",
+          "scale": 3,
+          "scaled_integer": "1550",
+          "exact_decimal": "1.550"
+        },
+        "attempted_total": {
+          "unit": "kg",
+          "scale": 3,
+          "scaled_integer": "2751",
+          "exact_decimal": "2.751"
+        },
+        "sold": {
+          "unit": "kg",
+          "scale": 3,
+          "scaled_integer": "2750",
+          "exact_decimal": "2.750"
+        },
+        "excess": {
+          "unit": "kg",
+          "scale": 3,
+          "scaled_integer": "1",
+          "exact_decimal": "0.001"
+        }
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "REFUSE-MIXED-EXCESS",
+      "instance": "ENROLLED",
+      "initial_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000221",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000012",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000002",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T09:50:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000201",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "1",
+                "exact_decimal": "1"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            },
+            {
+              "portionId": "73000000-0000-4000-8000-000000000202",
+              "semantic_quantity": {
+                "unit": "kg",
+                "scale": 3,
+                "scaled_integer": "1201",
+                "exact_decimal": "1.201"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "original_master_evaluation_instant": "2026-11-01T10:00:00Z",
+      "original_normalized_public_refusal_result": "UNBOUND: retain the conclusive original result before reply loss/termination; never fabricate or reevaluate it",
+      "expected_semantic_outcome": "REJECTED",
+      "expected_refusal_class": "QUANTITY_EXCEEDED",
+      "canonical_wire_code": "UNBOUND",
+      "independent_facts": {
+        "valid_unit_request": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "1",
+          "exact_decimal": "1"
+        },
+        "kg_request": {
+          "unit": "kg",
+          "scale": 3,
+          "scaled_integer": "1201",
+          "exact_decimal": "1.201"
+        },
+        "expected_recorded_after_refusal_unit": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "3",
+          "exact_decimal": "3"
+        },
+        "expected_recorded_after_refusal_kg": {
+          "unit": "kg",
+          "scale": 3,
+          "scaled_integer": "1550",
+          "exact_decimal": "1.550"
+        },
+        "atomic_whole_request_refusal": true
+      },
+      "recovered_outcome": "THE_SAME_ORIGINAL_REJECTED_RESULT",
+      "accepted_event_delta": "0",
+      "head_revision_delta": "0",
+      "business_effect_deltas": "ZERO",
+      "outcome": "NOT_RUN"
+    }
+  ],
+  "independent_accepted_controls": [
+    {
+      "label": "CONTROL-AT-FINALIZE",
+      "instance": "FOUNDER",
+      "independent_reset_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000130",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000011",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000001",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-10-30T07:00:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000101",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "1",
+                "exact_decimal": "1"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "master_commit_instant": "2026-11-01T10:00:00Z",
+      "expected_semantic_outcome": "COMMITTED",
+      "canonical_wire_code": "UNBOUND",
+      "expected_head_revision": "3",
+      "expected_event_count": "3",
+      "expected_recorded_unit": {
+        "unit": "unit",
+        "scale": 0,
+        "scaled_integer": "4",
+        "exact_decimal": "4"
+      },
+      "expected_recorded_kg": {
+        "unit": "kg",
+        "scale": 3,
+        "scaled_integer": "1550",
+        "exact_decimal": "1.550"
+      },
+      "business_effect_deltas": "ZERO",
+      "replay": "ORIGINAL_RESULT_WITH_NO_ADDITIONAL_EVENT",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "CONTROL-AT-COMMIT",
+      "instance": "FOUNDER",
+      "independent_reset_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000131",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000011",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000001",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T10:00:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000101",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "1",
+                "exact_decimal": "1"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "master_commit_instant": "2026-11-01T10:00:00Z",
+      "expected_semantic_outcome": "COMMITTED",
+      "canonical_wire_code": "UNBOUND",
+      "expected_head_revision": "3",
+      "expected_event_count": "3",
+      "expected_recorded_unit": {
+        "unit": "unit",
+        "scale": 0,
+        "scaled_integer": "4",
+        "exact_decimal": "4"
+      },
+      "expected_recorded_kg": {
+        "unit": "kg",
+        "scale": 3,
+        "scaled_integer": "1550",
+        "exact_decimal": "1.550"
+      },
+      "business_effect_deltas": "ZERO",
+      "replay": "ORIGINAL_RESULT_WITH_NO_ADDITIONAL_EVENT",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "CONTROL-UNIT-EXACT-FIT",
+      "instance": "FOUNDER",
+      "independent_reset_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000132",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000011",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000001",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T09:50:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000101",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "4",
+                "exact_decimal": "4"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "master_commit_instant": "2026-11-01T10:00:00Z",
+      "expected_semantic_outcome": "COMMITTED",
+      "canonical_wire_code": "UNBOUND",
+      "expected_head_revision": "3",
+      "expected_event_count": "3",
+      "expected_recorded_unit": {
+        "unit": "unit",
+        "scale": 0,
+        "scaled_integer": "7",
+        "exact_decimal": "7"
+      },
+      "expected_recorded_kg": {
+        "unit": "kg",
+        "scale": 3,
+        "scaled_integer": "1550",
+        "exact_decimal": "1.550"
+      },
+      "business_effect_deltas": "ZERO",
+      "replay": "ORIGINAL_RESULT_WITH_NO_ADDITIONAL_EVENT",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "CONTROL-KG-EXACT-FIT",
+      "instance": "FOUNDER",
+      "independent_reset_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000133",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000011",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000001",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T09:50:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000102",
+              "semantic_quantity": {
+                "unit": "kg",
+                "scale": 3,
+                "scaled_integer": "1200",
+                "exact_decimal": "1.200"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "master_commit_instant": "2026-11-01T10:00:00Z",
+      "expected_semantic_outcome": "COMMITTED",
+      "canonical_wire_code": "UNBOUND",
+      "expected_head_revision": "3",
+      "expected_event_count": "3",
+      "expected_recorded_unit": {
+        "unit": "unit",
+        "scale": 0,
+        "scaled_integer": "3",
+        "exact_decimal": "3"
+      },
+      "expected_recorded_kg": {
+        "unit": "kg",
+        "scale": 3,
+        "scaled_integer": "2750",
+        "exact_decimal": "2.750"
+      },
+      "business_effect_deltas": "ZERO",
+      "replay": "ORIGINAL_RESULT_WITH_NO_ADDITIONAL_EVENT",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "CONTROL-AT-FINALIZE",
+      "instance": "ENROLLED",
+      "independent_reset_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000230",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000012",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000002",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-10-30T07:00:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000201",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "1",
+                "exact_decimal": "1"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "master_commit_instant": "2026-11-01T10:00:00Z",
+      "expected_semantic_outcome": "COMMITTED",
+      "canonical_wire_code": "UNBOUND",
+      "expected_head_revision": "3",
+      "expected_event_count": "3",
+      "expected_recorded_unit": {
+        "unit": "unit",
+        "scale": 0,
+        "scaled_integer": "4",
+        "exact_decimal": "4"
+      },
+      "expected_recorded_kg": {
+        "unit": "kg",
+        "scale": 3,
+        "scaled_integer": "1550",
+        "exact_decimal": "1.550"
+      },
+      "business_effect_deltas": "ZERO",
+      "replay": "ORIGINAL_RESULT_WITH_NO_ADDITIONAL_EVENT",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "CONTROL-AT-COMMIT",
+      "instance": "ENROLLED",
+      "independent_reset_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000231",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000012",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000002",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T10:00:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000201",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "1",
+                "exact_decimal": "1"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "master_commit_instant": "2026-11-01T10:00:00Z",
+      "expected_semantic_outcome": "COMMITTED",
+      "canonical_wire_code": "UNBOUND",
+      "expected_head_revision": "3",
+      "expected_event_count": "3",
+      "expected_recorded_unit": {
+        "unit": "unit",
+        "scale": 0,
+        "scaled_integer": "4",
+        "exact_decimal": "4"
+      },
+      "expected_recorded_kg": {
+        "unit": "kg",
+        "scale": 3,
+        "scaled_integer": "1550",
+        "exact_decimal": "1.550"
+      },
+      "business_effect_deltas": "ZERO",
+      "replay": "ORIGINAL_RESULT_WITH_NO_ADDITIONAL_EVENT",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "CONTROL-UNIT-EXACT-FIT",
+      "instance": "ENROLLED",
+      "independent_reset_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000232",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000012",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000002",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T09:50:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000201",
+              "semantic_quantity": {
+                "unit": "unit",
+                "scale": 0,
+                "scaled_integer": "4",
+                "exact_decimal": "4"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "master_commit_instant": "2026-11-01T10:00:00Z",
+      "expected_semantic_outcome": "COMMITTED",
+      "canonical_wire_code": "UNBOUND",
+      "expected_head_revision": "3",
+      "expected_event_count": "3",
+      "expected_recorded_unit": {
+        "unit": "unit",
+        "scale": 0,
+        "scaled_integer": "7",
+        "exact_decimal": "7"
+      },
+      "expected_recorded_kg": {
+        "unit": "kg",
+        "scale": 3,
+        "scaled_integer": "1550",
+        "exact_decimal": "1.550"
+      },
+      "business_effect_deltas": "ZERO",
+      "replay": "ORIGINAL_RESULT_WITH_NO_ADDITIONAL_EVENT",
+      "outcome": "NOT_RUN"
+    },
+    {
+      "label": "CONTROL-KG-EXACT-FIT",
+      "instance": "ENROLLED",
+      "independent_reset_head": "H2",
+      "request": {
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "operationId": "72000000-0000-4000-8000-000000000233",
+        "trusted_fixture_context": {
+          "originating_actor_id": "71000000-0000-4000-8000-000000000012",
+          "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+          "not_request_payload": true
+        },
+        "semantic_body": {
+          "saleId": "74000000-0000-4000-8000-000000000002",
+          "expectedHeadRevision": "2",
+          "receivedAt": "2026-11-01T09:50:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "73000000-0000-4000-8000-000000000202",
+              "semantic_quantity": {
+                "unit": "kg",
+                "scale": 3,
+                "scaled_integer": "1200",
+                "exact_decimal": "1.200"
+              },
+              "quantity_wire_encoding": "UNBOUND"
+            }
+          ]
+        },
+        "native_wire_encoding": "UNBOUND"
+      },
+      "master_commit_instant": "2026-11-01T10:00:00Z",
+      "expected_semantic_outcome": "COMMITTED",
+      "canonical_wire_code": "UNBOUND",
+      "expected_head_revision": "3",
+      "expected_event_count": "3",
+      "expected_recorded_unit": {
+        "unit": "unit",
+        "scale": 0,
+        "scaled_integer": "3",
+        "exact_decimal": "3"
+      },
+      "expected_recorded_kg": {
+        "unit": "kg",
+        "scale": 3,
+        "scaled_integer": "2750",
+        "exact_decimal": "2.750"
+      },
+      "business_effect_deltas": "ZERO",
+      "replay": "ORIGINAL_RESULT_WITH_NO_ADDITIONAL_EVENT",
+      "outcome": "NOT_RUN"
+    }
+  ],
+  "capacity_fixtures": [
+    {
+      "fixture_id": "F-EVENT-CAPACITY",
+      "instance": "FOUNDER",
+      "actorId": "71000000-0000-4000-8000-000000000011",
+      "saleId": "74000000-0000-4000-8000-000000000003",
+      "original_collector_id": "71000000-0000-4000-8000-000000000011",
+      "original": {
+        "kind": "GENUINE_NORMALIZED_PAID_RETAIL",
+        "paid_finalize_at": "2026-10-30T06:00:00Z",
+        "portionId": "73000000-0000-4000-8000-000000000301",
+        "sold": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "128",
+          "exact_decimal": "128"
+        },
+        "unit_price": {
+          "currency": "EGP",
+          "minor": "100"
+        },
+        "paid_allocation": {
+          "currency": "EGP",
+          "minor": "12800"
+        },
+        "source_binding": "UNBOUND"
+      },
+      "post_finalize_baseline": {
+        "stock_initial": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "1000",
+          "exact_decimal": "1000"
+        },
+        "stock_sold": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "128",
+          "exact_decimal": "128"
+        },
+        "stock_sellable": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "872",
+          "exact_decimal": "872"
+        },
+        "stock_reserved": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "0",
+          "exact_decimal": "0"
+        },
+        "unit_cost": {
+          "currency": "EGP",
+          "minor": "25"
+        },
+        "initial_carrying_value": {
+          "currency": "EGP",
+          "minor": "25000"
+        },
+        "issued_value": {
+          "currency": "EGP",
+          "minor": "3200"
+        },
+        "current_carrying_value": {
+          "currency": "EGP",
+          "minor": "21800"
+        },
+        "sale_count": "1",
+        "sale_gross": {
+          "currency": "EGP",
+          "minor": "12800"
+        },
+        "payment_count": "1",
+        "cash_collection": {
+          "currency": "EGP",
+          "minor": "12800"
+        },
+        "opening_float": {
+          "currency": "EGP",
+          "minor": "10000"
+        },
+        "expected_cash": {
+          "currency": "EGP",
+          "minor": "22800"
+        },
+        "remaining_return_quantity": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "128",
+          "exact_decimal": "128"
+        },
+        "remaining_refundable": {
+          "currency": "EGP",
+          "minor": "12800"
+        },
+        "accepted_returns": "0",
+        "refund_count": "0",
+        "refund_due": {
+          "currency": "EGP",
+          "minor": "0"
+        },
+        "kitchen_tasks": "0"
+      },
+      "committed_series_1_through_63": {
+        "definition": "Shorthand for exactly 63 distinct immutable synthetic observation events; no event may be collapsed or omitted.",
+        "first_index": 1,
+        "last_index": 63,
+        "count": "63",
+        "quantity_per_event": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "1",
+          "exact_decimal": "1"
+        },
+        "operation_uuid_prefix": "75000000-0000-4000-8000-",
+        "operation_uuid_last_12_decimal_digits": "1000 + index, left padded with zeros to 12 digits",
+        "first_operation_id": "75000000-0000-4000-8000-000000001001",
+        "last_operation_id": "75000000-0000-4000-8000-000000001063",
+        "request_sale_id": "74000000-0000-4000-8000-000000000003",
+        "request_portion_id": "73000000-0000-4000-8000-000000000301",
+        "originating_actor_id": "71000000-0000-4000-8000-000000000011",
+        "expected_head_revision": "index - 1",
+        "committed_new_head_revision": "index",
+        "receivedAt_exact_definition": "2026-10-30T06:01:00Z + index seconds",
+        "first_receivedAt": "2026-10-30T06:01:01Z",
+        "last_receivedAt": "2026-10-30T06:02:03Z",
+        "recordedAt_exact_definition": "2026-10-30T06:05:00Z + index seconds",
+        "first_recordedAt": "2026-10-30T06:05:01Z",
+        "last_recordedAt": "2026-10-30T06:06:03Z",
+        "receiptTimeZoneId": "Africa/Cairo",
+        "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+        "original_authority_epoch": "7",
+        "original_policy_revision": "11",
+        "outcome": "NOT_RUN"
+      },
+      "H63": {
+        "revision": "63",
+        "event_count": "63",
+        "recorded": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "63",
+          "exact_decimal": "63"
+        },
+        "unobserved": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "65",
+          "exact_decimal": "65"
+        },
+        "latest_operation_id": "75000000-0000-4000-8000-000000001063"
+      },
+      "event64": {
+        "request": {
+          "command": "sales.customer-receipt.write",
+          "version": "1",
+          "operationId": "75000000-0000-4000-8000-000000001064",
+          "trusted_fixture_context": {
+            "originating_actor_id": "71000000-0000-4000-8000-000000000011",
+            "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+            "not_request_payload": true
+          },
+          "semantic_body": {
+            "saleId": "74000000-0000-4000-8000-000000000003",
+            "expectedHeadRevision": "63",
+            "receivedAt": "2026-10-30T06:02:04Z",
+            "receiptTimeZoneId": "Africa/Cairo",
+            "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+            "portions": [
+              {
+                "portionId": "73000000-0000-4000-8000-000000000301",
+                "semantic_quantity": {
+                  "unit": "unit",
+                  "scale": 0,
+                  "scaled_integer": "1",
+                  "exact_decimal": "1"
+                },
+                "quantity_wire_encoding": "UNBOUND"
+              }
+            ]
+          },
+          "native_wire_encoding": "UNBOUND"
+        },
+        "master_commit_instant": "2026-10-30T06:06:04Z",
+        "expected_semantic_outcome": "COMMITTED",
+        "canonical_wire_code": "UNBOUND",
+        "new_head_revision": "64",
+        "new_event_count": "64",
+        "recorded": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "64",
+          "exact_decimal": "64"
+        },
+        "unobserved": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "64",
+          "exact_decimal": "64"
+        },
+        "outcome": "NOT_RUN"
+      },
+      "event65": {
+        "request": {
+          "command": "sales.customer-receipt.write",
+          "version": "1",
+          "operationId": "75000000-0000-4000-8000-000000001065",
+          "trusted_fixture_context": {
+            "originating_actor_id": "71000000-0000-4000-8000-000000000011",
+            "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+            "not_request_payload": true
+          },
+          "semantic_body": {
+            "saleId": "74000000-0000-4000-8000-000000000003",
+            "expectedHeadRevision": "64",
+            "receivedAt": "2026-10-30T06:02:05Z",
+            "receiptTimeZoneId": "Africa/Cairo",
+            "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+            "portions": [
+              {
+                "portionId": "73000000-0000-4000-8000-000000000301",
+                "semantic_quantity": {
+                  "unit": "unit",
+                  "scale": 0,
+                  "scaled_integer": "1",
+                  "exact_decimal": "1"
+                },
+                "quantity_wire_encoding": "UNBOUND"
+              }
+            ]
+          },
+          "native_wire_encoding": "UNBOUND"
+        },
+        "original_master_evaluation_instant": "2026-10-30T06:06:05Z",
+        "expected_semantic_outcome": "REJECTED",
+        "expected_refusal_class": "CAPACITY",
+        "canonical_wire_code": "UNBOUND",
+        "head_revision": "64",
+        "event_count": "64",
+        "recorded": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "64",
+          "exact_decimal": "64"
+        },
+        "quantity_if_committed": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "65",
+          "exact_decimal": "65"
+        },
+        "sold": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "128",
+          "exact_decimal": "128"
+        },
+        "accepted_event_delta": "0",
+        "head_revision_delta": "0",
+        "recovery": "THE_SAME_ORIGINAL_CAPACITY_REFUSAL",
+        "outcome": "NOT_RUN"
+      },
+      "byte_safety_prerequisite": {
+        "request_limit_bytes": "8192",
+        "aggregate_limit_bytes": "65536",
+        "exact_encoding": "UNBOUND",
+        "must_independently_prove_all_selected_requests_and_H64_fit_before_execution": true
+      },
+      "all_receipt_money_stock_entitlement_deltas": "ZERO"
+    },
+    {
+      "fixture_id": "F-EVENT-CAPACITY",
+      "instance": "ENROLLED",
+      "actorId": "71000000-0000-4000-8000-000000000012",
+      "saleId": "74000000-0000-4000-8000-000000000004",
+      "original_collector_id": "71000000-0000-4000-8000-000000000012",
+      "original": {
+        "kind": "GENUINE_NORMALIZED_PAID_RETAIL",
+        "paid_finalize_at": "2026-10-30T06:00:00Z",
+        "portionId": "73000000-0000-4000-8000-000000000401",
+        "sold": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "128",
+          "exact_decimal": "128"
+        },
+        "unit_price": {
+          "currency": "EGP",
+          "minor": "100"
+        },
+        "paid_allocation": {
+          "currency": "EGP",
+          "minor": "12800"
+        },
+        "source_binding": "UNBOUND"
+      },
+      "post_finalize_baseline": {
+        "stock_initial": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "1000",
+          "exact_decimal": "1000"
+        },
+        "stock_sold": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "128",
+          "exact_decimal": "128"
+        },
+        "stock_sellable": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "872",
+          "exact_decimal": "872"
+        },
+        "stock_reserved": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "0",
+          "exact_decimal": "0"
+        },
+        "unit_cost": {
+          "currency": "EGP",
+          "minor": "25"
+        },
+        "initial_carrying_value": {
+          "currency": "EGP",
+          "minor": "25000"
+        },
+        "issued_value": {
+          "currency": "EGP",
+          "minor": "3200"
+        },
+        "current_carrying_value": {
+          "currency": "EGP",
+          "minor": "21800"
+        },
+        "sale_count": "1",
+        "sale_gross": {
+          "currency": "EGP",
+          "minor": "12800"
+        },
+        "payment_count": "1",
+        "cash_collection": {
+          "currency": "EGP",
+          "minor": "12800"
+        },
+        "opening_float": {
+          "currency": "EGP",
+          "minor": "10000"
+        },
+        "expected_cash": {
+          "currency": "EGP",
+          "minor": "22800"
+        },
+        "remaining_return_quantity": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "128",
+          "exact_decimal": "128"
+        },
+        "remaining_refundable": {
+          "currency": "EGP",
+          "minor": "12800"
+        },
+        "accepted_returns": "0",
+        "refund_count": "0",
+        "refund_due": {
+          "currency": "EGP",
+          "minor": "0"
+        },
+        "kitchen_tasks": "0"
+      },
+      "committed_series_1_through_63": {
+        "definition": "Shorthand for exactly 63 distinct immutable synthetic observation events; no event may be collapsed or omitted.",
+        "first_index": 1,
+        "last_index": 63,
+        "count": "63",
+        "quantity_per_event": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "1",
+          "exact_decimal": "1"
+        },
+        "operation_uuid_prefix": "75000000-0000-4000-8000-",
+        "operation_uuid_last_12_decimal_digits": "2000 + index, left padded with zeros to 12 digits",
+        "first_operation_id": "75000000-0000-4000-8000-000000002001",
+        "last_operation_id": "75000000-0000-4000-8000-000000002063",
+        "request_sale_id": "74000000-0000-4000-8000-000000000004",
+        "request_portion_id": "73000000-0000-4000-8000-000000000401",
+        "originating_actor_id": "71000000-0000-4000-8000-000000000012",
+        "expected_head_revision": "index - 1",
+        "committed_new_head_revision": "index",
+        "receivedAt_exact_definition": "2026-10-30T06:01:00Z + index seconds",
+        "first_receivedAt": "2026-10-30T06:01:01Z",
+        "last_receivedAt": "2026-10-30T06:02:03Z",
+        "recordedAt_exact_definition": "2026-10-30T06:05:00Z + index seconds",
+        "first_recordedAt": "2026-10-30T06:05:01Z",
+        "last_recordedAt": "2026-10-30T06:06:03Z",
+        "receiptTimeZoneId": "Africa/Cairo",
+        "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+        "original_authority_epoch": "7",
+        "original_policy_revision": "11",
+        "outcome": "NOT_RUN"
+      },
+      "H63": {
+        "revision": "63",
+        "event_count": "63",
+        "recorded": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "63",
+          "exact_decimal": "63"
+        },
+        "unobserved": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "65",
+          "exact_decimal": "65"
+        },
+        "latest_operation_id": "75000000-0000-4000-8000-000000002063"
+      },
+      "event64": {
+        "request": {
+          "command": "sales.customer-receipt.write",
+          "version": "1",
+          "operationId": "75000000-0000-4000-8000-000000002064",
+          "trusted_fixture_context": {
+            "originating_actor_id": "71000000-0000-4000-8000-000000000012",
+            "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+            "not_request_payload": true
+          },
+          "semantic_body": {
+            "saleId": "74000000-0000-4000-8000-000000000004",
+            "expectedHeadRevision": "63",
+            "receivedAt": "2026-10-30T06:02:04Z",
+            "receiptTimeZoneId": "Africa/Cairo",
+            "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+            "portions": [
+              {
+                "portionId": "73000000-0000-4000-8000-000000000401",
+                "semantic_quantity": {
+                  "unit": "unit",
+                  "scale": 0,
+                  "scaled_integer": "1",
+                  "exact_decimal": "1"
+                },
+                "quantity_wire_encoding": "UNBOUND"
+              }
+            ]
+          },
+          "native_wire_encoding": "UNBOUND"
+        },
+        "master_commit_instant": "2026-10-30T06:06:04Z",
+        "expected_semantic_outcome": "COMMITTED",
+        "canonical_wire_code": "UNBOUND",
+        "new_head_revision": "64",
+        "new_event_count": "64",
+        "recorded": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "64",
+          "exact_decimal": "64"
+        },
+        "unobserved": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "64",
+          "exact_decimal": "64"
+        },
+        "outcome": "NOT_RUN"
+      },
+      "event65": {
+        "request": {
+          "command": "sales.customer-receipt.write",
+          "version": "1",
+          "operationId": "75000000-0000-4000-8000-000000002065",
+          "trusted_fixture_context": {
+            "originating_actor_id": "71000000-0000-4000-8000-000000000012",
+            "effective_branch_id": "71000000-0000-4000-8000-000000000003",
+            "not_request_payload": true
+          },
+          "semantic_body": {
+            "saleId": "74000000-0000-4000-8000-000000000004",
+            "expectedHeadRevision": "64",
+            "receivedAt": "2026-10-30T06:02:05Z",
+            "receiptTimeZoneId": "Africa/Cairo",
+            "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+            "portions": [
+              {
+                "portionId": "73000000-0000-4000-8000-000000000401",
+                "semantic_quantity": {
+                  "unit": "unit",
+                  "scale": 0,
+                  "scaled_integer": "1",
+                  "exact_decimal": "1"
+                },
+                "quantity_wire_encoding": "UNBOUND"
+              }
+            ]
+          },
+          "native_wire_encoding": "UNBOUND"
+        },
+        "original_master_evaluation_instant": "2026-10-30T06:06:05Z",
+        "expected_semantic_outcome": "REJECTED",
+        "expected_refusal_class": "CAPACITY",
+        "canonical_wire_code": "UNBOUND",
+        "head_revision": "64",
+        "event_count": "64",
+        "recorded": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "64",
+          "exact_decimal": "64"
+        },
+        "quantity_if_committed": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "65",
+          "exact_decimal": "65"
+        },
+        "sold": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "128",
+          "exact_decimal": "128"
+        },
+        "accepted_event_delta": "0",
+        "head_revision_delta": "0",
+        "recovery": "THE_SAME_ORIGINAL_CAPACITY_REFUSAL",
+        "outcome": "NOT_RUN"
+      },
+      "byte_safety_prerequisite": {
+        "request_limit_bytes": "8192",
+        "aggregate_limit_bytes": "65536",
+        "exact_encoding": "UNBOUND",
+        "must_independently_prove_all_selected_requests_and_H64_fit_before_execution": true
+      },
+      "all_receipt_money_stock_entitlement_deltas": "ZERO"
+    }
+  ],
+  "rights_consumed": {
+    "fixture_id": "RIGHTS-CONSUMED",
+    "basis": "F-RETAIL with a separate legitimately accepted two-unit return, quarantined and refund not yet physically paid",
+    "original_sold_unit": {
+      "unit": "unit",
+      "scale": 0,
+      "scaled_integer": "7",
+      "exact_decimal": "7"
+    },
+    "original_sold_kg": {
+      "unit": "kg",
+      "scale": 3,
+      "scaled_integer": "2750",
+      "exact_decimal": "2.750"
+    },
+    "receipt_head_revision": "2",
+    "receipt_event_count": "2",
+    "receipt_recorded_unit": {
+      "unit": "unit",
+      "scale": 0,
+      "scaled_integer": "3",
+      "exact_decimal": "3"
+    },
+    "receipt_recorded_kg": {
+      "unit": "kg",
+      "scale": 3,
+      "scaled_integer": "1550",
+      "exact_decimal": "1.550"
+    },
+    "accepted_return_unit": {
+      "unit": "unit",
+      "scale": 0,
+      "scaled_integer": "2",
+      "exact_decimal": "2"
+    },
+    "accepted_return_kg": {
+      "unit": "kg",
+      "scale": 3,
+      "scaled_integer": "0",
+      "exact_decimal": "0.000"
+    },
+    "accepted_return_value": {
+      "currency": "EGP",
+      "minor": "4400"
+    },
+    "remaining_entitlement_unit": {
+      "unit": "unit",
+      "scale": 0,
+      "scaled_integer": "5",
+      "exact_decimal": "5"
+    },
+    "remaining_entitlement_kg": {
+      "unit": "kg",
+      "scale": 3,
+      "scaled_integer": "2750",
+      "exact_decimal": "2.750"
+    },
+    "remaining_unit_refundable": {
+      "currency": "EGP",
+      "minor": "11000"
+    },
+    "remaining_kg_refundable": {
+      "currency": "EGP",
+      "minor": "22000"
+    },
+    "remaining_refundable": {
+      "currency": "EGP",
+      "minor": "33000"
+    },
+    "refund_due": {
+      "currency": "EGP",
+      "minor": "4400"
+    },
+    "actual_refund": {
+      "currency": "EGP",
+      "minor": "0"
+    },
+    "cash_expected": {
+      "currency": "EGP",
+      "minor": "47400"
+    },
+    "original_sale_gross": {
+      "currency": "EGP",
+      "minor": "37400"
+    },
+    "original_cash_collection": {
+      "currency": "EGP",
+      "minor": "37400"
+    },
+    "sellable_unit": {
+      "unit": "unit",
+      "scale": 0,
+      "scaled_integer": "23",
+      "exact_decimal": "23"
+    },
+    "quarantine_unit": {
+      "unit": "unit",
+      "scale": 0,
+      "scaled_integer": "2",
+      "exact_decimal": "2"
+    },
+    "sellable_unit_value": {
+      "currency": "EGP",
+      "minor": "23000"
+    },
+    "quarantine_unit_value": {
+      "currency": "EGP",
+      "minor": "2000"
+    },
+    "total_owned_unit": {
+      "unit": "unit",
+      "scale": 0,
+      "scaled_integer": "25",
+      "exact_decimal": "25"
+    },
+    "total_owned_unit_value": {
+      "currency": "EGP",
+      "minor": "25000"
+    },
+    "sellable_kg": {
+      "unit": "kg",
+      "scale": 3,
+      "scaled_integer": "9750",
+      "exact_decimal": "9.750"
+    },
+    "kg_carrying_value": {
+      "currency": "EGP",
+      "minor": "31200"
+    },
+    "reservations_unit": {
+      "unit": "unit",
+      "scale": 0,
+      "scaled_integer": "0",
+      "exact_decimal": "0"
+    },
+    "reservations_kg": {
+      "unit": "kg",
+      "scale": 3,
+      "scaled_integer": "0",
+      "exact_decimal": "0.000"
+    },
+    "application_binding": "UNBOUND",
+    "receipt_recovery_deltas": "ZERO",
+    "return_date_attribution_and_qualification": "UNBOUND_SEPARATE_SCOPE",
+    "outcome": "NOT_RUN"
+  },
+  "complete_restore": {
+    "fixture_id": "F-RESTORE-COMPLETE",
+    "definition": "One coherent synthetic branch cut combining both F-RETAIL instances at H2 and both F-EVENT-CAPACITY instances at H64, with ordinary refused histories and CURRENT-12.",
+    "retail_sales": [
+      "74000000-0000-4000-8000-000000000001",
+      "74000000-0000-4000-8000-000000000002"
+    ],
+    "capacity_sales": [
+      "74000000-0000-4000-8000-000000000003",
+      "74000000-0000-4000-8000-000000000004"
+    ],
+    "current_state": "CURRENT-12",
+    "snapshot_native_format": "UNBOUND",
+    "coherent_wal_journal_cut": "REQUIRED_UNBOUND",
+    "cut_after": "2026-11-01T11:30:00Z",
+    "original_authority_epoch": "7",
+    "authorized_target_epoch": "8",
+    "target_device_id": "71000000-0000-4000-8000-000000000025",
+    "target_before_activation": "NON_AUTHORITATIVE",
+    "old_authority_retirement_isolation": "REQUIRED_BEFORE_ACTIVATION",
+    "fresh_target_keys_and_sessions": "REQUIRED_NO_CLONING",
+    "aggregate_post_finalize_baseline": {
+      "stock_unit": {
+        "initial": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "60",
+          "exact_decimal": "60"
+        },
+        "sold": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "14",
+          "exact_decimal": "14"
+        },
+        "sellable": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "46",
+          "exact_decimal": "46"
+        },
+        "reserved": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "0",
+          "exact_decimal": "0"
+        },
+        "issued_value": {
+          "currency": "EGP",
+          "minor": "14000"
+        },
+        "carrying_value": {
+          "currency": "EGP",
+          "minor": "46000"
+        }
+      },
+      "stock_kg": {
+        "initial": {
+          "unit": "kg",
+          "scale": 3,
+          "scaled_integer": "25000",
+          "exact_decimal": "25.000"
+        },
+        "sold": {
+          "unit": "kg",
+          "scale": 3,
+          "scaled_integer": "5500",
+          "exact_decimal": "5.500"
+        },
+        "sellable": {
+          "unit": "kg",
+          "scale": 3,
+          "scaled_integer": "19500",
+          "exact_decimal": "19.500"
+        },
+        "reserved": {
+          "unit": "kg",
+          "scale": 3,
+          "scaled_integer": "0",
+          "exact_decimal": "0.000"
+        },
+        "issued_value": {
+          "currency": "EGP",
+          "minor": "17600"
+        },
+        "carrying_value": {
+          "currency": "EGP",
+          "minor": "62400"
+        }
+      },
+      "stock_capacity_sku": {
+        "initial": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "2000",
+          "exact_decimal": "2000"
+        },
+        "sold": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "256",
+          "exact_decimal": "256"
+        },
+        "sellable": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "1744",
+          "exact_decimal": "1744"
+        },
+        "reserved": {
+          "unit": "unit",
+          "scale": 0,
+          "scaled_integer": "0",
+          "exact_decimal": "0"
+        },
+        "issued_value": {
+          "currency": "EGP",
+          "minor": "6400"
+        },
+        "carrying_value": {
+          "currency": "EGP",
+          "minor": "43600"
+        }
+      },
+      "sales_count": "4",
+      "payment_record_count": "4",
+      "sale_gross_total": {
+        "currency": "EGP",
+        "minor": "100400"
+      },
+      "cash_collection_total": {
+        "currency": "EGP",
+        "minor": "100400"
+      },
+      "cash_sessions": [
+        {
+          "actorId": "71000000-0000-4000-8000-000000000011",
+          "opening_float": {
+            "currency": "EGP",
+            "minor": "10000"
+          },
+          "retail_collection": {
+            "currency": "EGP",
+            "minor": "37400"
+          },
+          "capacity_sale_collection": {
+            "currency": "EGP",
+            "minor": "12800"
+          },
+          "cash_collection": {
+            "currency": "EGP",
+            "minor": "50200"
+          },
+          "expected_cash": {
+            "currency": "EGP",
+            "minor": "60200"
+          }
+        },
+        {
+          "actorId": "71000000-0000-4000-8000-000000000012",
+          "opening_float": {
+            "currency": "EGP",
+            "minor": "10000"
+          },
+          "retail_collection": {
+            "currency": "EGP",
+            "minor": "37400"
+          },
+          "capacity_sale_collection": {
+            "currency": "EGP",
+            "minor": "12800"
+          },
+          "cash_collection": {
+            "currency": "EGP",
+            "minor": "50200"
+          },
+          "expected_cash": {
+            "currency": "EGP",
+            "minor": "60200"
+          }
+        }
+      ],
+      "total_opening_float": {
+        "currency": "EGP",
+        "minor": "20000"
+      },
+      "expected_cash_total": {
+        "currency": "EGP",
+        "minor": "120400"
+      },
+      "remaining_retail_unit": {
+        "unit": "unit",
+        "scale": 0,
+        "scaled_integer": "14",
+        "exact_decimal": "14"
+      },
+      "remaining_retail_kg": {
+        "unit": "kg",
+        "scale": 3,
+        "scaled_integer": "5500",
+        "exact_decimal": "5.500"
+      },
+      "remaining_capacity_units": {
+        "unit": "unit",
+        "scale": 0,
+        "scaled_integer": "256",
+        "exact_decimal": "256"
+      },
+      "remaining_refundable_total": {
+        "currency": "EGP",
+        "minor": "100400"
+      },
+      "accepted_returns": "0",
+      "actual_refunds": {
+        "currency": "EGP",
+        "minor": "0"
+      },
+      "refund_due": {
+        "currency": "EGP",
+        "minor": "0"
+      },
+      "kitchen_tasks": "0"
+    },
+    "receipt_state": {
+      "retail_heads": "2",
+      "retail_head_revision_each": "2",
+      "retail_event_count_each": "2",
+      "retail_recorded_unit_each": {
+        "unit": "unit",
+        "scale": 0,
+        "scaled_integer": "3",
+        "exact_decimal": "3"
+      },
+      "retail_recorded_kg_each": {
+        "unit": "kg",
+        "scale": 3,
+        "scaled_integer": "1550",
+        "exact_decimal": "1.550"
+      },
+      "capacity_heads": "2",
+      "capacity_head_revision_each": "64",
+      "capacity_event_count_each": "64",
+      "capacity_recorded_unit_each": {
+        "unit": "unit",
+        "scale": 0,
+        "scaled_integer": "64",
+        "exact_decimal": "64"
+      },
+      "accepted_event_total": "132",
+      "ordinary_refusals": "Both instances of REFUSE-STALE/BEFORE-FINALIZE/FUTURE/ZONE/ZERO/NEGATIVE/WRONG-UNIT/PRECISION/UNIT-EXCESS/KG-EXCESS/MIXED-EXCESS and both capacity event65 requests",
+      "ordinary_refusal_count": "24",
+      "ordinary_refusal_accepted_event_delta": "0"
+    },
+    "audit_and_outbox": "All original identities/content retained; job attempts may legitimately progress without duplicate evidence/business effects",
+    "recovered_result_rule": "Every original result unchanged, including original authority/time/revision; routing epoch/fresh auth never changes actor/body identity",
+    "activated_revocation_variant": "Repeat with complete persisted case-07 current revocation; retain history and enforce current denial",
+    "outcome": "NOT_RUN"
+  },
+  "unavailable_sources": {
+    "fixture_id": "F-UNAVAILABLE",
+    "native_fault_bindings": "UNBOUND",
+    "isolated_synthetic_copy_only": true,
+    "preserved_artifacts_must_not_be_overwritten": true,
+    "variants": [
+      {
+        "kind": "ORIGINAL_MISSING_OR_PARTIAL",
+        "expected": "UNAVAILABLE_NOT_NotRecorded"
+      },
+      {
+        "kind": "ORIGINAL_PAID_FINALIZE_CORRUPT_OR_UNVERIFIABLE",
+        "expected": "UNAVAILABLE_NOT_NEW_REVISION_ZERO_AUTHORITY"
+      },
+      {
+        "kind": "UNSUPPORTED_ORIGINAL_FOOD_OR_BASE_UNIT_PROFILE",
+        "expected": "UNSUPPORTED_UNAVAILABLE_NOT_REINTERPRETED_RETAIL"
+      },
+      {
+        "kind": "HEAD_ABSENT_E1_PRESENT",
+        "expected": "ORPHAN_INCONSISTENT_UNAVAILABLE_NOT_PROVED_ABSENCE"
+      },
+      {
+        "kind": "HEAD_EVENT_COUNT_2_WITH_ONE_EXPECTED_EVENT_MISSING",
+        "expected": "INCONSISTENT_UNAVAILABLE_NOT_TRUNCATION"
+      },
+      {
+        "kind": "HEAD_KG_CUMULATIVE_1_500_VS_IMMUTABLE_EVENT_SUM_1_550",
+        "head_recorded": {
+          "unit": "kg",
+          "scale": 3,
+          "scaled_integer": "1500",
+          "exact_decimal": "1.500"
+        },
+        "event_sum": {
+          "unit": "kg",
+          "scale": 3,
+          "scaled_integer": "1550",
+          "exact_decimal": "1.550"
+        },
+        "discrepancy": {
+          "unit": "kg",
+          "scale": 3,
+          "scaled_integer": "50",
+          "exact_decimal": "0.050"
+        },
+        "expected": "INCONSISTENT_UNAVAILABLE_NOT_AUTO_REPAIR"
+      },
+      {
+        "kind": "VALID_HEAD_UNRELATED_EXPLICIT_EVENT_ID_MISSING",
+        "expected": "DISTINCT_MISSING_EVENT_NOT_LATEST_SUBSTITUTION"
+      },
+      {
+        "kind": "CURRENT_ACCOUNT_CREDENTIAL_GRANT_ADMISSION_POLICY_AUTHORITY_MISSING_CORRUPT_UNSUPPORTED",
+        "expected": "FAIL_CLOSED_UNAVAILABLE_RECOVERY_OR_COMPATIBILITY_NO_HISTORICAL_AUTHORITY_BOOTSTRAP"
+      },
+      {
+        "kind": "TRUNCATED_TAMPERED_WRONG_KEY_SCHEMA_BRANCH_ENVIRONMENT_RESTORE",
+        "expected": "REJECTED_UNAVAILABLE_OLD_USABLE_STATE_RETAINED_TARGET_NON_AUTHORITATIVE"
+      },
+      {
+        "kind": "INCOMPLETE_STALE_CUT_KNOWN_ACCEPTED_OR_REFUSED_TAIL_ABSENT",
+        "expected": "DISCLOSED_CUT_GAPS_RECONCILIATION_NOT_PROVED_OPERATION_ABSENCE_NEW_EXECUTION_OR_MASTER_AUTHORITY"
+      }
+    ],
+    "all_business_effect_deltas": "ZERO",
+    "canonical_native_public_error_codes": "UNBOUND",
+    "outcome": "NOT_RUN"
+  },
+  "independent_calculations": [
+    {
+      "label": "unit original allocation",
+      "exact_integer_calculation": "7 * 2200 = 15400 EGP minor"
+    },
+    {
+      "label": "kg original allocation",
+      "exact_integer_calculation": "2750 * 8000 / 1000 = 22000 EGP minor"
+    },
+    {
+      "label": "paid sale and drawer",
+      "exact_integer_calculation": "15400 + 22000 = 37400; 10000 + 37400 = 47400 EGP minor"
+    },
+    {
+      "label": "unit stock/cost",
+      "exact_integer_calculation": "30 - 7 = 23 unit; 30000 - 7000 = 23000 EGP minor"
+    },
+    {
+      "label": "kg stock/cost",
+      "exact_integer_calculation": "12500 - 2750 = 9750 kg scale-3 units; 40000 - 8800 = 31200 EGP minor"
+    },
+    {
+      "label": "two observation cumulatives",
+      "exact_integer_calculation": "2 + 1 = 3 unit; 650 + 900 = 1550 kg scale-3 units"
+    },
+    {
+      "label": "unobserved remainders",
+      "exact_integer_calculation": "7 - 3 = 4 unit; 2750 - 1550 = 1200 kg scale-3 units"
+    },
+    {
+      "label": "one kg precision step excess",
+      "exact_integer_calculation": "1550 + 1201 = 2751 > 2750; excess = 1 kg scale-3 unit = 0.001 kg"
+    },
+    {
+      "label": "capacity exact fit",
+      "exact_integer_calculation": "63 + 1 = 64 events and units; 128 - 64 = 64 unit unobserved"
+    },
+    {
+      "label": "capacity failure independent of quantity",
+      "exact_integer_calculation": "64 + 1 = 65 events > 64; quantity 65 <= 128"
+    },
+    {
+      "label": "capacity sale baseline",
+      "exact_integer_calculation": "1000 - 128 = 872 unit; 128 * 25 = 3200 cost minor; 25000 - 3200 = 21800 value minor; 10000 + 12800 = 22800 cash minor"
+    },
+    {
+      "label": "rights consumed",
+      "exact_integer_calculation": "7 - 2 = 5 unit; 2 * 2200 = 4400 return minor; 37400 - 4400 = 33000 remaining refundable minor; 23 + 2 = 25 owned unit, 23000 + 2000 = 25000 carrying minor; cash remains 47400"
+    },
+    {
+      "label": "combined restore sale/cash",
+      "exact_integer_calculation": "2 * (37400 + 12800) = 100400 sale/collection minor; 2 * 10000 + 100400 = 120400 expected cash minor"
+    },
+    {
+      "label": "combined restore stock",
+      "exact_integer_calculation": "60 - 14 = 46 unit; 25000 - 5500 = 19500 kg scale-3 units; 2000 - 256 = 1744 capacity units"
+    },
+    {
+      "label": "combined restore evidence",
+      "exact_integer_calculation": "2 * 2 + 2 * 64 = 132 accepted events; 2 * 11 + 2 = 24 ordinary refused operations"
+    }
+  ]
+}

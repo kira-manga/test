@@ -1,0 +1,151 @@
+{
+  "status": "PASS_SUPPORTING_TCP_AND_PRESERVED_REGRESSIONS",
+  "tested_revision": "feca8d21cbcbcf66e8978015b7ec1ad774656463",
+  "production_revision": "fbf688d86bfd0c3cc1895f7866f5e3303669f67a",
+  "official_dependency": "P2pKit 0.8.0-rc12",
+  "scope": "Executor wiring for existing frozen DR-A09-03\u201308; original memory and TCP assertions preserved.",
+  "command": "POS_DISPOSABLE_TCP_NAMESPACE=true ./gradlew :core:database:jvmTest --tests 'com.ukkera.pos.database.independent.dra09officialrpc.*' :adapters:app-gateway:jvmTest --tests 'com.ukkera.pos.app.gateway.independent.durableresultacceptancev1.*' --tests 'com.ukkera.pos.app.gateway.independent.foodfinancialrpcv1.FoodFinancialRpcGatewaySupportingTest' --tests 'com.ukkera.pos.app.gateway.independent.foodfinancialrpcv1.FoodFinancialRpcEncryptedJournalSupportingTest' --console=plain",
+  "build": {
+    "result": "BUILD_SUCCESSFUL",
+    "duration": "2m 24s",
+    "tasks": 56,
+    "executed": 17,
+    "up_to_date": 39
+  },
+  "tcp": {
+    "methods": 8,
+    "fresh_endpoint_pairs": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "method_names": [
+      "dra0907TypedMismatchOverTwoGenuineTcpEndpoints[jvm]",
+      "dra0905CancelledAcceptanceOverTwoGenuineTcpEndpoints[jvm]",
+      "dra0904FailedAcceptanceAndLookupOverTwoGenuineTcpEndpoints[jvm]",
+      "dra0901OverTwoGenuineTcpEndpoints[jvm]",
+      "dra0903WithoutConsumerOverTwoGenuineTcpEndpoints[jvm]",
+      "dra0902BridgeOverTwoGenuineTcpEndpoints[jvm]",
+      "dra0906CurrentnessLossOverTwoGenuineTcpEndpoints[jvm]",
+      "dra0908V2OnlyHostOverTwoGenuineTcpEndpoints[jvm]"
+    ]
+  },
+  "database_selected": {
+    "methods": 16,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "executed_in_corrected_run": true
+  },
+  "gateway_selected": {
+    "methods": 21,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "executed_in_attempt": 1,
+    "corrected_run_task_status": "UP-TO-DATE",
+    "relevant_sources_unchanged": true
+  },
+  "selection_total": {
+    "methods": 37,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "execution_spans_attempts": true
+  },
+  "preserved_failure": {
+    "revision": "f6e34d8074e6f2220eddfbff46c3f1a53d827754",
+    "result": "BUILD_FAILED",
+    "stage": "compileTestKotlinJvm",
+    "cause": "ProcessBuilder command accessor shadowed by local namespace command helper",
+    "tcp_methods_executed": 0,
+    "gateway_methods_passed": 21,
+    "duration": "1m 10s"
+  },
+  "suites": [
+    {
+      "module": "core/database",
+      "suite": "Dra09TcpNamespaceSupportingTest[jvm]",
+      "report": "apps/pos/core/database/build/test-results/jvmTest/TEST-com.ukkera.pos.database.independent.dra09officialrpc.Dra09TcpNamespaceSupportingTest.xml",
+      "sha256": "8fb12f8870e47b98a95820ab20c3a029e8a2cd0946e431e2b62865aa16c1c760",
+      "timestamp": "2026-11-11T20:28:24.063Z",
+      "time_seconds": 29.205,
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "execution_revision": "feca8d21cbcbcf66e8978015b7ec1ad774656463",
+      "execution_attempt": 2
+    },
+    {
+      "module": "core/database",
+      "suite": "Dra09OfficialRpcBridgeSupportingTest[jvm]",
+      "report": "apps/pos/core/database/build/test-results/jvmTest/TEST-com.ukkera.pos.database.independent.dra09officialrpc.Dra09OfficialRpcBridgeSupportingTest.xml",
+      "sha256": "eee2b5e856ede28b6e4776d8ee6a0543e290c6fab91d48889e9e8b31d7e08cff",
+      "timestamp": "2026-11-11T20:28:09.747Z",
+      "time_seconds": 14.301,
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "execution_revision": "feca8d21cbcbcf66e8978015b7ec1ad774656463",
+      "execution_attempt": 2
+    },
+    {
+      "module": "adapters/app-gateway",
+      "suite": "FoodFinancialRpcGatewaySupportingTest[jvm]",
+      "report": "apps/pos/adapters/app-gateway/build/test-results/jvmTest/TEST-com.ukkera.pos.app.gateway.independent.foodfinancialrpcv1.FoodFinancialRpcGatewaySupportingTest.xml",
+      "sha256": "ffb2950495c1d02237910ae2e180be0f0a5938eb0567d54444e857a325cd2645",
+      "timestamp": "2026-11-11T20:24:42.861Z",
+      "time_seconds": 0.21,
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "execution_revision": "f6e34d8074e6f2220eddfbff46c3f1a53d827754",
+      "execution_attempt": 1
+    },
+    {
+      "module": "adapters/app-gateway",
+      "suite": "FoodFinancialRpcEncryptedJournalSupportingTest[jvm]",
+      "report": "apps/pos/adapters/app-gateway/build/test-results/jvmTest/TEST-com-FA10J39SVSMTU.pos.app.gateway.independent.foodfinancialrpcv1.FoodFinancialRpcEncryptedJournalSupportingTest.xml",
+      "sha256": "ffc69da02fe1652b975dc7b83ed8d9ce5dfaf283468186d859c14607db371437",
+      "timestamp": "2026-11-11T20:24:41.588Z",
+      "time_seconds": 1.268,
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "execution_revision": "f6e34d8074e6f2220eddfbff46c3f1a53d827754",
+      "execution_attempt": 1
+    },
+    {
+      "module": "adapters/app-gateway",
+      "suite": "DurableResultAcceptanceGatewaySupportingTest[jvm]",
+      "report": "apps/pos/adapters/app-gateway/build/test-results/jvmTest/TEST-co-0B41NLQ3UQU6E.app.gateway.independent.durableresultacceptancev1.DurableResultAcceptanceGatewaySupportingTest.xml",
+      "sha256": "0600464678591919ededaa34d42ebc14e1312925e295eca20911825208312c4c",
+      "timestamp": "2026-11-11T20:24:40.362Z",
+      "time_seconds": 1.221,
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "execution_revision": "f6e34d8074e6f2220eddfbff46c3f1a53d827754",
+      "execution_attempt": 1
+    }
+  ],
+  "preservation_checks": {
+    "original_frozen_record": true,
+    "original_memory_methods": true,
+    "original_bridge_tcp_endpoint": true,
+    "original_direct_tcp_endpoint_body": true,
+    "production_unchanged": true
+  },
+  "limits": [
+    "Test-only memory identity/trust stores and controlled out-of-band trust pins",
+    "Synthetic POS association/approval DATA; no native custody or enrollment",
+    "No Room/business/financial effects, packet capture or network-fault campaign",
+    "No installed platform, crash/power-loss or owner acceptance",
+    "Receipt inference uses retained Host payload observations; no exactly-once or eviction guarantee",
+    "All owning Issues and Epic remain OPEN; central held; auxiliary PUBLIC"
+  ]
+}

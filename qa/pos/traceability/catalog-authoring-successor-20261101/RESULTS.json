@@ -1,0 +1,224 @@
+{
+  "schema": "catalog-authoring-successor-results/v1",
+  "baselineRevision": "193a791be87eb97ab022d7b3ae20bf57f9f2ab5e",
+  "testedSource": "The commit containing this record preserves the tested production source and corrected harness. No production source changed between the passing compilation/regression and focused harness runs.",
+  "environment": "Linux x64, JDK 21; Compose JVM rendering through Xvfb. No installed-device or Apple run.",
+  "productionReview": "Both bounded production increments separately source-reviewed; accepted after corrections.",
+  "attempts": [
+    {
+      "boundary": "new harness compilation",
+      "outcome": "COMPILE_FAILED_BEFORE_ASSERTIONS",
+      "duration": "38s",
+      "cause": "Missing androidx.compose.ui.semantics.getOrNull import in the rendered harness.",
+      "correction": "Import only; production and frozen expectations unchanged."
+    },
+    {
+      "boundary": "corrected focused supporting tests",
+      "outcome": "PASS",
+      "exitCode": 0,
+      "duration": "1m9s",
+      "command": "xvfb-run -a ./gradlew :ui:app:jvmTest --tests '*catalogunitauthoringv1*' :adapters:catalog-store:jvmTest --tests '*catalogsuccessorv1*' --offline --console=plain",
+      "suites": [
+        {
+          "suite": "com.ukkera.pos.app.independent.catalogunitauthoringv1.CatalogUnitAuthoringPreviewIdentitySlicesTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skips": 0,
+          "methods": [
+            {
+              "name": "cuae014_allFrozenUnitMutationsAreDifferentPreviewContent_supportingEqualityOnly",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae015_allFrozenConversionMutationsAreDifferentPreviewContent_supportingEqualityOnly",
+              "result": "PASS"
+            }
+          ]
+        },
+        {
+          "suite": "com.ukkera.pos.app.independent.catalogunitauthoringv1.CatalogUnitAuthoringPublicInputSlicesTest",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skips": 0,
+          "methods": [
+            {
+              "name": "cuae009_allValidRatioTextBoundariesProduceTheFrozenReducedRate",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae005_frozenBaseAndSkuPrecisionRelationshipsAreNotClamped",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae010_allFrozenInvalidRatioTextsRejectWithoutSubstitutionAndCorrectionIsExact",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae008_sourcePrecisionIsIndependentOfBaseAndSkuPrecision",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae004_unknownDimensionCannotConstructTheSharedEditorEnum_constructorSliceOnly",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae004_representableMissingAndNoncanonicalBaseFieldsRejectAndCorrectionRestoresExactInput",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae012_frozenInvalidEndpointsDefinitionsAndBareEvidenceRefusePublicDraftConstruction",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae011_whollyAbsentPackIsAnExactBaseOnlyDraft",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae007_exactPackEntryPreservesIndependentDefinitionsAndBasePerSourceRate",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae011_representableEnabledPackOmissionsRejectRatherThanDisappear",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae003_allLiteralCodesStayExactInTheSelectedCountEditor",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae001_omittedAndEmptyDraftExtensionsRemainAbsent_supportingFieldsOnly",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae002_allFrozenDimensionsAtBothPrecisionEndpoints_surviveDraftAndEditor",
+              "result": "PASS"
+            }
+          ]
+        },
+        {
+          "suite": "com.ukkera.pos.app.independent.catalogunitauthoringv1.CatalogUnitAuthoringRenderedSlicesTest",
+          "tests": 12,
+          "failures": 0,
+          "errors": 0,
+          "skips": 0,
+          "methods": [
+            {
+              "name": "cuae030_editorAssembledExactLookingUnitsDoNotExposeCompletedOriginalStaging",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae016_reopenedControlledEditorUsesObservedRetainedPackValuesNotChangedCurrentInputs",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae030_pendingPreparationDoesNotExposeCompletedOriginalStaging",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae013_englishFullPackPreviewKeepsEveryIdentityAndBasePrice",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae004_uppercaseBaseIdCannotRetainOrFreezeAndCorrectionRestoresTheExactDraft",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae007_arabicPackEntryRequestsExactContentWithoutImplicitCompletion",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae011_uppercaseConversionIdCannotDiscardThePackOrRetainAnInvalidOriginal",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae013_arabicFullPackPreviewKeepsEveryIdentityAndBasePrice",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae017_explicitControlledStageRoutesOnlyTheObservedOriginalCoordinate",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae007_englishPackEntryRequestsExactContentWithoutImplicitCompletion",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae010_allFrozenInvalidRatioInputsDisableRenderedPreparationWithoutACompletedSubstitute",
+              "result": "PASS"
+            },
+            {
+              "name": "cuae017_observedCompletedProjectionDoesNotImplicitlyStageOrSubmit",
+              "result": "PASS"
+            }
+          ]
+        },
+        {
+          "suite": "com.ukkera.pos.catalog.store.independent.catalogsuccessorv1.CatalogSuccessorV1HistoryTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skips": 0,
+          "methods": [
+            {
+              "name": "oldConversionVersionRejectsFrozenRateAndBindingMutations",
+              "result": "PASS"
+            },
+            {
+              "name": "olderPublicationFailsFreshConversionHighWaterCheck",
+              "result": "PASS"
+            },
+            {
+              "name": "higherSuccessorRetainsExactUnitAndConversionHistory",
+              "result": "PASS"
+            }
+          ]
+        },
+        {
+          "suite": "com.ukkera.pos.catalog.store.independent.catalogsuccessorv1.CatalogSuccessorV1SnapshotTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skips": 0,
+          "methods": [
+            {
+              "name": "oldAndNewSelectedValuesStayPairedAfterLaterCalculation",
+              "result": "PASS"
+            }
+          ]
+        }
+      ],
+      "totals": {
+        "tests": 31,
+        "failures": 0,
+        "errors": 0,
+        "skips": 0
+      }
+    }
+  ],
+  "compatibleProductionCompilationAndRegressions": {
+    "outcome": "PASS",
+    "exitCode": 0,
+    "duration": "3m58s",
+    "tests": 62,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "scope": "Affected JVM/Android compilation plus bounded catalog value/codec/history and return-rights regressions. Not execution of the changed native successor producers."
+  },
+  "wholeCases": {
+    "catalog-unit-authoring-v1": {
+      "families": 30,
+      "status": "NOT_RUN"
+    },
+    "catalog-successor-restart-v1": {
+      "families": 20,
+      "status": "NOT_RUN"
+    }
+  },
+  "productionIntegration": "NOT_RUN: genuine native originals, Master authorization, durable journal/SQLite, admitted RPC and restart are not established by these support methods.",
+  "developmentComplete": false,
+  "ownerReady": false,
+  "harnessReview": "Accepted for bounded frozen inputs/oracles and declared supporting scope. No native Action/Output, accepting history fixture, altered frozen expectations or whole-family pass."
+}

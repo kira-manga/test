@@ -1,0 +1,38 @@
+{
+  "source_revision": "c09ca7836e49feb70f96e2db7c28c56159dd69e0",
+  "result": "PASS_FOCUSED_CONTROLLED_PRESENTATION_AND_PLATFORM_COMPILATION",
+  "wrapper": "POS Gradle9.7.0",
+  "command_tasks": [
+    ":ui:app:jvmTest --tests com.ukkera.pos.app.independent.setupcheckpointrowsv1.LocalSetupClosureRetainedDraftSupportingTest",
+    ":ui:app:jvmTest --tests com.ukkera.pos.app.independent.sessionterminalv1.TerminalUiFrozenSlicesTest",
+    ":ui:app:compileAndroidMain",
+    ":ui:app:compileKotlinIosArm64",
+    ":ui:app:compileKotlinIosSimulatorArm64"
+  ],
+  "suites": [
+    {
+      "class": "com.ukkera.pos.app.independent.setupcheckpointrowsv1.LocalSetupClosureRetainedDraftSupportingTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "6a5c534a0e5be42f811104c81343cd87d854d4e61485705714ca9f5d715b7779"
+    },
+    {
+      "class": "com.ukkera.pos.app.independent.sessionterminalv1.TerminalUiFrozenSlicesTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "5aa31c5dc244a899027c972289673a229aa553c0a7c9235f8ba43fd38d084346"
+    }
+  ],
+  "totals": {
+    "tests": 14,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "build_summary": "BUILD SUCCESSFUL in 4m 38s; 69 tasks",
+  "limits": "Existing five setup-draft methods and six terminal methods plus three implementer-wired controlled STC-S04/S05 slices. No native identity/custody, durable master result, full STC, physical/device, dedicated independent source review, platform/Epic completion or owner acceptance."
+}

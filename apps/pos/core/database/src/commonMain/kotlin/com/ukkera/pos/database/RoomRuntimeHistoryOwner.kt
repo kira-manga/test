@@ -25,7 +25,18 @@ internal class RoomRuntimeHistoryOwner private constructor(
     private val custody: SelfOwnedNativeHistoryCustody,
     original: OriginalNativeHistorySnapshot,
     mode: Mode,
-    membershipSeed: RuntimeRetailCustomerReceiptMembershipSeed? = null,
+    membershipAuthority: RuntimeRetailCustomerReceiptMembershipAuthority? = null,
+    private val sourceAnchors: RuntimeHistorySourceAnchors = RuntimeHistorySourceAnchors(),
+    private val checkpointAdmissionHeld: Boolean = false,
+    /** Set only for an owner admitted from a bounded settled-checkpoint read. Its SQLite file
+     * was never fully audited, so every business/stock read must carry a root proof and an
+     * unproved read refuses; there is no raw-SQL fallback. Independent of the hold above. */
+    internal val rootedBusinessReads: Boolean = false,
+    /** Set only from a [RoomOriginalHistoryAdmission] minted by the separately named HELD
+     * settled-checkpoint retail cashier preview verifier. Rooted operational owner for the closed
+     * cashier domain only: approved, employee-governance, device, serial, RPC-trust, backup and
+     * first-enrollment lanes refuse here before effects; ingress gates live in the store. */
+    internal val retailCashierPreview: Boolean = false,
 ) {
     internal enum class Mode { INSTALLING, OPERATIONAL, POLICY_HELD, UNKNOWN, CLOSED }
     private val loans = Mutex()
@@ -42,7 +53,12 @@ internal class RoomRuntimeHistoryOwner private constructor(
     private val modeState = MutableStateFlow(mode)
     private var mode: Mode
         get() = modeState.value
-        set(value) { modeState.value = value }
+        set(value) {
+            modeState.value = value
+            if (value in setOf(Mode.POLICY_HELD, Mode.UNKNOWN, Mode.CLOSED)) {
+                store?.retainedOriginalFrames?.close()
+            }
+        }
     // The Android cohost enrollment boundary samples the last actually settled native head
     // from another worker. Publish it atomically; a stale C1 must not look pristine after auth.
     private val originalState = MutableStateFlow(original)
@@ -51,16 +67,26 @@ internal class RoomRuntimeHistoryOwner private constructor(
         set(value) { originalState.value = value }
     private var active: RoomRuntimeHistoryFrame? = null
     private var store: AtomicMasterStore? = null
-    private val receiptClassifierAtAdmission = membershipSeed?.classifier
+    private var stockProjection: StockRelationalProjection? = null
+    private val receiptClassifierAtAdmission = membershipAuthority?.classifier
     private var receiptClassifier: RuntimeRetailCustomerReceiptEventClassifier? = null
     private val receiptMembershipUseDenied = MutableStateFlow(mode in setOf(Mode.POLICY_HELD, Mode.UNKNOWN, Mode.CLOSED))
     // Keep the resource even if its active cut is denied. Terminal native cleanup owns its
     // artifacts; bounded common root/accounting is released only after that actual cleanup.
-    private var receiptMembershipResource: RuntimeRetailCustomerReceiptMembershipIndex? = membershipSeed?.index
-    private var receiptMembership: ReceiptMembershipCut? = membershipSeed?.let { seed ->
-        check(seed.scope == original.record.allocation.coordinates.scope && seed.recordDigest == original.recordDigest &&
-            seed.index.matchesPreparedAdmission(original))
-        ReceiptMembershipCut(original, seed.index)
+    private var receiptMembershipResource: RuntimeRetailCustomerReceiptMembershipIndex? =
+        (membershipAuthority as? RuntimeRetailCustomerReceiptMembershipAuthority.AuditedScratch)?.seed?.index
+    private var receiptMembership: ReceiptMembershipCut? = when (membershipAuthority) {
+        is RuntimeRetailCustomerReceiptMembershipAuthority.AuditedScratch -> {
+            val seed = membershipAuthority.seed
+            check(seed.scope == original.record.allocation.coordinates.scope && seed.recordDigest == original.recordDigest &&
+                seed.index.matchesPreparedAdmission(original))
+            ReceiptMembershipCut.Scratch(original, seed.index)
+        }
+        is RuntimeRetailCustomerReceiptMembershipAuthority.CheckpointRoot -> {
+            check(membershipAuthority.matchesOpenedOriginal(original))
+            ReceiptMembershipCut.CheckpointRoot(original, membershipAuthority.classifier, membershipAuthority.stateRoot)
+        }
+        null -> null
     }
     private var endpoint: LocalMasterEndpoint? = null
     private var ingress: NativeOriginalIntake? = null
@@ -84,7 +110,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
     internal suspend fun captureBackupSnapshot(destinationPath: String): com.ukkera.pos.security.SelfOwnedNativeBackupCapture =
         loans.withLock {
             currentCoroutineContext().ensureActive()
-            check(active == null && serialLoan == null && mode == Mode.OPERATIONAL)
+            check(active == null && serialLoan == null && mode == Mode.OPERATIONAL && !retailCashierPreview)
             val capture = custody.runRoomWork(block = { custody.captureBackupSnapshot(destinationPath) }, discard = { })
             check(capture.historyRecordDigest == original.recordDigest &&
                 capture.historyGeneration == original.record.generation)
@@ -92,7 +118,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
         }
     /** Read-only eligibility cut, never a replacement for the actual native writer authority. */
     internal fun permitsFirstClientEnrollment(receipt: LocalBranchInstallationReceiptV2): Boolean {
-        if (!operational || loans.isLocked) return false
+        if (!operational || retailCashierPreview || loans.isLocked) return false
         val snapshot = originalState.value
         val record = snapshot.record
         return record.pending == null && record.issuerAcknowledgement != null && record.parent?.historySequence == 1L &&
@@ -100,7 +126,18 @@ internal class RoomRuntimeHistoryOwner private constructor(
             record.roleIntent?.role == NativeHistoryDesiredRoleV2.RUN && originalState.value === snapshot &&
             operational && !loans.isLocked
     }
-    internal val permitsHeldResults: Boolean get() = mode in setOf(Mode.OPERATIONAL,Mode.POLICY_HELD)
+    /** HELD timed native deadline archive qualification; null (the default) changes nothing. */
+    internal var nativeDeadlineArchive: RuntimeNativeDeadlineArchiveProfileV1? = null
+        private set
+
+    /** Bound once by trusted composition, before the operational endpoint exists. */
+    internal fun bindNativeDeadlineArchive(profile: RuntimeNativeDeadlineArchiveProfileV1) {
+        check(nativeDeadlineArchive == null && active == null && operational)
+        nativeDeadlineArchive = profile
+    }
+    internal val permitsHeldResults: Boolean
+        get() = !checkpointAdmissionHeld && (if (retailCashierPreview) mode == Mode.OPERATIONAL
+            else mode in setOf(Mode.OPERATIONAL, Mode.POLICY_HELD))
     /** Presentation of this SAME owner's settled C1, never restart or SQL-fate evidence. */
     internal val hasUnacknowledgedOriginalInstallation: Boolean get() =
         mode == Mode.INSTALLING && active == null && original.record.pending == null &&
@@ -108,6 +145,9 @@ internal class RoomRuntimeHistoryOwner private constructor(
             original.record.attempt?.phase == NativeHistoryAttemptPhaseV2.COMPLETED
     init {
         check(database.runtimeHistoryOwner == null)
+        // Preview is a rooted, unheld checkpoint owner; never a full-audit or installation owner.
+        check(!retailCashierPreview || (rootedBusinessReads && !checkpointAdmissionHeld &&
+            mode in setOf(Mode.OPERATIONAL, Mode.POLICY_HELD)))
         // This constructor runs only in the original actual Room-open producer, after its
         // same native driver completed open. Retain the bound operation, never a close flag.
         receiptMembershipResource?.bindAdmitted(original)
@@ -123,10 +163,26 @@ internal class RoomRuntimeHistoryOwner private constructor(
             dependencies.storageKey==actual.storageKey && dependencies.pepperReference==actual.pepper)
         securityBound=true
     }
-    internal fun bindStore(actual: AtomicMasterStore, classifier: RuntimeRetailCustomerReceiptEventClassifier?) {
+    internal fun bindStore(actual: AtomicMasterStore, classifier: RuntimeRetailCustomerReceiptEventClassifier?,
+        stockCodec: StockCanonicalProjectionV2?) {
         check(store == null && actual.scope == originalScope &&
             (receiptClassifierAtAdmission == null || receiptClassifierAtAdmission === classifier))
+        stockProjection = stockCodec?.let(::StockRelationalProjection)
         receiptClassifier = classifier; store = actual
+        if (classifier != null) {
+            val current = receiptMembership
+            if (current is ReceiptMembershipCut.CheckpointRoot && current.classifier == null) {
+                current.classifier = classifier
+            }
+        }
+    }
+    internal fun stockProjectionChanges(frame: RoomRuntimeHistoryFrame): RuntimeStockProjectionChanges {
+        requireFrame(frame, frame.connection)
+        return RuntimeStockProjectionChanges(originalScope, stockProjection)
+    }
+    internal fun businessPermanence(frame: RoomRuntimeHistoryFrame): BusinessPermanencePerimeterV1? {
+        requireFrame(frame, frame.connection)
+        return store?.permanence
     }
     internal fun bindEndpoint(actual: LocalMasterEndpoint) { check(endpoint == null && store != null); endpoint = actual }
     internal fun activeFrameForStore(actual: AtomicMasterStore): RoomRuntimeHistoryFrame? {
@@ -137,15 +193,56 @@ internal class RoomRuntimeHistoryOwner private constructor(
         check(active === frame && frame.connection === connection && database.runtimeHistoryOwner === this &&
             mode !in setOf(Mode.UNKNOWN,Mode.CLOSED))
     }
+    internal fun earlierSourceHead(frame: RoomRuntimeHistoryFrame, requested: RetainedCommandEvidence): NativeHistoryRecordedHeadV2? {
+        requireFrame(frame, frame.connection)
+        val held = original
+        check(requested.scope == originalScope && requested.assignmentId == held.record.allocation.coordinates.assignmentId &&
+            frame.native.original.lifetimeId == held.lifetimeId && frame.native.original.recordDigest == held.recordDigest &&
+            frame.originalParent == held.record.parent)
+        return sourceAnchors.select(requested, frame.originalParent)
+    }
     internal fun retailCustomerReceiptEventClassifier(frame: RoomRuntimeHistoryFrame): RuntimeRetailCustomerReceiptEventClassifier? {
         requireFrame(frame, frame.connection)
         return receiptClassifier.takeIf { store != null && !receiptMembershipUseDenied.value }
     }
-    internal suspend fun retailCustomerReceiptEventMembership(frame: RoomRuntimeHistoryFrame,
-        saleId: DomainId): List<RuntimeRetailCustomerReceiptEventLocator>? {
+    internal suspend fun verifyRetailCustomerReceiptEventMembership(
+        frame: RoomRuntimeHistoryFrame,
+        saleId: DomainId,
+        root: RuntimeStateTreeRootV1,
+        rooted: List<RuntimeRetailCustomerReceiptEventLocator>,
+    ): List<RuntimeRetailCustomerReceiptEventLocator>? {
         requireFrame(frame, frame.connection)
         if (store == null || receiptClassifier == null || receiptMembershipUseDenied.value) return null
-        val selected = receiptMembership ?: return null
+        return when (val selected = receiptMembership) {
+            null -> null
+            is ReceiptMembershipCut.Scratch -> {
+                val legacy = retailCustomerReceiptEventMembership(frame, saleId, selected) ?: return null
+                check(rooted == legacy)
+                rooted
+            }
+            is ReceiptMembershipCut.CheckpointRoot -> {
+                if (receiptMembershipResource != null || selected.classifier !== receiptClassifier ||
+                    !sameReceiptCut(selected.original, frame.native.original) ||
+                    !sameReceiptCut(original, frame.native.original)) return null
+                check(selected.expectedRoot == root)
+                rooted.takeIf {
+                    !receiptMembershipUseDenied.value && receiptMembership === selected &&
+                        receiptMembershipResource == null && selected.classifier === receiptClassifier &&
+                        sameReceiptCut(selected.original, frame.native.original) &&
+                        sameReceiptCut(original, frame.native.original) &&
+                        selected.expectedRoot == root
+                }
+            }
+        }
+    }
+
+    private suspend fun retailCustomerReceiptEventMembership(
+        frame: RoomRuntimeHistoryFrame,
+        saleId: DomainId,
+        selected: ReceiptMembershipCut.Scratch,
+    ): List<RuntimeRetailCustomerReceiptEventLocator>? {
+        requireFrame(frame, frame.connection)
+        if (store == null || receiptClassifier == null || receiptMembershipUseDenied.value) return null
         if (!sameReceiptCut(selected.original, frame.native.original) || !sameReceiptCut(original, frame.native.original)) return null
         var selection: RuntimeRetailCustomerReceiptMembershipSelection? = null
         var transferred = false
@@ -168,17 +265,48 @@ internal class RoomRuntimeHistoryOwner private constructor(
                 sameReceiptCut(original, frame.native.original) }
         } finally { if (!transferred) selection?.close() }
     }
-    internal suspend fun requireRetailCustomerReceiptMembershipDelta(frame: RoomRuntimeHistoryFrame,
-        delta: RuntimeRetailCustomerReceiptMembershipDelta) {
+    internal suspend fun requireRetailCustomerReceiptMembershipDelta(
+        frame: RoomRuntimeHistoryFrame,
+        delta: RuntimeRetailCustomerReceiptMembershipDelta,
+        parentRoot: RuntimeStateTreeRootV1,
+        nodes: RuntimeStateTreeNodeStoreV1,
+    ) {
         requireFrame(frame, frame.connection)
-        val selected = checkNotNull(receiptMembership)
-        check(store != null && receiptClassifier != null && !receiptMembershipUseDenied.value &&
-            receiptMembershipResource === selected.index && sameReceiptCut(selected.original, frame.native.original) &&
-            sameReceiptCut(original, frame.native.original))
-        check(selected.index.canAppend(delta.saleId, delta.locator))
-        requireFrame(frame, frame.connection)
-        check(!receiptMembershipUseDenied.value && receiptMembership === selected &&
-            sameReceiptCut(selected.original, frame.native.original) && sameReceiptCut(original, frame.native.original))
+        when (val selected = checkNotNull(receiptMembership)) {
+            is ReceiptMembershipCut.Scratch -> {
+                check(store != null && receiptClassifier != null && !receiptMembershipUseDenied.value &&
+                    receiptMembershipResource === selected.index && sameReceiptCut(selected.original, frame.native.original) &&
+                    sameReceiptCut(original, frame.native.original))
+                check(selected.index.canAppend(delta.saleId, delta.locator))
+                requireFrame(frame, frame.connection)
+                check(!receiptMembershipUseDenied.value && receiptMembership === selected &&
+                    sameReceiptCut(selected.original, frame.native.original) && sameReceiptCut(original, frame.native.original))
+            }
+            is ReceiptMembershipCut.CheckpointRoot -> {
+                check(store != null && receiptClassifier != null && selected.classifier === receiptClassifier &&
+                    !receiptMembershipUseDenied.value && receiptMembershipResource == null &&
+                    sameReceiptCut(selected.original, frame.native.original) &&
+                    sameReceiptCut(original, frame.native.original) &&
+                    selected.expectedRoot == parentRoot)
+                RuntimeHistoryStateValues.requireReceiptLocator(delta.locator)
+                val packedKey = RuntimeHistoryStateValues.aggregatePhysicalKey(originalScope, delta.locator.key)
+                try {
+                    check(RuntimeStateTreeV1.get(parentRoot, RuntimeHistoryStateValues.aggregateKey(delta.locator.key), nodes) ==
+                        RuntimeStateTreePointResultV1.Absent)
+                    check(RuntimeStateTreeV1.get(parentRoot, RuntimeHistoryStateValues.rowTipKey(RuntimeHistoryTableV2.AGGREGATE, packedKey), nodes) ==
+                        RuntimeStateTreePointResultV1.Absent)
+                } finally { packedKey.fill(0) }
+                val existing = RuntimeHistoryStateValues.readReceiptEvents(parentRoot, nodes, delta.saleId)
+                check(existing.size < RuntimeRetailCustomerReceiptMembershipProfile.MAX_EVENTS &&
+                    existing.none { it.key.id == delta.locator.key.id })
+                requireFrame(frame, frame.connection)
+                check(!receiptMembershipUseDenied.value && receiptMembership === selected &&
+                    receiptMembershipResource == null && selected.classifier === receiptClassifier &&
+                    sameReceiptCut(selected.original, frame.native.original) &&
+                    sameReceiptCut(original, frame.native.original) &&
+                    selected.expectedRoot == parentRoot)
+            }
+        }
     }
 
     /** Called only after this owner's actual outer/native settlement, under its existing loan.
@@ -206,22 +334,42 @@ internal class RoomRuntimeHistoryOwner private constructor(
                         frame.native.original.record.parent != null || committed.delta != null) {
                         invalidateReceiptMembership(); return
                     }
-                    val created = RuntimeRetailCustomerReceiptMembershipIndex.afterCommittedInstallation(
-                        custody, settlement, RuntimeHistoryColdMemory())
-                    receiptMembershipResource = created
+                    val installedRoot = committed.settledRoot
+                    if (installedRoot == null) { invalidateReceiptMembership(); return }
                     if (receiptMembershipUseDenied.value || !sameReceiptCut(original, frame.native.original)) {
                         invalidateReceiptMembership(); return
                     }
-                    receiptMembership = ReceiptMembershipCut(settlement.original, created)
-                } else if (selected != null) {
-                    val delta = committed.delta
-                    if (delta != null) selected.index.appendCommitted(delta.saleId, delta.locator)
-                    if (receiptMembershipUseDenied.value || receiptMembership !== selected) {
-                        invalidateReceiptMembership(); return
+                    receiptMembership = ReceiptMembershipCut.CheckpointRoot(settlement.original, receiptClassifier, installedRoot)
+                } else when (selected) {
+                    is ReceiptMembershipCut.Scratch -> {
+                        val delta = committed.delta
+                        if (delta != null) {
+                            reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.RECEIPT_COMMITTED_INDEX_ENTERED)
+                            selected.index.appendCommitted(delta.saleId, delta.locator)
+                            reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.RECEIPT_COMMITTED_INDEX_RETURNED)
+                        }
+                        if (receiptMembershipUseDenied.value || receiptMembership !== selected) {
+                            invalidateReceiptMembership(); return
+                        }
+                        // Root and current original cut publish together under the existing owner
+                        // loan, only after every required committed DATA write actually returned.
+                        selected.original = settlement.original
                     }
-                    // Root and current original cut publish together under the existing owner
-                    // loan, only after every required committed DATA write actually returned.
-                    selected.original = settlement.original
+                    is ReceiptMembershipCut.CheckpointRoot -> {
+                        if (receiptMembershipUseDenied.value || receiptMembership !== selected ||
+                            receiptMembershipResource != null) {
+                            invalidateReceiptMembership(); return
+                        }
+                        if (settlement.original.record.parent != frame.native.original.record.parent) {
+                            val nextRoot = committed.settledRoot
+                            if (nextRoot == null) { invalidateReceiptMembership(); return }
+                            selected.expectedRoot = nextRoot
+                        } else if (committed.delta != null || committed.settledRoot != null) {
+                            invalidateReceiptMembership(); return
+                        }
+                        selected.original = settlement.original
+                    }
+                    null -> Unit
                 }
             }
             SelfOwnedNativeSqlDisposition.ROLLED_BACK, SelfOwnedNativeSqlDisposition.NOT_SUBMITTED -> {
@@ -250,10 +398,18 @@ internal class RoomRuntimeHistoryOwner private constructor(
         sameReceiptOrigin(left, right) && left.recordDigest == right.recordDigest && left.record.parent == right.record.parent &&
             left.record.pending == null && right.record.pending == null
 
-    private class ReceiptMembershipCut(
-        var original: OriginalNativeHistorySnapshot,
-        val index: RuntimeRetailCustomerReceiptMembershipIndex,
-    )
+    private sealed class ReceiptMembershipCut(var original: OriginalNativeHistorySnapshot) {
+        class Scratch(
+            original: OriginalNativeHistorySnapshot,
+            val index: RuntimeRetailCustomerReceiptMembershipIndex,
+        ) : ReceiptMembershipCut(original)
+
+        class CheckpointRoot(
+            original: OriginalNativeHistorySnapshot,
+            var classifier: RuntimeRetailCustomerReceiptEventClassifier?,
+            var expectedRoot: RuntimeStateTreeRootV1,
+        ) : ReceiptMembershipCut(original)
+    }
     private fun invalidateReceiptMembership() {
         // Atomic denial only: an active operation owns its root/buffers until it returns.
         receiptMembershipUseDenied.value = true
@@ -325,7 +481,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
     internal suspend fun employeeCreationWriterLoan(block: suspend (Transactor) ->
         RoomLocalSecurityOutcome<RoomLocalEmployeeCreationExecution>): RoomLocalSecurityOutcome<RoomLocalEmployeeCreationExecution> = loans.withLock {
         currentCoroutineContext().ensureActive()
-        if (!operational || active != null) protectedLocalUnavailable()
+        if (!operational || retailCashierPreview || active != null) protectedLocalUnavailable()
         try {
             writerLoanLocked(null, block, creationReceipt = { result ->
                 when (result) {
@@ -342,7 +498,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
         RoomLocalSecurityOutcome<RoomLocalEmployeeCreationCancellationExecution>):
         RoomLocalSecurityOutcome<RoomLocalEmployeeCreationCancellationExecution> = loans.withLock {
         currentCoroutineContext().ensureActive()
-        if (!operational || active != null) protectedLocalUnavailable()
+        if (!operational || retailCashierPreview || active != null) protectedLocalUnavailable()
         try {
             writerLoanLocked(null, block, creationCancellationReceipt = { result ->
                 when (result) {
@@ -358,7 +514,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
      * following native operation has returned. Authentication must precede this loan. */
     internal suspend fun <T> serialPublicationLoan(block: suspend (SerialPublicationLoan) -> T): T = loans.withLock {
         currentCoroutineContext().ensureActive()
-        check(operational && active == null)
+        check(operational && !retailCashierPreview && active == null)
         val loan = SerialPublicationLoan()
         check(serialLoan == null)
         serialLoan = loan
@@ -381,6 +537,87 @@ internal class RoomRuntimeHistoryOwner private constructor(
         originalSdk
     }
 
+    /**
+     * Zero-write provider-issued settled ancestry and event-point verification bound to this exact
+     * current owner lifetime. Runs a rolled-back DEFERRED transaction on the owned Room connection
+     * without mutating SQL or the native anchor. Never accepts a Boolean or head DTO.
+     */
+    internal suspend fun verifySettledOriginalAncestry(
+        query: NativeOriginalSettledAncestryQuery,
+        retailInterpreters: Map<NativeOriginalDomain, NativeOriginalImportInterpreter>,
+        ownerToken: Any,
+        isCurrentOwner: () -> Boolean,
+        serviceIncarnationId: DomainId,
+    ): NativeOriginalSettledAncestryVerification {
+        currentCoroutineContext().ensureActive()
+        if (!operational || !isCurrentOwner()) {
+            return NativeOriginalSettledAncestryVerification.Refused(
+                NativeOriginalSettledAncestryVerification.Reason.OWNER_UNAVAILABLE)
+        }
+        val outcome: Pair<NativeOriginalSettledAncestryVerification.Reason?, RoomRuntimeHistoryFrame.VerifiedSettledAncestryPoint?> = try {
+            writerLoan<Pair<NativeOriginalSettledAncestryVerification.Reason?, RoomRuntimeHistoryFrame.VerifiedSettledAncestryPoint?>> { connection ->
+                connection.withTransaction<Pair<NativeOriginalSettledAncestryVerification.Reason?, RoomRuntimeHistoryFrame.VerifiedSettledAncestryPoint?>>(
+                    Transactor.SQLiteTransactionType.DEFERRED,
+                ) {
+                    val frame = frameFor(connection)
+                    val checked = frame.verifySettledOriginalAncestry(query, retailInterpreters)
+                    rollback(checked)
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return NativeOriginalSettledAncestryVerification.Refused(
+                NativeOriginalSettledAncestryVerification.Reason.OWNER_UNAVAILABLE)
+        }
+        val (refusal, point) = outcome
+        currentCoroutineContext().ensureActive()
+        if (refusal != null || point == null) {
+            return NativeOriginalSettledAncestryVerification.Refused(
+                refusal ?: NativeOriginalSettledAncestryVerification.Reason.OWNER_UNAVAILABLE)
+        }
+        // Audit latest owner state at acceptance (lifetime, operational mode, non-pending anchor, non-rolled-back parent).
+        val latest = original
+        val latestParent = latest.record.parent
+        if (!operational || !isCurrentOwner() ||
+            latest.lifetimeId != point.nativeLifetimeId ||
+            latest.record.pending != null ||
+            latestParent == null ||
+            latestParent.historySequence < point.liveSettledHead.historySequence ||
+            (latestParent == point.liveSettledHead && latest.recordDigest != point.originalRecordDigest)) {
+            return NativeOriginalSettledAncestryVerification.Refused(
+                NativeOriginalSettledAncestryVerification.Reason.OWNER_UNAVAILABLE)
+        }
+        val expectedDigest = NativeOriginalSettledAncestryQuery.settledIdentitiesDigest(query.settledIdentities)
+        if (expectedDigest != query.identitiesDigest ||
+            point.verifiedIdentityDigests.size != query.settledIdentities.size) {
+            return NativeOriginalSettledAncestryVerification.Refused(
+                NativeOriginalSettledAncestryVerification.Reason.SETTLED_ORIGINAL_UNPROVEN)
+        }
+        return NativeOriginalSettledAncestryVerification.Verified(
+            NativeOriginalSettledAncestryProof(
+                ownerToken = ownerToken,
+                isCurrentOwner = isCurrentOwner,
+                serviceIncarnationId = serviceIncarnationId,
+                nativeLifetimeId = point.nativeLifetimeId,
+                originalRecordDigest = point.originalRecordDigest,
+                scope = query.scope,
+                installationId = query.installationId,
+                installationGenesisDigest = query.installationGenesisDigest,
+                authorityAssignmentId = query.authorityAssignmentId,
+                authorityDeviceId = query.authorityDeviceId,
+                authorityEpoch = query.authorityEpoch,
+                foundingActorId = query.foundingActorId,
+                liveSettledHead = point.liveSettledHead,
+                liveStateRootDigest = point.liveStateRootDigest,
+                verifiedAnchorHead = query.anchorObservedHead,
+                verifiedAnchorStateRootDigest = query.anchorObservedStateRootDigest,
+                verifiedIdentityDigests = point.verifiedIdentityDigests,
+                verifiedIdentitiesDigest = expectedDigest,
+            ),
+        )
+    }
+
     internal inner class SerialPublicationLoan internal constructor() {
         private fun requireOpen() {
             check(serialLoan === this && loans.isLocked && operational && active == null)
@@ -398,13 +635,16 @@ internal class RoomRuntimeHistoryOwner private constructor(
     }
     internal suspend fun <T> approvedCommandWriterLoan(operationId: com.ukkera.pos.types.OperationId,
         block: suspend (Transactor) -> T): T = loans.withLock {
+        check(!retailCashierPreview)
         writerLoanLocked(operationId, block)
     }
     private suspend fun <T> writerLoanLocked(approvedOperationId: com.ukkera.pos.types.OperationId?,
         block: suspend (Transactor) -> T, creationReceipt: (T) -> LocalEmployeeCreationReceiptV1? = { null },
-        creationCancellationReceipt: (T) -> LocalEmployeeCreationReceiptV1? = { null }): T {
+        creationCancellationReceipt: (T) -> LocalEmployeeCreationReceiptV1? = { null },
+        onSettled: (RoomRuntimeHistoryFrame, SelfOwnedNativeRoomSettlement, T) -> Unit = { _, _, _ -> }): T {
         currentCoroutineContext().ensureActive()
-        check(active == null && mode !in setOf(Mode.UNKNOWN,Mode.CLOSED))
+        check(!checkpointAdmissionHeld && active == null && mode !in setOf(Mode.UNKNOWN,Mode.CLOSED) &&
+            (approvedOperationId == null || !retailCashierPreview))
         return custody.runRoomWork(block = {
             val native = if (approvedOperationId == null) custody.beginRoomFrame()
                 else custody.beginApprovedCommandRoomFrame(DomainId(approvedOperationId.value))
@@ -447,10 +687,21 @@ internal class RoomRuntimeHistoryOwner private constructor(
                     checkNotNull(frame).requireEmployeeCreationCancellationSettlement(settlement, it)
                 }
                 settleReceiptMembership(checkNotNull(frame), settlement)
+                if (settlement.disposition == SelfOwnedNativeSqlDisposition.COMMITTED) {
+                    val previous = original.record.parent
+                    val child = checkNotNull(settlement.original.record.parent)
+                    if (previous != null && child.commandSequence == previous.commandSequence + 1 &&
+                        child.commandEpoch == previous.commandEpoch) {
+                        check(child.historySequence == previous.historySequence + 1 &&
+                            child.installationGenesisDigest == previous.installationGenesisDigest)
+                        sourceAnchors.remember(child)
+                    }
+                }
                 original = settlement.original
                 if (original.record.attempt?.phase == NativeHistoryAttemptPhaseV2.RETIRING) {
                     invalidateReceiptMembership(); mode = Mode.POLICY_HELD
                 }
+                if (mode == Mode.OPERATIONAL) onSettled(checkNotNull(frame), settlement, result)
                 if (settlement.disposition == SelfOwnedNativeSqlDisposition.COMMITTED &&
                     checkNotNull(frame).containsAdmissionImage) {
                     // Serialized by this owner's real writer loan, after outer SQL and
@@ -491,33 +742,34 @@ internal class RoomRuntimeHistoryOwner private constructor(
         intent: NativeHistoryOriginalIntentV2,installation: SelfOwnedInstallationChild?,
         finalDeadline: NativeHistoryFinalDeadlineDeclaration?, protectedFinal: NativeHistoryProtectedFinalDeclaration?,
         businessPublications: NativeCompanyBusinessPublicationObservation? = null,
-        businessPublicationDependencies: ByteArray? = null) {
+        businessPublicationDependencies: ByteArray? = null,
+        ordinaryCommitEvidence: NativeOrdinaryCommitEvidenceV2? = null) {
         requireFrame(frame,frame.connection)
         custody.prepareRoomChild(frame.native,child,intent,installation,finalDeadline,protectedFinal,
-            businessPublications,businessPublicationDependencies)
+            businessPublications,businessPublicationDependencies,ordinaryCommitEvidence)
     }
     internal suspend fun prepareNativeSerialChild(frame: RoomRuntimeHistoryFrame, child: NativeHistoryRecordedHeadV2,
         access: NativeSerialPrivateRequestCapsuleV1, origin: NativeSerialPrivateRequestCapsuleV1,
         declaration: NativeHistoryProtectedFinalDeclaration) {
         requireFrame(frame, frame.connection)
-        check(serialLoan != null && operational)
+        check(serialLoan != null && operational && !retailCashierPreview)
         custody.prepareSerialPrivateRoomChild(frame.native, child, access, origin, declaration)
     }
     internal suspend fun bindOriginalEmployeeFrame(frame: RoomRuntimeHistoryFrame, permit: NativeLocalEmployeeProvisioningPermit): NativeEmployeeProvisioningFrame {
         requireFrame(frame, frame.connection)
-        check(operational)
+        check(operational && !retailCashierPreview)
         return custody.bindOriginalEmployeeProvisioningFrame(frame.native, permit)
     }
     internal suspend fun bindOriginalEmployeePolicyFrame(frame: RoomRuntimeHistoryFrame,
         permit: NativeLocalEmployeePolicyActivationPermit): NativeEmployeePolicyActivationFrame {
         requireFrame(frame, frame.connection)
-        check(operational)
+        check(operational && !retailCashierPreview)
         return custody.bindOriginalEmployeePolicyActivationFrame(frame.native, permit)
     }
     internal suspend fun bindOriginalDeviceAdmissionFrame(frame: RoomRuntimeHistoryFrame,
         permit: NativeLocalDeviceAdmissionPermit): NativeDeviceAdmissionFrame {
         requireFrame(frame, frame.connection)
-        check(operational)
+        check(operational && !retailCashierPreview)
         return custody.bindOriginalDeviceAdmissionFrame(frame.native, permit)
     }
     internal fun captureFinalDeadlineNow(frame: RoomRuntimeHistoryFrame, finalWall: com.ukkera.pos.types.UtcInstant) {
@@ -545,6 +797,20 @@ internal class RoomRuntimeHistoryOwner private constructor(
         acknowledgeInstallation()
         checkNotNull(original.record.receipt)
     }
+    internal suspend fun resumeAdditionalBranchInstallationAcknowledgement(
+        authorizer: AdditionalBranchInstallationAuthorizerV2,
+    ): LocalBranchInstallationReceiptV2 = loans.withLock {
+        check(hasUnacknowledgedOriginalInstallation && mode == Mode.INSTALLING && active == null && original.record.parent != null)
+        val before = original
+        custody.acknowledgeAdditionalBranchInstallation(authorizer)
+        val after = custody.snapshotOriginal()
+        check(after.record.pending == null && after.record.issuerAcknowledgement != null)
+        advanceReceiptMembershipAfterAcknowledgement(before, after)
+        original = after
+        mode = if (original.record.roleIntent?.role == NativeHistoryDesiredRoleV2.RUN) Mode.OPERATIONAL else Mode.POLICY_HELD
+        if (mode == Mode.POLICY_HELD) invalidateReceiptMembership()
+        checkNotNull(original.record.receipt)
+    }
     internal fun bindNativeOriginalIntake(store: AtomicMasterStore,database: MasterRoomDatabase,
         endpoint: LocalMasterEndpoint,ingress: NativeOriginalIntake) {
         check(this.store === store && this.database === database && this.endpoint === endpoint && this.ingress == null &&
@@ -555,29 +821,56 @@ internal class RoomRuntimeHistoryOwner private constructor(
         lease: NativeOriginalRetainedLease) {
         check(this.store === store && invocation.store === store && invocation.endpoint === endpoint &&
             ingress?.registeredSource === invocation.source && nativeInvocation === invocation && nativeLease === lease &&
-            lease.invocation === invocation && invocation.scope == originalScope && !invocation.denied)
+            lease.invocation === invocation && invocation.scope == originalScope)
+        if (invocation.denied) throw PhysicalRecordingFinalDenied()
     }
     internal suspend fun importNativeOriginal(store: AtomicMasterStore,ingress: NativeOriginalIntake,
-        invocation: NativeOriginalIntakeInvocation,lease: NativeOriginalRetainedLease): NativeOriginalIntakeDisposition {
+        invocation: NativeOriginalIntakeInvocation,lease: NativeOriginalRetainedLease): NativeOriginalIntakeDisposition = loans.withLock {
         check(this.store === store && this.ingress === ingress && nativeInvocation == null && nativeLease == null &&
             ingress.registeredSource === invocation.source && invocation.endpoint === endpoint && lease.invocation === invocation)
         nativeInvocation=invocation; nativeLease=lease
         try {
-            val result = writerLoan { connection ->
+            val beforeOriginal = original
+            var mintedWitness: NativeOriginalImportSettlementWitness? = null
+            val result = writerLoanLocked(null, { connection ->
                 connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
                     val frame = frameFor(connection); frame.enterTransaction(currentCoroutineContext())
-                    requireNativeOriginal(store,invocation,lease)
-                    val body = store.importNativeOriginalInFrame(frame,invocation,lease)
+                    val body = try {
+                        requireNativeOriginal(store,invocation,lease)
+                        store.importNativeOriginalInFrame(frame,invocation,lease)
+                    } catch (denied: PhysicalRecordingFinalDenied) {
+                        // This exact invocation was denied before the outer SQL return.
+                        // Room and the native owner still have to establish the rollback.
+                        if (!invocation.denied) throw denied
+                        NativeOriginalHistoryBodyResult.HELD
+                    }
                     if (body == NativeOriginalHistoryBodyResult.HELD) rollback(body)
                     body
                 }
-            }
-            return NativeOriginalIntakeDisposition(invocation,if (result == NativeOriginalHistoryBodyResult.HELD)
-                NativeOriginalIntakeDisposition.State.DISPOSED else NativeOriginalIntakeDisposition.State.SETTLED)
+            }, onSettled = { frame, settlement, bodyResult ->
+                if (bodyResult != NativeOriginalHistoryBodyResult.HELD && invocation.source.retailImportSettlementWitnessOptIn) {
+                    mintedWitness = frame.mintImportSettlementWitnessAfterOuter(
+                        settlement = settlement,
+                        beforeOriginal = beforeOriginal,
+                        bodyResult = bodyResult,
+                        invocation = invocation,
+                        lease = lease,
+                    )
+                }
+            })
+            val state = if (result == NativeOriginalHistoryBodyResult.HELD)
+                NativeOriginalIntakeDisposition.State.DISPOSED else NativeOriginalIntakeDisposition.State.SETTLED
+            NativeOriginalIntakeDisposition(invocation, state, if (state == NativeOriginalIntakeDisposition.State.SETTLED) mintedWitness else null)
         } catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: NativeRoomWorkBusyBeforeSubmission) {
+            // The real custody controller declined the slot before creating Room work.
+            // Dispose only this ingress lease and leave the retained original for the next sweep.
+            NativeOriginalIntakeDisposition(invocation, if (active == null && mode != Mode.UNKNOWN && mode != Mode.CLOSED)
+                NativeOriginalIntakeDisposition.State.DISPOSED else NativeOriginalIntakeDisposition.State.UNCERTAIN)
+        }
         catch (failure: Exception) {
             reportPhysicalRecordingFailure(failure)
-            return NativeOriginalIntakeDisposition(invocation,NativeOriginalIntakeDisposition.State.UNCERTAIN)
+            NativeOriginalIntakeDisposition(invocation,NativeOriginalIntakeDisposition.State.UNCERTAIN)
         }
         finally { if (mode != Mode.UNKNOWN) { nativeInvocation=null; nativeLease=null } }
     }
@@ -623,26 +916,53 @@ internal class RoomRuntimeHistoryOwner private constructor(
         fun existing(database: MasterRoomDatabase,custody: SelfOwnedNativeHistoryCustody,
             admitted: RoomOriginalHistoryAdmission, openedOriginal: OriginalNativeHistorySnapshot): RoomRuntimeHistoryOwner {
             admitted.requireOpenedOriginal(openedOriginal)
-            return RoomRuntimeHistoryOwner(database,custody,openedOriginal,
-                if (openedOriginal.record.roleIntent?.role==NativeHistoryDesiredRoleV2.RUN) Mode.OPERATIONAL else Mode.POLICY_HELD,
-                admitted.retailCustomerReceiptMembership)
+            val mode = if (admitted.permitsOperationalOpen &&
+                openedOriginal.record.roleIntent?.role == NativeHistoryDesiredRoleV2.RUN) Mode.OPERATIONAL else Mode.POLICY_HELD
+            return RoomRuntimeHistoryOwner(database, custody, openedOriginal, mode,
+                admitted.retailCustomerReceiptAuthority, admitted.sourceAnchors ?: RuntimeHistorySourceAnchors(),
+                checkpointAdmissionHeld = !admitted.permitsOperationalOpen,
+                rootedBusinessReads = admitted.checkpointAdmitted,
+                retailCashierPreview = admitted.retailCashierPreview)
         }
     }
 }
 
-/** Only startup constructs this AFTER complete typed traversal, actual read close, and the
- * exact native post-close reobservation. Its private constructor is not a caller verifier. */
+/** Startup binds an actual native read close and post-close observation to the Room driver.
+ * Only admission following the complete typed audit may enable business work. */
 internal class RoomOriginalHistoryAdmission private constructor(
     val original: OriginalNativeHistorySnapshot,
-    val retailCustomerReceiptMembership: RuntimeRetailCustomerReceiptMembershipSeed?,
+    val retailCustomerReceiptAuthority: RuntimeRetailCustomerReceiptMembershipAuthority?,
+    val sourceAnchors: RuntimeHistorySourceAnchors?,
+    private val checkpointDelivery: SelfOwnedNativeCheckpointReadDelivery? = null,
+    private val checkpointProfile: CheckpointProfile? = null,
 ) {
+    /** Fixed by the minting factory only; there is no public selector or Boolean. */
+    private enum class CheckpointProfile { HELD, RETAIL_CASHIER_PREVIEW }
+    init { check((checkpointDelivery == null) == (checkpointProfile == null)) }
+    val permitsOperationalOpen: Boolean get() =
+        checkpointDelivery == null || checkpointProfile == CheckpointProfile.RETAIL_CASHIER_PREVIEW
+    /** Admitted from the native one-shot checkpoint delivery instead of the full audit. */
+    val checkpointAdmitted: Boolean get() = checkpointDelivery != null
+    /** HELD internal settled-checkpoint retail cashier preview; see [RoomRuntimeHistoryOwner.retailCashierPreview]. */
+    val retailCashierPreview: Boolean get() =
+        checkpointDelivery != null && checkpointProfile == CheckpointProfile.RETAIL_CASHIER_PREVIEW
+
+    val retailCustomerReceiptMembership: RuntimeRetailCustomerReceiptMembershipSeed?
+        get() = (retailCustomerReceiptAuthority as? RuntimeRetailCustomerReceiptMembershipAuthority.AuditedScratch)?.seed
+
     fun requireOpenedOriginal(opened: OriginalNativeHistorySnapshot) {
         check(opened.lifetimeId == original.lifetimeId && opened.recordDigest == original.recordDigest &&
             opened.record.allocation.digest == original.record.allocation.digest &&
             opened.record.allocation.coordinates.scope == original.record.allocation.coordinates.scope &&
             opened.record.database == original.record.database && opened.record.parent == original.record.parent &&
             opened.record.pending == null)
-        retailCustomerReceiptMembership?.let { check(it.index.matchesPreparedAdmission(opened)) }
+        when (val authority = retailCustomerReceiptAuthority) {
+            is RuntimeRetailCustomerReceiptMembershipAuthority.AuditedScratch ->
+                check(authority.seed.index.matchesPreparedAdmission(opened))
+            is RuntimeRetailCustomerReceiptMembershipAuthority.CheckpointRoot ->
+                check(authority.matchesOpenedOriginal(opened))
+            null -> Unit
+        }
     }
     companion object {
         fun afterClosedScan(selected: RuntimeHistoryReadSelection,original: OriginalNativeHistorySnapshot): RoomOriginalHistoryAdmission {
@@ -652,7 +972,86 @@ internal class RoomOriginalHistoryAdmission private constructor(
             val membership = selected.retailCustomerReceiptMembership
             membership?.let { check(it.recordDigest == original.recordDigest &&
                 it.scope == original.record.allocation.coordinates.scope && it.index.matchesPreparedAdmission(original)) }
-            return RoomOriginalHistoryAdmission(original, membership)
+            return RoomOriginalHistoryAdmission(
+                original,
+                membership?.let { RuntimeRetailCustomerReceiptMembershipAuthority.AuditedScratch(it) },
+                selected.sourceAnchors,
+            )
+        }
+
+        /**
+         * Held scratch-free admission path binding operational receipt membership directly to
+         * the verified settled checkpoint root and installed classifier. Still requires a
+         * complete closed full-audit scan; shortened RUN admission remains disabled.
+         */
+        fun afterClosedScanWithCheckpointReceiptRoot(
+            selected: RuntimeHistoryReadSelection,
+            original: OriginalNativeHistorySnapshot,
+            binding: RuntimeRetailCustomerReceiptCheckpointBinding,
+        ): RoomOriginalHistoryAdmission {
+            check(selected.holds.isEmpty() && selected.recordDigest == original.recordDigest &&
+                original.record.pending == null && original.record.parent != null &&
+                original.record.issuerAcknowledgement != null &&
+                original.record.receipt?.digest == selected.receipt.digest &&
+                selected.retailCustomerReceiptMembership == null &&
+                binding.matches(original))
+            return RoomOriginalHistoryAdmission(original, binding.toHeldAuthority(), selected.sourceAnchors)
+        }
+
+        /**
+         * Held bounded settled-checkpoint admission kept disconnected from [RuntimeHistoryStartup]
+         * until checked current-input coverage is qualified. A separately verified receipt
+         * classifier profile may supply membership. Typed history and source anchors still
+         * require their own proofs.
+         */
+        fun afterSettledCheckpointVerification(
+            verified: RuntimeHistoryVerifiedCheckpointLedgers,
+            delivery: SelfOwnedNativeCheckpointReadDelivery,
+        ): RoomOriginalHistoryAdmission {
+            val original = delivery.original
+            val record = original.record
+            check(verified.originalRecordDigest == original.recordDigest &&
+                verified.settledHead == record.parent &&
+                record.database != null && record.pending == null && record.parent != null &&
+                record.firstChild != null && record.receipt != null && record.issuerAcknowledgement != null &&
+                record.attempt?.phase == NativeHistoryAttemptPhaseV2.COMPLETED &&
+                record.retiredAttempts.all { it.issuerRetirementDigest != null })
+            val membership = verified.receiptMembership?.also {
+                check(it.stateRoot == verified.stateRoot && it.matchesOpenedOriginal(original))
+            }
+            return RoomOriginalHistoryAdmission(original, membership, null, checkpointDelivery = delivery,
+                checkpointProfile = CheckpointProfile.HELD)
+        }
+
+        /**
+         * HELD internal settled-checkpoint retail cashier preview. Same exact checks as
+         * [afterSettledCheckpointVerification], plus the original RUN role intent and a REQUIRED
+         * installed-classifier receipt membership bound to the verified checkpoint root. The
+         * native side must consume the same delivery through its separately named preview
+         * admission. Source anchors stay empty (limitation), so anchored current-source reads
+         * remain unavailable rather than inferred.
+         */
+        fun afterSettledCheckpointVerificationForRetailCashierPreview(
+            verified: RuntimeHistoryVerifiedCheckpointLedgers,
+            delivery: SelfOwnedNativeCheckpointReadDelivery,
+        ): RoomOriginalHistoryAdmission {
+            val original = delivery.original
+            val record = original.record
+            check(verified.originalRecordDigest == original.recordDigest &&
+                verified.settledHead == record.parent &&
+                record.database != null && record.pending == null && record.parent != null &&
+                record.firstChild != null && record.receipt != null && record.issuerAcknowledgement != null &&
+                record.attempt?.phase == NativeHistoryAttemptPhaseV2.COMPLETED &&
+                record.retiredAttempts.all { it.issuerRetirementDigest != null } &&
+                record.roleIntent?.role == NativeHistoryDesiredRoleV2.RUN)
+            val membership = checkNotNull(verified.receiptMembership).also {
+                check(it.stateRoot == verified.stateRoot && it.matchesOpenedOriginal(original))
+            }
+            // The preview can acquire the founding cohost catalogue. A consumed employee
+            // requires a separately qualified physical-custody acquisition path.
+            check(verified.employeeEnrollmentSequences.isEmpty())
+            return RoomOriginalHistoryAdmission(original, membership, null, checkpointDelivery = delivery,
+                checkpointProfile = CheckpointProfile.RETAIL_CASHIER_PREVIEW)
         }
     }
 }

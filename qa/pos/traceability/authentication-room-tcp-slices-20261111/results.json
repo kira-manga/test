@@ -1,0 +1,1761 @@
+{
+  "recorded_at": "2026-11-11T21:51:49.384962+00:00",
+  "final_clean_source_revision": "12e1bcc9a2b37c61654c9b4f7b32acc7cf0f78df",
+  "parent_revision": "035187ba2c7b9492bcd95db89e5b304d70bd690e",
+  "scope": "Supporting existing frozen authentication observables only; test-only handler/bootstrap/peer mapping, no native admission/POS ingress/remote owner qualification",
+  "final_executor_files": {
+    "apps/pos/core/database/build.gradle.kts": "25c5e7f335d8a634198a92eadc32fdc95e7cb24675da0e12ad1accbdcdf089cd",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpEndpoint.kt": "820edba28427d34253dcd3122a768771b9adbb16c032a855b5e16acf1fa2ae52",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpFrozenSlicesTest.kt": "55867b1567168b0052f723be9f0a36be14cdf47a4de76cd58e25e269346b40b1"
+  },
+  "frozen_and_preserved_files": {
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/wiring/auth-v1/wiring-v3.json": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be",
+    "qa/pos/freezes/session-terminal-cleanup-v1/cases.md": "0518f113ba660b3de29bfa9ffb5145028d00b3506da85d481f50d153ee881d7a",
+    "qa/pos/freezes/session-terminal-cleanup-v1/fixtures.json": "086206862cdcf58d2a42ea2cf7619ba9f0ce3154e2263ead2e51523f93d49768",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1Fixture.kt": "f51dfc27c58a335696f6994fda0fdcb14dc032490df42334a970473c4a4cd920",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1SessionFlows.kt": "b08b5ea7ebc1bab14e8166296d86295ae4e8b3eab86c888b22a643a6a77e3eb5",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/sessionterminalroomv1/RoomAuthenticationClientRetirementFrozenSlicesTest.kt": "a94c2aefd8d7979f97601afa71eaba274194f513dbd94f2b7957abb4e4589601",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/dra09officialrpc/Dra09TcpNamespaceSupportingTest.kt": "ae02388c51ad52a94eaf2e724bd9f68d3b153bf7a5da02be950320346f7bc506",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1FlowEvidence.kt": "6bb2a8062714fe81cb045aab5669152acad03df24e99228834cde886a6f28a5a",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1StoredServiceFrozenSlicesTest.kt": "7123e59d6a8f4101a6a3a0800349aef495282a13f32400b98802520ad7544566",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/sessionterminalroomv1/RoomAuthenticationObservationRaceFrozenSlicesTest.kt": "dc252205aed2d9e0a7ad97aefcc815eef5a2224dff772edfeb77564f2cdbb212",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/sessionterminalroomadministrationv1/RoomAdministrationClientRetirementFrozenSlicesTest.kt": "25f7576480e95b3b3c9ac8713e54ae24dbfc50811a3d6c06542359d706552d22"
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "build_result": "BUILD_FAILED",
+      "elapsed": "1m 44s",
+      "log_sha256": "02f6f7cdf847bacf14c686cf0b4b7bb4659ce5c406be81951895143b347b4963",
+      "reports": [
+        {
+          "file": "TEST-c-EGE09BO1B9T26.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationOwnershipSupportingTest.xml",
+          "sha256": "8f97fb6d3a338bdc48e05bf5eccd9664ccc1468254eef79af9ed9debf6a7d173",
+          "timestamp": "2026-11-11T21:38:33.113Z",
+          "time_seconds": 0.011,
+          "tests": 16,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationOwnershipSupportingTest",
+              "name": "rempC04StagedResponseMissingStatusClearsAlreadyDecodedPair[jvm]",
+              "seconds": 0.0
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationOwnershipSupportingTest",
+              "name": "rempC04DecodedLogoutDestroyClearsItsOwnedBearer[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationOwnershipSupportingTest",
+              "name": "rempC04InvalidActionCaptureStillDestroysTransferredServiceCredentials[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationOwnershipSupportingTest",
+              "name": "rempC04DecodedLoginDestroyClearsItsOwnedPassword[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationOwnershipSupportingTest",
+              "name": "rempC02C04CurrentCannotOwnLoginCredentialsAndRejectedPayloadClearsPair[jvm]",
+              "seconds": 0.0
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationOwnershipSupportingTest",
+              "name": "rempC04DecodedCurrentDestroyClearsItsOwnedBearer[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationOwnershipSupportingTest",
+              "name": "rempC04FailedSerializationClearsItsOwnedPairWithoutRevival[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationOwnershipSupportingTest",
+              "name": "rempC04AbandonedNeverSerializedResponseDisposalClearsItsOwnedPair[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationOwnershipSupportingTest",
+              "name": "rempC04DecodedResponseConsumptionClearsWireCopiesButTransfersPrivateCredentials[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationOwnershipSupportingTest",
+              "name": "rempC04StagedRequestCancellationClearsAlreadyDecodedSecretBuffers[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationOwnershipSupportingTest",
+              "name": "rempC04SerializedResponseClearsItsOwnedPairOnSuccess[jvm]",
+              "seconds": 0.0
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationOwnershipSupportingTest",
+              "name": "rempC04ClaimedDecodedRequestCustodySurvivesExpiryUntilTerminalCleanup[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationOwnershipSupportingTest",
+              "name": "rempC04StagedResponseCancellationClearsAlreadyDecodedPair[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationOwnershipSupportingTest",
+              "name": "rempC04UnclaimedDecodedRequestExpiryClearsSecretsAndRefusesLateClaim[jvm]",
+              "seconds": 0.0
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationOwnershipSupportingTest",
+              "name": "rempC04StagedRequestMissingIdentityClearsAlreadyDecodedPassword[jvm]",
+              "seconds": 0.0
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationOwnershipSupportingTest",
+              "name": "rempC04DecodedRefreshDestroyClearsItsOwnedBearer[jvm]",
+              "seconds": 0.0
+            }
+          ]
+        },
+        {
+          "file": "TEST-co-1F9Q3P2LB2PD2.ukkera.pos.rpc.independent.physicalsession.LocalRpcAssociatedPhysicalPeerFailureSupportingTest.xml",
+          "sha256": "5fe34d3c084bbae38d54c5b4ae81b2561df809533f87885120cacb86b083def8",
+          "timestamp": "2026-11-11T21:38:35.010Z",
+          "time_seconds": 0.008,
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcAssociatedPhysicalPeerFailureSupportingTest",
+              "name": "mrpaS03AssociationSourceReportedCancellationRemainsCancellation[jvm]",
+              "seconds": 0.004
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcAssociatedPhysicalPeerFailureSupportingTest",
+              "name": "mrpaS03CallerCancellationWhileAssociationSourceIsPendingRemainsCancellation[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcAssociatedPhysicalPeerFailureSupportingTest",
+              "name": "mrpaS02OrdinaryAssociationSourceErrorFailsClosedWithoutPublicDiagnostic[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcAssociatedPhysicalPeerFailureSupportingTest",
+              "name": "mrpaS01MissingAssociationRefusesSupportingPhysicalBinding[jvm]",
+              "seconds": 0.001
+            }
+          ]
+        },
+        {
+          "file": "TEST-co-JFRTAV1MJ6S0I.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest.xml",
+          "sha256": "3e506d221c1dcd15bb0d28996c0ac2083ced994db6c3ef2665884d0a62507e23",
+          "timestamp": "2026-11-11T21:38:33.051Z",
+          "time_seconds": 0.059,
+          "tests": 23,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC05SameKeyGenerationSuccessorObservationCannotReplaceOriginalLifetime[jvm]",
+              "seconds": 0.019
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC05DifferentGenerationCannotReplaceOriginalIdentity[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC04CancelledBindingWaiterReleasesCopiesAfterLateControlledSourceCompletion[jvm]",
+              "seconds": 0.005
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC04FailedBindingSourceReleasesDisposableCopiesWithoutPrivateDiagnostics[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC05DifferentSessionCannotReplaceOriginalIdentity[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC07RepeatedRetirementRevokesExactOriginalSdkSessionNotSameKeySuccessor[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC05TrustedPositiveFiniteSdkCapIsEligibleOnlyForLegacyIdentityMetadata[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC04BindingSourcesReceiveDisposableCopiesAndCallerCredentialsRemainIntact[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC05DifferentBranchCannotReplaceOriginalIdentity[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC07CancelledRetirementCallerStillCompletesOwnedSdkRevocation[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC07RetirementWinningBeforeLatePrincipalPublicationPreventsOriginalScope[jvm]",
+              "seconds": 0.003
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC05MissingControlledPeerObservationProducesNoOriginalScope[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC05DifferentEmployeeCannotReplaceOriginalIdentity[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC05ExpiredControlledNativeObservationRefusesBeforeBindingEvenWithFiniteSdkCap[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC05ZeroSdkLifetimeRefusesBeforeSources[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC06RenewalCodecPreservesChangedPairIdentityAndOriginalMasterDeadlineData[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC05FreshControlledPrincipalRefusalProducesNoOriginalScope[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC06OldImmutableBindingNeverAdoptsScriptedRenewalSession[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC05DifferentDeviceCannotReplaceOriginalIdentity[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC06SeparateFreshControlledBindingCanUseSameObservationWithoutAdoption[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC05DifferentAdmissionRevisionCannotReplaceOriginalIdentity[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC05InfiniteSdkLifetimeRefusesBeforeSources[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationIdentitySupportingTest",
+              "name": "rempC05WrongPurposeCannotReplaceInteractiveOriginalIdentity[jvm]",
+              "seconds": 0.001
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.-59QLLCD2O0864.independent.authenticationcurrentrenewalv2.AuthenticationCurrentRenewalV2CodecSupportingTest.xml",
+          "sha256": "bb5b6ab4fd8ea715bfd434205c3af981fe93b826a36b18bc3e0feb45f2c14616",
+          "timestamp": "2026-11-11T21:38:32.711Z",
+          "time_seconds": 0.224,
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationcurrentrenewalv2.AuthenticationCurrentRenewalV2CodecSupportingTest",
+              "name": "acr2S001CurrentV2PreservesActualV1SchemasLimitsAndControlledResponseFields[jvm]",
+              "seconds": 0.139
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationcurrentrenewalv2.AuthenticationCurrentRenewalV2CodecSupportingTest",
+              "name": "acr2S010ActualDecodedInputsRetainLiveClaimsAndClearEachReleasedCopySeparately[jvm]",
+              "seconds": 0.075
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationcurrentrenewalv2.AuthenticationCurrentRenewalV2CodecSupportingTest",
+              "name": "acr2S001ActualClientSelectsCurrentV2AndCredentialActionsV1[jvm]",
+              "seconds": 0.004
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationcurrentrenewalv2.AuthenticationCurrentRenewalV2CodecSupportingTest",
+              "name": "acr2S008BeforeAcceptanceActualClientDisposalClearsOnlyItsOwnedRequest[jvm]",
+              "seconds": 0.001
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.uk-0SUEAHET85764.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationClientCodecSupportingTest.xml",
+          "sha256": "dd5b92097e328472439adfb453ac4a1e0f5faf597abbf91dbd21e997c3e0fdd8",
+          "timestamp": "2026-11-11T21:38:32.944Z",
+          "time_seconds": 0.036,
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationClientCodecSupportingTest",
+              "name": "rempC04DisposalWinningBeforeLateDecodeCompletionCannotReopenCustody[jvm]",
+              "seconds": 0.02
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationClientCodecSupportingTest",
+              "name": "rempC04CancelledConcreteResponseDecodeClearsBuffersAndOriginalDisposalIsFinal[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationClientCodecSupportingTest",
+              "name": "rempC04TransferredResponseKeepsConsumerOwnershipAfterCodecDisposal[jvm]",
+              "seconds": 0.007
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationClientCodecSupportingTest",
+              "name": "rempC02C04WrongResponseActionIsRefusedAndItsDecodedCredentialsAreCleared[jvm]",
+              "seconds": 0.0
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationClientCodecSupportingTest",
+              "name": "rempC03ConcreteClientProcedureDeclaresNeverReinvoke[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationClientCodecSupportingTest",
+              "name": "rempC04ConcreteClientRequestSerializerClearsOwnedPasswordAfterEncoding[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationClientCodecSupportingTest",
+              "name": "rempC04SecondDecodedInstanceCannotReplaceOriginalHeldResponse[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationClientCodecSupportingTest",
+              "name": "rempC04ConcreteClientRequestSerializerClearsOwnedPasswordAfterFailure[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationClientCodecSupportingTest",
+              "name": "rempC04HeldDecodedResponseIsClearedOnAbandonmentAndCannotBeTransferred[jvm]",
+              "seconds": 0.003
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.uk-BF0D3I2MN0P78.authenticationcurrentrenewalv2.AuthenticationCurrentRenewalV2RetentionPolicySupportingTest.xml",
+          "sha256": "ef876dd3a83c107fc86799b9cc439e482fcfad4c321bbed47c6c6a06a4990795",
+          "timestamp": "2026-11-11T21:38:32.938Z",
+          "time_seconds": 0.003,
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationcurrentrenewalv2.AuthenticationCurrentRenewalV2RetentionPolicySupportingTest",
+              "name": "acr2S008FiveCancellationAndBufferRowsPreserveFrozenEligibility[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationcurrentrenewalv2.AuthenticationCurrentRenewalV2RetentionPolicySupportingTest",
+              "name": "acr2S004AllEightNeverStartedNoNativeRowsUseTheActualRetentionPredicate[jvm]",
+              "seconds": 0.0
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationcurrentrenewalv2.AuthenticationCurrentRenewalV2RetentionPolicySupportingTest",
+              "name": "acr2S010EightPreHandlerAuthorityAndOwnedInputRowsPreserveFrozenEligibility[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationcurrentrenewalv2.AuthenticationCurrentRenewalV2RetentionPolicySupportingTest",
+              "name": "acr2S005NineUnresolvedDeliveryAndCleanupRowsPreserveFrozenEligibility[jvm]",
+              "seconds": 0.0
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationcurrentrenewalv2.AuthenticationCurrentRenewalV2RetentionPolicySupportingTest",
+              "name": "acr2S003AllNinetySixFiveConditionRowsUseTheActualRetentionPredicate[jvm]",
+              "seconds": 0.001
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest.xml",
+          "sha256": "e6395e8e9d70c3e077b27a88a46a6c63b4dbe367c0fbfc83746b2c2df12406fb",
+          "timestamp": "2026-11-11T21:38:32.984Z",
+          "time_seconds": 0.063,
+          "tests": 31,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC01RefreshMissingOrNullBearerRefusesAtCodecOrShapeGuard[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC02CurrentUnavailableStaysUnavailable[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC02RefreshSuccessRoundTripOwnsPairAndViewOnlyForRefresh[jvm]",
+              "seconds": 0.024
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC02LoginDeniedStaysDenied[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC02LogoutUnavailableStaysUnavailable[jvm]",
+              "seconds": 0.008
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC01RefreshRoundTripHasOneBearerAndNoIdentityAuthority[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC02RefreshStorageUncertainStaysUncertain[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC01MissingOrNullLoginRefusesAtCodecOrShapeGuard[jvm]",
+              "seconds": 0.0
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC02LoginStorageUncertainStaysUncertain[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC02RefreshDeniedStaysDenied[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC01LoginBearerConflictRefusesAtCodecOrShapeGuard[jvm]",
+              "seconds": 0.0
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC01MalformedExchangeUuidRefusesAtCodecOrShapeGuard[jvm]",
+              "seconds": 0.0
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC01LogoutRoundTripHasOneBearerAndNoIdentityAuthority[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC02LogoutDeniedStaysDenied[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC02CurrentSuccessRoundTripHasDisplayViewAndNoCredentials[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC01LogoutMoveConflictRefusesAtCodecOrShapeGuard[jvm]",
+              "seconds": 0.0
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC02CurrentStorageUncertainStaysUncertain[jvm]",
+              "seconds": 0.0
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC01MissingOrNullPasswordRefusesAtCodecOrShapeGuard[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC01MissingOrNullExplicitConsentRefusesAtCodecOrShapeGuard[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC02LoginUnavailableStaysUnavailable[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC02LogoutSuccessRoundTripPreservesScriptedSettledRevocationOnly[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC01MissingOrNullExchangeUuidRefusesAtCodecOrShapeGuard[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC02CurrentDeniedStaysDenied[jvm]",
+              "seconds": 0.0
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC01LoginRoundTripKeepsExactPasswordIdentifierAndExplicitConsent[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC01UnsupportedBusinessGrantActionRefusesAtCodecOrShapeGuard[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC02LogoutStorageUncertainStaysUncertain[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC02LoginSuccessRoundTripOwnsPairAndViewOnlyForLogin[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC01CurrentLoginPasswordConflictRefusesAtCodecOrShapeGuard[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC01CurrentRoundTripHasOneBearerAndNoIdentityAuthority[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC02SeparateCurrentIdentityProjectionHasExactlyEightFrozenConcepts[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.authenticationexchange.LocalRpcAuthenticationCodecSupportingTest",
+              "name": "rempC02RefreshUnavailableStaysUnavailable[jvm]",
+              "seconds": 0.0
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.rpc.independent.businesscleanup.BusinessRequestCleanupV2SupportingTest.xml",
+          "sha256": "0c780a49995bd91ec9b6b9ab4b060c8dd19f6e77b4af07022485f62d503fd3a9",
+          "timestamp": "2026-11-11T21:38:33.125Z",
+          "time_seconds": 0.053,
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.businesscleanup.BusinessRequestCleanupV2SupportingTest",
+              "name": "brc005CancellingOneWaiterDoesNotCancelExactOwnedCleanup[jvm]",
+              "seconds": 0.03
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.businesscleanup.BusinessRequestCleanupV2SupportingTest",
+              "name": "brc004EmptyRetirementAndRepeatedCompletedWaitsRemainTerminal[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.businesscleanup.BusinessRequestCleanupV2SupportingTest",
+              "name": "brc001FullLengthCallerCopiesAndIndependentPeers[jvm]",
+              "seconds": 0.006
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.businesscleanup.BusinessRequestCleanupV2SupportingTest",
+              "name": "brc003LastAcceptedReturnControlsCleanupAndPreservesTheBorrowFault[jvm]",
+              "seconds": 0.01
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.businesscleanup.BusinessRequestCleanupV2SupportingTest",
+              "name": "brc002TerminalRetirementWaitsForAnAcceptedSynchronousLoan[jvm]",
+              "seconds": 0.005
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.rpc.independent.businesscleanup.BusinessRequestCustodyV2SupportingTest.xml",
+          "sha256": "4e5efab4cbaed0d8a9abae4dee1c53ecb3d5ef51852ae8a4379ccb44a2aa74b4",
+          "timestamp": "2026-11-11T21:38:33.179Z",
+          "time_seconds": 0.457,
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.businesscleanup.BusinessRequestCustodyV2SupportingTest",
+              "name": "brc010TerminalIncompleteInputsOccupyCapacityUntilExplicitCompletedRecheck[jvm]",
+              "seconds": 0.275
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.businesscleanup.BusinessRequestCustodyV2SupportingTest",
+              "name": "brc007ControlledExpiryThresholdAndSuccessfulClaimOwnership[jvm]",
+              "seconds": 0.007
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.businesscleanup.BusinessRequestCustodyV2SupportingTest",
+              "name": "brc011SupportInitialExactCensusAndFinalReleaseWithThreeHeldLoans[jvm]",
+              "seconds": 0.175
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcFactoryLifecycleSupportingTest.xml",
+          "sha256": "469590ab66f4eb904a4d17cb19e34558c81541f2a5b704e0f1013eac13ae4e35",
+          "timestamp": "2026-11-11T21:38:33.639Z",
+          "time_seconds": 0.747,
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcFactoryLifecycleSupportingTest",
+              "name": "clientCancelledAcquisitionWaiterDoesNotReplaceOriginalPendingFactory[jvm]",
+              "seconds": 0.57
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcFactoryLifecycleSupportingTest",
+              "name": "clientProviderFailureAfterDurableCommitRetainsUncertaintyWithoutRetry[jvm]",
+              "seconds": 0.028
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcFactoryLifecycleSupportingTest",
+              "name": "hostCancelledCloseCallerKeepsOriginalPendingAcquisitionCleanupOwned[jvm]",
+              "seconds": 0.042
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcFactoryLifecycleSupportingTest",
+              "name": "hostApplicationCancellationDrainsOriginalPendingAcquisition[jvm]",
+              "seconds": 0.019
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcFactoryLifecycleSupportingTest",
+              "name": "hostOriginalOwnerOutlivesCompletedAndCancelledShortCaller[jvm]",
+              "seconds": 0.017
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcFactoryLifecycleSupportingTest",
+              "name": "hostProviderFailureAfterDurableCommitRetainsUncertaintyWithoutRetry[jvm]",
+              "seconds": 0.011
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcFactoryLifecycleSupportingTest",
+              "name": "clientOriginalOwnerOutlivesCompletedAndCancelledShortCaller[jvm]",
+              "seconds": 0.014
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcFactoryLifecycleSupportingTest",
+              "name": "hostCancelledAcquisitionWaiterDoesNotReplaceOriginalPendingFactory[jvm]",
+              "seconds": 0.016
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcFactoryLifecycleSupportingTest",
+              "name": "clientCancelledCloseCallerKeepsOriginalPendingAcquisitionCleanupOwned[jvm]",
+              "seconds": 0.014
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcFactoryLifecycleSupportingTest",
+              "name": "clientApplicationCancellationDrainsOriginalPendingAcquisition[jvm]",
+              "seconds": 0.015
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcFactoryReadbackSupportingTest.xml",
+          "sha256": "e4595256eac37facf0d9964dd3edd6144485b9153fd027f919c94a6a35c081e1",
+          "timestamp": "2026-11-11T21:38:34.389Z",
+          "time_seconds": 0.218,
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcFactoryReadbackSupportingTest",
+              "name": "hostSeparatelyMissingProtectedOriginalCannotAdoptReplacement[jvm]",
+              "seconds": 0.028
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcFactoryReadbackSupportingTest",
+              "name": "hostExactUnicodeNamesRetainActualSnapshotAfterWrapperClose[jvm]",
+              "seconds": 0.051
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcFactoryReadbackSupportingTest",
+              "name": "hostSuccessfulReconstructionReopensIntactProtectedStore[jvm]",
+              "seconds": 0.04
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcFactoryReadbackSupportingTest",
+              "name": "clientExactUnicodeNamesRetainActualSnapshotAfterWrapperClose[jvm]",
+              "seconds": 0.045
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcFactoryReadbackSupportingTest",
+              "name": "clientSeparatelyMissingProtectedOriginalCannotAdoptReplacement[jvm]",
+              "seconds": 0.02
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcFactoryReadbackSupportingTest",
+              "name": "clientSuccessfulReconstructionReopensIntactProtectedStore[jvm]",
+              "seconds": 0.034
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcOriginalClientHandoffSupportingTest.xml",
+          "sha256": "4b19e7664838b41c62552ad1a59aa74291178f4041d9a8fbe0008b0f07bf7350",
+          "timestamp": "2026-11-11T21:38:34.609Z",
+          "time_seconds": 0.075,
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcOriginalClientHandoffSupportingTest",
+              "name": "cancelledCloseCallerKeepsPendingExactSourceCleanupOwned[jvm]",
+              "seconds": 0.024
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcOriginalClientHandoffSupportingTest",
+              "name": "unavailableOriginalIsRefusedWithoutClientConstructionOrFreshRetry[jvm]",
+              "seconds": 0.009
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcOriginalClientHandoffSupportingTest",
+              "name": "applicationCancellationDrainsOriginalReadAndPendingSourceClose[jvm]",
+              "seconds": 0.023
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcOriginalClientHandoffSupportingTest",
+              "name": "sourceCloseFailureRetainsUncertaintyWithoutReleaseOrClientSuccessor[jvm]",
+              "seconds": 0.009
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcOriginalClientHandoffSupportingTest",
+              "name": "cancelledAcquireWaiterKeepsOriginalPendingReadWithoutReplacement[jvm]",
+              "seconds": 0.009
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcOriginalHostHandoffSupportingTest.xml",
+          "sha256": "2e55d23097e533553ce26b263670eac9832b3f96159c4b9b1b05582213cb8790",
+          "timestamp": "2026-11-11T21:38:34.686Z",
+          "time_seconds": 0.029,
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcOriginalHostHandoffSupportingTest",
+              "name": "concurrentAndLaterWaitersShareOneHeldOriginalReadAndItsRefusal[jvm]",
+              "seconds": 0.01
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcOriginalHostHandoffSupportingTest",
+              "name": "retainedApplicationCancellationDrainsHeldReadAndDeniesNewPublication[jvm]",
+              "seconds": 0.003
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcOriginalHostHandoffSupportingTest",
+              "name": "noncurrentRegistrationRefusesBeforeAdmittingAnOriginalRead[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcOriginalHostHandoffSupportingTest",
+              "name": "registrationLossWhileReadIsHeldDeniesLaterWaitersWithoutReplacingTheRead[jvm]",
+              "seconds": 0.003
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcOriginalHostHandoffSupportingTest",
+              "name": "closeAndCancelledCloseWaiterDrainTheSameHeldReadBeforeCommonCompletion[jvm]",
+              "seconds": 0.003
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcOriginalHostHandoffSupportingTest",
+              "name": "cancellingOneWaiterKeepsTheAdmittedReadForTheRemainingWaiter[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcOriginalHostHandoffSupportingTest",
+              "name": "uncertainOriginalReadCannotUpgradeRepairOrReconstructAnOriginal[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcOriginalHostHandoffSupportingTest",
+              "name": "missingOriginalIsReadOnceAndCannotTriggerHostConstructionOrReplacement[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcOriginalHostHandoffSupportingTest",
+              "name": "cancellingTheOnlyWaiterDoesNotAbandonReadBeforeALaterWaiterArrives[jvm]",
+              "seconds": 0.002
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcSelectedMasterClientFailureSupportingTest.xml",
+          "sha256": "7e311c7c7ad74d1e9e8b28eb4617daace174bc5cfdffd8933667e516aa3a6a05",
+          "timestamp": "2026-11-11T21:38:34.717Z",
+          "time_seconds": 0.034,
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcSelectedMasterClientFailureSupportingTest",
+              "name": "cmst04_retainedParentCancellationDrainsTheSameLateFailedReadAndHeldSourceClose[jvm]",
+              "seconds": 0.01
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcSelectedMasterClientFailureSupportingTest",
+              "name": "cmst03_failedSelectedReadAwaitsConfirmedExactCloseWithoutRetryOrPublication[jvm]",
+              "seconds": 0.006
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcSelectedMasterClientFailureSupportingTest",
+              "name": "cmst03_failedSelectedReadAndFailedExactCloseRetainTheSameUnresolvedHolder[jvm]",
+              "seconds": 0.006
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcSelectedMasterClientFailureSupportingTest",
+              "name": "cmst04_retainedExplicitCloseDrainsTheSameLateFailedReadAndHeldSourceClose[jvm]",
+              "seconds": 0.005
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.factorylifecycle.LocalRpcSelectedMasterClientFailureSupportingTest",
+              "name": "cmst04_cancelledOneOfTwoSelectedReadWaitersLeavesTheAdmittedReadOwned[jvm]",
+              "seconds": 0.007
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1CarrierSupportingTest.xml",
+          "sha256": "8cb1f28d854fb9b4e4dbe54ff391dd420264449287a1a17ca886edc61f24681f",
+          "timestamp": "2026-11-11T21:38:34.752Z",
+          "time_seconds": 0.046,
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1CarrierSupportingTest",
+              "name": "ffrc029RetirementDeniesNewUseButCancelledWaiterCannotClearAnAcceptedBorrow[jvm]",
+              "seconds": 0.016
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1CarrierSupportingTest",
+              "name": "ffrc013And025UnavailableConflictAndWriterAbsenceRemainDifferentCarriers[jvm]",
+              "seconds": 0.011
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1CarrierSupportingTest",
+              "name": "ffrc029UnsupportedLengthsAreRefusedByCaptureAndTheActualLaneSerializers[jvm]",
+              "seconds": 0.013
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1CarrierSupportingTest",
+              "name": "ffrc029AllRequestTypesCopyTheEntirePatternAndRemainIndependent[jvm]",
+              "seconds": 0.004
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1CarrierSupportingTest",
+              "name": "ffrc011And025LookupCopiesEveryRepresentableOriginalCoordinate[jvm]",
+              "seconds": 0.002
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1CustodySupportingTest.xml",
+          "sha256": "877a1d6b737082f5895441677f8b9603e53ad257e575b5a2a5234c64b03e176f",
+          "timestamp": "2026-11-11T21:38:34.799Z",
+          "time_seconds": 0.073,
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1CustodySupportingTest",
+              "name": "ffrc032FailedCleanupPortRetainsItsExactUnavailableCensus[jvm]",
+              "seconds": 0.004
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1CustodySupportingTest",
+              "name": "ffrc030ConcurrentClaimsHaveOneExactOwnerAndMatchingCoordinatesRemainIndependent[jvm]",
+              "seconds": 0.008
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1CustodySupportingTest",
+              "name": "ffrc031CompletedYoungCleanupReleasesRetentionBeforeTheAgeThreshold[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1CustodySupportingTest",
+              "name": "ffrc031UnclaimedReapingUses29999And30000MillisecondsExactly[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1CustodySupportingTest",
+              "name": "ffrc032ShutdownOwnsAdmissionBeforeRetirementAndWaitsForEveryExactBorrow[jvm]",
+              "seconds": 0.009
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1CustodySupportingTest",
+              "name": "ffrc031All256ClaimedBorrowsOccupyCapacityUntilTheExactTerminalLoanReturns[jvm]",
+              "seconds": 0.045
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1CustodySupportingTest",
+              "name": "ffrc030ExpiryBeforeAndAfterClaimNeverTransfersTheCallbackOwner[jvm]",
+              "seconds": 0.003
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1IdentitySupportingTest.xml",
+          "sha256": "20d3d95c507cdd7de52e5fde0a7a2ec8507f94432304b6290f74c3b0293cf2a5",
+          "timestamp": "2026-11-11T21:38:34.873Z",
+          "time_seconds": 0.03,
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1IdentitySupportingTest",
+              "name": "ffrc012And027EqualDescriptorAndRepeatedGenerationCannotAdoptTheOriginalScope[jvm]",
+              "seconds": 0.017
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1IdentitySupportingTest",
+              "name": "ffrc018And021CapturedScopesRequireCurrentControlledOriginalIdentity[jvm]",
+              "seconds": 0.007
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1IdentitySupportingTest",
+              "name": "ffrc027CancelledRetirementKeepsTheExactSyntheticCloseTargetAndItsTerminalOutcome[jvm]",
+              "seconds": 0.004
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1IdentitySupportingTest",
+              "name": "ffrc018And021LateControlledRevocationSuppressesPublicationFromAnExistingScope[jvm]",
+              "seconds": 0.002
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1ProtocolSupportingTest.xml",
+          "sha256": "603076625c23b71190f237893ab2d609cc2a8ffc96ec5ec515b69a3e9989eabb",
+          "timestamp": "2026-11-11T21:38:34.904Z",
+          "time_seconds": 0.002,
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1ProtocolSupportingTest",
+              "name": "ffrc001ThreeExplicitVersionOneProceduresHaveNoRequestSelectedProfile[jvm]",
+              "seconds": 0.0
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1ProtocolSupportingTest",
+              "name": "ffrc001And016TransportReadMembershipIsTheExactSevenKeySet[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.foodfinancialrpcv1.FoodFinancialRpcV1ProtocolSupportingTest",
+              "name": "ffrc002TransportCommandMembershipHasOnlyTheTwoFrozenKeys[jvm]",
+              "seconds": 0.001
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCreationSlicesTest.xml",
+          "sha256": "dd800a4364554dc672d78edda7afb8f7d867fa4faeca19f6a62dd4ac29afd3b7",
+          "timestamp": "2026-11-11T21:38:34.907Z",
+          "time_seconds": 0.024,
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCreationSlicesTest",
+              "name": "rpcid006RepresentableInvalidSdkLifetimesRefuseAndNativeDeadlineIsIndependent[jvm]",
+              "seconds": 0.005
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCreationSlicesTest",
+              "name": "rpcid001OriginalCredentialAndSessionAreRecheckedForEachScopeAttempt[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCreationSlicesTest",
+              "name": "rpcid007RepresentableMissingChangedAndNoncurrentTrustedPeerRowsRefuseCreation[jvm]",
+              "seconds": 0.004
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCreationSlicesTest",
+              "name": "rpcid004SuccessorsUseFreshOwnersAndCannotAdoptRetiredOriginalBinding[jvm]",
+              "seconds": 0.004
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCreationSlicesTest",
+              "name": "rpcid005PrincipalDeadlineRefusesAtAndAfterTheExactFrozenSecond[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCreationSlicesTest",
+              "name": "rpcid002ScheduledAuthoritativeRefusalsAndRepresentableNoninteractivePurposesRefuseBothGates[jvm]",
+              "seconds": 0.005
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCreationSlicesTest",
+              "name": "rpcid019SuccessReturnsSdkIdentityResourceMetadataNotMasterOrDurableAuthority[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCreationSlicesTest",
+              "name": "rpcid008MissingOrChangedTrustedContextNeverFallsBackToOriginalDescription[jvm]",
+              "seconds": 0.001
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCredentialSlicesTest.xml",
+          "sha256": "237a1a144c2801fc581940fabb7b99d12795572c0d28632bdf505c8f7bea4794",
+          "timestamp": "2026-11-11T21:38:34.932Z",
+          "time_seconds": 0.012,
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCredentialSlicesTest",
+              "name": "rpcid016SupportedPublicRepresentationsStayRedactedBeforeRefusalAndAfterRetirement[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCredentialSlicesTest",
+              "name": "rpcid017ObservableDisposableCopiesReleaseAfterFailedCreationAndJoinedRetirementCuts[jvm]",
+              "seconds": 0.004
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCredentialSlicesTest",
+              "name": "rpcid018RetiringAndMutatingADoesNotClearRetagOrAdoptIndependentBindingB[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCredentialSlicesTest",
+              "name": "rpcid014DestructiveSourceActionsNeverReceiveOrClearCallerOwnedCredentialMemory[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityCredentialSlicesTest",
+              "name": "rpcid015CallerClearOrSuccessorSubstitutionCannotChangePrivateOriginalVerification[jvm]",
+              "seconds": 0.002
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityRecheckSlicesTest.xml",
+          "sha256": "f15d29629d1bce367be0ecd1ebd52da8ebfa467920955076884d8b2c99548c0c",
+          "timestamp": "2026-11-11T21:38:34.945Z",
+          "time_seconds": 0.027,
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityRecheckSlicesTest",
+              "name": "rpcid011CancellationRemainsCancellationAfterLateSuccessNullOrOrdinaryErrorAtEitherSource[jvm]",
+              "seconds": 0.006
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityRecheckSlicesTest",
+              "name": "rpcid013RetirementIsIrreversibleAcrossLateVerifierAndThirtyTwoIndependentCycles[jvm]",
+              "seconds": 0.008
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityRecheckSlicesTest",
+              "name": "rpcid009MissingEndedExpiredOrChangedPhysicalContextCannotAdoptOriginalLifetime[jvm]",
+              "seconds": 0.003
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityRecheckSlicesTest",
+              "name": "rpcid010LostContinuityDuringPrincipalVerificationSuppressesLateScopePublication[jvm]",
+              "seconds": 0.003
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityRecheckSlicesTest",
+              "name": "rpcid003EightRepresentableOriginalAxesRemainImmutableAcrossRepeatedReplacementAttempts[jvm]",
+              "seconds": 0.004
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.identityv1.LocalRpcIdentityRecheckSlicesTest",
+              "name": "rpcid012LocalPrincipalPeerAndCurrentLifetimeErrorsRefuseWithoutPublicDiagnostics[jvm]",
+              "seconds": 0.003
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.rpc.independent.lanattachment.LocalRpcLanAttachmentSupportingTest.xml",
+          "sha256": "e7e4a261fe497af17afca40d20955de949477c2a76f61cae53a4e895183d0825",
+          "timestamp": "2026-11-11T21:38:34.973Z",
+          "time_seconds": 0.036,
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.lanattachment.LocalRpcLanAttachmentSupportingTest",
+              "name": "mrha004_captureHostAndClientCannotServeOrExposeEndpointBeforeFactoryAcquisition[jvm]",
+              "seconds": 0.006
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.lanattachment.LocalRpcLanAttachmentSupportingTest",
+              "name": "mrha006_008_duplicateHostStartWaitersKeepMissingOriginalReadOwnedAfterCancellation[jvm]",
+              "seconds": 0.007
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.lanattachment.LocalRpcLanAttachmentSupportingTest",
+              "name": "mrha009_011_hostCloseDrainsHeldStartAndEndpointDespiteCloseWaiterCancellation[jvm]",
+              "seconds": 0.004
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.lanattachment.LocalRpcLanAttachmentSupportingTest",
+              "name": "mrha002_missingHostOriginalFailurePublishesNoEndpointAndIsNotReacquired[jvm]",
+              "seconds": 0.003
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.lanattachment.LocalRpcLanAttachmentSupportingTest",
+              "name": "mrha015_017_020_duplicateSelectedClientConnectsKeepMissingOriginalReadOwnedAfterCancellation[jvm]",
+              "seconds": 0.008
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.lanattachment.LocalRpcLanAttachmentSupportingTest",
+              "name": "mrha013_identityOnlyClientConnectRefusesBeforeOriginalReadTrustOrFactory[jvm]",
+              "seconds": 0.003
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.lanattachment.LocalRpcLanAttachmentSupportingTest",
+              "name": "mrha021_clientCloseDrainsHeldConnectBeforeExactSourceCloseAndHolderRelease[jvm]",
+              "seconds": 0.003
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.lanattachment.LocalRpcLanAttachmentSupportingTest",
+              "name": "mrha003_005_hostEndpointBeforeStartAndNoncurrentStartRefuseWithoutOriginalRead[jvm]",
+              "seconds": 0.002
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionFailureSlicesTest.xml",
+          "sha256": "13d9b330900f266cb67de23260c2bd9c67d58e6c27a7fb8c99d29be7728b2b75",
+          "timestamp": "2026-11-11T21:38:35.019Z",
+          "time_seconds": 0.01,
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionFailureSlicesTest",
+              "name": "phs014BindingAndAuthorizationCancellationRemainCancellationAfterLateSourceOutcomes[jvm]",
+              "seconds": 0.007
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionFailureSlicesTest",
+              "name": "phs014OrdinaryPrincipalProvenanceAndCurrentnessErrorsFailClosedAndRedacted[jvm]",
+              "seconds": 0.003
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionIdentitySlicesTest.xml",
+          "sha256": "13d692bc8ffdaae928b86b26ac5ca0a7a3acad7835b3e3274338abf9eabf5254",
+          "timestamp": "2026-11-11T21:38:35.030Z",
+          "time_seconds": 0.023,
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionIdentitySlicesTest",
+              "name": "phs005CapturedOriginalCredentialSurvivesCallerStorageEdits[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionIdentitySlicesTest",
+              "name": "phs007DisconnectDuringSourceCheckSuppressesPublication[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionIdentitySlicesTest",
+              "name": "phs006CurrentPrincipalNullPurposeAndOriginalAxesAreRechecked[jvm]",
+              "seconds": 0.005
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionIdentitySlicesTest",
+              "name": "phs004UnscopedMissingPhysicalAndLegacyEntriesAreIneligibleForPhysicalLogin[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionIdentitySlicesTest",
+              "name": "phs007InvalidRepresentableBoundsAndControlledCurrentnessRefuse[jvm]",
+              "seconds": 0.003
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionIdentitySlicesTest",
+              "name": "phs004OriginalAndOperationCapabilityAxesRefuseMixedContextData[jvm]",
+              "seconds": 0.003
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionIdentitySlicesTest",
+              "name": "phs001ExactSyntheticCallbackDataRetainsOriginalIdentityAndScope[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionIdentitySlicesTest",
+              "name": "phs003EqualPeerAndGenerationSuccessorDataCannotAdoptOriginalBinding[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionIdentitySlicesTest",
+              "name": "phs002AbsentNativeOrConflictingPeerDataRefusesPhysicalBinding[jvm]",
+              "seconds": 0.003
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionRetirementSlicesTest.xml",
+          "sha256": "bffde82dba3e02ca282d2a53a93d5d31dceb32a3d2ad7cc78adb961009ceb6e2",
+          "timestamp": "2026-11-11T21:38:35.054Z",
+          "time_seconds": 0.011,
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionRetirementSlicesTest",
+              "name": "phs012SuccessorOnlyAcknowledgementCannotConfirmPendingOriginal[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionRetirementSlicesTest",
+              "name": "phs013CallerCancellationPreservesEventualSyntheticCleanupOutcome[jvm]",
+              "seconds": 0.003
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionRetirementSlicesTest",
+              "name": "phs012RepeatedRetainedSyntheticFailureNeverConfirmsOrRetargets[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionRetirementSlicesTest",
+              "name": "phs010RetirementRefusesEveryEntryWhileExactSyntheticClosePending[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionRetirementSlicesTest",
+              "name": "phs011RepeatedConfirmedSyntheticCloseRetainsExactOriginalTarget[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.physicalsession.LocalRpcPhysicalSessionRetirementSlicesTest",
+              "name": "phs010RetirementWinningLateAuthorizerRefusesBeforePhysicalAcknowledgement[jvm]",
+              "seconds": 0.001
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.rpc.independent.remotepeers.LocalRpcCurrentIdentitySupportingTest.xml",
+          "sha256": "61000d59a0398ddd0c0080909c8ed608b81736d51501390360836fbcb2e716b2",
+          "timestamp": "2026-11-11T21:38:35.067Z",
+          "time_seconds": 0.012,
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.rpc.independent.remotepeers.LocalRpcCurrentIdentitySupportingTest",
+              "name": "rpr026RequestCodecKeepsAccessOnlyAndOwnedDtoDestructionClearsBytes[jvm]",
+              "seconds": 0.003
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.remotepeers.LocalRpcCurrentIdentitySupportingTest",
+              "name": "rpr028RetiredCustodyRefusesAndClearsNewDecodedAccess[jvm]",
+              "seconds": 0.003
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.remotepeers.LocalRpcCurrentIdentitySupportingTest",
+              "name": "rpr024SelfResponseRenderingOmitsFrozenSensitiveSentinels[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.remotepeers.LocalRpcCurrentIdentitySupportingTest",
+              "name": "rpr028ClaimedAccessCleanupMustCompleteBeforeCustodyRetirement[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.remotepeers.LocalRpcCurrentIdentitySupportingTest",
+              "name": "rpr026StagedDecodeErrorClearsReturnedAccessAndRedactsTheFailure[jvm]",
+              "seconds": 0.0
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.remotepeers.LocalRpcCurrentIdentitySupportingTest",
+              "name": "rpr027SelfResponseCodecHasExactlyEightFrozenIdentityGroups[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.remotepeers.LocalRpcCurrentIdentitySupportingTest",
+              "name": "rpr026MissingAccessCannotBeReplacedByCallerIdentityAssertions[jvm]",
+              "seconds": 0.002
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.remotepeers.LocalRpcCurrentIdentitySupportingTest",
+              "name": "rpr026StagedDecodeCancellationClearsReturnedAccess[jvm]",
+              "seconds": 0.0
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.remotepeers.LocalRpcCurrentIdentitySupportingTest",
+              "name": "rpr028UnclaimedDecodedAccessIsClearedByCustodyRetirement[jvm]",
+              "seconds": 0.001
+            },
+            {
+              "class": "com.ukkera.pos.rpc.independent.remotepeers.LocalRpcCurrentIdentitySupportingTest",
+              "name": "rpr024RequestRenderingOmitsFrozenSensitiveSentinels[jvm]",
+              "seconds": 0.0
+            }
+          ]
+        }
+      ],
+      "notes": "Local-RPC 208 passed; database test compilation failed at two authorize predicates. No database methods ran."
+    },
+    {
+      "attempt": 2,
+      "build_result": "BUILD_SUCCESSFUL",
+      "elapsed": "3m 30s",
+      "log_sha256": "c86b2d26eba3dbd87cc84c347a544268af0cdf5a9daf9ec851af68e0d605fcf4",
+      "reports": [
+        {
+          "file": "TEST-com.ukkera.pos.database.AuthV1StoredServiceFrozenSlicesTest.xml",
+          "sha256": "b4d960ebe40a754b2048d049d1ccfb73d95ed6126147687e92b40b4f4f6056ac",
+          "timestamp": "2026-11-11T21:41:53.375Z",
+          "time_seconds": 27.123,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.database.AuthV1StoredServiceFrozenSlicesTest",
+              "name": "unchangedFrozenHostSlicesThroughControlledStoredService[jvm]",
+              "seconds": 27.118
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomAdministrationClientRetirementFrozenSlicesTest.xml",
+          "sha256": "47d01e7321c472bc2efff1d021c3fa45078bec7eece770bac4e9b7d7efc11cd7",
+          "timestamp": "2026-11-11T21:42:20.504Z",
+          "time_seconds": 10.566,
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.database.RoomAdministrationClientRetirementFrozenSlicesTest",
+              "name": "authI014AuthorizedNewerResolutionRequiresFreshLoginAndPreservesHistory[jvm]",
+              "seconds": 4.667
+            },
+            {
+              "class": "com.ukkera.pos.database.RoomAdministrationClientRetirementFrozenSlicesTest",
+              "name": "stcS10_authI014ActualDisableRetiresOldRootAndRetainsOriginals[jvm]",
+              "seconds": 1.343
+            },
+            {
+              "class": "com.ukkera.pos.database.RoomAdministrationClientRetirementFrozenSlicesTest",
+              "name": "stcS10_authI013ActualCredentialResetRetiresOldRootAndRetainsOriginals[jvm]",
+              "seconds": 1.565
+            },
+            {
+              "class": "com.ukkera.pos.database.RoomAdministrationClientRetirementFrozenSlicesTest",
+              "name": "stcS10_scopedAdministrationDenialDoesNotEndTheCurrentEmployee[jvm]",
+              "seconds": 1.167
+            },
+            {
+              "class": "com.ukkera.pos.database.RoomAdministrationClientRetirementFrozenSlicesTest",
+              "name": "authI013DelegatedFirstCredentialActivatesDisabledUWithoutChangingPriorActors[jvm]",
+              "seconds": 1.824
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomAuthenticationClientRetirementFrozenSlicesTest.xml",
+          "sha256": "41d721c263b4f8fff004e887778a03becbd72ccbf162df563ac949a6ac753d5d",
+          "timestamp": "2026-11-11T21:42:31.074Z",
+          "time_seconds": 3.484,
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.database.RoomAuthenticationClientRetirementFrozenSlicesTest",
+              "name": "stcS01_reachableMasterLogoutRevokesActualTokensAndRetiresOldClientRoot[jvm]",
+              "seconds": 0.863
+            },
+            {
+              "class": "com.ukkera.pos.database.RoomAuthenticationClientRetirementFrozenSlicesTest",
+              "name": "stcS04_concurrentDenialCallersCannotRestoreTheLoggedOutRootOrEndOtherUser[jvm]",
+              "seconds": 0.873
+            },
+            {
+              "class": "com.ukkera.pos.database.RoomAuthenticationClientRetirementFrozenSlicesTest",
+              "name": "authV1E005_stcS10_explicitDeviceMoveKeepsSuccessorCurrentButCannotRebindOldRoot[jvm]",
+              "seconds": 1.063
+            },
+            {
+              "class": "com.ukkera.pos.database.RoomAuthenticationClientRetirementFrozenSlicesTest",
+              "name": "stcS09_externalRefreshRotationCannotRepairAnOldClientCredentialBinding[jvm]",
+              "seconds": 0.685
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomAuthenticationObservationRaceFrozenSlicesTest.xml",
+          "sha256": "e2da358fe3938d6ba710c120e3d6939f7dd5e6af96581122a1911b7a61b46f3a",
+          "timestamp": "2026-11-11T21:42:34.560Z",
+          "time_seconds": 1.752,
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.database.RoomAuthenticationObservationRaceFrozenSlicesTest",
+              "name": "stcS11_callerCancellationCannotDiscardActualSecondObservationDenial[jvm]",
+              "seconds": 0.942
+            },
+            {
+              "class": "com.ukkera.pos.database.RoomAuthenticationObservationRaceFrozenSlicesTest",
+              "name": "stcS10_logoutAfterCredentialAcquisitionRetiresBeforeAnotherObservation[jvm]",
+              "seconds": 0.81
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest.xml",
+          "sha256": "974442a1610c4fcc213fce791bec6612154b58df6a8653fe15c0f2778dd01d54",
+          "timestamp": "2026-11-11T21:42:36.314Z",
+          "time_seconds": 17.808,
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest",
+              "name": "authV1I009_stcS10_explicitMoveOverTcpAndRoom[jvm]",
+              "seconds": 5.017
+            },
+            {
+              "class": "com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest",
+              "name": "authV1_refreshWrongDeviceOverTcpAndRoom[jvm]",
+              "seconds": 4.079
+            },
+            {
+              "class": "com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest",
+              "name": "stcS01_loginCurrentLogoutOverTcpAndRoom[jvm]",
+              "seconds": 4.151
+            },
+            {
+              "class": "com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest",
+              "name": "stcS09_refreshRotationOverTcpAndRoom[jvm]",
+              "seconds": 4.561
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.dra09officialrpc.Dra09OfficialRpcBridgeSupportingTest.xml",
+          "sha256": "b9e6ad712dac87ecc0358ef6c6a65f96b14be142ab5e0bc4e6126d713651dfec",
+          "timestamp": "2026-11-11T21:42:54.127Z",
+          "time_seconds": 10.702,
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.database.independent.dra09officialrpc.Dra09OfficialRpcBridgeSupportingTest",
+              "name": "dra0906BridgeCurrentnessLossBeforeCallSuppressesWireAdmission[jvm]",
+              "seconds": 2.414
+            },
+            {
+              "class": "com.ukkera.pos.database.independent.dra09officialrpc.Dra09OfficialRpcBridgeSupportingTest",
+              "name": "dra0903BridgeWithoutConsumerWithholdsReceiptAndReturnsValidatedData[jvm]",
+              "seconds": 1.55
+            },
+            {
+              "class": "com.ukkera.pos.database.independent.dra09officialrpc.Dra09OfficialRpcBridgeSupportingTest",
+              "name": "dra0901OfficialAcceptanceObservesExactHostAssociationBeforeReceipt[jvm]",
+              "seconds": 0.269
+            },
+            {
+              "class": "com.ukkera.pos.database.independent.dra09officialrpc.Dra09OfficialRpcBridgeSupportingTest",
+              "name": "dra0902BridgeAcceptedRecordIsDurableBeforeOfficialReceipt[jvm]",
+              "seconds": 0.266
+            },
+            {
+              "class": "com.ukkera.pos.database.independent.dra09officialrpc.Dra09OfficialRpcBridgeSupportingTest",
+              "name": "dra0904BridgeAcceptanceFailureWithholdsReceiptAndKeepsOriginalRecoverable[jvm]",
+              "seconds": 1.557
+            },
+            {
+              "class": "com.ukkera.pos.database.independent.dra09officialrpc.Dra09OfficialRpcBridgeSupportingTest",
+              "name": "dra0907BridgeTypedActorOrOperationMismatchWithholdsReceiptBeforeConsumer[jvm]",
+              "seconds": 3.078
+            },
+            {
+              "class": "com.ukkera.pos.database.independent.dra09officialrpc.Dra09OfficialRpcBridgeSupportingTest",
+              "name": "dra0908FixedV1BridgeSelectionDoesNotReachV2OnlyHost[jvm]",
+              "seconds": 0.031
+            },
+            {
+              "class": "com.ukkera.pos.database.independent.dra09officialrpc.Dra09OfficialRpcBridgeSupportingTest",
+              "name": "dra0905BridgeCallerCancellationWithholdsReceiptAndDoesNotBecomeSuccess[jvm]",
+              "seconds": 1.535
+            }
+          ]
+        },
+        {
+          "file": "TEST-com.ukkera.pos.database.independent.dra09officialrpc.Dra09TcpNamespaceSupportingTest.xml",
+          "sha256": "0ca0838f96a952a23ed4e77466c7db3f2f7ed55e9375a90e52315f429fe5f31f",
+          "timestamp": "2026-11-11T21:43:04.832Z",
+          "time_seconds": 33.506,
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.database.independent.dra09officialrpc.Dra09TcpNamespaceSupportingTest",
+              "name": "dra0907TypedMismatchOverTwoGenuineTcpEndpoints[jvm]",
+              "seconds": 6.862
+            },
+            {
+              "class": "com.ukkera.pos.database.independent.dra09officialrpc.Dra09TcpNamespaceSupportingTest",
+              "name": "dra0905CancelledAcceptanceOverTwoGenuineTcpEndpoints[jvm]",
+              "seconds": 3.356
+            },
+            {
+              "class": "com.ukkera.pos.database.independent.dra09officialrpc.Dra09TcpNamespaceSupportingTest",
+              "name": "dra0904FailedAcceptanceAndLookupOverTwoGenuineTcpEndpoints[jvm]",
+              "seconds": 3.695
+            },
+            {
+              "class": "com.ukkera.pos.database.independent.dra09officialrpc.Dra09TcpNamespaceSupportingTest",
+              "name": "dra0901OverTwoGenuineTcpEndpoints[jvm]",
+              "seconds": 5.597
+            },
+            {
+              "class": "com.ukkera.pos.database.independent.dra09officialrpc.Dra09TcpNamespaceSupportingTest",
+              "name": "dra0903WithoutConsumerOverTwoGenuineTcpEndpoints[jvm]",
+              "seconds": 3.641
+            },
+            {
+              "class": "com.ukkera.pos.database.independent.dra09officialrpc.Dra09TcpNamespaceSupportingTest",
+              "name": "dra0902BridgeOverTwoGenuineTcpEndpoints[jvm]",
+              "seconds": 1.899
+            },
+            {
+              "class": "com.ukkera.pos.database.independent.dra09officialrpc.Dra09TcpNamespaceSupportingTest",
+              "name": "dra0906CurrentnessLossOverTwoGenuineTcpEndpoints[jvm]",
+              "seconds": 6.704
+            },
+            {
+              "class": "com.ukkera.pos.database.independent.dra09officialrpc.Dra09TcpNamespaceSupportingTest",
+              "name": "dra0908V2OnlyHostOverTwoGenuineTcpEndpoints[jvm]",
+              "seconds": 1.752
+            }
+          ]
+        }
+      ],
+      "notes": "32 database methods passed before exact-refusal/current-association tightening. The four early TCP passes are superseded, not added to the distinct total."
+    },
+    {
+      "attempt": 3,
+      "build_result": "BUILD_FAILED",
+      "elapsed": "1m 44s",
+      "log_sha256": "c783fe38ac6719378a613969c5ebd52b5358fe274055b3329f13c2f26ac798a7",
+      "reports": [
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest.xml",
+          "sha256": "d86a58dc5df0f682945d72549e781c206c8f811b1832789f7de103bef2abf4c0",
+          "timestamp": "2026-11-11T21:46:55.340Z",
+          "time_seconds": 1.068,
+          "tests": 4,
+          "failures": 4,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest",
+              "name": "authV1I009_stcS10_explicitMoveOverTcpAndRoom[jvm]",
+              "seconds": 0.376
+            },
+            {
+              "class": "com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest",
+              "name": "authV1_refreshWrongDeviceOverTcpAndRoom[jvm]",
+              "seconds": 0.22
+            },
+            {
+              "class": "com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest",
+              "name": "stcS01_loginCurrentLogoutOverTcpAndRoom[jvm]",
+              "seconds": 0.219
+            },
+            {
+              "class": "com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest",
+              "name": "stcS09_refreshRotationOverTcpAndRoom[jvm]",
+              "seconds": 0.248
+            }
+          ]
+        }
+      ],
+      "notes": "All four failed during namespace setup before fixture/authentication execution; Java interface lookup omitted the created unconfigured veth. Exact four owned pairs cleaned, failure retained."
+    },
+    {
+      "attempt": 4,
+      "build_result": "BUILD_SUCCESSFUL",
+      "elapsed": "2m",
+      "log_sha256": "48e47f37377fd5a0a6fee29180b1ed0a1efb5c45798805a5591857c45420b6c0",
+      "reports": [
+        {
+          "file": "TEST-com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest.xml",
+          "sha256": "9d9e92f044c8d35ce773b15ba442d75af726e75f32aa2f39872ebc777b3e21b3",
+          "timestamp": "2026-11-11T21:51:16.987Z",
+          "time_seconds": 20.891,
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "methods": [
+            {
+              "class": "com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest",
+              "name": "authV1I009_stcS10_explicitMoveOverTcpAndRoom[jvm]",
+              "seconds": 8.781
+            },
+            {
+              "class": "com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest",
+              "name": "authV1_refreshWrongDeviceOverTcpAndRoom[jvm]",
+              "seconds": 4.396
+            },
+            {
+              "class": "com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest",
+              "name": "stcS01_loginCurrentLogoutOverTcpAndRoom[jvm]",
+              "seconds": 3.773
+            },
+            {
+              "class": "com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest",
+              "name": "stcS09_refreshRotationOverTcpAndRoom[jvm]",
+              "seconds": 3.934
+            }
+          ]
+        }
+      ],
+      "notes": "Clean committed source; native link census, unchanged exact frozen assertions; four actual TCP/Room methods passed."
+    }
+  ],
+  "latest_result_per_distinct_method": {
+    "tests": 240,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": 33,
+    "local_rpc_from_attempt_1": 208,
+    "unchanged_database_from_attempt_2": 28,
+    "final_exact_tcp_methods_from_attempt_4": 4,
+    "all_executed_at_one_head": false
+  },
+  "final_runtime_facts": [
+    {
+      "scenario": "move",
+      "confirmed_host_and_client_pass": true,
+      "three_distinct_sdk_identities": true,
+      "native_link_index_recorded": true
+    },
+    {
+      "scenario": "wrong-device",
+      "confirmed_host_and_client_pass": true,
+      "three_distinct_sdk_identities": true,
+      "native_link_index_recorded": true
+    },
+    {
+      "scenario": "logout",
+      "confirmed_host_and_client_pass": true,
+      "three_distinct_sdk_identities": true,
+      "native_link_index_recorded": true
+    },
+    {
+      "scenario": "refresh",
+      "confirmed_host_and_client_pass": true,
+      "three_distinct_sdk_identities": true,
+      "native_link_index_recorded": true
+    }
+  ],
+  "no_owned_veth_remaining": true
+}

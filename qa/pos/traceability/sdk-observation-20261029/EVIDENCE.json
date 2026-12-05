@@ -1,0 +1,523 @@
+{
+  "date": "2026-10-29",
+  "baselineRevision": "e4ddf15e26a2bcb6b0f2ae2ef948d6208f4f8fda",
+  "issues": [
+    48,
+    16,
+    3,
+    42
+  ],
+  "scope": "Typed Android observer selection, deferred occurrence capture and post-process producer finalization; not SDK or RPC qualification",
+  "sourceFiles": [
+    {
+      "path": "apps/pos/tools/p2pkit_compile_binding.py",
+      "sha256": "5a87505cd7f5ba2b8fe5dd498482b76cb2599a0d5df1af5c4cf688c50960d3dc"
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_observer_support.gradle",
+      "sha256": "d627ad8062c632c4034e4dd0a2053e0394bb1b6a5090fd5df212a9c745a52b3f"
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_prepare.py",
+      "sha256": "670c6aa4dda705dcd7a4c62e65083f3fd2b06bc9666f45d192c6f2a457a8ad28"
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_producer_observer.gradle",
+      "sha256": "409483ad223b47684d81a8de1ac2d5319d9d832fdee63153b9bb33737b8cd47b"
+    }
+  ],
+  "sourceReview": {
+    "result": "Bounded tooling source review completed; later outer-gate review identifies incomplete original occurrence/artifact authority and unresolved qualification.",
+    "syntaxChecks": "Python AST and Groovy SourceUnit parsing passed for these exact bytes; not Gradle evaluation or type compilation."
+  },
+  "independentSpecification": {
+    "version": "1.0.0",
+    "path": "qa/pos/freezes/sdk-observation-v1/cases.json",
+    "sha256": "cd02eae2fb983520da22153f6b7d7d39126372c2a203aefa682d204be28a59a6",
+    "completeCases": 18
+  },
+  "execution": {
+    "layer": "SYNTHETIC_COLLECTOR_AND_BYTE_CAPTURE_ASSERTION_SLICES",
+    "data": "SYNTHETIC_ONLY",
+    "runner": {
+      "path": "qa/pos/wiring/sdk-observation-v1/run.py",
+      "sha256": "c92e7ea56948e64296a4f9258a3b615f40064bc758bcff0dbc8c2b50b07e5f97"
+    },
+    "executedMappingSha256": "53930ab4564b2fb31f2d400cf3cd908b1d542e8a74978ff6cc928b173174fbcd",
+    "publishedMappingSha256": "162d70cdf57e3d953fa244f8ad9ac09ec6fba5f52ecb08dbf31558517f81fc02",
+    "packagingDifference": "Only the documentation README was removed from sealed design inputs; normative cases and runner bytes are unchanged. Static packaging verification only; original execution is not relabelled as a rerun.",
+    "preservedResultSha256": "471f4d00767c439c0774de3902553c54b234de4b80ea4db75896f9d71c5279b9",
+    "sourceStableDuringExecution": true,
+    "totals": {
+      "assertionSlices": 41,
+      "pass": 38,
+      "fail": 3,
+      "error": 0,
+      "wholeCasePass": 0
+    },
+    "slices": [
+      {
+        "id": "001-counts",
+        "case": "SDK-OBS-001",
+        "frozen_assertion_indexes": [
+          1
+        ],
+        "expected_projection": "ACCEPT",
+        "observed_projection": "ACCEPT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "001-finalization",
+        "case": "SDK-OBS-001",
+        "frozen_assertion_indexes": [
+          1,
+          3
+        ],
+        "expected_projection": "ACCEPT",
+        "observed_projection": "ACCEPT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "002-no-observation",
+        "case": "SDK-OBS-002",
+        "frozen_assertion_indexes": [
+          1
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "002-no-bytes",
+        "case": "SDK-OBS-002",
+        "frozen_assertion_indexes": [
+          1
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "002-c1-only",
+        "case": "SDK-OBS-002",
+        "frozen_assertion_indexes": [
+          1,
+          2
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "ACCEPT",
+        "slice_status": "FAIL"
+      },
+      {
+        "id": "003-omit-project",
+        "case": "SDK-OBS-003",
+        "frozen_assertion_indexes": [
+          1,
+          2
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "003-omit-local",
+        "case": "SDK-OBS-003",
+        "frozen_assertion_indexes": [
+          1,
+          2
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "003-omit-module",
+        "case": "SDK-OBS-003",
+        "frozen_assertion_indexes": [
+          1,
+          2
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "ACCEPT",
+        "slice_status": "FAIL"
+      },
+      {
+        "id": "003-smaller-module",
+        "case": "SDK-OBS-003",
+        "frozen_assertion_indexes": [
+          1,
+          3
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "ACCEPT",
+        "slice_status": "FAIL"
+      },
+      {
+        "id": "003-changed-caller",
+        "case": "SDK-OBS-003",
+        "frozen_assertion_indexes": [
+          3
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "004-unsupported",
+        "case": "SDK-OBS-004",
+        "frozen_assertion_indexes": [
+          1,
+          3
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "004-unknown-added",
+        "case": "SDK-OBS-004",
+        "frozen_assertion_indexes": [
+          2,
+          3
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "006-multiplicity",
+        "case": "SDK-OBS-006",
+        "frozen_assertion_indexes": [
+          1,
+          2
+        ],
+        "expected_projection": "ACCEPT",
+        "observed_projection": "ACCEPT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "007-unfinished",
+        "case": "SDK-OBS-007",
+        "frozen_assertion_indexes": [
+          1
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "007-unknown-failure",
+        "case": "SDK-OBS-007",
+        "frozen_assertion_indexes": [
+          2
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "008-failure-envelope",
+        "case": "SDK-OBS-008",
+        "frozen_assertion_indexes": [
+          1,
+          2
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "009-before-exit",
+        "case": "SDK-OBS-009",
+        "frozen_assertion_indexes": [
+          1
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "009-late",
+        "case": "SDK-OBS-009",
+        "frozen_assertion_indexes": [
+          2,
+          3
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "010-partial-candidate",
+        "case": "SDK-OBS-010",
+        "frozen_assertion_indexes": [
+          1,
+          2
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "010-complete-candidate",
+        "case": "SDK-OBS-010",
+        "frozen_assertion_indexes": [
+          1,
+          2
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "011-missing",
+        "case": "SDK-OBS-011",
+        "frozen_assertion_indexes": [
+          1
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "011-prefix",
+        "case": "SDK-OBS-011",
+        "frozen_assertion_indexes": [
+          1
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "011-no-terminal",
+        "case": "SDK-OBS-011",
+        "frozen_assertion_indexes": [
+          1
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "011-artifact-byte",
+        "case": "SDK-OBS-011",
+        "frozen_assertion_indexes": [
+          1,
+          3
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "011-evidence-byte",
+        "case": "SDK-OBS-011",
+        "frozen_assertion_indexes": [
+          1,
+          3
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "012-completion-first",
+        "case": "SDK-OBS-012",
+        "frozen_assertion_indexes": [
+          1
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "012-swap",
+        "case": "SDK-OBS-012",
+        "frozen_assertion_indexes": [
+          1
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "012-duplicate-unit",
+        "case": "SDK-OBS-012",
+        "frozen_assertion_indexes": [
+          1,
+          2
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "012-duplicate-run",
+        "case": "SDK-OBS-012",
+        "frozen_assertion_indexes": [
+          1,
+          2
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "013-json-B",
+        "case": "SDK-OBS-013",
+        "frozen_assertion_indexes": [
+          1
+        ],
+        "expected_projection": "ACCEPT",
+        "observed_projection": "ACCEPT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "013-json-B-plus-one",
+        "case": "SDK-OBS-013",
+        "frozen_assertion_indexes": [
+          2
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "014-source",
+        "case": "SDK-OBS-014",
+        "frozen_assertion_indexes": [
+          1
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "014-run",
+        "case": "SDK-OBS-014",
+        "frozen_assertion_indexes": [
+          1
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "014-process",
+        "case": "SDK-OBS-014",
+        "frozen_assertion_indexes": [
+          1,
+          2
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "015-exit-one",
+        "case": "SDK-OBS-015",
+        "frozen_assertion_indexes": [
+          1
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "015-exit-seven",
+        "case": "SDK-OBS-015",
+        "frozen_assertion_indexes": [
+          1
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "015-terminated",
+        "case": "SDK-OBS-015",
+        "frozen_assertion_indexes": [
+          1
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "015-not-observed",
+        "case": "SDK-OBS-015",
+        "frozen_assertion_indexes": [
+          1
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "015-wrapper-zero",
+        "case": "SDK-OBS-015",
+        "frozen_assertion_indexes": [
+          1,
+          2
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "015-live-writer",
+        "case": "SDK-OBS-015",
+        "frozen_assertion_indexes": [
+          1,
+          2
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      },
+      {
+        "id": "017-old-schema",
+        "case": "SDK-OBS-017",
+        "frozen_assertion_indexes": [
+          1
+        ],
+        "expected_projection": "REJECT",
+        "observed_projection": "REJECT",
+        "slice_status": "PASS"
+      }
+    ]
+  },
+  "failureAssessment": [
+    {
+      "slice": "002-c1-only",
+      "result": "FAIL",
+      "meaning": "Initially reduced self-consistent candidate accepted by isolated finalizer; required original runtime occurrence inventory is not bound at that boundary."
+    },
+    {
+      "slice": "003-omit-module",
+      "result": "FAIL",
+      "meaning": "Initially omitted per-occurrence module accepted by isolated finalizer; selected-component membership and a deduplicated module list do not prove each original artifact obligation."
+    },
+    {
+      "slice": "003-smaller-module",
+      "result": "FAIL",
+      "meaning": "Isolated finalizer accepted a substituted smaller module record. Full preparation has original checksum-membership checks, but the fixture does not supply that checksum authority."
+    }
+  ],
+  "outerGateReview": {
+    "fixedOriginalReferences": "Captured original candidate/journal/raw-input references and equality gates reject later replacement by source review; not executed full preparation.",
+    "initialProducerCompleteness": "Required occurrence/artifact inventory, successful dependency edges and exact project/local byte authorities are not fully bound.",
+    "wholeProductionDefect": "NOT_ESTABLISHED_BY_ISOLATED_FAILURES",
+    "originalOperationQualification": "UNKNOWN"
+  },
+  "notExecuted": [
+    "Genuine producer/process lifetime and Gradle observation",
+    "Fresh SDK source operation",
+    "POS resolver and original serving",
+    "Admitted RPC/native platform/application integration",
+    "Whole frozen cases"
+  ],
+  "ownerAcceptance": "PENDING",
+  "centralImplementationAndVerification": "HELD"
+}

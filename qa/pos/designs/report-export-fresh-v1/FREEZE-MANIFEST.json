@@ -1,0 +1,256 @@
+{
+  "schema": "independent-design-freeze/v1",
+  "version": "report-export-fresh-v1.1-amendment-1",
+  "frozen_at": "2026-10-24T17:13:26.352361+00:00",
+  "freeze_owner": "/root",
+  "designer": "/root/qa_export_fresh",
+  "designer_fresh_context": true,
+  "isolation": "Instruction-enforced requirements/public-contract-only fresh context, not OS sandbox; read inventory and attestation pinned. No implementation input supplied.",
+  "status": "FROZEN_NOT_RUN",
+  "files": {
+    "AMENDMENT-v1.1.md": {
+      "sha256": "4c72e56c4a75ab8b058646efd05e81e9d6146b6eb12b853fe509498896028e9a",
+      "bytes": 5794
+    },
+    "DESIGN-STRUCTURE.json": {
+      "sha256": "f14fd8820e00fb436fb5f8770b5689b8df9a16cf483fe8c80c930d7f16d430e7",
+      "bytes": 490
+    },
+    "ORACLES.md": {
+      "sha256": "a8a19f7fdadbdc25c6b53e3d12491528a045e6ac1244c633368eb32f12943ba4",
+      "bytes": 11357
+    },
+    "PUBLIC-CLARIFICATIONS.md": {
+      "sha256": "f19dc5d492c91a7b610acd2ceac9c1782f8e7e4610fe718090fa9d5b03669772",
+      "bytes": 3308
+    },
+    "README.md": {
+      "sha256": "144569d8bfc05ff4429afe54ba943640a938a7a8c039f6ceff3566211e4f5561",
+      "bytes": 5998
+    },
+    "SOURCE-READS.json": {
+      "sha256": "253f613ab79debcc9477eb1bec0c2b52dad19cacb2eed6ba93ce789d232ba325",
+      "bytes": 10136
+    },
+    "bindings.json": {
+      "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+      "bytes": 230676
+    },
+    "cases.json": {
+      "sha256": "63261404d55c4ea5b1de801719b8d07bcf6211896aadc15274971cf972a124d8",
+      "bytes": 1333657
+    },
+    "dependencies.json": {
+      "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+      "bytes": 26918
+    },
+    "design_builder.py": {
+      "sha256": "9d2cacf282b294baf71050cd1c15afc8df32f426ee13c9d41431ebf165cb0269",
+      "bytes": 222195
+    },
+    "engineering-gates.json": {
+      "sha256": "0bce4be6e174351e41a8901677440aab30e25fca2f0a30df8ff2a224d0ef6a1d",
+      "bytes": 66869
+    },
+    "fixtures.json": {
+      "sha256": "f39f8e5b2ead038ca2e32a85b00e0fb6eb38895a4865887849c29c836d5bce4d",
+      "bytes": 35155
+    },
+    "original141-linkage.json": {
+      "sha256": "11d4fbd38885175480bc983e56f081624a68846bbacd91edfa4e67fd90599403",
+      "bytes": 398760
+    },
+    "submission-manifest.json": {
+      "sha256": "60ba0fcae35acd32875670014e750ba81de3ae0c3d41b8c93a101d09bd0192a9",
+      "bytes": 9918
+    },
+    "versions/pre-public-v1.1/DESIGN-STRUCTURE.json": {
+      "sha256": "bebd6bd7c315e67f59928cc86b3d3c3e3af6453cc63fd9e97e4b198666a7b905",
+      "bytes": 490
+    },
+    "versions/pre-public-v1.1/ORACLES.md": {
+      "sha256": "c30954ba3673126f22f709e9f3252a30f41fe18a6bccb1311532b1632ba2f571",
+      "bytes": 10060
+    },
+    "versions/pre-public-v1.1/PUBLIC-CLARIFICATIONS.md": {
+      "sha256": "bedcee18063194ee3521f2d4897b39dbf67ac3e306d6847b13a337ff2cd4269b",
+      "bytes": 1893
+    },
+    "versions/pre-public-v1.1/README.md": {
+      "sha256": "58a544549470c1b643338fac3d25387613c1c170090e48a9a4ca73e790ad9116",
+      "bytes": 5518
+    },
+    "versions/pre-public-v1.1/SOURCE-READS.json": {
+      "sha256": "4eac76ebf41257d28e9ba1f6e55c4e20d843ad88e0ecd55c0d382f0d34b4aa69",
+      "bytes": 9651
+    },
+    "versions/pre-public-v1.1/bindings.json": {
+      "sha256": "b354f90fb50c629aef74147531cc718d502007c8719eea1f27bcafdacb3792a3",
+      "bytes": 215973
+    },
+    "versions/pre-public-v1.1/cases.json": {
+      "sha256": "dd7189d22c2612c22e292f2db29c0b26325239dc47c7f1fbe68e7540adac05a3",
+      "bytes": 1191772
+    },
+    "versions/pre-public-v1.1/dependencies.json": {
+      "sha256": "26d3bbdfe53d4763877d79e86f3b013ea532a5710314f00882f4829ac601dfda",
+      "bytes": 26196
+    },
+    "versions/pre-public-v1.1/design_builder.py": {
+      "sha256": "daaf10a4246f2a0fdd1dbda747ba2b44dd2782c2053807001311e9af476fe6e8",
+      "bytes": 205211
+    },
+    "versions/pre-public-v1.1/engineering-gates.json": {
+      "sha256": "350c5b965ca7a3408ff8e3157dca2a4e679121db288c525218e561d861ffd803",
+      "bytes": 66489
+    },
+    "versions/pre-public-v1.1/fixtures.json": {
+      "sha256": "9944a4aa213e306e40e65127c351b77dfe39fb393582e78cc9569fc045e1a8c1",
+      "bytes": 33504
+    },
+    "versions/pre-public-v1.1/manifest.json": {
+      "sha256": "7bbd25d5532c6ff104af1868ebb0674acc4b564d6b4c85e16cbd1ac45955547a",
+      "bytes": 2069
+    },
+    "versions/pre-public-v1.1/original141-linkage.json": {
+      "sha256": "5dc994e06b00b2143cd2f40b3f6cb5c30f8e65bb31598ccec082c6070320abd1",
+      "bytes": 398304
+    }
+  },
+  "inputs": [
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/AGENTS.md",
+      "sha256": "ed29f85aa0a14b887d5af4e7f2022340a4ec2691f31ecb524e4cadbee6bc94a6",
+      "bytes": 1739,
+      "original_manifest_match": null,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "bytes": 3210,
+      "original_manifest_match": null,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "bytes": 3368,
+      "original_manifest_match": null,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "bytes": 28478,
+      "original_manifest_match": true,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "bytes": 27227,
+      "original_manifest_match": true,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "bytes": 74709,
+      "original_manifest_match": true,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "bytes": 47570,
+      "original_manifest_match": true,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "bytes": 52836,
+      "original_manifest_match": true,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "bytes": 87355,
+      "original_manifest_match": true,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "sha256": "a93c23e7a3c152e7ab16d3a00c5a337aa9af1c7dd5256f893610e7040e9ef6ba",
+      "bytes": 46953,
+      "original_manifest_match": true,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7",
+      "bytes": 20582,
+      "original_manifest_match": true,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPEN_DECISIONS_REVIEW.md",
+      "sha256": "504b450c9c4f24fe3fba1fee0441b69a734a915d95a1ea29aab2de21bafce0a4",
+      "bytes": 14941,
+      "original_manifest_match": true,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "bytes": 88119,
+      "original_manifest_match": true,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-REPORT-EXPORT-AUDIT-v1.md",
+      "sha256": "7d1ca3820dfeb97ef58d8c42658a729e6190df8d393198b78b35282abe39523b",
+      "bytes": 7617,
+      "original_manifest_match": null,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-BRANCH-REPORT-PAGE-v1.md",
+      "sha256": "28c2697343259910e323b793a5bfde5d9afb93cad1c1cba81a3bb9866001037f",
+      "bytes": 5710,
+      "original_manifest_match": null,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-REPORT-EXPORT-AUDIT-v1.1.md",
+      "sha256": "c6de620917cc5b509a8996286d550faaf3381e0fc2d510f4874defb0b07c6dee",
+      "bytes": 9691,
+      "original_manifest_match": null,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    }
+  ],
+  "counts": {
+    "cases": 95,
+    "actions": 450,
+    "substeps": 803,
+    "assertions": 453,
+    "original_scenarios": 141,
+    "engineering_gates": 79,
+    "platform_pairs": 25
+  },
+  "ownership": {
+    "report_command_read_csv_implementer": "/root",
+    "native_export_gateway_ui_implementer": "/root/app_shell",
+    "other_source_domain_implementers": "Apply explicit component ownership per eventual execution; no inference from test suite name",
+    "designer": "/root/qa_export_fresh",
+    "executor": "UNASSIGNED"
+  },
+  "review_scope": "Lead hash/isolation/ID/link/status preservation checks ONLY. No expectations authored or changed, no application tests executed, no code compatibility assertion or readiness qualification.",
+  "retained_prior_draft": "versions/pre-public-v1.1/manifest.json",
+  "execution_gate": "Use separate executor with immutable inputs/assertions/outcomes; preserve all absent public/native bindings and no complete-scenario credit from slices. New design amendment requires separate version and source-blind author.",
+  "central": "HELD_PENDING_OWNER_HANDS_ON_AND_EXPLICIT_APPROVAL",
+  "coverage_import": "NONE; does not change historical accepted traceability scalar statuses or counts",
+  "metadata_preflight_diagnostic": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/design-freezes/report-export-fresh-v1-20261024T171326.352361Z/PREPARATION-DIAGNOSTIC.json"
+}

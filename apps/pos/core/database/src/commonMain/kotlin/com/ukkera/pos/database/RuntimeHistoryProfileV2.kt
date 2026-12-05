@@ -17,7 +17,7 @@ import com.ukkera.pos.types.DomainId
 internal object RuntimeHistoryProfileV2 {
     const val PROFILE = SelfOwnedNativeHistoryWireV2.PROFILE
     const val FORMAT = SelfOwnedNativeHistoryWireV2.FORMAT
-    const val PROPOSED_ROOM_VERSION = 7
+    const val PROPOSED_ROOM_VERSION = NativeHistoryPhysicalReadProfileV2.ROOM_SCHEMA_VERSION
     const val MAX_METADATA_PAGE = NativeHistoryPhysicalReadProfileV2.METADATA_PAGE
     const val MAX_SCHEMA_OBJECTS = NativeHistoryPhysicalReadProfileV2.MAX_SCHEMA_OBJECTS
     const val MAX_KEY_BYTES = NativeHistoryPhysicalReadProfileV2.MAX_KEY_BYTES
@@ -37,8 +37,9 @@ internal object RuntimeHistoryProfileV2 {
 internal typealias RuntimeHistoryTableV2 = NativeHistoryTableV2
 internal typealias RuntimeSqliteTypeV2 = NativeHistorySqliteTypeV2
 internal typealias RuntimeHistoryColumnV2 = NativeHistoryColumnV2
+private val runtimeHistoryColumnsV2 = RuntimeHistoryTableV2.entries.map(NativeHistoryPhysicalReadProfileV2::columns)
 internal fun historyColumnsV2(table: RuntimeHistoryTableV2): List<RuntimeHistoryColumnV2> =
-    NativeHistoryPhysicalReadProfileV2.columns(table)
+    runtimeHistoryColumnsV2[table.ordinal]
 
 internal enum class RuntimeHistoryFormatFailureV2 { MALFORMED, CAPACITY, UNRESOLVED_PROTOCOL }
 internal class RuntimeHistoryFormatRejectedV2(val failure: RuntimeHistoryFormatFailureV2) :

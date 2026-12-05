@@ -1,0 +1,34 @@
+{
+  "source_revision": "6081c7895b33f3b0a957003ef0d0de9f9b6155c0",
+  "recorded_at_utc": "2026-11-12T11:03:01.456422+00:00",
+  "state": "NOT_RUN",
+  "gradle_started": false,
+  "new_build_request_submitted": false,
+  "reason": "Shared build resource admission remains unavailable. No repeated request or admission bypass; no earlier Kotlin/test outcome is attributed to this source.",
+  "required_existing_verification": [
+    "database JVM compilation/regression",
+    "security and gateway regression",
+    "database Android compilation",
+    "database iOS Arm64/simulator compilation"
+  ],
+  "focused_independent_cancellation_replay_cases": "ABSENT",
+  "focused_native_cancellation_replay_execution": "NOT_RUN",
+  "independent_review": "NOT_CLAIMED",
+  "whitespace_check": {
+    "command": "git show --check --oneline 6081c7895b33f3b0a957003ef0d0de9f9b6155c0",
+    "exit_code": 0,
+    "scope": "Patch whitespace only"
+  },
+  "packaging_configuration_check": {
+    "command": "scripts/pos/validate-config.sh",
+    "exit_code": 0,
+    "scope": "Script/YAML/XML/packaging configuration and publication-boundary validation only; no build or native execution"
+  },
+  "frozen_tests_or_oracles_changed": false,
+  "public_creation_or_cancellation_dispatch_enabled": false,
+  "creation_cancellation_cold_history_admitted": false,
+  "existing_creation_cold_history_hold_removed": false,
+  "owner_package_application_revision": "a00d8303",
+  "new_source_in_owner_packages": false,
+  "epic_complete": false
+}

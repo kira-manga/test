@@ -77,20 +77,55 @@ internal data class LocalReturnCaseCut(
  */
 internal class LocalReturnCaseDependencies(private val observeRetained: ((RetainedCommandEvidence) -> Unit)? = null) {
     private val resources = linkedSetOf<RecoveryResourceKey>()
+    private var coverage: LocalReturnCaseStaticCoverage? = null
+
+    /** Held witness writer only, bound before the first read of the walk. */
+    fun cover(value: LocalReturnCaseStaticCoverage): LocalReturnCaseDependencies {
+        check(coverage == null && resources.isEmpty())
+        coverage = value
+        return this
+    }
 
     fun producer(operationId: OperationId, ownerId: DomainId, caseId: DomainId) {
-        resources += entitlementResource(DomainId(operationId.value))
-        resources += returnCaseResources(ownerId, caseId)
+        val added = setOf(entitlementResource(DomainId(operationId.value))) + returnCaseResources(ownerId, caseId)
+        resources += added
+        coverage?.resources(added)
     }
 
-    fun retained(evidence: RetainedCommandEvidence) { observeRetained?.invoke(evidence) }
+    fun retained(evidence: RetainedCommandEvidence) {
+        observeRetained?.invoke(evidence)
+        coverage?.retained(evidence)
+    }
 
     fun qualifiedEvent(event: LocalReturnCaseEventV1) {
-        resources += returnCaseSourceResources(event.qualificationSources)
-        resources += event.sourceRecoveryResources
+        val added = returnCaseSourceResources(event.qualificationSources) + event.sourceRecoveryResources
+        resources += added
+        coverage?.resources(added)
     }
 
+    /** The owner's mutable WORK index: still read, validated and charged exactly as before,
+     * but never part of an accepted case's immutable coverage. */
+    suspend fun <T> live(read: suspend () -> T): T = coverage.let { if (it == null) read() else it.live(read) }
+
     fun snapshot(): Set<RecoveryResourceKey> = resources.toSet()
+}
+
+/** Held financial witness only: the exact immutable accepted-case part of the SAME walk.
+ * It observes the walk; it never replaces a read, check, resource or capacity charge. */
+internal class LocalReturnCaseStaticCoverage {
+    private var liveDepth = 0
+    private var closed = false
+    val proof: LocalReturnEntitlementProofBudget = LocalReturnEntitlementProofBudget()
+
+    fun resources(values: Set<RecoveryResourceKey>) { if (liveDepth == 0 && !closed) proof.resource(values) }
+    fun retained(evidence: RetainedCommandEvidence) { if (liveDepth == 0 && !closed) proof.original(evidence) }
+    /** One delta observes exactly one walked case; later observations belong to older deltas. */
+    fun close() { closed = true }
+
+    suspend fun <T> live(read: suspend () -> T): T {
+        liveDepth += 1
+        try { return read() } finally { liveDepth -= 1 }
+    }
 }
 
 internal fun returnCaseFactsDigest(facts: LocalReturnCaseFactsV1): PayloadDigest =
@@ -118,7 +153,7 @@ internal fun validateReturnCaseWork(value: LocalReturnCaseWorkV1) {
         value.revision.value == value.entries.sumOf { it.caseRevision.value + 1 } - 1)
 }
 
-private suspend fun returnCaseEventRow(view: CommandReadView, operationId: OperationId): LocalSalesRow<LocalReturnCaseEventV1> {
+internal suspend fun returnCaseEventRow(view: CommandReadView, operationId: OperationId): LocalSalesRow<LocalReturnCaseEventV1> {
     val row = LocalSalesStorage.required(view, LocalReturnCaseProfileV1.key(LocalReturnCaseProfileV1.EVENT, DomainId(operationId.value)))
     val event = decodeLocalSalesSource(row.payload, LocalReturnCaseEventV1.serializer())
     requireLocalSalesSource(row.revision == Revision(1) && event.operationId == operationId &&
@@ -193,7 +228,8 @@ internal suspend fun findReturnCase(view: CommandReadView, caseId: DomainId,
     requireLocalSalesSource(evidence.aggregateWrites.singleOrNull { it.key == key }?.let {
         it.storageGeneration == row.revision && it.schema == row.schema && it.payload == row.payload && it.payloadDigest == row.digest
     } == true)
-    val work = findReturnCaseWork(view, value.ownerId, dependencies) ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
+    val work = dependencies.live { findReturnCaseWork(view, value.ownerId, dependencies) }
+        ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
     requireLocalSalesSource(work.value.entries.singleOrNull { it.caseId == caseId } ==
         LocalReturnCaseWorkEntryV1(caseId, value.revision, value.stage))
     val binding = value.bindingOperationId?.let { if (it == value.lastOperationId) event else readReturnCaseEvent(view, it, dependencies) }

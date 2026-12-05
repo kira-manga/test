@@ -1,0 +1,25 @@
+{
+  "specification": "supplier-acknowledged-original-lookup-v1",
+  "frozen_on": "2026-11-05",
+  "version": 1,
+  "execution_status": "NOT RUN",
+  "tested_revision": null,
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 11356,
+      "sha256": "b491cc8e6a416e17ca9ac580dbc3db8bb053aaae1e3326691792bb17ff4fd04c"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 16443,
+      "sha256": "c0113e1ca7126a974fb29bd2f14cecb3a52047b61b796e42f5d9da7bfc760a60"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 10762,
+      "sha256": "13c2f02acfea05b688ab3ff073bd2ab5c55467e996e4a687d4c108a9fe050fe0"
+    }
+  ],
+  "change_policy": "Retain these originals; corrections require a separately versioned requirements-derived rationale and specification. No case has been executed."
+}

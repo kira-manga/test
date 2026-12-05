@@ -30,12 +30,17 @@ internal class AndroidSelfOwnedHistoryReadStorage(
     val policySelection: NativeEmployeePolicyActivationHistorySelection? = null,
     val businessPublicationSelection: NativeBusinessPublicationHistorySelection? = null,
     val deviceAdmissionSelection: NativeDeviceAdmissionHistorySelection? = null,
+    private val frameRead: AndroidSelfOwnedRoomDriver.HistoryReadLoan? = null,
+    private val readMode: ReadMode = ReadMode.EXHAUSTIVE,
 ) : SelfOwnedNativeHistoryReadController {
+    internal enum class ReadMode { EXHAUSTIVE, SETTLED_CHECKPOINT }
     // This SAME retained native controller owns the additional finite event-image grammar.
     // Presence is not a close/custody proof and exposes no caller-selected read operation.
-    override val hasChronologicalAccountImageTraversal: Boolean get() = true
-    override val hasChronologicalProtectedSeedTraversal: Boolean get() = true
-    override val hasDataWorkspace: Boolean get() = true
+    override val hasChronologicalAccountImageTraversal: Boolean get() = readMode == ReadMode.EXHAUSTIVE
+    override val hasChronologicalProtectedSeedTraversal: Boolean get() = readMode == ReadMode.EXHAUSTIVE
+    override val hasDataWorkspace: Boolean get() = readMode == ReadMode.EXHAUSTIVE
+    override val rowBatchProfile = if (frameRead == null) NativeHistoryRowBatchProfileV2.ORIGINAL
+        else NativeHistoryRowBatchProfileV2.TRANSACTIONAL
     private enum class State { NEW, OPENING, READING, CLOSING, CLOSED, UNKNOWN }
     private var state = State.NEW
     private val sessionIdentity = Any()
@@ -44,6 +49,11 @@ internal class AndroidSelfOwnedHistoryReadStorage(
     private var connection: SQLiteConnection? = null
     private var connectionCloseStarted = false
     private val statements = mutableListOf<OwnedStatement>()
+    // Only exhausted statements in this pinned original are eligible. The
+    // actual handles stay in the ordinary close census while idle.
+    private val idleStreamStatements = linkedMapOf<StreamQuery, OwnedStatement>()
+    private var originalLineageSuccessor: OwnedStatement? = null
+    private var originalImageSlice: OwnedStatement? = null
     private val schemaQueries = ArrayDeque<SchemaQuery>()
     private var schemaCursor: Pair<SchemaQuery,OwnedStatement>? = null
     private var schemaRows = 0
@@ -56,6 +66,7 @@ internal class AndroidSelfOwnedHistoryReadStorage(
     // close, including cancellation/abandonment after a delivered wrapper is lost.
     private var retainedRowBatch: List<NativeHistoryRowBatchItemV2> = emptyList()
     private var lastClose: SelfOwnedNativeHistoryReadClosed? = null
+    private var lastCheckpointClose: SelfOwnedNativeHistoryCheckpointReadClosed? = null
     private var dataWorkspace: SelfOwnedHistoryWorkspaceStore? = null
 
     fun openNative() {
@@ -67,23 +78,34 @@ internal class AndroidSelfOwnedHistoryReadStorage(
         val binding = original.record.nativeDatabase ?: uncertain()
         work.roomCoroutines.traceStage("history-read-open-after-custody")
         try {
-            val pin = namespace.pinOriginalDatabase(binding,OriginalDatabaseUse.STABLE_READ)
-            databasePin = pin
-            work.roomCoroutines.traceStage("history-read-open-after-pin")
-            val driver = BundledSQLiteDriver()
-            known(!driver.hasConnectionPool)
-            // The one-argument open is deliberately forbidden: it includes CREATE.
-            connection = driver.open(pin.path,SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW)
-            work.roomCoroutines.traceStage("history-read-open-after-sqlite")
-            namespace.assertOriginalDatabasePin(pin)
-            executeFixed("BEGIN DEFERRED TRANSACTION")
+            if (frameRead == null) {
+                val pin = namespace.pinOriginalDatabase(binding,OriginalDatabaseUse.STABLE_READ)
+                databasePin = pin
+                work.roomCoroutines.traceStage("history-read-open-after-pin")
+                val driver = BundledSQLiteDriver()
+                known(!driver.hasConnectionPool)
+                // The one-argument open is deliberately forbidden: it includes CREATE.
+                connection = driver.open(pin.path,SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW)
+                work.roomCoroutines.traceStage("history-read-open-after-sqlite")
+                namespace.assertOriginalDatabasePin(pin)
+                executeFixed("BEGIN DEFERRED TRANSACTION")
+            } else {
+                known(frameRead.native.original === original)
+                connection = frameRead.connectionForRead()
+            }
             known(requireNotNull(connection).inTransaction())
             verifyOnlyOriginalMain()
             known(scalarText("PRAGMA main.journal_mode") in setOf("delete","truncate"))
             known(scalarText("PRAGMA main.encoding") == "UTF-8")
             val pageSize = scalarLong("PRAGMA main.page_size")
             known(pageSize in 512..65536 && pageSize and (pageSize-1) == 0L)
-            enqueueSchema(); enqueueTraversal()
+            enqueueSchema()
+            if (readMode == ReadMode.SETTLED_CHECKPOINT) {
+                known(frameRead == null)
+                enqueueSettledCheckpointTraversal()
+            } else {
+                enqueueTraversal()
+            }
             state = State.READING
             guard()
             work.roomCoroutines.traceStage("history-read-open-returned")
@@ -95,6 +117,296 @@ internal class AndroidSelfOwnedHistoryReadStorage(
     }
 
     override suspend fun readSchemaPage(): NativeHistorySchemaPageV2? = perform(phase = "history-schema-page") { readSchemaPageNative() }
+
+    // Advance the original cursors inside one guarded read on the same pinned SQLite snapshot.
+    override suspend fun readSchemaBatch(): List<NativeHistorySchemaPageV2> = perform(phase = "history-schema-page-batch") {
+        buildList {
+            repeat(NativeHistoryPhysicalReadProfileV2.SCHEMA_BATCH_PAGES) {
+                add(readSchemaPageNative() ?: return@buildList)
+            }
+        }
+    }
+
+    override suspend fun readSettledCheckpointEvent(): NativeHistoryPhysicalRowV2 =
+        perform(phase = "history-settled-checkpoint", dispose = { it.clear() }) {
+            withSettledCheckpointPoint(dispose = { it.clear() }) { parent ->
+                readCheckpointBoundaryRow(NativeHistoryTableV2.EVENT, "WHERE sequence=?",
+                    listOf(Parameter.Number(parent.historySequence)))
+            }
+        }
+
+    override suspend fun readCheckpointInstallationEvent(): NativeHistoryPhysicalRowV2 =
+        perform(phase = "history-checkpoint-installation", dispose = { it.clear() }) {
+            requireSettledCheckpointRead()
+            known(original.record.firstChild != null)
+            readCheckpointBoundaryRow(NativeHistoryTableV2.EVENT, "WHERE sequence=1", emptyList())
+        }
+
+    override suspend fun readSettledCheckpointBoundary(): NativeHistoryCheckpointBoundaryV1 =
+        perform(phase = "history-checkpoint-boundary", dispose = { it.clear() }) {
+            readSettledCheckpointBoundaryNative(requireSettledCheckpointRead())
+        }
+
+    private fun readSettledCheckpointBoundaryNative(parent: NativeHistoryRecordedHeadV2): NativeHistoryCheckpointBoundaryV1 {
+        val tail = listOf(Parameter.Number(parent.historySequence))
+        known(
+            scalarLong("SELECT count(*) FROM (SELECT 1 FROM main.runtime_history_head_v2 LIMIT 2)") == 1L &&
+                scalarLong("SELECT count(*) FROM (SELECT 1 FROM main.${quoted(NativeHistoryTableV2.BRANCH.sqlName)} LIMIT 2)") == 1L &&
+                scalarLong("SELECT EXISTS(SELECT 1 FROM main.runtime_history_write_frame_v2)") == 0L &&
+                scalarLong("SELECT EXISTS(SELECT 1 FROM main.runtime_history_capture_v2)") == 0L &&
+                scalarLong("SELECT EXISTS(SELECT 1 FROM main.runtime_history_event_v2 WHERE sequence>?)", tail) == 0L &&
+                scalarLong("SELECT EXISTS(SELECT 1 FROM main.runtime_history_event_v2 WHERE sequence<1)") == 0L &&
+                scalarLong("SELECT EXISTS(SELECT 1 FROM main.runtime_history_row_version_v2 WHERE sequence>?)", tail) == 0L &&
+                scalarLong("SELECT EXISTS(SELECT 1 FROM main.runtime_history_row_version_v2 WHERE sequence<1)") == 0L &&
+                scalarLong("SELECT EXISTS(SELECT 1 FROM main.runtime_history_chunk_v2 WHERE sequence>?)", tail) == 0L &&
+                scalarLong("SELECT EXISTS(SELECT 1 FROM main.runtime_history_chunk_v2 WHERE sequence<1)") == 0L,
+        )
+        val coordinates = original.record.allocation.coordinates
+        val branch = coordinates.scope
+        val scope = Parameter.Text("${branch.organizationId.value}/${branch.companyId.value}/${branch.branchId.value}")
+        val rows = mutableListOf<NativeHistoryPhysicalRowV2>()
+        return try {
+            rows += readCheckpointBoundaryRow(NativeHistoryTableV2.HEAD, "WHERE singleton=1", emptyList())
+            rows += readCheckpointBoundaryRow(NativeHistoryTableV2.BRANCH, "WHERE scope=?", listOf(scope))
+            rows += readCheckpointBoundaryRow(NativeHistoryTableV2.ADMISSION, "WHERE scope=? AND deviceId=?",
+                listOf(scope, Parameter.Text(coordinates.deviceId.value)))
+            rows += readCheckpointBoundaryRow(NativeHistoryTableV2.AUTH_EVENT, "WHERE scope=? AND eventId=?",
+                listOf(scope, Parameter.Text(coordinates.installationId.value)))
+            val receipt = openCheckpointProtectedRow(rows.last())
+            val digest = try {
+                known(receipt.binding == ProtectedLocalBinding(
+                    ProtectedLocalRecordKey.AuthEvent(branch, coordinates.installationId), Revision(0)))
+                sha256(receipt.plaintext)
+            } finally { receipt.plaintext.fill(0) }
+            val admission = openCheckpointProtectedRow(rows[2])
+            try {
+                known(admission.binding.key == ProtectedLocalRecordKey.Admission(branch, coordinates.deviceId))
+                NativeHistoryCheckpointBoundaryV1(rows.toList(), digest, admission.plaintext).also { rows.clear() }
+            } catch (failure: Throwable) {
+                admission.plaintext.fill(0)
+                throw failure
+            }
+        } finally { rows.forEach { it.clear() } }
+    }
+
+    private fun openCheckpointProtectedRow(physical: NativeHistoryPhysicalRowV2): OpenedProtectedRow {
+        val row = RowCache.fromPhysical(physical)
+        return try { openProtectedRow(row) } finally { row.clear() }
+    }
+
+    private fun readCheckpointBoundaryRow(table: NativeHistoryTableV2, where: String,
+        parameters: List<Parameter>): NativeHistoryPhysicalRowV2 {
+        val query = prepare(metadataSql(table, where), parameters)
+        val columns = mutableListOf<NativeHistoryPhysicalCellV2>()
+        var selected: NativeHistoryPhysicalRowV2? = null
+        try {
+            val statement = query.value
+            known(statement.step())
+            val row = physicalMetadata(statement, table, NativeHistoryReadPassV2.CENSUS)
+            for ((index, column) in row.cells.withIndex()) {
+                columns += when (column.type) {
+                    NativeHistorySqliteTypeV2.NULL -> NativeHistoryPhysicalCellV2.Null
+                    NativeHistorySqliteTypeV2.INTEGER -> NativeHistoryPhysicalCellV2.Integer(requireNotNull(column.integerValue))
+                    NativeHistorySqliteTypeV2.TEXT, NativeHistorySqliteTypeV2.BLOB -> {
+                        val bytes = readCheckpointColumn(statement, row, index, column)
+                        try {
+                            if (column.type == NativeHistorySqliteTypeV2.TEXT) NativeHistoryPhysicalCellV2.Text(bytes)
+                            else NativeHistoryPhysicalCellV2.Blob(bytes)
+                        } finally { bytes.fill(0) }
+                    }
+                    NativeHistorySqliteTypeV2.REAL -> uncertain()
+                }
+            }
+            known(!statement.step())
+            return NativeHistoryPhysicalRowV2(table, requireNotNull(row.rowId), columns).also {
+                selected = it
+                columns.clear()
+            }
+        } finally {
+            for (cell in columns) when (cell) {
+                is NativeHistoryPhysicalCellV2.Text -> cell.clear()
+                is NativeHistoryPhysicalCellV2.Blob -> cell.clear()
+                else -> Unit
+            }
+            try { query.closeActual() } catch (failure: Throwable) { selected?.clear(); throw failure }
+        }
+    }
+
+    private fun readCheckpointColumn(statement: SQLiteStatement, row: NativeHistoryRowMetadataV2, index: Int,
+        column: NativeHistoryCellMetadataV2): ByteArray {
+        val cell = 1 + index * PHYSICAL_COLUMNS_PER_CELL + 3
+        val maximum = NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES
+        if (column.byteCount <= maximum) {
+            known(statement.getColumnType(cell) == 4)
+            val bytes = statement.getBlob(cell)
+            try { known(bytes.size.toLong() == column.byteCount); return bytes }
+            catch (failure: Throwable) { bytes.fill(0); throw failure }
+        }
+        val output = ByteArray(column.byteCount.toInt())
+        try {
+            var offset = 0
+            while (offset < output.size) {
+                val part = readPhysicalSlice(row, column, offset.toLong(), minOf(maximum, output.size - offset))
+                try { part.copyInto(output, offset); offset += part.size }
+                finally { part.fill(0) }
+            }
+            return output
+        } catch (failure: Throwable) { output.fill(0); throw failure }
+    }
+
+    override suspend fun readCheckpointNode(digest: PayloadDigest, byteLength: Int, location: ByteArray): ByteArray =
+        perform(phase = "history-checkpoint-node", dispose = { it.fill(0) }) {
+            withSettledCheckpointPoint(dispose = { it.fill(0) }) {
+                readCheckpointNodeBytes(digest, byteLength, location)
+            }
+        }
+
+    override suspend fun readInitialCheckpoint(): NativeHistoryInitialCheckpointRead? {
+        if (environment.originalFormat() != SelfOwnedOriginalFormat.V1 ||
+            original.record.parent?.commandSequence != 0L) return null
+        return perform<NativeHistoryInitialCheckpointRead>(phase = "history-initial-checkpoint", dispose = { it.clear() }) {
+            // The original exhaustive traversal has ended. Load the same fixed
+            // physical rows with one pair of native custody checks on this snapshot.
+            known(readMode == ReadMode.EXHAUSTIVE && traversalEnded && original.record.firstChild != null)
+            val parent = requireSettledCheckpointRead()
+            val nodes = readInitialCheckpointNodeTable()
+            var settledEvent: NativeHistoryPhysicalRowV2? = null
+            var installationEvent: NativeHistoryPhysicalRowV2? = null
+            var boundary: NativeHistoryCheckpointBoundaryV1? = null
+            try {
+                val settled = readCheckpointBoundaryRow(NativeHistoryTableV2.EVENT, "WHERE sequence=?",
+                    listOf(Parameter.Number(parent.historySequence))).also { settledEvent = it }
+                val installation = readCheckpointBoundaryRow(NativeHistoryTableV2.EVENT, "WHERE sequence=1",
+                    emptyList()).also { installationEvent = it }
+                val observed = readSettledCheckpointBoundaryNative(parent).also { boundary = it }
+                NativeHistoryInitialCheckpointRead(settled, installation, observed, nodes)
+            } catch (failure: Throwable) {
+                nodes?.clear()
+                settledEvent?.clear()
+                installationEvent?.clear()
+                boundary?.clear()
+                throw failure
+            }
+        }
+    }
+
+    private fun readInitialCheckpointNodeTable(): NativeHistoryInitialCheckpointNodes? {
+        val maxNodes = 2 * NativeHistoryPhysicalReadProfileV2.METADATA_PAGE
+        val maxNodeBytes = NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES
+        var remainingBytes = 16 * maxNodeBytes
+        val entries = ArrayList<NativeHistoryInitialCheckpointNodes.Entry>()
+        val query = prepare(
+            "SELECT length(CAST(digest AS BLOB)), digest, length(location), location, length(bytes), " +
+                "CASE WHEN typeof(bytes)='blob' AND length(bytes) BETWEEN 1 AND ? THEN bytes ELSE NULL END " +
+                "FROM main.runtime_history_state_node_v1 ORDER BY location LIMIT ?",
+            listOf(Parameter.Number(maxNodeBytes.toLong()), Parameter.Number(maxNodes + 1L)),
+        )
+        var delivered = false
+        try {
+            try {
+                val statement = query.value
+                while (statement.step()) {
+                    work.requireActive()
+                    if (entries.size == maxNodes) return null
+                    known(statement.getColumnType(1) == 3 && statement.getLong(0) == 64L &&
+                        statement.getColumnType(3) == 4 && statement.getLong(2) in 1..StateTreeNodeLocationV1.MAX_BYTES.toLong() &&
+                        statement.getColumnType(5) == 4)
+                    val size = statement.getLong(4)
+                    known(size in 1..maxNodeBytes.toLong())
+                    if (size > remainingBytes) return null
+                    val digest = PayloadDigest(statement.getText(1))
+                    val location = statement.getBlob(3)
+                    var bytes: ByteArray? = null
+                    try {
+                        val contents = statement.getBlob(5).also { bytes = it }
+                        known(contents.size.toLong() == size)
+                        entries.add(NativeHistoryInitialCheckpointNodes.Entry(digest, location, contents))
+                    } catch (failure: Throwable) {
+                        location.fill(0); bytes?.fill(0); throw failure
+                    }
+                    remainingBytes -= size.toInt()
+                }
+            } finally { query.closeActual() }
+            return NativeHistoryInitialCheckpointNodes(entries).also { delivered = true }
+        } finally {
+            if (!delivered) entries.forEach { entry -> entry.location.fill(0); entry.bytes.fill(0) }
+        }
+    }
+
+    private fun readCheckpointNodeBytes(digest: PayloadDigest, byteLength: Int, location: ByteArray): ByteArray {
+        val maximum = NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES
+        known(byteLength in 1..maximum && location.size in 1..StateTreeNodeLocationV1.MAX_BYTES)
+        val query = prepare(
+            "SELECT CASE WHEN typeof(bytes)='blob' AND length(bytes) BETWEEN 1 AND ? THEN bytes ELSE NULL END " +
+                "FROM main.runtime_history_state_node_v1 WHERE location=? AND digest=?",
+            listOf(Parameter.Number(byteLength.toLong()), Parameter.Bytes(location), Parameter.Text(digest.value)))
+        var bytes: ByteArray? = null
+        return try {
+            val statement = query.value
+            known(statement.step() && statement.getColumnType(0) == 4)
+            val result = statement.getBlob(0).also { bytes = it }
+            known(result.size == byteLength && !statement.step())
+            result
+        } catch (failure: Throwable) {
+            bytes?.fill(0)
+            throw failure
+        } finally {
+            try { query.closeActual() } catch (failure: Throwable) { bytes?.fill(0); throw failure }
+        }
+    }
+
+    /** Audit receives bounded native row batches. The last prefetched row can still
+     * own its continuation while core verifies an earlier receipt from the same batch.
+     * Only these detached checkpoint point reads can coexist with that continuation. */
+    private inline fun <T> withSettledCheckpointPoint(dispose: (T) -> Unit,
+        read: (NativeHistoryRecordedHeadV2) -> T): T {
+        val prefetched = active
+        val parent = requireSettledCheckpointRead(allowExhaustivePrefetch = true)
+        if (prefetched != null) work.roomCoroutines.traceStage("history-checkpoint-point-with-prefetched-row")
+        val result = read(parent)
+        if (active !== prefetched) {
+            dispose(result)
+            uncertain()
+        }
+        return result
+    }
+
+    private fun requireSettledCheckpointRead(allowExhaustivePrefetch: Boolean = false): NativeHistoryRecordedHeadV2 {
+        val record = original.record
+        val cursorSafe = active == null || (allowExhaustivePrefetch && readMode == ReadMode.EXHAUSTIVE)
+        known(frameRead == null && schemaEnded && cursorSafe && record.pending == null &&
+            record.issuerAcknowledgement != null && record.attempt?.phase == NativeHistoryAttemptPhaseV2.COMPLETED)
+        return record.parent ?: uncertain()
+    }
+
+    override suspend fun exceedsCommandCaptureLimits(commands: Int, versions: Int): Boolean =
+        perform(phase = "history-version-budget-observation") {
+            known(readMode == ReadMode.EXHAUSTIVE)
+            val maximum = NativeHistoryPhysicalReadProfileV2.MAX_CHANGES
+            require(commands in 1..maximum && versions in 1..maximum)
+            val rows = quoted(NativeHistoryTableV2.ROW_VERSION.sqlName)
+            val events = quoted(NativeHistoryTableV2.EVENT.sqlName)
+            // Only event cuts with an actual operation-result version consume the
+            // business capture budget. Authentication and lifecycle events do not.
+            val query = prepare("SELECT event.changeCount FROM main.$rows AS version " +
+                "JOIN main.$events AS event ON event.sequence=version.sequence WHERE version.tableTag=? LIMIT ?",
+                listOf(Parameter.Number(NativeHistoryTableV2.OPERATION.tag.toLong()), Parameter.Number(commands + 1L)))
+            try {
+                val result = query.value
+                known(result.getColumnCount() == 1)
+                var remaining = versions.toLong()
+                var seen = 0
+                while (result.step()) {
+                    work.requireActive()
+                    known(result.getColumnType(0) == 1)
+                    val changes = result.getLong(0)
+                    known(changes in 1L..maximum.toLong())
+                    if (++seen > commands || changes > remaining) return@perform true
+                    remaining -= changes
+                }
+                false
+            } finally { query.closeActual() }
+        }
     override suspend fun nextRowMetadata(): NativeHistoryRowMetadataV2? = perform(phase = "history-row-metadata") { nextRowNative() }
     override suspend fun readCellChunk(): NativeHistoryCellChunkV2 = perform(phase = "history-cell-chunk", dispose={ it.clear() }) { readCellNative() }
 
@@ -125,7 +437,8 @@ internal class AndroidSelfOwnedHistoryReadStorage(
             // chunk order and scanner validation. No proof is cached between tasks.
             retainedRowBatch.forEach { it.clear() }
             retainedRowBatch = emptyList()
-            val rows = ArrayList<NativeHistoryRowBatchItemV2>(NativeHistoryPhysicalReadProfileV2.ROW_BATCH_ROWS)
+            val profile = rowBatchProfile
+            val rows = ArrayList<NativeHistoryRowBatchItemV2>(profile.rows)
             var chunksRead = 0
             var bytesRead = 0
             try {
@@ -134,8 +447,8 @@ internal class AndroidSelfOwnedHistoryReadStorage(
                     val metadata = nextRowNative() ?: break
                     val chunks = ArrayList<NativeHistoryCellChunkV2>()
                     try {
-                        while (active != null && chunksRead < NativeHistoryPhysicalReadProfileV2.ROW_BATCH_CHUNKS &&
-                            bytesRead <= NativeHistoryPhysicalReadProfileV2.ROW_BATCH_BYTES - NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES) {
+                        while (active != null && chunksRead < profile.chunks &&
+                            bytesRead <= profile.bytes - NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES) {
                             work.requireActive()
                             val chunk = readCellNative()
                             chunks += chunk
@@ -146,16 +459,15 @@ internal class AndroidSelfOwnedHistoryReadStorage(
                     } catch (failure: Throwable) { chunks.forEach { it.clear() }; throw failure }
                     // A partial row is always last. Later cell reads finish it before
                     // another metadata operation can advance the source.
-                } while (active == null && rows.size < NativeHistoryPhysicalReadProfileV2.ROW_BATCH_ROWS &&
-                    chunksRead < NativeHistoryPhysicalReadProfileV2.ROW_BATCH_CHUNKS &&
-                    bytesRead <= NativeHistoryPhysicalReadProfileV2.ROW_BATCH_BYTES - NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES)
+                } while (active == null && rows.size < profile.rows && chunksRead < profile.chunks &&
+                    bytesRead <= profile.bytes - NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES)
                 rows.also { retainedRowBatch = it }
             } catch (failure: Throwable) { rows.forEach { it.clear() }; throw failure }
         }
 
     override suspend fun openDataWorkspace(session: SelfOwnedNativeHistoryReadSession): SelfOwnedNativeHistoryWorkspace =
         perform(dispose = { dataWorkspace?.closeNative() }) {
-            known(session.controller === this && session.original === original)
+            known(readMode == ReadMode.EXHAUSTIVE && session.controller === this && session.original === original)
             if (dataWorkspace != null) selfOwnedFail(SelfOwnedInstallationFailureV1.BUSY)
             val retained = owner.platform.historyWorkspace(this, work, environment, original)
             dataWorkspace = retained // Retain before any file/key/SQLite acquisition.
@@ -165,19 +477,19 @@ internal class AndroidSelfOwnedHistoryReadStorage(
 
     /** Only this retained source can admit DATA work; equality/copies cannot select a source. */
     internal fun requireWorkspaceNative(expected: OriginalNativeHistorySnapshot) {
-        known(expected === original)
+        known(readMode == ReadMode.EXHAUSTIVE && expected === original)
         guard()
     }
 
     /** Private correlation only; the independent DATA owner retains no reader/session object. */
     internal fun receiptMembershipReadIdentityNative(session: SelfOwnedNativeHistoryReadSession): Any {
-        known(session.controller === this && session.original === original)
+        known(readMode == ReadMode.EXHAUSTIVE && session.controller === this && session.original === original)
         guard()
         return sessionIdentity
     }
 
     internal fun requireReceiptMembershipReadNative(identity: Any) {
-        known(identity === sessionIdentity)
+        known(readMode == ReadMode.EXHAUSTIVE && identity === sessionIdentity)
         guard()
     }
 
@@ -190,6 +502,7 @@ internal class AndroidSelfOwnedHistoryReadStorage(
         when (val result = work.run {
             object : AndroidOwnedTask<SelfOwnedNativeHistoryReadClosed> {
                 override fun execute(): SelfOwnedNativeHistoryReadClosed {
+                    known(readMode == ReadMode.EXHAUSTIVE)
                     val complete = traversalEnded && active == null
                     if (complete) {
                         employeeSelection?.requireActualPrepass()
@@ -203,7 +516,8 @@ internal class AndroidSelfOwnedHistoryReadStorage(
                     val value = SelfOwnedNativeHistoryReadClosed(ownerIdentity,sessionIdentity,original,complete,
                         employeeSelection,policySelection,businessPublicationSelection,deviceAdmissionSelection)
                     lastClose = value
-                    owner.historyReadActuallyClosedNative(this@AndroidSelfOwnedHistoryReadStorage,value)
+                    if (frameRead == null) owner.historyReadActuallyClosedNative(this@AndroidSelfOwnedHistoryReadStorage,value)
+                    else owner.deviceReadmissionHistoryReadClosedNative(this@AndroidSelfOwnedHistoryReadStorage,value)
                     return value
                 }
                 override fun discard(value: SelfOwnedNativeHistoryReadClosed) = Unit
@@ -221,13 +535,68 @@ internal class AndroidSelfOwnedHistoryReadStorage(
         }
     }
 
+    override suspend fun closeCheckpointRead(): SelfOwnedNativeHistoryCheckpointReadClosed = withContext(NonCancellable) {
+        when (val result = work.run {
+            object : AndroidOwnedTask<SelfOwnedNativeHistoryCheckpointReadClosed> {
+                override fun execute(): SelfOwnedNativeHistoryCheckpointReadClosed {
+                    known(readMode == ReadMode.SETTLED_CHECKPOINT && frameRead == null)
+                    val complete = schemaEnded && traversalEnded && active == null
+                    if (complete) {
+                        employeeSelection?.requireActualPrepass()
+                        policySelection?.requireActualTraversal()
+                        businessPublicationSelection?.requireActualTraversal()
+                        deviceAdmissionSelection?.requireActualTraversal()
+                    }
+                    work.roomCoroutines.traceStage("history-checkpoint-read-before-actual-close")
+                    closeNative()
+                    work.roomCoroutines.traceStage("history-checkpoint-read-after-actual-close")
+                    val value = SelfOwnedNativeHistoryCheckpointReadClosed(
+                        ownerIdentity = ownerIdentity,
+                        sessionIdentity = sessionIdentity,
+                        original = original,
+                        completeBoundedSelection = complete,
+                        employeeSelection = employeeSelection,
+                        policySelection = policySelection,
+                        businessPublicationSelection = businessPublicationSelection,
+                        deviceAdmissionSelection = deviceAdmissionSelection,
+                    )
+                    lastCheckpointClose = value
+                    owner.checkpointHistoryReadActuallyClosedNative(this@AndroidSelfOwnedHistoryReadStorage, value)
+                    return value
+                }
+                override fun discard(value: SelfOwnedNativeHistoryCheckpointReadClosed) = Unit
+                override fun clearInputs() = Unit
+            }
+        }) {
+            is AndroidOwnedResult.Value -> result.value
+            is AndroidOwnedResult.Unavailable -> {
+                owner.denyDataUse()
+                owner.requestHistoryLifetimeClose()
+                throw NativeHistoryUnavailable(result.reason)
+            }
+        }
+    }
+
     fun ownsClose(value: SelfOwnedNativeHistoryReadClosed): Boolean =
-        state == State.CLOSED && dataWorkspace?.actuallyClosedNative != false && value === lastClose && value.sessionIdentity === sessionIdentity && value.ownerIdentity === ownerIdentity &&
+        readMode == ReadMode.EXHAUSTIVE && state == State.CLOSED && dataWorkspace?.actuallyClosedNative != false &&
+            value === lastClose && value.sessionIdentity === sessionIdentity && value.ownerIdentity === ownerIdentity &&
+            value.employeeSelection === employeeSelection && value.policySelection === policySelection &&
+            value.businessPublicationSelection === businessPublicationSelection && value.deviceAdmissionSelection === deviceAdmissionSelection
+
+    fun ownsCheckpointClose(value: SelfOwnedNativeHistoryCheckpointReadClosed): Boolean =
+        readMode == ReadMode.SETTLED_CHECKPOINT && frameRead == null && state == State.CLOSED && dataWorkspace == null &&
+            value === lastCheckpointClose && value.sessionIdentity === sessionIdentity && value.ownerIdentity === ownerIdentity &&
             value.employeeSelection === employeeSelection && value.policySelection === policySelection &&
             value.businessPublicationSelection === businessPublicationSelection && value.deviceAdmissionSelection === deviceAdmissionSelection
 
     fun reobserveOriginalFileAfterActualClose(value: SelfOwnedNativeHistoryReadClosed) {
-        known(ownsClose(value) && value.completeTraversal && !value.consumed)
+        known(frameRead == null && ownsClose(value) && value.completeTraversal && !value.consumed)
+        namespace.reobserveOriginalDatabaseAfterActualClose(requireNotNull(actuallyClosedPin))
+        actuallyClosedPin = null
+    }
+
+    fun reobserveOriginalFileAfterActualCheckpointClose(value: SelfOwnedNativeHistoryCheckpointReadClosed) {
+        known(frameRead == null && ownsCheckpointClose(value) && value.completeBoundedSelection && !value.consumed)
         namespace.reobserveOriginalDatabaseAfterActualClose(requireNotNull(actuallyClosedPin))
         actuallyClosedPin = null
     }
@@ -239,7 +608,7 @@ internal class AndroidSelfOwnedHistoryReadStorage(
         // Refuse an unparked DATA candidate before starting any original close. A refused
         // precondition has not consumed a statement/connection/pin close and can still be
         // disposed by the terminal owner after its independent DATA cleanup.
-        owner.requireReceiptMembershipParkedBeforeOriginalClose(this, sessionIdentity)
+        if (frameRead == null) owner.requireReceiptMembershipParkedBeforeOriginalClose(this, sessionIdentity)
         state = State.CLOSING
         try {
             // Scratch actual close/removal must return before original close evidence exists.
@@ -249,14 +618,23 @@ internal class AndroidSelfOwnedHistoryReadStorage(
             roots.forEach { it.clear() }; roots.clear()
             stack.forEach { it.clear() }; stack.clear()
             for (statement in statements.toList().asReversed()) statement.closeActual()
+            idleStreamStatements.clear()
+            originalLineageSuccessor = null
+            originalImageSlice = null
             schemaCursor = null; schemaQueries.clear()
             val handle = connection
             if (handle != null) {
-                if (handle.inTransaction()) executeFixed("ROLLBACK")
-                known(!handle.inTransaction())
-                if (connectionCloseStarted) uncertain()
-                connectionCloseStarted = true
-                handle.close() // Only its actual return permits forgetting the handle.
+                if (frameRead == null) {
+                    if (handle.inTransaction()) executeFixed("ROLLBACK")
+                    known(!handle.inTransaction())
+                    if (connectionCloseStarted) uncertain()
+                    connectionCloseStarted = true
+                    handle.close() // Only its actual return permits forgetting the handle.
+                } else {
+                    // Close only this source's tracked statements and its actual borrow.
+                    // The original Room writer still owns COMMIT/ROLLBACK/connection close.
+                    frameRead.releaseAfterReadStatements()
+                }
                 connection = null
             }
             databasePin?.let {
@@ -286,36 +664,361 @@ internal class AndroidSelfOwnedHistoryReadStorage(
         private var handleCloseStarted = false
         private var closed = false
         private var recoveryReadAndCloseCompleted = false
-        fun recoverAndCloseNative(): ActualPagerClose {
+        private var completedOrdinarySettlementRead = false
+        private var closedUnsubmittedParent: OriginalNativeHistorySnapshot? = null
+        fun recoverAndCloseNative(
+            pendingOriginal: OriginalNativeHistorySnapshot? = null,
+            verifyPendingState: ((NativeHistoryWitnessedPendingChild, NativeHistoryWitnessedPendingStateNodes) -> Unit)? = null,
+            stablePendingRead: Boolean = false,
+            verifyClosedBody: ((NativeHistoryWitnessedPendingChild) -> Unit)? = null,
+        ): ActualPagerClose {
             environment.requireExistingOriginalObservation(); owner.requireDataNative()
             check(pin == null && handle == null && !closed)
+            var selected: NativeHistoryWitnessedPendingChild? = null
             try {
-                // No size/header/page validity check before this actual RW/noCREATE pager.
-                pin = namespace.pinOriginalDatabase(binding,OriginalDatabaseUse.ROLLBACK_PAGER)
+                knownPager(!stablePendingRead || pendingOriginal != null && verifyPendingState != null)
+                knownPager(verifyClosedBody == null || stablePendingRead)
+                // The first RW/noCREATE pager may do hot rollback. The separate stable
+                // selection starts after it has closed and checks the entire file stamp.
+                val originalPin = namespace.pinOriginalDatabase(binding, if (stablePendingRead)
+                    OriginalDatabaseUse.STABLE_READ else OriginalDatabaseUse.ROLLBACK_PAGER)
+                pin = originalPin
                 val driver = BundledSQLiteDriver(); knownPager(!driver.hasConnectionPool)
-                handle = driver.open(requireNotNull(pin).path,SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW)
-                namespace.assertOriginalDatabasePin(requireNotNull(pin))
-                statement = requireNotNull(handle).prepare("PRAGMA main.user_version")
-                // SQLite's first real read takes the locks and performs genuine hot rollback.
-                knownPager(requireNotNull(statement).step() && requireNotNull(statement).getColumnType(0) == 1)
-                requireNotNull(statement).getLong(0); knownPager(!requireNotNull(statement).step())
+                val access = if (stablePendingRead) SQLITE_OPEN_READONLY else SQLITE_OPEN_READWRITE
+                handle = driver.open(originalPin.path, access or SQLITE_OPEN_NOFOLLOW)
+                namespace.assertOriginalDatabasePin(originalPin)
+                val version = userVersion()
+                if (!stablePendingRead && namespace.hasInactiveRollbackJournalAfterRead(originalPin)) {
+                    settleInactiveJournal(version)
+                    knownPager(userVersion() == version &&
+                        !namespace.hasInactiveRollbackJournalAfterRead(originalPin))
+                }
+                val observed = pendingOriginal?.let { original ->
+                    observePendingSqlCut(original) { child, expectedBody ->
+                        if (verifyPendingState != null) {
+                            val data = selectPendingChild(original, child)
+                            selected = data
+                            val measured = NativeOrdinaryCommitEvidenceV2.seal(
+                                data.versions.map(NativeHistoryPhysicalRowWireV2::rowDigest),
+                                data.chunks.map(NativeHistoryPhysicalRowWireV2::rowDigest),
+                                data.currentRows.map(NativeHistoryPhysicalRowWireV2::rowDigest),
+                            )
+                            knownPager(measured == expectedBody)
+                            val nodes = pendingStateNodes()
+                            try { verifyPendingState(data, nodes) } finally { nodes.close() }
+                        }
+                    }
+                }
                 closeNative()
-                recoveryReadAndCloseCompleted = true // Set only after the real pager read AND close both returned.
-                val completion = ActualPagerClose.fromActuallyClosed(this)
+                if (stablePendingRead) {
+                    try {
+                        if (verifyClosedBody != null) selected?.let(verifyClosedBody)
+                    } finally { namespace.reobserveOriginalDatabaseAfterActualClose(originalPin) }
+                }
+                completedOrdinarySettlementRead = verifyClosedBody != null && selected != null &&
+                    observed == NativeHistoryPendingRoomSqlCut.CHILD_PRESENT_WITNESSED
+                if (stablePendingRead && observed == NativeHistoryPendingRoomSqlCut.PARENT_PRESENT &&
+                    pendingOriginal?.record?.pending?.ordinarySubmission == NativeOrdinaryRoomSubmission.RESERVED)
+                    closedUnsubmittedParent = pendingOriginal
+                recoveryReadAndCloseCompleted = true
+                val completion = ActualPagerClose.fromActuallyClosed(this, observed, selected)
                 owner.historyRollbackPagerActuallyClosedNative(this,completion)
                 return completion
             } catch (failure: Throwable) {
+                selected?.clear()
                 try { closeNative() } catch (_: Throwable) { work.nativeClosureUnknown() }
                 throw failure
             }
         }
+        private fun observePendingSqlCut(original: OriginalNativeHistorySnapshot,
+            readWitnessedChild: (NativeHistoryRecordedHeadV2, PayloadDigest) -> Unit): NativeHistoryPendingRoomSqlCut {
+            val parent = checkNotNull(original.record.parent)
+            val child = checkNotNull(original.record.pending).child
+            val connection = checkNotNull(handle)
+            knownPager(!connection.inTransaction())
+            useStatement("BEGIN DEFERRED TRANSACTION") { knownPager(!it.step()) }
+            try {
+                val cut = useStatement(
+                    "SELECT singleton,sequence," +
+                        "CASE WHEN typeof(eventDigest)='text' AND length(CAST(eventDigest AS BLOB))=64 THEN eventDigest END," +
+                        "commandEpoch,commandSequence," +
+                        "CASE WHEN typeof(commandDigest)='text' AND length(CAST(commandDigest AS BLOB))=64 THEN commandDigest END " +
+                        "FROM main.runtime_history_head_v2 LIMIT 2",
+                ) { row ->
+                    knownPager(row.step() && row.getColumnCount() == 6 && row.getColumnType(0) == 1 && row.getLong(0) == 1L &&
+                        row.getColumnType(1) == 1 && row.getColumnType(2) == 3 &&
+                        row.getColumnType(3) == 1 && row.getColumnType(4) == 1 && row.getColumnType(5) == 3)
+                    val sequence = row.getLong(1)
+                    val observed = when (sequence) {
+                        parent.historySequence -> NativeHistoryPendingRoomSqlCut.PARENT_PRESENT to parent
+                        child.historySequence -> NativeHistoryPendingRoomSqlCut.CHILD_PRESENT to child
+                        else -> uncertainPager()
+                    }
+                    val selected = observed.second
+                    knownPager(row.getText(2) == selected.historyDigest.value && row.getLong(3) == selected.commandEpoch &&
+                        row.getLong(4) == selected.commandSequence && row.getText(5) == selected.commandDigest.value && !row.step())
+                    observed
+                }
+                for (table in listOf("runtime_history_write_frame_v2", "runtime_history_capture_v2")) {
+                    useStatement("SELECT 1 FROM main.$table LIMIT 1") { knownPager(!it.step()) }
+                }
+                for (table in listOf("runtime_history_event_v2", "runtime_history_row_version_v2", "runtime_history_chunk_v2")) {
+                    useStatement("SELECT 1 FROM main.$table WHERE sequence>? LIMIT 1") {
+                        it.bindLong(1, cut.second.historySequence)
+                        knownPager(!it.step())
+                    }
+                    useStatement("SELECT 1 FROM main.$table WHERE sequence<1 LIMIT 1") { knownPager(!it.step()) }
+                }
+                useStatement("SELECT 1 FROM main.runtime_history_event_v2 WHERE sequence=? AND eventDigest=? LIMIT 2") {
+                    it.bindLong(1, cut.second.historySequence)
+                    it.bindText(2, cut.second.historyDigest.value)
+                    knownPager(it.step() && !it.step())
+                }
+                val expectedBody = if (cut.first == NativeHistoryPendingRoomSqlCut.CHILD_PRESENT &&
+                    original.record.isOrdinaryCommitWitnessCut()) readPendingWitness(original, child.historySequence) else null
+                val result = if (expectedBody != null) {
+                    readWitnessedChild(child, expectedBody)
+                    NativeHistoryPendingRoomSqlCut.CHILD_PRESENT_WITNESSED
+                } else cut.first
+                namespace.assertOriginalDatabasePin(checkNotNull(pin))
+                return result
+            } finally {
+                if (connection.inTransaction()) useStatement("ROLLBACK") { knownPager(!it.step()) }
+            }
+        }
+
+        private fun readPendingWitness(original: OriginalNativeHistorySnapshot, sequence: Long): PayloadDigest? {
+            val name = NativeHistoryTableV2.ORDINARY_COMMIT_WITNESS.sqlName
+            val bytes = useStatement("SELECT singleton, sequence, CASE WHEN typeof(bytes)='blob' " +
+                "AND length(bytes)=${NativeOrdinaryCommitWitnessV2.WIRE_BYTES} THEN bytes END " +
+                "FROM main.$name LIMIT 2") { row ->
+                if (!row.step()) return@useStatement null
+                knownPager(row.getColumnType(0) == 1 && row.getLong(0) == 1L &&
+                    row.getColumnType(1) == 1 && row.getColumnType(2) == 4)
+                val storedSequence = row.getLong(1)
+                val actual = row.getBlob(2)
+                try {
+                    knownPager(storedSequence in 1L..sequence &&
+                        actual.size == NativeOrdinaryCommitWitnessV2.WIRE_BYTES && !row.step())
+                    if (storedSequence == sequence) actual.copyOf() else null
+                } finally {
+                    actual.fill(0)
+                }
+            } ?: return null
+            try {
+                val headerDigest = useStatement(
+                    "SELECT CASE WHEN typeof(header)='blob' AND length(header) BETWEEN 1 AND 65536 THEN header END " +
+                        "FROM main.runtime_history_event_v2 WHERE sequence=? LIMIT 2",
+                ) { row ->
+                    row.bindLong(1, sequence)
+                    knownPager(row.step() && row.getColumnType(0) == 4)
+                    val header = row.getBlob(0)
+                    try {
+                        knownPager(!row.step())
+                        sha256(header)
+                    } finally {
+                        header.fill(0)
+                    }
+                }
+                return owner.requirePendingOrdinaryCommitWitnessNative(original, sequence, headerDigest, bytes)
+            } finally {
+                bytes.fill(0)
+            }
+        }
+
+        private fun pendingStateNodes(): NativeHistoryWitnessedPendingStateNodes {
+            val caller = Thread.currentThread()
+            var reads = 0
+            var bytes = 0L
+            return NativeHistoryWitnessedPendingStateNodes { digest, length, location ->
+                knownPager(Thread.currentThread() === caller && checkNotNull(handle).inTransaction())
+                work.requireActive()
+                knownPager(length in 1..StateTreePointProofV1.MAX_NODE_BYTES && ++reads <= 2_048)
+                bytes += length
+                knownPager(bytes <= 8L * 1024 * 1024)
+                readPendingStateNode(digest, length, location)
+            }
+        }
+
+        private fun readPendingStateNode(digest: PayloadDigest, byteLength: Int, location: ByteArray): ByteArray? =
+            useStatement(
+                "SELECT CASE WHEN typeof(bytes)='blob' AND length(bytes)=? THEN bytes END " +
+                    "FROM main.runtime_history_state_node_v1 WHERE location=? AND digest=? LIMIT 2",
+            ) { row ->
+                knownPager(location.size in 1..StateTreeNodeLocationV1.MAX_BYTES)
+                row.bindLong(1, byteLength.toLong())
+                row.bindBlob(2, location)
+                row.bindText(3, digest.value)
+                if (!row.step()) return@useStatement null
+                knownPager(row.getColumnType(0) == 4)
+                val bytes = row.getBlob(0)
+                try {
+                    knownPager(bytes.size == byteLength && !row.step())
+                    bytes
+                } catch (failure: Throwable) {
+                    bytes.fill(0)
+                    throw failure
+                }
+            }
+
+        private fun selectPendingChild(original: OriginalNativeHistorySnapshot,
+            child: NativeHistoryRecordedHeadV2): NativeHistoryWitnessedPendingChild {
+            val owned = mutableListOf<NativeHistoryPhysicalRowV2>()
+            try {
+                val parent = requireNotNull(original.record.parent)
+                val parentEvent = pendingRows(NativeHistoryTableV2.EVENT, parent.historySequence, 1, owned).single()
+                val childEvent = pendingRows(NativeHistoryTableV2.EVENT, child.historySequence, 1, owned).single()
+                val versions = pendingRows(NativeHistoryTableV2.ROW_VERSION, child.historySequence,
+                    NativeHistoryWitnessedPendingChild.MAX_VERSIONS, owned)
+                val chunks = pendingRows(NativeHistoryTableV2.CHUNK, child.historySequence,
+                    NativeHistoryWitnessedPendingChild.MAX_CHUNKS, owned)
+                val versionColumns = NativeHistoryPhysicalReadProfileV2.columnsForRead(NativeHistoryTableV2.ROW_VERSION)
+                val tableColumn = versionColumns.indexOfFirst { it.name == "tableTag" }
+                val afterColumn = versionColumns.indexOfFirst { it.name == "afterRowId" }
+                val identities = mutableSetOf<Pair<NativeHistoryTableV2, Long>>()
+                var selectedBytes = 0L
+                val current = versions.map { version ->
+                    val cells = version.cells
+                    val tableTag = (cells[tableColumn] as NativeHistoryPhysicalCellV2.Integer).value
+                    val table = NativeHistoryTableV2.fromTag(tableTag.toInt())
+                    val rowId = (cells[afterColumn] as? NativeHistoryPhysicalCellV2.Integer)?.value ?: uncertainPager()
+                    // A deleted or multiply touched key has no single present after-image.
+                    // Such a frame is outside this ordinary single-write recovery selection.
+                    knownPager(table.application && identities.add(table to rowId))
+                    val row = pendingRows(table, rowId, 1, owned, selectRowId = true).single()
+                    selectedBytes += row.cells.sumOf { cell -> when (cell) {
+                        is NativeHistoryPhysicalCellV2.Text -> cell.byteCount.toLong()
+                        is NativeHistoryPhysicalCellV2.Blob -> cell.byteCount.toLong()
+                        is NativeHistoryPhysicalCellV2.Integer, NativeHistoryPhysicalCellV2.Null -> 8L
+                    } }
+                    knownPager(selectedBytes <= 4 * 1024 * 1024)
+                    row
+                }
+                return NativeHistoryWitnessedPendingChild(original, parentEvent, childEvent, versions, chunks, current)
+            } catch (failure: Throwable) {
+                owned.forEach(NativeHistoryPhysicalRowV2::clear)
+                throw failure
+            }
+        }
+
+        private fun pendingRows(table: NativeHistoryTableV2, value: Long, limit: Int,
+            owned: MutableList<NativeHistoryPhysicalRowV2>, selectRowId: Boolean = false): List<NativeHistoryPhysicalRowV2> {
+            val columns = NativeHistoryPhysicalReadProfileV2.columnsForRead(table)
+            val fields = columns.joinToString(",") { column ->
+                val name = "\"${column.name}\""
+                val allowNull = if (column.nullable) "$name IS NULL OR " else ""
+                when (column.type) {
+                    NativeHistorySqliteTypeV2.INTEGER ->
+                        "CASE WHEN ${allowNull}(typeof($name)='integer' AND $name BETWEEN ${column.minimum} AND ${column.maximum}) " +
+                            "THEN $name ELSE '' END"
+                    NativeHistorySqliteTypeV2.TEXT, NativeHistorySqliteTypeV2.BLOB -> {
+                        val type = if (column.type == NativeHistorySqliteTypeV2.TEXT) "text" else "blob"
+                        val blob = "CAST($name AS BLOB)"
+                        val maximum = if (selectRowId) minOf(column.maximum, 256L * 1024) else column.maximum
+                        "CASE WHEN ${allowNull}(typeof($name)='$type' AND length($blob) BETWEEN ${column.minimum} AND $maximum) " +
+                            "THEN $blob ELSE 0 END"
+                    }
+                    else -> error("Unsupported pending history column")
+                }
+            }
+            val order = if (table == NativeHistoryTableV2.EVENT || selectRowId) "rowid" else "ordinal"
+            val coordinate = if (selectRowId) "rowid" else "sequence"
+            return useStatement("SELECT rowid,$fields FROM main.${table.sqlName} WHERE $coordinate=? ORDER BY $order LIMIT ${limit + 1}") { row ->
+                row.bindLong(1, value)
+                val rows = mutableListOf<NativeHistoryPhysicalRowV2>()
+                while (row.step()) {
+                    knownPager(rows.size < limit && row.getColumnType(0) == 1)
+                    work.requireActive()
+                    val cells = mutableListOf<NativeHistoryPhysicalCellV2>()
+                    try {
+                        for ((index, column) in columns.withIndex()) {
+                            val col = index + 1
+                            val actual = row.getColumnType(col)
+                            cells.add(when {
+                                row.isNull(col) -> {
+                                    knownPager(column.nullable)
+                                    NativeHistoryPhysicalCellV2.Null
+                                }
+                                column.type == NativeHistorySqliteTypeV2.INTEGER -> {
+                                    knownPager(actual == 1)
+                                    NativeHistoryPhysicalCellV2.Integer(row.getLong(col))
+                                }
+                                else -> {
+                                    knownPager(actual == 4)
+                                    val bytes = row.getBlob(col)
+                                    try {
+                                        NativeHistoryPhysicalRowWireV2.requireBytes(column, bytes)
+                                        if (column.type == NativeHistorySqliteTypeV2.TEXT) NativeHistoryPhysicalCellV2.Text(bytes)
+                                        else NativeHistoryPhysicalCellV2.Blob(bytes)
+                                    } finally { bytes.fill(0) }
+                                }
+                            })
+                        }
+                        val captured = NativeHistoryPhysicalRowV2(table, row.getLong(0), cells)
+                        owned.add(captured)
+                        rows.add(captured)
+                    } catch (failure: Throwable) {
+                        for (cell in cells) when (cell) {
+                            is NativeHistoryPhysicalCellV2.Text -> cell.clear()
+                            is NativeHistoryPhysicalCellV2.Blob -> cell.clear()
+                            else -> Unit
+                        }
+                        throw failure
+                    }
+                }
+                rows
+            }
+        }
+
+        private inline fun <T> useStatement(sql: String, read: (SQLiteStatement) -> T): T {
+            check(statement == null && !statementCloseStarted)
+            val current = requireNotNull(handle).prepare(sql)
+            statement = current
+            return try { read(current) } finally { closeStatement() }
+        }
+
+        private fun closeStatement() {
+            val current = statement ?: return
+            if (statementCloseStarted) { work.nativeClosureUnknown(); uncertainPager() }
+            statementCloseStarted = true
+            current.close()
+            statement = null
+            statementCloseStarted = false
+        }
+
+        private fun userVersion(): Int = useStatement("PRAGMA main.user_version") { cursor ->
+            knownPager(cursor.step() && cursor.getColumnType(0) == 1)
+            val version = cursor.getLong(0)
+            knownPager(version in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() && !cursor.step())
+            version.toInt()
+        }
+
+        private fun settleInactiveJournal(version: Int) {
+            val connection = requireNotNull(handle)
+            val mode = useStatement("PRAGMA main.journal_mode") { cursor ->
+                knownPager(cursor.step() && cursor.getColumnType(0) == 3)
+                val result = cursor.getText(0)
+                knownPager(!cursor.step())
+                result
+            }
+            knownPager(mode == "delete" || mode == "truncate")
+            // An empty write transaction does not detach an inactive journal.
+            // Have SQLite actually visit page one under its EXCLUSIVE lock,
+            // then roll back the unchanged user-version value. The durable
+            // schema, accounting and operation history are never rewritten by POS.
+            useStatement("BEGIN EXCLUSIVE") { knownPager(!it.step()) }
+            try {
+                useStatement("PRAGMA main.user_version = $version") { knownPager(!it.step()) }
+            } finally {
+                if (connection.inTransaction()) useStatement("ROLLBACK") { knownPager(!it.step()) }
+            }
+            knownPager(!connection.inTransaction())
+        }
+
         fun closeNative() {
             if (closed) return
             try {
-                statement?.let {
-                    if (statementCloseStarted) { work.nativeClosureUnknown(); uncertainPager() }
-                    statementCloseStarted = true; it.close(); statement = null
-                }
+                closeStatement()
                 handle?.let {
                     if (handleCloseStarted) { work.nativeClosureUnknown(); uncertainPager() }
                     handleCloseStarted = true; it.close(); handle = null
@@ -333,6 +1036,18 @@ internal class AndroidSelfOwnedHistoryReadStorage(
         internal fun requireActualRecoveryClose() {
             knownPager(recoveryReadAndCloseCompleted && closed && pin == null && handle == null && statement == null)
         }
+        internal fun requirePendingSettlementRead() {
+            requireActualRecoveryClose()
+            knownPager(completedOrdinarySettlementRead)
+            completedOrdinarySettlementRead = false
+        }
+
+        internal fun requireUnsubmittedParentRead(original: OriginalNativeHistorySnapshot) {
+            requireActualRecoveryClose()
+            knownPager(closedUnsubmittedParent === original)
+            closedUnsubmittedParent = null
+        }
+
         private fun knownPager(value: Boolean) { if (!value) uncertainPager() }
         private fun uncertainPager(): Nothing = selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         companion object {
@@ -343,15 +1058,32 @@ internal class AndroidSelfOwnedHistoryReadStorage(
                 }
         }
     }
-    internal class ActualPagerClose private constructor(private val actualPager: RollbackPager) {
+    internal class ActualPagerClose private constructor(
+        private val actualPager: RollbackPager,
+        val observedPendingCut: NativeHistoryPendingRoomSqlCut?,
+        val witnessedChild: NativeHistoryWitnessedPendingChild?,
+    ) {
         internal fun requireOriginalPager(expected: RollbackPager) {
             check(actualPager === expected)
             actualPager.requireActualRecoveryClose()
         }
+        internal fun consumeWitnessedPendingChild(original: OriginalNativeHistorySnapshot): NativeHistoryRecordedHeadV2 {
+            check(observedPendingCut == NativeHistoryPendingRoomSqlCut.CHILD_PRESENT_WITNESSED &&
+                witnessedChild?.original === original)
+            actualPager.requirePendingSettlementRead()
+            return checkNotNull(original.record.pending).child
+        }
+        internal fun consumeUnsubmittedParent(original: OriginalNativeHistorySnapshot) {
+            check(observedPendingCut == NativeHistoryPendingRoomSqlCut.PARENT_PRESENT && witnessedChild == null)
+            actualPager.requireUnsubmittedParentRead(original)
+        }
+
         companion object {
-            internal fun fromActuallyClosed(actual: RollbackPager): ActualPagerClose {
+            internal fun fromActuallyClosed(actual: RollbackPager,
+                observedPendingCut: NativeHistoryPendingRoomSqlCut?,
+                witnessedChild: NativeHistoryWitnessedPendingChild?): ActualPagerClose {
                 actual.requireActualRecoveryClose()
-                return ActualPagerClose(actual)
+                return ActualPagerClose(actual, observedPendingCut, witnessedChild)
             }
         }
     }
@@ -402,7 +1134,9 @@ internal class AndroidSelfOwnedHistoryReadStorage(
         completed("data-custody")
         owner.requireDataNative()
         completed("database-pin")
-        known(state == State.READING); namespace.assertOriginalDatabasePin(requireNotNull(databasePin))
+        known(state == State.READING)
+        if (frameRead == null) namespace.assertOriginalDatabasePin(requireNotNull(databasePin))
+        else frameRead.requireCurrent()
         completed("active-work")
         work.requireActive()
         completed("returned")
@@ -422,9 +1156,53 @@ internal class AndroidSelfOwnedHistoryReadStorage(
         parameters.forEachIndexed { index,value -> value.bind(statement.value,index+1) }
         return statement
     }
+
+    /** Rebind a fixed query only within its original pinned read. The statement
+     * remains in the native close census, including after a failed reset. */
+    private inline fun <T> useOriginalStatement(statement: OwnedStatement, read: (SQLiteStatement) -> T): T {
+        if (frameRead != null) {
+            try { return read(statement.value) } finally { statement.closeActual() }
+        }
+        try { return read(statement.value) }
+        finally { resetOriginalStatement(statement) }
+    }
+
+    private fun resetOriginalStatement(statement: OwnedStatement) {
+        try {
+            statement.value.reset()
+            statement.value.clearBindings()
+        } catch (failure: Throwable) {
+            work.nativeClosureUnknown()
+            throw failure
+        }
+    }
+
+    private data class StreamQuery(val table: NativeHistoryTableV2, val suffix: String)
+
+    private fun startStreamStatement(query: StreamQuery, parameters: List<Parameter>, cache: Boolean): OwnedStatement {
+        val idle = if (cache) idleStreamStatements.remove(query) else null
+        if (idle == null) return prepare(metadataSql(query.table, query.suffix), parameters)
+        parameters.forEachIndexed { index, parameter -> parameter.bind(idle.value, index + 1) }
+        return idle
+    }
+
+    private fun finishStreamStatement(query: StreamQuery, statement: OwnedStatement, cache: Boolean) {
+        if (!cache || query in idleStreamStatements) {
+            statement.closeActual()
+            return
+        }
+        resetOriginalStatement(statement)
+        if (idleStreamStatements.size == MAX_IDLE_STREAM_STATEMENTS) {
+            val oldest = idleStreamStatements.entries.first()
+            oldest.value.closeActual()
+            idleStreamStatements.remove(oldest.key)
+        }
+        idleStreamStatements[query] = statement
+    }
+
     private fun executeFixed(sql: String) { val statement = prepare(sql); try { known(!statement.value.step()) } finally { statement.closeActual() } }
-    private fun scalarLong(sql: String): Long {
-        val statement = prepare(sql)
+    private fun scalarLong(sql: String, parameters: List<Parameter> = emptyList()): Long {
+        val statement = prepare(sql, parameters)
         try { known(statement.value.step() && statement.value.getColumnCount() == 1 && statement.value.getColumnType(0) == 1)
             return statement.value.getLong(0).also { known(!statement.value.step()) } } finally { statement.closeActual() }
     }
@@ -434,6 +1212,10 @@ internal class AndroidSelfOwnedHistoryReadStorage(
             return statement.value.getText(0).also { known(it.length <= 32 && !statement.value.step()) } } finally { statement.closeActual() }
     }
     private fun verifyOnlyOriginalMain() {
+        if (frameRead != null) {
+            frameRead.requireOriginalDatabase()
+            return
+        }
         val statement = prepare("PRAGMA database_list")
         try {
             known(statement.value.step() && statement.value.getColumnType(0)==1 && statement.value.getLong(0)==0L &&
@@ -547,8 +1329,11 @@ internal class AndroidSelfOwnedHistoryReadStorage(
         private val root: Boolean = false, private val employeeSource: NativeEmployeeEnrollmentHistorySource? = null,
         private val policySource: NativeEmployeePolicyActivationHistorySource? = null,
         private val deviceAdmissionSource: NativeDeviceAdmissionHistorySource? = null,
-        private val children: (RowCache)->List<Node> = { emptyList() },
+        private val businessPublicationSource: NativeCompanyBusinessPublicationHistorySource? = null,
+        private val children: ((RowCache) -> List<Node>)? = null,
     ): Node() {
+        private val query = StreamQuery(table, suffix)
+        private val canCache = frameRead == null && !root
         private var statement: OwnedStatement? = null
         private var completedRow: RowCache? = null
         private var count = 0L
@@ -560,22 +1345,39 @@ internal class AndroidSelfOwnedHistoryReadStorage(
                     val descendants=mutableListOf<Node>()
                     try {
                         if (table.protectedTable != null) descendants += openedProtectedNode(row,pass,employeeSource,policySource,deviceAdmissionSource)
-                        descendants += children(row)
+                        children?.let { descendants += it(row) }
                         for (child in descendants.asReversed()) stack.addLast(child)
                     } catch (failure: Throwable) { descendants.forEach { it.clear() }; throw failure }
                 } finally { row.clear() }
                 if (stack.lastOrNull() !== this) return null
             }
-            val cursor=statement ?: prepare(metadataSql(table,suffix),parameters).also { statement=it }
+            val cursor = statement ?: startStreamStatement(query, parameters, canCache).also { statement = it }
             if (!cursor.value.step()) {
-                cursor.closeActual(); statement=null; parameters.forEach { it.clear() }; ended=true
-                if (pass == NativeHistoryReadPassV2.EMPLOYEE_ENROLLMENTS) checkNotNull(employeeSource).finishOriginalSelectedEvent()
+                finishStreamStatement(query, cursor, canCache)
+                statement = null
+                parameters.forEach { it.clear() }
+                ended = true
+                when (pass) {
+                    NativeHistoryReadPassV2.EMPLOYEE_ENROLLMENTS -> checkNotNull(employeeSource).finishOriginalSelectedEvent()
+                    NativeHistoryReadPassV2.CHECKPOINT_POLICY_ACTIVATIONS -> checkNotNull(policySource).requireActualTraversal()
+                    NativeHistoryReadPassV2.CHECKPOINT_DEVICE_ADMISSIONS -> checkNotNull(deviceAdmissionSource).requireActualTraversal()
+                    NativeHistoryReadPassV2.CHECKPOINT_BUSINESS_PUBLICATIONS -> checkNotNull(businessPublicationSource).requireActualTraversal()
+                    else -> Unit
+                }
                 return NativeHistoryRowMetadataV2(pass,if(root) NativeHistoryRowKindV2.PASS_END else NativeHistoryRowKindV2.GROUP_END,table,null,emptyList())
             }
             known(count < Long.MAX_VALUE); count++
             val metadata=physicalMetadata(cursor.value,table,pass)
-            val row=RowCache(table,requireNotNull(metadata.rowId))
-            active=CellSource(metadata, row=row) { completedRow=it ?: uncertain() }
+            // A leaf still delivers the exact physical chunks to the consumer.
+            // Only descendants and native protected opens need a second copy of
+            // its cells on this same owner.
+            val row = if (children != null || table.protectedTable != null) {
+                RowCache(table, requireNotNull(metadata.rowId))
+            } else null
+            active = CellSource(metadata, row = row, physicalCursor = cursor.value) { completed ->
+                known(row === completed)
+                completedRow = completed
+            }
             return metadata
         }
         override fun clear() { completedRow?.clear(); completedRow=null; parameters.forEach { it.clear() } }
@@ -648,6 +1450,135 @@ internal class AndroidSelfOwnedHistoryReadStorage(
             })
             return null
         }
+    }
+
+    /** Source-fixed bounded selection for policy activations at their exact native sequences
+     * and ordinals. Reuses [NativeEmployeePolicyActivationHistorySource] observers verbatim. */
+    private inner class PolicyActivationSeedRoot(private val selection: NativeEmployeePolicyActivationHistorySelection): Node() {
+        private var at = 0
+        override fun next(): NativeHistoryRowMetadataV2? {
+            if (ended) return null
+            if (at == selection.sources.size) {
+                selection.requireActualTraversal(); ended = true
+                return NativeHistoryRowMetadataV2(NativeHistoryReadPassV2.CHECKPOINT_POLICY_ACTIVATIONS,
+                    NativeHistoryRowKindV2.PASS_END, NativeHistoryTableV2.EVENT, null, emptyList())
+            }
+            val source = selection.sources[at++]
+            val seq = source.child.historySequence
+            stack.addLast(Stream(NativeHistoryTableV2.EVENT, NativeHistoryReadPassV2.CHECKPOINT_POLICY_ACTIVATIONS,
+                "WHERE sequence=?", listOf(Parameter.Number(seq)), policySource = source) { event ->
+                source.observeOriginalEvent(event.number("sequence"), PayloadDigest(event.text("eventDigest")))
+                listOf(
+                    Stream(NativeHistoryTableV2.ROW_VERSION, NativeHistoryReadPassV2.CHECKPOINT_POLICY_ACTIVATION_MUTATIONS,
+                        "WHERE sequence=? ORDER BY ordinal", listOf(Parameter.Number(seq)), policySource = source) { version ->
+                        val actual = version.physical()
+                        try { source.observeOriginalMutation(actual) } finally { actual.clear() }
+                        emptyList()
+                    },
+                    Stream(NativeHistoryTableV2.ROW_VERSION, NativeHistoryReadPassV2.CHECKPOINT_POLICY_ACTIVATION_LINEAGE,
+                        "WHERE sequence=? ORDER BY ordinal", listOf(Parameter.Number(seq)), policySource = source) { version ->
+                        val actual = version.physical()
+                        try { source.observeOriginalLineageMutation(actual) } finally { actual.clear() }
+                        val table = NativeHistoryTableV2.fromTag(version.number("tableTag").toInt())
+                        when (version.number("afterKind")) {
+                            1L -> listOf(ImageNode(version.copy(), NativeHistoryReadPassV2.CHECKPOINT_POLICY_ACTIVATION_IMAGE, policySource = source))
+                            2L -> listOf(Stream(table, NativeHistoryReadPassV2.CHECKPOINT_POLICY_ACTIVATION_IMAGE,
+                                "WHERE rowid=?", listOf(Parameter.Number(version.number("afterRowId"))), policySource = source))
+                            else -> uncertain()
+                        }
+                    },
+                    Stream(NativeHistoryTableV2.CHUNK, NativeHistoryReadPassV2.CHECKPOINT_POLICY_ACTIVATION_CHUNKS,
+                        "WHERE sequence=? ORDER BY ordinal", listOf(Parameter.Number(seq)), policySource = source),
+                )
+            })
+            return null
+        }
+    }
+
+    /** Source-fixed bounded selection for device admissions at their exact native sequences
+     * and ordinals. Reuses [NativeDeviceAdmissionHistorySource] observers verbatim. */
+    private inner class DeviceAdmissionSeedRoot(private val selection: NativeDeviceAdmissionHistorySelection): Node() {
+        private var at = 0
+        override fun next(): NativeHistoryRowMetadataV2? {
+            if (ended) return null
+            if (at == selection.sources.size) {
+                selection.requireActualTraversal(); ended = true
+                return NativeHistoryRowMetadataV2(NativeHistoryReadPassV2.CHECKPOINT_DEVICE_ADMISSIONS,
+                    NativeHistoryRowKindV2.PASS_END, NativeHistoryTableV2.EVENT, null, emptyList())
+            }
+            val source = selection.sources[at++]
+            val seq = source.child.historySequence
+            stack.addLast(Stream(NativeHistoryTableV2.EVENT, NativeHistoryReadPassV2.CHECKPOINT_DEVICE_ADMISSIONS,
+                "WHERE sequence=?", listOf(Parameter.Number(seq)), deviceAdmissionSource = source) { event ->
+                source.observeOriginalEvent(event.number("sequence"), PayloadDigest(event.text("eventDigest")))
+                listOf(
+                    Stream(NativeHistoryTableV2.ROW_VERSION, NativeHistoryReadPassV2.CHECKPOINT_DEVICE_ADMISSION_MUTATIONS,
+                        "WHERE sequence=? ORDER BY ordinal", listOf(Parameter.Number(seq)), deviceAdmissionSource = source) { version ->
+                        val actual = version.physical()
+                        try { source.observeOriginalMutation(actual) } finally { actual.clear() }
+                        emptyList()
+                    },
+                    Stream(NativeHistoryTableV2.ROW_VERSION, NativeHistoryReadPassV2.CHECKPOINT_DEVICE_ADMISSION_LINEAGE,
+                        "WHERE sequence=? ORDER BY ordinal", listOf(Parameter.Number(seq)), deviceAdmissionSource = source) { version ->
+                        val actual = version.physical()
+                        try { source.observeOriginalLineageMutation(actual) } finally { actual.clear() }
+                        val table = NativeHistoryTableV2.fromTag(version.number("tableTag").toInt())
+                        when (version.number("afterKind")) {
+                            1L -> listOf(ImageNode(version.copy(), NativeHistoryReadPassV2.CHECKPOINT_DEVICE_ADMISSION_IMAGE, deviceAdmissionSource = source))
+                            2L -> listOf(Stream(table, NativeHistoryReadPassV2.CHECKPOINT_DEVICE_ADMISSION_IMAGE,
+                                "WHERE rowid=?", listOf(Parameter.Number(version.number("afterRowId"))), deviceAdmissionSource = source))
+                            else -> uncertain()
+                        }
+                    },
+                    Stream(NativeHistoryTableV2.CHUNK, NativeHistoryReadPassV2.CHECKPOINT_DEVICE_ADMISSION_CHUNKS,
+                        "WHERE sequence=? ORDER BY ordinal", listOf(Parameter.Number(seq)), deviceAdmissionSource = source),
+                )
+            })
+            return null
+        }
+    }
+
+    /** Source-fixed bounded selection for company business publication observations at their
+     * exact native sequences and ordinals. Reuses [NativeCompanyBusinessPublicationHistorySource]. */
+    private inner class BusinessPublicationSeedRoot(private val selection: NativeBusinessPublicationHistorySelection): Node() {
+        private var at = 0
+        override fun next(): NativeHistoryRowMetadataV2? {
+            if (ended) return null
+            if (at == selection.sources.size) {
+                selection.requireActualTraversal(); ended = true
+                return NativeHistoryRowMetadataV2(NativeHistoryReadPassV2.CHECKPOINT_BUSINESS_PUBLICATIONS,
+                    NativeHistoryRowKindV2.PASS_END, NativeHistoryTableV2.EVENT, null, emptyList())
+            }
+            val source = selection.sources[at++]
+            val seq = source.child.historySequence
+            stack.addLast(Stream(NativeHistoryTableV2.EVENT, NativeHistoryReadPassV2.CHECKPOINT_BUSINESS_PUBLICATIONS,
+                "WHERE sequence=?", listOf(Parameter.Number(seq)), businessPublicationSource = source) { event ->
+                source.observeOriginalEvent(
+                    event.number("sequence"),
+                    PayloadDigest(event.text("eventDigest")),
+                    DomainId(event.text("transactionId")),
+                    event.number("parentSequence"),
+                    PayloadDigest(event.text("parentDigest")),
+                )
+                listOf(
+                    Stream(NativeHistoryTableV2.ROW_VERSION, NativeHistoryReadPassV2.CHECKPOINT_BUSINESS_PUBLICATION_MUTATIONS,
+                        "WHERE sequence=? ORDER BY ordinal", listOf(Parameter.Number(seq))),
+                    Stream(NativeHistoryTableV2.CHUNK, NativeHistoryReadPassV2.CHECKPOINT_BUSINESS_PUBLICATION_CHUNKS,
+                        "WHERE sequence=? ORDER BY ordinal", listOf(Parameter.Number(seq))),
+                )
+            })
+            return null
+        }
+    }
+
+    private fun enqueueSettledCheckpointTraversal() {
+        // Reuse EmployeeSeedRoot verbatim and apply the matching bounded source-fixed roots
+        // for policy activation, device admission and business publication. No full CENSUS,
+        // EVENTS, LINEAGE, COMMANDS, STOCK_* or *_RELATIONS scan runs on this bounded reader.
+        employeeSelection?.let { roots += EmployeeSeedRoot(it) }
+        policySelection?.let { roots += PolicyActivationSeedRoot(it) }
+        deviceAdmissionSelection?.let { roots += DeviceAdmissionSeedRoot(it) }
+        businessPublicationSelection?.let { roots += BusinessPublicationSeedRoot(it) }
     }
 
     private inner class PlaintextNode(private val pass: NativeHistoryReadPassV2,private val table: NativeHistoryTableV2,
@@ -805,12 +1736,17 @@ internal class AndroidSelfOwnedHistoryReadStorage(
     }
     private fun hasLaterVersion(row: RowCache): Boolean {
         val key=row.bytes("key")
-        val parameters=try { listOf(Parameter.Number(row.number("tableTag")),Parameter.Bytes(key),Parameter.Number(row.number("version"))) }
-            finally { key.fill(0) }
         try {
-            val statement=prepare("SELECT 1 FROM main.runtime_history_row_version_v2 WHERE tableTag=? AND `key`=? AND version>? ORDER BY version LIMIT 1",parameters)
-            return try { statement.value.step() } finally { statement.closeActual() }
-        } finally { parameters.forEach { it.clear() } }
+            val statement = originalLineageSuccessor ?: prepare(
+                "SELECT 1 FROM main.runtime_history_row_version_v2 WHERE tableTag=? AND `key`=? AND version>? ORDER BY version LIMIT 1")
+                .also { if (frameRead == null) originalLineageSuccessor = it }
+            return useOriginalStatement(statement) {
+                it.bindLong(1, row.number("tableTag"))
+                it.bindBlob(2, key)
+                it.bindLong(3, row.number("version"))
+                it.step()
+            }
+        } finally { key.fill(0) }
     }
     private fun stockProjectionTable(kind: String): NativeHistoryTableV2? = when(kind) {
         "local.stock.v2.position" -> NativeHistoryTableV2.STOCK_POSITION
@@ -860,17 +1796,20 @@ internal class AndroidSelfOwnedHistoryReadStorage(
         }
     }
     private fun metadataSql(table: NativeHistoryTableV2,suffix: String): String =
-        "SELECT rowid," + NativeHistoryPhysicalReadProfileV2.columns(table).joinToString(",") {
+        "SELECT rowid," + NativeHistoryPhysicalReadProfileV2.columnsForRead(table).joinToString(",") {
             val name=quoted(it.name)
-            "typeof($name),length(CAST($name AS BLOB)),CASE WHEN typeof($name)='integer' THEN $name ELSE NULL END"
+            val blob = "CAST($name AS BLOB)"
+            "typeof($name),length($blob),CASE WHEN typeof($name)='integer' THEN $name ELSE NULL END," +
+                "CASE WHEN typeof($name) IN ('text','blob') AND length($blob)<=${NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES} " +
+                "THEN $blob ELSE NULL END"
         } + " FROM main.${quoted(table.sqlName)} $suffix"
     private fun physicalMetadata(statement: SQLiteStatement,table: NativeHistoryTableV2,pass: NativeHistoryReadPassV2): NativeHistoryRowMetadataV2 {
-        val columns=NativeHistoryPhysicalReadProfileV2.columns(table)
-        known(statement.getColumnCount()==1+columns.size*3 && statement.getColumnType(0)==1)
+        val columns=NativeHistoryPhysicalReadProfileV2.columnsForRead(table)
+        known(statement.getColumnCount()==1+columns.size*PHYSICAL_COLUMNS_PER_CELL && statement.getColumnType(0)==1)
         val rowId=statement.getLong(0) // Signed64, including zero and negative: no initial sentinel.
         var total=0L
         val cells=columns.mapIndexed { index,column ->
-            val at=1+index*3
+            val at=1+index*PHYSICAL_COLUMNS_PER_CELL
             known(statement.getColumnType(at)==3)
             val type=when(statement.getText(at)) {
                 "null" -> NativeHistorySqliteTypeV2.NULL; "integer" -> NativeHistorySqliteTypeV2.INTEGER
@@ -898,19 +1837,29 @@ internal class AndroidSelfOwnedHistoryReadStorage(
     private data class ImageSlice(val sequence: Long,val offset: Long,val length: Long)
     private inner class CellSource(val metadata: NativeHistoryRowMetadataV2,private val row: RowCache? = null,
         private val image: ImageSlice? = null,private val literal: ByteArray? = null,private val collectedImage: ByteArray? = null,
+        private val physicalCursor: SQLiteStatement? = null,
         private val completed: (RowCache?)->Unit) {
+        private val cells = metadata.cells
         var column=0; var offset=0L
         private var collected: ByteArray? = null
         private var complete=false
         fun nextChunk(): NativeHistoryCellChunkV2 {
-            known(!complete && column in metadata.cells.indices)
-            val cell=metadata.cells[column]; val at=offset
+            known(!complete && column in cells.indices)
+            val cell=cells[column]; val at=offset
             val remaining=cell.byteCount-at; known(remaining>=0)
             val amount=minOf(remaining,NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES.toLong()).toInt()
             val bytes=when {
                 cell.type==NativeHistorySqliteTypeV2.INTEGER || cell.type==NativeHistorySqliteTypeV2.NULL -> ByteArray(0)
                 literal!=null -> literal.copyOfRange(at.toInt(),at.toInt()+amount)
                 image!=null -> readImageSlice(image,at,amount)
+                physicalCursor!=null && cell.byteCount<=NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES -> {
+                    // Stream cannot advance its statement until this row's last
+                    // chunk. The pinned SELECT already checked the actual type
+                    // and length. Read its exact bytes without a second query.
+                    val index=1+column*PHYSICAL_COLUMNS_PER_CELL+3
+                    known(at==0L && physicalCursor.getColumnType(index)==4)
+                    physicalCursor.getBlob(index)
+                }
                 else -> readPhysicalSlice(metadata,cell,at,amount)
             }
             try {
@@ -931,7 +1880,7 @@ internal class AndroidSelfOwnedHistoryReadStorage(
                     offset+=amount
                     if(last) {
                         column++; offset=0
-                        if(column==metadata.cells.size) { complete=true; active=null; completed(row) }
+                        if(column==cells.size) { complete=true; active=null; completed(row) }
                     }
                     return output
                 } catch (failure: Throwable) { output.clear(); throw failure }
@@ -978,15 +1927,20 @@ internal class AndroidSelfOwnedHistoryReadStorage(
                 val ordinal=absolute/NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES
                 val inside=(absolute%NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES).toInt()
                 val count=minOf(amount-written,NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES-inside)
-                val statement=prepare("SELECT typeof(bytes),length(bytes),substr(bytes,?,?) FROM main.runtime_history_chunk_v2 WHERE sequence=? AND ordinal=?",
-                    listOf(Parameter.Number(inside.toLong()+1),Parameter.Number(count.toLong()),Parameter.Number(image.sequence),Parameter.Number(ordinal)))
-                try {
-                    known(statement.value.step() && statement.value.getText(0)=="blob" && statement.value.getColumnType(1)==1)
-                    val length=statement.value.getLong(1)
-                    known(length in 1..NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES.toLong() && inside+count<=length && statement.value.getColumnType(2)==4)
-                    val bytes=statement.value.getBlob(2)
-                    try { known(bytes.size==count && !statement.value.step()); bytes.copyInto(result,written) } finally { bytes.fill(0) }
-                } finally { statement.closeActual() }
+                val statement = originalImageSlice ?: prepare(
+                    "SELECT typeof(bytes),length(bytes),substr(bytes,?,?) FROM main.runtime_history_chunk_v2 WHERE sequence=? AND ordinal=?")
+                    .also { if (frameRead == null) originalImageSlice = it }
+                useOriginalStatement(statement) {
+                    it.bindLong(1, inside.toLong() + 1)
+                    it.bindLong(2, count.toLong())
+                    it.bindLong(3, image.sequence)
+                    it.bindLong(4, ordinal)
+                    known(it.step() && it.getText(0)=="blob" && it.getColumnType(1)==1)
+                    val length=it.getLong(1)
+                    known(length in 1..NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES.toLong() && inside+count<=length && it.getColumnType(2)==4)
+                    val bytes=it.getBlob(2)
+                    try { known(bytes.size==count && !it.step()); bytes.copyInto(result,written) } finally { bytes.fill(0) }
+                }
                 written+=count
             }
             return result
@@ -1010,7 +1964,7 @@ internal class AndroidSelfOwnedHistoryReadStorage(
         fun physical(): NativeHistoryPhysicalRowV2 {
             val cells = mutableListOf<NativeHistoryPhysicalCellV2>()
             return try {
-                for (column in NativeHistoryPhysicalReadProfileV2.columns(table)) {
+                for (column in NativeHistoryPhysicalReadProfileV2.columnsForRead(table)) {
                     cells += when (val value = values[column.name] ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)) {
                         StoredValue.Null -> NativeHistoryPhysicalCellV2.Null
                         is StoredValue.Number -> NativeHistoryPhysicalCellV2.Integer(value.value)
@@ -1041,7 +1995,7 @@ internal class AndroidSelfOwnedHistoryReadStorage(
             fun fromPhysical(row: NativeHistoryPhysicalRowV2): RowCache {
                 val cache=RowCache(row.table,row.rowId)
                 return try {
-                    NativeHistoryPhysicalReadProfileV2.columns(row.table).zip(row.cells).forEach { (column,cell) ->
+                    NativeHistoryPhysicalReadProfileV2.columnsForRead(row.table).zip(row.cells).forEach { (column,cell) ->
                         cache.values[column.name]=when(cell) {
                             NativeHistoryPhysicalCellV2.Null -> StoredValue.Null
                             is NativeHistoryPhysicalCellV2.Integer -> StoredValue.Number(cell.value)
@@ -1054,10 +2008,9 @@ internal class AndroidSelfOwnedHistoryReadStorage(
             }
         }
     }
-    private fun openedProtectedNode(row: RowCache,pass: NativeHistoryReadPassV2,
-        employeeSource: NativeEmployeeEnrollmentHistorySource? = null,
-        policySource: NativeEmployeePolicyActivationHistorySource? = null,
-        deviceAdmissionSource: NativeDeviceAdmissionHistorySource? = null): Node {
+    private class OpenedProtectedRow(val binding: ProtectedLocalBinding, val plaintext: ByteArray)
+
+    private fun openProtectedRow(row: RowCache): OpenedProtectedRow {
         val configuration=material.keyConfiguration()
         val scopeParts=row.text("scope").split('/'); known(scopeParts.size==3)
         val scope=BranchScope(DomainId(scopeParts[0]),DomainId(scopeParts[1]),DomainId(scopeParts[2]))
@@ -1090,30 +2043,54 @@ internal class AndroidSelfOwnedHistoryReadStorage(
             val actualEncrypted=row.bytes("ciphertextAndTag"); encrypted=actualEncrypted
             known(actualNonce.size==ProtectedLocalStorageFormat.NONCE_BYTES && actualEncrypted.size in 17..binding.table.maximumPlaintextBytes+16)
             val opened=material.openStorage(aad,actualNonce,actualEncrypted); plaintext=opened; binding.requirePlaintextSize(opened.size)
-            material.assertOriginalDataKeys(); guard()
+            material.assertOriginalDataKeys()
+            work.requireActive()
+            if (owner.dataUseDeniedNoIo()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+            // Both private callers run inside perform()'s non-suspending native task.
+            // Its full custody/pin guard runs before AND after the bounded batch,
+            // before any DATA is delivered. Reopening the whole signed journal for
+            // every decrypted row duplicates that proof inside the same task.
+            return OpenedProtectedRow(binding, opened).also { plaintext = null }
+        } finally { aad.fill(0); nonce?.fill(0); encrypted?.fill(0); plaintext?.fill(0) }
+    }
+
+    private fun openedProtectedNode(row: RowCache,pass: NativeHistoryReadPassV2,
+        employeeSource: NativeEmployeeEnrollmentHistorySource? = null,
+        policySource: NativeEmployeePolicyActivationHistorySource? = null,
+        deviceAdmissionSource: NativeDeviceAdmissionHistorySource? = null): Node {
+        val opened = openProtectedRow(row)
+        val binding = opened.binding
+        try {
             if (employeeSource != null) {
                 known(pass == NativeHistoryReadPassV2.EMPLOYEE_ENROLLMENT_IMAGE)
                 val actual = row.physical()
-                try { employeeSource.observeOriginalProtectedSeed(actual,binding,opened) } finally { actual.clear() }
+                try { employeeSource.observeOriginalProtectedSeed(actual,binding,opened.plaintext) } finally { actual.clear() }
             }
             if (policySource != null) {
-                known(pass == NativeHistoryReadPassV2.LINEAGE_IMAGE && employeeSource == null)
+                known((pass == NativeHistoryReadPassV2.LINEAGE_IMAGE ||
+                    pass == NativeHistoryReadPassV2.CHECKPOINT_POLICY_ACTIVATION_IMAGE) && employeeSource == null)
                 val actual=row.physical()
-                try { policySource.observeOriginalProtectedImage(actual,binding,opened) } finally { actual.clear() }
+                try { policySource.observeOriginalProtectedImage(actual,binding,opened.plaintext) } finally { actual.clear() }
             }
             if (deviceAdmissionSource != null) {
-                known(pass == NativeHistoryReadPassV2.LINEAGE_IMAGE && employeeSource == null && policySource == null)
+                known((pass == NativeHistoryReadPassV2.LINEAGE_IMAGE ||
+                    pass == NativeHistoryReadPassV2.CHECKPOINT_DEVICE_ADMISSION_IMAGE) && employeeSource == null && policySource == null)
                 val actual=row.physical()
-                try { deviceAdmissionSource.observeOriginalProtectedImage(actual,binding,opened) } finally { actual.clear() }
+                try { deviceAdmissionSource.observeOriginalProtectedImage(actual,binding,opened.plaintext) } finally { actual.clear() }
             }
-            return PlaintextNode(pass,row.table,row.rowId,binding,opened).also { plaintext=null }
-        } finally { aad.fill(0); nonce?.fill(0); encrypted?.fill(0); plaintext?.fill(0) }
+            return PlaintextNode(pass,row.table,row.rowId,binding,opened.plaintext)
+        } catch (failure: Throwable) {
+            opened.plaintext.fill(0)
+            throw failure
+        }
     }
     private fun boolean(value: Long): Boolean { known(value in 0..1); return value==1L }
     private fun quoted(name: String): String = "`" + name.replace("`","``") + "`"
     private fun known(value: Boolean) { if(!value) uncertain() }
     private fun uncertain(): Nothing = selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
     companion object {
+        private const val MAX_IDLE_STREAM_STATEMENTS = 24
+        private const val PHYSICAL_COLUMNS_PER_CELL = 4
         private val STOCK_TABLES=listOf(NativeHistoryTableV2.STOCK_POSITION,NativeHistoryTableV2.STOCK_ALLOCATION,
             NativeHistoryTableV2.STOCK_RESERVATION,NativeHistoryTableV2.STOCK_VALUE)
     }

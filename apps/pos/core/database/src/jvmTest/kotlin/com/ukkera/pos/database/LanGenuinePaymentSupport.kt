@@ -112,6 +112,7 @@ internal object LanGenuinePaymentSupport {
      * LocalRemoteBusinessClientConnection, never construct a physical owner from DATA. */
     suspend fun runClient(role: String, root: Path, exchange: LanFixtureExchange,
         initial: BranchUiSession, foreignRoot: LanForeignCatalogueClientRoot? = null,
+        readmissionRecovery: (suspend (OperationId, OperationId) -> BranchUiSession)? = null,
         reopen: suspend () -> BranchUiSession): BranchUiSession {
         check(java.lang.Boolean.getBoolean(ENABLE_PROPERTY) && role in roles)
         check(exchange.awaitText("payment.provisioned") == MAPPING_VERSION)
@@ -182,7 +183,7 @@ internal object LanGenuinePaymentSupport {
         // The native worker owns the accepted event independently. This is loss of UI delivery,
         // not a fabricated dropped TCP response or a successful force flag.
         session.close(); lifetime.deny()
-        session = reopen()
+        session = readmissionRecovery?.invoke(original, start) ?: reopen()
         observe("REAUTHENTICATED")
         check(session.isCurrent() && session.current() is LocalSessionCheckResult.Current)
         val pending = withTimeout(90_000L) {

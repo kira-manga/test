@@ -78,6 +78,8 @@ internal interface SelfOwnedOriginalDatabaseNamespace {
     fun identity(): SelfOwnedOriginalNamespaceIdentity
     fun readIntent(): ByteArray?
     fun readState(): ByteArray?
+    /** Interior read already bracketed by synchronous [assertContinuity] before and after. */
+    fun readStateInBracket(): ByteArray? = readState()
     fun retainIntent(bytes: ByteArray)
     fun retainState(bytes: ByteArray)
     fun readHistoryAnchorBytes(): ByteArray?
@@ -88,6 +90,9 @@ internal interface SelfOwnedOriginalDatabaseNamespace {
     fun historyNamespaceDigest(): PayloadDigest
     fun pinOriginalDatabase(binding: NativeHistoryDatabaseIdentity, use: OriginalDatabaseUse): OriginalDatabasePin
     fun assertOriginalDatabasePin(pin: OriginalDatabasePin)
+    /** After SQLite's actual first read, report an owned inactive journal that the
+     * native pager can clear. A foreign or ambiguous sidecar refuses recovery. */
+    fun hasInactiveRollbackJournalAfterRead(pin: OriginalDatabasePin): Boolean
     fun closeOriginalDatabasePin(pin: OriginalDatabasePin)
     fun reobserveOriginalDatabaseAfterActualClose(pin: OriginalDatabasePin)
     fun assertContinuity()
@@ -111,15 +116,82 @@ internal interface SelfOwnedOriginalSigning {
         initial: AndroidOriginalCompanionInitialization? = null): OriginalAllocationCommitmentV2
     fun signHistoryEnvelope(allocation: OriginalAllocationCommitmentV2, aad: ByteArray, nonce: ByteArray,
         ciphertext: ByteArray, initial: AndroidOriginalCompanionInitialization? = null): ByteArray
+    /**
+     * Native target P-256 signature (64-byte r||s) over one committed inter-branch transfer
+     * evidence message prefixed with [INTER_BRANCH_COMMIT_DOMAIN_V1].
+     */
+    fun signInterBranchTransferCommit(message: ByteArray): ByteArray =
+        selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
     fun verifyHistoryEnvelope(allocation: OriginalAllocationCommitmentV2, aad: ByteArray,
         envelope: NativeHistoryEnvelopeV2, initial: AndroidOriginalCompanionInitialization? = null)
+    fun readHistoryEnvelope(
+        binding: SelfOwnedNativeOriginalBinding,
+        initial: AndroidOriginalCompanionInitialization?,
+        ordinaryTransition: Boolean,
+        captureEncodedDigest: Boolean,
+        readOriginalBytes: () -> ByteArray,
+    ): OriginalHistoryEnvelopeRead {
+        val allocation = originalHistoryAllocation(binding, initial)
+        return readOriginalHistoryEnvelope(allocation, captureEncodedDigest, readOriginalBytes) { aad, envelope ->
+            verifyHistoryEnvelope(allocation, aad, envelope, initial)
+        }
+    }
     fun verifyOriginalHumanApproval(snapshot: LocalBranchInstallationSnapshotV2, attempt: LocalInstallationAttemptFactsV2,
         proof: LocalInstallationSignedApprovalV2)
+    /** Verifies the original human approval as part of authenticating the target approval. */
     fun verifyOriginalTargetApproval(snapshot: LocalBranchInstallationSnapshotV2, attempt: LocalInstallationAttemptFactsV2,
         human: LocalInstallationSignedApprovalV2, proof: LocalInstallationSignedApprovalV2)
+    /** Historical approval inside the same fresh native journal and anchor-envelope observation. */
+    fun verifyRetainedHistoryTargetApproval(
+        allocation: OriginalAllocationCommitmentV2,
+        snapshot: LocalBranchInstallationSnapshotV2,
+        attempt: LocalInstallationAttemptFactsV2,
+        human: LocalInstallationSignedApprovalV2,
+        proof: LocalInstallationSignedApprovalV2,
+    ) {
+        verifyOriginalTargetApproval(snapshot, attempt, human, proof)
+    }
     fun signOriginalTargetApproval(anchor: AndroidSelfOwnedHistoryAnchor, attempt: OriginalInstallationAttempt,
         human: LocalInstallationSignedApprovalV2): LocalInstallationSignedApprovalV2
     fun verifyOriginalAcknowledgement(value: LocalInstallationSignedAcknowledgementV2)
+}
+
+internal class OriginalHistoryEnvelopeRead(
+    val allocation: OriginalAllocationCommitmentV2,
+    val aad: ByteArray,
+    val envelope: NativeHistoryEnvelopeV2,
+    val encodedDigest: PayloadDigest?,
+) {
+    fun clear() {
+        aad.fill(0)
+        envelope.clear()
+    }
+}
+
+internal fun readOriginalHistoryEnvelope(
+    allocation: OriginalAllocationCommitmentV2,
+    captureEncodedDigest: Boolean,
+    readOriginalBytes: () -> ByteArray,
+    verify: (ByteArray, NativeHistoryEnvelopeV2) -> Unit,
+): OriginalHistoryEnvelopeRead {
+    val encoded = readOriginalBytes()
+    var encodedDigest: PayloadDigest? = null
+    val envelope = try {
+        if (captureEncodedDigest) encodedDigest = sha256(encoded)
+        SelfOwnedNativeHistoryWireV2.decodeEnvelope(encoded)
+    } finally {
+        encoded.fill(0)
+    }
+    var aad: ByteArray? = null
+    try {
+        val selectedAad = SelfOwnedNativeHistoryWireV2.envelopeAad(allocation).also { aad = it }
+        verify(selectedAad, envelope)
+        return OriginalHistoryEnvelopeRead(allocation, selectedAad, envelope, encodedDigest)
+    } catch (failure: Throwable) {
+        aad?.fill(0)
+        envelope.clear()
+        throw failure
+    }
 }
 
 /** The configured storage/pepper key identities, independent of the native key store. */
@@ -194,6 +266,11 @@ internal interface LocalProvisionerRegistryStore : SelfOwnedOriginalRegistryStor
     fun retainState(next: LocalProvisionerRegistryStateV1, keys: LocalProvisionerNativeKeys): LocalProvisionerRegistryStateV1
     fun readCompanyState(keys: LocalProvisionerNativeKeys, diagnoseRetentionReadback: Boolean = false): LocalCompanyAuthorityStateV1?
     fun retainCompanyState(next: LocalCompanyAuthorityStateV1, keys: LocalProvisionerNativeKeys): LocalCompanyAuthorityStateV1
+    fun updateCompanyState(keys: LocalProvisionerNativeKeys,
+        update: (LocalCompanyAuthorityStateV1) -> LocalCompanyAuthorityStateV1): LocalCompanyAuthorityStateV1 {
+        val previous = readCompanyState(keys) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        return retainCompanyState(update(previous), keys)
+    }
     fun readBusinessPublications(keys: LocalProvisionerNativeKeys): NativeCompanyBusinessPublicationStateV1?
     fun retainBusinessPublications(next: NativeCompanyBusinessPublicationStateV1,
         keys: LocalProvisionerNativeKeys): NativeCompanyBusinessPublicationStateV1
@@ -279,8 +356,11 @@ internal interface LocalProvisionerNativeKeys : SelfOwnedOriginalProvisionerKeys
     fun verifyEmployeePolicyActivation(record: NativeEmployeePolicyActivationRecordV1)
     fun signDevicePairingEndorsement(record: NativeDevicePairingRecordV1,
         approval: AndroidLocalInstallerAuthentication.DevicePairingHeadApproval,
-        actualPairingsOwner: AndroidLocalCompanyDevicePairings): ByteArray
-    fun verifyDevicePairing(record: NativeDevicePairingRecordV1)
+        actualPairingsOwner: AndroidLocalCompanyDevicePairings,
+        preReadCompany: LocalCompanyAuthorityStateV1? = null,
+        preReadLedger: NativeDevicePairingStateV1? = null,
+        preReadSnapshot: OriginalNativeHistorySnapshot? = null): ByteArray
+    fun verifyDevicePairing(record: NativeDevicePairingRecordV1, preReadCompany: LocalCompanyAuthorityStateV1? = null)
     fun signUnsignedDevicePairingDisposition(record: NativeDevicePairingRecordV1,
         actualPairingsOwner: AndroidLocalCompanyDevicePairings): ByteArray
     fun verifyUnsignedDevicePairingDisposition(record: NativeDevicePairingRecordV1)

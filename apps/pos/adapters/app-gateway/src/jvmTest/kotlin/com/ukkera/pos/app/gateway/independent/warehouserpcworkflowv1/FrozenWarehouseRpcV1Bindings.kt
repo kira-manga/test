@@ -23,11 +23,15 @@ import kotlin.test.assertNull
 
 /** Unchanged warehouse-rpc-workflow/v1 inputs. Named extra slots are inert SUPPORT carriers. */
 internal object FrozenWarehouseRpcV1 {
-    private val directory = generateSequence(Path.of("").toAbsolutePath()) { it.parent }
-        .map { it.resolve("qa/pos/designs/warehouse-rpc-workflow") }
-        .firstOrNull { Files.isRegularFile(it.resolve("fixtures.json")) }
+    private const val RESOURCE = "qa/pos/designs/warehouse-rpc-workflow/fixtures.json"
+    private val text = FrozenWarehouseRpcV1::class.java.classLoader
+        ?.getResourceAsStream(RESOURCE)?.use { it.readBytes().decodeToString() }
+        ?: generateSequence(Path.of("").toAbsolutePath()) { it.parent }
+            .map { it.resolve(RESOURCE) }
+            .firstOrNull { Files.isRegularFile(it) }
+            ?.let { Files.readString(it) }
         ?: error("Frozen warehouse workflow inputs are unavailable")
-    val frozen: JsonObject = Json.parseToJsonElement(Files.readString(directory.resolve("fixtures.json")))
+    val frozen: JsonObject = Json.parseToJsonElement(text)
         .jsonObject.also { assertEquals("warehouse-rpc-workflow/v1", it.text("design_version")) }
     val auth = frozen.getValue("F-AUTH").jsonObject
     val directoryInputs = frozen.getValue("F-DIRECTORY").jsonObject

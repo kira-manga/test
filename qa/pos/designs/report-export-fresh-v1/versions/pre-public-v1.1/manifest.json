@@ -1,0 +1,67 @@
+{
+  "version": "pre-public-v1.1-requirements-only-draft",
+  "reason": "Preserve exact pre-clarification design before reading newly assigned public v1.1; not a lead freeze or application evidence.",
+  "status": "NOT_RUN",
+  "files": [
+    {
+      "path": "design_builder.py",
+      "bytes": 205211,
+      "sha256": "daaf10a4246f2a0fdd1dbda747ba2b44dd2782c2053807001311e9af476fe6e8"
+    },
+    {
+      "path": "cases.json",
+      "bytes": 1191772,
+      "sha256": "dd7189d22c2612c22e292f2db29c0b26325239dc47c7f1fbe68e7540adac05a3"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 33504,
+      "sha256": "9944a4aa213e306e40e65127c351b77dfe39fb393582e78cc9569fc045e1a8c1"
+    },
+    {
+      "path": "bindings.json",
+      "bytes": 215973,
+      "sha256": "b354f90fb50c629aef74147531cc718d502007c8719eea1f27bcafdacb3792a3"
+    },
+    {
+      "path": "dependencies.json",
+      "bytes": 26196,
+      "sha256": "26d3bbdfe53d4763877d79e86f3b013ea532a5710314f00882f4829ac601dfda"
+    },
+    {
+      "path": "original141-linkage.json",
+      "bytes": 398304,
+      "sha256": "5dc994e06b00b2143cd2f40b3f6cb5c30f8e65bb31598ccec082c6070320abd1"
+    },
+    {
+      "path": "engineering-gates.json",
+      "bytes": 66489,
+      "sha256": "350c5b965ca7a3408ff8e3157dca2a4e679121db288c525218e561d861ffd803"
+    },
+    {
+      "path": "SOURCE-READS.json",
+      "bytes": 9651,
+      "sha256": "4eac76ebf41257d28e9ba1f6e55c4e20d843ad88e0ecd55c0d382f0d34b4aa69"
+    },
+    {
+      "path": "DESIGN-STRUCTURE.json",
+      "bytes": 490,
+      "sha256": "bebd6bd7c315e67f59928cc86b3d3c3e3af6453cc63fd9e97e4b198666a7b905"
+    },
+    {
+      "path": "PUBLIC-CLARIFICATIONS.md",
+      "bytes": 1893,
+      "sha256": "bedcee18063194ee3521f2d4897b39dbf67ac3e306d6847b13a337ff2cd4269b"
+    },
+    {
+      "path": "README.md",
+      "bytes": 5518,
+      "sha256": "58a544549470c1b643338fac3d25387613c1c170090e48a9a4ca73e790ad9116"
+    },
+    {
+      "path": "ORACLES.md",
+      "bytes": 10060,
+      "sha256": "c30954ba3673126f22f709e9f3252a30f41fe18a6bccb1311532b1632ba2f571"
+    }
+  ]
+}

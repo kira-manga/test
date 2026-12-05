@@ -98,7 +98,7 @@ internal class FoodFinancialBeforeReadBudget private constructor(private val bef
         call(); producers++; capacity(producers <= FoodReadLimits.REQUEST_PRODUCERS); data(512L)
         completeStockFoodProducers[id]?.let { return it }
         val value = before.streamed(id)
-        check(value.identity.scope == scope && value.identity.producer.operationId == id && value.identity.producer.command == StockStreamingCommandsV2.FOOD)
+        check(value.identity.scope == scope && value.identity.producer.operationId == id && value.identity.producer.command in StockStreamingCommandsV2.foodWriters)
         before.requireWholeStock(value)
         completeStockFoodProducers[id] = value
         return value

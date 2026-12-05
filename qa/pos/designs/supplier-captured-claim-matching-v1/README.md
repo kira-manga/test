@@ -1,0 +1,62 @@
+# Saved supplier goods claim matching — frozen design v1
+
+Version **1.0.1**, frozen **5 November 2026**. Cases **CCM-01–CCM-11** and all execution profiles are **NOT RUN**. No tested application revision or runtime evidence exists in this specification.
+
+This is the next matching step of the existing purchasing workflow in #21/#22: retain a saved supplier goods claim and its captured original, associate it with the approved PO agreement and actual accepted billable receipts, preserve unmatched/disputed evidence, and use current branch Master authority. It adds no new Epic and establishes no implementation or acceptance result.
+
+## Boundaries and required bindings
+
+The assigned documentary contract provides immutable original capture, retrieval and correction. `CAPTURED_AT_BRANCH` and `UNQUALIFIED_SELECTORS` establish availability and integrity only. Capture does not approve the supplier claim, qualify receiving evidence, recognize an invoice, allocate a receipt, receive goods or move money. Matching must add separately linked business facts without rewriting original capture bytes, metadata, state, authority origin or result.
+
+The originals require approved agreement + accepted billable receipt + supplier claim matching, partial matching, guarded remaining allocations, retained ordered/received/billed values, default exception blocking, transactional local invoice duplicate protection and durable original-result recovery. Their candidate procedure/model names are not proof of an installed matching API.
+
+| Binding | Required resolution before the affected execution |
+| --- | --- |
+| B-01: local matching contract | Bind a durable saved structured claim to its actual completed original and supplier, approved PO/line and receipt/line references, quantity/unit/conversion snapshots, current target revisions, bounded inputs, stable outcomes and authorized read projections. Bind the actual operation identity/digest and serialized commit boundary. The documentary intake API alone supplies none of these matching requests or result codes. |
+| B-02: current permissions | Map symbolic matching, financial recognition, variance approval, cost/result read and recovery capabilities to the actual company-controlled permissions/action scopes. Capture/read/receiving/purchasing approval grants cannot silently imply matching or financial authority. If matching and recognition share one commit, require all authority needed by that commit. |
+| B-03: recognition and discrepancy accounting | Bind the product's financial recognition point and the distinct saved claim, matched/approved amount, disputed amount and operational obligation projections. A saved documentary claim is not automatically a recognized payable. Matching is not assumed to be the recognition point. CCM-07 requires the complete authorized workflow to recognize the exact eligible invoice source once; this required work is not waived. |
+| B-04: price and uncontested policy | Bind material-discrepancy classification, activated price/quantity/rounding tolerances, variance approvals and the company's uncontested-settlement rule. Originals do not prescribe taking the lesser unit price or automatically treating the agreed-price portion of a discrepant line as uncontested. CCM-04 freezes the exact claim/agreement/difference and fail-closed assertions, while leaving that split unresolved. Any newly selected split requires a separately versioned requirements rationale and exact extension before execution. |
+| B-05: invoice identity | Bind the versioned supplier-invoice normalized reference/date/evidence rule and local uniqueness guard. The exact documentary duplicate grouping is a warning and is not invoice uniqueness. CCM-07 uses identical supplier/reference/date originals, avoiding an invented normalization algorithm. |
+| B-06: native qualification | Record actual supported minimum OS, architecture, production SQLite driver and native file/open/recovery prerequisites before each native run. Their numeric values are not supplied by these requirements. Native prerequisites and results stay separate from required non-device integration. |
+
+B-01/B-02/B-05 are public contract work, not findings about the implementation. B-03/B-04 need an explicit policy decision where the final product wants behavior beyond the originals' defined default. Work may proceed on the definite scenarios without choosing that extra behavior. Missing bindings cannot be treated as successful verification.
+
+## Requirement map
+
+Source identifiers below are used in each frozen case. Sections refer to the retained originals, not implementation discussion.
+
+| ID | Source and relevant requirements |
+| --- | --- |
+| PUR | [Purchasing and receiving](../../requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md), §§1–5, 8–9: separate documents/effects, sole branch writer, approved PO basis, actual receipt/quality, exact historical units, partial three-way matching, retained discrepancies, bounded evidence and operation recovery. |
+| DOM | [Domain and contract blueprint](../../requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md), §§1, 2.1–2.3, 4.8–4.9, 5.1–5.4, 6–8, 11: trusted scope, exact quantities/money, immutable facts, allocation constraints, transactional current authority and revisions, original operation/result, authorized projections and coherent recovery. Candidate names remain provisional. |
+| POL | [Company policies and catalog](../../requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md), §§1–2, 6, 8: explicit delegated actions/limits and version-bound approvals, cost/report separation, product-specific conversions and visible state/recovery. |
+| OPS | [Operational specification](../../requirements/original/POS_OPERATIONAL_SPECIFICATION.md), §§1–2, 11–13: branch-local employee identity, supported activities, complete purchasing baseline and distinct receipt/invoice/payment effects. |
+| ACC | [Acceptance scenarios](../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md): PUR-02–07/09/16, CAT-02–05, CFG-02/05/06/08, REL-03/04/09/10. These cases cover the stated matching portions only and do not close their whole original scenarios. |
+| QUAL | [Test and quality plan](../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md), §§2–7, 9–10, 12, 14, 16: independent ledger oracles, real production persistence/communication, exact math, fault/race/restart, current authorization, native qualification and honest evidence. |
+| INTAKE | [Purchasing documentary intake](../../contracts/purchasing-documentary-intake.md), “Authority and access,” “Public requests and identities,” “Results and states,” “Preservation and non-effects”: original identity, current capture/read authority, unqualified capture, immutable source/correction, no inventory or financial effects. |
+| UNIT | [Local catalog unit authority](../../contracts/LOCAL-CATALOG-UNIT-AUTHORITY.md), “Signed definitions and compatible values,” “Authoritative admission and immutable history,” “Verification boundaries”: authenticated exact definitions, immutable product-specific conversion versions, no implicit dimensions, no rounding to force representability and consistent durable history. |
+| OWNER | [Owner directive](../../requirements/OWNER-DIRECTIVE.md): independently frozen requirements-only design, real local E2E/integration, synthetic data and central hold. [Master authority](../../requirements/OWNER-MASTER-AUTHORITY.md): current authoritative permission/session checks at protected boundaries despite stale Clients and in-flight access changes. [Device verification](../../requirements/OWNER-DEVICE-VERIFICATION.md): required non-device tests remain mandatory; native/owner runs are separate and unrun is not PASS. |
+
+## Execution profiles and evidence
+
+`fixtures.json` fixes synthetic amounts, quantities, unit meanings, PDF original bytes and expected differences. Symbols prefixed `sym:` are **runtime-bound**, never production IDs, revision numbers, credentials or authority. An executor must provision the real allowed producers, replace symbols with their actual IDs, retain original actor/operation/body and observe actual revisions at the stated cuts. Substituting the expected quantities, conversion rates or outcomes is prohibited.
+
+| Profile | Scope | Status and minimum proof |
+| --- | --- | --- |
+| SUPPORTING-L0/L1 | Public value/contract checks and independent exact arithmetic. | NOT RUN. Supports CCM-01–10; cannot prove persistence, current authority, transport or product completion. |
+| REQUIRED-NONDEVICE-L2 | Actual production Master commands and production SQLite/Room path; independent fresh-connection reads of claim/original, PO agreement, receipt/allocation, financial result, audit and outbox. | NOT RUN. Required for CCM-01–10; no in-memory replacement for the tested boundary. |
+| REQUIRED-NONDEVICE-L3/L5 | Protected one-device adapter and real admitted Client–Master P2pKit RPC, real local session/permission history, deterministic concurrent schedules, lost response, process restart and prepared consistent local backup/restore. | NOT RUN. Required for CCM-01–10. WAN unavailable and optional standby absent must be covered; no central implementation or central verification is authorized. |
+| REQUIRED-NONDEVICE-L4 | Actual CMP purchasing workflow and authorized projections connected to a real local Master, where the supported non-device application runner permits automation. | NOT RUN. CCM-11; source/semantics-only UI evidence is supporting, not this profile's pass. |
+| DEFERRED-NATIVE-CLIENT | Windows, macOS, Android, iPhone and iPad admitted Clients; actual native original reopen/download, Arabic/English layouts, lifecycle and lost-response recovery. | NOT RUN, separate native campaign. CCM-01–03/08/10/11; record actual minimum OS/architecture/device. iPhone and iPad each require physical qualification. |
+| DEFERRED-NATIVE-MASTER | Those same five platforms hosting the Master within each OS's operating contract; one-device protected adapter plus real second Client. | NOT RUN, separate native campaign. CCM-01/03/06/08–11, including N1/N2/N3/N4/N5/N7 and supported prepared-copy recovery. No unsupported loopback substitute. |
+| DEFERRED-OWNER | Hands-on complete purchasing rehearsal with synthetic data and configured company rules. | NOT RUN. Includes CCM-11 and the dependent receipt/payment/credit/report workflows; this document is not owner acceptance. |
+
+N1/N2 baseline means the local Master/LAN is healthy, WAN unavailable, and standby optional/absent. N3 is Client–Master partition; N4 duplicate/reordered delivery, stale revisions, races and lost response; N5 storage failure/process termination; N7 authoritative policy changes. N0's central reachable setup, central ingestion/recovery and multi-branch shared-invoice confirmation are held, not simulated or counted as PASS. A controlled port may supplement L1 but does not replace L2/L3 current authority evidence.
+
+Record each case/profile separately with the frozen version/hash, actual tested revision, source/contract/configuration versions, fixture binding cut, production dependencies/driver, platform/minimum OS, schedule/fault point, independent expected/observed quantities and money, authorized result/audit evidence and verdict. No run exists yet. A later binding or specification correction retains v1 and receives its own versioned rationale; executors never weaken expectations to fit code.
+
+Service acceptance, no-PO quick-purchase approval basis, cash/external settlement, tax/rounding/variance approval, supplier credits/returns, cost corrections, multi-branch allocations and retention remain required scoped dependencies of the existing purchasing workflow. This design neither supplies their missing policy nor drops them. Matching itself moves no physical goods or cash and cannot silently create one of those separate actions.
+
+## Retained fixture correction
+
+v1.0.1 corrects the synthetic PDF page height from595 to842: the fixed text coordinate740 is now inside the page. Claim text, business inputs, case IDs, exact outcomes and unresolved bindings are unchanged. This is an independently calculated fixture correction, with every outcome still NOT RUN. The complete frozen v1.0.0 four-file package is retained as checksummed ZIP/base64 in `source-manifest.json`; extract it to read the earlier bytes. No earlier application result existed or was changed.

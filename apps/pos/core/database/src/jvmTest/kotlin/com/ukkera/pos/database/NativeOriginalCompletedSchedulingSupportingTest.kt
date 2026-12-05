@@ -1,5 +1,8 @@
 package com.ukkera.pos.database
 
+import com.ukkera.pos.database.NativeOriginalDiscoverySource.COHOST
+import com.ukkera.pos.database.NativeOriginalDiscoverySource.REMOTE
+import com.ukkera.pos.database.NativeOriginalPendingScheduling.Admission
 import com.ukkera.pos.types.DomainId
 import kotlin.test.*
 
@@ -8,6 +11,39 @@ import kotlin.test.*
 class NativeOriginalCompletedSchedulingSupportingTest {
     private fun locator(n: Int) = NativeOriginalIntakeLocator(DomainId(
         "77000000-0000-4000-8000-" + n.toString().padStart(12, '0')))
+
+    @Test fun aRestartCatalogueCannotFillTheOperationalQueue() {
+        val scheduling = NativeOriginalPendingScheduling(32)
+        assertEquals(Admission.ACCEPTED, scheduling.admit(locator(1), COHOST))
+        for (id in 2..35) assertEquals(Admission.BUSY, scheduling.admit(locator(id), COHOST))
+        assertEquals(Admission.ALREADY_QUEUED, scheduling.admit(locator(1), null))
+        scheduling.release(locator(1))
+        assertEquals(Admission.ACCEPTED, scheduling.admit(locator(2), COHOST))
+    }
+
+    @Test fun aHeldCohostOriginalDoesNotStarveTheRemoteCatalogue() {
+        val scheduling = NativeOriginalPendingScheduling(32)
+        assertEquals(Admission.ACCEPTED, scheduling.admit(locator(1), COHOST))
+        assertEquals(Admission.ACCEPTED, scheduling.admit(locator(2), REMOTE))
+        assertEquals(Admission.BUSY, scheduling.admit(locator(3), REMOTE))
+        scheduling.release(locator(2))
+        assertEquals(Admission.BUSY, scheduling.admit(locator(3), COHOST))
+        assertEquals(Admission.ACCEPTED, scheduling.admit(locator(3), REMOTE))
+    }
+
+    @Test fun directCaptureKeepsItsExistingBudgetAndRetriesCanReacquireAReleasedCredit() {
+        val scheduling = NativeOriginalPendingScheduling(3)
+        assertEquals(Admission.ACCEPTED, scheduling.admit(locator(1), COHOST))
+        assertEquals(Admission.ACCEPTED, scheduling.admit(locator(2), null))
+        assertEquals(Admission.ACCEPTED, scheduling.admit(locator(3), null))
+        assertEquals(Admission.BUSY, scheduling.admit(locator(4), null))
+        scheduling.release(locator(2))
+        assertEquals(Admission.BUSY, scheduling.admit(locator(4), COHOST))
+        assertEquals(Admission.ACCEPTED, scheduling.admit(locator(4), null))
+        scheduling.release(locator(1))
+        assertEquals(Admission.ACCEPTED, scheduling.admit(locator(1), COHOST))
+        assertEquals(Admission.ALREADY_QUEUED, scheduling.admit(locator(4), COHOST))
+    }
 
     @Test fun heldAndUncertainOriginalsRemainEligibleForRealRecovery() {
         val state = NativeOriginalCompletedScheduling()

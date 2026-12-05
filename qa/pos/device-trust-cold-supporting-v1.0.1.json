@@ -1,0 +1,77 @@
+{
+  "version": "device-trust-cold-supporting-v1.0.1",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "classification": "Self-authored NOT independent; Linux persistent SOFTWARE genuine native/SDK/Room/common UI + actual TCP; not installed/hardware/whole frozen campaigns",
+  "frozen_utc": "2026-11-19T08:32:02.876368+00:00",
+  "requirements": [
+    "E3-060 from original Epic3 register",
+    "qa/pos/designs/rpc-host-admission-trust/cases-v1.md HCT-B01/B02/P05/P06",
+    "qa/pos/designs/admitted-device-authentication-history/cases.md ADAH-02"
+  ],
+  "precondition": "Existing completed RUI v1.0.0 genuine M/C1/C2 root; originals and keys archived before use, same exact original root and existing-only services",
+  "original_rui_mapping_sha256": "ee10bbf9638a2b5255515acd068d368ad1620d4dda6f3fa085af5af4089601a7",
+  "cases": [
+    {
+      "id": "RHC01",
+      "mode": "readmitted",
+      "actions": [
+        "Fresh JVM existing-only full Master+physical catalogue reopen on mixed supplier/readmission history",
+        "Load actual complete current trust/associations; wrong AppId/mixed SDK selectors must refuse",
+        "Fresh actual SDK Host and both production Client UI publications/current logins; exact supplier-resolution application recovery on Client1",
+        "Durably retain one withdrawal request before actual authorized Client1 r2->r3 revocation; exact same-original retry; unaffected Client2 remains Current; Client1 loses Current; confirmed all native closes"
+      ],
+      "expected": [
+        "Original Master/Client native+SDK identities unchanged; current pins exactly A+B, A rev2/Brev0",
+        "DATA selectors neither create a physical session nor employee grant",
+        "Exact already-committed financial resolution application FINANCIALLY_APPLIED, unchanged original operation identity, no duplicate payout; cash77200",
+        "Only A withdrawal3 and genuine login/logout/native-lifecycle effects; no new financial/business operation; all A protected sessions revoked"
+      ]
+    },
+    {
+      "id": "RHC02",
+      "mode": "withdrawn",
+      "actions": [
+        "Another fresh JVM existing-only original Master and physical catalogue reopen",
+        "Current pins exactly B; A original admission receipts retained but no association/current trust",
+        "Fresh B production UI connection/login Current; A old certificate/SDK/credentials cannot publish authenticated Client or Current; confirmed cleanup"
+      ],
+      "expected": [
+        "A remains withdrawn revision3, B admitted0; no implicit signing/readmission/old-session adoption",
+        "No private financial grant, no new financial effects; exact original SDKs and business results stable"
+      ]
+    },
+    {
+      "id": "RHC03",
+      "mode": "wrong-sdk",
+      "actions": [
+        "Fresh original Master; supply the actual different Client2 SDK identity store to original Host acquisition"
+      ],
+      "expected": [
+        "Original Master SDK identity mismatch refuses acquisition/serving; actual owned SDK role reaches CLOSED; original keys/descriptors/SQL unchanged"
+      ]
+    },
+    {
+      "id": "RHC04",
+      "mode": "missing-sdk",
+      "actions": [
+        "Fresh original Master; supply a separate actual empty SDK store lacking its original identity"
+      ],
+      "expected": [
+        "Missing original cannot be adopted/generated as this Master; acquisition/serving refused; SDK resource confirmed closed; original Master/Client keys/descriptors/SQL unchanged; separate negative SDK material preserved"
+      ]
+    }
+  ],
+  "topology": "Separate actual Master/Client1/Client2 JVMs, each in its own single-UP/multicast-interface namespace with distinct10.203.16.1/.2/.3 addresses and the established isolated-switch bridge; fresh processes for each cold stage.",
+  "unchanged": [
+    "All production source including native30s/SDK5s deadlines, authority/journal/wire/signing formats",
+    "Existing RUI mapping/source/assertions and old failures",
+    "No positive currentness callback, fabricated physical session or accepting native source"
+  ],
+  "correction": {
+    "previous_version": "device-trust-cold-supporting-v1.0.0",
+    "previous_sha256": "a8dc036fd0388410d8c56fa4ab49f4cbfd4ba96e9db1d3135c173f21dcc2156c",
+    "reason": "The old same-IP/same-network-stack fixture hits the official SDK self/hairpin prohibition before employee authentication. JFR selected Organization LAN path validation failed; tagged JvmOrganizationLan.allowsJvmSocketPath excludes all locally assigned remote addresses.",
+    "unchanged": "All original admission revisions, payment77200/onepayout, original operation IDs, current-session/foreign/missing/wrong SDK expectations, production deadlines and cleanup requirements. Old mapping/source/failures retained.",
+    "source": "https://github.com/p2pKit/P2pKit/blob/v0.8.0-rc13/library/p2p-transport-lan/src/jvmMain/kotlin/dev/p2pkit/transport/lan/JvmOrganizationLan.kt#L139"
+  }
+}

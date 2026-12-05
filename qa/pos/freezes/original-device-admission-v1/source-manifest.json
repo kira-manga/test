@@ -1,0 +1,20 @@
+{
+  "version": "1.0.0",
+  "status": "FROZEN_NOT_RUN",
+  "design": "qa/pos/designs/original-device-admission-v1",
+  "files": [
+    "README.md",
+    "cases.md",
+    "fixtures.json"
+  ],
+  "requirements": [
+    "qa/pos/requirements/OWNER-DIRECTIVE.md",
+    "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+    "qa/pos/requirements/original-manifest.json"
+  ],
+  "contracts": [
+    "qa/pos/contracts/LOCAL-ORIGINAL-DEVICE-ADMISSION.md",
+    "qa/pos/contracts/LOCAL-NATIVE-SDK-ASSOCIATION.md"
+  ],
+  "scope": "Frozen independent observable requirements. Unresolved profile details and all NOT RUN statuses are preserved; this freeze does not establish implementation or verification."
+}

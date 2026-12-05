@@ -1,0 +1,40 @@
+{
+  "production_source_revision": "2f960d6b049ce56c45b32b4716c481077847f553",
+  "implementation_revision": "e3203739f685bdb5d7ada53c3ab59b1b1503bc35",
+  "auxiliary_snapshot_revision": "30dbfcb76624fe0be3ca5f96a7b11d771bc4fc35",
+  "condition": "Eligible literal ancestor inspections are retained only after the entire actual typed/resource stock graph closes normally, alongside exact immutable originals in the existing protected read scope. The temporary graph root is released after queue publication and on all close/failure paths; no hidden constructor-root field is retained by closed ancestor inspections. Requested originals reopen/exactly compare on the active core loan; direct sources and selected writes remain actual. Existing128/8MiB limits/full-proof fallback and scope clearance before the next financial owner remain. Closed traversal lookup/queue APIs remain unavailable. No current row/permission/native lease/authority cache, formats, custody, executor/assertions or original unsplit shared30000-ms native-budget change. Existing JVM regressions/platform compilation and signed packaging must pass before this dispatch. No controlled speedup/native fix/independent qualification inferred; preserve all prior unknown original/finalization identities.",
+  "executor_source_revision": "51ae7d7c1cb67b42c18e36f58c84bec5d8cdfa41",
+  "app_sha256": "f41301888c7717a23221dc31ed05540566db6cdf78e9f0a499d9cbe572847946",
+  "executor_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "native_budget_millis": 30000,
+  "native_budget_extended_renewed_or_split": false,
+  "auxiliary_visibility": "PUBLIC",
+  "dispatch_count": {
+    "android": 1,
+    "apple": 1
+  },
+  "maximum_dispatches": {
+    "android": 1,
+    "apple": 1
+  },
+  "dispatch_status": "BOTH_RUNS_BOUND_TO_EXACT_SNAPSHOT",
+  "requested_at": "2026-11-11T07:01:46.225015+00:00",
+  "android_dispatch_status": "BOUND_TO_EXACT_SNAPSHOT",
+  "apple_dispatch_status": "BOUND_TO_EXACT_SNAPSHOT",
+  "android_run_id": 42976531281,
+  "android_run_url": "https://github.com/kira-manga/test/actions/runs/42976531281",
+  "android_status_at_binding": "in_progress",
+  "apple_run_id": 42976535981,
+  "apple_run_url": "https://github.com/kira-manga/test/actions/runs/42976535981",
+  "apple_status_at_binding": "in_progress",
+  "android_status": "completed",
+  "android_result": "FAIL_PROCESS_EXIT_AFTER_DURABLE_ORIGINAL_AND_APPLICATION_FINALIZATION_UNOBSERVED",
+  "apple_status": "completed",
+  "apple_result": "PASS_EXISTING_NATIVE_SIMULATOR_REGRESSIONS_ONLY",
+  "apple_test_totals": {
+    "tests": 562,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "run_id": 42858423756,
+  "run_url": "https://github.com/kira-manga/test/actions/runs/42858423756",
+  "artifact_id": 13783383578,
+  "auxiliary_revision": "5839de052a0a8b1ea6d423ebf000cb244900320f",
+  "source_revision": "24ba898b45ed2af4eb87075595c9d13e4ca7c649",
+  "api": 35,
+  "abi": "x86_64",
+  "aot_compile": true,
+  "result": "FAILED_NATIVE_DEADLINE_DURING_NORMALIZED_STOCK_READ",
+  "methods": {
+    "started": 1,
+    "completed": 0,
+    "passed": 0
+  },
+  "verified_pair": {
+    "source_revision": "24ba898b45ed2af4eb87075595c9d13e4ca7c649",
+    "runtime_tests_source_revision": "24ba898b45ed2af4eb87075595c9d13e4ca7c649",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "be7f07e79f97fdc88cbd1da55814d68842fea0bfc8628b34b10a4cc105e023e0",
+      "bytes": 34235054
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+      "bytes": 5406403
+    }
+  },
+  "observed_boundaries": [
+    "Cold executor read boundary: post-begin-collection-read-entered",
+    "Cold executor read boundary: post-begin-collection-read-returned",
+    "Cold executor read boundary: post-begin-normalized-stock-read-entered",
+    "Native process exclusion requested: reason=WATCHED_ROOM_GUARD_REFUSED; phase=room-jobs-through-native-settlement-and-delivery; elapsedMillis=268892; deadlineMillis=268892; origin=unobserved"
+  ],
+  "progress": {
+    "design": "cold-original-start-v1",
+    "case": "COS-001",
+    "qualification": "Android same-device backend baseline",
+    "protection": "OS_ISOLATED",
+    "status": "SETUP_PENDING",
+    "unboundFrozenAssertions": [
+      "physical_instruction_count: no producer count projection is bound; test invocation counts are not evidence",
+      "original interactive presentation identity and displayed UI instruction: backend lifetime has no public presentation ID",
+      "receipt_count and original payment receipt identity: PaidSale is not contractually identified as a payment receipt; customer goods receipt is not substituted",
+      "full COS-001 I/L/U and N1/N3/N4 network/lost-reply variants: not exercised by this same-device backend baseline"
+    ],
+    "events": [
+      "BOUNDED_NATIVE_SCOPE",
+      "NATIVE_SETUP_STARTED",
+      "ORIGINAL_SETUP_REOBSERVED",
+      "SETUP_DELIVERY_ACK_NOT_RUN_CONTRACT_UNSPECIFIED",
+      "ACTUAL_OWNED_CLOSE_CONFIRMED_NOT_BUSINESS_SERVICE_STOP",
+      "ORIGINAL_CLIENT_OPENED_WITHOUT_AUTOMATIC_LOGIN",
+      "ORIGINAL_SETUP_REOBSERVED",
+      "FRESH_FOUNDING_EMPLOYEE_AUTHENTICATED",
+      "C0_SUPPORTED_PROTECTED_ECONOMICS_MATCH_FROZEN"
+    ],
+    "cleanup": [],
+    "genuine_sku_publication_binding_present": true,
+    "request_progress": {
+      "INSTALL_SKU": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "CONFIGURE_WAREHOUSE": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "CONFIGURE_ROUTE": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "APPROVE_OPENING": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "INITIALIZE_STOCK": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "OPENING_STOCK": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "CONFIGURE_CUSTODIAN": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "CONFIGURE_DRAWER": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "OPEN_DRAWER": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "CREATE_ORDER": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "BEGIN_COLLECTION": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      }
+    },
+    "unknown_request_symbol_count": 0,
+    "raw_evidence_sha256": "92a3cfec0b78b7a83af9051c52a56919489c35d9e6719beb6d66fdd7851f194d"
+  },
+  "process_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 4064,
+        "reason": 2,
+        "subreason": 0,
+        "status": 9,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0,
+        "reason_name": "SIGNALED"
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "retained_observation_hashes": {
+    "cold-original-summary.json": "a2f18113c7689948199ab7d159368bdbcb404884ed04920b76efbc0274a40ee3",
+    "cold-original.txt": "2cdd318b1c8b4e305ae015d0e124da0b3878d9a2a4138c0ea9c869452ca2752c",
+    "native-owner-log.txt": "576555bb4064cc630cf83a9a8a3a5205494658394ce40b1f14b6f9fd4bcfe214",
+    "process-exit.json": "8c9a05f7ed50b8ae3da6b07b7fb7965c595ed24ddc56bc658252cda1ff65fdd2",
+    "provenance.json": "82aa1cc254a96711cd9b1113369b92bf9fd3254cdf0cf89e2ac940d73f1cf6b0"
+  },
+  "interpretation": [
+    "The post-Begin collection read returned after approximately 10.436 seconds. The next normalized-stock read entered and the original native guard reached elapsedMillis=deadlineMillis=268892, then excluded the process.",
+    "No Start request/reply, terminal method result or final cleanup was observed. One method started, zero completed/passed.",
+    "This run supplies a native guard exclusion cause; it does not retrospectively establish the causes of earlier unknown exits or resolve any original.",
+    "All frozen inputs/assertions/pass gates and the shared30000-ms work budget remain unchanged. No unchanged retry or full workflow/platform/Epic/owner acceptance is claimed."
+  ]
+}

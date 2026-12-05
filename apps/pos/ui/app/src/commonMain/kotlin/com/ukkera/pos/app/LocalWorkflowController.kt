@@ -7,6 +7,7 @@ import com.ukkera.pos.security.PurchasingEvidencePurposeV1
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Quantity
+import com.ukkera.pos.types.UtcInstant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -22,13 +23,13 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 internal enum class LocalWorkBusy { NONE, READING, FOOD_PREVIEW, REFERENCES, STAGING, SUBMITTING, LOOKUP, ORIGINAL_LOOKUP, PENDING, ACKNOWLEDGING, REPORT_EXPORT, REPORT_EXPORT_LOOKUP, ATTACHMENT_REVIEW,
-    DOCUMENT_IMPORT, DOCUMENT_SAVE, DOCUMENT_SOURCES, DOCUMENT_TRANSFER, DOCUMENT_DOWNLOAD, DOCUMENT_COMPLETION_RETRY, ACTION_APPROVAL_PREVIEW, ACTION_APPROVAL_ISSUE, ACTION_APPROVAL_LOOKUP, ACTION_APPROVAL_RETIRE, ACTION_APPROVAL_REPLACE }
+    DOCUMENT_IMPORT, DOCUMENT_SAVE, DOCUMENT_SOURCES, DOCUMENT_TRANSFER, DOCUMENT_DOWNLOAD, DOCUMENT_MEDIA_PREVIEW, DOCUMENT_COMPLETION_RETRY, ACTION_APPROVAL_PREVIEW, ACTION_APPROVAL_ISSUE, ACTION_APPROVAL_LOOKUP, ACTION_APPROVAL_RETIRE, ACTION_APPROVAL_REPLACE }
 
 private val approvalWorkKinds = setOf(LocalWorkBusy.ACTION_APPROVAL_PREVIEW, LocalWorkBusy.ACTION_APPROVAL_ISSUE, LocalWorkBusy.ACTION_APPROVAL_LOOKUP,
     LocalWorkBusy.ACTION_APPROVAL_RETIRE, LocalWorkBusy.ACTION_APPROVAL_REPLACE)
 
 private val documentaryWorkKinds = setOf(LocalWorkBusy.DOCUMENT_IMPORT, LocalWorkBusy.DOCUMENT_SAVE,
-    LocalWorkBusy.DOCUMENT_SOURCES, LocalWorkBusy.DOCUMENT_TRANSFER, LocalWorkBusy.DOCUMENT_DOWNLOAD, LocalWorkBusy.DOCUMENT_COMPLETION_RETRY)
+    LocalWorkBusy.DOCUMENT_SOURCES, LocalWorkBusy.DOCUMENT_TRANSFER, LocalWorkBusy.DOCUMENT_DOWNLOAD, LocalWorkBusy.DOCUMENT_MEDIA_PREVIEW, LocalWorkBusy.DOCUMENT_COMPLETION_RETRY)
 
 /** Ephemeral read controls, bound only to metadata returned by an authorized SKU read. */
 internal data class LocalPricePreviewDraft(
@@ -238,6 +239,8 @@ internal class LocalWorkflowController(
     private var purchasingDocumentEpoch = 0L
     private var actionApprovalEpoch = 0L
     private var purchasingDocumentInput: LocalPurchasingDocumentFileSelection.Selected? = null
+    private var purchasingDocumentPreviewAsset: ScopedMediaAsset? = null
+    private var purchasingDocumentPreviewThumbnail: DecodedScopedMediaThumbnail? = null
     private var reportFileLifetime: LocalBranchReportExportLifetime? = null
     private var guard: GuardHandle? = null
     private var guardKind = LeaveGuard.CLEAN
@@ -605,6 +608,18 @@ internal class LocalWorkflowController(
 
     fun close() { try { deactivate() } finally { inertNonphysicalContinuation = null; closed = true } }
 
+    /** Production controller entry point for session-scoped UI media (#40, #199). */
+    suspend fun loadScopedMedia(mediaKey: String): ScopedMediaAsset? {
+        if (!current() || !runtime.navigator.isActiveEntry(owner)) return null
+        val epoch = activation
+        val asset = runtime.loadScopedMedia(mediaKey) ?: return null
+        if (!current(epoch) || !runtime.navigator.isActiveEntry(owner)) {
+            asset.wipe()
+            return null
+        }
+        return asset
+    }
+
     private fun startLiveReadUpdates() {
         val views = gateway as? LocalWorkflowLiveViews ?: return
         liveReadUpdates?.cancel()
@@ -617,7 +632,12 @@ internal class LocalWorkflowController(
                 liveReadSelection.collectLatest { selection ->
                     if (selection == null) return@collectLatest
                     val query = selection.query
-                    views.readUpdates(query).collect { update ->
+                    views.readUpdates(query, pollingAllowed = {
+                        when (query.workflow) {
+                            LocalWorkflow.ORDERS, LocalWorkflow.CHECKOUT -> checkoutCanPoll()
+                            else -> true
+                        }
+                    }).collect { update ->
                         currentCoroutineContext().ensureActive()
                         if (!current(epoch) || !runtime.navigator.isActiveEntry(owner) || liveReadSelection.value != selection)
                             return@collect
@@ -644,6 +664,14 @@ internal class LocalWorkflowController(
                 }
             }
         }
+    }
+
+    private fun checkoutCanPoll(): Boolean {
+        val checkout = state.value
+        val payment = retailPhysical.state.value
+        return !checkout.working && checkout.form == null && checkout.formInput == null &&
+            !payment.working && payment.preview == null && payment.instruction == null &&
+            payment.selected?.let { !it.dispatched && !it.recorded } != true
     }
 
     private fun canAdoptLiveRead(): Boolean = current() && runtime.navigator.isActiveEntry(owner) &&
@@ -1184,10 +1212,102 @@ internal class LocalWorkflowController(
         }
     }
 
+    /** Loads a captured purchasing document into the session-fenced media cache for in-view preview (#40, #199). */
+    fun previewPurchasingDocumentMedia(documentId: DomainId, token: NavigationToken) {
+        if (!acceptsDocumentary(token) || state.value.purchasingDocuments.hasDraft ||
+            purchasingDocumentDownloadTargets(token).singleOrNull { it.reference.id == documentId } == null) return
+        val selected = state.value.reference
+        val page = state.value.page
+        purchasingDocumentPreviewAsset?.wipe()
+        purchasingDocumentPreviewAsset = null
+        purchasingDocumentPreviewThumbnail = null
+        mutableState.value = state.value.copy(
+            purchasingDocuments = state.value.purchasingDocuments.copy(mediaPreview = null, workingDocumentId = documentId),
+        )
+        run(LocalWorkBusy.DOCUMENT_MEDIA_PREVIEW) { ticket ->
+            val mediaKey = purchasingDocumentMediaKey(documentId)
+            val wasCached = runtime.peekScopedMedia(mediaKey)?.let { it.wipe(); true } ?: false
+            val asset = loadScopedMedia(mediaKey)
+            currentCoroutineContext().ensureActive()
+            if (!current(ticket) || !documentaryCurrent() || state.value.reference != selected || state.value.page !== page) {
+                asset?.wipe()
+                return@run
+            }
+            if (asset == null) {
+                mutableState.value = state.value.copy(
+                    purchasingDocuments = state.value.purchasingDocuments.copy(
+                        mediaPreview = LocalPurchasingDocumentMediaPreviewResult.Unavailable(documentId),
+                    ),
+                )
+            } else {
+                val thumbnail = if (asset.mimeType.startsWith("image/", ignoreCase = true)) {
+                    decodeBoundedScopedMediaThumbnail(asset.bytes, asset.mimeType)
+                } else {
+                    null
+                }
+                if (asset.mimeType.startsWith("image/", ignoreCase = true) && thumbnail == null) {
+                    asset.wipe()
+                    purchasingDocumentPreviewThumbnail = null
+                    mutableState.value = state.value.copy(
+                        purchasingDocuments = state.value.purchasingDocuments.copy(
+                            mediaPreview = LocalPurchasingDocumentMediaPreviewResult.Unavailable(documentId),
+                        ),
+                    )
+                    return@run
+                }
+                purchasingDocumentPreviewAsset?.wipe()
+                purchasingDocumentPreviewAsset = asset
+                purchasingDocumentPreviewThumbnail = thumbnail
+                mutableState.value = state.value.copy(
+                    purchasingDocuments = state.value.purchasingDocuments.copy(
+                        mediaPreview = LocalPurchasingDocumentMediaPreviewResult.Loaded(
+                            documentId = documentId,
+                            mimeType = asset.mimeType,
+                            byteCount = asset.bytes.size,
+                            cacheHit = wasCached,
+                            thumbnailWidthPx = thumbnail?.thumbnailWidthPx,
+                            thumbnailHeightPx = thumbnail?.thumbnailHeightPx,
+                        ),
+                    ),
+                )
+            }
+        }
+    }
+
+    fun clearPurchasingDocumentPreview(token: NavigationToken) {
+        if (!purchasingDocumentDisplayCurrent(token)) return
+        purchasingDocumentPreviewAsset?.wipe()
+        purchasingDocumentPreviewAsset = null
+        purchasingDocumentPreviewThumbnail = null
+        mutableState.value = state.value.copy(
+            purchasingDocuments = state.value.purchasingDocuments.copy(mediaPreview = null),
+        )
+    }
+
+    internal fun activePurchasingDocumentPreviewBytes(documentId: DomainId, token: NavigationToken): ByteArray? {
+        if (!purchasingDocumentDisplayCurrent(token)) return null
+        val asset = purchasingDocumentPreviewAsset ?: return null
+        if (asset.mediaKey != purchasingDocumentMediaKey(documentId)) return null
+        return asset.bytes.copyOf()
+    }
+
+    internal fun activePurchasingDocumentPreviewThumbnail(
+        documentId: DomainId,
+        token: NavigationToken,
+    ): DecodedScopedMediaThumbnail? {
+        if (!purchasingDocumentDisplayCurrent(token)) return null
+        val asset = purchasingDocumentPreviewAsset ?: return null
+        if (asset.mediaKey != purchasingDocumentMediaKey(documentId)) return null
+        return purchasingDocumentPreviewThumbnail
+    }
+
     private fun clearPurchasingDocuments() {
         purchasingDocumentEpoch++
         purchasingDocumentInput?.destroy()
         purchasingDocumentInput = null
+        purchasingDocumentPreviewAsset?.wipe()
+        purchasingDocumentPreviewAsset = null
+        purchasingDocumentPreviewThumbnail = null
         mutableState.value = state.value.copy(purchasingDocuments = LocalPurchasingDocumentPresentation())
     }
 
@@ -1208,6 +1328,8 @@ internal class LocalWorkflowController(
                     LocalPurchasingDocumentTransferResult.Unresolved(id, null, LocalServiceProblem.STORAGE_UNCERTAIN)))
             LocalWorkBusy.DOCUMENT_DOWNLOAD -> if (id == null) documents
                 else documents.copy(download = LocalPurchasingDocumentDownloadResult.Unavailable(id, LocalServiceProblem.UNAVAILABLE))
+            LocalWorkBusy.DOCUMENT_MEDIA_PREVIEW -> if (id == null) documents
+                else documents.copy(mediaPreview = LocalPurchasingDocumentMediaPreviewResult.Unavailable(id))
             else -> documents
         }
         mutableState.value = state.value.copy(purchasingDocuments = changed)
@@ -1280,7 +1402,7 @@ internal class LocalWorkflowController(
         if (reference != null && state.value.page?.records?.none { it.reference == reference && it.selectable } != false) return
         supplierPhysical.deactivate()
         retailPhysical.deactivate()
-        val returnSection = if (reference?.kind in setOf(LocalRecordKind.SALE, LocalRecordKind.RETURN_RECEIPT_PORTION))
+        val returnSection = if (reference?.kind in setOf(LocalRecordKind.SALE, LocalRecordKind.RETURN_RECEIPT_PORTION, LocalRecordKind.DEPOSIT))
             LocalReturnSection.RECEIPTS else if (reference?.kind in setOf(LocalRecordKind.RETURN_CASE, LocalRecordKind.RETURN_CASE_HISTORY,
                 LocalRecordKind.RETURN_FINANCE, LocalRecordKind.RETURN_STOCK))
             LocalReturnSection.CASES else state.value.returnQuery.section
@@ -1559,6 +1681,21 @@ internal class LocalWorkflowController(
         load()
     }
 
+    /** Selects explicit half-open UTC period bounds `[periodFromInclusive, periodThroughExclusive)` for whole-period summary. */
+    fun selectReportPeriod(periodFromInclusive: UtcInstant?, periodThroughExclusive: UtcInstant?, token: NavigationToken) {
+        if (!reportDisplayCurrent(token) || state.value.working ||
+            state.value.branchReportQuery.section != LocalBranchReportSection.WHOLE_PERIOD_SUMMARY) return
+        if (periodFromInclusive != null && periodThroughExclusive != null && periodFromInclusive >= periodThroughExclusive) return
+        mutableState.value = state.value.copy(
+            branchReportQuery = LocalBranchReportQuery(
+                section = LocalBranchReportSection.WHOLE_PERIOD_SUMMARY,
+                periodFromInclusive = periodFromInclusive,
+                periodThroughExclusive = periodThroughExclusive,
+            ),
+        )
+        load()
+    }
+
     fun restartBranchReport(token: NavigationToken) {
         if (!reportDisplayCurrent(token) || state.value.working) return
         mutableState.value = state.value.copy(branchReportQuery = state.value.branchReportQuery.copy(after = null, expectedBranchRevision = null))
@@ -1567,7 +1704,8 @@ internal class LocalWorkflowController(
 
     fun nextBranchReportPage(token: NavigationToken) {
         if (!reportDisplayCurrent(token) || state.value.working ||
-            state.value.branchReportQuery.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS) return
+            state.value.branchReportQuery.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS ||
+            state.value.branchReportQuery.section == LocalBranchReportSection.WHOLE_PERIOD_SUMMARY) return
         val page = state.value.page?.branchReport ?: return
         val after = page.nextAfter ?: return
         mutableState.value = state.value.copy(branchReportQuery = LocalBranchReportQuery(page.section, after, page.branchRevision))
@@ -1586,7 +1724,8 @@ internal class LocalWorkflowController(
     fun exportBranchReport(token: NavigationToken, coverage: LocalBranchReportExportCoverage? = null) {
         if (!reportDisplayCurrent(token) || state.value.working || !reportFilesBound() || state.value.readProblem != null) return
         val page = state.value.page?.branchReport ?: return
-        if (page.section != state.value.branchReportQuery.section || page.after != state.value.branchReportQuery.after ||
+        if (page.section == LocalBranchReportSection.WHOLE_PERIOD_SUMMARY ||
+            page.section != state.value.branchReportQuery.section || page.after != state.value.branchReportQuery.after ||
             page.selectedSaleId != state.value.branchReportQuery.selectedSaleId ||
             page.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS && coverage != null ||
             page.actorId != session.display.actorId || page.branchId != session.display.branchId) return
@@ -2889,9 +3028,11 @@ internal class LocalWorkflowController(
                         supplierPhysical.deactivate()
                         retailPhysical.deactivate()
                         val purchasingSection = when (reference.kind) {
+                            LocalRecordKind.PURCHASE_REQUISITION -> LocalPurchasingSection.REQUISITIONS
                             LocalRecordKind.PURCHASE -> LocalPurchasingSection.ORDERS
                             LocalRecordKind.PURCHASE_INVOICE -> LocalPurchasingSection.INVOICES
                             LocalRecordKind.OPENING_SUPPLIER_OBLIGATION -> LocalPurchasingSection.OPENING_OBLIGATIONS
+                            LocalRecordKind.SUPPLIER_RETURN -> LocalPurchasingSection.SUPPLIER_RETURNS
                             else -> state.value.purchasingQuery.section
                         }
                         mutableState.value = state.value.copy(reference = reference, search = "", pricePreview = null, priceDraft = null, foodPricePreview = null, foodPricePreviewProblem = null,
@@ -2973,6 +3114,17 @@ internal class LocalWorkflowController(
             LocalAction.RECEIVING_APPROVE -> state.value.workflow == LocalWorkflow.INVENTORY &&
                 state.value.inventorySection == LocalInventorySection.OPENING &&
                 reference.kind == LocalRecordKind.RECEIVING_BASIS && reference.parentId == null && reference.revision != null
+            LocalAction.OPENING_BULK_PLAN, LocalAction.OPENING_BULK_RECORD_CHUNK -> state.value.workflow == LocalWorkflow.INVENTORY &&
+                state.value.inventorySection == LocalInventorySection.OPENING &&
+                reference.kind == LocalRecordKind.OPENING_BULK_BATCH && reference.revision != null
+            LocalAction.OPENING_BULK_COMMIT_NEXT_CHUNK -> state.value.workflow == LocalWorkflow.INVENTORY &&
+                state.value.inventorySection == LocalInventorySection.OPENING &&
+                reference.kind == LocalRecordKind.RECEIPT && reference.parentId == null && reference.revision == null
+            LocalAction.PURCHASE_REQUISITION_SUBMIT, LocalAction.PURCHASE_REQUISITION_REVIEW,
+            LocalAction.PURCHASE_REQUISITION_GENERATE_REORDER -> state.value.workflow == LocalWorkflow.PURCHASING &&
+                reference.kind == LocalRecordKind.PURCHASE_REQUISITION && reference.parentId == null && reference.revision == null
+            LocalAction.PURCHASE_REQUISITION_PLANNING_RULE_CONFIGURE -> state.value.workflow == LocalWorkflow.PURCHASING &&
+                reference.kind == LocalRecordKind.REORDER_PLANNING_RULE && reference.parentId == null && reference.revision == null
             LocalAction.PURCHASE_APPROVE -> state.value.workflow == LocalWorkflow.PURCHASING &&
                 reference.kind == LocalRecordKind.PURCHASE && reference.parentId == null && reference.revision == null
             LocalAction.SUPPLIER_INVOICE_RECORD, LocalAction.SUPPLIER_INVOICE_CAPTURE,
@@ -2980,6 +3132,9 @@ internal class LocalWorkflowController(
                 reference.kind == LocalRecordKind.PURCHASE_INVOICE && reference.parentId == null && reference.revision == null
             LocalAction.SUPPLIER_OPENING_RECORD -> state.value.workflow == LocalWorkflow.PURCHASING &&
                 reference.kind == LocalRecordKind.OPENING_SUPPLIER_OBLIGATION && reference.parentId == null && reference.revision == null
+            LocalAction.SUPPLIER_RETURN_DISPATCH, LocalAction.SUPPLIER_RETURN_CLAIM_AGREE,
+            LocalAction.SUPPLIER_RETURN_REPLACEMENT -> state.value.workflow == LocalWorkflow.PURCHASING &&
+                reference.kind == LocalRecordKind.SUPPLIER_RETURN && reference.parentId == null && reference.revision == null
             LocalAction.PRICE_SET, LocalAction.PRICE_RESET -> state.value.workflow == LocalWorkflow.CATALOG &&
                 reference.kind == LocalRecordKind.PRICE_RULE && reference.parentId != null
             LocalAction.PRICE_POLICY_RECEIVE, LocalAction.PRICE_POLICY_ACTIVATE -> state.value.workflow == LocalWorkflow.CATALOG &&
@@ -3186,6 +3341,10 @@ internal class LocalWorkflowController(
         if (!current()) return
         if (problem == LocalServiceProblem.SESSION_ENDED) runtime.localSessionEnded(session)
         else if (problem == LocalServiceProblem.DENIED) {
+            // Do not restart the denied selector in the initial-read cleanup or adopt a queued page.
+            visibleReadQuery = null
+            liveReadSelection.value = null
+            deferredReadUpdate = null
             val cleanup = LocalSessionCleanup()
             // A failed original denial cannot strand independent private views/callbacks.
             // The physical controllers retain their exact failed holders for negative retry.
@@ -3213,7 +3372,7 @@ internal class LocalWorkflowController(
                 foodQuery = state.value.workflow.defaultFoodQuery(), kitchenBoardOrigin = null, foodUnavailable = null,
                 branchReportQuery = state.value.branchReportQuery.copy(after = null, expectedBranchRevision = null),
                 branchReportExport = LocalBranchReportExportPresentation(),
-                pending = emptyList(), pendingLoaded = false, pendingCursor = null, readProblem = problem,
+                pending = emptyList(), pendingLoaded = false, pendingCursor = null, readProblem = problem, liveUpdatesDeferred = false,
                 originalLookupInput = "", originalLookupProblem = null,
                 operationId = originalId, operation = originalId?.let { LocalOperationResult.Unresolved(it, problem) },
                 operationRead = resultRead)

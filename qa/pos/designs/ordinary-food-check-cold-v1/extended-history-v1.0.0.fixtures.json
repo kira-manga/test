@@ -1,0 +1,335 @@
+{
+  "adjunct_id": "ordinary-food-check-cold-extended-history-v1",
+  "version": "1.0.0",
+  "status": "FROZEN_BEFORE_SOURCE_BINDING_OR_EXECUTION",
+  "execution_status": "NOT RUN",
+  "date": "2026-11-06",
+  "supports": {
+    "base_design": "ordinary-food-check-cold-v1",
+    "base_version": "1.1.0",
+    "unchanged_base_files": [
+      "cases.md",
+      "fixtures.json"
+    ],
+    "base_case_ids": [
+      "OFC-COLD-101",
+      "OFC-COLD-102"
+    ]
+  },
+  "scope": "Supporting long ordinary authorized local administration history before the unchanged FOOD preservation/last-edit checkpoint. No new FOOD, procurement-settlement, central or supplier-policy qualification.",
+  "workload_boundary": {
+    "exact_distinct_creations_per_profile": 257,
+    "requested_minimum": 257,
+    "parameter_origin": "Explicit supporting workload request; original requirements require durable history/authority/recovery but do not mandate a numerical 257 threshold.",
+    "no_repeated_updates": true,
+    "no_batch_or_import_substitute": true,
+    "no_shared_business_dependency": true
+  },
+  "creation_contract": {
+    "action": "Ordinary production locally authorized supplier addition",
+    "identity": "Preallocated delegated supplier identity from the exact profile fixture expansion; absent before first submission.",
+    "authority": "Active named branch-local administrator, current non-revoked session, admitted correct-branch device, active Master and locally activated company delegation explicitly authorizing this exact unused identity set and metadata addition/read/result recovery.",
+    "grant_precondition": "Already activated/preprovisioned before this workload; never inferred from a manager role, pairing, client grants, absent limit or pending central intent.",
+    "semantic_request": "Profile company/branch plus supplier_id, supplier_reference and display_name from the expansion rule; stable operation_id. Actor comes only from trusted authenticated context.",
+    "optional_inputs": "Tax/contact/payment terms/product mappings/amounts/documents are omitted. No actual legal/tax identifier, address, contact or monetary event is fabricated.",
+    "creation_order": "For i=1..257, prove that exact supplier identity absent, durably save original request/operation identity, submit once, await its original COMMITTED result and authorize/read exact new membership before proceeding to i+1.",
+    "expected_original_result": {
+      "status": "COMMITTED",
+      "operation_id": "the exact expanded operation_id",
+      "supplier_id": "the exact expanded supplier_id",
+      "actor_id": "profile.administrator_id",
+      "branch_id": "profile.branch_id",
+      "company_id": "profile.company_id",
+      "authority_epoch": "7",
+      "metadata": "exact expanded supplier_reference/display_name",
+      "committed_revision": "capture for identity-only equality after reopen"
+    },
+    "durable_jobs": "Only ordinary supplier-directory/audit/journal/outbox effects with original supplier operation identity; retain earlier pending work. No prescribed physical row/job layout.",
+    "publication": "Durable local addition does not establish successful central publication or company-wide cross-branch uniqueness."
+  },
+  "profiles": {
+    "restaurant": {
+      "profile": "restaurant",
+      "tag": "R",
+      "base_fixture_ref": "fixtures.json#/fixtures/restaurant",
+      "organization_id": "a60c0000-0000-4000-8000-000000000001",
+      "company_id": "a60c0000-0000-4000-8000-000000000010",
+      "branch_id": "a60c0000-0000-4000-8000-000000000011",
+      "administrator_id": "a60c0000-0000-4000-8000-000000000034",
+      "master_device_id": "a60c0000-0000-4000-8000-000000000041",
+      "authority_epoch": "7",
+      "creation_input_rule": {
+        "index": {
+          "first": 1,
+          "last": 257,
+          "step": 1
+        },
+        "supplier_id": {
+          "prefix": "b70e0001-0000-4000-8000-",
+          "suffix": "index in decimal, left-zero-padded to 12 characters"
+        },
+        "operation_id": {
+          "prefix": "b70f0001-0000-4000-8000-",
+          "suffix": "index in decimal, left-zero-padded to 12 characters"
+        },
+        "supplier_reference": {
+          "prefix": "SUP-R-",
+          "suffix": "index in decimal, left-zero-padded to 4 characters"
+        },
+        "display_name": {
+          "prefix": "Synthetic unused supplier R ",
+          "suffix": "index in decimal, left-zero-padded to 4 characters"
+        },
+        "initial_state": "ABSENT",
+        "other_optional_business_inputs": "OMITTED",
+        "supplier_item_mapping_count": "0",
+        "related_purchase_receipt_invoice_stock_money_document_ids": []
+      },
+      "first_input": {
+        "supplier_id": "b70e0001-0000-4000-8000-000000000001",
+        "operation_id": "b70f0001-0000-4000-8000-000000000001",
+        "supplier_reference": "SUP-R-0001",
+        "display_name": "Synthetic unused supplier R 0001"
+      },
+      "last_input": {
+        "supplier_id": "b70e0001-0000-4000-8000-000000000257",
+        "operation_id": "b70f0001-0000-4000-8000-000000000257",
+        "supplier_reference": "SUP-R-0257",
+        "display_name": "Synthetic unused supplier R 0257"
+      }
+    },
+    "cafe": {
+      "profile": "cafe",
+      "tag": "C",
+      "base_fixture_ref": "fixtures.json#/fixtures/cafe",
+      "organization_id": "a60c0000-0000-4000-8000-000000000001",
+      "company_id": "a60c0000-0000-4000-8000-000000000020",
+      "branch_id": "a60c0000-0000-4000-8000-000000000021",
+      "administrator_id": "a60c0000-0000-4000-8000-000000000054",
+      "master_device_id": "a60c0000-0000-4000-8000-000000000061",
+      "authority_epoch": "7",
+      "creation_input_rule": {
+        "index": {
+          "first": 1,
+          "last": 257,
+          "step": 1
+        },
+        "supplier_id": {
+          "prefix": "b70e0002-0000-4000-8000-",
+          "suffix": "index in decimal, left-zero-padded to 12 characters"
+        },
+        "operation_id": {
+          "prefix": "b70f0002-0000-4000-8000-",
+          "suffix": "index in decimal, left-zero-padded to 12 characters"
+        },
+        "supplier_reference": {
+          "prefix": "SUP-C-",
+          "suffix": "index in decimal, left-zero-padded to 4 characters"
+        },
+        "display_name": {
+          "prefix": "Synthetic unused supplier C ",
+          "suffix": "index in decimal, left-zero-padded to 4 characters"
+        },
+        "initial_state": "ABSENT",
+        "other_optional_business_inputs": "OMITTED",
+        "supplier_item_mapping_count": "0",
+        "related_purchase_receipt_invoice_stock_money_document_ids": []
+      },
+      "first_input": {
+        "supplier_id": "b70e0002-0000-4000-8000-000000000001",
+        "operation_id": "b70f0002-0000-4000-8000-000000000001",
+        "supplier_reference": "SUP-C-0001",
+        "display_name": "Synthetic unused supplier C 0001"
+      },
+      "last_input": {
+        "supplier_id": "b70e0002-0000-4000-8000-000000000257",
+        "operation_id": "b70f0002-0000-4000-8000-000000000257",
+        "supplier_reference": "SUP-C-0257",
+        "display_name": "Synthetic unused supplier C 0257"
+      }
+    }
+  },
+  "membership_expectations": {
+    "initially": "Every expanded supplier_id absent; previously existing unrelated suppliers/records captured only for unchanged-state comparison.",
+    "after_each_success": "After index i, the exact generated supplier set for indices 1..i is present once; future generated IDs remain absent.",
+    "before_checkpoint": "Exactly 257 distinct generated identities/semantic requests/COMMITTED original results; 257 newly present local supplier memberships; no other supplier changed.",
+    "after_cold_reopen": "The same entire generated set, each original supplier_reference/display_name, actor and original operation result/revision are recoverable through current authorized reads; no supplier recreated, lost, merged or duplicated.",
+    "rejected_or_unknown_creation": "Do not count as successful. Preserve prior committed supplier/history evidence; no command-specific effects for a conclusive rejection, and no fabricated success or new operation ID for unknown outcome."
+  },
+  "protected_business_no_effects": {
+    "food_order_line_portion_task_owner_table_changes": "0",
+    "catalog_price_revision_or_quote_changes": "0",
+    "stock_quantity_reservation_issued_quantity_value_cost_changes": "0",
+    "cash_tender_collection_refund_paid_sale_effects": "0",
+    "new_purchase_receipt_invoice_supplier_obligation_or_settlement": "0",
+    "old_actor_reattribution": "0",
+    "master_identity_or_authority_epoch_change": "0",
+    "original_protected_records_and_history": "Exact untouched base v1.1.0 identities, relationships, states, prices, quantities, stock/custody and pending-work identities."
+  },
+  "unchanged_numeric_outcomes": {
+    "OFC_COLD_101": {
+      "restaurant": {
+        "payable_minor": "30000",
+        "outstanding_minor": "30000",
+        "line_count": "2",
+        "total_quantity": "4",
+        "issued_portions": "3",
+        "distinct_preparation_tasks": "3"
+      },
+      "cafe": {
+        "payable_minor": "36000",
+        "outstanding_minor": "36000",
+        "line_count": "2",
+        "total_quantity": "5",
+        "issued_portions": "5",
+        "distinct_preparation_tasks": "5"
+      }
+    },
+    "OFC_COLD_102": {
+      "restaurant": {
+        "payable_minor": "33000",
+        "outstanding_minor": "33000",
+        "line_count": "3",
+        "total_quantity": "5",
+        "unrelated_check_payable_minor_if_variant_U": "6000",
+        "unrelated_check_quantity_if_variant_U": "2"
+      },
+      "cafe": {
+        "payable_minor": "44000",
+        "outstanding_minor": "44000",
+        "line_count": "3",
+        "total_quantity": "6",
+        "unrelated_check_payable_minor_if_variant_U": "16000",
+        "unrelated_check_quantity_if_variant_U": "2"
+      }
+    },
+    "stock_available": {
+      "restaurant": {
+        "bread": "8",
+        "meat_g": "1200",
+        "tea_leaf_g": "98",
+        "cups": "19"
+      },
+      "cafe": {
+        "coffee_g": "946",
+        "milk_ml": "4400",
+        "cups": "17",
+        "bread": "16",
+        "cheese_g": "920"
+      }
+    },
+    "collection_minor": "0",
+    "cash_effect_minor": "0",
+    "refund_due_minor": "0",
+    "paid_sale_finalizations": "0",
+    "collection_state": "Unpaid",
+    "authority_epoch": "7"
+  },
+  "cases": [
+    {
+      "id": "OFC-COLD-EXT-HIST-001",
+      "supports": "OFC-COLD-101 v1.1.0",
+      "profiles": [
+        "restaurant",
+        "cafe"
+      ],
+      "actions": [
+        "Prepare/assert the original base seed and explicit local supplier-authority prerequisite.",
+        "Complete all 257 exact distinct supplier additions and their original durable results.",
+        "Reassert the unchanged target preservation checkpoint without FOOD mutation.",
+        "Run the original OFC-COLD-101 orderly native close/reopen and authenticated observations unchanged.",
+        "Under current administrator authority enumerate/check all new suppliers and each original result from fresh views."
+      ],
+      "expected": [
+        "All original OFC-COLD-101 outcomes unchanged.",
+        "Exact new supplier membership/result expectations preserved through cold reopen.",
+        "No supplier recreation or protected business effects."
+      ],
+      "scenarios": [
+        "REL-01",
+        "REL-04",
+        "OWN-03"
+      ],
+      "gates": [
+        "Q-DB-02",
+        "Q-DB-03",
+        "Q-DB-04",
+        "Q-RES-09"
+      ],
+      "source_sections": [
+        "D §§2.1,2.2,3,4.8,5.1–5.4,6",
+        "U §§2,9",
+        "C §1",
+        "P §§7,11,18.1,19",
+        "Q §§2,3,4.1,5,7,10"
+      ]
+    },
+    {
+      "id": "OFC-COLD-EXT-HIST-002",
+      "supports": "OFC-COLD-102 v1.1.0",
+      "profiles": [
+        "restaurant",
+        "cafe"
+      ],
+      "timing_variants": [
+        "I_IMMEDIATE_CLOSE",
+        "U_LATER_UNRELATED_CHECK"
+      ],
+      "actions": [
+        "Prepare/assert the original base seed and explicit local supplier-authority prerequisite.",
+        "Complete all 257 exact distinct supplier additions and their original durable results before the target edit.",
+        "Perform the original one-item target edit with original actor/identity and await durable success.",
+        "I: no unrelated business mutation after that target commit; close using original boundary. U: perform only original case 102 unrelated check after target commit, then close.",
+        "Run unchanged original cold observations and verify all supplier memberships/results under current local administration."
+      ],
+      "expected": [
+        "Target R 33000 minor/quantity 5 and C 44000 minor/quantity 6 exactly as v1.1.0.",
+        "Original I versus U ordering and separate unrelated-check outcomes unchanged.",
+        "All 257 supplier creations precede target edit; no late supplier mutation in either timing variant.",
+        "All supplier membership/result and protected-business-no-effect expectations hold."
+      ],
+      "scenarios": [
+        "REL-04",
+        "OWN-03"
+      ],
+      "gates": [
+        "Q-DB-02",
+        "Q-DB-03",
+        "Q-DB-04",
+        "Q-RES-09"
+      ],
+      "source_sections": [
+        "D §§2.1,2.2,3,4.8,5.1–5.4",
+        "U §§2,9",
+        "C §1",
+        "P §§7,11,18.1,19",
+        "Q §§2,3,4.1,5,7,10"
+      ]
+    }
+  ],
+  "sources": {
+    "D": "../../requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+    "U": "../../requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+    "C": "../../requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+    "P": "../../requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+    "Q": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+    "A": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+    "OWNER": "../../requirements/OWNER-DIRECTIVE.md",
+    "DEVICE": "../../requirements/OWNER-DEVICE-VERIFICATION.md"
+  },
+  "required_layers_and_limits": {
+    "required_non_device": [
+      "L1 exact fixture cardinality/no-effect/current-authority oracles",
+      "L2 actual production storage/runtime/native close/reopen",
+      "L3 protected same-device adapter and actual official P2pKit LAN path where bound"
+    ],
+    "runtime": "Original L4/L6 platform/device variants and separate owner/runtime campaign stay NOT RUN until executed; no other platform/FOOD completion claim.",
+    "network": "Original N1/N2 local offline prerequisites; no central service execution/substitute.",
+    "gaps": [
+      "Current production local supplier-administration entry point and bounded delegated/preallocated identity support must be source-bound separately, never assumed implemented.",
+      "The original supplier specification does not define exact mandatory tax/contact/name/reference wire fields. Bind the stated basic metadata only if the authoritative public contract permits it; otherwise record concrete required clarification without adding fictitious legal/contact data or financial dependencies.",
+      "If any required authority/storage/create/result prerequisite is missing or fails, this supporting workload is NOT RUN/BLOCKED/FAIL as actually appropriate, never replaced by repeated supplier updates/import/in-memory success.",
+      "No internal schema, retention threshold, algorithm, RPC request identity or storage record layout is prescribed."
+    ]
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "run": 42740181296,
+  "attempt": 1,
+  "artifact": 13728688017,
+  "auxiliary_revision": "0ec84c0a0943cc5636fcef4629715df0e9f8a1cc",
+  "pair": {
+    "source_revision": "ea63cc8aa210597b47f90a108c99a712a7aff877",
+    "runtime_tests_source_revision": "6bec2af6eef6b6279948e6616f5e40e01a44e372",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "9fc1838cd51e07e8eacc9573e012b0896476fc74f2ef5ff68109a3725b225ec3",
+      "bytes": 34202286
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "41c1cb6edf03bea4aa228e87ba5b4872c3fa88fd083ac344a21c086b3f12c9b3",
+      "bytes": 5194244
+    }
+  },
+  "provenance": {
+    "harness_revision": "0ec84c0a0943cc5636fcef4629715df0e9f8a1cc",
+    "snapshot_source_revision": "ea63cc8aa210597b47f90a108c99a712a7aff877",
+    "expected_apk_source_revision": "ea63cc8aa210597b47f90a108c99a712a7aff877",
+    "expected_android_sdk": "35",
+    "repository": "kira-manga/test",
+    "workflow": "POS Android original ACK segments (manual, auxiliary)",
+    "run_id": "42740181296",
+    "run_attempt": "1",
+    "aot_compile_requested": "true"
+  },
+  "segment": {
+    "fixture": "E3-004-NATIVE-ORIGINAL-ACK-V4-C1",
+    "selectedSegment": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT",
+    "status": "FAILED",
+    "runtime": "INSTRUMENTATION_FAILED",
+    "keyProtectionRequested": "OS_ISOLATED",
+    "syntheticOnly": true,
+    "failure": {
+      "type": "java.lang.IllegalStateException",
+      "message": "Actual original installation did not settle"
+    },
+    "unbound": [],
+    "events": [
+      "NATIVE_SETUP_STARTED",
+      "ACTUAL_OWNED_CLOSE_CONFIRMED_NOT_BUSINESS_SERVICE_STOP"
+    ],
+    "native_context_refusals": [],
+    "raw_evidence_sha256": "47d7faa368c5bbd76a7fe1e625347a8506ea487aff5463c9e6ca6f05233f6555"
+  },
+  "os_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 4288,
+        "reason": 10,
+        "subreason": 21,
+        "status": 0,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "started_methods": 1,
+  "completed_methods": 1,
+  "passed_methods": 0,
+  "failed_methods": 1,
+  "observed": "Actual owner cleanup confirmed after initial installation commit observation refused. The frozen method failed before branch initialization or independent native read. No setup/ACK pass.",
+  "diagnosis": "The exact source location AndroidSelfOwnedInstallationLifetime.observeOriginalInstallationCommit:1767 at ea63cc8a is the strict elapsedMillis < original signed attempt deadline check. This proves initial attempt expiry in this run. It does not prove the earlier closed-read interruption cause or the final conjunct in earlier failed runs. The original deadline and all frozen assertions remain unchanged.",
+  "diagnostic": [
+    "Original installation body refused: IllegalStateException; nativeReason=none; com.ukkera.pos.security.AndroidSelfOwnedInstallationLifetime.observeOriginalInstallationCommit$lambda$0:1767 <- com.ukkera.pos.security.AndroidSelfOwnedInstallationLifetime$$ExternalSyntheticLambda98.invoke:0 <- com.ukkera.pos.security.AndroidSelfOwnedInstallationLifetime$historyOperation$result$1$1.execute:748 <- com.ukkera.pos.security.AndroidOwnedInstallationWork.run:179 <- com.ukkera.pos.security.AndroidSelfOwnedInstallationLifetime.historyOperation:744 <- com.ukkera.pos.security.AndroidSelfOwnedInstallationLifetime.observeOriginalInstallationCommit:1753 <- com.ukkera.pos.security.SelfOwnedNativeHistoryCustody.observeOriginalInstallationCommit:101 <- com.ukkera.pos.database.RoomSelfOwnedInstallationVerifier.begin$com_ukkera_pos_database:22"
+  ],
+  "retained_sha256": {
+    "abi.txt": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62",
+    "aot-com.ukkera.pos.local.testing.test.txt": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+    "aot-com.ukkera.pos.local.testing.txt": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+    "api-level.txt": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5",
+    "app-package.txt": "47a5c788ab014e45ee31376ac8b84d3c94c5fb91a788719f4b4c423645a61c43",
+    "app-signature.txt": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1",
+    "crash-log.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "evidence-adb-context.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "failure.txt": "d4ac7b9803983237a1f34fb3f85b6c9835187f3d8042311c7004f3274bbc709f",
+    "input-apk-sha256.txt": "6b732a6d1c631b7b57452af21a31e9a8006c835c9439f410aa1315a662d4d087",
+    "native-owner-log.txt": "2fe8b5af17b3655d3172a2d6d753ba36af4cb43f5ca2087b0d861cf55f12ecce",
+    "original-ack.txt": "623b249a642fc9972f938b4549b92d5e68cbf43937454c6be28e4fcdc081cec0",
+    "process-exit.json": "3fa2f38c1523ab9e39c209add08921c39a46b7bc7e6f81f6308cbfaa9e73815f",
+    "provenance.json": "6444fd460d0722e237a34168c6b894c09b32739160c719ecb8515effa6e98ba8",
+    "selected-segment.json": "5a47ec59d9153bba544c747947c85182e7121455c90fd2ce447764658c7c23b4",
+    "test-package.txt": "ffdc8088248f13f77a0620e47b3eee206d22a6a16dcccec738104dc994906246",
+    "test-signature.txt": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+  }
+}

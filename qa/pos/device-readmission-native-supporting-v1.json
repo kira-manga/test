@@ -1,0 +1,23 @@
+{
+  "id": "NDR",
+  "version": "1.0.0",
+  "classification": "Self-authored, NOT independent",
+  "issues": [
+    358,
+    359,
+    267,
+    278
+  ],
+  "frozen_before_native_implementation": true,
+  "expected": {
+    "compatibility": "The native-source reader and Room must decode the same exact admission plaintext. Existing explicit-null, string-revision, sorted-set, binding, capacity and canonicality expectations remain byte-identical; no protected schema/version migration.",
+    "NDR-01": "After genuine initial native admission, login and authorized withdrawal, a fresh complete same-original head/target ceremony admits revision two, preserves penalties/history, never restores old sessions/connections, and allows only fresh current login. Repeated withdrawal/readmission preserves chronology and exact original results through existing-only cold reopening.",
+    "NDR-02": "Changed native or SDK identity requires explicit replacement with a distinct new original. The old admission stays revoked; private keys, journals and unresolved native evidence are not deleted, imported or implicitly transferred. A same-key successor physical session cannot adopt an old binding.",
+    "NDR-03": "Consumed, expired, wrong-branch, stale-BEFORE/census, mismatched target/SDK/Master and missing-source approval attempts cause no new admission or session. Only fresh actual source/custody/possession/head approval can authorize.",
+    "NDR-04": "Missing association or altered admission/withdrawal/native source is refused on initial action or cold opening; no silent repair or accepting default. Whole history and current census must close."
+  },
+  "limits": [
+    "Expectations only until exact observed results are recorded.",
+    "Shared/Linux SOFTWARE supporting tests do not establish actual platform keys, installed nine-pair execution, full independent or owner acceptance."
+  ]
+}

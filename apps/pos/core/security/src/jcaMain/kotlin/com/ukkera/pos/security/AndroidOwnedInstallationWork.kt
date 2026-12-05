@@ -368,7 +368,7 @@ internal class AndroidOwnedInstallationWork(
         val call: RoomInvocation<T>
         synchronized(gate) {
             requireActive()
-            if (invocation != null || roomInvocation != null) selfOwnedFail(SelfOwnedInstallationFailureV1.BUSY)
+            if (invocation != null || roomInvocation != null) throw NativeRoomWorkBusyBeforeSubmission()
             call = RoomInvocation(block, discard)
             roomInvocation = call
             arm(call, SelfOwnedNativeOperationPhase.ROOM_SETTLEMENT_AND_DELIVERY)

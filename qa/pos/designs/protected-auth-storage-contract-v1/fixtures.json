@@ -1,0 +1,635 @@
+{
+  "fixtureVersion": "protected-auth-storage-contract-v1",
+  "status": "NOT RUN",
+  "dataKind": "synthetic local qualification only; never production credentials or business data",
+  "resetRule": "Every case/independent arm uses a separate freshly provisioned durable database; retries inside an arm retain the original request identity.",
+  "clock": {
+    "bootA": "synthetic-boot-a",
+    "bootB": "synthetic-boot-b",
+    "initialElapsedMillis": 1000,
+    "initialWallInstant": "2026-10-29T00:00:00.000Z",
+    "elapsedIncludesSuspend": true,
+    "clockFixedWithinAttempt": true,
+    "wallJump72HoursMillis": 259200000,
+    "wallJump7DaysMillis": 604800000
+  },
+  "policies": {
+    "P-AUTH-1": {
+      "recordRevision": 1,
+      "freeFailures": 0,
+      "initialDelayMillis": 1000,
+      "maximumDelayMillis": 4000,
+      "attemptTimeoutMillis": 5000,
+      "interactiveSessionsPerAccount": 1
+    },
+    "P-AUTH-2": {
+      "recordRevision": 2,
+      "freeFailures": 0,
+      "initialDelayMillis": 2000,
+      "maximumDelayMillis": 4000,
+      "attemptTimeoutMillis": 5000,
+      "interactiveSessionsPerAccount": 1,
+      "use": "authorized replacement of captured authentication policy in LAS-007, not an application default"
+    },
+    "P-PERM-1": {
+      "recordRevision": 1,
+      "A1ManualDiscount": "requires bounded approval",
+      "MApproveManualDiscount": "allow for branch A and distinct A1 requestor",
+      "MCostQuery": "allow branch A only",
+      "amountCeiling": {
+        "currency": "EGP",
+        "minor": "2000"
+      },
+      "percentageCeiling": "20",
+      "selfApproval": false
+    },
+    "P-PERM-2": {
+      "recordRevision": 2,
+      "A1ManualDiscount": "explicit deny",
+      "MApproveManualDiscount": "explicit deny",
+      "MCostQuery": "explicit deny",
+      "ordinaryLoginAndUnrelatedRoutineCheckout": "still allowed",
+      "activationRule": "pending is not active; supported validated local activation changes all current grants atomically"
+    },
+    "branchBEnabledA2": {
+      "recordRevision": 1,
+      "scope": "branch B only",
+      "inheritsA1Grants": false,
+      "ownsA1DrawerOrOrders": false
+    }
+  },
+  "scopes": {
+    "O1": {
+      "organizationId": "11111111-1111-4111-8111-111111111111"
+    },
+    "O2": {
+      "organizationId": "22222222-2222-4222-8222-222222222222"
+    },
+    "C1": {
+      "organization": "O1",
+      "companyId": "10000000-0000-4000-8000-000000000001",
+      "activity": "clothing"
+    },
+    "C2": {
+      "organization": "O1",
+      "companyId": "10000000-0000-4000-8000-000000000002",
+      "activity": "restaurant"
+    },
+    "C3": {
+      "organization": "O2",
+      "companyId": "10000000-0000-4000-8000-000000000003",
+      "activity": "clothing"
+    },
+    "A": {
+      "organization": "O1",
+      "company": "C1",
+      "branchId": "20000000-0000-4000-8000-000000000001"
+    },
+    "B": {
+      "organization": "O1",
+      "company": "C1",
+      "branchId": "20000000-0000-4000-8000-000000000002"
+    },
+    "R": {
+      "organization": "O1",
+      "company": "C2",
+      "branchId": "20000000-0000-4000-8000-000000000003"
+    },
+    "E": {
+      "organization": "O2",
+      "company": "C3",
+      "branchId": "20000000-0000-4000-8000-000000000004"
+    }
+  },
+  "accounts": {
+    "A1": {
+      "actorId": "40000000-0000-4000-8000-000000000001",
+      "branch": "A",
+      "enabled": true,
+      "loginIdentifier": "synthetic-a1",
+      "directoryHuman": "H1",
+      "credentialFixture": "A1Correct",
+      "authPolicy": "P-AUTH-1"
+    },
+    "B1": {
+      "actorId": "40000000-0000-4000-8000-000000000002",
+      "branch": "A",
+      "enabled": true,
+      "loginIdentifier": "synthetic-b1",
+      "directoryHuman": "H2",
+      "credentialFixture": "B1Correct",
+      "authPolicy": "P-AUTH-1"
+    },
+    "A2": {
+      "actorId": "40000000-0000-4000-8000-000000000003",
+      "branch": "B",
+      "enabled": false,
+      "loginIdentifier": "synthetic-a2",
+      "directoryHuman": "H1",
+      "credentialFixture": "A2Correct",
+      "authPolicy": "P-AUTH-1",
+      "enabledPositiveArmOnly": true
+    },
+    "M": {
+      "actorId": "40000000-0000-4000-8000-000000000004",
+      "branch": "A",
+      "enabled": true,
+      "loginIdentifier": "synthetic-m",
+      "directoryHuman": "H3",
+      "credentialFixture": "MCorrect",
+      "authPolicy": "P-AUTH-1",
+      "permissionPolicy": "P-PERM-1"
+    }
+  },
+  "credentials": {
+    "classification": "publicly identified synthetic inputs only; production verifier/provisioner determines qualified salt/parameters and stored protected verifier; no precomputed test verifier is supplied",
+    "A1Correct": "SYNTHETIC-A1-Password-71!",
+    "A1Replacement": "SYNTHETIC-A1-Replacement-97!",
+    "B1Correct": "SYNTHETIC-B1-Password-53!",
+    "A2Correct": "SYNTHETIC-A2-Password-29!",
+    "MCorrect": "SYNTHETIC-M-Password-61!",
+    "Wrong": "SYNTHETIC-NOT-A-Password-83!",
+    "bearerRule": "Use real securely issued runtime values only inside the isolated fixture; do not freeze or export token values, verifiers, salts or provider keys in run evidence."
+  },
+  "devices": {
+    "D1": {
+      "deviceId": "50000000-0000-4000-8000-000000000001",
+      "admittedBranch": "A",
+      "state": "admitted"
+    },
+    "D2": {
+      "deviceId": "50000000-0000-4000-8000-000000000002",
+      "admittedBranch": "A",
+      "state": "admitted"
+    },
+    "DB": {
+      "deviceId": "50000000-0000-4000-8000-000000000003",
+      "admittedBranch": "B",
+      "state": "admitted"
+    },
+    "MA": {
+      "deviceId": "50000000-0000-4000-8000-000000000004",
+      "admittedBranch": "A",
+      "state": "active master",
+      "authorityEpoch": "4"
+    },
+    "DR": {
+      "deviceId": "50000000-0000-4000-8000-000000000005",
+      "admittedBranch": "R",
+      "state": "admitted"
+    },
+    "DE": {
+      "deviceId": "50000000-0000-4000-8000-000000000006",
+      "admittedBranch": "E",
+      "state": "admitted"
+    }
+  },
+  "F-AUTH-STORAGE": {
+    "provisioningRule": "Actual isolated production local storage, protected records, installed credential verifier, activated local policies, admitted devices and active writer; no central connectivity or standby.",
+    "scope": "A",
+    "master": "MA",
+    "baseline": {
+      "completedWrongFailuresEachDimension": 0,
+      "failedAttemptDelayMillisEachDimension": 0,
+      "outstandingAttemptIdentities": 0,
+      "sessionIssuanceIdentities": 0,
+      "approvalIssuanceIdentities": 0,
+      "successfulAuthenticationOutcomeIdentities": 0,
+      "revocationFacts": 0,
+      "activeInteractiveSessions": 0,
+      "moneyAndStockChanges": 0
+    },
+    "throttleDimensions": [
+      "account",
+      "device:50000000-0000-4000-8000-000000000001"
+    ],
+    "deviceSwitchProvisioning": "A1+D2 already has its separate provisioned account-device bucket with zero initial protection; B1+D1 and B1+D2 are also independently provisioned.",
+    "foreignProvisioning": "Branch B/restaurant branch R/other-organization branch E have isolated scopes/devices; A1 does not exist as their local enabled account. Branch B A2 is disabled except its explicit independent positive arm.",
+    "provisionedAccountDevicePairs": [
+      [
+        "A1",
+        "D1"
+      ],
+      [
+        "A1",
+        "D2"
+      ],
+      [
+        "B1",
+        "D1"
+      ],
+      [
+        "B1",
+        "D2"
+      ],
+      [
+        "M",
+        "D1"
+      ],
+      [
+        "M",
+        "D2"
+      ],
+      [
+        "A2",
+        "DB"
+      ]
+    ]
+  },
+  "F-PERMISSION": {
+    "base": "F-AUTH-STORAGE",
+    "currentPolicy": "P-PERM-1",
+    "pendingReplacementPolicy": "P-PERM-2",
+    "document": {
+      "documentId": "70000000-0000-4000-8000-000000000001",
+      "label": "DOC1",
+      "branch": "A",
+      "owner": "A1",
+      "revision": "1",
+      "currency": "EGP",
+      "payableMinor": "10000",
+      "appliedDiscountMinor": "0",
+      "requestedDiscountMinor": "1000",
+      "requestedDiscountPercentage": "10",
+      "reason": "fixture discount"
+    },
+    "protectedCost": {
+      "currency": "EGP",
+      "minor": "5000",
+      "scope": "branch A",
+      "allowedBeforeActivation": "M only under P-PERM-1",
+      "denyAfterActivation": true
+    },
+    "initialCashEffectMinor": "0",
+    "initialStockEffect": "0",
+    "approvalRequestor": "A1",
+    "approver": "M"
+  },
+  "protectedEnvelope": {
+    "envelopeFormat": 1,
+    "algorithm": "AES-256-GCM",
+    "nonceBytes": 12,
+    "tagBytes": 16,
+    "tableSchema": 1,
+    "scopeIncludes": [
+      "organization",
+      "company",
+      "branch"
+    ],
+    "AADBoundComponents": [
+      "domain",
+      "envelope format",
+      "algorithm",
+      "storage-key reference",
+      "explicit table identity",
+      "table schema",
+      "full scope",
+      "record identity",
+      "throttle dimension when applicable",
+      "record revision"
+    ],
+    "exactAADGrammarBinding": "BQ-02",
+    "tamperOperation": "XOR final ciphertext octet with 0x01; preserve nonce and tag; retain original separately"
+  },
+  "protectedProfiles": [
+    {
+      "wireIdentity": "account",
+      "keyRecordIdentity": "local actor",
+      "schema": 1,
+      "maximumPlaintextBytes": 262144,
+      "oversizedRejectedBytes": 262145,
+      "emptyRejectedBytes": 0,
+      "validSchemaAndMaximumPayloadBinding": "BQ-02"
+    },
+    {
+      "wireIdentity": "effective_policy",
+      "keyRecordIdentity": "local actor",
+      "schema": 1,
+      "maximumPlaintextBytes": 1048576,
+      "oversizedRejectedBytes": 1048577,
+      "emptyRejectedBytes": 0,
+      "validSchemaAndMaximumPayloadBinding": "BQ-02"
+    },
+    {
+      "wireIdentity": "admission",
+      "keyRecordIdentity": "device",
+      "schema": 1,
+      "maximumPlaintextBytes": 16384,
+      "oversizedRejectedBytes": 16385,
+      "emptyRejectedBytes": 0,
+      "validSchemaAndMaximumPayloadBinding": "BQ-02"
+    },
+    {
+      "wireIdentity": "throttle",
+      "keyRecordIdentity": "local actor plus dimension",
+      "schema": 1,
+      "maximumPlaintextBytes": 4096,
+      "oversizedRejectedBytes": 4097,
+      "emptyRejectedBytes": 0,
+      "validSchemaAndMaximumPayloadBinding": "BQ-02"
+    },
+    {
+      "wireIdentity": "local_session_issuance",
+      "keyRecordIdentity": "session",
+      "schema": 1,
+      "maximumPlaintextBytes": 4096,
+      "oversizedRejectedBytes": 4097,
+      "emptyRejectedBytes": 0,
+      "validSchemaAndMaximumPayloadBinding": "BQ-02"
+    },
+    {
+      "wireIdentity": "local_auth_configuration",
+      "keyRecordIdentity": "local actor",
+      "schema": 1,
+      "maximumPlaintextBytes": 4096,
+      "oversizedRejectedBytes": 4097,
+      "emptyRejectedBytes": 0,
+      "validSchemaAndMaximumPayloadBinding": "BQ-02"
+    },
+    {
+      "wireIdentity": "local_refresh_issuance",
+      "keyRecordIdentity": "session",
+      "schema": 1,
+      "maximumPlaintextBytes": 4096,
+      "oversizedRejectedBytes": 4097,
+      "emptyRejectedBytes": 0,
+      "validSchemaAndMaximumPayloadBinding": "BQ-02"
+    },
+    {
+      "wireIdentity": "local_auth_event",
+      "keyRecordIdentity": "event",
+      "schema": 1,
+      "maximumPlaintextBytes": 4096,
+      "oversizedRejectedBytes": 4097,
+      "emptyRejectedBytes": 0,
+      "validSchemaAndMaximumPayloadBinding": "BQ-02"
+    },
+    {
+      "wireIdentity": "local_session_archive",
+      "keyRecordIdentity": "session",
+      "schema": 1,
+      "maximumPlaintextBytes": 4096,
+      "oversizedRejectedBytes": 4097,
+      "emptyRejectedBytes": 0,
+      "validSchemaAndMaximumPayloadBinding": "BQ-02"
+    },
+    {
+      "wireIdentity": "local_action_approval",
+      "keyRecordIdentity": "approval",
+      "schema": 1,
+      "maximumPlaintextBytes": 16384,
+      "oversizedRejectedBytes": 16385,
+      "emptyRejectedBytes": 0,
+      "validSchemaAndMaximumPayloadBinding": "BQ-02"
+    }
+  ],
+  "backoffRows": [
+    {
+      "failureNumber": 1,
+      "completionElapsedMillis": 1000,
+      "expectedDelayMillisEachDimension": 1000,
+      "expectedEligibleElapsedMillis": 2000,
+      "deniedProbeElapsedMillis": 1999
+    },
+    {
+      "failureNumber": 2,
+      "completionElapsedMillis": 2000,
+      "expectedDelayMillisEachDimension": 2000,
+      "expectedEligibleElapsedMillis": 4000,
+      "deniedProbeElapsedMillis": 3999
+    },
+    {
+      "failureNumber": 3,
+      "completionElapsedMillis": 4000,
+      "expectedDelayMillisEachDimension": 4000,
+      "expectedEligibleElapsedMillis": 8000,
+      "deniedProbeElapsedMillis": 7999
+    },
+    {
+      "failureNumber": 4,
+      "completionElapsedMillis": 8000,
+      "expectedDelayMillisEachDimension": 4000,
+      "expectedEligibleElapsedMillis": 12000,
+      "deniedProbeElapsedMillis": 11999
+    }
+  ],
+  "requests": {
+    "LAS-001": [
+      "60000001-0000-4000-8000-000000000001",
+      "60000001-0000-4000-8000-000000000002",
+      "60000001-0000-4000-8000-000000000003",
+      "60000001-0000-4000-8000-000000000004",
+      "60000001-0000-4000-8000-000000000005",
+      "60000001-0000-4000-8000-000000000006",
+      "60000001-0000-4000-8000-000000000007",
+      "60000001-0000-4000-8000-000000000008",
+      "60000001-0000-4000-8000-000000000009",
+      "60000001-0000-4000-8000-000000000010"
+    ],
+    "LAS-002": [
+      "60000002-0000-4000-8000-000000000001",
+      "60000002-0000-4000-8000-000000000002",
+      "60000002-0000-4000-8000-000000000003",
+      "60000002-0000-4000-8000-000000000004",
+      "60000002-0000-4000-8000-000000000005",
+      "60000002-0000-4000-8000-000000000006",
+      "60000002-0000-4000-8000-000000000007",
+      "60000002-0000-4000-8000-000000000008",
+      "60000002-0000-4000-8000-000000000009",
+      "60000002-0000-4000-8000-000000000010"
+    ],
+    "LAS-003": [
+      "60000003-0000-4000-8000-000000000001",
+      "60000003-0000-4000-8000-000000000002",
+      "60000003-0000-4000-8000-000000000003",
+      "60000003-0000-4000-8000-000000000004",
+      "60000003-0000-4000-8000-000000000005",
+      "60000003-0000-4000-8000-000000000006",
+      "60000003-0000-4000-8000-000000000007",
+      "60000003-0000-4000-8000-000000000008",
+      "60000003-0000-4000-8000-000000000009",
+      "60000003-0000-4000-8000-000000000010"
+    ],
+    "LAS-004": [
+      "60000004-0000-4000-8000-000000000001",
+      "60000004-0000-4000-8000-000000000002",
+      "60000004-0000-4000-8000-000000000003",
+      "60000004-0000-4000-8000-000000000004",
+      "60000004-0000-4000-8000-000000000005",
+      "60000004-0000-4000-8000-000000000006",
+      "60000004-0000-4000-8000-000000000007",
+      "60000004-0000-4000-8000-000000000008",
+      "60000004-0000-4000-8000-000000000009",
+      "60000004-0000-4000-8000-000000000010"
+    ],
+    "LAS-005": [
+      "60000005-0000-4000-8000-000000000001",
+      "60000005-0000-4000-8000-000000000002",
+      "60000005-0000-4000-8000-000000000003",
+      "60000005-0000-4000-8000-000000000004",
+      "60000005-0000-4000-8000-000000000005",
+      "60000005-0000-4000-8000-000000000006",
+      "60000005-0000-4000-8000-000000000007",
+      "60000005-0000-4000-8000-000000000008",
+      "60000005-0000-4000-8000-000000000009",
+      "60000005-0000-4000-8000-000000000010"
+    ],
+    "LAS-006": [
+      "60000006-0000-4000-8000-000000000001",
+      "60000006-0000-4000-8000-000000000002",
+      "60000006-0000-4000-8000-000000000003",
+      "60000006-0000-4000-8000-000000000004",
+      "60000006-0000-4000-8000-000000000005",
+      "60000006-0000-4000-8000-000000000006",
+      "60000006-0000-4000-8000-000000000007",
+      "60000006-0000-4000-8000-000000000008",
+      "60000006-0000-4000-8000-000000000009",
+      "60000006-0000-4000-8000-000000000010"
+    ],
+    "LAS-007": [
+      "60000007-0000-4000-8000-000000000001",
+      "60000007-0000-4000-8000-000000000002",
+      "60000007-0000-4000-8000-000000000003",
+      "60000007-0000-4000-8000-000000000004",
+      "60000007-0000-4000-8000-000000000005",
+      "60000007-0000-4000-8000-000000000006",
+      "60000007-0000-4000-8000-000000000007",
+      "60000007-0000-4000-8000-000000000008",
+      "60000007-0000-4000-8000-000000000009",
+      "60000007-0000-4000-8000-000000000010"
+    ],
+    "LAS-008": [
+      "60000008-0000-4000-8000-000000000001",
+      "60000008-0000-4000-8000-000000000002",
+      "60000008-0000-4000-8000-000000000003",
+      "60000008-0000-4000-8000-000000000004",
+      "60000008-0000-4000-8000-000000000005",
+      "60000008-0000-4000-8000-000000000006",
+      "60000008-0000-4000-8000-000000000007",
+      "60000008-0000-4000-8000-000000000008",
+      "60000008-0000-4000-8000-000000000009",
+      "60000008-0000-4000-8000-000000000010"
+    ],
+    "LAS-009": [
+      "60000009-0000-4000-8000-000000000001",
+      "60000009-0000-4000-8000-000000000002",
+      "60000009-0000-4000-8000-000000000003",
+      "60000009-0000-4000-8000-000000000004",
+      "60000009-0000-4000-8000-000000000005",
+      "60000009-0000-4000-8000-000000000006",
+      "60000009-0000-4000-8000-000000000007",
+      "60000009-0000-4000-8000-000000000008",
+      "60000009-0000-4000-8000-000000000009",
+      "60000009-0000-4000-8000-000000000010"
+    ],
+    "LAS-010": [
+      "60000010-0000-4000-8000-000000000001",
+      "60000010-0000-4000-8000-000000000002",
+      "60000010-0000-4000-8000-000000000003",
+      "60000010-0000-4000-8000-000000000004",
+      "60000010-0000-4000-8000-000000000005",
+      "60000010-0000-4000-8000-000000000006",
+      "60000010-0000-4000-8000-000000000007",
+      "60000010-0000-4000-8000-000000000008",
+      "60000010-0000-4000-8000-000000000009",
+      "60000010-0000-4000-8000-000000000010"
+    ],
+    "LAS-011": [
+      "60000011-0000-4000-8000-000000000001",
+      "60000011-0000-4000-8000-000000000002",
+      "60000011-0000-4000-8000-000000000003",
+      "60000011-0000-4000-8000-000000000004",
+      "60000011-0000-4000-8000-000000000005",
+      "60000011-0000-4000-8000-000000000006",
+      "60000011-0000-4000-8000-000000000007",
+      "60000011-0000-4000-8000-000000000008",
+      "60000011-0000-4000-8000-000000000009",
+      "60000011-0000-4000-8000-000000000010"
+    ],
+    "LAS-012": [
+      "60000012-0000-4000-8000-000000000001",
+      "60000012-0000-4000-8000-000000000002",
+      "60000012-0000-4000-8000-000000000003",
+      "60000012-0000-4000-8000-000000000004",
+      "60000012-0000-4000-8000-000000000005",
+      "60000012-0000-4000-8000-000000000006",
+      "60000012-0000-4000-8000-000000000007",
+      "60000012-0000-4000-8000-000000000008",
+      "60000012-0000-4000-8000-000000000009",
+      "60000012-0000-4000-8000-000000000010"
+    ]
+  },
+  "requestRule": "R1/R2/... means the indexed authentication requests for that case. Explicit retries retain their original identity. LAS-003 uses R6-R9 for its denied probes, leaving R1-R5 for its frozen completions. Other fresh authentication attempts use the next otherwise unused identity. Separate independent arms reset the fixture and may reuse an R label; no one arm reuses an identity for another semantic actor/payload. Non-authentication queries or supported lifecycle commands bind their own required correlation/operation identity without claiming an invented wire field.",
+  "unresolvedBindings": [
+    "BQ-01",
+    "BQ-02",
+    "BQ-03",
+    "BQ-04",
+    "BQ-05",
+    "BQ-06",
+    "BQ-07"
+  ],
+  "actionRequestAssignments": {
+    "LAS-003": {
+      "wrongCompletions": [
+        "R1",
+        "R2",
+        "R3",
+        "R4"
+      ],
+      "correctCompletion": "R5",
+      "deniedProbes": [
+        "R6",
+        "R7",
+        "R8",
+        "R9"
+      ]
+    },
+    "LAS-004": [
+      {
+        "request": "R1",
+        "account": "A1",
+        "device": "D1",
+        "credential": "Wrong",
+        "elapsedMillis": 1000
+      },
+      {
+        "request": "R2",
+        "account": "A1",
+        "device": "D2",
+        "credential": "A1Correct",
+        "elapsedMillis": 1999,
+        "expected": "account-delayed denial"
+      },
+      {
+        "request": "R3",
+        "account": "A1",
+        "device": "D2",
+        "credential": "Wrong",
+        "elapsedMillis": 2000
+      },
+      {
+        "request": "R4",
+        "account": "B1",
+        "device": "D1",
+        "credential": "B1Correct",
+        "elapsedMillis": 2000
+      },
+      {
+        "request": "R5",
+        "account": "A1",
+        "device": "D1",
+        "credential": "A1Correct",
+        "elapsedMillis": 3999,
+        "expected": "account-delayed denial"
+      },
+      {
+        "request": "R6",
+        "account": "A1",
+        "device": "D1",
+        "credential": "A1Correct",
+        "elapsedMillis": 4000
+      }
+    ]
+  }
+}

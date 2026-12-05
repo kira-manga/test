@@ -1,0 +1,263 @@
+{
+  "schema": "immutable-historical-v4-current-sidecar-baseline/v1",
+  "historical_packet_manifest": {
+    "repository_path": "qa/pos/traceability/historical-v4/OUTPUT-MANIFEST.json",
+    "sha256": "fa492cb2a2fe0f960543bf056fd37b96643e9e9a2dcabf06e5f79a4ae91e3b8f",
+    "bytes": 3802
+  },
+  "historical_lead_disposition": {
+    "repository_path": "qa/pos/traceability/historical-v4-LEAD-DISPOSITION.json",
+    "sha256": "6d1d60d9f1e22956df8c33552f92d7ecac7f3e1306b908f73d7dd07da068e380",
+    "bytes": 2191
+  },
+  "historical_source_fingerprint": "4add67deee1863777d8297ed2db66ba0d4414dc2a65fc8b6f5445111e34b3ff4",
+  "historical_baseline_reference": {
+    "repository_path": "qa/pos/traceability/historical-v4/BASELINE.json",
+    "sha256": "a9e94934061a56e2b7e1b5dc75238e77990c15bdb5d0df974b958ab212d0f740",
+    "bytes": 793
+  },
+  "historical_query_contract_reference": {
+    "repository_path": "qa/pos/traceability/historical-v4/QUERY-CONTRACT.json",
+    "sha256": "1a3160a12fc64f16da56135b216a1b1842054a11c437aac09e2ab64411c58251",
+    "bytes": 959
+  },
+  "historical_older_partial_counts_NOT_CURRENT": {
+    "cases": 13,
+    "assertions": 33
+  },
+  "current_status_inheritance": "NONE",
+  "historical_freeze_draft_pending_labels_preserved": true,
+  "original_archive_manifest": {
+    "repository_path": "qa/pos/requirements/original-manifest.json",
+    "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+    "bytes": 3368
+  },
+  "original_archive_copies_checked": [
+    {
+      "repository_path": "docs/pos/original-handoff/BACKEND_ARCHITECTURE_REVIEW.md",
+      "sha256": "5e4d145986b0d43ffaf7bfabd222f1b1f8416068b91950ddd705bc8f78dba2ec",
+      "bytes": 34084
+    },
+    {
+      "repository_path": "docs/pos/original-handoff/HANDOFF_MANIFEST.json",
+      "sha256": "4db619256d11bd6a69455efe1d0e04f3132db3be4d35c2d567c6a3243c9e46ea",
+      "bytes": 3701
+    },
+    {
+      "repository_path": "docs/pos/original-handoff/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "bytes": 28478
+    },
+    {
+      "repository_path": "docs/pos/original-handoff/POS_AGENT_START_PROMPT.md",
+      "sha256": "2adea38479806f3e423c5d76ec3b5fbade02920f4dd068a040d72ce35faa9af0",
+      "bytes": 8288
+    },
+    {
+      "repository_path": "docs/pos/original-handoff/POS_AGENT_TASKS.md",
+      "sha256": "3d8455880262eb0653e87c5e46872336f9ac637b52691c52868e0d30ab9cc57c",
+      "bytes": 37013
+    },
+    {
+      "repository_path": "docs/pos/original-handoff/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "bytes": 27227
+    },
+    {
+      "repository_path": "docs/pos/original-handoff/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "bytes": 74709
+    },
+    {
+      "repository_path": "docs/pos/original-handoff/POS_HANDOFF_README.md",
+      "sha256": "38bc060aac169a851257cfe2bd591e0d88c30fd2297d81d204014e848b009f61",
+      "bytes": 2869
+    },
+    {
+      "repository_path": "docs/pos/original-handoff/POS_HANDOFF_REVIEW.md",
+      "sha256": "fc7285b3f940d3fffbe2ac514dedfca69ee80530b93a6bbb408ecf0d963b5ff5",
+      "bytes": 3744
+    },
+    {
+      "repository_path": "docs/pos/original-handoff/POS_IMPLEMENTATION_PLAN.md",
+      "sha256": "d7dbebeb496e9489927d360ab483e8a684e5e325a3bf76fc20b4dcb59ab7fcfb",
+      "bytes": 26965
+    },
+    {
+      "repository_path": "docs/pos/original-handoff/POS_OPEN_DECISIONS_REVIEW.md",
+      "sha256": "504b450c9c4f24fe3fba1fee0441b69a734a915d95a1ea29aab2de21bafce0a4",
+      "bytes": 14941
+    },
+    {
+      "repository_path": "docs/pos/original-handoff/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "bytes": 47570
+    },
+    {
+      "repository_path": "docs/pos/original-handoff/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "bytes": 87355
+    },
+    {
+      "repository_path": "docs/pos/original-handoff/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7",
+      "bytes": 20582
+    },
+    {
+      "repository_path": "docs/pos/original-handoff/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "sha256": "a93c23e7a3c152e7ab16d3a00c5a337aa9af1c7dd5256f893610e7040e9ef6ba",
+      "bytes": 46953
+    },
+    {
+      "repository_path": "docs/pos/original-handoff/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "bytes": 52836
+    },
+    {
+      "repository_path": "docs/pos/original-handoff/POS_TEST_TRACEABILITY.csv",
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "bytes": 88119
+    },
+    {
+      "repository_path": "docs/pos/original-handoff/README.md",
+      "sha256": "38bc060aac169a851257cfe2bd591e0d88c30fd2297d81d204014e848b009f61",
+      "bytes": 2869
+    },
+    {
+      "repository_path": "docs/pos/original-handoff/backend-review/generator-verification.json",
+      "sha256": "5ec1470f97008f37d0494fd13db877491dec5656bdc69b425de94cea447948da",
+      "bytes": 1095
+    },
+    {
+      "repository_path": "qa/pos/requirements/original/BACKEND_ARCHITECTURE_REVIEW.md",
+      "sha256": "5e4d145986b0d43ffaf7bfabd222f1b1f8416068b91950ddd705bc8f78dba2ec",
+      "bytes": 34084
+    },
+    {
+      "repository_path": "qa/pos/requirements/original/HANDOFF_MANIFEST.json",
+      "sha256": "4db619256d11bd6a69455efe1d0e04f3132db3be4d35c2d567c6a3243c9e46ea",
+      "bytes": 3701
+    },
+    {
+      "repository_path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "bytes": 28478
+    },
+    {
+      "repository_path": "qa/pos/requirements/original/POS_AGENT_START_PROMPT.md",
+      "sha256": "2adea38479806f3e423c5d76ec3b5fbade02920f4dd068a040d72ce35faa9af0",
+      "bytes": 8288
+    },
+    {
+      "repository_path": "qa/pos/requirements/original/POS_AGENT_TASKS.md",
+      "sha256": "3d8455880262eb0653e87c5e46872336f9ac637b52691c52868e0d30ab9cc57c",
+      "bytes": 37013
+    },
+    {
+      "repository_path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "bytes": 27227
+    },
+    {
+      "repository_path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "bytes": 74709
+    },
+    {
+      "repository_path": "qa/pos/requirements/original/POS_HANDOFF_README.md",
+      "sha256": "38bc060aac169a851257cfe2bd591e0d88c30fd2297d81d204014e848b009f61",
+      "bytes": 2869
+    },
+    {
+      "repository_path": "qa/pos/requirements/original/POS_HANDOFF_REVIEW.md",
+      "sha256": "fc7285b3f940d3fffbe2ac514dedfca69ee80530b93a6bbb408ecf0d963b5ff5",
+      "bytes": 3744
+    },
+    {
+      "repository_path": "qa/pos/requirements/original/POS_IMPLEMENTATION_PLAN.md",
+      "sha256": "d7dbebeb496e9489927d360ab483e8a684e5e325a3bf76fc20b4dcb59ab7fcfb",
+      "bytes": 26965
+    },
+    {
+      "repository_path": "qa/pos/requirements/original/POS_OPEN_DECISIONS_REVIEW.md",
+      "sha256": "504b450c9c4f24fe3fba1fee0441b69a734a915d95a1ea29aab2de21bafce0a4",
+      "bytes": 14941
+    },
+    {
+      "repository_path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "bytes": 47570
+    },
+    {
+      "repository_path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "bytes": 87355
+    },
+    {
+      "repository_path": "qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7",
+      "bytes": 20582
+    },
+    {
+      "repository_path": "qa/pos/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "sha256": "a93c23e7a3c152e7ab16d3a00c5a337aa9af1c7dd5256f893610e7040e9ef6ba",
+      "bytes": 46953
+    },
+    {
+      "repository_path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "bytes": 52836
+    },
+    {
+      "repository_path": "qa/pos/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "bytes": 88119
+    },
+    {
+      "repository_path": "qa/pos/requirements/original/README.md",
+      "sha256": "38bc060aac169a851257cfe2bd591e0d88c30fd2297d81d204014e848b009f61",
+      "bytes": 2869
+    },
+    {
+      "repository_path": "qa/pos/requirements/original/backend-review/generator-verification.json",
+      "sha256": "5ec1470f97008f37d0494fd13db877491dec5656bdc69b425de94cea447948da",
+      "bytes": 1095
+    }
+  ],
+  "original_scope": {
+    "features": 105,
+    "scenarios": 141,
+    "gates": 79,
+    "profiles": 30
+  },
+  "source_independent_residuals": {
+    "preserved_v4_physical_supplements": [
+      {
+        "repository_path": "qa/pos/traceability/historical-v4/physical-originals/CLARIFICATIONS.md",
+        "sha256": "0753484938de68018d7ef19501f3159651617d5940d25c8be5e99ed814568463",
+        "bytes": 4373
+      },
+      {
+        "repository_path": "qa/pos/traceability/historical-v4/physical-originals/COMPONENT-OWNERSHIP.json",
+        "sha256": "84283fb706033732e73a1ef0c3ed7eb3591fd7169469f300ff58f32bd86f579d",
+        "bytes": 1395
+      },
+      {
+        "repository_path": "qa/pos/traceability/historical-v4/physical-originals/GATES-AND-DEFERRALS.md",
+        "sha256": "43bf0acc4aabf7a54f5bdfda3864bf04f8d0f3af7cab7e259a847dc3db32ec3c",
+        "bytes": 6796
+      },
+      {
+        "repository_path": "qa/pos/traceability/historical-v4/physical-originals/gate-coverage.json",
+        "sha256": "438ddbc7ec7a741d83d51092f681644b02e645acc1b2e8faa5ec83763347d9e3",
+        "bytes": 66172
+      },
+      {
+        "repository_path": "qa/pos/traceability/historical-v4/physical-originals/scenario-coverage.json",
+        "sha256": "73cf3e4e0d8d5e7246e405ec7bf97efa12157e15d7328f0fe9a0a9888d2beb8c",
+        "bytes": 168965
+      }
+    ],
+    "rule": "All original variants, numeric fixtures, residuals and frozen inputs remain required; anchors are not exhaustive applicability or complete coverage."
+  }
+}

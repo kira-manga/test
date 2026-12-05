@@ -1,0 +1,301 @@
+{
+  "schema": "post-freeze-wiring-read-inventory/v1",
+  "timestamp_utc": "2026-10-24T18:30:59.329528+00:00",
+  "agent": "/root/qa_bootstrap_fresh",
+  "phase_transition": "PHASE-TRANSITION.json",
+  "historical_designer_source_blindness": "Through whole-design lead freeze only; not current executor isolation",
+  "perfect_executor_allowlist_compliance_claimed": false,
+  "instruction_reads": [
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/AGENTS.md",
+      "sha256": "ed29f85aa0a14b887d5af4e7f2022340a4ec2691f31ecb524e4cadbee6bc94a6",
+      "extent": "FULL"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/AGENTS.md",
+      "sha256": "c35f522cf5b0419c44900b04611c8c09a03a1327bde335c60e5ab3832828cfe3",
+      "extent": "FULL"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/wiring/AGENTS.md",
+      "sha256": "5e4dafd34636020329cb6816cf47c797e37b843de5bc44e9236d5517e4f955ea",
+      "extent": "FULL"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos/AGENTS.md",
+      "sha256": "b73b563bf7efddd15e4f4911e3a01eb9ee48fba07d03499af5227945de95b4c9",
+      "extent": "FULL"
+    }
+  ],
+  "frozen_design_reads": [
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/BINDINGS.md",
+      "sha256": "efbad4670bd31d5aab81039e450112de2e5965fb4aac0128244c9052582df849",
+      "extent": "Own frozen design; full-byte static hash, selected semantic reads as needed"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/MANUAL-CHECKLIST.md",
+      "sha256": "c4d888b19fd2515e0c1fb545ca2bc1e597c666ebf22bad966335bf9d3a4d81d3",
+      "extent": "Own frozen design; full-byte static hash, selected semantic reads as needed"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/ORACLES.md",
+      "sha256": "b0d2dfce0d1f2d67e6cc32be587ffcdfee54f0aa4da5a6223a7b1a7a7be49263",
+      "extent": "Own frozen design; full-byte static hash, selected semantic reads as needed"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/README.md",
+      "sha256": "ab7541df93feccbef55d77a0f4effc3c275f55de6178a38da46382c01499d792",
+      "extent": "Own frozen design; full-byte static hash, selected semantic reads as needed"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/SOURCES.md",
+      "sha256": "eb8e007bdb397a62a20fd1037b53f28c8b6a7a34910fce88e4fb4e8e85fb5fff",
+      "extent": "Own frozen design; full-byte static hash, selected semantic reads as needed"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/action-assertion-map.json",
+      "sha256": "96601584d6a8383be898a779bb1d4efdc34b6e872ece1b93ab8b196e0229581a",
+      "extent": "Own frozen design; full-byte static hash, selected semantic reads as needed"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/action-assertion-map.schema.json",
+      "sha256": "6d3792a7544a0fc18be5fd7455b72917c944d0fdeb447e1d885094ef49482a91",
+      "extent": "Own frozen design; full-byte static hash, selected semantic reads as needed"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/ambiguities.json",
+      "sha256": "0710c206c10bb027faa5fec2b462f5b5b275068c79d2d606a39e8dae12110e3b",
+      "extent": "Own frozen design; full-byte static hash, selected semantic reads as needed"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/amendment-001-prestate.json",
+      "sha256": "2e821891e43e4caddc03b857bc4bd340f4a52394856bc3ccf504a3919b2d94ac",
+      "extent": "Own frozen design; full-byte static hash, selected semantic reads as needed"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/amendment-validation.json",
+      "sha256": "556a86a0870a9ec28d1d3459616421c7a082029dcbd3054ed7ffde2a6fa415c2",
+      "extent": "Own frozen design; full-byte static hash, selected semantic reads as needed"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/authoring-manifest.json",
+      "sha256": "60408c6e170fe262760676bf88c421a959b4d020f4a1dfc91ca82e49ce53dbf1",
+      "extent": "Own frozen design; full-byte static hash, selected semantic reads as needed"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/cases.json",
+      "sha256": "720b75a252777ce8efc60c1c812dc56cd27beb8716fd9635d939987c222a648c",
+      "extent": "Own frozen design; full-byte static hash, selected semantic reads as needed"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/design-validation.json",
+      "sha256": "49f36a202c220dbb0257609a8e5768d7e49a1fe288601ed07ba9474abe6d6414",
+      "extent": "Own frozen design; full-byte static hash, selected semantic reads as needed"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/fixtures.json",
+      "sha256": "87e9f91dc49642a7e2f0dbdde3d827a1f4d2c9394332381b882d194d9d594c19",
+      "extent": "Own frozen design; full-byte static hash, selected semantic reads as needed"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/original141-scope.csv",
+      "sha256": "5d5b2f610d7ea993ed72e8b822e2c56f7ffbbd51f0dc8be85b846761e2dfd58e",
+      "extent": "Own frozen design; full-byte static hash, selected semantic reads as needed"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/read-inventory.json",
+      "sha256": "451d65d3c72887c82cc9ec6ef8e25d607bb4b586a626b04314ec5f4a419fa7a6",
+      "extent": "Own frozen design; full-byte static hash, selected semantic reads as needed"
+    }
+  ],
+  "freeze_receipt": {
+    "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/FREEZE-MANIFEST.json",
+    "sha256": "be1d50dc32096d01b44f25f035db96d1936dbc5a4d88a66235c54f6dfa97f609",
+    "extent": "FULL"
+  },
+  "declared_original_inputs": [
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "extent_this_stage": "HASH_ONLY; no new original oracle authoring"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "extent_this_stage": "HASH_ONLY; no new original oracle authoring"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "extent_this_stage": "HASH_ONLY; no new original oracle authoring"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "extent_this_stage": "HASH_ONLY; no new original oracle authoring"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "extent_this_stage": "HASH_ONLY; no new original oracle authoring"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "extent_this_stage": "HASH_ONLY; no new original oracle authoring"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPEN_DECISIONS_REVIEW.md",
+      "sha256": "504b450c9c4f24fe3fba1fee0441b69a734a915d95a1ea29aab2de21bafce0a4",
+      "extent_this_stage": "HASH_ONLY; no new original oracle authoring"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "sha256": "a93c23e7a3c152e7ab16d3a00c5a337aa9af1c7dd5256f893610e7040e9ef6ba",
+      "extent_this_stage": "HASH_ONLY; no new original oracle authoring"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "extent_this_stage": "HASH_ONLY; no new original oracle authoring"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/AGENTS.md",
+      "sha256": "ed29f85aa0a14b887d5af4e7f2022340a4ec2691f31ecb524e4cadbee6bc94a6",
+      "extent_this_stage": "HASH_ONLY; no new original oracle authoring"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "extent_this_stage": "HASH_ONLY; no new original oracle authoring"
+    },
+    {
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "extent_this_stage": "HASH_ONLY; no new original oracle authoring"
+    }
+  ],
+  "production_read_manifest": "SOURCE-READ-MANIFEST.json",
+  "post_compaction_searches": [
+    {
+      "query": "createOfflineBranchInitializer|createBranchInitializer|verifyInstalled\\(|LocalMasterSecurity\\(",
+      "roots": [
+        "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain",
+        "/root/projects/ukkera/ukkera-pos/core/database/src/jvmMain",
+        "/root/projects/ukkera/ukkera-pos/adapters/local-master-host/src",
+        "/root/projects/ukkera/ukkera-pos/ui/app/src"
+      ],
+      "glob": "*.kt",
+      "returned_matches": [
+        "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt",
+        "core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt"
+      ],
+      "boundary_exception": "ui/app/src also included test source sets; see incident below"
+    },
+    {
+      "query": "fun buildMasterRoom",
+      "glob": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/*.kt",
+      "returned_matches": [
+        "core/database/src/commonMain/kotlin/com/ukkera/pos/database/ProtectedLocalSchema.kt"
+      ]
+    },
+    {
+      "query": "Unavailable/protection provider declarations; policy declarations; retirement declarations",
+      "files": [
+        "core/security/src/commonMain/kotlin/com/ukkera/pos/security/ProtectedLocalStorage.kt",
+        "core/security/src/commonMain/kotlin/com/ukkera/pos/security/Password.kt",
+        "core/security/src/commonMain/kotlin/com/ukkera/pos/security/Authorization.kt",
+        "core/security/src/commonMain/kotlin/com/ukkera/pos/security/Session.kt",
+        "core/security/src/commonMain/kotlin/com/ukkera/pos/security/Throttle.kt",
+        "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt"
+      ]
+    }
+  ],
+  "boundary_incidents": [
+    {
+      "id": "BFW-READ-01",
+      "phase": "POST_FREEZE_BEFORE_COMPACTION",
+      "description": "AGENTS-name find unintentionally traversed application .workspace and displayed filenames only",
+      "body_read": false,
+      "exact_filename_output_available_in_compacted_context": false,
+      "mitigation": "No snapshot/evidence/review file contents opened; no further .workspace traversal",
+      "full_historical_command_reconstruction_claimed": false
+    },
+    {
+      "id": "BFW-READ-02",
+      "phase": "POST_FREEZE_AFTER_COMPACTION",
+      "description": "Initializer-composition rg over ui/app/src inadvertently included commonTest/jvmTest",
+      "test_matches_returned": 0,
+      "test_bodies_opened_for_inspection": 0,
+      "may_have_scanned_test_bytes": true,
+      "implementation_test_expected_values_used": false,
+      "metadata_only_candidate_scan_inventory": [
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/TrainingAndLocaleTest.kt",
+          "bytes_metadata_only": 4389,
+          "sha256": null,
+          "content_returned_to_model": false
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/UkkeraRuntimeTest.kt",
+          "bytes_metadata_only": 18636,
+          "sha256": null,
+          "content_returned_to_model": false
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/navigation/AppNavigatorTest.kt",
+          "bytes_metadata_only": 17731,
+          "sha256": null,
+          "content_returned_to_model": false
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/AccessibilityInputUiTest.kt",
+          "bytes_metadata_only": 16984,
+          "sha256": null,
+          "content_returned_to_model": false
+        },
+        {
+          "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/jvmTest/kotlin/com/ukkera/pos/app/NativeShellUiTest.kt",
+          "bytes_metadata_only": 7251,
+          "sha256": null,
+          "content_returned_to_model": false
+        }
+      ],
+      "candidate_inventory_caveat": "Metadata reconstruction of possible rg inputs; no assertion that ignored files were actually scanned",
+      "lead_informed": true,
+      "mitigation": "No more test source reads or hashes; all subsequent reads are direct permitted production/own frozen/stage files",
+      "review_disposition": "REQUIRED_PENDING"
+    }
+  ],
+  "pre_compaction_enumeration_accounting": {
+    "basis": "Supplied preserved task summary; not a fabricated complete command transcript",
+    "known_roots_or_groups": [
+      "security offline contract/artifact/operations/wire/context classes",
+      "database installation/storage/schema/security/auth files",
+      "core/recovery",
+      "adapters/recovery-store",
+      "adapters/local-master-host",
+      "adapters/app-gateway",
+      "ui/app/src"
+    ],
+    "operation": "wc/file-name enumeration; no additional body reads reported beyond identified body inventory",
+    "limitation": "Exact filename enumeration cannot be fully recovered from compaction summary; explicitly requires reviewer disposition"
+  },
+  "unrelated_public_contract_directory": {
+    "extent": "Filenames enumerated only before compaction; no bodies read",
+    "names_from_summary": [
+      "LOCAL-BRANCH-REPORT-PAGE-v1.md",
+      "LOCAL-READ-PUBLIC-BEHAVIOR-v1.md",
+      "LOCAL-READ-PUBLIC-BEHAVIOR-v1.1.md",
+      "Associated change.json (exact filename spelling not retained)",
+      "LOCAL-REPORT-EXPORT-AUDIT-v1.md",
+      "LOCAL-REPORT-EXPORT-AUDIT-v1.1.md",
+      "TAX01 fixture/input/ID/variant JSON filenames (exact spelling not retained)"
+    ],
+    "bootstrap_contract_supplied": false
+  },
+  "coordination_metadata": "Lead messages and agent status list only; no other designs, wiring, reviews or execution packet bodies inspected",
+  "secret_handling": "Synthetic fixture pattern read locally as an input; not copied into stage source/results or shared externally; never a real credential",
+  "execution": "NONE; only static authoring, parsing, hashing and metadata commands"
+}

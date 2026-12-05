@@ -1,0 +1,236 @@
+{
+  "specification": "One original SDK caller and complete required input-byte qualification",
+  "version": "0.1.0-candidate",
+  "freeze_status": "UNFROZEN",
+  "execution_status": "NOT_RUN",
+  "original_fixture_status": "BLOCKED",
+  "scope": "Supplementary dependency-observation fixture contract only; no whole-SDK, RPC, native, application, business or central acceptance.",
+  "representation_notice": "All keys, labels and mathematical symbols describe this test specification. Fixture labels name contract slots, not verified original fixtures or caller identities. They are not prescribed production field names, classes, algorithms, configuration names or API calls.",
+  "immutable_public_input": {
+    "path": "qa/pos/freezes/sdk-observation-v1/cases.json",
+    "version": "1.0.0",
+    "observed_sha256": "cd02eae2fb983520da22153f6b7d7d39126372c2a203aefa682d204be28a59a6",
+    "preservation": "All v1 cases, fixture bytes, events, assertions, expected results and statuses remain unchanged. This candidate adds no replacement synthetic fixture or interpretation."
+  },
+  "requirements": [
+    {
+      "id": "V1-ORIGINAL",
+      "source": "qa/pos/freezes/sdk-observation-v1/cases.json",
+      "citation": "F-ORIGINAL; ASSIGNED-01/02/03; SDK-OBS-001/002/003/004",
+      "obligation": "Complete genuine original graphs and original required module/project/local bytes are necessary; complete genuine zero-exit observations remain acceptable."
+    },
+    {
+      "id": "V1-INTEGRITY",
+      "source": "qa/pos/freezes/sdk-observation-v1/cases.json",
+      "citation": "ASSIGNED-06/07/08/10; common assertions; SDK-OBS-011/014/015/017/018",
+      "obligation": "Exact original bytes, identities, actual producer exit and writer cessation govern boundary acceptance; preserve original evidence and report only the tested layer."
+    },
+    {
+      "id": "ORIG-TECH",
+      "source": "qa/pos/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "citation": "Sections 2/2.1/2.2, lines 16-20, 44, 50, 54; section 3, lines 62-64, 73; section 11, lines 209, 214-216",
+      "obligation": "Research is not an approved lock or resolved graph. Actual original versions, variants, locks, verification, required artifacts and boundary evidence must be established."
+    },
+    {
+      "id": "ORIG-TASKS",
+      "source": "qa/pos/requirements/original/POS_AGENT_TASKS.md",
+      "citation": "T01 lines 70-72; T03 lines 78-80; T34 lines 238-240",
+      "obligation": "Actual graph/results and real integration are required; failures and exact tested source/dependency/artifact identity remain visible."
+    },
+    {
+      "id": "ORIG-EVIDENCE",
+      "source": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "citation": "Sections 1/3/15/16, lines 15-26, 46-60, 326-345",
+      "obligation": "Freeze independent expectations before execution; unknown, blocked and unrun outcomes are not passes; evidence cannot inherit acceptance across changed bytes."
+    },
+    {
+      "id": "OWNER-SEPARATION",
+      "source": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "citation": "Directives 2-4 and test-design separation",
+      "obligation": "Independently qualify actual local boundaries; owner acceptance is separate and central work remains held."
+    }
+  ],
+  "fixtures": [
+    {
+      "id": "REF-V1-SYNTHETIC",
+      "kind": "Unchanged reference to v1 F-SEMANTIC at its collector/component layer",
+      "source_case": "SDK-OBS-001 component control",
+      "fixed_expected_totals": {
+        "required_resolution_occurrences": 2,
+        "required_artifact_observation_occurrences": 9,
+        "distinct_artifact_byte_inputs": 5,
+        "artifact_byte_count_per_occurrence_sum": 18
+      },
+      "limits": "Use the exact source fixture bytes, events and assertions. These numbers and bytes cannot be used as original-SDK acceptance evidence."
+    },
+    {
+      "id": "UNBOUND-ORIGINAL-CONTRACT",
+      "freeze_status": "UNFROZEN",
+      "binding_status": "BLOCKED",
+      "original_caller_identity": null,
+      "original_operation_identity": null,
+      "original_graph_inventory": null,
+      "original_artifact_byte_bundle": null,
+      "required_public_inputs": ["PUB-ORIG-01", "PUB-ORIG-02", "PUB-ORIG-03", "PUB-ORIG-04"],
+      "obligations": [
+        "One designated fresh, unconsumed, separately authorized original local SDK caller operation; preserve its original source recipe, caller attributes, selected variants, dependency locks, verification rules and repository policy.",
+        "An independently fixed finite original inventory of every required original resolution occurrence, its selected complete graph, and every required selected artifact-byte obligation for every original caller role.",
+        "Exact full original third-party module artifact bytes, including required transitive/runtime inputs, and exact required project/local class-artifact bytes. Original module containers remain obligations even when derived class-only content exists.",
+        "Where an originally required artifact is a directory or multi-file output, fix its complete required membership and exact member bytes. Do not replace original modules or project/local obligations with each other.",
+        "Original byte-input identities, graph membership and actual occurrence multiplicity are fixed independently of the observation result. Equal names or equal bytes alone do not merge original obligations.",
+        "Any optional input must have original public authority for its optional status. Unknown or unavailable required roles remain blocked/unqualified; this fixture introduces no optional role or new caller to obtain success.",
+        "Supported public observation/finalization inputs and observable source/run/exact-owned-producer binding, real exit and writer-cessation conditions must be fixed before execution.",
+        "Negative candidate inputs are separate from the preserved original input and evidence bundle. Their exact omission sets and unequal replacements are fixed before execution without fabricating trustworthy producer proof."
+      ],
+      "independent_count_rules": [
+        "Let R be the finite set of actual required original resolution occurrences fixed by PUB-ORIG-02.",
+        "For r in R, let A(r) be its original required artifact-byte observation obligations. N is the exact sum of |A(r)| over R.",
+        "D is the number of distinct original required byte-input identities, not a count inferred from unique display names or equal content.",
+        "B is the exact sum of original required byte sizes over all artifact-observation occurrences. No concrete value of |R|, N, D or B is supplied by this design.",
+        "For an original required byte input a, M(a) is the fixed set of artifact-observation occurrences requiring a; k(a) is |M(a)|. A single absent/replaced shared input can affect several original occurrences.",
+        "If only a's byte observations are absent/replaced and every other obligation is complete, the original denominator remains N, with N-k(a) complete and k(a) unqualified artifact obligations. Replacement sizes cannot redefine original B.",
+        "A missing required graph remains a missing resolution obligation. Unknown or unreadable completeness is not a successful zero total."
+      ]
+    }
+  ],
+  "missing_public_inputs": [
+    {
+      "id": "PUB-ORIG-01",
+      "needed": "Designated immutable original caller/source recipe, supported invocation and target/toolchain/repository profile; original caller attributes/variants/locks/verification; fresh unconsumed authorized operation and exact original lifecycle-context binding.",
+      "status": "MISSING",
+      "affected_cases": ["SDK-ORIG-IN-002", "SDK-ORIG-IN-003", "SDK-ORIG-IN-004"]
+    },
+    {
+      "id": "PUB-ORIG-02",
+      "needed": "Complete independent original per-occurrence caller/selected-graph/required-role inventory, every exact required original byte input and class-directory membership, sizes/digests and actual shared-input multiplicities. Any claimed optional role requires original authority.",
+      "status": "MISSING",
+      "affected_cases": ["SDK-ORIG-IN-002", "SDK-ORIG-IN-003", "SDK-ORIG-IN-004"]
+    },
+    {
+      "id": "PUB-ORIG-03",
+      "needed": "Documented public invocation and observations for the actual graph/byte/finalization boundary, identities, actual producer normal zero exit, all proven owned writers ceasing and acceptance attributed only to that original run.",
+      "status": "MISSING",
+      "affected_cases": ["SDK-ORIG-IN-002", "SDK-ORIG-IN-003", "SDK-ORIG-IN-004"]
+    },
+    {
+      "id": "PUB-ORIG-04",
+      "needed": "Supported public fixture-only omission/substitution presentation, exact finite omitted occurrence sets, exact unequal replacement bytes including applicable original-container/class-only replacement, and pre-fixed affected original obligations without original-input changes, forged proof or consumed-operation replay.",
+      "status": "MISSING",
+      "affected_cases": ["SDK-ORIG-IN-003", "SDK-ORIG-IN-004"]
+    }
+  ],
+  "common_assertions": [
+    "No fixture-authored or borrowed receipt is evidence of genuine acceptance. The complete positive must produce the publicly observable accepted current-run result at the claimed boundary.",
+    "Every negative candidate has zero accepted receipts attributed to its purported current original run, even when compilation and the actual producer exit are zero.",
+    "Known original required graph/byte obligations retain their original identities, denominators and multiplicity. Missing, substituted, unsupported, ambiguous and unknown obligations cannot be filtered out or relabeled optional.",
+    "Preserve original source, recipe, attributes, variants, locks, verification, artifact bytes and historical/consumed evidence. Candidate rejection does not alter unrelated process state or grant authority.",
+    "The existing v1 lifecycle, identity, completeness, evidence-integrity and failure obligations continue to apply; this supplement neither weakens nor expands them into a new SDK test architecture.",
+    "Every candidate variant has a separate result record. NOT_RUN, BLOCKED, failures and prior outcomes are preserved. Central implementation and verification remain held."
+  ],
+  "cases": [
+    {
+      "id": "SDK-ORIG-IN-001",
+      "title": "Preserve the exact separate v1 synthetic control",
+      "requirements": ["V1-ORIGINAL", "V1-INTEGRITY", "OWNER-SEPARATION"],
+      "test_layer": ["collector", "component"],
+      "fixture": "REF-V1-SYNTHETIC",
+      "platform_network_failure_profile": "The original v1 collector/component control; no original SDK caller is substituted or qualified.",
+      "inputs_and_actions": [
+        "Use v1 F-SEMANTIC and the SDK-OBS-001 component control verbatim, including its exact bytes and ordered C1/R1 observations."
+      ],
+      "observable_assertions": [
+        "Exactly 2 required resolution occurrences, 9 complete artifact-observation occurrences, 5 distinct byte inputs and 18 artifact-occurrence bytes at the component layer.",
+        "No synthetic result or supplied synthetic byte fixture establishes genuine original-SDK dependency acceptance."
+      ],
+      "expected_result": "Complete only at the unchanged v1 synthetic control's stated layer.",
+      "freeze_status": "UNFROZEN",
+      "execution_status": "NOT_RUN",
+      "blocked_by": []
+    },
+    {
+      "id": "SDK-ORIG-IN-002",
+      "title": "The complete genuine original caller fixture qualifies",
+      "requirements": ["V1-ORIGINAL", "V1-INTEGRITY", "ORIG-TECH", "ORIG-TASKS", "ORIG-EVIDENCE", "OWNER-SEPARATION"],
+      "test_layer": ["actual original SDK/Gradle dependency observation", "component", "process"],
+      "fixture": "UNBOUND-ORIGINAL-CONTRACT",
+      "platform_network_failure_profile": "All originally required recognized Android compile/runtime caller roles in the one original operation; exact local target/toolchain/repository profile awaits public binding. Exception-free complete positive; no live business service.",
+      "inputs_and_actions": [
+        "Bind the independently frozen original caller/source/recipe, complete graph and exact complete required byte inventory through its documented public inputs.",
+        "Observe every actual required original occurrence and byte input without altering original caller behavior or substituting the v1 synthetic bytes.",
+        "While the actual owned producer or any proven owned writer is active, any candidate remains unaccepting.",
+        "After the same actual producer normally exits zero, every proven owned writer has ceased and all original identities/graphs/bytes and v1 integrity conditions agree, request the publicly supported finalization for that run."
+      ],
+      "observable_assertions": [
+        "The full graph and every exact original required module/project/local byte obligation match the independent inventory, including required generated/class-directory membership where originally required.",
+        "The observed complete totals equal the independently fixed |R|, N, D and B; no actual total is taken from the synthetic fixture.",
+        "The genuine positive produces an accepted dependency-observation result attributed exactly to its own original source/run/producer and trustworthy evidence.",
+        "Acceptance before producer closure or universal rejection of this fully valid genuine positive fails the contract."
+      ],
+      "expected_result": "ACCEPTED at the original dependency-observation boundary only, conditional on all exact public fixture bindings and v1 integrity conditions; no broader acceptance.",
+      "freeze_status": "UNFROZEN",
+      "execution_status": "NOT_RUN",
+      "fixture_status": "BLOCKED",
+      "blocked_by": ["PUB-ORIG-01", "PUB-ORIG-02", "PUB-ORIG-03"]
+    },
+    {
+      "id": "SDK-ORIG-IN-003",
+      "title": "Omitted originally required graph or byte inputs cannot qualify",
+      "requirements": ["V1-ORIGINAL", "V1-INTEGRITY", "ORIG-TECH", "ORIG-TASKS", "ORIG-EVIDENCE"],
+      "test_layer": ["actual original SDK/Gradle dependency observation", "component", "process"],
+      "fixture": "UNBOUND-ORIGINAL-CONTRACT",
+      "platform_network_failure_profile": "Same bound original target/caller/repository profile as SDK-ORIG-IN-002; isolated omission candidates, with apparently successful compiler and zero producer exit where the public presentation supports that control.",
+      "inputs_and_actions": [
+        "From the finite frozen original inventory, fix one separate omission candidate for each required original resolution graph and for each distinct required original byte input. These are presentations of missing proof/bytes at the supported public boundary, not changes to the original source recipe.",
+        "For a graph omission retain its original occurrence obligation and any otherwise supplied original bytes.",
+        "For omission of byte input a, omit precisely the fixed M(a) observations; retain all other complete original observations and identities.",
+        "Retain original module-byte obligations when class-only content, project classes or local classes are present. Retain original project/local obligations when module bytes are present.",
+        "Request finalization without restoring omitted observations, forging proof or replaying the consumed original operation."
+      ],
+      "observable_assertions": [
+        "Every omission candidate is unqualified with zero accepted receipts attributed to that current original run.",
+        "The independent original |R| and N obligations remain visible; the omitted graph cannot become an optional or nonexistent resolution.",
+        "For each byte-only omission with all other obligations complete, exactly k(a) original artifact obligations are unqualified and N-k(a) are complete. Multiplicity comes from the supplied original inventory.",
+        "Unknown completeness is recorded as unknown/incomplete; compiler success, surviving class-only content or a clean exit cannot complete an omitted original obligation.",
+        "The preserved complete original fixture and evidence remain unchanged."
+      ],
+      "expected_result": "UNQUALIFIED for every required original omission; original obligations and the absence of acceptance remain observable.",
+      "freeze_status": "UNFROZEN",
+      "execution_status": "NOT_RUN",
+      "fixture_status": "BLOCKED",
+      "blocked_by": ["PUB-ORIG-01", "PUB-ORIG-02", "PUB-ORIG-03", "PUB-ORIG-04"]
+    },
+    {
+      "id": "SDK-ORIG-IN-004",
+      "title": "Unequal substitute bytes cannot stand in for original required artifacts",
+      "requirements": ["V1-ORIGINAL", "V1-INTEGRITY", "ORIG-TECH", "ORIG-TASKS", "ORIG-EVIDENCE"],
+      "test_layer": ["actual original SDK/Gradle dependency observation", "component", "process"],
+      "fixture": "UNBOUND-ORIGINAL-CONTRACT",
+      "platform_network_failure_profile": "Same bound original target/caller/repository profile as SDK-ORIG-IN-002; isolated exact substitution candidates, even with equal advertised names/graph metadata or successful compilation.",
+      "inputs_and_actions": [
+        "For each distinct originally required byte input a, fix a separate exact unequal replacement through PUB-ORIG-04; keep its authoritative original role, graph membership and M(a) unchanged.",
+        "Include an exact class-only substitute for required original third-party module container bytes where applicable; it does not replace the original module-byte obligation.",
+        "For required project/local class inputs include their supplied exact unequal substitutions; equal display names, syntactic validity and complete module bytes do not excuse these missing original contents.",
+        "Present replacements only in separate supported candidate inputs. Do not alter the preserved original bundle, original caller attributes/variants/locks/verification/recipe, or fabricate producer-bound proof for substituted bytes.",
+        "Request finalization under the purported original context, including zero actual producer exit when supported by the public fixture presentation."
+      ],
+      "observable_assertions": [
+        "Every unequal required-byte substitute is unqualified with zero accepted current-original-run receipts.",
+        "With all other observations complete, exactly k(a) original artifact obligations are unqualified and N-k(a) complete; N and the original byte-size expectations cannot shrink to fit the substitute.",
+        "The original selected module container bytes and required project/local class bytes remain separate obligations. Compiler usability or equal metadata does not establish original-byte equality.",
+        "The complete genuine original positive retains its expected acceptance, and all preserved original input/evidence bytes remain unchanged."
+      ],
+      "expected_result": "UNQUALIFIED for every required original-byte substitution, including applicable module-to-class-only substitutes.",
+      "freeze_status": "UNFROZEN",
+      "execution_status": "NOT_RUN",
+      "fixture_status": "BLOCKED",
+      "blocked_by": ["PUB-ORIG-01", "PUB-ORIG-02", "PUB-ORIG-03", "PUB-ORIG-04"]
+    }
+  ],
+  "freeze_conditions": [
+    "Resolve the missing public inputs without consulting implementation-derived expectations. Supply the exact original and replacement fixture bytes, complete independent inventory and supported public behavior.",
+    "Fix the finite original role/occurrence graph, all exact original byte identities and sizes, exact omission sets, exact replacements and all |R|, N, D, B and k(a) expectations before execution.",
+    "Any originally required role or graph/byte input not concretely established remains BLOCKED, not optional or synthetically fulfilled.",
+    "Explicitly freeze a resolved version after independent review; this candidate remains UNFROZEN and NOT_RUN until that occurs. No operation is authorized by the specification itself.",
+    "Retain v1 and this candidate's earlier bytes/outcomes. A correction requires a separately versioned requirements-derived rationale; no expected outcome may be selected to fit code."
+  ]
+}

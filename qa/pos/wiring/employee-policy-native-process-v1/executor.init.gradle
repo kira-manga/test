@@ -1,0 +1,11 @@
+gradle.projectsEvaluated {
+    def p = gradle.rootProject.project(":core:database")
+    def c = p.kotlin.targets.getByName("jvm").compilations.getByName("test")
+    p.tasks.register("employeePolicyNativeProcesses", JavaExec) {
+        dependsOn p.tasks.named("jvmTestClasses")
+        classpath = p.files(c.output.allOutputs, c.runtimeDependencyFiles)
+        mainClass.set("com.ukkera.pos.database.EmployeePolicyNativeProcessExecutor")
+        maxHeapSize = "256m"
+        jvmArgs "-XX:ActiveProcessorCount=2", "-Djava.io.tmpdir=/var/tmp"
+    }
+}

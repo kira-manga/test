@@ -1,0 +1,23 @@
+{
+  "application_source_revision": "355ea18a653800ca385fe8206c7367a7807ee007",
+  "primary_harness_source_revision": "ab2d811e833ff6af75ca423853dc4ea86cf2580d",
+  "harness_revision": "d19c0ca6d56ffd051ce30813ccd0cbbf54529c86",
+  "predecessor_snapshot": "1d4de4c8be84bcb1b18a3c7d572e3a32d892d589",
+  "predecessor_run_id": 42954657696,
+  "predecessor_result": "FAIL_PROCESS_EXIT_AFTER_DURABLE_ORIGINAL_AND_APPLICATION_FINALIZATION_UNOBSERVED",
+  "condition": "One diagnostic-only five-second ART sample when the fixed synthetic COS-001 record shows ORIGINAL_FINALIZATION DISPATCH_PENDING. Exact existing application/executor, assertions and original unsplit shared30000-ms native budget remain unchanged. Read-only root observation of the exact synthetic progress record stays in memory. No application launch/stop, evidence modification or acceptance. Controlled script smoke/configuration PASS only; no native result inferred.",
+  "phase": "ORIGINAL_FINALIZATION: DISPATCH_PENDING",
+  "sampling_seconds": 5,
+  "sampling_interval_microseconds": 10000,
+  "dispatch_count": 1,
+  "maximum_dispatches": 1,
+  "native_budget_millis": 30000,
+  "native_budget_modified": false,
+  "application_sha256": "84a8d07fefe98ccf308c9018ad6e61451ee787803dd0a1363c560abd0910c58f",
+  "executor_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "visibility": "PUBLIC",
+  "status": "in_progress",
+  "requested_at": "2026-11-11T04:06:15.330756+00:00",
+  "run_id": 42957042109,
+  "run_url": "https://github.com/kira-manga/test/actions/runs/42957042109"
+}

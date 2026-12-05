@@ -1,0 +1,86 @@
+{
+  "date": "2026-11-10",
+  "source_revision": "b17b063163173c481b7cc2bc49368c78a8098418",
+  "change": "Bracket each fixed synchronous namespace-continuity operation with fresh installed-app/deadline observations, reducing nested observation calls from six to two. Both native ancestry/descriptor/volume passes and full name/snapshot census remain. Standalone acquisition/write checks keep independent observation boundaries.",
+  "compile": {
+    "task": ":core:security:compileAndroidMain",
+    "result": "PASS",
+    "tasks": 13,
+    "executed": 3
+  },
+  "package": {
+    "task": ":apps:android:assembleLocalTesting",
+    "result": "PASS_WITH_FATAL_LINT",
+    "tasks": 372,
+    "executed": 55,
+    "working_tree_dirty": false,
+    "apk_sha256": "1145141d9ff54ec7f9b401c125c5740b144250df7b6add1a84c3b6791e1e8650",
+    "apk_bytes": 34202286
+  },
+  "native_closed_read": {
+    "run_id": 42761046054,
+    "artifact_id": 13737034291,
+    "auxiliary_revision": "aa0c883f71403d58d74b3368fd13d18ecb0d82a7",
+    "harness_snapshot_revision": "d37dd01cc1aa234d35e8fa5ecb1e8fc6f1020642",
+    "api": 35,
+    "abi": "x86_64",
+    "aot": true,
+    "selector": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT",
+    "methods_started": 1,
+    "methods_completed": 0,
+    "methods_passed": 0,
+    "result": "PROCESS_CRASHED",
+    "observed_events": [
+      "NATIVE_SETUP_STARTED",
+      "ORIGINAL_SETUP_REOBSERVED",
+      "SETUP_DELIVERY_ACK_NOT_RUN_CONTRACT_UNSPECIFIED",
+      "ACTUAL_OWNED_CLOSE_CONFIRMED_NOT_BUSINESS_SERVICE_STOP"
+    ],
+    "exit_observation": {
+      "package": "com.ukkera.pos.local.testing",
+      "records": [
+        {
+          "pid": 3816,
+          "reason": 2,
+          "subreason": 0,
+          "status": 9,
+          "importance": 125,
+          "pss": 0,
+          "rss": 0,
+          "reason_name": "SIGNALED"
+        }
+      ],
+      "command_exit_status": 0,
+      "observation": "OS_EXIT_RECORDS"
+    },
+    "terminal_read_marker": false,
+    "explicit_exclusion_cause_retained": false,
+    "observation_depth": "Native read opened and schema/row/cell stages ran after original setup readback and actual owned close. No completed read or ACK observed.",
+    "evidence_files": {
+      "abi-list.txt": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14",
+      "abi.txt": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62",
+      "aot-com.ukkera.pos.local.testing.test.txt": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+      "aot-com.ukkera.pos.local.testing.txt": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+      "api-level.txt": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5",
+      "app-package.txt": "46a09aa19bb6d8c965bc432fccf8baa7f971b067324f72dbb1dd5e1f77620d7f",
+      "app-signature.txt": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1",
+      "crash-log.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "evidence-adb-context.txt": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb",
+      "failure-crash-log.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "failure.txt": "d4ac7b9803983237a1f34fb3f85b6c9835187f3d8042311c7004f3274bbc709f",
+      "input-apk-sha256.txt": "7550eed35d0fe9442ad8af583cd6a7fe3791d52aaa04587dfdba9b6fe2c00bc5",
+      "native-owner-log.txt": "64f292cc2c7c68f50d6524ae6c09e8f46dcd145d1c9039092182e5679facdd43",
+      "original-ack.txt": "eadd777e430f50cf54645a4f906337446a655b3d94d427440303056e6906b34f",
+      "process-exit.json": "cb50271a38bbe7aaa676d57b12edf2676eaaaad5a10a51d1bb991b2eab3a9605",
+      "provenance.json": "e32b065a12fd4f9fb74e29f191fbcc00350601bcf46b71952bbdcf85c8263119",
+      "selected-segment.json": "9c0ac16d5305af6f9fda348fb99c7bbcabb7084442c91c45a33f98322aad3e9a",
+      "test-package.txt": "baf5faa122ebca1525704a745c77c895d04885415c92dc4e3d78889fe6b79746",
+      "test-signature.txt": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+    }
+  },
+  "limits": [
+    "The focused native attempt did not complete; no native performance or full read/setup/ACK pass is established.",
+    "No deadline renewal, native-key proof bypass, observation cache or accepting fallback.",
+    "Full original/history/native Master/Client integration and independent source review remain open."
+  ]
+}

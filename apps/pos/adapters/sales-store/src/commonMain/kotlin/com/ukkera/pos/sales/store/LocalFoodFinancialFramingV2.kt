@@ -281,7 +281,7 @@ internal fun foodFinancialPriceBasesV2(inputs: List<FoodFinancialInputV1>, scope
     allowStockInputs: Boolean = false): List<FoodPriceBatch> =
     inputs.filter { it.kind == LocalFoodProfileV1.PRICE_BATCH }.map { input ->
         check(input.stock == null && (input.schema == LocalFoodProfileV1.schema(input.kind) ||
-            allowStockInputs && input.schema == foodStockSchema(input.kind)) && input.revision == Revision(1) &&
+            allowStockInputs && input.schema == foodStockSchema(input.kind)) && input.revision.value >= 1 &&
             input.digest == sha256(input.bytes().copyBytes()))
         val value = foodEnvelope(input.bytes())
         check(value.scope == scope && value.id == input.id && value.kind == input.kind && value.revision == input.revision && value.operationId == input.operationId)

@@ -262,6 +262,9 @@ private fun localCountSurplusBasis(row: StoredAggregate, record: CountSurplusRec
 public class LocalCountSurplusApprovalReadHandler(private val stock: LocalStockRepository) : MasterReadHandler {
     override val key: ReadKey = LocalCountSurplusApprovalProfile.QUERY
     override fun normalize(input: StoredBytes): StoredBytes = LocalCountSurplusApprovalCodec.query(decodeValue(input, ApprovalLookupV1.serializer()).approvalId)
+    override fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
+        profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && normalize(normalized) == normalized
+
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
         check(context.scope == view.scope && context.key == key && queryDigest(context.scope, context.actorId, key, normalized) == context.semanticDigest)
         val id = decodeValue(normalized, ApprovalLookupV1.serializer()).approvalId

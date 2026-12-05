@@ -1,0 +1,15 @@
+{
+  "source_revision": "1bc40ebaadd56639c0378b9f19b848934358c3ff",
+  "working_tree_dirty": false,
+  "result": "PASS_STOCK_FRAME_ASCII_PAIR_PACKAGING_LINT_AND_SIGNING_ONLY",
+  "commands": [
+    ":apps:android:assembleLocalTesting (including fatal lint)",
+    ":apps:android-runtime-tests:assembleLocalTesting"
+  ],
+  "successful_builds": 2,
+  "task_summaries": [
+    "372 actionable tasks: 38 executed, 2 from cache, 332 up-to-date",
+    "263 actionable tasks: 23 executed, 2 from cache, 238 up-to-date"
+  ],
+  "limits": "Stock-frame writer maps verified ASCII code units directly to identical UTF8 bytes; every nonASCII value retains the original strict encoder, including malformed-surrogate refusal. Reader maps verified nonnegative bytes directly to identical ASCII scalars; every high-bit byte retains the original strict decoder. NUL refusal, byte-length bounds, cursors, tags, canonical frames/digests, authority/custody, frozen executor/assertions and original unsplit shared30000-ms native work budget remain unchanged. Packaging is not native qualification, independent review or owner acceptance."
+}

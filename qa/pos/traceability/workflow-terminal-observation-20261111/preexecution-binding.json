@@ -1,0 +1,22 @@
+{
+  "schema": "pos-workflow-terminal-observation-binding/v1",
+  "recorded_at_utc": "2026-11-11T12:26:24.648734+00:00",
+  "frozen_case_ids": [
+    "STC-S03",
+    "STC-S10",
+    "STC-S11",
+    "STC-S12",
+    "STC-S19"
+  ],
+  "frozen_source_sha256": {
+    "qa/pos/freezes/session-terminal-cleanup-v1/cases.md": "0518f113ba660b3de29bfa9ffb5145028d00b3506da85d481f50d153ee881d7a",
+    "qa/pos/freezes/session-terminal-cleanup-v1/fixtures.json": "086206862cdcf58d2a42ea2cf7619ba9f0ce3154e2263ead2e51523f93d49768",
+    "qa/pos/freezes/session-terminal-cleanup-v1/README.md": "0ae6d0344554a0cf1b81a3d0770be8e5deec8e633434371104d5de5cd1b53d02"
+  },
+  "harness_source_sha256": {
+    "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/independent/sessionterminalv1/WorkflowTerminalObservationFrozenSlicesTest.kt": "c08d46d1adf5fd24c9eef4813243335c32e4ab65c70e87c0a0bb21adc5ea9f6d",
+    "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/independent/sessionpresentationv1/SessionGatewayFixture.kt": "de5712ad20d2e7f4427b74dcf79e75054c8e0aa9eef92c92781b029fd5515fff"
+  },
+  "ownership": "Implementer wiring of prior independent frozen observables; no new cases or expected outcomes authored. These are supporting slices, not full-case qualification. The stable baseline harness is preserved unchanged for correction.",
+  "observable_limits": "Actual branch/workflow adapters and encrypted JVM journals; controlled Master current/refusal samples. Empty business-intent set; no financial-original, native identity/custody, installed runtime or owner qualification."
+}

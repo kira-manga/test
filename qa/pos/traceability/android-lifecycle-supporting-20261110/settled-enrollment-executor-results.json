@@ -1,0 +1,25 @@
+{
+  "source_revision": "5c25107ed3c3e249c38501a31c86c960efa3a6fa",
+  "working_tree_dirty": false,
+  "status": "SIGNED_COMPILED_NOT_EXECUTED",
+  "apk_bytes": 5406403,
+  "apk_sha256": "13713651f03e9058d02282f7215d07410edd46b15bcfc7f60144471391004957",
+  "command": ":apps:android-runtime-tests:assembleLocalTesting",
+  "gradle_result": "BUILD SUCCESSFUL",
+  "executor_change": "Wait for published original client AND settled enrollment work before next explicit lifecycle action. Existing inputs, timeouts, assertions and expected outcomes unchanged. No retry or BUSY acceptance.",
+  "native_successor_run": 42815085769,
+  "native_status": "FAILED_APPLY_UNAVAILABLE_AFTER_AUTHENTICATION",
+  "application_source_revision": "2172a04416e02629a89d15c437056dcd1c967121",
+  "auxiliary_revision": "207d1ff44c0adeb95b4ddaf229e9f1da1f54539e",
+  "gradle_tasks": {
+    "total": 263,
+    "executed": 28,
+    "from_cache": 2,
+    "up_to_date": 233
+  },
+  "limits": "Executor compilation/signing only. No native result is presumed. Original shared 30000-ms native work budget unchanged; wait timeout unchanged. Prior app/executor APKs and failed runs are retained.",
+  "driver": {
+    "file": "apps/pos/apps/android/src/androidTest/kotlin/com/ukkera/pos/android/independent/androidpersistedstopv1/ApslServiceDriver.kt",
+    "sha256": "603faf4d1848558e13372319f930e1350e3a3e828cfa1bab72350f32f74f899c"
+  }
+}

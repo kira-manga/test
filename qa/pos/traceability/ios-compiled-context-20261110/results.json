@@ -1,0 +1,76 @@
+{
+  "date": "2026-11-10",
+  "source_revision": "4b1f896be942c803194c29c6998832b2bb0b6a7b",
+  "source_files": {
+    "apps/pos/core/security/src/iosArm64Main/kotlin/com/ukkera/pos/security/IosInstalledIdentityBuildTarget.kt": "85a777b454bc971847ecb131915a671c427fe13259524acc3a87884239fdaf1c",
+    "apps/pos/core/security/src/iosMain/kotlin/com/ukkera/pos/security/IosInstalledApplicationIdentity.kt": "7010865dad708cdc083ff97f05eb38d899014d37e1a1912063608f640a4747ae",
+    "apps/pos/core/security/src/iosMain/kotlin/com/ukkera/pos/security/IosInstalledIdentityBuildTarget.kt": "4a1e07d3c6c4c63e7eea951aec1497f2a6b2d11790aceb755d730c5794387a54",
+    "apps/pos/core/security/src/iosSimulatorArm64Main/kotlin/com/ukkera/pos/security/IosInstalledIdentityBuildTarget.kt": "19cb132ee623f184531e1fe60379849e0696af1053a6a36d38f8199a92a7f321"
+  },
+  "compile": {
+    "result": "PASS",
+    "tasks": [
+      ":core:security:compileKotlinIosArm64",
+      ":core:security:compileKotlinIosSimulatorArm64"
+    ],
+    "actionable_tasks": 10,
+    "executed_tasks": 4,
+    "note": "Both changed security target compilation tasks executed. An earlier unchanged-source up-to-date invocation is not evidence for the change."
+  },
+  "native_runtime": {
+    "status": "PASS_BOUNDED_SIMULATOR",
+    "source_revision": "7f5320aa5e4bcf16d9661227a58a346756362f75",
+    "auxiliary_revision": "cd871d07af38c00f88a8e71a23d4c950ee21a510",
+    "run_id": 42762460399,
+    "artifact_id": 13738363918,
+    "artifact_name": "pos-ios-native-42762460399-1",
+    "manifest_entries_verified": 88,
+    "manifest_sha256": "f90208a3dfaa06b300d8d830d853a483c378379d3872fcea6ec02100e4d388b2",
+    "tests": 464,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "xml_suites": 45,
+    "simulator_negative_methods": 1,
+    "iphone_startup_pid": 13581,
+    "xcode": "26.6 (17F113)",
+    "ios_sdk": "26.5",
+    "packages": [
+      {
+        "bytes": 25615375,
+        "path": "UkkeraPos-simulator.app.zip",
+        "sha256": "5e7da9af4511b3280f2e2f2fe532ab829a754d93ff84005ac65300faef4350d7"
+      },
+      {
+        "bytes": 27538448,
+        "path": "UkkeraPos-unsigned-device.xcarchive.zip",
+        "sha256": "93013adccdfc303ecbabbd6157e7d4bd5d8487a00211f15b96e328a0473057dd"
+      }
+    ]
+  },
+  "limits": [
+    "The compiled device branch permits the existing runtime checks to run; it is not identity acceptance.",
+    "No positive Apple signing/Keychain/custody or physical-device qualification.",
+    "The existing frozen simulator-negative test remains unchanged; no new oracle authored.",
+    "Independent source review remains pending."
+  ],
+  "ipad_exact_artifact_startup": {
+    "status": "PASS_BOUNDED_STARTUP_ONLY",
+    "run_id": 42764846715,
+    "artifact_id": 13739666123,
+    "artifact_name": "pos-ipad-smoke-42764846715-1",
+    "pid": 5617,
+    "device_name": "iPad Pro 13-inch (M5) (16GB)",
+    "input_verified": {
+      "bytes": 25615375,
+      "path": "UkkeraPos-simulator.app.zip",
+      "sha256": "5e7da9af4511b3280f2e2f2fe532ab829a754d93ff84005ac65300faef4350d7",
+      "source_revision": "7f5320aa5e4bcf16d9661227a58a346756362f75",
+      "input_run_id": 42762460399,
+      "input_artifact_id": 13738363918,
+      "input_artifact_name": "pos-ios-native-42762460399-1"
+    },
+    "screenshot_sha256": "286652491f48b78b29063262166dcdfe2c145ff888230c6c583020e3b10e468a",
+    "rendered_observation": "Unconfigured workspace chooser and isolated training entry rendered. No branch setup or sign-in performed."
+  }
+}

@@ -11,7 +11,13 @@ import com.ukkera.pos.types.*
 
 /** Exact core-native BEFORE cut joins; no historical CommandReadView or employee grant is made. */
 public class LocalSupplierSettlementHistoryProducer(private val stock: LocalStockRepository) : RuntimeHistoryBusinessProducer {
-    override val commands: Set<CommandKey> = setOf(LocalSupplierCashProfile.COMMAND, LocalSupplierCashSupervisorCodec.COMMAND, LocalSupplierSettlementProfile.ALLOCATE_ADVANCE)
+    override val commands: Set<CommandKey> = setOf(
+        LocalSupplierCashProfile.COMMAND,
+        LocalSupplierCashSupervisorCodec.COMMAND,
+        LocalSupplierSettlementProfile.ALLOCATE_ADVANCE,
+        LocalSupplierSettlementProfile.RECORD_NON_CASH,
+        LocalSupplierSettlementProfile.RESOLVE_NON_CASH,
+    )
     override suspend fun join(command: RuntimeHistoricalCommand): Boolean {
         if (command.command !in commands || command.original !is RetainedOriginalV2.Legacy) return false
         val original = (command.original as RetainedOriginalV2.Legacy).evidence
@@ -23,6 +29,8 @@ public class LocalSupplierSettlementHistoryProducer(private val stock: LocalStoc
                 ?: return false
             return applicationRefusal(command, original, request)
         }
+        if (command.command == LocalSupplierSettlementProfile.RECORD_NON_CASH) return recordNonCash(command, original)
+        if (command.command == LocalSupplierSettlementProfile.RESOLVE_NON_CASH) return resolveNonCash(command, original)
         requirePurchasingProducer(original)
         if (command.command == LocalSupplierSettlementProfile.ALLOCATE_ADVANCE) return allocate(command)
         return when (val request = supplierCashApplicationRequest(command.command, command.normalized)) {
@@ -260,6 +268,169 @@ public class LocalSupplierSettlementHistoryProducer(private val stock: LocalStoc
         reader.requireSupplierHydrationCapacity()
         val resources = supplierAdvanceResources(cut, supplier, advance, request) + reader.supplierRecoveryResources + RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, command.actorId)
         command.requireLegacyEffects(supplierAdvanceAllocationEffects(SupplierSettlementWrites(command), command.operationId, request, supplier, cut, advance), resources)
+        return true
+    }
+
+    private suspend fun recordNonCash(command: RuntimeHistoricalCommand, original: RetainedCommandEvidence): Boolean {
+        check(command.authority == RuntimeHistoricalAuthority.EMPLOYEE_COMMAND)
+        if (original.committed) requirePurchasingProducer(original)
+        else check(original.nativeOriginalProvenance == null && original.scope == command.scope &&
+            original.operationId == command.operationId && original.originalActorId == command.actorId &&
+            original.command == command.command && original.semanticDigest == command.semanticDigest &&
+            original.normalized == command.normalized && purchasingNormalize(command.command, command.normalized) == command.normalized &&
+            original.aggregateWrites.isEmpty() && original.claimChanges.isEmpty() && original.jobs.isEmpty())
+        val request = LocalSupplierSettlementCodec.recordNonCash(command.normalized)
+        val reader = PurchasingReader(command)
+        val cut = reader.invoice(request.invoice.invoiceId) ?: error("Original non-cash invoice unavailable")
+        val invoice = purchasingInvoiceClaim(cut.invoice)
+        check(purchasingCaptureSettlementEligible(cut))
+        val supplier = supplierSettlementSupplier(command, invoice.supplierId)
+        requirePurchasingCrossAccounts(reader, cut, stock, command)
+        val existingNonCash = reader.row(LocalSupplierSettlementProfile.NON_CASH, request.settlementId)
+        val existingAllocation = request.allocationId?.let { reader.row(LocalSupplierSettlementProfile.ALLOCATION, it) }
+        val existingAdvance = request.newAdvanceIdForExcess?.let { reader.row(LocalSupplierSettlementProfile.ADVANCE, it) }
+        val existingAdvanceAlloc = request.newAdvanceIdForExcess?.let { reader.row(LocalSupplierSettlementProfile.ADVANCE_ALLOCATIONS, it) }
+        val existingAdvanceReserve = request.newAdvanceIdForExcess?.let { command.claim(nonCashAdvanceReserveClaim(it)) }
+        val existingEvent = reader.row(LocalSupplierSettlementProfile.EVENT, DomainId(command.operationId.value))
+        command.requireRequirement(purchasingRequirement(command.scope, invoice.id, request.invoice.expectedProgressRevision,
+            command.operationId, command.semanticDigest, request.reasonCode, request.amount))
+        val resources = supplierNonCashResources(cut, supplier, request.settlementId, request.evidenceId,
+            listOfNotNull(request.allocationId, request.newAdvanceIdForExcess)) +
+            reader.supplierRecoveryResources + RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, command.actorId)
+        val outcome: ProposedOutcome = try {
+            val actualSupplier = supplier ?: throw PurchaseRejected("purchasing.supplier_required")
+            purchaseRequire(actualSupplier.value.active && request.invoice.supplierId == invoice.supplierId,
+                "purchasing.non_cash.supplier_mismatch")
+            purchaseRequire(cut.payable != null, "purchasing.recognized_payable_required")
+            purchaseRequire(purchasingSupplierSelectionMatches(request.invoice, purchasingSupplierCashBasis(actualSupplier.row, cut)),
+                "purchasing.stale_revision")
+            purchaseRequire(existingEvent == null, "purchasing.identity_already_used")
+            val ledgerState = buildNonCashLedgerState(
+                scope = command.scope,
+                supplierId = invoice.supplierId,
+                cut = cut,
+                conflictingSettlement = existingNonCash,
+                conflictingAdvanceId = request.newAdvanceIdForExcess.takeIf {
+                    existingAdvance != null || existingAdvanceAlloc != null || existingAdvanceReserve != null
+                },
+            )
+            val engineRequest = NonCashSettlementRequest(
+                settlementId = request.settlementId,
+                operationId = command.operationId,
+                scope = InventoryScope(command.scope.companyId, command.scope.branchId),
+                supplierId = request.invoice.supplierId,
+                invoiceId = request.invoice.invoiceId,
+                instrument = request.instrument,
+                documentaryReference = request.documentaryReference,
+                evidenceId = request.evidenceId,
+                paymentAmount = request.amount,
+                allowExcessAsAdvance = request.allowExcessAsAdvance,
+                newAdvanceIdForExcess = request.newAdvanceIdForExcess,
+                requireExternalClearance = request.requireExternalClearance,
+                recordedAt = command.recordedAt,
+            )
+            val entry = when (val result = NonCashSupplierSettlementEngine.settle(ledgerState, engineRequest)) {
+                is SupplierSettlementResult.Rejected -> throw PurchaseRejected("purchasing.non_cash.${result.reason.name.lowercase()}")
+                is SupplierSettlementResult.Updated -> result.entry
+            }
+            if (entry.amountAppliedToInvoice.minor > 0L) {
+                purchaseRequire(request.allocationId != null, "purchasing.non_cash.missing_allocation_id")
+                purchaseRequire(existingAllocation == null, "purchasing.identity_already_used")
+            }
+            val cleared = entry.status == SettlementClearanceStatus.CLEARED
+            requireSupplierInvoiceCapacity(
+                cut = cut,
+                addAllocation = cleared && entry.amountAppliedToInvoice.minor > 0L,
+                addNonCash = true,
+                addNonCashPending = !cleared,
+                addNonCashPendingHasAllocation = !cleared && entry.amountAppliedToInvoice.minor > 0L,
+            )
+            reader.requireSupplierHydrationCapacity()
+            supplierNonCashRecordEffects(SupplierSettlementWrites(command), command.operationId, command.recordedAt, request, actualSupplier, cut, entry)
+        } catch (rejected: PurchaseRejected) {
+            ProposedOutcome.Reject(rejected.code, purchasingResult(rejected.code, invoice.id))
+        }
+        if (original.committed) {
+            command.requireLegacyEffects(outcome as ProposedOutcome.Apply, resources)
+        } else {
+            command.requireNonCashSettlementRecordRejection(outcome as ProposedOutcome.Reject, resources)
+        }
+        return true
+    }
+
+    private suspend fun resolveNonCash(command: RuntimeHistoricalCommand, original: RetainedCommandEvidence): Boolean {
+        check(command.authority == RuntimeHistoricalAuthority.EMPLOYEE_COMMAND)
+        if (original.committed) requirePurchasingProducer(original)
+        else check(original.nativeOriginalProvenance == null && original.scope == command.scope &&
+            original.operationId == command.operationId && original.originalActorId == command.actorId &&
+            original.command == command.command && original.semanticDigest == command.semanticDigest &&
+            original.normalized == command.normalized && purchasingNormalize(command.command, command.normalized) == command.normalized &&
+            original.aggregateWrites.isEmpty() && original.claimChanges.isEmpty() && original.jobs.isEmpty())
+        val request = LocalSupplierSettlementCodec.resolveNonCash(command.normalized)
+        val reader = PurchasingReader(command)
+        val cut = reader.invoice(request.invoice.invoiceId) ?: error("Original non-cash resolution invoice unavailable")
+        val invoice = purchasingInvoiceClaim(cut.invoice)
+        check(purchasingCaptureSettlementEligible(cut))
+        val supplier = supplierSettlementSupplier(command, invoice.supplierId)
+        requirePurchasingCrossAccounts(reader, cut, stock, command)
+        val existingRow = reader.row(LocalSupplierSettlementProfile.NON_CASH, request.settlementId)
+        val existingValue = existingRow?.value?.body as? PurchasingBody.NonCashSettlement
+        val authAmount = existingValue?.value?.amount ?: invoice.total()
+        val targetRow = cut.settlements.nonCashSettlements.singleOrNull { it.row.key.id == request.settlementId }
+        val target = targetRow?.let { (it.value.body as PurchasingBody.NonCashSettlement).value }
+        val existingAllocation = target?.allocationId?.let { reader.row(LocalSupplierSettlementProfile.ALLOCATION, it) }
+        val existingAdvance = target?.excessAdvanceId?.let { reader.row(LocalSupplierSettlementProfile.ADVANCE, it) }
+        val existingAdvanceAlloc = target?.excessAdvanceId?.let { reader.row(LocalSupplierSettlementProfile.ADVANCE_ALLOCATIONS, it) }
+        val existingAdvanceReserve = target?.excessAdvanceId?.let { command.claim(nonCashAdvanceReserveClaim(it)) }
+        val existingEvent = reader.row(LocalSupplierSettlementProfile.EVENT, DomainId(command.operationId.value))
+        command.requireRequirement(purchasingRequirement(command.scope, invoice.id, request.invoice.expectedProgressRevision,
+            command.operationId, command.semanticDigest, request.reasonCode, authAmount))
+        val resources = supplierNonCashResources(cut, supplier, request.settlementId, request.evidenceId,
+            listOfNotNull(target?.allocationId, target?.excessAdvanceId)) +
+            reader.supplierRecoveryResources + RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, command.actorId)
+        val outcome: ProposedOutcome = try {
+            val actualSupplier = supplier ?: throw PurchaseRejected("purchasing.supplier_required")
+            purchaseRequire(actualSupplier.value.active && request.invoice.supplierId == invoice.supplierId,
+                "purchasing.non_cash.supplier_mismatch")
+            purchaseRequire(cut.payable != null, "purchasing.recognized_payable_required")
+            purchaseRequire(purchasingSupplierSelectionMatches(request.invoice, purchasingSupplierCashBasis(actualSupplier.row, cut)),
+                "purchasing.stale_revision")
+            purchaseRequire(existingEvent == null, "purchasing.identity_already_used")
+            val row = targetRow ?: throw PurchaseRejected("purchasing.non_cash.settlement_not_found_or_already_final")
+            val before = checkNotNull(target)
+            purchaseRequire(before.invoiceId == invoice.id && before.supplierId == invoice.supplierId,
+                "purchasing.non_cash.invoice_mismatch")
+            purchaseRequire(row.row.revision == request.expectedSettlementRevision, "purchasing.stale_revision")
+            val ledgerState = buildNonCashLedgerState(
+                scope = command.scope,
+                supplierId = invoice.supplierId,
+                cut = cut,
+                conflictingSettlement = null,
+                conflictingAdvanceId = before.excessAdvanceId.takeIf { existingAdvance != null || existingAdvanceAlloc != null },
+            )
+            when (val result = NonCashSupplierSettlementEngine.resolvePendingClearance(
+                ledgerState, request.settlementId, command.operationId, request.cleared, command.recordedAt,
+            )) {
+                is SupplierSettlementResult.Rejected -> throw PurchaseRejected("purchasing.non_cash.${result.reason.name.lowercase()}")
+                is SupplierSettlementResult.Updated -> Unit
+            }
+            if (before.excessAdvanceId != null) {
+                purchaseRequire(existingAdvanceReserve == before.id, "purchasing.non_cash.advance_reserve_mismatch")
+            }
+            if (request.cleared && before.amountAppliedToInvoice.minor > 0L) {
+                purchaseRequire(existingAllocation == null, "purchasing.identity_already_used")
+            }
+            requireSupplierInvoiceCapacity(cut = cut, resolvingNonCash = before, resolvingNonCashCleared = request.cleared)
+            reader.requireSupplierHydrationCapacity()
+            supplierNonCashResolveEffects(SupplierSettlementWrites(command), command.operationId, command.recordedAt, request, actualSupplier, cut, row)
+        } catch (rejected: PurchaseRejected) {
+            ProposedOutcome.Reject(rejected.code, purchasingResult(rejected.code, invoice.id))
+        }
+        if (original.committed) {
+            command.requireLegacyEffects(outcome as ProposedOutcome.Apply, resources)
+        } else {
+            command.requireNonCashSettlementResolveRejection(outcome as ProposedOutcome.Reject, resources)
+        }
         return true
     }
 }

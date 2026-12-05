@@ -1,0 +1,268 @@
+{
+  "createdAtUtc": "2026-10-28T17:50:25.148723+00:00",
+  "baseCommit": "27baf44",
+  "sourceFingerprint": "ac518677d35afb6ac935ef8135586b590b7d9ca12888c19ffd59ab2706206420",
+  "readiness": "INCOMPLETE_NOT_OWNER_READY",
+  "centralImplementationAndVerification": "HELD_NOT_RUN",
+  "ownership": {
+    "passwordWorkflowImplementer": "/root",
+    "passwordSeparateSourceReviewer": "/root/android_installation_troubleshooter",
+    "historicalTestDesigner": "HISTORICAL_UNKNOWN",
+    "testRelocationExecutor": "/root/android_installation_troubleshooter",
+    "integratorAndRunExecutor": "/root",
+    "sdkUIntCorrectionAndMaterializerAuthor": "/root/android_installation_troubleshooter",
+    "sdkSourceReviewerPinCorrectionAndExecutor": "/root"
+  },
+  "tests": {
+    "packet": ".workspace/shared-password-regression-portability-20261028",
+    "sealSha256": "991bd42c10f8c060428010d22bfb1419c61d938409b6bbe6f5853c6aa4c84951",
+    "frozenBeforeExecution": true,
+    "originalPortableMethods": 8,
+    "jvmOnlyReflectionMethods": 1,
+    "expectationsChanged": false,
+    "jvmExecutions": 9,
+    "androidHostExecutions": 8,
+    "realPlatformCrypto": true,
+    "pepper": "SYNTHETIC_NOT_OS_QUALIFIED",
+    "ios": "NOT_RUN",
+    "independentBusinessOrNativeAcceptance": "NOT_CLAIMED",
+    "unresolvedBlockers": [
+      "Two historical security table-expectation failures, not rerun or weakened",
+      "Obsolete database raw-throttle fixture, not compiled or weakened",
+      "Full independently frozen lifecycle/native/RPC/restart/backup/device cases unverified"
+    ]
+  },
+  "runs": [
+    {
+      "packet": "apps/pos/.workspace/evidence/shared-password-regressions/20261028T173239.704707Z-8b59a47ceb314c36be0df63855167ad1",
+      "verificationSha256": "d8b178af105443a715ac2f6890be1d56b4b1946b669c95f3a4222271619a7e40",
+      "status": "PASS_HISTORICAL_PORTABLE_REGRESSIONS_NOT_ACCEPTANCE",
+      "sourceFingerprint": "ac518677d35afb6ac935ef8135586b590b7d9ca12888c19ffd59ab2706206420",
+      "sourcesUnchangedDuringRun": true,
+      "failures": [],
+      "phases": [
+        {
+          "label": "shared-password-portable-regressions",
+          "command": [
+            "./gradlew",
+            ":core:security:jvmTest",
+            "--tests",
+            "com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest",
+            "--tests",
+            "com.ukkera.pos.security.JvmLocalPasswordHasherTest",
+            "--rerun",
+            ":core:security:testAndroidHostTest",
+            "--tests",
+            "com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest",
+            "--rerun",
+            "--console=plain",
+            "--max-workers=1",
+            "--no-daemon",
+            "--no-configuration-cache",
+            "--no-configure-on-demand",
+            "--no-build-cache",
+            "--init-script",
+            "tools/local_only_guard.gradle",
+            "--offline"
+          ],
+          "status": "PASS",
+          "exitCode": 0,
+          "durationSeconds": 93.776,
+          "logSha256": "453937abcb0be2760bc1e2d0ce7cdd097d227ff02499c16f6f43cd3bc8c63690"
+        }
+      ],
+      "tests": {
+        "jvmTest": {
+          "status": "PASS_HISTORICAL_REGRESSIONS_NOT_ACCEPTANCE",
+          "totals": {
+            "tests": 9,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "cases": [
+            [
+              "com.ukkera.pos.security.JvmLocalPasswordHasherTest",
+              "principalAndPermitCannotBeDecodedFromBodyOrConstructedThroughPublicSourceConstructor[jvm]"
+            ],
+            [
+              "com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest",
+              "boundsAndRedactionAreEnforcedBeforeCryptographicWork[jvm]"
+            ],
+            [
+              "com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest",
+              "copyingVerifierIntoAnotherAccountDoesNotTransferTheCredential[jvm]"
+            ],
+            [
+              "com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest",
+              "expensiveVerifierHasNoUnboundedWaitingPasswordQueue[jvm]"
+            ],
+            [
+              "com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest",
+              "keyLockOrLossPreservesRecordAndDoesNotBecomeMismatchOrSuccess[jvm]"
+            ],
+            [
+              "com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest",
+              "passwordIsNotTrimmedNormalizedOrNullTerminated[jvm]"
+            ],
+            [
+              "com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest",
+              "productionRandomSaltMakesEqualPasswordsHaveDifferentVerifiers[jvm]"
+            ],
+            [
+              "com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest",
+              "reviewedProvidersMatchIndependentPythonPbkdf2HmacKnownAnswer[jvm]"
+            ],
+            [
+              "com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest",
+              "unsupportedOrUnqualifiedOsKeyContextNeverFallsBackToPlainPbkdf2OrMemoryKey[jvm]"
+            ]
+          ]
+        },
+        "testAndroidHostTest": {
+          "status": "PASS_HISTORICAL_REGRESSIONS_NOT_ACCEPTANCE",
+          "totals": {
+            "tests": 8,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "cases": [
+            [
+              "com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest",
+              "boundsAndRedactionAreEnforcedBeforeCryptographicWork"
+            ],
+            [
+              "com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest",
+              "copyingVerifierIntoAnotherAccountDoesNotTransferTheCredential"
+            ],
+            [
+              "com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest",
+              "expensiveVerifierHasNoUnboundedWaitingPasswordQueue"
+            ],
+            [
+              "com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest",
+              "keyLockOrLossPreservesRecordAndDoesNotBecomeMismatchOrSuccess"
+            ],
+            [
+              "com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest",
+              "passwordIsNotTrimmedNormalizedOrNullTerminated"
+            ],
+            [
+              "com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest",
+              "productionRandomSaltMakesEqualPasswordsHaveDifferentVerifiers"
+            ],
+            [
+              "com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest",
+              "reviewedProvidersMatchIndependentPythonPbkdf2HmacKnownAnswer"
+            ],
+            [
+              "com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest",
+              "unsupportedOrUnqualifiedOsKeyContextNeverFallsBackToPlainPbkdf2OrMemoryKey"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-compile/20261028T173708.845013Z-91a5b44be31e40b9b67801d3d37418ec",
+      "verificationSha256": "e1a3b95441f276763f73219c305ecd1a4d395168cb86886f6822c9c61e8edeea",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "sourceFingerprint": "ac518677d35afb6ac935ef8135586b590b7d9ca12888c19ffd59ab2706206420",
+      "sourcesUnchangedDuringRun": true,
+      "failures": [],
+      "phases": [
+        {
+          "label": "essential-local-compile",
+          "command": [
+            "./gradlew",
+            ":adapters:app-gateway:compileKotlinJvm",
+            ":apps:desktop:compileKotlin",
+            ":apps:android:compileLocalTestingKotlin",
+            "--console=plain",
+            "--max-workers=1",
+            "--no-daemon",
+            "--no-configuration-cache",
+            "--no-configure-on-demand",
+            "--init-script",
+            "tools/local_only_guard.gradle",
+            "--offline",
+            "--no-build-cache"
+          ],
+          "status": "PASS",
+          "exitCode": 0,
+          "durationSeconds": 372.278,
+          "logSha256": "eef1e8e2d0326945282ca08e050c514b7c8733b89d10a912970ecca9f7cb3bfb"
+        }
+      ],
+      "tests": {}
+    }
+  ],
+  "integrationRecords": [
+    {
+      "path": "apps/pos/.workspace/lead-shared-password-policy-integration-20261028/integration.json",
+      "sha256": "41235b6ac297c2c1953402a43af75e6f05a4e63ce9b68356f94323e95bb30578"
+    },
+    {
+      "path": "apps/pos/.workspace/lead-shared-password-regression-integration-20261028/integration.json",
+      "sha256": "be5be71690afa73f8b157cfc5606889522f6387a0e5db6f557648ef0ea64244a"
+    },
+    {
+      "path": "apps/pos/.workspace/lead-sdk-clock-uint-integration-20261028/integration.json",
+      "sha256": "681692a11b9d6158e44d359373a4a4620104c1a019adc3558175b57c76fe4fce"
+    },
+    {
+      "path": "apps/pos/.workspace/lead-sdk-clock-uint-integration-20261028/instrumentation-pin-supplement.json",
+      "sha256": "58b182e2ed713356a68265e128ff2e952bb249786907207eaaa601e8e6e88713"
+    }
+  ],
+  "passwordSourceReview": {
+    "path": "apps/pos/.workspace/shared-password-policy-source-review-20261028/REVIEW.md",
+    "sha256": "6e7ad210d1c76763cb989b5eff8fbf3c8dd5f44268eae520efbb5746141703b9",
+    "scope": "SOURCE_ONLY_SEPARATE_REVIEW_NOT_NATIVE_QUALIFICATION"
+  },
+  "sdkProducer": {
+    "packet": "apps/pos/.workspace/sdk-builds/d2c978a2df5c9a32ccee037a0abf92fd8af30837e93f48c1257839b166849760/preparation/83629f948e944789a93bcfe419bc512d",
+    "preparationSha256": "1bc8704de5131b9dc6440b6f43ea01053e44ee738d542119a6000ed81d925aad",
+    "status": "FAIL_PREPARATION_NOT_QUALIFICATION",
+    "sourceRecipeSha256": "d2c978a2df5c9a32ccee037a0abf92fd8af30837e93f48c1257839b166849760",
+    "startedAtUtc": "2026-10-28T17:23:29.193117+00:00",
+    "finishedAtUtc": "2026-10-28T17:28:18.306594+00:00",
+    "reserveStopReason": "HOST_MEMORY_RESERVE",
+    "failures": [
+      {
+        "message": "HOST_MEMORY_RESERVE",
+        "type": "RuntimeError"
+      }
+    ],
+    "sourceAndOutputs": "CONSUMED_PRESERVED_DO_NOT_RERUN_MATERIALIZER",
+    "receipts": "NULL_NO_SDK_QUALIFICATION_OR_OPERATIONAL_RPC"
+  },
+  "requirementRegister": {
+    "path": "REQUIREMENT-STATUS.csv",
+    "features": 105,
+    "originalScenarios": 141,
+    "gates": 79,
+    "completePasses": 0,
+    "localMixedNotRun": 318,
+    "centralOnlyDeferred": 7,
+    "allLocalAndMixedObligationsRetained": true
+  },
+  "stagedNotIncluded": [
+    "Common backup/recovery workflow extraction",
+    "Device admission and shared v1/v2 effective-policy codec",
+    "Common SDK LAN owner/RPC/prelude/session replacement",
+    "Lead common UI attachment-key/controller invalidation work",
+    "SDK consumer dependency edges and automatic initial-message demultiplexing"
+  ],
+  "androidArtifact": {
+    "status": "NO_NEW_APK_OR_DEVICE_RUN",
+    "historicalApk": "apps/pos/.workspace/delivery/android-local-testing/20261028T124035.315111Z/ukkera-pos-testing.apk",
+    "sha256": "b752b9119ca04894555c12e218ce8760cf81a9be6598d24ee2cce0b2cdead47d"
+  },
+  "resourcePolicy": {
+    "freeDiskGiB": 4,
+    "availableMemoryGiB": 6,
+    "heavyOperationLimit": 1
+  }
+}

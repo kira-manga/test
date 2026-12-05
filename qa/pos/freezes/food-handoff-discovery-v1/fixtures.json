@@ -1,0 +1,2514 @@
+{
+  "design": "food-handoff-discovery-v1",
+  "fixture_version": "1.0.0",
+  "author": "/root/handoff_test_design",
+  "provenance": "New requirements-only synthetic fixtures. Not copied from another suite. All monetary oracles calculated from the declared prices, recipes and custody; no production calculator used.",
+  "provisioning": {
+    "environment": "isolated local qualification, never live or a demo/in-memory substitute",
+    "method": "Use approved synthetic provisioned-local fixture or actual local setup, then actual production commands/persistence. The fixture does not claim initial central registration. Do not install a default production administrator. No central imitation, real credentials, network publication, real charges or fiscal submissions.",
+    "reset": "Each case and variant uses its own fresh independent branch database/identity namespace and opening balances. State setup is not a test result. Do not accumulate unrelated variants.",
+    "ids": "UUIDs in this document are fixed deterministic fixture-only aliases, not a prescription for production ID generation. If production generates IDs, bind each alias to its observed creation result once and preserve that exact mapping through every retry/restart/restore. Never regenerate an ID to hide rejection.",
+    "versions": "v(order,stage), a(employee) and p(branch) are exact revisions captured from successful setup/provisioning operations, not from the discovery response under test. Wire revisions as decimal strings. No assumed revision increment size. A new committed order transition must expose an authoritative current revision; reads/rejections cannot change business revisions.",
+    "clock": "2026-10-20T09:00:00Z; offer i at +i seconds; branch time zone Africa/Cairo, business cutoff 04:00. Master sequence, not this clock, decides races.",
+    "monetary_representation": "EGP minor units as exact integer strings. Quantities use exact g, ml and whole cups; costs preserve precision until monetary posting. Tax 14% is synthetic arithmetic, not an Egypt legal-rate claim.",
+    "permissions": "Named semantic grants are fixture behavior, not guessed implementation permission keys. Executor maps to production permission configuration before execution and records mapping. All unlisted grants denied. Active employees need their own authenticated admitted session to act; receiving an offer is not a grant to operate a drawer.",
+    "sensitive_data": "No real people. Optional customer: Synthetic Diner 01, diner-01@example.invalid, +12025550101, QA Kitchen Lane 12 (synthetic), Cairo. Hidden stock costs/payment evidence/customer contact are canaries, never exposed without appropriate scope."
+  },
+  "organizations": [
+    {
+      "alias": "ORG-FHD",
+      "id": "c3300119-16fb-5179-a1cf-4ffa90fc89c7",
+      "companies": [
+        "COMP-R",
+        "COMP-C",
+        "COMP-CLOTHING"
+      ]
+    },
+    {
+      "alias": "ORG-X",
+      "id": "b1659d32-fad9-529d-ba72-b0ed1a427da2",
+      "companies": [
+        "COMP-X"
+      ]
+    }
+  ],
+  "companies": [
+    {
+      "alias": "COMP-R",
+      "id": "452bfda6-6636-5009-924e-4901e401d2aa",
+      "organization": "ORG-FHD",
+      "activity": "RESTAURANT",
+      "branches": [
+        "R-A",
+        "R-B"
+      ]
+    },
+    {
+      "alias": "COMP-C",
+      "id": "e1a290c3-990f-5d44-a849-cd96ce4fd132",
+      "organization": "ORG-FHD",
+      "activity": "CAFE",
+      "branches": [
+        "C-A"
+      ]
+    },
+    {
+      "alias": "COMP-CLOTHING",
+      "id": "9071fd8f-4710-5064-bb5a-427f76e0ebd8",
+      "organization": "ORG-FHD",
+      "activity": "CLOTHING",
+      "branches": [
+        "CLOTH-A"
+      ],
+      "purpose": "scope canary only; no clothing completion claim"
+    },
+    {
+      "alias": "COMP-X",
+      "id": "7ea442a0-1458-553f-ae5c-04baf142efc6",
+      "organization": "ORG-X",
+      "activity": "RESTAURANT",
+      "branches": [
+        "X-A"
+      ]
+    }
+  ],
+  "branches": [
+    {
+      "alias": "R-A",
+      "id": "29bcad76-300a-5a64-aedf-b7a0ed6583a6",
+      "currency": "EGP",
+      "timezone": "Africa/Cairo",
+      "warehouse": "b45e5a35-ec66-5047-aa7d-121e9dc1c9fa",
+      "master_device": "2f113539-eb20-5960-a9fb-e66fa7a32a12",
+      "client_devices": [
+        "56d43cee-8a38-58ad-b958-448010ad0445",
+        "c9dc6a92-a2bf-58bb-aa94-d351cfee08c3"
+      ]
+    },
+    {
+      "alias": "R-B",
+      "id": "b9ebf809-4a4c-5f7b-9b38-fe107ded32ce",
+      "currency": "EGP",
+      "timezone": "Africa/Cairo",
+      "warehouse": "9511f316-a315-58ca-b494-e4027d347233",
+      "master_device": "05a70eb0-c2be-5da0-b4be-83b67a1ca8fc",
+      "client_devices": [
+        "bb3aaabd-fbbb-5fe0-a470-1fc43d1a50e7",
+        "b26511c9-c1fb-5811-8cf6-a77a52f32fa3"
+      ]
+    },
+    {
+      "alias": "C-A",
+      "id": "ecbcf27d-eb71-597e-8f4f-acc6c7c59128",
+      "currency": "EGP",
+      "timezone": "Africa/Cairo",
+      "warehouse": "a31ef500-49a0-5546-9498-934c4cfab56a",
+      "master_device": "25ed463f-3a8e-5e73-82a1-838d71ea519a",
+      "client_devices": [
+        "f5a43276-b88e-5336-b09e-7d409c374aa4",
+        "218e67fb-8003-54bc-8739-08c5dfeb0bf7"
+      ]
+    },
+    {
+      "alias": "CLOTH-A",
+      "id": "b5b7f9e1-923f-56a3-b447-9a5e8f8427bd",
+      "currency": "EGP",
+      "timezone": "Africa/Cairo",
+      "warehouse": "e1226c3d-ce8d-59e4-abb9-4c737b9e5ab8",
+      "master_device": "49080c77-adb3-5b69-8c61-ac6f8d7c79bd",
+      "client_devices": [
+        "c2f9d859-8527-5dd2-a1c8-aa8b391af5f3",
+        "7f7c178a-199f-5b1f-9558-170ede3f6525"
+      ]
+    },
+    {
+      "alias": "X-A",
+      "id": "4419e4f0-fe0d-568d-a102-86ee54104d88",
+      "currency": "EGP",
+      "timezone": "Africa/Cairo",
+      "warehouse": "75ce3e5b-74a6-571d-97ab-32e2fc66280c",
+      "master_device": "77e51f84-bb96-5155-b2b4-66dd4c7b7846",
+      "client_devices": [
+        "e4f04704-1d7e-5fb4-8778-1251d9ab64b4",
+        "e0d1cdfc-d941-5bb9-842b-9a23c39def2a"
+      ]
+    }
+  ],
+  "people": [
+    {
+      "alias": "R-WAIT",
+      "id": "ca47a483-4d86-5e48-a3c0-63d5dde6f07d",
+      "branch": "R-A",
+      "label": "Salma / سلمى",
+      "active": true,
+      "semantic_grants": [
+        "own-food-read",
+        "own-food-edit",
+        "offer-own-handoff",
+        "cancel-own-pending-offer",
+        "create-food-order"
+      ],
+      "explicit_denies": [],
+      "account_revision": "capture from verified provisioning result as a(R-WAIT)",
+      "policy_revision": "capture from activated policy result as p(R-A)"
+    },
+    {
+      "alias": "R-CASH-A",
+      "id": "3f7602c7-4dfd-5ff6-930a-ed80ba07bd6b",
+      "branch": "R-A",
+      "label": "Mariam / مريم",
+      "active": true,
+      "semantic_grants": [
+        "own-food-read",
+        "own-food-edit",
+        "offer-own-handoff",
+        "cancel-own-pending-offer",
+        "accept-addressed-handoff",
+        "collect-own-order",
+        "own-drawer-read",
+        "create-food-order"
+      ],
+      "explicit_denies": [],
+      "account_revision": "capture from verified provisioning result as a(R-CASH-A)",
+      "policy_revision": "capture from activated policy result as p(R-A)"
+    },
+    {
+      "alias": "R-CASH-B",
+      "id": "b1ead469-2034-5fe6-ba81-50883b017dd5",
+      "branch": "R-A",
+      "label": "Omar / عمر",
+      "active": true,
+      "semantic_grants": [
+        "own-food-read",
+        "own-food-edit",
+        "offer-own-handoff",
+        "cancel-own-pending-offer",
+        "accept-addressed-handoff",
+        "collect-own-order",
+        "own-drawer-read",
+        "create-food-order"
+      ],
+      "explicit_denies": [],
+      "account_revision": "capture from verified provisioning result as a(R-CASH-B)",
+      "policy_revision": "capture from activated policy result as p(R-A)"
+    },
+    {
+      "alias": "R-MANAGER",
+      "id": "8dd640aa-afce-548b-ac05-37bf9341f130",
+      "branch": "R-A",
+      "label": "Huda / هدى",
+      "active": true,
+      "semantic_grants": [
+        "branch-operational-audit",
+        "reassign-with-reason",
+        "scoped-payment-recovery",
+        "approve-charge-waiver"
+      ],
+      "explicit_denies": [],
+      "account_revision": "capture from verified provisioning result as a(R-MANAGER)",
+      "policy_revision": "capture from activated policy result as p(R-A)"
+    },
+    {
+      "alias": "R-AUDITOR",
+      "id": "04dd35f3-121a-5c7d-9570-ce5c46e07f1d",
+      "branch": "R-A",
+      "label": "Audit reader / قارئ التدقيق",
+      "active": true,
+      "semantic_grants": [
+        "branch-operational-audit"
+      ],
+      "explicit_denies": [],
+      "account_revision": "capture from verified provisioning result as a(R-AUDITOR)",
+      "policy_revision": "capture from activated policy result as p(R-A)"
+    },
+    {
+      "alias": "R-OTHER",
+      "id": "0f9cfaa0-5326-5684-87a5-91f5cfecdcf2",
+      "branch": "R-A",
+      "label": "Other owner / مالك آخر",
+      "active": true,
+      "semantic_grants": [
+        "own-food-read",
+        "own-food-edit",
+        "offer-own-handoff",
+        "cancel-own-pending-offer",
+        "accept-addressed-handoff",
+        "create-food-order"
+      ],
+      "explicit_denies": [],
+      "account_revision": "capture from verified provisioning result as a(R-OTHER)",
+      "policy_revision": "capture from activated policy result as p(R-A)"
+    },
+    {
+      "alias": "R-KDS",
+      "id": "aa737000-8a0a-598d-b5d3-8b6989af0bf8",
+      "branch": "R-A",
+      "label": "Hot station / محطة ساخنة",
+      "active": true,
+      "semantic_grants": [
+        "assigned-hot-task-read",
+        "assigned-hot-task-start-ready",
+        "confirm-before-start-cancel"
+      ],
+      "explicit_denies": [],
+      "account_revision": "capture from verified provisioning result as a(R-KDS)",
+      "policy_revision": "capture from activated policy result as p(R-A)"
+    },
+    {
+      "alias": "R-COURIER",
+      "id": "125df62d-c1b3-51c2-90ec-86bcdef48a9a",
+      "branch": "R-A",
+      "label": "Assigned courier / مندوب محدد",
+      "active": true,
+      "semantic_grants": [
+        "assigned-delivery-read",
+        "assigned-delivery-record"
+      ],
+      "explicit_denies": [],
+      "account_revision": "capture from verified provisioning result as a(R-COURIER)",
+      "policy_revision": "capture from activated policy result as p(R-A)"
+    },
+    {
+      "alias": "R-RETURNS",
+      "id": "aeada048-a5d2-5ea2-bf59-94da5d8abc0d",
+      "branch": "R-A",
+      "label": "Receipt operator / موظف إيصال",
+      "active": true,
+      "semantic_grants": [
+        "limited-same-branch-receipt-read",
+        "same-branch-return"
+      ],
+      "explicit_denies": [],
+      "account_revision": "capture from verified provisioning result as a(R-RETURNS)",
+      "policy_revision": "capture from activated policy result as p(R-A)"
+    },
+    {
+      "alias": "R-DISABLED",
+      "id": "879dc311-5a7b-560d-afe2-8f080ffdddf3",
+      "branch": "R-A",
+      "label": "Disabled / معطل",
+      "active": false,
+      "semantic_grants": [
+        "accept-addressed-handoff",
+        "own-food-read"
+      ],
+      "explicit_denies": [],
+      "account_revision": "capture from verified provisioning result as a(R-DISABLED)",
+      "policy_revision": "capture from activated policy result as p(R-A)"
+    },
+    {
+      "alias": "R-DENIED",
+      "id": "e6215a84-d4b2-501f-b292-9f5f0c5eca28",
+      "branch": "R-A",
+      "label": "Denied acceptance / قبول مرفوض",
+      "active": true,
+      "semantic_grants": [
+        "own-food-read",
+        "accept-addressed-handoff"
+      ],
+      "explicit_denies": [
+        "accept-addressed-handoff"
+      ],
+      "account_revision": "capture from verified provisioning result as a(R-DENIED)",
+      "policy_revision": "capture from activated policy result as p(R-A)"
+    },
+    {
+      "alias": "R-B-SALMA",
+      "id": "3707e20f-5135-5e2a-9366-11adcbdded82",
+      "branch": "R-B",
+      "label": "Salma other account / سلمى حساب آخر",
+      "active": true,
+      "semantic_grants": [
+        "own-food-read",
+        "own-food-edit",
+        "accept-addressed-handoff",
+        "create-food-order"
+      ],
+      "explicit_denies": [],
+      "account_revision": "capture from verified provisioning result as a(R-B-SALMA)",
+      "policy_revision": "capture from activated policy result as p(R-B)"
+    },
+    {
+      "alias": "C-WAIT",
+      "id": "b6d6f9d0-6f42-5f7a-82b8-cfb12c5d968f",
+      "branch": "C-A",
+      "label": "Noura / نورا",
+      "active": true,
+      "semantic_grants": [
+        "own-food-read",
+        "own-food-edit",
+        "offer-own-handoff",
+        "cancel-own-pending-offer",
+        "create-food-order"
+      ],
+      "explicit_denies": [],
+      "account_revision": "capture from verified provisioning result as a(C-WAIT)",
+      "policy_revision": "capture from activated policy result as p(C-A)"
+    },
+    {
+      "alias": "C-CASH-A",
+      "id": "adb1a1c6-896b-500c-b0cc-11c63fddf920",
+      "branch": "C-A",
+      "label": "Cara / كارا",
+      "active": true,
+      "semantic_grants": [
+        "own-food-read",
+        "own-food-edit",
+        "offer-own-handoff",
+        "cancel-own-pending-offer",
+        "accept-addressed-handoff",
+        "collect-own-order",
+        "own-drawer-read",
+        "create-food-order"
+      ],
+      "explicit_denies": [],
+      "account_revision": "capture from verified provisioning result as a(C-CASH-A)",
+      "policy_revision": "capture from activated policy result as p(C-A)"
+    },
+    {
+      "alias": "C-CASH-B",
+      "id": "f4b64c23-1e98-5248-883b-a5494864171d",
+      "branch": "C-A",
+      "label": "Dima / ديما",
+      "active": true,
+      "semantic_grants": [
+        "own-food-read",
+        "own-food-edit",
+        "offer-own-handoff",
+        "cancel-own-pending-offer",
+        "accept-addressed-handoff",
+        "collect-own-order",
+        "own-drawer-read",
+        "create-food-order"
+      ],
+      "explicit_denies": [],
+      "account_revision": "capture from verified provisioning result as a(C-CASH-B)",
+      "policy_revision": "capture from activated policy result as p(C-A)"
+    },
+    {
+      "alias": "C-MANAGER",
+      "id": "82ee54d7-2a14-5f3f-82c6-8a7dde1d40c7",
+      "branch": "C-A",
+      "label": "Cafe manager / مدير المقهى",
+      "active": true,
+      "semantic_grants": [
+        "branch-operational-audit",
+        "reassign-with-reason",
+        "scoped-payment-recovery"
+      ],
+      "explicit_denies": [],
+      "account_revision": "capture from verified provisioning result as a(C-MANAGER)",
+      "policy_revision": "capture from activated policy result as p(C-A)"
+    },
+    {
+      "alias": "C-KDS",
+      "id": "01f643a2-5a9c-5f73-b201-096165f7dbaf",
+      "branch": "C-A",
+      "label": "Coffee station / محطة قهوة",
+      "active": true,
+      "semantic_grants": [
+        "assigned-coffee-task-read",
+        "assigned-coffee-task-start-ready",
+        "confirm-before-start-cancel"
+      ],
+      "explicit_denies": [],
+      "account_revision": "capture from verified provisioning result as a(C-KDS)",
+      "policy_revision": "capture from activated policy result as p(C-A)"
+    },
+    {
+      "alias": "C-COURIER",
+      "id": "e91d9314-6f4d-5114-9c7f-3e053bfdf9d5",
+      "branch": "C-A",
+      "label": "Cafe courier / مندوب المقهى",
+      "active": true,
+      "semantic_grants": [
+        "assigned-delivery-read",
+        "assigned-delivery-record"
+      ],
+      "explicit_denies": [],
+      "account_revision": "capture from verified provisioning result as a(C-COURIER)",
+      "policy_revision": "capture from activated policy result as p(C-A)"
+    },
+    {
+      "alias": "X-CASH",
+      "id": "7e29f609-8e01-58d6-bbba-0acd85982374",
+      "branch": "X-A",
+      "label": "Foreign organization / مؤسسة أخرى",
+      "active": true,
+      "semantic_grants": [
+        "own-food-read",
+        "accept-addressed-handoff"
+      ],
+      "explicit_denies": [],
+      "account_revision": "capture from verified provisioning result as a(X-CASH)",
+      "policy_revision": "capture from activated policy result as p(X-A)"
+    }
+  ],
+  "account_constraints": [
+    "R-WAIT and R-B-SALMA are the same synthetic person but different branch accounts; no permissions, tokens or drawers cross that boundary.",
+    "One active interactive session per account; explicit device move revokes the previous session. Kitchen/courier accounts are narrow service identities.",
+    "R-MANAGER/C-MANAGER have no implicit ordinary-owner or drawer-custody bypass. Recovery/reassignment requires own authentication, scoped authority and reason.",
+    "R-AUDITOR may inspect test evidence but cannot offer, accept, cancel or reassign.",
+    "R-DENIED has explicit acceptance deny despite a role allow."
+  ],
+  "drawers": [
+    {
+      "alias": "R-DRAW-A",
+      "custodian": "R-CASH-A",
+      "opening_minor": "100000"
+    },
+    {
+      "alias": "R-DRAW-B",
+      "custodian": "R-CASH-B",
+      "opening_minor": "70000"
+    },
+    {
+      "alias": "C-DRAW-A",
+      "custodian": "C-CASH-A",
+      "opening_minor": "50000"
+    },
+    {
+      "alias": "C-DRAW-B",
+      "custodian": "C-CASH-B",
+      "opening_minor": "40000"
+    }
+  ],
+  "restaurant": {
+    "fixture": "FHD-R",
+    "branch": "R-A",
+    "activity": "RESTAURANT",
+    "channels": [
+      "DINE_IN",
+      "TAKEAWAY",
+      "DELIVERY"
+    ],
+    "catalog_revision": "pinned R catalog release",
+    "tax": "0.14",
+    "rounding": "half-up at declared minor-unit boundary; no rounding ambiguity in these amounts",
+    "discounts": [],
+    "tips_enabled": false,
+    "ingredients": [
+      {
+        "alias": "R-RICE",
+        "opening_quantity": "6000",
+        "unit": "g",
+        "unit_cost_egp": "0.08",
+        "opening_value_minor": "48000"
+      },
+      {
+        "alias": "R-CHICKEN",
+        "opening_quantity": "6000",
+        "unit": "g",
+        "unit_cost_egp": "0.20",
+        "opening_value_minor": "120000"
+      },
+      {
+        "alias": "R-OIL",
+        "opening_quantity": "1000",
+        "unit": "ml",
+        "unit_cost_egp": "0.10",
+        "opening_value_minor": "10000"
+      }
+    ],
+    "stock_conditions": "All opening stock released/sellable, one explicitly identified lot per ingredient in R-A warehouse; no prior reservations, quarantine or expiry. Lot expiry 2027-01-31 for this synthetic run. Opening inventory value 178000 minor; opening sales/tax/collections zero.",
+    "product": {
+      "alias": "R-BOWL",
+      "id": "8f40e147-9e81-5983-9b77-6248cef8731b",
+      "label": "Lemon rice bowl / طبق أرز بالليمون",
+      "stock_type": "made-to-order recipe, not stocked parent",
+      "required_choice": "chicken preparation = grilled",
+      "base_inclusive_price_minor": "11400",
+      "net_minor": "10000",
+      "tax_minor": "1400",
+      "recipe_revision": "R-RECIPE-1",
+      "recipe": [
+        {
+          "ingredient": "R-RICE",
+          "quantity": "150",
+          "unit": "g"
+        },
+        {
+          "ingredient": "R-CHICKEN",
+          "quantity": "120",
+          "unit": "g"
+        },
+        {
+          "ingredient": "R-OIL",
+          "quantity": "10",
+          "unit": "ml"
+        }
+      ],
+      "base_portion_cost_minor": "3700",
+      "station": "R-HOT",
+      "modifier": {
+        "alias": "R-EXTRA-CHICKEN",
+        "additional_chicken_g": "60",
+        "additional_inclusive_price_minor": "2280",
+        "additional_net_minor": "2000",
+        "additional_tax_minor": "280",
+        "additional_cost_minor": "1200",
+        "modified_total_gross_minor": "13680",
+        "modified_total_cost_minor": "4900"
+      },
+      "notes": "No onion note has no recipe/price effect in this fixture; no undeclared substitution."
+    },
+    "charges": {
+      "dine_in_service": {
+        "rate": "0.10",
+        "base": "item net after discounts",
+        "tax": "0.14"
+      },
+      "takeaway_service_minor": "0",
+      "takeaway_delivery_minor": "0",
+      "delivery_fee_net_minor": "2000",
+      "delivery_fee_tax_minor": "280",
+      "packaging_minor": "0"
+    },
+    "order": {
+      "alias": "R-O3",
+      "id": "fcd4b265-fd1f-5c31-a0f2-b90ba1ca51f3",
+      "creator": "R-WAIT",
+      "initial_owner": "R-WAIT",
+      "service": "DINE_IN",
+      "table": "R-T12",
+      "seat_notes": "Seats 1, 2, 3",
+      "portions": [
+        {
+          "alias": "R-P1",
+          "id": "eda9b95d-3c4b-5ca7-a33a-fdd4f655a399",
+          "product": "R-BOWL",
+          "extra_chicken": false,
+          "item_net_minor": "10000",
+          "item_tax_minor": "1400",
+          "service_net_minor": "1000",
+          "service_tax_minor": "140",
+          "gross_with_service_minor": "12540",
+          "cost_minor": "3700"
+        },
+        {
+          "alias": "R-P2",
+          "id": "bf5169e5-1f3e-5a28-a8e0-a95a0e4a9214",
+          "product": "R-BOWL",
+          "extra_chicken": false,
+          "item_net_minor": "10000",
+          "item_tax_minor": "1400",
+          "service_net_minor": "1000",
+          "service_tax_minor": "140",
+          "gross_with_service_minor": "12540",
+          "cost_minor": "3700"
+        },
+        {
+          "alias": "R-P3",
+          "id": "dd77cdba-253a-5efd-989b-1be62fab6319",
+          "product": "R-BOWL",
+          "extra_chicken": true,
+          "item_net_minor": "12000",
+          "item_tax_minor": "1680",
+          "service_net_minor": "1200",
+          "service_tax_minor": "168",
+          "gross_with_service_minor": "15048",
+          "cost_minor": "4900"
+        }
+      ],
+      "totals": {
+        "item_net_minor": "32000",
+        "item_tax_minor": "4480",
+        "service_net_minor": "3200",
+        "service_tax_minor": "448",
+        "net_minor": "35200",
+        "tax_minor": "4928",
+        "payable_minor": "40128",
+        "issued_cost_all_minor": "12300"
+      }
+    },
+    "states": {
+      "R-EMPTY": {
+        "orders": 0,
+        "stock": {
+          "rice_g": "6000",
+          "chicken_g": "6000",
+          "oil_ml": "1000"
+        },
+        "stock_value_minor": "178000",
+        "reserved": 0,
+        "collections_minor": "0"
+      },
+      "R-OPEN-3": {
+        "produce": "R-WAIT creates R-O3 and all three portions, no kitchen send or collection",
+        "owner": "R-WAIT",
+        "stock": {
+          "rice_g": "6000",
+          "chicken_g": "6000",
+          "oil_ml": "1000"
+        },
+        "issued_cost_minor": "0",
+        "reserved": 0,
+        "collections_minor": "0",
+        "outstanding_minor": "40128"
+      },
+      "R-PARTIAL-SEND": {
+        "produce": "From R-OPEN-3 send R-P1 and R-P3 once using pinned recipes",
+        "owner": "R-WAIT",
+        "sent": [
+          "R-P1",
+          "R-P3"
+        ],
+        "not_sent": [
+          "R-P2"
+        ],
+        "stock": {
+          "rice_g": "5700",
+          "chicken_g": "5700",
+          "oil_ml": "980"
+        },
+        "issued_cost_minor": "8600",
+        "stock_value_minor": "169400",
+        "collections_minor": "0"
+      },
+      "R-ALL-SENT": {
+        "produce": "From R-PARTIAL-SEND send R-P2 once",
+        "sent": [
+          "R-P1",
+          "R-P2",
+          "R-P3"
+        ],
+        "stock": {
+          "rice_g": "5550",
+          "chicken_g": "5580",
+          "oil_ml": "970"
+        },
+        "issued_cost_minor": "12300",
+        "stock_value_minor": "165700",
+        "collections_minor": "0",
+        "outstanding_minor": "40128"
+      },
+      "R-SERVED": {
+        "produce": "From R-ALL-SENT R-KDS acknowledges start and ready per portion; R-WAIT records all three served",
+        "owner": "R-WAIT",
+        "stock": {
+          "rice_g": "5550",
+          "chicken_g": "5580",
+          "oil_ml": "970"
+        },
+        "issued_cost_minor": "12300",
+        "collections_minor": "0",
+        "outstanding_minor": "40128"
+      },
+      "R-PARTPAID": {
+        "produce": "From R-SERVED, original explicit offer R-WAIT -> R-CASH-A and acceptance; collect settled cash 15000 minor (received 15000, change 0) in R-DRAW-A; resolve/unlock collection through permitted workflow, with no unresolved attempt. If required, obtain an explicit scoped local recovery grant; do not edit storage to invent unlocked state.",
+        "creator": "R-WAIT",
+        "owner": "R-CASH-A",
+        "completed_handoffs": 1,
+        "prior_cash_collector": "R-CASH-A",
+        "collections_minor": "15000",
+        "outstanding_minor": "25128",
+        "R_DRAW_A_minor": "115000",
+        "R_DRAW_B_minor": "70000",
+        "stock": {
+          "rice_g": "5550",
+          "chicken_g": "5580",
+          "oil_ml": "970"
+        },
+        "issued_cost_minor": "12300"
+      },
+      "R-CANCEL-MIX": {
+        "produce": "From R-ALL-SENT start only R-P1; R-P2 and R-P3 positively unstarted; handoff R-WAIT -> R-CASH-B accepted before cancellation actions",
+        "owner": "R-CASH-B",
+        "preparing": [
+          "R-P1"
+        ],
+        "queued": [
+          "R-P2",
+          "R-P3"
+        ],
+        "collections_minor": "0",
+        "stock": {
+          "rice_g": "5550",
+          "chicken_g": "5580",
+          "oil_ml": "970"
+        }
+      }
+    }
+  },
+  "cafe": {
+    "fixture": "FHD-C",
+    "branch": "C-A",
+    "activity": "CAFE",
+    "tax": "0.14",
+    "discounts": [],
+    "tips_enabled": false,
+    "ingredients": [
+      {
+        "alias": "C-COFFEE",
+        "opening_quantity": "1800",
+        "unit": "g",
+        "unit_cost_egp": "0.50",
+        "opening_value_minor": "90000"
+      },
+      {
+        "alias": "C-MILK",
+        "opening_quantity": "18000",
+        "unit": "ml",
+        "unit_cost_egp": "0.03",
+        "opening_value_minor": "54000"
+      },
+      {
+        "alias": "C-CUP",
+        "opening_quantity": "100",
+        "unit": "each",
+        "unit_cost_egp": "1.60",
+        "opening_value_minor": "16000"
+      }
+    ],
+    "stock_conditions": "One explicitly identified released unexpired lot per ingredient in C-A warehouse; opening reservations/quarantine zero. Opening inventory value 160000 minor. No finished latte stock.",
+    "product": {
+      "alias": "C-LATTE",
+      "id": "aadfca33-7914-5d9f-a009-33d8841bf65e",
+      "label": "Cafe latte / لاتيه",
+      "required_choice": "milk = dairy",
+      "inclusive_price_minor": "5700",
+      "net_minor": "5000",
+      "tax_minor": "700",
+      "recipe_revision": "C-RECIPE-1",
+      "recipe": [
+        {
+          "ingredient": "C-COFFEE",
+          "quantity": "18",
+          "unit": "g"
+        },
+        {
+          "ingredient": "C-MILK",
+          "quantity": "180",
+          "unit": "ml"
+        },
+        {
+          "ingredient": "C-CUP",
+          "quantity": "1",
+          "unit": "each"
+        }
+      ],
+      "cost_minor": "1600",
+      "station": "C-COFFEE-STATION",
+      "modifier": {
+        "alias": "C-EXTRA-SHOT",
+        "extra_coffee_g": "9",
+        "additional_inclusive_price_minor": "1140",
+        "additional_net_minor": "1000",
+        "additional_tax_minor": "140",
+        "additional_cost_minor": "450",
+        "modified_gross_minor": "6840",
+        "modified_cost_minor": "2050"
+      }
+    },
+    "charges": {
+      "takeaway_service_minor": "0",
+      "takeaway_delivery_minor": "0",
+      "packaging_minor": "0",
+      "delivery_fee_net_minor": "2000",
+      "delivery_fee_tax_minor": "280",
+      "delivery_fee_gross_minor": "2280"
+    },
+    "order": {
+      "alias": "C-O2",
+      "id": "8f45359c-72dd-5291-ba20-4e3718d9d9f1",
+      "creator": "C-WAIT",
+      "initial_owner": "C-WAIT",
+      "service": "TAKEAWAY",
+      "pickup_reference": "FHD-PICKUP-02",
+      "portions": [
+        {
+          "alias": "C-P1",
+          "id": "982a1ee4-d571-5e4a-8367-0227dad49682",
+          "extra_shot": false,
+          "gross_minor": "5700",
+          "cost_minor": "1600"
+        },
+        {
+          "alias": "C-P2",
+          "id": "a7df8a03-f358-5262-847b-3c3e61e7dd25",
+          "extra_shot": true,
+          "gross_minor": "6840",
+          "cost_minor": "2050"
+        }
+      ],
+      "totals": {
+        "net_minor": "11000",
+        "tax_minor": "1540",
+        "payable_minor": "12540",
+        "cost_minor": "3650"
+      }
+    },
+    "states": {
+      "C-EMPTY": {
+        "orders": 0,
+        "on_hand": {
+          "coffee_g": "1800",
+          "milk_ml": "18000",
+          "cups": "100"
+        },
+        "reserved": {
+          "coffee_g": "0",
+          "milk_ml": "0",
+          "cups": "0"
+        },
+        "collections_minor": "0"
+      },
+      "C-OPEN-2": {
+        "produce": "C-WAIT creates C-O2 takeaway and both specified portions; original handoff to C-CASH-A accepted; no send/payment",
+        "creator": "C-WAIT",
+        "owner": "C-CASH-A",
+        "completed_handoffs": 1,
+        "collections_minor": "0",
+        "outstanding_minor": "12540"
+      },
+      "C-PAID-UNSENT": {
+        "produce": "From C-OPEN-2 begin collection reserving exact ingredients; C-CASH-A records cash received 15000, change 2460, net collection 12540; complete payment with no unresolved attempt/active ordinary collection lock; leave preparation unsent",
+        "owner": "C-CASH-A",
+        "prior_collector": "C-CASH-A",
+        "on_hand": {
+          "coffee_g": "1800",
+          "milk_ml": "18000",
+          "cups": "100"
+        },
+        "reserved": {
+          "coffee_g": "45",
+          "milk_ml": "360",
+          "cups": "2"
+        },
+        "available": {
+          "coffee_g": "1755",
+          "milk_ml": "17640",
+          "cups": "98"
+        },
+        "stock_value_minor": "160000",
+        "issued_cost_minor": "0",
+        "C_DRAW_A_minor": "62540",
+        "C_DRAW_B_minor": "40000",
+        "collections_minor": "12540",
+        "outstanding_minor": "0",
+        "pending_preparation": 2
+      },
+      "C-ISSUED-PAID": {
+        "produce": "From C-PAID-UNSENT send both portions once, converting their reservations",
+        "on_hand": {
+          "coffee_g": "1755",
+          "milk_ml": "17640",
+          "cups": "98"
+        },
+        "reserved": {
+          "coffee_g": "0",
+          "milk_ml": "0",
+          "cups": "0"
+        },
+        "available": {
+          "coffee_g": "1755",
+          "milk_ml": "17640",
+          "cups": "98"
+        },
+        "issued_cost_minor": "3650",
+        "stock_value_minor": "156350",
+        "collections_minor": "12540",
+        "outstanding_minor": "0"
+      },
+      "C-PAYMENT-UNKNOWN": {
+        "produce": "From C-OPEN-2 begin collection and reserve 45g coffee/360ml milk/2 cups. C-CASH-A captures synthetic external success evidence 12540 minor, then lose conclusive POS record response; original payment ID and actor remain protected. Set up distinct pre-commit and post-commit fault variants, never assert which committed from the client timeout alone.",
+        "owner": "C-CASH-A",
+        "locked_payable_minor": "12540",
+        "external_actual_attestation_minor": "12540",
+        "C_DRAW_A_minor": "50000",
+        "C_DRAW_B_minor": "40000",
+        "reserved": {
+          "coffee_g": "45",
+          "milk_ml": "360",
+          "cups": "2"
+        },
+        "on_hand": {
+          "coffee_g": "1800",
+          "milk_ml": "18000",
+          "cups": "100"
+        },
+        "ordinary_transfer_permitted": false
+      },
+      "C-DELIVERY": {
+        "produce": "Create independent order with same two portions, service DELIVERY, specified synthetic contact/address and C-COURIER assignment. Prepay externally 14820 minor by C-CASH-A, send/start/ready both portions. Do not yet deliver or remit cash.",
+        "payable_minor": "14820",
+        "net_minor": "13000",
+        "tax_minor": "1820",
+        "external_collection_minor": "14820",
+        "cash_delta_minor": "0",
+        "on_hand": {
+          "coffee_g": "1755",
+          "milk_ml": "17640",
+          "cups": "98"
+        },
+        "issued_cost_minor": "3650",
+        "delivered_portions": 0,
+        "collector_cash_minor": "0",
+        "identity": "Independent C-DELIVERY-O2 with portions C-DP1/C-DP2 mirroring the two exact latte recipes. Created by C-WAIT, original explicit handoff to C-CASH-A accepted before prepaid delivery work; ownerA until new accepted handoff. Required synthetic delivery contact/address from provisioning."
+      }
+    }
+  },
+  "directory_cohort": {
+    "fixture": "FHD-D",
+    "reset": "Independent R-A setup with FHD-R catalog and one plain-bowl DINE_IN order D-O1 owned by R-WAIT; no kitchen/payment. Only the materialized D-CAND candidates have accept/own-food grants for this fixture. Base primary cashier/other recipients are absent from this reset, not silently extra candidates. R-WAIT has offer but not accept grant; self-transfer policy is therefore not needed for counts. Manager has reassign only; service/disabled/denied/foreign decoys remain.",
+    "order": {
+      "alias": "D-O1",
+      "id": "751161de-1fc4-544d-a83d-c1b01d229a68",
+      "portions": 1,
+      "net_minor": "11000",
+      "tax_minor": "1540",
+      "payable_minor": "12540",
+      "collections_minor": "0"
+    },
+    "variants": [
+      {
+        "name": "D0",
+        "eligible_ids": []
+      },
+      {
+        "name": "D1",
+        "eligible_ids": [
+          "046a602e-4ac2-507b-8f48-c5dc0563bbc6"
+        ]
+      },
+      {
+        "name": "D20",
+        "eligible_ids": [
+          "046a602e-4ac2-507b-8f48-c5dc0563bbc6",
+          "469f7b1a-9a55-5044-8d7d-87da3511c080",
+          "6708801c-99b9-5fbc-8646-7a712dd60f44",
+          "672a480a-a0e1-5685-8db7-0fe49b7f327b",
+          "0f3911eb-bf1e-504d-8461-0e434eb1a679",
+          "3299bc25-851f-5dcf-8b09-0ea494b12418",
+          "45024000-fdaf-5f6b-91f3-0ace019a877b",
+          "75823193-ada6-5eb7-9996-05a84e8744da",
+          "7d94241a-084b-54e0-90f9-ea1dfae0099b",
+          "d959e372-eb9b-5708-a5ed-1cec0c141a80",
+          "d41c3b0c-eaeb-5537-8383-89a4c57319ce",
+          "8d6b5176-8347-52c2-a378-276132b80b4b",
+          "e083c718-bfba-5a27-a0f7-2727a65d4eb2",
+          "c6ad0ee7-d8ef-51ed-90ae-35a6e9f3bab4",
+          "2d1b6f67-f1f0-5b80-870d-62f5cbb4078c",
+          "500848e1-9cd4-5f84-91f6-0bf4f1afcdac",
+          "fe9fffec-9436-5c2c-b2ce-153b84dedd00",
+          "6c73a04b-8994-5117-9191-8065b4c44eba",
+          "17954982-8011-5d24-b237-a319579bc3f7",
+          "583cc7bd-0630-5021-9f70-f760c5196d49"
+        ]
+      },
+      {
+        "name": "D21",
+        "eligible_ids": [
+          "046a602e-4ac2-507b-8f48-c5dc0563bbc6",
+          "469f7b1a-9a55-5044-8d7d-87da3511c080",
+          "6708801c-99b9-5fbc-8646-7a712dd60f44",
+          "672a480a-a0e1-5685-8db7-0fe49b7f327b",
+          "0f3911eb-bf1e-504d-8461-0e434eb1a679",
+          "3299bc25-851f-5dcf-8b09-0ea494b12418",
+          "45024000-fdaf-5f6b-91f3-0ace019a877b",
+          "75823193-ada6-5eb7-9996-05a84e8744da",
+          "7d94241a-084b-54e0-90f9-ea1dfae0099b",
+          "d959e372-eb9b-5708-a5ed-1cec0c141a80",
+          "d41c3b0c-eaeb-5537-8383-89a4c57319ce",
+          "8d6b5176-8347-52c2-a378-276132b80b4b",
+          "e083c718-bfba-5a27-a0f7-2727a65d4eb2",
+          "c6ad0ee7-d8ef-51ed-90ae-35a6e9f3bab4",
+          "2d1b6f67-f1f0-5b80-870d-62f5cbb4078c",
+          "500848e1-9cd4-5f84-91f6-0bf4f1afcdac",
+          "fe9fffec-9436-5c2c-b2ce-153b84dedd00",
+          "6c73a04b-8994-5117-9191-8065b4c44eba",
+          "17954982-8011-5d24-b237-a319579bc3f7",
+          "583cc7bd-0630-5021-9f70-f760c5196d49",
+          "927b1bd8-6c58-5a81-800e-89c9743feba1"
+        ]
+      },
+      {
+        "name": "D43",
+        "eligible_ids": [
+          "046a602e-4ac2-507b-8f48-c5dc0563bbc6",
+          "469f7b1a-9a55-5044-8d7d-87da3511c080",
+          "6708801c-99b9-5fbc-8646-7a712dd60f44",
+          "672a480a-a0e1-5685-8db7-0fe49b7f327b",
+          "0f3911eb-bf1e-504d-8461-0e434eb1a679",
+          "3299bc25-851f-5dcf-8b09-0ea494b12418",
+          "45024000-fdaf-5f6b-91f3-0ace019a877b",
+          "75823193-ada6-5eb7-9996-05a84e8744da",
+          "7d94241a-084b-54e0-90f9-ea1dfae0099b",
+          "d959e372-eb9b-5708-a5ed-1cec0c141a80",
+          "d41c3b0c-eaeb-5537-8383-89a4c57319ce",
+          "8d6b5176-8347-52c2-a378-276132b80b4b",
+          "e083c718-bfba-5a27-a0f7-2727a65d4eb2",
+          "c6ad0ee7-d8ef-51ed-90ae-35a6e9f3bab4",
+          "2d1b6f67-f1f0-5b80-870d-62f5cbb4078c",
+          "500848e1-9cd4-5f84-91f6-0bf4f1afcdac",
+          "fe9fffec-9436-5c2c-b2ce-153b84dedd00",
+          "6c73a04b-8994-5117-9191-8065b4c44eba",
+          "17954982-8011-5d24-b237-a319579bc3f7",
+          "583cc7bd-0630-5021-9f70-f760c5196d49",
+          "927b1bd8-6c58-5a81-800e-89c9743feba1",
+          "edb15816-f984-5460-817d-5c8343b50fb2",
+          "6a92961a-a3c2-59d3-b1b0-189601351e73",
+          "909a8ecc-275f-5567-b476-0ac0d3ea155a",
+          "fcb94e02-3e13-5751-82e3-e4d07f7d4c11",
+          "b234af92-5a59-5f84-8a91-ca11740decdb",
+          "fac95a6a-8b53-53c6-a74b-8cfb0e85eb09",
+          "b9bb0579-a6b6-57f1-9df4-4f3bfee16289",
+          "cd56aa84-ec3e-5158-b1b8-9d62d746a306",
+          "b03ae0f8-b4fc-5f38-a424-00b206efff0b",
+          "de196ada-66ad-58fc-babe-f038330c409e",
+          "450e7e8c-84b4-5890-813e-cdbfc5bca98a",
+          "e203f0c9-bc79-5b37-bc1e-c53653a4bc5f",
+          "8c47eb53-b05c-587f-8127-68539c631520",
+          "49b42be6-e119-50aa-aa2a-d827692f7967",
+          "6e58dd7e-8f35-515b-bbdb-722a68bbede4",
+          "90de82b3-8615-542c-9fbf-41f98d3c8054",
+          "f8549d05-b669-5c70-b756-f2a59d7cb4cf",
+          "fc8d0ee1-132b-525c-9ce8-fa5590217d0b",
+          "3fe856fe-26f5-53d6-91a9-2a5863c8e5c7",
+          "954ab012-d3af-5ddc-b8b5-6f07733e87aa",
+          "7eaa31d4-9271-5275-971c-2ea8f2b8f91c",
+          "a1a8ec8d-2b66-5f61-a537-334a6c6b9b4c"
+        ]
+      }
+    ],
+    "candidates": [
+      {
+        "alias": "D-CAND-001",
+        "id": "046a602e-4ac2-507b-8f48-c5dc0563bbc6",
+        "display_label": "Eligible 01 / مؤهل 01",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-001)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-002",
+        "id": "469f7b1a-9a55-5044-8d7d-87da3511c080",
+        "display_label": "Eligible 02 / مؤهل 02",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-002)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-003",
+        "id": "6708801c-99b9-5fbc-8646-7a712dd60f44",
+        "display_label": "Eligible 03 / مؤهل 03",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-003)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-004",
+        "id": "672a480a-a0e1-5685-8db7-0fe49b7f327b",
+        "display_label": "Eligible 04 / مؤهل 04",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-004)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-005",
+        "id": "0f3911eb-bf1e-504d-8461-0e434eb1a679",
+        "display_label": "Eligible 05 / مؤهل 05",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-005)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-006",
+        "id": "3299bc25-851f-5dcf-8b09-0ea494b12418",
+        "display_label": "Eligible 06 / مؤهل 06",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-006)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-007",
+        "id": "45024000-fdaf-5f6b-91f3-0ace019a877b",
+        "display_label": "Eligible 07 / مؤهل 07",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-007)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-008",
+        "id": "75823193-ada6-5eb7-9996-05a84e8744da",
+        "display_label": "Eligible 08 / مؤهل 08",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-008)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-009",
+        "id": "7d94241a-084b-54e0-90f9-ea1dfae0099b",
+        "display_label": "Eligible 09 / مؤهل 09",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-009)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-010",
+        "id": "d959e372-eb9b-5708-a5ed-1cec0c141a80",
+        "display_label": "Eligible 10 / مؤهل 10",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-010)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-011",
+        "id": "d41c3b0c-eaeb-5537-8383-89a4c57319ce",
+        "display_label": "Eligible 11 / مؤهل 11",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-011)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-012",
+        "id": "8d6b5176-8347-52c2-a378-276132b80b4b",
+        "display_label": "Eligible 12 / مؤهل 12",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-012)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-013",
+        "id": "e083c718-bfba-5a27-a0f7-2727a65d4eb2",
+        "display_label": "Eligible 13 / مؤهل 13",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-013)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-014",
+        "id": "c6ad0ee7-d8ef-51ed-90ae-35a6e9f3bab4",
+        "display_label": "Eligible 14 / مؤهل 14",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-014)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-015",
+        "id": "2d1b6f67-f1f0-5b80-870d-62f5cbb4078c",
+        "display_label": "Eligible 15 / مؤهل 15",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-015)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-016",
+        "id": "500848e1-9cd4-5f84-91f6-0bf4f1afcdac",
+        "display_label": "Eligible 16 / مؤهل 16",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-016)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-017",
+        "id": "fe9fffec-9436-5c2c-b2ce-153b84dedd00",
+        "display_label": "Eligible 17 / مؤهل 17",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-017)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-018",
+        "id": "6c73a04b-8994-5117-9191-8065b4c44eba",
+        "display_label": "Eligible 18 / مؤهل 18",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-018)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-019",
+        "id": "17954982-8011-5d24-b237-a319579bc3f7",
+        "display_label": "Eligible 19 / مؤهل 19",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-019)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-020",
+        "id": "583cc7bd-0630-5021-9f70-f760c5196d49",
+        "display_label": "Eligible 20 / مؤهل 20",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-020)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-021",
+        "id": "927b1bd8-6c58-5a81-800e-89c9743feba1",
+        "display_label": "Eligible 21 / مؤهل 21",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-021)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-022",
+        "id": "edb15816-f984-5460-817d-5c8343b50fb2",
+        "display_label": "Eligible 22 / مؤهل 22",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-022)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-023",
+        "id": "6a92961a-a3c2-59d3-b1b0-189601351e73",
+        "display_label": "Eligible 23 / مؤهل 23",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-023)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-024",
+        "id": "909a8ecc-275f-5567-b476-0ac0d3ea155a",
+        "display_label": "Eligible 24 / مؤهل 24",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-024)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-025",
+        "id": "fcb94e02-3e13-5751-82e3-e4d07f7d4c11",
+        "display_label": "Eligible 25 / مؤهل 25",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-025)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-026",
+        "id": "b234af92-5a59-5f84-8a91-ca11740decdb",
+        "display_label": "Eligible 26 / مؤهل 26",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-026)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-027",
+        "id": "fac95a6a-8b53-53c6-a74b-8cfb0e85eb09",
+        "display_label": "Eligible 27 / مؤهل 27",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-027)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-028",
+        "id": "b9bb0579-a6b6-57f1-9df4-4f3bfee16289",
+        "display_label": "Eligible 28 / مؤهل 28",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-028)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-029",
+        "id": "cd56aa84-ec3e-5158-b1b8-9d62d746a306",
+        "display_label": "Eligible 29 / مؤهل 29",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-029)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-030",
+        "id": "b03ae0f8-b4fc-5f38-a424-00b206efff0b",
+        "display_label": "Eligible 30 / مؤهل 30",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-030)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-031",
+        "id": "de196ada-66ad-58fc-babe-f038330c409e",
+        "display_label": "Eligible 31 / مؤهل 31",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-031)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-032",
+        "id": "450e7e8c-84b4-5890-813e-cdbfc5bca98a",
+        "display_label": "Eligible 32 / مؤهل 32",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-032)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-033",
+        "id": "e203f0c9-bc79-5b37-bc1e-c53653a4bc5f",
+        "display_label": "Eligible 33 / مؤهل 33",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-033)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-034",
+        "id": "8c47eb53-b05c-587f-8127-68539c631520",
+        "display_label": "Eligible 34 / مؤهل 34",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-034)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-035",
+        "id": "49b42be6-e119-50aa-aa2a-d827692f7967",
+        "display_label": "Eligible 35 / مؤهل 35",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-035)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-036",
+        "id": "6e58dd7e-8f35-515b-bbdb-722a68bbede4",
+        "display_label": "Eligible 36 / مؤهل 36",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-036)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-037",
+        "id": "90de82b3-8615-542c-9fbf-41f98d3c8054",
+        "display_label": "Eligible 37 / مؤهل 37",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-037)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-038",
+        "id": "f8549d05-b669-5c70-b756-f2a59d7cb4cf",
+        "display_label": "Eligible 38 / مؤهل 38",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-038)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-039",
+        "id": "fc8d0ee1-132b-525c-9ce8-fa5590217d0b",
+        "display_label": "Eligible 39 / مؤهل 39",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-039)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-040",
+        "id": "3fe856fe-26f5-53d6-91a9-2a5863c8e5c7",
+        "display_label": "Eligible 40 / مؤهل 40",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-040)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-041",
+        "id": "954ab012-d3af-5ddc-b8b5-6f07733e87aa",
+        "display_label": "Eligible 41 / مؤهل 41",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-041)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-042",
+        "id": "7eaa31d4-9271-5275-971c-2ea8f2b8f91c",
+        "display_label": "Eligible 42 / مؤهل 42",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-042)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      },
+      {
+        "alias": "D-CAND-043",
+        "id": "a1a8ec8d-2b66-5f61-a537-334a6c6b9b4c",
+        "display_label": "Eligible 43 / مؤهل 43",
+        "active": true,
+        "branch": "R-A",
+        "grants": [
+          "accept-addressed-handoff",
+          "own-food-read",
+          "own-food-edit"
+        ],
+        "account_revision": "a(D-CAND-043)",
+        "policy_revision": "p(R-A)",
+        "session_during_directory_query": "none required; authenticate as that account before actual acceptance",
+        "drawer_during_directory_query": "none; acceptance does not collect cash"
+      }
+    ],
+    "expected": "For each variant exact set union equals eligible_ids; never impose an unstated lexical ordering or mandatory full pages. Max20 items per page; D21 >=2 nonempty pages, D43 >=3; no cross-page duplicate; terminal continuation absent. All stock/opening drawers and the unpaid check unchanged.",
+    "variant_materialization": "Instantiate exactly the variant eligible_ids from the candidate catalog, not every candidate listed in the reusable catalog. D0 has none, D1 one, D20 twenty, D21 twenty-one, D43 forty-three. Keep only explicit noneligible decoys. Omitted candidates cannot silently inflate expected sets."
+  },
+  "incoming_cohort": {
+    "fixture": "FHD-I19",
+    "branch": "R-A",
+    "recipient": "R-CASH-B",
+    "owner": "R-WAIT",
+    "reset": "Independent FHD-R catalog. 19 distinct unpaid unsent dine-in orders, each exactly one durable pending original offer to R-CASH-B. No live collection/stock reservation. No page is premanufactured from another suite.",
+    "offers": [
+      {
+        "index": 1,
+        "order_alias": "I-O01",
+        "order_id": "ea952ad1-df71-582f-88e3-50dd079d361c",
+        "offer_alias": "I-H01",
+        "offer_id": "2fceb2d4-9f5f-5e57-adc3-fe14db0798f8",
+        "operation_id": "259d37dd-c48f-5fe9-b61c-13320551735e",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "portion_count": 1,
+        "portions": "all plain R-BOWL, separately identified quantities",
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "offer_timestamp": "2026-10-20T09:00:01Z",
+        "order_revision": "v(I-O01,offered)",
+        "payable_minor": "12540"
+      },
+      {
+        "index": 2,
+        "order_alias": "I-O02",
+        "order_id": "a4bd73c0-52c5-5584-a6fc-dc3bb656f2a6",
+        "offer_alias": "I-H02",
+        "offer_id": "62c480c6-3b40-5458-97e9-aa8052e0aefc",
+        "operation_id": "ea39c697-3f60-530e-ad6e-f77b7ac2e6f6",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "portion_count": 2,
+        "portions": "all plain R-BOWL, separately identified quantities",
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "offer_timestamp": "2026-10-20T09:00:02Z",
+        "order_revision": "v(I-O02,offered)",
+        "payable_minor": "25080"
+      },
+      {
+        "index": 3,
+        "order_alias": "I-O03",
+        "order_id": "82705cb7-ee60-5dd6-ba85-c95cac214b80",
+        "offer_alias": "I-H03",
+        "offer_id": "30e6fe3c-2ee5-5c43-8fa5-6a480b385278",
+        "operation_id": "524a8811-75c7-5332-83f2-e70b1060b104",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "portion_count": 3,
+        "portions": "all plain R-BOWL, separately identified quantities",
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "offer_timestamp": "2026-10-20T09:00:03Z",
+        "order_revision": "v(I-O03,offered)",
+        "payable_minor": "37620"
+      },
+      {
+        "index": 4,
+        "order_alias": "I-O04",
+        "order_id": "2dcdbeca-b001-5006-ac54-e4cd9176eab1",
+        "offer_alias": "I-H04",
+        "offer_id": "971e5d8f-db48-5451-af6f-4f23d60015b0",
+        "operation_id": "64bfc14a-ce94-565b-bf39-f0bb67eca43d",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "portion_count": 1,
+        "portions": "all plain R-BOWL, separately identified quantities",
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "offer_timestamp": "2026-10-20T09:00:04Z",
+        "order_revision": "v(I-O04,offered)",
+        "payable_minor": "12540"
+      },
+      {
+        "index": 5,
+        "order_alias": "I-O05",
+        "order_id": "0155e04e-ca06-500e-8d2d-1c34581cfa9e",
+        "offer_alias": "I-H05",
+        "offer_id": "fd6ebfbd-3993-55b4-8c1c-128756b6b868",
+        "operation_id": "26276906-a920-5fd7-a2d1-d184ec0dea45",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "portion_count": 2,
+        "portions": "all plain R-BOWL, separately identified quantities",
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "offer_timestamp": "2026-10-20T09:00:05Z",
+        "order_revision": "v(I-O05,offered)",
+        "payable_minor": "25080"
+      },
+      {
+        "index": 6,
+        "order_alias": "I-O06",
+        "order_id": "16293f2e-44f6-5145-b879-fac576c2d3d8",
+        "offer_alias": "I-H06",
+        "offer_id": "56af7c75-d45b-52bc-a495-277524c7fbd8",
+        "operation_id": "826d96cf-2f5f-5aa6-813f-28008d008936",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "portion_count": 3,
+        "portions": "all plain R-BOWL, separately identified quantities",
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "offer_timestamp": "2026-10-20T09:00:06Z",
+        "order_revision": "v(I-O06,offered)",
+        "payable_minor": "37620"
+      },
+      {
+        "index": 7,
+        "order_alias": "I-O07",
+        "order_id": "6eb4ffd1-7643-5e55-bb59-cb734cf0bb5c",
+        "offer_alias": "I-H07",
+        "offer_id": "a87dd7e7-f10a-5930-877d-e6b2055b9b7b",
+        "operation_id": "4df938df-f55c-5d01-8084-d4695e2075ee",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "portion_count": 1,
+        "portions": "all plain R-BOWL, separately identified quantities",
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "offer_timestamp": "2026-10-20T09:00:07Z",
+        "order_revision": "v(I-O07,offered)",
+        "payable_minor": "12540"
+      },
+      {
+        "index": 8,
+        "order_alias": "I-O08",
+        "order_id": "457a91cd-22c4-5b06-a548-2ac4d8c19c02",
+        "offer_alias": "I-H08",
+        "offer_id": "b3085bba-453b-5d1b-83ce-ebad3391b223",
+        "operation_id": "3c86e0f8-d4c6-578f-a80c-e859666d4e88",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "portion_count": 2,
+        "portions": "all plain R-BOWL, separately identified quantities",
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "offer_timestamp": "2026-10-20T09:00:08Z",
+        "order_revision": "v(I-O08,offered)",
+        "payable_minor": "25080"
+      },
+      {
+        "index": 9,
+        "order_alias": "I-O09",
+        "order_id": "c1d487cd-f1ac-58a9-b133-6f65bd980af3",
+        "offer_alias": "I-H09",
+        "offer_id": "97debb83-6f73-5c60-8f39-1f98d7c32f59",
+        "operation_id": "b42c8fef-67f1-5e19-b1d6-823731f928e0",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "portion_count": 3,
+        "portions": "all plain R-BOWL, separately identified quantities",
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "offer_timestamp": "2026-10-20T09:00:09Z",
+        "order_revision": "v(I-O09,offered)",
+        "payable_minor": "37620"
+      },
+      {
+        "index": 10,
+        "order_alias": "I-O10",
+        "order_id": "8ea1633d-378c-58f3-ad00-a331ffe5a68a",
+        "offer_alias": "I-H10",
+        "offer_id": "4e25c0c7-e64e-51de-a1be-7bc6f0d17cb6",
+        "operation_id": "e8503bd9-d555-57c4-b3f2-f86a0ac6e19f",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "portion_count": 1,
+        "portions": "all plain R-BOWL, separately identified quantities",
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "offer_timestamp": "2026-10-20T09:00:10Z",
+        "order_revision": "v(I-O10,offered)",
+        "payable_minor": "12540"
+      },
+      {
+        "index": 11,
+        "order_alias": "I-O11",
+        "order_id": "7687ee60-fbc1-5670-9e4d-b381cca475c8",
+        "offer_alias": "I-H11",
+        "offer_id": "4e4cecc3-0cde-5656-94a5-f9640da10e66",
+        "operation_id": "1afeacb9-a867-569a-8acb-1dc2946cb8a5",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "portion_count": 2,
+        "portions": "all plain R-BOWL, separately identified quantities",
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "offer_timestamp": "2026-10-20T09:00:11Z",
+        "order_revision": "v(I-O11,offered)",
+        "payable_minor": "25080"
+      },
+      {
+        "index": 12,
+        "order_alias": "I-O12",
+        "order_id": "ec9f9d6c-b95f-5ebd-98af-d186ec5e4451",
+        "offer_alias": "I-H12",
+        "offer_id": "08e6864a-d0b0-58e7-95e5-0f09b280be30",
+        "operation_id": "91251152-4e14-58ac-a006-7ab1fcacd475",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "portion_count": 3,
+        "portions": "all plain R-BOWL, separately identified quantities",
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "offer_timestamp": "2026-10-20T09:00:12Z",
+        "order_revision": "v(I-O12,offered)",
+        "payable_minor": "37620"
+      },
+      {
+        "index": 13,
+        "order_alias": "I-O13",
+        "order_id": "d6d75e17-cfee-5cbb-8b04-f29e9be4f8d8",
+        "offer_alias": "I-H13",
+        "offer_id": "b361b909-9138-51f9-82fe-a0ce4a90cb84",
+        "operation_id": "6f47099a-27a8-580d-b766-125fd64b8c1c",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "portion_count": 1,
+        "portions": "all plain R-BOWL, separately identified quantities",
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "offer_timestamp": "2026-10-20T09:00:13Z",
+        "order_revision": "v(I-O13,offered)",
+        "payable_minor": "12540"
+      },
+      {
+        "index": 14,
+        "order_alias": "I-O14",
+        "order_id": "e27239cd-a84e-5cf9-b855-8c58c4d30522",
+        "offer_alias": "I-H14",
+        "offer_id": "c8edf222-14e2-5315-8216-629733188cfa",
+        "operation_id": "41d513b4-1fe4-5544-a7f3-9a9a20d46d7b",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "portion_count": 2,
+        "portions": "all plain R-BOWL, separately identified quantities",
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "offer_timestamp": "2026-10-20T09:00:14Z",
+        "order_revision": "v(I-O14,offered)",
+        "payable_minor": "25080"
+      },
+      {
+        "index": 15,
+        "order_alias": "I-O15",
+        "order_id": "a28a9b65-a1e9-5440-ac85-dc1eb97298ef",
+        "offer_alias": "I-H15",
+        "offer_id": "ed6b6467-e8d3-531b-b558-f7ea387cd923",
+        "operation_id": "a30f73be-8909-54b7-9e29-8b1462331b8e",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "portion_count": 3,
+        "portions": "all plain R-BOWL, separately identified quantities",
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "offer_timestamp": "2026-10-20T09:00:15Z",
+        "order_revision": "v(I-O15,offered)",
+        "payable_minor": "37620"
+      },
+      {
+        "index": 16,
+        "order_alias": "I-O16",
+        "order_id": "d1547fae-5a21-593f-a16d-e5e87ac42db4",
+        "offer_alias": "I-H16",
+        "offer_id": "525abb2d-c006-5d09-a6ea-abc6da243b79",
+        "operation_id": "70daa029-6b1e-59da-bd17-eb16fdd7cf20",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "portion_count": 1,
+        "portions": "all plain R-BOWL, separately identified quantities",
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "offer_timestamp": "2026-10-20T09:00:16Z",
+        "order_revision": "v(I-O16,offered)",
+        "payable_minor": "12540"
+      },
+      {
+        "index": 17,
+        "order_alias": "I-O17",
+        "order_id": "08ceb955-b42e-586f-93d2-f86d7aaec9e8",
+        "offer_alias": "I-H17",
+        "offer_id": "cad23f79-d5bd-5654-81c2-23d2f8a50a92",
+        "operation_id": "7406046c-726e-500c-b91f-c6275a8a85c9",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "portion_count": 2,
+        "portions": "all plain R-BOWL, separately identified quantities",
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "offer_timestamp": "2026-10-20T09:00:17Z",
+        "order_revision": "v(I-O17,offered)",
+        "payable_minor": "25080"
+      },
+      {
+        "index": 18,
+        "order_alias": "I-O18",
+        "order_id": "c662a3f7-9846-51f6-851d-adc979ab383d",
+        "offer_alias": "I-H18",
+        "offer_id": "ef8e6208-d99f-50b7-8325-11c45e765a91",
+        "operation_id": "66ebbc27-e324-5769-ab2c-38067ca27847",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "portion_count": 3,
+        "portions": "all plain R-BOWL, separately identified quantities",
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "offer_timestamp": "2026-10-20T09:00:18Z",
+        "order_revision": "v(I-O18,offered)",
+        "payable_minor": "37620"
+      },
+      {
+        "index": 19,
+        "order_alias": "I-O19",
+        "order_id": "91cf3d61-98d9-5120-a728-252788dc7741",
+        "offer_alias": "I-H19",
+        "offer_id": "3d263aec-424a-5f24-ab10-886f07027845",
+        "operation_id": "b3cfb558-14f7-54a4-9c62-3d694b3a1eaf",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "portion_count": 1,
+        "portions": "all plain R-BOWL, separately identified quantities",
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "offer_timestamp": "2026-10-20T09:00:19Z",
+        "order_revision": "v(I-O19,offered)",
+        "payable_minor": "12540"
+      }
+    ],
+    "totals": {
+      "orders": 19,
+      "offers_pending_target": 19,
+      "portions": 37,
+      "net_minor": "407000",
+      "tax_minor": "56980",
+      "payable_minor": "463980",
+      "collections_minor": "0",
+      "issued_cost_minor": "0",
+      "reserved": 0
+    },
+    "decoys": {
+      "other_recipient_pending": 5,
+      "target_cancelled": 2,
+      "target_accepted": 2,
+      "other_branch_pending": 3,
+      "other_company_pending": 2,
+      "other_organization_pending": 1,
+      "definition": "Use the fully enumerated decoy_records and foreign_minimum_setup. These are distinct business orders/offers, not copies of the target19. No decoy may appear in B pending target set; accepted/cancelled target histories remain durable."
+    },
+    "mixed_compatibility_variant": {
+      "name": "FHD-I19-MIXED",
+      "legacy_indices": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "current_indices": [
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "requirement": "Create first eight through an available supported original Offer workflow before the discovery protocol change, then a supported non-destructive upgrade; create remaining eleven afterward. No table/index manipulation or guessed legacy schema. If a compatible producer/artifact is unavailable, record that execution prerequisite NOT_PASS; current-only cases still run. Expected same 19 offer IDs and 37 portions across all phases with no recreation."
+    },
+    "decoy_records": [
+      {
+        "alias": "I-DECOY-other_recipient_pending-1",
+        "order_id": "f3afbf63-b500-56fe-b79e-4ad0e835192b",
+        "offer_id": "9be0649d-6504-5511-93cd-4887057b2df5",
+        "offer_operation_id": "95a05fcd-75e4-548b-a393-40370c13eedb",
+        "branch": "R-A",
+        "from": "R-WAIT",
+        "recipient": "R-OTHER",
+        "current_owner": "R-WAIT",
+        "state": "PENDING",
+        "product": "R-BOWL",
+        "portion_count": 1,
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "payable_minor": "12540",
+        "paid_minor": "0",
+        "issued_cost_minor": "0",
+        "timestamp": "2026-10-20T09:00:30Z"
+      },
+      {
+        "alias": "I-DECOY-other_recipient_pending-2",
+        "order_id": "cf588965-b806-5cb8-8285-082dc274f27f",
+        "offer_id": "f45ddba8-9182-5147-8a11-ac8fef098c6d",
+        "offer_operation_id": "2153c785-a4e5-51e1-9908-bf0e9cef45a6",
+        "branch": "R-A",
+        "from": "R-WAIT",
+        "recipient": "R-OTHER",
+        "current_owner": "R-WAIT",
+        "state": "PENDING",
+        "product": "R-BOWL",
+        "portion_count": 1,
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "payable_minor": "12540",
+        "paid_minor": "0",
+        "issued_cost_minor": "0",
+        "timestamp": "2026-10-20T09:00:31Z"
+      },
+      {
+        "alias": "I-DECOY-other_recipient_pending-3",
+        "order_id": "25a1f4a2-142f-512c-85ce-c5cce3214964",
+        "offer_id": "5edc280a-c4eb-573b-b576-ff43711d491d",
+        "offer_operation_id": "0969aaff-4508-53b7-98de-61d04f9cdd81",
+        "branch": "R-A",
+        "from": "R-WAIT",
+        "recipient": "R-OTHER",
+        "current_owner": "R-WAIT",
+        "state": "PENDING",
+        "product": "R-BOWL",
+        "portion_count": 1,
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "payable_minor": "12540",
+        "paid_minor": "0",
+        "issued_cost_minor": "0",
+        "timestamp": "2026-10-20T09:00:32Z"
+      },
+      {
+        "alias": "I-DECOY-other_recipient_pending-4",
+        "order_id": "8f5ed0f2-c49e-598c-883e-fec26eaf8354",
+        "offer_id": "0e942b5e-594b-5cab-a128-8a53686b1356",
+        "offer_operation_id": "4d2776cd-615c-52ac-bfd8-05c078e01d2e",
+        "branch": "R-A",
+        "from": "R-WAIT",
+        "recipient": "R-OTHER",
+        "current_owner": "R-WAIT",
+        "state": "PENDING",
+        "product": "R-BOWL",
+        "portion_count": 1,
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "payable_minor": "12540",
+        "paid_minor": "0",
+        "issued_cost_minor": "0",
+        "timestamp": "2026-10-20T09:00:33Z"
+      },
+      {
+        "alias": "I-DECOY-other_recipient_pending-5",
+        "order_id": "ef8d1364-d6ca-5414-ad80-75aca71ee481",
+        "offer_id": "34845e61-3fc0-5d76-8f4b-019c695f9df0",
+        "offer_operation_id": "3a6e598c-97c9-55ef-a8a6-55420f7c9c90",
+        "branch": "R-A",
+        "from": "R-WAIT",
+        "recipient": "R-OTHER",
+        "current_owner": "R-WAIT",
+        "state": "PENDING",
+        "product": "R-BOWL",
+        "portion_count": 1,
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "payable_minor": "12540",
+        "paid_minor": "0",
+        "issued_cost_minor": "0",
+        "timestamp": "2026-10-20T09:00:34Z"
+      },
+      {
+        "alias": "I-DECOY-target_cancelled-1",
+        "order_id": "87bdac8c-340c-5cb5-8ff8-6ab40f48beb1",
+        "offer_id": "38d4c21c-1f20-57c5-87ff-0f6e03cf0fb9",
+        "offer_operation_id": "58083734-92bf-54da-836c-41839d02e7d4",
+        "branch": "R-A",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "current_owner": "R-WAIT",
+        "state": "CANCELLED",
+        "product": "R-BOWL",
+        "portion_count": 1,
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "payable_minor": "12540",
+        "paid_minor": "0",
+        "issued_cost_minor": "0",
+        "timestamp": "2026-10-20T09:00:35Z"
+      },
+      {
+        "alias": "I-DECOY-target_cancelled-2",
+        "order_id": "cf179366-9a9b-5777-9881-03a1b322e5f6",
+        "offer_id": "b9f3290c-2353-509d-9f2a-64f733f5d3b1",
+        "offer_operation_id": "90570965-c602-5ed8-8d57-404336afb6c5",
+        "branch": "R-A",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "current_owner": "R-WAIT",
+        "state": "CANCELLED",
+        "product": "R-BOWL",
+        "portion_count": 1,
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "payable_minor": "12540",
+        "paid_minor": "0",
+        "issued_cost_minor": "0",
+        "timestamp": "2026-10-20T09:00:36Z"
+      },
+      {
+        "alias": "I-DECOY-target_accepted-1",
+        "order_id": "c80a0e30-4409-537a-805b-1fb08f681e47",
+        "offer_id": "b9c921fb-2bd4-551a-afcb-0f3247777d01",
+        "offer_operation_id": "f18ae6a9-042c-5060-bae4-58051968a31f",
+        "branch": "R-A",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "current_owner": "R-CASH-B",
+        "state": "ACCEPTED",
+        "product": "R-BOWL",
+        "portion_count": 1,
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "payable_minor": "12540",
+        "paid_minor": "0",
+        "issued_cost_minor": "0",
+        "timestamp": "2026-10-20T09:00:37Z"
+      },
+      {
+        "alias": "I-DECOY-target_accepted-2",
+        "order_id": "7ed6f2cc-0713-59ec-bafc-ae9654f36359",
+        "offer_id": "e82bc133-20ba-55ff-89fc-e533f3b5aca2",
+        "offer_operation_id": "5034fde7-59d6-5543-b8c5-09306bd27a8d",
+        "branch": "R-A",
+        "from": "R-WAIT",
+        "recipient": "R-CASH-B",
+        "current_owner": "R-CASH-B",
+        "state": "ACCEPTED",
+        "product": "R-BOWL",
+        "portion_count": 1,
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "payable_minor": "12540",
+        "paid_minor": "0",
+        "issued_cost_minor": "0",
+        "timestamp": "2026-10-20T09:00:38Z"
+      },
+      {
+        "alias": "I-DECOY-other_branch_pending-1",
+        "order_id": "092a3084-a3b8-5836-b1fb-1fd844ea202e",
+        "offer_id": "a5c686d6-9165-5996-aa5d-7a9c8a1c0297",
+        "offer_operation_id": "f9f11f6d-f351-59ad-ae01-cdcfacd984b2",
+        "branch": "R-B",
+        "from": "R-B-SALMA",
+        "recipient": "R-B-CAND",
+        "current_owner": "R-B-SALMA",
+        "state": "PENDING",
+        "product": "R-BOWL",
+        "portion_count": 1,
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "payable_minor": "12540",
+        "paid_minor": "0",
+        "issued_cost_minor": "0",
+        "timestamp": "2026-10-20T09:00:39Z"
+      },
+      {
+        "alias": "I-DECOY-other_branch_pending-2",
+        "order_id": "f9cbfd88-159c-5f61-a3cc-c3f734625bb1",
+        "offer_id": "5e8e62a7-82f4-58d3-8001-1fb8321cd4f9",
+        "offer_operation_id": "3a819ffe-9ce0-5360-8ffe-4a197e47ca2d",
+        "branch": "R-B",
+        "from": "R-B-SALMA",
+        "recipient": "R-B-CAND",
+        "current_owner": "R-B-SALMA",
+        "state": "PENDING",
+        "product": "R-BOWL",
+        "portion_count": 1,
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "payable_minor": "12540",
+        "paid_minor": "0",
+        "issued_cost_minor": "0",
+        "timestamp": "2026-10-20T09:00:40Z"
+      },
+      {
+        "alias": "I-DECOY-other_branch_pending-3",
+        "order_id": "94ca9e32-9a76-5dbd-873d-bb77307eab10",
+        "offer_id": "0a518dd3-f303-581f-9cd6-737ad73b3394",
+        "offer_operation_id": "0657a5a5-87a8-549d-ba28-58f665a26f4a",
+        "branch": "R-B",
+        "from": "R-B-SALMA",
+        "recipient": "R-B-CAND",
+        "current_owner": "R-B-SALMA",
+        "state": "PENDING",
+        "product": "R-BOWL",
+        "portion_count": 1,
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "payable_minor": "12540",
+        "paid_minor": "0",
+        "issued_cost_minor": "0",
+        "timestamp": "2026-10-20T09:00:41Z"
+      },
+      {
+        "alias": "I-DECOY-other_company_pending-1",
+        "order_id": "96de837f-eebd-5cf2-8e6d-24cb7cc039fd",
+        "offer_id": "efed60cd-62b3-5f0d-9c0b-cc5d3fee4818",
+        "offer_operation_id": "63f8eda4-643d-55cf-acaf-00e66378a3da",
+        "branch": "C-A",
+        "from": "C-WAIT",
+        "recipient": "C-CASH-B",
+        "current_owner": "C-WAIT",
+        "state": "PENDING",
+        "product": "C-LATTE",
+        "portion_count": 1,
+        "service": "TAKEAWAY",
+        "activity": "CAFE",
+        "payable_minor": "5700",
+        "paid_minor": "0",
+        "issued_cost_minor": "0",
+        "timestamp": "2026-10-20T09:00:42Z"
+      },
+      {
+        "alias": "I-DECOY-other_company_pending-2",
+        "order_id": "c02fe10e-a9f0-5e74-a382-ea7c987ddf4e",
+        "offer_id": "bc4697d6-d754-5c7d-abc3-3e051f987eb2",
+        "offer_operation_id": "91706bec-266a-564b-b815-13d02f783d4f",
+        "branch": "C-A",
+        "from": "C-WAIT",
+        "recipient": "C-CASH-B",
+        "current_owner": "C-WAIT",
+        "state": "PENDING",
+        "product": "C-LATTE",
+        "portion_count": 1,
+        "service": "TAKEAWAY",
+        "activity": "CAFE",
+        "payable_minor": "5700",
+        "paid_minor": "0",
+        "issued_cost_minor": "0",
+        "timestamp": "2026-10-20T09:00:43Z"
+      },
+      {
+        "alias": "I-DECOY-other_organization_pending-1",
+        "order_id": "f267c66b-e242-5269-8a44-7191d4291a8d",
+        "offer_id": "5f63f7fa-516e-5681-beb8-a00c12899a87",
+        "offer_operation_id": "6f792982-0943-5bae-8a93-4b7331092473",
+        "branch": "X-A",
+        "from": "X-WAIT",
+        "recipient": "X-CASH",
+        "current_owner": "X-WAIT",
+        "state": "PENDING",
+        "product": "X-BOWL",
+        "portion_count": 1,
+        "service": "DINE_IN",
+        "activity": "RESTAURANT",
+        "payable_minor": "12540",
+        "paid_minor": "0",
+        "issued_cost_minor": "0",
+        "timestamp": "2026-10-20T09:00:44Z"
+      }
+    ],
+    "foreign_minimum_setup": {
+      "R-B": "Same COMP-R catalog R-BOWL. R-B-SALMA owner and R-B-CAND active separate branch recipient with explicit accept/own-food grant. Distinct branch sessions/devices/warehouse. No issued or reserved stock and no collections; opening stock may be0 because these are unsent unpaid drafts only.",
+      "C-A": "Own C-LATTE plain recipe/price from FHD-C. One plain takeaway latte per decoy: net5000/tax700/payable5700. No send/collection.",
+      "X-A": "Own COMP-X X-BOWL/X ingredients: independently cloned plain recipe150g rice/120g chicken/10ml oil, inclusive11400, dine-in service10% net, tax14%, total12540. Active X-WAIT current owner with create/edit/offer, X-CASH addressed accept grant; branch-local sessions only. Unsent/unreserved/stock0/cash0. No cross-company product references."
+    },
+    "scaled_2000": {
+      "count": 2000,
+      "indices": "1..2000",
+      "order_alias": "I2000-O-<i>",
+      "offer_alias": "I2000-H-<i>",
+      "operation_alias": "I2000-OP-<i>",
+      "portion_count_formula": "1 + ((i - 1) mod 3)",
+      "timestamp": "2026-10-20T09:00:00Z plus i seconds",
+      "recipe": "Each portion plain R-BOWL DINE_IN, price12540 inclusive service; no send, reservation or collection.",
+      "owner": "R-WAIT",
+      "recipient": "R-CASH-B",
+      "totals": {
+        "portions": 3999,
+        "net_minor": "43989000",
+        "tax_minor": "6158460",
+        "payable_minor": "50147460"
+      },
+      "background": "100 distinct BG-O-001..100 one-plain-bowl dine-in drafts by R-OTHER; no offers toB, no send/payment. Total1254000 minor,100 portions. Other24 accounts for load have read-own grants and only their own independent canary orders; no shared interactive-account session bypass."
+    }
+  },
+  "operation_ids": {
+    "formula": "Fixed per case/action alias via fixture namespace, or one production-generated original ID captured before first submission. Retries preserve it exactly. Offer ID and operation ID are not assumed identical.",
+    "namespace": "27dba87e-8c09-4322-a8ef-231f2ee727ef",
+    "examples": {
+      "OFFER-01": "a42d52f1-006a-576f-b200-e7ef27cf062d",
+      "ACCEPT-01": "7c09c6f7-c581-532c-8aae-2d64c05583f5",
+      "CANCEL-01": "ca262d85-081a-5db6-94d5-db95e93543bc",
+      "OFFER-02": "7cdea89e-3217-53fa-8851-6275fdbe38ea",
+      "ACCEPT-02": "d0aa206a-5e9a-5014-8c84-e009cc7e43e1",
+      "PAYMENT-01": "a923efcb-c9db-52d9-8d80-5b85bf744208",
+      "RECOVERY-01": "3bc846ae-ad1d-54e7-8b13-48eb00281c80"
+    }
+  },
+  "universal_read_only_vector": [
+    "current owner and original creator",
+    "offer identities/states and accepted ownership-transition count",
+    "order revisions, quantities, quoted prices/taxes/charges and fulfillment facts",
+    "existing payment IDs/actors/tenders/attestations, locks, obligations and receipt IDs",
+    "each drawer custodian, opening/closing and signed cash movements",
+    "ingredient on-hand/reserved/available/issued/reversal/waste quantities and values",
+    "business document numbers, original journal identities and existing side-effect jobs"
+  ],
+  "audit_exception": "Authorized access/denial audit, security counters, cursor/cache metadata or deterministic rejected operation result may be written by a read/rejection. They must not masquerade as offer/accept/cancel, consume stock, transfer ownership, issue documents or alter money. Compare business effects independently of such allowed metadata.",
+  "semantic_permission_groups": {
+    "own-food-edit": "Current-owner only: edit permitted lines/notes, send selected quantities, record allowed service/handover and request permitted per-portion cancellation. Does not include another owner order, handoff acceptance, collect, charge waiver, drawer access or negative-stock bypass.",
+    "create-food-order": "Create an ordinary own branch food draft under active catalog/channel policy. Does not promise unavailable stock or finalize payment.",
+    "accept-addressed-handoff": "Discover own pending incoming offers and their limited authorized summary; accept only original addressed current valid offer. Does not confer pre-accept ordinary order mutation, cost or foreign drawer access.",
+    "offer-own-handoff": "Discover eligible recipients and offer only a currently owned authorized order/version. Offer never transfers actual cash.",
+    "cancel-own-pending-offer": "Explicit synthetic company grant for current offeror to cancel its still-pending original offer. No assumed recipient decline or manager-cancel grant.",
+    "branch-operational-audit": "Authorized branch evidence/projection reads only; no inferred reassignment, accept, export or cash mutation."
+  },
+  "approval_policy": {
+    "separate_approver_required": true,
+    "self_approval_enabled": false,
+    "R-MANAGER": {
+      "charge_waiver_max_amount_minor": "50000",
+      "charge_waiver_max_percentage": "100",
+      "allowed_reasons": [
+        "merchant preparation error"
+      ],
+      "reassignment_reason_required": true,
+      "scope": "R-A only"
+    },
+    "C-MANAGER": {
+      "recovery_scope": "C-A original payment/order/amount/actor bound",
+      "reassignment_reason_required": true
+    },
+    "proof": "Own local authentication; bind requestor, approver, action, branch, target/related IDs, current revisions, amount/lines, reason and unused valid grant. Expiry is captured as configured, not guessed."
+  },
+  "safes": [
+    {
+      "alias": "R-SAFE",
+      "branch": "R-A",
+      "opening_minor": "0",
+      "rule": "Any close transfer is a separate acknowledged custody event, not an effect of ownership handoff."
+    }
+  ]
+}

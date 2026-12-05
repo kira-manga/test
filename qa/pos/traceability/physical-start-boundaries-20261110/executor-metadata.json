@@ -1,0 +1,11 @@
+{
+  "result": "SIGNED_PHYSICAL_START_BOUNDARY_PAIR_NOT_EXECUTED",
+  "source_revision": "bc1407aebbd9215df722c071d43dff7739c70392",
+  "working_tree_dirty": false,
+  "apk": "ukkera-pos-runtime-tests.apk",
+  "apk_bytes": 5406403,
+  "apk_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "build_command": ":apps:android-runtime-tests:assembleLocalTesting",
+  "limits": "Diagnostic-only source increment: fixed Start commit/recheck/persist/release phases and static failure locations without messages/arguments/records. Authority, custody, stock/business semantics, frozen executor and original unsplit shared30000-ms native budget unchanged. Packaging is not native or owner acceptance."
+}

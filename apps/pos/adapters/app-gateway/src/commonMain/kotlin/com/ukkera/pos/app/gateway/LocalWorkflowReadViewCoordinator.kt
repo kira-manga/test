@@ -1,6 +1,7 @@
 package com.ukkera.pos.app.gateway
 
 import com.ukkera.pos.app.LocalServiceProblem
+import com.ukkera.pos.app.LocalWorkflow
 import com.ukkera.pos.app.LocalWorkflowPage
 import com.ukkera.pos.app.LocalWorkflowQuery
 import com.ukkera.pos.app.LocalWorkflowReadUpdate
@@ -31,9 +32,14 @@ internal class LocalWorkflowReadViewCoordinator(
     private var retainedQuery: LocalWorkflowQuery? = null
 
     suspend fun read(access: GatewayAccess, query: LocalWorkflowQuery,
-        render: suspend (GatewayAccess, LocalWorkflowQuery) -> LocalWorkflowPage): LocalWorkflowPage {
+        render: suspend (GatewayAccess, LocalWorkflowQuery) -> LocalWorkflowPage): LocalWorkflowPage =
+        read(access, query, render) { true }
+
+    private suspend fun read(access: GatewayAccess, query: LocalWorkflowQuery,
+        render: suspend (GatewayAccess, LocalWorkflowQuery) -> LocalWorkflowPage,
+        pollingAllowed: () -> Boolean): LocalWorkflowPage {
         repeat(3) {
-            try { return readOnce(access, query, render) }
+            try { return readOnce(access, query, render, pollingAllowed) }
             catch (refused: ReadRefused) { throw refused.failure }
             catch (_: MissingCut) {
                 if (query != query.rootReadSelection()) throw GatewayFailure(LocalServiceProblem.READ_RESTART_REQUIRED)
@@ -43,8 +49,10 @@ internal class LocalWorkflowReadViewCoordinator(
     }
 
     private suspend fun readOnce(access: GatewayAccess, query: LocalWorkflowQuery,
-        render: suspend (GatewayAccess, LocalWorkflowQuery) -> LocalWorkflowPage): LocalWorkflowPage {
+        render: suspend (GatewayAccess, LocalWorkflowQuery) -> LocalWorkflowPage,
+        pollingAllowed: () -> Boolean): LocalWorkflowPage {
         access.checkCurrent()
+        requirePolling(pollingAllowed)
         val previous = stored()
         if (previous != null && !bound(previous, access)) invalidate()
         val currentBatch = previous?.takeIf { bound(it, access) }
@@ -55,7 +63,14 @@ internal class LocalWorkflowReadViewCoordinator(
         } else null
         val selections = mutableListOf<ReadRequest>()
         if (retainedQuery == query) currentBatch?.pages?.forEach { selections += it.selection() }
-        if (selections.isEmpty()) discover(access, query, expectedCut, selections, render)
+        if (selections.isEmpty()) {
+            val paidSale = fixedPaidSaleSelection(access, query)
+            if (paidSale == null) discover(access, query, expectedCut, selections, render, pollingAllowed)
+            else {
+                requireInstalled(access, paidSale)
+                addSelection(selections, paidSale)
+            }
+        }
         // A selection-only UI exposes no private typed projection. Current session observation
         // still precedes this pure rendering, and no fictitious cursor is created.
         if (selections.isEmpty()) {
@@ -64,6 +79,7 @@ internal class LocalWorkflowReadViewCoordinator(
         }
         repeat(MAX_CLIENT_READ_VIEW_SELECTORS_V1 + 1) {
             access.checkCurrent()
+            requirePolling(pollingAllowed)
             val snapshots = snapshotBatch(access, selections)
             if (expectedCut != null && snapshots.any { !sameClientReadCut(expectedCut, it.cursor) })
                 throw GatewayFailure(LocalServiceProblem.READ_RESTART_REQUIRED)
@@ -96,17 +112,28 @@ internal class LocalWorkflowReadViewCoordinator(
     /** Pull EVERY contributing selector: a clock-sensitive secondary projection may change
      * even when the anchor and durable branch sequence do not. */
     suspend fun poll(access: GatewayAccess, query: LocalWorkflowQuery,
-        render: suspend (GatewayAccess, LocalWorkflowQuery) -> LocalWorkflowPage): LocalWorkflowReadUpdate? {
+        render: suspend (GatewayAccess, LocalWorkflowQuery) -> LocalWorkflowPage,
+        pollingAllowed: () -> Boolean): LocalWorkflowReadUpdate? = try {
+        pollOnce(access, query, render, pollingAllowed)
+    } catch (_: PollingDeferred) {
+        null
+    }
+
+    private suspend fun pollOnce(access: GatewayAccess, query: LocalWorkflowQuery,
+        render: suspend (GatewayAccess, LocalWorkflowQuery) -> LocalWorkflowPage,
+        pollingAllowed: () -> Boolean): LocalWorkflowReadUpdate? {
         access.checkCurrent()
+        requirePolling(pollingAllowed)
         val batch = stored()
         if (batch == null || retainedQuery != query)
-            return LocalWorkflowReadUpdate.Available(read(access, query, render))
+            return LocalWorkflowReadUpdate.Available(read(access, query, render, pollingAllowed))
         if (!bound(batch, access)) {
             invalidate()
             return LocalWorkflowReadUpdate.Unavailable(LocalServiceProblem.SESSION_ENDED)
         }
         var changed = false
         for (page in batch.pages) {
+            requirePolling(pollingAllowed)
             val original = page.snapshot()
             when (val reply = client.pull(access.lease.credentials, profile, page.selection(), original.cursor)) {
                 is LocalMasterChangesReplyV1.Unchanged -> {
@@ -129,7 +156,7 @@ internal class LocalWorkflowReadViewCoordinator(
             invalidate()
             return LocalWorkflowReadUpdate.RestartRequired
         }
-        return LocalWorkflowReadUpdate.Available(read(access, query, render))
+        return LocalWorkflowReadUpdate.Available(read(access, query, render, pollingAllowed))
     }
 
     suspend fun invalidate() {
@@ -157,11 +184,16 @@ internal class LocalWorkflowReadViewCoordinator(
 
     private suspend fun discover(access: GatewayAccess, query: LocalWorkflowQuery,
         expected: LocalMasterChangeCursorV1?, selections: MutableList<ReadRequest>,
-        render: suspend (GatewayAccess, LocalWorkflowQuery) -> LocalWorkflowPage) {
+        render: suspend (GatewayAccess, LocalWorkflowQuery) -> LocalWorkflowPage,
+        pollingAllowed: () -> Boolean) {
         var cut = expected
         var failure: GatewayFailure? = null
         render(access.withReadOverride { request ->
             access.checkCurrent()
+            if (!pollingAllowed()) {
+                failure?.let { throw ReadRefused(it) }
+                throw PollingDeferred()
+            }
             requireInstalled(access, request)
             addSelection(selections, request)
             when (val reply = client.snapshot(access.lease.credentials, profile, request, cut)) {
@@ -184,6 +216,16 @@ internal class LocalWorkflowReadViewCoordinator(
         // Such a page is not eligible for publication as one complete synchronized view.
         failure?.let { throw it }
         access.checkCurrent()
+    }
+
+    /** The root paid-sale search has exactly one selector even before any data is read.
+     * The normal authenticated batch still renders and publishes the view. */
+    private fun fixedPaidSaleSelection(access: GatewayAccess, query: LocalWorkflowQuery): ReadRequest? {
+        if (profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS || access.installed.isRestricted ||
+            query.reference != null || query.cursor != null ||
+            (query.workflow != LocalWorkflow.ORDERS && query.workflow != LocalWorkflow.CHECKOUT) ||
+            !query.search.startsWith("sale:")) return null
+        return paidSaleReadRequest(searchedId(query.search.removePrefix("sale:")))
     }
 
     private suspend fun snapshotBatch(access: GatewayAccess, selections: List<ReadRequest>): List<LocalMasterChangesReplyV1.Snapshot> {
@@ -227,6 +269,13 @@ internal class LocalWorkflowReadViewCoordinator(
         selections += ReadRequest(request.query, request.payload)
     }
 
+    // Yield only between protected reads. An accepted read keeps its normal result,
+    // authorization failure and cleanup. Deferral retains the last coherent projection.
+    private fun requirePolling(pollingAllowed: () -> Boolean) {
+        if (!pollingAllowed()) throw PollingDeferred()
+    }
+
+    private class PollingDeferred : Throwable()
     private class MissingSelection(val request: ReadRequest) : Throwable()
     private class ReadRefused(val failure: GatewayFailure) : Throwable()
     /** Bypasses partial-projection Exception handlers in existing imperative mappings. */

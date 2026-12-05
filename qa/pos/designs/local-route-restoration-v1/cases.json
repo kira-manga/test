@@ -1,0 +1,135 @@
+{
+  "design_id": "local-route-restoration-v1",
+  "frozen_version": "1.0",
+  "frozen_utc": "2026-10-29T05:51:53Z",
+  "status": "NOT_RUN",
+  "fixtures": "fixtures.json",
+  "tested_production_revision": null,
+  "execution_evidence": [],
+  "test_layers": ["L2 local persistence", "L3 production local services", "L4 CMP application", "L5 ordered races"],
+  "platform_variants": ["Windows", "macOS", "Android", "iPhone", "iPad"],
+  "network_variants": ["WAN unavailable; healthy local authority", "protected same-device delayed completion", "supported paired LAN delayed delivery"],
+  "unresolved_owner_decisions": [],
+  "public_bindings": "Unknown; see README execution prerequisites. No production API, enum or validation algorithm is selected.",
+  "requirement_register": {
+    "R-route": [
+      {"source": "qa/pos/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md", "section": "§5 points 2, 5 and 8: bounded route-only data, current private-effect context, authenticated entity reauthorization"},
+      {"source": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md", "section": "§11 Q-NAV-01/03/06/07: bounded identifiers, obsolete callbacks, quarantine, no protected frame and private-state clearing"}
+    ],
+    "R-identity": [
+      {"source": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md", "section": "§2: branch-local account, current employee identity and owner-scoped queries/caches"},
+      {"source": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md", "section": "§§5 and 7: admitted device is separate from employee; current activity/session/scope/grants checked on protected reads"},
+      {"source": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md", "section": "§2 invariant 2 and §9 Q-SEC-01/03/04: separate admission/account/session checks and revoked/expired/disabled/session-isolation cases"}
+    ],
+    "R-grants": [
+      {"source": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md", "section": "§§1–2: activated policy affects ongoing sessions; server filters scoped fields and withdraws cached sensitive views"},
+      {"source": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md", "section": "§9 Q-SEC-06: activated revocation enforced on active-session reads, subscriptions and cached sensitive views"},
+      {"source": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md", "section": "§6 protected projections: role/session change invalidates private cursors/caches; prior cursor is not continuing authority"}
+    ],
+    "R-late": [
+      {"source": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md", "section": "§8 points 2–4: invalidate prior private work and ignore late responses while clearing private transient state"},
+      {"source": "qa/pos/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md", "section": "§5 point 5: delayed effects invalidated on user/company/context/session/root change"},
+      {"source": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md", "section": "§11 Q-NAV-03: stale entry/session callbacks cannot replay navigation/actions"}
+    ],
+    "R-read": [
+      {"source": "qa/pos/contracts/LOCAL-READ-PUBLIC-BEHAVIOR-v1.1.md", "section": "Bullets 2–3 and 5–6: current permitted human session/admitted device/activated policy, scoped cache/direct reads, no business mutation, complete-success/current-authorization/context disclosure boundary"},
+      {"source": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md", "section": "§5.4 and §6: fail-closed identity/scope treatment, protected related-record projections and private-cache invalidation"}
+    ],
+    "R-secret": [
+      {"source": "qa/pos/contracts/LOCAL-AUTHENTICATION-STORAGE-BEHAVIOR-v1.md", "section": "Protected record compatibility: protected active secrets; retained issuance/archive facts do not become current bearer credentials on restart"},
+      {"source": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md", "section": "§9 Q-SEC-08 and §11 Q-NAV-01/06: secrets/private data excluded from ordinary observations and route-only restoration"}
+    ]
+  },
+  "common_observations": [
+    "Every rendered frame during restoration, its final semantic surface, and subsequent Back/reselection history.",
+    "Current authoritative employee/company/branch, human-session validity, device admission and activated-policy observations.",
+    "Referenced-entity check/read completion and actual authorized payload disclosure, with only synthetic markers in evidence.",
+    "Private transient draft/history absence and all restoration business-effect counters equal to the fixture baseline."
+  ],
+  "cases": [
+    {
+      "id": "LRR-001",
+      "name": "A persisted route checkpoint supplies no current authority or private payload",
+      "status": "NOT_RUN",
+      "original_scenarios": ["OWN-01", "OWN-02", "OWN-03", "CFG-06"],
+      "gates": ["Q-NAV-01", "Q-NAV-06", "Q-NAV-07", "Q-SEC-04", "Q-SEC-08"],
+      "requirements": ["R-route", "R-identity", "R-read", "R-secret"],
+      "fixtures": ["P40", "CP-order", "CP-inventory", "private_draft_d1"],
+      "actions": [
+        {"order": 1, "action": "In valid employee_a/session_a/device_a/P40 context, prepare the private records/draft through permitted local workflows. Save each checkpoint independently through the supported durable route path."},
+        {"order": 2, "action": "Inspect the checkpoint's permitted observable serialization. Recreate the client presentation/process through a supported path and reopen its route checkpoint before local human authentication."},
+        {"order": 3, "action": "Observe authentication quarantine through every frame. Establish each current-context variant below independently, then request restoration and await all required current route/entity authorization and reads."},
+        {"order": 4, "action": "Inspect the final surface, Back/history, private draft visibility, current read markers and baseline business-effect counters."}
+      ],
+      "current_context_variants": [
+        {"id": "LRR-001-A", "context": "Freshly authenticated employee_a/fresh_session_a, company_a/branch_a, currently admitted device_a and P40.", "expected": "A checkpoint can restore only after every referenced entry is valid under this current context and its authorized current read succeeds. Display the current permitted record marker, never an old serialized view or private_draft_d1. A prior session is not reissued by opening the checkpoint."},
+        {"id": "LRR-001-B", "context": "Freshly authenticated employee_b/session_b on admitted device_a; only quantity read is granted.", "expected": "Reject checkpoint restoration containing employee_a's owner-private order or cost-only reference. Show no protected checkpoint frame, old employee_a draft, cost field or private marker. Employee_b's separate valid session is preserved; no employee_a grant is inherited from the checkpoint or device."},
+        {"id": "LRR-001-C", "context": "Use separate_account_branch_b/session_branch_b/device_branch_b, then independently separate_account_company_b/session_company_b/device_company_b. Their read grants apply only in their own current scope. Replay branch_a's checkpoint identifiers as requested targets.", "expected": "Reject cross-branch/company references without protected checkpoint disclosure or authority inherited from employee_a. The checkpoint cannot select its own effective actor/company/branch."}
+      ],
+      "exact_assertions": [
+        "Checkpoint persistence contains only permitted bounded route identifiers/structure; all excluded semantics in fixtures.checkpoint_rules are absent.",
+        "Before valid local human authentication and completion of current referenced-entity authorization/read checks, protected checkpoint frames and protected-data disclosures both equal 0.",
+        "Failed variants reveal 0 forbidden record fields/markers through direct screen, Back/history, retained draft or late reply; failure has 0 business effects.",
+        "All five restoration business-effect counters remain 0 in successful and failed variants."
+      ],
+      "observed_result": null
+    },
+    {
+      "id": "LRR-002",
+      "name": "A current authorization observation becomes obsolete during an awaited private route check",
+      "status": "NOT_RUN",
+      "original_scenarios": ["CFG-05", "CFG-06"],
+      "gates": ["Q-SEC-06", "Q-NAV-03", "Q-NAV-06"],
+      "requirements": ["R-route", "R-identity", "R-grants", "R-late", "R-read"],
+      "fixtures": ["session_a", "P40", "P41", "P42", "CP-order", "private_draft_d1"],
+      "actions": [
+        {"order": 1, "action": "Start with valid session_a/P40 and a legitimate private_draft_d1 plus private history. Begin CP-order restoration; allow its initial current authorization observation to complete under P40."},
+        {"order": 2, "action": "Begin the referenced R-order validation/protected read and hold its awaited completion. In delayed-delivery variant D, obtain a real P40-authorized reply and hold its delivery before the restoration consumer receives it."},
+        {"order": 3, "action": "Activate P41 at the local authority and deliver the current permission observation to the presentation. Verify session_a remains valid and employee_a/device_a remain enabled/admitted."},
+        {"order": 4, "action": "Complete the pending check/read or deliver the held earlier reply. Also deliver a duplicate earlier completion. Observe the withdrawn route, private data/draft and Back history."},
+        {"order": 5, "action": "Activate P42 and deliver its current observation while keeping the same valid session_a. Repeat any earlier held/duplicate completion and inspect the UI/history without fresh user navigation."},
+        {"order": 6, "action": "Use a fresh deliberate currently permitted entry action. Require its own current authority and fresh read; inspect its current record marker and withdrawn transient-state absence."}
+      ],
+      "completion_variants": [
+        {"id": "LRR-002-P", "schedule": "The route/read operation remains pending until after P41 is current; an initial P40 authorization result cannot authorize its completion."},
+        {"id": "LRR-002-D", "schedule": "A successful real reply created under P40 is delivered only after P41 has activated and the presentation has observed the withdrawal."}
+      ],
+      "exact_assertions": [
+        "After P41 is current, R-order/withdrawn private data has 0 rendered frames/disclosures from pending or earlier allowed results; no partial private payload is surfaced on rejection.",
+        "session_a remains a valid local human session. Permission loss alone causes no fabricated session expiry, logout or credential failure; presentation reports the missing permission and uses a current permitted safe surface.",
+        "private_draft_d1 and withdrawn private navigation history are absent after withdrawal. Back, reselection and duplicate completions cannot reopen them.",
+        "P42 and stale completions cause 0 automatic reappearance of the withdrawn private route/draft/history. A fresh deliberate authorized entry loads LRR_CURRENT_ORDER_READ through a new permitted read and does not reuse LRR_WITHDRAWN_DRAFT_D1 or obsolete private history.",
+        "All five restoration business-effect counters remain 0 throughout."
+      ],
+      "observed_result": null
+    },
+    {
+      "id": "LRR-003",
+      "name": "Referenced-route validation cannot combine authority observations across a change",
+      "status": "NOT_RUN",
+      "original_scenarios": ["CFG-05", "OWN-02"],
+      "gates": ["Q-SEC-01", "Q-SEC-03", "Q-SEC-06", "Q-NAV-03", "Q-NAV-06", "Q-NAV-07"],
+      "requirements": ["R-route", "R-identity", "R-grants", "R-late", "R-read"],
+      "fixtures": ["session_a", "device_a", "P40", "P41", "CP-inventory"],
+      "actions": [
+        {"order": 1, "action": "Begin CP-inventory restoration under valid employee_a/session_a/device_a/P40. Complete its initial current authorization observation and R-quantity's required reference check/read."},
+        {"order": 2, "action": "Hold R-cost's required check/read completion so that validation of all referenced entries has not finished. Do not prescribe whether the production validation itself is sequential, parallel or combined."},
+        {"order": 3, "action": "Apply one independent transition variant below and deliver the current authority/state observation to the presentation before releasing pending/earlier completions."},
+        {"order": 4, "action": "Deliver the pending result, any successful reply held from P40, and a duplicate earlier R-quantity completion. Inspect every frame, final semantic access state, Back/history and current business records."}
+      ],
+      "transition_variants": [
+        {"id": "LRR-003-P", "transition": "Activate P41; employee_a/session_a/device_a remain valid.", "expected": "The earlier allowed R-quantity check cannot make the checkpoint's withdrawn R-cost valid. No protected checkpoint frame or cost payload is published. The still-valid human session remains valid and the access failure is a permission outcome."},
+        {"id": "LRR-003-S", "transition": "Revoke session_a. Independently repeat with session expiry and with employee_a disabled, keeping device admission unchanged.", "expected": "No earlier session observation or reply restores protected navigation/data. Present current session/account invalidity distinctly from a missing route grant; a route checkpoint cannot authenticate or renew the invalid session."},
+        {"id": "LRR-003-D", "transition": "Revoke device_a's admission while preserving the employee record and previously issued session facts.", "expected": "No protected navigation/data can be restored using cached pairing/admission or prior session facts. Present device-admission invalidity distinctly from a missing route grant; no particular enrollment/recovery right or production enum is assumed."}
+      ],
+      "exact_assertions": [
+        "Before all referenced entries pass currently valid authority/read checks, protected checkpoint frames equal 0. Each failed transition publishes 0 protected checkpoint frames and 0 private cost fields/markers.",
+        "A successful pre-change observation for one reference plus a later observation/result for another cannot establish continuing authority for the old restoration attempt.",
+        "Late/duplicate old results cannot change the current access category, rebuild private history, expose provisional results or issue authentication/approval authority.",
+        "Permission-only loss, terminal session/account invalidity and device-admission invalidity produce the fixed distinct semantic outcomes above; exact wording and status names require public binding.",
+        "All five restoration business-effect counters remain 0 in every variant."
+      ],
+      "observed_result": null
+    }
+  ]
+}

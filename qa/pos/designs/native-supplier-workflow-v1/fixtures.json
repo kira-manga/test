@@ -1,0 +1,226 @@
+{
+  "specification": "native-supplier-workflow-v1",
+  "fixture_version": 1,
+  "frozen_on": "2026-11-05",
+  "execution_status": "NOT RUN",
+  "tested_revision": null,
+  "central_implementation_and_verification": "HELD",
+  "fixture_id": "F-NATIVE-SUPPLIER",
+  "isolation": {
+    "data": "synthetic_only",
+    "initialization": "legitimate native creation or explicitly approved synthetic local qualification provisioning with genuine native custody, actual local authentication and production durable storage",
+    "central_registration_claim": false,
+    "full_go_live_claim": false,
+    "new_allocation_per_independent_variant": true,
+    "resume_original_within_case": true,
+    "native_keys_or_existing_history_copied_to_another_owner": false,
+    "network_baseline": "N2",
+    "central_reachable": false,
+    "standby_configured": false,
+    "live_money_or_customer_data": false
+  },
+  "setup_inputs": {
+    "organization_display_name": "Synthetic Supplier Organization",
+    "company_display_name": "Synthetic Supplier Company",
+    "branch_display_name": "Synthetic Supplier Branch",
+    "company_activity": "clothing",
+    "currency": "EGP",
+    "timezone": "Africa/Cairo",
+    "locales": ["en", "ar"],
+    "employee_login_identifier": "supplier.operator",
+    "employee_display_name": "Synthetic Supplier Operator",
+    "password": null,
+    "password_policy": "ephemeral synthetic credential established by genuine local activation; secret never placed in this fixture, ordinary intents, drafts, logs or exports",
+    "permission_activation": "genuine authorized locally activated fixture policy; no role-name or caller-grant substitution",
+    "missing_optional_limit_means_unlimited": false,
+    "native_setup_result_delivery_ack": {
+      "public_surface": "unspecified",
+      "execution_status": "NOT RUN",
+      "observation": "explicit supported action only if available; never simulated",
+      "business_go_live_ack_equivalent": false,
+      "envelope_or_scheduler_assertion": null
+    }
+  },
+  "initial_business_state": {
+    "supplier_count": 0,
+    "supplier_operation_count": 0,
+    "orders": 0,
+    "sales": 0,
+    "payments": 0,
+    "cash_movements": 0,
+    "drawer_openings": 0,
+    "stock_movements": 0,
+    "stock_reservations": 0,
+    "goods_receipts": 0,
+    "purchase_orders": 0,
+    "purchase_allocations": 0,
+    "supplier_invoices": 0,
+    "supplier_settlements": 0,
+    "supplier_advances": 0,
+    "supplier_credits": 0,
+    "opening_supplier_obligations": 0,
+    "fiscal_documents": 0
+  },
+  "binding_policy": {
+    "single_assignment": true,
+    "bindings_written_to_separate_execution_record": true,
+    "frozen_fixture_rewritten_after_capture": false,
+    "native_identity": "capture only genuine provisioned native originals and trusted domain mappings; no caller-selected identity prerequisite or fabricated proof",
+    "supplier_identity": "capture original supplier DomainId from genuine committed creation; exact equality on all subsequent reads, mutations, results and recovery",
+    "operation_identity": "capture actual generated operation ID and original semantic digest/actor/device/branch/expected revision from durable application preparation before first dispatch; never manufacture identity from the response",
+    "identity_equality": "exact original value and trusted mapping; display-label equality is insufficient",
+    "new_intended_command": "distinct operation ID",
+    "duplicate_or_retry": "same operation ID, original actor and identical original semantic content including expected revision",
+    "original_result_comparison": "immutable semantic business result and linked authorized durable evidence, not transient transport-envelope bytes",
+    "revision_policy": "capture actual required expected-storage revision separately from branch read revision; no initial-zero, same-space or undocumented increment assumption",
+    "native_secret_values_in_evidence": false
+  },
+  "observed_symbols": {
+    "O": "actual original organization",
+    "C": "actual original company under O",
+    "B": "actual original branch under C",
+    "M": "actual original appointed Master and retained native owner",
+    "D": "actual originating native device/intent owner",
+    "E": "actual branch-local employee established under B",
+    "SESSION_1": "actual initial issued/current-verified employee session",
+    "SESSION_2": "actual fresh issued/current-verified employee session after close/reopen",
+    "LIFETIME_1": "actual original runtime/native physical lifetime where applicable",
+    "LIFETIME_2": "genuine newly captured reopened lifetime of the same persistent original; never rebinding of LIFETIME_1",
+    "S1": "actual original supplier created by K_CREATE",
+    "S2": "actual second supplier created only for NSUP-08 page variant",
+    "E_OTHER": "genuine different B employee without E-original supervisor recovery authority",
+    "B_OTHER": "genuine separately provisioned other branch, never caller-asserted authority",
+    "E_BRANCH_OTHER": "genuine separate enabled account of B_OTHER",
+    "R0": "actual current expected-storage revision immediately before original create preparation",
+    "R1": "actual current expected-storage revision immediately before the valid update, after preceding authorized reads",
+    "R2": "current expected-storage revision after original update",
+    "B0": "actual empty-page branch revision",
+    "B1": "actual first nonempty-page branch revision",
+    "RESULT_CREATE": "original committed create result plus corresponding immutable authorized durable evidence",
+    "RESULT_UPDATE": "original committed update result plus corresponding immutable authorized durable evidence",
+    "RESULT_STALE": "original optimistic-refusal result plus corresponding immutable authorized durable evidence"
+  },
+  "operation_symbols": {
+    "K_CREATE": "original create",
+    "K_UPDATE": "original valid update of S1",
+    "K_STALE": "new operation using saved stale R1 after K_UPDATE",
+    "K_RACE_A": "independent racing update A at R1",
+    "K_RACE_B": "independent racing update B at the same R1",
+    "K_SECOND": "second valid supplier creation for bounded pages",
+    "K_DENIED": "new requested mutation in permission/refusal variant",
+    "K_BOUNDARY": "new intended boundary-input operation, staged only if production admission permits it"
+  },
+  "supplier_values": {
+    "create": {
+      "names": {"en": "Atlas Supplies", "ar": "مستلزمات أطلس"},
+      "active": true
+    },
+    "update": {
+      "names": {"en": "Atlas Supplies East", "ar": "مستلزمات أطلس الشرقية"},
+      "active": false
+    },
+    "stale": {
+      "names": {"en": "Stale Supplier Name", "ar": "اسم مورد قديم"},
+      "active": true
+    },
+    "race_a": {
+      "names": {"en": "Atlas Supplier A", "ar": "مورد أطلس أ"},
+      "active": true
+    },
+    "race_b": {
+      "names": {"en": "Atlas Supplier B", "ar": "مورد أطلس ب"},
+      "active": false
+    },
+    "second": {
+      "names": {"en": "Delta Supplies", "ar": "مستلزمات دلتا"},
+      "active": true
+    },
+    "boundary_valid": {
+      "names": {
+        "en": {"generator": "repeat_ascii", "character": "A", "count": 160},
+        "ar": "مستلزمات أطلس"
+      },
+      "active": true
+    },
+    "boundary_oversized": {
+      "names": {
+        "en": {"generator": "repeat_ascii", "character": "A", "count": 161},
+        "ar": "مستلزمات أطلس"
+      },
+      "active": true
+    },
+    "boundary_control": {
+      "names": {"en": "Atlas\nSupplies", "ar": "مستلزمات أطلس"},
+      "active": true,
+      "control_codepoint": "U+000A"
+    },
+    "same_id_changed_payload": {
+      "base_operation": "K_CREATE",
+      "only_change": {"active": false},
+      "expected_effect_count": 0
+    }
+  },
+  "permissions": {
+    "baseline_E": ["purchasing_read", "supplier_administration", "own_original_recovery"],
+    "read_only_E": ["purchasing_read"],
+    "administration_only_E": ["supplier_administration"],
+    "no_supplier_grants_E": [],
+    "E_OTHER": ["purchasing_read", "supplier_administration", "own_original_recovery"],
+    "E_OTHER_supervisor_recovery_of_E": false,
+    "meaning": "behavioral grants from the public contract, not invented production permission identifiers",
+    "current_checks": ["employee", "session", "device", "activated_policy", "requested_resource", "original_ownership_for_recovery"]
+  },
+  "page_inputs": {
+    "valid_size": 1,
+    "invalid_sizes": [0, 51],
+    "allowed_range": {"minimum": 1, "maximum": 50},
+    "two_supplier_expected_nonempty_pages": 2,
+    "two_supplier_expected_unique_ids": 2,
+    "same_cut_requires_genuinely_consistent_snapshot": true,
+    "unreported_mixed_cuts_permitted": false,
+    "sort_order_assumed": null,
+    "cursor_input": "only exact genuine continuation returned for the current authorized scope",
+    "malformed_supplier_id": "not-a-domain-id",
+    "unsupported_query_version": "a version confirmed unregistered by the actual public capability descriptor; never bypass its bounded parser"
+  },
+  "expected_final_core": {
+    "supplier_count": 1,
+    "supplier_id": "S1",
+    "supplier_values": "update",
+    "supplier_creations": 1,
+    "supplier_updates": 1,
+    "resolved_original_operations": 3,
+    "committed_original_operations": 2,
+    "optimistic_refused_original_operations": 1,
+    "additional_supplier_effects_from_duplicate_lookup_ack_reopen": 0,
+    "unrelated_business_effects": 0,
+    "original_identity_changes": 0,
+    "automatic_employee_logins_after_reopen": 0
+  },
+  "allowed_race_outcomes": [
+    {"winner": "K_RACE_A", "loser": "K_RACE_B", "final_supplier_values": "race_a", "supplier_count": 1, "accepted_updates": 1, "loser_effects": 0},
+    {"winner": "K_RACE_B", "loser": "K_RACE_A", "final_supplier_values": "race_b", "supplier_count": 1, "accepted_updates": 1, "loser_effects": 0}
+  ],
+  "profiles": {
+    "P": {"boundary": "protected same-device production native persistence/authentication/workflow", "layers": ["L2", "L3"], "execution_status": "NOT RUN"},
+    "R": {"boundary": "separate genuine admitted additional-client SDK/RPC/native-custody execution", "layers": ["L3"], "execution_status": "NOT RUN"},
+    "D": {"boundary": "separate installed/emulator/simulator/physical and owner observations", "layers": ["L4", "L6"], "execution_status": "NOT RUN"}
+  },
+  "platforms": [
+    {"name": "Windows", "roles": ["master", "client"], "minimum_os": null, "execution_status": "NOT RUN"},
+    {"name": "macOS", "roles": ["master", "client"], "minimum_os": null, "execution_status": "NOT RUN"},
+    {"name": "Android", "roles": ["master", "client"], "minimum_api": 24, "execution_status": "NOT RUN"},
+    {"name": "iPhone", "roles": ["master", "client"], "minimum_os": null, "execution_status": "NOT RUN"},
+    {"name": "iPad", "roles": ["master", "client"], "minimum_os": null, "execution_status": "NOT RUN"}
+  ],
+  "cases": [
+    {"id": "NSUP-01", "execution_status": "NOT RUN", "scenario_refs": ["UX-01", "UX-04", "UX-06", "UX-07", "OWN-01", "OWN-02", "REL-04", "REL-07", "CFG-07", "PUR-01", "PUR-02"]},
+    {"id": "NSUP-02", "execution_status": "NOT RUN", "scenario_refs": ["OWN-01", "OWN-02", "CFG-03", "CFG-05", "CFG-06", "REL-03"]},
+    {"id": "NSUP-03", "execution_status": "NOT RUN", "scenario_refs": ["REL-04", "REL-10", "PUR-04"]},
+    {"id": "NSUP-04", "execution_status": "NOT RUN", "scenario_refs": ["OWN-02", "REL-03", "REL-04", "REL-07", "REL-10", "UX-06", "CFG-07", "PUR-16"]},
+    {"id": "NSUP-05", "execution_status": "NOT RUN", "scenario_refs": ["REL-04", "REL-10", "UX-06"]},
+    {"id": "NSUP-06", "execution_status": "NOT RUN", "scenario_refs": ["UX-01", "UX-04", "REL-07", "REL-09", "REL-10"]},
+    {"id": "NSUP-07", "execution_status": "NOT RUN", "scenario_refs": ["CFG-03", "CFG-05", "CFG-06", "CFG-07", "OWN-02"]},
+    {"id": "NSUP-08", "execution_status": "NOT RUN", "scenario_refs": ["CFG-06", "REL-10"]}
+  ]
+}

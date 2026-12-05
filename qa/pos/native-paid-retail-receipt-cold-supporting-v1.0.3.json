@@ -1,0 +1,19 @@
+{
+  "id": "native-paid-retail-receipt-cold-supporting-v1.0.3",
+  "classification": "Self-authored supporting, not independent",
+  "tracks": 280,
+  "fixture": "Production native Master and cohost gateway, current authorization, actual encrypted journals and Room, Linux software custody",
+  "source": "One genuine normalized paid retail sale with a native cash observation",
+  "initial_stock": {"A": {"units": 10, "value_minor": 5000}, "B": {"units": 20, "value_minor": 2000}},
+  "catalog_binding": "Read the selected catalog after both signed activations. Assert both SKUs and exact catalog revision 1 before pricing the order. v1's hardcoded revision 0 was truthfully refused in the preserved native run.",
+  "submitted_portions": ["b357a95c-5132-4708-8832-6d3913ec08c9", "94210185-03b0-450c-9909-c0e096540ada"],
+  "ordering": "Preserve the exact reversed portion order that triggered STOCK_PROOF_MISMATCH. Pricing and inventory must agree on canonical derived order. Do not canonicalize the original command's identity.",
+  "opening_cash_minor": 10000,
+  "sale": {"units": {"A": 1, "B": 2}, "payable_minor": 1900, "received_minor": 2000, "change_minor": 100, "cost_minor": 700},
+  "receipt_cut": "Qualified NotRecorded, then independent Cairo observations A1/B1 and B1. Head revision 2; both original events and receipts exact.",
+  "clock": "Use actual current evidence instants after each durable predecessor. Do not qualify the larger fixture's frozen chronology.",
+  "reopen": "Confirmed close and existing-only reopen of the same Master, then current sign-in, exact lookups and exact replay of Finalize and both receipt originals.",
+  "conflict": "Same first operation identity with second observed time must conflict with no extra effects.",
+  "final": {"cash_minor": 11900, "remaining_units": {"A": 9, "B": 18}, "remaining_values_minor": {"A": 4500, "B": 1800}},
+  "limits": "One cash sale and two receipt observations. No external tender, scale rung, process kill, TCP or installed-device qualification."
+}

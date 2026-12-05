@@ -1,0 +1,230 @@
+{
+  "schema": "current-source-six-frozen-suite-inventory/v1",
+  "source_fingerprint_sha256": "42b5051f566e19ffa01f2d218c1b3e72c74e541e17a69a13b6565c575c0c7069",
+  "inventory_is_not_execution_or_coverage": true,
+  "suites": [
+    {
+      "suite_id": "auth-v1",
+      "suite_instance_key": "auth-v1@697f7732ac1b6f24bf7b854b9f605d3cf2b2c48c32b50db2285219fbe5f52018",
+      "case_count": 73,
+      "assertion_count": 301,
+      "frozen_designer": "/root/qa_auth",
+      "historical_assigned_executor": "/root/backend",
+      "case_file_original_reference_unchanged": {
+        "bytes": 357737,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/auth-v1/cases.json",
+        "sha256": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100"
+      },
+      "freeze_manifest_original_reference_unchanged": {
+        "bytes": 1273,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/auth-v1/FREEZE-MANIFEST.json",
+        "sha256": "697f7732ac1b6f24bf7b854b9f605d3cf2b2c48c32b50db2285219fbe5f52018"
+      },
+      "current_frozen_case_ref": {
+        "repository_path": "qa/pos/freezes/auth-v1/cases.json",
+        "sha256": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+        "bytes": 357737
+      },
+      "current_freeze_manifest_ref": {
+        "repository_path": "qa/pos/freezes/auth-v1/FREEZE-MANIFEST.json",
+        "sha256": "697f7732ac1b6f24bf7b854b9f605d3cf2b2c48c32b50db2285219fbe5f52018",
+        "bytes": 1273
+      },
+      "case_status_counts": {
+        "NOT_RUN": 62,
+        "PARTIAL": 11
+      },
+      "assertion_status_counts": {
+        "NOT_RUN": 273,
+        "PARTIAL": 28
+      },
+      "current_operator_of_linked_slices": "/root/qa_auth",
+      "full_case_or_assertion_passes": 0
+    },
+    {
+      "suite_id": "commerce-v1",
+      "suite_instance_key": "commerce-v1@45b4e5cdf94f73fb51726acacfe96f742ca4a61d167ad425d5637a277a2eec0d",
+      "case_count": 268,
+      "assertion_count": 890,
+      "frozen_designer": "/root/qa_commerce",
+      "historical_assigned_executor": "/root/qa_auth",
+      "case_file_original_reference_unchanged": {
+        "bytes": 3358795,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/commerce-v1/cases.json",
+        "sha256": "755831e35d5fb93bc2f48828d891b34f4147b103549a97fb05e5ee9716ea9d04"
+      },
+      "freeze_manifest_original_reference_unchanged": {
+        "bytes": 2901,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/commerce-v1/FREEZE-MANIFEST.json",
+        "sha256": "45b4e5cdf94f73fb51726acacfe96f742ca4a61d167ad425d5637a277a2eec0d"
+      },
+      "current_frozen_case_ref": {
+        "repository_path": "qa/pos/freezes/commerce-v1/cases.json",
+        "sha256": "755831e35d5fb93bc2f48828d891b34f4147b103549a97fb05e5ee9716ea9d04",
+        "bytes": 3358795
+      },
+      "current_freeze_manifest_ref": {
+        "repository_path": "qa/pos/freezes/commerce-v1/FREEZE-MANIFEST.json",
+        "sha256": "45b4e5cdf94f73fb51726acacfe96f742ca4a61d167ad425d5637a277a2eec0d",
+        "bytes": 2901
+      },
+      "case_status_counts": {
+        "NOT_RUN": 268
+      },
+      "assertion_status_counts": {
+        "NOT_RUN": 890
+      },
+      "current_operator_of_linked_slices": "NONE_NO_LINKED_EXECUTION",
+      "full_case_or_assertion_passes": 0
+    },
+    {
+      "suite_id": "scope-v1",
+      "suite_instance_key": "scope-v1@cb924bdf1c216bdcd8508044ad9e715b550ef3098356a58bd28263da6d1441bf",
+      "case_count": 70,
+      "assertion_count": 212,
+      "frozen_designer": "/root/qa_scope",
+      "historical_assigned_executor": "UNASSIGNED",
+      "case_file_original_reference_unchanged": {
+        "bytes": 354434,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/scope-v1/resilience-cases.json",
+        "sha256": "7fe27415c96f1a9d64b37f2661de691656187ff1f7dfb7a13b855bca56a39959"
+      },
+      "freeze_manifest_original_reference_unchanged": {
+        "bytes": 3171,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/scope-v1/FREEZE-MANIFEST.json",
+        "sha256": "cb924bdf1c216bdcd8508044ad9e715b550ef3098356a58bd28263da6d1441bf"
+      },
+      "current_frozen_case_ref": {
+        "repository_path": "qa/pos/freezes/scope-v1/resilience-cases.json",
+        "sha256": "7fe27415c96f1a9d64b37f2661de691656187ff1f7dfb7a13b855bca56a39959",
+        "bytes": 354434
+      },
+      "current_freeze_manifest_ref": {
+        "repository_path": "qa/pos/freezes/scope-v1/FREEZE-MANIFEST.json",
+        "sha256": "cb924bdf1c216bdcd8508044ad9e715b550ef3098356a58bd28263da6d1441bf",
+        "bytes": 3171
+      },
+      "case_status_counts": {
+        "NOT_RUN": 70
+      },
+      "assertion_status_counts": {
+        "NOT_RUN": 212
+      },
+      "current_operator_of_linked_slices": "NONE_NO_LINKED_EXECUTION",
+      "full_case_or_assertion_passes": 0
+    },
+    {
+      "suite_id": "bootstrap-fresh-v1",
+      "suite_instance_key": "bootstrap-fresh-v1@be1d50dc32096d01b44f25f035db96d1936dbc5a4d88a66235c54f6dfa97f609",
+      "case_count": 68,
+      "assertion_count": 202,
+      "frozen_designer": "/root/qa_bootstrap_fresh",
+      "historical_assigned_executor": "UNASSIGNED",
+      "case_file_original_reference_unchanged": {
+        "bytes": 155726,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/cases.json",
+        "sha256": "720b75a252777ce8efc60c1c812dc56cd27beb8716fd9635d939987c222a648c"
+      },
+      "freeze_manifest_original_reference_unchanged": {
+        "bytes": 6872,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/FREEZE-MANIFEST.json",
+        "sha256": "be1d50dc32096d01b44f25f035db96d1936dbc5a4d88a66235c54f6dfa97f609"
+      },
+      "current_frozen_case_ref": {
+        "repository_path": "qa/pos/designs/bootstrap-fresh-v1/cases.json",
+        "sha256": "720b75a252777ce8efc60c1c812dc56cd27beb8716fd9635d939987c222a648c",
+        "bytes": 155726
+      },
+      "current_freeze_manifest_ref": {
+        "repository_path": "qa/pos/designs/bootstrap-fresh-v1/FREEZE-MANIFEST.json",
+        "sha256": "be1d50dc32096d01b44f25f035db96d1936dbc5a4d88a66235c54f6dfa97f609",
+        "bytes": 6872
+      },
+      "case_status_counts": {
+        "NOT_RUN": 68
+      },
+      "assertion_status_counts": {
+        "NOT_RUN": 202
+      },
+      "current_operator_of_linked_slices": "NONE_NO_LINKED_EXECUTION",
+      "full_case_or_assertion_passes": 0
+    },
+    {
+      "suite_id": "report-export-fresh-v1",
+      "suite_instance_key": "report-export-fresh-v1@5229c64b140b9c93a76d4c1c06109b5ab06af2492ec98657b7548f937250c5fc",
+      "case_count": 95,
+      "assertion_count": 453,
+      "frozen_designer": "/root/qa_export_fresh",
+      "historical_assigned_executor": "UNASSIGNED",
+      "case_file_original_reference_unchanged": {
+        "bytes": 1333657,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/cases.json",
+        "sha256": "63261404d55c4ea5b1de801719b8d07bcf6211896aadc15274971cf972a124d8"
+      },
+      "freeze_manifest_original_reference_unchanged": {
+        "bytes": 13794,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/FREEZE-MANIFEST.json",
+        "sha256": "5229c64b140b9c93a76d4c1c06109b5ab06af2492ec98657b7548f937250c5fc"
+      },
+      "current_frozen_case_ref": {
+        "repository_path": "qa/pos/designs/report-export-fresh-v1/cases.json",
+        "sha256": "63261404d55c4ea5b1de801719b8d07bcf6211896aadc15274971cf972a124d8",
+        "bytes": 1333657
+      },
+      "current_freeze_manifest_ref": {
+        "repository_path": "qa/pos/designs/report-export-fresh-v1/FREEZE-MANIFEST.json",
+        "sha256": "5229c64b140b9c93a76d4c1c06109b5ab06af2492ec98657b7548f937250c5fc",
+        "bytes": 13794
+      },
+      "case_status_counts": {
+        "NOT_RUN": 95
+      },
+      "assertion_status_counts": {
+        "NOT_RUN": 453
+      },
+      "current_operator_of_linked_slices": "NONE_NO_LINKED_EXECUTION",
+      "full_case_or_assertion_passes": 0
+    },
+    {
+      "suite_id": "physical-observation-v1",
+      "suite_instance_key": "physical-observation-v1@6faa8ea4fcaa9d934458c5a240a38fc0e6a8316528af7ad528ac055e19d98b4a",
+      "case_count": 71,
+      "assertion_count": 285,
+      "frozen_designer": "/root/qa_physical_design",
+      "historical_assigned_executor": "/root/qa_physical_design",
+      "case_file_original_reference_unchanged": {
+        "bytes": 398667,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/physical-observation-v1/cases.json",
+        "sha256": "3ddafc9060fdf073342e53ce7043c69187c71a3ddbc3aa954a8e9c4ce85e5bb3"
+      },
+      "freeze_manifest_original_reference_unchanged": {
+        "bytes": 5570,
+        "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/physical-observation-v1/FREEZE-MANIFEST.json",
+        "sha256": "6faa8ea4fcaa9d934458c5a240a38fc0e6a8316528af7ad528ac055e19d98b4a"
+      },
+      "current_frozen_case_ref": {
+        "repository_path": "qa/pos/freezes/physical-observation-v1/cases.json",
+        "sha256": "3ddafc9060fdf073342e53ce7043c69187c71a3ddbc3aa954a8e9c4ce85e5bb3",
+        "bytes": 398667
+      },
+      "current_freeze_manifest_ref": {
+        "repository_path": "qa/pos/freezes/physical-observation-v1/FREEZE-MANIFEST.json",
+        "sha256": "6faa8ea4fcaa9d934458c5a240a38fc0e6a8316528af7ad528ac055e19d98b4a",
+        "bytes": 5570
+      },
+      "case_status_counts": {
+        "NOT_RUN": 71
+      },
+      "assertion_status_counts": {
+        "NOT_RUN": 285
+      },
+      "current_operator_of_linked_slices": "NONE_NO_LINKED_EXECUTION",
+      "full_case_or_assertion_passes": 0
+    }
+  ],
+  "totals": {
+    "suites": 6,
+    "cases": 645,
+    "assertions": 2343
+  }
+}

@@ -1,0 +1,1766 @@
+{
+  "version": "commerce-v1",
+  "origin": "Independently authored from original arithmetic/explicit synthetic configurations; never implementation return values",
+  "oracles": [
+    {
+      "family_id": "CASH-01",
+      "numeric_expected": {
+        "drawer_minor": "100000",
+        "sales_minor": "0"
+      },
+      "assertions": [
+        "Exactly one open session SA binds A and DA; immutable opening movement is 100000 minor units.",
+        "Sales, customer collection, refund, expense and tax totals are zero.",
+        "Opening again with a different operation ID while SA remains active rejects without a second assignment or cash movement."
+      ]
+    },
+    {
+      "family_id": "CASH-02",
+      "numeric_expected": {
+        "DA_minor": "100000",
+        "new_openings": "0"
+      },
+      "assertions": [
+        "Reject occupied DA; A remains its only custodian with 100000 minor; B acquires no session/cash.",
+        "Also reject A opening DB while still assigned DA; neither existing assignment changes."
+      ]
+    },
+    {
+      "family_id": "CASH-03",
+      "numeric_expected": {
+        "expected_drawer_minor": "235000",
+        "net_customer_cash_minor": "460000",
+        "external_minor": "400000",
+        "paid_sales_minor": "860000",
+        "refund_minor": "20000"
+      },
+      "assertions": [
+        "100000+500000-40000-20000+10000-15000-300000=235000 minor in DA.",
+        "Net customer cash is 460000 minor, not 420000; external 400000 has zero physical drawer delta.",
+        "Safe transfer 300000 has linked sending/receiving custody, not expense. Pay-in/out categories remain distinct.",
+        "Paid sale coverage is 860000; cash refunds 20000 are reported separately, not netted invisibly into collections."
+      ]
+    },
+    {
+      "family_id": "CASH-04",
+      "numeric_expected": {
+        "expected_minor": "235000",
+        "actual_minor": "236000",
+        "variance_minor": "1000"
+      },
+      "assertions": [
+        "Report cut expected 235000, actual 236000, overage +1000 minor.",
+        "No sale, pay-in, expense or employee debt of 1000 is generated to balance.",
+        "Submitted count is immutable; direct count/ledger edits reject. If disposition must precede submission, require the explicit workflow in CASH-05, never invent a destination."
+      ]
+    },
+    {
+      "family_id": "CASH-05",
+      "numeric_expected": {
+        "closing_transfer_minor": "186000",
+        "retained_minor": "50000",
+        "variance_minor": "1000"
+      },
+      "assertions": [
+        "Actual closing disposition 236000 = SAFE 186000 + retained DA 50000 minor; not a 185000 transfer derived from expected cash.",
+        "Receiver ACK references CLOSE-T1 and adds no second 186000 receipt.",
+        "Original variance remains +1000 and safe receipts/opening floats do not become revenue.",
+        "Incoming cashier must count retained 500.00 before a new drawer session; prior custody has been handled."
+      ]
+    },
+    {
+      "family_id": "CASH-07",
+      "numeric_expected": {
+        "DB_minor": "30000",
+        "refund_minor": "20000",
+        "restored_cost_minor": "8000"
+      },
+      "assertions": [
+        "Today DB decreases 20000 to 30000 minor; old report bytes, original operator, count and cash cut remain unchanged.",
+        "Return is a new linked document handled by B; quantity/value restore original 1/8000 once; old sale remains posted.",
+        "No current sales increase, no old-shift reopen, no duplicate refund on retry."
+      ]
+    },
+    {
+      "family_id": "CASH-08",
+      "numeric_expected": {
+        "held_quantity": "1",
+        "external_outcome_if_committed_minor": "10000",
+        "drawer_minor": "100000"
+      },
+      "assertions": [
+        "Until conclusive recovery, retain operation ID, external attestation, actor A/session SA, payable lock and one reserved unit; no new charge instruction.",
+        "Closing is blocked or a specifically approved controlled exception preserves the same obligation/custody with supervisor evidence; it is never silently completed as no payment.",
+        "If already committed, recover exactly external 10000 once; if not recorded, replay only original semantic command safely and do not equate NOT_RECORDED with bank failure.",
+        "DA stays 100000 for external tender; later shift cannot collect another 100.00 for the same settled obligation."
+      ]
+    },
+    {
+      "family_id": "CASH-09",
+      "numeric_expected": {
+        "allowed_expected_minor": [
+          "110000",
+          "100000"
+        ]
+      },
+      "assertions": [
+        "Payment-before-cut branch: exactly one 10000 cash receipt before cut, expected and actual 110000.",
+        "Close-before-payment branch: late tender rejected before asking to take money, expected and actual 100000, order still unpaid.",
+        "No row after cut inserted into SA and no uncounted post-cut collection. If cash was already physically taken, use CASH-08 unknown/exception recovery, not the zero-movement loser branch.",
+        "Other open drawer DB remains usable."
+      ]
+    },
+    {
+      "family_id": "CASH-10",
+      "numeric_expected": {
+        "new_session_opening_minor": "50000",
+        "new_cash_delta_minor": "0"
+      },
+      "assertions": [
+        "One linked review event preserves SA count 236000/expected235000/variance1000; attempted overwrite rejects.",
+        "SB opening remains 50000, no reopened SA, no new physical money/debt/expense.",
+        "Review actor M is distinct from original counter A and new cashier B."
+      ]
+    },
+    {
+      "family_id": "CASH-11",
+      "numeric_expected": {
+        "DA_minor": "70000",
+        "SAFE_after_ack_minor": "30000",
+        "conserved_minor": "100000"
+      },
+      "assertions": [
+        "Sender balance 70000; unresolved transfer custody 30000 until receiving confirmation; branch conserved total100000.",
+        "After acknowledged recovery SAFE30000 + DA70000; receiver retry adds zero.",
+        "New operation ID trying to receive T300 again is rejected/source-deduplicated; altered amount301.00 under original ID rejects payload mismatch."
+      ]
+    },
+    {
+      "family_id": "CASH-12",
+      "numeric_expected": {
+        "initial_due_minor": "10000",
+        "final_DA_minor": "0",
+        "final_SAFE_minor": "5000"
+      },
+      "assertions": [
+        "First attempt cannot claim paid: DA remains5000, refund due10000, no cash negative or artificial alternative tender.",
+        "After actual replenishment DA10000/SAFE5000; actual refund leaves DA0/SAFE5000 and due0.",
+        "Repeat independent fixture with supplier pay-out100.00 against50.00: payable remains10000 and no cash movement until replenishment/permitted evidenced alternative."
+      ]
+    },
+    {
+      "family_id": "OWN-04",
+      "numeric_expected": {
+        "remaining_minor": "20000",
+        "prior_cash_minor": "10000"
+      },
+      "assertions": [
+        "Before acceptance A is sole owner; after acceptance B is sole owner exactly once.",
+        "Creator A, historical collector A/SA and its10000 cash remain; remaining payable20000; no cash custody transfer.",
+        "Retry with same ID returns original acceptance; distinct acceptance ID cannot create second ownership transition. A ordinary edits after acceptance reject."
+      ]
+    },
+    {
+      "family_id": "OWN-06",
+      "numeric_expected": {
+        "prior_cash_minor": "10000",
+        "remaining_minor": "20000"
+      },
+      "assertions": [
+        "B becomes owner with M reason/approval audit; creator A and prior10000 collector A/SA stay unchanged; remaining20000.",
+        "Without explicit grant, missing reason, stale version or unresolved collection lock reject with no changes."
+      ]
+    },
+    {
+      "family_id": "OWN-08",
+      "numeric_expected": {
+        "CH1_payable_minor": "15500",
+        "CH2_payable_minor": "19500",
+        "total_due_minor": "21000",
+        "original_issue_cost_minor": "2800"
+      },
+      "assertions": [
+        "Split CH1 payable15500/collected7000/due8500; CH2 payable19500/collected7000/due12500. Totals35000/14000/21000 exactly.",
+        "Quantities2 burgers+1.500000 retail; ingredient issue cost2800 and original portion/task IDs unchanged; reservation slices sum1.500000.",
+        "Merge restores payable35000/due21000 without new sale/payment/ingredient/retail issue or duplicate fee.",
+        "Failure in split or merge leaves both source/destination consistent, not half-moved allocations; concurrent edit/split/merge must match one allowed versioned sequence."
+      ]
+    },
+    {
+      "family_id": "OWN-10",
+      "numeric_expected": {
+        "refund_due_minor": "10000",
+        "remaining_entitlement_qty": "0"
+      },
+      "assertions": [
+        "Lookup exposes only necessary immutable lines/tender allocation/remaining entitlement; active private order remains denied.",
+        "New return owned/handled by R consumes1/10000 entitlement and leaves refund due10000; original creator/owner/payment actor A/SA unchanged.",
+        "No refund success inferred from return acceptance and no stock release before inspection."
+      ]
+    },
+    {
+      "family_id": "OWN-11",
+      "numeric_expected": {
+        "gross_collected_minor": "20000",
+        "actual_refund_minor": "10000",
+        "bread": "8",
+        "meat_g": "1200",
+        "waste_cost_minor": "1400"
+      },
+      "assertions": [
+        "Two independent operation IDs originally create two real issues/attestations, not silently deduplicated by similar bodies.",
+        "Original gross collections20000 remain evidenced; one linked external refund10000 leaves net10000.",
+        "Bread8/meat1200g remain after both started; waste1400 cost for accidental portion, original fulfilled cost1400; no automatic ingredient restoration.",
+        "Both document histories linked/preserved; not erased or relabeled as one original payment."
+      ]
+    },
+    {
+      "family_id": "KIT-01",
+      "numeric_expected": {
+        "bread": "8",
+        "meat_g": "1200",
+        "ingredient_value_minor": "11200",
+        "issued_value_minor": "2800"
+      },
+      "assertions": [
+        "Bread10-2=8; meat1500-300=1200g; remaining ingredient value11200 minor, issued/WIP2800.",
+        "Exactly two durable logical portions; required station tasks, original recipe/lot/value allocations, operation result/audit and output jobs commit together.",
+        "No customer payment/sale is inferred from sending; incremental third portion uses a new identity and only its additional1 bread/150g."
+      ]
+    },
+    {
+      "family_id": "KIT-02",
+      "numeric_expected": {
+        "bread": "8",
+        "meat_g": "1200",
+        "issued_value_minor": "2800"
+      },
+      "assertions": [
+        "Recovered original portion/task/issue IDs and original2800 cost; bread8/meat1200; no second issue or independent prep instruction.",
+        "Changed quantity3 under original operation ID rejects; a new operation ID for already-sent P1/P2 also cannot reissue those source allocations.",
+        "Print uncertainty remains separate from confirmed stock/task persistence."
+      ]
+    },
+    {
+      "family_id": "KIT-03",
+      "numeric_expected": {
+        "bread": "9",
+        "meat_g": "1350",
+        "ingredient_value_minor": "12600",
+        "remaining_WIP_minor": "1400"
+      },
+      "assertions": [
+        "Exactly P1 original issue reversed: bread9, meat1350g, ingredient value12600; P2 WIP1400.",
+        "Reversal refers to original issue/lot/warehouse, not a current recipe; P1 cannot start afterward; no cash refund without its separate paid/charge decision."
+      ]
+    },
+    {
+      "family_id": "KIT-04",
+      "numeric_expected": {
+        "bread": "8",
+        "meat_g": "1200",
+        "waste_minor": "2800",
+        "ingredient_value_minor": "11200"
+      },
+      "assertions": [
+        "Bread8/meat1200 stay; no original ingredient reversal and no second negative ingredient movement.",
+        "Issued2800 reclassified once from WIP to waste2800, on-hand value11200; no fictional customer cash/employee debt.",
+        "Replaying waste records cannot double expense or erase original issue."
+      ]
+    },
+    {
+      "family_id": "KIT-05",
+      "numeric_expected": {
+        "restored_bread": "3",
+        "restored_meat_g": "450",
+        "restored_value_minor": "4200",
+        "waste_minor": "2800"
+      },
+      "assertions": [
+        "Restore3 bread/450g/value4200 only; ending bread8/meat1200/ingredient11200; started waste2800.",
+        "Per-portion cancellation and charge decisions remain distinct; no whole-order flag restocks all five."
+      ]
+    },
+    {
+      "family_id": "KIT-06",
+      "numeric_expected": {
+        "allowed_bread": [
+          "10",
+          "9"
+        ],
+        "allowed_meat_g": [
+          "1500",
+          "1350"
+        ]
+      },
+      "assertions": [
+        "Cancellation wins: bread10/meat1500/value14000, one reversal1400, zero later valid start; stale KDS start denied.",
+        "Start wins: bread9/meat1350/value12600, zero reversal; subsequent cancellation is started waste1400.",
+        "No schedule admits both start and restoration; save barriers and exact winning revision, not timing sleeps."
+      ]
+    },
+    {
+      "family_id": "KIT-09",
+      "numeric_expected": {
+        "restored_bread": "1",
+        "restored_meat_g": "150",
+        "restored_value_minor": "1400"
+      },
+      "assertions": [
+        "P1 restores exactly1 bread/150g/value1400 to original allocation, not2/200 from v2; stock9/1350, remaining WIP1400.",
+        "Future yield/modifier/substitution changes cannot rewrite original issued snapshot/lot/value.",
+        "Independent unsafe-original-lot variant: reverse physical allocation into quarantine, not sellable; cost1400 follows held stock, availability does not increase by unsafe units."
+      ]
+    },
+    {
+      "family_id": "KIT-10",
+      "numeric_expected": {
+        "sold_qty": "1",
+        "customer_payable_minor": "10000",
+        "total_issue_minor": "2800",
+        "waste_minor": "1400"
+      },
+      "assertions": [
+        "Two actual issues total2800: original waste1400 plus replacement fulfilled cost1400. Bread8/meat1200.",
+        "Customer sold quantity1 and payable/collected10000; no second line of sold revenue, no extra payment.",
+        "Original->remake link, responsibility and waste evidence remain; repeating remake/send cannot create another portion/issue."
+      ]
+    },
+    {
+      "family_id": "KIT-11",
+      "numeric_expected": {
+        "remaining_meat_g": "149",
+        "refund_minor": "10000"
+      },
+      "assertions": [
+        "New send rejects full batch: bread1/meat149 unchanged, no partial bread issue or negative1g, no extra prep task marked started.",
+        "Original consumed ingredients stay consumed; refund10000 actual resolves original charge separately.",
+        "An authorized alternative must have an explicit available recipe and settled price difference; no generic non-stock replacement bypass."
+      ]
+    },
+    {
+      "family_id": "KIT-12",
+      "numeric_expected": {
+        "drawer_minor": "120000",
+        "sale_minor": "20000",
+        "ingredient_issue_minor": "2800"
+      },
+      "assertions": [
+        "Cash120000, sale/payable20000, original issue2800 unchanged, bread8/meat1200.",
+        "Finalized sale references original portions/issue identities; no second recipe deduction at payment or receipt printing."
+      ]
+    },
+    {
+      "family_id": "KIT-13",
+      "numeric_expected": {
+        "waived_variant_total_minor": "13000",
+        "waived_variant_additional_minor": "3000",
+        "retained_variant_total_minor": "23000"
+      },
+      "assertions": [
+        "Original paid10000 is not silently edited; linked adjustment/allowed settlement allocation plus additional3000 yields customer net13000.",
+        "Bread8/meat1200, original waste1400 and replacement issue1400; no original restock.",
+        "Independent retained-original-charge policy variant: original10000 + replacement13000=23000 total, additional13000, explicit consent/approval. Without configured decision, no silent default."
+      ]
+    },
+    {
+      "family_id": "KIT-14",
+      "numeric_expected": {
+        "bread": "9",
+        "meat_g": "1350",
+        "portion_issue_minor": "1400"
+      },
+      "assertions": [
+        "ASSEMBLY unstarted report cannot reverse whole recipe after GRILL starts: zero reversal, bread9/meat1350.",
+        "Only GRILL ready leaves P1 not ready; both required tasks ready makes one ready portion.",
+        "Cancellation with explicit started disposition keeps1400 consumed/waste; no two station costs each charging same full recipe."
+      ]
+    },
+    {
+      "family_id": "KIT-15",
+      "numeric_expected": {
+        "pre_send_ingredient_value_minor": "14000",
+        "reserved_bread": "2",
+        "reserved_meat_g": "300",
+        "post_send_issue_minor": "2800"
+      },
+      "assertions": [
+        "Before send: physical10 bread/1500g/value14000; reserved2/300g; available8/1200; drawer120000; paid20000, explicit unsent state. Reservation survives delay/restart.",
+        "Send recognizes its own reservation and converts once to issue2800: physical8/1200/value11200, reservation0, WIP2800.",
+        "Independent cancel-before-send branch: release2/300g, no ingredient issue/waste; refund due20000 until actual refund, then drawer100000. No expiry/reallocation while paid."
+      ]
+    },
+    {
+      "family_id": "PAY-01",
+      "numeric_expected": {
+        "payable_minor": "10000",
+        "external_minor": "10000",
+        "drawer_minor": "100000"
+      },
+      "assertions": [
+        "External10000 covers payable10000; sale finalizes with one stock issue1/value4000, drawer stays100000.",
+        "Receipt says recorded/confirmed by cashier A, not bank-verified; terminal/reference/time preserved.",
+        "No bank API, internet, standby or central ACK needed. A reference alone with not-paid outcome cannot cause success."
+      ]
+    },
+    {
+      "family_id": "PAY-02",
+      "numeric_expected": {
+        "remaining_after_partial_minor": "20000",
+        "drawer_minor": "110000",
+        "paid_sales": "0"
+      },
+      "assertions": [
+        "NOT_PAID creates no usable30000 payment; first finalize rejects with due30000.",
+        "Actual10000 produces part-paid/due20000 and drawer110000, but second paid-sale finalization rejects without stock issue/paid receipt.",
+        "Partial evidence/reservation are retained, not interpreted as fully paid, expired, or reusable customer credit."
+      ]
+    },
+    {
+      "family_id": "PAY-03",
+      "numeric_expected": {
+        "coverage_minor": "22800",
+        "net_cash_minor": "12800",
+        "drawer_minor": "112800",
+        "cash_change_minor": "2200"
+      },
+      "assertions": [
+        "Coverage10000+15000-2200=22800; one net cash+12800 gives drawer112800, external10000 separate.",
+        "Cash received15000/change2200 appear on receipt; do not subtract change twice.",
+        "Independent external-only tender250.00 on228.00: no invented2200 card change/cash out. Reject unsupported overcoverage or explicit unresolved external overpayment with zero fictional cash; requires documented policy, not auto acceptance."
+      ]
+    },
+    {
+      "family_id": "PAY-04",
+      "numeric_expected": {
+        "protected_reservation": "1",
+        "maximum_usable_collection_minor": "10000"
+      },
+      "assertions": [
+        "Durably preserve original semantic payload/ID, actor A/SA, terminal attestation, payable revision, one reservation and unknown status.",
+        "Already committed path returns exactly one10000 payment and stable result; uncommitted path records explicit unresolved physical payment and safely resubmits only original ID.",
+        "No automatic charge-again, stock release/second sale, or reassignment to next user; NOT_RECORDED is not proof external failure.",
+        "Client-master partition cannot independently finalize in local cache."
+      ]
+    },
+    {
+      "family_id": "PAY-05",
+      "numeric_expected": {
+        "fulfilled_minor": "30000",
+        "collected_minor": "10000",
+        "incident_minor": "20000",
+        "bread": "7",
+        "meat_g": "1050",
+        "cost_minor": "4200"
+      },
+      "assertions": [
+        "Fulfilled amount30000, actual collection10000, outstanding incident20000 with owner/original line snapshots.",
+        "Drawer110000; bread7/meat1050/consumed4200 stay; no inventory restoration.",
+        "No fictional20000 cash, customer wallet/credit-sale product or automatic cashier shortage/debt. Paid-sale status does not lie about incomplete coverage."
+      ]
+    },
+    {
+      "family_id": "PAY-06",
+      "numeric_expected": {
+        "DB_minor": "70000",
+        "incident_minor": "0",
+        "new_sales_minor": "0",
+        "new_stock_issue_qty": "0"
+      },
+      "assertions": [
+        "Incident20000 ->0 once; DB50000->70000, current collection20000.",
+        "No new sale/quantity/revenue/ingredient issue; earlier sale, original A/SA collection10000 and close bytes unchanged.",
+        "Concurrent distinct attempts to collect same remaining20000: at most one allocation; do not ask two customers/collectors to physically pay. Physical duplicate receipts, if actually occurred, remain explicit overpayment/refund evidence rather than hidden."
+      ]
+    },
+    {
+      "family_id": "PAY-07",
+      "numeric_expected": {
+        "writeoff_minor": "20000",
+        "cash_delta_minor": "0",
+        "stock_delta_qty": "0"
+      },
+      "assertions": [
+        "Remaining incident0 with linked approved writeoff20000; original fulfilled30000, actual collected10000, stock/cost4200 remain.",
+        "Cash/tender deltas0, no paid-receipt assertion or balance wallet; append accounting/fiscal classification under supplied mapping.",
+        "Without grant, reason or applicable required mapping, preserve20000 unresolved obligation; ordinary cashier cannot force zero."
+      ]
+    },
+    {
+      "family_id": "PAY-08",
+      "numeric_expected": {
+        "courier_before_remit_minor": "50000",
+        "courier_after_minor": "20000",
+        "SAFE_after_minor": "110000",
+        "customer_collection_minor": "30000"
+      },
+      "assertions": [
+        "After delivered only: customer due30000, no payment; after customer pays courier holds50000 including own20000 float, net collection30000, SAFE80000.",
+        "Remitting30000 yields courier20000 and SAFE110000; total branch custody130000 = initial100000 + customer net30000.",
+        "No second sale/stock issue on remittance; ordinary drawer access still denied to courier.",
+        "When collector feature disabled, COD cannot be marked paid from delivery alone; require prepaid/explicit cashier collection or unresolved obligation."
+      ]
+    },
+    {
+      "family_id": "PAY-09",
+      "numeric_expected": {
+        "food_refund_minor": "12000",
+        "food_waste_minor": "1400",
+        "sealed_variant_refund_minor": "10000",
+        "sealed_restored_cost_minor": "4000"
+      },
+      "assertions": [
+        "Food ingredients remain consumed14.00; waste1400, actual refund12000, no returned recipe stock.",
+        "Independent sealed-goods variant:2 units price50 each/cost20 each, prepaid120; inspected sellable return restores2/value4000 only after inspection. Configured performed delivery fee retained20 gives refund10000, not12000.",
+        "Collector cash held at failure remains a custody obligation until actually returned/remitted; failed delivery alone does not erase money."
+      ]
+    },
+    {
+      "family_id": "PAY-10",
+      "numeric_expected": {
+        "today_drawer_minor": "50000",
+        "today_cash_delta_minor": "0",
+        "original_variance_minor": "10000"
+      },
+      "assertions": [
+        "Append correction10000 referring to original event and explaining historical overage; preserve original attestation and closing expected100000/actual110000/variance10000.",
+        "Current drawer50000 stays; new physical cash0; no second customer collection or rewritten receipt.",
+        "Reports distinguish original reported card10000, linked reclassification -10000 card/+10000 historically explained cash from new cash receipts."
+      ]
+    },
+    {
+      "family_id": "PAY-11",
+      "numeric_expected": {
+        "coverage_minor": "0",
+        "remaining_minor": "10000"
+      },
+      "assertions": [
+        "Unsupported/release-excluded tenders deny in UI AND direct command; no10000 coverage, wallet, debt-sale or loyalty redemption.",
+        "Order remains due10000; stock/cash unchanged; permitted supplier payable/advance and restricted exchange offset are not a general customer-balance bypass."
+      ]
+    },
+    {
+      "family_id": "PAY-12",
+      "numeric_expected": {
+        "cost_minor": "1400",
+        "paid_minor": "10000"
+      },
+      "assertions": [
+        "Fulfillment remains abandoned/not-picked-up; original ingredient14.00 remains consumed then waste; no false delivered/picked-up event.",
+        "Paid10000 remains actual; retained-charge reason/policy recorded; no automatic store credit.",
+        "Independent full-refund fixture variant: explicit refund due10000, then actual confirmed refund10000; no restock or silent paid-total overwrite."
+      ]
+    },
+    {
+      "family_id": "PAY-13",
+      "numeric_expected": {
+        "cash_delta_minor": "0",
+        "stock_restored_qty": "0",
+        "evidenced_external_reversal_minor": "10000"
+      },
+      "assertions": [
+        "Original sale10000, original attestation/actor/session and cost4000 remain; append dispute and external reversal10000, not a retroactive deletion.",
+        "No drawer movement, inventory return or new customer charge automatically; collection recovery/fee/claim, if needed, is explicit with mapping.",
+        "A mere dispute notice with no actual reversal leaves a dispute, not an assumed refund or cash payment."
+      ]
+    },
+    {
+      "family_id": "PAY-14",
+      "numeric_expected": {
+        "issued_qty": "2",
+        "issued_cost_minor": "8000",
+        "incident_initial_minor": "20000",
+        "later_collection_minor": "20000"
+      },
+      "assertions": [
+        "Release reduces physical stock2->0 with cost8000 and fulfilled obligation20000; zero payment at release.",
+        "Later collection20000 in B current session settles once, no second stock issue/new sale/revenue.",
+        "Without approval or only1 available, reject before release: no partial stock/cash mutation and no manager negative-stock bypass."
+      ]
+    },
+    {
+      "family_id": "RET-01",
+      "numeric_expected": {
+        "refund_minor": "5000",
+        "remaining_qty": "2",
+        "remaining_value_minor": "10000",
+        "drawer_minor": "45000",
+        "restored_cost_minor": "2000"
+      },
+      "assertions": [
+        "Local receipt alone supports1 unit/refund5000, remaining entitlement2/value10000; no central lookup.",
+        "Physical original unit/value2000 restored once; paying drawer50000->45000; original sold3/paid15000 snapshot unchanged.",
+        "Second independent valid1-unit return leaves1/value5000; repeated original operation never consumes another unit."
+      ]
+    },
+    {
+      "family_id": "RET-02",
+      "numeric_expected": {
+        "entitlement_remaining_qty": "1",
+        "cash_delta_minor": "0"
+      },
+      "assertions": [
+        "Reject branch mismatch and identify selling branch without exposing unnecessary private data.",
+        "B1 entitlement1/10000, both branches stock/cash/allocations unchanged; no cross-branch return document or second redemption authority.",
+        "Same organization different company also rejects; technical restriction is not displayed as denial of customer legal rights."
+      ]
+    },
+    {
+      "family_id": "RET-03",
+      "numeric_expected": {
+        "new_accepted_qty": "1",
+        "new_refund_due_minor": "5000",
+        "remaining_qty": "0",
+        "lifetime_returned_value_minor": "10000"
+      },
+      "assertions": [
+        "Exactly one new accepted quantity1/value5000, remaining0; total lifetime accepted2/value10000 including prior return.",
+        "Losing attempt gets exhausted/revision conflict and creates no stock/refund/liability; winner refund due5000 unless actual payout separately occurred.",
+        "Same-ID retry returns original result; same ID quantity2/changed refund method denies. Fractional0.5 for whole-unit SKU,0,-1 and excess2 reject unchanged."
+      ]
+    },
+    {
+      "family_id": "RET-04",
+      "numeric_expected": {
+        "remaining_entitlement_qty": "0",
+        "refund_unknown_minor": "10000",
+        "quarantine_qty": "1",
+        "cash_delta_minor": "0"
+      },
+      "assertions": [
+        "Acceptance consumes entitlement1/10000 immediately; second return rejects even while refund still due/unknown.",
+        "Quarantine1/value4000 is not sellable; no drawer effect.",
+        "Unknown refund keeps original actor/operation/method/amount; confirmed recovery settles10000 once with no second external refund instruction.",
+        "Return acceptance, refund obligation and actual refund have distinct statuses; no store credit."
+      ]
+    },
+    {
+      "family_id": "RET-05",
+      "numeric_expected": {
+        "offset_minor": "10000",
+        "new_sale_minor": "13000",
+        "actual_collection_minor": "3000",
+        "drawer_minor": "103000",
+        "stock_value_net_minor": "-2000"
+      },
+      "assertions": [
+        "Return10000/new sale13000 linked; offset10000+actual3000=13000, drawer103000.",
+        "Old stock+1/value4000; replacement-1/value6000 once; no10000 fictitious cash-in/out.",
+        "Offset only this exchange, cannot reuse against another sale/withdraw as wallet/refund twice.",
+        "Same-price100 replacement variant: offset10000, actual cash0, still two linked documents and their real stock effects."
+      ]
+    },
+    {
+      "family_id": "RET-06",
+      "numeric_expected": {
+        "offset_minor": "8000",
+        "refund_minor": "2000",
+        "drawer_minor": "98000",
+        "stock_value_net_minor": "1000"
+      },
+      "assertions": [
+        "Offset8000 + actual refund2000 = original return10000. Replacement sale8000 covered with no new cash collection; drawer98000.",
+        "No spendable20.00 credit; pending refund2000 remains if not actually paid.",
+        "Old stock+1/value4000, new-1/value3000; no duplicate original refund10000 plus residual2000."
+      ]
+    },
+    {
+      "family_id": "RET-07",
+      "numeric_expected": {
+        "accepted_return_minor": "10000",
+        "refund_due_without_replacement_minor": "10000",
+        "new_completed_sales": "0"
+      },
+      "assertions": [
+        "Unavailable replacement rejects; no completed replacement/sale, old return remains accepted with refund due10000 and its quarantined custody1.",
+        "No consumed return entitlement restored for reuse, no fictional10000 refund/offset wallet.",
+        "Independent available-replacement + external difference30.00 unknown variant: preserve reservation1, original payment attempt/actor and return/offset lifecycle; no fabricated paid replacement or charge-again. If cancelled after confirmed30.00, resolve original10000 plus actual3000 explicitly, never lose either obligation."
+      ]
+    },
+    {
+      "family_id": "RET-08",
+      "numeric_expected": {
+        "drawer_minor": "40000",
+        "bread": "9",
+        "meat_g": "1350",
+        "restored_ingredient_qty": "0"
+      },
+      "assertions": [
+        "Refund10000 changes current drawer50000->40000; original bread9/meat1350 remains, no recipe reversal.",
+        "Original sold/cost/receipt snapshots stay; quality/refund and food disposition append separately."
+      ]
+    },
+    {
+      "family_id": "RET-09",
+      "numeric_expected": {
+        "refund_minor": "5130",
+        "refund_net_minor": "4500",
+        "refund_tax_minor": "630",
+        "stock_qty": "11",
+        "stock_value_minor": "24000",
+        "original_cost_restore_minor": "2000"
+      },
+      "assertions": [
+        "Refund original5130 = net4500+tax630, not current price/rate; remaining refundable quantity1/gross5130.",
+        "Restock referenced original cost2000, not current average2200 or supplier3000: pool10/value22000 ->11/value24000.",
+        "Original sale cost4000 stays immutable; linked return-cost reversal2000 recorded separately. Derived average240/11 (display only at allowed precision); carrying value24000 exact."
+      ]
+    },
+    {
+      "family_id": "RET-10",
+      "numeric_expected": {
+        "cash_delta_minor": "0",
+        "stock_delta_qty": "0"
+      },
+      "assertions": [
+        "Both attempts reject: no accepted entitlement, refund liability/payout, stock increase or generic manager bypass.",
+        "Separately enabled bounded exceptional flow must recover actual underlying transaction/unused entitlement, evidence, permitted valuation and inspection before effects. Photo alone is not unused entitlement or authority to refund unknown card charge.",
+        "If receipt unavailable after incomplete recovery, record evidence/recovery exception, do not invent entitlement."
+      ]
+    },
+    {
+      "family_id": "RET-11",
+      "numeric_expected": {
+        "ordinary_elapsed_hours": "311",
+        "defect_elapsed_days": "29",
+        "value_minor": "10000"
+      },
+      "assertions": [
+        "Ordinary claim12 days23h after receipt is not rejected as31 days23h after order. Defect claim29 days after receipt is captured within applicable30-day path.",
+        "Persist actual delivery/claim time, timezone, policy/version and separate remedy deadline; unresolved inspection/approval/payout never replaces claim date.",
+        "After8d, show overdue covered7-day resolution obligation and still-due10000 if accepted, not an erased claim.",
+        "Exact14/30-day boundary instants, end-of-day semantics and holiday rules require qualified policy fixture; do not silently choose them."
+      ]
+    },
+    {
+      "family_id": "RET-12",
+      "numeric_expected": {
+        "refund_due_if_refund_selected_minor": "10000",
+        "ingredient_restore_qty": "0"
+      },
+      "assertions": [
+        "Correct merchant-error/quality remedy path remains available despite ordinary change-of-mind exception; accepted refund due10000 or explicit replacement remedy, no blanket denied claim.",
+        "No consumed ingredients restored; original14.00 cost/history preserved.",
+        "Configured customer-specified/hygiene-sensitive exceptions are evaluated by their category/reason, not a blanket ban on all clothing/opened goods."
+      ]
+    },
+    {
+      "family_id": "RET-13",
+      "numeric_expected": {
+        "claim_minor": "10000",
+        "ordinary_operator_limit_minor": "5000"
+      },
+      "assertions": [
+        "Preserve more favorable promised30-day policy for earlier receipt; current14 cannot erase claim.",
+        "R ceiling50.00 may require authorized escalation before payout/acceptance, but claim10000 and evidence/deadline persist.",
+        "No deletion at commercial expiry of unresolved defect/warranty evidence; supported local archive remains usable for promised offline remedy."
+      ]
+    },
+    {
+      "family_id": "TAX-01",
+      "numeric_expected": {
+        "before_minor": "12000",
+        "after_minor": "15000"
+      },
+      "assertions": [
+        "Before activation effective12000; after relevant r6 activation effective15000. Late r5 edit conflicts/superseded and cannot restore12000.",
+        "Superseded change/audit retained; actual local applied version visible; offline unseen central intent never pretended applied.",
+        "New authorized override bound to r6 may be proposed if policy permits; no unrestricted branch edit."
+      ]
+    },
+    {
+      "family_id": "TAX-02",
+      "numeric_expected": {
+        "P_minor": "15000",
+        "Q_minor": "6000"
+      },
+      "assertions": [
+        "P15000 effective; Q6000 still effective against Qr3. No company-wide reset of unrelated override.",
+        "Out-of-order/partial package activation cannot mix invalid contexts; old valid config stays until complete validated activation."
+      ]
+    },
+    {
+      "family_id": "TAX-03",
+      "numeric_expected": {
+        "protected_line_minor": "10000",
+        "eligible_draft_minor": "15000",
+        "quoted_with_new_line_minor": "25000"
+      },
+      "assertions": [
+        "Paid/locked/committed original lines stay10000 each; DRAFT becomes15000 with displayed reprice before customer collection.",
+        "New line in QUOTED15000; original quoted line10000, total25000, not30000.",
+        "Locked reprice rejects/no changed payable or tender allocation; race payment.begin versus activation yields either explicit10000 lock first or15000 quote/lock after, never charge one and settle another.",
+        "Default preserve policy variant leaves original DRAFT10000 when optional repricing is not enabled."
+      ]
+    },
+    {
+      "family_id": "TAX-04",
+      "numeric_expected": {
+        "net_minor": "20000",
+        "tax_minor": "2800",
+        "payable_minor": "22800"
+      },
+      "assertions": [
+        "L1 gross11400 ->net10000+tax1400; L2 net10000+tax1400 ->gross11400; net20000/tax2800/payable22800.",
+        "Receipt and persisted line/document allocations agree exactly across drivers/devices; never24200 from double inclusive tax.",
+        "Tax-included checkbox does not itself choose tax category or legal rate."
+      ]
+    },
+    {
+      "family_id": "TAX-05",
+      "numeric_expected": {
+        "gross_before_minor": "30000",
+        "discount_alloc_minor": [
+          "1140",
+          "1140",
+          "720"
+        ],
+        "paid_alloc_minor": [
+          "10260",
+          "10260",
+          "6480"
+        ],
+        "net_minor": "24480",
+        "tax_minor": "2520",
+        "payable_minor": "27000",
+        "refund_minor": "10260",
+        "remaining_paid_minor": "16740"
+      },
+      "assertions": [
+        "Initial gross30000; discounts1140/1140/720 sum3000; paid allocations10260/10260/6480 sum27000.",
+        "After discount L1/L2 each net9000+tax1260; L3 net6480; document net24480/tax2520/payable27000.",
+        "Return L2 pays10260 (net9000/tax1260); remaining original allocations16740. Do not reprice retained L1/L3 or refund more than original.",
+        "Minor-unit remainder companion: three equal1.00 tax0 lines, fixed0.01 reduction -> lowest stable line gets0.01, allocations0.99/1.00/1.00 sum2.99. Reordering request does not move the residual."
+      ]
+    },
+    {
+      "family_id": "TAX-06",
+      "numeric_expected": {
+        "dine_in_minor": "12540",
+        "takeaway_minor": "11400",
+        "delivery_minor": "13680",
+        "delivery_packaging_minor": "14180",
+        "with_tip_actual_minor": "15180"
+      },
+      "assertions": [
+        "Dine-in: item net10000/tax1400 + service1000/tax140 =payable12540; total net11000/tax1540.",
+        "Takeaway11400; no hidden delivery fee. Delivery10000+2000 net, tax1400+280=1680, payable13680.",
+        "Explicit packaging5 adds500 ->delivery14180; explicit voluntary tip10 adds1000 actual custody but sale remains14180 and tip liability1000.",
+        "Refund performed versus unperformed service/delivery uses captured policy/performance, not automatic full fee reversal on one item return."
+      ]
+    },
+    {
+      "family_id": "TAX-09",
+      "numeric_expected": {
+        "D1_supplied_minor": "70000",
+        "D1_paid_sales_minor": "40000",
+        "D1_collections_minor": "50000",
+        "D1_cash_minor": "20000",
+        "D1_external_minor": "30000",
+        "D1_drawer_minor": "74000",
+        "D1_outstanding_minor": "20000",
+        "D2_new_sales_minor": "0",
+        "D2_collections_minor": "20000",
+        "D2_drawer_minor": "70000"
+      },
+      "assertions": [
+        "D1 supplied gross70000; fully paid sales40000; actual collections50000= cash20000+external30000; outstanding20000. Do not falsely label70000 as paid or50000 as sales.",
+        "Prior-day refund5000 separate; opening100000+cash20000-refund5000+payin2000-payout3000-safe40000=74000; count74000 variance0.",
+        "D2 collections20000/DB70000, new sales0 and no new stock; incident0. D1 closed counts unchanged.",
+        "Reports separately expose safe40000, expenses3000, payin2000, refunds5000, original tax/discount/charges and source-checkpoint. Permission-filtered quantity reports cannot expose cost/tenders/export."
+      ]
+    },
+    {
+      "family_id": "PRC-01",
+      "numeric_expected": {
+        "unit_minor": "8000",
+        "payable_minor": "24000"
+      },
+      "assertions": [
+        "Preview explains rule-A winner80.00 each and alternatives; total24000, deterministic across devices/retry/request ordering.",
+        "Once collection locked24000 remains after dated period/policy change; new eligible quote uses then-active configuration.",
+        "Incompatible overlapping rules must be flagged rather than row-order choice. Unspecified specificity-vs-priority order cannot be invented; this fixture declares only resolvable tie/priority behavior."
+      ]
+    },
+    {
+      "family_id": "PRC-02",
+      "numeric_expected": {
+        "exclusive_discount_minor": "5000",
+        "exclusive_payable_minor": "15000",
+        "stacked_payable_minor": "14000"
+      },
+      "assertions": [
+        "Default eligible best offer B reduction5000 wins over4000; basket15000, allocations7500 each; not11000/10000 by automatic double consumption.",
+        "Manual10 on already promoted units rejects without explicit stacking, total stays15000.",
+        "Independent explicitly enabled stacking fixture: declared order base200 - automatic50 - manual10 =14000, allocated7000 each; enforce both manual amount/percentage ceilings. Equal reduction uses priority then stable rule ID."
+      ]
+    },
+    {
+      "family_id": "PRC-03",
+      "numeric_expected": {
+        "each_paid_minor": "5000",
+        "refund_minor": "5000",
+        "remaining_minor": "5000",
+        "drawer_minor": "45000"
+      },
+      "assertions": [
+        "Receipt visibly allocates5000 refundable to each unit, not misleading free/0 on one.",
+        "Refund5000 leaves paid entitlement5000/qty1 and drawer45000; retained unit stays original paid5000, not current full10000.",
+        "Retry/new-ID repeatedUNIT1 cannot refund another5000; campaign expiration/edit never recalculates original entitlements."
+      ]
+    },
+    {
+      "family_id": "PRC-04",
+      "numeric_expected": {
+        "available_before_after_rejection": "1",
+        "locked_payable_minor": "10000"
+      },
+      "assertions": [
+        "Collection begins only after full2 availability; with1 available rejects without tender request or partial hidden stock reservation/issue.",
+        "A free/promoted unit is still physical stock; cannot award nonexistent second unit.",
+        "Separate correctly reserved2/locked10000 fixture: quantity/edit or newly active promotion cannot silently alter locked total10000; resolve collection/cancel/relock explicitly, keeping original evidence."
+      ]
+    },
+    {
+      "family_id": "PRC-05",
+      "numeric_expected": {
+        "unallocated_global_redemptions": "0"
+      },
+      "assertions": [
+        "Unsupported global promise rejected/pending coordination, not silently reduced to independent one-use-per-branch while claiming global uniqueness.",
+        "Ordinary offline campaign without global guarantee can operate within its explicit local limits; no stock or money side effect from denied configuration.",
+        "If explicitly preallocated B1=1/B2=0 entitlement fixture is supported, B1 can consume once and B2 cannot; reallocation requires acknowledged release. Central coordination itself held."
+      ]
+    },
+    {
+      "family_id": "PRC-06",
+      "numeric_expected": {
+        "qty": "20",
+        "value_minor": "50000",
+        "selling_price_minor": "8000"
+      },
+      "assertions": [
+        "Inventory20/value50000/average25.00; selling base10000 and eligible campaign8000 unchanged.",
+        "Suggested price preview, if available, is not a release; new sale8000 requires no unrelated supplier-cost repricing.",
+        "Historical sold costs/discount allocations remain their original snapshots."
+      ]
+    },
+    {
+      "family_id": "STK-01",
+      "numeric_expected": {
+        "available_qty": "0",
+        "money_delta_minor": "0",
+        "issued_qty": "0"
+      },
+      "assertions": [
+        "Collection guard rejects INSUFFICIENT_STOCK with authorized shortage1; no ask-to-pay, reservation, sale, fulfillment, cash/tender or negative quantity.",
+        "Do not replace with an untracked generic service/SKU or disable tracking to bypass shortage.",
+        "Direct request and shortcut enforce same guard; parked draft may exist but promises no stock."
+      ]
+    },
+    {
+      "family_id": "STK-02",
+      "numeric_expected": {
+        "whole_final_qty": "0",
+        "whole_final_value_minor": "0",
+        "winning_sale_minor": "10000",
+        "weighted_loser_available": "0.250000"
+      },
+      "assertions": [
+        "Exactly one reservation1, other command sees shortage1 and no tender request. Winner consumes1/value4000 once; endingphysical0/reserved0/available0/value0.",
+        "Only winning cashier drawer increases10000; loser unchanged; one sale10000.",
+        "Repeat with measured stock0.750000 kg and simultaneous requests0.500000 each: one wins; available0.250000 not -0.250000; no hidden partial filling."
+      ]
+    },
+    {
+      "family_id": "STK-03",
+      "numeric_expected": {
+        "rejected_batch_bread": "10",
+        "rejected_batch_meat_g": "299",
+        "smaller_batch_bread": "9",
+        "smaller_batch_meat_g": "149"
+      },
+      "assertions": [
+        "Two-burger send rejects entire batch: bread10/meat299g unchanged; no hidden bread issue/task/outbox for only available components.",
+        "Virtual combo reservation also atomic: no burger component reserved/issued because drink missing.",
+        "An explicitly selected smaller one-burger request may succeed separately: bread9/meat149g/issue1400, not an implicit partial success of requested2."
+      ]
+    },
+    {
+      "family_id": "STK-04",
+      "numeric_expected": {
+        "physical_qty": "11",
+        "initial_available": "0",
+        "after_release_available": "1",
+        "value_minor": "11000"
+      },
+      "assertions": [
+        "Initial physical11/value11000 but available0; payment rejects without consuming expiry/blocked/quarantine/reserved stock.",
+        "Release of specifically inspected1 from QUAR makes released3/reserved2/available1, quarantine3; physical11/value11000 unchanged, not a receipt.",
+        "Changing wall clock around expiry cannot fabricate sellable eligibility or cancel a protected collection reservation; use configured timezone/category expiry cutoff."
+      ]
+    },
+    {
+      "family_id": "STK-05",
+      "numeric_expected": {
+        "decoded_qty_kg": "1.250",
+        "payable_minor": "10000",
+        "remaining_kg": "3.750",
+        "remaining_value_minor": "15000",
+        "issued_cost_minor": "5000",
+        "new_price_payable_minor": "11250"
+      },
+      "assertions": [
+        "Valid code identifies00123, weight1.250kg;80*1.25=10000 payable; stock3.750kg/value15000, issue cost5000.",
+        "Wrong checksum and four fractional digits reject; no truncation, guessed quantity/price or extra sale. Leading zeros remain exact string.",
+        "Pack barcode independently yields12 base units at its versioned conversion; manual/touch/scanner paths same quantity/authority guards.",
+        "Price-encoded code cannot silently override newly active80->90/kg: actual1.250 requires11250 or explicit validated reweigh/relabel context, never stale10000 by default."
+      ]
+    },
+    {
+      "family_id": "STK-06",
+      "numeric_expected": {
+        "source_final_qty": "6",
+        "source_final_value_minor": "15000",
+        "destination_after3_qty": "7",
+        "destination_after3_value_minor": "15500",
+        "shortage_qty": "1",
+        "shortage_value_minor": "2500",
+        "destination_final_qty": "8",
+        "destination_final_value_minor": "18000",
+        "conserved_qty": "14",
+        "conserved_value_minor": "33000"
+      },
+      "assertions": [
+        "After dispatch source6/value15000, transit4/value10000, destination4/value8000; combined quantity14/value33000 unchanged.",
+        "First receive destination7/value15500; transit shortage1/value2500 remains explicit, source6/value15000.",
+        "Duplicate source receipt does not add3/value7500 again. Final actual1 gives destination8/value18000/avg22.50, transit0; source still6/value15000.",
+        "No using destination selling price/supplier cost; no shared cross-branch DB transaction. Wrong destination/company/forged evidence rejects without mutation.",
+        "Independent receiving retry: actual received5 at20.00 creates exactly5/value10000 once with original receipt source ID."
+      ]
+    },
+    {
+      "family_id": "STK-07",
+      "numeric_expected": {
+        "book_after_movements": "13",
+        "verified_actual_after_movements": "12",
+        "adjustment_qty": "-1",
+        "final_value_minor": "24000",
+        "reserved_qty": "2",
+        "available_qty": "10"
+      },
+      "assertions": [
+        "After real sale/receipt, book13/value26000 and original reserved2; cut-adjusted actual9-1+4=12, correction-1/value-2000 ->physical12/value24000/available10.",
+        "A system requiring recount must reject stale direct posting, preserve13/reservation2, request recount12 at new verified cut, then post same final12/value24000.",
+        "Never overwrite final balance to9, discard later receipt/sale, lose reservations or duplicate adjustment on retry.",
+        "If count reveals physically fewer than protected reservations, explicit discrepancy/reconciliation; cannot silently evict unknown payment reservation."
+      ]
+    },
+    {
+      "family_id": "STK-08",
+      "numeric_expected": {
+        "protected_reserved_qty": "1",
+        "available_qty": "0"
+      },
+      "assertions": [
+        "A reservation remains1 with original actor/operation/attestation/payable; B sees available0 and rejects, never allocates same last unit.",
+        "If A confirms paid, original finalization issues1 exactly; if external truly not-paid with authorized evidence, explicit cancellation releases1. Time passage/NOT_RECORDED alone does not choose not-paid.",
+        "Paid-unsent recipes have the same non-expiring protection until issue/cancellation."
+      ]
+    },
+    {
+      "family_id": "STK-09",
+      "numeric_expected": {
+        "quarantine_qty": "1",
+        "quarantine_value_minor": "4000",
+        "available_qty": "0"
+      },
+      "assertions": [
+        "Accepted returned1 enters quarantine/value4000, available0; refund10000 does not release stock.",
+        "Resale rejects; authorized inspection release (if physically safe) moves same1 to sellable, not a second receipt. Actual waste/supplier return is a separate original-custody disposition.",
+        "Receipt remaining entitlement0 independent from refund status."
+      ]
+    },
+    {
+      "family_id": "CAT-01",
+      "numeric_expected": {
+        "variant_count": "3",
+        "post_sale_stock": [
+          "2",
+          "2",
+          "1"
+        ],
+        "sale_minor": "10000"
+      },
+      "assertions": [
+        "Preview and activated fixture contain exactly3 valid SKUs/barcodes, never Cartesian fourthS-RED; rerun import no duplicates.",
+        "Sell M-BLUE only: stock2/2/1 for S-BLUE/M-BLUE/M-RED, sale10000; defaults inherited unless explicit variant override.",
+        "S-RED/unknown barcode denied or authorized create-request/draft; not generic untracked item. Duplicate barcode/SKU collision rejected before activation, prior valid catalog remains usable."
+      ]
+    },
+    {
+      "family_id": "CAT-02",
+      "numeric_expected": {
+        "receipt1_qty": "24",
+        "receipt2_qty": "10",
+        "final_qty": "34",
+        "value_minor": "6800"
+      },
+      "assertions": [
+        "First receipt remains24/value4800 and12-unit snapshot; second10/value2000; total34/value6800, not30 or28.",
+        "Returns/transfer/corrections reference each original conversion, not current carton size.",
+        "Unsupported dimension/zero ratio/fractional whole serialized units reject before stock mutation."
+      ]
+    },
+    {
+      "family_id": "CAT-03",
+      "numeric_expected": {
+        "net_kg": "1.250",
+        "payable_minor": "10000"
+      },
+      "assertions": [
+        "Stable net1.250kg ->10000 payable. Ambiguous format, incompatible kg/litre without explicit evidenced product conversion, invalid/unstable reading deny with no guessed amount/stock.",
+        "Leading zeros/product identity/checksum intact; price encoding is checked against quantity/current approved context; changed price90 gives11250 or reweigh/relabel, not stale10000.",
+        "Manual fallback only if explicitly granted, preserving precision/units/authorization and audit."
+      ]
+    },
+    {
+      "family_id": "CAT-04",
+      "numeric_expected": {
+        "received_qty": "2",
+        "valid_restored_qty": "1",
+        "restored_value_minor": "4000",
+        "refund_due_minor": "10000"
+      },
+      "assertions": [
+        "Receipt2 distinct identities; duplicate S0001 receiving adds0. Sale issuesS0001 only. Fractional return and wrong unsold S0002 deny without entitlement/stock/refund effect.",
+        "Valid original S0001 return restores1/value4000 once; receipt entitlement0, refund due10000.",
+        "Cross-company/foreign-receipt serial or two simultaneous S0001 registrations rejects locally; no claim arbitrary offline branches had prior global uniqueness."
+      ]
+    },
+    {
+      "family_id": "CAT-05",
+      "numeric_expected": {
+        "final_physical_qty": "7",
+        "final_value_minor": "14000",
+        "final_quarantine_qty": "2",
+        "final_available_qty": "2"
+      },
+      "assertions": [
+        "Sale chooses only2 unreserved GOOD units: physical7/value14000, GOOD1 still reserved; expired2/quarantine4 unchanged.",
+        "Release2 moves QUAR4->2 and released1->3, reservation1, available2; physical7/value14000 unchanged; one inspection source effect despite retry.",
+        "FEFO chooses earliest eligible lot, not expired/blocked; selected lot provenance is independent of weighted-average valuation."
+      ]
+    },
+    {
+      "family_id": "CAT-06",
+      "numeric_expected": {
+        "component_issue_minor": "2000",
+        "remaining_ingredient_value_minor": "5000",
+        "finished_before_sale": "10",
+        "finished_after_sale": "7",
+        "finished_after_value_minor": "1400",
+        "sale_cost_minor": "600",
+        "sale_minor": "1500"
+      },
+      "assertions": [
+        "Before send planned10 is unavailable. Send issues500g flour/value1000 +100g butter/value1000=2000 WIP; remaining flour500/butter400/value5000.",
+        "Actual output10 creates finished value2000 (2.00 each) once, then sale3 ->finished7/value1400 and COGS600; ingredients not issued again.",
+        "Repeated output job/result adds0; partial completion must expose actual yield/WIP/waste, never advertise estimated remainder as sellable. After-start cancel cannot restore original ingredients.",
+        "Recipe/modifier revision changes after send do not change original2000 cost; allocation of under-yield/WIP requires documented versioned policy for its additional cases."
+      ]
+    },
+    {
+      "family_id": "CAT-07",
+      "numeric_expected": {
+        "virtual_issue_cost_minor": "2400",
+        "combo_minor": "15000",
+        "bread": "9",
+        "meat_g": "1350",
+        "bottle": "4",
+        "hamper_after": "1",
+        "hamper_value_minor": "3000"
+      },
+      "assertions": [
+        "Virtual begin reserves required components; burger send issuesbread1/meat150g once; finalization issuesbottle1 only; service stock delta0.",
+        "After combo bread9/meat1350/bottle4; component cost2400 total, parent has no fictitious inventory; customer allocation10000+4000+1000=15000.",
+        "Separately stocked hamper2->1/value6000->3000; its earlier assembly component issues unchanged, not repeated on sale.",
+        "Parent payment/retry cannot reissue child kitchen/retail components; missing required component rejects complete availability batch."
+      ]
+    },
+    {
+      "family_id": "CAT-09",
+      "numeric_expected": {
+        "available_qty": "0",
+        "remaining_historical_entitlement": "1"
+      },
+      "assertions": [
+        "Casual tracking/base-unit conversion/delete rejects; sale still blocked with0 available; no generic service fallback.",
+        "History/return entitlement/original cost retained; allowed archival preserves references.",
+        "Controlled version/migration/newSKU workflow needs reconciled balances and immutable history; cannot count a raw edit as that workflow."
+      ]
+    },
+    {
+      "family_id": "CAT-10",
+      "numeric_expected": {
+        "initial_deposit_liability_minor": "2000",
+        "remaining_liability_minor": "1000",
+        "refund_minor": "1000",
+        "drawer_minor": "107000",
+        "beverage_stock": "8",
+        "container_held_after_inspection": "9",
+        "container_outstanding": "1"
+      },
+      "assertions": [
+        "Sale customer coverage8000 = beverage6000 + deposit liability2000; net cash8000 ->drawer108000, beverage stock8/cost issue2000; containers held8/outstanding2.",
+        "One returnedDP1 lowers liability2000->1000 and remaining entitlement1/1000; refund1000 ->drawer107000. Container1 held quarantine until inspection, then totalheld9/outstanding1; no beverage restock.",
+        "Retry other admitted device with authorized original actor recovers exactly same result; different actor cannot adopt original operation. New-ID repeatDP1 rejects even whileDP2 legitimately remains returnable.",
+        "No deposit wallet/credit tender or double cash refund; tax/accounting policy is explicit fixture, not a universal legal assumption."
+      ]
+    },
+    {
+      "family_id": "PUR-01",
+      "numeric_expected": {
+        "stock_qty": "5",
+        "stock_value_minor": "10000",
+        "invoice_minor": "10000",
+        "paid_minor": "10000",
+        "drawer_minor": "90000",
+        "due_minor": "0"
+      },
+      "assertions": [
+        "Separate linked receipt5/value10000, supplier invoice10000, actual settlement10000/cash payout-10000; drawer90000, supplier due0, stock5/value10000.",
+        "No second stock increase from invoice, no duplicate generic expense on top of inventory acquisition.",
+        "If one composite transaction: all source/result/audit/outbox atomic. If staged public contract: each durable stage visible/resumable under its original sub-operation ID; no pretend completed purchase while later stage failed.",
+        "Independent receipt-only variant leaves unbilled receipt5/value10000, no invented invoice/payment; retry screen never replays completed stages."
+      ]
+    },
+    {
+      "family_id": "PUR-02",
+      "numeric_expected": {
+        "claim_minor": "20000",
+        "stock_qty": "0",
+        "cash_delta_minor": "0"
+      },
+      "assertions": [
+        "Actual supplier claim20000 saved as unmatched/invoice-not-received; no false received/approved status.",
+        "Physical/sellable quantity0, inventory value0, cash0; attempted customer sale rejects.",
+        "Later actual receipt10 at20.00 may be matched once; invoice does not independently add10 a second time.",
+        "Service invoice variant requires explicit accepted service evidence and no fictitious warehouse receipt."
+      ]
+    },
+    {
+      "family_id": "PUR-03",
+      "numeric_expected": {
+        "initial_custody_qty": "24",
+        "initial_sellable_qty": "22",
+        "initial_rejected_qty": "2",
+        "initial_owned_value_minor": "22000",
+        "invoice_claim_minor": "24000",
+        "initial_disputed_minor": "2000",
+        "final_owned_qty": "24",
+        "final_owned_value_minor": "24000"
+      },
+      "assertions": [
+        "Initially held24=owned accepted22+supplier-owned rejected2; available22/value22000, rejected value outside purchased pool0.",
+        "Invoice actual24000 retained; matched eligible22000/disputed2000. PO accepted22, unresolved fulfillment/claim2, not silently fully delivered.",
+        "Replacement acceptance consumes only allowance2: owned24/value24000, total custody26 until rejected2 dispatched; then held24. Original invoice24000, no extra2000 payable.",
+        "Concurrent release/replacement/retry cannot allow4 replacement units for same rejected2; source allocation/inspection evidence preserved."
+      ]
+    },
+    {
+      "family_id": "PUR-04",
+      "numeric_expected": {
+        "accepted_qty": "3",
+        "stock_value_minor": "6000",
+        "remaining_PO_qty": "0"
+      },
+      "assertions": [
+        "One actual receipt3/value6000 and approved allocation3 consumed; other operation source/revision conflict; no duplicate billable allocation.",
+        "Same operation after lost response recovers original receipt IDs; changed body quantity4 under same ID rejects.",
+        "Independent extra real delivery must be recorded as non-sellable excess-hold under PUR-05, not silently discarded because PO remaining0; race success cannot mean both deliveries accepted as approved."
+      ]
+    },
+    {
+      "family_id": "PUR-05",
+      "numeric_expected": {
+        "first_outstanding_qty": "6",
+        "final_custody_qty": "12",
+        "final_sellable_qty": "10",
+        "excess_hold_qty": "2",
+        "owned_value_minor": "20000"
+      },
+      "assertions": [
+        "After first receipt accepted4/value8000, approved outstanding6.",
+        "After second held12=owned accepted10 +excess supplier-owned2; sellable10/value20000; PO approved10 unchanged/outstanding0.",
+        "Excess2 cannot be sold or billed as approved without explicit authorized amendment/acceptance; no hidden tolerance or automatic PO expansion.",
+        "Separate configured bounded20% tolerance fixture may accept at most12 under authorized rule; missing tolerance remains0, not unlimited."
+      ]
+    },
+    {
+      "family_id": "PUR-06",
+      "numeric_expected": {
+        "initial_held_qty": "2",
+        "initial_available_qty": "0",
+        "after_partial_release_sellable": "1",
+        "after_partial_release_quarantine": "1"
+      },
+      "assertions": [
+        "Held2 visible with pending identity/inspection and allocated PO quantity2 pending, available0; release/substitution attempts reject.",
+        "Required actual serial count must exactly match whole units; missing/duplicate serial never released.",
+        "After explicit correct evidence/approved substitution and passed inspection1, release only1, remaining quarantine1; source allocation cannot be fulfilled/released twice.",
+        "Refused-at-door goods never physically held are documented refused, not warehouse stock; missing quantity remains outstanding."
+      ]
+    },
+    {
+      "family_id": "PUR-07",
+      "numeric_expected": {
+        "supplier_claim_minor": "22000",
+        "uncontested_minor": "16000",
+        "disputed_minor": "6000",
+        "price_variance_minor": "1600",
+        "unreceived_claim_minor": "4400",
+        "drawer_minor": "84000"
+      },
+      "assertions": [
+        "Save claim22000; uncontested16000, disputed6000 = received price variance8*2=1600 + unreceived2*22=4400.",
+        "Full22000 auto payment rejects/no cash; allowed uncontested16000 reduces drawer100000->84000 and actual claim remaining6000.",
+        "Stock8/value16000 unchanged by invoice or payment; no auto acceptance of price difference/missing2.",
+        "If policy disallows uncontested settlement, entire payment remains pending; configured variance authorization must bind exact version/amount, not stale earlier invoice."
+      ]
+    },
+    {
+      "family_id": "PUR-08",
+      "numeric_expected": {
+        "after_cash_due_minor": "30000",
+        "after_credit_due_minor": "20000",
+        "today_payout_minor": "50000",
+        "drawer_minor": "50000"
+      },
+      "assertions": [
+        "Invoice100000 - advance20000 - new cash50000=due30000; subsequent credit10000 leavesdue20000.",
+        "Today cash payout50000 only ->drawer50000; no duplicate advance/pay-out/expense/receipt stock.",
+        "Advance allocation plus cash/credit cannot exceed source available amounts; retry remains same settlement/credit IDs.",
+        "Unknown external settlement variant retains original actor/evidence and unpaid/unknown amount until explicit resolution, never automatic second bank transfer."
+      ]
+    },
+    {
+      "family_id": "PUR-09",
+      "numeric_expected": {
+        "B1_invoice_count": "1",
+        "B1_claim_minor": "10000"
+      },
+      "assertions": [
+        "B1 local duplicate protected transactionally: one invoice10000 retains original+normalized reference; duplicate does not duplicate payable/payment/receipt.",
+        "Known designated B1 settlement authority is enforced at B2; no second full settlement simply because goods received in both branches.",
+        "If independent disconnected records genuinely exist without common reservation, preserve both as unsynchronized evidence without claiming prior global uniqueness; no automatic deletion/compensating money.",
+        "Actual central conflict discovery/routing later is held and not a local PASS; local pending conflict state/data must remain recoverable."
+      ]
+    },
+    {
+      "family_id": "PUR-10",
+      "numeric_expected": {
+        "B1_remaining_before_qty": "1",
+        "B1_consumed_after_qty": "8",
+        "B1_consumed_after_minor": "8000",
+        "B2_allowance_qty": "12"
+      },
+      "assertions": [
+        "Wrong B2 allocation rejects scope. B1 request2 exceeds own remaining1 and cannot consume unallocated shared quantity/spend.",
+        "Allowed1 consumes B1 remaining1/value1000 once; B1 cumulative8/8000; B2 allocation12/12000 unchanged.",
+        "Changing company shared budget/allocation waits for acknowledged prior-branch release; local owner/manager role cannot manufacture central approval.",
+        "If excess2 physically arrived, document correct non-sellable custody per PUR-05 rather than pretend authorized acceptance."
+      ]
+    },
+    {
+      "family_id": "PUR-11",
+      "numeric_expected": {
+        "book_departure_minor": "25000",
+        "credit_claim_minor": "30000",
+        "claim_book_difference_minor": "5000",
+        "final_qty": "0",
+        "final_value_minor": "0",
+        "historical_sale_cost_minor": "25000"
+      },
+      "assertions": [
+        "Dispatch removes current carrying value25000, not30000 original receipt claim; physical0/value0 exactly, never zero quantity/value-5000.",
+        "Supplier claim/credit30000 separate from book departure25000; explicit linked5000 favorable purchase-cost/claim variance at configured recognition step; earlier sale cost25000 immutable.",
+        "Independent available check: owned5/reserved3 ->available2, attempt return3 rejects all; valid2 allowed only available allocation.",
+        "Independent rejected supplier-owned2 dispatch: custody-2, purchased-stock/value delta0; no invented loss/payable or reopened replacement allowance without agreed resolution."
+      ]
+    },
+    {
+      "family_id": "PUR-12",
+      "numeric_expected": {
+        "credit_only_claim_after_minor": "8000",
+        "credit_only_stock_qty": "5",
+        "replacement_new_qty": "2"
+      },
+      "assertions": [
+        "Credit-only primary: supplier claim10000->8000; physical5/value10000 unchanged by financial credit command. Any eligible inventory cost correction is a separate explicit source-linked command, not hidden quantity effect.",
+        "Replacement independent fixture: dispatch changes custody once; later actual receipt2/inspection adds2 once, not both undoing dispatch and receiving2.",
+        "No new payable for explicitly free terms. Charged replacement is distinct configured new invoice/claim arrangement, never guessed.",
+        "Duplicates of credit/source replacement do not double payable reduction, replacement entitlement or stock."
+      ]
+    },
+    {
+      "family_id": "PUR-13",
+      "numeric_expected": {
+        "after_receipt_qty": "20",
+        "after_receipt_value_minor": "50000",
+        "average": "25.00",
+        "after_sale_qty": "19",
+        "after_sale_value_minor": "47500",
+        "residual_issue_minor": [
+          "33",
+          "34",
+          "33"
+        ],
+        "residual_final_minor": "0"
+      },
+      "assertions": [
+        "After receipt quantity20/value50000/current average25.00; sale1 removes2500, leaves19/value47500. Old historical18.00 cost remains unchanged.",
+        "Separate original-cost return pool:10@20, sell2/value40, receive2@30 ->10/value220, return original1/value20 ->11/value240; no return at current22 or supplier30.",
+        "Separate residual pool3 units/value1.00: sequential whole issues at half-up current-pool boundaries allocate0.33,0.34,0.33; quantities2/1/0 with values0.67/0.33/0.00. Final issue always consumes residual, no zero-quantity nonzero value.",
+        "FEFO lot pick does not change this to FIFO costing. An inconsistent pre-existing residual is explicit reconciliation, not silently erased."
+      ]
+    },
+    {
+      "family_id": "PUR-14",
+      "numeric_expected": {
+        "A_added_minor": "1500",
+        "B_added_minor": "1500",
+        "C_added_minor": "0",
+        "inventory_value_minor": "23000",
+        "total_obligation_minor": "33000",
+        "new_quantity": "0"
+      },
+      "assertions": [
+        "Goods A receives1500 andB1500; each value11500; service remains10000 with0 freight allocated.",
+        "Inventory value23000 + unrelated service10000 = source obligations33000; allocation creates no second3000 payable and no quantity/cash movement.",
+        "Retry/source reuse cannot allocate freight again. Ineligible line or zero/nonmeaningful denominator rejects without partial values.",
+        "Remainder variant: three equal100.00 eligible goods and freight0.01 -> one minor allocated to lowest stable line ID, others0; total300.01, not300 or300.03."
+      ]
+    },
+    {
+      "family_id": "PUR-15",
+      "numeric_expected": {
+        "remaining_adjustment_minor": "1800",
+        "consumed_variance_minor": "1200",
+        "final_qty": "6",
+        "final_inventory_minor": "13800",
+        "original_sale_cost_minor": "8000",
+        "adjusted_consumed_minor": "9200",
+        "total_cost_minor": "23000"
+      },
+      "assertions": [
+        "Allocate30*(6/10)=18.00 remaining inventory and30*(4/10)=12.00 consumed-cost variance. Remainingqty6/value13800/avg23; original sale cost8000 stays, adjusted consumed report9200 via linked1200.",
+        "Source invoice/charge only3000 once; total economic cost23000 =remaining13800 +original consumed8000 +variance1200. No quantity/cash change, no historical closing rewrite.",
+        "Negative correction causing negative affected inventory/consumed value must be reviewed/rejected rather than fabricate balance; original unaffected state remains.",
+        "Concurrency with another sale uses captured allocation cut/version or explicit re-evaluation; no lost/doubled late-cost remainder."
+      ]
+    },
+    {
+      "family_id": "PUR-16",
+      "numeric_expected": {
+        "restored_owned_qty": "22",
+        "restored_owned_value_minor": "22000",
+        "restored_rejected_qty": "2",
+        "restored_claim_minor": "24000",
+        "restored_disputed_minor": "2000",
+        "unknown_settlement_minor": "5000"
+      },
+      "assertions": [
+        "Each transaction yields all original effects/result/audit/outbox or no new target effects; completed earlier stages are not replayed as a whole purchase.",
+        "Restore retains owned22/value22000,rejected2,claim24000/dispute2000,exact PO/billing/replacement allocations and original unknown5000 evidence until resolved.",
+        "One confirmed external5000 settlement reduces appropriate approved due once; no second physical payment/stock receipt or silent dispute approval.",
+        "If checkpoint predates unreplicated outcome, visibly classify missing tail and preserve client evidence for reconciliation; no zero-loss claim or automatic fresh settlement. Bearer tokens are not resurrected."
+      ]
+    },
+    {
+      "family_id": "X-RESTAURANT-REHEARSAL",
+      "numeric_expected": {
+        "remaining_ingredient_minor": "9800",
+        "sold_cost_minor": "2800",
+        "waste_minor": "1400",
+        "net_customer_amount_minor": "20000",
+        "cash_collections_minor": "15000",
+        "external_minor": "5000",
+        "final_safe_minor": "55000",
+        "final_float_minor": "10000"
+      },
+      "assertions": [
+        "Initial ingredient140.00 = remaining98.00 + sold cost28.00 + original-remake waste14.00. Ending bread7/meat1050g. CancelledP2 restored its original1/150; no other restock or repeated issue.",
+        "Net charged/supplied200.00, actual total cash150.00 +external50.00, final incident0; first cashier shift part-paid100.00/incident100.00, no false paid sale.",
+        "First cash count550.00 ->safe450/float100; second count200 ->safe100/float100. Final safe550 +float100=initial500+actual customer cash150. No duplicated sales on later100 collection.",
+        "Split/merge keeps two charged/supplied portions, original remake link and payments50+50 exactly; creatorA/collectorB/late collectorA preserved.",
+        "Run through installed Arabic/English CMP UI, actual KDS/local master/driver and LAN; no direct service seeding of steps under acceptance."
+      ]
+    },
+    {
+      "family_id": "X-CLOTHING-REHEARSAL",
+      "numeric_expected": {
+        "net_sales_minor": "22000",
+        "actual_cash_minor": "22000",
+        "stock_value_minor": "12500",
+        "net_cost_minor": "8500",
+        "close_minor": "122000"
+      },
+      "assertions": [
+        "Original pair paid180.00 alloc90 each, first cash200-20=180; return/exchange uses original90 despite current150, then actual additional40 only.",
+        "Ending blue2/value80 and red1/value45, inventory125.00 versus initial210.00, net sold cost85.00.",
+        "Sales documents180+130-return90=net220.00; actual cash180+40=220; drawer1220 ->safe1020+float200. No full90 cash refund plus offset.",
+        "Size/color/barcodes/local receipt/inspection and refund/offset details visible in both locales; cost report only authorized M."
+      ]
+    },
+    {
+      "family_id": "X-SUPERMARKET-REHEARSAL",
+      "numeric_expected": {
+        "ending_stock_value_minor": "22800",
+        "net_customer_minor": "14500",
+        "total_drawers_minor": "134500",
+        "net_customer_stock_cost_minor": "8000",
+        "count_shortage_cost_minor": "1000",
+        "PO_outstanding": "4"
+      },
+      "assertions": [
+        "Milk14/value28, cheese3.750/value150, snack5/value50 ->ending inventory228.00. Initial258 +actual receipt60 -net customer issue cost80 -count shortage10=228.",
+        "Customer net130+20-refund5=145.00; total drawer cash1345.00 from opening1200; exact per-drawer branch as specified, no lost last-unit loser effects.",
+        "Milk refundable allocation2*2.50=5.00, not current unit/pack repricing; cost restored4.00. Cheese issue50.00; valid physical scale/input qualification required.",
+        "PO partial received6/outstanding4; count shortage1 is expense/adjustment, not fabricated sale or hidden stock reset. Expired/held alternatives unavailable."
+      ]
+    },
+    {
+      "family_id": "X-PROCUREMENT-REHEARSAL",
+      "numeric_expected": {
+        "stock_qty": "22",
+        "stock_value_minor": "24200",
+        "supplier_obligation_minor": "24200",
+        "actual_paid_minor": "20000",
+        "supplier_due_minor": "4200",
+        "drawer_minor": "80000"
+      },
+      "assertions": [
+        "Final owned22/value242.00 including freight22; rejected custody0 after actual dispatch; PO accepted22+shortclosed2=24, no replacement allowance2 left.",
+        "Supplier net obligations240-20+22=242; actual payment200; due42.00, drawer800.00. Credit/short-close/return create no cash or second receipt.",
+        "Quantity-only I cannot see supplier due/cost or export via hidden endpoint; M sees independently reconciled42.00/local checkpoint.",
+        "Company totals cannot claim complete when B2 is offline/unacknowledged; central authoring/sync is explicitly deferred, local admin must not fabricate it."
+      ]
+    },
+    {
+      "family_id": "X-SETUP-OPENINGS",
+      "numeric_expected": {
+        "opening_stock_qty": "10",
+        "opening_stock_value_minor": "20000",
+        "drawer_minor": "100000",
+        "supplier_opening_minor": "30000",
+        "sales_minor": "0"
+      },
+      "assertions": [
+        "Dry-run error changes no live stock/catalog; corrected resume recovers prior opening source, not another10 units.",
+        "Final opening stock10/value20000, drawer100000, historical supplier opening due30000; customer sales/revenue0, new purchase receipts/invoices0 except explicit opening documents.",
+        "Training sale/return/tokens/receipts never appear in qualification-live database/outboxes/fiscal numbering; replay training operation against live rejects scope.",
+        "Optional absent standby does not prevent otherwise valid already-provisioned branch setup; missing required capability is specific, not fake success."
+      ]
+    },
+    {
+      "family_id": "X-COMMERCIAL-GRANTS",
+      "numeric_expected": {
+        "valid_discount_minor": "4000",
+        "valid_result_minor": "96000"
+      },
+      "assertions": [
+        "60 on1000=6% fails amount50;40 on200=20% fails percentage10;40 on1000=4% passes both and total960.00.",
+        "Changing relevant lines/version after approval invalidates it: no stale reduction, request valid grant; cashier actor never becomes M.",
+        "Explicit named self approval works only its bounded action; does not authorize incident writeoff, cash correction or master replacement. Missing optional limit does not mean unlimited nor block unrelated routine checkout.",
+        "Revoked permission after local policy activation must recheck every command/quote/export, not allow an old token to preserve grants."
+      ]
+    },
+    {
+      "family_id": "X-ALERT-REPORT-SCOPE",
+      "numeric_expected": {
+        "stock_qty": "2",
+        "unresolved_payment_minor": "10000",
+        "reserved_qty": "1"
+      },
+      "assertions": [
+        "One local low-stock occurrence, deduplicated delivery identity, stock2 not increased by ACK. Payment ACK leaves unknown100.00/reservation1 unresolved.",
+        "B removed access denied on opening/subscription/export/cache after activation; prior offline central intent only shown pending until activated.",
+        "I may see quantity2 but no cost/margin/supplier payable/export through direct fields/endpoints. Notification lock-screen defaults omit sensitive totals/customer details.",
+        "Local alerts work WAN-off; no external notifications are sent by these qualification cases."
+      ]
+    },
+    {
+      "family_id": "X-SUPPLIER-ADVANCE-OVERPAY",
+      "numeric_expected": {
+        "actual_source_minor": "12000",
+        "invoice_allocation_minor": "10000",
+        "unapplied_minor": "2000",
+        "cash_delta_minor": "0"
+      },
+      "assertions": [
+        "Actual source12000 preserved, invoice10000 paid, unapplied supplier amount2000 remains explicitly recoverable; no purchase/receipt invented to use20.",
+        "Attempt further3000 exceeds remaining2000 and rejects without duplicate allocation. No customer credit wallet follows from supplier advance.",
+        "If request is prospective rather than actual payment already occurred, policy may prohibit overpay before instruction; do not confuse that with erasing evidenced real overpayment. Unknown outcome must not become another120 transfer."
+      ]
+    },
+    {
+      "family_id": "X-RECEIPT-CORRECTION",
+      "numeric_expected": {
+        "after_rejected_full_qty": "6",
+        "after_valid_partial_qty": "5",
+        "after_valid_partial_value_minor": "10000",
+        "reserved_qty": "2"
+      },
+      "assertions": [
+        "Full10 reversal/delete reject: sold4/history80.00 and reserved2 survive; no negative stock or erased receipt/payment/serial provenance.",
+        "If authorized partial correction1 truly available, only1/value20 leaves physical5/value100.00/reserved2; historical sale/close unchanged.",
+        "Financial invoice/claim consequences are separate linked approved adjustments, not automatic supplier cash refund."
+      ]
+    },
+    {
+      "family_id": "X-EXACT-SCALARS",
+      "numeric_expected": {
+        "roundtrip_minor": "9007199254740993",
+        "tax_minor": "1",
+        "payable_minor": "6"
+      },
+      "assertions": [
+        "Opening minor9007199254740993 remains exact through actual protected/LAN cash command and production SQLite/read; opening revenue0. Never9007199254740992 due floating conversion; no fake echo service as substitute.",
+        "0.05*10%=0.005 ->tax0.01 at explicit half-up line boundary, payable0.06. Rates/rules remain fixture-specific, not fiscal claim.",
+        "Every invalid monetary/quantity/identifier/protocol case rejects before business writes; no silent truncation, exponent expansion, negative stock or overflow wrap.",
+        "Three equal allocations of0.01 always one residual penny, stable-ID tie; all partial refunds sum no more than original paid amounts."
+      ]
+    },
+    {
+      "family_id": "X-RECEIPT-PRINT",
+      "numeric_expected": {
+        "net_minor": "20000",
+        "tax_minor": "2800",
+        "payable_minor": "22800",
+        "change_minor": "2200",
+        "drawer_minor": "122800"
+      },
+      "assertions": [
+        "One sale22800/net20000/tax2800, cash+22800 ->122800; stock source identities unchanged despite paper failure.",
+        "Receipt has company/branch, unique number, original operator/current collector, variants/modifiers/quantity/discount/net/tax/charges/tender/change/fulfillment and return/exchange links as applicable.",
+        "Recovered receipt same stable document, copy visibly reprint; no new paid sale/tender/number or claims that print succeeded when unknown. Unpaid check/refund differ visibly from paid receipt.",
+        "Arabic/bidi/font/scanner-readability and actual cutter/drawer behavior require physical adapter qualification."
+      ]
+    },
+    {
+      "family_id": "X-BUSINESS-DAY",
+      "numeric_expected": {
+        "old_day_minor": "1000",
+        "new_day_minor": "2000",
+        "total_cash_minor": "3000"
+      },
+      "assertions": [
+        "Operational Feb1 gets1000, Feb2 gets2000 under declared cutoff, actual UTC instants separately01:59:59Z/02:00:00Z; cash total3000 regardless report grouping.",
+        "Clock rollback never reuses receipt/operation IDs or sequence, backdates a cash closing cut, resets permission throttles or silently expires uncertain reservations.",
+        "Timezone/cutoff policy changes preserve original historical snapshots; do not regroup immutable submitted closing reports as if original times changed."
+      ]
+    },
+    {
+      "family_id": "X-CAFE-MODIFIERS-HOLD",
+      "numeric_expected": {
+        "payable_minor": "7000",
+        "ingredient_issue_minor": "4800",
+        "beans_after_g": "64",
+        "oat_after_ml": "200",
+        "dairy_after_ml": "1000"
+      },
+      "assertions": [
+        "Missing/multiple required milk selection rejects without recipe/payment/stock effects. Held valid line consumes0 until actual fire; table move preserves original order/line/owner and emits no extra preparation.",
+        "One fire issuesbeans36g/value1800 +oat300ml/value3000=4800; endingbeans64g/oat200ml/dairy1000ml; customer70.00 once.",
+        "Kitchen sees correct dairy exclusion/oat/allergen note; later recipe edits cannot change original allocation. Independent two-unit batch requiresoat600>500 and rejects all, including hidden beans72g issue.",
+        "Takeaway pickup reference is not delivery/table/paid state; verify actual handed-over quantity and payment policy, no implicit customer credit."
+      ]
+    },
+    {
+      "family_id": "X-NONSTOCK-SERVICE",
+      "numeric_expected": {
+        "payable_minor": "6000",
+        "refund_minor": "2000",
+        "net_service_minor": "4000",
+        "drawer_minor": "104000",
+        "stock_delta": "0"
+      },
+      "assertions": [
+        "0.75*80=60.00; original refunded0.25*80=20.00; netperformed40.00, drawer1040.00.",
+        "No inventory receive/reserve/issue/restock/cost fabricated; service completion/refund quantities remain separate from payment.",
+        "Non-stock capability does not authorize substituting sold-out physical stock or imply booking/rental/subscription/license/stored-value support."
+      ]
+    },
+    {
+      "family_id": "X-OFFLINE-SOAK",
+      "numeric_expected": {
+        "cycles": "1440",
+        "retail_qty": "12960",
+        "retail_value_minor": "25920000",
+        "retail_net_cost_minor": "2880000",
+        "kitchen_cost_minor": "2016000",
+        "net_customer_minor": "21600000",
+        "drawer_minor": "21700000",
+        "supplier_due_minor": "28800000"
+      },
+      "assertions": [
+        "Net retail stock eachcycle+9: final12960/value259200.00. Retail net sold qty1440/cost28800.00. Initial ingredients20160.00 entirely consumed by1440 burgers, endingbread0/meat0; kitchen issue cost20160.00.",
+        "Retail gross144000.00/refunds72000.00 +food144000.00 gives netcustomer216000.00; drawer217000.00 from initial1000. Supplier unpaid invoices1440*200=288000.00; no payment fabricated.",
+        "Every cycle count adjusts0; one original sale/return/kitchen/receipt per operation despite scheduled lost responses/restarts. Exact inventory/cash/tender/entitlement/outbox source reconciliation, no cloud lease/login renewal dependency.",
+        "Partitioned client never finalizes independently; bounded pending operations and backlog survive reconnect. Record24h actual elapsed/resource/performance, not accelerated clock claiming soak. 72h connected/reconnecting original gate remains separate pending environment."
+      ]
+    },
+    {
+      "family_id": "X-PAYMENT-CONCURRENCY",
+      "numeric_expected": {
+        "primary_coverage_minor": "10000",
+        "primary_drawer_minor": "110000",
+        "physical_duplicate_evidence_minor": "20000",
+        "surplus_obligation_minor": "10000"
+      },
+      "assertions": [
+        "Prospective primary: only one permitted10000 coverage/physical collection, drawer110000, sale10000/stock issue1/value4000. Other intent cannot allocate same remaining payable again or charge automatically.",
+        "Same application-ID concurrent duplicate returns one original outcome. Two distinct IDs with two actually occurred external100 events are NOT transport duplicates: preserve gross physical-evidence20000, usable sale allocation10000, unresolved surplus/refund obligation10000 until explicitly resolved.",
+        "An overcoverage rejection may preserve protected original second attestation for reconciliation; it cannot assert no second external payment happened, create card change/cash-out, or silently inflate sale20000.",
+        "Handoff/close during unknown duplicate outcome retains original actors/custody/reservations and obligation; supervisor resolution never retags collector."
+      ]
+    },
+    {
+      "family_id": "X-ORIGINAL-TENDER-REFUNDS",
+      "numeric_expected": {
+        "accepted_value_minor": "10000",
+        "remaining_value_minor": "5000",
+        "actual_cash_refund_minor": "4000",
+        "actual_external_refund_minor": "3000",
+        "unknown_refund_minor": "3000",
+        "drawer_minor": "46000",
+        "restored_cost_minor": "4000"
+      },
+      "assertions": [
+        "After two accepted returns, remaining entitlementU3 quantity1/value5000/cash2000/external3000. U1 unknown external3000 does not make U1 reusable.",
+        "Actual cash refunds4000, actual external refund3000, still-unknown external3000; accepted refund obligation10000=actual7000+unknown3000. R drawer50000->46000, restored stock2/value4000.",
+        "Cash30 substitute for unknown U1 card30 rejects absent permitted documented method resolution; no second payout or merely manager role bypassing original available tender limits.",
+        "Resolve original U1 external operation to confirmed once ->total refunds10000, unknown0; no extra cash. Concurrent refund confirmations use same source allocation at most once."
+      ]
+    },
+    {
+      "family_id": "X-WEIGHTED-PARTIAL-RETURN",
+      "numeric_expected": {
+        "refund_minor": "2700",
+        "remaining_entitlement_qty": "0.875",
+        "remaining_entitlement_minor": "6300",
+        "total_owned_qty": "4.125",
+        "total_owned_value_minor": "16500",
+        "sellable_qty": "3.750",
+        "quarantine_qty": "0.375",
+        "drawer_minor": "106300"
+      },
+      "assertions": [
+        "Original paid90/1.250=72.00 per kg allocation;0.375*72=27.00 refund, remaining0.875kg/value63.00; current price would37.50 but must not be used.",
+        "Sale issue1.250*40=50.00, return original0.375*40=15.00 into quarantine; totalowned4.125kg/value165.00 with sellable3.750 and quarantine0.375.",
+        "Drawer1000+100-10-27=1063.00; no rounding of weighted quantity or automatic unsafe resale. Further total accepted/refunded cannot exceed1.250/90.00."
+      ]
+    }
+  ]
+}

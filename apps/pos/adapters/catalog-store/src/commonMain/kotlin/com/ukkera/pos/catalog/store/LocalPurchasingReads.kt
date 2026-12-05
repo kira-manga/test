@@ -13,7 +13,9 @@ internal class PurchasingReadHandler(private val stock: LocalStockRepository) : 
         if (profile !in setOf(LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE, LocalMasterRpcWorkflowProfile.INVOICE_MATCHING,
                 LocalMasterRpcWorkflowProfile.LAN_BUSINESS)) return false
         val query = LocalPurchasingCodec.decodeQuery(normalized)
-        return query.section == LocalPurchasingSectionV1.ORDER && !query.export && normalize(normalized) == normalized
+        val payable = profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
+            query.section == LocalPurchasingSectionV1.PAYABLE && query.includeCosts
+        return (query.section == LocalPurchasingSectionV1.ORDER || payable) && !query.export && normalize(normalized) == normalized
     }
 
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
@@ -123,7 +125,10 @@ internal class PurchasingReadHandler(private val stock: LocalStockRepository) : 
                 disputedPriceClaim != null -> "PARTIALLY_SETTLED_WITH_PRICE_DISPUTE"
                 else -> "PARTIALLY_SETTLED"
             }
-            cut.settlements.reservedTotal.minor > 0L -> "UNSETTLED_AWAITING_SUPPLIER_CASH"
+            cut.settlements.reservedTotal.minor > 0L -> if (cut.settlements.attempts.any { row ->
+                (row.value.body as PurchasingBody.SettlementAttempt).value.status in setOf(
+                    PurchasingSupplierAttemptStatus.AWAITING_ATTESTATION, PurchasingSupplierAttemptStatus.OUTCOME_UNKNOWN)
+            }) "UNSETTLED_AWAITING_SUPPLIER_CASH" else "UNSETTLED_AWAITING_NON_CASH_CLEARANCE"
             cut.credits.index != null -> when {
                 requireNotNull(due).remainingDue.minor == 0L -> if (disputedPriceClaim == null) "RECOGNIZED_DUE_CLEARED_BY_CREDIT"
                     else "RECOGNIZED_DUE_CLEARED_BY_CREDIT_WITH_PRICE_DISPUTE"

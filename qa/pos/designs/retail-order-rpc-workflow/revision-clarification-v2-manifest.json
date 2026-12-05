@@ -1,0 +1,26 @@
+{
+  "clarification_version": "retail-order-rpc-workflow-revision-clarification-v2",
+  "freeze_status": "FROZEN UNRESOLVED REQUIREMENTS CLARIFICATION",
+  "frozen_utc": "2026-11-04T10:47:32Z",
+  "clarifies_frozen_version": "retail-order-rpc-workflow-v1",
+  "v1_manifest_sha256": "098bc009eb0036fc8643d4e9038774548a32d00200761b349330b979a6fbdb9e",
+  "v1_frozen_members_unchanged": true,
+  "hash_algorithm": "sha256",
+  "manifest_self_hash_excluded": true,
+  "files": [
+    {
+      "path": "revision-clarification-v2.md",
+      "bytes": 5813,
+      "sha256": "c379d0f0f80088cc1ee60fa6c59f798010e45f9811b0fa3b29ee976132a2081e"
+    },
+    {
+      "path": "revision-clarification-v2.json",
+      "bytes": 5595,
+      "sha256": "2bf3b9336bcc57a45ca158640f71f1943163fc6eb70a3116174da974b9a7286b"
+    }
+  ],
+  "requirements_binding_status": "UNRESOLVED_REQUIREMENT_BINDING",
+  "execution_status": "NOT RUN",
+  "substitute_numeric_oracle": null,
+  "freeze_rule": "Preserve v1 and this overlay. Resolve the revision binding from an independently approved source, then derive and freeze a new exact oracle. No execution-derived expected value."
+}

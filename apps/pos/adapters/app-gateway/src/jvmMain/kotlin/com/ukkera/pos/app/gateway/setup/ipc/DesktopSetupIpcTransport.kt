@@ -9,12 +9,19 @@ import java.io.OutputStream
 import java.net.StandardProtocolFamily
 import java.net.UnixDomainSocketAddress
 import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
+import java.nio.channels.FileLock
+import java.nio.channels.OverlappingFileLockException
 import java.nio.channels.ServerSocketChannel
 import java.nio.channels.SocketChannel
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
+import java.nio.file.StandardOpenOption
+import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.attribute.PosixFilePermissions
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** One authenticated-by-OS local byte stream between the UI process and the Master service. */
 public interface DesktopSetupIpcConnection : Closeable {
@@ -37,7 +44,10 @@ internal fun DesktopSetupIpcConnection.dataOutput() = DataOutputStream(output.bu
  */
 public object DesktopSetupUnixIpc {
     private const val SOCKET = "setup.sock"
+    private const val LOCK = "setup.lock"
     private val ownerOnly = PosixFilePermissions.fromString("rwx------")
+    private val ownerOnlyFile = PosixFilePermissions.fromString("rw-------")
+    private val activeDirectories: MutableSet<Path> = ConcurrentHashMap.newKeySet()
 
     private fun requireOwnerOnlyDirectory(directory: Path): Path {
         if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) {
@@ -51,14 +61,65 @@ public object DesktopSetupUnixIpc {
 
     public fun listen(directory: Path): DesktopSetupIpcEndpoint {
         val socket = requireOwnerOnlyDirectory(directory)
-        Files.deleteIfExists(socket) // A stale socket inside our own owner-only directory.
-        val server = ServerSocketChannel.open(StandardProtocolFamily.UNIX).bind(UnixDomainSocketAddress.of(socket))
-        Files.setPosixFilePermissions(socket, PosixFilePermissions.fromString("rw-------"))
-        return object : DesktopSetupIpcEndpoint {
-            override fun accept(): DesktopSetupIpcConnection = ChannelConnection(server.accept())
-            override fun close() { server.close(); runCatching { Files.deleteIfExists(socket) } }
+        val canonicalDir = directory.toAbsolutePath().normalize()
+        if (!activeDirectories.add(canonicalDir)) {
+            throw IOException("Active IPC listener already owns $socket")
+        }
+        val lockPath = canonicalDir.resolve(LOCK)
+        var lockChannel: FileChannel? = null
+        var fileLock: FileLock? = null
+        var server: ServerSocketChannel? = null
+        var boundFileKey: Any? = null
+        try {
+            if (Files.exists(lockPath, LinkOption.NOFOLLOW_LINKS) && !Files.isRegularFile(lockPath, LinkOption.NOFOLLOW_LINKS)) {
+                throw IOException("IPC lock path is not a regular file: $lockPath")
+            }
+            val channel = FileChannel.open(lockPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE)
+            lockChannel = channel
+            Files.setPosixFilePermissions(lockPath, ownerOnlyFile)
+            fileLock = try {
+                channel.tryLock()
+            } catch (_: OverlappingFileLockException) {
+                null
+            } ?: throw IOException("Active IPC listener already holds lock for $socket")
+            // Safe to clear a stale socket only after holding the exclusive listener lease.
+            Files.deleteIfExists(socket)
+            val opened = ServerSocketChannel.open(StandardProtocolFamily.UNIX)
+            server = opened
+            opened.bind(UnixDomainSocketAddress.of(socket))
+            Files.setPosixFilePermissions(socket, ownerOnlyFile)
+            boundFileKey = readFileKey(socket)
+            val closed = AtomicBoolean(false)
+            val ownedKey = boundFileKey
+            val ownedLock = fileLock
+            return object : DesktopSetupIpcEndpoint {
+                override fun accept(): DesktopSetupIpcConnection = ChannelConnection(opened.accept())
+                override fun close() {
+                    if (!closed.compareAndSet(false, true)) return
+                    runCatching { opened.close() }
+                    if (ownedKey != null && readFileKey(socket) == ownedKey) {
+                        runCatching { Files.deleteIfExists(socket) }
+                    }
+                    runCatching { ownedLock.release() }
+                    runCatching { channel.close() }
+                    activeDirectories.remove(canonicalDir)
+                }
+            }
+        } catch (failure: Throwable) {
+            runCatching { server?.close() }
+            if (boundFileKey != null && readFileKey(socket) == boundFileKey) {
+                runCatching { Files.deleteIfExists(socket) }
+            }
+            runCatching { fileLock?.release() }
+            runCatching { lockChannel?.close() }
+            activeDirectories.remove(canonicalDir)
+            throw failure
         }
     }
+
+    private fun readFileKey(path: Path): Any? = runCatching {
+        Files.readAttributes(path, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS).fileKey()
+    }.getOrNull()
 
     public fun connect(directory: Path): DesktopSetupIpcConnection =
         ChannelConnection(SocketChannel.open(UnixDomainSocketAddress.of(requireOwnerOnlyDirectory(directory))))

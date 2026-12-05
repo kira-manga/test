@@ -1,0 +1,32 @@
+{
+  "parent_revision": "035187ba2c7b9492bcd95db89e5b304d70bd690e",
+  "recorded_at": "2026-11-11T21:39:48.449087+00:00",
+  "frozen_and_preserved_files": {
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/wiring/auth-v1/wiring-v3.json": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be",
+    "qa/pos/freezes/session-terminal-cleanup-v1/cases.md": "0518f113ba660b3de29bfa9ffb5145028d00b3506da85d481f50d153ee881d7a",
+    "qa/pos/freezes/session-terminal-cleanup-v1/fixtures.json": "086206862cdcf58d2a42ea2cf7619ba9f0ce3154e2263ead2e51523f93d49768",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1Fixture.kt": "f51dfc27c58a335696f6994fda0fdcb14dc032490df42334a970473c4a4cd920",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1SessionFlows.kt": "b08b5ea7ebc1bab14e8166296d86295ae4e8b3eab86c888b22a643a6a77e3eb5",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/sessionterminalroomv1/RoomAuthenticationClientRetirementFrozenSlicesTest.kt": "a94c2aefd8d7979f97601afa71eaba274194f513dbd94f2b7957abb4e4589601",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/dra09officialrpc/Dra09TcpNamespaceSupportingTest.kt": "ae02388c51ad52a94eaf2e724bd9f68d3b153bf7a5da02be950320346f7bc506"
+  },
+  "executor_files": {
+    "apps/pos/core/database/build.gradle.kts": "25c5e7f335d8a634198a92eadc32fdc95e7cb24675da0e12ad1accbdcdf089cd",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpEndpoint.kt": "4c439e2e8c2558cf46cb57ce4802ef997fc838ddc4a5cf5edbed185c2e4b22d3",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpFrozenSlicesTest.kt": "3e39dcaf0ff0fed0b838641718a6de99489476c9e358a3149e7135c79ec19e4d"
+  },
+  "scope": "Existing frozen session observables over production wire codecs + official TCP + Room; test-only handler/bootstrap/peer mapping; no native RPC owner/admission qualification",
+  "correction": "Two SDK authorize predicates receive PeerIdentity directly; use its fingerprint. No frozen input, assertion, production source or fixture changed.",
+  "initial_attempt": {
+    "result": "DATABASE_TEST_COMPILATION_FAILED",
+    "database_tests_executed": false,
+    "local_rpc_tests": {
+      "tests": 208,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "log_sha256": "02f6f7cdf847bacf14c686cf0b4b7bb4659ce5c406be81951895143b347b4963"
+  }
+}

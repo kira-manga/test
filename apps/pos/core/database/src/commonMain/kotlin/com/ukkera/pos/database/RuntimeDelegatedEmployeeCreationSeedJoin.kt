@@ -162,14 +162,15 @@ internal class RuntimeDelegatedEmployeeCreationSeedJoin private constructor(
             previousDigest: PayloadDigest, eventDigest: PayloadDigest,
             evidence: RuntimeDelegatedEmployeeCreationEvidenceV1, creator: RuntimeActionApprovalHistoryActorFacts,
             beforeAccountIds: Set<DomainId>, beforeLogins: Set<LocalLoginIdentifier>,
-            admissions: Map<DomainId, PayloadDigest>, final: NativeHistoryProtectedFinalDecision): Completed {
+            admissions: Map<DomainId, PayloadDigest>, creatorAdmission: NativeDeviceAdmissionHistorySource?,
+            final: NativeHistoryProtectedFinalDecision): Completed {
             historyShapeV2(!terminal && session === observedSession && session.hasChronologicalProtectedSeedTraversal &&
                 session.hasChronologicalAccountImageTraversal && versions.size == header.changeCount &&
                 images.size == header.changeCount)
             var join: RuntimeDelegatedEmployeeCreationSeedJoin? = null
             return try {
                 val active = begin(session, previous, previousDigest, header, eventDigest, evidence,
-                    versions, creator, beforeAccountIds, beforeLogins, admissions, final)
+                    versions, creator, beforeAccountIds, beforeLogins, admissions, creatorAdmission, final)
                 join = active
                 for (version in versions) {
                     val observed = checkNotNull(images[version.ordinal])
@@ -201,6 +202,7 @@ internal class RuntimeDelegatedEmployeeCreationSeedJoin private constructor(
             evidence: RuntimeDelegatedEmployeeCreationEvidenceV1,
             versions: List<RuntimeHistoryRowVersionRowV2>, creator: RuntimeActionApprovalHistoryActorFacts,
             beforeAccountIds: Set<DomainId>, beforeLogins: Set<LocalLoginIdentifier>, admissions: Map<DomainId, PayloadDigest>,
+            creatorAdmission: NativeDeviceAdmissionHistorySource?,
             final: NativeHistoryProtectedFinalDecision): RuntimeDelegatedEmployeeCreationSeedJoin {
             // Detach all decoded lists from the caller before retaining this event's DATA.
             val canonical = RuntimeDelegatedEmployeeCreationWireV1.encode(evidence)
@@ -238,11 +240,8 @@ internal class RuntimeDelegatedEmployeeCreationSeedJoin private constructor(
                 header.commandSequence == previous.commandSequence && header.commandDigest == previous.commandDigest &&
                 header.roleCommitment == previous.roleCommitment && header.recoveryCommitment == previous.recoveryCommitment)
             requireFinal(session, header, eventDigest, frozen, final)
-            val access = frozen.authorization.access
-            val observations = listOf(LocalAuthenticationObservation(access.issuerContextId, access.observedAt),
-                LocalAuthenticationObservation(access.issuerContextId, frozen.at),
-                LocalAuthenticationObservation(frozen.preflightContextId, frozen.preflightAt), final.observed)
-            historyShapeV2(observations.all { creator.employeeCreation(session, header, frozen, it) })
+            historyShapeV2(creator.employeeCreation(session, header, frozen, final.observed, creatorAdmission,
+                admissions[frozen.authorization.deviceId]))
             requireAdmissions(scope, original, admissions)
             historyShapeV2(header.changeCount == frozen.images.size && versions.size == frozen.images.size)
             versions.forEachIndexed { ordinal, version -> requireVersion(scope, header, version, frozen.images[ordinal], ordinal) }

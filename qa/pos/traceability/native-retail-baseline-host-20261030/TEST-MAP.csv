@@ -1,0 +1,21 @@
+binding,frozen_source,scope,status,execution_evidence
+baseline_quote,retail-handoff-history-v1/fixtures-v1.json baseline_cut,Unpaid two-unit EGP200 R; A owner; no collection/sale/handoff,BOUND_NOT_RUN,Boot prerequisite unavailable; no installation or native execution (RUNTIME.md)
+baseline_stock,retail-handoff-history-v1/fixtures-v1.json baseline_cut,Stock10/valueEGP200/reserved0; pre/post R projections unchanged,BOUND_NOT_RUN,Boot prerequisite unavailable; no installation or native execution (RUNTIME.md)
+baseline_drawers,retail-handoff-history-v1/fixtures-v1.json baseline_cut,Own A/B counted cash EGP1000/500; original custodians,BOUND_NOT_RUN,Boot prerequisite unavailable; no installation or native execution (RUNTIME.md)
+baseline_authentication,retail-handoff-history-v1/fixtures-v1.json baseline_cut,Separate A/B sign-in; actual intervening logout,BOUND_NOT_RUN,Boot prerequisite unavailable; no installation or native execution (RUNTIME.md)
+baseline_setup,retail-handoff-history-v1/fixtures-v1.json baseline_cut,Actual native original installation ACK/close and operational reopen,BOUND_NOT_RUN,Boot prerequisite unavailable; no installation or native execution (RUNTIME.md)
+RHH-001,retail-handoff-history-v1/cases-v1.md,Whole frozen case and required platform/network/failure variants,NOT_RUN,Baseline host does not execute this case
+RHH-002,retail-handoff-history-v1/cases-v1.md,Whole frozen case and required platform/network/failure variants,NOT_RUN,Baseline host does not execute this case
+RHH-003,retail-handoff-history-v1/cases-v1.md,Whole frozen case and required platform/network/failure variants,NOT_RUN,Baseline host does not execute this case
+RHH-004,retail-handoff-history-v1/cases-v1.md,Whole frozen case and required platform/network/failure variants,NOT_RUN,Baseline host does not execute this case
+RHH-005,retail-handoff-history-v1/cases-v1.md,Whole frozen case and required platform/network/failure variants,NOT_RUN,Baseline host does not execute this case
+RHH-006,retail-handoff-history-v1/cases-v1.md,Whole frozen case and required platform/network/failure variants,NOT_RUN,Baseline host does not execute this case
+RHH-007,retail-handoff-history-v1/cases-v1.md,Whole frozen case and required platform/network/failure variants,NOT_RUN,Baseline host does not execute this case
+RHH-008,retail-handoff-history-v1/cases-v1.md,Whole frozen case and required platform/network/failure variants,NOT_RUN,Baseline host does not execute this case
+RHH-009,retail-handoff-history-v1/cases-v1.md,Whole frozen case and required platform/network/failure variants,NOT_RUN,Baseline host does not execute this case
+RHH-010,retail-handoff-history-v1/cases-v1.md,Whole frozen case and required platform/network/failure variants,NOT_RUN,Baseline host does not execute this case
+RHH-011,retail-handoff-history-v1/cases-v1.md,Whole frozen case and required platform/network/failure variants,NOT_RUN,Baseline host does not execute this case
+RHH-012,retail-handoff-history-v1/cases-v1.md,Whole frozen case and required platform/network/failure variants,NOT_RUN,Baseline host does not execute this case
+RHH-013,retail-handoff-history-v1/cases-v1.md,Whole frozen case and required platform/network/failure variants,NOT_RUN,Baseline host does not execute this case
+RHH-014,retail-handoff-history-v1/cases-v1.md,Whole frozen case and required platform/network/failure variants,NOT_RUN,Baseline host does not execute this case
+RHH-015,retail-handoff-history-v1/cases-v1.md,Whole frozen case and required platform/network/failure variants,NOT_RUN,Baseline host does not execute this case

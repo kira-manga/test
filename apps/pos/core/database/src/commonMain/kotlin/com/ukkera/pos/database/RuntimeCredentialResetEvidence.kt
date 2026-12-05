@@ -86,9 +86,8 @@ internal data class RuntimeCredentialResetEvidenceV1(
     }
 }
 
-/** Memory-only actual typed invocation. Enabled credential-free targets are legitimate
- * only when their complete native enrollment prefix proves them; null credentials never
- * authorize an operator. Unsupported counters/other-device/service histories stay held. */
+/** Capture the actual reset at its protected writer. Replay must join the target's
+ * native account and its interactive session issuances, including paired devices. */
 internal class RuntimeCredentialResetCapture private constructor(
     private val command: LocalAdministrationCommand,
     private val requirement: RuntimeCommandRequirementV1,
@@ -119,9 +118,8 @@ internal class RuntimeCredentialResetCapture private constructor(
                 before.scope != principal.scope || before.actorId != command.targetId ||
                 targetBefore.credentialRevision.value >= Long.MAX_VALUE ||
                 before.revision != command.expectedRevision || before.revision.value >= Long.MAX_VALUE - 1L ||
-                before.generation.value >= Long.MAX_VALUE - 1L || before.sessions.any {
-                    it.deviceId != principal.deviceId || it.authenticationPurpose != AuthenticationPurpose.INTERACTIVE
-                }) return null
+                before.generation.value >= Long.MAX_VALUE - 1L ||
+                before.sessions.any { it.authenticationPurpose != AuthenticationPurpose.INTERACTIVE }) return null
             val requirement = sessionRevocationRequirement(principal.scope, principal.actorId, command)
             val snapshot = RuntimeCommandAuthorizationSnapshotV1.capture(principal, facts, observed)
             require(permitted.isBoundTo(requirement, principal.actorId) && permitted.approvalId == null &&

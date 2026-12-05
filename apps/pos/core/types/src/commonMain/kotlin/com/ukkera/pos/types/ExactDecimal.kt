@@ -50,12 +50,33 @@ public class ExactDecimal private constructor(
     override fun hashCode(): Int = 31 * coefficient.hashCode() + scale
 
     public companion object {
-        private val decimalPattern = Regex("-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?")
         private val ten = BigInteger.fromLong(10)
+
+        private fun isBoundedDecimal(text: String): Boolean {
+            val len = text.length
+            if (len == 0) return false
+            var i = if (text[0] == '-') 1 else 0
+            if (i >= len) return false
+            if (text[i] == '0') {
+                i++
+            } else if (text[i] in '1'..'9') {
+                i++
+                while (i < len && text[i] in '0'..'9') i++
+            } else return false
+            if (i == len) return true
+            if (text[i] != '.') return false
+            i++
+            if (i >= len) return false
+            while (i < len) {
+                if (text[i] !in '0'..'9') return false
+                i++
+            }
+            return true
+        }
 
         public fun parse(text: String, maxFractionDigits: Int = 8): ExactDecimal {
             require(maxFractionDigits in 0..18) { "Unsupported precision contract" }
-            require(text.length <= 40 && decimalPattern.matches(text)) { "Invalid bounded decimal" }
+            require(text.length <= 40 && isBoundedDecimal(text)) { "Invalid bounded decimal" }
             val fractionDigits = text.substringAfter('.', "").length
             if (fractionDigits > maxFractionDigits) throw UnsupportedPrecisionException(fractionDigits, maxFractionDigits)
             val coefficientText = text.replace(".", "")
@@ -154,13 +175,32 @@ public class ExactRational private constructor(
         /** Engineering/resource bound, not an approximation. Operations exceeding it fail exactly. */
         public const val MAX_COMPONENT_DIGITS: Int = 1_024
 
-        private val canonicalPattern = Regex("(?:0|-?[1-9][0-9]*)/[1-9][0-9]*")
+        private fun isCanonicalRational(text: String): Boolean {
+            val slash = text.indexOf('/')
+            if (slash <= 0 || slash >= text.length - 1) return false
+            // numerator: 0 | -?[1-9][0-9]*
+            var i = 0
+            if (text[0] == '0') {
+                if (slash != 1) return false
+            } else {
+                if (text[0] == '-') i = 1
+                if (i >= slash || text[i] !in '1'..'9') return false
+                i++
+                while (i < slash) { if (text[i] !in '0'..'9') return false; i++ }
+            }
+            // denominator: [1-9][0-9]*
+            var j = slash + 1
+            if (text[j] !in '1'..'9') return false
+            j++
+            while (j < text.length) { if (text[j] !in '0'..'9') return false; j++ }
+            return true
+        }
 
         public fun ratio(numerator: Long, denominator: Long): ExactRational =
             of(BigInteger.fromLong(numerator), BigInteger.fromLong(denominator))
 
         public fun parseCanonical(text: String): ExactRational {
-            require(text.length <= 2 * MAX_COMPONENT_DIGITS + 2 && canonicalPattern.matches(text)) {
+            require(text.length <= 2 * MAX_COMPONENT_DIGITS + 2 && isCanonicalRational(text)) {
                 "Invalid bounded rational string"
             }
             val numeratorText = text.substringBefore('/')

@@ -1,0 +1,56 @@
+{
+  "run": 42710676090,
+  "attempt": 1,
+  "artifact": 13715318082,
+  "source_revision": "9e63887c8702f6bab1e664013c04327dac369115",
+  "auxiliary_revision": "888ba27a08eef1d404071994620e128406f1f6a2",
+  "result": "PASS",
+  "counts": {
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "profile": {
+    "context": "fresh synthetic local standard-user account",
+    "administrative_token": false,
+    "local_app_data": "existing genuine OS-known-folder path",
+    "local_app_data_owner_adjusted": false,
+    "local_app_data_owner_matches": true,
+    "production_owner_and_dacl_checks": "unchanged",
+    "credentials_logged": false
+  },
+  "test_selector": "com.ukkera.pos.security.independent.windowsdpapi.WindowsDpapiSecureIdentityStoreNativeTest",
+  "cases": [
+    "wdpapi002AbsentNamespaceReadsNullAndDeletesFalse[jvm]",
+    "wdpapi005InputsAndOutputsAreDefensiveCopies[jvm]",
+    "wdpapi007SameProcessConcurrentPutIfAbsentHasExactlyOneWinner[jvm]",
+    "wdpapi003EmptyCycleAndLargeBinaryValuesRoundTripExactly[jvm]",
+    "wdpapi009DistinctNamespacesDoNotCollideOrLeak[jvm]",
+    "wdpapi001NonWindowsSkipsAndWindowsOpensGenuineStore[jvm]",
+    "wdpapi008IndependentOpenInstancesShareDurableStore[jvm]",
+    "wdpapi004ExistingWinnerIsReturnedAndNeverReplaced[jvm]",
+    "wdpapi010ExactSyntheticRecordIsHkcuDpapiCiphertext[jvm]",
+    "wdpapi006DeleteRemovesExactRecordAndIsIdempotent[jvm]"
+  ],
+  "xml_sha256": "14bb62f74af848e775ce130282732d63ff75f41199fce71e17cce8ec301f9f43",
+  "frozen_manifest_sha256": "7234cabfd3f6fdae41b841e3621f97498c7a62836935b1f65731b67c281f4e5f",
+  "test_source_sha256": "7fc9e70bd93393c46f1fa7fe7e9878c5847b6d4bdd3f40efe78ec2082ca0c9e4",
+  "retained_files": {
+    "ordinary-account-cleanup.txt": "ccf400f197a3459c88ff7f0902c83814fe7ad10bd917c7d169cffec533f355d6",
+    "HARNESS-REVISION.txt": "c50b47727e35fad9a47aa93c5145a34ca477e6e15315aeabc9be7fe5f4957cb3",
+    "SOURCE-REVISION.txt": "6f48db42ba91d7bcee3c0274cdce7f27ab77b2ae39e1556feae73e7454bb193d",
+    "android-toolchain.txt": "025364d505bbd741086ebfcd248021cdfcac758ebcd6a9fa9db6f20044888774",
+    "workflow.txt": "576baa58e9b32c8e90da05fbcd5699b5f0ce876e449218aa9823412560be0e02",
+    "summary.json": "014527203ab53c3622b09e58d42ed854c343fe6f79ada5384527ffc420d71a33",
+    "ordinary-account/gradle.txt": "5b6b73a3e81c713512fbd5c764edb8c1eed6c5679930906abae9119284caac82",
+    "ordinary-account/profile.json": "fbaf78b4eb7b2198b05b2f6dea43258dd0c22a889c22d543abc971982a62c7bd"
+  },
+  "synthetic_account_cleanup": "Exact synthetic standard account/profile removed after child completion.",
+  "limits": [
+    "SDK identity store only",
+    "No original/history or installed Master/Client acceptance",
+    "No other-user ACL attack, cross-process contention, crash/power-loss or owner acceptance",
+    "Not a native STORAGE/PEPPER key-provider qualification"
+  ]
+}

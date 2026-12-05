@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "designId": "supplier-credit-adjustment-v1",
+  "freezeVersion": 1,
+  "frozenAtUtc": "2026-10-28T03:39:27.625026+00:00",
+  "frozenBy": "/root",
+  "status": "FROZEN_BEFORE_EXECUTION",
+  "executionStatus": "NOT_RUN",
+  "designer": "/root/supplier_credit_test_design",
+  "implementer": "/root/supplier_credit_continuation",
+  "executor": "NOT_YET_ASSIGNED",
+  "artifacts": {
+    "DESIGN.md": {
+      "sha256": "011b48f8694e4cc68332225707c5d51526f1fda0fe77af2f1c51d39a83257af8",
+      "bytes": 42275
+    },
+    "OWNER-QUESTIONS.md": {
+      "sha256": "1e11f34b0b02a82cc02b4455807b6445179697cc1cf8f333849740f3535c7824",
+      "bytes": 8610
+    },
+    "manifest.json": {
+      "sha256": "e8748b17557ff2175730be44c130383c0d47fece720b1ab0de4ffb72ec7b9335",
+      "bytes": 10412
+    }
+  },
+  "caseIds": [
+    "SCAD-01",
+    "SCAD-02",
+    "SCAD-03",
+    "SCAD-04",
+    "SCAD-05",
+    "SCAD-06",
+    "SCAD-07",
+    "SCAD-08",
+    "SCAD-09",
+    "SCAD-10",
+    "SCAD-11",
+    "SCAD-12"
+  ],
+  "ownerDecisionsUnresolved": [
+    "Q-SCAD-01",
+    "Q-SCAD-02",
+    "Q-SCAD-03",
+    "Q-SCAD-04",
+    "Q-SCAD-05"
+  ],
+  "constraints": [
+    "Exact designer inputs, assertions and expected outcomes are immutable.",
+    "This lead freeze supplements, not rewrites, the original DESIGN_COMPLETE_NOT_FROZEN manifest.",
+    "Owner-dependent variants remain BLOCKED_PENDING_OWNER_DECISION; other missing production prerequisites remain NOT_RUN/BLOCKED, never reduced to fit code.",
+    "No completed original scenario or application acceptance is claimed.",
+    "Instructions enforced isolation, not OS sandbox; exact designer read paths retained."
+  ]
+}

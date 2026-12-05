@@ -1,0 +1,31 @@
+{
+  "run_id": 42865844485,
+  "run_url": "https://github.com/kira-manga/test/actions/runs/42865844485",
+  "artifact_id": 13786164523,
+  "artifact_name": "pos-windows-msi-42865844485-1",
+  "job": "Windows MSI (x64)",
+  "result": "PASS_WINDOWS_PACKAGE_CONTENT_ARCHITECTURE_AND_BOUNDED_STARTUP",
+  "metadata": {
+    "aux_snapshot_revision": "3199f21367c546228aa4b9c500dae7bae54bad51",
+    "build_status": "success",
+    "desktop_smoke": "passed",
+    "format": "msi",
+    "host_arch": "x64",
+    "host_os": "windows",
+    "package": "UkkeraPOS-0.1.0.msi",
+    "run_attempt": "1",
+    "run_id": "42865844485",
+    "signing": "unsigned-local-test",
+    "source_revision": "583b857a3c7f3cdb2298ebf83c84d3f4cc9dd00b",
+    "workflow": "POS desktop native packages (manual, auxiliary)"
+  },
+  "manifest_sha256": "0cf0062c6e37b798dadf03ce4e9613d2c14933050ac19108602ea150d071c468",
+  "verified_manifest_entries": 15,
+  "verified_checksum_entries": 16,
+  "package": {
+    "bytes": 86598428,
+    "path": "UkkeraPOS-0.1.0.msi",
+    "sha256": "d9f8e0a1a1d0aabd26733ad1572d6577bcc4c97fc922709ce268317ecea9f76c"
+  },
+  "limits": "Unsigned local test MSI. Startup exits successfully through the changed presentation host. Native injected cleanup-failure, installed production setup/Master/Client/custody/financial workflow and owner acceptance remain unverified; app is an unconfigured bootstrap. Other platform jobs in this workflow are still pending."
+}

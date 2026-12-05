@@ -247,6 +247,24 @@ public open class LocalCohostBranchRuntime internal constructor(
         return if (isCurrent()) result else employeeUnavailable()
     }
 
+    /** Explicit readmission DATA is selected only through this current retained Master. */
+    public suspend fun prepareDeviceReadmissionData(requestId: DomainId, retiredDeviceId: DomainId,
+        sdkIdentity: LocalDevicePairingSdkIdentityV2, mode: com.ukkera.pos.security.LocalDeviceReadmissionModeV1):
+        LocalCompanyAuthorityResult<com.ukkera.pos.security.LocalDeviceReadmissionDefinitionV1> {
+        currentCoroutineContext().ensureActive()
+        if (!isCurrent()) return employeeUnavailable()
+        val result = original.prepareDeviceReadmissionData(requestId, retiredDeviceId, sdkIdentity, mode)
+        return if (isCurrent()) result else employeeUnavailable()
+    }
+
+    public suspend fun prepareDeviceReadmission(requested: com.ukkera.pos.security.LocalDeviceReadmissionDefinitionV1):
+        LocalCompanyAuthorityResult<LocalDevicePairingAction> {
+        currentCoroutineContext().ensureActive()
+        if (!isCurrent()) return employeeUnavailable()
+        val result = original.prepareDeviceReadmission(requested)
+        return if (isCurrent()) result else employeeUnavailable()
+    }
+
     /** Only the actual original native action can advance to its target-proved handoff. */
     public suspend fun proveDevicePairingTarget(action: LocalDevicePairingAction,
         possession: LocalDevicePairingPossession): LocalCompanyAuthorityResult<LocalDevicePairingAction> {

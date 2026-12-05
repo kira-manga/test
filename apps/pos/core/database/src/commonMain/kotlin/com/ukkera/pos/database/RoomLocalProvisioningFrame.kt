@@ -91,8 +91,21 @@ internal class RoomLocalProvisioningFrame private constructor(
             is Effect.Admission -> {
                 checkAdmissions(transaction, selected.beforeAdmissions)
                 val expected = mutableMapOf<DomainId, AccountDeviceEffect>()
+                val preserved = mutableListOf<LocalDeviceReadmissionThrottleImageV1>()
                 transaction.forEachAccount(request.scope) { account ->
                     val before = account.state
+                    selected.readmission?.let { input ->
+                        // Withdrawal must already have revoked these sessions. A fresh
+                        // admission never edits their account/session or penalty state.
+                        if (before.sessions.any { it.status == SessionStatus.ACTIVE &&
+                            it.deviceId in setOf(input.retiredAdmission.deviceId, selected.admission.deviceId) }) transaction.refuse()
+                        for (dimension in listOf(ThrottleDimension.Account, ThrottleDimension.Device(input.retiredAdmission.deviceId))) {
+                            val key = ThrottleKey(request.scope, before.actorId, dimension)
+                            val actual = transaction.readThrottle(key) ?: transaction.refuse()
+                            preserved += LocalDeviceReadmissionThrottleImageV1(before.actorId,
+                                ProtectedLocalRecordKey.Throttle(key).dimensionKey, actual.revision, throttleDigest(actual))
+                        }
+                    }
                     val deviceKey = ThrottleKey(request.scope, before.actorId, ThrottleDimension.Device(selected.admission.deviceId))
                     val next: LocalAccountSessionState
                     val deviceThrottle: PayloadDigest
@@ -117,6 +130,7 @@ internal class RoomLocalProvisioningFrame private constructor(
                 }
                 // Enumeration enforces the existing 4096-account cap. Only hashes survive it.
                 selected.accounts = expected.toMap()
+                selected.preservedThrottles = preserved.sortedWith(compareBy({ it.actorId.value }, { it.dimension }))
             }
             is Effect.Policy -> {
                 checkAccount(transaction, selected.actorId, selected.beforeAccount)
@@ -151,8 +165,10 @@ internal class RoomLocalProvisioningFrame private constructor(
         }
         admissionCapture?.let { capture ->
             val admission = selected as? Effect.Admission ?: transaction.refuse()
-            check(admission.isNew && employeeCapture == null && policyCapture == null)
-            capture.bindPreflight(admission.accounts.map { it.key to it.value.account }.sortedBy { it.first.value }, observed)
+            check((admission.isNew || admission.readmission?.mode == LocalDeviceReadmissionModeV1.REINSTATE_ORIGINAL) &&
+                employeeCapture == null && policyCapture == null)
+            capture.bindPreflight(admission.accounts.map { it.key to it.value.account }.sortedBy { it.first.value }, observed,
+                admission.preservedThrottles)
             transaction.beginHistoryDeviceAdmission(capture)
         }
         phase = Phase.BODY
@@ -193,6 +209,12 @@ internal class RoomLocalProvisioningFrame private constructor(
                     count++
                 }
                 if (count != selected.accounts.size) transaction.refuse()
+                for (preserved in selected.preservedThrottles) {
+                    val dimension = if (preserved.dimension == "account") ThrottleDimension.Account else
+                        ThrottleDimension.Device(DomainId(preserved.dimension.removePrefix("device:")))
+                    val actual = transaction.readThrottle(ThrottleKey(request.scope, preserved.actorId, dimension)) ?: transaction.refuse()
+                    if (actual.revision != preserved.revision || throttleDigest(actual) != preserved.plaintextDigest) transaction.refuse()
+                }
             }
             is Effect.Policy -> {
                 checkAccount(transaction, selected.actorId, selected.afterAccount)
@@ -338,14 +360,21 @@ internal class RoomLocalProvisioningFrame private constructor(
             val beforeAdmissions = admissionDigests(retained)
             val afterAdmissions = beforeAdmissions + (admission.deviceId to admissionDigest(admission))
             val isNew = retained.none { it.deviceId == admission.deviceId }
+            val readmission: LocalDeviceReadmissionDefinitionV1? = native?.requested?.readmission
             var accounts: Map<DomainId, AccountDeviceEffect> = emptyMap()
+            var preservedThrottles: List<LocalDeviceReadmissionThrottleImageV1> = emptyList()
             init {
                 check(admission.admitted && retained.all { it.scope == admission.scope })
                 val previous = retained.singleOrNull { it.deviceId == admission.deviceId }
                 if (previous == null) check(admission.revision == Revision(0) && retained.size < 256)
                 else check(!previous.admitted && previous.revision.value < Long.MAX_VALUE &&
                     admission.revision == previous.revision.next())
-                if (native != null) check(isNew && native.requested.sdkIdentity != null)
+                if (native != null) {
+                    check(native.requested.sdkIdentity != null)
+                    val input = readmission
+                    if (input == null) check(isNew)
+                    else check(isNew == (input.mode == LocalDeviceReadmissionModeV1.REPLACE_ORIGINAL))
+                }
             }
         }
 

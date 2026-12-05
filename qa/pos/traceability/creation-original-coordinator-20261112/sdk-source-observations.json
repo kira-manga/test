@@ -1,0 +1,39 @@
+{
+  "dependency": "io.github.apdelrahman1911:p2p-rpc:0.8.0-rc12",
+  "official_tag": "v0.8.0-rc12",
+  "official_revision": "4c25bf28a9c1561c129387b7c6786425b18e0f98",
+  "files": [
+    {
+      "path": "library/p2p-rpc/src/commonMain/kotlin/dev/p2pkit/rpc/RpcPolicy.kt",
+      "sha256": "dd78cd812438002269cc95083f9f569b3ff9afa0ab34584627166190cf4c5bb2"
+    },
+    {
+      "path": "library/p2p-rpc/src/commonMain/kotlin/dev/p2pkit/rpc/RpcHost.kt",
+      "sha256": "cb9a24353d3274d459c52d2aed7d801546c245faa13dfd5d1f5df5d29d684852"
+    },
+    {
+      "path": "library/p2p-rpc/src/commonMain/kotlin/dev/p2pkit/rpc/internal/RpcHostEngine.kt",
+      "sha256": "9c53d2b5f9b91231e6e659ec036ac64f155336550f43dc7b437026a265be07cb"
+    },
+    {
+      "path": "library/p2p-rpc/src/commonMain/kotlin/dev/p2pkit/rpc/internal/RpcLink.kt",
+      "sha256": "92a8a50fa1c2935a22caa0ba0d292cad56b010f96214c12654d2c499ca5a08e5"
+    },
+    {
+      "path": "library/p2p-rpc/src/commonMain/kotlin/dev/p2pkit/rpc/internal/RpcWire.kt",
+      "sha256": "3b34424ae47754790bfb1c63e013f60bc6260613f82b3944f21ba25da76c1826"
+    },
+    {
+      "path": "library/p2p-rpc/src/commonMain/kotlin/dev/p2pkit/rpc/internal/RpcBodyCodec.kt",
+      "sha256": "eae7cc1bb2906646e25b421f7a173e134e97a2a78a9886524d41dcb8a565a4e9"
+    }
+  ],
+  "source_observations": [
+    "RpcHost.create passes one PayloadBudget both to P2pSessionProfile and RpcHostEngine.",
+    "RpcHostEngine.publishLocked exports budget.retainedBytes as retainedPayloadBytes.",
+    "SessionRpcLink reserves/releases incoming raw/decode and outgoing send scratch allowances from that same budget.",
+    "Host completion releases request/decode allowances and publishes before queued transport sends necessarily finish; later sweep republishes the shared budget."
+  ],
+  "inference": "An exact retainedPayloadBytes delta may include non-result allocations. The precise cause of this observed delta and actual result-body retention in the failed endpoint remain unproven. No SDK or POS production defect is established from the delta alone.",
+  "changes": "No dependency, production RPC or test assertion change; no passing retry"
+}

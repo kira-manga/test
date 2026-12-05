@@ -26,9 +26,8 @@ internal suspend fun requireNormalizedReturnSaleSource(view: CommandReadView, ro
     val request = LocalCollectionStockCodecV2.decode(actual.normalized) as? LocalCollectionStockRequestV2.Finalize
         ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.INVALID)
     requireLocalSalesSource(request.saleId == sale.id && request.orderId == sale.orderId && request.issueId == sale.stockIssueId)
-    commerceRepository(view).requireRelationalProducer(view, actual)
-    requireCommerceWrite(actual, row)
-    requireCommerceWrite(actual, linkRow)
+    requireReturnStockProducer(view, actual)
+    requireCommerceWrite(actual, row, linkRow)
     commerceRecordOriginal(view, row, actual)
     return actual
 }
@@ -49,12 +48,17 @@ internal suspend fun requireNormalizedReturnEntitlementSource(view: CommandReadV
         requireLocalSalesSource(locator == null)
         val original = requireNormalizedReturnSaleSource(view, sale.sale.stored, sale.sale.value, prices)
         requireNormalizedReturnFinalizeEntitlement(view, row, original)
+        view.reportReturnEntitlementWalk("POS_RETURN_ENTITLEMENT_SOURCE path=initial sale=${sale.sale.value.id.value} revision=1")
         return initialReturnEntitlementSourceCut(sale, row, original)
     }
     if (locator != null) return requireLinkedReturnEntitlementSource(view, sale, row, locator)
     // Explicit old-format compatibility, after whole native writer proof. This is not
     // an absent source or an invented CASE contribution/append capability.
-    if (requireCurrentLegacyEntitlement(view, sale, row)) return null
+    if (requireCurrentLegacyEntitlement(view, sale, row)) {
+        view.reportReturnEntitlementWalk("POS_RETURN_ENTITLEMENT_SOURCE path=legacy sale=${sale.sale.value.id.value} revision=${row.revision.value}")
+        return null
+    }
+    view.reportReturnEntitlementWalk("POS_RETURN_ENTITLEMENT_SOURCE path=selected sale=${sale.sale.value.id.value} revision=${row.revision.value}")
     val caseId = selectedCaseId ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
     val dependencies = LocalReturnCaseDependencies()
     val cut = readReturnCase(view, caseId, dependencies)
@@ -67,7 +71,8 @@ internal suspend fun requireNormalizedReturnEntitlementSource(view: CommandReadV
     val request = LocalReturnCaseCommandCodecV1.decode(original.normalized) as? LocalReturnCaseRequestV1.Accept
         ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.INVALID)
     requireLocalSalesSource(original.nativeOriginalProvenance == null &&
-        original.aggregateWrites.none { it.key.kind in setOf(LocalReturnEntitlementProvenanceProfile.LOCATOR, LocalReturnEntitlementProvenanceProfile.CONTRIBUTION) } &&
+        original.aggregateWrites.none { it.key.kind in setOf(LocalReturnEntitlementProvenanceProfile.LOCATOR, LocalReturnEntitlementProvenanceProfile.CONTRIBUTION,
+            LocalReturnEntitlementWitnessProfile.KIND) } &&
         original.claimChanges.none { it.key.namespace == LocalReturnEntitlementProvenanceProfile.NAMESPACE } &&
         request.caseId == caseId && request.returnId == returnId &&
         request.expectedEntitlementRevision.next().next() == row.revision && normalizedReturnRowMatches(original, row))

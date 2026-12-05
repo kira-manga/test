@@ -1,0 +1,98 @@
+{
+  "schema": "pos-credential-free-disable-source-binding/v1",
+  "recorded_utc": "2026-11-11T19:37:35.594583+00:00",
+  "parent_revision": "b1ab5db8c0d2d2aed4288fd964e0cacae4aad964",
+  "sources": {
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAccountAdministrationFrame.kt": "99a191e80f2109c5f6a189a8f50d952c12a217353080d97808820f78d8a189e2",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeCredentialFreeAccountDisableEvidence.kt": "026246820827ce6ba85e92c1120a10f19876674f60791f361c59304abdd5573a",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeAuthenticationReplay.kt": "4b02889efff88c53ccc0501ef4626e9ace06e7e75ad0abb560a0f5852aa21141",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeEnrollmentHistoryJoin.kt": "c34dad7a7481ca45471cadcef8b4db406b4875d5d1fd28d464f67f8942d5a620",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryScanner.kt": "4f580b76e37f5d43dc0d217fa75827bab4557df4f41844e1e581017e3b8a6084",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeOriginalAuthenticationReplay.kt": "1863ddfebfa8bb94ddd41f868c8785730c183ab498837af5bffdbf4efb4e3ae8",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeRetainedSessionRevocationEvidence.kt": "197f4e3674a4b2686831e500999ab75d499703d5892b92c8fde94187b067765d"
+  },
+  "unchanged_harness": {
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/sessionterminalroomadministrationv1/RoomAdministrationClientRetirementFrozenSlicesTest.kt": "25f7576480e95b3b3c9ac8713e54ae24dbfc50811a3d6c06542359d706552d22"
+  },
+  "unchanged_frozen_inputs": {
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/wiring/auth-v1/wiring-v3.json": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be"
+  },
+  "unchanged_profile_sources": {
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeAccountDisableEvidence.kt": "6d1b12d0abe5961652d4d43dd6fbdb95f92efed39cf6e2ad5258e1bdc8262505",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeAccountActivationEvidence.kt": "5322e92d94bb837ca3196ad87a7d185ed45f85c8260038302712683330d8c967",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeAccountReactivationEvidence.kt": "36bb547e11d80b8f9e98492943d5267127f4a854caa183727e7bd019df8187fe",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeCredentialResetEvidence.kt": "7c3eb9b6059c72b8102ffb3576380c2213b9daf3066d06ad7cd84773530c7bfd"
+  },
+  "unchanged_existing_methods": {
+    "RuntimeOriginalAuthenticationReplay.kt:accountDisableAuthority": {
+      "unchanged": true,
+      "sha256": "6d0615deb825984024e0a18c6a2b36a5da30047836c413db60619f02f62ac85c"
+    },
+    "RuntimeOriginalAuthenticationReplay.kt:accountDisableTarget": {
+      "unchanged": true,
+      "sha256": "7201da384baa8953688cec21f429cd1ddfc7932b5c2411de6e6567731cd591e4"
+    },
+    "RuntimeOriginalAuthenticationReplay.kt:credentialResetAuthority": {
+      "unchanged": true,
+      "sha256": "ee0cccbd3cdaa4da5ee187339ed88eafbcce73861d04bf7e42a2526157f13c72"
+    },
+    "RuntimeOriginalAuthenticationReplay.kt:credentialResetTarget": {
+      "unchanged": true,
+      "sha256": "31c2c83bcc007b48327c241dcc25eb5c71a875ba6db24edbfd616cbdbb4d8fb5"
+    },
+    "RuntimeOriginalAuthenticationReplay.kt:accountReactivationAuthority": {
+      "unchanged": true,
+      "sha256": "8243668253c669e6f033b27fbb268655feb95fd1ec20bc9310a820e487d0da04"
+    },
+    "RuntimeOriginalAuthenticationReplay.kt:accountReactivationTarget": {
+      "unchanged": true,
+      "sha256": "1700067f1d600348736152e22ea78c167e666bac6f135677a922b78c55ac5158"
+    },
+    "RuntimeOriginalAuthenticationReplay.kt:accountActivationAuthority": {
+      "unchanged": true,
+      "sha256": "c7e27d609ece568a797305bc272a8804818f08becf1586b1a80d6f3d37a632cd"
+    },
+    "RuntimeOriginalAuthenticationReplay.kt:accountActivationTarget": {
+      "unchanged": true,
+      "sha256": "032e0d1e49a5952ca5fa3800cad126528f4ae52421091900389094a6180c9351"
+    },
+    "RuntimeEmployeeAuthenticationReplay.kt:accountDisableAuthority": {
+      "unchanged": true,
+      "sha256": "9c7b3b8ed1ccddc87923a90058b7cf46368144859841d906992683d4d39550d1"
+    },
+    "RuntimeEmployeeAuthenticationReplay.kt:accountDisableTarget": {
+      "unchanged": true,
+      "sha256": "ed4b0f3b4d99e2b63d60c4a05660f13f3ef01e926f90e2a2d239ef9895370a72"
+    },
+    "RuntimeEmployeeAuthenticationReplay.kt:credentialResetAuthority": {
+      "unchanged": true,
+      "sha256": "41b1b399c652c9e6e98f4bbcd9dfb1db37637e36a75cd0c744ed3b2de605e2f0"
+    },
+    "RuntimeEmployeeAuthenticationReplay.kt:credentialResetTarget": {
+      "unchanged": true,
+      "sha256": "11df4ac54061d149cebe690bf333023b54f68971fa69c479f4e594dd03a0e477"
+    },
+    "RuntimeEmployeeAuthenticationReplay.kt:accountReactivationAuthority": {
+      "unchanged": true,
+      "sha256": "49f9050a3fb36f73a1363f45b172702881e5eb60d6b9640b989b4f4d88e97686"
+    },
+    "RuntimeEmployeeAuthenticationReplay.kt:accountReactivationTarget": {
+      "unchanged": true,
+      "sha256": "83ff498848d79c3a73e5d473478ed3fa9a2fff6761b2d47cb00a03a8efbdcc74"
+    },
+    "RuntimeEmployeeAuthenticationReplay.kt:accountActivationAuthority": {
+      "unchanged": true,
+      "sha256": "464432a493d2a9b7fbf82cb7b1dda289f60a117db2bc87cea3384b1f5b1bc63a"
+    },
+    "RuntimeEmployeeAuthenticationReplay.kt:accountActivationTarget": {
+      "unchanged": true,
+      "sha256": "00e47eda09310226a464efbce07983cab064135a02051376c318bafc13768f5a"
+    }
+  },
+  "attribution": "Implementer compatibility inspection and existing regression wiring; no independent design, review or new test oracle.",
+  "limits": [
+    "Existing five-method supporting class and broad regressions do not directly execute the new native capture/codec/chronological replay. Required direct non-device qualification remains open.",
+    "No native/platform execution, admitted RPC, populated financial/unknown baseline, crash/restart or owner acceptance."
+  ]
+}

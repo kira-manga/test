@@ -1,0 +1,214 @@
+{
+  "run_id": 42848054092,
+  "run_url": "https://github.com/kira-manga/test/actions/runs/42848054092",
+  "artifact_id": 13780205258,
+  "auxiliary_revision": "780023a8cfbd2c70b752d0d4d48069921b9e03e2",
+  "source_revision": "5a47c62807611ec4fed92cbcbc14dde05c600ae4",
+  "api": 35,
+  "abi": "x86_64",
+  "aot_compile": true,
+  "result": "FAILED_UNKNOWN_OPENING_STOCK_OUTCOME",
+  "methods": {
+    "started": 1,
+    "completed": 0,
+    "passed": 0
+  },
+  "verified_pair": {
+    "source_revision": "5a47c62807611ec4fed92cbcbc14dde05c600ae4",
+    "runtime_tests_source_revision": "5a47c62807611ec4fed92cbcbc14dde05c600ae4",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "b9f2dfcd18a3b40e809cea68de8ca031c40a63c978616f3155bf9b23b16c80e8",
+      "bytes": 34235054
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "b1af41c090088ab11ebfb40c898ecb8e132a55f9d2dcb464170beef8e9988e0a",
+      "bytes": 5406403
+    }
+  },
+  "observed_streamed_phases": [
+    "STREAMED_SPOOL_CREATE_ENTER",
+    "STREAMED_SPOOL_CREATED",
+    "STREAMED_PROPOSAL_RETURNED",
+    "STREAMED_SEAL_RETURNED",
+    "STREAMED_INVALIDATION_RETURNED",
+    "STREAMED_HISTORY_CAPTURED",
+    "STREAMED_PERSIST_RETURNED",
+    "STREAMED_SPOOL_CREATE_ENTER",
+    "STREAMED_SPOOL_CREATED"
+  ],
+  "static_failure": [
+    "LocalStockRejected; nativeReason=none; com.ukkera.pos.inventory.store.LocalStockContractKt.localStockCheck:368 <- com.ukkera.pos.inventory.store.LocalStockRepository.receivingAuthority$com_ukkera_pos_inventory_store:64 <- com.ukkera.pos.inventory.store.LocalStockRelationalReceivingKt.currentReceivingInputs:52 <- com.ukkera.pos.inventory.store.LocalStockRelationalReceivingKt.receiveStock:572 <- com.ukkera.pos.inventory.store.StockAdminHandler$prepare$2.propose:516 <- com.ukkera.pos.database.AtomicMasterStore.executeStreamed:1174 <- com.ukkera.pos.database.AtomicMasterStore.access$executeStreamed:59 <- com.ukkera.pos.database.AtomicMasterStore$executeTransaction$stored$2$1.invokeSuspend:1402"
+  ],
+  "progress": {
+    "design": "cold-original-start-v1",
+    "case": "COS-001",
+    "qualification": "Android same-device backend baseline",
+    "protection": "OS_ISOLATED",
+    "status": "SETUP_PENDING",
+    "unboundFrozenAssertions": [
+      "physical_instruction_count: no producer count projection is bound; test invocation counts are not evidence",
+      "original interactive presentation identity and displayed UI instruction: backend lifetime has no public presentation ID",
+      "receipt_count and original payment receipt identity: PaidSale is not contractually identified as a payment receipt; customer goods receipt is not substituted",
+      "full COS-001 I/L/U and N1/N3/N4 network/lost-reply variants: not exercised by this same-device backend baseline"
+    ],
+    "events": [
+      "BOUNDED_NATIVE_SCOPE",
+      "NATIVE_SETUP_STARTED",
+      "ORIGINAL_SETUP_REOBSERVED",
+      "SETUP_DELIVERY_ACK_NOT_RUN_CONTRACT_UNSPECIFIED",
+      "ACTUAL_OWNED_CLOSE_CONFIRMED_NOT_BUSINESS_SERVICE_STOP",
+      "ORIGINAL_CLIENT_OPENED_WITHOUT_AUTOMATIC_LOGIN",
+      "ORIGINAL_SETUP_REOBSERVED",
+      "FRESH_FOUNDING_EMPLOYEE_AUTHENTICATED"
+    ],
+    "cleanup": [],
+    "genuine_sku_publication_binding_present": true,
+    "request_progress": {
+      "INSTALL_SKU": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "CONFIGURE_WAREHOUSE": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "CONFIGURE_ROUTE": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "APPROVE_OPENING": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "INITIALIZE_STOCK": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "OPENING_STOCK": {
+        "status": "DISPATCH_PENDING",
+        "reply_kind": null
+      }
+    },
+    "unknown_request_symbol_count": 0,
+    "raw_evidence_sha256": "9db79fc1d6fd4026c101ac7d4e148e46be0932fe04e9577be7ed42800339aada"
+  },
+  "os_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 4090,
+        "reason": 2,
+        "subreason": 0,
+        "status": 9,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0,
+        "reason_name": "SIGNALED"
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "retained_files": [
+    {
+      "file": "native-cold-output/abi-list.txt",
+      "sha256": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14",
+      "bytes": 17
+    },
+    {
+      "file": "native-cold-output/abi.txt",
+      "sha256": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62",
+      "bytes": 7
+    },
+    {
+      "file": "native-cold-output/aot-com.ukkera.pos.local.testing.test.txt",
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+      "bytes": 8
+    },
+    {
+      "file": "native-cold-output/aot-com.ukkera.pos.local.testing.txt",
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+      "bytes": 8
+    },
+    {
+      "file": "native-cold-output/api-level.txt",
+      "sha256": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5",
+      "bytes": 3
+    },
+    {
+      "file": "native-cold-output/app-package.txt",
+      "sha256": "a07709bedb46f25784259f64cb5d1fb24ab3d44dc75ad8a34990800d9b79e0f9",
+      "bytes": 8679
+    },
+    {
+      "file": "native-cold-output/app-signature.txt",
+      "sha256": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1",
+      "bytes": 1040
+    },
+    {
+      "file": "native-cold-output/cold-original-summary.json",
+      "sha256": "2ecc3bdf1b6feb3084ca3a21e24d05660bbd4f1aa5115596972a6719b331f455",
+      "bytes": 1900
+    },
+    {
+      "file": "native-cold-output/cold-original.txt",
+      "sha256": "2cdd318b1c8b4e305ae015d0e124da0b3878d9a2a4138c0ea9c869452ca2752c",
+      "bytes": 513
+    },
+    {
+      "file": "native-cold-output/crash-log.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "file": "native-cold-output/evidence-adb-context.txt",
+      "sha256": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb",
+      "bytes": 24
+    },
+    {
+      "file": "native-cold-output/failure-crash-log.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "file": "native-cold-output/failure.txt",
+      "sha256": "d70f3e3998af34be153d8d6230b8bd69a7027c8c9969236d3ac1a82f47c23d14",
+      "bytes": 40
+    },
+    {
+      "file": "native-cold-output/input-apk-sha256.txt",
+      "sha256": "94160ac1f0ac04c95209df4ee73ff404f0cd8941d20c510d8096920671dae2d8",
+      "bytes": 214
+    },
+    {
+      "file": "native-cold-output/native-owner-log.txt",
+      "sha256": "c02e821c6d6ccd424ff3b0da2977b62539bcdfb9596251b502ac42ea44eea429",
+      "bytes": 220369
+    },
+    {
+      "file": "native-cold-output/process-exit.json",
+      "sha256": "7983ce40f40dd7a694a505992b851f3a8eb6c86be2e5111b9b28c6c09bfa1634",
+      "bytes": 312
+    },
+    {
+      "file": "native-cold-output/provenance.json",
+      "sha256": "afdb865e0b66f269649382282bf0b336a2c3e1081f74a4d3f99d832f33d1ede3",
+      "bytes": 587
+    },
+    {
+      "file": "native-cold-output/test-package.txt",
+      "sha256": "7c3e75f73fcdd2daad52ecd4412086b05f34a8823275d219dfe32495c92dc674",
+      "bytes": 3651
+    },
+    {
+      "file": "native-cold-output/test-signature.txt",
+      "sha256": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006",
+      "bytes": 1023
+    }
+  ],
+  "limits": "One native method began, none completed; prior application assertions and original shared30000-ms native work budget unchanged. LocalStockRejected observed at exact authority-instance check before mandatory exclusion. No rollback, committed outcome, new-operation permission, independent review or platform/Epic acceptance established."
+}

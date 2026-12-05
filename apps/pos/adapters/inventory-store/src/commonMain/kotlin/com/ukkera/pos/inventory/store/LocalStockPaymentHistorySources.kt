@@ -1,6 +1,7 @@
 package com.ukkera.pos.inventory.store
 
 import com.ukkera.pos.database.RetainedOriginalV2
+import com.ukkera.pos.database.RetainedStreamedCommand
 import com.ukkera.pos.database.RuntimeHistoricalCommand
 import com.ukkera.pos.database.StockReadObservations
 import com.ukkera.pos.database.StockRelationalKindsV2
@@ -12,17 +13,37 @@ import com.ukkera.pos.database.StreamedSourceObservationV2
  * the exact already fully joined streamed producer of its complete native BEFORE image. */
 public object LocalStockPaymentHistorySources {
     public suspend fun requireOriginals(command: RuntimeHistoricalCommand, observed: StockReadObservations) {
-        val owner = (command.original as? RetainedOriginalV2.Legacy)?.evidence ?: unavailableProducer()
         // Re-select the genuine kernel-retained observations through this active command.
         // Equal caller-authored subsets or relaxed absent-row evidence cannot fit here.
         val actual = command.requireLegacyReadEvidence() ?: inconsistentStock()
+        localStockCheck(observed.scope == actual.scope && observed.sources == actual.sources, LocalStockFailure.STORAGE_INCONSISTENT)
+        requireStockWriters(command, actual)
+    }
+
+    /** Select and verify the actual observations once when the installed consumer
+     * needs the same source census for its own nonstock checks. */
+    public suspend fun requireOriginals(command: RuntimeHistoricalCommand): StockReadObservations? {
+        val actual = command.requireLegacyReadEvidence() ?: return null
+        requireStockWriters(command, actual)
+        return actual
+    }
+
+    private suspend fun requireStockWriters(command: RuntimeHistoricalCommand, observed: StockReadObservations) {
+        val owner = (command.original as? RetainedOriginalV2.Legacy)?.evidence ?: unavailableProducer()
         localStockCheck(owner.committed && owner.scope == command.scope && observed.scope == command.scope &&
-            observed.scope == actual.scope && observed.sources == actual.sources &&
             observed.sources.none { it is StreamedSourceObservationV2.StockItemAbsent }, LocalStockFailure.STORAGE_INCONSISTENT)
-        var present = false
+        // Literal rows remain bounded independently of the retained history.
+        // The exact earlier handle was pinned by the active core command.
+        val writes = linkedMapOf<RetainedStreamedCommand, MutableList<StreamedSourceObservationV2.Aggregate>>()
+        suspend fun flush() {
+            for ((original, selected) in writes)
+                requireDirectOriginalWrites(selected) { consume -> original.frames(consume) }
+            writes.clear()
+        }
+        var count = 0
         for (source in observed.sources.filterIsInstance<StreamedSourceObservationV2.Current>()) {
             if (source.key.kind !in StockRelationalKindsV2.all) continue
-            present = true
+            count++
             val row = LocalStockRelationalCodecV2.decode(command.scope, source.key, source.generation,
                 source.schema, source.payload, source.payloadHash)
             val paired = command.aggregateSource(source.key) ?: inconsistentStock()
@@ -37,10 +58,13 @@ public object LocalStockPaymentHistorySources {
                 identity.authorityEpoch == owner.authorityEpoch && identity.sequence < owner.sequence &&
                 identity.producer.operationId != owner.operationId && identity.producer == row.producer,
                 LocalStockFailure.STORAGE_INCONSISTENT)
-            // Core selected this exact original only after its complete business join; the
-            // repository traversal is not reopened or replaced with an accepting resolver.
-            requireOriginalWrite(original.evidence, row.key, row.generation, row.schema, row.payload, row.digest)
+            // Core selected each exact BEFORE writer only after its complete business join.
+            // Compare every literal write through one complete stream per selected writer.
+            writes.getOrPut(original.evidence) { mutableListOf() }.add(StreamedSourceObservationV2.Aggregate(
+                row.key, row.generation, row.schema, row.payload, row.digest, row.producer))
+            if (count % 16 == 0) flush()
         }
-        localStockCheck(present, LocalStockFailure.STORAGE_INCONSISTENT)
+        flush()
+        localStockCheck(count > 0, LocalStockFailure.STORAGE_INCONSISTENT)
     }
 }

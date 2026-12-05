@@ -1,0 +1,155 @@
+{
+  "status": "PASS_FOR_NAMED_REOPEN_SUPPORTING_SLICES_ONLY",
+  "recorded_at": "2026-11-11T23:45:49.764138+00:00",
+  "initial_execution": {
+    "source_revision": "65323d0af3cb50ed1ed7d0a85052a2aa7619aeca",
+    "counts": {
+      "tests": 19,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0
+    },
+    "suites": [
+      {
+        "suite": "AuthV1StoredServiceFrozenSlicesTest[jvm]",
+        "xml": "TEST-com.ukkera.pos.database.AuthV1StoredServiceFrozenSlicesTest.xml",
+        "sha256": "88b93c6931c2d83761ef5f685f3e46511d84a1ff17b791341aae6221026853a6",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "RoomAdministrationClientRetirementFrozenSlicesTest[jvm]",
+        "xml": "TEST-com.ukkera.pos.database.RoomAdministrationClientRetirementFrozenSlicesTest.xml",
+        "sha256": "c88711946d687ebd4dc21ecc1d38ce775f3204f9d39a0495e5fb4358d20167df",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "RoomAuthenticationClientRetirementFrozenSlicesTest[jvm]",
+        "xml": "TEST-com.ukkera.pos.database.RoomAuthenticationClientRetirementFrozenSlicesTest.xml",
+        "sha256": "78a4c3e0f29ac5d217c965c7f5293be0d8c3b6d47684bdc121f98dae5d97e659",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "RoomAuthenticationObservationRaceFrozenSlicesTest[jvm]",
+        "xml": "TEST-com.ukkera.pos.database.RoomAuthenticationObservationRaceFrozenSlicesTest.xml",
+        "sha256": "00378ed4943bc136ea282066785678ccda8f8c92ab1c890048deebd70fb8ca06",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "RoomAuthenticationReopenFrozenSlicesTest[jvm]",
+        "xml": "TEST-com.ukkera.pos.database.RoomAuthenticationReopenFrozenSlicesTest.xml",
+        "sha256": "112ef234d4349e47da11ac3b8810719dcd10b799f8a6ffe0ed127e2d9b4e4822",
+        "tests": 2,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "RoomAuthenticationTcpFrozenSlicesTest[jvm]",
+        "xml": "TEST-com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest.xml",
+        "sha256": "0bae6841ac1343d9740cc42d1a4d73b288776a094a77431f616d3d42373bd3ec",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "build_log_sha256": "cfb8b43c7588ded868f3b230d26f222d666137823e8d11e6690988c8faa6ba93",
+    "build_result": "BUILD FAILED in 3m 2s",
+    "interpretation": "17 existing methods passed; both new executors failed on unsupported extra revision/response-type assumptions. Frozen expectations and production were not changed.",
+    "clean_at_execution": true,
+    "command": "POS_DISPOSABLE_TCP_NAMESPACE=true ./gradlew :core:database:jvmTest --tests 'com.ukkera.pos.database.RoomAuthenticationReopenFrozenSlicesTest' --tests 'com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest' --tests 'com.ukkera.pos.database.AuthV1StoredServiceFrozenSlicesTest' --tests 'com.ukkera.pos.database.RoomAuthenticationClientRetirementFrozenSlicesTest' --tests 'com.ukkera.pos.database.RoomAuthenticationObservationRaceFrozenSlicesTest' --tests 'com.ukkera.pos.database.RoomAdministrationClientRetirementFrozenSlicesTest' --console=plain"
+  },
+  "corrected_execution": {
+    "source_revision": "b056561026933e5fa9197837420e8d5a0b7c9671",
+    "clean_at_execution": true,
+    "command": "./gradlew :core:database:jvmTest --tests 'com.ukkera.pos.database.RoomAuthenticationReopenFrozenSlicesTest' --console=plain",
+    "build_result": "BUILD SUCCESSFUL in 1m 53s",
+    "build_log_sha256": "ae7afb39fedf1ceee836e4aa06ead676e4ab0282c539e31fb1f52330ce6b25bf",
+    "suite_count": 1,
+    "counts": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "suites": [
+      {
+        "suite": "RoomAuthenticationReopenFrozenSlicesTest[jvm]",
+        "xml": "TEST-com.ukkera.pos.database.RoomAuthenticationReopenFrozenSlicesTest.xml",
+        "sha256": "1a125f7f618a10f5e8a2fafb618b16cdbc3185efd416994626f5db76897fb673",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "methods": [
+          "rempR10_rollbackAndNewBootCannotCreditRetainedDelay[jvm]",
+          "rempR10_retainedDelayAuditAndOldBearersAcrossServiceReopen[jvm]"
+        ]
+      }
+    ],
+    "retained_fixtures": [
+      {
+        "fixture": "reopen-boot",
+        "confirmed_grouped_service_closes": 3,
+        "observation_sha256": "4fca5d7952961d88e49ae9ce510c98df61e0d5f10165e9f4d8c95ff94c18e5d1",
+        "database_sha256": "4044f892d694dc7290809e2c32abc302e843a91309d876ec847b5b5c59795049"
+      },
+      {
+        "fixture": "reopen-retained",
+        "confirmed_grouped_service_closes": 2,
+        "observation_sha256": "a6040ff44e66965937406e4c52af79c72d8b7612f139cc237da527ab941f9635",
+        "database_sha256": "b5b0f499383f94144c195c027fd30bef70d61a1d09488cc5153863941003fc2b"
+      }
+    ]
+  },
+  "latest_outcomes": {
+    "distinct_methods": 19,
+    "passing": 19,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "one_source_run": false,
+    "explanation": "17 unchanged existing methods passed at 65323d0a; two corrected new methods passed at b0565610. Do not count the rerun as additional distinct methods."
+  },
+  "preserved_frozen_and_contract_files": {
+    "qa/pos/designs/remote-employee-authentication/cases.md": "11733db43b1db894b73ded18006f0a6cdb86a653f0e94917826c16efc80ea46b",
+    "qa/pos/designs/remote-employee-authentication/fixtures.json": "922509c2936525d54f02e541bd9d521d825ab5451fd75dd5e00dec0ea5f7c9ee",
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/wiring/auth-v1/wiring-v3.json": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be",
+    "qa/pos/contracts/LOCAL-AUTHENTICATION-STORAGE-BEHAVIOR-v1.md": "73a537145fe6227909a986578ecedaafcb066e307d09bc53793959fbcccd519b"
+  },
+  "covered": [
+    "real confirmed grouped service close and new Room/service open on the same retained schema-7 file without re-provisioning",
+    "retained protected account, admission, issuance/hash and audit observations",
+    "retained account/device delay with no extra password verification before eligibility",
+    "old bearer refusal on both old and fresh synthetic connections",
+    "controlled same-boot rollback refusal; new boot credits zero retained delay; subsequent eligible local login",
+    "unchanged business-table observations"
+  ],
+  "controlled_dependencies": [
+    "synthetic JCA storage/pepper keys retained within one JVM",
+    "synthetic peer registration and new connection identities",
+    "synthetic issuer, boot and monotonic observations"
+  ],
+  "unverified": [
+    "OS process restart, actual reboot, wall-clock jump and crash/power loss",
+    "native keys/custody and actual production original history owner",
+    "production RPC ingress/registry/Host/Client and installed app lifecycle",
+    "revoked/expired/archived credential and unresolved exchange-intent variants beyond the old-issuer bearer checks",
+    "full REMP-R10, independent fresh review, platform and owner acceptance"
+  ],
+  "production_or_frozen_expectation_changed": false,
+  "new_independent_design_or_review_claimed": false
+}

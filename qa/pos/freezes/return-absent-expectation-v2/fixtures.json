@@ -1,0 +1,354 @@
+{
+  "design_version": "return-absent-expectation-v2.0",
+  "status": "DRAFT_NOT_RUN_FREEZE_REQUIRED",
+  "synthetic_seed": 20261031053,
+  "units": {
+    "currency": "EGP",
+    "money": "integer minor units",
+    "quantity": "whole pieces / integer grams",
+    "timezone": "Africa/Cairo"
+  },
+  "wire_contract": {
+    "procedure": "sales.return.case.write",
+    "field_order": [
+      "type",
+      "caseId",
+      "expectedCaseRevision",
+      "expectedEntitlementRevision only when supplied"
+    ],
+    "type_literal": "QUALIFY",
+    "case_id_type": "canonical lowercase UUID string",
+    "revision_type": "nonnegative signed 64-bit integer",
+    "maximum_revision_decimal": "9223372036854775807",
+    "operation_id_note": "External stable identity, not an extra field in the canonical QUALIFY body."
+  },
+  "case_ids": {
+    "missing": "c1530000-0000-4000-8000-000000000001",
+    "present": "c1530000-0000-4000-8000-000000000002",
+    "no_binding": "c1530000-0000-4000-8000-000000000003",
+    "food": "c1530000-0000-4000-8000-000000000004",
+    "cross_branch": "c1530000-0000-4000-8000-000000000005"
+  },
+  "wire": {
+    "omitted": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":11}",
+    "legacy_7": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":11,\"expectedEntitlementRevision\":7}",
+    "legacy_zero": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":11,\"expectedEntitlementRevision\":0}",
+    "maximum": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":9223372036854775807,\"expectedEntitlementRevision\":9223372036854775807}",
+    "present_omitted": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000002\",\"expectedCaseRevision\":11}",
+    "present_stale_6": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000002\",\"expectedCaseRevision\":11,\"expectedEntitlementRevision\":6}",
+    "present_correct_7": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000002\",\"expectedCaseRevision\":11,\"expectedEntitlementRevision\":7}",
+    "invalid": [
+      {
+        "name": "explicit_null",
+        "body": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":11,\"expectedEntitlementRevision\":null}"
+      },
+      {
+        "name": "unknown_field",
+        "body": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":11,\"unknown\":true}"
+      },
+      {
+        "name": "reordered_fields",
+        "body": "{\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"type\":\"QUALIFY\",\"expectedCaseRevision\":11}"
+      },
+      {
+        "name": "noncanonical_spacing",
+        "body": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\": 11}"
+      },
+      {
+        "name": "uppercase_uuid",
+        "body": "{\"type\":\"QUALIFY\",\"caseId\":\"C1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":11}"
+      },
+      {
+        "name": "string_case_revision",
+        "body": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":\"11\"}"
+      },
+      {
+        "name": "fractional_case_revision",
+        "body": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":11.0}"
+      },
+      {
+        "name": "negative_case_revision",
+        "body": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":-1}"
+      },
+      {
+        "name": "missing_case_revision",
+        "body": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\"}"
+      },
+      {
+        "name": "string_entitlement_revision",
+        "body": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":11,\"expectedEntitlementRevision\":\"7\"}"
+      },
+      {
+        "name": "fractional_entitlement_revision",
+        "body": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":11,\"expectedEntitlementRevision\":7.0}"
+      },
+      {
+        "name": "negative_entitlement_revision",
+        "body": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":11,\"expectedEntitlementRevision\":-1}"
+      },
+      {
+        "name": "overflow_entitlement_revision",
+        "body": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":11,\"expectedEntitlementRevision\":9223372036854775808}"
+      },
+      {
+        "name": "duplicate_case_revision",
+        "body": "{\"type\":\"QUALIFY\",\"caseId\":\"c1530000-0000-4000-8000-000000000001\",\"expectedCaseRevision\":11,\"expectedCaseRevision\":11}"
+      }
+    ]
+  },
+  "operation_ids": {
+    "omitted": "c1531000-0000-4000-8000-000000000001",
+    "legacy": "c1531000-0000-4000-8000-000000000002",
+    "invalid_null": "c1531000-0000-4000-8000-000000000003",
+    "genuine_present": "c1531000-0000-4000-8000-000000000004"
+  },
+  "semantic_fixture_note": "Wire case UUIDs are independently chosen from PUB; semantic branch/user/receipt labels are disjoint synthetic setup descriptions, not claims of a complete constructor/schema or authenticity flag. Actual generated mappings must be recorded explicitly before submission.",
+  "actors_and_scope": {
+    "selling_branch": "RAE2-BR-A",
+    "same_company_other_branch": "RAE2-BR-B",
+    "other_company_branch": "RAE2-BR-OTHER",
+    "food_branch": "RAE2-BR-FOOD",
+    "owner": "RAE2-U-OWNER-A",
+    "wrong_owner": "RAE2-U-OTHER-A",
+    "owner_device": "RAE2-D-OWNER-A",
+    "second_owner_device": "RAE2-D-OWNER-A2",
+    "authority_denials": [
+      "Unauthenticated",
+      "Admitted-only",
+      "Service/KDS/courier without returns authority",
+      "Wrong owner",
+      "Returns deny",
+      "Expired/revoked/disabled session/account",
+      "Unadmitted/retired/wrong-branch device",
+      "Wrong branch/company/organization employee",
+      "Inactive/retired/stale Master authority"
+    ]
+  },
+  "pure_revisions": {
+    "case": 11,
+    "claim": 5,
+    "genuine_entitlement": 7,
+    "stale_entitlement": 6
+  },
+  "production_aliases": {
+    "C0": "Current authorized case revision fixed before submission.",
+    "K0": "Current claim revision/facts at same prepared cut.",
+    "E0": "Actually observed genuine original entitlement revision.",
+    "E_OLD": "Genuinely previously observed stale revision; unavailable construction is BLOCKED without accepting-source invention.",
+    "E_NONCURRENT": "E0+1 within valid range, for separate mismatch variant.",
+    "C1": "Committed pending/current case revision; consistency required, exact increment unspecified.",
+    "B0": "Complete independent prepared case/business cut.",
+    "H0": "Exact real producer/body/result/effects/resources and authentic historical BEFORE original or proved absence."
+  },
+  "genuine_base_setup": {
+    "method": "Supported production synthetic sale flow and actual persistence. No direct authentic flags or accepting return fixture.",
+    "order_created_utc": "2026-10-01T09:00:00Z",
+    "customer_delivered_utc": "2026-10-18T09:00:00Z",
+    "sale_quantity": 2,
+    "unit_paid_minor": 11400,
+    "unit_net_minor": 10000,
+    "unit_tax_minor": 1400,
+    "illustrative_tax_rate_percent": 14,
+    "paid_total_minor": 22800,
+    "net_total_minor": 20000,
+    "tax_total_minor": 2800,
+    "unit_original_cost_minor": 4000,
+    "original_sale_cost_minor": 8000,
+    "original_catalog_price_minor": 11400,
+    "changed_catalog_price_minor": 15000,
+    "opening_float_minor": 100000,
+    "physical_cash_received_minor": 30000,
+    "actual_change_given_minor": 7200,
+    "expected_physical_cash_after_sale_minor": 122800,
+    "stock_before_sale_units": 12,
+    "stock_after_sale_units": 10,
+    "inventory_value_after_sale_minor": 40000,
+    "remaining_entitlement_quantity": 2,
+    "remaining_entitlement_amount_minor": 22800,
+    "previous_accepted_returns": 0,
+    "previous_refund_obligations": 0,
+    "previous_refund_payments": 0,
+    "physical_test_note": "All setup money/peripheral evidence is synthetic; no real charge, cash payout or hardware action is requested."
+  },
+  "independent_numeric_expectations": {
+    "total_paid": "2 × 11,400 = 22,800",
+    "net": "2 × 10,000 = 20,000",
+    "tax": "2 × 1,400 = 2,800; 20,000 + 2,800 = 22,800",
+    "original_cost": "2 × 4,000 = 8,000",
+    "stock": "12 − 2 = 10",
+    "inventory_value": "10 × 4,000 = 40,000",
+    "expected_cash": "100,000 + 30,000 − 7,200 = 122,800",
+    "all_target_business_deltas": 0
+  },
+  "originals": {
+    "NO-BINDING": {
+      "case": "c1530000-0000-4000-8000-000000000003",
+      "binding": null,
+      "unrelated_original_retained": "RAE2-RECEIPT-BASE"
+    },
+    "PROVED-ABSENCE": {
+      "case": "c1530000-0000-4000-8000-000000000001",
+      "binding_reference": "RAE2-RECEIPT-MISSING",
+      "selling_branch": "RAE2-BR-A",
+      "setup": "Distinct target genuine receipt/entitlement/evidence absent in complete protected local set; unrelated genuine production receipt retained. Actual Master proves absence transactionally."
+    },
+    "PRESENT": {
+      "case": "c1530000-0000-4000-8000-000000000002",
+      "binding_reference": "RAE2-RECEIPT-BASE",
+      "setup": "Real production genuine_base_setup producer/result/immutable receipt/entitlement; qualification authority unavailable."
+    },
+    "PARTIAL-RECEIPT-ONLY": "Genuine base disposable copy retains receipt/sale; referenced entitlement unavailable.",
+    "PARTIAL-ENTITLEMENT-ONLY": "Genuine base disposable copy retains entitlement; immutable receipt/original unavailable.",
+    "CORRUPT": "Disposable genuine copy has wrong original producer/result or allocations not summing to 22,800.",
+    "ORIGINAL-READ-FAILURES": [
+      "Denied protected read",
+      "Storage/I/O failure",
+      "Cancellation"
+    ],
+    "CROSS-BRANCH": "Branch B binds genuine selling-branch A receipt; no B return rights."
+  },
+  "claims": {
+    "clothing": {
+      "claimed_utc": "2026-10-31T09:00:00Z",
+      "declared_customer_receipt_utc": "2026-10-18T09:00:00Z",
+      "reason": "change of mind",
+      "requested_remedy": "refund",
+      "quantity": 1,
+      "condition": "unchanged, inspection pending",
+      "evidence": "RAE2-EVIDENCE-CUSTOMER"
+    },
+    "defect": {
+      "reason": "defect",
+      "requested_remedy": "replacement",
+      "quantity": 1,
+      "evidence": "RAE2-EVIDENCE-DEFECT"
+    },
+    "food_error": {
+      "case": "c1530000-0000-4000-8000-000000000004",
+      "reason": "merchant preparation error",
+      "requested_remedy": "refund",
+      "quantity": 1,
+      "ingredient_baseline": {
+        "bread_units": 10,
+        "meat_grams": 1500
+      }
+    },
+    "promised_policy": {
+      "reason": "defect",
+      "requested_remedy": "refund",
+      "recorded_commercial_period_days": 30,
+      "current_commercial_period_days": 14
+    },
+    "oracle": "Preserve existing original claim facts/identity/rights/remedy; no eligibility or expiry invented from absent original."
+  },
+  "lookup_outcomes": [
+    "NotAvailable",
+    "Denied",
+    "Error",
+    "Cancellation",
+    "Session-ended",
+    "Genuine receipt with observed E0"
+  ],
+  "failed_case_read_outcomes": [
+    "Denied",
+    "Missing",
+    "Error",
+    "Stale unauthorized prior-session projection"
+  ],
+  "schedules": {
+    "case_cas": [
+      "Read C0.",
+      "Independent authorized edit commits changed case.",
+      "Target original C0 refuses; no target mutation."
+    ],
+    "original_before": [
+      "NotAvailable lookup.",
+      "Genuine original commits before target protected check.",
+      "Omitted target REVISION_CONFLICT."
+    ],
+    "original_after": [
+      "Target proves absence and commits PA.",
+      "Genuine original commits later.",
+      "Old historical PA remains exact."
+    ],
+    "fresh_submit": [
+      "Load omitted form.",
+      "Original/case/owner/current access changes.",
+      "Fresh validate refuses original missing/stale/unauthorized submission, no fill-in."
+    ],
+    "retry": [
+      "Commit original.",
+      "Same ID/body duplicate/concurrent/lost reply/reopen.",
+      "Exact original result once.",
+      "Changed canonical body under same ID refuses."
+    ],
+    "precommit_faults": [
+      "Validate",
+      "Pending case write",
+      "Result/audit/outbox writes",
+      "Immediately before commit"
+    ],
+    "restart": [
+      "Durable commit.",
+      "Withhold response.",
+      "Terminate/restart client and/or Master.",
+      "Fresh valid authentication.",
+      "Recover exact H0 once."
+    ]
+  },
+  "history": {
+    "authentic_base": "Only real PA/PS production transactions and genuine historical original or transactionally proved absence. Preserve base unchanged.",
+    "corrupt_disposable_variants": [
+      "Missing/mismatched producer/body",
+      "Changed/missing result",
+      "Wrong case/resource BEFORE chain",
+      "Missing/inconsistent effects/resources",
+      "Invented entitlement/stock/refund effect",
+      "Partial/corrupt historical original with null fields",
+      "No authentic absence closure although current rows empty"
+    ],
+    "construction_gap": "No accepting qualified source or authenticity flag; unsupported true-stale/native original-history fixture APIs are BLOCKED."
+  },
+  "zero_target_effects": {
+    "accepted_returns": 0,
+    "refund_obligations": 0,
+    "refund_payments": 0,
+    "customer_balances": 0,
+    "exchange_offsets": 0,
+    "cash_minor_delta": 0,
+    "stock_quantity_delta": 0,
+    "inventory_value_minor_delta": 0,
+    "entitlement_quantity_amount_revision_effects": 0,
+    "absent_entitlement_rows_witnesses": 0,
+    "absent_entitlement_before_digest": null,
+    "new_eligibility_expiry": 0,
+    "physical_fiscal_print_hardware_actions": 0,
+    "reserved_quarantine_waste_deltas": 0,
+    "permitted": "Case-only pending event/index and atomic operation result/audit/outbox; refusal bookkeeping cannot rewrite original results."
+  },
+  "execution": {
+    "primary_network": [
+      "N1",
+      "N2"
+    ],
+    "overlays": [
+      "N3 reconnect",
+      "N4 retry/race",
+      "N5 fault/restart",
+      "N7 actual local activation"
+    ],
+    "roles": [
+      "Protected same-device adapter",
+      "Actual admitted RPC",
+      "ALL-MASTER/ALL-CLIENT with production SQLite drivers"
+    ],
+    "ui": [
+      "Arabic/English",
+      "RTL/LTR",
+      "Compact/expanded",
+      "Touch/keyboard"
+    ],
+    "central": "HELD; not tested/simulated",
+    "all_product_native_physical_owner_results": "NOT RUN; no readiness claim"
+  }
+}

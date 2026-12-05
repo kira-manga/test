@@ -40,7 +40,7 @@ internal class SelfOwnedDesktopCompanyPolicyPublicationV2(
         requireNewIssuance()
         val original = requireBootstrap(); val state = requireState()
         requirePurpose(state)
-        val allocation = state.original.allocations.singleOrNull() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        val allocation = state.original.allocations.singleOrNull { it.body.serial == 1L } ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         // Same predecessor + changed proposal is a conflict, not an invented next action.
         val replay = state.policies.singleOrNull { same(it.policy().predecessor, proposal.expectedPredecessor) }
         if (replay != null) {
@@ -157,7 +157,7 @@ internal class SelfOwnedDesktopCompanyPolicyPublicationV2(
         original: LocalCompanyAuthorityBootstrapV2, actionId: DomainId, policyId: DomainId, publicationId: DomainId,
         delegationId: DomainId, delegationPublicationId: DomainId, revision: Revision,
         delegationPredecessor: PurchasingPublicationReferenceV1?, replaySubject: PurchasingNamedAuthorityV1?): LocalCompanyPolicyRecordV1 {
-        val branch = state.original.allocations.singleOrNull()?.body?.coordinates?.scope
+        val branch = state.original.allocations.singleOrNull { it.body.serial == 1L }?.body?.coordinates?.scope
             ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         val account = state.head
         // Native custody/key observations are outside input-error conversion. Only pure

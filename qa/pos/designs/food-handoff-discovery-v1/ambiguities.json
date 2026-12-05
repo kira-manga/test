@@ -1,0 +1,137 @@
+{
+  "status": "OPEN_REQUIREMENTS_QUESTIONS_NOT_IMPLEMENTATION_FINDINGS",
+  "authority": "Only a new owner/lead requirements clarification followed by independent versioned design may resolve/change an oracle. Recommendations are not silently binding.",
+  "questions": [
+    {
+      "id": "FHD-A01",
+      "topic": "Recipient eligibility edges and self-transfer",
+      "known_requirement_and_gap": "Originals and contract require active eligible branch account/current permissions, not an open drawer or current recipient login. They do not define self-transfer or exact production permission-key taxonomy.",
+      "recommended_assumption_not_accepted": "Keep existing unambiguous cohorts: owner lacks acceptance grant; candidates explicitly have acceptance/ownership, no drawer/login required for discovery. Recommend rejecting no-op self-transfer rather than inventing a new business owner. Ask owner to define self-transfer and any additional business eligibility restrictions.",
+      "related_cases": [
+        "FHD-014",
+        "FHD-015"
+      ],
+      "freeze_effect": "Does not block ordinary eligible-recipient cases; only self-transfer/new-policy edge awaiting decision.",
+      "owner_decision": null
+    },
+    {
+      "id": "FHD-A02",
+      "topic": "Exact responsibility-inspection field set/interface",
+      "known_requirement_and_gap": "Public incoming fields are defined; additional responsibility view fields/read-key are not. Original privacy requires narrow authorized projections, not all order data.",
+      "recommended_assumption_not_accepted": "Require listed summary fields and no ungranted cost/customer/credential/foreign-drawer data. Ask owner which additional responsibility details (payable/outstanding/preparation/customer information) each recipient/manager role may see before acceptance; record a separately designed contract version if expanded.",
+      "related_cases": [
+        "FHD-004",
+        "FHD-019"
+      ],
+      "freeze_effect": "Minimum summary/privacy/incoming assertions freeze now; extra-field/interface acceptance remains unspecified, not a license to omit inspection.",
+      "owner_decision": null
+    },
+    {
+      "id": "FHD-A03",
+      "topic": "Cancellation roles and decline/manager-cancel semantics",
+      "known_requirement_and_gap": "Original transfer stores offer/accept/cancel; ordinary cancellation does not transfer ownership. Who else may cancel/decline, and whether manager reassignment terminates pending offers, is not specified.",
+      "recommended_assumption_not_accepted": "Fixture explicitly grants offeror cancel-own-pending and denies unlisted actions. Recommend offeror cancellation; recipient decline and manager cancel only with explicit separately specified rights/audit. Ask owner to decide those actions; never equate cancellation with food cancellation or an accepted transfer reversal.",
+      "related_cases": [
+        "FHD-005",
+        "FHD-010",
+        "FHD-029",
+        "FHD-030"
+      ],
+      "freeze_effect": "Offeror explicitly granted cancellation and negative missing-grant cases freeze; optional additional-role outcomes not asserted.",
+      "owner_decision": null
+    },
+    {
+      "id": "FHD-A04",
+      "topic": "Multiple pending offers, edits and terminal policy",
+      "known_requirement_and_gap": "At most one accepted current owner and current-version guards are authoritative; simultaneous pending cardinality, whether later edit invalidates an offer, and exact stale-offer terminal state are not defined.",
+      "recommended_assumption_not_accepted": "Recommend one active pending offer per order; explicit cancel/reoffer on material changes. Do not impose this recommendation as an oracle. Frozen races require a valid serial outcome and prohibit stale ownership transfer regardless of chosen policy. Ask owner for final multiplicity/invalidation/history rules.",
+      "related_cases": [
+        "FHD-024",
+        "FHD-035",
+        "FHD-037"
+      ],
+      "freeze_effect": "Unconditional one-owner/no-effects/version assertions freeze; exact loser/edited-offer terminal policy awaits decision.",
+      "owner_decision": null
+    },
+    {
+      "id": "FHD-A05",
+      "topic": "Ordering, expiry and capacity-trigger boundaries",
+      "known_requirement_and_gap": "Stable complete traversal/no duplicates and max20 recipients/max8 incoming are defined; no exact sort direction/full-page rule, cursor TTL/eviction schedule, pending-offer expiry or CAPACITY_REQUIRED threshold is supplied.",
+      "recommended_assumption_not_accepted": "Use set/count invariants, treat cursor opaque, continue empty intermediate pages. Recommend documented stable public ordering/refresh policy and no silent deletion of pending business offers. Ask owner for exact valid capacity and expiry triggers to freeze boundary-specific subcases; never infer business caps from page sizes.",
+      "related_cases": [
+        "FHD-014",
+        "FHD-017",
+        "FHD-022",
+        "FHD-024",
+        "FHD-025",
+        "FHD-026",
+        "FHD-050"
+      ],
+      "freeze_effect": "Stable sets, bounded pages, no-effects, refresh and offer persistence freeze. Exact TTL/capacity-trigger subvariants remain BLOCKED_OWNER_NOT_PASS until specified.",
+      "owner_decision": null
+    },
+    {
+      "id": "FHD-A06",
+      "topic": "Supervised unresolved-payment recovery public journey",
+      "known_requirement_and_gap": "A payment in progress must be resolved OR explicitly supervised before ordinary transfer. Already-settled prior payment is not a blanket ban. Exact public supervision UI/operation names and whether an offer may remain pending while locked are unspecified.",
+      "recommended_assumption_not_accepted": "Require local original-outcome resolution preserving collector, then ordinary transfer as FHD-009. A separate supervised transfer may satisfy the alternative only with explicit bound grant/history and preserved original financial actor. Ask owner to confirm supported operator-facing choice; never weaken FHD-002/FHD-003 into NOT_PRECOLLECTION envelope passes.",
+      "related_cases": [
+        "FHD-002",
+        "FHD-003",
+        "FHD-009",
+        "FHD-026",
+        "FHD-036"
+      ],
+      "freeze_effect": "Business invariants and settled-payment journey freeze. Additional transfer-of-unknown-responsibility interface is an alternative requiring explicit design, not invented scope.",
+      "owner_decision": null
+    },
+    {
+      "id": "FHD-A07",
+      "topic": "Supported historic producer and authenticated local configuration fixture",
+      "known_requirement_and_gap": "Supported earlier artifacts/schema/protocol versions and authenticated synthetic policy activation package producer are not supplied as requirements artifacts here. Designer must not inspect implementation or manufacture alleged past history.",
+      "recommended_assumption_not_accepted": "Executor after freeze identifies actual supported public producer/upgrade and approved local qualification provisioning capability. Missing producer/artifact is an execution blocker, not a reason to rewrite legacy IDs or simulate central success. No claim any old version already shipped.",
+      "related_cases": [
+        "FHD-017",
+        "FHD-042",
+        "FHD-046"
+      ],
+      "freeze_effect": "All unconditional persistence/compatibility obligations freeze; exact absent producer versions recorded BLOCKED_PREREQUISITE_NOT_PASS later.",
+      "owner_decision": null
+    },
+    {
+      "id": "FHD-A08",
+      "topic": "Named hardware, assistive tools and capacity budgets",
+      "known_requirement_and_gap": "Minimum OS/device/peripheral models, actual platform memory/body budgets and real workload approval remain deployment facts in originals. 20/8 public page caps and provisional Q metrics are fixed; simulator/JVM cannot prove physical devices.",
+      "recommended_assumption_not_accepted": "Record exact qualified hardware/OS/driver/budget before execution and keep missing device/load/gesture variants unverified. Do not drop Windows/macOS/Android/iPhone/iPad. Use real KDS where claiming transport/peripheral support, safe synthetic terminal evidence otherwise.",
+      "related_cases": [
+        "FHD-007",
+        "FHD-050",
+        "FHD-051"
+      ],
+      "freeze_effect": "Device/metric variants freeze as requirements; unavailable environment is NOT_PASS, not implementation failure or success.",
+      "owner_decision": null
+    },
+    {
+      "id": "FHD-A09",
+      "topic": "Access-read audit and exact safe error mapping",
+      "known_requirement_and_gap": "Originals mandate audit of business actions/denied privileged attempts and privacy; exact read-audit retention/event schema and every mapping from rejection to public unavailable vs typed error are not fully defined.",
+      "recommended_assumption_not_accepted": "Verify business audit captures original intent/actor/target/result once and never contains credential secrets. Do not require zero database writes for reads: permitted access/security/cursor records are separate. Ask owner for extra read-audit/retention and reason mappings; require allowed unavailable union shape and no unauthorized data/effects now.",
+      "related_cases": [
+        "FHD-016",
+        "FHD-021",
+        "FHD-026",
+        "FHD-027",
+        "FHD-038",
+        "FHD-039"
+      ],
+      "freeze_effect": "Audit integrity/no-secret/no-business-mutation frozen; unspecified event cardinality/storage layout not invented.",
+      "owner_decision": null
+    }
+  ],
+  "lead_requirements_clarification": {
+    "sender": "/root",
+    "received_during_design": true,
+    "summary": "OPS2/BLUE142 preserve owner until atomic acceptance and original creator/collectors; no recipient-login/drawer requirement. Self-transfer, cancellation powers, pending multiplicity, exact TTL/capacity and additional responsibility fields are unspecified. Record questions; optional details do not prevent freezing unconditional requirements.",
+    "contains_implementation_evidence": false
+  }
+}

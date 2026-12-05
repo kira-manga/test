@@ -1,0 +1,26 @@
+{
+  "scope": "SHARED_CLIENT_CLEANUP_EXCEPTION_SAFETY_ONLY",
+  "baseCommit": "2fa10c1d62c33a9374c75c774b83b264cfb6428f",
+  "sourceFile": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointBranchGateway.kt",
+  "sourceBeforeSha256": "4ec7010bb3cd86447607f5281fb20a554e11cb1d1e42d06374e7401bb7e5b3ef",
+  "sourceAfterSha256": "1de044c63a3523e1127b6d3c2787bbb45c1f8319d4d1ac184b95039881933837",
+  "sourceReview": "APPROVED_NARROW_CORRECTION_NOT_RUNTIME_ACCEPTANCE",
+  "compile": {
+    "result": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+    "targets": [
+      ":adapters:app-gateway:compileKotlinJvm",
+      ":apps:android:compileLocalTestingKotlin",
+      ":apps:desktop:compileKotlin"
+    ],
+    "sourceFingerprint": "9d9bdff7aee0df68edd38a3b4fc4ff2cf78a29041a129ec2bfcb1f6652ca35d3",
+    "sourcesUnchangedDuringRun": true,
+    "failures": [],
+    "logSha256": "bd272d6753a4ec5d6daef994d63a8d84e8d24f90bcf6e39f2748c0879ee28900"
+  },
+  "unitTests": "NOT_RUN",
+  "productionIntegration": "NOT_RUN",
+  "faultInjection": "NOT_RUN",
+  "nativeDeviceExecution": "NOT_RUN",
+  "frozenSessionCases": "UNCHANGED_NOT_EXECUTED",
+  "central": "HELD"
+}

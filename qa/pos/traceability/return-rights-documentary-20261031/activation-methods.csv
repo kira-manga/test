@@ -1,0 +1,6 @@
+module,target,class,method,result,failures,errors,skipped
+catalog-store,jvmTest,com.ukkera.pos.catalog.store.independent.returnrightsactivationv1.ReturnRightsActivationFrozenSlicesTest,rraW03ExactSelectorsAndAllNineInvalidQueriesUseTheProductionDecoder[jvm],PASS,0,0,0
+catalog-store,jvmTest,com.ukkera.pos.catalog.store.independent.returnrightsactivationv1.ReturnRightsActivationFrozenSlicesTest,rraW05FalseReadAndMinimalResultShapesReachThePublicClientDecoder[jvm],PASS,0,0,0
+catalog-store,jvmTest,com.ukkera.pos.catalog.store.independent.returnrightsactivationv1.ReturnRightsActivationFrozenSlicesTest,rraW04FrozenInnerByteCeilingsAreNotReplacedByTheOuterLength[jvm],PASS,0,0,0
+catalog-store,jvmTest,com.ukkera.pos.catalog.store.independent.returnrightsactivationv1.ReturnRightsActivationFrozenSlicesTest,rraW02UnchangedMalformedOuterBytesReachTheActualStrictDecoder[jvm],PASS,0,0,0
+catalog-store,jvmTest,com.ukkera.pos.catalog.store.independent.returnrightsactivationv1.ReturnRightsActivationFrozenSlicesTest,rraW01ExactFrozenWireAndDomainReferenceAreFormatOnly[jvm],PASS,0,0,0

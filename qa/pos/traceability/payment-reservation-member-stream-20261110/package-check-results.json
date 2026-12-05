@@ -1,0 +1,15 @@
+{
+  "source_revision": "b28638dff97f7069fc04aa8002b96ae1f6096f53",
+  "working_tree_dirty": false,
+  "result": "PASS_CHANGED_PAYMENT_STREAM_PAIR_PACKAGING_LINT_AND_SIGNING_ONLY",
+  "commands": [
+    ":apps:android:assembleLocalTesting (including fatal lint)",
+    ":apps:android-runtime-tests:assembleLocalTesting"
+  ],
+  "successful_builds": 2,
+  "task_summaries": [
+    "372 actionable tasks: 55 executed, 2 from cache, 315 up-to-date",
+    "263 actionable tasks: 24 executed, 2 from cache, 237 up-to-date"
+  ],
+  "limits": "Both reservation payment reads collect their existing allocation cut during one complete checked member stream. All actual source/claim/count/demand/issue checks and original unsplit shared30000-ms native budget retained; no executor fixtures/assertions/pass gates changed. No native execution or acceptance established."
+}

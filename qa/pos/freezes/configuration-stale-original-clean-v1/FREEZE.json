@@ -1,0 +1,20 @@
+{
+  "version": "configuration-stale-original-clean-v1",
+  "frozenAtUtc": "2026-11-01T08:34:44.461260+00:00",
+  "status": "FROZEN_EXPECTATIONS_NOT_RUN",
+  "files": {
+    "README.md": {
+      "source": "qa/pos/designs/configuration-stale-original-clean/README.md",
+      "sha256": "6cebceaba91e27daa9a5bb26e2b343877076453460d8bb4b8cda270a62989358"
+    },
+    "cases.md": {
+      "source": "qa/pos/designs/configuration-stale-original-clean/cases.md",
+      "sha256": "d94f777b7365a3b2fccd8db41fb16470eaba9b6dd65160f1a31f7665e5b4fdc6"
+    },
+    "fixtures.json": {
+      "source": "qa/pos/designs/configuration-stale-original-clean/fixtures.json",
+      "sha256": "071332be0d0e0e9bc7cd560d2196796ccc5470328df95e3d5902f4e474b445fe"
+    }
+  },
+  "limits": "22 whole groups remain NOT_RUN. Native custody and actual durable recovery remain UNBOUND; bounded handler slices cannot replace current Master, persistence, RPC or restart."
+}

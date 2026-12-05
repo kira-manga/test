@@ -11,7 +11,8 @@ import kotlinx.serialization.Serializable
 /** Explicit additional handlers; the composition owner still installs ONE repository/registry. */
 public class LocalStockRelationalServices(repository: LocalStockRepository, authority: LocalStockAuthorityReader) {
     public val reads: List<MasterReadHandler> = localStockFrozen(listOf(
-        StockProfileRead(repository), StockStationProfileRead(repository), StockHistoryRead(repository)))
+        StockProfileRead(repository), StockStationProfileRead(repository), StockHistoryRead(repository),
+        StockInterBranchRouteRead(repository), StockInterBranchTransferRead(repository)))
     public val commands: List<MasterCommandHandler> = localStockFrozen(listOf(StockAdminHandler(repository, authority)))
 }
 
@@ -105,11 +106,12 @@ public class LocalStockRelationalTransaction internal constructor(
                 var remaining = line.baseQuantity
                 read.query(StockQueryV2.Positions(line.skuId, line.warehouseId)) { index ->
                     // All candidates are observed to EOF, even after this line is fulfilled.
-                    val body = read.record(index.identity.key)?.body as? StockRelationalBody.Position ?: inconsistentStock()
+                    val row = read.record(index.identity.key) ?: inconsistentStock()
+                    val body = row.body as? StockRelationalBody.Position ?: inconsistentStock()
                     val position = (work.body(index.identity.key) as? StockRelationalBody.Position)?.value ?: inconsistentStock()
                     localStockCheck(position.key == body.value.key)
-                    requireStockSelectedPosition(read, repository, approved, position)
-                    if (remaining.scaled > 0 && position.isSellableAt(millis)) {
+                    val legacyMalformedReplacement = requireStockSelectedPosition(read, repository, approved, position, row)
+                    if (!legacyMalformedReplacement && remaining.scaled > 0 && position.isSellableAt(millis)) {
                         val available = available(position)
                         val quantity = InventoryRelationalPlanner.select(available, stockZeroQuantity(remaining), remaining, millis)
                         if (quantity.scaled > 0) {
@@ -393,10 +395,18 @@ public class LocalStockRelationalTransaction internal constructor(
     }
     private suspend fun pool(key: StockPoolKey): InventoryPoolProjection {
         val value = (work.body(LocalStockRelationalProfileV2.poolKey(key)) as? StockRelationalBody.Pool)?.value ?: inconsistentStock()
-        val original = (read.record(LocalStockRelationalProfileV2.poolKey(key))?.body as? StockRelationalBody.Pool)?.value
-            ?: inconsistentStock()
-        requireStockPoolHistory(read, original)
-        captureStockPoolIssueMembers(read, key)
+        val source = read.record(LocalStockRelationalProfileV2.poolKey(key)) ?: inconsistentStock()
+        val original = (source.body as? StockRelationalBody.Pool)?.value ?: inconsistentStock()
+        if (sink.canSelectSettledPoolPredecessor()) {
+            // The prior producer has already closed under this native writer. Bind
+            // the exact retained valuation head, not every older unrelated issue.
+            localStockCheck(value == original)
+            val previous = read.original(source.producer.operationId)
+            val event = requireRetainedPoolPredecessor(previous, source)
+            val before = read.record(event.key) ?: inconsistentStock()
+            requireSamePoolPredecessor(before, event)
+            work.intent(StockIntentV2Wire.RetailPoolPredecessor(source.key.id, event.key.id))
+        } else requireStockPoolHistory(read, original, captureIssueMembership = true)
         var quantity = stockZeroQuantity(value.onHand)
         read.query(StockQueryV2.Positions(key.skuId, key.warehouseId)) { index ->
             read.record(index.identity.key) ?: inconsistentStock()
@@ -436,6 +446,11 @@ internal fun stockAdministrationBinding(request: LocalStockRelationalCommand, op
         is LocalStockRelationalCommand.CaptureCount -> request.operationId
         is LocalStockRelationalCommand.PostCount -> request.operationId
         is LocalStockRelationalCommand.Transfer -> request.operationId
+        is LocalStockRelationalCommand.ActivateInterBranchRoute -> request.operationId
+        is LocalStockRelationalCommand.DispatchInterBranch -> request.operationId
+        is LocalStockRelationalCommand.ReceiveInterBranch -> request.operationId
+        is LocalStockRelationalCommand.RecordInterBranchReceipt -> request.operationId
+        is LocalStockRelationalCommand.SettleInterBranchShortage -> request.operationId
         is LocalStockRelationalCommand.Recall, is LocalStockRelationalCommand.Expire -> operationId
     }
     localStockCheck(requestedOperation == operationId)
@@ -447,6 +462,11 @@ internal fun stockAdministrationBinding(request: LocalStockRelationalCommand, op
         is LocalStockRelationalCommand.CaptureCount -> request.request.countId
         is LocalStockRelationalCommand.PostCount -> request.request.countId
         is LocalStockRelationalCommand.Transfer -> request.request.transferId
+        is LocalStockRelationalCommand.ActivateInterBranchRoute -> request.request.signedRoute.authorization.routeAuthorizationId
+        is LocalStockRelationalCommand.DispatchInterBranch -> request.request.transferId
+        is LocalStockRelationalCommand.ReceiveInterBranch -> request.request.dispatchEvidence.commit.fact.dispatch.transferId
+        is LocalStockRelationalCommand.RecordInterBranchReceipt -> request.request.receiptEvidence.commit.fact.dispatch.transferId
+        is LocalStockRelationalCommand.SettleInterBranchShortage -> request.request.transferId
         is LocalStockRelationalCommand.Recall -> request.lotId
         is LocalStockRelationalCommand.Expire -> request.sweepId
     }
@@ -457,6 +477,11 @@ internal fun stockAdministrationBinding(request: LocalStockRelationalCommand, op
         is LocalStockRelationalCommand.CaptureCount -> request.request.expectedItemRevision
         is LocalStockRelationalCommand.PostCount -> request.request.expectedCountRevision
         is LocalStockRelationalCommand.Transfer -> request.request.expectedItemRevision
+        is LocalStockRelationalCommand.ActivateInterBranchRoute -> Revision(0)
+        is LocalStockRelationalCommand.DispatchInterBranch -> request.request.expectedItemRevision
+        is LocalStockRelationalCommand.ReceiveInterBranch -> request.request.expectedRevision
+        is LocalStockRelationalCommand.RecordInterBranchReceipt -> request.request.expectedRevision
+        is LocalStockRelationalCommand.SettleInterBranchShortage -> Revision(0)
         is LocalStockRelationalCommand.Recall -> request.expectedItemRevision
         is LocalStockRelationalCommand.InitializeFresh, is LocalStockRelationalCommand.Expire -> Revision(0)
     }
@@ -468,6 +493,11 @@ internal fun stockAdministrationBinding(request: LocalStockRelationalCommand, op
         is LocalStockRelationalCommand.CaptureCount -> request.request.reasonCode
         is LocalStockRelationalCommand.PostCount -> request.request.reasonCode
         is LocalStockRelationalCommand.Transfer -> request.request.reasonCode
+        is LocalStockRelationalCommand.ActivateInterBranchRoute -> request.request.reasonCode
+        is LocalStockRelationalCommand.DispatchInterBranch -> request.request.reasonCode
+        is LocalStockRelationalCommand.ReceiveInterBranch -> request.request.reasonCode
+        is LocalStockRelationalCommand.RecordInterBranchReceipt -> request.request.reasonCode
+        is LocalStockRelationalCommand.SettleInterBranchShortage -> request.request.reasonCode
         is LocalStockRelationalCommand.Recall -> request.reasonCode
         is LocalStockRelationalCommand.Expire -> request.reasonCode
     }
@@ -481,25 +511,33 @@ private class StockAdminHandler(private val repository: LocalStockRepository, pr
     override val claimNamespaces: Set<String> get() = stockReceivingClaimNamespaces + LocalStockStoreProfile.COUNT_SURPLUS_CLAIM
     override fun normalize(input: StoredBytes): StoredBytes = LocalStockRelationalCommandsV2.encode(LocalStockRelationalCommandsV2.decode(input))
     override fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean {
-        if (profile != LocalMasterRpcWorkflowProfile.STOCK_TRANSFERS) return false
-        if (normalize(normalized) != normalized) return false
-        val transfer = LocalStockRelationalCommandsV2.decode(normalized) as? LocalStockRelationalCommand.Transfer ?: return false
+        if (profile != LocalMasterRpcWorkflowProfile.STOCK_TRANSFERS && profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
+            return false
+        val request = LocalStockRelationalCommandsV2.decode(normalized)
+        if (LocalStockRelationalCommandsV2.encode(request) != normalized) return false
+        if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
+            return request is LocalStockRelationalCommand.CaptureCount || request is LocalStockRelationalCommand.PostCount
+        val transfer = request as? LocalStockRelationalCommand.Transfer ?: return false
         // Body classification only. Actual source safety, custody, revision, warehouse and
         // current employee authority are still proved by the installed Master transaction.
         return transfer.request.source.supplierId == null && transfer.request.source.custody == StockCustody.RELEASED
     }
     override fun rpcRetainedResultRequirements(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes,
         context: CommandContext): List<AuthorizationRequirement> {
-        localStockCheck(profile == LocalMasterRpcWorkflowProfile.STOCK_TRANSFERS && context.key == key &&
-            supportsRpcWorkflow(profile, normalized) &&
+        localStockCheck(context.key == key && supportsRpcWorkflow(profile, normalized) &&
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
-        val transfer = LocalStockRelationalCommandsV2.decode(normalized) as LocalStockRelationalCommand.Transfer
-        localStockCheck(transfer.operationId == context.operationId)
-        // A saved result is not a new adjustment. Protect its original SKU identity with
-        // current quantity-read authority without evaluating or rebuilding a stock proposal.
+        val request = LocalStockRelationalCommandsV2.decode(normalized)
+        val binding = if (request is LocalStockRelationalCommand.Transfer) {
+            localStockCheck(request.operationId == context.operationId)
+            ActionBinding(request.request.source.skuId, request.request.expectedItemRevision,
+                context.semanticDigest, context.operationId, "stock.transfer.result")
+        } else {
+            // The protected count read also binds to the count document ID. The kernel
+            // checks original ownership and current operation-recovery authority separately.
+            stockAdministrationBinding(request, context.operationId, context.semanticDigest)
+        }
         return listOf(AuthorizationRequirement(Permission(SecurityAction.INVENTORY_QUANTITY_READ, PermissionVerb.PERFORM),
-            context.scope, ActionBinding(transfer.request.source.skuId, transfer.request.expectedItemRevision,
-                context.semanticDigest, context.operationId, "stock.transfer.result")))
+            context.scope, binding))
     }
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedStreamingMutation {
         localStockCheck(context.key == key && context.scope == view.scope &&
@@ -507,9 +545,9 @@ private class StockAdminHandler(private val repository: LocalStockRepository, pr
         val request = LocalStockRelationalCommandsV2.decode(normalized)
         val binding = stockAdministrationBinding(request, context.operationId, context.semanticDigest)
         val id = binding.documentId
+        val permission = stockAdministrationPermission(request)
         return object : PreparedStreamingMutation() {
-            override val requirement = AuthorizationRequirement(Permission(SecurityAction.INVENTORY_ADJUST, PermissionVerb.PERFORM),
-                context.scope, binding)
+            override val requirement = AuthorizationRequirement(permission, context.scope, binding)
             override val affectedResources: Set<RecoveryResourceKey> = setOf(RecoveryResourceKey(RecoveryResourceKind.STOCK, id),
                 RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, context.originalActorId))
             override val recoveryHoldBarrierKinds: Set<RecoveryResourceKind> = when (request) {
@@ -522,6 +560,19 @@ private class StockAdminHandler(private val repository: LocalStockRepository, pr
                 localStockCheck(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.isBoundTo(requirement, context.originalActorId))
                 if (request is LocalStockRelationalCommand.InitializeFresh)
                     return initializeFreshStock(repository, view, context, sink, recordedAt, request)
+                if (request is LocalStockRelationalCommand.Receive && request.opening) {
+                    openingSourceRefusal(repository, view, request.request)?.let {
+                        return StreamedMutationDecision.Reject(it.code, it.result)
+                    }
+                }
+                bulkOpeningDocumentReservationRefusal(repository, view, request)?.let {
+                    return StreamedMutationDecision.Reject(it.code, it.result)
+                }
+                if (request is LocalStockRelationalCommand.Receive && request.opening) {
+                    bulkOpeningChunkRefusal(repository, authority, view, request.request)?.let {
+                        return StreamedMutationDecision.Reject(it.code, it.result)
+                    }
+                }
                 if (request is LocalStockRelationalCommand.Receive || request is LocalStockRelationalCommand.ReceivePo)
                     return receiveStock(repository, authority, view, context, sink, recordedAt, request)
                 if (request is LocalStockRelationalCommand.Inspect)
@@ -530,6 +581,12 @@ private class StockAdminHandler(private val repository: LocalStockRepository, pr
                     return countStock(repository, authority, view, context, sink, recordedAt, request)
                 if (request is LocalStockRelationalCommand.Transfer)
                     return transferStock(repository, authority, view, context, sink, recordedAt, request)
+                if (request is LocalStockRelationalCommand.ActivateInterBranchRoute ||
+                    request is LocalStockRelationalCommand.DispatchInterBranch ||
+                    request is LocalStockRelationalCommand.ReceiveInterBranch ||
+                    request is LocalStockRelationalCommand.RecordInterBranchReceipt ||
+                    request is LocalStockRelationalCommand.SettleInterBranchShortage)
+                    return executeInterBranchStock(repository, authority, view, context, sink, recordedAt, request)
                 val transaction = repository.streamRelational(view, context, sink, authority, recordedAt)
                 val action = when (request) {
                     is LocalStockRelationalCommand.Recall -> { transaction.recall(request); 1 }

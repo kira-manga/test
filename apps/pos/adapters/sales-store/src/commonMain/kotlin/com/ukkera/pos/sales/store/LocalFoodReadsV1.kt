@@ -297,7 +297,7 @@ public class LocalFoodReadHandler(private val recipes: TransactionFoodRecipeSour
                 val row = foodPortion(view, order, locator.portionId, recipes, quotations)
                 val portion = row.envelope.body as FoodBodyV1.Portion
                 val task = portion.preparation.tasks.single { it.stationId == stationId && it.taskId == locator.taskId }
-                check(view.claim(LocalFoodProfileV1.claim("task", task.taskId)) == locator.orderId)
+                check(view.claim(LocalFoodProfileV1.claim("task", task.taskId)) == (portion.normalizedIssue?.orderId ?: locator.orderId))
                 check(portion.preparation.status !in setOf(FoodPreparationStatus.CANCELLED_BEFORE_START, FoodPreparationStatus.WASTE_AFTER_START) &&
                     portion.preparation.fulfillment == FoodFulfillmentStatus.NOT_HANDED_OVER)
                 if (portion.normalizedIssue != null) foodRequireNormalizedCurrentIssue(view, stock, row)

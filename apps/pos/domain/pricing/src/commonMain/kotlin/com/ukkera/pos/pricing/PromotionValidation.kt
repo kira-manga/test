@@ -103,6 +103,25 @@ internal fun validatePromotionRequest(input: PromotionSelectionRequest) {
     }
 }
 
+internal fun validatePromotionCampaign(groups: List<PromotionGroup>, rules: List<PromotionRule>, currency: Currency) {
+    promotionRequire(groups.size <= PromotionProfiles.MAX_RULES && rules.size <= PromotionProfiles.MAX_RULES,
+        PromotionFailure.RESOURCE_LIMIT, "Promotion campaign exceeds bounded profile")
+    val groupMap = groups.associateBy { it.groupId }
+    promotionRequire(groupMap.size == groups.size && rules.map { it.ruleId }.distinct().size == rules.size,
+        PromotionFailure.INVALID_INPUT, "Duplicate promotion group or rule identity")
+    promotionRequire(groups.zipWithNext().all { (first, next) -> first.stage.ordinal <= next.stage.ordinal },
+        PromotionFailure.INVALID_INPUT, "Declared item groups must precede bill groups")
+    groups.forEach { group ->
+        promotionRequire(group.groupId !in group.compatibleGroupIds && group.compatibleGroupIds.all { other ->
+            other in groupMap && group.groupId in groupMap.getValue(other).compatibleGroupIds
+        }, PromotionFailure.INVALID_INPUT, "Cross-group compatibility must be known, distinct and mutual")
+    }
+    rules.forEach { rule ->
+        promotionRequire(rule.groupId in groupMap, PromotionFailure.INVALID_INPUT, "Unknown promotion group", rule.ruleId)
+        validatePromotionRule(rule, groupMap.getValue(rule.groupId), currency)
+    }
+}
+
 private fun validatePromotionRule(rule: PromotionRule, group: PromotionGroup, currency: Currency) {
     fun supported(condition: Boolean, message: String) = promotionRequire(condition, PromotionFailure.UNSUPPORTED_CONFIGURATION, message, rule.ruleId)
     fun valid(condition: Boolean, message: String) = promotionRequire(condition, PromotionFailure.INVALID_INPUT, message, rule.ruleId)

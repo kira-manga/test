@@ -1,0 +1,30 @@
+{
+  "artifactReference": "../android-enrollment-diagnostic-build-20261101/README.md",
+  "applicationSha256": "e97ca581f458b9fe9351ad2deef38a6f559b397eac8d2305b2c1fbff83a73e64",
+  "testSha256": "c16e85827426e017b8db4a6c1bb6270aa9dc6e5879385740af7955b7c170392a",
+  "runtime": "Android API24 software emulation; isolated synthetic installation",
+  "boot": "PASS_BOOT_ONLY",
+  "freshApplicationInstall": "PASS",
+  "freshTestInstall": "PASS",
+  "selector": "com.ukkera.pos.android.independent.androidapi24v1.AndroidApi24V1NativeKeySlicesTest#n02_n03_n07_originalNativeKeyNonexportabilityChallengeAndCloseReopenSlices",
+  "hostCommand": {
+    "result": "INTERRUPTED; NOT_A_COMPLETED_JUNIT_INVOCATION",
+    "exitCode": -15,
+    "durationSeconds": 5.007,
+    "returnedJUnitCounts": null
+  },
+  "guestTestRunner": {
+    "result": "GUEST_REPORTED_COMPLETED_METHOD",
+    "startedUTC": "2026-11-01T04:31:07Z",
+    "finishedUTC": "2026-11-01T04:31:17Z",
+    "tests": 1,
+    "failed": 0,
+    "ignored": 0
+  },
+  "nativeKeyObservation": "SOFTWARE; explicitly selected OS_ISOLATED only",
+  "sameProcessReopen": "GUEST_REPORTED_SOURCE_BACKED_PASS",
+  "freshProcessReader": "NOT_RUN",
+  "companyBusinessPersistenceRpc": "NOT_RUN",
+  "fullPlatformAcceptance": "NOT_RUN",
+  "currentSourceRuntimeVerified": false
+}

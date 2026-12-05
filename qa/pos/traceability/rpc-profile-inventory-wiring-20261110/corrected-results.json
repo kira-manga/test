@@ -1,0 +1,433 @@
+{
+  "source_revision": "380b3a6157e2097de9b9c66169f6ac073085389d",
+  "tests": 398,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "suites": [
+    {
+      "name": "FoodTableAssignmentRpcFrozenFloorSupportTest[jvm]",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "293151b27d873cd9362bbf59a252f79afb9ee1f53d73dfecfb1afd96fb4a15bf"
+    },
+    {
+      "name": "PricingOriginalWorkflowV1PortableSlicesTest[jvm]",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "8be90d8039e2fb5702672c6985d7990be584c9eeabf0480af670a9a078448949"
+    },
+    {
+      "name": "ReturnRightsPublicationFrozenSlicesTest[jvm]",
+      "tests": 36,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "294e5a6c3b23f9cf7ad81dad6cde01eea9fd904be8eae6068f9a2629d4b5c41e"
+    },
+    {
+      "name": "FoodPreviewNormalizationSafetyFrozenPublicSlicesTest[jvm]",
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "fb8ef37c2dc985e7ebd614416570a323f3893ccc2d7e315faed9ea53f47a23f1"
+    },
+    {
+      "name": "OpeningSupplierDocumentaryBoundaryCodecSlicesTest[jvm]",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "bc8e8488df727fdae432ecb5e11033f0a4028e3839a9982eacf51d4e8153d7c4"
+    },
+    {
+      "name": "ReturnPromiseModelCompatibilityFrozenTest[jvm]",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "5d8886637b33405c24014bdab245ae367f6e84e7fe9f5ebdd998eb86510126db"
+    },
+    {
+      "name": "UnpricedArrivalDirectV2DocumentSlicesTest[jvm]",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "dbcab76477063f11a3d20226733d43d6b57bbd99942f5144c19949edc8a8f739"
+    },
+    {
+      "name": "LocalSerialRegistrationSourceCancellationTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "514ab7cd1598ae10817e6d5c6c5137a620ed62f93cc505f27e2d57d170a64f32"
+    },
+    {
+      "name": "ArrivalApprovalFrozenDocumentarySlicesTest[jvm]",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "c9d713490368e37301b5471d96aeee3a4d16ec755d775a87af85fbe8b7eaa95f"
+    },
+    {
+      "name": "FoodAdvisoryFrozenPublicSlicesTest[jvm]",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "9005ee30ac1bcaf5450395c41e84c6dbebb735485caeca3d6f678ce0747aecf7"
+    },
+    {
+      "name": "FoodRecipeQuotationFrozenEarlyRefusalSlicesTest[jvm]",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "23318bea688684f379fd0ed15d6e97445ec8f2751c9acb196b68c74c38647644"
+    },
+    {
+      "name": "RetailOrderRpcSkuSelectorSupportingTest[jvm]",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "1243a8120b308d541f670459c3f21ef72d55025739abc7f58c9c225c8e40fc25"
+    },
+    {
+      "name": "PurchaseApprovalEvaluationSupportingTest[jvm]",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "29978cfc163cd3f0edb10faa1a8db4fb8dbd20a4bb6f49a198cb4e5daa0d710f"
+    },
+    {
+      "name": "FoodServingQuantityFrozenCatalogSlicesTest[jvm]",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "b82ae66bc85fc1906834cdf6b516ef1d84dc02e450b76459d15841ca9c522472"
+    },
+    {
+      "name": "SupplierReferenceV2RegistrySlicesTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "8c8a1d05381569d3d84632a668f666748b9d122c0d846fef5fd6766c5cf49ada"
+    },
+    {
+      "name": "LocalSetupCheckpointProvenanceSupportingTest[jvm]",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "9896d197e0dc2800049e0c0a7c96361b03ddbe0b8e516dea8810e5eed7d8a86e"
+    },
+    {
+      "name": "CatalogReleaseSourceFrozenVariantContentTest[jvm]",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "0cc0025dec3655040def6d24180f4203b2a27822adec86d274eb7d618032637c"
+    },
+    {
+      "name": "SetupAcknowledgementsRegistrySupportingTest[jvm]",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "78e2b0c14a0069961834ba23b5e8cf9854574ad7780e35f8cd8e469d26e2dcb2"
+    },
+    {
+      "name": "ReturnRightsActivationFrozenSlicesTest[jvm]",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "3dbc98fdfaed01e974bac01aa906d684b7f4e89f526bc26a216d53216f5d5f9f"
+    },
+    {
+      "name": "FoodRecipeQuotationFrozenPublicSlicesTest[jvm]",
+      "tests": 25,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "8987bb0405b78ea09389f90420b5f9c6b4ccbbf41ae9f57e28fc8a914a4aee5a"
+    },
+    {
+      "name": "FoodCurrentPayableFrozenRegistrySlicesTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "85425c62312b7bdb14fc0c9782b761e7997715615bb78db7b282cec1b0dd08ef"
+    },
+    {
+      "name": "FinitePurchaseHistoryPlannerSupportingTest[jvm]",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "f6256ce9de5ba49f47d21fc5c2ac8443a4de01d7100493dad3ea7ea65b4e845f"
+    },
+    {
+      "name": "FoodRecipeQuotationVerificationBindingV1Test[jvm]",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "48defb59d796fac76fc058388602507c30e19536387c84bc914dbc9d2a7ad143"
+    },
+    {
+      "name": "NativeFoodFloorCasFrozenCatalogSlicesTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "707f5886ed1f75dbb374dbf14627b3c299003a23b06f40cfb930735f276d35ad"
+    },
+    {
+      "name": "FoodFloorDirectoryFrozenCatalogSlicesTest[jvm]",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "7729d5f99dd357fde13286fe896f248d0d65fbaa33c9b7794bb63b6dfc442b3a"
+    },
+    {
+      "name": "OpeningSupplierObligationFrozenCodecSlicesTest[jvm]",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "f47ca32fc52d545e0eef0bcc4aead2fc29a951b4f84f6d473b59379d2bda5fc8"
+    },
+    {
+      "name": "CatalogProductVersionFrozenContentTest[jvm]",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "bd3d2d1bb4aa18eeaf1fdfceb64b74e9ff6c6d254d92a092f581dda2bea1d85d"
+    },
+    {
+      "name": "LocalSetupCheckpointRowsReadSupportingTest[jvm]",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "27c623477e3e9db68d26d9ab902eddd76e8720251254a35821582a8af4c53bb8"
+    },
+    {
+      "name": "CatalogProductVersionFrozenHistoryTest[jvm]",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "57e40050506d8839d15fc8ec93da5b9ac682c3c3f6c8da000ee64c8d73ca0a4a"
+    },
+    {
+      "name": "FoodKitchenExecutionFrozenCatalogSlicesTest[jvm]",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "93ab048bf14724a3162ec9d0ac2b484baaac02d096ea0c330c39de09e8bd174f"
+    },
+    {
+      "name": "FoodQuotationDiscoveryFrozenRegistrySeamTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "2dce750720c6e723ca0db947d560b2f9692b104d0c574afc589926435079e25a"
+    },
+    {
+      "name": "LocalSetupCheckpointHandlerSupportingTest[jvm]",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "9776bf51d638dc8310ee1b7202293d5ffe89a187f5f5039782bdc67dc3c01995"
+    },
+    {
+      "name": "PurchaseDirectBaseMatchSupportingTest[jvm]",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "50583de9dfd4001f7c48e9dc7f3807d27d5299e1b59f76cf82780d492810b238"
+    },
+    {
+      "name": "FoodRecipeQuotationKeyBindingFrozenPublicSlicesTest[jvm]",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "0108fe3611c5161f924f574563c979d2faebc0ab0c6487edc17a3aefb7b23891"
+    },
+    {
+      "name": "KitchenRpcStationDirectorySupportingTest[jvm]",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "a3b4fe6d419c794f3584869253b43da89dab16f998e8666da81ce86f14a4ae48"
+    },
+    {
+      "name": "InitialBranchActivityFrozenSlicesTest[jvm]",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "6a0166da8c78c320ecbc7a97838c80a116973c4da6002bf9d3f09d19409447f3"
+    },
+    {
+      "name": "CatalogReleaseSourceFrozenProposalTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "ac3283504cbb4bd4fe8fc53c83719680bbb5469185999048f5643a8531723f85"
+    },
+    {
+      "name": "PurchasingDocumentaryV2FrozenUnitTest[jvm]",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "842b20c365748f7a06139a8f2630d27203c3f43465db1305fe07ec2c6d6da406"
+    },
+    {
+      "name": "CatalogReleaseSourceFrozenContentTest[jvm]",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "f4777e1f29cf50f3a4b3efed9123ce49a040ba86efad4da01b741c1fb4acb2ba"
+    },
+    {
+      "name": "SupplierReferenceV2PaginationSlicesTest[jvm]",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "1f4059badec1fb0a0e12a7d1d42238e686e218337feadf61e62c691289220dd3"
+    },
+    {
+      "name": "CompanyActivityPublicationFrozenSlicesTest[jvm]",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "9ca344a804524da41d9afdf79a8ac2828bdfe96a9b3c03f2b3fffb9a710ace9b"
+    },
+    {
+      "name": "FoodCurrentPayableV3RegistrySlicesTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "41b749b6467dc9018edcc7530d2aae2990be344408e387b7645e12ab7ac23015"
+    },
+    {
+      "name": "LocalSerialRegistrationFrozenMasterBoundaryTest[jvm]",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "76abfaf2edd7642ae9f5d0e20cfdfc6ca344fbc70fe9709c478102441888fda8"
+    },
+    {
+      "name": "CapturedInvoiceMatchingPlannerSupportingTest[jvm]",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "f064887d849eacbb858b1b2fd00b07c5f9d5ea2cbe2f25b3b7153142e949cae6"
+    },
+    {
+      "name": "ReturnStructuredPromiseFrozenCatalogSlicesTest[jvm]",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "299f06513f8a71a2f257c2820ce9c39976b75cb2edcaa45cd1876d2b6fc41e5d"
+    },
+    {
+      "name": "ArrivalApprovalFrozenRouteSlicesTest[jvm]",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "8b6babf265f6464c2f948cbb2b591cbe414ae1afb4ded5995934e48520362933"
+    },
+    {
+      "name": "CatalogSuccessorV1HistoryTest[jvm]",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "7dc6cc118be620fe91ce63cf1744e509a842924fbe370cea2cbe87c175670753"
+    },
+    {
+      "name": "CatalogSuccessorV1SnapshotTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "aa4aee8c1b6f61302a737e21d5be26615597e747d671cf263a1d37aa250b449a"
+    },
+    {
+      "name": "CatalogPublicationCodecV3Test[jvm]",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "b84cc1144115b719f4764551199dc4a3e2291824b41cd9348647bde6f2a23d37"
+    },
+    {
+      "name": "CatalogUnitHistoryV3Test[jvm]",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "160ee9dc5112e557675b8f666e3389d5244de07a158c95f4215a5cc1566e9eae"
+    },
+    {
+      "name": "CatalogUnitValuesV3Test[jvm]",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "06f162fadf17dc5800cf2decc031d22f9d93953ad8df3aaa44c74911f7bc5db7"
+    },
+    {
+      "name": "SupplierReferenceV2CodecSlicesTest[jvm]",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "de90185b0323e6727f933835cf7ba70c3e352139014f788d641c6dfaaa524998"
+    },
+    {
+      "name": "SupplierReferenceV2HandlerSlicesTest[jvm]",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "38e84e88e894f2a7376c36e837efb94eadbeecbe135aabad4b0f75dc3b2d75d9"
+    }
+  ]
+}

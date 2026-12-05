@@ -1,0 +1,1116 @@
+{
+  "schema": "pricing-fixture-wiring-identity-proposal/v1",
+  "status": "STATIC_NOT_FROZEN_NOT_RUN",
+  "namespace": "569c096d-d449-445f-a610-f0f3c89609a0",
+  "frozen_rules_verbatim": {
+    "namespace": "569c096d-d449-445f-a610-f0f3c89609a0",
+    "alias_rule": "Every case-sensitive semantic alias below resolves to UUIDv5(namespace, 'TAX-01/alias/' + alias), exactly the supplied frozen rule. Codes, SKU-P, release names, logins and reasons remain literal strings; do not UUID-remap codes.",
+    "ordered_aliases_unchanged": {
+      "L1": "962dc5ed-d47e-5367-ad73-000000000001",
+      "L2": "962dc5ed-d47e-5367-ad73-000000000002",
+      "L3": "962dc5ed-d47e-5367-ad73-000000000003",
+      "RULE-A": "962dc5ed-d47e-5367-ad73-0000000003e9",
+      "RULE-B": "962dc5ed-d47e-5367-ad73-0000000003ea"
+    },
+    "supplement_operation_rule": "For a new supplement row/action only: UUIDv5(namespace, 'TAX-01/fixture-v1/' + case_id + '/' + action_id). Row/action IDs in this file are literal stable inputs. Never substitute these for original operation IDs.",
+    "new_variant_operation_rule": "Where an inherited variant requires a NEW operation: UUIDv5(namespace, 'TAX-01/fixture-v1/' + variant_id + '/step/' + originalStep + '/' + instance_id). The executor freezes every concrete instance_id and any compound child mapping before execution. Exact retries always retain the already-bound original ID/body/actor.",
+    "note": "Deterministic qualification IDs are synthetic data, not qualification of production cryptographic ID generation. Domain IDs and native storage-ID mappings remain separate."
+  },
+  "domain_aliases": [
+    {
+      "alias": "O1",
+      "uuid": "eba1110a-d687-512f-a485-b2a0f8204018",
+      "frozen_reference": "fixture.json#/tenancy",
+      "candidate_public_slot": "TenantScope / account / admission scope",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "O2",
+      "uuid": "9ba921c4-49dd-569b-a974-d7f1fe98b6bf",
+      "frozen_reference": "fixture.json#/tenancy",
+      "candidate_public_slot": "TenantScope / account / admission scope",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "C1",
+      "uuid": "01bd24c1-acc4-5a63-afc6-6ff04e05bd21",
+      "frozen_reference": "fixture.json#/tenancy",
+      "candidate_public_slot": "TenantScope / account / admission scope",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "C2",
+      "uuid": "9388c3af-031e-556e-88de-ebde402b269a",
+      "frozen_reference": "fixture.json#/tenancy",
+      "candidate_public_slot": "TenantScope / account / admission scope",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "O2-C1",
+      "uuid": "53bff7a5-62fd-5445-9430-21a1de477af4",
+      "frozen_reference": "fixture.json#/tenancy",
+      "candidate_public_slot": "TenantScope / account / admission scope",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "C1-B1",
+      "uuid": "16b58d5b-cbf0-5165-854c-18912facf65c",
+      "frozen_reference": "fixture.json#/tenancy",
+      "candidate_public_slot": "TenantScope / account / admission scope",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "C1-B2",
+      "uuid": "932f7815-a504-566d-ab57-435d7db9915e",
+      "frozen_reference": "fixture.json#/tenancy",
+      "candidate_public_slot": "TenantScope / account / admission scope",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "C2-B1",
+      "uuid": "89cfc74d-dc11-53ef-baf0-99025702bf56",
+      "frozen_reference": "fixture.json#/tenancy",
+      "candidate_public_slot": "TenantScope / account / admission scope",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "C2-B2",
+      "uuid": "dbe07c8a-36a0-5340-9499-29c6cc618593",
+      "frozen_reference": "fixture.json#/tenancy",
+      "candidate_public_slot": "TenantScope / account / admission scope",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "O2-C1-B1",
+      "uuid": "07160f89-5440-5f6e-ba72-03b82a29eb7b",
+      "frozen_reference": "fixture.json#/tenancy",
+      "candidate_public_slot": "TenantScope / account / admission scope",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "CATALOG-C1",
+      "uuid": "9a7eb309-0a11-5c06-90a4-0ae8edc3e4fa",
+      "frozen_reference": "fixture.json#/tenancy",
+      "candidate_public_slot": "No complete signed catalog-identity slot in SKU-v1",
+      "status": "BLOCKED_PF-G01"
+    },
+    {
+      "alias": "CATALOG-C2",
+      "uuid": "abe86d98-d7d6-5647-a135-0df74f12262f",
+      "frozen_reference": "fixture.json#/tenancy",
+      "candidate_public_slot": "No complete signed catalog-identity slot in SKU-v1",
+      "status": "BLOCKED_PF-G01"
+    },
+    {
+      "alias": "CATALOG-O2-C1",
+      "uuid": "c39df3b7-94e4-58c1-987f-98cd39ce74a7",
+      "frozen_reference": "fixture.json#/tenancy",
+      "candidate_public_slot": "No complete signed catalog-identity slot in SKU-v1",
+      "status": "BLOCKED_PF-G01"
+    },
+    {
+      "alias": "SKU-P-C2",
+      "uuid": "01087a01-ab02-5f7d-a2d3-72f844d476b9",
+      "frozen_reference": "fixture.json#/tenancy/foreign_related_records",
+      "candidate_public_slot": "Foreign existing related record; actual native ID mapping must be frozen, never permission",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "SKU-P-O2",
+      "uuid": "920ea64e-437a-5e38-806e-2f14fc4d5814",
+      "frozen_reference": "fixture.json#/tenancy/foreign_related_records",
+      "candidate_public_slot": "Foreign existing related record; actual native ID mapping must be frozen, never permission",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "PRICE-CONTEXT-C2",
+      "uuid": "dfa55f08-d48e-54d3-910d-d747a4dae368",
+      "frozen_reference": "fixture.json#/tenancy/foreign_related_records",
+      "candidate_public_slot": "Foreign existing related record; actual native ID mapping must be frozen, never permission",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "OVERRIDE-C1-B2",
+      "uuid": "39f10871-9fd5-5154-babf-658a01f0eb54",
+      "frozen_reference": "fixture.json#/tenancy/foreign_related_records",
+      "candidate_public_slot": "Foreign existing related record; actual native ID mapping must be frozen, never permission",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "DEVICE-MASTER-C1-B1",
+      "uuid": "8a87f7f3-e249-5c45-8f0e-8fc9e8df2df7",
+      "frozen_reference": "fixture.json#/devices_and_accounts",
+      "candidate_public_slot": "Protected admission deviceId; actual peer proof required",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "DEVICE-CLIENT-C1-B1-1",
+      "uuid": "8b26cb04-2e02-5f41-a46d-000fecfb17db",
+      "frozen_reference": "fixture.json#/devices_and_accounts",
+      "candidate_public_slot": "Protected admission deviceId; actual peer proof required",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "DEVICE-CLIENT-C1-B1-2",
+      "uuid": "1f4540c9-dd99-562e-8264-51ec8449225a",
+      "frozen_reference": "fixture.json#/devices_and_accounts",
+      "candidate_public_slot": "Protected admission deviceId; actual peer proof required",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "DEVICE-UNADMITTED",
+      "uuid": "22c42e20-858b-5523-9669-7f2d47c507d9",
+      "frozen_reference": "fixture.json#/devices_and_accounts",
+      "candidate_public_slot": "Protected admission deviceId; actual peer proof required",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "DEVICE-RETIRED-C1-B1",
+      "uuid": "624dd342-f54e-529b-b1fd-26090e93ebdd",
+      "frozen_reference": "fixture.json#/devices_and_accounts",
+      "candidate_public_slot": "Protected admission deviceId; actual peer proof required",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "DEVICE-C1-B2",
+      "uuid": "936cdd4e-0606-5506-8c04-5d658d79d340",
+      "frozen_reference": "fixture.json#/devices_and_accounts",
+      "candidate_public_slot": "Protected admission deviceId; actual peer proof required",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "DEVICE-C2-B1",
+      "uuid": "896683e7-945e-527e-b8c9-ed9501306484",
+      "frozen_reference": "fixture.json#/devices_and_accounts",
+      "candidate_public_slot": "Protected admission deviceId; actual peer proof required",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "DEVICE-O2-C1-B1",
+      "uuid": "b00d797a-1e1f-597c-9bd1-d657e15e684b",
+      "frozen_reference": "fixture.json#/devices_and_accounts",
+      "candidate_public_slot": "Protected admission deviceId; actual peer proof required",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "M",
+      "uuid": "b5c5e037-9faf-5b80-839e-f332a1f9015f",
+      "frozen_reference": "fixture.json#/devices_and_accounts/accounts/M",
+      "candidate_public_slot": "LocalAccountProvisioning actorId",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "A",
+      "uuid": "484e9b93-7102-5b33-81d5-517a1810fdba",
+      "frozen_reference": "fixture.json#/devices_and_accounts/accounts/A",
+      "candidate_public_slot": "LocalAccountProvisioning actorId",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "B",
+      "uuid": "8172ab5d-9581-5f4c-b078-148637717924",
+      "frozen_reference": "fixture.json#/devices_and_accounts/accounts/B",
+      "candidate_public_slot": "LocalAccountProvisioning actorId",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "I",
+      "uuid": "6f511664-e9df-56aa-b280-75a1733775b5",
+      "frozen_reference": "fixture.json#/devices_and_accounts/accounts/I",
+      "candidate_public_slot": "LocalAccountProvisioning actorId",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "A2",
+      "uuid": "072192b3-7814-500c-ba7d-002f3a66d76a",
+      "frozen_reference": "fixture.json#/devices_and_accounts/accounts/A2",
+      "candidate_public_slot": "LocalAccountProvisioning actorId",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "A-C2",
+      "uuid": "7a343e19-c243-58d3-bc2e-1de7c4923352",
+      "frozen_reference": "fixture.json#/devices_and_accounts/accounts/A-C2",
+      "candidate_public_slot": "LocalAccountProvisioning actorId",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "A-O2",
+      "uuid": "ec058ab7-2431-561d-ba92-75b450975905",
+      "frozen_reference": "fixture.json#/devices_and_accounts/accounts/A-O2",
+      "candidate_public_slot": "LocalAccountProvisioning actorId",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "K",
+      "uuid": "ddac43f9-33e7-5eb2-9ce4-30309f09a531",
+      "frozen_reference": "fixture.json#/devices_and_accounts/accounts/K",
+      "candidate_public_slot": "Separate service actor, NOT interactive employee",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "Q",
+      "uuid": "411c790b-2aeb-552f-a30f-ea9fdfea45c3",
+      "frozen_reference": "fixture.json#/devices_and_accounts/accounts/Q",
+      "candidate_public_slot": "LocalAccountProvisioning actorId",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "H",
+      "uuid": "b3a293a8-55da-5cbd-a725-ba75fb474a8f",
+      "frozen_reference": "fixture.json#/devices_and_accounts/accounts/H",
+      "candidate_public_slot": "Central-only identity, NOT local employee",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "SKU-P",
+      "uuid": "c36a8a92-1f82-55cd-a946-f4c552a09340",
+      "frozen_reference": "fixture.json#/product_and_price_context/product_alias",
+      "candidate_public_slot": "CANDIDATE productId only; code stays literal SKU-P",
+      "status": "AMBIGUOUS_PF-G06_AUDIT_REQUIRED"
+    },
+    {
+      "alias": "SKU-P-DEFAULT",
+      "uuid": "32012781-fbcc-5627-b43e-06d87bc27cfe",
+      "frozen_reference": "fixture.json#/product_and_price_context/variant",
+      "candidate_public_slot": "CANDIDATE skuId for the sole sellable variant; literal SKU-P remains code",
+      "status": "AMBIGUOUS_PF-G06_AUDIT_REQUIRED"
+    },
+    {
+      "alias": "CATEGORY-PLAIN-TEE",
+      "uuid": "dbe37a97-1a9f-538f-a7bc-ba3e2a4626e3",
+      "frozen_reference": "fixture.json#/product_and_price_context/category",
+      "candidate_public_slot": "No category identity field on SKU-v1",
+      "status": "BLOCKED_PF-G06"
+    },
+    {
+      "alias": "UNIT-EA",
+      "uuid": "03bc566e-8e81-5713-9ec2-249003d46cb7",
+      "frozen_reference": "fixture.json#/product_and_price_context/unit/alias",
+      "candidate_public_slot": "baseUnitId / Quantity.unitId; code EA and revision1 remain separate required facts",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "PRICE-CONTEXT-STANDARD",
+      "uuid": "ca803629-5cc8-564f-b6cc-02fca275cfe1",
+      "frozen_reference": "fixture.json#/product_and_price_context/context/alias",
+      "candidate_public_slot": "Semantic fixture identity only; native contextId must be observed through protected Context query",
+      "status": "BLOCKED_PF-G06"
+    },
+    {
+      "alias": "L1",
+      "uuid": "962dc5ed-d47e-5367-ad73-000000000001",
+      "frozen_reference": "fixture.json#/identity_binding/ordered_aliases_unchanged/L1",
+      "candidate_public_slot": "Ordered line/rule ID; RULE-A used on price and policy",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "L2",
+      "uuid": "962dc5ed-d47e-5367-ad73-000000000002",
+      "frozen_reference": "fixture.json#/identity_binding/ordered_aliases_unchanged/L2",
+      "candidate_public_slot": "Ordered line/rule ID; RULE-A used on price and policy",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "L3",
+      "uuid": "962dc5ed-d47e-5367-ad73-000000000003",
+      "frozen_reference": "fixture.json#/identity_binding/ordered_aliases_unchanged/L3",
+      "candidate_public_slot": "Ordered line/rule ID; RULE-A used on price and policy",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "RULE-A",
+      "uuid": "962dc5ed-d47e-5367-ad73-0000000003e9",
+      "frozen_reference": "fixture.json#/identity_binding/ordered_aliases_unchanged/RULE-A",
+      "candidate_public_slot": "Ordered line/rule ID; RULE-A used on price and policy",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "RULE-B",
+      "uuid": "962dc5ed-d47e-5367-ad73-0000000003ea",
+      "frozen_reference": "fixture.json#/identity_binding/ordered_aliases_unchanged/RULE-B",
+      "candidate_public_slot": "Ordered line/rule ID; RULE-A used on price and policy",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "SYN-C1-TAX01-PRICE-POLICY-v1",
+      "uuid": "8361cb26-d96d-5dff-ac04-c0a976271f7b",
+      "frozen_reference": "fixture.json#/activated_price_policy/policy_alias",
+      "candidate_public_slot": "CANDIDATE LocalPricePolicyEntryV1.entryId; not a complete authorization-policy package",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "SIGNER-C1-ACTIVE",
+      "uuid": "95571071-3cb8-5503-aad5-f9e8ab39ae48",
+      "frozen_reference": "fixture.json#/authenticated_local_artifacts",
+      "candidate_public_slot": "LocalSignedSkuV1.signingKeyId / independent persisted scoped trust keyId",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "SIGNER-C1-UNKNOWN",
+      "uuid": "2b91d17e-030e-56f3-870e-24c78635c8c7",
+      "frozen_reference": "fixture.json#/authenticated_local_artifacts",
+      "candidate_public_slot": "LocalSignedSkuV1.signingKeyId / independent persisted scoped trust keyId",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "SIGNER-C1-REVOKED",
+      "uuid": "c4aed46d-3925-542b-ba3b-1413316a8126",
+      "frozen_reference": "fixture.json#/authenticated_local_artifacts",
+      "candidate_public_slot": "LocalSignedSkuV1.signingKeyId / independent persisted scoped trust keyId",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "SIGNER-C2-ACTIVE",
+      "uuid": "1700a4fe-6efd-5fef-bb9c-d4bec660725b",
+      "frozen_reference": "fixture.json#/authenticated_local_artifacts",
+      "candidate_public_slot": "LocalSignedSkuV1.signingKeyId / independent persisted scoped trust keyId",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "SIGNER-C1-EXPIRED",
+      "uuid": "cf4ea6bf-7d9b-5104-a45d-5da00b5f5c2a",
+      "frozen_reference": "fixture.json#/authenticated_local_artifacts",
+      "candidate_public_slot": "LocalSignedSkuV1.signingKeyId / independent persisted scoped trust keyId",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "WAREHOUSE-C1-B1",
+      "uuid": "7fdff0f1-c2fa-5cb7-8ef6-d1f3881c81a6",
+      "frozen_reference": "fixture.json#/new_independent_supplements/4 or assigned BASE-v1",
+      "candidate_public_slot": "S05 domain IDs only; not baseline inventory/cash seeding",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "OPENING-S05",
+      "uuid": "1da37b3a-5252-57e0-b940-db3f16d720db",
+      "frozen_reference": "fixture.json#/new_independent_supplements/4 or assigned BASE-v1",
+      "candidate_public_slot": "S05 domain IDs only; not baseline inventory/cash seeding",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "ORDER-S05-POSTED",
+      "uuid": "03d89f6c-bd22-5eb7-b830-ea9bf44a6b8f",
+      "frozen_reference": "fixture.json#/new_independent_supplements/4 or assigned BASE-v1",
+      "candidate_public_slot": "S05 domain IDs only; not baseline inventory/cash seeding",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "ORDER-S05-LOCKED",
+      "uuid": "bcabc321-69a8-57a9-a546-0df2523bad53",
+      "frozen_reference": "fixture.json#/new_independent_supplements/4 or assigned BASE-v1",
+      "candidate_public_slot": "S05 domain IDs only; not baseline inventory/cash seeding",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "ORDER-S05-NEW",
+      "uuid": "2e5281bd-6a1b-5291-94a5-315f03e88790",
+      "frozen_reference": "fixture.json#/new_independent_supplements/4 or assigned BASE-v1",
+      "candidate_public_slot": "S05 domain IDs only; not baseline inventory/cash seeding",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "SALE-S05",
+      "uuid": "1e54e958-ddfc-5dd1-8fee-1f3f2721ef5f",
+      "frozen_reference": "fixture.json#/new_independent_supplements/4 or assigned BASE-v1",
+      "candidate_public_slot": "S05 domain IDs only; not baseline inventory/cash seeding",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "PAYMENT-S05",
+      "uuid": "7ec0e767-353c-5f95-bc99-4a40ddcd660d",
+      "frozen_reference": "fixture.json#/new_independent_supplements/4 or assigned BASE-v1",
+      "candidate_public_slot": "S05 domain IDs only; not baseline inventory/cash seeding",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "COLLECTION-LOCK-S05",
+      "uuid": "e43619c0-68c7-5be3-88a4-ee0498715a98",
+      "frozen_reference": "fixture.json#/new_independent_supplements/4 or assigned BASE-v1",
+      "candidate_public_slot": "S05 domain IDs only; not baseline inventory/cash seeding",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "DA",
+      "uuid": "f19d4de0-76d4-50de-96e9-9c66f0d6d389",
+      "frozen_reference": "fixture.json#/new_independent_supplements/4 or assigned BASE-v1",
+      "candidate_public_slot": "S05 domain IDs only; not baseline inventory/cash seeding",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "SA",
+      "uuid": "ef247775-675e-5d1c-9058-59cec63bab41",
+      "frozen_reference": "fixture.json#/new_independent_supplements/4 or assigned BASE-v1",
+      "candidate_public_slot": "S05 domain IDs only; not baseline inventory/cash seeding",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "DB",
+      "uuid": "d8f66806-7998-5ebc-9931-31fa71f44fa2",
+      "frozen_reference": "fixture.json#/new_independent_supplements/4 or assigned BASE-v1",
+      "candidate_public_slot": "S05 domain IDs only; not baseline inventory/cash seeding",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    },
+    {
+      "alias": "SB",
+      "uuid": "eb45d4ef-0df7-5072-b3ca-096bd212386e",
+      "frozen_reference": "fixture.json#/new_independent_supplements/4 or assigned BASE-v1",
+      "candidate_public_slot": "S05 domain IDs only; not baseline inventory/cash seeding",
+      "status": "PROPOSED_PUBLIC_BINDING_REQUIRES_AUDIT"
+    }
+  ],
+  "literal_inputs_verbatim": {
+    "sku_code": "SKU-P",
+    "release_names": [
+      "SYN-price-SKU-P-r5-100",
+      "SYN-price-SKU-P-r6-150",
+      "SYN-price-SKU-P-r6-150-DIFFERENT-SEMANTIC-VALUE",
+      "SYN-TAX01-S02-MISSING-AMOUNT-cfg6",
+      "SYN-TAX01-S03-TAMPERED",
+      "SYN-TAX01-S03-UNKNOWN-SIGNER",
+      "SYN-TAX01-S03-REVOKED-SIGNER",
+      "SYN-TAX01-S03-EXPIRED-SIGNER",
+      "SYN-TAX01-S03-FOREIGN-COMPANY",
+      "SYN-TAX01-S03-WRONG-BRANCH",
+      "SYN-TAX01-S03-MISSING-DEPENDENCY",
+      "SYN-TAX01-S03-INCOMPLETE",
+      "SYN-TAX01-S03-OUT-OF-ORDER",
+      "SYN-TAX01-S03-WRONG-ENVIRONMENT",
+      "SYN-TAX01-S04-REVOKE-GRANTS-r7",
+      "SYN-TAX01-S04-DISABLE-M-r7"
+    ],
+    "context_code": "STANDARD",
+    "unit_code": "EA",
+    "tax_category": "SYNTHETIC-NONFISCAL",
+    "reason": "SYN-LOCAL-PRICE-QUALIFICATION",
+    "logins": {
+      "M": "syn-tax01-manager",
+      "A": "syn-tax01-cashier-a",
+      "B": "syn-tax01-cashier-b",
+      "I": "syn-tax01-inventory",
+      "A2": "syn-tax01-cashier-a2",
+      "A-C2": "syn-tax01-cashier-c2",
+      "A-O2": "syn-tax01-cashier-o2",
+      "K": "syn-tax01-kds",
+      "Q": "syn-tax01-scoped-recovery"
+    }
+  },
+  "structural_slots_not_frozen_semantic_aliases": [
+    {
+      "structural_alias": "BINDING/S05/APPROVED-OPENING-BASIS",
+      "uuid_proposal": "78708d52-64cd-5e3d-a114-87836fe44372",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/S05/OPENING-ALLOCATION",
+      "uuid_proposal": "ae58dc5b-5740-5b6e-9e86-2c064d1855b0",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/S05/POSTED-COLLECTION",
+      "uuid_proposal": "4eea2c09-050e-5287-92f7-2b9b2f198c69",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/S05/POSTED-RESERVATION",
+      "uuid_proposal": "236abf4f-a7e9-511a-85df-3180a31376e4",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/S05/LOCKED-RESERVATION",
+      "uuid_proposal": "36ce9a1a-9a9e-524c-a8b0-42e18beee460",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/S05/POSTED-STOCK-ISSUE",
+      "uuid_proposal": "1c166a53-40c3-5c0a-b722-aa99569f7676",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/S05/POSTED-CASH-EVIDENCE",
+      "uuid_proposal": "f31b18ac-57b0-5854-909d-685977d0d2d9",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/S05/COUNTED-OPENING-EVIDENCE",
+      "uuid_proposal": "a7c2d317-3b9b-5fbe-8a93-8ff0fe07e293",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/S05/COUNTED-OPENING-SOURCE",
+      "uuid_proposal": "cd3acd10-c4a1-55f0-be18-aff83094c11d",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/S05/SALES-ROUTE",
+      "uuid_proposal": "4721601a-b904-54bd-81af-5dc835c63c68",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/PRICE-POLICY-1-PUBLICATION",
+      "uuid_proposal": "09eeed5d-867a-5945-b8bb-7301f0a40a06",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/MASTER-ASSIGNMENT",
+      "uuid_proposal": "7376bd1a-46bc-5f56-8740-b33f269a224b",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/PUBLICATION/SYN-price-SKU-P-r5-100",
+      "uuid_proposal": "f0290af1-ddef-5405-9e2f-ff3d1ae89ec5",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/PUBLICATION/SYN-price-SKU-P-r6-150",
+      "uuid_proposal": "2f880905-dec4-5e4c-9fba-1009457c4cff",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/PUBLICATION/SYN-price-SKU-P-r6-150-DIFFERENT-SEMANTIC-VALUE",
+      "uuid_proposal": "7c175687-9040-5873-bf9f-34d3217c550e",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/PUBLICATION/SYN-TAX01-S02-MISSING-AMOUNT-cfg6",
+      "uuid_proposal": "9782ae67-73b9-5f78-82f9-9fa7b65b755f",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/PUBLICATION/SYN-TAX01-S03-TAMPERED",
+      "uuid_proposal": "1cba4914-ecd9-5c4a-859c-d7d8606e0fde",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/PUBLICATION/SYN-TAX01-S03-UNKNOWN-SIGNER",
+      "uuid_proposal": "8ac0ccee-81f8-56b9-810b-9fc4f30098a0",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/PUBLICATION/SYN-TAX01-S03-REVOKED-SIGNER",
+      "uuid_proposal": "c98832a6-9fc2-5438-b08a-9b7b4f30f802",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/PUBLICATION/SYN-TAX01-S03-EXPIRED-SIGNER",
+      "uuid_proposal": "50e13092-f317-5b3e-a3a4-c13bec3fffff",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/PUBLICATION/SYN-TAX01-S03-FOREIGN-COMPANY",
+      "uuid_proposal": "871703fa-4ad9-5aed-95e0-fcbb30986c62",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/PUBLICATION/SYN-TAX01-S03-WRONG-BRANCH",
+      "uuid_proposal": "b5d4c5ce-ca82-5f77-bfb4-6b7a10c54492",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/PUBLICATION/SYN-TAX01-S03-MISSING-DEPENDENCY",
+      "uuid_proposal": "901e2e6a-16f7-52ef-8a8b-4da53d90670f",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/PUBLICATION/SYN-TAX01-S03-INCOMPLETE",
+      "uuid_proposal": "8208148b-3e44-53a6-8921-7556ecb44898",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/PUBLICATION/SYN-TAX01-S03-OUT-OF-ORDER",
+      "uuid_proposal": "8b5519ef-dfe4-5d3b-8b6b-e4bf40030670",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/PUBLICATION/SYN-TAX01-S03-WRONG-ENVIRONMENT",
+      "uuid_proposal": "23d87e4f-60db-5743-ba2e-6806e582fe03",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/PUBLICATION/SYN-TAX01-S04-REVOKE-GRANTS-r7",
+      "uuid_proposal": "ff497d06-0cf6-5c62-ae33-54559ab171ff",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    },
+    {
+      "structural_alias": "BINDING/PUBLICATION/SYN-TAX01-S04-DISABLE-M-r7",
+      "uuid_proposal": "4e65075a-c58a-5bdb-b86c-3cbc7271e6c7",
+      "authority": "Executor structural slot proposal ONLY, not a new semantic input/oracle",
+      "status": "REQUIRES_SEPARATE_WIRING_AUDIT"
+    }
+  ],
+  "structural_rule_proposal": "UUIDv5(frozen namespace, 'TAX-01/alias/' + 'BINDING/' + structural slot). Requires wiring audit. Literal releases are NOT replaced by these UUIDs; complete signed release identity remains PF-G01.",
+  "original_actions_verbatim": [
+    {
+      "step": 1,
+      "command": "price.setBranch",
+      "actor": "M",
+      "inputs": {
+        "sku": "SKU-P",
+        "price": "120.00",
+        "base_company_revision": "5"
+      },
+      "operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "semantic_label_only": true
+    },
+    {
+      "step": 2,
+      "command": "configuration.activateAuthenticatedLocalPackage",
+      "actor": "M",
+      "inputs": {
+        "release": "SYN-price-SKU-P-r6-150"
+      },
+      "operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+      "semantic_label_only": true
+    },
+    {
+      "step": 3,
+      "command": "price.setBranch",
+      "actor": "M",
+      "inputs": {
+        "sku": "SKU-P",
+        "price": "120.00",
+        "base_company_revision": "5"
+      },
+      "operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9",
+      "semantic_label_only": true
+    },
+    {
+      "step": 4,
+      "command": "price.query",
+      "actor": "A",
+      "inputs": {
+        "sku": "SKU-P"
+      },
+      "operation_id": null,
+      "semantic_label_only": true
+    }
+  ],
+  "supplement_actions": [
+    {
+      "case_id": "TAX01-FIX-S01",
+      "action_id": "PERCENT-AT",
+      "operation_id": "3c6cb32f-464a-55ea-84dc-a76ce28f3032",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "source_pointer": "/new_independent_supplements/0/rows/0",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S01",
+      "action_id": "PERCENT-OVER",
+      "operation_id": "d58d05b8-115f-5c33-8928-c9de5287c5ee",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "source_pointer": "/new_independent_supplements/0/rows/1",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S01",
+      "action_id": "AMOUNT-AT",
+      "operation_id": "da15fc3d-19d3-5ec2-a0e9-54744207d924",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "source_pointer": "/new_independent_supplements/0/rows/2",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S01",
+      "action_id": "AMOUNT-OVER",
+      "operation_id": "79202c33-3889-59de-84ab-56d95ccdf607",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "source_pointer": "/new_independent_supplements/0/rows/3",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S01",
+      "action_id": "CURRENT-R6-120",
+      "operation_id": "56272838-0e60-5b73-b4be-1117f102f0a5",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "source_pointer": "/new_independent_supplements/0/rows/4",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S01",
+      "action_id": "EXACT-SUBCENT-OVER",
+      "operation_id": "aad29f79-ee67-5d30-acd3-19c9e74c4dc7",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "source_pointer": "/new_independent_supplements/0/rows/5",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S02",
+      "action_id": "B-DENY",
+      "operation_id": "81de55da-f657-5347-9219-837f0536ef1f",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "source_pointer": "/new_independent_supplements/1/rows/0",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S02",
+      "action_id": "FORGED-GRANTS",
+      "operation_id": "7e7c0e34-d456-58c5-93fa-b53bab0e0ca9",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "source_pointer": "/new_independent_supplements/1/rows/1",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S02",
+      "action_id": "SELF-ELEVATION",
+      "operation_id": "eaa30207-5132-5f14-a473-2a1803ad57d9",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "source_pointer": "/new_independent_supplements/1/rows/2",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S02",
+      "action_id": "MISSING-AMOUNT",
+      "operation_id": "1d5b4c1b-cba7-5b37-ae35-f892375c8963",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "source_pointer": "/new_independent_supplements/1/rows/3",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S03",
+      "action_id": "TAMPERED",
+      "operation_id": "64c70875-ee5d-53e8-967d-73b06ee12714",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "source_pointer": "/new_independent_supplements/2/rows/0",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S03",
+      "action_id": "UNKNOWN-SIGNER",
+      "operation_id": "a27e21fd-3223-5b82-9f5a-c51831a447c7",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "source_pointer": "/new_independent_supplements/2/rows/1",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S03",
+      "action_id": "REVOKED-SIGNER",
+      "operation_id": "8e43ef44-e679-5a54-90f7-fc93ce7db790",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "source_pointer": "/new_independent_supplements/2/rows/2",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S03",
+      "action_id": "EXPIRED-SIGNER",
+      "operation_id": "60e97f43-1249-50bb-a37f-b150d1b2ad4f",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "source_pointer": "/new_independent_supplements/2/rows/3",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S03",
+      "action_id": "FOREIGN-COMPANY",
+      "operation_id": "f54e8679-bb1b-50a5-8550-7e0f4fdf3cf7",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "source_pointer": "/new_independent_supplements/2/rows/4",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S03",
+      "action_id": "WRONG-BRANCH",
+      "operation_id": "3b4c59f0-17b3-528e-ba50-de3b74486cee",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "source_pointer": "/new_independent_supplements/2/rows/5",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S03",
+      "action_id": "MISSING-DEPENDENCY",
+      "operation_id": "c57e24a3-e7a7-5eb7-9928-c0a30a256474",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "source_pointer": "/new_independent_supplements/2/rows/6",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S03",
+      "action_id": "INCOMPLETE",
+      "operation_id": "a7731ab5-368a-5191-b57b-2071cccc1d75",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "source_pointer": "/new_independent_supplements/2/rows/7",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S03",
+      "action_id": "OUT-OF-ORDER",
+      "operation_id": "7b306dc2-a510-5ee8-b1cc-92fe3bfee999",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "source_pointer": "/new_independent_supplements/2/rows/8",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S03",
+      "action_id": "WRONG-ENVIRONMENT",
+      "operation_id": "2b70cf25-6468-539c-843b-0c5b35c54012",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "source_pointer": "/new_independent_supplements/2/rows/9",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S04",
+      "action_id": "REVOKE-GRANTS/PRE-ACTIVATION-READ",
+      "reserved_marker_id": "76e186f8-a6c5-56a6-95d3-05f57e7c850d",
+      "wire_operation_id": null,
+      "wire_use": "READ_OR_LOOKUP_MARKER_ONLY",
+      "lookup_original_operation_id": null,
+      "source_pointer": "/new_independent_supplements/3/policy_rows/0 + /new_independent_supplements/3/steps/0",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S04",
+      "action_id": "REVOKE-GRANTS/ACTIVATE-POLICY",
+      "reserved_marker_id": "4aa6ccab-211c-5ff2-901e-2011f92f4740",
+      "wire_operation_id": "4aa6ccab-211c-5ff2-901e-2011f92f4740",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "lookup_original_operation_id": null,
+      "source_pointer": "/new_independent_supplements/3/policy_rows/0 + /new_independent_supplements/3/steps/1",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S04",
+      "action_id": "REVOKE-GRANTS/NEW-M-WORK",
+      "reserved_marker_id": "548429cf-540d-50d4-92a1-2d62d8a348d1",
+      "wire_operation_id": "548429cf-540d-50d4-92a1-2d62d8a348d1",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "lookup_original_operation_id": null,
+      "source_pointer": "/new_independent_supplements/3/policy_rows/0 + /new_independent_supplements/3/steps/2",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S04",
+      "action_id": "REVOKE-GRANTS/READ-AFTER-REVOKE",
+      "reserved_marker_id": "ced65a23-d413-5354-b3a6-a3c0cac43a8b",
+      "wire_operation_id": null,
+      "wire_use": "READ_OR_LOOKUP_MARKER_ONLY",
+      "lookup_original_operation_id": null,
+      "source_pointer": "/new_independent_supplements/3/policy_rows/0 + /new_independent_supplements/3/steps/3",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S04",
+      "action_id": "REVOKE-GRANTS/RECOVER-ORIGINAL",
+      "reserved_marker_id": "855f1642-d9f7-5e23-87e7-e6298589bbc5",
+      "wire_operation_id": null,
+      "wire_use": "READ_OR_LOOKUP_MARKER_ONLY",
+      "lookup_original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "source_pointer": "/new_independent_supplements/3/policy_rows/0 + /new_independent_supplements/3/steps/4",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S04",
+      "action_id": "DISABLE-M/PRE-ACTIVATION-READ",
+      "reserved_marker_id": "df4d6636-8160-57ed-ae6d-efb67bc026a0",
+      "wire_operation_id": null,
+      "wire_use": "READ_OR_LOOKUP_MARKER_ONLY",
+      "lookup_original_operation_id": null,
+      "source_pointer": "/new_independent_supplements/3/policy_rows/1 + /new_independent_supplements/3/steps/0",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S04",
+      "action_id": "DISABLE-M/ACTIVATE-POLICY",
+      "reserved_marker_id": "c914e2dc-da58-5465-955b-a67fd9efb7de",
+      "wire_operation_id": "c914e2dc-da58-5465-955b-a67fd9efb7de",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "lookup_original_operation_id": null,
+      "source_pointer": "/new_independent_supplements/3/policy_rows/1 + /new_independent_supplements/3/steps/1",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S04",
+      "action_id": "DISABLE-M/NEW-M-WORK",
+      "reserved_marker_id": "51fed6b9-2abd-54b1-8d9d-c8d6f769858a",
+      "wire_operation_id": "51fed6b9-2abd-54b1-8d9d-c8d6f769858a",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "lookup_original_operation_id": null,
+      "source_pointer": "/new_independent_supplements/3/policy_rows/1 + /new_independent_supplements/3/steps/2",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S04",
+      "action_id": "DISABLE-M/READ-AFTER-REVOKE",
+      "reserved_marker_id": "82bedb1a-f8f2-51b8-9767-0290f83bd89e",
+      "wire_operation_id": null,
+      "wire_use": "READ_OR_LOOKUP_MARKER_ONLY",
+      "lookup_original_operation_id": null,
+      "source_pointer": "/new_independent_supplements/3/policy_rows/1 + /new_independent_supplements/3/steps/3",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S04",
+      "action_id": "DISABLE-M/RECOVER-ORIGINAL",
+      "reserved_marker_id": "1deb0f42-c37b-5607-98a9-b5c4c23bd295",
+      "wire_operation_id": null,
+      "wire_use": "READ_OR_LOOKUP_MARKER_ONLY",
+      "lookup_original_operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc",
+      "source_pointer": "/new_independent_supplements/3/policy_rows/1 + /new_independent_supplements/3/steps/4",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "TAX01-FIX-S05",
+      "action_id": "OPEN-STOCK",
+      "source_pointer": "/new_independent_supplements/4/prelude/0",
+      "status": "NOT_RUN",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "wire_operation_id": "d02978ec-b332-50f9-9df7-8de9ec6d033a"
+    },
+    {
+      "case_id": "TAX01-FIX-S05",
+      "action_id": "OPEN-DRAWER",
+      "source_pointer": "/new_independent_supplements/4/prelude/1",
+      "status": "NOT_RUN",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "wire_operation_id": "c8e08b16-5a96-558f-86c2-05d07892a45a"
+    },
+    {
+      "case_id": "TAX01-FIX-S05",
+      "action_id": "ORIGINAL-STEP-1",
+      "source_pointer": "/new_independent_supplements/4/prelude/2",
+      "status": "NOT_RUN",
+      "wire_use": "ORIGINAL_UNCHANGED",
+      "wire_operation_ids": [
+        "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc"
+      ]
+    },
+    {
+      "case_id": "TAX01-FIX-S05",
+      "action_id": "CREATE-POSTED-ORDER",
+      "source_pointer": "/new_independent_supplements/4/prelude/3",
+      "status": "NOT_RUN",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "wire_operation_id": "729b6836-ae50-55c7-b2fa-c166c302a7fb"
+    },
+    {
+      "case_id": "TAX01-FIX-S05",
+      "action_id": "BEGIN-POSTED-COLLECTION",
+      "source_pointer": "/new_independent_supplements/4/prelude/4",
+      "status": "NOT_RUN",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "wire_operation_id": "3f21a60a-c98e-5fbf-849b-c2a07131eb2a"
+    },
+    {
+      "case_id": "TAX01-FIX-S05",
+      "action_id": "RECORD-POSTED-CASH",
+      "source_pointer": "/new_independent_supplements/4/prelude/5",
+      "status": "NOT_RUN",
+      "wire_use": "COMPOUND_PARENT_MARKER_ONLY",
+      "reserved_marker_id": "a66dca3c-31b3-5333-b17b-682e8ce14b81",
+      "wire_operation_id": null,
+      "children": [
+        {
+          "action_id": "RECORD-POSTED-CASH/START-ATTEMPT",
+          "operation_id": "503f954d-3245-549b-bbae-dc0ba6230700",
+          "public_command": "LocalCollectionRequestV1.StartAttempt",
+          "recordingOperationId": "2b90bdf6-7e13-5e0b-ab33-0a97270137c3"
+        },
+        {
+          "action_id": "RECORD-POSTED-CASH/RECORD-OUTCOME",
+          "operation_id": "2b90bdf6-7e13-5e0b-ab33-0a97270137c3",
+          "public_command": "LocalCollectionRequestV1.RecordOutcome",
+          "physical_action": "The same single frozen synthetic cash receipt; never repeated on retry"
+        }
+      ]
+    },
+    {
+      "case_id": "TAX01-FIX-S05",
+      "action_id": "FINALIZE-POSTED",
+      "source_pointer": "/new_independent_supplements/4/prelude/6",
+      "status": "NOT_RUN",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "wire_operation_id": "bf63e416-c483-5cfb-9651-1d0f6404bad9"
+    },
+    {
+      "case_id": "TAX01-FIX-S05",
+      "action_id": "CREATE-LOCKED-ORDER",
+      "source_pointer": "/new_independent_supplements/4/prelude/7",
+      "status": "NOT_RUN",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "wire_operation_id": "6b02b2db-e32c-5481-8a0f-2c9c15857456"
+    },
+    {
+      "case_id": "TAX01-FIX-S05",
+      "action_id": "BEGIN-LOCKED-COLLECTION",
+      "source_pointer": "/new_independent_supplements/4/prelude/8",
+      "status": "NOT_RUN",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "wire_operation_id": "3c6e6bd6-4499-523f-addc-2fab52dfbc71"
+    },
+    {
+      "case_id": "TAX01-FIX-S05",
+      "action_id": "ORIGINAL-STEPS-2-3",
+      "source_pointer": "/new_independent_supplements/4/steps/0",
+      "status": "NOT_RUN",
+      "wire_use": "ORIGINAL_UNCHANGED",
+      "wire_operation_ids": [
+        "f4d2fb56-69aa-5be9-96ae-b8241264e7dc",
+        "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9"
+      ]
+    },
+    {
+      "case_id": "TAX01-FIX-S05",
+      "action_id": "NEW-DRAFT",
+      "source_pointer": "/new_independent_supplements/4/steps/1",
+      "status": "NOT_RUN",
+      "wire_use": "NEW_TARGET_MUTATION",
+      "wire_operation_id": "57efc1e9-ebca-5a76-a505-da5dc428cf66"
+    },
+    {
+      "case_id": "TAX01-FIX-S05",
+      "action_id": "READ-RESTART-RESTORE",
+      "source_pointer": "/new_independent_supplements/4/steps/2",
+      "status": "NOT_RUN",
+      "wire_use": "READ_LIFECYCLE_MARKER_ONLY",
+      "reserved_marker_id": "b7bfd38a-fae2-51ad-90fa-64414f56117a",
+      "wire_operation_id": null,
+      "unbound_transactions": "Supported backup/restore atomic boundaries not exposed by this proposal; no fake mutation allocated"
+    }
+  ],
+  "additional_setup_proposals": [
+    {
+      "case_id": "TAX01-FIX-S02",
+      "action_id": "MISSING-AMOUNT/ACTIVATE-FIXTURE-DELTA",
+      "operation_id_proposal": "ffb5546a-a289-5709-95d8-2f877dce4d0f",
+      "purpose": "Freeze unique setup identity, never replace MISSING-AMOUNT target",
+      "status": "BLOCKED_PF-G03_PUBLIC_PACKAGE_BOUNDARIES_UNKNOWN"
+    }
+  ],
+  "native_observed_bindings": {
+    "PRICE-CONTEXT-STANDARD": {
+      "native_context_id": null,
+      "public_query": "LocalPricingQueryV1.Context(candidate skuId, RULE-A)",
+      "status": "NOT_OBSERVED_NOT_RUN"
+    },
+    "optimistic_storage_revisions": {
+      "value": null,
+      "rule": "Capture named protected cut before each FIRST dispatch; save in pending semantic body. Retain exact body for retry. Original company5/policy1 never updated to6 to make stale step3 pass."
+    }
+  },
+  "environment_rule": "Reuse unchanged semantic operation IDs across wholly separate reset environments/modes. Never replay another environment DB or carry S05 stock/cash into baseline. Every emitted concrete child and variant ID needs independent audit/freeze before execution."
+}

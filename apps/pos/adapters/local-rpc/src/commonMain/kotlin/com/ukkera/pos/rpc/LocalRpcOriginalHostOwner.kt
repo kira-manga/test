@@ -238,7 +238,7 @@ internal class LocalRpcOriginalHostOwner(
                     }
                     val current = trust.load(original.appId, RpcTrustPurpose.HostClients)
                     gate.withLock { requireReady() }
-                    if (current != retainedFactory.servingTrustSnapshot()) replaceRunningHost()
+                    if (current != retainedFactory.servingTrustSnapshot()) retainedFactory.reloadServingHostTrust()
                 }
             }
         } catch (cancelled: CancellationException) {
@@ -248,7 +248,9 @@ internal class LocalRpcOriginalHostOwner(
         }
     }
 
-    /** roleGate stays held until the replacement listener is running or ownership is retired.
+    /** Startup-only recovery, before a first listener has been published. Running
+     * trust changes use the same Host's supported complete-store reload above.
+     * roleGate stays held until the replacement listener is running or ownership is retired.
      * Only a fully verified changed census permits another bounded reconstruction attempt.
      * Every preceding SDK role must report CLOSED before the same original can be reused. */
     private suspend fun replaceRunningHost() {

@@ -1,0 +1,99 @@
+{
+  "schema": "new-source-non-inheriting-traceability/v1",
+  "utc": "2026-10-27T02:22:28.991657+00:00",
+  "metadata_author": "/root",
+  "base_git_commit": "03338a159c7a81a804a440e67633cbba0c503b12",
+  "source_fingerprint_sha256": "4511e7d9c15c8fa7f74512e6258fb9702d7a6d4b58043ef05ffa200a5ef9339c",
+  "source_input_count": 739,
+  "new_component_implementer_and_integrator": "/root",
+  "new_components": [
+    "Already-native-settled original C1 ACK recovery after full traversal and actual read close",
+    "Irreversible original pending-C1 fence followed only by complete-scan positive classification and STOP",
+    "Post-ACK complete rescan before a single Room pool is admitted",
+    "Explicit UI old-owner close and original-only rescan",
+    "Retain real Room owner before suspending composition"
+  ],
+  "independent_designer_for_existing_auth_cases": "/root/qa_auth",
+  "existing_frozen_case_links": [
+    "QA-AUTH-E001",
+    "QA-AUTH-E003",
+    "QA-AUTH-E020",
+    "QA-AUTH-I035",
+    "QA-AUTH-I037"
+  ],
+  "case_links_are_complete_coverage": false,
+  "frozen_suite": "qa/pos/freezes/auth-v1",
+  "new_test_cases_or_expected_values_authored": false,
+  "modified_test_inputs_assertions_or_expected_values": false,
+  "new_independent_test_design": "NONE; focused native pending-C1/fence/close/ACK/restart recovery coverage remains missing; the source-aware solo lead did not author or alter test cases",
+  "independent_acceptance_executor": "NO_CURRENT_SOURCE_ACCEPTANCE_EXECUTION",
+  "existing_regression_executor": "/root",
+  "evidence": [
+    {
+      "repository_relative_local_packet": "apps/pos/.workspace/evidence/local-compile/20261027T021442.216453Z-49c2b032662e4c5585f8c50b2f1a640a",
+      "verification_sha256": "b25b5142172156feca28d55c7c90458f0b9bce5a329a96c7cc40ab0ecfde60b6",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "application_acceptance": false,
+      "phases": [
+        {
+          "label": "essential-local-compile",
+          "status": "PASS",
+          "duration_seconds": 111.279
+        }
+      ],
+      "regressions": {}
+    },
+    {
+      "repository_relative_local_packet": "apps/pos/.workspace/evidence/local-only/20261027T021909.420195Z",
+      "verification_sha256": "54b34fb2405564446c1209fadb925ae2789f751e1bccaf150bd7e17330178c9c",
+      "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+      "application_acceptance": false,
+      "phases": [
+        {
+          "label": "host-regressions",
+          "status": "PASS",
+          "duration_seconds": 55.993
+        }
+      ],
+      "regressions": {
+        "ui/app/jvmTest": {
+          "tests": 45,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    }
+  ],
+  "known_verification_blockers": [
+    "No installed/native recovery or closed-scan acceptance execution; adb reports no connected device",
+    "Before-submission/empty/rolled-back/ambiguous originals and complete non-C1 history reconciliation remain unsupported",
+    "Protected client-journal enrollment and genuine default operational registry/publication missing",
+    "Two unchanged pre-existing core/security protected-table expectations fail (5 versus 10); not rerun on this source",
+    "Database native-startup fixture hold remains; previous 461 failures are not current-source acceptance",
+    "Missing independent focused design/review, full business E2E/integration and device/platform/peripheral qualification"
+  ],
+  "original_requirements": {
+    "features": 105,
+    "scenarios": 141,
+    "gates": 79,
+    "local_or_mixed_not_accepted": 318,
+    "central_only_deferred_not_pass": [
+      "Q-BE-01",
+      "Q-BE-02",
+      "Q-BE-03",
+      "Q-BE-04",
+      "Q-BE-05",
+      "Q-BE-06",
+      "Q-BE-07"
+    ]
+  },
+  "source_status_inheritance": "NONE",
+  "whole_case_implementers": "UNKNOWN where not separately established; component changes do not assign whole-case authorship",
+  "central_implementation_and_verification": "HELD_NOT_RUN",
+  "source_matrices_reused_for_structure_only": [
+    "qa/pos/traceability/current-23e532f-v1/STRUCTURAL-REFERENCES.json",
+    "qa/pos/traceability/current-23e532f-v1/FHD-REQUIREMENT-CASE.csv"
+  ],
+  "requirement_table_sha256": "e717a14e9ed1adeaeaf0ae588acaf6554f15c5c654f82b1ea5c689dafdd21d42"
+}

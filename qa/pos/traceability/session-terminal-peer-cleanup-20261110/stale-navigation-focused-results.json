@@ -1,0 +1,95 @@
+{
+  "scope": "Existing frozen STC-S12/S10 and LSP-002 private-erasure/independent-cleanup UI slices. Fixed disposal entrypoint is invoked directly; no asynchronous-navigation race, genuine native custody/close or complete case qualification.",
+  "predecessor_source": "0ea09405fd31d89853a7e8ecba088822feea5c63",
+  "predecessor_wiring": "Existing stale-navigation finally body extracted unchanged into discardStaleNavigation; two harness methods reuse existing frozen expectations.",
+  "initial_failing_run": {
+    "totals": {
+      "tests": 2,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0
+    },
+    "suites": [
+      {
+        "file": "TEST-com.ukkera.pos.app.independent.sessiondenialv1.PermissionDeniedProtectedEvidenceFrozenSlicesTest.xml",
+        "sha256": "fbc556a5e176146e8d819be2669e481c658f0431a47e746315d01f70ec409cfc",
+        "tests": 2,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0
+      }
+    ]
+  },
+  "expanded_pre_fix_run": {
+    "totals": {
+      "tests": 16,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0
+    },
+    "suites": [
+      {
+        "file": "TEST-com.ukkera.pos.app.independent.sessiondenialv1.PermissionDeniedIndependentCleanupFrozenSlicesTest.xml",
+        "sha256": "6cd37fbd2219a6a7670657b3e1298f3b6e542394d456d434d4017023f6d482c0",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.ukkera.pos.app.independent.sessiondenialv1.PermissionDeniedProtectedEvidenceFrozenSlicesTest.xml",
+        "sha256": "c0ddbf4fa3f98bff1b16cba81d360b696cf2488753e8ad8801ec50bff48fd095",
+        "tests": 8,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.ukkera.pos.app.independent.sessionterminalv1.TerminalUiFrozenSlicesTest.xml",
+        "sha256": "898dde75495f071cc657206b3255d342ba51ea3b0b259b5d91c46ca1f697a11f",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ]
+  },
+  "expanded_pre_fix_note": "A command used the POS working directory with root-relative edit paths and its edit failed before the expanded focused run. That run therefore preserved the same predecessor behavior; it is a second baseline result, not a fixed-source run.",
+  "fixed_working_patch_base": "715bd12b",
+  "fixed_focused_run": {
+    "totals": {
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "suites": [
+      {
+        "file": "TEST-com.ukkera.pos.app.independent.sessiondenialv1.PermissionDeniedIndependentCleanupFrozenSlicesTest.xml",
+        "sha256": "9f10bc4e12a077559066c9ef1df1b864d1f66e039c4a66a4f55b7311da369217",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.ukkera.pos.app.independent.sessiondenialv1.PermissionDeniedProtectedEvidenceFrozenSlicesTest.xml",
+        "sha256": "e2cf913e2b40b7ce8575162249acb50fe6d60f51805a86ec89b6ede9ebe83642",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.ukkera.pos.app.independent.sessionterminalv1.TerminalUiFrozenSlicesTest.xml",
+        "sha256": "b9aac44d4f66e7e035ce96852d320a7269103127b54ad711d4bcb018ce138449",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ]
+  },
+  "command": ":ui:app:jvmTest --tests 'com.ukkera.pos.app.independent.sessiondenialv1.*' --tests 'com.ukkera.pos.app.independent.sessionterminalv1.*'",
+  "execution": "Linux/JDK21, established cooperative POS build gate, 16 methods; original two failures retained, then 16 passed. No frozen inputs/assertions changed."
+}

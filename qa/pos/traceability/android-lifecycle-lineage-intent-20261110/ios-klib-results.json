@@ -1,0 +1,30 @@
+{
+  "source_revision": "860ce540313059073a4eca76e64fc6723db7662b",
+  "result": "PASS_DATABASE_IOS_DEVICE_AND_SIMULATOR_KLIB_COMPILATION_ONLY",
+  "commands": [
+    ":core:database:compileKotlinIosSimulatorArm64 :core:database:compileKotlinIosArm64"
+  ],
+  "output_trees": [
+    {
+      "module": "database",
+      "target": "iosSimulatorArm64",
+      "files": 225,
+      "bytes": 13006131,
+      "file_manifest_sha256": "3be2202f149943452c2927a3f73addc257cddf4080d86e63ba22fecbe66dda2a"
+    },
+    {
+      "module": "database",
+      "target": "iosArm64",
+      "files": 225,
+      "bytes": 13005995,
+      "file_manifest_sha256": "339ea5b09176445f426cf4c23cfac42125ebb9883f832a1c577d391d0a1c8c6d"
+    }
+  ],
+  "source_files": [
+    {
+      "file": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryScanner.kt",
+      "sha256": "8cf2d9bb8e06bd51d5fda9621e7cf6fea1446df9f8463d56a9d81c1a13b32a82"
+    }
+  ],
+  "limits": "Only Kotlin/Native klib compilation. No framework/Swift/Xcode link, simulator/device execution, signing, native custody or acceptance. Android-only forwarding correction c9507d18 does not affect these sources."
+}

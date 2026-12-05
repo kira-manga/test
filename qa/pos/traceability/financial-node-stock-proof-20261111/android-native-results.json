@@ -1,0 +1,217 @@
+{
+  "run_id": 42969676284,
+  "run_url": "https://github.com/kira-manga/test/actions/runs/42969676284",
+  "artifact_id": 13832724738,
+  "artifact_name": "pos-android-cold-original-api35-42969676284-1",
+  "source_revision": "6593e72fa94064c5006fca2a8109236de3f5978c",
+  "harness_revision": "707773f7e2be2c1cd1ef8ee3c0f61ff701e016bc",
+  "workflow_conclusion": "failure",
+  "result": "FAILED_NATIVE_WORKFLOW_FINALIZATION_CLOSE_AND_COLD_REOPENS_UNOBSERVED",
+  "verified_app_and_executor_bytes": true,
+  "apk_pair": {
+    "source_revision": "6593e72fa94064c5006fca2a8109236de3f5978c",
+    "runtime_tests_source_revision": "51ae7d7c1cb67b42c18e36f58c84bec5d8cdfa41",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "6f9401ac562f99765b24de7597df05e0edacbd5c94e6a40aa387dde98afd1b8b",
+      "bytes": 34251438
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+      "bytes": 5406403
+    }
+  },
+  "provenance": {
+    "harness_revision": "707773f7e2be2c1cd1ef8ee3c0f61ff701e016bc",
+    "snapshot_source_revision": "6593e72fa94064c5006fca2a8109236de3f5978c",
+    "expected_apk_source_revision": "6593e72fa94064c5006fca2a8109236de3f5978c",
+    "expected_android_sdk": "35",
+    "expected_android_abi": "",
+    "expected_android_page_size": "",
+    "repository": "kira-manga/test",
+    "workflow": "POS Android cold original backend (manual, auxiliary)",
+    "run_id": "42969676284",
+    "run_attempt": "1",
+    "aot_compile_requested": "true",
+    "payment_stock_method_sample_requested": "false",
+    "original_finalization_method_sample_requested": "false",
+    "runner_os": "Linux",
+    "runner_arch": "X64",
+    "runner_image": "ubuntu26"
+  },
+  "instrumentation_start_statuses": 1,
+  "instrumentation_success_statuses": 0,
+  "instrumentation_failure_statuses": [],
+  "instrumentation_process_crashed": true,
+  "process_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 4213,
+        "reason": 2,
+        "subreason": 0,
+        "status": 9,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0,
+        "reason_name": "SIGNALED"
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "request_progress": {
+    "INSTALL_SKU": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "CONFIGURE_WAREHOUSE": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "CONFIGURE_ROUTE": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "APPROVE_OPENING": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "INITIALIZE_STOCK": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "OPENING_STOCK": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "CONFIGURE_CUSTODIAN": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "CONFIGURE_DRAWER": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "OPEN_DRAWER": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "CREATE_ORDER": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "BEGIN_COLLECTION": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "ORIGINAL_START": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "ORIGINAL_OUTCOME": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "ORIGINAL_APPLICATION": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "ORIGINAL_FINALIZATION": {
+      "status": "DISPATCH_PENDING",
+      "reply_kind": null,
+      "deferred_reason": null
+    }
+  },
+  "events": [
+    "BOUNDED_NATIVE_SCOPE",
+    "NATIVE_SETUP_STARTED",
+    "ORIGINAL_SETUP_REOBSERVED",
+    "SETUP_DELIVERY_ACK_NOT_RUN_CONTRACT_UNSPECIFIED",
+    "ACTUAL_OWNED_CLOSE_CONFIRMED_NOT_BUSINESS_SERVICE_STOP",
+    "ORIGINAL_CLIENT_OPENED_WITHOUT_AUTOMATIC_LOGIN",
+    "ORIGINAL_SETUP_REOBSERVED",
+    "FRESH_FOUNDING_EMPLOYEE_AUTHENTICATED",
+    "C0_SUPPORTED_PROTECTED_ECONOMICS_MATCH_FROZEN",
+    "GENUINE_NATIVE_CASH_PUBLICATION_ADOPTED",
+    "C1_SUPPORTED_PROTECTED_ECONOMICS_MATCH_FROZEN",
+    "ORIGINAL_CAPTURE_ACCEPTED_IN_MEMORY_NOT_YET_C2",
+    "C2_SUCCESS_REAL_DURABLE_ORIGINAL_PENDING_APPLICATION",
+    "ORIGINAL_NATIVE_IMPORT_RESULT_OBSERVED_NOT_DISPATCHED",
+    "C2-SUCCESS_SUPPORTED_PROTECTED_ECONOMICS_MATCH_FROZEN"
+  ],
+  "native_cleanup": [],
+  "physical_start_phases": [
+    "PHYSICAL_START_AUTHENTICATION_ENTERED",
+    "PHYSICAL_START_AUTHENTICATION_RETURNED",
+    "PHYSICAL_START_PREFLIGHT_ENTERED",
+    "PHYSICAL_START_PREPARATION_ENTERED",
+    "PHYSICAL_START_PREPARATION_RETURNED",
+    "PHYSICAL_START_PREFLIGHT_RETURNED",
+    "PHYSICAL_START_NATIVE_ACQUIRE_ENTERED",
+    "PHYSICAL_START_NATIVE_ACQUIRE_RETURNED",
+    "PHYSICAL_START_COMMIT_ENTERED",
+    "PHYSICAL_START_PREPARATION_ENTERED",
+    "PHYSICAL_START_PREPARATION_RETURNED",
+    "PHYSICAL_START_COMMIT_RETURNED",
+    "PHYSICAL_START_RECHECK_ENTERED",
+    "PHYSICAL_START_RECHECK_RETURNED",
+    "PHYSICAL_START_PERSIST_ENTERED",
+    "PHYSICAL_START_PERSIST_RETURNED",
+    "PHYSICAL_START_RELEASE_ENTERED",
+    "PHYSICAL_START_RELEASE_RETURNED"
+  ],
+  "physical_instruction_phases": [
+    "PHYSICAL_INSTRUCTION_SUBMIT_ENTERED",
+    "PHYSICAL_INSTRUCTION_AUTHENTICATION_ENTERED",
+    "PHYSICAL_INSTRUCTION_AUTHENTICATION_RETURNED",
+    "PHYSICAL_INSTRUCTION_CORE_ENTERED",
+    "PHYSICAL_INSTRUCTION_NATIVE_PREPARE_ENTERED",
+    "PHYSICAL_INSTRUCTION_NATIVE_PREPARE_RETURNED",
+    "PHYSICAL_INSTRUCTION_AUTHORIZATION_ENTERED",
+    "PHYSICAL_INSTRUCTION_RETAINED_READ_ENTERED",
+    "PHYSICAL_INSTRUCTION_RETAINED_READ_RETURNED",
+    "PHYSICAL_INSTRUCTION_DOMAIN_PREPARE_ENTERED",
+    "PHYSICAL_INSTRUCTION_DOMAIN_PREPARE_RETURNED",
+    "PHYSICAL_INSTRUCTION_AUTHORIZATION_RETURNED",
+    "PHYSICAL_INSTRUCTION_RELEASE_ENTERED",
+    "PHYSICAL_INSTRUCTION_RELEASE_RETURNED",
+    "PHYSICAL_INSTRUCTION_SUBMIT_RETURNED"
+  ],
+  "diagnostic_hashes": {
+    "cold-original.txt": "2cdd318b1c8b4e305ae015d0e124da0b3878d9a2a4138c0ea9c869452ca2752c",
+    "cold-original-summary.json": "a0a9f7f6bf66f8789712e47ac88991936008a5f16b72659424fc80d3e21761ec",
+    "native-owner-log.txt": "fa0714604ec3bb24394f299ef62979c31c87c1a55126a91c6fc2ea71c2ca5f19",
+    "process-exit.json": "0fcad62ac42365230fe122597a41c82e875e6068c6d33488cb225300b2ee932b",
+    "provenance.json": "cb0c6585b244f149145f6376f8e6fe00650f9ab26e08fdb8424ee875d21af2c2"
+  },
+  "limits": "Original outcome requires actual recorded assertions and observed cleanup. Signal9 alone establishes no cause or rollback. Every prior unknown original remains unresolved. Frozen executor, inputs/assertions/pass gates and original unsplit shared30000-ms native work budget unchanged. No full COS-001/platform/Epic or owner acceptance.",
+  "outcome_adjudication": {
+    "durable_original": "Observed by frozen C2_SUCCESS_REAL_DURABLE_ORIGINAL_PENDING_APPLICATION event",
+    "same_operation_recovery": "ORIGINAL_NATIVE_IMPORT_RESULT_OBSERVED_NOT_DISPATCHED",
+    "protected_economics": "C1 and C2-SUCCESS matched frozen observations",
+    "financial_application": "RECORDED",
+    "finalization": "DISPATCH_PENDING; no result observed",
+    "final_close_and_cold_reopens": "NOT_OBSERVED",
+    "exit": "OS signal9; cause and rollback not established",
+    "cleanup": "No observed entries",
+    "comparison": "No controlled speedup or native fix established"
+  }
+}

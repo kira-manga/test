@@ -1,0 +1,976 @@
+{
+  "result": "PASS_DATABASE_REGRESSION",
+  "command": ":core:database:jvmTest",
+  "source_reference": "Exact production and harness hashes in focused-results.json; no subsequent source edits.",
+  "counts": {
+    "suites": 96,
+    "tests": 1068,
+    "passed": 1067,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1
+  },
+  "reports": [
+    {
+      "suite": "LocalMasterRpcSupplierResourceSessionCutoffSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:22:14.116Z",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 11,
+      "xml_sha256": "88c7c1892472949fc5cd1701c305486bb1588a01feddebea46bd2bf2a5c6831f"
+    },
+    {
+      "suite": "RetailOrderRpcV1ProtocolCarrierSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:22:13.758Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 5,
+      "xml_sha256": "d47df3163d2e6094e4c7f9bbebd338d2212a7d70cf84f4ae79f47a6599473e21"
+    },
+    {
+      "suite": "PricingOriginalWorkflowV1UnavailableRoomTest[jvm]",
+      "timestamp": "2026-11-10T11:22:10.930Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 1,
+      "xml_sha256": "f43fc85b4dc1cc3a974ffb4661f2b0142794ce4a55160e0f1af38860ea07c9f5"
+    },
+    {
+      "suite": "CatalogProductVersionFrozenUnavailableRoomTest[jvm]",
+      "timestamp": "2026-11-10T11:21:59.738Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 2,
+      "xml_sha256": "a916c9fdabcf2e1145090da1b37a9efd688945c694977fa8566b485bd086d0e7"
+    },
+    {
+      "suite": "RuntimePolicyActivationAuditValueFrozenTest[jvm]",
+      "timestamp": "2026-11-10T11:22:10.920Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 2,
+      "xml_sha256": "9219ab6f2a5d93baa5bf0581dea7af2de1a4a2cf439a7a7382611c32c18c6a70"
+    },
+    {
+      "suite": "LocalMasterRpcSupplierWireCodecSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:22:14.137Z",
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 22,
+      "xml_sha256": "d252180ec8e1d54a9a1bc0fc8bdd672a8212e50e67b726ec39036e102bcaf2eb"
+    },
+    {
+      "suite": "ConfigurationStaleOriginalCleanHandlerSlicesTest[jvm]",
+      "timestamp": "2026-11-10T11:22:00.041Z",
+      "tests": 55,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 55,
+      "xml_sha256": "c1066c488743e0542b21f506a1ca469535e74d94aac6f9cc87de13b76f68ea6b"
+    },
+    {
+      "suite": "EmployeePolicyFocusedFrozenSessionTest[jvm]",
+      "timestamp": "2026-11-10T11:22:10.859Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 3,
+      "xml_sha256": "dac5f9f67bba379a438607d1ba40a74c4461a4bd762288d103bf035ecfbd1d4b"
+    },
+    {
+      "suite": "CatalogReleaseSourceFrozenUnavailableRoomTest[jvm]",
+      "timestamp": "2026-11-10T11:21:59.800Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 3,
+      "xml_sha256": "08281cc1920c6c4d599db037e8405e99135d89c42a64e3e05206581fc9090ef9"
+    },
+    {
+      "suite": "AdmittedDeviceWithdrawalV2SupplementaryTest[jvm]",
+      "timestamp": "2026-11-10T11:21:58.428Z",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 15,
+      "xml_sha256": "5ec731124a6e6bb1d15e807bb33fe61b1ef8d9e4b76f567d7f308f71c5db2189"
+    },
+    {
+      "suite": "FoodTableAssignmentRpcV1ProcedureSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:22:10.892Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 2,
+      "xml_sha256": "2f87c24d43fad9071f1973e26dcf49585fa02d91013c6cd047d9dc4cc238722f"
+    },
+    {
+      "suite": "ApprovalRetirementNoAdmissionEndpointSchedulingTest[jvm]",
+      "timestamp": "2026-11-10T11:21:59.236Z",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 6,
+      "xml_sha256": "d1da7f92ebf1aac6628ecc0999e100974ae64741ee1f51b36daf8ab356b09523"
+    },
+    {
+      "suite": "StockTransferRpcV1ProcedureSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:22:14.115Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 1,
+      "xml_sha256": "a7a7533bf8332bf7b560a3395f5075dd80306f87631d1c99d38371eb6b2d3fc8"
+    },
+    {
+      "suite": "FoodPaymentAlreadyAppliedClosedDataTest[jvm]",
+      "timestamp": "2026-11-10T11:22:10.863Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 9,
+      "xml_sha256": "271334127dc9fb01d88931d98f4595d8abfefe699e73214e3985c587641fefdb"
+    },
+    {
+      "suite": "NativeFoodCheckRefusalProfileSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:22:10.906Z",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 15,
+      "xml_sha256": "2ab753d05c793a944981ae3e89e1026e5b9aa89dce018a82180501fcfdce9ef0"
+    },
+    {
+      "suite": "NativeFoodRejectionAdmissionSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:22:10.890Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 3,
+      "xml_sha256": "8659b841418f0647070f27f29d62822056c57ec0a77a0a6c7bb7f1bdb69c88bf"
+    },
+    {
+      "suite": "LocalMasterRpcAuthenticationExchangeFenceSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:21:59.411Z",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 16,
+      "xml_sha256": "a7544fb84d02af3e7c57920a053c39839ea399f05fb00a000384dc832a2acc1a"
+    },
+    {
+      "suite": "Pay10PaymentCorrectionsFixedProfileSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:22:10.915Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 3,
+      "xml_sha256": "4dce0474750d5cb79d1109da42dc08b0655f4f774b2b1753762c1b51e9981c1e"
+    },
+    {
+      "suite": "ApprovalRetirementNoAdmissionRepresentationTest[jvm]",
+      "timestamp": "2026-11-10T11:21:59.370Z",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 6,
+      "xml_sha256": "f3bfe127b74471ac3fe96292bad99a3df2ff80492481a005fa677ec098b68b23"
+    },
+    {
+      "suite": "CatalogActivationMembershipV1UnavailableIntegrationTest[jvm]",
+      "timestamp": "2026-11-10T11:21:59.454Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 4,
+      "xml_sha256": "d2e7bfdb23db86d0e8e11b98d108e35d925eb64a1f59800f8b394310e342cba9"
+    },
+    {
+      "suite": "ApprovalCrossSessionRepresentationTest[jvm]",
+      "timestamp": "2026-11-10T11:20:41.574Z",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 6,
+      "xml_sha256": "062e3bad0b1a735605ad4f698fdbfbf544d46637e79e379be2727cade345f67e"
+    },
+    {
+      "suite": "ApprovalHistoryCanonicalFrameSlicesTest[jvm]",
+      "timestamp": "2026-11-10T11:20:41.969Z",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 15,
+      "xml_sha256": "6cfc0bc099aa6c27e4d1ed50028c208d2543a6a84e55820f967650772e2645ad"
+    },
+    {
+      "suite": "ApprovalHistoryUseBindingSlicesTest[jvm]",
+      "timestamp": "2026-11-10T11:20:42.156Z",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 15,
+      "xml_sha256": "b81bc8baa0911cd1851d61e863a95ae3f1040356c72fd4b3a7eca16bbbbdd365"
+    },
+    {
+      "suite": "ApprovalRetirementRepresentationTest[jvm]",
+      "timestamp": "2026-11-10T11:20:42.305Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 8,
+      "xml_sha256": "1fe3b261b337ff0f809e5f1a20047f9bdd934fe737f3a6fbe8c4dac7cbf91a17"
+    },
+    {
+      "suite": "AtomicMasterReadRefusalTest[jvm]",
+      "timestamp": "2026-11-10T11:20:42.461Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 9,
+      "xml_sha256": "c288da87dfb03feb0597a05d13503eb69b38212c60cb72589a92c4a7f86449b8"
+    },
+    {
+      "suite": "AtomicMasterStoreTest[jvm]",
+      "timestamp": "2026-11-10T11:20:47.049Z",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 13,
+      "xml_sha256": "c6425f5c76a6077a50dcf35480a1154396350d1f274d86dae4a0e315370b4545"
+    },
+    {
+      "suite": "CashClosingRejectionCandidateSlicesTest[jvm]",
+      "timestamp": "2026-11-10T11:20:47.512Z",
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 18,
+      "xml_sha256": "0c82cbcce8eebc819c560dae5bbba6bfa18c001542ffe994a43e3569e9704ba6"
+    },
+    {
+      "suite": "CashStoreIntegrationTest[jvm]",
+      "timestamp": "2026-11-10T11:20:47.546Z",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 15,
+      "xml_sha256": "e7f33af9bcfcbac33a84220221071a0518cfe553e611842234818554794bfa69"
+    },
+    {
+      "suite": "CheckoutAdmissionDeadlineIntegrationTest[jvm]",
+      "timestamp": "2026-11-10T11:20:48.236Z",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 6,
+      "xml_sha256": "04455854688c4e767aac73c3397351dd66fa95d8e39e73a55a816f375bed5057"
+    },
+    {
+      "suite": "CheckoutAtomicityIntegrationTest[jvm]",
+      "timestamp": "2026-11-10T11:20:49.955Z",
+      "tests": 26,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 26,
+      "xml_sha256": "3b79749fb40c7777e024672896c45bda6bd60ee1650fd34fdea96a1b378bb82d"
+    },
+    {
+      "suite": "CheckoutContractTest[jvm]",
+      "timestamp": "2026-11-10T11:20:59.372Z",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 21,
+      "xml_sha256": "a6a14f6d48689bc998186f694ee08490d73da788e747dcf51e22d384e48fa733"
+    },
+    {
+      "suite": "CheckoutPreflightIntegrationTest[jvm]",
+      "timestamp": "2026-11-10T11:20:59.414Z",
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 22,
+      "xml_sha256": "4dc710fcbb5f54840477bcd7e915387d29dd35b5296216b37af6100fcc3db271"
+    },
+    {
+      "suite": "CheckoutProducerIntegrationTest[jvm]",
+      "timestamp": "2026-11-10T11:21:05.686Z",
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 20,
+      "xml_sha256": "5e2db5c0a41c929d4334e534667026f409761cd6e67a04ce37c67a7c612237ff"
+    },
+    {
+      "suite": "CheckoutStoreIntegrationTest[jvm]",
+      "timestamp": "2026-11-10T11:21:10.843Z",
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 23,
+      "xml_sha256": "e96791dee8296a01804e3bf3480a232580f6f1c57b4698733c79bac4ff62c7d1"
+    },
+    {
+      "suite": "CheckoutTranslationTest[jvm]",
+      "timestamp": "2026-11-10T11:21:13.546Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 3,
+      "xml_sha256": "664f8671e35463e3dda2019437ab9206e30a81843fe64a4d9db6beff514ff6e4"
+    },
+    {
+      "suite": "CurrentPointKernelIntegrationTest[jvm]",
+      "timestamp": "2026-11-10T11:21:13.723Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 3,
+      "xml_sha256": "4da569e6653046ec2ae9095545219835ae04052763ef28b2e2403d3e1b3690f7"
+    },
+    {
+      "suite": "CurrentPointReadTest[jvm]",
+      "timestamp": "2026-11-10T11:21:13.866Z",
+      "tests": 30,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 30,
+      "xml_sha256": "e3e59e8124cf4085160a9edee21fffb5cd254f9549afe02c1ff0076e27ebae07"
+    },
+    {
+      "suite": "DurableRoomProfileTest[jvm]",
+      "timestamp": "2026-11-10T11:21:14.653Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 9,
+      "xml_sha256": "da7bffc9b4a148c7c270153a395d196777ea879a0229588a779d1cb79b17f834"
+    },
+    {
+      "suite": "InventoryReceiptStoreIntegrationTest[jvm]",
+      "timestamp": "2026-11-10T11:21:14.866Z",
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 23,
+      "xml_sha256": "39482516a57faf529e23fc7a45cc2be00b9195b870cc0bdca8b73fbc8c17f235"
+    },
+    {
+      "suite": "InventoryRetailStoreIntegrationTest[jvm]",
+      "timestamp": "2026-11-10T11:21:16.616Z",
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 23,
+      "xml_sha256": "ef18a9c7474cbcc05180ca98bbff53ad081190b550a80bc51fa1e527cfb7a5c6"
+    },
+    {
+      "suite": "KitchenDisplayPointIntegrityFrozenDaoSlicesTest[jvm]",
+      "timestamp": "2026-11-10T11:21:18.350Z",
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 20,
+      "xml_sha256": "4dc8aa0f0426b8facfcd73252d12a63523ba82632815a92fa89daa6824d74f39"
+    },
+    {
+      "suite": "LocalAccessBearerSyntaxTest[jvm]",
+      "timestamp": "2026-11-10T11:21:18.634Z",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 6,
+      "xml_sha256": "f246d5036730cbd8620e131b023bbfbc98de6a10133c1d913068cb1ff5c44bc5"
+    },
+    {
+      "suite": "LocalAccessIssuanceCodecTest[jvm]",
+      "timestamp": "2026-11-10T11:21:18.644Z",
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 20,
+      "xml_sha256": "ccad3e700ac619e95d5208227b2a27146340024dc009e2bab517ed4961cdb8b6"
+    },
+    {
+      "suite": "LocalAccessIssuanceMigrationTest[jvm]",
+      "timestamp": "2026-11-10T11:21:18.700Z",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 14,
+      "xml_sha256": "4bd96dd41186f2d23fd3f35e0916c342525dcb31dca761c5a6fd5589e7b1e166"
+    },
+    {
+      "suite": "LocalMasterRpcSelectiveSessionInvalidationSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:21:25.631Z",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 6,
+      "xml_sha256": "11afd3452e0cef92372fe94fd3a2dd948700cb51e8173e5a27b8d422e4084a8b"
+    },
+    {
+      "suite": "LocalMasterRpcSessionRevocationSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:21:25.673Z",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 7,
+      "xml_sha256": "36857b95660aa46934a31e915f7b7317b7d6ee7f6d23dcca009c0373712b7ce8"
+    },
+    {
+      "suite": "LocalSerialPrivateOriginAndPolicySlicesTest[jvm]",
+      "timestamp": "2026-11-10T11:21:25.696Z",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 10,
+      "xml_sha256": "a65044c280840e4287e0fd2edbd9613683580c1e4cf306850f4b18d75254f554"
+    },
+    {
+      "suite": "MasterReplacementGuardsTest[jvm]",
+      "timestamp": "2026-11-10T11:21:25.821Z",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 17,
+      "xml_sha256": "c2a335a380b424cb18dbfaf88020fbdb0476e372d370b8e7f3ed70b9efcb45c6"
+    },
+    {
+      "suite": "MasterReplacementMigrationTest[jvm]",
+      "timestamp": "2026-11-10T11:21:30.050Z",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 14,
+      "xml_sha256": "96a13f644f798f5c220312a57568e51fcbf7cf6fe7a26a7022c88bb8135d4600"
+    },
+    {
+      "suite": "MasterReplacementRegressionTest[jvm]",
+      "timestamp": "2026-11-10T11:21:35.831Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 4,
+      "xml_sha256": "a15f7897d25a4b712b6bd394c78db8cd80e43db613a328460f73c19709d9613a"
+    },
+    {
+      "suite": "ProtectedLocalMigrationTest[jvm]",
+      "timestamp": "2026-11-10T11:21:35.928Z",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 10,
+      "xml_sha256": "e3765eaa8a43feb6ddf25da51fea76b45e774d87d92046ebee45e51f1eeab96c"
+    },
+    {
+      "suite": "ProtectedLocalSecurityCodecTest[jvm]",
+      "timestamp": "2026-11-10T11:21:36.287Z",
+      "tests": 56,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 56,
+      "xml_sha256": "421e3022b47fdc9df10e280833e085eebf09ebeb4475b1f4b5e97a9556a87c81"
+    },
+    {
+      "suite": "RetainedCommandCodecTest[jvm]",
+      "timestamp": "2026-11-10T11:21:36.522Z",
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 28,
+      "xml_sha256": "c6ee2ca6ce6e0ee24aa7a5bae25f3f308b5f934125ca50af82363ddc7c932b4b"
+    },
+    {
+      "suite": "RetainedCommandReadTest[jvm]",
+      "timestamp": "2026-11-10T11:21:36.595Z",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 14,
+      "xml_sha256": "bdeb2faa3183ba91c17ef3840cdbe89e533e39bf0f9d32eb1936e47dd064795c"
+    },
+    {
+      "suite": "RoomCurrentLocalAuthorizationAtomicityTest[jvm]",
+      "timestamp": "2026-11-10T11:21:37.139Z",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 12,
+      "xml_sha256": "f9a97ec5bcd26bd496b9fab948872a13c05f47ff7fc1c2347a8f39ddb024b5d3"
+    },
+    {
+      "suite": "RoomCurrentLocalAuthorizationLifetimeTest[jvm]",
+      "timestamp": "2026-11-10T11:21:37.935Z",
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 20,
+      "xml_sha256": "450b54c37d9021eda177707ec5cfb5328c901b0bc732b0912f08826a947811ba"
+    },
+    {
+      "suite": "RoomCurrentLocalAuthorizationTest[jvm]",
+      "timestamp": "2026-11-10T11:21:38.570Z",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 17,
+      "xml_sha256": "b2462558890415d4a7688655117ee76ea74c73a26bac3c3c52bdf4a355a9161f"
+    },
+    {
+      "suite": "RoomLocalAccessConcurrencyTest[jvm]",
+      "timestamp": "2026-11-10T11:21:39.432Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 9,
+      "xml_sha256": "a96590243a57754fbd45ff711aec284c19b15e84b88e87639428a487151ec9d3"
+    },
+    {
+      "suite": "RoomLocalAccessIssuanceStoreTest[jvm]",
+      "timestamp": "2026-11-10T11:21:39.679Z",
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 18,
+      "xml_sha256": "7558ed2835e9acd2cb79104ce218c9137493063cd98b7e495edc4b90a75eeb0c"
+    },
+    {
+      "suite": "RoomLocalAccessLifetimeTest[jvm]",
+      "timestamp": "2026-11-10T11:21:40.654Z",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 10,
+      "xml_sha256": "eca48d437e10a32d1ada3a22f17f51875d7cd28228a447394aaba59ac825b6e5"
+    },
+    {
+      "suite": "RoomLocalAccessPrincipalVerifierTest[jvm]",
+      "timestamp": "2026-11-10T11:21:42.676Z",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 21,
+      "xml_sha256": "9be06a164d0dac003f8b9d8291d9cde0d34b5842448eff2b1fce435b81ae8ce8"
+    },
+    {
+      "suite": "RoomLocalSecurityStoreTest[jvm]",
+      "timestamp": "2026-11-10T11:21:43.768Z",
+      "tests": 31,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 31,
+      "xml_sha256": "c6ce5f233d27c863de3a100b3e49983c538c12e7a6d6bba2a3ec05b986d3c384"
+    },
+    {
+      "suite": "RoomNativeDaoScopeCompatibilityTest[jvm]",
+      "timestamp": "2026-11-10T11:21:45.585Z",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 7,
+      "xml_sha256": "1ed9cc1ebe9325f401e5a126c4a2bf43e24a99d124f0927c9ed902a979c96c71"
+    },
+    {
+      "suite": "RoomPersistentThrottleStoreTest[jvm]",
+      "timestamp": "2026-11-10T11:21:45.667Z",
+      "tests": 32,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 32,
+      "xml_sha256": "cc6a72a468e88270a13a26e9338f80db16aefa6a23cba38304607345bc499b6f"
+    },
+    {
+      "suite": "StoreBoundaryRegressionTest[jvm]",
+      "timestamp": "2026-11-10T11:21:55.208Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 3,
+      "xml_sha256": "f7f0a60214e132a8669f40d2e32fc19c86eea6f190ecae990389e6278fad9fcc"
+    },
+    {
+      "suite": "StoreCommitFailureTest[jvm]",
+      "timestamp": "2026-11-10T11:21:55.280Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 4,
+      "xml_sha256": "b7ea2dc40a3bf05add9f059c133a3982ca61afd0319b00ce9111569bd58f465e"
+    },
+    {
+      "suite": "StoreMigrationProfileTest[jvm]",
+      "timestamp": "2026-11-10T11:21:55.462Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 2,
+      "xml_sha256": "880f619e05141cc1b98bd0c4f91904404c33dc0fc160849da569ee86007fd249"
+    },
+    {
+      "suite": "StoreProcessRecoveryTest[jvm]",
+      "timestamp": "2026-11-10T11:21:55.496Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 3,
+      "xml_sha256": "4b8783f7c44494a8e3c38af264e7cebbfd3dfbac1457aa9edcd8e4334400ba1e"
+    },
+    {
+      "suite": "StoreRecoveryAdversarialTest[jvm]",
+      "timestamp": "2026-11-10T11:21:57.767Z",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 10,
+      "xml_sha256": "7d6ac77b7d29ba3cf2d31773db102b1c732fa13082dca3eba19d06abe914db10"
+    },
+    {
+      "suite": "StoreRecoveryHoldBarrierTest[jvm]",
+      "timestamp": "2026-11-10T11:21:57.997Z",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 7,
+      "xml_sha256": "7a458eece40a65a6e0dba5d421c71edc07025d0848d4e17fc27a5160bf8d4761"
+    },
+    {
+      "suite": "StoreWireOracleTest[jvm]",
+      "timestamp": "2026-11-10T11:21:58.180Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 4,
+      "xml_sha256": "1e97442c06d2578ddc0b56b63e6250700a0b3a68e77eaceb0083defd7c5b07f2"
+    },
+    {
+      "suite": "RuntimeHistoryColdDataSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:21:58.251Z",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 21,
+      "xml_sha256": "6eaaa5a1cb73b9eb20b1e7426e409afbdb8528d10f05797cfc4c78ecdc0f49bb"
+    },
+    {
+      "suite": "RuntimeHistoryColdScanMemorySupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:21:58.304Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 4,
+      "xml_sha256": "be9eb47c4acdbc768a6852464473b6bb53947603608864d3b96899c04b865cf4"
+    },
+    {
+      "suite": "LocalMasterLifecycleEventCodecTest[jvm]",
+      "timestamp": "2026-11-10T11:21:58.489Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 3,
+      "xml_sha256": "9a2eea23128041e65614644991afb6b7e783accbfb176cc88a2d42952a08980a"
+    },
+    {
+      "suite": "RoomLocalMasterLifecycleDenialTest[jvm]",
+      "timestamp": "2026-11-10T11:21:58.496Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 3,
+      "xml_sha256": "e8a0849f196bdb4f664bd721066e6298aac16e892dedbf7de8456ca2ccf37151"
+    },
+    {
+      "suite": "RoomLocalMasterLifecycleServiceTest[jvm]",
+      "timestamp": "2026-11-10T11:21:58.737Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 8,
+      "xml_sha256": "341cb72d61ad0ea21f7818c942e777b225ba0dc2b8ba5f517a0f3f74edfa7c26"
+    },
+    {
+      "suite": "RuntimeMasterLifecycleEvidenceV2Test[jvm]",
+      "timestamp": "2026-11-10T11:21:59.228Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 4,
+      "xml_sha256": "f5f1670d14a9f0de911e330ddbc88c812e3479877b5c44cc573ea5263be484e4"
+    },
+    {
+      "suite": "ArrivalStockItemAbsenceEvidenceTest[jvm]",
+      "timestamp": "2026-11-10T11:21:59.377Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 5,
+      "xml_sha256": "bb38614b85a87a0247380ba2998f60387492159e89378fd5a10ccd04635a4d12"
+    },
+    {
+      "suite": "ArrivalStockItemAbsenceFrameTest[jvm]",
+      "timestamp": "2026-11-10T11:21:59.407Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 3,
+      "xml_sha256": "43279225994f556c9bf9c1b6eca1617e32686a177f96ee2e062b24a83182f18e"
+    },
+    {
+      "suite": "ColdFoodCashInertDataTest[jvm]",
+      "timestamp": "2026-11-10T11:21:59.928Z",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 14,
+      "xml_sha256": "dc93e76cb48b78985526de50b59b2f6c3002ab2ab986306713ec80e7f78d8952"
+    },
+    {
+      "suite": "ColdOriginalInertDataTest[jvm]",
+      "timestamp": "2026-11-10T11:21:59.951Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 4,
+      "xml_sha256": "e8efea132185cb79af2d9e47d9a72307d8dd1dcdee583fa97b78c15c2df849a7"
+    },
+    {
+      "suite": "ColdRefundInertDataTest[jvm]",
+      "timestamp": "2026-11-10T11:21:59.964Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 4,
+      "xml_sha256": "89b832658897b692abdeb2323542b3041642c1af593c14b4e102878b248b61c7"
+    },
+    {
+      "suite": "ColdSupplierInertDataTest[jvm]",
+      "timestamp": "2026-11-10T11:21:59.996Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 3,
+      "xml_sha256": "720d6768353886f2b7bfe2a83ee58b4924c19ea5828ce18af6ee3e2bfa0a1d85"
+    },
+    {
+      "suite": "CounterReceiptRpcCarrierSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:22:00.110Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 3,
+      "xml_sha256": "c70dcb30c455a78159217e187aee871c3487239d18cb7eb4c626018c63146987"
+    },
+    {
+      "suite": "Dra09OfficialRpcBridgeSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:22:00.141Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 8,
+      "xml_sha256": "ed9e7bc26bf4493df9b5e87b19140f01c94d6ecc0f49eb840e1ecb2792c055b2"
+    },
+    {
+      "suite": "Dra09TcpNamespaceSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:22:10.819Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "passed": 0,
+      "xml_sha256": "890a0cec4d96b57c982ec95647bb6ade1e24cb8e9250cee09a639643b29c90c7"
+    },
+    {
+      "suite": "EmployeePolicyFocusedFrozenCodecTest[jvm]",
+      "timestamp": "2026-11-10T11:22:10.837Z",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 6,
+      "xml_sha256": "117a0a3ea7d6039227c41044b7eb70263ad5774ea9e84a290d3c45c576a36ffc"
+    },
+    {
+      "suite": "EmployeePolicyFocusedFrozenGrantTest[jvm]",
+      "timestamp": "2026-11-10T11:22:10.856Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 9,
+      "xml_sha256": "3af44b22f6513a39160c3cfeae8df75489761d755200d104e1dcebeeef0b8032"
+    },
+    {
+      "suite": "KitchenRpcRetainedSessionSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:22:10.894Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 4,
+      "xml_sha256": "cd36e037fd2a2ed88744566a9f914c115a99b3d0912479637ffcbf34c249c344"
+    },
+    {
+      "suite": "KitchenRpcV1ProcedureSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:22:10.902Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 3,
+      "xml_sha256": "969f989a115be119b1e7213c6da20f93c69efdac11e65f7f4b9d6b0abf8b957c"
+    },
+    {
+      "suite": "ReceiptMembershipDataV1SupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:22:10.988Z",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 7,
+      "xml_sha256": "f01dd3ded9ccf60c7df6a7fe15982785b8655177e458b99d8add87cb227d7d30"
+    },
+    {
+      "suite": "ReceiptSelectorV2DetachedRoomSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:22:11.857Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 3,
+      "xml_sha256": "eb34a068c8b2a1cd1a1910e8524c3fc25d43dc0919e81ef2a932fd101c548156"
+    },
+    {
+      "suite": "ReceiptSelectorV2GrowthInputsSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:22:11.977Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 2,
+      "xml_sha256": "146c003d05063ce5696f693d61c22152b9a0c6aa12356f59919c55a13011cf27"
+    },
+    {
+      "suite": "ReceiptSelectorV2SupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:22:13.575Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 9,
+      "xml_sha256": "576e4eb666c5e1883035b6f7da9f9ff607ebb0d73359c424670f921a6a61f612"
+    },
+    {
+      "suite": "LocalSetupResultGrammarSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:22:13.763Z",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 6,
+      "xml_sha256": "77c7ba708e7c9393ffcb7072f54342a9864e0bc857b8060acde93aa08ee9c3cf"
+    },
+    {
+      "suite": "LocalSetupCheckpointKernelSupportingTest[jvm]",
+      "timestamp": "2026-11-10T11:22:13.777Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 3,
+      "xml_sha256": "47866ed264ac4ef3c28f7f76cd594b3c50cfed5997865630f3f7ad9cea332b1d"
+    }
+  ],
+  "limits": "JVM regression with controlled fixtures; one platform-specific method skipped. Not native operational STOP/refresh, independent review, full platform or owner acceptance."
+}

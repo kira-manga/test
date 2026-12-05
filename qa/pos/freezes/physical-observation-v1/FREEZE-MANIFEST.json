@@ -1,0 +1,160 @@
+{
+  "alterations_to_inputs_assertions_expectations": "NONE; byte-identical copy",
+  "assertions": 285,
+  "cases": 71,
+  "central": "HELD_PENDING_OWNER_LOCAL_TEST_AND_EXPLICIT_APPROVAL",
+  "designer": "/root/qa_physical_design",
+  "execution_status_at_freeze": "NOT_RUN",
+  "files": [
+    {
+      "bytes": 4417,
+      "path": "AUTHORING-REVIEW.md",
+      "sha256": "867a0fc65beb03b895fc52ba23ba11d3c2a03eab1ba8bc7ca36b4fd1357e371e"
+    },
+    {
+      "bytes": 4373,
+      "path": "CLARIFICATIONS.md",
+      "sha256": "0753484938de68018d7ef19501f3159651617d5940d25c8be5e99ed814568463"
+    },
+    {
+      "bytes": 1395,
+      "path": "COMPONENT-OWNERSHIP.json",
+      "sha256": "84283fb706033732e73a1ef0c3ed7eb3591fd7169469f300ff58f32bd86f579d"
+    },
+    {
+      "bytes": 6796,
+      "path": "GATES-AND-DEFERRALS.md",
+      "sha256": "43bf0acc4aabf7a54f5bdfda3864bf04f8d0f3af7cab7e259a847dc3db32ec3c"
+    },
+    {
+      "bytes": 1018,
+      "path": "LEAD-FREEZE-VALIDATION.json",
+      "sha256": "b95a849087cb2af206488dd62d14138a244625bc37aac6c09d93536c59db5708"
+    },
+    {
+      "bytes": 3762,
+      "path": "OWNER-MANUAL-CHECKLIST.md",
+      "sha256": "084af269d360bf4ff884a12d926fe540c142fe04ab48beff569928828ccf39d2"
+    },
+    {
+      "bytes": 6452,
+      "path": "README.md",
+      "sha256": "512fa9a4e479d8211a59fbc83f0026f070ef1e558dfa40cc4d6b277ed7f9ec5a"
+    },
+    {
+      "bytes": 3721,
+      "path": "artifact-index.json",
+      "sha256": "fb5a76ac89e4c8464964d8dea0b4378d53af05eed83c5c1a23622acf10a605ad"
+    },
+    {
+      "bytes": 398667,
+      "path": "cases.json",
+      "sha256": "3ddafc9060fdf073342e53ce7043c69187c71a3ddbc3aa954a8e9c4ce85e5bb3"
+    },
+    {
+      "bytes": 43859,
+      "path": "fixtures.json",
+      "sha256": "6800d7d3deb618501acaee27bd16fa9c41aea3f509b6f9dec3bd2e0c372d332c"
+    },
+    {
+      "bytes": 9101,
+      "path": "freeze-procedure.py",
+      "sha256": "4eaaed67bf66c26b3c9297be541749bd55af6a3f4c0982cd68c2f713fcceb6ff"
+    },
+    {
+      "bytes": 66172,
+      "path": "gate-coverage.json",
+      "sha256": "438ddbc7ec7a741d83d51092f681644b02e645acc1b2e8faa5ec83763347d9e3"
+    },
+    {
+      "bytes": 1739,
+      "path": "inputs/AGENTS.md",
+      "sha256": "ed29f85aa0a14b887d5af4e7f2022340a4ec2691f31ecb524e4cadbee6bc94a6"
+    },
+    {
+      "bytes": 6258,
+      "path": "inputs/contracts/LOCAL-PHYSICAL-OBSERVATION-BEHAVIOR-v1.md",
+      "sha256": "2218ce9b3306d8ae9047c680a3f0a1039ae8a9970fba1be06bb0f94a4b295ddb"
+    },
+    {
+      "bytes": 3210,
+      "path": "inputs/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "bytes": 28478,
+      "path": "inputs/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b"
+    },
+    {
+      "bytes": 27227,
+      "path": "inputs/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60"
+    },
+    {
+      "bytes": 74709,
+      "path": "inputs/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "bytes": 47570,
+      "path": "inputs/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530"
+    },
+    {
+      "bytes": 87355,
+      "path": "inputs/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d"
+    },
+    {
+      "bytes": 20582,
+      "path": "inputs/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7"
+    },
+    {
+      "bytes": 52836,
+      "path": "inputs/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    },
+    {
+      "bytes": 88119,
+      "path": "inputs/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532"
+    },
+    {
+      "bytes": 3368,
+      "path": "inputs/requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    },
+    {
+      "bytes": 14580,
+      "path": "oracles.json",
+      "sha256": "5edfb3cd768ebaf35981c79bbbc4b979bf32c23a58f0916dbee95af153057121"
+    },
+    {
+      "bytes": 168965,
+      "path": "scenario-coverage.json",
+      "sha256": "73cf3e4e0d8d5e7246e405ec7bf97efa12157e15d7328f0fe9a0a9888d2beb8c"
+    },
+    {
+      "bytes": 18082,
+      "path": "sources.json",
+      "sha256": "6087997e54f14c9645ab7cea402a34279fd6f7dcaa9c321cab06b7b5840edab6"
+    },
+    {
+      "bytes": 28573,
+      "path": "variants.json",
+      "sha256": "ad915b3e04a4bb7dbf1cc15c9dd87e87a5434d5ccb59a695e579e329fb248f98"
+    }
+  ],
+  "freeze_id": "physical-observation-v1",
+  "frozen_at_utc": "2026-10-24T22:19:19.705052+00:00",
+  "isolation": "Fresh-context instruction-enforced requirements-only designer; not OS sandbox",
+  "lead": "/root",
+  "local_only": true,
+  "schema": "independent-design-freeze/v2",
+  "self_excluded": "FREEZE-MANIFEST.json",
+  "source_index_sha256": "fb5a76ac89e4c8464964d8dea0b4378d53af05eed83c5c1a23622acf10a605ad",
+  "source_status_preserved": "UNEXECUTED — NOT FROZEN draft text preserved exactly",
+  "status": "FROZEN_FOR_EXECUTOR_MAPPING_NOT_EXECUTED"
+}

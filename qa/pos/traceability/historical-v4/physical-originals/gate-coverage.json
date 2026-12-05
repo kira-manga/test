@@ -1,0 +1,1082 @@
+{
+  "schema_version": "1",
+  "design_status": "NOT FROZEN",
+  "execution_status": "UNEXECUTED",
+  "designer": "/root/qa_physical_design",
+  "source_sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+  "gate_count": 79,
+  "rows": [
+    {
+      "gate_id": "Q-DB-01",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 151,
+      "original_required_tests": "Export versioned schemas; fresh install plus every supported production-version upgrade, direct/chained paths as applicable; migrated schema equivalent to fresh schema; no `fallbackToDestructiveMigration` for user databases",
+      "case_refs": [
+        "PO-RES-009"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected physical-observation/financial persistence, actual driver, compatible restart and local backup cases only. Full schema/table/index/fresh-install/migration/other-domain gates remain required; exact original requirement is retained below."
+    },
+    {
+      "gate_id": "Q-DB-02",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 152,
+      "original_required_tests": "Preserve row counts, identities, relationships, encrypted values, null/default rules, posted totals, return entitlement and operation IDs; test corrupted/wrong schema rejection without reset",
+      "case_refs": [
+        "PO-RES-009"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected physical-observation/financial persistence, actual driver, compatible restart and local backup cases only. Full schema/table/index/fresh-install/migration/other-domain gates remain required; exact original requirement is retained below."
+    },
+    {
+      "gate_id": "Q-DB-03",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 153,
+      "original_required_tests": "Inject failure before/after each meaningful write in a command; operation result, stock/cash/entitlement/audit/outbox commit all-or-none; retry from a fresh process/connection",
+      "case_refs": [
+        "PO-BIZ-001",
+        "PO-BIZ-002",
+        "PO-BIZ-003",
+        "PO-BIZ-004",
+        "PO-BIZ-005",
+        "PO-BIZ-006",
+        "PO-BIZ-007",
+        "PO-BIZ-008",
+        "PO-BIZ-009",
+        "PO-BIZ-010",
+        "PO-BIZ-011",
+        "PO-BIZ-012",
+        "PO-BIZ-014",
+        "PO-BIZ-015",
+        "PO-BIZ-016",
+        "PO-BIZ-017",
+        "PO-PHY-001",
+        "PO-PHY-002",
+        "PO-PHY-005",
+        "PO-PHY-006",
+        "PO-PHY-009",
+        "PO-PHY-011",
+        "PO-PHY-012",
+        "PO-PHY-013",
+        "PO-RACE-001",
+        "PO-RACE-002",
+        "PO-RACE-004",
+        "PO-RACE-005",
+        "PO-RACE-006",
+        "PO-RACE-007",
+        "PO-RACE-008",
+        "PO-RACE-009",
+        "PO-RES-001",
+        "PO-RES-002",
+        "PO-RES-010",
+        "PO-RES-011",
+        "PO-BIZ-018",
+        "PO-BIZ-019",
+        "PO-LIT-001",
+        "PO-LIT-002",
+        "PO-LIT-003",
+        "PO-LIT-004",
+        "PO-LIT-005",
+        "PO-LIT-006",
+        "PO-LIT-007",
+        "PO-LIT-008"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected physical-observation/financial persistence, actual driver, compatible restart and local backup cases only. Full schema/table/index/fresh-install/migration/other-domain gates remain required; exact original requirement is retained below."
+    },
+    {
+      "gate_id": "Q-DB-04",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 154,
+      "original_required_tests": "Use production SQLite driver, configured journal mode and durability/flush policy on each platform; test process kill and actual power/device shutdown separately; record filesystem/device limitations rather than assuming all hardware honors flush identically",
+      "case_refs": [
+        "PO-RES-001"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected physical-observation/financial persistence, actual driver, compatible restart and local backup cases only. Full schema/table/index/fresh-install/migration/other-domain gates remain required; exact original requirement is retained below."
+    },
+    {
+      "gate_id": "Q-DB-05",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 155,
+      "original_required_tests": "Enforce exclusive writer instance and branch identity; two app/service processes, duplicate launch and wrong database path cannot create competing writers",
+      "case_refs": [
+        "PO-RES-008"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected physical-observation/financial persistence, actual driver, compatible restart and local backup cases only. Full schema/table/index/fresh-install/migration/other-domain gates remain required; exact original requirement is retained below."
+    },
+    {
+      "gate_id": "Q-DB-06",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 156,
+      "original_required_tests": "Disk full, read-only/corrupt pages, failed fsync/storage API, low-space during snapshot/import/migration and interrupted transaction produce a recoverable failure, never silent sale success or discarded backlog",
+      "case_refs": [
+        "PO-PHY-001",
+        "PO-RES-001",
+        "PO-PERF-002"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected physical-observation/financial persistence, actual driver, compatible restart and local backup cases only. Full schema/table/index/fresh-install/migration/other-domain gates remain required; exact original requirement is retained below."
+    },
+    {
+      "gate_id": "Q-DB-07",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 157,
+      "original_required_tests": "Query plans and measured lookup/last-unit/return-entitlement/ledger queries use justified indexes at P2 scale; pagination is stable and bounded; readers do not indefinitely starve writes",
+      "case_refs": [
+        "PO-RES-004",
+        "PO-PERF-002"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected physical-observation/financial persistence, actual driver, compatible restart and local backup cases only. Full schema/table/index/fresh-install/migration/other-domain gates remain required; exact original requirement is retained below."
+    },
+    {
+      "gate_id": "Q-DB-08",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 158,
+      "original_required_tests": "Migration interruption rolls back or completes atomically under the chosen engine; unsupported downgrade refuses safely. Restore a supported old backup through its compatibility path before enabling writes",
+      "case_refs": [
+        "PO-RES-009"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected physical-observation/financial persistence, actual driver, compatible restart and local backup cases only. Full schema/table/index/fresh-install/migration/other-domain gates remain required; exact original requirement is retained below."
+    },
+    {
+      "gate_id": "Q-DB-09",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 159,
+      "original_required_tests": "Consistent backup includes WAL/journal cut and all required state; live-file copying without a consistency protocol fails review; large transfer/import/restore is streaming/bounded and cancellation-safe",
+      "case_refs": [
+        "PO-RES-005",
+        "PO-RES-006"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected physical-observation/financial persistence, actual driver, compatible restart and local backup cases only. Full schema/table/index/fresh-install/migration/other-domain gates remain required; exact original requirement is retained below."
+    },
+    {
+      "gate_id": "Q-DB-10",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 160,
+      "original_required_tests": "Protected credential/recovery material, device-key non-cloning, token invalidation and cross-branch restore rejection are tested; corrupt/truncated/tampered/wrong-key backup leaves the old usable state intact",
+      "case_refs": [
+        "PO-RES-005",
+        "PO-RES-006"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected physical-observation/financial persistence, actual driver, compatible restart and local backup cases only. Full schema/table/index/fresh-install/migration/other-domain gates remain required; exact original requirement is retained below."
+    },
+    {
+      "gate_id": "Q-BE-01",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 168,
+      "original_required_tests": "Pin compatible repository commits; leave existing YAML unchanged; strict parse rejects duplicate keys, bad relations, unsupported properties and cross-scope references in the new BranchPos definition",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "CENTRAL_HELD",
+      "residual": "Central phase HELD until owner hands-on local testing and explicit approval. No central build/run/deployment/schema publication/network action or fake central substitute authorized by this design."
+    },
+    {
+      "gate_id": "Q-BE-02",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 169,
+      "original_required_tests": "Run the actual source YAML → runtime definitions → Go documents → registry generation path in isolation. Diff generated output, verify expected registration/types/indexes and compile the affected Go service; a config-only GraphQL shortcut is insufficient",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "CENTRAL_HELD",
+      "residual": "Central phase HELD until owner hands-on local testing and explicit approval. No central build/run/deployment/schema publication/network action or fake central substitute authorized by this design."
+    },
+    {
+      "gate_id": "Q-BE-03",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 170,
+      "original_required_tests": "Start a disposable MongoDB replica set plus required auth/app services with explicit local URLs. Seed synthetic application/organization/company/branch/grants; use real login/application headers outside any development authorization bypass",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "CENTRAL_HELD",
+      "residual": "Central phase HELD until owner hands-on local testing and explicit approval. No central build/run/deployment/schema publication/network action or fake central substitute authorized by this design."
+    },
+    {
+      "gate_id": "Q-BE-04",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 171,
+      "original_required_tests": "Verify generated schema/read behavior and custom authorized management/ingestion commands. Generic model, bulk, cascade, delete and GraphQL paths cannot mutate posted operational ledgers or bypass branch scope",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "CENTRAL_HELD",
+      "residual": "Central phase HELD until owner hands-on local testing and explicit approval. No central build/run/deployment/schema publication/network action or fake central substitute authorized by this design."
+    },
+    {
+      "gate_id": "Q-BE-05",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 172,
+      "original_required_tests": "Reproduce and repair the previously reviewed fail-open/overwritten-filter concerns: unknown permissions denied, model enforcement active, multiple conditions composed safely, sync filters cannot override tenant restrictions, direct and related IDs scoped",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "CENTRAL_HELD",
+      "residual": "Central phase HELD until owner hands-on local testing and explicit approval. No central build/run/deployment/schema publication/network action or fake central substitute authorized by this design."
+    },
+    {
+      "gate_id": "Q-BE-06",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 173,
+      "original_required_tests": "Central ingestion atomically stores deduplication identity, operation payload consistency, branch sequence, posted records, checkpoint and outbox. Parallel replay and failure before/after commit/ACK cannot create a second financial effect",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "CENTRAL_HELD",
+      "residual": "Central phase HELD until owner hands-on local testing and explicit approval. No central build/run/deployment/schema publication/network action or fake central substitute authorized by this design."
+    },
+    {
+      "gate_id": "Q-BE-07",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 174,
+      "original_required_tests": "Transaction failure, replica-set primary change, duplicate unique key, timeout, service restart and consumer retry are tested. Redis/cache/queue loss cannot lose the authoritative operation or sole job record",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "CENTRAL_HELD",
+      "residual": "Central phase HELD until owner hands-on local testing and explicit approval. No central build/run/deployment/schema publication/network action or fake central substitute authorized by this design."
+    },
+    {
+      "gate_id": "Q-BE-08",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 175,
+      "original_required_tests": "Master service credentials cannot impersonate company administrators or another branch; branch bearer tokens are rejected at central admin boundaries and the converse. Development/training data cannot enter live ingestion",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "CENTRAL_HELD",
+      "residual": "Central phase HELD until owner hands-on local testing and explicit approval. No central build/run/deployment/schema publication/network action or fake central substitute authorized by this design."
+    },
+    {
+      "gate_id": "Q-BE-09",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 176,
+      "original_required_tests": "CMP company administration authors actual catalog/policy/report requests; pending/applied/rejected versions and offline branch freshness are truthful. Report field redaction/export/alert access is enforced server-side",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "CENTRAL_HELD",
+      "residual": "Central phase HELD until owner hands-on local testing and explicit approval. No central build/run/deployment/schema publication/network action or fake central substitute authorized by this design."
+    },
+    {
+      "gate_id": "Q-BE-10",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 177,
+      "original_required_tests": "SDK/generator stale exports and related compile failures are resolved deliberately, not by inventing empty business models. Schema/client/Go/Kotlin protocol compatibility and unsupported-version rejection have tests",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "CENTRAL_HELD",
+      "residual": "Central phase HELD until owner hands-on local testing and explicit approval. No central build/run/deployment/schema publication/network action or fake central substitute authorized by this design."
+    },
+    {
+      "gate_id": "Q-SEC-01",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 187,
+      "original_required_tests": "Pairing token replay, wrong branch/device certificate or key, changed master identity, stolen/retired device, encrypted-transport failure and unauthorized procedure invocation; discovery is not trust",
+      "case_refs": [
+        "PO-AUTH-001",
+        "PO-RES-003"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local action/session/tenant/retention/result/transport security only. Full actual route inventory, credential attack/secret/dependency and central realm integration require their own independent frozen cases; synthetic central identity is not real central-token interoperability evidence."
+    },
+    {
+      "gate_id": "Q-SEC-02",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 188,
+      "original_required_tests": "Real offline P2pKit discovery/session/RPC on supported platforms/topologies; no hidden public signaling/relay/cloud prerequisite for provisioned LAN checkout; startup without WAN is a separate case",
+      "case_refs": [
+        "PO-BIZ-001",
+        "PO-BIZ-003",
+        "PO-PHY-010",
+        "PO-RES-003"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local action/session/tenant/retention/result/transport security only. Full actual route inventory, credential attack/secret/dependency and central realm integration require their own independent frozen cases; synthetic central identity is not real central-token interoperability evidence."
+    },
+    {
+      "gate_id": "Q-SEC-03",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 189,
+      "original_required_tests": "Login guessing with persistent rate limit, process restart, credential reset/revocation, token replay/refresh rotation/expiry and local account disable; no plaintext passwords/tokens in logs or backups",
+      "case_refs": [
+        "PO-PHY-003",
+        "PO-PHY-004",
+        "PO-AUTH-006",
+        "PO-AUTH-007"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local action/session/tenant/retention/result/transport security only. Full actual route inventory, credential attack/secret/dependency and central realm integration require their own independent frozen cases; synthetic central identity is not real central-token interoperability evidence."
+    },
+    {
+      "gate_id": "Q-SEC-04",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 190,
+      "original_required_tests": "Two users sequentially use one device and one account moves between admitted devices; Koin scopes/caches/UI/private drafts stay isolated while original unresolved operation attribution remains protected",
+      "case_refs": [
+        "PO-BIZ-004",
+        "PO-BIZ-010",
+        "PO-PHY-003",
+        "PO-PHY-004",
+        "PO-PHY-008",
+        "PO-AUTH-003",
+        "PO-AUTH-005",
+        "PO-AUTH-006",
+        "PO-AUTH-007",
+        "PO-RACE-007"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local action/session/tenant/retention/result/transport security only. Full actual route inventory, credential attack/secret/dependency and central realm integration require their own independent frozen cases; synthetic central identity is not real central-token interoperability evidence."
+    },
+    {
+      "gate_id": "Q-SEC-05",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 191,
+      "original_required_tests": "Stale/changed amount, document, actor or scope invalidates a manager approval. Named self-approval applies only to expressly granted actions; no self-elevation by editing request roles/limits",
+      "case_refs": [
+        "PO-BIZ-013",
+        "PO-PHY-004",
+        "PO-PHY-005",
+        "PO-PHY-006",
+        "PO-PHY-007",
+        "PO-PHY-008",
+        "PO-AUTH-001",
+        "PO-AUTH-002",
+        "PO-AUTH-003",
+        "PO-AUTH-008",
+        "PO-RACE-002"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local action/session/tenant/retention/result/transport security only. Full actual route inventory, credential attack/secret/dependency and central realm integration require their own independent frozen cases; synthetic central identity is not real central-token interoperability evidence."
+    },
+    {
+      "gate_id": "Q-SEC-06",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 192,
+      "original_required_tests": "Permission revocation delivered during an active session is enforced after atomic local activation on commands, reads, subscriptions, exports and cached sensitive views. Offline pending central intent is reported honestly",
+      "case_refs": [
+        "PO-PHY-003",
+        "PO-PHY-014",
+        "PO-AUTH-002",
+        "PO-AUTH-004",
+        "PO-RACE-008",
+        "PO-RES-004"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local action/session/tenant/retention/result/transport security only. Full actual route inventory, credential attack/secret/dependency and central realm integration require their own independent frozen cases; synthetic central identity is not real central-token interoperability evidence."
+    },
+    {
+      "gate_id": "Q-SEC-07",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 193,
+      "original_required_tests": "Malformed/oversized/deep payloads, integer overflow, invalid enum, duplicate fields, partial frames, decompression/decoding limits, request flooding and slow consumer cannot exhaust unbounded memory or bypass validation",
+      "case_refs": [
+        "PO-BIZ-007",
+        "PO-BIZ-011",
+        "PO-PHY-010",
+        "PO-AUTH-008",
+        "PO-RES-010"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local action/session/tenant/retention/result/transport security only. Full actual route inventory, credential attack/secret/dependency and central realm integration require their own independent frozen cases; synthetic central identity is not real central-token interoperability evidence."
+    },
+    {
+      "gate_id": "Q-SEC-08",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 194,
+      "original_required_tests": "Diagnostics, crash reports, analytics, screenshots/app-switcher state, copied data and notifications contain no credential secrets or unauthorized customer/margin data; exports have explicit scope and access",
+      "case_refs": [
+        "PO-PHY-014",
+        "PO-AUTH-005"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local action/session/tenant/retention/result/transport security only. Full actual route inventory, credential attack/secret/dependency and central realm integration require their own independent frozen cases; synthetic central identity is not real central-token interoperability evidence."
+    },
+    {
+      "gate_id": "Q-SEC-09",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 195,
+      "original_required_tests": "Reject cross-branch/environment/training-live replay and stale-authority writes, old bearer tokens or invalid replayed approval proofs. After an approved epoch change, a freshly authenticated authorized caller can look up/recover the same stable branch operation ID and receive its original committed result without repeating effects; epoch change is not itself a payload mismatch. A missing unreplicated outcome or late old-master write follows explicit reconciliation rather than automatic new execution",
+      "case_refs": [
+        "PO-PHY-004",
+        "PO-PHY-007",
+        "PO-AUTH-001",
+        "PO-AUTH-008",
+        "PO-RES-007"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local action/session/tenant/retention/result/transport security only. Full actual route inventory, credential attack/secret/dependency and central realm integration require their own independent frozen cases; synthetic central identity is not real central-token interoperability evidence."
+    },
+    {
+      "gate_id": "Q-SEC-10",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 196,
+      "original_required_tests": "Dependency, secret and license checks are reviewed; known critical vulnerabilities affecting shipped paths have no unexamined exception. Crypto uses qualified platform/library primitives, not homemade encryption",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "residual": "Selected local action/session/tenant/retention/result/transport security only. Full actual route inventory, credential attack/secret/dependency and central realm integration require their own independent frozen cases; synthetic central identity is not real central-token interoperability evidence."
+    },
+    {
+      "gate_id": "Q-RES-01",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 206,
+      "original_required_tests": "Last unit; simultaneous return; kitchen start/cancel; drawer close/payment; handoff/payment; split/merge/edit; receipt/PO allowance; approval/policy activation — each race matches one valid state transition and conserved totals",
+      "case_refs": [
+        "PO-BIZ-005",
+        "PO-BIZ-015",
+        "PO-BIZ-016",
+        "PO-BIZ-017",
+        "PO-PHY-007",
+        "PO-AUTH-002",
+        "PO-AUTH-004",
+        "PO-RACE-003",
+        "PO-RACE-004",
+        "PO-RACE-005",
+        "PO-RACE-006",
+        "PO-RACE-007",
+        "PO-RACE-008",
+        "PO-RACE-009"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local money/stock/observation/authority/recovery only. Full kitchen/count/procurement/fiscal and real central-ingestion parts remain; whole mixed gate not passed from local contribution."
+    },
+    {
+      "gate_id": "Q-RES-02",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 207,
+      "original_required_tests": "Repeated request after lost response and same ID/different payload across restart preserves original outcome/actor; transport request IDs are not the only durable deduplication identity",
+      "case_refs": [
+        "PO-BIZ-002",
+        "PO-BIZ-008",
+        "PO-BIZ-010",
+        "PO-BIZ-012",
+        "PO-BIZ-014",
+        "PO-PHY-002",
+        "PO-PHY-005",
+        "PO-PHY-006",
+        "PO-PHY-007",
+        "PO-PHY-009",
+        "PO-PHY-010",
+        "PO-PHY-011",
+        "PO-PHY-012",
+        "PO-AUTH-006",
+        "PO-RACE-001",
+        "PO-RACE-002",
+        "PO-RACE-005",
+        "PO-RES-001",
+        "PO-RES-002",
+        "PO-RES-004",
+        "PO-BIZ-018",
+        "PO-BIZ-019",
+        "PO-LIT-001",
+        "PO-LIT-002",
+        "PO-LIT-003",
+        "PO-LIT-004",
+        "PO-LIT-005",
+        "PO-LIT-006",
+        "PO-LIT-007",
+        "PO-LIT-008"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local money/stock/observation/authority/recovery only. Full kitchen/count/procurement/fiscal and real central-ingestion parts remain; whole mixed gate not passed from local contribution."
+    },
+    {
+      "gate_id": "Q-RES-03",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 208,
+      "original_required_tests": "24-hour N2 workload with local login/refresh, sale, return, kitchen, count and receiving; no cloud lease expires ordinary operation; durable backlog survives restart",
+      "case_refs": [
+        "PO-PERF-001"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local money/stock/observation/authority/recovery only. Full kitchen/count/procurement/fiscal and real central-ingestion parts remain; whole mixed gate not passed from local contribution."
+    },
+    {
+      "gate_id": "Q-RES-04",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 209,
+      "original_required_tests": "Partition affects one client but master serves others; never promote by health timeout. Reconnecting clients revalidate identity and query pending outcomes before issuing fresh actions",
+      "case_refs": [
+        "PO-AUTH-007",
+        "PO-RACE-003",
+        "PO-RES-003",
+        "PO-RES-008"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local money/stock/observation/authority/recovery only. Full kitchen/count/procurement/fiscal and real central-ingestion parts remain; whole mixed gate not passed from local contribution."
+    },
+    {
+      "gate_id": "Q-RES-05",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 210,
+      "original_required_tests": "Planned transfer interrupted in Preparing/Draining/Sealed/Activated/Completed; idempotent handover ID/checkpoint; abort only before seal; after seal no arbitrary reopening of old writer",
+      "case_refs": [
+        "PO-RES-007"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local money/stock/observation/authority/recovery only. Full kitchen/count/procurement/fiscal and real central-ingestion parts remain; whole mixed gate not passed from local contribution."
+    },
+    {
+      "gate_id": "Q-RES-06",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 211,
+      "original_required_tests": "Emergency replacement requires the specifically delegated branch user and prepared local recovery credentials; generic manager role, a backup alone or an internet heartbeat never appoints a master",
+      "case_refs": [
+        "PO-RES-007"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local money/stock/observation/authority/recovery only. Full kitchen/count/procurement/fiscal and real central-ingestion parts remain; whole mixed gate not passed from local contribution."
+    },
+    {
+      "gate_id": "Q-RES-07",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 212,
+      "original_required_tests": "Old master offline during replacement, later restarts with stale role: operational isolation remains until controlled retirement/reconciliation; no automatic acceptance of competing writes or blind old outbox replay",
+      "case_refs": [
+        "PO-RES-007"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local money/stock/observation/authority/recovery only. Full kitchen/count/procurement/fiscal and real central-ingestion parts remain; whole mixed gate not passed from local contribution."
+    },
+    {
+      "gate_id": "Q-RES-08",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 213,
+      "original_required_tests": "Restore from standby, central recovery package, old compatible schema, incomplete/corrupt/stale copy and no independent copy. Verify full checkpoint coverage and show possible missing tail; no fabricated zero-loss claim",
+      "case_refs": [
+        "PO-RES-005",
+        "PO-RES-006"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local money/stock/observation/authority/recovery only. Full kitchen/count/procurement/fiscal and real central-ingestion parts remain; whole mixed gate not passed from local contribution."
+    },
+    {
+      "gate_id": "Q-RES-09",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 214,
+      "original_required_tests": "Recovery preserves accounts/delegation, open/parked orders, unknown payments, stock/reservations/kitchen, cash custody/counts, returns/deposits, purchase disputes, receipts, audit, outboxes and operation results",
+      "case_refs": [
+        "PO-BIZ-009",
+        "PO-RES-001",
+        "PO-RES-005",
+        "PO-RES-006",
+        "PO-RES-007",
+        "PO-RES-008"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local money/stock/observation/authority/recovery only. Full kitchen/count/procurement/fiscal and real central-ingestion parts remain; whole mixed gate not passed from local contribution."
+    },
+    {
+      "gate_id": "Q-RES-10",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 215,
+      "original_required_tests": "No bearer-token resurrection or old device private-key cloning; new target obtains its own admitted identity and fresh sessions while historical actors remain unchanged",
+      "case_refs": [
+        "PO-RES-005"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local money/stock/observation/authority/recovery only. Full kitchen/count/procurement/fiscal and real central-ingestion parts remain; whole mixed gate not passed from local contribution."
+    },
+    {
+      "gate_id": "Q-RES-11",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 216,
+      "original_required_tests": "Room crash/recovery, sync catch-up and printing run together while new orders proceed; backpressure remains bounded and no retry loop starves foreground commits",
+      "case_refs": [
+        "PO-RES-004",
+        "PO-PERF-001"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local money/stock/observation/authority/recovery only. Full kitchen/count/procurement/fiscal and real central-ingestion parts remain; whole mixed gate not passed from local contribution."
+    },
+    {
+      "gate_id": "Q-RES-12",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 217,
+      "original_required_tests": "Wall-clock jumps, Cairo timezone/day boundaries, changed timezone, long offline period and counter exhaustion do not duplicate documents, expire locks unsafely or reorder authority by wall-clock alone",
+      "case_refs": [
+        "PO-RACE-004",
+        "PO-RES-011"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local money/stock/observation/authority/recovery only. Full kitchen/count/procurement/fiscal and real central-ingestion parts remain; whole mixed gate not passed from local contribution."
+    },
+    {
+      "gate_id": "Q-RES-13",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 218,
+      "original_required_tests": "Incompatible app/schema/protocol update, interrupted installation and supported rolling client updates preserve pending work; incompatible participants show an actionable state without corrupting records",
+      "case_refs": [
+        "PO-RES-009"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local money/stock/observation/authority/recovery only. Full kitchen/count/procurement/fiscal and real central-ingestion parts remain; whole mixed gate not passed from local contribution."
+    },
+    {
+      "gate_id": "Q-RES-14",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 219,
+      "original_required_tests": "Central totals lag or a recovered tail is incomplete: reports expose checkpoint/exception; cash/stock reconciliation compares ledgers and actual custody rather than deleting differences",
+      "case_refs": [
+        "PO-RACE-006",
+        "PO-RES-006"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Selected local money/stock/observation/authority/recovery only. Full kitchen/count/procurement/fiscal and real central-ingestion parts remain; whole mixed gate not passed from local contribution."
+    },
+    {
+      "gate_id": "Q-NAV-01",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 229,
+      "original_required_tests": "Every typed route has construction/boundary validation, stable serialization round-trip, route-kind registry, exactly one adapter and documented root/tab ownership; route data contains only bounded permitted identifiers",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "residual": "Physical-action/approval/recovery/receipt routes and their public transitions only. Global route registry, all tabs/screens, dependency lifecycle and every physical gesture/performance profile remain required."
+    },
+    {
+      "gate_id": "Q-NAV-02",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 230,
+      "original_required_tests": "One logical state owner and mutation boundary; independent top-level stacks, named duplicate semantics, root protection, reselection and compact/expanded equivalence. No alternate platform stack or Navigation 2/3 hybrid",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "residual": "Physical-action/approval/recovery/receipt routes and their public transitions only. Global route registry, all tabs/screens, dependency lifecycle and every physical gesture/performance profile remain required."
+    },
+    {
+      "gate_id": "Q-NAV-03",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 231,
+      "original_required_tests": "Stale entry/session callbacks, duplicate taps, inactive host, collectors restarted after navigation and 100,000 command submissions cannot replay actions or grow an unbounded queue/history",
+      "case_refs": [
+        "PO-PHY-008",
+        "PO-AUTH-005",
+        "PO-RACE-001",
+        "PO-PERF-002"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Physical-action/approval/recovery/receipt routes and their public transitions only. Global route registry, all tabs/screens, dependency lifecycle and every physical gesture/performance profile remain required."
+    },
+    {
+      "gate_id": "Q-NAV-04",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 232,
+      "original_required_tests": "Every route's clean/dirty/dialog/search/critical-operation/root states map to one Back policy. Android system/predictive Back, iOS swipe, toolbar, Desktop Escape/Back and programmatic completion produce the same permitted result exactly once",
+      "case_refs": [
+        "PO-RES-002"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Physical-action/approval/recovery/receipt routes and their public transitions only. Global route registry, all tabs/screens, dependency lifecycle and every physical gesture/performance profile remain required."
+    },
+    {
+      "gate_id": "Q-NAV-05",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 233,
+      "original_required_tests": "Blocked/handled-in-place Back never visually reveals a previous protected screen. Forward navigation, tab changes and alerts cannot bypass an active leave guard",
+      "case_refs": [
+        "PO-AUTH-005"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Physical-action/approval/recovery/receipt routes and their public transitions only. Global route registry, all tabs/screens, dependency lifecycle and every physical gesture/performance profile remain required."
+    },
+    {
+      "gate_id": "Q-NAV-06",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 234,
+      "original_required_tests": "Cold/process recreation starts at authentication; route-only quarantine validates after login; wrong root/tab, oversized stack, unauthorized/deleted entity, repository failure or interrupted validation fails closed without even one protected frame",
+      "case_refs": [
+        "PO-AUTH-005"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Physical-action/approval/recovery/receipt routes and their public transitions only. Global route registry, all tabs/screens, dependency lifecycle and every physical gesture/performance profile remain required."
+    },
+    {
+      "gate_id": "Q-NAV-07",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 235,
+      "original_required_tests": "Logout/account switch clears sensitive entry/session state while the master service continues. A recovery-required financial operation remains tied to its original actor outside the next user's ordinary UI",
+      "case_refs": [
+        "PO-PHY-003",
+        "PO-PHY-008",
+        "PO-AUTH-004",
+        "PO-AUTH-005",
+        "PO-RES-002",
+        "PO-RES-008"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Physical-action/approval/recovery/receipt routes and their public transitions only. Global route registry, all tabs/screens, dependency lifecycle and every physical gesture/performance profile remain required."
+    },
+    {
+      "gate_id": "Q-NAV-08",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 236,
+      "original_required_tests": "Supported notification/deep-link adapters parse only approved grammars with bounded pending delivery, deduplicate by delivery ID, revalidate session/entity and construct canonical Back history; do not invent public links merely for testing",
+      "case_refs": [
+        "PO-PHY-014"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Physical-action/approval/recovery/receipt routes and their public transitions only. Global route registry, all tabs/screens, dependency lifecycle and every physical gesture/performance profile remain required."
+    },
+    {
+      "gate_id": "Q-NAV-09",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 237,
+      "original_required_tests": "Entry removal/reset releases Koin ViewModels, coroutines, observers and registrations; retained tabs preserve intended state only. Reentry uses correct fresh/restored scope; old registration disposal cannot remove a new guard",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "residual": "Physical-action/approval/recovery/receipt routes and their public transitions only. Global route registry, all tabs/screens, dependency lifecycle and every physical gesture/performance profile remain required."
+    },
+    {
+      "gate_id": "Q-NAV-10",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 238,
+      "original_required_tests": "Physical iPhone/iPad, Arabic RTL/English LTR: slow/full drag, short/fast flick, low-velocity release, reversal/cancel, repeated Back, opposite edge rejection, runtime language switch and background/lock/detach during gesture",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "residual": "Physical-action/approval/recovery/receipt routes and their public transitions only. Global route registry, all tabs/screens, dependency lifecycle and every physical gesture/performance profile remain required."
+    },
+    {
+      "gate_id": "Q-NAV-11",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 239,
+      "original_required_tests": "Measure finger tracking and release settlement separately, including 60/120 Hz where shipped hardware provides it; public platform-specific adjustments preserve Android/Desktop behavior and library ownership",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "residual": "Physical-action/approval/recovery/receipt routes and their public transitions only. Global route registry, all tabs/screens, dependency lifecycle and every physical gesture/performance profile remain required."
+    },
+    {
+      "gate_id": "Q-NAV-12",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 240,
+      "original_required_tests": "Navigation-host recompositions do not scale with 1,000+ pointer/key activity signals; measure frame time, retained entries/ViewModels and current-screen recomposition under scanning/scrolling",
+      "case_refs": [
+        "PO-PERF-002"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Physical-action/approval/recovery/receipt routes and their public transitions only. Global route registry, all tabs/screens, dependency lifecycle and every physical gesture/performance profile remain required."
+    },
+    {
+      "gate_id": "Q-DI-01",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 241,
+      "original_required_tests": "Verify all Koin platform/feature graphs with required parameters and scopes; domain/service dependencies resolve without UI; no screen ViewModel singleton or hidden second database/master instance",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "residual": "Cashier/master/session lifetime separation only where cited. Complete all-platform feature dependency graphs and entry-scope teardown inventory remain."
+    },
+    {
+      "gate_id": "Q-DI-02",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 242,
+      "original_required_tests": "Application/master scope outlives cashier login. Human-session scope closes on logout/revocation; entry scope closes on pop/reset; collector/resource teardown is observable and leak-checked",
+      "case_refs": [
+        "PO-PHY-003",
+        "PO-AUTH-003",
+        "PO-AUTH-005",
+        "PO-RES-008"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Cashier/master/session lifetime separation only where cited. Complete all-platform feature dependency graphs and entry-scope teardown inventory remain."
+    },
+    {
+      "gate_id": "Q-IMG-01",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 243,
+      "original_required_tests": "Coil image requests/cache keys include appropriate company/catalog revision and authorization scope; switching accounts/companies cannot expose private media through memory/disk cache",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "residual": "Image behavior not independently specified in this slice. All original cache/decoder/auth/resource/nonblocking-checkout obligations retained."
+    },
+    {
+      "gate_id": "Q-IMG-02",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 244,
+      "original_required_tests": "Thumbnail sizing, decode limits, bounded cache and cancellation handle large/corrupt/unsupported images, offline placeholders, permission revocation, scrolling and repeated navigation without main-thread blocking or unbounded retained bitmaps",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "residual": "Image behavior not independently specified in this slice. All original cache/decoder/auth/resource/nonblocking-checkout obligations retained."
+    },
+    {
+      "gate_id": "Q-IMG-03",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 245,
+      "original_required_tests": "Test configured platform fetchers/decoders/HTTP stack and cache cleanup on all targets; image failures never prevent item selection, authoritative price/stock validation or local checkout",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "residual": "Image behavior not independently specified in this slice. All original cache/decoder/auth/resource/nonblocking-checkout obligations retained."
+    },
+    {
+      "gate_id": "Q-UX-01",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 255,
+      "original_required_tests": "Arabic/English resource, plural and placeholder parity covers shared and native prompts/notifications/menus; reviewed explicit allowlist only; no release fallback concealing missing translation",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "residual": "Specific genuine physical business journeys and recovery/permission/error UI only. Full original activity/admin/setup/localization/accessibility rehearsal remains where not explicitly covered."
+    },
+    {
+      "gate_id": "Q-UX-02",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 256,
+      "original_required_tests": "RTL layout, directional icons, chart/table reading order, mixed-direction numbers/barcodes/serials and receipts; runtime language changes preserve the order and do not swap amount interpretation",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "residual": "Specific genuine physical business journeys and recovery/permission/error UI only. Full original activity/admin/setup/localization/accessibility rehearsal remains where not explicitly covered."
+    },
+    {
+      "gate_id": "Q-UX-03",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 257,
+      "original_required_tests": "Touch targets, keyboard-only paths, scanner focus, shortcuts, text scaling, contrast, error announcements and TalkBack/VoiceOver/Desktop assistive behavior qualified where available",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "residual": "Specific genuine physical business journeys and recovery/permission/error UI only. Full original activity/admin/setup/localization/accessibility rehearsal remains where not explicitly covered."
+    },
+    {
+      "gate_id": "Q-UX-04",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 258,
+      "original_required_tests": "Common sale is few clear steps with no routine technical dialogs; variant/modifier/weight selection asks only applicable information. Exceptions show a specific next action, not raw stack traces",
+      "case_refs": [
+        "PO-BIZ-001",
+        "PO-BIZ-015",
+        "PO-PHY-001"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Specific genuine physical business journeys and recovery/permission/error UI only. Full original activity/admin/setup/localization/accessibility rehearsal remains where not explicitly covered."
+    },
+    {
+      "gate_id": "Q-UX-05",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 259,
+      "original_required_tests": "Test rapid scan, duplicate key-repeat, scanner-as-keyboard suffix, simultaneous touchscreen input, modal manager approval, payment uncertainty and print failure; no hidden second submit",
+      "case_refs": [
+        "PO-BIZ-006",
+        "PO-PHY-002",
+        "PO-PHY-009",
+        "PO-PHY-011",
+        "PO-PHY-012",
+        "PO-PHY-013",
+        "PO-RACE-001"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Specific genuine physical business journeys and recovery/permission/error UI only. Full original activity/admin/setup/localization/accessibility rehearsal remains where not explicitly covered."
+    },
+    {
+      "gate_id": "Q-UX-06",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 260,
+      "original_required_tests": "Resumable setup/import/training/live transition produces no duplicate opening stock/float and no training fiscal/sync data. Missing optional standby never blocks a valid one-device launch",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "residual": "Specific genuine physical business journeys and recovery/permission/error UI only. Full original activity/admin/setup/localization/accessibility rehearsal remains where not explicitly covered."
+    },
+    {
+      "gate_id": "Q-UX-07",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 261,
+      "original_required_tests": "Full restaurant rehearsal: table/order/partial send/modifier/start/cancel/remake/split tender/split bill/handoff/served unpaid incident/later collection/shift close",
+      "case_refs": [
+        "PO-BIZ-002",
+        "PO-BIZ-003",
+        "PO-BIZ-016",
+        "PO-BIZ-017",
+        "PO-BIZ-018",
+        "PO-BIZ-019",
+        "PO-LIT-002",
+        "PO-LIT-003"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Specific genuine physical business journeys and recovery/permission/error UI only. Full original activity/admin/setup/localization/accessibility rehearsal remains where not explicitly covered."
+    },
+    {
+      "gate_id": "Q-UX-08",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 262,
+      "original_required_tests": "Full clothing rehearsal: variants/barcodes/discount/partial return/exchange/inspection/tender difference; remaining entitlement and cost reconcile",
+      "case_refs": [
+        "PO-BIZ-004",
+        "PO-BIZ-005",
+        "PO-BIZ-013",
+        "PO-LIT-004",
+        "PO-LIT-005",
+        "PO-LIT-007"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Specific genuine physical business journeys and recovery/permission/error UI only. Full original activity/admin/setup/localization/accessibility rehearsal remains where not explicitly covered."
+    },
+    {
+      "gate_id": "Q-UX-09",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 263,
+      "original_required_tests": "Full supermarket rehearsal: fast scan/scale/pack/expiry/promotion/partial receipt/count/last-unit race/closing; price and unit conversions remain legible and exact",
+      "case_refs": [
+        "PO-BIZ-006"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Specific genuine physical business journeys and recovery/permission/error UI only. Full original activity/admin/setup/localization/accessibility rehearsal remains where not explicitly covered."
+    },
+    {
+      "gate_id": "Q-UX-10",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 264,
+      "original_required_tests": "Full purchasing/admin rehearsal: catalog import → price/policy release → partial delivery/inspection → invoice mismatch → authorized payment/credit → report with one offline branch",
+      "case_refs": [
+        "PO-BIZ-009"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Specific genuine physical business journeys and recovery/permission/error UI only. Full original activity/admin/setup/localization/accessibility rehearsal remains where not explicitly covered."
+    },
+    {
+      "gate_id": "Q-PERF-01",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 282,
+      "original_required_tests": "Nominal healthy LAN/qualified device: client submit to durable response p95 ≤ 500 ms, p99 ≤ 1 s; excludes human/terminal time, paper printing and central/standby acknowledgement. Checkpoint writes remain enabled",
+      "case_refs": [
+        "PO-RACE-003",
+        "PO-PERF-001"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Local physical-observation workload, resource safety and stated provisional measurements only. Full nominal P0/P1/P2 mixed business datasets, hardware budgets, source-to-evidence qualification and actual central backlog measurement still required."
+    },
+    {
+      "gate_id": "Q-PERF-02",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 283,
+      "original_required_tests": "Cached/local indexed product lookup p95 ≤ 150 ms; scan/key acceptance and navigation response p95 ≤ 100 ms. Measure stale/filtered query paths and actual rendering separately",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "residual": "Local physical-observation workload, resource safety and stated provisional measurements only. Full nominal P0/P1/P2 mixed business datasets, hardware budgets, source-to-evidence qualification and actual central backlog measurement still required."
+    },
+    {
+      "gate_id": "Q-PERF-03",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 284,
+      "original_required_tests": "Target smooth 60 Hz interactions on qualified baseline hardware; record p95 frame time, missed frames and startup time. Long import/sync/image work must not block input; lower-refresh devices are measured at their supported refresh",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "residual": "Local physical-observation workload, resource safety and stated provisional measurements only. Full nominal P0/P1/P2 mixed business datasets, hardware budgets, source-to-evidence qualification and actual central backlog measurement still required."
+    },
+    {
+      "gate_id": "Q-PERF-04",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 285,
+      "original_required_tests": "Drain 250,000 queued events while new business continues; catch-up sustained throughput ≥ 2× the measured incoming event rate and bounded memory. Report elapsed time and restart/resume progress; no fixed internet speed is assumed",
+      "case_refs": [
+        "PO-PERF-002"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Local physical-observation workload, resource safety and stated provisional measurements only. Full nominal P0/P1/P2 mixed business datasets, hardware budgets, source-to-evidence qualification and actual central backlog measurement still required."
+    },
+    {
+      "gate_id": "Q-PERF-05",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 286,
+      "original_required_tests": "Execute 24 h N2 operation and 72 h mixed connected/reconnecting soak at P1; ledger/entitlement reconciliation exact, no lost committed operation, crash, monotonic leak or unbounded queue",
+      "case_refs": [
+        "PO-PERF-001"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Local physical-observation workload, resource safety and stated provisional measurements only. Full nominal P0/P1/P2 mixed business datasets, hardware budgets, source-to-evidence qualification and actual central backlog measurement still required."
+    },
+    {
+      "gate_id": "Q-PERF-06",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 287,
+      "original_required_tests": "Establish platform budgets in the foundation benchmark before feature growth; record peak/RSS/managed/native/bitmap/queue usage. After warm-up and repeated scope teardown, retained resource counts return to their designed bound; do not use a single JVM heap number for iOS",
+      "case_refs": [
+        "PO-PERF-001",
+        "PO-PERF-002"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Local physical-observation workload, resource safety and stated provisional measurements only. Full nominal P0/P1/P2 mixed business datasets, hardware budgets, source-to-evidence qualification and actual central backlog measurement still required."
+    },
+    {
+      "gate_id": "Q-PERF-07",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 288,
+      "original_required_tests": "Provisional same-master ready-to-serve target ≤ 60 s at P1 after process launch and healthy storage; excludes user reopening a terminated mobile app and OS boot time. Pending outcomes remain recoverable",
+      "case_refs": [
+        "PO-RES-008",
+        "PO-PERF-001"
+      ],
+      "status": "UNEXECUTED",
+      "design_scope": "LOCAL_CONTRIBUTION_ONLY",
+      "residual": "Local physical-observation workload, resource safety and stated provisional measurements only. Full nominal P0/P1/P2 mixed business datasets, hardware budgets, source-to-evidence qualification and actual central backlog measurement still required."
+    },
+    {
+      "gate_id": "Q-PERF-08",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "line": 289,
+      "original_required_tests": "Provisional planned handover target ≤ 15 min at P1 once prepared target/network are available; show drain/copy/activation times. No safety shortcut to meet a stopwatch; emergency recovery has measured checkpoint-specific RTO",
+      "case_refs": [],
+      "status": "UNEXECUTED",
+      "design_scope": "NOT_FULLY_DESIGNED_IN_THIS_SLICE",
+      "residual": "Local physical-observation workload, resource safety and stated provisional measurements only. Full nominal P0/P1/P2 mixed business datasets, hardware budgets, source-to-evidence qualification and actual central backlog measurement still required."
+    }
+  ]
+}

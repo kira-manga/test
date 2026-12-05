@@ -83,11 +83,25 @@ internal suspend fun prepareRetailApplication(kind: SalesRecordingKind, operatio
                     capture = view.requireStockRelational().beginReadEvidence(context)
                 // Raw fact/Start/UNKNOWN ancestry was fully qualified BEFORE collection capture.
                 // Accounting captures only actual money/order/custody/link sources, never stock.
-                prepareRetailPaymentApplication(fact, parent, readCollection(view, slot.target.documentId), view, context, supervised, capture)
+                val cut = readCollection(view, slot.target.documentId,
+                    verifiedPaymentStart = slot.target.intentOperationId.takeIf {
+                        !supervised && phase == LocalJournalFactPhaseV3.ORIGINAL
+                    })
+                prepareRetailPaymentApplication(fact, parent, cut, view, context, supervised, capture)
             }
-            SalesRecordingKind.REFUND_ATTESTATION -> prepareRetailRefundApplication(fact, parent,
-                readAcceptedReturn(view, checkNotNull(slot.target.originalSaleId), checkNotNull(slot.target.originalClaimId), slot.target.documentId),
-                LocalSalesStorage.cash(view, slot.target.sessionId), view, context, supervised)
+            SalesRecordingKind.REFUND_ATTESTATION -> {
+                suspend fun acceptedReturn(sources: CommandReadView): LocalReturnCut =
+                    readAcceptedReturn(sources, checkNotNull(slot.target.originalSaleId),
+                        checkNotNull(slot.target.originalClaimId), slot.target.documentId)
+
+                val owner = commerceSourceOwner(view)
+                val cut = if (!supervised && phase == LocalJournalFactPhaseV3.ORIGINAL &&
+                    !context.actionApprovalRequested && owner != null && owner.returnPaymentOriginals == null)
+                    owner.withReturnStockOriginals(::acceptedReturn)
+                else acceptedReturn(view)
+                prepareRetailRefundApplication(fact, parent, cut, LocalSalesStorage.cash(view, slot.target.sessionId),
+                    view, context, supervised)
+            }
         }
     } catch (unavailable: LocalSalesSourceUnavailable) {
         capture?.discard()

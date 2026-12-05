@@ -1,0 +1,57 @@
+{
+  "specification_version": "kitchen-station-rpc-workflow/v1",
+  "frozen_utc": "2026-11-04T09:29:47Z",
+  "execution_status": "NOT_RUN",
+  "requirements_review_status": "PENDING",
+  "tested_source_revision": "UNBOUND",
+  "case_count": 8,
+  "case_ids": [
+    "KRPC-001",
+    "KRPC-002",
+    "KRPC-003",
+    "KRPC-004",
+    "KRPC-005",
+    "KRPC-006",
+    "KRPC-007",
+    "KRPC-008"
+  ],
+  "outcome_row_count": 40,
+  "outcome_count_by_layer": {
+    "L0": 1,
+    "L3": 32,
+    "L1": 3,
+    "L4": 1,
+    "L6": 3
+  },
+  "frozen_initial_outcomes": "All NOT_RUN; real execution records are separate and cannot rewrite this frozen initial ledger.",
+  "base_freeze": {
+    "specification_version": "kitchen-board-actions/v1",
+    "path": "../../freezes/kitchen-board-actions-v1/freeze-manifest.json",
+    "sha256": "478d625d7e0230a61d9870bd59575abfb84ea47a77308b49186231cafdea7b11",
+    "expectations": "Unchanged; reused by case and fixture reference."
+  },
+  "verification_boundary": "Bounded L0/L1 support, required whole non-device production L3 integration, and deferred L4/L6 runtime are separate outcomes. Existing KBA L2 and same-device L3 obligations remain unchanged.",
+  "correction_policy": "Independently derive and separately version any specification correction with rationale; retain v1 and its initial or actual outcomes.",
+  "artifacts": [
+    {
+      "path": "README.md",
+      "sha256": "0544af01e1d2bbe0c5d4f485114a34d8aed7668a3d6819f02dba67da588b9e62"
+    },
+    {
+      "path": "cases.md",
+      "sha256": "f3f2eb61e092ecf7ccdb2f4e58e78dfb57c37a3ef3b33e056b46028e371fa237"
+    },
+    {
+      "path": "fixtures.json",
+      "sha256": "fed1c2f7b875777a6ea95b37ea5f12bbb9eaece51390c9687194bdd9817e2828"
+    },
+    {
+      "path": "bindings.json",
+      "sha256": "9db5ca4e9ba9d822b8a1b450cd20ce149e24ab22465153d4cfd8e01192807740"
+    },
+    {
+      "path": "outcomes.csv",
+      "sha256": "0e7df5d79eb589f15fdd0e7a6cd36a76f7ecab4086deae07c9c496af8cb46791"
+    }
+  ]
+}

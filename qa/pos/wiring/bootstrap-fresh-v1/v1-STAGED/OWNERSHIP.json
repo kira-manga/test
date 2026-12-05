@@ -1,0 +1,51 @@
+{
+  "schema": "bootstrap-wiring-ownership/v1",
+  "designer": "/root/qa_bootstrap_fresh",
+  "whole_design_freeze_owner": "/root",
+  "freeze_sha256": "be1d50dc32096d01b44f25f035db96d1936dbc5a4d88a66235c54f6dfa97f609",
+  "designer_historical_isolation": "REQUIREMENTS_ONLY_THROUGH_FREEZE",
+  "wiring_author_and_post_freeze_executor_role": "/root/qa_bootstrap_fresh",
+  "explicit_transition": {
+    "path": "PHASE-TRANSITION.json",
+    "sha256": "cc30ef507a4c0f62162d9eee74e11d9837aa862a4bc94c03e15aec437e991048"
+  },
+  "current_context_source_blind": false,
+  "application_implementer_role_authorized": false,
+  "actual_execution_performed": false,
+  "future_run_executor": "UNASSIGNED_NOT_RUN",
+  "different_agent_reviewer": "UNASSIGNED_REQUIRED",
+  "independently_approved": false,
+  "component_implementers": [
+    {
+      "component": "Room initializer/security store",
+      "implementer": "UNESTABLISHED",
+      "reason": "No permitted ownership evidence establishing actual implementation author was inspected"
+    },
+    {
+      "component": "Offline installation contracts/consumer",
+      "implementer": "UNESTABLISHED",
+      "reason": "No permitted ownership evidence establishing actual implementation author was inspected"
+    },
+    {
+      "component": "JVM crypto/password factory",
+      "implementer": "UNESTABLISHED",
+      "reason": "No permitted ownership evidence establishing actual implementation author was inspected"
+    },
+    {
+      "component": "JVM grouped master service",
+      "implementer": "UNESTABLISHED",
+      "reason": "No permitted ownership evidence establishing actual implementation author was inspected"
+    },
+    {
+      "component": "Native root/custody/OS supervision provider",
+      "implementer": "UNESTABLISHED",
+      "reason": "No permitted ownership evidence establishing actual implementation author was inspected"
+    },
+    {
+      "component": "Staged recovery quarantine",
+      "implementer": "UNESTABLISHED",
+      "reason": "No permitted ownership evidence establishing actual implementation author was inspected"
+    }
+  ],
+  "note": "No attribution inferred from agent task names, coordination summaries, comments, or access to another agent design/review."
+}

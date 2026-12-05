@@ -51,7 +51,7 @@ internal fun windowsAcquirePhysicalNative(directory: Path, spec: PhysicalNativeF
         val directoryStamp = windowsSpoolDirectory(directory)
         val owner = JvmPhysicalSpoolProcessOwner.acquire(windowsSpoolIdentity(directoryStamp) + ":" + spec.filename)
         processOwner = owner
-        windowsSpoolEntries(directory, spec.layout, spec.filename, create)
+        windowsSpoolEntries(directory, spec.layout, spec.filename, create, spec.maxGenerations)
         val path = directory.resolve(spec.filename)
         val beforeFile = if (create) null else windowsSpoolFile(path, directoryStamp.ownerSid)
         val options = mutableSetOf<OpenOption>(StandardOpenOption.READ, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)
@@ -69,7 +69,7 @@ internal fun windowsAcquirePhysicalNative(directory: Path, spec: PhysicalNativeF
             namespace.identity, windowsSpoolIdentity(capturedFile), "sid=" + directoryStamp.ownerSid, cipher.identity)
         val owned = WindowsPhysicalSpoolFile(directory, path, opened, lock, owner, native, namespace,
             windowsSpoolIdentity(directoryStamp), directoryStamp.ownerSid, initializing = create, layout = spec.layout,
-            filename = spec.filename)
+            filename = spec.filename, maxGenerations = spec.maxGenerations)
         nativeFile = owned
         if (expected != null) check(expected == native)
         result = PhysicalNativeOpenV1.Opened(PhysicalNativeOwnedFileV1(native, owned, cipher))
@@ -88,19 +88,23 @@ internal fun windowsAcquirePhysicalNative(directory: Path, spec: PhysicalNativeF
                 if (cleaned) cleaned = processOwner?.release() ?: true
                 cleaned
             }
-            if (!complete) result = PhysicalNativeOpenV1.Held
+            if (!complete) result = PhysicalNativeOpenV1.Uncertain
         }
     }
     return result
 }
 
 /** Bounded listing of the installed leaf, bound to the opened namespace identity; untrusted metadata. */
-internal fun windowsListPhysicalNative(directory: Path, expectedDirectoryIdentity: String): List<String>? = try {
+internal fun windowsListPhysicalNative(
+    directory: Path,
+    expectedDirectoryIdentity: String,
+    maxGenerations: Int = LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS,
+): List<String>? = try {
     check(!Thread.currentThread().isInterrupted && directory.isAbsolute && directory.normalize() == directory &&
         directory.fileSystem === FileSystems.getDefault())
     val namespace = WindowsPhysicalJournalNamespace.capture(directory)
     check(namespace.identity == expectedDirectoryIdentity)
-    val names = windowsSpoolNames(directory, LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS)
+    val names = windowsSpoolNames(directory, maxGenerations)
     namespace.requireCurrent()
     names
 } catch (_: Exception) { null }
@@ -118,6 +122,7 @@ private class WindowsPhysicalSpoolFile(
     private var initializing: Boolean,
     private val layout: PhysicalNativeLayoutV1,
     private val filename: String,
+    private val maxGenerations: Int = LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS,
 ) : PhysicalSpoolFile {
     private val mutex = ReentrantLock()
     private val closed = AtomicBoolean(false)
@@ -129,10 +134,13 @@ private class WindowsPhysicalSpoolFile(
     override fun <T> access(block: () -> T): PhysicalSpoolAccess<T> {
         if (closed.get() || retired.get()) return PhysicalSpoolAccess.Held
         if (!mutex.tryLock()) return PhysicalSpoolAccess.Busy
+        // Full custody at the outermost access boundaries (and around every force); nested accesses
+        // and the IO chunks inside one access keep the in-process owner/lock/descriptor checks.
+        val outermost = mutex.holdCount == 1
         return try {
-            current()
+            if (outermost) current() else held()
             val value = block()
-            current()
+            if (outermost) current() else held()
             PhysicalSpoolAccess.Value(value)
         } catch (_: Exception) {
             retired.set(true)
@@ -160,7 +168,21 @@ private class WindowsPhysicalSpoolFile(
 
     override fun read(offset: Int, size: Int): ByteArray {
         layout.range(offset, size)
-        current()
+        return readRange(offset, size)
+    }
+
+    override fun readCatalogueEntries(firstSlot: Int, count: Int): ByteArray {
+        val offset = layout.catalogueEntryOffset(firstSlot, count)
+        return readRange(offset, count * LocalPhysicalJournalFormatV1.CELL_BYTES)
+    }
+
+    override fun readJournalCapacity(region: PhysicalJournalCapacityRegion): ByteArray {
+        check(layout == PhysicalNativeLayoutV1.JOURNAL)
+        return readRange(region.first.offset, region.byteLength)
+    }
+
+    private fun readRange(offset: Int, size: Int): ByteArray {
+        io()
         check(!initializing)
         val bytes = ByteArray(size)
         var transferred = false
@@ -168,12 +190,12 @@ private class WindowsPhysicalSpoolFile(
             val buffer = ByteBuffer.wrap(bytes)
             var position = offset.toLong()
             while (buffer.hasRemaining()) {
-                current()
+                held()
                 val count = channel.read(buffer, position)
                 check(count > 0)
                 position += count
             }
-            current()
+            io()
             transferred = true
             return bytes
         } finally { if (!transferred) bytes.fill(0) }
@@ -181,17 +203,17 @@ private class WindowsPhysicalSpoolFile(
 
     override fun overwrite(offset: Int, bytes: ByteArray) {
         layout.range(offset, bytes.size, writable = true)
-        current()
+        io()
         check(!initializing)
         val buffer = ByteBuffer.wrap(bytes)
         var position = offset.toLong()
         while (buffer.hasRemaining()) {
-            current()
+            held()
             val count = channel.write(buffer, position)
             check(count > 0)
             position += count
         }
-        current()
+        io()
     }
 
     override fun force() {
@@ -201,10 +223,19 @@ private class WindowsPhysicalSpoolFile(
         current()
     }
 
-    private fun current() {
+    /** IO inside an access already proven by [current] at its outermost boundary needs only [held]. */
+    private fun io() = if (mutex.isHeldByCurrentThread) held() else current()
+
+    /** In-process ownership: owner registration, process identity, open descriptors and the exclusive lock. */
+    private fun held() {
         processOwner.requireCurrent()
         check(!closed.get() && !retired.get() && !Thread.currentThread().isInterrupted && ProcessHandle.current().pid() == processId)
         check(channel.isOpen && fileLock.isValid && !fileLock.isShared && fileLock.position() == 0L && fileLock.size() == Long.MAX_VALUE)
+    }
+
+    /** Full custody: [held] plus the named namespace, directory/file identity, owner, size and leaf census. */
+    private fun current() {
+        held()
         namespace.requireCurrent()
         val directoryStamp = windowsSpoolDirectory(directory)
         check(windowsSpoolIdentity(directoryStamp) == directoryIdentity && directoryStamp.ownerSid == ownerSid)
@@ -213,7 +244,7 @@ private class WindowsPhysicalSpoolFile(
         val size = channel.size()
         check(file.size == size)
         if (initializing) check(size in 0L..layout.bytes.toLong()) else check(size == layout.bytes.toLong())
-        windowsSpoolEntries(directory, layout, filename, create = false)
+        windowsSpoolEntries(directory, layout, filename, create = false, maxGenerations = maxGenerations)
     }
 
     override fun capture(onRetirement: () -> Unit): PhysicalSpoolLease? {
@@ -324,11 +355,17 @@ private fun windowsSpoolNames(directory: Path, maximum: Int): List<String> {
 }
 
 /** Same closed-layout rules as the POSIX manager: canonical names only, append-only generations. */
-private fun windowsSpoolEntries(directory: Path, layout: PhysicalNativeLayoutV1, filename: String, create: Boolean) {
-    val target = layout.generationOf(filename) ?: error("physical.spool.filename")
+private fun windowsSpoolEntries(
+    directory: Path,
+    layout: PhysicalNativeLayoutV1,
+    filename: String,
+    create: Boolean,
+    maxGenerations: Int = LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS,
+) {
+    val target = layout.generationOf(filename, maxGenerations) ?: error("physical.spool.filename")
     var targetSeen = false
-    for (name in windowsSpoolNames(directory, LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS)) {
-        val generation = layout.generationOf(name) ?: error("physical.spool.entry")
+    for (name in windowsSpoolNames(directory, maxGenerations)) {
+        val generation = layout.generationOf(name, maxGenerations) ?: error("physical.spool.entry")
         if (name == filename) targetSeen = true
         if (create) check(generation < target)
     }

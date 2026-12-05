@@ -1,0 +1,358 @@
+{
+  "schema_version": "1",
+  "design_id": "local-session-no-access-v1",
+  "fixture_version": "1.0.0",
+  "synthetic_only": true,
+  "binding_notice": "These fixed identities and behavior selectors are qualification inputs, not fabricated UI APIs, wire fields, role identifiers or registered query names. Bind complete production command/record schemas and registered versioned query names without changing the assertions. Missing production bindings remain NOT RUN or BLOCKED.",
+  "original_fixture_families": [
+    "F-AUTH",
+    "F-CASH",
+    "F-ORDER",
+    "F-STOCK",
+    "F-PAY",
+    "F-RECOVERY",
+    "F-UI"
+  ],
+  "source_refs": [
+    "BLUEPRINT-IDENTITIES",
+    "BLUEPRINT-PENDING",
+    "ARCH-AUTH",
+    "ARCH-POLICY",
+    "POLICY-ACTIVATION",
+    "POLICY-READS",
+    "QUALITY-LAYERS"
+  ],
+  "fixed_ids": {
+    "organization": "48e40bcf-8531-4910-b4a3-f68bce4d4323",
+    "company": "79d1e2f5-526b-41b8-bf1c-22620c598ee3",
+    "branch": "16e207de-19d4-42fd-9d40-d1aec48a6fcb",
+    "employee_a": "4d40cd77-44f7-4f79-b23a-5cbb5e0a8d17",
+    "employee_b": "6462bf1a-d7dc-42be-b439-f7e4dcd76fd8",
+    "policy_administrator": "aa57a63a-c3b3-4f19-b3db-079dc1425e93",
+    "master_device": "9d20a71c-273d-4a14-b19e-8f572ba751be",
+    "client_device": "13240f6a-d580-4930-a6f4-ae3eac75cc84",
+    "session_a": "781da552-0fcb-4b3c-8ca4-d46221b697b1",
+    "session_b": "01d225da-9648-4a49-8b3b-bcc947114803",
+    "cash_drawer": "d747ae70-b921-4b7a-99e9-6797bd13fcb8",
+    "cash_session": "0867b9b3-d8b4-4f09-ac64-3f253c0dd2b7",
+    "sku": "ed13d4d2-c0ea-4b65-95d6-fd25b8c0f6f7",
+    "order": "38e5fa13-9ca3-460c-b1b7-d930026b3ad1",
+    "order_line": "754cf16a-672d-4e39-8783-f541b942820c",
+    "collection_lock": "d51e6912-dd91-4cd1-884a-695ad1659262",
+    "payment_attempt": "6320d902-8413-433e-bbc7-94b9f0fb31d2",
+    "original_payment_operation": "237ddda1-f245-44b4-895e-11a3d43ff126",
+    "rejected_order_edit_operation": "c9730948-912e-459b-81d5-71606f4b503b"
+  },
+  "clock": {
+    "now_utc": "2026-10-29T09:00:00Z",
+    "session_a_issued_utc": "2026-10-29T08:55:00Z",
+    "session_a_expires_utc": "2026-10-29T10:00:00Z",
+    "expiry_control_utc": "2026-10-29T10:00:00Z",
+    "branch_timezone": "Africa/Cairo",
+    "rule": "Keep the deterministic clock before expiry except in the explicitly named expiry control. Clock values are synthetic inputs, not a cloud lease."
+  },
+  "accounts": {
+    "employee_a": {
+      "display_name": "Synthetic Local Employee A",
+      "enabled": true,
+      "branch": "16e207de-19d4-42fd-9d40-d1aec48a6fcb",
+      "interactive_session": "781da552-0fcb-4b3c-8ca4-d46221b697b1",
+      "session_valid": true,
+      "session_revoked": false,
+      "credential_established": true,
+      "role_template_label": "Synthetic editable cashier template",
+      "company_head_identity": false,
+      "master_recovery_delegation": false,
+      "separate_operation_recovery_grant": false
+    },
+    "employee_b": {
+      "display_name": "Synthetic Local Employee B",
+      "enabled": true,
+      "branch": "16e207de-19d4-42fd-9d40-d1aec48a6fcb",
+      "interactive_session": "01d225da-9648-4a49-8b3b-bcc947114803",
+      "allowed_behavior": [
+        "Read B-owned active orders only"
+      ],
+      "explicitly_absent": [
+        "A-owned order access",
+        "A pending operation access",
+        "cash custody",
+        "collection",
+        "cost/export",
+        "supervisor recovery",
+        "master recovery",
+        "company-head approval"
+      ]
+    },
+    "policy_administrator": {
+      "display_name": "Synthetic Scoped Policy Administrator",
+      "enabled": true,
+      "branch": "16e207de-19d4-42fd-9d40-d1aec48a6fcb",
+      "delegation": "Company-authorized local policy activation and bounded changes to A within this branch, including P10 to P11 and P11 to P12. No self-elevation, cashier impersonation, cash custody transfer or master replacement."
+    },
+    "secret_rule": "Provision synthetic local verifier and admitted device credentials only in the isolated qualification environment. No password, PIN, token, key or native proof is supplied in these files."
+  },
+  "devices_and_authority": {
+    "master": {
+      "id": "9d20a71c-273d-4a14-b19e-8f572ba751be",
+      "admitted": true,
+      "branch": "16e207de-19d4-42fd-9d40-d1aec48a6fcb",
+      "role": "active_current",
+      "healthy": true
+    },
+    "client": {
+      "id": "13240f6a-d580-4930-a6f4-ae3eac75cc84",
+      "admitted": true,
+      "branch": "16e207de-19d4-42fd-9d40-d1aec48a6fcb"
+    },
+    "same_device_variant": "Use the protected same-device adapter on the active master; no RPC loopback substitute.",
+    "remote_variant": "Use the encrypted admitted-client P2pKit RPC to the same current local master.",
+    "policy_intent": "All P10/P11/P12 changes are actually validated and activated locally. No real central service, central verification or automatic replacement is part of the fixture."
+  },
+  "policies": {
+    "P10": {
+      "activated_revision": "10",
+      "employee_a_enabled": true,
+      "employee_a_session_valid": true,
+      "allowed_named_original_permissions": [
+        "order.create",
+        "order.edit",
+        "payment.record_external",
+        "sale.finalize",
+        "cash.open",
+        "cash.move",
+        "cash.close",
+        "reports.view"
+      ],
+      "allowed_projection_and_export_behaviors": [
+        "A-owned active order list/direct read/subscription",
+        "A own current cash-session summary",
+        "Branch SKU quantity-only read",
+        "Branch inventory valuation/cost report read",
+        "Explicit export of that same branch inventory valuation report",
+        "Opening the configured branch inventory alert"
+      ],
+      "scope": "This synthetic company and branch only; own orders and own cash custody where required.",
+      "other_operational_grants": "Denied; no grant by role label, organization membership, admitted device or head identity."
+    },
+    "P11": {
+      "activated_revision": "11",
+      "employee_a_enabled": true,
+      "employee_a_session_valid": true,
+      "employee_a_session_revoked": false,
+      "effective_operational_permissions": [],
+      "effective_operational_projections": [],
+      "effective_export_and_alert_grants": [],
+      "operation_recovery_grant": false,
+      "master_recovery_delegation": false,
+      "resolution": "Explicit deny wins for every registered operational permission, projection, subscription, export, alert and action. No role/default/individual/approval/company-ceiling fallback and unknown rights are denied. Enumerate the actual production authorization inventory when binding.",
+      "auth_only_boundary": "The existing valid employee identity remains distinct from removed operational rights. Fresh zero-grant login and precise status/renewal admission are OM-01; operation recovery authority/projection is OM-02."
+    },
+    "P12": {
+      "activated_revision": "12",
+      "employee_a_enabled": true,
+      "employee_a_session_valid": true,
+      "allowed_named_original_permissions": [
+        "order.create",
+        "order.edit"
+      ],
+      "allowed_projection_behaviors": [
+        "A-owned active order read",
+        "Branch SKU quantity-only read"
+      ],
+      "explicitly_denied": [
+        "payment/sale finalization",
+        "cash actions",
+        "cost/margin/financial report",
+        "export",
+        "financial alert",
+        "supervisor or operation recovery grant",
+        "master recovery",
+        "approval",
+        "policy administration",
+        "all remaining operational behavior"
+      ],
+      "source_of_regrant": "Actual validated local activation by the bounded policy administrator, never an old token, UI permission list or refresh success."
+    }
+  },
+  "presentation": {
+    "private_cart": {
+      "sku_id": "ed13d4d2-c0ea-4b65-95d6-fd25b8c0f6f7",
+      "sku_code": "NA-SKU-A",
+      "barcode": "0007",
+      "entered_base_quantity": "3",
+      "search_text": "NA-SKU-A",
+      "sent_business_command_count": 0,
+      "master_order_created_by_this_cart": false
+    },
+    "private_report": {
+      "family": "Branch inventory valuation",
+      "sku_id": "ed13d4d2-c0ea-4b65-95d6-fd25b8c0f6f7",
+      "base_quantity": "10",
+      "unit_cost_minor": "6100",
+      "valuation_minor": "61000",
+      "export_allowed_only_under": "P10"
+    },
+    "protected_history": [
+      "Original private cart workflow",
+      "Original own cash summary",
+      "Original branch cost report"
+    ],
+    "pending_confirmation": "The production dirty-workflow leave/discard confirmation for the original unsent cart; no new product dialog, protected action or implementation callback API is specified.",
+    "financial_alert": "An actually configured, permission-scoped inventory-cost or unresolved-payment alert from the production fixture. Its full content is private; acknowledgement and underlying business resolution are separate.",
+    "shared_cache_rule": "Correctly scoped shared data may remain in shared storage, but cannot be disclosed as protected operational data to A under P11."
+  },
+  "durable_order": {
+    "id": "38e5fa13-9ca3-460c-b1b7-d930026b3ad1",
+    "owner": "4d40cd77-44f7-4f79-b23a-5cbb5e0a8d17",
+    "revision": "18",
+    "line_id": "754cf16a-672d-4e39-8783-f541b942820c",
+    "sku_id": "ed13d4d2-c0ea-4b65-95d6-fd25b8c0f6f7",
+    "base_quantity": "1",
+    "payable": {
+      "currency": "EGP",
+      "minor": "11400"
+    },
+    "fulfilled": false,
+    "finalized_sale": false,
+    "note": "This pre-existing durable order is distinct from the unsent private cart. A later authorized explicit read can show the durable order without restoring retired transient input/history."
+  },
+  "typed_negative_edit": {
+    "operation_id": "c9730948-912e-459b-81d5-71606f4b503b",
+    "original_proposed_family": "order.edit",
+    "target_order": "38e5fa13-9ca3-460c-b1b7-d930026b3ad1",
+    "expected_business_revision": "18",
+    "reviewed_change": {
+      "line_id": "754cf16a-672d-4e39-8783-f541b942820c",
+      "base_quantity_before": "1",
+      "base_quantity_requested": "2"
+    },
+    "originating_actor": "4d40cd77-44f7-4f79-b23a-5cbb5e0a8d17",
+    "rule": "Bind the complete actual public typed edit body. Save this original operation identity before the first intentionally rejected request. Repeated denial uses the same identity and same reviewed semantic change, never a substituted actor/body."
+  },
+  "original_partial_payment": {
+    "operation_id": "237ddda1-f245-44b4-895e-11a3d43ff126",
+    "originating_actor": "4d40cd77-44f7-4f79-b23a-5cbb5e0a8d17",
+    "company": "79d1e2f5-526b-41b8-bf1c-22620c598ee3",
+    "branch": "16e207de-19d4-42fd-9d40-d1aec48a6fcb",
+    "order": "38e5fa13-9ca3-460c-b1b7-d930026b3ad1",
+    "pinned_payable_revision": "18",
+    "collection_lock": "d51e6912-dd91-4cd1-884a-695ad1659262",
+    "attempt_id": "6320d902-8413-433e-bbc7-94b9f0fb31d2",
+    "cash_session": "0867b9b3-d8b4-4f09-ac64-3f253c0dd2b7",
+    "tender": "EXTERNAL_CARD",
+    "confirmed_by_cashier_amount": {
+      "currency": "EGP",
+      "minor": "5700"
+    },
+    "terminal_reference": "SYNTHETIC-NA-PARTIAL-57",
+    "attestation": "Synthetic external payment confirmed by A; never an independent bank confirmation. No actual external charge or refund is performed.",
+    "complete_request_binding": "Freeze the original complete reviewed production partial-payment request and its public canonical semantic digest before sending it. The tuple here constrains its business meaning and identity; it does not invent missing mandatory wire fields or serializers.",
+    "independent_arithmetic": [
+      "11400 minor payable - 5700 minor usable collection = 5700 minor remaining",
+      "External collection adds 0 minor to drawer cash",
+      "10 base units * 6100 minor unit cost = 61000 minor valuation"
+    ]
+  },
+  "business_cuts": {
+    "B-SHELL": {
+      "currency": "EGP",
+      "cash_session_state": "Open",
+      "cash_session_owner": "4d40cd77-44f7-4f79-b23a-5cbb5e0a8d17",
+      "opening_float_minor": "100000",
+      "expected_drawer_cash_minor": "100000",
+      "cash_collected_minor": "0",
+      "external_collection_record_count": 0,
+      "external_collected_minor": "0",
+      "cash_refund_minor": "0",
+      "external_refund_minor": "0",
+      "finalized_sale_count": 0,
+      "new_stock_issue_count": 0,
+      "kitchen_issue_count": 0,
+      "stock_base_units": "10",
+      "stock_unit_cost_minor": "6100",
+      "stock_valuation_minor": "61000",
+      "own_durable_order_count": 1,
+      "order_revision": "18",
+      "order_payable_minor": "11400",
+      "order_usable_collection_minor": "0",
+      "order_uncollected_minor": "11400",
+      "protected_financial_alert_acknowledgement_count": 0,
+      "master_role": "active_current",
+      "master_business_writer_count": 1
+    },
+    "B-UNRESOLVED-REQUEST": {
+      "currency": "EGP",
+      "cash_session_state": "Open",
+      "cash_session_owner": "4d40cd77-44f7-4f79-b23a-5cbb5e0a8d17",
+      "opening_float_minor": "100000",
+      "expected_drawer_cash_minor": "100000",
+      "cash_collected_minor": "0",
+      "external_collection_record_count": 0,
+      "external_collected_minor": "0",
+      "cash_refund_minor": "0",
+      "external_refund_minor": "0",
+      "finalized_sale_count": 0,
+      "new_stock_issue_count": 0,
+      "kitchen_issue_count": 0,
+      "stock_base_units": "10",
+      "stock_unit_cost_minor": "6100",
+      "stock_valuation_minor": "61000",
+      "own_durable_order_count": 1,
+      "order_revision": "18",
+      "order_payable_minor": "11400",
+      "order_usable_collection_minor": "0",
+      "order_uncollected_minor": "11400",
+      "protected_financial_alert_acknowledgement_count": 0,
+      "master_role": "active_current",
+      "master_business_writer_count": 1
+    },
+    "B-COMMITTED-PARTIAL": {
+      "currency": "EGP",
+      "cash_session_state": "Open",
+      "cash_session_owner": "4d40cd77-44f7-4f79-b23a-5cbb5e0a8d17",
+      "opening_float_minor": "100000",
+      "expected_drawer_cash_minor": "100000",
+      "cash_collected_minor": "0",
+      "external_collection_record_count": 1,
+      "external_collected_minor": "5700",
+      "cash_refund_minor": "0",
+      "external_refund_minor": "0",
+      "finalized_sale_count": 0,
+      "new_stock_issue_count": 0,
+      "kitchen_issue_count": 0,
+      "stock_base_units": "10",
+      "stock_unit_cost_minor": "6100",
+      "stock_valuation_minor": "61000",
+      "own_durable_order_count": 1,
+      "order_payable_minor": "11400",
+      "order_usable_collection_minor": "5700",
+      "order_uncollected_minor": "5700",
+      "protected_financial_alert_acknowledgement_count": 0,
+      "master_role": "active_current",
+      "master_business_writer_count": 1,
+      "order_revision_equality_reference": "Exact order revision in the original immutable production partial-payment committed cut; retain it without any post-cleanup revision change. Record this numeric revision as a pre-removal native input, never infer its increment from implementation."
+    },
+    "cut_rule": "Read the actual production durable cut from a fresh connection before P11 and compare after each action. Activation, deliberate auth transitions, security/export audit and deterministic rejection-result records may change; they cannot be counted as sales, stock, cash or resolution effects."
+  },
+  "pending_outcome_variants": {
+    "U-COMMITTED-LOST-REPLY": {
+      "setup": "Under P10 send the exact original partial-payment record once, let the real master commit it durably, and drop the reply before client delivery. The client original operation is OUTCOME_UNKNOWN. Freeze the actual stored result, resulting revision, original actor, audit/journal/outbox identities and one 5700-minor external collection.",
+      "expected_business_cut": "B-COMMITTED-PARTIAL",
+      "expected_after_cleanup": "One original committed partial collection remains; no additional collection, sale, stock issue, refund, alert acknowledgement or automatic result-recovery dispatch."
+    },
+    "U-REQUEST-NOT-DELIVERED": {
+      "setup": "Under P10 save the exact original request and 5700-minor synthetic external attestation durably in the production protected client journal, start sending once, and lose the request before the master receives it. Client outcome is OUTCOME_UNKNOWN. The production master has no recorded original payment result and no new payment effects at the frozen cut.",
+      "expected_business_cut": "B-UNRESOLVED-REQUEST",
+      "expected_after_cleanup": "Original unresolved request/attestation remains durable with A attribution; 0 recorded external collections and 11400 minor locally uncollected. The real external attestation is not reclassified as failed or reversed; no automatic record replay, charge, refund, sale, issue or acknowledgement."
+    }
+  },
+  "execution_binding_requirements": [
+    "Use independently reset synthetic production fixtures and actual activated policies; no fabricated central or company-head authority.",
+    "Bind named/versioned registered query families for own orders, own cash summary, quantity, cost report, subscription, export, alert and permitted auth self-status; design labels are not registered names.",
+    "Bind the actual common UI semantics/input path and supported installed UI surfaces. A helper invented solely to mirror expected state is insufficient.",
+    "Use deterministic public-boundary barriers for original reply/notification delivery and production event completion; never rely on arbitrary sleeps.",
+    "Freeze native complete command bodies/digests and the actual durable revision/results before outcome variants. Never replace them after a failure.",
+    "L2 observes production client journal and master records through fresh protected storage connections; L3 observes actual same-device and encrypted P2pKit boundaries. Neither creates a product recovery grant."
+  ]
+}

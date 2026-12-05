@@ -32,7 +32,8 @@ public class LocalCatalogUnpricedArrivalOriginalSourcesV2(
             val sku = signed.definition
             if (native.skus[sku.publicationId] != signed || sku.skuId != id) return null
             val publication = command.aggregateSource(LocalConfigurationProfile.key(LocalConfigurationProfile.PUBLICATION, sku.publicationId)) ?: return null
-            if (decodeRecord(command.scope, publication.row).signedSku() != signed || publication.row.revision != Revision(0)) return null
+            val publicationRecord = decodeRecord(command.scope, publication.row)
+            if (publicationRecord.signedSku() != signed || publicationRecord.revision != Revision(0)) return null
             val product = sku.productDefinition ?: return null
             if (product.id != sku.productId || localCatalogProductShapeRejection(sku) != null) return null
             val relevant = localCatalogProductRelevantDefinitions(sku.productId, sku.skuId, native.skus.values.map { it.definition })

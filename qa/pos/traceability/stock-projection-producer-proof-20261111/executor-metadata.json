@@ -1,0 +1,11 @@
+{
+  "result": "SIGNED_STOCK_PROJECTION_PROOF_PAIR_NOT_EXECUTED",
+  "source_revision": "e383fbc8c9987f6d777aab498280211c5239efc1",
+  "working_tree_dirty": false,
+  "apk": "ukkera-pos-runtime-tests.apk",
+  "apk_bytes": 5406403,
+  "apk_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "build_command": ":apps:android-runtime-tests:assembleLocalTesting",
+  "limits": "Only one protected stock projection preparation shares normally completed immutable producer proof. Every actual original lookup/full identity comparison, direct-source/selected-write/current-row/claim/range check and authorization remains. finally clears proof on success/failure/cancellation before PreparedRead returns. Existing bounded bookkeeping falls back to full proof. No stored format, native authority/custody, frozen executor/assertion or original unsplit shared30000-ms native-budget change. Not a proven process-exit cause or native financial fix. All unknown originals stay unresolved. Independent source/semantic qualification and full financial/platform/Epic/owner acceptance remain open. Packaging is not native qualification, independent review or owner acceptance."
+}

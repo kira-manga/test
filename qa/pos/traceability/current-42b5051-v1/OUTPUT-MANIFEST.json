@@ -1,0 +1,130 @@
+{
+  "schema": "current-source-traceability-candidate-packet/v1",
+  "version": "local-traceability-current-v1/candidate-001",
+  "status": "CANDIDATE_PENDING_SEPARATE_LEAD_METADATA_REVIEW_AND_INTEGRATION",
+  "source_fingerprint_sha256": "42b5051f566e19ffa01f2d218c1b3e72c74e541e17a69a13b6565c575c0c7069",
+  "files": [
+    {
+      "path": "AUTH-PARTIAL-SLICES.json",
+      "sha256": "3f90fd92c3f4190042d34953b557b7819d68fc10bb0dbd7534ce4a8c52225df6",
+      "bytes": 35219
+    },
+    {
+      "path": "BLOCKERS.json",
+      "sha256": "c52b7033ca081ba89ca7f003e60dd8e354aa0246b2aa2b432fb8d4f60b543948",
+      "bytes": 7732
+    },
+    {
+      "path": "CHECKPOINT-SNAPSHOTS.json",
+      "sha256": "37440c54563167e37981645f9c40b822ed86c6fab0bbb01cddbf9e6fe0956dcb",
+      "bytes": 8316
+    },
+    {
+      "path": "CSV-REGISTRY.json",
+      "sha256": "64693bca9761670f3561d6c3a109d0e72135ee2f8fbdd1ede3a7fe7c36bbaf65",
+      "bytes": 4214
+    },
+    {
+      "path": "CURRENT-COMPONENT-PATHS.json",
+      "sha256": "d17f887c4b4673e9358e59368b1f8ee420750fc495200997c3ff5ce1712c7ec3",
+      "bytes": 64053
+    },
+    {
+      "path": "CURRENT-SOURCE-MANIFEST.json",
+      "sha256": "f2b895f67d4b4d1cb79e6b1efb218aaed4554ff92fcedfb904eed78a4b6b9d21",
+      "bytes": 149260
+    },
+    {
+      "path": "CURRENT-SOURCE.json",
+      "sha256": "8c0c50fa96c38e3dd1bc7e166587c0dbfd6237f4afa878f77327914932908cd7",
+      "bytes": 1819
+    },
+    {
+      "path": "EVIDENCE-REGISTRY.json",
+      "sha256": "ab0c84d0e9a961c613e31003d2fc7a3013861d86821441d809b1f249d4e73535",
+      "bytes": 10273
+    },
+    {
+      "path": "FROZEN-REFERENCE-RESOLUTION.json",
+      "sha256": "ef9e006e46a2c5864faed4045dbd658db0fab54483331cad21c9d43a0f5b2903",
+      "bytes": 11130
+    },
+    {
+      "path": "GENERATION-VALIDATION.json",
+      "sha256": "319f0aba4d57dc3585de596246075dd792891fd50318ba5737db9ae7b111e83b",
+      "bytes": 1419
+    },
+    {
+      "path": "HISTORICAL-BASELINE.json",
+      "sha256": "34b888a85d5ac5a742cbd5b925fb557659e6c0c0255acd7fe23711dce3b2d4af",
+      "bytes": 10702
+    },
+    {
+      "path": "INPUT-PINS.json",
+      "sha256": "2c383ea579826d6ba89b8564fe297be79052a0f0b2ca940029d28689458579b2",
+      "bytes": 987810
+    },
+    {
+      "path": "OWNERSHIP.json",
+      "sha256": "c341a55cd3e8826f1f5d265512cc735b79663f4da9a9e59fba610f9cb7f7f2f3",
+      "bytes": 2227
+    },
+    {
+      "path": "PROVENANCE.json",
+      "sha256": "14c1bf8e154953bb36d3256e7ad13e38319f717168ef7345e29b5d31849841cb",
+      "bytes": 2168
+    },
+    {
+      "path": "QUERY-CONTRACT.json",
+      "sha256": "d7d6e1b099007898b63224cfe77de58d789f349c2971736a56ece870725222a6",
+      "bytes": 2749
+    },
+    {
+      "path": "README.md",
+      "sha256": "d58568671b60f14d9af9cacb02e292f0fbc6e26a275d9608f19948ea15c2a115",
+      "bytes": 1703
+    },
+    {
+      "path": "STRUCTURAL-REFERENCES.json",
+      "sha256": "3faaded2545a37c4ae06d1b7bcb9c938341ad96795344f5f6242b8b8c86fd6cc",
+      "bytes": 6594
+    },
+    {
+      "path": "SUITE-REGISTRY.json",
+      "sha256": "c37f40167b24f161aa94dab86abf2e40b134bfd1953b56c32bde78c70ab86a24",
+      "bytes": 9841
+    },
+    {
+      "path": "joins/CURRENT-ASSERTION.csv",
+      "sha256": "966210d51efe063337d40dba2d8d67decc9f81b96c53530c2de2a338e7f49705",
+      "bytes": 405552
+    },
+    {
+      "path": "joins/CURRENT-CASE.csv",
+      "sha256": "948d00dbb512451199117d3a4b4c508e6fe4034185c05d496881fe76cf90a7b6",
+      "bytes": 157071
+    },
+    {
+      "path": "joins/CURRENT-PLATFORM.csv",
+      "sha256": "2a4452df81eb1dacf898c9234de57ebe8fcb483e1346f7c203d2de9953d64c12",
+      "bytes": 11392
+    },
+    {
+      "path": "joins/CURRENT-REQUIREMENT.csv",
+      "sha256": "2db4756a51f537283f54984820d3fcc3b292fea9e153cda14d234dfd97b4e630",
+      "bytes": 85742
+    },
+    {
+      "path": "joins/CURRENT-SLICE-ASSERTION.csv",
+      "sha256": "43370382e6a5f79cae3a008f1d3137d2d670ac0ce551a2fdf9615ef78c7f9b77",
+      "bytes": 22495
+    },
+    {
+      "path": "joins/FEATURE-SOURCE-NAVIGATION.csv",
+      "sha256": "6120e1436667fb18ab6a633bc3667802fa45320a0e8ef0b57c6f6ca92bd9b4a5",
+      "bytes": 57585
+    }
+  ],
+  "excludes_self_only": true,
+  "storage_limit": "Create-once content-hash packet; later read-only permissions are not hostile-root tamper-proof storage."
+}

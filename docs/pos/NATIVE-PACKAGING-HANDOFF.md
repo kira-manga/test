@@ -339,16 +339,21 @@ branch master.
 
 ## 6. Verification before relying on a run
 
-Run the local config checks first:
+Run the local source-tree packaging config checks first:
 
 ```sh
-scripts/pos/validate-config.sh
+bash scripts/pos/validate-config.sh
 ```
 
-It checks shell/Python syntax, `Info.plist`/scheme XML, the Xcode native target ↔
-shared scheme binding, DMG/MSI package DSL fields, YAML parsing, manual-only
-triggers, the auxiliary-repository guard, and artifact-hygiene rejection rules.
-It does not compile Kotlin or run Xcode.
+Because hosted Actions workflows live in the separate auxiliary repository (`kira-manga/test`), running without `--workflows-dir` in `ukkera/kmp-apps` validates local shell/Python syntax, `Info.plist`/scheme XML, the Xcode native target ↔ shared scheme binding, DMG/MSI package DSL fields, and artifact-hygiene rejection rules, and explicitly reports that auxiliary workflow checks were **not executed**.
+
+For joint source-tree + mandatory auxiliary workflow validation (required before claiming workflow coverage), pass the auxiliary repository checkout path:
+
+```sh
+bash scripts/pos/validate-config.sh --workflows-dir /path/to/kira-manga-test
+```
+
+This adds YAML parsing, manual `workflow_dispatch`-only trigger checks, the `kira-manga/test` repository guard, and `scripts/pos/validate_publication_workflows.rb` upload-boundary checks. Neither mode compiles Kotlin or runs Xcode.
 
 For each actual CI run, retain:
 

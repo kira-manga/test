@@ -225,8 +225,9 @@ public class LocalRpcIdentityBinding private constructor(
     /**
      * Original credential DATA for a protected port that freshly authenticates and joins
      * the exact retained resource identity AFTER its queue wait. This performs no employee
-     * verification and grants no authority. LAN changes and business authorization use it;
-     * their endpoints enforce that original identity plus current operation/disclosure rights.
+     * verification and grants no authority. Changes and business authorization callbacks
+     * across all workflow profiles use it; their endpoints enforce that exact original
+     * identity plus current operation/disclosure rights after queue wait.
      * Other paths retain currentOriginalCredentials and their existing checks.
      */
     internal suspend fun retainedCredentialsForProtectedOriginalCheck(

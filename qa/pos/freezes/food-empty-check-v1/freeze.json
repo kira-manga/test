@@ -1,0 +1,55 @@
+{
+  "schema": "requirements-freeze-manifest-v1",
+  "design": "food-empty-check-v1",
+  "version": 1,
+  "specificationStatus": "FROZEN_V1",
+  "executionStatus": "NOT_RUN",
+  "caseIds": [
+    "EFD-01",
+    "EFD-02",
+    "EFD-03",
+    "EFD-04",
+    "EFD-05",
+    "EFD-06",
+    "EFD-07"
+  ],
+  "hashAlgorithm": "SHA-256",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 2636,
+      "sha256": "fa7c4f61eb152d2a58e4b5a533b562ed5bfd07f0e952716468fb2011b1f80db3"
+    },
+    {
+      "path": "public-contract.md",
+      "bytes": 1697,
+      "sha256": "912f670ae70e70a8a502519c62a22804e3c9fbe4bc8a2c61aaf6d37ba8a1207b"
+    },
+    {
+      "path": "crosswalk.md",
+      "bytes": 7981,
+      "sha256": "5008eafbbd43b356e914d58b9fd45bef9cf71967caa27622d3d602d3681771f2"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 20914,
+      "sha256": "48d406948a0cb552936e2aa6a084731bae42ed87a72fe3fc84f8fa576275d1ca"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 7615,
+      "sha256": "85cbe43d3034c839f7e4838524cd3e8e53c5ed454688cc5e035cf47f6fc0e2ad"
+    },
+    {
+      "path": "source-manifest.json",
+      "bytes": 4563,
+      "sha256": "10669de10e20e40bd940b26f714a714abfc234989c2a1c3a863fedeff7d8130a"
+    }
+  ],
+  "freezeIdentifierRule": "SHA-256 of exact freeze.json bytes; manifest does not hash itself.",
+  "correctionRule": "Preserve v1; any changed inputs/assertions/outcomes/assigned behavior/source rationale require a separately versioned independent design.",
+  "excludedLocalRecords": [
+    "local-provenance.json",
+    "document-verification.json"
+  ]
+}

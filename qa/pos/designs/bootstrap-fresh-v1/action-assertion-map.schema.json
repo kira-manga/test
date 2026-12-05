@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ukkera:independent-qa:bootstrap-fresh-v1:action-assertion-map:1",
+  "title": "Designer-assigned immutable action/assertion binding map",
+  "description": "Structural schema only. BINDINGS.md adds mandatory cross-file exact text/hash/reference/uniqueness checks. No application execution or freeze is implied.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "design_version",
+    "amendment_id",
+    "state",
+    "status",
+    "designer",
+    "source_file",
+    "source_sha256",
+    "text_hash_rule",
+    "identity_rule",
+    "dependency_rule",
+    "assertion_rule",
+    "cases"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1"
+    },
+    "design_version": {
+      "const": "bootstrap-fresh-v1"
+    },
+    "amendment_id": {
+      "const": "BF-AMEND-001"
+    },
+    "state": {
+      "const": "DESIGN_ONLY_PENDING_LEAD_FREEZE"
+    },
+    "status": {
+      "const": "NOT_RUN"
+    },
+    "designer": {
+      "const": "/root/qa_bootstrap_fresh"
+    },
+    "source_file": {
+      "const": "cases.json"
+    },
+    "source_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "text_hash_rule": {
+      "type": "string",
+      "minLength": 1
+    },
+    "identity_rule": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dependency_rule": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assertion_rule": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 68,
+      "maxItems": 68,
+      "items": {
+        "$ref": "#/$defs/case"
+      }
+    }
+  },
+  "$defs": {
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_id",
+        "case_source_index",
+        "status",
+        "case_dependency_refs",
+        "actions",
+        "assertions"
+      ],
+      "properties": {
+        "case_id": {
+          "type": "string",
+          "pattern": "^BF-(INS|WIZ|AUTH|MODE|RUN|REC|MAN|MIX)-[0-9]{3}$"
+        },
+        "case_source_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "status": {
+          "const": "NOT_RUN"
+        },
+        "case_dependency_refs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^BF-A[0-9]{2}$"
+          }
+        },
+        "actions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/action"
+          }
+        },
+        "assertions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/assertion"
+          }
+        }
+      }
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_index",
+        "source_pointer",
+        "text",
+        "text_sha256",
+        "status",
+        "action_id",
+        "public_contract_status",
+        "dependency_refs"
+      ],
+      "properties": {
+        "source_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "source_pointer": {
+          "type": "string",
+          "pattern": "^/cases/[0-9]+/(inputs_and_actions|observable_assertions)/[0-9]+$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "status": {
+          "const": "NOT_RUN"
+        },
+        "action_id": {
+          "type": "string",
+          "pattern": "^BF-(INS|WIZ|AUTH|MODE|RUN|REC|MAN|MIX)-[0-9]{3}-ACT-[0-9]{3}$"
+        },
+        "public_contract_status": {
+          "enum": [
+            "OPEN_CASE_DEPENDENCIES_RETAINED",
+            "NO_ADDITIONAL_DEPENDENCY_DECLARED"
+          ]
+        },
+        "dependency_refs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^BF-A[0-9]{2}$"
+          }
+        }
+      }
+    },
+    "assertion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_index",
+        "source_pointer",
+        "text",
+        "text_sha256",
+        "status",
+        "assertion_id"
+      ],
+      "properties": {
+        "source_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "source_pointer": {
+          "type": "string",
+          "pattern": "^/cases/[0-9]+/(inputs_and_actions|observable_assertions)/[0-9]+$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "status": {
+          "const": "NOT_RUN"
+        },
+        "assertion_id": {
+          "type": "string",
+          "pattern": "^BF-(INS|WIZ|AUTH|MODE|RUN|REC|MAN|MIX)-[0-9]{3}-OBS-[0-9]{3}$"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "source_revision": "2f960d6b049ce56c45b32b4716c481077847f553",
+  "tested_production_revision": "e3203739f685bdb5d7ada53c3ab59b1b1503bc35",
+  "working_tree_dirty": false,
+  "result": "PASS_APPLICATION_PACKAGING_FATAL_LINT_AND_EXACT_RETAINED_EXECUTOR_SIGNATURE",
+  "wrapper": "POS Gradle9.7.0",
+  "build_command": ":apps:android:assembleLocalTesting (including fatal lint)",
+  "successful_build_summary": [
+    "BUILD SUCCESSFUL in 1m 18s",
+    "372 actionable tasks: 36 executed, 2 from cache, 334 up-to-date"
+  ],
+  "dex_summary": [
+    "BUILD SUCCESSFUL in 3m 1s",
+    "148 actionable tasks: 19 executed, 2 from cache, 127 up-to-date"
+  ],
+  "executor_selection": "Exact retained source51 executor3213c7a0; not rebuilt or substituted. Separate source provenance preserved.",
+  "limits": "Packaging/signing is not native workflow, performance, independent qualification, whole financial/platform/Epic completion or owner acceptance. Original unsplit shared30000-ms native budget and all frozen inputs/assertions unchanged. Preserve all earlier unresolved originals and finalizations."
+}

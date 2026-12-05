@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "designVersion": "return-elapsed-windows-v1",
+  "ownerDirectiveDate": "2026-11-02",
+  "designState": "READY",
+  "applicationExecutionStatus": "NOT RUN",
+  "productionIntegrationBinding": "UNBOUND",
+  "nativeExecutionBinding": "UNBOUND",
+  "testedCandidateRevision": null,
+  "purpose": "Freeze requirements-derived timing vectors and genuine-source integration expectations before execution",
+  "sources": [
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "referencedSections": [
+        "local scope",
+        "Test-design separation"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "referencedSections": [
+        "original requirement identities; no archived content copied"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-RETURN-ELAPSED-WINDOWS.md",
+      "sha256": "f082f2adfc519fda0423b590c37a35d31a4a55c61698f9caf2ae9af86d6d897a",
+      "referencedSections": [
+        "decisions 1-5",
+        "preservation paragraph",
+        "required tests"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "referencedSections": [
+        "section 5",
+        "section 7 step 1"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "referencedSections": [
+        "sections 4, 5, 8.1, 8.3"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "referencedSections": [
+        "sections 2.1-2.2, 4.4, 4.6, 5.2-5.4"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "referencedSections": [
+        "RET-01/02/03/04/09/10/11/12/13",
+        "REL-01/03/04/08/09/10",
+        "CFG-05/06"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "referencedSections": [
+        "sections 2-7, 9-10; applicable referenced gates"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "referencedSections": [
+        "header and mapped RET/CFG rows"
+      ]
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-RETAIL-CUSTOMER-RECEIPT.md",
+      "sha256": "375e33e61ede73973db8ce0e252969723683d2c84da9ad3977f3e872391ac1f4",
+      "referencedSections": [
+        "whole assigned behavior contract"
+      ]
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-RETURN-RIGHTS-PUBLICATION.md",
+      "sha256": "1ef96076023a170556abce43daae78957e7690cb453406107a47ae22bd151b1c",
+      "referencedSections": [
+        "whole assigned behavior contract"
+      ]
+    }
+  ],
+  "originalArchiveSourceIdentityChecks": 6,
+  "artifacts": [
+    {
+      "path": "README.md",
+      "bytes": 9703,
+      "sha256": "2d1e39d579cf63d383d0ca3b51c897a0cd3e3f3ea7bd81bced7ced94a741a29d"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 26131,
+      "sha256": "6d3f6339da92b213dad53ca4706572f2689c0c772522ea740b38b5de1fc19504"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 76709,
+      "sha256": "45e2f274724e8fbee352ca2ff2b18f3be76833a22219bb3f859ebb8e492a608f"
+    }
+  ],
+  "freezeDigestAlgorithm": "SHA-256",
+  "freezeDigestBasis": "UTF-8 lines in artifact order: relative filename, one space, lowercase SHA-256, newline",
+  "freezeDigest": "b2e49ebf555b7d531bdbb73dc9bd083af5dc3fe8731709f55e45d3ee0a0887b2",
+  "caseIds": [
+    "RTE-U01",
+    "RTE-U02",
+    "RTE-U03",
+    "RTE-U04",
+    "RTE-U05",
+    "RTE-U06",
+    "RTE-U07",
+    "RTE-U08",
+    "RTE-U09",
+    "RTE-U10",
+    "RTE-U11",
+    "RTE-U12",
+    "RTE-I01",
+    "RTE-I02",
+    "RTE-I03",
+    "RTE-I04",
+    "RTE-I05",
+    "RTE-I06",
+    "RTE-I07",
+    "RTE-I08",
+    "RTE-I09",
+    "RTE-I10",
+    "RTE-I11",
+    "RTE-I12"
+  ],
+  "exactTimingVectorCount": 53,
+  "additionalBoundedArithmeticFixtureCount": 5,
+  "evidenceGuardFixtureCount": 11,
+  "invalidPublishedPeriodFixtureCount": 3,
+  "unresolvedSpecificationGaps": [
+    "G-SUBMISSION",
+    "G-START",
+    "G-POLICY",
+    "G-PRECISION",
+    "G-RANGE",
+    "G-ACCEPT",
+    "G-DST-DISPLAY"
+  ],
+  "applicationPassesClaimed": 0,
+  "requirementsTracking": [
+    "#53",
+    "#27",
+    "#60",
+    "RET-11",
+    "RET-01/02/03/04/09/10/12/13"
+  ],
+  "preservation": "Retain this version and its future outcomes; corrections need a separately derived version and rationale"
+}

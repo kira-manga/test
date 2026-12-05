@@ -1,0 +1,123 @@
+{
+  "schema": "lead-checkpoint-quoted-snapshot/v1",
+  "files": [
+    {
+      "source_file": {
+        "repository_path": "apps/pos/TASK_BOARD.md",
+        "sha256": "e65cf09ef25a433ce13f07f03773910517116ae4d9db3b6158efa8c5346d656a",
+        "bytes": 88679
+      },
+      "captured_at_utc": "2026-10-25T01:11:47.670533+00:00",
+      "lines": [
+        {
+          "line_1_based": 4,
+          "text_verbatim": "## Local branch checkpoint — 25 October 2026, 01:00 UTC"
+        },
+        {
+          "line_1_based": 5,
+          "text_verbatim": ""
+        },
+        {
+          "line_1_based": 6,
+          "text_verbatim": "**NOT READY for owner hands-on testing.** Commit/push only to `ukkera/kmp-apps:implement/ukkera-pos-local`; no Actions, PRs, merges, other-branch pushes, publication or deployment. All execution uses local synthetic data. Central implementation **and verification remain HELD** until owner local testing and explicit approval."
+        },
+        {
+          "line_1_based": 7,
+          "text_verbatim": ""
+        },
+        {
+          "line_1_based": 8,
+          "text_verbatim": "- **Integrated source:** `b0bb87b91fcf8eb745bb9aedf42b7eaec3f511d1`, local fingerprint `42b5051f566e19ffa01f2d218c1b3e72c74e541e17a69a13b6565c575c0c7069` /653 inputs. Android four-hoist compiler correction, eight inert D1 history formats and four QA relocation paths are integrated. Source integration is not completed workflows."
+        },
+        {
+          "line_1_based": 9,
+          "text_verbatim": "- **Actual build:** production compilation and Android-debug/desktop compilation PASS. APK exists, not installed/accepted. The pre-move759e compiler failure remains preserved; no claim that relocation itself fixed it."
+        },
+        {
+          "line_1_based": 10,
+          "text_verbatim": "- **Fresh independent authentication execution:** 39 matching planned partial slices,11 PARTIAL cases/28 PARTIAL assertions;62 cases/273 assertions NOT_RUN. ZERO complete independent acceptance cases passed. Lead source/evidence audit completed; this is host real-service/Room evidence, not native launcher/LAN/restart qualification."
+        },
+        {
+          "line_1_based": 11,
+          "text_verbatim": "- **Next implementation:** one joined real installation/restart/history owner and protected company authority; actual client enrollment/auth/session/permission composition; retail physical-action UI and durable original postlogout intake; complete food recipient/incoming handoff and physical collection/refund; normalized wider stock capacity; full purchasing authority/finance; local communication and backup/recovery. All four activities remain required."
+        },
+        {
+          "line_1_based": 12,
+          "text_verbatim": "- **Active verification/dependencies:** a new source-specific traceability sidecar is being prepared, preserving all105 feature groups/141 scenarios/79 gates/30 profiles and original local obligations. The reviewed SDK daemon17 source is prepared in a new isolated no-remote checkout; a new full canonical attempt has NOT started. Its operational runner review found cleanup/final-admission issues to fix before launch. Previous two SDK GENERATE failures remain failures."
+        },
+        {
+          "line_1_based": 13,
+          "text_verbatim": "- **Completion order:** finish the entire local product, independently exercise E2E/production persistence/LAN/failure recovery, then provide runnable builds/setup/synthetic accounts/manual expected-results checklist and exact verified revision. Platform, accessibility/RTL and peripheral checks not executed remain UNVERIFIED."
+        },
+        {
+          "line_1_based": 14,
+          "text_verbatim": ""
+        },
+        {
+          "line_1_based": 15,
+          "text_verbatim": "This checkpoint supersedes earlier current/latest wording only. Historical entries, original requirements, frozen cases and failed evidence below remain preserved. See `../../docs/pos/CURRENT-STATUS.md` for the short summary."
+        }
+      ],
+      "scope": "Latest checkpoint only; pin is snapshot provenance, not a claim that mutable docs never change."
+    },
+    {
+      "source_file": {
+        "repository_path": "apps/pos/INTEGRATION_STATUS.md",
+        "sha256": "932ef4748668b35451c465e072e3b0991442c5c9ca7958dc3003949ec22f397f",
+        "bytes": 78245
+      },
+      "captured_at_utc": "2026-10-25T01:11:47.805166+00:00",
+      "lines": [
+        {
+          "line_1_based": 4,
+          "text_verbatim": "## Local branch checkpoint — 25 October 2026, 01:00 UTC"
+        },
+        {
+          "line_1_based": 5,
+          "text_verbatim": ""
+        },
+        {
+          "line_1_based": 6,
+          "text_verbatim": "**NOT READY for owner hands-on testing.** Commit/push only to `ukkera/kmp-apps:implement/ukkera-pos-local`; no Actions, PRs, merges, other-branch pushes, publication or deployment. All execution uses local synthetic data. Central implementation **and verification remain HELD** until owner local testing and explicit approval."
+        },
+        {
+          "line_1_based": 7,
+          "text_verbatim": ""
+        },
+        {
+          "line_1_based": 8,
+          "text_verbatim": "- **Pushed source:** `b0bb87b91fcf8eb745bb9aedf42b7eaec3f511d1` on the authorized branch; source fingerprint `42b5051f566e19ffa01f2d218c1b3e72c74e541e17a69a13b6565c575c0c7069` /653. Earlier import commit `e87c361a26c7077a6e595a13cc0eab261f031c61`. Remote branch tip was verified; main was unchanged. No hosted workflow was introduced/run."
+        },
+        {
+          "line_1_based": 9,
+          "text_verbatim": "- **Thirteen reviewed paths integrated:** one Android security compiler correction, eight D1 inert history files and four one-line QA path bindings. Packet `.workspace/source-amendments/monorepo-runtime-foundation-v1/20261025T003747.697156Z/INTEGRATION.json`, SHA `f0c26bf5acb58c5b14280896b4494cda661183170cf879eca804f55f18724103`. The original19, review4 and frozen cases/expectations remain exact-byte archives; `.gitattributes` prevents CRLF normalization."
+        },
+        {
+          "line_1_based": 10,
+          "text_verbatim": "- **Migration review:** independently SOURCE_ELIGIBLE_WITH_HOLDS for initial INDEX-002 only, review seal `74b116be40f6476b941888e97f491300ef3c4ae013d680d7ec0defae691b30d5`. Later13 paths have their own integration/source reviews, not retroactive initial-review coverage. Initial diff-check had604 inherited archive whitespace warnings; do not report that as clean or reformat freezes to hide them. The later13-path diff-check passed."
+        },
+        {
+          "line_1_based": 11,
+          "text_verbatim": "- **Combined build:** two local stages passed on42b/653, readback669 members, before/after/live source identical. Debug APK SHA `ab7670d117ca30863b683f1a35c9cbded38dd8dd3507f75a49a32cb0c9774701`,15,111,936bytes, not installed."
+        },
+        {
+          "line_1_based": 12,
+          "text_verbatim": "- **Auth path integration was exercised:** relocated compile→isolated execution completed against this source,39 matching PARTIAL slices, no complete acceptance. Separate current-source traceability integration is pending. Historical v4 remains older4add evidence, not current verification."
+        },
+        {
+          "line_1_based": 13,
+          "text_verbatim": "- **Not yet integrated/completed:** actual P3/D2/A0b runtime, accepting launcher/provider, native client journals and local communications, complete retail/food/purchasing/backup workflows. New work stays in assigned ignored stages until reviewed. SDK daemon17 correction exists only in an ignored isolated dependency checkout; no source/native/network qualification follows from its preparation."
+        },
+        {
+          "line_1_based": 14,
+          "text_verbatim": ""
+        },
+        {
+          "line_1_based": 15,
+          "text_verbatim": "This checkpoint supersedes earlier current/latest wording only. Historical entries, original requirements, frozen cases and failed evidence below remain preserved. See `../../docs/pos/CURRENT-STATUS.md` for the short summary."
+        }
+      ],
+      "scope": "Latest checkpoint only; pin is snapshot provenance, not a claim that mutable docs never change."
+    }
+  ]
+}

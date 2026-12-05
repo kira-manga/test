@@ -1,0 +1,222 @@
+{
+  "freeze_id": "ios-installed-identity-native-boundary-v1",
+  "version": 1,
+  "frozen_at_utc": "2026-11-09",
+  "status": "FROZEN_BEFORE_SOURCE_INSPECTION",
+  "owner_directive": "same Apple Team ID + Bundle ID iOS update/replacement accepted only with native code-signature verification and all existing custody/security enforced",
+  "behavior_contract": [
+    "Accepted binding/preparation DATA requires an exact expected target plus a current active full-app native observation.",
+    "Arbitrary serialized bytes alone cannot create an accepted/approved binding.",
+    "Retained evidence cannot preserve acceptance after native currentness is lost.",
+    "Simulator, extension and unknown contexts are never accepted.",
+    "Historical P1-pending APIs remain refused.",
+    "Policy acceptance re-observes the native marker on each acceptance and does not rely on a public callback or notification acknowledgement."
+  ],
+  "claim_limit": "Controlled JVM observations are synthetic policy evidence, never native code-signing proof.",
+  "fixtures": {
+    "targets": {
+      "ET-A": {"teamId": "TEAM123456", "bundleId": "com.ukkera.pos"},
+      "ET-B": {"teamId": "TEAM999999", "bundleId": "com.ukkera.pos"},
+      "ET-C": {"teamId": "TEAM123456", "bundleId": "com.ukkera.pos.other"},
+      "ET-D": {"teamId": "TEAM123456", "bundleId": "com.ukkera.pos.widget"}
+    },
+    "observations": {
+      "NO-A": {"teamId": "TEAM123456", "bundleId": "com.ukkera.pos", "context": "FULL_APP", "currentness": "CURRENT_ACTIVE", "origin": "NATIVE_BRIDGE"},
+      "NO-TEAM-MISMATCH": {"teamId": "TEAM999999", "bundleId": "com.ukkera.pos", "context": "FULL_APP", "currentness": "CURRENT_ACTIVE", "origin": "NATIVE_BRIDGE"},
+      "NO-BUNDLE-MISMATCH": {"teamId": "TEAM123456", "bundleId": "com.ukkera.pos.other", "context": "FULL_APP", "currentness": "CURRENT_ACTIVE", "origin": "NATIVE_BRIDGE"},
+      "NO-STALE": {"teamId": "TEAM123456", "bundleId": "com.ukkera.pos", "context": "FULL_APP", "currentness": "RETAINED_STALE", "origin": "NATIVE_BRIDGE"},
+      "NO-SIMULATOR": {"teamId": "TEAM123456", "bundleId": "com.ukkera.pos", "context": "SIMULATOR", "currentness": "CURRENT_ACTIVE", "origin": "NATIVE_BRIDGE"},
+      "NO-EXTENSION": {"teamId": "TEAM123456", "bundleId": "com.ukkera.pos", "context": "APP_EXTENSION", "currentness": "CURRENT_ACTIVE", "origin": "NATIVE_BRIDGE"},
+      "NO-UNKNOWN": {"teamId": "TEAM123456", "bundleId": "com.ukkera.pos", "context": "UNKNOWN", "currentness": "CURRENT_ACTIVE", "origin": "NATIVE_BRIDGE"}
+    }
+  },
+  "cases": [
+    {
+      "id": "IOSID-01",
+      "title": "Binding accepted with exact target and current active full-app observation",
+      "contract": [1],
+      "layer": "controlled-common-jvm",
+      "preconditions": "No accepted binding for ET-A.",
+      "inputs": "ET-A; NO-A; serialized binding data prepared from those values.",
+      "action": "Invoke public binding-acceptance operation.",
+      "expected": "ACCEPTED. Accepted binding exists with target exactly TEAM123456/com.ukkera.pos and uses NO-A (FULL_APP, CURRENT_ACTIVE); no fallback.",
+      "side_effects": "One accepted binding/preparation artifact; no custody or security change."
+    },
+    {
+      "id": "IOSID-02",
+      "title": "Preparation accepted only with exact target and current active full-app observation",
+      "contract": [1],
+      "layer": "controlled-common-jvm",
+      "preconditions": "No prepared artifact for ET-A.",
+      "inputs": "ET-A; NO-A; serialized preparation data.",
+      "action": "Invoke public preparation-acceptance operation.",
+      "expected": "ACCEPTED as preparation. Artifact identifies ET-A and the current FULL_APP observation; not reported as completed owner/device acceptance.",
+      "side_effects": "Preparation artifact only; no custody or security change."
+    },
+    {
+      "id": "IOSID-03",
+      "title": "Same-team/same-bundle update or replacement accepted only with current native observation",
+      "contract": [1],
+      "layer": "controlled-common-jvm",
+      "preconditions": "IOSID-01 accepted; installed identity version A.",
+      "inputs": "Candidate version B with same ET-A; NO-A re-observed current.",
+      "action": "Invoke update/replacement acceptance.",
+      "expected": "ACCEPTED. Target remains exactly ET-A; new current FULL_APP observation recorded; pending business/custody data preserved; existing custody/security checks not reset or bypassed.",
+      "side_effects": "Identity version/observation updated; no unrelated custody/security change."
+    },
+    {
+      "id": "IOSID-04",
+      "title": "Different Apple Team ID refused",
+      "contract": [1],
+      "layer": "controlled-common-jvm",
+      "preconditions": "No accepted binding for ET-A.",
+      "inputs": "ET-A; NO-TEAM-MISMATCH.",
+      "action": "Invoke binding acceptance.",
+      "expected": "REFUSED. No accepted binding/preparation artifact and no approved state; matching bundle does not compensate.",
+      "side_effects": "None."
+    },
+    {
+      "id": "IOSID-05",
+      "title": "Different Bundle ID refused",
+      "contract": [1],
+      "layer": "controlled-common-jvm",
+      "preconditions": "No accepted binding for ET-A.",
+      "inputs": "ET-A; NO-BUNDLE-MISMATCH.",
+      "action": "Invoke binding acceptance.",
+      "expected": "REFUSED. No accepted binding/preparation artifact and no approved state; matching team does not compensate.",
+      "side_effects": "None."
+    },
+    {
+      "id": "IOSID-06",
+      "title": "Missing expected target refused even with a matching observation",
+      "contract": [1, 2],
+      "layer": "controlled-common-jvm",
+      "preconditions": "None.",
+      "inputs": "Serialized data self-declaring TEAM123456/com.ukkera.pos and accepted status; no expected target; NO-A observation.",
+      "action": "Invoke binding/preparation acceptance with no expected target.",
+      "expected": "REFUSED. Self-declared target or matching observation alone is insufficient; no accepted artifact.",
+      "side_effects": "None."
+    },
+    {
+      "id": "IOSID-07",
+      "title": "Missing native observation refused",
+      "contract": [1, 2],
+      "layer": "controlled-common-jvm",
+      "preconditions": "None.",
+      "inputs": "ET-A; serialized data self-declaring accepted with matching values; no native observation (ABSENT).",
+      "action": "Invoke binding/preparation acceptance.",
+      "expected": "REFUSED. Serialized bytes alone cannot create an accepted/approved binding.",
+      "side_effects": "None."
+    },
+    {
+      "id": "IOSID-08",
+      "title": "Retained but non-current observation refused",
+      "contract": [1, 3],
+      "layer": "controlled-common-jvm",
+      "preconditions": "None.",
+      "inputs": "ET-A; NO-STALE.",
+      "action": "Invoke binding/preparation acceptance.",
+      "expected": "REFUSED. A previously valid observation is not current evidence; no acceptance.",
+      "side_effects": "None."
+    },
+    {
+      "id": "IOSID-09",
+      "title": "Arbitrary serialized approval bytes refused",
+      "contract": [2],
+      "layer": "controlled-common-jvm",
+      "preconditions": "None.",
+      "inputs": "Self-consistent serialized payload declaring approved/accepted binding for ET-A with serialized observation fields/reference, origin SERIALIZED_BYTES, no native-bridge observation.",
+      "action": "Decode and submit for acceptance.",
+      "expected": "REFUSED. Payload not promoted to accepted/approved binding; decode rejection also satisfies refusal with no artifact.",
+      "side_effects": "None."
+    },
+    {
+      "id": "IOSID-10",
+      "title": "Retained acceptance cannot survive lost native currentness",
+      "contract": [3],
+      "layer": "controlled-common-jvm",
+      "preconditions": "IOSID-01 accepted with NO-A.",
+      "inputs": "Native currentness lost (NO becomes RETAINED_STALE or ABSENT); policy acceptance requested from retained binding/evidence without new current observation.",
+      "action": "Request current policy acceptance using retained evidence.",
+      "expected": "REFUSED for current policy acceptance. Historical accepted binding may remain as audit evidence but is not reported current or re-approved; committed business/custody results preserved.",
+      "side_effects": "No new approval event; no current-acceptance flip; history retained."
+    },
+    {
+      "id": "IOSID-11",
+      "title": "Public callback claim does not replace native re-observation",
+      "contract": [3, 6],
+      "layer": "controlled-common-jvm",
+      "preconditions": "IOSID-01 accepted for ET-A.",
+      "inputs": "Public callback/notification acknowledgement claims current/refreshed; native provider reports NO-STALE or ABSENT.",
+      "action": "Request policy acceptance.",
+      "expected": "REFUSED. Policy acceptance re-observes the native marker; callback acknowledgement is not currentness or authority.",
+      "side_effects": "No current acceptance; no approval event; history preserved."
+    },
+    {
+      "id": "IOSID-12",
+      "title": "Historical P1-pending API remains refused",
+      "contract": [5],
+      "layer": "controlled-common-jvm",
+      "preconditions": "None.",
+      "inputs": "ET-A; NO-A; historical pre-P1 pending iOS identity acceptance/preparation entry point(s).",
+      "action": "Call the historical pending API(s) replaced by the approved P1 path.",
+      "expected": "REFUSED/unsupported. No accepted binding, no approved state, no pending-to-accepted promotion; no compatibility fallback.",
+      "side_effects": "None."
+    },
+    {
+      "id": "IOSID-13",
+      "title": "Simulator context refused",
+      "contract": [4],
+      "layer": "controlled-common-jvm; optional-ios-simulator-native-negative",
+      "preconditions": "None.",
+      "inputs": "ET-A; NO-SIMULATOR.",
+      "action": "Invoke binding/preparation acceptance.",
+      "expected": "REFUSED. Simulator observation never accepted even with exact target and current state.",
+      "side_effects": "None."
+    },
+    {
+      "id": "IOSID-14",
+      "title": "App-extension context refused",
+      "contract": [4],
+      "layer": "controlled-common-jvm",
+      "preconditions": "None.",
+      "inputs": "ET-A; NO-EXTENSION.",
+      "action": "Invoke binding/preparation acceptance.",
+      "expected": "REFUSED. Extension observation never accepted even with exact target and current state.",
+      "side_effects": "None."
+    },
+    {
+      "id": "IOSID-15",
+      "title": "Unknown context refused",
+      "contract": [4],
+      "layer": "controlled-common-jvm",
+      "preconditions": "None.",
+      "inputs": "ET-A; NO-UNKNOWN.",
+      "action": "Invoke binding/preparation acceptance.",
+      "expected": "REFUSED. Unknown/unclassified contexts never accepted.",
+      "side_effects": "None."
+    },
+    {
+      "id": "IOSID-16",
+      "title": "Valid identity does not bypass existing custody/security refusal",
+      "contract": ["owner custody clause"],
+      "layer": "controlled-common-jvm",
+      "preconditions": "One existing custody/security precondition unsatisfied in a supported public fixture (selected during wiring).",
+      "inputs": "ET-A; NO-A.",
+      "action": "Invoke binding/preparation acceptance and policy acceptance.",
+      "expected": "REFUSED due to existing custody/security condition; valid full-app observation is necessary but not sufficient; no accepted/approved current state or custody mutation.",
+      "side_effects": "None."
+    },
+    {
+      "id": "IOSID-17",
+      "title": "Rejected attempts preserve prior accepted binding and committed results",
+      "contract": [2, 3],
+      "layer": "controlled-common-jvm",
+      "preconditions": "IOSID-01 accepted; documented custody/security and committed-result baseline.",
+      "inputs": "Attempt IOSID-04, 05, 08, 09, 13, 14, 15 in sequence against the existing binding.",
+      "action": "Run all rejected attempts.",
+      "expected": "Every attempt REFUSED; accepted target, custody/security readback and committed-result readback unchanged; no approval event or partial write.",
+      "side_effects": "None."
+    }
+  ]
+}

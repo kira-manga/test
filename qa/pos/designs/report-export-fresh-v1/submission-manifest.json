@@ -1,0 +1,241 @@
+{
+  "schema": "independent-design-submission-manifest/v1",
+  "design_version": "report-export-fresh-v1.1-amendment-1",
+  "directory": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1",
+  "inventory_generated_utc": "2026-10-24T17:02:58.622701+00:00",
+  "designer": "/root/qa_export_fresh",
+  "implementer": "NOT_EXPOSED",
+  "executor": "UNASSIGNED",
+  "reviewer": "UNASSIGNED",
+  "status": "NOT_RUN",
+  "freeze_state": "HOLD_FOR_LEAD_VERSIONED_FREEZE",
+  "lead_freeze_performed_by_designer": false,
+  "application_test_execution_performed": false,
+  "readiness_claim": false,
+  "central_implementation_and_verification": "HELD_UNTIL_OWNER_HANDS_ON_AND_EXPLICIT_APPROVAL",
+  "source_isolation": "Instruction-enforced read/write boundaries only; not an OS sandbox. Requirements and explicitly assigned behavior contracts only; no application source, implementation tests/reasoning, other designs, runtime/build/execution logs, Git, network or central work.",
+  "self_inventory_rule": "This manifest is excluded from its own file hash inventory. Its final SHA-256 is supplied separately to the lead; no self-referential hash is claimed.",
+  "source_read_inventory": {
+    "path": "SOURCE-READS.json",
+    "bytes": 10136,
+    "sha256": "253f613ab79debcc9477eb1bec0c2b52dad19cacb2eed6ba93ce789d232ba325",
+    "requirement_and_public_source_files": 16
+  },
+  "preserved_prior_snapshot": {
+    "path": "versions/pre-public-v1.1/manifest.json",
+    "bytes": 2069,
+    "sha256": "7bbd25d5532c6ff104af1868ebb0674acc4b564d6b4c85e16cbd1ac45955547a",
+    "listed_files": 12,
+    "all_snapshot_hashes_rechecked": true,
+    "lead_freeze_or_application_evidence": false
+  },
+  "structure_counts_only_not_application_evidence": {
+    "case_count": 95,
+    "explicit_action_count": 450,
+    "explicit_substep_count": 803,
+    "explicit_assertion_count": 453,
+    "original_scenario_rows_preserved": 141,
+    "original_gate_rows_retained": 79,
+    "master_client_pairs_retained": 25,
+    "all_case_statuses": "NOT_RUN",
+    "application_tests_executed": 0,
+    "builds_executed": 0,
+    "central_work_executed": 0,
+    "freeze_state": "HOLD_FOR_LEAD_VERSIONED_FREEZE"
+  },
+  "structural_checks_only": {
+    "permitted_source_hashes_current_and_original_mirror_matches": true,
+    "prior_snapshot_byte_hashes_unchanged": true,
+    "stable_case_action_substep_assertion_ids_unique": true,
+    "fixture_dependency_original_scenario_gate_source_and_observation_references_resolve": true,
+    "explicit_action_binding_map_complete": true,
+    "all_original_141_source_rows_preserved_verbatim": true,
+    "all_original_79_gate_identities_and_requirements_retained": true,
+    "all_25_platform_pairs_retained_not_run": true,
+    "old_90_case_action_substep_assertion_ids_retained": true,
+    "changed_old_assertion_expectations_exactly_documented": [
+      "RXF-006.E02",
+      "RXF-019.E02",
+      "RXF-023.E01",
+      "RXF-027.E01"
+    ],
+    "all_non_identity_fixtures_unchanged_except_source_citations": true,
+    "execution_results_evidence_and_environment_unassigned": true,
+    "application_builds_tests_or_runtime_executed": false
+  },
+  "case_defined_platform_labels": {
+    "description": "The following labels are described in their own case inputs/actions/assertions, not in bindings.json reusable aggregate platform_profiles. Actual OS bindings/qualification remain open; no new executable platform profile is supplied here.",
+    "cases": {
+      "RXF-055": "ANDROID_NATIVE",
+      "RXF-056": "WINDOWS_NATIVE",
+      "RXF-057": "MACOS_NATIVE",
+      "RXF-058": "IPHONE_REQUIRED_EXTERNAL_GATE",
+      "RXF-059": "IPAD_REQUIRED_EXTERNAL_GATE"
+    }
+  },
+  "remaining_dependencies": {
+    "artifact": "dependencies.json",
+    "count": 24,
+    "summary": "Public CSV/ContentHash/metric/wire/error/native receipt and iOS destination profiles; actual production auth/transport/storage/OS/fault bindings and recovery route/audit mapping; all five physical platform qualifications; wider report profiles and owner legal/accounting facts; owner hands-on gate and central hold.",
+    "execution_rule": "No execution before lead versioned freeze. Unbound, unexecuted and physical requirements remain NOT_RUN; no waiver, pass or readiness claim."
+  },
+  "files_count_excluding_this_manifest": 26,
+  "files": [
+    {
+      "path": "AMENDMENT-v1.1.md",
+      "version_role": "ACTIVE_AMENDMENT_1",
+      "bytes": 5794,
+      "sha256": "4c72e56c4a75ab8b058646efd05e81e9d6146b6eb12b853fe509498896028e9a"
+    },
+    {
+      "path": "DESIGN-STRUCTURE.json",
+      "version_role": "ACTIVE_AMENDMENT_1",
+      "bytes": 490,
+      "sha256": "f14fd8820e00fb436fb5f8770b5689b8df9a16cf483fe8c80c930d7f16d430e7"
+    },
+    {
+      "path": "ORACLES.md",
+      "version_role": "ACTIVE_AMENDMENT_1",
+      "bytes": 11357,
+      "sha256": "a8a19f7fdadbdc25c6b53e3d12491528a045e6ac1244c633368eb32f12943ba4"
+    },
+    {
+      "path": "PUBLIC-CLARIFICATIONS.md",
+      "version_role": "ACTIVE_AMENDMENT_1",
+      "bytes": 3308,
+      "sha256": "f19dc5d492c91a7b610acd2ceac9c1782f8e7e4610fe718090fa9d5b03669772"
+    },
+    {
+      "path": "README.md",
+      "version_role": "ACTIVE_AMENDMENT_1",
+      "bytes": 5998,
+      "sha256": "144569d8bfc05ff4429afe54ba943640a938a7a8c039f6ceff3566211e4f5561"
+    },
+    {
+      "path": "SOURCE-READS.json",
+      "version_role": "ACTIVE_AMENDMENT_1",
+      "bytes": 10136,
+      "sha256": "253f613ab79debcc9477eb1bec0c2b52dad19cacb2eed6ba93ce789d232ba325"
+    },
+    {
+      "path": "bindings.json",
+      "version_role": "ACTIVE_AMENDMENT_1",
+      "bytes": 230676,
+      "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb"
+    },
+    {
+      "path": "cases.json",
+      "version_role": "ACTIVE_AMENDMENT_1",
+      "bytes": 1333657,
+      "sha256": "63261404d55c4ea5b1de801719b8d07bcf6211896aadc15274971cf972a124d8"
+    },
+    {
+      "path": "dependencies.json",
+      "version_role": "ACTIVE_AMENDMENT_1",
+      "bytes": 26918,
+      "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6"
+    },
+    {
+      "path": "design_builder.py",
+      "version_role": "ACTIVE_AMENDMENT_1",
+      "bytes": 222195,
+      "sha256": "9d2cacf282b294baf71050cd1c15afc8df32f426ee13c9d41431ebf165cb0269"
+    },
+    {
+      "path": "engineering-gates.json",
+      "version_role": "ACTIVE_AMENDMENT_1",
+      "bytes": 66869,
+      "sha256": "0bce4be6e174351e41a8901677440aab30e25fca2f0a30df8ff2a224d0ef6a1d"
+    },
+    {
+      "path": "fixtures.json",
+      "version_role": "ACTIVE_AMENDMENT_1",
+      "bytes": 35155,
+      "sha256": "f39f8e5b2ead038ca2e32a85b00e0fb6eb38895a4865887849c29c836d5bce4d"
+    },
+    {
+      "path": "original141-linkage.json",
+      "version_role": "ACTIVE_AMENDMENT_1",
+      "bytes": 398760,
+      "sha256": "11d4fbd38885175480bc983e56f081624a68846bbacd91edfa4e67fd90599403"
+    },
+    {
+      "path": "versions/pre-public-v1.1/DESIGN-STRUCTURE.json",
+      "version_role": "PRESERVED_PRE_PUBLIC_V1_1_DRAFT",
+      "bytes": 490,
+      "sha256": "bebd6bd7c315e67f59928cc86b3d3c3e3af6453cc63fd9e97e4b198666a7b905"
+    },
+    {
+      "path": "versions/pre-public-v1.1/ORACLES.md",
+      "version_role": "PRESERVED_PRE_PUBLIC_V1_1_DRAFT",
+      "bytes": 10060,
+      "sha256": "c30954ba3673126f22f709e9f3252a30f41fe18a6bccb1311532b1632ba2f571"
+    },
+    {
+      "path": "versions/pre-public-v1.1/PUBLIC-CLARIFICATIONS.md",
+      "version_role": "PRESERVED_PRE_PUBLIC_V1_1_DRAFT",
+      "bytes": 1893,
+      "sha256": "bedcee18063194ee3521f2d4897b39dbf67ac3e306d6847b13a337ff2cd4269b"
+    },
+    {
+      "path": "versions/pre-public-v1.1/README.md",
+      "version_role": "PRESERVED_PRE_PUBLIC_V1_1_DRAFT",
+      "bytes": 5518,
+      "sha256": "58a544549470c1b643338fac3d25387613c1c170090e48a9a4ca73e790ad9116"
+    },
+    {
+      "path": "versions/pre-public-v1.1/SOURCE-READS.json",
+      "version_role": "PRESERVED_PRE_PUBLIC_V1_1_DRAFT",
+      "bytes": 9651,
+      "sha256": "4eac76ebf41257d28e9ba1f6e55c4e20d843ad88e0ecd55c0d382f0d34b4aa69"
+    },
+    {
+      "path": "versions/pre-public-v1.1/bindings.json",
+      "version_role": "PRESERVED_PRE_PUBLIC_V1_1_DRAFT",
+      "bytes": 215973,
+      "sha256": "b354f90fb50c629aef74147531cc718d502007c8719eea1f27bcafdacb3792a3"
+    },
+    {
+      "path": "versions/pre-public-v1.1/cases.json",
+      "version_role": "PRESERVED_PRE_PUBLIC_V1_1_DRAFT",
+      "bytes": 1191772,
+      "sha256": "dd7189d22c2612c22e292f2db29c0b26325239dc47c7f1fbe68e7540adac05a3"
+    },
+    {
+      "path": "versions/pre-public-v1.1/dependencies.json",
+      "version_role": "PRESERVED_PRE_PUBLIC_V1_1_DRAFT",
+      "bytes": 26196,
+      "sha256": "26d3bbdfe53d4763877d79e86f3b013ea532a5710314f00882f4829ac601dfda"
+    },
+    {
+      "path": "versions/pre-public-v1.1/design_builder.py",
+      "version_role": "PRESERVED_PRE_PUBLIC_V1_1_DRAFT",
+      "bytes": 205211,
+      "sha256": "daaf10a4246f2a0fdd1dbda747ba2b44dd2782c2053807001311e9af476fe6e8"
+    },
+    {
+      "path": "versions/pre-public-v1.1/engineering-gates.json",
+      "version_role": "PRESERVED_PRE_PUBLIC_V1_1_DRAFT",
+      "bytes": 66489,
+      "sha256": "350c5b965ca7a3408ff8e3157dca2a4e679121db288c525218e561d861ffd803"
+    },
+    {
+      "path": "versions/pre-public-v1.1/fixtures.json",
+      "version_role": "PRESERVED_PRE_PUBLIC_V1_1_DRAFT",
+      "bytes": 33504,
+      "sha256": "9944a4aa213e306e40e65127c351b77dfe39fb393582e78cc9569fc045e1a8c1"
+    },
+    {
+      "path": "versions/pre-public-v1.1/manifest.json",
+      "version_role": "PRESERVED_PRE_PUBLIC_V1_1_DRAFT",
+      "bytes": 2069,
+      "sha256": "7bbd25d5532c6ff104af1868ebb0674acc4b564d6b4c85e16cbd1ac45955547a"
+    },
+    {
+      "path": "versions/pre-public-v1.1/original141-linkage.json",
+      "version_role": "PRESERVED_PRE_PUBLIC_V1_1_DRAFT",
+      "bytes": 398304,
+      "sha256": "5dc994e06b00b2143cd2f40b3f6cb5c30f8e65bb31598ccec082c6070320abd1"
+    }
+  ]
+}

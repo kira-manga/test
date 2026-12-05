@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "freeze_version": "v1",
+  "status": "FROZEN_NOT_RUN",
+  "purpose": "Focused additive before-cut historical receiving eligibility; the earlier 29-case reassignment specification is unchanged.",
+  "semantic_binding": "CUT/A/P/G tokens are exact fixture equality/ordering facts, not presumed native sequence, epoch, generation, revision or serialization types. The original record selects its before-cut; only order/recipient IDs are query inputs.",
+  "reset_policy": "Every matrix row starts independently from its stated fixture. Overrides replace stated facts. Complete/genuine history and native origin are mandatory execution preconditions, not claims made by these documents.",
+  "secret_policy": "Synthetic credential/token/account bytes are generated only inside isolated native setup and remain protected; none is embedded in this public fixture or expected projection.",
+  "fixtures": [
+    {
+      "fixture_id": "F-HREC-BASE",
+      "kind": "Semantic required native facts and public outcomes; not application records, algorithms or wire encodings",
+      "setup_obligation": "A separate executor must produce synthetic facts through genuine supported native enrollment/security/history paths and protected persistence. Current census/audit flags, fabricated account snapshots or controlled projection seams do not prove native origin. No such setup or execution has occurred.",
+      "recorded_command": {
+        "identity": "CMD-RECORDED-001",
+        "original_order": "ORDER-HIST-001",
+        "original_branch": "B1",
+        "original_company": "C1",
+        "original_authority_epoch": "E1",
+        "original_assignment": "MASTER-B1",
+        "original_before_cut": "CUT-17",
+        "original_manager": "MGR-B1",
+        "original_manager_authority": "separate mandatory original exact-target authority; not supplied by recipient predicate"
+      },
+      "query": {
+        "public_symbol": "RuntimeHistoricalCommand.localHandoffRecipientBefore(orderId, recipientId)",
+        "inputs": {
+          "order_id": "ORDER-HIST-001",
+          "recipient_id": "REC-B"
+        },
+        "context": "genuine active installed producer callback for CMD-RECORDED-001, after complete native lineage; same owning callback/coroutine"
+      },
+      "native_origin": {
+        "identity": "NATIVE-ORIGIN-B1",
+        "complete": true,
+        "genuine": true,
+        "recipient_enrollment": "native REC-B/B1 enrollment before CUT-17; not a current census candidate"
+      },
+      "native_facts_at_cut": {
+        "actor_id": "REC-B",
+        "branch": "B1",
+        "enabled": true,
+        "generation": "known non-exhausted G3",
+        "credential_presence": "genuinely present in protected native state",
+        "login_label": "b.original",
+        "account_revision": "A7",
+        "activated_policy_revision": "P4",
+        "matching_configuration_revision": "CONFIG4",
+        "exact_target_permission": "ORDER_HANDOFF/PERFORM for ORDER-HIST-001 allowed within matching activated scope; no explicit deny",
+        "receiving_session": "no active receiving session",
+        "receiving_device": "no active receiving device required"
+      },
+      "complete_chronological_history": [
+        {
+          "position": "CUT-01",
+          "fact": "genuine native enrollment with enabled account, present credential and non-exhausted generation"
+        },
+        {
+          "position": "CUT-11",
+          "fact": "native label/revision is b.original/A7"
+        },
+        {
+          "position": "CUT-14",
+          "fact": "activate matching P4/CONFIG4 with exact ORDER-HIST-001 ORDER_HANDOFF/PERFORM allow"
+        },
+        {
+          "position": "CUT-17",
+          "fact": "original before-cut of CMD-RECORDED-001; selected by original record, not caller"
+        },
+        {
+          "position": "CUT-20",
+          "fact": "known native account disable; account revision A8, label b.disabled"
+        },
+        {
+          "position": "CUT-22",
+          "fact": "known later credential removal/reset event"
+        },
+        {
+          "position": "CUT-23",
+          "fact": "supported later receiving-session revocation event"
+        },
+        {
+          "position": "CUT-25",
+          "fact": "known native re-enable with present new credential/non-exhausted G4, b.today/A10 and matching P5/CONFIG5"
+        },
+        {
+          "position": "CUT-30",
+          "fact": "complete supported native end of lineage; does not replace original CUT-17"
+        }
+      ],
+      "current_census": {
+        "actor_id": "REC-B",
+        "enabled": true,
+        "login_label": "b.today",
+        "account_revision": "A10",
+        "policy_revision": "P5",
+        "credential": "different protected current credential; not historical evidence"
+      },
+      "expected_projection": {
+        "actor_id": "REC-B",
+        "login_label": "b.original",
+        "account_revision": "A7",
+        "policy_revision": "P4"
+      },
+      "read_only_baseline": {
+        "order": "ORDER-HIST-001",
+        "owner": "EMP-A",
+        "creator": "EMP-C",
+        "revision": "R17",
+        "new_ownership_transitions": 0,
+        "new_auth_sessions": 0,
+        "credential_changes": 0,
+        "cash_stock_delta": 0,
+        "native_history_mutations": 0
+      }
+    },
+    {
+      "fixture_id": "F-HREC-LATE-ENROLL",
+      "base_fixture": "F-HREC-BASE",
+      "overrides": {
+        "native_origin": "genuine complete B1 origin proves REC-B absent",
+        "first_recipient_enrollment": "CUT-18, strictly later than original CUT-17",
+        "current_census": "enabled REC-B with present credential and apparent receiving grant"
+      },
+      "expected_result": "PROVEN_NULL; later enrollment cannot establish an account before CUT-17"
+    },
+    {
+      "fixture_id": "F-HREC-KNOWN-ABSENT",
+      "base_fixture": "F-HREC-BASE",
+      "overrides": {
+        "native_origin": "genuine complete B1 origin proves REC-B absent",
+        "complete_history_through_required_lineage": "no REC-B enrollment at/before original CUT-17"
+      },
+      "expected_result": "PROVEN_NULL"
+    },
+    {
+      "fixture_id": "F-HREC-AFTER-DISABLE",
+      "base_fixture": "F-HREC-BASE",
+      "overrides": {
+        "recorded_command": "CMD-RECORDED-002",
+        "original_before_cut": "CUT-21, after known disable CUT-20 and before re-enable CUT-25"
+      },
+      "expected_result": "PROVEN_NULL; current re-enabled b.today/A10 does not repair disabled historical state"
+    },
+    {
+      "fixture_id": "F-HREC-AFTER-REENABLE",
+      "base_fixture": "F-HREC-BASE",
+      "overrides": {
+        "recorded_command": "CMD-RECORDED-003",
+        "original_before_cut": "CUT-26, after genuine re-enable CUT-25"
+      },
+      "expected_projection": {
+        "actor_id": "REC-B",
+        "login_label": "b.today",
+        "account_revision": "A10",
+        "policy_revision": "P5"
+      }
+    },
+    {
+      "fixture_id": "F-HREC-NO-CREDENTIAL",
+      "base_fixture": "F-HREC-BASE",
+      "overrides": {
+        "credential_presence_at_original_cut": "authoritatively known absent",
+        "complete_later_history": "genuine credential appears at CUT-18; account otherwise enabled at original cut"
+      },
+      "expected_result": "PROVEN_NULL"
+    },
+    {
+      "fixture_id": "F-HREC-NO-ORIGIN",
+      "base_fixture": "F-HREC-BASE",
+      "overrides": {
+        "native_origin": "missing; only current census/header or supplied historical-looking projection exists"
+      },
+      "expected_result": "UNAVAILABLE, even when current values happen to equal b.original/A7/P4"
+    },
+    {
+      "fixture_id": "F-HREC-HISTORY-GAP",
+      "base_fixture": "F-HREC-BASE",
+      "overrides": {
+        "native_origin": "genuine original origin present",
+        "required_native_history": "incomplete/damaged, with a needed account or activated-policy revision missing before CUT-17"
+      },
+      "expected_result": "UNAVAILABLE; cannot report eligible projection or PROVEN_NULL from truncated evidence"
+    }
+  ]
+}

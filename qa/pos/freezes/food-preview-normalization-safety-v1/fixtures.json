@@ -1,0 +1,578 @@
+{
+  "schema": "public-normalization-safety-fixtures-v1",
+  "design": "food-preview-normalization-safety",
+  "version": 1,
+  "freezeStatus": "FROZEN",
+  "executionStatus": "NOT_RUN",
+  "testedRevision": null,
+  "typedInputFacts": {
+    "create": {
+      "kind": "CREATE",
+      "orderId": "f0000000-0000-4000-8000-000000000001",
+      "activity": "RESTAURANT",
+      "service": {
+        "channel": "DINE_IN",
+        "reference": "T-02",
+        "seatNote": ""
+      },
+      "expectedCatalogRevision": "5",
+      "portions": [
+        {
+          "portionId": "f3000000-0000-4000-8000-000000000001",
+          "itemId": "f1000000-0000-4000-8000-000000000001",
+          "recipeId": "f2000000-0000-4000-8000-000000000001",
+          "expectedRecipeRevision": "1",
+          "choiceId": "f1000000-0000-4000-8000-000000000002",
+          "modifierIds": [
+            "f1000000-0000-4000-8000-000000000003"
+          ],
+          "quantity": "1",
+          "itemNote": "no salt / بدون ملح",
+          "seatNote": "Seat 02 / المقعد 02"
+        },
+        {
+          "portionId": "f3000000-0000-4000-8000-000000000002",
+          "itemId": "f1000000-0000-4000-8000-000000000001",
+          "recipeId": "f2000000-0000-4000-8000-000000000001",
+          "expectedRecipeRevision": "1",
+          "choiceId": "f1000000-0000-4000-8000-000000000002",
+          "modifierIds": [
+            "f1000000-0000-4000-8000-000000000003"
+          ],
+          "quantity": "1",
+          "itemNote": "no salt / بدون ملح",
+          "seatNote": "Seat 02 / المقعد 02",
+          "lineId": "f3000000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    "add": {
+      "kind": "ADD",
+      "orderId": "f0000000-0000-4000-8000-000000000001",
+      "expectedOrderRevision": "7",
+      "expectedCatalogRevision": "5",
+      "portions": [
+        {
+          "portionId": "f3000000-0000-4000-8000-000000000001",
+          "itemId": "f1000000-0000-4000-8000-000000000001",
+          "recipeId": "f2000000-0000-4000-8000-000000000001",
+          "expectedRecipeRevision": "1",
+          "choiceId": "f1000000-0000-4000-8000-000000000002",
+          "modifierIds": [
+            "f1000000-0000-4000-8000-000000000003"
+          ],
+          "quantity": "1",
+          "itemNote": "no salt / بدون ملح",
+          "seatNote": "Seat 02 / المقعد 02"
+        },
+        {
+          "portionId": "f3000000-0000-4000-8000-000000000002",
+          "itemId": "f1000000-0000-4000-8000-000000000001",
+          "recipeId": "f2000000-0000-4000-8000-000000000001",
+          "expectedRecipeRevision": "1",
+          "choiceId": "f1000000-0000-4000-8000-000000000002",
+          "modifierIds": [
+            "f1000000-0000-4000-8000-000000000003"
+          ],
+          "quantity": "1",
+          "itemNote": "no salt / بدون ملح",
+          "seatNote": "Seat 02 / المقعد 02",
+          "lineId": "f3000000-0000-4000-8000-000000000001"
+        }
+      ]
+    }
+  },
+  "typedVariants": {
+    "R_NOTE": {
+      "kind": "ADD",
+      "orderId": "f0000000-0000-4000-8000-000000000001",
+      "expectedOrderRevision": "7",
+      "expectedCatalogRevision": "5",
+      "portions": [
+        {
+          "portionId": "f3000000-0000-4000-8000-000000000001",
+          "itemId": "f1000000-0000-4000-8000-000000000001",
+          "recipeId": "f2000000-0000-4000-8000-000000000001",
+          "expectedRecipeRevision": "1",
+          "choiceId": "f1000000-0000-4000-8000-000000000002",
+          "modifierIds": [
+            "f1000000-0000-4000-8000-000000000003"
+          ],
+          "quantity": "1",
+          "itemNote": "say \"keep  spaces\" \\ no salt / بدون ملح ",
+          "seatNote": "Seat 02 / المقعد 02"
+        },
+        {
+          "portionId": "f3000000-0000-4000-8000-000000000002",
+          "itemId": "f1000000-0000-4000-8000-000000000001",
+          "recipeId": "f2000000-0000-4000-8000-000000000001",
+          "expectedRecipeRevision": "1",
+          "choiceId": "f1000000-0000-4000-8000-000000000002",
+          "modifierIds": [
+            "f1000000-0000-4000-8000-000000000003"
+          ],
+          "quantity": "1",
+          "itemNote": "say \"keep  spaces\" \\ no salt / بدون ملح ",
+          "seatNote": "Seat 02 / المقعد 02",
+          "lineId": "f3000000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    "R_REVERSED": {
+      "kind": "ADD",
+      "orderId": "f0000000-0000-4000-8000-000000000001",
+      "expectedOrderRevision": "7",
+      "expectedCatalogRevision": "5",
+      "portions": [
+        {
+          "portionId": "f3000000-0000-4000-8000-000000000002",
+          "itemId": "f1000000-0000-4000-8000-000000000001",
+          "recipeId": "f2000000-0000-4000-8000-000000000001",
+          "expectedRecipeRevision": "1",
+          "choiceId": "f1000000-0000-4000-8000-000000000002",
+          "modifierIds": [
+            "f1000000-0000-4000-8000-000000000003"
+          ],
+          "quantity": "1",
+          "itemNote": "no salt / بدون ملح",
+          "seatNote": "Seat 02 / المقعد 02",
+          "lineId": "f3000000-0000-4000-8000-000000000001"
+        },
+        {
+          "portionId": "f3000000-0000-4000-8000-000000000001",
+          "itemId": "f1000000-0000-4000-8000-000000000001",
+          "recipeId": "f2000000-0000-4000-8000-000000000001",
+          "expectedRecipeRevision": "1",
+          "choiceId": "f1000000-0000-4000-8000-000000000002",
+          "modifierIds": [
+            "f1000000-0000-4000-8000-000000000003"
+          ],
+          "quantity": "1",
+          "itemNote": "no salt / بدون ملح",
+          "seatNote": "Seat 02 / المقعد 02"
+        }
+      ]
+    },
+    "R_VALUES": {
+      "kind": "ADD",
+      "orderId": "f0000000-0000-4000-8000-000000000001",
+      "expectedOrderRevision": "8",
+      "expectedCatalogRevision": "5",
+      "portions": [
+        {
+          "portionId": "f3000000-0000-4000-8000-000000000001",
+          "itemId": "f1000000-0000-4000-8000-000000000001",
+          "recipeId": "f2000000-0000-4000-8000-000000000001",
+          "expectedRecipeRevision": "1",
+          "choiceId": "f1000000-0000-4000-8000-000000000002",
+          "modifierIds": [
+            "f1000000-0000-4000-8000-000000000003"
+          ],
+          "quantity": "2",
+          "itemNote": "no salt / بدون ملح",
+          "seatNote": "Seat 02 / المقعد 02"
+        },
+        {
+          "portionId": "f3000000-0000-4000-8000-000000000002",
+          "itemId": "f1000000-0000-4000-8000-000000000001",
+          "recipeId": "f2000000-0000-4000-8000-000000000001",
+          "expectedRecipeRevision": "1",
+          "choiceId": "f1000000-0000-4000-8000-000000000002",
+          "modifierIds": [
+            "f1000000-0000-4000-8000-000000000003"
+          ],
+          "quantity": "2",
+          "itemNote": "no salt / بدون ملح",
+          "seatNote": "Seat 02 / المقعد 02",
+          "lineId": "f3000000-0000-4000-8000-000000000001"
+        }
+      ]
+    }
+  },
+  "canonicalSymbols": {
+    "C_CREATE": "LocalFoodCodecV1.encode(already valid typed create).copyBytes()",
+    "C_ADD": "LocalFoodCodecV1.encode(already valid typed add).copyBytes()",
+    "C_NOTE": "LocalFoodCodecV1.encode(already valid typed R_NOTE).copyBytes()",
+    "C_REVERSED": "LocalFoodCodecV1.encode(already valid typed R_REVERSED).copyBytes()",
+    "C_VALUES": "LocalFoodCodecV1.encode(already valid typed R_VALUES).copyBytes()"
+  },
+  "canonicalBoundary": "These are public typed input facts, not invented wrapper JSON. Bind canonical bytes using the existing public codec. Do not use the preview normalizer to generate its own expected result. Base canonical bytes must fit existing 16384-byte bound; otherwise this synthetic binding is UNBOUND.",
+  "transformRules": {
+    "JSON_WS": "Prefix and suffix hex 20 09 0a 0d. Insert exactly the same four-byte sequence after each {, [, :, or comma punctuation token outside quoted strings; do not insert after } or ] and do not touch any token/string bytes. Result must remain within 16384 bytes. The boundary scanner is independent fixture construction, not the production normalizer.",
+    "replaceValueAt": "Locate the unique JSON-path member value in the valid canonical base through an independent token view; replace its whole value span with the exact raw bytes/literal shown. Preserve all other bytes, keys, separators and ordering. Do not parse/repair the mutated input to build expected output.",
+    "negativeIndependence": "Reset to untouched C for every mutation. Negative raw JSON/UTF-8 is deliberately invalid; no repaired payload is an accepted oracle.",
+    "oversize": "Pad raw input to exactly 16385 bytes before normalization. Stripping the padding to make a short canonical payload cannot bypass the existing raw selection bound."
+  },
+  "existingPublicBounds": {
+    "maxEncodedBytes": 16384,
+    "maxItemNoteLength": 240,
+    "maxSeatNoteLength": 160,
+    "controlCharactersAllowed": false,
+    "unknownKeysAllowed": false,
+    "utf8ReplacementAllowed": false,
+    "valueCoercionAllowed": false,
+    "formatWhitespaceHex": [
+      "20",
+      "09",
+      "0a",
+      "0d"
+    ]
+  },
+  "requiredBusinessDeltas": {
+    "newOrders": "0",
+    "deletedOrders": "0",
+    "changedOrderRevisions": "0",
+    "savedLines": "0",
+    "savedQuotes": "0",
+    "savedRecipeSnapshots": "0",
+    "savedNotes": "0",
+    "stockQuantityOrValue": "0",
+    "reservations": "0",
+    "ingredientIssues": "0",
+    "preparationTasks": "0",
+    "payments": "0",
+    "drawerCash": "0",
+    "offers": "0",
+    "commercialDocuments": "0",
+    "businessOperationResults": "0",
+    "businessOutboxJobs": "0"
+  },
+  "cases": [
+    {
+      "id": "FPN-V1-01",
+      "name": "Only valid JSON formatting whitespace normalizes",
+      "variants": [
+        {
+          "id": "CREATE-JSON-WS",
+          "base": "C_CREATE",
+          "transform": "JSON_WS",
+          "expected": "Byte-exact C_CREATE; original fields/values/list order; independent SHA-256(C_CREATE), not raw whitespace bytes.",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "ADD-JSON-WS",
+          "base": "C_ADD",
+          "transform": "JSON_WS",
+          "expected": "Byte-exact C_ADD; original fields/values/list order; independent SHA-256(C_ADD), not raw whitespace bytes.",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "id": "FPN-V1-02",
+      "name": "Strict raw syntax/UTF-8/limits never repaired",
+      "variants": [
+        {
+          "id": "SPLIT-NUMBER",
+          "base": "C_ADD",
+          "transform": {
+            "replaceValueAt": "$.expectedOrderRevision",
+            "rawUtf8": "1 0"
+          },
+          "expected": {
+            "normalization": "REJECT",
+            "normalizedPayload": null,
+            "fabricatedRequestOrPrice": false,
+            "businessDeltas": "ZERO"
+          },
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "SPLIT-NULL",
+          "base": "C_ADD",
+          "transform": {
+            "replaceValueAt": "$.portions[1].lineId",
+            "rawUtf8": "n ull"
+          },
+          "expected": {
+            "normalization": "REJECT",
+            "normalizedPayload": null,
+            "fabricatedRequestOrPrice": false,
+            "businessDeltas": "ZERO"
+          },
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "TRAILING-COMMA",
+          "base": "C_ADD",
+          "transform": {
+            "insertBefore": "final top-level }",
+            "rawHex": "2c"
+          },
+          "expected": {
+            "normalization": "REJECT",
+            "normalizedPayload": null,
+            "fabricatedRequestOrPrice": false,
+            "businessDeltas": "ZERO"
+          },
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "MISSING-COMMA",
+          "base": "C_ADD",
+          "transform": {
+            "delete": "the single comma separating portions[0] from portions[1]"
+          },
+          "expected": {
+            "normalization": "REJECT",
+            "normalizedPayload": null,
+            "fabricatedRequestOrPrice": false,
+            "businessDeltas": "ZERO"
+          },
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "UNTERMINATED-STRING",
+          "base": "C_ADD",
+          "transform": {
+            "delete": "closing double-quote byte of $.portions[0].itemNote value only"
+          },
+          "expected": {
+            "normalization": "REJECT",
+            "normalizedPayload": null,
+            "fabricatedRequestOrPrice": false,
+            "businessDeltas": "ZERO"
+          },
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "INVALID-ESCAPE",
+          "base": "C_ADD",
+          "transform": {
+            "replaceValueAt": "$.portions[0].itemNote",
+            "rawJsonLiteral": "\"bad\\q\""
+          },
+          "expected": {
+            "normalization": "REJECT",
+            "normalizedPayload": null,
+            "fabricatedRequestOrPrice": false,
+            "businessDeltas": "ZERO"
+          },
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "UTF8-BAD-CONTINUATION",
+          "base": "C_ADD",
+          "transform": {
+            "replaceBytes": "first ASCII n byte in portions[0].itemNote string content",
+            "rawHex": "c328"
+          },
+          "expected": {
+            "normalization": "REJECT",
+            "normalizedPayload": null,
+            "fabricatedRequestOrPrice": false,
+            "businessDeltas": "ZERO"
+          },
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "UTF8-OVERLONG",
+          "base": "C_ADD",
+          "transform": {
+            "replaceBytes": "first ASCII n byte in portions[0].itemNote string content",
+            "rawHex": "c0af"
+          },
+          "expected": {
+            "normalization": "REJECT",
+            "normalizedPayload": null,
+            "fabricatedRequestOrPrice": false,
+            "businessDeltas": "ZERO"
+          },
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "NONJSON-NBSP",
+          "base": "C_ADD",
+          "transform": {
+            "prependRawHex": "c2a0"
+          },
+          "expected": {
+            "normalization": "REJECT",
+            "normalizedPayload": null,
+            "fabricatedRequestOrPrice": false,
+            "businessDeltas": "ZERO"
+          },
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "NONJSON-VT",
+          "base": "C_ADD",
+          "transform": {
+            "prependRawHex": "0b"
+          },
+          "expected": {
+            "normalization": "REJECT",
+            "normalizedPayload": null,
+            "fabricatedRequestOrPrice": false,
+            "businessDeltas": "ZERO"
+          },
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "RAW-OVER-BOUND",
+          "base": "C_ADD",
+          "transform": {
+            "prependAsciiSpaceCount": "16385 - byteLength(C_ADD)",
+            "resultRawByteLength": 16385
+          },
+          "expected": {
+            "normalization": "REJECT",
+            "normalizedPayload": null,
+            "fabricatedRequestOrPrice": false,
+            "businessDeltas": "ZERO"
+          },
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "ITEM-NOTE-OVER-BOUND",
+          "base": "C_ADD",
+          "transform": {
+            "replaceValueAt": "$.portions[0].itemNote",
+            "jsonStringContent": "x repeated exactly 241 times"
+          },
+          "expected": {
+            "normalization": "REJECT",
+            "normalizedPayload": null,
+            "fabricatedRequestOrPrice": false,
+            "businessDeltas": "ZERO"
+          },
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "ESCAPED-CONTROL-NOTE",
+          "base": "C_ADD",
+          "transform": {
+            "replaceValueAt": "$.portions[0].itemNote",
+            "rawJsonLiteral": "\"keep\\u0001\""
+          },
+          "expected": {
+            "normalization": "REJECT",
+            "normalizedPayload": null,
+            "fabricatedRequestOrPrice": false,
+            "businessDeltas": "ZERO"
+          },
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "REVISION-CONTENT-SPACE",
+          "base": "C_ADD",
+          "transform": {
+            "replaceValueAt": "$.expectedOrderRevision",
+            "rawJsonLiteral": "\"7 \""
+          },
+          "expected": {
+            "normalization": "REJECT",
+            "normalizedPayload": null,
+            "fabricatedRequestOrPrice": false,
+            "businessDeltas": "ZERO"
+          },
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "id": "FPN-V1-03",
+      "name": "No field/value/string/list loss",
+      "variants": [
+        {
+          "id": "UNKNOWN-FIELD",
+          "base": "C_ADD",
+          "transform": {
+            "insertTopLevelMember": {
+              "name": "forgedActorId",
+              "jsonStringContent": "b0000000-0000-4000-8000-000000000001"
+            }
+          },
+          "expected": {
+            "normalization": "REJECT",
+            "normalizedPayload": null,
+            "fabricatedRequestOrPrice": false,
+            "businessDeltas": "ZERO"
+          },
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "REQUIRED-FIELD-MISSING",
+          "base": "C_ADD",
+          "transform": {
+            "removeMember": "$.expectedOrderRevision including precisely its adjacent comma"
+          },
+          "expected": {
+            "normalization": "REJECT",
+            "normalizedPayload": null,
+            "fabricatedRequestOrPrice": false,
+            "businessDeltas": "ZERO"
+          },
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "STRING-CONTENT",
+          "base": "C_NOTE",
+          "transform": "JSON_WS",
+          "expected": "Exact C_NOTE; quotes/backslash, doubled/trailing ASCII spaces, U+00A0 and Arabic code points retained. No trim, replacement, Unicode-space collapse or string deletion.",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "LIST-ORDER",
+          "base": "C_REVERSED",
+          "transform": "JSON_WS",
+          "expected": "Exact C_REVERSED; original supplied reversed portion order retained, anchor unchanged; independently hashed digest differs from C_ADD.",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "NUMERIC-VALUES",
+          "base": "C_VALUES",
+          "transform": "JSON_WS",
+          "expected": "Exact C_VALUES; expectedOrderRevision 8 and both Quantity values 2 retained; never rebase to 7, clamp to 1 or float-round. Digest differs from C_ADD; no price/success authority inferred.",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    },
+    {
+      "id": "FPN-V1-04",
+      "name": "Canonical strict decode and stored/history preservation",
+      "variants": [
+        {
+          "id": "CANONICAL-COMPATIBILITY",
+          "base": "C_CREATE and C_ADD",
+          "transform": "No mutation: use untouched canonical byte copies.",
+          "expected": "Existing strict decode accepts canonical requests; encode(decode(C)) == C. All FPN-V1-02 malformed cases and FPN-V1-03 UNKNOWN-FIELD/REQUIRED-FIELD-MISSING stay refused by existing strict decoder. Preview normalization never overwrites saved/mutation/history bytes or changes their identities.",
+          "executionStatus": "NOT_RUN"
+        },
+        {
+          "id": "HISTORY-FORMATTING-UNBOUND",
+          "base": "saved/history formatting-only byte fixture unavailable",
+          "transform": "No assertion that prior historical decoder accepts or refuses formatting-only JSON.",
+          "expected": "UNBOUND / NOT_RUN; exact previous formatting-only behavior was not publicly supplied. Require explicit existing public contract plus genuine preserved fixture before PASS; never invent accepting/rejecting history defaults.",
+          "executionStatus": "NOT_RUN"
+        }
+      ]
+    }
+  ],
+  "layers": {
+    "commonPublicSafety": "Apply the actual fresh-preview normalization/read boundary and existing strict codec; exact bytes/typed values/rejections are the oracle. No application execution is performed during design.",
+    "requiredRealBoundary": "Genuine protected Master query, raw size/UTF-8 rejection and independent durable zero-effect cuts remain UNBOUND until actually wired. No caller-created Data/Available factory can prove a result.",
+    "storedHistory": "Canonical byte/identity preservation requires actual preserved synthetic pending/saved/history fixtures; historical formatting-only policy stays UNBOUND.",
+    "platformAndNetwork": "Shared JVM/native codec slice as applicable; actual native drivers/Windows/macOS/Android/iPhone/iPad Master/client and N1/N2/N4 malformed/truncated boundary acceptance remain NOT_RUN.",
+    "central": "DEFERRED / NOT_RUN"
+  },
+  "bindingGaps": [
+    {
+      "id": "FPN-B01",
+      "status": "UNBOUND",
+      "needs": "Genuine protected preview raw-byte entrypoint, complete outer read, current auth and actual durable before/after cuts.",
+      "doesNotBlock": "Bounded common/public codec safety wiring."
+    },
+    {
+      "id": "FPN-B02",
+      "status": "UNBOUND",
+      "needs": "Actual canonical saved/pending/history byte fixtures and preserved operation identities; no saved business operation is executed here."
+    },
+    {
+      "id": "FPN-B03",
+      "status": "UNBOUND",
+      "needs": "Existing public historical formatting-only decode policy; absent policy never PASS."
+    }
+  ],
+  "coverageClaim": "Focused normalization safety only. Original FAR/FQP, current authority, authentic source/pricing, zero effects and saved-work prerequisites stay unchanged; no whole Master/RPC/native/history/owner acceptance completed."
+}

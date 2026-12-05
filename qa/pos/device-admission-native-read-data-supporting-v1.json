@@ -1,0 +1,17 @@
+{
+  "id": "DNR",
+  "version": "1.0.0",
+  "classification": "Self-authored, NOT independent",
+  "issue": 358,
+  "scope": "Controlled real SQLite DATA reader boundary only; no native custody/AEAD/origin/history or authority qualification.",
+  "expected": [
+    "Exact valid ADMISSION envelope metadata/bytes survive selection unchanged; no seal/open or fabricated grant occurs in this helper.",
+    "Wrong storage classes, invalid schema/format/algorithm/revision/key/device/scope and invalid nonce/ciphertext lengths refuse rather than coerce or normalize.",
+    "Oversized/malformed BLOB metadata refuses before any BLOB payload getter.",
+    "Empty or duplicate membership refuses; at most256 complete records are selected,257 refuses before hydration."
+  ],
+  "limits": [
+    "Direct controlled table calls do not verify the real owner/Room frame gates or ciphertext authenticity.",
+    "The genuine owner read and source/withdrawal/approval/consumption path still require separate native tests."
+  ]
+}

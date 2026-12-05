@@ -80,7 +80,7 @@ public class MasterStateBackupConfiguration(
     public val retainLatest: Int = 7,
     public val scheduleIntervalMillis: Long = 6L * 60 * 60 * 1000,
     public val chunkBytes: Int = 1024 * 1024,
-    supportedRestoreSchemas: Set<Int> = setOf(7),
+    supportedRestoreSchemas: Set<Int> = setOf(7, 8, 9, 10),
 ) {
     private val schemas = supportedRestoreSchemas.toSet()
     public val supportedRestoreSchemas: Set<Int> get() = schemas.toSet()
@@ -141,10 +141,31 @@ public class MasterStateBackupService(
      * the staged bytes. Success publishes a HELD candidate, never live state or a writer.
      */
     public suspend fun restore(backupId: DomainId, approval: MasterRestoreApproval,
-        target: MasterRestoreTarget): MasterRestoreOutcome = mutex.withLock {
-        try { restoreLocked(backupId, approval, target) }
+        target: MasterRestoreTarget, preservedPriorBackupId: DomainId? = null): MasterRestoreOutcome = mutex.withLock {
+        try { restoreLocked(backupId, approval, target, preservedPriorBackupId) }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { MasterRestoreOutcome.Refused(MasterRestoreRefusal.STORAGE_UNAVAILABLE) }
+    }
+
+    /**
+     * Authenticates the archive header and verifies the caller's restore approval for exact
+     * interrupted-migration receipt recovery (#206) without modifying target state.
+     */
+    internal suspend fun verifyApprovedArchiveForRecovery(
+        backupId: DomainId,
+        approval: MasterRestoreApproval,
+    ): MasterBackupEntry? = mutex.withLock {
+        val header = try { readArchiveHeader(backupId) }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { return@withLock null }
+            ?: return@withLock null
+        val entry = header.first
+        if (approval.installationId != entry.installationId ||
+            !authority.verify(approval, backupId, entry.installationId)
+        ) {
+            return@withLock null
+        }
+        entry
     }
 
     private suspend fun guarded(block: suspend () -> MasterBackupOutcome): MasterBackupOutcome =
@@ -268,7 +289,7 @@ public class MasterStateBackupService(
     }
 
     private suspend fun restoreLocked(backupId: DomainId, approval: MasterRestoreApproval,
-        target: MasterRestoreTarget): MasterRestoreOutcome {
+        target: MasterRestoreTarget, preservedPriorBackupId: DomainId? = null): MasterRestoreOutcome {
         if (target.condition() == MasterRestoreTargetCondition.OCCUPIED) {
             return MasterRestoreOutcome.Refused(MasterRestoreRefusal.TARGET_OCCUPIED)
         }
@@ -283,6 +304,15 @@ public class MasterStateBackupService(
         }
         if (entry.schemaVersion !in configuration.supportedRestoreSchemas) {
             return MasterRestoreOutcome.Refused(MasterRestoreRefusal.SCHEMA_UNSUPPORTED)
+        }
+        if (target.condition() == MasterRestoreTargetCondition.ABANDONED_STAGE) {
+            target.quarantineAbandonedStages()
+            val afterCleanup = target.condition()
+            if (afterCleanup == MasterRestoreTargetCondition.OCCUPIED ||
+                afterCleanup == MasterRestoreTargetCondition.ABANDONED_STAGE
+            ) {
+                return MasterRestoreOutcome.Refused(MasterRestoreRefusal.TARGET_OCCUPIED)
+            }
         }
         val stage = target.beginStage(backupId)
         var staged = false
@@ -305,7 +335,8 @@ public class MasterStateBackupService(
             }
             if (reason != null) return quarantineOrRefuse(stage, true, reason)
             val held = MasterRestoreHeldRecordV1(1, "HELD_NOT_ADMITTED", backupId.value, entry.manifestSha256,
-                m.installationId, approval.approvalId.value, observed.sha256, m.historyGeneration, m.historyRecordDigest)
+                m.installationId, approval.approvalId.value, observed.sha256, m.historyGeneration, m.historyRecordDigest,
+                preservedPriorBackupId = preservedPriorBackupId?.value)
             stage.installHeld(f.json.encodeToString(MasterRestoreHeldRecordV1.serializer(), held).encodeToByteArray())
             return MasterRestoreOutcome.Held(backupId, entry.installationId, observed.sha256)
         } catch (cancelled: CancellationException) {

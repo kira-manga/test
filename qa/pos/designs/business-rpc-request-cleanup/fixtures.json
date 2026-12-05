@@ -1,0 +1,4225 @@
+{
+  "freeze_version": "1.0",
+  "execution_status": "NOT RUN",
+  "template_count": 15,
+  "expanded_case_count": 99,
+  "notation": "Logical supporting-test identities and values only; not wire fields, production credentials, or new business commands.",
+  "request_types": [
+    {
+      "code": "R",
+      "public_kind": "Read",
+      "procedure_version": 1,
+      "binding": "existing typed request constructor/serializer"
+    },
+    {
+      "code": "E",
+      "public_kind": "Execute",
+      "procedure_version": 1,
+      "binding": "existing typed request constructor/serializer"
+    },
+    {
+      "code": "L",
+      "public_kind": "Lookup",
+      "procedure_version": 1,
+      "binding": "existing typed request constructor/serializer"
+    }
+  ],
+  "bearers": {
+    "caller_A": {
+      "length_bytes": 32,
+      "hex": "4141414141414141414141414141414141414141414141414141414141414141"
+    },
+    "caller_B": {
+      "length_bytes": 32,
+      "hex": "4242424242424242424242424242424242424242424242424242424242424242"
+    },
+    "caller_A_after_mutation": {
+      "length_bytes": 32,
+      "hex": "4343434343434343434343434343434343434343434343434343434343434343"
+    },
+    "cleared_witnessed_owned_copy": {
+      "length_bytes": 32,
+      "hex": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  },
+  "coordinates": {
+    "C0": "Exactly equal existing public coordinates for independently captured requests; coordinate equality does not confer ownership.",
+    "distinct_inventory": "I000..I255 use distinct logical C001..C256 coordinates; X/C257 is the candidate input."
+  },
+  "clock": {
+    "kind": "controlled monotonic",
+    "capture_ms": 0,
+    "young_completed_recheck_ms": 1000,
+    "before_expiry_ms": 29999,
+    "at_expiry_ms": 30000,
+    "held_age_ms": 60000,
+    "background_pruning_deadline": "unspecified; none asserted"
+  },
+  "decoder": {
+    "retained_capacity": 256,
+    "capacity_rejection_input_number": 257,
+    "ordinary_unclaimed_expiry_min_age_ms": 30000,
+    "terminal_incomplete_occupies_capacity": true,
+    "claimed_incomplete_age_release_permitted": false,
+    "completed_recheck_before_expiry_permitted": true
+  },
+  "inventory": [
+    {
+      "identity": "I000",
+      "coordinates": "C001",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I001",
+      "coordinates": "C002",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I002",
+      "coordinates": "C003",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I003",
+      "coordinates": "C004",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I004",
+      "coordinates": "C005",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I005",
+      "coordinates": "C006",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I006",
+      "coordinates": "C007",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I007",
+      "coordinates": "C008",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I008",
+      "coordinates": "C009",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I009",
+      "coordinates": "C010",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I010",
+      "coordinates": "C011",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I011",
+      "coordinates": "C012",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I012",
+      "coordinates": "C013",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I013",
+      "coordinates": "C014",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I014",
+      "coordinates": "C015",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I015",
+      "coordinates": "C016",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I016",
+      "coordinates": "C017",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I017",
+      "coordinates": "C018",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I018",
+      "coordinates": "C019",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I019",
+      "coordinates": "C020",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I020",
+      "coordinates": "C021",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I021",
+      "coordinates": "C022",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I022",
+      "coordinates": "C023",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I023",
+      "coordinates": "C024",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I024",
+      "coordinates": "C025",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I025",
+      "coordinates": "C026",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I026",
+      "coordinates": "C027",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I027",
+      "coordinates": "C028",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I028",
+      "coordinates": "C029",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I029",
+      "coordinates": "C030",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I030",
+      "coordinates": "C031",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I031",
+      "coordinates": "C032",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I032",
+      "coordinates": "C033",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I033",
+      "coordinates": "C034",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I034",
+      "coordinates": "C035",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I035",
+      "coordinates": "C036",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I036",
+      "coordinates": "C037",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I037",
+      "coordinates": "C038",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I038",
+      "coordinates": "C039",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I039",
+      "coordinates": "C040",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I040",
+      "coordinates": "C041",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I041",
+      "coordinates": "C042",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I042",
+      "coordinates": "C043",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I043",
+      "coordinates": "C044",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I044",
+      "coordinates": "C045",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I045",
+      "coordinates": "C046",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I046",
+      "coordinates": "C047",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I047",
+      "coordinates": "C048",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I048",
+      "coordinates": "C049",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I049",
+      "coordinates": "C050",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I050",
+      "coordinates": "C051",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I051",
+      "coordinates": "C052",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I052",
+      "coordinates": "C053",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I053",
+      "coordinates": "C054",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I054",
+      "coordinates": "C055",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I055",
+      "coordinates": "C056",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I056",
+      "coordinates": "C057",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I057",
+      "coordinates": "C058",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I058",
+      "coordinates": "C059",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I059",
+      "coordinates": "C060",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I060",
+      "coordinates": "C061",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I061",
+      "coordinates": "C062",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I062",
+      "coordinates": "C063",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I063",
+      "coordinates": "C064",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I064",
+      "coordinates": "C065",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I065",
+      "coordinates": "C066",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I066",
+      "coordinates": "C067",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I067",
+      "coordinates": "C068",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I068",
+      "coordinates": "C069",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I069",
+      "coordinates": "C070",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I070",
+      "coordinates": "C071",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I071",
+      "coordinates": "C072",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I072",
+      "coordinates": "C073",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I073",
+      "coordinates": "C074",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I074",
+      "coordinates": "C075",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I075",
+      "coordinates": "C076",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I076",
+      "coordinates": "C077",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I077",
+      "coordinates": "C078",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I078",
+      "coordinates": "C079",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I079",
+      "coordinates": "C080",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I080",
+      "coordinates": "C081",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I081",
+      "coordinates": "C082",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I082",
+      "coordinates": "C083",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I083",
+      "coordinates": "C084",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I084",
+      "coordinates": "C085",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I085",
+      "coordinates": "C086",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I086",
+      "coordinates": "C087",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I087",
+      "coordinates": "C088",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I088",
+      "coordinates": "C089",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I089",
+      "coordinates": "C090",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I090",
+      "coordinates": "C091",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I091",
+      "coordinates": "C092",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I092",
+      "coordinates": "C093",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I093",
+      "coordinates": "C094",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I094",
+      "coordinates": "C095",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I095",
+      "coordinates": "C096",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I096",
+      "coordinates": "C097",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I097",
+      "coordinates": "C098",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I098",
+      "coordinates": "C099",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I099",
+      "coordinates": "C100",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I100",
+      "coordinates": "C101",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I101",
+      "coordinates": "C102",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I102",
+      "coordinates": "C103",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I103",
+      "coordinates": "C104",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I104",
+      "coordinates": "C105",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I105",
+      "coordinates": "C106",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I106",
+      "coordinates": "C107",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I107",
+      "coordinates": "C108",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I108",
+      "coordinates": "C109",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I109",
+      "coordinates": "C110",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I110",
+      "coordinates": "C111",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I111",
+      "coordinates": "C112",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I112",
+      "coordinates": "C113",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I113",
+      "coordinates": "C114",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I114",
+      "coordinates": "C115",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I115",
+      "coordinates": "C116",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I116",
+      "coordinates": "C117",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I117",
+      "coordinates": "C118",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I118",
+      "coordinates": "C119",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I119",
+      "coordinates": "C120",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I120",
+      "coordinates": "C121",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I121",
+      "coordinates": "C122",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I122",
+      "coordinates": "C123",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I123",
+      "coordinates": "C124",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I124",
+      "coordinates": "C125",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I125",
+      "coordinates": "C126",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I126",
+      "coordinates": "C127",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I127",
+      "coordinates": "C128",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I128",
+      "coordinates": "C129",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I129",
+      "coordinates": "C130",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I130",
+      "coordinates": "C131",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I131",
+      "coordinates": "C132",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I132",
+      "coordinates": "C133",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I133",
+      "coordinates": "C134",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I134",
+      "coordinates": "C135",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I135",
+      "coordinates": "C136",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I136",
+      "coordinates": "C137",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I137",
+      "coordinates": "C138",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I138",
+      "coordinates": "C139",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I139",
+      "coordinates": "C140",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I140",
+      "coordinates": "C141",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I141",
+      "coordinates": "C142",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I142",
+      "coordinates": "C143",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I143",
+      "coordinates": "C144",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I144",
+      "coordinates": "C145",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I145",
+      "coordinates": "C146",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I146",
+      "coordinates": "C147",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I147",
+      "coordinates": "C148",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I148",
+      "coordinates": "C149",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I149",
+      "coordinates": "C150",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I150",
+      "coordinates": "C151",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I151",
+      "coordinates": "C152",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I152",
+      "coordinates": "C153",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I153",
+      "coordinates": "C154",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I154",
+      "coordinates": "C155",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I155",
+      "coordinates": "C156",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I156",
+      "coordinates": "C157",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I157",
+      "coordinates": "C158",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I158",
+      "coordinates": "C159",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I159",
+      "coordinates": "C160",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I160",
+      "coordinates": "C161",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I161",
+      "coordinates": "C162",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I162",
+      "coordinates": "C163",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I163",
+      "coordinates": "C164",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I164",
+      "coordinates": "C165",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I165",
+      "coordinates": "C166",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I166",
+      "coordinates": "C167",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I167",
+      "coordinates": "C168",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I168",
+      "coordinates": "C169",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I169",
+      "coordinates": "C170",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I170",
+      "coordinates": "C171",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I171",
+      "coordinates": "C172",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I172",
+      "coordinates": "C173",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I173",
+      "coordinates": "C174",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I174",
+      "coordinates": "C175",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I175",
+      "coordinates": "C176",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I176",
+      "coordinates": "C177",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I177",
+      "coordinates": "C178",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I178",
+      "coordinates": "C179",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I179",
+      "coordinates": "C180",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I180",
+      "coordinates": "C181",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I181",
+      "coordinates": "C182",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I182",
+      "coordinates": "C183",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I183",
+      "coordinates": "C184",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I184",
+      "coordinates": "C185",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I185",
+      "coordinates": "C186",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I186",
+      "coordinates": "C187",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I187",
+      "coordinates": "C188",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I188",
+      "coordinates": "C189",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I189",
+      "coordinates": "C190",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I190",
+      "coordinates": "C191",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I191",
+      "coordinates": "C192",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I192",
+      "coordinates": "C193",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I193",
+      "coordinates": "C194",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I194",
+      "coordinates": "C195",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I195",
+      "coordinates": "C196",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I196",
+      "coordinates": "C197",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I197",
+      "coordinates": "C198",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I198",
+      "coordinates": "C199",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I199",
+      "coordinates": "C200",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I200",
+      "coordinates": "C201",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I201",
+      "coordinates": "C202",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I202",
+      "coordinates": "C203",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I203",
+      "coordinates": "C204",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I204",
+      "coordinates": "C205",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I205",
+      "coordinates": "C206",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I206",
+      "coordinates": "C207",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I207",
+      "coordinates": "C208",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I208",
+      "coordinates": "C209",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I209",
+      "coordinates": "C210",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I210",
+      "coordinates": "C211",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I211",
+      "coordinates": "C212",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I212",
+      "coordinates": "C213",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I213",
+      "coordinates": "C214",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I214",
+      "coordinates": "C215",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I215",
+      "coordinates": "C216",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I216",
+      "coordinates": "C217",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I217",
+      "coordinates": "C218",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I218",
+      "coordinates": "C219",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I219",
+      "coordinates": "C220",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I220",
+      "coordinates": "C221",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I221",
+      "coordinates": "C222",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I222",
+      "coordinates": "C223",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I223",
+      "coordinates": "C224",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I224",
+      "coordinates": "C225",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I225",
+      "coordinates": "C226",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I226",
+      "coordinates": "C227",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I227",
+      "coordinates": "C228",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I228",
+      "coordinates": "C229",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I229",
+      "coordinates": "C230",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I230",
+      "coordinates": "C231",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I231",
+      "coordinates": "C232",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I232",
+      "coordinates": "C233",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I233",
+      "coordinates": "C234",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I234",
+      "coordinates": "C235",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I235",
+      "coordinates": "C236",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I236",
+      "coordinates": "C237",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I237",
+      "coordinates": "C238",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I238",
+      "coordinates": "C239",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I239",
+      "coordinates": "C240",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I240",
+      "coordinates": "C241",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I241",
+      "coordinates": "C242",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I242",
+      "coordinates": "C243",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I243",
+      "coordinates": "C244",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I244",
+      "coordinates": "C245",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I245",
+      "coordinates": "C246",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I246",
+      "coordinates": "C247",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I247",
+      "coordinates": "C248",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I248",
+      "coordinates": "C249",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I249",
+      "coordinates": "C250",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I250",
+      "coordinates": "C251",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I251",
+      "coordinates": "C252",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I252",
+      "coordinates": "C253",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    },
+    {
+      "identity": "I253",
+      "coordinates": "C254",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Execute",
+        "E": "Lookup",
+        "L": "Read"
+      }
+    },
+    {
+      "identity": "I254",
+      "coordinates": "C255",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Lookup",
+        "E": "Read",
+        "L": "Execute"
+      }
+    },
+    {
+      "identity": "I255",
+      "coordinates": "C256",
+      "caller": "caller_A",
+      "capture_ms": 0,
+      "type_by_rotation": {
+        "R": "Read",
+        "E": "Execute",
+        "L": "Lookup"
+      }
+    }
+  ],
+  "inventory_counts_by_start_type": {
+    "R": {
+      "Read": 86,
+      "Execute": 85,
+      "Lookup": 85
+    },
+    "E": {
+      "Read": 85,
+      "Execute": 86,
+      "Lookup": 85
+    },
+    "L": {
+      "Read": 85,
+      "Execute": 85,
+      "Lookup": 86
+    }
+  },
+  "shutdown_claim_patterns": {
+    "all_unclaimed": {
+      "claimed_count": 0,
+      "unclaimed_count": 256,
+      "claimed_identities": []
+    },
+    "all_claimed": {
+      "claimed_count": 256,
+      "unclaimed_count": 0,
+      "claimed_identities": [
+        "I000",
+        "I001",
+        "I002",
+        "I003",
+        "I004",
+        "I005",
+        "I006",
+        "I007",
+        "I008",
+        "I009",
+        "I010",
+        "I011",
+        "I012",
+        "I013",
+        "I014",
+        "I015",
+        "I016",
+        "I017",
+        "I018",
+        "I019",
+        "I020",
+        "I021",
+        "I022",
+        "I023",
+        "I024",
+        "I025",
+        "I026",
+        "I027",
+        "I028",
+        "I029",
+        "I030",
+        "I031",
+        "I032",
+        "I033",
+        "I034",
+        "I035",
+        "I036",
+        "I037",
+        "I038",
+        "I039",
+        "I040",
+        "I041",
+        "I042",
+        "I043",
+        "I044",
+        "I045",
+        "I046",
+        "I047",
+        "I048",
+        "I049",
+        "I050",
+        "I051",
+        "I052",
+        "I053",
+        "I054",
+        "I055",
+        "I056",
+        "I057",
+        "I058",
+        "I059",
+        "I060",
+        "I061",
+        "I062",
+        "I063",
+        "I064",
+        "I065",
+        "I066",
+        "I067",
+        "I068",
+        "I069",
+        "I070",
+        "I071",
+        "I072",
+        "I073",
+        "I074",
+        "I075",
+        "I076",
+        "I077",
+        "I078",
+        "I079",
+        "I080",
+        "I081",
+        "I082",
+        "I083",
+        "I084",
+        "I085",
+        "I086",
+        "I087",
+        "I088",
+        "I089",
+        "I090",
+        "I091",
+        "I092",
+        "I093",
+        "I094",
+        "I095",
+        "I096",
+        "I097",
+        "I098",
+        "I099",
+        "I100",
+        "I101",
+        "I102",
+        "I103",
+        "I104",
+        "I105",
+        "I106",
+        "I107",
+        "I108",
+        "I109",
+        "I110",
+        "I111",
+        "I112",
+        "I113",
+        "I114",
+        "I115",
+        "I116",
+        "I117",
+        "I118",
+        "I119",
+        "I120",
+        "I121",
+        "I122",
+        "I123",
+        "I124",
+        "I125",
+        "I126",
+        "I127",
+        "I128",
+        "I129",
+        "I130",
+        "I131",
+        "I132",
+        "I133",
+        "I134",
+        "I135",
+        "I136",
+        "I137",
+        "I138",
+        "I139",
+        "I140",
+        "I141",
+        "I142",
+        "I143",
+        "I144",
+        "I145",
+        "I146",
+        "I147",
+        "I148",
+        "I149",
+        "I150",
+        "I151",
+        "I152",
+        "I153",
+        "I154",
+        "I155",
+        "I156",
+        "I157",
+        "I158",
+        "I159",
+        "I160",
+        "I161",
+        "I162",
+        "I163",
+        "I164",
+        "I165",
+        "I166",
+        "I167",
+        "I168",
+        "I169",
+        "I170",
+        "I171",
+        "I172",
+        "I173",
+        "I174",
+        "I175",
+        "I176",
+        "I177",
+        "I178",
+        "I179",
+        "I180",
+        "I181",
+        "I182",
+        "I183",
+        "I184",
+        "I185",
+        "I186",
+        "I187",
+        "I188",
+        "I189",
+        "I190",
+        "I191",
+        "I192",
+        "I193",
+        "I194",
+        "I195",
+        "I196",
+        "I197",
+        "I198",
+        "I199",
+        "I200",
+        "I201",
+        "I202",
+        "I203",
+        "I204",
+        "I205",
+        "I206",
+        "I207",
+        "I208",
+        "I209",
+        "I210",
+        "I211",
+        "I212",
+        "I213",
+        "I214",
+        "I215",
+        "I216",
+        "I217",
+        "I218",
+        "I219",
+        "I220",
+        "I221",
+        "I222",
+        "I223",
+        "I224",
+        "I225",
+        "I226",
+        "I227",
+        "I228",
+        "I229",
+        "I230",
+        "I231",
+        "I232",
+        "I233",
+        "I234",
+        "I235",
+        "I236",
+        "I237",
+        "I238",
+        "I239",
+        "I240",
+        "I241",
+        "I242",
+        "I243",
+        "I244",
+        "I245",
+        "I246",
+        "I247",
+        "I248",
+        "I249",
+        "I250",
+        "I251",
+        "I252",
+        "I253",
+        "I254",
+        "I255"
+      ]
+    },
+    "alternating": {
+      "claimed_count": 128,
+      "unclaimed_count": 128,
+      "claimed_identities": [
+        "I000",
+        "I002",
+        "I004",
+        "I006",
+        "I008",
+        "I010",
+        "I012",
+        "I014",
+        "I016",
+        "I018",
+        "I020",
+        "I022",
+        "I024",
+        "I026",
+        "I028",
+        "I030",
+        "I032",
+        "I034",
+        "I036",
+        "I038",
+        "I040",
+        "I042",
+        "I044",
+        "I046",
+        "I048",
+        "I050",
+        "I052",
+        "I054",
+        "I056",
+        "I058",
+        "I060",
+        "I062",
+        "I064",
+        "I066",
+        "I068",
+        "I070",
+        "I072",
+        "I074",
+        "I076",
+        "I078",
+        "I080",
+        "I082",
+        "I084",
+        "I086",
+        "I088",
+        "I090",
+        "I092",
+        "I094",
+        "I096",
+        "I098",
+        "I100",
+        "I102",
+        "I104",
+        "I106",
+        "I108",
+        "I110",
+        "I112",
+        "I114",
+        "I116",
+        "I118",
+        "I120",
+        "I122",
+        "I124",
+        "I126",
+        "I128",
+        "I130",
+        "I132",
+        "I134",
+        "I136",
+        "I138",
+        "I140",
+        "I142",
+        "I144",
+        "I146",
+        "I148",
+        "I150",
+        "I152",
+        "I154",
+        "I156",
+        "I158",
+        "I160",
+        "I162",
+        "I164",
+        "I166",
+        "I168",
+        "I170",
+        "I172",
+        "I174",
+        "I176",
+        "I178",
+        "I180",
+        "I182",
+        "I184",
+        "I186",
+        "I188",
+        "I190",
+        "I192",
+        "I194",
+        "I196",
+        "I198",
+        "I200",
+        "I202",
+        "I204",
+        "I206",
+        "I208",
+        "I210",
+        "I212",
+        "I214",
+        "I216",
+        "I218",
+        "I220",
+        "I222",
+        "I224",
+        "I226",
+        "I228",
+        "I230",
+        "I232",
+        "I234",
+        "I236",
+        "I238",
+        "I240",
+        "I242",
+        "I244",
+        "I246",
+        "I248",
+        "I250",
+        "I252",
+        "I254"
+      ]
+    }
+  },
+  "capacity_old_phase": {
+    "initial_retained_count": 256,
+    "claimed_identities": [
+      "I001",
+      "I002",
+      "I003",
+      "I004",
+      "I005",
+      "I006",
+      "I007",
+      "I008",
+      "I009",
+      "I010",
+      "I011",
+      "I012",
+      "I013",
+      "I014",
+      "I015",
+      "I016",
+      "I017",
+      "I018",
+      "I019",
+      "I020",
+      "I021",
+      "I022",
+      "I023",
+      "I024",
+      "I025",
+      "I026",
+      "I027",
+      "I028",
+      "I029",
+      "I030",
+      "I031",
+      "I032",
+      "I033",
+      "I034",
+      "I035",
+      "I036",
+      "I037",
+      "I038",
+      "I039",
+      "I040",
+      "I041",
+      "I042",
+      "I043",
+      "I044",
+      "I045",
+      "I046",
+      "I047",
+      "I048",
+      "I049",
+      "I050",
+      "I051",
+      "I052",
+      "I053",
+      "I054",
+      "I055",
+      "I056",
+      "I057",
+      "I058",
+      "I059",
+      "I060",
+      "I061",
+      "I062",
+      "I063",
+      "I064",
+      "I065",
+      "I066",
+      "I067",
+      "I068",
+      "I069",
+      "I070",
+      "I071",
+      "I072",
+      "I073",
+      "I074",
+      "I075",
+      "I076",
+      "I077",
+      "I078",
+      "I079",
+      "I080",
+      "I081",
+      "I082",
+      "I083",
+      "I084",
+      "I085",
+      "I086",
+      "I087",
+      "I088",
+      "I089",
+      "I090",
+      "I091",
+      "I092",
+      "I093",
+      "I094",
+      "I095",
+      "I096",
+      "I097",
+      "I098",
+      "I099",
+      "I100",
+      "I101",
+      "I102",
+      "I103",
+      "I104",
+      "I105",
+      "I106",
+      "I107",
+      "I108",
+      "I109",
+      "I110",
+      "I111",
+      "I112",
+      "I113",
+      "I114",
+      "I115",
+      "I116",
+      "I117",
+      "I118",
+      "I119",
+      "I120",
+      "I121",
+      "I122",
+      "I123",
+      "I124",
+      "I125",
+      "I126",
+      "I127",
+      "I128",
+      "I129",
+      "I130",
+      "I131",
+      "I132",
+      "I133",
+      "I134",
+      "I135",
+      "I136",
+      "I137",
+      "I138",
+      "I139",
+      "I140",
+      "I141",
+      "I142",
+      "I143",
+      "I144",
+      "I145",
+      "I146",
+      "I147",
+      "I148",
+      "I149",
+      "I150",
+      "I151",
+      "I152",
+      "I153",
+      "I154",
+      "I155",
+      "I156",
+      "I157",
+      "I158",
+      "I159",
+      "I160",
+      "I161",
+      "I162",
+      "I163",
+      "I164",
+      "I165",
+      "I166",
+      "I167",
+      "I168",
+      "I169",
+      "I170",
+      "I171",
+      "I172",
+      "I173",
+      "I174",
+      "I175",
+      "I176",
+      "I177",
+      "I178",
+      "I179",
+      "I180",
+      "I181",
+      "I182",
+      "I183",
+      "I184",
+      "I185",
+      "I186",
+      "I187",
+      "I188",
+      "I189",
+      "I190",
+      "I191",
+      "I192",
+      "I193",
+      "I194",
+      "I195",
+      "I196",
+      "I197",
+      "I198",
+      "I199",
+      "I200",
+      "I201",
+      "I202",
+      "I203",
+      "I204",
+      "I205",
+      "I206",
+      "I207",
+      "I208",
+      "I209",
+      "I210",
+      "I211",
+      "I212",
+      "I213",
+      "I214",
+      "I215",
+      "I216",
+      "I217",
+      "I218",
+      "I219",
+      "I220",
+      "I221",
+      "I222",
+      "I223",
+      "I224",
+      "I225",
+      "I226",
+      "I227",
+      "I228",
+      "I229",
+      "I230",
+      "I231",
+      "I232",
+      "I233",
+      "I234",
+      "I235",
+      "I236",
+      "I237",
+      "I238",
+      "I239",
+      "I240",
+      "I241",
+      "I242",
+      "I243",
+      "I244",
+      "I245",
+      "I246",
+      "I247",
+      "I248",
+      "I249",
+      "I250",
+      "I251",
+      "I252",
+      "I253",
+      "I254",
+      "I255"
+    ],
+    "unclaimed_held_identity": "I000",
+    "counts_before_last_return": [
+      256,
+      256,
+      256
+    ],
+    "count_after_I000_completed_recheck": 255,
+    "count_after_one_replacement": 256
+  },
+  "capacity_young_phase": {
+    "initial_retained_count": 256,
+    "claimed_count": 256,
+    "retired_held_identity": "I000",
+    "last_return_ms": 1000,
+    "count_after_completed_recheck": 255,
+    "count_after_one_replacement": 256
+  },
+  "admission_race": {
+    "initial_claimed_retained_count": 255,
+    "initial_identities": [
+      "I000",
+      "I001",
+      "I002",
+      "I003",
+      "I004",
+      "I005",
+      "I006",
+      "I007",
+      "I008",
+      "I009",
+      "I010",
+      "I011",
+      "I012",
+      "I013",
+      "I014",
+      "I015",
+      "I016",
+      "I017",
+      "I018",
+      "I019",
+      "I020",
+      "I021",
+      "I022",
+      "I023",
+      "I024",
+      "I025",
+      "I026",
+      "I027",
+      "I028",
+      "I029",
+      "I030",
+      "I031",
+      "I032",
+      "I033",
+      "I034",
+      "I035",
+      "I036",
+      "I037",
+      "I038",
+      "I039",
+      "I040",
+      "I041",
+      "I042",
+      "I043",
+      "I044",
+      "I045",
+      "I046",
+      "I047",
+      "I048",
+      "I049",
+      "I050",
+      "I051",
+      "I052",
+      "I053",
+      "I054",
+      "I055",
+      "I056",
+      "I057",
+      "I058",
+      "I059",
+      "I060",
+      "I061",
+      "I062",
+      "I063",
+      "I064",
+      "I065",
+      "I066",
+      "I067",
+      "I068",
+      "I069",
+      "I070",
+      "I071",
+      "I072",
+      "I073",
+      "I074",
+      "I075",
+      "I076",
+      "I077",
+      "I078",
+      "I079",
+      "I080",
+      "I081",
+      "I082",
+      "I083",
+      "I084",
+      "I085",
+      "I086",
+      "I087",
+      "I088",
+      "I089",
+      "I090",
+      "I091",
+      "I092",
+      "I093",
+      "I094",
+      "I095",
+      "I096",
+      "I097",
+      "I098",
+      "I099",
+      "I100",
+      "I101",
+      "I102",
+      "I103",
+      "I104",
+      "I105",
+      "I106",
+      "I107",
+      "I108",
+      "I109",
+      "I110",
+      "I111",
+      "I112",
+      "I113",
+      "I114",
+      "I115",
+      "I116",
+      "I117",
+      "I118",
+      "I119",
+      "I120",
+      "I121",
+      "I122",
+      "I123",
+      "I124",
+      "I125",
+      "I126",
+      "I127",
+      "I128",
+      "I129",
+      "I130",
+      "I131",
+      "I132",
+      "I133",
+      "I134",
+      "I135",
+      "I136",
+      "I137",
+      "I138",
+      "I139",
+      "I140",
+      "I141",
+      "I142",
+      "I143",
+      "I144",
+      "I145",
+      "I146",
+      "I147",
+      "I148",
+      "I149",
+      "I150",
+      "I151",
+      "I152",
+      "I153",
+      "I154",
+      "I155",
+      "I156",
+      "I157",
+      "I158",
+      "I159",
+      "I160",
+      "I161",
+      "I162",
+      "I163",
+      "I164",
+      "I165",
+      "I166",
+      "I167",
+      "I168",
+      "I169",
+      "I170",
+      "I171",
+      "I172",
+      "I173",
+      "I174",
+      "I175",
+      "I176",
+      "I177",
+      "I178",
+      "I179",
+      "I180",
+      "I181",
+      "I182",
+      "I183",
+      "I184",
+      "I185",
+      "I186",
+      "I187",
+      "I188",
+      "I189",
+      "I190",
+      "I191",
+      "I192",
+      "I193",
+      "I194",
+      "I195",
+      "I196",
+      "I197",
+      "I198",
+      "I199",
+      "I200",
+      "I201",
+      "I202",
+      "I203",
+      "I204",
+      "I205",
+      "I206",
+      "I207",
+      "I208",
+      "I209",
+      "I210",
+      "I211",
+      "I212",
+      "I213",
+      "I214",
+      "I215",
+      "I216",
+      "I217",
+      "I218",
+      "I219",
+      "I220",
+      "I221",
+      "I222",
+      "I223",
+      "I224",
+      "I225",
+      "I226",
+      "I227",
+      "I228",
+      "I229",
+      "I230",
+      "I231",
+      "I232",
+      "I233",
+      "I234",
+      "I235",
+      "I236",
+      "I237",
+      "I238",
+      "I239",
+      "I240",
+      "I241",
+      "I242",
+      "I243",
+      "I244",
+      "I245",
+      "I246",
+      "I247",
+      "I248",
+      "I249",
+      "I250",
+      "I251",
+      "I252",
+      "I253",
+      "I254"
+    ],
+    "candidate_identity": "X",
+    "candidate_coordinates": "C257",
+    "candidate_type": "case request_type",
+    "accepted_total": 256,
+    "refused_total": 255,
+    "after_existing_owners_complete_if_X_held": 1
+  },
+  "faults": {
+    "borrow_body": "BORROW_FIXTURE_FAULT",
+    "claimant_work": "WORK_FIXTURE_FAULT",
+    "owned_cleanup": "CLEANUP_FIXTURE_FAULT",
+    "owned_cleanup_failure_is_not_waiter_cancellation": true
+  },
+  "barriers": [
+    "READY(actor)",
+    "GO",
+    "BORROW_ENTERED(n)",
+    "BORROW_RELEASE(n)",
+    "BORROW_RETURNED(n)",
+    "BORROW_THREW(n)",
+    "CLAIM_RESULT(actor)",
+    "WAIT_ENTERED(waiter)",
+    "WAIT_CANCELLED(waiter)",
+    "WAIT_SUCCEEDED(waiter)",
+    "DECODER_RETIREMENT_RETURNED",
+    "INPUT_ADMISSION_RESULT(identity)",
+    "WORK_EXIT(cause)",
+    "OWNED_CLEANUP_WAITING",
+    "OWNED_CLEANUP_COMPLETED(identity)",
+    "OWNED_CLEANUP_FAILED(identity)",
+    "CALLBACK_ACCOUNTING_RELEASED",
+    "DRAIN_ENTERED",
+    "DRAIN_RESULT"
+  ],
+  "case_expansion": [
+    {
+      "template_id": "BRC-001",
+      "request_type_codes": [
+        "R",
+        "E",
+        "L"
+      ],
+      "variants": [
+        "peer-R",
+        "peer-E",
+        "peer-L"
+      ],
+      "test_layer": "supporting L1",
+      "fixture": "paired-callers",
+      "citations": [
+        "C-B",
+        "C-C",
+        "O-I",
+        "Q-S",
+        "T-R"
+      ]
+    },
+    {
+      "template_id": "BRC-002",
+      "request_type_codes": [
+        "R",
+        "E",
+        "L"
+      ],
+      "variants": [
+        "base"
+      ],
+      "test_layer": "supporting L1/L5",
+      "fixture": "one-held-borrow",
+      "citations": [
+        "C-B",
+        "O-I",
+        "Q-3",
+        "T-R"
+      ]
+    },
+    {
+      "template_id": "BRC-003",
+      "request_type_codes": [
+        "R",
+        "E",
+        "L"
+      ],
+      "variants": [
+        "normal",
+        "first_throws"
+      ],
+      "test_layer": "supporting L1/L5",
+      "fixture": "two-held-borrows",
+      "citations": [
+        "C-B",
+        "O-I",
+        "Q-3",
+        "T-R"
+      ]
+    },
+    {
+      "template_id": "BRC-004",
+      "request_type_codes": [
+        "R",
+        "E",
+        "L"
+      ],
+      "variants": [
+        "base"
+      ],
+      "test_layer": "supporting L1",
+      "fixture": "no-borrows",
+      "citations": [
+        "C-B",
+        "C-C",
+        "O-I",
+        "T-R"
+      ]
+    },
+    {
+      "template_id": "BRC-005",
+      "request_type_codes": [
+        "R",
+        "E",
+        "L"
+      ],
+      "variants": [
+        "base"
+      ],
+      "test_layer": "supporting L1/L5",
+      "fixture": "two-waiters",
+      "citations": [
+        "C-B",
+        "O-I",
+        "Q-3",
+        "T-R"
+      ]
+    },
+    {
+      "template_id": "BRC-006",
+      "request_type_codes": [
+        "R",
+        "E",
+        "L"
+      ],
+      "variants": [
+        "base"
+      ],
+      "test_layer": "supporting L1/L5",
+      "fixture": "two-claimants",
+      "citations": [
+        "C-C",
+        "O-I",
+        "Q-3",
+        "T-R"
+      ]
+    },
+    {
+      "template_id": "BRC-007",
+      "request_type_codes": [
+        "R",
+        "E",
+        "L"
+      ],
+      "variants": [
+        "pre_threshold",
+        "expiry_first",
+        "claim_first",
+        "concurrent"
+      ],
+      "test_layer": "supporting L1/L5",
+      "fixture": "expiry-boundaries",
+      "citations": [
+        "C-B",
+        "C-C",
+        "C-D",
+        "O-I",
+        "Q-3",
+        "Q-S"
+      ]
+    },
+    {
+      "template_id": "BRC-008",
+      "request_type_codes": [
+        "R",
+        "E",
+        "L"
+      ],
+      "variants": [
+        "admission_denied",
+        "capacity_unavailable",
+        "work_fault",
+        "caller_cancelled",
+        "cleanup_cancelled"
+      ],
+      "test_layer": "supporting L1/L5",
+      "fixture": "successful-claim-exits",
+      "citations": [
+        "C-B",
+        "C-C",
+        "C-D",
+        "O-I",
+        "Q-3",
+        "T-R"
+      ]
+    },
+    {
+      "template_id": "BRC-009",
+      "request_type_codes": [
+        "R",
+        "E",
+        "L"
+      ],
+      "variants": [
+        "peer-R",
+        "peer-E",
+        "peer-L"
+      ],
+      "test_layer": "supporting L1/L5",
+      "fixture": "equal-coordinate-owners",
+      "citations": [
+        "C-B",
+        "C-C",
+        "C-D",
+        "O-I",
+        "Q-S"
+      ]
+    },
+    {
+      "template_id": "BRC-010",
+      "request_type_codes": [
+        "R",
+        "E",
+        "L"
+      ],
+      "variants": [
+        "base"
+      ],
+      "test_layer": "supporting L1/L5",
+      "fixture": "capacity-two-phases",
+      "citations": [
+        "C-B",
+        "C-D",
+        "O-I",
+        "Q-S",
+        "Q-R"
+      ]
+    },
+    {
+      "template_id": "BRC-011",
+      "request_type_codes": [
+        "R",
+        "E",
+        "L"
+      ],
+      "variants": [
+        "all_unclaimed",
+        "all_claimed",
+        "alternating"
+      ],
+      "test_layer": "supporting L1/L5",
+      "fixture": "census-256",
+      "citations": [
+        "C-B",
+        "C-C",
+        "C-D",
+        "O-I",
+        "Q-3",
+        "T-R"
+      ]
+    },
+    {
+      "template_id": "BRC-012",
+      "request_type_codes": [
+        "R",
+        "E",
+        "L"
+      ],
+      "variants": [
+        "admission_first",
+        "retirement_first",
+        "concurrent"
+      ],
+      "test_layer": "supporting L1/L5",
+      "fixture": "admission-race-255-plus-one",
+      "citations": [
+        "C-C",
+        "C-D",
+        "O-I",
+        "Q-3",
+        "T-R"
+      ]
+    },
+    {
+      "template_id": "BRC-013",
+      "request_type_codes": [
+        "R",
+        "E",
+        "L"
+      ],
+      "variants": [
+        "owned_cleanup_fault"
+      ],
+      "test_layer": "supporting L1/L5",
+      "fixture": "failed-cleanup",
+      "citations": [
+        "C-B",
+        "C-D",
+        "O-I",
+        "T-R"
+      ]
+    },
+    {
+      "template_id": "BRC-014",
+      "request_type_codes": [
+        "R",
+        "E",
+        "L"
+      ],
+      "variants": [
+        "cancel_during_work",
+        "cancel_during_cleanup"
+      ],
+      "test_layer": "supporting L1/L5",
+      "fixture": "accepted-callback-drain",
+      "citations": [
+        "C-B",
+        "C-C",
+        "C-D",
+        "O-I",
+        "Q-3",
+        "T-R"
+      ]
+    },
+    {
+      "template_id": "BRC-015",
+      "request_type_codes": [
+        "R",
+        "E",
+        "L"
+      ],
+      "variants": [
+        "admission_denied",
+        "capacity_unavailable"
+      ],
+      "test_layer": "supporting L1/L5",
+      "fixture": "refused-claim-drain",
+      "citations": [
+        "C-B",
+        "C-C",
+        "C-D",
+        "O-I",
+        "Q-3",
+        "T-R"
+      ]
+    }
+  ],
+  "binding_gaps": [
+    "Existing typed constructor/serializer binding; no new wire field or command is asserted.",
+    "Read-only public observation binding for exact census/callback accounting and entered waiting states.",
+    "Declared controlled owned-cleanup-fault binding for BRC-013; absence remains an execution gap.",
+    "Actual approved target minimum OS and tested revision before each execution."
+  ],
+  "qualification_groups": [
+    {
+      "group_id": "BRC-G01",
+      "execution_status": "NOT RUN",
+      "included_in_supporting_case_count": false
+    },
+    {
+      "group_id": "BRC-G02",
+      "execution_status": "NOT RUN",
+      "included_in_supporting_case_count": false
+    },
+    {
+      "group_id": "BRC-G03",
+      "execution_status": "NOT RUN",
+      "included_in_supporting_case_count": false
+    },
+    {
+      "group_id": "BRC-G04",
+      "execution_status": "NOT RUN",
+      "included_in_supporting_case_count": false
+    },
+    {
+      "group_id": "BRC-G05",
+      "execution_status": "NOT RUN",
+      "included_in_supporting_case_count": false
+    }
+  ]
+}

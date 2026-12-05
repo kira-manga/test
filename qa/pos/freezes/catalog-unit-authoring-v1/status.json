@@ -1,0 +1,1305 @@
+{
+  "schema": "catalog-unit-authoring-status/v1",
+  "version": "candidate-v1",
+  "design_state": "CANDIDATE_UNFROZEN",
+  "freeze_required_before_execution": true,
+  "overall_outcome": "NOT_RUN",
+  "case_count": 30,
+  "tested_revision": null,
+  "execution_environment": null,
+  "execution_evidence": [],
+  "public_contract_questions": [
+    "Q-LF-CAT-03",
+    "Q-RATIO-TEXT",
+    "Q-CONVERSION-WIRE"
+  ],
+  "case_outcomes": [
+    {
+      "case_id": "CUAE-001",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L0_CODEC",
+        "L1_PUBLIC",
+        "L2_JOURNAL",
+        "L3_NATIVE"
+      ],
+      "profiles": [
+        "N0",
+        "N1",
+        "N2",
+        "N5"
+      ],
+      "platforms": [
+        "COMMON",
+        "NATIVE/JOURNAL"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "definitions-omitted-conversions-omitted",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "definitions-omitted-conversions-empty",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-002",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L1_PUBLIC_EDITOR",
+        "CMP_ADMIN_EDITOR"
+      ],
+      "profiles": [
+        "N0",
+        "N1",
+        "N2"
+      ],
+      "platforms": [
+        "COMMON",
+        "CMP-ADMIN"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "count-0",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "count-6",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "mass-0",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "mass-6",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "volume-0",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "volume-6",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "length-0",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "length-6",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "area-0",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "area-6",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "duration-0",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "duration-6",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-003",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L1_PUBLIC_EDITOR",
+        "CMP_ADMIN_EDITOR",
+        "L3_NATIVE"
+      ],
+      "profiles": [
+        "N0",
+        "N1",
+        "N2"
+      ],
+      "platforms": [
+        "COMMON",
+        "CMP-ADMIN",
+        "NATIVE"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "literal-1",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "literal-2",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "literal-3",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "literal-4",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "literal-5",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "literal-6",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-004",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L1_PUBLIC_EDITOR",
+        "CMP_ADMIN_EDITOR"
+      ],
+      "profiles": [
+        "N0",
+        "N1",
+        "N2"
+      ],
+      "platforms": [
+        "COMMON",
+        "CMP-ADMIN"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "id-omitted",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "id-empty",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "id-malformed",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "id-uppercase",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "code-empty",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "dimension-omitted",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "dimension-unknown",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "precision-omitted",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-005",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L1_PUBLIC_EDITOR",
+        "CMP_ADMIN_EDITOR"
+      ],
+      "profiles": [
+        "N0",
+        "N1",
+        "N2"
+      ],
+      "platforms": [
+        "COMMON",
+        "CMP-ADMIN"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "base-minus-one",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "base-seven",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "sku-minus-one",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "sku-seven",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "sku-exceeds-base",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "equal-supported",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "base-six-sku-zero",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-006",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L0_CODEC",
+        "L1_PUBLIC"
+      ],
+      "profiles": [
+        "N0"
+      ],
+      "platforms": [
+        "COMMON"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "one-unit",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "256-units",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "zero-units",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "257-units",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "valid-pair",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "lone-high-surrogate",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "lone-low-surrogate",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "exact-key-mismatch",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "unknown-normalization",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-007",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L1_PUBLIC_EDITOR_CONTROLLED",
+        "CMP_ADMIN_EDITOR",
+        "L3_NATIVE"
+      ],
+      "profiles": [
+        "N0",
+        "N1",
+        "N2"
+      ],
+      "platforms": [
+        "COMMON",
+        "CMP-ADMIN",
+        "NATIVE"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "exact-count-pack-24-over-2",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-008",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L1_PUBLIC_EDITOR",
+        "CMP_ADMIN_EDITOR"
+      ],
+      "profiles": [
+        "N0",
+        "N1",
+        "N2"
+      ],
+      "platforms": [
+        "COMMON",
+        "CMP-ADMIN"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "source-six",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "source-minus-one",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "source-seven",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-009",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L1_PUBLIC_EDITOR"
+      ],
+      "profiles": [
+        "N0"
+      ],
+      "platforms": [
+        "COMMON",
+        "CMP-ADMIN"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "carton-reduction",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "fraction-reduction",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "not-all-inputs-representable",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "max-equal",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "max-numerator",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "max-denominator",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "large-reduced-integer",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-010",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L1_PUBLIC_EDITOR"
+      ],
+      "profiles": [
+        "N0"
+      ],
+      "platforms": [
+        "COMMON",
+        "CMP-ADMIN"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "zero-numerator",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "zero-denominator",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "negative-numerator",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "negative-denominator",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "fractional-numerator",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "fractional-denominator",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "overflow-numerator",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "overflow-denominator",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "absent-numerator",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "absent-denominator",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-011",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L1_PUBLIC_EDITOR",
+        "CMP_ADMIN_EDITOR"
+      ],
+      "profiles": [
+        "N0",
+        "N1",
+        "N2"
+      ],
+      "platforms": [
+        "COMMON",
+        "CMP-ADMIN"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "source-id-omitted",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "source-code-empty",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "source-dimension-omitted",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "source-precision-omitted",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "conversion-id-omitted",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "conversion-id-malformed",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "conversion-id-uppercase",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "numerator-omitted",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "denominator-omitted",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "pack-wholly-absent",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-012",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L1_PUBLIC_EDITOR",
+        "L3_MASTER_RPC"
+      ],
+      "profiles": [
+        "N0",
+        "N1",
+        "N2",
+        "N7"
+      ],
+      "platforms": [
+        "COMMON",
+        "CMP-ADMIN",
+        "NATIVE/JOURNAL/RPC"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "same-source-target",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "target-not-base",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "fresh-source-unresolved",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "cross-dimension-without-evidence",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "cross-dimension-bare-evidence-id",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-013",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "CMP_ADMIN_EDITOR"
+      ],
+      "profiles": [
+        "N0",
+        "N1",
+        "N2"
+      ],
+      "platforms": [
+        "CMP-ADMIN"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "english-full-review",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "arabic-full-review",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "keyboard-full-review",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "touch-full-review",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-014",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L1_CONTROLLED_ORIGINAL_MATCH",
+        "L3_NATIVE"
+      ],
+      "profiles": [
+        "N0",
+        "N4",
+        "N5"
+      ],
+      "platforms": [
+        "COMMON",
+        "NATIVE"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "base-id",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "base-code",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "base-dimension",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "base-precision",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "source-id",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "source-code",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "source-dimension",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "source-precision",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "definitions-omitted",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-015",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L1_CONTROLLED_ORIGINAL_MATCH",
+        "L3_NATIVE"
+      ],
+      "profiles": [
+        "N0",
+        "N4",
+        "N5"
+      ],
+      "platforms": [
+        "COMMON",
+        "NATIVE"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "conversion-id",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "conversion-revision",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "conversion-source",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "conversion-target",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "conversion-rate",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "conversion-evidence",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "conversions-omitted",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-016",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L1_CONTROLLED_RECOVERY",
+        "L2_JOURNAL",
+        "L3_NATIVE",
+        "L5_RESTART"
+      ],
+      "profiles": [
+        "N0",
+        "N5"
+      ],
+      "platforms": [
+        "COMMON",
+        "CMP-ADMIN",
+        "NATIVE/JOURNAL"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "extended-recovery",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "legacy-recovery",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "extended-restart-recovery",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "legacy-restart-recovery",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-017",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L1_CONTROLLED_PORT_ONLY"
+      ],
+      "profiles": [
+        "N0"
+      ],
+      "platforms": [
+        "COMMON"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "prepare-only-controlled",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "head-completion-only-controlled",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "stage-only-controlled",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-018",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L2_JOURNAL",
+        "L3_NATIVE"
+      ],
+      "profiles": [
+        "N0",
+        "N1",
+        "N2"
+      ],
+      "platforms": [
+        "CMP-ADMIN",
+        "NATIVE/JOURNAL"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "native-prepare",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "native-head-completion",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "durable-stage",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-019",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L1_CONTROLLED_PORT",
+        "L3_NATIVE"
+      ],
+      "profiles": [
+        "N0",
+        "N1",
+        "N2"
+      ],
+      "platforms": [
+        "COMMON",
+        "CMP-ADMIN",
+        "NATIVE"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "cancel-before-approval",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "head-denial",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "signing-unresolved",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-020",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L1_CONTROLLED_PORT",
+        "L3_NATIVE_MASTER"
+      ],
+      "profiles": [
+        "N0",
+        "N1",
+        "N2",
+        "N7"
+      ],
+      "platforms": [
+        "COMMON",
+        "NATIVE/JOURNAL/RPC"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "native-capability-absent",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "initial-snapshot-unavailable",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "refresh-failed-after-complete-snapshot",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "ledger-absent",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "signing-intent-unresolved",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "history-missing",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "history-truncated",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "history-uncertain",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "history-conflicting",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "activated-durable-history-unavailable",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-021",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L3_MASTER_RPC"
+      ],
+      "profiles": [
+        "N0",
+        "N1",
+        "N2",
+        "N7"
+      ],
+      "platforms": [
+        "NATIVE/JOURNAL/RPC"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "permission-absent",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "explicit-current-deny",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "session-revoked",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "session-expired",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "permission-removed-and-new-policy-activated",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-022",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L1_CONTROLLED_BOUNDARY",
+        "L3_NATIVE_SESSION"
+      ],
+      "profiles": [
+        "N0",
+        "N7"
+      ],
+      "platforms": [
+        "COMMON",
+        "NATIVE/JOURNAL"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "authoring-session-revoked-before-protected-action",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "native-approver-authority-removed-before-approval",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "expired-or-stale-session-at-protected-journal-action",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-023",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L1_CONTROLLED_PORT",
+        "L2_JOURNAL",
+        "L3_NATIVE"
+      ],
+      "profiles": [
+        "N0",
+        "N4",
+        "N5"
+      ],
+      "platforms": [
+        "COMMON",
+        "NATIVE/JOURNAL"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "unchanged-duplicate-before-restart",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "unchanged-duplicate-after-restart",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "same-id-changed-code",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "same-id-changed-rate",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-024",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L3_NATIVE",
+        "L5_RESTART"
+      ],
+      "profiles": [
+        "N4",
+        "N5"
+      ],
+      "platforms": [
+        "CMP-ADMIN",
+        "NATIVE"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "lost-head-response-completed",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "lost-head-response-unresolved",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-025",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L2_JOURNAL",
+        "L3_NATIVE",
+        "L5_RESTART"
+      ],
+      "profiles": [
+        "N4",
+        "N5"
+      ],
+      "platforms": [
+        "CMP-ADMIN",
+        "NATIVE/JOURNAL"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "extended-before-stage-commit",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "extended-after-stage-commit-before-response",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "legacy-before-stage-commit",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "legacy-after-stage-commit-before-response",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-026",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L2_JOURNAL",
+        "L3_NATIVE",
+        "L5_STORAGE_FAILURE"
+      ],
+      "profiles": [
+        "N5"
+      ],
+      "platforms": [
+        "NATIVE/JOURNAL"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "disk-full",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "read-only",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "failed-write-or-commit",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-027",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L3_MASTER_JOURNAL_RPC"
+      ],
+      "profiles": [
+        "N0",
+        "N1",
+        "N2",
+        "N7"
+      ],
+      "platforms": [
+        "NATIVE/JOURNAL/RPC"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "wrong-company",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "wrong-branch-employee-or-device",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "unauthenticated",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-028",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "CMP_ADMIN_EDITOR",
+        "L5_LIFECYCLE"
+      ],
+      "profiles": [
+        "N0",
+        "N5"
+      ],
+      "platforms": [
+        "CMP-ADMIN"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "english-to-arabic-to-english",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "back-forward-review",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "desktop-resize",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "android-rotation",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "iphone-supported-background-reopen",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "ipad-supported-background-reopen",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "logout-distinct-employee",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-029",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L1_PUBLIC",
+        "L3_NATIVE_MASTER_RPC"
+      ],
+      "profiles": [
+        "N0",
+        "N7"
+      ],
+      "platforms": [
+        "COMMON",
+        "NATIVE/JOURNAL/RPC"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "exact-existing-meaning",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "existing-id-new-dimension",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "existing-code-new-id",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "legacy-raw-id-invented-dimension",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "existing-conversion-version-new-rate",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "existing-conversion-version-new-endpoint",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    },
+    {
+      "case_id": "CUAE-030",
+      "outcome": "NOT_RUN",
+      "layers": [
+        "L1_CONTROLLED_BOUNDARY",
+        "L3_NATIVE_JOURNAL"
+      ],
+      "profiles": [
+        "N0",
+        "N4",
+        "N7"
+      ],
+      "platforms": [
+        "COMMON",
+        "NATIVE/JOURNAL"
+      ],
+      "input_variants": [
+        {
+          "variant_id": "prepared-pending-proposal",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "editor-assembled-non-native-content",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "legacy-original-with-unsigned-unit-hints",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "changed-review-same-visible-legacy-fields",
+          "outcome": "NOT_RUN"
+        },
+        {
+          "variant_id": "valid-genuine-completed-original",
+          "outcome": "NOT_RUN"
+        }
+      ],
+      "tested_revision": null,
+      "evidence": []
+    }
+  ],
+  "verification_limits": [
+    "No application code, native signer, database, Master, RPC, build or platform test has been executed for this candidate.",
+    "Controlled boundary, actual native, actual persistence, RPC and restart evidence must be recorded separately.",
+    "Every required supported-platform/network/failure run remains NOT_RUN.",
+    "Original scenario and engineering-gate references denote subsets, not completed scenario/gate rollups.",
+    "Central work and owner/manual #61 acceptance remain separate."
+  ]
+}

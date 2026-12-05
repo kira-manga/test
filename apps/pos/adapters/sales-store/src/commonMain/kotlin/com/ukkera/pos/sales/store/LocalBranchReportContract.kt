@@ -24,6 +24,10 @@ public enum class LocalBranchReportSectionV1 {
     PAYMENT_CORRECTIONS,
     /** Selected complete normalized retail paid-sale classification; not a period or till census. */
     RETAIL_TENDER_BREAKDOWNS,
+    /** Receipt-linked refundable container deposits; drawer liability movements, never sales revenue. */
+    CONTAINER_DEPOSITS,
+    /** Voluntarily recorded tips in separate custody/accounting; never item revenue or automatic entitlement. */
+    TIPS,
 }
 
 /** An EXPORT request requires both viewing and explicit export authority at the master. */
@@ -74,6 +78,8 @@ public enum class LocalBranchReportMetricV1 {
     CANCELLED_COLLECTION_REFUND_LIABILITY,
     PREVIOUS_CLASSIFICATION_DELTA, CORRECTED_CLASSIFICATION_DELTA,
     CASH_CLASSIFICATION_DELTA, PHYSICAL_CASH_DELTA,
+    DEPOSIT_COLLECTED, DEPOSIT_REFUNDED, DEPOSIT_OUTSTANDING,
+    TIP_COLLECTED,
 }
 
 @Serializable
@@ -135,6 +141,9 @@ public data class LocalBranchReportRowV1(
     /** Present only under the explicit payment-correction projection. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) public val paymentCorrection: LocalBranchReportPaymentCorrectionV2? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) public val retailTenderBreakdown: LocalBranchReportRetailTenderBreakdownV3? = null,
+    /** Present on ACCEPTED_RETURNS: independent inspected stock disposition & joined completion state. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val stockDispositionStatus: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val completionStatus: String? = null,
 ) {
     init {
         require(status.length in 1..48 && status.all { it in 'A'..'Z' || it == '_' })

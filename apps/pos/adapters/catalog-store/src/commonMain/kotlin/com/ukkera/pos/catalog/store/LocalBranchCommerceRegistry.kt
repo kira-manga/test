@@ -86,6 +86,7 @@ import com.ukkera.pos.sales.store.TransactionRetailJournalParticipantsSource
 import com.ukkera.pos.sales.store.TransactionSalesPhysicalRecordingCapacityV2
 import com.ukkera.pos.sales.store.TransactionSalesRecordingCapacity
 import com.ukkera.pos.sales.store.TransactionSalesReturnPolicySource
+import com.ukkera.pos.sales.store.warmSalesCheckoutCodecs
 import com.ukkera.pos.sales.store.TransactionSalesReturnCaseSourceV1
 import com.ukkera.pos.sales.store.UnavailableSalesReturnCaseSourceV1
 import com.ukkera.pos.sales.store.UnavailableRetailJournalParticipantsSource
@@ -129,8 +130,13 @@ public class LocalBranchCommerceRegistry(
     returnCaseSource: TransactionSalesReturnCaseSourceV1 = LocalCatalogReturnCaseSource(signatures),
     purchasingPolicyTrust: NativePurchasingPolicyTrust? = null,
     nativePublications: LocalCompanyBusinessPublications? = null,
+    interBranchAuthority: com.ukkera.pos.inventory.store.LocalStockInterBranchAuthority? = null,
 ) {
     private val serialRegistrations = LocalSerialRegistrationServices(nativePublications)
+    init {
+        warmSalesCheckoutCodecs()
+        warmCatalogCheckoutCodecs()
+    }
     public val configuration: LocalConfigurationRepository = LocalConfigurationRepository(signatures, nativePublications)
     private val branchActivities = LocalBranchActivityServices(signatures)
     // Documentary activation never supplies the separate actual-sale qualification source.
@@ -138,6 +144,7 @@ public class LocalBranchCommerceRegistry(
     private val purchasingAuthority = LocalPurchasingReceivingAuthority(configuration)
     private val stockAuthority = LocalStockRelationalAuthority(configuration, purchasingAuthority)
     private val normalizedQuotes = LocalCatalogNormalizedSalesQuoteSource(signatures, nativePublications, configuration)
+    private val depositTerms = LocalCatalogDepositTermsSource(signatures)
     private val foodSource = LocalCatalogFoodStockSource(signatures)
     private val foodCheckRefusals = LocalFoodCheckRefusalSupport(LocalCatalogFoodCheckRefusalSupport(signatures))
     private val foodTableDirectory = LocalRegisteredFoodTableAssignmentDirectorySourceV1()
@@ -148,8 +155,10 @@ public class LocalBranchCommerceRegistry(
     public val stock: LocalStockRepository = LocalStockRepository(listOf(LocalSalesHandlers.stockCompositeVerifier(tenderPolicies),
         LocalCatalogFoodStockVerifier(signatures), LocalCatalogFoodFinancialVerifier(signatures)),
         purchaseOrderReader = purchasingAuthority,
-        relationalCompositeVerifiers = LocalSalesHandlers.normalizedStockCompositeVerifiers(normalizedQuotes, foodSource, tenderPolicies),
-        relationalAuthority = stockAuthority, documentaryCodecV2 = arrivalAuthorityV2)
+        relationalCompositeVerifiers = LocalSalesHandlers.normalizedStockCompositeVerifiers(normalizedQuotes, foodSource, tenderPolicies) +
+            listOf(LocalSupplierReturnCompositeVerifier(configuration)),
+        relationalAuthority = stockAuthority, documentaryCodecV2 = arrivalAuthorityV2,
+        interBranchAuthority = interBranchAuthority)
     // Explicit setup-result commands/read and the durable configuration/import/opening
     // checkpoints that back their go-live prerequisites. Registration creates no grant,
     // readiness or native custody; the master kernel still derives current authority and
@@ -168,6 +177,9 @@ public class LocalBranchCommerceRegistry(
     private val catalogReleases = LocalCatalogReleaseServices(nativePublications)
     private val documentaryIntake = LocalPurchasingDocumentServices()
     private val openingSupplierObligations = LocalOpeningSupplierObligationServices(configuration)
+    private val purchaseRequisitions = LocalPurchaseRequisitionServices(configuration, stock)
+    private val supplierReturns = LocalSupplierReturnServices(configuration, stock)
+    private val bulkOpeningBatches = LocalBulkOpeningServices(stock)
     private val retailCustomerReceiptHistory = LocalRetailCustomerReceiptHistoryProducer()
     private val normalizedPaymentHistory = LocalNormalizedPaymentHistoryProducer(tenderPolicies)
     private val historyProducers = listOf(LocalConfigurationHistoryProducer(signatures), LocalSupplierHistoryProducerV2(), LocalPricingHistoryProducer(), LocalFoodConfigurationHistoryProducer(signatures),
@@ -177,15 +189,30 @@ public class LocalBranchCommerceRegistry(
         com.ukkera.pos.sales.store.LocalLegacyCollectionHistoryProducer(stock),
         com.ukkera.pos.sales.store.LocalLegacyReturnHistoryProducer(
             returnPolicy as? com.ukkera.pos.sales.store.FactualSalesReturnPolicySourceV1),
-        com.ukkera.pos.sales.store.LocalExchangeHistoryProducer(), LocalNonphysicalHistoryProducer(stock, normalizedQuotes), LocalReturnStockHistoryProducer(stock),
+        com.ukkera.pos.sales.store.LocalExchangeHistoryProducer(), com.ukkera.pos.sales.store.LocalSafeFloatHistoryProducer(),
+        com.ukkera.pos.sales.store.LocalDepositHistoryProducer(depositTerms),
+        com.ukkera.pos.sales.store.LocalTipHistoryProducer(),
+        LocalNonphysicalHistoryProducer(stock, normalizedQuotes), LocalReturnStockHistoryProducer(stock),
         normalizedPaymentHistory, LocalPaymentCorrectionHistoryProducer(tenderPolicies), LocalRetailRefundHistoryProducer(),
         LocalReturnCaseHistoryProducer(returnCaseSource as? com.ukkera.pos.sales.store.HistoricalSalesReturnCaseSourceV1
             ?: com.ukkera.pos.sales.store.UnavailableHistoricalSalesReturnCaseSourceV1), retailCustomerReceiptHistory,
         LocalBranchReportExportHistoryProducer(),
+        com.ukkera.pos.sales.store.LocalFiscalDocumentHistoryProducer(),
+        com.ukkera.pos.sales.store.LocalDestinationQueueHistoryProducer(),
+        com.ukkera.pos.sales.store.LocalDocumentReprintHistoryProducer(),
+        com.ukkera.pos.sales.store.LocalFulfillmentHistoryProducer(),
+        com.ukkera.pos.sales.store.LocalSuppliedUnpaidHistoryProducer(),
+        com.ukkera.pos.sales.store.LocalOperationalAlertHistoryProducer(),
+        com.ukkera.pos.sales.store.LocalKitchenRoutingHistoryProducer(),
+        com.ukkera.pos.sales.store.LocalFloorTableOpsHistoryProducer(stock),
+        com.ukkera.pos.sales.store.LocalProductionBatchHistoryProducer(stock),
+        com.ukkera.pos.sales.store.LocalConfigurableKitHistoryProducer(),
+        com.ukkera.pos.sales.store.LocalPeripheralOutputHistoryProducer(),
+        com.ukkera.pos.sales.store.LocalAuthorityHandoverHistoryProducer(),
         LocalFoodOperationHistoryProducer(stock, foodCheckRefusals), LocalFoodPaymentHistoryProducer(), LocalFoodRefundHistoryProducer(), LocalPurchasingHistoryProducer(configuration, stock),
         LocalPurchasingInvoiceCaptureHistoryProducerV2(PurchasingInvoiceCaptureCatalogAuthorityV2(signatures, nativePublications)),
         LocalPurchasingCapturedMatchHistoryProducerV2(stock),
-        supplierSettlement.history, purchasingPolicies.history, catalogReleases.history, serialRegistrations.history, openingSupplierObligations.history, branchActivities.history,
+        supplierSettlement.history, purchasingPolicies.history, catalogReleases.history, serialRegistrations.history, openingSupplierObligations.history, purchaseRequisitions.history, supplierReturns.history, bulkOpeningBatches.history, branchActivities.history,
         returnRightsPolicies.history, documentaryIntake.history, LocalSetupResultHistoryProducer(setupCheckpoints.prerequisites),
         LocalSetupCheckpointHistoryProducer(signatures, stock),
         LocalUnpricedArrivalHistoryProducerV2(stock, LocalCatalogUnpricedArrivalOriginalSourcesV2(configuration, purchasingPolicyTrust, nativePublications)))
@@ -220,7 +247,7 @@ public class LocalBranchCommerceRegistry(
     // The bridge delegates legacy configuration reads to the same configuration owner.
     private val stockHandlers = LocalStockHandlers(stock, stockAuthority)
     private val normalizedStock = LocalStockRelationalServices(stock, stockAuthority)
-    private val arrivals = LocalUnpricedArrivalServices(stock, LocalCatalogUnpricedArrivalAuthority(configuration))
+    private val arrivals = LocalUnpricedArrivalServices(stock, LocalCatalogUnpricedArrivalAuthority(configuration, purchasingPolicyTrust))
     private val arrivalsV2 = LocalUnpricedArrivalServicesV2(stock, arrivalAuthorityV2)
     private val purchasing = LocalPurchasingServices(signatures, stock, nativePublications)
     private val quoteSource = LocalCatalogSalesQuoteSource(signatures, stock)
@@ -240,10 +267,10 @@ public class LocalBranchCommerceRegistry(
             // The separate relational services instance contributes its reads only below.
             stockHandlers.commands +
             LocalSalesHandlers.normalizedStockCommands(stock, stockAuthority, normalizedQuotes, foodSource, tenderPolicies, foodCheckRefusals) +
-            purchasing.commands + documentaryIntake.commands + supplierSettlement.commands + purchasingPolicies.commands + catalogReleases.commands + serialRegistrations.commands + openingSupplierObligations.commands +
+            purchasing.commands + documentaryIntake.commands + supplierSettlement.commands + purchasingPolicies.commands + catalogReleases.commands + serialRegistrations.commands + openingSupplierObligations.commands + purchaseRequisitions.commands + supplierReturns.commands + bulkOpeningBatches.commands +
             branchActivities.commands + returnRightsPolicies.commands + arrivals.commands + arrivalsV2.commands +
             setupCheckpoints.commands + setupResults.commands + LocalSalesHandlers.commands(stock, quoteSource, configuration, returnPolicy,
-                recordingCapacity, physicalRecordingCapacity, returnCaseSource, tenderPolicies, LocalCatalogDepositTermsSource(signatures), financialOriginalSources)
+                recordingCapacity, physicalRecordingCapacity, returnCaseSource, tenderPolicies, depositTerms, financialOriginalSources)
     private val queryHandlers: List<MasterReadHandler> =
         listOf(configuration.readHandler(), LocalSupplierReadHandlerV2(), LocalPricingReadHandler(signatures), LocalCountSurplusApprovalReadHandler(stock),
             LocalFoodConfigurationReadHandler(signatures), LocalFoodFloorReadHandler(),
@@ -257,8 +284,9 @@ public class LocalBranchCommerceRegistry(
             LocalFoodSelectionPreviewReadHandler.withStock(stock, foodSource),
             LocalFoodFinancialReadHandler(foodSource, stock), LocalFoodPaymentReadHandler(stock, foodSource), LocalFoodRefundReadHandler(stock),
             LocalJournalFinancialReadHandler(stock, tenderPolicies)) +
-            LocalSalesHandlers.foodHandoffReads(stock, tenderPolicies) + stockHandlers.reads + normalizedStock.reads +
-            purchasing.reads + documentaryIntake.reads + supplierSettlement.reads + purchasingPolicies.reads + catalogReleases.reads + serialRegistrations.reads + openingSupplierObligations.reads +
+            LocalSalesHandlers.foodHandoffReads(stock, tenderPolicies) +
+            LocalSalesHandlers.stockValuationReads(stockHandlers.reads, stock, tenderPolicies) + normalizedStock.reads +
+            purchasing.reads + documentaryIntake.reads + supplierSettlement.reads + purchasingPolicies.reads + catalogReleases.reads + serialRegistrations.reads + openingSupplierObligations.reads + purchaseRequisitions.reads + supplierReturns.reads + bulkOpeningBatches.reads +
             branchActivities.reads + returnRightsPolicies.reads + arrivals.reads + arrivalsV2.reads +
             setupCheckpoints.reads + setupResults.reads + LocalSalesHandlers.reads(stock, foodSource, tenderPolicies, financialOriginalSources)
 

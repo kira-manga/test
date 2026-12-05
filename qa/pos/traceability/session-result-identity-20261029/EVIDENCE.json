@@ -1,0 +1,49 @@
+{
+  "scope": "Shared asynchronous session-check result identity; #50 / #14 / #3",
+  "sourceBaseCommit": "2ad7efd585f0d90695740ef1b325eb2a9258847c",
+  "reviewedSourcePostimages": {
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt": "ab36dd167cc4c46ca2b19ca7600ca0a041ef8e38caf0c56b5c52d59cdd5c7c81",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraRuntime.kt": "30dc6f6d440169340b7b7aafbd3757032268e7b4d017ef3fea5518edd281db99"
+  },
+  "review": "Separate source review approved the bounded change after correcting final identity-sample ordering and exception ownership. Genuine shared cleanup uncertainty remains fail-closed.",
+  "sourceFingerprint": "abef6c18d4b934f0723efd095d943ce4f7f28b5447a2c374f93135c971177fe4",
+  "sourceUnchangedDuringBothRuns": true,
+  "compilation": {
+    "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+    "targets": [
+      ":ui:app:compileKotlinJvm",
+      ":adapters:app-gateway:compileKotlinJvm",
+      ":apps:android:compileLocalTestingKotlin",
+      ":apps:desktop:compileKotlin"
+    ]
+  },
+  "regressions": {
+    "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+    "target": ":ui:app:jvmTest",
+    "environment": "Linux JVM / software-rendered UI",
+    "existingTestsUnchanged": true,
+    "totals": {
+      "tests": 45,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "independentAcceptance": {
+    "frozenCases": 33,
+    "namedVariants": 70,
+    "caseIdsRelatedToThisBoundary": [
+      "LSP-005",
+      "LSP-009",
+      "LSP-010"
+    ],
+    "result": "NOT_RUN"
+  },
+  "notEstablished": [
+    "Replacing production gateway attachments",
+    "Current narrowed-policy continuity",
+    "Real production session/persistence/RPC and fault-race acceptance",
+    "Android/iOS/Desktop installed runtime and owner acceptance"
+  ],
+  "central": "HELD"
+}

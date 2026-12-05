@@ -1,0 +1,40 @@
+{
+  "frozen_design": "qa/pos/freezes/auth-v1/cases.json",
+  "frozen_sha256": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+  "wiring_sha256": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be",
+  "assigned_observables": [
+    "QA-AUTH-I013-A01: delegated same-branch administrator establishes a credential for unactivated U; ordinary B and stale target authorization refuse without target effects.",
+    "QA-AUTH-I013-A02: established credential authenticates the same U identity; no session is created by administration.",
+    "QA-AUTH-I013-A03: wrong/stale/replayed authorization cannot replace or revive a credential.",
+    "QA-AUTH-I013-A04: original metadata remains non-secret and exact applied original is recovered; no F-TRADE/native/RPC/plaintext-scanning qualification.",
+    "QA-AUTH-I014-A04: credential-free disabled target requires explicit newer authorized resolution; actors and prior scoped originals remain retained."
+  ],
+  "attribution": "Implementer wiring of existing independent expectations; not independent design/review. U is the existing optional frozen fixture. It is disabled through the actual M route before activation, with the synthetic provisioning ceremony already closed.",
+  "limits": [
+    "Controlled grouped Room/authentication/JCA and encrypted journals; synthetic provisioning, keys, peers and clocks.",
+    "No populated financial/unknown-result baseline, admitted RPC, native capture/codec/replay execution, process restart, installed platform or owner qualification.",
+    "No full frozen-case qualification. Existing helper and four predecessor test method assertions remain unchanged."
+  ],
+  "schema": "pos-existing-frozen-observable-binding/v1",
+  "parent_revision": "3315d46a3e334d67b61ce96014fb4ad9e34192a8",
+  "source_status": "working candidate before focused execution",
+  "harness": "com.ukkera.pos.database.RoomAdministrationClientRetirementFrozenSlicesTest.authI013DelegatedFirstCredentialActivatesDisabledUWithoutChangingPriorActors",
+  "sources": {
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointAdministrationGateway.kt": "49f841f76b0dec5f2219822bb22a225b602b4e7e9b67ab92b5611983c380a2aa",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/PhysicalInstructionPublicationRegistry.kt": "113121eb27b8dccc801fab971672b2de21cb94204be588f5408d316f402c13d9",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAccountAdministrationFrame.kt": "f4b39da46b65ed0b4c5f7c098f3e9f505f0c357bb3300e625704e56ca337c2ec",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAdministrationService.kt": "bfc9611a6b3532e40653113abf0ac9b47e52d5ff9ba6b35b5526349e9e8d8a0d",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalSecurityStore.kt": "24dffedd1c2a72be2addadba494d0b50cfab00cb1213d030292af6e1a3b236f1",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeAccountActivationEvidence.kt": "5322e92d94bb837ca3196ad87a7d185ed45f85c8260038302712683330d8c967",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeAuthenticationReplay.kt": "204f41459c46c49ea947152af2ee48fc2ce999655d3c750d15681094681284e3",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeEnrollmentHistoryJoin.kt": "7d5d3fdb70b8c0c73f65052c2c9b4daa3b78cc58776ab48695d8a3054c52f877",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryScanner.kt": "599427fda435d9d2ab06a3c9361516f90eb67a368d5e857fe9c91a9ec8bf54be",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeOriginalAuthenticationReplay.kt": "82b13afeaadb5424a6b0fcd0623fa0cea42e17082f75baf9fe3c744b33729deb",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeRetainedSessionRevocationEvidence.kt": "e1f786567c32bc1ad00d20ecfd124986ca80f3df8b052bfad0c921dd87f71a6d",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/sessionterminalroomadministrationv1/RoomAdministrationClientRetirementFrozenSlicesTest.kt": "25f7576480e95b3b3c9ac8713e54ae24dbfc50811a3d6c06542359d706552d22",
+    "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAdministration.kt": "8ca0606fbc3b77c7840d2a210195db4e2489142f4d6e4e7fb575f1c10b7eff99",
+    "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAuthenticationRecords.kt": "76adcc61221ef202fdde2428c61eb6e9d9802c81031434c680e43cb3b902eec0",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalAdministrationController.kt": "331c27ada203936ca54cb6f4c63f735bcb0ec67ee85e8fc49d084c99c974f954",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalAdministrationScreen.kt": "6063f06d6c868bcb3558c62368fb7aea0b6db04df94aac30ec5be5c75730a72d"
+  }
+}

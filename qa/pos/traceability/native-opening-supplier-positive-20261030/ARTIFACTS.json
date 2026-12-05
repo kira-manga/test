@@ -1,0 +1,28 @@
+{
+  "application_base_revision": "0663ca23050f86c439748eeee16e559e907a2b3f",
+  "instrumentation_base_revision": "c57eefed4b5fd557817f69d0cd1e26f4471a2e36",
+  "source_binding": "containing commit adds positive instrumentation to c57eefe; application binary reused unchanged",
+  "build_exit": 0,
+  "elapsed_seconds": 46.3,
+  "application_assembly": "REUSED_BYTE_IDENTICAL",
+  "instrumentation_compilation": "EXECUTED",
+  "instrumentation_assembly": "EXECUTED",
+  "native_runtime": "NOT_RUN",
+  "artifacts": [
+    {
+      "kind": "application",
+      "apk": "apps/android/build/outputs/apk/localTesting/android-localTesting.apk",
+      "bytes": 27913507,
+      "sha256": "1b4bb40e760b3903a987677380826ce2fd9373cd040ee55a4ac2fb0c230481c0",
+      "certificate_sha256": "ae3ac7d57bcca7b8678727bf714bacc52d214d2a11e70f39814207dceb45a693"
+    },
+    {
+      "kind": "instrumentation",
+      "apk": "apps/android/build/outputs/apk/androidTest/localTesting/android-localTesting-androidTest.apk",
+      "bytes": 472398,
+      "sha256": "0497413c1cb773716854e392f98195dd919cdc5d8906cceeadc62767e0f85889",
+      "certificate_sha256": "ae3ac7d57bcca7b8678727bf714bacc52d214d2a11e70f39814207dceb45a693"
+    }
+  ],
+  "checks": "valid matching single signers; isolated app/test packages; expected runner; nondebuggable app; byte-equal frozen opening assets"
+}

@@ -87,7 +87,7 @@ internal suspend fun supplierAdvanceWorkflow(access: GatewayAccess, query: Local
 }
 
 private fun requireSupplierAdvanceView(value: LocalSupplierAdvanceViewV1) {
-    if (value.paymentId != value.id || value.revision != Revision(1) || value.allocationRevision.value != value.allocationIds.size.toLong() + 1L ||
+    if (value.revision != Revision(1) || value.allocationRevision.value != value.allocationIds.size.toLong() + 1L ||
         value.allocationIds.size > LocalSupplierSettlementProfile.MAX_ENTRIES || value.allocationIds.distinct().size != value.allocationIds.size ||
         listOf(value.amount, value.allocated, value.unapplied).any { it.currency != Currency.EGP || it.minor < 0L } || value.amount.minor <= 0L ||
         value.allocated.minor > value.amount.minor || value.amount - value.allocated != value.unapplied) unavailable()

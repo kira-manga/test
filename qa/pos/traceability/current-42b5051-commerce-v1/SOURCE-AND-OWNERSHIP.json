@@ -1,0 +1,45 @@
+{
+  "schema": "same-source-commerce-delta-provenance/v1",
+  "created_at_utc": "2026-10-25T01:54:29.413270+00:00",
+  "metadata_author_and_auditor": "/root",
+  "source_fingerprint_sha256": "42b5051f566e19ffa01f2d218c1b3e72c74e541e17a69a13b6565c575c0c7069",
+  "source_inputs": 653,
+  "application_source_revision": "b0bb87b91fcf8eb745bb9aedf42b7eaec3f511d1",
+  "base_cut_unchanged": "qa/pos/traceability/current-42b5051-v1",
+  "different_source_results_inherited": false,
+  "new_test_cases_or_expectations": false,
+  "new_application_execution_by_metadata_job": false,
+  "commerce_frozen_designer": "/root/qa_commerce",
+  "commerce_harness_author": "/root/qa_auth",
+  "commerce_actual_operator": "/root",
+  "historical_run_executor_label_retained": "/root/qa_auth",
+  "takeover_reason": "Provider rate limit before planned run; lead ran unchanged frozen runner with separately recorded process wrapper.",
+  "known_slice_implementers_from_original_runner": {
+    "designer": "/root/qa_commerce",
+    "cash_sales_implementer": "/root/sales",
+    "auth_implementer": "/root/independent_review",
+    "kernel_endpoint_implementer": "/root",
+    "executor": "/root/qa_auth",
+    "neutral_synthetic_security_ports": "/root/backend"
+  },
+  "whole_case_implementers_unknown_not_inferred": true,
+  "central_implementation_and_verification": "HELD_NOT_RUN",
+  "source_change_rule": "This cut is historical for every different source fingerprint; do not transfer its outcomes.",
+  "query": {
+    "case_statuses": "CURRENT-CASE.csv",
+    "assertion_statuses": "CURRENT-ASSERTION.csv",
+    "commerce_links": "COMMERCE-COMPONENT-LINKS.csv",
+    "unchanged_requirement_platform_feature_tables": "qa/pos/traceability/current-42b5051-v1/joins",
+    "auth_links_and_frozen_structural_references": "qa/pos/traceability/current-42b5051-v1",
+    "JSON_cells": "json.loads, never eval"
+  },
+  "limitations": [
+    "Direct production endpoint with synthetic trust/key custody/peers/history; not installed CMP UI or qualified OS custody",
+    "Real LAN/discovery/P2pKit transport identities/partitions NOT_RUN; unissued bearer is not missing-wire-bearer coverage",
+    "Only named prearmed direct-adapter drop and actual separate-JVM restart cuts; production prewrite/precommit faults NOT_RUN",
+    "Barrier submission components are not physical cash/stock handover or all valid serial-history/platform qualification",
+    "UI cancellation/private caches/current-grant/foreign-business-relations/restore/full reports and unwired boundary/stale variants NOT_RUN",
+    "Windows/macOS/Android/physical iPhone/iPad master-client matrices NOT_RUN",
+    "Central phase HELD pending owner's explicit hands-on approval; zero whole assertion/case/scenario passes"
+  ]
+}

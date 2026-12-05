@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "status": "FROZEN_V1_NOT_EXECUTED",
+  "scope": [
+    "#49",
+    "#48",
+    "#16",
+    "#59",
+    "HostClients only"
+  ],
+  "sources": [
+    {
+      "id": "QA",
+      "path": "qa/pos/AGENTS.md",
+      "sections": [
+        "Permitted design inputs",
+        "Required test specification"
+      ]
+    },
+    {
+      "id": "OD",
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sections": [
+        "Local scope",
+        "Test-design separation"
+      ]
+    },
+    {
+      "id": "DV",
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "sections": [
+        "Implementation closure",
+        "Separate runtime campaign",
+        "Mandatory genuine persistence and Master authority"
+      ]
+    },
+    {
+      "id": "OM",
+      "path": "qa/pos/requirements/original-manifest.json",
+      "use": "Requirement archive identity only; no private original_path copied"
+    },
+    {
+      "id": "T",
+      "path": "qa/pos/requirements/original/POS_AGENT_TASKS.md",
+      "sections": [
+        "T08",
+        "T09",
+        "T25",
+        "T32"
+      ]
+    },
+    {
+      "id": "A",
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sections": [
+        "5 Device connection and employee identity",
+        "7 Tokens and permission enforcement"
+      ]
+    },
+    {
+      "id": "B",
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sections": [
+        "4.1 Device/DeviceEnrollment",
+        "4.2 Local authentication and approvals",
+        "5.2 Execution boundary",
+        "6 Read contracts"
+      ]
+    },
+    {
+      "id": "Q",
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sections": [
+        "2 Invariants",
+        "3 Test pyramid",
+        "4.2 Network profiles",
+        "4.3 Platform roles",
+        "5 Command expansion",
+        "7 Storage",
+        "9 Q-SEC-01/02/04/06/08/09",
+        "10 Q-RES-02/04/08/09/10/13"
+      ]
+    },
+    {
+      "id": "S",
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sections": [
+        "OWN-01/02/03/07",
+        "TAX-07",
+        "CFG-03/05/06/07",
+        "REL-01/03/04/06/07/08/09/10"
+      ]
+    },
+    {
+      "id": "G",
+      "path": "qa/pos/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "sections": [
+        "7.2 Native protection/durability/recovery",
+        "8 P2pKit and typed transport integration"
+      ]
+    },
+    {
+      "id": "I",
+      "path": "qa/pos/contracts/LOCAL-RPC-IDENTITY-v1.md",
+      "sections": [
+        "Required behavior",
+        "Verification boundary"
+      ]
+    },
+    {
+      "id": "P",
+      "path": "qa/pos/contracts/LOCAL-RPC-PHYSICAL-SESSION.md",
+      "sections": [
+        "Observable requirements",
+        "Evidence boundary"
+      ]
+    },
+    {
+      "id": "N",
+      "path": "qa/pos/contracts/LOCAL-NATIVE-SDK-ASSOCIATION.md",
+      "sections": [
+        "Two distinct identities",
+        "Complete original context",
+        "Persistence and recovery",
+        "Current authority",
+        "Additive V2 descriptor",
+        "Concrete profile boundary"
+      ]
+    },
+    {
+      "id": "D",
+      "path": "qa/pos/contracts/LOCAL-ORIGINAL-DEVICE-ADMISSION.md",
+      "sections": [
+        "Entry and authority",
+        "Atomic protected effects",
+        "Retry interruption and recovery",
+        "Follow-on scope"
+      ]
+    },
+    {
+      "id": "R",
+      "url": "https://raw.githubusercontent.com/p2pKit/P2pKit/f4685604b726c0896711d437383accded235cba2/library/p2p-rpc/src/commonMain/kotlin/dev/p2pkit/rpc/RpcTrust.kt",
+      "sections_used": [
+        "RpcTrustPurpose public namespace declarations",
+        "RpcTrustStore public documentation and load/replace signatures",
+        "Public storage-failure and revoke Javadoc"
+      ],
+      "use": "Public behavior contract only; not artifact or production qualification"
+    }
+  ],
+  "additional_workflow_acceptance_constraints": [
+    "HostClients SDK pins derive only from current active genuinely protected durable original admissions and their complete original native/SDK association.",
+    "A replacement set is permitted only as an idempotent assertion of precisely the current already-authorized durable HostClients membership.",
+    "Replacement cannot admit, readmit, revoke, reset credentials/policies/throttles or change business state.",
+    "Unknown/held/missing/incomplete candidate originals and AppId mismatch cannot grant the candidate.",
+    "Unrelated never-dispatched or genuinely settled no-effect pairing drafts do not withdraw already-qualified durable members; genuine source-wide owner/census uncertainty refuses.",
+    "SelectedHosts/Master SDK pin remains outside this design."
+  ],
+  "execution": {
+    "status": "NOT_RUN",
+    "tested_revision": null,
+    "results": [],
+    "evidence": []
+  },
+  "frozen_on": "2026-11-03",
+  "case_count": 26
+}

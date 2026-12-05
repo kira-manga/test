@@ -1,0 +1,1098 @@
+{
+  "schema": "current-production-path-navigation/v1",
+  "source_fingerprint_sha256": "42b5051f566e19ffa01f2d218c1b3e72c74e541e17a69a13b6565c575c0c7069",
+  "selection": "Exact filename navigation against sealed manifest; all selected live bytes checked. No source body interpretation for expectations.",
+  "not_an_implementation_or_coverage_certification": true,
+  "components": [
+    {
+      "component_id": "runtime",
+      "current_source_paths": [
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+          "sha256": "cd70aafb4fb5586333636bf88239fa39d74e31fc71986277c2ca95b4ac511d95",
+          "bytes": 90560
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+          "sha256": "f0a77086ac8e1739ce1bbc8710cb44645c73b7428a36610f5aa2c3e1416151a0",
+          "bytes": 43117
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/CommandContract.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CommandContract.kt",
+          "sha256": "3dceb95eb8d35d34f4f3487c531442bfb04da82635d5e3d0fa209f89a4109527",
+          "bytes": 16455
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterRuntimeStateV1.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterRuntimeStateV1.kt",
+          "sha256": "789b8e70d6afe1804c4c77570e874fb00acbd61668374d565df5ce4949c0d554",
+          "bytes": 2146
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalMasterComposition.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalMasterComposition.kt",
+          "sha256": "f885008cbf46fe65b1c93ea49f525b4e96c421592e27b78a88b84e70a29268a1",
+          "bytes": 3351
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "history",
+      "current_source_paths": [
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryCodecV1.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryCodecV1.kt",
+          "sha256": "4a8e031673e183c1022a1201cf6fc02fbc67f9ef7f33916d71a0e24c34cb5801",
+          "bytes": 17924
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryDaoV1.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryDaoV1.kt",
+          "sha256": "3dc8e89c514e800e948d111fa1bda42ddfdaa58f260f69db7264b5a6ede4b516",
+          "bytes": 15260
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryProfileV1.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryProfileV1.kt",
+          "sha256": "cd1174fe3d4b85b24bfb227542ccb8d476724df0a98ba05955e2950f3d1f15ea",
+          "bytes": 10535
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryRowCodecV1.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryRowCodecV1.kt",
+          "sha256": "e0d182b104c5f6fd7e30e6954034c2e67de29b7946fe5c18273eaaebc0626666",
+          "bytes": 9383
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryRowsV1.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryRowsV1.kt",
+          "sha256": "1151a3b0303dc18b8426b2340f93ce3a5233192ec0c6136b5398341374bcaae1",
+          "bytes": 14450
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistorySchemaV1.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistorySchemaV1.kt",
+          "sha256": "7fa44fa3fa75d34db53f0907bedd1590a6b1f4084a1ce6eef8c71e102fbf7278",
+          "bytes": 11306
+        },
+        {
+          "application_relative_path": "core/security/src/commonMain/kotlin/com/ukkera/pos/security/SelfOwnedNativeHistoryWireV1.kt",
+          "repository_path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/SelfOwnedNativeHistoryWireV1.kt",
+          "sha256": "01b448c84990c87ddc57015660056a1b12aafbaf73f006c9af56e48c53d55ef3",
+          "bytes": 16230
+        },
+        {
+          "application_relative_path": "adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/DurableMasterRunState.kt",
+          "repository_path": "apps/pos/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/DurableMasterRunState.kt",
+          "sha256": "64b8cda2357e9e708f5427e80a2a50440f371f8265132a9a66faf05cecc70eca",
+          "bytes": 12709
+        },
+        {
+          "application_relative_path": "core/recovery/src/commonMain/kotlin/com/ukkera/pos/recovery/HistoryCoverage.kt",
+          "repository_path": "apps/pos/core/recovery/src/commonMain/kotlin/com/ukkera/pos/recovery/HistoryCoverage.kt",
+          "sha256": "a3921e43b8e9a72583322182889bf8add919ac58918cf254fa728041ab14238e",
+          "bytes": 11972
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "exact_types",
+      "current_source_paths": [
+        {
+          "application_relative_path": "core/types/src/commonMain/kotlin/com/ukkera/pos/types/ExactDecimal.kt",
+          "repository_path": "apps/pos/core/types/src/commonMain/kotlin/com/ukkera/pos/types/ExactDecimal.kt",
+          "sha256": "f50e19bd430c1b21d57ea269077d2485d7457837026495161b6cbe1f3a5af522",
+          "bytes": 10397
+        },
+        {
+          "application_relative_path": "core/types/src/commonMain/kotlin/com/ukkera/pos/types/Money.kt",
+          "repository_path": "apps/pos/core/types/src/commonMain/kotlin/com/ukkera/pos/types/Money.kt",
+          "sha256": "30dcade37e1ea78ff3f00b57c9e868588762eae4badc3b3cd726b60a3f20e843",
+          "bytes": 2349
+        },
+        {
+          "application_relative_path": "core/types/src/commonMain/kotlin/com/ukkera/pos/types/Quantity.kt",
+          "repository_path": "apps/pos/core/types/src/commonMain/kotlin/com/ukkera/pos/types/Quantity.kt",
+          "sha256": "20e91b4b8a830cebd9131a1ae74abfb3d85ed4d04bc46552d166e571d8a0ee54",
+          "bytes": 4771
+        },
+        {
+          "application_relative_path": "core/types/src/commonMain/kotlin/com/ukkera/pos/types/BusinessTime.kt",
+          "repository_path": "apps/pos/core/types/src/commonMain/kotlin/com/ukkera/pos/types/BusinessTime.kt",
+          "sha256": "f8401f7e331a92ba95fb6fd3d0b1b33dd77b96f6b965e3e3b260c113988bdcc4",
+          "bytes": 7048
+        },
+        {
+          "application_relative_path": "core/types/src/commonMain/kotlin/com/ukkera/pos/types/Allocation.kt",
+          "repository_path": "apps/pos/core/types/src/commonMain/kotlin/com/ukkera/pos/types/Allocation.kt",
+          "sha256": "54869ab1638a7c6539b8f902e64355c5ca5115d7af59cdc86b99d1ff4c55becb",
+          "bytes": 2563
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "authentication",
+      "current_source_paths": [
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt",
+          "sha256": "5134c0cec9e51a03c5fd0be16b2a34bf99d22f39eb2787bc109083a2cd3da3c6",
+          "bytes": 8031
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAuthenticationService.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAuthenticationService.kt",
+          "sha256": "d3c437ce42c8dbbada073ebe62c991d222553a841ec20ecb3a0b196301553f4c",
+          "bytes": 21620
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAccessPrincipalVerifier.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAccessPrincipalVerifier.kt",
+          "sha256": "2f60908df062ba441eee41593cfdc98e2ccc4d2848bb1b64ca870c8e00cdff89",
+          "bytes": 10771
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomCurrentLocalAuthorizationSource.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomCurrentLocalAuthorizationSource.kt",
+          "sha256": "0128cda1678ac92fcc922aad8a40a1e1c01c07ec509a421dd8243e7200b13443",
+          "bytes": 10860
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalCredentialAdministration.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalCredentialAdministration.kt",
+          "sha256": "4c24f7064d75e185b5653859489b5c21641c6a688e54881c5761d59b578b8350",
+          "bytes": 36566
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalDeviceRevocationFrame.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalDeviceRevocationFrame.kt",
+          "sha256": "1d3cfe7f43b43640a19d052e97e276cfe8036e7097f03c45b572aa120918438a",
+          "bytes": 8468
+        },
+        {
+          "application_relative_path": "core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAuthentication.kt",
+          "repository_path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAuthentication.kt",
+          "sha256": "c98d80ad0919e9cc08900f7036fb57fcad0ec7cc5ed47f2a4e7305d3cca656a3",
+          "bytes": 14218
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "approval",
+      "current_source_paths": [
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalActionApprovalService.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalActionApprovalService.kt",
+          "sha256": "029f4e7da1e5c91341850b4b4719ab121d428fab4d9f4d5984f6da52dbd6055c",
+          "bytes": 30835
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomActionApprovalBinding.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomActionApprovalBinding.kt",
+          "sha256": "ca2d9f838cb66fbfef89abdfc1efecd0542c6bc6951274ec87566a1e844dc14c",
+          "bytes": 11147
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/TransactionApprovalSource.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/TransactionApprovalSource.kt",
+          "sha256": "6674a4a7672bae276cae6b9b658f37daf67df9759cce782e7af6df474b6aa67f",
+          "bytes": 3623
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalActionApprovals.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalActionApprovals.kt",
+          "sha256": "5a18ce8afa2aa8afc1107359816328d66e412e4a5a06f55b7a153ee4dab098b8",
+          "bytes": 5551
+        },
+        {
+          "application_relative_path": "core/security/src/commonMain/kotlin/com/ukkera/pos/security/Authorization.kt",
+          "repository_path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Authorization.kt",
+          "sha256": "520e992757c52082d995bef454695f54fa98e9b51cb0763525de13bdcc349dde",
+          "bytes": 21748
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "setup",
+      "current_source_paths": [
+        {
+          "application_relative_path": "core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidSelfOwnedInstallationOwnerV1.kt",
+          "repository_path": "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidSelfOwnedInstallationOwnerV1.kt",
+          "sha256": "29933beac9294180d85d05c5e15bd7deb094d21a733f17f00e986456f9baf3d7",
+          "bytes": 17130
+        },
+        {
+          "application_relative_path": "core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidSelfOwnedDatabaseNamespaceV1.kt",
+          "repository_path": "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidSelfOwnedDatabaseNamespaceV1.kt",
+          "sha256": "a7e1c3843bdb22808a360c1d31e7fbb78dda4c0c28aa76b8364e0fc7e74958a0",
+          "bytes": 20350
+        },
+        {
+          "application_relative_path": "core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidSelfOwnedEnrollmentSourceV1.kt",
+          "repository_path": "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidSelfOwnedEnrollmentSourceV1.kt",
+          "sha256": "38338723a331e922d4f01a768918aea7f9f1d9b8edbf6736dfa8efcffa552fe8",
+          "bytes": 9983
+        },
+        {
+          "application_relative_path": "core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidLocalProvisionerV1.kt",
+          "repository_path": "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidLocalProvisionerV1.kt",
+          "sha256": "d78acdf7b146a991417d2f59c2fc986fa479c1ce8d398473b3e50979d4dd8959",
+          "bytes": 20419
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalBranchInitializer.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalBranchInitializer.kt",
+          "sha256": "d5a927f54385d8e08679aa70ccbefc1a714190d7ea71d4c5a34aa3f34e54179b",
+          "bytes": 9625
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomBranchInstallationStorage.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomBranchInstallationStorage.kt",
+          "sha256": "712a1b0a179f2f892d3e3c28b2b7fa5e6edbd2bd89bd2960724e3f27e5797672",
+          "bytes": 10156
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalBranchInstallationFrame.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalBranchInstallationFrame.kt",
+          "sha256": "0b0cf4a116828c8f757d48e6430aa5fff2da23a647b311af924000a9e903f75d",
+          "bytes": 10000
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "client",
+      "current_source_paths": [
+        {
+          "application_relative_path": "adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointEnrollmentGateway.kt",
+          "repository_path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointEnrollmentGateway.kt",
+          "sha256": "61155107cf3654f137fc9540ab40f00b1272efe96920eff3911fdeb3113e9028",
+          "bytes": 13472
+        },
+        {
+          "application_relative_path": "adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalStoredEnrollment.kt",
+          "repository_path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalStoredEnrollment.kt",
+          "sha256": "1f98d28fd41fd2679357ee3a80311355466d97f37714e88df38fa2a7c23c96d8",
+          "bytes": 6085
+        },
+        {
+          "application_relative_path": "adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalClientCredentialJournal.kt",
+          "repository_path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalClientCredentialJournal.kt",
+          "sha256": "6d335f88db1bc9092e1d2342976e02d3326d0af22c545cf5000172950db24190",
+          "bytes": 6702
+        },
+        {
+          "application_relative_path": "adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalClientIntentJournal.kt",
+          "repository_path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalClientIntentJournal.kt",
+          "sha256": "e4b03d33bc91da58ed6513a3c7e64d3ef4d2520a580ed4cfbfde54e1e3eee4fc",
+          "bytes": 11673
+        },
+        {
+          "application_relative_path": "adapters/app-gateway/src/jvmMain/kotlin/com/ukkera/pos/app/gateway/JvmEncryptedClientCredentialJournal.kt",
+          "repository_path": "apps/pos/adapters/app-gateway/src/jvmMain/kotlin/com/ukkera/pos/app/gateway/JvmEncryptedClientCredentialJournal.kt",
+          "sha256": "4e654c4a97d4c87e57d12923b377653fb57c4e16e11fc1db60ab107e0fc79ebf",
+          "bytes": 19632
+        },
+        {
+          "application_relative_path": "adapters/app-gateway/src/jvmMain/kotlin/com/ukkera/pos/app/gateway/JvmEncryptedClientIntentJournal.kt",
+          "repository_path": "apps/pos/adapters/app-gateway/src/jvmMain/kotlin/com/ukkera/pos/app/gateway/JvmEncryptedClientIntentJournal.kt",
+          "sha256": "0583ed537632b76b91fffc4a5b27114d17eb26d725467c05d00e73f519aa197a",
+          "bytes": 23349
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "catalog",
+      "current_source_paths": [
+        {
+          "application_relative_path": "domain/catalog/src/commonMain/kotlin/com/ukkera/pos/catalog/CatalogDefinitions.kt",
+          "repository_path": "apps/pos/domain/catalog/src/commonMain/kotlin/com/ukkera/pos/catalog/CatalogDefinitions.kt",
+          "sha256": "4061e909eb4c58a02c1a1c66bc064c714c2c7703d53ae6e32834aa32a6303bd7",
+          "bytes": 16144
+        },
+        {
+          "application_relative_path": "domain/catalog/src/commonMain/kotlin/com/ukkera/pos/catalog/CatalogValidation.kt",
+          "repository_path": "apps/pos/domain/catalog/src/commonMain/kotlin/com/ukkera/pos/catalog/CatalogValidation.kt",
+          "sha256": "c66454f77cba1ddc72321a82552d7f8bb7961f09572a292ac692017778cc4701",
+          "bytes": 32938
+        },
+        {
+          "application_relative_path": "domain/catalog/src/commonMain/kotlin/com/ukkera/pos/catalog/CatalogBarcodes.kt",
+          "repository_path": "apps/pos/domain/catalog/src/commonMain/kotlin/com/ukkera/pos/catalog/CatalogBarcodes.kt",
+          "sha256": "9ad5e60df78346359db99a07d992c2712eb77d914503ecf6628dcbcd85b1ef1d",
+          "bytes": 3366
+        },
+        {
+          "application_relative_path": "adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalConfigurationStore.kt",
+          "repository_path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalConfigurationStore.kt",
+          "sha256": "a96fbafada19a889f44b7848059f7a4f91700c1dbf0f9ef0820db999a21e16b9",
+          "bytes": 36847
+        },
+        {
+          "application_relative_path": "adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalConfigurationWorkflow.kt",
+          "repository_path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalConfigurationWorkflow.kt",
+          "sha256": "44292f2822bf20c377d798afdc41d495c7e590754e96de1fd69788c982083c1a",
+          "bytes": 24392
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "pricing",
+      "current_source_paths": [
+        {
+          "application_relative_path": "domain/pricing/src/commonMain/kotlin/com/ukkera/pos/pricing/OperationalPricingEngine.kt",
+          "repository_path": "apps/pos/domain/pricing/src/commonMain/kotlin/com/ukkera/pos/pricing/OperationalPricingEngine.kt",
+          "sha256": "d09acf84deb15a706a0418b3c50e7e4801016206ba85be8823847989f39e7253",
+          "bytes": 29668
+        },
+        {
+          "application_relative_path": "adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchPricingStore.kt",
+          "repository_path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchPricingStore.kt",
+          "sha256": "4a0bf304a758d03f9ed756870a500153fe65593efc19c32a82514431fa10eeeb",
+          "bytes": 22435
+        },
+        {
+          "application_relative_path": "adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalPricingWorkflow.kt",
+          "repository_path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalPricingWorkflow.kt",
+          "sha256": "f5530e417751cde3ae42df35ba9c40cd6b1bdb4c0393daf9d948eb77bed3965a",
+          "bytes": 17060
+        },
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesPriceStorageV2.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesPriceStorageV2.kt",
+          "sha256": "654b714328bc2a36f387bbdee5e29f9ee38a680b741f4bbe3b8e7ac77918f897",
+          "bytes": 12002
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "cash",
+      "current_source_paths": [
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashHandler.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashHandler.kt",
+          "sha256": "5a0ee10981039656c6bda4ae323e911f2d447363af565571b2c1f4defcf561ea",
+          "bytes": 31249
+        },
+        {
+          "application_relative_path": "adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalCashWorkflow.kt",
+          "repository_path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalCashWorkflow.kt",
+          "sha256": "7f52b5e40022e493faf8714ea5d8543c3c9c12f2bfd471529477798978a97547",
+          "bytes": 27618
+        },
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/CashNonSaleMovementHandler.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/CashNonSaleMovementHandler.kt",
+          "sha256": "76756574562c7497353b12470015ff2fb6242761a9ff3bf8e3d9f0efa57e8fb1",
+          "bytes": 11729
+        },
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCollectionHandler.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCollectionHandler.kt",
+          "sha256": "55866d16fea6b9cc0a43bece03fb1ca20dd5019ac6fd4ee3691e04b01792da14",
+          "bytes": 28724
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "order",
+      "current_source_paths": [
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalOrderHandler.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalOrderHandler.kt",
+          "sha256": "cbab7b381293f136791e2765ad41a89e61759a4ca70599690c56ef0d37831c42",
+          "bytes": 14274
+        },
+        {
+          "application_relative_path": "adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalOrderWorkflow.kt",
+          "repository_path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalOrderWorkflow.kt",
+          "sha256": "2513f275a47c876922384fcdefb05c925e556ac89abd395b42f8718b3344111c",
+          "bytes": 18579
+        },
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalOrderStorage.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalOrderStorage.kt",
+          "sha256": "32d65aa50373f2cb27fc5be6627082acc4b9a5938c7007acd0f76591459269ac",
+          "bytes": 4345
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "food",
+      "current_source_paths": [
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodHandlerV1.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodHandlerV1.kt",
+          "sha256": "af15d7e087713cfecb81cc3e690a63ed8ff862cc2f0934c72dd7cbc8812e7fc7",
+          "bytes": 33721
+        },
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodFinancialHandlerV1.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodFinancialHandlerV1.kt",
+          "sha256": "46f1a446fa8ec44bb02b417b21dd3c77d27dd555335207a8595d1a935750b2c5",
+          "bytes": 26924
+        },
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodHandoffResponsibilitiesV1.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodHandoffResponsibilitiesV1.kt",
+          "sha256": "5a8da74eea96b083bd78d752822a5c15b0c2a9a996ae7aeb0b54caac9bfceedc",
+          "bytes": 7766
+        },
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodReadBudgetV2.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodReadBudgetV2.kt",
+          "sha256": "1cf8c8b4bcb073a133478468e4573e77ad3fb6570ceb7710628a2367e90f2539",
+          "bytes": 11860
+        },
+        {
+          "application_relative_path": "adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalFoodWorkflowV1.kt",
+          "repository_path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalFoodWorkflowV1.kt",
+          "sha256": "0edc98b8a143711bab0f6a3b5fd1b08d0083045fd3ba293d5f3c77b313bfaca7",
+          "bytes": 14031
+        },
+        {
+          "application_relative_path": "adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalFoodConfigurationV1.kt",
+          "repository_path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalFoodConfigurationV1.kt",
+          "sha256": "9fe19fa009b17d77a25bd0eed9411be6c1e57833d61e8e67dc7150bd3eb1b8b4",
+          "bytes": 25763
+        },
+        {
+          "application_relative_path": "domain/inventory/src/commonMain/kotlin/com/ukkera/pos/inventory/FoodInventoryPlanner.kt",
+          "repository_path": "apps/pos/domain/inventory/src/commonMain/kotlin/com/ukkera/pos/inventory/FoodInventoryPlanner.kt",
+          "sha256": "91faf183a608d18ebe6738950ff3dead604fde76e1a13fd0b576c9ff420b57c0",
+          "bytes": 9886
+        },
+        {
+          "application_relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalFoodWorkflowScreenV1.kt",
+          "repository_path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalFoodWorkflowScreenV1.kt",
+          "sha256": "8337c0c91008b4e9df4d3de8f2304b3892a67086e25674529f6a7824d672af92",
+          "bytes": 23480
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "payment",
+      "current_source_paths": [
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFinancialHandlersV3.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFinancialHandlersV3.kt",
+          "sha256": "061522a130ea27af2e05bd8350210ec5ba7eb012c79724583c310f883d848956",
+          "bytes": 12621
+        },
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesRecording.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesRecording.kt",
+          "sha256": "b1bb84ed573857a784ae2c7f2d6cd09417a47f9dae0096ad9bf026a6fcc164f3",
+          "bytes": 14666
+        },
+        {
+          "application_relative_path": "adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalCollectionWorkflow.kt",
+          "repository_path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalCollectionWorkflow.kt",
+          "sha256": "21d39a60dd54d4496e9b98e64390473db4ce423ac241aee8509cdf3030c974dc",
+          "bytes": 18531
+        },
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalRecordingV2.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalRecordingV2.kt",
+          "sha256": "615cb481dcfbaac708fcc6fa54cbe931da1d8a37d989363820daa804c50b787c",
+          "bytes": 21716
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "returns",
+      "current_source_paths": [
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseHandlerV1.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseHandlerV1.kt",
+          "sha256": "624db69ad5fa1c8c3925a4d0d015f586b1e62783277fae1ec5c63395c33431a2",
+          "bytes": 28773
+        },
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnHandler.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnHandler.kt",
+          "sha256": "b50795ca9518643af9b96229fdefdb0c6d13af4f5b9b34a7e275f29db8a02dee",
+          "bytes": 25337
+        },
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodReturnV1.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodReturnV1.kt",
+          "sha256": "8f8b78a1c9cab8351230aa8f0f7dcb4b7c61929b84d461662bfe4fd9e2902b77",
+          "bytes": 13747
+        },
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesReturnCaseSourceV1.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesReturnCaseSourceV1.kt",
+          "sha256": "d5e127a3d934b68a51feddaeefd5ed96e00c67b6a1c2d5d7dd02e75a4690dc30",
+          "bytes": 9600
+        },
+        {
+          "application_relative_path": "domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/Returns.kt",
+          "repository_path": "apps/pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/Returns.kt",
+          "sha256": "423625d6f6f3d5310f838b944bb2461a2c7259e194b5cebd5e846f310f25176c",
+          "bytes": 22099
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "physical",
+      "current_source_paths": [
+        {
+          "application_relative_path": "adapters/sales-store/src/androidMain/kotlin/com/ukkera/pos/sales/store/AndroidPreallocatedPhysicalSpoolV1.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/androidMain/kotlin/com/ukkera/pos/sales/store/AndroidPreallocatedPhysicalSpoolV1.kt",
+          "sha256": "06b0c07455f9e57053263000007e0a51a629b60606ad5ba7ca89ee8ebee2885b",
+          "bytes": 31412
+        },
+        {
+          "application_relative_path": "adapters/sales-store/src/jvmMain/kotlin/com/ukkera/pos/sales/store/JvmPreallocatedPhysicalSpoolV1.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/jvmMain/kotlin/com/ukkera/pos/sales/store/JvmPreallocatedPhysicalSpoolV1.kt",
+          "sha256": "d0b91e871f0f999743d9e04ef25e8afb9eae2b7f85aeac66ea2e5625bb67f616",
+          "bytes": 25543
+        },
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalOriginalCaptureV1.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalOriginalCaptureV1.kt",
+          "sha256": "070ce270bb86e6872fdf88dd85ae972eb74fde1f9daecda3bc7b5ce99467ef17",
+          "bytes": 18629
+        },
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalJournalDeliveryV1.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalJournalDeliveryV1.kt",
+          "sha256": "77af9b68756374e9efb2a884d8d56b3d527d11fc70dd22ee0f2566f392a892f5",
+          "bytes": 62988
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/PhysicalRecordingInteractiveV1.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/PhysicalRecordingInteractiveV1.kt",
+          "sha256": "8de922441dacdfb8e13c487d787c578a428b3d31e25ed2850d7ced531861efc7",
+          "bytes": 13827
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/PhysicalRecordingExecutionGateV1.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/PhysicalRecordingExecutionGateV1.kt",
+          "sha256": "4b29ce6e895d9eea0a1438c139479d0cefc6373ce027a59239ec2b506bee45e7",
+          "bytes": 23888
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/PhysicalInstructionPublicationRegistryV1.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/PhysicalInstructionPublicationRegistryV1.kt",
+          "sha256": "d6a5028a21470eba65d76888b979ff8a21008b95b12045e0b82f9ba0832510bc",
+          "bytes": 37352
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "stock",
+      "current_source_paths": [
+        {
+          "application_relative_path": "adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockHandlers.kt",
+          "repository_path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockHandlers.kt",
+          "sha256": "37f4807e12fecd55ce5ecb9b12a77d92f88d1290cc76566c44ae7a336b0e0378",
+          "bytes": 25294
+        },
+        {
+          "application_relative_path": "adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockPosting.kt",
+          "repository_path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockPosting.kt",
+          "sha256": "047e839f87b7fc5b95b8b90cdb12067519312652d1bdaf7ad35b8d45e306b3f0",
+          "bytes": 18168
+        },
+        {
+          "application_relative_path": "adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockOwnedTransfer.kt",
+          "repository_path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockOwnedTransfer.kt",
+          "sha256": "bcff504937558318d9f0e62cd20450ff40637a72fb3f696aa1f688337c4297c7",
+          "bytes": 14838
+        },
+        {
+          "application_relative_path": "adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockSerial.kt",
+          "repository_path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockSerial.kt",
+          "sha256": "1fd93d5ce9f9dbff9edb0ec3418c431c8488090b7e740d77ff33397b79380087",
+          "bytes": 6262
+        },
+        {
+          "application_relative_path": "adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalStockWorkflow.kt",
+          "repository_path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalStockWorkflow.kt",
+          "sha256": "9115dd77f5a528034a916eccfc90baffc8c419351e24653410be1144ebcc0d1f",
+          "bytes": 25367
+        },
+        {
+          "application_relative_path": "domain/inventory/src/commonMain/kotlin/com/ukkera/pos/inventory/InventoryStorageBudget.kt",
+          "repository_path": "apps/pos/domain/inventory/src/commonMain/kotlin/com/ukkera/pos/inventory/InventoryStorageBudget.kt",
+          "sha256": "ad3b3bad0a6dd858b6fcd8c66967a30f8a12e33693bce19f8a54b9d239b129e8",
+          "bytes": 6638
+        },
+        {
+          "application_relative_path": "domain/inventory/src/commonMain/kotlin/com/ukkera/pos/inventory/MovingAverage.kt",
+          "repository_path": "apps/pos/domain/inventory/src/commonMain/kotlin/com/ukkera/pos/inventory/MovingAverage.kt",
+          "sha256": "90bc1f2aeaa067e418c5d3baaaa6cd87c4b8c1fbea76e9497a6b6f6bc0076c2b",
+          "bytes": 30197
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "purchasing",
+      "current_source_paths": [
+        {
+          "application_relative_path": "adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingRepository.kt",
+          "repository_path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingRepository.kt",
+          "sha256": "9fe3ae7030ec8f302ab1cd4807ef5bfcb451f5cb80bbde140624c3b02c935b48",
+          "bytes": 15650
+        },
+        {
+          "application_relative_path": "adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingReceivingV1.kt",
+          "repository_path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingReceivingV1.kt",
+          "sha256": "89028b86301c9688a0112d91e0969493f5c22d2537b21421de1e768769603d37",
+          "bytes": 14250
+        },
+        {
+          "application_relative_path": "adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockPurchasingReceivingV1.kt",
+          "repository_path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockPurchasingReceivingV1.kt",
+          "sha256": "06f48729d07c9184eae8c2584182cb4342f2eb81a2cadc95e4f568a90266b14f",
+          "bytes": 23501
+        },
+        {
+          "application_relative_path": "adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockPurchasingFacts.kt",
+          "repository_path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockPurchasingFacts.kt",
+          "sha256": "f85c6adcad3075d70eb114e2d962fab0ee20e465518acb6d3ca837fc59c9b0b0",
+          "bytes": 8509
+        },
+        {
+          "application_relative_path": "adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalUnpricedArrivalRepositoryV1.kt",
+          "repository_path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalUnpricedArrivalRepositoryV1.kt",
+          "sha256": "1487433c246b102fa9e4c37a32a4e44a48e28c3f79fa6ac807102c5dc9dfac7d",
+          "bytes": 23835
+        },
+        {
+          "application_relative_path": "adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalUnpricedArrivalAuthorityV1.kt",
+          "repository_path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalUnpricedArrivalAuthorityV1.kt",
+          "sha256": "df806a544acaf4c716ee613f19d967c972ed087b572a6e5d01a10c52e61a27d8",
+          "bytes": 6454
+        },
+        {
+          "application_relative_path": "adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalUnpricedArrivalWorkflowV1.kt",
+          "repository_path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalUnpricedArrivalWorkflowV1.kt",
+          "sha256": "ed068f139fa576ffab4603eb22d170c9ef830091f3fdc07c587b928fb7a84ed0",
+          "bytes": 61065
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "reports",
+      "current_source_paths": [
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportReads.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportReads.kt",
+          "sha256": "551dfc4f9a56bb98853f56c3b3bdaaa8e087d2a2a78fd6acf67cd52337162bd2",
+          "bytes": 12500
+        },
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportHandlersV1.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportHandlersV1.kt",
+          "sha256": "3f6ba78e93906bc06620458689e615486279ad59a8e688ffbb1ccf626f2809bb",
+          "bytes": 6023
+        },
+        {
+          "application_relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportStorageV1.kt",
+          "repository_path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportStorageV1.kt",
+          "sha256": "b34adde3da4c53c07e90e2a5e6d7e9319d26e5fc2f78566989e3b104ce644b54",
+          "bytes": 8560
+        },
+        {
+          "application_relative_path": "adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+          "repository_path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+          "sha256": "99cf4a658155e491c2f20329ce72c457bc4ee58b71725cea3739bd9506b759b6",
+          "bytes": 29731
+        },
+        {
+          "application_relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportPresentation.kt",
+          "repository_path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportPresentation.kt",
+          "sha256": "c938e80ff34eb88f4e16afaf974037581d6673f4f1ed3df3fa68a8a6d79ccb03",
+          "bytes": 2661
+        },
+        {
+          "application_relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalBranchReportScreen.kt",
+          "repository_path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalBranchReportScreen.kt",
+          "sha256": "37136a5e3d4de2e9d0b64cea6c3ad799ae9ee96e7529cdde6162d27c61988b7f",
+          "bytes": 37116
+        },
+        {
+          "application_relative_path": "ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportFiles.kt",
+          "repository_path": "apps/pos/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportFiles.kt",
+          "sha256": "d6f1d02cd5509e79b82b0b2ad8f2b95ee74a44bef5b43ccee33287a66f3de715",
+          "bytes": 26402
+        },
+        {
+          "application_relative_path": "ui/app/src/jvmMain/kotlin/com/ukkera/pos/app/files/DesktopLocalBranchReportFiles.kt",
+          "repository_path": "apps/pos/ui/app/src/jvmMain/kotlin/com/ukkera/pos/app/files/DesktopLocalBranchReportFiles.kt",
+          "sha256": "7e3a658f72817c24d81abad4838093cc1b86529fb7d11b4cf0da189cdb04ec3c",
+          "bytes": 22759
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "recovery",
+      "current_source_paths": [
+        {
+          "application_relative_path": "adapters/recovery-store/src/commonMain/kotlin/com/ukkera/pos/recovery/store/LocalBackupModels.kt",
+          "repository_path": "apps/pos/adapters/recovery-store/src/commonMain/kotlin/com/ukkera/pos/recovery/store/LocalBackupModels.kt",
+          "sha256": "e88834693610deda463c6e6999cc662aec4d8067e2e8db29bffcaddf99bd9c73",
+          "bytes": 3835
+        },
+        {
+          "application_relative_path": "adapters/recovery-store/src/jvmMain/kotlin/com/ukkera/pos/recovery/store/JvmLocalBackupStore.kt",
+          "repository_path": "apps/pos/adapters/recovery-store/src/jvmMain/kotlin/com/ukkera/pos/recovery/store/JvmLocalBackupStore.kt",
+          "sha256": "5746c5d7249d9eb454c68b7f012a485f4a3da3ce2c2f26b18c48e022cf875afd",
+          "bytes": 17305
+        },
+        {
+          "application_relative_path": "adapters/recovery-store/src/jvmMain/kotlin/com/ukkera/pos/recovery/store/JvmLocalBackupRestartFence.kt",
+          "repository_path": "apps/pos/adapters/recovery-store/src/jvmMain/kotlin/com/ukkera/pos/recovery/store/JvmLocalBackupRestartFence.kt",
+          "sha256": "55f72830e40af2ac50e0fe7e8bd217e01023884fb92b68fdf9668a0fae4650c0",
+          "bytes": 3550
+        },
+        {
+          "application_relative_path": "adapters/recovery-store/src/jvmMain/kotlin/com/ukkera/pos/recovery/store/JvmRecoveryPorts.kt",
+          "repository_path": "apps/pos/adapters/recovery-store/src/jvmMain/kotlin/com/ukkera/pos/recovery/store/JvmRecoveryPorts.kt",
+          "sha256": "d2c526a281bc3753f83b3f75b4b637ff2d5d12a7e71be7d48f91bb615a87b1a8",
+          "bytes": 9768
+        },
+        {
+          "application_relative_path": "core/recovery/src/commonMain/kotlin/com/ukkera/pos/recovery/RecoveryAdmission.kt",
+          "repository_path": "apps/pos/core/recovery/src/commonMain/kotlin/com/ukkera/pos/recovery/RecoveryAdmission.kt",
+          "sha256": "4cd9c0a1628f9a492ae5dce6ad07c19f9171e864a743bec8ebe8b631b3196a4c",
+          "bytes": 29834
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterReplacementGuards.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterReplacementGuards.kt",
+          "sha256": "d28dac3d691d0762b6fd994b3c08f0f1425d4466e2dd4d45b45a12376951b5e8",
+          "bytes": 7150
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "ui",
+      "current_source_paths": [
+        {
+          "application_relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraApp.kt",
+          "repository_path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraApp.kt",
+          "sha256": "e0dc55d6d50d416b513b549cbfbf83f8bacc1c3a9e057ebc8dd12c1416b572c0",
+          "bytes": 20577
+        },
+        {
+          "application_relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraRuntime.kt",
+          "repository_path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraRuntime.kt",
+          "sha256": "096b4898a8a3bab8ce4e8d5f2e6ebcc0f35ea14dec28a53d941e8bd9257bb327",
+          "bytes": 26611
+        },
+        {
+          "application_relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt",
+          "repository_path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt",
+          "sha256": "aa8feff879a5c4ece544aec1a16b5f932ebfaf7177ca762027aa2b5260725343",
+          "bytes": 8723
+        },
+        {
+          "application_relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/navigation/AppNavigator.kt",
+          "repository_path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/navigation/AppNavigator.kt",
+          "sha256": "3e03ea3cb53815e28e3047469020100bf12dcc1e3d6809656c966f600d9cfd70",
+          "bytes": 18141
+        },
+        {
+          "application_relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/navigation/AppRoute.kt",
+          "repository_path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/navigation/AppRoute.kt",
+          "sha256": "537bed570586a4687827ffaed298b811bf2367030d6f152f20c93bc623391330",
+          "bytes": 5720
+        },
+        {
+          "application_relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/EntryScreens.kt",
+          "repository_path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/EntryScreens.kt",
+          "sha256": "95ab449496e27ee50e245f5a4c48563cb83acfd467d88c50b855c280529d55e9",
+          "bytes": 20375
+        },
+        {
+          "application_relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/OperationsScreens.kt",
+          "repository_path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/OperationsScreens.kt",
+          "sha256": "c0d0c9d2ad463e79fb6a22ac1449a6231bf8a1b4d96f0f4800f8e3ac14ac9244",
+          "bytes": 15659
+        },
+        {
+          "application_relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+          "repository_path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+          "sha256": "86ff7db814fc57939e5bb5cf2d4be721540a5598ee95f66b031ced80621bece7",
+          "bytes": 60501
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "native_hosts",
+      "current_source_paths": [
+        {
+          "application_relative_path": "apps/android/src/main/kotlin/com/ukkera/pos/android/MainActivity.kt",
+          "repository_path": "apps/pos/apps/android/src/main/kotlin/com/ukkera/pos/android/MainActivity.kt",
+          "sha256": "0077b0b3748f7699d5b6e7391470cf6a971e0c115c1efdb818f2b6b59d3f6f2b",
+          "bytes": 2441
+        },
+        {
+          "application_relative_path": "apps/desktop/src/main/kotlin/com/ukkera/pos/desktop/Main.kt",
+          "repository_path": "apps/pos/apps/desktop/src/main/kotlin/com/ukkera/pos/desktop/Main.kt",
+          "sha256": "e141a33e6d5745480d0897f3867c6269ca9c90b1677c113fa9c60b9224d21087",
+          "bytes": 2566
+        },
+        {
+          "application_relative_path": "ui/app/src/iosMain/kotlin/com/ukkera/pos/app/IosAppHost.kt",
+          "repository_path": "apps/pos/ui/app/src/iosMain/kotlin/com/ukkera/pos/app/IosAppHost.kt",
+          "sha256": "caf0101831290ad9d5a4782e6e28ac2f4d9da94bfa7a83a8edb27dc40bbf77d4",
+          "bytes": 874
+        },
+        {
+          "application_relative_path": "adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/JvmMasterHost.kt",
+          "repository_path": "apps/pos/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/JvmMasterHost.kt",
+          "sha256": "2c0c847134bef26c0c822881bd7de4da355de9ebc48dd992156bb80a95558686",
+          "bytes": 18267
+        },
+        {
+          "application_relative_path": "core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidSelfOwnedLocalSecurityV1.kt",
+          "repository_path": "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidSelfOwnedLocalSecurityV1.kt",
+          "sha256": "a16bc0a06d3fc1b1ff46187b0b86be77ade023aa0235d5b5e10eed1161b0d7d3",
+          "bytes": 22555
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "presentation",
+      "current_source_paths": [
+        {
+          "application_relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/Copy.kt",
+          "repository_path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/Copy.kt",
+          "sha256": "2800d590ac1c414eda4a6c0858a54073f01b7f0cefac41ed7e25e1daf29d6965",
+          "bytes": 21482
+        },
+        {
+          "application_relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/DesignSystem.kt",
+          "repository_path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/DesignSystem.kt",
+          "sha256": "99a9c50985f468bdfeff1bc87f3eb1357c53118dd407b6f9cc5dd304430355d0",
+          "bytes": 11028
+        },
+        {
+          "application_relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocaleFormatting.kt",
+          "repository_path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocaleFormatting.kt",
+          "sha256": "2def155c4f7a492de375b8983febc07a335bb602a03082758b2ab340c18d024a",
+          "bytes": 2406
+        },
+        {
+          "application_relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/CashierScreens.kt",
+          "repository_path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/CashierScreens.kt",
+          "sha256": "a3d597ac2982e07f497f704a52e99beb85a0c0a153e7ebba3ab4992785d8c5be",
+          "bytes": 20468
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "policy",
+      "current_source_paths": [
+        {
+          "application_relative_path": "core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalCompanyPolicyWireV1.kt",
+          "repository_path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalCompanyPolicyWireV1.kt",
+          "sha256": "1839571ad57ea2cb637e1f954e77fa1049349d7fa52627218b9b1eab2959051f",
+          "bytes": 38374
+        },
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalEffectivePolicyCodec.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalEffectivePolicyCodec.kt",
+          "sha256": "46ed2f166414466f4b206ad7a381779ac8a1e4ece788dd87020f7d997d12d388",
+          "bytes": 6546
+        },
+        {
+          "application_relative_path": "adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalConfigurationStore.kt",
+          "repository_path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalConfigurationStore.kt",
+          "sha256": "a96fbafada19a889f44b7848059f7a4f91700c1dbf0f9ef0820db999a21e16b9",
+          "bytes": 36847
+        },
+        {
+          "application_relative_path": "core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalCompanyPolicyDocumentsV1.kt",
+          "repository_path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalCompanyPolicyDocumentsV1.kt",
+          "sha256": "ceb445f2f216d35ecf84cfe302f38a894e454e5fc89e93791b92f718b9f69c67",
+          "bytes": 27873
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "local_transport_interfaces_only",
+      "current_source_paths": [
+        {
+          "application_relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClient.kt",
+          "repository_path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClient.kt",
+          "sha256": "8dd9491ea9ffa8e4cacfb40575f26be0d1beacc3313c20f583b616c4f99898ad",
+          "bytes": 5735
+        },
+        {
+          "application_relative_path": "adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointBranchGateway.kt",
+          "repository_path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointBranchGateway.kt",
+          "sha256": "1ea3f99131e1134cf1576a38f45e08b87a1ba80f6e8e345173bb5803f2cb59a5",
+          "bytes": 33130
+        },
+        {
+          "application_relative_path": "adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+          "repository_path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+          "sha256": "f42d5548a8d4688a26e299f93ea747d84d7dc7c4af606ffe31508e1f21e32901",
+          "bytes": 25911
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "training",
+      "current_source_paths": [
+        {
+          "application_relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/training/TrainingWorkspace.kt",
+          "repository_path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/training/TrainingWorkspace.kt",
+          "sha256": "4c4aa52ee9ae496a1d0dd5a9ed43f4052dfeaab0bc8f02f18370d5f1c37cdf4e",
+          "bytes": 7762
+        }
+      ],
+      "binding_kind": "PRODUCTION_FILENAME_NAVIGATION_ONLY",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "peripheral_qualification_not_established",
+      "current_source_paths": [],
+      "binding_kind": "NO_QUALIFIED_PROVIDER_ESTABLISHED_BY_THIS_METADATA",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    },
+    {
+      "component_id": "fiscal_qualification_not_established",
+      "current_source_paths": [],
+      "binding_kind": "NO_QUALIFIED_PROVIDER_ESTABLISHED_BY_THIS_METADATA",
+      "source_body_inspection_for_navigation": false,
+      "complete_implementation_claim": false,
+      "execution_claim": false,
+      "per_file_implementer": "UNKNOWN_NOT_INFERRED_FROM_PATH"
+    }
+  ]
+}

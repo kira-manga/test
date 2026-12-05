@@ -1,0 +1,34 @@
+{
+  "recorded_at_utc": "2026-11-12T12:46:21.055602+00:00",
+  "source_revisions": [
+    "9734df2ea4843885cf476a1477786c75ed336e8c",
+    "e7291f3eb2f15391d2918165542544f230c2de8c"
+  ],
+  "state": "NOT_RUN",
+  "gradle_started": false,
+  "new_build_request_submitted": false,
+  "reason": "Shared build admission remains below its disk floor; no bypass or repeated request.",
+  "patch_checks": [
+    {
+      "command": "git show --check --oneline 9734df2ea4843885cf476a1477786c75ed336e8c",
+      "exit_code": 0,
+      "scope": "Patch whitespace only"
+    },
+    {
+      "command": "git show --check --oneline e7291f3eb2f15391d2918165542544f230c2de8c",
+      "exit_code": 0,
+      "scope": "Patch whitespace only"
+    }
+  ],
+  "compilation": "NOT_RUN",
+  "unit_and_required_integration_tests": "NOT_RUN",
+  "independent_review_and_focused_qualification": "ABSENT",
+  "rendering_and_native_execution": "NOT_RUN",
+  "prior_required_tcp_failure": "UNRESOLVED",
+  "tests_or_frozen_expectations_changed": false,
+  "persisted_or_wire_layout_changed": false,
+  "native_operation_budget_changed": false,
+  "owner_package_application_revision": "a00d8303",
+  "new_source_in_owner_packages": false,
+  "epic_or_platform_complete": false
+}

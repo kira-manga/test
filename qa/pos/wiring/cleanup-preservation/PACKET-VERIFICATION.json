@@ -1,0 +1,23 @@
+{
+  "verifiedUtc": "2026-10-26T22:27:06.399916+00:00",
+  "status": "METADATA_VERIFIED_NOT_BUSINESS_ACCEPTANCE",
+  "binding": "qa/pos/wiring/cleanup-preservation/bindings/20261026T222302Z-640e0e6/BINDING.json",
+  "bindingSha256": "dd04ea303d0a1e118c3678e5b7be67af0b4fc617805b7cb075cee8f9d503cc48",
+  "runManifest": "qa/pos/wiring/cleanup-preservation/runs/20261026T222322Z-640e0e6/RUN-MANIFEST.json",
+  "runManifestSha256": "830d9f9b527f4db3301d40334b6653cdb2768922ae515796665f223b6e8e8046",
+  "checks": {
+    "bindingInputsAndToolBytesUnchanged": true,
+    "runManifestMembersUnchanged": true,
+    "frozenCaseAndReceiptHashesUnchanged": true,
+    "all14Cases24Variants86AssertionsPerRevisionRetainedExactly": true,
+    "allFixtureInputsMatchUnmodifiedFreeze": true,
+    "original141RetainedWithNoStateChange": true,
+    "candidateProductOriginalFreezeMapReviewWorktreeChanges": []
+  },
+  "currentAdministrativeWorktreeDifferences": [
+    "apps/pos/AGENTS.md"
+  ],
+  "administrativeDifferenceDisposition": "Read and lead-confirmed; archived640e0e6 remains the exact inspected candidate, never silently replaced by worktree.",
+  "runtimeExecuted": false,
+  "independentResultReview": "OUTSTANDING_NOT_SELF_APPROVED"
+}

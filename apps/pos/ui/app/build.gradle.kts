@@ -64,6 +64,9 @@ kotlin {
             // Actual macOS geteuid/extended-ACL and Windows volume/kernel-file observations.
             implementation(libs.jna)
         }
+        getByName("androidHostTest").dependencies {
+            runtimeOnly(libs.coroutines.swing)
+        }
         jvmTest.dependencies {
             implementation(kotlin("test-junit"))
             implementation(libs.compose.ui.test.junit4)
@@ -78,3 +81,11 @@ compose.resources {
 }
 
 tasks.withType<Test>().configureEach { maxHeapSize = "256m" }
+
+// AGP assigns the host test's classpath during variant configuration. Replace the
+// Looper-dependent dispatcher on that host JVM after the classpath is assigned.
+gradle.projectsEvaluated {
+    tasks.named<Test>("testAndroidHostTest") {
+        classpath = classpath.filter { !it.name.startsWith("kotlinx-coroutines-android-") }
+    }
+}

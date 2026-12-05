@@ -1,0 +1,16 @@
+{
+  "source_revision": "80d30efa18fe030c2df3477c0d9aedc9a18a70e6",
+  "runtime_tests_source_revision": "80d30efa18fe030c2df3477c0d9aedc9a18a70e6",
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "limits": "Source revisions are build provenance, not native or owner acceptance.",
+  "app": {
+    "filename": "ukkera-pos-testing.apk",
+    "sha256": "c5a1ff04cd8c4543d323c7b1b5b7826b85fe2d0aeeedf96d7c42fac4ba7d2ab2",
+    "bytes": 34251438
+  },
+  "runtime_tests": {
+    "filename": "ukkera-pos-runtime-tests.apk",
+    "sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+    "bytes": 5406403
+  }
+}

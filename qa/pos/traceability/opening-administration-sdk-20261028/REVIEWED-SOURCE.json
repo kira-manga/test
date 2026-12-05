@@ -1,0 +1,352 @@
+{
+  "baseCommit": "3de4043baf6c44137dd27717c06461ea4c1e4a78",
+  "sourceFingerprint": "56ab0b6fe6f31022f72cf1cd67d33e6d123d3c16c77be5aa6e168bccb7bc6984",
+  "sourceInputCount": 957,
+  "files": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalConfigurationWorkflow.kt",
+      "sha256": "e805870c4866c71a891a7b5d312c3964007d1aaa6734a41970a88cf58ac415bf",
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "counted-first-opening-and-stock-native-deadline",
+      "bytes": 26754
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalOpeningStockWorkflow.kt",
+      "sha256": "db1bc1a4d71af63cea52b901bd1c9255cfc71fec286c0eabd9672fd57c0f2a14",
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "counted-first-opening-and-stock-native-deadline",
+      "bytes": 24917
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalReceivingWorkflow.kt",
+      "sha256": "8c2d47e47f0912df4425458b7762df3f5f1a68d3daefd42786ee2cc37c0f912e",
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "counted-first-opening-and-stock-native-deadline",
+      "bytes": 64466
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalStockAdministrationWorkflow.kt",
+      "sha256": "3106fc15ecc39461b19f1925ecfda3d8cb73c2254d60b5f20da962fb07ba380c",
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "counted-first-opening-and-stock-native-deadline",
+      "bytes": 8799
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalStockWorkflow.kt",
+      "sha256": "ce5274af7cff59d7940dcf2c75097c2a921ca471b2dd25b2997b441fd1d060ec",
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "counted-first-opening-and-stock-native-deadline",
+      "bytes": 36770
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalWorkflowMapping.kt",
+      "sha256": "da192fa13c7f73da32013ed6074cfec6b80090ff4df0a9c8b7b5b57ac7c50ba7",
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "counted-first-opening-and-stock-native-deadline",
+      "bytes": 54825
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockAdministrationHistoryDeadline.kt",
+      "sha256": "e1208011d37f298cd9ed554c48b28ead36f0db5d91c1ec7dbc457c041b4b3f23",
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "counted-first-opening-and-stock-native-deadline",
+      "bytes": 1711
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockContract.kt",
+      "sha256": "e2f6ab7090160312263b9527737fec2af076ed8e43c498d426e661c5d2cb29a5",
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "counted-first-opening-and-stock-native-deadline",
+      "bytes": 22438
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockRelationalCounts.kt",
+      "sha256": "ea300fd929beb36001ea6fb09bdc583b1b8ebbc3e8adbe5ce25f33810bd8f1af",
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "counted-first-opening-and-stock-native-deadline",
+      "bytes": 21597
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockRelationalInspection.kt",
+      "sha256": "bb5c84547308eef1d070b2abdfde64e06d54c840ebf0647a833a46f9a20acf90",
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "counted-first-opening-and-stock-native-deadline",
+      "bytes": 13110
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockRelationalReceiving.kt",
+      "sha256": "8dcb5839190fedf589102d915681de3c3dd35b77fb3165d5217743d35e990314",
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "counted-first-opening-and-stock-native-deadline",
+      "bytes": 50332
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockRelationalTransfers.kt",
+      "sha256": "1fe7d545e87faa47f960281905176173b55daf8a87af2fe73da37b47ce1886b8",
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "counted-first-opening-and-stock-native-deadline",
+      "bytes": 20748
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockRepository.kt",
+      "sha256": "86f1ce9a8a65a05bbf68126d4acef8cafd4826db4cacefd5182fa5dec48c2ba5",
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "counted-first-opening-and-stock-native-deadline",
+      "bytes": 53640
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAccountAdministrationFrame.kt",
+      "sha256": "edaeac1075786d606072062b650611a0036de9546f2a970386c4de046e54be10",
+      "implementer": "/root/administration_restart_delivery",
+      "sourceReviewers": [
+        "/root/administration_restart_review",
+        "/root"
+      ],
+      "area": "retained-session-revocation-history",
+      "bytes": 13012
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAdministrationService.kt",
+      "sha256": "b9086b83afd18b714e917cbb933d80e8f2cf6a270f037a96b6884d6f4d8b26ec",
+      "implementer": "/root/administration_restart_delivery",
+      "sourceReviewers": [
+        "/root/administration_restart_review",
+        "/root"
+      ],
+      "area": "retained-session-revocation-history",
+      "bytes": 25619
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalSecurityStore.kt",
+      "sha256": "abd95f6a7ace92b6eaed25e144712a8cea0018964c129188bbfac0220a43b95d",
+      "implementer": "/root/administration_restart_delivery",
+      "sourceReviewers": [
+        "/root/administration_restart_review",
+        "/root"
+      ],
+      "area": "retained-session-revocation-history",
+      "bytes": 72859
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomRuntimeHistoryFrame.kt",
+      "sha256": "5fd66751375ccc8d5f8a43a9cf0e27af67058fd0db4a4ad3b0f04bb4f242d362",
+      "implementer": "/root/administration_restart_delivery",
+      "sourceReviewers": [
+        "/root/administration_restart_review",
+        "/root"
+      ],
+      "area": "retained-session-revocation-history",
+      "bytes": 53332
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeAuthenticationReplay.kt",
+      "sha256": "176ac9f1b4e7af660374fb22f0aa8eae2084a65c1db03d397fb96697a417540c",
+      "implementer": "/root/administration_restart_delivery",
+      "sourceReviewers": [
+        "/root/administration_restart_review",
+        "/root"
+      ],
+      "area": "retained-session-revocation-history",
+      "bytes": 29430
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeEnrollmentHistoryJoin.kt",
+      "sha256": "57f3bf3789f88cbfafefce22cadb1aa3a4a31cfa7238f1e1affc2b0a298ce03c",
+      "implementer": "/root/administration_restart_delivery",
+      "sourceReviewers": [
+        "/root/administration_restart_review",
+        "/root"
+      ],
+      "area": "retained-session-revocation-history",
+      "bytes": 30194
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryScanner.kt",
+      "sha256": "0eba6424e0e85c7158e248fc57ec3db5faa76388d7e5a4b2ca04106698b50853",
+      "implementer": "/root/administration_restart_delivery",
+      "sourceReviewers": [
+        "/root/administration_restart_review",
+        "/root"
+      ],
+      "area": "retained-session-revocation-history",
+      "bytes": 134605
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeOriginalAuthenticationReplay.kt",
+      "sha256": "ae877ab9ed8ae7f5afd443e1e9b903657175b139b0148bcb83064c5a82c3f5a2",
+      "implementer": "/root/administration_restart_delivery",
+      "sourceReviewers": [
+        "/root/administration_restart_review",
+        "/root"
+      ],
+      "area": "retained-session-revocation-history",
+      "bytes": 26560
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeRetainedSessionRevocationEvidence.kt",
+      "sha256": "81a4c20f3eaf6a05675dce4397fe0c5c6c726adeb41d50bb1210efc6f8a7c461",
+      "implementer": "/root/administration_restart_delivery",
+      "sourceReviewers": [
+        "/root/administration_restart_review",
+        "/root"
+      ],
+      "area": "retained-session-revocation-history",
+      "bytes": 17391
+    },
+    {
+      "path": "apps/pos/tools/local_only_guard.gradle",
+      "sha256": "224487758b9f6d75fb8f0093127d90515455b2e68d2900055dc3c826338eafd0",
+      "implementer": "/root/sdk_rpc_continuation",
+      "sourceReviewers": [
+        "/root",
+        "/root/sdk_eight_root_review"
+      ],
+      "area": "eight-root-sdk-build-tooling-not-runtime-admission",
+      "bytes": 36163
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_compile_binding.py",
+      "sha256": "6453f443f676c66ab86eaf6b79d334cd1e4b2185a585a014d5ea074ba223c50f",
+      "implementer": "/root/sdk_rpc_continuation",
+      "sourceReviewers": [
+        "/root",
+        "/root/sdk_eight_root_review"
+      ],
+      "area": "eight-root-sdk-build-tooling-not-runtime-admission",
+      "bytes": 73805
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_observer_support.gradle",
+      "sha256": "ee1f797f3d1982350cc6cac6f71f59b41703a23d7dec32f3bd83749339356950",
+      "implementer": "/root/sdk_rpc_continuation",
+      "sourceReviewers": [
+        "/root",
+        "/root/sdk_eight_root_review"
+      ],
+      "area": "eight-root-sdk-build-tooling-not-runtime-admission",
+      "bytes": 12771
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_prepare.py",
+      "sha256": "bc3283757b8f3b52b2882f3a20ea3f8c870ccce9beb6841e4055720026c3e04d",
+      "implementer": "/root/sdk_rpc_continuation",
+      "sourceReviewers": [
+        "/root",
+        "/root/sdk_eight_root_review"
+      ],
+      "area": "eight-root-sdk-build-tooling-not-runtime-admission",
+      "bytes": 35637
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_producer_observer.gradle",
+      "sha256": "eb528dad1425267c5b0da2c881cad71b88e9597fa722d32d60852e8a7017cd58",
+      "implementer": "/root/sdk_rpc_continuation",
+      "sourceReviewers": [
+        "/root",
+        "/root/sdk_eight_root_review"
+      ],
+      "area": "eight-root-sdk-build-tooling-not-runtime-admission",
+      "bytes": 19142
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "sha256": "13e6a57225972def6c6046ab8638ab8c64eb41054bb98fd4b76121410e29bac5",
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "counted-first-opening-and-stock-native-deadline",
+      "bytes": 32964
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "sha256": "ebc40ca84a3fc2298215234e3ea77b5a7601c7acefa21b78dc907ffa99414afb",
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "counted-first-opening-and-stock-native-deadline",
+      "bytes": 86042
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalWorkflowScreens.kt",
+      "sha256": "57f172b6c18c068c169615add9ee690657983da5826c4313b4d153d1f74c0faf",
+      "implementer": "/root/opening_stock_delivery",
+      "sourceReviewers": [
+        "/root/opening_stock_source_review",
+        "/root"
+      ],
+      "area": "counted-first-opening-and-stock-native-deadline",
+      "bytes": 56241
+    }
+  ],
+  "integrationRecords": [
+    {
+      "path": "apps/pos/.workspace/lead-administration-restart-integration-20261028/integration.json",
+      "sha256": "873fe78e8e27d8a04cbdf9b9579d4d8de6fb73c402dba5044472b0d8ed412899"
+    },
+    {
+      "path": "apps/pos/.workspace/lead-sdk-eight-root-integration-20261028/integration.json",
+      "sha256": "30eecae0640047f6565180e0885aec63c5f5977767aa40af2470a714fc37d1d8"
+    },
+    {
+      "path": "apps/pos/.workspace/lead-opening-stock-integration-20261028/integration.json",
+      "sha256": "126080e04b72f693ec113bdb36472d6a7b4204af913e11ff392e026651a0d71d"
+    }
+  ],
+  "limitations": "Source review and unchanged regressions do not establish full local native/Room/LAN/business acceptance. Separate account-disable follow-up is not integrated."
+}

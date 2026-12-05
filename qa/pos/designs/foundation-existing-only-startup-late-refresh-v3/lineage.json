@@ -1,0 +1,203 @@
+{
+  "schema": "ukkera-pos/e3-002-existing-only-startup/late-refresh-v3/lineage",
+  "status": "NOT RUN",
+  "version": "late-refresh-v3",
+  "title": "E3-002 late connected-refresh temporal boundary v3 — additive lineage and correction record",
+  "parent": {
+    "packet": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v8",
+    "status": "FROZEN-ACCEPTED-DESIGN",
+    "file_count": 11,
+    "inventory": {
+      "case_count": 11,
+      "variant_count": 52,
+      "conditional_alternates": 8,
+      "all_not_run": true
+    },
+    "pins": "predecessor-pins.json"
+  },
+  "rejected_predecessor": {
+    "packet": "campaign preservation evidence: evidence/e3-002-late-refresh-v1/proposal",
+    "status": "REJECTED-DESIGN-EVIDENCE-PRESERVED",
+    "file_count": 11,
+    "review": "campaign preservation evidence: e3-002-late-refresh-v1-independent-contract-review.md",
+    "review_verdict": "CHANGES REQUIRED",
+    "review_sha256": "a6733cc1668a9b57335a35c0988e8870aefdb8947f8b643f265503624f411034",
+    "relationship": "preserved in lineage; not effective and not cross-referenced as an accepted specification"
+  },
+  "relationship": "CORRECTED_ADDITIVE_SUPPLEMENT; v8 is unchanged and effective for its scope; no v1 or v8 case, variant, fixture, expectation, alternate or predecessor is edited, renumbered or reactivated",
+  "correction_basis": {
+    "review": "independent source-free whole-DESIGN review of late-refresh-v1 (CHANGES REQUIRED)",
+    "blocking": [
+      "B1",
+      "B2",
+      "B3",
+      "B4",
+      "B5",
+      "B6",
+      "B7"
+    ],
+    "bounded": [
+      "V1",
+      "V2",
+      "V3",
+      "V4",
+      "V5",
+      "V6",
+      "V7",
+      "V8",
+      "V9",
+      "V10",
+      "V11"
+    ],
+    "no_source_or_runtime_input": true
+  },
+  "new_ids": {
+    "prefix": "E3LR-",
+    "case_count": 4,
+    "variant_count": 9,
+    "v8_id_collision": false,
+    "predecessor_id_collision": false,
+    "primary_class_counts": {
+      "REFRESH_REFUSED_ACCOUNTED": 7,
+      "REFRESH_SAME_ORIGINAL": 2
+    },
+    "conditional_alternates": 6,
+    "conditional_branch_outcomes": 10,
+    "optional_boundary_diagnostics": 1
+  },
+  "additions": [
+    {
+      "id": "LATE-RECORD",
+      "scope": "late canonical launch-record STOP/foreign RUN/read-throw while the optional setup read is pending; throw records THROW_RECORDED and no invented read-back bytes",
+      "cases": [
+        "E3LR-L1"
+      ],
+      "basis": "CONTRACT-LATE-RECORD; ARCH-4.1; accepted v8 record contract"
+    },
+    {
+      "id": "LATE-LIFECYCLE",
+      "scope": "scripted independent withdrawal of an exact live publication token; NONE and OVERLAP are non-pass branches; foreign publication is retained",
+      "cases": [
+        "E3LR-L2"
+      ],
+      "basis": "CONTRACT-LATE-PUBLICATION; CONTRACT-LATE-ATTRIBUTION; CONTRACT-PUBLICATION"
+    },
+    {
+      "id": "LATE-MODE-DIAGNOSTIC",
+      "scope": "optional late Master.mode non-operational transition via the controlled Master StateFlow; not-exposed branch earns no coverage",
+      "cases": [
+        "E3LR-L3"
+      ],
+      "basis": "CONTRACT-LATE-SETTLEMENT; Master.mode public StateFlow"
+    },
+    {
+      "id": "LATE-UNCHANGED-CONTROL",
+      "scope": "positive control for the setup-pending checkpoint; V02 has mutually exclusive entered and observed non-entry branches",
+      "cases": [
+        "E3LR-L4"
+      ],
+      "basis": "CONTRACT-LATE-SETUP; C9; CONTRACT-REFRESH"
+    },
+    {
+      "id": "OLD-TARGET-LEDGER",
+      "scope": "exact old target/Master/Client/publication accounting; target transferred/inert and never closed as a native owner",
+      "cases": [
+        "E3LR-L1",
+        "E3LR-L2",
+        "E3LR-L3",
+        "E3LR-L4"
+      ],
+      "basis": "CONTRACT-CUSTODY; v8 RA3-H-10"
+    },
+    {
+      "id": "FINAL-CLAIM-BOUNDARY",
+      "scope": "positive claim must reflect same original live publication/current Client/operational Master/fresh record at finite settlement; actual connected vocabulary separated from policy labels",
+      "cases": [
+        "E3LR-L1",
+        "E3LR-L2",
+        "E3LR-L3",
+        "E3LR-L4"
+      ],
+      "basis": "CONTRACT-LATE-SETTLEMENT"
+    },
+    {
+      "id": "OPTIONAL-SETUP-BRANCHES",
+      "scope": "do not force readOriginalSetup(); entered and observed non-entry are mutually exclusive branches with complete selected outcomes and no-action obligations",
+      "cases": [
+        "E3LR-L1",
+        "E3LR-L2",
+        "E3LR-L4"
+      ],
+      "basis": "CONTRACT-LATE-SETUP; v8 RA3-H-05"
+    },
+    {
+      "id": "NO-NEW-SETTER",
+      "scope": "no production setter, constructor, enum, native trust, owner policy or Client.coordinates getter; temporal placement not exposed is isolated as a binding question",
+      "cases": [
+        "E3LR-L1",
+        "E3LR-L2",
+        "E3LR-L3",
+        "E3LR-L4"
+      ],
+      "basis": "public API surface; Q-LR-*"
+    }
+  ],
+  "changes_from_v1": [
+    "B1/B5: L4V02 has mutually exclusive entered and observed non-entry branches; the not-entered branch has no read/hold/release/nullable tokens and requires SETUP_RELEASE_NOT_APPLICABLE_RECORDED; the entered branch requires entry/hold/release-result and NULLABLE_NOT_A_GATE.",
+    "B2: L1V03 requires THROW_RECORDED and forbids MUTATION_READ_BACK_RECORDED; no read-back bytes are invented for a throwing read.",
+    "B3: L2 withdrawal requires an observed exact live token; NONE is a no-live-token diagnostic with no withdrawal coverage, and OVERLAP is an explicit single-live failure state.",
+    "B4: each of the six positive non-entry alternates has a complete selected outcome: presentation, publication, final connected/privacy, retained positive core and finite settlement, replaced primary facts and no inherited refused state.",
+    "B6: publication rules are temporal: no publication after late invalidation; any refresh-attributable publication before/at the checkpoint is accounted and withdrawn when appropriate; none live at final.",
+    "B7: non-entry alternates require NO_LATE_CHANGE_APPLIED, NO_WATCHDOG_WITHDRAWAL_PERFORMED and no mode transition; applying the late action without entry is a failure.",
+    "V1: validator cross-checks actor/profile, release profile/evidence, read-back, checkpoint domain, branch and alternate outcomes, final-state vocabulary and foreign identity.",
+    "V2: actual localClientConnected values are separated from policy labels and validated.",
+    "V3: OVERLAP is explicit and is never normalized as a withdrawal state.",
+    "V4: LR-LIFE-NO-CHANGE no longer sets no_refresh_republish=false; reuse/replacement is explicit.",
+    "V5: every UNVERIFIED-LATE-* diagnostic is bound to outcome records.",
+    "V6: L3 has an honest not-exposed optional branch.",
+    "V7: L4V01 has a settled-while-held diagnostic branch that claims no positive late control.",
+    "V8: OWNER-MASTER-AUTHORITY and OWNER-DEVICE-VERIFICATION are pinned and read here, not inherited silently.",
+    "V9: \"unreadable record\" is clarified as descriptive of a throwing/unobservable read, not a distinct public result.",
+    "V10: foreign identity is a controlled test fixture with known identity; no Client.coordinates getter is invented; Q-LR-FOREIGN-CLIENT-IDENTITY is retained.",
+    "V11: the independent withdrawal is explicitly a scripted test trigger, not a production mode-watchdog trigger; Q-LR-WATCHDOG-TRIGGER is retained."
+  ],
+  "not_changed": [
+    "v8 11 files, byte-for-byte",
+    "v8 11 cases / 52 variants / 8 conditional alternates",
+    "v8 all primary expected classes and conditional alternates",
+    "v8 thrown-open and provisioner families",
+    "v8 predecessor pins: 33 inherited files",
+    "v1 11 files, byte-for-byte, preserved as rejected evidence",
+    "no retirement policy; no new thrown-open or provisioner policy",
+    "no application source, tests, runtime result, source audit or review commentary beyond the allowlisted design review",
+    "v2 11 files, byte-for-byte, preserved as rejected evidence"
+  ],
+  "residual_questions": [
+    "Q-LR-SETUP-ENTRY",
+    "Q-LR-PUBLICATION-LIVENESS",
+    "Q-LR-RECORD-ABSENT",
+    "Q-LR-RECORD-UNRESOLVED",
+    "Q-LR-MODE-EXPOSURE",
+    "Q-LR-WATCHDOG-ATTRIBUTION",
+    "Q-LR-RECORD-MUTATION-EXPOSURE",
+    "Q-LR-WATCHDOG-TRIGGER",
+    "Q-LR-FOREIGN-CLIENT-IDENTITY"
+  ],
+  "status_declaration": "All late cases and variants are NOT RUN. The v8 packet is a design dependency, not runtime evidence. The v1 packet is rejected evidence, not an effective specification. Static validation is structural design-data checking only.",
+  "rejected_v2_predecessor": {
+    "packet": "campaign preservation evidence: evidence/e3-002-late-refresh-v2/proposal",
+    "status": "REJECTED-DESIGN-EVIDENCE-PRESERVED",
+    "file_count": 11,
+    "review": "e3-002-late-refresh-v2-independent-contract-review.md",
+    "review_verdict": "CHANGES REQUIRED",
+    "review_sha256": "595f1940bda26f148b030bd054a853441b93d70a4b63d61aad7e3d197f8e1ccd"
+  },
+  "changes_from_v2": [
+    "Apply the source-independent whole-DESIGN reviewer remedy: LR-REC-UNCHANGED requires no after-change read and forbids fabricated canonical throw/read-back/after-change evidence on every selected outcome.",
+    "Replace the overloaded unchanged-profile allowed_expected scalar with an explicit primary kind-to-class map; lifecycle/mode refusal and positive unchanged controls remain distinct.",
+    "Clarify the existing confirmed single-live replacement allowance: LR-LIFE-NO-CHANGE accepts OLD_ONLY or REFRESH_ONLY at the checkpoint, including a replacement before G-LATE-SETUP.",
+    "Validate the unchanged profile, selected-outcome prohibitions, expected applicability and no-change checkpoint domain, and add recomputed-manifest negative controls.",
+    "Preserve rejected v2 11/11 files and its independent review pin; retain all v1/v8/requirements pins, case/variant IDs, primary classes, alternates, branches and NOT RUN statuses."
+  ],
+  "mechanical_correction_provenance": "Applied by the lead from the explicit source-independent v2 whole-DESIGN review remedy. The lead has prior implementation/source-review exposure and does not claim fresh independent designer isolation. No application source, test or runtime result was used to derive this correction. A new independent whole-DESIGN review is required before acceptance or harness wiring."
+}

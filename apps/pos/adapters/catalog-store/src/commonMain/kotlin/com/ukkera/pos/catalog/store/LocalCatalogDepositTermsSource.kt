@@ -1,6 +1,10 @@
 package com.ukkera.pos.catalog.store
 
 import com.ukkera.pos.database.CommandReadView
+import com.ukkera.pos.database.BusinessFactRead
+import com.ukkera.pos.database.BusinessOriginalProgram
+import com.ukkera.pos.database.AggregateKey
+import com.ukkera.pos.database.StoredAggregate
 import com.ukkera.pos.security.sha256
 import com.ukkera.pos.sales.DepositTerms
 import com.ukkera.pos.sales.PaidSale
@@ -10,6 +14,7 @@ import com.ukkera.pos.sales.store.LocalSalesQuoteUnavailableReason
 import com.ukkera.pos.sales.store.OriginalDepositTermsUnavailable
 import com.ukkera.pos.sales.store.PreparedDepositTerms
 import com.ukkera.pos.sales.store.TransactionDepositTermsSource
+import com.ukkera.pos.sales.store.HistoricalDepositTermsSource
 import com.ukkera.pos.types.Revision
 
 /**
@@ -19,8 +24,16 @@ import com.ukkera.pos.types.Revision
  */
 public class LocalCatalogDepositTermsSource(
     private val signatures: CompanyPublicationSignatureVerifier,
-) : TransactionDepositTermsSource {
-    override public suspend fun terms(view: CommandReadView, sale: PaidSale, source: LocalSalesPriceSourceV2): PreparedDepositTerms? {
+) : TransactionDepositTermsSource, HistoricalDepositTermsSource {
+    override public suspend fun terms(view: CommandReadView, sale: PaidSale, source: LocalSalesPriceSourceV2): PreparedDepositTerms? =
+        readTerms(view, sale, source)
+
+    override public suspend fun originalTerms(program: BusinessOriginalProgram, sale: PaidSale,
+        source: LocalSalesPriceSourceV2): PreparedDepositTerms? = readTerms(object : BusinessFactRead by program {
+            override suspend fun aggregate(key: AggregateKey): StoredAggregate? = program.aggregateSource(key)?.row
+        }, sale, source)
+
+    private suspend fun readTerms(view: BusinessFactRead, sale: PaidSale, source: LocalSalesPriceSourceV2): PreparedDepositTerms? {
         check(source.scope == view.scope && sale.scope == view.scope) { "sales.deposit.scope" }
         val row = view.aggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.PUBLICATION, source.companyPublicationId))
             ?: throw OriginalDepositTermsUnavailable()

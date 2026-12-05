@@ -2,6 +2,7 @@ package com.ukkera.pos.app.gateway
 
 import com.ukkera.pos.app.*
 import com.ukkera.pos.database.MutationRequest
+import com.ukkera.pos.database.ReadRequest
 import com.ukkera.pos.sales.store.*
 import com.ukkera.pos.security.Permission
 import com.ukkera.pos.security.PermissionVerb
@@ -275,8 +276,11 @@ private fun collectionRecord(value: LocalCollectionViewV1): LocalRecord = LocalR
         recordValue(text("Recorded collected", "المحصل المسجل"), moneyText(value.collected)), recordValue(text("Remaining payable", "المستحق المتبقي"), moneyText(value.remainingPayable)),
         recordValue(text("Attempts", "المحاولات"), literal(value.attempts.size.toString()))))
 
+internal fun paidSaleReadRequest(id: DomainId): ReadRequest =
+    LocalCollectionReadCodec.request(LocalCollectionQueryV1.PaidSale(id))
+
 private suspend fun paidSaleWorkflow(access: GatewayAccess, query: LocalWorkflowQuery, id: DomainId): LocalWorkflowPage {
-    val reply = access.read(LocalCollectionReadCodec.request(LocalCollectionQueryV1.PaidSale(id)))
+    val reply = access.read(paidSaleReadRequest(id))
     val result = LocalCollectionReadCodec.decode(reply.payload)
     if (result == LocalCollectionReadResultV1.NotAvailable) return LocalWorkflowPage(query.workflow, emptyList(), emptyList(),
         text("No recorded paid-sale financial preview is available to this actor for that ID. This is not absence of payment.",
@@ -335,7 +339,7 @@ private suspend fun paidSaleWorkflow(access: GatewayAccess, query: LocalWorkflow
                 recordValue(fieldLabel(LocalField.PORTION_ID), literal(line.portionId.value)),
                 recordValue(text("Original quantity", "الكمية الأصلية"), quantityText(line.quantity)),
                 recordValue(text("Original payable", "المستحق الأصلي"), moneyText(line.payable))), selectable = false)
-    } + tenders.map { paidSaleTenderRecord(it, id) } + listOfNotNull(customerReceiptLink(access, id), paymentCorrectionLink(access, id))
+    } + tenders.map { paidSaleTenderRecord(it, id) } + listOfNotNull(immutablePaidReceiptLink(access, id), customerReceiptLink(access, id), paymentCorrectionLink(access, id))
     return LocalWorkflowPage(query.workflow, records, emptyList(), text(
         "Read-only financial preview: showing $shown of $total ${section.english}; up to 20 entries per section page. Original means the recorded sale basis, not reconciled tender classifications or remaining return entitlement. Posted component amounts are already discounted; never subtract the advertised discount again. This is not a complete printed, legal or fiscal receipt, bank verification or proof of goods delivery. No print/reprint or tax/return action is supplied. Receipt-of-goods and payment-correction links are separately protected. ${readCut(reply).english}",
         "معاينة مالية للقراءة فقط: تُعرض $shown من $total من ${section.arabic}؛ وحتى 20 عنصرًا في كل صفحة قسم. الأصلي يعني أساس البيع المسجل، وليس تصنيفات الدفع بعد التسوية أو استحقاق المرتجع المتبقي. مبالغ المكونات المثبتة محسوم منها الخصم بالفعل؛ لا تطرح الخصم المعلن مرة أخرى. هذه ليست إيصالًا مطبوعًا أو قانونيًا أو ضريبيًا كاملًا، ولا تحققًا مصرفيًا أو إثبات تسليم البضاعة. لا تتوفر إجراءات طباعة أو إعادة طباعة أو ضرائب أو مرتجع. روابط استلام البضاعة وتصحيح الدفع محمية بشكل منفصل. ${readCut(reply).arabic}"), next)

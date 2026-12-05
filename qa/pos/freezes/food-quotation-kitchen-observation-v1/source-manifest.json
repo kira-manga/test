@@ -1,0 +1,199 @@
+{
+  "schema": "food-quotation-kitchen-observation-source-manifest/v1",
+  "freezeVersion": "food-quotation-kitchen-observation/v1",
+  "frozenDate": "2026-10-31",
+  "executionStatus": "NOT_RUN",
+  "testedApplicationRevision": null,
+  "caseIds": [
+    "FQKO-001",
+    "FQKO-002",
+    "FQKO-003",
+    "FQKO-004",
+    "FQKO-005",
+    "FQKO-006",
+    "FQKO-007",
+    "FQKO-008",
+    "FQKO-009",
+    "FQKO-010",
+    "FQKO-011",
+    "FQKO-012",
+    "FQKO-013",
+    "FQKO-014",
+    "FQKO-015",
+    "FQKO-016",
+    "FQKO-017",
+    "FQKO-018",
+    "FQKO-019",
+    "FQKO-020",
+    "FQKO-021",
+    "FQKO-022",
+    "FQKO-023"
+  ],
+  "boundCaseCount": 22,
+  "partiallyBoundCases": [
+    {
+      "id": "FQKO-023",
+      "question": "Q-FQKO-001",
+      "unboundAssertion": "Exact empty unpaid draft status precedence",
+      "boundAssertions": [
+        "exact order and current revision",
+        "whole-order count0 and empty page",
+        "current authority and lifetime",
+        "passive/no AVAILABLE"
+      ]
+    }
+  ],
+  "nativeFixtureGapIds": [
+    "GAP_NATIVE_CURRENT_ORIGINAL_CLOSURE",
+    "GAP_HYBRID_REACHABLE_HISTORY",
+    "GAP_ALL_ROUTED_REACHABLE_HISTORY",
+    "GAP_NATIVE_SOURCE_LIFETIME_FAULTS",
+    "GAP_PLATFORM_CHANNEL_SUPPORT"
+  ],
+  "sources": [
+    {
+      "alias": "OWNER",
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "sections": [
+        "Test-design separation (mandatory)"
+      ]
+    },
+    {
+      "alias": "ORIGINAL_MANIFEST",
+      "path": "qa/pos/requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "sections": [
+        "original archive metadata; no archived review used"
+      ]
+    },
+    {
+      "alias": "DRAFT",
+      "path": "qa/pos/requirements/OWNER-FOOD-KITCHEN-AVAILABILITY.md",
+      "sha256": "79fb3fa01842cfe4b7b69dd55df0d3a3d560606975337db5012d6966c59d424a",
+      "sections": [
+        "Owner decision and authorization qualifications"
+      ]
+    },
+    {
+      "alias": "KITCHEN",
+      "path": "qa/pos/contracts/LOCAL-FOOD-KITCHEN-EXECUTION.md",
+      "sha256": "9fd202d8e13c4e7729111d3274781c2ea27219d6349d6c5e26cfc2806e474528",
+      "sections": [
+        "Authority and exact work",
+        "Required ingress",
+        "Permitted drafts and recovery",
+        "Current own-check diagnostic read",
+        "Verification limits"
+      ]
+    },
+    {
+      "alias": "ACTIVITY",
+      "path": "qa/pos/contracts/LOCAL-FOOD-ACTIVITY-AUTHORITY.md",
+      "sha256": "97921e4c019bcf7c9ce045e0b602ea8fc572213dc0c7eac751d4641f6365653f",
+      "sections": [
+        "Current authority",
+        "Drafts and kitchen capability",
+        "Original evidence and compatibility",
+        "Explicitly unresolved policy"
+      ]
+    },
+    {
+      "alias": "ADD",
+      "path": "qa/pos/contracts/LOCAL-FOOD-ROUTE-FREE-ADD.md",
+      "sha256": "284d01ace3b6427ffda20d4a78a348159fdd0953f1553d515252291ba3cef802",
+      "sections": [
+        "Compatibility and admission",
+        "Authentic capture and durable representation",
+        "Original ownership and reads",
+        "Later physical ingress"
+      ]
+    },
+    {
+      "alias": "PREP",
+      "path": "qa/pos/contracts/FOOD-QUOTATION-ROUTING-PREPARATION.md",
+      "sha256": "07101d30c02e3ac5de5c42989139a423b4028135e0d72f661c4a979bca425885",
+      "sections": [
+        "Read-only current preparation",
+        "Pure original-fact projection"
+      ]
+    },
+    {
+      "alias": "LOAD",
+      "path": "qa/pos/contracts/FOOD-ORIGINAL-QUOTATION-LOADERS.md",
+      "sha256": "3d7819cd9db22f5abb1591f0da6367d4058efd2e83ecf944a447b0735506f99f",
+      "sections": [
+        "Immutable batch origin",
+        "Current and literal-original closure",
+        "Verification limits"
+      ]
+    },
+    {
+      "alias": "OBS",
+      "path": "qa/pos/contracts/LOCAL-FOOD-QUOTATION-KITCHEN-OBSERVATION.md",
+      "sha256": "27acd1aad0d6ba9a21e20c1eb30edac5255a5a88e328ea9c649c2722267e3a8f",
+      "sections": [
+        "Nonempty unsent work",
+        "Unchanged boundaries"
+      ]
+    },
+    {
+      "alias": "SCENARIOS",
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "sections": [
+        "Identity, order ownership and table/bill operations",
+        "Kitchen, inventory issue and cancellations",
+        "Runtime, synchronization and recovery",
+        "Setup, daily interface and training"
+      ]
+    },
+    {
+      "alias": "OPS",
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "sections": [
+        "2. Accounts, ownership and everyday access",
+        "3. Company prices, branch changes and open orders",
+        "5. Order, preparation, fulfillment and settlement are separate",
+        "6. Restaurant/cafe workflow and kitchen inventory",
+        "7. Required exception handling",
+        "11. First-release feature baseline"
+      ]
+    },
+    {
+      "alias": "GATES",
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "sections": [
+        "3. Test pyramid and harness contracts",
+        "4. Fixtures, platform roles and execution profiles",
+        "5. Required command expansion for every business scenario",
+        "7. Room, storage and crash consistency gates",
+        "9. Authentication, tenancy and transport security",
+        "10. Fault, race, recovery and reconciliation matrix",
+        "11. Navigation 3, Koin, Coil and application behavior",
+        "12. Localized simple UX and business rehearsals"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "README.md",
+      "sha256": "4cd1d015813344d3da4eeff25c5f9095961aef40c1d488a7afd31acea4f8cf5f",
+      "bytes": 2454
+    },
+    {
+      "path": "cases.md",
+      "sha256": "49894162572bbfd76e1d8d19cdc29aeff56eb1c412dd4a606fafe1b58d76ea9a",
+      "bytes": 30517
+    },
+    {
+      "path": "fixtures.json",
+      "sha256": "2ec919e079522bfa3849396bb5ee783d6d116dc79bb072e81b847bbba663d025",
+      "bytes": 41910
+    }
+  ],
+  "outcomes": [],
+  "correctionRule": "Retain v1; a separately versioned requirements-derived rationale is required before changing inputs, assertions or outcomes."
+}

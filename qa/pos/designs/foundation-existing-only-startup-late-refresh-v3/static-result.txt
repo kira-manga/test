@@ -1,0 +1,19 @@
+E3-002 late-refresh-v3 static validator
+layer: CONTROLLED-SHARED-COORDINATOR/JVM; application execution: NONE
+v8 pins: 11 verified; v8 inventory 11 cases / 52 variants / 8 conditional alternates; all NOT RUN
+rejected v1 pins: 11 verified; v1 review CHANGES REQUIRED preserved
+rejected v2 pins: 11 verified; v2 review CHANGES REQUIRED preserved
+requirement pins checked: 6/6
+late inventory: 4 cases / 9 variants; all NOT RUN
+primary classes: {'REFRESH_REFUSED_ACCOUNTED': 7, 'REFRESH_SAME_ORIGINAL': 2}
+conditional alternates: 6 (all LATE_SETUP_BOUNDARY_NOT_ENTERED positive non-entry controls)
+conditional branch outcomes: 10 (L2 NONE/OVERLAP, L3 not-exposed, L4V01 settled-while-held, L4V02 entered/non-entered)
+optional boundary diagnostics: 1 (late Master mode)
+late record profiles: STOP, FOREIGN_RUN, READ_THROW, UNCHANGED; throw has THROW_RECORDED and no read-back
+late lifecycle profiles: watchdog UNIT, watchdog THROW, foreign publication, unchanged; NONE/OVERLAP are diagnostics
+publication rule: no publication after late invalidation; earlier refresh publication accounted; none live at final
+required checks: earlier core, observed setup branches, fresh late read, no resurrection, no foreign withdrawal, exact old/new owner ledger, final connected/privacy
+checks passed: 1546
+ERRORS=0
+WARNINGS=0
+static result is design-data checking only; not contract acceptance, runtime evidence or native proof

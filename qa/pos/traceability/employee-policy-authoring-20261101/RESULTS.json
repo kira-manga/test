@@ -1,0 +1,386 @@
+{
+  "sourceBaseRevision": "47400b1db5aced21b37b5720542caba12503b37c",
+  "testedSource": "Production and harness files in the commit containing this record; no source edits between execution and commit.",
+  "frozenSpecificationVersion": 2,
+  "result": "PASS_BOUNDED_METHODS_ONLY",
+  "gradleExit": 0,
+  "gradleDuration": "2m 8s",
+  "environment": "Linux JVM, JDK 21; rendered Compose checks under Xvfb",
+  "taskSelections": [
+    {
+      "task": ":ui:app:jvmTest",
+      "tests": "*EmployeePolicyAuthoring*"
+    },
+    {
+      "task": ":adapters:app-gateway:jvmTest",
+      "tests": "*EmployeePolicyAuthoring*"
+    }
+  ],
+  "counts": {
+    "methods": 63,
+    "passed": 63,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "class": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest",
+      "module": "ui/app",
+      "methods": 33,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest",
+      "module": "ui/app",
+      "methods": 24,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "com.ukkera.pos.app.gateway.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringCoordinatorAdmissionTest",
+      "module": "adapters/app-gateway",
+      "methods": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "methods": [
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05UnsupportedReadVerbIsRejectedByPublicPermissionInput",
+      "result": "PASS",
+      "seconds": 0.086
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC06ZeroCeilingsStayZero",
+      "result": "PASS",
+      "seconds": 0.016
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03Timeout999IsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.0
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05Grants1025IsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.011
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05PercentageMinusOneIsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.001
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03CapZeroIsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.001
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03Approval600001IsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.0
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03Initial999IsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.001
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03Timeout300001IsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.001
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC06EmptyCompletePolicyStaysEmpty",
+      "result": "PASS",
+      "seconds": 0.001
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC01CompleteFrozenReplacementSurvivesPublicReviewData",
+      "result": "PASS",
+      "seconds": 0.007
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03CapSeventeenIsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.001
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03MinimumValuesStayExactInPublicData",
+      "result": "PASS",
+      "seconds": 0.003
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05EmptyTargetSetIsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.001
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05UnknownSelfActionIsRejectedBySharedActionInput",
+      "result": "PASS",
+      "seconds": 0.003
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC06ExplicitNoCeilingRetainsExactCurrency",
+      "result": "PASS",
+      "seconds": 0.003
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05UnknownActionIsRejectedByPublicPermissionInput",
+      "result": "PASS",
+      "seconds": 0.001
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05WrongSubjectIsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.001
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC06NullApprovalStaysAbsent",
+      "result": "PASS",
+      "seconds": 0.002
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03FreeSixIsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.0
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03Maximum86400001IsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.001
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03Initial60001IsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.0
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05Percentage10001IsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.001
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05WrongTenantIsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.001
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03FreeMinusOneIsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.0
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05FiniteAndNoCeilingIsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.001
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05TargetSet257IsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.004
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03MaximumValuesStayExactInPublicData",
+      "result": "PASS",
+      "seconds": 0.002
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03ApprovalZeroIsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.001
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC05NegativeAmountIsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.001
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC03MaximumBelowInitialIsRejectedByPublicValues",
+      "result": "PASS",
+      "seconds": 0.0
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC06EmptyAndNamedSelfApprovalSelectionsAreExact",
+      "result": "PASS",
+      "seconds": 0.0
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringPublicDataTest.epaC06MissingMonetaryBoundStaysMissingInPublicData",
+      "result": "PASS",
+      "seconds": 0.002
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC06NullApprovalDoesNotInheritApproval",
+      "result": "PASS",
+      "seconds": 6.664
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC02AbsentSessionOrThrottleCannotPrepare",
+      "result": "PASS",
+      "seconds": 3.059
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC04ExhaustedPredecessorCannotCreateASuccessorEditor",
+      "result": "PASS",
+      "seconds": 0.212
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC06EmptyCompletePolicyDoesNotInheritGrantsOrApproval",
+      "result": "PASS",
+      "seconds": 1.15
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC06MissingMonetaryBoundIsRejectedByTheRenderedGrantEditor",
+      "result": "PASS",
+      "seconds": 0.692
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC05NegativeAmountCannotBeAddedAsAnAllowedGrant",
+      "result": "PASS",
+      "seconds": 0.958
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC03InvalidNumericInputsCannotPrepareOrClamp",
+      "result": "PASS",
+      "seconds": 5.594
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC06ZeroCeilingsStayVisibleZero",
+      "result": "PASS",
+      "seconds": 5.192
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC11ExplicitApprovalClearsCallerBufferAndDoesNotActivate",
+      "result": "PASS",
+      "seconds": 0.553
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC23ReplacementOwnerViewDoesNotAdoptThePriorHeadInputOrPolicy",
+      "result": "PASS",
+      "seconds": 0.46
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC01EnglishCompleteEditorAndReview",
+      "result": "PASS",
+      "seconds": 5.393
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC05OutOfRangePercentagesCannotBeAddedAsAllowedGrants",
+      "result": "PASS",
+      "seconds": 1.088
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC11InspectAndCancelCannotSignOrLeakTheTypedHeadSecret",
+      "result": "PASS",
+      "seconds": 0.503
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC03MinimumProfileThroughCompleteRenderedEditor",
+      "result": "PASS",
+      "seconds": 5.223
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC06ExplicitNoCeilingRetainsOnlyEGP",
+      "result": "PASS",
+      "seconds": 4.606
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC21LockHidesTheProtectedPolicyAndHeadEditor",
+      "result": "PASS",
+      "seconds": 0.404
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC06ControlledUnresolvedMonetaryReviewNeverDisplaysInfinity",
+      "result": "PASS",
+      "seconds": 0.198
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC02AbsentEmployeeOrPredecessorCannotPrepare",
+      "result": "PASS",
+      "seconds": 0.22
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC03MaximumProfileThroughCompleteRenderedEditor",
+      "result": "PASS",
+      "seconds": 3.947
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC07PendingPreparationBlocksAnotherRenderedSubmission",
+      "result": "PASS",
+      "seconds": 2.704
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC15ActivationNeedsItsOwnConfirmationAndKeepsTheApprovedDefinition",
+      "result": "PASS",
+      "seconds": 0.338
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC14UnresolvedApprovalAllowsOriginalInspectionWithoutSigningAgain",
+      "result": "PASS",
+      "seconds": 0.294
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC17UnresolvedActivationOnlyInspectsItsExistingOriginal",
+      "result": "PASS",
+      "seconds": 0.365
+    },
+    {
+      "selector": "com.ukkera.pos.app.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringRenderedTest.epaC01ArabicCompleteEditorAndReview",
+      "result": "PASS",
+      "seconds": 3.972
+    },
+    {
+      "selector": "com.ukkera.pos.app.gateway.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringCoordinatorAdmissionTest.epaC21IdleLockDeniesPresentationActionsWithoutRetiringTheOwner",
+      "result": "PASS",
+      "seconds": 0.119
+    },
+    {
+      "selector": "com.ukkera.pos.app.gateway.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringCoordinatorAdmissionTest.epaC08UnavailableOwnerBeforeSubmissionCannotAdmitPolicyWork",
+      "result": "PASS",
+      "seconds": 0.002
+    },
+    {
+      "selector": "com.ukkera.pos.app.gateway.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringCoordinatorAdmissionTest.epaC25ColdRecreationAndRouteIdentityCannotGrantProtectedPresentation",
+      "result": "PASS",
+      "seconds": 0.002
+    },
+    {
+      "selector": "com.ukkera.pos.app.gateway.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringCoordinatorAdmissionTest.epaC20LockedViewRejectionClearsPrefixAndUnusedTail",
+      "result": "PASS",
+      "seconds": 0.004
+    },
+    {
+      "selector": "com.ukkera.pos.app.gateway.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringCoordinatorAdmissionTest.epaC20EarlyInvalidViewRejectionClearsPrefixAndUnusedTail",
+      "result": "PASS",
+      "seconds": 0.002
+    },
+    {
+      "selector": "com.ukkera.pos.app.gateway.setup.independent.employeepolicyauthoring.EmployeePolicyAuthoringCoordinatorAdmissionTest.epaC20RetiredViewRejectionClearsPrefixAndUnusedTail",
+      "result": "PASS",
+      "seconds": 0.001
+    }
+  ],
+  "separatePriorRegressionResult": {
+    "methods": 20,
+    "passed": 20,
+    "sourceCompatibility": "Same production source/configuration; initial v1 run. Not rerun in corrected v2 batch."
+  },
+  "wholeVectorPasses": 0,
+  "wholeVectorsNotRun": 174,
+  "nativeAuthorityPersistenceRpcRestart": "NOT_RUN",
+  "ownerAcceptance": "NOT_RUN",
+  "initialV1Result": {
+    "uiMethods": 75,
+    "reportedPassing": 50,
+    "failing": 25,
+    "existingRegressionsPassing": 20,
+    "gateway": "NOT_RUN",
+    "interpretation": "Invalid READ valid baseline; initial new negative passes are contaminated, not certified constraints. Original results preserved."
+  }
+}

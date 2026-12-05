@@ -1,0 +1,85 @@
+// Narrow, inert preparation entry for frozen commerce-v1. No acceptance cases run here.
+// Must accompany local_only_guard.gradle; no test/JavaExec/Exec bypass is introduced.
+import groovy.json.JsonOutput
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
+import java.nio.file.Files
+import java.nio.file.StandardOpenOption
+import org.gradle.api.GradleException
+import org.gradle.api.tasks.Exec
+import org.gradle.api.tasks.JavaExec
+import org.gradle.api.tasks.testing.AbstractTestTask
+import org.gradle.api.tasks.testing.Test
+
+def required = { String name ->
+    def value = System.getenv(name)
+    if (!value) throw new GradleException("Missing independent commerce preparation binding: ${name}")
+    value
+}
+def root = new File(required("UKKERA_LOCAL_VERIFICATION_ROOT")).toPath().toAbsolutePath().normalize()
+def invocation = required("UKKERA_LOCAL_VERIFICATION_INVOCATION")
+def descriptor = new File(required("UKKERA_COMMERCE_V1_RUNTIME_DESCRIPTOR")).toPath().toAbsolutePath().normalize()
+def packetRoot = root.parent.resolve("ukkera-pos-independent-qa/executions/commerce-v1")
+def target = ":core:database:prepareIndependentCommerceV1"
+if (!(invocation ==~ /[0-9a-f]{32}/) || descriptor.fileName.toString() != "build-descriptor.json" ||
+    descriptor.parent.parent != packetRoot || !Files.isDirectory(descriptor.parent) || Files.exists(descriptor)) {
+    throw new GradleException("Invalid or non-fresh independent commerce runtime descriptor")
+}
+for (def cursor = descriptor.parent; cursor != null; cursor = cursor.parent) {
+    if (Files.isSymbolicLink(cursor)) throw new GradleException("Symlinked independent commerce output")
+}
+
+gradle.projectsEvaluated {
+    if (gradle.rootProject.projectDir.toPath().toAbsolutePath().normalize() != root) return
+    if (!gradle.startParameter.offline || gradle.startParameter.maxWorkerCount != 1 ||
+        !(gradle.startParameter.taskNames in [[target], [target, "--rerun"]])) {
+        throw new GradleException("Independent commerce preparation must be the fixed offline one-worker task")
+    }
+    def initScripts = gradle.startParameter.allInitScripts.collect { it.canonicalFile.toPath() }
+    if (!initScripts.contains(root.resolve("tools/local_only_guard.gradle")) ||
+        !initScripts.contains(root.resolve("tools/independent_commerce_v1.gradle"))) {
+        throw new GradleException("Independent commerce preparation requires both registered init guards")
+    }
+    def project = gradle.rootProject.project(":core:database")
+    def regressionTask = project.tasks.named("jvmTest", Test)
+    project.tasks.register("prepareIndependentCommerceV1") { task ->
+        task.group = "verification"
+        task.description = "Compile/describe non-JUnit commerce-v1 executor; never execute acceptance or regressions"
+        task.dependsOn(project.tasks.named("jvmTestClasses"))
+        // File-collection producer dependencies only, NOT the Test task itself.
+        task.dependsOn(regressionTask.get().classpath.buildDependencies)
+        task.outputs.file(descriptor.toFile())
+        task.outputs.upToDateWhen { false }
+        task.doLast {
+            def regression = regressionTask.get()
+            def launcher = regression.javaLauncher.get()
+            def classpath = regression.classpath.files.collect { it.toPath().toAbsolutePath().normalize().toString() }
+            if (classpath.isEmpty()) throw new GradleException("Independent commerce classpath unavailable")
+            def value = [schema: "independent-commerce-compiled-runtime/v1", invocation: invocation,
+                         preparationTask: target, mainClass: "com.ukkera.pos.database.CommerceV1Runner",
+                         javaExecutable: launcher.executablePath.asFile.absolutePath,
+                         javaHome: launcher.metadata.installationPath.asFile.absolutePath,
+                         javaLanguageVersion: launcher.metadata.languageVersion.asInt(),
+                         classpath: classpath, junitExecuted: false, applicationExecuted: false,
+                         centralBackend: "HELD_NOT_RUN"]
+            def bytes = (JsonOutput.prettyPrint(JsonOutput.toJson(value)) + "\n").getBytes("UTF-8")
+            FileChannel.open(descriptor, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE).withCloseable { channel ->
+                def buffer = ByteBuffer.wrap(bytes)
+                while (buffer.hasRemaining()) channel.write(buffer)
+                channel.force(true)
+            }
+            println("UKKERA_COMMERCE_V1_PREPARED " + JsonOutput.toJson(
+                [invocation: invocation, descriptor: descriptor.toString(), acceptance: "NOT_RUN"]))
+        }
+    }
+}
+
+gradle.taskGraph.whenReady { graph ->
+    if (gradle.rootProject.projectDir.toPath().toAbsolutePath().normalize() != root) return
+    graph.allTasks.each { task ->
+        if (task instanceof AbstractTestTask || task instanceof JavaExec || task instanceof Exec) {
+            throw new GradleException("Commerce-v1 preparation cannot execute test/application/shell tasks")
+        }
+    }
+    if (!graph.allTasks.any { it.path == target }) throw new GradleException("Missing commerce-v1 preparation task")
+}

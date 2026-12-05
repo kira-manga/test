@@ -1,0 +1,126 @@
+{
+  "fixtureVersion": "documentary-intake-v1",
+  "purpose": "Synthetic requirements-only documentary intake inputs; no application execution results",
+  "identityLabels": {
+    "O-A": "synthetic organization containing C-A and C-B",
+    "O-B": "different synthetic organization",
+    "C-A": "synthetic company containing B-A1 and B-A2",
+    "C-B": "different company in O-A",
+    "B-A1": "current receiving branch and sole active local writer",
+    "B-A2": "other branch; requires its own enabled employee account",
+    "SYN-SUP-01": "already usable supplier belonging to C-A",
+    "STAFF-A": "enabled B-A1 employee with explicit capture, original-read, attach and retrieval/export grants",
+    "STAFF-B": "different enabled employee without A private-draft or original access",
+    "QUANTITY-ONLY": "quantity projection access only; no supplier-original cost or export grant",
+    "RECOVERY-A": "only an explicitly scoped synthetic recovery grant, if bound",
+    "DEVICE-A": "admitted B-A1 client device",
+    "DEVICE-FOREIGN": "unadmitted, foreign-branch or retired device variant"
+  },
+  "operationIds": {
+    "OP-A": "11111111-1111-4111-8111-111111111111",
+    "OP-B": "22222222-2222-4222-8222-222222222222",
+    "ATTACH-OP-A": "33333333-3333-4333-8333-333333333333"
+  },
+  "BASELINE": {
+    "capturedOriginals": 0,
+    "completeAttachments": 0,
+    "sellableQuantity": "10",
+    "quarantineQuantity": "3",
+    "rejectedHeldQuantity": "2",
+    "physicalCustodyQuantity": "15",
+    "inventoryValueEGPMinor": "25000",
+    "reservedQuantity": "0",
+    "poRemainingQuantity": "24",
+    "poConsumedQuantity": "0",
+    "poInspectionPendingQuantity": "0",
+    "postedGoodsReceipts": 0,
+    "recognizedSupplierInvoices": 0,
+    "recognizedPayableEGPMinor": "0",
+    "receiptInvoiceAllocations": 0,
+    "supplierSettlements": 0,
+    "supplierAdvances": 0,
+    "supplierCredits": 0,
+    "drawerEGPMinor": "100000",
+    "safeEGPMinor": "80000",
+    "sellingPriceEGPMinor": "10000"
+  },
+  "syntheticBoundaryProfile": {
+    "warning": "Chosen test input only; not an owner/company production limit or supported-format decision",
+    "acceptedFixtureMediaType": "text/plain",
+    "maxOriginalBytes": 128,
+    "maxAttachmentBytes": 64,
+    "maxAttachmentCount": 2,
+    "maxTotalAttachmentBytes": 96
+  },
+  "syntheticEvidenceProfiles": {
+    "PROFILE-OPTIONAL": {
+      "captureRequires": ["primary original"],
+      "laterArrivalRequires": [],
+      "supplementalEvidence": "optional"
+    },
+    "PROFILE-REQUIRED": {
+      "captureRequires": ["primary original"],
+      "laterArrivalRequires": ["E-A"],
+      "qualification": "not granted by documentary capture; separate current policy/history checks still required"
+    },
+    "PROFILE-MISSING": {
+      "laterArrivalRule": "unresolved; never treated as qualified"
+    }
+  },
+  "originals": {
+    "ORIGINAL-A": {
+      "mediaType": "text/plain",
+      "supplierReferenceOriginal": "0007-A",
+      "documentDate": "2026-10-21",
+      "documentTypeForDI001": "supplier invoice documentary capture; no recognition",
+      "encoding": "ASCII exact bytes with LF, including final LF",
+      "base64": "U1VQUExJRVItRE9DVU1FTlQKU3VwcGxpZXI6IFNZTi1TVVAtMDEKUmVmZXJlbmNlOiAwMDA3LUEKRGF0ZTogMjAyNi0xMC0yMQpDbGFpbTogMjQgdW5pdHMK",
+      "byteSize": 90,
+      "hashAlgorithm": "SHA-256",
+      "hashFormatVersion": "fixture-exact-bytes-v1",
+      "HASH-A": "32219397883bdbb969983c44055c0d110b49a4077e0f8fbba192118b5807a6f7"
+    },
+    "ORIGINAL-B": {
+      "mediaType": "text/plain",
+      "supplierReferenceOriginal": "0007-A",
+      "documentDate": "2026-10-21",
+      "encoding": "ASCII exact bytes with LF, including final LF",
+      "base64": "U1VQUExJRVItRE9DVU1FTlQKU3VwcGxpZXI6IFNZTi1TVVAtMDEKUmVmZXJlbmNlOiAwMDA3LUEKRGF0ZTogMjAyNi0xMC0yMQpDbGFpbTogMjIgdW5pdHMK",
+      "byteSize": 90,
+      "hashAlgorithm": "SHA-256",
+      "hashFormatVersion": "fixture-exact-bytes-v1",
+      "HASH-B": "9f95752397e893402a7c8fdbc386edcc4f1297647e04d6ccc31e13147dbd3444"
+    },
+    "ORIGINAL-128": {
+      "construction": "ORIGINAL-A exact 90 bytes followed by 38 ASCII space bytes (hex 20); no additional newline",
+      "byteSize": 128
+    },
+    "ORIGINAL-129": {
+      "construction": "ORIGINAL-A exact 90 bytes followed by 39 ASCII space bytes (hex 20); no additional newline",
+      "byteSize": 129
+    }
+  },
+  "attachments": {
+    "ATTACHMENT-NOTE": {
+      "evidencePurpose": "E-A",
+      "mediaType": "text/plain",
+      "base64": "RXZpZGVuY2UgQQo=",
+      "byteSize": 11,
+      "hashAlgorithm": "SHA-256",
+      "hashFormatVersion": "fixture-exact-bytes-v1",
+      "HASH-NOTE": "61504b0d155492747ccb0315430fcff95e8f2dc45e56aea4b2986596ddefc037"
+    },
+    "BOUNDARY-FILES": {
+      "mediaType": "text/plain",
+      "construction": "The named byte count of ASCII A (hex 41), with no newline",
+      "byteCounts": [1, 24, 32, 33, 64, 65]
+    }
+  },
+  "bindingNotes": [
+    "Identity labels require a recorded mapping to genuine trusted local identities before execution; they are not wire-schema claims.",
+    "Reference normalization and normalized key/version are unresolved; preserve supplierReferenceOriginal exactly.",
+    "The byte hash format above describes this corpus only. Bind and version actual production hash/digest readers before execution.",
+    "No supplier authenticity, policy qualification, inspection approval or history completeness is asserted by these files.",
+    "All application case variants remain NOT RUN."
+  ]
+}

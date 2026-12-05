@@ -1,0 +1,97 @@
+{
+  "run": 42752638428,
+  "attempt": 1,
+  "artifact": 13734561668,
+  "auxiliary_revision": "8d408c038154c52a4d5e66db1a74f7c0a728e7df",
+  "pair": {
+    "source_revision": "ecc42c630f4111c006767fea5138d37df769320a",
+    "runtime_tests_source_revision": "6bec2af6eef6b6279948e6616f5e40e01a44e372",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "609b1d8429bab6aa50d55cbfc643f4493ccdb99efa52cbb273b99bb5c0f3108c",
+      "bytes": 34202286
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "41c1cb6edf03bea4aa228e87ba5b4872c3fa88fd083ac344a21c086b3f12c9b3",
+      "bytes": 5194244
+    }
+  },
+  "provenance": {
+    "harness_revision": "8d408c038154c52a4d5e66db1a74f7c0a728e7df",
+    "snapshot_source_revision": "e1d9027730bca2f1a55581fe98bff2ef07de7781",
+    "expected_apk_source_revision": "ecc42c630f4111c006767fea5138d37df769320a",
+    "expected_android_sdk": "24",
+    "expected_android_abi": "x86",
+    "expected_android_page_size": "",
+    "repository": "kira-manga/test",
+    "workflow": "POS Android original ACK segments (manual, auxiliary)",
+    "run_id": "42752638428",
+    "run_attempt": "1",
+    "aot_compile_requested": "true",
+    "runner_os": "Linux",
+    "runner_arch": "X64",
+    "runner_image": "ubuntu26"
+  },
+  "segment": {
+    "fixture": "E3-004-NATIVE-ORIGINAL-ACK-V4-C1",
+    "selectedSegment": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT",
+    "status": "STARTED_NOT_RUN",
+    "runtime": "INSTRUMENTATION_ATTEMPT",
+    "keyProtectionRequested": "OS_ISOLATED",
+    "syntheticOnly": true,
+    "failure": null,
+    "unbound": [],
+    "events": [
+      "NATIVE_SETUP_STARTED"
+    ],
+    "native_context_refusals": [],
+    "raw_evidence_sha256": "23a453c24885eaf99615deb48c3abbc445855646921595a639f6f6cad4308644"
+  },
+  "process_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [],
+    "command_exit_status": 0,
+    "observation": "NO_PARSED_EXIT_RECORDS"
+  },
+  "counts": {
+    "started": 1,
+    "completed": 0,
+    "passed": 0,
+    "completed_failures": 0
+  },
+  "diagnostic": {
+    "original_setup_readback_observed": false,
+    "owned_cleanup_confirmed": false,
+    "instrumentation_outcome": "Process crashed.",
+    "explicit_exclusion_cause_observed": false,
+    "scope": "Actual SDK24/x86 and AOT. Company/head founding and native setup phases observed, but no Installed/setup-readback event retained. No parsed OS exit or explicit deadline cause. Do not assign another run's cause."
+  },
+  "evidence_sha256": {
+    "abi-list.txt": "a378bf7deacab619e4bc03dbd73cb6cb43bc01bcc96a528eb32825cc5789c6be",
+    "abi.txt": "a378bf7deacab619e4bc03dbd73cb6cb43bc01bcc96a528eb32825cc5789c6be",
+    "aot-com.ukkera.pos.local.testing.test.txt": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+    "aot-com.ukkera.pos.local.testing.txt": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+    "api-level.txt": "68ca3fba3b7e864770cb61aeb306d4bd4354b68ab4dd38450860c5d823e42a53",
+    "app-package.txt": "d624a094b06c5f09ee4844b428f29fd494035e7bad42770c9cb2fb98167e42c0",
+    "app-signature.txt": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1",
+    "crash-log.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "evidence-adb-context.txt": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb",
+    "failure-crash-log.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "failure.txt": "d4ac7b9803983237a1f34fb3f85b6c9835187f3d8042311c7004f3274bbc709f",
+    "input-apk-sha256.txt": "8ca29844fb771db74cc35b4ed145689b35be020e58bd9a20ceef6415f1257a22",
+    "native-owner-log.txt": "b4d4640585f4ea260bc7d3b99e3dea8e2bb6e894b1a3176922bc2b76980dcb94",
+    "original-ack.txt": "7842354412a1d98d8bdac0eb6d791b769a48ab79dc2be56f4cdcdd676126e057",
+    "process-exit.json": "b6e44b2ab28cf89735d9a84cbf5d1e51a90fa904c47222b91192cfed490aafa6",
+    "provenance.json": "ab8794a7aad8ae4f9293f4990d160fa7096981ed0bb2c5bd5a3187474a4ef4c5",
+    "selected-segment.json": "702c06694923dff1a6eae66493147929483fb1eaa5cf6db4094ae7c5833ef3fd",
+    "test-package.txt": "1df31a179bcf671d6bfb551eadee97674fbeee758634588e820468ff704d95fc",
+    "test-signature.txt": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+  },
+  "limits": [
+    "Zero completed methods; no setup/ACK, full traversal or restart acceptance.",
+    "No relaxed assertion, native deadline, custody or key requirement."
+  ]
+}

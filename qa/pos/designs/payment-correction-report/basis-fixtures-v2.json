@@ -1,0 +1,340 @@
+{
+  "specification_version": 2,
+  "frozen_on": "2026-11-04",
+  "status": "FROZEN_EXPECTATIONS_NOT_RUN",
+  "supplemental_to": "fixtures-v1.json",
+  "preserve_version_1": true,
+  "currency": "EGP",
+  "minor_units_per_major_unit": 100,
+  "synthetic_only": true,
+  "primary_delivery_scope": "One explicitly selected immutable normalized retail paid-sale document per request; complete multi-document/session/period reporting is outside this delivery slice.",
+  "decision": {
+    "id": "PCR-DEC-01",
+    "resolved_part": "Mandatory distinct original and clearly labeled reconciled historical tender breakdowns for their verified scope and actual source cut.",
+    "unresolved_parts": "Period population/calendar/cutoff/index/as-of wire contract and any additional posting-period allocation are not selected."
+  },
+  "fixture_binding": "IDs, source sets and cuts are observable synthetic facts, not assumed wire names, schemas, index encodings or command algorithms. Complete document sources never prove a complete session or period.",
+  "common_assertions": {
+    "inherits_every_assertion_from": "fixtures-v1.json#common_assertions",
+    "new_transfer_count": 0,
+    "new_transfer_minor": 0,
+    "classification_delta_total_minor": 0,
+    "new_actual_collection_count": 0,
+    "new_actual_collection_minor": 0,
+    "new_refund_count": 0,
+    "new_refund_minor": 0,
+    "new_sale_count": 0,
+    "stock_quantity_delta": 0,
+    "stock_carrying_value_delta_minor": 0,
+    "original_close_count_expected_variance_cut_attestation_actor_and_custody": "unchanged",
+    "rejected_or_incomplete_report_business_effects": 0
+  },
+  "scope_completeness": {
+    "immutable_paid_sale": [
+      "authorized immutable original paid-sale amount and currency",
+      "verified complete membership and original classification of its original payment parts",
+      "original collector/custody/attestation sources",
+      "traceable verified original closed-session source for a post-close correction report",
+      "complete applicable valid committed linked classification chain through the actual declared cut"
+    ],
+    "closed_session": [
+      "all immutable paid-sale requirements for contributing sources",
+      "verified complete membership of all original collections in the requested collecting session",
+      "authorized immutable original close and actual declared cut",
+      "complete applicable linked records for all session sources"
+    ],
+    "period": [
+      "explicit population/calendar/timezone/cutoff/index/as-of contract",
+      "verified complete membership of every qualifying source",
+      "complete source records and applicable linked records through the declared cut"
+    ],
+    "document_complete_implies_session_complete": false,
+    "session_complete_implies_period_complete": false,
+    "incomplete_requested_reconciliation_expected_complete_claim_count": 0
+  },
+  "document_fixtures": [
+    {
+      "id": "PCR-BASIS-F-DOC-ZERO-PRESENT",
+      "independent_reset": true,
+      "does_not_modify_v1_sale_or_collection_counts": true,
+      "scope_kind": "immutable_paid_sale",
+      "source_sale_id": "PCR-BASIS-SALE-ZERO",
+      "source_close_id": "PCR-BASIS-CLOSE-ZERO",
+      "source_collecting_session_id": "PCR-BASIS-SESSION-ZERO-OLD",
+      "original_collector_id": "PCR-CASHIER-OLD",
+      "original_custody": "PCR-BASIS-DRAWER-ZERO / PCR-BASIS-SESSION-ZERO-OLD",
+      "stipulated_complete_original_document": {
+        "source_present": true,
+        "original_line_amount_minor": 1000,
+        "original_authorized_discount_minor": 1000,
+        "original_tax_minor": 0,
+        "original_charge_minor": 0,
+        "paid_sale_minor": 0,
+        "paid_sale_count": 1,
+        "original_payment_parts": [],
+        "original_payment_part_count": 0,
+        "remaining_payable_minor": 0,
+        "original_tender_minor": {},
+        "original_tender_classification_entry_count": 0,
+        "zero_payable_authorization": "Valid original authorized full-discount source snapshot; not a default inferred from missing source."
+      },
+      "verified_current_source_cut": "PCR-BASIS-CUT-ZERO-COMPLETE",
+      "complete_applicable_linked_record_ids": [],
+      "verified_linked_record_count": 0,
+      "expected_reconciled_minor": {},
+      "expected_reconciled_tender_classification_entry_count": 0,
+      "expected_original_total_minor": 0,
+      "expected_reconciled_total_minor": 0,
+      "original_close_invariants_minor": { "opening": 10000, "cash_received": 0, "cash_change": 0, "refunds": 0, "pay_in": 0, "pay_out": 0, "safe_drop": 0, "expected_cash": 10000, "actual_count": 10000, "variance": 0, "retained_float": 10000, "closing_safe_transfer": 0 },
+      "original_stock": { "sku_id": "PCR-BASIS-SKU-ZERO", "original_issued_quantity": 1, "original_issued_cost_minor": 200, "remaining_quantity": 9, "remaining_carrying_value_minor": 1800 },
+      "absent_unsupported_damaged_or_unverified_source_expected": "Unavailable; zero complete reconciliation claims, no synthetic empty/zero success.",
+      "arithmetic": ["1000-1000+0+0=0", "complete original payment membership has 0 parts", "10000+0-0-0+0-0-0=10000", "10000-10000=0", "10-1=9; 9*200=1800"]
+    },
+    {
+      "id": "PCR-BASIS-F-DOC-CASH4600-NO-CORRECTION",
+      "retained_v1_fixture_id": "PCR-F-CASH10",
+      "scope_kind": "immutable_paid_sale",
+      "source_sale_id": "PCR-SALE-CASH4600",
+      "source_close_id": "PCR-CLOSE-CASH10-OLD",
+      "source_collecting_session_id": "PCR-SESSION-CASH10-OLD",
+      "original_collector_id": "PCR-CASHIER-OLD",
+      "original_custody": "PCR-DRAWER-CASH10 / PCR-SESSION-CASH10-OLD",
+      "stipulated_complete_original_document": {
+        "paid_sale_minor": 460000,
+        "paid_sale_count": 1,
+        "original_payment_parts": [
+          { "payment_id": "PCR-BASIS-PAYMENT-CASH4600", "recorded_method": "cash", "cash_received_minor": 500000, "cash_change_minor": 40000, "minor": 460000 }
+        ],
+        "original_payment_part_count": 1,
+        "remaining_payable_minor": 0,
+        "original_tender_minor": { "cash": 460000, "card": 0, "wallet": 0, "total": 460000 },
+        "attestation": "Original cashier recorded actual cash received and actual cash change."
+      },
+      "verified_current_source_cut": "PCR-BASIS-CUT-CASH4600-COMPLETE",
+      "complete_applicable_linked_record_ids": [],
+      "verified_linked_record_count": 0,
+      "expected_reconciled_minor": { "cash": 460000, "card": 0, "wallet": 0, "total": 460000 },
+      "expected_delta_minor": { "cash": 0, "card": 0, "wallet": 0, "total": 0 },
+      "unavailable_latest_source_is_not_verified_absence": true,
+      "arithmetic": ["500000-40000=460000", "460000+0+0=460000", "do not subtract change twice"]
+    },
+    {
+      "id": "PCR-BASIS-F-DOC-CASH10",
+      "retained_v1_fixture_id": "PCR-F-CASH10",
+      "scope_kind": "immutable_paid_sale",
+      "source_sale_id": "PCR-SALE-MISCLASSIFIED10",
+      "source_close_id": "PCR-CLOSE-CASH10-OLD",
+      "source_collecting_session_id": "PCR-SESSION-CASH10-OLD",
+      "original_collector_id": "PCR-CASHIER-OLD",
+      "original_custody": "PCR-DRAWER-CASH10 / PCR-SESSION-CASH10-OLD",
+      "stipulated_complete_original_document": {
+        "paid_sale_minor": 1000,
+        "paid_sale_count": 1,
+        "original_payment_parts": [
+          { "payment_id": "PCR-PAYMENT-MISCLASSIFIED10", "recorded_method": "card", "minor": 1000 }
+        ],
+        "original_payment_part_count": 1,
+        "remaining_payable_minor": 0,
+        "original_tender_minor": { "cash": 0, "card": 1000, "wallet": 0, "total": 1000 },
+        "attestation": "Retain the v1 cashier-recorded card confirmation; no bank authorization is assumed."
+      },
+      "correction_source": "fixtures-v1.json#PCR-F-CASH10/correction",
+      "expected_delta_minor": { "cash": 1000, "card": -1000, "wallet": 0, "total": 0 },
+      "expected_reconciled_minor": { "cash": 1000, "card": 0, "wallet": 0, "total": 1000 },
+      "linked_record_count_before": 0,
+      "linked_record_count_after": 1,
+      "source_cuts": [
+        { "id": "PCR-BASIS-CUT-CASH-BEFORE", "complete_for_document": true, "included_linked_record_ids": [], "original_minor": { "cash": 0, "card": 1000, "wallet": 0, "total": 1000 }, "reconciled_minor": { "cash": 0, "card": 1000, "wallet": 0, "total": 1000 } },
+        { "id": "PCR-BASIS-CUT-CASH-AFTER", "complete_for_document": true, "included_linked_record_ids": ["PCR-CORRECTION-CASH10"], "original_minor": { "cash": 0, "card": 1000, "wallet": 0, "total": 1000 }, "reconciled_minor": { "cash": 1000, "card": 0, "wallet": 0, "total": 1000 } }
+      ],
+      "original_close_invariants_minor": { "expected_cash": 235000, "actual_count": 236000, "variance": 1000, "retained_float": 50000, "closing_safe_transfer": 186000 },
+      "next_session_invariants_minor": { "opening": 50000, "expected_cash": 50000, "new_actual_collections": 0 },
+      "arithmetic": ["0+1000+0=1000", "1000-1000=0", "1000+0+0=1000", "1000-1000=0 is explanatory residual only; submitted variance remains 1000"]
+    },
+    {
+      "id": "PCR-BASIS-F-DOC-SPLIT9999",
+      "retained_v1_fixture_id": "PCR-F-EXT2735",
+      "scope_kind": "immutable_paid_sale",
+      "source_sale_id": "PCR-SALE-SPLIT9999",
+      "source_close_id": "PCR-CLOSE-EXT2735-OLD",
+      "source_collecting_session_id": "PCR-SESSION-EXT2735-OLD",
+      "original_collector_id": "PCR-CASHIER-OLD",
+      "original_custody": "PCR-DRAWER-EXT2735 / PCR-SESSION-EXT2735-OLD",
+      "stipulated_complete_original_document": {
+        "paid_sale_minor": 9999,
+        "paid_sale_count": 1,
+        "original_payment_parts": [
+          { "payment_id": "PCR-BASIS-PAYMENT-SPLIT-CARD7264", "recorded_method": "card", "minor": 7264 },
+          { "payment_id": "PCR-PAYMENT-EXT2735", "recorded_method": "card", "minor": 2735 }
+        ],
+        "original_payment_part_count": 2,
+        "remaining_payable_minor": 0,
+        "original_tender_minor": { "cash": 0, "card": 9999, "wallet": 0, "total": 9999 },
+        "attestation": "Confirmed by the original cashier; no provider verification or bank authorization is assumed."
+      },
+      "correction_source": "fixtures-v1.json#PCR-F-EXT2735/correction",
+      "expected_delta_minor": { "cash": 0, "card": -2735, "wallet": 2735, "total": 0 },
+      "expected_reconciled_minor": { "cash": 0, "card": 7264, "wallet": 2735, "total": 9999 },
+      "linked_record_count_before": 0,
+      "linked_record_count_after": 1,
+      "outside_document_original_sources_minor": { "cash_sale": 12550, "wallet_sale": 501 },
+      "original_close_invariants_minor": { "expected_cash": 62550, "actual_count": 62550, "variance": 0, "retained_float": 10000, "closing_safe_transfer": 52550 },
+      "next_session_invariants_minor": { "opening": 10000, "expected_cash": 10000, "new_actual_collections": 0 },
+      "arithmetic": ["7264+2735=9999", "9999-2735=7264", "0+7264+2735=9999", "-2735+2735=0", "12550+9999+501=23050 describes the separate complete session only"]
+    }
+  ],
+  "retained_complete_session_oracles": [
+    {
+      "id": "PCR-F-CASH10",
+      "scope_kind": "complete_original_collecting_session",
+      "requires_independently_verified_full_session_membership": true,
+      "original_minor": { "cash": 460000, "card": 400000, "wallet": 0, "total": 860000 },
+      "reconciled_minor": { "cash": 461000, "card": 399000, "wallet": 0, "total": 860000 },
+      "original_collection_count": 3,
+      "original_sale_count": 3,
+      "linked_record_count": 1,
+      "preserve_entire_original_close_from": "fixtures-v1.json#PCR-F-CASH10/original_close"
+    },
+    {
+      "id": "PCR-F-EXT2735",
+      "scope_kind": "complete_original_collecting_session",
+      "requires_independently_verified_full_session_membership": true,
+      "original_minor": { "cash": 12550, "card": 9999, "wallet": 501, "total": 23050 },
+      "reconciled_minor": { "cash": 12550, "card": 7264, "wallet": 3236, "total": 23050 },
+      "original_collection_count": 4,
+      "original_sale_count": 3,
+      "linked_record_count": 1,
+      "preserve_entire_original_close_from": "fixtures-v1.json#PCR-F-EXT2735/original_close"
+    }
+  ],
+  "composed_fixture": {
+    "id": "PCR-BASIS-F-COMPOSED",
+    "document_source_ids": ["PCR-SALE-MISCLASSIFIED10", "PCR-SALE-SPLIT9999"],
+    "complete_document_set": {
+      "original_minor": { "cash": 0, "card": 10999, "wallet": 0, "total": 10999 },
+      "reconciled_minor": { "cash": 1000, "card": 7264, "wallet": 2735, "total": 10999 },
+      "delta_minor": { "cash": 1000, "card": -3735, "wallet": 2735, "total": 0 },
+      "sale_count": 2,
+      "original_payment_part_count": 3,
+      "linked_record_count": 2,
+      "arithmetic": ["1000+9999=10999", "1000+7264+2735=10999", "1000-3735+2735=0"]
+    },
+    "separate_complete_session_set": {
+      "requires_independently_verified_full_session_membership": true,
+      "source_session_ids": ["PCR-SESSION-CASH10-OLD", "PCR-SESSION-EXT2735-OLD"],
+      "shared_period_assignment": "UNKNOWN; not selected by this source-set subtotal",
+      "original_minor": { "cash": 472550, "card": 409999, "wallet": 501, "total": 883050 },
+      "reconciled_minor": { "cash": 473550, "card": 406264, "wallet": 3236, "total": 883050 },
+      "delta_minor": { "cash": 1000, "card": -3735, "wallet": 2735, "total": 0 },
+      "sale_count": 6,
+      "original_collection_count": 7,
+      "linked_record_count": 2,
+      "arithmetic": ["460000+12550=472550", "400000+9999=409999", "860000+23050=883050", "461000+12550=473550", "399000+7264=406264", "0+3236=3236", "473550+406264+3236=883050"]
+    },
+    "new_actual_collection_minor": 0
+  },
+  "classification_chain_fixture": {
+    "id": "PCR-BASIS-F-DOC-CHAIN9999",
+    "independent_reset": true,
+    "does_not_replace_v1_historical_physical_facts": true,
+    "scope_kind": "immutable_paid_sale",
+    "source_sale_id": "PCR-BASIS-SALE-CHAIN9999",
+    "source_close_id": "PCR-BASIS-CLOSE-CHAIN",
+    "source_collecting_session_id": "PCR-BASIS-SESSION-CHAIN-OLD",
+    "original_collector_id": "PCR-CASHIER-OLD",
+    "original_custody": "PCR-BASIS-DRAWER-CHAIN / PCR-BASIS-SESSION-CHAIN-OLD",
+    "original_paid_sale_minor": 9999,
+    "original_payment_parts": [
+      { "payment_id": "PCR-BASIS-PAYMENT-CHAIN7264", "method": "card", "minor": 7264 },
+      { "payment_id": "PCR-BASIS-PAYMENT-CHAIN2735", "method": "card", "minor": 2735 }
+    ],
+    "original_payment_part_count": 2,
+    "original_paid_sale_count": 1,
+    "original_minor": { "cash": 0, "card": 9999, "wallet": 0, "total": 9999 },
+    "attestation": "Original cashier confirmation remains immutable; findings do not assert a new bank-verified fact or money movement.",
+    "valid_committed_source_records": [
+      { "id": "PCR-BASIS-CHAIN-1", "payment_id": "PCR-BASIS-PAYMENT-CHAIN2735", "actor_id": "PCR-MANAGER-CORRECTION", "previous_record_id": "PCR-BASIS-PAYMENT-CHAIN2735", "from": "card", "to": "wallet", "minor": 2735, "delta_minor": { "cash": 0, "card": -2735, "wallet": 2735, "total": 0 }, "physical_money_moved_minor": 0 },
+      { "id": "PCR-BASIS-CHAIN-2", "payment_id": "PCR-BASIS-PAYMENT-CHAIN2735", "actor_id": "PCR-BASIS-MANAGER-SUBSEQUENT", "previous_record_id": "PCR-BASIS-CHAIN-1", "from": "wallet", "to": "cash", "minor": 2735, "delta_minor": { "cash": 2735, "card": 0, "wallet": -2735, "total": 0 }, "physical_money_moved_minor": 0 },
+      { "id": "PCR-BASIS-CHAIN-3", "payment_id": "PCR-BASIS-PAYMENT-CHAIN2735", "actor_id": "PCR-BASIS-MANAGER-REVERSE-SECOND", "previous_record_id": "PCR-BASIS-CHAIN-2", "reverses_record_id": "PCR-BASIS-CHAIN-2", "from": "cash", "to": "wallet", "minor": 2735, "delta_minor": { "cash": -2735, "card": 0, "wallet": 2735, "total": 0 }, "physical_money_moved_minor": 0 },
+      { "id": "PCR-BASIS-CHAIN-4", "payment_id": "PCR-BASIS-PAYMENT-CHAIN2735", "actor_id": "PCR-BASIS-MANAGER-REVERSE-FIRST", "previous_record_id": "PCR-BASIS-CHAIN-3", "reverses_record_id": "PCR-BASIS-CHAIN-1", "from": "wallet", "to": "card", "minor": 2735, "delta_minor": { "cash": 0, "card": 2735, "wallet": -2735, "total": 0 }, "physical_money_moved_minor": 0 }
+    ],
+    "source_record_linkage": "Every chain record retains the fixture's original payment/sale/close/collecting-session/collector/custody links; prior/reversal links supplement rather than replace them.",
+    "cuts": [
+      { "id": "PCR-BASIS-CHAIN-CUT-0", "included_record_ids": [], "traceable_record_count": 0, "reconciled_document_minor": { "cash": 0, "card": 9999, "wallet": 0, "total": 9999 }, "reconciled_complete_session_minor": { "cash": 12550, "card": 9999, "wallet": 501, "total": 23050 } },
+      { "id": "PCR-BASIS-CHAIN-CUT-1", "included_record_ids": ["PCR-BASIS-CHAIN-1"], "traceable_record_count": 1, "reconciled_document_minor": { "cash": 0, "card": 7264, "wallet": 2735, "total": 9999 }, "reconciled_complete_session_minor": { "cash": 12550, "card": 7264, "wallet": 3236, "total": 23050 } },
+      { "id": "PCR-BASIS-CHAIN-CUT-2", "included_record_ids": ["PCR-BASIS-CHAIN-1", "PCR-BASIS-CHAIN-2"], "traceable_record_count": 2, "reconciled_document_minor": { "cash": 2735, "card": 7264, "wallet": 0, "total": 9999 }, "reconciled_complete_session_minor": { "cash": 15285, "card": 7264, "wallet": 501, "total": 23050 } },
+      { "id": "PCR-BASIS-CHAIN-CUT-3", "included_record_ids": ["PCR-BASIS-CHAIN-1", "PCR-BASIS-CHAIN-2", "PCR-BASIS-CHAIN-3"], "traceable_record_count": 3, "reconciled_document_minor": { "cash": 0, "card": 7264, "wallet": 2735, "total": 9999 }, "reconciled_complete_session_minor": { "cash": 12550, "card": 7264, "wallet": 3236, "total": 23050 } },
+      { "id": "PCR-BASIS-CHAIN-CUT-4", "included_record_ids": ["PCR-BASIS-CHAIN-1", "PCR-BASIS-CHAIN-2", "PCR-BASIS-CHAIN-3", "PCR-BASIS-CHAIN-4"], "traceable_record_count": 4, "reconciled_document_minor": { "cash": 0, "card": 9999, "wallet": 0, "total": 9999 }, "reconciled_complete_session_minor": { "cash": 12550, "card": 9999, "wallet": 501, "total": 23050 } }
+    ],
+    "complete_session_variant": {
+      "requires_independently_verified_full_session_membership": true,
+      "unchanged_other_original_sources_minor": { "cash": 12550, "wallet": 501 },
+      "original_minor": { "cash": 12550, "card": 9999, "wallet": 501, "total": 23050 },
+      "original_sale_count": 3,
+      "original_collection_count": 4,
+      "original_close_invariants_minor": { "opening": 50000, "cash_received": 15000, "cash_change": 2450, "expected_cash": 62550, "actual_count": 62550, "variance": 0, "retained_float": 10000, "closing_safe_transfer": 52550 },
+      "next_session_invariants_minor": { "opening": 10000, "expected_cash": 10000, "new_actual_collections": 0 }
+    },
+    "arithmetic": ["7264+2735=9999", "2735+7264=9999", "12550+2735=15285", "15285+7264+501=23050", "-2735+2735=0 for each transfer of classification", "all four record deltas sum to cash 0/card 0/wallet 0; four linked records remain"]
+  },
+  "incomplete_source_variants": [
+    { "id": "PCR-BASIS-ABSENT-ZERO-DOCUMENT", "requested_scope": "selected zero-payable paid-sale document", "missing_source": "PCR-BASIS-SALE-ZERO is absent rather than present with verified empty payment membership", "expected_complete_reconciled_breakdown_claim_count": 0, "expected_synthetic_empty_zero_success_count": 0 },
+    { "id": "PCR-BASIS-SELECTED-SOURCE-MISMATCH", "requested_scope": "selected document PCR-SALE-MISCLASSIFIED10", "missing_source": "returned original source identifies PCR-SALE-SPLIT9999 instead", "expected_complete_reconciled_breakdown_claim_count": 0, "expected_protected_B_payloads_from_A_request": 0 },
+    { "id": "PCR-BASIS-DAMAGED-PAYMENT-SUM", "requested_scope": "complete split document", "source_paid_minor": 9999, "damaged_original_payment_parts_minor": [7263, 2735], "damaged_sum_minor": 9998, "expected_complete_reconciled_breakdown_claim_count": 0, "expected_synthetic_fill_minor": 0 },
+    { "id": "PCR-BASIS-EXCESS-CORRECTION-AMOUNT", "requested_scope": "complete split document", "source_corrected_payment_part_minor": 2735, "damaged_correction_amount_minor": 2736, "expected_complete_reconciled_breakdown_claim_count": 0, "expected_borrowed_or_rounded_source_minor": 0 },
+    { "id": "PCR-BASIS-MISSING-ORIGINAL-CLOSE", "requested_scope": "complete cash paid-sale post-close document", "missing_source": "PCR-CLOSE-CASH10-OLD", "expected_complete_reconciled_breakdown_claim_count": 0, "expected_empty_or_zero_fallback_count": 0 },
+    { "id": "PCR-BASIS-UNSUPPORTED-ORIGINAL", "requested_scope": "selected normalized retail paid-sale document", "missing_source": "selected original source cannot establish a supported immutable retail paid-sale", "expected_complete_reconciled_breakdown_claim_count": 0, "expected_empty_or_zero_fallback_count": 0 },
+    { "id": "PCR-BASIS-DAMAGED-ORIGINAL", "requested_scope": "selected complete paid-sale document", "missing_source": "original source or complete original tender membership is damaged/unverifiable", "expected_complete_reconciled_breakdown_claim_count": 0, "expected_empty_or_zero_fallback_count": 0 },
+    { "id": "PCR-BASIS-UNAVAILABLE-LATEST-CLASSIFICATION", "requested_scope": "selected current complete paid-sale document", "missing_source": "latest applicable committed classification source cannot be validated; absence is unproven", "expected_complete_reconciled_breakdown_claim_count": 0, "expected_empty_or_zero_fallback_count": 0 },
+    { "id": "PCR-BASIS-MISSING-ORIGINAL-PART", "requested_scope": "complete split paid-sale document", "missing_source": "PCR-BASIS-PAYMENT-SPLIT-CARD7264", "expected_complete_original_breakdown_claim_count": 0, "expected_complete_reconciled_breakdown_claim_count": 0 },
+    { "id": "PCR-BASIS-MISSING-ORIGINAL-PAYMENT", "requested_scope": "complete cash paid-sale document after-cut", "missing_source": "PCR-PAYMENT-MISCLASSIFIED10", "expected_complete_reconciled_breakdown_claim_count": 0 },
+    { "id": "PCR-BASIS-MISSING-PREDECESSOR", "requested_scope": "complete chain document cut 2", "missing_source": "PCR-BASIS-CHAIN-1 while PCR-BASIS-CHAIN-2 references it", "expected_complete_reconciled_breakdown_claim_count": 0 },
+    { "id": "PCR-BASIS-MISSING-REVERSAL-TARGET", "requested_scope": "complete chain document cut 3", "missing_source": "PCR-BASIS-CHAIN-2 while PCR-BASIS-CHAIN-3 reverses it", "expected_complete_reconciled_breakdown_claim_count": 0 },
+    { "id": "PCR-BASIS-MISSING-PAGE", "requested_scope": "complete chain document cut 4", "missing_source": "required page containing PCR-BASIS-CHAIN-4", "expected_complete_reconciled_breakdown_claim_count": 0 },
+    { "id": "PCR-BASIS-UNVERIFIED-TAIL", "requested_scope": "complete latest cash document after-cut", "missing_source": "only before-cut sources restored; later committed coverage cannot be established", "expected_complete_current_reconciled_breakdown_claim_count": 0, "honest_earlier_cut_linked_record_count": 0 },
+    { "id": "PCR-BASIS-UNRESOLVED-COMMIT", "requested_scope": "complete cash document after-cut", "missing_source": "correction result/source checkpoint remains unresolved rather than durably verified", "expected_complete_reconciled_breakdown_claim_count": 0 },
+    { "id": "PCR-BASIS-DOCUMENT-ONLY-NOT-SESSION", "requested_scope": "complete external collecting session", "available_complete_document_id": "PCR-SALE-SPLIT9999", "missing_source": "other original cash and wallet collection membership", "expected_complete_session_breakdown_claim_count": 0, "allowed_complete_document_total_minor": 9999 },
+    { "id": "PCR-BASIS-UNKNOWN-PERIOD-POPULATION", "requested_scope": "complete historical period", "missing_source": "explicit qualifying source population and calendar/cutoff contract", "expected_complete_period_breakdown_claim_count": 0 },
+    { "id": "PCR-BASIS-DANGLING-OR-WRONG-SCOPE", "requested_scope": "complete authorized document", "missing_source": "required linked source is dangling or outside authenticated scope", "expected_complete_reconciled_breakdown_claim_count": 0, "expected_unauthorized_related_identity_or_private_canary_occurrences": 0 }
+  ],
+  "authorization": {
+    "retained_facts": "fixtures-v1.json#authorization_facts",
+    "both_basis_and_related_source_authority": "current activated Master-authoritative scope and field grants",
+    "pending_policy_is_not_active": true,
+    "after_revocation_new_protected_frames": 0,
+    "private_canary_occurrences_in_denied_or_summary_only_surfaces": 0,
+    "v1_summary_reader_protected_export_payload_count": 0,
+    "supplemental_export_authorization": {
+      "account_id": "PCR-BASIS-DOCUMENT-EXPORTER",
+      "independent_fixture": true,
+      "explicit_grants": ["read the specified complete historical paid-sale document summaries", "export those same document summaries and both tender bases"],
+      "permitted_source_sale_ids": ["PCR-SALE-CASH4600", "PCR-SALE-MISCLASSIFIED10", "PCR-SALE-SPLIT9999", "PCR-BASIS-SALE-ZERO"],
+      "one_explicitly_selected_sale_per_view_or_export_request": true,
+      "denies": ["other documents/session/period sources", "raw provider references", "private evidence and attachment content", "customer contact", "private reason text"],
+      "export_only_revocation_retains_explicit_read_grant": true,
+      "new_protected_export_payload_count_after_export_revocation": 0
+    }
+  },
+  "selected_document_recovery": {
+    "document_A_id": "PCR-SALE-MISCLASSIFIED10",
+    "document_B_id": "PCR-SALE-SPLIT9999",
+    "original_export_identity": "PCR-BASIS-EXPORT-A",
+    "original_export_document_id": "PCR-SALE-MISCLASSIFIED10",
+    "original_export_source_cut": "PCR-BASIS-CUT-CASH-AFTER",
+    "original_export_original_minor": { "cash": 0, "card": 1000, "wallet": 0, "total": 1000 },
+    "original_export_reconciled_minor": { "cash": 1000, "card": 0, "wallet": 0, "total": 1000 },
+    "visible_document_after_lost_response": "PCR-SALE-SPLIT9999",
+    "recovered_original_export_document_id": "PCR-SALE-MISCLASSIFIED10",
+    "recovered_original_export_cut": "PCR-BASIS-CUT-CASH-AFTER",
+    "changed_document_under_same_export_identity_expected": "identity conflict; no protected document B payload from original export recovery",
+    "new_protected_payloads_for_stale_or_revoked_view_export_recovery": 0,
+    "business_effects": 0
+  },
+  "unresolved_inputs": [
+    { "id": "PCR-BASIS-INPUT-01", "status": "UNKNOWN", "input": "Report source population and membership completeness contract beyond explicitly supplied document/session source sets." },
+    { "id": "PCR-BASIS-INPUT-02", "status": "UNKNOWN", "input": "Public period/calendar/timezone/cutoff and equal-endpoint inclusion rules; v1 Cairo timestamps remain fixture-specific." },
+    { "id": "PCR-BASIS-INPUT-03", "status": "UNKNOWN", "input": "Public report index/ordering/as-of checkpoint encoding and source-chain completeness contract." },
+    { "id": "PCR-BASIS-INPUT-04", "status": "UNKNOWN", "input": "Any additional posting/adjustment-period allocation or legal mapping beyond the selected two-view historical presentation." }
+  ],
+  "expected_complete_whole_period_acceptance": "UNVERIFIED"
+}

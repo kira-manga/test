@@ -1,0 +1,422 @@
+{
+  "designVersion": 1,
+  "status": "NOT RUN",
+  "interpretation": "Synthetic logical facts; not production schema, codec, query selectors or authenticated credentials.",
+  "identities": {
+    "organization": "10000000-0000-4000-8000-000000000001",
+    "companyA": "20000000-0000-4000-8000-000000000001",
+    "companyForeign": "20000000-0000-4000-8000-000000000002",
+    "branchA": "30000000-0000-4000-8000-000000000001",
+    "branchB": "30000000-0000-4000-8000-000000000002",
+    "branchForeign": "30000000-0000-4000-8000-000000000003",
+    "employeeA": "90000000-0000-4000-8000-000000000001",
+    "employeeB": "90000000-0000-4000-8000-000000000002",
+    "deviceA": "92000000-0000-4000-8000-000000000001",
+    "deviceB": "92000000-0000-4000-8000-000000000002",
+    "originalSessionA": "91000000-0000-4000-8000-000000000001",
+    "successorSessionA": "91000000-0000-4000-8000-000000000002",
+    "clientOriginal": "O0",
+    "otherRetainedClient": "O1",
+    "masterOriginal": "M0",
+    "physicalOriginal": "P0",
+    "sameKeySuccessorPhysical": "P1",
+    "applicationGeneration": "17",
+    "physicalGenerationMayRepeat": "5",
+    "admissionRevision": "23",
+    "activatedPolicyRevision": "31",
+    "branchRevision": "77",
+    "finiteSupportingSdkLifetimeMs": "60000",
+    "authorityRule": "O0/M0/P0 and peer evidence must come from actual qualified retained native callback context, not these strings or caller fields."
+  },
+  "grantLabels": {
+    "interpretation": "Semantic independent grants, not invented permission enum names.",
+    "invoicePoRead": true,
+    "necessarySupplierSkuReferenceRead": true,
+    "costView": true,
+    "captureActualInvoiceClaim": true,
+    "originalRecoveryAndEligibleControls": true,
+    "export": false,
+    "excludedBusinessCapabilitiesOnCaptureProfile": false
+  },
+  "suppliers": [
+    {
+      "key": "supplierA",
+      "id": "40000000-0000-4000-8000-000000000001",
+      "company": "companyA",
+      "active": true,
+      "nameEn": "Synthetic Supply A",
+      "nameAr": "مورد الاختبار أ"
+    },
+    {
+      "key": "supplierForeign",
+      "id": "40000000-0000-4000-8000-000000000002",
+      "company": "companyForeign",
+      "active": true
+    },
+    {
+      "key": "supplierOther",
+      "id": "40000000-0000-4000-8000-000000000003",
+      "company": "companyA",
+      "active": true
+    }
+  ],
+  "goods": [
+    {
+      "key": "SKU-A",
+      "id": "50000000-0000-4000-8000-000000000001",
+      "company": "companyA",
+      "skuLiteral": "00047-أ",
+      "kind": "stocked bottle",
+      "active": true,
+      "canPurchase": true,
+      "baseUnit": "each",
+      "dimension": "count",
+      "quantityScale": 0,
+      "currentPurchaseUnit": "carton",
+      "currentPurchaseToBase": {"numerator": "12", "denominator": "1"},
+      "currentUnitRevision": "12",
+      "historicalPoUnitRevision": "10",
+      "historicalPoPurchaseToBase": {"numerator": "10", "denominator": "1"}
+    },
+    {
+      "key": "SKU-B",
+      "id": "50000000-0000-4000-8000-000000000002",
+      "company": "companyA",
+      "skuLiteral": "FLOUR-0002",
+      "kind": "purchasable stocked ingredient",
+      "active": true,
+      "canPurchase": true,
+      "baseUnit": "kg",
+      "dimension": "mass",
+      "quantityScale": 6,
+      "purchaseUnit": "kg",
+      "purchaseToBase": {"numerator": "1", "denominator": "1"},
+      "unitRevision": "4"
+    },
+    {
+      "key": "SKU-retired",
+      "id": "50000000-0000-4000-8000-000000000003",
+      "company": "companyA",
+      "active": false,
+      "canPurchase": false,
+      "baseUnit": "each"
+    },
+    {
+      "key": "SKU-foreign",
+      "id": "50000000-0000-4000-8000-000000000004",
+      "company": "companyForeign",
+      "active": true,
+      "canPurchase": true,
+      "baseUnit": "each"
+    }
+  ],
+  "purchaseOrders": [
+    {
+      "key": "PO-A",
+      "id": "60000000-0000-4000-8000-000000000001",
+      "company": "companyA",
+      "supplier": "supplierA",
+      "revision": "8",
+      "state": "Approved",
+      "currency": "EGP",
+      "internalReference": "PO-LOCAL-A-001",
+      "lines": [
+        {
+          "line": "PO-A-L1",
+          "sku": "SKU-A",
+          "purchaseQuantity": "2",
+          "purchaseUnit": "carton",
+          "baseUnit": "each",
+          "purchaseToBase": {"numerator": "10", "denominator": "1"},
+          "unitRevision": "10",
+          "baseQuantity": "20",
+          "unitPrice": "100.00000000",
+          "netMinor": "20000",
+          "supplierItemReferenceLiteral": "ORDER-BOTTLE-OLD"
+        }
+      ],
+      "totalMinor": "20000",
+      "delivery": "NotReceived",
+      "billing": "Unbilled",
+      "settlement": "Unsettled",
+      "ownAllocation": {
+        "id": "61000000-0000-4000-8000-000000000001",
+        "branch": "branchA",
+        "approvedBaseQuantity": "20",
+        "consumedBaseQuantity": "0",
+        "inspectionReservedBaseQuantity": "0",
+        "billedBaseQuantity": "0"
+      },
+      "otherBranchAllocation": {
+        "id": "61000000-0000-4000-8000-000000000002",
+        "branch": "branchB",
+        "approvedBaseQuantity": "20",
+        "consumedBaseQuantity": "0"
+      }
+    },
+    {
+      "key": "PO-other-supplier",
+      "id": "60000000-0000-4000-8000-000000000002",
+      "company": "companyA",
+      "supplier": "supplierOther",
+      "branch": "branchA",
+      "state": "Approved"
+    },
+    {
+      "key": "PO-foreign",
+      "id": "60000000-0000-4000-8000-000000000003",
+      "company": "companyForeign",
+      "supplier": "supplierForeign",
+      "branch": "branchForeign",
+      "state": "Approved"
+    }
+  ],
+  "F0": {
+    "invoiceRecords": [
+      {
+        "key": "I-legacy",
+        "id": "70000000-0000-4000-8000-000000000001",
+        "formatKind": "earlier invoice fact; actual supported reader version to be identified",
+        "company": "companyA",
+        "branch": "branchA",
+        "supplier": "supplierA",
+        "invoiceReferenceLiteral": "INV-LEG-0001",
+        "invoiceDate": "2026-11-01",
+        "state": "matched and approved earlier record",
+        "line": {
+          "sku": "SKU-A",
+          "purchaseQuantity": "1",
+          "purchaseUnit": "carton",
+          "baseUnit": "each",
+          "purchaseToBase": {"numerator": "10", "denominator": "1"},
+          "unitRevision": "10",
+          "baseQuantity": "10",
+          "unitPrice": "200.00000000",
+          "netMinor": "20000"
+        },
+        "taxMinor": "0",
+        "totalMinor": "20000",
+        "legacyPayableRemainingMinor": "20000",
+        "legacyReceiptReference": "receipt-existing-1",
+        "legacyActor": "employeeB"
+      },
+      {
+        "key": "I-capture-1",
+        "id": "70000000-0000-4000-8000-000000000002",
+        "formatKind": "capture-only fact; actual supported reader version to be identified",
+        "company": "companyA",
+        "branch": "branchA",
+        "supplier": "supplierA",
+        "invoiceReferenceLiteral": "INV-CAP-0001",
+        "invoiceDate": "2026-11-02",
+        "state": "unmatched and unapproved",
+        "sku": "SKU-A",
+        "purchaseQuantity": "1",
+        "purchaseUnit": "each",
+        "baseUnit": "each",
+        "purchaseToBase": {"numerator": "1", "denominator": "1"},
+        "baseQuantity": "1",
+        "unitPrice": "1.50000000",
+        "totalMinor": "150",
+        "internalAssociation": null,
+        "payableEffectMinor": "0"
+      },
+      {
+        "key": "I-capture-2",
+        "id": "70000000-0000-4000-8000-000000000003",
+        "formatKind": "capture-only fact; actual supported reader version to be identified",
+        "company": "companyA",
+        "branch": "branchA",
+        "supplier": "supplierA",
+        "invoiceReferenceLiteral": "INV-CAP-0002",
+        "invoiceDate": "2026-11-03",
+        "state": "unmatched and unapproved",
+        "sku": "SKU-A",
+        "purchaseQuantity": "2",
+        "purchaseUnit": "each",
+        "baseUnit": "each",
+        "purchaseToBase": {"numerator": "1", "denominator": "1"},
+        "baseQuantity": "2",
+        "unitPrice": "2.00000000",
+        "totalMinor": "400",
+        "internalAssociation": null,
+        "payableEffectMinor": "0"
+      }
+    ],
+    "businessBaseline": {
+      "supplierAInvoiceCount": 3,
+      "captureOnlyInvoiceCount": 2,
+      "physicalReceiptCount": 1,
+      "existingReceiptId": "receipt-existing-1",
+      "existingReceiptBaseQuantityEach": "10",
+      "inventory": {
+        "SKU-A": {
+          "sellableEach": "100",
+          "reservedEach": "5",
+          "quarantinedEach": "2",
+          "rejectedHeldEach": "1",
+          "purchasedStockValueMinor": "50000",
+          "valuationMethod": "moving weighted average"
+        },
+        "SKU-B": {
+          "sellableKg": "8.000000",
+          "reservedKg": "0.500000",
+          "purchasedStockValueMinor": "32000",
+          "valuationMethod": "moving weighted average"
+        }
+      },
+      "drawerPhysicalCashMinor": "50000",
+      "supplierAPayableRemainingMinor": "20000",
+      "supplierAUnappliedAdvanceMinor": "5000",
+      "newPaymentCount": 0,
+      "newCreditCount": 0,
+      "newFinancialApprovalCount": 0,
+      "newCaptureCount": 0,
+      "poARevision": "8",
+      "poADelivery": "NotReceived",
+      "poABilling": "Unbilled",
+      "poASettlement": "Unsettled",
+      "poAConsumedEach": "0",
+      "poAInspectionReservedEach": "0",
+      "poABilledEach": "0",
+      "newReceiptAllocationCount": 0
+    }
+  },
+  "claimBase": {
+    "supplier": "supplierA",
+    "invoiceReferenceLiteral": "  0007/ INV-أ  ",
+    "supplierPoReferenceLiteral": "  SUP-PO-0009/أ  ",
+    "invoiceDate": "2026-11-05",
+    "currency": "EGP",
+    "physicalArrivalEvidence": null,
+    "financialApprovalEvidence": null,
+    "lines": [
+      {
+        "lineKey": "CLAIM-L1",
+        "sku": "SKU-A",
+        "supplierItemReferenceLiteral": "00047-أ / CARTON-12",
+        "purchaseQuantity": "3",
+        "purchaseUnit": "carton",
+        "baseUnit": "each",
+        "purchaseToBase": {"numerator": "12", "denominator": "1"},
+        "unitRevision": "12",
+        "baseQuantity": "36",
+        "unitPrice": "125.00000000",
+        "netMinor": "37500",
+        "taxMinor": "0",
+        "grossMinor": "37500"
+      },
+      {
+        "lineKey": "CLAIM-L2",
+        "sku": "SKU-B",
+        "supplierItemReferenceLiteral": "FLOUR-BAG-02",
+        "purchaseQuantity": "2.500000",
+        "purchaseUnit": "kg",
+        "baseUnit": "kg",
+        "purchaseToBase": {"numerator": "1", "denominator": "1"},
+        "unitRevision": "4",
+        "baseQuantity": "2.500000",
+        "unitPrice": "40.12000000",
+        "netMinor": "10030",
+        "taxMinor": "0",
+        "grossMinor": "10030"
+      }
+    ],
+    "netMinor": "47530",
+    "taxMinor": "0",
+    "totalMinor": "47530",
+    "requiredSavedState": "unmatched and unapproved"
+  },
+  "claims": {
+    "C0": {
+      "operationId": "80000000-0000-4000-8000-000000000101",
+      "payload": "exact claimBase",
+      "internalAssociation": null
+    },
+    "C1": {
+      "operationId": "80000000-0000-4000-8000-000000000102",
+      "payload": "exact claimBase",
+      "internalAssociation": {
+        "purchaseOrder": "PO-A",
+        "allocationId": "61000000-0000-4000-8000-000000000001"
+      }
+    },
+    "readIdentityExample": "80000000-0000-4000-8000-000000000501",
+    "independentTransportRequestExamples": [
+      "80000000-0000-4000-8000-000000000601",
+      "80000000-0000-4000-8000-000000000602"
+    ]
+  },
+  "recoveryStateFixtures": {
+    "productionPrecondition": "Create claimed production states through real authoritative operation persistence; in-memory status/DTO fixtures are supporting only.",
+    "COMMITTED": {
+      "key": "C0",
+      "operationId": "80000000-0000-4000-8000-000000000101",
+      "expectedResult": "exact saved R-original and one N1"
+    },
+    "REJECTED": {
+      "key": "J0",
+      "operationId": "80000000-0000-4000-8000-000000000104",
+      "payload": "claimBase with CLAIM-L1 SKU replaced by SKU-foreign and no internal association",
+      "requiredPrecondition": "Actual capture service has durably recorded this original deterministic cross-company refusal.",
+      "expectedResult": "same original REJECTED; safe cross-company-reference refusal, no private foreign detail, N0"
+    },
+    "IN_PROGRESS": {
+      "key": "K0",
+      "operationId": "80000000-0000-4000-8000-000000000105",
+      "payload": "claimBase with invoiceReferenceLiteral INV-PENDING-0005 and no internal association",
+      "requiredPrecondition": "Actual original owner is known and blocked before conclusive operation commit.",
+      "expectedResult": "current IN_PROGRESS or truthful unresolved/unavailable observation; never terminal absence or repeat execution"
+    },
+    "NOT_RECORDED": {
+      "key": "A0",
+      "operationId": "80000000-0000-4000-8000-000000000106",
+      "payload": "claimBase with invoiceReferenceLiteral INV-ABSENT-0006 and no internal association",
+      "requiredPrecondition": "Durably Client-staged but never dispatched; no Master owner is admitted or can later commit it.",
+      "expectedResult": "only qualified current authoritative lookup may establish NOT_RECORDED; no automatic dispatch or lost original"
+    },
+    "independentUnresolvedForAck": {
+      "key": "U0",
+      "operationId": "80000000-0000-4000-8000-000000000107",
+      "payload": "claimBase with invoiceReferenceLiteral INV-UNRESOLVED-0007 and no internal association",
+      "requiredPrecondition": "Durably staged in A/O0/deviceA/branchA custody, never displayed or acknowledged.",
+      "expectedResult": "remains unchanged and unresolved after ACK of C0"
+    }
+  },
+  "N1": {
+    "supplierAInvoiceCount": 4,
+    "captureOnlyInvoiceCount": 3,
+    "newCaptureCount": 1,
+    "originalOperationLogicalCommitCount": 1,
+    "newCapturedRecord": "R-original; new canonical UUID captured once, identical on every qualified original lookup",
+    "savedClaim": "exact C0 or C1 of the active reset",
+    "originalActor": "employeeA",
+    "originalDevice": "deviceA",
+    "originalBranch": "branchA",
+    "allOtherF0BusinessFacts": "unchanged",
+    "ackRule": "Client eligible displayed-original item alone is cleared; no deletion or effect change at Master"
+  },
+  "supportingRequestOwnership": {
+    "supportedBearerBytes": 52,
+    "bytePattern": "byte[i] = i for i = 0 through 51",
+    "callerModificationAfterCapture": "set caller byte[0] to 255; captured original byte[0] stays 0",
+    "wipeOracle": "all 52 bytes of every owned/accepted borrowed copy are 0 after completed cleanup",
+    "unsupportedBearerLengths": [51, 53],
+    "decoderCapacityTotal": 256,
+    "atCapacityMix": {"Read": 86, "Execute": 85, "Lookup": 85},
+    "refusedNextInputNumber": 257,
+    "ageBeforeReapMs": 29999,
+    "minimumUnclaimedReapAgeMs": 30000,
+    "qualification": "supporting only; never an authenticated credential or genuine RPC result"
+  },
+  "boundaryParameters": {
+    "source": "advertised versioned capture-profile public contract; D1 unresolved",
+    "requiredSamples": ["limit-1", "limit", "limit+1"],
+    "pageData": "exact F0 set of 3 invoices; logical requests for 2 and 1 entries",
+    "wireBudgetRule": "count complete actual outer encoded bytes as well as payload; no historical default assumed",
+    "malformedDomainId": "not-a-uuid",
+    "unsupportedVersion": "999",
+    "unregisteredQuery": "not-a-registered-query",
+    "invalidSupportingSdkLifetimesMs": ["0", "-1", "infinite"]
+  }
+}

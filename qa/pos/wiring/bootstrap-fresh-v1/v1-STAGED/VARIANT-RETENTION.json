@@ -1,0 +1,2533 @@
+{
+  "schema": "bootstrap-variant-retention/v1",
+  "status": "ALL_NOT_RUN_NOT_EXPANDED_INTO_EXECUTION_RECORDS",
+  "exact_O02_text": "## O-02: mandatory variants\n\nEach cases.json variant profile is expanded into explicit run records before execution. The actions/numbers of the case are the payload; do not replace them with a trivial no-op.\n\n| Profile | Required variants and observations |\n| --- | --- |\n| MUT | V0 valid exact result; V1 direct unauthorized/unauthenticated/wrong branch-company-organization-owner request; V2 zero/negative/overprecision/overflow/missing related ID as applicable; V3 stale revision/approval/policy; V4 same ID and payload serial retry, changed payload under same ID, then same retry after restart; V5 two simultaneous same-ID submissions and two distinct conflicting IDs; V6 cancellation before submission, during unresolved request, and after durable commit; V7 failure before commit and after commit before reply; V8 lost request/reply/reordered duplicate plus fresh operation lookup; V9 logout/switch/permission revocation/process restart during pending work. Apply O-01 to every denial. Distinct-ID conflicts get a serializable result, not automatic transport deduplication. |\n| AUTH | Bad credential/wrong account/device/scope; expiry/reset/disable/revocation; restart-persistent throttle; concurrent and lost refresh replies; offline logout; account move; late responses after switch; no invented operation-ID contract for login. Exact auth policy below. |\n| READ | Authorized projection; unauthorized direct ID/list/export/subscription/cache/error paths; revoked/stale cursor/token; malformed/oversized input; reconnect/new session; no protected flash. |\n| LIFE | Cold no-WAN start; ordinary UI logout/close; crash/reopen; explicit stop/resume; two simultaneous launchers; missing key/storage/permission; active versus stopped/draining/sealed/retired/recovery role; same versus approved new epoch. |\n| BACKUP | Valid coherent copy/restore; missing/truncated/tampered/wrong-key/wrong-scope/wrong-mode/incompatible copy; duplicate chunks/ACK loss; resume/cancel; failure before and after durable transition; explicit delegation/revocation; independent device/key/session; known stale cut and unknown tail. |\n| MANUAL | Named physical platform, language, role, device/peripheral, denial/revocation and restart; witnessed exact business reconciliation. Emulator/build-only evidence does not pass. |\n\nNot every AUTH/read action has a business operation ID; the public contract must identify its rotation/session/idempotency mechanism (BF-A04/A07). No test may fail a valid implementation merely for different candidate procedure names. Semantic outcomes and conserved values remain fixed.\n\nInputs for V2: Money 0, -1 when a positive amount is required; minor \"9223372036854775808\"; quantity \"-1\", \"0\", \"0.0000001\" when precision allows at most six digits; fractional serialized count \"1.5\"; wrong currency USD; invalid unit kg for a unit-only SKU; NaN/infinity/exponent abuse; malformed/empty domain ID; missing branch; existing other-branch related ID. Barcode leading zeros are VALID. A counted zero float can be legitimate if explicitly supported; never conflate that with a negative float. Test zero float separately and resolve its supported contract; no invented positivity rule for opening cash.\n\nCancellation is not rollback after commit. Cancelled UI/navigation cannot delete an original payment, issue, import or opening. Unsupported rollback has to explain recovery; no hidden second ID. Fault points: before authenticated dispatch, after validation, during transaction, after durable commit before response, before/after client receipt, before/after backup chunk checkpoint, and before/after handover seal/activation. Use barriers/fault schedules, not sleeps. Without a reliable injection surface mark the variant unexecuted rather than weaken the point.\n\n",
+  "exact_O03_text": "## O-03: platforms, networks, modes and activity coverage\n\n- ALL4 = restaurant, cafe, clothing, supermarket, separate company profiles under one synthetic organization. No restaurant-only rollup.\n- ALL-MASTER/ALL-CLIENT = Windows, macOS, Android, physical iPhone, physical iPad. Verify each production SQLite driver/secret store. Core login → stock check → sale → same-branch return → drawer close has all 25 ordered master/client pairs, plus one-device protected-adapter runs on each master.\n- N1 = no WAN/central, healthy LAN/master. N2 = N1 plus no standby. N3 = only one client partitioned while another continues; no central fallback. N4 = duplicate/reorder/lost reply/concurrency. N5 = process/OS/storage faults. N6 = local transfer/recovery/old-master isolation. N7 = already-authenticated synthetic configuration/revocation package, not a fake central server. N8 = simulated peripheral fault; real hardware has a separate L6 run.\n- N0 connected-central variants are CENTRAL_HOLD, not substituted by a localhost fake service. Local network reachability can be healthy without central reachability.\n- Every financial MUT uses N2, N4 and N5 at minimum. Applicable revoked-session/mode-boundary checks cannot be dropped.\n- REAL-INSTALL cases use the actual onboarding artifact. Downstream track substitutions must be labelled PREPROVISIONED-QUALIFICATION, never pass installation.\n- TRAIN and SYNTHETIC-LIVE each require actual production persistence/services. At least one RPC client and one protected local adapter per activity exercise mode denial and recovery; full critical pairing matrix remains required.\n\n",
+  "all_other_common_oracles": {
+    "path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/bootstrap-fresh-v1/ORACLES.md",
+    "sha256": "b0d2dfce0d1f2d67e6cc32be587ffcdfee54f0aa4da5a6223a7b1a7a7be49263"
+  },
+  "cases": [
+    {
+      "case_id": "BF-INS-001",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "READ",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-INS-002",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-INS-003",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "MUT",
+        "READ"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL",
+        "SYNTHETIC-LIVE",
+        "TRAIN"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-INS-004",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "READ",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-INS-005",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-INS-006",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-INS-007",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "MUT",
+        "AUTH"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-INS-008",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "READ",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N1",
+        "N2",
+        "N3",
+        "N4"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-INS-009",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "READ"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-WIZ-001",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-WIZ-002",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-WIZ-003",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-WIZ-004",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-WIZ-005",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-WIZ-006",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-WIZ-007",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "READ",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-WIZ-008",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "MUT",
+        "READ",
+        "AUTH"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N7"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-WIZ-009",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL",
+        "TRAIN",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-AUTH-001",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-AUTH-002",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "READ",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-AUTH-003",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "READ"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-AUTH-004",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-AUTH-005",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-AUTH-006",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "READ",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N3",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-AUTH-007",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "READ",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-AUTH-008",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-AUTH-009",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "READ",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N7"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-AUTH-010",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "MUT",
+        "READ"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-AUTH-011",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "MUT",
+        "READ"
+      ],
+      "activities": [
+        "clothing"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-AUTH-012",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "READ",
+        "MUT",
+        "BACKUP"
+      ],
+      "activities": [
+        "restaurant"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-MODE-001",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "TRAIN"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-MODE-002",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "MUT",
+        "READ"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "TRAIN",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-MODE-003",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "READ",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "TRAIN",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N8"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-MODE-004",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "READ",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "TRAIN",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-MODE-005",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "TRAIN",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-MODE-006",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "TRAIN",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5",
+        "N6"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-RUN-001",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "MUT",
+        "AUTH"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-RUN-002",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "AUTH",
+        "MUT",
+        "MANUAL"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N1",
+        "N2",
+        "N3",
+        "N4"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-RUN-003",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "AUTH",
+        "READ",
+        "MANUAL"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "Windows-MASTER",
+        "macOS-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L6"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-RUN-004",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-RUN-005",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-RUN-006",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "READ"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-RUN-007",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "AUTH",
+        "MUT",
+        "READ"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N3",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-RUN-008",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "MANUAL"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "Android-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-RUN-009",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "MANUAL"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "iPhone-MASTER",
+        "iPad-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-RUN-010",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "MUT",
+        "READ"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-RUN-011",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "BACKUP",
+        "MUT"
+      ],
+      "activities": [
+        "restaurant"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-RUN-012",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "AUTH",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-REC-001",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "LIFE"
+      ],
+      "activities": [
+        "restaurant"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5",
+        "N6"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-REC-002",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "LIFE",
+        "READ"
+      ],
+      "activities": [
+        "restaurant"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N5",
+        "N6"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-REC-003",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "READ"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5",
+        "N6"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-REC-004",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N3",
+        "N4",
+        "N5",
+        "N6"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-REC-005",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "AUTH",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N6",
+        "N7"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-REC-006",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "LIFE",
+        "MUT"
+      ],
+      "activities": [
+        "restaurant"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5",
+        "N6"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-REC-007",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "LIFE",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N3",
+        "N5",
+        "N6"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-REC-008",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "LIFE",
+        "MUT"
+      ],
+      "activities": [
+        "restaurant"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5",
+        "N6"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-REC-009",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "READ",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N5",
+        "N6"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-REC-010",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "AUTH",
+        "READ"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N6"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-REC-011",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "MUT",
+        "AUTH",
+        "READ"
+      ],
+      "activities": [
+        "restaurant"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5",
+        "N6",
+        "N8"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-REC-012",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "MUT",
+        "MANUAL"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N6",
+        "N8"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-REC-013",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "LIFE",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N3",
+        "N4",
+        "N5",
+        "N6"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-REC-014",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "MUT",
+        "LIFE",
+        "BACKUP",
+        "MANUAL"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5",
+        "N8"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-MAN-001",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "MANUAL",
+        "MUT",
+        "READ",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL",
+        "TRAIN",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N3",
+        "N4",
+        "N5",
+        "N8"
+      ],
+      "test_layers": [
+        "L4",
+        "L6"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-MAN-002",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "MANUAL",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L4",
+        "L6"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-MAN-003",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "MANUAL",
+        "BACKUP",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N5",
+        "N6"
+      ],
+      "test_layers": [
+        "L3",
+        "L4",
+        "L6"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-MAN-004",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "MANUAL",
+        "LIFE",
+        "BACKUP"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N3",
+        "N4",
+        "N5",
+        "N6"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-MIX-001",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "READ",
+        "MUT",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5",
+        "N8"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "status": "NOT_RUN"
+    },
+    {
+      "case_id": "BF-MIX-002",
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "variant_profiles": [
+        "READ",
+        "AUTH",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL",
+        "TRAIN",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "scope": "LOCAL",
+      "status": "NOT_RUN"
+    }
+  ],
+  "rule": "Before actual case execution expand every applicable frozen variant, retaining blocked/unavailable variants explicitly; no fabricated automatic coverage from inventory"
+}

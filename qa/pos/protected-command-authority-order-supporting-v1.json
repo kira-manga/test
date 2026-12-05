@@ -1,0 +1,25 @@
+{
+  "id": "POS-PROTECTED-AUTHORITY-ORDER-SUPPORTING",
+  "mapping_version": "protected-command-authority-order-supporting-v1.0.0",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "frozen_utc": "2026-11-19T21:51:52.163202+00:00",
+  "original_inputs": {
+    "qa/pos/designs/local-rpc-physical-session/cases.md": "a2d5c705de16216d3c327b54c32e0f7de3b7e5b47da5e94a9bfcf1bb3aff77f4",
+    "qa/pos/freezes/local-checkout-restart-v1/cases.md": "333cc0f87da89f20a90e32de57cd1932d60736b102b69daacb2f456fbd72ea64"
+  },
+  "schedules": [
+    "employee disable",
+    "session revoke",
+    "device admission withdrawal",
+    "effective policy removes execute and denies recovery"
+  ],
+  "checks": [
+    "For each cutoff, hold a staged business writer before commit. The competing protected security transaction cannot enter until the writer releases. After both complete, retain one original with one commit/journal/audit set and its normal outbox. Current denied lookup and retry do not expose it or add effects.",
+    "For each cutoff, hold the completed security write inside its uncommitted transaction. Queue the command with an old accepted principal. After revocation commits the queued request is denied, handler prepare is not entered and no business effect/result/journal/audit/outbox is present.",
+    "Publish whether each cut and order was actually reached. Preserve distinct native process evidence for authenticated ingress, release, true retained result and recovery."
+  ],
+  "limits": [
+    "Protected Room writer, real typed security mutations and business transaction. Fixture uses controlled accepted principal, environment and JVM software keys. These eight schedules do not qualify installed devices or every concrete business handler."
+  ]
+}

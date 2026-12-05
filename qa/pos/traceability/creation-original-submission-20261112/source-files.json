@@ -1,0 +1,31 @@
+{
+  "source_revision": "0eab5b163dac5ec3093d260377fb710e9926d776",
+  "parent_revision": "8604edd43ee2096886a01861b698135ac779917b",
+  "files": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEmployeeCreationOriginalSubmission.kt",
+      "git_blob": "5f0e39e384fd4c64adc4e0139516d22227b3125b",
+      "sha256": "2989c3b1502c6f724ebc49d3d656122378b25e8c04e6aa6951ed3877ca71d866"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointAdministrationGateway.kt",
+      "git_blob": "fd2350ac64f1fb2f3aa0b774eb6c758966eda8a6",
+      "sha256": "df32a48d0c1cc720087fbaa76cc295c1105b7a41b25eeee9e59ef11e41015e2e"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+      "git_blob": "c0a7400b811e6254ff3826ae402e3825673fd4d0",
+      "sha256": "15c5160e73a1414c1e1ceb53b11851ebbb05d1a60a576e45b7799598203144fc"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAdministration.kt",
+      "git_blob": "721b480b18713814c1626668d74eb993ba02697e",
+      "sha256": "5250a158ae1f3fcb4eb24618f5f47d2c6f9d104505314ad17b5b223f97786241"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalEmployeeCreationExecutionV1.kt",
+      "git_blob": "e06401ae87c3b4f67f04c920358e311f5530c650",
+      "sha256": "8f63059a993b641d7553df11c311297e94b6ca1a5d22a7b38ac335a111b844ac"
+    }
+  ]
+}

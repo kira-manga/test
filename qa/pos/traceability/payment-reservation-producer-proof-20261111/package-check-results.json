@@ -1,0 +1,15 @@
+{
+  "source_revision": "a76724d4e9cb67c9ecebb8e5e04c136c06f4a866",
+  "working_tree_dirty": false,
+  "result": "PASS_PAYMENT_RESERVATION_PROOF_PAIR_PACKAGING_LINT_AND_SIGNING_ONLY",
+  "commands": [
+    ":apps:android:assembleLocalTesting (including fatal lint)",
+    ":apps:android-runtime-tests:assembleLocalTesting"
+  ],
+  "successful_builds": 2,
+  "task_summaries": [
+    "372 actionable tasks: 36 executed, 2 from cache, 334 up-to-date",
+    "263 actionable tasks: 24 executed, 2 from cache, 237 up-to-date"
+  ],
+  "limits": "A completed immutable stock producer traversal is shared only during one payment reservation read after actual lookups/full retained identity and body comparison. Direct sources, exact selected writes, every current row/claim and complete ranges remain. All current-row/link/native/permission checks remain. No authority, custody, currentness, cleanup, format, test or original unsplit shared30000-ms budget change. Packaging is not native qualification, independent review or owner acceptance."
+}

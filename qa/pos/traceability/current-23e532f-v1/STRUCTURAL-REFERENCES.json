@@ -1,0 +1,187 @@
+{
+  "tables": [
+    {
+      "table_id": "REQUIREMENTS",
+      "reference": {
+        "repository_path": "qa/pos/traceability/historical-v4/joins/REQUIREMENTS.csv",
+        "sha256": "a5148ec2994f1e3f6255826b84d37b2904d16f1377580d16c3b38f144c4badfc",
+        "bytes": 232289
+      },
+      "rows": 325,
+      "allowed_current_structural_columns": [
+        "requirement_key",
+        "kind",
+        "requirement_id",
+        "classification_verbatim",
+        "local_applicable_verbatim",
+        "local_obligations_verbatim",
+        "central_deferred_obligations_verbatim",
+        "original_register_ref",
+        "frozen_definition_ref",
+        "complete_coverage_from_case_anchors"
+      ],
+      "excluded_from_current_semantics": [
+        "historical_scalar_status_NOT_CURRENT_SOURCE"
+      ],
+      "copy_policy": "EXACT_BYTE_REFERENCE_ONLY; original CSV and values are not rewritten"
+    },
+    {
+      "table_id": "CASE-OWNERSHIP",
+      "reference": {
+        "repository_path": "qa/pos/traceability/historical-v4/joins/CASE-OWNERSHIP.csv",
+        "sha256": "e6fdb24721f16d9e8d4e94245e85fa2f147cb6ac73e5f046a1924b9b61b43be8",
+        "bytes": 171695
+      },
+      "rows": 645,
+      "allowed_current_structural_columns": [
+        "case_key",
+        "suite_id",
+        "designer",
+        "whole_case_implementers",
+        "ownership_scope",
+        "exact_executed_components_only"
+      ],
+      "excluded_from_current_semantics": [
+        "assigned_executor"
+      ],
+      "copy_policy": "EXACT_BYTE_REFERENCE_ONLY; original CSV and values are not rewritten"
+    },
+    {
+      "table_id": "CASE-ASSERTION",
+      "reference": {
+        "repository_path": "qa/pos/traceability/historical-v4/joins/CASE-ASSERTION.csv",
+        "sha256": "b746d0a9d495af16338971cd7db0040af9b870d07a74ff1329445ff97b72520e",
+        "bytes": 1618307
+      },
+      "rows": 2343,
+      "allowed_current_structural_columns": [
+        "case_key",
+        "assertion_key",
+        "assertion_instance_key",
+        "native_assertion_id",
+        "id_kind",
+        "frozen_assertion_ref",
+        "full_frozen_case_ref"
+      ],
+      "excluded_from_current_semantics": [],
+      "copy_policy": "EXACT_BYTE_REFERENCE_ONLY; original CSV and values are not rewritten"
+    },
+    {
+      "table_id": "PHYSICAL-REQUIREMENT-CASE",
+      "reference": {
+        "repository_path": "qa/pos/traceability/historical-v4/joins/PHYSICAL-REQUIREMENT-CASE.csv",
+        "sha256": "1db5f5b9cd43f270c029f9b843d3f1d65fc2baaf9ca56d513f0e43b1026f85fc",
+        "bytes": 391000
+      },
+      "rows": 596,
+      "allowed_current_structural_columns": [
+        "requirement_key",
+        "case_key",
+        "assertion_keys",
+        "basis_ref",
+        "derivation",
+        "complete_coverage_claim",
+        "precision"
+      ],
+      "excluded_from_current_semantics": [],
+      "copy_policy": "EXACT_BYTE_REFERENCE_ONLY; original CSV and values are not rewritten"
+    },
+    {
+      "table_id": "SOURCE-CASE",
+      "reference": {
+        "repository_path": "qa/pos/traceability/historical-v4/joins/SOURCE-CASE.csv",
+        "sha256": "5f8297d5571f5d3846ddf64c1ce7080486d8bdb74f0dde738b903f177567cbe8",
+        "bytes": 177484
+      },
+      "rows": 645,
+      "allowed_current_structural_columns": [
+        "case_key",
+        "suite_id"
+      ],
+      "excluded_from_current_semantics": [
+        "source_fingerprint_sha256",
+        "status",
+        "whole_case_pass",
+        "evidence",
+        "blockers",
+        "source_inheritance"
+      ],
+      "copy_policy": "EXACT_BYTE_REFERENCE_ONLY; original CSV and values are not rewritten"
+    },
+    {
+      "table_id": "SOURCE-ASSERTION",
+      "reference": {
+        "repository_path": "qa/pos/traceability/historical-v4/joins/SOURCE-ASSERTION.csv",
+        "sha256": "70ab61bdf60e3ed327dfc4214042b507beb82fb610394b5e52d706ebe95649fa",
+        "bytes": 367890
+      },
+      "rows": 2343,
+      "allowed_current_structural_columns": [
+        "case_key",
+        "assertion_key"
+      ],
+      "excluded_from_current_semantics": [
+        "source_fingerprint_sha256",
+        "status",
+        "full_assertion_pass",
+        "evidence",
+        "source_inheritance"
+      ],
+      "copy_policy": "EXACT_BYTE_REFERENCE_ONLY; original CSV and values are not rewritten"
+    },
+    {
+      "table_id": "SOURCE-REQUIREMENT",
+      "reference": {
+        "repository_path": "qa/pos/traceability/historical-v4/joins/SOURCE-REQUIREMENT.csv",
+        "sha256": "c591e129d49a11a206f038634aa564bc5d13f068d90a13ad9e864e8b0abcb08c",
+        "bytes": 681150
+      },
+      "rows": 325,
+      "allowed_current_structural_columns": [
+        "requirement_key",
+        "case_anchors_NOT_COMPLETE_COVERAGE"
+      ],
+      "excluded_from_current_semantics": [
+        "source_fingerprint_sha256",
+        "local_status",
+        "central_implementation_and_verification",
+        "complete_requirement_pass",
+        "local_and_mixed_obligations_retained",
+        "original_obligations"
+      ],
+      "copy_policy": "EXACT_BYTE_REFERENCE_ONLY; original CSV and values are not rewritten"
+    },
+    {
+      "table_id": "SOURCE-PLATFORM",
+      "reference": {
+        "repository_path": "qa/pos/traceability/historical-v4/joins/SOURCE-PLATFORM.csv",
+        "sha256": "b17417ccb27a8a7526573b3e64688019ba93600d706787b918a278046840cdc5",
+        "bytes": 10922
+      },
+      "rows": 30,
+      "allowed_current_structural_columns": [
+        "profile_id",
+        "profile_kind",
+        "distinct_devices",
+        "protected_same_device_required",
+        "frozen_ref",
+        "explicit_case_anchor",
+        "anchor_is_exhaustive_applicability"
+      ],
+      "excluded_from_current_semantics": [
+        "source_fingerprint_sha256",
+        "execution_status",
+        "hardware_status"
+      ],
+      "copy_policy": "EXACT_BYTE_REFERENCE_ONLY; original CSV and values are not rewritten"
+    }
+  ],
+  "additional_frozen_design": {
+    "repository_path": "qa/pos/freezes/food-handoff-discovery-v1/FREEZE-MANIFEST.json",
+    "sha256": "3a8f69769eedac8780fdf3d98fb320e8799be65a3df3acf3eac1613681985d3a",
+    "bytes": 3827
+  },
+  "additional_assertion_table": "FHD-CASE-ASSERTION.csv",
+  "additional_requirement_anchors": "FHD-REQUIREMENT-CASE.csv",
+  "rule": "Only frozen structural columns are reused. No prior-source observed status, slice or operator is current evidence."
+}

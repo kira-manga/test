@@ -36,7 +36,8 @@ public class LocalPurchasingServices(signatures: CompanyPublicationSignatureVeri
     public val commands: List<MasterCommandHandler> = listOf(
         PurchasingOrderHandler(configuration, stock), PurchasingInvoiceHandler(), PurchasingInvoiceCaptureHandlerV2(captureCatalog), PurchasingMatchHandler(stock),
         PurchasingMatchHandler(stock, LocalPurchasingProfile.MATCH_UNCONTESTED_INVOICE), PurchasingCapturedMatchHandlerV2(stock), PurchasingCreditHandler(stock))
-    public val reads: List<MasterReadHandler> = listOf(PurchasingReadHandler(stock), PurchasingInvoiceReadV2(stock), PurchasingMatchSourceRead(stock),
+    public val reads: List<MasterReadHandler> = listOf(PurchasingReadHandler(stock), PayablesDirectoryReadV2(configuration, stock),
+        PurchasingInvoiceReadV2(stock), PurchasingMatchSourceRead(stock),
         PurchasingMatchSourceRead(stock, LocalPurchasingProfile.READ_UNCONTESTED_MATCH_SOURCE), PurchasingCreditSourceRead(stock),
         PurchasingReceiveSourceRead(configuration, stock), PurchasingCapturedMatchSourceReadV2(stock))
 }

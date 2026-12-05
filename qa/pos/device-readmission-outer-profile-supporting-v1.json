@@ -1,0 +1,16 @@
+{
+  "id": "NDR-OUTER-PROFILE",
+  "version": "1.0.0",
+  "classification": "Self-authored, NOT independent",
+  "frozen_at": "2026-11-18T16:50:52.783744+00:00",
+  "expected": [
+    "Both explicit modes preserve their exact canonical challenge/action/possession/endorsement/certificate DATA under a separate readmission outer domain and purpose. This does not make a native action available.",
+    "A readmission body cannot be decoded through an original new-device or SDK new-device outer domain, nor can an old body be relabelled as readmission. Unknown profiles, purposes, trailing bytes and mismatched possession profiles refuse.",
+    "Unsigned terminal DATA uses an independent explicit readmission purpose and exact canonical roundtrip, without approval or currentness.",
+    "The existing 31 old pairing compatibility methods and current V4 request DATA checks retain all assertions and pass unchanged."
+  ],
+  "limits": [
+    "DATA/codec only: synthetic signatures/points are not native, head, possession or consumption evidence.",
+    "Native source-less preparation must continue refusing readmission until the actual source-qualified producer is implemented."
+  ]
+}

@@ -95,6 +95,8 @@ public enum class MasterRestoreTargetCondition {
     FRESH,
     /** Only quarantined (refused) candidates exist; no live or held state. */
     QUARANTINED,
+    /** Only incomplete staging directories from an interrupted restore exist; no live or held state. */
+    ABANDONED_STAGE,
     /** Live state or a held candidate exists; restore refuses and changes nothing. */
     OCCUPIED,
 }
@@ -106,6 +108,13 @@ public enum class MasterRestoreTargetCondition {
  */
 public interface MasterRestoreTarget {
     public suspend fun condition(): MasterRestoreTargetCondition
+    /** Identifies incomplete `.stage-*` backup IDs left by an interrupted restore, if any. */
+    public suspend fun abandonedStageIds(): List<String> = emptyList()
+    /**
+     * Moves incomplete staging directories into quarantine with preserved evidence when and only
+     * when no live or held candidate exists. Never deletes evidence or alters a live/held candidate.
+     */
+    public suspend fun quarantineAbandonedStages(): List<String> = emptyList()
     public suspend fun beginStage(backupId: DomainId): MasterRestoreStage
 }
 

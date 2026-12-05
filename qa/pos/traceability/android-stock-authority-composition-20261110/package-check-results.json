@@ -1,0 +1,17 @@
+{
+  "source_revision": "5f1fc29f6b8a591e1b0a922c2c7ca3cfb08f0f28",
+  "working_tree_dirty": false,
+  "result": "PASS_AUTHORITY_COMPOSITION_COMPILATION_PACKAGING_AND_SIGNING_ONLY",
+  "commands": [
+    ":adapters:catalog-store:compileKotlinJvm :adapters:catalog-store:compileKotlinIosArm64 :adapters:catalog-store:compileKotlinIosSimulatorArm64",
+    ":apps:android:assembleLocalTesting (including fatal lint)",
+    ":apps:android-runtime-tests:assembleLocalTesting"
+  ],
+  "successful_builds": 3,
+  "task_summaries": [
+    "88 actionable tasks: 11 executed, 77 up-to-date",
+    "372 actionable tasks: 38 executed, 2 from cache, 332 up-to-date",
+    "263 actionable tasks: 23 executed, 2 from cache, 238 up-to-date"
+  ],
+  "limits": "Existing catalogue/inventory 581-method regression and both iOS catalogue targets passed at this source. Exact authority-instance check retained; registry uses the already-installed bridge. Klib/compilation/package verification does not establish native method/financial/platform, independent review or owner acceptance."
+}

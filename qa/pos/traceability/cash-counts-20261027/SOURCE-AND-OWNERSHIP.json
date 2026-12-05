@@ -1,0 +1,98 @@
+{
+  "schema": "new-source-non-inheriting-traceability/v1",
+  "utc": "2026-10-27T08:13:15.134854+00:00",
+  "metadata_author": "/root",
+  "base_git_commit": "46ad86edd712819258668cde0462d35c805add79",
+  "source_fingerprint_sha256": "a3037a8eaee7ac5daa018f4ae65c4dd7261c41966e27712c7c293b67ded4e6dc",
+  "source_input_count": 773,
+  "new_component_implementer_and_integrator": "/root",
+  "new_components": [
+    "Separate durable closing count/recount, actual delivery, receipt and final submission",
+    "Immutable count predecessor chain, uniqueness claims and original-cut/disposition joins",
+    "Owner-private or closed-only non-self reviewer count-history paging",
+    "Exact new request/result/ACK UI joins and refusal of legacy-close bypass after count history"
+  ],
+  "existing_frozen_case_links": [
+    "COM-CASH-04-I",
+    "COM-CASH-04-E",
+    "COM-CASH-05-I",
+    "COM-CASH-05-E",
+    "COM-CASH-08-I",
+    "COM-CASH-08-E",
+    "COM-CASH-09-I",
+    "COM-CASH-09-E",
+    "COM-CASH-10-I",
+    "COM-CASH-10-E",
+    "COM-CASH-11-I",
+    "COM-CASH-11-E"
+  ],
+  "case_links_are_complete_coverage": false,
+  "frozen_suite": "qa/pos/freezes/commerce-v1",
+  "independent_designer_for_existing_commerce_cases": "/root/qa_commerce",
+  "frozen_hashes": {
+    "cases.json": "755831e35d5fb93bc2f48828d891b34f4147b103549a97fb05e5ee9716ea9d04",
+    "FREEZE-MANIFEST.json": "45b4e5cdf94f73fb51726acacfe96f742ca4a61d167ad425d5637a277a2eec0d",
+    "ISOLATION.md": "2cd1f621b6c7f19eba7903d314f5a92f04201c37ffeb6a37ae4be02b79cabfd5"
+  },
+  "new_test_cases_or_expected_values_authored": false,
+  "modified_test_inputs_assertions_or_expected_values": false,
+  "new_independent_test_design": "NONE; existing frozen CASH cases unchanged. Focused count-history/UI/recovery coverage still missing under solo instruction; unfinished restoration design untouched",
+  "independent_acceptance_executor": "NO_CURRENT_SOURCE_ACCEPTANCE_EXECUTION",
+  "existing_regression_executor": "NOT_RUN_RESOURCE_HEADROOM; /root is intended executor",
+  "evidence": [
+    {
+      "repository_relative_local_packet": "apps/pos/.workspace/evidence/local-compile/20261027T075902.845768Z-7dfb80f4b60b458ab69fe4be7ef88a2a",
+      "verification_sha256": "ab9b4fffa926804f701b07cf3f0d9d06827b9a25582eef9ea3ce94e30b6f15be",
+      "packet_manifest_sha256": "4e3244370c55c13f6428f50e018ce408fcbdfc82fec85d53435b2d53a270893d",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "application_acceptance": false,
+      "phases": [
+        {
+          "label": "essential-local-compile",
+          "status": "PASS",
+          "duration_seconds": 155.271
+        }
+      ],
+      "regressions": {}
+    }
+  ],
+  "known_verification_blockers": [
+    "Current sales/sales-store/UI regression execution NOT_RUN: disk below 8GiB reserve before launch",
+    "Genuine default native/Room operational runtime and protected client-journal/enrollment missing",
+    "No new count-history/gateway business acceptance, native/Room/LAN or installed-device execution",
+    "Frozen CASH-05 order now has distinct production actions; public-contract/fault-variant binding and full execution remain unresolved",
+    "Prior2 security expectations and461 database native-fixture failures remain open",
+    "Linked later cash corrections/reconciliation and broader local scope incomplete",
+    "Missing focused independent design/review and platform/peripheral qualification"
+  ],
+  "original_requirements": {
+    "features": 105,
+    "scenarios": 141,
+    "gates": 79,
+    "local_or_mixed_not_accepted": 318,
+    "central_only_deferred_not_pass": [
+      "Q-BE-01",
+      "Q-BE-02",
+      "Q-BE-03",
+      "Q-BE-04",
+      "Q-BE-05",
+      "Q-BE-06",
+      "Q-BE-07"
+    ]
+  },
+  "source_status_inheritance": "NONE",
+  "whole_case_implementers": "UNKNOWN where not separately established; component changes do not assign whole-case authorship",
+  "central_implementation_and_verification": "HELD_NOT_RUN",
+  "source_matrices_reused_for_structure_only": [
+    "qa/pos/traceability/current-23e532f-v1/STRUCTURAL-REFERENCES.json",
+    "qa/pos/traceability/cash-closing-20261027/REQUIREMENT-STATUS.csv"
+  ],
+  "requirement_table_sha256": "a04b593704bff9a5f03ea1bbb16be07ac9a2ba6d2a84122e8f4740e29070598a",
+  "resource_hold": {
+    "repository_relative_record": "apps/pos/.workspace/cleanup-20261026/cash-regression-held-20261027T081115Z.json",
+    "sha256": "30d4c28179d99df204d0270bb130da454ab454037fb02e561085a0958c02cefb",
+    "status": "NOT_RUN_RESOURCE_HEADROOM",
+    "gradle_launched": false,
+    "cases_executed": 0
+  }
+}

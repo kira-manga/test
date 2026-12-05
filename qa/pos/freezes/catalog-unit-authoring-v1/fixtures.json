@@ -1,0 +1,1216 @@
+{
+  "schema": "catalog-unit-authoring-fixtures/v1",
+  "version": "candidate-v1",
+  "status": "NOT_RUN",
+  "synthetic_only": true,
+  "interpretation": [
+    "The publication goldens are independently written literals, not outputs from the application encoder.",
+    "Strings representing ratio components are exact entry text; revisions and scaled quantities use exact decimal strings.",
+    "Conversion semantic keys specify public observable values, not an invented nested conversion wire schema. Product binding is supplied by the publication's productId.",
+    "A fixture recipe/reference expands exactly; a test adapter may map values to existing public types without changing inputs or expectations.",
+    "Native identity/signature material is never manufactured. O-PACK/O-LEGACY refer to actual native originals established as fixture inputs before the respective run.",
+    "Complete native/durable history is an actual execution prerequisite, not a Boolean mock that establishes authority."
+  ],
+  "ids": {
+    "organization": "10000000-0000-4000-8000-000000000001",
+    "company": "20000000-0000-4000-8000-000000000001",
+    "branch": "30000000-0000-4000-8000-000000000001",
+    "product": "40000000-0000-4000-8000-000000000001",
+    "sku": "50000000-0000-4000-8000-000000000001",
+    "publication": "60000000-0000-4000-8000-000000000001",
+    "base_unit": "70000000-0000-4000-8000-00000000000a",
+    "source_unit": "70000000-0000-4000-8000-00000000000b",
+    "alternate_unit": "70000000-0000-4000-8000-00000000000c",
+    "legacy_raw_unit": "70000000-0000-4000-8000-00000000000d",
+    "conversion": "80000000-0000-4000-8000-00000000000a",
+    "alternate_conversion": "80000000-0000-4000-8000-00000000000b",
+    "unattested_evidence": "90000000-0000-4000-8000-000000000001",
+    "historical_product": "40000000-0000-4000-8000-000000000004",
+    "historical_sku": "50000000-0000-4000-8000-000000000004",
+    "historical_publication": "60000000-0000-4000-8000-000000000004",
+    "historical_conversion": "80000000-0000-4000-8000-000000000004",
+    "historical_receipt": "b1000000-0000-4000-8000-000000000001",
+    "other_company": "20000000-0000-4000-8000-000000000002",
+    "other_branch": "30000000-0000-4000-8000-000000000002"
+  },
+  "fixture_definitions": {
+    "F-LEGACY": {
+      "publication_content": {
+        "company": {
+          "organizationId": "10000000-0000-4000-8000-000000000001",
+          "companyId": "20000000-0000-4000-8000-000000000001"
+        },
+        "publicationId": "60000000-0000-4000-8000-000000000001",
+        "skuId": "50000000-0000-4000-8000-000000000001",
+        "productId": "40000000-0000-4000-8000-000000000001",
+        "catalogRevision": "5",
+        "skuRevision": "1",
+        "names": {
+          "english": "Synthetic unit entry",
+          "arabic": "Synthetic unit entry"
+        },
+        "code": "000012",
+        "barcodes": [],
+        "baseUnitId": "70000000-0000-4000-8000-00000000000a",
+        "quantityScale": 0,
+        "tracking": "QUANTITY",
+        "fulfillment": "RETAIL",
+        "requiresExpiry": false,
+        "canPurchase": true,
+        "canSell": false,
+        "active": true,
+        "conversions": [],
+        "prices": []
+      },
+      "programmatic_draft_extension_variants": [
+        {
+          "variant_id": "definitions-omitted-conversions-omitted",
+          "omitted_fields": [
+            "unitDefinitions",
+            "conversions"
+          ]
+        },
+        {
+          "variant_id": "definitions-omitted-conversions-empty",
+          "omitted_fields": [
+            "unitDefinitions"
+          ],
+          "conversions": []
+        }
+      ],
+      "expected_authenticated_extension_state": "unitDefinitions absent",
+      "expected_quantity_authority": "unknown; no inferred dimension/code/registry"
+    },
+    "F-BASE-ONLY": {
+      "legacy_fields_from": "F-LEGACY",
+      "explicit_base_input": {
+        "id": "70000000-0000-4000-8000-00000000000a",
+        "code_text": "000012",
+        "dimension": "COUNT",
+        "maximumScale": 0,
+        "skuQuantityScale": 0
+      },
+      "expected_unit_definitions": [
+        {
+          "id": "70000000-0000-4000-8000-00000000000a",
+          "code": {
+            "original": "000012",
+            "normalizedKey": "000012",
+            "normalization": "EXACT_V1"
+          },
+          "dimension": "COUNT",
+          "maximumScale": 0
+        }
+      ],
+      "expected_conversions": []
+    },
+    "F-PACK": {
+      "legacy_fields_from": "F-LEGACY",
+      "explicit_base_input": {
+        "id": "70000000-0000-4000-8000-00000000000a",
+        "code_text": "000012",
+        "dimension": "COUNT",
+        "maximumScale": 0,
+        "skuQuantityScale": 0
+      },
+      "explicit_source_input": {
+        "id": "70000000-0000-4000-8000-00000000000b",
+        "code_text": "عبوة",
+        "dimension": "COUNT",
+        "maximumScale": 0
+      },
+      "conversion_input": {
+        "id": "80000000-0000-4000-8000-00000000000a",
+        "numerator_text": "24",
+        "denominator_text": "2"
+      },
+      "expected_unit_definitions": [
+        {
+          "id": "70000000-0000-4000-8000-00000000000a",
+          "code": {
+            "original": "000012",
+            "normalizedKey": "000012",
+            "normalization": "EXACT_V1"
+          },
+          "dimension": "COUNT",
+          "maximumScale": 0
+        },
+        {
+          "id": "70000000-0000-4000-8000-00000000000b",
+          "code": {
+            "original": "عبوة",
+            "normalizedKey": "عبوة",
+            "normalization": "EXACT_V1"
+          },
+          "dimension": "COUNT",
+          "maximumScale": 0
+        }
+      ],
+      "expected_conversion_semantics": {
+        "id": "80000000-0000-4000-8000-00000000000a",
+        "revision": "0",
+        "sourceUnitId": "70000000-0000-4000-8000-00000000000b",
+        "targetUnitId": "70000000-0000-4000-8000-00000000000a",
+        "reducedRate": "12/1",
+        "evidenceId": null,
+        "productBindingFromPublication": "40000000-0000-4000-8000-000000000001"
+      }
+    },
+    "F-PACK-PRICE": {
+      "entry_from": "F-PACK",
+      "price_precondition": "Use otherwise valid existing base-unit pricing fields; this fixture does not introduce a tax or price wire contract.",
+      "exact_existing_base_unit_price": {
+        "currency": "EGP",
+        "decimal": "7.50",
+        "basis_unit_id": "70000000-0000-4000-8000-00000000000a"
+      },
+      "expected_after_pack_entry": {
+        "currency": "EGP",
+        "decimal": "7.50",
+        "basis_unit_id": "70000000-0000-4000-8000-00000000000a"
+      }
+    },
+    "F-SYNTHETIC-BASELINE": {
+      "active_catalog": {
+        "revision": "4",
+        "publication_ids": [
+          "60000000-0000-4000-8000-000000000004"
+        ],
+        "sku_ids": [
+          "50000000-0000-4000-8000-000000000004"
+        ]
+      },
+      "independent_stock_view": {
+        "unit_id": "70000000-0000-4000-8000-00000000000a",
+        "scaled": "24",
+        "scale": 0,
+        "reserved_scaled": "0"
+      },
+      "independent_money_view": {
+        "currency": "EGP",
+        "physical_cash_minor": "50000"
+      },
+      "historical_receipt": {
+        "id": "b1000000-0000-4000-8000-000000000001",
+        "product_id": "40000000-0000-4000-8000-000000000004",
+        "sku_id": "50000000-0000-4000-8000-000000000004",
+        "original_source_quantity": {
+          "unit_id": "70000000-0000-4000-8000-00000000000b",
+          "scaled": "2",
+          "scale": 0
+        },
+        "original_base_quantity": {
+          "unit_id": "70000000-0000-4000-8000-00000000000a",
+          "scaled": "24",
+          "scale": 0
+        },
+        "conversion_snapshot": {
+          "id": "80000000-0000-4000-8000-000000000004",
+          "revision": "0",
+          "source_unit_id": "70000000-0000-4000-8000-00000000000b",
+          "target_unit_id": "70000000-0000-4000-8000-00000000000a",
+          "reduced_rate": "12/1"
+        }
+      },
+      "expected_business_deltas": {
+        "stock_movements": 0,
+        "money_postings": 0,
+        "activation_submissions": 0
+      },
+      "required_real_history_preconditions": [
+        "The executor establishes actual complete current original native-local and durable activated history for this synthetic company.",
+        "Retained definitions for base/source have exactly the F-PACK meanings; historical conversion version 0 retains exact endpoints/product and 12/1.",
+        "The alternate unit ID is absent from retained authenticated definitions unless a case explicitly defines it.",
+        "The legacy raw unit ID occurs in a retained legacy publication but has no authenticated dimension definition.",
+        "No retained product-specific cross-dimension evidence exists for unattested_evidence."
+      ]
+    },
+    "O-PACK": {
+      "native_completed_content_from": "F-PACK",
+      "native_origin_requirement": "Actual original authorized native-local company owner, completed output only.",
+      "original_identity_oracle": "Retain exact opaque proposal/action/key IDs, signature and content once as fixture inputs; all subsequent comparisons require exact equality.",
+      "controlled_port_variant": "An opaque completed-output specimen may exercise a controlled port only; it is not authentic native or authoritative history evidence."
+    },
+    "O-LEGACY": {
+      "native_completed_content_from": "F-LEGACY",
+      "native_origin_requirement": "Actual retained legacy completed native output with unitDefinitions absent.",
+      "original_identity_oracle": "Retain exact opaque proposal/action/key IDs, signature and content once as fixture inputs; all subsequent comparisons require exact equality."
+    }
+  },
+  "legacy_publication_utf8": "ukkera.company-sku-publication/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000001\"},\"publicationId\":\"60000000-0000-4000-8000-000000000001\",\"skuId\":\"50000000-0000-4000-8000-000000000001\",\"productId\":\"40000000-0000-4000-8000-000000000001\",\"catalogRevision\":\"5\",\"skuRevision\":\"1\",\"names\":{\"english\":\"Synthetic unit entry\",\"arabic\":\"Synthetic unit entry\"},\"code\":\"000012\",\"barcodes\":[],\"baseUnitId\":\"70000000-0000-4000-8000-00000000000a\",\"quantityScale\":0,\"tracking\":\"QUANTITY\",\"fulfillment\":\"RETAIL\",\"requiresExpiry\":false,\"canPurchase\":true,\"canSell\":false,\"active\":true,\"conversions\":[],\"prices\":[]}",
+  "base_only_publication_utf8": "ukkera.company-sku-publication/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000001\"},\"publicationId\":\"60000000-0000-4000-8000-000000000001\",\"skuId\":\"50000000-0000-4000-8000-000000000001\",\"productId\":\"40000000-0000-4000-8000-000000000001\",\"catalogRevision\":\"5\",\"skuRevision\":\"1\",\"names\":{\"english\":\"Synthetic unit entry\",\"arabic\":\"Synthetic unit entry\"},\"code\":\"000012\",\"barcodes\":[],\"baseUnitId\":\"70000000-0000-4000-8000-00000000000a\",\"quantityScale\":0,\"tracking\":\"QUANTITY\",\"fulfillment\":\"RETAIL\",\"requiresExpiry\":false,\"canPurchase\":true,\"canSell\":false,\"active\":true,\"conversions\":[],\"prices\":[],\"unitDefinitions\":[{\"id\":\"70000000-0000-4000-8000-00000000000a\",\"code\":{\"original\":\"000012\",\"normalizedKey\":\"000012\",\"normalization\":\"EXACT_V1\"},\"dimension\":\"COUNT\",\"maximumScale\":0}]}",
+  "base_dimension_precision_variants": [
+    {
+      "variant_id": "count-0",
+      "dimension": "COUNT",
+      "maximumScale": 0,
+      "skuQuantityScale": 0,
+      "expected": "LOCALLY_VALID_EXACT_PREVIEW"
+    },
+    {
+      "variant_id": "count-6",
+      "dimension": "COUNT",
+      "maximumScale": 6,
+      "skuQuantityScale": 6,
+      "expected": "LOCALLY_VALID_EXACT_PREVIEW"
+    },
+    {
+      "variant_id": "mass-0",
+      "dimension": "MASS",
+      "maximumScale": 0,
+      "skuQuantityScale": 0,
+      "expected": "LOCALLY_VALID_EXACT_PREVIEW"
+    },
+    {
+      "variant_id": "mass-6",
+      "dimension": "MASS",
+      "maximumScale": 6,
+      "skuQuantityScale": 6,
+      "expected": "LOCALLY_VALID_EXACT_PREVIEW"
+    },
+    {
+      "variant_id": "volume-0",
+      "dimension": "VOLUME",
+      "maximumScale": 0,
+      "skuQuantityScale": 0,
+      "expected": "LOCALLY_VALID_EXACT_PREVIEW"
+    },
+    {
+      "variant_id": "volume-6",
+      "dimension": "VOLUME",
+      "maximumScale": 6,
+      "skuQuantityScale": 6,
+      "expected": "LOCALLY_VALID_EXACT_PREVIEW"
+    },
+    {
+      "variant_id": "length-0",
+      "dimension": "LENGTH",
+      "maximumScale": 0,
+      "skuQuantityScale": 0,
+      "expected": "LOCALLY_VALID_EXACT_PREVIEW"
+    },
+    {
+      "variant_id": "length-6",
+      "dimension": "LENGTH",
+      "maximumScale": 6,
+      "skuQuantityScale": 6,
+      "expected": "LOCALLY_VALID_EXACT_PREVIEW"
+    },
+    {
+      "variant_id": "area-0",
+      "dimension": "AREA",
+      "maximumScale": 0,
+      "skuQuantityScale": 0,
+      "expected": "LOCALLY_VALID_EXACT_PREVIEW"
+    },
+    {
+      "variant_id": "area-6",
+      "dimension": "AREA",
+      "maximumScale": 6,
+      "skuQuantityScale": 6,
+      "expected": "LOCALLY_VALID_EXACT_PREVIEW"
+    },
+    {
+      "variant_id": "duration-0",
+      "dimension": "DURATION",
+      "maximumScale": 0,
+      "skuQuantityScale": 0,
+      "expected": "LOCALLY_VALID_EXACT_PREVIEW"
+    },
+    {
+      "variant_id": "duration-6",
+      "dimension": "DURATION",
+      "maximumScale": 6,
+      "skuQuantityScale": 6,
+      "expected": "LOCALLY_VALID_EXACT_PREVIEW"
+    }
+  ],
+  "literal_code_variants": [
+    {
+      "variant_id": "literal-1",
+      "input_text": "000012",
+      "selected_dimension": "COUNT",
+      "expected_code": {
+        "original": "000012",
+        "normalizedKey": "000012",
+        "normalization": "EXACT_V1"
+      },
+      "expected_sku_code": "000012"
+    },
+    {
+      "variant_id": "literal-2",
+      "input_text": "00012",
+      "selected_dimension": "COUNT",
+      "expected_code": {
+        "original": "00012",
+        "normalizedKey": "00012",
+        "normalization": "EXACT_V1"
+      },
+      "expected_sku_code": "000012"
+    },
+    {
+      "variant_id": "literal-3",
+      "input_text": "كيلوغرام",
+      "selected_dimension": "COUNT",
+      "expected_code": {
+        "original": "كيلوغرام",
+        "normalizedKey": "كيلوغرام",
+        "normalization": "EXACT_V1"
+      },
+      "expected_sku_code": "000012"
+    },
+    {
+      "variant_id": "literal-4",
+      "input_text": "KG",
+      "selected_dimension": "COUNT",
+      "expected_code": {
+        "original": "KG",
+        "normalizedKey": "KG",
+        "normalization": "EXACT_V1"
+      },
+      "expected_sku_code": "000012"
+    },
+    {
+      "variant_id": "literal-5",
+      "input_text": "kg",
+      "selected_dimension": "COUNT",
+      "expected_code": {
+        "original": "kg",
+        "normalizedKey": "kg",
+        "normalization": "EXACT_V1"
+      },
+      "expected_sku_code": "000012"
+    },
+    {
+      "variant_id": "literal-6",
+      "input_text": " 000012 ",
+      "selected_dimension": "COUNT",
+      "expected_code": {
+        "original": " 000012 ",
+        "normalizedKey": " 000012 ",
+        "normalization": "EXACT_V1"
+      },
+      "expected_sku_code": "000012"
+    }
+  ],
+  "invalid_base_variants": [
+    {
+      "variant_id": "id-omitted",
+      "omit": "base.id",
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "id-empty",
+      "set": "base.id",
+      "value": "",
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "id-malformed",
+      "set": "base.id",
+      "value": "not-a-unit-id",
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "id-uppercase",
+      "set": "base.id",
+      "value": "70000000-0000-4000-8000-00000000000A",
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "code-empty",
+      "set": "base.code_text",
+      "value": "",
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "dimension-omitted",
+      "omit": "base.dimension",
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "dimension-unknown",
+      "set": "base.dimension",
+      "value": "MONEY",
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "precision-omitted",
+      "omit": "base.maximumScale",
+      "expected": "REJECT"
+    }
+  ],
+  "precision_variants": [
+    {
+      "variant_id": "base-minus-one",
+      "baseMaximumScale": -1,
+      "skuQuantityScale": 0,
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "base-seven",
+      "baseMaximumScale": 7,
+      "skuQuantityScale": 0,
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "sku-minus-one",
+      "baseMaximumScale": 0,
+      "skuQuantityScale": -1,
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "sku-seven",
+      "baseMaximumScale": 6,
+      "skuQuantityScale": 7,
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "sku-exceeds-base",
+      "baseMaximumScale": 2,
+      "skuQuantityScale": 3,
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "equal-supported",
+      "baseMaximumScale": 2,
+      "skuQuantityScale": 2,
+      "expected": "LOCALLY_VALID_EXACT_PREVIEW"
+    },
+    {
+      "variant_id": "base-six-sku-zero",
+      "baseMaximumScale": 6,
+      "skuQuantityScale": 0,
+      "expected": "LOCALLY_VALID_EXACT_PREVIEW"
+    }
+  ],
+  "code_value_variants": [
+    {
+      "variant_id": "one-unit",
+      "original": "a",
+      "normalizedKey": "a",
+      "normalization": "EXACT_V1",
+      "utf16_length": 1,
+      "expected": "ACCEPT_EXACT"
+    },
+    {
+      "variant_id": "256-units",
+      "original": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "normalizedKey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "normalization": "EXACT_V1",
+      "utf16_length": 256,
+      "expected": "ACCEPT_EXACT"
+    },
+    {
+      "variant_id": "zero-units",
+      "original": "",
+      "normalizedKey": "",
+      "normalization": "EXACT_V1",
+      "utf16_length": 0,
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "257-units",
+      "original": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "normalizedKey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "normalization": "EXACT_V1",
+      "utf16_length": 257,
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "valid-pair",
+      "original": "😀",
+      "normalizedKey": "😀",
+      "normalization": "EXACT_V1",
+      "utf16_code_units_hex": [
+        "D83D",
+        "DE00"
+      ],
+      "utf16_length": 2,
+      "expected": "ACCEPT_EXACT"
+    },
+    {
+      "variant_id": "lone-high-surrogate",
+      "original_utf16_code_units_hex": [
+        "D800"
+      ],
+      "normalized_key_utf16_code_units_hex": [
+        "D800"
+      ],
+      "normalization": "EXACT_V1",
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "lone-low-surrogate",
+      "original_utf16_code_units_hex": [
+        "DC00"
+      ],
+      "normalized_key_utf16_code_units_hex": [
+        "DC00"
+      ],
+      "normalization": "EXACT_V1",
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "exact-key-mismatch",
+      "original": "000012",
+      "normalizedKey": "12",
+      "normalization": "EXACT_V1",
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "unknown-normalization",
+      "original": "000012",
+      "normalizedKey": "000012",
+      "normalization": "UNKNOWN",
+      "expected": "REJECT"
+    }
+  ],
+  "source_precision_variants": [
+    {
+      "variant_id": "source-six",
+      "baseMaximumScale": 0,
+      "skuQuantityScale": 0,
+      "sourceMaximumScale": 6,
+      "expected": "LOCALLY_VALID_EXACT_PREVIEW"
+    },
+    {
+      "variant_id": "source-minus-one",
+      "baseMaximumScale": 0,
+      "skuQuantityScale": 0,
+      "sourceMaximumScale": -1,
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "source-seven",
+      "baseMaximumScale": 0,
+      "skuQuantityScale": 0,
+      "sourceMaximumScale": 7,
+      "expected": "REJECT"
+    }
+  ],
+  "valid_ratio_variants": [
+    {
+      "variant_id": "carton-reduction",
+      "numerator_text": "24",
+      "denominator_text": "2",
+      "expected_reduced_rate": "12/1"
+    },
+    {
+      "variant_id": "fraction-reduction",
+      "numerator_text": "6",
+      "denominator_text": "4",
+      "expected_reduced_rate": "3/2"
+    },
+    {
+      "variant_id": "not-all-inputs-representable",
+      "numerator_text": "1",
+      "denominator_text": "3",
+      "expected_reduced_rate": "1/3"
+    },
+    {
+      "variant_id": "max-equal",
+      "numerator_text": "9223372036854775807",
+      "denominator_text": "9223372036854775807",
+      "expected_reduced_rate": "1/1"
+    },
+    {
+      "variant_id": "max-numerator",
+      "numerator_text": "9223372036854775807",
+      "denominator_text": "1",
+      "expected_reduced_rate": "9223372036854775807/1"
+    },
+    {
+      "variant_id": "max-denominator",
+      "numerator_text": "1",
+      "denominator_text": "9223372036854775807",
+      "expected_reduced_rate": "1/9223372036854775807"
+    },
+    {
+      "variant_id": "large-reduced-integer",
+      "numerator_text": "9223372036854775806",
+      "denominator_text": "2",
+      "expected_reduced_rate": "4611686018427387903/1"
+    }
+  ],
+  "invalid_ratio_variants": [
+    {
+      "variant_id": "zero-numerator",
+      "numerator_text": "0",
+      "denominator_text": "1",
+      "expected": "REJECT_NO_COMPLETED_OR_STAGED_CONTENT"
+    },
+    {
+      "variant_id": "zero-denominator",
+      "numerator_text": "1",
+      "denominator_text": "0",
+      "expected": "REJECT_NO_COMPLETED_OR_STAGED_CONTENT"
+    },
+    {
+      "variant_id": "negative-numerator",
+      "numerator_text": "-1",
+      "denominator_text": "1",
+      "expected": "REJECT_NO_COMPLETED_OR_STAGED_CONTENT"
+    },
+    {
+      "variant_id": "negative-denominator",
+      "numerator_text": "1",
+      "denominator_text": "-1",
+      "expected": "REJECT_NO_COMPLETED_OR_STAGED_CONTENT"
+    },
+    {
+      "variant_id": "fractional-numerator",
+      "numerator_text": "1.5",
+      "denominator_text": "1",
+      "expected": "REJECT_NO_COMPLETED_OR_STAGED_CONTENT"
+    },
+    {
+      "variant_id": "fractional-denominator",
+      "numerator_text": "1",
+      "denominator_text": "1.5",
+      "expected": "REJECT_NO_COMPLETED_OR_STAGED_CONTENT"
+    },
+    {
+      "variant_id": "overflow-numerator",
+      "numerator_text": "9223372036854775808",
+      "denominator_text": "1",
+      "expected": "REJECT_NO_COMPLETED_OR_STAGED_CONTENT"
+    },
+    {
+      "variant_id": "overflow-denominator",
+      "numerator_text": "1",
+      "denominator_text": "9223372036854775808",
+      "expected": "REJECT_NO_COMPLETED_OR_STAGED_CONTENT"
+    },
+    {
+      "variant_id": "absent-numerator",
+      "numerator_text": null,
+      "denominator_text": "1",
+      "expected": "REJECT_NO_COMPLETED_OR_STAGED_CONTENT"
+    },
+    {
+      "variant_id": "absent-denominator",
+      "numerator_text": "1",
+      "denominator_text": null,
+      "expected": "REJECT_NO_COMPLETED_OR_STAGED_CONTENT"
+    }
+  ],
+  "incomplete_pack_variants": [
+    {
+      "variant_id": "source-id-omitted",
+      "omit": "source.id",
+      "expected": "REJECT_ENABLED_INCOMPLETE_PACK"
+    },
+    {
+      "variant_id": "source-code-empty",
+      "set": "source.code_text",
+      "value": "",
+      "expected": "REJECT_ENABLED_INCOMPLETE_PACK"
+    },
+    {
+      "variant_id": "source-dimension-omitted",
+      "omit": "source.dimension",
+      "expected": "REJECT_ENABLED_INCOMPLETE_PACK"
+    },
+    {
+      "variant_id": "source-precision-omitted",
+      "omit": "source.maximumScale",
+      "expected": "REJECT_ENABLED_INCOMPLETE_PACK"
+    },
+    {
+      "variant_id": "conversion-id-omitted",
+      "omit": "conversion.id",
+      "expected": "REJECT_ENABLED_INCOMPLETE_PACK"
+    },
+    {
+      "variant_id": "conversion-id-malformed",
+      "set": "conversion.id",
+      "value": "not-a-conversion-id",
+      "expected": "REJECT_ENABLED_INCOMPLETE_PACK"
+    },
+    {
+      "variant_id": "conversion-id-uppercase",
+      "set": "conversion.id",
+      "value": "80000000-0000-4000-8000-00000000000A",
+      "expected": "REJECT_ENABLED_INCOMPLETE_PACK"
+    },
+    {
+      "variant_id": "numerator-omitted",
+      "omit": "conversion.numerator_text",
+      "expected": "REJECT_ENABLED_INCOMPLETE_PACK"
+    },
+    {
+      "variant_id": "denominator-omitted",
+      "omit": "conversion.denominator_text",
+      "expected": "REJECT_ENABLED_INCOMPLETE_PACK"
+    }
+  ],
+  "invalid_endpoint_variants": [
+    {
+      "variant_id": "same-source-target",
+      "set": "conversion.sourceUnitId",
+      "value": "70000000-0000-4000-8000-00000000000a",
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "target-not-base",
+      "set": "conversion.targetUnitId",
+      "value": "70000000-0000-4000-8000-00000000000c",
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "fresh-source-unresolved",
+      "set": "conversion.sourceUnitId",
+      "value": "70000000-0000-4000-8000-00000000000c",
+      "definitions": [
+        {
+          "id": "70000000-0000-4000-8000-00000000000a",
+          "code": {
+            "original": "000012",
+            "normalizedKey": "000012",
+            "normalization": "EXACT_V1"
+          },
+          "dimension": "COUNT",
+          "maximumScale": 0
+        }
+      ],
+      "retained_definition_for_alternate": "absent",
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "cross-dimension-without-evidence",
+      "source_definition": {
+        "id": "70000000-0000-4000-8000-00000000000c",
+        "code": {
+          "original": "kg",
+          "normalizedKey": "kg",
+          "normalization": "EXACT_V1"
+        },
+        "dimension": "MASS",
+        "maximumScale": 0
+      },
+      "conversion_source": "70000000-0000-4000-8000-00000000000c",
+      "conversion_target": "70000000-0000-4000-8000-00000000000a",
+      "evidenceId": null,
+      "expected": "REJECT"
+    },
+    {
+      "variant_id": "cross-dimension-bare-evidence-id",
+      "source_definition": {
+        "id": "70000000-0000-4000-8000-00000000000c",
+        "code": {
+          "original": "kg",
+          "normalizedKey": "kg",
+          "normalization": "EXACT_V1"
+        },
+        "dimension": "MASS",
+        "maximumScale": 0
+      },
+      "conversion_source": "70000000-0000-4000-8000-00000000000c",
+      "conversion_target": "70000000-0000-4000-8000-00000000000a",
+      "evidenceId": "90000000-0000-4000-8000-000000000001",
+      "retained_binding_evidence": "absent",
+      "expected": "REJECT"
+    }
+  ],
+  "review_pack_expected": {
+    "exact_units": [
+      {
+        "id": "70000000-0000-4000-8000-00000000000a",
+        "code": {
+          "original": "000012",
+          "normalizedKey": "000012",
+          "normalization": "EXACT_V1"
+        },
+        "dimension": "COUNT",
+        "maximumScale": 0
+      },
+      {
+        "id": "70000000-0000-4000-8000-00000000000b",
+        "code": {
+          "original": "عبوة",
+          "normalizedKey": "عبوة",
+          "normalization": "EXACT_V1"
+        },
+        "dimension": "COUNT",
+        "maximumScale": 0
+      }
+    ],
+    "skuQuantityScale": 0,
+    "conversion_review": {
+      "id": "80000000-0000-4000-8000-00000000000a",
+      "revision": "0",
+      "sourceUnitId": "70000000-0000-4000-8000-00000000000b",
+      "targetUnitId": "70000000-0000-4000-8000-00000000000a",
+      "reducedRate": "12/1",
+      "meaning": "12 base units per source unit"
+    },
+    "authenticated_publication_product_binding": "40000000-0000-4000-8000-000000000001",
+    "base_price": {
+      "currency": "EGP",
+      "decimal": "7.50",
+      "basis_unit_id": "70000000-0000-4000-8000-00000000000a"
+    },
+    "full_value_requirement": "All listed review identities/codes/dimensions/precisions/endpoints/rate are available exactly, with no truncation or substitution."
+  },
+  "retained_unit_mutations": [
+    {
+      "variant_id": "base-id",
+      "path": "unitDefinitions[base].id",
+      "value": "70000000-0000-4000-8000-00000000000c",
+      "legacy_sku_price_fields_unchanged": true,
+      "expected": "REJECT_ORIGINAL_CONTENT_MISMATCH_KEEP_O_PACK_EXACT"
+    },
+    {
+      "variant_id": "base-code",
+      "path": "unitDefinitions[base].code",
+      "value": {
+        "original": "12",
+        "normalizedKey": "12",
+        "normalization": "EXACT_V1"
+      },
+      "legacy_sku_price_fields_unchanged": true,
+      "expected": "REJECT_ORIGINAL_CONTENT_MISMATCH_KEEP_O_PACK_EXACT"
+    },
+    {
+      "variant_id": "base-dimension",
+      "path": "unitDefinitions[base].dimension",
+      "value": "MASS",
+      "legacy_sku_price_fields_unchanged": true,
+      "expected": "REJECT_ORIGINAL_CONTENT_MISMATCH_KEEP_O_PACK_EXACT"
+    },
+    {
+      "variant_id": "base-precision",
+      "path": "unitDefinitions[base].maximumScale",
+      "value": 1,
+      "legacy_sku_price_fields_unchanged": true,
+      "expected": "REJECT_ORIGINAL_CONTENT_MISMATCH_KEEP_O_PACK_EXACT"
+    },
+    {
+      "variant_id": "source-id",
+      "path": "unitDefinitions[source].id",
+      "value": "70000000-0000-4000-8000-00000000000c",
+      "legacy_sku_price_fields_unchanged": true,
+      "expected": "REJECT_ORIGINAL_CONTENT_MISMATCH_KEEP_O_PACK_EXACT"
+    },
+    {
+      "variant_id": "source-code",
+      "path": "unitDefinitions[source].code",
+      "value": {
+        "original": "عبوة10",
+        "normalizedKey": "عبوة10",
+        "normalization": "EXACT_V1"
+      },
+      "legacy_sku_price_fields_unchanged": true,
+      "expected": "REJECT_ORIGINAL_CONTENT_MISMATCH_KEEP_O_PACK_EXACT"
+    },
+    {
+      "variant_id": "source-dimension",
+      "path": "unitDefinitions[source].dimension",
+      "value": "VOLUME",
+      "legacy_sku_price_fields_unchanged": true,
+      "expected": "REJECT_ORIGINAL_CONTENT_MISMATCH_KEEP_O_PACK_EXACT"
+    },
+    {
+      "variant_id": "source-precision",
+      "path": "unitDefinitions[source].maximumScale",
+      "value": 1,
+      "legacy_sku_price_fields_unchanged": true,
+      "expected": "REJECT_ORIGINAL_CONTENT_MISMATCH_KEEP_O_PACK_EXACT"
+    },
+    {
+      "variant_id": "definitions-omitted",
+      "omit": "unitDefinitions",
+      "legacy_sku_price_fields_unchanged": true,
+      "expected": "REJECT_ORIGINAL_CONTENT_MISMATCH_KEEP_O_PACK_EXACT"
+    }
+  ],
+  "retained_conversion_mutations": [
+    {
+      "variant_id": "conversion-id",
+      "path": "conversion.id",
+      "value": "80000000-0000-4000-8000-00000000000b",
+      "legacy_fields_and_unit_definitions_unchanged": true,
+      "expected": "REJECT_ORIGINAL_CONTENT_MISMATCH_KEEP_O_PACK_EXACT"
+    },
+    {
+      "variant_id": "conversion-revision",
+      "path": "conversion.revision",
+      "value": "1",
+      "legacy_fields_and_unit_definitions_unchanged": true,
+      "expected": "REJECT_ORIGINAL_CONTENT_MISMATCH_KEEP_O_PACK_EXACT"
+    },
+    {
+      "variant_id": "conversion-source",
+      "path": "conversion.sourceUnitId",
+      "value": "70000000-0000-4000-8000-00000000000c",
+      "legacy_fields_and_unit_definitions_unchanged": true,
+      "expected": "REJECT_ORIGINAL_CONTENT_MISMATCH_KEEP_O_PACK_EXACT"
+    },
+    {
+      "variant_id": "conversion-target",
+      "path": "conversion.targetUnitId",
+      "value": "70000000-0000-4000-8000-00000000000c",
+      "legacy_fields_and_unit_definitions_unchanged": true,
+      "expected": "REJECT_ORIGINAL_CONTENT_MISMATCH_KEEP_O_PACK_EXACT"
+    },
+    {
+      "variant_id": "conversion-rate",
+      "path": "conversion.reducedRate",
+      "value": "10/1",
+      "legacy_fields_and_unit_definitions_unchanged": true,
+      "expected": "REJECT_ORIGINAL_CONTENT_MISMATCH_KEEP_O_PACK_EXACT"
+    },
+    {
+      "variant_id": "conversion-evidence",
+      "path": "conversion.evidenceId",
+      "value": "90000000-0000-4000-8000-000000000001",
+      "legacy_fields_and_unit_definitions_unchanged": true,
+      "expected": "REJECT_ORIGINAL_CONTENT_MISMATCH_KEEP_O_PACK_EXACT"
+    },
+    {
+      "variant_id": "conversions-omitted",
+      "path": "conversions",
+      "value": [],
+      "legacy_fields_and_unit_definitions_unchanged": true,
+      "expected": "REJECT_ORIGINAL_CONTENT_MISMATCH_KEEP_O_PACK_EXACT"
+    }
+  ],
+  "unavailable_history_variants": [
+    {
+      "variant_id": "native-capability-absent",
+      "expected": "NO_ACCEPTING_FALLBACK_NO_DEFINITION_DEPENDENT_ADMISSION"
+    },
+    {
+      "variant_id": "initial-snapshot-unavailable",
+      "expected": "NO_ACCEPTING_FALLBACK_NO_DEFINITION_DEPENDENT_ADMISSION"
+    },
+    {
+      "variant_id": "refresh-failed-after-complete-snapshot",
+      "expected": "NO_ACCEPTING_FALLBACK_NO_DEFINITION_DEPENDENT_ADMISSION"
+    },
+    {
+      "variant_id": "ledger-absent",
+      "expected": "NO_ACCEPTING_FALLBACK_NO_DEFINITION_DEPENDENT_ADMISSION"
+    },
+    {
+      "variant_id": "signing-intent-unresolved",
+      "expected": "NO_ACCEPTING_FALLBACK_NO_DEFINITION_DEPENDENT_ADMISSION"
+    },
+    {
+      "variant_id": "history-missing",
+      "expected": "NO_ACCEPTING_FALLBACK_NO_DEFINITION_DEPENDENT_ADMISSION"
+    },
+    {
+      "variant_id": "history-truncated",
+      "expected": "NO_ACCEPTING_FALLBACK_NO_DEFINITION_DEPENDENT_ADMISSION"
+    },
+    {
+      "variant_id": "history-uncertain",
+      "expected": "NO_ACCEPTING_FALLBACK_NO_DEFINITION_DEPENDENT_ADMISSION"
+    },
+    {
+      "variant_id": "history-conflicting",
+      "expected": "NO_ACCEPTING_FALLBACK_NO_DEFINITION_DEPENDENT_ADMISSION"
+    },
+    {
+      "variant_id": "activated-durable-history-unavailable",
+      "expected": "NO_ACCEPTING_FALLBACK_NO_DEFINITION_DEPENDENT_ADMISSION"
+    }
+  ],
+  "master_activation_denial_variants": [
+    {
+      "variant_id": "permission-absent",
+      "signed_content_from": "O-PACK",
+      "expected": "AUTHORITATIVE_DENIAL_BUSINESS_DELTAS_ZERO"
+    },
+    {
+      "variant_id": "explicit-current-deny",
+      "signed_content_from": "O-PACK",
+      "expected": "AUTHORITATIVE_DENIAL_BUSINESS_DELTAS_ZERO"
+    },
+    {
+      "variant_id": "session-revoked",
+      "signed_content_from": "O-PACK",
+      "expected": "AUTHORITATIVE_DENIAL_BUSINESS_DELTAS_ZERO"
+    },
+    {
+      "variant_id": "session-expired",
+      "signed_content_from": "O-PACK",
+      "expected": "AUTHORITATIVE_DENIAL_BUSINESS_DELTAS_ZERO"
+    },
+    {
+      "variant_id": "permission-removed-and-new-policy-activated",
+      "signed_content_from": "O-PACK",
+      "expected": "AUTHORITATIVE_DENIAL_BUSINESS_DELTAS_ZERO"
+    }
+  ],
+  "authoring_revocation_variants": [
+    {
+      "variant_id": "authoring-session-revoked-before-protected-action",
+      "expected": "PROTECTED_ACTION_DENIED_NO_FABRICATED_SUCCESS"
+    },
+    {
+      "variant_id": "native-approver-authority-removed-before-approval",
+      "expected": "PROTECTED_ACTION_DENIED_NO_FABRICATED_SUCCESS"
+    },
+    {
+      "variant_id": "expired-or-stale-session-at-protected-journal-action",
+      "expected": "PROTECTED_ACTION_DENIED_NO_FABRICATED_SUCCESS"
+    }
+  ],
+  "restart_stage_variants": [
+    {
+      "variant_id": "before-stage-commit",
+      "targeted_committed_stage_records_after_restart": 0,
+      "expected_native_originals": 1,
+      "expected_false_success": false
+    },
+    {
+      "variant_id": "after-stage-commit-before-response",
+      "targeted_committed_stage_records_after_restart": 1,
+      "expected_native_originals": 1,
+      "expected_recovered_content": "exact retained original"
+    },
+    {
+      "variant_id": "lost-head-response-completed",
+      "expected_native_originals": 1,
+      "expected_recovered_content": "exact retained original",
+      "additional_signing_after_loss": 0
+    },
+    {
+      "variant_id": "lost-head-response-unresolved",
+      "expected_recovered_state": "unresolved; no completed-original substitute",
+      "additional_signing_after_loss": 0
+    }
+  ],
+  "storage_failure_variants": [
+    "disk-full",
+    "read-only",
+    "failed-write-or-commit"
+  ],
+  "scope_denial_variants": [
+    "wrong-company",
+    "wrong-branch-employee-or-device",
+    "unauthenticated"
+  ],
+  "editor_transition_variants": [
+    "english-to-arabic-to-english",
+    "back-forward-review",
+    "desktop-resize",
+    "android-rotation",
+    "iphone-supported-background-reopen",
+    "ipad-supported-background-reopen",
+    "logout-distinct-employee"
+  ],
+  "existing_meaning_variants": [
+    {
+      "variant_id": "exact-existing-meaning",
+      "definition": {
+        "id": "70000000-0000-4000-8000-00000000000a",
+        "code": {
+          "original": "000012",
+          "normalizedKey": "000012",
+          "normalization": "EXACT_V1"
+        },
+        "dimension": "COUNT",
+        "maximumScale": 0
+      },
+      "expected": "LOCALLY_VALID_NOT_AUTHORITY_PROOF"
+    },
+    {
+      "variant_id": "existing-id-new-dimension",
+      "definition": {
+        "id": "70000000-0000-4000-8000-00000000000a",
+        "code": {
+          "original": "000012",
+          "normalizedKey": "000012",
+          "normalization": "EXACT_V1"
+        },
+        "dimension": "MASS",
+        "maximumScale": 0
+      },
+      "expected": "AUTHORITATIVE_REJECT_KEEP_HISTORY"
+    },
+    {
+      "variant_id": "existing-code-new-id",
+      "definition": {
+        "id": "70000000-0000-4000-8000-00000000000c",
+        "code": {
+          "original": "000012",
+          "normalizedKey": "000012",
+          "normalization": "EXACT_V1"
+        },
+        "dimension": "COUNT",
+        "maximumScale": 0
+      },
+      "expected": "AUTHORITATIVE_REJECT_KEEP_HISTORY"
+    },
+    {
+      "variant_id": "legacy-raw-id-invented-dimension",
+      "definition": {
+        "id": "70000000-0000-4000-8000-00000000000d",
+        "code": {
+          "original": "legacy-unit",
+          "normalizedKey": "legacy-unit",
+          "normalization": "EXACT_V1"
+        },
+        "dimension": "COUNT",
+        "maximumScale": 0
+      },
+      "expected": "AUTHORITATIVE_REJECT_KEEP_HISTORY"
+    },
+    {
+      "variant_id": "existing-conversion-version-new-rate",
+      "retained_conversion": {
+        "id": "80000000-0000-4000-8000-00000000000a",
+        "revision": "0",
+        "sourceUnitId": "70000000-0000-4000-8000-00000000000b",
+        "targetUnitId": "70000000-0000-4000-8000-00000000000a",
+        "reducedRate": "10/1",
+        "evidenceId": null,
+        "productBindingFromPublication": "40000000-0000-4000-8000-000000000001"
+      },
+      "expected": "AUTHORITATIVE_REJECT_KEEP_HISTORY"
+    },
+    {
+      "variant_id": "existing-conversion-version-new-endpoint",
+      "retained_conversion": {
+        "id": "80000000-0000-4000-8000-00000000000a",
+        "revision": "0",
+        "sourceUnitId": "70000000-0000-4000-8000-00000000000c",
+        "targetUnitId": "70000000-0000-4000-8000-00000000000a",
+        "reducedRate": "12/1",
+        "evidenceId": null,
+        "productBindingFromPublication": "40000000-0000-4000-8000-000000000001"
+      },
+      "expected": "AUTHORITATIVE_REJECT_KEEP_HISTORY"
+    }
+  ],
+  "invalid_original_substitutes": [
+    "prepared-pending-proposal",
+    "editor-assembled-non-native-content",
+    "legacy-original-with-unsigned-unit-hints",
+    "changed-review-same-visible-legacy-fields"
+  ],
+  "unresolved_public_contract_questions": [
+    {
+      "id": "Q-LF-CAT-03",
+      "question": "Original LF-CAT-03 gate wording is unassigned/not found in permitted originals; cite the authority contract reference only."
+    },
+    {
+      "id": "Q-RATIO-TEXT",
+      "question": "Acceptance/rejection of integral alternative text spellings is not specified.",
+      "excluded_spellings": [
+        "01",
+        "1.0",
+        "+1",
+        "1e0"
+      ]
+    },
+    {
+      "id": "Q-CONVERSION-WIRE",
+      "question": "Do not invent nested conversion wire ordering/spelling; assert exact public semantics until a complete wire contract is assigned."
+    }
+  ]
+}

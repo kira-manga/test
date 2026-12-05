@@ -1,0 +1,28 @@
+{
+  "amendment_id": "BF-AMEND-001",
+  "design_version": "bootstrap-fresh-v1",
+  "stage": "PRE_LEAD_FREEZE_ADMINISTRATIVE_AMENDMENT",
+  "designer": "/root/qa_bootstrap_fresh",
+  "date": "2026-10-24",
+  "request": "Add explicit stable action/assertion identities without changing existing action strings, assertions or numeric expectations.",
+  "prior_authoring_manifest_sha256": "b96be8fb7961d201f4375d800a39dcbc427421ded041e22b948ac457535e273c",
+  "pre_amendment_file_hashes": {
+    "MANUAL-CHECKLIST.md": "c4d888b19fd2515e0c1fb545ca2bc1e597c666ebf22bad966335bf9d3a4d81d3",
+    "ORACLES.md": "b0d2dfce0d1f2d67e6cc32be587ffcdfee54f0aa4da5a6223a7b1a7a7be49263",
+    "README.md": "709d8aea957573e04d29092746e3fed07fa397271e531b40219363392347df39",
+    "SOURCES.md": "eb8e007bdb397a62a20fd1037b53f28c8b6a7a34910fce88e4fb4e8e85fb5fff",
+    "ambiguities.json": "0710c206c10bb027faa5fec2b462f5b5b275068c79d2d606a39e8dae12110e3b",
+    "cases.json": "720b75a252777ce8efc60c1c812dc56cd27beb8716fd9635d939987c222a648c",
+    "design-validation.json": "58ac8c747a4a9bacabf8fd0926b33b5d764f4859be30bc46bd95e795f1ac56a9",
+    "fixtures.json": "87e9f91dc49642a7e2f0dbdde3d827a1f4d2c9394332381b882d194d9d594c19",
+    "original141-scope.csv": "5d5b2f610d7ea993ed72e8b822e2c56f7ffbbd51f0dc8be85b846761e2dfd58e",
+    "read-inventory.json": "451d65d3c72887c82cc9ec6ef8e25d607bb4b586a626b04314ec5f4a419fa7a6",
+    "authoring-manifest.json": "b96be8fb7961d201f4375d800a39dcbc427421ded041e22b948ac457535e273c"
+  },
+  "pre_amendment_case_count": 68,
+  "pre_amendment_action_count": 144,
+  "pre_amendment_assertion_count": 202,
+  "application_execution": "NONE",
+  "freeze_performed": false,
+  "note": "Receipt preserves prior authoring hashes. Cases, fixtures, oracles, original scenario trace and dependency content are not amended."
+}

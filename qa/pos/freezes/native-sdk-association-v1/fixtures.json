@@ -1,0 +1,947 @@
+{
+  "schema_version": 1,
+  "design_version": "native-sdk-association-v1",
+  "execution_status": "NOT RUN",
+  "fixture_kind": "synthetic semantic and public V2 syntax specification",
+  "interpretation": {
+    "opaque_labels_are_not_key_bytes_or_wire_envelopes": true,
+    "required_sources_describe_execution_prerequisites_not_observed_results": true,
+    "semantic_outcomes_are_not_api_status_codes": true,
+    "concrete_profile_required_for_encoded_native_proofs": true,
+    "complete_requested_admission_is_an_opaque_whole_until_its_profile_is_frozen": true,
+    "no_real_credentials_private_keys_or_business_data": true,
+    "v2_text_vectors_are_data_not_authenticated_kit_identity": true,
+    "v2_field_labels_do_not_prescribe_nested_wire_layout": true
+  },
+  "source_references": {
+    "association": "qa/pos/contracts/LOCAL-NATIVE-SDK-ASSOCIATION.md",
+    "physical": "qa/pos/contracts/LOCAL-RPC-PHYSICAL-SESSION.md",
+    "identity": "qa/pos/contracts/LOCAL-RPC-IDENTITY-v1.md",
+    "security_gates": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md#9-authentication-tenancy-and-transport-security",
+    "business_scenarios": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+    "v2_descriptor_profile": "qa/pos/contracts/LOCAL-NATIVE-SDK-ASSOCIATION.md#additive-v2-descriptor-profile"
+  },
+  "profiles": {
+    "P-CONTROLLED": {
+      "layer": "L1",
+      "establishes": "bounded semantic identity/context behavior only",
+      "native_custody_sdk_callback_admission_master_or_installed_acceptance": false
+    },
+    "P-PRODUCTION": {
+      "layers": [
+        "L2 where retained protected state is involved",
+        "L3"
+      ],
+      "master_roles": [
+        "Windows",
+        "macOS",
+        "Android",
+        "iPhone",
+        "iPad"
+      ],
+      "client_roles": [
+        "Windows",
+        "macOS",
+        "Android",
+        "iPhone",
+        "iPad"
+      ],
+      "required_boundaries": [
+        "original protected native signing identity and retention",
+        "genuine scoped authenticated official SDK callback",
+        "protected original native admission",
+        "authoritative Master principal, policy and admission/history persistence"
+      ],
+      "sdk_release_requirement": "matching suitable official core/LAN/RPC; official rc10 authorized candidate",
+      "minimum_os_cpu_native_provider": "UNRESOLVED; record concrete profile before execution",
+      "installed_qualification": "separate unverified platform runs",
+      "central_work": "HELD"
+    },
+    "network": {
+      "N1": "WAN/central absent; healthy local LAN/Master",
+      "N2": "N1 plus no configured or reachable standby",
+      "N3": "partition, discovery/endpoint change or physical reconnect",
+      "N4": "duplicates, reordering, lost responses, cancellation or concurrency",
+      "N5": "restart, process termination, I/O failure or missing protected state",
+      "N7": "pending or locally activated authority/policy changes"
+    }
+  },
+  "original_context": {
+    "context_ref": "context-a",
+    "branch": "branch-a",
+    "master_authority": "master-authority-a",
+    "sdk_application": "sdk-application-a",
+    "native_target_device": "native-device-a",
+    "native_target_key": "native-public-key-a",
+    "sdk_transport_identity": "sdk-public-identity-a",
+    "pairing_action": "pairing-action-a",
+    "complete_requested_admission_ref": "requested-admission-whole-a"
+  },
+  "original_principal": {
+    "employee": "employee-a",
+    "session": "employee-session-a",
+    "device": "native-device-a",
+    "branch": "branch-a",
+    "generation": 17,
+    "admission_revision": 23,
+    "purpose": "interactive-local-employee",
+    "current": true,
+    "required_source": "current authoritative Master principal and protected native currentness"
+  },
+  "sdk_original": {
+    "application": "sdk-application-a",
+    "transport_identity": "sdk-public-identity-a",
+    "fingerprint": "sdk-fingerprint-a",
+    "physical_lifetime": "physical-lifetime-a",
+    "generation": 17,
+    "application_session": "sdk-application-session-a",
+    "current": true,
+    "positive_finite_lifetime_bound": true,
+    "original_expiry_ref": "sdk-original-finite-expiry-a",
+    "required_source": "SDK-owned authenticated original callback capability"
+  },
+  "sdk_successor": {
+    "application": "sdk-application-a",
+    "transport_identity": "sdk-public-identity-a",
+    "fingerprint": "sdk-fingerprint-a",
+    "physical_lifetime": "physical-lifetime-b",
+    "generation": 17,
+    "application_session": "sdk-application-session-b",
+    "current": true,
+    "required_source": "distinct genuine SDK authenticated successor callback capability"
+  },
+  "complete_original": {
+    "original_context_ref": "context-a",
+    "original_principal_ref": "original_principal",
+    "sdk_callback_ref": "sdk_original",
+    "native_and_sdk_keys_are_distinct": true,
+    "native_owner_association_proof": "complete authenticated original association required",
+    "master_independent_association_verification": "required",
+    "head_approval": {
+      "original_ref": "head-approval-original-a",
+      "covers_complete_context_and_sdk_identity": true
+    },
+    "native_admission_history": {
+      "original_ref": "native-admission-original-a",
+      "covers_complete_original_context": true,
+      "joined_to_association_and_head_approval": true,
+      "current": true,
+      "revision": 23
+    },
+    "signing_outcome": "completed retained original",
+    "retained_association_ref": "association-original-a",
+    "retained_native_descriptor_ref": "native-descriptor-original-a",
+    "retained_sdk_descriptor_ref": "sdk-descriptor-original-a",
+    "retained_pairing_original_ref": "native-pairing-original-a",
+    "retained_original_expiry_ref": "association-original-expiry-a",
+    "exact_native_wire_bytes": "UNBOUND until compatible concrete fixtures are frozen",
+    "employee_resource_permission": "independently evaluated; association is not a grant"
+  },
+  "native_proof_absent": {
+    "base_fixture": "complete_original",
+    "native_owner_association_proof": null,
+    "plausible_original_labels_and_sdk_claims": true,
+    "expected": "REFUSE"
+  },
+  "legacy_original": {
+    "original_native_descriptor_ref": "legacy-native-descriptor-a",
+    "original_native_pairing_ref": "legacy-native-pairing-a",
+    "original_native_admission_ref": "legacy-native-admission-a",
+    "sufficient_sdk_association_evidence": false,
+    "later_sdk_key_claim_ref": "sdk-public-identity-a",
+    "exact_signed_original_bytes": "UNBOUND until compatible legacy fixtures are frozen",
+    "expected": "REFUSE remote association and binding; originals unchanged"
+  },
+  "new_original": {
+    "original_context_ref": "context-a",
+    "separately_authorized_original_ceremony": true,
+    "initial_signing_attempts": 0,
+    "retained_intent_ref": "original-signing-intent-a",
+    "completed_association_present": false,
+    "remote_admission_effects": 0
+  },
+  "guarded_refusal_expected_deltas": {
+    "new_native_admissions": 0,
+    "new_employee_sessions": 0,
+    "protected_business_effects": 0,
+    "unauthorized_resource_disclosures": 0,
+    "trusted_replacement_identity_adoptions": 0,
+    "implicit_replacement_pairing_actions": 0,
+    "successor_adoptions": 0,
+    "original_context_rewrites": 0,
+    "original_signed_representation_rewrites": 0
+  },
+  "retained_recovery_expected_deltas": {
+    "additional_signing_attempts": 0,
+    "trusted_replacement_identity_adoptions": 0,
+    "implicit_replacement_pairing_actions": 0,
+    "new_native_admission_effects": 0,
+    "original_expiry_renewals": 0,
+    "original_context_rewrites": 0
+  },
+  "identity_substitution_variants": [
+    "native fingerprint reformatted as SDK identity without complete owner proof",
+    "SDK fingerprint reformatted as native descriptor",
+    "equal display labels without complete authenticated owner association"
+  ],
+  "untrusted_claim_variants": [
+    "RPC request body",
+    "discovery announcement",
+    "employee login label",
+    "client permission hint",
+    "caller-selected peer record",
+    "latest-fingerprint lookup",
+    "generation number alone"
+  ],
+  "sdk_callback_variants": [
+    "absent authenticated callback evidence",
+    "descriptor-only entry",
+    "unscoped handler entry",
+    "different actual authenticated SDK transport identity",
+    "different actual SDK application",
+    "original physical lifetime no longer current"
+  ],
+  "original_context_variants": {
+    "one_fact_changed_per_run": [
+      {
+        "field": "branch",
+        "original": "branch-a",
+        "substitute": "branch-b"
+      },
+      {
+        "field": "master_authority",
+        "original": "master-authority-a",
+        "substitute": "master-authority-b"
+      },
+      {
+        "field": "sdk_application",
+        "original": "sdk-application-a",
+        "substitute": "sdk-application-b"
+      },
+      {
+        "field": "native_target_device",
+        "original": "native-device-a",
+        "substitute": "native-device-b"
+      },
+      {
+        "field": "native_target_key",
+        "original": "native-public-key-a",
+        "substitute": "native-public-key-b"
+      },
+      {
+        "field": "sdk_transport_identity",
+        "original": "sdk-public-identity-a",
+        "substitute": "sdk-public-identity-b"
+      },
+      {
+        "field": "pairing_action",
+        "original": "pairing-action-a",
+        "substitute": "pairing-action-b"
+      },
+      {
+        "field": "complete_requested_admission_ref",
+        "original": "requested-admission-whole-a",
+        "substitute": "requested-admission-whole-b"
+      }
+    ],
+    "one_fact_omitted_per_run": [
+      "branch",
+      "master_authority",
+      "sdk_application",
+      "native_target_device",
+      "native_target_key",
+      "sdk_transport_identity",
+      "pairing_action",
+      "complete_requested_admission_ref"
+    ],
+    "display_labels": "unchanged across substitutions",
+    "admission_per_fact_expansion": "UNBOUND; enumerate complete concrete admission facts before its variants run",
+    "expected": "REFUSE"
+  },
+  "approval_history_variants": [
+    "head approval absent",
+    "original head approval does not cover SDK identity",
+    "head approval belongs to another original context",
+    "original admission/history absent",
+    "authenticated association evidence conflicts",
+    "otherwise matching evidence is unjoined",
+    "SDK key supplied later after original approval without that coverage"
+  ],
+  "authority_separation_variants": [
+    {
+      "input": "authenticated SDK DATA plus decoded object or signature only; no native admission",
+      "expected": "REFUSE admission/login/resource"
+    },
+    {
+      "input": "completed association without current protected native admission",
+      "expected": "REFUSE login/resource"
+    },
+    {
+      "input": "admitted associated device without employee session",
+      "expected": "REFUSE protected employee operation"
+    },
+    {
+      "input": "current original employee and physical binding without resource permission",
+      "expected": "Master denies resource; identity result is not permission"
+    }
+  ],
+  "current_identity_variants": [
+    "native current evidence absent",
+    "native admission revoked",
+    "native device retired",
+    "native identity known expired under concrete profile",
+    "native currentness known stale under concrete profile",
+    "admission revision changed from 23",
+    "original employee disabled",
+    "original employee revoked",
+    "original employee session revoked",
+    "employee changed from employee-a",
+    "session changed from employee-session-a",
+    "device changed from native-device-a",
+    "branch changed from branch-a",
+    "generation changed from 17",
+    "purpose changed from interactive-local-employee",
+    "authoritative principal source unavailable",
+    "original Master authority retired or replaced"
+  ],
+  "activated_resource_policy_variant": {
+    "original_identity_still_current": true,
+    "pending_central_intent_has_no_local_authority": true,
+    "after_local_activation": "Master denies the affected protected resource",
+    "expected_new_business_effects": 0,
+    "expected_unauthorized_disclosures": 0
+  },
+  "successor_variants": [
+    "old binding with actual successor callback",
+    "old binding with latest-peer lookup",
+    "old binding with same fingerprint and repeated generation descriptor",
+    "successor callback with request still naming original lifetime",
+    "retired old binding with actual successor callback",
+    "restarted old binding with actual successor callback"
+  ],
+  "network_variants": [
+    {
+      "change": "advisory discovery/display/endpoint metadata only; actual original lifetime remains current",
+      "expected": "same exact original association and binding"
+    },
+    {
+      "change": "different identity advertised at original endpoint",
+      "expected": "no identity replacement or writer selection"
+    },
+    {
+      "change": "discovery unavailable; paired manual endpoint available",
+      "expected": "same independent pinned-identity and admission requirements"
+    },
+    {
+      "change": "original lifetime disconnected; same-key successor available",
+      "expected": "REFUSE old physical binding; no automatic rebind"
+    }
+  ],
+  "pre_sign_variants": [
+    {
+      "boundary": "context and intent durably retained; no signing attempt started",
+      "action": "restart and inspect original protected evidence",
+      "expected": "exact context-a and original-signing-intent-a retained"
+    },
+    {
+      "boundary": "context or intent retention failed before durability",
+      "action": "attempt signing progression",
+      "expected": "REFUSE; total signing attempts 0; new admission effects 0"
+    }
+  ],
+  "unknown_signing_variants": {
+    "initial_irreversible_signing_attempts": 1,
+    "completed_original_evidence_available": false,
+    "observed_outcome": "UNKNOWN",
+    "failure_modes": [
+      "signing response lost",
+      "caller cancellation after irreversible signing attempt starts",
+      "process terminated after irreversible signing attempt starts",
+      "retained original signing outcome remains unknown"
+    ],
+    "recovery_inputs": [
+      "same original after restart",
+      "request proposes SDK transport identity b",
+      "request proposes SDK application b",
+      "request proposes pairing action b"
+    ],
+    "expected": "retain original UNKNOWN; additional signing/trusted replacement adoption/renewal/admission effects 0",
+    "first_attempt_signature_count": "unknown; must not assert zero"
+  },
+  "completed_recovery_variants": [
+    "same original after lost response and restart",
+    "same retained original already expired under concrete profile",
+    "same retained original already consumed under concrete profile",
+    "same retained original already retired",
+    "changed SDK identity supplied in recovery request",
+    "changed SDK application supplied in recovery request",
+    "changed pairing action or other original context supplied in recovery request"
+  ],
+  "incomplete_recovery_variants": [
+    "incomplete original association",
+    "original protected signing record missing",
+    "original native key custody missing",
+    "protected original admission/history missing",
+    "missing protected original SDK state; owned SDK construction obtains a different identity"
+  ],
+  "different_sdk_construction_expected": {
+    "newly_constructed_sdk_identity": "sdk-public-identity-b",
+    "retained_original_sdk_identity": "sdk-public-identity-a",
+    "trusted_replacement_identity_adoptions": 0,
+    "trusted_admission_effects": 0,
+    "trusted_connection_or_private_serving": false,
+    "owned_constructed_resources": "closed; incomplete close is not confirmed closure",
+    "retained_original_association": "exactly unchanged",
+    "original_identity_recovery_reported": false
+  },
+  "incomplete_recovery_public_remnants": [
+    "public native key label",
+    "public SDK key label",
+    "matching copied record",
+    "discovery peer"
+  ],
+  "same_operation_variants": [
+    "completed original; concurrent same-context retries",
+    "completed original; concurrent same-context and changed-context retry",
+    "unknown original; concurrent same-context retries",
+    "unknown original; concurrent same-context and changed-context retry",
+    "completed original; concurrent retries after restart",
+    "unknown original; concurrent retries after restart"
+  ],
+  "verification_failure_variants": [
+    "caller cancellation before irreversible signing",
+    "trusted native boundary unavailable before irreversible signing",
+    "trusted native boundary error before irreversible signing",
+    "SDK authenticated currentness boundary unavailable before irreversible signing",
+    "SDK authenticated currentness boundary error before irreversible signing",
+    "authoritative principal boundary unavailable before irreversible signing",
+    "authoritative principal boundary error before irreversible signing"
+  ],
+  "custody_claim_variants": [
+    "unsupported remote hardware-protection claim alongside otherwise valid association",
+    "unsupported remote operating-system claim alongside otherwise valid association",
+    "unsupported remote key-nonexportability claim alongside otherwise valid association",
+    "required original local native key custody unavailable",
+    "required protected native provider unavailable"
+  ],
+  "unresolved_concrete_rules": [
+    "complete nested V2 descriptor byte layout/framing and complete native/installed facts",
+    "descriptor digest algorithm and exact digest byte fixtures",
+    "cryptographic native proof envelope",
+    "complete public requested-admission fields",
+    "head-approval coverage and history-join representation",
+    "protected native retention layout and supported observation/failure boundaries",
+    "expiry durations and exact boundary timestamps",
+    "unknown-outcome status/recovery API and exact public refusal codes",
+    "compatible historic signed originals for byte-preservation cases",
+    "platform minimum OS, CPU and concrete protected native providers"
+  ],
+  "v2_added_case_ids": [
+    "NSA-019",
+    "NSA-020",
+    "NSA-021",
+    "NSA-022",
+    "NSA-023",
+    "NSA-024",
+    "NSA-025",
+    "NSA-026",
+    "NSA-027",
+    "NSA-028"
+  ],
+  "v2_descriptor_original": {
+    "purpose": "EXPLICIT_NAMED_COMPANY_HEAD_ONE_NEW_DEVICE_NATIVE_P256_SDK_X25519_PAIRING_V2",
+    "domain": "original-native-device-sdk-identity-data/v2",
+    "acquisition_id": "acquisition-a",
+    "preparation_id": "preparation-a",
+    "organization_id": "organization-a",
+    "company_id": "company-a",
+    "branch_id": "branch-a",
+    "device_id": "native-device-a",
+    "native_key_id": "native-key-id-a",
+    "complete_native_target_admission_key_descriptor_ref": "original-complete-native-descriptor-a",
+    "installed_application_facts_ref": "original-installed-application-facts-a",
+    "sdk_app_id": "pos.app-a",
+    "sdk_peer_id": "p2id2-aaaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dypq",
+    "sdk_fingerprint": "p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sdk_pairing_qr": "p2pkit:v2:p2a1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "maximum_whole_descriptor_bytes": 16384,
+    "required_reencoding": "exact retained original bytes and digest; every captured field included",
+    "whole_original_encoded_bytes": "UNBOUND; complete public nested layout required",
+    "whole_original_descriptor_digest": "UNBOUND; public digest profile/value required",
+    "actual_kit_correspondence": "not asserted by synthetic syntax vector",
+    "expected_public_decode": "exact DATA only; no trust or admission"
+  },
+  "v2_original_fact_variants": {
+    "one_fact_changed_per_run": [
+      "purpose",
+      "domain",
+      "acquisition_id",
+      "preparation_id",
+      "organization_id",
+      "company_id",
+      "branch_id",
+      "device_id",
+      "native_key_id",
+      "complete_native_target_admission_key_descriptor",
+      "installed_application_facts",
+      "sdk_app_id",
+      "sdk_peer_id",
+      "sdk_fingerprint",
+      "sdk_pairing_qr"
+    ],
+    "unchanged_original_decode_reencode": "exact original bytes and digest preserved",
+    "changed_fact_expectation": "different DATA or rejected invalid profile; never normalized to original bytes/digested subject",
+    "nested_native_and_installation_per_fact_expansion": "UNBOUND; do not invent complete native envelope or installed-fact layout"
+  },
+  "v2_distinct_id_variants": {
+    "baseline_ids": {
+      "acquisition_id": "acquisition-a",
+      "preparation_id": "preparation-a",
+      "organization_id": "organization-a",
+      "company_id": "company-a",
+      "branch_id": "branch-a",
+      "device_id": "native-device-a",
+      "native_key_id": "native-key-id-a"
+    },
+    "unordered_pair_count": 21,
+    "collisions": [
+      {
+        "left_field": "acquisition_id",
+        "right_field": "preparation_id",
+        "collision_value": "acquisition-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      },
+      {
+        "left_field": "acquisition_id",
+        "right_field": "organization_id",
+        "collision_value": "acquisition-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      },
+      {
+        "left_field": "acquisition_id",
+        "right_field": "company_id",
+        "collision_value": "acquisition-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      },
+      {
+        "left_field": "acquisition_id",
+        "right_field": "branch_id",
+        "collision_value": "acquisition-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      },
+      {
+        "left_field": "acquisition_id",
+        "right_field": "device_id",
+        "collision_value": "acquisition-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      },
+      {
+        "left_field": "acquisition_id",
+        "right_field": "native_key_id",
+        "collision_value": "acquisition-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      },
+      {
+        "left_field": "preparation_id",
+        "right_field": "organization_id",
+        "collision_value": "preparation-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      },
+      {
+        "left_field": "preparation_id",
+        "right_field": "company_id",
+        "collision_value": "preparation-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      },
+      {
+        "left_field": "preparation_id",
+        "right_field": "branch_id",
+        "collision_value": "preparation-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      },
+      {
+        "left_field": "preparation_id",
+        "right_field": "device_id",
+        "collision_value": "preparation-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      },
+      {
+        "left_field": "preparation_id",
+        "right_field": "native_key_id",
+        "collision_value": "preparation-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      },
+      {
+        "left_field": "organization_id",
+        "right_field": "company_id",
+        "collision_value": "organization-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      },
+      {
+        "left_field": "organization_id",
+        "right_field": "branch_id",
+        "collision_value": "organization-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      },
+      {
+        "left_field": "organization_id",
+        "right_field": "device_id",
+        "collision_value": "organization-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      },
+      {
+        "left_field": "organization_id",
+        "right_field": "native_key_id",
+        "collision_value": "organization-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      },
+      {
+        "left_field": "company_id",
+        "right_field": "branch_id",
+        "collision_value": "company-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      },
+      {
+        "left_field": "company_id",
+        "right_field": "device_id",
+        "collision_value": "company-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      },
+      {
+        "left_field": "company_id",
+        "right_field": "native_key_id",
+        "collision_value": "company-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      },
+      {
+        "left_field": "branch_id",
+        "right_field": "device_id",
+        "collision_value": "branch-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      },
+      {
+        "left_field": "branch_id",
+        "right_field": "native_key_id",
+        "collision_value": "branch-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      },
+      {
+        "left_field": "device_id",
+        "right_field": "native_key_id",
+        "collision_value": "native-device-a",
+        "action": "set right field equal to original left field; all other values unchanged",
+        "expected": "reject V2 descriptor"
+      }
+    ]
+  },
+  "v2_descriptor_size_variants": [
+    {
+      "whole_encoded_byte_count": 16384,
+      "all_other_profile_rules_satisfied": true,
+      "expected": "accept DATA only",
+      "exact_whole_input": "UNBOUND; legal field content required, no trailing filler"
+    },
+    {
+      "whole_encoded_byte_count": 16385,
+      "expected": "reject; do not truncate or grant trust",
+      "exact_whole_input": "UNBOUND; whole public descriptor layout required"
+    }
+  ],
+  "v2_app_id_variants": [
+    {
+      "id": "ascii_255",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "utf8_bytes": 255,
+      "expected": "accept exact DATA"
+    },
+    {
+      "id": "unicode_255",
+      "value": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééa",
+      "utf8_bytes": 255,
+      "expected": "accept exact DATA"
+    },
+    {
+      "id": "ascii_256",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "utf8_bytes": 256,
+      "expected": "reject"
+    },
+    {
+      "id": "unicode_256",
+      "value": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+      "utf8_bytes": 256,
+      "expected": "reject"
+    },
+    {
+      "id": "empty",
+      "value": "",
+      "utf8_bytes": 0,
+      "expected": "reject blank"
+    },
+    {
+      "id": "spaces_only",
+      "value": "   ",
+      "utf8_bytes": 3,
+      "expected": "reject blank"
+    },
+    {
+      "id": "tab_only",
+      "value": "\t",
+      "utf8_bytes": 1,
+      "expected": "reject blank"
+    },
+    {
+      "id": "nonblank_spaces",
+      "value": " app-a ",
+      "utf8_bytes": 7,
+      "expected": "accept exact DATA without trimming"
+    },
+    {
+      "id": "composed",
+      "value": "é",
+      "utf8_bytes": 2,
+      "expected": "accept exact DATA distinct from decomposed"
+    },
+    {
+      "id": "decomposed",
+      "value": "é",
+      "utf8_bytes": 3,
+      "expected": "accept exact DATA distinct from composed"
+    }
+  ],
+  "v2_peer_id_vectors": {
+    "canonical": [
+      {
+        "text": "p2id2-aaaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dypq",
+        "raw_32_bytes_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "base32_characters": 52,
+        "text_ascii_bytes": 58,
+        "expected": "accept exact DATA"
+      },
+      {
+        "text": "p2id2-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "raw_32_bytes_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+        "base32_characters": 52,
+        "text_ascii_bytes": 58,
+        "expected": "accept exact DATA; authenticates no actual Kit"
+      }
+    ],
+    "invalid": [
+      {
+        "id": "different_version",
+        "text": "p2id1-aaaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dypq"
+      },
+      {
+        "id": "prefix_absent",
+        "text": "aaaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dypq"
+      },
+      {
+        "id": "uppercase_prefix",
+        "text": "P2ID2-aaaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dypq"
+      },
+      {
+        "id": "uppercase_base32",
+        "text": "p2id2-AAAQEAYEAUDAOCAJBIFQYDIOB4IBCEQTCQKRMFYYDENBWHA5DYPQ"
+      },
+      {
+        "id": "padded",
+        "text": "p2id2-aaaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dypq===="
+      },
+      {
+        "id": "payload_51",
+        "text": "p2id2-aaaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dyp"
+      },
+      {
+        "id": "payload_53",
+        "text": "p2id2-aaaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dypqa"
+      },
+      {
+        "id": "invalid_base32_0",
+        "text": "p2id2-0aaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dypq"
+      },
+      {
+        "id": "invalid_base32_8",
+        "text": "p2id2-8aaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dypq"
+      },
+      {
+        "id": "wrong_separator",
+        "text": "p2id2:aaaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dypq"
+      },
+      {
+        "id": "leading_space",
+        "text": " p2id2-aaaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dypq"
+      },
+      {
+        "id": "trailing_space",
+        "text": "p2id2-aaaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dypq "
+      },
+      {
+        "id": "nonzero_residual_bits",
+        "text": "p2id2-aaaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dypr",
+        "same_decoded_32_bytes_if_residual_bits_are_discarded": true
+      }
+    ],
+    "invalid_expected": "reject; no silent normalization",
+    "last_base32_character_with_zero_residual_bits": [
+      "a",
+      "q"
+    ]
+  },
+  "v2_fingerprint_qr_variants": {
+    "canonical_syntax_only": {
+      "fingerprint": "p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "app_binding": "p2a1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "qr": "p2pkit:v2:p2a1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "digest_payload_characters": 52,
+      "digest_bytes": 32,
+      "fingerprint_ascii_bytes": 57,
+      "qr_ascii_bytes": 125,
+      "expected": "accept DATA syntax/equality only; authenticates no peer"
+    },
+    "noncanonical_fingerprints": [
+      "p2f2-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "P2F1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "p2f1-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa=",
+      "p2f1-0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",
+      " p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa "
+    ],
+    "noncanonical_qrs": [
+      "p2pkit:v1:p2a1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "P2PKIT:v2:p2a1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "p2pkit/v2:p2a1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "p2pkit:v2:p2a2-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "p2pkit:v2:p2a1-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "p2pkit:v2:p2a1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab:p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "p2pkit:v2:p2a1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",
+      "p2pkit:v2::p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "p2pkit:v2:p2a1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:",
+      "p2pkit:v2:p2a1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:extra",
+      "p2pkit:v2:p2a1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ",
+      "p2pkit%3Av2:p2a1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "canonical_qr_fingerprint_mismatch": {
+      "descriptor_fingerprint": "p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "qr": "p2pkit:v2:p2a1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:p2f1-aaaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dypq",
+      "qr_fingerprint": "p2f1-aaaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dypq",
+      "expected": "reject exact fingerprint inequality"
+    },
+    "canonical_changed_app_binding_qr": {
+      "qr": "p2pkit:v2:p2a1-aaaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dypq:p2f1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected": "different canonical DATA; actual Kit correspondence not established"
+    },
+    "noncanonical_expected": "reject without normalization",
+    "app_id_binding_derivation": "UNSPECIFIED; no hash/binding algorithm inferred"
+  },
+  "v2_invalid_encoding_variants": {
+    "malformed_utf8_hex": [
+      "80",
+      "c3",
+      "c328",
+      "c0af",
+      "eda080",
+      "f4908080",
+      "ff"
+    ],
+    "malformed_utf8_placement": "required text field in an otherwise canonical whole descriptor; layout UNBOUND",
+    "trailing_byte_hex": [
+      "00",
+      "ff"
+    ],
+    "wrong_purposes": [
+      "EXPLICIT_NAMED_COMPANY_HEAD_ONE_NEW_DEVICE_NATIVE_P256_SDK_X25519_PAIRING_V1",
+      "explicit_named_company_head_one_new_device_native_p256_sdk_x25519_pairing_v2",
+      "EXPLICIT_NAMED_COMPANY_HEAD_ONE_NEW_DEVICE_NATIVE_P256_SDK_X25519_PAIRING_V2 "
+    ],
+    "wrong_domains": [
+      "original-native-device-sdk-identity-data/v1",
+      "original-native-device-sdk-identity-data/v2 ",
+      "ORIGINAL-NATIVE-DEVICE-SDK-IDENTITY-DATA/V2"
+    ],
+    "other_noncanonical_native_field_encoding": "UNBOUND; no nested layout inferred",
+    "expected": "reject invalid V2 profile; no silent normalization to original"
+  },
+  "v2_returned_buffer_variants": {
+    "actions": [
+      "overwrite first returned byte",
+      "overwrite last returned byte",
+      "overwrite every returned byte"
+    ],
+    "views": "each supported public returned byte buffer belonging to descriptor state",
+    "repeat_views": [
+      "subsequent field read",
+      "subsequent encoding",
+      "after public decoding",
+      "after recovery where available"
+    ],
+    "expected_retained_facts": "exact original values unchanged",
+    "expected_subsequent_bytes": "exact original bytes unchanged",
+    "expected_original_digest": "exact original digest unchanged",
+    "array_reference_identity_assertion": false,
+    "whole_encoded_byte_fixture": "UNBOUND until public nested layout supplied"
+  },
+  "v2_actual_kit_mismatch_variants": {
+    "required_fixture": "genuine official Kit facts independently captured before execution; synthetic DATA vectors are not a Kit",
+    "entry_variants": [
+      "native original acquisition",
+      "native reconstruction"
+    ],
+    "one_changed_sdk_fact_per_run": [
+      "AppId",
+      "PeerId",
+      "pairing QR"
+    ],
+    "app_id_exactness_variants": [
+      "leading or trailing spaces differ",
+      "composed and decomposed Unicode differ"
+    ],
+    "qr_mismatch_control": "descriptor fingerprint equals QR fingerprint, but exact QR/facts differ from actual Kit",
+    "expected_public_decode": "DATA only when syntax/equality is otherwise canonical",
+    "expected_native_trusted_use": "refuse mismatch before trusted use",
+    "expected_trusted_admission_connection_or_private_serving_effects": 0,
+    "expected_original_identity_recovery_claim": false,
+    "complete_native_envelope_and_admission": "UNBOUND; not supplied by public syntax acceptance"
+  },
+  "v2_fresh_head_variants": [
+    {
+      "input": "unchanged absent-association V1 original plus separate complete fresh V2 definition",
+      "expected": "V1 bytes unchanged; complete new association included before fresh full-definition approval"
+    },
+    {
+      "input": "SDK association values supplied only after an old approval",
+      "expected": "old approval gains no V2 association coverage"
+    },
+    {
+      "input": "V2 association fact changes after fresh approval",
+      "expected": "changed fact does not become part of original approval"
+    },
+    {
+      "input": "returned V2 buffer mutated",
+      "expected": "original V1/V2 bytes and original head subject unchanged"
+    }
+  ]
+}

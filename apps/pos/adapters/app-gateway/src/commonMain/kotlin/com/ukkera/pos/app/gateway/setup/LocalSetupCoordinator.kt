@@ -77,9 +77,11 @@ import com.ukkera.pos.app.setup.LocalSetupMasterBackupView
 import com.ukkera.pos.recovery.store.MasterBackupOutcome
 import com.ukkera.pos.recovery.store.MasterBackupTrigger
 import com.ukkera.pos.recovery.store.MasterBackupVerification
+import com.ukkera.pos.recovery.store.MasterRecordedRestoreMigrationCoordinator
+import com.ukkera.pos.recovery.store.MasterRecordedRestoreOutcome
+import com.ukkera.pos.recovery.store.MasterRestoreAnchorResolver
 import com.ukkera.pos.recovery.store.MasterRestoreApproval
 import com.ukkera.pos.recovery.store.MasterRestoreAuthority
-import com.ukkera.pos.recovery.store.MasterRestoreOutcome
 import com.ukkera.pos.recovery.store.MasterRestoreRefusal
 import com.ukkera.pos.recovery.store.MasterStateBackupService
 import com.ukkera.pos.recovery.store.MasterStateSnapshotSource
@@ -116,6 +118,7 @@ import com.ukkera.pos.security.SelfOwnedNativeReadResult
 import com.ukkera.pos.types.DomainId
 import dev.p2pkit.core.AppId
 import kotlin.concurrent.Volatile
+import kotlin.time.Clock
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -171,8 +174,11 @@ public class LocalSetupCoordinator(
     private var branchAction: LocalProvisionerPendingAction? = null
     private var retainedPreparation: SelfOwnedAllocationCoordinatesV1? = null
     private var freshTargetOriginal: LocalSetupFreshDeviceTargetOriginal? = null
+    private var retainedReadmissionOriginal: LocalSetupRetainedReadmissionOriginal? = null
     // A terminal attachment remains bound to this exact native owner/configuration. Neither
     // failed construction nor LAN-only close re-arms another factory in this setup lifetime.
+    // Explicit readmission alone may release a confirmed-closed original and reopen that
+    // SAME target existing-only; it never restarts the old connection or creates a target.
     private var lanAttachment: LanAttachment? = null
     private var lanNetworks: List<LocalSetupLanNetwork> = emptyList()
     private var active: Work? = null
@@ -913,12 +919,30 @@ public class LocalSetupCoordinator(
                     return@operation
                 }
                 val approval = MasterRestoreApproval(binding.request.requestId, binding.installationId)
-                when (val outcome = service.restore(backupId, approval, backups.restoreTarget)) {
-                    is MasterRestoreOutcome.Held -> publishMasterBackups(service,
-                        LocalSetupMasterBackupOutcome.RESTORE_HELD, outcome.backupId)
-                    is MasterRestoreOutcome.Refused -> publishMasterBackups(service,
+                val anchorResolver = MasterRestoreAnchorResolver(
+                    service = service,
+                    custody = backups.keys,
+                    expectedScope = binding.scope,
+                    expectedInstallationId = binding.installationId,
+                )
+                val recordedRestore = MasterRecordedRestoreMigrationCoordinator(
+                    service = service,
+                    anchorResolver = anchorResolver,
+                    targetSchemaVersion = backups.targetSchemaVersion,
+                    supportedSourceSchemas = backups.configuration.supportedRestoreSchemas,
+                    clock = { Clock.System.now().toEpochMilliseconds() },
+                )
+                when (val outcome = recordedRestore.restoreAndMigrate(
+                    backupId = backupId,
+                    approval = approval,
+                    target = backups.restoreTarget,
+                    migrationRunner = backups.migrationRunner,
+                )) {
+                    is MasterRecordedRestoreOutcome.HeldAndRecorded -> publishMasterBackups(service,
+                        LocalSetupMasterBackupOutcome.RESTORE_HELD, backupId)
+                    is MasterRecordedRestoreOutcome.Refused -> publishMasterBackups(service,
                         LocalSetupMasterBackupOutcome.RESTORE_REFUSED, backupId, outcome.reason.name)
-                    is MasterRestoreOutcome.Quarantined -> publishMasterBackups(service,
+                    is MasterRecordedRestoreOutcome.Quarantined -> publishMasterBackups(service,
                         LocalSetupMasterBackupOutcome.RESTORE_QUARANTINED, backupId, outcome.reason.name)
                 }
             }
@@ -1102,10 +1126,9 @@ public class LocalSetupCoordinator(
     private fun watchOriginalClient(target: Target, master: LocalSetupMaster) {
         target.watchClient(scope.launch {
             master.mode.collect { mode ->
-                if (mode != LocalMasterLifecycleMode.OPERATIONAL) {
-                    services.withdrawClient(target)
+                if (mode != LocalMasterLifecycleMode.OPERATIONAL && target.denyTokenOnce()) {
                     withSetupLock(gate) {
-                        if (native === target && !retiring) {
+                        if (native === target && !retiring && view.localClientConnected) {
                             view = view.copy(localClientConnected = false, firstClientEnrollmentAvailable = false,
                                 firstClientEnrollmentContinuationAvailable = false,
                                 localClientConnectionAvailable = false, problem = LocalSetupProblem.RUNTIME_PUBLICATION_HELD,
@@ -1348,20 +1371,42 @@ public class LocalSetupCoordinator(
         }
     }
 
-    override fun recoverLanClient(): Unit = recoverLanClient(false)
+    override fun recoverLanClient(): Unit = recoverLanClient(automatic = false, replacementInput = null)
 
-    private fun recoverLanClient(automatic: Boolean) {
+    override fun recoverLanClientWithNetwork(input: LocalSetupLanInput): Unit =
+        recoverLanClient(automatic = false, replacementInput = input)
+
+    private fun LocalSetupLanSettings.matchesObservedNetwork(observed: List<LocalSetupLanNetwork>): Boolean =
+        observed.any { it.interfaceName == lan.interfaceName && it.localAddress == lan.localAddress }
+
+    private fun recoverLanClient(automatic: Boolean, replacementInput: LocalSetupLanInput?) {
         start(LocalSetupWork.CONNECTING_LAN_CLIENT, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING), allowLocked = automatic) {
             val attachment = lanAttachment as? LanClient ?: throw OriginalRequired()
             requireOriginal(lanClientRetainedLocked(attachment) && attachment.captured &&
                 attachment.status in setOf(LocalSetupLanStatus.CONNECTED, LocalSetupLanStatus.UNAVAILABLE) &&
                 attachment.authenticationDenialFailure == null)
+            val replacementSettings = replacementInput?.let { input ->
+                LocalSetupLanSettings.from(
+                    LocalSetupLanInput(
+                        allowedSubnets = input.allowedSubnets,
+                        interfaceName = input.interfaceName,
+                        localAddress = input.localAddress,
+                        listenPort = input.listenPort,
+                        credentialAction = attachment.settings.credentialAction,
+                        workflow = attachment.settings.workflow,
+                        actorIntentAction = attachment.settings.actorIntentAction,
+                        advertiseHost = attachment.settings.advertiseHost,
+                    ),
+                )
+            }
             val endpoint = attachment.selectedEndpoint
             operation {
                 var recovered = false
                 try {
+                    val observed = runCatching { services.observeLanNetworks().take(64).toList() }.getOrNull()
                     withSetupLock(gate) {
                         requireOriginal(lanClientRetainedLocked(attachment))
+                        if (observed != null) lanNetworks = observed
                         withdrawLanAuthenticationLocked(attachment)
                         requireOriginal(attachment.authenticationDenialFailure == null)
                         attachment.status = LocalSetupLanStatus.CONNECTING
@@ -1377,21 +1422,50 @@ public class LocalSetupCoordinator(
                         check(attachment.discoveryObserver === oldObserver)
                         attachment.discoveryObserver = null
                     }
-                    attachment.value.recoverTransport()
+                    val departedLocalNetwork = replacementSettings == null &&
+                        observed != null && observed.isNotEmpty() &&
+                        !attachment.settings.matchesObservedNetwork(observed)
+                    if (departedLocalNetwork) {
+                        attachment.value.retireTransportForReselection()
+                        withSetupLock(gate) {
+                            if (retiring || lanAttachment !== attachment) return@withSetupLock
+                            attachment.authentication = null
+                            attachment.selectedCandidateId = null
+                            attachment.observedEndpoint = null
+                            attachment.endpoint = null
+                            attachment.discoveryActive = false
+                            attachment.discoveredMasters = emptyList()
+                            attachment.networkReselectionRequired = true
+                            attachment.status = LocalSetupLanStatus.UNAVAILABLE
+                            problemLocked(LocalSetupProblem.NATIVE_UNAVAILABLE)
+                        }
+                        return@operation
+                    }
+                    attachment.value.recoverTransport(replacementSettings)
                     recovered = true
-                    withSetupLock(gate) {
+                    val activeSettings = withSetupLock(gate) {
                         requireOriginal(lanClientRetainedLocked(attachment))
+                        if (replacementSettings != null) attachment.settings = replacementSettings
+                        attachment.networkReselectionRequired = false
                         attachment.authentication = null
                         attachment.selectedCandidateId = null
                         attachment.observedEndpoint = null
                         view = view.copy(problem = null, nativeProblem = null)
                         publishLocked()
+                        attachment.settings
                     }
-                    if (endpoint != null) {
-                        attachment.value.connect(endpoint)
+                    val reconnectEndpoint = endpoint?.takeIf { activeSettings.lan.allows(it.address) }
+                    if (replacementSettings != null) {
+                        lanLaunchRecord?.retainClient(attachment.actionId, replacementSettings, reconnectEndpoint)
+                    }
+                    if (reconnectEndpoint != null) {
+                        attachment.value.connect(reconnectEndpoint)
                         publishLanAuthentication(attachment)
-                        publishLanEndpoint(attachment, endpoint)
+                        publishLanEndpoint(attachment, reconnectEndpoint)
                     } else {
+                        withSetupLock(gate) {
+                            if (lanClientRetainedLocked(attachment)) attachment.selectedEndpoint = null
+                        }
                         observeDiscoveredMasters(attachment)
                         attachment.value.startDiscovery()
                         withSetupLock(gate) {
@@ -1399,6 +1473,22 @@ public class LocalSetupCoordinator(
                             attachment.discoveryActive = true
                             publishLocked()
                         }
+                    }
+                } catch (_: LocalSetupLanClientNetworkUnavailable) {
+                    val refreshed = runCatching { services.observeLanNetworks().take(64).toList() }.getOrNull()
+                    withSetupLock(gate) {
+                        if (retiring || lanAttachment !== attachment) return@withSetupLock
+                        if (refreshed != null) lanNetworks = refreshed
+                        withdrawLanAuthenticationLocked(attachment)
+                        attachment.authentication = null
+                        attachment.selectedCandidateId = null
+                        attachment.observedEndpoint = null
+                        attachment.endpoint = null
+                        attachment.discoveryActive = false
+                        attachment.discoveredMasters = emptyList()
+                        attachment.networkReselectionRequired = true
+                        attachment.status = LocalSetupLanStatus.UNAVAILABLE
+                        problemLocked(LocalSetupProblem.NATIVE_UNAVAILABLE)
                     }
                 } catch (_: Throwable) {
                     if (recovered) { lanObservationFailed(attachment); return@operation }
@@ -1438,8 +1528,9 @@ public class LocalSetupCoordinator(
                             }
                             when {
                                 attachment.status == LocalSetupLanStatus.UNAVAILABLE &&
+                                    !attachment.networkReselectionRequired &&
                                     attachment.authenticationDenialFailure == null -> {
-                                    recoverLanClient(true)
+                                    recoverLanClient(automatic = true, replacementInput = null)
                                     retryDelay = (retryDelay * 2).coerceAtMost(30_000L)
                                 }
                                 attachment.status == LocalSetupLanStatus.CONNECTING && attachment.discoveryActive -> {
@@ -2006,6 +2097,239 @@ public class LocalSetupCoordinator(
         }
     }
 
+    override fun openRetainedClientReadmission() {
+        start(LocalSetupWork.READING_FRESH_DEVICE_PAIRING, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING,
+            LocalSetupPhase.CHOOSE_ROUTE), allowRetainedClientReadmission = true) {
+            val original = freshTargetOriginal ?: LocalSetupFreshDeviceTargetOriginal().also { freshTargetOriginal = it }
+            operation {
+                requireFreshPairingJournal().target()?.let { original.retainRecord(it) }
+                requireOriginal(original.record != null)
+                val old = native as? FreshDeviceTarget
+                val lan = lanAttachment
+                if (lan != null) {
+                    requireOriginal(lan is LanClient && old != null && lan.owner === old)
+                    lanLaunchRecord?.retainStop()
+                    closeLanOwned(lan) // Withdraws authentication and awaits every actual journal/RPC close.
+                    old!!.value.close() // Release the outer target slot only after that confirmed close.
+                    withSetupLock(gate) {
+                        requireOriginal(lanAttachment === lan && native === old && lan.status == LocalSetupLanStatus.CLOSED)
+                        lanAttachment = null; native = null
+                    }
+                }
+                presentFreshTarget(original, LocalSetupFreshDevicePairingStage.ORIGINAL_UNAVAILABLE)
+                val owner = (native as? FreshDeviceTarget) ?: acquireFreshTarget(original, null) ?: return@operation
+                if (!readFreshTarget(owner, original)) return@operation
+                val action = requireNotNull(original.responseActionId)
+                val approved = when (val read = owner.value.recoverApprovedMaster(action)) {
+                    is LocalSetupFreshDeviceTargetResult.Value -> read.value
+                    is LocalSetupFreshDeviceTargetResult.Unavailable -> { freshTargetFailure(original, read.reason); return@operation }
+                }
+                if (!freshTargetCurrent(owner, original)) return@operation
+                original.retainVerifiedMaster(approved)
+                val retained = LocalSetupRetainedReadmissionOriginal(requireNotNull(original.identity), approved)
+                retainedReadmissionOriginal = retained
+                presentRetainedReadmission(retained)
+                readRetainedReadmission(owner, original, retained)
+            }
+        }
+    }
+
+    override fun importRetainedReadmissionDocument(reviewId: DomainId, kind: LocalSetupPairingDocumentKind) {
+        start(LocalSetupWork.IMPORTING_FRESH_DEVICE_DOCUMENT, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
+            val owner = requireFreshTarget(); val original = owner.original
+            val retained = requireRetainedReadmission(reviewId)
+            requireOriginal(kind == LocalSetupPairingDocumentKind.CHALLENGE || kind == LocalSetupPairingDocumentKind.APPROVED_MASTER)
+            requireOriginal(!retained.recoveryRequired && (kind != LocalSetupPairingDocumentKind.APPROVED_MASTER ||
+                retained.possession != null && !retained.approvalAttempted))
+            val documents = requireNotNull(pairingDocuments)
+            operation {
+                val result = documents.importDocument(kind) { retainedReadmissionCurrent(owner, original, retained) }
+                if (!retainedReadmissionCurrent(owner, original, retained)) return@operation
+                when (result) {
+                    is LocalSetupPairingDocumentImportResult.Completed -> {
+                        if (!retainImportedFreshDocument(result, kind) { bytes ->
+                            if (kind == LocalSetupPairingDocumentKind.CHALLENGE) retained.retainChallenge(LocalDevicePairingChallenge.decode(bytes))
+                            else retained.retainTransfer(LocalDevicePairingMasterTransfer.decode(bytes))
+                        }) return@operation
+                        retained.document = LocalSetupPairingDocumentView(kind, LocalSetupPairingDocumentOutcome.IMPORTED, result.byteCount)
+                    }
+                    LocalSetupPairingDocumentImportResult.Cancelled ->
+                        retained.document = LocalSetupPairingDocumentView(kind, LocalSetupPairingDocumentOutcome.CANCELLED)
+                    is LocalSetupPairingDocumentImportResult.Unavailable -> { freshDocumentFailure(result.problem); return@operation }
+                }
+                presentRetainedReadmission(retained)
+            }
+        }
+    }
+
+    override fun respondRetainedReadmission(reviewId: DomainId) {
+        start(LocalSetupWork.RESPONDING_FRESH_DEVICE_CHALLENGE, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
+            val owner = requireFreshTarget(); val original = owner.original
+            val retained = requireRetainedReadmission(reviewId)
+            val challenge = requireNotNull(retained.challenge)
+            requireOriginal(!retained.responseAttempted && !retained.recoveryRequired)
+            operation {
+                if (!retainedReadmissionCurrent(owner, original, retained) || !freshPresentationOpen()) return@operation
+                retained.responseAttempted = true
+                presentRetainedReadmission(retained)
+                // The native signed allocation/response intent is forced before any signature;
+                // an interrupted attempt is recovered from that exact original, never replaced.
+                when (val result = owner.value.respondReadmission(challenge)) {
+                    is LocalSetupFreshDeviceTargetResult.Value -> if (retainedReadmissionCurrent(owner, original, retained)) {
+                        retained.retainPossession(result.value); presentRetainedReadmission(retained)
+                    }
+                    is LocalSetupFreshDeviceTargetResult.Unavailable -> if (retainedReadmissionCurrent(owner, original, retained)) {
+                        presentRetainedReadmission(retained); freshDocumentFailure(result.reason.toSetupProblem())
+                    }
+                }
+            }
+        }
+    }
+
+    override fun verifyRetainedReadmission(reviewId: DomainId) {
+        start(LocalSetupWork.VERIFYING_APPROVED_PAIRING_MASTER, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
+            val owner = requireFreshTarget(); val original = owner.original
+            val retained = requireRetainedReadmission(reviewId)
+            val transfer = requireNotNull(retained.transfer)
+            requireOriginal(retained.possession != null && !retained.approvalAttempted && !retained.recoveryRequired)
+            operation {
+                if (!retainedReadmissionCurrent(owner, original, retained) || !freshPresentationOpen()) return@operation
+                retained.approvalAttempted = true
+                presentRetainedReadmission(retained)
+                when (val result = owner.value.importApprovedMaster(transfer)) {
+                    is LocalSetupFreshDeviceTargetResult.Value -> if (retainedReadmissionCurrent(owner, original, retained)) {
+                        retained.retainVerified(result.value); presentRetainedReadmission(retained)
+                    }
+                    is LocalSetupFreshDeviceTargetResult.Unavailable -> if (retainedReadmissionCurrent(owner, original, retained)) {
+                        presentRetainedReadmission(retained); freshDocumentFailure(result.reason.toSetupProblem())
+                    }
+                }
+            }
+        }
+    }
+
+    override fun recoverRetainedReadmission(reviewId: DomainId) {
+        start(LocalSetupWork.READING_FRESH_DEVICE_PAIRING, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
+            val owner = requireFreshTarget(); val original = owner.original
+            val retained = requireRetainedReadmission(reviewId)
+            operation { readRetainedReadmission(owner, original, retained) }
+        }
+    }
+
+    override fun exportRetainedReadmissionPossession(reviewId: DomainId) {
+        start(LocalSetupWork.EXPORTING_FRESH_DEVICE_DOCUMENT, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
+            val owner = requireFreshTarget(); val original = owner.original
+            val retained = requireRetainedReadmission(reviewId)
+            val possession = requireNotNull(retained.possession)
+            val documents = requireNotNull(pairingDocuments)
+            operation {
+                val bytes = possession.copyWireBytes()
+                val result = try { documents.exportDocument(LocalSetupPairingDocumentKind.POSSESSION, bytes) {
+                    retainedReadmissionCurrent(owner, original, retained)
+                } } finally { bytes.fill(0) }
+                if (!retainedReadmissionCurrent(owner, original, retained)) return@operation
+                retained.document = LocalSetupPairingDocumentView(LocalSetupPairingDocumentKind.POSSESSION, when (result) {
+                    LocalSetupPairingDocumentExportResult.Completed -> LocalSetupPairingDocumentOutcome.EXPORTED
+                    LocalSetupPairingDocumentExportResult.Cancelled -> LocalSetupPairingDocumentOutcome.CANCELLED
+                    is LocalSetupPairingDocumentExportResult.Unavailable -> LocalSetupPairingDocumentOutcome.UNAVAILABLE
+                })
+                presentRetainedReadmission(retained)
+            }
+        }
+    }
+
+    override fun finishRetainedReadmission(reviewId: DomainId) {
+        start(LocalSetupWork.READING_FRESH_DEVICE_PAIRING, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
+            val owner = requireFreshTarget(); val original = owner.original
+            val retained = requireRetainedReadmission(reviewId)
+            requireOriginal(retained.verified != null && !retained.recoveryRequired)
+            operation {
+                if (!readRetainedReadmission(owner, original, retained) || retained.verified == null) return@operation
+                // Keep the SAME initial credential/journal action. A new current native/RPC
+                // binding and employee sign-in follow; no old authentication is republished.
+                if (!readFreshTarget(owner, original)) { presentRetainedReadmission(retained); return@operation }
+                when (val old = owner.value.recoverApprovedMaster(requireNotNull(original.responseActionId))) {
+                    is LocalSetupFreshDeviceTargetResult.Value -> if (freshTargetCurrent(owner, original)) {
+                        original.retainVerifiedMaster(old.value)
+                        retainedReadmissionOriginal = null
+                        presentFreshTarget(original, freshTargetStage(original))
+                    }
+                    is LocalSetupFreshDeviceTargetResult.Unavailable -> {
+                        presentRetainedReadmission(retained); freshDocumentFailure(old.reason.toSetupProblem())
+                    }
+                }
+            }
+        }
+    }
+
+    private fun requireRetainedReadmission(reviewId: DomainId): LocalSetupRetainedReadmissionOriginal {
+        requireOriginal(view.retainedReadmission?.reviewId == reviewId)
+        return requireNotNull(retainedReadmissionOriginal)
+    }
+
+    private fun retainedReadmissionCurrent(owner: FreshDeviceTarget, original: LocalSetupFreshDeviceTargetOriginal,
+        retained: LocalSetupRetainedReadmissionOriginal): Boolean = freshTargetCurrent(owner, original) &&
+        withSetupLock(gate) { retainedReadmissionOriginal === retained }
+
+    private fun presentRetainedReadmission(retained: LocalSetupRetainedReadmissionOriginal) = change {
+        it.copy(phase = LocalSetupPhase.FRESH_DEVICE_PAIRING, freshDevicePairing = null,
+            retainedReadmission = retained.projection(), problem = null)
+    }
+
+    private suspend fun readRetainedReadmission(owner: FreshDeviceTarget, original: LocalSetupFreshDeviceTargetOriginal,
+        retained: LocalSetupRetainedReadmissionOriginal): Boolean {
+        if (!retainedReadmissionCurrent(owner, original, retained)) return false
+        val currentReference = owner.value.original()
+        if (!retainedReadmissionCurrent(owner, original, retained)) return false
+        val reference = when (val read = currentReference) {
+            is LocalSetupFreshDeviceTargetResult.Value -> read.value
+            is LocalSetupFreshDeviceTargetResult.Unavailable -> {
+                retained.recoveryRequired = true; presentRetainedReadmission(retained); freshDocumentFailure(read.reason.toSetupProblem()); return false
+            }
+        }
+        if (!retainedReadmissionCurrent(owner, original, retained)) return false
+        val actionId = reference.originalPairingActionId
+        if (actionId == retained.journalOriginal.originalPairingActionId) {
+            presentRetainedReadmission(retained)
+            return !retained.responseAttempted
+        }
+        val currentAction = requireNotNull(actionId)
+        val currentChallenge = owner.value.recoverChallenge(currentAction)
+        if (!retainedReadmissionCurrent(owner, original, retained)) return false
+        when (val read = currentChallenge) {
+            is LocalSetupFreshDeviceTargetResult.Value -> retained.retainChallenge(read.value)
+            is LocalSetupFreshDeviceTargetResult.Unavailable -> {
+                retained.recoveryRequired = true; presentRetainedReadmission(retained); freshDocumentFailure(read.reason.toSetupProblem()); return false
+            }
+        }
+        if (!retainedReadmissionCurrent(owner, original, retained)) return false
+        val currentPossession = owner.value.recoverPossession(currentAction)
+        if (!retainedReadmissionCurrent(owner, original, retained)) return false
+        when (val read = currentPossession) {
+            is LocalSetupFreshDeviceTargetResult.Value -> retained.retainPossession(read.value)
+            is LocalSetupFreshDeviceTargetResult.Unavailable -> {
+                retained.recoveryRequired = true; presentRetainedReadmission(retained); freshDocumentFailure(read.reason.toSetupProblem()); return false
+            }
+        }
+        if (!retainedReadmissionCurrent(owner, original, retained)) return false
+        val currentApproval = owner.value.recoverApprovedMaster(currentAction)
+        if (!retainedReadmissionCurrent(owner, original, retained)) return false
+        when (val read = currentApproval) {
+            is LocalSetupFreshDeviceTargetResult.Value -> retained.retainVerified(read.value)
+            is LocalSetupFreshDeviceTargetResult.Unavailable -> {
+                // No unavailable read establishes absence or approval. Keep exact possession
+                // for the separately imported certificate; unknown prior import stays held.
+                presentRetainedReadmission(retained)
+                if (retained.approvalAttempted || read.reason != SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+                    freshDocumentFailure(read.reason.toSetupProblem())
+                return false
+            }
+        }
+        if (!retainedReadmissionCurrent(owner, original, retained)) return false
+        presentRetainedReadmission(retained)
+        return true
+    }
+
     override fun chooseFreshDeviceTarget() {
         start(LocalSetupWork.READING_FRESH_DEVICE_PAIRING, setOf(LocalSetupPhase.CHOOSE_ROUTE)) {
             requireOriginal(native == null)
@@ -2119,6 +2443,23 @@ public class LocalSetupCoordinator(
         }
     }
 
+    override fun beginDeviceReadmission(deviceId: DomainId, mode: com.ukkera.pos.security.LocalDeviceReadmissionModeV1) {
+        start(LocalSetupWork.READING_FRESH_DEVICE_PAIRING, setOf(LocalSetupPhase.DEVICE_ADMISSION,
+            LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
+            val target = requireDeviceAdmissionTarget(); val client = requireNotNull(target.localClient)
+            operation {
+                val inventory = freshMasterInventory(target, client) ?: return@operation
+                requireFreshMasterCanBegin(target, client, inventory)
+                val nativeOriginals = client.retainedDevicePairings()
+                requireOriginal(nativeOriginals is LocalCompanyAuthorityResult.Value && nativeOriginals.value.any { it.deviceId == deviceId })
+                val selection = com.ukkera.pos.app.setup.LocalSetupDeviceReadmissionSelection(deviceId, mode)
+                val original = LocalSetupFreshDeviceMasterOriginal(deviceAdmissionContext(target), DomainId.random(), selection)
+                target.freshPairingOriginal = original
+                presentFreshMaster(original, LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_IMPORT, inventory)
+            }
+        }
+    }
+
     override fun beginFreshDevicePairing() {
         start(LocalSetupWork.READING_FRESH_DEVICE_PAIRING, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
             val target = requireDeviceAdmissionTarget(); val client = requireNotNull(target.localClient)
@@ -2154,16 +2495,40 @@ public class LocalSetupCoordinator(
                 val inventory = freshMasterInventory(target, client) ?: return@operation
                 requireFreshMasterCanBegin(target, client, inventory)
                 if (!freshMasterEffectCurrent(target, client, original)) return@operation
+                val readmission = original.readmission?.let { selected ->
+                    when (val data = client.prepareDeviceReadmissionData(original.requestId, selected.retiredDeviceId, identity, selected.mode)) {
+                        is LocalCompanyAuthorityResult.Value -> data.value.also { input ->
+                            requireOriginal(input.mode == selected.mode && input.retiredAdmission.deviceId == selected.retiredDeviceId &&
+                                input.request.requestId == original.requestId && sameFreshIdentity(input.sdkIdentity, identity))
+                        }
+                        is LocalCompanyAuthorityResult.Unavailable -> { freshMasterFailure(original, data); return@operation }
+                    }
+                }
+                if (!freshMasterEffectCurrent(target, client, original)) return@operation
                 original.preparationEntered = true
-                original.retainRecord(requireFreshPairingJournal().beginMaster(original.context, original.requestId, identity))
+                original.retainRecord(requireFreshPairingJournal().beginMaster(original.context, original.requestId, identity, original.readmission))
                 original.retainRecord(requireFreshPairingJournal().markMasterPreparation(original.context, original.requestId))
                 presentFreshMaster(original, LocalSetupFreshDevicePairingStage.MASTER_PREPARATION_UNRESOLVED, inventory)
                 if (!freshMasterEffectCurrent(target, client, original)) return@operation
-                when (val result = client.prepareSdkBoundDevicePairing(original.requestId, identity)) {
+                when (val result = if (readmission == null) client.prepareSdkBoundDevicePairing(original.requestId, identity)
+                    else client.prepareDeviceReadmission(readmission)) {
                     is LocalCompanyAuthorityResult.Value -> if (freshMasterCurrent(target, client, original)) {
-                        original.retainAction(result.value)
-                        original.retainRecord(requireFreshPairingJournal().retainMasterAction(original.context, original.requestId, result.value))
-                        inspectFreshMaster(target, client, original.requestId)
+                        val prepared = result.value
+                        original.retainAction(prepared)
+                        val retained = requireFreshPairingJournal().retainMasterAction(original.context, original.requestId, prepared)
+                        original.retainRecord(retained)
+                        if (readmission == null) {
+                            requireOriginal(prepared.phase == LocalDevicePairingPhase.PREPARED &&
+                                prepared.possession == null && isSdkBoundDeviceAdmissionOriginal(target, prepared))
+                            if (!freshMasterCurrent(target, client, original)) return@operation
+                            // Publish the exact unsigned native result from this call. The
+                            // separate Export action still re-reads the retained original.
+                            original.nativeConfirmed = true
+                            presentFreshMaster(original, freshMasterStage(original), FreshMasterInventory(
+                                inventory.records + retained, inventory.originals, blockedRequestId = original.requestId))
+                        } else {
+                            inspectFreshMaster(target, client, original.requestId)
+                        }
                     }
                     is LocalCompanyAuthorityResult.Unavailable -> if (freshMasterCurrent(target, client, original))
                         freshMasterFailure(original, result)
@@ -2891,12 +3256,27 @@ public class LocalSetupCoordinator(
         when (val read = owner.value.original()) {
             is LocalSetupFreshDeviceTargetResult.Value -> {
                 if (!freshTargetCurrent(owner, original)) return false
-                requireOriginal(original.responseCycle > 0 || read.value.phase !in setOf(
+                // A later explicit readmission appends its own response. The installed
+                // Client still owns the credential/journal allocation of this exact
+                // previously imported original, not the newest target response.
+                val expectedAction = original.responseActionId
+                val reference = if (expectedAction != null && read.value.originalPairingActionId != null &&
+                    read.value.originalPairingActionId != expectedAction) {
+                    when (val retained = owner.value.recoverApprovedReference(expectedAction)) {
+                        is LocalSetupFreshDeviceTargetResult.Value -> retained.value
+                        is LocalSetupFreshDeviceTargetResult.Unavailable -> {
+                            if (freshTargetCurrent(owner, original)) freshTargetFailure(original, retained.reason)
+                            return false
+                        }
+                    }
+                } else read.value
+                if (!freshTargetCurrent(owner, original)) return false
+                requireOriginal(original.responseCycle > 0 || reference.phase !in setOf(
                     LocalDevicePairingTargetPhase.RESPONSE_ALLOCATION_SIGNING_INTENT,
                     LocalDevicePairingTargetPhase.RESPONSE_ALLOCATION_READY))
-                original.retainReference(read.value)
+                original.retainReference(reference)
                 original.record?.takeIf { it.preparationAttempted }?.let {
-                    original.retainRecord(requireFreshPairingJournal().retainTargetReference(it.identity.intentId, read.value))
+                    original.retainRecord(requireFreshPairingJournal().retainTargetReference(it.identity.intentId, reference))
                 }
             }
             is LocalSetupFreshDeviceTargetResult.Unavailable -> {
@@ -3037,7 +3417,7 @@ public class LocalSetupCoordinator(
             retained.requestId in target.confirmedFreshPairingRequests)
         val record = inventory.records.singleOrNull { it.identity.requestId == requestId }
         val original = retained?.takeIf { it.requestId == requestId }
-            ?: record?.let { LocalSetupFreshDeviceMasterOriginal(it.identity.context, requestId) }
+            ?: record?.let { LocalSetupFreshDeviceMasterOriginal(it.identity.context, requestId, it.identity.readmission) }
             ?: throw OriginalRequired()
         target.freshPairingOriginal = original
         record?.let { original.retainRecord(it) }
@@ -3128,7 +3508,8 @@ public class LocalSetupCoordinator(
 
     private fun presentFreshTarget(original: LocalSetupFreshDeviceTargetOriginal,
         stage: LocalSetupFreshDevicePairingStage) = change {
-        it.copy(phase = LocalSetupPhase.FRESH_DEVICE_PAIRING, freshDevicePairing = original.projection(stage), problem = null)
+        it.copy(phase = LocalSetupPhase.FRESH_DEVICE_PAIRING, freshDevicePairing = original.projection(stage),
+            retainedReadmission = null, problem = null)
     }
 
     private fun presentFreshMaster(original: LocalSetupFreshDeviceMasterOriginal,
@@ -3315,7 +3696,9 @@ public class LocalSetupCoordinator(
                     presentDeviceAdmission(original, LocalSetupDeviceAdmissionStage.TARGET_NOT_READY)
                     false // A legacy/missing association never gains V2 effect eligibility.
                 } else {
-                    original.retainRecord(requireDeviceAdmissionJournal().retainOriginal(deviceAdmissionContext(target), read.value))
+                    original.retainRecord(if (read.value.requested.readmission == null)
+                        requireDeviceAdmissionJournal().retainOriginal(deviceAdmissionContext(target), read.value)
+                    else requireDeviceAdmissionJournal().retainReadmissionOriginal(deviceAdmissionContext(target), read.value))
                     deviceAdmissionOwnerCurrent(target, client)
                 }
             }
@@ -3325,9 +3708,11 @@ public class LocalSetupCoordinator(
 
     private fun isSdkBoundDeviceAdmissionOriginal(target: Target, action: LocalDevicePairingAction): Boolean {
         val requested = action.requested; val coordinates = target.context.materialAtOpen.coordinates
-        return requested.sdkIdentity != null && requested.purpose == LocalDevicePairingProfileV2.PURPOSE &&
+        return requested.sdkIdentity != null &&
+            (if (requested.readmission == null) requested.purpose == LocalDevicePairingProfileV2.PURPOSE &&
+                requested.admission.revision.value == 0L else isExplicitSetupReadmissionDefinition(requested)) &&
             requested.request.scope == coordinates.scope && requested.admission.scope == coordinates.scope &&
-            requested.admission.admitted && requested.admission.revision.value == 0L &&
+            requested.admission.admitted &&
             requested.admission.deviceId != coordinates.deviceId && action.challenge.cohostDeviceId == coordinates.deviceId
     }
 
@@ -4098,7 +4483,8 @@ public class LocalSetupCoordinator(
             employeeEnrollment = view.employeeEnrollment?.copy(reviewId = DomainId.random()),
             employeePolicy = view.employeePolicy?.copy(reviewId = DomainId.random()),
             deviceAdmission = view.deviceAdmission?.copy(reviewId = DomainId.random()),
-            freshDevicePairing = view.freshDevicePairing?.copy(reviewId = DomainId.random()))
+            freshDevicePairing = view.freshDevicePairing?.copy(reviewId = DomainId.random()),
+            retainedReadmission = view.retainedReadmission?.copy(reviewId = DomainId.random()))
         publishLocked()
     }
 
@@ -4497,12 +4883,16 @@ public class LocalSetupCoordinator(
     private fun requireTarget(): Target = (native as? Target) ?: throw OriginalRequired()
 
     private fun start(kind: LocalSetupWork, phases: Set<LocalSetupPhase>, allowLocked: Boolean = false,
-        prepare: () -> Operation) {
+        allowRetainedClientReadmission: Boolean = false, prepare: () -> Operation) {
         val work: Work
         val operation: Operation
         withSetupLock(gate) {
             if (!canAdmit(allowLocked)) return
-            if ((native as? FreshDeviceTarget)?.lanTransferEntered == true && kind !in LAN_WORK) {
+            // Only the explicit retained-readmission path may leave a transferred Client.
+            // Its body withdraws publication and confirms every exact LAN/target close before
+            // reopening existing custody. Ordinary pairing work remains irreversibly fenced.
+            if ((native as? FreshDeviceTarget)?.lanTransferEntered == true && kind !in LAN_WORK &&
+                !allowRetainedClientReadmission) {
                 problemLocked(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED); return
             }
             if (view.phase !in phases) { problemLocked(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED); return }
@@ -4635,7 +5025,7 @@ public class LocalSetupCoordinator(
         published.value = if (view.locked) view.copy(companyReview = null, company = null,
             branchReview = null, native = null, receipt = null, firstAccountHeadLogin = null, definitionReview = null,
             employeeEnrollment = null, employeeEnrollments = null, employeePolicy = null, employeePolicies = null,
-            deviceAdmission = null, deviceAdmissions = null, freshDevicePairing = null) else view
+            deviceAdmission = null, deviceAdmissions = null, freshDevicePairing = null, retainedReadmission = null) else view
     }
 
     private fun lanViewLocked(): LocalSetupLanView {
@@ -4665,6 +5055,7 @@ public class LocalSetupCoordinator(
             discoveryActive = !retiring && !view.locked && attachment is LanClient && attachment.discoveryActive && attachment.canObserve,
             discoveredMasters = if (retiring || view.locked || attachment !is LanClient || !attachment.canObserve)
                 emptyList() else attachment.discoveredMasters.toList(),
+            networkReselectionRequired = !retiring && !view.locked && attachment is LanClient && attachment.networkReselectionRequired,
         )
     }
 
@@ -4708,16 +5099,20 @@ public class LocalSetupCoordinator(
             if (denialFailureValue == null) denialFailureValue = failure
         }
 
-        /** A second caller observes this same attempt; cleanup awaits its actual outcome. */
-        fun denyTokenOnce() {
+        /** Returns true for the caller that withdrew the token. Other callers can await
+         * the same actual outcome without repeating an uncertain attempt. */
+        fun denyTokenOnce(): Boolean {
             val outcome: CompletableDeferred<Unit>
             withSetupLock(denialGate) {
-                if (tokenDenialOutcome != null) return
+                if (tokenDenialOutcome != null) return false
                 outcome = CompletableDeferred()
                 tokenDenialOutcome = outcome
             }
-            try { denyToken(); outcome.complete(Unit) }
-            catch (failure: Throwable) {
+            try {
+                denyToken()
+                outcome.complete(Unit)
+                return true
+            } catch (failure: Throwable) {
                 retainDenialFailure(failure)
                 outcome.completeExceptionally(failure)
                 throw failure
@@ -4767,7 +5162,7 @@ public class LocalSetupCoordinator(
     }
     private sealed class LanAttachment(
         val owner: OwnedNative,
-        val settings: LocalSetupLanSettings,
+        var settings: LocalSetupLanSettings,
         val retainedScope: CoroutineScope,
         val role: LocalSetupLanRole,
     ) {
@@ -4818,6 +5213,7 @@ public class LocalSetupCoordinator(
         var authentication: LocalSetupLanAuthentication? = null
         var authenticationPublished = false
         var authenticationDenialFailure: Throwable? = null
+        var networkReselectionRequired = false
         override val captured: Boolean get() = acquired != null
         val value: LocalSetupLanClient get() = checkNotNull(acquired)
         fun capture(actual: LocalSetupLanClient) { acquired = actual }

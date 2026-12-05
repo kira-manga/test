@@ -1,0 +1,30 @@
+{
+  "run_id": 42875573982,
+  "run_url": "https://github.com/kira-manga/test/actions/runs/42875573982",
+  "artifact_id": 13792366363,
+  "artifact_name": "pos-macos-dmg-arm64-42875573982-1",
+  "result": "PASS_PACKAGE_CONTENT_ARCHITECTURE_AND_BOUNDED_STARTUP",
+  "metadata": {
+    "aux_snapshot_revision": "0ec5d8affe0c57d0dddde7b83d77937cbd2673b6",
+    "build_status": "success",
+    "desktop_smoke": "passed",
+    "format": "dmg",
+    "host_arch": "arm64",
+    "host_os": "macos",
+    "package": "UkkeraPOS-1.0.0.dmg",
+    "run_attempt": "1",
+    "run_id": "42875573982",
+    "signing": "unsigned-local-test",
+    "source_revision": "b28638dff97f7069fc04aa8002b96ae1f6096f53",
+    "workflow": "POS desktop native packages (manual, auxiliary)"
+  },
+  "manifest_sha256": "2fa6206c9334f98caeca05232170363dac4880fc38e2b164a1e8897ee2137ee5",
+  "verified_manifest_entries": 18,
+  "verified_checksum_entries": 19,
+  "package": {
+    "bytes": 96343569,
+    "path": "UkkeraPOS-1.0.0.dmg",
+    "sha256": "d6afdb08684905211cbf6f40b8490a57ca17ec6516df3a2d3847afcad732cb92"
+  },
+  "limits": "Unsigned local test package and unconfigured bootstrap. Includes failed-old-binding session withdrawal correction f41ef381. Native cleanup-failure injection, full native custody/setup/current-schema Master/Client and owner acceptance remain unverified."
+}

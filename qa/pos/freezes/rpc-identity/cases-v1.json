@@ -1,0 +1,1270 @@
+{
+  "design_version": "v1",
+  "frozen_utc": "2026-10-30T12:03:40Z",
+  "status": "FROZEN_NOT_RUN",
+  "case_record_count": 25,
+  "scope": {
+    "issues": [
+      "#48",
+      "#49",
+      "#50"
+    ],
+    "gate": "F13",
+    "boundary": "Immutable original local RPC identity binding only; not whole-feature completion, whole-141-scenario coverage or authorization to install sensitive serving."
+  },
+  "requirement_references": {
+    "C-SDK": {
+      "file": "qa/pos/contracts/LOCAL-RPC-IDENTITY-v1.md",
+      "section": "Required behavior",
+      "bullet": 1
+    },
+    "C-START": {
+      "file": "qa/pos/contracts/LOCAL-RPC-IDENTITY-v1.md",
+      "section": "Required behavior",
+      "bullet": 2
+    },
+    "C-ORIGINAL": {
+      "file": "qa/pos/contracts/LOCAL-RPC-IDENTITY-v1.md",
+      "section": "Required behavior",
+      "bullet": 3
+    },
+    "C-LIFETIME": {
+      "file": "qa/pos/contracts/LOCAL-RPC-IDENTITY-v1.md",
+      "section": "Required behavior",
+      "bullet": 4
+    },
+    "C-RECHECK": {
+      "file": "qa/pos/contracts/LOCAL-RPC-IDENTITY-v1.md",
+      "section": "Required behavior",
+      "bullet": 5
+    },
+    "C-PEER": {
+      "file": "qa/pos/contracts/LOCAL-RPC-IDENTITY-v1.md",
+      "section": "Required behavior",
+      "bullet": 6
+    },
+    "C-SECRET": {
+      "file": "qa/pos/contracts/LOCAL-RPC-IDENTITY-v1.md",
+      "section": "Required behavior",
+      "bullet": 7
+    },
+    "C-AUTHORITY": {
+      "file": "qa/pos/contracts/LOCAL-RPC-IDENTITY-v1.md",
+      "section": "Required behavior",
+      "bullet": 8
+    },
+    "C-BOUNDARY": {
+      "file": "qa/pos/contracts/LOCAL-RPC-IDENTITY-v1.md",
+      "section": "Verification boundary"
+    },
+    "O-SEPARATION": {
+      "file": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "section": "Test-design separation (mandatory)"
+    },
+    "D-AUTH": {
+      "file": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "1. Authorities, identities and modes in one application"
+    },
+    "D-SCOPE": {
+      "file": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "2.2 Mandatory field groups"
+    },
+    "D-SESSION": {
+      "file": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "4.2 Local authentication and approvals"
+    },
+    "D-COMMAND": {
+      "file": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "5.1 Candidate transport-neutral envelope; 5.2 Execution sequence"
+    },
+    "D-RESULT": {
+      "file": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "section": "5.3 Result/recovery statuses; 5.4 Typed error taxonomy"
+    },
+    "OPS-ACCOUNT": {
+      "file": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "section": "2. Accounts, ownership and everyday access"
+    },
+    "Q-LAYERS": {
+      "file": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "3. Test pyramid and harness contracts"
+    },
+    "Q-PROFILES": {
+      "file": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "4.2 Network and failure profiles; 4.3 Platform roles"
+    },
+    "Q-SEC-01": {
+      "file": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "9. Authentication, tenancy and transport security",
+      "gate": "Q-SEC-01"
+    },
+    "Q-SEC-02": {
+      "file": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "9. Authentication, tenancy and transport security",
+      "gate": "Q-SEC-02"
+    },
+    "Q-SEC-03": {
+      "file": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "9. Authentication, tenancy and transport security",
+      "gate": "Q-SEC-03"
+    },
+    "Q-SEC-04": {
+      "file": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "9. Authentication, tenancy and transport security",
+      "gate": "Q-SEC-04"
+    },
+    "Q-SEC-06": {
+      "file": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "9. Authentication, tenancy and transport security",
+      "gate": "Q-SEC-06"
+    },
+    "Q-SEC-08": {
+      "file": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "9. Authentication, tenancy and transport security",
+      "gate": "Q-SEC-08"
+    },
+    "Q-SEC-09": {
+      "file": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "9. Authentication, tenancy and transport security",
+      "gate": "Q-SEC-09"
+    },
+    "Q-RES-02": {
+      "file": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "10. Fault, race, recovery and reconciliation matrix",
+      "gate": "Q-RES-02"
+    },
+    "Q-RES-04": {
+      "file": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "section": "10. Fault, race, recovery and reconciliation matrix",
+      "gate": "Q-RES-04"
+    },
+    "T-LIFECYCLE": {
+      "file": "qa/pos/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "section": "Scoped lifetimes and structured cancellation",
+      "lines": [
+        116,
+        125
+      ]
+    },
+    "T-TRANSPORT": {
+      "file": "qa/pos/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "section": "P2pKit transport requirements",
+      "lines": [
+        163,
+        176
+      ]
+    },
+    "OWN-01": {
+      "file": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Identity, order ownership and table/bill operations",
+      "scenario": "OWN-01"
+    },
+    "OWN-02": {
+      "file": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Identity, order ownership and table/bill operations",
+      "scenario": "OWN-02"
+    },
+    "OWN-03": {
+      "file": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Identity, order ownership and table/bill operations",
+      "scenario": "OWN-03"
+    },
+    "CFG-05": {
+      "file": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Company permissions, report scope and approvals",
+      "scenario": "CFG-05"
+    },
+    "CFG-06": {
+      "file": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Company permissions, report scope and approvals",
+      "scenario": "CFG-06"
+    },
+    "REL-01": {
+      "file": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Runtime, synchronization and recovery",
+      "scenario": "REL-01"
+    },
+    "REL-03": {
+      "file": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Runtime, synchronization and recovery",
+      "scenario": "REL-03"
+    },
+    "REL-04": {
+      "file": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Runtime, synchronization and recovery",
+      "scenario": "REL-04"
+    },
+    "REL-07": {
+      "file": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Runtime, synchronization and recovery",
+      "scenario": "REL-07"
+    },
+    "REL-09": {
+      "file": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Runtime, synchronization and recovery",
+      "scenario": "REL-09"
+    },
+    "UX-06": {
+      "file": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Setup, onboarding and daily usability",
+      "scenario": "UX-06"
+    },
+    "UX-07": {
+      "file": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "section": "Setup, onboarding and daily usability",
+      "scenario": "UX-07"
+    }
+  },
+  "refusal_invariants": [
+    "No active binding from refused creation and no accepted identity from a refused authorization; no replacement/default authority.",
+    "No new business effects, original-actor mutation or unauthorized private outbound content. Controlled-unit observations establish only the seam, never production ledger/network enforcement.",
+    "Failed creation and completed retirement release binding-owned usable credentials; caller-owned buffer remains caller-owned.",
+    "Errors carry no private diagnostics. Cancellation remains cancellation, not fabricated acceptance or ordinary refusal.",
+    "The old binding captures original credentials/context permanently; only a separately constructed fresh binding may represent a fresh authorized identity/lifetime."
+  ],
+  "profiles": {
+    "controlled_units": "Deterministic clock/source/peer/ownership seams on available shared targets; unit evidence only.",
+    "integration": "Actual production paths and dependencies required; platform/network/failure matrix in fixtures. No central execution.",
+    "execution_status": "No cases executed; no passing claim. Unavailable wiring is a binding gap, not a changed oracle."
+  },
+  "cases": [
+    {
+      "id": "RPCID-001",
+      "title": "Exact original current identity is checked afresh",
+      "requirements": [
+        "C-START",
+        "C-ORIGINAL",
+        "C-RECHECK",
+        "C-AUTHORITY"
+      ],
+      "layer": "controlled-unit",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL",
+        "F-SECRET"
+      ],
+      "actions": [
+        "Bind CRED-A using the current original principal and actual original peer with the explicit finite SDK lifetime.",
+        "Authorize twice; require a new current principal verification on each attempt."
+      ],
+      "expected": [
+        "Creation yields one live identity binding; both identity attempts accept.",
+        "Every source verification uses the original CRED-A value, not a preferred/current-user substitute.",
+        "Captured tuple and physical identity remain exactly original; acceptance grants no business/resource/outbound authority."
+      ],
+      "binding_gaps": [
+        "G-IDENTITY-API"
+      ]
+    },
+    {
+      "id": "RPCID-002",
+      "title": "Missing, invalid or noninteractive principal is refusal at both gates",
+      "requirements": [
+        "C-START",
+        "C-RECHECK",
+        "D-AUTH",
+        "D-SESSION",
+        "Q-SEC-03"
+      ],
+      "layer": "controlled-unit",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL",
+        "F-SECRET"
+      ],
+      "actions": [
+        "Run each row once at creation, then independently after a successful binding immediately before an authorization attempt. Keep peer and SDK bound valid."
+      ],
+      "expected": [
+        "Creation refuses with no active binding, or existing binding authorization refuses; no identity substitution.",
+        "Failed creation releases any owned credential; all refusal invariants hold."
+      ],
+      "variants": [
+        "missing credential",
+        "invalid credential",
+        "null authoritative principal",
+        "not currently verified",
+        "session revoked",
+        "employee disabled",
+        "session expired",
+        "session/admission missing",
+        "company administration purpose",
+        "master-service purpose",
+        "kitchen-service purpose",
+        "recovery purpose",
+        "missing purpose"
+      ],
+      "binding_gaps": [
+        "G-IDENTITY-API",
+        "G-SECRET-LIFETIME"
+      ]
+    },
+    {
+      "id": "RPCID-003",
+      "title": "Each original scope and identity axis is immutable",
+      "requirements": [
+        "C-ORIGINAL",
+        "C-RECHECK",
+        "D-SCOPE",
+        "Q-SEC-09",
+        "OWN-01"
+      ],
+      "layer": "controlled-unit",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL"
+      ],
+      "actions": [
+        "Bind the original tuple. For each axis, change only that authoritative axis to a different otherwise valid value, including any mutable fixture description returned earlier; reauthorize the unchanged binding and CRED-A.",
+        "Attempt again with the changed current tuple; do not construct a new binding."
+      ],
+      "expected": [
+        "Both attempts refuse for every row; neither mutating a returned description nor current authority replacement changes the captured original.",
+        "Source still receives CRED-A. No successor tuple or missing axis acts as an accepting default."
+      ],
+      "variants": {
+        "one_axis_at_a_time": [
+          "organization",
+          "company",
+          "branch",
+          "namespace",
+          "employee",
+          "device",
+          "session",
+          "generation",
+          "admission_revision"
+        ],
+        "missing_axis": [
+          "organization",
+          "company",
+          "branch",
+          "employee",
+          "device",
+          "session",
+          "generation",
+          "admission_revision"
+        ]
+      },
+      "binding_gaps": [
+        "G-IDENTITY-API"
+      ]
+    },
+    {
+      "id": "RPCID-004",
+      "title": "Successors need fresh bindings and cannot adopt the old one",
+      "requirements": [
+        "C-ORIGINAL",
+        "C-RECHECK",
+        "OWN-02",
+        "Q-SEC-04",
+        "OPS-ACCOUNT"
+      ],
+      "layer": "controlled-unit",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL",
+        "F-SECRET"
+      ],
+      "actions": [
+        "Bind EMP-A / SESSION-A / GEN-7. End that interactive session and activate each successor independently.",
+        "Make the current-principal source offer the successor for an old-binding attempt; then separately construct a fresh binding using the successor own credential and genuine current peer."
+      ],
+      "expected": [
+        "Old binding refuses even when device admission and fingerprint are unchanged.",
+        "Fresh current successor binding may accept its own exact identity; it does not mutate or revive the old binding.",
+        "Original credentials and attribution are never replaced by the successor."
+      ],
+      "variants": [
+        "EMP-B and new session on DEVICE-A",
+        "EMP-A with new session/generation on DEVICE-A",
+        "EMP-A moved to DEVICE-B with fresh native connection"
+      ],
+      "binding_gaps": [
+        "G-IDENTITY-API",
+        "G-NATIVE-LAN"
+      ]
+    },
+    {
+      "id": "RPCID-005",
+      "title": "Principal expiry boundary is exact and independent",
+      "requirements": [
+        "C-RECHECK",
+        "D-SESSION",
+        "Q-SEC-03"
+      ],
+      "layer": "controlled-unit",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL"
+      ],
+      "actions": [
+        "Keep actual native evidence current and SDK bound valid for this fixture. Verify the original principal at 1099, 1100 and 1101 with an authoritative expiry of 1100."
+      ],
+      "expected": [
+        "At 1099 current identity accepts; at 1100 and 1101 it refuses.",
+        "Remaining SDK lifetime, admitted device, cached success or offline operation never overrides principal expiry."
+      ],
+      "binding_gaps": [
+        "G-IDENTITY-API"
+      ]
+    },
+    {
+      "id": "RPCID-006",
+      "title": "SDK lifetime is explicit, positive, finite and an additional bound",
+      "requirements": [
+        "C-LIFETIME",
+        "C-START",
+        "C-PEER",
+        "Q-SEC-03"
+      ],
+      "layer": "controlled-unit",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL",
+        "F-SECRET"
+      ],
+      "actions": [
+        "Attempt binding for each invalid trusted lifetime. Separately bind with the explicit positive finite 30-second value.",
+        "Offer absent/infinite lifetime hints through untrusted inputs; keep trusted configuration unchanged.",
+        "While the finite SDK bound remains, change native evidence from current at 1019 to expired at 1020 and 1021."
+      ],
+      "expected": [
+        "Every invalid lifetime refuses creation and releases any owned credential; no infinite default is inherited.",
+        "Positive finite trusted configuration is preserved as an actual SDK bound; payload hints cannot replace it.",
+        "Native expiry at 1020 and 1021 refuses independently of remaining SDK lifetime; initial/native-current control may accept.",
+        "Actual SDK expiry and native expiry require real qualified integrations, not a simulated duration check alone."
+      ],
+      "variants": [
+        "absent",
+        "zero",
+        "negative finite",
+        "positive infinity",
+        "negative infinity",
+        "other nonfinite if representable",
+        "explicit finite positive",
+        "native expiry despite remaining SDK bound"
+      ],
+      "binding_gaps": [
+        "G-IDENTITY-API",
+        "G-SDK-PROFILE",
+        "G-NATIVE-LAN"
+      ]
+    },
+    {
+      "id": "RPCID-007",
+      "title": "Creation needs genuine complete current peer evidence",
+      "requirements": [
+        "C-START",
+        "C-PEER",
+        "Q-SEC-01"
+      ],
+      "layer": "controlled-unit",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL",
+        "F-SECRET"
+      ],
+      "actions": [
+        "Keep original principal valid. Independently remove or invalidate each trusted peer requirement before binding."
+      ],
+      "expected": [
+        "Each row refuses creation, installs no private binding and releases owned credentials.",
+        "A valid principal or admitted device alone never supplies the missing physical evidence."
+      ],
+      "variants": [
+        "no actual authenticated peer",
+        "unauthenticated transport",
+        "missing actual device identity",
+        "missing authenticated fingerprint",
+        "missing physical lifetime",
+        "missing authenticated connection evidence",
+        "no longer current/closed connection",
+        "peer DEVICE-B for original DEVICE-A session",
+        "fingerprint mismatches admission",
+        "wrong admitted branch or retired admission"
+      ],
+      "binding_gaps": [
+        "G-PEER-API",
+        "G-SECRET-LIFETIME"
+      ]
+    },
+    {
+      "id": "RPCID-008",
+      "title": "Untrusted identity, permission and lifetime hints cannot repair trust",
+      "requirements": [
+        "C-START",
+        "C-LIFETIME",
+        "C-ORIGINAL",
+        "Q-SEC-01",
+        "D-COMMAND"
+      ],
+      "layer": "controlled-unit",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL"
+      ],
+      "actions": [
+        "Supply decoy original device/fingerprint/session/branch, accepting permissions and infinite/extended lifetime in RPC body, discovery and login labels.",
+        "Try with missing or changed trusted peer/current principal; then use exact genuine evidence while changing only the decoys."
+      ],
+      "expected": [
+        "Missing/changed trusted context always refuses; decoy assertions grant no authority.",
+        "Changing advisory labels alone cannot retag or extend a binding whose actual trusted context remains original.",
+        "Full transport/body exclusion remains integration evidence, not a seam-only claim."
+      ],
+      "binding_gaps": [
+        "G-IDENTITY-API",
+        "G-NATIVE-LAN"
+      ]
+    },
+    {
+      "id": "RPCID-009",
+      "title": "Each authorization requires the same current physical lifetime",
+      "requirements": [
+        "C-ORIGINAL",
+        "C-PEER",
+        "C-LIFETIME",
+        "Q-SEC-01",
+        "Q-RES-04"
+      ],
+      "layer": "controlled-unit",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL"
+      ],
+      "actions": [
+        "Create the original binding. Keep principal valid; independently alter the trusted physical context before each authorization."
+      ],
+      "expected": [
+        "Every row refuses; a same-device or same-fingerprint reconnection is not adoption of the original lifetime.",
+        "Untrusted endpoint/discovery changes alone do not replace actual physical evidence."
+      ],
+      "variants": [
+        "peer evidence absent",
+        "connection closed",
+        "current flag false",
+        "qualified native expiry reached",
+        "actual peer device changed",
+        "authenticated fingerprint changed",
+        "physical lifetime changed with same device/fingerprint",
+        "authenticated connection identity changed"
+      ],
+      "binding_gaps": [
+        "G-PEER-API",
+        "G-NATIVE-LAN"
+      ]
+    },
+    {
+      "id": "RPCID-010",
+      "title": "Loss of peer continuity during verification suppresses late acceptance",
+      "requirements": [
+        "C-START",
+        "C-PEER",
+        "C-LIFETIME"
+      ],
+      "layer": "controlled-unit",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL",
+        "F-RACE"
+      ],
+      "actions": [
+        "For creation and existing-binding authorization, suspend principal verification before outcome publication.",
+        "End/expire or replace the captured physical lifetime, then resolve verification with an otherwise exact current original principal."
+      ],
+      "expected": [
+        "Creation publishes no live binding; authorization publishes no accepted identity.",
+        "Late principal success does not hide missing, expired or successor physical context."
+      ],
+      "variants": [
+        "creation / native lifetime ends",
+        "creation / native expiry reached",
+        "authorization / same fingerprint new lifetime",
+        "authorization / native expiry reached"
+      ],
+      "binding_gaps": [
+        "G-IDENTITY-API",
+        "G-PEER-API"
+      ]
+    },
+    {
+      "id": "RPCID-011",
+      "title": "Cancellation propagates through creation and authorization",
+      "requirements": [
+        "C-PEER",
+        "C-SECRET",
+        "T-LIFECYCLE",
+        "O-SEPARATION"
+      ],
+      "layer": "controlled-unit",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL",
+        "F-SECRET",
+        "F-RACE"
+      ],
+      "actions": [
+        "Cancel the owner while principal verification is suspended during creation, and independently during an existing binding authorization.",
+        "Also cancel during a suspending trusted-peer read if the public seam supports it. Join the cancelled work; challenge it with a late source completion."
+      ],
+      "expected": [
+        "Caller observes cancellation, never normal acceptance or a converted ordinary refusal/success.",
+        "Cancelled creation yields no live binding and releases owned copies; caller buffer stays intact.",
+        "No late completion becomes private authority. Retire an existing binding separately to assert its cleanup without assuming cancellation itself is automatic retirement."
+      ],
+      "variants": [
+        "creation verification",
+        "authorization verification",
+        "suspending peer evidence read if supported"
+      ],
+      "binding_gaps": [
+        "G-IDENTITY-API",
+        "G-PEER-API",
+        "G-SECRET-LIFETIME"
+      ]
+    },
+    {
+      "id": "RPCID-012",
+      "title": "Local failures refuse without private diagnostics",
+      "requirements": [
+        "C-PEER",
+        "C-SECRET",
+        "Q-SEC-08",
+        "D-RESULT"
+      ],
+      "layer": "controlled-unit",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL",
+        "F-SECRET"
+      ],
+      "actions": [
+        "Inject noncancellation local errors at principal verification and trusted peer/current-lifetime reads, at both creation and authorization. Error text includes synthetic secret and private diagnostic canaries."
+      ],
+      "expected": [
+        "No active binding or accepted identity is produced for the failing gate.",
+        "Public error/result/representation contains no canary bearer, fingerprint details, private principal record, stack trace or injected diagnostic.",
+        "Failed creation releases owned copies; source never receives caller-owned mutable memory."
+      ],
+      "variants": [
+        "creation / principal source error",
+        "creation / peer source error",
+        "authorization / principal source error",
+        "authorization / current peer/lifetime read error"
+      ],
+      "binding_gaps": [
+        "G-IDENTITY-API",
+        "G-PEER-API",
+        "G-SECRET-LIFETIME"
+      ]
+    },
+    {
+      "id": "RPCID-013",
+      "title": "Retirement is irreversible, including a late verifier",
+      "requirements": [
+        "C-PEER",
+        "C-SECRET",
+        "T-LIFECYCLE"
+      ],
+      "layer": "controlled-unit",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL",
+        "F-SECRET",
+        "F-RACE"
+      ],
+      "actions": [
+        "Retire a successful binding, then restore every authoritative principal/peer input to its original valid value and authorize again.",
+        "Separately retire while verification is suspended, then let that verifier finish successfully.",
+        "Repeat 32 independent bind/check/retire cycles and attempt each retired handle after the final cycle."
+      ],
+      "expected": [
+        "Every retired-handle attempt refuses; no restored context or late success makes it live again.",
+        "After retirement and joined in-flight work, no binding-owned usable credential from that handle remains.",
+        "Repeating cycles leaves no usable bearer attached to retired handles; no indefinite retention."
+      ],
+      "variants": [
+        "idle retirement",
+        "retirement before late verification outcome",
+        "32 lifecycle cycles"
+      ],
+      "binding_gaps": [
+        "G-IDENTITY-API",
+        "G-SECRET-LIFETIME"
+      ]
+    },
+    {
+      "id": "RPCID-014",
+      "title": "Source receives a private copy rather than caller mutable memory",
+      "requirements": [
+        "C-SECRET"
+      ],
+      "layer": "controlled-unit",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL",
+        "F-SECRET"
+      ],
+      "actions": [
+        "Present caller mutable CRED-A at creation and follow-up verification. At the source barrier assert distinct buffer identity, then overwrite the source argument.",
+        "Exercise successful verification, refused verification and source error; compare caller bytes in memory after each terminal cut and after retirement."
+      ],
+      "expected": [
+        "No source call receives the caller buffer; caller bytes and ownership remain exactly unchanged by source/binding actions.",
+        "Clearing an owned copy never clears or retires caller-owned credentials.",
+        "Do not infer native secure-storage isolation from this controlled buffer observation."
+      ],
+      "variants": [
+        "successful creation",
+        "refused creation",
+        "successful follow-up check",
+        "follow-up source error",
+        "retirement"
+      ],
+      "binding_gaps": [
+        "G-IDENTITY-API",
+        "G-SECRET-LIFETIME"
+      ]
+    },
+    {
+      "id": "RPCID-015",
+      "title": "Later caller mutation cannot alter the captured original bearer",
+      "requirements": [
+        "C-ORIGINAL",
+        "C-RECHECK",
+        "C-SECRET"
+      ],
+      "layer": "controlled-unit",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL",
+        "F-SECRET"
+      ],
+      "actions": [
+        "Successfully bind caller CRED-A, then overwrite or clear the caller buffer after creation returns. Keep the authoritative original credential/session valid.",
+        "Authorize through the existing binding; separately replace the caller buffer with a successor credential and try again."
+      ],
+      "expected": [
+        "Retained verification uses private original CRED-A, not mutated caller bytes or successor material; exact current original identity can accept.",
+        "A subsequent original revocation still refuses; mutation never rebinds or extends authority.",
+        "On retirement private retention is released; caller owns its now-mutated buffer."
+      ],
+      "variants": [
+        "caller clears bytes",
+        "caller substitutes successor bytes",
+        "original revoked after caller mutation"
+      ],
+      "binding_gaps": [
+        "G-IDENTITY-API",
+        "G-SECRET-LIFETIME"
+      ]
+    },
+    {
+      "id": "RPCID-016",
+      "title": "Retained credentials and binding cannot serialize or disclose secrets",
+      "requirements": [
+        "C-SECRET",
+        "Q-SEC-08",
+        "D-SESSION",
+        "D-RESULT"
+      ],
+      "layer": "controlled-unit",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL",
+        "F-SECRET"
+      ],
+      "actions": [
+        "Inspect publicly available binding/credential string, debug, exception and diagnostic representations with synthetic canaries.",
+        "Attempt only application-supported serialization/export of the retained credential/binding; repeat after refusal and retirement."
+      ],
+      "expected": [
+        "All supported public representations are redacted and contain no raw or tested encoded canary.",
+        "No usable retained bearer or live binding can be serialized or restored as authority. Unsupported serialization remains unsupported, rather than inventing a serializer.",
+        "Native storage, logs, backups and packaged-app diagnostics still require separate integration qualification."
+      ],
+      "binding_gaps": [
+        "G-IDENTITY-API",
+        "G-SECRET-LIFETIME",
+        "G-INSTALLED-PLATFORM"
+      ]
+    },
+    {
+      "id": "RPCID-017",
+      "title": "Failed creation and completed retirement release all owned retention",
+      "requirements": [
+        "C-SECRET",
+        "C-PEER"
+      ],
+      "layer": "controlled-unit",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL",
+        "F-SECRET",
+        "F-RACE"
+      ],
+      "actions": [
+        "Use the credential lifetime probe for each failed creation path and for idle/in-flight retirement. Join outstanding work before the release cut.",
+        "Observe usability/release labels without reading or publishing private credential bytes."
+      ],
+      "expected": [
+        "At the terminal cut no binding-owned usable bearer from that attempt remains; caller-owned input remains caller-owned.",
+        "Failed binding leaves no active registration/binding; retirement leaves no revivable handle.",
+        "Without a qualified public ownership/disposal observation this case remains blocked, not inferred from a success return or garbage collection."
+      ],
+      "variants": [
+        "principal refusal",
+        "peer mismatch",
+        "invalid SDK lifetime",
+        "principal/peer local error",
+        "cancelled creation",
+        "idle retirement",
+        "in-flight retirement"
+      ],
+      "binding_gaps": [
+        "G-SECRET-LIFETIME"
+      ]
+    },
+    {
+      "id": "RPCID-018",
+      "title": "Separate bindings have separate credential and peer ownership",
+      "requirements": [
+        "C-ORIGINAL",
+        "C-SECRET",
+        "Q-SEC-04"
+      ],
+      "layer": "controlled-unit",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL",
+        "F-SECRET"
+      ],
+      "actions": [
+        "Bind EMP-A on admitted DEVICE-A and EMP-B on separately admitted DEVICE-B using separate caller buffers, sessions and actual peer lifetimes.",
+        "Retire A and mutate caller A. Verify B using its unchanged current authoritative principal and physical context."
+      ],
+      "expected": [
+        "A refuses permanently and releases its own retention.",
+        "B can still accept only its own exact current tuple and peer; A cleanup/mutation cannot clear, retag or release B credentials.",
+        "No caller buffer is passed to either source and no lifetime/context is shared as an accepting default."
+      ],
+      "binding_gaps": [
+        "G-IDENTITY-API",
+        "G-SECRET-LIFETIME"
+      ]
+    },
+    {
+      "id": "RPCID-019",
+      "title": "Identity success is not resource, operation or outbound authorization",
+      "requirements": [
+        "C-AUTHORITY",
+        "D-AUTH",
+        "OWN-03",
+        "CFG-06"
+      ],
+      "layer": "controlled-unit",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL",
+        "F-MASTER"
+      ],
+      "actions": [
+        "Perform an exact current identity check for an employee denied a selected private resource/action.",
+        "Observe the identity boundary outputs; require the integration consumer to obtain separate current Master resource and SDK commitment checks."
+      ],
+      "expected": [
+        "The check may establish exact identity only; it creates no permission grant, original-resource authorization, durable COMMITTED result or private outbound commitment.",
+        "No private production serving may be installed on the strength of identity success alone.",
+        "This unit case does not establish enforcement by the real Master/SDK; RPCID-022 and RPCID-023 are required."
+      ],
+      "binding_gaps": [
+        "G-IDENTITY-API",
+        "G-MASTER",
+        "G-SDK-PROFILE"
+      ]
+    },
+    {
+      "id": "RPCID-020",
+      "title": "Official matched artifacts, scoped APIs and fail-closed installation",
+      "requirements": [
+        "C-SDK",
+        "C-LIFETIME",
+        "C-AUTHORITY",
+        "C-BOUNDARY",
+        "T-TRANSPORT"
+      ],
+      "layer": "required-contract-and-installation",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-SDK",
+        "F-TTL",
+        "F-PLATFORM"
+      ],
+      "actions": [
+        "Verify resolved core/LAN/RPC artifacts are all official 0.8.0-rc8 releases.",
+        "Attempt sensitive registration installation with each negative configuration; separately qualify real scoped registration and the documented invoke-only profile."
+      ],
+      "expected": [
+        "Mixed/unofficial/patched artifacts do not satisfy the required boundary.",
+        "No negative row installs private serving, legacy device-only registration, permissive trust, inherited infinite lifetime or alternate accepting authority.",
+        "Positive installation remains held until exact current Master checks, real native context and SDK ordering/profile are qualified."
+      ],
+      "variants": [
+        "matched official artifacts",
+        "scoped API unavailable",
+        "finite bound omitted",
+        "native provider/trust unavailable",
+        "legacy device-only fallback offered"
+      ],
+      "profiles": [
+        "L0 resolved dependencies",
+        "L3 actual official SDK registration"
+      ],
+      "binding_gaps": [
+        "G-SDK-PROFILE",
+        "G-NATIVE-LAN",
+        "G-MASTER"
+      ]
+    },
+    {
+      "id": "RPCID-021",
+      "title": "Real admitted authenticated LAN validates the actual identity and expiry",
+      "requirements": [
+        "C-START",
+        "C-ORIGINAL",
+        "C-LIFETIME",
+        "C-PEER",
+        "C-BOUNDARY",
+        "Q-SEC-01",
+        "Q-SEC-02",
+        "REL-01",
+        "REL-03"
+      ],
+      "layer": "required-real-native-LAN",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL",
+        "F-MASTER",
+        "F-SDK",
+        "F-PLATFORM"
+      ],
+      "actions": [
+        "Use actual provisioned native trust, physical admission and official LAN/RPC; login an interactive employee and bind the real authenticated connection.",
+        "Challenge forged body/discovery identity; change admission/fingerprint; expire the actual qualified native lifetime while SDK bound remains.",
+        "Close/reconnect the same device/fingerprint and try the old binding, then separately create a fresh current binding on the new lifetime."
+      ],
+      "expected": [
+        "Exact genuine current context can accept identity offline; untrusted assertions, changed/revoked admission or expired/changed native context refuse.",
+        "Old binding cannot adopt a successor connection, employee/session/generation or admission revision; fresh binding uses fresh genuine evidence.",
+        "Expiry of the actual installed SDK bound also prevents protected invocation even if principal/native evidence remain current.",
+        "Controlled probes alone do not satisfy these observations."
+      ],
+      "variants": [
+        "N0 baseline",
+        "N1/N2 offline startup and recheck",
+        "forged hints with absent/changed actual trust",
+        "native expiry before SDK bound",
+        "SDK bound expires first",
+        "same fingerprint fresh physical lifetime",
+        "admission revision/revocation",
+        "employee/session successor"
+      ],
+      "profiles": [
+        "L3/L5 real LAN",
+        "all five native providers; recorded Master/client pairs",
+        "physical iPhone/iPad required"
+      ],
+      "binding_gaps": [
+        "G-NATIVE-LAN",
+        "G-PEER-API",
+        "G-SDK-PROFILE"
+      ]
+    },
+    {
+      "id": "RPCID-022",
+      "title": "Actual SDK enforces physical isolation and private outbound ordering",
+      "requirements": [
+        "C-AUTHORITY",
+        "C-BOUNDARY",
+        "C-ORIGINAL",
+        "Q-SEC-01",
+        "Q-SEC-06",
+        "Q-SEC-08"
+      ],
+      "layer": "required-real-SDK-security",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL",
+        "F-RACE",
+        "F-MASTER",
+        "F-SDK",
+        "F-PLATFORM"
+      ],
+      "actions": [
+        "Create two separately authenticated admitted physical contexts; invoke/replay A binding/credential through B connection with body hints claiming A.",
+        "Exercise the published invoke-only allowlist and denied discovery/subscription/status capabilities.",
+        "Pause before SDK private outbound commitment, complete current revocation/retirement or native lifetime end, then release the pending outbound work."
+      ],
+      "expected": [
+        "A binding cannot authorize B physical context, even with matching claimed labels or a stolen bearer.",
+        "Only the exact current allowed scope/procedure is callable; denied profile capabilities expose no private registrations/results/diagnostics.",
+        "Revocation/lifetime-end completed before outbound commitment yields zero sensitive frames to that invalid context; no late delivery from an old binding to a successor.",
+        "Existing packets committed while authorized are recorded separately; the test does not assume retroactive network erasure."
+      ],
+      "variants": [
+        "cross-physical replay",
+        "invoke-only allowlist and denied capabilities",
+        "revocation before outbound commitment",
+        "native expiry/retirement before outbound commitment",
+        "delayed old-context completion to successor"
+      ],
+      "profiles": [
+        "L3/L5 actual scoped RPC",
+        "N3/N4 delayed connection and response",
+        "named physical contexts"
+      ],
+      "binding_gaps": [
+        "G-SDK-PROFILE",
+        "G-NATIVE-LAN",
+        "G-MASTER"
+      ]
+    },
+    {
+      "id": "RPCID-023",
+      "title": "Current Master resource checks serialize with business commit",
+      "requirements": [
+        "C-AUTHORITY",
+        "C-BOUNDARY",
+        "D-COMMAND",
+        "Q-SEC-06",
+        "OWN-01",
+        "OWN-03",
+        "CFG-05",
+        "CFG-06"
+      ],
+      "layer": "required-real-Master-integration",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL",
+        "F-RACE",
+        "F-MASTER",
+        "F-SDK",
+        "F-PLATFORM"
+      ],
+      "actions": [
+        "After fresh valid identity, request another employee active order and hidden financial fields through direct resource/query/subscription paths.",
+        "For OP-A pause after identity success but before final current Master authorization/commit; activate local deny/revocation, then resume.",
+        "Run the inverse schedule: authorized OP-A commits durably before revocation, then challenge fresh work and private outbound after revocation."
+      ],
+      "expected": [
+        "Wrong-owner/field/scope requests disclose no protected content and make no business mutation, regardless of identity success or client hints.",
+        "Revocation before final commit preserves F-MASTER.before exactly: stock 1/value 40, cash 1000, sales/COGS 0, receipts/results 0.",
+        "Commit before revocation preserves F-MASTER.after_one_commit: stock/value 0, cash 1100, sales 100, COGS 40, one receipt/result, original actor EMP-A.",
+        "Subsequent unauthorized work makes zero additional effects; preservation of the committed result does not grant continuing private delivery/access."
+      ],
+      "variants": [
+        "valid identity wrong owner/resource fields",
+        "activated deny before commit",
+        "authorized commit before deny"
+      ],
+      "profiles": [
+        "L2/L3/L5 production durable Master and fresh read connection",
+        "protected same-device adapter plus real LAN",
+        "critical all-25 platform pairs retained"
+      ],
+      "binding_gaps": [
+        "G-MASTER",
+        "G-SDK-PROFILE",
+        "G-NATIVE-LAN"
+      ]
+    },
+    {
+      "id": "RPCID-024",
+      "title": "Lost replies, duplicates, status and errors retain original actor",
+      "requirements": [
+        "C-AUTHORITY",
+        "C-BOUNDARY",
+        "D-COMMAND",
+        "D-RESULT",
+        "Q-RES-02",
+        "Q-SEC-09",
+        "OWN-02",
+        "UX-06",
+        "UX-07"
+      ],
+      "layer": "required-real-RPC-and-durable-recovery",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL",
+        "F-RACE",
+        "F-MASTER",
+        "F-SDK",
+        "F-PLATFORM"
+      ],
+      "actions": [
+        "Commit OP-A once and lose its response. Retry the same semantic operation with currently authorized original identity.",
+        "Activate successor EMP-B or revoke the original session, then try old binding and private OP-A status/direct-result paths.",
+        "Freshly authenticate EMP-A in SESSION-A2 with an explicit permitted original-result recovery route; recover OP-A, then submit different semantic quantity under OP-A."
+      ],
+      "expected": [
+        "Authorized matching retry/recovery returns the single original committed result and F-MASTER.after_one_commit unchanged.",
+        "Successor/invalid old-binding attempts do not adopt OP-A or disclose unauthorized private result/status/errors; original actor remains EMP-A.",
+        "Fresh authorized recovery uses a new identity binding and preserves OP-A/original actor rather than reopening old binding.",
+        "Same operation with changed semantic input is refused/conflict with zero additional cash, stock, receipt, result or outbox effects.",
+        "RPC diagnostics contain no bearer, stack/private record or unauthorized result details."
+      ],
+      "variants": [
+        "lost response and matching duplicate",
+        "successor private result/status lookup",
+        "revoked binding retry",
+        "fresh scoped original-result recovery",
+        "same ID different quantity"
+      ],
+      "profiles": [
+        "L2/L3/L5",
+        "N4 duplicates/lost responses",
+        "current real authenticated transport"
+      ],
+      "binding_gaps": [
+        "G-MASTER",
+        "G-NATIVE-LAN",
+        "G-SDK-PROFILE"
+      ]
+    },
+    {
+      "id": "RPCID-025",
+      "title": "Restart, restoration and installed native lifetime do not resurrect bindings",
+      "requirements": [
+        "C-ORIGINAL",
+        "C-LIFETIME",
+        "C-SECRET",
+        "C-BOUNDARY",
+        "D-SESSION",
+        "Q-SEC-03",
+        "Q-SEC-09",
+        "REL-04",
+        "REL-07",
+        "REL-09"
+      ],
+      "layer": "required-restart-and-installed-platform",
+      "status": "NOT RUN",
+      "fixtures": [
+        "F-ID",
+        "F-PEER",
+        "F-TTL",
+        "F-RACE",
+        "F-MASTER",
+        "F-SDK",
+        "F-PLATFORM"
+      ],
+      "actions": [
+        "Kill/restart the real Master/client after OP-A commit but before response; reconnect through newly established actual physical evidence.",
+        "Attempt to restore an old binding from cache/export or reuse its ended physical lifetime; authenticate current identity and create a fresh binding for permitted OP-A recovery.",
+        "Separately exercise approved synthetic restoration/replacement and actual native lock/background/force-stop/reopen, local-network permission loss and unavailable secure storage."
+      ],
+      "expected": [
+        "Ended pre-restart binding/lifetime never becomes live or adopts a successor. A same-Master restart may retain a still-valid session only after authoritative current verification and a fresh actual binding; no blanket assumption that every ordinary restart revokes all sessions.",
+        "OP-A and its single original result/actor recover with F-MASTER.after_one_commit; no second financial/stock/outbox effects.",
+        "Restoration/replacement does not revive stale copied bearer tokens or clone private device identity; fresh qualified admission/session recovery is required.",
+        "Native permission/key/lifecycle unavailability yields truthful unavailable/refusal state, no plaintext/permissive/infinite-lifetime fallback.",
+        "Only actual packaged platform observations qualify native expiry, disposal, secure storage and OS continuity."
+      ],
+      "variants": [
+        "same-Master ordinary restart",
+        "client termination and same-device reconnect",
+        "approved restoration/replacement",
+        "lock/background/force-stop/reopen",
+        "native trust/permission/key unavailable"
+      ],
+      "profiles": [
+        "L2/L3/L5/L6",
+        "N3/N4/N5",
+        "Windows/macOS/Android/physical iPhone/physical iPad"
+      ],
+      "binding_gaps": [
+        "G-INSTALLED-PLATFORM",
+        "G-NATIVE-LAN",
+        "G-MASTER",
+        "G-SDK-PROFILE",
+        "G-SECRET-LIFETIME"
+      ]
+    }
+  ],
+  "binding_gaps": {
+    "G-IDENTITY-API": "Public binding construction/check/retirement and current-original credential verifier must be identified without weakening frozen tuple/purpose/refusal assertions.",
+    "G-PEER-API": "Qualify trusted native authenticated physical identity, continuity and current-expiry evidence; no body/discovery/device-label replacement.",
+    "G-SECRET-LIFETIME": "Qualify observable caller-versus-owned mutable memory and terminal release/redaction without private production schema or heap assumptions.",
+    "G-NATIVE-LAN": "Use real admitted native devices and official authenticated LAN/RPC, qualified native expiry, no-WAN startup, revocation and reconnect; no controlled seam substitutes.",
+    "G-MASTER": "Wire real production Master resource authorization, durable transactions, independent ledger/result reads, current revocation ordering and authorized original-result recovery.",
+    "G-SDK-PROFILE": "Qualify official rc8 scoped APIs, explicit finite SDK lifetime/deadline and invoke-only capabilities including physical-context and private outbound ordering.",
+    "G-INSTALLED-PLATFORM": "Installed Windows/macOS/Android and physical iPhone/iPad provider/storage/lifecycle/expiry/restore evidence; unrun platform variants remain unverified."
+  },
+  "unresolved_contractual_questions": [
+    {
+      "id": "Q1",
+      "question": "Which public APIs expose the exact authoritative original tuple, trusted current native fingerprint/physical lifetime/expiry, and the actual SDK finite-bound deadline/clock semantics?",
+      "rule_until_resolved": "Preserve exact identity and both independent bounds. Missing qualified evidence refuses; units do not stand in for native expiry."
+    },
+    {
+      "id": "Q2",
+      "question": "Does every authorization refusal/error/cancellation retire an existing binding, or is retirement a separate lifecycle action, and what public terminal/disposal observation proves owned-copy release?",
+      "rule_until_resolved": "Creation failure and explicit completed retirement release owned retention; retired handles are irreversible. Do not assume ordinary refusal can adopt/rebind or fabricate automatic retirement."
+    },
+    {
+      "id": "Q3",
+      "question": "What public private-procedure allowlist, denied discovery/subscription/status capabilities and official scoped revocation/outbound commitment ordering define the selected invoke-only profile?",
+      "rule_until_resolved": "No private installation/serving qualification without exact scope/current Master and SDK ordering evidence; no legacy-device-only accepting fallback."
+    },
+    {
+      "id": "Q4",
+      "question": "What public safe refusal/cancellation/error result mapping and credential ownership/serialization surfaces are supported for wiring these cases?",
+      "rule_until_resolved": "Semantic refusal, cancellation propagation, no private diagnostics and nonserializable usable credentials remain fixed; unavailable observations remain gaps."
+    }
+  ]
+}

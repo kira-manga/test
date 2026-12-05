@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "freezeId": "unpriced-arrival-direct-workflow-v2",
+  "specificationVersion": 2,
+  "state": "FROZEN",
+  "frozenAt": "2026-11-01T18:41:40.972575+00:00",
+  "hashAlgorithm": "SHA-256",
+  "contentHashes": {
+    "README.md": "94a44fe132ae6f9b083eeea18f233cce2fcbe16e6c362d91c318ebaf7836d6f1",
+    "cases.md": "99f755b4e46d36ffb2bc1923ae28e7b11af6b9a96010bd38918421306d8f15a6",
+    "fixtures.json": "c3e974d641c26e85fdc01f76d3928f7642d4d59145f141caee55eb48259c9032",
+    "source-manifest.json": "7021d5f12b0fe32e9161c67ee8c80d883d9a77c4abcdc482f93d3a579d2faaa0"
+  },
+  "caseIds": [
+    "UAD2-01",
+    "UAD2-02",
+    "UAD2-03",
+    "UAD2-04",
+    "UAD2-05",
+    "UAD2-06",
+    "UAD2-07"
+  ],
+  "executionStatus": "NOT_RUN",
+  "allWholeCasesAndVariants": "NOT_RUN",
+  "publicProductionBindingStatus": "UNBOUND",
+  "unresolvedExpectedOutcomeDecisions": [],
+  "verificationBoundary": "Freeze and fixture/source integrity checks are requirements-specification work, not application tests or implementation/owner acceptance.",
+  "correctionPolicy": "Preserve this version. Bind published adapters without weakening cases/inputs/assertions/outcomes; expectation corrections require a separate additive requirement-derived version."
+}

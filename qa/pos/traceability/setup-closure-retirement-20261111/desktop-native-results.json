@@ -1,0 +1,95 @@
+{
+  "source_revision": "59eb79f7559c1d5251a24bc11e651c74d7fb9a13",
+  "platforms": [
+    {
+      "run_id": 42980093390,
+      "run_url": "https://github.com/kira-manga/test/actions/runs/42980093390",
+      "artifact_id": 13837995545,
+      "artifact_name": "pos-windows-msi-42980093390-1",
+      "result": "PASS_NATIVE_PACKAGE_CONTENT_ARCHITECTURE_AND_BOUNDED_STARTUP",
+      "metadata": {
+        "aux_snapshot_revision": "7318c7252fd87f7e4cfea5e0847d9a7448f69711",
+        "build_status": "success",
+        "desktop_smoke": "passed",
+        "format": "msi",
+        "host_arch": "x64",
+        "host_os": "windows",
+        "package": "UkkeraPOS-0.1.0.msi",
+        "run_attempt": "1",
+        "run_id": "42980093390",
+        "signing": "unsigned-local-test",
+        "source_revision": "59eb79f7559c1d5251a24bc11e651c74d7fb9a13",
+        "workflow": "POS desktop native packages (manual, auxiliary)"
+      },
+      "package": {
+        "bytes": 86618908,
+        "path": "UkkeraPOS-0.1.0.msi",
+        "sha256": "77a0a3d38f2264ff0637771b958f38994f9b8059d8e276cd9389bd34b5d07d01"
+      },
+      "manifest_sha256": "0a70e4e1ae4a6b256a14ddceb73f4fa104dceb716bbe9ff59bca6c66347d7629",
+      "verified_manifest_entries": 15,
+      "verified_checksum_entries": 16,
+      "limits": "Unsigned test package; macOS is unnotarized. Bounded packaged process startup only. Default Desktop production setup/Master/Client providers remain unconfigured. No installed functional workflow, native custody, independent source review or owner acceptance."
+    },
+    {
+      "run_id": 42980093390,
+      "run_url": "https://github.com/kira-manga/test/actions/runs/42980093390",
+      "artifact_id": 13837606619,
+      "artifact_name": "pos-macos-dmg-x64-42980093390-1",
+      "result": "PASS_NATIVE_PACKAGE_CONTENT_ARCHITECTURE_AND_BOUNDED_STARTUP",
+      "metadata": {
+        "aux_snapshot_revision": "7318c7252fd87f7e4cfea5e0847d9a7448f69711",
+        "build_status": "success",
+        "desktop_smoke": "passed",
+        "format": "dmg",
+        "host_arch": "x64",
+        "host_os": "macos",
+        "package": "UkkeraPOS-1.0.0.dmg",
+        "run_attempt": "1",
+        "run_id": "42980093390",
+        "signing": "unsigned-local-test",
+        "source_revision": "59eb79f7559c1d5251a24bc11e651c74d7fb9a13",
+        "workflow": "POS desktop native packages (manual, auxiliary)"
+      },
+      "package": {
+        "bytes": 98156658,
+        "path": "UkkeraPOS-1.0.0.dmg",
+        "sha256": "56e7a164504fc55788c6fbbe3f2599f4facffc965324c76ba2915ceb2c73859a"
+      },
+      "manifest_sha256": "eb13d750cb1dbe65fee8998b5037a549b793dd26c182c5ee79c32fa4d4039926",
+      "verified_manifest_entries": 18,
+      "verified_checksum_entries": 19,
+      "limits": "Unsigned test package; macOS is unnotarized. Bounded packaged process startup only. Default Desktop production setup/Master/Client providers remain unconfigured. No installed functional workflow, native custody, independent source review or owner acceptance."
+    },
+    {
+      "run_id": 42980093390,
+      "run_url": "https://github.com/kira-manga/test/actions/runs/42980093390",
+      "artifact_id": 13837012820,
+      "artifact_name": "pos-macos-dmg-arm64-42980093390-1",
+      "result": "PASS_NATIVE_PACKAGE_CONTENT_ARCHITECTURE_AND_BOUNDED_STARTUP",
+      "metadata": {
+        "aux_snapshot_revision": "7318c7252fd87f7e4cfea5e0847d9a7448f69711",
+        "build_status": "success",
+        "desktop_smoke": "passed",
+        "format": "dmg",
+        "host_arch": "arm64",
+        "host_os": "macos",
+        "package": "UkkeraPOS-1.0.0.dmg",
+        "run_attempt": "1",
+        "run_id": "42980093390",
+        "signing": "unsigned-local-test",
+        "source_revision": "59eb79f7559c1d5251a24bc11e651c74d7fb9a13",
+        "workflow": "POS desktop native packages (manual, auxiliary)"
+      },
+      "package": {
+        "bytes": 96350623,
+        "path": "UkkeraPOS-1.0.0.dmg",
+        "sha256": "0890b1719609dbce938cfd46cafeaba2fdab1e7e37925eb961c4ce4918cc4368"
+      },
+      "manifest_sha256": "ab72e882529d154edcb7113f529db209672c4d34e70d40601c203b4ecea8a719",
+      "verified_manifest_entries": 18,
+      "verified_checksum_entries": 19,
+      "limits": "Unsigned test package; macOS is unnotarized. Bounded packaged process startup only. Default Desktop production setup/Master/Client providers remain unconfigured. No installed functional workflow, native custody, independent source review or owner acceptance."
+    }
+  ]
+}

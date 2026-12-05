@@ -1,0 +1,134 @@
+{
+  "run_id": 42902567642,
+  "run_url": "https://github.com/kira-manga/test/actions/runs/42902567642",
+  "artifact_id": 13803478068,
+  "artifact_name": "pos-android-cold-original-api35-42902567642-1",
+  "result": "FAIL_START_DEFERRED_CONFIRMED_OWNER_CLEANUP",
+  "methods_started": 1,
+  "methods_completed": 1,
+  "methods_passed": 0,
+  "methods_failed": 1,
+  "pair": {
+    "source_revision": "8998b875dc5e5a679d7ea788395fdbeb809fb1b4",
+    "runtime_tests_source_revision": "8998b875dc5e5a679d7ea788395fdbeb809fb1b4",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "8875d13ef776939b333a52b8eca2ef4fcf5c83b438960446bdc8cc97195bc239",
+      "bytes": 34251438
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+      "bytes": 5406403
+    }
+  },
+  "verified_app_and_executor_bytes": true,
+  "provenance": {
+    "harness_revision": "bc7a14e840fe054df2abadd6a3265dc9a3a2db3d",
+    "snapshot_source_revision": "8998b875dc5e5a679d7ea788395fdbeb809fb1b4",
+    "expected_apk_source_revision": "8998b875dc5e5a679d7ea788395fdbeb809fb1b4",
+    "expected_android_sdk": "35",
+    "expected_android_abi": "",
+    "expected_android_page_size": "",
+    "repository": "kira-manga/test",
+    "workflow": "POS Android cold original backend (manual, auxiliary)",
+    "run_id": "42902567642",
+    "run_attempt": "1",
+    "aot_compile_requested": "true",
+    "runner_os": "Linux",
+    "runner_arch": "X64",
+    "runner_image": "ubuntu26"
+  },
+  "process_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 4010,
+        "reason": 10,
+        "subreason": 21,
+        "status": 0,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "request_progress": {
+    "INSTALL_SKU": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "CONFIGURE_WAREHOUSE": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "CONFIGURE_ROUTE": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "APPROVE_OPENING": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "INITIALIZE_STOCK": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "OPENING_STOCK": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "CONFIGURE_CUSTODIAN": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "CONFIGURE_DRAWER": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "OPEN_DRAWER": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "CREATE_ORDER": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "BEGIN_COLLECTION": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED"
+    },
+    "ORIGINAL_START": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "DEFERRED"
+    }
+  },
+  "physical_start_phases": [
+    "PHYSICAL_START_AUTHENTICATION_ENTERED",
+    "PHYSICAL_START_AUTHENTICATION_RETURNED",
+    "PHYSICAL_START_PREFLIGHT_ENTERED",
+    "PHYSICAL_START_PREPARATION_ENTERED",
+    "PHYSICAL_START_PREPARATION_RETURNED",
+    "PHYSICAL_START_PREFLIGHT_RETURNED",
+    "PHYSICAL_START_NATIVE_ACQUIRE_ENTERED",
+    "PHYSICAL_START_NATIVE_ACQUIRE_RETURNED"
+  ],
+  "cleanup": [
+    {
+      "nativeCloseConfirmed": true,
+      "failureClass": "java.lang.IllegalStateException"
+    }
+  ],
+  "evidence_files": {
+    "cold-original-summary.json": "94eb4e6946726576a2cec8cda3e834bbac4e6cd25d7d0ca0fe2dfd944761583b",
+    "cold-original.txt": "ec6a5d60694d82e372fda5d16177d8303668702961dbff4b4f78f1a113e3ebd4",
+    "native-owner-log.txt": "1adccf4c295164cde6bd62969a0273707adab6e6125a6fbdc88c0ca5eaf2b2a4",
+    "process-exit.json": "5305ef5f783d31389a7736b0638636fcace379040d81c5fe457573e5298d3b58",
+    "provenance.json": "e1beb9d358ec97d6a330793ed54c9af9ca9abff88ad8741d3a5170cc4219c407"
+  },
+  "limits": "Native acquisition entered and returned. Start returned DEFERRED; no Start commit phase or durable acknowledgment observed. Native owner close confirmed. The deferred reason is not projected by the unchanged executor, and no precise native refusal cause is inferred from timing. One bounded Android backend supporting baseline method failed, not whole COS-001. Every predecessor unknown remains unresolved. Executor, frozen assertions and original unsplit shared30000-ms work budget unchanged. No unchanged retry or financial/native/owner acceptance."
+}

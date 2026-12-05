@@ -1,0 +1,552 @@
+{
+  "version": "REPORT-RPC-WORKFLOW-v1",
+  "frozen_date": "2026-11-04",
+  "data_classification": "synthetic semantic fixtures only",
+  "application_execution_performed": false,
+  "production_binding_rule": "Establish coherent original source/custody facts through existing approved synthetic provisioning/production commands. Never seed a stand-in report repository or fabricate native admission, credential or journal authority. Authentic production source cuts/times are captured as R_B/T rather than replacing them with the portable numbers.",
+  "fixtures": {
+    "F-ROUTES": {
+      "trusted_transport_selection": "REPORTS",
+      "trusted_presentation_selection": "REPORTS_ONLY",
+      "rpc_routes": [
+        "pos.report.read/1",
+        "pos.report.execute/1",
+        "pos.report.lookup/1"
+      ],
+      "allowed_read_keys": [
+        {
+          "name": "sales.branch-report.read",
+          "version": 1
+        },
+        {
+          "name": "sales.branch-report-export.read",
+          "version": 1
+        }
+      ],
+      "allowed_command_key": {
+        "name": "sales.branch-report-export",
+        "version": 1
+      },
+      "lookup_subject": "retained original export operation identity only",
+      "refused_families": [
+        "supplier",
+        "warehouse",
+        "configuration",
+        "physical",
+        "other_business"
+      ],
+      "untrusted_hints": [
+        "WAREHOUSES",
+        "SUPPLIERS",
+        "BUSINESS",
+        "ADMIN"
+      ],
+      "legacy_controls": "Independent prior supplier/warehouse default-selection and bounded-v1 references; no copied candidate expected bytes."
+    },
+    "F-API": {
+      "existing_sections": [
+        "CASH_SESSIONS",
+        "COLLECTIONS",
+        "PAID_SALES",
+        "ACCEPTED_RETURNS",
+        "SAFE_TRANSFERS",
+        "FOOD_COLLECTIONS",
+        "FOOD_PAID_SALES",
+        "FOOD_REFUND_OBLIGATIONS"
+      ],
+      "deliveries": [
+        "VIEW",
+        "EXPORT"
+      ],
+      "existing_optional_projection": "FOOD_REFUND_PAYOUT_V2",
+      "projection_allowed_section": "FOOD_REFUND_OBLIGATIONS",
+      "default_limit": 5,
+      "limit_vectors": [
+        {
+          "value": 0,
+          "accepted": false
+        },
+        {
+          "value": 1,
+          "accepted": true
+        },
+        {
+          "value": 5,
+          "accepted": true
+        },
+        {
+          "value": 6,
+          "accepted": false
+        }
+      ],
+      "null_projection_and_coverage": "Omit additive fields from original legacy serialization.",
+      "complete_coverage": "COMPLETE_CURRENT_SECTION_V2",
+      "complete_initial_after": null,
+      "payload_max_bytes": {
+        "report_query": 2048,
+        "export_command": 4096,
+        "export_metadata_query": 1024,
+        "export_metadata_result": 16384
+      },
+      "file_byte_count_range": [
+        1,
+        65536
+      ],
+      "finish_expected_revision_range": [
+        0,
+        2
+      ],
+      "malformed_cursor": "not-a-domain-id",
+      "invalid_enum": "UNSUPPORTED_REPORT_SECTION",
+      "invalid_projection": "UNSUPPORTED_REPORT_PROJECTION",
+      "outer_v1_bounds": "Bind exact original v1 request/result framing and byte limits independently before real-ingress execution; do not invent a candidate-derived limit."
+    },
+    "F-AUTH": {
+      "company": "10000000-0000-4000-8000-000000000001",
+      "other_company": "10000000-0000-4000-8000-000000000002",
+      "branch": "11000000-0000-4000-8000-000000000001",
+      "other_branch": "11000000-0000-4000-8000-000000000002",
+      "training_branch": "11000000-0000-4000-8000-000000000003",
+      "original_owner": "20000000-0000-4000-8000-000000000001",
+      "other_owner": "20000000-0000-4000-8000-000000000002",
+      "original_device": "21000000-0000-4000-8000-000000000001",
+      "other_device": "21000000-0000-4000-8000-000000000002",
+      "portable_authenticated_binding": {
+        "current_bearer": "synthetic-report-owner-a",
+        "stale_bearer": "synthetic-report-owner-a-stale",
+        "wrong_owner_bearer": "synthetic-report-owner-b",
+        "branch_revision": "5101",
+        "scope": "REPORTS",
+        "usage": "Portable test sentinels only, not credentials or native authentication/admission evidence."
+      },
+      "identities": "Acquire genuine current employee/session/device binding and actual authenticated native journal custody. No credential material is supplied by these semantic identifiers.",
+      "authority_variants": [
+        "current_view_and_export",
+        "view_only",
+        "export_only",
+        "neither",
+        "explicit_report_deny",
+        "export_revoked",
+        "original_recovery_denied",
+        "disabled_employee",
+        "expired_session",
+        "revoked_session",
+        "device_only",
+        "unadmitted_device",
+        "retired_device",
+        "wrong_branch",
+        "wrong_training_live_scope",
+        "other_owner"
+      ],
+      "report_data_export_requires": [
+        "current_view",
+        "current_export"
+      ],
+      "export_sensitive_output_requires": [
+        "current_export",
+        "current_original_result_recovery",
+        "current_original_owner",
+        "current_enabled_employee_session_device"
+      ],
+      "local_policy_activation": "Use already-provisioned synthetic local activation; undelivered central intent remains pending.",
+      "missed_notification": "Withhold Client notification after actual Master activation."
+    },
+    "F-SAFE-7": {
+      "section": "SAFE_TRANSFERS",
+      "source_rows": [
+        {
+          "alias": "row001",
+          "id": "30000000-0000-4000-8000-000000000001",
+          "revision": "1",
+          "relatedDocumentId": "31000000-0000-4000-8000-000000000001",
+          "cashSessionId": "32000000-0000-4000-8000-000000000001",
+          "status": "AWAITING_RECEIPT",
+          "businessDate": null,
+          "pendingCount": 1,
+          "amounts": [
+            {
+              "metric": "TRANSFER_AMOUNT",
+              "amount": {
+                "currency": "EGP",
+                "minor": "100"
+              }
+            }
+          ]
+        },
+        {
+          "alias": "row002",
+          "id": "30000000-0000-4000-8000-000000000002",
+          "revision": "1",
+          "relatedDocumentId": "31000000-0000-4000-8000-000000000002",
+          "cashSessionId": "32000000-0000-4000-8000-000000000001",
+          "status": "AWAITING_RECEIPT",
+          "businessDate": null,
+          "pendingCount": 1,
+          "amounts": [
+            {
+              "metric": "TRANSFER_AMOUNT",
+              "amount": {
+                "currency": "EGP",
+                "minor": "200"
+              }
+            }
+          ]
+        },
+        {
+          "alias": "row003",
+          "id": "30000000-0000-4000-8000-000000000003",
+          "revision": "1",
+          "relatedDocumentId": "31000000-0000-4000-8000-000000000003",
+          "cashSessionId": "32000000-0000-4000-8000-000000000001",
+          "status": "AWAITING_RECEIPT",
+          "businessDate": null,
+          "pendingCount": 1,
+          "amounts": [
+            {
+              "metric": "TRANSFER_AMOUNT",
+              "amount": {
+                "currency": "EGP",
+                "minor": "300"
+              }
+            }
+          ]
+        },
+        {
+          "alias": "row004",
+          "id": "30000000-0000-4000-8000-000000000004",
+          "revision": "1",
+          "relatedDocumentId": "31000000-0000-4000-8000-000000000004",
+          "cashSessionId": "32000000-0000-4000-8000-000000000001",
+          "status": "AWAITING_RECEIPT",
+          "businessDate": null,
+          "pendingCount": 1,
+          "amounts": [
+            {
+              "metric": "TRANSFER_AMOUNT",
+              "amount": {
+                "currency": "EGP",
+                "minor": "400"
+              }
+            }
+          ]
+        },
+        {
+          "alias": "row005",
+          "id": "30000000-0000-4000-8000-000000000005",
+          "revision": "1",
+          "relatedDocumentId": "31000000-0000-4000-8000-000000000005",
+          "cashSessionId": "32000000-0000-4000-8000-000000000001",
+          "status": "AWAITING_RECEIPT",
+          "businessDate": null,
+          "pendingCount": 1,
+          "amounts": [
+            {
+              "metric": "TRANSFER_AMOUNT",
+              "amount": {
+                "currency": "EGP",
+                "minor": "500"
+              }
+            }
+          ]
+        },
+        {
+          "alias": "row006",
+          "id": "30000000-0000-4000-8000-000000000006",
+          "revision": "1",
+          "relatedDocumentId": "31000000-0000-4000-8000-000000000006",
+          "cashSessionId": "32000000-0000-4000-8000-000000000001",
+          "status": "AWAITING_RECEIPT",
+          "businessDate": null,
+          "pendingCount": 1,
+          "amounts": [
+            {
+              "metric": "TRANSFER_AMOUNT",
+              "amount": {
+                "currency": "EGP",
+                "minor": "600"
+              }
+            }
+          ]
+        },
+        {
+          "alias": "row007",
+          "id": "30000000-0000-4000-8000-000000000007",
+          "revision": "1",
+          "relatedDocumentId": "31000000-0000-4000-8000-000000000007",
+          "cashSessionId": "32000000-0000-4000-8000-000000000001",
+          "status": "AWAITING_RECEIPT",
+          "businessDate": null,
+          "pendingCount": 1,
+          "amounts": [
+            {
+              "metric": "TRANSFER_AMOUNT",
+              "amount": {
+                "currency": "EGP",
+                "minor": "700"
+              }
+            }
+          ]
+        }
+      ],
+      "independent_ledger_arithmetic": {
+        "transfer_minor_values": [
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700
+        ],
+        "transfer_total_minor": 2800,
+        "sender_opening_minor": 9000,
+        "sender_remaining_minor": 6200,
+        "explanation": "9000 - (100+200+300+400+500+600+700) = 6200. Custody arithmetic only; not an exported revenue/period total."
+      },
+      "displayed_after": "30000000-0000-4000-8000-000000000005",
+      "portable_cut": {
+        "branchRevision": "5101",
+        "firstObservedAt": "2026-11-04T12:00:01Z",
+        "secondObservedAt": "2026-11-04T12:00:02Z",
+        "preSpoolConfirmedAt": "2026-11-04T12:00:03Z",
+        "postSpoolConfirmedAt": "2026-11-04T12:00:04Z"
+      },
+      "pages": [
+        {
+          "after": null,
+          "limit": 5,
+          "row_aliases": [
+            "row001",
+            "row002",
+            "row003",
+            "row004",
+            "row005"
+          ],
+          "nextAfter": "30000000-0000-4000-8000-000000000005"
+        },
+        {
+          "after": "30000000-0000-4000-8000-000000000005",
+          "limit": 5,
+          "row_aliases": [
+            "row006",
+            "row007"
+          ],
+          "nextAfter": null
+        }
+      ],
+      "page_export_expected_aliases": [
+        "row006",
+        "row007"
+      ],
+      "complete_export_expected_aliases": [
+        "row001",
+        "row002",
+        "row003",
+        "row004",
+        "row005",
+        "row006",
+        "row007"
+      ],
+      "complete_confirmation_queries": "Two fresh root EXPORT confirmations: one after terminal traversal and one after durable private spooling. Both match authentic root contents/cut.",
+      "complete_file_source_time": "actual pre-spool confirming read time",
+      "source_export_effects": {
+        "money": 0,
+        "cash": 0,
+        "stock": 0,
+        "source_rows": 0,
+        "pricing": 0,
+        "permission": 0
+      }
+    },
+    "F-EMPTY": {
+      "after": null,
+      "rows": [],
+      "nextAfter": null,
+      "variants": "Each existing section, plus null/FOOD_REFUND_PAYOUT_V2 on FOOD_REFUND_OBLIGATIONS.",
+      "expected": "Echo exact section/delivery/after/profile with authentic outer cut/time. Empty PAGE/complete export keeps required metadata and invents no zero business document."
+    },
+    "F-EXISTING-SECTIONS": {
+      "requirement": "Use coherent synthetic original production source fixtures for all existing sections and both supported FOOD refund representations.",
+      "equal_id_pair": {
+        "retail_paid_document": "33000000-0000-4000-8000-000000000001",
+        "food_paid_document": "33000000-0000-4000-8000-000000000001"
+      },
+      "expected": "Separate source kinds remain separate despite equal IDs. Optional FOOD storage generation/finalization/original-paid fields match authentic source facts; null values stay absent.",
+      "binding_status": "NOT RUN; genuine source/claim/companion fixtures must be bound without report-store substitution."
+    },
+    "F-PRIVACY": {
+      "private_source_canaries": [
+        "PRIVATE_STAFF_CANARY",
+        "PRIVATE_REASON_CANARY",
+        "PRIVATE_PAYER_CANARY",
+        "PRIVATE_CONTACT_CANARY",
+        "PRIVATE_COST_CANARY",
+        "PRIVATE_MARGIN_CANARY"
+      ],
+      "forbidden_output_categories": [
+        "staff_name",
+        "private_reason",
+        "payer",
+        "payment_reference",
+        "contact",
+        "cost",
+        "margin",
+        "credential",
+        "raw_source_object",
+        "private_path_or_uri"
+      ],
+      "expected": "Canaries and unauthorized source categories are absent from report bodies, export metadata, files, safe errors, UI and diagnostics."
+    },
+    "F-ORIGINAL": {
+      "exportId": "40000000-0000-4000-8000-000000000001",
+      "nativeReceiptId": "41000000-0000-4000-8000-000000000001",
+      "beginOperationId": "42000000-0000-4000-8000-000000000001",
+      "initialFinishOperationId": "42000000-0000-4000-8000-000000000002",
+      "resolvingFinishOperationId": "42000000-0000-4000-8000-000000000003",
+      "begin": {
+        "type": "BEGIN",
+        "exportId": "40000000-0000-4000-8000-000000000001",
+        "query": {
+          "section": "SAFE_TRANSFERS",
+          "after": null,
+          "limit": 5,
+          "delivery": "EXPORT"
+        },
+        "nativeReceiptId": "41000000-0000-4000-8000-000000000001",
+        "destination": "ANDROID_LOCAL_DOCUMENT",
+        "coverage": "COMPLETE_CURRENT_SECTION_V2"
+      },
+      "page_variant": "Use displayed_after for PAGE and omit coverage; reset fixture before variant.",
+      "finish": {
+        "type": "FINISH",
+        "exportId": "40000000-0000-4000-8000-000000000001",
+        "expectedRevision": "0",
+        "nativeReceiptId": "41000000-0000-4000-8000-000000000001",
+        "outcome": "CLIENT_ATTESTED_PUBLISHED",
+        "file": "Bind independently verified exact native file source cut/time/digest/byteCount before canonical staging; no invented durable-file proof."
+      },
+      "originals": "Retain each original canonical request and digest as actual immutable bytes before its mutation. Encode using the unchanged existing command contract; this semantic object is not a claimed byte-golden.",
+      "lookup_absence": {
+        "originalOperationId": "42000000-0000-4000-8000-000000000001",
+        "inventedExportIdOrBody": false,
+        "reinvokeAllowed": false
+      },
+      "expected_client_execute_submissions_per_original": 1,
+      "ack_rule": "Exact currently authorized result actually retained in the original journal only.",
+      "no_automatic_actions": [
+        "reexecute",
+        "new_original",
+        "adopt_other_owner",
+        "reread_regenerate_csv",
+        "reopen_chooser",
+        "republish"
+      ]
+    },
+    "F-AUDIT": {
+      "begin": {
+        "revision": 0,
+        "stage": "REQUESTED"
+      },
+      "initial_finish_outcomes": [
+        {
+          "outcome": "CLIENT_ATTESTED_PUBLISHED",
+          "revision": 1,
+          "stage": "CLIENT_ATTESTED_PUBLISHED",
+          "file_required": true
+        },
+        {
+          "outcome": "CANCELLED_BEFORE_PUBLICATION",
+          "revision": 1,
+          "stage": "CANCELLED_BEFORE_PUBLICATION",
+          "file_required": false
+        },
+        {
+          "outcome": "PUBLICATION_OUTCOME_UNKNOWN",
+          "revision": 1,
+          "stage": "PUBLICATION_OUTCOME_UNKNOWN",
+          "file_required": false
+        }
+      ],
+      "permitted_unknown_resolution": {
+        "revision": 2,
+        "stage": "CLIENT_ATTESTED_PUBLISHED",
+        "condition": "Independent recovery of exact original completed file; current authority; immutable already-named metadata."
+      },
+      "max_retained_source_operations": 3,
+      "terminal_stages": [
+        "CLIENT_ATTESTED_PUBLISHED",
+        "CANCELLED_BEFORE_PUBLICATION"
+      ],
+      "rejection_codes": [
+        "EXPORT_ID_EXISTS",
+        "REVISION_CONFLICT",
+        "NATIVE_RECEIPT_MISMATCH",
+        "TERMINAL_OR_UNSUPPORTED_TRANSITION",
+        "FILE_IDENTITY_CONFLICT"
+      ],
+      "source_effects": 0
+    },
+    "F-NATIVE": {
+      "destinations": [
+        "DESKTOP_LOCAL_FILE",
+        "ANDROID_LOCAL_DOCUMENT"
+      ],
+      "unknown_schedules": [
+        {
+          "name": "unknown_before_file_effect",
+          "independently_observed_file_count": 0,
+          "reported_outcome": "PUBLICATION_OUTCOME_UNKNOWN"
+        },
+        {
+          "name": "unknown_after_one_file_effect",
+          "independently_observed_file_count": 1,
+          "reported_outcome": "PUBLICATION_OUTCOME_UNKNOWN"
+        }
+      ],
+      "chooser_cancel": {
+        "export_commands": 0,
+        "published_files": 0
+      },
+      "saved_finish_pending": {
+        "independently_observed_file_count": 1,
+        "presentation": "saved locally; audit acknowledgement pending"
+      },
+      "independent_evidence": "Genuine original owner/receipt plus actual destination byte/digest observation; audit metadata alone is insufficient.",
+      "forbidden_effects": [
+        "overwrite",
+        "automatic_open",
+        "upload",
+        "send",
+        "automatic_republication"
+      ]
+    },
+    "F-BOUNDS": {
+      "preserved_case_references": [
+        "RE32-007",
+        "RE32-008"
+      ],
+      "data_page_limit": 128,
+      "page_128_terminal": "May complete after both confirming reads and all other gates.",
+      "page_128_nonterminal": "Refuse; do not dispatch data page129 or publish a prefix.",
+      "final_utf8_byte_vectors": [
+        {
+          "byte_count": 65535,
+          "size_gate_accepts": true
+        },
+        {
+          "byte_count": 65536,
+          "size_gate_accepts": true
+        },
+        {
+          "byte_count": 65537,
+          "size_gate_accepts": false
+        }
+      ],
+      "vector_sources": [
+        "qa/pos/freezes/report-complete-section-v1/fixtures-v1.json",
+        "qa/pos/freezes/report-complete-section-v1/supplement-v2/fixtures-supplement-v2.json"
+      ],
+      "rule": "Reuse frozen valid-CSV vectors for native container assertions. Pure mathematical buffers cannot qualify business CSV/native output."
+    }
+  }
+}

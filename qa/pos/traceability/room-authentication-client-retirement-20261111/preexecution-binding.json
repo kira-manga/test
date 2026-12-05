@@ -1,0 +1,29 @@
+{
+  "schema": "pos-room-authentication-client-retirement-binding/v1",
+  "base_revision": "3404c90114bbd85bd6150e4bbc2d9dd5ecc02a48",
+  "harness": "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/sessionterminalroomv1/RoomAuthenticationClientRetirementFrozenSlicesTest.kt",
+  "harness_sha256": "75f533540dc78f697dcec824802762793dd474270867ee566576790f17452d75",
+  "frozen_sources_sha256": {
+    "qa/pos/freezes/session-terminal-cleanup-v1/cases.md": "0518f113ba660b3de29bfa9ffb5145028d00b3506da85d481f50d153ee881d7a",
+    "qa/pos/freezes/session-terminal-cleanup-v1/fixtures.json": "086206862cdcf58d2a42ea2cf7619ba9f0ce3154e2263ead2e51523f93d49768",
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100"
+  },
+  "assigned_observables": {
+    "stcS01_reachableMasterLogoutRevokesActualTokensAndRetiresOldClientRoot": [
+      "STC-S01/STC-S10: old access/refresh denied after actual Master logout; old client root retires; independent account and grouped service stay current; no business deltas. Auth/client-boundary portion only, not the full UI logout/private-resource fixture."
+    ],
+    "stcS09_externalRefreshRotationCannotRepairAnOldClientCredentialBinding": [
+      "STC-S09: genuine renewal retains original work deadline; revoked original tokens/root cannot adopt the successor; independent account unchanged."
+    ],
+    "stcS03_explicitDeviceMoveKeepsSuccessorCurrentButCannotRebindOldRoot": [
+      "QA-AUTH-E005/STC-S10: explicit admitted-device move establishes genuine successor credentials while the old root remains denied. No cash-custody or complete account-switch/UI fixture is supplied."
+    ],
+    "stcS04_concurrentDenialCallersCannotRestoreTheLoggedOutRootOrEndOtherUser": [
+      "STC-S04: simultaneous old-root callers after authoritative logout all refuse; independent account stays current; no business deltas."
+    ]
+  },
+  "authority_boundary": "Existing controlled schema-7 fixture; actual JvmLocalMasterService/auth/password/provisioning/session/token services and public same-device application root. Existing explicit synthetic initial provisioning, JCA keys, peer/clock test ports. Unqualified business runtime; no native owner/history admission, financial authority or RPC. No fabricated Current replies.",
+  "changes": "New test harness and JVM-test-only reverse dependency on adapters:app-gateway. Production code and independent frozen inputs/expectations unchanged.",
+  "full_frozen_cases_qualified": false,
+  "expected_result_source": "Unchanged independent frozen cases; no new oracle is introduced."
+}

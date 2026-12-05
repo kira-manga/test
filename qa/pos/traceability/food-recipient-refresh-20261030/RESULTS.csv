@@ -1,0 +1,14 @@
+slice,frozen_case,original_scenarios,layer,observable_assertions,result,limits
+SFC-02-L1-RESTORE,SFC-02;SFC-03 recipient-label slice,OWN-04;UX-05,controller,P and handoff ID preserved; fresh root/empty continuation/terminal; confirmation resets; no automatic dispatch on old/new ports,PASS_SLICE,Controlled runtime/session/gateway; no durable offer/authentication/RPC
+SFC-04-L1-MISSING,SFC-04,OWN-03;OWN-05;CFG-05,controller,Original P missing; equal-label other ID cannot substitute; unavailable/noneditable; no dispatch,PASS_SLICE,Scripted eligible projection; actual account disable/authority unverified
+SFC-04-L1-DENIED,SFC-04,OWN-03;CFG-05,controller,Denial after early P clears active source/form; no dispatch,PASS_SLICE,Scripted denial; native revocation/in-flight ordering unverified
+SFC-02-GATEWAY-PAGES,SFC-02,OWN-04;UX-05,gateway/v2 codecs,Unordered20; empty continuing page; terminal21st; exact typed selectors/ID-label union; no journal/mutation/lookup,PASS_SLICE,Constructor-only credentials/current and scripted endpoint; no real Master/persistence/RPC
+UNCHANGED-COMMON-REGRESSIONS,Existing common navigation/runtime/session freezes,Existing source-specific mappings retained,common JVM,56 unchanged methods; zero failures/errors/skips,PASS_REGRESSION,Not FOOD whole-case or production integration acceptance
+SFC-01-WHOLE,SFC-01,See unchanged freeze source-manifest,required full layers,All frozen assertions and applicable variants,NOT_RUN,Partial slices above do not satisfy whole case
+SFC-02-WHOLE,SFC-02,See unchanged freeze source-manifest,required full layers,All frozen assertions and applicable variants,NOT_RUN,Partial slices above do not satisfy whole case
+SFC-03-WHOLE,SFC-03,See unchanged freeze source-manifest,required full layers,All frozen assertions and applicable variants,NOT_RUN,Partial slices above do not satisfy whole case
+SFC-04-WHOLE,SFC-04,See unchanged freeze source-manifest,required full layers,All frozen assertions and applicable variants,NOT_RUN,Partial slices above do not satisfy whole case
+SFC-05-WHOLE,SFC-05,See unchanged freeze source-manifest,required full layers,All frozen assertions and applicable variants,NOT_RUN,Partial slices above do not satisfy whole case
+SFC-06-WHOLE,SFC-06,See unchanged freeze source-manifest,required full layers,All frozen assertions and applicable variants,NOT_RUN,Partial slices above do not satisfy whole case
+SFC-07-WHOLE,SFC-07,See unchanged freeze source-manifest,required full layers,All frozen assertions and applicable variants,NOT_RUN,Partial slices above do not satisfy whole case
+RECIPIENT-CAP-AND-RACES,Supplemental bound only,No original scope cap introduced,source only,At most128 pages; replacement/cancellation/business-cut/cycle refusal,NOT_RUN,Source-reviewed; focused runtime cap/late-result coverage unexecuted

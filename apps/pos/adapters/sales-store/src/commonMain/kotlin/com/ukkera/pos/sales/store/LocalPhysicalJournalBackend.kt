@@ -2,6 +2,7 @@ package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.CommandReadView
 import com.ukkera.pos.database.NativeOriginalAcquire
+import com.ukkera.pos.database.NativeOriginalImportSettlementWitness
 import com.ukkera.pos.database.NativeOriginalIntake
 import com.ukkera.pos.database.NativeOriginalIntakeDisposition
 import com.ukkera.pos.database.NativeOriginalIntakeInvocation
@@ -61,12 +62,15 @@ public class LocalPhysicalJournalExecutionGate private constructor(
     client: LocalPhysicalAllocationCatalogue,
     nativeDispatcher: CoroutineDispatcher,
     evidenceDispatcher: CoroutineDispatcher,
+    retailImportSettlementWitnessOptIn: Boolean = false,
 ) : LocalPhysicalJournalExecutionOwner {
-    private val engine = PhysicalJournalNativeBackend.forRetail(this, master, client, nativeDispatcher, evidenceDispatcher)
+    private val engine = PhysicalJournalNativeBackend.forRetail(this, master, client, nativeDispatcher, evidenceDispatcher,
+        retailImportSettlementWitnessOptIn)
     public companion object {
         public fun forRetail(master: LocalPhysicalAllocationCatalogue, client: LocalPhysicalAllocationCatalogue,
-            nativeDispatcher: CoroutineDispatcher, evidenceDispatcher: CoroutineDispatcher): LocalPhysicalJournalExecutionGate =
-            LocalPhysicalJournalExecutionGate(master, client, nativeDispatcher, evidenceDispatcher)
+            nativeDispatcher: CoroutineDispatcher, evidenceDispatcher: CoroutineDispatcher,
+            retailImportSettlementWitnessOptIn: Boolean = false): LocalPhysicalJournalExecutionGate =
+            LocalPhysicalJournalExecutionGate(master, client, nativeDispatcher, evidenceDispatcher, retailImportSettlementWitnessOptIn)
     }
     override suspend fun current(view: CommandReadView, participants: PhysicalRecordingParticipants): LocalRetailJournalParticipants? =
         engine.current(view, participants)
@@ -82,8 +86,13 @@ public class LocalPhysicalJournalExecutionGate private constructor(
     override fun installedIntake(intake: NativeOriginalIntake): Boolean = engine.installedIntake(intake)
     override suspend fun acquireOriginal(invocation: NativeOriginalIntakeInvocation): NativeOriginalAcquire = engine.acquireOriginal(invocation)
     override suspend fun recheckOriginal(lease: NativeOriginalRetainedLease): PhysicalRecordingNativeCheck = engine.recheckOriginal(lease)
+    override val retailImportSettlementWitnessOptIn: Boolean get() = engine.retailImportSettlementWitnessOptIn
     override suspend fun releaseOriginal(lease: NativeOriginalRetainedLease, disposition: NativeOriginalIntakeDisposition): PhysicalRecordingNativeRelease =
         engine.releaseOriginal(lease, disposition)
+    override suspend fun observeImportSettlementWitness(witness: NativeOriginalImportSettlementWitness): Unit =
+        engine.observeImportSettlementWitness(witness)
+    public fun heldImportSettlementWitness(clientAllocationId: DomainId): NativeOriginalImportSettlementWitness? =
+        engine.heldImportSettlementWitness(clientAllocationId)
     override suspend fun enqueueRetainedOriginals(): Unit = engine.enqueueRetainedOriginals()
     public suspend fun redeliverRetainedOriginal(clientAllocationId: DomainId): LocalPhysicalDelivery = engine.redeliverRetainedOriginal(clientAllocationId)
     public suspend fun redeliverRetainedResolution(clientAllocationId: DomainId): LocalPhysicalDelivery = engine.redeliverRetainedResolution(clientAllocationId)
@@ -104,13 +113,25 @@ public class LocalOriginalPhysicalJournalBackend private constructor(
 ) {
     internal companion object {
         fun awaitingOriginal(owner: LocalPhysicalJournalExecutionOwner, nativeDispatcher: CoroutineDispatcher,
-            evidenceDispatcher: CoroutineDispatcher): LocalOriginalPhysicalJournalBackend =
+            evidenceDispatcher: CoroutineDispatcher,
+            retailImportSettlementWitnessOptIn: Boolean = false,
+            authoritativeArchiveReopenOptIn: Boolean = false): LocalOriginalPhysicalJournalBackend =
             LocalOriginalPhysicalJournalBackend(owner,
-                PhysicalJournalNativeBackend.awaitingOriginalAndroidRecording(owner, nativeDispatcher, evidenceDispatcher))
+                PhysicalJournalNativeBackend.awaitingOriginalAndroidRecording(owner, nativeDispatcher, evidenceDispatcher,
+                    retailImportSettlementWitnessOptIn, authoritativeArchiveReopenOptIn))
     }
     internal suspend fun installOriginalAndroidOwners(identity: OriginalAndroidPhysicalOwnerIdentity,
         history: List<OriginalPhysicalEmployeeEnrollment>, acquire: (PhysicalJournalGateOwnerAttempt) -> Boolean): Boolean =
         engine.installOriginalAndroidOwners(identity, history, acquire)
+    internal suspend fun retainUncertainDiscoveryIndex(index: LocalPhysicalDiscoveryIndexStore): Unit =
+        engine.retainUncertainDiscoveryIndex(index)
+    internal suspend fun markUnreturnedDiscoveryOwner(): Unit =
+        engine.markUnreturnedDiscoveryOwner()
+    internal suspend fun verifyShadowDiscoveryAncestry(
+        expectedOwner: Any,
+        verify: suspend (com.ukkera.pos.database.NativeOriginalSettledAncestryQuery) ->
+            com.ukkera.pos.database.NativeOriginalSettledAncestryVerification,
+    ): Unit = engine.verifyShadowDiscoveryAncestry(expectedOwner, verify)
     /** Reference/history reads only; neither method observes present permission or native IO. */
     public fun belongsToOriginalOwner(original: Any): Boolean = engine.belongsToOriginalOwner(original)
     public fun hasOriginalEnrollment(witness: OriginalPhysicalEmployeeEnrollment): Boolean = engine.hasOriginalEnrollment(witness)
@@ -130,8 +151,33 @@ public class LocalOriginalPhysicalJournalBackend private constructor(
     public fun installedIntake(intake: NativeOriginalIntake): Boolean = engine.installedIntake(intake)
     public suspend fun acquireOriginal(invocation: NativeOriginalIntakeInvocation): NativeOriginalAcquire = engine.acquireOriginal(invocation)
     public suspend fun recheckOriginal(lease: NativeOriginalRetainedLease): PhysicalRecordingNativeCheck = engine.recheckOriginal(lease)
+    public val retailImportSettlementWitnessOptIn: Boolean get() = engine.retailImportSettlementWitnessOptIn
+    public val authoritativeArchiveReopenOptIn: Boolean get() = engine.authoritativeArchiveReopenOptIn
     public suspend fun releaseOriginal(lease: NativeOriginalRetainedLease, disposition: NativeOriginalIntakeDisposition): PhysicalRecordingNativeRelease =
         engine.releaseOriginal(lease, disposition)
+    public suspend fun observeImportSettlementWitness(witness: NativeOriginalImportSettlementWitness): Unit =
+        engine.observeImportSettlementWitness(witness)
+    public fun heldImportSettlementWitness(clientAllocationId: DomainId): NativeOriginalImportSettlementWitness? =
+        engine.heldImportSettlementWitness(clientAllocationId)
+    public fun shadowDiscoveryIndexLoad(): LocalPhysicalDiscoveryIndexLoad? =
+        engine.shadowDiscoveryIndexLoad()
+    public fun persistedImportSettled(clientAllocationId: DomainId): LocalPhysicalDiscoverySettledEntry? =
+        engine.persistedImportSettled(clientAllocationId)
+    public fun shadowDiscoveryRoot(): LocalPhysicalDiscoveryRootV1? =
+        engine.shadowDiscoveryRoot()
+    public fun shadowDiscoveryAncestryProof(): com.ukkera.pos.database.NativeOriginalSettledAncestryProof? =
+        engine.shadowDiscoveryAncestryProof()
+    public fun lookupArchivedSettled(
+        generation: Int,
+        clientAllocationId: DomainId,
+    ): LocalPhysicalDiscoveryArchiveLookupResult? =
+        engine.lookupArchivedSettled(generation, clientAllocationId)
+    public fun lastShadowDiscoverySealResult(): LocalPhysicalDiscoverySealResult? =
+        engine.lastShadowDiscoverySealResult()
+    public fun masterCatalogueHasDeferredGenerations(): Boolean =
+        engine.masterCatalogueHasDeferredGenerations()
+    public fun clientCatalogueHasDeferredGenerations(): Boolean =
+        engine.clientCatalogueHasDeferredGenerations()
     public suspend fun enqueueRetainedOriginals(): Unit = engine.enqueueRetainedOriginals()
     public suspend fun redeliverRetainedOriginal(clientAllocationId: DomainId): LocalPhysicalDelivery = engine.redeliverRetainedOriginal(clientAllocationId)
     public suspend fun redeliverRetainedResolution(clientAllocationId: DomainId): LocalPhysicalDelivery = engine.redeliverRetainedResolution(clientAllocationId)

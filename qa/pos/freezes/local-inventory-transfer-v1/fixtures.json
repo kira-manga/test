@@ -1,0 +1,2313 @@
+{
+  "packet": "local-inventory-transfer-v1",
+  "version": "draft-v1",
+  "status": "NOT_RUN",
+  "frozen": false,
+  "designer": "/root/inventory_transfer_test_design",
+  "implementer": "/root",
+  "executor": null,
+  "seed_prerequisites": [
+    "Isolated synthetic already-provisioned local branch. No live data, default production administrator, copied credentials or fake central service.",
+    "Executor binds the manifest to supported production local setup/import/checkpoint provisioning and records the actual admitted identities, local policy/configuration hash and initial independent ledger cut.",
+    "Every fixture must reproduce the declared business state through actual production persistence. Unsupported seeding or missing protected local provisioning is BLOCKED during execution, never an in-memory substitution.",
+    "No actual external charge/refund, supplier payment, physical live stock move, remote notification, deployment or backend work is needed for these synthetic cases."
+  ],
+  "fixtures": [
+    {
+      "id": "LIT-F-BASE",
+      "version": "draft-v1",
+      "status": "NOT_RUN",
+      "frozen": false,
+      "qualification_mode": "SYNTHETIC_LOCAL_QUALIFICATION_CHECKPOINT; not proof of real central enrollment or production administration",
+      "scope": {
+        "organization_id": "7bce969f-c89f-516f-9604-20ede1bd7d75",
+        "clothing_company_id": "fb216086-1802-5298-9537-25876e446212",
+        "restaurant_company_id": "aca82132-4510-56de-ae87-c52fcf538bd7",
+        "clothing_branches": [
+          "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+          "472a09f5-7922-57a1-8f9d-f296c4733f80"
+        ],
+        "restaurant_branches": [
+          "c7c54cdd-7026-5fca-bdf5-b9bbc603118f",
+          "d2b4b420-f948-5471-81e1-481b66485274"
+        ],
+        "unrelated_organization_id": "bc912fd5-9eec-5e72-88a0-767df4f06539",
+        "unrelated_company_id": "c9830e46-28cc-506a-9ebf-25d73d0e51c4",
+        "unrelated_branch_id": "19518f12-c6e3-5ed0-94bc-1c01ac1521e1"
+      },
+      "clock": {
+        "utc": "2026-10-27T12:00:00Z",
+        "branch_timezone": "Africa/Cairo",
+        "expiry_boundary_tests": "Use clearly before/after expiry, not an assumed inclusive cutoff. A-EXPIRY remains unbound."
+      },
+      "arithmetic": {
+        "currency": "EGP",
+        "money_scale": 2,
+        "quantity_max_scale": 6,
+        "unit_cost_max_scale": 8,
+        "posting_rounding": "Original default: half-up at one EGP minor unit",
+        "alternative_owner_policy": "SEPARATE_UNBOUND_VARIANT; requires separately designed frozen version",
+        "average_oracle": "exact carrying value divided by exact owned pool quantity; ratios are mathematical expectations, not a prescribed storage representation"
+      },
+      "sale_policy": {
+        "synthetic_unit_price_minor": "5000",
+        "tax_rate": "0",
+        "discount_minor": "0",
+        "service_fee_minor": "0",
+        "delivery_fee_minor": "0",
+        "fulfillment": "RETAIL_COLLECTION_BEFORE_RELEASE",
+        "legal_qualification": "Zero-tax synthetic arithmetic fixture; no fiscal exemption/compliance claim"
+      },
+      "units": [
+        {
+          "id": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+          "code": "each",
+          "dimension": "count",
+          "quantity_scale": 0,
+          "ratio_to_base": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "773eda5a-f30d-5c8a-a773-ec9a65f0ed07",
+          "code": "kg",
+          "dimension": "mass",
+          "quantity_scale": 6,
+          "ratio_to_base": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "ac411080-878e-5502-83cb-b678ef5d2f6a",
+          "code": "g",
+          "dimension": "mass",
+          "quantity_scale": 0,
+          "ratio_to_kg": [
+            "1",
+            "1000"
+          ]
+        },
+        {
+          "id": "cf08f9b5-0a6e-5a36-9cc6-7a40286ccabd",
+          "code": "carton",
+          "dimension": "count",
+          "quantity_scale": 0,
+          "product_specific_conversion": true
+        },
+        {
+          "id": "0e1fbcc4-e527-519c-b4b7-ccc2e2b66321",
+          "code": "m",
+          "dimension": "length",
+          "quantity_scale": 6,
+          "ratio_to_base": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "warehouses": [
+        {
+          "id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "branch_id": "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+          "label_en": "Back room",
+          "label_ar": "المخزن الخلفي",
+          "role": "SELLABLE"
+        },
+        {
+          "id": "bfaae076-df5e-56fe-ab42-879abf17745d",
+          "branch_id": "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+          "label_en": "Sales floor",
+          "label_ar": "صالة البيع",
+          "role": "SELLABLE"
+        },
+        {
+          "id": "61955a11-5189-57d7-a26d-8dfe02938b30",
+          "branch_id": "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+          "label_en": "Second local warehouse",
+          "role": "SELLABLE"
+        },
+        {
+          "id": "cbd9e135-cfb6-5930-84bb-af8018c2ba29",
+          "branch_id": "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+          "label_en": "Second source",
+          "role": "SELLABLE"
+        },
+        {
+          "id": "c8adca8e-83d7-57e5-b71f-68cba7eedcbb",
+          "branch_id": "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+          "role": "QUARANTINE"
+        },
+        {
+          "id": "ae50ce33-cb4e-5351-9456-c423ebfec7c4",
+          "branch_id": "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+          "role": "REJECTED_SUPPLIER_CUSTODY"
+        },
+        {
+          "id": "db446b97-a7d3-5d00-a6fd-3d13c3c99fcb",
+          "branch_id": "472a09f5-7922-57a1-8f9d-f296c4733f80",
+          "role": "SELLABLE"
+        },
+        {
+          "id": "94842f00-3a0f-5d24-ba42-04dd5b452962",
+          "branch_id": "c7c54cdd-7026-5fca-bdf5-b9bbc603118f",
+          "role": "SELLABLE"
+        },
+        {
+          "id": "072aa7dd-f480-55fe-be89-abc49638aad5",
+          "branch_id": "19518f12-c6e3-5ed0-94bc-1c01ac1521e1",
+          "role": "SELLABLE"
+        },
+        {
+          "id": "6d387611-8df0-5fac-a6cc-bd2a1e7eb0dd",
+          "branch_id": "c7c54cdd-7026-5fca-bdf5-b9bbc603118f",
+          "role": "SELLABLE"
+        },
+        {
+          "id": "3d2bdad2-826b-5823-8ae6-9b8d109c76bd",
+          "branch_id": "c7c54cdd-7026-5fca-bdf5-b9bbc603118f",
+          "role": "SELLABLE"
+        }
+      ],
+      "identities": [
+        {
+          "id": "69d92d74-4222-559a-a703-d656f270da5e",
+          "branch_id": "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+          "active": true,
+          "allow": [
+            "stock.quantity.read",
+            "same_branch_move.request",
+            "move.detail.read"
+          ],
+          "deny": [
+            "stock.cost.read",
+            "move.cost.read",
+            "cost.export",
+            "company_policy.admin"
+          ]
+        },
+        {
+          "id": "bacda0f3-d236-5e80-b1b7-bea5370f669a",
+          "branch_id": "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+          "active": true,
+          "allow": [
+            "stock.quantity.read",
+            "same_branch_move.request",
+            "move.detail.read"
+          ],
+          "deny": [
+            "stock.cost.read",
+            "move.cost.read",
+            "cost.export"
+          ]
+        },
+        {
+          "id": "ae328786-18f4-511c-8412-7ef3e5226d88",
+          "branch_id": "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+          "active": true,
+          "allow": [
+            "stock.quantity.read",
+            "move.detail.read",
+            "stock.cost.read",
+            "move.cost.read"
+          ],
+          "deny": [
+            "cost.export",
+            "same_branch_move.request"
+          ]
+        },
+        {
+          "id": "cc7fe342-30d8-591c-9379-85c31dd9649e",
+          "branch_id": "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+          "active": true,
+          "allow": [
+            "own_order.sale",
+            "own_drawer.collect",
+            "own_order.refund"
+          ],
+          "deny": [
+            "same_branch_move.request",
+            "stock.cost.read",
+            "cost.export"
+          ]
+        },
+        {
+          "id": "2d1088de-ea41-59da-abe9-c2d564aa546c",
+          "branch_id": "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+          "active": true,
+          "allow": [
+            "same_branch_move.request",
+            "stock.quantity.read",
+            "move.detail.read",
+            "scoped_pending_operation.recover"
+          ],
+          "deny": [
+            "stock.cost.read",
+            "company_policy.admin",
+            "master.replace"
+          ]
+        },
+        {
+          "id": "97dc3fcf-fd98-5080-9c98-3fa67fe3fc94",
+          "branch_id": "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+          "active": true,
+          "allow": [
+            "company_named_local_recovery",
+            "scoped_pending_operation.recover"
+          ],
+          "prepared_local_recovery_authentication": true
+        },
+        {
+          "id": "ab8380f3-de68-5e9a-9396-6edde1ab31eb",
+          "branch_id": "472a09f5-7922-57a1-8f9d-f296c4733f80",
+          "active": true,
+          "directory_link_only": "69d92d74-4222-559a-a703-d656f270da5e",
+          "allow": [
+            "stock.quantity.read"
+          ]
+        },
+        {
+          "id": "3d90e994-8bf0-59f3-b6dc-de7e85a18dee",
+          "context": "CENTRAL_ADMIN_ONLY",
+          "allow": [
+            "company_policy.admin"
+          ],
+          "local_branch_session": false
+        },
+        {
+          "id": "c8f21cb4-d573-5c37-a127-752cae48d236",
+          "branch_id": "c7c54cdd-7026-5fca-bdf5-b9bbc603118f",
+          "active": true,
+          "allow": [
+            "same_branch_move.request",
+            "stock.quantity.read",
+            "move.detail.read"
+          ]
+        },
+        {
+          "id": "7a2aaa02-8ee9-54dd-9d29-4f6b8543323d",
+          "branch_id": "c7c54cdd-7026-5fca-bdf5-b9bbc603118f",
+          "active": true,
+          "allow": [
+            "own_order.sale",
+            "own_drawer.collect",
+            "own_order.refund"
+          ]
+        },
+        {
+          "id": "ea7f4feb-3639-5821-8279-3f779019721b",
+          "branch_id": "c7c54cdd-7026-5fca-bdf5-b9bbc603118f",
+          "service_session": true,
+          "allow": [
+            "assigned_station.task.read",
+            "assigned_station.start"
+          ],
+          "deny": [
+            "same_branch_move.request",
+            "stock.cost.read"
+          ]
+        }
+      ],
+      "devices": [
+        {
+          "id": "e9c5ad39-3472-5f4b-b523-1a567e32550e",
+          "admitted_branch_id": "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+          "role": "ACTIVE_MASTER"
+        },
+        {
+          "id": "a25c1de8-928a-5cde-89a3-e989642b87ea",
+          "admitted_branch_id": "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+          "role": "ADMITTED_CLIENT"
+        },
+        {
+          "id": "9f1d81df-1d18-5694-aa43-0114f0f2a7d7",
+          "admitted_branch_id": "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+          "role": "ADMITTED_CLIENT"
+        },
+        {
+          "id": "f3ab4e2d-ae32-5d2c-a8b2-01d304bb1314",
+          "admitted_branch_id": "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+          "role": "ADMITTED_NON_AUTHORITATIVE_RECOVERY_TARGET"
+        },
+        {
+          "id": "b0a825b7-ff30-5242-b01b-072f46821ebf",
+          "role": "UNADMITTED"
+        },
+        {
+          "id": "5474cf30-e0a0-502f-af66-d3543b428218",
+          "admitted_branch_id": "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+          "role": "RETIRED_DEVICE"
+        }
+      ],
+      "sessions": [
+        {
+          "id": "232a9b4b-4881-53ae-87ba-99f83407baec",
+          "account_id": "69d92d74-4222-559a-a703-d656f270da5e",
+          "device_id": "a25c1de8-928a-5cde-89a3-e989642b87ea",
+          "status": "ACTIVE",
+          "active_policy_revision": "7"
+        },
+        {
+          "id": "ba016e6d-9e6a-5b2b-a4d9-072dfc0c2e6e",
+          "account_id": "bacda0f3-d236-5e80-b1b7-bea5370f669a",
+          "device_id": "9f1d81df-1d18-5694-aa43-0114f0f2a7d7",
+          "status": "ACTIVE",
+          "active_policy_revision": "7"
+        },
+        {
+          "id": "3bff99ca-c333-5322-8e6b-63ff492543e2",
+          "account_id": "ae328786-18f4-511c-8412-7ef3e5226d88",
+          "device_id": "9f1d81df-1d18-5694-aa43-0114f0f2a7d7",
+          "status": "ACTIVE",
+          "active_policy_revision": "7"
+        },
+        {
+          "id": "e7af5407-dcd8-5394-8d71-1872c90756c5",
+          "account_id": "cc7fe342-30d8-591c-9379-85c31dd9649e",
+          "device_id": "a25c1de8-928a-5cde-89a3-e989642b87ea",
+          "status": "ACTIVE",
+          "active_policy_revision": "7"
+        },
+        {
+          "id": "ab61b4a7-28c3-5118-8420-b536c6be7545",
+          "account_id": "2d1088de-ea41-59da-abe9-c2d564aa546c",
+          "device_id": "9f1d81df-1d18-5694-aa43-0114f0f2a7d7",
+          "status": "ACTIVE",
+          "active_policy_revision": "7"
+        },
+        {
+          "id": "a35620ff-acfa-575e-a1f5-284e68385f26",
+          "account_id": "97dc3fcf-fd98-5080-9c98-3fa67fe3fc94",
+          "device_id": "f3ab4e2d-ae32-5d2c-a8b2-01d304bb1314",
+          "status": "ACTIVE",
+          "active_policy_revision": "7"
+        }
+      ],
+      "session_variants": {
+        "expired": "911166fd-a5d3-5417-84fb-de0b565a635c",
+        "revoked": "e72d7e07-6184-5a75-a0ca-36a9c45f834a",
+        "device_only": "41cc7c1b-5fc2-5652-a7e6-f98a631aa3a8",
+        "central_only": "97c56df4-6a56-5c0f-88bb-46b07d4fe43f"
+      },
+      "cash_baseline": {
+        "drawer_id": "fa0c302e-50bc-5ea8-b280-65792a1edb3d",
+        "cash_session_id": "4d34082d-469d-5888-a82e-d154541e26b9",
+        "custodian_id": "cc7fe342-30d8-591c-9379-85c31dd9649e",
+        "opening_minor": "100000",
+        "actual_cash_minor": "100000",
+        "sales_minor": "0",
+        "collection_minor": "0",
+        "refund_minor": "0",
+        "pay_out_minor": "0",
+        "safe_drop_minor": "0",
+        "external_tender_minor": "0"
+      },
+      "empty_baseline": [
+        "open customer orders except case-specific reservations",
+        "supplier payables/claims except case-specific documents",
+        "in-transit custody",
+        "return entitlements except case-specific sales",
+        "pending print/fiscal work"
+      ],
+      "policy_activation": {
+        "current_local_revision": "7",
+        "locally_activated_denial_revision": "8",
+        "delivery_fixture": "Authenticated synthetic qualification release; not a fake central service or real central publication claim"
+      },
+      "reset": "Independent isolated production-compatible fixture checkpoint per variant; identical IDs may be reused only in a fresh isolated run namespace.",
+      "scope_inheritance": "Each fixture inherits C1/B_C1_A unless it explicitly declares another company/branch. Positions, valuation owners, historical documents and sessions carry that scope; unrelated entities are explicitly scoped.",
+      "dynamic_input_bindings": {
+        "CURRENT_FROM_A1": "Use the authorized current source-position revision read after first distinct IVT-002 move; store the actual decimal revision in execution input evidence.",
+        "CURRENT_FROM_A2": "Use the authorized current source-position revision after the second distinct IVT-002 move/restart.",
+        "CURRENT_AFTER_EXPIRY": "Use the authorized current source-position revision after the explicitly configured ordinary expiry resolution in IVT-006-C.",
+        "new_destination_position": "Read the unique current position identified by committed move result or the authorized exact warehouse/SKU/lot/serial projection; use that returned stable ID and current revision in the next phase.",
+        "new_operation_after_business_conflict": "Generate and durably save a new ID only for the deliberately refreshed new business request explicitly specified by the case; recovery of the original unknown/matching request retains its original ID."
+      },
+      "foreign_identity_probe_fixtures": [
+        {
+          "position_id": "34196e56-7534-5d6e-b912-cd015211478a",
+          "sku_id": "8853d97b-9aff-529f-9642-e17deb9c2fd4",
+          "company_id": "fb216086-1802-5298-9537-25876e446212",
+          "branch_id": "472a09f5-7922-57a1-8f9d-f296c4733f80",
+          "warehouse_id": "db446b97-a7d3-5d00-a6fd-3d13c3c99fcb",
+          "base_quantity": "5",
+          "value_minor": "10000"
+        },
+        {
+          "position_id": "a7ad1107-9620-5d91-8cc5-bff042c04c74",
+          "sku_id": "a8102894-2ffd-509e-a59d-e157fc999569",
+          "company_id": "aca82132-4510-56de-ae87-c52fcf538bd7",
+          "branch_id": "c7c54cdd-7026-5fca-bdf5-b9bbc603118f",
+          "warehouse_id": "94842f00-3a0f-5d24-ba42-04dd5b452962",
+          "base_quantity": "5",
+          "value_minor": "10000"
+        },
+        {
+          "position_id": "73603d69-7e63-5aab-84c6-8e06169efd18",
+          "sku_id": "70c59f2c-1f3f-537c-b519-dffe45da88c6",
+          "company_id": "c9830e46-28cc-506a-9ebf-25d73d0e51c4",
+          "organization_id": "bc912fd5-9eec-5e72-88a0-767df4f06539",
+          "branch_id": "19518f12-c6e3-5ed0-94bc-1c01ac1521e1",
+          "warehouse_id": "072aa7dd-f480-55fe-be89-abc49638aad5",
+          "base_quantity": "5",
+          "value_minor": "10000"
+        }
+      ]
+    },
+    {
+      "id": "LIT-F-AVG",
+      "sku_id": "8853d97b-9aff-529f-9642-e17deb9c2fd4",
+      "activity": "CLOTHING_OR_PACKAGED_RETAIL",
+      "base_unit_id": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+      "tracking": "LOT; not serial",
+      "barcode": "000004200031",
+      "receipt_sources": [
+        {
+          "receipt_id": "652ec92d-0d2d-5ad1-9089-db876ab9d913",
+          "sku_id": "8853d97b-9aff-529f-9642-e17deb9c2fd4",
+          "accepted_base_quantity": "10",
+          "received_value_minor": "20000",
+          "currency": "EGP",
+          "lot_id": "5ce8b86d-dabd-5867-8b92-d6543ba411b0",
+          "serial_ids": [],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true
+        },
+        {
+          "receipt_id": "1e625d49-2e83-54fe-aad8-ea88f260500e",
+          "sku_id": "8853d97b-9aff-529f-9642-e17deb9c2fd4",
+          "accepted_base_quantity": "10",
+          "received_value_minor": "30000",
+          "currency": "EGP",
+          "lot_id": "a0d86e47-b7a3-5658-9550-486ee0d2b9fe",
+          "serial_ids": [],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true
+        },
+        {
+          "receipt_id": "e523a601-0b15-501a-b542-8aca4c4a6085",
+          "sku_id": "8853d97b-9aff-529f-9642-e17deb9c2fd4",
+          "accepted_base_quantity": "8",
+          "received_value_minor": "32000",
+          "currency": "EGP",
+          "lot_id": "68e10dbd-49d7-5cb0-8c35-22f691e01957",
+          "serial_ids": [],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true
+        }
+      ],
+      "positions": [
+        {
+          "position_id": "12b74ec2-1d7c-553d-bc20-caeff40b44f1",
+          "sku_id": "8853d97b-9aff-529f-9642-e17deb9c2fd4",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "physical_base_quantity": "10",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED",
+          "expiry_date": null,
+          "receipt_provenance_ids": [
+            "652ec92d-0d2d-5ad1-9089-db876ab9d913"
+          ],
+          "lot_id": "5ce8b86d-dabd-5867-8b92-d6543ba411b0",
+          "serial_id": null
+        },
+        {
+          "position_id": "d8274dca-dac9-5965-abe5-4406b60e7348",
+          "sku_id": "8853d97b-9aff-529f-9642-e17deb9c2fd4",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "physical_base_quantity": "10",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED",
+          "expiry_date": null,
+          "receipt_provenance_ids": [
+            "1e625d49-2e83-54fe-aad8-ea88f260500e"
+          ],
+          "lot_id": "a0d86e47-b7a3-5658-9550-486ee0d2b9fe",
+          "serial_id": null
+        },
+        {
+          "position_id": "010fd9f4-e9ef-5532-b541-93379239e90e",
+          "sku_id": "8853d97b-9aff-529f-9642-e17deb9c2fd4",
+          "warehouse_id": "bfaae076-df5e-56fe-ab42-879abf17745d",
+          "physical_base_quantity": "8",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED",
+          "expiry_date": null,
+          "receipt_provenance_ids": [
+            "e523a601-0b15-501a-b542-8aca4c4a6085"
+          ],
+          "lot_id": "68e10dbd-49d7-5cb0-8c35-22f691e01957",
+          "serial_id": null
+        }
+      ],
+      "valuation_owners": [
+        {
+          "valuation_owner_id": "973dae6b-9fce-5c4a-8dec-cc1bfdc48519",
+          "sku_id": "8853d97b-9aff-529f-9642-e17deb9c2fd4",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "ownership": "COMPANY_OWNED",
+          "owned_on_hand_base": "20",
+          "carrying_value": {
+            "currency": "EGP",
+            "minor": "50000"
+          },
+          "revision": "9"
+        },
+        {
+          "valuation_owner_id": "1dffc4f8-8127-5b52-b5ad-861e83413ee3",
+          "sku_id": "8853d97b-9aff-529f-9642-e17deb9c2fd4",
+          "warehouse_id": "bfaae076-df5e-56fe-ab42-879abf17745d",
+          "ownership": "COMPANY_OWNED",
+          "owned_on_hand_base": "8",
+          "carrying_value": {
+            "currency": "EGP",
+            "minor": "32000"
+          },
+          "revision": "9"
+        }
+      ],
+      "destination_revision": "5",
+      "destination_for_new_position": "No LOT_NEW position exists in WD; a LOT_DEST position does. WD2 contains no position/pool for this SKU.",
+      "physical_total_base": "28",
+      "owned_value_total_minor": "82000",
+      "sellable_total_base": "28",
+      "historical_source_note": "Receipt provenance is retained. Historical receipt settlement is outside the current drawer cut and does not change current cash baseline.",
+      "after_move_4": {
+        "source_pool_base": "16",
+        "source_pool_value_minor": "40000",
+        "source_new_lot_base": "6",
+        "destination_pool_base": "12",
+        "destination_pool_value_minor": "42000",
+        "destination_new_lot_base": "4",
+        "moved_value_minor": "10000"
+      },
+      "existing_matching_destination_variant": {
+        "applies_to": "IVT-001-B; independent reset, replacing only the destination historical sources/positions below",
+        "replacement_destination_receipts": [
+          {
+            "receipt_id": "93ed3789-624a-5edc-88d1-8a6fc296fda1",
+            "sku_id": "8853d97b-9aff-529f-9642-e17deb9c2fd4",
+            "accepted_base_quantity": "3",
+            "received_value_minor": "12000",
+            "currency": "EGP",
+            "lot_id": "a0d86e47-b7a3-5658-9550-486ee0d2b9fe",
+            "serial_ids": [],
+            "quality": "RELEASED",
+            "ownership": "COMPANY_OWNED",
+            "conversion_snapshot": {
+              "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+              "numerator": "1",
+              "denominator": "1",
+              "revision": "1"
+            },
+            "historical": true
+          },
+          {
+            "receipt_id": "25369717-0d81-51a6-a378-067447e8207f",
+            "sku_id": "8853d97b-9aff-529f-9642-e17deb9c2fd4",
+            "accepted_base_quantity": "5",
+            "received_value_minor": "20000",
+            "currency": "EGP",
+            "lot_id": "68e10dbd-49d7-5cb0-8c35-22f691e01957",
+            "serial_ids": [],
+            "quality": "RELEASED",
+            "ownership": "COMPANY_OWNED",
+            "conversion_snapshot": {
+              "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+              "numerator": "1",
+              "denominator": "1",
+              "revision": "1"
+            },
+            "historical": true
+          }
+        ],
+        "replacement_destination_positions": [
+          {
+            "position_id": "1bd0940d-cbbd-5c9e-abb0-1eab186946f1",
+            "sku_id": "8853d97b-9aff-529f-9642-e17deb9c2fd4",
+            "warehouse_id": "bfaae076-df5e-56fe-ab42-879abf17745d",
+            "physical_base_quantity": "3",
+            "reserved_base_quantity": "0",
+            "revision": "5",
+            "ownership": "COMPANY_OWNED",
+            "quality": "RELEASED",
+            "expiry_date": null,
+            "receipt_provenance_ids": [
+              "93ed3789-624a-5edc-88d1-8a6fc296fda1"
+            ],
+            "lot_id": "a0d86e47-b7a3-5658-9550-486ee0d2b9fe",
+            "serial_id": null
+          },
+          {
+            "position_id": "010fd9f4-e9ef-5532-b541-93379239e90e",
+            "sku_id": "8853d97b-9aff-529f-9642-e17deb9c2fd4",
+            "warehouse_id": "bfaae076-df5e-56fe-ab42-879abf17745d",
+            "physical_base_quantity": "5",
+            "reserved_base_quantity": "0",
+            "revision": "5",
+            "ownership": "COMPANY_OWNED",
+            "quality": "RELEASED",
+            "expiry_date": null,
+            "receipt_provenance_ids": [
+              "25369717-0d81-51a6-a378-067447e8207f"
+            ],
+            "lot_id": "68e10dbd-49d7-5cb0-8c35-22f691e01957",
+            "serial_id": null
+          }
+        ],
+        "unchanged_destination_pool": {
+          "base_quantity": "8",
+          "value_minor": "32000"
+        },
+        "source_receipts_unchanged": [
+          "652ec92d-0d2d-5ad1-9089-db876ab9d913",
+          "1e625d49-2e83-54fe-aad8-ea88f260500e"
+        ],
+        "after_move_matching_position_base": "7",
+        "after_move_other_destination_position_base": "5"
+      }
+    },
+    {
+      "id": "LIT-F-ROUND",
+      "sku_id": "694c608a-43ba-51d1-b873-efc7d4ce6326",
+      "base_unit_id": "773eda5a-f30d-5c8a-a773-ec9a65f0ed07",
+      "quantity_scale": 6,
+      "positions": [
+        {
+          "position_id": "a8a9daa4-36eb-5ae9-9ae5-571dabdc2d14",
+          "sku_id": "694c608a-43ba-51d1-b873-efc7d4ce6326",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "physical_base_quantity": "0.3",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED",
+          "expiry_date": null,
+          "receipt_provenance_ids": [
+            "82d55b6c-3c76-5568-a60b-c594895eef41"
+          ],
+          "lot_id": "7c7888de-f001-5152-a38b-1acad5d160c9",
+          "serial_id": null
+        }
+      ],
+      "valuation_owners": [
+        {
+          "valuation_owner_id": "b390ec29-8e7d-5fba-9c74-b283c8184d59",
+          "sku_id": "694c608a-43ba-51d1-b873-efc7d4ce6326",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "ownership": "COMPANY_OWNED",
+          "owned_on_hand_base": "0.3",
+          "carrying_value": {
+            "currency": "EGP",
+            "minor": "100"
+          },
+          "revision": "9"
+        }
+      ],
+      "receipt_sources": [
+        {
+          "receipt_id": "82d55b6c-3c76-5568-a60b-c594895eef41",
+          "lot_id": "7c7888de-f001-5152-a38b-1acad5d160c9",
+          "exact_base_quantity": "0.3",
+          "received_value_minor": "100",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED"
+        }
+      ],
+      "destination": {
+        "warehouse_id": "61955a11-5189-57d7-a26d-8dfe02938b30",
+        "matching_position_exists": false,
+        "pool_exists": false
+      },
+      "independent_allocations_minor": [
+        "33",
+        "34",
+        "33"
+      ],
+      "independent_calculation": [
+        "100 * (0.1/0.3) = 100/3 -> half-up 33",
+        "67 * (0.1/0.2) = 67/2 -> half-up 34",
+        "final 0.1 consumes remaining 33 exactly"
+      ],
+      "total_base": "0.3",
+      "total_value_minor": "100"
+    },
+    {
+      "id": "LIT-F-PACK",
+      "sku_id": "93b26813-8b44-5e5c-84d2-aa70f0b93aca",
+      "base_unit_id": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+      "barcode": "000012003400",
+      "positions": [
+        {
+          "position_id": "e395a536-19ef-5cd1-a0d6-44a36405a8b5",
+          "sku_id": "93b26813-8b44-5e5c-84d2-aa70f0b93aca",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "physical_base_quantity": "24",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED",
+          "expiry_date": null,
+          "receipt_provenance_ids": [
+            "bcff3ead-e41c-5b43-9e89-675dda2abb4e"
+          ],
+          "lot_id": "b0b57c03-c538-5f8c-b47f-f20efe564db8",
+          "serial_id": null
+        }
+      ],
+      "valuation_owners": [
+        {
+          "valuation_owner_id": "034922d5-9b55-54e7-8588-ddf045bbba4c",
+          "sku_id": "93b26813-8b44-5e5c-84d2-aa70f0b93aca",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "ownership": "COMPANY_OWNED",
+          "owned_on_hand_base": "24",
+          "carrying_value": {
+            "currency": "EGP",
+            "minor": "48000"
+          },
+          "revision": "9"
+        }
+      ],
+      "receipt_sources": [
+        {
+          "receipt_id": "bcff3ead-e41c-5b43-9e89-675dda2abb4e",
+          "carton_quantity": "2",
+          "base_quantity": "24",
+          "value_minor": "48000",
+          "conversion_snapshot": {
+            "unit_id": "cf08f9b5-0a6e-5a36-9cc6-7a40286ccabd",
+            "revision": "5",
+            "numerator": "12",
+            "denominator": "1"
+          },
+          "lot_id": "b0b57c03-c538-5f8c-b47f-f20efe564db8"
+        }
+      ],
+      "active_future_conversion": {
+        "unit_id": "cf08f9b5-0a6e-5a36-9cc6-7a40286ccabd",
+        "revision": "6",
+        "numerator": "10",
+        "denominator": "1"
+      },
+      "destination": {
+        "warehouse_id": "61955a11-5189-57d7-a26d-8dfe02938b30",
+        "matching_position_exists": false,
+        "pool_exists": false
+      }
+    },
+    {
+      "id": "LIT-F-SERIAL",
+      "sku_id": "d73efcc0-7b46-5f23-b2ce-e7ec96de6040",
+      "base_unit_id": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+      "quantity_scale": 0,
+      "identity_qualification": "Company-assigned/reserved serial identities authenticated before offline local operation; no arbitrary global offline uniqueness claim",
+      "serials": [
+        {
+          "id": "fd80b041-f41a-589f-9cfe-20c1efd7fb55",
+          "text": "000A-设备-١",
+          "receipt_id": "b539376a-c71f-5769-9137-fdfbad2b9f4a",
+          "company_id": "fb216086-1802-5298-9537-25876e446212",
+          "sku_id": "d73efcc0-7b46-5f23-b2ce-e7ec96de6040",
+          "registration": "QUALIFIED"
+        },
+        {
+          "id": "48ded131-c074-5541-ac85-b3549862fc0c",
+          "text": "000B-02",
+          "receipt_id": "784b759d-8b71-5fd7-9a2a-4a553990aaed",
+          "company_id": "fb216086-1802-5298-9537-25876e446212",
+          "sku_id": "d73efcc0-7b46-5f23-b2ce-e7ec96de6040",
+          "registration": "QUALIFIED"
+        },
+        {
+          "id": "90a6c239-5be1-56a6-84c0-f737f87b9734",
+          "text": "000C-03",
+          "receipt_id": "1040780c-acd1-5a7f-86aa-540aa1b69e62",
+          "company_id": "fb216086-1802-5298-9537-25876e446212",
+          "sku_id": "d73efcc0-7b46-5f23-b2ce-e7ec96de6040",
+          "registration": "QUALIFIED"
+        },
+        {
+          "id": "cf58df49-2870-5506-a52b-38bde901f48c",
+          "text": "000D-04",
+          "receipt_id": "9ac36391-d718-5c67-ad3e-579f9636b229",
+          "company_id": "fb216086-1802-5298-9537-25876e446212",
+          "sku_id": "d73efcc0-7b46-5f23-b2ce-e7ec96de6040",
+          "registration": "QUALIFIED"
+        }
+      ],
+      "positions": [
+        {
+          "position_id": "b77fb89a-a882-5030-8f68-5536ca1c3979",
+          "sku_id": "d73efcc0-7b46-5f23-b2ce-e7ec96de6040",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "physical_base_quantity": "1",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED",
+          "expiry_date": null,
+          "receipt_provenance_ids": [
+            "b539376a-c71f-5769-9137-fdfbad2b9f4a"
+          ],
+          "lot_id": null,
+          "serial_id": "fd80b041-f41a-589f-9cfe-20c1efd7fb55"
+        },
+        {
+          "position_id": "5c8d8dd9-004c-5870-abe0-b88a10eb3072",
+          "sku_id": "d73efcc0-7b46-5f23-b2ce-e7ec96de6040",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "physical_base_quantity": "1",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED",
+          "expiry_date": null,
+          "receipt_provenance_ids": [
+            "784b759d-8b71-5fd7-9a2a-4a553990aaed"
+          ],
+          "lot_id": null,
+          "serial_id": "48ded131-c074-5541-ac85-b3549862fc0c"
+        },
+        {
+          "position_id": "49787b4f-62de-55a5-a065-14a1235a16be",
+          "sku_id": "d73efcc0-7b46-5f23-b2ce-e7ec96de6040",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "physical_base_quantity": "1",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED",
+          "expiry_date": null,
+          "receipt_provenance_ids": [
+            "1040780c-acd1-5a7f-86aa-540aa1b69e62"
+          ],
+          "lot_id": null,
+          "serial_id": "90a6c239-5be1-56a6-84c0-f737f87b9734"
+        },
+        {
+          "position_id": "795f1eec-0f5e-50c9-a6bf-254e8244e465",
+          "sku_id": "d73efcc0-7b46-5f23-b2ce-e7ec96de6040",
+          "warehouse_id": "bfaae076-df5e-56fe-ab42-879abf17745d",
+          "physical_base_quantity": "1",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED",
+          "expiry_date": null,
+          "receipt_provenance_ids": [
+            "9ac36391-d718-5c67-ad3e-579f9636b229"
+          ],
+          "lot_id": null,
+          "serial_id": "cf58df49-2870-5506-a52b-38bde901f48c"
+        }
+      ],
+      "receipt_sources": [
+        {
+          "receipt_id": "b539376a-c71f-5769-9137-fdfbad2b9f4a",
+          "sku_id": "d73efcc0-7b46-5f23-b2ce-e7ec96de6040",
+          "accepted_base_quantity": "1",
+          "received_value_minor": "2000",
+          "currency": "EGP",
+          "lot_id": null,
+          "serial_ids": [
+            "fd80b041-f41a-589f-9cfe-20c1efd7fb55"
+          ],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true
+        },
+        {
+          "receipt_id": "784b759d-8b71-5fd7-9a2a-4a553990aaed",
+          "sku_id": "d73efcc0-7b46-5f23-b2ce-e7ec96de6040",
+          "accepted_base_quantity": "1",
+          "received_value_minor": "2500",
+          "currency": "EGP",
+          "lot_id": null,
+          "serial_ids": [
+            "48ded131-c074-5541-ac85-b3549862fc0c"
+          ],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true
+        },
+        {
+          "receipt_id": "1040780c-acd1-5a7f-86aa-540aa1b69e62",
+          "sku_id": "d73efcc0-7b46-5f23-b2ce-e7ec96de6040",
+          "accepted_base_quantity": "1",
+          "received_value_minor": "3000",
+          "currency": "EGP",
+          "lot_id": null,
+          "serial_ids": [
+            "90a6c239-5be1-56a6-84c0-f737f87b9734"
+          ],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true
+        },
+        {
+          "receipt_id": "9ac36391-d718-5c67-ad3e-579f9636b229",
+          "sku_id": "d73efcc0-7b46-5f23-b2ce-e7ec96de6040",
+          "accepted_base_quantity": "1",
+          "received_value_minor": "4000",
+          "currency": "EGP",
+          "lot_id": null,
+          "serial_ids": [
+            "cf58df49-2870-5506-a52b-38bde901f48c"
+          ],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true
+        }
+      ],
+      "valuation_owners": [
+        {
+          "valuation_owner_id": "afae0f6e-31a3-5e3d-bcbb-f26025daa477",
+          "sku_id": "d73efcc0-7b46-5f23-b2ce-e7ec96de6040",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "ownership": "COMPANY_OWNED",
+          "owned_on_hand_base": "3",
+          "carrying_value": {
+            "currency": "EGP",
+            "minor": "7500"
+          },
+          "revision": "9"
+        },
+        {
+          "valuation_owner_id": "f8609eda-10c9-5176-8cc4-3e749d83ecf0",
+          "sku_id": "d73efcc0-7b46-5f23-b2ce-e7ec96de6040",
+          "warehouse_id": "bfaae076-df5e-56fe-ab42-879abf17745d",
+          "ownership": "COMPANY_OWNED",
+          "owned_on_hand_base": "1",
+          "carrying_value": {
+            "currency": "EGP",
+            "minor": "4000"
+          },
+          "revision": "9"
+        }
+      ],
+      "invalid_identity_variants": {
+        "unqualified_serial_id": "a2653929-f3a4-57d7-a53d-206d2212cf62",
+        "other_sku_serial_id": "c0ddcb48-6a1c-5773-a34e-16676df8bada",
+        "other_company_serial_id": "8bc06cb5-3af7-57d8-9949-325d82fa8bdd",
+        "already_destination_serial_id": "cf58df49-2870-5506-a52b-38bde901f48c"
+      },
+      "invalid_serial_probe_records": [
+        {
+          "serial_id": "a2653929-f3a4-57d7-a53d-206d2212cf62",
+          "company_id": "fb216086-1802-5298-9537-25876e446212",
+          "sku_id": "d73efcc0-7b46-5f23-b2ce-e7ec96de6040",
+          "registration": "PENDING_UNQUALIFIED",
+          "physical_posted_quantity": "0"
+        },
+        {
+          "serial_id": "c0ddcb48-6a1c-5773-a34e-16676df8bada",
+          "company_id": "fb216086-1802-5298-9537-25876e446212",
+          "branch_id": "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+          "sku_id": "6e3d3c06-ffc5-5105-9f50-498d03bed104",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "position_id": "20abaf10-d1e0-53d0-87f7-6217921d100e",
+          "registration": "QUALIFIED",
+          "physical_quantity": "1",
+          "value_minor": "7777"
+        },
+        {
+          "serial_id": "8bc06cb5-3af7-57d8-9949-325d82fa8bdd",
+          "company_id": "aca82132-4510-56de-ae87-c52fcf538bd7",
+          "branch_id": "c7c54cdd-7026-5fca-bdf5-b9bbc603118f",
+          "sku_id": "699b9b1a-a097-56b6-99f9-4e0ca1d8b11d",
+          "warehouse_id": "6d387611-8df0-5fac-a6cc-bd2a1e7eb0dd",
+          "position_id": "204f6c2d-0410-52e7-a1fa-3e1901a59819",
+          "registration": "QUALIFIED",
+          "physical_quantity": "1",
+          "value_minor": "8888"
+        }
+      ]
+    },
+    {
+      "id": "LIT-F-HOLDS",
+      "sku_id": "07e22660-ce9d-539b-b61a-7fd80753a3f8",
+      "base_unit_id": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+      "positions": [
+        {
+          "position_id": "0d4e82cc-5454-538e-b60a-b37ab8ff1da7",
+          "sku_id": "07e22660-ce9d-539b-b61a-7fd80753a3f8",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "physical_base_quantity": "10",
+          "reserved_base_quantity": "7",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED",
+          "expiry_date": null,
+          "receipt_provenance_ids": [
+            "b04fbced-1118-583d-84f9-9f1a97c19ec9"
+          ],
+          "lot_id": "3154cd90-79bf-589a-b836-448332627d15",
+          "serial_id": null
+        },
+        {
+          "position_id": "138dce6e-c96f-5fff-8f74-37293d6a59b6",
+          "sku_id": "07e22660-ce9d-539b-b61a-7fd80753a3f8",
+          "warehouse_id": "bfaae076-df5e-56fe-ab42-879abf17745d",
+          "physical_base_quantity": "2",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED",
+          "expiry_date": null,
+          "receipt_provenance_ids": [
+            "3b25f16b-0763-5dae-b148-038265963b20"
+          ],
+          "lot_id": "5abc22e9-e75c-5e4b-bdfb-4e0aed343c8c",
+          "serial_id": null
+        }
+      ],
+      "valuation_owners": [
+        {
+          "valuation_owner_id": "ffdf7e56-c191-5912-bde6-58c0f95a7080",
+          "sku_id": "07e22660-ce9d-539b-b61a-7fd80753a3f8",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "ownership": "COMPANY_OWNED",
+          "owned_on_hand_base": "10",
+          "carrying_value": {
+            "currency": "EGP",
+            "minor": "10000"
+          },
+          "revision": "9"
+        },
+        {
+          "valuation_owner_id": "037b3c7b-7e6c-59a2-814c-4ce4c212b580",
+          "sku_id": "07e22660-ce9d-539b-b61a-7fd80753a3f8",
+          "warehouse_id": "bfaae076-df5e-56fe-ab42-879abf17745d",
+          "ownership": "COMPANY_OWNED",
+          "owned_on_hand_base": "2",
+          "carrying_value": {
+            "currency": "EGP",
+            "minor": "4000"
+          },
+          "revision": "9"
+        }
+      ],
+      "reservations": [
+        {
+          "id": "0cb85d5f-6aaa-5b65-b6fa-b416254017ae",
+          "position_id": "0d4e82cc-5454-538e-b60a-b37ab8ff1da7",
+          "source_order_id": "578c71de-a314-5460-8845-4bd395598526",
+          "quantity": "2",
+          "collection_state": "NOT_STARTED",
+          "expiry_utc": "2026-10-27T12:30:00Z",
+          "ordinary_expiry_enabled": true
+        },
+        {
+          "id": "2c4f4627-900c-59ba-9306-628bc2b64482",
+          "position_id": "0d4e82cc-5454-538e-b60a-b37ab8ff1da7",
+          "source_order_id": "a0936dc9-13d8-53b4-b296-6beb2ad99e40",
+          "quantity": "3",
+          "collection_state": "PAID_UNSENT",
+          "nominal_expiry_utc": "2026-10-27T12:05:00Z",
+          "paid_minor": "15000",
+          "recorded_tender": "SYNTHETIC_EXTERNAL_ATTESTATION"
+        },
+        {
+          "id": "531c85ab-1c55-5d8a-88c3-245d3a5766a8",
+          "position_id": "0d4e82cc-5454-538e-b60a-b37ab8ff1da7",
+          "source_order_id": "d47e4e92-d52b-58ac-a5c9-8044db838c51",
+          "quantity": "2",
+          "collection_state": "OUTCOME_UNKNOWN",
+          "nominal_expiry_utc": "2026-10-27T12:05:00Z",
+          "pending_operation_id": "1952ae87-5556-5e5a-896b-5960038b81f9",
+          "attested_possible_minor": "10000"
+        }
+      ],
+      "at_initial_clock": {
+        "reserved": "7",
+        "available": "3"
+      },
+      "at_2026_10_27_14_00_after_only_ordinary_expiry": {
+        "reserved": "5",
+        "available": "5"
+      },
+      "cash_baseline_note": "Paid/unknown evidence is an external synthetic event, not an extra drawer collection. No real payment is made.",
+      "receipt_sources": [
+        {
+          "receipt_id": "b04fbced-1118-583d-84f9-9f1a97c19ec9",
+          "sku_id": "07e22660-ce9d-539b-b61a-7fd80753a3f8",
+          "accepted_base_quantity": "10",
+          "received_value_minor": "10000",
+          "currency": "EGP",
+          "lot_id": "3154cd90-79bf-589a-b836-448332627d15",
+          "serial_ids": [],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true
+        },
+        {
+          "receipt_id": "3b25f16b-0763-5dae-b148-038265963b20",
+          "sku_id": "07e22660-ce9d-539b-b61a-7fd80753a3f8",
+          "accepted_base_quantity": "2",
+          "received_value_minor": "4000",
+          "currency": "EGP",
+          "lot_id": "5abc22e9-e75c-5e4b-bdfb-4e0aed343c8c",
+          "serial_ids": [],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true
+        }
+      ]
+    },
+    {
+      "id": "LIT-F-QUALITY",
+      "sku_id": "57ea4233-ae91-5f54-bd0d-5d153e5d288e",
+      "base_unit_id": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+      "tracking": "LOT_AND_EXPIRY",
+      "declared_pool_membership": "Owned non-sellable custody remains in owned carrying-value totals for this fixture; supplier-owned custody is excluded. This is a fixture ownership contract, not storage layout.",
+      "positions": [
+        {
+          "position_id": "5856f883-f6f3-5d75-8687-06176801f4b6",
+          "sku_id": "57ea4233-ae91-5f54-bd0d-5d153e5d288e",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "physical_base_quantity": "4",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED",
+          "expiry_date": "2026-10-28",
+          "receipt_provenance_ids": [
+            "c4bd3dac-5391-584a-8627-dbbc761d0b8b"
+          ],
+          "lot_id": "38074058-dbb0-5ebe-b862-816598a08b9d",
+          "serial_id": null
+        },
+        {
+          "position_id": "32115a66-f52a-5844-8ed4-1942bc6c2783",
+          "sku_id": "57ea4233-ae91-5f54-bd0d-5d153e5d288e",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "physical_base_quantity": "2",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED",
+          "expiry_date": "2025-12-31",
+          "receipt_provenance_ids": [
+            "e6b28c67-beb2-52ae-a9b6-07761e79957b"
+          ],
+          "lot_id": "68556c2d-e9a8-520a-81e6-c4a6020c4f0b",
+          "serial_id": null
+        },
+        {
+          "position_id": "800db9af-a4d0-513a-84c3-fc8ab260699c",
+          "sku_id": "57ea4233-ae91-5f54-bd0d-5d153e5d288e",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "physical_base_quantity": "2",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RECALLED",
+          "expiry_date": "2030-12-31",
+          "receipt_provenance_ids": [
+            "e2411b67-acca-5ee6-9f50-cf058082409f"
+          ],
+          "lot_id": "13835539-b50c-5b61-8fe6-dbacf93ac277",
+          "serial_id": null
+        },
+        {
+          "position_id": "f75b51a8-8aec-5279-882c-8a22a6b95b92",
+          "sku_id": "57ea4233-ae91-5f54-bd0d-5d153e5d288e",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "physical_base_quantity": "2",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "QUARANTINE",
+          "expiry_date": "2030-12-31",
+          "receipt_provenance_ids": [
+            "d6035d94-1cb6-52b8-97c6-3555778088fb"
+          ],
+          "lot_id": "add475b4-db9a-5798-93ce-4b3bc2a71be9",
+          "serial_id": null
+        },
+        {
+          "position_id": "4e61fb3b-729a-599d-9a01-f86eb3551271",
+          "sku_id": "57ea4233-ae91-5f54-bd0d-5d153e5d288e",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "physical_base_quantity": "2",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "SUPPLIER_OWNED",
+          "quality": "REJECTED_HELD",
+          "expiry_date": "2030-12-31",
+          "receipt_provenance_ids": [
+            "2dbfb2ac-231e-5ad9-bd17-36956d9815c4"
+          ],
+          "lot_id": "db114fb2-b127-554e-8bc9-e62d6840f7a1",
+          "serial_id": null
+        }
+      ],
+      "valuation_owners": [
+        {
+          "valuation_owner_id": "c444f17a-5bda-5a5d-95fa-068df1b3bc3c",
+          "sku_id": "57ea4233-ae91-5f54-bd0d-5d153e5d288e",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "ownership": "COMPANY_OWNED",
+          "owned_on_hand_base": "10",
+          "carrying_value": {
+            "currency": "EGP",
+            "minor": "10000"
+          },
+          "revision": "9"
+        }
+      ],
+      "physical_total": "12",
+      "owned_total": "10",
+      "available_total": "4",
+      "supplier_owned_held": "2",
+      "supplier_owned_purchased_value_minor": "0",
+      "destination_initial": {
+        "owned_base": "0",
+        "owned_value_minor": "0"
+      },
+      "safe_operation_precondition": "Caller requests COMPANY_OWNED + RELEASED stock; that assertion must match actual custody/quality. A general quarantined/supplier custody workflow is a residual, not passed by these denials.",
+      "receipt_sources": [
+        {
+          "receipt_id": "c4bd3dac-5391-584a-8627-dbbc761d0b8b",
+          "sku_id": "57ea4233-ae91-5f54-bd0d-5d153e5d288e",
+          "accepted_base_quantity": "4",
+          "received_value_minor": "4000",
+          "currency": "EGP",
+          "lot_id": "38074058-dbb0-5ebe-b862-816598a08b9d",
+          "serial_ids": [],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true,
+          "expiry_date": "2026-10-28"
+        },
+        {
+          "receipt_id": "e6b28c67-beb2-52ae-a9b6-07761e79957b",
+          "sku_id": "57ea4233-ae91-5f54-bd0d-5d153e5d288e",
+          "accepted_base_quantity": "2",
+          "received_value_minor": "2000",
+          "currency": "EGP",
+          "lot_id": "68556c2d-e9a8-520a-81e6-c4a6020c4f0b",
+          "serial_ids": [],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true,
+          "expiry_date": "2025-12-31"
+        },
+        {
+          "receipt_id": "e2411b67-acca-5ee6-9f50-cf058082409f",
+          "sku_id": "57ea4233-ae91-5f54-bd0d-5d153e5d288e",
+          "accepted_base_quantity": "2",
+          "received_value_minor": "2000",
+          "currency": "EGP",
+          "lot_id": "13835539-b50c-5b61-8fe6-dbacf93ac277",
+          "serial_ids": [],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true,
+          "expiry_date": "2030-12-31",
+          "current_quality": "RECALLED"
+        },
+        {
+          "receipt_id": "d6035d94-1cb6-52b8-97c6-3555778088fb",
+          "sku_id": "57ea4233-ae91-5f54-bd0d-5d153e5d288e",
+          "accepted_base_quantity": "2",
+          "received_value_minor": "2000",
+          "currency": "EGP",
+          "lot_id": "add475b4-db9a-5798-93ce-4b3bc2a71be9",
+          "serial_ids": [],
+          "quality": "QUARANTINE",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true,
+          "expiry_date": "2030-12-31"
+        },
+        {
+          "receipt_id": "2dbfb2ac-231e-5ad9-bd17-36956d9815c4",
+          "sku_id": "57ea4233-ae91-5f54-bd0d-5d153e5d288e",
+          "accepted_base_quantity": "0",
+          "received_value_minor": "0",
+          "currency": "EGP",
+          "lot_id": "db114fb2-b127-554e-8bc9-e62d6840f7a1",
+          "serial_ids": [],
+          "quality": "REJECTED_HELD",
+          "ownership": "SUPPLIER_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true,
+          "physical_held_quantity": "2",
+          "expiry_date": "2030-12-31"
+        }
+      ]
+    },
+    {
+      "id": "LIT-F-LAST",
+      "sku_id": "13455400-2012-5a1c-b278-2b33796c5cee",
+      "base_unit_id": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+      "positions": [
+        {
+          "position_id": "5d1e62e9-d6cc-55c6-b52b-de0b654af832",
+          "sku_id": "13455400-2012-5a1c-b278-2b33796c5cee",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "physical_base_quantity": "1",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED",
+          "expiry_date": null,
+          "receipt_provenance_ids": [],
+          "lot_id": "eb4dc162-adef-59fb-a8ae-d24a122eac03",
+          "serial_id": null,
+          "opening_provenance_operation_id": "53cc7a7d-8725-57c7-9450-86a8c7ebfbe1"
+        }
+      ],
+      "valuation_owners": [
+        {
+          "valuation_owner_id": "e3a8c14a-81fb-5019-a213-e2af03b992cd",
+          "sku_id": "13455400-2012-5a1c-b278-2b33796c5cee",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "ownership": "COMPANY_OWNED",
+          "owned_on_hand_base": "1",
+          "carrying_value": {
+            "currency": "EGP",
+            "minor": "2500"
+          },
+          "revision": "9"
+        }
+      ],
+      "destinations": [
+        {
+          "id": "bfaae076-df5e-56fe-ab42-879abf17745d",
+          "quantity": "0",
+          "value_minor": "0"
+        },
+        {
+          "id": "61955a11-5189-57d7-a26d-8dfe02938b30",
+          "quantity": "0",
+          "value_minor": "0"
+        }
+      ],
+      "sale_price_minor": "4000",
+      "source_revision": "9",
+      "reservation_initial": "0",
+      "opening_stock_evidence": {
+        "operation_id": "53cc7a7d-8725-57c7-9450-86a8c7ebfbe1",
+        "quantity": "1",
+        "value_minor": "2500",
+        "sales_or_revenue_minor": "0"
+      }
+    },
+    {
+      "id": "LIT-F-MERGE",
+      "sku_id": "230a2484-578f-514b-8d4e-5677a92a1f0c",
+      "base_unit_id": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+      "positions": [
+        {
+          "position_id": "7c172527-5a10-58b9-baab-b728a3f0ba9b",
+          "sku_id": "230a2484-578f-514b-8d4e-5677a92a1f0c",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "physical_base_quantity": "2",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED",
+          "expiry_date": null,
+          "receipt_provenance_ids": [
+            "d0475c2f-e112-58c0-a253-5caaa56cb26b"
+          ],
+          "lot_id": "9c968faa-b49d-5133-8129-fc5b66baae10",
+          "serial_id": null
+        },
+        {
+          "position_id": "b02ef3d0-1339-5ff7-b0cc-be904cf805e1",
+          "sku_id": "230a2484-578f-514b-8d4e-5677a92a1f0c",
+          "warehouse_id": "cbd9e135-cfb6-5930-84bb-af8018c2ba29",
+          "physical_base_quantity": "2",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED",
+          "expiry_date": null,
+          "receipt_provenance_ids": [
+            "16d8d4a4-3e25-5940-bbe0-200b9f6e4a06"
+          ],
+          "lot_id": "6c747ab5-00fe-511a-87f0-79b84c42f2f1",
+          "serial_id": null
+        },
+        {
+          "position_id": "bdc9ee54-6fec-5484-9a9c-4f62ae2960f0",
+          "sku_id": "230a2484-578f-514b-8d4e-5677a92a1f0c",
+          "warehouse_id": "bfaae076-df5e-56fe-ab42-879abf17745d",
+          "physical_base_quantity": "1",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED",
+          "expiry_date": null,
+          "receipt_provenance_ids": [
+            "8c3df86f-85ac-559a-8b51-db5c728a9513"
+          ],
+          "lot_id": "8f8825fa-320b-5257-99ba-20f0a1485637",
+          "serial_id": null
+        }
+      ],
+      "valuation_owners": [
+        {
+          "valuation_owner_id": "a41a1230-967b-5b47-9890-6460c0a171ab",
+          "sku_id": "230a2484-578f-514b-8d4e-5677a92a1f0c",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "ownership": "COMPANY_OWNED",
+          "owned_on_hand_base": "2",
+          "carrying_value": {
+            "currency": "EGP",
+            "minor": "2000"
+          },
+          "revision": "9"
+        },
+        {
+          "valuation_owner_id": "1fa4aa0e-b7ec-5083-837d-aeb4619c62ba",
+          "sku_id": "230a2484-578f-514b-8d4e-5677a92a1f0c",
+          "warehouse_id": "cbd9e135-cfb6-5930-84bb-af8018c2ba29",
+          "ownership": "COMPANY_OWNED",
+          "owned_on_hand_base": "2",
+          "carrying_value": {
+            "currency": "EGP",
+            "minor": "6000"
+          },
+          "revision": "9"
+        },
+        {
+          "valuation_owner_id": "cc3367e3-1973-5573-ba99-e93dbe3c6ff9",
+          "sku_id": "230a2484-578f-514b-8d4e-5677a92a1f0c",
+          "warehouse_id": "bfaae076-df5e-56fe-ab42-879abf17745d",
+          "ownership": "COMPANY_OWNED",
+          "owned_on_hand_base": "1",
+          "carrying_value": {
+            "currency": "EGP",
+            "minor": "5000"
+          },
+          "revision": "9"
+        }
+      ],
+      "destination_revision": "5",
+      "total_quantity": "5",
+      "total_value_minor": "13000",
+      "receipt_sources": [
+        {
+          "receipt_id": "d0475c2f-e112-58c0-a253-5caaa56cb26b",
+          "sku_id": "230a2484-578f-514b-8d4e-5677a92a1f0c",
+          "accepted_base_quantity": "2",
+          "received_value_minor": "2000",
+          "currency": "EGP",
+          "lot_id": "9c968faa-b49d-5133-8129-fc5b66baae10",
+          "serial_ids": [],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true
+        },
+        {
+          "receipt_id": "16d8d4a4-3e25-5940-bbe0-200b9f6e4a06",
+          "sku_id": "230a2484-578f-514b-8d4e-5677a92a1f0c",
+          "accepted_base_quantity": "2",
+          "received_value_minor": "6000",
+          "currency": "EGP",
+          "lot_id": "6c747ab5-00fe-511a-87f0-79b84c42f2f1",
+          "serial_ids": [],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true
+        },
+        {
+          "receipt_id": "8c3df86f-85ac-559a-8b51-db5c728a9513",
+          "sku_id": "230a2484-578f-514b-8d4e-5677a92a1f0c",
+          "accepted_base_quantity": "1",
+          "received_value_minor": "5000",
+          "currency": "EGP",
+          "lot_id": "8f8825fa-320b-5257-99ba-20f0a1485637",
+          "serial_ids": [],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true
+        }
+      ]
+    },
+    {
+      "id": "LIT-F-INGREDIENT",
+      "company_id": "aca82132-4510-56de-ae87-c52fcf538bd7",
+      "branch_id": "c7c54cdd-7026-5fca-bdf5-b9bbc603118f",
+      "master_device_id": "acb5fd9a-39cd-5f7f-90ae-076b9b2f9768",
+      "client_device_id": "e7770e29-b9d5-59e0-a16d-b3cc0d9f1186",
+      "accounts": {
+        "inventory": "c8f21cb4-d573-5c37-a127-752cae48d236",
+        "cashier": "7a2aaa02-8ee9-54dd-9d29-4f6b8543323d",
+        "station": "ea7f4feb-3639-5821-8279-3f779019721b"
+      },
+      "positions": [
+        {
+          "position_id": "213aa126-db0d-5887-8702-1dd3952d996a",
+          "sku_id": "496ce016-bf19-5789-98de-96cb58873907",
+          "warehouse_id": "6d387611-8df0-5fac-a6cc-bd2a1e7eb0dd",
+          "physical_base_quantity": "10",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED",
+          "expiry_date": null,
+          "receipt_provenance_ids": [
+            "9018a992-1b89-53a3-a0d9-2cd56a88c46f"
+          ],
+          "lot_id": "c46acf15-3b05-5d0b-8186-6d6ea276f1b5",
+          "serial_id": null
+        },
+        {
+          "position_id": "1562ee90-d031-5189-bde1-fb2cdf681eb8",
+          "sku_id": "8cb55ccf-7209-5506-911f-83b0fdc22e7e",
+          "warehouse_id": "3d2bdad2-826b-5823-8ae6-9b8d109c76bd",
+          "physical_base_quantity": "1500",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED",
+          "expiry_date": null,
+          "receipt_provenance_ids": [
+            "7ff45cf6-7b77-5965-b07f-4e61473132a8"
+          ],
+          "lot_id": "3a06c935-2593-5673-a14d-7912be97d728",
+          "serial_id": null
+        }
+      ],
+      "valuation_owners": [
+        {
+          "valuation_owner_id": "b3a542e3-7e0f-500a-bdf5-e0dcbb350d22",
+          "sku_id": "496ce016-bf19-5789-98de-96cb58873907",
+          "warehouse_id": "6d387611-8df0-5fac-a6cc-bd2a1e7eb0dd",
+          "ownership": "COMPANY_OWNED",
+          "owned_on_hand_base": "10",
+          "carrying_value": {
+            "currency": "EGP",
+            "minor": "10000"
+          },
+          "revision": "9"
+        },
+        {
+          "valuation_owner_id": "d18a34b4-9daf-5ad1-8e80-fa32cf019650",
+          "sku_id": "8cb55ccf-7209-5506-911f-83b0fdc22e7e",
+          "warehouse_id": "3d2bdad2-826b-5823-8ae6-9b8d109c76bd",
+          "ownership": "COMPANY_OWNED",
+          "owned_on_hand_base": "1500",
+          "carrying_value": {
+            "currency": "EGP",
+            "minor": "15000"
+          },
+          "revision": "9"
+        }
+      ],
+      "units": {
+        "bread": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+        "meat": "ac411080-878e-5502-83cb-b678ef5d2f6a"
+      },
+      "recipe": {
+        "id": "0880c1fd-48c5-5962-a10b-5240fa4a20f1",
+        "revision": "3",
+        "output_sku_id": "12440065-0f3e-588b-afa1-6d6ea1e9a909",
+        "per_portion": [
+          {
+            "sku_id": "496ce016-bf19-5789-98de-96cb58873907",
+            "base_quantity": "1"
+          },
+          {
+            "sku_id": "8cb55ccf-7209-5506-911f-83b0fdc22e7e",
+            "base_quantity": "150"
+          }
+        ],
+        "price_minor": "6000",
+        "tax_rate": "0",
+        "required_station_ids": [
+          "28549b20-6701-5249-ab10-8aea9dfa3607"
+        ]
+      },
+      "drawer": {
+        "id": "740b0e53-f1f9-55e9-b6bd-357908b72d4f",
+        "session_id": "5318c186-8a17-59b2-9c75-a6266ed782ea",
+        "custodian_id": "7a2aaa02-8ee9-54dd-9d29-4f6b8543323d",
+        "opening_minor": "100000",
+        "actual_minor": "100000"
+      },
+      "order_id": "39bbd8af-8096-580c-87b9-9ae9ab63336f",
+      "portion_ids": [
+        "007d3031-54e5-5b34-97ee-5cd991063846",
+        "734a986b-9c80-5b70-a6fd-5fb051475045"
+      ],
+      "collection_operation_id": "93301227-f913-5276-b3c2-fa816091f8a2",
+      "send_operation_id": "c5063925-4e31-5227-a90d-d710319aaa77",
+      "cancel_operation_id": "1e3064e1-1c35-55d8-8535-5fa86c1e1144",
+      "receipt_sources": [
+        {
+          "receipt_id": "9018a992-1b89-53a3-a0d9-2cd56a88c46f",
+          "sku_id": "496ce016-bf19-5789-98de-96cb58873907",
+          "accepted_base_quantity": "10",
+          "received_value_minor": "10000",
+          "currency": "EGP",
+          "lot_id": "c46acf15-3b05-5d0b-8186-6d6ea276f1b5",
+          "serial_ids": [],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true
+        },
+        {
+          "receipt_id": "7ff45cf6-7b77-5965-b07f-4e61473132a8",
+          "sku_id": "8cb55ccf-7209-5506-911f-83b0fdc22e7e",
+          "accepted_base_quantity": "1500",
+          "received_value_minor": "15000",
+          "currency": "EGP",
+          "lot_id": "3a06c935-2593-5673-a14d-7912be97d728",
+          "serial_ids": [],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "ac411080-878e-5502-83cb-b678ef5d2f6a",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true,
+          "base_unit_id": "ac411080-878e-5502-83cb-b678ef5d2f6a"
+        }
+      ]
+    },
+    {
+      "id": "LIT-F-INCONSISTENT",
+      "sku_id": "90e24efb-c8b6-59fd-a50d-d2b8a94184e3",
+      "base_unit_id": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+      "positions": [
+        {
+          "position_id": "8c4eacda-eb15-5913-a8d9-053c55b6fb0a",
+          "sku_id": "90e24efb-c8b6-59fd-a50d-d2b8a94184e3",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "physical_base_quantity": "0",
+          "reserved_base_quantity": "0",
+          "revision": "9",
+          "ownership": "COMPANY_OWNED",
+          "quality": "RELEASED",
+          "expiry_date": null,
+          "receipt_provenance_ids": [],
+          "lot_id": "3ddbeda2-562c-5d5c-a45a-ee3d01805254",
+          "serial_id": null
+        }
+      ],
+      "valuation_owners": [
+        {
+          "valuation_owner_id": "965575d1-4ae5-532c-b8eb-ae01f460ab80",
+          "sku_id": "90e24efb-c8b6-59fd-a50d-d2b8a94184e3",
+          "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+          "ownership": "COMPANY_OWNED",
+          "owned_on_hand_base": "0",
+          "carrying_value": {
+            "currency": "EGP",
+            "minor": "1"
+          },
+          "revision": "9"
+        }
+      ],
+      "classification": "KNOWN_COST_RECONCILIATION_ANOMALY; never present as valid opening stock",
+      "destination_initial": {
+        "quantity": "0",
+        "value_minor": "0"
+      },
+      "setup_prerequisite": "A supported controlled corruption/recovery test checkpoint can expose this anomaly, or setup refuses it safely. Generic live balance mutation is not an authorized fixture technique."
+    },
+    {
+      "id": "LIT-F-SUPPLIER-RESIDUAL",
+      "sku_id": "b8e6258b-4e53-503d-8309-8dd0e5e268a3",
+      "base_unit_id": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+      "supplier_id": "fe8c7001-a654-5042-a4aa-8536dfacd999",
+      "receipt_sources": [
+        {
+          "receipt_id": "b7315a9f-aea1-58d4-8eb0-955e097fd7be",
+          "sku_id": "b8e6258b-4e53-503d-8309-8dd0e5e268a3",
+          "accepted_base_quantity": "10",
+          "received_value_minor": "20000",
+          "currency": "EGP",
+          "lot_id": "35da1794-8f09-50f7-ae84-1a05fea7c01f",
+          "serial_ids": [],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true
+        },
+        {
+          "receipt_id": "1b770848-b0b5-5bf5-a66e-22171c3ebd10",
+          "sku_id": "b8e6258b-4e53-503d-8309-8dd0e5e268a3",
+          "accepted_base_quantity": "10",
+          "received_value_minor": "30000",
+          "currency": "EGP",
+          "lot_id": "87eb4240-89d5-519e-a226-061010ba5644",
+          "serial_ids": [],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true
+        }
+      ],
+      "historical_sale": {
+        "sale_id": "9e59d91a-30f4-5983-af7a-ab61f8714a7e",
+        "quantity": "10",
+        "issued_value_minor": "25000",
+        "immutable": true
+      },
+      "remaining_position": {
+        "position_id": "d2615da3-1af2-575c-b034-681738d4967b",
+        "sku_id": "b8e6258b-4e53-503d-8309-8dd0e5e268a3",
+        "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+        "physical_base_quantity": "10",
+        "reserved_base_quantity": "0",
+        "revision": "9",
+        "ownership": "COMPANY_OWNED",
+        "quality": "RELEASED",
+        "expiry_date": null,
+        "receipt_provenance_ids": [
+          "1b770848-b0b5-5bf5-a66e-22171c3ebd10"
+        ],
+        "lot_id": "87eb4240-89d5-519e-a226-061010ba5644",
+        "serial_id": null
+      },
+      "remaining_valuation_owner": {
+        "valuation_owner_id": "efdb4ef2-adbb-5b4a-ae3e-ffe2c14534d5",
+        "sku_id": "b8e6258b-4e53-503d-8309-8dd0e5e268a3",
+        "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+        "ownership": "COMPANY_OWNED",
+        "owned_on_hand_base": "10",
+        "carrying_value": {
+          "currency": "EGP",
+          "minor": "25000"
+        },
+        "revision": "9"
+      },
+      "supplier_return_quantity": "10",
+      "claim_requested_minor": "30000",
+      "agreed_credit_minor": "30000",
+      "favorable_cost_variance_minor": "5000",
+      "tax_rate": "0",
+      "reservation_quantity": "0",
+      "supplier_claim_initial_minor": "0",
+      "new_actual_cash_refund_minor": "0"
+    },
+    {
+      "id": "LIT-F-CROSS-BRANCH-RESIDUAL",
+      "company_id": "fb216086-1802-5298-9537-25876e446212",
+      "source_branch_id": "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+      "destination_branch_id": "472a09f5-7922-57a1-8f9d-f296c4733f80",
+      "sku_id": "55dc990e-2161-59df-b1c9-258bac1a182d",
+      "base_unit_id": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+      "source_lot_id": "b2285506-2bf8-597a-a3db-024b88079704",
+      "source_receipt_id": "7d3bb522-04de-5481-8b63-8a30fc730b67",
+      "dispatch_operation_id": "8e831ae2-ccba-5980-a914-40c2f6b6f24a",
+      "receipt_operation_id": "390c01d7-7f24-5c80-97c1-f5387e47cf1d",
+      "source": {
+        "quantity": "20",
+        "value_minor": "50000"
+      },
+      "destination": {
+        "quantity": "10",
+        "value_minor": "40000"
+      },
+      "in_transit_initial": {
+        "quantity": "0",
+        "value_minor": "0"
+      },
+      "dispatch_quantity": "10",
+      "dispatch_value_minor": "25000",
+      "accepted_receipt_quantity": "8",
+      "accepted_receipt_value_minor": "20000",
+      "shortage_quantity": "2",
+      "shortage_value_minor": "5000",
+      "authenticated_dispatch_evidence": "Required source/destination/lot/UOM/operation/carrying-value evidence, independently authenticated; exact wire shape UNBOUND",
+      "separate_local_accounts": [
+        "69d92d74-4222-559a-a703-d656f270da5e",
+        "ab8380f3-de68-5e9a-9396-6edde1ab31eb"
+      ],
+      "cash_initial_minor": "100000",
+      "receipt_sources": [
+        {
+          "receipt_id": "88ff2f60-2f2c-51c2-9952-df45b002ea6f",
+          "sku_id": "55dc990e-2161-59df-b1c9-258bac1a182d",
+          "accepted_base_quantity": "10",
+          "received_value_minor": "20000",
+          "currency": "EGP",
+          "lot_id": "1e58313e-117d-5a11-8258-537e910d65d1",
+          "serial_ids": [],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true
+        },
+        {
+          "receipt_id": "7d3bb522-04de-5481-8b63-8a30fc730b67",
+          "sku_id": "55dc990e-2161-59df-b1c9-258bac1a182d",
+          "accepted_base_quantity": "10",
+          "received_value_minor": "30000",
+          "currency": "EGP",
+          "lot_id": "b2285506-2bf8-597a-a3db-024b88079704",
+          "serial_ids": [],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true
+        },
+        {
+          "receipt_id": "5712da11-6488-5ded-8514-78a515cb80f7",
+          "sku_id": "55dc990e-2161-59df-b1c9-258bac1a182d",
+          "accepted_base_quantity": "10",
+          "received_value_minor": "40000",
+          "currency": "EGP",
+          "lot_id": "9329f4e9-e148-5e0c-88c4-f4d28a1de7b7",
+          "serial_ids": [],
+          "quality": "RELEASED",
+          "ownership": "COMPANY_OWNED",
+          "conversion_snapshot": {
+            "unit": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+            "numerator": "1",
+            "denominator": "1",
+            "revision": "1"
+          },
+          "historical": true
+        }
+      ],
+      "source_selected_position": {
+        "position_id": "869f1649-346d-502c-be7e-e30011730698",
+        "sku_id": "55dc990e-2161-59df-b1c9-258bac1a182d",
+        "warehouse_id": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+        "physical_base_quantity": "10",
+        "reserved_base_quantity": "0",
+        "revision": "9",
+        "ownership": "COMPANY_OWNED",
+        "quality": "RELEASED",
+        "expiry_date": null,
+        "receipt_provenance_ids": [
+          "7d3bb522-04de-5481-8b63-8a30fc730b67"
+        ],
+        "lot_id": "b2285506-2bf8-597a-a3db-024b88079704",
+        "serial_id": null
+      },
+      "destination_receiving_account_grant": {
+        "account_id": "ab8380f3-de68-5e9a-9396-6edde1ab31eb",
+        "branch_id": "472a09f5-7922-57a1-8f9d-f296c4733f80",
+        "required_case_grant": "Explicit identified inter-branch receive permission, separate from source branch session"
+      }
+    }
+  ],
+  "identity_map": {
+    "O1": "7bce969f-c89f-516f-9604-20ede1bd7d75",
+    "C1": "fb216086-1802-5298-9537-25876e446212",
+    "C2": "aca82132-4510-56de-ae87-c52fcf538bd7",
+    "B_C1_A": "d6e3af1e-2e08-5e45-a49c-690885d4c367",
+    "B_C1_B": "472a09f5-7922-57a1-8f9d-f296c4733f80",
+    "B_C2_A": "c7c54cdd-7026-5fca-bdf5-b9bbc603118f",
+    "B_C2_B": "d2b4b420-f948-5471-81e1-481b66485274",
+    "O2": "bc912fd5-9eec-5e72-88a0-767df4f06539",
+    "C3": "c9830e46-28cc-506a-9ebf-25d73d0e51c4",
+    "B_C3_A": "19518f12-c6e3-5ed0-94bc-1c01ac1521e1",
+    "EACH": "29adb757-5d30-529a-9c58-c025f1a6c2d8",
+    "KG": "773eda5a-f30d-5c8a-a773-ec9a65f0ed07",
+    "GRAM": "ac411080-878e-5502-83cb-b678ef5d2f6a",
+    "CARTON": "cf08f9b5-0a6e-5a36-9cc6-7a40286ccabd",
+    "METER": "0e1fbcc4-e527-519c-b4b7-ccc2e2b66321",
+    "WS": "ed3d1656-f297-58d6-8d86-c50c47e411bc",
+    "WD": "bfaae076-df5e-56fe-ab42-879abf17745d",
+    "WD2": "61955a11-5189-57d7-a26d-8dfe02938b30",
+    "WM2": "cbd9e135-cfb6-5930-84bb-af8018c2ba29",
+    "W_QUAR": "c8adca8e-83d7-57e5-b71f-68cba7eedcbb",
+    "W_REJECT": "ae50ce33-cb4e-5351-9456-c423ebfec7c4",
+    "W_C1_B": "db446b97-a7d3-5d00-a6fd-3d13c3c99fcb",
+    "W_OTHER_COMPANY": "94842f00-3a0f-5d24-ba42-04dd5b452962",
+    "W_OTHER_ORG": "072aa7dd-f480-55fe-be89-abc49638aad5",
+    "W_R_SOURCE": "6d387611-8df0-5fac-a6cc-bd2a1e7eb0dd",
+    "W_R_KITCHEN": "3d2bdad2-826b-5823-8ae6-9b8d109c76bd",
+    "INV1": "69d92d74-4222-559a-a703-d656f270da5e",
+    "INV2": "bacda0f3-d236-5e80-b1b7-bea5370f669a",
+    "COST": "ae328786-18f4-511c-8412-7ef3e5226d88",
+    "CASHIER": "cc7fe342-30d8-591c-9379-85c31dd9649e",
+    "MANAGER": "2d1088de-ea41-59da-abe9-c2d564aa546c",
+    "RECOVERY": "97dc3fcf-fd98-5080-9c98-3fa67fe3fc94",
+    "SAME_HUMAN_B": "ab8380f3-de68-5e9a-9396-6edde1ab31eb",
+    "COMPANY_HEAD": "3d90e994-8bf0-59f3-b6dc-de7e85a18dee",
+    "RINV": "c8f21cb4-d573-5c37-a127-752cae48d236",
+    "RCASH": "7a2aaa02-8ee9-54dd-9d29-4f6b8543323d",
+    "KDS": "ea7f4feb-3639-5821-8279-3f779019721b",
+    "MASTER": "e9c5ad39-3472-5f4b-b523-1a567e32550e",
+    "CLIENT1": "a25c1de8-928a-5cde-89a3-e989642b87ea",
+    "CLIENT2": "9f1d81df-1d18-5694-aa43-0114f0f2a7d7",
+    "NEW_MASTER": "f3ab4e2d-ae32-5d2c-a8b2-01d304bb1314",
+    "UNADMITTED": "b0a825b7-ff30-5242-b01b-072f46821ebf",
+    "RETIRED": "5474cf30-e0a0-502f-af66-d3543b428218",
+    "INV1:session": "232a9b4b-4881-53ae-87ba-99f83407baec",
+    "INV2:session": "ba016e6d-9e6a-5b2b-a4d9-072dfc0c2e6e",
+    "COST:session": "3bff99ca-c333-5322-8e6b-63ff492543e2",
+    "CASHIER:session": "e7af5407-dcd8-5394-8d71-1872c90756c5",
+    "MANAGER:session": "ab61b4a7-28c3-5118-8420-b536c6be7545",
+    "RECOVERY:session": "a35620ff-acfa-575e-a1f5-284e68385f26",
+    "INV1:expired-session": "911166fd-a5d3-5417-84fb-de0b565a635c",
+    "INV1:revoked-session": "e72d7e07-6184-5a75-a0ca-36a9c45f834a",
+    "CLIENT1:device-only": "41cc7c1b-5fc2-5652-a7e6-f98a631aa3a8",
+    "COMPANY_HEAD:central-session": "97c56df4-6a56-5c0f-88bb-46b07d4fe43f",
+    "DRAWER1": "fa0c302e-50bc-5ea8-b280-65792a1edb3d",
+    "CASH_SESSION1": "4d34082d-469d-5888-a82e-d154541e26b9",
+    "P_FOREIGN_BRANCH": "34196e56-7534-5d6e-b912-cd015211478a",
+    "SKU_AVG": "8853d97b-9aff-529f-9642-e17deb9c2fd4",
+    "P_FOREIGN_COMPANY": "a7ad1107-9620-5d91-8cc5-bff042c04c74",
+    "SKU_FOREIGN_C2": "a8102894-2ffd-509e-a59d-e157fc999569",
+    "P_FOREIGN_ORG": "73603d69-7e63-5aab-84c6-8e06169efd18",
+    "SKU_FOREIGN_C3": "70c59f2c-1f3f-537c-b519-dffe45da88c6",
+    "R_OLD": "652ec92d-0d2d-5ad1-9089-db876ab9d913",
+    "LOT_OLD": "5ce8b86d-dabd-5867-8b92-d6543ba411b0",
+    "R_NEW": "1e625d49-2e83-54fe-aad8-ea88f260500e",
+    "LOT_NEW": "a0d86e47-b7a3-5658-9550-486ee0d2b9fe",
+    "R_DEST": "e523a601-0b15-501a-b542-8aca4c4a6085",
+    "LOT_DEST": "68e10dbd-49d7-5cb0-8c35-22f691e01957",
+    "P_AVG_OLD": "12b74ec2-1d7c-553d-bc20-caeff40b44f1",
+    "P_AVG_NEW": "d8274dca-dac9-5965-abe5-4406b60e7348",
+    "P_AVG_DEST": "010fd9f4-e9ef-5532-b541-93379239e90e",
+    "V_AVG_SOURCE": "973dae6b-9fce-5c4a-8dec-cc1bfdc48519",
+    "V_AVG_DEST": "1dffc4f8-8127-5b52-b5ad-861e83413ee3",
+    "R_DEST_MATCH": "93ed3789-624a-5edc-88d1-8a6fc296fda1",
+    "R_DEST_REST": "25369717-0d81-51a6-a378-067447e8207f",
+    "P_AVG_DEST_MATCH": "1bd0940d-cbbd-5c9e-abb0-1eab186946f1",
+    "SKU_ROUND": "694c608a-43ba-51d1-b873-efc7d4ce6326",
+    "R_ROUND": "82d55b6c-3c76-5568-a60b-c594895eef41",
+    "P_ROUND": "a8a9daa4-36eb-5ae9-9ae5-571dabdc2d14",
+    "LOT_ROUND": "7c7888de-f001-5152-a38b-1acad5d160c9",
+    "V_ROUND": "b390ec29-8e7d-5fba-9c74-b283c8184d59",
+    "SKU_PACK": "93b26813-8b44-5e5c-84d2-aa70f0b93aca",
+    "R_PACK": "bcff3ead-e41c-5b43-9e89-675dda2abb4e",
+    "P_PACK": "e395a536-19ef-5cd1-a0d6-44a36405a8b5",
+    "LOT_PACK": "b0b57c03-c538-5f8c-b47f-f20efe564db8",
+    "V_PACK": "034922d5-9b55-54e7-8588-ddf045bbba4c",
+    "SKU_SERIAL": "d73efcc0-7b46-5f23-b2ce-e7ec96de6040",
+    "SN_A": "fd80b041-f41a-589f-9cfe-20c1efd7fb55",
+    "R_SN_A": "b539376a-c71f-5769-9137-fdfbad2b9f4a",
+    "SN_B": "48ded131-c074-5541-ac85-b3549862fc0c",
+    "R_SN_B": "784b759d-8b71-5fd7-9a2a-4a553990aaed",
+    "SN_C": "90a6c239-5be1-56a6-84c0-f737f87b9734",
+    "R_SN_C": "1040780c-acd1-5a7f-86aa-540aa1b69e62",
+    "SN_D": "cf58df49-2870-5506-a52b-38bde901f48c",
+    "R_SN_D": "9ac36391-d718-5c67-ad3e-579f9636b229",
+    "P_SN_A": "b77fb89a-a882-5030-8f68-5536ca1c3979",
+    "P_SN_B": "5c8d8dd9-004c-5870-abe0-b88a10eb3072",
+    "P_SN_C": "49787b4f-62de-55a5-a065-14a1235a16be",
+    "P_SN_D": "795f1eec-0f5e-50c9-a6bf-254e8244e465",
+    "V_SN_S": "afae0f6e-31a3-5e3d-bcbb-f26025daa477",
+    "V_SN_D": "f8609eda-10c9-5176-8cc4-3e749d83ecf0",
+    "SN_UNQUALIFIED": "a2653929-f3a4-57d7-a53d-206d2212cf62",
+    "SN_OTHER_SKU": "c0ddcb48-6a1c-5773-a34e-16676df8bada",
+    "SN_OTHER_COMPANY": "8bc06cb5-3af7-57d8-9949-325d82fa8bdd",
+    "SKU_HOLD": "07e22660-ce9d-539b-b61a-7fd80753a3f8",
+    "R_HOLD": "b04fbced-1118-583d-84f9-9f1a97c19ec9",
+    "P_HOLD": "0d4e82cc-5454-538e-b60a-b37ab8ff1da7",
+    "LOT_HOLD": "3154cd90-79bf-589a-b836-448332627d15",
+    "P_HOLD_DEST": "138dce6e-c96f-5fff-8f74-37293d6a59b6",
+    "LOT_HOLD_DEST": "5abc22e9-e75c-5e4b-bdfb-4e0aed343c8c",
+    "V_HOLD_S": "ffdf7e56-c191-5912-bde6-58c0f95a7080",
+    "V_HOLD_D": "037b3c7b-7e6c-59a2-814c-4ce4c212b580",
+    "H_ORDINARY": "0cb85d5f-6aaa-5b65-b6fa-b416254017ae",
+    "O_ORDINARY": "578c71de-a314-5460-8845-4bd395598526",
+    "H_PAID": "2c4f4627-900c-59ba-9306-628bc2b64482",
+    "O_PAID": "a0936dc9-13d8-53b4-b296-6beb2ad99e40",
+    "H_UNKNOWN": "531c85ab-1c55-5d8a-88c3-245d3a5766a8",
+    "O_UNKNOWN": "d47e4e92-d52b-58ac-a5c9-8044db838c51",
+    "UNKNOWN_COLLECTION": "1952ae87-5556-5e5a-896b-5960038b81f9",
+    "SKU_DAIRY": "57ea4233-ae91-5f54-bd0d-5d153e5d288e",
+    "R_FRESH": "c4bd3dac-5391-584a-8627-dbbc761d0b8b",
+    "P_FRESH": "5856f883-f6f3-5d75-8687-06176801f4b6",
+    "LOT_FRESH": "38074058-dbb0-5ebe-b862-816598a08b9d",
+    "R_EXPIRED": "e6b28c67-beb2-52ae-a9b6-07761e79957b",
+    "P_EXPIRED": "32115a66-f52a-5844-8ed4-1942bc6c2783",
+    "LOT_EXPIRED": "68556c2d-e9a8-520a-81e6-c4a6020c4f0b",
+    "R_RECALLED": "e2411b67-acca-5ee6-9f50-cf058082409f",
+    "P_RECALLED": "800db9af-a4d0-513a-84c3-fc8ab260699c",
+    "LOT_RECALLED": "13835539-b50c-5b61-8fe6-dbacf93ac277",
+    "R_QUAR": "d6035d94-1cb6-52b8-97c6-3555778088fb",
+    "P_OWNED_QUAR": "f75b51a8-8aec-5279-882c-8a22a6b95b92",
+    "LOT_QUAR": "add475b4-db9a-5798-93ce-4b3bc2a71be9",
+    "R_SUPPLIER": "2dbfb2ac-231e-5ad9-bd17-36956d9815c4",
+    "P_SUPPLIER": "4e61fb3b-729a-599d-9a01-f86eb3551271",
+    "LOT_SUPPLIER": "db114fb2-b127-554e-8bc9-e62d6840f7a1",
+    "V_QUALITY": "c444f17a-5bda-5a5d-95fa-068df1b3bc3c",
+    "SKU_LAST": "13455400-2012-5a1c-b278-2b33796c5cee",
+    "P_LAST": "5d1e62e9-d6cc-55c6-b52b-de0b654af832",
+    "LOT_LAST": "eb4dc162-adef-59fb-a8ae-d24a122eac03",
+    "V_LAST": "e3a8c14a-81fb-5019-a213-e2af03b992cd",
+    "SKU_MERGE": "230a2484-578f-514b-8d4e-5677a92a1f0c",
+    "P_MERGE_S1": "7c172527-5a10-58b9-baab-b728a3f0ba9b",
+    "LOT_MERGE_1": "9c968faa-b49d-5133-8129-fc5b66baae10",
+    "P_MERGE_S2": "b02ef3d0-1339-5ff7-b0cc-be904cf805e1",
+    "LOT_MERGE_2": "6c747ab5-00fe-511a-87f0-79b84c42f2f1",
+    "P_MERGE_D": "bdc9ee54-6fec-5484-9a9c-4f62ae2960f0",
+    "LOT_MERGE_D": "8f8825fa-320b-5257-99ba-20f0a1485637",
+    "V_MERGE_1": "a41a1230-967b-5b47-9890-6460c0a171ab",
+    "V_MERGE_2": "1fa4aa0e-b7ec-5083-837d-aeb4619c62ba",
+    "V_MERGE_D": "cc3367e3-1973-5573-ba99-e93dbe3c6ff9",
+    "RESTAURANT_MASTER": "acb5fd9a-39cd-5f7f-90ae-076b9b2f9768",
+    "RESTAURANT_CLIENT": "e7770e29-b9d5-59e0-a16d-b3cc0d9f1186",
+    "P_BREAD_SOURCE": "213aa126-db0d-5887-8702-1dd3952d996a",
+    "SKU_BREAD": "496ce016-bf19-5789-98de-96cb58873907",
+    "LOT_BREAD": "c46acf15-3b05-5d0b-8186-6d6ea276f1b5",
+    "P_MEAT_KITCHEN": "1562ee90-d031-5189-bde1-fb2cdf681eb8",
+    "SKU_MEAT": "8cb55ccf-7209-5506-911f-83b0fdc22e7e",
+    "LOT_MEAT": "3a06c935-2593-5673-a14d-7912be97d728",
+    "V_BREAD_SOURCE": "b3a542e3-7e0f-500a-bdf5-e0dcbb350d22",
+    "V_MEAT_KITCHEN": "d18a34b4-9daf-5ad1-8e80-fa32cf019650",
+    "BURGER_RECIPE": "0880c1fd-48c5-5962-a10b-5240fa4a20f1",
+    "SKU_BURGER": "12440065-0f3e-588b-afa1-6d6ea1e9a909",
+    "BURGER_STATION": "28549b20-6701-5249-ab10-8aea9dfa3607",
+    "R_DRAWER": "740b0e53-f1f9-55e9-b6bd-357908b72d4f",
+    "R_CASH_SESSION": "5318c186-8a17-59b2-9c75-a6266ed782ea",
+    "BURGER_ORDER": "39bbd8af-8096-580c-87b9-9ae9ab63336f",
+    "BURGER_PORTION1": "007d3031-54e5-5b34-97ee-5cd991063846",
+    "BURGER_PORTION2": "734a986b-9c80-5b70-a6fd-5fb051475045",
+    "BURGER_COLLECT": "93301227-f913-5276-b3c2-fa816091f8a2",
+    "BURGER_SEND": "c5063925-4e31-5227-a90d-d710319aaa77",
+    "BURGER_CANCEL1": "1e3064e1-1c35-55d8-8535-5fa86c1e1144",
+    "SKU_INCONSISTENT": "90e24efb-c8b6-59fd-a50d-d2b8a94184e3",
+    "P_INCONSISTENT": "8c4eacda-eb15-5913-a8d9-053c55b6fb0a",
+    "LOT_INCONSISTENT": "3ddbeda2-562c-5d5c-a45a-ee3d01805254",
+    "V_INCONSISTENT": "965575d1-4ae5-532c-b8eb-ae01f460ab80",
+    "SKU_SUPPLIER": "b8e6258b-4e53-503d-8309-8dd0e5e268a3",
+    "SUPPLIER1": "fe8c7001-a654-5042-a4aa-8536dfacd999",
+    "R_SUP_20": "b7315a9f-aea1-58d4-8eb0-955e097fd7be",
+    "LOT_SUP_OLD": "35da1794-8f09-50f7-ae84-1a05fea7c01f",
+    "R_SUP_30": "1b770848-b0b5-5bf5-a66e-22171c3ebd10",
+    "LOT_SUP_NEW": "87eb4240-89d5-519e-a226-061010ba5644",
+    "SALE_SUP_10": "9e59d91a-30f4-5983-af7a-ab61f8714a7e",
+    "P_SUP_REMAIN": "d2615da3-1af2-575c-b034-681738d4967b",
+    "V_SUP_REMAIN": "efdb4ef2-adbb-5b4a-ae3e-ffe2c14534d5",
+    "SKU_CROSS": "55dc990e-2161-59df-b1c9-258bac1a182d",
+    "LOT_CROSS": "b2285506-2bf8-597a-a3db-024b88079704",
+    "R_CROSS": "83489ad3-8246-5294-b013-eb79d3a02ed8",
+    "CROSS_DISPATCH": "8e831ae2-ccba-5980-a914-40c2f6b6f24a",
+    "CROSS_RECEIVE": "390c01d7-7f24-5c80-97c1-f5387e47cf1d",
+    "SKU_OTHER_SERIAL": "6e3d3c06-ffc5-5105-9f50-498d03bed104",
+    "P_OTHER_SERIAL": "20abaf10-d1e0-53d0-87f7-6217921d100e",
+    "SKU_C2_SERIAL": "699b9b1a-a097-56b6-99f9-4e0ca1d8b11d",
+    "P_C2_SERIAL": "204f6c2d-0410-52e7-a1fa-3e1901a59819",
+    "R_HOLD_DEST": "3b25f16b-0763-5dae-b148-038265963b20",
+    "OPENING_LAST": "53cc7a7d-8725-57c7-9450-86a8c7ebfbe1",
+    "R_MERGE_1": "d0475c2f-e112-58c0-a253-5caaa56cb26b",
+    "R_MERGE_2": "16d8d4a4-3e25-5940-bbe0-200b9f6e4a06",
+    "R_MERGE_D": "8c3df86f-85ac-559a-8b51-db5c728a9513",
+    "R_BREAD": "9018a992-1b89-53a3-a0d9-2cd56a88c46f",
+    "R_MEAT": "7ff45cf6-7b77-5965-b07f-4e61473132a8",
+    "R_CROSS_OLD": "88ff2f60-2f2c-51c2-9952-df45b002ea6f",
+    "LOT_CROSS_OLD": "1e58313e-117d-5a11-8258-537e910d65d1",
+    "R_CROSS_NEW": "7d3bb522-04de-5481-8b63-8a30fc730b67",
+    "R_CROSS_DEST": "5712da11-6488-5ded-8514-78a515cb80f7",
+    "LOT_CROSS_DEST": "9329f4e9-e148-5e0c-88c4-f4d28a1de7b7",
+    "P_CROSS_NEW": "869f1649-346d-502c-be7e-e30011730698",
+    "IVT-001-A:operation": "9e86306f-b399-55e7-83f3-626dd645332c",
+    "IVT-001-B:operation": "8240f37d-4d1e-5a8d-b59a-0da9d84746dd",
+    "IVT-002-A1:operation": "773293b6-4d1e-51bf-9bf0-8e374092e8de",
+    "IVT-002-A2:operation": "979cef2f-7924-58ac-8bd3-044bed0a11ee",
+    "IVT-002-A3:operation": "e0619be6-bfce-5e64-a317-efff90f7828a",
+    "IVT-003-A:operation": "6fe01ddc-59a7-57a9-b142-39a22203dcd7",
+    "IVT-004-A:operation": "524dfd6f-ef6c-59cb-a9a8-24e84a6aa1c2",
+    "IVT-004-B:operation": "77a5ee2d-412a-5c8a-8137-c1f480d9174b",
+    "IVT-005-A-INPUT01:operation": "9c9c4913-6577-5991-ad17-74ceb597930f",
+    "IVT-005-A-INPUT02:operation": "040b4ece-af53-5149-84d7-2d98f70ea9da",
+    "IVT-005-A-INPUT03:operation": "514d6cbf-d34f-57ee-a755-6eb4286df9ec",
+    "IVT-005-A-INPUT04:operation": "6f0335b7-6b9a-555c-a27b-a6e16bb90abf",
+    "IVT-005-A-INPUT05:operation": "1dc9378c-a870-5c65-90ec-2f80292febf8",
+    "IVT-005-A-INPUT06:operation": "c2ced38d-07e5-5db3-a4b4-dfc3fe9aa5bd",
+    "IVT-005-A-INPUT07:operation": "8fe0a2d3-4347-52bf-b317-e6dbba5b53fc",
+    "IVT-005-A-INPUT08:operation": "767029e2-dfa9-57a6-8a6e-a0022ca669b7",
+    "IVT-005-A-INPUT09:operation": "7c87325c-8694-54f3-be0f-55440cf51b04",
+    "IVT-005-A-INPUT10:operation": "b90d1797-1afa-56bd-99e2-f8109ea796ab",
+    "IVT-005-A-INPUT11:operation": "cf458d58-ad4d-51d4-8663-a5914238329c",
+    "IVT-005-A-INPUT12:operation": "798cc04c-1ccc-509e-87b5-794346861dba",
+    "IVT-005-A-INPUT13:operation": "2e118b7c-1ccb-5319-90ae-e0763deb4c9f",
+    "IVT-005-A-INPUT14:operation": "3cf1232b-e75f-5508-b0a6-f0e6ee15ee6f",
+    "IVT-005-A-INPUT15:operation": "fb0c47c7-d614-56ae-8f22-46bdbaebdb43",
+    "IVT-006-A:operation": "63ea21e6-77c4-557d-8a8c-309b5fadce61",
+    "IVT-006-B:operation": "ee20d81f-38d5-5f77-a66a-5a01c037790f",
+    "IVT-006-C:operation": "f7aca05b-df1c-5a5e-9e4b-03c9c10d8f58",
+    "IVT-007-B:operation": "caf1e092-c35f-51a6-955d-52320530f329",
+    "IVT-007-C:operation": "2f41aed2-08dc-5245-b38f-4ed1ed59a999",
+    "IVT-008-A:operation": "a53e6d60-b111-5ef7-8dec-8562b2b9f4eb",
+    "IVT-008-B-FIRST:operation": "d5e5f4fe-43de-597a-a023-8151d98179b9",
+    "IVT-008-B-STALE:operation": "ca82e008-14b7-5a50-8577-6932442eeb52",
+    "IVT-009-A:operation": "ec7a591e-84c1-5c68-893e-b540d664f08f",
+    "IVT-010-A:operation": "409d106e-fe5c-5e18-b815-ab1a4aaa0e1d",
+    "IVT-010-B:operation": "85065324-7222-5333-91b8-6e847fea49c2",
+    "IVT-011-A:operation": "b0cb2244-ed8f-5bd1-8c02-c34f0dcd56e7",
+    "IVT-011-B:operation": "68b3207e-5148-5c9f-ba2e-dc5d7fc909a0",
+    "IVT-012-A1:operation": "32bedd5d-8801-5358-a3df-ba4a5a02f52d",
+    "IVT-012-A2:operation": "64d7c2cd-7586-555e-b70c-942dcd8cbd8e",
+    "IVT-012-B:operation": "59ab9abd-94a8-554e-b2ca-686e055bbd83",
+    "IVT-012-B:SALE-BEGIN": "8a023afb-ebe7-517c-bb37-e35839c91e62",
+    "IVT-013-A1:operation": "485d00cf-ee03-5523-a747-21fe8b3d0a1c",
+    "IVT-013-A2:operation": "f80ff6ec-fca4-5f7f-851c-defef2a8abba",
+    "IVT-014-A:operation": "885e2248-40b2-536c-aa03-05bdf1eec324",
+    "IVT-014-B:operation": "eb9e9eb1-da29-59f7-956d-043b5b072f6c",
+    "IVT-015-A:operation": "b28dacfc-18a8-522d-addc-f228245d6f97",
+    "IVT-016-A:operation": "75aae306-fedf-5f63-a563-29f5d438e49f",
+    "IVT-017-A:operation": "edc242c7-64aa-52e6-ab1a-d44a68edd698",
+    "IVT-017-A:SALE": "0249fef7-c3b6-5533-8ca6-766291467054",
+    "IVT-017-A:SALE-DOC": "22445ce6-8995-5f2e-83f2-e512d5cb7b64",
+    "IVT-017-A:RECEIVE": "82e880cd-b856-56f8-9a68-48712ac187e4",
+    "IVT-017-A:RECEIPT-DOC": "8362429e-cb23-5d04-ac2d-420dd4f5545e",
+    "LOT_LATER": "2051dcb3-ad3b-5de4-80c5-b52039b0e855",
+    "IVT-017-A:INVOICE": "0d390f79-f706-511f-9a77-fe945729b342",
+    "IVT-017-A:RETURN": "128e0426-5a7e-55c5-bded-af56e50514d1",
+    "IVT-017-A:REFUND": "944df0d1-2784-59ef-ae9e-3af2c260d717",
+    "IVT-018-A:operation": "959f5eaa-a751-5178-a3ea-4d8d776f4a9b",
+    "IVT-018-A:RECEIVE": "bcef856a-d73a-5bcb-a6c9-f9c067eec7ba",
+    "LOT_DAIRY_LATER": "043a78f5-8eb6-5f72-9a60-2818f52df778",
+    "IVT-018-B:operation": "0dadb189-24e5-589a-8ecf-141ffe414dc5",
+    "IVT-019-A:operation": "fea55ead-1e4e-58da-8934-d86bfed26a28",
+    "BURGER_BLOCKED_MOVE": "7e841e41-5f2a-5351-a26a-81962a1da173",
+    "IVT-020-A:operation": "c3b3b041-6e09-5743-a938-f36e1c453907",
+    "IVT-020-B:operation": "7c143a71-64c7-5022-92ca-57430d56f706",
+    "IVT-021-A:operation": "869f98c1-0c3c-5bfd-b3e0-1a809ffb38b2",
+    "IVT-022-A:operation": "691550a2-1ee8-5441-bc65-a4c2ace5950f",
+    "IVT-022-B:operation": "1dcaf247-b65d-544f-99aa-7d7b9ca4ba1f",
+    "IVT-023-A:operation": "11e8d5a8-27a2-5ab0-96b4-8e4661af1a08",
+    "IVT-024-A:COUNT": "84bf1482-2ae2-5df6-9d56-4ae322487d30",
+    "IVT-024-A:operation": "b25b588c-8c30-5293-a028-af55e6a8d6b9",
+    "IVT-024-A:RECEIVE": "a4a64d5a-fc43-5d7b-993b-6576c325b2f2",
+    "LOT_COUNT_RECEIPT": "19c0f291-4239-5845-8055-8c04eb43c63c",
+    "R-IVT-04-A:operation": "54f208c1-855a-539f-a158-87d2c8eb5df3"
+  }
+}

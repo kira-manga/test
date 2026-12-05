@@ -1,0 +1,32 @@
+{
+  "source_revision": "8136848544b796e2e00050554f363588cb54bd07",
+  "recorded_at_utc": "2026-11-12T12:18:54.015420+00:00",
+  "state": "NOT_RUN",
+  "gradle_started": false,
+  "new_build_request_submitted": false,
+  "reason": "Shared build admission remains below its disk floor; no retry or bypass.",
+  "patch_check": {
+    "command": "git show --check --oneline 8136848544b796e2e00050554f363588cb54bd07",
+    "exit_code": 0,
+    "scope": "Patch whitespace only"
+  },
+  "retained_creation_recovery_presentation_connected_in_source": true,
+  "new_original_form_or_protected_definition_capture_added": false,
+  "remote_creation_rpc_added": false,
+  "independent_focused_design_and_review": "ABSENT for this increment",
+  "required_verification": [
+    "UI app and app-gateway JVM compilation and regression",
+    "affected Android and both iOS Kotlin target compilation",
+    "independent retained-original recovery, late-result, permission/session-loss and local acknowledgement qualification",
+    "rendered Arabic/English narrow-screen and accessibility checks",
+    "native journal-v4 lifecycle/compatibility and cold-reopen qualification"
+  ],
+  "prior_required_tcp_retained_payload_failure": "UNRESOLVED; no rerun or changed expectation",
+  "tests_or_frozen_expectations_changed": false,
+  "persisted_or_wire_layout_changed": false,
+  "native_operation_budget_changed": false,
+  "owner_package_application_revision": "a00d8303",
+  "new_source_in_owner_packages": false,
+  "new_actions_package_native_financial_or_central_run": false,
+  "epic_or_platform_complete": false
+}

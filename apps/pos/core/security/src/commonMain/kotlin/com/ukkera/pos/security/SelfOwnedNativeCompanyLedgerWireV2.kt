@@ -46,7 +46,8 @@ internal object SelfOwnedBusinessPublicationLedgerV2 : SelfOwnedCompanyLedgerDef
  * original root (employee authority certificate, policy activation, one-device pairing, unsigned
  * pairing disposition). Their messages keep the shared protocol domains so that every client
  * verifies a desktop Master exactly as an Android Master; the root key signs only a message whose
- * leading profile/domain is in [ROOT_ENDORSEMENT_DOMAINS] ([requireRootEndorsementMessage]).
+ * legacy leading profile/domain is in [ROOT_ENDORSEMENT_DOMAINS]. Explicit readmission
+ * uses a separate complete canonical message profile in [requireRootEndorsementMessage].
  */
 internal object SelfOwnedNativeCompanyLedgerProfileV2 {
     const val LEDGER_ENVELOPE_DOMAIN: String = "native-company-ledger-envelope/v2"
@@ -118,15 +119,27 @@ internal object SelfOwnedNativeCompanyLedgerWireV2 {
 
     /**
      * Platform signing guard: refuses (STATE_UNCERTAIN) unless [message] is a shared root-endorsement
-     * message, i.e. its leading V1 profile and domain are in the closed endorsement set. A root
-     * announcement, delegation, head enrollment or any V2 frame never passes.
+     * message. Legacy leading profiles/domains retain their closed set; readmission requires
+     * the exact whole typed V3 message. Root announcements, delegations, head enrollment and
+     * at-rest V2 frames never pass.
      */
     fun requireRootEndorsementMessage(message: ByteArray) {
         val accepted = try {
             val reader = SelfOwnedIdentityReader(message)
-            reader.string() == SelfOwnedInstallationProfileV1.ID &&
-                reader.string() in SelfOwnedNativeCompanyLedgerProfileV2.ROOT_ENDORSEMENT_DOMAINS
+            if (reader.string() != SelfOwnedInstallationProfileV1.ID) false else {
+                val domain = reader.string()
+                when (domain) {
+                    in SelfOwnedNativeCompanyLedgerProfileV2.ROOT_ENDORSEMENT_DOMAINS -> true // Exact legacy guard.
+                    "original-root-head-approved-one-device-pairing/v3",
+                    "original-root-explicit-known-unsigned-device-pairing-disposition/v3" -> {
+                        NativeDevicePairingWireV1.requireReadmissionRootMessage(message, domain)
+                        true
+                    }
+                    else -> false
+                }
+            }
         } catch (_: SelfOwnedIdentityRefuse) { false }
+        catch (_: IllegalArgumentException) { false }
         if (!accepted) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
     }
 

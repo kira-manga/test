@@ -1,0 +1,18 @@
+{
+  "specification": "android-api24-compatibility",
+  "version": 1,
+  "frozen_date_utc": "2026-10-31",
+  "design_state": "FROZEN",
+  "execution_state": "NOT_RUN",
+  "base_case_count": 33,
+  "common_case_ids": "AC24-C01 through AC24-C12",
+  "native_case_ids": "AC24-N01 through AC24-N21",
+  "files": [
+    { "path": "README.md", "sha256": "1874c58eec1d39930ebe3439b51ad6737759ab8520c4d7eb5196e3c2ebe13a65" },
+    { "path": "cases-v1.md", "sha256": "525052695ffed17e0714e74f8df5718376127531f787f315fb041dfd018e6db4" },
+    { "path": "fixtures-v1.json", "sha256": "caca68478eb05956ed1ffa87c9b99c42cbffcda708ae5d0c58a3f4b462df19d4" },
+    { "path": "binding-gaps-v1.md", "sha256": "63aa34a9d90da11eb2a9676fd0e8d5015c7205343eab50059c6ced49305ff374" }
+  ],
+  "change_rule": "Preserve version 1. Corrections require separately derived, versioned public-behavior rationale; wiring and execution must not weaken the frozen inputs or expected outcomes.",
+  "scope_limit": "No application code, native runtime or business test was executed for this design. Adapter, production POS, physical hardware, supported OS upgrade and central-deferred results remain separate. Missing bindings never count as passes."
+}

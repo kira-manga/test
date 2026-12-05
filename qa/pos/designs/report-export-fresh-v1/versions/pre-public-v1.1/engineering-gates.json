@@ -1,0 +1,1285 @@
+{
+  "status": "NOT_RUN",
+  "gates": [
+    {
+      "id": "Q-DB-01",
+      "original_label": "Q-DB-01",
+      "original_requirement_verbatim": "Export versioned schemas; fresh install plus every supported production-version upgrade, direct/chained paths as applicable; migrated schema equivalent to fresh schema; no `fallbackToDestructiveMigration` for user databases",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:151",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-062"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-DB-02",
+      "original_label": "Q-DB-02",
+      "original_requirement_verbatim": "Preserve row counts, identities, relationships, encrypted values, null/default rules, posted totals, return entitlement and operation IDs; test corrupted/wrong schema rejection without reset",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:152",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-046",
+        "RXF-047",
+        "RXF-048",
+        "RXF-049",
+        "RXF-050",
+        "RXF-052",
+        "RXF-062",
+        "RXF-074",
+        "RXF-075",
+        "RXF-076",
+        "RXF-077",
+        "RXF-078"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-DB-03",
+      "original_label": "Q-DB-03",
+      "original_requirement_verbatim": "Inject failure before/after each meaningful write in a command; operation result, stock/cash/entitlement/audit/outbox commit all-or-none; retry from a fresh process/connection",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:153",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-002",
+        "RXF-010",
+        "RXF-011",
+        "RXF-018",
+        "RXF-020",
+        "RXF-022",
+        "RXF-023",
+        "RXF-029",
+        "RXF-030",
+        "RXF-037",
+        "RXF-038",
+        "RXF-041",
+        "RXF-050",
+        "RXF-081",
+        "RXF-087",
+        "RXF-088"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-DB-04",
+      "original_label": "Q-DB-04",
+      "original_requirement_verbatim": "Use production SQLite driver, configured journal mode and durability/flush policy on each platform; test process kill and actual power/device shutdown separately; record filesystem/device limitations rather than assuming all hardware honors flush identically",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:154",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-001",
+        "RXF-003",
+        "RXF-024",
+        "RXF-025",
+        "RXF-026",
+        "RXF-028",
+        "RXF-032",
+        "RXF-054",
+        "RXF-055",
+        "RXF-056",
+        "RXF-057",
+        "RXF-058",
+        "RXF-059",
+        "RXF-060"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-DB-05",
+      "original_label": "Q-DB-05",
+      "original_requirement_verbatim": "Enforce exclusive writer instance and branch identity; two app/service processes, duplicate launch and wrong database path cannot create competing writers",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:155",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-056"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-DB-06",
+      "original_label": "Q-DB-06",
+      "original_requirement_verbatim": "Disk full, read-only/corrupt pages, failed fsync/storage API, low-space during snapshot/import/migration and interrupted transaction produce a recoverable failure, never silent sale success or discarded backlog",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:156",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-017",
+        "RXF-023",
+        "RXF-027",
+        "RXF-030",
+        "RXF-040",
+        "RXF-052",
+        "RXF-060",
+        "RXF-082"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-DB-07",
+      "original_label": "Q-DB-07",
+      "original_requirement_verbatim": "Query plans and measured lookup/last-unit/return-entitlement/ledger queries use justified indexes at P2 scale; pagination is stable and bounded; readers do not indefinitely starve writes",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:157",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-043",
+        "RXF-044",
+        "RXF-072",
+        "RXF-086"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-DB-08",
+      "original_label": "Q-DB-08",
+      "original_requirement_verbatim": "Migration interruption rolls back or completes atomically under the chosen engine; unsupported downgrade refuses safely. Restore a supported old backup through its compatibility path before enabling writes",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:158",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-062"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-DB-09",
+      "original_label": "Q-DB-09",
+      "original_requirement_verbatim": "Consistent backup includes WAL/journal cut and all required state; live-file copying without a consistency protocol fails review; large transfer/import/restore is streaming/bounded and cancellation-safe",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:159",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-061"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-DB-10",
+      "original_label": "Q-DB-10",
+      "original_requirement_verbatim": "Protected credential/recovery material, device-key non-cloning, token invalidation and cross-branch restore rejection are tested; corrupt/truncated/tampered/wrong-key backup leaves the old usable state intact",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:160",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-061",
+        "RXF-063"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-BE-01",
+      "original_label": "Q-BE-01",
+      "original_requirement_verbatim": "Pin compatible repository commits; leave existing YAML unchanged; strict parse rejects duplicate keys, bad relations, unsupported properties and cross-scope references in the new BranchPos definition",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:168",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "CENTRAL_ONLY_HELD",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-BE-02",
+      "original_label": "Q-BE-02",
+      "original_requirement_verbatim": "Run the actual source YAML → runtime definitions → Go documents → registry generation path in isolation. Diff generated output, verify expected registration/types/indexes and compile the affected Go service; a config-only GraphQL shortcut is insufficient",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:169",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "CENTRAL_ONLY_HELD",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-BE-03",
+      "original_label": "Q-BE-03",
+      "original_requirement_verbatim": "Start a disposable MongoDB replica set plus required auth/app services with explicit local URLs. Seed synthetic application/organization/company/branch/grants; use real login/application headers outside any development authorization bypass",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:170",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "CENTRAL_ONLY_HELD",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-BE-04",
+      "original_label": "Q-BE-04",
+      "original_requirement_verbatim": "Verify generated schema/read behavior and custom authorized management/ingestion commands. Generic model, bulk, cascade, delete and GraphQL paths cannot mutate posted operational ledgers or bypass branch scope",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:171",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "CENTRAL_ONLY_HELD",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-BE-05",
+      "original_label": "Q-BE-05",
+      "original_requirement_verbatim": "Reproduce and repair the previously reviewed fail-open/overwritten-filter concerns: unknown permissions denied, model enforcement active, multiple conditions composed safely, sync filters cannot override tenant restrictions, direct and related IDs scoped",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:172",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "CENTRAL_ONLY_HELD",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-BE-06",
+      "original_label": "Q-BE-06",
+      "original_requirement_verbatim": "Central ingestion atomically stores deduplication identity, operation payload consistency, branch sequence, posted records, checkpoint and outbox. Parallel replay and failure before/after commit/ACK cannot create a second financial effect",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:173",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "CENTRAL_ONLY_HELD",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-BE-07",
+      "original_label": "Q-BE-07",
+      "original_requirement_verbatim": "Transaction failure, replica-set primary change, duplicate unique key, timeout, service restart and consumer retry are tested. Redis/cache/queue loss cannot lose the authoritative operation or sole job record",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:174",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "CENTRAL_ONLY_HELD",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-BE-08",
+      "original_label": "Q-BE-08",
+      "original_requirement_verbatim": "Master service credentials cannot impersonate company administrators or another branch; branch bearer tokens are rejected at central admin boundaries and the converse. Development/training data cannot enter live ingestion",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:175",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "CENTRAL_ONLY_HELD",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-BE-09",
+      "original_label": "Q-BE-09",
+      "original_requirement_verbatim": "CMP company administration authors actual catalog/policy/report requests; pending/applied/rejected versions and offline branch freshness are truthful. Report field redaction/export/alert access is enforced server-side",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:176",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-080"
+      ],
+      "classification": "MIXED_LOCAL_UI_SCOPE_AND_HELD_CENTRAL",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-BE-10",
+      "original_label": "Q-BE-10",
+      "original_requirement_verbatim": "SDK/generator stale exports and related compile failures are resolved deliberately, not by inventing empty business models. Schema/client/Go/Kotlin protocol compatibility and unsupported-version rejection have tests",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:177",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "CENTRAL_ONLY_HELD",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-SEC-01",
+      "original_label": "Q-SEC-01",
+      "original_requirement_verbatim": "Pairing token replay, wrong branch/device certificate or key, changed master identity, stolen/retired device, encrypted-transport failure and unauthorized procedure invocation; discovery is not trust",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:187",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-005",
+        "RXF-013",
+        "RXF-054"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-SEC-02",
+      "original_label": "Q-SEC-02",
+      "original_requirement_verbatim": "Real offline P2pKit discovery/session/RPC on supported platforms/topologies; no hidden public signaling/relay/cloud prerequisite for provisioned LAN checkout; startup without WAN is a separate case",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:188",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-053",
+        "RXF-054"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-SEC-03",
+      "original_label": "Q-SEC-03",
+      "original_requirement_verbatim": "Login guessing with persistent rate limit, process restart, credential reset/revocation, token replay/refresh rotation/expiry and local account disable; no plaintext passwords/tokens in logs or backups",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:189",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-005",
+        "RXF-006",
+        "RXF-014",
+        "RXF-083"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-SEC-04",
+      "original_label": "Q-SEC-04",
+      "original_requirement_verbatim": "Two users sequentially use one device and one account moves between admitted devices; Koin scopes/caches/UI/private drafts stay isolated while original unresolved operation attribution remains protected",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:190",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-005",
+        "RXF-006",
+        "RXF-012",
+        "RXF-063",
+        "RXF-079",
+        "RXF-083",
+        "RXF-089"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-SEC-05",
+      "original_label": "Q-SEC-05",
+      "original_requirement_verbatim": "Stale/changed amount, document, actor or scope invalidates a manager approval. Named self-approval applies only to expressly granted actions; no self-elevation by editing request roles/limits",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:191",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-004",
+        "RXF-007"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-SEC-06",
+      "original_label": "Q-SEC-06",
+      "original_requirement_verbatim": "Permission revocation delivered during an active session is enforced after atomic local activation on commands, reads, subscriptions, exports and cached sensitive views. Offline pending central intent is reported honestly",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:192",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-001",
+        "RXF-002",
+        "RXF-003",
+        "RXF-004",
+        "RXF-006",
+        "RXF-009",
+        "RXF-010",
+        "RXF-011",
+        "RXF-014",
+        "RXF-051",
+        "RXF-074",
+        "RXF-075",
+        "RXF-079",
+        "RXF-080",
+        "RXF-083",
+        "RXF-089"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-SEC-07",
+      "original_label": "Q-SEC-07",
+      "original_requirement_verbatim": "Malformed/oversized/deep payloads, integer overflow, invalid enum, duplicate fields, partial frames, decompression/decoding limits, request flooding and slow consumer cannot exhaust unbounded memory or bypass validation",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:193",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-007",
+        "RXF-008",
+        "RXF-016",
+        "RXF-019",
+        "RXF-021",
+        "RXF-033",
+        "RXF-034",
+        "RXF-035",
+        "RXF-036",
+        "RXF-040",
+        "RXF-042",
+        "RXF-043",
+        "RXF-045",
+        "RXF-052",
+        "RXF-069",
+        "RXF-081",
+        "RXF-086"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-SEC-08",
+      "original_label": "Q-SEC-08",
+      "original_requirement_verbatim": "Diagnostics, crash reports, analytics, screenshots/app-switcher state, copied data and notifications contain no credential secrets or unauthorized customer/margin data; exports have explicit scope and access",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:194",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-002",
+        "RXF-003",
+        "RXF-004",
+        "RXF-008",
+        "RXF-010",
+        "RXF-015",
+        "RXF-016",
+        "RXF-017",
+        "RXF-026",
+        "RXF-028",
+        "RXF-042",
+        "RXF-046",
+        "RXF-051",
+        "RXF-063",
+        "RXF-068",
+        "RXF-070",
+        "RXF-074",
+        "RXF-079",
+        "RXF-084"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-SEC-09",
+      "original_label": "Q-SEC-09",
+      "original_requirement_verbatim": "Reject cross-branch/environment/training-live replay and stale-authority writes, old bearer tokens or invalid replayed approval proofs. After an approved epoch change, a freshly authenticated authorized caller can look up/recover the same stable branch operation ID and receive its original committed result without repeating effects; epoch change is not itself a payload mismatch. A missing unreplicated outcome or late old-master write follows explicit reconciliation rather than automatic new execution",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:195",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-005",
+        "RXF-013",
+        "RXF-061",
+        "RXF-085"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-SEC-10",
+      "original_label": "Q-SEC-10",
+      "original_requirement_verbatim": "Dependency, secret and license checks are reviewed; known critical vulnerabilities affecting shipped paths have no unexamined exception. Crypto uses qualified platform/library primitives, not homemade encryption",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:196",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "RETAINED_WIDER_LOCAL_ENGINEERING_GATE",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-RES-01",
+      "original_label": "Q-RES-01",
+      "original_requirement_verbatim": "Last unit; simultaneous return; kitchen start/cancel; drawer close/payment; handoff/payment; split/merge/edit; receipt/PO allowance; approval/policy activation — each race matches one valid state transition and conserved totals",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:206",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-009",
+        "RXF-011",
+        "RXF-017",
+        "RXF-037",
+        "RXF-038",
+        "RXF-039"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-RES-02",
+      "original_label": "Q-RES-02",
+      "original_requirement_verbatim": "Repeated request after lost response and same ID/different payload across restart preserves original outcome/actor; transport request IDs are not the only durable deduplication identity",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:207",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-001",
+        "RXF-002",
+        "RXF-010",
+        "RXF-018",
+        "RXF-019",
+        "RXF-020",
+        "RXF-021",
+        "RXF-022",
+        "RXF-023",
+        "RXF-024",
+        "RXF-025",
+        "RXF-026",
+        "RXF-027",
+        "RXF-028",
+        "RXF-029",
+        "RXF-030",
+        "RXF-031",
+        "RXF-032",
+        "RXF-033",
+        "RXF-034",
+        "RXF-035",
+        "RXF-036",
+        "RXF-037",
+        "RXF-038",
+        "RXF-047",
+        "RXF-048",
+        "RXF-049",
+        "RXF-050",
+        "RXF-069",
+        "RXF-073",
+        "RXF-077",
+        "RXF-078",
+        "RXF-082",
+        "RXF-087",
+        "RXF-088",
+        "RXF-089"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-RES-03",
+      "original_label": "Q-RES-03",
+      "original_requirement_verbatim": "24-hour N2 workload with local login/refresh, sale, return, kitchen, count and receiving; no cloud lease expires ordinary operation; durable backlog survives restart",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:208",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-053"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-RES-04",
+      "original_label": "Q-RES-04",
+      "original_requirement_verbatim": "Partition affects one client but master serves others; never promote by health timeout. Reconnecting clients revalidate identity and query pending outcomes before issuing fresh actions",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:209",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-013",
+        "RXF-014",
+        "RXF-053",
+        "RXF-088"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-RES-05",
+      "original_label": "Q-RES-05",
+      "original_requirement_verbatim": "Planned transfer interrupted in Preparing/Draining/Sealed/Activated/Completed; idempotent handover ID/checkpoint; abort only before seal; after seal no arbitrary reopening of old writer",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:210",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-085"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-RES-06",
+      "original_label": "Q-RES-06",
+      "original_requirement_verbatim": "Emergency replacement requires the specifically delegated branch user and prepared local recovery credentials; generic manager role, a backup alone or an internet heartbeat never appoints a master",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:211",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "RETAINED_WIDER_LOCAL_ENGINEERING_GATE",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-RES-07",
+      "original_label": "Q-RES-07",
+      "original_requirement_verbatim": "Old master offline during replacement, later restarts with stale role: operational isolation remains until controlled retirement/reconciliation; no automatic acceptance of competing writes or blind old outbox replay",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:212",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-085"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-RES-08",
+      "original_label": "Q-RES-08",
+      "original_requirement_verbatim": "Restore from standby, central recovery package, old compatible schema, incomplete/corrupt/stale copy and no independent copy. Verify full checkpoint coverage and show possible missing tail; no fabricated zero-loss claim",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:213",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-061"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-RES-09",
+      "original_label": "Q-RES-09",
+      "original_requirement_verbatim": "Recovery preserves accounts/delegation, open/parked orders, unknown payments, stock/reservations/kitchen, cash custody/counts, returns/deposits, purchase disputes, receipts, audit, outboxes and operation results",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:214",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-024",
+        "RXF-060",
+        "RXF-061",
+        "RXF-085"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-RES-10",
+      "original_label": "Q-RES-10",
+      "original_requirement_verbatim": "No bearer-token resurrection or old device private-key cloning; new target obtains its own admitted identity and fresh sessions while historical actors remain unchanged",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:215",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-061",
+        "RXF-085"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-RES-11",
+      "original_label": "Q-RES-11",
+      "original_requirement_verbatim": "Room crash/recovery, sync catch-up and printing run together while new orders proceed; backpressure remains bounded and no retry loop starves foreground commits",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:216",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "RETAINED_WIDER_LOCAL_ENGINEERING_GATE",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-RES-12",
+      "original_label": "Q-RES-12",
+      "original_requirement_verbatim": "Wall-clock jumps, Cairo timezone/day boundaries, changed timezone, long offline period and counter exhaustion do not duplicate documents, expire locks unsafely or reorder authority by wall-clock alone",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:217",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-041",
+        "RXF-072"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-RES-13",
+      "original_label": "Q-RES-13",
+      "original_requirement_verbatim": "Incompatible app/schema/protocol update, interrupted installation and supported rolling client updates preserve pending work; incompatible participants show an actionable state without corrupting records",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:218",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-062"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-RES-14",
+      "original_label": "Q-RES-14",
+      "original_requirement_verbatim": "Central totals lag or a recovered tail is incomplete: reports expose checkpoint/exception; cash/stock reconciliation compares ledgers and actual custody rather than deleting differences",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:219",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-041",
+        "RXF-044",
+        "RXF-071",
+        "RXF-072",
+        "RXF-073",
+        "RXF-075",
+        "RXF-076",
+        "RXF-078",
+        "RXF-080"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-NAV-01",
+      "original_label": "Q-NAV-01",
+      "original_requirement_verbatim": "Every typed route has construction/boundary validation, stable serialization round-trip, route-kind registry, exactly one adapter and documented root/tab ownership; route data contains only bounded permitted identifiers",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:229",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "RETAINED_WIDER_LOCAL_ENGINEERING_GATE",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-NAV-02",
+      "original_label": "Q-NAV-02",
+      "original_requirement_verbatim": "One logical state owner and mutation boundary; independent top-level stacks, named duplicate semantics, root protection, reselection and compact/expanded equivalence. No alternate platform stack or Navigation 2/3 hybrid",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:230",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "RETAINED_WIDER_LOCAL_ENGINEERING_GATE",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-NAV-03",
+      "original_label": "Q-NAV-03",
+      "original_requirement_verbatim": "Stale entry/session callbacks, duplicate taps, inactive host, collectors restarted after navigation and 100,000 command submissions cannot replay actions or grow an unbounded queue/history",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:231",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-039",
+        "RXF-042",
+        "RXF-067",
+        "RXF-069"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-NAV-04",
+      "original_label": "Q-NAV-04",
+      "original_requirement_verbatim": "Every route's clean/dirty/dialog/search/critical-operation/root states map to one Back policy. Android system/predictive Back, iOS swipe, toolbar, Desktop Escape/Back and programmatic completion produce the same permitted result exactly once",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:232",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-015",
+        "RXF-031",
+        "RXF-055",
+        "RXF-065",
+        "RXF-066",
+        "RXF-087"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-NAV-05",
+      "original_label": "Q-NAV-05",
+      "original_requirement_verbatim": "Blocked/handled-in-place Back never visually reveals a previous protected screen. Forward navigation, tab changes and alerts cannot bypass an active leave guard",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:233",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-066"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-NAV-06",
+      "original_label": "Q-NAV-06",
+      "original_requirement_verbatim": "Cold/process recreation starts at authentication; route-only quarantine validates after login; wrong root/tab, oversized stack, unauthorized/deleted entity, repository failure or interrupted validation fails closed without even one protected frame",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:234",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-025",
+        "RXF-066",
+        "RXF-083"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-NAV-07",
+      "original_label": "Q-NAV-07",
+      "original_requirement_verbatim": "Logout/account switch clears sensitive entry/session state while the master service continues. A recovery-required financial operation remains tied to its original actor outside the next user's ordinary UI",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:235",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-012",
+        "RXF-014",
+        "RXF-068",
+        "RXF-083"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-NAV-08",
+      "original_label": "Q-NAV-08",
+      "original_requirement_verbatim": "Supported notification/deep-link adapters parse only approved grammars with bounded pending delivery, deduplicate by delivery ID, revalidate session/entity and construct canonical Back history; do not invent public links merely for testing",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:236",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "RETAINED_WIDER_LOCAL_ENGINEERING_GATE",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-NAV-09",
+      "original_label": "Q-NAV-09",
+      "original_requirement_verbatim": "Entry removal/reset releases Koin ViewModels, coroutines, observers and registrations; retained tabs preserve intended state only. Reentry uses correct fresh/restored scope; old registration disposal cannot remove a new guard",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:237",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-067"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-NAV-10",
+      "original_label": "Q-NAV-10",
+      "original_requirement_verbatim": "Physical iPhone/iPad, Arabic RTL/English LTR: slow/full drag, short/fast flick, low-velocity release, reversal/cancel, repeated Back, opposite edge rejection, runtime language switch and background/lock/detach during gesture",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:238",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-058",
+        "RXF-059",
+        "RXF-064",
+        "RXF-066"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-NAV-11",
+      "original_label": "Q-NAV-11",
+      "original_requirement_verbatim": "Measure finger tracking and release settlement separately, including 60/120 Hz where shipped hardware provides it; public platform-specific adjustments preserve Android/Desktop behavior and library ownership",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:239",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-058",
+        "RXF-059",
+        "RXF-066"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-NAV-12",
+      "original_label": "Q-NAV-12",
+      "original_requirement_verbatim": "Navigation-host recompositions do not scale with 1,000+ pointer/key activity signals; measure frame time, retained entries/ViewModels and current-screen recomposition under scanning/scrolling",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:240",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "RETAINED_WIDER_LOCAL_ENGINEERING_GATE",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-DI-01",
+      "original_label": "Q-DI-01",
+      "original_requirement_verbatim": "Verify all Koin platform/feature graphs with required parameters and scopes; domain/service dependencies resolve without UI; no screen ViewModel singleton or hidden second database/master instance",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:241",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-054"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-DI-02",
+      "original_label": "Q-DI-02",
+      "original_requirement_verbatim": "Application/master scope outlives cashier login. Human-session scope closes on logout/revocation; entry scope closes on pop/reset; collector/resource teardown is observable and leak-checked",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:242",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-012",
+        "RXF-056",
+        "RXF-057",
+        "RXF-067"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-IMG-01",
+      "original_label": "Q-IMG-01",
+      "original_requirement_verbatim": "Coil image requests/cache keys include appropriate company/catalog revision and authorization scope; switching accounts/companies cannot expose private media through memory/disk cache",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:243",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "RETAINED_WIDER_LOCAL_ENGINEERING_GATE",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-IMG-02",
+      "original_label": "Q-IMG-02",
+      "original_requirement_verbatim": "Thumbnail sizing, decode limits, bounded cache and cancellation handle large/corrupt/unsupported images, offline placeholders, permission revocation, scrolling and repeated navigation without main-thread blocking or unbounded retained bitmaps",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:244",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "RETAINED_WIDER_LOCAL_ENGINEERING_GATE",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-IMG-03",
+      "original_label": "Q-IMG-03",
+      "original_requirement_verbatim": "Test configured platform fetchers/decoders/HTTP stack and cache cleanup on all targets; image failures never prevent item selection, authoritative price/stock validation or local checkout",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:245",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "RETAINED_WIDER_LOCAL_ENGINEERING_GATE",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-UX-01",
+      "original_label": "Q-UX-01",
+      "original_requirement_verbatim": "Arabic/English resource, plural and placeholder parity covers shared and native prompts/notifications/menus; reviewed explicit allowlist only; no release fallback concealing missing translation",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:255",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-001",
+        "RXF-055",
+        "RXF-064",
+        "RXF-068",
+        "RXF-070"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-UX-02",
+      "original_label": "Q-UX-02",
+      "original_requirement_verbatim": "RTL layout, directional icons, chart/table reading order, mixed-direction numbers/barcodes/serials and receipts; runtime language changes preserve the order and do not swap amount interpretation",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:256",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-059",
+        "RXF-064"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-UX-03",
+      "original_label": "Q-UX-03",
+      "original_requirement_verbatim": "Touch targets, keyboard-only paths, scanner focus, shortcuts, text scaling, contrast, error announcements and TalkBack/VoiceOver/Desktop assistive behavior qualified where available",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:257",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-001",
+        "RXF-015",
+        "RXF-016",
+        "RXF-055",
+        "RXF-056",
+        "RXF-057",
+        "RXF-058",
+        "RXF-059",
+        "RXF-065"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-UX-04",
+      "original_label": "Q-UX-04",
+      "original_requirement_verbatim": "Common sale is few clear steps with no routine technical dialogs; variant/modifier/weight selection asks only applicable information. Exceptions show a specific next action, not raw stack traces",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:258",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-010",
+        "RXF-027",
+        "RXF-044",
+        "RXF-045",
+        "RXF-049",
+        "RXF-070",
+        "RXF-071",
+        "RXF-082",
+        "RXF-084"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-UX-05",
+      "original_label": "Q-UX-05",
+      "original_requirement_verbatim": "Test rapid scan, duplicate key-repeat, scanner-as-keyboard suffix, simultaneous touchscreen input, modal manager approval, payment uncertainty and print failure; no hidden second submit",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:259",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-039",
+        "RXF-065",
+        "RXF-067"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-UX-06",
+      "original_label": "Q-UX-06",
+      "original_requirement_verbatim": "Resumable setup/import/training/live transition produces no duplicate opening stock/float and no training fiscal/sync data. Missing optional standby never blocks a valid one-device launch",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:260",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-090"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-UX-07",
+      "original_label": "Q-UX-07",
+      "original_requirement_verbatim": "Full restaurant rehearsal: table/order/partial send/modifier/start/cancel/remake/split tender/split bill/handoff/served unpaid incident/later collection/shift close",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:261",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-071",
+        "RXF-073",
+        "RXF-076",
+        "RXF-090"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-UX-08",
+      "original_label": "Q-UX-08",
+      "original_requirement_verbatim": "Full clothing rehearsal: variants/barcodes/discount/partial return/exchange/inspection/tender difference; remaining entitlement and cost reconcile",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:262",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-071",
+        "RXF-077",
+        "RXF-090"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-UX-09",
+      "original_label": "Q-UX-09",
+      "original_requirement_verbatim": "Full supermarket rehearsal: fast scan/scale/pack/expiry/promotion/partial receipt/count/last-unit race/closing; price and unit conversions remain legible and exact",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:263",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-071",
+        "RXF-074",
+        "RXF-090"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-UX-10",
+      "original_label": "Q-UX-10",
+      "original_requirement_verbatim": "Full purchasing/admin rehearsal: catalog import → price/policy release → partial delivery/inspection → invoice mismatch → authorized payment/credit → report with one offline branch",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:264",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-071",
+        "RXF-075",
+        "RXF-090"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-PERF-01",
+      "original_label": "Q-PERF-01: local command",
+      "original_requirement_verbatim": "Nominal healthy LAN/qualified device: client submit to durable response p95 ≤ 500 ms, p99 ≤ 1 s; excludes human/terminal time, paper printing and central/standby acknowledgement. Checkpoint writes remain enabled",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:282",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "RETAINED_WIDER_LOCAL_ENGINEERING_GATE",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-PERF-02",
+      "original_label": "Q-PERF-02: lookup/input",
+      "original_requirement_verbatim": "Cached/local indexed product lookup p95 ≤ 150 ms; scan/key acceptance and navigation response p95 ≤ 100 ms. Measure stale/filtered query paths and actual rendering separately",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:283",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "RETAINED_WIDER_LOCAL_ENGINEERING_GATE",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-PERF-03",
+      "original_label": "Q-PERF-03: UI",
+      "original_requirement_verbatim": "Target smooth 60 Hz interactions on qualified baseline hardware; record p95 frame time, missed frames and startup time. Long import/sync/image work must not block input; lower-refresh devices are measured at their supported refresh",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:284",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "RETAINED_WIDER_LOCAL_ENGINEERING_GATE",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-PERF-04",
+      "original_label": "Q-PERF-04: backlog",
+      "original_requirement_verbatim": "Drain 250,000 queued events while new business continues; catch-up sustained throughput ≥ 2× the measured incoming event rate and bounded memory. Report elapsed time and restart/resume progress; no fixed internet speed is assumed",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:285",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "RETAINED_WIDER_LOCAL_ENGINEERING_GATE",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-PERF-05",
+      "original_label": "Q-PERF-05: offline/soak",
+      "original_requirement_verbatim": "Execute 24 h N2 operation and 72 h mixed connected/reconnecting soak at P1; ledger/entitlement reconciliation exact, no lost committed operation, crash, monotonic leak or unbounded queue",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:286",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "RETAINED_WIDER_LOCAL_ENGINEERING_GATE",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-PERF-06",
+      "original_label": "Q-PERF-06: memory",
+      "original_requirement_verbatim": "Establish platform budgets in the foundation benchmark before feature growth; record peak/RSS/managed/native/bitmap/queue usage. After warm-up and repeated scope teardown, retained resource counts return to their designed bound; do not use a single JVM heap number for iOS",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:287",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [
+        "RXF-069"
+      ],
+      "classification": "PARTIAL_SCOPED_LOCAL_DESIGN",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-PERF-07",
+      "original_label": "Q-PERF-07: restart",
+      "original_requirement_verbatim": "Provisional same-master ready-to-serve target ≤ 60 s at P1 after process launch and healthy storage; excludes user reopening a terminated mobile app and OS boot time. Pending outcomes remain recoverable",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:288",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "RETAINED_WIDER_LOCAL_ENGINEERING_GATE",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    },
+    {
+      "id": "Q-PERF-08",
+      "original_label": "Q-PERF-08: handover",
+      "original_requirement_verbatim": "Provisional planned handover target ≤ 15 min at P1 once prepared target/network are available; show drain/copy/activation times. No safety shortcut to meet a stopwatch; emergency recovery has measured checkpoint-specific RTO",
+      "source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md:289",
+      "status": "NOT_RUN",
+      "this_design_case_ids": [],
+      "classification": "RETAINED_WIDER_LOCAL_ENGINEERING_GATE",
+      "warning": "No structural/source/build-only pass. Applicable broader original gate variants still required; central execution remains HELD.",
+      "executor": "UNASSIGNED",
+      "evidence": null
+    }
+  ],
+  "platform_matrix_source": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md §14",
+  "platform_evidence": "All required platform/client/master/native/physical/assistive obligations retained; unexecuted remain NOT_RUN, never waived by current profile."
+}

@@ -1,0 +1,72 @@
+{
+  "based_on_revision": "633483fe028e0b8535e190886f753a1ebd7b98c8",
+  "source_description": "Security-only lifecycle history capture correction; exact source hashes match the containing integration commit. Existing test sources and expectations unchanged.",
+  "result": "PASS_EXISTING_FOCUSED_REGRESSION_AND_ANDROID_COMPILATION",
+  "counts": {
+    "tests": 18,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "suite": "LocalMasterLifecycleEventCodecTest[jvm]",
+      "timestamp": "2026-11-10T12:02:32.049Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "2b7c6623c59b5325e8cb3221e0516150ad54b9993f1781404290804b2c456d6e"
+    },
+    {
+      "suite": "RoomLocalMasterLifecycleDenialTest[jvm]",
+      "timestamp": "2026-11-10T12:02:32.195Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "0249cc862684c99d2ec4cd4969cbf480c7c00d62d12514a00b9b49dc56449a65"
+    },
+    {
+      "suite": "RoomLocalMasterLifecycleServiceTest[jvm]",
+      "timestamp": "2026-11-10T12:02:32.873Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "c76122357ec278342bf751f51203eaa52e08e319f60f87c6b86db9ebf96cc02e"
+    },
+    {
+      "suite": "RuntimeMasterLifecycleEvidenceV2Test[jvm]",
+      "timestamp": "2026-11-10T12:02:33.526Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "b9be7963fb6e8d990a2052b2c68e8316e124fb69982f055469a039fad81feba4"
+    }
+  ],
+  "commands": [
+    ":core:database:jvmTest --tests com.ukkera.pos.database.independent.androidlifecycleresumev1.*",
+    ":apps:android:compileLocalTestingKotlin"
+  ],
+  "source_files": [
+    {
+      "file": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalMasterLifecycleService.kt",
+      "sha256": "2395c8e2b98e186b46896644c0f981140f16ac51b81568e4056746f72d47f54e"
+    },
+    {
+      "file": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalSecurityStore.kt",
+      "sha256": "e2650ff7c4dac0880720d9eaae04597f54fc9caf2fc9ab476b7afd78b1d90d4f"
+    },
+    {
+      "file": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomRuntimeHistoryFrame.kt",
+      "sha256": "c71994c2f26475b7a36d5555a4ed7720d24de96afb369821f38f01ddcf2d06ee"
+    },
+    {
+      "file": "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidOwnedInstallationWork.kt",
+      "sha256": "23aa5a8b1940d724b953bdd411027200b83132813a2984a074442def16683742"
+    }
+  ],
+  "limits": "Existing controlled JVM lifecycle tests and Android compilation only. The genuine original-history frame and STOP/close successor remain native verification work. Independent review and whole lifecycle qualification remain pending. Shared 30000-ms native budget unchanged."
+}

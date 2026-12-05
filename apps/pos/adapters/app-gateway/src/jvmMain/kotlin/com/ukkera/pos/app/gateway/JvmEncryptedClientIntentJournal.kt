@@ -374,10 +374,12 @@ public class JvmEncryptedClientIntentJournal private constructor(
         owner.scope.companyId.value, owner.scope.branchId.value, owner.actorId.value, owner.deviceId.value,
         journalId.value, keyId.value, purpose).joinToString("\n").encodeToByteArray()
 
+    private val aesGcmCipher: ThreadLocal<Cipher> = ThreadLocal.withInitial { Cipher.getInstance("AES/GCM/NoPadding") }
+
     private fun encrypt(plain: ByteArray, purpose: String): ByteArray {
         val context = currentCustody()
         val nonce = ByteArray(12).also(random::nextBytes)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        val cipher = aesGcmCipher.get()
         cipher.init(Cipher.ENCRYPT_MODE, context.key, GCMParameterSpec(128, nonce))
         aad(purpose).useWiped(cipher::updateAAD)
         val ciphertext = cipher.doFinal(plain)
@@ -391,7 +393,7 @@ public class JvmEncryptedClientIntentJournal private constructor(
         val buffer = ByteBuffer.wrap(encrypted)
         check(buffer.int == MAGIC)
         val nonce = ByteArray(12).also(buffer::get)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        val cipher = aesGcmCipher.get()
         cipher.init(Cipher.DECRYPT_MODE, context.key, GCMParameterSpec(128, nonce))
         aad(purpose).useWiped(cipher::updateAAD)
         val result = cipher.doFinal(encrypted, 16, encrypted.size - 16)
@@ -406,7 +408,7 @@ public class JvmEncryptedClientIntentJournal private constructor(
             PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------"))).use { file ->
             val buffer = ByteBuffer.wrap(bytes)
             while (buffer.hasRemaining()) check(file.write(buffer) > 0)
-            file.force(true)
+            file.force(false)
         }
         // currentCustody's root listing deliberately treats leftover temporary names as unknown;
         // validate its identity before rename without hiding this transaction's own new file.

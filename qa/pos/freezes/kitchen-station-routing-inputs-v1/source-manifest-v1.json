@@ -1,0 +1,203 @@
+{
+  "version": "kitchen-stock-route-v1",
+  "state": "NOT_FROZEN",
+  "executionState": "NOT_RUN",
+  "issueScope": [
+    "https://github.com/ukkera/kmp-apps/issues/30",
+    "https://github.com/ukkera/kmp-apps/issues/59"
+  ],
+  "pins": [
+    {
+      "path": "qa/pos/AGENTS.md",
+      "sha256": "f82ce2df7d83bdb421d9d731d011fe5e709e73292ddb2c19d9aa714d23a4b3c2"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-KITCHEN-ROUTING-BEHAVIOR.md",
+      "sha256": "5a69c3880e1957a0ba43b7e499046a2583ea50c252123655c59bccc97e3a9a16"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-KITCHEN-ROUTING-DECLARATIONS.md",
+      "sha256": "bb0423c9c77b696bebb10b70858c9c30b96acc51f278c2372b6f005995f3b09f"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-KITCHEN-STATION-BEHAVIOR.md",
+      "sha256": "c89a0253cb89a6f5c96099a1b3b9a86c768749c4a2a42c32b24c73aba43c96e1"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-KITCHEN-STATION-DECLARATIONS.md",
+      "sha256": "923e2dbd688230d0fd2abdc074b5ecfbec1035a7bdd1b9696b02fbf16f26a59c"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-STATION-PERMISSION-INPUTS.md",
+      "sha256": "c70f1c2c534e249158923dbadf29586d6a3d18e3d7be1aae5d3c252ef4dfacbd"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    }
+  ],
+  "requirements": {
+    "ROUTE-READ": {
+      "path": "qa/pos/contracts/LOCAL-KITCHEN-ROUTING-BEHAVIOR.md",
+      "section": "Station-only route observation"
+    },
+    "ROUTE-FRESH": {
+      "path": "qa/pos/contracts/LOCAL-KITCHEN-ROUTING-BEHAVIOR.md",
+      "section": "Fresh Start/Ready and saved operations",
+      "paragraphs": "1–2"
+    },
+    "ROUTE-SAVED": {
+      "path": "qa/pos/contracts/LOCAL-KITCHEN-ROUTING-BEHAVIOR.md",
+      "section": "Fresh Start/Ready and saved operations",
+      "paragraphs": "3"
+    },
+    "ROUTE-DECL": {
+      "path": "qa/pos/contracts/LOCAL-KITCHEN-ROUTING-DECLARATIONS.md",
+      "sections": [
+        "Existing command profiles",
+        "Query binding declarations and limits"
+      ]
+    },
+    "PERMISSION-INPUTS": {
+      "path": "qa/pos/contracts/LOCAL-STATION-PERMISSION-INPUTS.md",
+      "section": "PermissionGrant fields/defaults and explicit station assignment"
+    },
+    "STATION-AUTH": {
+      "path": "qa/pos/contracts/LOCAL-KITCHEN-STATION-BEHAVIOR.md",
+      "section": "Current authoritative access"
+    },
+    "STATION-WHOLE": {
+      "path": "qa/pos/contracts/LOCAL-KITCHEN-STATION-BEHAVIOR.md",
+      "section": "Whole-portion Start/Ready"
+    },
+    "STATION-REFUSALS": {
+      "path": "qa/pos/contracts/LOCAL-KITCHEN-STATION-BEHAVIOR.md",
+      "section": "Refusals and observation limits"
+    },
+    "STATION-DECL": {
+      "path": "qa/pos/contracts/LOCAL-KITCHEN-STATION-DECLARATIONS.md",
+      "sections": [
+        "Existing Start/Ready declarations",
+        "Recorded result and retry identity"
+      ]
+    },
+    "ORIGINAL-SCOPE": {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sections": [
+        "2. Accounts, ownership and everyday access",
+        "5. Order, preparation, fulfillment and settlement are separate"
+      ]
+    },
+    "ORIGINAL-POLICY": {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "section": "1. Company head, delegation and configurable limits",
+      "citation": "Currently activated version on every command and protected query"
+    },
+    "ORIGINAL-KITCHEN": {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sections": [
+        "6.1 Sending to the kitchen",
+        "6.2 Starting and cancelling"
+      ],
+      "scope": "Start/Ready, original issue and all-required-station readiness only"
+    },
+    "ORIGINAL-IDENTITY": {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sections": [
+        "2.1 Required scalar contracts",
+        "4.2 Local authentication and approvals",
+        "5.1 Candidate transport-neutral envelope",
+        "5.2 Execution sequence",
+        "5.3 Result/recovery statuses",
+        "7. Journal, sync, idempotency and central ingestion"
+      ]
+    },
+    "ORIGINAL-EVIDENCE": {
+      "paths": [
+        "qa/pos/requirements/OWNER-DIRECTIVE.md",
+        "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md"
+      ],
+      "sections": [
+        "Local scope and Test-design separation",
+        "1. Ownership and the meaning of done",
+        "3. Test pyramid and harness contracts",
+        "4. Fixtures, platform roles and execution profiles",
+        "5. Required command expansion for every business scenario"
+      ]
+    },
+    "ORIGINAL-MASTER": {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sections": [
+        "1. Authorities, identities and modes in one application",
+        "8. Authority and complete recovery records"
+      ],
+      "citation": "Persisted active Master assignment, separate device/employee authority, exclusive writer and safe restart/recovery"
+    }
+  },
+  "scenarioSource": {
+    "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+    "partialApplicableReferences": [
+      "OWN-01",
+      "OWN-02",
+      "OWN-07",
+      "KIT-02",
+      "KIT-14",
+      "REL-03",
+      "REL-04",
+      "REL-08",
+      "REL-10",
+      "CFG-03",
+      "CFG-05",
+      "CFG-06",
+      "UX-06"
+    ],
+    "note": "Mapping is to applicable bounded obligations only, not full scenario completion."
+  },
+  "gateSource": {
+    "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+    "partialApplicableReferences": [
+      "Q-DB-03",
+      "Q-DB-04",
+      "Q-DB-06",
+      "Q-DB-09",
+      "Q-SEC-01",
+      "Q-SEC-02",
+      "Q-SEC-03",
+      "Q-SEC-04",
+      "Q-SEC-06",
+      "Q-SEC-07",
+      "Q-SEC-08",
+      "Q-SEC-09",
+      "Q-RES-02",
+      "Q-RES-04",
+      "Q-RES-09",
+      "Q-RES-13",
+      "Q-NAV-07"
+    ],
+    "note": "Full original gate obligations remain required; no case family is an executed gate pass."
+  }
+}

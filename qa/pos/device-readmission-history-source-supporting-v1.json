@@ -1,0 +1,16 @@
+{
+  "id": "NDR-CURRENT-HISTORY-SOURCE",
+  "version": "1.0.0",
+  "classification": "Self-authored, NOT independent",
+  "frozen_at": "2026-11-18T16:57:49.909759+00:00",
+  "expected": [
+    "Actual same native Room IMMEDIATE zero-write transaction reads the complete native history using the existing real physical traversal, keys and shared semantic scanner. No second database connection/owner is created.",
+    "Genuine initial admission and actual current-auth device withdrawal history must pass complete source scanning, actual source resource close, unchanged same-owner no-child settlement and original-cut checks. Repeated source qualification leaves native parent/admissions/audit/penalties unchanged.",
+    "Borrowed source cannot commit/rollback/close the owning Room connection, create receipt-membership admission or become an original-startup close/admission proof. Only fixed read traversal is available; source is not head approval or a storage permit.",
+    "All ordinary startup source and actual native admission DATA tests retain their assertions and pass unchanged. Closed/stale/foreign/incomplete source fails; no accepting callback, guessed native fate or new time allowance."
+  ],
+  "limits": [
+    "Source qualification only; native fresh head/target signing, revisioned readmission effects/startup join and installed Client/admin remain separate unfinished358/359/278 requirements.",
+    "Linux SOFTWARE custody and self-authored tests, not platform or owner acceptance."
+  ]
+}

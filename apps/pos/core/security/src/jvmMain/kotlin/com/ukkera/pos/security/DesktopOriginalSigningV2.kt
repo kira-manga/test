@@ -82,6 +82,12 @@ internal class DesktopOriginalSigningV2(
 ) : DesktopOriginalKeyLifecycleV2(environment, journal, work, custody, security), SelfOwnedOriginalSigning {
     private val role = SelfOwnedTargetKeyRoleV1.TARGET_SIGNING
     @Volatile private var verifiedOriginalSource: SelfOwnedNativeSourceV2? = null
+    private class VerifiedOriginalBinding(
+        val original: SelfOwnedNativeIntentV2,
+        val point: ByteArray,
+        val bindingDigest: PayloadDigest,
+    )
+    @Volatile private var verifiedOriginalBinding: VerifiedOriginalBinding? = null
 
     override fun assertAliasNamespace() {
         work.requireActive(); environment.requireCurrent()
@@ -156,9 +162,17 @@ internal class DesktopOriginalSigningV2(
     /** Reuse only this synchronous primitive's actual fresh preflight point. The public
      * primitive independently proves possession again after validation. No proof survives it. */
     private fun validateBindingAtPoint(binding: SelfOwnedNativeOriginalBinding,
-        original: SelfOwnedNativeIntentV2, point: ByteArray) {
-        val actual = (binding as? SelfOwnedNativeBindingV2 ?: keyFailure()).body()
-        val signature = binding.signature()
+        original: SelfOwnedNativeIntentV2, point: ByteArray): VerifiedOriginalBinding {
+        val v2Binding = binding as? SelfOwnedNativeBindingV2 ?: keyFailure()
+        val encoded = v2Binding.copyWireBytes()
+        val digest = try { sha256(encoded) } finally { encoded.fill(0) }
+        val cached = verifiedOriginalBinding
+        if (cached != null && cached.original === original && cached.bindingDigest == digest && cached.point.contentEquals(point)) {
+            if (guard() !== original) keyFailure()
+            return cached
+        }
+        val actual = v2Binding.body()
+        val signature = v2Binding.signature()
         try {
             val session = bindingSession(actual)
             val expected = SelfOwnedNativeInstallationWireV2.encodeBindingBody(expectedBindingBody(session, original, point))
@@ -166,6 +180,7 @@ internal class DesktopOriginalSigningV2(
             val message = SelfOwnedNativeInstallationWireV2.bindingSigningMessage(actual)
             try { if (!JvmP256Primitives.verify(point, message, signature)) keyFailure() } finally { message.fill(0) }
             if (guard() !== original) keyFailure()
+            return VerifiedOriginalBinding(original, point.copyOf(), digest)
         } finally { actual.fill(0); signature.fill(0) }
     }
 
@@ -173,6 +188,11 @@ internal class DesktopOriginalSigningV2(
         requireJournalFrame(aad, nonce, ciphertext)
         val message = SelfOwnedNativeInstallationWireV2.stateSignature(aad, nonce, ciphertext)
         return try { sign(message) } finally { message.fill(0) }
+    }
+
+    override fun signInterBranchTransferCommit(message: ByteArray): ByteArray {
+        requireInterBranchCommitSigningMessage(message)
+        return sign(message)
     }
 
     override fun openOriginalJournalState(aad: ByteArray, envelope: SelfOwnedOriginalJournalEnvelope,
@@ -191,10 +211,12 @@ internal class DesktopOriginalSigningV2(
                 val canonical = SelfOwnedNativeInstallationWireV2.encodeState(state)
                 try { if (!canonical.contentEquals(plaintext)) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN) }
                 finally { canonical.fill(0) }
-                validateBindingAtPoint(state.originalBinding, original, point)
-                checkedPoint().fill(0) // Fresh postflight of this SAME original journal read.
+                val verifiedBinding = validateBindingAtPoint(state.originalBinding, original, point)
+                val afterPoint = custody.p256Point(alias(original, role)) ?: keyFailure()
+                try { if (!afterPoint.contentEquals(point)) keyFailure() } finally { afterPoint.fill(0) }
                 if (guard() !== original) keyFailure()
                 material.assertOriginalPepperKey()
+                verifiedOriginalBinding = verifiedBinding
                 return SelfOwnedOriginalJournalState.V2(state)
             } finally { plaintext.fill(0) }
         } finally { point.fill(0) }
@@ -204,13 +226,52 @@ internal class DesktopOriginalSigningV2(
         initial: AndroidOriginalCompanionInitialization?): OriginalAllocationCommitmentV2 {
         requireHistoryAcquisition(initial)
         validateOriginalBinding(binding)
-        val source = guard().source
-        val point = checkedPoint(); var encoded = ByteArray(0)
+        val original = guard()
+        val point = checkedPoint()
+        return try { historyAllocationData(binding, original, point) }
+        finally { point.fill(0) }
+    }
+
+    override fun readHistoryEnvelope(
+        binding: SelfOwnedNativeOriginalBinding,
+        initial: AndroidOriginalCompanionInitialization?,
+        ordinaryTransition: Boolean,
+        captureEncodedDigest: Boolean,
+        readOriginalBytes: () -> ByteArray,
+    ): OriginalHistoryEnvelopeRead {
+        if (!ordinaryTransition || initial != null) {
+            return super<SelfOwnedOriginalSigning>.readHistoryEnvelope(
+                binding, initial, ordinaryTransition, captureEncodedDigest, readOriginalBytes,
+            )
+        }
+        requireHistoryAcquisition(null)
+        val original = guard()
+        val point = checkedPoint()
         return try {
-            encoded = binding.copyWireBytes()
+            validateBindingAtPoint(binding, original, point)
+            val allocation = historyAllocationData(binding, original, point)
+            readOriginalHistoryEnvelope(allocation, captureEncodedDigest, readOriginalBytes) { aad, envelope ->
+                requireHistoryFrameAtPoint(original, point, allocation, aad, envelope.nonce, envelope.ciphertext)
+                verifyHistoryEnvelopeData(point, aad, envelope)
+                val current = custody.p256Point(alias(original, role)) ?: keyFailure()
+                try {
+                    if (!current.contentEquals(point) || guard() !== original) keyFailure()
+                } finally { current.fill(0) }
+            }
+        } finally { point.fill(0) }
+    }
+
+    private fun historyAllocationData(
+        binding: SelfOwnedNativeOriginalBinding,
+        original: SelfOwnedNativeIntentV2,
+        point: ByteArray,
+    ): OriginalAllocationCommitmentV2 {
+        val source = original.source
+        val encoded = binding.copyWireBytes()
+        return try {
             OriginalAllocationCommitmentV2(source.coordinates, sha256(encoded), PayloadDigest(source.rootDocumentDigest),
                 PayloadDigest(source.delegationDigest), PayloadDigest(source.preparationDigest), point)
-        } finally { point.fill(0); encoded.fill(0) }
+        } finally { encoded.fill(0) }
     }
 
     override fun signHistoryEnvelope(allocation: OriginalAllocationCommitmentV2, aad: ByteArray, nonce: ByteArray,
@@ -223,12 +284,16 @@ internal class DesktopOriginalSigningV2(
     override fun verifyHistoryEnvelope(allocation: OriginalAllocationCommitmentV2, aad: ByteArray,
         envelope: NativeHistoryEnvelopeV2, initial: AndroidOriginalCompanionInitialization?) {
         requireHistoryFrame(allocation, aad, envelope.nonce, envelope.ciphertext, initial)
-        val point = checkedPoint(); var message = ByteArray(0)
-        try {
-            message = SelfOwnedNativeHistoryWireV2.envelopeSignatureMessage(aad, envelope.nonce, envelope.ciphertext)
-            if (!JvmP256Primitives.verify(point, message, envelope.signature)) keyFailure()
-        } finally { point.fill(0); message.fill(0) }
+        val point = checkedPoint()
+        try { verifyHistoryEnvelopeData(point, aad, envelope) }
+        finally { point.fill(0) }
         guard()
+    }
+
+    private fun verifyHistoryEnvelopeData(point: ByteArray, aad: ByteArray, envelope: NativeHistoryEnvelopeV2) {
+        val message = SelfOwnedNativeHistoryWireV2.envelopeSignatureMessage(aad, envelope.nonce, envelope.ciphertext)
+        try { if (!JvmP256Primitives.verify(point, message, envelope.signature)) keyFailure() }
+        finally { message.fill(0) }
     }
 
     override fun verifyOriginalHumanApproval(snapshot: LocalBranchInstallationSnapshotV2, attempt: LocalInstallationAttemptFactsV2,
@@ -249,7 +314,7 @@ internal class DesktopOriginalSigningV2(
         try {
             actual = proof.frame.copyWireBytes(); signature = proof.copySignature()
             point = snapshot.definition.human.copyHeadInstallationPublicKey()
-            if (!message.contentEquals(actual) || !JvmP256Primitives.verify(point, message, signature)) keyFailure()
+            if (!message.contentEquals(actual) || !verifyStaticGenesisP256(point, message, signature)) keyFailure()
         } finally { message.fill(0); actual.fill(0); signature.fill(0); point.fill(0) }
         guard()
     }
@@ -257,15 +322,44 @@ internal class DesktopOriginalSigningV2(
     override fun verifyOriginalTargetApproval(snapshot: LocalBranchInstallationSnapshotV2, attempt: LocalInstallationAttemptFactsV2,
         human: LocalInstallationSignedApprovalV2, proof: LocalInstallationSignedApprovalV2) {
         verifyOriginalHumanApproval(snapshot, attempt, human)
+        val point = checkedPoint()
+        try { requireTargetApprovalFrame(snapshot, attempt, human, proof, point) } finally { point.fill(0) }
+        guard()
+    }
+
+    override fun verifyRetainedHistoryTargetApproval(
+        allocation: OriginalAllocationCommitmentV2,
+        snapshot: LocalBranchInstallationSnapshotV2,
+        attempt: LocalInstallationAttemptFactsV2,
+        human: LocalInstallationSignedApprovalV2,
+        proof: LocalInstallationSignedApprovalV2,
+    ) {
+        val original = guard()
+        if (allocation.digest != snapshot.allocationDigest) keyFailure()
+        verifyOriginalHumanApproval(snapshot, attempt, human)
+        val point = allocation.copyTargetPublicKey()
+        try {
+            if (!original.key(role).proof.same(point)) keyFailure()
+            requireTargetApprovalFrame(snapshot, attempt, human, proof, point)
+        } finally { point.fill(0) }
+        if (guard() !== original) keyFailure()
+    }
+
+    private fun requireTargetApprovalFrame(
+        snapshot: LocalBranchInstallationSnapshotV2,
+        attempt: LocalInstallationAttemptFactsV2,
+        human: LocalInstallationSignedApprovalV2,
+        proof: LocalInstallationSignedApprovalV2,
+        point: ByteArray,
+    ) {
         val message = LocalBranchInstallationWireV2.targetApprovalFrame(snapshot, attempt, human).copyWireBytes()
-        var actual = ByteArray(0); var signature = ByteArray(0); var point = ByteArray(0); var expectedPoint = ByteArray(0)
+        var actual = ByteArray(0); var signature = ByteArray(0); var expectedPoint = ByteArray(0)
         try {
             actual = proof.frame.copyWireBytes(); signature = proof.copySignature()
-            point = checkedPoint(); expectedPoint = snapshot.definition.allocation.copyTargetPublicKey()
+            expectedPoint = snapshot.definition.allocation.copyTargetPublicKey()
             if (!point.contentEquals(expectedPoint) || !message.contentEquals(actual) ||
-                !JvmP256Primitives.verify(point, message, signature)) keyFailure()
-        } finally { message.fill(0); actual.fill(0); signature.fill(0); point.fill(0); expectedPoint.fill(0) }
-        guard()
+                !verifyStaticGenesisP256(point, message, signature)) keyFailure()
+        } finally { message.fill(0); actual.fill(0); signature.fill(0); expectedPoint.fill(0) }
     }
 
     override fun signOriginalTargetApproval(anchor: AndroidSelfOwnedHistoryAnchor, attempt: OriginalInstallationAttempt,
@@ -291,9 +385,45 @@ internal class DesktopOriginalSigningV2(
         val message = value.frame.copyWireBytes(); var signature = ByteArray(0); var point = ByteArray(0)
         try {
             signature = value.copySignature(); point = root.rootPublicKey.copyBytes()
-            if (!JvmP256Primitives.verify(point, message, signature)) keyFailure()
+            if (!verifyStaticGenesisP256(point, message, signature)) keyFailure()
         } finally { message.fill(0); signature.fill(0); point.fill(0) }
         guard()
+    }
+
+    // Pure mathematical memoization of deterministic ECDSA_Verify(point, message, signature) -> true
+    // for immutable genesis installation proofs only. Bounded to 16 entries per instance; any 1-bit
+    // difference in key, message, or signature misses and runs full JvmP256Primitives.verify.
+    private val verifiedGenesisSignatures = LinkedHashSet<String>(16)
+
+    private fun verifyStaticGenesisP256(point: ByteArray, message: ByteArray, signature: ByteArray): Boolean {
+        val binding = ByteArray(12 + point.size + message.size + signature.size)
+        val digest: String = try {
+            var pos = 0
+            fun putInt(v: Int) {
+                binding[pos++] = (v ushr 24).toByte()
+                binding[pos++] = (v ushr 16).toByte()
+                binding[pos++] = (v ushr 8).toByte()
+                binding[pos++] = v.toByte()
+            }
+            putInt(point.size); point.copyInto(binding, pos); pos += point.size
+            putInt(message.size); message.copyInto(binding, pos); pos += message.size
+            putInt(signature.size); signature.copyInto(binding, pos)
+            sha256(binding).value
+        } finally { binding.fill(0) }
+        synchronized(verifiedGenesisSignatures) {
+            if (digest in verifiedGenesisSignatures) return true
+        }
+        val ok = JvmP256Primitives.verify(point, message, signature)
+        if (ok) {
+            synchronized(verifiedGenesisSignatures) {
+                if (verifiedGenesisSignatures.size >= 16) {
+                    val iter = verifiedGenesisSignatures.iterator()
+                    if (iter.hasNext()) { iter.next(); iter.remove() }
+                }
+                verifiedGenesisSignatures.add(digest)
+            }
+        }
+        return ok
     }
 
     // ---- internals ----
@@ -381,14 +511,27 @@ internal class DesktopOriginalSigningV2(
     private fun requireHistoryFrame(allocation: OriginalAllocationCommitmentV2, aad: ByteArray, nonce: ByteArray,
         ciphertext: ByteArray, initial: AndroidOriginalCompanionInitialization?) {
         requireHistoryAcquisition(initial)
-        val point = checkedPoint(); var expectedPoint = ByteArray(0)
+        val point = checkedPoint()
+        try { requireHistoryFrameAtPoint(guard(), point, allocation, aad, nonce, ciphertext) }
+        finally { point.fill(0) }
+    }
+
+    private fun requireHistoryFrameAtPoint(
+        original: SelfOwnedNativeIntentV2,
+        point: ByteArray,
+        allocation: OriginalAllocationCommitmentV2,
+        aad: ByteArray,
+        nonce: ByteArray,
+        ciphertext: ByteArray,
+    ) {
+        var expectedPoint = ByteArray(0)
         var actualCoordinates = ByteArray(0); var expectedCoordinates = ByteArray(0)
         try {
             expectedPoint = allocation.copyTargetPublicKey()
             actualCoordinates = coordinateBytes(allocation.coordinates)
-            expectedCoordinates = coordinateBytes(guard().source.coordinates)
+            expectedCoordinates = coordinateBytes(original.source.coordinates)
             if (!point.contentEquals(expectedPoint) || !actualCoordinates.contentEquals(expectedCoordinates)) keyFailure()
-        } finally { point.fill(0); expectedPoint.fill(0); actualCoordinates.fill(0); expectedCoordinates.fill(0) }
+        } finally { expectedPoint.fill(0); actualCoordinates.fill(0); expectedCoordinates.fill(0) }
         val expected = SelfOwnedNativeHistoryWireV2.envelopeAad(allocation)
         try { if (!expected.contentEquals(aad)) keyFailure() } finally { expected.fill(0) }
         if (nonce.size != 12 || ciphertext.size !in 17..SelfOwnedNativeHistoryWireV2.MAX_ANCHOR_BYTES + 16) keyFailure()
@@ -431,9 +574,61 @@ internal class DesktopOriginalDataKeysV2(
     override fun requireStorageKey() = checked(SelfOwnedTargetKeyRoleV1.STORAGE)
     override fun requirePepperKey() = checked(SelfOwnedTargetKeyRoleV1.PEPPER)
 
+    private class CachedStorageProof(
+        val original: SelfOwnedNativeIntentV2,
+        val alias: String,
+        val binding: ByteArray,
+        val nonce: ByteArray,
+        val ciphertext: ByteArray,
+        val expectedHash: ByteArray,
+    )
+
+    private class CachedPepperProof(
+        val original: SelfOwnedNativeIntentV2,
+        val alias: String,
+        val binding: ByteArray,
+        val expectedProof: ByteArray,
+    )
+
+    @Volatile private var cachedStorageProof: CachedStorageProof? = null
+    @Volatile private var cachedPepperProof: CachedPepperProof? = null
+
+    private fun storageProof(original: SelfOwnedNativeIntentV2): CachedStorageProof {
+        val existing = cachedStorageProof
+        if (existing != null && existing.original === original) return existing
+        val intent = original.key(SelfOwnedTargetKeyRoleV1.STORAGE)
+        if (intent.phase != SelfOwnedKeyIntentPhaseV1.COMPLETE || intent.security != security) keyFailure()
+        val proof = intent.proof.copyBytes()
+        if (proof.size != 61 || proof[0].toInt() != 1) { proof.fill(0); keyFailure() }
+        val binding = SelfOwnedNativeInstallationWireV2.keyBinding(original, SelfOwnedTargetKeyRoleV1.STORAGE)
+        val expectedHash = JvmP256Primitives.hash(binding)
+        val nonce = proof.copyOfRange(1, 13)
+        val ciphertext = proof.copyOfRange(13, 61)
+        proof.fill(0)
+        return CachedStorageProof(original, alias(original, SelfOwnedTargetKeyRoleV1.STORAGE), binding, nonce, ciphertext, expectedHash)
+            .also { cachedStorageProof = it }
+    }
+
+    private fun pepperProof(original: SelfOwnedNativeIntentV2): CachedPepperProof {
+        val existing = cachedPepperProof
+        if (existing != null && existing.original === original) return existing
+        val intent = original.key(SelfOwnedTargetKeyRoleV1.PEPPER)
+        if (intent.phase != SelfOwnedKeyIntentPhaseV1.COMPLETE || intent.security != security) keyFailure()
+        val binding = SelfOwnedNativeInstallationWireV2.keyBinding(original, SelfOwnedTargetKeyRoleV1.PEPPER)
+        val expectedProof = intent.proof.copyBytes()
+        return CachedPepperProof(original, alias(original, SelfOwnedTargetKeyRoleV1.PEPPER), binding, expectedProof)
+            .also { cachedPepperProof = it }
+    }
+
     override fun sealStorage(aad: ByteArray, plaintext: ByteArray, contractFailure: SelfOwnedInstallationFailureV1): AndroidSelfOwnedCiphertext {
-        checked(SelfOwnedTargetKeyRoleV1.STORAGE)
-        val (nonce, ciphertext) = custody.sealAes(alias(guard(), SelfOwnedTargetKeyRoleV1.STORAGE), aad, plaintext)
+        val original = guard()
+        val sp = storageProof(original)
+        val (nonce, ciphertext) = custody.sealAesVerified(
+            sp.alias, sp.binding, sp.nonce, sp.ciphertext, sp.expectedHash, aad, plaintext,
+        )
+        if (guard() !== original) {
+            nonce.fill(0); ciphertext.fill(0); keyFailure()
+        }
         if (nonce.size != ProtectedLocalStorageFormat.NONCE_BYTES || ciphertext.size != plaintext.size + ProtectedLocalStorageFormat.TAG_BYTES) {
             nonce.fill(0); ciphertext.fill(0); selfOwnedFail(contractFailure)
         }
@@ -441,13 +636,21 @@ internal class DesktopOriginalDataKeysV2(
     }
 
     override fun openStorage(aad: ByteArray, nonce: ByteArray, ciphertext: ByteArray): ByteArray {
-        checked(SelfOwnedTargetKeyRoleV1.STORAGE)
-        return custody.openAes(alias(guard(), SelfOwnedTargetKeyRoleV1.STORAGE), aad, nonce, ciphertext)
+        val original = guard()
+        val sp = storageProof(original)
+        val plaintext = custody.openAesVerified(
+            sp.alias, sp.binding, sp.nonce, sp.ciphertext, sp.expectedHash, aad, nonce, ciphertext,
+        )
+        if (guard() !== original) { plaintext.fill(0); keyFailure() }
+        return plaintext
     }
 
     override fun pepperTag(message: ByteArray): ByteArray {
-        checked(SelfOwnedTargetKeyRoleV1.PEPPER)
-        return custody.hmac(alias(guard(), SelfOwnedTargetKeyRoleV1.PEPPER), message)
+        val original = guard()
+        val pp = pepperProof(original)
+        val tag = custody.hmacVerified(pp.alias, pp.binding, pp.expectedProof, message)
+        if (guard() !== original) { tag.fill(0); keyFailure() }
+        return tag
     }
 
     override fun keyConfiguration(): SelfOwnedDataKeyConfiguration {
@@ -459,19 +662,20 @@ internal class DesktopOriginalDataKeysV2(
     override fun sealJournal(aad: ByteArray, plaintext: ByteArray): AndroidSelfOwnedCiphertext {
         requireJournalAad(aad)
         if (plaintext.size !in 1..SelfOwnedNativeIdentityProfileV2.MAXIMUM_STATE_PLAINTEXT_BYTES) keyFailure()
-        val sealed = sealStorage(aad, plaintext, SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
-        checked(SelfOwnedTargetKeyRoleV1.STORAGE)
-        return sealed
+        return sealStorage(aad, plaintext, SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
     }
 
     override fun openJournal(aad: ByteArray, nonce: ByteArray, ciphertext: ByteArray): ByteArray {
         requireJournalAad(aad)
         if (nonce.size != 12 || ciphertext.size !in 17..SelfOwnedNativeIdentityProfileV2.MAXIMUM_STATE_PLAINTEXT_BYTES + 16) keyFailure()
-        val plaintext = try { openStorage(aad, nonce, ciphertext) }
-        catch (failure: SelfOwnedFailureV1) { throw failure } catch (_: Exception) { keyFailure() }
+        val original = guard()
+        val sp = storageProof(original)
+        val plaintext = try {
+            custody.openAesVerified(sp.alias, sp.binding, sp.nonce, sp.ciphertext, sp.expectedHash, aad, nonce, ciphertext)
+        } catch (failure: SelfOwnedFailureV1) { throw failure } catch (_: Exception) { keyFailure() }
         try {
             if (plaintext.size + 16 != ciphertext.size) keyFailure()
-            checked(SelfOwnedTargetKeyRoleV1.STORAGE)
+            if (guard() !== original) keyFailure()
             return plaintext
         } catch (failure: Throwable) { plaintext.fill(0); throw failure }
     }

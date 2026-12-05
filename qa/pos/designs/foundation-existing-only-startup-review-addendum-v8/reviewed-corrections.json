@@ -1,0 +1,151 @@
+{
+  "version": "v8",
+  "parent": "foundation-existing-only-startup-review-addendum-v2",
+  "parent_status": "FROZEN-LOCAL-PROPOSAL; not accepted",
+  "parent_file_pins": {
+    "static-result.txt": "f2c3204c584981e86449e821b7cd240e1ad6049f77e88a42f71ed4b384caead4",
+    "corrections-v2.md": "71ae23f5937ff42ac286b7bf886bc8b839fc72503dc4df4c343eaa64f8645c86",
+    "artifact-sha256.txt": "21621c8b6c540a7f9ea9b6ae851bb948096c5bf74bf0220aff217b3edd233a3a",
+    "cases-addendum.md": "cc2b9388c0bace4e33f6462a6e9528255bd898ca66daf1de67fb1704d2b80200",
+    "fixtures.json": "64c3daffb727efd96cd4b299fc0d63ba373aad45f53a0656030a14359856463e",
+    "validate.py": "40a73236c70d6fee1e9296b7734c2840b18aa0591d712ee95475437b9626d716",
+    "coverage-addendum.md": "b13dd74055f47b7a4a23d2fa4fb5add98f1dcd92d23c79e1371860ebe0d1ea78",
+    "predecessor-pins.json": "d41d566e1968b59c15456b54c268f6d1006b5d5b82d922f86fb937b30894ed4f",
+    "README.md": "a758ee19bbcf2cb688edd07fc71a551a3078fc6af8c7c46bc4e71191382f5f41",
+    "inventory.json": "7aad7139761884f3f880edef4014ee0dcb86061acc48c3aa7a0ab863431e5e0f"
+  },
+  "case_count": 11,
+  "variant_count": 52,
+  "status": "NOT RUN",
+  "changes": [
+    {
+      "id": "R-ORDER",
+      "rule": "Only actual dependency order is required; global observations-before-close removed; every verification/owner confirmation/publication protection retained."
+    },
+    {
+      "id": "R-OPTIONAL-INSPECTION",
+      "rule": "Optional inspectOriginalCompany observation is optional in positive refresh inventory, matching prose; genuine explicit resume and all identity/currentness checks remain required."
+    },
+    {
+      "id": "R-LATE-OWNER",
+      "rule": "P4 exact Opened capture establishes ownership; no inspection required before ingress denial/close. P1-P3 Enrolled precondition preserved. Any returned owner must be accounted/denied/closed regardless of inspection state."
+    }
+  ],
+  "validator_control_correction": "V3 positive-core and V4 evidence checks are retained; V5 adds explicit mode, custody, refusal and privacy obligations. Structural checks and malformed-DATA controls are not runtime or independent acceptance evidence.",
+  "reviewed_v3_parent_file_pins": {
+    "README.md": "0370827ebb5f32e815c7577c9c947a18653b7b513885cf86fa4c52d25a9bfba9",
+    "artifact-sha256.txt": "4eadaac1815c6091bd3aba6646d08283c3a94315373ba21496dd0c3822266be3",
+    "cases-addendum.md": "9624da24082d6abd46164df120950c69295504f41033850d155d1102168b1697",
+    "corrections-v3.md": "7975c8c6cca3ab7319aec6541ff52dfb5dcae9b6215db4931e0ceb7d122f1e21",
+    "coverage-addendum.md": "0a11b9600af821b920f596f05ffc89a1f75296067524245376ef0906e434d498",
+    "fixtures.json": "53dc2e77aaf80b8c6cc9101d7549d605a7eae0759e0896b079c24b71b1fe2dfb",
+    "inventory.json": "29ba657c0b1d07bff49cc5b157f1c7fc387fe670d2d313d5b2a97cd6b948f86b",
+    "predecessor-pins.json": "2e8ac68a4231db0e072b50adc6d6ca43c874c4ebfbff1fafb375849cd02be3e2",
+    "reviewed-corrections.json": "f555edea67344b9b48c23308a20946ba34428ef209924b82699235c12c10868b",
+    "static-result.txt": "26d859ac7f9109ee02bf3105531a7c87e3574ac238f4f7c010356f0b8e4d8402",
+    "validate.py": "5aad1edae4a1ce0ce694d901a24e8830f4d9f707b18699fcd3aac01e35953e4f"
+  },
+  "reviewed_v3_status": "NOT ACCEPTED; independent requirements/public-contract review F1-F11 preserved",
+  "v4_corrections": [
+    "F1 positive connected refresh with actual lock value",
+    "F2 exact owner-close result separate from ingress/unknown-client uncertainty",
+    "F3 P1-P3 Enrolled/P4 late Opened consistently distinguished",
+    "F4-F9 required evidence encoded, optional diagnostics never passing when unentered",
+    "F10 current metadata and N/A transfer accounting",
+    "F11 exact parent pin maps and declared public API set verified",
+    "V4-F12 editorial/version-label finding corrected in current v7 metadata"
+  ],
+  "reviewed_v4_parent_file_pins": {
+    "README.md": "5fcec64cf6f6bc9b811dedd94e241235f6c064bab20ea405eb91a37ec10b4332",
+    "artifact-sha256.txt": "54ee4d125e9f9880da41428f4f425da329983e98afc43cc5b288212bb96be35f",
+    "cases-addendum.md": "0a7003048d3715f973bd177048b20dffebd840f996a3a8923547d6dfd64b07f6",
+    "corrections-v4.md": "032ac92505a642428d06ef7c28a1cf8d765d656b2c60b258c01acf7711fe5354",
+    "coverage-addendum.md": "a2c8c6a162b3b0f39481be5d7def5945bed6454c2b175f839e4e18dc5cbdbf02",
+    "fixtures.json": "896eb5a6b222789b552ce6efa37532491f622ea42cfe308a2c64bbaf5fae522e",
+    "inventory.json": "66832e4f607eb81318ad123943a631209eb0bd1488ceca63882010b24f09f39a",
+    "predecessor-pins.json": "bcbc542e62ca903ef56928710021cd4e83812dede58c9f7941ff53a358b45814",
+    "reviewed-corrections.json": "33dd10e18c098d6d1f43d4bb7705bdeb47c7025c4d06ea11ab2d681c65e3a985",
+    "static-result.txt": "48b6a9bd13de8b58b10bad0251773e142d912aa2bcfeb7ec9e99e09fe7887719",
+    "validate.py": "7a7327b2c862e5353622ce847e2e6e7bb64fd1cfce35274427d6d8a2c9125e31"
+  },
+  "reviewed_v4_status": "NOT ACCEPTED; full independent review V4-F1..F12 preserved",
+  "v5_corrections": [
+    "Generic private content/session/unlock/secret protection preserved with actual explicit-user presentation lock recorded separately",
+    "Every refresh variant requires old-owner accounting; positive primary/alternate outcomes carry mandatory actual-mode evidence",
+    "R3 boundary and per-owner custody facts required; unknown transfer/partial Client never becomes absence",
+    "R5 second invocation and retiring/closed refresh refusal are required observations",
+    "Exact closure/denial/gate/profile consistency and semantic vocabularies enforced",
+    "Metadata/currentness/transfer/late-refusal diagnostics and historical lineage corrected"
+  ],
+  "reviewed_v5_parent_file_pins": {
+    "README.md": "ac55763772e1c81de8b4d41f132dc978c33b2f6913a0182b162f3daac6825e22",
+    "artifact-sha256.txt": "26bcf452560a97bcfd4b5076e7276cce781d8c91e4c9b0308df40d6721e3a8b5",
+    "cases-addendum.md": "244656c18caac3a11cc309ef7aece3bdd53e38885bcff64e91d197c9adc94200",
+    "corrections-v5.md": "bd8d60a6d592baac445c83ee17efd4dec364666e2ca6baa2532be6cebf68d4d6",
+    "coverage-addendum.md": "3c840f07efd3ce1059cd31ed9c0577b74fd7de69ecfc9d9edb7e8a25348d1d76",
+    "fixtures.json": "67cae69840968083f01d1b133281c28c9dfcb4bba8f590212d69060d93f4f3dd",
+    "inventory.json": "4f328b733feba347283a75343766138023fcd7fe96ba8bb064d9b23aaaa29e60",
+    "predecessor-pins.json": "5409306a8431f04c6da74983e54a04fd23b418187e935ded4d3117c7f7f240c8",
+    "reviewed-corrections.json": "3d6dec34e6aa66d7f63e31fe3550c3e2fa0139b6e88cbafa14ee43337e493d17",
+    "static-result.txt": "744220141f6d9d9cf1de3d4dd9d04475ff456e6b070d9034dc6147d45f57975b",
+    "validate.py": "3fb3fc31d81accd84dbb4881c88a678eefae93d0b444c93045b1f28b18c150bf"
+  },
+  "reviewed_v5_status": "NOT ACCEPTED; preserved unchanged",
+  "v6_corrections": {
+    "V5-F1": "Forbid old Master close in reuse and require preserved exact old owners",
+    "V5-F2": "No returned target after throw/Unresolved is unknown custody, not absence",
+    "V5-F3": "Mandatory B1/B2 exact target/Master/Client dispositions",
+    "V5-F4": "Conditional actual transfer accounting distinguishes no transfer",
+    "V5-F5": "Primary Provisioner status separate from unavailable-binding fallback",
+    "V5-F6": "Mandatory actual custody/drain harness checkpoints",
+    "V5-F7": "Semantic checks bind every corrected field and exact R3 profile",
+    "V5-F8": "Current artifact titles identify v6",
+    "V5-F9": "Truthful recorded-accounting and handle-disposition observation tokens"
+  },
+  "reviewed_v6_parent_file_pins": {
+    "README.md": "01815544a846f07b03c31c51da7fc7517dcafe6ca4743380d1d92de0bd48b7be",
+    "artifact-sha256.txt": "7d2263ca4fe976edf06178daab7cb1ccae6c249306ce078e802f917f96975023",
+    "cases-addendum.md": "8e305747d9ef82eae363115a88c1e76226880fa0e9982e7677ae3f36ac86d3f6",
+    "corrections-v6.md": "d5fd756574c4c9f624f2ff451e44841a393f5e0fb5d4e34c1e5ba6a24de212e2",
+    "coverage-addendum.md": "1ee8d5005b47f2423ca05af0538150bd38c645df3535daa24eb77d6a597d1f27",
+    "fixtures.json": "141d588b292c91ec58c786d76bf8935d32e9388b9744f75b83510274487b86b0",
+    "inventory.json": "97a7d76e044930fa64d4e54049fc7a2192c0d72a4b7b240040363b4aa452b139",
+    "predecessor-pins.json": "10e43c20330290f8dfa7f58b724531afed7bbaa960fe07668ad5ab010723048e",
+    "reviewed-corrections.json": "9948583f0914ae54569ef696bca3aa62f8eb89ec308bfea1e23c37322b47558a",
+    "static-result.txt": "f88dddae4b9049d1cde19fec07911f30e260d6a844518a39f7ae56dd79bfa080",
+    "validate.py": "70461caf881259084ab0e20bfbc2793cf02bf1cd3e4252482de3159f1135adc8"
+  },
+  "reviewed_v6_status": "NOT ACCEPTED; preserved unchanged",
+  "v7_corrections": {
+    "V6-F1": "Complete selected unresolved-alternate evidence, distinct presentation, actual close/withdraw reason and Deferred domain",
+    "V6-F2": "Every positive alternate requires finite refresh settlement observation",
+    "V6-F3": "False currentness requires no-new-publication evidence",
+    "V6-F4": "Binding refusal/throw result observations required",
+    "V6-F5": "Both provisioner authority reads separately recorded",
+    "V6-F6": "Current version labels and historical F12 entry corrected",
+    "V6-F7": "B2 pre-close role distinguished from final Master disposition",
+    "V6-F8": "One publication requirement with settlement scope",
+    "V6-F9": "Semantic alternate/class/diagnostic consistency checks and malformed controls"
+  },
+  "reviewed_v7_parent_file_pins": {
+    "README.md": "6b1c5eb9178e7d525e9a2f44d16461fe414e69f5634520d93045d9375fdb18f6",
+    "artifact-sha256.txt": "7becb9d197802ce07fed6fa3e0c52084f51d25f007aeeacccd4849458517e8f1",
+    "cases-addendum.md": "602e834b65f50011abf92728e2ebcef7d3b99d154047844ba8027f02ff2d2a29",
+    "corrections-v7.md": "251f86f003a9332815ccac08fbb2069c982efd694d8ad2693bd0d0da445cd7db",
+    "coverage-addendum.md": "d703912a4a437b4ca51ae9b6a164dd6dfc7bf50ea3c819ba57145d7694385682",
+    "fixtures.json": "087438543dc497a268e46c16f07387d03af309942cca0c1e38a9cc206f03914a",
+    "inventory.json": "426218341654def888a1ac898c33499870d62f6c98d4e56ae374a2035d949b91",
+    "predecessor-pins.json": "41dc731d3ae5fcb52871cd631924d74c06de0b92b57ff89ff43709b20976a67a",
+    "reviewed-corrections.json": "ae1f1612dc34a8238d28592deb08082c37fa7b2ff6916737a582c002753769ea",
+    "static-result.txt": "6ab1b0089d1397c9b845bb1b530a32bc9c6b0f8157c4cb5eefe3bc7f64217573",
+    "validate.py": "94b19fd50e4266dfc3333f94d64fdfe88655089d78d67401acba9495fa7a4251"
+  },
+  "reviewed_v7_status": "NOT ACCEPTED; V7-F1..F5 preserved",
+  "v8_corrections": {
+    "V7-F1": "Withdraw the five unconstructible RETIRED_UNRESOLVED terminal alternates; retain the eight genuine R3 positive non-entry alternates with full common evidence.",
+    "V7-F2": "Remove the contradictory confirmed-provisioner-close alternates; keep exact primary close outcomes, normal Deferred and genuine throw/unresolved primaries.",
+    "V7-F3": "Remove the combined owner-close-or-withdrawal token/profile; record owner close and publication separately; Provisioner publication is NOT_APPLICABLE.",
+    "V7-F4": "Rebind validator to the surviving eight alternates, the five withdrawn rows, common evidence, script/close consistency, publication expectations and contradictory-token rejection; add recomputed-manifest negative controls.",
+    "V7-F5": "Current labels are v8; v6/v7 labels are explicitly historical; coverage points to corrections-v8.md section 9."
+  }
+}

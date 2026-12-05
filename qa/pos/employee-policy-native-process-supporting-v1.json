@@ -1,0 +1,48 @@
+{
+  "id": "POS-EMPLOYEE-POLICY-NATIVE-PROCESS-SUPPORTING",
+  "version": "1.0.0",
+  "classification": "Self-authored, NOT independent",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "deliverable": "https://github.com/ukkera/kmp-apps/issues/277",
+  "basis": "E3-059 original card; independent employee-policy-restart assertions remain unchanged and their full cases are not replaced by this focused family executor",
+  "fixture": {
+    "employee": "17700000-0000-4000-8000-000000000002",
+    "original": "Actual genuine original-setup actor/scope; never fabricated or replaced",
+    "policy": "F starts with CATALOG_READ and loses it at revision1; genuinely enrolled E starts without CATALOG_READ and gains it at revision1; each complete policy is separately head-approved",
+    "custody": "Existing persistent Linux SOFTWARE OS/native files/keys/SDK identity; original and employee intent journals acquired through actual production owners",
+    "business": "No business commands; all five business-ledger counts remain equal to the genuine installed baseline"
+  },
+  "cases": [
+    {
+      "id": "EPH-01",
+      "when": "Genuinely install F, enroll E once, acquire separate original/employee native journals, apply both complete policies once and retain original IDs. SIGKILL the worker after durable effects but before the executor accepts their result; launch a fresh existing-only JVM",
+      "expect": [
+        "SIGKILL exits137; fresh JVM admits complete original native history without setup or provisioning",
+        "Exactly two original accounts and current policies, both at revision1; same original F/E actors, scope and activation/enrollment IDs",
+        "Recover the real original enrollment connection read-only and REOPEN_EXISTING both journal owners; never ENROLL during replay",
+        "Each original enrollment/activation lookup returns its exact event ID; three repeated lookups create no new account/activation",
+        "Changed actor or policy version under original approval is DENIED; original result/current complete policy remain unchanged",
+        "Fresh current F is denied the actual catalog read; fresh current E receives it, before and after restart; both UI sessions use their own actual journal ownership",
+        "Confirmed native/runtime close; unchanged business baseline"
+      ]
+    },
+    {
+      "id": "EPH-02a",
+      "when": "In an independently genuinely installed/enrolled/activated fixture, confirm native close, delete the exact employee-enrollment runtime history event selected immediately after real provisioning, restore exact SQL guards, leave native journal/head/intent untouched and launch a fresh existing-only JVM",
+      "expect": ["Exact STATE_UNCERTAIN refusal or UNRESOLVED/no operational client; no new account, setup, enrollment, journal or accepting history default"]
+    },
+    {
+      "id": "EPH-02b",
+      "when": "In another independently genuine fixture after confirmed close, alter one byte in E's protected current-policy ciphertext, restore exact SQL guards, leave native journal/head/intent untouched and launch a fresh existing-only JVM",
+      "expect": ["Exact STATE_UNCERTAIN refusal or UNRESOLVED/no operational client; no fallback to original or first-install permissions"]
+    }
+  ],
+  "constraints": [
+    "Existing native provisioner, factory, original policy/enrollment approvals, journals and current Master checks only",
+    "Control files hold original IDs/result metadata only and grant no authority; recover actual native signed definitions",
+    "No new key, setup, employee or journal enrollment on existing-only paths; no copied fixture, fake capture/grant or historical service",
+    "Preserve production source/formats/schema/permissions/deadlines; no source edits during a bound run",
+    "Preserve raw roots and failed evidence, log no credentials or bearer tokens"
+  ],
+  "limits": "Real distinct JVM termination/reopen with persistent exportable SOFTWARE test keys, not actual macOS/Windows installed identity or OS key protection. Lost executor acceptance is not TCP packet loss. Direct protected cohost/UI-session checks, not admitted TCP or full installed UI. Does not execute all six complete independent EPR receipt/report cases, actual OS reboot/power loss, other history families or owner acceptance."
+}

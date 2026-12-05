@@ -1,0 +1,49 @@
+{
+  "source_revision": "59eb79f7559c1d5251a24bc11e651c74d7fb9a13",
+  "run_id": 42980098590,
+  "run_url": "https://github.com/kira-manga/test/actions/runs/42980098590",
+  "artifact_id": 13839012493,
+  "artifact_name": "pos-ios-native-42980098590-1",
+  "result": "PASS_FRAMEWORK_XCODE_APP_LINK_EXACT_PID_SIMULATOR_STARTUP_AND_UNSIGNED_DEVICE_ARCHIVE",
+  "metadata": {
+    "aux_snapshot_revision": "7318c7252fd87f7e4cfea5e0847d9a7448f69711",
+    "build_simulator": "1",
+    "build_status": "success",
+    "device_archive": "unsigned-not-installable",
+    "device_archive_configuration": "Release",
+    "iphoneos_sdk": "26.5",
+    "iphonesimulator_sdk": "26.5",
+    "run_attempt": "1",
+    "run_id": "42980098590",
+    "simulator_device": "iPhone 17 Pro",
+    "simulator_runtime": "com.apple.CoreSimulator.SimRuntime.iOS-26-5",
+    "simulator_smoke": "passed",
+    "source_revision": "59eb79f7559c1d5251a24bc11e651c74d7fb9a13",
+    "workflow": "POS iOS native build (manual, auxiliary)",
+    "xcode_build": "17F113",
+    "xcode_version": "26.6"
+  },
+  "packages": [
+    {
+      "bytes": 25634429,
+      "path": "UkkeraPos-simulator.app.zip",
+      "sha256": "4fe2c43914eceb730eb6c50c29ab0370d8233f5c5359fd257efb49ff106e98d9"
+    },
+    {
+      "bytes": 27547160,
+      "path": "UkkeraPos-unsigned-device.xcarchive.zip",
+      "sha256": "f306a292d0455913f62f4addeaf882c94bc766db8bcf62a6a1009d61555960f6"
+    }
+  ],
+  "manifest_sha256": "db6b058f1130ee148ad2ba8508ffade7c12d10f040f835b866d1dda4bd0d35ee",
+  "verified_manifest_entries": 42,
+  "verified_checksum_entries": 43,
+  "simulator_observation": {
+    "launch_pid": 35153,
+    "exact_pid_visible_after_minimum_seconds": 5,
+    "source": "launchctl list; Simulator ps command unavailable",
+    "retained_screenshot": "Visually inspected unconfigured English workspace chooser; no interaction or functional acceptance inferred."
+  },
+  "instrumentation_or_kotlin_test_methods": 0,
+  "limits": "ARM64 iPhone 17 Pro Simulator / iOS26.5 bounded startup only. Unsigned Release device archive has no provisioning profile and cannot install on physical iPhone/iPad. iOS production setup/Master/Client providers remain unconfigured. No native identity/custody, functional workflow, independent review or owner acceptance."
+}

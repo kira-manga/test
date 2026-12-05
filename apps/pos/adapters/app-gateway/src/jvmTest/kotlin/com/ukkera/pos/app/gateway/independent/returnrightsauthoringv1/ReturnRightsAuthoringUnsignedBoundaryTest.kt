@@ -133,11 +133,15 @@ class ReturnRightsAuthoringUnsignedBoundaryTest {
 }
 
 private object FrozenAuthoringUnsignedInput {
-    private val relative = Paths.get("qa/pos/designs/return-rights-authoring-v1/fixtures.json")
-    private val file = generateSequence(Paths.get("").toAbsolutePath()) { it.parent }
-        .map { it.resolve(relative) }.firstOrNull { Files.isRegularFile(it) }
+    private const val RESOURCE = "qa/pos/designs/return-rights-authoring-v1/fixtures.json"
+    private val relative = Paths.get(RESOURCE)
+    private val text = FrozenAuthoringUnsignedInput::class.java.classLoader
+        ?.getResourceAsStream(RESOURCE)?.use { it.readBytes().decodeToString() }
+        ?: generateSequence(Paths.get("").toAbsolutePath()) { it.parent }
+            .map { it.resolve(relative) }.firstOrNull { Files.isRegularFile(it) }
+            ?.let { Files.readString(it) }
         ?: error("The frozen return-rights authoring fixtures are required")
-    private val root = Json.parseToJsonElement(Files.readString(file)).jsonObject
+    private val root = Json.parseToJsonElement(text).jsonObject
     val identities = root.getValue("identities").jsonObject
     val canonicalRules = root.getValue("canonicalRules").jsonObject
     val d0Metadata = root.getValue("definitions").jsonObject.getValue("D0").jsonObject

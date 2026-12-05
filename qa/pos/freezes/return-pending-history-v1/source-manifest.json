@@ -1,0 +1,93 @@
+{
+  "specification": "return-pending-history-v1",
+  "freeze_version": 1,
+  "frozen_utc": "2026-10-31T19:58:53.284470+00:00",
+  "execution_status": "NOT RUN",
+  "source_integrity": "Original requirement digests match their archive manifest.",
+  "requirements_sources": [
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "bytes": 47570,
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "bytes": 27227,
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    }
+  ],
+  "public_behavior_contract": "README.md, Bounded public contract; sales.return.case.write v1 and original-history behavior",
+  "bounded_original_scenarios": [
+    "RET-01",
+    "RET-02",
+    "RET-03",
+    "RET-04",
+    "RET-09",
+    "RET-10",
+    "RET-11",
+    "RET-12",
+    "RET-13"
+  ],
+  "additional_sources": "Applicable REL/CFG scenarios and quality invariants/gates cited in cases.md.",
+  "endpoint_case_ids": [
+    "RPH-01",
+    "RPH-02",
+    "RPH-03",
+    "RPH-04",
+    "RPH-05",
+    "RPH-06",
+    "RPH-07",
+    "RPH-08",
+    "RPH-09",
+    "RPH-10",
+    "RPH-11",
+    "RPH-12",
+    "RPH-13",
+    "RPH-14"
+  ],
+  "separately_eligible_pure_case_ids": [
+    "RPH-V01",
+    "RPH-V02",
+    "RPH-V03",
+    "RPH-V04"
+  ],
+  "artifacts": [
+    {
+      "path": "README.md",
+      "bytes": 7772,
+      "sha256": "1232055e5910b740c56e427a0b8fc043d42f3755275a562369f0a142249f996e"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 13281,
+      "sha256": "7efadce5429132a833b693acd4c81f06e630dfa36d50aeb06052cc7c1db059d2"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 12868,
+      "sha256": "7f0d139ff4ae6a5142b1782e5fdd0040f095aa94c7aa55475ffb2d03cd2d32b8"
+    }
+  ],
+  "manifest_digest_scope": "Artifact digests exclude this manifest; this manifest is copied unchanged into the frozen version.",
+  "scope": "Bounded pending assessment/history support only; full returns and all original 141 scenarios remain required."
+}

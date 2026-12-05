@@ -1,24 +1,28 @@
 package com.ukkera.pos.app
 
 import com.ukkera.pos.types.BusinessDate
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
 
-/** Current local document families only; none is a period, company or fiscal aggregate. */
+/** Current local document families plus the Master-computed untruncated whole-period summary. */
 enum class LocalBranchReportSection {
     CASH_SESSIONS, COLLECTIONS, PAID_SALES, ACCEPTED_RETURNS, SAFE_TRANSFERS,
     FOOD_COLLECTIONS, FOOD_PAID_SALES, FOOD_REFUND_OBLIGATIONS,
     PAYMENT_CORRECTIONS,
     RETAIL_TENDER_BREAKDOWNS,
+    CONTAINER_DEPOSITS,
+    TIPS,
+    WHOLE_PERIOD_SUMMARY,
 }
 
 /**
- * A bounded VIEW read. A continuation must retain the actual previous envelope revision.
- * Only an explicit restart drops that revision. These fields never supply authorization,
- * a posting-date index, a snapshot lease or permission to export a displayed page.
+ * A bounded VIEW read or whole-period summary query. A continuation must retain the actual
+ * previous envelope revision. Only an explicit restart drops that revision. These fields
+ * never supply authorization, a snapshot lease or permission to export a displayed page.
  */
 data class LocalBranchReportQuery(
     val section: LocalBranchReportSection,
@@ -26,12 +30,61 @@ data class LocalBranchReportQuery(
     val expectedBranchRevision: Revision? = null,
     /** Explicit document selection, never a document cursor or an inferred source census. */
     val selectedSaleId: DomainId? = null,
+    /** Optional inclusive UTC lower bound for WHOLE_PERIOD_SUMMARY membership. */
+    val periodFromInclusive: UtcInstant? = null,
+    /** Optional exclusive UTC upper bound for WHOLE_PERIOD_SUMMARY membership. */
+    val periodThroughExclusive: UtcInstant? = null,
 ) {
     init {
         require(after == null || expectedBranchRevision != null)
         require(if (section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS) after == null else selectedSaleId == null)
+        require(section != LocalBranchReportSection.WHOLE_PERIOD_SUMMARY || (after == null && selectedSaleId == null))
+        require(section == LocalBranchReportSection.WHOLE_PERIOD_SUMMARY || (periodFromInclusive == null && periodThroughExclusive == null))
+        require(periodFromInclusive == null || periodThroughExclusive == null || periodFromInclusive < periodThroughExclusive)
     }
 }
+
+/** Complete untruncated whole-period totals computed atomically at the local Master (#7/#32). */
+data class LocalBranchWholePeriodSummary(
+    val currency: Currency,
+    val wholePeriod: Boolean,
+    val truncated: Boolean,
+    val costAndMarginRedacted: Boolean,
+    val periodFromInclusive: UtcInstant?,
+    val periodThroughExclusive: UtcInstant?,
+    val paidSaleCount: Int,
+    val paidSalesBeforeDiscount: Money,
+    val paidSalesAdvertisedDiscount: Money,
+    val paidSalesTotal: Money,
+    val paidSalesItemNet: Money,
+    val paidSalesItemTax: Money,
+    val paidSalesChargeNet: Money,
+    val paidSalesChargeTax: Money,
+    val acceptedReturnCount: Int,
+    val acceptedReturnAmount: Money,
+    val actualRefunds: Money,
+    val refundDue: Money,
+    val cashRefunds: Money,
+    val externalRefunds: Money,
+    val cashSessionCount: Int,
+    val openCashSessionCount: Int,
+    val closedCashSessionCount: Int,
+    val totalExpectedCash: Money,
+    val totalClosingVariance: Money,
+    val totalSafeDrops: Money,
+    val safeTransferCount: Int,
+    val pendingSafeTransferCount: Int,
+    val totalSafeTransferAmount: Money,
+    val containerDepositCount: Int,
+    val containerDepositCollected: Money,
+    val containerDepositRefunded: Money,
+    val containerDepositOutstanding: Money,
+    val collectionCount: Int,
+    val collectionsLockedPayable: Money,
+    val collectionsActualCollected: Money,
+    val collectionsRemainingPayable: Money,
+    val unresolvedCollectionAttempts: Int,
+)
 
 /** Exact posted money from the report service, with a closed adapter-provided bilingual label. */
 data class LocalBranchReportAmount(val label: LocalText, val amount: Money,
@@ -131,6 +184,7 @@ data class LocalBranchReportPage(
     val branchId: DomainId,
     val documents: List<LocalBranchReportDocument>,
     val selectedSaleId: DomainId? = null,
+    val wholePeriodSummary: LocalBranchWholePeriodSummary? = null,
 ) {
     init {
         require(documents.size <= 5)
@@ -141,5 +195,8 @@ data class LocalBranchReportPage(
         require(if (section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS)
             selectedSaleId != null && after == null && nextAfter == null && documents.size == 1 && documents.single().id == selectedSaleId
             else selectedSaleId == null)
+        require(if (section == LocalBranchReportSection.WHOLE_PERIOD_SUMMARY)
+            after == null && nextAfter == null && selectedSaleId == null && documents.isEmpty() && wholePeriodSummary != null
+            else wholePeriodSummary == null)
     }
 }

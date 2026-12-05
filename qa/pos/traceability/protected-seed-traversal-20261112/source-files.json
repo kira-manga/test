@@ -1,0 +1,28 @@
+{
+  "source_revision": "c036935731afb52f6db45cd21db13051a088dca6",
+  "predecessor": "00dff513c182bd3d65c87c00037cbe3a94bd8e3f",
+  "new_tests_or_oracles": false,
+  "frozen_expectations_changed": false,
+  "files": [
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryColdScanMemory.kt",
+      "sha256": "fa6a107fd09d2a47b47444c45133ec09896322d37f394c3fd60b816fde429c77"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryScanner.kt",
+      "sha256": "564ffcf23620f8b22fc2fba03254cfc2f477c18d77607da74c0549e43c5c5231"
+    },
+    {
+      "path": "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidSelfOwnedHistoryReadStorage.kt",
+      "sha256": "b7c000009c2caee00887ed1d484a02e98633762106c2dc9898364b2f1c56efd6"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/SelfOwnedNativeHistoryCustody.kt",
+      "sha256": "8ed6ced0d92e35705df4abe3042849611c4f2f922d9034fdfed544700b716506"
+    },
+    {
+      "path": "qa/pos/contracts/local-delegated-employee-creation-seeds-v1.md",
+      "sha256": "001b96c561b0a53b530dea4e777c35d87cfcd7ffe82c10bdfb95d0ae6e62cc61"
+    }
+  ]
+}

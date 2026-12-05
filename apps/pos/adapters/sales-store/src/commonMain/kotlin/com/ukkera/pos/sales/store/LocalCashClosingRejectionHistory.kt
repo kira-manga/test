@@ -171,16 +171,21 @@ private suspend fun joinCountedCashReceiptRejection(command: RuntimeHistoricalCo
     request: LocalCashRequestV1.ReceiveSafe): Boolean {
     val read = LocalCashHistoryRead(command)
     val transfer = read.transfer(request.transferId)
-    if (!transfer.value.closingDisposition) return false
     val cut = read.cash(transfer.value.senderSessionId)
     val before = cut.session.value
     val safe = read.safe(transfer.value.receivingCustodyId)
-    val head = read.countHead(before) ?: return false
-    if (before.status == CashSessionStatus.CLOSING) {
-        check(head.isCurrent(before) && head.transfer?.value?.id == request.transferId)
-        CashCountedClosing.requirePendingDisposition(head.count, before, transfer.value)
-    } else SalesSnapshotLinks.requireSafeTransfer(transfer.value, before)
-    if (!read.countedTransferLineage(before, head, transfer.value)) return false
+    val head = if (transfer.value.closingDisposition) {
+        val required = read.countHead(before) ?: return false
+        if (before.status == CashSessionStatus.CLOSING) {
+            check(required.isCurrent(before) && required.transfer?.value?.id == request.transferId)
+            CashCountedClosing.requirePendingDisposition(required.count, before, transfer.value)
+        } else SalesSnapshotLinks.requireSafeTransfer(transfer.value, before)
+        if (!read.countedTransferLineage(before, required, transfer.value)) return false
+        required
+    } else {
+        SalesSnapshotLinks.requireSafeTransfer(transfer.value, before)
+        null
+    }
     val exists = command.claim(ClaimKey(LocalSalesStoreProfile.SAFE_RECEIPT_NAMESPACE, request.transferId.value)) != null
     command.requireRequirement(salesAuthorizationRequirement(SecurityAction.CASH_RECEIVE, command.scope, request.transferId,
         request.expectedTransferRevision, command.operationId, command.semanticDigest, "cash.safe.receive",
@@ -193,7 +198,7 @@ private suspend fun joinCountedCashReceiptRejection(command: RuntimeHistoricalCo
             CashSessions.requireHistoricalSafeReceiptBefore(transfer.value, before, command.actorId,
                 request.expectedTransferRevision, request.expectedSessionRevision, safe.value.readSet(),
                 request.evidence.domain(command.actorId), cut.assignments(),
-                if (before.status == CashSessionStatus.CLOSING) head.count else null)
+                if (before.status == CashSessionStatus.CLOSING) head?.count else null)
         }
     } ?: return false
     command.requireCashClosingRejection(refusal, cashResources(cut) + setOf(cashResource(safe.value.id),

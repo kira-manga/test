@@ -1,0 +1,224 @@
+{
+  "run_id": 42800059765,
+  "artifact_id": 13755756444,
+  "artifact_name": "pos-android-ack-api35-CONFIRMED_CLOSE_REOPEN_REPEAT-x86_64-42800059765-1",
+  "application_source_revision": "c93b8671a9ddd57d320f91d2725b2a9d3037104b",
+  "runtime_tests_source_revision": "4f40e3ff6c8bec979c3a16d87ec99fe562d06793",
+  "auxiliary_revision": "90d97d92615501041a9e2998bfbaa7d5badb9da8",
+  "api": 35,
+  "abi": "x86_64",
+  "aot_compile": false,
+  "apk_pair": {
+    "source_revision": "c93b8671a9ddd57d320f91d2725b2a9d3037104b",
+    "runtime_tests_source_revision": "4f40e3ff6c8bec979c3a16d87ec99fe562d06793",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "f0a98c3f00441f145199b0710534a01bcd95adb90ce7ce65c9dce6deff9e94f8",
+      "bytes": 34218670
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "e463da33d91566eb82547d0f8c0afec9401957eb80c6f31816bd44e11f867c96",
+      "bytes": 5406403
+    }
+  },
+  "retained_files": [
+    {
+      "file": "native-ack-output/abi-list.txt",
+      "bytes": 17,
+      "sha256": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14"
+    },
+    {
+      "file": "native-ack-output/abi.txt",
+      "bytes": 7,
+      "sha256": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62"
+    },
+    {
+      "file": "native-ack-output/api-level.txt",
+      "bytes": 3,
+      "sha256": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5"
+    },
+    {
+      "file": "native-ack-output/app-package.txt",
+      "bytes": 8738,
+      "sha256": "21937d37c7009096a456e14e989658eb84104902bb3b2490aea35656360f8132"
+    },
+    {
+      "file": "native-ack-output/app-signature.txt",
+      "bytes": 1040,
+      "sha256": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1"
+    },
+    {
+      "file": "native-ack-output/crash-log.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "native-ack-output/evidence-adb-context.txt",
+      "bytes": 24,
+      "sha256": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb"
+    },
+    {
+      "file": "native-ack-output/input-apk-sha256.txt",
+      "bytes": 214,
+      "sha256": "632547fcf3231c09ac1a44a66e86239355faa054793b2b29a7f8bd2b89c09fba"
+    },
+    {
+      "file": "native-ack-output/native-owner-log.txt",
+      "bytes": 309129,
+      "sha256": "4c533aa116083784721297800a8587697823fd5f83272af490014eb46d1e01d4"
+    },
+    {
+      "file": "native-ack-output/original-ack.txt",
+      "bytes": 862,
+      "sha256": "dff0872cd0000a2a92b08eebffc27cdf2714182838e12c2053c7915d85d14ca9"
+    },
+    {
+      "file": "native-ack-output/process-exit.json",
+      "bytes": 281,
+      "sha256": "55ba3510ca36501c79b8f90976646817b0f3b2a15ffeac6206e8f3a0f27f3608"
+    },
+    {
+      "file": "native-ack-output/provenance.json",
+      "bytes": 594,
+      "sha256": "b832e71394f969e36cd665b3b3a45131ca92e21939465fb0dad66e06df2997a7"
+    },
+    {
+      "file": "native-ack-output/selected-segment.json",
+      "bytes": 4318,
+      "sha256": "ceef7b20a2df4cf23997fb8868473ddddbfb6d71a0d67b4d342f2a86314f8c93"
+    },
+    {
+      "file": "native-ack-output/summary.txt",
+      "bytes": 160,
+      "sha256": "4a561c8ebbc825eff826b7cf2ed264154dd3fc7d32201980eb04d921b4483868"
+    },
+    {
+      "file": "native-ack-output/test-package.txt",
+      "bytes": 3651,
+      "sha256": "eca0c77c440b2ab59e301424dd0164a6f7a0c96f0b13b05d69dbbd6c85a152bc"
+    },
+    {
+      "file": "native-ack-output/test-signature.txt",
+      "bytes": 1023,
+      "sha256": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+    },
+    {
+      "file": "testing-inputs/apk-pair.json",
+      "bytes": 671,
+      "sha256": "7ee585931a32c5f3402a7a04e468ebbecd27353be9ba5a6108482893b9ac5f1e"
+    },
+    {
+      "file": "testing-inputs/artifact.json",
+      "bytes": 1232,
+      "sha256": "5459d726fda92755429154f101124a92e593740638a5a0e7044d38598722ddf2"
+    },
+    {
+      "file": "testing-inputs/ukkera-pos-runtime-tests.apk",
+      "bytes": 5406403,
+      "sha256": "e463da33d91566eb82547d0f8c0afec9401957eb80c6f31816bd44e11f867c96"
+    },
+    {
+      "file": "testing-inputs/ukkera-pos-testing.apk",
+      "bytes": 34218670,
+      "sha256": "f0a98c3f00441f145199b0710534a01bcd95adb90ce7ce65c9dce6deff9e94f8"
+    }
+  ],
+  "segment": "CONFIRMED_CLOSE_REOPEN_REPEAT",
+  "result": "PASS_BOUNDED_SEGMENT",
+  "methods": {
+    "started": 1,
+    "completed": 1,
+    "passed": 1,
+    "failed": 0
+  },
+  "instrumentation_time_seconds": 148.841,
+  "observations": [
+    "Complete independent closed-native cuts and confirmed original ACK observations before/after the operational segment.",
+    "The actual operational owner supplies repeated setup reads, six confirmed public ACK reads and four original completion observations.",
+    "Two actual confirmed closes and existing-only reopen preserve the exact saved original while acquiring a different service incarnation.",
+    "No second writer and final zero-ACK-delta event; all unchanged segment assertions passed."
+  ],
+  "unverified": [
+    {
+      "id": "NA-U1",
+      "reason": "Exact product ACK/attempt/owner/envelope representation is unbound"
+    },
+    {
+      "id": "NA-U2",
+      "reason": "Saved delivery-envelope lifetime and re-derivation are unbound"
+    },
+    {
+      "id": "NA-U3",
+      "reason": "Caller cancellation surface and attempt representation are unbound"
+    },
+    {
+      "id": "NA-U4",
+      "reason": "Contention wait/decline ordering and busy status are unbound"
+    },
+    {
+      "id": "NA-U5",
+      "reason": "Closed status, non-hosting read and reopen support are unbound"
+    },
+    {
+      "id": "NA-U6",
+      "reason": "Independent native cleanup/owner-release signal is unbound; confirmed close is not relabelled as cleanup proof"
+    },
+    {
+      "id": "NA-U7",
+      "reason": "Post-ACK history re-admission representation/trigger is unbound"
+    },
+    {
+      "id": "NA-U8",
+      "reason": "Android service/process lifecycle mapping is unbound"
+    },
+    {
+      "id": "NA-U9",
+      "reason": "Operational-admission relation remains unbound and unexercised"
+    },
+    {
+      "id": "NA-U10",
+      "reason": "Interruption before durable settlement remains outside this ACK segment"
+    },
+    {
+      "id": "NATIVE-ACK-PENDING-CHECKPOINT",
+      "reason": "No deterministic public interruption between native settlement and ACK exists; pending/resume is conditional and NOT RUN"
+    },
+    {
+      "id": "NATIVE-ACK-CANCELLATION",
+      "reason": "No pending caller-wait exists to cancel without a deterministic checkpoint; NOT RUN"
+    },
+    {
+      "id": "NATIVE-ACK-LOST-DELIVERY",
+      "reason": "No public fault boundary withholds/terminates the ACK reply; unknown/lost-delivery is NOT RUN"
+    },
+    {
+      "id": "NATIVE-ACK-CONFLICTS",
+      "reason": "The public completion action accepts no alternate receipt/identity; conflict variants B-O are NOT RUN"
+    },
+    {
+      "id": "NATIVE-ACK-PUBLIC-READ-PENDING",
+      "reason": "The public ACK read PENDING branch requires a genuine production pending original; the confirmed segments neither create nor simulate one; NOT RUN"
+    },
+    {
+      "id": "NATIVE-ACK-ADMISSION-FAILURE-CUT",
+      "reason": "No genuine public fault hook forces post-ACK history/Room admission or activation failure; the saved-completion/UNRESOLVED branch is source-reviewed only; NOT RUN"
+    },
+    {
+      "id": "NATIVE-ACK-CONCURRENT-INSTALLING-BUSY",
+      "reason": "No deterministic overlap forces resume while INSTALLING; the Busy branch is source-reviewed only; NOT RUN"
+    },
+    {
+      "id": "NAC-006-B-COMPLETE",
+      "reason": "CONFIRMED_CLOSE_REOPEN_REPEAT is a bounded segment and does not execute the whole frozen NAC-006-B case"
+    },
+    {
+      "id": "NAC-002-C-COMPLETE",
+      "reason": "CONFIRMED_CLOSE_REOPEN_REPEAT binds repeated setup reads, public ACK CONFIRMED reads and completion observations; it does not execute the reply-withheld observer or the whole frozen NAC-002-C case"
+    }
+  ],
+  "limits": "One synthetic API35 x86_64 operational close/reopen segment. No whole NAC/SAS/OSR, employee/business/LAN, cancellation/pending/lost-delivery, process death, power loss, other profiles or platform/owner acceptance. No independent source-review claim.",
+  "budget": "Original shared 30000-ms runRoomWork budget unchanged; no extension, split or renewal."
+}

@@ -1,0 +1,45 @@
+{
+  "sourceFingerprint": "3180e3cd504f4a8a67e96ca7d974233456fc6816f1e9fa8b0e7a9e4de3fd661d",
+  "sourceInputs": 816,
+  "baseCommit": "87b7ef07f59dd128898307e02a26844149df79ec",
+  "integrator": "/root",
+  "implementation": {
+    "normalized-cash-stock-native-gateway": "/root/normalized_checkout_delivery",
+    "purchasing-runtime-joins": "/root/local_purchasing_runtime_delivery",
+    "food-config-history-and-integration-fixes": "/root"
+  },
+  "testDesign": "No tests or expectations authored or changed by these implementers. Existing frozen original anchors retained; focused new source/runtime qualifications remain incomplete.",
+  "historicalRegressionExecution": "NOT_RUN_ON_THIS_SOURCE",
+  "completeRequirementPasses": 0,
+  "compile": {
+    "packet": "apps/pos/.workspace/evidence/local-compile/20261027T194031.579044Z-7cb592f340c74bceb941f8b81e6e7591",
+    "verificationSha256": "c1ca3175bf7a9dda75c684b228b2f1fb4d6adceee13d02ff753d993aef65be05",
+    "sourceBeforeSha256": "d818c1308e09f9503aa821701c246bdbf059c9f7bf3c0383c294823efb1b9b2d",
+    "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+    "seconds": 310.65,
+    "sourcesUnchanged": true,
+    "executor": "/root"
+  },
+  "retainedBaselineRegister": "qa/pos/traceability/inventory-selection-20261027/REQUIREMENT-STATUS.csv",
+  "retainedBaselineSha256": "df176a7ca3965f44c91046aa4c4528f95458c5db39c39d6655c6b7c48f8a43fd",
+  "registerSha256": "3cfebf495772e9fab2afb65554504d98a63c216a47f0eae5aed0e9cc385eec51",
+  "counts": {
+    "features": 105,
+    "scenarios": 141,
+    "gates": 79,
+    "localMixedNotRun": 318,
+    "centralDeferredNotPassed": 7
+  },
+  "blockers": [
+    "ORIGINAL_NATIVE_ANDROID_UNKNOWN",
+    "PAID_NATIVE_HISTORY_AND_DEADLINE_WITNESS",
+    "REAL_ROOM_NATIVE_RPC_ACCEPTANCE",
+    "EMPLOYEE_DEVICE_ENROLLMENT",
+    "BUSINESS_LAN_TRANSPORT",
+    "WIDER_LOCAL_WORKFLOWS",
+    "ORIGINAL_CAPACITY",
+    "DEVICE_PLATFORM_HARDWARE_ACCESSIBILITY"
+  ],
+  "centralPhase": "HELD_IMPLEMENTATION_AND_VERIFICATION",
+  "ignoredEvidenceIsNotShipped": true
+}

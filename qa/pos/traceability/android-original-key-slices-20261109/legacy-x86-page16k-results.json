@@ -1,0 +1,182 @@
+{
+  "scope": "Four unchanged selector executions on two additional emulator profiles; not full-case, hardware or native history/setup acceptance.",
+  "tests": 4,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "runs": [
+    {
+      "run": 42754559862,
+      "artifact": 13735735017,
+      "provenance": {
+        "harness_revision": "8d408c038154c52a4d5e66db1a74f7c0a728e7df",
+        "snapshot_source_revision": "e1d9027730bca2f1a55581fe98bff2ef07de7781",
+        "expected_apk_source_revision": "ecc42c630f4111c006767fea5138d37df769320a",
+        "expected_android_sdk": "24",
+        "expected_android_abi": "x86",
+        "expected_android_page_size": "",
+        "repository": "kira-manga/test",
+        "workflow": "POS Android native slices and startup (manual, auxiliary)",
+        "run_id": "42754559862",
+        "run_attempt": "1",
+        "aot_compile_requested": "false",
+        "runner_os": "Linux",
+        "runner_arch": "X64",
+        "runner_image": "ubuntu26"
+      },
+      "pair": {
+        "source_revision": "ecc42c630f4111c006767fea5138d37df769320a",
+        "runtime_tests_source_revision": "6bec2af6eef6b6279948e6616f5e40e01a44e372",
+        "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+        "limits": "Source revisions are build provenance, not native or owner acceptance.",
+        "app": {
+          "filename": "ukkera-pos-testing.apk",
+          "sha256": "609b1d8429bab6aa50d55cbfc643f4493ccdb99efa52cbb273b99bb5c0f3108c",
+          "bytes": 34202286
+        },
+        "runtime_tests": {
+          "filename": "ukkera-pos-runtime-tests.apk",
+          "sha256": "41c1cb6edf03bea4aa228e87ba5b4872c3fa88fd083ac344a21c086b3f12c9b3",
+          "bytes": 5194244
+        }
+      },
+      "observed_sdk": 24,
+      "observed_abi": "x86",
+      "observed_shell_page_size": null,
+      "results": [
+        {
+          "selector_index": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "current_evidence": "SOFTWARE",
+          "requested_policy": "OS_ISOLATED",
+          "observed_target_pids_in_cumulative_log": [
+            3540
+          ]
+        },
+        {
+          "selector_index": 1,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "current_evidence": "SOFTWARE",
+          "requested_policy": "OS_ISOLATED",
+          "observed_target_pids_in_cumulative_log": [
+            3540,
+            3593
+          ]
+        }
+      ],
+      "force_stop_target_absence_observed": true,
+      "evidence_sha256": {
+        "abi-list.txt": "a378bf7deacab619e4bc03dbd73cb6cb43bc01bcc96a528eb32825cc5789c6be",
+        "abi.txt": "a378bf7deacab619e4bc03dbd73cb6cb43bc01bcc96a528eb32825cc5789c6be",
+        "api-level.txt": "68ca3fba3b7e864770cb61aeb306d4bd4354b68ab4dd38450860c5d823e42a53",
+        "app-package.txt": "429d44a96db37593f66c06c2de2cf8624a1e7073301f10b8186a54b1d18a84fd",
+        "app-signature.txt": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1",
+        "crash-log-0.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "crash-log-1.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "fresh-process-boundary.txt": "902b14a6446647d1832e980ca15619eedf97f7d6eebde433ee593e17b590c622",
+        "input-apk-sha256.txt": "8ca29844fb771db74cc35b4ed145689b35be020e58bd9a20ceef6415f1257a22",
+        "native-key-0.txt": "8f6a860fdd54e80729e20223aed522b8b35b9824d9b44d38208bf9184241eaa9",
+        "native-key-1.txt": "55126764e23ce35bb786f9a6a8c3fe8049588b7093e1e41b4ff0a032035797bd",
+        "native-key-log-0.txt": "5805e2a011b762c6a66fe98bb47e4061fce50a80cbef1c23e03be8023eeb3b69",
+        "native-key-log-1.txt": "7aded07a8591214d84564453f1818a64df4636dca72e7b949f42b70017e558fb",
+        "provenance.json": "4ca6661438dc698843045b12d6752a85a0f50eda2f86921e46f29fef23dad1f6",
+        "summary.txt": "2caaa88ca96b01c4a321cb1855e24fc265acc7a49da7f7de894d4fb812dc41a1",
+        "test-package.txt": "b923f8db04e66acbebe3e84870320bab2d1324f9f3988d3aefe92ca7a1529740",
+        "test-signature.txt": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+      }
+    },
+    {
+      "run": 42754564398,
+      "artifact": 13734528984,
+      "provenance": {
+        "harness_revision": "8d408c038154c52a4d5e66db1a74f7c0a728e7df",
+        "snapshot_source_revision": "e1d9027730bca2f1a55581fe98bff2ef07de7781",
+        "expected_apk_source_revision": "ecc42c630f4111c006767fea5138d37df769320a",
+        "expected_android_sdk": "35",
+        "expected_android_abi": "x86_64",
+        "expected_android_page_size": "16384",
+        "repository": "kira-manga/test",
+        "workflow": "POS Android native slices and startup (manual, auxiliary)",
+        "run_id": "42754564398",
+        "run_attempt": "1",
+        "aot_compile_requested": "false",
+        "runner_os": "Linux",
+        "runner_arch": "X64",
+        "runner_image": "ubuntu26"
+      },
+      "pair": {
+        "source_revision": "ecc42c630f4111c006767fea5138d37df769320a",
+        "runtime_tests_source_revision": "6bec2af6eef6b6279948e6616f5e40e01a44e372",
+        "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+        "limits": "Source revisions are build provenance, not native or owner acceptance.",
+        "app": {
+          "filename": "ukkera-pos-testing.apk",
+          "sha256": "609b1d8429bab6aa50d55cbfc643f4493ccdb99efa52cbb273b99bb5c0f3108c",
+          "bytes": 34202286
+        },
+        "runtime_tests": {
+          "filename": "ukkera-pos-runtime-tests.apk",
+          "sha256": "41c1cb6edf03bea4aa228e87ba5b4872c3fa88fd083ac344a21c086b3f12c9b3",
+          "bytes": 5194244
+        }
+      },
+      "observed_sdk": 35,
+      "observed_abi": "x86_64",
+      "observed_shell_page_size": 16384,
+      "results": [
+        {
+          "selector_index": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "current_evidence": "SOFTWARE",
+          "requested_policy": "OS_ISOLATED",
+          "observed_target_pids_in_cumulative_log": [
+            2974
+          ]
+        },
+        {
+          "selector_index": 1,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "current_evidence": "SOFTWARE",
+          "requested_policy": "OS_ISOLATED",
+          "observed_target_pids_in_cumulative_log": [
+            2974,
+            3943
+          ]
+        }
+      ],
+      "force_stop_target_absence_observed": true,
+      "evidence_sha256": {
+        "abi-list.txt": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14",
+        "abi.txt": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62",
+        "api-level.txt": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5",
+        "app-package.txt": "17ee79f484ebf8d5cdac60e09c55c2ac16b544e740b7d14838d3630c3dee8b11",
+        "app-signature.txt": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1",
+        "crash-log-0.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "crash-log-1.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "fresh-process-boundary.txt": "902b14a6446647d1832e980ca15619eedf97f7d6eebde433ee593e17b590c622",
+        "input-apk-sha256.txt": "8ca29844fb771db74cc35b4ed145689b35be020e58bd9a20ceef6415f1257a22",
+        "native-key-0.txt": "7f757e3d5ad576ab25b351cc3742c9ede77bb0c253e3b2cef4fdc18d59b4911d",
+        "native-key-1.txt": "0d825c9598c92863d3de9210fd0061478b87a266d9d6747190d9ce5f8114b969",
+        "native-key-log-0.txt": "e9aa0551fcae8f3d4b14f34e92ef2e6dd126c5af3fd8b6240d0fe56d14a8087d",
+        "native-key-log-1.txt": "c187e83f3b759984046703184146658d8de992205772772360951c819247866b",
+        "page-size.txt": "33f50728129313570f6b953c08b559d9cb5f673e981e647cee4dc10d6cd48e99",
+        "provenance.json": "419c44779c862b12c646bfb8daac24dc7152277c90355b854c99ba8f600f7536",
+        "summary.txt": "2caaa88ca96b01c4a321cb1855e24fc265acc7a49da7f7de894d4fb812dc41a1",
+        "test-package.txt": "11ff481dd6154806b1386a7262cb834bf8dc2ae068096b1030e55bf1df4a4808",
+        "test-signature.txt": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+      }
+    }
+  ]
+}

@@ -1,0 +1,220 @@
+{
+  "schema": "bootstrap-partial-slice-plan/v1",
+  "freeze_sha256": "be1d50dc32096d01b44f25f035db96d1936dbc5a4d88a66235c54f6dfa97f609",
+  "status": "STAGED_NOT_RUN",
+  "slices": [
+    {
+      "slice_id": "BFW-EMPTY-CONSUMER",
+      "entry": "BootstrapFreshRoomWiring.emptyInputBoundary",
+      "case_id": "BF-INS-001",
+      "action_ids": [
+        "BF-INS-001-ACT-001"
+      ],
+      "assertion_id": "BF-INS-001-OBS-003",
+      "assertion_text_sha256": "3eeb41b12479a2ef79228cdf377864bc7b544664701c23cf76430b34b41eb3b6",
+      "whole_assertion_text_unchanged": "Requires authenticated branch identity and a separate usable local human credential; no cloud request is substituted by insecure production bootstrap.",
+      "bounded_support": "Real consumer returns no verified installed context for explicit all-absent input; not an actual native reader/package.",
+      "remaining_obligations": "Only consumer-level need for installed identity material; no separate human credential, cloud behavior, UI/default login/financial or native observation.",
+      "api_refs": [
+        "P01",
+        "P08"
+      ],
+      "frozen_dependency_refs": [
+        "BF-A01",
+        "BF-A02",
+        "BF-A05",
+        "BF-A07"
+      ],
+      "wiring_prerequisite_refs": [
+        "BFW-G08",
+        "BFW-G09",
+        "BFW-G10",
+        "BFW-G11",
+        "BFW-G12"
+      ],
+      "status": "NOT_RUN",
+      "compilation": "NOT_RUN",
+      "full_assertion_covered": false,
+      "full_case_covered": false,
+      "eligibility": "SOURCE_CANDIDATE_REQUIRES_DIFFERENT_REVIEW_AND_EXPLICIT_ADMISSION",
+      "native_platform_acceptance": "NOT_RUN_UNVERIFIED",
+      "application_business_acceptance": "NOT_ESTABLISHED"
+    },
+    {
+      "slice_id": "BFW-FIRST-RECEIPT",
+      "entry": "BootstrapFreshRoomWiring.firstInstallationReceipt",
+      "case_id": "BF-INS-002",
+      "action_ids": [
+        "BF-INS-002-ACT-001",
+        "BF-INS-002-ACT-002",
+        "BF-INS-002-ACT-003"
+      ],
+      "assertion_id": "BF-INS-002-OBS-001",
+      "assertion_text_sha256": "e10445ba11f8ef86ef39dee40e100f1943b757b82fe10176019adc710f088451",
+      "whole_assertion_text_unchanged": "One scoped branch setup/assignment; authenticated package source and actor evidence retained without secrets. Device identity alone cannot act as Hana.",
+      "bounded_support": "Actual installed-context factory, actual Room initializer and subsequent committed lookup retain exact approved request/initial receipt commitments.",
+      "remaining_obligations": "No actual installer UX, both named profiles, first client login, recovery access, human/device permission separation or independent account/assignment/business census.",
+      "api_refs": [
+        "P01",
+        "P02",
+        "P08"
+      ],
+      "frozen_dependency_refs": [
+        "BF-A01",
+        "BF-A02",
+        "BF-A07",
+        "BF-A09"
+      ],
+      "wiring_prerequisite_refs": [
+        "BFW-G01",
+        "BFW-G02",
+        "BFW-G03",
+        "BFW-G04",
+        "BFW-G05",
+        "BFW-G06",
+        "BFW-G08",
+        "BFW-G09",
+        "BFW-G10",
+        "BFW-G11",
+        "BFW-G12"
+      ],
+      "status": "NOT_RUN",
+      "compilation": "NOT_RUN",
+      "full_assertion_covered": false,
+      "full_case_covered": false,
+      "eligibility": "SOURCE_CANDIDATE_REQUIRES_DIFFERENT_REVIEW_AND_EXPLICIT_ADMISSION",
+      "native_platform_acceptance": "NOT_RUN_UNVERIFIED",
+      "application_business_acceptance": "NOT_ESTABLISHED"
+    },
+    {
+      "slice_id": "BFW-REJECTED-CONTEXT",
+      "entry": "BootstrapFreshRoomWiring.rejectedArtifactContext",
+      "case_id": "BF-INS-003",
+      "action_ids": [
+        "BF-INS-003-ACT-001"
+      ],
+      "assertion_id": "BF-INS-003-OBS-001",
+      "assertion_text_sha256": "1ed26c39feeffe2a9f78fb2cb649b5c08092a1ca7eef114bd7ba0a394fab4d70",
+      "whole_assertion_text_unchanged": "Safe actionable integrity/scope/compatibility rejection before privileged activation; no trusting a root supplied solely by its own artifact.",
+      "bounded_support": "Externally approved valid-control/invalid-raw-artifact native bindings exercise real factory refusal; no malformed artifact manufactured here.",
+      "remaining_obligations": "No exact rejection reason/actionable UI, prior usable F-OPEN preservation, business no-effects, all source variants, size/depth bounds or native reader qualification.",
+      "api_refs": [
+        "P01",
+        "P08"
+      ],
+      "frozen_dependency_refs": [
+        "BF-A01",
+        "BF-A05",
+        "BF-A07",
+        "BF-A14"
+      ],
+      "wiring_prerequisite_refs": [
+        "BFW-G01",
+        "BFW-G02",
+        "BFW-G03",
+        "BFW-G05",
+        "BFW-G06",
+        "BFW-G08",
+        "BFW-G09",
+        "BFW-G10",
+        "BFW-G11",
+        "BFW-G12"
+      ],
+      "status": "NOT_RUN",
+      "compilation": "NOT_RUN",
+      "full_assertion_covered": false,
+      "full_case_covered": false,
+      "eligibility": "SOURCE_CANDIDATE_REQUIRES_DIFFERENT_REVIEW_AND_EXPLICIT_ADMISSION",
+      "native_platform_acceptance": "NOT_RUN_UNVERIFIED",
+      "application_business_acceptance": "NOT_ESTABLISHED"
+    },
+    {
+      "slice_id": "BFW-RECEIPT-LOOKUP",
+      "entry": "BootstrapFreshRoomWiring.initialReceiptRecovery",
+      "case_id": "BF-INS-005",
+      "action_ids": [
+        "BF-INS-005-ACT-001"
+      ],
+      "assertion_id": "BF-INS-005-OBS-001",
+      "assertion_text_sha256": "409103451438b80c8d4350b82d8c2399392cdfaf7a11ae45c27bbaa280a50dd4",
+      "whole_assertion_text_unchanged": "Original enrollment resolves once with original identity/provenance, or safely requires reauthentication without duplicating account/assignment/openings.",
+      "bounded_support": "After a first actual protected Room commit, withhold its result at the harness boundary then compare exact original immutable receipt with new lookup.",
+      "remaining_obligations": "Not real RPC reply loss or process restart; no full account/assignment/opening uniqueness or O-01 business observation; replay/changed-target action not bound.",
+      "api_refs": [
+        "P01",
+        "P02",
+        "P08"
+      ],
+      "frozen_dependency_refs": [
+        "BF-A01",
+        "BF-A02",
+        "BF-A07"
+      ],
+      "wiring_prerequisite_refs": [
+        "BFW-G01",
+        "BFW-G02",
+        "BFW-G03",
+        "BFW-G04",
+        "BFW-G05",
+        "BFW-G06",
+        "BFW-G08",
+        "BFW-G09",
+        "BFW-G10",
+        "BFW-G11",
+        "BFW-G12"
+      ],
+      "status": "NOT_RUN",
+      "compilation": "NOT_RUN",
+      "full_assertion_covered": false,
+      "full_case_covered": false,
+      "eligibility": "SOURCE_CANDIDATE_REQUIRES_DIFFERENT_REVIEW_AND_EXPLICIT_ADMISSION",
+      "native_platform_acceptance": "NOT_RUN_UNVERIFIED",
+      "application_business_acceptance": "NOT_ESTABLISHED"
+    },
+    {
+      "slice_id": "BFW-CONCURRENT-RECEIPTS",
+      "entry": "BootstrapFreshRoomWiring.initialReceiptRecovery",
+      "case_id": "BF-INS-005",
+      "action_ids": [
+        "BF-INS-005-ACT-001"
+      ],
+      "assertion_id": "BF-INS-005-OBS-001",
+      "assertion_text_sha256": "409103451438b80c8d4350b82d8c2399392cdfaf7a11ae45c27bbaa280a50dd4",
+      "whole_assertion_text_unchanged": "Original enrollment resolves once with original identity/provenance, or safely requires reauthentication without duplicating account/assignment/openings.",
+      "bounded_support": "Two barrier-released exact-definition retries over the same production initializer may support only unchanged returned receipt commitments.",
+      "remaining_obligations": "Any refusal is inconclusive, not proof of safe reauthentication/no effects. No native capacity, new concurrent initial enrollment, restart, replay-target or business-census qualification.",
+      "api_refs": [
+        "P01",
+        "P02",
+        "P08"
+      ],
+      "frozen_dependency_refs": [
+        "BF-A01",
+        "BF-A02",
+        "BF-A07"
+      ],
+      "wiring_prerequisite_refs": [
+        "BFW-G01",
+        "BFW-G02",
+        "BFW-G03",
+        "BFW-G04",
+        "BFW-G05",
+        "BFW-G06",
+        "BFW-G08",
+        "BFW-G09",
+        "BFW-G10",
+        "BFW-G11",
+        "BFW-G12"
+      ],
+      "status": "NOT_RUN",
+      "compilation": "NOT_RUN",
+      "full_assertion_covered": false,
+      "full_case_covered": false,
+      "eligibility": "SOURCE_CANDIDATE_REQUIRES_DIFFERENT_REVIEW_AND_EXPLICIT_ADMISSION",
+      "native_platform_acceptance": "NOT_RUN_UNVERIFIED",
+      "application_business_acceptance": "NOT_ESTABLISHED"
+    }
+  ],
+  "no_new_oracle": "Comparisons are bounded observations of original clauses; entire original assertions and common oracles remain mandatory",
+  "no_full_pass_values": true
+}

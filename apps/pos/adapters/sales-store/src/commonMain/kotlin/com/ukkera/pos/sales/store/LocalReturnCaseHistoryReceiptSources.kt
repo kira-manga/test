@@ -82,10 +82,16 @@ internal suspend fun readReturnCaseHistorySaleSource(command: RuntimeHistoricalC
 internal suspend fun readReturnCaseHistorySaleSource(command: BusinessOriginalProgram,
     saleId: DomainId): LocalReturnSaleCut = returnCaseHistorySaleSources(command, saleId).first
 
+internal suspend fun readReturnCaseHistorySaleSource(command: BusinessOriginalProgram,
+    source: BusinessOriginalAggregate): LocalReturnSaleCut =
+    returnCaseHistorySaleSources(command, source.row.key.id, source).first
+
 private suspend fun returnCaseHistorySaleSources(command: BusinessOriginalProgram,
-    saleId: DomainId): Pair<LocalReturnSaleCut, RetainedOriginalV2.Streamed> {
-    val saleSource = returnCaseHistoryReceiptRequired(command, LocalSalesStoreProfile.key(LocalSalesStoreProfile.SALE_KIND, saleId))
+    saleId: DomainId, selected: BusinessOriginalAggregate? = null): Pair<LocalReturnSaleCut, RetainedOriginalV2.Streamed> {
+    val saleKey = LocalSalesStoreProfile.key(LocalSalesStoreProfile.SALE_KIND, saleId)
+    val saleSource = selected ?: returnCaseHistoryReceiptRequired(command, saleKey)
     val saleRow = saleSource.row
+    check(saleRow.key == saleKey)
     check(saleRow.revision == Revision(1) && saleRow.schema == LocalSalesStoreProfile.schema(saleRow.key.kind))
     val sale = SalesSnapshotCodec.decodePaidSale(saleRow.text(),
         SalesSnapshotBinding(SalesSnapshotKind.PAID_SALE, command.scope, saleId, saleRow.domainRevision()))
@@ -107,8 +113,6 @@ private suspend fun returnCaseHistorySaleSources(command: BusinessOriginalProgra
         ?: returnCaseHistoryReceiptUnavailable()
     check(priceSource.original === quoted)
     requireNormalizedPaymentQuoteRequest(quoted.evidence, sale.orderId, prices.quoteRevision)
-    requireCommerceWrite(quoted.evidence, priceSource.row)
-
     val capture = sale.returnPolicySourceReference?.let { reference ->
         val source = returnCaseHistoryReceiptRequired(command, AggregateKey(LocalSalesReturnPolicyCaptureCodecV2.KIND, reference.id))
         check(source.row.revision == Revision(1) && source.row.schema == LocalSalesReturnPolicyCaptureCodecV2.SCHEMA &&
@@ -116,9 +120,10 @@ private suspend fun returnCaseHistorySaleSources(command: BusinessOriginalProgra
         val value = requireReturnPolicyCapture(source.row.payload, command.scope, sale.orderId, sale.quote, reference, prices.sources)
         check(value.originalQuoteOperationId == prices.originalQuoteOperationId && value.id == prices.id)
         requireNormalizedPaymentQuoteRequest(quoted.evidence, sale.orderId, value.quoteRevision)
-        requireCommerceWrite(quoted.evidence, source.row)
         LocalSalesRow(source.row, value)
     }
+    if (capture == null) requireCommerceWrite(quoted.evidence, priceSource.row)
+    else requireCommerceWrite(quoted.evidence, priceSource.row, capture.stored)
     check(command.claim(LocalSalesStoreProfile.unique("sale", saleId)) == sale.orderId &&
         command.claim(LocalSalesStoreProfile.unique("sale_order", sale.orderId)) == saleId &&
         command.claim(LocalSalesStoreProfile.unique("return_entitlement", saleId)) == saleId)
@@ -140,8 +145,7 @@ private suspend fun returnCaseHistoryReceiptCommerceLink(command: BusinessOrigin
         link.generation == source.row.revision && link.digest == source.row.digest &&
         original.identity.producer == StreamedProducerIdentityV2(link.operationId, CommandKey(link.command, link.version),
             link.actorId, link.semanticDigest))
-    requireCommerceWrite(original, source.row)
-    requireCommerceWrite(original, paired.row)
+    requireCommerceWrite(original, source.row, paired.row)
 }
 
 private suspend fun returnCaseHistoryReceiptRequired(command: BusinessOriginalProgram,

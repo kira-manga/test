@@ -1,0 +1,37 @@
+{
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "independent_design_inputs": {
+    "qa/pos/designs/lan-master-client-v1/cases.json": "8686cc95967eb67d3ebf612127046b9d124aeda25a209846c58f469100b70491",
+    "qa/pos/designs/lan-master-client-v1/fixtures.json": "929f9da823f06b1e6af1c546e10218800b13a20bde7efacb90ed55265cda396c",
+    "qa/pos/designs/lan-master-client-v1/freeze.json": "d33256cba3cd4739cd9f9d08100777dc5b110b98afd4a18775d671579234d1a5"
+  },
+  "supporting_cases": [
+    "LAN-S03",
+    "LAN-S09",
+    "LAN-A01"
+  ],
+  "network": [
+    "Isolated switch, no WAN route, each production JVM has one up multicast interface.",
+    "Actual P2pKit rc13 and separately keyed SDK-only Host with its own process, address and network namespace. Same synthetic branch AppId and display label."
+  ],
+  "common_checks": [
+    "The original pairings are native and distinct. Both Clients observe an actual separate same-label candidate which does not match their original.",
+    "Both Clients refuse selection of that candidate. Before a selected connection they receive no authentication service.",
+    "After connecting, both paired Clients refuse CURRENT, own-cash read/snapshot, cash write and lookup for a nonexistent employee session.",
+    "Only actual sign-in creates the first session generation. Both Clients receive the committed Master update. All actual processes close."
+  ],
+  "limits": [
+    "Linux software OS custody. No platform/device qualification, malicious-packet or full LAN case claim.",
+    "No production deadlines, core authority rules, networking implementation or original frozen inputs are changed."
+  ],
+  "id": "POS-LAN-DISCOVERY-SUPPORTING",
+  "mapping_version": "lan-discovery-supporting-v1.0.1",
+  "supporting_extension": "lan-discovery-supporting-v1.0.1",
+  "checks": [
+    "Master advertises. Client1 selects the exact current opaque original candidate.",
+    "Client2 records its original candidate, confirms old SDK generation close, then rejects that ID. Its new current candidate selects the same pinned original."
+  ],
+  "supersedes": "lan-discovery-supporting-v1.0.0",
+  "change": "Run 01 discovery reached both subscriptions and both Client closes. An SDK Host close was unconfirmed with two Hosts in the same Master process. Numeric fallback fully passed. This version gives the separate SDK-only Host its own process and private address. All three product roles and the SDK-only Host must independently confirm close."
+}

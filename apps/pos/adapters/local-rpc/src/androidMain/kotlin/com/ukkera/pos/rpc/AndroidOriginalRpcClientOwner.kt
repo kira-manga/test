@@ -33,7 +33,9 @@ public class AndroidOriginalRpcClientOwner private constructor(private val share
     public suspend fun connectDiscovered(candidateId: DomainId): Unit = shared.connectDiscovered(candidateId)
     public suspend fun connect(endpoint: RpcEndpoint): Unit = shared.connect(endpoint)
     public fun transportConnectedNow(): Boolean = shared.transportConnectedNow()
-    public suspend fun recoverTransport(): RpcLocalIdentity = shared.recoverTransport()
+    public suspend fun recoverTransport(replacementLan: OrganizationLan? = null): RpcLocalIdentity =
+        shared.recoverTransport(replacementLan)
+    public suspend fun retireTransportForReselection(): Unit = shared.retireTransportForReselection()
     override suspend fun authenticationService(): LocalRpcRemoteAuthenticationService = shared.authenticationService()
     public suspend fun supplierClient(): LocalRpcRemoteSupplierClient = shared.supplierClient()
     public suspend fun directoryClient(profile: LocalMasterRpcWorkflowProfile): LocalRpcRemoteDirectoryClient =

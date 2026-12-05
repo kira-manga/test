@@ -16,6 +16,20 @@ internal class AndroidLocalCompanyDevicePairings(
     private val actionOwner = Any()
 
     fun prepare(requested: LocalDevicePairingDefinition, suppliedOriginal: OriginalNativeHistorySnapshot): LocalDevicePairingAction {
+        // V4 DATA cannot enter this old source-less preparation path. A separate real
+        // source-qualified readmission producer must supply its own explicit authority.
+        if (requested.readmission != null) refuse(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
+        return prepareOriginal(requested, suppliedOriginal)
+    }
+
+    fun prepareReadmission(requested: LocalDevicePairingDefinition, source: NativeDeviceReadmissionHistoryReadV1,
+        suppliedOriginal: OriginalNativeHistorySnapshot): LocalDevicePairingAction {
+        owner.requireDeviceReadmissionDefinitionNative(requested, suppliedOriginal, source)
+        return prepareOriginal(requested, suppliedOriginal)
+    }
+
+    private fun prepareOriginal(requested: LocalDevicePairingDefinition,
+        suppliedOriginal: OriginalNativeHistorySnapshot): LocalDevicePairingAction {
         requireNewCeremony()
         val actual = anchor.requireSameOriginalCut(suppliedOriginal)
         requireOperationalOriginal(actual); requireGenuineCohostCensus(requested, actual)
@@ -34,11 +48,17 @@ internal class AndroidLocalCompanyDevicePairings(
             refuse(SelfOwnedInstallationFailureV1.CAPACITY_EXHAUSTED)
         val priorTarget = state?.records?.lastOrNull { it.body.requested().admission.deviceId == requested.admission.deviceId }
         if (priorTarget != null) {
-            if (priorTarget.phase != LocalDevicePairingPhase.RETIRED_KNOWN_UNSIGNED)
-                refuse(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+            when (priorTarget.phase) {
+                LocalDevicePairingPhase.RETIRED_KNOWN_UNSIGNED -> custody.verifyUnsignedDevicePairingDisposition(priorTarget)
+                LocalDevicePairingPhase.APPROVED -> {
+                    try { requireReadmissionPairingPredecessor(priorTarget, requested) }
+                    catch (_: IllegalArgumentException) { refuse(SelfOwnedInstallationFailureV1.CONFLICT) }
+                    verifyStoredPossession(priorTarget); custody.verifyDevicePairing(priorTarget)
+                }
+                else -> refuse(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+            }
             requireSameTarget(priorTarget.body.requested().target, requested.target)
             requireSameSdkOriginalIfPresent(priorTarget.body.requested(), requested)
-            custody.verifyUnsignedDevicePairingDisposition(priorTarget)
         }
         val original = requireOriginal(); val company = companyState(); val head = company.head
         if (!head.enabled) refuse(SelfOwnedInstallationFailureV1.ISSUANCE_WITHDRAWN)
@@ -79,7 +99,8 @@ internal class AndroidLocalCompanyDevicePairings(
         val nonce = AndroidP256Primitives.randomBytes(32); val definitionBytes = requested.copyWireBytes()
         val record = try { NativeDevicePairingRecordV1(NativeDevicePairingBodyV1(actionId, origin,
             SelfOwnedOctetsV1(definitionBytes, LocalDevicePairingProfileV1.MAXIMUM_DEFINITION_BYTES), prepared, SelfOwnedOctetsV1(nonce, 32),
-            priorTarget?.let { NativeDevicePairingWireV1.retirementLinkDigest(it) }), LocalDevicePairingPhase.PREPARED) } finally { nonce.fill(0); definitionBytes.fill(0) }
+            priorTarget?.takeIf { it.phase == LocalDevicePairingPhase.RETIRED_KNOWN_UNSIGNED }
+                ?.let { NativeDevicePairingWireV1.retirementLinkDigest(it) }), LocalDevicePairingPhase.PREPARED) } finally { nonce.fill(0); definitionBytes.fill(0) }
         requireNewCeremony()
         requireMasterBoundOriginalIfPresent(requested, anchor.requireSameOriginalCut(actual))
         val retained = retain(state?.next(record) ?: NativeDevicePairingStateV1(0L, listOf(record)), actionId)
@@ -94,7 +115,8 @@ internal class AndroidLocalCompanyDevicePairings(
         val state = ledger() ?: refuse(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         requireNoUnknownSigning(state)
         val record = requireAction(state, action)
-        requireCurrentOrigin(record); requirePreparedHeadCurrent(record)
+        val entryOrigin = requireCurrentOrigin(record)
+        requirePreparedHeadCurrent(record, preReadCompany = entryOrigin.company)
         requireGenuineCohostCensus(record.body.requested(), actual)
         val bytes = possession.copyWireBytes()
         try {
@@ -107,7 +129,8 @@ internal class AndroidLocalCompanyDevicePairings(
             requireNewCeremony()
             requireMasterBoundOriginalIfPresent(record.body.requested(), anchor.requireSameOriginalCut(actual))
             val retained = retain(state.next(next), record.body.originalActionId)
-            requireCurrentOrigin(retained); requirePreparedHeadCurrent(retained)
+            val retainedOrigin = requireCurrentOrigin(retained)
+            requirePreparedHeadCurrent(retained, preReadCompany = retainedOrigin.company)
             return LocalDevicePairingAction(actionOwner, retained)
         } finally { bytes.fill(0) }
     }
@@ -118,56 +141,71 @@ internal class AndroidLocalCompanyDevicePairings(
      * SIGNING_INTENT/unknown writes can never authenticate/sign a replacement or replay. */
     fun approve(action: LocalDevicePairingAction, login: String, secret: CharArray): LocalDevicePairingApproval {
         requireNewCeremony()
-        var state = ledger() ?: refuse(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        val state = ledger() ?: refuse(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         requireNoUnknownSigning(state)
         var record = requireAction(state, action)
         if (record.phase !in setOf(LocalDevicePairingPhase.TARGET_PROVED, LocalDevicePairingPhase.HEAD_CONSENT_INTENT))
             refuse(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         if (state.records.any { it.phase == LocalDevicePairingPhase.HEAD_CONSENT_INTENT &&
                 it.body.originalActionId != record.body.originalActionId }) refuse(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
-        requireCurrentOrigin(record); requirePreparedHeadCurrent(record); verifyStoredPossession(record)
+        val entryOrigin = requireCurrentOrigin(record)
+        val entryObservation = requirePreparedHeadCurrent(record, preReadCompany = entryOrigin.company)
+        verifyStoredPossession(record)
         val actionBytes = NativeDevicePairingWireV1.actionMessage(record)
         val actionDigest = try { sha256(actionBytes) } finally { actionBytes.fill(0) }
         if (record.phase == LocalDevicePairingPhase.TARGET_PROVED) {
-            val observation = observe(); requireObservation(record, observation)
             val id = AndroidP256Primitives.newId()
             if (id in reservedIds(state, record.body.origin)) refuse(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-            val head = companyState(); val prepared = record.body.preparedHead
-            val deadline = minOf(prepared.deadlineElapsedMillis, work.currentDeadlineMillis())
-            if (observation.moment.elapsedMillis >= deadline) refuse(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
-            val consent = NativeDevicePairingConsentV1(id, actionDigest, observation, head.head.accountRevision,
+            val head = entryOrigin.company; val prepared = record.body.preparedHead
+            work.requireActive()
+            val deadline = prepared.deadlineElapsedMillis
+            if (entryObservation.moment.elapsedMillis >= deadline) refuse(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+            val consent = NativeDevicePairingConsentV1(id, actionDigest, entryObservation, head.head.accountRevision,
                 head.head.credentialRevision, head.original.revision, environment.bootCount, deadline)
-            requireMasterBoundOriginalIfPresent(record.body.requested())
+            requireMasterBoundOriginalIfPresent(record.body.requested(), entryOrigin.actual)
             record = retain(state.next(record.copy(phase = LocalDevicePairingPhase.HEAD_CONSENT_INTENT, consent = consent)),
                 record.body.originalActionId)
-            state = checkNotNull(ledger())
+            requireNewCeremony()
         }
-        requireCurrentOrigin(record); requirePreparedHeadCurrent(record)
         val consent = checkNotNull(record.consent)
         if (consent.actionDigest != actionDigest) refuse(SelfOwnedInstallationFailureV1.CONFLICT)
         val approval = custody.authenticateDevicePairing(record, login, secret)
-        custody.requireDevicePairingStillCurrent(approval, companyState(), record)
-        requireCurrentOrigin(record); requireNewCeremony()
+        val postAuthCompany = companyState()
+        custody.requireDevicePairingStillCurrent(approval, postAuthCompany, record)
+        val postAuthOrigin = requireCurrentOrigin(record, preReadCompany = postAuthCompany); requireNewCeremony()
         // Reread the exact forced consent, after actual head authentication changed its own
         // genuine account-wide throttle/registry revision, before any root signing intent.
-        state = checkNotNull(ledger())
-        if (state.records.singleOrNull { it.body.originalActionId == record.body.originalActionId } != record)
+        val consentState = checkNotNull(ledger())
+        if (consentState.records.singleOrNull { it.body.originalActionId == record.body.originalActionId } != record)
             refuse(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-        requireMasterBoundOriginalIfPresent(record.body.requested())
-        record = retain(state.next(record.copy(phase = LocalDevicePairingPhase.SIGNING_INTENT,
+        requireMasterBoundOriginalIfPresent(record.body.requested(), postAuthOrigin.actual)
+        // Retention returns the authenticated durable readback of the exact transition.
+        val actionId = record.body.originalActionId
+        val signingState = custody.retainDevicePairings(consentState.next(record.copy(phase = LocalDevicePairingPhase.SIGNING_INTENT,
             approvedHead = NativeDevicePairingApprovedHeadV1(approval.accountRevision, approval.credentialRevision,
-                approval.retainedRevision, approval.boot, approval.expires))), record.body.originalActionId)
-        state = checkNotNull(ledger())
-        requireSigningCurrentNeutral(record, approval, custody)
-        val signature = custody.signDevicePairingEndorsement(record, approval, this)
+                approval.retainedRevision, approval.boot, approval.expires))))
+        record = signingState.records.single { it.body.originalActionId == actionId }
+        requireSigningCurrentNeutral(record, approval, custody, preReadCompany = postAuthCompany,
+            preReadLedger = signingState, preReadSnapshot = postAuthOrigin.actual)
+        val signature = custody.signDevicePairingEndorsement(record, approval, this,
+            preReadCompany = postAuthCompany, preReadLedger = signingState, preReadSnapshot = postAuthOrigin.actual)
         try {
-            requireSigningCurrentNeutral(record, approval, custody)
-            record = retain(state.next(record.copy(phase = LocalDevicePairingPhase.APPROVED,
-                rootEndorsement = SelfOwnedOctetsV1(signature, 64))), record.body.originalActionId)
-            requireCurrentOrigin(record); requirePreparedHeadCurrent(record); requireNewCeremony()
-            custody.requireDevicePairingStillCurrent(approval, companyState(), record)
-            custody.verifyDevicePairing(record)
-            return LocalDevicePairingApproval(record, companyState().original.root)
+            record = retain(signingState.next(record.copy(phase = LocalDevicePairingPhase.APPROVED,
+                rootEndorsement = SelfOwnedOctetsV1(signature, 64))), actionId)
+            val deliveryOrigin = observeApprovedDelivery(ApprovalGuard.CURRENT_ORIGIN) {
+                requireCurrentOrigin(record, preReadCompany = postAuthCompany, preReadSnapshot = postAuthOrigin.actual)
+            }
+            requirePreparedHeadCurrent(record, observeFor = ApprovalUse.DELIVERY, preReadCompany = deliveryOrigin.company)
+            observeApprovedDelivery(ApprovalGuard.CURRENT_ISSUANCE) { requireNewCeremony() }
+            observeApprovedDelivery(ApprovalGuard.CURRENT_HEAD_CONSENT) {
+                custody.requireDevicePairingStillCurrent(approval, deliveryOrigin.company, record)
+            }
+            observeApprovedDelivery(ApprovalGuard.RETAINED_ENDORSEMENT) {
+                custody.verifyDevicePairing(record, preReadCompany = deliveryOrigin.company)
+            }
+            return observeApprovedDelivery(ApprovalGuard.DELIVER_ORIGINAL) {
+                LocalDevicePairingApproval(record, deliveryOrigin.company.original.root)
+            }
         } finally { signature.fill(0) }
     }
 
@@ -176,24 +214,34 @@ internal class AndroidLocalCompanyDevicePairings(
      * ledger body are all rejoined. This is not a supplied current/success callback. */
     fun requireSigningCurrent(record: NativeDevicePairingRecordV1,
         approval: AndroidLocalInstallerAuthentication.DevicePairingHeadApproval,
-        actualKeys: LocalProvisionerNativeKeys, actualRegistry: LocalProvisionerRegistryStore) {
+        actualKeys: LocalProvisionerNativeKeys, actualRegistry: LocalProvisionerRegistryStore,
+        preReadCompany: SelfOwnedCompanyStateView? = null,
+        preReadLedger: NativeDevicePairingStateV1? = null,
+        preReadSnapshot: OriginalNativeHistorySnapshot? = null): NativeDevicePairingStateV1 {
         val v1 = custody as? AndroidCompanyCustodyV1
         if (v1 == null || actualKeys !== v1.keys || actualRegistry !== v1.registry || approval.owner !== v1.authentication)
             refuse(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
-        requireSigningCurrentNeutral(record, SelfOwnedCompanyHeadApproval.PairingV1(approval), v1)
+        return requireSigningCurrentNeutral(record, SelfOwnedCompanyHeadApproval.PairingV1(approval), v1,
+            preReadCompany = preReadCompany, preReadLedger = preReadLedger, preReadSnapshot = preReadSnapshot)
     }
 
     /** Format-neutral body of [requireSigningCurrent]; [actualCustody] must be this participant's own. */
     internal fun requireSigningCurrentNeutral(record: NativeDevicePairingRecordV1, approval: SelfOwnedCompanyHeadApproval,
-        actualCustody: SelfOwnedCompanyCustody) {
+        actualCustody: SelfOwnedCompanyCustody,
+        preReadCompany: SelfOwnedCompanyStateView? = null,
+        preReadLedger: NativeDevicePairingStateV1? = null,
+        preReadSnapshot: OriginalNativeHistorySnapshot? = null): NativeDevicePairingStateV1 {
         if (actualCustody !== custody || record.phase != LocalDevicePairingPhase.SIGNING_INTENT)
             refuse(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
-        requireNewCeremony(); requireCurrentOrigin(record); requirePreparedHeadCurrent(record)
-        val actual = ledger()?.records?.singleOrNull { it.body.originalActionId == record.body.originalActionId }
+        requireNewCeremony()
+        val currentOrigin = requireCurrentOrigin(record, preReadCompany = preReadCompany, preReadSnapshot = preReadSnapshot)
+        requirePreparedHeadCurrent(record, preReadCompany = currentOrigin.company)
+        val currentLedger = preReadLedger ?: ledger() ?: refuse(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        val actual = currentLedger.records.singleOrNull { it.body.originalActionId == record.body.originalActionId }
         if (actual != record) refuse(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         verifyStoredPossession(record)
-        custody.requireDevicePairingStillCurrent(approval, companyState(), record)
-        val observed = observe(); requireObservation(record, observed)
+        custody.requireDevicePairingStillCurrent(approval, currentOrigin.company, record)
+        return currentLedger
     }
 
     /** Existing-only read/review includes expired and partial original phases as DATA.
@@ -211,39 +259,60 @@ internal class AndroidLocalCompanyDevicePairings(
         val record = originalRecord(id)
         if (record.phase != LocalDevicePairingPhase.APPROVED) refuse(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         val actual = anchor.snapshotOriginal()
-        requireOrigin(record.body.origin, actual, currentCut = false)
+        val company = requireOrigin(record.body.origin, actual, currentCut = false)
         requireMasterBoundOriginalIfPresent(record.body.requested(), actual)
-        verifyStoredPossession(record); custody.verifyDevicePairing(record)
-        return LocalDevicePairingApproval(record, companyState().original.root) // ORIGINAL signature/deadlines unchanged; no effect API exists.
+        verifyStoredPossession(record); custody.verifyDevicePairing(record, preReadCompany = company)
+        return LocalDevicePairingApproval(record, company.original.root) // ORIGINAL signature/deadlines unchanged; no effect API exists.
     }
     fun retained(): List<LocalDevicePairingReference> { requireOriginal(); return ledger()?.records.orEmpty().map { it.reference() } }
 
     /** The consumption participant resolves the exact original from the full genuine
      * pairing ledger. Public approval DATA cannot replace this existing source. */
-    fun originalForAdmission(id: DomainId): NativeDevicePairingRecordV1 {
+    fun originalForAdmission(id: DomainId, preReadLedger: NativeDevicePairingStateV1? = null): NativeDevicePairingRecordV1 {
         requireOriginal()
-        return originalRecord(id).also { requireSdkBoundApprovedAdmission(it) }
+        val record = if (preReadLedger != null) {
+            preReadLedger.records.singleOrNull { it.body.originalActionId == id }
+                ?: refuse(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        } else originalRecord(id)
+        return record.also { requireSdkBoundApprovedAdmission(it) }
     }
 
-    fun requireAdmissionCurrent(record: NativeDevicePairingRecordV1, actual: OriginalNativeHistorySnapshot) {
-        requireAdmissionAuthorityCurrent(record)
-        requireOrigin(record.body.origin, actual, currentCut = true)
+    fun requireAdmissionCurrent(record: NativeDevicePairingRecordV1, actual: OriginalNativeHistorySnapshot,
+        preReadLedger: NativeDevicePairingStateV1? = null) {
+        val company = requireAdmissionAuthorityCurrent(record, preReadLedger = preReadLedger, preReadSnapshot = actual)
+        requireOrigin(record.body.origin, actual, currentCut = true, preReadCompany = company)
         requireMasterBoundOriginalIfPresent(record.body.requested(), actual)
         owner.requireOriginalDeviceAdmissionCensusNative(record.body.requested(), actual, record.body.originalActionId)
     }
 
     /** All original registry/key/head IO finishes before native's final synchronous sample.
      * A pending prepared child does not renew the approval or bypass current head state. */
-    fun requireAdmissionAuthorityCurrent(record: NativeDevicePairingRecordV1) {
-        requireNewCeremony(); requireSdkBoundApprovedAdmission(record)
-        if (originalRecord(record.body.originalActionId) != record) refuse(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-        requirePreparedHeadCurrent(record)
-        val company = companyState(); val head = company.head; val approved = checkNotNull(record.approvedHead)
-        if (!head.enabled || head.accountRevision != approved.accountRevision || head.credentialRevision != approved.credentialRevision ||
-            company.original.revision < approved.retainedRevision || environment.bootCount != approved.osBootCount ||
-            work.clock() >= approved.deadlineElapsedMillis || head.reservationId != null || head.failedAttempts != 0)
+    fun requireAdmissionAuthorityCurrent(record: NativeDevicePairingRecordV1,
+        preReadLedger: NativeDevicePairingStateV1? = null,
+        preReadSnapshot: OriginalNativeHistorySnapshot? = null): SelfOwnedCompanyStateView {
+        requireNewCeremony(); requireSdkBoundApprovedAdmission(record, preReadSnapshot = preReadSnapshot)
+        val retained = if (preReadLedger != null) {
+            preReadLedger.records.singleOrNull { it.body.originalActionId == record.body.originalActionId }
+                ?: refuse(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        } else originalRecord(record.body.originalActionId)
+        if (retained != record) refuse(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        val company = companyState()
+        requirePreparedHeadCurrent(record, observeFor = ApprovalUse.ADMISSION, preReadCompany = company)
+        val head = company.head; val approved = checkNotNull(record.approvedHead)
+        val guard = when {
+            !head.enabled || head.accountRevision != approved.accountRevision || head.credentialRevision != approved.credentialRevision ||
+                company.original.revision < approved.retainedRevision || environment.bootCount != approved.osBootCount ->
+                ApprovalGuard.CURRENT_HEAD_CONSENT
+            work.clock() >= approved.deadlineElapsedMillis -> ApprovalGuard.APPROVAL_EXPIRY
+            head.reservationId != null || head.failedAttempts != 0 -> ApprovalGuard.CURRENT_HEAD_CONSENT
+            else -> null
+        }
+        if (guard != null) {
+            reportApprovalGuard(ApprovalUse.ADMISSION, guard, SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
             refuse(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
-        verifyStoredPossession(record); custody.verifyDevicePairing(record)
+        }
+        verifyStoredPossession(record); custody.verifyDevicePairing(record, preReadCompany = company)
+        return company
     }
 
     /** Immutable original-origin comparison for selected history DATA. The registry already
@@ -251,7 +320,7 @@ internal class AndroidLocalCompanyDevicePairings(
     fun matchesOriginalAdmissionOrigin(record: NativeDevicePairingRecordV1, actual: OriginalNativeHistorySnapshot): Boolean {
         val origin = record.body.origin; val native = actual.record; val definition = native.definition ?: return false
         val master = record.body.requested().masterSdkOriginal
-        if (master != null && (native.recordFormat != SelfOwnedNativeHistoryWireV2.MASTER_SDK_ORIGINAL_RECORD_FORMAT ||
+        if (master != null && (native.recordFormat < SelfOwnedNativeHistoryWireV2.MASTER_SDK_ORIGINAL_RECORD_FORMAT ||
                 native.masterSdkOriginal?.let { sameMasterOriginal(master, it) } != true)) return false
         return origin == origin.copy(coordinates = native.allocation.coordinates) && origin.allocationDigest == native.allocation.digest &&
             origin.bindingDigest == native.allocation.originalNativeBindingDigest &&
@@ -259,13 +328,25 @@ internal class AndroidLocalCompanyDevicePairings(
             origin.installationReceiptDigest == native.receipt?.digest && origin.authorityEpoch == definition.definition.authorityEpoch
     }
 
-    private fun requireSdkBoundApprovedAdmission(record: NativeDevicePairingRecordV1) {
+    private fun requireSdkBoundApprovedAdmission(record: NativeDevicePairingRecordV1,
+        preReadSnapshot: OriginalNativeHistorySnapshot? = null) {
         val requested = record.body.requested()
-        if (record.phase != LocalDevicePairingPhase.APPROVED || requested.sdkIdentity == null ||
-            requested.purpose != LocalDevicePairingProfileV2.PURPOSE || !requested.admission.admitted ||
-            requested.admission.revision.value != 0L) refuse(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        if (record.phase != LocalDevicePairingPhase.APPROVED || requested.sdkIdentity == null || !requested.admission.admitted)
+            refuse(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        val readmission = requested.readmission
+        if (readmission == null) {
+            if (requested.purpose != LocalDevicePairingProfileV2.PURPOSE || requested.admission.revision.value != 0L)
+                refuse(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        } else {
+            if (requested.purpose != LocalDeviceReadmissionProfileV1.PURPOSE)
+                refuse(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+            val expected = LocalDevicePairingDefinition.captureReadmission(readmission).copyWireBytes()
+            val retained = requested.copyWireBytes()
+            try { if (!expected.contentEquals(retained)) refuse(SelfOwnedInstallationFailureV1.CONFLICT) }
+            finally { expected.fill(0); retained.fill(0) }
+        }
         // This is genuine consumption eligibility, not original approval/receipt DATA.
-        requireSdkBranchNamespaceForAuthority(requested, anchor.snapshotOriginal())
+        requireSdkBranchNamespaceForAuthority(requested, preReadSnapshot ?: anchor.snapshotOriginal())
     }
 
     /** Separately explicit terminal DATA ceremony. Expiry does NOT authorize or perform it.
@@ -376,7 +457,8 @@ internal class AndroidLocalCompanyDevicePairings(
         val challenge = LocalDevicePairingChallenge.fromNative(body); val target = body.requested().target
         if (proof.originalActionId != body.originalActionId || proof.challengeDigest != challenge.challengeDigest ||
             proof.deviceId != target.admission.deviceId || proof.keyId != target.keyId || proof.descriptorDigest != target.descriptorDigest ||
-            proof.sdkIdentityDigest != body.requested().sdkIdentity?.descriptorDigest)
+            proof.sdkIdentityDigest != body.requested().sdkIdentity?.descriptorDigest ||
+            proof.value.readmission != (body.requested().readmission != null))
             refuse(SelfOwnedInstallationFailureV1.CONFLICT)
         val message = NativeDevicePairingWireV1.possessionMessage(challenge); val point = target.copyPublicPoint(); val signature = proof.copySignature()
         try { if (!AndroidP256Primitives.verify(point, message, signature)) refuse(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED) }
@@ -386,12 +468,18 @@ internal class AndroidLocalCompanyDevicePairings(
     private fun requireGenuineCohostCensus(requested: LocalDevicePairingDefinition, actual: OriginalNativeHistorySnapshot) {
         owner.requireOriginalDeviceAdmissionCensusNative(requested, actual)
     }
-    private fun requireCurrentOrigin(record: NativeDevicePairingRecordV1) {
-        val actual = anchor.snapshotOriginal(); requireOrigin(record.body.origin, actual, currentCut = true)
+    private class VerifiedOrigin(val actual: OriginalNativeHistorySnapshot, val company: SelfOwnedCompanyStateView)
+
+    private fun requireCurrentOrigin(record: NativeDevicePairingRecordV1,
+        preReadCompany: SelfOwnedCompanyStateView? = null,
+        preReadSnapshot: OriginalNativeHistorySnapshot? = null): VerifiedOrigin {
+        val actual = preReadSnapshot ?: anchor.snapshotOriginal()
+        val company = requireOrigin(record.body.origin, actual, currentCut = true, preReadCompany = preReadCompany)
         // Covers prove, consent/authentication, and before/after the actual root signature,
         // including a retained incompatible action that predates namespace enforcement.
         requireSdkBranchNamespaceForAuthority(record.body.requested(), actual)
-        requireGenuineCohostCensus(record.body.requested(), actual)
+        if (preReadSnapshot == null) requireGenuineCohostCensus(record.body.requested(), actual)
+        return VerifiedOrigin(actual, company)
     }
     /** Non-mutating native authority preflight only. Legacy/public historical DATA is not
      * rewritten or reauthorized. Pending native consumption may keep this immutable origin;
@@ -404,7 +492,7 @@ internal class AndroidLocalCompanyDevicePairings(
             return // Preserve the non-SDK V1 ceremony.
         }
         val native = actual.record
-        if (native.recordFormat != SelfOwnedNativeHistoryWireV2.MASTER_SDK_ORIGINAL_RECORD_FORMAT)
+        if (native.recordFormat < SelfOwnedNativeHistoryWireV2.MASTER_SDK_ORIGINAL_RECORD_FORMAT)
             refuse(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
         val master = native.masterSdkOriginal ?: refuse(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         // anchor's genuine authenticated read already compared full canonical allocation
@@ -435,7 +523,8 @@ internal class AndroidLocalCompanyDevicePairings(
             return try { expectedBytes.contentEquals(actualBytes) } finally { actualBytes.fill(0) }
         } finally { expectedBytes.fill(0) }
     }
-    private fun requireOrigin(origin: NativeDevicePairingOriginV1, actual: OriginalNativeHistorySnapshot, currentCut: Boolean) {
+    private fun requireOrigin(origin: NativeDevicePairingOriginV1, actual: OriginalNativeHistorySnapshot,
+        currentCut: Boolean, preReadCompany: SelfOwnedCompanyStateView? = null): SelfOwnedCompanyStateView {
         requireOperationalOriginal(actual)
         val native = actual.record; val definition = checkNotNull(native.definition)
         if (origin != origin.copy(coordinates = native.allocation.coordinates) || native.allocation.digest != origin.allocationDigest ||
@@ -444,20 +533,57 @@ internal class AndroidLocalCompanyDevicePairings(
             definition.definition.authorityEpoch != origin.authorityEpoch || currentCut &&
             (native.parent != origin.preparationParent || actual.recordDigest != origin.preparationAnchorDigest))
             refuse(SelfOwnedInstallationFailureV1.CONFLICT)
-        val original = requireOriginal(); val company = companyState(); val rootBytes = company.original.root.copyWireBytes()
+        val original = requireOriginal(); val company = preReadCompany ?: companyState(); val rootBytes = company.original.root.copyWireBytes()
         val rootDigest = try { sha256(rootBytes) } finally { rootBytes.fill(0) }
         if (origin.rootId != original.original.rootId || origin.rootKeyId != original.original.key(SelfOwnedNativeKeyRoleV1.ROOT).keyId ||
             origin.rootDocumentDigest != rootDigest || origin.foundingActionId != original.original.actionId ||
             origin.headAuthorityId != original.headAuthorityId || origin.headEnrollmentId != original.headEnrollmentId ||
             origin.rootFingerprint != custody.rootFingerprint()) refuse(SelfOwnedInstallationFailureV1.CONFLICT)
+        return company
     }
-    private fun requirePreparedHeadCurrent(record: NativeDevicePairingRecordV1) {
-        val company = companyState(); val head = company.head; val prepared = record.body.preparedHead
-        if (!head.enabled || head.accountRevision != prepared.accountRevision || head.credentialRevision != prepared.credentialRevision ||
-            head.name != prepared.headName || head.login != prepared.headLogin || company.original.revision < prepared.retainedRevision ||
-            environment.bootCount != prepared.osBootCount || work.clock() >= (record.approvedHead?.deadlineElapsedMillis ?: record.consent?.deadlineElapsedMillis ?: prepared.deadlineElapsedMillis))
+    private enum class ApprovalUse(val refusalLabel: String) {
+        DELIVERY("approval delivery"), ADMISSION("admission"),
+    }
+
+    private enum class ApprovalGuard {
+        CURRENT_ORIGIN, PREPARED_HEAD, APPROVAL_EXPIRY, PREPARED_OBSERVATION,
+        CURRENT_ISSUANCE, CURRENT_HEAD_CONSENT, RETAINED_ENDORSEMENT, DELIVER_ORIGINAL,
+    }
+
+    private inline fun <T> observeApprovedDelivery(guard: ApprovalGuard, check: () -> T): T =
+        try { check() }
+        catch (failure: SelfOwnedFailureV1) {
+            reportApprovalGuard(ApprovalUse.DELIVERY, guard, failure.reason)
+            throw failure
+        }
+
+    private fun reportApprovalGuard(use: ApprovalUse, guard: ApprovalGuard, reason: SelfOwnedInstallationFailureV1) {
+        try { work.platform.info("Native device ${use.refusalLabel} refusal: ${guard.name}/${reason.name}") }
+        catch (_: Throwable) { /* The original refusal still owns delivery and native cleanup. */ }
+    }
+
+    private fun requirePreparedHeadCurrent(record: NativeDevicePairingRecordV1, observeFor: ApprovalUse? = null,
+        preReadCompany: SelfOwnedCompanyStateView? = null): LocalAuthenticationObservation {
+        val company = preReadCompany ?: companyState(); val head = company.head; val prepared = record.body.preparedHead
+        val guard = when {
+            !head.enabled || head.accountRevision != prepared.accountRevision || head.credentialRevision != prepared.credentialRevision ||
+                head.name != prepared.headName || head.login != prepared.headLogin || company.original.revision < prepared.retainedRevision ||
+                environment.bootCount != prepared.osBootCount -> ApprovalGuard.PREPARED_HEAD
+            work.clock() >= (record.approvedHead?.deadlineElapsedMillis ?: record.consent?.deadlineElapsedMillis ?: prepared.deadlineElapsedMillis) ->
+                ApprovalGuard.APPROVAL_EXPIRY
+            else -> null
+        }
+        if (guard != null) {
+            if (observeFor != null) reportApprovalGuard(observeFor, guard, SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
             refuse(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
-        requireObservation(record, observe())
+        }
+        val observation = observe()
+        try { requireObservation(record, observation) }
+        catch (failure: SelfOwnedFailureV1) {
+            if (observeFor != null) reportApprovalGuard(observeFor, ApprovalGuard.PREPARED_OBSERVATION, failure.reason)
+            throw failure
+        }
+        return observation
     }
     private fun requireObservation(record: NativeDevicePairingRecordV1, observation: LocalAuthenticationObservation) {
         val prepared = record.body.preparedHead

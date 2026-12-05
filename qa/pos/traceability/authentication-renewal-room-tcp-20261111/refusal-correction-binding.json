@@ -1,0 +1,67 @@
+{
+  "failed_revision": "9f8284a9ea84f8c02e9e6331922430223106195b",
+  "stage": "jvmTest",
+  "counts": {
+    "tests": 20,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "build_result": "BUILD FAILED in 4m 30s",
+  "log_sha256": "3395e899c5025330109994b72e32103729ee3b2e199d828da0c381a346244cac",
+  "suites": [
+    {
+      "suite": "AuthV1StoredServiceFrozenSlicesTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "863d84614b62dcbf5d755351520b5ca6e77fd1ea39a73d6c7f1af6f2615789cd"
+    },
+    {
+      "suite": "RoomAdministrationClientRetirementFrozenSlicesTest[jvm]",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "719810a08a577b8755beb8f6994e1f01e4219e9330e723db3df88067ddf28043"
+    },
+    {
+      "suite": "RoomAuthenticationClientRetirementFrozenSlicesTest[jvm]",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "c6973591bf03576612577656addae6696c98cd0db1bbe56d45b2d7fa1025a2fb"
+    },
+    {
+      "suite": "RoomAuthenticationObservationRaceFrozenSlicesTest[jvm]",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "dfff22f37e62c8da363af503e60a39e95365ec00fb42fc3610be40166350298e"
+    },
+    {
+      "suite": "RoomAuthenticationReopenFrozenSlicesTest[jvm]",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "3a3c81394e79efb961fcdecd6c93d04882a44d7037c2029a40a11d3031bd673b"
+    },
+    {
+      "suite": "RoomAuthenticationTcpFrozenSlicesTest[jvm]",
+      "tests": 6,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "fc778ea61ffc3910f678c6afd481b80b78ff8e77545e8d6a640a0397c354f15a"
+    }
+  ],
+  "failure": "New renewal executor did not catch the official SDK RpcFailure(kind=Unauthorized) from the intended old-binding refusal. Both original and successor Room issuance snapshots were observed; later assertions were not reached. Host subsequently timed out waiting for the failed Client and completed grouped close.",
+  "correction": "Require RpcFailureKind.Unauthorized, plus the unchanged Ready physical-connection check and server-side refusal counter; no broad exception/timeout acceptance. All frozen expectations and production unchanged.",
+  "file": "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpRenewalSlice.kt",
+  "before_sha256": "6e5b77f8c3bca5b3bf859fdbf1aa3a82af0af522c6740b67244e812aa019f8f2",
+  "after_sha256": "1faad51600ef23e0bc0453977f5e6bf3b9d4bbea1bfbb46e0246cbb27cda4944"
+}

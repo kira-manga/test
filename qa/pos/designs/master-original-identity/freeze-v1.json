@@ -1,0 +1,82 @@
+{
+  "specification": "master-original-identity",
+  "version": "1.0.0",
+  "state": "FROZEN",
+  "frozen_utc": "2026-11-03T19:56:55.210604+00:00",
+  "execution_state": "NOT RUN",
+  "cases": [
+    "MOI-01",
+    "MOI-02",
+    "MOI-03",
+    "MOI-04",
+    "MOI-05",
+    "MOI-06",
+    "MOI-07",
+    "MOI-08",
+    "MOI-09",
+    "MOI-10",
+    "MOI-11",
+    "MOI-12"
+  ],
+  "binding": "Cases, inputs, assertions and expected outcomes are immutable v1 specification inputs. Capture-first public native symbols bind to their first genuine observations; all results remain unexecuted.",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 13553,
+      "sha256": "95f3bb7a5ba8f077e3570442f9804d264bea6832c62ccfa2df1912cd0072ffa9"
+    },
+    {
+      "path": "cases-v1.md",
+      "bytes": 15457,
+      "sha256": "601690f0a7be5fc81f23336d072d897b47635c8c7227c4f9ce951e50ea33d41f"
+    },
+    {
+      "path": "fixtures-v1.json",
+      "bytes": 5505,
+      "sha256": "955f8583d872957980b7f47151b555762f0adc58ba149f144e0a93145d1b61d7"
+    }
+  ],
+  "requirement_sources": [
+    {
+      "path": "qa/pos/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "bytes": 46953,
+      "sha256": "a93c23e7a3c152e7ab16d3a00c5a337aa9af1c7dd5256f893610e7040e9ef6ba"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "bytes": 87355,
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "bytes": 27227,
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "bytes": 1778,
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e"
+    }
+  ],
+  "revision_policy": "Retain v1 and all outcomes; publish separately derived v2 rationale before any corrected assertions are executed."
+}

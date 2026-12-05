@@ -1,0 +1,82 @@
+{
+  "specification": "new-device-branch-namespace",
+  "version": "1.0.0",
+  "state": "FROZEN",
+  "frozen_utc": "2026-11-03T20:22:06.392636+00:00",
+  "execution_state": "NOT RUN",
+  "case_ids": [
+    "NBN-01",
+    "NBN-02",
+    "NBN-03",
+    "NBN-04",
+    "NBN-05",
+    "NBN-06"
+  ],
+  "scope": "Requirements-only shared DATA/controlled-gateway derivation and refusal specification, with separate native negative requirements. No application/native custody/storage/admission/transport/restart qualification claim.",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 10672,
+      "sha256": "20a5fe487875ef015d0c7298fbe5da58849667680d14c50ed48907abe009177c"
+    },
+    {
+      "path": "fixtures-v1.json",
+      "bytes": 22326,
+      "sha256": "43813660fc93f890f529817dd466e6e74049e1b7f82f87be86c291cd0438e2cc"
+    }
+  ],
+  "requirement_sources": [
+    {
+      "path": "qa/pos/contracts/new-device-branch-namespace-v1.md",
+      "bytes": 2654,
+      "sha256": "345fe42ab8a0b688a52adc3d01ffc7bc1c711439e994e3615184309f87600087"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "bytes": 46953,
+      "sha256": "a93c23e7a3c152e7ab16d3a00c5a337aa9af1c7dd5256f893610e7040e9ef6ba"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "bytes": 1778,
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e"
+    }
+  ],
+  "fixed_numeric_expectations": {
+    "canonical_appId_utf8_bytes": 135,
+    "device_appended_invalid_appId_utf8_bytes": 172,
+    "incompatible_new_effect_count_at_each_specified_boundary": 0
+  },
+  "dynamic_input_binding": "Capture and retain complete valid synthetic public historical originals/intents/definitions/Master originals/completed replies and their exact fields/bytes before comparison. Respect actual approved public codec/profile and other independently frozen valid input prerequisites. No fake opaque identity, edited snapshot AppId, new incompatible acquisition or implementation-derived expected result.",
+  "historical_preservation": "Exact completed original DATA/read/export/replies stay available without rewrite/relabel/replacement/retry/upgrade or new authority. Shared incompatible NEW response/proof/successor attempt markers refuse; native NEW response/successor signing refuses separately.",
+  "retained_lifecycle_oracles": "This new canonical scope/AppId carrier may compose with unchanged previously independently frozen valid lifecycle assertions. Preserve prior input versions and outcomes; a new-carrier result cannot relabel earlier failures.",
+  "unresolved_public_fact_ids": [
+    "NBU-01",
+    "NBU-02",
+    "NBU-03",
+    "NBU-04",
+    "NBU-05",
+    "NBU-06"
+  ],
+  "evidence_boundary": {
+    "shared_controlled": "Only derivation/refusal ordering and exact DATA preservation at the exercised controlled boundary.",
+    "non_device_production": "#59, separate genuine production integration evidence required",
+    "device_execution": "#63, separate applicable emulator/simulator/physical evidence required"
+  },
+  "revision_policy": "Retain this freeze and all outcomes. Corrections require a separately versioned requirements-derived rationale before changed inputs/assertions execute. Never weaken earlier frozen expected results."
+}

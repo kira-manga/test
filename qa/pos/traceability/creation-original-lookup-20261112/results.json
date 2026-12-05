@@ -1,0 +1,3394 @@
+{
+  "source_revision": "d107526a94460098bde69941713afddb384d0a6f",
+  "exit_code": 0,
+  "gradle_selection": [
+    ":core:security:jvmTest",
+    ":core:database:jvmTest",
+    ":adapters:local-rpc:jvmTest",
+    ":adapters:app-gateway:jvmTest",
+    ":ui:app:jvmTest",
+    ":core:database:compileAndroidMain",
+    ":core:database:compileKotlinIosArm64",
+    ":core:database:compileKotlinIosSimulatorArm64"
+  ],
+  "focused_creation_lookup_execution": "NOT_RUN; no independent creation-original lookup qualification is claimed",
+  "modules": {
+    "core/security": {
+      "task_log": [
+        "> Task :core:security:jvmTest"
+      ],
+      "counts": {
+        "tests": 447,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 24
+      },
+      "suites": [
+        {
+          "name": "LocalNativeCredentialThrottleSharedSlicesTest[jvm]",
+          "xml_sha256": "df5fd1c3f1e226132811dade76d8863f8a8e1abdbb23fd2c493db482621ecfd8",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "HistoricalLifecycleAuthorizationV2Test[jvm]",
+          "xml_sha256": "94143a16d4e81b2640b05678a198c1f4ee3f5837da54f0282d1c1bf9763c7689",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "QualifiedArrivalMatchingV1FrozenUnitSlicesTest[jvm]",
+          "xml_sha256": "2fd1c60c29d98ec3e092a54e747b3ba5e65dd355acbba8699808cc6a16f5fe8b",
+          "tests": 26,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "NativeSerialPrivateRequestRepresentationSlicesTest[jvm]",
+          "xml_sha256": "98371506e6e56567435999f6d036ff82e77c6923f8ef92b02a74a5e843ec3ec0",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CatalogOriginalPublicationMembershipPortableSlicesTest[jvm]",
+          "xml_sha256": "a3c552d8a5eeb9794ef3e615ffb31418606cae0267d92a4cc61162ee8d2590e6",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalSerialRegistrationReservationSlicesTest[jvm]",
+          "xml_sha256": "2c73ace5c5059fc43142f891a343c7bdca3501db5f170ca6fe133c59d62daf66",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalSerialCustodyRepresentationSlicesTest[jvm]",
+          "xml_sha256": "e047bd8797855eb4eb30f8b46d85d87933538ae89af252cf13c36a4b5a14d6e7",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "TrainingLiveCompositionProfileSupportingTest[jvm]",
+          "xml_sha256": "286225489aa4529af7a9cd9c4b04bc4b683e529d416d90c6405ebd80b64e4636",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalDeviceAdmissionEvidenceFrozenTest[jvm]",
+          "xml_sha256": "df5227e6a4f2f747dec31f0daf913fba2ce097b49bff9b9e97a2da373b29bf49",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "MasterBoundDevicePairingFrozenDataSupportTest[jvm]",
+          "xml_sha256": "1b93957c90d662298b4b3277cd4a9bbe64320b4d240d1a5cb285ba893bba4061",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "InstalledIdentityCompatibilityV2ContractTest[jvm]",
+          "xml_sha256": "f324bc85c2e3c654b5413d2c503c0e328b27a99179fd754dd153b8cfdf16f32a",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalSerialRegistrationContentSlicesTest[jvm]",
+          "xml_sha256": "4f766a92bfd5f06bb6bfc175a1e61ca2f0256e259ae14942a6a641df2adab158",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CapturedInvoiceMatchingProvisioningSerializationSupportingTest[jvm]",
+          "xml_sha256": "98fc46a51b1c3d9ed9a633e74ef76d4f71d2ad9ece16854d7177656ecc24a8c3",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CapturedInvoiceMatchingAuthorizationSupportingTest[jvm]",
+          "xml_sha256": "2afee423a588add0bbb5ca533e8afb760b19d9e1331f4ddd8ecf8ebfd0a2cbdc",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ApprovalFinalBindingTest[jvm]",
+          "xml_sha256": "ac6a32c2373fccba1c9344160a469688cd6a3d24ff90c56843ddb1f28a0fd930",
+          "tests": 12,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ApprovalTest[jvm]",
+          "xml_sha256": "ee1c4b1ca1ab144a614071cf5a8901ee6f7b8c56ae723991747726e5a1af9687",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "AuthorizationAmountOracleTest[jvm]",
+          "xml_sha256": "137a6efdbf88066706bf4564328d17669b922457d671e938498ab0d5e178b2d0",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "AuthorizationTest[jvm]",
+          "xml_sha256": "3ac81042a5452127ac685fe747185bc532986634b22a18a5d94c8f0884d2ce84",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CurrentIdentityTest[jvm]",
+          "xml_sha256": "af7f2db2d0310b4d1910bfc53bc7fa206c7c76719142635f04d1f148d94f6b38",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "DigestTest[jvm]",
+          "xml_sha256": "19e563f9e0f87799450f157dae27d0fd30f7ab63becebb00c27b1438bc6c1c5a",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "JvmLocalPasswordHasherTest[jvm]",
+          "xml_sha256": "224709d0d365028dc09c2fd8ed7e31f3c48d159c64f14c103cdee5d2a1f73c34",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalAccessIssuanceTest[jvm]",
+          "xml_sha256": "2ac1296eb922541bee160ffd5188411421b71f96391f0ade59203e518c31473d",
+          "tests": 31,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalAccessSecretVerificationTest[jvm]",
+          "xml_sha256": "b92295499dad29324ecc60f1d9e4f6528b02bb9826b685d14b16a4c4c50ebd70",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalPasswordHasherPortableRegressionTest[jvm]",
+          "xml_sha256": "ec222eff0760f1de28c6d61314cb936bccd1bac026f3751608aebf34f3d4f696",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "PrincipalAndSessionTest[jvm]",
+          "xml_sha256": "c6385f8189bfaab02eebb89b0f40de287da2b6f703c1eb88280da22f52c190e6",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ProjectionAndRecoveryTest[jvm]",
+          "xml_sha256": "25c469e06d0ff35a969d0a6a5b291ac36814dfc311ee5721b18b111ad240b32e",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ProtectedLocalStorageTest[jvm]",
+          "xml_sha256": "099001083c02e6fbfeef38b555191733b8f77503eab68b9c41c9ce6e0be4b8ee",
+          "tests": 29,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SecurityScalarWireTest[jvm]",
+          "xml_sha256": "9bad85c3455840b74a7a8665e86d5c370deb49ed7b3ba70ec77a297da8947ff2",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ThrottleTest[jvm]",
+          "xml_sha256": "461cb185ea969207a3d6d75b3b75bf03c2f1f9aeb815991030d66300302e2450",
+          "tests": 12,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "AndroidApi24V1CommonSlicesTest[jvm]",
+          "xml_sha256": "3df5527ffb7bd4f479781e71e9507d777941f8244abfde11a0db42fabd49fdab",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ApprovalProvenanceV1FrozenUnitSlicesTest[jvm]",
+          "xml_sha256": "f9ae8060b9cde0031241021ecba240900aaec9efea423dd9e16244dfa90ce6b2",
+          "tests": 17,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "AuthStorageV1ProfileContractTest[jvm]",
+          "xml_sha256": "0c5bd672c358e54e8184bae0aea93b80026e8e5c5ec49d13e82c44b5372b3179",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ControlledSnapshotV3Test[jvm]",
+          "xml_sha256": "4cf5b6c2023fe0d27d90fbc353ab20efdea39cac9e6f86b44541470d4eec2634",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "InstalledIdentityV2ContractTest[jvm]",
+          "xml_sha256": "fbbbabe70cd86bea8b4fdfdf345eac0f85b09475740ca4b2b5cbb2b3fcf9b588",
+          "tests": 17,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "IosInstalledIdentityNativeBoundaryV1Test[jvm]",
+          "xml_sha256": "641ceb33b5ea75fa60965d0c8fe5151aec7adee2ff5758aead8b0de448b9766c",
+          "tests": 17,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "MacKeychainSecureIdentityStoreNativeTest[jvm]",
+          "xml_sha256": "9ce085af77f7dcbb9d4edad9d566a56d8837fa07e014d467fb6a18431398a770",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 9
+        },
+        {
+          "name": "LocalMasterOriginalDataSupportingSlicesTest[jvm]",
+          "xml_sha256": "7e3294f9a0250be7730790670a57345e4d18a0c03a0f04fbe77521bb94145423",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "OfflineSignatureCompatibleFrozenSlicesTest[jvm]",
+          "xml_sha256": "f9d2911fc95a14a1f3c184767c5aeffe85729213481d68e8b401aabe7f58329b",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RpcFactoryIdentityDataSlicesTest[jvm]",
+          "xml_sha256": "19c09f5a8c5a2b33512271132aef55aecb9127d3bc6277dc570fa552a6ce1975",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RpcFactorySdkOriginalDataSupportingTest[jvm]",
+          "xml_sha256": "d954c85e3542ec3ec74c24708bb834c4d10568f34900a1c5cffb4e0b7fe41427",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "NativeSdkAssociationV1CodecBufferSlicesTest[jvm]",
+          "xml_sha256": "26c4c98cf678f801b49f3c5d9a1ba46e2dc5194ee8f34cafc43aadc5fbc0bfdf",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "NativeSdkAssociationV1DataSlicesTest[jvm]",
+          "xml_sha256": "0dd6cb6722cba499c23c23c2eda63d68accd531eb9553d2908608aebf3816c25",
+          "tests": 19,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CurrentSupplierRecoveryGrantSupportingTest[jvm]",
+          "xml_sha256": "9cc28386596e8ef68792a079944db2bfc87f01e5f94f3f87fda542223d33c895",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "WindowsDpapiSecureIdentityStoreNativeTest[jvm]",
+          "xml_sha256": "b0124a7fa69a846d93a894d221a23a91df94f6752b2af9bd535edc4774a02256",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 10
+        },
+        {
+          "name": "WindowsOriginalAesGcmNativeSupportingTest[jvm]",
+          "xml_sha256": "798d2dea22c5cb8152dfade3a1f74b2d4980e8f7c15ecb9cd7352b382d3bccf9",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 5
+        }
+      ],
+      "skipped_methods": [
+        {
+          "class": "com.ukkera.pos.security.independent.mackeychain.MacKeychainSecureIdentityStoreNativeTest",
+          "method": "mackc007SameProcessConcurrentPutIfAbsentHasExactlyOneWinner[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.independent.mackeychain.MacKeychainSecureIdentityStoreNativeTest",
+          "method": "mackc005InputsAndOutputsAreDefensiveCopies[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.independent.mackeychain.MacKeychainSecureIdentityStoreNativeTest",
+          "method": "mackc003EmptyCycleAndLargeBinaryValuesRoundTripExactly[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.independent.mackeychain.MacKeychainSecureIdentityStoreNativeTest",
+          "method": "mackc006DeleteRemovesExactRecordAndIsIdempotent[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.independent.mackeychain.MacKeychainSecureIdentityStoreNativeTest",
+          "method": "mackc009DistinctNamespacesDoNotCollideOrLeak[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.independent.mackeychain.MacKeychainSecureIdentityStoreNativeTest",
+          "method": "mackc001NonMacSkipsAndMacOpensGenuineStore[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.independent.mackeychain.MacKeychainSecureIdentityStoreNativeTest",
+          "method": "mackc008IndependentOpenInstancesShareDurableStore[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.independent.mackeychain.MacKeychainSecureIdentityStoreNativeTest",
+          "method": "mackc002AbsentNamespaceReadsNullAndDeletesFalse[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.independent.mackeychain.MacKeychainSecureIdentityStoreNativeTest",
+          "method": "mackc004ExistingWinnerIsReturnedAndNeverReplaced[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.independent.windowsdpapi.WindowsDpapiSecureIdentityStoreNativeTest",
+          "method": "wdpapi002AbsentNamespaceReadsNullAndDeletesFalse[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.independent.windowsdpapi.WindowsDpapiSecureIdentityStoreNativeTest",
+          "method": "wdpapi005InputsAndOutputsAreDefensiveCopies[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.independent.windowsdpapi.WindowsDpapiSecureIdentityStoreNativeTest",
+          "method": "wdpapi007SameProcessConcurrentPutIfAbsentHasExactlyOneWinner[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.independent.windowsdpapi.WindowsDpapiSecureIdentityStoreNativeTest",
+          "method": "wdpapi003EmptyCycleAndLargeBinaryValuesRoundTripExactly[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.independent.windowsdpapi.WindowsDpapiSecureIdentityStoreNativeTest",
+          "method": "wdpapi009DistinctNamespacesDoNotCollideOrLeak[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.independent.windowsdpapi.WindowsDpapiSecureIdentityStoreNativeTest",
+          "method": "wdpapi001NonWindowsSkipsAndWindowsOpensGenuineStore[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.independent.windowsdpapi.WindowsDpapiSecureIdentityStoreNativeTest",
+          "method": "wdpapi008IndependentOpenInstancesShareDurableStore[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.independent.windowsdpapi.WindowsDpapiSecureIdentityStoreNativeTest",
+          "method": "wdpapi004ExistingWinnerIsReturnedAndNeverReplaced[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.independent.windowsdpapi.WindowsDpapiSecureIdentityStoreNativeTest",
+          "method": "wdpapi010ExactSyntheticRecordIsHkcuDpapiCiphertext[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.independent.windowsdpapi.WindowsDpapiSecureIdentityStoreNativeTest",
+          "method": "wdpapi006DeleteRemovesExactRecordAndIsIdempotent[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.supporting.windowsaead.WindowsOriginalAesGcmNativeSupportingTest",
+          "method": "waead04IndependentKeyCannotAuthenticate[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.supporting.windowsaead.WindowsOriginalAesGcmNativeSupportingTest",
+          "method": "waead03ExistingOnlyReopenPreservesCipherAndProfile[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.supporting.windowsaead.WindowsOriginalAesGcmNativeSupportingTest",
+          "method": "waead01ExactBinaryRoundTrips[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.supporting.windowsaead.WindowsOriginalAesGcmNativeSupportingTest",
+          "method": "waead02TamperingReturnsNoPlaintext[jvm]"
+        },
+        {
+          "class": "com.ukkera.pos.security.supporting.windowsaead.WindowsOriginalAesGcmNativeSupportingTest",
+          "method": "waead05MalformedFrameRefusedWithoutPoisoningFixture[jvm]"
+        }
+      ]
+    },
+    "core/database": {
+      "task_log": [
+        "> Task :core:database:jvmTest"
+      ],
+      "counts": {
+        "tests": 1096,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "name": "LocalMasterRpcSupplierResourceSessionCutoffSupportingTest[jvm]",
+          "xml_sha256": "e68b8cff1ded6595e800ec5321a40039edc205e36db0d80d09b75188369bfeb2",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RetailOrderRpcV1ProtocolCarrierSupportingTest[jvm]",
+          "xml_sha256": "574da29eaea3ed4810469c043ff12985b0e468d76a1b5367510eb515bae4fc79",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "PricingOriginalWorkflowV1UnavailableRoomTest[jvm]",
+          "xml_sha256": "21f765b77e2ca58b0339e846959806c41461096c27ae72bb0444c7a49b6f4736",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CatalogProductVersionFrozenUnavailableRoomTest[jvm]",
+          "xml_sha256": "13d341eab03c62680310ed5f4ab9f0dc84cfd661aa86887a9390674797e26394",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RuntimePolicyActivationAuditValueFrozenTest[jvm]",
+          "xml_sha256": "dc8cdd04f68bae51bee3764cfcf165e88f34441f89935f3cc5d2a3c2140e00e8",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalMasterRpcSupplierWireCodecSupportingTest[jvm]",
+          "xml_sha256": "5703bad639fa0567f6c1490daf2d3d49a45b878c991fe6a9af8ab6932a9ed56a",
+          "tests": 22,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ConfigurationStaleOriginalCleanHandlerSlicesTest[jvm]",
+          "xml_sha256": "0802d1d7fa9c1fa0dd36859089c2a245d1aef6d06b158159f0911937ac93e027",
+          "tests": 55,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "EmployeePolicyFocusedFrozenSessionTest[jvm]",
+          "xml_sha256": "abc263e5b35828d798975f508426ba3b8f04a4cf878e326dc2a209d6b797b360",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CatalogReleaseSourceFrozenUnavailableRoomTest[jvm]",
+          "xml_sha256": "026bf86a3d0215186a1e545e291690419edb3c7f0bcc0976ac18c34deac1180a",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "AdmittedDeviceWithdrawalV2SupplementaryTest[jvm]",
+          "xml_sha256": "2c34a33b53044fc0657d46b5bc3161416f06bcd7b4e32b38b362cda7b956311c",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodTableAssignmentRpcV1ProcedureSupportingTest[jvm]",
+          "xml_sha256": "3e258c1a730e4b0661e3d012b5ebafc1c11e709ba6d7c53c2eff0fb18c798f4d",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ApprovalRetirementNoAdmissionEndpointSchedulingTest[jvm]",
+          "xml_sha256": "286aeadddf1411b54bd8c98bec91e42819c87f4e09a9a310f81776c1306e8c9d",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "StockTransferRpcV1ProcedureSupportingTest[jvm]",
+          "xml_sha256": "10699bdf025d37570fbe0b766dc95ccbdb12d1b400ddb46c6af9d030bffc58e6",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodPaymentAlreadyAppliedClosedDataTest[jvm]",
+          "xml_sha256": "0c6c69a9948397845b63e0b116542075700f6a713f2244dd3255990ff862c7ab",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "NativeFoodCheckRefusalProfileSupportingTest[jvm]",
+          "xml_sha256": "58a88c00a798b193bfabd57858aaa957defa8cbb42316bb52443963c0a0d5b1e",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "NativeFoodRejectionAdmissionSupportingTest[jvm]",
+          "xml_sha256": "3e04c26b99f67aba75f6e0e85ea3f8e09c9130cc4cd65258e9509782f8f0955d",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalMasterRpcAuthenticationExchangeFenceSupportingTest[jvm]",
+          "xml_sha256": "70613c328c7e86bce515c8dbfbd176c77a66be7b1c518c951d3c813403436771",
+          "tests": 16,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "Pay10PaymentCorrectionsFixedProfileSupportingTest[jvm]",
+          "xml_sha256": "10223b4d225eaa1bb4b08b805f45fd7e415ff0be81633ff1e494d0ffc64e88e3",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ApprovalRetirementNoAdmissionRepresentationTest[jvm]",
+          "xml_sha256": "a5a967c33d8b69a8dd4f74e22432581881c07f84066552af5a1a2fac070e65e5",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CatalogActivationMembershipV1UnavailableIntegrationTest[jvm]",
+          "xml_sha256": "ffb83c5f59794a2e7539042cff77c5e88ab408c3c664006d9ac1eb714ada91e6",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ApprovalCrossSessionRepresentationTest[jvm]",
+          "xml_sha256": "415253fa9a4890df591e36e41b0f5c14ceb42fec017a4c21ac58830baa4073c1",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ApprovalHistoryCanonicalFrameSlicesTest[jvm]",
+          "xml_sha256": "098a41f044bfe2ee0b87733b7efba55e757920e55076d9b2f752f9e163f5a35d",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ApprovalHistoryUseBindingSlicesTest[jvm]",
+          "xml_sha256": "8cd4b499d50c5c37ec402dfbd48989f3362b0e0b22cadfca2a8b6b14d9fcb4f2",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ApprovalRetirementRepresentationTest[jvm]",
+          "xml_sha256": "ebbdb5634d5e874d0b497f18cff356ee35e8974b0bda3faa1bf19092e67c6bd1",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "AtomicMasterReadRefusalTest[jvm]",
+          "xml_sha256": "a58b423222b51236976e897aed0ad22d2d7c8b63730a2e6d9c154868d77692e7",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "AtomicMasterStoreTest[jvm]",
+          "xml_sha256": "48ebcdfe9dbe3cb8ab611799dde2c57e5efa00f2b215d321b222f60c97bc25e1",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "AuthV1StoredServiceFrozenSlicesTest[jvm]",
+          "xml_sha256": "3968bb1c6a5242d1ba027aed2b5daa88feca4dc50225ee2d18d3709688172213",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CashClosingRejectionCandidateSlicesTest[jvm]",
+          "xml_sha256": "3c22810eea46fc7bc942d129f2489b8846ed53ef5d302e4cb1d0e83f911cd8c1",
+          "tests": 18,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CashStoreIntegrationTest[jvm]",
+          "xml_sha256": "72cd54cab7a0b3fb4c5d3333d435bbef23ea743c3dc5aef06a76375d3b74bb9d",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CheckoutAdmissionDeadlineIntegrationTest[jvm]",
+          "xml_sha256": "742799fd24f671e10eb2e680f0f80405235bc0d88bef85c956033fda411e4ef1",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CheckoutAtomicityIntegrationTest[jvm]",
+          "xml_sha256": "7cc8fe1b42c9cd75a2c54418c8cdba9a0046e35cb0bdc71890fb3e8af24bbc4f",
+          "tests": 26,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CheckoutContractTest[jvm]",
+          "xml_sha256": "4b18364e381375e8dcca7f7b470d9168d1efc8b65f5efc1515f86316127b624d",
+          "tests": 21,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CheckoutPreflightIntegrationTest[jvm]",
+          "xml_sha256": "792a523e72bdab0a0195db8ca1ada62e9eca360f03f7daaeb3ade45dbc9bbe41",
+          "tests": 22,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CheckoutProducerIntegrationTest[jvm]",
+          "xml_sha256": "603c95408b8290447b4799ec0733463202fd5cda2e8b3e20439dd1a7250a35ea",
+          "tests": 20,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CheckoutStoreIntegrationTest[jvm]",
+          "xml_sha256": "811e6ea4e2bb07174b9807fc27bad2182f59e5c32a7ee438083ac3768dd8e208",
+          "tests": 23,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CheckoutTranslationTest[jvm]",
+          "xml_sha256": "0854ffea80f3abb2373c501914f40c5b5ac4bc26bd7ad453afdaec97b25b1787",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CurrentPointKernelIntegrationTest[jvm]",
+          "xml_sha256": "abb19a2e7d525a0fc1647e7bb579329f97f6d2f3bf180c98d95cdbbec2db8ad0",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CurrentPointReadTest[jvm]",
+          "xml_sha256": "57c52f33462063fd13e0b15074cb44a04da33c57850a79fe793cd8e0050b8d81",
+          "tests": 30,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "DurableRoomProfileTest[jvm]",
+          "xml_sha256": "186da35b7f719ed3f874f9513679dc65b1c6982a66bdc7634e639f9eaafbaefa",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "InventoryReceiptStoreIntegrationTest[jvm]",
+          "xml_sha256": "4f6a8367a52d3a8bc52bd94fc17f86ad7fc933698fcb4a2d8e74c32bd3d4d36e",
+          "tests": 23,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "InventoryRetailStoreIntegrationTest[jvm]",
+          "xml_sha256": "0f4ff429f36e8aa3291f18362d3803ffe313cf8c13a588fe941709743488a720",
+          "tests": 23,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "KitchenDisplayPointIntegrityFrozenDaoSlicesTest[jvm]",
+          "xml_sha256": "907600d19030d7090110056f1b6c025ffbd061c71a2bd3e6f8fb6b745f41bad6",
+          "tests": 20,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalAccessBearerSyntaxTest[jvm]",
+          "xml_sha256": "748a436eee2a5b496bfd382ea60c14b72ed95997557bda471ef2cd85a179dcad",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalAccessIssuanceCodecTest[jvm]",
+          "xml_sha256": "9152df9c09314ab10161eb5d406acd1ae2f994d08f74635048b42a83ced7d1b9",
+          "tests": 20,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalAccessIssuanceMigrationTest[jvm]",
+          "xml_sha256": "1db95a6163d3454e43f147952dfa46b692066850a39d7c47c2a71305a3b84cb1",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalMasterRpcSelectiveSessionInvalidationSupportingTest[jvm]",
+          "xml_sha256": "0ef3d3efbc4a2dac43b7357702f2e7808932273cd46be7116a0e812b44b08765",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalMasterRpcSessionRevocationSupportingTest[jvm]",
+          "xml_sha256": "496ddb297b7dfd2efda946d215ffd4fad421f85826f8ed405132a3de09c93f03",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalSerialPrivateOriginAndPolicySlicesTest[jvm]",
+          "xml_sha256": "c0b0a8943372f328e474eb7cb27e5f3f79f1b6ff2b3f6f68a7f6658cb4d36ac3",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "MasterReplacementGuardsTest[jvm]",
+          "xml_sha256": "cbb93e86eda48c8888e171de0a310d7cb15ed53baa1a0e81c95f2bb5a61cd5ef",
+          "tests": 17,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "MasterReplacementMigrationTest[jvm]",
+          "xml_sha256": "398215649f91d7f85670ab1e2929eaf29c6c0109066d6b0b371ae84fa8b2a130",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "MasterReplacementRegressionTest[jvm]",
+          "xml_sha256": "f6932e09cf3f2b5f48fcb948ef9d3484eac93043dabe564019eb58cb4bac37b4",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ProtectedLocalMigrationTest[jvm]",
+          "xml_sha256": "94cad8da58c3ade85ac44065b02a56a47ace0990cd87b4d56217343da106ebaa",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ProtectedLocalSecurityCodecTest[jvm]",
+          "xml_sha256": "50d02f751d31a065693454d71df1020158e574047ce6f6332abd904ecda643f0",
+          "tests": 56,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RetainedCommandCodecTest[jvm]",
+          "xml_sha256": "f3724c002f85df9a5278f8b2eda98cb923d78e74d7f974abca48262e1be6b5c9",
+          "tests": 28,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RetainedCommandReadTest[jvm]",
+          "xml_sha256": "8b0ccddd31a652d123c25b6dc9a7b06a192c52deb2861d0b38bf6aabb2021fa0",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RoomAdministrationClientRetirementFrozenSlicesTest[jvm]",
+          "xml_sha256": "71d4e25a3957961522e21f156a2924f1d54a1dfee531ca04c92c7d704f13ed88",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RoomAuthenticationClientRetirementFrozenSlicesTest[jvm]",
+          "xml_sha256": "ecb32b5f351276cd6a6b0aef1fae318e7781096d75ab71e4112d9eaa4c81e028",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RoomAuthenticationObservationRaceFrozenSlicesTest[jvm]",
+          "xml_sha256": "4ee18f4c063a7cd7722ffc91539a376488db9f42bf3e4c0a1e349d91ce18e94a",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RoomAuthenticationReopenFrozenSlicesTest[jvm]",
+          "xml_sha256": "d2d6349530aea6915c1ca4403db259a0f3ebe11fde280ebe0dcc8cb4d799a1f0",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RoomAuthenticationTcpFrozenSlicesTest[jvm]",
+          "xml_sha256": "57e54c2e6aa1e59732c597b5979722ce003056e7acdd80cfd7434c4a480025f2",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RoomCurrentLocalAuthorizationAtomicityTest[jvm]",
+          "xml_sha256": "92f93aac6d17a40a0e7b4f07ff32cbf563650ff90b8b4a611aefdc4fd0c79875",
+          "tests": 12,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RoomCurrentLocalAuthorizationLifetimeTest[jvm]",
+          "xml_sha256": "05074fc0d667c8f5d4d3276cfad9da94a83736e2be6ad393c4a6bb7e9c1e3d33",
+          "tests": 20,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RoomCurrentLocalAuthorizationTest[jvm]",
+          "xml_sha256": "60a7a20b4859df94490725d0ec5dbd25d1f6d61003ab23bf1e156e534a646dd2",
+          "tests": 17,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RoomLocalAccessConcurrencyTest[jvm]",
+          "xml_sha256": "30cd65b1da3b015d81978bc1caca309fa76b5f4914892ffe1e2b78e3a9809c1a",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RoomLocalAccessIssuanceStoreTest[jvm]",
+          "xml_sha256": "cb70f506f147e8956f96ed64a1c7d0a9431d6d86995b23b3b106d4118e68d214",
+          "tests": 18,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RoomLocalAccessLifetimeTest[jvm]",
+          "xml_sha256": "0c36c0facc3c9e4a2015f8bfab0f62cf536294dd28c52579bfc25c3e52d0dffe",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RoomLocalAccessPrincipalVerifierTest[jvm]",
+          "xml_sha256": "5ab23b00872eaec7081736422e922455e9c0138973cc220c259ce4e6a949ae90",
+          "tests": 21,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RoomLocalSecurityStoreTest[jvm]",
+          "xml_sha256": "ceb544b67d98cb457d184f1792341b1f2875b8c5a82b23d4e5c913c6a70db581",
+          "tests": 31,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RoomNativeDaoScopeCompatibilityTest[jvm]",
+          "xml_sha256": "b913cf87213e3928c59408039e0d9a93714def37ea15ba235285f9ad94eb20e3",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RoomPersistentThrottleStoreTest[jvm]",
+          "xml_sha256": "0db2b65d5938de3ec44fcde680cc4fbc52858928c14eac5cbf1971f31b62f123",
+          "tests": 32,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "StoreBoundaryRegressionTest[jvm]",
+          "xml_sha256": "d3bf66883810b6471eaad5a54c908c0a3c4bbe1029ac1b6a0819bd4958e3e7af",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "StoreCommitFailureTest[jvm]",
+          "xml_sha256": "c70719d1841f75726ee0f7c0c8c24129e78788521c475baf0dac2a14fd909ae2",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "StoreMigrationProfileTest[jvm]",
+          "xml_sha256": "470d1e6397752acb0f1df67d044aa1838fc3374e6f0d3317e4ada7cb60bf8e14",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "StoreProcessRecoveryTest[jvm]",
+          "xml_sha256": "13d89cd6b18abf0efb5c9fb5c26b09bbdae957d8b92b8bd04d40f96bc8e35d3e",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "StoreRecoveryAdversarialTest[jvm]",
+          "xml_sha256": "2c288b97fd11df3a92d94fd881a4be6614059badc23d0c246df83684ac085ccb",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "StoreRecoveryHoldBarrierTest[jvm]",
+          "xml_sha256": "f4daba9656101413476d3e8af90d1882b301ca93ce215079b413470faa07344e",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "StoreWireOracleTest[jvm]",
+          "xml_sha256": "57441771b828546224567bfba67a94c8e09d73587c334ec8245602222fe6d603",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RuntimeHistoryColdDataSupportingTest[jvm]",
+          "xml_sha256": "7bbf658881a61cdea54cc6e3f7633067a727017d67e48901a09d83da471a27fc",
+          "tests": 21,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RuntimeHistoryColdScanMemorySupportingTest[jvm]",
+          "xml_sha256": "afcd1bde4ee513e1987adb0241700fbbe1c9e101c0b556e2becb67a11f5d1cfc",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalMasterLifecycleEventCodecTest[jvm]",
+          "xml_sha256": "769f1432fd72be355a0e4a10f8c02e88cd932bc6bf7c3b810f605683c5275697",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RoomLocalMasterLifecycleDenialTest[jvm]",
+          "xml_sha256": "809e34798aed4013b29643dc7240558a6f082d8812aaba61154b84c3c020e8e1",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RoomLocalMasterLifecycleServiceTest[jvm]",
+          "xml_sha256": "ee595d06b55bb6e1758b91fceb746d83f3adbdae2d4b7651d228c0a52f1b331e",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RuntimeMasterLifecycleEvidenceV2Test[jvm]",
+          "xml_sha256": "d841713f589cdcacf0352f236b4e6bdd67740ce1e25417d52dd9b9ef1e165cf4",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ArrivalStockItemAbsenceEvidenceTest[jvm]",
+          "xml_sha256": "d95134a7cd516fad9fff9a4364b6bb1389a827e0b49e86fc723202c58498eddc",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ArrivalStockItemAbsenceFrameTest[jvm]",
+          "xml_sha256": "420f9677e20bb6d97bdfc6c5b005146eb733afc92141b6948773ab47efa434c9",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ColdFoodCashInertDataTest[jvm]",
+          "xml_sha256": "8c95562e4ee4a05c23ecbcf0d5982165b8c6df4fb3f7d93ad846a489a3fa9e60",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ColdOriginalInertDataTest[jvm]",
+          "xml_sha256": "b1607ebd6a4f6cb3c27a5055d9d447ff0fedd2d90273f8e10de110ae936c4502",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ColdRefundInertDataTest[jvm]",
+          "xml_sha256": "5a0c26e17c87259f90abe0d940919af52e5ac2922f678f98f4068b5989fb45bf",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ColdSupplierInertDataTest[jvm]",
+          "xml_sha256": "770e77a476cf0cb5d7df1eb567318666131e68abf7d61154b17a3b8b3e6acf5b",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CounterReceiptRpcCarrierSupportingTest[jvm]",
+          "xml_sha256": "094c7c58eb890747bf36fdc172856ecb6e5c1826174ba21930ff4afb043bad7b",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "Dra09OfficialRpcBridgeSupportingTest[jvm]",
+          "xml_sha256": "acf012c63b3123b4ca6fdccc020b546ca206b175866eb1fb22bb6a76bd7c917e",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "Dra09TcpNamespaceSupportingTest[jvm]",
+          "xml_sha256": "b3ed2c743d4f94e2d18c594f34da79a6ebd8669f6cede1611a2fecaed6a8e633",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "EmployeePolicyFocusedFrozenCodecTest[jvm]",
+          "xml_sha256": "e20854fe58fdb4289a6f1d5e248c7e3f99f83f2a01df48268fd000553c30a8a1",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "EmployeePolicyFocusedFrozenGrantTest[jvm]",
+          "xml_sha256": "ab7a9a54a20f7a9c0605083dc10b95f7b7752c224832d0fe0dd59900affef43a",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "KitchenRpcRetainedSessionSupportingTest[jvm]",
+          "xml_sha256": "909029def9a06f3ea5184c72dd477902a305ac4d5f746c2082b8a6c9f7702082",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "KitchenRpcV1ProcedureSupportingTest[jvm]",
+          "xml_sha256": "86821971194fc44267a75c71ab1da2a8aca17958ac6fc5247783274b28200830",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReceiptMembershipDataV1SupportingTest[jvm]",
+          "xml_sha256": "23e519a8e74182d02deab804226668b501235c8f73b1970ae4418c6886214897",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReceiptSelectorV2DetachedRoomSupportingTest[jvm]",
+          "xml_sha256": "76779676cb7ca3ddda9170a812dc5a3e46cf895345acfd466f5c9bb8a85061e1",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReceiptSelectorV2GrowthInputsSupportingTest[jvm]",
+          "xml_sha256": "859e9f34cd4fa0311d728398f57d486ac69b52c4bae7451373affecc62a3c1ef",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReceiptSelectorV2SupportingTest[jvm]",
+          "xml_sha256": "d15d34044fcbef92a2db3b1d3c2218547e9a2bcbf872ae47766d435c4ac7cf41",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalSetupResultGrammarSupportingTest[jvm]",
+          "xml_sha256": "0138eeb82a9488a6a55281096eb7748a7b46cc1c9eef3d381c64f24910becef4",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalSetupCheckpointKernelSupportingTest[jvm]",
+          "xml_sha256": "40924be40a7058710635bd37ad6974b08bf645b92ba2f2397e1a0256a2d9be21",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ],
+      "skipped_methods": []
+    },
+    "adapters/local-rpc": {
+      "task_log": [
+        "> Task :adapters:local-rpc:jvmTest"
+      ],
+      "counts": {
+        "tests": 208,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "name": "LocalRpcAuthenticationOwnershipSupportingTest[jvm]",
+          "xml_sha256": "9e3483a52af93ca2b59d1b64eee3ff1745a905248db4459f60c67aa0e7b2b1b0",
+          "tests": 16,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalRpcAssociatedPhysicalPeerFailureSupportingTest[jvm]",
+          "xml_sha256": "bf01d1502758ba30d3f085b5d17d372b346803d74a7eb9c22189dd84fa3936aa",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalRpcAuthenticationIdentitySupportingTest[jvm]",
+          "xml_sha256": "57474b3dbfcfa1248767bdb288a3b84935c66e4ba6512fefe377f5802e3308ef",
+          "tests": 23,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "AuthenticationCurrentRenewalV2CodecSupportingTest[jvm]",
+          "xml_sha256": "a3e113effdb2259134a4e959ab07de62ee8872ccedc9b6a3b7730acb1c75bd64",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalRpcAuthenticationClientCodecSupportingTest[jvm]",
+          "xml_sha256": "f37e9d5de6af815a679f2adfbc6e75122a3daafdb9cd425a363524e766cfc40d",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "AuthenticationCurrentRenewalV2RetentionPolicySupportingTest[jvm]",
+          "xml_sha256": "66908bda6d183c1365d19bee36a7c3c69a60346bd296355b1543189c7efa027f",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalRpcAuthenticationCodecSupportingTest[jvm]",
+          "xml_sha256": "c52c11f3c9ef25e8c7aae2908dab53184178bbe4eeeece713bbd5825a0984869",
+          "tests": 31,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "BusinessRequestCleanupV2SupportingTest[jvm]",
+          "xml_sha256": "c075a8a569f81bb513df94647779c6874d8fb7c09722e7fc781c72c5c72a99cf",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "BusinessRequestCustodyV2SupportingTest[jvm]",
+          "xml_sha256": "ed860ccdb510f2c1e12c2b16204edc78e5225d5d0b96461bebeb4cbf4211c7da",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalRpcFactoryLifecycleSupportingTest[jvm]",
+          "xml_sha256": "101c7f75428e5dff7d098f07ccd2c863a4d018c7fc6a4626fbf293ed1e06f5a9",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalRpcFactoryReadbackSupportingTest[jvm]",
+          "xml_sha256": "100edfc9b5b4d2544f779fd869e1a3fb57928e6c84b454da979d340e984053dd",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalRpcOriginalClientHandoffSupportingTest[jvm]",
+          "xml_sha256": "bdeea89759c6908ae9e808e5873257840a64c639bdcaf06d9c14c20a445942f7",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalRpcOriginalHostHandoffSupportingTest[jvm]",
+          "xml_sha256": "24d8907d79f5eac1958d09d17b1f57b71bba5c2725341094194ba69225ed69ba",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalRpcSelectedMasterClientFailureSupportingTest[jvm]",
+          "xml_sha256": "b53dc7abae3720ee15ec31415548dac3d5233dcd5ae36c539a19f86cbdc10f28",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodFinancialRpcV1CarrierSupportingTest[jvm]",
+          "xml_sha256": "fbf31977ce9e09f337431dfc61b648914369241d92e07ca0bcfdeedc26d7e07b",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodFinancialRpcV1CustodySupportingTest[jvm]",
+          "xml_sha256": "78058fb54999eec5d48043a5c5f2380b8f5440ab9103856830696a72ee3e015f",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodFinancialRpcV1IdentitySupportingTest[jvm]",
+          "xml_sha256": "26e192d7aaab99e8b78895d04521ba2beb31de5fe5724f61927e42860cc4d7c4",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodFinancialRpcV1ProtocolSupportingTest[jvm]",
+          "xml_sha256": "6c933719e0191e9e76a2dddcbb6fb4f49d9f758a7358af9fa60b475df3e3d1ee",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalRpcIdentityCreationSlicesTest[jvm]",
+          "xml_sha256": "1c9ee3065ed6011975d809c212e2098059aec810d8b00e7cfe521fba7cd6d1ae",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalRpcIdentityCredentialSlicesTest[jvm]",
+          "xml_sha256": "1e2b09e4ca4c6ced98b557ee8219048fa5d82563af9cc289dd1dd55931247e03",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalRpcIdentityRecheckSlicesTest[jvm]",
+          "xml_sha256": "7ad157e306abf9844e123508c235966f5934f7d30663a7e83ed7add9945240f8",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalRpcLanAttachmentSupportingTest[jvm]",
+          "xml_sha256": "230acea70c74f756871a221a352bd086144dcbadb50529b4e64088e440ea65c3",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalRpcPhysicalSessionFailureSlicesTest[jvm]",
+          "xml_sha256": "91a0b838670768f2235f571ba149eb680f55eed53e7464b5ecc8409d2f053f45",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalRpcPhysicalSessionIdentitySlicesTest[jvm]",
+          "xml_sha256": "9f111f9d1a3d2440a7836bf4850c54a5dd7eb1cd18b1dc3e008962f47bb2f28b",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalRpcPhysicalSessionRetirementSlicesTest[jvm]",
+          "xml_sha256": "786530c02e4ce36c6c275ceca9fb9efef19e73ff37f639102d01c6d3b8c77d5c",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalRpcCurrentIdentitySupportingTest[jvm]",
+          "xml_sha256": "6dfdbe6ef6c5120a405c0741de24d821f10d4cba58044db99b21ffbcfffdb7cc",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ],
+      "skipped_methods": []
+    },
+    "adapters/app-gateway": {
+      "task_log": [
+        "> Task :adapters:app-gateway:jvmTest"
+      ],
+      "counts": {
+        "tests": 1317,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "name": "ManagerOrderPresentationGatewayTest[jvm]",
+          "xml_sha256": "2fbdb1efdd16ad51e510dccf5e5208161c35ae37046a6e5deacc906837652c7f",
+          "tests": 19,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ManagerOrderReviewFrozenCodecSlicesTest[jvm]",
+          "xml_sha256": "74594e98cfb50c5c217441c6b1643991407b9b2f103c02ca921cfbef142db105",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReturnRightsClientRecoveryCodecJournalTest[jvm]",
+          "xml_sha256": "6a82413d38e5e688800b9f40dfdbd09f534d4562edf02f18533b80168c7e1433",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SessionGatewayFrozenZeroAccessSlicesTest[jvm]",
+          "xml_sha256": "9504d509a2e895886349ebf295f74a26b1e857b21490536d434ab64955831190",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RetailOrderRpcGatewaySupportingTest[jvm]",
+          "xml_sha256": "745d7d307fb062615b65ce23901e9db073f8bbdcce0d34993c0f5a03ed0e793c",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "DocumentaryClientGeneratedRetryFrozenSlicesTest[jvm]",
+          "xml_sha256": "6c56585239c29646be02d0ad7abf680566c964277afb7fa321d6a541ce36206a",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ManagerOriginalQuoteGatewaySlicesTest[jvm]",
+          "xml_sha256": "1d7b33160bc025a10cc0ed7e5966c54b4daf86f74f42eb039f4e29626eb291a7",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "OrdinaryReturnResultPreflightFrozenTest[jvm]",
+          "xml_sha256": "8e4191c4a000d344c0b549b893efd2bf6ca8dbae470d59062c3f23a38e383e84",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "AdministrationTerminalReadFrozenSlicesTest[jvm]",
+          "xml_sha256": "48d0331652d9e3e7d77f9085910dfb493aa9c638af7afe791a6035426de7b8e7",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ArrivalRetirementHeldLookupSlicesTest[jvm]",
+          "xml_sha256": "36654609ba4b6022ce1f63f8474ced3a2a48eb92c9e5c489cf0335c9a57fda4a",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ApplicationLanAttachmentSettingsTest[jvm]",
+          "xml_sha256": "8ba478ba4f8d59073d45bed921e32c691838f403275e48f38ab4c8fad464f342",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SupplementalV8FixtureIntegrityTest[jvm]",
+          "xml_sha256": "5a3f67afa3fab8cee8d44c823d441a0ee8e39792abada480c45b91a138f09900",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReturnRightsClientRecoveryReceiptLifecycleTest[jvm]",
+          "xml_sha256": "2190bd5a75aabbeae3d71cd754ec82b93047c9d3f41b59b577770457e5a8c7cd",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CapturedInvoiceMatchingRecoverySupportingTest[jvm]",
+          "xml_sha256": "948e7cf94c38a3923b918d5a3529c23d61a6d58e337ba454602ec7659e6cd115",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SupplierInvoiceConformingGatewaySupportingTest[jvm]",
+          "xml_sha256": "f79ab3c5f3a6e260041eff4f3f1ab6c025b3ada7ef868093bb94506b7a2029b2",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReceiptBatchFrozenResultRecoverySlicesTest[jvm]",
+          "xml_sha256": "b3d64620eec9aca305b5a438f834188aad69148ab28d9143598ad374f839e54d",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "UnsignedPairingContinuationControlledTest[jvm]",
+          "xml_sha256": "de14b85cc1a01c38f34a83a4b7664b1b6c79cd2c3ac170d43b64c459e0c25963",
+          "tests": 16,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodQuotationDiscoveryFrozenPreviewInputTest[jvm]",
+          "xml_sha256": "80acc6e7f74519f837ff427cf5d2c16bb312772bad6dd5b7a0ee7ef3cb15fdc8",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "NewDeviceBranchNamespaceSupportingTest[jvm]",
+          "xml_sha256": "efb5a8528ea6703aea85651a4a59ca29b0ab7a439f9f441479b23ec5f5e86e73",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SupplierInvoiceReferencedGatewaySupportingTest[jvm]",
+          "xml_sha256": "8c380bf3517b4a97c898036aa8dc48d0193f8724e5061e29ce92d4edbb722838",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CatalogReleaseFrozenGatewayMappingSlicesTest[jvm]",
+          "xml_sha256": "695e68e693ed4fc975a2e6fd7606e30d7e094b594ead058ad7eea5f03ab2c726",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "HistoricalTenderReportExportSupportingTest[jvm]",
+          "xml_sha256": "6a8f1024b1c93d8a3d6e83b66d733e07a97cdf7615cd8d664ef080a0b5930564",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "DurableResultAcceptanceGatewaySupportingTest[jvm]",
+          "xml_sha256": "b11306cb76d04dcb0457e6d036046b2374651da46dcdf9b29cf3e1b9f68dadc3",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "WarehouseRpcV1ProtocolSupportingTest[jvm]",
+          "xml_sha256": "2e61eb7cb94dfdfac8ff9afcaedb7b41fe75f1dc577567cc44a2ee20b9829e64",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CapturedInvoiceMatchingGatewaySupportingTest[jvm]",
+          "xml_sha256": "bea5897a85940809b5daaea87360f9ce289dcf8e52e99dd541e05a0fe127f2a1",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SupplierReferenceV2ConnectionBindingSlicesTest[jvm]",
+          "xml_sha256": "bfa55e4752752a9d1ee0bf2c913c6e45e3b1b1ab42d6c752794fe4b65e279348",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReturnRightsPresentationGatewayFrozenSlicesTest[jvm]",
+          "xml_sha256": "81db27b5af630c5a2c3e1e391886cb00c9ff28d406515428ff60e76b25d5beb8",
+          "tests": 19,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SessionGatewayFrozenZeroAccessRenewalSliceTest[jvm]",
+          "xml_sha256": "af3962e59e0d5682ba311b4463ec3695bcef45b3c02f2a27d7b03f7a346b3253",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalFreshDevicePairingIntentBoundaryTest[jvm]",
+          "xml_sha256": "101cfd456f180ae49bd1d22629af74a97daa4c0cb2c03cc7ec50b20180e4ebe2",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ArrivalApprovalClientFrozenJournalSlicesTest[jvm]",
+          "xml_sha256": "82d5d4129ef4e2d824ae9e30e709e801f0ef614764d213df22bdf6de72a9fc33",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "OrdinaryReturnPreparationAndReadFrozenTest[jvm]",
+          "xml_sha256": "1f8f01c6d9d3f59b09ba0ce1da0de788b088461fc821f94a9f2b46d887a3a22b",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ApplicationAuthenticationGatewaySupportingTest[jvm]",
+          "xml_sha256": "4245d069a450be7cdf6b51553460bd0ac1f30b1e554d0ebe87ac5846d18906f9",
+          "tests": 18,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "OpeningSupplierDocumentaryBoundaryUiSlicesTest[jvm]",
+          "xml_sha256": "8603bba0acaf568a691d189bce284844522b8638ff293cd114eb4829fab3343a",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SupplierInvoiceCaptureRpcGatewaySupportingTest[jvm]",
+          "xml_sha256": "e5d16467b946c0c655ef0964d0392f436951040fcec9e106db190848309e0b80",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalPricingOriginalFrozenGatewaySlicesTest[jvm]",
+          "xml_sha256": "8ad4d7e86eea4f31ea301aa107b7bc6597245c785cd0c781ad1963a8486947a0",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ApplicationLanAttachmentCoordinatorTest[jvm]",
+          "xml_sha256": "fa3e3a24b93c77950ff2bd9b0f2ba94cda481623b522fe4d2107f0db280d33ef",
+          "tests": 21,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CapturedInvoiceMatchingProfileSupportingTest[jvm]",
+          "xml_sha256": "742796d1ae4ec360ef482d55ec9e86d53110ef6fabb32f22cccaeaaf5c01fb1c",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "StockTransferRpcV2GatewaySupportingTest[jvm]",
+          "xml_sha256": "6a0e3d962469fe4c58825ba42ff39e089a4e8e123b501f6bcddb90fd9e5c238f",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ImmutableSalesDocumentMapperSupportingTest[jvm]",
+          "xml_sha256": "3427dfe717de6d54f7bed149448ae271e845b991043e0fa2a87893327d9495d7",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SupplierReferenceV2EncryptedRecoverySlicesTest[jvm]",
+          "xml_sha256": "bf13bca7f85c54b373fa579bdbbc2c77cbd3cf39d3ff98b2c51100fe48db7c20",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LateRefreshV3FixtureIntegrityTest[jvm]",
+          "xml_sha256": "8b69dd4acef2d12410494b37571132fb0d96f348b9d54c57e138840516bd9ce1",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalSerialRegistrationFrozenGatewaySlicesTest[jvm]",
+          "xml_sha256": "d140356e8b8f4ea1c2b9262bd51376dd2888fe4310c1d88749d77fb61b95b355",
+          "tests": 19,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalSerialRegistrationFrozenClientCodecSlicesTest[jvm]",
+          "xml_sha256": "1692881136a5acc3252580bdd3dc65da109667a98ed9ae170e7a7a2fad8c693c",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReturnStockPreparationSupportingTest[jvm]",
+          "xml_sha256": "db2c387fa02e27e1989f7e3ee37dc7bf3ad250dbe0ca0f2ba1af1e643b099cae",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ApplicationAuthenticationSessionSupportingTest[jvm]",
+          "xml_sha256": "2cce55db972c7888ec77792ea2cc3a03734c9462da11638a6feeba4b319bfdbe",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "Pay10PaymentCorrectionsRetainedProviderSupportingTest[jvm]",
+          "xml_sha256": "e0721f57a5800108a7d8549188b55061b8c25d606b294259fce89e1dc20aec8a",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodTableAssignmentRpcV1TypedResultSupportingTest[jvm]",
+          "xml_sha256": "a78d7356b7893ae465cbbdb3a27529db7449ebaf698b543b41bbd99b9c62a304",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReturnRightsClientRecoveryGatewayTest[jvm]",
+          "xml_sha256": "a1a8a4653c560f894cad331fe22fbc6dcfe1a1eeb501da15a1c5525dda5c92b5",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ApprovalSafeReplacementClientJournalSlicesTest[jvm]",
+          "xml_sha256": "ed760675d4fcef5a0cd2dca5b324270587ee9eb158a878bf378f14655e692c65",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "PublishedRunMismatchWithdrawalRegressionTest[jvm]",
+          "xml_sha256": "6156ecf934a26b4cdc4462ba1a9e8ffd4576b1455b3d78126ef1ba113ec6b410",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "DocumentaryClientFrozenSourceSlicesTest[jvm]",
+          "xml_sha256": "25bc64d12803ac4ca87224caad00721ba4f2aa5061a4db58c3110854dc81ecb3",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ArrivalRetirementNoAdmissionGatewayTest[jvm]",
+          "xml_sha256": "99b6c95225dc10431a6a4187eb724953c2b98c6ea0553e54ac56d902d64c13cf",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodActivityAuthorityFrozenRecordedSlicesTest[jvm]",
+          "xml_sha256": "eb533fdb88fcc3eb6ebd09f1c1bb2367b0514f86dff04685f5eef93097815a0b",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RetainedDeviceAdmissionWorkflowV1ControlledTest[jvm]",
+          "xml_sha256": "f8dac160d6ea0b72e2ddad69ee558c934644a3dd3a5a84fd39df2d1500af158c",
+          "tests": 23,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalSetupCheckpointRowsGatewaySupportingTest[jvm]",
+          "xml_sha256": "18f7648ef3a379aeca9b5f31762bddc014dea97cad8edf38451602edf34733d9",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CapturedInvoiceMatchingEncryptedJournalTest[jvm]",
+          "xml_sha256": "40654375cceed8f29d8b92ab11e86d79b06ff9d95a3ae30a3c41efd3152b4ee0",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "HistoricalTenderReportPresentationSupportingTest[jvm]",
+          "xml_sha256": "494e08809dd85563f1baa294d99da59c4375ed0b3c89acf92096b6b1f823591a",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReturnRightsClientRecoveryResultTest[jvm]",
+          "xml_sha256": "0bd3c34399e1ef815957d511f14db100b5913efd1daa209d6480edaae28e6e63",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodBlockedUnpaidFrozenGatewaySlicesTest[jvm]",
+          "xml_sha256": "05a551ce4b0c1c97f54991b64ef6802b3c4cc7f865be0b0aac9c25d2c2537f43",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodFinancialRpcEncryptedJournalSupportingTest[jvm]",
+          "xml_sha256": "4b8173d12d123c2f3595c6f5c43d5e374136e083e7d16e3d52f49c768bed097c",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalMasterLifecycleIntentSupplementalTest[jvm]",
+          "xml_sha256": "4419f40e6a11bd898d08d0a699931910177123ea1869e4659a1fea3961bee3ec",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodCheckRpcProfileMembershipSupportingTest[jvm]",
+          "xml_sha256": "61c4457db1a2cf4773d0e020585a37e900cdc0c9fe36e1024ae0db2b032b16af",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "DocumentaryClientFrozenEncryptedCustodySlicesTest[jvm]",
+          "xml_sha256": "431a3f070dd336a832197226f62c52383871a031f7f839a9ab8768d2ed41e381",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SupplierInvoiceCaptureRecoverySupportingTest[jvm]",
+          "xml_sha256": "196dddcc4537551e0f5838dfd8d879041a4a481a1530d6ebc8c35e18a0f682ad",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FreshDevicePairingWorkflowControlledTest[jvm]",
+          "xml_sha256": "f8528fdec8558930e443c2a41a1e902325f217a4150b6b024781e83c8678e88b",
+          "tests": 23,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "PaymentCorrectionReportPresentationSupportingTest[jvm]",
+          "xml_sha256": "85817e02f8f738ba5d3f3cc0c7555fad067991dead363ad10bda4825c7da6fe2",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ExistingOnlyStartupFixtureIntegrityTest[jvm]",
+          "xml_sha256": "aebe8c16881d42997b7202c11302c87b8b053fed56cb6fb6361f9c214d1f1c01",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodEmptyKitchenStatusFrozenConsumerTest[jvm]",
+          "xml_sha256": "5ebbed44fc8118c9c41c8e1bbff02fc208062a684c295d5895c81ee0641ed016",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReturnRightsAuthoringUnsignedBoundaryTest[jvm]",
+          "xml_sha256": "57d3cfeed21457d3d386daa4c8ef02f4b57dfabe6d0d911c8215d4f3382d0cd8",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalMasterLifecycleRecoveryV2Test[jvm]",
+          "xml_sha256": "7c4972d296f18dd8e264db33a7b8e4b32e67b356d2638b38e9150e18f1471eae",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReceiptBatchFrozenWorkflowSlicesTest[jvm]",
+          "xml_sha256": "8c8013e97b906bdfc6d6117cd98f240052c6f55fe3bcab1924acaaabf27747d0",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodActivityAuthorityFrozenGatewaySlicesTest[jvm]",
+          "xml_sha256": "b2b21a5243195ca80f17949242a38b95fd97b328781d8b9b950d2585e4c8974f",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "DocumentaryClientFrozenCompletionRetrySlicesTest[jvm]",
+          "xml_sha256": "6c149d643c5c69572d9b4c07bfea7e3ad0829836d09870c1975a789357e4864d",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "UnpricedArrivalDirectV2GatewayIdentitySlicesTest[jvm]",
+          "xml_sha256": "a6cf198e5be0c67557b2bf24eafd140df78a88d6a3d8bce0c317a72d9e6885b5",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReceiptBatchFrozenStagingSlicesTest[jvm]",
+          "xml_sha256": "809a29eefbb6c071ce0a57c9a56bbf956fcb036db43781155d25aaf241568709",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodCheckRpcProfileOriginalsSupportingTest[jvm]",
+          "xml_sha256": "6c4125cca72ef4ddf3e2b7551538fd77530e7ae30175502fa1107fdf56f9ffe8",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalSetupLifecycleRetirementTest[jvm]",
+          "xml_sha256": "1198ae013cb1f5e10ebb7a50a2567372bb99ddc422ca76fad6e08adcd6caf9e1",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "WarehouseRpcV1ConfigurationBoundarySupportingTest[jvm]",
+          "xml_sha256": "cd1511326bbbfdaffdf240fb871463ac1f8a9ded59a84019d8b7cea4fef8463f",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SupplierCapturedMatchDisplaySupportingTest[jvm]",
+          "xml_sha256": "06ed51467c97a9dcac3bf93f6c0fd43ed2b89ec60cffbff2b153ce77a39b6145",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodServingQuantityFrozenGatewaySlicesTest[jvm]",
+          "xml_sha256": "9ec9b26280f6470b0c53975240b5912a3860353c7a725c2fd4b5a5aa22858e90",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CatalogReleaseFrozenEncryptedIntentSlicesTest[jvm]",
+          "xml_sha256": "2bc46a49e82e7eb44e26f0abe3aaa4ae38bbd0b686352eb29bd5827081bef7fe",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodServingQuantityFrozenGatewayHostSlicesTest[jvm]",
+          "xml_sha256": "3cf9c7c20675d2e58d462d7e950bbfefe9dce9032dbb389f2a127115546603c4",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "PaymentCorrectionReportGatewaySupportingTest[jvm]",
+          "xml_sha256": "a918d472bba83c16c3852807f132fa057bc7510de410b2f58bce29dc2a779727",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "Pay10ClassificationCorrectionGatewaySupportingTest[jvm]",
+          "xml_sha256": "56d4d660d5780dac8aae42ab2ad93fa7b41c3d3f82712619fa5b0c896bf39fbc",
+          "tests": 17,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReturnAbsentExpectationFrozenGatewaySlicesTest[jvm]",
+          "xml_sha256": "325db65ee82c45e195aa8575029d6d91241ff4cfb80ca7eb49845e43c47bffea",
+          "tests": 12,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "PaymentCorrectionReportFileProfileSupportingTest[jvm]",
+          "xml_sha256": "7d77e7de69a7db85a53de00b8afcf9a21770db7325f6f3b0b41cbccb7f9d7230",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SupplierInvoiceCaptureGatewaySupportingTest[jvm]",
+          "xml_sha256": "acd1993098d1e35afe648a180bd77b88152a2296cb5615401f254b906f2ba7cb",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SupplierReferenceV2SharedWorkflowSlicesTest[jvm]",
+          "xml_sha256": "b0f00ad25605955c35db97eadc44cc331f37e01a980ac5290327043ce014e5aa",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ManagerOriginalQuoteControllerSlicesTest[jvm]",
+          "xml_sha256": "3e549a44b8acf3af086e67a3c1dec8f85834d0e162edb60d69bb3daf61299a61",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "UnsignedPairingRetirementDocumentBoundaryTest[jvm]",
+          "xml_sha256": "f2d0dd562aaae32a5cb1b0a1f9579dd9226c9fa3b5dce2d53c2d1d1f11653a60",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "PairedActorIntentOpeningPolicySupportingTest[jvm]",
+          "xml_sha256": "f1eda78c854089915a9ecd6a3a6cfae314ac46870d1281cb1e213189aeca8fe3",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ManagerOrderPresentationControllerTest[jvm]",
+          "xml_sha256": "3c1faf6fc389b805a071120a581128cc5ced70588e21e5175551a3837e911606",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "OpeningSupplierObligationFrozenUiSlicesTest[jvm]",
+          "xml_sha256": "e95564421f28470862b8c8905e17d34c44e786a2acc9183534ecd6bb2341f3c0",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodCurrentPayableFrozenGatewaySlicesTest[jvm]",
+          "xml_sha256": "a623a2314b9ddb84e3a7d2022c0d08fd2a25194ac2b89b62142eb4b739de3f41",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ExistingOnlyStartupQualificationTest[jvm]",
+          "xml_sha256": "903371af28a72fc210258ac725aee6a5215be6bb9843718d6bd718c0cfb34f17",
+          "tests": 41,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CatalogProductVersionFrozenMappingTest[jvm]",
+          "xml_sha256": "478ef2cb214a749a60a86a3b0f1a7803940e498b03fb5ca4b02ab6c1bed4dfdf",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodFloorDirectoryFrozenGatewaySlicesTest[jvm]",
+          "xml_sha256": "9ab4797a22a9db915458f5defe626685850f72de43885e99168590452f4259c2",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ManagerOrderReviewFrozenHandlerSlicesTest[jvm]",
+          "xml_sha256": "2151b3165fff5e39d725f425c76bd12d717d661b78392b23564cf657a80f4a7d",
+          "tests": 12,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ArrivalRetirementNoAdmissionControllerSlicesTest[jvm]",
+          "xml_sha256": "2c7357c75acd834cac64d3401565d8ac0b49e9ee604214c567cb170fdf5f861b",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ManagerOrderComponentPresentationTest[jvm]",
+          "xml_sha256": "5a64a9987a57991c9d6b81444b9823bc755a6f640f3aeb698642e9b7620da173",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodDeliveryDraftsFrozenGatewaySlicesTest[jvm]",
+          "xml_sha256": "ef6f7223910a746e11e2c2a23d489b16591381321c81a88993201db39b6dd1c2",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodTableAssignmentFrozenGatewaySlicesTest[jvm]",
+          "xml_sha256": "9c8d7f414f91931f9876b7c8044432caef36ba6f17b2e04967d9f0e37b7f37bf",
+          "tests": 12,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "WorkflowOriginalAssociationFrozenSlicesTest[jvm]",
+          "xml_sha256": "e4946786e9a22af5eec22d5687d76b04352051ce5d0b6bbc8ffd6bdb67976796",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReturnCommercialIntentFrozenGatewayStagingSlicesTest[jvm]",
+          "xml_sha256": "5ca270a233443cebbd71382aad8d2a434c3a0a8e2c03500c7ba90df1e542f9d1",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "EmployeePolicyAuthoringCoordinatorAdmissionTest[jvm]",
+          "xml_sha256": "0a9ef4f206b9bd2f6e40b13ead927dd54a5407e79a6769c368d56452c9780637",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "PairedActorIntentLanSettingsSupportingTest[jvm]",
+          "xml_sha256": "ac84c950f895efca965180d9206e5e2cbdbf8adc5dd81d94fec3d5c9f2c74420",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "WorkflowTerminalObservationFrozenSlicesTest[jvm]",
+          "xml_sha256": "a837264fa02a5b45ba9b88f88f741f8e251024602e401cf54188d6c9d1ad5123",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ManagerReassignmentControllerSlicesTest[jvm]",
+          "xml_sha256": "7513051f0b5d14bd1c6dc4e3cfee2e7415506e4be8e85c8ca4d2b4ff8786416c",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReturnRightsPresentationControllerFrozenSlicesTest[jvm]",
+          "xml_sha256": "1abae8685b14c2058f67a4e176bf267d567dc5cf8c89c73f762a64c56e69d4bb",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "DocumentaryClientFrozenTransferSlicesTest[jvm]",
+          "xml_sha256": "7bf4f043aa770748af9933f69bbc804b87af6bf9ef31224b42933747d5b4a19a",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "DocumentaryClientFrozenDownloadSlicesTest[jvm]",
+          "xml_sha256": "fdb3718c9c38b056917d049a46fe578da933a4194af71eabcd47d1700f4d16d1",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "Pay10RecordedClassificationParitySupportingTest[jvm]",
+          "xml_sha256": "8550a220eeb0a3e61af1226f7667cf77023a089134bd630492849559305e4e8c",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReturnFinanceReadIntegrityFrozenGatewaySlicesTest[jvm]",
+          "xml_sha256": "77da17a4b42d58871cea1496f5698daab71f0c6da139ec099f528ad2c6c484f7",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "Pay10PaymentCorrectionsCanonicalReadGuardRegressionTest[jvm]",
+          "xml_sha256": "0cf6724d627d3c8c4a223bd9d6395a68f57e95cc75e2a36ded2afc331d29e595",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodPricePreviewFrozenGatewaySlicesTest[jvm]",
+          "xml_sha256": "47adf5e9bf97dd7fcefb6cc80163dbaa5dc6b138d02618e34c5793bfd51211ae",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RetailCustomerReceiptFrozenV1GatewayEnvelopeTest[jvm]",
+          "xml_sha256": "d164cb1152c19d626570315e7d6abbd5f01667487acc9bdaaa61879d752aeab6",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RetailCustomerReceiptFrozenV1GatewayWorkflowTest[jvm]",
+          "xml_sha256": "d409f1189586f479a0f022e5fc3f5a8a8f2f534b428ee917a7dbe0901d9ae22d",
+          "tests": 19,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ApplicationAuthenticationJvmCredentialCompatibilitySupportingTest[jvm]",
+          "xml_sha256": "81267c5536c833e54453b84d9c9e63b09c14c7f31cac6055a0f27e97039ba37d",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ApplicationAuthenticationBindingAndDispositionSupportingTest[jvm]",
+          "xml_sha256": "0907d1d59f2d45a16258129abadc8db749fea86455a91ebae05e7cf015eb3048",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CounterReceiptRpcGatewaySupportingTest[jvm]",
+          "xml_sha256": "9fb07598145ba797909e9a0791676fa7582129b82d175d0c179c238c013eb594",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodCurrentPayableV3GatewaySlicesTest[jvm]",
+          "xml_sha256": "70445fdc7c927b7897cf86e5ee7ce7663a467344c247ecdaf54270f731d39ada",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodEmptyCheckFrozenGatewaySlicesTest[jvm]",
+          "xml_sha256": "860c1adfbb1c9937be84b10dfde7b9b0a6c76ee9f32c078d65e797c318668c72",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodFinancialRpcGatewaySupportingTest[jvm]",
+          "xml_sha256": "3addeca95afbdd668a685557ad78741d3e39443462a30852ba0a734df00a14c6",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodGuardedAddFrozenCodecSlicesTest[jvm]",
+          "xml_sha256": "cf16022b9bdcd2f469723aa2db6ae9f23e043163034943dbc8148fd5718d2f88",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodGuardedAddFrozenGatewaySlicesTest[jvm]",
+          "xml_sha256": "e8e23438c8cd7c9c22c7e8b2faaec3595437e956053a5cc120caa4b62d96d2e9",
+          "tests": 18,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodGuardedAddFrozenRecordedSlicesTest[jvm]",
+          "xml_sha256": "66de5d8d3b082821bbd09f9e1c4c7e3ccedda3847552048a5bad793494d85fa1",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodQuotedAddFrozenMenuTest[jvm]",
+          "xml_sha256": "42d05fd275ce6891c5cfb6a6591e50e00dec7f1c8a06f5b68404d38a48f5f2bf",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodQuotedAddFrozenRecordedResultTest[jvm]",
+          "xml_sha256": "31d9cd3492b2f4bd5f8431348c4446b4fa5dde1ec418f22fa04593d06ae91ce9",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodQuotedAddFrozenSavedIntentTest[jvm]",
+          "xml_sha256": "c063018814ff937deabdc92494e5d1ee8c7aaa990ad58441efae58353356796d",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodQuotedAddFrozenStagingTest[jvm]",
+          "xml_sha256": "43bbff1e02b2859d9200359c9dc70a5ae0cc4e1a9b59de3542da397c506aabb9",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodSourceContinuityGatewayTest[jvm]",
+          "xml_sha256": "f54c7d3a8a8409bb977863104b56d8e02139de91e2fb49a9c12d50427a80bbf1",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "KitchenStationHintFrozenSlicesTest[jvm]",
+          "xml_sha256": "60b89923d67749101ff451476a4311d10b2a4ded0612965f88088b2c436176cd",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "KitchenRoutingValuesFrozenSlicesTest[jvm]",
+          "xml_sha256": "cf554f55d72c8d5f89c7a15659a7c4004a1809d1f535832ab15ed2e8bbce5ad2",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "KitchenRpcGatewaySupportingTest[jvm]",
+          "xml_sha256": "0dda92130604752491a4506700600cb92fbabc0891f93bc24cc2bf2863e753b5",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ManagerOriginalQuoteReadSlicesTest[jvm]",
+          "xml_sha256": "42abed3c7b8230330e8f4df077ce86f89432e7c4b9201b7ce3fc21550ef9ae7d",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ManagerReassignmentCodecSlicesTest[jvm]",
+          "xml_sha256": "fcf0801e40261ce3b8b3db800b0c94de7f3116be8a5a3d4d6b41efcef1cd5723",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ManagerReassignmentGatewaySlicesTest[jvm]",
+          "xml_sha256": "2ce5bde9a7031ab4e9c78f203eb31007315a18043f34dade12d4114610069b66",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalBranchReportFrozenWorkflowSlicesTest[jvm]",
+          "xml_sha256": "17a210b63795ce7772fe3686ded46eb69a4b947facafc8fb044b2399bd2409f4",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReportRpcWorkflowSupportingTest[jvm]",
+          "xml_sha256": "56abc42d20838945c85c34ae7b9a10b372e0406af95eda0bb99ed7c260c2fb86",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReturnStockControllerSupportingTest[jvm]",
+          "xml_sha256": "460b89aaba39dda9c0387e761a29b03430e135df550057ed8e2f6fdff189857f",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReturnStockResultSupportingTest[jvm]",
+          "xml_sha256": "f2542859468055bfb910787adc9247c63c8f3515a16f5be10f738e379bb8597e",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RouteRestorationGatewayFrozenSlicesTest[jvm]",
+          "xml_sha256": "020be05d08c554f1846c9594167b7ec90cd03e08f582f2e9844deedd8b67f51e",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SessionGatewayFrozenNoAccessSlicesTest[jvm]",
+          "xml_sha256": "1d6b8db4c733aab62673a1720a9231b22b3f55aead239a5aa3efe4e033c8eed6",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SessionGatewayFrozenPolicySlicesTest[jvm]",
+          "xml_sha256": "519ba8876888ef9568720218ef5b75264d2adc5686558fe387fa9c0077600bab",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SessionGatewayFrozenSlicesTest[jvm]",
+          "xml_sha256": "9a438daa88e0848e2492dfd778c2e382e8ad247c0e3d51925aefd8cf6873797a",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RetainedPreparedOriginalFrozenSlicesTest[jvm]",
+          "xml_sha256": "6a99113cd44c940786a5f21c9151412f2908d398d03db80cfcd91296be0972f6",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "TerminalGatewayFrozenSlicesTest[jvm]",
+          "xml_sha256": "bc9780b6d6ef4119b65cdc6ad397bd9c783615a9ac1e335bd3b651434e483145",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SupplierRpcGatewaySupportingTest[jvm]",
+          "xml_sha256": "844bd197f853198385b4614a615ab37634d5e43125d623ed74fe5923f2374fbd",
+          "tests": 32,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "WarehouseRpcV1GatewaySupportingTest[jvm]",
+          "xml_sha256": "bed1a089f92c02b1347806a27f1f11641a54da102ce32af5e5e2b459b5c1383d",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalMasterLaunchRecordIndependentPolicyTest[jvm]",
+          "xml_sha256": "b0c281f3005d25f73ed4c3e36a61be5a1fe2c939736918ed210872682dba1371",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalMasterLaunchRecordV2QualificationTest[jvm]",
+          "xml_sha256": "9108f14c20aaf68fcd122f30068f0a9323304480ce4feb3aec0ed95fe9ba56b0",
+          "tests": 62,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LateRefreshV3QualificationTest[jvm]",
+          "xml_sha256": "4ba4afba2327901956f346d7da6ee2545e96ff22345c06142f1cf9d06e1184a8",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SupplementalV8QualificationTest[jvm]",
+          "xml_sha256": "7e1ac13b8f0fc340c992b28d934ae22da04c9b6e1b579468b04877494be547c5",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ],
+      "skipped_methods": []
+    },
+    "ui/app": {
+      "task_log": [
+        "> Task :ui:app:jvmTest"
+      ],
+      "counts": {
+        "tests": 577,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "name": "CapturedInvoiceMatchingUiValidatorsSupportingTest[jvm]",
+          "xml_sha256": "beee9839667ea3362c0428fc2d993b8d5debf62f43e2c57174128db1576b7ddb",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CatalogUnitAuthoringPreviewIdentitySlicesTest[jvm]",
+          "xml_sha256": "f74ed9ed4e0801411192eddcce2ad59c70014799646447983f7d11973701e204",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RetailCustomerReceiptFrozenControllerAckTest[jvm]",
+          "xml_sha256": "4be50db3d71d876898ab9e96e0154bfcd24336fbc8816ee470809209e646ee70",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReturnRightsAuthoringUnavailableRenderedTest[jvm]",
+          "xml_sha256": "41fc34ff90f2019497e1102d214298f57ebe046ec46e5a19d73ee52b872d1b9c",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "EmployeePolicyAuthoringPublicDataTest[jvm]",
+          "xml_sha256": "26d1a16c4388088a5ccb485003e93b76c144d01d655618ee8a5e56dfc1c6ecdf",
+          "tests": 33,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ApprovalSafeReplacementControllerSlicesTest[jvm]",
+          "xml_sha256": "d1a0c7fd1621bdb5ba3164a4164bb2766bff02c54b479468dbe027df119baea6",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodTableAssignmentRpcV1ControllerSupportingTest[jvm]",
+          "xml_sha256": "9ab988f43987e3779bb6f0e737117c607cfe5b2224d4d7d1593ced3b96c2914f",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalSerialRegistrationFrozenControllerSlicesTest[jvm]",
+          "xml_sha256": "4c9d83902cf43d60b1e389e8fe7835f27f8a42f729b5620c28cc218e9475ac1c",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "HistoricalTenderReportV2ControllerSupportingTest[jvm]",
+          "xml_sha256": "085f9280f663f62462fd29b7545db14e9baab026c0727df78c9e060821de31fa",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodTableAssignmentRpcV1UiProfileSupportingTest[jvm]",
+          "xml_sha256": "d3e1c3221091b51e65e48be4cfff8cac156dba7af81371f66541aa10526e9b72",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SupplierInvoiceCaptureRpcUiProfileSupportingTest[jvm]",
+          "xml_sha256": "fc83fc187f58e0b084d8595d635f727b296e0578f503eafde987a238ee38e969",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CapturedInvoiceMatchingUiProfileSupportingTest[jvm]",
+          "xml_sha256": "46b8d6611f074707dde2c4548702e0a14384ddf056abf6edc9475e6445b20ea0",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SupplierOriginalLookupControllerSupportingTest[jvm]",
+          "xml_sha256": "c711336e408d351fb148577a0dd31be33dfcd202cd49cca19dc82656334a75bd",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalSerialRegistrationFrozenEditorSlicesTest[jvm]",
+          "xml_sha256": "9790199ff373d545a9927c800a064612c6db1becffe0871e1e20d1bd21387e11",
+          "tests": 12,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ArrivalApprovalClientFrozenControllerSlicesTest[jvm]",
+          "xml_sha256": "41b893f0129c34157b442d1fe4e2ebd59c48a39ecdc3b247d774c641fbb53ddc",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReturnStructuredPromiseFrozenEditorSlicesTest[jvm]",
+          "xml_sha256": "6f8748e47f57c90b00ec257d976263a160c516f6d6bac4da6cfafb6a9e786fd0",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "AdministrationPermissionLossFrozenSlicesTest[jvm]",
+          "xml_sha256": "48582c2b2b13062ec157b9ae1b5f9246170ce3f6f013f00ea5041db715a52bad",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "AccessibilityInputUiTest[jvm]",
+          "xml_sha256": "f467f4d81b07c8e628f26a6bf24f5f80b8b9e053208830e41f8f3856eea61c14",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodBlockedUnpaidFrozenControllerSlicesTest[jvm]",
+          "xml_sha256": "8c5c2fb8d38c6425ff3f46fca77532abbf3e861a749a86a3ec047430320f8c83",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodBlockedUnpaidFrozenNoticeSlicesTest[jvm]",
+          "xml_sha256": "08503ef3f3f49f5b4a0ce84f65507012e0fc2a09f75be4f8f4357b178e48f546",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodEmptyCheckFrozenControllerSlicesTest[jvm]",
+          "xml_sha256": "4f6f1db9e424afb7b45a9ca0d4b0455b44ade2ff3566030e08da01105fb8ca85",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodMenuCurrentSourceRestorationTest[jvm]",
+          "xml_sha256": "3af8833296da58123c2a8e4ece86bbf524f660a37fdbb9384c341f6a2c298c0f",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodPricePreviewFrozenControllerSlicesTest[jvm]",
+          "xml_sha256": "93b330a6979f673d9a67233c2b0100da96306d3841ceeb9388c2d0e7849a8530",
+          "tests": 15,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodServingQuantityFrozenControllerSlicesTest[jvm]",
+          "xml_sha256": "f727e6a795991bf854bb5e3ca8a6a01517d4a53e4d5e11f871199e6e0326f307",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodSourceContinuityControllerTest[jvm]",
+          "xml_sha256": "65409ec041667b872e43e3e6d6ef44583e4a7afef42f3b2a27c58c904853c445",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodSourceContinuityLateReplyTest[jvm]",
+          "xml_sha256": "52f5b249efe5089e6b51ab98d0d447064da4b518ffc6c90e343df7070803ffe2",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FulfillmentHandoverRecoveryFrozenV2Test[jvm]",
+          "xml_sha256": "1768c6b7910220c13c94dad42104a6a8811f3f6e9ee2c0071c401814b5509c48",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "NativeShellUiTest[jvm]",
+          "xml_sha256": "19b15e9743b9555077dcac873a7949f59730b20a12aff4e338ae8e3bf8cc036f",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "TrainingAndLocaleTest[jvm]",
+          "xml_sha256": "a4f91caaa56567f8b830d05388b199ef96f298f95d1730fff627ad5db76b4297",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "UkkeraRuntimeTest[jvm]",
+          "xml_sha256": "18d9426e524193e7bf32c74f6b5d10c918926f53079f0f1a2b19659b48230aa5",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CatalogProductVersionFrozenEditorTest[jvm]",
+          "xml_sha256": "ff1c12fb68466c6119525f562e43827d327a4c293683bbbe35582100d5d8f35a",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CatalogReleaseFrozenRenderedSlicesTest[jvm]",
+          "xml_sha256": "e587c4db84918d9e28e9a238b2ad5bc854cf462a439d1c1702f79578c114624c",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CatalogReleaseFrozenUiContentSlicesTest[jvm]",
+          "xml_sha256": "bddb8150a07d6cd98142208714be7bfbea65abbd663d79ef6154eb73bc3e8efd",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CatalogUnitAuthoringPublicInputSlicesTest[jvm]",
+          "xml_sha256": "827d5db7b6c0fb7cf014f092043c8e16273bb5cc2d945909f0bc2f674edf3840",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CatalogUnitAuthoringRenderedSlicesTest[jvm]",
+          "xml_sha256": "e2d2740c08f03feccb21329c792a2e265a132a74b0f34bcee4815a292de02684",
+          "tests": 12,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CounterReceiptControllerSupportTest[jvm]",
+          "xml_sha256": "3f9a336f1cc501b99a9e28abe21ec46d3b94fe7ff763a0165300fd96402e78a1",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CounterReceiptProfileSupportTest[jvm]",
+          "xml_sha256": "ba6b7601f59fa7b99e5c7c4c08f811be39bb33f9a38164baa4b972f7e69c577c",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CredentialEntryFrozenRenderedSlicesTest[jvm]",
+          "xml_sha256": "2ac2ff61d4a0d430963af50ea42a06aa08d3729ad59c7d93414abe9801d735f2",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CredentialEntryFrozenRuntimeSlicesTest[jvm]",
+          "xml_sha256": "5cc5224a14104d2ee08a9f1a4fec9911bd753af6a20f1a71c751ec3b9267a64f",
+          "tests": 16,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CredentialEntryFrozenSupportTest[jvm]",
+          "xml_sha256": "538d3052ce7d6fff9fa31f03f27da3ea2cd482986dd95883fe7423dc493462ab",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "DocumentaryClientV2FrozenControllerSlicesTest[jvm]",
+          "xml_sha256": "0ac062c0b7f77465daa425bf4a26b57e3f86584907e8f054189e2ea5042238b1",
+          "tests": 12,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "DocumentaryClientV2FrozenDraftSlicesTest[jvm]",
+          "xml_sha256": "86be61eb07eedc690cb5a67ca056f6afc0f50ad648ad59e103470cb3699300ec",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodCheckUiInertInputSupportingTest[jvm]",
+          "xml_sha256": "7b97fb30227314c053cb94df6b505b3578baff8712e066e5bee5532a29762d7c",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodCheckUiMembershipSupportingTest[jvm]",
+          "xml_sha256": "05868eadae9b4a46cc12dcf541b3f1635118bb623cf6573ccc46011799f0dab5",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodCurrentPayableFrozenUiSlicesTest[jvm]",
+          "xml_sha256": "a5b3c343aced053052e113ab7a060610bae631ba75ffe802b32be168e7d2f4ff",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodCurrentPayableV3UiSupportingTest[jvm]",
+          "xml_sha256": "0afe2ccf1f466be153990f95c728a91c08f77ad65c82f492523372bc00af8cf7",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodDeliveryDraftsFrozenControllerSlicesTest[jvm]",
+          "xml_sha256": "f6f793704fa5856a3355968081b8100e2b5e4c266cca20af165a1fa2748d91c0",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodDeliveryDraftsFrozenFormSlicesTest[jvm]",
+          "xml_sha256": "64cd34448a3ad910f81ff9bcbdc6a66fe25f3c9101f7925ff226fe57d8f3d50d",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodFinancialRpcUiSupportingTest[jvm]",
+          "xml_sha256": "6006e11f5be93813d9d633434b2b370749aaaa986958bedc39026dba97f9dbbf",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FoodFloorDirectoryFrozenControllerSlicesTest[jvm]",
+          "xml_sha256": "669bcb5183602d7f428ae4e6f3d0a0a6706d715567776e537f65bb09735c12e6",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "KitchenBoardFrozenControllerTest[jvm]",
+          "xml_sha256": "4f74d1f3187daab56e9a6ea752c7fd67a0a921cb5a852028884f3c35f4d1205e",
+          "tests": 33,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "KitchenBoardFrozenOriginalRecoveryTest[jvm]",
+          "xml_sha256": "2c5994504e8b8c94e490e164736213193ef5e708e5d1766700bdf48e57e84cee",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "KitchenBoardSupportingControllerTest[jvm]",
+          "xml_sha256": "9941109357c3a383e7b72f0bcd5e8864e2bb3a8160299ceddb7f830fdf873f38",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "Pay10PaymentCorrectionRenderedTest[jvm]",
+          "xml_sha256": "df037e06d159220d01eb15f7c28e61e57c72f1d5315a3f732530c7f9e4aa9411",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "Pay10PaymentCorrectionUiControllerTest[jvm]",
+          "xml_sha256": "9e2bb01a3e5dcb799902697fd32a0357837d6d32ad3dc29e4d6f3a644b70549d",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "Pay10PaymentCorrectionUiProfileTest[jvm]",
+          "xml_sha256": "d9885672604ded35cc68045397030c23cf50794d44dbe48017ba985f13039da3",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReturnRightsAuthoringControllerTest[jvm]",
+          "xml_sha256": "438a15248f9daf1c7bdbd347e6402f4edda811396cb7368a4fefa0d0067017bc",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReturnRightsAuthoringDraftTest[jvm]",
+          "xml_sha256": "42fd980c97372b52a7fb0083f6be48cac7586a95d7db6ba34b9667d70b75dd98",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReturnRightsAuthoringLifetimeTest[jvm]",
+          "xml_sha256": "4ecdfce5cd315d992204c6548e47029b7fee5fc828dcaf4f39d39c1b779531f8",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RouteRestorationRuntimeFrozenSlicesTest[jvm]",
+          "xml_sha256": "322b8e742624a90e6ae75ee7f950475f02aa2c7a6230e6c5fb7da77af18cb078",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "PermissionDeniedIndependentCleanupFrozenSlicesTest[jvm]",
+          "xml_sha256": "dafaa35013dc2694b197f80005df6fd299f3592b5033a0917d1f252a5cca39d2",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "PermissionDeniedProtectedEvidenceFrozenSlicesTest[jvm]",
+          "xml_sha256": "d60be22f604ec21f6b5097adfda556811fe4ef06fe193ca9bc89eeec12d9de0a",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SessionRenderedFrozenNoAccessSliceTest[jvm]",
+          "xml_sha256": "94b29d56b484856af99b1526213eeb041fcb6acf424fb72f5307785770ac29b6",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SessionRuntimeFrozenNoAccessSlicesTest[jvm]",
+          "xml_sha256": "c6bbf902234ea9a7cb1e2c8b241a0fdb127f2c36a6b0a1314dcff28f913d20a8",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "FrozenOriginalPaymentRecoverySliceTest[jvm]",
+          "xml_sha256": "24c4953d699a34e8db1db6bafbb0947713ac74cade5aae165350cccd20d76dfe",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SessionRuntimeFrozenPolicySlicesTest[jvm]",
+          "xml_sha256": "18596859015a2b35178eaf9d3775ee5a159a284deafe32ad497c11ab64094b98",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "SessionSensitivePresentationFrozenSlicesTest[jvm]",
+          "xml_sha256": "a42138944a78632b34ec1d5ff8b9edd4d376a9d07b5ff871ee167124132b6654",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "DocumentCleanupFrozenLifecycleSlicesTest[jvm]",
+          "xml_sha256": "91ec22d73ef06df0236689893fe6cb3be859133240f989f982b30c655ad74e8d",
+          "tests": 17,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "TerminalUiFrozenSlicesTest[jvm]",
+          "xml_sha256": "c2dec00e37c6159fbf3efa70403a9820cf09cd1fd30992e9bf06a26b2433d1f6",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "LocalSetupClosureRetainedDraftSupportingTest[jvm]",
+          "xml_sha256": "122db203b3ce2e83b75782434e2a293598f4a3ab955c1daceae952f2af6d2a4c",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "AppNavigatorTest[jvm]",
+          "xml_sha256": "80f8493e3ec163ab10c7bd7880cce42dfdebc80e0d0608349fd5aa3d93ce7756",
+          "tests": 21,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "EmployeePolicyAuthoringRenderedTest[jvm]",
+          "xml_sha256": "29b48ff18ed78b13d9f3e2ea572dfdf945584aab0df71f07d6bbdbb3f168e394",
+          "tests": 26,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ],
+      "skipped_methods": []
+    }
+  },
+  "totals": {
+    "tests": 3645,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 24,
+    "passed": 3621
+  },
+  "build_outcome": "BUILD SUCCESSFUL in 17m 38s",
+  "build_log_sha256": "9d9bd7d6755b56f99ec0095111d0fc151ddc0a8b3432361900f43c8137836e45",
+  "actual_tcp_methods": 15,
+  "required_fixture_environment": [
+    "POS_DISPOSABLE_TCP_NAMESPACE=true"
+  ],
+  "platform_compilations": {
+    ":core:database:compileAndroidMain": [
+      "> Task :core:database:compileAndroidMain",
+      "> Task :core:database:compileAndroidMain"
+    ],
+    ":core:database:compileKotlinIosArm64": [
+      "> Task :core:database:compileKotlinIosArm64"
+    ],
+    ":core:database:compileKotlinIosSimulatorArm64": [
+      "> Task :core:database:compileKotlinIosSimulatorArm64",
+      "> Task :core:database:compileKotlinIosSimulatorArm64"
+    ]
+  }
+}

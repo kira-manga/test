@@ -1,0 +1,64 @@
+{
+  "freeze_format": 1,
+  "frozen_at_utc": "2026-10-27T17:54:24.856837+00:00",
+  "state": "FROZEN_NOT_EXECUTED_PREREQUISITES_OPEN",
+  "version": "local-inventory-transfer-v1",
+  "design": "qa/pos/designs/local-inventory-transfer-v1",
+  "designer": "/root/inventory_transfer_test_design",
+  "lead_freezer": "/root",
+  "implementers": {
+    "normalized_warehouse_transfers": "/root"
+  },
+  "executor": "NOT_ASSIGNED",
+  "source_at_freeze": "92136886c04ce7c99dcb90cff0f73733102f9cf3",
+  "source_state": "DIRTY_UNEXECUTED_SOURCE; freeze binds expectations, not application acceptance",
+  "review": "Integrity/isolation review only. Eight designer-reported hashes and ten permitted source hashes checked; original 141 CSV rows are byte-identical. No expected outcomes altered. Packet-local draft labels remain original bytes; this manifest freezes them.",
+  "focused_case_count": 24,
+  "explicit_residual_case_count": 4,
+  "original_scenario_count": 141,
+  "central_status": "HELD_NOT_RUN",
+  "execution_policy": "All cases remain NOT_RUN. Cases with unresolved same-branch terminal evidence, permission/fault/clock/native/pairing/restore or wire prerequisites must not be executed for acceptance until a separate binding record resolves them without changing inputs/assertions/expectations. Scope/rounding policy alternatives require separately designed versions; no silent substitutions.",
+  "open_prerequisites_source": "cases.json#/execution_prerequisites; cases.json#/owner_ambiguities",
+  "members": [
+    {
+      "name": "README.md",
+      "bytes": 6359,
+      "sha256": "febe142a7253e1f8930c5afee463606ad55a2acace58cec2346a3ef90ba0074b"
+    },
+    {
+      "name": "build_packet.py",
+      "bytes": 145987,
+      "sha256": "db7f007ce33b84df9dd0123534e6179d681a48a96bbabb32ff6818ebbe8a6e86"
+    },
+    {
+      "name": "case-index.csv",
+      "bytes": 30358,
+      "sha256": "1748f82fcf198eae5f7327ccd973bddfa5791a45a50be177ef5a6d0e64e0d417"
+    },
+    {
+      "name": "cases.json",
+      "bytes": 308178,
+      "sha256": "a663119400573536c61f15915e5a0cf4bb8a5eaae44c3d96825329d3161685c1"
+    },
+    {
+      "name": "fixtures.json",
+      "bytes": 92211,
+      "sha256": "a05a6e5712d31d59cf8e3b30cd9583e628b90d025534ce20a17490b861d6db40"
+    },
+    {
+      "name": "original-scenario-applicability.json",
+      "bytes": 419085,
+      "sha256": "393c15fbe0f3973584e6912cfe38f9b62e0b688effd0be6dc128505da92234e1"
+    },
+    {
+      "name": "original-scenario-rows.csv",
+      "bytes": 88119,
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532"
+    },
+    {
+      "name": "read-attestation.json",
+      "bytes": 8439,
+      "sha256": "7c18dc34a3434fb26ae3468d4754dec8d7408c924a72df68f3aace62e5d42156"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "schema": "same-source-commerce-delta-manifest/v1",
+  "files": [
+    {
+      "path": "COMMERCE-COMPONENT-LINKS.csv",
+      "sha256": "428ab1e080185ac918a2aacd9a9391909d3b85f188e822853021ffbb2c80d0a2",
+      "bytes": 116828
+    },
+    {
+      "path": "COUNTS.json",
+      "sha256": "96201e456fabc06d4c4e7d75f2a6b943205ccf707bd5062d6567d7dd4dbeb78d",
+      "bytes": 921
+    },
+    {
+      "path": "CURRENT-ASSERTION.csv",
+      "sha256": "880f91d16318868b142999443b5cc8cd3b9f90f7ab28e700f410a139416e2a4a",
+      "bytes": 415108
+    },
+    {
+      "path": "CURRENT-CASE.csv",
+      "sha256": "5d9daa0759cbe3bc03b4fd7703b163d0b849a0027e36c82bd6ba50381297d616",
+      "bytes": 171688
+    },
+    {
+      "path": "EVIDENCE-REGISTRY.json",
+      "sha256": "6bbaf35cd84ab1d0dfdd62d7ca94ce69d2c5f7c1aa338c21c4383ca8e1c6025e",
+      "bytes": 4041
+    },
+    {
+      "path": "README.md",
+      "sha256": "2dd632208c9fafb5fe52babb3b1f1d3e7182a98efa0e4511cce000e1e4bf3edb",
+      "bytes": 2237
+    },
+    {
+      "path": "SOURCE-AND-OWNERSHIP.json",
+      "sha256": "099a234df5cff04c12d7684000c8b15c533cc1757ffecd21f4a76209fe382c8c",
+      "bytes": 2734
+    }
+  ],
+  "metadata_admission": "LEAD_DERIVED_AND_REHASHED_FROM_SEPARATELY_ADMITTED_EXECUTION",
+  "application_acceptance": false
+}

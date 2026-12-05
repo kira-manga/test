@@ -1,0 +1,89 @@
+{
+  "packet": "local-checkout-restart-v1",
+  "status": "NOT_RUN",
+  "purpose": "Synthetic independent business arithmetic; no application algorithm, credential, production data or runtime result",
+  "money_currency": "EGP",
+  "money_representation_in_this_fixture": "Exact decimal strings and integer minor-unit strings for oracle notation only; no required wire/storage format",
+  "tax_rate": "0.14",
+  "tax_caveat": "Illustrative synthetic 14 percent arithmetic only; does not select legal tax treatment for a launch company",
+  "other_discounts_charges_tips": "0.00",
+  "timezone": "Africa/Cairo",
+  "synthetic_business_date": "2026-10-26",
+  "fixture_seed": "LCR-v1-independent-2026-10-27",
+  "F-IDENTITY": {
+    "id_policy": "All names are test aliases. Capture actual production-generated opaque identities under the qualified fixture; no internal ID format is prescribed.",
+    "organization_O1": ["company_clothing_C1", "company_food_C2", "company_supermarket_C3"],
+    "branches_each_company": ["branch_A", "branch_B"],
+    "foreign_organization_O2": ["company_foreign_C4", "branch_foreign"],
+    "accounts": ["A_original_branch_cashier", "B_same_branch_cashier", "same_human_as_A_distinct_B_branch_account", "delegated_local_setup_admin", "company_head", "inventory_quantity_only", "limited_historical_return_operator", "narrow_KDS_service", "narrow_kiosk_service", "named_delegated_recovery_operator", "generic_manager_without_recovery_grant"],
+    "devices": ["original_selected_master", "admitted_same_branch_client", "second_admitted_same_branch_client", "unadmitted_device", "retired_device", "wrong_branch_device", "non_authoritative_recovery_target"],
+    "credentials": "Provision synthetic protected credentials by the approved P-01/P-02 fixture. No password, PIN, token, key or insecure default administrator is stored here.",
+    "default_sessions": "One active interactive session per account, explicit same-branch device move; current authorization is separate from historic actor/custody.",
+    "cashier_A_drawer_opening": "1000.00",
+    "cashier_B_drawer_opening_if_used": "500.00",
+    "policy": "A may routine cash sell at active prices and operate own drawer. Costs/export/policy/recovery are distinct grants. B does not own A orders. Named recovery grant is bounded and not granted by generic manager title. Company/branch and training/live scope never inherited. P-05 binds actual activated permissions/limits."
+  },
+  "F-RETAIL": {
+    "opening": {
+      "I": {"base_unit": "unit", "quantity": "10", "unit_cost": "20.00", "selling_price": "114.00", "tax_inclusive": true, "barcode_input": "P-07 qualified leading-zero synthetic barcode I"},
+      "E": {"base_unit": "unit", "quantity": "10", "unit_cost": "20.00", "selling_price": "100.00", "tax_inclusive": false, "barcode_input": "P-07 qualified distinct leading-zero synthetic barcode E"},
+      "inventory_value": "400.00",
+      "opening_drawer_cash": "1000.00",
+      "sales_collections_purchases_supplier_obligations": "0.00"
+    },
+    "sale_A_inputs": {"I_quantity": "1", "E_quantity": "1", "cash_received": "250.00", "cash_change": "22.00"},
+    "sale_B_inputs": {"I_quantity": "0", "E_quantity": "1", "cash_received": "120.00", "cash_change": "6.00"},
+    "independent_calculations": [
+      "I net = 114 / 1.14 = 100; I tax = 14",
+      "E net = 100; E tax = 100 * 0.14 = 14; E payable = 114",
+      "A net = 200; tax = 28; gross = 228; cash net = 250 - 22 = 228; stock cost = 2 * 20 = 40",
+      "B net = 100; tax = 14; gross = 114; cash net = 120 - 6 = 114; stock cost = 20",
+      "After A+B: cash = 1000 + 250 - 22 + 120 - 6 = 1342; net = 300; tax = 42; gross = 342",
+      "After A+B: I = 9; E = 8; inventory value = (9 + 8) * 20 = 340; sold cost = 60"
+    ]
+  },
+  "R0": {"I_on_hand": "10", "E_on_hand": "10", "I_available": "10", "E_available": "10", "I_reserved": "0", "E_reserved": "0", "inventory_value": "400.00", "drawer_ledger": "1000.00", "paid_sales_gross": "0.00", "sales_net": "0.00", "sales_tax": "0.00", "applied_customer_cash_net": "0.00", "sold_cost": "0.00"},
+  "R_LOCK_A": {"I_on_hand": "10", "E_on_hand": "10", "I_available": "9", "E_available": "9", "I_reserved": "1", "E_reserved": "1", "inventory_value": "400.00", "drawer_ledger": "1000.00", "paid_sales_gross": "0.00", "applied_customer_cash_net": "0.00", "A_locked_quote": "228.00", "A_remaining_before_money": "228.00", "sold_cost": "0.00"},
+  "R_OBS_PENDING": {"inherits": "R_LOCK_A", "physical_cash_received_observed": "250.00", "physical_change_observed": "22.00", "actual_physical_cash_count": "1228.00", "drawer_ledger_while_application_is_held": "1000.00", "retained_unapplied_observed_cash_net": "228.00", "paid_sale_application": "0.00", "stock_issue_application": "0", "note": "Observation/application independence must be held by P-03 and resolved with P-04 authorization; this is not a completed paid sale, not a not-performed fact and not a fabricated ordinary closing variance."},
+  "R_PARTIAL": {"inherits": "R_LOCK_A", "cash_received_applied": "100.00", "change": "0.00", "drawer_ledger": "1100.00", "A_remaining": "128.00", "paid_sales_gross": "0.00", "sold_cost": "0.00", "topup_cash_received": "130.00", "topup_change": "2.00", "A_total_cash_received_after_topup": "230.00", "A_total_change_after_topup": "2.00", "after_A_then_B_total_received": "350.00", "after_A_then_B_total_change": "8.00", "after_A_then_B_drawer": "1342.00"},
+  "R1": {"I_on_hand": "9", "E_on_hand": "9", "I_available": "9", "E_available": "9", "I_reserved": "0", "E_reserved": "0", "inventory_value": "360.00", "drawer_ledger": "1228.00", "paid_sales_gross": "228.00", "sales_net": "200.00", "sales_tax": "28.00", "applied_customer_cash_net": "228.00", "cash_received_for_baseline": "250.00", "change_for_baseline": "22.00", "sold_cost": "40.00", "original_A_quantity": {"I": "1", "E": "1"}, "remaining_A_return_entitlement_if_eligible": {"I_quantity": "1", "I_paid_gross": "114.00", "E_quantity": "1", "E_paid_gross": "114.00"}},
+  "R2": {"I_on_hand": "9", "E_on_hand": "8", "I_available": "9", "E_available": "8", "I_reserved": "0", "E_reserved": "0", "inventory_value": "340.00", "drawer_ledger": "1342.00", "paid_sales_gross": "342.00", "sales_net": "300.00", "sales_tax": "42.00", "applied_customer_cash_net": "342.00", "cash_received_for_baseline": "370.00", "change_for_baseline": "28.00", "sold_cost": "60.00", "opening_float_revenue": "0.00", "external_tender_drawer_effect": "0.00", "refunds_if_none_performed": "0.00", "unresolved_liability_if_both_genuinely_settled": "0.00"},
+  "R_EXT1": {"inherits_stock_sale_cost": "R1", "drawer_ledger": "1000.00", "applied_customer_cash_net": "0.00", "external_confirmed_by_employee": "228.00", "reference": "TEST-ATT-A", "provider_verification": "none; synthetic attestation only"},
+  "R_EXT2": {"inherits_stock_sale_cost": "R2", "drawer_ledger": "1114.00", "applied_customer_cash_net": "114.00", "cash_received": "120.00", "cash_change": "6.00", "external_confirmed_by_employee": "228.00", "calculation": "1000 + 120 - 6 = 1114; external228 + cash114 = paid342"},
+  "F-LAST": {"I_on_hand": "1", "E_on_hand": "1", "unit_cost_each": "20.00", "payable_each": "114.00", "opening_inventory_value": "40.00", "A_opening_cash": "1000.00", "B_opening_cash": "500.00", "winner_A_after_E": {"E": "0", "I": "1", "A_cash": "1114.00", "B_cash": "500.00", "inventory_value": "20.00", "sold_cost": "20.00"}, "after_independent_I": {"E": "0", "I": "0", "A_cash": "1228.00", "B_cash": "500.00", "inventory_value": "0.00", "sold_cost": "40.00"}},
+  "F-CLOTHING": {
+    "opening": {"M_blue": {"quantity": "10", "cost": "20.00", "price_inclusive": "114.00"}, "L_red": {"quantity": "5", "cost": "30.00", "price_inclusive": "228.00"}, "valid_variant_combinations": ["M_blue", "L_red"], "invalid_combinations": ["M_red", "L_blue"], "inventory_value": "350.00", "drawer": "1000.00"},
+    "after_A_two_M": {"M_blue": "8", "L_red": "5", "inventory_value": "310.00", "drawer": "1228.00", "net": "200.00", "tax": "28.00", "gross": "228.00", "sold_cost": "40.00"},
+    "after_one_inspected_sellable_M_return_and_actual_refund": {"M_blue": "9", "L_red": "5", "inventory_value": "330.00", "drawer": "1114.00", "refund_gross": "114.00", "refund_net": "100.00", "refund_tax": "14.00", "restored_original_cost": "20.00", "remaining_original_M_quantity": "1", "remaining_original_M_paid_gross": "114.00"},
+    "B_inputs": {"L_red_quantity": "1", "payable": "228.00", "cash_received": "230.00", "change": "2.00"},
+    "final": {"M_blue": "9", "L_red": "4", "inventory_value": "300.00", "drawer": "1342.00", "sales_gross_before_returns": "456.00", "refunds_gross": "114.00", "net_after_return": "300.00", "tax_after_return": "42.00", "customer_net": "342.00", "cash_received": "480.00", "change": "24.00", "net_sold_cost": "50.00"},
+    "calculation": "Opening 350 - sold M cost40 + original M return cost20 - L cost30 = inventory300; cash1000 +250 -22 -114 +230 -2 =1342"
+  },
+  "F-FOOD": {
+    "opening": {"bread_units": "10", "bread_cost_per_unit": "2.00", "meat_grams": "1500", "meat_cost_per_gram": "0.04", "inventory_value": "80.00", "drawer": "1000.00"},
+    "burger_recipe": {"bread_units": "1", "meat_grams": "150", "ingredient_cost": "8.00", "price_inclusive": "114.00", "net": "100.00", "tax": "14.00"},
+    "A_two_portions": {"net": "200.00", "tax": "28.00", "gross": "228.00", "cash_received": "250.00", "change": "22.00", "drawer": "1228.00", "bread_after_issue": "8", "meat_after_issue_grams": "1200", "inventory_value_after_issue": "64.00", "issued_cost": "16.00", "durable_portion_tasks": "2"},
+    "paid_unsent_A": {"bread_on_hand": "10", "meat_on_hand_grams": "1500", "bread_reserved": "2", "meat_reserved_grams": "300", "bread_available": "8", "meat_available_grams": "1200", "on_hand_inventory_value": "80.00", "drawer": "1228.00", "preparation": "pending original send; no issue yet"},
+    "after_A_plus_new_B_one_portion": {"bread_units": "7", "meat_grams": "1050", "inventory_value": "56.00", "drawer": "1342.00", "net": "300.00", "tax": "42.00", "gross": "342.00", "sold_ingredient_cost": "24.00", "sold_portions": "3"},
+    "calculation": "Each burger costs 2 +150*0.04=8; initial ingredient value10*2+1500*0.04=80; after3, bread7 and meat1050 give14+42=56"
+  },
+  "F-SUPERMARKET": {
+    "opening": {"bottle_base_units": "24", "bottle_unit_cost": "2.00", "bottle_unit_price_inclusive": "11.40", "carton_base_units": "12", "carton_price_inclusive": "136.80", "cheese_total_kg": "2.000", "cheese_released_kg": "1.000", "cheese_expired_kg": "0.500", "cheese_quarantined_kg": "0.500", "cheese_unit_cost_per_kg": "40.00", "cheese_price_inclusive_per_kg": "114.00", "inventory_value_including_unavailable_custody": "128.00", "drawer": "1000.00"},
+    "A_inputs": {"carton_quantity": "1", "cheese_released_kg": "0.250", "cash_received": "200.00", "change": "34.70"},
+    "after_A": {"bottle_base_units": "12", "cheese_total_kg": "1.750", "cheese_released_kg": "0.750", "cheese_expired_kg": "0.500", "cheese_quarantined_kg": "0.500", "net": "145.00", "tax": "20.30", "gross": "165.30", "sold_cost": "34.00", "inventory_value": "94.00", "drawer": "1165.30"},
+    "B_inputs": {"bottle_units": "1", "cheese_released_kg": "0.250", "net": "35.00", "tax": "4.90", "gross": "39.90", "cash_received": "40.00", "change": "0.10"},
+    "final": {"bottle_base_units": "11", "cheese_total_kg": "1.500", "cheese_released_kg": "0.500", "cheese_expired_kg": "0.500", "cheese_quarantined_kg": "0.500", "net": "180.00", "tax": "25.20", "gross": "205.20", "sold_cost": "46.00", "inventory_value": "82.00", "drawer": "1205.20", "cash_received": "240.00", "change": "34.80"},
+    "calculation": "Carton net120/tax16.80; cheese0.25kg net25/tax3.50; A165.30. B bottle11.40+cheese28.50=39.90. Value128 -(12*2+0.25*40) -(1*2+0.25*40)=82; cash1000+200-34.70+40-0.10=1205.20",
+    "physical_limits": "P-07 binds valid scan grammar and scale/peripheral model. Manual exact input cannot qualify physical scale/scanner calibration, stability or adapter. Unavailable custody is valued but never sold as available."
+  },
+  "F-RECOVERY": {
+    "prerequisite": "P-08 authentic production-compatible protected recovery fixture, component coverage and actual isolation controls; no format/activation algorithm invented here",
+    "source_cut": "R1 plus protected pending original observation/order/job in an independent fixture; inspect coherent source state before producing supported backup",
+    "input_variants": ["complete coherent supported package", "supported stale checkpoint with explicitly identified missing tail", "missing required component/coverage", "truncated package", "tampered content", "wrong protected key", "other branch package", "unsupported schema", "no independent reachable usable copy"],
+    "baseline_oracles": "Original sale R1 identities/snapshots/cash/stock/result and pending evidence remain attributable; package alone never appoints a master. Unsafe/incomplete state cannot invent a paid result, available return entitlement, valid old token or zero-loss claim.",
+    "coverage_required_by_original_scope": "Accounts/delegation and protected credential recovery; configuration/catalog/price; open/parked orders and ownership; payment locks/attestations; stock/reservations/recipe issue/kitchen/waste; sales/return/deposit entitlement/exchange offsets; drawer/count/safe/collector custody; unpaid incidents; purchasing/inspection/allocations/supplier obligations/disputes; receipt-number state; operation results/journal/inbox/outboxes; print/fiscal/accounting pending jobs; authority history and audit.",
+    "limits": "A focused fence is not evidence of full mixed-feature recovery or central recovery verification. Unspecified exact package bytes/realm/fencing controls remain prerequisites, not guessed inputs."
+  },
+  "minor_unit_cross_checks": {"A_payable": "22800", "A_cash_received": "25000", "A_change": "2200", "B_payable": "11400", "B_cash_received": "12000", "B_change": "600", "R2_drawer": "134200", "R2_inventory_value": "34000", "supermarket_A_payable": "16530", "supermarket_B_payable": "3990", "supermarket_final_drawer": "120520"},
+  "reset_rule": "Each numerical fixture and each fault/session/race variant starts independently; never carry stock, entitlement, paid observations, credentials or pending jobs from another variant."
+}

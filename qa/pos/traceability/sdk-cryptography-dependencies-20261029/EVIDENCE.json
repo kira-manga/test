@@ -1,0 +1,62 @@
+{
+  "scope": "Original core JVM cryptography dependency source bindings; not SDK or application acceptance.",
+  "baseCommit": "23ef730e59871b19cd990b47f3346e102677931e",
+  "integratedSource": "The commit containing this record contains the exact listed source files.",
+  "sources": [
+    {
+      "path": "apps/pos/tools/p2pkit_compile_binding.py",
+      "sha256": "e05bac6279e81015b5620e3eed283fc4cd3d5533e0fc4951f4d7c0ccd8463427"
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_producer_observer.gradle",
+      "sha256": "570dc0bc61b84294b80c4eb29db09186f494b5cef91433db50f8c95c83db0e08"
+    }
+  ],
+  "sourceReview": {
+    "result": "ACCEPT for the complete source/security delta, including the docstring-only correction; no blocking finding.",
+    "checks": [
+      "All nine physical selected cryptography owners, complete outgoing edges and exact original 24-component signature inventory.",
+      "Four exact root/JVM available-at bridges, full selectors and attributes, physical capabilities and original checksum-admitted child JARs.",
+      "Nine complete original GMM descriptors and nine preferred-GMM companion POMs with exact physical coordinates and byte authority.",
+      "All 18 cryptography BOM declarations retained: four original locked root targets and fourteen pending constraints; companion POM declarations agree.",
+      "Shared canonical cache formatting derived from pinned Gradle bytes; all 34 descriptor cache parents checked, with no source relocation or checksum relaxation.",
+      "Four equal lifecycle snapshots, both mandatory accepting gates, original pins and false task-consumption/OS-read attestation flags preserved."
+    ],
+    "documentationCorrection": "Two stale docstrings corrected; the remaining AST is identical to the separately reviewed candidate."
+  },
+  "syntax": {
+    "pythonAst": "PASS on the exact corrected collector during source preparation; no collector execution.",
+    "groovySourceParseAndConversion": "PASS, executed on the exact integrated observer bytes.",
+    "groovyVersion": "4.0.32",
+    "observerBodyEvaluated": false,
+    "observerTypeCompilation": "NOT_RUN"
+  },
+  "originalCoreInventory": {
+    "lockedComponents": 24,
+    "sourceBoundComponents": 24,
+    "remainingSourceComponentsWithinThisCoreLock": 0,
+    "notACompletionPercentage": true,
+    "otherRequiredConsumersAndByteRoles": "INCOMPLETE"
+  },
+  "newComponentBindings": [
+    "dev.whyoleg.cryptography:cryptography-core:0.6.0",
+    "dev.whyoleg.cryptography:cryptography-core-jvm:0.6.0",
+    "dev.whyoleg.cryptography:cryptography-provider-jdk:0.6.0",
+    "dev.whyoleg.cryptography:cryptography-provider-jdk-jvm:0.6.0",
+    "dev.whyoleg.cryptography:cryptography-bigint:0.6.0",
+    "dev.whyoleg.cryptography:cryptography-bigint-jvm:0.6.0",
+    "dev.whyoleg.cryptography:cryptography-random:0.6.0",
+    "dev.whyoleg.cryptography:cryptography-random-jvm:0.6.0",
+    "dev.whyoleg.cryptography:cryptography-bom:0.6.0"
+  ],
+  "verificationLimits": {
+    "matcherAndPublicGetterBehavior": "NOT_RUN",
+    "producerLifecycleAndProcess": "NOT_RUN",
+    "genuinePositiveOriginalCallerFixture": "MISSING",
+    "sdkAndAdmittedRpc": "NOT_RUN",
+    "acceptedSdkReceipt": false,
+    "wholeCaseAcceptance": "NOT_RUN",
+    "otherConsumerProjectLocalNativeObligations": "INCOMPLETE"
+  },
+  "preservedHistory": "Previous 15-component source/syntax evidence and earlier 40 PASS / 1 FAIL and 38 PASS / 3 FAIL synthetic results remain at their original source boundaries. No consumed SDK operation was replayed."
+}

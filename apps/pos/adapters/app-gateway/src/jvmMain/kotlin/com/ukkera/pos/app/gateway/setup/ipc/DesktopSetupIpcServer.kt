@@ -14,8 +14,10 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import java.io.Closeable
 import java.io.DataOutputStream
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +54,8 @@ public class DesktopSetupIpcDocuments : LocalSetupPairingDocuments {
         try {
             send(build(id))
             return withTimeoutOrNull(DOCUMENT_TIMEOUT_MILLIS) { reply.await() }
+        } catch (_: IOException) {
+            return null
         } finally { pending.remove(id) }
     }
 
@@ -99,22 +103,63 @@ public class DesktopSetupIpcServer(
     private val documents: DesktopSetupIpcDocuments,
     private val scope: CoroutineScope,
     private val employeeGateway: com.ukkera.pos.app.BranchUiGateway? = null,
+    private val onUnexpectedSessionFailure: (Throwable) -> Unit = {},
 ) : Closeable {
     @Volatile private var endpoint: DesktopSetupIpcEndpoint? = null
+    private val retainedConnections = LinkedHashSet<DesktopSetupIpcConnection>()
+    @Volatile private var closing: Boolean = false
     private var job: Job? = null
 
+    internal fun activeServerChildCountForTesting(): Int = synchronized(this) { job?.children?.count() ?: 0 }
+
     @Synchronized public fun serve(listener: DesktopSetupIpcEndpoint) {
-        check(endpoint == null)
+        check(endpoint == null && retainedConnections.isEmpty() && job == null && !closing)
         endpoint = listener
         job = scope.launch(Dispatchers.IO) {
-            while (isActive) {
-                val connection = runCatching { runInterruptible { listener.accept() } }.getOrElse { if (endpoint == null) return@launch else continue }
-                runCatching { connection.use { session(it) } }
+            while (isActive && !closing) {
+                val connection = runCatching {
+                    runInterruptible {
+                        listener.accept().also { accepted ->
+                            // Register ownership immediately inside runInterruptible before any
+                            // cancellation check on return can unwind and drop an accepted handle.
+                            synchronized(this@DesktopSetupIpcServer) {
+                                retainedConnections.add(accepted)
+                            }
+                        }
+                    }
+                }.getOrElse { if (closing || endpoint == null) return@launch else continue }
+                val alreadyClosed = synchronized(this@DesktopSetupIpcServer) {
+                    closing || endpoint == null
+                }
+                if (alreadyClosed) {
+                    try {
+                        connection.close()
+                        synchronized(this@DesktopSetupIpcServer) { retainedConnections.remove(connection) }
+                    } catch (_: Throwable) {
+                        // Retain ownership in retainedConnections so closeAndJoin()/stop() observes
+                        // the failure and a subsequent stop retry can finish closing the peer handle.
+                    }
+                    return@launch
+                }
+                try {
+                    try {
+                        session(connection)
+                    } finally {
+                        connection.close()
+                        synchronized(this@DesktopSetupIpcServer) { retainedConnections.remove(connection) }
+                    }
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: IOException) {
+                    // Normal peer disconnect / EOF / broken pipe is contained to this connection.
+                } catch (unexpected: Exception) {
+                    onUnexpectedSessionFailure(unexpected)
+                }
             }
         }
     }
 
-    private suspend fun session(connection: DesktopSetupIpcConnection) {
+    private suspend fun session(connection: DesktopSetupIpcConnection) = kotlinx.coroutines.coroutineScope {
         val output = connection.dataOutput()
         val input = connection.dataInput()
         val send: (IpcMessage) -> Unit = { message -> DesktopSetupIpcWire.write(output, DesktopSetupIpcWire.Frame(message)) }
@@ -124,31 +169,45 @@ public class DesktopSetupIpcServer(
         send(IpcMessage.Hello((profile as? LocalTrainingSdkProfileV1)?.slot?.name, master = profile != null,
             employeeProtocol = if (employeeGateway != null) 1 else null))
         documents.attach(send)
-        val views = scope.launch(Dispatchers.IO) { controller.state.collect {
-            send(IpcMessage.View(IpcView.of(it)))
-            if (lanDiscoveryExtension.get()) send(IpcMessage.LanDiscoveryV2(IpcLanDiscoveryV2.of(it.lan)))
-        } }
+        val views = launch(Dispatchers.IO) {
+            try {
+                controller.state.collect {
+                    send(IpcMessage.View(IpcView.of(it)))
+                    if (lanDiscoveryExtension.get()) send(IpcMessage.LanDiscoveryV2(IpcLanDiscoveryV2.of(it.lan)))
+                }
+            } catch (_: IOException) {
+                // Bind peer disconnect during view writes strictly to this IPC connection.
+                runCatching { connection.close() }
+            }
+        }
         try {
             while (true) {
                 val frame = runInterruptible { DesktopSetupIpcWire.read(input) }
                 try {
                     when (val message = frame.message) {
                         is IpcMessage.EmployeeRequest -> send(employee.request(message, frame))
-                        is IpcMessage.Command -> runCatching {
+                        is IpcMessage.Command -> try {
                             if (message.method == "observeLanDiscoveryV2") {
                                 require(message.secretCount == 0 && frame.secrets.isEmpty())
                                 lanDiscoveryExtension.set(true)
                                 send(IpcMessage.LanDiscoveryV2(IpcLanDiscoveryV2.of(controller.state.value.lan)))
                             } else dispatch(message, frame)
+                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                            throw cancelled
+                        } catch (io: IOException) {
+                            throw io
+                        } catch (unexpected: Exception) {
+                            onUnexpectedSessionFailure(unexpected)
                         }
                         is IpcMessage.DocumentImported -> documents.complete(message.id, message)
                         is IpcMessage.DocumentExported -> documents.complete(message.id, message)
-                        else -> return // A UI peer never sends service messages.
+                        else -> return@coroutineScope // A UI peer never sends service messages.
                     }
                 } finally { frame.clear() }
             }
         } finally {
             withContext(NonCancellable) {
+                runCatching { connection.close() }
                 employee.close()
                 runCatching { employee.retireConnection() }
                 documents.detach()
@@ -183,6 +242,8 @@ public class DesktopSetupIpcServer(
             "openEmployeePoliciesFor" -> s.openEmployeePolicies(requireNotNull(c.policyTarget).value())
             "prepareEmployeePolicy" -> s.prepareEmployeePolicy(id(), LocalSetupPolicyTransferV1.decodePolicy(requireNotNull(c.payload)))
             "approveEmployeePolicy" -> s.approveEmployeePolicy(id(), secret(0))
+            "beginDeviceReadmission" -> s.beginDeviceReadmission(id(),
+                com.ukkera.pos.security.LocalDeviceReadmissionModeV1.valueOf(requireNotNull(c.kind)))
             "approveDeviceAdmission" -> s.approveDeviceAdmission(id(), secret(0))
             "exportFreshDeviceDocument" -> s.exportFreshDeviceDocument(id(), LocalSetupPairingDocumentKind.valueOf(requireNotNull(c.kind)))
             "startLanHost" -> s.startLanHost(requireNotNull(c.lan).value())
@@ -261,9 +322,94 @@ public class DesktopSetupIpcServer(
     }
 
     override fun close() {
-        val listener = synchronized(this) { endpoint.also { endpoint = null } }
-        runCatching { listener?.close() }
-        job?.cancel()
+        val (listener, connections, serverJob) = synchronized(this) {
+            closing = true
+            Triple(endpoint, retainedConnections.toList(), job)
+        }
+        serverJob?.cancel()
+        if (listener != null && runCatching { listener.close() }.isSuccess) {
+            synchronized(this) { if (endpoint === listener) endpoint = null }
+        }
+        for (connection in connections) {
+            if (runCatching { connection.close() }.isSuccess) {
+                synchronized(this) { retainedConnections.remove(connection) }
+            }
+        }
+        if (serverJob != null && serverJob.isCompleted) {
+            synchronized(this) { if (job === serverJob) job = null }
+        }
+    }
+
+    /** Closes listener and every retained session pipe/socket (including any peer accepted while
+     * shutdown was already in progress), awaits full worker teardown, and propagates any listener
+     * or connection close failure so service stop never reports Confirmed on failure. Ownership of
+     * listener, retained peer connections, and worker job is kept until each step succeeds, so
+     * retrying [closeAndJoin] after a timeout or transient error completes cleanup. */
+    public suspend fun closeAndJoin() {
+        val (listener, initialConnections, serverJob) = synchronized(this) {
+            closing = true
+            Triple(endpoint, retainedConnections.toList(), job)
+        }
+        serverJob?.cancel()
+        val closeErrors = mutableListOf<Throwable>()
+        var initialListenerCloseFailed = false
+        if (listener != null) {
+            try {
+                // Wake any blocked accept() before joining the worker; keep `endpoint` retained
+                // until after worker join so any handle rejected/retained inside listener.accept()
+                // during shutdown is also closed and checked below.
+                runInterruptible(Dispatchers.IO) { listener.close() }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (failure: Throwable) {
+                initialListenerCloseFailed = true
+                closeErrors += failure
+            }
+        }
+        suspend fun closeRetainedConnections(targets: List<DesktopSetupIpcConnection>) {
+            for (connection in targets) {
+                try {
+                    runInterruptible(Dispatchers.IO) { connection.close() }
+                    synchronized(this) { retainedConnections.remove(connection) }
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    closeErrors += failure
+                }
+            }
+        }
+        closeRetainedConnections(initialConnections)
+        if (serverJob != null) {
+            serverJob.join()
+            synchronized(this) { if (job === serverJob) job = null }
+        }
+        // Re-close listener after worker join so any handle rejected or left unclosed inside
+        // listener.accept() while shutdown raced is closed or propagated before clearing endpoint.
+        val remainingListener = synchronized(this) { endpoint }
+        if (remainingListener != null) {
+            try {
+                runInterruptible(Dispatchers.IO) { remainingListener.close() }
+                if (!initialListenerCloseFailed) {
+                    synchronized(this) { if (endpoint === remainingListener) endpoint = null }
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (failure: Throwable) {
+                closeErrors += failure
+            }
+        }
+        // Re-check after worker join so any connection accepted while shutdown was already
+        // starting (and whose worker-side close failed) is closed or propagated here.
+        val remaining = synchronized(this) { retainedConnections.toList() }
+        closeRetainedConnections(remaining)
+        if (closeErrors.isNotEmpty()) {
+            val summary = IOException(
+                "Desktop setup IPC shutdown close failed (${closeErrors.size})",
+                closeErrors.first(),
+            )
+            closeErrors.drop(1).forEach(summary::addSuppressed)
+            throw summary
+        }
     }
 
     internal companion object {

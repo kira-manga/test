@@ -1,0 +1,21 @@
+{
+  "source_revision": "d107526a94460098bde69941713afddb384d0a6f",
+  "implementation_commit": "2225926b61a152fe631d5dc5058bf7a8c82d7c4d",
+  "files": [
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAdministrationService.kt",
+      "sha256": "a1fde656bb0bd75440a822b0679b0398e20e9f61f534517441fd9e5421dd741a",
+      "git_blob": "c97b0093058638222bc514b2ba21b28aba63ca40"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAdministration.kt",
+      "sha256": "5209210db68011c4734b80d7e469f737d157b87faa6f99eb6bf29674bc9546d3",
+      "git_blob": "cd00d1c6422d1bfcf2dfe98d44c7cc55ad444e17"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalDelegatedEmployeeCreationV1.kt",
+      "sha256": "1dd797a37df040696e4576d72981dd20e687e33bd8aa264d6f649ddc44d9877f",
+      "git_blob": "a2b43ee5db7960fe955c426971b837926e78b513"
+    }
+  ]
+}

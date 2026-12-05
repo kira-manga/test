@@ -1,0 +1,188 @@
+{
+  "specification": "android-api24-compatibility",
+  "version": 1,
+  "status": "FROZEN_V1_NOT_RUN",
+  "data_classification": "synthetic qualification only; no live identities or secrets",
+  "policies": {
+    "P-OS": "genuine AndroidKeyStore OS-isolated nonexportable protection; software is permitted",
+    "P-HW": "genuine secure-hardware protection positively established; exact hardware kind is not required",
+    "P-SB": "genuine StrongBox protection positively established; generic or unclassified hardware is insufficient"
+  },
+  "context": {
+    "fixture_id": "F-CONTEXT",
+    "organization": "a2400000-0000-4000-8000-000000000001",
+    "company": "a2400000-0000-4000-8000-000000000002",
+    "branch_a": "a2400000-0000-4000-8000-000000000003",
+    "branch_b": "a2400000-0000-4000-8000-000000000004",
+    "active_master_device": "a2400000-0000-4000-8000-000000000005",
+    "admitted_client_1": "a2400000-0000-4000-8000-000000000006",
+    "admitted_client_2": "a2400000-0000-4000-8000-000000000007",
+    "employee_a": "a2400000-0000-4000-8000-000000000008",
+    "employee_other": "a2400000-0000-4000-8000-000000000009",
+    "recovery_supervisor": "a2400000-0000-4000-8000-00000000000a",
+    "drawer_a": "a2400000-0000-4000-8000-00000000000b",
+    "sku": "a2400000-0000-4000-8000-00000000000c",
+    "initial_authority_epoch": "4",
+    "initial_journal_sequence": "40",
+    "runtime_identity": "correct installed application, actual current UID, application context, unlocked OS user, nondebuggable production policy",
+    "credential_inputs": {
+      "correct_ref": "QUALIFICATION-CREDENTIAL-MATCH",
+      "wrong_ref": "QUALIFICATION-CREDENTIAL-NONMATCH",
+      "rule": "two distinct valid synthetic credential inputs; the installed production verifier matches only the correct input; keep exact secret bytes and any returned bearer secret in the isolated local execution fixture"
+    }
+  },
+  "runtime_variants": [
+    { "id": "R24", "api": 24, "role": "active Android master and admitted Android client", "exact_kind_facility": "not required for P-OS or P-HW", "strongbox_request_boundary": "newer capability unavailable", "hardware_claim": "depends on genuine observed capability, never API number" },
+    { "id": "R28", "api_band": "28-30", "role": "native capability boundary", "exact_kind_facility": "may remain unavailable", "strongbox_request_boundary": "facility existence does not establish device support or actual generated key protection", "hardware_claim": "depends on genuine observed capability, never API number" },
+    { "id": "R31", "api_band": "31+", "role": "active Android master and admitted Android client", "exact_kind_facility": "may supply richer current evidence; unavailable or invalid evidence is not success", "strongbox_request_boundary": "actual StrongBox key evidence required", "hardware_claim": "depends on genuine observed capability, never API number" }
+  ],
+  "observations": [
+    { "id": "E-SW", "os_isolation": true, "nonexportable": true, "secure_hardware": false, "exact_kind": "software", "P-OS": "ALLOW", "P-HW": "REFUSE", "P-SB": "REFUSE" },
+    { "id": "E-HU", "os_isolation": true, "nonexportable": true, "secure_hardware": true, "exact_kind": "unclassified", "P-OS": "ALLOW", "P-HW": "ALLOW", "P-SB": "REFUSE" },
+    { "id": "E-TEE", "os_isolation": true, "nonexportable": true, "secure_hardware": true, "exact_kind": "TEE", "P-OS": "ALLOW", "P-HW": "ALLOW", "P-SB": "REFUSE" },
+    { "id": "E-SB", "os_isolation": true, "nonexportable": true, "secure_hardware": true, "exact_kind": "StrongBox", "P-OS": "ALLOW", "P-HW": "ALLOW", "P-SB": "ALLOW" },
+    { "id": "E-H-UNKNOWN", "os_isolation": true, "nonexportable": true, "secure_hardware": "unproved", "exact_kind": "unavailable", "P-OS": "ALLOW", "P-HW": "REFUSE", "P-SB": "REFUSE" },
+    { "id": "E-CORE-UNAVAILABLE", "os_isolation": "unproved", "nonexportable": "unproved", "secure_hardware": "unproved", "exact_kind": "unavailable", "P-OS": "REFUSE_OR_UNRESOLVED", "P-HW": "REFUSE_OR_UNRESOLVED", "P-SB": "REFUSE_OR_UNRESOLVED" }
+  ],
+  "keys": {
+    "F-KEY-FRESH": "empty isolated enrollment state; generate only the intended native keys for the requested roles",
+    "F-KEY-EXISTING": "valid keys enrolled through the production native path, with retained logical key coordinates, aliases, public identity, ciphertext records and original observation",
+    "F-KEY-LEGACY-HW": "existing genuinely secure-hardware key whose original evidence identifies only unclassified hardware; no original TEE or StrongBox claim",
+    "challenge_1_utf8": "synthetic-android24-sign-challenge-1",
+    "challenge_2_utf8": "synthetic-android24-sign-challenge-2",
+    "private_material_rule": "no exported private key or symmetric key bytes in any fixture, observation, report or ordinary export"
+  },
+  "protected_records": {
+    "fixture_id": "F-RECORDS",
+    "schema": 1,
+    "envelope_format": 1,
+    "algorithm": "AES-256-GCM",
+    "nonce_bytes": 12,
+    "tag_bytes": 16,
+    "nonsecret_marker_utf8": "synthetic-android24-protected-record-v1",
+    "table_maximum_plaintext_bytes": {
+      "account": 262144,
+      "effective_policy": 1048576,
+      "admission": 16384,
+      "throttle": 4096,
+      "local_session_issuance": 4096,
+      "local_auth_configuration": 4096,
+      "local_refresh_issuance": 4096,
+      "local_auth_event": 4096,
+      "local_session_archive": 4096,
+      "local_action_approval": 16384
+    },
+    "throttle_dimensions": ["account", "device:a2400000-0000-4000-8000-000000000006"],
+    "aad_bound_fields": ["domain", "envelope_format", "algorithm", "storage_key_reference", "explicit_table_identity", "table_schema", "organization", "company", "branch", "record_identity", "throttle_dimension_when_applicable", "record_revision"],
+    "payload_boundary_rule": "one nonzero byte, exact maximum bytes and maximum plus one byte are storage-boundary fixtures; a codec may impose additional documented validity constraints, never truncation"
+  },
+  "authentication": {
+    "fixture_id": "F-AUTH",
+    "freeFailures": 1,
+    "initialDelayMillis": 2000,
+    "maximumDelayMillis": 8000,
+    "attemptTimeoutMillis": 5000,
+    "initial_elapsed_millis": 100000,
+    "initial_boot_identity": "BOOT-A",
+    "new_boot_identity": "BOOT-B",
+    "failed_attempt_schedule": [
+      { "completed_failure": 1, "at_elapsed_millis": 100000, "delay_millis": 0, "next_allowed_elapsed_millis": 100000 },
+      { "completed_failure": 2, "at_elapsed_millis": 100000, "delay_millis": 2000, "next_allowed_elapsed_millis": 102000 },
+      { "completed_failure": 3, "at_elapsed_millis": 102000, "delay_millis": 4000, "next_allowed_elapsed_millis": 106000 },
+      { "completed_failure": 4, "at_elapsed_millis": 106000, "delay_millis": 8000, "next_allowed_elapsed_millis": 114000 },
+      { "completed_failure": 5, "at_elapsed_millis": 114000, "delay_millis": 8000, "next_allowed_elapsed_millis": 122000 }
+    ],
+    "reopen_rule": "durable attempts, both bucket dimensions, audit and revocation facts are retained; a new boot or wall-clock jump is never elapsed-delay credit"
+  },
+  "business": {
+    "fixture_id": "F-CASH-STOCK",
+    "currency": "EGP",
+    "money_scale": 2,
+    "initial_quantity_units": 5,
+    "unit_price_minor": "12000",
+    "unit_cost_minor": "5000",
+    "initial_inventory_value_minor": "25000",
+    "tax_rate": "0",
+    "tax_fixture_rule": "explicit synthetic zero-rate configuration; no tax/legal-compliance claim",
+    "discount_minor": "0",
+    "charges_minor": "0",
+    "opening_float_minor": "10000",
+    "opening_operation": "a2410000-0000-4000-8000-000000000001",
+    "sale_operation": "a2410000-0000-4000-8000-000000000002",
+    "return_operation": "a2410000-0000-4000-8000-000000000003",
+    "close_operation": "a2410000-0000-4000-8000-000000000004",
+    "sale": {
+      "quantity_units": 2,
+      "payable_minor": "24000",
+      "physical_cash_received_minor": "30000",
+      "cash_change_minor": "6000",
+      "net_cash_effect_minor": "24000",
+      "external_tender_minor": "0",
+      "expected_quantity_units": 3,
+      "expected_inventory_value_minor": "15000",
+      "expected_issued_cost_minor": "10000",
+      "expected_drawer_cash_minor": "34000",
+      "return_entitlement_quantity_units": 2,
+      "return_entitlement_minor": "24000"
+    },
+    "return": {
+      "quantity_units": 1,
+      "inspection": "valid same-branch sale, eligible within original window, authorized inspection confirms sellable restock",
+      "actual_cash_refund_minor": "12000",
+      "expected_quantity_units": 4,
+      "expected_inventory_value_minor": "20000",
+      "expected_drawer_cash_minor": "22000",
+      "expected_remaining_entitlement_quantity_units": 1,
+      "expected_remaining_entitlement_minor": "12000",
+      "expected_refund_due_minor": "0"
+    },
+    "close": {
+      "actual_count_minor": "22000",
+      "expected_cash_minor": "22000",
+      "expected_variance_minor": "0",
+      "retained_float_minor": "10000",
+      "safe_transfer_minor": "12000",
+      "rule": "one linked custody transfer and acknowledgement; no revenue or expense invented"
+    }
+  },
+  "external_unknown": {
+    "fixture_id": "F-EXTERNAL-UNKNOWN",
+    "operation": "a2420000-0000-4000-8000-000000000001",
+    "original_observation": "a2420000-0000-4000-8000-000000000002",
+    "initial_quantity_units": 2,
+    "quantity_units": 1,
+    "payable_minor": "12000",
+    "initial_drawer_cash_minor": "10000",
+    "terminal_reference": "SYNTHETIC-TERMINAL-AC24-001",
+    "initial_outcome": "UNKNOWN",
+    "pending_expected": { "on_hand_units": 2, "reserved_units": 1, "available_units": 1, "paid_sale_count": 0, "financially_applied_external_minor": "0", "drawer_cash_minor": "10000" },
+    "resolution": "authorized later fact confirms the original external payment once; linked to retained original unknown fact",
+    "resolved_expected": { "on_hand_units": 1, "reserved_units": 0, "available_units": 1, "paid_sale_count": 1, "financially_applied_external_minor": "12000", "drawer_cash_minor": "10000" },
+    "new_physical_instruction_count_after_retry_or_restart": 0
+  },
+  "last_stock": {
+    "fixture_id": "F-LAST-STOCK",
+    "initial_quantity_units": 1,
+    "unit_price_minor": "12000",
+    "drawer_1_opening_minor": "10000",
+    "drawer_2_opening_minor": "10000",
+    "operation_1": "a2430000-0000-4000-8000-000000000001",
+    "operation_2": "a2430000-0000-4000-8000-000000000002",
+    "expected": "exactly one completed paid sale if one authorized winner completes; loser receives shortage before collection; on-hand 0; total net cash increase 12000; no negative stock, second instruction or second sale on retry"
+  },
+  "protected_native_io": {
+    "fixture_id": "F-IO",
+    "scope": "isolated owned synthetic directory and files only",
+    "qualification_enumeration_budget": 3,
+    "budget_rule": "fixture value requiring a provisionable public bounded consumer; no newly mandated production default",
+    "valid_names": ["synthetic-io-01", "synthetic-io-02", "synthetic-io-03"],
+    "excess_valid_name": "synthetic-io-04",
+    "invalid_observation_names": ["", ".", "..", "a/b", "a\\b", "a\u0000b"],
+    "invalid_name_rule": "must bind to the published protected namespace grammar; values the OS cannot represent are observation-validation faults, not claims of real OS directory entries",
+    "required_proof": ["actual current application and UID", "actual expected directory and file identities", "actual expected ownership", "actual required access flags", "atomic close-on-exec at native creation", "final-component symlink refusal", "actual required exclusive lock", "proved owned-resource closure"],
+    "existing_contents_utf8": "synthetic-protected-io-original-content-v1",
+    "symlink_target_contents_utf8": "synthetic-protected-io-do-not-change-target-v1",
+    "handle_reuse_schedule": "A is consumed by a failed or unproved close; distinct B is assigned the same scalar handle before cleanup; A is never retried against B",
+    "handle_reuse_expected_old_close_retry_count": 0
+  }
+}

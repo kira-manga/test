@@ -1,0 +1,93 @@
+{
+  "specification_version": 2,
+  "frozen_on": "2026-11-04",
+  "status": "FROZEN_EXPECTATIONS_NOT_RUN",
+  "decision_id": "PCR-DEC-01",
+  "resolved_scope": "Distinct original and clearly labeled reconciled historical tender breakdowns; immutable original close and no new money or stock effects.",
+  "frozen_oracle_artifacts": [
+    { "path": "basis-cases-v2.md", "sha256": "1b3d7dbc384827b29384ac098e9c888cd0ff4c5f37c50f5c253f6e9ccd4e22fe" },
+    { "path": "basis-fixtures-v2.json", "sha256": "62604e449fb3707b1f9c4ad5384a4d6295429d3a9d067a0a9e8d97e081cb147f" }
+  ],
+  "governing_sources": [
+    {
+      "id": "OWNER-LOCAL",
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "sections": ["Local scope", "Test-design separation (mandatory)"],
+      "requirements": ["independent frozen expectations", "synthetic local data", "actual persistence and production read-path verification", "duplicate/concurrency/retry/restart/permission/restore variants", "central phase held", "unrun is not passing"]
+    },
+    {
+      "id": "OWNER-HISTORICAL",
+      "path": "qa/pos/requirements/OWNER-HISTORICAL-TENDER-REPORTS.md",
+      "sha256": "53f03be50b27a4750cb513589e7526f8723a92f6c1d200ecf9a820b282df855a",
+      "sections": ["Owner decision", "Required behavior", "Limits of this decision"],
+      "requirements": ["both original and reconciled historical tender bases", "original close/count/expected/variance unchanged", "no new collection/refund/transfer/sale/stock movement", "original collector/custody separate from correction actor", "traceable sources and actual source checkpoint", "current Master report/export checks", "incomplete/unverified is not complete", "v1 preserved", "period/calendar/index/other policies not invented"],
+      "verification_campaigns": { "required_non_device_production_integration": "#59", "deferred_device_testing": "#63", "owner_acceptance": "#61" }
+    }
+  ],
+  "original_manifest": "qa/pos/requirements/original-manifest.json",
+  "original_sources": [
+    {
+      "id": "ORIGINAL-ACCEPTANCE",
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256_from_original_manifest": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "sections": ["Cash, shifts and custody: CASH-03/04/09/10", "Payments, unpaid service and delivery: PAY-01/03/10", "Pricing, tax, reports and company separation: TAX-07/09", "Identity, order ownership and table/bill operations: OWN-02/03/07", "Company permissions, report scope and approvals: CFG-03/05/06", "Runtime, synchronization and recovery: REL-01/02/03/04/09/10"]
+    },
+    {
+      "id": "ORIGINAL-OPERATIONS",
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256_from_original_manifest": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "sections": ["2. Accounts, ownership and everyday access", "4. Cash drawers, cashier sessions and business days", "4.1 Opening and active work", "4.2 Correct totals", "4.3 Closing and review", "7. Required exception handling: wrong tender", "9. Payments, delivery collection and monetary corrections"]
+    },
+    {
+      "id": "ORIGINAL-DOMAIN",
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256_from_original_manifest": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "sections": ["4.6 Sales, tenders, returns, exchanges and deposits: paid coverage or authorized zero payable; original source snapshots; prior/correction references; no new money", "4.7 Cash sessions, safe custody and incidents: immutable close/cut/count/custody", "4.9 Documents, reporting, integration and durable jobs: original document/source checkpoint/scope grants", "6. Procedure groups and read contracts: authorized projections, related records, scoped pagination and cache invalidation"]
+    },
+    {
+      "id": "ORIGINAL-POLICIES",
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256_from_original_manifest": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "sections": ["1. Company head, delegation and configurable limits", "2. Reports, exports and operational alerts", "8. Everyday interface and operational recovery"]
+    },
+    {
+      "id": "ORIGINAL-QUALITY",
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256_from_original_manifest": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "sections": ["2. Non-negotiable invariants", "3. Test pyramid and harness contracts", "4. Fixtures, platform roles and execution profiles", "5. Required command expansion for every business scenario", "6. Exact arithmetic, properties and independent reference models", "9. Authentication, tenancy and transport security: Q-SEC-01/03/04/06/08", "10. Fault, race, recovery and reconciliation matrix: Q-RES-02/04/08/09/12/14", "11. Navigation 3, Koin, Coil and application behavior: Q-NAV-06/07"]
+    }
+  ],
+  "retained_version_1_artifacts": [
+    { "path": "README.md", "sha256": "d688a3b76ed013446a2b1f31b43bee1f557dafb71acbf31919ca2d643a739a18" },
+    { "path": "cases-v1.md", "sha256": "77abb5f25c7e56c51138c127c1ae927327203c12605ce6bdc1eab65f478732c8" },
+    { "path": "fixtures-v1.json", "sha256": "101d4f2e7118d358ddcfe85e31c1b7f52efccb875f53443fac154c0f01352cb9" },
+    { "path": "sources-v1.json", "sha256": "485732453139e576a2657cc6bdea18e5058215ea76f7a81184efac84de62c980" }
+  ],
+  "case_mapping": [
+    { "case_id": "PCR-BASIS-00", "requirement": "Complete uncorrected cash document; both equal bases and verified zero corrections; received less actual change once.", "scenario_ids": ["PAY-03", "PAY-10", "CASH-03", "TAX-09"], "sources": ["OWNER-HISTORICAL", "ORIGINAL-OPERATIONS:4.1/4.2/9", "ORIGINAL-DOMAIN:4.6/4.7/4.9"] },
+    { "case_id": "PCR-BASIS-01", "requirement": "Complete selected 10.00 paid-sale source; original card 10.00/reconciled cash 10.00; original close unchanged.", "scenario_ids": ["PAY-10", "CASH-03", "CASH-04", "CASH-10", "TAX-09"], "sources": ["OWNER-HISTORICAL", "ORIGINAL-OPERATIONS:4.2/4.3/9", "ORIGINAL-DOMAIN:4.6/4.7"] },
+    { "case_id": "PCR-BASIS-02", "requirement": "Complete selected 99.99 split paid-sale source; fractional card-to-wallet correction conserves 99.99.", "scenario_ids": ["PAY-01", "PAY-03", "PAY-10", "TAX-09"], "sources": ["OWNER-HISTORICAL", "ORIGINAL-OPERATIONS:4.1/4.2/9", "ORIGINAL-DOMAIN:4.6", "ORIGINAL-QUALITY:2/6"] },
+    { "case_id": "PCR-BASIS-03", "requirement": "Separate full-session membership is required before applying retained v1 full-session sums.", "scenario_ids": ["CASH-03", "CASH-04", "CASH-10", "PAY-10", "TAX-09"], "sources": ["OWNER-HISTORICAL", "ORIGINAL-OPERATIONS:4.2/4.3/9", "ORIGINAL-DOMAIN:4.7/4.9"], "outside_selected_single_document_delivery": true },
+    { "case_id": "PCR-BASIS-04", "requirement": "Explicitly verified composed document/session sums conserve original money without adding comparison bases together.", "scenario_ids": ["PAY-03", "PAY-10", "TAX-09"], "sources": ["OWNER-HISTORICAL", "ORIGINAL-OPERATIONS:4.2", "ORIGINAL-QUALITY:6"], "outside_selected_single_document_delivery": true },
+    { "case_id": "PCR-BASIS-05", "requirement": "Actual declared source cut/freshness determines included documentary records; older complete as-of is not complete current coverage.", "scenario_ids": ["PAY-10", "REL-03", "REL-04", "REL-09"], "gate_ids": ["Q-RES-04", "Q-RES-08", "Q-RES-12", "Q-RES-14"], "sources": ["OWNER-HISTORICAL", "ORIGINAL-DOMAIN:4.9/6", "ORIGINAL-QUALITY:10"] },
+    { "case_id": "PCR-BASIS-06", "requirement": "Valid subsequent linked documentary findings retain original sources and latest classification without new money.", "scenario_ids": ["PAY-10", "CASH-10", "TAX-09"], "sources": ["OWNER-HISTORICAL", "ORIGINAL-OPERATIONS:4.3/9", "ORIGINAL-DOMAIN:4.6/4.9"] },
+    { "case_id": "PCR-BASIS-07", "requirement": "Valid reversal findings restore classifications while retaining all four linked records and unchanged original close.", "scenario_ids": ["PAY-10", "CASH-10", "TAX-09"], "sources": ["OWNER-HISTORICAL", "ORIGINAL-OPERATIONS:4.3/9", "ORIGINAL-DOMAIN:4.6/4.9", "ORIGINAL-QUALITY:2"] },
+    { "case_id": "PCR-BASIS-08", "requirement": "Missing/damaged/unsupported/mismatched/unverified sources reject complete claims; document coverage never proves session/period coverage.", "scenario_ids": ["TAX-09", "REL-09", "REL-10"], "gate_ids": ["Q-RES-08", "Q-RES-09", "Q-RES-14"], "sources": ["OWNER-HISTORICAL", "ORIGINAL-DOMAIN:4.6/4.9/6", "ORIGINAL-QUALITY:2/10"] },
+    { "case_id": "PCR-BASIS-09", "requirement": "Current Master report grants, related-source authorization, redaction and cache invalidation protect both bases.", "scenario_ids": ["OWN-02", "OWN-03", "OWN-07", "TAX-07", "CFG-03", "CFG-05", "CFG-06"], "gate_ids": ["Q-SEC-01", "Q-SEC-03", "Q-SEC-04", "Q-SEC-06", "Q-SEC-08", "Q-NAV-06", "Q-NAV-07"], "sources": ["OWNER-HISTORICAL", "ORIGINAL-POLICIES:1/2", "ORIGINAL-DOMAIN:6", "ORIGINAL-QUALITY:9/11"] },
+    { "case_id": "PCR-BASIS-10", "requirement": "Fresh export has separate current grants and preserves selected document scope, both bases and source cut.", "scenario_ids": ["CFG-06", "TAX-07", "TAX-09"], "gate_ids": ["Q-SEC-06", "Q-SEC-08"], "sources": ["OWNER-HISTORICAL", "ORIGINAL-POLICIES:1/2", "ORIGINAL-DOMAIN:4.9/6", "ORIGINAL-QUALITY:9"] },
+    { "case_id": "PCR-BASIS-11", "requirement": "Offline/retry/restart/restore preserves exact sources and identities; missing recovered tail is disclosed.", "scenario_ids": ["PAY-10", "REL-01", "REL-02", "REL-03", "REL-04", "REL-09", "REL-10"], "gate_ids": ["Q-RES-02", "Q-RES-04", "Q-RES-08", "Q-RES-09", "Q-RES-14"], "sources": ["OWNER-HISTORICAL", "ORIGINAL-DOMAIN:4.9/6", "ORIGINAL-QUALITY:10"] },
+    { "case_id": "PCR-BASIS-12", "requirement": "Unspecified period population/calendar/index/cutoff/as-of/posting allocation remains unknown and whole-period acceptance unverified.", "scenario_ids": ["CASH-09", "CASH-10", "PAY-10", "TAX-09"], "gate_ids": ["Q-RES-12", "Q-RES-14"], "sources": ["OWNER-HISTORICAL:Limits of this decision", "ORIGINAL-OPERATIONS:4", "ORIGINAL-DOMAIN:4.7/4.9/6", "ORIGINAL-QUALITY:10"], "outside_selected_single_document_delivery": true },
+    { "case_id": "PCR-BASIS-13", "requirement": "Exact selected source ID survives view, fresh export, lost response and original export recovery; changed identity and stale/revoked authority cannot disclose another source.", "scenario_ids": ["PAY-10", "REL-04", "CFG-05", "CFG-06"], "gate_ids": ["Q-RES-02", "Q-SEC-06", "Q-SEC-08"], "sources": ["OWNER-HISTORICAL", "OWNER-LOCAL", "ORIGINAL-DOMAIN:4.6/4.9/6", "ORIGINAL-QUALITY:9/10"] },
+    { "case_id": "PCR-BASIS-14", "requirement": "Genuine present authorized zero payable has verified empty original payment membership and both empty classifications; absence/unverified source is unavailable.", "scenario_ids": ["TAX-09"], "sources": ["OWNER-HISTORICAL", "ORIGINAL-DOMAIN:4.6/4.9", "ORIGINAL-OPERATIONS:4.2/4.3", "ORIGINAL-QUALITY:2"] }
+  ],
+  "public_binding_boundary": {
+    "fixed_semantics": ["one selected immutable paid-sale ID", "verified complete original payment membership", "original and reconciled labels and exact amounts", "actual scope/checkpoint/freshness", "current report/export/related-record grants", "unavailable rather than fabricated empty/zero", "privacy and zero business effects"],
+    "not_prescribed_by_allowed_requirements": ["literal CSV column names", "wire error names", "source/index/algorithm encodings"],
+    "executor_rule": "Bind semantic fields to the actual public format without inventing outcomes or weakening the frozen assertions."
+  },
+  "unresolved_input_ids": ["PCR-BASIS-INPUT-01", "PCR-BASIS-INPUT-02", "PCR-BASIS-INPUT-03", "PCR-BASIS-INPUT-04"],
+  "expected_complete_whole_period_acceptance": "UNVERIFIED",
+  "tested_revision": null,
+  "execution_status": "NOT_RUN"
+}

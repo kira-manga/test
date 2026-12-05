@@ -1,0 +1,31 @@
+{
+  "run_id": 42865844485,
+  "run_attempt": 2,
+  "run_url": "https://github.com/kira-manga/test/actions/runs/42865844485",
+  "artifact_id": 13789246576,
+  "artifact_name": "pos-macos-dmg-arm64-42865844485-2",
+  "result": "PASS_ARM_PACKAGE_CONTENT_ARCHITECTURE_AND_BOUNDED_STARTUP",
+  "metadata": {
+    "aux_snapshot_revision": "3199f21367c546228aa4b9c500dae7bae54bad51",
+    "build_status": "success",
+    "desktop_smoke": "passed",
+    "format": "dmg",
+    "host_arch": "arm64",
+    "host_os": "macos",
+    "package": "UkkeraPOS-1.0.0.dmg",
+    "run_attempt": "2",
+    "run_id": "42865844485",
+    "signing": "unsigned-local-test",
+    "source_revision": "583b857a3c7f3cdb2298ebf83c84d3f4cc9dd00b",
+    "workflow": "POS desktop native packages (manual, auxiliary)"
+  },
+  "manifest_sha256": "ce8672b8f274488e4b1428d829e8e85d1190c50589fc11f4901bb9609f2a6dc1",
+  "verified_manifest_entries": 18,
+  "verified_checksum_entries": 19,
+  "package": {
+    "bytes": 96332152,
+    "path": "UkkeraPOS-1.0.0.dmg",
+    "sha256": "3bc146a30d3362e41e90a52f31bb59e9ee41c16506ee28ed9bce29be6333b2d4"
+  },
+  "limits": "Only the never-acquired ARM job was retried. Attempt1 cancellation/no runner remains retained; successful Intel and Windows jobs were not repeated. Unsigned/unnotarized/unconfigured bootstrap; no native injected cleanup failure, installed full setup/custody/Master/Client or owner acceptance."
+}

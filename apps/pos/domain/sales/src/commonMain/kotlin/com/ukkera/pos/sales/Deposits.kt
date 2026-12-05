@@ -81,6 +81,28 @@ public object Deposits {
         requireSales(containers in 1..minOf(source.soldContainers, DepositEntitlement.MAX_CONTAINERS), SalesRule.RETURN_ENTITLEMENT_EXHAUSTED)
         val amount = amount(source.terms.amountPerContainer, containers)
         val actor = requireCashActor(command, "cash.move", session, expectedSessionRevision, amount)
+        val value = collectedValue(source, session, depositId, containers, evidence, actor, amount)
+        val movement = CashMovement(depositId, command.operationId, session.id, actor, CashMovementKind.DEPOSIT_COLLECTED,
+            amount, amount.zero(), amount.zero(), evidence, null)
+        return SalesTransition(command, value, listOf(cashVersion(session)),
+            listOf(SalesUniqueCheck(SalesUniqueKind.DEPOSIT, depositId), SalesUniqueCheck(SalesUniqueKind.DEPOSIT_PORTION, source.portionId),
+                SalesUniqueCheck(SalesUniqueKind.CASH_SOURCE, depositId)),
+            listOf(movement, CashSessionChanged(value.session), DepositChanged(value.deposit)))
+    }
+
+    /** Inert original arithmetic, never a command, authority grant or transition. Native
+     * history separately proves the actual original authorization, sources and effects. */
+    public fun originalCollectValue(source: DepositSaleSource, session: CashSession, expectedSessionRevision: Revision,
+        depositId: DomainId, containers: Long, evidence: CashierEvidence, actorId: DomainId): DepositWithSession {
+        requireSales(containers in 1..minOf(source.soldContainers, DepositEntitlement.MAX_CONTAINERS), SalesRule.RETURN_ENTITLEMENT_EXHAUSTED)
+        val amount = amount(source.terms.amountPerContainer, containers)
+        requireRevision(session.revision, expectedSessionRevision)
+        requireSessionOwner(session, actorId)
+        return collectedValue(source, session, depositId, containers, evidence, actorId, amount)
+    }
+
+    private fun collectedValue(source: DepositSaleSource, session: CashSession, depositId: DomainId,
+        containers: Long, evidence: CashierEvidence, actor: DomainId, amount: Money): DepositWithSession {
         evidence.requireActor(actor)
         requireSales(source.scope == session.scope, SalesRule.WRONG_BRANCH)
         requireSales(depositId != session.id && depositId != source.saleId && depositId != source.portionId, SalesRule.INVALID_STATE)
@@ -89,12 +111,7 @@ public object Deposits {
             containers, 0L, actor, session.id, evidence)
         val after = session.update(totals = session.totals.copy(payIns = session.totals.payIns + amount),
             expectedCash = session.expectedCash + amount, cashLedgerRevision = session.cashLedgerRevision.next())
-        val movement = CashMovement(depositId, command.operationId, session.id, actor, CashMovementKind.DEPOSIT_COLLECTED,
-            amount, amount.zero(), amount.zero(), evidence, null)
-        return SalesTransition(command, DepositWithSession(deposit, after), listOf(cashVersion(session)),
-            listOf(SalesUniqueCheck(SalesUniqueKind.DEPOSIT, depositId), SalesUniqueCheck(SalesUniqueKind.DEPOSIT_PORTION, source.portionId),
-                SalesUniqueCheck(SalesUniqueKind.CASH_SOURCE, depositId)),
-            listOf(movement, CashSessionChanged(after), DepositChanged(deposit)))
+        return DepositWithSession(deposit, after)
     }
 
     /** Actual cash refund for physically returned containers, from the refunder's OPEN drawer. */
@@ -113,6 +130,28 @@ public object Deposits {
         requireSales(containers in 1..deposit.remaining, SalesRule.RETURN_ENTITLEMENT_EXHAUSTED)
         val amount = amount(deposit.terms.amountPerContainer, containers)
         val actor = authorize(command, "refund.record", deposit.scope, deposit.id, expectedDepositRevision, amount)
+        val value = refundedValue(deposit, session, refundId, containers, evidence, actor, amount)
+        val movement = CashMovement(refundId, command.operationId, session.id, actor, CashMovementKind.DEPOSIT_REFUNDED,
+            -amount, amount.zero(), amount.zero(), evidence, null)
+        return SalesTransition(command, value,
+            listOf(SalesVersionCheck(SalesAggregate.DEPOSIT_ENTITLEMENT, deposit.id, expectedDepositRevision), cashVersion(session)),
+            listOf(SalesUniqueCheck(SalesUniqueKind.DEPOSIT_REFUND, refundId), SalesUniqueCheck(SalesUniqueKind.CASH_SOURCE, refundId)),
+            listOf(movement, CashSessionChanged(value.session), DepositChanged(value.deposit)))
+    }
+
+    /** Same original refund value calculation without recreating current authority. */
+    public fun originalRefundValue(deposit: DepositEntitlement, expectedDepositRevision: Revision,
+        session: CashSession, expectedSessionRevision: Revision, refundId: DomainId, containers: Long,
+        evidence: CashierEvidence, actorId: DomainId): DepositWithSession {
+        requireRevision(deposit.revision, expectedDepositRevision)
+        requireRevision(session.revision, expectedSessionRevision)
+        requireSales(containers in 1..deposit.remaining, SalesRule.RETURN_ENTITLEMENT_EXHAUSTED)
+        val amount = amount(deposit.terms.amountPerContainer, containers)
+        return refundedValue(deposit, session, refundId, containers, evidence, actorId, amount)
+    }
+
+    private fun refundedValue(deposit: DepositEntitlement, session: CashSession, refundId: DomainId,
+        containers: Long, evidence: CashierEvidence, actor: DomainId, amount: Money): DepositWithSession {
         requireSessionOwner(session, actor)
         evidence.requireActor(actor)
         requireSales(session.scope == deposit.scope, SalesRule.WRONG_BRANCH)
@@ -123,12 +162,7 @@ public object Deposits {
             deposit.terms, deposit.containers, deposit.returned + containers, deposit.collectorId, deposit.sessionId, deposit.collectEvidence)
         val after = session.update(totals = session.totals.copy(payOuts = session.totals.payOuts + amount),
             expectedCash = session.expectedCash - amount, cashLedgerRevision = session.cashLedgerRevision.next())
-        val movement = CashMovement(refundId, command.operationId, session.id, actor, CashMovementKind.DEPOSIT_REFUNDED,
-            -amount, amount.zero(), amount.zero(), evidence, null)
-        return SalesTransition(command, DepositWithSession(afterDeposit, after),
-            listOf(SalesVersionCheck(SalesAggregate.DEPOSIT_ENTITLEMENT, deposit.id, expectedDepositRevision), cashVersion(session)),
-            listOf(SalesUniqueCheck(SalesUniqueKind.DEPOSIT_REFUND, refundId), SalesUniqueCheck(SalesUniqueKind.CASH_SOURCE, refundId)),
-            listOf(movement, CashSessionChanged(after), DepositChanged(afterDeposit)))
+        return DepositWithSession(afterDeposit, after)
     }
 }
 

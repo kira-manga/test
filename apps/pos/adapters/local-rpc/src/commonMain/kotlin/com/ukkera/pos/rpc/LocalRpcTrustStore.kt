@@ -18,10 +18,12 @@ import kotlinx.coroutines.flow.Flow
  * SelectedHosts and SelectedHostPreference are deliberately unsupported.
  *
  * The SDK caches its loaded pins. Composition must finish native admission/withdrawal settlement
- * and release the Master/native/Room loans before reconstructing the SDK role. The retained
- * original Host observes database invalidations, rechecks the complete native census and closes
- * the old role before replacement. A stale cached mutation fails with a typed membership change;
- * this adapter never approves or revokes a device by editing its pins.
+ * and release the Master/native/Room loans before the running Host reloads its configured store.
+ * The retained original Host observes database invalidations, rechecks the complete native census
+ * and invokes the official complete-store reload on that same role. Unchanged connections/scopes
+ * survive; removed peers are denied and closed. A failed reload retires the owner. A stale cached
+ * startup assertion fails with a typed membership change; this adapter never approves or revokes
+ * a device by editing its pins.
  */
 public class LocalRpcTrustStore(
     private val masterTrust: LocalMasterRpcTrust,

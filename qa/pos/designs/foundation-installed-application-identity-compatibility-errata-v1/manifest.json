@@ -1,0 +1,347 @@
+{
+  "design_id": "foundation-installed-application-identity-compatibility-errata-v1",
+  "version": 1,
+  "status": "FROZEN_ERRATUM_DESIGN_NOT_RUN",
+  "runtime_status": "NOT_RUN",
+  "policy_status": "P1_PENDING",
+  "base_commit": "afdd78b427017e7824c10c77a6385cb762a79801",
+  "relationship": "additive erratum to foundation-installed-application-identity-v3; v3 bytes are not modified",
+  "counts": {
+    "canonical42": 42,
+    "legacy_label_vectors": 76,
+    "v2_branch_vectors": 16,
+    "macos_signing_vectors": 19,
+    "utf8_vectors": 24,
+    "role_tag_vectors": 8,
+    "legacy_cap_vectors": 2,
+    "factory_cells": 36,
+    "special_factory_cells": 6,
+    "unsupported_targets": 7,
+    "cross_version": 12,
+    "ios_oracles": 15,
+    "native_observations": 5,
+    "cases": 14
+  },
+  "canonical42_count": 42,
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 8784,
+      "sha256": "c83d8be054fac37fe945c5f947852fd114f50ea2c6681bd8951847aa406ce80b"
+    },
+    {
+      "path": "ERRATUM.md",
+      "bytes": 24822,
+      "sha256": "d8a9c7015bf6fca859e8256690a3b257ec35d55d5ab219ceccfa53e9be4eff05"
+    },
+    {
+      "path": "CASES.md",
+      "bytes": 14783,
+      "sha256": "e00abd67dba1678546c6e449262e743ec7e032122d013e6425c605c26af909d9"
+    },
+    {
+      "path": "vectors.json",
+      "bytes": 121052,
+      "sha256": "0f8808270691cf8269f361c9f8260d67e0d62452c35fa0cf8a6af5f9db81d58f"
+    },
+    {
+      "path": "validate.py",
+      "bytes": 60121,
+      "sha256": "c34c94dde85ec98d5e00d0a98f5b6e0cfdc2742ea2e929add83b67cab1742ef6"
+    },
+    {
+      "path": "STATIC-CHECKS.md",
+      "bytes": 4709,
+      "sha256": "cacdf749ff76ebb018d7114293ba086a583ad0765b67874ad62035ef250f5bb7"
+    }
+  ],
+  "preserved_v3": [
+    {
+      "path": "README.md",
+      "bytes": 34355,
+      "sha256": "3610910fa6106dedbae3cce2bbd9fb7e13e9ccaa960b48d5a7a9be43a319a720"
+    },
+    {
+      "path": "CONTRACT.md",
+      "bytes": 70377,
+      "sha256": "192d7b20192478b816edd0d964035668aba14356987a45229a6e99b7965e66e2"
+    },
+    {
+      "path": "PLATFORM-TRUST.md",
+      "bytes": 13105,
+      "sha256": "d563c8ed108164a7b0979c2de80fb78f30ce5dd5d75dec8c64f572066b1c8b23"
+    },
+    {
+      "path": "IOS-ADJUDICATION.md",
+      "bytes": 18032,
+      "sha256": "e7526a6fd5e1b3fd34b1e18ffe195067630d067f2ee35a5a1cc17be670808691"
+    },
+    {
+      "path": "P1-DECISION-RECORD.md",
+      "bytes": 6490,
+      "sha256": "7c4b4295d107080acbce1f27a1ccc5fd9634937d9c42861a639f1851818ad4b7"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 60471,
+      "sha256": "d69db5cea783d2346716e17884cd16e96c13e3dec7dbb3a64b83db8c320386c2"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 51893,
+      "sha256": "f30c27d6e445820a368bf4358f6c9ac2d2177b1ad3de50deb57f7986adefbe87"
+    },
+    {
+      "path": "vectors.json",
+      "bytes": 1079483,
+      "sha256": "a0ce0f77ebcea64460e3589f497f19552b83f7be8e073833ba60fa7cae449bd4"
+    },
+    {
+      "path": "validate.py",
+      "bytes": 57009,
+      "sha256": "3c73a17440486e91567dacd35f521e6fd6fa9950201c967c291cca4bc9ed7d5f"
+    },
+    {
+      "path": "STATIC-CHECKS.md",
+      "bytes": 12751,
+      "sha256": "7b6bdfd9923eaa393b691d0f776a71350502a344a13dbf9335e76a906f799022"
+    },
+    {
+      "path": "manifest.json",
+      "bytes": 4771,
+      "sha256": "d0ca056f7104892a6b9ed47e76aab2c7d8adfda85e936785f2b45869d9a7c7d4"
+    },
+    {
+      "path": "manifest.sha256",
+      "bytes": 80,
+      "sha256": "b6cd285e3f60741698f7b796dc7ee00361a66e13fe55c93a574e359621007a0d"
+    }
+  ],
+  "preserved_manifest_sha256": "d0ca056f7104892a6b9ed47e76aab2c7d8adfda85e936785f2b45869d9a7c7d4",
+  "preserved_manifest_file_sha256": "b6cd285e3f60741698f7b796dc7ee00361a66e13fe55c93a574e359621007a0d",
+  "preserved_v1_v2": [
+    {
+      "version": "v1",
+      "manifest_path": "../../e3-008-identity-design-v1/proposal/manifest.json",
+      "manifest_sha256": "152762e1208c4885dabc1e8ae440d258e779ab7ea83204f32d0e1c150cd35edc"
+    },
+    {
+      "version": "v2",
+      "manifest_path": "../../e3-008-identity-design-v2/proposal/manifest.json",
+      "manifest_sha256": "142e702614a67487a29003617b5b35ee07be9510d81ef4ae4739cd930690e56b"
+    }
+  ],
+  "canonical42": [
+    {
+      "id": "LEGACY-TARGET",
+      "bytes": 168,
+      "sha256": "9006cfba4a0087ee21354ac34513eec0e350aec10dcc945819ba7d16c3d78e39"
+    },
+    {
+      "id": "LEGACY-BODY",
+      "bytes": 1043,
+      "sha256": "3c13fe30402701a2db6482c98f0aec17ab58c499cbb3e618229658c1b6366c36"
+    },
+    {
+      "id": "LEGACY-RECORD",
+      "bytes": 1116,
+      "sha256": "e97af57210dcddf2b39603e9e102d810746c018934cfa5aabd8a00b8df5b2286"
+    },
+    {
+      "id": "LEGACY-SIGN",
+      "bytes": 1190,
+      "sha256": "59575f29c572e87fbf6a9d3d3b5d75c0611aaca41607fbb206ef73f1d9c8c85e"
+    },
+    {
+      "id": "LEGACY-ENV",
+      "bytes": 1262,
+      "sha256": "dcf2a737454e51999cd11f9c4df86fe0be2f4f13b0925236eb30b0baf7493ca1"
+    },
+    {
+      "id": "V2-TARGET-WIN-APP",
+      "bytes": 179,
+      "sha256": "ec79ff080f4ef02c9edb78c41cfac30b90dcce9076c20d3226af5f093163e644"
+    },
+    {
+      "id": "V2-TARGET-WIN-SVC",
+      "bytes": 173,
+      "sha256": "93d5c2a27ea900f58fcd30007f52ac9bddc42cfc9ac05929a35bd5de077a7c1c"
+    },
+    {
+      "id": "V2-TARGET-WIN-PKG-SVC",
+      "bytes": 266,
+      "sha256": "b8bbbd53b80f823e5a7dd101d34dc1abbaeb06f79e2b5ceb693ae69fcaaf29c3"
+    },
+    {
+      "id": "V2-TARGET-MAC-SVC",
+      "bytes": 210,
+      "sha256": "c9a502f68f43a90ea8367499597877f89220969e29f0f7d004f3c82b802d9073"
+    },
+    {
+      "id": "V2-TARGET-MAC-UI",
+      "bytes": 197,
+      "sha256": "4f3fd47b1b6bd6f0018b44d73a20ea8f670e4cfbfd79de785f01a493ba770cce"
+    },
+    {
+      "id": "V2-TARGET-IOS",
+      "bytes": 168,
+      "sha256": "cdf889c7ff5d98df75b5637c6f90e4ac6a315c99864c9dd77c00132ba239a61d"
+    },
+    {
+      "id": "V2-TARGET-WIN-APP-MIN",
+      "bytes": 144,
+      "sha256": "d253e99b557177fafbb33ae9dc2b554d877915a8c889701654589704794b9345"
+    },
+    {
+      "id": "V2-TARGET-WIN-APP-MAX",
+      "bytes": 300,
+      "sha256": "34c8a0908514db189ab11e066ce0ea3854de0cbff07762dfda252eee5df9e668"
+    },
+    {
+      "id": "V2-TARGET-WIN-SVC-MIN",
+      "bytes": 127,
+      "sha256": "aec06f8f16723953bbedd9223999450d556fb49ffe6c56de372c7b8b07b122f1"
+    },
+    {
+      "id": "V2-TARGET-WIN-SVC-MAX",
+      "bytes": 349,
+      "sha256": "508b17581adaf03fda2a62b7a49fbd07786342e2dec816efe57b02097372aea9"
+    },
+    {
+      "id": "V2-TARGET-WIN-PKG-SVC-MIN",
+      "bytes": 181,
+      "sha256": "4f5883646117e87c701472d01815d7cd94e789e74b6874101d1d397d0288d997"
+    },
+    {
+      "id": "V2-TARGET-WIN-PKG-SVC-MAX",
+      "bytes": 559,
+      "sha256": "6f215341d45068c1584f9396e2cb81a28cdb662ccafe20c523a5b5449f39aa46"
+    },
+    {
+      "id": "V2-TARGET-MAC-SVC-MIN",
+      "bytes": 179,
+      "sha256": "701a85243a393360f9889e436526d9e6fbf63a9c88b8a49a7b900b258e86ce35"
+    },
+    {
+      "id": "V2-TARGET-MAC-SVC-MAX",
+      "bytes": 433,
+      "sha256": "6247beb35ae66beeb0a0133f94491542b09f2b6c0a19b2ae9ac1c91d5afe88d9"
+    },
+    {
+      "id": "V2-TARGET-MAC-UI-MIN",
+      "bytes": 174,
+      "sha256": "4c7af0bb7f894d2277b99fde1fb403a3ff7a7ef15b2b283659ff3266f3dd3199"
+    },
+    {
+      "id": "V2-TARGET-MAC-UI-MAX",
+      "bytes": 428,
+      "sha256": "77b2c340a66f1f47b15947e0712b1183b1a88656d26d3905f60f2c5d893d6870"
+    },
+    {
+      "id": "V2-TARGET-IOS-MIN",
+      "bytes": 114,
+      "sha256": "e60597ecccea855224aa0fabb2d6e257a30fc1760f6848373bde8a7c2f7fcf4a"
+    },
+    {
+      "id": "V2-TARGET-IOS-MAX",
+      "bytes": 622,
+      "sha256": "8b9c7cdac555ea08c0a193b2a7edfd95ab2be961b0877076612d7c3ddc2fcfdb"
+    },
+    {
+      "id": "V2-TARGET-WIN-APP-REL-MIN",
+      "bytes": 145,
+      "sha256": "08e38cf5f80988228188e5f63676c0d84b3ca592c7eba0820666fd84e2a85c6d"
+    },
+    {
+      "id": "V2-PREP-WIN-APP",
+      "bytes": 1140,
+      "sha256": "09c38fe77f42757b7180477e296d768d10a80b1f369c24ee31a8c1e9efe9f8bc"
+    },
+    {
+      "id": "V2-PREP-WIN-SVC",
+      "bytes": 1134,
+      "sha256": "28ac8b2a300a709974834dd7d23b0f8d89916582d3b57fb8fbcf24d2cba19c6b"
+    },
+    {
+      "id": "V2-PREP-WIN-PKG-SVC",
+      "bytes": 1227,
+      "sha256": "b362f1f2d173fc0a88f9473003a96c92b34858acc95f3a33198e373e7532482c"
+    },
+    {
+      "id": "V2-PREP-MAC-SVC",
+      "bytes": 1171,
+      "sha256": "826b1e5c73ca7ad80cf974613652df55e88938b4efef9dc016182b7f0b9a50c5"
+    },
+    {
+      "id": "V2-PREP-MAC-UI",
+      "bytes": 1158,
+      "sha256": "9469f55a37e6a3efb5c453be6eb048dfb0059bbc0f8f9706cea064456bcc5cf7"
+    },
+    {
+      "id": "V2-PREP-IOS",
+      "bytes": 1129,
+      "sha256": "5afb63ab811cfdfdccae18d2c9119d561bd12cad731112af440dfb1ef3f56069"
+    },
+    {
+      "id": "V2-BODY-WIN-APP",
+      "bytes": 1254,
+      "sha256": "ae814bfaf05cf09c9a5c35ef1cd2074913df3037af12309be65f84e61d7ccf98"
+    },
+    {
+      "id": "V2-ENV-WIN-APP",
+      "bytes": 1326,
+      "sha256": "05312d554ccfec84e2088e4fe2f2161cc68f273bba5aaece9a531b4092316917"
+    },
+    {
+      "id": "V2-BODY-WIN-SVC",
+      "bytes": 1248,
+      "sha256": "5e9dc8194d46ace4816d4640939649cf56c8a7a11324b4b4261880410b5a3212"
+    },
+    {
+      "id": "V2-ENV-WIN-SVC",
+      "bytes": 1320,
+      "sha256": "355297473fd8576eaa166ca6fef5e386f8b0f62ec80d00d452b4702cd6fe611c"
+    },
+    {
+      "id": "V2-BODY-WIN-PKG-SVC",
+      "bytes": 1341,
+      "sha256": "99e9782e19c63230ed15e7d466acdd16ba1558f648d9aeade8045869780fc1bb"
+    },
+    {
+      "id": "V2-ENV-WIN-PKG-SVC",
+      "bytes": 1413,
+      "sha256": "e159aaea503f1642de0562c7cc164664cf118160a88d4e87166760e1488d4267"
+    },
+    {
+      "id": "V2-BODY-MAC-SVC",
+      "bytes": 1285,
+      "sha256": "9b5ca483295c880aa3dc37b7b871c7ce771551861accd425d88f535d739412af"
+    },
+    {
+      "id": "V2-ENV-MAC-SVC",
+      "bytes": 1357,
+      "sha256": "ca4316b5811316ef35bd7262911a579e0a73abdff47cd98b81217b0055139abf"
+    },
+    {
+      "id": "V2-BODY-MAC-UI",
+      "bytes": 1272,
+      "sha256": "969571ff6c46ae5449c925c5c445ac5ea2b44c99b958e49fbec5eba5436bc1db"
+    },
+    {
+      "id": "V2-ENV-MAC-UI",
+      "bytes": 1344,
+      "sha256": "a3818d6f006108475fc29ed95edb3e2b0a8c2033a0c0dd90f04e0a5732005528"
+    },
+    {
+      "id": "V2-BODY-IOS",
+      "bytes": 1243,
+      "sha256": "aca2382c30bc9db5f880f1f31268af27d076b4c6a42370f54543537c2c91c911"
+    },
+    {
+      "id": "V2-ENV-IOS",
+      "bytes": 1315,
+      "sha256": "7111cba83463f913adc6c6cdeecadfa7e5bcaf0d4cc78fcad37bdbbc252824f4"
+    }
+  ],
+  "notes": "Static counts and data hashes only. Runtime, native, Keychain, signature verification, signer trust, installed packaging, device and owner acceptance remain NOT RUN. P1 remains pending. manifest.sha256 records this manifest's hash outside the manifest."
+}

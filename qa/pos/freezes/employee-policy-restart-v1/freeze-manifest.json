@@ -1,0 +1,37 @@
+{
+  "specification": "employee-policy-restart/v1",
+  "frozenOn": "2026-11-01",
+  "sourceDesign": "qa/pos/designs/employee-policy-restart",
+  "status": "NOT_RUN",
+  "caseCount": 6,
+  "executionBindingStatus": "UNBOUND",
+  "artifacts": [
+    {
+      "file": "README.md",
+      "sha256": "380ddc9e02c969af00ec053de90a49071221595ac4a3742831849e8cb2d8bc61",
+      "bytes": 7691
+    },
+    {
+      "file": "cases.md",
+      "sha256": "980a66bd90b054dbf1e00e34d90618326ec351dbeb459d53e71fbee1d9d3ef3d",
+      "bytes": 27897
+    },
+    {
+      "file": "fixtures.json",
+      "sha256": "0b7436d493efa3760c359051e5b0085c079fcd486f000daa98926ee9c2eb660e",
+      "bytes": 12267
+    },
+    {
+      "file": "bindings.md",
+      "sha256": "20084792f7a6545992955beda9f886d4546588247bcd991ff38dbe504734f7cd",
+      "bytes": 7306
+    },
+    {
+      "file": "outcomes.json",
+      "sha256": "358ce1c4ceb15d133874e8d2367b3751f4c136b6eee766282367906b50f89fa7",
+      "bytes": 2856
+    }
+  ],
+  "correctionRule": "Preserve v1. Corrections require separately derived requirements rationale and version before execution.",
+  "limitations": "Business assertions only. All six cases and three EPR-06 histories remain NOT_RUN. Concrete native, wire and fault bindings remain UNBOUND; central scope HELD."
+}

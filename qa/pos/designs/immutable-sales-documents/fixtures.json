@@ -1,0 +1,399 @@
+{
+  "specification": "immutable-sales-documents",
+  "version": 1,
+  "frozen_before_execution": true,
+  "execution_status": "NOT RUN",
+  "currency": "EGP",
+  "money_representation": "Exact integer minor units as strings; EGP has two decimal places.",
+  "fixture_contract": [
+    "Synthetic, independent document source scenarios; no production company, tax classification, legal numbering, date or policy default is established.",
+    "Field names describe the oracle and are not a production API or storage schema.",
+    "The executor must obtain authentic committed source facts through supported production paths; missing approved source or numbering contracts are blockers, not license to manufacture historical data.",
+    "Runtime-created source identities can be bound to the named synthetic aliases before execution. Preserve the actual original values across views, copies, retries and recovery. Any difference in numeric/content expectations requires a separate specification version.",
+    "Supplied UUIDs and SYNTH display numbers are illustrative synthetic source identities, not a legal-series generation algorithm or a cryptographic ID-generation test.",
+    "All zero values below are explicitly supplied fixture facts. An absent source field is not equivalent to zero, an empty list or permission.",
+    "The illustrative rate 0.14 and explicitly supplied rate 0 are mathematical inputs only. They do not select real Egyptian product classifications or fiscal rounding.",
+    "Every scenario begins independently; no earlier case's business effects are inherited unless an explicit linked source is named."
+  ],
+  "fixtures": {
+    "F-SCOPE": {
+      "organization_a": "bc8d81a7-e07c-4a0a-bd66-946c6cb09861",
+      "organization_b": "8111c775-1899-4884-95f2-8de4248dd9f0",
+      "company_a": "254a2acd-c196-4c7a-ae76-0d1d62b5875b",
+      "company_b_same_organization": "9d940bab-2fdc-42ca-b46a-9b7f51b4a1d0",
+      "company_c_other_organization": "05530cf2-0a23-4ef0-a6f5-c8434edc2eec",
+      "branch_a": "8247a02f-c330-4f1e-a2cc-bf1e5a974ef0",
+      "branch_b_same_company": "58026fdb-23ee-4b2d-a5f7-6f4a793e18aa",
+      "branch_c_other_company": "c4aa9d04-8ddc-4928-9fd3-1b6efecdd8c5",
+      "supplied_company_label_ar": "شركة الاختبار ألف",
+      "supplied_company_label_en": "Synthetic Company A",
+      "supplied_branch_label_ar": "فرع الاختبار 01",
+      "supplied_branch_label_en": "Synthetic Branch 01",
+      "original_operator": {
+        "id": "975ddf8b-a7d4-4211-9675-e8016c49fa54",
+        "label_ar": "عامل الاختبار أ",
+        "label_en": "Synthetic Operator A"
+      },
+      "actual_collector": {
+        "id": "4a6b5ce7-a660-4a6d-b3a4-351e71d0bfec",
+        "label_ar": "محصل الاختبار ب",
+        "label_en": "Synthetic Collector B"
+      },
+      "other_view_or_copy_operator": {
+        "id": "d7ec6079-6f5f-4d04-842b-54b2d8c8ec60",
+        "label_ar": "عامل النسخة ج",
+        "label_en": "Synthetic Copy Operator C"
+      },
+      "role_aliases": ["own cashier", "other cashier", "limited returns operator", "quantity-only inventory user", "kitchen service", "courier", "branch manager", "company administrator", "explicit recovery supervisor"],
+      "device_variants": ["admitted active device", "admitted device without employee session", "unadmitted device", "retired device", "wrong-branch device"],
+      "master_roles": ["Windows", "macOS", "Android", "iPhone", "iPad"],
+      "client_roles": ["Windows", "macOS", "Android", "iPhone", "iPad"],
+      "minimum_os": "Record actual supported minimum OS; unspecified here.",
+      "central_services": "disconnected",
+      "standby": "unavailable or absent"
+    },
+    "F-AUTH": {
+      "policy_versions": {"initial": "17", "activated_revocation": "18", "unreceived_central_intent": "19"},
+      "grant_variants": [
+        {"alias": "full permitted receipt", "view": "explicit allow", "print_preparation": "explicit allow", "export": "explicit allow", "field_scope": "required receipt fields; no cost/margin; optional contact only if separately allowed"},
+        {"alias": "view only", "view": "explicit allow", "print_preparation": "explicit deny", "export": "explicit deny"},
+        {"alias": "limited returns projection", "view": "limited historical return projection only", "print_preparation": "explicit deny", "export": "explicit deny"},
+        {"alias": "quantity only", "view": "receipt denied", "print_preparation": "explicit deny", "export": "explicit deny", "field_scope": "quantity does not grant cost or margin"},
+        {"alias": "no grant or omitted setting", "view": "not allowed by omission", "print_preparation": "not allowed by omission", "export": "not allowed by omission"},
+        {"alias": "print/export scope combinations", "view": "per separately approved U-04 contract", "print_preparation": "only explicitly approved action and field scope", "export": "only explicitly approved action and field scope"}
+      ],
+      "revocations_to_activate_independently": ["VIEW", "print preparation", "export", "cost/margin/contact field", "employee account", "employee session", "device admission"],
+      "session_variants": ["valid branch-local employee", "expired", "revoked", "disabled employee", "company administration only", "master service only", "different user after logout"],
+      "explicit_denials_win": true,
+      "earlier_operation_recovery": "Requires explicitly approved narrow recovery grant and safe projection; never blanket cashier authority."
+    },
+    "F-MIXED": {
+      "source_state": "already durably committed paid-sale source",
+      "scope_fixture": "F-SCOPE company_a/branch_a",
+      "original_document_id": "335a3e67-761a-4484-8958-6b4c7f250cea",
+      "source_sale_id": "6da97bbe-d5a6-4ce1-8554-fc84138859bb",
+      "source_operation_id": "031a4827-5c3d-48b8-aa69-9ff4cc52daed",
+      "snapshot_version": "supplied-supported-version-1",
+      "original_display_number": "SYNTH-A-000042",
+      "number_namespace": "supplied synthetic branch-A authority namespace; approved allocation contract still required",
+      "origin_authority_epoch": "4",
+      "origin_journal_sequence": "1100",
+      "issued_at_utc": "2026-10-18T10:20:00Z",
+      "branch_timezone": "Africa/Cairo",
+      "original_business_date": "2026-10-18",
+      "original_business_cutoff_local": "04:00:00",
+      "legal_document_date": null,
+      "original_operator_fixture": "F-SCOPE original_operator",
+      "actual_collector_fixture": "F-SCOPE actual_collector",
+      "fulfillment": {"type": "dine-in", "table_reference": "T-01", "customer_receipt_evidence": null},
+      "lines": [
+        {
+          "line_alias": "mixed-001",
+          "line_id": "60d68626-c2eb-447e-95a6-61215a47ee9e",
+          "item_label_ar": "مشروب اختبار Latte-A",
+          "item_label_en": "Synthetic Drink Latte-A",
+          "variant": {"label_ar": "كبير — L", "label_en": "Large — L"},
+          "modifiers": [{"label_ar": "حليب شوفان — oat-02", "label_en": "Oat milk — oat-02", "included_increment_minor": "0"}],
+          "quantity": "1",
+          "unit": "portion",
+          "base_quantity": "1",
+          "unit_conversion": "1 portion = 1 portion",
+          "barcode": "0012345678905",
+          "tax_included": true,
+          "tax_rate": "0.14",
+          "unit_price": "142.50000000",
+          "discount_minor": "0",
+          "net_minor": "12500",
+          "tax_minor": "1750",
+          "paid_allocation_minor": "14250"
+        },
+        {
+          "line_alias": "mixed-002",
+          "line_id": "d87a9486-f5ac-4fbb-b8dd-d40545beeb25",
+          "item_label_ar": "وجبة اختبار Meal-B",
+          "item_label_en": "Synthetic Meal Meal-B",
+          "variant": {"label_ar": "عادي — R", "label_en": "Regular — R"},
+          "modifiers": [{"label_ar": "بدون بصل — no-onion", "label_en": "No onion — no-onion", "included_increment_minor": "0"}],
+          "quantity": "1",
+          "unit": "portion",
+          "base_quantity": "1",
+          "unit_conversion": "1 portion = 1 portion",
+          "barcode": "0001122334455",
+          "tax_included": false,
+          "tax_rate": "0.14",
+          "unit_price": "175.00000000",
+          "discount_minor": "0",
+          "net_minor": "17500",
+          "tax_minor": "2450",
+          "paid_allocation_minor": "19950"
+        }
+      ],
+      "charges": [
+        {"kind": "service", "applies": false, "net_minor": "0", "tax_minor": "0", "gross_minor": "0"},
+        {"kind": "delivery", "applies": false, "net_minor": "0", "tax_minor": "0", "gross_minor": "0"},
+        {"kind": "packaging", "applies": false, "net_minor": "0", "tax_minor": "0", "gross_minor": "0"}
+      ],
+      "totals": {"net_minor": "30000", "tax_minor": "4200", "discount_minor": "0", "charges_minor": "0", "payable_minor": "34200", "collected_coverage_minor": "34200", "remaining_minor": "0"},
+      "tenders": [
+        {"kind": "cash", "received_minor": "20000", "change_minor": "1800", "applied_minor": "18200", "confirmed_actual_cash": true, "collector_fixture": "F-SCOPE actual_collector"},
+        {"kind": "external card", "amount_minor": "16000", "applied_minor": "16000", "outcome": "confirmed by cashier", "terminal_reference": "E-TEST-02", "external_reference": "00071-A", "bank_verification_evidence": null, "collector_fixture": "F-SCOPE actual_collector"}
+      ],
+      "cash_drawer": {"opening_minor": "80000", "original_net_collection_minor": "18200", "after_original_posting_minor": "98200"},
+      "stock_source_observations": [
+        {"alias": "source-stock-1", "before_original_issue": "7", "after_original_issue": "6"},
+        {"alias": "source-stock-2", "before_original_issue": "9", "after_original_issue": "8"}
+      ],
+      "return_links": [],
+      "exchange_links": [],
+      "optional_customer_contact": null,
+      "original_return_terms": "not supplied for this fixture; no invented terms",
+      "fiscal_evidence": {"applicable_regime": null, "legal_registration": null, "submission": null, "acceptance": null, "expected_claim": "local non-fiscal document; fiscal compliance/acceptance not evidenced"},
+      "non_receipt_sensitive_source_fields": ["purchase cost", "margin", "employee credential material"],
+      "calculation": "142.50 / 1.14 = 125.00 net plus 17.50 tax; 175.00 net times 0.14 = 24.50 tax, 199.50 paid. Net 300.00, tax 42.00, paid 342.00. Cash 200.00 - 18.00 = 182.00; external 160.00; coverage 342.00; drawer 800.00 + 182.00 = 982.00."
+    },
+    "F-CHANNELS": {
+      "independent_sources": true,
+      "tax_rate": "0.14",
+      "items_before_discount": {"net_minor": "20000", "tax_minor": "2800", "gross_minor": "22800"},
+      "advertised_payable_discount_minor": "2280",
+      "discount_allocations": {"net_minor": "2000", "tax_reduction_minor": "280"},
+      "discounted_items": {"net_minor": "18000", "tax_minor": "2520", "gross_minor": "20520"},
+      "documents": [
+        {"type": "dine-in", "original_number_alias": "SYNTH-CHANNEL-DI", "service_rule": "supplied 10% of eligible discounted item net", "service_net_minor": "1800", "service_tax_minor": "252", "service_gross_minor": "2052", "delivery_minor": "0", "packaging_minor": "0", "total_net_minor": "19800", "total_tax_minor": "2772", "payable_minor": "22572"},
+        {"type": "takeaway", "original_number_alias": "SYNTH-CHANNEL-TA", "service_minor": "0", "delivery_minor": "0", "packaging_minor": "0", "total_net_minor": "18000", "total_tax_minor": "2520", "payable_minor": "20520"},
+        {"type": "delivery", "original_number_alias": "SYNTH-CHANNEL-DE", "service_minor": "0", "delivery_net_minor": "1200", "delivery_tax_minor": "168", "delivery_gross_minor": "1368", "packaging_minor": "0", "total_net_minor": "19200", "total_tax_minor": "2688", "payable_minor": "21888"}
+      ],
+      "rule_scope": "All channel/rate/charge inputs explicitly supplied for the synthetic sources; never company defaults or actual fiscal classifications.",
+      "calculation": "Discounted net 200.00 - 20.00 = 180.00; tax 25.20; gross 205.20. Dine-in service 180.00 x 0.10 = 18.00, tax 2.52, gross 20.52; document 225.72. Delivery supplied fee net 12.00 plus 1.68 tax = 13.68; document 218.88. Takeaway 205.20."
+    },
+    "F-PROMO": {
+      "source_state": "independent committed promoted paid sale",
+      "original_number_alias": "SYNTH-PROMO-000017",
+      "unit_count": "2",
+      "undiscounted_unit_minor": "9250",
+      "undiscounted_total_minor": "18500",
+      "advertised_discount_minor": "3850",
+      "tax_rate": "0",
+      "tax_minor": "0",
+      "charge_minor": "0",
+      "paid_total_minor": "14650",
+      "allocations": [
+        {"line_alias": "promo-001", "discount_minor": "1925", "allocated_paid_minor": "7325"},
+        {"line_alias": "promo-002", "discount_minor": "1925", "allocated_paid_minor": "7325"}
+      ],
+      "supplied_original_terms_ar": "شروط اختبار محفوظة: قيمة كل وحدة مدفوعة 73.25 EGP؛ معالجة الإرجاع وفق السياسة الأصلية المعتمدة لهذا الاختبار.",
+      "supplied_original_terms_en": "Saved synthetic terms: each unit has an allocated paid value of 73.25 EGP; returns follow this fixture's original approved policy.",
+      "later_terms": "different synthetic later terms; must not replace original disclosure",
+      "commercial_policy_warning": "No actual statutory/commercial return window or all-or-nothing bundle requirement is established.",
+      "calculation": "2 x 92.50 = 185.00; 185.00 - 146.50 = 38.50 discount; equal original values allocate discount 19.25 and paid value 73.25 to each unit."
+    },
+    "F-UNITS": {
+      "source_state": "independent committed exact-unit paid sale",
+      "original_number_alias": "SYNTH-UNITS-000003",
+      "tax_rate": "0.14",
+      "weighted_line": {"alias": "weighted-001", "label_ar": "منتج وزن اختبار W-01", "quantity": "1.375000", "unit": "kg", "net_unit_price": "88.00000000", "net_minor": "12100", "tax_minor": "1694", "gross_minor": "13794"},
+      "pack_line": {"alias": "pack-002", "label_ar": "عبوة اختبار P-02", "quantity": "2", "unit": "pack", "original_units_per_pack": "6", "original_base_quantity": "12", "later_units_per_pack": "8", "original_inclusive_unit_price": "34.20000000", "net_minor": "6000", "tax_minor": "840", "gross_minor": "6840"},
+      "barcode": "0012345678905",
+      "reference": "00071-A",
+      "totals": {"net_minor": "18100", "tax_minor": "2534", "payable_minor": "20634", "discount_minor": "0", "charge_minor": "0"},
+      "calculation": "1.375000 x 88.00000000 = 121.00 net; 14% tax 16.94; gross 137.94. Two packs x 34.20 inclusive = 68.40, net 60.00, tax 8.40; original base quantity 2 x 6 = 12. Totals net 181.00, tax 25.34, paid 206.34."
+    },
+    "F-REMAINDER": {
+      "source_state": "independent committed source with recorded minor-unit allocations",
+      "original_number_alias": "SYNTH-REMAINDER-000009",
+      "tax_rate": "0",
+      "tax_minor": "0",
+      "charge_minor": "0",
+      "undiscounted_total_minor": "15",
+      "fixed_discount_minor": "2",
+      "paid_total_minor": "13",
+      "stable_allocation_order": ["remainder-001", "remainder-002", "remainder-003"],
+      "lines": [
+        {"alias": "remainder-001", "quantity": "1", "original_price_minor": "5", "discount_minor": "1", "paid_minor": "4"},
+        {"alias": "remainder-002", "quantity": "1", "original_price_minor": "5", "discount_minor": "1", "paid_minor": "4"},
+        {"alias": "remainder-003", "quantity": "1", "original_price_minor": "5", "discount_minor": "0", "paid_minor": "5"}
+      ],
+      "calculation": "Exact proportional discount share 2/3 minor unit per equal-value line; largest remainder and stable source identity allocate 1,1,0. Paid 4,4,5 minor units sum to 13, not 12."
+    },
+    "F-IDENTITY": {
+      "original_source_fixture": "F-MIXED",
+      "distinct_sources": [
+        {"alias": "same branch distinct original", "document_id": "2c96e645-26b9-4200-afc3-64e1dc538ac7", "number": "SYNTH-A-000043", "scope": "company_a/branch_a", "namespace": "same approved synthetic namespace"},
+        {"alias": "same number other branch", "document_id": "1c1db1ac-5393-46cc-b151-d48d0a1d3c55", "number": "SYNTH-A-000042", "scope": "company_a/branch_b_same_company", "namespace": "separate supplied branch namespace"},
+        {"alias": "same number other company", "document_id": "e3c2e899-3af8-4f62-86cf-b9d2a0472165", "number": "SYNTH-A-000042", "scope": "company_b_same_organization/branch_c_other_company", "namespace": "separate supplied company namespace"}
+      ],
+      "clock_variants": ["observation clock earlier than original issue", "observation clock repeats original instant", "timezone changed after original issue", "counter at approved exhaustion boundary"],
+      "duplicate_namespace_attempt": "No successful duplicate original number/identity within the approved numbering namespace; exact refusal/reallocation contract U-01 unresolved."
+    },
+    "F-LATER-CATALOG": {
+      "original_source_fixture": "F-MIXED",
+      "later_company_label_ar": "شركة الاختبار ألف — تسمية لاحقة",
+      "later_branch_label_ar": "فرع الاختبار 01 — تسمية لاحقة",
+      "later_operator_label_ar": "عامل الاختبار أ — اسم لاحق",
+      "later_original_operator_enabled": false,
+      "later_owner_fixture": "F-SCOPE other_view_or_copy_operator",
+      "later_item_labels": ["اسم جديد لا يظهر في المستند الأصلي", "Later catalogue name is not original sold text"],
+      "later_tax_rate": "0.20",
+      "later_price_minor": "25000",
+      "later_modifiers": "different supplied modifier definitions",
+      "later_charge_policy": "different supplied synthetic future rule",
+      "archived_product_variant": true,
+      "later_purchase_cost": "different future cost; original source remains unchanged",
+      "not_a_privacy_redaction_fixture": true
+    },
+    "F-UNPAID": {
+      "source_state": "independent unpaid obligation, not a committed paid sale",
+      "payable_minor": "34200",
+      "actually_collected_minor": "7100",
+      "outstanding_minor": "27100",
+      "document_kind": "unpaid check/obligation",
+      "fulfillment_state": "supplied actual fulfillment state; not inferred from payment",
+      "calculation": "342.00 - 71.00 = 271.00 remains due."
+    },
+    "F-PAYMENT-UNKNOWN": {
+      "source_state": "independent pending collection evidence; no confirmed paid-sale finalization",
+      "payable_minor": "34200",
+      "confirmed_cash_applied_minor": "18200",
+      "external_evidence_amount_minor": "16000",
+      "external_outcome": "needs checking; no bank/payment failure or success inferred",
+      "paid_sale_finalization": false,
+      "original_pending_operation_alias": "original-unknown-payment",
+      "stock_and_money_evidence": "Preserve actual known evidence and unresolved obligations; never ask another charge because a document view timed out."
+    },
+    "F-ZERO": {
+      "source_state": "independent authentic authorized zero-payable source",
+      "original_items_net_minor": "30000",
+      "original_items_tax_minor": "4200",
+      "original_items_gross_minor": "34200",
+      "explicit_authorized_payable_discount_minor": "34200",
+      "net_discount_minor": "30000",
+      "tax_adjustment_minor": "4200",
+      "posted_net_minor": "0",
+      "posted_tax_minor": "0",
+      "posted_payable_minor": "0",
+      "actual_tenders": [],
+      "authorization": "Explicit authentic sales/pricing permission and decision supplied by the source; never defaulted by renderer.",
+      "negative_variant": "Same zero amount with absent authorization must not create a paid document."
+    },
+    "F-REFUND": {
+      "original_source_fixture": "F-MIXED",
+      "return_source_alias": "linked-return-for-mixed-002",
+      "return_document_number_alias": "SYNTH-RETURN-000011",
+      "refund_document_number_alias": "SYNTH-REFUND-000011-when-legitimately-issued",
+      "original_line_alias": "mixed-002",
+      "original_refundable_quantity": "1",
+      "original_refundable_net_minor": "17500",
+      "original_refundable_tax_minor": "2450",
+      "original_refundable_total_minor": "19950",
+      "refund_obligation_minor": "19950",
+      "settlement_variants": [
+        {"state": "due", "actual_refund_minor": "0", "remaining_due_minor": "19950"},
+        {"state": "unknown", "actual_outcome": "unresolved original evidence; no invented payout"},
+        {"state": "settled", "actual_refund_minor": "19950", "remaining_due_minor": "0", "evidence": "authentic synthetic actual-settlement source required"}
+      ],
+      "handling_operator_fixture": "F-SCOPE other_view_or_copy_operator",
+      "original_receipt_remains_minor": "34200",
+      "reading_or_reprinting_entitlement_delta": "0"
+    },
+    "F-EXCHANGE": {
+      "independent_sources": true,
+      "original_source_fixture": "F-PROMO",
+      "return_unit_alias": "promo-001",
+      "returned_original_allocated_paid_minor": "7325",
+      "variants": [
+        {"alias": "higher replacement", "return_number_alias": "SYNTH-EX-RETURN-H", "replacement_number_alias": "SYNTH-EX-SALE-H", "replacement_payable_minor": "9640", "restricted_offset_minor": "7325", "actual_residual_collection_minor": "2315", "residual_refund_minor": "0"},
+        {"alias": "lower replacement", "return_number_alias": "SYNTH-EX-RETURN-L", "replacement_number_alias": "SYNTH-EX-SALE-L", "replacement_payable_minor": "6110", "restricted_offset_minor": "6110", "residual_collection_minor": "0", "residual_refund_obligation_minor": "1215", "actual_refund_minor_when_settled": "1215", "settled_requires_authentic_evidence": true}
+      ],
+      "offset_is_not_cash_or_customer_balance": true,
+      "calculation": "96.40 - 73.25 = 23.15 residual collection; 73.25 - 61.10 = 12.15 residual refund. Viewing/printing creates neither effect."
+    },
+    "F-COPY": {
+      "original_source_fixture": "F-MIXED",
+      "first_operation_id": "8ab49d0c-cedb-4dc2-9d8f-b4d465cc5c53",
+      "first_copy_id_alias": "copy-one-bound-to-actual-committed-copy-identity",
+      "second_deliberate_operation_id": "beb148d2-5596-4a13-a7e4-671866b47962",
+      "second_copy_id_alias": "copy-two-distinct-from-copy-one-if-authorized-and-accepted",
+      "requesting_operator_fixture": "F-SCOPE other_view_or_copy_operator",
+      "supplied_template_version": "synthetic-template-input-v1",
+      "later_template_version": "synthetic-template-input-v2",
+      "prepared_at_utc": "2026-10-24T09:00:00Z",
+      "marker_expectation": "Visible reprint meaning in active language and accessibility semantics; exact approved marker text/placement remains U-03/U-08.",
+      "original_number_stays": "SYNTH-A-000042",
+      "same_operation_changed_payload_variants": ["different source document", "different template semantic payload", "different original actor", "changed commercial total", "cross-scope related source"],
+      "no_new_original_or_financial_effect": true,
+      "no_exactly_once_paper_claim": true
+    },
+    "F-PRINT-STATES": {
+      "source_fixture": "F-COPY",
+      "states": ["prepared only", "pending", "sent with no conclusive device reply", "explicit failure/unavailable", "paper out", "unknown output after lost response", "confirmed output only with authentic appropriate peripheral evidence"],
+      "separate_customer_delivery_evidence": "Required independently; paper confirmation does not establish actual customer receipt/delivery.",
+      "scope": "Supplied boundary observations only; physical printer routing/output execution belongs to Issue 41."
+    },
+    "F-RECOVERY": {
+      "source_fixtures": ["F-MIXED", "F-COPY", "F-IDENTITY"],
+      "variants": ["supported verified complete local snapshot", "supported compatible older source version", "incomplete original source", "missing tail including an uncertain copy", "corrupt/truncated/wrong-scope/wrong-key copy", "unsupported schema/version", "no independent usable copy"],
+      "required_preserved_scope": ["original source IDs and numbers", "immutable commercial/tender/allocation content", "original actor snapshots", "supported numbering namespace/allocation state", "known copy and operation identities/results", "unresolved physical evidence and jobs", "current activated grants and protected recovery obligations"],
+      "target_identity": "fresh admitted target identity and fresh authorized employee session",
+      "central_services": "disconnected; no central execution or synthetic central fallback",
+      "unknown_tail": "Disclosed and reconciled through approved recovery; never fabricated, claimed zero-loss or automatically replayed."
+    },
+    "F-ABSENCE": {
+      "complete_source_fixture": "F-MIXED",
+      "required_missing_or_conflicting_variations": [
+        "missing original company or branch identity",
+        "missing original display number or internal identity",
+        "missing historical original operator or applicable actual collector snapshot",
+        "missing required selected variant/modifier snapshot",
+        "missing/empty required sold lines",
+        "missing original quantity/unit/conversion",
+        "missing original price/tax mode/rate/allocation",
+        "missing required discount or charge allocation, including unknown versus explicit zero",
+        "missing applicable cash received/change or tender allocation",
+        "missing required fulfillment type",
+        "conflicting line allocations and document totals",
+        "unsupported immutable source or migration version",
+        "original unavailable after incomplete recovery",
+        "foreign/cross-branch related source substituted"
+      ],
+      "explicit_optional_absence_variations": ["no optional customer contact", "no actual customer receipt/delivery evidence", "no approved commercial return terms", "no fiscal regime/legal registration/submission/acceptance evidence"],
+      "forbidden_fallbacks": ["current clock as original or customer date", "generic company/branch/employee name", "current catalog text/price/tax", "guessed legal number/date/registration", "invented tender/change", "unknown converted to zero", "missing list converted to successful complete history", "view grant converted to print/export", "issue/print/copy timestamp converted to customer delivery"],
+      "expected": "Refuse complete-document/reprint success when required facts are absent/conflicting/unsupported; any explicitly permitted incomplete projection is labeled incomplete. No invented optional claims; original preserved and zero business effects."
+    },
+    "F-LARGE": {
+      "source_state": "independent authentic committed synthetic many-line document",
+      "original_number_alias": "SYNTH-LARGE-000002",
+      "line_count": "137",
+      "frozen_line_generation": {"aliases": "large-001 through large-137 inclusive", "quantity_each": "1", "paid_minor_each": "875", "net_minor_each": "875", "tax_rate": "0", "tax_minor_each": "0", "discount_minor_each": "0", "charge_minor_each": "0", "label_ar_prefix": "بند اختبار طويل يحتوي على وصف عربي ورمز Mixed-A — ", "label_en_prefix": "Synthetic long source line Mixed-A — ", "append": "the three-digit line alias ordinal", "identity_rule": "Bind each alias to its distinct actual immutable source line identity before execution; pagination must preserve it."},
+      "totals": {"net_minor": "119875", "tax_minor": "0", "discount_minor": "0", "charge_minor": "0", "payable_minor": "119875"},
+      "product_limit": "U-09 unresolved; 137 is synthetic test input, not a mandated product maximum or performance claim.",
+      "calculation": "137 x 8.75 = 1198.75 EGP, exactly 119875 minor units; every original source line must be represented once in any claimed complete output."
+    },
+    "F-DELIVERY-EVIDENCE": {
+      "source_state": "independent paid goods-delivery source; not the dine-in fulfillment record of F-MIXED",
+      "commercial_value_reference_fixture": "F-MIXED monetary amounts only; source identities and delivery evidence are independent",
+      "original_document_alias": "independent-prepaid-goods-delivery-original",
+      "fulfillment_type": "prepaid delivery",
+      "original_issued_at_utc": "2026-10-18T10:20:00Z",
+      "original_business_date": "2026-10-18",
+      "supplied_actual_customer_receipt": {"evidence_alias": "actual-customer-receipt-event", "at_utc": "2026-10-20T15:45:00Z", "branch_timezone": "Africa/Cairo", "applicability": "explicit synthetic goods-delivery evidence supplied independently by the owning fulfillment workflow"},
+      "alternate_without_customer_receipt_evidence": null,
+      "later_copy_at_utc": "2026-10-24T09:00:00Z",
+      "return_window": "No period or deadline inferred here; approved category/reason/policy and actual evidence are required.",
+      "supplied_fiscal_observation_variants": ["no submission or acceptance evidence", "supplied delayed observation", "supplied rejected observation", "supplied genuine acceptance observation only if an approved evidence contract exists"],
+      "fiscal_execution": "Not authorized; central and applicable connector verification remain held."
+    }
+  },
+  "global_expected_business_deltas_for_document_operations": {
+    "sales_count": "0",
+    "collections_minor": "0",
+    "physical_cash_minor": "0",
+    "refunds_minor": "0",
+    "stock_quantity": "0",
+    "ingredient_issue_or_reversal_quantity": "0",
+    "return_or_deposit_entitlement_consumption": "0",
+    "original_snapshot_changes": "0",
+    "authorized_document_copy_and_audit": "Only explicit approved document/copy/preparation records and append-only authorized audit can change.",
+    "rejected_actions": "No newly successful copy/preparation/export; denial audit may be appended."
+  },
+  "unresolved_contract_ids": ["U-01", "U-02", "U-03", "U-04", "U-05", "U-06", "U-07", "U-08", "U-09", "U-10"]
+}

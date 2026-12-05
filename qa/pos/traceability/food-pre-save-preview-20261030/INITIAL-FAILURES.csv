@@ -1,0 +1,5 @@
+kind,stage,result,detail,correction
+compile,:ui:app:compileTestKotlinJvm,FAILED,"Missing AppArea/AppRoute imports caused unresolved types and the mayRestore override error; no tests/platform tasks reached.","Import the existing navigation types; no production change."
+harness-review,controlled unit-price fixture,INVALID_BINDING,"Frozen minor-unit values were passed as major-unit UnitPrice decimals; discovered before tests ran.","Exact minor-to-major conversion plus independent minor-unit assertion; frozen constants and production prices unchanged."
+compile,:adapters:app-gateway:compileTestKotlinJvm,FAILED,"Two inaccessible sales-store internal serializer calls; build failed in1m56s, no gateway tests executed.",Strict harness JSON/public DTO serialization only; no production API/config change.
+harness-review,exact unit-price oracle,INCOMPLETE_ASSERTION,Rounded Money conversion could miss sub-minor unit-price drift.,Add exact rational frozen-minor/100 equality; preserve existing Money assertions and expected values.

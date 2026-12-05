@@ -1,0 +1,63 @@
+{
+  "specification_version": "1.0.0",
+  "execution_state": "NOT RUN",
+  "capture_rule": "Bind I0/P0/N0 to the first genuine offline SDK transport identity, associated public pin and accepted display name. Bind I1/P1 to an independently generated real protected profile. Never replace captured originals to fit execution.",
+  "public_capture_symbols": {
+    "I0": "original native SDK transport identity",
+    "P0": "exact genuine original public host pin/key fingerprint",
+    "N0": "accepted original display name from input Master Alpha, with no intervening authorized rename",
+    "I1": "independently acquired replacement/other native SDK identity",
+    "P1": "associated genuine replacement/other public host pin",
+    "S0": "independently qualified native signing key observation; transport role requires separate proof"
+  },
+  "synthetic_inputs": {
+    "name_input_original": "Master Alpha",
+    "name_input_changed": "Master Beta",
+    "branch": "B1",
+    "other_branch": "B2",
+    "company": "company-alpha",
+    "other_company": "company-beta",
+    "initial_fixture_epoch": 7,
+    "authorized_next_epoch": 8,
+    "tracked_stock_before": 10,
+    "stock_adjustment_request": 1,
+    "stock_after_rejection": 10,
+    "stock_after_authorized_control": 11,
+    "employee_A": "active B1 account with explicit activated stock.adjust in the authorized control only",
+    "employee_B": "active B1 account without stock.adjust",
+    "employee_other_branch": "separate B2 account; no B1 grant",
+    "delegated_recovery_user": "named B1 account with explicitly provisioned local replacement delegation",
+    "undelegated_manager": "manager role with no replacement delegation",
+    "central_admin": "central company principal with no inherited branch employee session",
+    "C0": "genuine admitted client with durable approved I0/P0 trust"
+  },
+  "data_only_original_comparison": {
+    "warning": "Opaque equality tokens are not valid production keys, certificates, fingerprints or identifiers; no native evidence claim.",
+    "original": {"identity": "data-original", "pin": "data-pin-original", "name": "Master Alpha"},
+    "cases": [
+      {"variant": "exact", "candidate": {"identity": "data-original", "pin": "data-pin-original", "name": "Master Alpha"}, "claims_complete_exact_original": true},
+      {"variant": "wrong_identity", "candidate": {"identity": "data-other", "pin": "data-pin-original", "name": "Master Alpha"}, "claims_complete_exact_original": false},
+      {"variant": "wrong_pin", "candidate": {"identity": "data-original", "pin": "data-pin-other", "name": "Master Alpha"}, "claims_complete_exact_original": false},
+      {"variant": "replaced_pair", "candidate": {"identity": "data-other", "pin": "data-pin-other", "name": "Master Alpha"}, "claims_complete_exact_original": false},
+      {"variant": "missing_identity", "candidate": {"identity": null, "pin": "data-pin-original", "name": "Master Alpha"}, "claims_complete_exact_original": false},
+      {"variant": "missing_pin", "candidate": {"identity": "data-original", "pin": null, "name": "Master Alpha"}, "claims_complete_exact_original": false},
+      {"variant": "missing_original", "candidate": null, "claims_complete_exact_original": false},
+      {"variant": "partial_original", "candidate": {"identity": "data-original"}, "claims_complete_exact_original": false},
+      {"variant": "changed_name", "candidate": {"identity": "data-original", "pin": "data-pin-original", "name": "Master Beta"}, "claims_complete_exact_original": false, "name_only_service_gating": "UNSPECIFIED U2"},
+      {"variant": "missing_name", "candidate": {"identity": "data-original", "pin": "data-pin-original", "name": null}, "claims_complete_exact_original": false, "name_only_service_gating": "UNSPECIFIED U2"}
+    ]
+  },
+  "fixture_profiles": {
+    "F-FRESH": "Empty synthetic protected profile; never network-started; no branch appointment, employee session or central registration. Uses genuine native provider.",
+    "F-ORIGINAL": "I0/P0/N0 retained through genuine native acquisition. Later branch qualification provisioning is synthetic and explicit. Original store is retained across restarts.",
+    "F-ACTIVE": "Synthetic B1 active approved assignment at epoch 7 using original I0/P0, real native Master, actual local employee policy and genuine admitted client C0. No central service is required or impersonated.",
+    "F-OTHER": "Independent synthetic protected profile creates I1/P1 without cloning private identity keys.",
+    "F-OWNED": "Acquisition exclusively owns any native SDK resource it creates; disposal is observed independently.",
+    "F-BORROWED": "Acquisition view refers to an independently owned live authorized Master; view disposal cannot end that Master."
+  },
+  "network_profiles": ["N1", "N2", "N3", "N4", "N5", "N6"],
+  "master_surfaces": ["Windows", "macOS", "Android", "iPhone", "iPad"],
+  "client_surfaces": ["Windows", "macOS", "Android", "iPhone", "iPad"],
+  "case_ids": ["MOI-01", "MOI-02", "MOI-03", "MOI-04", "MOI-05", "MOI-06", "MOI-07", "MOI-08", "MOI-09", "MOI-10", "MOI-11", "MOI-12"],
+  "forbidden_evidence_substitutes": ["fabricated transport identity", "copied/cloned private device key", "signing-only proof labeled transport proof", "in-memory provider labeled native persistence", "mock handshake labeled native admission", "close counter labeled actual native release", "denied networking labeled no networking initialized", "synthetic local qualification labeled real central registration"]
+}

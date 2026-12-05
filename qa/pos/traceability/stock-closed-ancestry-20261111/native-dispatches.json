@@ -1,0 +1,48 @@
+{
+  "production_source_revision": "355ea18a653800ca385fe8206c7367a7807ee007",
+  "condition": "Only a normally completed whole stock producer graph contributes exact immutable original identities to the existing bounded private one-read proof scope. Every fresh root still traverses the full graph under the unchanged cumulative 4096-original/64-MiB envelope and cycle/resource checks. Actual direct-source original lookups, full identity/journalHash/normalized/result comparisons, selected literal writes, current rows/claims/ranges and authority checks remain. The actual root inspection is returned unchanged. The proof closes in finally before the call/projection returns. Existing 128-original/8-MiB optimization bounds fall back to full proof. No format, custody, executor/assertion or original unsplit shared30000-ms native budget change. No measured improvement, exit cause or native fix established; every earlier unknown original remains unresolved. Implementer review is not independent review or qualification.",
+  "checks": "PASS_EXISTING_INVENTORY_SALES_DATABASE_REGRESSIONS_AND_ANDROID_BOTH_IOS_INVENTORY_COMPILATION",
+  "packaging": "PASS_CLEAN_SIGNED_PAIR_FATAL_LINT",
+  "dispatch_count": 1,
+  "maximum_dispatches": 1,
+  "native_budget_millis": 30000,
+  "native_budget_extended_renewed_or_split": false,
+  "auxiliary_visibility": "PUBLIC",
+  "check_totals": {
+    "tests": 1837,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2
+  },
+  "android_api": 35,
+  "android_abi": "x86_64",
+  "aot_compile": true,
+  "predecessor_run_id": 42951088557,
+  "predecessor_result": "FAIL_PROCESS_EXIT_AFTER_DURABLE_ORIGINAL_AND_APPLICATION_FINALIZATION_UNOBSERVED",
+  "dex_preparation": "PASS",
+  "app_sha256": "84a8d07fefe98ccf308c9018ad6e61451ee787803dd0a1363c560abd0910c58f",
+  "app_bytes": 34267822,
+  "executor_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "executor_bytes": 5406403,
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "auxiliary_snapshot_revision": "1d4de4c8be84bcb1b18a3c7d572e3a32d892d589",
+  "dispatch_status": "COLLECTED_EXACT_OUTCOMES",
+  "android_run": {
+    "run_id": 42954657696,
+    "url": "https://github.com/kira-manga/test/actions/runs/42954657696",
+    "status": "completed",
+    "head_sha": "1d4de4c8be84bcb1b18a3c7d572e3a32d892d589",
+    "conclusion": "failure",
+    "result": "FAIL_PROCESS_EXIT_AFTER_DURABLE_ORIGINAL_AND_APPLICATION_FINALIZATION_UNOBSERVED",
+    "artifact_id": 13827078255
+  },
+  "apple_run": {
+    "run_id": 42954664502,
+    "url": "https://github.com/kira-manga/test/actions/runs/42954664502",
+    "status": "completed",
+    "head_sha": "1d4de4c8be84bcb1b18a3c7d572e3a32d892d589",
+    "conclusion": "success",
+    "result": "PASS_EXISTING_NATIVE_SIMULATOR_REGRESSIONS_ONLY",
+    "artifact_id": 13827136178
+  }
+}

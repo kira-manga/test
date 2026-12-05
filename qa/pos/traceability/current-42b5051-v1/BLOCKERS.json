@@ -1,0 +1,185 @@
+{
+  "schema": "current-feature-completion-blocker-navigation/v1",
+  "not_new_expected_results_or_test_design": true,
+  "rule": "These are declared completion/evidence holds, not implementation review verdicts or an exhaustive oracle; exact original/frozen obligations control.",
+  "blockers": [
+    {
+      "blocker_id": "FULL_FROZEN_ACCEPTANCE",
+      "status": "REQUIRED_NOT_COMPLETED_OR_NOT_VERIFIED",
+      "meaning": "Every full local/mixed original requirement and every full frozen case/assertion remains unverified; partial host slices do not complete any of them.",
+      "basis": [
+        "auth_lead_audit",
+        "historical_disposition",
+        "original_scope"
+      ]
+    },
+    {
+      "blocker_id": "RUNTIME_OWNER",
+      "status": "REQUIRED_NOT_COMPLETED_OR_NOT_VERIFIED",
+      "meaning": "Joined real installation/restart/history owner and protected company authority remain required; integrated inert D1 formats and compilation do not supply that owner.",
+      "basis": [
+        "checkpoint:TASK_BOARD.md:8",
+        "checkpoint:TASK_BOARD.md:11",
+        "checkpoint:INTEGRATION_STATUS.md:13"
+      ]
+    },
+    {
+      "blocker_id": "APPLICATION_COMPOSITION",
+      "status": "REQUIRED_NOT_COMPLETED_OR_NOT_VERIFIED",
+      "meaning": "Accepting default launcher/provider and native client enrollment/auth/session/permission/journal composition are not completed by host service evidence.",
+      "basis": [
+        "checkpoint:TASK_BOARD.md:11",
+        "checkpoint:INTEGRATION_STATUS.md:13",
+        "auth_remaining"
+      ]
+    },
+    {
+      "blocker_id": "PHYSICAL_WORKFLOWS",
+      "status": "REQUIRED_NOT_COMPLETED_OR_NOT_VERIFIED",
+      "meaning": "Retail physical-action UI and durable original postlogout intake remain required; all frozen physical observation, recovery, identity and capacity obligations remain unverified.",
+      "basis": [
+        "checkpoint:TASK_BOARD.md:11",
+        "frozen_physical_suite"
+      ]
+    },
+    {
+      "blocker_id": "FOOD_WORKFLOWS",
+      "status": "REQUIRED_NOT_COMPLETED_OR_NOT_VERIFIED",
+      "meaning": "Complete food recipient/incoming handoff and physical collection/refund remain required; retained kitchen, delivery, exception and financial frozen variants are not completed.",
+      "basis": [
+        "checkpoint:TASK_BOARD.md:11",
+        "original_scope",
+        "frozen_commerce_suite"
+      ]
+    },
+    {
+      "blocker_id": "STOCK_CAPACITY_AND_JOURNEYS",
+      "status": "REQUIRED_NOT_COMPLETED_OR_NOT_VERIFIED",
+      "meaning": "Normalized wider stock capacity and complete atomic stock journeys remain required; no frozen workload, variant or exact-quantity obligation is reduced.",
+      "basis": [
+        "checkpoint:TASK_BOARD.md:11",
+        "original_scope",
+        "frozen_commerce_suite"
+      ]
+    },
+    {
+      "blocker_id": "PURCHASING_AUTHORITY_FINANCE",
+      "status": "REQUIRED_NOT_COMPLETED_OR_NOT_VERIFIED",
+      "meaning": "Full purchasing authority/finance and complete receiving, evidence and recovery journeys remain required; format/source presence is not operational completion.",
+      "basis": [
+        "checkpoint:TASK_BOARD.md:11",
+        "checkpoint:INTEGRATION_STATUS.md:13",
+        "original_scope"
+      ]
+    },
+    {
+      "blocker_id": "AUTH_FROZEN_RESIDUALS",
+      "status": "REQUIRED_NOT_COMPLETED_OR_NOT_VERIFIED",
+      "meaning": "All exact global and per-assertion unexecuted obligations in the audited auth results remain required; the 39 slices do not supply full auth coverage.",
+      "basis": [
+        "auth_remaining",
+        "auth_results",
+        "auth_lead_audit"
+      ]
+    },
+    {
+      "blocker_id": "REAL_LOCAL_COMMUNICATION",
+      "status": "REQUIRED_NOT_COMPLETED_OR_NOT_VERIFIED",
+      "meaning": "Real encrypted local communication, pairing/channel lifecycle and frozen LAN schedules remain unverified; host isolated execution and interface filenames are not real LAN/RPC qualification.",
+      "basis": [
+        "checkpoint:TASK_BOARD.md:11",
+        "auth_remaining",
+        "current_source_candidate_sources"
+      ]
+    },
+    {
+      "blocker_id": "BACKUP_RECOVERY_FENCING",
+      "status": "REQUIRED_NOT_COMPLETED_OR_NOT_VERIFIED",
+      "meaning": "Complete backup, restart, recovery, failure timing and fencing workflows remain required and not qualified by these slices or builds.",
+      "basis": [
+        "checkpoint:TASK_BOARD.md:11",
+        "checkpoint:INTEGRATION_STATUS.md:13",
+        "auth_remaining"
+      ]
+    },
+    {
+      "blocker_id": "ALL_NATIVE_PROFILES",
+      "status": "REQUIRED_NOT_COMPLETED_OR_NOT_VERIFIED",
+      "meaning": "All 25 ordered distinct-device role pairs plus 5 protected same-device profiles remain NOT_RUN/NOT_VERIFIED; no physical role is qualified by Linux host or APK compilation.",
+      "basis": [
+        "frozen_platform_profiles",
+        "build_lead_audit",
+        "auth_lead_audit"
+      ]
+    },
+    {
+      "blocker_id": "REPORT_EXPORT_ACCEPTANCE",
+      "status": "REQUIRED_NOT_COMPLETED_OR_NOT_VERIFIED",
+      "meaning": "All 95 report/export cases and 453 assertions remain NOT_RUN; current report source paths do not prove complete privacy, export custody or business reconciliation.",
+      "basis": [
+        "frozen_report_suite",
+        "original_scope"
+      ]
+    },
+    {
+      "blocker_id": "ACCESSIBILITY_RTL",
+      "status": "REQUIRED_NOT_COMPLETED_OR_NOT_VERIFIED",
+      "meaning": "Unexecuted platform, accessibility/RTL and input checks remain unverified; navigation paths and compilation are not qualification.",
+      "basis": [
+        "checkpoint:TASK_BOARD.md:13",
+        "original_scope",
+        "frozen_physical_suite"
+      ]
+    },
+    {
+      "blocker_id": "PERIPHERAL_QUALIFICATION",
+      "status": "REQUIRED_NOT_COMPLETED_OR_NOT_VERIFIED",
+      "meaning": "Real peripheral integration and hardware qualification remain unverified; this navigation does not establish a qualified printer/scanner/scale/drawer/terminal provider.",
+      "basis": [
+        "checkpoint:TASK_BOARD.md:13",
+        "original_scope",
+        "frozen_physical_suite"
+      ]
+    },
+    {
+      "blocker_id": "LOCAL_FISCAL_OBLIGATIONS",
+      "status": "REQUIRED_NOT_COMPLETED_OR_NOT_VERIFIED",
+      "meaning": "Local fiscal/accounting obligations remain required NOT_RUN, including local portions of mixed scope; no fiscal provider or environment qualification is established here.",
+      "basis": [
+        "original_scope",
+        "frozen_physical_suite",
+        "historical_disposition"
+      ]
+    },
+    {
+      "blocker_id": "INSTALLED_RELEASE_AND_OWNER_READINESS",
+      "status": "REQUIRED_NOT_COMPLETED_OR_NOT_VERIFIED",
+      "meaning": "Compile/APK packaging is not installed workflow acceptance, a complete owner manual/setup package, or owner readiness. Lead checkpoint explicitly remains NOT READY.",
+      "basis": [
+        "checkpoint:TASK_BOARD.md:6",
+        "checkpoint:TASK_BOARD.md:9",
+        "checkpoint:TASK_BOARD.md:13",
+        "build_lead_audit"
+      ]
+    },
+    {
+      "blocker_id": "MIXED_LOCAL_PARTS_RETAINED",
+      "status": "REQUIRED_NOT_COMPLETED_OR_NOT_VERIFIED",
+      "meaning": "Central implementation AND verification remain HELD; this never defers the local parts of MIXED requirements, including Q-BE-08/09/10.",
+      "basis": [
+        "historical_disposition",
+        "original_scope",
+        "auth_lead_audit"
+      ]
+    },
+    {
+      "blocker_id": "CENTRAL_HELD_NOT_A_PASS",
+      "status": "DEFERRED_NOT_PASS",
+      "meaning": "Only Q-BE-01 through Q-BE-07 are central-only; central implementation and verification are HELD.",
+      "basis": [
+        "historical_disposition",
+        "original_scope"
+      ]
+    }
+  ]
+}

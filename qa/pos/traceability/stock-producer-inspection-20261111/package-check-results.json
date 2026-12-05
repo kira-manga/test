@@ -1,0 +1,15 @@
+{
+  "source_revision": "ec18aa3d88b0798fb193fe1509dfb3936b57667a",
+  "working_tree_dirty": false,
+  "result": "PASS_STOCK_PRODUCER_INSPECTION_PAIR_PACKAGING_LINT_AND_SIGNING_ONLY",
+  "commands": [
+    ":apps:android:assembleLocalTesting (including fatal lint)",
+    ":apps:android-runtime-tests:assembleLocalTesting"
+  ],
+  "successful_builds": 2,
+  "task_summaries": [
+    "372 actionable tasks: 36 executed, 2 from cache, 334 up-to-date",
+    "263 actionable tasks: 24 executed, 2 from cache, 237 up-to-date"
+  ],
+  "limits": "The actual original read retains the root inspection from its normally completed full producer traversal, performs the same complete direct-source checks and exact identity/journalHash/normalized/result comparison, then returns that same inspection instead of rerunning the entire identical root traversal. No proof crosses calls or loans. Includes the prior per-projection bounded immutable producer scope; current rows/claims/ranges/selected writes and authorization remain. No stored format, native authority/custody, frozen executor/assertion or original unsplit shared30000-ms native budget changes. No exit cause or financial fix established. Preserve the observed durable original/application, unknown finalization identity and all earlier unresolved originals. Independent source/semantic qualification and whole financial/platform/Epic/owner acceptance remain open. Packaging is not native qualification, independent review or owner acceptance."
+}

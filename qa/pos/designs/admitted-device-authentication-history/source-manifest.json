@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "design_id": "admitted-device-authentication-history",
+  "freeze_version": "v1",
+  "expectation_files": ["cases.md", "fixtures.json"],
+  "execution_status": "NOT RUN",
+  "tested_revision": null,
+  "execution_evidence": null,
+  "scope_notice": "Requirements-only observable specification. Source references and case coverage are not implementation, execution or native-qualification claims. Historical and currently authoritative state remain distinct.",
+  "sources": [
+    {"id": "S-OWNER", "path": "../../requirements/OWNER-DIRECTIVE.md", "sections": ["Paragraph beginning Local scope includes", "Test-design separation (mandatory)"]},
+    {"id": "S-DEVICE", "path": "../../requirements/OWNER-DEVICE-VERIFICATION.md", "sections": ["Implementation completion and deferred runtime testing: all bullets"]},
+    {"id": "S-MASTER", "path": "../../requirements/OWNER-MASTER-AUTHORITY.md", "sections": ["Master-authoritative access control: all four bullets"]},
+    {"id": "S-TASK", "path": "../../requirements/original/POS_AGENT_TASKS.md", "sections": ["T08 — device admission and local human authentication", "T09 — master hosting and RPC adapters", "T28E — native device and recovery administration"]},
+    {"id": "S-OPS", "path": "../../requirements/original/POS_OPERATIONAL_SPECIFICATION.md", "sections": ["§1 Confirmed rules and design defaults: Employee account, Cash custody", "§2 Accounts, ownership and everyday access"]},
+    {"id": "S-DOMAIN", "path": "../../requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md", "sections": ["§1 Authorities, identities and modes in one application", "§3 Persistence layout and data movement", "§4.1 Directory, enrollment, administration and grants", "§4.2 Local authentication and approvals", "§5.2 Execution sequence", "§5.3 Result/recovery statuses", "§5.4 Typed error taxonomy", "§6 Procedure groups and read contracts"]},
+    {"id": "S-ARCH", "path": "../../requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md", "sections": ["§5 Device connection and employee identity", "§6 Local account provisioning and authentication", "§7 Tokens and permission enforcement", "§8 Switching users without data leakage or misattribution", "§10 Cash sessions are separate from login sessions", "§18.5 Crash, shutdown or temporary disconnection", "§19 Durability and backup policy"]},
+    {"id": "S-QA", "path": "../../requirements/original/POS_TEST_AND_QUALITY_PLAN.md", "sections": ["§2 Non-negotiable invariants: 1, 2, 3, 5, 8, 10, 11", "§3 Test pyramid and harness contracts: L2/L3/L4/L5/L6", "§4.1 Synthetic fixture catalog: F-BASE, F-AUTH", "§4.2 Network and failure profiles: N1/N2/N3/N4/N5/N7", "§4.3 Platform roles: ALL-MASTER, ALL-CLIENT", "§7 Room, storage and crash consistency gates", "§9 Authentication, tenancy and transport security", "§10 Fault, race, recovery and reconciliation matrix", "§11 Navigation 3, Koin, Coil and application behavior", "§14 Required OS, packaging and physical peripheral matrix"]},
+    {"id": "S-SCENARIO", "path": "../../requirements/original/POS_ACCEPTANCE_SCENARIOS.md", "sections": ["Cash, shifts and custody: CASH-06", "Identity, order ownership and table/bill operations: OWN-01, OWN-02", "Runtime, synchronization and recovery: REL-01, REL-03, REL-04, REL-07, REL-10", "Company permissions, report scope and approvals: CFG-05, CFG-06", "Setup, daily interface and training: UX-06", "Completion evidence"]},
+    {"id": "S-TRACE", "path": "../../requirements/original/POS_TEST_TRACEABILITY.csv", "sections": ["Rows CASH-06, OWN-01, OWN-02, REL-01, REL-03, REL-04, REL-07, CFG-05, CFG-06, UX-06; focused local portions only"]},
+    {"id": "S-ADMISSION", "path": "../../contracts/LOCAL-ORIGINAL-DEVICE-ADMISSION.md", "sections": ["Entry and authority", "Atomic protected effects", "Retry, interruption and recovery", "Follow-on scope and verification"]},
+    {"id": "S-ASSOCIATION", "path": "../../contracts/LOCAL-NATIVE-SDK-ASSOCIATION.md", "sections": ["Two distinct identities", "Complete original context", "Persistence and recovery", "Current authority and exact physical lifetime", "Additive V2 descriptor profile", "Boundaries requiring a separate concrete profile"]},
+    {"id": "S-RETAINED", "path": "../../contracts/LOCAL-RETAINED-DEVICE-ADMISSION-WORKFLOW.md", "sections": ["Observable behavior", "Verification limits"]},
+    {"id": "S-AUTH-STORAGE", "path": "../../contracts/LOCAL-AUTHENTICATION-STORAGE-BEHAVIOR-v1.md", "sections": ["Credential-attempt boundary", "Throttle policy and clocks", "Protected record compatibility", "Verification boundaries and requirements anchors"]}
+  ],
+  "case_mapping": [
+    {"case_id": "ADAH-01", "status": "NOT RUN", "lane": "first boundary: required production integration", "original_scenarios": ["OWN-01 (local identity/admission prerequisite)", "REL-01 (local authentication prerequisite)"], "gates": ["Q-SEC-01", "Q-SEC-03", "Q-DB-03", "Q-DB-05"], "sources": ["S-TASK", "S-DOMAIN", "S-ADMISSION", "S-ASSOCIATION", "S-RETAINED", "S-AUTH-STORAGE"]},
+    {"case_id": "ADAH-02", "status": "NOT RUN", "lane": "first boundary: required production integration", "original_scenarios": ["REL-04 (original history recovery)", "REL-07 (same-Master reopen portion)"], "gates": ["Q-SEC-01", "Q-SEC-06", "Q-SEC-09", "Q-RES-02", "Q-RES-09", "Q-RES-10", "Q-DB-02", "Q-DB-03", "Q-DB-04"], "sources": ["S-MASTER", "S-ADMISSION", "S-ASSOCIATION", "S-AUTH-STORAGE", "S-DOMAIN", "S-ARCH"]},
+    {"case_id": "ADAH-03", "status": "NOT RUN", "lane": "first boundary: required production integration", "original_scenarios": ["CFG-05 (local activation/current-grant portion)", "CFG-06 (direct-path guard portion)"], "gates": ["Q-SEC-03", "Q-SEC-06", "Q-SEC-09", "Q-DB-03"], "sources": ["S-MASTER", "S-AUTH-STORAGE", "S-DOMAIN", "S-ARCH", "S-QA"]},
+    {"case_id": "ADAH-04", "status": "NOT RUN", "lane": "first boundary: required production integration", "original_scenarios": ["REL-04", "REL-10 (no-false-success portion)"], "gates": ["Q-DB-03", "Q-DB-04", "Q-DB-06", "Q-RES-02", "Q-SEC-09"], "sources": ["S-ADMISSION", "S-RETAINED", "S-DOMAIN", "S-AUTH-STORAGE"]},
+    {"case_id": "ADAH-05", "status": "NOT RUN", "lane": "first boundary: required production integration", "original_scenarios": ["OWN-01 (scope portion)"], "gates": ["Q-SEC-01", "Q-SEC-07", "Q-SEC-09", "Q-DB-05"], "sources": ["S-ADMISSION", "S-ASSOCIATION", "S-RETAINED", "S-DOMAIN"]},
+    {"case_id": "ADAH-06", "status": "NOT RUN", "lane": "first boundary: required production integration", "original_scenarios": ["REL-04"], "gates": ["Q-DB-02", "Q-DB-06", "Q-DB-10", "Q-SEC-09", "Q-RES-09", "Q-RES-10"], "sources": ["S-ADMISSION", "S-ASSOCIATION", "S-RETAINED", "S-AUTH-STORAGE", "S-DOMAIN", "S-QA"]},
+    {"case_id": "ADAH-07", "status": "NOT RUN", "lane": "later required genuine extra-device authentication integration", "original_scenarios": ["OWN-01", "OWN-02", "CASH-06", "REL-01 (local login portion)", "UX-06 (actor-preservation portion)"], "gates": ["Q-SEC-03", "Q-SEC-04", "Q-SEC-06", "Q-SEC-08", "Q-RES-02"], "sources": ["S-TASK", "S-OPS", "S-ARCH", "S-DOMAIN", "S-AUTH-STORAGE", "S-ASSOCIATION"]},
+    {"case_id": "ADAH-08", "status": "NOT RUN", "lane": "later required genuine extra-device authentication integration", "original_scenarios": ["OWN-02", "REL-03", "REL-04", "REL-07", "CFG-05 (local-current portion)"], "gates": ["Q-SEC-01", "Q-SEC-03", "Q-SEC-04", "Q-SEC-06", "Q-SEC-09", "Q-RES-02", "Q-RES-04", "Q-RES-09", "Q-RES-10", "Q-NAV-06", "Q-NAV-07", "Q-DI-02"], "sources": ["S-MASTER", "S-ADMISSION", "S-AUTH-STORAGE", "S-ARCH", "S-ASSOCIATION"]}
+  ],
+  "independently_derived_numeric_expectations": {
+    "admission_new_buckets": "2 existing accounts * 1 fresh target-device bucket each = 2; existing account buckets are not reset",
+    "retained_bucket_identities_at_admission": "2 account + 2 original-M device + 2 target-N device = 6",
+    "staff_first_failed_delay": "freeFailures=0, first failure => configured initialDelayMillis=1000; failure elapsed 0 => next eligible elapsed 1000",
+    "later_new_sessions": "A0:N + A0:M explicit return + A1:N = 3; refresh/recovery adds no independent session"
+  },
+  "verification_lanes": {
+    "required_non_device_production_integration": "#59; actual native producers, protected service/adapter, durable SQLite and supported history/fault bindings; missing integration/known defects stay development work",
+    "deferred_installed_runtime": "#63; each emulator/simulator/physical platform/role/failure run remains NOT RUN until actual evidence",
+    "owner_acceptance": "#61; separate and unverified",
+    "central": "implementation and verification held; no central stand-in supplies local authority"
+  }
+}

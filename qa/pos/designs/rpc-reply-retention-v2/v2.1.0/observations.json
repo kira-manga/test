@@ -1,0 +1,52 @@
+{
+  "design_version": "2.1.0",
+  "status": "FROZEN_NOT_RUN",
+  "base_fixture": "../fixtures.json version rrv2-fixtures-1, unchanged",
+  "new_behavior_input": "qa/pos/contracts/rpc-reply-retention-observation-v2.md",
+  "exact_payloads": "Inherit every length/byte of B_EMPTY, B_SHORT, B_A, B_B, B_BOUND and request_A/changed_request_A/request_B. B_A length 4096 and byte i = i mod 256; B_B length 4096 and byte i = 255 - (i mod 256). No ciphertext equality assertion.",
+  "exact_production_result": "Inherit independently defined R_A: one original unlocked two-unit quote, net/total 20000 EGP minor, tax/discount/charges 0, stock 10, reserved/issued 0, cash 0, payments/paid-sales 0; original O_A/actor/branch/device/body and one durable result. GAP-08/G21-04 still bind actual public codecs and complete record cardinalities before exact production byte assertions.",
+  "eligibility_fixture": {
+    "Host": "One genuine unmodified official Host incarnation, with actual original physical/application/session/request identity recorded before first call",
+    "Clients": "Two simultaneous independent genuine production Clients for P/A; official TCP probe clients for T, with synthetic probe authority never presented as employee authority",
+    "concurrent_completed_body_limit_for_supplement": 2,
+    "policy_binding": "Record actual supported cache lifetime/capacity settings and their public source before the trial. They must allow both retained originals and the complete observation interval without legitimate expiry/eviction. Never change settings mid-trial or claim arbitrary values are supported. Exact setting/route availability remains G21-01 until supplied.",
+    "window_evidence": "Measure policy-age at each body/recovery/Receipt sample using the owning authority's applicable monotonic clock. Positively show samples remain eligible and within capacity. An instrumented pause that crosses expiry invalidates this fixture variant; it cannot prove or disprove required in-window retention. No new expiry guarantee is asserted.",
+    "same_original_recovery": "Use only the original live call's supported recovery route. A new call/wire request identity, explicit connection replacement terminating calls or Host restart fails this continuation precondition. Fresh business Lookup is a different observation."
+  },
+  "observation_modes": {
+    "U": "Ordinary uninstrumented official runtime and production flows; observe exact bytes, original live call identity, public fixture handler entries, genuine durable application/business state and public controls where available. No private runtime inspection. Missing direct body visibility remains missing, not inferred from a counter.",
+    "I": "Paired separate run of the unchanged fixture/actions against the same identified unmodified official artifacts, with read-only diagnostic observation only where public diagnostics cannot reveal exact cached-body/lease custody or applied Receipt. Record observer mechanism, boundaries, pauses/overhead and any effects on scheduling, eligibility or object lifetime. Never merge its result into U or historical original outcomes.",
+    "forbidden_observer_effects": [
+      "No field or byte mutation, force-setting Receipt/authority, replay injection through undocumented internals or replacing transport",
+      "No SDK source patch, altered artifact, production fork or substituted service",
+      "No retained reference/lease/handle to a payload that pins it or manufactures retention",
+      "No claimed cleanup success while the observer itself holds an unaccounted owner",
+      "No exception/state suppression, body rewrite or guessed plaintext packet boundaries",
+      "No credentials/private production data in evidence; use synthetic probe payloads and scoped redacted identity references"
+    ]
+  },
+  "observations": {
+    "Original": "Exact Host incarnation + actual physical/session context + original wire request identity and the original live-call handle association; report opaque redacted equality references, never invented matching descriptors.",
+    "H": "Independent public fixture-handler entry record count for Original, outside SDK shared allocation counters. H=1 is necessary with exact replay bytes. Production business commit count remains separately observed.",
+    "Body": "Directly attributed actual cached result-body ownership for Original, with exact fixture byte/typed content comparison. Report PRESENT, RELEASED, STILL_OWNED_BY_IN_FLIGHT_WORK or UNOBSERVABLE as design evidence categories, not asserted SDK enum names. Distinguish request metadata/tombstones and temporary send buffers from the result body.",
+    "Owners": "Actual remaining accepted in-flight owners/leases of that Original's result body, identified with supported read-only attribution. Do not invent a private field layout or equate aggregate bytes with owner count.",
+    "Accept": "Actual exact original application retention transaction in genuine protected Client storage, independently reopened/read back. Before admission/failure: zero accepted records; after confirmed durable commit: one exact record. A callback flag is not this event.",
+    "ReceiptAttempt": "Observed authorization attempt for Original's Receipt. May occur without application; attempt count is recorded and is never proof of release.",
+    "ReceiptApplied": "Successful protected application of matching Receipt for Original, positively distinguished from attempt/denial using supported observation. Must remain false before Accept is committed and while its actual current control access is denied.",
+    "SourceCleanup": "Exact request/input private-buffer cleanup independently tracked under REQUEST. It is separate from Body, ReceiptApplied and business history.",
+    "Global": "Optional aggregate shared-memory sample at named boundaries only. No fixed value in this supplement; the original assertion and outcome remain unchanged and independently executed. No attribution or lifecycle pass from Global alone.",
+    "Temporary": "Read-only independently attributed actual temporary send/other allocations at the named original/counter sample boundary, with ownership/release and observer exclusions. No proposed cause is presumed."
+  },
+  "ordered_observation_points": [
+    "S0: before call, original identities and eligibility settings fixed",
+    "S1: completed eligible reply, acceptance held, no ReceiptApplied",
+    "S2: after first supported same-original recovery and any send owners have settled",
+    "S3: after ReceiptAttempt that genuinely did not apply, where scheduled",
+    "S4: after genuine durable Accept and protected ReceiptApplied, with actual remaining owners separately reported",
+    "S5: after all actual remaining body owners settle and direct release is observed",
+    "S6: fresh authorized durable business/application reads, independent of transport body custody"
+  ],
+  "negative_side_effect_oracle": "All base R_A state/identity preservation and no-extra-effect assertions remain. Temporary permission changes have their own authorized security records, never mutate O_A or grant E_B private access. Metadata/tombstone retention alone does not violate body release. Do not require physical heap wipe unless a separate public contract promises it.",
+  "harness_deadlines": "Inherit 10000 ms supporting and 60000 ms genuine integration waits from v2.0.0 strictly as harness limits, not product retention/cleanup/response SLOs. Record missing observations and last positive barrier. Do not infer success from timeout.",
+  "layer_platform_network_variants": "Inherit T/P/A/D and original platform/production persistence/real-TCP/multiple-process requirements. Required non-device integration and actual device/owner campaigns remain separate. U/I modes are observation modes, not a new product platform or permission to omit genuine production paths."
+}

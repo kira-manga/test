@@ -1,0 +1,179 @@
+{
+  "version": "REPORT-RPC-WORKFLOW-v1",
+  "design_status": "FROZEN",
+  "execution_status": "NOT RUN",
+  "case_count": 20,
+  "portable_support_case_count": 5,
+  "whole_workflow_case_count": 15,
+  "run_count": 0,
+  "tested_revision": null,
+  "actual_outcomes": null,
+  "evidence": [],
+  "full_acceptance_claimed": false,
+  "integration_owner_issue": 59,
+  "deferred_device_campaign_issue": 63,
+  "owner_acceptance_issue": 61,
+  "result_rule": "Record exact revision/platform/role/network/failure variant and actual evidence after execution. A portable supporting pass cannot promote a whole-workflow case. Preserve failed, blocked and unrun variants separately.",
+  "cases": [
+    {
+      "case_id": "RRP-001",
+      "case_kind": "portable_support",
+      "status": "NOT RUN",
+      "required_boundary": "Named bounded portable assertion only",
+      "runs": [],
+      "actual_outcome": null
+    },
+    {
+      "case_id": "RRP-002",
+      "case_kind": "portable_support",
+      "status": "NOT RUN",
+      "required_boundary": "Named bounded portable assertion only",
+      "runs": [],
+      "actual_outcome": null
+    },
+    {
+      "case_id": "RRP-003",
+      "case_kind": "portable_support",
+      "status": "NOT RUN",
+      "required_boundary": "Named bounded portable assertion only",
+      "runs": [],
+      "actual_outcome": null
+    },
+    {
+      "case_id": "RRP-004",
+      "case_kind": "portable_support",
+      "status": "NOT RUN",
+      "required_boundary": "Named bounded portable assertion only",
+      "runs": [],
+      "actual_outcome": null
+    },
+    {
+      "case_id": "RRP-005",
+      "case_kind": "portable_support",
+      "status": "NOT RUN",
+      "required_boundary": "Named bounded portable assertion only",
+      "runs": [],
+      "actual_outcome": null
+    },
+    {
+      "case_id": "RRP-006",
+      "case_kind": "whole_workflow",
+      "status": "NOT RUN",
+      "required_boundary": "Genuine production Master/report/export services, current authenticated SDK RPC and applicable real persistence/native/journal/restart boundaries in cases.md; installed/device repeats tracked in #63.",
+      "runs": [],
+      "actual_outcome": null
+    },
+    {
+      "case_id": "RRP-007",
+      "case_kind": "whole_workflow",
+      "status": "NOT RUN",
+      "required_boundary": "Genuine production Master/report/export services, current authenticated SDK RPC and applicable real persistence/native/journal/restart boundaries in cases.md; installed/device repeats tracked in #63.",
+      "runs": [],
+      "actual_outcome": null
+    },
+    {
+      "case_id": "RRP-008",
+      "case_kind": "whole_workflow",
+      "status": "NOT RUN",
+      "required_boundary": "Genuine production Master/report/export services, current authenticated SDK RPC and applicable real persistence/native/journal/restart boundaries in cases.md; installed/device repeats tracked in #63.",
+      "runs": [],
+      "actual_outcome": null
+    },
+    {
+      "case_id": "RRP-009",
+      "case_kind": "whole_workflow",
+      "status": "NOT RUN",
+      "required_boundary": "Genuine production Master/report/export services, current authenticated SDK RPC and applicable real persistence/native/journal/restart boundaries in cases.md; installed/device repeats tracked in #63.",
+      "runs": [],
+      "actual_outcome": null
+    },
+    {
+      "case_id": "RRP-010",
+      "case_kind": "whole_workflow",
+      "status": "NOT RUN",
+      "required_boundary": "Genuine production Master/report/export services, current authenticated SDK RPC and applicable real persistence/native/journal/restart boundaries in cases.md; installed/device repeats tracked in #63.",
+      "runs": [],
+      "actual_outcome": null
+    },
+    {
+      "case_id": "RRP-011",
+      "case_kind": "whole_workflow",
+      "status": "NOT RUN",
+      "required_boundary": "Genuine production Master/report/export services, current authenticated SDK RPC and applicable real persistence/native/journal/restart boundaries in cases.md; installed/device repeats tracked in #63.",
+      "runs": [],
+      "actual_outcome": null
+    },
+    {
+      "case_id": "RRP-012",
+      "case_kind": "whole_workflow",
+      "status": "NOT RUN",
+      "required_boundary": "Genuine production Master/report/export services, current authenticated SDK RPC and applicable real persistence/native/journal/restart boundaries in cases.md; installed/device repeats tracked in #63.",
+      "runs": [],
+      "actual_outcome": null
+    },
+    {
+      "case_id": "RRP-013",
+      "case_kind": "whole_workflow",
+      "status": "NOT RUN",
+      "required_boundary": "Genuine production Master/report/export services, current authenticated SDK RPC and applicable real persistence/native/journal/restart boundaries in cases.md; installed/device repeats tracked in #63.",
+      "runs": [],
+      "actual_outcome": null
+    },
+    {
+      "case_id": "RRP-014",
+      "case_kind": "whole_workflow",
+      "status": "NOT RUN",
+      "required_boundary": "Genuine production Master/report/export services, current authenticated SDK RPC and applicable real persistence/native/journal/restart boundaries in cases.md; installed/device repeats tracked in #63.",
+      "runs": [],
+      "actual_outcome": null
+    },
+    {
+      "case_id": "RRP-015",
+      "case_kind": "whole_workflow",
+      "status": "NOT RUN",
+      "required_boundary": "Genuine production Master/report/export services, current authenticated SDK RPC and applicable real persistence/native/journal/restart boundaries in cases.md; installed/device repeats tracked in #63.",
+      "runs": [],
+      "actual_outcome": null
+    },
+    {
+      "case_id": "RRP-016",
+      "case_kind": "whole_workflow",
+      "status": "NOT RUN",
+      "required_boundary": "Genuine production Master/report/export services, current authenticated SDK RPC and applicable real persistence/native/journal/restart boundaries in cases.md; installed/device repeats tracked in #63.",
+      "runs": [],
+      "actual_outcome": null
+    },
+    {
+      "case_id": "RRP-017",
+      "case_kind": "whole_workflow",
+      "status": "NOT RUN",
+      "required_boundary": "Genuine production Master/report/export services, current authenticated SDK RPC and applicable real persistence/native/journal/restart boundaries in cases.md; installed/device repeats tracked in #63.",
+      "runs": [],
+      "actual_outcome": null
+    },
+    {
+      "case_id": "RRP-018",
+      "case_kind": "whole_workflow",
+      "status": "NOT RUN",
+      "required_boundary": "Genuine production Master/report/export services, current authenticated SDK RPC and applicable real persistence/native/journal/restart boundaries in cases.md; installed/device repeats tracked in #63.",
+      "runs": [],
+      "actual_outcome": null
+    },
+    {
+      "case_id": "RRP-019",
+      "case_kind": "whole_workflow",
+      "status": "NOT RUN",
+      "required_boundary": "Genuine production Master/report/export services, current authenticated SDK RPC and applicable real persistence/native/journal/restart boundaries in cases.md; installed/device repeats tracked in #63.",
+      "runs": [],
+      "actual_outcome": null
+    },
+    {
+      "case_id": "RRP-020",
+      "case_kind": "whole_workflow",
+      "status": "NOT RUN",
+      "required_boundary": "Genuine production Master/report/export services, current authenticated SDK RPC and applicable real persistence/native/journal/restart boundaries in cases.md; installed/device repeats tracked in #63.",
+      "runs": [],
+      "actual_outcome": null
+    }
+  ]
+}

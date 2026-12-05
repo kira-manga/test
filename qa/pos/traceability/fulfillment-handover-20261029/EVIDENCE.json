@@ -1,0 +1,127 @@
+{
+  "scope": "Bounded Fulfillment owner-food handover UI/gateway connection, not full delivery/COD/incident completion.",
+  "baseCommit": "e823354fa7ecd4a6dc6dcfc7af29db3809d2ef0d",
+  "integratedSource": "The commit containing this record contains the exact listed production files.",
+  "sources": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalFulfillmentWorkflow.kt",
+      "sha256": "c253b4c25e92437fcd2c553dff1ceb58d45073981d038f8a3146a1d16222f939"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalWorkflowMapping.kt",
+      "sha256": "3716b8af23da4fa82be35f4a3427f249aa540f6562f67eca708b324624ed3f5b"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalFoodWorkflowContracts.kt",
+      "sha256": "9d08e79b58a8b1668fc57ddcb56f58088bdec7a4f49ef49256464967aec3e70a"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "sha256": "c2f7b207a25a54659660ea86ab65371544de41a30ca753cdb718e9854b377969"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "sha256": "7ea9befb23069c2f4f28d1c3cc9ed974e1a5c898d790e1ed32a0b5f457104aa7"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalFoodWorkflowScreen.kt",
+      "sha256": "845c7b8302f688ed2a5a5b02318fc3210c5165559c847c3d7946439c596f54c5"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalWorkflowScreens.kt",
+      "sha256": "63f64b9761be52b5df8dbb6c923e5f9a3ab04e7f26324a7e8b0ce14e58bae168"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalFoodFinancialWorkflow.kt",
+      "sha256": "a79aa4b5c5b396dc9f9bd312e7e67c07439a40225cd39ef3c268c6d204ed273a"
+    }
+  ],
+  "sourceReview": {
+    "result": "ACCEPT for corrected eight-file source; no remaining blocking source finding in bounded review.",
+    "correctedFinding": "Pickup presentation requires a current owned counter/takeaway order with exact collection/order-storage-revision association; dine-in keeps Serve.",
+    "authority": "Original protected reads, staging, command/journal identities, current master authorization and financial/stock rules remain unchanged."
+  },
+  "verification": {
+    "sourceConfigurationDigest": "ad023ea46d2ad96a1221e908971bd8d199ee7065042360239ce075a3cbe903f7",
+    "compilation": {
+      "gatewayJvm": "PASS, executed",
+      "androidLocalTesting": "PASS, executed",
+      "desktop": "PASS, executed"
+    },
+    "unchangedUiRegressions": {
+      "result": "PASS",
+      "tests": 63,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "testSuites": [
+        {
+          "name": "AccessibilityInputUiTest[jvm]",
+          "tests": 4,
+          "xmlSha256": "c628195cb42d42121b844adc3ef6858e7f5d5b2ffdb2a9ffa73e36d12dd0e10a"
+        },
+        {
+          "name": "NativeShellUiTest[jvm]",
+          "tests": 2,
+          "xmlSha256": "b3fdd8f6d2cd829ca059a238c9078741f3136db47f2b887b6713b6c0cf3ec67f"
+        },
+        {
+          "name": "TrainingAndLocaleTest[jvm]",
+          "tests": 7,
+          "xmlSha256": "bd89c79485eb0c2d1ca4b864f8d8ca288691925f6649ea0cd58ba0c5cf423311"
+        },
+        {
+          "name": "UkkeraRuntimeTest[jvm]",
+          "tests": 11,
+          "xmlSha256": "fd9418ea2c3534df534a3f27ec227a66ef360e077cfef7d87f7133d2dd6f2309"
+        },
+        {
+          "name": "RouteRestorationRuntimeFrozenSlicesTest[jvm]",
+          "tests": 2,
+          "xmlSha256": "508eff451ecadec24f72cd7df8f5bfcb8ae494a709b4d485c14c46ff23cdb618"
+        },
+        {
+          "name": "SessionRenderedFrozenNoAccessSliceTest[jvm]",
+          "tests": 1,
+          "xmlSha256": "2254be9fc535b43e5be83520d637612e19b0e27bed28ff7f1ef00252422ac7b2"
+        },
+        {
+          "name": "SessionRuntimeFrozenNoAccessSlicesTest[jvm]",
+          "tests": 5,
+          "xmlSha256": "d61cebfdb043ae7295f2d7caa7797ff6d75a950b940e320131fbb9ff4e579a6e"
+        },
+        {
+          "name": "FrozenOriginalPaymentRecoverySliceTest[jvm]",
+          "tests": 2,
+          "xmlSha256": "b59f7fe0002b48434f30a3629add6d4edc4411ebcf2277d9a596ec21ce9b2fb7"
+        },
+        {
+          "name": "SessionRuntimeFrozenPolicySlicesTest[jvm]",
+          "tests": 2,
+          "xmlSha256": "619ef03ef8d30b2b7143b47174b46232051ec013306ce79b1e25984d0d87d502"
+        },
+        {
+          "name": "SessionSensitivePresentationFrozenSlicesTest[jvm]",
+          "tests": 6,
+          "xmlSha256": "16ce16e3e7cf622a904b5d2075641663d747d7988e471d0d166f9350f3298392"
+        },
+        {
+          "name": "AppNavigatorTest[jvm]",
+          "tests": 21,
+          "xmlSha256": "01e942f0787e14ae6d1e70cae27fc549bac8a2dd4c5cb2092212ce14caf93612"
+        }
+      ]
+    },
+    "independentHandoverPresentation": "11 whole-case drafts UNFROZEN / NOT_RUN; separately versioned bounded freeze in preparation.",
+    "productionPersistenceAndAdmittedRpc": "NOT_RUN; successful gateway eligibility fixture requires qualified production Master/Room endpoint.",
+    "installedRuntimeAndOwnerAcceptance": "NOT_RUN",
+    "verificationLogSha256": "ab53186c5f4512373e78ff04a1b820a11e6562b85f07f36b17be0738793a4ed3",
+    "sourceUnchangedDuringVerification": true
+  },
+  "remainingDevelopment": [
+    "Genuine positive/negative production Master/SQLite/admitted-RPC and restart/idempotency/session tests.",
+    "Generic delivery assignment/dispatch/delivery, courier COD/change/remittance, failed delivery/abandoned pickup, exceptional retail release and supplied-unpaid incident workflows.",
+    "Broader connected UI, kitchen, Arabic/accessibility and platform integration obligations."
+  ],
+  "developmentComplete": false
+}

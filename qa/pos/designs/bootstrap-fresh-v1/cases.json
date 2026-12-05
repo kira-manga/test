@@ -1,0 +1,5262 @@
+{
+  "design_version": "bootstrap-fresh-v1",
+  "status": "DESIGN_ONLY",
+  "all_cases_status": "NOT_RUN",
+  "common_specification": "ORACLES.md",
+  "cases": [
+    {
+      "case_id": "BF-INS-001",
+      "title": "Empty installation never invents a production administrator",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-01",
+        "UX-04"
+      ],
+      "engineering_gates": [
+        "Q-SEC-01",
+        "Q-SEC-03",
+        "Q-UX-06",
+        "Q-DB-01"
+      ],
+      "source_citations": [
+        "BLUE §1; §4.1",
+        "ARCH §§5–7",
+        "CAT §7 steps 1–3",
+        "OWNER §§1–4"
+      ],
+      "fixture_ids": [
+        "F-EMPTY-v1",
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "Install/launch the actual package into empty app, service, identity and private-storage profiles with WAN disabled.",
+        "Attempt ordinary local login, financial direct commands, cashier navigation and default-credential guesses before authenticated provisioning. Reopen once."
+      ],
+      "observable_assertions": [
+        "No enabled default human administrator, silently active master, opening money/stock or invented tenant.",
+        "Only minimal safe onboarding/authentication surfaces; no protected screen or financial procedure reachable. Empty state is distinguished from corrupt previously provisioned state.",
+        "Requires authenticated branch identity and a separate usable local human credential; no cloud request is substituted by insecure production bootstrap."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "READ",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A01",
+        "BF-A02",
+        "BF-A05",
+        "BF-A07"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-INS-002",
+      "title": "Authenticate offline package, enroll named human and device separately",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-01",
+        "UX-04",
+        "OWN-01"
+      ],
+      "engineering_gates": [
+        "Q-SEC-01",
+        "Q-SEC-02",
+        "Q-SEC-03",
+        "Q-UX-06"
+      ],
+      "source_citations": [
+        "BLUE §1; §§4.1–4.2",
+        "ARCH §§5–6",
+        "CAT §7 steps 1–3,8"
+      ],
+      "fixture_ids": [
+        "F-EMPTY-v1",
+        "F-PKG-v1",
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "Use the approved fixture artifact for C-REST/R1 and the actual trusted local installer; authenticate its origin without WAN. Repeat independently for all activity profiles.",
+        "Establish M-A protected device identity/admission and the specifically named Nadia/Hana account profiles. Before local credential activation try human login and protected procedures.",
+        "Authenticate the authorized activation/enrollment process; set a distinct synthetic local verifier for Hana; sign in from an admitted client."
+      ],
+      "observable_assertions": [
+        "One scoped branch setup/assignment; authenticated package source and actor evidence retained without secrets. Device identity alone cannot act as Hana.",
+        "A directory profile without activation/verifier is not a usable login. Successful activation creates exactly one account credential lifecycle, not a shared package password.",
+        "Local login returns Hana branch account, permitted current policy, expiry and separate session; device and human IDs remain distinct. Prepared named recovery access is demonstrably usable while offline."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A01",
+        "BF-A02",
+        "BF-A07",
+        "BF-A09"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-INS-003",
+      "title": "Reject untrusted, damaged or wrong-scope offline install artifact",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-01",
+        "UX-04",
+        "TAX-07"
+      ],
+      "engineering_gates": [
+        "Q-SEC-01",
+        "Q-SEC-07",
+        "Q-SEC-09",
+        "Q-DB-10"
+      ],
+      "source_citations": [
+        "BLUE §1; §4.1 ConfigurationRelease; §5.4",
+        "CAT §7",
+        "QUALITY §9"
+      ],
+      "fixture_ids": [
+        "F-EMPTY-v1",
+        "F-PKG-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "Independently submit unsigned/untrusted-issuer, changed signed company/branch or environment field, one-byte body tamper, truncated artifact, missing dependency and unsupported schema/contract variants.",
+        "Also target an existing valid R1 installation using R2/company-X identity, and TRAIN material at LIVE. Test oversized/deep manifest at the declared public bound."
+      ],
+      "observable_assertions": [
+        "Safe actionable integrity/scope/compatibility rejection before privileged activation; no trusting a root supplied solely by its own artifact.",
+        "Empty target has no admitted active master, human privilege, stock/float/supplier opening or business outbox. Existing F-OPEN target remains fully usable and unchanged under O-01.",
+        "No plaintext key/password/token or foreign protected details appear in errors; no network fallback authorizes it."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "MUT",
+        "READ"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL",
+        "SYNTHETIC-LIVE",
+        "TRAIN"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A01",
+        "BF-A05",
+        "BF-A07",
+        "BF-A14"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-INS-004",
+      "title": "Device admission grants no employee or service financial permissions",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "OWN-01",
+        "OWN-02",
+        "OWN-07"
+      ],
+      "engineering_gates": [
+        "Q-SEC-01",
+        "Q-SEC-04",
+        "Q-SEC-09"
+      ],
+      "source_citations": [
+        "ARCH §5; §9",
+        "BLUE §1; §4.2",
+        "OPS §2"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-PKG-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "Use admitted C-A with no human session to query sales/customers/own orders or record a tender.",
+        "Activate service KDS-QA and try external paid attestation, refund, enrollment and master replacement.",
+        "Hana signs in on C-A then on another admitted device under the explicit move flow; forge a caller cashier ID of Omar."
+      ],
+      "observable_assertions": [
+        "Unauthenticated/admitted-only scope exposes only minimal bootstrap; KDS sees assigned tasks only and cannot attest payment.",
+        "Valid commands use authenticated Hana, never terminal owner or supplied Omar ID. Moving devices does not move drawer money or change account identity.",
+        "Every rejected action has O-01 no effects; no inherited order/report/private workspace."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "READ",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A02",
+        "BF-A07"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-INS-005",
+      "title": "Enrollment retry, concurrent admission and replay preserve one authority",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-01",
+        "REL-04",
+        "REL-06"
+      ],
+      "engineering_gates": [
+        "Q-SEC-01",
+        "Q-RES-02",
+        "Q-DB-05"
+      ],
+      "source_citations": [
+        "BLUE §4.1 DeviceEnrollment; §5; §8",
+        "ARCH §§5–6; §§18.1,18.7"
+      ],
+      "fixture_ids": [
+        "F-PKG-v1",
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "Retry the identical authorized enrollment after reply loss and process restart; submit two simultaneous attempts for the same intended device/account.",
+        "Replay a consumed pairing/activation proof from D-U or a different branch, and replay the install artifact on another device without a new authorized appointment."
+      ],
+      "observable_assertions": [
+        "Original enrollment resolves once with original identity/provenance, or safely requires reauthentication without duplicating account/assignment/openings.",
+        "Replayed pairing proof cannot admit an unintended device; package possession alone cannot produce a second writable master or override retirement.",
+        "Changed payload/target is rejected or requires a separate explicit authorized enrollment workflow; no automatic fork under a new identity."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A01",
+        "BF-A02",
+        "BF-A07"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-INS-006",
+      "title": "Interrupted initial install resumes or safely fails without partial authority",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-01",
+        "UX-04",
+        "REL-10"
+      ],
+      "engineering_gates": [
+        "Q-DB-03",
+        "Q-DB-06",
+        "Q-UX-06",
+        "Q-RES-02"
+      ],
+      "source_citations": [
+        "CAT §7",
+        "BLUE §4.1 BranchSetupRecord; §5; §8",
+        "QUALITY §§5,7"
+      ],
+      "fixture_ids": [
+        "F-EMPTY-v1",
+        "F-PKG-v1",
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "Interrupt before package validation, during local storage initialization, during credential activation and after durable enrollment before reply.",
+        "Cancel the UI at each supported safe boundary, restart with no WAN, query/resume the original enrollment/setup intent. Inject full disk/read-only storage."
+      ],
+      "observable_assertions": [
+        "No active writer with incomplete trust/credential/authority setup; safe staging is not reported as a completed install.",
+        "Committed identity and named grants recover without duplicate setup/account; uncommitted changes leave a safely resumable or clearly blocked state, not an insecure default admin.",
+        "No destructive deletion/recreation of an existing branch or plaintext fallback; cancellation preserves committed evidence."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A01",
+        "BF-A02",
+        "BF-A05",
+        "BF-A07"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-INS-007",
+      "title": "Delegated local enrollment remains bounded offline",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "OWN-01",
+        "CFG-03",
+        "CFG-04"
+      ],
+      "engineering_gates": [
+        "Q-SEC-05",
+        "Q-SEC-06"
+      ],
+      "source_citations": [
+        "ARCH §§6,9",
+        "CAT §1; §7",
+        "BLUE §4.1 BranchUser,RecoveryDelegation"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "Nadia creates/activates a new named branch employee and admits C-B while offline under the exact package delegation. Retry each committed request.",
+        "Mina without users/device grants attempts the same. Nadia attempts another branch, self-granted company reports and universal recovery delegation.",
+        "Disable the new local account, restart and apply a stale previously accepted directory/profile revision."
+      ],
+      "observable_assertions": [
+        "One separate branch account and permitted device; every credential is separately established and protected.",
+        "All undelegated escalation/foreign references rejected with no privilege, enrollment or business effects.",
+        "Local disable is durable; stale profile data does not silently reactivate the account or its revoked sessions."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "MUT",
+        "AUTH"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A02",
+        "BF-A07"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-INS-008",
+      "title": "Cold LAN pairing verifies fingerprint and transport trust",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-03",
+        "UX-04",
+        "OWN-01"
+      ],
+      "engineering_gates": [
+        "Q-SEC-01",
+        "Q-SEC-02"
+      ],
+      "source_citations": [
+        "ARCH §§5,16,18.3",
+        "BLUE §6 final paragraphs",
+        "QUALITY §9"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-PKG-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "Start master and client with WAN absent from process launch; pair via the supported real LAN workflow.",
+        "Change only master LAN address, then substitute a different device/key at the old/new address. Attempt unencrypted or wrong-certificate session, retired device and replayed pairing token."
+      ],
+      "observable_assertions": [
+        "Trusted same fingerprint can reconnect at a changed address; discovery/IP alone never installs new trust.",
+        "Real encrypted application RPC works offline with an admitted client and enabled human. Changed/wrong/retired identity is rejected with no protected data or financial mutation.",
+        "No hidden public relay/signaling/cloud-login prerequisite; unavailable LAN remains truthful, not cache checkout."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "READ",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N1",
+        "N2",
+        "N3",
+        "N4"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A02",
+        "BF-A05",
+        "BF-A07"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-INS-009",
+      "title": "Missing protected key is not a new empty branch",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-04",
+        "REL-04",
+        "REL-10"
+      ],
+      "engineering_gates": [
+        "Q-DB-05",
+        "Q-DB-06",
+        "Q-SEC-03"
+      ],
+      "source_citations": [
+        "TECH §4; §7 protected storage",
+        "ARCH §§4.1,18.1",
+        "BLUE §8"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "After successful install, deny key/credential store access, change service account permissions or make branch storage unreadable. Launch while cashier is logged out.",
+        "Restore the legitimate access and reopen; compare IDs, original openings and role."
+      ],
+      "observable_assertions": [
+        "Explicit locked/recovery/unavailable service state; no fabricated identity, administrator, cashier session or second blank database.",
+        "No accepting writes before protected key, persisted role and integrity checks pass. Once access is restored, same branch/device/epoch and original state recover.",
+        "Honest platform key-unlock prerequisite may block unattended startup; weakening secret protection does not pass."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "READ"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A05",
+        "BF-A09"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-WIZ-001",
+      "title": "Resume every durable wizard checkpoint without replay",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-01",
+        "UX-04"
+      ],
+      "engineering_gates": [
+        "Q-UX-06",
+        "Q-DB-03",
+        "Q-RES-02"
+      ],
+      "source_citations": [
+        "CAT §7 steps 1–8",
+        "BLUE §4.1 BranchSetupRecord,ImportBatch",
+        "QUALITY §5"
+      ],
+      "fixture_ids": [
+        "F-PKG-v1",
+        "F-ID-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "Complete each required applicable step through the actual wizard; record its stable setup/import/opening IDs.",
+        "Close/kill after each durable checkpoint and before its reply; reopen offline. Also Back before a not-yet-submitted change, then return to the step."
+      ],
+      "observable_assertions": [
+        "Resumes the last durable completed state with consistent role-aware next action; no recurring fresh wizard on ordinary login/restart.",
+        "Previously committed catalog/openings/supplier balances exactly once; unsubmitted edits are distinguished from saved checkpoints.",
+        "Saved actor/source IDs and branch/activity/mode are retained; another actor cannot retag unresolved setup effects."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A02",
+        "BF-A03",
+        "BF-A06",
+        "BF-A07"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-WIZ-002",
+      "title": "Apply authorized activity-specific catalog and exact identifiers locally",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-01",
+        "CAT-01",
+        "CAT-02",
+        "CAT-03"
+      ],
+      "engineering_gates": [
+        "Q-UX-06",
+        "Q-DB-02"
+      ],
+      "source_citations": [
+        "CAT §§6–7",
+        "OPS §11",
+        "BLUE §2.1; §4.1 ImportBatch"
+      ],
+      "fixture_ids": [
+        "F-OPEN-v1",
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "Using authenticated preauthorized catalog material and allocated import namespace (O-10), preview and import F-OPEN definitions, recipes, units, selected variants and leading-zero barcodes through the wizard.",
+        "Clothing selects only blue-S/blue-M; supermarket imports an approved 12-unit pack, then stages a future 10-unit version without editing old sources. Reorder/retry rows under original source IDs."
+      ],
+      "observable_assertions": [
+        "Every declared logical identity appears once; unselected red-S absent. Barcodes retain their full leading-zero strings.",
+        "Recipe/base-unit references and activity-specific required choices preserved; two old 12-unit packs mean 24 units, never 20 after later configuration.",
+        "Company/branch activity separation is retained; no recipe/kitchen requirement imposed on the explicitly kitchen-free clothing/supermarket profile.",
+        "Local activation/import only; arbitrary company-wide catalog publication/uniqueness is not fabricated while central is held."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A01",
+        "BF-A06",
+        "BF-A07"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-WIZ-003",
+      "title": "Invalid import preview and activation cannot corrupt good catalog",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-01",
+        "CAT-08",
+        "CAT-03"
+      ],
+      "engineering_gates": [
+        "Q-UX-06",
+        "Q-SEC-07",
+        "Q-DB-03"
+      ],
+      "source_citations": [
+        "CAT §§6–7",
+        "BLUE §2.1; §4.1 ConfigurationRelease; §5.4"
+      ],
+      "fixture_ids": [
+        "F-OPEN-v1",
+        "F-BAD-IMPORT-v1"
+      ],
+      "inputs_and_actions": [
+        "Preview duplicate normalized barcode, missing recipe ingredient, recursive kit, unit-dimension mismatch, fractional serial, overprecision and negative counted quantity variants.",
+        "Attempt publication of each invalid catalog release. Repeat after good F-OPEN exists and after restart."
+      ],
+      "observable_assertions": [
+        "Preview identifies exact offending source/field and makes no operational publication or stock/opening change.",
+        "Invalid release is not activated; healthy active catalog remains usable; invalid rows create no identity/stock/obligation.",
+        "If a product supports separately committed row import, its public partial-result contract must be supplied before that variant is frozen; it cannot report batch rejection while silently committing hidden rows."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A06",
+        "BF-A07",
+        "BF-A14"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-WIZ-004",
+      "title": "Counted opening inventory and valuation are exact, not sales",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-01",
+        "UX-02"
+      ],
+      "engineering_gates": [
+        "Q-UX-06",
+        "Q-DB-03",
+        "Q-RES-02"
+      ],
+      "source_citations": [
+        "CAT §7 step 5",
+        "OPS §11 inventory and valuation",
+        "BLUE §4.1 ImportBatch"
+      ],
+      "fixture_ids": [
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "Submit each counted opening position and cost in O-05 with stable source and operation IDs.",
+        "Duplicate, reorder, restart, race identical and conflicting opening requests; retry same source in a fresh import batch."
+      ],
+      "observable_assertions": [
+        "Exact activity quantities and stock values 8,000 / 118,000 / 95,000 / 49,500 minor, each once.",
+        "Zero sale/revenue/purchase/tender; no duplicate source allocation, no negative or unsupported precision accepted.",
+        "Conflicting revised opening cannot silently overwrite a posted balance; requires explicit authorized correction with preserved history."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A06",
+        "BF-A07"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-WIZ-005",
+      "title": "Counted drawer openings preserve exclusive custody and zero revenue",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-02",
+        "CASH-01",
+        "CASH-02",
+        "CASH-06"
+      ],
+      "engineering_gates": [
+        "Q-UX-06",
+        "Q-RES-01",
+        "Q-DB-03"
+      ],
+      "source_citations": [
+        "OPS §§4.1–4.2",
+        "ARCH §10",
+        "CAT §7 steps 5–6"
+      ],
+      "fixture_ids": [
+        "F-OPEN-v1",
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "Hana counts 100,000 minor into her drawer and Omar counts 50,000 into his. Confirm source/custody separately from inventory.",
+        "Retry Hana opening after lost reply; race another custodian on the same drawer; logout/lock and move Hana to C-B; test negative float and configured zero-float behavior separately."
+      ],
+      "observable_assertions": [
+        "Exactly one active custodian/session and immutable opening per drawer; totals 100,000 and 50,000, sales/revenue/customer collection zero.",
+        "Competing custody rejected without changing either session. Re-login/device move neither duplicates nor closes/transfers cash.",
+        "Hardware open request alone does not count another float; negative float rejected, zero policy explicitly declared rather than guessed."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A07",
+        "BF-A13"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-WIZ-006",
+      "title": "Opening supplier obligations are explicit migration records",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-01",
+        "UX-02"
+      ],
+      "engineering_gates": [
+        "Q-UX-06",
+        "Q-DB-03"
+      ],
+      "source_citations": [
+        "CAT §7 step 5",
+        "BLUE §4.8 OpeningSupplierObligation",
+        "OPS §11 purchasing"
+      ],
+      "fixture_ids": [
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "Enter MIG-OPEN-SUP-001 amount 30,000 minor as an opening supplier obligation with source/evidence, no new delivery/payment.",
+        "Retry same source under original and new batch IDs, change amount under original ID, race conflicting submissions and restart."
+      ],
+      "observable_assertions": [
+        "Exactly one opening obligation 30,000; stock/cash/revenue unchanged, no fabricated new purchase/receipt/invoice/settlement.",
+        "Changed payload conflicts and source reuse cannot create 60,000; legitimate correction remains separate, authorized and linked."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A06",
+        "BF-A07"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-WIZ-007",
+      "title": "Go-live checklist distinguishes required capability from optional standby",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-04",
+        "UX-01",
+        "CFG-08"
+      ],
+      "engineering_gates": [
+        "Q-UX-06"
+      ],
+      "source_citations": [
+        "CAT §1; §7 steps 6–8",
+        "ARCH §§18.8–19",
+        "OWNER central hold"
+      ],
+      "fixture_ids": [
+        "F-PKG-v1",
+        "F-ID-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "Attempt local qualification completion without a usable local user, named recovery access, required configured printer/scale route or required recipe. Then correct each real missing item.",
+        "Separately leave standby deliberately unconfigured, clothing kitchen absent and unrelated optional discount limit unset; keep central recovery qualification explicitly held."
+      ],
+      "observable_assertions": [
+        "Real missing required capabilities have precise corrective actions, no false green checklist. Optional standby/kitchen/unrelated approval settings do not block permitted routine local operation.",
+        "Missing numeric approval limit is not unlimited authority. No claim of verified central recovery or full deployment readiness.",
+        "BF-A03 governs exact labelled local go-live state while central phase is held; no fabricated cloud ACK or insecure bypass."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "READ",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A03",
+        "BF-A04",
+        "BF-A13"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-WIZ-008",
+      "title": "Role-aware setup and revocation apply beyond hidden controls",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-01",
+        "CFG-03",
+        "CFG-05"
+      ],
+      "engineering_gates": [
+        "Q-SEC-05",
+        "Q-SEC-06",
+        "Q-UX-06"
+      ],
+      "source_citations": [
+        "CAT §§1,7",
+        "ARCH §7",
+        "BLUE §4.1; §5.2"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "Cashier deep-links/directly invokes opening import, user enrollment, company report grant and setup finalization without grants.",
+        "Nadia opens a permitted setup step, then her relevant delegation is locally revoked before submit; discard the UI notification and submit old permission data."
+      ],
+      "observable_assertions": [
+        "Cashier and revoked action rejected at master with no active config, opening, user/grant or go-live mutation.",
+        "Current local policy wins even with stale UI/token permission snapshot; protected views/subscriptions clear. Previously committed setup and actual original actors remain intact."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "MUT",
+        "READ",
+        "AUTH"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N7"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A02",
+        "BF-A07"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-WIZ-009",
+      "title": "Auditable go-live acknowledgement is one durable transition",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-01",
+        "UX-03",
+        "UX-04"
+      ],
+      "engineering_gates": [
+        "Q-UX-06",
+        "Q-RES-02"
+      ],
+      "source_citations": [
+        "CAT §7 steps 7–8",
+        "BLUE §4.1 BranchSetupRecord",
+        "BLUE §1 modes"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1",
+        "F-FLOW-v1"
+      ],
+      "inputs_and_actions": [
+        "After required local checks, perform the publicly defined qualification/go-live acknowledgement with named Nadia and recorded configuration versions.",
+        "Double tap/concurrent submit, lose response, Back, kill process and resume; attempt stale or unauthorized acknowledgement and TRAIN-source migration."
+      ],
+      "observable_assertions": [
+        "One durable acknowledgement and setup provenance; original user, mode, branch, policy and completed-step IDs retained.",
+        "No duplicated stock/float/supplier balances, receipt-counter transfer or TRAIN transaction promotion.",
+        "Routine local login/restart does not rerun wizard or require online reapproval; unresolved central qualification remains explicitly not passed."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL",
+        "TRAIN",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A03",
+        "BF-A06",
+        "BF-A07"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-AUTH-001",
+      "title": "Offline login, expiry, refresh and re-login have no cloud lease",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-01",
+        "UX-04",
+        "OWN-01"
+      ],
+      "engineering_gates": [
+        "Q-SEC-03",
+        "Q-RES-03"
+      ],
+      "source_citations": [
+        "ARCH §§6–7,23",
+        "OPS §2",
+        "BLUE §4.2"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "With N2 active at cold launch, activate/login Hana locally, inspect effective user/branch/policy and expiry.",
+        "Under explicit fixture policy advance beyond access lifetime, refresh locally, continue for 24 hours including work-session expiry and permitted local re-login. Execute O-06 activity workflows during the interval."
+      ],
+      "observable_assertions": [
+        "Enabled local account works offline; expired access fails until local renewal/re-login, without calling central or inventing indefinite tokens.",
+        "Stable account identity and cash/order custody; no recurring install/master appointment or cloud lease blocks healthy local commands.",
+        "After policy-defined work expiry, secure local re-login restores permitted work, not a central login."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A04",
+        "BF-A07"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-AUTH-002",
+      "title": "Same human has independent branch accounts and device mobility",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "OWN-01",
+        "CASH-06",
+        "TAX-07"
+      ],
+      "engineering_gates": [
+        "Q-SEC-04",
+        "Q-SEC-09"
+      ],
+      "source_citations": [
+        "ARCH §§5,8,10",
+        "OPS §2",
+        "BLUE §§1–2"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "Authenticate Hana-R1 at R1, then try its credential/token/refresh at R2 and X1; tamper branch/company/related IDs.",
+        "Sign into the separate Hana-R2 account from an R2-admitted device; move Hana-R1 from C-A to C-B under its allowed policy."
+      ],
+      "observable_assertions": [
+        "R1 identity never inherits R2 or cross-company access. R2 credential is separate and quantity-only; cannot finalize sale by borrowing R1 role.",
+        "Valid same-branch device move preserves R1 account, private order ownership and original drawer; no hardware-owner attribution. All rejected operations have zero business effects."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "READ",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A02",
+        "BF-A04",
+        "BF-A07"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-AUTH-003",
+      "title": "Profile-only, credential reset and disabled account are distinct",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "OWN-01",
+        "UX-04"
+      ],
+      "engineering_gates": [
+        "Q-SEC-03"
+      ],
+      "source_citations": [
+        "ARCH §6; §7",
+        "BLUE §§4.1–4.2"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-PKG-v1"
+      ],
+      "inputs_and_actions": [
+        "Receive/create enabled directory profile without credential; try login. Complete authorized activation; then reset credential locally with named authorized actor. Explicit fixture policy: credential reset revokes existing sessions.",
+        "Try old/new credential, old tokens and replayed activation proof; disable account while signed in and after restart."
+      ],
+      "observable_assertions": [
+        "Profile-only account cannot authenticate. Activation/reset is scoped/audited and does not expose plaintext or enable another branch.",
+        "Old credential and revoked sessions cannot create new work after reset/disable according to explicit policy; fresh authorized credential works only when active.",
+        "Replay cannot reset to a prior credential or silently reactivate disabled identity; previous business actor/history remains."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "READ"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A02",
+        "BF-A04",
+        "BF-A07"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-AUTH-004",
+      "title": "Persistent guessing throttle survives restart and time rollback",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "OWN-01",
+        "UX-04"
+      ],
+      "engineering_gates": [
+        "Q-SEC-03",
+        "Q-RES-12"
+      ],
+      "source_citations": [
+        "ARCH §6; §18.1",
+        "BLUE §2.1 Time; §4.2 LocalCredential"
+      ],
+      "fixture_ids": [
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "Configure five failures/600-second lockout under F-ID. Submit four bad credentials, restart master, submit fifth; submit correct credential during lock.",
+        "Restart and roll wall-clock backwards; try login/reset as unauthorized versus named authorized recovery user; advance the supported timing source past unlock."
+      ],
+      "observable_assertions": [
+        "Exactly the configured threshold persists across process restart; guessing/restart/clock rollback does not reset the penalty or grant login.",
+        "During lock no session or business permission is issued. Authorized recovery is separately authenticated/audited; unauthenticated reset cannot bypass.",
+        "After correct policy-defined recovery/unlock, local authentication works without cloud. Exact count/time require BF-A04 rather than hardcoding merchant behavior."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A04",
+        "BF-A07"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-AUTH-005",
+      "title": "Refresh rotation, replay, concurrent renewal and lost reply",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "OWN-02",
+        "REL-04",
+        "UX-06"
+      ],
+      "engineering_gates": [
+        "Q-SEC-03",
+        "Q-RES-02"
+      ],
+      "source_citations": [
+        "ARCH §7",
+        "BLUE §4.2 AuthSession,RefreshTokenRecord",
+        "QUALITY Q-SEC-03"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "Use one valid session; race two refresh requests, lose one reply after durable rotation and restart.",
+        "Replay superseded refresh from another device, use expired/revoked access token, then invoke the documented same-lineage recovery or local re-login."
+      ],
+      "observable_assertions": [
+        "At most one authorized session lineage under default policy; no two unrelated sessions from a lost reply. Old/revoked refresh cannot grant new independent access.",
+        "Safe outcome is recoverable original rotation or secure local re-login, never cloud dependency or secret echo.",
+        "Cash/stock/order/actor unchanged by refresh; new credentials do not relabel pending operations."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A04",
+        "BF-A07"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-AUTH-006",
+      "title": "Reachable and offline logout truthfully revoke without deleting work",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "OWN-02",
+        "CASH-06",
+        "UX-06",
+        "UX-07"
+      ],
+      "engineering_gates": [
+        "Q-SEC-03",
+        "Q-SEC-04",
+        "Q-NAV-07"
+      ],
+      "source_citations": [
+        "ARCH §§7–8,10",
+        "BLUE §4.2 PendingClientOperation",
+        "CAT §8"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1",
+        "F-RICH-v1"
+      ],
+      "inputs_and_actions": [
+        "Logout Hana with reachable master, replay its token. Repeat with only client disconnected while a protected unknown payment exists.",
+        "Immediately sign in Omar where possible, reconnect former client and deliver queued revocation."
+      ],
+      "observable_assertions": [
+        "Reachable logout revokes locally; client always clears tokens/private UI immediately. Offline remote revocation is honestly pending until delivered/expiry, not falsely reported instantaneous.",
+        "Unknown command/evidence stays protected and attributed to Hana; it is not a new Omar transaction. Drawer remains same custodian/opening unless explicitly closed.",
+        "Queued logout does not revoke unrelated Omar session or stop master runtime."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "READ",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N3",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A04",
+        "BF-A07"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-AUTH-007",
+      "title": "Switching users blocks old private screen, cache and late results",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "OWN-02",
+        "OWN-03",
+        "UX-06"
+      ],
+      "engineering_gates": [
+        "Q-SEC-04",
+        "Q-SEC-08",
+        "Q-NAV-06",
+        "Q-NAV-07",
+        "Q-DI-02",
+        "Q-IMG-01"
+      ],
+      "source_citations": [
+        "ARCH §8",
+        "BLUE §3 client persistence; §6 projections",
+        "QUALITY §§9,11"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1",
+        "F-RICH-v1"
+      ],
+      "inputs_and_actions": [
+        "Open Hana private parked order, cash summary and permitted sensitive projection on C-A; delay response/subscription/image completion. Switch to Omar.",
+        "Deliver Hana late replies; Back/deep-link/recreate process/restore navigation; inspect active UI and permitted cache projection.",
+        "Attempt direct access to Hana pending-operation journal with Omar ordinary rights."
+      ],
+      "observable_assertions": [
+        "No Hana private frame/data/token/permission snapshot is shown to Omar, including late responses and restored navigation.",
+        "Only appropriately scoped shared catalog survives. Old subscriptions/cursors private requests are invalidated; queued old callback cannot issue a command.",
+        "Protected Hana recovery evidence survives outside Omar ordinary workspace, with original account and operation ID."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "READ",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A07",
+        "BF-A10"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-AUTH-008",
+      "title": "Explicit device move preserves one session policy and cash",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "OWN-02",
+        "CASH-06"
+      ],
+      "engineering_gates": [
+        "Q-SEC-03",
+        "Q-SEC-04"
+      ],
+      "source_citations": [
+        "OPS §2",
+        "ARCH §§5,8,10",
+        "BLUE §4.2"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "Hana on C-A starts an owned draft and holds her 100,000 opening drawer; sign into C-B with same account.",
+        "Use explicit move workflow under one-session policy; race two moves. Separately test a specifically configured multi-session variant in an independent fixture."
+      ],
+      "observable_assertions": [
+        "Default cannot silently leave two active interactive sessions; explicit move transfers interactive access without changing account/drawer balance or ownership.",
+        "Former session loses new-work rights per the completed move, while protected pending outcomes remain resolvable without replay.",
+        "Configured multiple sessions remains branch-bound and version-controlled; this is not permission sharing with Omar or another branch."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A04",
+        "BF-A07"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-AUTH-009",
+      "title": "Activated local revocation applies to all protected surfaces",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "CFG-05",
+        "CFG-06",
+        "OWN-03",
+        "UX-06"
+      ],
+      "engineering_gates": [
+        "Q-SEC-06",
+        "Q-SEC-09",
+        "Q-NAV-07",
+        "Q-IMG-01"
+      ],
+      "source_citations": [
+        "CAT §§1–2",
+        "ARCH §§7,9,14",
+        "BLUE §6 read contracts"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1",
+        "F-RICH-v1"
+      ],
+      "inputs_and_actions": [
+        "Grant Mina temporary local cost/read/export/approval access, open views/subscriptions, then atomically activate a valid local revocation; drop notification delivery.",
+        "Use old access token, stale policy list, cursor, guessed ID, alternate export and cached sensitive page. Race a new command with activation at a controlled barrier."
+      ],
+      "observable_assertions": [
+        "Before versus after activation follows one documented atomic boundary; any already committed result/actor preserved. After activation all new revoked actions denied at master.",
+        "Reads/subscriptions/exports/cache no longer expose removed sensitive fields; stale client permission data never authorizes them.",
+        "Held central change delivery is not claimed tested; local application of a legitimately authenticated package is tested without fake central."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "READ",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N7"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A01",
+        "BF-A07"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-AUTH-010",
+      "title": "Forged roles, supplied actor and overbroad delegation fail closed",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "CFG-03",
+        "CFG-04",
+        "OWN-07",
+        "TAX-07"
+      ],
+      "engineering_gates": [
+        "Q-SEC-01",
+        "Q-SEC-05",
+        "Q-SEC-09"
+      ],
+      "source_citations": [
+        "CAT §1",
+        "ARCH §§5,7,9",
+        "BLUE §§1,2.2,5.1"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "Submit hidden financial/config/recovery routes with caller-supplied administrator role, Omar actor, company scope and amounts above delegated ceilings.",
+        "Try paired-only, KDS, recovery-only and a package central-principal marker as branch cashier credentials."
+      ],
+      "observable_assertions": [
+        "Session supplies actor and branch; forged roles/grants cannot elevate. No unknown permission or omitted numeric ceiling is unlimited.",
+        "Each identity can perform only its explicit procedures; central identity, service identity and recovery access are not cashier sessions.",
+        "O-01 no financial/config/authority/grant effects and no cross-company leak."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "MUT",
+        "READ"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A02",
+        "BF-A04",
+        "BF-A07"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-AUTH-011",
+      "title": "Inline manager approval stays bounded and never changes cashier",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "CFG-01",
+        "CFG-02",
+        "CFG-04",
+        "UX-07"
+      ],
+      "engineering_gates": [
+        "Q-SEC-05",
+        "Q-RES-01"
+      ],
+      "source_citations": [
+        "CAT §1",
+        "ARCH §§7,9–10",
+        "BLUE §4.2 ActionApproval"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "On a 20,000-minor clothing sale, request a 2,000-minor discount with Mina own local approval (20 EGP and 10%). Approve within Hana flow.",
+        "Try 2,100 minor (over both limits); on a 10,000-minor sale try 1,500 (under amount but over percent). Change line/amount/version/actor after approval; replay consumed proof.",
+        "Test Hana named self-approval exactly 500 minor on 10,000 (5%) then 501 and an unrelated write-off/recovery action; logout Hana on master."
+      ],
+      "observable_assertions": [
+        "Exactly approved 2,000 discount yields payable 18,000, collector Hana, approver Mina, original drawer unchanged by approval itself.",
+        "2,100 and 1,500 examples rejected without discount/payment effect; stale/changed/consumed proof fails. Named self-approval limited to both exact bounds and action only.",
+        "Logout clears private approval/session UI, not branch backend; no unlimited open manager session."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "MUT",
+        "READ"
+      ],
+      "activities": [
+        "clothing"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A04",
+        "BF-A07"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-AUTH-012",
+      "title": "Revoked actor cannot work but original payment can be resolved narrowly",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-06",
+        "REL-04",
+        "OWN-02"
+      ],
+      "engineering_gates": [
+        "Q-SEC-06",
+        "Q-SEC-09",
+        "Q-RES-02"
+      ],
+      "source_citations": [
+        "BLUE §5.3 operation.get; §4.2 PendingClientOperation",
+        "ARCH §§7–8,18.4"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-RICH-v1"
+      ],
+      "inputs_and_actions": [
+        "Use the committed lost-reply retail operation and separate outcome-unknown payment; disable Hana and revoke her session before recovery.",
+        "Try new work and broad result lookup with Hana/Omar; then use Nadia explicitly granted scoped operational recovery (not automatic from admin title), or re-enable/re-authenticate Hana under policy."
+      ],
+      "observable_assertions": [
+        "Revoked human cannot create new work or retain broad access. Original committed result resolves under a permitted route with unchanged actor, quantities, tender and operation ID.",
+        "Protected unknown evidence remains visible only through approved scoped recovery; does not disappear because original session lost permission.",
+        "Supervisor resolves an obligation without impersonating collector or receiving unrestricted cashier rights; no second payment/issue."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "READ",
+        "MUT",
+        "BACKUP"
+      ],
+      "activities": [
+        "restaurant"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A04",
+        "BF-A07",
+        "BF-A09"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-MODE-001",
+      "title": "TRAIN executes real durable sale, return and counted close",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-03",
+        "UX-04",
+        "CASH-01"
+      ],
+      "engineering_gates": [
+        "Q-UX-06",
+        "Q-DB-03",
+        "Q-SEC-09"
+      ],
+      "source_citations": [
+        "BLUE §1 modes; §3",
+        "CAT §7 step 7",
+        "QUALITY §§1,3,12"
+      ],
+      "fixture_ids": [
+        "F-OPEN-v1",
+        "F-FLOW-v1"
+      ],
+      "inputs_and_actions": [
+        "Enter actual TRAIN mode through installed UI, backed by real production service/auth/storage and protected adapter or LAN RPC.",
+        "Execute every O-06 activity flow, including food kitchen issue/served remedy, inspected retail return and counted cash disposition. Restart and read committed state independently."
+      ],
+      "observable_assertions": [
+        "Exact O-06 stock, money, entitlement and cost results persist in TRAIN; original actor and single IDs survive retry.",
+        "One sale/refund/closing logical set per flow; no in-memory/demo replacement accepted.",
+        "TRAIN is visibly identified; no entry enters LIVE ledger/receipt namespace/outbox. Wiring provenance and actual persistent reads are required evidence."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "TRAIN"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A07",
+        "BF-A10"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-MODE-002",
+      "title": "Training/live credentials, requests and identities cannot cross",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-03",
+        "TAX-07"
+      ],
+      "engineering_gates": [
+        "Q-SEC-09",
+        "Q-SEC-01"
+      ],
+      "source_citations": [
+        "BLUE §1; §2.2; §5.1",
+        "QUALITY Q-SEC-09",
+        "CAT §7"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1",
+        "F-FLOW-v1"
+      ],
+      "inputs_and_actions": [
+        "Have distinct TRAIN and synthetic LIVE roots on same and separate devices. Replay TRAIN access/refresh/approval, operation envelope, receipt/return ID and client pairing identity at LIVE, then reverse direction.",
+        "Change only caller-supplied environment or point client discovery at the other namespace; test same textual UUID/alias to ensure scope is not implicit."
+      ],
+      "observable_assertions": [
+        "Explicit mode/tenant/admission isolation rejects foreign request before protected reads/effects; caller mode flag never grants access.",
+        "LIVE remains original F-OPEN after all TRAIN attacks; no counter/entitlement/cash/stock/receipt contamination.",
+        "A matching ID string does not imply shared result/cache/authority; no train credential or approval becomes live authority."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "MUT",
+        "READ"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "TRAIN",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A07",
+        "BF-A10"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-MODE-003",
+      "title": "Training receipts, exports, synchronization and fiscal jobs cannot appear live",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-03",
+        "UX-08",
+        "TAX-08"
+      ],
+      "engineering_gates": [
+        "Q-UX-06",
+        "Q-SEC-09",
+        "Q-SEC-08"
+      ],
+      "source_citations": [
+        "BLUE §1 modes; §3",
+        "CAT §7 step 7; §8",
+        "OWNER central hold"
+      ],
+      "fixture_ids": [
+        "F-FLOW-v1",
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "After TRAIN flow inspect authorized receipt/print/export and destination-scoped pending-job projections. Attempt production receipt/share/export/fiscal-sync actions from TRAIN.",
+        "Inspect separate live numbering/state and local outbound queues with all external endpoints disabled."
+      ],
+      "observable_assertions": [
+        "TRAIN never consumes LIVE receipt numbering or creates live-destined financial/fiscal sync work; its output cannot be represented as a live fiscal receipt.",
+        "Local exported training material is clearly isolated/identified and cannot be imported as live operational evidence.",
+        "No actual central ingestion, fiscal/provider submission or global report verification claimed; that receiver-side boundary remains held."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "READ",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "TRAIN",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N8"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A07",
+        "BF-A10",
+        "BF-A13"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-MODE-004",
+      "title": "Mode switching and process recreation cannot leak or replay pending work",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-03",
+        "UX-06",
+        "OWN-02"
+      ],
+      "engineering_gates": [
+        "Q-NAV-06",
+        "Q-NAV-07",
+        "Q-SEC-04",
+        "Q-SEC-09"
+      ],
+      "source_citations": [
+        "BLUE §1; §3 client persistence",
+        "ARCH §8",
+        "CAT §8"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-FLOW-v1",
+        "F-RICH-v1"
+      ],
+      "inputs_and_actions": [
+        "Hold TRAIN unknown payment/kitchen reply; switch to synthetic LIVE, switch account, deliver delayed events, Back, deep-link and kill/reopen. Repeat LIVE to TRAIN.",
+        "Attempt recover old pending ID through the wrong active mode."
+      ],
+      "observable_assertions": [
+        "No prior protected route, secret, private cache or actor appears across root; no old callback dispatches a new mode command.",
+        "Original pending work remains protected in its original mode/actor namespace, not deleted or retagged.",
+        "Reauthentication and appropriate root validation precede protected rendering; mode switch does not promote transactions or reopen cashier custody."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "AUTH",
+        "READ",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "TRAIN",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A07",
+        "BF-A10"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-MODE-005",
+      "title": "Synthetic LIVE uses production path and remains independent of training",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-03",
+        "REL-01",
+        "UX-04"
+      ],
+      "engineering_gates": [
+        "Q-UX-06",
+        "Q-DB-03",
+        "Q-SEC-02"
+      ],
+      "source_citations": [
+        "CAT §7",
+        "BLUE §1; §5.1",
+        "QUALITY §§1,3–4"
+      ],
+      "fixture_ids": [
+        "F-OPEN-v1",
+        "F-FLOW-v1"
+      ],
+      "inputs_and_actions": [
+        "Finish TRAIN O-06, then enter separately provisioned SYNTHETIC-LIVE; verify clean O-05 state before any live sale.",
+        "Execute new O-06 operations through real LIVE UI, persistent command engine and same-device/LAN adapters, with WAN and standby absent."
+      ],
+      "observable_assertions": [
+        "Before LIVE flow: stock/openings/supplier balances exactly O-05, zero sales/refunds/collections. After flow: exact O-06 independent numbers, distinct live identities and original live actor.",
+        "A synthetic seed/principal may identify qualification, but disabling stock/money/auth/durable semantics is not production-path evidence.",
+        "Local completion independent of central/standby; no real external charge or fiscal publication."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "TRAIN",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A02",
+        "BF-A03",
+        "BF-A07",
+        "BF-A10"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-MODE-006",
+      "title": "Backup and import cannot bridge training/live namespaces",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-03",
+        "REL-09",
+        "UX-01"
+      ],
+      "engineering_gates": [
+        "Q-SEC-09",
+        "Q-DB-10"
+      ],
+      "source_citations": [
+        "BLUE §1; §8",
+        "ARCH §§18.4,18.7",
+        "CAT §7"
+      ],
+      "fixture_ids": [
+        "F-FLOW-v1",
+        "F-RICH-v1",
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "Create actual TRAIN and synthetic LIVE backups after distinct marked activity flows. Attempt restore/import each into the other environment and into a foreign branch/company.",
+        "Tamper manifest environment field without a new valid authentication proof; retry/restart target."
+      ],
+      "observable_assertions": [
+        "Wrong-mode/scope/tampered restoration rejected with prior usable target unchanged and no active writer, revived token or reused live receipt counter.",
+        "Only explicitly compatible same-environment authorized recovery is allowed; moving training database file is not go-live.",
+        "No copied financial IDs, operations, outbox or private device key crosses scope."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "TRAIN",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5",
+        "N6"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A01",
+        "BF-A07",
+        "BF-A09",
+        "BF-A10"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-RUN-001",
+      "title": "Single-device offline launch performs all four complete local flows",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-01",
+        "UX-04",
+        "UX-07"
+      ],
+      "engineering_gates": [
+        "Q-SEC-02",
+        "Q-RES-03",
+        "Q-DI-01",
+        "Q-DI-02"
+      ],
+      "source_citations": [
+        "ARCH §§1,4,6,18.1,19",
+        "BLUE §5.1",
+        "QUALITY §4.3"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1",
+        "F-FLOW-v1"
+      ],
+      "inputs_and_actions": [
+        "Cold start a provisioned single-device master with WAN absent and no standby. Keep cashier initially signed out; sign in locally via protected same-device adapter.",
+        "Execute O-06 sale/return/close and restart; attempt authenticated independent finalization only through that same master."
+      ],
+      "observable_assertions": [
+        "Backend can resume its authorized role independently of cashier login; healthy local flow yields exact O-06 values.",
+        "No central direct checkout, unsupported P2pKit loopback workaround or second in-memory master/DB path.",
+        "No standby/cloud acknowledgement gates durable success; absent cloud recovery coverage remains honestly shown, not passed."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "MUT",
+        "AUTH"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A05",
+        "BF-A07"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-RUN-002",
+      "title": "Cold real LAN RPC and core flow across 25 platform pairs",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-01",
+        "REL-03",
+        "UX-04"
+      ],
+      "engineering_gates": [
+        "Q-SEC-01",
+        "Q-SEC-02"
+      ],
+      "source_citations": [
+        "ARCH §§4–7,16",
+        "QUALITY §4.3; §9; §14"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1",
+        "F-FLOW-v1"
+      ],
+      "inputs_and_actions": [
+        "For every ordered master/client pair among Windows/macOS/Android/iPhone/iPad, boot both without WAN and use admitted identities and real encrypted RPC.",
+        "Perform local login/stock query/O-06 sale/same-branch return/close; change master LAN address and reconnect under persisted trust."
+      ],
+      "observable_assertions": [
+        "All 25 role-pair records retain independent evidence; one driver or simulator pass cannot fill others.",
+        "Exact stock/cash/entitlement O-06 results; actual RPC has no public signaling/relay/central-login requirement.",
+        "Changed address retains trust only for the same admitted fingerprint; no automatic alternate authority."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "AUTH",
+        "MUT",
+        "MANUAL"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N1",
+        "N2",
+        "N3",
+        "N4"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A05",
+        "BF-A07",
+        "BF-A13"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-RUN-003",
+      "title": "Desktop cashier logout and window close do not stop master",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-07",
+        "CASH-06",
+        "REL-01"
+      ],
+      "engineering_gates": [
+        "Q-DI-02",
+        "Q-NAV-07"
+      ],
+      "source_citations": [
+        "ARCH §§4,8,18.1",
+        "TECH §4 desktop hosts",
+        "CAT §8"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "Use installed Windows then macOS master service with one remote client. Logout cashier, navigate away and close the UI window.",
+        "From still-authorized client submit a new permitted order and return to the UI; attempt to read departed user private view."
+      ],
+      "observable_assertions": [
+        "Same backend/service identity, branch epoch and exclusive writer remain available; remote commands can still durably commit.",
+        "UI logout revokes/clears human session but neither closes drawer nor transfers custody. Reopened UI authenticates before private rendering.",
+        "Supervisor/service run under documented protected context, not a screen/ViewModel scope."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L6"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "AUTH",
+        "READ",
+        "MANUAL"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "Windows-MASTER",
+        "macOS-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A05",
+        "BF-A07"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-RUN-004",
+      "title": "Crash after durable commit recovers same epoch and original outcome",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-04",
+        "UX-06",
+        "REL-10"
+      ],
+      "engineering_gates": [
+        "Q-RES-02",
+        "Q-DB-03",
+        "Q-DB-04",
+        "Q-RES-09"
+      ],
+      "source_citations": [
+        "ARCH §§11,18.1,18.5",
+        "BLUE §§5.2–5.3,7–8"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1",
+        "F-FLOW-v1"
+      ],
+      "inputs_and_actions": [
+        "For each activity stop master exactly after sale/kitchen/refund/opening durable commit but before reply; restart same runtime offline.",
+        "Client reconnects with changed transport incarnation, recovers original operation before considering new work; duplicate same payload and changed payload."
+      ],
+      "observable_assertions": [
+        "Same device and authority epoch; original command IDs/result/actor and durable outbox recover once.",
+        "Exact case quantities/money apply one time only; changed payload conflicts; no lost actor, duplicate issue/tender/refund or generated replacement receipt.",
+        "Before recovery checks complete, no writer admission or false success."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A07",
+        "BF-A08"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-RUN-005",
+      "title": "Explicit stop drains safely and survives supervisor/reopen",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-04",
+        "REL-07",
+        "UX-07",
+        "CASH-09"
+      ],
+      "engineering_gates": [
+        "Q-DB-05",
+        "Q-RES-02",
+        "Q-RES-05"
+      ],
+      "source_citations": [
+        "ARCH §§4.1,18.1,18.5,23",
+        "BLUE §6 master.stop/resume; §8"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1",
+        "F-RICH-v1"
+      ],
+      "inputs_and_actions": [
+        "Unauthorized cashier attempts branch service stop; then named authorized administrator confirms stop while client has in-flight payment.",
+        "Race stop cut and payment, lose stop reply, restart supervisor/app, then authorized explicit resume. Compare mobile force-stop variant separately."
+      ],
+      "observable_assertions": [
+        "Unauthorized stop has no lifecycle/business effect. Authorized stop has a durable intentional marker; supervisor/reopen does not silently undo it.",
+        "Payment is committed before deterministic drain cut or rejected/recovery-required after, never uncounted or discarded; unknown external evidence remains.",
+        "Clients show stopped/unavailable state, no writer promotion. Explicit authorized resume preserves identity/epoch/custody; mobile OS force-stop alone is not intentional in-app stop."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A07",
+        "BF-A08"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-RUN-006",
+      "title": "Exclusive writer rejects duplicate launch and wrong branch database",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-04",
+        "REL-06",
+        "REL-10"
+      ],
+      "engineering_gates": [
+        "Q-DB-05",
+        "Q-DI-01"
+      ],
+      "source_citations": [
+        "ARCH §4; §18.1",
+        "BLUE §8",
+        "QUALITY Q-DB-05"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "Start two service/app processes for one branch database simultaneously; repeat after abnormal exit and with wrong-branch database path.",
+        "Attempt opening copied live database as another master outside recovery flow."
+      ],
+      "observable_assertions": [
+        "At most one writable runtime; loser has explicit in-use/recovery/scope state without creating a shadow database or bypass writer.",
+        "Committed opening IDs, cash, stock and authority remain intact; stale lock recovery only after proven same-role checks.",
+        "A database file is neither trusted appointment nor a source of valid copied session/device keys."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "READ"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A05",
+        "BF-A07",
+        "BF-A08"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-RUN-007",
+      "title": "Partition one client preserves drafts and evidence without promotion",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-03",
+        "REL-04",
+        "UX-06"
+      ],
+      "engineering_gates": [
+        "Q-RES-04",
+        "Q-SEC-02"
+      ],
+      "source_citations": [
+        "ARCH §§18.5,23",
+        "CAT §8",
+        "BLUE §5.3"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1",
+        "F-RICH-v1"
+      ],
+      "inputs_and_actions": [
+        "Partition C-A while master and C-B remain healthy; C-A has a saved private draft and an uncertain external-payment reply.",
+        "Attempt fresh financial finalization on C-A, leave screen/switch user, reconnect with trust validation and query original operation. Let C-B make an ordinary valid transaction meanwhile."
+      ],
+      "observable_assertions": [
+        "C-A cannot finalize independently or promote itself/standby; cached draft and protected original evidence survive.",
+        "C-B transaction succeeds through same authority, proving missed heartbeat is not master death.",
+        "Reconnect resolves original ID before any fresh charge; “waiting/unknown/saved at branch” states match actual durability. No cash/stock change for rejected offline client requests."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "AUTH",
+        "MUT",
+        "READ"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N3",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A07",
+        "BF-A08"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-RUN-008",
+      "title": "Android master notice, foreground service and permission lifecycle",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-07",
+        "UX-04"
+      ],
+      "engineering_gates": [
+        "Q-SEC-02",
+        "Q-DB-04"
+      ],
+      "source_citations": [
+        "ARCH §4.1; §18.1",
+        "TECH §4 Android",
+        "QUALITY §14 Android"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1",
+        "F-FLOW-v1"
+      ],
+      "inputs_and_actions": [
+        "On named physical Android phone/tablet appoint master, acknowledge keep-open notice and verify active-host screen-idle policy plus foreground-service notification.",
+        "Test permission denial/revocation, background, manual lock, OEM battery restriction, swipe-away, force-stop and reopen with pending operation.",
+        "Repeat reopen for Active, intentional Stop and Retired states; switch device to ordinary client role."
+      ],
+      "observable_assertions": [
+        "Truthful availability under actual OS restrictions; foreground continuity only when supported. Client preserves pending evidence on interruption, never promotes.",
+        "Reopen active role automatically resumes same identity/epoch offline before cashier login; stop/retired/recovery restriction prevents writes.",
+        "Screen-awake applies only to active hosting and is released on stop/retire/client role. No claim app auto-reopens after OS termination."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "MANUAL"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "Android-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A05",
+        "BF-A08",
+        "BF-A13"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-RUN-009",
+      "title": "Physical iPhone and iPad active-app hosting and reopening",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-07",
+        "UX-04"
+      ],
+      "engineering_gates": [
+        "Q-SEC-02",
+        "Q-NAV-10"
+      ],
+      "source_citations": [
+        "ARCH §4.1; §§18.1,18.5",
+        "TECH §4 iPhone/iPad",
+        "QUALITY §14"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1",
+        "F-FLOW-v1"
+      ],
+      "inputs_and_actions": [
+        "Independently use physical iPhone and iPad as masters: notice, active idle prevention, local-network permission allow/deny/revoke.",
+        "Manual lock, background, suspend/terminate/reopen; iPad rotation/multitasking; interrupt a pending sale. Repeat stopped/retired role reopen."
+      ],
+      "observable_assertions": [
+        "No claim of persistent iOS background server; clients show actual unavailability and keep original unknown work.",
+        "Active still-appointed reopen restores original epoch/device locally and screen policy; intentional stop/seal/retirement stays non-writable.",
+        "Physical phone and tablet get separate evidence; simulator compile, iPhone run or popup screenshot cannot substitute for both."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "MANUAL"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "iPhone-MASTER",
+        "iPad-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A05",
+        "BF-A08",
+        "BF-A13"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-RUN-010",
+      "title": "Platform storage and service permission revocation fails safe",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-10",
+        "REL-04",
+        "UX-04"
+      ],
+      "engineering_gates": [
+        "Q-DB-06",
+        "Q-SEC-03",
+        "Q-SEC-08"
+      ],
+      "source_citations": [
+        "TECH §4; §7 storage",
+        "ARCH §§6,18.1",
+        "QUALITY §7"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "Revoke LAN permission, service-key access, data-directory write permission separately during startup and while a command is pending.",
+        "Restore permissions through supported OS flow; restart and query original operation under a valid session."
+      ],
+      "observable_assertions": [
+        "Denied network never silently chooses another writer/cloud path; unavailable protected storage never recreates identity or resets branch.",
+        "Command result is durable original or no-effects/recovery-required, not false success; external attestation retained if present.",
+        "Diagnostics actionable and redacted; restored legitimate permission resumes compatible same master state."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "MUT",
+        "READ"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A05",
+        "BF-A08",
+        "BF-A09"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-RUN-011",
+      "title": "Upgrade and interrupted migration preserve pending work",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-08",
+        "UX-06",
+        "PUR-16"
+      ],
+      "engineering_gates": [
+        "Q-DB-01",
+        "Q-DB-02",
+        "Q-DB-08",
+        "Q-RES-13"
+      ],
+      "source_citations": [
+        "BLUE §10; §8",
+        "ARCH §18.4",
+        "QUALITY §§7,10"
+      ],
+      "fixture_ids": [
+        "F-RICH-v1",
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "Using each actually supported prior schema/protocol fixture, prepare F-RICH pending work then apply upgrade; compare direct/chained compatibility paths to clean target schema semantics.",
+        "Interrupt installation/migration; attempt unsupported downgrade and incompatible client connection. Restore supported old backup through declared migration path."
+      ],
+      "observable_assertions": [
+        "No destructive fallback or erased pending payment/kitchen/refund/purchase dispute; exact O-07 identities/amounts and custody preserved.",
+        "Upgrade completes atomically or old usable state remains; incompatible participant has actionable refusal without corruption or secret leak.",
+        "No invented legacy production history: first release initial schema/synthetic migration proof is labelled; future shipped fixtures required."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "BACKUP",
+        "MUT"
+      ],
+      "activities": [
+        "restaurant"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A05",
+        "BF-A07",
+        "BF-A08",
+        "BF-A09"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-RUN-012",
+      "title": "Clock and Cairo business-day boundaries cannot reset authority or evidence",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-04",
+        "UX-04",
+        "CASH-06"
+      ],
+      "engineering_gates": [
+        "Q-RES-12",
+        "Q-SEC-03"
+      ],
+      "source_citations": [
+        "OPS §4",
+        "ARCH §18.1",
+        "BLUE §2.1 Time; §7"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "Use explicit Africa/Cairo cutoff 04:00. Operate at local 2026-11-01 03:59:59 then 04:00:00; expected business dates are 2026-10-31 then 2026-11-01.",
+        "Roll wall clock backwards with active lockout and unknown payment; restart offline; exercise declared sequence/receipt exhaustion boundary without reusing IDs."
+      ],
+      "observable_assertions": [
+        "Business labels respect local cutoff while actual timestamp and legal document date are distinct; no invented timezone defaults.",
+        "Persistent sequence, operation IDs and appointment not reordered/reused by clock; lockout/unknown reservation not erased as an accidental timeout.",
+        "No mandatory internet time refresh before healthy local operation; exhaustion fails safely and actionably rather than wrapping counters."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "LIFE",
+        "AUTH",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A04",
+        "BF-A07",
+        "BF-A12"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-REC-001",
+      "title": "Produce real independent coherent encrypted backup at a controlled cut",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-09",
+        "PUR-16",
+        "UX-04"
+      ],
+      "engineering_gates": [
+        "Q-DB-09",
+        "Q-DB-10",
+        "Q-RES-09"
+      ],
+      "source_citations": [
+        "ARCH §§18.4,18.8,19",
+        "BLUE §8",
+        "TECH §7 backup"
+      ],
+      "fixture_ids": [
+        "F-RICH-v1",
+        "F-OPEN-v1",
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "Prepare O-07 through real commands; produce backup while coordinated new permitted work occurs. Save actual source cut, component coverage and original operation IDs.",
+        "Write to independently usable protected storage/standby through actual production backup path. Verify completed artifact integrity under declared public contract."
+      ],
+      "observable_assertions": [
+        "Backup represents one coherent cut, including correct WAL/journal consistency; no mixed before/after cash-stock state.",
+        "Complete required rich state/credentials policy/results/outbox/authority/numbering manifest, authenticated encryption and approved key recovery, not live-main-file copy or aggregate report.",
+        "Backup readiness/freshness is actual verified cut, not connection badge; same-disk duplicate not called independent recovery. No restore pass yet."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "LIFE"
+      ],
+      "activities": [
+        "restaurant"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5",
+        "N6"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A07",
+        "BF-A09",
+        "BF-A14"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-REC-002",
+      "title": "Restore complete rich state offline into non-authoritative target",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-09",
+        "PUR-16",
+        "UX-04"
+      ],
+      "engineering_gates": [
+        "Q-RES-08",
+        "Q-RES-09",
+        "Q-DB-09"
+      ],
+      "source_citations": [
+        "ARCH §§18.4,18.6–18.8",
+        "BLUE §8",
+        "QUALITY §10"
+      ],
+      "fixture_ids": [
+        "F-RICH-v1",
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "Use actual artifact from BF-REC-001, prepared named recovery credentials and M-B independent identity while central unavailable.",
+        "Restore, reopen target before activation, inspect authorized recovery projections of every O-07 component, then perform approved activation only after safe source retirement/isolation."
+      ],
+      "observable_assertions": [
+        "Before explicit appointment target cannot accept ordinary operational writes. Full coherent O-07 snapshot restored exactly, including 45,200 stock value, 170,500 physical custody, pending obligations and prior actors.",
+        "Protected credential recovery works through approved key path; no private device key cloning/token resurrection.",
+        "Checkpoint/age/gaps, branch/environment/schema compatibility and next authority assignment visible; central recovery acquisition/verification remains held."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "LIFE",
+        "READ"
+      ],
+      "activities": [
+        "restaurant"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N5",
+        "N6"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A07",
+        "BF-A09"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-REC-003",
+      "title": "Rejected restore never damages existing usable target",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-09",
+        "UX-03",
+        "TAX-07"
+      ],
+      "engineering_gates": [
+        "Q-DB-10",
+        "Q-RES-08",
+        "Q-SEC-09"
+      ],
+      "source_citations": [
+        "BLUE §8; §1 modes",
+        "ARCH §§18.4,18.7",
+        "QUALITY Q-DB-10"
+      ],
+      "fixture_ids": [
+        "F-RICH-v1",
+        "F-ID-v1",
+        "F-FLOW-v1"
+      ],
+      "inputs_and_actions": [
+        "Into a target with recorded usable F-OPEN state independently try truncated/missing/duplicated conflicting chunk, altered hash/manifest/ciphertext, wrong key, unsupported schema, inconsistent cut and foreign branch/company/environment backups.",
+        "Retry and restart after each rejection; include a stale but otherwise valid copy as a distinct non-corruption case."
+      ],
+      "observable_assertions": [
+        "Invalid copy rejected without overwriting prior usable state, partially importing money/credentials, activating writer or reusing receipt numbers.",
+        "Safe errors disclose no secrets/foreign data. A stale VALID backup is not mislabeled corrupt: it exposes its older cut/gap and requires explicit recovery/reconciliation decision.",
+        "No fallback to empty DB, live-file merge or unencrypted acceptance."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "READ"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5",
+        "N6"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A05",
+        "BF-A09",
+        "BF-A14"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-REC-004",
+      "title": "Chunked backup/restore resumes, cancels and stays bounded",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-09",
+        "REL-10",
+        "UX-01"
+      ],
+      "engineering_gates": [
+        "Q-DB-09",
+        "Q-SEC-07",
+        "Q-RES-08"
+      ],
+      "source_citations": [
+        "BLUE §6 transfer constraints; §8",
+        "ARCH §18.4",
+        "TECH §7 backup"
+      ],
+      "fixture_ids": [
+        "F-RICH-v1",
+        "F-P1-v1",
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "At declared chunk/byte/memory limits transfer a multi-chunk real backup; reorder/repeat chunks, lose ACKs and interrupt process/network before and after checkpoint.",
+        "Cancel during copy/restore, reopen/resume original transfer identity; fill target storage mid-transfer."
+      ],
+      "observable_assertions": [
+        "Verified chunks and durable progress recover without duplicate application, unbounded allocation or publishing incomplete state as ready.",
+        "Cancel or storage failure leaves prior usable state intact, target non-authoritative, and explicit resumable/discardable staging.",
+        "Final artifact/restored cut equals original coherent data; no arbitrarily enlarged RPC message or assumed core file-transfer API."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N3",
+        "N4",
+        "N5",
+        "N6"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A08",
+        "BF-A09",
+        "BF-A14"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-REC-005",
+      "title": "Recovery requires the named current delegation, not role or file",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-05",
+        "REL-06",
+        "REL-09",
+        "CFG-04"
+      ],
+      "engineering_gates": [
+        "Q-RES-06",
+        "Q-SEC-05",
+        "Q-SEC-06"
+      ],
+      "source_citations": [
+        "ARCH §9; §§18.2,18.6",
+        "BLUE §4.1 RecoveryDelegation; §8",
+        "CAT §1"
+      ],
+      "fixture_ids": [
+        "F-RICH-v1",
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "Mina manager, Hana cashier, KDS, ordinary standby user and unauthenticated backup holder attempt appointment.",
+        "Nadia authenticates through prepared local recovery mechanism for exact branch/target/checkpoint; then alter target/checkpoint, replay proof and revoke delegation before activation."
+      ],
+      "observable_assertions": [
+        "Only specifically delegated current named authority can approve permitted action; wrong actor/target/scope/stale grant rejected with zero authority or financial effects.",
+        "Proof binds recovery/handover and target/checkpoint; approval not a generic bearer master role.",
+        "Local recovery remains possible without central with valid preprovisioned grant; revocation/validity details must be explicit and auditable, never inferred from generic manager title."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "AUTH",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N6",
+        "N7"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A02",
+        "BF-A07",
+        "BF-A09"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-REC-006",
+      "title": "Planned handover interruption obeys seal and one-writer boundary",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-05",
+        "REL-04",
+        "UX-06"
+      ],
+      "engineering_gates": [
+        "Q-RES-05",
+        "Q-DB-05",
+        "Q-RES-02"
+      ],
+      "source_citations": [
+        "ARCH §18.3",
+        "BLUE §8; §6 master lifecycle",
+        "QUALITY Q-RES-05"
+      ],
+      "fixture_ids": [
+        "F-RICH-v1",
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "Create one handover ID bound to M-A/M-B and checkpoint; interrupt/retry in Preparing, Draining, Sealed, Activated and Completed.",
+        "During preparing admit ordinary work on source only. Race new payment with drain; cancel before seal and separately after seal. Lose activation reply then restart both devices."
+      ],
+      "observable_assertions": [
+        "Target non-writable before authorized activation; final target cut includes all drain-accepted work, preserving pending locks/evidence.",
+        "Pre-seal abort durably returns source Active and target non-authoritative. After seal source never reopens automatically; continuation/reassignment follows controlled authority workflow.",
+        "One durable activation/assignment per handover; no double writer, duplicate financial effect or actor change after lost reply. Trusted new fingerprint and fresh local sessions required."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "LIFE",
+        "MUT"
+      ],
+      "activities": [
+        "restaurant"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5",
+        "N6"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A07",
+        "BF-A08",
+        "BF-A09"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-REC-007",
+      "title": "Returning retired or never-notified old master remains fenced",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-06",
+        "REL-05"
+      ],
+      "engineering_gates": [
+        "Q-RES-07",
+        "Q-SEC-09"
+      ],
+      "source_citations": [
+        "ARCH §§18.6–18.7",
+        "BLUE §8",
+        "QUALITY §9 threat assumptions"
+      ],
+      "fixture_ids": [
+        "F-RICH-v1",
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "After controlled transfer restart source with durable retired marker; attempt write and ordinary sync replay.",
+        "Separately simulate emergency replacement where source never received retirement: keep physical/network isolation, restore/revoke stale role through controlled return, extract legitimate old evidence read-only."
+      ],
+      "observable_assertions": [
+        "Persistently retired source cannot auto-reclaim authority. Never-notified isolated source is NOT falsely assumed software-fenced by new epoch alone.",
+        "Actual operational isolation remains until stale authority revoked; no accepted competing writes or blind old outbox replay on reconnect.",
+        "Late legitimate data retains original IDs/actors and reconciliation status, not merged over live replacement balances or automatically reexecuted."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "LIFE",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N3",
+        "N5",
+        "N6"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A08",
+        "BF-A09"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-REC-008",
+      "title": "Emergency recovery discloses a missing asynchronous tail",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-09",
+        "REL-06",
+        "REL-02"
+      ],
+      "engineering_gates": [
+        "Q-RES-08",
+        "Q-RES-14",
+        "Q-SEC-09"
+      ],
+      "source_citations": [
+        "ARCH §§18.6,18.8,19",
+        "BLUE §§7–8",
+        "QUALITY §§10,13"
+      ],
+      "fixture_ids": [
+        "F-RICH-v1",
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "Take verified checkpoint K; then commit one distinct PACK sale after K while all independent copies are unavailable, keep client attestation, and lose source storage.",
+        "Safely isolate old authority; named delegate selects K for local replacement. Query original post-K operation with fresh authorized session."
+      ],
+      "observable_assertions": [
+        "Shows K age/coverage and possible missing tail, never claims zero RPO or all prior acknowledged operations recovered.",
+        "Absent post-K result follows explicit reconciliation with protected payment/fulfillment evidence; NOT_RECORDED is not proof external payment failed.",
+        "Do not automatically execute again, fabricate lost sale or silently reset custody; K-present operations still recover once across new epoch."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "LIFE",
+        "MUT"
+      ],
+      "activities": [
+        "restaurant"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5",
+        "N6"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A07",
+        "BF-A09"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-REC-009",
+      "title": "No independent usable copy or safe retirement means no promised takeover",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-09",
+        "UX-04",
+        "REL-06"
+      ],
+      "engineering_gates": [
+        "Q-RES-06",
+        "Q-RES-08"
+      ],
+      "source_citations": [
+        "ARCH §§18.6,18.8,19",
+        "BLUE §8",
+        "OWNER central hold"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "One-device branch has no independent standby/copy and central recovery inaccessible; destroy access to its only storage in an isolated test fixture.",
+        "Attempt replacement with only UI totals, a same-disk unavailable backup, generic manager and no old-authority isolation evidence."
+      ],
+      "observable_assertions": [
+        "No immediate lossless takeover claimed, no fabricated balances/master credential/admin or blank branch labelled recovered.",
+        "Explicit missing-copy/retirement/reconciliation blocker with truthful last-known coverage and safe recovery choices.",
+        "This limitation does not retroactively turn earlier durable local sales into failures or justify requiring standby ACK during healthy operation."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "READ",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N5",
+        "N6"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A03",
+        "BF-A09"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-REC-010",
+      "title": "Replacement keeps named accounts but not old bearer/private identity",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-09",
+        "OWN-02",
+        "CASH-06"
+      ],
+      "engineering_gates": [
+        "Q-RES-10",
+        "Q-DB-10",
+        "Q-SEC-03",
+        "Q-SEC-09"
+      ],
+      "source_citations": [
+        "ARCH §§18.3–18.4,19",
+        "BLUE §4.2; §8",
+        "TECH §7 protected backup"
+      ],
+      "fixture_ids": [
+        "F-RICH-v1",
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "After actual restore and approved replacement, compare source/target public key fingerprints and protected identity provenance. Replay source access/refresh/service secrets at target.",
+        "Authenticate Hana/Nadia locally via restored authorized credential recovery; pair clients through approved membership/trust."
+      ],
+      "observable_assertions": [
+        "Target has independently generated/admitted private identity, not cloned source key; old bearer tokens invalid.",
+        "Named branch users/grants remain usable through protected local reauthentication; no plaintext verifier export or temporary default admin.",
+        "Cash sessions, creator/collector/approver, source operation IDs and history remain old genuine actors, not the recovery administrator or new device owner."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "AUTH",
+        "READ"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N6"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A02",
+        "BF-A04",
+        "BF-A09"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-REC-011",
+      "title": "Post-replacement retry recovers original IDs without physical replay",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-04",
+        "REL-09",
+        "UX-06",
+        "PUR-16"
+      ],
+      "engineering_gates": [
+        "Q-RES-02",
+        "Q-RES-09",
+        "Q-SEC-09"
+      ],
+      "source_citations": [
+        "BLUE §§5.1–5.3,7–8",
+        "ARCH §§18.3–18.4",
+        "QUALITY Q-SEC-09"
+      ],
+      "fixture_ids": [
+        "F-RICH-v1",
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "Under fresh permitted session/new epoch, lookup/retry the K-present lost-reply retail sale, opening, kitchen send/cancel, pending refund and receipt operations with unchanged original semantic content.",
+        "Try changed amount/actor under same ID; open unknown print job and unknown payment recovery controls."
+      ],
+      "observable_assertions": [
+        "Same original committed result/IDs, original epoch/cursor origin and actor; routing epoch or transport change alone is NOT payload mismatch.",
+        "Exact O-07 effects once, no repeated external charge/refund, stock issue, receipt allocation, supplier payment or preparation print.",
+        "Pending/unknown outcomes remain explicit until authorized resolution; print retry is identified reprint, not automatic new preparation instruction."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "MUT",
+        "AUTH",
+        "READ"
+      ],
+      "activities": [
+        "restaurant"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5",
+        "N6",
+        "N8"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A07",
+        "BF-A09"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-REC-012",
+      "title": "Actual restored clients complete subsequent sale, return and closing",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-09",
+        "REL-01",
+        "UX-04",
+        "PUR-16"
+      ],
+      "engineering_gates": [
+        "Q-RES-08",
+        "Q-RES-09"
+      ],
+      "source_citations": [
+        "QUALITY §10 final paragraph",
+        "ARCH §18.3 step 9; §18.6",
+        "BLUE §8"
+      ],
+      "fixture_ids": [
+        "F-RICH-v1",
+        "F-FLOW-v1",
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "After replacement connect actual authorized client, sign in freshly, execute O-08 rich sale at 7,000 then inspected return and counted close.",
+        "Ordinary close with unresolved collection must use explicit permitted recovery/exception, not silently discard it.",
+        "In independent restaurant/cafe/clothing/supermarket baseline restores, execute full O-06 through real clients."
+      ],
+      "observable_assertions": [
+        "Rich PACK/cash sequence exactly O-08: 7/1/6 and 127,500 after sale, 8/1/7 and 120,500 after return; earlier refund due 5,000 retained; zero variance at 120,500 close, transfer 110,500.",
+        "Full baseline activity continuations match O-06; old custody/entitlement/purchase disputes/actors unchanged except explicit new commands.",
+        "Backup creation/readiness/metadata check alone cannot pass; real restored persistent writer and client communication required."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "MUT",
+        "MANUAL"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N6",
+        "N8"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A05",
+        "BF-A07",
+        "BF-A09",
+        "BF-A13"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-REC-013",
+      "title": "Optional local standby catches up without gating sales",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-02",
+        "REL-01",
+        "UX-04"
+      ],
+      "engineering_gates": [
+        "Q-RES-03",
+        "Q-RES-11",
+        "Q-DB-09"
+      ],
+      "source_citations": [
+        "ARCH §§18.8,19",
+        "BLUE §7",
+        "QUALITY Q-RES-11"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1",
+        "F-FLOW-v1",
+        "F-P1-v1"
+      ],
+      "inputs_and_actions": [
+        "Test no standby, prepared but stale, unreachable, then returning standby while master commits new synthetic business.",
+        "Resume from verified checkpoint, reorder/duplicate transfer and lose ACK; interrupt/restart catch-up. Try financial commands as standby identity."
+      ],
+      "observable_assertions": [
+        "Healthy master commits exact business effects without extra standby prompt/ACK dependency. Backlog is durable; connected does not mean current.",
+        "Standby advances only verified contiguous cut, catches up once while new work continues, never reruns tenders/issues/printing or authorizes sales.",
+        "No fixed age/retry purge of unacknowledged evidence. Real central catch-up is held and not counted passed by local standby proof."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "BACKUP",
+        "LIFE",
+        "MUT"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N3",
+        "N4",
+        "N5",
+        "N6"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A07",
+        "BF-A09",
+        "BF-A14"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-REC-014",
+      "title": "Disk/IO/power failures preserve command and physical-payment truth",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-10",
+        "REL-04",
+        "PUR-16",
+        "UX-06"
+      ],
+      "engineering_gates": [
+        "Q-DB-03",
+        "Q-DB-04",
+        "Q-DB-06"
+      ],
+      "source_citations": [
+        "ARCH §§11,18.1,19",
+        "BLUE §5.2–5.3",
+        "QUALITY §§7,10"
+      ],
+      "fixture_ids": [
+        "F-OPEN-v1",
+        "F-RICH-v1",
+        "F-ID-v1"
+      ],
+      "inputs_and_actions": [
+        "Separately inject full disk, failed flush/write, read-only page/directory and process kill before/after durable sale, receipt/opening and settlement boundaries.",
+        "On named physical hardware test actual supported sudden power/device shutdown distinct from process termination; synthetic external payment may have physically occurred before unavailable POS commit.",
+        "Restart from fresh connection, inspect original result/evidence and retry original ID."
+      ],
+      "observable_assertions": [
+        "All business effects/result/audit/outbox commit together or no business effects; never false success or discarded backlog.",
+        "Post-commit original returns once; precommit external evidence remains unresolved for reconciliation, not an instruction to charge again.",
+        "Actual filesystem/device durability limitations recorded; JVM kill/SQLite transaction return is not a physical power-safety pass."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6"
+      ],
+      "variant_profiles": [
+        "MUT",
+        "LIFE",
+        "BACKUP",
+        "MANUAL"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5",
+        "N8"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A05",
+        "BF-A08",
+        "BF-A09",
+        "BF-A13"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-MAN-001",
+      "title": "Owner hands-on setup and complete localized activity rehearsal",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-01",
+        "UX-03",
+        "UX-04",
+        "UX-05",
+        "UX-06",
+        "UX-07"
+      ],
+      "engineering_gates": [
+        "Q-UX-01",
+        "Q-UX-02",
+        "Q-UX-03",
+        "Q-UX-05",
+        "Q-UX-06",
+        "Q-NAV-04",
+        "Q-NAV-05",
+        "Q-NAV-10"
+      ],
+      "source_citations": [
+        "CAT §§7–8",
+        "OPS §11",
+        "QUALITY §§11–12,14",
+        "OWNER §3"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1",
+        "F-FLOW-v1"
+      ],
+      "inputs_and_actions": [
+        "Named tester completes installed wizard/login/O-06 flow and recovery in Arabic RTL and English using applicable touch, keyboard, scanner and accessibility tooling.",
+        "Use rapid scans/key-repeat, manager modal, unknown payment Back, Android/system Back, desktop Escape and physical iOS swipe/cancel; rotate/resize/reopen."
+      ],
+      "observable_assertions": [
+        "Identical stock, money, permission and confirmation results regardless of input/language; leading-zero identifiers and amounts remain unambiguous.",
+        "No duplicate submit/hidden charge, protected frame or disappearing unresolved operation; specific corrective UI rather than raw stack trace.",
+        "Actual scanner/scale/printer/drawer adapter checks are separately recorded by model/OS; missing hardware remains NOT_RUN, not simulated-pass."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L4",
+        "L6"
+      ],
+      "variant_profiles": [
+        "MANUAL",
+        "MUT",
+        "READ",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL",
+        "TRAIN",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N3",
+        "N4",
+        "N5",
+        "N8"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A03",
+        "BF-A05",
+        "BF-A07",
+        "BF-A13"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-MAN-002",
+      "title": "Installed platform packages, upgrade and data-retention policy",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-04",
+        "REL-07",
+        "REL-08"
+      ],
+      "engineering_gates": [
+        "Q-DB-01",
+        "Q-DB-05",
+        "Q-RES-13"
+      ],
+      "source_citations": [
+        "QUALITY §14",
+        "TECH §4",
+        "ARCH §§4,18.1"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "For each named platform/architecture perform actual clean install and launch, service/native library/permissions setup, upgrade with pending data and intentional stop/reopen.",
+        "Follow the declared uninstall/reinstall/data-retention policy on a disposable synthetic profile; test denied firewall/LAN/key permission."
+      ],
+      "observable_assertions": [
+        "Actual platform package initializes correct protected paths, single-writer role and required permission prompts; no CLI/developer-console substitute for ordinary owner setup.",
+        "Upgrade/stop preserve original supported data; uninstall is verified against declared explicit policy, not assumed delete/retain behavior.",
+        "Signing/notarization/store distribution and unsupported OS/CPU/hardware remain explicitly unqualified; build success cannot pass installation/lifecycle."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L4",
+        "L6"
+      ],
+      "variant_profiles": [
+        "MANUAL",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A05",
+        "BF-A11",
+        "BF-A13"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-MAN-003",
+      "title": "Witnessed independent-copy recovery and controlled old-device return",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-05",
+        "REL-06",
+        "REL-09",
+        "UX-04"
+      ],
+      "engineering_gates": [
+        "Q-RES-06",
+        "Q-RES-08",
+        "Q-RES-09",
+        "Q-RES-10"
+      ],
+      "source_citations": [
+        "ARCH §§18–19",
+        "BLUE §8",
+        "QUALITY §10 final paragraph"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-RICH-v1",
+        "F-FLOW-v1"
+      ],
+      "inputs_and_actions": [
+        "Named operator uses prepared local recovery access to restore an actual independent copy on target with WAN unavailable and real source isolation.",
+        "Reconnect physical client, run O-08/O-06, then controlled old-device return/read-only reconciliation. Measure copy age and actual recovery time."
+      ],
+      "observable_assertions": [
+        "Witnessed preserved numeric state, one writer, new trusted identity, fresh sessions and original actor; no automatic old outbox/money replay.",
+        "Record physical isolation/fencing, backup device, key-access prerequisite and unreplicated-tail disclosure, not only software flags.",
+        "No lossless/RTO promise beyond actual coherent checkpoint and measured environment; missing physical devices/credentials remain unexecuted."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L3",
+        "L4",
+        "L6"
+      ],
+      "variant_profiles": [
+        "MANUAL",
+        "BACKUP",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N5",
+        "N6"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A05",
+        "BF-A09",
+        "BF-A13"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-MAN-004",
+      "title": "Offline soak, bounded import/catch-up and restart measurements",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "REL-01",
+        "REL-02",
+        "REL-04",
+        "UX-04"
+      ],
+      "engineering_gates": [
+        "Q-RES-03",
+        "Q-RES-11",
+        "Q-PERF-03",
+        "Q-PERF-05",
+        "Q-PERF-07",
+        "Q-PERF-08"
+      ],
+      "source_citations": [
+        "QUALITY §§4,13",
+        "ARCH §§18–19"
+      ],
+      "fixture_ids": [
+        "F-P1-v1",
+        "F-ID-v1",
+        "F-OPEN-v1"
+      ],
+      "inputs_and_actions": [
+        "On named release-like physical profile exercise 24 hours N2 mixed auth/sale/return/kitchen/count/receiving and restart with pending work.",
+        "Use provisional P1 10 clients/25,000 SKUs/500 open orders/500,000 retained journal events; measure ready-to-serve after launch and prepared transfer, plus UI responsiveness during bounded import/backup."
+      ],
+      "observable_assertions": [
+        "Exact ledger/custody/entitlement reconciliation and no cloud lease, lost committed ID or unbounded queue.",
+        "Compare provisional restart <=60 seconds after process launch and prepared planned handover <=15 minutes; excludes user reopening/OS boot. Missing target needs measured report, never safety shortcut.",
+        "Local 72-hour mixed reconnecting soak may progress without central; connected-central soak/catch-up remains held. No simulator-only capacity claim."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6"
+      ],
+      "variant_profiles": [
+        "MANUAL",
+        "LIFE",
+        "BACKUP"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N3",
+        "N4",
+        "N5",
+        "N6"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A05",
+        "BF-A08",
+        "BF-A09",
+        "BF-A14"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-MIX-001",
+      "title": "Local recovery/sync/print status never pretends central completion",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "UX-08",
+        "REL-02",
+        "REL-09",
+        "TAX-08"
+      ],
+      "engineering_gates": [
+        "Q-RES-14",
+        "Q-SEC-08"
+      ],
+      "source_citations": [
+        "ARCH §§19,23",
+        "CAT §§2,8",
+        "BLUE §7",
+        "OWNER §4"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-OPEN-v1",
+        "F-FLOW-v1"
+      ],
+      "inputs_and_actions": [
+        "Commit a local sale with WAN disabled, no standby and print failure; open authorized local recovery/sync dashboard and receipt recovery UI.",
+        "Keep backlog beyond retries/restart; request identified reprint. Inspect any cached company/report freshness view without accessing central."
+      ],
+      "observable_assertions": [
+        "Sale remains durably committed despite print/cloud failure, original receipt and financial effect once. Reprint is identified and cannot issue a new sale.",
+        "Local commit, optional standby cut, central stored/projection/recovery coverage displayed separately; never show a verified central ACK or full current company total without evidence.",
+        "Pending local queue is durable; remote fiscal/central report/ingestion claims are held. No sensitive totals/credentials in lockscreen diagnostics."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "READ",
+        "MUT",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5",
+        "N8"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A07",
+        "BF-A09",
+        "BF-A13"
+      ],
+      "scope": "LOCAL_WITH_CENTRAL_HOLD",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    },
+    {
+      "case_id": "BF-MIX-002",
+      "title": "Malformed public input and diagnostics cannot bypass local bootstrap/auth",
+      "status": "NOT_RUN",
+      "designer": "/root/qa_bootstrap_fresh",
+      "implementer": "NOT_IDENTIFIED_TO_DESIGNER",
+      "executor": "UNASSIGNED_SEPARATE_ROLE",
+      "original_scenarios": [
+        "OWN-01",
+        "UX-01",
+        "UX-06"
+      ],
+      "engineering_gates": [
+        "Q-SEC-07",
+        "Q-SEC-08"
+      ],
+      "source_citations": [
+        "BLUE §§2.1,5.4,6",
+        "ARCH §§6,23",
+        "QUALITY §9"
+      ],
+      "fixture_ids": [
+        "F-ID-v1",
+        "F-PKG-v1",
+        "F-BAD-IMPORT-v1"
+      ],
+      "inputs_and_actions": [
+        "Submit declared maximum and maximum-plus-one body/chunk/depth/count sizes, malformed UUID/decimal/currency/duplicate fields/truncated frame at actual onboarding/auth/restore routes.",
+        "Flood bounded unauthenticated requests/slow consumer while authorized user performs permitted work; inspect allowed diagnostic/export/notification surfaces for fixture secret canaries."
+      ],
+      "observable_assertions": [
+        "Bounded safe rejection/rate behavior; no unbounded resource growth, crash-to-empty-state or validation bypass. Declared at-limit valid input remains supported.",
+        "No plaintext credential/token/private key or unauthorized customer/cost details in logs/errors/exports/app-switcher/notifications; no raw stacktrace.",
+        "No side effect or protected read from malformed scope; original healthy branch and current sessions remain correctly scoped."
+      ],
+      "common_oracles": [
+        "O-01",
+        "O-02",
+        "O-03",
+        "O-09"
+      ],
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "variant_profiles": [
+        "READ",
+        "AUTH",
+        "LIFE"
+      ],
+      "activities": [
+        "ALL4"
+      ],
+      "proof_tracks": [
+        "REAL-INSTALL",
+        "TRAIN",
+        "SYNTHETIC-LIVE"
+      ],
+      "platform_roles": [
+        "ALL-MASTER",
+        "ALL-CLIENT"
+      ],
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "ambiguity_dependencies": [
+        "BF-A01",
+        "BF-A04",
+        "BF-A07",
+        "BF-A14"
+      ],
+      "scope": "LOCAL",
+      "evidence_reference": null,
+      "tested_revision": null,
+      "observed_result": null
+    }
+  ]
+}

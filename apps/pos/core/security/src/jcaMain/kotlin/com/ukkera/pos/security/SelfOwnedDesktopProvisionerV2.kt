@@ -6,7 +6,9 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.PBEKeySpec
 import javax.security.auth.Destroyable
 
-internal enum class SelfOwnedDesktopActionKindV2 { FOUND_NEW_COMPANY, FOUND_NEW_COMPANY_AND_HEAD, PREPARE_ORIGINAL_BRANCH }
+internal enum class SelfOwnedDesktopActionKindV2 {
+    FOUND_NEW_COMPANY, FOUND_NEW_COMPANY_AND_HEAD, PREPARE_ORIGINAL_BRANCH, PREPARE_ADDITIONAL_BRANCH,
+}
 
 /**
  * Invocation-local pending desktop provisioner action. [owner] is compared by identity, [boot] with
@@ -26,6 +28,7 @@ internal class SelfOwnedDesktopActionV2 internal constructor(
     val allocationId: DomainId?,
     internal val boot: SelfOwnedBootOrdinalLedgerV2,
     val expiresElapsedMillis: Long,
+    internal val remoteTarget: SelfOwnedNativeInstalledTargetBindingV1? = null,
 ) { override fun toString(): String = "SelfOwnedDesktopActionV2([REDACTED])" }
 
 internal class SelfOwnedDesktopCompanyViewV2 internal constructor(
@@ -218,12 +221,12 @@ internal class SelfOwnedDesktopProvisionerV2(
             selfOwnedFail(SelfOwnedInstallationFailureV1.EXISTING_AUTHORITY_REQUIRED)
         }
         requireOwnTarget(original)
-        state.allocations.singleOrNull()?.let { existing ->
+        state.allocations.singleOrNull { it.body.serial == 1L }?.let { existing ->
             if (existing.body.branchName != branchName) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
             return branchAction(original, existing)
         }
         // This profile issues only to this actual installed app; no caller-supplied target selector.
-        val reserved = (original.allIds() + (registry.companyBootstrapRecordV2()?.allIds() ?: emptyList())).toSet()
+        val reserved = reservedAllocationIds(original, state)
         val ids = newIds(10, reserved)
         val coordinates = SelfOwnedAllocationCoordinatesV1(ids[0], BranchScope(original.organizationId, original.companyId, ids[1]),
             ids[2], ids[3], ids[4], ids[5], ids[6], ids[7], ids[8], ids[9])
@@ -236,9 +239,9 @@ internal class SelfOwnedDesktopProvisionerV2(
         } finally { nonce.fill(0) }
         val allocation = LocalProvisionerAllocationV2(body, LocalProvisionerAllocationPhaseV1.ALLOCATED, null)
         requireNewIssuance()
-        val retained = retainState(state, state.next(nextSerial = state.nextSerial + 1L, allocations = listOf(allocation)))
+        val retained = retainState(state, state.next(nextSerial = state.nextSerial + 1L, allocations = state.allocations + allocation))
         requireNewIssuance()
-        return branchAction(original, retained.allocations.single())
+        return branchAction(original, retained.allocations.single { it.body.serial == 1L })
     }
 
     /**
@@ -251,32 +254,33 @@ internal class SelfOwnedDesktopProvisionerV2(
         try {
             val original = registry.bootstrapRecordV2() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
             var state = readState() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
-            var allocation = state.allocations.singleOrNull() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+            var allocation = state.allocations.singleOrNull { it.body.serial == 1L }
+                ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
             requireBranchAction(action, original, allocation)
             if (allocation.phase == LocalProvisionerAllocationPhaseV1.GRANT_RETAINED) return packet(original, state, allocation)
             requireNewIssuance()
             val approval = authenticateInstaller(original, installerLogin, secret, allocation.body.coordinates.allocationId,
                 action.expiresElapsedMillis)
             state = readState() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-            allocation = state.allocations.single()
+            allocation = state.allocations.single { it.body.serial == 1L }
             requireStillCurrent(approval, state, allocation)
             requireNewIssuance()
             if (allocation.phase == LocalProvisionerAllocationPhaseV1.ALLOCATED) {
                 state = retainState(state, state.replaceAllocation(allocation.copy(phase = LocalProvisionerAllocationPhaseV1.SIGNING_INTENT)))
-                allocation = state.allocations.single()
+                allocation = state.allocations.single { it.body.serial == 1L }
             }
             requireStillCurrent(approval, state, allocation)
             requireNewIssuance()
             val grant = keys.signOriginalPreparationV2(allocation.body)
             requireIssuerGrant(allocation.body, grant)
             state = readState() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-            allocation = state.allocations.single()
+            allocation = state.allocations.single { it.body.serial == 1L }
             requireStillCurrent(approval, state, allocation)
             requireNewIssuance()
             val retained = retainState(state, state.replaceAllocation(allocation.copy(
                 phase = LocalProvisionerAllocationPhaseV1.GRANT_RETAINED, grant = grant)))
             requireNewIssuance()
-            return packet(original, retained, retained.allocations.single())
+            return packet(original, retained, retained.allocations.single { it.body.serial == 1L })
         } finally { secret.fill('\u0000') }
     }
 
@@ -286,8 +290,137 @@ internal class SelfOwnedDesktopProvisionerV2(
         keys.assertCompletedOriginalKeys()
         val original = registry.bootstrapRecordV2() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         val state = readState() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
-        val allocation = state.allocations.singleOrNull() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        val allocation = state.allocations.singleOrNull { it.body.serial == 1L }
+            ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         return packet(original, state, allocation)
+    }
+
+    // ---- Additive company-rooted additional-branch allocation for a separate installed target ----
+
+    fun prepareAdditionalBranch(
+        branchName: String,
+        remoteTarget: SelfOwnedNativeInstalledTargetBindingV1,
+        enrolledRootFingerprint: String,
+    ): SelfOwnedDesktopActionV2 {
+        requireNewIssuance()
+        try { SelfOwnedInstalledIdentityGrammarV2.requireLabel(branchName) }
+        catch (_: IllegalArgumentException) { selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT) }
+        if (remoteTarget.target.kind.platform == SelfOwnedInstalledIdentityPlatformV2.IOS) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
+        }
+        val original = registry.bootstrapRecordV2() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.EXISTING_AUTHORITY_REQUIRED)
+        val state = readState() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.EXISTING_AUTHORITY_REQUIRED)
+        if (!state.issuanceEnabled) selfOwnedFail(SelfOwnedInstallationFailureV1.ISSUANCE_WITHDRAWN)
+        if (!state.installers.single().enabled) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
+        if (enrolledRootFingerprint != JvmP256Primitives.rootFingerprint(keys.rootBody())) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.EXISTING_AUTHORITY_REQUIRED)
+        }
+        requireOwnTarget(original)
+        // The founding local branch (serial 1) must exist first; this path only enrolls a SEPARATE installed target.
+        if (state.allocations.none { it.body.serial == 1L }) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        }
+        if (original.installedTarget.matches(remoteTarget) ||
+            SelfOwnedInstalledIdentityV2.matches(original.installedTarget.target, remoteTarget.target)
+        ) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+        }
+        state.allocations.singleOrNull { SelfOwnedInstalledIdentityV2.matches(it.body.target, remoteTarget.target) }?.let { existing ->
+            if (existing.body.branchName != branchName) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+            return additionalBranchAction(original, existing, remoteTarget)
+        }
+        if (state.allocations.any { it.body.branchName == branchName }) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+        }
+        if (state.allocations.size >= SelfOwnedInstallationProfileV1.MAXIMUM_ALLOCATIONS) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.CAPACITY_EXHAUSTED)
+        }
+        val reserved = reservedAllocationIds(original, state)
+        val ids = newIds(10, reserved)
+        val coordinates = SelfOwnedAllocationCoordinatesV1(ids[0], BranchScope(original.organizationId, original.companyId, ids[1]),
+            ids[2], ids[3], ids[4], ids[5], ids[6], ids[7], ids[8], ids[9])
+        val account = state.installers.single()
+        val nonce = JvmP256Primitives.randomBytes(SelfOwnedInstalledIdentityProfileV2.NONCE_BYTES)
+        val body = try {
+            SelfOwnedInstalledIdentityPreparationV2(original.rootId, JvmP256Primitives.documentDigest(state.root), original.issuerId,
+                JvmP256Primitives.documentDigest(state.delegation), account.installerId, account.credentialRevision,
+                account.delegationRevision, coordinates, state.nextSerial, nonce, remoteTarget.target, branchName)
+        } finally { nonce.fill(0) }
+        val allocation = LocalProvisionerAllocationV2(body, LocalProvisionerAllocationPhaseV1.ALLOCATED, null)
+        requireNewIssuance()
+        val retained = retainState(state, state.next(nextSerial = state.nextSerial + 1L, allocations = state.allocations + allocation))
+        requireNewIssuance()
+        val saved = retained.allocations.single { it.body.coordinates.allocationId == coordinates.allocationId }
+        return additionalBranchAction(original, saved, remoteTarget)
+    }
+
+    fun issueAdditionalBranchPreparation(
+        action: SelfOwnedDesktopActionV2,
+        installerLogin: String,
+        secret: CharArray,
+    ): SelfOwnedPreparationPacketV2 {
+        try {
+            val original = registry.bootstrapRecordV2() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
+            var state = readState() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
+            val targetId = action.allocationId ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+            val remoteTarget = action.remoteTarget ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+            var allocation = state.allocations.singleOrNull { it.body.coordinates.allocationId == targetId && it.body.serial > 1L }
+                ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+            requireAdditionalBranchAction(action, original, allocation, remoteTarget)
+            if (allocation.phase == LocalProvisionerAllocationPhaseV1.GRANT_RETAINED) {
+                return packetForTarget(remoteTarget, state, allocation)
+            }
+            requireNewIssuance()
+            val approval = authenticateInstaller(original, installerLogin, secret, allocation.body.coordinates.allocationId,
+                action.expiresElapsedMillis)
+            state = readState() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+            allocation = state.allocations.single { it.body.coordinates.allocationId == targetId }
+            requireStillCurrent(approval, state, allocation)
+            requireNewIssuance()
+            if (allocation.phase == LocalProvisionerAllocationPhaseV1.ALLOCATED) {
+                state = retainState(state, state.replaceAllocation(allocation.copy(phase = LocalProvisionerAllocationPhaseV1.SIGNING_INTENT)))
+                allocation = state.allocations.single { it.body.coordinates.allocationId == targetId }
+            }
+            requireStillCurrent(approval, state, allocation)
+            requireNewIssuance()
+            val grant = keys.signOriginalPreparationV2(allocation.body)
+            requireIssuerGrant(allocation.body, grant)
+            state = readState() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+            allocation = state.allocations.single { it.body.coordinates.allocationId == targetId }
+            requireStillCurrent(approval, state, allocation)
+            requireNewIssuance()
+            val retained = retainState(state, state.replaceAllocation(allocation.copy(
+                phase = LocalProvisionerAllocationPhaseV1.GRANT_RETAINED, grant = grant)))
+            requireNewIssuance()
+            val saved = retained.allocations.single { it.body.coordinates.allocationId == targetId }
+            return packetForTarget(remoteTarget, retained, saved)
+        } finally { secret.fill('\u0000') }
+    }
+
+    fun recoverAdditionalBranchPreparation(
+        allocationId: DomainId,
+        remoteTarget: SelfOwnedNativeInstalledTargetBindingV1,
+    ): SelfOwnedPreparationPacketV2 {
+        requireOwned()
+        keys.assertCompletedOriginalKeys()
+        val state = readState() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        val allocation = state.allocations.singleOrNull { it.body.coordinates.allocationId == allocationId && it.body.serial > 1L }
+            ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        if (!SelfOwnedInstalledIdentityV2.matches(remoteTarget.target, allocation.body.target)) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+        }
+        return packetForTarget(remoteTarget, state, allocation)
+    }
+
+    private fun reservedAllocationIds(original: SelfOwnedBootstrapV2, state: LocalProvisionerRegistryStateV2): Set<DomainId> = buildSet {
+        addAll(original.allIds())
+        registry.companyBootstrapRecordV2()?.let { addAll(it.allIds()) }
+        for (existing in state.allocations) {
+            val c = existing.body.coordinates
+            add(c.allocationId); add(c.scope.branchId); add(c.installationId); add(c.assignmentId)
+            add(c.deviceId); add(c.storageInstanceId); add(c.storageKeyId); add(c.pepperKeyId)
+            add(c.targetSigningKeyId); add(c.firstActorId)
+        }
     }
 
     fun withdrawNewIssuance() {
@@ -370,7 +503,7 @@ internal class SelfOwnedDesktopProvisionerV2(
 
     private fun requireIssuance(state: LocalProvisionerRegistryStateV2, allocationId: DomainId) {
         if (!state.issuanceEnabled || denied.get()) selfOwnedFail(SelfOwnedInstallationFailureV1.ISSUANCE_WITHDRAWN)
-        if (state.allocations.singleOrNull()?.body?.coordinates?.allocationId != allocationId) {
+        if (state.allocations.singleOrNull { it.body.coordinates.allocationId == allocationId } == null) {
             selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         }
     }
@@ -595,12 +728,16 @@ internal class SelfOwnedDesktopProvisionerV2(
     }
 
     private fun packet(original: SelfOwnedBootstrapV2, state: LocalProvisionerRegistryStateV2,
+        allocation: LocalProvisionerAllocationV2): SelfOwnedPreparationPacketV2 =
+        packetForTarget(original.installedTarget, state, allocation)
+
+    private fun packetForTarget(target: SelfOwnedNativeInstalledTargetBindingV1, state: LocalProvisionerRegistryStateV2,
         allocation: LocalProvisionerAllocationV2): SelfOwnedPreparationPacketV2 {
         val grant = allocation.grant
         if (allocation.phase != LocalProvisionerAllocationPhaseV1.GRANT_RETAINED || grant == null) {
             selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         }
-        return try { SelfOwnedPreparationPacketV2(allocation.body.coordinates, original.installedTarget, state.root, state.delegation, grant) }
+        return try { SelfOwnedPreparationPacketV2(allocation.body.coordinates, target, state.root, state.delegation, grant) }
         catch (_: IllegalArgumentException) { selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN) }
     }
 
@@ -634,6 +771,13 @@ internal class SelfOwnedDesktopProvisionerV2(
             JvmP256Primitives.rootFingerprint(keys.rootBody()), original.organizationId, original.companyId,
             allocation.body.coordinates.allocationId, currentBoot(), pendingDeadline())
 
+    private fun additionalBranchAction(original: SelfOwnedBootstrapV2, allocation: LocalProvisionerAllocationV2,
+        remoteTarget: SelfOwnedNativeInstalledTargetBindingV1): SelfOwnedDesktopActionV2 =
+        SelfOwnedDesktopActionV2(actionOwner, allocation.body.coordinates.allocationId, SelfOwnedDesktopActionKindV2.PREPARE_ADDITIONAL_BRANCH,
+            original.facts.companyName, original.facts.installerLogin, null, allocation.body.branchName,
+            JvmP256Primitives.rootFingerprint(keys.rootBody()), original.organizationId, original.companyId,
+            allocation.body.coordinates.allocationId, currentBoot(), pendingDeadline(), remoteTarget)
+
     private fun requireFoundingAction(action: SelfOwnedDesktopActionV2, original: SelfOwnedBootstrapV2,
         company: LocalCompanyAuthorityBootstrapV2?) {
         val kind = if (company == null) SelfOwnedDesktopActionKindV2.FOUND_NEW_COMPANY else SelfOwnedDesktopActionKindV2.FOUND_NEW_COMPANY_AND_HEAD
@@ -646,6 +790,16 @@ internal class SelfOwnedDesktopProvisionerV2(
         requireCommonAction(action, original, SelfOwnedDesktopActionKindV2.PREPARE_ORIGINAL_BRANCH)
         if (action.originalId != allocation.body.coordinates.allocationId || action.allocationId != allocation.body.coordinates.allocationId ||
             action.branchName != allocation.body.branchName) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+    }
+
+    private fun requireAdditionalBranchAction(action: SelfOwnedDesktopActionV2, original: SelfOwnedBootstrapV2,
+        allocation: LocalProvisionerAllocationV2, remoteTarget: SelfOwnedNativeInstalledTargetBindingV1) {
+        requireCommonAction(action, original, SelfOwnedDesktopActionKindV2.PREPARE_ADDITIONAL_BRANCH)
+        if (action.originalId != allocation.body.coordinates.allocationId || action.allocationId != allocation.body.coordinates.allocationId ||
+            action.branchName != allocation.body.branchName || action.remoteTarget != remoteTarget ||
+            !SelfOwnedInstalledIdentityV2.matches(remoteTarget.target, allocation.body.target)) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        }
     }
 
     private fun requireCommonAction(action: SelfOwnedDesktopActionV2, original: SelfOwnedBootstrapV2, kind: SelfOwnedDesktopActionKindV2) {

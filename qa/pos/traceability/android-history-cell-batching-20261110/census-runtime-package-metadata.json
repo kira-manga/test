@@ -1,0 +1,15 @@
+{
+  "source_revision": "4f40e3ff6c8bec979c3a16d87ec99fe562d06793",
+  "status": "SIGNED_COMPILED_NOT_EXECUTED",
+  "apk_bytes": 5406403,
+  "apk_sha256": "e463da33d91566eb82547d0f8c0afec9401957eb80c6f31816bd44e11f867c96",
+  "command": ":apps:android-runtime-tests:assembleLocalTesting",
+  "gradle_result": "BUILD SUCCESSFUL",
+  "gradle_tasks": {
+    "total": 263,
+    "executed": 26,
+    "up_to_date": 237
+  },
+  "native_ack_class_sha256": "2097ff8cea2b66d81582fd434a5b6bf67d9e85cfa216b19340e6f776f8358d60",
+  "executor_change": "Bounded batch retrieval plus classification of all native census markers and application-only markers into separate sets. Every existing application census/count/fingerprint/ACK assertion unchanged; added complete-all-native-census and duplicate-marker checks."
+}

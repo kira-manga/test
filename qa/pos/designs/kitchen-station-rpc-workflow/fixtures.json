@@ -1,0 +1,117 @@
+{
+  "specification_version": "kitchen-station-rpc-workflow/v1",
+  "status": "NOT_RUN",
+  "schema_binding": "UNBOUND",
+  "input_kind": "Synthetic public semantic fixtures; bind unchanged existing canonical v1 formats, never a new DTO or permissive fallback.",
+  "base_freeze": "../../freezes/kitchen-board-actions-v1/freeze-manifest.json",
+  "base_fixture_refs": ["ids", "F-AUTH", "F-SELECTORS", "F-BOARD-Q", "F-BOARD-R", "F-LEDGER", "F-MULTI", "F-ORIGINAL-STAGED", "F-ORIGINAL-UNKNOWN", "F-FAULTS"],
+  "base_numeric_oracle": {
+    "bread_units": 8,
+    "meat_grams": 1200,
+    "reserved_ingredients": 0,
+    "collected_minor": 0,
+    "physical_cash_minor": 0,
+    "additional_issue_or_money_delta_from_station_actions": 0,
+    "independent_arithmetic": "10 - 2 * 1 = 8; 1500 - 2 * 150 = 1200."
+  },
+  "F-RPC-SURFACE": {
+    "trusted_profile": "KITCHEN",
+    "procedures": {"read": "pos.kitchen.read/1", "execute": "pos.kitchen.execute/1", "lookup": "pos.kitchen.lookup/1"},
+    "retry_policy": "NeverReinvoke",
+    "allowed_read_classes": ["existing station-directory selector", "FOOD STATION", "FOOD TASK", "exact station-scoped normalized-profile query"],
+    "read_negative_observations": [
+      {"id": "R01", "selector": "ORDER"},
+      {"id": "R02", "selector": "OWN"},
+      {"id": "R03", "selector": "HANDOFF"},
+      {"id": "R04", "selector": "existing financial projection"},
+      {"id": "R05", "selector": "existing report projection"},
+      {"id": "R06", "selector": "existing ingredient-cost projection"},
+      {"id": "R07", "selector": "other inventory projection"},
+      {"id": "R08", "selector": "normalized-profile query outside the exact station scope"}
+    ],
+    "execute_allowed_formats": ["legacy FOOD Station START", "legacy FOOD Station READY", "streamed normalized Preparation(Station START)", "streamed normalized Preparation(Station READY)"],
+    "execute_negative_observations": [
+      {"id": "E01", "body_class": "each existing non-Station-START/READY action on the shared legacy FOOD key"},
+      {"id": "E02", "body_class": "each existing non-Station-START/READY action on the shared normalized Preparation key"},
+      {"id": "E03", "body_class": "existing command key outside the two permitted action formats"}
+    ],
+    "carrier_negative_observations": [
+      {"id": "C01", "mutation": "caller attempts profile or procedure widening"},
+      {"id": "C02", "mutation": "wrong fixed procedure version"},
+      {"id": "C03", "mutation": "public unchanged v1 carrier bound B plus one byte"},
+      {"id": "C04", "mutation": "truncated required carrier body"}
+    ],
+    "negative_binding_rule": "Use public existing canonical negative selectors/actions with otherwise authorized genuine fixtures; record each E01/E02 member from the unchanged public v1 action inventory. Do not run the excluded workflows.",
+    "automatic_reinvocations_after_uncertainty": 0
+  },
+  "F-RPC-AUDIENCE": {
+    "master_device_id": "70000000-0000-4000-8000-000000000010",
+    "employee_ref": "base.ids.actorA",
+    "additional_device_ref": "base.ids.deviceA",
+    "master_and_additional_device_are_distinct": true,
+    "scope_and_stations": "base.F-AUTH.scope and assignedStations",
+    "admission": "Real provisioned local employee session and device policy; no credential material is specified.",
+    "host_physical_association": "The authentic original actual Host/physical-session association at the protected boundary; no request flag establishes it.",
+    "private_canaries": {"price_minor": 9900, "customer_note": "SYNTHETIC OWNER-ONLY CANARY", "ingredient_cost_minor": 8800, "report_marker": "SYNTHETIC PRIVATE REPORT"},
+    "private_canary_exposure": false
+  },
+  "F-RPC-PERMISSIONS": {
+    "catalog_only": {"catalog_station_discovery": true, "assigned_station_task_read": false, "assigned_station_start_ready": false},
+    "task_only": {"catalog_station_discovery": false, "assigned_station_task_read": true, "assigned_station_start_ready": true},
+    "admitted_only": {"catalog_station_discovery": false, "assigned_station_task_read": false, "assigned_station_start_ready": false},
+    "wrong_station_ref": "base.ids.unassignedStation",
+    "wrong_branch_ref": "base.ids.otherBranch",
+    "stale_client_grant_has_master_authority": false
+  },
+  "F-RPC-SOURCE": {
+    "positive": "Actual current native Master-owned DISPLAY source, original retained authenticated Send producer/job/body and genuine authorized audience; original-result reads use an already committed Station original from the production workflow.",
+    "configured_or_passive_only": ["station/configuration/request flag only", "connected transport only", "passive retained-intent storage point only"],
+    "historical_or_callback_only": ["ended native source with historical retained data only", "external callback without genuine native ownership"],
+    "lineage_corruption": ["original producer association mismatched", "original job association mismatched", "original retained body/hash mismatched"],
+    "corruption_rule": "Mutate one relationship per reset synthetic fixture; a newer valid sibling is available but cannot replace the original.",
+    "passive_storage_is_positive_delivery_evidence": false,
+    "unaffected_binding_rule": "Observe an independently still-valid actual Master source/audience, if present; affected refusal cannot flip its validity or authorize fallback."
+  },
+  "F-RPC-WITHDRAWAL": [
+    {"id": "source-before-read", "barrier": "before protected Task output", "change": "end exact native source lifetime", "network": "N5", "new_start_transitions": 0},
+    {"id": "source-before-commit", "barrier": "before authoritative first Start commit", "change": "end exact native source lifetime", "network": "N5", "new_start_transitions": 0},
+    {"id": "source-before-result", "barrier": "after Start commit before original result delivery", "change": "end exact native source lifetime", "network": "N5", "committed_start_transitions_retained": 1},
+    {"id": "audience-before-read", "barrier": "before protected Task output", "change": "activate revocation of exact station-read permission without Client notification", "network": "N7", "new_start_transitions": 0},
+    {"id": "audience-before-commit", "barrier": "before authoritative first Start commit", "change": "retire admitted additional device while connection remains held", "network": "N7", "new_start_transitions": 0},
+    {"id": "audience-before-result", "barrier": "after Start commit before original result delivery", "change": "end or replace original physical session while old reply remains held", "network": "N3", "committed_start_transitions_retained": 1}
+  ],
+  "F-RPC-ORIGINAL": {
+    "variants": [
+      {"id": "legacy-Start", "format": "legacy FOOD Station START", "operation_ref": "base.ids.originalStartA", "review_ref": "base.F-BOARD-Q"},
+      {"id": "legacy-Ready", "format": "legacy FOOD Station READY", "operation_ref": "base.ids.originalReadyA", "review_ref": "base.F-BOARD-R"},
+      {"id": "normalized-Start", "format": "streamed normalized Preparation(Station START)", "operation_ref": "base.ids.originalStartA", "review_ref": "base.F-BOARD-Q"},
+      {"id": "normalized-Ready", "format": "streamed normalized Preparation(Station READY)", "operation_ref": "base.ids.originalReadyA", "review_ref": "base.F-BOARD-R"}
+    ],
+    "immutable_fields": ["original_actor", "original_device", "branch_scope", "operation_id", "profile", "command_key", "canonical_body_bytes", "station_task_order_portion", "expected_revisions", "stored_terminal_result"],
+    "progressed_current_task": "Target A is READY and P1 reaches READY after all required station actions; original expected revisions/format remain unchanged.",
+    "lookup_success_count": 2,
+    "new_transition_or_profile_adoption_count": 0,
+    "negative_variants": ["invalid-canonical-body", "wrong-original-or-station", "missing-disclosure-support"],
+    "negative_mutations": ["invalid canonical Station action/body", "same committed operation ID with expected order revision plus one", "another original's body/target association", "unassigned station", "remove current original-result disclosure support"]
+  },
+  "F-RPC-ACK": {
+    "original_ref": "base.ids.originalStartA",
+    "other_retained_original_ref": "base.ids.originalReadyA",
+    "terminal_substitutions": ["malformed existing terminal carrier", "valid terminal form with another original/result association"],
+    "remembrance_failure_cut": "before durable client remembrance commits",
+    "ack_before_durable_remembrance_emitted": 0,
+    "wrong_ack": "ACK does not match the retained original/result association",
+    "matching_ack": "Original matching acknowledgement emitted only after validated exact terminal result is durably remembered",
+    "matching_result_cleared": true,
+    "other_result_cleared": false,
+    "additional_business_effects": 0,
+    "ack_reply_loss_requires_new_business_original": false
+  },
+  "platform_binding": {
+    "supported_roles": ["Windows Master/Client", "macOS Master/Client", "Android Master/Client", "physical iPhone Master/Client", "physical iPad Master/Client"],
+    "final_minimum_os": "UNBOUND",
+    "starting_candidates_only": ["Windows x86-64, final OS floor unbound", "macOS arm64, final OS floor unbound", "Android API 24+ arm64 candidate", "iPhone/iPad arm64 iOS 15 candidate"],
+    "physical_rows": ["Android", "iPhone", "iPad"],
+    "simulator_counts_as_physical": false
+  }
+}

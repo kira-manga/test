@@ -1,0 +1,411 @@
+{
+  "run_id": 42790741202,
+  "artifact_id": 13753475302,
+  "artifact_name": "pos-ios-native-42790741202-1",
+  "source_revision": "631df2012b23aefca9e7d5068314ac8e70e70054",
+  "result": "PASS",
+  "scope": "Simulator linking, exact-PID iPhone startup, actual native simulator Kotlin tests and unsigned Release device archive packaging; physical archive not installable, no installed Master/Client or owner acceptance.",
+  "metadata": {
+    "aux_snapshot_revision": "2aee4fe86af9558ed90d24c04321e3dfc1b6e568",
+    "build_simulator": "1",
+    "build_status": "success",
+    "device_archive": "unsigned-not-installable",
+    "device_archive_configuration": "Release",
+    "iphoneos_sdk": "26.5",
+    "iphonesimulator_sdk": "26.5",
+    "run_attempt": "1",
+    "run_id": "42790741202",
+    "simulator_device": "iPhone 17 Pro",
+    "simulator_runtime": "com.apple.CoreSimulator.SimRuntime.iOS-26-5",
+    "simulator_smoke": "passed",
+    "source_revision": "631df201",
+    "workflow": "POS iOS native build (manual, auxiliary)",
+    "xcode_build": "17F113",
+    "xcode_version": "26.6"
+  },
+  "verified_manifest_entries": 88,
+  "manifest_sha256": "c8faa357f43bcc008eef0c55c0bf625dc9ce06d813c423c2b2b6bd49c1437937",
+  "packages": [
+    {
+      "bytes": 25622714,
+      "path": "UkkeraPos-simulator.app.zip",
+      "sha256": "04cd50b2514e759dc84e921d5ff0cbb31e3174b128512515469652dedf6c4752"
+    },
+    {
+      "bytes": 27536241,
+      "path": "UkkeraPos-unsigned-device.xcarchive.zip",
+      "sha256": "6cac0075b3f34a28d177c88705ca0e62bc6038142cdf8c09e9637458e20207be"
+    }
+  ],
+  "simulator_tests": {
+    "totals": {
+      "tests": 464,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "suite_count": 45,
+    "xml": [
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-i-H6GTTO39BO4CK.pos.security.independent.nativecredentialthrottle.LocalNativeCredentialThrottleSharedSlicesTest.xml",
+        "sha256": "ca95d686e0ec37a25a5ff780fafe6786ad2b7134c86c9ade35dab66d25a0373d",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-i-HB066VLES5TVM.com.ukkera.pos.security.independent.offlinesignature.OfflineSignatureCompatibleFrozenSlicesTest.xml",
+        "sha256": "fc6e042bf2952fa70c1c254416a9ae729a9f207d7afb49ea592b3ee4d084237f",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-io-5LAG4H3AA71MA.security.independent.qualifiedarrivalmatchingv1.QualifiedArrivalMatchingV1FrozenUnitSlicesTest.xml",
+        "sha256": "e6e507e8bf38da9b7f778f2608b58f434d698047c7e7b730234ee69acb2636f2",
+        "tests": 26,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-io-BJ3JUMLEO2V5G.pos.security.independent.localserialprivate.NativeSerialPrivateRequestRepresentationSlicesTest.xml",
+        "sha256": "4566585b9715bd1fddda11218d970a567e321bae669ec8b8702006fe6563ff4b",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-io-D76877FQT816U.com.ukkera.pos.security.independent.rpcfactoryidentity.RpcFactorySdkOriginalDataSupportingTest.xml",
+        "sha256": "57b38311deffbdf2ad132a6e76a1b62e7b4c9506c88c6e776db7d165a08318e6",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-io-KFNN6LB4539SS.com.ukkera.pos.security.independent.masteroriginal.LocalMasterOriginalDataSupportingSlicesTest.xml",
+        "sha256": "17644532cd205044ed4e1801fc9ec0e2d75c8247573a5cea57b3f48faa62fd51",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-ios-HAJIJAB5R7G1Q.pos.security.independent.localserialregistration.LocalSerialRegistrationReservationSlicesTest.xml",
+        "sha256": "a862d87c5bb2e4cfb6896aa25b04400f0a95aa148980101ba5ac114685a96dda",
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-ios-QHQLJDHA7FAHU.ukkera.pos.security.independent.approvalprovenancev1.ApprovalProvenanceV1FrozenUnitSlicesTest.xml",
+        "sha256": "88c2392d98be9d899ed024580ec9d0a7aacb1c6374c25dc691d59fa5daae3d44",
+        "tests": 17,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosS-J8PH0BJHULIKG.ukkera.pos.security.independent.sdkassociationv1.NativeSdkAssociationV1CodecBufferSlicesTest.xml",
+        "sha256": "935a1d3669c6593fa2e26db3ae98adef91909227cd3b5aae4cc90d2f838f2109",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSi-OF5CEG89QEP8E.pos.security.independent.localserialregistration.LocalSerialCustodyRepresentationSlicesTest.xml",
+        "sha256": "a12c1cbdf7150577f51f9d069efdce4d2c2ea5825428b2a64cdcb2d6ddb6944f",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimu-L4A7M2KNBNFJG.pos.security.independent.originaldeviceadmissionv1.LocalDeviceAdmissionEvidenceFrozenTest.xml",
+        "sha256": "c6d853f1532e79947b8ddcbff8cdb1d5b567a99956b2c298e558dc7032c3e408",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimu-QT5VE2PM96TS4.pos.security.independent.localserialregistration.LocalSerialRegistrationContentSlicesTest.xml",
+        "sha256": "e9477e94e2d7dc7af1a2594ce15524374bec193b721884d99af26c4a5f5729ee",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimu-TS84M25VQAF7K.com.ukkera.pos.security.independent.sdkassociationv1.NativeSdkAssociationV1DataSlicesTest.xml",
+        "sha256": "80f76b79ba2c557f74738ee4ef6d8491770f7882fbb3e3927edf11cf8a66f74e",
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimul-1E3NG508URLSG.independent.capturedinvoicematchingv1.CapturedInvoiceMatchingAuthorizationSupportingTest.xml",
+        "sha256": "3985eef85d11e67e2081985139791ed88c4c0967430a8538075775c5c10efe06",
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimul-473JLLP8MEQ8K.capturedinvoicematchingv1.CapturedInvoiceMatchingProvisioningSerializationSupportingTest.xml",
+        "sha256": "ee17b3af113b81bd63000a40d000250f9f9b00144a5d4eb1656b8eb1a5e14906",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimul-J2Q2KPPBQG9N6.com.ukkera.pos.security.independent.iosidentitynativev1.IosSimulatorNativeBoundaryV1Test.xml",
+        "sha256": "9b264afbcf8f5a3947d719f5612431b0ebdf398961bdf01ee6c805e1a90125ee",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimula-BV6DKR9EE31UO.com.ukkera.pos.security.independent.rpcfactoryidentity.RpcFactoryIdentityDataSlicesTest.xml",
+        "sha256": "f5adbb97cee911e0e3c31478b36cce319e456003d1b013c96ea47fa9a48a68c4",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimulatorArm-CV6NJJBHKKL6M.com.ukkera.pos.security.independent.androidapi24v1.AndroidApi24V1CommonSlicesTest.xml",
+        "sha256": "50f29d27d8fcde17525997b35df641d944e87de11a857c7d866bf50558ac4e6b",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimulatorArm64Test.com.ukkera.pos.security.ApprovalFinalBindingTest.xml",
+        "sha256": "34dee3ab345d4eb21fbc98dfc0911728dda16dd4b1588fbbb126f75618199a50",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimulatorArm64Test.com.ukkera.pos.security.ApprovalTest.xml",
+        "sha256": "71077ab41d7923c5e8246e0f5c70afd0c8a509910833b74a726e962d7c49c364",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimulatorArm64Test.com.ukkera.pos.security.AuthorizationTest.xml",
+        "sha256": "ceaa5f94ef69713e3e0e93a0c4c0d06d4ba59e7b43a3334b4463f98592bc954e",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimulatorArm64Test.com.ukkera.pos.security.CurrentIdentityTest.xml",
+        "sha256": "fc7bccacbbc2d58e60d736088084927635e94597934e27825ac5bef7aeefcb61",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimulatorArm64Test.com.ukkera.pos.security.DigestTest.xml",
+        "sha256": "bedcdd579649f70006bb760f9293a7ebae1a7a69f9fe676f55fb4d31db3bc9b0",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimulatorArm64Test.com.ukkera.pos.security.LocalAccessIssuanceTest.xml",
+        "sha256": "6458001b2535ffec530f0a07c84c760c901386f93a6ccc3ded05ce4f5d2ee79a",
+        "tests": 31,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimulatorArm64Test.com.ukkera.pos.security.LocalAccessSecretVerificationTest.xml",
+        "sha256": "48f14aa1a22618a0689309e166c3021515b3f46c8b2e67ff3e3320a21aaff23d",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimulatorArm64Test.com.ukkera.pos.security.LocalPasswordHasherPortableRegressionTest.xml",
+        "sha256": "750ffe40310446d490f0ed17d9f3b6da6d226594359ebb962c37116837deccb0",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimulatorArm64Test.com.ukkera.pos.security.PrincipalAndSessionTest.xml",
+        "sha256": "d5f653fc7209665beaddfcb0e419538143ac01ca8aba35de5962547f5ec2a07b",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimulatorArm64Test.com.ukkera.pos.security.ProjectionAndRecoveryTest.xml",
+        "sha256": "93e8aac0d03abbfd618043ba40e658907a0995e092f12de04583af175390c3d0",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimulatorArm64Test.com.ukkera.pos.security.ProtectedLocalStorageTest.xml",
+        "sha256": "2aa41390036f6801191f77d59e7b52cc4b26f84b34d10ba56e1b29268f783ff8",
+        "tests": 29,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimulatorArm64Test.com.ukkera.pos.security.SecurityScalarWireTest.xml",
+        "sha256": "66fc49a307ede9052d84ec7910c74acb42815d98177eaf261a7cad3fce91eaf7",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimulatorArm64Test.com.ukkera.pos.security.ThrottleTest.xml",
+        "sha256": "904ed86e831dda557aa9f77206d01cd2b759f4cb97331b11a5144d126f863f03",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/security/TEST-iosSimulatorArm64Test.com.ukkera.pos.security.independent.catalogunitsv3.ControlledSnapshotV3Test.xml",
+        "sha256": "8213576a2caeba4e92b2070ba39911f54718d5ff8914552eba6cc8a3feeacba3",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/types/TEST-iosSimulatorArm64Test.com.ukkera.pos.types.AllocationTest.xml",
+        "sha256": "cb438a9b134fec97f7438b86d7597e73608fe27c30905014210b242f0ecc2768",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/types/TEST-iosSimulatorArm64Test.com.ukkera.pos.types.BusinessTimeTest.xml",
+        "sha256": "f343b83dd5e5902b973547b596a7006f9de66e0d075924de3ddf1a05df597933",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/types/TEST-iosSimulatorArm64Test.com.ukkera.pos.types.CodesTest.xml",
+        "sha256": "e53dd8518235b50b9345f72b18d70a86d40138eebc221a32a91cd2ab06a9755b",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/types/TEST-iosSimulatorArm64Test.com.ukkera.pos.types.ExactDecimalTest.xml",
+        "sha256": "3e1b20413f01ed417507a5703347abc5da594b501618c55b28f7416b1dfa9455",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/types/TEST-iosSimulatorArm64Test.com.ukkera.pos.types.ExactRationalTest.xml",
+        "sha256": "438c718c4fc7c68ee064607f5db218df7932e6bbc37687d62d526f76b3cb23eb",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/types/TEST-iosSimulatorArm64Test.com.ukkera.pos.types.IdentifiersTest.xml",
+        "sha256": "3334654c6b5bfdb89e266ab9d4ebd3565fe89d1dc0f28cb5d788c8294ff5adc2",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/types/TEST-iosSimulatorArm64Test.com.ukkera.pos.types.MoneyTest.xml",
+        "sha256": "6b7eab1e5f9cb52b744c6e80a581eedbda9d7274b2419ca42d28def17f2c348b",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/types/TEST-iosSimulatorArm64Test.com.ukkera.pos.types.QuantityTest.xml",
+        "sha256": "21fd259f7ee292ace22c2edbe8695651bb3ea0999ce811b5f7cc7450a5b52e0d",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/core/types/TEST-iosSimulatorArm64Test.com.ukkera.pos.types.UnitAmountsAndRatesTest.xml",
+        "sha256": "1897af8f7448029406026c83899a50819d0c291a19239c2b223e9ee8fee61df5",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/domain/pricing/TEST-iosSimulatorArm64Test.com.ukkera.pos.pricing.OperationalPricingEngineTest.xml",
+        "sha256": "84f6f857caa07e6ab2d3efba0a2280fa81d7be140553d7e520c08658dced2b96",
+        "tests": 26,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/domain/pricing/TEST-iosSimulatorArm64Test.com.ukkera.pos.pricing.PromotionSelectorTest.xml",
+        "sha256": "de2cc0980c9f730f2e97358461784b4546a7e3b115bb8cd61074de66d4e4f4c1",
+        "tests": 31,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/domain/pricing/TEST-iosSimulatorArm64Test.com.ukkera.pos.pricing.StoredPricingSnapshotCodecTest.xml",
+        "sha256": "e636b9ebbbdd23e3e1e65c81e1b268e095d7997e6fd9884fe0433fdd49f727d8",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "diagnostics/kotlin-tests/domain/pricing/TEST-iosSimulatorArm64Test.com.ukkera.pos.pricing.StoredReturnAllocationTest.xml",
+        "sha256": "832b78de05441ffe1668efac42a1481c42efe4b46e00b705d5c2e35eb0b6dca8",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ]
+  }
+}

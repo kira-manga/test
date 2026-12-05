@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "design_id": "installer-attempt-transfer",
+  "version": 1,
+  "freeze_date": "2026-11-04",
+  "status": "NOT RUN",
+  "purpose": "Synthetic scratch bytes and semantic native scenario selectors. Opaque verifier bytes are not computed credentials or authority.",
+  "profile": {
+    "salt_bytes": 32,
+    "verifier_bytes": 32,
+    "observed_boot_minimum": 0,
+    "created_elapsed_millis_minimum": 0
+  },
+  "inputs": {
+    "IAT-F-SCRATCH": {
+      "source_fixture": "NCT-F-VALID",
+      "salt_hex": "00112233445566778899aabbccddeefff0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "verifier_hex": "ff80007f01fe02fd03fc04fb05fa06f907f808f709f60af50bf40cf30df20ef1",
+      "observed_boot": 7,
+      "created_elapsed_millis": 123456,
+      "expected": "exact_admission"
+    },
+    "IAT-F-ZERO-METADATA": {
+      "base": "IAT-F-SCRATCH",
+      "observed_boot": 0,
+      "created_elapsed_millis": 0,
+      "expected": "exact_admission"
+    },
+    "IAT-F-INVALID": [
+      {
+        "id": "salt_31",
+        "base": "IAT-F-SCRATCH",
+        "field": "salt_hex",
+        "value": "00112233445566778899aabbccddeefff0e1d2c3b4a5968778695a4b3c2d1e"
+      },
+      {
+        "id": "salt_33",
+        "base": "IAT-F-SCRATCH",
+        "field": "salt_hex",
+        "value": "00112233445566778899aabbccddeefff0e1d2c3b4a5968778695a4b3c2d1e0fa5"
+      },
+      {
+        "id": "verifier_31",
+        "base": "IAT-F-SCRATCH",
+        "field": "verifier_hex",
+        "value": "ff80007f01fe02fd03fc04fb05fa06f907f808f709f60af50bf40cf30df20e"
+      },
+      {
+        "id": "verifier_33",
+        "base": "IAT-F-SCRATCH",
+        "field": "verifier_hex",
+        "value": "ff80007f01fe02fd03fc04fb05fa06f907f808f709f60af50bf40cf30df20ef15a"
+      },
+      {
+        "id": "negative_boot",
+        "base": "IAT-F-SCRATCH",
+        "field": "observed_boot",
+        "value": -1
+      },
+      {
+        "id": "negative_elapsed",
+        "base": "IAT-F-SCRATCH",
+        "field": "created_elapsed_millis",
+        "value": -1
+      }
+    ],
+    "IAT-M-PATTERN": {
+      "salt_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "verifier_hex": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+    },
+    "IAT-M-ZERO": {
+      "salt_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "verifier_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "admitted_password_character_expected": 0,
+      "every_owned_derivation_scratch_byte_expected": 0
+    },
+    "IAT-F-ORIGINAL": {
+      "label_semantics": "Pin genuine original records and exact native values created by ordinary production setup; labels are not serialized identifiers.",
+      "request": "original_request",
+      "action": "original_action",
+      "bootstrap": "original_bootstrap",
+      "allocation": "original_allocation",
+      "root": "original_root",
+      "installer": "original_installer",
+      "credential_revision": "original_credential_revision",
+      "delegation_revision": "original_delegation_revision",
+      "native_key": "original_protected_native_key",
+      "custody": "original_custody",
+      "reservation": "original_durable_reservation",
+      "current_issuance": "original_current_issuance_state",
+      "penalty_policy": "unchanged_established_policy",
+      "crypto_profile": "unchanged_established_profile",
+      "expected_reserved_attempt_delta": 1,
+      "expected_additional_attempt_delta_for_same_completion": 0,
+      "expected_new_grants_before_final_verification": 0,
+      "expected_successful_reuse_count": 0
+    },
+    "IAT-F-PASSWORD": {
+      "encoding": "UTF-16 code units as integer fixture data; instantiate mutable characters, never a logged production credential.",
+      "caller_code_units": [
+        105,
+        97,
+        116,
+        45,
+        115,
+        121,
+        110,
+        116,
+        104,
+        101,
+        116,
+        105,
+        99,
+        45,
+        49
+      ],
+      "caller_mutation_code_unit": 88,
+      "expected_owned_code_unit_after_clear": 0,
+      "expected_native_verifier": "real native derivation from the original admitted characters and unchanged profile; not IAT-F-SCRATCH"
+    },
+    "IAT-F-LOGIN": {
+      "exact": "installer.a",
+      "different": "installer.b",
+      "case_changed": "Installer.a",
+      "whitespace_changed": "installer.a ",
+      "expected_equal_verifier_with_different_login": "refuse_new_grant"
+    },
+    "IAT-F-BUDGET": {
+      "applied_independently_to": [
+        "reservation",
+        "preparation",
+        "final_completion"
+      ],
+      "observed_boot": 7,
+      "admitted_elapsed_millis": 100000,
+      "native_budget_millis": 30000,
+      "original_deadline_elapsed_millis": 130000,
+      "nested_entry_elapsed_millis": 129000,
+      "nested_entry_expected_deadline_elapsed_millis": 130000,
+      "last_in_budget_elapsed_millis": 129999,
+      "first_out_of_budget_elapsed_millis": 130000
+    },
+    "IAT-F-ACTION-EXPIRY": {
+      "original_boot": 7,
+      "original_created_elapsed_millis": 80000,
+      "original_expiry_elapsed_millis": 150000,
+      "final_operation_admitted_elapsed_millis": 149000,
+      "final_native_deadline_elapsed_millis": 179000,
+      "final_check_at_expiry_elapsed_millis": 150000,
+      "final_check_after_expiry_elapsed_millis": 150001,
+      "changed_boot": 8,
+      "expected_at_or_after_original_expiry": "no_new_grant",
+      "expected_changed_boot": "no_new_grant",
+      "expected_original_expiry_after_every_stage": 150000
+    }
+  },
+  "variants": {
+    "IAT-S-PORTABLE": [
+      "copy_complete_before_clear",
+      "clear_complete_before_copy",
+      "use_complete_before_clear",
+      "clear_complete_before_use",
+      "consumer_entered_then_clear_requested"
+    ],
+    "IAT-V-RESERVATION": [
+      "successful_durable_reservation_and_readback",
+      "original_cooldown_active",
+      "reservation_write_fails",
+      "reservation_readback_fails_or_is_uncertain"
+    ],
+    "IAT-V-PREPARATION": [
+      "success_with_caller_mutation_after_admission",
+      "password_copy_partially_fails",
+      "pbkdf2_fails",
+      "hmac_derivation_fails",
+      "salt_or_verifier_copy_partially_fails",
+      "prepared_delivery_fails",
+      "terminal_close_before_delivery"
+    ],
+    "IAT-V-FINAL": [
+      "all_original_and_current_conditions_valid",
+      "request_changed",
+      "action_changed",
+      "bootstrap_changed",
+      "allocation_changed",
+      "root_changed",
+      "installer_changed",
+      "credential_revision_changed",
+      "delegation_revision_changed",
+      "native_or_key_eligibility_changed",
+      "native_key_changed",
+      "custody_changed",
+      "account_disabled",
+      "reservation_wrong_revoked_or_consumed",
+      "boot_changed",
+      "original_action_expired",
+      "current_issuance_changed",
+      "equal_verifier_different_login",
+      "verifier_first_byte_mismatch",
+      "verifier_last_byte_mismatch"
+    ],
+    "IAT-S-NATIVE": [
+      "duplicate_result_admission",
+      "wrong_original_binding_admission",
+      "reuse_after_cleanup",
+      "final_admission_before_original_scratch_clear",
+      "terminal_close_before_final_admission",
+      "contested_terminal_close_and_final_admission",
+      "partial_final_admission_copy_failure",
+      "final_admission_delivery_failure"
+    ],
+    "IAT-V-RECOVERY": [
+      "nested_budget_entry_for_each_operation",
+      "original_action_expires_with_final_budget_still_valid",
+      "same_boot_reopen_after_reservation",
+      "same_boot_reopen_after_preparation",
+      "changed_boot_reopen",
+      "interruption_after_signing_before_confirmed_retention_readback",
+      "interruption_after_retention_before_delivery",
+      "lost_final_delivery_with_original_outcome_uncertain",
+      "existing_only_recovery_retained_grant_present",
+      "existing_only_recovery_retained_grant_absent"
+    ]
+  },
+  "portable_expected": {
+    "valid_consumer_invocations": 1,
+    "invalid_consumer_invocations": 0,
+    "invalid_scratch_copy_count": 0,
+    "invalid_transfer_result": null,
+    "invalid_caller_buffers": "unchanged",
+    "cleared_copy_or_use": "refuse_without_consumer",
+    "successful_observation": "complete original bytes and exact metadata",
+    "owned_salt_and_verifier_after_clear": "IAT-M-ZERO"
+  },
+  "case_ids": [
+    "IAT-P001",
+    "IAT-P002",
+    "IAT-P003",
+    "IAT-N001",
+    "IAT-N002",
+    "IAT-N003",
+    "IAT-N004",
+    "IAT-N005"
+  ]
+}

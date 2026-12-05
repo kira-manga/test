@@ -173,10 +173,11 @@ internal class SupplierSettlementWrites private constructor(
 }
 
 internal fun supplierInvoiceIndex(cut: PurchasingInvoiceCut, eventId: DomainId, allocationId: DomainId? = null,
-    settlementId: DomainId? = null): PurchasingBody.InvoiceSettlements {
+    settlementId: DomainId? = null, nonCashSettlementId: DomainId? = null): PurchasingBody.InvoiceSettlements {
     val before = cut.settlements.index?.value?.body as? PurchasingBody.InvoiceSettlements
     return PurchasingBody.InvoiceSettlements(cut.invoice.value.id, before?.allocationIds.orEmpty() + listOfNotNull(allocationId),
-        before?.settlementIds.orEmpty() + listOfNotNull(settlementId), eventId)
+        before?.settlementIds.orEmpty() + listOfNotNull(settlementId), eventId,
+        before?.nonCashSettlementIds.orEmpty() + listOfNotNull(nonCashSettlementId))
 }
 
 /**
@@ -194,10 +195,13 @@ internal fun PurchasingReader.observeSupplierSettlementRow(row: PurchasingRow) {
         is PurchasingBody.SupplierPayment -> with(body.value) {
             listOf(id, supplierId, cashMovementId) + listOfNotNull(target.invoiceId, target.allocationId)
         }
+        is PurchasingBody.NonCashSettlement -> with(body.value) {
+            listOf(id, supplierId, invoiceId, evidenceId) + listOfNotNull(allocationId, excessAdvanceId, resolutionEvidenceId)
+        }
         is PurchasingBody.SupplierAdvance -> with(body.value) { listOf(id, supplierId, paymentId) }
         is PurchasingBody.SettlementAllocation -> with(body.value) { listOf(id, invoiceId, supplierId, paymentId) + listOfNotNull(advanceId) }
         is PurchasingBody.AdvanceAllocations -> listOf(body.advanceId) + body.allocationIds
-        is PurchasingBody.InvoiceSettlements -> listOf(body.invoiceId, body.lastEventId) + body.allocationIds + body.settlementIds
+        is PurchasingBody.InvoiceSettlements -> listOf(body.invoiceId, body.lastEventId) + body.allocationIds + body.settlementIds + body.nonCashSettlementIds
         is PurchasingBody.SettlementEvent -> listOf(body.value.id, body.value.basisBefore.supplierSource.id) + listOfNotNull(body.value.invoiceId)
         else -> return
     }

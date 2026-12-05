@@ -1,0 +1,64 @@
+frozen_design,case,variant,bound_method,bounded_jvm_result,full_required_acceptance,remaining_binding
+food-advisory-route-independent-v1,FAR-V1-01,CREATE-BYTES,far01CreateBytesRetainExistingTypedSelectionAndReadKey,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-advisory-route-independent-v1,FAR-V1-01,ADD-BYTES,far01AddBytesRetainExistingTypedSelectionAndReadKey,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-advisory-route-independent-v1,FAR-V1-01,WHITESPACE,far01WhitespaceNormalizesToCanonicalBytesWithIndependentSha256,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-advisory-route-independent-v1,FAR-V1-01,LIST-ORDER,far01TypedPortionListOrderIsPreservedAndChangesIndependentDigest,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-advisory-route-independent-v1,FAR-V1-01,UNKNOWN-KEY,far01UnknownActorKeyIsRejectedAtCodecAndRealReadNormalizer,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-advisory-route-independent-v1,FAR-V1-01,BOUNDS,far01ExactNoteBoundsAndControlCharactersAreRejected,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-advisory-route-independent-v1,FAR-V1-02,AVAILABLE,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-02,ROUTE-MISSING,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-02,ROUTE-INACTIVE,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-02,WAREHOUSE-MISSING,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-02,WAREHOUSE-INACTIVE,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-02,STATION-MISSING,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-02,STATION-INACTIVE,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-02,PAPER,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-02,PAPER-OUT,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-02,KITCHEN-UNAVAILABLE,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-03,RECIPE-MISSING,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-03,SKU-MISMATCH,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-03,CHOICE-INCOMPATIBLE,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-03,MODIFIER-INCOMPATIBLE,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-03,INVALID-QUANTITY,far03LiteralZeroAndNegativeQuantitiesAreRejected,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-advisory-route-independent-v1,FAR-V1-04,GROUPED-TWO,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-04,CURRENT-COMPATIBLE,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-04,BRANCH-CURRENT,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-04,BRANCH-STALE,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-04,TIER-TWO,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-04,INCLUSIVE-14,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-04,EXCLUSIVE-14,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-04,LINE-TAX-HALF-UP,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-04,TAKEAWAY,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-04,CREATE-DELIVERY,far04ExistingCreateDeliveryIsRejected,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-advisory-route-independent-v1,FAR-V1-05,CAPTURE-THEN-ACTIVATE,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-06,WRONG-OWNER-SCOPE,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-06,CURRENT-DENIAL,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-06,STALE-REVISION,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-06,CANCELED-OR-SWITCHED,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-06,STORAGE-FAILURE,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-07,DURABLE-ZERO,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-07,PROTECTED-QUOTE,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-advisory-route-independent-v1,FAR-V1-07,SAVED-GUARDS,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required
+food-preview-normalization-safety-v1,FPN-V1-01,CREATE-JSON-WS,fpn01CreateJsonWhitespaceKeepsCanonicalBytesValuesAndReferenceDigest,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-01,ADD-JSON-WS,fpn01AddJsonWhitespaceKeepsCanonicalBytesValuesAndReferenceDigest,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-02,SPLIT-NUMBER,fpn02SplitNumberIsRejectedWithoutTokenRepair,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-02,SPLIT-NULL,fpn02SplitNullIsRejectedWithoutTokenRepair,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-02,TRAILING-COMMA,fpn02TrailingCommaIsRejected,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-02,MISSING-COMMA,fpn02MissingPortionCommaIsRejected,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-02,UNTERMINATED-STRING,fpn02UnterminatedItemNoteIsRejected,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-02,INVALID-ESCAPE,fpn02IllegalBackslashQEscapeIsRejected,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-02,UTF8-BAD-CONTINUATION,fpn02BadUtf8ContinuationIsRejectedWithoutReplacement,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-02,UTF8-OVERLONG,fpn02OverlongUtf8IsRejectedWithoutReplacement,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-02,NONJSON-NBSP,fpn02NonJsonNbspIsRejected,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-02,NONJSON-VT,fpn02NonJsonVerticalTabIsRejected,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-02,RAW-OVER-BOUND,fpn02Exactly16385RawBytesAreRejectedBeforeTrimming,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-02,ITEM-NOTE-OVER-BOUND,fpn02Exactly241AsciiItemNoteCharactersAreRejectedWithoutClipping,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-02,ESCAPED-CONTROL-NOTE,fpn02EscapedControlItemNoteIsRejectedWithoutDeletion,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-02,REVISION-CONTENT-SPACE,fpn02RevisionContentSpaceIsRejectedWithoutTrimming,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-03,UNKNOWN-FIELD,fpn03UnknownActorFieldIsRejectedWithoutDropping,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-03,REQUIRED-FIELD-MISSING,fpn03MissingRequiredRevisionIsRejectedWithoutDefault,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-03,STRING-CONTENT,fpn03ExactQuotesBackslashUnicodeAndSpacesSurviveFormatting,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-03,LIST-ORDER,fpn03ReversedPortionListAndChangedReferenceDigestSurviveFormatting,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-03,NUMERIC-VALUES,fpn03ChangedRevisionAndQuantityValuesSurviveFormatting,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-04,CANONICAL-COMPATIBILITY,fpn04UntouchedCanonicalStrictCompatibilityAndMalformedRejectionStayStable,PASS,UNBOUND,Genuine protected result/durable zero effects/native/RPC and whole acceptance not executed
+food-preview-normalization-safety-v1,FPN-V1-04,HISTORY-FORMATTING-UNBOUND,,NOT_RUN,UNBOUND,Actual authentic source/profile or protected Master/persistence/native/RPC/history binding required

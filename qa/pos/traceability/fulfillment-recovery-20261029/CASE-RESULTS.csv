@@ -1,0 +1,4 @@
+case_id,variant,supported_method_result,whole_case_result,revision,evidence,remaining
+FUL-HPR-010-V2-S01,RECOVER-ACCESS_DENIED_UNKNOWN,PASS,PARTIAL,5ad392218755d8fc78bc9c1021bf2b55401b1bd8,EVIDENCE.json,"Transient rendered frames; actual master/storage/RPC; original actor/stored body; native platforms"
+FUL-HPR-010-V2-S01,RECOVER-ORIGINAL_APPLIED,PASS,PARTIAL,5ad392218755d8fc78bc9c1021bf2b55401b1bd8,EVIDENCE.json,"Transient rendered frames; actual master/storage/RPC; original actor/stored body; native platforms"
+FUL-HPR-010-V2-S01,RECOVER-ORIGINAL_REJECTED,PASS,PARTIAL,5ad392218755d8fc78bc9c1021bf2b55401b1bd8,EVIDENCE.json,"Transient rendered frames; actual master/storage/RPC; original actor/stored body; native platforms"

@@ -1,0 +1,85 @@
+{
+  "specification": "supplier-invoice-referenced-discrepancy-v1",
+  "version": "1.0",
+  "frozen_date_utc": "2026-11-05",
+  "status": "FROZEN",
+  "execution_status": "NOT RUN",
+  "scope": "Additive supporting expectations for an explicitly referenced original PO line/branch-allocation with different actual supplier goods. Documentary context only; no allocation consumption or approval.",
+  "source_documents": [
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "use": "Local independent verification and immutable expectations; synthetic data; no central execution"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e",
+      "use": "Required non-device integration versus separate device/owner acceptance"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7",
+      "use": "Revision 1.1 sections 3–5 and 9, especially lines 37–41, 55–65 and 103–114"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "use": "Revision 1.0 sections 2.1–2.3 and 5: identity, tenant relationships and authoritative atomic/retry contracts"
+    }
+  ],
+  "preserved_original_freeze": {
+    "manifest_path": "qa/pos/designs/supplier-invoice-discrepancy-capture-v1/source-manifest.json",
+    "manifest_sha256": "2ad9316abfcf64b036aad1989806e10690c67ff1af934fa70eb5081b96cd3faa",
+    "frozen_artifacts": [
+      {
+        "path": "README.md",
+        "sha256": "249e45b3d24db473e606bf4db5c9bf1f331bd23b800ca3644829d7a26fc13bf6"
+      },
+      {
+        "path": "cases.md",
+        "sha256": "5c25ca71f13d3fac4d2bb1770a23265ee3d6a7af1281ecbafaf521b204dfb9ec"
+      },
+      {
+        "path": "fixtures.json",
+        "sha256": "ca6b90645809f2897218db3e5863e571e96acb08c97ae73afd63e409efba8796"
+      }
+    ],
+    "rule": "Original files and SIDC-02 no-allocation/no-PO cases remain unchanged and separately required. This addition cannot satisfy or replace them."
+  },
+  "frozen_artifacts": [
+    {
+      "path": "README.md",
+      "sha256": "183cdb967f14b05d28551107d69f1a439c1ea960d4d3fc98593e7d0eb2ad2c37"
+    },
+    {
+      "path": "cases.md",
+      "sha256": "f5044da78b4d58c49f0900bea91d731e9c3a79de3578daa3cc77fcb09b3a8f8c"
+    },
+    {
+      "path": "fixtures.json",
+      "sha256": "b3aef09b75197111f4d00b628a7065796dd7a8f58abdb80c76bb0fe19a425f41"
+    }
+  ],
+  "cases": [
+    {
+      "id": "SIRD-01",
+      "status": "NOT RUN"
+    },
+    {
+      "id": "SIRD-02",
+      "status": "NOT RUN"
+    },
+    {
+      "id": "SIRD-03",
+      "status": "NOT RUN"
+    }
+  ],
+  "documentary_checks": [
+    "Three stable case IDs and valid fixture JSON",
+    "Independent exact decimal quantities and monetary expectations",
+    "Original freeze and source digest preservation",
+    "New frozen content digests"
+  ],
+  "claim_limit": "No application implementation, tests, builds, integration or device execution performed. No original scenario/gate is marked passing.",
+  "revision_rule": "Preserve frozen files. Corrections require a separately versioned requirements rationale; record results independently."
+}

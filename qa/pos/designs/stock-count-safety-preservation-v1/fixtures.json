@@ -1,0 +1,200 @@
+{
+  "version": "stock-count-safety-preservation-v1",
+  "frozen_on": "2026-11-04",
+  "execution": "NOT RUN",
+  "conventions": {
+    "ids": "Symbolic labels; map consistently to valid domain/operation identities, not literal API payloads.",
+    "quantities": "Exact base-unit decimal strings; reserved units overlap physical units.",
+    "money": "EGP integer minor-unit strings; synthetic recorded outcomes only.",
+    "tax_and_charges": "Explicit synthetic zero-tax/no-charge/no-discount fixture; not a fiscal compliance claim.",
+    "scope": "One locally provisioned branch, one owned-stock warehouse with locations A and B, no central dependency.",
+    "quantity_precision": 0,
+    "now_utc": "2026-11-04T12:00:00Z",
+    "branch_timezone": "Africa/Cairo"
+  },
+  "history": {
+    "sku": "SKU-U",
+    "lot": "LOT-U",
+    "location": "A",
+    "receipt_id": "RECEIPT-ORIGINAL",
+    "received_quantity": "12",
+    "sale_id": "SALE-HISTORICAL",
+    "sold_before_any_safety_restriction": "2",
+    "sale_unit_price_minor": "500",
+    "sale_and_confirmed_collection_minor": "1000",
+    "historical_issue_cost_minor": "400",
+    "current_physical_before_count": "10",
+    "receipt_utc": "2026-10-25T12:00:00Z",
+    "sale_utc": "2026-10-26T12:00:00Z",
+    "originating_count_actor": "INVENTORY-AUTHORIZED",
+    "count_operation": "COUNT-ORIGINAL"
+  },
+  "unsafe_variants": {
+    "RECALL": {
+      "existing_fact": "An active recall expressly covers every unit of qualified LOT-U at every location.",
+      "evidence_id": "RECALL-ORIGINAL",
+      "expires_utc": "2026-11-30T12:00:00Z",
+      "restriction_since_utc": "2026-11-03T12:00:00Z"
+    },
+    "EXPIRED": {
+      "existing_fact": "LOT-U expiry has passed; no expiry correction is requested.",
+      "evidence_id": "EXPIRY-ORIGINAL",
+      "expires_utc": "2026-11-03T12:00:00Z"
+    },
+    "BLOCKED": {
+      "existing_fact": "The ten remaining units at A are blocked by an existing quality restriction.",
+      "evidence_id": "QUALITY-BLOCK-ORIGINAL",
+      "expires_utc": "2026-11-30T12:00:00Z",
+      "restriction_since_utc": "2026-11-03T12:00:00Z"
+    },
+    "QUARANTINED": {
+      "existing_fact": "The ten remaining owned units at A are held in inspection quarantine; no release evidence is supplied by counting.",
+      "evidence_id": "QUARANTINE-ORIGINAL",
+      "original_held_quantity": "10",
+      "expires_utc": "2026-11-30T12:00:00Z",
+      "restriction_since_utc": "2026-11-03T12:00:00Z"
+    }
+  },
+  "fixtures": {
+    "F-COUNT": {
+      "base": "history plus one unsafe_variant",
+      "captured_book_quantity": "10",
+      "observed_quantity": "7",
+      "post_cut_movements": "0",
+      "reserved": "0",
+      "expected": {
+        "adjustment": "-3",
+        "physical": "7",
+        "unsafe_physical": "7",
+        "available": "0",
+        "new_money_effect_minor": "0",
+        "new_sold_quantity": "0"
+      },
+      "bounded_count_matrix": [
+        {"observed": "1", "adjustment": "-9", "physical": "1", "available": "0"},
+        {"observed": "7", "adjustment": "-3", "physical": "7", "available": "0"},
+        {"observed": "10", "adjustment": "0", "physical": "10", "available": "0"}
+      ]
+    },
+    "F-SELECT": {
+      "precondition": "Already-established selection snapshot, not a required count-review outcome.",
+      "sku": "SKU-U",
+      "unsafe_lot": {"lot": "LOT-U", "physical": "7", "reserved": "0"},
+      "eligible_lot": {
+        "lot": "LOT-G",
+        "physical": "6",
+        "reserved": "2",
+        "state": "RELEASED_UNBLOCKED",
+        "expires_utc": "2026-11-30T12:00:00Z"
+      },
+      "expected": {
+        "physical_total": "13",
+        "available": "4",
+        "request_4_allocates_from_G": "4",
+        "request_4_allocates_from_U": "0",
+        "after_request_4_physical": "13",
+        "after_request_4_reserved": "6",
+        "after_request_4_available": "0",
+        "request_5": "REJECT_NO_EFFECTS",
+        "explicit_request_1_from_U": "REJECT_NO_EFFECTS"
+      }
+    },
+    "F-CLAIMS": {
+      "base": "history plus one unsafe_variant",
+      "reservation_id": "RESERVATION-ORIGINAL",
+      "order_id": "ORDER-PENDING",
+      "collection_lock_id": "COLLECTION-LOCK-ORIGINAL",
+      "reservation_created_while_released_utc": "2026-11-02T10:00:00Z",
+      "allocation": {"lot": "LOT-U", "location": "A", "quantity": "4"},
+      "quoted_collection_minor": "2000",
+      "reservation_variants": {
+        "ORDINARY": {
+          "state": "ACTIVE_NOT_EXPIRED",
+          "normal_expiry_utc": "2026-11-05T12:00:00Z",
+          "payment_attempt": "NOT_SUBMITTED"
+        },
+        "UNKNOWN": {
+          "state": "ACTIVE_UNRESOLVED_COLLECTION",
+          "normal_expiry_utc": "2026-11-02T10:15:00Z",
+          "attempt_id": "EXTERNAL-ATTEMPT-ORIGINAL",
+          "attempt_requested_minor": "2000",
+          "actual_external_outcome": "UNKNOWN",
+          "original_collecting_actor": "CASHIER-ORIGINAL"
+        }
+      },
+      "captured_book_quantity": "10",
+      "observed_quantity": "8",
+      "expected": {
+        "adjustment": "-2",
+        "physical": "8",
+        "unsafe_physical": "8",
+        "reserved_claim": "4",
+        "available": "0",
+        "quoted_collection_minor": "2000",
+        "new_charge_refund_or_settlement_effect_minor": "0",
+        "new_sold_quantity": "0"
+      }
+    },
+    "F-CUT": {
+      "base": "history plus RECALL",
+      "cut": "K",
+      "book_at_cut": "10",
+      "observed_at_cut": "7",
+      "later_receipt_id": "RECEIPT-AFTER-CUT",
+      "later_receipt_same_lot_location_A": "5",
+      "later_receipt_state": "HELD_NOT_RELEASED",
+      "book_before_reconciliation": "15",
+      "permitted_first_outcomes": {
+        "VERIFIED_DELTA": {"adjustment": "-3", "physical": "12", "available": "0"},
+        "RECOUNT_REQUIRED": {"adjustment": "0", "book_physical": "15", "available": "0"}
+      },
+      "recount_if_required": {"fresh_book": "15", "observed": "12", "adjustment": "-3"},
+      "expected_completed": {"physical": "12", "unsafe_physical": "12", "available": "0"}
+    },
+    "F-LATER-LOCATION": {
+      "base": "F-COUNT completed for RECALL or EXPIRED only",
+      "before_receipt": {"A": "7", "B": "0"},
+      "new_receipt_id": "RECEIPT-NEW-LOCATION",
+      "new_receipt": {
+        "lot": "LOT-U",
+        "location": "B",
+        "quantity": "5",
+        "state": "HELD_NOT_RELEASED",
+        "same_qualified_lot_and_expiry": true
+      },
+      "release_attempt": {
+        "quantity": "5",
+        "otherwise_valid_permissions_and_inspection": true,
+        "recall_withdrawal": false,
+        "expiry_change": false
+      },
+      "expected": {
+        "A": "7",
+        "B": "5",
+        "physical_total": "12",
+        "available_A": "0",
+        "available_B": "0",
+        "release": "REJECT_NON_SELLABLE_NO_STOCK_EFFECTS",
+        "duplicate_receipt_quantity_delta": "0",
+        "original_count_observed": "7",
+        "original_count_adjustment": "-3",
+        "retry_original_count_quantity_delta": "0",
+        "changed_count_under_original_operation": "6",
+        "changed_payload_result": "REJECT_IDENTITY_CONFLICT_NO_EFFECTS"
+      }
+    },
+    "F-CONFLICT": {
+      "base": "F-CLAIMS with RECALL and UNKNOWN",
+      "book_physical": "10",
+      "observed_physical": "3",
+      "original_reserved_claim": "4",
+      "unknown_collection_requested_minor": "2000",
+      "physical_short_of_claim": "1",
+      "book_discrepancy": "7",
+      "required_available": "0",
+      "workflow_status": "UNRESOLVED_REQUIREMENTS_NOT_AN_EXACT_ACCEPTANCE_CASE",
+      "conditional_if_no_adjustment": {"book_physical": "10", "adjustment": "0"},
+      "conditional_if_separately_authorized_adjustment_posts": {"physical": "3", "adjustment": "-7", "original_claim_evidence": "4"}
+    }
+  }
+}

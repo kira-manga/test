@@ -1,0 +1,147 @@
+{
+  "record_version": "authentication-renewal-room-tcp-supporting-v1",
+  "execution_date_utc": "2026-11-12",
+  "base_revision": "1c9239342891c5a89c01bc5a41ded7f092d94d60",
+  "frozen_files": {
+    "qa/pos/designs/remote-employee-authentication/cases.md": "11733db43b1db894b73ded18006f0a6cdb86a653f0e94917826c16efc80ea46b",
+    "qa/pos/designs/remote-employee-authentication/fixtures.json": "922509c2936525d54f02e541bd9d521d825ab5451fd75dd5e00dec0ea5f7c9ee",
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/wiring/auth-v1/wiring-v3.json": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be"
+  },
+  "latest_executor_files": {
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1Fixture.kt": "fb8e30db7eca95c5022f8bbe9748a0eba29a794758e654104420ec8c665ad20b",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpEndpoint.kt": "e965a728101da66485cb8519668d52c5ddda769519d23a06b92f052e81f94cef",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpFrozenSlicesTest.kt": "c604756250ec15d35134462141e15cf54a2694738bd465d8aa0f38c6d7b6b906",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpRenewalSlice.kt": "1faad51600ef23e0bc0453977f5e6bf3b9d4bbea1bfbb46e0246cbb27cda4944",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpThrottleSlice.kt": "fdc1ce9ae74432f8eb95a6bd6a5481a70309f75da4b6cba08670ca0c163535eb"
+  },
+  "compile_failure": {
+    "source_revision": "1e1d150723bafeef37ab0739f82481a3ecb18b96",
+    "build_result": "BUILD FAILED in 1m 8s",
+    "tests_executed": 0,
+    "build_log_sha256": "ca394240894acaf279814c950a820461f8f58b52a643035fe311dc4264a3ccc4",
+    "correction_record": "compile-correction-binding.json"
+  },
+  "first_execution": {
+    "source_revision": "9f8284a9ea84f8c02e9e6331922430223106195b",
+    "clean_at_execution": true,
+    "started_at_utc": "2026-11-12T00:02:34.231117+00:00",
+    "command": "POS_DISPOSABLE_TCP_NAMESPACE=true ./gradlew :core:database:jvmTest --tests 'com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest' --tests 'com.ukkera.pos.database.RoomAuthenticationReopenFrozenSlicesTest' --tests 'com.ukkera.pos.database.AuthV1StoredServiceFrozenSlicesTest' --tests 'com.ukkera.pos.database.RoomAuthenticationClientRetirementFrozenSlicesTest' --tests 'com.ukkera.pos.database.RoomAuthenticationObservationRaceFrozenSlicesTest' --tests 'com.ukkera.pos.database.RoomAdministrationClientRetirementFrozenSlicesTest' --console=plain",
+    "build_result": "BUILD FAILED in 4m 30s",
+    "counts": {
+      "tests": 20,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "suites": [
+      {
+        "suite": "AuthV1StoredServiceFrozenSlicesTest[jvm]",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "sha256": "863d84614b62dcbf5d755351520b5ca6e77fd1ea39a73d6c7f1af6f2615789cd"
+      },
+      {
+        "suite": "RoomAdministrationClientRetirementFrozenSlicesTest[jvm]",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "sha256": "719810a08a577b8755beb8f6994e1f01e4219e9330e723db3df88067ddf28043"
+      },
+      {
+        "suite": "RoomAuthenticationClientRetirementFrozenSlicesTest[jvm]",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "sha256": "c6973591bf03576612577656addae6696c98cd0db1bbe56d45b2d7fa1025a2fb"
+      },
+      {
+        "suite": "RoomAuthenticationObservationRaceFrozenSlicesTest[jvm]",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "sha256": "dfff22f37e62c8da363af503e60a39e95365ec00fb42fc3610be40166350298e"
+      },
+      {
+        "suite": "RoomAuthenticationReopenFrozenSlicesTest[jvm]",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "sha256": "3a3c81394e79efb961fcdecd6c93d04882a44d7037c2029a40a11d3031bd673b"
+      },
+      {
+        "suite": "RoomAuthenticationTcpFrozenSlicesTest[jvm]",
+        "tests": 6,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0,
+        "sha256": "fc778ea61ffc3910f678c6afd481b80b78ff8e77545e8d6a640a0397c354f15a"
+      }
+    ],
+    "build_log_sha256": "3395e899c5025330109994b72e32103729ee3b2e199d828da0c381a346244cac",
+    "interpretation": "New renewal executor did not catch the official SDK RpcFailure(kind=Unauthorized) from the intended old-binding refusal. Both original and successor Room issuance snapshots were observed; later assertions were not reached. Host subsequently timed out waiting for the failed Client and completed grouped close.",
+    "correction_record": "refusal-correction-binding.json"
+  },
+  "corrected_execution": {
+    "source_revision": "6b2dba8431eb1cbe182588b9ca57fa2a2a443342",
+    "clean_at_execution": true,
+    "started_at_utc": "2026-11-12T00:08:37.040328+00:00",
+    "command": "POS_DISPOSABLE_TCP_NAMESPACE=true ./gradlew :core:database:jvmTest --tests 'com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest.rempR05_samePhysicalSuccessorBindingAndRetainedWorkLineage' --console=plain",
+    "build_result": "BUILD SUCCESSFUL in 1m 49s",
+    "build_log_sha256": "4d870eeec0f0d0184b2ddbc66053f88a895d28d9ca9c6db3aa18a86291cb2f7b",
+    "counts": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "suites": [
+      {
+        "suite": "RoomAuthenticationTcpFrozenSlicesTest[jvm]",
+        "xml": "TEST-com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest.xml",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": "7.75",
+        "timestamp": "2026-11-12T00:10:19.916Z",
+        "sha256": "c43e5f2dfb2ee4929919a5b73c26f8da345dc0d3dbfa8c1568a13a060e2c39db",
+        "methods": [
+          "rempR05_samePhysicalSuccessorBindingAndRetainedWorkLineage[jvm]"
+        ]
+      }
+    ],
+    "retained_fixture": {
+      "confirmed_close_events": 1,
+      "observation_sha256": "4c308f52948f37098791e9530b046124196e5a866121ed7ac9189fedc2e539ea",
+      "database_sha256": "7450da74a65412f18ec3550f11be17f975d318a5d221233f11e0792017484f2f"
+    }
+  },
+  "latest_outcomes": {
+    "distinct_methods": 20,
+    "passed": 20,
+    "source_runs": 2,
+    "single_twenty_method_green_run": false,
+    "interpretation": "Nineteen unchanged methods passed at 9f8284a9; only the new method was rerun and passed at 6b2dba84. The earlier compile and execution failures remain retained."
+  },
+  "invariants": {
+    "frozen_files_unchanged": true,
+    "production_sources_unchanged": true,
+    "no_owned_authentication_veth_in_parent_namespace_after_run": true
+  },
+  "limits": [
+    "Supporting REMP-R05 observables only; full case remains open.",
+    "The scoped procedure and native-admission-to-SDK association are test-only; no production authentication ingress, native registration or original Host/Client owner.",
+    "The same real grouped principal factory is accessed by JVM test reflection only, not by an accepting production seam or replacement verifier.",
+    "Clock, initial provisioning, keys and peer admission are synthetic; actual Room, JVM password verifier, official strict OrganizationLan TCP and SDK physical callback run.",
+    "No v2 CURRENT reclamation, client credential-journal adoption, output/revocation race, populated business/custody baseline, process reboot/crash, native signing/storage, installed platform or owner acceptance.",
+    "Ephemeral JCA keys remain in the test JVM. Retained ciphertext is not a reusable native-restart fixture.",
+    "No Actions, native campaign, financial redispatch or repository visibility change."
+  ]
+}

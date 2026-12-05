@@ -59,6 +59,14 @@ public class LocalJournalCollectionHandler(
     override fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
         profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && normalize(normalized) == normalized &&
             LocalCollectionCommandCodecV3.decode(normalized) is LocalCollectionRequestV3.ApplyObservation
+    /** HELD cashier preview: the paid Start, its retained original and observation only.
+     * RecordResolution (unresolved-payment recovery) refuses before effects. */
+    override fun supportsSettledCheckpointRetailCashierPreview(normalized: StoredBytes): Boolean =
+        normalize(normalized) == normalized && when (LocalCollectionCommandCodecV3.decode(normalized)) {
+            is LocalCollectionRequestV3.Start, is LocalCollectionRequestV3.RecordOriginal,
+            is LocalCollectionRequestV3.ApplyObservation -> true
+            is LocalCollectionRequestV3.RecordResolution -> false
+        }
     override fun supportsRpcPhysicalRetainedResult(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
         profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && normalize(normalized) == normalized &&
             LocalCollectionCommandCodecV3.decode(normalized).let { it is LocalCollectionRequestV3.Start || it is LocalCollectionRequestV3.RecordResolution }
@@ -87,7 +95,7 @@ public class LocalJournalCollectionHandler(
 
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedMutation {
         requireRetailContext(normalized, view, context, key)
-        val loan = commerceLoan(view, stock, tenderPolicies)
+        val loan = commerceLoan(view, stock, tenderPolicies, originalSources)
         return when (val request = LocalCollectionCommandCodecV3.decode(normalized)) {
             is LocalCollectionRequestV3.Start -> prepareRetailPaymentStart(request, loan, context, stock, tenderSource, participantsSource)
             is LocalCollectionRequestV3.RecordOriginal -> prepareRetailFact(request.target, LocalJournalFactPhaseV3.ORIGINAL, normalized, loan, context)

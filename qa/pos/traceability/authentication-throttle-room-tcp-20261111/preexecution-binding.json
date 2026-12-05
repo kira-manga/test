@@ -1,0 +1,16 @@
+{
+  "parent_revision": "eb00482be450d1762f4af4e1eafce915a0721df8",
+  "frozen_files": {
+    "qa/pos/designs/remote-employee-authentication/cases.md": "11733db43b1db894b73ded18006f0a6cdb86a653f0e94917826c16efc80ea46b",
+    "qa/pos/designs/remote-employee-authentication/fixtures.json": "922509c2936525d54f02e541bd9d521d825ab5451fd75dd5e00dec0ea5f7c9ee",
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/wiring/auth-v1/wiring-v3.json": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be"
+  },
+  "executor_files": {
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1Fixture.kt": "f2f8a959a3b00abf18ad2dd8fa302f51ea698032f578f598100eef22bc700688",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpEndpoint.kt": "6e2ed2b84da64149396cbc2be9d19e73ea114f8fc71436fca4f625ea4adf278f",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpFrozenSlicesTest.kt": "f65aa5e269c4dec55cf9ddc308e596217ce4ae03c89c767932fd867a3808511a",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpThrottleSlice.kt": "cb54ae40c07ec11bb26efdaf9169b20356ee48e62926b3c2c5b7dcb0814cc0ba"
+  },
+  "scope": "REMP-R03 wrong-password and REMP-R04 exact delay/equality/valid-match supporting slices; unchanged freeze; synthetic clock/keys/peer-to-fixture mapping; actual JVM hasher, grouped Room service and official strict TCP; no full-case/native qualification"
+}

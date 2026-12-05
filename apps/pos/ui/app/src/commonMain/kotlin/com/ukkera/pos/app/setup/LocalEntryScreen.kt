@@ -74,7 +74,7 @@ public fun LocalEntryScreen(language: AppLanguage, onLanguageChange: (AppLanguag
 /** An unavailable binding cannot become an empty/new installation or a restart-success claim. */
 @Composable
 public fun LocalSetupConnectionScreen(phase: LocalSetupConnectionPhase, language: AppLanguage,
-    onLanguageChange: (AppLanguage) -> Unit, onRetry: () -> Unit, onBack: () -> Unit) {
+    onLanguageChange: (AppLanguage) -> Unit, onRetry: (() -> Unit)? = null, onBack: () -> Unit) {
     EntryLayout(language, onLanguageChange) {
         SectionHeading(entryText(language, "Local setup connection", "الاتصال بالإعداد المحلي"))
         if (phase == LocalSetupConnectionPhase.CONNECTING) {
@@ -85,8 +85,14 @@ public fun LocalSetupConnectionScreen(phase: LocalSetupConnectionPhase, language
             Notice(entryText(language,
                 "The original setup controller is not available. No new owner, files or credentials have been substituted. A retiring or uncertain owner must finish its actual close before replacement is permitted.",
                 "منسق الإعداد الأصلي غير متاح. لم يُستبدل بمالك أو ملفات أو بيانات اعتماد جديدة. يجب أن يُتم المالك الجاري إغلاقه أو غير المحسوم إغلاقه الفعلي قبل السماح باستبداله."), caution = true)
-            OutlinedButton(onClick = onRetry, modifier = Modifier.fillMaxWidth().touchTarget()) {
-                Text(entryText(language, "Reconnect to setup", "إعادة الاتصال بالإعداد"))
+            if (onRetry != null) {
+                OutlinedButton(onClick = onRetry, modifier = Modifier.fillMaxWidth().touchTarget()) {
+                    Text(entryText(language, "Reconnect to setup", "إعادة الاتصال بالإعداد"))
+                }
+            } else {
+                Notice(entryText(language,
+                    "This process does not have an installed native setup service to reconnect to. Return to device choices to use another available route.",
+                    "لا تتوفر في هذه العملية خدمة إعداد أصلية مثبتة لإعادة الاتصال بها. عُد إلى خيارات الجهاز لاستخدام مسار متاح آخر."))
             }
         }
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().touchTarget()) {

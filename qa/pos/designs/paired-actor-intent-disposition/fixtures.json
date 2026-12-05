@@ -1,0 +1,1954 @@
+{
+  "design": "paired-actor-intent-disposition",
+  "version": 1,
+  "specification_state": "FROZEN",
+  "execution_status": "NOT RUN",
+  "tested_revision": null,
+  "fixture_kind": "Isolated synthetic requirements-only data; native prerequisites must be obtained genuinely.",
+  "decision_label_semantics": {
+    "ALLOCATE_NEW_ORIGINAL": "Eligible for exactly one native original allocation only after genuine complete-ledger absence/current identity; classification performs no allocation.",
+    "ATTEMPT_ORIGINAL_REOPEN": "Attempt only the retained exact original with the explicitly selected existing-open semantics.",
+    "ATTEMPT_ORIGINAL_RECOVER": "Attempt only the retained exact original with the explicitly selected original recovery semantics.",
+    "REFUSE": "No permitted opening/allocation; do not fall back, infer pristine history or alter originals."
+  },
+  "identifiers": {
+    "branch": "11111111-1111-4111-8111-111111111111",
+    "device_D": "22222222-2222-4222-8222-222222222222",
+    "employee_A": "33333333-3333-4333-8333-333333333333",
+    "employee_B": "44444444-4444-4444-8444-444444444444",
+    "original_operation_O": "55555555-5555-4555-8555-555555555555",
+    "usage": "Identifiers are synthetic fixture labels, not trusted identity or approval evidence."
+  },
+  "fixtures": {
+    "F-CLASSIFY": {
+      "capacities": [
+        1,
+        3
+      ],
+      "pure_classification": true,
+      "all_actual_native_and_business_effects": 0,
+      "capacity_is_synthetic_not_production_limit": true
+    },
+    "F-SELECT": {
+      "all_other_original_selection_fields_fixed": true,
+      "pairs": [
+        {
+          "id": "SEL-ENROLL-ENROLL",
+          "device_action": "ENROLL",
+          "actor_action": "ENROLL"
+        },
+        {
+          "id": "SEL-ENROLL-REOPEN",
+          "device_action": "ENROLL",
+          "actor_action": "REOPEN"
+        },
+        {
+          "id": "SEL-ENROLL-RECOVER",
+          "device_action": "ENROLL",
+          "actor_action": "RECOVER"
+        },
+        {
+          "id": "SEL-REOPEN-ENROLL",
+          "device_action": "REOPEN",
+          "actor_action": "ENROLL"
+        },
+        {
+          "id": "SEL-REOPEN-REOPEN",
+          "device_action": "REOPEN",
+          "actor_action": "REOPEN"
+        },
+        {
+          "id": "SEL-REOPEN-RECOVER",
+          "device_action": "REOPEN",
+          "actor_action": "RECOVER"
+        },
+        {
+          "id": "SEL-RECOVER-ENROLL",
+          "device_action": "RECOVER",
+          "actor_action": "ENROLL"
+        },
+        {
+          "id": "SEL-RECOVER-REOPEN",
+          "device_action": "RECOVER",
+          "actor_action": "REOPEN"
+        },
+        {
+          "id": "SEL-RECOVER-RECOVER",
+          "device_action": "RECOVER",
+          "actor_action": "RECOVER"
+        }
+      ],
+      "same_original_target": "T-ONE",
+      "authority": "NONE; controlled selection fixture only"
+    },
+    "F-LEGACY": {
+      "omitted_argument_means_existing_source_caller_compatibility": true,
+      "interactive_review_is_separately_required": true
+    },
+    "F-REVIEW": {
+      "new_interactive_flow_requires_both_explicit_reviews": true,
+      "complete_review_does_not_establish_custody_or_authority": true
+    },
+    "F-LATE": {
+      "base_pair": "SEL-REOPEN-ENROLL",
+      "schedule": [
+        "CAPTURE_OLD_SELECTION",
+        "DELAY_CONTROLLED_RESULT",
+        "CHANGE_SELECTION",
+        "RETIRE_OLD_OWNER",
+        "DELIVER_OLD_RESULT"
+      ],
+      "controlled_result_is_not_actual_master_current": true
+    },
+    "F-NATIVE-ABSENT": {
+      "device_ledger": "Existing original genuinely authenticated complete protected ledger",
+      "actor_B": "Qualified absent allocation; absence from a file alone is insufficient",
+      "capacity_and_count": "Capture actual declared finite C and authenticated n; below capacity for permitted ENROLL",
+      "device_actions": [
+        "REOPEN",
+        "RECOVER"
+      ],
+      "actor_action": "ENROLL",
+      "required_current": "Fresh actual Master Current for exact actor/device/branch/session on same retained approved original connection",
+      "new_original_allocation_delta_on_success": 1,
+      "resource_attempts_before_complete_allocation_readback": 0
+    },
+    "F-NATIVE-PRESENT": {
+      "actor": "Exact retained original X",
+      "business_evidence": "Original actor/operation/digest/pending or committed O retained",
+      "existing_actor_enroll_outside_live_reuse": "REFUSE",
+      "new_allocation_delta_for_existing_open_recovery": 0
+    },
+    "F-ALLOCATION-FAULT": {
+      "variants": [
+        "BEFORE_WRITE_ACCEPTANCE",
+        "ACCEPTED_WRITE_OR_FORCE_UNCERTAIN",
+        "DURABLE_ALLOCATION_READBACK_FAILED",
+        "CANCEL_AFTER_ACCEPTANCE",
+        "CANCEL_AFTER_COMPLETE_READBACK",
+        "FIRST_ACTOR_RESOURCE_WRITE_UNCERTAIN"
+      ],
+      "unknown_write_is_not_absence": true,
+      "accepted_original_remains_owned_until_settled": true,
+      "canceled_old_supplier_publications": 0
+    },
+    "F-CURRENT": {
+      "invalid_variants": [
+        "MISSING_CURRENT",
+        "CACHED_CURRENT_ONLY",
+        "CALLER_ACTOR_ONLY",
+        "OTHER_ACTOR",
+        "OTHER_DEVICE",
+        "OTHER_BRANCH",
+        "OTHER_SESSION",
+        "REVOKED_EMPLOYEE_SESSION_OR_ADMISSION",
+        "DIFFERENT_ORIGINAL_PHYSICAL_CONNECTION",
+        "LATE_CURRENT_AFTER_RETIREMENT"
+      ],
+      "barrier": "Before any accepted actor allocation or journal acquisition",
+      "expected_actor_acquisitions_allocations_and_publications": 0
+    },
+    "F-LEDGER-FAULT": {
+      "invalid_variants": [
+        "MISSING_DEVICE_LEDGER",
+        "CORRUPT_OR_INCOMPLETE_LEDGER",
+        "CONFLICTING_OBSERVATIONS",
+        "WRONG_OWNER_KEY_OR_BRANCH",
+        "RETIRED_CUSTODY",
+        "UNKNOWN_ORIGINAL_CLOSE",
+        "EXISTING_DEVICE_SELECTED_AS_PRISTINE_ENROLL"
+      ],
+      "expected_new_or_replacement_device_and_actor_histories": 0
+    },
+    "F-SWITCH-RESTART": {
+      "initial_live_actor": "A",
+      "new_explicit_actor": "B",
+      "same_live_actor_reuse": "Allowed only for exact original live owner in same selection; not a second enrollment",
+      "restart_automatic_login_enroll_and_business_dispatch": 0,
+      "retained_original_enroll_after_restart": "REFUSE",
+      "existing_original_reopen_recover_allocation_delta": 0
+    }
+  },
+  "classification_variants": [
+    {
+      "id": "PAD-S001-C1-NNEG1-ABSENT-ENROLL",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": -1,
+      "actor_allocation_present": false,
+      "selected_actor_action": "ENROLL",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-NNEG1-ABSENT-REOPEN",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": -1,
+      "actor_allocation_present": false,
+      "selected_actor_action": "REOPEN",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-NNEG1-ABSENT-RECOVER",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": -1,
+      "actor_allocation_present": false,
+      "selected_actor_action": "RECOVER",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-NNEG1-PRESENT-ENROLL",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": -1,
+      "actor_allocation_present": true,
+      "selected_actor_action": "ENROLL",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-NNEG1-PRESENT-REOPEN",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": -1,
+      "actor_allocation_present": true,
+      "selected_actor_action": "REOPEN",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-NNEG1-PRESENT-RECOVER",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": -1,
+      "actor_allocation_present": true,
+      "selected_actor_action": "RECOVER",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-N0-ABSENT-ENROLL",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": 0,
+      "actor_allocation_present": false,
+      "selected_actor_action": "ENROLL",
+      "expected_classification": "ALLOCATE_NEW_ORIGINAL",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-N0-ABSENT-REOPEN",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": 0,
+      "actor_allocation_present": false,
+      "selected_actor_action": "REOPEN",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-N0-ABSENT-RECOVER",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": 0,
+      "actor_allocation_present": false,
+      "selected_actor_action": "RECOVER",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-N0-PRESENT-ENROLL",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": 0,
+      "actor_allocation_present": true,
+      "selected_actor_action": "ENROLL",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-N0-PRESENT-REOPEN",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": 0,
+      "actor_allocation_present": true,
+      "selected_actor_action": "REOPEN",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-N0-PRESENT-RECOVER",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": 0,
+      "actor_allocation_present": true,
+      "selected_actor_action": "RECOVER",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-N1-ABSENT-ENROLL",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": 1,
+      "actor_allocation_present": false,
+      "selected_actor_action": "ENROLL",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-N1-ABSENT-REOPEN",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": 1,
+      "actor_allocation_present": false,
+      "selected_actor_action": "REOPEN",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-N1-ABSENT-RECOVER",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": 1,
+      "actor_allocation_present": false,
+      "selected_actor_action": "RECOVER",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-N1-PRESENT-ENROLL",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": 1,
+      "actor_allocation_present": true,
+      "selected_actor_action": "ENROLL",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-N1-PRESENT-REOPEN",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": 1,
+      "actor_allocation_present": true,
+      "selected_actor_action": "REOPEN",
+      "expected_classification": "ATTEMPT_ORIGINAL_REOPEN",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-N1-PRESENT-RECOVER",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": 1,
+      "actor_allocation_present": true,
+      "selected_actor_action": "RECOVER",
+      "expected_classification": "ATTEMPT_ORIGINAL_RECOVER",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-N2-ABSENT-ENROLL",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": 2,
+      "actor_allocation_present": false,
+      "selected_actor_action": "ENROLL",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-N2-ABSENT-REOPEN",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": 2,
+      "actor_allocation_present": false,
+      "selected_actor_action": "REOPEN",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-N2-ABSENT-RECOVER",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": 2,
+      "actor_allocation_present": false,
+      "selected_actor_action": "RECOVER",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-N2-PRESENT-ENROLL",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": 2,
+      "actor_allocation_present": true,
+      "selected_actor_action": "ENROLL",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-N2-PRESENT-REOPEN",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": 2,
+      "actor_allocation_present": true,
+      "selected_actor_action": "REOPEN",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C1-N2-PRESENT-RECOVER",
+      "case_id": "PAD-S001",
+      "capacity": 1,
+      "allocation_count": 2,
+      "actor_allocation_present": true,
+      "selected_actor_action": "RECOVER",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-NNEG1-ABSENT-ENROLL",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": -1,
+      "actor_allocation_present": false,
+      "selected_actor_action": "ENROLL",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-NNEG1-ABSENT-REOPEN",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": -1,
+      "actor_allocation_present": false,
+      "selected_actor_action": "REOPEN",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-NNEG1-ABSENT-RECOVER",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": -1,
+      "actor_allocation_present": false,
+      "selected_actor_action": "RECOVER",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-NNEG1-PRESENT-ENROLL",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": -1,
+      "actor_allocation_present": true,
+      "selected_actor_action": "ENROLL",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-NNEG1-PRESENT-REOPEN",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": -1,
+      "actor_allocation_present": true,
+      "selected_actor_action": "REOPEN",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-NNEG1-PRESENT-RECOVER",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": -1,
+      "actor_allocation_present": true,
+      "selected_actor_action": "RECOVER",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N0-ABSENT-ENROLL",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 0,
+      "actor_allocation_present": false,
+      "selected_actor_action": "ENROLL",
+      "expected_classification": "ALLOCATE_NEW_ORIGINAL",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N0-ABSENT-REOPEN",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 0,
+      "actor_allocation_present": false,
+      "selected_actor_action": "REOPEN",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N0-ABSENT-RECOVER",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 0,
+      "actor_allocation_present": false,
+      "selected_actor_action": "RECOVER",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N0-PRESENT-ENROLL",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 0,
+      "actor_allocation_present": true,
+      "selected_actor_action": "ENROLL",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N0-PRESENT-REOPEN",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 0,
+      "actor_allocation_present": true,
+      "selected_actor_action": "REOPEN",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N0-PRESENT-RECOVER",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 0,
+      "actor_allocation_present": true,
+      "selected_actor_action": "RECOVER",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N1-ABSENT-ENROLL",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 1,
+      "actor_allocation_present": false,
+      "selected_actor_action": "ENROLL",
+      "expected_classification": "ALLOCATE_NEW_ORIGINAL",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N1-ABSENT-REOPEN",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 1,
+      "actor_allocation_present": false,
+      "selected_actor_action": "REOPEN",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N1-ABSENT-RECOVER",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 1,
+      "actor_allocation_present": false,
+      "selected_actor_action": "RECOVER",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N1-PRESENT-ENROLL",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 1,
+      "actor_allocation_present": true,
+      "selected_actor_action": "ENROLL",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N1-PRESENT-REOPEN",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 1,
+      "actor_allocation_present": true,
+      "selected_actor_action": "REOPEN",
+      "expected_classification": "ATTEMPT_ORIGINAL_REOPEN",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N1-PRESENT-RECOVER",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 1,
+      "actor_allocation_present": true,
+      "selected_actor_action": "RECOVER",
+      "expected_classification": "ATTEMPT_ORIGINAL_RECOVER",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N2-ABSENT-ENROLL",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 2,
+      "actor_allocation_present": false,
+      "selected_actor_action": "ENROLL",
+      "expected_classification": "ALLOCATE_NEW_ORIGINAL",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N2-ABSENT-REOPEN",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 2,
+      "actor_allocation_present": false,
+      "selected_actor_action": "REOPEN",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N2-ABSENT-RECOVER",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 2,
+      "actor_allocation_present": false,
+      "selected_actor_action": "RECOVER",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N2-PRESENT-ENROLL",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 2,
+      "actor_allocation_present": true,
+      "selected_actor_action": "ENROLL",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N2-PRESENT-REOPEN",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 2,
+      "actor_allocation_present": true,
+      "selected_actor_action": "REOPEN",
+      "expected_classification": "ATTEMPT_ORIGINAL_REOPEN",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N2-PRESENT-RECOVER",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 2,
+      "actor_allocation_present": true,
+      "selected_actor_action": "RECOVER",
+      "expected_classification": "ATTEMPT_ORIGINAL_RECOVER",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N3-ABSENT-ENROLL",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 3,
+      "actor_allocation_present": false,
+      "selected_actor_action": "ENROLL",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N3-ABSENT-REOPEN",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 3,
+      "actor_allocation_present": false,
+      "selected_actor_action": "REOPEN",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N3-ABSENT-RECOVER",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 3,
+      "actor_allocation_present": false,
+      "selected_actor_action": "RECOVER",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N3-PRESENT-ENROLL",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 3,
+      "actor_allocation_present": true,
+      "selected_actor_action": "ENROLL",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N3-PRESENT-REOPEN",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 3,
+      "actor_allocation_present": true,
+      "selected_actor_action": "REOPEN",
+      "expected_classification": "ATTEMPT_ORIGINAL_REOPEN",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N3-PRESENT-RECOVER",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 3,
+      "actor_allocation_present": true,
+      "selected_actor_action": "RECOVER",
+      "expected_classification": "ATTEMPT_ORIGINAL_RECOVER",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N4-ABSENT-ENROLL",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 4,
+      "actor_allocation_present": false,
+      "selected_actor_action": "ENROLL",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N4-ABSENT-REOPEN",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 4,
+      "actor_allocation_present": false,
+      "selected_actor_action": "REOPEN",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N4-ABSENT-RECOVER",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 4,
+      "actor_allocation_present": false,
+      "selected_actor_action": "RECOVER",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N4-PRESENT-ENROLL",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 4,
+      "actor_allocation_present": true,
+      "selected_actor_action": "ENROLL",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N4-PRESENT-REOPEN",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 4,
+      "actor_allocation_present": true,
+      "selected_actor_action": "REOPEN",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S001-C3-N4-PRESENT-RECOVER",
+      "case_id": "PAD-S001",
+      "capacity": 3,
+      "allocation_count": 4,
+      "actor_allocation_present": true,
+      "selected_actor_action": "RECOVER",
+      "expected_classification": "REFUSE",
+      "expected_actual_allocation_delta": 0,
+      "expected_actual_actor_resource_attempts": 0,
+      "establishes_native_authority": false,
+      "status": "NOT RUN"
+    }
+  ],
+  "selection_comparison_variants": [
+    {
+      "id": "PAD-S002-SEL-ENROLL-ENROLL-SEL-ENROLL-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-ENROLL",
+      "right": "SEL-ENROLL-ENROLL",
+      "expected_same_selection": true,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-ENROLL-SEL-ENROLL-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-ENROLL",
+      "right": "SEL-ENROLL-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-ENROLL-SEL-ENROLL-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-ENROLL",
+      "right": "SEL-ENROLL-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-ENROLL-SEL-REOPEN-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-ENROLL",
+      "right": "SEL-REOPEN-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-ENROLL-SEL-REOPEN-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-ENROLL",
+      "right": "SEL-REOPEN-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-ENROLL-SEL-REOPEN-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-ENROLL",
+      "right": "SEL-REOPEN-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-ENROLL-SEL-RECOVER-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-ENROLL",
+      "right": "SEL-RECOVER-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-ENROLL-SEL-RECOVER-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-ENROLL",
+      "right": "SEL-RECOVER-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-ENROLL-SEL-RECOVER-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-ENROLL",
+      "right": "SEL-RECOVER-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-REOPEN-SEL-ENROLL-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-REOPEN",
+      "right": "SEL-ENROLL-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-REOPEN-SEL-ENROLL-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-REOPEN",
+      "right": "SEL-ENROLL-REOPEN",
+      "expected_same_selection": true,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-REOPEN-SEL-ENROLL-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-REOPEN",
+      "right": "SEL-ENROLL-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-REOPEN-SEL-REOPEN-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-REOPEN",
+      "right": "SEL-REOPEN-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-REOPEN-SEL-REOPEN-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-REOPEN",
+      "right": "SEL-REOPEN-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-REOPEN-SEL-REOPEN-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-REOPEN",
+      "right": "SEL-REOPEN-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-REOPEN-SEL-RECOVER-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-REOPEN",
+      "right": "SEL-RECOVER-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-REOPEN-SEL-RECOVER-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-REOPEN",
+      "right": "SEL-RECOVER-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-REOPEN-SEL-RECOVER-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-REOPEN",
+      "right": "SEL-RECOVER-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-RECOVER-SEL-ENROLL-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-RECOVER",
+      "right": "SEL-ENROLL-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-RECOVER-SEL-ENROLL-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-RECOVER",
+      "right": "SEL-ENROLL-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-RECOVER-SEL-ENROLL-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-RECOVER",
+      "right": "SEL-ENROLL-RECOVER",
+      "expected_same_selection": true,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-RECOVER-SEL-REOPEN-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-RECOVER",
+      "right": "SEL-REOPEN-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-RECOVER-SEL-REOPEN-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-RECOVER",
+      "right": "SEL-REOPEN-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-RECOVER-SEL-REOPEN-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-RECOVER",
+      "right": "SEL-REOPEN-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-RECOVER-SEL-RECOVER-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-RECOVER",
+      "right": "SEL-RECOVER-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-RECOVER-SEL-RECOVER-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-RECOVER",
+      "right": "SEL-RECOVER-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-ENROLL-RECOVER-SEL-RECOVER-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-ENROLL-RECOVER",
+      "right": "SEL-RECOVER-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-ENROLL-SEL-ENROLL-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-ENROLL",
+      "right": "SEL-ENROLL-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-ENROLL-SEL-ENROLL-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-ENROLL",
+      "right": "SEL-ENROLL-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-ENROLL-SEL-ENROLL-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-ENROLL",
+      "right": "SEL-ENROLL-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-ENROLL-SEL-REOPEN-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-ENROLL",
+      "right": "SEL-REOPEN-ENROLL",
+      "expected_same_selection": true,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-ENROLL-SEL-REOPEN-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-ENROLL",
+      "right": "SEL-REOPEN-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-ENROLL-SEL-REOPEN-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-ENROLL",
+      "right": "SEL-REOPEN-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-ENROLL-SEL-RECOVER-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-ENROLL",
+      "right": "SEL-RECOVER-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-ENROLL-SEL-RECOVER-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-ENROLL",
+      "right": "SEL-RECOVER-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-ENROLL-SEL-RECOVER-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-ENROLL",
+      "right": "SEL-RECOVER-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-REOPEN-SEL-ENROLL-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-REOPEN",
+      "right": "SEL-ENROLL-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-REOPEN-SEL-ENROLL-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-REOPEN",
+      "right": "SEL-ENROLL-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-REOPEN-SEL-ENROLL-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-REOPEN",
+      "right": "SEL-ENROLL-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-REOPEN-SEL-REOPEN-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-REOPEN",
+      "right": "SEL-REOPEN-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-REOPEN-SEL-REOPEN-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-REOPEN",
+      "right": "SEL-REOPEN-REOPEN",
+      "expected_same_selection": true,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-REOPEN-SEL-REOPEN-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-REOPEN",
+      "right": "SEL-REOPEN-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-REOPEN-SEL-RECOVER-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-REOPEN",
+      "right": "SEL-RECOVER-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-REOPEN-SEL-RECOVER-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-REOPEN",
+      "right": "SEL-RECOVER-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-REOPEN-SEL-RECOVER-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-REOPEN",
+      "right": "SEL-RECOVER-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-RECOVER-SEL-ENROLL-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-RECOVER",
+      "right": "SEL-ENROLL-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-RECOVER-SEL-ENROLL-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-RECOVER",
+      "right": "SEL-ENROLL-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-RECOVER-SEL-ENROLL-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-RECOVER",
+      "right": "SEL-ENROLL-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-RECOVER-SEL-REOPEN-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-RECOVER",
+      "right": "SEL-REOPEN-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-RECOVER-SEL-REOPEN-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-RECOVER",
+      "right": "SEL-REOPEN-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-RECOVER-SEL-REOPEN-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-RECOVER",
+      "right": "SEL-REOPEN-RECOVER",
+      "expected_same_selection": true,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-RECOVER-SEL-RECOVER-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-RECOVER",
+      "right": "SEL-RECOVER-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-RECOVER-SEL-RECOVER-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-RECOVER",
+      "right": "SEL-RECOVER-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-REOPEN-RECOVER-SEL-RECOVER-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-REOPEN-RECOVER",
+      "right": "SEL-RECOVER-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-ENROLL-SEL-ENROLL-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-ENROLL",
+      "right": "SEL-ENROLL-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-ENROLL-SEL-ENROLL-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-ENROLL",
+      "right": "SEL-ENROLL-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-ENROLL-SEL-ENROLL-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-ENROLL",
+      "right": "SEL-ENROLL-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-ENROLL-SEL-REOPEN-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-ENROLL",
+      "right": "SEL-REOPEN-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-ENROLL-SEL-REOPEN-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-ENROLL",
+      "right": "SEL-REOPEN-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-ENROLL-SEL-REOPEN-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-ENROLL",
+      "right": "SEL-REOPEN-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-ENROLL-SEL-RECOVER-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-ENROLL",
+      "right": "SEL-RECOVER-ENROLL",
+      "expected_same_selection": true,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-ENROLL-SEL-RECOVER-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-ENROLL",
+      "right": "SEL-RECOVER-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-ENROLL-SEL-RECOVER-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-ENROLL",
+      "right": "SEL-RECOVER-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-REOPEN-SEL-ENROLL-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-REOPEN",
+      "right": "SEL-ENROLL-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-REOPEN-SEL-ENROLL-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-REOPEN",
+      "right": "SEL-ENROLL-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-REOPEN-SEL-ENROLL-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-REOPEN",
+      "right": "SEL-ENROLL-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-REOPEN-SEL-REOPEN-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-REOPEN",
+      "right": "SEL-REOPEN-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-REOPEN-SEL-REOPEN-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-REOPEN",
+      "right": "SEL-REOPEN-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-REOPEN-SEL-REOPEN-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-REOPEN",
+      "right": "SEL-REOPEN-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-REOPEN-SEL-RECOVER-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-REOPEN",
+      "right": "SEL-RECOVER-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-REOPEN-SEL-RECOVER-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-REOPEN",
+      "right": "SEL-RECOVER-REOPEN",
+      "expected_same_selection": true,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-REOPEN-SEL-RECOVER-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-REOPEN",
+      "right": "SEL-RECOVER-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-RECOVER-SEL-ENROLL-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-RECOVER",
+      "right": "SEL-ENROLL-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-RECOVER-SEL-ENROLL-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-RECOVER",
+      "right": "SEL-ENROLL-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-RECOVER-SEL-ENROLL-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-RECOVER",
+      "right": "SEL-ENROLL-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-RECOVER-SEL-REOPEN-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-RECOVER",
+      "right": "SEL-REOPEN-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-RECOVER-SEL-REOPEN-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-RECOVER",
+      "right": "SEL-REOPEN-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-RECOVER-SEL-REOPEN-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-RECOVER",
+      "right": "SEL-REOPEN-RECOVER",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-RECOVER-SEL-RECOVER-ENROLL",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-RECOVER",
+      "right": "SEL-RECOVER-ENROLL",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-RECOVER-SEL-RECOVER-REOPEN",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-RECOVER",
+      "right": "SEL-RECOVER-REOPEN",
+      "expected_same_selection": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S002-SEL-RECOVER-RECOVER-SEL-RECOVER-RECOVER",
+      "case_id": "PAD-S002",
+      "left": "SEL-RECOVER-RECOVER",
+      "right": "SEL-RECOVER-RECOVER",
+      "expected_same_selection": true,
+      "status": "NOT RUN"
+    }
+  ],
+  "legacy_variants": [
+    {
+      "id": "PAD-S003-LEGACY-ENROLL",
+      "case_id": "PAD-S003",
+      "source_call_kind": "EXISTING_CALLER_OMITS_ADDITIVE_ACTOR_ARGUMENT",
+      "device_action": "ENROLL",
+      "expected_actor_action": "ENROLL",
+      "expected_pair": "SEL-ENROLL-ENROLL",
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S003-LEGACY-REOPEN",
+      "case_id": "PAD-S003",
+      "source_call_kind": "EXISTING_CALLER_OMITS_ADDITIVE_ACTOR_ARGUMENT",
+      "device_action": "REOPEN",
+      "expected_actor_action": "REOPEN",
+      "expected_pair": "SEL-REOPEN-REOPEN",
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S003-LEGACY-RECOVER",
+      "case_id": "PAD-S003",
+      "source_call_kind": "EXISTING_CALLER_OMITS_ADDITIVE_ACTOR_ARGUMENT",
+      "device_action": "RECOVER",
+      "expected_actor_action": "RECOVER",
+      "expected_pair": "SEL-RECOVER-RECOVER",
+      "status": "NOT RUN"
+    }
+  ],
+  "interactive_review_variants": [
+    {
+      "id": "PAD-S004-NONE",
+      "device_action": null,
+      "actor_action": null,
+      "expected_complete_explicit_review": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S004-DEVICE-ONLY-ENROLL",
+      "device_action": "ENROLL",
+      "actor_action": null,
+      "expected_complete_explicit_review": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S004-DEVICE-ONLY-REOPEN",
+      "device_action": "REOPEN",
+      "actor_action": null,
+      "expected_complete_explicit_review": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S004-DEVICE-ONLY-RECOVER",
+      "device_action": "RECOVER",
+      "actor_action": null,
+      "expected_complete_explicit_review": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S004-ACTOR-ONLY-ENROLL",
+      "device_action": null,
+      "actor_action": "ENROLL",
+      "expected_complete_explicit_review": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S004-ACTOR-ONLY-REOPEN",
+      "device_action": null,
+      "actor_action": "REOPEN",
+      "expected_complete_explicit_review": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S004-ACTOR-ONLY-RECOVER",
+      "device_action": null,
+      "actor_action": "RECOVER",
+      "expected_complete_explicit_review": false,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S004-SEL-ENROLL-ENROLL",
+      "device_action": "ENROLL",
+      "actor_action": "ENROLL",
+      "expected_complete_explicit_review": true,
+      "expected_captured_pair": "SEL-ENROLL-ENROLL",
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S004-SEL-ENROLL-REOPEN",
+      "device_action": "ENROLL",
+      "actor_action": "REOPEN",
+      "expected_complete_explicit_review": true,
+      "expected_captured_pair": "SEL-ENROLL-REOPEN",
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S004-SEL-ENROLL-RECOVER",
+      "device_action": "ENROLL",
+      "actor_action": "RECOVER",
+      "expected_complete_explicit_review": true,
+      "expected_captured_pair": "SEL-ENROLL-RECOVER",
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S004-SEL-REOPEN-ENROLL",
+      "device_action": "REOPEN",
+      "actor_action": "ENROLL",
+      "expected_complete_explicit_review": true,
+      "expected_captured_pair": "SEL-REOPEN-ENROLL",
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S004-SEL-REOPEN-REOPEN",
+      "device_action": "REOPEN",
+      "actor_action": "REOPEN",
+      "expected_complete_explicit_review": true,
+      "expected_captured_pair": "SEL-REOPEN-REOPEN",
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S004-SEL-REOPEN-RECOVER",
+      "device_action": "REOPEN",
+      "actor_action": "RECOVER",
+      "expected_complete_explicit_review": true,
+      "expected_captured_pair": "SEL-REOPEN-RECOVER",
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S004-SEL-RECOVER-ENROLL",
+      "device_action": "RECOVER",
+      "actor_action": "ENROLL",
+      "expected_complete_explicit_review": true,
+      "expected_captured_pair": "SEL-RECOVER-ENROLL",
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S004-SEL-RECOVER-REOPEN",
+      "device_action": "RECOVER",
+      "actor_action": "REOPEN",
+      "expected_complete_explicit_review": true,
+      "expected_captured_pair": "SEL-RECOVER-REOPEN",
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S004-SEL-RECOVER-RECOVER",
+      "device_action": "RECOVER",
+      "actor_action": "RECOVER",
+      "expected_complete_explicit_review": true,
+      "expected_captured_pair": "SEL-RECOVER-RECOVER",
+      "status": "NOT RUN"
+    }
+  ],
+  "authentication_only_variants": [
+    {
+      "id": "PAD-S005-SEL-ENROLL-ENROLL",
+      "case_id": "PAD-S005",
+      "profile": "AUTHENTICATION_ONLY",
+      "selected_pair": "SEL-ENROLL-ENROLL",
+      "expected_actor_source_installations": 0,
+      "expected_actor_journal_acquisitions": 0,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S005-SEL-ENROLL-REOPEN",
+      "case_id": "PAD-S005",
+      "profile": "AUTHENTICATION_ONLY",
+      "selected_pair": "SEL-ENROLL-REOPEN",
+      "expected_actor_source_installations": 0,
+      "expected_actor_journal_acquisitions": 0,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S005-SEL-ENROLL-RECOVER",
+      "case_id": "PAD-S005",
+      "profile": "AUTHENTICATION_ONLY",
+      "selected_pair": "SEL-ENROLL-RECOVER",
+      "expected_actor_source_installations": 0,
+      "expected_actor_journal_acquisitions": 0,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S005-SEL-REOPEN-ENROLL",
+      "case_id": "PAD-S005",
+      "profile": "AUTHENTICATION_ONLY",
+      "selected_pair": "SEL-REOPEN-ENROLL",
+      "expected_actor_source_installations": 0,
+      "expected_actor_journal_acquisitions": 0,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S005-SEL-REOPEN-REOPEN",
+      "case_id": "PAD-S005",
+      "profile": "AUTHENTICATION_ONLY",
+      "selected_pair": "SEL-REOPEN-REOPEN",
+      "expected_actor_source_installations": 0,
+      "expected_actor_journal_acquisitions": 0,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S005-SEL-REOPEN-RECOVER",
+      "case_id": "PAD-S005",
+      "profile": "AUTHENTICATION_ONLY",
+      "selected_pair": "SEL-REOPEN-RECOVER",
+      "expected_actor_source_installations": 0,
+      "expected_actor_journal_acquisitions": 0,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S005-SEL-RECOVER-ENROLL",
+      "case_id": "PAD-S005",
+      "profile": "AUTHENTICATION_ONLY",
+      "selected_pair": "SEL-RECOVER-ENROLL",
+      "expected_actor_source_installations": 0,
+      "expected_actor_journal_acquisitions": 0,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S005-SEL-RECOVER-REOPEN",
+      "case_id": "PAD-S005",
+      "profile": "AUTHENTICATION_ONLY",
+      "selected_pair": "SEL-RECOVER-REOPEN",
+      "expected_actor_source_installations": 0,
+      "expected_actor_journal_acquisitions": 0,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S005-SEL-RECOVER-RECOVER",
+      "case_id": "PAD-S005",
+      "profile": "AUTHENTICATION_ONLY",
+      "selected_pair": "SEL-RECOVER-RECOVER",
+      "expected_actor_source_installations": 0,
+      "expected_actor_journal_acquisitions": 0,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S005-NO-ACTOR-SELECTION",
+      "case_id": "PAD-S005",
+      "profile": "AUTHENTICATION_ONLY",
+      "selected_pair": null,
+      "expected_actor_source_installations": 0,
+      "expected_actor_journal_acquisitions": 0,
+      "status": "NOT RUN"
+    }
+  ],
+  "changed_selection_late_result_variants": [
+    {
+      "id": "PAD-S006-SEL-ENROLL-ENROLL",
+      "case_id": "PAD-S006",
+      "old_pair": "SEL-REOPEN-ENROLL",
+      "new_pair": "SEL-ENROLL-ENROLL",
+      "expected_same_selection": false,
+      "expected_late_old_result_adoptions": 0,
+      "expected_late_old_supplier_publications": 0,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S006-SEL-ENROLL-REOPEN",
+      "case_id": "PAD-S006",
+      "old_pair": "SEL-REOPEN-ENROLL",
+      "new_pair": "SEL-ENROLL-REOPEN",
+      "expected_same_selection": false,
+      "expected_late_old_result_adoptions": 0,
+      "expected_late_old_supplier_publications": 0,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S006-SEL-ENROLL-RECOVER",
+      "case_id": "PAD-S006",
+      "old_pair": "SEL-REOPEN-ENROLL",
+      "new_pair": "SEL-ENROLL-RECOVER",
+      "expected_same_selection": false,
+      "expected_late_old_result_adoptions": 0,
+      "expected_late_old_supplier_publications": 0,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S006-SEL-REOPEN-REOPEN",
+      "case_id": "PAD-S006",
+      "old_pair": "SEL-REOPEN-ENROLL",
+      "new_pair": "SEL-REOPEN-REOPEN",
+      "expected_same_selection": false,
+      "expected_late_old_result_adoptions": 0,
+      "expected_late_old_supplier_publications": 0,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S006-SEL-REOPEN-RECOVER",
+      "case_id": "PAD-S006",
+      "old_pair": "SEL-REOPEN-ENROLL",
+      "new_pair": "SEL-REOPEN-RECOVER",
+      "expected_same_selection": false,
+      "expected_late_old_result_adoptions": 0,
+      "expected_late_old_supplier_publications": 0,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S006-SEL-RECOVER-ENROLL",
+      "case_id": "PAD-S006",
+      "old_pair": "SEL-REOPEN-ENROLL",
+      "new_pair": "SEL-RECOVER-ENROLL",
+      "expected_same_selection": false,
+      "expected_late_old_result_adoptions": 0,
+      "expected_late_old_supplier_publications": 0,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S006-SEL-RECOVER-REOPEN",
+      "case_id": "PAD-S006",
+      "old_pair": "SEL-REOPEN-ENROLL",
+      "new_pair": "SEL-RECOVER-REOPEN",
+      "expected_same_selection": false,
+      "expected_late_old_result_adoptions": 0,
+      "expected_late_old_supplier_publications": 0,
+      "status": "NOT RUN"
+    },
+    {
+      "id": "PAD-S006-SEL-RECOVER-RECOVER",
+      "case_id": "PAD-S006",
+      "old_pair": "SEL-REOPEN-ENROLL",
+      "new_pair": "SEL-RECOVER-RECOVER",
+      "expected_same_selection": false,
+      "expected_late_old_result_adoptions": 0,
+      "expected_late_old_supplier_publications": 0,
+      "status": "NOT RUN"
+    }
+  ],
+  "native_case_ids": [
+    "PAD-N001",
+    "PAD-N002",
+    "PAD-N003",
+    "PAD-N004",
+    "PAD-N005",
+    "PAD-N006",
+    "PAD-N007",
+    "PAD-N008"
+  ],
+  "execution_limits": {
+    "support_does_not_qualify_native_rpc_store": true,
+    "native_cases_are_separate_not_run": true,
+    "installed_device_execution": "#63",
+    "owner_acceptance": "#61",
+    "central_implementation_and_verification": "HELD"
+  },
+  "preserved_supplier_questions": [
+    "Q01",
+    "Q02",
+    "Q03",
+    "Q04",
+    "Q05"
+  ]
+}

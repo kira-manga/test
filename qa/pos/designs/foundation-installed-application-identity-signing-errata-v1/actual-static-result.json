@@ -1,0 +1,114 @@
+{
+ "design_id": "foundation-installed-application-identity-signing-errata-v1",
+ "erratum_of": "foundation-installed-application-identity-v3",
+ "result": "STATIC_PASS",
+ "result_scope": "literal DATA reconstruction, pins, one-field/two-field structure, refusal-code evaluation under stated orders",
+ "runtime": "NOT_RUN",
+ "native": "NOT_RUN",
+ "device": "NOT_RUN",
+ "signature_verification": "NOT_RUN",
+ "trust": "NOT_RUN",
+ "owner_acceptance": "NOT_RUN",
+ "p1": "PENDING_LEAD_OWNER_CONFIRMATION",
+ "environment": {
+  "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+  "platform": "Linux-6.1.72-x86_64-with-glibc2.39",
+  "dependencies": "Python standard library only"
+ },
+ "command": "python3 validate.py --v3-dir <preserved-foundation-installed-application-identity-v3-proposal>",
+ "checks": 945,
+ "v3_proposal_manifest_sha256": "d0ca056f7104892a6b9ed47e76aab2c7d8adfda85e936785f2b45869d9a7c7d4",
+ "v3_files_pinned": 12,
+ "canonical_vectors_reconstructed": 42,
+ "canonical_parents_checked": 18,
+ "mutations_checked": 78,
+ "corrected": 54,
+ "retained": 24,
+ "old_rows_with_code_order_ambiguity": 30,
+ "controls_checked": 10,
+ "control_categories": {
+  "role": 2,
+  "signature": 2,
+  "trailing": 2,
+  "empty": 2,
+  "body_only": 2
+ },
+ "erratum_manifest_sha256": "b70aa4d11533136142f44bdaace689365ed1981d302202d993ddf0b68cfe64d4",
+ "erratum_design_files": [
+  {
+   "path": "README.md",
+   "bytes": 13510,
+   "sha256": "6f1807024e79a0040029993428320fb2aa65ea679622a513a93bbd059758b1dc"
+  },
+  {
+   "path": "cases.md",
+   "bytes": 7440,
+   "sha256": "294628c76eb9ba2c8d799c0905e6eb2997761ea20544a27556540e6027cad352"
+  },
+  {
+   "path": "corrections.md",
+   "bytes": 20504,
+   "sha256": "4be732060ff7600205d7c273125e425ff55c81d485a78267fa1855bbc63848cc"
+  },
+  {
+   "path": "vectors.json",
+   "bytes": 586570,
+   "sha256": "5f6ce1051c1a76a2a847caa90936ce4335ff9c01c5b1dd32039089e61e74b839"
+  },
+  {
+   "path": "pins.json",
+   "bytes": 9605,
+   "sha256": "b9eb48502647ff002fdf2f8927b9e1d4121efb549afc55225e3661f4bdf48b8b"
+  },
+  {
+   "path": "validate.py",
+   "bytes": 32676,
+   "sha256": "c4e8fe31f71c7716c08472231138a41ec75bed140bbd457d4933453f07854fc1"
+  }
+ ],
+ "tamper_controls": [
+  {
+   "change": "one hexadecimal nibble of a corrected new SHA-256",
+   "expected": "exit 1",
+   "actual": "exit 1",
+   "failure": "FAIL: new bytes V2-SIGN-WIN-APP-TAG"
+  },
+  {
+   "change": "one hexadecimal nibble of a frozen old SHA-256",
+   "expected": "exit 1",
+   "actual": "exit 1",
+   "failure": "FAIL: old bytes V2-SIGN-WIN-APP-TAG"
+  },
+  {
+   "change": "one hexadecimal nibble of a canonical parent SHA-256",
+   "expected": "exit 1",
+   "actual": "exit 1",
+   "failure": "FAIL: parent self-consistency V2-BODY-WIN-APP"
+  },
+  {
+   "change": "one hexadecimal nibble of the v3 manifest pin",
+   "expected": "exit 1",
+   "actual": "exit 1",
+   "failure": "FAIL: v3 manifest.sha256 pin"
+  },
+  {
+   "change": "replace a body-only control's post-framing body with the full framed record",
+   "expected": "exit 1",
+   "actual": "exit 1",
+   "failure": "FAIL: new bytes V2-SIGN-WIN-APP-BODYONLY"
+  },
+  {
+   "change": "one hexadecimal nibble of a control SHA-256",
+   "expected": "exit 1",
+   "actual": "exit 1",
+   "failure": "FAIL: control bytes ERR-CTRL-ROLE-WIN-APP-MIN"
+  }
+ ],
+ "notes": [
+  "The static check is sensitive to corrected/new hashes, historical/old hashes, parent hashes, v3 pins, body-only construction and control hashes.",
+  "The validator does not import application code and performs no Gradle, native, device, emulator, simulator, signature-verification or network execution.",
+  "A static pass is not contract acceptance, native evidence, security acceptance, owner acceptance or product readiness.",
+  "The preserved v3 packet still passes its own validator; that validator reconstructs mutations from the same body-only template and is not evidence for this erratum.",
+  "The 30 order-ambiguity count assumes the stated conservative model (profile/domain/role first, nested Q before signature/trailing checks). CONTRACT 10 does not explicitly order signature/trailing against nested parsing; corrected inputs remove the dependency."
+ ]
+}

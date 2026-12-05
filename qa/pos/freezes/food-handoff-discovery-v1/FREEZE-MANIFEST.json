@@ -1,0 +1,99 @@
+{
+  "schema": "lead-independent-design-freeze/v1",
+  "design_id": "food-handoff-discovery-v1",
+  "design_version": "1.0.0",
+  "freeze_version": 1,
+  "frozen_at": "2026-10-26T15:57:22.315182+00:00",
+  "designer": "/root/handoff_test_design",
+  "lead_freezer": "/root",
+  "designer_manifest_sha256": "19debde8e7fa2fd089612250bd82c9b5dde007613b8261647a576f433d6384ac",
+  "frozen_designer_artifacts": [
+    {
+      "path": "README.md",
+      "bytes": 11103,
+      "sha256": "f23d322529da23052ccdb422e606f0900c6178051939dd63ef51da050c6f673c"
+    },
+    {
+      "path": "ambiguities.json",
+      "bytes": 10047,
+      "sha256": "768b984bf60fffd669c65298572de965ab2c7b5a60772279ee31dfd145293cd4"
+    },
+    {
+      "path": "calculations.json",
+      "bytes": 4556,
+      "sha256": "d8ece4ad966f4a0915e47224de9bc65f145b0f9f583fbe1ac92ab59225e69f2d"
+    },
+    {
+      "path": "cases.json",
+      "bytes": 156517,
+      "sha256": "15103c876832285075bba0809d6ae8e65dd53d886b43aa1aa662c9a0d0eb944f"
+    },
+    {
+      "path": "deferrals.json",
+      "bytes": 2453,
+      "sha256": "1115d9443b3b01ffb6cc03440875b2d785ac57cb1fd4134aec0361cd5ec5d583"
+    },
+    {
+      "path": "execution-matrix.json",
+      "bytes": 7453,
+      "sha256": "984c8c111a576c6d8b5b93ec3b858b26b6d69a1bfc9895708f7112d2ebb0c94d"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 94177,
+      "sha256": "58d1c8ae62dd5554b776aceaf764381d7519f1a2bcef52f92a9fad3547029377"
+    },
+    {
+      "path": "manifest.json",
+      "bytes": 5929,
+      "sha256": "19debde8e7fa2fd089612250bd82c9b5dde007613b8261647a576f433d6384ac"
+    },
+    {
+      "path": "manual-checklist.md",
+      "bytes": 22292,
+      "sha256": "8b922bcc661aea0ff8603e1aedeed9a0c9422de208a216335bb62392f180e8af"
+    },
+    {
+      "path": "ownership.json",
+      "bytes": 2614,
+      "sha256": "ecf73b2f08595d819be61509b66e816941fce1156a302ba22f993e6945cf6e04"
+    },
+    {
+      "path": "read-inventory.json",
+      "bytes": 7848,
+      "sha256": "2587038c9c36bcc36ded752d44d0955dda074ba1f18b34f17091d1e1100a2bae"
+    },
+    {
+      "path": "sources.json",
+      "bytes": 10263,
+      "sha256": "cd00c4f69440181ad478e3a68ed936945d9236d942bca3aec7dc216efd438d7d"
+    },
+    {
+      "path": "traceability.json",
+      "bytes": 126535,
+      "sha256": "e27f5e8c45abf93b506e004a08f625c9fbe32a54fe1f18878e0e9c8080885c29"
+    }
+  ],
+  "source_designer_directory": "qa/pos/designs/food-handoff-discovery-v1",
+  "expected_outcomes_changed_by_lead": false,
+  "instruction_enforced_isolation_not_os_sandboxed": true,
+  "read_inventory_allowlist_hashes_verified": true,
+  "case_count": 54,
+  "assertion_count": 233,
+  "global_invariant_count": 6,
+  "original_scenario_register_retained": 141,
+  "additive_scenario_references_not_complete_coverage": 53,
+  "all_application_execution_statuses": "NOT_RUN",
+  "application_acceptance": false,
+  "known_discovery_component_author": "/root/food_workflows",
+  "whole_case_implementers": "UNKNOWN_MULTIPLE_COMPONENTS_NO_INFERENCE_FROM_SUITE",
+  "executor": "UNASSIGNED_PENDING_SEPARATE_LEAD_TASK",
+  "execution_authorized_by_freeze_alone": false,
+  "notes": [
+    "Exact designer bytes retained including historical READY_FOR_LEAD_FREEZE fields; this additive manifest is the lead freeze decision.",
+    "No implementation source or reasoning was supplied to designer. Attestation and recorded allowlist are instruction-enforced, not hostile-root/OS isolation proof.",
+    "No application executed. Lead structural/hash/read-boundary validation is not business acceptance or oracle implementation.",
+    "All earlier frozen designs remain unchanged. Nine optional owner questions remain explicit, not converted to new mandatory policies.",
+    "Any future expected-result correction must be independently authored/versioned, not fitted to implementation."
+  ]
+}

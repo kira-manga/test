@@ -91,7 +91,7 @@ private class CashClosingFoodHistorySources(private val command: RuntimeHistoric
     private fun requireStreamed(original: RetainedOriginalV2.Streamed, operationId: OperationId) {
         check(original.evidence.identity.scope == command.scope &&
             original.evidence.identity.producer.operationId == operationId &&
-            original.evidence.identity.producer.command == StockStreamingCommandsV2.FOOD)
+            original.evidence.identity.producer.command in StockStreamingCommandsV2.foodWriters)
     }
 
     private fun requireClaimIndex(value: FoodFinancialEnvelopeV1, row: StoredAggregate, ownerId: DomainId) {

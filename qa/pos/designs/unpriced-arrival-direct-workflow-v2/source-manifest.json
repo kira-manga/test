@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 1,
+  "freezeId": "unpriced-arrival-direct-workflow-v2",
+  "specificationVersion": 2,
+  "requirementSources": [
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sectionsOrScenarios": [
+        "Test-design separation",
+        "Local scope"
+      ],
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "requiredSemantics": "Independent requirements-only oracles; production E2E/integration, synthetic data, recovery/security and central hold."
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "sectionsOrScenarios": [
+        "All directives"
+      ],
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e",
+      "requiredSemantics": "Required non-device integration and separate unrun native/device/owner campaigns; no source-defect deferral."
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "sectionsOrScenarios": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "6",
+        "8",
+        "9"
+      ],
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7",
+      "requiredSemantics": "Separate quantity/invoice/money; actual custody, exact units/tracking, supplier-owned rejection and real dispatch; required local original evidence, configured retention and atomic recovery."
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sectionsOrScenarios": [
+        "1",
+        "2",
+        "6",
+        "7",
+        "8"
+      ],
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "requiredSemantics": "Current Master grants, operation-bound approvals, no direct approval bypass; scoped protected reads, product capability/UOM/identity, resumable native workflows."
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sectionsOrScenarios": [
+        "2.1",
+        "2.2",
+        "2.3",
+        "3",
+        "4.2",
+        "4.3",
+        "4.5",
+        "4.8",
+        "4.9",
+        "5.1",
+        "5.2",
+        "5.3",
+        "5.4",
+        "7",
+        "8",
+        "10"
+      ],
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "requiredSemantics": "Nonnegative coordinates, stable operation/source identities, trusted scope/actor, exact immutable snapshots, atomic custody/result/audit/journal/outbox and supported historical recovery."
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sectionsOrScenarios": [
+        "PUR-01",
+        "PUR-03",
+        "PUR-04",
+        "PUR-06",
+        "PUR-11",
+        "PUR-16",
+        "CAT-02",
+        "CAT-03",
+        "CAT-04",
+        "CAT-05",
+        "CAT-08",
+        "CFG-02",
+        "CFG-03",
+        "CFG-04",
+        "CFG-05",
+        "REL-01",
+        "REL-03",
+        "REL-04",
+        "REL-06",
+        "REL-07",
+        "REL-08",
+        "REL-09",
+        "REL-10",
+        "UX-05",
+        "UX-06",
+        "UX-07"
+      ],
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "requiredSemantics": "Scenario traceability only. This direct cost-free packet does not replace any original trigger/expected result or establish a full scenario PASS."
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sectionsOrScenarios": [
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "9",
+        "10",
+        "11",
+        "12",
+        "14",
+        "16"
+      ],
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "requiredSemantics": "Actual production persistence/local RPC and independently read exact ledgers; required failure/race/native variants and honest outcome recording."
+    },
+    {
+      "path": "qa/pos/contracts/purchasing-documentary-intake.md",
+      "sectionsOrScenarios": [
+        "Authority and access",
+        "Public requests and identities",
+        "Explicit bounded profile",
+        "Preservation and non-effects"
+      ],
+      "sha256": "89e8e48c12b97d6bbff230efe9de5732b4dc4c9753ea84fbe82abbdd77efa2ae",
+      "requiredSemantics": "Native exact originals, separate documentary grants, immutable original metadata/bytes, supplemental membership, missing-history disclosure and no capture business effects."
+    },
+    {
+      "path": "qa/pos/contracts/unpriced-arrival-direct-workflow.md",
+      "sectionsOrScenarios": [
+        "Physical meaning",
+        "Authorization and original evidence",
+        "Consistency and verification boundaries"
+      ],
+      "sha256": "a5e3955e0f6cea577be77a1d399b1d8a69227a86212ce671fd9618410fa251cc",
+      "requiredSemantics": "Assigned additional public behavior resolves Record/Qualify/Reject/Dispatch dispositions; cost-free effects; current INVENTORY_ADJUST/PERFORM; source generation zero; action-use/retention atomicity and permanent interlocks."
+    },
+    {
+      "path": "qa/pos/freezes/qualified-arrival-matching-v1/README.md",
+      "sectionsOrScenarios": [
+        "Scope",
+        "Production/unbound gates"
+      ],
+      "sha256": "106182ef21fe01e146f33fa799a6030770a8e1d26934d4c6ad79c4e1a14051a5",
+      "requiredSemantics": "Comparison agreement grants no business authority; genuine production binding required."
+    },
+    {
+      "path": "qa/pos/freezes/qualified-arrival-matching-v1/cases.md",
+      "sectionsOrScenarios": [
+        "QAM-01",
+        "QAM-02",
+        "QAM-03",
+        "QAM-04",
+        "QAM-05"
+      ],
+      "sha256": "2101a6e4b712ec587984845407342b7280dfc476773f145607ba3ba80394cfe5",
+      "requiredSemantics": "Exact selected rule/proof/scope/product/catalog/original order/retention and direct-vs-approval routes, plus external current-source/refusal gates."
+    },
+    {
+      "path": "qa/pos/freezes/qualified-arrival-matching-v1/fixtures.json",
+      "sectionsOrScenarios": [
+        "Semantic fixture conventions",
+        "ExplicitRuleChoices",
+        "ProofProvisioning",
+        "DocumentManifests"
+      ],
+      "sha256": "5c944a21d3169e777ebbcc3bbdc34c9b280170472ad716e1a4be6414d51d5a96",
+      "requiredSemantics": "Frozen behavior inputs only; no source algorithms or execution evidence; this v2 packet uses its own independently calculated finite quantities/byte recipes."
+    },
+    {
+      "path": "qa/pos/freezes/qualified-arrival-matching-v1/source-manifest.json",
+      "sectionsOrScenarios": [
+        "assignedObservableMatchingContract.M1-M7"
+      ],
+      "sha256": "9ea972883a39542021a0ee8fc163aa27c89dc656d1b8fac1fe400ab54bb4861c",
+      "requiredSemantics": "Explicit signed rule, exact coordinates, actual proof/independent requirement, ordered current originals, selected retention; mismatch/agree remain comparison only."
+    }
+  ],
+  "designRules": [
+    "qa/pos/AGENTS.md",
+    "qa/pos/requirements/OWNER-DIRECTIVE.md"
+  ],
+  "semanticResolution": {
+    "originalGap": "Original purchasing requirements and QAM supplied custody/authority/preservation invariants but did not assign the named cost-free transitions.",
+    "assignedResolution": "qa/pos/contracts/unpriced-arrival-direct-workflow.md fixes uninspected/passed/rejected/refused/dispatched physical meanings and immutable action-use/retention.",
+    "remainingExpectedOutcomeDecisions": [],
+    "remainingPublicProductionBindings": "UNBOUND; listed in README and cases. No binding is inferred from fixture descriptors."
+  },
+  "scenarioCoveragePolicy": "Links identify the obligations covered here. Preserve every original scenario and all frozen expectations; no full scenario, implementation closure or owner acceptance is claimed.",
+  "calculationPolicy": "Compute exact quantities and byte lengths/digests independently from the finite synthetic recipes. Application functions, implementation-derived tests and successful execution are not design inputs.",
+  "correctionPolicy": "Preserve version 2; wiring cannot weaken observations/quantities/authority/evidence retention/refusal effects. Any expectation change needs an additive independently requirement-derived version and rationale."
+}

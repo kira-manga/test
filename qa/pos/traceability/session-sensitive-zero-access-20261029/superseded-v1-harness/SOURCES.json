@@ -1,0 +1,23 @@
+{
+  "scope": "Executed superseded version-1 harness, preserved outside active application test sources",
+  "freeze": "qa/pos/designs/local-session-zero-access-v1/FREEZE.json",
+  "freezeSha256": "bd0ff1115d3f550854ab37d0941a6f119f9e23b32868a1a1c13cb86b125a6e42",
+  "files": [
+    {
+      "path": "FrozenLocalSessionZeroAccessV1.kt",
+      "sha256": "bf20a1390962b55337a3f6c966bcf128fdc9b6049668e9b7561744269f0a5b15"
+    },
+    {
+      "path": "SessionGatewayFrozenZeroAccessRenewalSliceTest.kt",
+      "sha256": "f127b8c3e2ff0e72e256835404b50928f287bc257ed6703f95587fa9713ab6e4"
+    },
+    {
+      "path": "SessionGatewayFrozenZeroAccessSlicesTest.kt",
+      "sha256": "eaca89be1df3ea62baa356342c5b75b9f8419270447aa1f24656b8044fffd7b4"
+    },
+    {
+      "path": "ZeroAccessGatewayFixture.kt",
+      "sha256": "f5951ca5f25c3b2622d979cfcadb6c7c37d9c601a7345da21e23017ad0e6dbd3"
+    }
+  ]
+}

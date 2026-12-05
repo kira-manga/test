@@ -1,0 +1,679 @@
+{
+  "design_version": "0.1.0-candidate",
+  "design_state": "UNFROZEN",
+  "execution_state": "NOT_RUN",
+  "source_kind": "original_requirements_and_owner_directive",
+  "business_case_inventory": "cases.md",
+  "business_fixture_inventory": "fixtures.json",
+  "central_execution_state": "CENTRAL_HELD",
+  "sources": [
+    {
+      "path": "qa/pos/AGENTS.md",
+      "bytes": 2370,
+      "sha256": "f82ce2df7d83bdb421d9d731d011fe5e709e73292ddb2c19d9aa714d23a4b3c2"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "bytes": 27227,
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "matches_original_manifest": true
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "bytes": 20582,
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7",
+      "matches_original_manifest": true
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "matches_original_manifest": true
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "bytes": 47570,
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "matches_original_manifest": true
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "matches_original_manifest": true
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "matches_original_manifest": true
+    }
+  ],
+  "qualification_note": "Hashes establish source-byte identity only. They do not establish application behavior, successful execution or a frozen oracle.",
+  "candidate_case_count": 28,
+  "case_inventory": [
+    {
+      "case_id": "LPP-PUB-001",
+      "title": "Authorized publication does not activate disconnected branches",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "central_publication_held",
+      "requirements": "C \u00a71 L7\u201323; P \u00a72 L25\u201329; B \u00a71 L13\u201323 and \u00a74.1 L99\u2013101.",
+      "original_scenarios": [
+        "CFG-05",
+        "PUR-10",
+        "REL-01"
+      ],
+      "engineering_gates": [
+        "Q-BE-09",
+        "Q-SEC-06"
+      ],
+      "layer_platform_network": "L3 CENTRAL and L4 CMP-ADMIN, CENTRAL_HELD; local consequences L2/L3 ALL-MASTER and ALL-CLIENT, N1/N2/N7.",
+      "fixtures_and_bindings": "B0 at BR-A1/BR-A2, qualified HEAD-A company grant, POL-12-LIMIT, C01\u2013C05. Real authoring requires separately authorized central services.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-PUB-002",
+      "title": "Publication authority and company scope cannot be elevated",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "central_publication_held",
+      "requirements": "C \u00a71 L7\u201325; O \u00a712 L330\u2013334; B \u00a71 L13\u201321, \u00a72.2 L50\u201354 and \u00a74.1 L95\u2013101.",
+      "original_scenarios": [
+        "CFG-03",
+        "CFG-04",
+        "TAX-07"
+      ],
+      "engineering_gates": [
+        "Q-BE-08",
+        "Q-BE-09",
+        "Q-SEC-05",
+        "Q-SEC-09"
+      ],
+      "layer_platform_network": "L3 CENTRAL and L4 CMP-ADMIN, CENTRAL_HELD; local forged-delivery boundary L3/L5 ALL-MASTER/ALL-CLIENT, N1/N2/N7.",
+      "fixtures_and_bindings": "independent B0 resets; HEAD-A, HEAD-B, BRANCH-ADMIN-A1, admitted branch employee and master-service identities; POL-12-LIMIT; C01\u2013C05.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-PUB-003",
+      "title": "Offline company drafts require current permission and revision",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "central_publication_held",
+      "requirements": "C \u00a71 L21\u201323; P \u00a72 L25\u201329; B \u00a71 L19\u201323 and \u00a74.1 L101.",
+      "original_scenarios": [
+        "CFG-03",
+        "CFG-05",
+        "REL-01",
+        "REL-02"
+      ],
+      "engineering_gates": [
+        "Q-BE-09",
+        "Q-SEC-06",
+        "Q-RES-02"
+      ],
+      "layer_platform_network": "L4 CMP-ADMIN offline draft; reconnect L3 CENTRAL, CENTRAL_HELD; N1/N2/N4/N7.",
+      "fixtures_and_bindings": "HEAD-A originally authorized, cached COMPANY-A revision 11, draft proposing revision 12; C03/C05 and real central reconnect prerequisites.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-ACT-001",
+      "title": "Valid components become one activated policy",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "C \u00a71 L23 and \u00a72 L35; P \u00a72 L25; B \u00a74.1 L99\u2013100, \u00a75.2 L278\u2013283 and \u00a76 L329.",
+      "original_scenarios": [
+        "CFG-05",
+        "CFG-06",
+        "REL-04",
+        "PUR-16"
+      ],
+      "engineering_gates": [
+        "Q-SEC-06",
+        "Q-DB-03",
+        "Q-RES-01"
+      ],
+      "layer_platform_network": "L2/L3/L4/L5, ALL-MASTER/ALL-CLIENT, protected one-device adapter plus local RPC, N1/N2/N4/N7.",
+      "fixtures_and_bindings": "B0, POL-12-ATOMIC, both declared required components, OP-ACT-001; C01\u2013C05.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-ACT-002",
+      "title": "Origin, relationship and target validation fail closed",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "C \u00a71 L7/23/25; P \u00a72 L25; B \u00a71 L13\u201319, \u00a72.2 L50\u201354 and \u00a74.1 L99\u2013100.",
+      "original_scenarios": [
+        "TAX-07",
+        "CFG-03",
+        "CFG-05"
+      ],
+      "engineering_gates": [
+        "Q-SEC-05",
+        "Q-SEC-09",
+        "Q-BE-08"
+      ],
+      "layer_platform_network": "L2/L3/L5, ALL-MASTER/ALL-CLIENT, same-device adapter and direct local RPC, N1/N2/N7.",
+      "fixtures_and_bindings": "B0 and independently qualified negative delivery fixtures; C01/C02.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-ACT-003",
+      "title": "Partial, invalid or incompatible delivery preserves the old policy",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "B \u00a74.1 L99\u2013100; \u00a75.4 L307\u2013311; \u00a710 L389\u2013395; C \u00a71 L23.",
+      "original_scenarios": [
+        "CFG-05",
+        "REL-08",
+        "REL-10"
+      ],
+      "engineering_gates": [
+        "Q-SEC-07",
+        "Q-DB-03",
+        "Q-DB-06",
+        "Q-RES-13"
+      ],
+      "layer_platform_network": "L2/L3/L5, ALL-MASTER/ALL-CLIENT, N1/N2/N4/N5/N7.",
+      "fixtures_and_bindings": "B0, POL-12-ATOMIC and declared component/dependency manifest; C01/C02/C04.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-ACT-004",
+      "title": "Duplicate activation returns one original outcome",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "P \u00a79 L114; B \u00a72.1 L32, \u00a74.1 L101 and \u00a75.2\u20135.3 L279\u2013297.",
+      "original_scenarios": [
+        "REL-02",
+        "REL-04",
+        "PUR-16"
+      ],
+      "engineering_gates": [
+        "Q-RES-01",
+        "Q-RES-02",
+        "Q-DB-03"
+      ],
+      "layer_platform_network": "L2/L3/L5, ALL-MASTER/ALL-CLIENT, N1/N2/N4/N5/N7.",
+      "fixtures_and_bindings": "B0, valid POL-12-LIMIT, OP-ACT-001, same semantic actor/origin/input; C01\u2013C03.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-ACT-005",
+      "title": "Changed activation body cannot reuse a committed operation",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "P \u00a79 L114; B \u00a72.1 L32, \u00a75.1\u20135.4 L274\u2013308 and \u00a710 L391.",
+      "original_scenarios": [
+        "REL-04",
+        "CFG-05"
+      ],
+      "engineering_gates": [
+        "Q-RES-02",
+        "Q-SEC-09"
+      ],
+      "layer_platform_network": "L2/L3/L5, ALL-MASTER/ALL-CLIENT, N1/N2/N4/N5/N7.",
+      "fixtures_and_bindings": "POL-12-LIMIT already committed under OP-ACT-001; separately valid POL-13-LIMIT whose predecessor is now present; C01\u2013C04.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-ACT-006",
+      "title": "Undelivered revocation does not change the offline master",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "C \u00a71 L23; P \u00a72 L25\u201329; O \u00a711 L281; B \u00a71 L21\u201323 and \u00a74.1 L99\u2013100.",
+      "original_scenarios": [
+        "CFG-05",
+        "REL-01"
+      ],
+      "engineering_gates": [
+        "Q-SEC-06",
+        "Q-BE-09",
+        "Q-RES-03"
+      ],
+      "layer_platform_network": "L2/L3/L4, ALL-MASTER/ALL-CLIENT, N1/N2/N7; CMP-ADMIN pending view CENTRAL_HELD.",
+      "fixtures_and_bindings": "B0 and separately known central publication intent for POL-12-REVOKE, deliberately undelivered; C01/C05.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-ACT-007",
+      "title": "Revision dependencies prevent rollback and clock ordering",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "B \u00a72.1 L34/40, \u00a74.1 L99\u2013100 and \u00a75.4 L307; C \u00a71 L23.",
+      "original_scenarios": [
+        "CFG-05",
+        "REL-02",
+        "REL-08"
+      ],
+      "engineering_gates": [
+        "Q-RES-12",
+        "Q-RES-13",
+        "Q-SEC-06"
+      ],
+      "layer_platform_network": "L2/L3/L5, ALL-MASTER/ALL-CLIENT, N1/N2/N4/N7.",
+      "fixtures_and_bindings": "independent (a) active POL-12-LIMIT, fresh never-applied POL-10-STALE and fresh operation; (b) B0 plus POL-13-LIMIT without revision 12; C01\u2013C04.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-ACT-008",
+      "title": "Branch application and lost ACK remain independent",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "C \u00a71 L23; P \u00a72 L25\u201329; B \u00a74.1 L93/99\u2013101 and \u00a77 L343\u2013347.",
+      "original_scenarios": [
+        "CFG-05",
+        "PUR-10",
+        "REL-02",
+        "REL-04"
+      ],
+      "engineering_gates": [
+        "Q-BE-09",
+        "Q-RES-02",
+        "Q-RES-09"
+      ],
+      "layer_platform_network": "L2/L3/L5, two ALL-MASTER branches and admitted ALL-CLIENT accounts, N1/N2/N4/N5/N7.",
+      "fixtures_and_bindings": "independent B0-equivalent BR-A1/BR-A2 with separate local requesters/approvers, shared company catalog; POL-12-LIMIT delivered only to BR-A1; C01\u2013C05.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-ACT-009",
+      "title": "Offline catch-up across an intermediate release's ended validity",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "C \u00a71 L23; P \u00a72 L25\u201329; B \u00a71 L21\u201323, \u00a73 L70, \u00a74.1 L99\u2013100 and \u00a77 L347.",
+      "original_scenarios": [
+        "CFG-05",
+        "REL-01",
+        "REL-02",
+        "PUR-16"
+      ],
+      "engineering_gates": [
+        "Q-SEC-06",
+        "Q-RES-02",
+        "Q-RES-12",
+        "Q-RES-13",
+        "Q-BE-09"
+      ],
+      "layer_platform_network": "L2/L3/L4/L5, ALL-MASTER/ALL-CLIENT, N1/N2/N4/N7; actual central publication/delivery CENTRAL_HELD.",
+      "fixtures_and_bindings": "CATCHUP-11-12-13; old POL-11 remains valid and usable; an intermediate revision 12 was never delivered and its validity has ended before reconnect; a complete authenticated revision-13 input is available; C01\u2013C05 and unresolved C07.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-ENF-001",
+      "title": "Company amount ceiling uses exact below/equal/above boundaries",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "C \u00a71 L9\u201319; P \u00a72 L29 and \u00a71 L11\u201316; B \u00a72.1 L35\u201346 and \u00a75.2 L280\u2013282.",
+      "original_scenarios": [
+        "CFG-03",
+        "CFG-08",
+        "PUR-10"
+      ],
+      "engineering_gates": [
+        "Q-SEC-05",
+        "Q-RES-01",
+        "Q-DB-03"
+      ],
+      "layer_platform_network": "L2/L3/L4, ALL-MASTER/ALL-CLIENT, N1/N2/N4; touch/keyboard/shortcut outcomes identical.",
+      "fixtures_and_bindings": "independent B0 resets, REQ-99999/REQ-100000/REQ-100001, separate REQUESTER-A1/APPROVER-A1, zero purchase tax/charges; C04.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-ENF-002",
+      "title": "Missing ceiling is distinct from explicit no monetary ceiling",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "C \u00a71 L9\u201319; B \u00a74.1 L95; O \u00a711 L281.",
+      "original_scenarios": [
+        "CFG-08",
+        "CFG-03"
+      ],
+      "engineering_gates": [
+        "Q-SEC-05",
+        "Q-BE-09"
+      ],
+      "layer_platform_network": "L2/L3/L4, ALL-MASTER/ALL-CLIENT, N1/N2/N7.",
+      "fixtures_and_bindings": "separately qualified missing purchasing-limit state POL-12-MISSING and authorized explicit-no-ceiling state POL-12-NONE, REQ-NONE-999900; C01/C02/C04.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-ENF-003",
+      "title": "Tightened activated limits govern a stale client and draft",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "C \u00a71 L19/21\u201323; P \u00a79 L114; B \u00a75.2 L280\u2013285 and \u00a75.4 L304/306.",
+      "original_scenarios": [
+        "CFG-02",
+        "CFG-05",
+        "PUR-04"
+      ],
+      "engineering_gates": [
+        "Q-SEC-06",
+        "Q-RES-01",
+        "Q-RES-02"
+      ],
+      "layer_platform_network": "L2/L3/L4, ALL-MASTER/ALL-CLIENT, N1/N2/N4/N7.",
+      "fixtures_and_bindings": "REQ-800 prepared at revision 11, still PendingApproval; valid existing APPROVER-A1 session; activate POL-12-LIMIT; C01\u2013C04.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-ENF-004",
+      "title": "Activated supplier and category changes invalidate old eligibility",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "C \u00a71 L9\u201312/23; P \u00a72 L29; B \u00a75.2 L280\u2013281.",
+      "original_scenarios": [
+        "CFG-05",
+        "PUR-10"
+      ],
+      "engineering_gates": [
+        "Q-SEC-06",
+        "Q-RES-01"
+      ],
+      "layer_platform_network": "L2/L3/L4, ALL-MASTER/ALL-CLIENT, N1/N2/N4/N7.",
+      "fixtures_and_bindings": "B0, POL-12-SCOPE, old SUP-A1/CAT-A1 request and REQ-SCOPE-500 using SUP-A2/CAT-A2; C01/C02/C04.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-ENF-005",
+      "title": "Revocation affects active commands, reads, streams and caches",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "C \u00a71 L23 and \u00a72 L29\u201335; P \u00a78 L97; B \u00a74.1 L95\u201396, \u00a76 L327\u2013329 and \u00a711 L417.",
+      "original_scenarios": [
+        "CFG-05",
+        "CFG-06",
+        "CFG-07"
+      ],
+      "engineering_gates": [
+        "Q-SEC-06",
+        "Q-SEC-04",
+        "Q-SEC-08",
+        "Q-BE-09"
+      ],
+      "layer_platform_network": "L2/L3/L4/L5, ALL-MASTER/ALL-CLIENT, N1/N2/N4/N7; Arabic/English, retained screens and direct APIs.",
+      "fixtures_and_bindings": "POL-11 with valid APPROVER-A1 and REVIEWER-A1 sessions; approved REQ-800 report fixture plus separately pending REQ-800-FRESH; explicit export-revocation variant; activate POL-12-REVOKE; C01\u2013C05.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-ENF-006",
+      "title": "Master authorization uses trusted scope and current session",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "O \u00a72 L26\u201330; C \u00a71 L7/23/25; B \u00a72.2 L50\u201354, \u00a75.2 L278\u2013280 and \u00a75.4 L303/308.",
+      "original_scenarios": [
+        "TAX-07",
+        "CFG-03",
+        "CFG-06",
+        "REL-03"
+      ],
+      "engineering_gates": [
+        "Q-SEC-03",
+        "Q-SEC-05",
+        "Q-SEC-09"
+      ],
+      "layer_platform_network": "L2/L3/L5, ALL-MASTER/ALL-CLIENT, same-device/direct RPC, N1/N2/N3/N4.",
+      "fixtures_and_bindings": "independent B0 resets, valid REQ-600, admitted/unadmitted devices and actual expired/revoked/disabled sessions; C01/C04.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-ENF-007",
+      "title": "Bound approval cannot survive changed content or revoked authority",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "C \u00a71 L11\u201315/21\u201323; B \u00a74.2 L112\u2013113, \u00a75.2 L280 and \u00a75.4 L306.",
+      "original_scenarios": [
+        "CFG-02",
+        "CFG-04",
+        "CFG-05"
+      ],
+      "engineering_gates": [
+        "Q-SEC-05",
+        "Q-SEC-06",
+        "Q-RES-01"
+      ],
+      "layer_platform_network": "L2/L3/L4/L5, ALL-MASTER/ALL-CLIENT, N1/N2/N4/N7.",
+      "fixtures_and_bindings": "APPROVAL-600 unconsumed and bound to REQ-600 revision 1/requester/approver/action/lines/amount/reason; qualified consumption command and requester action grant under C04.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-ENF-008",
+      "title": "Delegated stricter local limits do not confer escalation",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "C \u00a71 L9\u201321/25; B \u00a74.1 L95 and \u00a75.2 L280.",
+      "original_scenarios": [
+        "CFG-03",
+        "CFG-04",
+        "CFG-08"
+      ],
+      "engineering_gates": [
+        "Q-SEC-05",
+        "Q-RES-01"
+      ],
+      "layer_platform_network": "L2/L3/L4/L5, ALL-MASTER/ALL-CLIENT, N1/N2/N4/N7.",
+      "fixtures_and_bindings": "B0, BRANCH-ADMIN-A1 explicitly delegated stricter BR-A1 limits within EGP 1,000.00; independent named SELF-A1 exception; C02/C04.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-ENF-009",
+      "title": "Approval and activation have one serializable outcome",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "C \u00a71 L23; P \u00a79 L114; B \u00a74.1 L99, \u00a75.2 L280\u2013282 and \u00a711 L411.",
+      "original_scenarios": [
+        "CFG-05",
+        "PUR-04",
+        "REL-04"
+      ],
+      "engineering_gates": [
+        "Q-RES-01",
+        "Q-DB-03",
+        "Q-SEC-06"
+      ],
+      "layer_platform_network": "L2/L3/L5, ALL-MASTER/ALL-CLIENT, N1/N2/N4/N7.",
+      "fixtures_and_bindings": "B0, REQ-800, valid OP-PUR-001 and POL-12-LIMIT/OP-ACT-001; C01\u2013C04.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-OFF-001",
+      "title": "Provisioned local purchasing retains delegated offline authority",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "P \u00a72 L25\u201329; C \u00a71 L23; B \u00a71 L21\u201323 and \u00a75.2 L282.",
+      "original_scenarios": [
+        "REL-01",
+        "CFG-05",
+        "PUR-10"
+      ],
+      "engineering_gates": [
+        "Q-RES-03",
+        "Q-SEC-02",
+        "Q-SEC-06"
+      ],
+      "layer_platform_network": "L2/L3/L4, ALL-MASTER/ALL-CLIENT and one-device protected adapter, N1/N2; startup already provisioned.",
+      "fixtures_and_bindings": "B0, REQ-800, usable provisioned local users/approver and active assignment; no pending required central approval; C01/C04.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-OFF-002",
+      "title": "Offline work cannot manufacture approval or shared allowance",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "P \u00a72 L27\u201329 and \u00a79 L107/114; C \u00a71 L23; B \u00a74.8 L215\u2013216 and \u00a75.2 L280.",
+      "original_scenarios": [
+        "PUR-10",
+        "CFG-05",
+        "REL-01"
+      ],
+      "engineering_gates": [
+        "Q-SEC-05",
+        "Q-SEC-06",
+        "Q-RES-01"
+      ],
+      "layer_platform_network": "L2/L3/L4/L5, ALL-MASTER/ALL-CLIENT, N1/N2/N4/N7.",
+      "fixtures_and_bindings": "(a) POL-12-CENTRAL-REQUIRED with missing required central grant; (b) separate POL-11 reset with ALLOCATION-A1/A2 already provisioned and no BR-A2 release ACK; C01/C04.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-REL-001",
+      "title": "Purchase retry deduplicates the semantic operation",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "P \u00a79 L114; B \u00a72.1 L32, \u00a75.1\u20135.4 L274\u2013308 and \u00a710 L391.",
+      "original_scenarios": [
+        "PUR-04",
+        "PUR-16",
+        "REL-02",
+        "REL-04"
+      ],
+      "engineering_gates": [
+        "Q-RES-01",
+        "Q-RES-02",
+        "Q-DB-03"
+      ],
+      "layer_platform_network": "L2/L3/L5, ALL-MASTER/ALL-CLIENT, N1/N2/N4/N5.",
+      "fixtures_and_bindings": "B0, REQ-800/OP-PUR-001, same original actor/semantic body and a separately pending REQ-600; C03/C04.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-REL-002",
+      "title": "Partitioned client revalidates a queued stale operation",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "C \u00a71 L23; O \u00a72 L26\u201328; B \u00a74.2 L111\u2013113, \u00a75.2 L278\u2013280 and \u00a76 L329.",
+      "original_scenarios": [
+        "REL-03",
+        "CFG-05",
+        "UX-06"
+      ],
+      "engineering_gates": [
+        "Q-RES-04",
+        "Q-SEC-03",
+        "Q-SEC-04",
+        "Q-SEC-06"
+      ],
+      "layer_platform_network": "L2/L3/L4/L5, ALL-MASTER/ALL-CLIENT, N1/N2/N3/N4/N7.",
+      "fixtures_and_bindings": "B0, REQ-800/OP-PUR-001 durably retained on client but not delivered to master; activate POL-12-LIMIT while client is partitioned; independent revoked-session variant; C03\u2013C05.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-REL-003",
+      "title": "Activation survives only a complete durable commit",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "B \u00a74.1 L99\u2013100, \u00a75.2\u20135.3 L280\u2013295 and \u00a77 L339/347; C \u00a71 L23/\u00a72 L35.",
+      "original_scenarios": [
+        "REL-04",
+        "REL-10",
+        "CFG-05",
+        "PUR-16"
+      ],
+      "engineering_gates": [
+        "Q-DB-03",
+        "Q-DB-04",
+        "Q-DB-06",
+        "Q-RES-02",
+        "Q-RES-09"
+      ],
+      "layer_platform_network": "L2/L3/L5, ALL-MASTER/ALL-CLIENT, N1/N2/N4/N5/N7; named platform storage/process boundaries.",
+      "fixtures_and_bindings": "B0, POL-12-ATOMIC/OP-ACT-001; before/after durable activation fault schedules; C01\u2013C04.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-REL-004",
+      "title": "Lost result recovers the original actor after permission revocation",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "C \u00a71 L21\u201323; B \u00a74.2 L113, \u00a75.2\u20135.3 L279\u2013297 and \u00a710 L391.",
+      "original_scenarios": [
+        "REL-04",
+        "PUR-16",
+        "CFG-05",
+        "UX-06",
+        "UX-07"
+      ],
+      "engineering_gates": [
+        "Q-RES-02",
+        "Q-SEC-04",
+        "Q-SEC-06",
+        "Q-SEC-09"
+      ],
+      "layer_platform_network": "L2/L3/L4/L5, ALL-MASTER/ALL-CLIENT, N1/N2/N4/N5/N7; account switch and fresh supervisor session.",
+      "fixtures_and_bindings": "REQ-800 durably Approved under POL-11/APPROVER-A1/OP-PUR-001, reply lost; separately pending REQ-800-FRESH; activate POL-12-REVOKE; RECOVERY-SUPERVISOR-A1 has explicit scoped recovery/cost-result grant; C03\u2013C05.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    },
+    {
+      "case_id": "LPP-REL-005",
+      "title": "Purchasing commit faults preserve result and no-effect boundaries",
+      "design_state": "UNFROZEN",
+      "execution_state": "NOT_RUN",
+      "primary_boundary": "local_candidate",
+      "requirements": "P \u00a71 L11\u201316 and \u00a79 L114; O \u00a712 L298; B \u00a75.2\u20135.3 L280\u2013295.",
+      "original_scenarios": [
+        "PUR-16",
+        "REL-04",
+        "REL-10",
+        "PUR-04"
+      ],
+      "engineering_gates": [
+        "Q-DB-03",
+        "Q-DB-04",
+        "Q-DB-06",
+        "Q-RES-02"
+      ],
+      "layer_platform_network": "L2/L3/L5, ALL-MASTER/ALL-CLIENT, N1/N2/N4/N5; actual production persistence and named failure boundaries.",
+      "fixtures_and_bindings": "B0, REQ-800/OP-PUR-001; each meaningful write, commit and response boundary; C03/C04.",
+      "full_original_scenario_or_gate_completion_claimed": false
+    }
+  ],
+  "unresolved_bindings": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05",
+    "C06",
+    "C07"
+  ],
+  "candidate_content_hashes_not_frozen": {
+    "README.md": "a6d48c29bde65be7fe480a7e6260c100ce5935d69094a61d0557d7ef7252980a",
+    "cases.md": "8e2d514291c647594edfaafa3c2c81b0654d4c8b7c26ff033cfb71d0c21f7cb4",
+    "fixtures.json": "61371d3776ed95922bf63dc52b73618ed8883b4a927e8273d7f5f28ddac63ca1"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "sourceRevision": "4600c5f4e56fff4d11ea013e6e52c5f2b78521cd",
+  "verification": "Shared UI and app-gateway JVM compilation plus unchanged frozen controlled presentation/session-policy regressions",
+  "tests": 13,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "suites": [
+    {
+      "class": "com.ukkera.pos.app.FulfillmentHandoverRecoveryFrozenV2Test",
+      "methods": [
+        "fulHpr010_accessDeniedUnknown_boundedConsumerAndCheckpoints[jvm]",
+        "fulHpr010_originalApplied_boundedConsumerAndCheckpoints[jvm]",
+        "fulHpr010_originalRejected_boundedConsumerAndCheckpoints[jvm]"
+      ],
+      "sha256": "25c6e19511a7931a4ae80fc45d52969b6e2145ba46b297b073357dec676b4851"
+    },
+    {
+      "class": "com.ukkera.pos.app.independent.sessionpresentationv1.SessionSensitivePresentationFrozenSlicesTest",
+      "methods": [
+        "lsna01_02_05_06_currentNoAreasAndRegrantDoNotAdoptOriginalUnknownRecoveryUi[jvm]",
+        "lsp001A01A03V01_supportedReasonSearchRebindOnlyAfterExplicitCurrentRead[jvm]",
+        "lsp001A02A03_recoveryIdSurvivesWithoutTheOldPrivatePendingProjection[jvm]",
+        "lsp002A01Lsp029V02_supportedCashierInputDoesNotCarryRetiredReadMetadata[jvm]",
+        "lsp018V02Lsp020V02Lsp027_lateOpaqueKitchenResultCannotChangeSameActorRouteEntityReplacement[jvm]",
+        "recoveryOnly_controlledKnownStatusOutlivesRetiredOpaqueResultAndFoodDetails[jvm]"
+      ],
+      "sha256": "79a3e12d315dd19fe31c7b8f3441b74522e9b506b684ca8e8b32a64e4212e686"
+    },
+    {
+      "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenPolicySlicesTest",
+      "methods": [
+        "lsp001A01A03V01_newerUnchangedPolicyKeepsClientAndStartsNoWork[jvm]",
+        "lsp002A01A02V01_explicitCurrentReadAdoptsPolicyWithoutHint[jvm]",
+        "lsp002A01A02_narrowedPolicyKeepsEmployeeAndQuantityInitiation[jvm]",
+        "lsp005V02A01_retiredQuantityRegistrationZeroWorkAndCurrentRefusal[jvm]"
+      ],
+      "sha256": "7863f542063aa2e882c92b3504153b1b987482f1f903c2052afacf9264d4f99a"
+    }
+  ],
+  "sourceConfigurationSha256": "efe7ef6de1111867589c35dc70166472f0aa9329eca2327781eecf30fa38bb73",
+  "sourceUnchanged": true,
+  "fulfillmentFreezeSha256": "e0745415b3c8154f7d155ad72da3d707dada489fbb994f6b3e062129168bf6c8",
+  "fulfillmentFreezeUnchanged": true,
+  "scopeLimit": "New Kitchen discovery/Start/Ready and renewal-denial acceptance not executed; no actual master authority, production persistence/admitted RPC, native or full business/Feature pass."
+}

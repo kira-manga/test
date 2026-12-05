@@ -1,3 +1,4 @@
+import java.io.File
 import org.gradle.jvm.tasks.Jar
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
@@ -104,9 +105,13 @@ tasks.named<KotlinCompile>("compileTestKotlinJvm") {
 gradle.projectsEvaluated {
     val gatewayJvmMain = project(":adapters:app-gateway").tasks.named<KotlinCompile>("compileKotlinJvm")
     val gatewayJvmJar = project(":adapters:app-gateway").tasks.named<Jar>("jvmJar")
+    val uiAppJvmMain = project(":ui:app").tasks.named<KotlinCompile>("compileKotlinJvm")
+    val uiAppJvmJar = project(":ui:app").tasks.named<Jar>("jvmJar")
     tasks.named<KotlinCompile>("compileTestKotlinJvm") {
         friendPaths.from(gatewayJvmMain.flatMap { it.destinationDirectory })
         friendPaths.from(gatewayJvmJar.flatMap { it.archiveFile })
+        friendPaths.from(uiAppJvmMain.flatMap { it.destinationDirectory })
+        friendPaths.from(uiAppJvmJar.flatMap { it.archiveFile })
     }
 }
 tasks.withType<Test>().configureEach {
@@ -119,4 +124,79 @@ val securityJvmTest = project(":core:security").tasks.named<KotlinCompile>("comp
 dependencies { add("jvmTestImplementation", files(securityJvmTest.flatMap { it.destinationDirectory })) }
 tasks.named<KotlinCompile>("compileTestKotlinJvm") {
     friendPaths.from(securityJvmTest.flatMap { it.destinationDirectory })
+}
+
+// Explicit Linux namespace tests using the pinned SDK and two genuine Client processes.
+listOf("Confirmed", "Incomplete").forEach { outcome ->
+    tasks.register<JavaExec>("lanSdkRetirement${outcome}Supporting") {
+        group = "verification"
+        description = "Observe ${outcome.lowercase()} teardown on the exact original authenticated SDK socket"
+        dependsOn("jvmTestClasses")
+        val compilation = kotlin.targets.getByName("jvm").compilations.getByName("test")
+        classpath = files(compilation.output.allOutputs, compilation.runtimeDependencyFiles)
+        mainClass.set("com.ukkera.pos.database.LanGenuineProcessExecutor")
+        maxHeapSize = "256m"
+        jvmArgs("-XX:ActiveProcessorCount=2", "-Djava.io.tmpdir=/var/tmp")
+        systemProperty("ukkera.lan.singleNic", "true")
+        systemProperty("ukkera.lan.exactPhysicalSessionSupporting", "true")
+        systemProperty("ukkera.lan.sdkRetirementFaultSupporting", outcome.uppercase())
+        args(rootProject.file("../../qa/pos/lan-sdk-retirement-${outcome.lowercase()}-supporting-v1.json").absolutePath)
+        environment("POS_DISPOSABLE_TCP_NAMESPACE", "true")
+    }
+}
+
+// Explicit Linux-only supporting integration; never part of ordinary tests/builds.
+tasks.register<JavaExec>("lanSessionMoveSupporting") {
+    group = "verification"
+    description = "Move the same employee between two genuinely paired UI gateways"
+    dependsOn("jvmTestClasses")
+    val compilation = kotlin.targets.getByName("jvm").compilations.getByName("test")
+    classpath = files(compilation.output.allOutputs, compilation.runtimeDependencyFiles)
+    mainClass.set("com.ukkera.pos.database.LanGenuineProcessExecutor")
+    maxHeapSize = "256m"
+    jvmArgs("-XX:ActiveProcessorCount=2", "-Djava.io.tmpdir=/var/tmp")
+    systemProperty("ukkera.lan.singleNic", "true")
+    systemProperty("ukkera.lan.sessionMoveSupporting", "true")
+    args(rootProject.file("../../qa/pos/lan-session-move-supporting-v1.0.1.json").absolutePath)
+    environment("POS_DISPOSABLE_TCP_NAMESPACE", "true")
+}
+
+// The synthetic close fault keeps the original lease for the rest of this separate JVM.
+tasks.register<JavaExec>("ownedRoomCloseFailureSupporting") {
+    group = "verification"
+    description = "Verify the shared Master keeps ownership after an unconfirmed native close"
+    dependsOn("jvmTestClasses")
+    val compilation = kotlin.targets.getByName("jvm").compilations.getByName("test")
+    classpath = files(compilation.output.allOutputs, compilation.runtimeDependencyFiles)
+    mainClass.set("com.ukkera.pos.database.OwnedRoomStartupNativeSupportingTest")
+    maxHeapSize = "256m"
+    jvmArgs("-XX:ActiveProcessorCount=2", "-Djava.io.tmpdir=/var/tmp")
+}
+
+// Explicit Linux-only supporting integration; never part of ordinary tests/builds.
+// The caller supplies the completed synthetic RUI fixture and a new evidence directory.
+tasks.register<Exec>("deviceTrustColdSupporting") {
+    group = "verification"
+    description = "Existing-only native/SDK device-trust cold qualification on a preserved synthetic RUI fixture"
+    dependsOn("jvmTestClasses")
+    doFirst {
+        val stage = providers.gradleProperty("posDeviceTrustColdStage").get()
+        require(stage in setOf("readmitted", "withdrawn", "wrong-sdk", "missing-sdk"))
+        val compilation = kotlin.targets.getByName("jvm").compilations.getByName("test")
+        commandLine(
+            "python3", rootProject.file("../../scripts/pos/run_device_trust_cold_supporting.py").absolutePath,
+            "--java", File(System.getProperty("java.home"), "bin/java").absolutePath,
+            "--classpath", files(compilation.output.allOutputs, compilation.runtimeDependencyFiles).asPath,
+            "--mapping", rootProject.file("../../qa/pos/device-trust-cold-supporting-v1.0.1.json").absolutePath,
+            "--root", providers.gradleProperty("posDeviceTrustColdRoot").get(),
+            "--evidence", providers.gradleProperty("posDeviceTrustColdEvidence").get(),
+            "--stage", stage,
+        )
+    }
+}
+providers.gradleProperty("ukkera.ios.simulator.udid").orNull?.takeIf { it.isNotBlank() }?.let { udid ->
+    tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest>().configureEach {
+        device.set(udid)
+        standalone.set(false)
+    }
 }

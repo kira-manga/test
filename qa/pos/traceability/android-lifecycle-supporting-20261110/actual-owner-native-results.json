@@ -1,0 +1,384 @@
+{
+  "run_id": 42807559079,
+  "scope": "Conditional/not-frozen APSL-v2 supporting segments after actual-owner refresh/STOP correction",
+  "api": 35,
+  "abi": "x86_64",
+  "aot_compile": false,
+  "methods": {
+    "started": 3,
+    "completed": 3,
+    "passed": 0,
+    "failed": 3
+  },
+  "result": "FAIL_SUPPORTING_SEGMENTS_WITH_REFRESH_PROGRESS",
+  "budget": "Original shared 30000-ms native budget unchanged; no extension, split or renewal.",
+  "segments": [
+    {
+      "selected_case": "LOCK_BACKGROUND_REOPEN",
+      "artifact_id": 13761755254,
+      "artifact_name": "pos-android-lifecycle-api35-LOCK_BACKGROUND_REOPEN-42807559079-1",
+      "application_source_revision": "4c045a362e5718a0b15bf0a1f48cfe4fe45e6d12",
+      "runtime_tests_source_revision": "4f40e3ff6c8bec979c3a16d87ec99fe562d06793",
+      "auxiliary_revision": "c55071a94378a8d37a18461c4e2bcab3623d90a4",
+      "failure": "java.lang.IllegalStateException: Authenticated STOP did not reach CLOSED: INSTALLATION_RETAINED/NATIVE_UNAVAILABLE",
+      "events": [
+        "ACTUAL_SERVICE_ON_TASK_REMOVED_ON_TRIM_MEMORY_ON_UNBIND_DISPATCHED",
+        "LOCK_BACKGROUND_TASK_CALLBACKS_DID_NOT_RETIRE_ORIGINAL_MASTER",
+        "STILL_ACTIVE_MASTER_REFRESHED_AFTER_UI_LOCK_BACKGROUND",
+        "EXISTING_ONLY_RUN_REOPEN_AFTER_NON_INTENTIONAL_SERVICE_CLOSE"
+      ],
+      "instrumentation_time_seconds": 133.295,
+      "retained_files": [
+        {
+          "file": "native-lifecycle-output/abi-list.txt",
+          "bytes": 17,
+          "sha256": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14"
+        },
+        {
+          "file": "native-lifecycle-output/abi.txt",
+          "bytes": 7,
+          "sha256": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62"
+        },
+        {
+          "file": "native-lifecycle-output/api-level.txt",
+          "bytes": 3,
+          "sha256": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5"
+        },
+        {
+          "file": "native-lifecycle-output/app-package.txt",
+          "bytes": 8676,
+          "sha256": "1b6e891c97bfb6a28248a8da6816635fd89d4eda342b8b05629ed26ec87c3e85"
+        },
+        {
+          "file": "native-lifecycle-output/app-signature.txt",
+          "bytes": 1040,
+          "sha256": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1"
+        },
+        {
+          "file": "native-lifecycle-output/crash-log.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "native-lifecycle-output/evidence-adb-context.txt",
+          "bytes": 24,
+          "sha256": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb"
+        },
+        {
+          "file": "native-lifecycle-output/failure-crash-log.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "native-lifecycle-output/failure.txt",
+          "bytes": 36,
+          "sha256": "17fd7e691967325fb0f2d09677c3bd790e6db3663c34f42eff06681fd4f34284"
+        },
+        {
+          "file": "native-lifecycle-output/input-apk-sha256.txt",
+          "bytes": 214,
+          "sha256": "dc9689cc0c47646e739071ee12424679c8fbbf148399f78d65bae0b9a4dfd0bb"
+        },
+        {
+          "file": "native-lifecycle-output/lifecycle-summary.json",
+          "bytes": 834,
+          "sha256": "6f33f1951c18be63531965e00bc7fdf443376ea203db060bc000dbed84096e58"
+        },
+        {
+          "file": "native-lifecycle-output/lifecycle.txt",
+          "bytes": 5904,
+          "sha256": "57dab2c6523e7ac71b4130d50b9d9a1e50d6ba2391297c96062889c8e667fcb6"
+        },
+        {
+          "file": "native-lifecycle-output/native-owner-log.txt",
+          "bytes": 214774,
+          "sha256": "c42b70c2a4b68472d49eb566f9e533ff80f32aa800b9b32ac18dc8fb17a92190"
+        },
+        {
+          "file": "native-lifecycle-output/process-exit.json",
+          "bytes": 281,
+          "sha256": "d709c0e3424714a9fb219afa372b87d9162e932d457af97fda53ddba995d9f3e"
+        },
+        {
+          "file": "native-lifecycle-output/provenance.json",
+          "bytes": 600,
+          "sha256": "2c7b54d7aa1599965b51af926acbec636d3cbe3ec9467187f7e72c1480151bc5"
+        },
+        {
+          "file": "native-lifecycle-output/test-package.txt",
+          "bytes": 3651,
+          "sha256": "1a819c3ba29e70f4abd077f852222c348d0ed736d619204550109922861a907e"
+        },
+        {
+          "file": "native-lifecycle-output/test-signature.txt",
+          "bytes": 1023,
+          "sha256": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+        },
+        {
+          "file": "testing-inputs/apk-pair.json",
+          "bytes": 671,
+          "sha256": "234dcb6437a4990bc08ec438b8a7074d682235b9224296e5607baeb87574db02"
+        },
+        {
+          "file": "testing-inputs/artifact.json",
+          "bytes": 1232,
+          "sha256": "9f23f77a037dc359bbecb47319b99f97765732376c0d9cf9a7d296e086eefdce"
+        },
+        {
+          "file": "testing-inputs/ukkera-pos-runtime-tests.apk",
+          "bytes": 5406403,
+          "sha256": "e463da33d91566eb82547d0f8c0afec9401957eb80c6f31816bd44e11f867c96"
+        },
+        {
+          "file": "testing-inputs/ukkera-pos-testing.apk",
+          "bytes": 34218670,
+          "sha256": "a4d4ebe3980cfc975f4002941d004f433d76186cc01ff45a7de7903ae8e392b6"
+        }
+      ]
+    },
+    {
+      "selected_case": "STOP_CLOSE_ACCOUNTING",
+      "artifact_id": 13761390342,
+      "artifact_name": "pos-android-lifecycle-api35-STOP_CLOSE_ACCOUNTING-42807559079-1",
+      "application_source_revision": "4c045a362e5718a0b15bf0a1f48cfe4fe45e6d12",
+      "runtime_tests_source_revision": "4f40e3ff6c8bec979c3a16d87ec99fe562d06793",
+      "auxiliary_revision": "c55071a94378a8d37a18461c4e2bcab3623d90a4",
+      "failure": "java.lang.IllegalStateException: Authenticated STOP did not reach CLOSED: INSTALLATION_RETAINED/NATIVE_UNAVAILABLE",
+      "events": [],
+      "instrumentation_time_seconds": 103.504,
+      "retained_files": [
+        {
+          "file": "native-lifecycle-output/abi-list.txt",
+          "bytes": 17,
+          "sha256": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14"
+        },
+        {
+          "file": "native-lifecycle-output/abi.txt",
+          "bytes": 7,
+          "sha256": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62"
+        },
+        {
+          "file": "native-lifecycle-output/api-level.txt",
+          "bytes": 3,
+          "sha256": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5"
+        },
+        {
+          "file": "native-lifecycle-output/app-package.txt",
+          "bytes": 8678,
+          "sha256": "1e1f1d2f1b1c38e7a88a6bc4d1221ad7f70b487a29d69229ac993ec78016dcbf"
+        },
+        {
+          "file": "native-lifecycle-output/app-signature.txt",
+          "bytes": 1040,
+          "sha256": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1"
+        },
+        {
+          "file": "native-lifecycle-output/crash-log.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "native-lifecycle-output/evidence-adb-context.txt",
+          "bytes": 24,
+          "sha256": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb"
+        },
+        {
+          "file": "native-lifecycle-output/failure-crash-log.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "native-lifecycle-output/failure.txt",
+          "bytes": 36,
+          "sha256": "17fd7e691967325fb0f2d09677c3bd790e6db3663c34f42eff06681fd4f34284"
+        },
+        {
+          "file": "native-lifecycle-output/input-apk-sha256.txt",
+          "bytes": 214,
+          "sha256": "dc9689cc0c47646e739071ee12424679c8fbbf148399f78d65bae0b9a4dfd0bb"
+        },
+        {
+          "file": "native-lifecycle-output/lifecycle-summary.json",
+          "bytes": 558,
+          "sha256": "24d9c4e34bab8decbc458098564c279c51d345cff5925cb1c553b69d91532f62"
+        },
+        {
+          "file": "native-lifecycle-output/lifecycle.txt",
+          "bytes": 5904,
+          "sha256": "be7559775ab335e8a59412762a6a8bd2d15c18540114f164f80c7d90268b43be"
+        },
+        {
+          "file": "native-lifecycle-output/native-owner-log.txt",
+          "bytes": 121526,
+          "sha256": "c6fa5495cd1fca312ee16499be39e04355c9805493dacc5781e3d583a228bb0e"
+        },
+        {
+          "file": "native-lifecycle-output/process-exit.json",
+          "bytes": 281,
+          "sha256": "12cba687f93bee38a74e11fdd1a79311d4a1961893daf73947f4e2748e1b3b03"
+        },
+        {
+          "file": "native-lifecycle-output/provenance.json",
+          "bytes": 600,
+          "sha256": "2c7b54d7aa1599965b51af926acbec636d3cbe3ec9467187f7e72c1480151bc5"
+        },
+        {
+          "file": "native-lifecycle-output/test-package.txt",
+          "bytes": 3223,
+          "sha256": "309d12284c0c4b66d7a79656f61a6fc1ac088cc138bffef047975da3e0e79226"
+        },
+        {
+          "file": "native-lifecycle-output/test-signature.txt",
+          "bytes": 1023,
+          "sha256": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+        },
+        {
+          "file": "testing-inputs/apk-pair.json",
+          "bytes": 671,
+          "sha256": "234dcb6437a4990bc08ec438b8a7074d682235b9224296e5607baeb87574db02"
+        },
+        {
+          "file": "testing-inputs/artifact.json",
+          "bytes": 1232,
+          "sha256": "9f23f77a037dc359bbecb47319b99f97765732376c0d9cf9a7d296e086eefdce"
+        },
+        {
+          "file": "testing-inputs/ukkera-pos-runtime-tests.apk",
+          "bytes": 5406403,
+          "sha256": "e463da33d91566eb82547d0f8c0afec9401957eb80c6f31816bd44e11f867c96"
+        },
+        {
+          "file": "testing-inputs/ukkera-pos-testing.apk",
+          "bytes": 34218670,
+          "sha256": "a4d4ebe3980cfc975f4002941d004f433d76186cc01ff45a7de7903ae8e392b6"
+        }
+      ]
+    },
+    {
+      "selected_case": "STOP_RESUME",
+      "artifact_id": 13760995889,
+      "artifact_name": "pos-android-lifecycle-api35-STOP_RESUME-42807559079-1",
+      "application_source_revision": "4c045a362e5718a0b15bf0a1f48cfe4fe45e6d12",
+      "runtime_tests_source_revision": "4f40e3ff6c8bec979c3a16d87ec99fe562d06793",
+      "auxiliary_revision": "c55071a94378a8d37a18461c4e2bcab3623d90a4",
+      "failure": "java.lang.IllegalStateException: Authenticated STOP did not reach CLOSED: INSTALLATION_RETAINED/NATIVE_UNAVAILABLE",
+      "events": [
+        "UNAUTHORIZED_STOP_REFUSED_BEFORE_DURABLE_STOP"
+      ],
+      "instrumentation_time_seconds": 106.13,
+      "retained_files": [
+        {
+          "file": "native-lifecycle-output/abi-list.txt",
+          "bytes": 17,
+          "sha256": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14"
+        },
+        {
+          "file": "native-lifecycle-output/abi.txt",
+          "bytes": 7,
+          "sha256": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62"
+        },
+        {
+          "file": "native-lifecycle-output/api-level.txt",
+          "bytes": 3,
+          "sha256": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5"
+        },
+        {
+          "file": "native-lifecycle-output/app-package.txt",
+          "bytes": 8679,
+          "sha256": "b9b54612efde51031a9d20dd2cab12ccca118871107e1e2e6ac400248178cd15"
+        },
+        {
+          "file": "native-lifecycle-output/app-signature.txt",
+          "bytes": 1040,
+          "sha256": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1"
+        },
+        {
+          "file": "native-lifecycle-output/crash-log.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "native-lifecycle-output/evidence-adb-context.txt",
+          "bytes": 24,
+          "sha256": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb"
+        },
+        {
+          "file": "native-lifecycle-output/failure-crash-log.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "native-lifecycle-output/failure.txt",
+          "bytes": 36,
+          "sha256": "17fd7e691967325fb0f2d09677c3bd790e6db3663c34f42eff06681fd4f34284"
+        },
+        {
+          "file": "native-lifecycle-output/input-apk-sha256.txt",
+          "bytes": 214,
+          "sha256": "dc9689cc0c47646e739071ee12424679c8fbbf148399f78d65bae0b9a4dfd0bb"
+        },
+        {
+          "file": "native-lifecycle-output/lifecycle-summary.json",
+          "bytes": 603,
+          "sha256": "8cfe06dde45dd22c0cc957c85fc7e919d8e1082b38f1ea2632a2dd2d967b8dcc"
+        },
+        {
+          "file": "native-lifecycle-output/lifecycle.txt",
+          "bytes": 5903,
+          "sha256": "99bf4947e8a0ba630ae45c02ad36338188886d4ad6d88545e521e9cde833aaa0"
+        },
+        {
+          "file": "native-lifecycle-output/native-owner-log.txt",
+          "bytes": 121672,
+          "sha256": "ea9d460b9f25fc28b754dbd360db8c4c8a1ff75261e35028121f8982e4324e8e"
+        },
+        {
+          "file": "native-lifecycle-output/process-exit.json",
+          "bytes": 281,
+          "sha256": "671378238149fb71fbf0fb95206d79838d513130a5e241ee6a3645d47906a283"
+        },
+        {
+          "file": "native-lifecycle-output/provenance.json",
+          "bytes": 600,
+          "sha256": "2c7b54d7aa1599965b51af926acbec636d3cbe3ec9467187f7e72c1480151bc5"
+        },
+        {
+          "file": "native-lifecycle-output/test-package.txt",
+          "bytes": 3651,
+          "sha256": "35b80828a15de22158b6f4b807f5b96bab4d838124db1b85948e812feb896c7b"
+        },
+        {
+          "file": "native-lifecycle-output/test-signature.txt",
+          "bytes": 1023,
+          "sha256": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+        },
+        {
+          "file": "testing-inputs/apk-pair.json",
+          "bytes": 671,
+          "sha256": "234dcb6437a4990bc08ec438b8a7074d682235b9224296e5607baeb87574db02"
+        },
+        {
+          "file": "testing-inputs/artifact.json",
+          "bytes": 1232,
+          "sha256": "9f23f77a037dc359bbecb47319b99f97765732376c0d9cf9a7d296e086eefdce"
+        },
+        {
+          "file": "testing-inputs/ukkera-pos-runtime-tests.apk",
+          "bytes": 5406403,
+          "sha256": "e463da33d91566eb82547d0f8c0afec9401957eb80c6f31816bd44e11f867c96"
+        },
+        {
+          "file": "testing-inputs/ukkera-pos-testing.apk",
+          "bytes": 34218670,
+          "sha256": "a4d4ebe3980cfc975f4002941d004f433d76186cc01ff45a7de7903ae8e392b6"
+        }
+      ]
+    }
+  ],
+  "observations": [
+    "LOCK_BACKGROUND_REOPEN now passed the existing still-active Master refresh assertion and existing-only RUN reopen after actual service close, before failing at authenticated STOP.",
+    "All three methods completed failed assertions at authenticated STOP: INSTALLATION_RETAINED/NATIVE_UNAVAILABLE.",
+    "STOP serialization did not resolve the observed refusal. Its preceding interleaving hazard is not established as the originating runtime failure.",
+    "No method passed. No full lifecycle, platform or owner acceptance is claimed."
+  ]
+}

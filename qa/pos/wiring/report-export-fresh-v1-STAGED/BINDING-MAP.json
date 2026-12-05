@@ -1,0 +1,3222 @@
+{
+  "created_utc": "2026-10-24T18:52:59.201632+00:00",
+  "scope": "LOCAL_ONLY",
+  "executor": "/root/qa_auth",
+  "designer": "/root/qa_export_fresh",
+  "status": "NOT_RUN",
+  "phase": "SOURCE_AWARE_EXECUTOR_WIRING_PLANNING_ONLY",
+  "freeze_manifest_sha256": "5229c64b140b9c93a76d4c1c06109b5ab06af2492ec98657b7548f937250c5fc",
+  "design_version": "report-export-fresh-v1.1-amendment-1",
+  "baseline_source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+  "eventual_tested_combined_source_manifest": null,
+  "candidate_export_stage": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2",
+  "candidate_stage_source_manifest_sha256": "1157b31e97fe4273ec9db22c9934c271bf0d6441674d4abf087e151b2e631ede",
+  "candidate_source_is_integration_or_execution_evidence": false,
+  "application_execution_count": 0,
+  "assertion_evaluation_count": 0,
+  "complete_case_pass_count": 0,
+  "complete_original_scenario_pass_count": 0,
+  "coverage_import": "NONE",
+  "central": "HELD_PENDING_OWNER_HANDS_ON_AND_EXPLICIT_APPROVAL",
+  "frozen_copy_rule": "All frozen_* JSON objects are exact value copies under original file SHA-256 + JSON pointer; no input, expected result, action order, variant, assertion, status or attribution inside them is modified.",
+  "schema": "report-export-binding-map/v1",
+  "count": 76,
+  "bindings": [
+    {
+      "binding_id": "ACTIVATE_LOCAL_POLICY",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/0",
+        "value_canonical_sha256": "517d4df3c977bcedce9ec9fcde4153871d027c448a3f360e30c0bd98ec16d1d5",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "ACTIVATE_LOCAL_POLICY",
+        "public_or_observable_boundary": "Actual authorized LOCAL policy activation/session invalidation boundary",
+        "wiring_rule": "Use prepared synthetic qualification policy package. This does not exercise or emulate a central publisher.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-004.A01",
+          "RXF-004.A05",
+          "RXF-004.A09",
+          "RXF-004.A13",
+          "RXF-004.A17",
+          "RXF-006.A02",
+          "RXF-006.A05",
+          "RXF-007.A01",
+          "RXF-009.A03",
+          "RXF-010.A02",
+          "RXF-046.A03",
+          "RXF-080.A02",
+          "RXF-089.A02",
+          "RXF-091.A02",
+          "RXF-094.A02"
+        ]
+      },
+      "route_ids": [
+        "R-POLICY"
+      ],
+      "wiring_note": "Actual authorized LOCAL policy activation/session invalidation, prepared legitimate synthetic package; no central publisher.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-004.A01",
+        "RXF-004.A05",
+        "RXF-004.A09",
+        "RXF-004.A13",
+        "RXF-004.A17",
+        "RXF-006.A02",
+        "RXF-006.A05",
+        "RXF-007.A01",
+        "RXF-009.A03",
+        "RXF-010.A02",
+        "RXF-046.A03",
+        "RXF-080.A02",
+        "RXF-089.A02",
+        "RXF-091.A02",
+        "RXF-094.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "ATTEMPT_BOUNDARIES",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/1",
+        "value_canonical_sha256": "6208278eaaae79be56a8c17da4bea24eea390264c02d5dd7e609f44284f65878",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "ATTEMPT_BOUNDARIES",
+        "public_or_observable_boundary": "Actual published protected read/command/lookup/native boundary selected by parent exact input",
+        "wiring_rule": "Bind named procedure variants to actual protocol, not nonexistent endpoints. Exact action and assertion IDs retained; D-ENCODING/ERRORS/METRICS unresolved details cannot be inferred to fit code.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-005.A02",
+          "RXF-005.A03",
+          "RXF-005.A04",
+          "RXF-005.A05",
+          "RXF-005.A06",
+          "RXF-005.A07",
+          "RXF-005.A08",
+          "RXF-005.A09",
+          "RXF-005.A10",
+          "RXF-006.A06",
+          "RXF-051.A04",
+          "RXF-091.A06",
+          "RXF-092.A05"
+        ]
+      },
+      "route_ids": [
+        "R-EXPORT-COMMAND",
+        "R-EXPORT-READ",
+        "R-OPERATION-RECOVERY",
+        "R-REPORT-READ"
+      ],
+      "wiring_note": "Candidate route families only: invoke precisely the frozen named procedure/substeps, not all routes automatically. Unknown route/schema/valid-boundary-body details remain NOT_RUN; never invent an endpoint or padding.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-005.A02",
+        "RXF-005.A03",
+        "RXF-005.A04",
+        "RXF-005.A05",
+        "RXF-005.A06",
+        "RXF-005.A07",
+        "RXF-005.A08",
+        "RXF-005.A09",
+        "RXF-005.A10",
+        "RXF-006.A06",
+        "RXF-051.A04",
+        "RXF-091.A06",
+        "RXF-092.A05"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "AUDIT_STATE_MATRIX",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/2",
+        "value_canonical_sha256": "4add41c450c9ae52d3b4daa1feeb5d31b3847a26148326735686fbc526e53e23",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "AUDIT_STATE_MATRIX",
+        "public_or_observable_boundary": "Versioned synthetic fixture setup / actual durable protocol setup",
+        "wiring_rule": "Use explicit fixture and original staged IDs with real authorized production paths. Reset isolated environment independently; never mutate production data, seed result DTOs as source proof, or change expected values.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-050.A02"
+        ]
+      },
+      "route_ids": [
+        "R-EXPORT-COMMAND",
+        "R-PERSISTENCE"
+      ],
+      "wiring_note": "The word SEED means ordered actual authorized production commands, NOT database/DTO seeding. Genuine cancellation/save/unknown native setup in the action remains mandatory and is added to the action route candidates.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-050.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "BARRIER",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/3",
+        "value_canonical_sha256": "070b9cdaaa33abb4227fab49a5a3ff0c987d8187024fee7880cfb23dfca73ad9",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "BARRIER",
+        "public_or_observable_boundary": "Deterministic local fault/scheduler/OS/network harness around actual production boundary",
+        "wiring_rule": "Frozen logical schedule and individual substep IDs are authoritative. Record actual hook/device/order; no sleeps as race oracle, blanket retries or substitution of positive real dependency. D-FAULTS/PLATFORMS.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-009.A02",
+          "RXF-088.A02"
+        ]
+      },
+      "route_ids": [
+        "R-FAULTS"
+      ],
+      "wiring_note": "Exact immutable logical schedule and every explicit substep; real hook order must be established, never sleep-based inference or internal-kernel substitution.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-009.A02",
+        "RXF-088.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "BEGIN",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/4",
+        "value_canonical_sha256": "0e0c0b1dd09f7eb1d473c84d009602d46805ec531db74ce3b3d7f0d2a916a737",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "BEGIN",
+        "public_or_observable_boundary": "com.ukkera.pos.sales.store.LocalBranchReportExportCodecV1.command / sales.branch-report-export/v1",
+        "wiring_rule": "LocalBranchReportExportRequestV1.Begin(exportId,query,nativeReceiptId,destination), using durably staged operationId; actor/tenant from authenticated boundary.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-002.A03",
+          "RXF-004.A03",
+          "RXF-004.A07",
+          "RXF-004.A11",
+          "RXF-004.A15",
+          "RXF-004.A19",
+          "RXF-005.A01",
+          "RXF-006.A01",
+          "RXF-008.A01",
+          "RXF-009.A01",
+          "RXF-018.A02",
+          "RXF-018.A04",
+          "RXF-019.A01",
+          "RXF-020.A01",
+          "RXF-020.A02",
+          "RXF-020.A03",
+          "RXF-021.A01",
+          "RXF-022.A03",
+          "RXF-024.A02",
+          "RXF-041.A02",
+          "RXF-042.A01",
+          "RXF-044.A02",
+          "RXF-088.A03",
+          "RXF-088.A05",
+          "RXF-095.A03"
+        ]
+      },
+      "route_ids": [
+        "R-EXPORT-COMMAND"
+      ],
+      "wiring_note": "Use exact original operation/body from frozen action and independent reset rules; variant payload construction/error framing remains a public binding gate, never edit inputs to fit constructors.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-002.A03",
+        "RXF-004.A03",
+        "RXF-004.A07",
+        "RXF-004.A11",
+        "RXF-004.A15",
+        "RXF-004.A19",
+        "RXF-005.A01",
+        "RXF-006.A01",
+        "RXF-008.A01",
+        "RXF-009.A01",
+        "RXF-018.A02",
+        "RXF-018.A04",
+        "RXF-019.A01",
+        "RXF-020.A01",
+        "RXF-020.A02",
+        "RXF-020.A03",
+        "RXF-021.A01",
+        "RXF-022.A03",
+        "RXF-024.A02",
+        "RXF-041.A02",
+        "RXF-042.A01",
+        "RXF-044.A02",
+        "RXF-088.A03",
+        "RXF-088.A05",
+        "RXF-095.A03"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "BOUNDARY_RUN",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/5",
+        "value_canonical_sha256": "217b7430ff78492065a35ef4453fb64499219f1b2ab9e63c8a382eb312c8b001",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "BOUNDARY_RUN",
+        "public_or_observable_boundary": "Actual published protected read/command/lookup/native boundary selected by parent exact input",
+        "wiring_rule": "Bind named procedure variants to actual protocol, not nonexistent endpoints. Exact action and assertion IDs retained; D-ENCODING/ERRORS/METRICS unresolved details cannot be inferred to fit code.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-054.A01",
+          "RXF-054.A02"
+        ]
+      },
+      "route_ids": [
+        "R-SERVICE",
+        "R-TRANSPORT",
+        "R-GATEWAY-EXPORT",
+        "R-NATIVE-PUBLISH"
+      ],
+      "wiring_note": "Same logical frozen actions through separately qualified real same-device and real admitted LAN paths; no interface-as-transport proof.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-054.A01",
+        "RXF-054.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "BOUNDS_GATE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/6",
+        "value_canonical_sha256": "e57b3c3b2adcc647da597a2e143f2c624c133885a1c17a6593014c3bcff5d368",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "BOUNDS_GATE",
+        "public_or_observable_boundary": "Actual published protected read/command/lookup/native boundary selected by parent exact input",
+        "wiring_rule": "Bind named procedure variants to actual protocol, not nonexistent endpoints. Exact action and assertion IDs retained; D-ENCODING/ERRORS/METRICS unresolved details cannot be inferred to fit code.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-086.A08"
+        ]
+      },
+      "route_ids": [
+        "R-EXPORT-COMMAND",
+        "R-EXPORT-READ",
+        "R-OPERATION-RECOVERY",
+        "R-REPORT-READ"
+      ],
+      "wiring_note": "Candidate route families only: invoke precisely the frozen named procedure/substeps, not all routes automatically. Unknown route/schema/valid-boundary-body details remain NOT_RUN; never invent an endpoint or padding.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-086.A08"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "CALL_CANCELLATION_VARIANT",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/7",
+        "value_canonical_sha256": "80eea437d7fa0ed5a596dc1532c40d7ce11650fbaf04299952581004f374b72c",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "CALL_CANCELLATION_VARIANT",
+        "public_or_observable_boundary": "Deterministic local fault/scheduler/OS/network harness around actual production boundary",
+        "wiring_rule": "Frozen logical schedule and individual substep IDs are authoritative. Record actual hook/device/order; no sleeps as race oracle, blanket retries or substitution of positive real dependency. D-FAULTS/PLATFORMS.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-087.A01",
+          "RXF-087.A02",
+          "RXF-087.A03",
+          "RXF-087.A04"
+        ]
+      },
+      "route_ids": [
+        "R-FAULTS",
+        "R-TRANSPORT"
+      ],
+      "wiring_note": "Fault the actual production response/connection/task after genuine calls; losing a wait is not a negative command result or new identity authorization.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-087.A01",
+        "RXF-087.A02",
+        "RXF-087.A03",
+        "RXF-087.A04"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "CLEAR_FAULT",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/8",
+        "value_canonical_sha256": "370ca21b9a3eb4277f0c232a4dca3b849b7d61772769721b7606cc6e444d6beb",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "CLEAR_FAULT",
+        "public_or_observable_boundary": "Deterministic local fault/scheduler/OS/network harness around actual production boundary",
+        "wiring_rule": "Frozen logical schedule and individual substep IDs are authoritative. Record actual hook/device/order; no sleeps as race oracle, blanket retries or substitution of positive real dependency. D-FAULTS/PLATFORMS.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-030.A04"
+        ]
+      },
+      "route_ids": [
+        "R-FAULTS"
+      ],
+      "wiring_note": "Exact immutable logical schedule and every explicit substep; real hook order must be established, never sleep-based inference or internal-kernel substitution.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-030.A04"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "CONNECTION_CHANGE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/9",
+        "value_canonical_sha256": "d577076382f711296a805a19e3e72ca7a9d4ed9eeed6ad21e513c016b1c4d786",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "CONNECTION_CHANGE",
+        "public_or_observable_boundary": "Deterministic local fault/scheduler/OS/network harness around actual production boundary",
+        "wiring_rule": "Frozen logical schedule and individual substep IDs are authoritative. Record actual hook/device/order; no sleeps as race oracle, blanket retries or substitution of positive real dependency. D-FAULTS/PLATFORMS.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-013.A02"
+        ]
+      },
+      "route_ids": [
+        "R-FAULTS",
+        "R-TRANSPORT"
+      ],
+      "wiring_note": "Fault the actual production response/connection/task after genuine calls; losing a wait is not a negative command result or new identity authorization.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-013.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "ENCODE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/10",
+        "value_canonical_sha256": "a1a6d3c36cc5d980321e6d6602c5c952151a2cffbd3f78f0da174cc441608da1",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "ENCODE",
+        "public_or_observable_boundary": "com.ukkera.pos.sales.store.LocalBranchReportCsvV1.encodePage",
+        "wiring_rule": "Actual EXPORT page plus actual outer branchRevision/observedAt; independent semantic parse and separate public byte profile D-CSV. No encode(actual)==encode(expected) circular oracle.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-003.A06",
+          "RXF-045.A02",
+          "RXF-051.A03"
+        ]
+      },
+      "route_ids": [
+        "R-CSV"
+      ],
+      "wiring_note": "Actual source page and outer cut/time; independent public byte oracle is still missing, so no golden derived from encoder.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-003.A06",
+        "RXF-045.A02",
+        "RXF-051.A03"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "EVIDENCE_GATE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/11",
+        "value_canonical_sha256": "78481c215a100926d3d20693843114a4256d3d0893d2f4041588c1b0247b1bda",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "EVIDENCE_GATE",
+        "public_or_observable_boundary": "Explicit retained required local or held external gate; missing new public source/profile remains NOT_RUN",
+        "wiring_rule": "No substituted bounded page, guessed financial/legal output, unavailable-as-pass, or central execution. Freeze authorized public extension before execution where needed.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-090.A01"
+        ]
+      },
+      "route_ids": [
+        "R-OWNER-CENTRAL-HOLD"
+      ],
+      "wiring_note": "Retain local owner/required external gate; central implementation and verification HELD, no execution.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-090.A01"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "FAULT",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/12",
+        "value_canonical_sha256": "9423d4ea44bdd4d9d9299c46dce5bee7e03215852b12c12eee3e409940c85693",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "FAULT",
+        "public_or_observable_boundary": "Deterministic local fault/scheduler/OS/network harness around actual production boundary",
+        "wiring_rule": "Frozen logical schedule and individual substep IDs are authoritative. Record actual hook/device/order; no sleeps as race oracle, blanket retries or substitution of positive real dependency. D-FAULTS/PLATFORMS.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-022.A02",
+          "RXF-024.A01",
+          "RXF-027.A02",
+          "RXF-029.A02",
+          "RXF-030.A02",
+          "RXF-039.A02",
+          "RXF-092.A06"
+        ]
+      },
+      "route_ids": [
+        "R-FAULTS"
+      ],
+      "wiring_note": "Exact immutable logical schedule and every explicit substep; real hook order must be established, never sleep-based inference or internal-kernel substitution.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-022.A02",
+        "RXF-024.A01",
+        "RXF-027.A02",
+        "RXF-029.A02",
+        "RXF-030.A02",
+        "RXF-039.A02",
+        "RXF-092.A06"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "FAULT_VARIANT",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/13",
+        "value_canonical_sha256": "a96e81d188c355882192c963ba74fd153b99cc73509591c97eb632434686cc1a",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "FAULT_VARIANT",
+        "public_or_observable_boundary": "Deterministic local fault/scheduler/OS/network harness around actual production boundary",
+        "wiring_rule": "Frozen logical schedule and individual substep IDs are authoritative. Record actual hook/device/order; no sleeps as race oracle, blanket retries or substitution of positive real dependency. D-FAULTS/PLATFORMS.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-014.A01",
+          "RXF-014.A02",
+          "RXF-014.A03",
+          "RXF-014.A04",
+          "RXF-023.A02",
+          "RXF-023.A03",
+          "RXF-023.A04",
+          "RXF-023.A05"
+        ]
+      },
+      "route_ids": [
+        "R-FAULTS"
+      ],
+      "wiring_note": "Exact immutable logical schedule and every explicit substep; real hook order must be established, never sleep-based inference or internal-kernel substitution.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-014.A01",
+        "RXF-014.A02",
+        "RXF-014.A03",
+        "RXF-014.A04",
+        "RXF-023.A02",
+        "RXF-023.A03",
+        "RXF-023.A04",
+        "RXF-023.A05"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "FILE_BOUNDARY_VARIANT",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/14",
+        "value_canonical_sha256": "c92e25607a7ca205a7627527b73e78f17367381c30a14bae2a6b0df4caee01a5",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "FILE_BOUNDARY_VARIANT",
+        "public_or_observable_boundary": "Actual published protected read/command/lookup/native boundary selected by parent exact input",
+        "wiring_rule": "Bind named procedure variants to actual protocol, not nonexistent endpoints. Exact action and assertion IDs retained; D-ENCODING/ERRORS/METRICS unresolved details cannot be inferred to fit code.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-040.A01",
+          "RXF-040.A02",
+          "RXF-040.A03",
+          "RXF-040.A04",
+          "RXF-040.A05",
+          "RXF-040.A06"
+        ]
+      },
+      "route_ids": [
+        "R-NATIVE-PUBLISH",
+        "R-EXPORT-COMMAND"
+      ],
+      "wiring_note": "Real native bytes/receipt and frozen bounds, with actual service audit where action requires; B-SMALL is IO input, not encoder output.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-040.A01",
+        "RXF-040.A02",
+        "RXF-040.A03",
+        "RXF-040.A04",
+        "RXF-040.A05",
+        "RXF-040.A06"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "FINISH",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/15",
+        "value_canonical_sha256": "a7c6e1596c6968912a68e67db51378eabc89ffc99891dcf46aab1628107a4602",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "FINISH",
+        "public_or_observable_boundary": "com.ukkera.pos.sales.store.LocalBranchReportExportCodecV1.command / sales.branch-report-export/v1",
+        "wiring_rule": "LocalBranchReportExportRequestV1.Finish(exportId,expectedRevision,nativeReceiptId,outcome,file), with original staged operationId and genuine native observation where this is native workflow evidence.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-002.A07",
+          "RXF-006.A04",
+          "RXF-007.A04",
+          "RXF-010.A03",
+          "RXF-021.A02",
+          "RXF-021.A03",
+          "RXF-029.A03",
+          "RXF-029.A06",
+          "RXF-030.A03",
+          "RXF-031.A03",
+          "RXF-032.A02",
+          "RXF-032.A04",
+          "RXF-033.A02",
+          "RXF-033.A04",
+          "RXF-035.A03",
+          "RXF-035.A04",
+          "RXF-035.A05",
+          "RXF-035.A06",
+          "RXF-041.A06",
+          "RXF-091.A05",
+          "RXF-094.A05",
+          "RXF-095.A06"
+        ]
+      },
+      "route_ids": [
+        "R-EXPORT-COMMAND"
+      ],
+      "wiring_note": "Use exact original operation/body from frozen action and independent reset rules; variant payload construction/error framing remains a public binding gate, never edit inputs to fit constructors.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-002.A07",
+        "RXF-006.A04",
+        "RXF-007.A04",
+        "RXF-010.A03",
+        "RXF-021.A02",
+        "RXF-021.A03",
+        "RXF-029.A03",
+        "RXF-029.A06",
+        "RXF-030.A03",
+        "RXF-031.A03",
+        "RXF-032.A02",
+        "RXF-032.A04",
+        "RXF-033.A02",
+        "RXF-033.A04",
+        "RXF-035.A03",
+        "RXF-035.A04",
+        "RXF-035.A05",
+        "RXF-035.A06",
+        "RXF-041.A06",
+        "RXF-091.A05",
+        "RXF-094.A05",
+        "RXF-095.A06"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "FINISH_VARIANT",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/16",
+        "value_canonical_sha256": "62eb601a36aae230c60881570d6c5fd2ed2668e349e8795a321db8eb9d354aef",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "FINISH_VARIANT",
+        "public_or_observable_boundary": "Actual published protected read/command/lookup/native boundary selected by parent exact input",
+        "wiring_rule": "Bind named procedure variants to actual protocol, not nonexistent endpoints. Exact action and assertion IDs retained; D-ENCODING/ERRORS/METRICS unresolved details cannot be inferred to fit code.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-034.A02",
+          "RXF-034.A03",
+          "RXF-034.A04",
+          "RXF-034.A05",
+          "RXF-040.A07",
+          "RXF-040.A08",
+          "RXF-040.A09"
+        ]
+      },
+      "route_ids": [
+        "R-EXPORT-COMMAND"
+      ],
+      "wiring_note": "Use exact original operation/body from frozen action and independent reset rules; variant payload construction/error framing remains a public binding gate, never edit inputs to fit constructors.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-034.A02",
+        "RXF-034.A03",
+        "RXF-034.A04",
+        "RXF-034.A05",
+        "RXF-040.A07",
+        "RXF-040.A08",
+        "RXF-040.A09"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "LOCAL_BACKUP",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/17",
+        "value_canonical_sha256": "d79307119e2c389f2ca7622778a7cda71614e156c4e45dfb814f711068e10733",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "LOCAL_BACKUP",
+        "public_or_observable_boundary": "Supported real coherent LOCAL checkpoint/backup workflow",
+        "wiring_rule": "Read coherent cut and complete required identities/results/source state; no central copy or guessed raw live-file copy.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-061.A02"
+        ]
+      },
+      "route_ids": [
+        "R-LOCAL-RECOVERY"
+      ],
+      "wiring_note": "Qualified coherent LOCAL workflow missing; no raw live-file copy/automatic replay/native destination copy assumption.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-061.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "LOCAL_FRESHNESS_FIXTURE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/18",
+        "value_canonical_sha256": "3cfdeae0c7ef1af4d889b78ed98361e6472335581d37be866c5ef539ad5a7e04",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "LOCAL_FRESHNESS_FIXTURE",
+        "public_or_observable_boundary": "Versioned synthetic fixture setup / actual durable protocol setup",
+        "wiring_rule": "Use explicit fixture and original staged IDs with real authorized production paths. Reset isolated environment independently; never mutate production data, seed result DTOs as source proof, or change expected values.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-080.A01"
+        ]
+      },
+      "route_ids": [
+        "R-PROVISION"
+      ],
+      "wiring_note": "Independent authorized fixture reset/activation with original frozen facts; do not undo committed real state or fabricate freshness.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-080.A01"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "LOCAL_HANDOVER_GATE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/19",
+        "value_canonical_sha256": "22204b442b0b1ae4522452f59cee3d4c4e755de6ff02a73dce4c7a18b3632bc7",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "LOCAL_HANDOVER_GATE",
+        "public_or_observable_boundary": "Explicit retained required local or held external gate; missing new public source/profile remains NOT_RUN",
+        "wiring_rule": "No substituted bounded page, guessed financial/legal output, unavailable-as-pass, or central execution. Freeze authorized public extension before execution where needed.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-085.A02"
+        ]
+      },
+      "route_ids": [
+        "R-LOCAL-RECOVERY"
+      ],
+      "wiring_note": "Qualified coherent LOCAL workflow missing; no raw live-file copy/automatic replay/native destination copy assumption.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-085.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "LOCAL_RESTORE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/20",
+        "value_canonical_sha256": "0ead03008e24555df0763de5c7a8294016601751e5d94900d39ceb612ace7f49",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "LOCAL_RESTORE",
+        "public_or_observable_boundary": "Supported real LOCAL restore/delegated recovery workflow",
+        "wiring_rule": "Respect active-authority checks, historical actor preservation, fresh authentication, native external-file uncertainty and missing-tail disclosure.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-061.A03"
+        ]
+      },
+      "route_ids": [
+        "R-LOCAL-RECOVERY"
+      ],
+      "wiring_note": "Qualified coherent LOCAL workflow missing; no raw live-file copy/automatic replay/native destination copy assumption.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-061.A03"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "LOOKUP_AUDIT",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/21",
+        "value_canonical_sha256": "a2585bdeed6ed9c805f08e2f480284526492df21547a92b3decd3bdab05529ad",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "LOOKUP_AUDIT",
+        "public_or_observable_boundary": "com.ukkera.pos.sales.store.LocalBranchReportExportCodecV1.read / sales.branch-report-export.read/v1",
+        "wiring_rule": "Metadata-only read(exportId); Recorded(view) or NotFound/non-disclosing denial; current original actor/EXPORT.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-002.A04",
+          "RXF-006.A03",
+          "RXF-008.A02",
+          "RXF-008.A03",
+          "RXF-020.A04",
+          "RXF-021.A04",
+          "RXF-024.A05",
+          "RXF-084.A02"
+        ]
+      },
+      "route_ids": [
+        "R-EXPORT-READ"
+      ],
+      "wiring_note": "Dedicated current-EXPORT original-actor metadata read, not operation recovery or file authority.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-002.A04",
+        "RXF-006.A03",
+        "RXF-008.A02",
+        "RXF-008.A03",
+        "RXF-020.A04",
+        "RXF-021.A04",
+        "RXF-024.A05",
+        "RXF-084.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "LOOKUP_OPERATION",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/22",
+        "value_canonical_sha256": "a4d811a54c89222d3d5ed28625a97588a007efdc5cbb7e86b9f9137ebeef12f9",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "LOOKUP_OPERATION",
+        "public_or_observable_boundary": "Actual normal authenticated historical operation-result recovery; BLUEPRINT operation.get and public v1.1",
+        "wiring_rule": "Recover only original immutable metadata for exact recorded stable operation identity. CURRENT enabled original actor after ordinary grant change, or expressly permitted/scoped supervisor with durable recovery audit; explicit denial/stale/disabled/admission/scope checks apply. Never a NEW command/export-ID READ/data/native grant. Exact public schema D-RECOVERY-AUTH/D-ERRORS; no unrestricted result-table read as auth proof.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-018.A05",
+          "RXF-022.A05",
+          "RXF-023.A06",
+          "RXF-024.A04",
+          "RXF-029.A05",
+          "RXF-061.A04",
+          "RXF-085.A03",
+          "RXF-087.A05",
+          "RXF-088.A04",
+          "RXF-091.A03",
+          "RXF-091.A04",
+          "RXF-092.A03",
+          "RXF-092.A07",
+          "RXF-094.A03",
+          "RXF-095.A02",
+          "RXF-095.A05"
+        ]
+      },
+      "route_ids": [
+        "R-OPERATION-RECOVERY"
+      ],
+      "wiring_note": "Resolve exact staged OperationIdentity through genuine current auth; retain every principal/replay variant and original historical result.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-018.A05",
+        "RXF-022.A05",
+        "RXF-023.A06",
+        "RXF-024.A04",
+        "RXF-029.A05",
+        "RXF-061.A04",
+        "RXF-085.A03",
+        "RXF-087.A05",
+        "RXF-088.A04",
+        "RXF-091.A03",
+        "RXF-091.A04",
+        "RXF-092.A03",
+        "RXF-092.A07",
+        "RXF-094.A03",
+        "RXF-095.A02",
+        "RXF-095.A05"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "MALFORMED_REQUEST",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/23",
+        "value_canonical_sha256": "d06ebcbfc4c8b76592b6f861d577cfd4518c9bf59156bbfb024a53fd491c9466",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "MALFORMED_REQUEST",
+        "public_or_observable_boundary": "Actual published protected read/command/lookup/native boundary selected by parent exact input",
+        "wiring_rule": "Bind named procedure variants to actual protocol, not nonexistent endpoints. Exact action and assertion IDs retained; D-ENCODING/ERRORS/METRICS unresolved details cannot be inferred to fit code.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-007.A02",
+          "RXF-016.A02",
+          "RXF-081.A01",
+          "RXF-081.A02",
+          "RXF-081.A03",
+          "RXF-081.A04",
+          "RXF-081.A05",
+          "RXF-081.A06",
+          "RXF-081.A07",
+          "RXF-081.A08",
+          "RXF-081.A09",
+          "RXF-081.A10",
+          "RXF-086.A01",
+          "RXF-086.A02",
+          "RXF-086.A03",
+          "RXF-086.A04",
+          "RXF-086.A05",
+          "RXF-086.A06",
+          "RXF-086.A07"
+        ]
+      },
+      "route_ids": [
+        "R-EXPORT-COMMAND",
+        "R-EXPORT-READ",
+        "R-OPERATION-RECOVERY",
+        "R-REPORT-READ"
+      ],
+      "wiring_note": "Candidate route families only: invoke precisely the frozen named procedure/substeps, not all routes automatically. Unknown route/schema/valid-boundary-body details remain NOT_RUN; never invent an endpoint or padding.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-007.A02",
+        "RXF-016.A02",
+        "RXF-081.A01",
+        "RXF-081.A02",
+        "RXF-081.A03",
+        "RXF-081.A04",
+        "RXF-081.A05",
+        "RXF-081.A06",
+        "RXF-081.A07",
+        "RXF-081.A08",
+        "RXF-081.A09",
+        "RXF-081.A10",
+        "RXF-086.A01",
+        "RXF-086.A02",
+        "RXF-086.A03",
+        "RXF-086.A04",
+        "RXF-086.A05",
+        "RXF-086.A06",
+        "RXF-086.A07"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "NATIVE_FAULT_VARIANT",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/24",
+        "value_canonical_sha256": "ab64fd53c07fb026c5f9d2a5dac152e9a494e6847551041191aa35155571ac6b",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "NATIVE_FAULT_VARIANT",
+        "public_or_observable_boundary": "Deterministic local fault/scheduler/OS/network harness around actual production boundary",
+        "wiring_rule": "Frozen logical schedule and individual substep IDs are authoritative. Record actual hook/device/order; no sleeps as race oracle, blanket retries or substitution of positive real dependency. D-FAULTS/PLATFORMS.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-082.A01",
+          "RXF-082.A02",
+          "RXF-082.A03",
+          "RXF-082.A04",
+          "RXF-082.A05",
+          "RXF-082.A06"
+        ]
+      },
+      "route_ids": [
+        "R-FAULTS",
+        "R-NATIVE-PUBLISH"
+      ],
+      "wiring_note": "Exact real native permission/storage/disclosure boundary with current owner; no mocked native outcome.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-082.A01",
+        "RXF-082.A02",
+        "RXF-082.A03",
+        "RXF-082.A04",
+        "RXF-082.A05",
+        "RXF-082.A06"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "NATIVE_PREPARE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/25",
+        "value_canonical_sha256": "cc11a6de7695dcdc9030c55549130cdb98835c3ca17bdcc9cfe4782b3fda3b8e",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "NATIVE_PREPARE",
+        "public_or_observable_boundary": "Versioned synthetic fixture setup / actual durable protocol setup",
+        "wiring_rule": "Use explicit fixture and original staged IDs with real authorized production paths. Reset isolated environment independently; never mutate production data, seed result DTOs as source proof, or change expected values.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-017.A01",
+          "RXF-035.A02"
+        ]
+      },
+      "route_ids": [
+        "R-NATIVE-JOURNAL",
+        "R-NATIVE-PUBLISH"
+      ],
+      "wiring_note": "Actual isolated local directory/document container or exact missing-destination condition; genuine native setup, never a success/failure flag.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-017.A01",
+        "RXF-035.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "NATIVE_RECOVERY_VARIANT",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/26",
+        "value_canonical_sha256": "ffc3697f9df992727691e7333ab41ed8401779219c7a44e7a7867ecff687101d",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "NATIVE_RECOVERY_VARIANT",
+        "public_or_observable_boundary": "Actual protected native receipt/destination recovery with independently tampered synthetic evidence",
+        "wiring_rule": "Begin with real unknown receipt state, change exactly the named synthetic identity/content/destination condition, inspect actual native recovery and no file write. Equal private spool cannot qualify positive completion.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-063.A01",
+          "RXF-063.A02",
+          "RXF-063.A03",
+          "RXF-063.A04",
+          "RXF-063.A05",
+          "RXF-063.A06",
+          "RXF-063.A07",
+          "RXF-063.A08",
+          "RXF-063.A09",
+          "RXF-063.A10"
+        ]
+      },
+      "route_ids": [
+        "R-NATIVE-RECOVERY",
+        "R-OBSERVATION"
+      ],
+      "wiring_note": "Independently inspect the original actual selected destination/receipt under the frozen tamper schedule; equal private spool and PUBLISHED metadata alone are insufficient.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-063.A01",
+        "RXF-063.A02",
+        "RXF-063.A03",
+        "RXF-063.A04",
+        "RXF-063.A05",
+        "RXF-063.A06",
+        "RXF-063.A07",
+        "RXF-063.A08",
+        "RXF-063.A09",
+        "RXF-063.A10"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "NATIVE_WRITE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/27",
+        "value_canonical_sha256": "dae138ea8104657187314be1e69174afb8f67775fd2c4ec5b0a73af6c8c74603",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "NATIVE_WRITE",
+        "public_or_observable_boundary": "Actual platform local chooser/spool/receipt/current-owner/disclosure implementation",
+        "wiring_rule": "Input exact page bytes/cut/identities; fresh same-instance current-owner check immediately before disclosure; actual durable native receipt and selected destination; no overwrite/open/upload.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-002.A06",
+          "RXF-041.A05"
+        ]
+      },
+      "route_ids": [
+        "R-NATIVE-PUBLISH",
+        "R-EXPORT-COMMAND"
+      ],
+      "wiring_note": "Real native bytes/receipt and frozen bounds, with actual service audit where action requires; B-SMALL is IO input, not encoder output.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-002.A06",
+        "RXF-041.A05"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "NETWORK",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/28",
+        "value_canonical_sha256": "07c29539345cc49363cc4748a6c119210b42983f3cb266ee09acedc074fa7452",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "NETWORK",
+        "public_or_observable_boundary": "Deterministic local fault/scheduler/OS/network harness around actual production boundary",
+        "wiring_rule": "Frozen logical schedule and individual substep IDs are authoritative. Record actual hook/device/order; no sleeps as race oracle, blanket retries or substitution of positive real dependency. D-FAULTS/PLATFORMS.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-053.A01",
+          "RXF-053.A03"
+        ]
+      },
+      "route_ids": [
+        "R-FAULTS",
+        "R-TRANSPORT"
+      ],
+      "wiring_note": "Fault the actual production response/connection/task after genuine calls; losing a wait is not a negative command result or new identity authorization.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-053.A01",
+        "RXF-053.A03"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "OBSERVE_FLOW",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/29",
+        "value_canonical_sha256": "9293ef981c48ed613fcc0c4f4b721a4521d2d556ac20ec7f236df5b25f1a06e3",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "OBSERVE_FLOW",
+        "public_or_observable_boundary": "Actual installed CMP/native UI and current session/lifecycle; D-UI exact semantic binding",
+        "wiring_rule": "Send named touch/key/gesture/session/lifecycle events to actual app. Observe protected state, native effects and production requests; no isolated reducer/demo as E2E evidence.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-001.A04"
+        ]
+      },
+      "route_ids": [
+        "R-GATEWAY-EXPORT",
+        "R-NATIVE-JOURNAL",
+        "R-NATIVE-PUBLISH",
+        "R-UI"
+      ],
+      "wiring_note": "Use exact expanded action/substep order in the real app; stop at the frozen boundary with deterministic coordination, never a fake whole-workflow return.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-001.A04"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "OBSERVE_LOGS",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/30",
+        "value_canonical_sha256": "d4939e027e8372570e4b0639874a3f507cf96be6b2d9ebc7b1dbb209eaf8503b",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "OBSERVE_LOGS",
+        "public_or_observable_boundary": "Future execution-only redacted local evidence observer",
+        "wiring_rule": "Designer does not read logs. Executor inspects actual bounded synthetic execution logs for forbidden disclosure; no secrets/transcripts sent externally.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-068.A02"
+        ]
+      },
+      "route_ids": [
+        "R-OBSERVATION"
+      ],
+      "wiring_note": "Bounded redacted local execution-only observer; no logs or terminal transcripts shared externally.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-068.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "OBSERVE_STAGING",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/31",
+        "value_canonical_sha256": "1b4dda36398638694615ad2714145390c60a332713308c2ff104edc37d729c97",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "OBSERVE_STAGING",
+        "public_or_observable_boundary": "Read-only client durable identity observation",
+        "wiring_rule": "Record that staging precedes first dispatch; no application behavior stub.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-001.A03"
+        ]
+      },
+      "route_ids": [
+        "R-NATIVE-JOURNAL",
+        "R-OBSERVATION"
+      ],
+      "wiring_note": "Real protected client staging of original IDs/bodies before dispatch; candidate native choose currently cannot take frozen IDs. No direct DB rewriting.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-001.A03"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "PHYSICAL_FAULT_GATE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/32",
+        "value_canonical_sha256": "8fd31301490169e66a1d41e27024bb29e938ff5c94a9c477e1cd8dcdd9badc9e",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "PHYSICAL_FAULT_GATE",
+        "public_or_observable_boundary": "Deterministic local fault/scheduler/OS/network harness around actual production boundary",
+        "wiring_rule": "Frozen logical schedule and individual substep IDs are authoritative. Record actual hook/device/order; no sleeps as race oracle, blanket retries or substitution of positive real dependency. D-FAULTS/PLATFORMS.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-060.A01",
+          "RXF-060.A02",
+          "RXF-060.A03",
+          "RXF-060.A04"
+        ]
+      },
+      "route_ids": [
+        "R-FAULTS",
+        "R-PLATFORM",
+        "R-PERSISTENCE"
+      ],
+      "wiring_note": "Actual specified client/master process restart vs actual device/power shutdown are different experiments; preserve original custody/IDs and fresh auth.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-060.A01",
+        "RXF-060.A02",
+        "RXF-060.A03",
+        "RXF-060.A04"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "PLATFORM_NATIVE_RUN",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/33",
+        "value_canonical_sha256": "d2ab63e2cd7255a1467be5cf31205f33448a1d8bd87a2ae4461738ab2f12e4b1",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "PLATFORM_NATIVE_RUN",
+        "public_or_observable_boundary": "Named actual installed native platform, local chooser/durable file receipt and physical lifecycle",
+        "wiring_rule": "Each named case/event has explicit substep ID. Record model/OS/architecture/driver/destination permission; all required unexecuted platforms remain NOT_RUN.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-055.A01",
+          "RXF-055.A02",
+          "RXF-056.A01",
+          "RXF-056.A02",
+          "RXF-057.A01",
+          "RXF-057.A02",
+          "RXF-058.A02",
+          "RXF-059.A02"
+        ]
+      },
+      "route_ids": [
+        "R-PLATFORM",
+        "R-UI",
+        "R-DESKTOP",
+        "R-ANDROID",
+        "R-TRANSPORT"
+      ],
+      "wiring_note": "Route candidates by real named platform only; Linux cannot substitute for Windows/macOS and iOS cannot be mapped to Android.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-055.A01",
+        "RXF-055.A02",
+        "RXF-056.A01",
+        "RXF-056.A02",
+        "RXF-057.A01",
+        "RXF-057.A02",
+        "RXF-058.A02",
+        "RXF-059.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "RACE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/34",
+        "value_canonical_sha256": "eeef2236f97d5ff9f086c030b31dc3d2002d1f73ef8b6fc450e8d1b098ba5586",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "RACE",
+        "public_or_observable_boundary": "Deterministic local fault/scheduler/OS/network harness around actual production boundary",
+        "wiring_rule": "Frozen logical schedule and individual substep IDs are authoritative. Record actual hook/device/order; no sleeps as race oracle, blanket retries or substitution of positive real dependency. D-FAULTS/PLATFORMS.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-011.A01",
+          "RXF-011.A03",
+          "RXF-017.A04",
+          "RXF-037.A01",
+          "RXF-037.A03",
+          "RXF-037.A05",
+          "RXF-038.A01",
+          "RXF-038.A02",
+          "RXF-038.A03"
+        ]
+      },
+      "route_ids": [
+        "R-FAULTS"
+      ],
+      "wiring_note": "Exact immutable logical schedule and every explicit substep; real hook order must be established, never sleep-based inference or internal-kernel substitution.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-011.A01",
+        "RXF-011.A03",
+        "RXF-017.A04",
+        "RXF-037.A01",
+        "RXF-037.A03",
+        "RXF-037.A05",
+        "RXF-038.A01",
+        "RXF-038.A02",
+        "RXF-038.A03"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "READBACK_NATIVE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/35",
+        "value_canonical_sha256": "f64f7191bc78256559999a410271d854a084f854ff7885a3532ed4f13a836202",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "READBACK_NATIVE",
+        "public_or_observable_boundary": "Independent OS-level read-only selected destination inspection",
+        "wiring_rule": "After real completion/reopen, verify exact bytes/count/SHA-256, original destination identity and receipt. Inspection is executor action, never app automatic opening.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-001.A05",
+          "RXF-028.A03"
+        ]
+      },
+      "route_ids": [
+        "R-NATIVE-RECOVERY",
+        "R-OBSERVATION"
+      ],
+      "wiring_note": "Independently inspect the original actual selected destination/receipt under the frozen tamper schedule; equal private spool and PUBLISHED metadata alone are insufficient.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-001.A05",
+        "RXF-028.A03"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "READ_PAGE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/36",
+        "value_canonical_sha256": "158249082fd852ac6f7b887ddd07cc85300fc16f668714e2c0e45fa06265f173",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "READ_PAGE",
+        "public_or_observable_boundary": "com.ukkera.pos.sales.store.LocalBranchReportReadCodec.request / sales.branch-report.read/v1",
+        "wiring_rule": "LocalBranchReportQueryV1(section,after,limit,delivery); real authenticated master transaction; observe outer ReadReply.Data.branchRevision/observedAt and exact lifetime.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-002.A05",
+          "RXF-003.A01",
+          "RXF-003.A02",
+          "RXF-003.A03",
+          "RXF-003.A04",
+          "RXF-003.A05",
+          "RXF-004.A02",
+          "RXF-004.A04",
+          "RXF-004.A06",
+          "RXF-004.A08",
+          "RXF-004.A10",
+          "RXF-004.A12",
+          "RXF-004.A14",
+          "RXF-004.A16",
+          "RXF-004.A18",
+          "RXF-004.A20",
+          "RXF-009.A04",
+          "RXF-022.A06",
+          "RXF-041.A04",
+          "RXF-043.A01",
+          "RXF-043.A02",
+          "RXF-043.A03",
+          "RXF-043.A04",
+          "RXF-043.A05",
+          "RXF-043.A06",
+          "RXF-043.A07",
+          "RXF-043.A08",
+          "RXF-043.A09",
+          "RXF-043.A10",
+          "RXF-043.A11",
+          "RXF-043.A12",
+          "RXF-043.A13",
+          "RXF-043.A14",
+          "RXF-043.A15",
+          "RXF-043.A16",
+          "RXF-043.A17",
+          "RXF-043.A18",
+          "RXF-043.A19",
+          "RXF-043.A20",
+          "RXF-043.A21",
+          "RXF-043.A22",
+          "RXF-043.A23",
+          "RXF-043.A24",
+          "RXF-043.A25",
+          "RXF-045.A01",
+          "RXF-045.A04",
+          "RXF-046.A02",
+          "RXF-046.A04",
+          "RXF-047.A01",
+          "RXF-047.A02",
+          "RXF-047.A04",
+          "RXF-047.A05",
+          "RXF-048.A02",
+          "RXF-048.A04",
+          "RXF-049.A01",
+          "RXF-049.A03",
+          "RXF-049.A05",
+          "RXF-049.A07",
+          "RXF-051.A02",
+          "RXF-053.A05",
+          "RXF-094.A04"
+        ]
+      },
+      "route_ids": [
+        "R-REPORT-READ"
+      ],
+      "wiring_note": "Partition only section/after/limit/delivery into request; capture exact outer read metadata and real source cut at this action.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-002.A05",
+        "RXF-003.A01",
+        "RXF-003.A02",
+        "RXF-003.A03",
+        "RXF-003.A04",
+        "RXF-003.A05",
+        "RXF-004.A02",
+        "RXF-004.A04",
+        "RXF-004.A06",
+        "RXF-004.A08",
+        "RXF-004.A10",
+        "RXF-004.A12",
+        "RXF-004.A14",
+        "RXF-004.A16",
+        "RXF-004.A18",
+        "RXF-004.A20",
+        "RXF-009.A04",
+        "RXF-022.A06",
+        "RXF-041.A04",
+        "RXF-043.A01",
+        "RXF-043.A02",
+        "RXF-043.A03",
+        "RXF-043.A04",
+        "RXF-043.A05",
+        "RXF-043.A06",
+        "RXF-043.A07",
+        "RXF-043.A08",
+        "RXF-043.A09",
+        "RXF-043.A10",
+        "RXF-043.A11",
+        "RXF-043.A12",
+        "RXF-043.A13",
+        "RXF-043.A14",
+        "RXF-043.A15",
+        "RXF-043.A16",
+        "RXF-043.A17",
+        "RXF-043.A18",
+        "RXF-043.A19",
+        "RXF-043.A20",
+        "RXF-043.A21",
+        "RXF-043.A22",
+        "RXF-043.A23",
+        "RXF-043.A24",
+        "RXF-043.A25",
+        "RXF-045.A01",
+        "RXF-045.A04",
+        "RXF-046.A02",
+        "RXF-046.A04",
+        "RXF-047.A01",
+        "RXF-047.A02",
+        "RXF-047.A04",
+        "RXF-047.A05",
+        "RXF-048.A02",
+        "RXF-048.A04",
+        "RXF-049.A01",
+        "RXF-049.A03",
+        "RXF-049.A05",
+        "RXF-049.A07",
+        "RXF-051.A02",
+        "RXF-053.A05",
+        "RXF-094.A04"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "RECOVERY_DENIAL_VARIANT",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/37",
+        "value_canonical_sha256": "de921822ea4180ad170698d0a2ac704767fa3d2ee27cac74a7e4821288c3d5aa",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "RECOVERY_DENIAL_VARIANT",
+        "public_or_observable_boundary": "Actual historical recovery authorization boundary and exact recorded replay path",
+        "wiring_rule": "Use explicit v1.1 denial principal fixtures through current real auth, not fake denied values. Preserve immutable recorded results while denying their disclosure.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-093.A02",
+          "RXF-093.A03",
+          "RXF-093.A04",
+          "RXF-093.A05",
+          "RXF-093.A06",
+          "RXF-093.A07",
+          "RXF-093.A08",
+          "RXF-093.A09",
+          "RXF-093.A10"
+        ]
+      },
+      "route_ids": [
+        "R-OPERATION-RECOVERY"
+      ],
+      "wiring_note": "Resolve exact staged OperationIdentity through genuine current auth; retain every principal/replay variant and original historical result.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-093.A02",
+        "RXF-093.A03",
+        "RXF-093.A04",
+        "RXF-093.A05",
+        "RXF-093.A06",
+        "RXF-093.A07",
+        "RXF-093.A08",
+        "RXF-093.A09",
+        "RXF-093.A10"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "RECOVERY_UNRECORDED_VARIANT",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/38",
+        "value_canonical_sha256": "14bbc3340f7581e29666b0571145b0ebc212b8653e4570b2c73edd298390dcb9",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "RECOVERY_UNRECORDED_VARIANT",
+        "public_or_observable_boundary": "Actual durable command precommit abort plus current authorized operation-identity lookup",
+        "wiring_rule": "Conclusive no recorded result is a setup fact observed on real production persistence. Grant removal makes subsequent same-ID submission NEW work, not historical recovery; no operator-generated identities or fake not-found handler.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-095.A01",
+          "RXF-095.A04"
+        ]
+      },
+      "route_ids": [
+        "R-FAULTS",
+        "R-PERSISTENCE",
+        "R-OPERATION-RECOVERY",
+        "R-EXPORT-COMMAND"
+      ],
+      "wiring_note": "Conclusive actual precommit abort and no recorded original result, followed by current rights; FINISH_AFTER_SAVE variant also requires genuine native save.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-095.A01",
+        "RXF-095.A04"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "RECOVER_NATIVE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/39",
+        "value_canonical_sha256": "76da17fee2d9cad71aa4d24f5d1bd1461034154aab36c2c10cb4d6b15802ca8d",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "RECOVER_NATIVE",
+        "public_or_observable_boundary": "Actual protected native delivery recovery boundary",
+        "wiring_rule": "No write/regenerate/republish: verify exact original receipt/actor/source/file/destination and independently established completion. Equal private staging file is insufficient.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-032.A03",
+          "RXF-033.A03"
+        ]
+      },
+      "route_ids": [
+        "R-NATIVE-RECOVERY",
+        "R-OBSERVATION"
+      ],
+      "wiring_note": "Independently inspect the original actual selected destination/receipt under the frozen tamper schedule; equal private spool and PUBLISHED metadata alone are insufficient.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-032.A03",
+        "RXF-033.A03"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "RELEASE_BARRIER",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/40",
+        "value_canonical_sha256": "0a255ae9b32157b42cdddca65c0d97aed25b884e181674815c36b4fc76fe6648",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "RELEASE_BARRIER",
+        "public_or_observable_boundary": "Deterministic local fault/scheduler/OS/network harness around actual production boundary",
+        "wiring_rule": "Frozen logical schedule and individual substep IDs are authoritative. Record actual hook/device/order; no sleeps as race oracle, blanket retries or substitution of positive real dependency. D-FAULTS/PLATFORMS.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-088.A06"
+        ]
+      },
+      "route_ids": [
+        "R-FAULTS"
+      ],
+      "wiring_note": "Exact immutable logical schedule and every explicit substep; real hook order must be established, never sleep-based inference or internal-kernel substitution.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-088.A06"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "RELEASE_CALLBACK",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/41",
+        "value_canonical_sha256": "4cb13e13291397813fb8e7c12f20926e1c82c0def908f31ad6becce765e1e767",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "RELEASE_CALLBACK",
+        "public_or_observable_boundary": "Actual installed CMP/native UI and current session/lifecycle; D-UI exact semantic binding",
+        "wiring_rule": "Send named touch/key/gesture/session/lifecycle events to actual app. Observe protected state, native effects and production requests; no isolated reducer/demo as E2E evidence.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-012.A03",
+          "RXF-013.A03",
+          "RXF-027.A03"
+        ]
+      },
+      "route_ids": [
+        "R-UI",
+        "R-GATEWAY-EXPORT",
+        "R-NATIVE-PUBLISH"
+      ],
+      "wiring_note": "Actual installed UI/native input events and same-instance owner lifecycle; exact UUID/name/query gaps remain. Duplicate events are not new authorized exports.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-012.A03",
+        "RXF-013.A03",
+        "RXF-027.A03"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "REPEAT_SCHEDULE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/42",
+        "value_canonical_sha256": "a27c860f970cd6c5c824b050021f690ddf1a2c541663b299c6d627ffaccb9c45",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "REPEAT_SCHEDULE",
+        "public_or_observable_boundary": "Deterministic local fault/scheduler/OS/network harness around actual production boundary",
+        "wiring_rule": "Frozen logical schedule and individual substep IDs are authoritative. Record actual hook/device/order; no sleeps as race oracle, blanket retries or substitution of positive real dependency. D-FAULTS/PLATFORMS.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-069.A02"
+        ]
+      },
+      "route_ids": [
+        "R-FAULTS"
+      ],
+      "wiring_note": "Exact immutable logical schedule and every explicit substep; real hook order must be established, never sleep-based inference or internal-kernel substitution.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-069.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "REQUIRED_EXTERNAL_GATE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/43",
+        "value_canonical_sha256": "c98e6ae1cb77a41830bebce955a04198dfb0e19a2e4b7a0f7f09937b3179001a",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "REQUIRED_EXTERNAL_GATE",
+        "public_or_observable_boundary": "Explicit retained required local or held external gate; missing new public source/profile remains NOT_RUN",
+        "wiring_rule": "No substituted bounded page, guessed financial/legal output, unavailable-as-pass, or central execution. Freeze authorized public extension before execution where needed.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-078.A03"
+        ]
+      },
+      "route_ids": [
+        "R-OWNER-CENTRAL-HOLD"
+      ],
+      "wiring_note": "Retain local owner/required external gate; central implementation and verification HELD, no execution.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-078.A03"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "REQUIRED_PLATFORM_GATE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/44",
+        "value_canonical_sha256": "046775e61412d008edbe6da2a5b732e730eb6019f38b43c958b46df63d110584",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "REQUIRED_PLATFORM_GATE",
+        "public_or_observable_boundary": "Explicit retained required local or held external gate; missing new public source/profile remains NOT_RUN",
+        "wiring_rule": "No substituted bounded page, guessed financial/legal output, unavailable-as-pass, or central execution. Freeze authorized public extension before execution where needed.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-058.A01",
+          "RXF-059.A01"
+        ]
+      },
+      "route_ids": [
+        "R-PLATFORM"
+      ],
+      "wiring_note": "Retained required physical iPhone/iPad profile/master/client gate, NOT_N/A and no simulator-only acceptance.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-058.A01",
+        "RXF-059.A01"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "RESET",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/45",
+        "value_canonical_sha256": "6b7b3f259fa3df6ef892a144b6248ac815a7e35a74be4f1e81827976e4a84360",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "RESET",
+        "public_or_observable_boundary": "Versioned synthetic fixture setup / actual durable protocol setup",
+        "wiring_rule": "Use explicit fixture and original staged IDs with real authorized production paths. Reset isolated environment independently; never mutate production data, seed result DTOs as source proof, or change expected values.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-011.A02",
+          "RXF-017.A03",
+          "RXF-037.A02",
+          "RXF-037.A04",
+          "RXF-039.A04",
+          "RXF-045.A03",
+          "RXF-049.A04"
+        ]
+      },
+      "route_ids": [
+        "R-PROVISION"
+      ],
+      "wiring_note": "Independent authorized fixture reset/activation with original frozen facts; do not undo committed real state or fabricate freshness.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-011.A02",
+        "RXF-017.A03",
+        "RXF-037.A02",
+        "RXF-037.A04",
+        "RXF-039.A04",
+        "RXF-045.A03",
+        "RXF-049.A04"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "RESPONSE_FAULT_VARIANT",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/46",
+        "value_canonical_sha256": "ef0d39b51db482f85de5cea2fb045dce5a2c4731c343b2e7801e1bf97124a168",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "RESPONSE_FAULT_VARIANT",
+        "public_or_observable_boundary": "Deterministic local fault/scheduler/OS/network harness around actual production boundary",
+        "wiring_rule": "Frozen logical schedule and individual substep IDs are authoritative. Record actual hook/device/order; no sleeps as race oracle, blanket retries or substitution of positive real dependency. D-FAULTS/PLATFORMS.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-042.A02",
+          "RXF-042.A03",
+          "RXF-042.A04",
+          "RXF-042.A05",
+          "RXF-042.A06",
+          "RXF-042.A07",
+          "RXF-042.A08"
+        ]
+      },
+      "route_ids": [
+        "R-FAULTS",
+        "R-TRANSPORT"
+      ],
+      "wiring_note": "Fault the actual production response/connection/task after genuine calls; losing a wait is not a negative command result or new identity authorization.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-042.A02",
+        "RXF-042.A03",
+        "RXF-042.A04",
+        "RXF-042.A05",
+        "RXF-042.A06",
+        "RXF-042.A07",
+        "RXF-042.A08"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "RESTART",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/47",
+        "value_canonical_sha256": "5bbcc855dbaaa93d0c3f030fedd80c83d22c703b448b67250c6b0b6230d32059",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "RESTART",
+        "public_or_observable_boundary": "Deterministic local fault/scheduler/OS/network harness around actual production boundary",
+        "wiring_rule": "Frozen logical schedule and individual substep IDs are authoritative. Record actual hook/device/order; no sleeps as race oracle, blanket retries or substitution of positive real dependency. D-FAULTS/PLATFORMS.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-010.A04",
+          "RXF-015.A03",
+          "RXF-018.A03",
+          "RXF-024.A03",
+          "RXF-025.A02",
+          "RXF-026.A02",
+          "RXF-027.A04",
+          "RXF-028.A02",
+          "RXF-029.A04",
+          "RXF-031.A04",
+          "RXF-083.A02"
+        ]
+      },
+      "route_ids": [
+        "R-FAULTS",
+        "R-PLATFORM",
+        "R-PERSISTENCE"
+      ],
+      "wiring_note": "Actual specified client/master process restart vs actual device/power shutdown are different experiments; preserve original custody/IDs and fresh auth.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-010.A04",
+        "RXF-015.A03",
+        "RXF-018.A03",
+        "RXF-024.A03",
+        "RXF-025.A02",
+        "RXF-026.A02",
+        "RXF-027.A04",
+        "RXF-028.A02",
+        "RXF-029.A04",
+        "RXF-031.A04",
+        "RXF-083.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "RETRY_CHANGED_BODY",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/48",
+        "value_canonical_sha256": "2c5c9a1d3960d17ce8ee314c85f0a098dce129ab218f9f2433a4768e6f113e33",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "RETRY_CHANGED_BODY",
+        "public_or_observable_boundary": "Actual published protected read/command/lookup/native boundary selected by parent exact input",
+        "wiring_rule": "Bind named procedure variants to actual protocol, not nonexistent endpoints. Exact action and assertion IDs retained; D-ENCODING/ERRORS/METRICS unresolved details cannot be inferred to fit code.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-019.A02",
+          "RXF-019.A03",
+          "RXF-019.A04",
+          "RXF-019.A05",
+          "RXF-019.A06",
+          "RXF-019.A07",
+          "RXF-019.A08"
+        ]
+      },
+      "route_ids": [
+        "R-EXPORT-COMMAND"
+      ],
+      "wiring_note": "Use exact original operation/body from frozen action and independent reset rules; variant payload construction/error framing remains a public binding gate, never edit inputs to fit constructors.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-019.A02",
+        "RXF-019.A03",
+        "RXF-019.A04",
+        "RXF-019.A05",
+        "RXF-019.A06",
+        "RXF-019.A07",
+        "RXF-019.A08"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "RUN_TO_AUDIT_BEGIN",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/49",
+        "value_canonical_sha256": "8b10c241aefe5c630ec0d36a5c43cfb7d0c968af6bd6254350c79975d2fe594d",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "RUN_TO_AUDIT_BEGIN",
+        "public_or_observable_boundary": "Actual application/native ordered flow; steps expanded per action",
+        "wiring_rule": "Use explicit action/substep IDs and stage order; actual codecs/auth/transactions/native IO, not a fake whole-flow return.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-025.A01",
+          "RXF-031.A01"
+        ]
+      },
+      "route_ids": [
+        "R-GATEWAY-EXPORT",
+        "R-NATIVE-JOURNAL",
+        "R-NATIVE-PUBLISH",
+        "R-UI"
+      ],
+      "wiring_note": "Use exact expanded action/substep order in the real app; stop at the frozen boundary with deterministic coordination, never a fake whole-workflow return.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-025.A01",
+        "RXF-031.A01"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "RUN_TO_NATIVE_COMPLETE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/50",
+        "value_canonical_sha256": "be0ba380ac6e6584688dd20e5320d0046695b24654da847b64690739d74173d4",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "RUN_TO_NATIVE_COMPLETE",
+        "public_or_observable_boundary": "Actual application/native ordered flow; steps expanded per action",
+        "wiring_rule": "Use explicit action/substep IDs and stage order; actual codecs/auth/transactions/native IO, not a fake whole-flow return.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-010.A01",
+          "RXF-028.A01",
+          "RXF-029.A01",
+          "RXF-030.A01",
+          "RXF-085.A01",
+          "RXF-089.A01"
+        ]
+      },
+      "route_ids": [
+        "R-GATEWAY-EXPORT",
+        "R-NATIVE-JOURNAL",
+        "R-NATIVE-PUBLISH",
+        "R-UI"
+      ],
+      "wiring_note": "Use exact expanded action/substep order in the real app; stop at the frozen boundary with deterministic coordination, never a fake whole-workflow return.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-010.A01",
+        "RXF-028.A01",
+        "RXF-029.A01",
+        "RXF-030.A01",
+        "RXF-085.A01",
+        "RXF-089.A01"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "RUN_TO_NATIVE_UNCERTAIN",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/51",
+        "value_canonical_sha256": "d3b4d957bc519c9a4a7995551426a139013d69c0298efe89e55611e3fbbe21d2",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "RUN_TO_NATIVE_UNCERTAIN",
+        "public_or_observable_boundary": "Actual application/native ordered flow; steps expanded per action",
+        "wiring_rule": "Use explicit action/substep IDs and stage order; actual codecs/auth/transactions/native IO, not a fake whole-flow return.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-032.A01",
+          "RXF-033.A01",
+          "RXF-083.A01"
+        ]
+      },
+      "route_ids": [
+        "R-GATEWAY-EXPORT",
+        "R-NATIVE-JOURNAL",
+        "R-NATIVE-PUBLISH",
+        "R-UI"
+      ],
+      "wiring_note": "Use exact expanded action/substep order in the real app; stop at the frozen boundary with deterministic coordination, never a fake whole-workflow return.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-032.A01",
+        "RXF-033.A01",
+        "RXF-083.A01"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "RUN_TO_PRIVATE_SPOOL",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/52",
+        "value_canonical_sha256": "edb0d0359f59a5d96d6a6b0834bdb29d0a44175bb54052bb87ed604289b1a36d",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "RUN_TO_PRIVATE_SPOOL",
+        "public_or_observable_boundary": "Actual application/native ordered flow; steps expanded per action",
+        "wiring_rule": "Use explicit action/substep IDs and stage order; actual codecs/auth/transactions/native IO, not a fake whole-flow return.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-012.A01",
+          "RXF-013.A01",
+          "RXF-026.A01",
+          "RXF-027.A01"
+        ]
+      },
+      "route_ids": [
+        "R-GATEWAY-EXPORT",
+        "R-NATIVE-JOURNAL",
+        "R-NATIVE-PUBLISH",
+        "R-UI"
+      ],
+      "wiring_note": "Use exact expanded action/substep order in the real app; stop at the frozen boundary with deterministic coordination, never a fake whole-workflow return.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-012.A01",
+        "RXF-013.A01",
+        "RXF-026.A01",
+        "RXF-027.A01"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "SCOPE_MATRIX",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/53",
+        "value_canonical_sha256": "38a2b712525b9b6016d3851ed2112284086814e5534c7eb0c21332f9364615cb",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "SCOPE_MATRIX",
+        "public_or_observable_boundary": "Actual published protected read/command/lookup/native boundary selected by parent exact input",
+        "wiring_rule": "Bind named procedure variants to actual protocol, not nonexistent endpoints. Exact action and assertion IDs retained; D-ENCODING/ERRORS/METRICS unresolved details cannot be inferred to fit code.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-079.A02"
+        ]
+      },
+      "route_ids": [
+        "R-EXPORT-COMMAND",
+        "R-EXPORT-READ",
+        "R-OPERATION-RECOVERY",
+        "R-REPORT-READ"
+      ],
+      "wiring_note": "Candidate route families only: invoke precisely the frozen named procedure/substeps, not all routes automatically. Unknown route/schema/valid-boundary-body details remain NOT_RUN; never invent an endpoint or padding.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-079.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "SEED_AUDIT_SEQUENCE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/54",
+        "value_canonical_sha256": "19728f5cca350303e17fa58858c17f67e0ab3ee20c72d70b0d07a546254ad78a",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "SEED_AUDIT_SEQUENCE",
+        "public_or_observable_boundary": "Versioned synthetic fixture setup / actual durable protocol setup",
+        "wiring_rule": "Use explicit fixture and original staged IDs with real authorized production paths. Reset isolated environment independently; never mutate production data, seed result DTOs as source proof, or change expected values.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-034.A01",
+          "RXF-035.A01",
+          "RXF-061.A01",
+          "RXF-062.A01",
+          "RXF-069.A01",
+          "RXF-084.A01",
+          "RXF-091.A01",
+          "RXF-092.A01",
+          "RXF-093.A01",
+          "RXF-094.A01"
+        ]
+      },
+      "route_ids": [
+        "R-EXPORT-COMMAND",
+        "R-PERSISTENCE"
+      ],
+      "wiring_note": "The word SEED means ordered actual authorized production commands, NOT database/DTO seeding. Genuine cancellation/save/unknown native setup in the action remains mandatory and is added to the action route candidates.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-034.A01",
+        "RXF-035.A01",
+        "RXF-061.A01",
+        "RXF-062.A01",
+        "RXF-069.A01",
+        "RXF-084.A01",
+        "RXF-091.A01",
+        "RXF-092.A01",
+        "RXF-093.A01",
+        "RXF-094.A01"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "SESSION_CHANGE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/55",
+        "value_canonical_sha256": "eb9d5c9244a82435bba08a8c0864293243abc1c4117cdfefffb3abc92ec894fb",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "SESSION_CHANGE",
+        "public_or_observable_boundary": "Actual installed CMP/native UI and current session/lifecycle; D-UI exact semantic binding",
+        "wiring_rule": "Send named touch/key/gesture/session/lifecycle events to actual app. Observe protected state, native effects and production requests; no isolated reducer/demo as E2E evidence.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-007.A03",
+          "RXF-012.A02",
+          "RXF-083.A03",
+          "RXF-089.A03",
+          "RXF-092.A02"
+        ]
+      },
+      "route_ids": [
+        "R-POLICY",
+        "R-UI",
+        "R-SERVICE"
+      ],
+      "wiring_note": "Fresh actual auth/invalidation using frozen principal/session; never change stored attribution or assume supervisor file ownership.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-007.A03",
+        "RXF-012.A02",
+        "RXF-083.A03",
+        "RXF-089.A03",
+        "RXF-092.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "SNAPSHOT",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/56",
+        "value_canonical_sha256": "811e1d82708f572d144adb72534cad12bdcf5081d3b85f6e9abbc6e8025b5a5c",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "SNAPSHOT",
+        "public_or_observable_boundary": "Independent read-only durable source/result/audit/outbox observations",
+        "wiring_rule": "Fresh actual production connection/process. Map storage fields once without deriving expected numeric values from production formulas; independent expected fixtures remain authoritative.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-002.A01",
+          "RXF-015.A01",
+          "RXF-023.A01",
+          "RXF-050.A01",
+          "RXF-050.A03",
+          "RXF-069.A03",
+          "RXF-092.A04"
+        ]
+      },
+      "route_ids": [
+        "R-PERSISTENCE",
+        "R-OBSERVATION"
+      ],
+      "wiring_note": "Retain per-action read-only actual durable/native/UI baseline and checkpoints; separate intentional setup/fault/policy events from export-only deltas.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-002.A01",
+        "RXF-015.A01",
+        "RXF-023.A01",
+        "RXF-050.A01",
+        "RXF-050.A03",
+        "RXF-069.A03",
+        "RXF-092.A04"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "SOURCE_COMMAND",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/57",
+        "value_canonical_sha256": "20387f3ebb0932f0d02234e37c57f746315cc31dee8103849235d7f3b636f073",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "SOURCE_COMMAND",
+        "public_or_observable_boundary": "Actual production upstream domain command(s) named in action/fixture",
+        "wiring_rule": "Create/modify authoritative source evidence through real command transaction(s), never report DTO seeding; exact existing public payload binding D-PROVISION.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-041.A03",
+          "RXF-046.A01",
+          "RXF-047.A03",
+          "RXF-048.A01",
+          "RXF-048.A03",
+          "RXF-049.A02",
+          "RXF-049.A06",
+          "RXF-051.A01",
+          "RXF-072.A02",
+          "RXF-073.A03",
+          "RXF-074.A02",
+          "RXF-076.A02"
+        ]
+      },
+      "route_ids": [
+        "R-SOURCE-CASH",
+        "R-SOURCE-SALES",
+        "R-SOURCE-RETURN",
+        "R-SOURCE-CATALOG"
+      ],
+      "wiring_note": "Bind only actual upstream commands named by this action and fixture. Full public payload/authentic-provider mapping remains open; these route families are not themselves a fixture implementation.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-041.A03",
+        "RXF-046.A01",
+        "RXF-047.A03",
+        "RXF-048.A01",
+        "RXF-048.A03",
+        "RXF-049.A02",
+        "RXF-049.A06",
+        "RXF-051.A01",
+        "RXF-072.A02",
+        "RXF-073.A03",
+        "RXF-074.A02",
+        "RXF-076.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "SOURCE_FAULT_VARIANT",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/58",
+        "value_canonical_sha256": "d478189794facb74f46c369ab35727a4e6581a6df388aebef6cda162a6b84b05",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "SOURCE_FAULT_VARIANT",
+        "public_or_observable_boundary": "Deterministic local fault/scheduler/OS/network harness around actual production boundary",
+        "wiring_rule": "Frozen logical schedule and individual substep IDs are authoritative. Record actual hook/device/order; no sleeps as race oracle, blanket retries or substitution of positive real dependency. D-FAULTS/PLATFORMS.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-052.A01",
+          "RXF-052.A02",
+          "RXF-052.A03",
+          "RXF-052.A04",
+          "RXF-052.A05"
+        ]
+      },
+      "route_ids": [
+        "R-FAULTS",
+        "R-PERSISTENCE",
+        "R-REPORT-READ"
+      ],
+      "wiring_note": "Tamper only named isolated synthetic durable evidence by approved qualification mechanism; genuine production reads must observe it. No seeded unavailable DTO or production-data change.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-052.A01",
+        "RXF-052.A02",
+        "RXF-052.A03",
+        "RXF-052.A04",
+        "RXF-052.A05"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "STAGE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/59",
+        "value_canonical_sha256": "da98020a173f3794228e724ed6a82b60b574617ebb52a3cbedf1afa80ca67bf8",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "STAGE",
+        "public_or_observable_boundary": "Real protected client durable pending-operation journal",
+        "wiring_rule": "Persist exact case identities/semantic bodies before dispatch; durability inspected after ungraceful restart.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-002.A02",
+          "RXF-018.A01",
+          "RXF-022.A01",
+          "RXF-088.A01"
+        ]
+      },
+      "route_ids": [
+        "R-NATIVE-JOURNAL",
+        "R-OBSERVATION"
+      ],
+      "wiring_note": "Real protected client staging of original IDs/bodies before dispatch; candidate native choose currently cannot take frozen IDs. No direct DB rewriting.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-002.A02",
+        "RXF-018.A01",
+        "RXF-022.A01",
+        "RXF-088.A01"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "TERMINAL_VARIANT",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/60",
+        "value_canonical_sha256": "d1f51b5b6f97db100b26439ea3d0fe8ece056ec82b8efbdd45d66d4de12c5dd8",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "TERMINAL_VARIANT",
+        "public_or_observable_boundary": "Actual published protected read/command/lookup/native boundary selected by parent exact input",
+        "wiring_rule": "Bind named procedure variants to actual protocol, not nonexistent endpoints. Exact action and assertion IDs retained; D-ENCODING/ERRORS/METRICS unresolved details cannot be inferred to fit code.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-036.A01",
+          "RXF-036.A02"
+        ]
+      },
+      "route_ids": [
+        "R-EXPORT-COMMAND"
+      ],
+      "wiring_note": "Use exact original operation/body from frozen action and independent reset rules; variant payload construction/error framing remains a public binding gate, never edit inputs to fit constructors.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-036.A01",
+        "RXF-036.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "UI_ACCESSIBILITY_RUN",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/61",
+        "value_canonical_sha256": "4a5dd3a23a9f6ba5c9c42d93daa9af16b00c3a85d0e5cbeeb5688cba25fdcb55",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "UI_ACCESSIBILITY_RUN",
+        "public_or_observable_boundary": "Actual installed CMP/native UI and current session/lifecycle; D-UI exact semantic binding",
+        "wiring_rule": "Send named touch/key/gesture/session/lifecycle events to actual app. Observe protected state, native effects and production requests; no isolated reducer/demo as E2E evidence.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-065.A01",
+          "RXF-065.A02"
+        ]
+      },
+      "route_ids": [
+        "R-UI",
+        "R-PLATFORM",
+        "R-NATIVE-PUBLISH"
+      ],
+      "wiring_note": "All named locale/keyboard/touch/gesture/assistive variants on real required platforms; D-UI exact approved criteria remain open.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-065.A01",
+        "RXF-065.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "UI_BACK_MATRIX",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/62",
+        "value_canonical_sha256": "cf46591eeb0458d4b3beb707b74d96ac2af19df489494e54ee7a30f8030c9919",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "UI_BACK_MATRIX",
+        "public_or_observable_boundary": "Actual installed CMP/native UI and current session/lifecycle; D-UI exact semantic binding",
+        "wiring_rule": "Send named touch/key/gesture/session/lifecycle events to actual app. Observe protected state, native effects and production requests; no isolated reducer/demo as E2E evidence.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-066.A01",
+          "RXF-066.A02"
+        ]
+      },
+      "route_ids": [
+        "R-UI",
+        "R-PLATFORM",
+        "R-NATIVE-PUBLISH"
+      ],
+      "wiring_note": "All named locale/keyboard/touch/gesture/assistive variants on real required platforms; D-UI exact approved criteria remain open.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-066.A01",
+        "RXF-066.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "UI_CANCEL",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/63",
+        "value_canonical_sha256": "19b23d301126e91dd552fca3ae7710822686d4180339ce0c1c7436537db6884e",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "UI_CANCEL",
+        "public_or_observable_boundary": "Actual installed CMP/native UI and current session/lifecycle; D-UI exact semantic binding",
+        "wiring_rule": "Send named touch/key/gesture/session/lifecycle events to actual app. Observe protected state, native effects and production requests; no isolated reducer/demo as E2E evidence.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-031.A02"
+        ]
+      },
+      "route_ids": [
+        "R-UI",
+        "R-GATEWAY-EXPORT",
+        "R-NATIVE-PUBLISH"
+      ],
+      "wiring_note": "Actual installed UI/native input events and same-instance owner lifecycle; exact UUID/name/query gaps remain. Duplicate events are not new authorized exports.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-031.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "UI_CHOOSE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/64",
+        "value_canonical_sha256": "bdc3595a5b005d1204877bc333764a2fa8889ec42821b4df7e0d493a661c7cd9",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "UI_CHOOSE",
+        "public_or_observable_boundary": "Actual installed CMP/native UI and current session/lifecycle; D-UI exact semantic binding",
+        "wiring_rule": "Send named touch/key/gesture/session/lifecycle events to actual app. Observe protected state, native effects and production requests; no isolated reducer/demo as E2E evidence.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-001.A02",
+          "RXF-015.A02",
+          "RXF-016.A01",
+          "RXF-016.A03",
+          "RXF-017.A02"
+        ]
+      },
+      "route_ids": [
+        "R-UI",
+        "R-GATEWAY-EXPORT",
+        "R-NATIVE-PUBLISH"
+      ],
+      "wiring_note": "Actual installed UI/native input events and same-instance owner lifecycle; exact UUID/name/query gaps remain. Duplicate events are not new authorized exports.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-001.A02",
+        "RXF-015.A02",
+        "RXF-016.A01",
+        "RXF-016.A03",
+        "RXF-017.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "UI_EVENT_SCHEDULE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/65",
+        "value_canonical_sha256": "6f53ef09ad7eb4d783944d8763a8ac3b36b51fde6fb4e8861e7034ece336223a",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "UI_EVENT_SCHEDULE",
+        "public_or_observable_boundary": "Actual installed CMP/native UI and current session/lifecycle; D-UI exact semantic binding",
+        "wiring_rule": "Send named touch/key/gesture/session/lifecycle events to actual app. Observe protected state, native effects and production requests; no isolated reducer/demo as E2E evidence.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-067.A01",
+          "RXF-067.A02"
+        ]
+      },
+      "route_ids": [
+        "R-UI",
+        "R-GATEWAY-EXPORT",
+        "R-NATIVE-PUBLISH"
+      ],
+      "wiring_note": "Actual installed UI/native input events and same-instance owner lifecycle; exact UUID/name/query gaps remain. Duplicate events are not new authorized exports.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-067.A01",
+        "RXF-067.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "UI_EXPORT",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/66",
+        "value_canonical_sha256": "acc40e6180ef8cd5a5b6f21929715cae37011bd28e249d3a01d8568fd4d3e56d",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "UI_EXPORT",
+        "public_or_observable_boundary": "Actual application/native ordered flow; steps expanded per action",
+        "wiring_rule": "Use explicit action/substep IDs and stage order; actual codecs/auth/transactions/native IO, not a fake whole-flow return.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-053.A02",
+          "RXF-053.A04"
+        ]
+      },
+      "route_ids": [
+        "R-GATEWAY-EXPORT",
+        "R-NATIVE-JOURNAL",
+        "R-NATIVE-PUBLISH",
+        "R-UI"
+      ],
+      "wiring_note": "Use exact expanded action/substep order in the real app; stop at the frozen boundary with deterministic coordination, never a fake whole-workflow return.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-053.A02",
+        "RXF-053.A04"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "UI_LOCALE_RUN",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/67",
+        "value_canonical_sha256": "c62970b05b14b24323fb43984eef342f352c07840e2d9f4d8d2c780c965bedee",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "UI_LOCALE_RUN",
+        "public_or_observable_boundary": "Actual installed CMP/native UI and current session/lifecycle; D-UI exact semantic binding",
+        "wiring_rule": "Send named touch/key/gesture/session/lifecycle events to actual app. Observe protected state, native effects and production requests; no isolated reducer/demo as E2E evidence.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-064.A01",
+          "RXF-064.A02",
+          "RXF-064.A03"
+        ]
+      },
+      "route_ids": [
+        "R-UI",
+        "R-PLATFORM",
+        "R-NATIVE-PUBLISH"
+      ],
+      "wiring_note": "All named locale/keyboard/touch/gesture/assistive variants on real required platforms; D-UI exact approved criteria remain open.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-064.A01",
+        "RXF-064.A02",
+        "RXF-064.A03"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "UI_PARALLEL",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/68",
+        "value_canonical_sha256": "5e04f10f09c796a91d7827ddd865fb770fde96b400a6862d1373b7d1edd53400",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "UI_PARALLEL",
+        "public_or_observable_boundary": "Actual installed CMP/native UI and current session/lifecycle; D-UI exact semantic binding",
+        "wiring_rule": "Send named touch/key/gesture/session/lifecycle events to actual app. Observe protected state, native effects and production requests; no isolated reducer/demo as E2E evidence.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-039.A01",
+          "RXF-039.A05"
+        ]
+      },
+      "route_ids": [
+        "R-UI",
+        "R-GATEWAY-EXPORT",
+        "R-NATIVE-PUBLISH"
+      ],
+      "wiring_note": "Actual installed UI/native input events and same-instance owner lifecycle; exact UUID/name/query gaps remain. Duplicate events are not new authorized exports.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-039.A01",
+        "RXF-039.A05"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "UI_PRIVACY_RUN",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/69",
+        "value_canonical_sha256": "a5daf3a495ef4b92b694bd2d96bc396048e6393832625bae463b0ebd89bd4fae",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "UI_PRIVACY_RUN",
+        "public_or_observable_boundary": "Actual installed CMP/native UI and current session/lifecycle; D-UI exact semantic binding",
+        "wiring_rule": "Send named touch/key/gesture/session/lifecycle events to actual app. Observe protected state, native effects and production requests; no isolated reducer/demo as E2E evidence.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-068.A01"
+        ]
+      },
+      "route_ids": [
+        "R-UI",
+        "R-PLATFORM",
+        "R-NATIVE-PUBLISH"
+      ],
+      "wiring_note": "All named locale/keyboard/touch/gesture/assistive variants on real required platforms; D-UI exact approved criteria remain open.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-068.A01"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "UI_RECOVERY",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/70",
+        "value_canonical_sha256": "bd06229ca67454be894a23a5a715806fde8062c472229b952687f691bea34a28",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "UI_RECOVERY",
+        "public_or_observable_boundary": "Actual installed CMP/native UI and current session/lifecycle; D-UI exact semantic binding",
+        "wiring_rule": "Send named touch/key/gesture/session/lifecycle events to actual app. Observe protected state, native effects and production requests; no isolated reducer/demo as E2E evidence.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-008.A04",
+          "RXF-009.A05",
+          "RXF-012.A04",
+          "RXF-013.A04",
+          "RXF-022.A04",
+          "RXF-025.A03",
+          "RXF-026.A03",
+          "RXF-028.A04",
+          "RXF-039.A03",
+          "RXF-062.A03",
+          "RXF-083.A04",
+          "RXF-084.A03",
+          "RXF-089.A04",
+          "RXF-094.A06"
+        ]
+      },
+      "route_ids": [
+        "R-UI",
+        "R-GATEWAY-EXPORT",
+        "R-NATIVE-RECOVERY",
+        "R-OPERATION-RECOVERY"
+      ],
+      "wiring_note": "Real current UI and original recovery metadata/native evidence; new export-ID read and historical recovery remain separate rights and routes.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-008.A04",
+        "RXF-009.A05",
+        "RXF-012.A04",
+        "RXF-013.A04",
+        "RXF-022.A04",
+        "RXF-025.A03",
+        "RXF-026.A03",
+        "RXF-028.A04",
+        "RXF-039.A03",
+        "RXF-062.A03",
+        "RXF-083.A04",
+        "RXF-084.A03",
+        "RXF-089.A04",
+        "RXF-094.A06"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "UI_REPORT",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/71",
+        "value_canonical_sha256": "a3e0dd111b2bc76ff096d6fb4c0d9aa7e1064b870193626db8237257aebf1832",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "UI_REPORT",
+        "public_or_observable_boundary": "Actual installed CMP/native UI and current session/lifecycle; D-UI exact semantic binding",
+        "wiring_rule": "Send named touch/key/gesture/session/lifecycle events to actual app. Observe protected state, native effects and production requests; no isolated reducer/demo as E2E evidence.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-001.A01",
+          "RXF-041.A01",
+          "RXF-044.A01",
+          "RXF-044.A03",
+          "RXF-044.A04",
+          "RXF-071.A02"
+        ]
+      },
+      "route_ids": [
+        "R-UI",
+        "R-REPORT-READ"
+      ],
+      "wiring_note": "Real VIEW UI path (candidate fixed limit5); preserve explicit limit2 requests and wider-profile questions as blocked, not remapped.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-001.A01",
+        "RXF-041.A01",
+        "RXF-044.A01",
+        "RXF-044.A03",
+        "RXF-044.A04",
+        "RXF-071.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "UI_STATUS_TABLE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/72",
+        "value_canonical_sha256": "9c6a0bd06f23e8524311fad18ce597d1835cefdfd037a067d602312fc61522db",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "UI_STATUS_TABLE",
+        "public_or_observable_boundary": "Actual installed CMP/native UI and current session/lifecycle; D-UI exact semantic binding",
+        "wiring_rule": "Send named touch/key/gesture/session/lifecycle events to actual app. Observe protected state, native effects and production requests; no isolated reducer/demo as E2E evidence.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-070.A01"
+        ]
+      },
+      "route_ids": [
+        "R-UI",
+        "R-GATEWAY-EXPORT",
+        "R-NATIVE-RECOVERY",
+        "R-OPERATION-RECOVERY"
+      ],
+      "wiring_note": "Real current UI and original recovery metadata/native evidence; new export-ID read and historical recovery remain separate rights and routes.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-070.A01"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "UPGRADE_GATE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/73",
+        "value_canonical_sha256": "c540af9954e6c0eb007419399726ff77c2e651808f4ba14063446f161546c071",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "UPGRADE_GATE",
+        "public_or_observable_boundary": "Explicit retained required local or held external gate; missing new public source/profile remains NOT_RUN",
+        "wiring_rule": "No substituted bounded page, guessed financial/legal output, unavailable-as-pass, or central execution. Freeze authorized public extension before execution where needed.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-062.A02"
+        ]
+      },
+      "route_ids": [
+        "R-LOCAL-RECOVERY"
+      ],
+      "wiring_note": "Qualified coherent LOCAL workflow missing; no raw live-file copy/automatic replay/native destination copy assumption.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-062.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "WIDER_REPORT_GATE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/74",
+        "value_canonical_sha256": "59d0af1f17a5cde12135bd701ceba408546be09362749b2867d2b5982cfa5a94",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "WIDER_REPORT_GATE",
+        "public_or_observable_boundary": "Explicit retained required local or held external gate; missing new public source/profile remains NOT_RUN",
+        "wiring_rule": "No substituted bounded page, guessed financial/legal output, unavailable-as-pass, or central execution. Freeze authorized public extension before execution where needed.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-071.A01",
+          "RXF-072.A01",
+          "RXF-073.A01",
+          "RXF-074.A01",
+          "RXF-075.A01",
+          "RXF-076.A01",
+          "RXF-077.A01",
+          "RXF-078.A01",
+          "RXF-079.A01",
+          "RXF-080.A03"
+        ]
+      },
+      "route_ids": [
+        "R-WIDER"
+      ],
+      "wiring_note": "No five-section substitute, guessed wider route, accounting/legal output or missing-as-pass.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-071.A01",
+        "RXF-072.A01",
+        "RXF-073.A01",
+        "RXF-074.A01",
+        "RXF-075.A01",
+        "RXF-076.A01",
+        "RXF-077.A01",
+        "RXF-078.A01",
+        "RXF-079.A01",
+        "RXF-080.A03"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    },
+    {
+      "binding_id": "WIDER_REPORT_QUERY",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/bindings.json",
+        "sha256": "9ea3a130723a520b8008c71e43e3154697d174387dd1666279af3518d539dbcb",
+        "json_pointer": "/public_bindings/75",
+        "value_canonical_sha256": "1850025d70e7167936daa50da1d0f7dbb219a84f4be8e839d448bd6ae4feb897",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_binding": {
+        "id": "WIDER_REPORT_QUERY",
+        "public_or_observable_boundary": "Explicit retained required local or held external gate; missing new public source/profile remains NOT_RUN",
+        "wiring_rule": "No substituted bounded page, guessed financial/legal output, unavailable-as-pass, or central execution. Freeze authorized public extension before execution where needed.",
+        "status": "NOT_RUN",
+        "implementation_path": "NOT_EXPOSED",
+        "executor_binding_path": null,
+        "action_ids": [
+          "RXF-072.A03",
+          "RXF-073.A02",
+          "RXF-074.A03",
+          "RXF-075.A02",
+          "RXF-075.A03",
+          "RXF-075.A04",
+          "RXF-076.A03",
+          "RXF-077.A02",
+          "RXF-078.A02"
+        ]
+      },
+      "route_ids": [
+        "R-WIDER"
+      ],
+      "wiring_note": "No five-section substitute, guessed wider route, accounting/legal output or missing-as-pass.",
+      "status": "NOT_RUN",
+      "runnable_executor_binding": null,
+      "mapped_action_ids": [
+        "RXF-072.A03",
+        "RXF-073.A02",
+        "RXF-074.A03",
+        "RXF-075.A02",
+        "RXF-075.A03",
+        "RXF-075.A04",
+        "RXF-076.A03",
+        "RXF-077.A02",
+        "RXF-078.A02"
+      ],
+      "binding_readiness": "CANDIDATE_SOURCE_FAMILY_OR_EXPLICIT_UNAVAILABLE_PREREQUISITE_ONLY"
+    }
+  ]
+}

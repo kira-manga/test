@@ -1,0 +1,11 @@
+{
+  "result": "SIGNED_PHYSICAL_KERNEL_AFFINITY_PAIR_NOT_EXECUTED",
+  "source_revision": "b02cea7a8c69b471594370d60734642d9a44b878",
+  "working_tree_dirty": false,
+  "apk": "ukkera-pos-runtime-tests.apk",
+  "apk_bytes": 5406403,
+  "apk_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "build_command": ":apps:android-runtime-tests:assembleLocalTesting",
+  "limits": "Exact Android physical native binding affinity now checks actual endpoint, store, installed gate, issuing handler and kernel incarnations instead of comparing independent Android service and kernel random IDs. Scope, authority, employee/native custody and all subsequent writer/admission/recheck conditions remain. No signing/format/schema or frozen executor changes; original unsplit shared30000-ms work budget unchanged. Packaging is not native or owner acceptance."
+}

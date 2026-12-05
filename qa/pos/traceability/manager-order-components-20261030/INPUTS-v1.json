@@ -1,0 +1,688 @@
+{
+  "version": "v1",
+  "semantic_design_version": "manager-order-components/v1",
+  "semantic_design_unchanged": true,
+  "frozen_utc": "2026-10-30T10:38:54.222003+00:00",
+  "input_binding_sources": {
+    "existing_projection": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/independent/managerorderpresentation/ControlledManagerPresentationPorts.kt",
+    "component_dto": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalOrderReads.kt:36",
+    "category_namespace": "apps/pos/domain/pricing/src/commonTest/kotlin/com/ukkera/pos/pricing/PricingFixtures.kt:20",
+    "key_syntax": "apps/pos/domain/pricing/src/commonMain/kotlin/com/ukkera/pos/pricing/OperationalPricingEngine.kt:286"
+  },
+  "binding_limits": [
+    "Amounts are literal unchanged independent expectations; no pricing engine is run to derive them.",
+    "EGP is only the existing two-decimal DTO constructor fill; semantic fixture currency is unspecified.",
+    "Legacy/normalized portion coordinates and all component keys/categories are technical synthetic supplied inputs, not claims about original native quote identities or category policy.",
+    "HYPOTHETICAL-8000/8001 reuse existing typed fixture category-code syntax; no category rate, current policy or financial calculation is asserted.",
+    "The null-portion variant uses the nullable public DTO field only; native source validity and missing category variants are unqualified.",
+    "Two supplied item entries per portion are this concrete controlled input, not a general allocation schema or maximum.",
+    "No charge entry or new charge economics is supplied. CHARGE_NET/CHARGE_TAX and charge-ID-present variants remain unbound."
+  ],
+  "fixtures": {
+    "legacy": {
+      "order_id": "00000000-0000-4000-8000-000000000401",
+      "business_revision": 17,
+      "stock_profile": "LEGACY_BOUNDED",
+      "components": [
+        {
+          "key": "p/7f250000-0000-4000-8000-000000002000/item/net",
+          "portion_id": "7f250000-0000-4000-8000-000000002000",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 22500,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/7f250000-0000-4000-8000-000000002000/item/tax",
+          "portion_id": "7f250000-0000-4000-8000-000000002000",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 3150,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/7f250000-0000-4000-8000-000000002001/item/net",
+          "portion_id": "7f250000-0000-4000-8000-000000002001",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 7500,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/7f250000-0000-4000-8000-000000002001/item/tax",
+          "portion_id": "7f250000-0000-4000-8000-000000002001",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 1050,
+          "tax_category": "HYPOTHETICAL-8001"
+        }
+      ],
+      "component_input_order": "as listed"
+    },
+    "normalized": {
+      "order_id": "00000000-0000-4000-8000-000000000402",
+      "business_revision": 23,
+      "stock_profile": "NORMALIZED",
+      "components": [
+        {
+          "key": "p/7f250000-0000-4000-8000-000000002000/item/net",
+          "portion_id": "7f250000-0000-4000-8000-000000002000",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 10000,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/7f250000-0000-4000-8000-000000002000/item/tax",
+          "portion_id": "7f250000-0000-4000-8000-000000002000",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 1400,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/7f250000-0000-4000-8000-000000002001/item/net",
+          "portion_id": "7f250000-0000-4000-8000-000000002001",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 9000,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/7f250000-0000-4000-8000-000000002001/item/tax",
+          "portion_id": "7f250000-0000-4000-8000-000000002001",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 1260,
+          "tax_category": "HYPOTHETICAL-8001"
+        }
+      ],
+      "component_input_order": "as listed"
+    },
+    "many_portions": {
+      "order_id": "00000000-0000-4000-8000-000000000406",
+      "business_revision": 31,
+      "stock_profile": "NORMALIZED",
+      "components": [
+        {
+          "key": "p/00000000-0000-4000-8000-000000002001/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002001",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002001/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002001",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002002/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002002",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002002/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002002",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002003/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002003",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002003/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002003",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002004/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002004",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002004/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002004",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002005/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002005",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002005/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002005",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002006/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002006",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002006/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002006",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002007/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002007",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002007/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002007",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002008/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002008",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002008/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002008",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002009/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002009",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002009/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002009",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002010/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002010",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002010/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002010",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002011/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002011",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002011/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002011",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002012/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002012",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002012/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002012",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002013/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002013",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002013/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002013",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002014/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002014",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002014/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002014",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002015/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002015",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002015/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002015",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002016/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002016",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002016/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002016",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002017/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002017",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002017/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002017",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002018/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002018",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002018/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002018",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002019/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002019",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002019/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002019",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002020/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002020",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002020/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002020",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002021/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002021",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002021/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002021",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002022/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002022",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002022/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002022",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002023/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002023",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002023/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002023",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002024/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002024",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002024/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002024",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002025/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002025",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002025/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002025",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002026/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002026",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002026/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002026",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002027/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002027",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002027/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002027",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002028/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002028",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002028/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002028",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002029/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002029",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002029/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002029",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002030/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002030",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002030/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002030",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002031/item/net",
+          "portion_id": "00000000-0000-4000-8000-000000002031",
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 1000,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/00000000-0000-4000-8000-000000002031/item/tax",
+          "portion_id": "00000000-0000-4000-8000-000000002031",
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 140,
+          "tax_category": "HYPOTHETICAL-8000"
+        }
+      ],
+      "component_input_order": "reverse of listed; assertion ignores order while preserving exact occurrence multiplicity"
+    },
+    "optional_portion_absent": {
+      "order_id": "00000000-0000-4000-8000-000000000401",
+      "business_revision": 17,
+      "stock_profile": "LEGACY_BOUNDED",
+      "components": [
+        {
+          "key": "p/7f250000-0000-4000-8000-000000002000/item/net",
+          "portion_id": null,
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 22500,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/7f250000-0000-4000-8000-000000002000/item/tax",
+          "portion_id": null,
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 3150,
+          "tax_category": "HYPOTHETICAL-8000"
+        },
+        {
+          "key": "p/7f250000-0000-4000-8000-000000002001/item/net",
+          "portion_id": null,
+          "charge_id": null,
+          "kind": "ITEM_NET",
+          "posted_amount_minor": 7500,
+          "tax_category": "HYPOTHETICAL-8001"
+        },
+        {
+          "key": "p/7f250000-0000-4000-8000-000000002001/item/tax",
+          "portion_id": null,
+          "charge_id": null,
+          "kind": "ITEM_TAX",
+          "posted_amount_minor": 1050,
+          "tax_category": "HYPOTHETICAL-8001"
+        }
+      ],
+      "component_input_order": "as listed"
+    }
+  },
+  "failure_input_bindings": [
+    "Controlled component-rich legacy public reply with required order.payable absent",
+    "Controlled component-rich legacy public reply with first lines[].payable absent",
+    "ReadReply.Unavailable(AUTHORIZATION_DENIED)",
+    "ReadReply.Unavailable(WRITER_NOT_QUALIFIED)",
+    "ReadReply.Unavailable(STORAGE_UNCERTAIN)",
+    "Authorized-empty shape: exact absent target, orders empty, nextAfter null; no native revision-zero proof",
+    "Held component-rich legacy reply followed by lease retirement",
+    "Held component-rich legacy reply followed by cashier lease replacement",
+    "Already retired and detached lease with component-rich response configured",
+    "Caller cancellation before NonCancellable held response completes",
+    "Endpoint CancellationException propagation"
+  ],
+  "observer_bindings": {
+    "component_roster": "LocalWorkflowPage.managerQuoteDetails.components",
+    "kind": "English Item net/Item tax/Charge net/Charge tax display meanings recognized as four frozen semantic kind IDs; Arabic kind wording is nonblank only and remains semantically unverified",
+    "field_selectors": [
+      "Component key",
+      "Recorded component",
+      "Portion ID via fieldLabel(LocalField.PORTION_ID)",
+      "Charge ID",
+      "Recorded posted amount",
+      "Recorded tax category"
+    ],
+    "literal_association": "Key/optional IDs/category must be exact equal literals in both language values",
+    "money": "Exact BigDecimal interpretation of displayed two-decimal numeric money in both language values, compared with frozen integer minors",
+    "layout_limit": "No card count, field ordering or list ordering oracle; occurrence multiset compared by complete supplied association"
+  },
+  "unbound": [
+    "Nonzero and zero supplied charge recipes",
+    "Charge ID present variants",
+    "Category absent variants",
+    "Exact response-list/byte maximum and capacity",
+    "Complete names/human selections/unit prices/merchandise-net discount/discount allocations",
+    "Arabic kind/field semantic translation and runtime locale switch",
+    "Touch/keyboard/assistive activation and installed UI",
+    "Automatic recovery and physical controller callbacks",
+    "Native original operations, current Master authorization, durable storage, admitted RPC and restart",
+    "Complete manager reassignment/OWN-06 and separate central authorization"
+  ],
+  "status": "FROZEN_TECHNICAL_RESPONSE_INPUTS_BEFORE_TEST_EXECUTION"
+}

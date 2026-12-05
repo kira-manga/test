@@ -1,6 +1,7 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.security.sha256
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
@@ -82,13 +83,45 @@ public object JvmPreallocatedPhysicalJournal {
         files(root, key.keyId) { JvmPhysicalSpoolCipher(key) }
 
     /** Same POSIX full-write manager over a module-supplied cipher of an existing service-custody key. */
-    internal fun createCatalogue(storageRoot: Path, owner: LocalPhysicalCatalogueBinding,
-        cipher: () -> PhysicalSpoolCipher): LocalPhysicalCatalogueOpen =
-        createPhysicalCatalogue(owner, files(storageRoot, owner.keyId, cipher))
+    internal fun createCatalogue(
+        storageRoot: Path,
+        owner: LocalPhysicalCatalogueBinding,
+        cipher: () -> PhysicalSpoolCipher,
+        maxGenerations: Int = LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS,
+    ): LocalPhysicalCatalogueOpen =
+        createPhysicalCatalogue(
+            owner, filesForSpec(storageRoot, owner.keyId, allowSelectedCensus = maxGenerations > LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS) { cipher() },
+            maxGenerations,
+        )
 
-    internal fun openCatalogue(storageRoot: Path, owner: LocalPhysicalCatalogueBinding,
-        cipher: () -> PhysicalSpoolCipher): LocalPhysicalCatalogueOpen =
-        openPhysicalCatalogue(owner, files(storageRoot, owner.keyId, cipher))
+    internal fun openCatalogue(
+        storageRoot: Path,
+        owner: LocalPhysicalCatalogueBinding,
+        cipher: () -> PhysicalSpoolCipher,
+        maxGenerations: Int = LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS,
+    ): LocalPhysicalCatalogueOpen =
+        openPhysicalCatalogue(
+            owner, filesForSpec(storageRoot, owner.keyId, allowSelectedCensus = maxGenerations > LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS) { cipher() },
+            maxGenerations,
+        )
+
+    internal fun openCatalogueWithSealedGenerations(
+        storageRoot: Path,
+        owner: LocalPhysicalCatalogueBinding,
+        cipher: () -> PhysicalSpoolCipher,
+        sealedClosedGenerations: Map<Int, PayloadDigest>,
+        maxGenerations: Int = LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS,
+        pinnedTip: Int? = null,
+    ): LocalPhysicalCatalogueOpen =
+        openPhysicalCatalogueWithSealedGenerations(
+            owner,
+            filesForSpec(storageRoot, owner.keyId, allowSelectedCensus = true) { cipher() }.also {
+                if (pinnedTip != null) it.useSelectedFileCensus()
+            },
+            sealedClosedGenerations,
+            maxGenerations,
+            pinnedTip,
+        )
 
     /** Additive concrete one-role namespace; callers cannot supply native currentness/force predicates. */
     internal fun createDistributedCatalogue(root: Path, owner: LocalPhysicalCatalogueBinding,
@@ -106,28 +139,36 @@ public object JvmPreallocatedPhysicalJournal {
     private fun files(root: Path, keyId: DomainId, cipher: () -> PhysicalSpoolCipher): PhysicalJournalNativeFilesV1 =
         filesForSpec(root, keyId) { cipher() }
 
-    private fun filesForSpec(root: Path, keyId: DomainId,
+    private fun filesForSpec(root: Path, keyId: DomainId, allowSelectedCensus: Boolean = false,
         cipher: (PhysicalNativeFileSpecV1) -> PhysicalSpoolCipher): PhysicalJournalNativeFilesV1 = object : PhysicalJournalNativeFilesV1 {
+        private val fullCensus = AtomicBoolean(true)
+
+        override fun useSelectedFileCensus() {
+            if (allowSelectedCensus && !windowsPhysicalProfile(root)) fullCensus.set(false)
+        }
+
+        override fun requireFullFileCensus() { fullCensus.set(true) }
+
         override fun open(spec: PhysicalNativeFileSpecV1, native: LocalPhysicalSpoolNativeIdentity?,
             create: Boolean): PhysicalNativeOpenV1 {
             var directory = root
             for (segment in spec.segments) directory = directory.resolve(segment)
             return if (windowsPhysicalProfile(root)) windowsAcquirePhysicalNative(directory, spec, keyId, { cipher(spec) }, native, create)
-            else jvmAcquirePhysicalNative(directory, spec, keyId, { cipher(spec) }, native, create)
+            else jvmAcquirePhysicalNative(directory, spec, keyId, { cipher(spec) }, native, create, fullCensus::get)
         }
 
         override fun list(spec: PhysicalNativeFileSpecV1, expectedDirectoryIdentity: String): List<String>? {
             var directory = root
             for (segment in spec.segments) directory = directory.resolve(segment)
-            return if (windowsPhysicalProfile(root)) windowsListPhysicalNative(directory, expectedDirectoryIdentity)
-            else jvmListPhysicalNative(directory, expectedDirectoryIdentity)
+            return if (windowsPhysicalProfile(root)) windowsListPhysicalNative(directory, expectedDirectoryIdentity, spec.maxGenerations)
+            else jvmListPhysicalNative(directory, expectedDirectoryIdentity, spec.maxGenerations)
         }
     }
 }
 
 private fun jvmAcquirePhysicalNative(directory: Path, spec: PhysicalNativeFileSpecV1,
     keyId: DomainId, cipherFactory: () -> PhysicalSpoolCipher, expected: LocalPhysicalSpoolNativeIdentity?,
-    create: Boolean): PhysicalNativeOpenV1 {
+    create: Boolean, requireFullCensus: () -> Boolean = { true }): PhysicalNativeOpenV1 {
     var stream: DirectoryStream<Path>? = null
     var directoryChannel: FileChannel? = null
     var rawChannel: SeekableByteChannel? = null
@@ -155,7 +196,7 @@ private fun jvmAcquirePhysicalNative(directory: Path, spec: PhysicalNativeFileSp
         // files intentionally share one installed leaf, so include the canonical filename.
         val owner = JvmPhysicalSpoolProcessOwner.acquire(jvmSpoolFileIdentity(capturedDirectory) + ":" + spec.filename)
         processOwner = owner
-        jvmSpoolEntries(secure, spec, create)
+        if (requireFullCensus()) jvmSpoolEntries(secure, spec, create)
         val openedDirectoryChannel = FileChannel.open(directory,
             setOf<OpenOption>(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS))
         directoryChannel = openedDirectoryChannel
@@ -178,7 +219,8 @@ private fun jvmAcquirePhysicalNative(directory: Path, spec: PhysicalNativeFileSp
             namespace?.identity ?: jvmSpoolFileIdentity(capturedDirectory), jvmSpoolFileIdentity(capturedFile),
             jvmSpoolOwnerIdentity(directory), cipher.identity)
         val owned = JvmPhysicalSpoolFile(directory, secure, openedDirectoryChannel, channel, lock,
-            owner, native, initializing = create, layout = spec.layout, namespace = namespace, filename = spec.filename)
+            owner, native, initializing = create, layout = spec.layout, namespace = namespace,
+            filename = spec.filename, maxGenerations = spec.maxGenerations, requireFullCensus = requireFullCensus)
         nativeFile = owned
         if (expected != null) check(expected == native)
         result = PhysicalNativeOpenV1.Opened(PhysicalNativeOwnedFileV1(native, owned, cipher))
@@ -202,7 +244,7 @@ private fun jvmAcquirePhysicalNative(directory: Path, spec: PhysicalNativeFileSp
                 if (cleaned) cleaned = processOwner?.release() ?: true
                 cleaned
             }
-            if (!complete) result = PhysicalNativeOpenV1.Held
+            if (!complete) result = PhysicalNativeOpenV1.Uncertain
             // Failed preflight bytes and unknown directory entries are intentionally retained.
         }
     }
@@ -239,6 +281,8 @@ private class JvmPhysicalSpoolFile(
     private val layout: PhysicalNativeLayoutV1,
     private val namespace: JvmPhysicalJournalNamespace?,
     private val filename: String,
+    private val maxGenerations: Int = LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS,
+    private val requireFullCensus: () -> Boolean = { true },
 ) : PhysicalSpoolFile {
     private val mutex = ReentrantLock()
     private val closed = AtomicBoolean(false)
@@ -251,10 +295,14 @@ private class JvmPhysicalSpoolFile(
     override fun <T> access(block: () -> T): PhysicalSpoolAccess<T> {
         if (closed.get() || retired.get()) return PhysicalSpoolAccess.Held
         if (!mutex.tryLock()) return PhysicalSpoolAccess.Busy
+        // Full namespace/identity custody is proven at the outermost access boundaries and around
+        // every force. Nested accesses and the IO chunks inside one access keep the in-process
+        // owner/lock/descriptor checks; their IO goes through the already proven locked descriptor.
+        val outermost = mutex.holdCount == 1
         return try {
-            current()
+            if (outermost) current() else held()
             val value = block()
-            current()
+            if (outermost) current() else held()
             PhysicalSpoolAccess.Value(value)
         } catch (failure: Exception) {
             com.ukkera.pos.database.reportLocalMasterRpcReadFailure(
@@ -273,7 +321,7 @@ private class JvmPhysicalSpoolFile(
         val buffer = ByteBuffer.wrap(bytes)
         var offset = 0L
         while (buffer.hasRemaining()) {
-            current()
+            if (offset > 0L) current()
             val count = channel.write(buffer, offset)
             check(count > 0)
             offset += count
@@ -281,11 +329,26 @@ private class JvmPhysicalSpoolFile(
         check(offset == layout.bytes.toLong())
         initializing = false
         force()
+        directoryChannel.force(true)
     }
 
     override fun read(offset: Int, size: Int): ByteArray {
         layout.range(offset, size)
-        current()
+        return readRange(offset, size)
+    }
+
+    override fun readCatalogueEntries(firstSlot: Int, count: Int): ByteArray {
+        val offset = layout.catalogueEntryOffset(firstSlot, count)
+        return readRange(offset, count * LocalPhysicalJournalFormatV1.CELL_BYTES)
+    }
+
+    override fun readJournalCapacity(region: PhysicalJournalCapacityRegion): ByteArray {
+        check(layout == PhysicalNativeLayoutV1.JOURNAL)
+        return readRange(region.first.offset, region.byteLength)
+    }
+
+    private fun readRange(offset: Int, size: Int): ByteArray {
+        io()
         check(!initializing)
         val bytes = ByteArray(size)
         var transferred = false
@@ -293,12 +356,12 @@ private class JvmPhysicalSpoolFile(
             val buffer = ByteBuffer.wrap(bytes)
             var position = offset.toLong()
             while (buffer.hasRemaining()) {
-                current()
+                held()
                 val count = channel.read(buffer, position)
                 check(count > 0)
                 position += count
             }
-            current()
+            io()
             transferred = true
             return bytes
         } finally { if (!transferred) bytes.fill(0) }
@@ -306,52 +369,68 @@ private class JvmPhysicalSpoolFile(
 
     override fun overwrite(offset: Int, bytes: ByteArray) {
         layout.range(offset, bytes.size, writable = true)
-        current()
+        io()
         check(!initializing)
         val buffer = ByteBuffer.wrap(bytes)
         var position = offset.toLong()
         while (buffer.hasRemaining()) {
-            current()
+            held()
             val count = channel.write(buffer, position)
             check(count > 0)
             position += count
         }
-        current()
+        io()
     }
 
     override fun force() {
         current()
         check(!initializing)
-        channel.force(true)
-        directoryChannel.force(true)
+        // File creation already synced directoryChannel in initialize(); fixed-size in-place
+        // cell overwrites never alter size/extents or directory entries, so channel.force(false)
+        // (fdatasync) provides the complete crash-durability barrier without redundant mtime journaling.
+        channel.force(false)
         current()
     }
 
-    private fun current() {
+    /** IO inside an access already proven by [current] at its outermost boundary needs only [held]. */
+    private fun io() = if (mutex.isHeldByCurrentThread) held() else current()
+
+    /** In-process ownership: owner registration, open descriptors and the exclusive whole-file lock. */
+    private fun held() {
         processOwner.requireCurrent()
         check(!closed.get() && !retired.get() && !Thread.currentThread().isInterrupted && ProcessHandle.current().pid() == processId)
         check(channel.isOpen && directoryChannel.isOpen && fileLock.isValid && !fileLock.isShared &&
             fileLock.position() == 0L && fileLock.size() == Long.MAX_VALUE)
-        val namedDirectory = jvmSpoolDirectory(directory)
+    }
+
+    /**
+     * Full custody: [held] plus the named namespace, ancestors, file identity, owner, mode, size and leaf
+     * census. One realpath of the leaf proves every ancestor prefix canonical; each component is then
+     * stat'ed once (no-follow) and owners compare by numeric uid/gid (no passwd/NSS lookups).
+     */
+    private fun current() {
+        held()
+        check(directory.toRealPath() == directory)
+        val chain = jvmSpoolChain(directory)
+        val namedDirectory = chain.first()
+        jvmSpoolRequirePrivateDirectory(namedDirectory)
+        namespace?.requireCurrent(chain)
         val heldDirectory = jvmSpoolDirectoryAttributes(directoryStream)
-        namespace?.requireCurrent()
         val expectedDirectory = namespace?.directoryIdentity ?: native.directoryIdentity
-        check(jvmSpoolFileIdentity(namedDirectory) == expectedDirectory &&
-            jvmSpoolFileIdentity(heldDirectory) == expectedDirectory && heldDirectory.owner() == namedDirectory.owner())
-        check(jvmSpoolOwnerIdentity(directory) == native.ownerIdentity)
-        jvmSpoolAncestors(directory, jvmSpoolUnixNumber(directory, "uid"))
+        check(namedDirectory.identity == expectedDirectory && jvmSpoolFileIdentity(heldDirectory) == expectedDirectory)
+        check(namedDirectory.owner == native.ownerIdentity)
+        jvmSpoolRequireAncestors(chain, namedDirectory.uid)
         val namedFile = jvmSpoolNamedFile(directoryStream, relative)
-        val path = directory.resolve(relative)
-        val absoluteFile = Files.readAttributes(path, PosixFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
-        check(jvmSpoolFileIdentity(namedFile) == native.fileIdentity && jvmSpoolFileIdentity(absoluteFile) == native.fileIdentity &&
-            namedFile.owner() == heldDirectory.owner() && absoluteFile.owner() == namedFile.owner())
-        check(jvmSpoolOwnerIdentity(path) == native.ownerIdentity && jvmSpoolUnixNumber(path, "nlink") == 1L &&
-            (jvmSpoolUnixNumber(path, "mode") and 0xfffL) == 0x180L)
+        val absoluteFile = jvmSpoolStat(directory.resolve(relative))
+        check(jvmSpoolFileIdentity(namedFile) == native.fileIdentity && absoluteFile.identity == native.fileIdentity &&
+            absoluteFile.regularFile && !absoluteFile.symbolicLink)
+        check(absoluteFile.owner == native.ownerIdentity && absoluteFile.nlink == 1L && (absoluteFile.mode and 0xfffL) == 0x180L)
         val size = channel.size()
-        check(namedFile.size() == size && absoluteFile.size() == size)
+        check(namedFile.size() == size && absoluteFile.size == size)
         if (initializing) check(size in 0L..layout.bytes.toLong())
         else check(size == layout.bytes.toLong())
-        jvmSpoolEntries(directoryStream, layout, filename, create = false)
+        if (requireFullCensus())
+            jvmSpoolEntries(directoryStream, layout, filename, create = false, maxGenerations = maxGenerations)
     }
 
     override fun capture(onRetirement: () -> Unit): PhysicalSpoolLease? {
@@ -389,6 +468,9 @@ private class JvmPhysicalSpoolFile(
         leaseDenials.values.forEach { deny -> try { deny() } catch (_: Exception) { retired.set(true) } }
     }
 
+    override fun canCloseArchivedFile(): Boolean =
+        !closed.get() && !retired.get() && !mutex.isLocked && leaseDenials.isEmpty()
+
     override fun close(): LocalPhysicalSpoolClose {
         closed.set(true) // publication/admission stops before waiting for native IO, not after it
         denyLeases()
@@ -412,6 +494,9 @@ private class JvmPhysicalSpoolFile(
 
 private class JvmPhysicalSpoolCipher(private val material: JvmPhysicalSpoolKey) : PhysicalSpoolCipher {
     override val identity: String
+    private val threadCipher: ThreadLocal<Cipher> = ThreadLocal.withInitial {
+        Cipher.getInstance("AES/GCM/NoPadding", material.provider)
+    }
 
     init {
         currentKey()
@@ -419,6 +504,12 @@ private class JvmPhysicalSpoolCipher(private val material: JvmPhysicalSpoolKey) 
             material.provider.versionStr, material.provider.javaClass.name, material.key.javaClass.name)
             .joinToString("") { "${it.length}:$it" }
         physicalSpoolTextBound(identity, 512)
+    }
+
+    private fun currentCipher(): Cipher {
+        val cipher = threadCipher.get()
+        check(cipher.provider === material.provider && cipher.blockSize == 16)
+        return cipher
     }
 
     private fun currentKey(): SecretKey {
@@ -430,7 +521,7 @@ private class JvmPhysicalSpoolCipher(private val material: JvmPhysicalSpoolKey) 
     }
 
     override fun seal(plaintext: ByteArray, aad: ByteArray): ByteArray {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding", material.provider)
+        val cipher = currentCipher()
         cipher.init(Cipher.ENCRYPT_MODE, currentKey())
         val nonce = cipher.iv ?: error("physical.spool.crypto_profile")
         var encrypted: ByteArray? = null
@@ -452,7 +543,7 @@ private class JvmPhysicalSpoolCipher(private val material: JvmPhysicalSpoolKey) 
     }
 
     override fun open(envelope: ByteArray, aad: ByteArray): ByteArray = physicalSpoolNonce(envelope).withSpoolBytes { nonce ->
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding", material.provider)
+        val cipher = currentCipher()
         cipher.init(Cipher.DECRYPT_MODE, currentKey(), GCMParameterSpec(PHYSICAL_SPOOL_TAG_BYTES * 8, nonce))
         check(cipher.blockSize == 16 && cipher.provider === material.provider)
         cipher.updateAAD(aad)
@@ -464,6 +555,50 @@ private class JvmPhysicalSpoolCipher(private val material: JvmPhysicalSpoolKey) 
             transferred = true
             plain
         } finally { if (!transferred) plain.fill(0) }
+    }
+}
+
+/** One no-follow stat: identity, numeric owner, mode, links and size (no passwd/NSS lookup). */
+private class JvmSpoolStat(val identity: String, val uid: Long, val gid: Long, val mode: Long, val nlink: Long,
+    val size: Long, val directory: Boolean, val regularFile: Boolean, val symbolicLink: Boolean) {
+    /** Byte-identical to [jvmSpoolOwnerIdentity]. */
+    val owner: String get() = "uid=$uid;gid=$gid"
+}
+
+private fun jvmSpoolStat(path: Path): JvmSpoolStat {
+    val values = Files.readAttributes(path, "unix:fileKey,isDirectory,isRegularFile,isSymbolicLink,size,uid,gid,mode,nlink",
+        LinkOption.NOFOLLOW_LINKS)
+    fun number(name: String): Long = (values[name] as? Number)?.toLong()?.also { check(it >= 0L) }
+        ?: error("physical.spool.posix_identity")
+    val key = values["fileKey"] ?: error("physical.spool.file_identity")
+    return JvmSpoolStat("${key.javaClass.name}:$key", number("uid"), number("gid"), number("mode"), number("nlink"),
+        number("size"), values["isDirectory"] == true, values["isRegularFile"] == true, values["isSymbolicLink"] == true)
+}
+
+/** The leaf directory first, then every ancestor up to the root; one stat each. */
+private fun jvmSpoolChain(directory: Path): List<JvmSpoolStat> {
+    val chain = ArrayList<JvmSpoolStat>(12)
+    var path: Path? = directory
+    while (path != null) {
+        check(chain.size < 33)
+        chain += jvmSpoolStat(path)
+        path = path.parent
+    }
+    return chain
+}
+
+/** Same predicate as [jvmSpoolDirectory]: a real private rwx------ directory. */
+private fun jvmSpoolRequirePrivateDirectory(stat: JvmSpoolStat) {
+    check(stat.directory && !stat.symbolicLink && (stat.mode and 0xfffL) == 0x1c0L)
+}
+
+/** Same predicate as [jvmSpoolAncestors] over an already captured [jvmSpoolChain]. */
+private fun jvmSpoolRequireAncestors(chain: List<JvmSpoolStat>, ownerUid: Long) {
+    check(chain.size - 1 <= 32)
+    for (index in 1 until chain.size) {
+        val ancestor = chain[index]
+        check(ancestor.directory && !ancestor.symbolicLink && (ancestor.mode and 0x12L) == 0L)
+        check(ancestor.uid == 0L || ancestor.uid == ownerUid)
     }
 }
 
@@ -516,7 +651,7 @@ private fun jvmSpoolAncestors(directory: Path, ownerUid: Long) {
 }
 
 private fun jvmSpoolEntries(directory: SecureDirectoryStream<Path>, spec: PhysicalNativeFileSpecV1, create: Boolean) {
-    jvmSpoolEntries(directory, spec.layout, spec.filename, create)
+    jvmSpoolEntries(directory, spec.layout, spec.filename, create, spec.maxGenerations)
 }
 
 /**
@@ -524,17 +659,22 @@ private fun jvmSpoolEntries(directory: SecureDirectoryStream<Path>, spec: Physic
  * create may see older generations but never the target or a newer generation; open must see the
  * exact target. Unknown names, duplicates and non-canonical suffixes are held, never ignored.
  */
-private fun jvmSpoolEntries(directory: SecureDirectoryStream<Path>, layout: PhysicalNativeLayoutV1,
-    filename: String, create: Boolean) {
-    val target = layout.generationOf(filename) ?: error("physical.spool.filename")
+private fun jvmSpoolEntries(
+    directory: SecureDirectoryStream<Path>,
+    layout: PhysicalNativeLayoutV1,
+    filename: String,
+    create: Boolean,
+    maxGenerations: Int = LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS,
+) {
+    val target = layout.generationOf(filename, maxGenerations) ?: error("physical.spool.filename")
     // A DirectoryStream has only one iterator; open a new anchored stream for each bounded scan.
     directory.newDirectoryStream(Path.of("."), LinkOption.NOFOLLOW_LINKS).use { entries ->
         var count = 0
         var targetSeen = false
         for (entry in entries) {
             val name = entry.fileName.toString()
-            check(++count <= LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS)
-            val generation = layout.generationOf(name) ?: error("physical.spool.entry")
+            check(++count <= maxGenerations)
+            val generation = layout.generationOf(name, maxGenerations) ?: error("physical.spool.entry")
             if (name == filename) targetSeen = true
             if (create) check(generation < target)
         }
@@ -543,7 +683,11 @@ private fun jvmSpoolEntries(directory: SecureDirectoryStream<Path>, layout: Phys
 }
 
 /** Bounded no-follow listing of the already installed leaf; every selected file is reauthenticated. */
-private fun jvmListPhysicalNative(directory: Path, expectedDirectoryIdentity: String): List<String>? = try {
+private fun jvmListPhysicalNative(
+    directory: Path,
+    expectedDirectoryIdentity: String,
+    maxGenerations: Int = LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS,
+): List<String>? = try {
     check(!Thread.currentThread().isInterrupted && directory.isAbsolute && directory.normalize() == directory &&
         directory.fileSystem === FileSystems.getDefault())
     val before = jvmSpoolDirectory(directory)
@@ -555,7 +699,7 @@ private fun jvmListPhysicalNative(directory: Path, expectedDirectoryIdentity: St
         val entries = opened as? SecureDirectoryStream<Path> ?: error("physical.spool.secure_directory")
         check(jvmSpoolFileIdentity(jvmSpoolDirectoryAttributes(entries)) == jvmSpoolFileIdentity(before))
         for (entry in entries) {
-            check(names.size < LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS)
+            check(names.size < maxGenerations)
             names += entry.fileName.toString()
         }
         namespace.requireCurrent()
@@ -574,11 +718,25 @@ private class JvmPhysicalJournalNamespace private constructor(private val record
     }.joinToString("") { "${it.length}:$it" }.encodeToByteArray(throwOnInvalidSequence = true).withSpoolBytes { sha256(it).value }
 
     fun requireCurrent() {
-        for (record in records) {
-            check(record.path.toRealPath() == record.path)
-            val current = Files.readAttributes(record.path, PosixFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
-            check(current.isDirectory && !current.isSymbolicLink && jvmSpoolFileIdentity(current) == record.identity &&
-                jvmSpoolOwnerIdentity(record.path) == record.owner && jvmSpoolUnixNumber(record.path, "mode") == record.mode)
+        val leaf = records.first().path
+        check(leaf.toRealPath() == leaf)
+        requireCurrent(jvmSpoolChain(leaf))
+    }
+
+    /**
+     * [chain] is [jvmSpoolChain] of the canonical leaf (the caller proved `leaf.toRealPath() == leaf`, so
+     * every ancestor prefix is canonical too). Every captured record must match its component exactly.
+     */
+    fun requireCurrent(chain: List<JvmSpoolStat>) {
+        check(chain.size == records.size)
+        var path: Path? = records.first().path
+        for (index in records.indices) {
+            val record = records[index]
+            val current = chain[index]
+            check(record.path == path)
+            check(current.directory && !current.symbolicLink && current.identity == record.identity &&
+                current.owner == record.owner && current.mode == record.mode)
+            path = path?.parent
         }
     }
 

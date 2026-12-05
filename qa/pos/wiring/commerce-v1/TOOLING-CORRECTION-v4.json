@@ -1,0 +1,150 @@
+{
+  "schema": "independent-commerce-tooling-correction/v4",
+  "version": "commerce-expansion-tooling-v4-cew01-cew02-cew03",
+  "status": "APPLICATION_SOURCE_STABLE_HOLD_CANDIDATE_PENDING_INDEPENDENT_REREVIEW_AND_LEAD_FREEZE",
+  "metadata_capture_utc": "2026-10-24T13:43:10Z",
+  "application_hold_utc": "2026-10-24T13:37:16Z",
+  "candidate_source_archived_utc": "2026-10-24T13:40:01Z",
+  "original_plan": "/root/projects/ukkera/ukkera-pos-agent-handoff-2026-10-21",
+  "local_only": true,
+  "central_backend_phase": "HELD until owner hands-on approval",
+  "ownership": {
+    "executor": "/root/qa_auth",
+    "independent_designer": "/root/qa_commerce; existing requirements-only commerce-v1 design frozen before executor source access",
+    "production_ownership": "Unchanged; see retained BINDING-v2 ownership and lead source manifests. This correction changes no production business source.",
+    "lead": "/root",
+    "independent_rereviewer": "/root/backend",
+    "review_approval": "Not authored or assumed by executor"
+  },
+  "authorization": "Lead authorized only correction of CEW-01 actual loss delivery and CEW-02/03 existing observation-binding integrity. No new test cases/oracles, altered frozen inputs/assertions/expected winners, production edits, probes, builds or execution.",
+  "profile": "independent-commerce-v1-guarded-expanded-slices-3",
+  "binding": {
+    "path": "BINDING-v2.json",
+    "version": "commerce-cash-binding-v2",
+    "sha256": "46b14bfed68ab484ad448706fb9fbf5ebc66e76ea9ea3239c5c103a2a9874871",
+    "changed": false,
+    "jobs": 16,
+    "planned_jvm_incarnations": 22,
+    "rationale": "Existing candidate text already requires that the initiating continuation does NOT receive the discarded reply. The code correction makes that route real; original operations, variant mappings, setup and declared auxiliary UUIDs remain unchanged.",
+    "freeze_receipt_authored_by_executor": false,
+    "lead_receipt_and_execution_slot_still_required": true
+  },
+  "frozen_authority": {
+    "manifest_sha256": "45b4e5cdf94f73fb51726acacfe96f742ca4a61d167ad425d5637a277a2eec0d",
+    "cases_sha256": "755831e35d5fb93bc2f48828d891b34f4147b103549a97fb05e5ee9716ea9d04",
+    "cases": 268,
+    "assertions": 890,
+    "preserved_v1_binding_sha256": "86f423dc5f40341fa4f0c157736faf6bb2ebf48beb2d26ea90eca08e039d4476",
+    "original_cash01_operation": "c2f73f7b-bffe-545b-a023-ad1f45810f9d",
+    "original_cash02_operation": "cc893d6a-4ba9-57fb-95dc-4746e1fa515a",
+    "all_frozen_inputs_assertions_expected_results_ids_unchanged": true,
+    "whole_assertion_case_scenario_pass_allowed": false
+  },
+  "retained_records": [
+    {
+      "path": "TOOLING-EXPANSION-v3.json",
+      "sha256": "594f9e83eff52a5b71ce24e95f09d75116d7cf689d0fec48a0a1eddf02a27442",
+      "disposition": "Original unexecuted candidate declaration retained; known wiring findings not erased"
+    },
+    {
+      "path": "response-loss-correction-v4/PREIMAGE-RECORD.json",
+      "sha256": "7970285fa1ae72ed6bafd6a9b0102c959042a569799611e5cc32df070d816f26",
+      "disposition": "Created before any correction; preserves all four candidate source files plus candidate binding and old tooling bytes/hashes"
+    },
+    {
+      "path": "response-loss-correction-v4/INTERMEDIATE-CEW01-RECORD.json",
+      "sha256": "1b7d0d89897ab0eabc9c2ad8ef10e87cbb72c6f625ab675e7652db9fec760e90",
+      "disposition": "Unsealed CEW-01-only intermediate runner/wrapper retained before CEW-02/03 edits"
+    },
+    {
+      "path": "../../executions/reviews/commerce-expansion-wiring-v1/INITIAL-FINDING-01.md",
+      "sha256": "967669cde1d4cf8200ef675d5cd2c3249d1c4ecf0d1eeeeb893898bf06d00a8a",
+      "disposition": "Independent CEW-01 failure report preserved verbatim"
+    },
+    {
+      "path": "../../executions/reviews/commerce-expansion-wiring-v1/INITIAL-FINDINGS-02-03.md",
+      "sha256": "2da68441bf4e80efbed2b526ffc83f75fc4936fd42f5ff839ed5ebb83f0a3caf",
+      "disposition": "Independent CEW-02/03 failure report preserved verbatim"
+    }
+  ],
+  "candidate_sources": [
+    {
+      "path": "core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/CommerceV1Fixture.kt",
+      "sha256": "16a6783f4e5db1e3daf23ea8a215922263be5715cb62128c7aa122e91a3681ff",
+      "archive": "response-loss-correction-v4/candidate-v4-source/CommerceV1Fixture.kt.source",
+      "changed_in_this_correction": false
+    },
+    {
+      "path": "core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/CommerceV1Runner.kt",
+      "sha256": "db91f914578d32cb0f289da7fc729feae62d9bf3d32c5ebd66da264dd48d8d5a",
+      "archive": "response-loss-correction-v4/candidate-v4-source/CommerceV1Runner.kt.source",
+      "changed_in_this_correction": true
+    },
+    {
+      "path": "core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/CommerceV1Observations.kt",
+      "sha256": "9409338ab89069653dc345d53a5e65e1179eff6359eabc18ef285160b82d596d",
+      "archive": "response-loss-correction-v4/candidate-v4-source/CommerceV1Observations.kt.source",
+      "changed_in_this_correction": false
+    },
+    {
+      "path": "tools/execute_independent_commerce_v1.py",
+      "sha256": "83b215b11c47a4ee91dc7b978a6ccb69963424f401b8e63e9337151760610007",
+      "archive": "response-loss-correction-v4/candidate-v4-source/execute_independent_commerce_v1.py.source",
+      "changed_in_this_correction": true
+    },
+    {
+      "path": "tools/independent_commerce_v1.gradle",
+      "sha256": "f41743342510f7422ba0e25b25f47c5eef638c3352b2eacfe542781b5aae3750",
+      "archive": "response-loss-correction-v4/candidate-v4-source/independent_commerce_v1.gradle.source",
+      "changed_in_this_correction": false
+    }
+  ],
+  "legacy_function_preservation": {
+    "method": "Static awk raw-text span beginning at each named top-level def and ending before the next top-level def, including intervening blank lines. Each preserved preimage span and live span was piped to sha256sum. No Python parse/import/AST/compilation/execution. Earlier tooling recorded different function hashes; its extraction convention was not reverified in this correction. Verbatim preservation is supported by the matching preimage/candidate raw spans recorded here.",
+    "evaluate": {
+      "preimage_sha256": "655c98419fbd9d9230135a881e896814e11a2ae9436cb4f590e666bf0368b689",
+      "candidate_sha256": "655c98419fbd9d9230135a881e896814e11a2ae9436cb4f590e666bf0368b689"
+    },
+    "initial_inventory": {
+      "preimage_sha256": "e87d7a2988adfd26e16643389d8d94dfc74aea7ae5d1ad2dbe6c6367eeb9c835",
+      "candidate_sha256": "e87d7a2988adfd26e16643389d8d94dfc74aea7ae5d1ad2dbe6c6367eeb9c835"
+    },
+    "verify_frozen": {
+      "preimage_sha256": "c62e57ee15db95bc5e33aa40d86ec1fd5d672b25fac71def42d7312f9b18047e",
+      "candidate_sha256": "c62e57ee15db95bc5e33aa40d86ec1fd5d672b25fac71def42d7312f9b18047e"
+    }
+  },
+  "corrections": {
+    "CEW-01": {
+      "status": "CANDIDATE_FIX_PENDING_INDEPENDENT_REREVIEW",
+      "change": "A dedicated one-shot adapter accepts the real original request from an UNDISPATCHED-started initiating coroutine into a request channel. That coroutine suspends in a retained CancellableContinuation. A distinct server coroutine invokes the production endpoint and sends its reply only to a separate observer channel; it never resumes the initiating continuation.",
+      "evidence_binding": "Actual continuation/Job active/completed/cancelled state, completed server channel/job, distinct Job identity and actual received-result count are captured before dispatch and at cut. Supervisor requires the pending/no-result state before SIGKILL. Evaluator requires ordered armed/waiting/dispatch/server/raw-durable/pending observations, exact cut-state agreement, actual SIGKILL/reap and exact cut-file hash. Successor lookup/exact retry remains mandatory.",
+      "unchanged_limit": "Synthetic direct adapter, not a P2pKit lost ACK, LAN fault, installed-client UX, precommit fault or proof of an in-production cut before response emission"
+    },
+    "CEW-02": {
+      "status": "CANDIDATE_FIX_PENDING_INDEPENDENT_REREVIEW",
+      "change": "Required retained origin/result fields can no longer collapse to equal missing values. Original actor/operation is anchored to frozen case aliases/ID, staged byte/hash/identity records, raw reply file and the independently observed durable operation row. Only a complete contradiction-free original reply becomes a historical reference. Retry, lookup and same-ID-race evidence must preserve required fields and exact frozen identity.",
+      "classification": "Missing referenced artifacts/fields BLOCKED; known contradictory actor/ID/origin/body evidence FAIL, including when other evidence is missing. No invalid initial result is learned as an expected business result."
+    },
+    "CEW-03": {
+      "status": "CANDIDATE_FIX_PENDING_INDEPENDENT_REREVIEW",
+      "change": "Every race component is gated by both staged intent/identity/raw reply records, exact declared participant actors/UUIDs, complete frozen Open body, source/session/evidence/currency/date/amount bindings, both captured own/drawer protected-read revisions, shared drawer CAS, barrier mode and indexed ready/dispatch/return linkage.",
+      "unchanged_winner": "CASH01 retains its existing A/SA allowed history; CASH02 distinct-ID race still permits either A/SA or B/SB at the independently frozen 100000. No winner, race schedule, amount, grant or business oracle was added or changed.",
+      "unkeyed_conflict_limit": "Production IdentityConflict contains no operation ID. It is linked only through the existing exact indexed request/dispatch/raw-reply-file observations, not by fabricating a response field or claiming a real transport correlation ID."
+    }
+  },
+  "read_provenance": {
+    "path": "response-loss-correction-v4/READ-PROVENANCE-v4.json",
+    "sha256": "f8780e1b84bb3926de3af2de4b39fd31fdc41c779d70fcb1facdf4448192b0fe",
+    "prior_logs_unchanged": true
+  },
+  "verification": {
+    "performed": "Static source inspection, ordinary byte copies and SHA256 identity comparison only",
+    "not_performed_by_executor": ["Python import", "AST/syntax check", "py_compile", "Java", "Gradle", "probes", "tests", "case execution", "new evidence verdicts"],
+    "compile_status": "Not verified by this executor; any later lead-owned compile packet is separate evidence",
+    "execution_status": "NOT_EXECUTED",
+    "independent_approval": "REQUIRED_SEPARATELY",
+    "source_hold": "All application files held at the listed hashes; only new QA metadata outside the application was written afterward",
+    "tax_binding_work": "PAUSED; no tax proposal/harness/source changes"
+  }
+}

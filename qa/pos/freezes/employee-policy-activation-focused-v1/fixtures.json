@@ -1,0 +1,406 @@
+{
+  "designVersion": "employee-policy-activation-focused-v1.1",
+  "status": "NOT_RUN",
+  "fixtureMeaning": "Synthetic business inputs and independent expected baseline; semantic labels are not new production API fields or observed evidence.",
+  "fixtures": {
+    "F-IDENTITY": {
+      "organization": "5be25b23-e1bb-443c-a00a-d718af4ce891",
+      "company": "4790cdf0-ed2e-48fc-a04b-4a47e1de4b81",
+      "branchA": "a363f2e6-0a08-41d9-8ee4-b6c26edbde44",
+      "branchB": "7919c6b2-ab5f-4d9e-9d77-38a7e0ad7d76",
+      "subject": "e52d7f33-9e34-4cac-8e50-1b4e253c20b2",
+      "peer": "089a2301-314b-41f1-95b4-f716e0d5a470",
+      "branchBAccount": "02821cf9-e73d-408e-8b9c-aab079789407",
+      "namedLocalAdministrator": "24fe1b9a-0351-4fcf-a2fb-bf5d7ae97508",
+      "managerWithoutDelegation": "ae30260e-ef9d-40b8-acda-13a6c8137b1e",
+      "kdsServiceAccount": "c12dfd3c-3d80-458a-ac6e-3a1dd6b93d98",
+      "companyHeadAdministrationIdentity": "073056dc-fbc1-4521-a9bf-76399c435d65",
+      "D1": "50e21ba1-085d-457f-9610-2cb9cb4c3ccb",
+      "D2": "f823985e-53f1-4ea8-9bfa-201a3eaa6906",
+      "D3": "de7a7b7c-eedd-4ba4-89ec-bb2b930b6b3f",
+      "identityBindings": {
+        "subjectPeerAdministratorManagerKds": "separate branchA accounts; enabled with established synthetic local credentials and the grants explicitly assigned below",
+        "branchBAccount": "enabled only in branchB; no shared branchA credentials or operating grants",
+        "D1D2D3": "distinct currently admitted branchA device identities; admission is not employee authorization",
+        "companyHeadAdministrationIdentity": "company-scoped administration identity only; no inherited local employee session"
+      }
+    },
+    "F-POLICY": {
+      "policyVocabulary": "Complete semantic snapshots for the listed fixture dimensions; the production stream, manifest and required field mapping are B-ACTIVATION UNBOUND.",
+      "subject": {
+        "11": {
+          "predecessor": "already activated synthetic baseline",
+          "enabled": true,
+          "roles": [
+            "SyntheticCashier"
+          ],
+          "interactiveSessionCap": "3",
+          "routineCheckoutOwn": true,
+          "manualDiscountPerform": true,
+          "manualDiscountAmountCeilingMinor": "3000",
+          "manualDiscountPercentageCeiling": "25",
+          "customerReceiptRecordOwn": true,
+          "customerReceiptRecordAnyOwner": false,
+          "returnReceiptLookup": true,
+          "ownRevenueQuantityRead": true,
+          "costRead": true,
+          "marginRead": false,
+          "export": false,
+          "policyAdministration": false,
+          "masterRecovery": false,
+          "manualDiscountSeparateApprovalRequired": false
+        },
+        "12": {
+          "predecessor": "11",
+          "enabled": true,
+          "roles": [
+            "SyntheticCashier"
+          ],
+          "interactiveSessionCap": "1",
+          "routineCheckoutOwn": true,
+          "manualDiscountPerform": true,
+          "manualDiscountAmountCeilingMinor": "1000",
+          "manualDiscountPercentageCeiling": "10",
+          "customerReceiptRecordOwn": false,
+          "customerReceiptRecordAnyOwner": false,
+          "returnReceiptLookup": true,
+          "ownRevenueQuantityRead": true,
+          "costRead": false,
+          "marginRead": false,
+          "export": false,
+          "policyAdministration": false,
+          "masterRecovery": false,
+          "manualDiscountSeparateApprovalRequired": false
+        },
+        "13": {
+          "predecessor": "12",
+          "enabled": true,
+          "roles": [
+            "SyntheticCashier"
+          ],
+          "interactiveSessionCap": "1",
+          "routineCheckoutOwn": true,
+          "manualDiscountPerform": true,
+          "manualDiscountAmountCeilingMinor": "1500",
+          "manualDiscountPercentageCeiling": "15",
+          "customerReceiptRecordOwn": true,
+          "customerReceiptRecordAnyOwner": false,
+          "returnReceiptLookup": false,
+          "ownRevenueQuantityRead": true,
+          "costRead": false,
+          "marginRead": false,
+          "export": false,
+          "policyAdministration": false,
+          "masterRecovery": false,
+          "manualDiscountSeparateApprovalRequired": false
+        }
+      },
+      "peer": {
+        "41": {
+          "predecessor": "already activated synthetic baseline",
+          "enabled": true,
+          "roles": [
+            "SyntheticPeerCashier"
+          ],
+          "interactiveSessionCap": "1",
+          "routineCheckoutOwn": true,
+          "manualDiscountPerform": false,
+          "manualDiscountAmountCeilingMinor": "0",
+          "manualDiscountPercentageCeiling": "0",
+          "customerReceiptRecordOwn": true,
+          "customerReceiptRecordAnyOwner": false,
+          "returnReceiptLookup": false,
+          "ownRevenueQuantityRead": true,
+          "costRead": false,
+          "marginRead": false,
+          "export": false,
+          "policyAdministration": false,
+          "masterRecovery": false,
+          "manualDiscountSeparateApprovalRequired": false
+        },
+        "42": {
+          "predecessor": "41",
+          "enabled": true,
+          "roles": [
+            "SyntheticPeerCashier"
+          ],
+          "interactiveSessionCap": "1",
+          "routineCheckoutOwn": true,
+          "manualDiscountPerform": false,
+          "manualDiscountAmountCeilingMinor": "0",
+          "manualDiscountPercentageCeiling": "0",
+          "customerReceiptRecordOwn": false,
+          "customerReceiptRecordAnyOwner": false,
+          "returnReceiptLookup": false,
+          "ownRevenueQuantityRead": true,
+          "costRead": false,
+          "marginRead": false,
+          "export": false,
+          "policyAdministration": false,
+          "masterRecovery": false,
+          "manualDiscountSeparateApprovalRequired": false
+        }
+      },
+      "operations": {
+        "subjectActivate12": "fdba4f07-dcc0-4318-b330-2800c8a33552",
+        "subjectActivate13": "a8318dd5-0c6c-45cd-ae75-893a6d53ca2f",
+        "peerActivate42": "a8693b0d-0d64-4d8e-bcc5-3e54135446de",
+        "staleSubjectRequest": "8ad36e2e-3526-4a29-b06b-5311e3c0e7e0"
+      },
+      "EPF-02-independentSetup": {
+        "beforeEachVariant": "own isolated fixture starts at subject11/peer41 and genuinely activates subject12; retain that fixture's own actual immutable result/actor/body",
+        "recipeReference": "EPF-01 step3 only; never borrow its state, results or execution evidence"
+      }
+    },
+    "F-BASELINE": {
+      "currency": "EGP",
+      "moneyScale": "2",
+      "productBaseUnit": "piece",
+      "quantityScale": "0",
+      "originalStockBeforePaidSalePieces": "100",
+      "originalSoldPieces": "4",
+      "stockAfterPaidSalePieces": "96",
+      "genuinePaidSaleMinor": "10000",
+      "drawerOpeningMinor": "100000",
+      "drawerAfterPaidSaleMinor": "110000",
+      "returnEntitlementPieces": "4",
+      "refundDueMinor": "0",
+      "kitchenTaskCount": "0",
+      "cashCustody": "one existing subject-owned cash session, unchanged by login, refresh or policy activation",
+      "calculations": [
+        "100 - 4 = 96 pieces",
+        "100000 + 10000 = 110000 EGP minor",
+        "10000 minor = EGP 100.00",
+        "110000 minor = EGP 1100.00"
+      ],
+      "fixtureProvisioning": "B-RECEIPT must produce and observe genuinely finalized paid-retail provenance through authorized production paths; this JSON is not execution evidence."
+    },
+    "F-HISTORY": {
+      "saleId": "533fe22e-276e-4d89-8723-8f68c318dbb8",
+      "portionId": "b335fc3a-2e58-4ff7-8ecf-6c88ea9f0d44",
+      "originalCollector": "subject",
+      "paidFinalizeAt": "2026-11-01T10:00:00Z",
+      "initialHeadRevision": "0",
+      "initialEventCount": "0",
+      "initialCumulativePieces": "0",
+      "R1": {
+        "operationId": "f9b9c6ac-96d1-45e2-bf2a-8f3194b363c0",
+        "command": "sales.customer-receipt.write",
+        "version": "1",
+        "body": {
+          "saleId": "533fe22e-276e-4d89-8723-8f68c318dbb8",
+          "expectedHeadRevision": "0",
+          "receivedAt": "2026-11-01T10:02:00Z",
+          "receiptTimeZoneId": "Africa/Cairo",
+          "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+          "portions": [
+            {
+              "portionId": "b335fc3a-2e58-4ff7-8ecf-6c88ea9f0d44",
+              "quantity": "1"
+            }
+          ]
+        },
+        "fixtureMetadata": {
+          "quantityEncoding": "exact one original piece at original precision0; production Quantity representation remains B-RECEIPT UNBOUND",
+          "actorAndAuthentication": "trusted current subject session/admission outside business payload; no caller-supplied actor or policy identity"
+        }
+      },
+      "expectedCommittedUnder11": {
+        "policyEvidence": "11",
+        "headRevision": "1",
+        "eventCount": "1",
+        "cumulativePieces": "1",
+        "unrecordedPieces": "3",
+        "receivedAt": "2026-11-01T10:02:00Z",
+        "receiptTimeZoneId": "Africa/Cairo",
+        "recordedAt": "2026-11-01T10:05:00Z",
+        "calculations": [
+          "4 - 1 = 3 unrecorded pieces",
+          "1 event increments head0 to head1",
+          "return entitlement remains4 pieces"
+        ]
+      },
+      "newDeniedWriteOperation": "c6fce40c-9c32-40a7-a0c7-e2736ae4a937",
+      "queries": {
+        "command": "sales.customer-receipt.read",
+        "version": "1",
+        "selectors": [
+          "Head(saleId)",
+          "Event(saleId, R1.operationId)"
+        ],
+        "purposes": [
+          "RECORD",
+          "RETURN_LOOKUP"
+        ]
+      }
+    },
+    "F-DISCOUNT": {
+      "currentPolicy": "12",
+      "amountCeilingMinor": "1000",
+      "percentageCeiling": "10",
+      "cases": [
+        {
+          "subtotalMinor": "20000",
+          "discountMinor": "1500",
+          "percentage": "7.5",
+          "amountPass": false,
+          "percentagePass": true,
+          "expectedPayableMinor": "20000",
+          "expectedDecision": "REFUSE"
+        },
+        {
+          "subtotalMinor": "5000",
+          "discountMinor": "600",
+          "percentage": "12",
+          "amountPass": true,
+          "percentagePass": false,
+          "expectedPayableMinor": "5000",
+          "expectedDecision": "REFUSE"
+        },
+        {
+          "subtotalMinor": "10000",
+          "discountMinor": "1000",
+          "percentage": "10",
+          "amountPass": true,
+          "percentagePass": true,
+          "expectedPayableMinor": "9000",
+          "expectedDecision": "PERMIT_WITH_VALID_CURRENT_REQUIRED_GRANTS"
+        }
+      ],
+      "positiveGrantPrecondition": "current applicable perform grant and company-configured no-separate-approval route, correct owner/document version/lines/reason; explicit synthetic rule, not a default or self-approval; B-DISCOUNT UNBOUND",
+      "moneyStockEffect": "uncommitted order price adjustment only; zero tender, physical cash, finalized sale or stock movement",
+      "currentActor": "subject",
+      "currentSessionPrecondition": "F-CURRENT-AUTH proved usable subject session under12, with otherwise-current owner/document/revision/amount prerequisites",
+      "separateApprovalRequired": false,
+      "staleSafetyProbe": {
+        "capturedPolicy": "11",
+        "activePolicyBeforeAuthoritativeCheck": "12",
+        "request": {
+          "subtotalMinor": "20000",
+          "discountMinor": "1500"
+        },
+        "expectedPayableMinor": "20000",
+        "expectedDecisionBoundary": "no unauthorized effect; authentication/grant refusal cannot credit amount-specific current-auth decision row"
+      }
+    },
+    "F-SESSION": {
+      "initialSubjectWorkLineages": "3",
+      "initialPeerWorkLineages": "1",
+      "separateKdsServiceLineages": "1",
+      "originalSubjectSessionIssuances": [
+        {
+          "sessionId": "3a6b331a-7fa0-4b7d-9b71-8484e3ef6bf2",
+          "device": "D1",
+          "originalWorkDeadline": "2026-11-01T18:00:00Z"
+        },
+        {
+          "sessionId": "fc091a94-6c33-45d7-85d3-22ee38c4c70e",
+          "device": "D2",
+          "originalWorkDeadline": "2026-11-01T18:00:00Z"
+        },
+        {
+          "sessionId": "b4b47573-ee12-44d9-8a2f-a7762d5955c3",
+          "device": "D3",
+          "originalWorkDeadline": "2026-11-01T18:00:00Z"
+        }
+      ],
+      "activationAt": "2026-11-01T10:10:00Z",
+      "newCap": "1",
+      "expectedAuthorizedSubjectLineageCount": {
+        "minimum": "0",
+        "maximum": "1"
+      },
+      "minimumNoLongerSimultaneouslyAuthorizedPriorLineages": "2",
+      "survivorSelection": "B-CAP-SURVIVOR UNBOUND",
+      "attempt": {
+        "requestId": "c7608322-5e5a-4b21-b755-0319f77c78dd",
+        "capturedPolicy": "11",
+        "capturedAccount": "subject",
+        "capturedDevice": "D1",
+        "reservation": "before activation12",
+        "completion": "after activation12; genuine installed-verifier match",
+        "expectedSessionIssuances": "0",
+        "expectedApprovalIssuances": "0",
+        "counterExpectation": "no fresh zero-state/success reset; exact stale-attempt penalty is B-AUTH-ATTEMPT UNBOUND"
+      }
+    },
+    "F-DELEGATION": {
+      "companyCeilingMinor": "3000",
+      "companyPercentageCeiling": "30",
+      "targetInitialAmountMinor": "2000",
+      "targetInitialPercentage": "20",
+      "namedAuthor": "namedLocalAdministrator",
+      "target": "subject",
+      "branchScope": "branchA only",
+      "permittedActions": [
+        "tighten the subject's manual-discount limits within company ceilings",
+        "emergency-disable subject locally"
+      ],
+      "selfAdministration": false,
+      "companyReportGrantAdministration": false,
+      "masterRecoveryDelegation": false,
+      "positiveChange": {
+        "amountCeilingMinor": "1000",
+        "percentageCeiling": "10"
+      },
+      "excessChange": {
+        "amountCeilingMinor": "3500",
+        "percentageCeiling": "35"
+      },
+      "positiveCalculations": [
+        "1000 <= 2000 <= 3000 minor",
+        "10% <= 20% <= 30%"
+      ],
+      "excessCalculations": [
+        "3500 > 3000 by500 minor",
+        "35% > 30% by5 percentage points"
+      ],
+      "genericManagerApplicableDelegation": false,
+      "newerReenableResolution": "UNBOUND pending explicit current authorized version-checked resolution; stale enabled data never suffices"
+    },
+    "F-CURRENT-AUTH": {
+      "binding": "B-CURRENT-SESSION UNBOUND",
+      "requiredCurrentProbeState": "actual enabled branchA subject, admitted device, usable current local session, active non-retired Master and compatible contract at the tested authoritative transaction",
+      "subjectPolicies": [
+        "11",
+        "12",
+        "13"
+      ],
+      "establishment": "supported explicit local authentication/move/logout flow under the actual activated cap; no chosen survivor, invented session or client-only proof",
+      "purpose": "separate current-auth permission/ceiling and positive documentary probes from stale-auth safety probes",
+      "documentarySubjectUnder12": {
+        "actor": "subject",
+        "activatedPolicy": "12",
+        "purpose": "RETURN_LOOKUP",
+        "returnReceiptLookup": true
+      },
+      "originalReplaySubjectUnder13": {
+        "actor": "subject",
+        "activatedPolicy": "13",
+        "purpose": "RECORD",
+        "customerReceiptRecordOwn": true
+      },
+      "postSwitchPeer": {
+        "actor": "peer",
+        "activatedPolicy": "41",
+        "returnReceiptLookup": false,
+        "inheritsSubjectPolicy": false
+      },
+      "unavailableClassification": "authentication/storage/transport unavailability is not a verified ceiling/permission refusal or proof of no committed operation"
+    },
+    "F-PROTECTED-CONTENT": {
+      "binding": "B-PROTECTED-CONTENT UNBOUND",
+      "currentActor": "subject",
+      "currentPolicy": "12",
+      "currentSessionPrecondition": "F-CURRENT-AUTH proved usable subject session; valid company/branch/owner/procedure prerequisites apart from the tested permission",
+      "ownRevenueQuantityRead": true,
+      "costRead": false,
+      "marginRead": false,
+      "export": false,
+      "readExpectation": "supported cost/margin request denied or protected fields removed before serialization; no unauthorized protected payload",
+      "exportExpectation": "no unauthorized export artifact or protected payload",
+      "unknownPermissionProbe": "exact safe input at a supported closed production authorization boundary remains UNBOUND; do not invent a route or count unsupported-command rejection as permission evaluation",
+      "unknownPermissionExpectation": "deny unknown permission, with zero unauthorized effect/content"
+    }
+  }
+}

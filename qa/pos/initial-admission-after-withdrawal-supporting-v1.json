@@ -1,0 +1,22 @@
+{
+  "version": "initial-admission-after-withdrawal-supporting-v1.0.0",
+  "classification": "Self-authored, NOT independent",
+  "frozen_utc": "2026-11-19T04:02:35.338591+00:00",
+  "contract": "qa/pos/contracts/LOCAL-ORIGINAL-DEVICE-ADMISSION.md",
+  "case": "IAD03",
+  "actions": [
+    "Genuine Master setup, initial target A native/SDK possession, head consent, original admission/import.",
+    "Actual current protected DEVICE_ADMINISTRATION withdrawal of A at revision0; preserve A admission and original.",
+    "Prepare distinct new target B, native/SDK proof and fresh full-definition head approval over current census. This is a new INITIAL device, not replacement/readmission of A.",
+    "Consume B original, exact replay, confirmed native close/existing-only reopen and same-original outcomes."
+  ],
+  "expected": [
+    "A remains retained false/revision1, B active/revision0, C1 unchanged; census1->2->2->3.",
+    "B consumes exactly one approved original; same-original retries never admit A again or duplicate B.",
+    "Cold runtime OPERATIONAL; original receipts preserve current withdrawn A and active B."
+  ],
+  "limits": [
+    "Genuine Linux SOFTWARE local composition, not TCP or installed/native hardware.",
+    "Baseline is intended to select an actual failure, not justify weakening current history/authority checks."
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "designer": "/root/qa_export_fresh",
+  "implementer": "NOT_EXPOSED",
+  "executor": "UNASSIGNED",
+  "source_authority_original_path": "/root/projects/ukkera/ukkera-pos-agent-handoff-2026-10-21",
+  "permitted_mirror": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original",
+  "original_authority_directly_read": false,
+  "read_files": [
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/AGENTS.md",
+      "sha256": "ed29f85aa0a14b887d5af4e7f2022340a4ec2691f31ecb524e4cadbee6bc94a6",
+      "bytes": 1739,
+      "original_manifest_match": null,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "bytes": 3210,
+      "original_manifest_match": null,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "bytes": 3368,
+      "original_manifest_match": null,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "bytes": 28478,
+      "original_manifest_match": true,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "bytes": 27227,
+      "original_manifest_match": true,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "bytes": 74709,
+      "original_manifest_match": true,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "bytes": 47570,
+      "original_manifest_match": true,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "bytes": 52836,
+      "original_manifest_match": true,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "bytes": 87355,
+      "original_manifest_match": true,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md",
+      "sha256": "a93c23e7a3c152e7ab16d3a00c5a337aa9af1c7dd5256f893610e7040e9ef6ba",
+      "bytes": 46953,
+      "original_manifest_match": true,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7",
+      "bytes": 20582,
+      "original_manifest_match": true,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_OPEN_DECISIONS_REVIEW.md",
+      "sha256": "504b450c9c4f24fe3fba1fee0441b69a734a915d95a1ea29aab2de21bafce0a4",
+      "bytes": 14941,
+      "original_manifest_match": true,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "bytes": 88119,
+      "original_manifest_match": true,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-REPORT-EXPORT-AUDIT-v1.md",
+      "sha256": "7d1ca3820dfeb97ef58d8c42658a729e6190df8d393198b78b35282abe39523b",
+      "bytes": 7617,
+      "original_manifest_match": null,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/LOCAL-BRANCH-REPORT-PAGE-v1.md",
+      "sha256": "28c2697343259910e323b793a5bfde5d9afb93cad1c1cba81a3bb9866001037f",
+      "bytes": 5710,
+      "original_manifest_match": null,
+      "inspection": "Requirement/contract text and/or selected headings/sections only. Technology guide inspected for headings only; no implementation source. Exact read paths recorded even for heading scans."
+    }
+  ],
+  "additional_public_message": "Only the lead-assigned requirements/observable clarification transcribed into PUBLIC-CLARIFICATIONS.md. No implementation algorithms/messages/reasoning were solicited or inspected.",
+  "own_output_read_inventory": "Own design_builder.py and generated artifacts are read only for design formatting/hash/structural inspection. Their exact paths/hashes are included in submission-manifest.json; no other designers outputs read.",
+  "isolation_attestation": {
+    "boundary": "INSTRUCTION_ENFORCED_NOT_OS_SANDBOX",
+    "read_only_inputs": "Only the expressly listed QA instructions, original requirements/manifest, assigned public behavior contracts and own output. Original hashes verified against permitted manifest.",
+    "never_inspected": [
+      "application checkout/source/diffs/tests",
+      "plan-review",
+      "implementation mirrors",
+      "other test designs",
+      "execution/wiring/build logs/evidence",
+      "excluded BACKEND_ARCHITECTURE_REVIEW.md body",
+      "excluded backend-review/generator-verification.json body",
+      "implementation algorithms or reasoning",
+      "Git/network/central services",
+      "live data/secrets"
+    ],
+    "never_executed": [
+      "application builds/tests",
+      "application/central runtime or migrations",
+      "network requests",
+      "Git commands",
+      "other agents/delegation"
+    ],
+    "writes_only": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1",
+    "design_tooling_only": "Python artifact formatting, independent literal arithmetic/hash generation, source-hash and structural consistency checks are not application test execution. No evidence statuses promoted.",
+    "strength_limit": "All agents share filesystem; no OS sandbox isolation is claimed. This attestation is instruction-compliance based, not kernel-enforced proof."
+  },
+  "status": "NOT_RUN",
+  "freeze_state": "HOLD_FOR_LEAD_VERSIONED_FREEZE"
+}

@@ -1,0 +1,69 @@
+{
+  "source_revision": "9087e1171a9f3859e3a22fc7756f6943beb5bb5a",
+  "working_tree_dirty": false,
+  "started_at_utc": "2026-11-11T00:13:16.588591+00:00",
+  "tasks": [
+    ":adapters:sales-store:jvmTest",
+    ":core:database:jvmTest",
+    ":adapters:sales-store:compileAndroidMain",
+    ":adapters:sales-store:compileKotlinIosArm64",
+    ":adapters:sales-store:compileKotlinIosSimulatorArm64"
+  ],
+  "native_budget_millis": 30000,
+  "native_budget_extended_renewed_or_split": false,
+  "production_source_revision": "9087e1171a9f3859e3a22fc7756f6943beb5bb5a",
+  "condition": "One actual collection-instruction authorization previously completed the full immutable normalized Start ancestry separately through its slot and current collection reads. A single private proof now fully closes each requested root before returning to its reader and permits only exact already-complete immutable financial originals to share completion inside that same active writer loan. Every repeat still performs actual original lookup and full identity comparison. No current row, link, permission, native lease or grant is cached. All proof entries are discarded before the typed requirement returns or any failure escapes. Original scope/order/cycle/full producer checks and cumulative4096/64MiB bounds remain; no new coroutine/root/clock/budget.",
+  "dispatch_count": 1,
+  "maximum_dispatches": 1,
+  "android_api": 35,
+  "android_abi": "x86_64",
+  "aot_compile": true,
+  "auxiliary_visibility": "PUBLIC",
+  "checks": "PASS_EXISTING_SALES_DATABASE_REGRESSIONS_AND_ANDROID_BOTH_IOS_COMPILATION",
+  "packaging": "PASS_CLEAN_SIGNED_PAIR_FATAL_LINT",
+  "predecessor_run_id": 42927423739,
+  "limits": "Source-level duplicate work reduction, not established cause of prior signal9 or a claimed native fix. Every unknown original remains unresolved. Dedicated independent qualification/review and platform/Epic/owner acceptance remain open.",
+  "check_totals": {
+    "tests": 1654,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2
+  },
+  "dex_preparation": "PASS",
+  "app_sha256": "a5021d71abb8f6739b734846917e4ba8020a3e4e178e66478e4f444c95a581e5",
+  "app_bytes": 34251438,
+  "executor_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "executor_bytes": 5406403,
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "auxiliary_snapshot_revision": "27085ab26b2342509e286cfebd300000ad60ace2",
+  "dispatch_status": "BOTH_TERMINAL_COLLECTED_ANDROID_FAIL_APPLE_EXISTING_REGRESSIONS_PASS",
+  "android_run": {
+    "run_id": 42931770736,
+    "url": "https://github.com/kira-manga/test/actions/runs/42931770736",
+    "status_at_binding": "in_progress",
+    "conclusion_at_binding": null,
+    "created_at": "2026-11-11T00:29:37Z",
+    "status": "completed",
+    "conclusion": "failure",
+    "result": "FAIL_PROCESS_EXIT_DURING_RETAINED_INSTRUCTION_DOMAIN_AUTHORIZATION",
+    "methods_started": 1,
+    "methods_completed": 0,
+    "methods_passed": 0
+  },
+  "apple_run": {
+    "run_id": 42931800602,
+    "url": "https://github.com/kira-manga/test/actions/runs/42931800602",
+    "status_at_binding": "in_progress",
+    "conclusion_at_binding": null,
+    "created_at": "2026-11-11T00:29:51Z",
+    "status": "completed",
+    "conclusion": "success",
+    "result": "PASS_EXISTING_NATIVE_SIMULATOR_REGRESSIONS_ONLY",
+    "totals": {
+      "tests": 562,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  }
+}

@@ -1,0 +1,17 @@
+case_id,title,frozen_specification,whole_case_result,remaining_verification,owning_issue,related_native_history_issue,automation_issue
+RAEX2-001,canonical omission and exact nonnull compatibility,return-absent-expectation-v2.0,NOT_RUN,Stored-body/reopen and old-Master companions not executed,53,51,59
+RAEX2-002,noncanonical null and invalid encodings refuse,return-absent-expectation-v2.0,NOT_RUN,Direct admitted RPC and unchanged-business-effects companion not executed,53,51,59
+RAEX2-003,missing binding still requires binding,return-absent-expectation-v2.0,NOT_RUN,Actual protected runtime missing-binding/effects not executed,53,51,59
+RAEX2-004,complete genuine-absence pending workflow,return-absent-expectation-v2.0,NOT_RUN,Genuine Master/SQLite/admitted RPC complete workflow not executed,53,51,59
+RAEX2-005,absent original keeps legacy supplied body,return-absent-expectation-v2.0,NOT_RUN,Authentic legacy stored-result baseline and retries not executed,53,51,59
+RAEX2-006,genuine-present revision guard and source pending,return-absent-expectation-v2.0,NOT_RUN,Genuine receipt/CAS/source and business-effect workflow not executed,53,51,59
+RAEX2-007,partial/corrupt/failed original evidence is not absence,return-absent-expectation-v2.0,NOT_RUN,Genuine partial/corrupt original and I/O faults not executed,53,51,59
+RAEX2-008,current authority and selling-branch matrix,return-absent-expectation-v2.0,NOT_RUN,Actual Master authorization/session/device/branch matrix not executed,53,51,59
+RAEX2-009,exact case CAS and concurrent original proof,return-absent-expectation-v2.0,NOT_RUN,Actual concurrent case/original transaction schedules not executed,53,51,59
+RAEX2-010,distinct lookup outcomes and pending-only form,return-absent-expectation-v2.0,NOT_RUN,Controlled shared gateway replies are not real lookup/UI/platform qualification,53,51,59
+RAEX2-011,fresh submission never fills an unobserved revision,return-absent-expectation-v2.0,NOT_RUN,Shared request preparation is not real Master execution or saved-operation recovery,53,51,59
+RAEX2-012,pending never supplies ACCEPT authority,return-absent-expectation-v2.0,NOT_RUN,Shared form/presentation is not a protected ACCEPT/effects workflow,53,51,59
+RAEX2-013,immutable retry and changed-body refusal,return-absent-expectation-v2.0,NOT_RUN,Actual durable immutable retry/body-mismatch history not executed,53,51,59
+RAEX2-014,"commit faults, restart and authentic happy history",return-absent-expectation-v2.0,NOT_RUN,Actual commit-fault/restart/original-history reconstruction not executed,53,51,59
+RAEX2-015,"historical absence survives later originals, current access still applies",return-absent-expectation-v2.0,NOT_RUN,Actual historical absence/current-original/access workflow not executed,53,51,59
+RAEX2-016,null alone cannot authenticate broken native history,return-absent-expectation-v2.0,NOT_RUN,Genuine broken native history/custody matrix not executed,53,51,59

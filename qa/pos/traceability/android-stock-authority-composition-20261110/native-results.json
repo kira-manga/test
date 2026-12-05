@@ -1,0 +1,224 @@
+{
+  "run_id": 42851886175,
+  "run_url": "https://github.com/kira-manga/test/actions/runs/42851886175",
+  "artifact_id": 13781910721,
+  "auxiliary_revision": "f49db55e3fb0f171684b2ed81e4de46b8804714b",
+  "source_revision": "5f1fc29f6b8a591e1b0a922c2c7ca3cfb08f0f28",
+  "api": 35,
+  "abi": "x86_64",
+  "aot_compile": true,
+  "result": "FAILED_RETAINED_STOCK_LINE_VALIDATION_AFTER_RECORDED_BEGIN",
+  "methods": {
+    "started": 1,
+    "completed": 0,
+    "passed": 0
+  },
+  "verified_pair": {
+    "source_revision": "5f1fc29f6b8a591e1b0a922c2c7ca3cfb08f0f28",
+    "runtime_tests_source_revision": "5f1fc29f6b8a591e1b0a922c2c7ca3cfb08f0f28",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "b7f08d090addae99c7401046a3da2563e62f0cb05b3ed4d076987a17ca2a8d61",
+      "bytes": 34235054
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "b1af41c090088ab11ebfb40c898ecb8e132a55f9d2dcb464170beef8e9988e0a",
+      "bytes": 5406403
+    }
+  },
+  "static_failure": [
+    "LocalStockRejected; nativeReason=none; com.ukkera.pos.inventory.store.LocalStockContractKt.localStockCheck:368 <- com.ukkera.pos.inventory.store.LocalStockContractKt.localStockCheck$default:367 <- com.ukkera.pos.inventory.store.LocalStockRelationalProducerKt.verifyLine:545 <- com.ukkera.pos.inventory.store.LocalStockRelationalProducerKt.verifyIntent:491 <- com.ukkera.pos.inventory.store.LocalStockRelationalProducerKt.access$verifyIntent:1 <- com.ukkera.pos.inventory.store.LocalStockRelationalProducerKt$requireStockRelationalTransitions$3.invokeSuspend:59 <- com.ukkera.pos.inventory.store.LocalStockRelationalProducerKt$requireStockRelationalTransitions$3.invoke:8 <- com.ukkera.pos.inventory.store.LocalStockRelationalProducerKt$requireStockRelationalTransitions$3.invoke:4"
+  ],
+  "progress": {
+    "design": "cold-original-start-v1",
+    "case": "COS-001",
+    "qualification": "Android same-device backend baseline",
+    "protection": "OS_ISOLATED",
+    "status": "SETUP_PENDING",
+    "unboundFrozenAssertions": [
+      "physical_instruction_count: no producer count projection is bound; test invocation counts are not evidence",
+      "original interactive presentation identity and displayed UI instruction: backend lifetime has no public presentation ID",
+      "receipt_count and original payment receipt identity: PaidSale is not contractually identified as a payment receipt; customer goods receipt is not substituted",
+      "full COS-001 I/L/U and N1/N3/N4 network/lost-reply variants: not exercised by this same-device backend baseline"
+    ],
+    "events": [
+      "BOUNDED_NATIVE_SCOPE",
+      "NATIVE_SETUP_STARTED",
+      "ORIGINAL_SETUP_REOBSERVED",
+      "SETUP_DELIVERY_ACK_NOT_RUN_CONTRACT_UNSPECIFIED",
+      "ACTUAL_OWNED_CLOSE_CONFIRMED_NOT_BUSINESS_SERVICE_STOP",
+      "ORIGINAL_CLIENT_OPENED_WITHOUT_AUTOMATIC_LOGIN",
+      "ORIGINAL_SETUP_REOBSERVED",
+      "FRESH_FOUNDING_EMPLOYEE_AUTHENTICATED",
+      "C0_SUPPORTED_PROTECTED_ECONOMICS_MATCH_FROZEN"
+    ],
+    "cleanup": [],
+    "genuine_sku_publication_binding_present": true,
+    "request_progress": {
+      "INSTALL_SKU": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "CONFIGURE_WAREHOUSE": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "CONFIGURE_ROUTE": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "APPROVE_OPENING": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "INITIALIZE_STOCK": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "OPENING_STOCK": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "CONFIGURE_CUSTODIAN": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "CONFIGURE_DRAWER": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "OPEN_DRAWER": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "CREATE_ORDER": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      },
+      "BEGIN_COLLECTION": {
+        "status": "REPLY_OBSERVED",
+        "reply_kind": "RECORDED"
+      }
+    },
+    "unknown_request_symbol_count": 0,
+    "raw_evidence_sha256": "8be700de482b5f898c7db1450db52d7483df1fe35f73d6a7130cbc007a2fb902"
+  },
+  "os_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 4082,
+        "reason": 2,
+        "subreason": 0,
+        "status": 9,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0,
+        "reason_name": "SIGNALED"
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "retained_files": [
+    {
+      "file": "native-cold-output/abi-list.txt",
+      "sha256": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14",
+      "bytes": 17
+    },
+    {
+      "file": "native-cold-output/abi.txt",
+      "sha256": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62",
+      "bytes": 7
+    },
+    {
+      "file": "native-cold-output/aot-com.ukkera.pos.local.testing.test.txt",
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+      "bytes": 8
+    },
+    {
+      "file": "native-cold-output/aot-com.ukkera.pos.local.testing.txt",
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+      "bytes": 8
+    },
+    {
+      "file": "native-cold-output/api-level.txt",
+      "sha256": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5",
+      "bytes": 3
+    },
+    {
+      "file": "native-cold-output/app-package.txt",
+      "sha256": "5434530afa4a055390903b929c6d7bb83640c17996b09986a2d2443b0b2e45dd",
+      "bytes": 8672
+    },
+    {
+      "file": "native-cold-output/app-signature.txt",
+      "sha256": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1",
+      "bytes": 1040
+    },
+    {
+      "file": "native-cold-output/cold-original-summary.json",
+      "sha256": "03cf61acc559732656602bbb667737c03084e4651b5dbc80f7d4ab408f9067d4",
+      "bytes": 2441
+    },
+    {
+      "file": "native-cold-output/cold-original.txt",
+      "sha256": "2cdd318b1c8b4e305ae015d0e124da0b3878d9a2a4138c0ea9c869452ca2752c",
+      "bytes": 513
+    },
+    {
+      "file": "native-cold-output/crash-log.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "file": "native-cold-output/evidence-adb-context.txt",
+      "sha256": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb",
+      "bytes": 24
+    },
+    {
+      "file": "native-cold-output/failure-crash-log.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "file": "native-cold-output/failure.txt",
+      "sha256": "d70f3e3998af34be153d8d6230b8bd69a7027c8c9969236d3ac1a82f47c23d14",
+      "bytes": 40
+    },
+    {
+      "file": "native-cold-output/input-apk-sha256.txt",
+      "sha256": "00771fe51446f6d0181fff00a2166bdbb9ed0d5a2aaca00095e421649ab809b2",
+      "bytes": 214
+    },
+    {
+      "file": "native-cold-output/native-owner-log.txt",
+      "sha256": "a123c58156e8301a350d8c14efe33d45d24c0de0c0724614a1b6cb1f76664f8b",
+      "bytes": 221316
+    },
+    {
+      "file": "native-cold-output/process-exit.json",
+      "sha256": "60d03f0ee799643b0a9c6b22a7773d28822e5430f33b894d2e02e8efd1d5cb9f",
+      "bytes": 312
+    },
+    {
+      "file": "native-cold-output/provenance.json",
+      "sha256": "49b41153bf1b3a5cbde7d3243dcb78b2671fe0024777da45f807de688d581ab7",
+      "bytes": 587
+    },
+    {
+      "file": "native-cold-output/test-package.txt",
+      "sha256": "4395c9e2cfccb9f97b6cc37bf81a3cf31f2aa57e15a51becdc3b6d696520d4e8",
+      "bytes": 3651
+    },
+    {
+      "file": "native-cold-output/test-signature.txt",
+      "sha256": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006",
+      "bytes": 1023
+    }
+  ],
+  "limits": "The authority composition defect is absent on the executed path: opening-stock, cash setup, order creation and collection-begin returned recorded replies; frozen C0 economics matched. One method started, none completed. Later retained stock verification refused a valid zero-based signed domain revision. No physical Start dispatch/reply, complete workflow, independent review or platform/Epic/owner acceptance established. Earlier unresolved original remains retained; no shared native budget or oracle changed."
+}

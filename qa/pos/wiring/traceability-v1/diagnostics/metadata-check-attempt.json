@@ -1,0 +1,24 @@
+{
+  "schema": "independent-execution-assembler-diagnostic/v1",
+  "status": "UNAPPROVED_SELF_TEST_ATTEMPT_RETAINED_NOT_ACCEPTANCE_EVIDENCE",
+  "recorded_utc": "2026-10-24T11:25:31.381209+00:00",
+  "original_script_path": "wiring/traceability-v1/test_assembler.py",
+  "retained_non_runnable_artifact": "wiring/traceability-v1/diagnostics/UNAPPROVED-METADATA-CHECKS.py.txt",
+  "script_sha256": "1b381ff97c4a200f82523d5df576dfbcb0b0ef6aded6765b62405322dfc3e6db",
+  "context": "Assembler-only metadata regression script written and run immediately before lead explicitly prohibited authoring executable tests/expected outcomes for this same component.",
+  "application_execution": false,
+  "frozen_design_changes": false,
+  "synthetic_results_imported": false,
+  "prior_run": {
+    "checks": 17,
+    "completed_without_error": 16,
+    "errors": 1,
+    "status": "FAILED",
+    "error_check": "test_bad_typed_observations_do_not_crash_or_pass",
+    "error": "TypeError: unhashable type: list",
+    "location": "assemble.py join_results evidence_refs validation used set membership on malformed list-valued observation.status",
+    "full_acceptance_claim": false
+  },
+  "lead_instruction": "Do NOT author new executable test cases/expected outcomes for your own traceability script component under owner independence directive. Preserve diagnostics. Only frozen supplied counts/schema/hash integrity may be generation validation.",
+  "disposition": "Self-test work stopped; exact script retained as .py.txt and active test command removed. No test rerun or expected-outcome amendment. Production/application and frozen design untouched."
+}

@@ -1,0 +1,44 @@
+{
+  "design_version": "employee-policy-restart/v1",
+  "freeze_status": "FROZEN_BUSINESS_ASSERTIONS",
+  "execution_binding_status": "UNBOUND",
+  "cross_account_activation_grouping": "UNBOUND_NOT_ASSERTED",
+  "required_activation_scope": "PER_TARGET_COMPLETE_POLICY_THROUGH_AUTHORIZED_LOCAL_BOUNDARY",
+  "central_publication_and_verification": "NOT_RUN",
+  "central_authorization": "HELD",
+  "tested_revision": null,
+  "application_execution": "NOT_RUN",
+  "owner_acceptance": "NOT_RUN",
+  "cases": [
+    {"id": "EPR-01", "status": "NOT_RUN", "bindings": ["B01", "B02", "B03", "B04"]},
+    {"id": "EPR-02", "status": "NOT_RUN", "bindings": ["B01", "B02", "B03", "B04"]},
+    {"id": "EPR-03", "status": "NOT_RUN", "bindings": ["B01", "B02", "B03", "B04", "B05"]},
+    {"id": "EPR-04", "status": "NOT_RUN", "bindings": ["B01", "B02", "B03", "B04", "B06"]},
+    {"id": "EPR-05", "status": "NOT_RUN", "bindings": ["B01", "B02", "B03", "B04", "B06"]},
+    {
+      "id": "EPR-06",
+      "status": "NOT_RUN",
+      "bindings": ["B01", "B02", "B03", "B04", "B06"],
+      "histories": [
+        {"id": "H1_KNOWN_P1_CORRUPTION", "status": "NOT_RUN"},
+        {"id": "H2_E_ENABLING_ACTIVATION_UNCERTAIN", "status": "NOT_RUN"},
+        {"id": "H3_E_FIRST_RECEIPT_UNCERTAIN", "status": "NOT_RUN"}
+      ]
+    }
+  ],
+  "platforms": [
+    {"platform": "Windows", "native_persistence_rpc_restart": "NOT_RUN"},
+    {"platform": "macOS", "native_persistence_rpc_restart": "NOT_RUN"},
+    {"platform": "Android phone/tablet", "native_persistence_rpc_restart": "NOT_RUN"},
+    {"platform": "iPhone", "native_persistence_rpc_restart": "NOT_RUN"},
+    {"platform": "iPad", "native_persistence_rpc_restart": "NOT_RUN"}
+  ],
+  "limitations": [
+    "Requirement-only design; no implementation/source/diff/test/log/review inspection or application execution.",
+    "Business assertions are READY_FOR_FREEZE; concrete behavior-only provisioning, activation, current-state, recovery, report, native persistence and fault/ordering bindings are required before executable assertions/fixtures freeze and run.",
+    "Controlled-port/unit evidence cannot qualify production persistence, native keys, actual RPC, process restart or owner/device acceptance.",
+    "Original scenarios, frozen expectations and separately protected work remain unchanged; this focused design does not cover every original obligation.",
+    "Cross-account grouping is semantically UNBOUND and not asserted; separately committed F/E target policies and their legitimate intermediate combinations are retained.",
+    "Required scope is authorized delegated local policy activation and Master enforcement. Central publication/backend/status verification remains held/NOT_RUN; local package-consumer checks require genuinely authenticated synthetic material and cannot authorize or claim central verification."
+  ]
+}

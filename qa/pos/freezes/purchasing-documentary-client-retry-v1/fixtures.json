@@ -1,0 +1,59 @@
+{
+  "fixtureVersion": "purchasing-documentary-client-retry-v1",
+  "applicationExecutionStatus": "NOT_RUN",
+  "wireContractVersion": 1,
+  "sourceFixture": "../purchasing-documentary-intake-v2/fixtures-v2.json",
+  "imports": {
+    "identityLabels": "/identityLabels",
+    "permissionProfiles": "/permissionProfiles",
+    "baseline": "/BASELINE",
+    "metadata": "/metadata",
+    "parentDocument": "/documents/PRIMARY-A",
+    "supplementalDocument": "/documents/SMALL-CHILD",
+    "parentBytes": "/files/PDF-MULTI",
+    "parentBaseBytes": "/files/PDF-A",
+    "supplementalBytes": "/files/PNG-A",
+    "profile": "/profile"
+  },
+  "metadataRule": "Original source metadata. Apply original cases' actual-media-suffix rule: parent supplier-0007-A.pdf; supplemental supplier-0007-A.png. Other scalar values remain unchanged.",
+  "originalRefusedCompletion": {
+    "operationId": "10000000-0000-4000-8000-000000111900",
+    "publicRequestType": "LocalCompletePurchasingDocumentV1",
+    "commandKey": "purchasing.document.complete/v1",
+    "reasonKey": "document.complete",
+    "documentId": "00000000-0000-4000-8000-000000000111",
+    "beginOperationId": "10000000-0000-4000-8000-000000111001",
+    "actualParentHead": "R: fresh actual protected revision with no competing mutation.",
+    "expectedParentAttachmentsRevision": "R+1",
+    "result": "purchasing.document.stale_revision",
+    "retention": "Exact original encoded body/result/history remains immutable."
+  },
+  "reviewedCompletion": {
+    "sameDocumentBeginActorAndScope": true,
+    "expectedParentAttachmentsRevision": "R",
+    "predecessor": "Original refused completion operation, retained unchanged.",
+    "operationIdentity": {
+      "kind": "Observable opaque generated durable client output before submission; no fixed literal.",
+      "canonicalTextPattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "format": "Accepted by existing public identity contract; no invented UUID version/randomness requirement.",
+      "inequality": "Distinct from all retained Begin/chunk/completion operations for this transfer.",
+      "stability": "Same identity, exact body and predecessor relationship after save, lost-save-reply recovery, restart and original-identity submission/result recovery."
+    },
+    "saveBeforeSend": "Observe coherent durable identity/body/lineage by fresh client-store read/restart before a separate explicit submit.",
+    "originalDI2Fixed901Inputs": "Preserved unchanged; generated output is not required to equal fixed step-901."
+  },
+  "numericExpectations": {
+    "parentBytes": 16407,
+    "parentChunkBytes": [8192, 8192, 23],
+    "childBytes": 69,
+    "afterRefusalOrReview": {"primaries": 1, "completedChildren": 0, "completedChildBytes": 0},
+    "afterValidExplicitReviewedCompletion": {"primaries": 1, "completedChildren": 1, "completedChildBytes": 69},
+    "businessLedgerNewEntries": 0,
+    "reviewedSubmissionsWithoutExplicitSubmit": 0
+  },
+  "notes": [
+    "Imported exact base64/recipe bytes, hashes and metadata remain original fixture artifacts; no source URI/preview/transcoding/normalization substitutes.",
+    "Fixture labels and relationship assertions prescribe no runtime API, storage schema, production hook or passing result.",
+    "All application execution and native/owner variants remain NOT_RUN."
+  ]
+}

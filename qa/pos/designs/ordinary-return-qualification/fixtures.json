@@ -1,0 +1,390 @@
+{
+  "schema": "ordinary-return-qualification-semantic-fixtures",
+  "version": 1,
+  "frozen_date": "2026-11-03",
+  "execution_status": "NOT RUN",
+  "wire_format": false,
+  "units": {
+    "money": "EGP integer minor units; 100 minor = 1 EGP",
+    "quantity": "exact base-unit decimal strings; clothing pieces must be whole",
+    "time": "authoritative UTC instants, retained literal observation time and Africa/Cairo presentation",
+    "elapsed_day_seconds": "86400"
+  },
+  "identity_labels": {
+    "ORGANIZATION": "00000000-0000-4000-8000-000000000101",
+    "OTHER_ORGANIZATION": "00000000-0000-4000-8000-000000000102",
+    "COMPANY": "00000000-0000-4000-8000-000000000201",
+    "OTHER_COMPANY_SAME_ORGANIZATION": "00000000-0000-4000-8000-000000000202",
+    "UNRELATED_COMPANY": "00000000-0000-4000-8000-000000000203",
+    "ORIGIN_BRANCH": "00000000-0000-4000-8000-000000000301",
+    "SIBLING_BRANCH": "00000000-0000-4000-8000-000000000302",
+    "SALE_OWNER": "00000000-0000-4000-8000-000000000401",
+    "RETURN_OWNER": "00000000-0000-4000-8000-000000000402",
+    "OTHER_RETURN_OWNER": "00000000-0000-4000-8000-000000000403",
+    "SCOPED_RECOVERY_SUPERVISOR": "00000000-0000-4000-8000-000000000404",
+    "MASTER_DEVICE": "00000000-0000-4000-8000-000000000451",
+    "CLIENT_DEVICE": "00000000-0000-4000-8000-000000000452",
+    "SALE": "00000000-0000-4000-8000-000000000501",
+    "PORTION": "00000000-0000-4000-8000-000000000502",
+    "CUSTOMER_RECEIPT": "00000000-0000-4000-8000-000000000503",
+    "INSPECTION_EVIDENCE": "00000000-0000-4000-8000-000000000504",
+    "PRIOR_ACCEPT_OPERATION": "00000000-0000-4000-8000-000000000601",
+    "RECORD_OPERATION": "00000000-0000-4000-8000-000000000602",
+    "APPEND_OPERATION": "00000000-0000-4000-8000-000000000603",
+    "QUALIFY_OPERATION": "00000000-0000-4000-8000-000000000604",
+    "ACCEPT_OPERATION": "00000000-0000-4000-8000-000000000605"
+  },
+  "genuine_source_prerequisites": [
+    "Provision synthetic admitted devices, branch-local enabled accounts and current sessions through authorized local qualification provisioning; fixture labels or central-only identities are not admission/authentication proof.",
+    "Create and retain original paid sale and immutable signed captured promise through genuine original-source paths; generate synthetic test signing material at execution without committing private keys.",
+    "Activate a protected signed current rights package with exactly one genuinely applicable ordinary category + CHANGE_OF_MIND receipt-window rule. Signature validity alone does not approve the rule's applicability.",
+    "Retain one genuine complete receipt and its entire authoritative customer-receipt history for the original portion; retain original Master Record operation/time and real inspection actor/evidence.",
+    "Retain genuine prior Return/Accept/refund-obligation history and entitlement BEFORE/resource proofs; neither controlled DATA nor initial sale reconstruction supplies missing predecessors.",
+    "Each independent case has its own synthetic reset/cut and distinct operation identities; retry variants alone deliberately reuse the same exact original request/identity."
+  ],
+  "F1": {
+    "case_ids": ["RQ-001", "RQ-002", "RQ-004", "RQ-011", "RQ-012", "RQ-013", "RQ-014", "RQ-015", "RQ-016", "RQ-017", "RQ-018", "RQ-019", "RQ-020", "RQ-021", "RQ-022", "RQ-023", "RQ-024", "RQ-025", "RQ-026", "RQ-027", "RQ-028", "RQ-029", "RQ-030", "RQ-031", "RQ-032", "RQ-033", "RQ-034", "RQ-035", "RQ-036", "RQ-037", "RQ-038", "RQ-039"],
+    "scope": "ORGANIZATION/COMPANY/ORIGIN_BRANCH; same-selling-branch only",
+    "authority": {
+      "active_master_epoch": "4",
+      "admitted_master": "MASTER_DEVICE",
+      "admitted_client": "CLIENT_DEVICE",
+      "authenticated_return_owner": "RETURN_OWNER",
+      "current_permissions": "Explicitly permitted protected receipt/case/result reads, claim Record/Append/inspection/Qualify, RETURN_ACCEPT; no policy administration, unrelated order browsing or payout grant inferred",
+      "configured_accept_ceiling_minor": "60000",
+      "self_approval": "No implicit self-approval; where approval is required, use an explicitly separately authenticated/granted scoped approver",
+      "current_case_revision_inputs": "Use exact protected-read/result revisions after preceding action, never guessed constant",
+      "advanced_entitlement_revision_before_new_claim": "7"
+    },
+    "original_sale": {
+      "sale": "SALE",
+      "portion": "PORTION",
+      "original_owner": "SALE_OWNER",
+      "order_created_at": "2026-10-08T08:00:00.000Z",
+      "paid_finalized_at": "2026-10-10T09:00:00.000Z",
+      "quantity": "6",
+      "base_unit": "clothing_piece",
+      "captured_category": "ordinary_clothing_unchanged",
+      "captured_promise_source": "PROMISE-F1-14",
+      "captured_commercial_period_days": "14",
+      "captured_rule": "Genuine applicable ordinary CHANGE_OF_MIND receipt-window rule; not defect/exception/review-only",
+      "current_rights_source": "RIGHTS-F1-14",
+      "current_activated_ordinary_period_days": "14",
+      "per_unit_original_minor": {
+        "list_net_before_discounts": "12500",
+        "item_discount": "1500",
+        "order_discount_allocation": "1000",
+        "net_after_discounts": "10000",
+        "item_tax_at_14_percent": "1400",
+        "explicitly_original_refundable_packaging_charge": "300",
+        "packaging_charge_tax_at_14_percent": "42",
+        "refundable_gross": "11742",
+        "original_cash_allocation": "6000",
+        "original_card_allocation": "5742"
+      },
+      "original_totals_minor": {
+        "list_net": "75000",
+        "item_discounts": "9000",
+        "order_discount_allocations": "6000",
+        "item_net": "60000",
+        "item_tax": "8400",
+        "refundable_packaging_charges": "1800",
+        "packaging_tax": "252",
+        "original_refundable_total": "70452",
+        "performed_nonrefundable_delivery_charge": "700",
+        "performed_delivery_tax": "98",
+        "retained_delivery_allocation": "798",
+        "total_original_paid": "71250",
+        "cash_paid": "36000",
+        "card_paid_including_retained_delivery": "35250"
+      },
+      "current_catalog_unrelated_to_refund": {
+        "unit_net_minor": "20000",
+        "tax_percent": "20",
+        "item_discount_minor": "0",
+        "order_discount_minor": "0",
+        "packaging_charge_minor": "1000",
+        "category": "different_today_category",
+        "prose_return_period_days": "90"
+      }
+    },
+    "customer_receipt": {
+      "receipt": "CUSTOMER_RECEIPT",
+      "portion": "PORTION",
+      "one_genuine_receipt_quantity": "6",
+      "complete_history_unique_receipt_count": "1",
+      "authoritative_received_at": "2026-10-20T14:27:18.125Z",
+      "branch_timezone": "Africa/Cairo"
+    },
+    "original_claim": {
+      "owner": "RETURN_OWNER",
+      "original_record_operation": "RECORD_OPERATION",
+      "original_master_record_at": "2026-11-03T14:27:18.124Z",
+      "typed_reason": "CHANGE_OF_MIND",
+      "requested_remedy": "REFUND",
+      "requested_original_quantity": "2",
+      "customer_asserted_condition": "Unworn; customer assertion only, not employee inspection",
+      "original_narrative": "The size feels different. I request a return; staff have not inspected it yet.",
+      "literal_customer_claimed_at": "2026-11-03T16:10:00.000+02:00"
+    },
+    "inspection_and_later_processing": {
+      "inspection_evidence": "INSPECTION_EVIDENCE",
+      "actual_employee_attestation": "The actual original goods were inspected and their condition was unchanged.",
+      "literal_reported_inspection_time": "2026-11-05T10:00:00.987+02:00",
+      "same_reported_instant_utc": "2026-11-05T08:00:00.987Z",
+      "master_authenticated_inspection_actor": "RETURN_OWNER",
+      "master_append_operation": "APPEND_OPERATION",
+      "master_append_at": "2026-11-05T08:01:10.500Z",
+      "qualify_operation": "QUALIFY_OPERATION",
+      "master_qualify_at": "2026-11-06T09:00:00.000Z",
+      "accept_operation": "ACCEPT_OPERATION",
+      "master_accept_at": "2026-11-07T09:00:00.000Z",
+      "expected_submission_at": "2026-11-03T14:27:18.124Z",
+      "expected_effective_days": "14",
+      "expected_expiry_at": "2026-11-03T14:27:18.125Z",
+      "expected_timely": true
+    },
+    "prior_return": {
+      "owner": "OTHER_RETURN_OWNER",
+      "accept_operation": "PRIOR_ACCEPT_OPERATION",
+      "accepted_at": "2026-10-25T12:00:00.000Z",
+      "accepted_original_quantity": "1",
+      "original_refund_obligation_minor": "11742",
+      "cash_allocation_minor": "6000",
+      "card_allocation_minor": "5742",
+      "obligation_state": "DUE; not actually paid",
+      "entitlement_before_new_claim": {
+        "cumulative_accepted_quantity": "1",
+        "remaining_quantity": "5",
+        "remaining_refundable_minor": "58710",
+        "remaining_cash_minor": "30000",
+        "remaining_card_minor": "28710",
+        "revision": "7"
+      }
+    },
+    "expected_qualified": {
+      "semantic_status": "ELIGIBLE",
+      "bound_original_sale": "SALE",
+      "bound_original_portion": "PORTION",
+      "bound_quantity": "2",
+      "bound_record_operation": "RECORD_OPERATION",
+      "bound_record_at": "2026-11-03T14:27:18.124Z",
+      "bound_sources": ["PROMISE-F1-14", "RIGHTS-F1-14", "CUSTOMER_RECEIPT", "INSPECTION_EVIDENCE"],
+      "remaining_quantity": "5",
+      "remaining_refundable_minor": "58710",
+      "new_entitlement_consumption": "0",
+      "new_refund_obligation_count": "0"
+    },
+    "expected_accept_two": {
+      "bound_claim_closed": true,
+      "new_refund_obligation_count": "1",
+      "new_refund_obligation_minor": "23484",
+      "new_net_minor": "20000",
+      "new_item_tax_minor": "2800",
+      "new_refundable_packaging_minor": "600",
+      "new_packaging_tax_minor": "84",
+      "new_cash_allocation_minor": "12000",
+      "new_card_allocation_minor": "11484",
+      "prior_obligation_count_retained": "1",
+      "prior_obligation_minor_retained": "11742",
+      "total_pending_obligation_count": "2",
+      "total_pending_obligation_minor": "35226",
+      "cumulative_accepted_quantity": "3",
+      "remaining_quantity": "3",
+      "remaining_refundable_minor": "35226",
+      "remaining_cash_minor": "18000",
+      "remaining_card_minor": "17226"
+    },
+    "expected_no_stock_or_payout_effect": {
+      "drawer_before_and_after_minor": "100000",
+      "sellable_clothing_before_and_after_quantity": "17",
+      "bread_before_and_after_quantity": "10",
+      "meat_before_and_after_grams": "1500",
+      "new_actual_cash_payout_minor": "0",
+      "new_actual_card_payout_minor": "0",
+      "new_stock_movement_count": "0",
+      "new_ingredient_restoration_quantity": "0",
+      "new_spendable_customer_credit_minor": "0",
+      "new_exchange_offset_minor": "0",
+      "original_paid_sale_minor_unchanged": "71250",
+      "retained_performed_delivery_minor_unchanged": "798"
+    },
+    "expected_exhaustion_accept_five": {
+      "new_obligation_minor": "58710",
+      "new_cash_minor": "30000",
+      "new_card_minor": "28710",
+      "cumulative_accepted_quantity": "6",
+      "remaining_quantity": "0",
+      "remaining_refundable_minor": "0",
+      "remaining_cash_minor": "0",
+      "remaining_card_minor": "0",
+      "total_pending_obligation_count": "2",
+      "total_pending_obligation_minor": "70452"
+    },
+    "expected_two_claims_three_each_race": {
+      "successful_new_accept_count": "1",
+      "rejected_or_conflicted_accept_count": "1",
+      "successful_new_quantity": "3",
+      "new_obligation_minor": "35226",
+      "new_cash_minor": "18000",
+      "new_card_minor": "17226",
+      "cumulative_accepted_quantity": "4",
+      "remaining_quantity": "2",
+      "remaining_refundable_minor": "23484",
+      "remaining_cash_minor": "12000",
+      "remaining_card_minor": "11484",
+      "total_pending_obligation_count": "2",
+      "total_pending_obligation_minor": "46968",
+      "total_due_cash_minor": "24000",
+      "total_due_card_minor": "22968"
+    }
+  },
+  "F2": {
+    "case_ids": ["RQ-003", "RQ-005", "RQ-006"],
+    "receipt_at": "2026-10-20T14:27:18.125Z",
+    "boundary_resolution": "1 millisecond",
+    "vectors": [
+      {"id": "F2-3", "days": "3", "elapsed_seconds": "259200", "before_record_at": "2026-10-23T14:27:18.124Z", "exact_record_at": "2026-10-23T14:27:18.125Z", "after_record_at": "2026-10-23T14:27:18.126Z", "evidence_limit": "Supporting timing DATA only; no ordinary-policy/legal eligibility"},
+      {"id": "F2-7", "days": "7", "elapsed_seconds": "604800", "before_record_at": "2026-10-27T14:27:18.124Z", "exact_record_at": "2026-10-27T14:27:18.125Z", "after_record_at": "2026-10-27T14:27:18.126Z", "evidence_limit": "Supporting timing DATA only; no ordinary-policy/legal eligibility"},
+      {"id": "F2-14", "days": "14", "elapsed_seconds": "1209600", "before_record_at": "2026-11-03T14:27:18.124Z", "exact_record_at": "2026-11-03T14:27:18.125Z", "after_record_at": "2026-11-03T14:27:18.126Z", "evidence_limit": "Whole-case requires genuine applicable matching original/current rule and all other F1 proofs"},
+      {"id": "F2-21", "days": "21", "elapsed_seconds": "1814400", "before_record_at": "2026-11-10T14:27:18.124Z", "exact_record_at": "2026-11-10T14:27:18.125Z", "after_record_at": "2026-11-10T14:27:18.126Z", "evidence_limit": "Whole-case requires genuine applicable matching original/current 21-day rule and all other F1 proofs"},
+      {"id": "F2-30", "days": "30", "elapsed_seconds": "2592000", "before_record_at": "2026-11-19T14:27:18.124Z", "exact_record_at": "2026-11-19T14:27:18.125Z", "after_record_at": "2026-11-19T14:27:18.126Z", "evidence_limit": "Whole-case uses extended ordinary CHANGE_OF_MIND rule, not an inferred defective-goods rule"}
+    ],
+    "expected_timing": {"B": "TIMELY", "E": "TIMELY", "A": "LATE ordinary/PENDING review, no conclusion that all rights ended"},
+    "claimed_time_variants": [
+      {"id": "CUSTOMER-LATE", "master_record_at": "2026-11-03T14:27:18.124Z", "customer_claimed_at": "2026-11-10T12:00:00.000Z", "expected_master_timing": "TIMELY"},
+      {"id": "CUSTOMER-BACKDATE", "master_record_at": "2026-11-03T14:27:18.126Z", "customer_claimed_at": "2026-10-21T12:00:00.000Z", "expected_master_timing": "LATE"}
+    ]
+  },
+  "F3": {
+    "case_ids": ["RQ-007"],
+    "receipt_at": "2026-10-01T10:00:00.125Z",
+    "vectors": [
+      {"id": "CAPTURED-LONGER", "captured_days": "21", "current_days": "14", "captured_expiry": "2026-10-22T10:00:00.125Z", "current_expiry": "2026-10-15T10:00:00.125Z", "effective_days": "21", "effective_expiry": "2026-10-22T10:00:00.125Z", "master_record_at": "2026-10-20T10:00:00.125Z", "expected": "ELIGIBLE with all genuine proof"},
+      {"id": "CURRENT-LONGER", "captured_days": "14", "current_days": "30", "captured_expiry": "2026-10-15T10:00:00.125Z", "current_expiry": "2026-10-31T10:00:00.125Z", "effective_days": "30", "effective_expiry": "2026-10-31T10:00:00.125Z", "master_record_at": "2026-10-25T10:00:00.125Z", "expected": "ELIGIBLE with all genuine proof"},
+      {"id": "CAPTURED-THIRTY-PRESERVED", "captured_days": "30", "current_days": "21", "captured_expiry": "2026-10-31T10:00:00.125Z", "current_expiry": "2026-10-22T10:00:00.125Z", "effective_days": "30", "effective_expiry": "2026-10-31T10:00:00.125Z", "master_record_at": "2026-10-25T10:00:00.125Z", "expected": "ELIGIBLE with all genuine proof"}
+    ],
+    "requirement": "Each vector uses separately auditable original signed commercial terms and genuinely applicable current ordinary matching rule, never prose or current SKU."
+  },
+  "F4": {
+    "case_ids": ["RQ-008"],
+    "zone": "Africa/Cairo",
+    "receipt_literal_at": "2026-10-24T23:30:00.250+03:00",
+    "receipt_utc_at": "2026-10-24T20:30:00.250Z",
+    "days": "14",
+    "elapsed_seconds": "1209600",
+    "before_record_at": "2026-11-07T20:30:00.249Z",
+    "exact_record_at": "2026-11-07T20:30:00.250Z",
+    "after_record_at": "2026-11-07T20:30:00.251Z",
+    "expiry_cairo_at": "2026-11-07T22:30:00.250+02:00",
+    "civil_same_local_time_after_fourteen_dates": "2026-11-07T23:30:00.250+02:00",
+    "civil_same_local_time_utc": "2026-11-07T21:30:00.250Z",
+    "civil_elapsed_seconds": "1213200",
+    "civil_lateness_seconds": "3600",
+    "store_closing_local_time": "22:00:00",
+    "business_cutoff_local_time": "04:00:00",
+    "expected": {"B": "TIMELY", "E": "TIMELY", "A": "LATE ordinary/PENDING", "CIVIL": "LATE ordinary/PENDING"}
+  },
+  "F5": {
+    "case_ids": ["RQ-010"],
+    "overflow": {
+      "id": "OVERFLOW",
+      "days": "9223372036854775807",
+      "exact_duration_seconds": "796899343984252629724800",
+      "exact_duration_nanoseconds": "796899343984252629724800000000000",
+      "expected": "Out of supported representable range: unavailable/PENDING or safe validation rejection; never eligibility or wrapped/extended deadline"
+    },
+    "precision_vectors": [
+      {"id": "MICROSECOND", "receipt_at": "2026-10-20T14:27:18.123456Z", "days": "14", "before_record_at": "2026-11-03T14:27:18.123455Z", "exact_record_at": "2026-11-03T14:27:18.123456Z", "after_record_at": "2026-11-03T14:27:18.123457Z"},
+      {"id": "NANOSECOND", "receipt_at": "2026-10-20T14:27:18.123456789Z", "days": "14", "before_record_at": "2026-11-03T14:27:18.123456788Z", "exact_record_at": "2026-11-03T14:27:18.123456789Z", "after_record_at": "2026-11-03T14:27:18.123456790Z"}
+    ],
+    "precision_expected": "Before/at timely and after late at each losslessly supported precision. Unsupported precision must fail safely; never round or relabel its unverified whole-case variant as passing."
+  },
+  "F6": {
+    "case_ids": ["RQ-023"],
+    "original_two_unit_amount_minor": "23484",
+    "variants": [
+      {"id": "AT-CEILING", "configured_ceiling_minor": "23484", "expected": "Accept(2) permitted only with every other current authority/state/approval requirement satisfied"},
+      {"id": "ONE-MINOR-OVER", "configured_ceiling_minor": "23483", "expected": "Limit denial; no new obligation/consumption"},
+      {"id": "CEILING-OMITTED", "configured_ceiling_minor": null, "expected": "Missing-limit resolution; not unlimited authority; original claim retained"},
+      {"id": "EXPLICIT-NO-CEILING", "setting": "Company explicitly authorizes no monetary ceiling for this account/action", "expected": "May Accept(2) with all other checks; no universal bypass"},
+      {"id": "STALE-APPROVAL", "approved_quantity": "1", "approved_amount_minor": "11742", "attempted_quantity": "2", "attempted_amount_minor": "23484", "expected": "Stale/unbound approval rejection"},
+      {"id": "UNGRANTED-SELF-APPROVAL", "setting": "No named self-approval delegation", "expected": "No self-elevation; approval rejection where required"}
+    ]
+  },
+  "invalidity_vectors": {
+    "T": [
+      {"id": "T-01", "change": "No authoritative customer receipt timestamp; customer typed date only"},
+      {"id": "T-02", "change": "Original Master Record time/operation proof missing; later Append time available"},
+      {"id": "T-03", "change": "Authoritative original Record 2026-10-20T14:27:18.124Z precedes genuine receipt 2026-10-20T14:27:18.125Z"},
+      {"id": "T-04", "change": "Receipt says 2026-10-07T09:00:00.000Z, but authoritative original portion creation/history begins 2026-10-08T08:00:00.000Z and proves no earlier predecessor/receipt allocation exists; do not treat receipt before payment alone as contradiction"},
+      {"id": "T-05", "change": "Same authoritative receipt identity has conflicting receipt instants/portion history"}
+    ],
+    "S1": [
+      {"id": "S1-01", "change": "Original paid sale absent"},
+      {"id": "S1-02", "change": "Source transaction unpaid instead of an original paid sale"},
+      {"id": "S1-03", "change": "Original paid sale/source integrity corrupt"},
+      {"id": "S1-04", "change": "Promise or portion references another sale/portion"},
+      {"id": "S1-05", "change": "Captured structured original category missing or unsupported"},
+      {"id": "S1-06", "change": "Captured structured original period missing; prose promises 90 days"},
+      {"id": "S1-07", "change": "Captured signed sale promise missing, corrupt/unsigned or unsupported"},
+      {"id": "S1-08", "change": "Receipt photograph/order reference exists but genuine unused entitlement proof does not"},
+      {"id": "S1-09", "change": "Original tender/tax/discount/charge allocation unavailable or inconsistent"}
+    ],
+    "S2": [
+      {"id": "S2-01", "change": "No current protected activated rights package"},
+      {"id": "S2-02", "change": "Published/received package exists but was not genuinely activated"},
+      {"id": "S2-03", "change": "Package unsigned, corrupt or invalid protected signature"},
+      {"id": "S2-04", "change": "Package revoked, unsupported or no longer current"},
+      {"id": "S2-05", "change": "Rule belongs to another branch/company/organization scope"},
+      {"id": "S2-06", "change": "Only rule for another original category"},
+      {"id": "S2-07", "change": "Only defective/merchant-fault reason rule, not CHANGE_OF_MIND"},
+      {"id": "S2-08", "change": "Two incompatible applicable category/reason/period interpretations remain ambiguous"},
+      {"id": "S2-09", "change": "Matching entry is exception/review rather than ordinary receipt-window rule"},
+      {"id": "S2-10", "change": "Signed rule lacks proved applicability to this ordinary original good/case"}
+    ],
+    "DELIVERY": [
+      {"id": "ONE-COMPLETE", "receipt_quantities": ["6"], "expected": "May qualify with all other F1 proof"},
+      {"id": "ONE-PARTIAL", "receipt_quantities": ["5"], "expected": "PENDING; original portion 6 not covered"},
+      {"id": "TWO-COMPLETE-SUM", "receipt_quantities": ["3", "3"], "expected": "PENDING allocation policy; sum does not supply approved multiple-delivery rule"},
+      {"id": "HISTORY-MISSING", "change": "Available receipt excerpt but complete authoritative history missing", "expected": "Unavailable/PENDING"},
+      {"id": "NOT-RECEIVED", "change": "Failed/refused/abandoned fulfillment, customer asserted date only", "expected": "PENDING; never mark genuinely received"}
+    ],
+    "REASON": ["UNKNOWN", "ABSENT-LEGACY", "FREE-TEXT-ONLY", "DEFECTIVE-DAMAGED", "WRONG-SUPPLIED", "MERCHANT-ERROR", "QUALITY-COMPLAINT", "FAILED-DELIVERY", "UNPERFORMED-SERVICE"],
+    "REMEDY": ["EXCHANGE", "REPLACEMENT", "UNKNOWN", "STORE-CREDIT"],
+    "INSPECTION": ["CUSTOMER-ONLY", "MISSING", "SIGNED-CUSTOMER-ONLY", "UNKNOWN-CONDITION", "CHANGED-CONDITION", "CONFLICTING-EVIDENCE", "UNAUTHORIZED-ATTESTER"],
+    "QUANTITY": [
+      {"id": "ZERO", "quantity": "0", "expected": "Invalid positive quantity"},
+      {"id": "NEGATIVE", "quantity": "-1", "expected": "Invalid positive quantity"},
+      {"id": "FRACTIONAL-PIECE", "quantity": "0.5", "expected": "Invalid whole-unit precision"},
+      {"id": "OVER-REMAINING", "quantity": "6", "expected": "Cannot consume remaining 5"},
+      {"id": "EXCESSIVE-PRECISION", "quantity": "2.0000001", "expected": "Unsupported precision; no rounding into valid 2"},
+      {"id": "NAN", "quantity": "NaN", "expected": "Invalid exact decimal"},
+      {"id": "INFINITY", "quantity": "Infinity", "expected": "Invalid exact decimal"},
+      {"id": "WRONG-UNIT", "quantity": "2", "unit": "unrelated_unit", "expected": "Invalid unit/capability reference"}
+    ]
+  },
+  "legacy_compatibility": {
+    "case_ids": ["RQ-011", "RQ-034", "RQ-035", "RQ-037"],
+    "new_typed_fields": "Absent in supported older requests/records; omit rather than insert null, unknown token or ordinary default",
+    "legacy_typed_reason": "Not present; cannot be invented on replay",
+    "legacy_source_bound_semantic_profile": "PENDING remains PENDING without newly proved ordinary sources/typed intake/inspection",
+    "exact_legacy_request_bytes": null,
+    "exact_legacy_record_bytes": null,
+    "exact_legacy_pending_profile_bytes": null,
+    "byte_oracle_status": "Absent in permitted requirements/public sources; exact-byte comparison unverified",
+    "unsupported_new_field_recovery": "Preserve same original operation/request, no field stripping/weaker retry/new operation after unknown outcome"
+  },
+  "independent_arithmetic": {
+    "per_unit_refund": "(12500 - 1500 - 1000) + 1400 + 300 + 42 = 11742",
+    "original_paid": "6 * 11742 + 700 + 98 = 71250",
+    "original_tenders": "36000 + 35250 = 71250; refundable tender pool 36000 + 34452 = 70452",
+    "after_prior_unit": "6 - 1 = 5; 70452 - 11742 = 58710",
+    "two_unit_accept": "2 * 11742 = 23484; 12000 + 11484 = 23484",
+    "post_accept_remaining": "6 - 1 - 2 = 3; 70452 - 11742 - 23484 = 35226; 18000 + 17226 = 35226",
+    "post_accept_obligations": "11742 + 23484 = 35226; these are due, not payout",
+    "three_unit_race_winner": "11742 + 3 * 11742 = 46968 due; 6 - 1 - 3 = 2 remaining",
+    "all_entitlement_exhausted": "11742 + 5 * 11742 = 70452 due; retained performed delivery 798 remains outside refund pool",
+    "elapsed_window": "expiry = authoritative complete customer receipt UTC instant + effective days * 86400 seconds, exact supported fraction retained; timely iff original Master Record instant <= expiry"
+  }
+}

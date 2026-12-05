@@ -1,0 +1,17 @@
+{
+  "kind": "CONTROLLED_DIAGNOSTIC_SCRIPT_SMOKE_ONLY_NO_ANDROID_NATIVE_EXECUTION",
+  "cases": [
+    {
+      "synthetic_request_status": "DISPATCH_PENDING",
+      "observer_status": "BOUNDED_DIAGNOSTIC_TRACE_COLLECTED",
+      "no_private_fixture_echo": true,
+      "no_app_start_stop": true
+    },
+    {
+      "synthetic_request_status": "REPLY_OBSERVED",
+      "observer_status": "FINALIZATION_REPLY_PRECEDED_SAMPLE",
+      "no_private_fixture_echo": true,
+      "no_app_start_stop": true
+    }
+  ]
+}

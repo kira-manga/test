@@ -1,0 +1,15 @@
+{
+  "version": "1.0.0",
+  "classification": "Self-authored, NOT independent; controlled clock DATA only",
+  "requirements": ["Master current authority and continuity", "plan-review F34 returned observations survive cancellation"],
+  "cases": [
+    {"id": "OBS-01", "input": "Two overlapping healthy same-issuer/boot samples 100 then 101; hold first callback before return", "expected": "Both callers complete normally and a subsequent sample102 is admitted; implementation may serialize sampling"},
+    {"id": "OBS-02", "input": "Sequential100 then99 then102", "expected": "99 permanently denies the source;102 cannot restore it"},
+    {"id": "OBS-03", "input": "Sequential100 then null, changed issuer or changed boot then healthy102", "expected": "Every actual discontinuity permanently denies;102 cannot restore it"},
+    {"id": "OBS-04", "input": "Three samples100", "expected": "All return actual100 without an invented advance"},
+    {"id": "OBS-05", "input": "Return101 while cancelling the caller, then100", "expected": "Cancellation propagates; returned101 is retained and100 is denied"},
+    {"id": "OBS-06", "input": "Return null while cancelling the caller, then healthy100", "expected": "Cancellation propagates; null continuity remains permanently denied"},
+    {"id": "OBS-07", "input": "Callback throws cancellation without returning a sample; then healthy100", "expected": "Same cancellation propagates; no invented discontinuity;100 admitted"}
+  ],
+  "limits": "No native clock, physical instruction, financial, TCP, platform or owner acceptance qualification"
+}

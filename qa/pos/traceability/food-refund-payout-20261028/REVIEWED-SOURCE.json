@@ -1,0 +1,512 @@
+{
+  "sourceFingerprint": "b1fe564d6697b1f4b495cb28660efcebf1f25732f2d4bdfc4ea9cd2032bab4dd",
+  "sourceInputs": 905,
+  "targets": 101,
+  "files": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/androidMain/kotlin/com/ukkera/pos/app/gateway/AndroidLocalBranchRuntime.kt",
+      "sha256": "e2f919d9861cf57d2d21704f3be85beaecf1beee8cf80bf7da360521b31c71d7",
+      "lastIntegrationReceipt": "physical-wrapper-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/androidMain/kotlin/com/ukkera/pos/app/gateway/AndroidLocalClientJournalOwner.kt",
+      "sha256": "f709ea1a2799014ef6b9a1252b560087888b5c805578e4727e8478e91253225f",
+      "lastIntegrationReceipt": "physical-wrapper-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/androidMain/kotlin/com/ukkera/pos/app/gateway/AndroidOriginalPhysicalJournalExecutionGate.kt",
+      "sha256": "7b7a35b1265eb2775c32f7c689ad0ca334a0d4757a99fd3b496f0b90d3717aaf",
+      "lastIntegrationReceipt": "physical-wrapper-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/androidMain/kotlin/com/ukkera/pos/app/gateway/AndroidOriginalRetailPhysicalConnection.kt",
+      "sha256": "073eccce850dccd07620724b804dc82f8748c9a1fcd2006eafb99b495a38386b",
+      "lastIntegrationReceipt": "physical-wrapper-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/androidMain/kotlin/com/ukkera/pos/app/gateway/AndroidSameCohostClientJournals.kt",
+      "sha256": "21e9517f06d2fd8423eb4fcc1fded6c5350290421a51d77aa7cc9455fbfb7668",
+      "lastIntegrationReceipt": "physical-wrapper-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+      "sha256": "f7d4ea422552b6c1c065165a8e9a26d80e0606632194c8b9a6e9f79ace8c5255",
+      "lastIntegrationReceipt": "food-refund-reports-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportWorkflow.kt",
+      "sha256": "8386156a95053548a63168e8cbbc3a88070aa3f8d27e1191d7f3f95c46fcf751",
+      "lastIntegrationReceipt": "food-refund-reports-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointCompanyCatalogGateway.kt",
+      "sha256": "2fb9016cbe2ce761d09867d63d75dfdfdd1997c23957a54924b95447f2a29951",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalFoodFinancialWorkflow.kt",
+      "sha256": "8d588936e74f00c44328a12a2891c81cb8297cd3e46369aeaba1720f17a0dec0",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalFoodPhysicalMapping.kt",
+      "sha256": "b8d8f92cf9b6d647b8d9d3ebbdd75bf125838eccecc630b56bf55adb7cc55a94",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalFoodRefundPhysicalMapping.kt",
+      "sha256": "85b5e0af0d7f286c46f415b93b89fcfa1682423c5b39f0464d106b369f11136e",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalFoodRefundPhysicalReads.kt",
+      "sha256": "f3573b34f096eba4197b816f9fee95e39222ba357ab19618726f7c478806c342",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalRetailPhysicalGateway.kt",
+      "sha256": "3d00793529eaaeea8fc3cf80619d462ef996638baa1ca4a8dc946c51f6f45558",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalRetailPhysicalIntent.kt",
+      "sha256": "de90d45fcf2688f2aff33be956c0fe6f84bd4e3a60bfcf7f792358b967ccaf93",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalWorkflowLabels.kt",
+      "sha256": "3d4022df297fd157008521ecbf501787087bae8b0deb2c6e366e72b4ec1f2cd8",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalWorkflowMapping.kt",
+      "sha256": "420ff177f4e74f24e0c7d794a22dcbe28d15f30c1a2f792b825867f1bb51e44a",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchCommerceRegistry.kt",
+      "sha256": "a9d1d9174e5d880d2b4369113eb803da6c882cd7368cba11192ec8e44ba5e2f3",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalCatalogSalesQuoteSource.kt",
+      "sha256": "edda609b520d8858ee113a86a0d43870c7a7c8d5076a6dd1ca6a5df2ffcf5ae8",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalConfigurationContract.kt",
+      "sha256": "6495a53d11c0e7359249025fbdd3d38c8d1126fdd1d966c7c169aa38ee0e1336",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalConfigurationHistoryProducer.kt",
+      "sha256": "b8721579c78b1776ca20e456a4c85a2d1ad40f43b8b586a3ef32e7340da9ed5e",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalConfigurationStore.kt",
+      "sha256": "7101d0ee2bcbaca7a68f56e2e54ba2c3d8490c5a872e69f5bc7f3c4e2a4c6575",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPriceHistory.kt",
+      "sha256": "9e3211973692fe572fc9881108ba15bd11a476f6bbbc7dd692f14d3c23cfdd00",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalRetailReturnPromise.kt",
+      "sha256": "358e9fb6d422a9fd1d2dac527dcecfc69296b707080ec5af67a08580488f572c",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/androidMain/kotlin/com/ukkera/pos/sales/store/AndroidOriginalRetailPhysicalRecording.kt",
+      "sha256": "0266065aa557252a8f51736501dd2b5dab6f4426f41aa4d5cd5035179bedcc17",
+      "lastIntegrationReceipt": "physical-wrapper-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportContract.kt",
+      "sha256": "808a13b35e3ee4ba516c1cc99b5ee2a0ba2b4ef52a909d9d91af9a7541ae198b",
+      "lastIntegrationReceipt": "food-refund-reports-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportCsv.kt",
+      "sha256": "1f8af5b1e0bb51687ba26529cb2f050697ffddb12948f093f16de868220931f7",
+      "lastIntegrationReceipt": "food-refund-reports-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportFoodRefunds.kt",
+      "sha256": "4fdb5fbe3246d02b4213fe707b0e594a7aa6adc1379f95f0ea59ea01a46b502a",
+      "lastIntegrationReceipt": "food-refund-reports-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportReads.kt",
+      "sha256": "35bbbce86f749808a3a10747e42cc44cc335911548f01b0f91e656d440381e40",
+      "lastIntegrationReceipt": "food-refund-reports-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCollectionCompositeVerifier.kt",
+      "sha256": "ad3d544bc1deeaff519bcb7ba21c8ebd3d52f61363e8480c57a30d4f676e4b3e",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCollectionHandler.kt",
+      "sha256": "a2e305d226af13bdd2053bf679818d3b4c0f0406a6e6e30e8ad97d05962deeb7",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCollectionStockHandler.kt",
+      "sha256": "1d5dab096256ff3a38a7b7947347896d562546e71c3bf70cdeff92eb592f432b",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCollectionStockProducer.kt",
+      "sha256": "24d9d161ad26910eff0394f366c69f357dc3d8ea7edf1f38370164d59df72601",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCollectionStorage.kt",
+      "sha256": "f9909286b242a114df0f039437ac09605039413626c36dadefabb08de5fe330f",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFinancialApplication.kt",
+      "sha256": "701d4b46b00685c43715eeaae8a6adf2a1d09bf1fcebdf4463c429fe87227fb9",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFinancialEvidenceV3.kt",
+      "sha256": "1e2e2afa07b4bb164c68045be1e9ecbe9f4d30971202415c2b04b9017bc7215f",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFinancialStarts.kt",
+      "sha256": "4608d99539b6cdca1e0b6d21ed1cb167ee5b0c05e38d01e2816f804ed16608cd",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodFinancialHistorySources.kt",
+      "sha256": "894058e25938ceb2dbb144d661aff737f19ce9cc4c20647da35a7ec71c6c2dd7",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodFinancialStorageV1.kt",
+      "sha256": "ae57df0bccfa8b024d55ba148b96111a5fc95d62feba93180d8197cf85cdb73d",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodReadBudget.kt",
+      "sha256": "5dffde9f7d6947c6137145420928d369d22c52a999e9a2c40f3414122034d63d",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodRefundApplication.kt",
+      "sha256": "d694af7617b5aafa420d9722bd19f117061d6d97b2bf8182f0fb96e28a02e0a7",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodRefundContract.kt",
+      "sha256": "fd57e03a0fac00b3a751694277e65adaf625e6dc3c47bd4b700c356178c720b2",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodRefundDomain.kt",
+      "sha256": "4e50ba259df789fd6e2e7c9d12de3282cb834ddbc6e2261f8ad9d82d7e01f315",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodRefundHandler.kt",
+      "sha256": "1b655263a1ba2b2061424e6a21f9d644e772070308bb857032d437a9e00e2c5b",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodRefundHistoryProducer.kt",
+      "sha256": "e4e8e253e2d118a164e56fd2e35184c0c42c60118bfd36d5921f6a381bdd7e73",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodRefundInteractiveAuthorization.kt",
+      "sha256": "982fd5a59466f999dcf8692fae12137ccecd470d45a89db0b353a7c3b1f62b13",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodRefundNativeOriginalImport.kt",
+      "sha256": "44be0e783862e80a93fcf87114b7767773196ca9a87d6d5caef8c1535e6e1ccb",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodRefundProducer.kt",
+      "sha256": "94b9f1adcf288bc5717638ba5f4582d66ab7c8949091837498527ae60e5f22be",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodRefundReads.kt",
+      "sha256": "10fd969f4fdf509b2e115adfe1361f6a85f54d4c90a7b20ec1b9756c374b3aa7",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodRefundResolutionHandler.kt",
+      "sha256": "743fda83b93992912abe2322b7431782e841d12eff3342916c9555d3a0331b9c",
+      "lastIntegrationReceipt": "food-refund-eof-cleanup.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodRefundResolutionProducer.kt",
+      "sha256": "0632fa21678b7242f43073fc46e1a599f0c55cd1bf8a027f3c5043fac5d1cd2f",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodRefundResolutionStorage.kt",
+      "sha256": "8280e92484bf733d754163c49c13444dd1afaf7d9a8ddd586d8b9b3d5fadcbac",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodRefundSources.kt",
+      "sha256": "b550d16fe5caae910aba7d4e955538cd19342abcfe9bf23c814a45db0dbbe561",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodRefundStorage.kt",
+      "sha256": "e23395c847acaed61c93b467f43f1d2b6825603d028085392062b1adbc491242",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodStockBridge.kt",
+      "sha256": "401173ea1d6eb705975e77cd81e1904b3338c4163fa7847d356a7507cbadeb3e",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalNormalizedPayment.kt",
+      "sha256": "f9d2610470c6cf2f49385148982598dab847a3e0b266e3c470cf608caa55f63d",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalNormalizedPaymentHistoryProducer.kt",
+      "sha256": "99bde212ce6ad0a5284bb99e75330692f5770501be39f5446362467ea0c8ade6",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalOrderContract.kt",
+      "sha256": "860a80b3c67fcbbed82e6fd38fd8e1abe17e2ece976fb3eb767d792f540f727f",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalOrderStorage.kt",
+      "sha256": "268cb1cc3339538375ece7e00ebcf543358530873fc2e2ec3f6554e471c95c0a",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalDomainOwners.kt",
+      "sha256": "907e8865cff68cb5715935b56991b6aff0e7f3a83c11b0a5863232441e5de91a",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalJournalBackend.kt",
+      "sha256": "e99a8ebf885b46ed52b09842835e6cff946f7790a624be266becaf84faa2967b",
+      "lastIntegrationReceipt": "physical-wrapper-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalJournalDelivery.kt",
+      "sha256": "0d64fce8fbee1ef9373ecc10cf64ab1f8dd1cd4846b4763c9a7b761730db74e9",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalOriginalCapture.kt",
+      "sha256": "04a4ce0190d772b6f2c7eed550114204092d6988e1d82435569afd540c43c212",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseHandler.kt",
+      "sha256": "1a9f0777dc4187d6f4512b99c68fe2ab1d2a9ec2260824389689b6d0dc48f4a0",
+      "lastIntegrationReceipt": "promise-return-resources-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseProvenance.kt",
+      "sha256": "711b1befb1d3a379102542dcfdbdb5cf4b1bd3caddd9e5d55fbe66546940d227",
+      "lastIntegrationReceipt": "promise-return-resources-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseStorageV1.kt",
+      "sha256": "7b4957b59eae0f1330d2e2adfe2af85976454bca4dfccefb36b433d455467c41",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnHandler.kt",
+      "sha256": "a8eb8a88aae56d7626d1a577059f624bf357566af40e9dabf76ac2074af7f0c2",
+      "lastIntegrationReceipt": "promise-return-resources-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnStorage.kt",
+      "sha256": "2de0fb1ad5947e3eda0ca3e20fb47581c03aab82cb79134533e53d89a5667733",
+      "lastIntegrationReceipt": "promise-return-resources-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesPreparation.kt",
+      "sha256": "36af44741e96c4f934f0374becf1c78d668c612ad2fa0fbe33029b03a57de2fa",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesPriceStorageV2.kt",
+      "sha256": "7dd3925ec1554fcbd765c0ddf16352fb437439fe53b9939f42254e3b0c253b90",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesReturnCaseSourceV1.kt",
+      "sha256": "898501e7992130fbe4c251508d35f4b764a0d0cb2183840b82457e0d73b384e5",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesReturnPolicyCapture.kt",
+      "sha256": "1615695fa6b8d47bf9708c796d6b08e9676849e5bb6e63f6f0c984a3516da567",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/core/database/src/androidMain/kotlin/com/ukkera/pos/database/AndroidLocalEmployeeEnrollmentConnection.kt",
+      "sha256": "a99d6d5e88dcef24fdfa86aba9b4b11332509c9fed051a78fe087ebf06bb2e49",
+      "lastIntegrationReceipt": "physical-wrapper-integrated.json"
+    },
+    {
+      "path": "apps/pos/core/database/src/androidMain/kotlin/com/ukkera/pos/database/AndroidOriginalPhysicalEmployeeEnrollment.kt",
+      "sha256": "405021321599b731fdff20f9effb263f82f5b42e020c1992fac067c07f04a2e5",
+      "lastIntegrationReceipt": "physical-wrapper-integrated.json"
+    },
+    {
+      "path": "apps/pos/core/database/src/androidMain/kotlin/com/ukkera/pos/database/AndroidRuntimeHistoryStartup.kt",
+      "sha256": "5dcab026ca4b7f1cd623a5583c82ac48e2731515608afaf71de7d5fb489ca0b0",
+      "lastIntegrationReceipt": "shutdown-integrated.json"
+    },
+    {
+      "path": "apps/pos/core/database/src/androidMain/kotlin/com/ukkera/pos/database/AndroidSelfOwnedMasterService.kt",
+      "sha256": "bcd43fb78d08a81a49bf136c73e62e888e0643b059c3e1a0bc7c60cdf5ec9833",
+      "lastIntegrationReceipt": "physical-wrapper-integrated.json"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+      "sha256": "75362c284894d74187f28bf083caeb7f4ff1a6859a5a019ba975e884350a8125",
+      "lastIntegrationReceipt": "shutdown-integrated.json"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/MasterRoomDatabase.kt",
+      "sha256": "3a5e7adbd580542bccf63273c6228ea1d2f7a804dd8c45b71f2554bf7db95a81",
+      "lastIntegrationReceipt": "shutdown-integrated.json"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/NativeOriginalIntake.kt",
+      "sha256": "c03a5e460dc165fcc448a642252a13a7ab3785ab716a2cc59e13f64738f17ed6",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/OriginalPhysicalEmployeeEnrollment.kt",
+      "sha256": "02541d89ae8d5d319aea74a017f0b36603a2c85c969724fe1e2fdb5b2e005802",
+      "lastIntegrationReceipt": "physical-wrapper-integrated.json"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomRuntimeHistoryOwner.kt",
+      "sha256": "d477f93f8f538d19e29e568ccd8c18498d1b0674ae88922958a639da398b0ce0",
+      "lastIntegrationReceipt": "shutdown-receiver-integrated.json"
+    },
+    {
+      "path": "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidOwnedInstallationWork.kt",
+      "sha256": "05c7424e32027b2ef01404f756c894364d2fad59c19505eb53f69524afe76f7a",
+      "lastIntegrationReceipt": "shutdown-integrated.json"
+    },
+    {
+      "path": "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidSelfOwnedInstallationOwner.kt",
+      "sha256": "5244ac492b44d6b79a23f20491551702235bf3472c1983f90cd136249b40b8c0",
+      "lastIntegrationReceipt": "shutdown-integrated.json"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/SelfOwnedNativeHistoryCustody.kt",
+      "sha256": "78a4521e4479b7ed109ff1dd2b59636d2cebc520a837f7eac4ac8c6969bfbee6",
+      "lastIntegrationReceipt": "shutdown-integrated.json"
+    },
+    {
+      "path": "apps/pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/Collections.kt",
+      "sha256": "a68cad38b9da3a1ac5c255c13948dd678c31c78c375dd3b820834641de8edfb5",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/FoodFinancial.kt",
+      "sha256": "3aa78079ce7e662844078dc2c6f4846da1db0efe9f978da50def10e63d8a0b8a",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/FoodRefundCashHistory.kt",
+      "sha256": "7b594311d71191c3d5e685d0e4fa5f771d752071aa94051046b0271a5c089ac8",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/Orders.kt",
+      "sha256": "6620c61e4e11a2cf1c09e9608f4dbf72a9cbc7e5832cd4ec8a0569a747ed5f66",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/SalesSnapshotCodec.kt",
+      "sha256": "153325955ffa2861ba4c2f9a30e36d1c821d4a7fd38ca78c5bcc20cd35d270c5",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/SalesSnapshotLinks.kt",
+      "sha256": "5713502e3de4d6d52483e274b145752590a38a53979e21ac6019d116718fa1ef",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/StoredOrderSnapshots.kt",
+      "sha256": "b3900838ceaee57c01ec114350eaf3e98bdb3fc409cb50f9ab44811970b0a0b5",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/StoredReceiptSnapshots.kt",
+      "sha256": "431fa4e10e0ff547738a73de3bfd52cae8a1ec025ef38f7b37746233d4536177",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+      "sha256": "aa260b49c2411151192946518725947d5d4ef881f2484f89a6b3873aae2019c9",
+      "lastIntegrationReceipt": "food-refund-reports-integrated.json"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalCompanyCatalogPublications.kt",
+      "sha256": "3df5a57ccbfb290c641a4c5cbde318d8781e8792dd76a411658549b5d87966d2",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalFoodRefundPhysicalContracts.kt",
+      "sha256": "e99b700ff20e8d7a9f6d6881ffddac1ce984474c65e9655baac6244e0007a1df",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalRetailPhysicalContracts.kt",
+      "sha256": "7fd1621630641fedfa3470d0570d099ae8048f7150e91bc0abc4d428c7a5160d",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalRetailPhysicalController.kt",
+      "sha256": "c318c02a205c8ec9deed798431b921077864c3e8283ad39239f29862e2d250b5",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "sha256": "752c1a5b50a71710a5e83c4a98cfe5200d2dec723437cb10310d80c1561fc637",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalBranchReportScreen.kt",
+      "sha256": "226fa0fbf3485aa8a3ed6e1ead2739a9e120c4d4766ee317ae1d3114399934d0",
+      "lastIntegrationReceipt": "food-refund-reports-integrated.json"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalCompanyCatalogPublicationCard.kt",
+      "sha256": "58057d7af4a561017cdaa3706d427cd986fb30c3932682000e3d37fe4e5771dc",
+      "lastIntegrationReceipt": "promise-capture-integrated.json"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalFoodRefundPhysicalPanel.kt",
+      "sha256": "00096bfe8b2d937c149ababc5ff304bbc6158fdcfa4a6b78f1e505561a138fe1",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalRetailPhysicalScreen.kt",
+      "sha256": "36cf9a8f971e903a65c9f84ca8a20cd80d2b013819efd9ba15dbc5321e689dbe",
+      "lastIntegrationReceipt": "food-refund-integrated.json"
+    }
+  ]
+}

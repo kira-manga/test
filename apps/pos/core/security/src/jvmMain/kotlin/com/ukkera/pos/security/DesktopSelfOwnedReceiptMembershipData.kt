@@ -154,11 +154,49 @@ internal class DesktopSelfOwnedReceiptMembershipData(
         }
     }
 
+    override suspend fun appendBatch(blocks: List<ByteArray>): List<ByteArray> {
+        input(blocks.size in 1..SelfOwnedNativeReceiptMembershipData.MAX_APPEND_BLOCKS &&
+            blocks.all { it.size in 1..MAX_BLOCK } &&
+            blocks.sumOf { it.size.toLong() } <= SelfOwnedNativeReceiptMembershipData.MAX_APPEND_BYTES)
+        return dataWork { token ->
+            val copied = ArrayList<ByteArray>(blocks.size)
+            try { for (block in blocks) copied += block.copyOf() }
+            catch (failure: Throwable) { copied.forEach { it.fill(0) }; throw failure }
+            task(token, clear = { copied.forEach { it.fill(0) } },
+                dispose = { ids -> ids.forEach { it.fill(0) } }) {
+                val ids = ArrayList<ByteArray>(copied.size)
+                try {
+                    for (block in copied) {
+                        work.requireActive()
+                        ids += appendNative(block, token)
+                    }
+                    ids
+                } catch (failure: Throwable) { ids.forEach { it.fill(0) }; throw failure }
+            }
+        }
+    }
+
     override suspend fun read(blockId: ByteArray): ByteArray {
         input(blockId.size == ID_BYTES)
         return dataWork { token ->
             val copied = blockId.copyOf()
             task(token, clear = { copied.fill(0) }, dispose = { it.fill(0) }) { readNative(copied, token) }
+        }
+    }
+
+    override suspend fun readPair(firstId: ByteArray, secondId: ByteArray): Pair<ByteArray, ByteArray> {
+        input(firstId.size == ID_BYTES && secondId.size == ID_BYTES)
+        return dataWork { token ->
+            val first = firstId.copyOf()
+            val second = secondId.copyOf()
+            task(token, clear = { first.fill(0); second.fill(0) },
+                dispose = { (left, right) -> left.fill(0); right.fill(0) }) {
+                val left = readNative(first, token)
+                try {
+                    val right = readNative(second, token)
+                    left to right
+                } catch (failure: Throwable) { left.fill(0); throw failure }
+            }
         }
     }
 
@@ -245,7 +283,7 @@ internal class DesktopSelfOwnedReceiptMembershipData(
         var id: ByteArray? = null
         var delivered = false
         try {
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            val cipher = desktopReceiptAesGcm.get()
             cipher.init(Cipher.ENCRYPT_MODE, requireNotNull(encryptionKey), GCMParameterSpec(128, nonce))
             cipher.updateAAD(aad)
             val encrypted = cipher.doFinal(bytes).also { envelope = it }
@@ -282,7 +320,7 @@ internal class DesktopSelfOwnedReceiptMembershipData(
             readExact(encrypted, coordinate.offset + HEADER_BYTES, token)
             val aad = aad(coordinate.offset, coordinate.sequence, size).also { associated = it }
             val nonce = nonce(coordinate.sequence).also { initialization = it }
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            val cipher = desktopReceiptAesGcm.get()
             cipher.init(Cipher.DECRYPT_MODE, requireNotNull(encryptionKey), GCMParameterSpec(128, nonce))
             cipher.updateAAD(aad)
             val value = cipher.doFinal(encrypted).also { plaintext = it }
@@ -319,7 +357,7 @@ internal class DesktopSelfOwnedReceiptMembershipData(
     private fun locatorTag(offset: Long, sequence: Long): ByteArray {
         val coordinate = buffer(20).putInt(ID_DOMAIN).putLong(offset).putLong(sequence).array()
         return try {
-            val mac = Mac.getInstance("HmacSHA256")
+            val mac = desktopReceiptHmac.get()
             mac.init(requireNotNull(locatorKey))
             mac.update(requireNotNull(resourceId))
             val digest = mac.doFinal(coordinate)
@@ -475,5 +513,7 @@ internal class DesktopSelfOwnedReceiptMembershipData(
         const val MAX_BLOCK = SelfOwnedNativeReceiptMembershipData.MAX_BLOCK_BYTES
         const val ID_DOMAIN = 1
         const val PAYLOAD_DOMAIN = 2
+        val desktopReceiptAesGcm: ThreadLocal<Cipher> = ThreadLocal.withInitial { Cipher.getInstance("AES/GCM/NoPadding") }
+        val desktopReceiptHmac: ThreadLocal<Mac> = ThreadLocal.withInitial { Mac.getInstance("HmacSHA256") }
     }
 }

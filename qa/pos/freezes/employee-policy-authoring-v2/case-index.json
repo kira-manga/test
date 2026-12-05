@@ -1,0 +1,779 @@
+{
+  "version": 2,
+  "status": "CANDIDATE",
+  "counts": {
+    "cases": 45,
+    "vectors": 174,
+    "by_kind": {
+      "controlled": {
+        "cases": 26,
+        "vectors": 113
+      },
+      "production": {
+        "cases": 14,
+        "vectors": 56
+      },
+      "owner_manual": {
+        "cases": 5,
+        "vectors": 5
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "EPA-C01",
+      "kind": "controlled",
+      "title": "Exact complete English/Arabic review",
+      "variants": [
+        "english",
+        "arabic"
+      ],
+      "fixture": "replacement_policy",
+      "actions": "Enter exact branch, employee, expected 7 and replacement 8, all three grants and their complete values; prepare once; inspect the bound review.",
+      "expected": "Review identifies the exact target, predecessor 7, successor 8, all three grants, OWN_ONLY, named subject, both target IDs, ALLOW, null delegation ceilings, EGP 50.00, 10.00%, cap 2, throttle 2/2000/8000/10000 and approval 120000/{DISCOUNT}. No CASH_OPEN or former ANY_OWNER grant is inherited. No signing, activation or head employee login follows.",
+      "requirements": "PC User journey; PC Existing public policy fields; PC Scope and grant value representation; CFG-01/03; UX-05; Q-UX-01/02",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C02",
+      "kind": "controlled",
+      "title": "Incomplete input never becomes a complete review",
+      "variants": [
+        "scope",
+        "actorId",
+        "expectedPredecessor",
+        "revision",
+        "grants",
+        "sessionPolicy",
+        "throttlePolicy"
+      ],
+      "fixture": "replacement_policy with exactly one listed member omitted",
+      "actions": "For each named member, attempt prepare. approvalPolicy null/absence is covered separately and is not treated as a mandatory non-null member.",
+      "expected": "No eligible complete review, approval or activation is produced; identify unresolved input safely. No hidden/default grant or limitless policy fills the gap. If a dispatched native rejection occurs, retain its original rather than claiming it never existed; this oracle does not prescribe which layer first rejects malformed input.",
+      "requirements": "PC User journey; PC Existing public policy fields; CFG-08; Q-SEC-07",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C03",
+      "kind": "controlled",
+      "title": "Numeric public boundaries",
+      "variants": [
+        "minimum_values",
+        "maximum_values",
+        "cap_zero",
+        "cap_seventeen",
+        "free_minus_one",
+        "free_six",
+        "initial_999",
+        "initial_60001",
+        "maximum_below_initial",
+        "maximum_86400001",
+        "timeout_999",
+        "timeout_300001",
+        "approval_zero",
+        "approval_600001"
+      ],
+      "fixture": "profiles and numeric_invalid",
+      "actions": "Use each exact profile or one-field patch. Prepare and inspect valid profiles; submit each invalid value.",
+      "expected": "Both complete valid profiles are transmitted/reviewed without numeric conversion or clamping when the controlled owner confirms them. Each invalid profile is ineligible for success/approval/activation; no accepting bound, clamp, omitted field or wrap is substituted. A controlled confirmation proves controller behavior only.",
+      "requirements": "PC Existing public policy fields; Q-SEC-07",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C04",
+      "kind": "controlled",
+      "title": "Replacement is exactly the next representable revision",
+      "variants": [
+        "same_revision",
+        "skipped_revision",
+        "zero_revision",
+        "exhausted_wrap",
+        "exhausted_plus_one"
+      ],
+      "fixture": "initial_policy and numerical_derivations",
+      "actions": "With predecessor 7 request respectively 7, 9 and 0. With actual exhausted predecessor 9223372036854775807 attempt wrapped -9223372036854775808 or text 9223372036854775808.",
+      "expected": "Every request is rejected/ineligible without a replacement review or activation. Exhaustion remains exhaustion; neither negative nor zero is a successor. No native request is fabricated from an unrepresentable number.",
+      "requirements": "PC Existing public policy fields; CFG-02; Q-RES-12",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C05",
+      "kind": "controlled",
+      "title": "Grant and set inputs retain public constraints",
+      "variants": [
+        "unknown_permission",
+        "wrong_tenant",
+        "wrong_subject",
+        "negative_amount",
+        "percentage_minus_one",
+        "percentage_10001",
+        "finite_and_no_ceiling",
+        "empty_target_set",
+        "target_set_257",
+        "grants_1025",
+        "unknown_self_action"
+      ],
+      "fixture": "grant_invalid one patch at a time",
+      "actions": "Patch the discount grant, target set, complete grant list or self-action set as named; all other data stays exact.",
+      "expected": "Reject the invalid input safely; no cross-tenant/subject grant, negative amount, out-of-range percentage, simultaneous finite/unlimited amount, empty non-null target, 257-target set, 1025-grant list or unknown action is accepted. No hidden grants or unlimited defaults. Invalid generated action names are rejection fixtures only.",
+      "requirements": "PC Scope and grant value representation; PC Existing public policy fields; OWN-01; CFG-03/08; Q-SEC-05/07",
+      "network_profiles": "N2",
+      "required_vocabulary_subruns": {
+        "unknown_permission": [
+          {
+            "id": "unknown_action",
+            "fixture": "grant_invalid.unknown_permission",
+            "action": "Retain and execute the original unknown-action rejection input and all its existing assertions unchanged."
+          },
+          {
+            "id": "unknown_verb_read",
+            "fixture": "grant_invalid.unknown_verb_read",
+            "patch_target": "/replacement_policy/grants/2/permission",
+            "action": "Replace only this permission with ORDER_READ/READ and submit through the existing assigned input boundary; retain every other replacement_policy field.",
+            "expected": "READ is not an admitted verb. Reject the unchanged ORDER_READ/READ input safely; do not coerce READ to PERFORM, omit the grant or produce an eligible policy review, approval or activation. Retain the original active complete policy, grants, session authority and protected business baseline, allowing only the original permitted audit, retained history and throttle changes.",
+            "binding_limit": "Use an existing genuine supported boundary. If the literal unknown code is unrepresentable there, record this subrun NOT RUN or BLOCKED with that exact limitation; do not add a parser/procedure, normalize it into a valid verb or claim native rejection from controlled evidence."
+          }
+        ]
+      }
+    },
+    {
+      "id": "EPA-C06",
+      "kind": "controlled",
+      "title": "Empty, absent and explicit limit semantics",
+      "variants": [
+        "empty_complete",
+        "null_approval",
+        "zero_ceilings",
+        "explicit_no_ceiling",
+        "missing_monetary_limit"
+      ],
+      "fixture": "profiles",
+      "actions": "Prepare each exact complete profile and inspect the controlled owner's exact outcome. For missing_monetary_limit exercise a conclusive rejection and, separately, an exact review that leaves the CASH_OPEN bound visibly unresolved.",
+      "expected": "Empty grants stay empty. Null/absent approval means none, without inherited or wildcard self-approval. Zero amount/percentage ceilings are visible zero. Explicit no-ceiling is EGP-specific, with no simultaneous finite amount. Missing amount/no-ceiling never displays or grants infinity: rejection stays rejection; a retained exact unresolved review identifies the missing bound. No policy change creates additional admission, credential or token-lifetime changes.",
+      "requirements": "PC User journey; PC Existing public policy fields; PC Scope and grant value representation; CFG-04/08",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C07",
+      "kind": "controlled",
+      "title": "One preparation original",
+      "variants": [
+        "duplicate_prepare"
+      ],
+      "fixture": "replacement_policy and journey",
+      "actions": "Hold the accepted preparation pending; invoke prepare again for the same view/original; deliver its exact matching response.",
+      "expected": "Only one original preparation/action is owned; duplicate input cannot allocate a replacement or auto-sign/activate. The exact retained original opens the review.",
+      "requirements": "PC User journey; PC Failure and recovery; Q-RES-02; Q-NAV-03",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C08",
+      "kind": "controlled",
+      "title": "Conclusive preparation failures",
+      "variants": [
+        "denied",
+        "stale",
+        "wrong_owner",
+        "unavailable_before_submission"
+      ],
+      "fixture": "replacement_policy",
+      "actions": "Return a conclusive native denied/stale/wrong-owner outcome; separately make the original owner unavailable before any submission.",
+      "expected": "No success or eligible different review. Denied/stale/wrong-owner responses preserve any original already owned. Known unavailability before submission creates no claimed native work. No implicit reprepare, approval or activation.",
+      "requirements": "PC Failure and recovery; CFG-02/03; Q-SEC-04/05",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C09",
+      "kind": "controlled",
+      "title": "Review identity must match the whole original",
+      "variants": [
+        "wrong_scope",
+        "wrong_employee",
+        "wrong_predecessor",
+        "wrong_successor",
+        "wrong_definition",
+        "wrong_request_action"
+      ],
+      "fixture": "replacement_policy and journey",
+      "actions": "Deliver a review with one mismatching item: branch B, employee_other, predecessor 6, successor 9, amount 4000 instead of 5000, or the alternate original request/action.",
+      "expected": "Do not open or confirm it as the selected original. No matching-looking partial tuple, refreshed definition or newer action silently replaces the exact original. No secret, signing or activation is requested against it.",
+      "requirements": "PC User journey; PC Failure and recovery; CFG-02; Q-SEC-05/09",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C10",
+      "kind": "controlled",
+      "title": "Unknown preparation retains what is actually known",
+      "variants": [
+        "response_lost",
+        "exception_after_possible_dispatch"
+      ],
+      "fixture": "replacement_policy and journey",
+      "actions": "Accept possible preparation dispatch, then lose its response or receive an inconclusive error. Inspect/reenter/recover explicitly.",
+      "expected": "Keep the original request and outcome uncertainty. An action not yet learned from native history is not invented. Lookup selects that original; no new preparation, signature or activation is automatically issued.",
+      "requirements": "PC Failure and recovery; REL-03/04; UX-06; Q-RES-02",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C11",
+      "kind": "controlled",
+      "title": "Approval requires the separate explicit decision",
+      "variants": [
+        "inspect_cancel",
+        "explicit_approve"
+      ],
+      "fixture": "prepared exact original",
+      "actions": "First inspect/cancel the approval presentation without approving. Separately explicitly approve the exact prepared original with caller buffer.",
+      "expected": "Inspection/cancel makes zero signing calls. Explicit approval uses the exact original purpose/action/definition and named head; it does not activate or sign the head in as an employee. Caller buffer is cleared in both paths.",
+      "requirements": "PC User journey; PC Failure and recovery; CFG-02/04; UX-07; Q-SEC-05",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C12",
+      "kind": "controlled",
+      "title": "Wrong proof identity cannot authorize this policy",
+      "variants": [
+        "wrong_head",
+        "wrong_purpose",
+        "wrong_action",
+        "wrong_definition",
+        "wrong_subject"
+      ],
+      "fixture": "prepared exact original",
+      "actions": "Offer an approval result/proof for other_head, another existing purpose, alternate action, amount 4000 or employee_other, respectively.",
+      "expected": "No valid approval/activation state for the selected original; retained matching original is unchanged. No local head employee session or authority is inferred from a supplied head ID/proof. Native cryptographic verification remains a production obligation.",
+      "requirements": "PC User journey; PC Failure and recovery; OWN-01; CFG-02/03/04; Q-SEC-05/09",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C13",
+      "kind": "controlled",
+      "title": "Approved is separate from activated; known failures stay failures",
+      "variants": [
+        "approved",
+        "denied",
+        "expired",
+        "stale"
+      ],
+      "fixture": "prepared exact original",
+      "actions": "Return the exact approved original, or conclusive denied/expired/stale approval. Observe subsequent presentation and calls.",
+      "expected": "Approved displays only exact approved state and requires a later explicit activation. Failures never display approved or activated success. No automatic signing retry. Buffers are zero and protected caller identity/custody is unchanged.",
+      "requirements": "PC User journey; PC Failure and recovery; CFG-02/04; UX-07; Q-SEC-05",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C14",
+      "kind": "controlled",
+      "title": "Unknown approval never re-signs itself",
+      "variants": [
+        "lost_reply",
+        "inconclusive_after_start"
+      ],
+      "fixture": "prepared exact original",
+      "actions": "Approval may have started; lose the reply or return an inconclusive error; invoke original inspection and navigation recovery.",
+      "expected": "Retain original action and any existing approval-attempt identity; label uncertainty. Inspection cannot sign again, allocate another original, activate, renew approval expiry or fabricate completion. Caller buffer is zero.",
+      "requirements": "PC Failure and recovery; REL-04; UX-06; Q-RES-02",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C15",
+      "kind": "controlled",
+      "title": "Explicit activation uses the approved original",
+      "variants": [
+        "no_confirmation",
+        "explicit_confirmation",
+        "edited_newer_definition"
+      ],
+      "fixture": "approved exact original",
+      "actions": "Observe approved state without confirmation; explicitly confirm once; separately edit amount to 4000 or present successor 9 before confirming the old approval.",
+      "expected": "No confirmation produces zero activation calls. Confirmation submits the original approved complete definition with expected 7/replacement 8. Edited/newer definition cannot inherit the old approval or be silently substituted; no success for it.",
+      "requirements": "PC User journey; CFG-02; Q-SEC-05; Q-RES-01",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C16",
+      "kind": "controlled",
+      "title": "Activation failures cannot become success",
+      "variants": [
+        "denied",
+        "stale",
+        "wrong_owner",
+        "unavailable"
+      ],
+      "fixture": "approved exact original",
+      "actions": "Invoke explicit activation and supply each conclusive native failure.",
+      "expected": "No activated success or substituted review. Original identity/history stays available for its permitted recovery. No replacement request, renewed signature or hidden retry. Rejected activation changes no employee policy, grant, session authority, credential, admission or business state.",
+      "requirements": "PC Failure and recovery; OWNER-MASTER; CFG-02/03/05; Q-SEC-06/09",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C17",
+      "kind": "controlled",
+      "title": "Unknown activation keeps its original",
+      "variants": [
+        "response_lost",
+        "still_owned_in_progress"
+      ],
+      "fixture": "approved exact original",
+      "actions": "Explicitly activate; lose the reply or retain actual in-progress native work; inspect/reenter.",
+      "expected": "Unknown/pending remains unknown/pending until exact native lookup resolves it. No success from local approved UI, no cancellation fiction, no fresh activation, no signature renewal and no alternative original.",
+      "requirements": "PC Failure and recovery; REL-03/04; UX-06; Q-RES-02",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C18",
+      "kind": "controlled",
+      "title": "Exact lookup reports native history without executing",
+      "variants": [
+        "prepared",
+        "approved",
+        "activated",
+        "rejected",
+        "in_progress",
+        "not_recorded",
+        "unavailable"
+      ],
+      "fixture": "same bound original",
+      "actions": "Issue explicit original lookup and return the named exact-history state, keeping all known identities and definition bound.",
+      "expected": "Prepared/approved may expose their exact review and only separately explicit currently authorized next decisions. Activated exposes the exact stored original result, not a new activation. Rejected remains the original rejection. In-progress stays pending. Not-recorded and unavailable cannot prove a possibly owned attempt canceled or completed. Every variant makes zero prepare/sign/activate calls and zero authority renewal.",
+      "requirements": "PC Failure and recovery; DOMAIN 5.2/5.3; REL-04; CFG-05; Q-RES-02; Q-SEC-09",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C19",
+      "kind": "controlled",
+      "title": "Wrong lookup cannot take over the selected original",
+      "variants": [
+        "wrong_identity",
+        "wrong_target",
+        "wrong_definition",
+        "wrong_owner"
+      ],
+      "fixture": "same bound original",
+      "actions": "Return alternate original, branch-B/other employee target, amount 4000 definition or owner-B reply.",
+      "expected": "No success/eligible review for the selected original, no payload/identity replacement and no target disclosure in owner B's view. Original outcome uncertainty remains when no matching authoritative result exists.",
+      "requirements": "PC Failure and recovery; OWN-01/02; Q-SEC-04/09",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C20",
+      "kind": "controlled",
+      "title": "Clear caller secret on every accepted/rejected category",
+      "variants": [
+        "accepted",
+        "invalid_input",
+        "busy",
+        "wrong_owner",
+        "credential_denied",
+        "locked_retired",
+        "unknown_error",
+        "presentation_cancel"
+      ],
+      "fixture": "secret_fixture and tail_variant",
+      "actions": "Supply the exact nonzero caller buffer to each named admission/terminal path, including pending native work and the 24-byte tail variant.",
+      "expected": "All caller-owned bytes are zero after acceptance/rejection and on every terminal path, including unused tail bytes. No raw marker is retained in presentation, saved state, definition, pending metadata or logs. Cleanup does not imply native-owned work cancellation. Native protected credential facilities may own their required secure work.",
+      "requirements": "PC Failure and recovery; Q-SEC-03/08; Q-NAV-07",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C21",
+      "kind": "controlled",
+      "title": "Lock clears presentation without closing native writer",
+      "variants": [
+        "idle",
+        "approval_owned",
+        "activation_owned"
+      ],
+      "fixture": "original owner A",
+      "actions": "Lock while idle, approval is natively owned or activation is natively owned; observe cleared view and subsequent callbacks.",
+      "expected": "No policy/head secret is visible and no action is admitted from the locked view. Do not call lock a native cancellation or silently close the authoritative writer. Already owned native original stays recoverable outside presentation; late result cannot reopen protected content.",
+      "requirements": "PC Failure and recovery; OWN-02; CASH-06; REL-07; UX-07; Q-NAV-07",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C22",
+      "kind": "controlled",
+      "title": "Navigation preserves exact critical-operation recovery",
+      "variants": [
+        "unsubmitted",
+        "prepared_approved",
+        "unknown"
+      ],
+      "fixture": "original owner A",
+      "actions": "Use Back/close/reentry at each named stage; observe any applicable leave guard.",
+      "expected": "No navigation auto-prepares/signs/activates or retags an original. Known unsubmitted input has no native success. Prepared/approved native originals remain their own history. Unknown work retains original and explicit recovery status. Required leave guards are honored; the contract does not prescribe one universal route outcome.",
+      "requirements": "PC Failure and recovery; UX-06; Q-NAV-04/05/07",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C23",
+      "kind": "controlled",
+      "title": "Account and native-owner retirement isolate views",
+      "variants": [
+        "employee_switch",
+        "setup_owner_replaced",
+        "native_owner_retired"
+      ],
+      "fixture": "owner A, owner B and branch-B account",
+      "actions": "Retire the presentation session/connection or switch to the other employee/owner while an original is retained.",
+      "expected": "Clear old target policy, head input and private state. New view cannot adopt old pending metadata, approval or success. Original history retains its original attribution and may only be recovered through a permitted exact-original path. No prior grant restores current authority.",
+      "requirements": "PC Failure and recovery; OWNER-MASTER; OWN-01/02; Q-SEC-04/09; Q-NAV-07",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C24",
+      "kind": "controlled",
+      "title": "Late replies never cross the view boundary",
+      "variants": [
+        "prepare_late",
+        "approve_late",
+        "activate_late"
+      ],
+      "fixture": "owner A original",
+      "actions": "After the named stage starts, lock/retire owner A and open owner B; deliver A's successful late reply; later restore A and explicitly look up the original.",
+      "expected": "B sees no A policy/head secret or A success, and receives no next-stage call. A's explicit currently authorized lookup may expose the matching retained original. Old callbacks cannot dispose a new owner's guard or resurrect A's presentation.",
+      "requirements": "PC Failure and recovery; OWN-02; UX-06; Q-NAV-03/07/09",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C25",
+      "kind": "controlled",
+      "title": "Saved state is safe and cold recovery is explicit",
+      "variants": [
+        "saved_state",
+        "cold_recreation"
+      ],
+      "fixture": "original pending policy",
+      "actions": "Inspect serialized presentation/route/pending state; recreate controller/application entry state.",
+      "expected": "No raw head secret or complete protected policy is exposed through another owner's saved/restored view. Cold recreation requires current authentication/owner validation before protected presentation; route identifiers alone are not authority. No auto-sign/activate or false original result. Genuine process/history recovery is specified in P05/P13.",
+      "requirements": "PC Failure and recovery; OWN-02; REL-04; Q-NAV-01/06/07",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-C26",
+      "kind": "controlled",
+      "title": "Duplicate submission remains bounded",
+      "variants": [
+        "one_hundred_thousand"
+      ],
+      "fixture": "one pending original",
+      "actions": "While the same preparation is pending, submit 100000 duplicate UI intents, restart collectors/reenter the same selected original, then dispose the old presentation.",
+      "expected": "One owned preparation/action and no extra signing/activation or replay. Pending presentation work remains bounded rather than retaining one task per duplicate. Old disposal cannot remove the new guard. This establishes controller bounds only.",
+      "requirements": "PC Failure and recovery; Q-NAV-03/09",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-P01",
+      "kind": "production",
+      "title": "Complete installed native/Master workflow",
+      "variants": [
+        "one_device",
+        "master_with_client"
+      ],
+      "fixture": "initial_policy → replacement_policy",
+      "actions": "Through the installed local app and original native setup owner, enter/review, explicitly approve with the named head, then separately activate. Run employee work through the protected same-device adapter or real admitted P2pKit client respectively. Read current policy/history through a fresh production connection.",
+      "expected": "Preparation and approval retain exact originals without changing active revision 7. Activation durably changes only the complete approved policy to revision 8: all three exact grants, all bounds/targets, cap/throttle/approval fields. Review works in English and Arabic. No head employee login, credential change, extra admission or token-lifetime change. Client current behavior matches revision 8 without a central service.",
+      "requirements": "PC User journey/Verification; COMPANY 1/7/8; CFG-01/02/03/04/05/08; UX-04/05/07; Q-DB-03; Q-SEC-02/04/06; Q-UX-01/02/03",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-P02",
+      "kind": "production",
+      "title": "Native validates actual target, predecessor and complete values",
+      "variants": [
+        "stale_predecessor",
+        "wrong_branch",
+        "unknown_employee",
+        "wrong_grant_subject",
+        "same_original_changed_data",
+        "cap_seventeen",
+        "maximum_below_initial",
+        "approval_zero",
+        "negative_amount",
+        "target_set_257",
+        "grants_1025",
+        "unknown_permission",
+        "exhausted_revision"
+      ],
+      "fixture": "initial_policy, replacement_policy, numeric_invalid and grant_invalid",
+      "actions": "Invoke the genuine existing authoring boundary with expected 7 while actual predecessor is 8, with branch B, a nonexistent employee ID, wrong named subject, or an already retained original with amount changed to 4000. Independently invoke the eight named exact invalid-value fixtures: cap 17; maximum delay 1999 below initial 2000; approval lifetime 0; amount -1; 257 targets; 1025 grants; unknown permission; or exhausted actual predecessor 9223372036854775807 with attempted overflow/wrap. Use genuine supported input boundaries; do not fabricate a new remote procedure or accepting parser.",
+      "expected": "Current native/Master data independently rejects stale/wrong target/subject, payload mismatch or invalid complete values. No alternative review, clamp, wrap, accepting default or policy activation; current complete policy and affected business/session authority unchanged. Preserve original matching history and permitted audit/throttle changes. Supplied identity is never authority.",
+      "requirements": "PC User journey/Failure and recovery; DOMAIN 5.2/5.4; OWN-01; CFG-02/03; Q-SEC-05/09; Q-RES-02",
+      "network_profiles": "N2/N4",
+      "required_vocabulary_subruns": {
+        "unknown_permission": [
+          {
+            "id": "unknown_action",
+            "fixture": "grant_invalid.unknown_permission",
+            "action": "Retain and execute the original unknown-action rejection input and all its existing assertions unchanged."
+          },
+          {
+            "id": "unknown_verb_read",
+            "fixture": "grant_invalid.unknown_verb_read",
+            "patch_target": "/replacement_policy/grants/2/permission",
+            "action": "Replace only this permission with ORDER_READ/READ and submit through the existing assigned input boundary; retain every other replacement_policy field.",
+            "expected": "READ is not an admitted verb. Reject the unchanged ORDER_READ/READ input safely; do not coerce READ to PERFORM, omit the grant or produce an eligible policy review, approval or activation. Retain the original active complete policy, grants, session authority and protected business baseline, allowing only the original permitted audit, retained history and throttle changes.",
+            "binding_limit": "Use an existing genuine supported boundary. If the literal unknown code is unrepresentable there, record this subrun NOT RUN or BLOCKED with that exact limitation; do not add a parser/procedure, normalize it into a valid verb or claim native rejection from controlled evidence."
+          }
+        ]
+      }
+    },
+    {
+      "id": "EPA-P03",
+      "kind": "production",
+      "title": "Real named-head approval stays purpose-bound",
+      "variants": [
+        "correct_head",
+        "wrong_named_head",
+        "other_purpose_action",
+        "changed_definition",
+        "expired_revoked_authority"
+      ],
+      "fixture": "prepared exact original",
+      "actions": "Use actual protected head authentication/approval verification. For mismatches supply another retained purpose/action or changed definition; for current denial expire/revoke actual authorizing authority before the authoritative approval/activation cut.",
+      "expected": "Only the exact currently permitted named head/purpose/action/definition approves this original. No head employee session or cashier substitution occurs. Wrong, expired or revoked authority cannot approve/activate; no replay renews its validity. Stored approval alone never grants current authority.",
+      "requirements": "PC User journey; OWNER-MASTER; COMPANY 1; CFG-02/03/04; UX-07; Q-SEC-03/05/09",
+      "network_profiles": "N2/N4"
+    },
+    {
+      "id": "EPA-P04",
+      "kind": "production",
+      "title": "Complete replacement and activation are atomic",
+      "variants": [
+        "committed_complete"
+      ],
+      "fixture": "initial_policy → replacement_policy",
+      "actions": "Approve and explicitly activate; inspect authoritative policy, original result, audit/history and required durable state from a fresh connection, plus unrelated business/security baseline.",
+      "expected": "Exactly one revision advancement to 8 and the complete approved definition; no mixture of revision-7 grants/cap/throttle/approval with revision 8. Removed CASH_OPEN and ANY_OWNER authority are absent. Original result/attribution and activation are durably coherent; no unrelated money, stock, credentials, admission or token-lifetime edits.",
+      "requirements": "PC User journey/Verification; DOMAIN 5.2; CFG-03/05; REL-04; Q-DB-03; Q-SEC-06",
+      "network_profiles": "N2"
+    },
+    {
+      "id": "EPA-P05",
+      "kind": "production",
+      "title": "Real storage/response fault and restart recovery",
+      "variants": [
+        "prepare_committed_reply_lost",
+        "approval_committed_reply_lost",
+        "activation_committed_reply_lost",
+        "activation_precommit_failure"
+      ],
+      "fixture": "same original per stage",
+      "actions": "Inject genuine response loss after each named durable native stage. Terminate/restart before recovery. For activation precommit failure, enumerate each meaningful actual write/fault cut, including supported storage-full/I/O failure, and recover from a fresh process/connection.",
+      "expected": "Postcommit lookup returns the same prepared action, exact approval or committed revision-8 result respectively, without reprepare/resign/reactivate or repeated effects. Before committed activation, revision 7 remains complete and no success is claimed; retained prepare/approval history and uncertainty remain honest. All durable activation effects/result/history are all-or-none. Native cut enumeration is mandatory and reported separately from named-vector counts.",
+      "requirements": "PC Failure and recovery/Verification; DOMAIN 5.2/5.3; REL-04/10; UX-06; Q-DB-03/04/06; Q-RES-02",
+      "network_profiles": "N2/N4/N5"
+    },
+    {
+      "id": "EPA-P06",
+      "kind": "production",
+      "title": "Duplicate and competing activation preserve expected versions",
+      "variants": [
+        "same_original_same_data",
+        "same_original_changed_data",
+        "two_distinct_originals"
+      ],
+      "fixture": "replacement_policy and competing_replacement",
+      "actions": "Deliver one approved original concurrently twice; retry its ID with amount 4000; separately race two distinct approved replacements of predecessor 7, one amount 5000 and one 4000.",
+      "expected": "Exact duplicate yields one stored result and policy revision 8. Same original/different definition is rejected without altering original. Two distinct replacements permit exactly one complete revision-8 winner; the loser conflicts with actual predecessor and cannot create revision 9. Capture both valid schedules, not a chosen winner.",
+      "requirements": "PC User journey; DOMAIN 5.2; CFG-02; Q-RES-01/02; Q-DB-03",
+      "network_profiles": "N2/N4"
+    },
+    {
+      "id": "EPA-P07",
+      "kind": "production",
+      "title": "Activation uses current authorizing state at commit",
+      "variants": [
+        "permission_revoked",
+        "session_revoked",
+        "device_retired",
+        "policy_revision_changed",
+        "activation_before_revocation"
+      ],
+      "fixture": "approved exact original",
+      "actions": "Use deterministic barriers around the actual authoritative cut. Revoke current authorizing permission/session/device or advance actual predecessor before activation commits; separately commit activation before revocation. Maintain the established connection and drop notifications.",
+      "expected": "Changes ordered before the cut deny fresh activation without policy effect. Changed predecessor conflicts. Activation ordered before revocation may commit exactly once and its compatible original result remains recoverable through a permitted route after revocation; recovery does not grant fresh work. Input head/employee IDs or old Client ACKs cannot override the actual cut.",
+      "requirements": "PC User journey/Verification; OWNER-MASTER; CFG-02/05; REL-04; Q-SEC-06/09; Q-RES-01",
+      "network_profiles": "N2/N3/N4"
+    },
+    {
+      "id": "EPA-P08",
+      "kind": "production",
+      "title": "Activated grants and both discount ceilings govern real work",
+      "variants": [
+        "discount_at_both_bounds",
+        "discount_above_amount",
+        "discount_above_percentage",
+        "removed_cash_open",
+        "wrong_owner_target",
+        "explicit_deny",
+        "missing_monetary_limit"
+      ],
+      "fixture": "numerical_derivations, replacement_policy, explicit_deny and missing_monetary_limit",
+      "actions": "After real activation issue direct authoritative operations using the exact order/discount fixtures; attempt removed CASH_OPEN using an old Client grant, read other_owner_order by direct ID, and read an own targeted order under explicit_deny. Exercise established RPC, reconnect and stale Client restart with notification loss. Separately submit missing_monetary_limit through the genuine owner: if it is rejected retain the current policy; if retained as an unresolved complete definition, attempt monetary authority only through its genuine permitted activation path.",
+      "expected": "5000/50000 = 1000 bp passes and yields exactly 45000 minor. 5001/60000 = 833.5 bp fails the 5000-minor ceiling, leaving 60000. 2100/20000 = 1050 bp fails percentage, leaving 20000. Removed/denied/other-owner access is rejected without cash custody, order or money mutation. Missing monetary bounds cannot yield unlimited CASH_OPEN authority; rejection leaves the prior active policy, while an activated unresolved bound still cannot authorize the monetary operation. Unrelated permitted ORDER_CREATE remains available. Current grant checks apply to affected queries/subscriptions/cache views; no missing ACK preserves old authority.",
+      "requirements": "PC User journey; OWNER-MASTER; COMPANY 1/2; OWN-03; CFG-01/03/05/06/08; Q-SEC-05/06; Q-RES-01",
+      "network_profiles": "N2/N3/N4/N7"
+    },
+    {
+      "id": "EPA-P09",
+      "kind": "production",
+      "title": "Session caps change without identity or custody fiction",
+      "variants": [
+        "cap_two",
+        "cap_one",
+        "move_device"
+      ],
+      "fixture": "initial cap 3 → replacement cap 2 → cap_one_after_eight",
+      "actions": "Keep two actual sessions, activate cap 2 and try a third; separately activate successor 9 with cap 1 while two sessions exist. Move an authorized session between admitted same-branch devices while an original result is pending.",
+      "expected": "No third concurrent interactive authority under cap 2 and no two concurrent interactive authorities under cap 1. All protected requests use current authority. The contract does not select which session survives. Movement preserves employee/branch and pending original attribution; no new head employee login or cash custody transition is invented.",
+      "requirements": "PC Existing public policy fields/Verification; OPERATIONAL 2; OWN-01/02; CASH-06; Q-SEC-03/04/06",
+      "network_profiles": "N2/N4/N5"
+    },
+    {
+      "id": "EPA-P10",
+      "kind": "production",
+      "title": "Exact throttle/approval persistence and existing throttle history",
+      "variants": [
+        "policy_values_restart",
+        "existing_throttled_state_restart"
+      ],
+      "fixture": "replacement_policy",
+      "actions": "Read all policy values after activation through a fresh production connection and process restart. Separately reach an actual native throttled state under its existing documented behavior, record the redacted authoritative state/cut, restart and retry before that state's permitted release.",
+      "expected": "Exact values 2/2000/8000/10000 and 120000/{DISCOUNT} survive unchanged, without widening self-approval to policies. Existing protected throttling state survives restart and does not become an accepting unthrottled default. No new backoff formula, attempt reset on policy change or session-survivor choice is assumed.",
+      "requirements": "PC Existing public policy fields; DOMAIN 4.2; COMPANY 1; CFG-04; Q-SEC-03; Q-DB-02",
+      "network_profiles": "N2/N5"
+    },
+    {
+      "id": "EPA-P11",
+      "kind": "production",
+      "title": "Real caller buffers and protected surfaces are clean",
+      "variants": [
+        "accepted",
+        "credential_denied",
+        "unknown_then_lock",
+        "early_owner_rejection"
+      ],
+      "fixture": "secret_fixture native binding",
+      "actions": "Supply ephemeral synthetic head credentials through the actual caller path for each named outcome. Check caller buffer, presentation/saved state, policy/pending records, redacted diagnostics and supported local backup surfaces.",
+      "expected": "Every caller byte is zero on acceptance/rejection and terminal exit. Raw synthetic credential marker is absent from forbidden surfaces and the next owner's view. Protected native verifier/key facilities remain genuine; hashing or redaction does not excuse a raw copy in presentation/metadata/logs.",
+      "requirements": "PC Failure and recovery; Q-SEC-03/08; Q-DB-10; Q-NAV-07",
+      "network_profiles": "N2/N4/N5"
+    },
+    {
+      "id": "EPA-P12",
+      "kind": "production",
+      "title": "Owned native work survives presentation retirement safely",
+      "variants": [
+        "approval_late",
+        "activation_late"
+      ],
+      "fixture": "original A and new view B",
+      "actions": "Hold actual owned native approval/activation at a controlled fault boundary, lock/switch/retire A's presentation, permit native completion, then deliver its late result. Restore permitted A and explicitly inspect the original.",
+      "expected": "Native history contains the exact completed original according to its genuine durable cut; no presentation lock falsely cancels it or shuts the writer. B sees no A policy, secret or success. A's matching currently authorized original lookup recovers without re-signing/reactivating.",
+      "requirements": "PC Failure and recovery/Verification; OWN-02; REL-07; UX-06/07; Q-NAV-03/07; Q-SEC-04",
+      "network_profiles": "N2/N4/N5"
+    },
+    {
+      "id": "EPA-P13",
+      "kind": "production",
+      "title": "Compatible native history survives local restore/migration",
+      "variants": [
+        "supported_local_restore",
+        "compatible_migration_restart"
+      ],
+      "fixture": "durable prepared/approved/activated originals and policy",
+      "actions": "Use only the supported local synthetic backup/restore or compatible migration path, preserving known original identities and complete policy. Restart/re-authenticate and perform exact history lookup through real native persistence.",
+      "expected": "Recover exact available original definition, purpose, actors and stored outcomes without re-executing activation. Restore discloses any missing tail rather than inventing completion; restored historical proof/session data is not fresh current authority. No old bearer-token resurrection or private-key cloning. Unsupported/missing restore capability remains a required unrun/blocked obligation.",
+      "requirements": "PC Failure and recovery/Verification; DOMAIN 4.2/5.3/8; REL-08/09; Q-DB-01/02/08/09/10; Q-RES-08/09/10/13; Q-SEC-09",
+      "network_profiles": "N2/N5/N6"
+    },
+    {
+      "id": "EPA-P14",
+      "kind": "production",
+      "title": "Business commit cuts and host independence",
+      "variants": [
+        "business_before_activation",
+        "activation_before_business",
+        "host_logout_ui_close"
+      ],
+      "fixture": "old permitted work and replacement_policy",
+      "actions": "Race actual old-grant protected business work against activation using barriers at business/authority commit. Separately log out/close only the host UI while another admitted Client performs still-permitted work.",
+      "expected": "Business committed before activation retains its original outcome/actor and is not repeated or relabelled. Activation committed first denies work whose current grant has been removed. One authoritative writer continues independently of cashier presentation; no UI lock/logout/close becomes branch shutdown or replacement promotion.",
+      "requirements": "PC User journey/Failure and recovery; OWNER-MASTER; CASH-06; REL-03/04/07; UX-07; Q-RES-01/04; Q-NAV-07; Q-DB-05",
+      "network_profiles": "N2/N3/N4"
+    },
+    {
+      "id": "EPA-M01",
+      "kind": "owner_manual",
+      "title": "Windows installed owner acceptance",
+      "variants": [
+        "windows"
+      ],
+      "fixture": "P01 journey and P12 lifecycle originals",
+      "actions": "On the named physical/installed platform exercise complete English/LTR and Arabic/RTL input/review, keyboard/touch and available assistive technology. Inspect target/revisions/bounds and explicit prepare/approve/activate/lookup decisions. Test native host lock/background/termination/reopen and owner-switch/late response; record the platform operating contract.",
+      "expected": "Full content remains readable and accessible without developer tools, secrets/sensitive targets never leak, decisions remain distinct, actual service availability is truthful and original recovery is explicit. Windows/macOS UI close leaves the authorized service operating where its contract permits; Android foreground/lifecycle and iPhone/iPad active-app hosting limits are honored. iPad rotation/compact/expanded/multitasking and iPhone/iPad actual gestures need their own observations. No physical pass is inferred from simulator, build or another platform.",
+      "requirements": "PC Verification; COMPANY 7/8; REL-07; UX-05/06/07; Q-UX-01/02/03; Q-NAV-04/10; QUALITY 14",
+      "network_profiles": "N2/N3/N5"
+    },
+    {
+      "id": "EPA-M02",
+      "kind": "owner_manual",
+      "title": "macOS installed owner acceptance",
+      "variants": [
+        "macos"
+      ],
+      "fixture": "P01 journey and P12 lifecycle originals",
+      "actions": "On the named physical/installed platform exercise complete English/LTR and Arabic/RTL input/review, keyboard/touch and available assistive technology. Inspect target/revisions/bounds and explicit prepare/approve/activate/lookup decisions. Test native host lock/background/termination/reopen and owner-switch/late response; record the platform operating contract.",
+      "expected": "Full content remains readable and accessible without developer tools, secrets/sensitive targets never leak, decisions remain distinct, actual service availability is truthful and original recovery is explicit. Windows/macOS UI close leaves the authorized service operating where its contract permits; Android foreground/lifecycle and iPhone/iPad active-app hosting limits are honored. iPad rotation/compact/expanded/multitasking and iPhone/iPad actual gestures need their own observations. No physical pass is inferred from simulator, build or another platform.",
+      "requirements": "PC Verification; COMPANY 7/8; REL-07; UX-05/06/07; Q-UX-01/02/03; Q-NAV-04/10; QUALITY 14",
+      "network_profiles": "N2/N3/N5"
+    },
+    {
+      "id": "EPA-M03",
+      "kind": "owner_manual",
+      "title": "Android installed owner acceptance",
+      "variants": [
+        "android"
+      ],
+      "fixture": "P01 journey and P12 lifecycle originals",
+      "actions": "On the named physical/installed platform exercise complete English/LTR and Arabic/RTL input/review, keyboard/touch and available assistive technology. Inspect target/revisions/bounds and explicit prepare/approve/activate/lookup decisions. Test native host lock/background/termination/reopen and owner-switch/late response; record the platform operating contract.",
+      "expected": "Full content remains readable and accessible without developer tools, secrets/sensitive targets never leak, decisions remain distinct, actual service availability is truthful and original recovery is explicit. Windows/macOS UI close leaves the authorized service operating where its contract permits; Android foreground/lifecycle and iPhone/iPad active-app hosting limits are honored. iPad rotation/compact/expanded/multitasking and iPhone/iPad actual gestures need their own observations. No physical pass is inferred from simulator, build or another platform.",
+      "requirements": "PC Verification; COMPANY 7/8; REL-07; UX-05/06/07; Q-UX-01/02/03; Q-NAV-04/10; QUALITY 14",
+      "network_profiles": "N2/N3/N5"
+    },
+    {
+      "id": "EPA-M04",
+      "kind": "owner_manual",
+      "title": "iPhone installed owner acceptance",
+      "variants": [
+        "iphone"
+      ],
+      "fixture": "P01 journey and P12 lifecycle originals",
+      "actions": "On the named physical/installed platform exercise complete English/LTR and Arabic/RTL input/review, keyboard/touch and available assistive technology. Inspect target/revisions/bounds and explicit prepare/approve/activate/lookup decisions. Test native host lock/background/termination/reopen and owner-switch/late response; record the platform operating contract.",
+      "expected": "Full content remains readable and accessible without developer tools, secrets/sensitive targets never leak, decisions remain distinct, actual service availability is truthful and original recovery is explicit. Windows/macOS UI close leaves the authorized service operating where its contract permits; Android foreground/lifecycle and iPhone/iPad active-app hosting limits are honored. iPad rotation/compact/expanded/multitasking and iPhone/iPad actual gestures need their own observations. No physical pass is inferred from simulator, build or another platform.",
+      "requirements": "PC Verification; COMPANY 7/8; REL-07; UX-05/06/07; Q-UX-01/02/03; Q-NAV-04/10; QUALITY 14",
+      "network_profiles": "N2/N3/N5"
+    },
+    {
+      "id": "EPA-M05",
+      "kind": "owner_manual",
+      "title": "iPad installed owner acceptance",
+      "variants": [
+        "ipad"
+      ],
+      "fixture": "P01 journey and P12 lifecycle originals",
+      "actions": "On the named physical/installed platform exercise complete English/LTR and Arabic/RTL input/review, keyboard/touch and available assistive technology. Inspect target/revisions/bounds and explicit prepare/approve/activate/lookup decisions. Test native host lock/background/termination/reopen and owner-switch/late response; record the platform operating contract.",
+      "expected": "Full content remains readable and accessible without developer tools, secrets/sensitive targets never leak, decisions remain distinct, actual service availability is truthful and original recovery is explicit. Windows/macOS UI close leaves the authorized service operating where its contract permits; Android foreground/lifecycle and iPhone/iPad active-app hosting limits are honored. iPad rotation/compact/expanded/multitasking and iPhone/iPad actual gestures need their own observations. No physical pass is inferred from simulator, build or another platform.",
+      "requirements": "PC Verification; COMPANY 7/8; REL-07; UX-05/06/07; Q-UX-01/02/03; Q-NAV-04/10; QUALITY 14",
+      "network_profiles": "N2/N3/N5"
+    }
+  ],
+  "vocabulary_correction": {
+    "version": 2,
+    "rationale": "rationale.md",
+    "change_manifest": "correction.json",
+    "named_vectors_unchanged": 174,
+    "required_subrun_note": "The unknown_action and unknown_verb_read inputs are separately recorded subruns of the existing EPA-C05/unknown_permission and EPA-P02/unknown_permission vectors; they do not rename or replace any original vector."
+  }
+}

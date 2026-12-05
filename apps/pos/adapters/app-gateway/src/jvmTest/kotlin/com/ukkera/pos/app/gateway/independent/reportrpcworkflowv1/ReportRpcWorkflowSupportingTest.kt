@@ -24,10 +24,15 @@ import kotlin.test.*
 /** Frozen RRP-001/002 supporting bindings, not admitted RPC, native authority or persistence. */
 class ReportRpcWorkflowSupportingTest {
     private val wire = Json { encodeDefaults = true; ignoreUnknownKeys = false }
-    private val root = generateSequence(Path.of("").toAbsolutePath()) { it.parent }
-        .map { it.resolve("qa/pos/designs/report-rpc-workflow/fixtures.json") }
-        .first { Files.isRegularFile(it) }
-    private val document = Json.parseToJsonElement(Files.readString(root)).jsonObject
+    private val fixturePath = "qa/pos/designs/report-rpc-workflow/fixtures.json"
+    private val fixtureText = ReportRpcWorkflowSupportingTest::class.java.classLoader
+        ?.getResourceAsStream(fixturePath)?.use { it.readBytes().decodeToString() }
+        ?: generateSequence(Path.of("").toAbsolutePath()) { it.parent }
+            .map { it.resolve(fixturePath) }
+            .firstOrNull { Files.isRegularFile(it) }
+            ?.let { Files.readString(it) }
+        ?: error("Missing frozen report-rpc-workflow v1 fixtures")
+    private val document = Json.parseToJsonElement(fixtureText).jsonObject
         .also { assertEquals("REPORT-RPC-WORKFLOW-v1", it.getValue("version").jsonPrimitive.content) }
     private val fixtures = document.getValue("fixtures").jsonObject
     private val api = fixtures.getValue("F-API").jsonObject

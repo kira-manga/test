@@ -1,0 +1,638 @@
+{
+  "date": "2026-11-10",
+  "status": "DIAGNOSTIC_NOT_QUALIFICATION",
+  "records": [
+    {
+      "run_id": 42763653478,
+      "artifact_name": "pos-windows-cng-capabilities-42763653478-1",
+      "file": "capabilities.json",
+      "sha256": "288cd3735f830dcb26c7c2e13514bcb41f277fa0d301399f367d92586d66c9f2",
+      "observations": {
+        "status": "CAPABILITY_DIAGNOSTIC_ONLY_NOT_QUALIFICATION",
+        "os_version": "10.0.26100.0",
+        "process_architecture": "X64",
+        "powershell_version": "7.6.9",
+        "providers": [
+          {
+            "provider": "Microsoft Software Key Storage Provider",
+            "open_status": "0x00000000",
+            "enumeration_status": "0x00000000",
+            "algorithms": [
+              {
+                "name": "RSA",
+                "algorithm_class": 3,
+                "operations": 20,
+                "flags": 0
+              },
+              {
+                "name": "DH",
+                "algorithm_class": 4,
+                "operations": 8,
+                "flags": 0
+              },
+              {
+                "name": "DSA",
+                "algorithm_class": 5,
+                "operations": 16,
+                "flags": 0
+              },
+              {
+                "name": "ECDH",
+                "algorithm_class": 4,
+                "operations": 24,
+                "flags": 0
+              },
+              {
+                "name": "ECDH_P256",
+                "algorithm_class": 4,
+                "operations": 24,
+                "flags": 0
+              },
+              {
+                "name": "ECDH_P384",
+                "algorithm_class": 4,
+                "operations": 24,
+                "flags": 0
+              },
+              {
+                "name": "ECDH_P521",
+                "algorithm_class": 4,
+                "operations": 24,
+                "flags": 0
+              },
+              {
+                "name": "ECDSA",
+                "algorithm_class": 5,
+                "operations": 16,
+                "flags": 0
+              },
+              {
+                "name": "ECDSA_P256",
+                "algorithm_class": 5,
+                "operations": 16,
+                "flags": 0
+              },
+              {
+                "name": "ECDSA_P384",
+                "algorithm_class": 5,
+                "operations": 16,
+                "flags": 0
+              },
+              {
+                "name": "ECDSA_P521",
+                "algorithm_class": 5,
+                "operations": 16,
+                "flags": 0
+              },
+              {
+                "name": "AES",
+                "algorithm_class": 1,
+                "operations": 1,
+                "flags": 0
+              },
+              {
+                "name": "RC2",
+                "algorithm_class": 1,
+                "operations": 1,
+                "flags": 0
+              },
+              {
+                "name": "3DES",
+                "algorithm_class": 1,
+                "operations": 1,
+                "flags": 0
+              },
+              {
+                "name": "DES",
+                "algorithm_class": 1,
+                "operations": 1,
+                "flags": 0
+              },
+              {
+                "name": "DESX",
+                "algorithm_class": 1,
+                "operations": 1,
+                "flags": 0
+              },
+              {
+                "name": "3DES_112",
+                "algorithm_class": 1,
+                "operations": 1,
+                "flags": 0
+              },
+              {
+                "name": "SP800_108_CTR_HMAC",
+                "algorithm_class": 7,
+                "operations": 64,
+                "flags": 0
+              },
+              {
+                "name": "SP800_56A_CONCAT",
+                "algorithm_class": 7,
+                "operations": 64,
+                "flags": 0
+              },
+              {
+                "name": "PBKDF2",
+                "algorithm_class": 7,
+                "operations": 64,
+                "flags": 0
+              },
+              {
+                "name": "CAPI_KDF",
+                "algorithm_class": 7,
+                "operations": 64,
+                "flags": 0
+              },
+              {
+                "name": "ML-DSA",
+                "algorithm_class": 5,
+                "operations": 16,
+                "flags": 0
+              },
+              {
+                "name": "ML-KEM",
+                "algorithm_class": 8,
+                "operations": 128,
+                "flags": 0
+              }
+            ],
+            "advertised_support": [
+              {
+                "algorithm": "AES",
+                "status": "0x00000000",
+                "advertised": true
+              },
+              {
+                "algorithm": "SHA256",
+                "status": "0x80090029",
+                "advertised": false
+              },
+              {
+                "algorithm": "HMAC",
+                "status": "0x80090029",
+                "advertised": false
+              },
+              {
+                "algorithm": "SP800_108_CTR_HMAC",
+                "status": "0x00000000",
+                "advertised": true
+              },
+              {
+                "algorithm": "ECDSA_P256",
+                "status": "0x00000000",
+                "advertised": true
+              }
+            ],
+            "buffer_free_status": "0x00000000",
+            "provider_free_status": "0x00000000"
+          },
+          {
+            "provider": "Microsoft Platform Crypto Provider",
+            "open_status": "0x80090030",
+            "enumeration_status": null,
+            "algorithms": [],
+            "advertised_support": [],
+            "buffer_free_status": null,
+            "provider_free_status": null
+          }
+        ],
+        "keys_created_or_enumerated": 0,
+        "private_operations": 0,
+        "limits": [
+          "Reports advertised algorithms only, not working/persistent/nonexporting AES-GCM or HMAC providers.",
+          "A KDF advertisement is not the existing raw HMAC or AES-GCM contract.",
+          "No key generation, import/export, key enumeration, persistence, restart, installed identity, custody or authority qualification."
+        ]
+      }
+    },
+    {
+      "run_id": 42765267530,
+      "artifact_name": "pos-windows-cng-capabilities-42765267530-1",
+      "file": "capabilities.json",
+      "sha256": "729f76700d9797fbe93e30d842fa6eed6efb56e16a390d3c6154aa57b08f9afe",
+      "observations": {
+        "status": "CAPABILITY_DIAGNOSTIC_ONLY_NOT_QUALIFICATION",
+        "os_version": "10.0.26100.0",
+        "process_architecture": "X64",
+        "powershell_version": "7.6.9",
+        "providers": [
+          {
+            "provider": "Microsoft Software Key Storage Provider",
+            "open_status": "0x00000000",
+            "enumeration_status": "0x00000000",
+            "algorithms": [
+              {
+                "name": "RSA",
+                "algorithm_class": 3,
+                "operations": 20,
+                "flags": 0
+              },
+              {
+                "name": "DH",
+                "algorithm_class": 4,
+                "operations": 8,
+                "flags": 0
+              },
+              {
+                "name": "DSA",
+                "algorithm_class": 5,
+                "operations": 16,
+                "flags": 0
+              },
+              {
+                "name": "ECDH",
+                "algorithm_class": 4,
+                "operations": 24,
+                "flags": 0
+              },
+              {
+                "name": "ECDH_P256",
+                "algorithm_class": 4,
+                "operations": 24,
+                "flags": 0
+              },
+              {
+                "name": "ECDH_P384",
+                "algorithm_class": 4,
+                "operations": 24,
+                "flags": 0
+              },
+              {
+                "name": "ECDH_P521",
+                "algorithm_class": 4,
+                "operations": 24,
+                "flags": 0
+              },
+              {
+                "name": "ECDSA",
+                "algorithm_class": 5,
+                "operations": 16,
+                "flags": 0
+              },
+              {
+                "name": "ECDSA_P256",
+                "algorithm_class": 5,
+                "operations": 16,
+                "flags": 0
+              },
+              {
+                "name": "ECDSA_P384",
+                "algorithm_class": 5,
+                "operations": 16,
+                "flags": 0
+              },
+              {
+                "name": "ECDSA_P521",
+                "algorithm_class": 5,
+                "operations": 16,
+                "flags": 0
+              },
+              {
+                "name": "AES",
+                "algorithm_class": 1,
+                "operations": 1,
+                "flags": 0
+              },
+              {
+                "name": "RC2",
+                "algorithm_class": 1,
+                "operations": 1,
+                "flags": 0
+              },
+              {
+                "name": "3DES",
+                "algorithm_class": 1,
+                "operations": 1,
+                "flags": 0
+              },
+              {
+                "name": "DES",
+                "algorithm_class": 1,
+                "operations": 1,
+                "flags": 0
+              },
+              {
+                "name": "DESX",
+                "algorithm_class": 1,
+                "operations": 1,
+                "flags": 0
+              },
+              {
+                "name": "3DES_112",
+                "algorithm_class": 1,
+                "operations": 1,
+                "flags": 0
+              },
+              {
+                "name": "SP800_108_CTR_HMAC",
+                "algorithm_class": 7,
+                "operations": 64,
+                "flags": 0
+              },
+              {
+                "name": "SP800_56A_CONCAT",
+                "algorithm_class": 7,
+                "operations": 64,
+                "flags": 0
+              },
+              {
+                "name": "PBKDF2",
+                "algorithm_class": 7,
+                "operations": 64,
+                "flags": 0
+              },
+              {
+                "name": "CAPI_KDF",
+                "algorithm_class": 7,
+                "operations": 64,
+                "flags": 0
+              },
+              {
+                "name": "ML-DSA",
+                "algorithm_class": 5,
+                "operations": 16,
+                "flags": 0
+              },
+              {
+                "name": "ML-KEM",
+                "algorithm_class": 8,
+                "operations": 128,
+                "flags": 0
+              }
+            ],
+            "advertised_support": [
+              {
+                "algorithm": "AES",
+                "status": "0x00000000",
+                "advertised": true
+              },
+              {
+                "algorithm": "SHA256",
+                "status": "0x80090029",
+                "advertised": false
+              },
+              {
+                "algorithm": "HMAC",
+                "status": "0x80090029",
+                "advertised": false
+              },
+              {
+                "algorithm": "HMAC-SHA256",
+                "status": "0x80090029",
+                "advertised": false
+              },
+              {
+                "algorithm": "SP800_108_CTR_HMAC",
+                "status": "0x00000000",
+                "advertised": true
+              },
+              {
+                "algorithm": "ECDSA_P256",
+                "status": "0x00000000",
+                "advertised": true
+              }
+            ],
+            "buffer_free_status": "0x00000000",
+            "provider_free_status": "0x00000000"
+          },
+          {
+            "provider": "Microsoft Platform Crypto Provider",
+            "open_status": "0x80090030",
+            "enumeration_status": null,
+            "algorithms": [],
+            "advertised_support": [],
+            "buffer_free_status": null,
+            "provider_free_status": null
+          }
+        ],
+        "keys_created_or_enumerated": 0,
+        "private_operations": 0,
+        "limits": [
+          "Reports advertised algorithms only, not working/persistent/nonexporting AES-GCM or HMAC providers.",
+          "A KDF advertisement is not the existing raw HMAC or AES-GCM contract.",
+          "No key generation, import/export, key enumeration, persistence, restart, installed identity, custody or authority qualification."
+        ]
+      }
+    },
+    {
+      "run_id": 42765267530,
+      "artifact_name": "pos-windows-cng-capabilities-42765267530-1",
+      "file": "persisted-aead-capability.json",
+      "sha256": "dc7b7e503c3ac97c9e1c816185f2d243da3e65cfa56a54fbfb716ee73bd797f1",
+      "observations": {
+        "status": "CAPABILITY_DIAGNOSTIC_ONLY_NOT_QUALIFICATION",
+        "key_material_imported_or_exported": false,
+        "key_namespace_enumerated": false,
+        "open_provider": "0x00000000",
+        "create_AES": "0x00000000",
+        "set_length_256": "0x00000000",
+        "set_export_policy_zero": "0x00000000",
+        "set_GCM": "0x8009000d",
+        "delete_exact_created_key": "0x00000000",
+        "free_provider": "0x00000000",
+        "limits": [
+          "Synthetic native capability observations, not independent frozen qualification or a production provider.",
+          "No cross-process/restart, installed identity, key origin/exclusivity, ACL, crash durability, native custody or authority qualification.",
+          "Export policy readback does not prove all export/duplication paths are forbidden. No key material is imported or exported.",
+          "GCM or serialization failure is an observation of this invocation; it does not alone prove every native implementation impossible."
+        ]
+      }
+    },
+    {
+      "run_id": 42765783410,
+      "artifact_name": "pos-windows-cng-capabilities-42765783410-1",
+      "file": "persisted-aead-capability.json",
+      "sha256": "ced5d90e01ff5823fdcf250405bb779ca233a5bf0eb9729d96dc339d02045d34",
+      "observations": {
+        "status": "CAPABILITY_DIAGNOSTIC_ONLY_NOT_QUALIFICATION",
+        "key_material_imported_or_exported": false,
+        "key_namespace_enumerated": false,
+        "open_provider": "0x00000000",
+        "create_AES": "0x00000000",
+        "set_length_256": "0x00000000",
+        "set_export_policy_zero": "0x00000000",
+        "set_GCM_before_finalize": "0x8009000d",
+        "finalize": "0x00000000",
+        "Length_status": "0x00000000",
+        "Length": 256,
+        "Export Policy_status": "0x00000000",
+        "Export Policy": 0,
+        "Chaining Mode_status": "0x00000000",
+        "Chaining Mode": "ChainingModeCBC",
+        "set_GCM_after_finalize": "0x00000000",
+        "free_before_reopen": "0x00000000",
+        "reopen_existing": "0x00000000",
+        "encrypt": "0x80090027",
+        "delete_exact_created_key": "0x00000000",
+        "free_provider": "0x00000000",
+        "limits": [
+          "Synthetic native capability observations, not independent frozen qualification or a production provider.",
+          "No cross-process/restart, installed identity, key origin/exclusivity, ACL, crash durability, native custody or authority qualification.",
+          "Export policy readback does not prove all export/duplication paths are forbidden. No key material is imported or exported.",
+          "GCM or serialization failure is an observation of this invocation; it does not alone prove every native implementation impossible."
+        ]
+      }
+    },
+    {
+      "run_id": 42766271246,
+      "artifact_name": "pos-windows-cng-capabilities-42766271246-1",
+      "file": "persisted-aead-capability.json",
+      "sha256": "2538b8f9e3535305f80ab03a07b0483a345cc4c2b999fc20f7c0716ea6699307",
+      "observations": {
+        "status": "CAPABILITY_DIAGNOSTIC_ONLY_NOT_QUALIFICATION",
+        "key_material_imported_or_exported": false,
+        "key_namespace_enumerated": false,
+        "open_provider": "0x00000000",
+        "create_AES": "0x00000000",
+        "set_length_256": "0x00000000",
+        "set_export_policy_zero": "0x00000000",
+        "set_GCM_before_finalize": "0x8009000d",
+        "finalize": "0x00000000",
+        "Length_status": "0x00000000",
+        "Length": 256,
+        "Export Policy_status": "0x00000000",
+        "Export Policy": 0,
+        "Chaining Mode_status": "0x00000000",
+        "Chaining Mode": "ChainingModeGCM",
+        "set_GCM_after_finalize": "0x00000000",
+        "free_before_reopen": "0x00000000",
+        "reopen_existing": "0x00000000",
+        "set_GCM_reopened_handle": "0x00000000",
+        "encrypt": "0x80090027",
+        "delete_exact_created_key": "0x00000000",
+        "free_provider": "0x00000000",
+        "limits": [
+          "Synthetic native capability observations, not independent frozen qualification or a production provider.",
+          "No cross-process/restart, installed identity, key origin/exclusivity, ACL, crash durability, native custody or authority qualification.",
+          "Export policy readback does not prove all export/duplication paths are forbidden. No key material is imported or exported.",
+          "GCM or serialization failure is an observation of this invocation; it does not alone prove every native implementation impossible."
+        ]
+      }
+    },
+    {
+      "run_id": 42766574813,
+      "artifact_name": "pos-windows-cng-capabilities-42766574813-1",
+      "file": "persisted-aead-capability.json",
+      "sha256": "f328fd5cc308a150f3e77f1a690577d84a60cec93ecefb7a8d09db971f543803",
+      "observations": {
+        "status": "CAPABILITY_DIAGNOSTIC_ONLY_NOT_QUALIFICATION",
+        "key_material_imported_or_exported": false,
+        "key_namespace_enumerated": false,
+        "open_provider": "0x00000000",
+        "create_AES": "0x00000000",
+        "set_length_256": "0x00000000",
+        "set_export_policy_zero": "0x00000000",
+        "set_GCM_before_finalize": "0x8009000d",
+        "finalize": "0x00000000",
+        "Length_status": "0x00000000",
+        "Length": 256,
+        "Export Policy_status": "0x00000000",
+        "Export Policy": 0,
+        "Chaining Mode_status": "0x00000000",
+        "Chaining Mode": "ChainingModeGCM",
+        "set_GCM_after_finalize": "0x00000000",
+        "free_before_reopen": "0x00000000",
+        "reopen_existing": "0x00000000",
+        "set_GCM_reopened_handle": "0x00000000",
+        "encrypt_no_padding_descriptor": "0x80090027",
+        "delete_exact_created_key": "0x00000000",
+        "free_provider": "0x00000000",
+        "limits": [
+          "Synthetic native capability observations, not independent frozen qualification or a production provider.",
+          "No cross-process/restart, installed identity, key origin/exclusivity, ACL, crash durability, native custody or authority qualification.",
+          "Export policy readback does not prove all export/duplication paths are forbidden. No key material is imported or exported.",
+          "GCM or serialization failure is an observation of this invocation; it does not alone prove every native implementation impossible."
+        ]
+      }
+    },
+    {
+      "run_id": 42766939052,
+      "artifact_name": "pos-windows-cng-capabilities-42766939052-1",
+      "file": "persisted-aead-capability.json",
+      "sha256": "c36a0036a4ab8d32903e57b434516dc7a182ba153688efda2d4fe36dee1ce6de",
+      "observations": {
+        "status": "CAPABILITY_DIAGNOSTIC_ONLY_NOT_QUALIFICATION",
+        "key_material_imported_or_exported": false,
+        "key_namespace_enumerated": false,
+        "open_provider": "0x00000000",
+        "create_AES": "0x00000000",
+        "set_length_256": "0x00000000",
+        "set_export_policy_zero": "0x00000000",
+        "set_GCM_before_finalize": "0x8009000d",
+        "finalize": "0x00000000",
+        "Length_status": "0x00000000",
+        "Length": 256,
+        "Export Policy_status": "0x00000000",
+        "Export Policy": 0,
+        "Chaining Mode_status": "0x00000000",
+        "Chaining Mode": "ChainingModeGCM",
+        "set_GCM_after_finalize": "0x00000000",
+        "free_before_reopen": "0x00000000",
+        "reopen_existing": "0x00000000",
+        "set_GCM_reopened_handle": "0x00000000",
+        "encrypt_struct_sized_descriptor": "0x00000000",
+        "decrypt": "0x00000000",
+        "roundtrip_equal": true,
+        "modified_tag_decrypt": "0xc000a002",
+        "modified_tag_returned_plaintext": false,
+        "delete_exact_created_key": "0x00000000",
+        "free_provider": "0x00000000",
+        "limits": [
+          "Synthetic native capability observations, not independent frozen qualification or a production provider.",
+          "No cross-process/restart, installed identity, key origin/exclusivity, ACL, crash durability, native custody or authority qualification.",
+          "Export policy readback does not prove all export/duplication paths are forbidden. No key material is imported or exported.",
+          "GCM or serialization failure is an observation of this invocation; it does not alone prove every native implementation impossible."
+        ]
+      }
+    },
+    {
+      "run_id": 42769399790,
+      "artifact_id": 13740724088,
+      "artifact_name": "pos-windows-cng-capabilities-42769399790-1",
+      "source_revision": "8b576383ea7116ddd3f64cb73ccd7f271b024741",
+      "auxiliary_revision": "71c31858c2910f8d25cc9e974d29aa36f6d7a9c6",
+      "file": "persisted-aead-capability.json",
+      "sha256": "ddbd6847af663012eeac7b9e1e482b7ff552fe90460772b8b47de72a4a5159ca",
+      "observations": {
+        "status": "CAPABILITY_DIAGNOSTIC_ONLY_NOT_QUALIFICATION",
+        "key_material_imported_or_exported": false,
+        "key_namespace_enumerated": false,
+        "open_provider": "0x00000000",
+        "create_AES": "0x00000000",
+        "set_length_256": "0x00000000",
+        "set_export_policy_zero": "0x00000000",
+        "set_symmetric_key_usage": "0x00000000",
+        "set_GCM_before_finalize": "0x8009000d",
+        "finalize": "0x00000000",
+        "Length_status": "0x00000000",
+        "Length": 256,
+        "Export Policy_status": "0x00000000",
+        "Export Policy": 0,
+        "Key Usage_status": "0x00000000",
+        "Key Usage": 1,
+        "Algorithm Name_status": "0x00000000",
+        "Algorithm Name": "AES",
+        "Chaining Mode_status": "0x00000000",
+        "Chaining Mode": "ChainingModeGCM",
+        "set_GCM_after_finalize": "0x00000000",
+        "free_before_reopen": "0x00000000",
+        "reopen_existing": "0x00000000",
+        "set_GCM_reopened_handle": "0x00000000",
+        "encrypt_struct_sized_descriptor": "0x00000000",
+        "decrypt": "0x00000000",
+        "roundtrip_equal": true,
+        "modified_tag_decrypt": "0xc000a002",
+        "modified_tag_returned_plaintext": false,
+        "delete_exact_created_key": "0x00000000",
+        "free_provider": "0x00000000",
+        "limits": [
+          "Synthetic native capability observations, not independent frozen qualification or a production provider.",
+          "No cross-process/restart, installed identity, key origin/exclusivity, ACL, crash durability, native custody or authority qualification.",
+          "Export policy readback does not prove all export/duplication paths are forbidden. No key material is imported or exported.",
+          "GCM or serialization failure is an observation of this invocation; it does not alone prove every native implementation impossible."
+        ]
+      }
+    }
+  ]
+}

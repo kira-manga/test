@@ -1,0 +1,55 @@
+{
+  "id": "POS-NATIVE-JOURNAL-RPC-RECEIPT-SUPPORTING",
+  "version": "1.0.1",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "classification": "Self-authored, NOT independent",
+  "deliverable": "https://github.com/ukkera/kmp-apps/issues/106",
+  "boundary": "Official P2pKit 0.8.0-rc12 callWithAcceptance and production POS bridge joined to the unchanged encrypted native intent journal, file forces, write-ahead recovery and persistent SOFTWARE keys",
+  "cases": [
+    {
+      "id": "NJR-01",
+      "trigger": "A matching Recorded result is offered by the actual SDK",
+      "expect": [
+        "The original is durable before dispatch",
+        "The complete exact result is readable from the encrypted native journal before acceptance returns",
+        "The actual Host retains its result while acceptance is suspended",
+        "Only after callback completion may the matching SDK Receipt release that result",
+        "Existing-only reopen preserves the exact result with UI acknowledgement still false"
+      ]
+    },
+    {
+      "id": "NJR-02",
+      "trigger": "One injected exception AFTER actual native manifest publication and force, before write completion is reported",
+      "expect": [
+        "Native remember returns UNAVAILABLE, never DURABLE",
+        "The actual SDK does not send Receipt",
+        "The write-ahead and original files remain intact",
+        "Confirmed close and existing-only reopen recover the exact recorded result",
+        "Lookup uses the same original identity without another execute"
+      ]
+    },
+    {
+      "id": "NJR-03",
+      "trigger": "The reply waiter is cancelled after durable result retention but before acceptance returns",
+      "expect": [
+        "The actual SDK does not send Receipt",
+        "Confirmed close and existing-only reopen preserve the exact original result",
+        "Recovery uses lookup with the same original identity",
+        "No replacement operation or second execute occurs",
+        "UI acknowledgement is independent and remains false"
+      ]
+    }
+  ],
+  "observation": "The public Host retainedPayloadBytes counter includes transport/metadata as well as result bodies. Observe a matching isolated call while its actual acceptance is suspended, then require a decrease after callback completion, following frozen DR-A09. Initial idle payload need not be zero, nor must two calls retain identical metadata. All observations are below the 30-second result-cache expiry with no memory pressure/reconnect.",
+  "reuse": "The frozen DR-A09 official SDK fixture is imported unchanged. Its identity/trust and Master result DATA are controlled; journal binding is controlled DATA with exact coordinate checks. No business-ledger, native admission, TCP, physical-device, platform-key or power-loss qualification is inferred. Existing genuine-process verification remains separately recorded.",
+  "forbidden": [
+    "Changing frozen independent tests",
+    "Replacing native force with a success stub",
+    "Interpreting UI acknowledgement as SDK Receipt",
+    "Increasing SDK or native deadlines",
+    "Re-executing a lost original under a new identity"
+  ],
+  "history": {
+    "1.0.0": "Failed only supporting observation assumptions (initial payload zero; later lookup returned exactly prior total). Native durable/cancel/uncertain-write and exact cold recovery assertions were preserved. New version corrects those SDK-counter observations; receipt/recovery expectations unchanged."
+  }
+}

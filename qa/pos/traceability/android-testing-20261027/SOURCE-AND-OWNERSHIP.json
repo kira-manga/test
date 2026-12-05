@@ -1,0 +1,64 @@
+{
+  "schema": "new-source-non-inheriting-traceability/v1",
+  "utc": "2026-10-27T14:06:07.355435+00:00",
+  "source_fingerprint_sha256": "82f6ad5a10b647f2602f42ac41122817683bf90a381c5cf36ecce43e3fd2c1c3",
+  "source_input_count": 791,
+  "base_git_commit": "ed828f9",
+  "implementer": "/root",
+  "source_review": "/root, NOT independent",
+  "components": [
+    "Optional first-account reviewed permission lists",
+    "APK-only bounded1536MiB Gradle heap"
+  ],
+  "historical_regression_executor": "/root",
+  "historical_regression_counts": {
+    "ui/app": {
+      "tests": 45,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "focused_independent_designer": "/root/android_checkout_test_design",
+  "design_state": "IN_PROGRESS_NOT_FROZEN_NOT_EXECUTED",
+  "independent_acceptance": "NOT_RUN",
+  "new_tests_or_oracles_authored_by_implementer": false,
+  "frozen_expectations_modified": false,
+  "evidence": [
+    {
+      "packet": "apps/pos/.workspace/evidence/local-compile/20261027T134908.603020Z-9cdf859b21b542a0b0b71859a6929fcf",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "source_fingerprint_sha256": "82f6ad5a10b647f2602f42ac41122817683bf90a381c5cf36ecce43e3fd2c1c3",
+      "verification_sha256": "226d00d2f0bf863d37706f54fddb5f20b260b7d3729bc3f0beeade6f5595a1ff",
+      "sources_unchanged": true,
+      "seconds": [
+        62.599
+      ]
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-only/20261027T135130.536440Z",
+      "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+      "source_fingerprint_sha256": "82f6ad5a10b647f2602f42ac41122817683bf90a381c5cf36ecce43e3fd2c1c3",
+      "verification_sha256": "fc877dfb1c2a4317b70dc67afd47192ba13a035d3e60513c4f9f6b34cad456f3",
+      "sources_unchanged": true,
+      "seconds": [
+        67.862
+      ]
+    }
+  ],
+  "device_evidence": "apps/pos/.workspace/android-local-testing/api31-20261027T134405Z/install-20261027T135646.677340Z/observation.json",
+  "device_result": "INSTALL_SUCCESS; launch command timed out, later FIRST_ENTRY_UI_OBSERVED; setup/checkout NOT_OBSERVED",
+  "apk_sha256": "d2593b3d3b98b02c0b6cf23d2a8abc22ab9511221ac2788723e585e780e9eef9",
+  "scope_totals": {
+    "features": 105,
+    "original_scenarios": 141,
+    "gates": 79,
+    "local_or_mixed_NOT_RUN": 318,
+    "central_only_DEFERRED_NOT_PASS": 7
+  },
+  "complete_requirement_passes": 0,
+  "central_implementation_and_verification": "HELD_NOT_RUN",
+  "subsequent_helper_changes": "NOT_IN_TESTED_SOURCE_NOT_COVERED",
+  "previous_failure_note": "Earlier security2table-profile expectation failures and DB fixture compilation blocker remain. Failed D8/API35 packets preserved.",
+  "first_entry_ui": "apps/pos/.workspace/android-local-testing/api31-20261027T134405Z/ui-observations/20261027T140422.920187Z.xml"
+}

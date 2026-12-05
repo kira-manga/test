@@ -1,0 +1,268 @@
+{
+  "run_id": 42772215058,
+  "artifact_id": 13742328686,
+  "artifact_name": "pos-android-ack-api35-INSTALLATION_ONLY_CONFIRMED_READ_REPEAT-x86_64-42772215058-1",
+  "source_revision": "6c1412e8b94d94cf1d44f605095655b63a1475bc",
+  "methods": {
+    "started": 1,
+    "completed": 0,
+    "passed": 0
+  },
+  "process_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 4313,
+        "reason": 2,
+        "subreason": 0,
+        "status": 9,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0,
+        "reason_name": "SIGNALED"
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "reader_guard_samples": {
+    "existing-context": [
+      {
+        "observation": 1,
+        "millis": 0
+      },
+      {
+        "observation": 2,
+        "millis": 1
+      },
+      {
+        "observation": 3,
+        "millis": 0
+      },
+      {
+        "observation": 4,
+        "millis": 0
+      },
+      {
+        "observation": 17,
+        "millis": 0
+      },
+      {
+        "observation": 65,
+        "millis": 0
+      },
+      {
+        "observation": 129,
+        "millis": 0
+      },
+      {
+        "observation": 257,
+        "millis": 0
+      },
+      {
+        "observation": 513,
+        "millis": 0
+      }
+    ],
+    "data-custody": [
+      {
+        "observation": 1,
+        "millis": 30
+      },
+      {
+        "observation": 2,
+        "millis": 41
+      },
+      {
+        "observation": 3,
+        "millis": 30
+      },
+      {
+        "observation": 4,
+        "millis": 30
+      },
+      {
+        "observation": 17,
+        "millis": 30
+      },
+      {
+        "observation": 65,
+        "millis": 39
+      },
+      {
+        "observation": 129,
+        "millis": 33
+      },
+      {
+        "observation": 257,
+        "millis": 42
+      },
+      {
+        "observation": 513,
+        "millis": 53
+      }
+    ],
+    "database-pin": [
+      {
+        "observation": 1,
+        "millis": 1
+      },
+      {
+        "observation": 2,
+        "millis": 0
+      },
+      {
+        "observation": 3,
+        "millis": 1
+      },
+      {
+        "observation": 4,
+        "millis": 2
+      },
+      {
+        "observation": 17,
+        "millis": 0
+      },
+      {
+        "observation": 65,
+        "millis": 1
+      },
+      {
+        "observation": 129,
+        "millis": 0
+      },
+      {
+        "observation": 257,
+        "millis": 0
+      },
+      {
+        "observation": 513,
+        "millis": 2
+      }
+    ],
+    "active-work": [
+      {
+        "observation": 1,
+        "millis": 0
+      },
+      {
+        "observation": 2,
+        "millis": 0
+      },
+      {
+        "observation": 3,
+        "millis": 0
+      },
+      {
+        "observation": 4,
+        "millis": 0
+      },
+      {
+        "observation": 17,
+        "millis": 0
+      },
+      {
+        "observation": 65,
+        "millis": 0
+      },
+      {
+        "observation": 129,
+        "millis": 1
+      },
+      {
+        "observation": 257,
+        "millis": 0
+      },
+      {
+        "observation": 513,
+        "millis": 0
+      }
+    ]
+  },
+  "observations": [
+    "Original setup/readback and actual owned close observed.",
+    "Subsequent original schema/row/cell traversal observed without terminal read completion.",
+    "Sampled data-custody durations 30\u201353 ms; other sampled reader-guard stages 0\u20132 ms.",
+    "Signal 9 does not alone establish its cause. No explicit exclusion cause retained.",
+    "The original shared 30-second budget and all custody checks remain unchanged."
+  ],
+  "evidence": [
+    {
+      "file": "abi-list.txt",
+      "sha256": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14"
+    },
+    {
+      "file": "abi.txt",
+      "sha256": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62"
+    },
+    {
+      "file": "aot-com.ukkera.pos.local.testing.test.txt",
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0"
+    },
+    {
+      "file": "aot-com.ukkera.pos.local.testing.txt",
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0"
+    },
+    {
+      "file": "api-level.txt",
+      "sha256": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5"
+    },
+    {
+      "file": "app-package.txt",
+      "sha256": "a36f125397e590813cdb2d226c6d58fd7a1132a4f9dcf75e429810c5ac1f0ceb"
+    },
+    {
+      "file": "app-signature.txt",
+      "sha256": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1"
+    },
+    {
+      "file": "crash-log.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "evidence-adb-context.txt",
+      "sha256": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb"
+    },
+    {
+      "file": "failure-crash-log.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "failure.txt",
+      "sha256": "d4ac7b9803983237a1f34fb3f85b6c9835187f3d8042311c7004f3274bbc709f"
+    },
+    {
+      "file": "input-apk-sha256.txt",
+      "sha256": "a6ae0caeb999533a20ecd5b8b8faf27db59f9a8f90e6f3209c7195a9b1264d22"
+    },
+    {
+      "file": "native-owner-log.txt",
+      "sha256": "ceacba59dc68698f985bbed460a7f893923d5a676fb271f810b8c3233a3a8dc5"
+    },
+    {
+      "file": "original-ack.txt",
+      "sha256": "eadd777e430f50cf54645a4f906337446a655b3d94d427440303056e6906b34f"
+    },
+    {
+      "file": "process-exit.json",
+      "sha256": "8505262a2983d0041660898c4e6a350788bb9caf04bcef2acb658522af84285a"
+    },
+    {
+      "file": "provenance.json",
+      "sha256": "cd4972bf64dff0a47c03d081209802eb62a33bb2bc14161688fe4d0ed19160df"
+    },
+    {
+      "file": "selected-segment.json",
+      "sha256": "fd0711098389de9482d3b97f30b31e995d1022ef8d5fc29f519886cbf6508fbe"
+    },
+    {
+      "file": "test-package.txt",
+      "sha256": "7e6ab37ca31bf56a45c09fc1b1e66b39f965b602d47308ae714d98900e47dc4b"
+    },
+    {
+      "file": "test-signature.txt",
+      "sha256": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+    }
+  ],
+  "auxiliary_revision": "83dd39083c0a36969683167e5611c74423744a06"
+}

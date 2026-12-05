@@ -1,0 +1,33 @@
+{
+  "id": "POS-LAN-EMPLOYEE-DISABLE-SUPPORTING",
+  "mapping_version": "lan-employee-disable-supporting-v1.0.0",
+  "supporting_extension": "lan-employee-disable-supporting-v1.0.0",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "frozen_utc": "2026-11-19T19:44:23.390367+00:00",
+  "independent_design_inputs": {
+    "qa/pos/designs/lan-master-client-v1/cases.json": "8686cc95967eb67d3ebf612127046b9d124aeda25a209846c58f469100b70491",
+    "qa/pos/designs/lan-master-client-v1/fixtures.json": "929f9da823f06b1e6af1c546e10218800b13a20bde7efacb90ed55265cda396c",
+    "qa/pos/designs/lan-master-client-v1/freeze.json": "d33256cba3cd4739cd9f9d08100777dc5b110b98afd4a18775d671579234d1a5"
+  },
+  "related_frozen_inputs": {
+    "qa/pos/designs/master-rpc-session-revocation/freeze-v1.json": "69a587e5a501f3bc03d8ac1bdf33b7e348176dd240cc1bfb9c6f831999273297",
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100"
+  },
+  "topology": "Actual Master, Client1, Client2 in separate Linux JVMs, one live network interface each; existing authenticated SDK and native software custody. A fresh cold Master JVM follows all confirmed closes.",
+  "parameters": {
+    "currency": "EGP",
+    "opening_cash_minor": 100000,
+    "later_pay_in_minor": 11400
+  },
+  "checks": [
+    "Both independently paired Clients are current. Client1 retains the exact opening and later input through executor evidence, then opens one counted 100000 session. Master commit and exact eligible lookup are observed with original actor, ID, sequence, normalized digest and bytes.",
+    "The current Master operator disables only Client1 employee after the opening commit, with no Client account update subscription. Observe one exact original disable and zero current target sessions.",
+    "Stale Client1 access and refresh return no new authority. Stale read, exact original lookup and later 11400 pay-in end in protected authority denial or SDK Unauthorized without private or committed output.",
+    "Retire and recover the actual Client1 transport, retaining SDK identity. Reconnect to the actual running Master and explicitly sign in using original employee credentials. The Master returns AUTHENTICATION_REFUSED. Client2 retains the same independent employee session and private authorized read across all steps, then logs out.",
+    "Master and Clients confirm close. Fresh existing-only Master JVM is OPERATIONAL and authorized operator sees same target disabled with no active sessions. Read-only ledger shows one opening receipt/journal/audit/outbox with exact original coordinates, zero later results/effects and cash still 100000. Original disable audit exists once."
+  ],
+  "limits": [
+    "Executor input evidence is not a production UI intent journal. This supporting case does not exercise the full frozen lost-reply and overlapping refresh schedules, or installed/hardware acceptance."
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "run": 42716837460,
+  "attempt": 1,
+  "artifact": 13717654670,
+  "auxiliary_revision": "6f89eee480d49eef16ced42d8e057900732faeb8",
+  "pair": {
+    "source_revision": "de272bc0ba05dd4aa85a07068627b9e72b798b35",
+    "runtime_tests_source_revision": "6bec2af6eef6b6279948e6616f5e40e01a44e372",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "3117441928e9eb025345de25d328bb1d2e0e011061035e4bfad8acd12b4086c2",
+      "bytes": 34202286
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "41c1cb6edf03bea4aa228e87ba5b4872c3fa88fd083ac344a21c086b3f12c9b3",
+      "bytes": 5194244
+    }
+  },
+  "segment": {
+    "fixture": "E3-004-NATIVE-ORIGINAL-ACK-V4-C1",
+    "selectedSegment": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT",
+    "status": "STARTED_NOT_RUN",
+    "runtime": "INSTRUMENTATION_ATTEMPT",
+    "keyProtectionRequested": "OS_ISOLATED",
+    "syntheticOnly": true,
+    "failure": null,
+    "unbound": [],
+    "events": [
+      "NATIVE_SETUP_STARTED"
+    ],
+    "native_context_refusals": [],
+    "raw_evidence_sha256": "bfd18dc14e11af5de03a85483d42b3110d58a5424eaa809eb05b2bca242ba71f"
+  },
+  "os_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 2976,
+        "reason": 2,
+        "subreason": 0,
+        "status": 9,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0,
+        "reason_name": "SIGNALED"
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "started_methods": 1,
+  "completed_methods": 0,
+  "java_crash_buffer": "EMPTY",
+  "scope": "OS proves signal-9 termination, not who sent it. No completed original setup/ACK method. Native phase diagnosis pending; no new admission or timeout relaxation.",
+  "retained_sha256": {
+    "abi.txt": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62",
+    "api-level.txt": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5",
+    "app-package.txt": "a655f732c53a3a26ea644a85f0b508a8e9fe8d53c13f15982527a578d2388f44",
+    "app-signature.txt": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1",
+    "crash-log.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "evidence-adb-context.txt": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb",
+    "failure.txt": "d4ac7b9803983237a1f34fb3f85b6c9835187f3d8042311c7004f3274bbc709f",
+    "input-apk-sha256.txt": "c3f80345bff062fc88120b51e3836864ef39e891b7fee2f3d1096c8d8204ca48",
+    "native-owner-log.txt": "6fcfaedc53a61774a3e976a278ffcbf810fb535f3ff53573b46fd65a05e1d397",
+    "original-ack.txt": "eadd777e430f50cf54645a4f906337446a655b3d94d427440303056e6906b34f",
+    "process-exit.json": "9e62cc257a8cf6d0c24c2ac2ac020b0a4b7c5511c94b71374d6a7ee21134f3ee",
+    "provenance.json": "0e927b92d4bee3975f36f6a5acbab8fa6156813cff04586ec259817040fbaf37",
+    "selected-segment.json": "0065d32764e075f553bc9d59c23632b0cb4e62f60058f7ca2024c9959d5ef1bb",
+    "test-package.txt": "c9a032ed0cb036ffb8aaea3d7c6275ac3a44a9e647d1ffe643f3f6389bb620a5",
+    "test-signature.txt": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006",
+    "apk-pair.json": "1495860a64c15bb22b0af091bca13d7fcd9f059046688de667a0957b9403f894",
+    "artifact.json": "8e5b92fe85d96e1580356b37ea76524b101552d1a2c6da6bc7c921f0e7ce1a3e"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "clarification_version": "retail-order-rpc-workflow-revision-clarification-v2",
+  "clarifies_frozen_version": "retail-order-rpc-workflow-v1",
+  "record_kind": "Requirements-only unresolved revision-binding clarification overlay",
+  "requirements_binding_status": "UNRESOLVED_REQUIREMENT_BINDING",
+  "execution_status": "NOT RUN",
+  "v1_frozen_files_modified": false,
+  "substitute_numeric_oracle": null,
+  "approved_first_create_revision_source_found": false,
+  "source_findings": [
+    {
+      "path": "../../requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sections": ["2.1 Required scalar contracts", "2.2 Mandatory field groups", "4.4 Orders, ownership, preparation and fulfillment", "5.2 Execution sequence"],
+      "supported": ["bounded nonnegative revision", "explicit increments and overflow rejection", "mutable order carries revision", "expected-revision validation", "original durable result recovery"],
+      "not_established": ["first-created order revision is 1", "a retail replacement has an exact numeric unit increment"]
+    },
+    {
+      "path": "../../contracts/local-retail-order-rpc-workflow.md",
+      "sections": ["Fixed selection and exact existing formats", "Current authority and honest effects", "Original result and recovery"],
+      "supported": ["existing formats/writers preserved", "stale revision refusal without order/stock/money mutation", "exact original association and typed result"],
+      "not_established": ["first-created order revision is 1", "replacement revision is 2"]
+    },
+    {
+      "path": "../../requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "sections": ["order expected-version rules", "open-order repricing version increment"],
+      "supported": ["expected versions prevent silent overwrite", "repricing increments order version"],
+      "not_established": ["numeric first-create revision", "numeric retail replacement successor"]
+    }
+  ],
+  "unsupported_bindings": [
+    {"id": "RO-REV-INIT-01", "v1_assumption": "CREATE-INPUT fresh order revision 1", "status": "UNRESOLVED_REQUIREMENT_BINDING", "required_approved_fact": "initial order revision for each admitted existing legacy/normalized writer"},
+    {"id": "RO-REV-ADVANCE-01", "v1_assumption": "REPLACE-INPUT and competing replacement produce exact successor revision 2", "status": "UNRESOLVED_REQUIREMENT_BINDING", "required_approved_fact": "replacement revision advance for each admitted existing writer; cannot derive a numeric successor from an unsupported initial value"}
+  ],
+  "affected_exact_revision_checks": [
+    {"case": "RO-S-04", "binding_ids": ["RO-REV-INIT-01", "RO-REV-ADVANCE-01"], "checks": ["fresh create revision 1", "replace revision 2"]},
+    {"case": "RO-S-05", "binding_ids": ["RO-REV-INIT-01"], "checks": ["created quote baseline revision 1", "stale input 0 against created current revision 1"]},
+    {"case": "RO-S-06", "binding_ids": ["RO-REV-INIT-01"], "checks": ["created quote revision 1 unchanged after current-access refusal"]},
+    {"case": "RO-S-07", "binding_ids": ["RO-REV-INIT-01"], "checks": ["exact duplicate original-create result revision 1"]},
+    {"case": "RO-S-08", "binding_ids": ["RO-REV-INIT-01", "RO-REV-ADVANCE-01"], "checks": ["applied-create exact revision 1", "applied-replace exact revision 2"]},
+    {"case": "RO-S-09", "binding_ids": ["RO-REV-INIT-01", "RO-REV-ADVANCE-01"], "checks": ["original exact revision 1", "progressed exact revision 2"]},
+    {"case": "RO-P-01", "binding_ids": ["RO-REV-INIT-01", "RO-REV-ADVANCE-01"], "checks": ["complete fresh create/replace/reopen sequence at exact revisions 1/2"]},
+    {"case": "RO-P-02", "binding_ids": ["RO-REV-ADVANCE-01"], "checks": ["exact successor 2", "forbidden final 3 from supplied starting revision 1"]},
+    {"case": "RO-P-03", "binding_ids": ["RO-REV-INIT-01", "RO-REV-ADVANCE-01"], "checks": ["fresh original exact revision 1", "progressed order exact revision 2"]}
+  ],
+  "cases_without_asserted_numeric_initial_revision": ["RO-S-01", "RO-S-02", "RO-S-03"],
+  "unchanged_numeric_fixtures": {
+    "create_EGP_minor": {"net": "2250", "tax": "315", "gross": "2565"},
+    "replace_EGP_minor": {"net": "1500", "tax": "210", "gross": "1710"},
+    "competing_replace_EGP_minor": {"net": "3250", "tax": "455", "gross": "3705"},
+    "forbidden_repriced_original_gross_minor": "5130",
+    "SKU_A_create_quantity_each": "2",
+    "SKU_B_create_quantity_kg": "0.250",
+    "SKU_A_replace_quantity_each": "1",
+    "SKU_B_replace_quantity_kg": "0.500",
+    "complex_existing_order_seed_revision": "4",
+    "catalog_price_seed_revisions": ["7", "5", "8", "6"],
+    "stock_money_effect_baselines": "All v1 values unchanged"
+  },
+  "immutable_original_rule": "Keep original actor/device/branch/key/version/body/operation and frozen v1 bytes unchanged. This clarification never substitutes a different request revision, rekeys, reprices or reinvokes the original.",
+  "qualification_rule": "Affected exact result-revision SUPPORT checks are unresolved and cannot be claimed valid. A whole case containing them remains unqualified. Distinct non-revision SUPPORT evidence does not validate the unresolved numeric oracle.",
+  "future_binding_rule": "Use an independently approved requirements/public-contract source for each existing family, then derive and freeze a new exact oracle version. Do not read application source/tests/execution results to copy an expected value. Do not silently reinterpret v1 fresh-create input as an already-seeded order.",
+  "actual_implementation_observations": [],
+  "actual_execution_evidence": []
+}

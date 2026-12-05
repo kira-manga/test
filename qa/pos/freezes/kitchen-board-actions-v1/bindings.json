@@ -1,0 +1,18 @@
+{
+  "frozen_specification_version": "kitchen-board-actions/v1",
+  "tested_source_revision": "UNBOUND",
+  "shared_controller": "UNBOUND",
+  "production_master_runtime": "UNBOUND",
+  "production_durable_storage_drivers": "UNBOUND",
+  "retained_task_and_issue_lineage": "UNBOUND",
+  "current_session_device_permission_authority": "UNBOUND",
+  "original_staging_and_recovery_storage": "UNBOUND",
+  "protected_same_device_adapter": "UNBOUND",
+  "admitted_local_rpc": "UNBOUND",
+  "installed_application_packages": "UNBOUND",
+  "platform_master_client_pairwise_mapping": "UNBOUND",
+  "physical_device_and_os_lifecycle_matrix": "UNBOUND",
+  "deterministic_fault_and_cancellation_schedule": "UNBOUND",
+  "existing_wire_schema_and_outside_pair_state_mapping": "UNBOUND",
+  "execution_evidence_location": "UNBOUND"
+}

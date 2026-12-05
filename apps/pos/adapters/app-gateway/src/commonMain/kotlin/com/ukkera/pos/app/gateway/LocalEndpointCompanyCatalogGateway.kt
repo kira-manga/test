@@ -294,7 +294,10 @@ public class LocalEndpointCompanyCatalogGateway(
                     changeOfMindReceiptWindowDays = it.changeOfMindReceiptWindowDays,
                     defectiveReceiptWindowDays = it.defectiveReceiptWindowDays,
                     defectiveResolutionDays = it.defectiveResolutionDays)
-            }, unitDefinitions = draft.unitDefinitions?.toList(), productDefinition = product, variantValues = variants)
+            }, unitDefinitions = draft.unitDefinitions?.toList(), productDefinition = product, variantValues = variants,
+            containerDeposit = draft.containerDeposit?.let {
+                LocalContainerDepositV1(it.amountPerContainer, it.liabilityMappingId, it.taxCategoryId)
+            })
     }
 
     /** Authenticated declarations from the preceding actual owner's retained() refresh. No grant is returned. */
@@ -410,7 +413,10 @@ public class LocalEndpointCompanyCatalogGateway(
                     defectiveResolutionDays = it.defectiveResolutionDays)
             }, value.unitDefinitions?.toList(), value.conversions.map { it.domain(value.productId) },
             value.productDefinition?.let { LocalCompanyProductPreview(it.revision, productDraft(it)) },
-            value.variantValues?.map { VariantValue(it.axisId, it.value) })
+            value.variantValues?.map { VariantValue(it.axisId, it.value) },
+            containerDeposit = value.containerDeposit?.let {
+                LocalCompanyContainerDepositDraft(it.amountPerContainer, it.liabilityMappingId, it.taxCategoryId)
+            })
     }
 
     private fun activationSummary(output: CompanyBusinessPublicationOutput): List<LocalRecordValue> {

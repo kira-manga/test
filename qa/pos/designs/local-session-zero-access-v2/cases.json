@@ -1,0 +1,651 @@
+{
+  "format_version": 1,
+  "design_id": "local-session-zero-access-v2",
+  "version": "2.0.0",
+  "freeze_status": "FROZEN",
+  "execution_status": "NOT_RUN",
+  "case_count": 8,
+  "scope": "Missing initial interactive sign-in and same-session renewal boundaries under existing #50/#14; not the broad ongoing loss-of-all-areas suite.",
+  "common_oracle": [
+    "Only the Master independently confirms current session/device/employee permission facts.",
+    "A controlled positive reply verifies client reaction only; it cannot qualify genuine authentication.",
+    "A current authenticated session with zero operational permissions is a valid status/cleanup/logout state. Session renewal is lifecycle maintenance, not a business grant.",
+    "Client projections, role templates, cached menus and change hints cannot grant protected reads or commands.",
+    "No initial sign-in, zero-access renewal, later grant notification or logout automatically submits business work.",
+    "F-PENDING retains its original identity, pinned request and physical evidence. No zero-access or unrelated regrant recovery authority is invented.",
+    "Unavailable, lost or storage-uncertain results do not become either authentication rejection or valid/current success.",
+    "Every NOT_RUN, BLOCKED, failed, platform-unverified or central-deferred obligation remains a verification gap."
+  ],
+  "cases": [
+    {
+      "id": "LZA-C01",
+      "title": "Fresh Master-confirmed sign-in with no operational access",
+      "layer": "L1 controlled client/controller",
+      "readiness": "logical oracle determined; awaiting public client binding",
+      "execution_status": "NOT_RUN",
+      "fixture_refs": [
+        "F-SIGNED-OUT",
+        "F-ZERO",
+        "F-PENDING",
+        "F-REQUESTS",
+        "F-NO-BUSINESS-EFFECT"
+      ],
+      "requirement_refs": [
+        "R-IDENTITY",
+        "R-MASTER",
+        "R-ZERO",
+        "R-PRESERVE"
+      ],
+      "source_sections": [
+        "ARCH §§5–7",
+        "OPS §2",
+        "POLICY §1",
+        "BLUEPRINT §§3,4.2",
+        "OWNER-BOUNDARY"
+      ],
+      "original_scenarios": [
+        "OWN-01",
+        "OWN-02"
+      ],
+      "engineering_gates": [
+        "Q-SEC-04",
+        "Q-NAV-06",
+        "Q-NAV-07"
+      ],
+      "variants": [
+        "controlled positive reply after explicit sign-in; stale revision-9 menu and quarantined business entry present"
+      ],
+      "actions": [
+        "Start from F-SIGNED-OUT and issue exactly F-REQUESTS.login.",
+        "Deliver F-ZERO, including explicit authentication AND current-session confirmation, as the controlled reply.",
+        "Exercise status navigation, blocked stale business entry and local cleanup without issuing a business request."
+      ],
+      "expected": {
+        "session": "F-ZERO identity/session/revision is accepted as current; absence of operational permissions is not login failure, revocation, disablement or forced logout",
+        "controls": [
+          "session status",
+          "local cleanup",
+          "explicit logout"
+        ],
+        "operationalEntryAvailable": false,
+        "protectedBusinessDataVisible": false,
+        "oldProjectionGrants": 0,
+        "businessDispatches": 0,
+        "pendingRecord": "exact F-PENDING preservation",
+        "effects": "F-NO-BUSINESS-EFFECT"
+      },
+      "claim_limit": "No real credential, verifier, Master, SQLite, RPC, native key custody or installed-UI qualification."
+    },
+    {
+      "id": "LZA-C02",
+      "title": "Successful same-session renewal remains valid at zero access",
+      "layer": "L1 controlled client/controller",
+      "readiness": "known logical and public returned-identity/deadline oracles determined; FROZEN; public client/credential/deadline observation binding pending",
+      "execution_status": "NOT_RUN",
+      "fixture_refs": [
+        "F-ZERO",
+        "F-PENDING",
+        "F-REQUESTS",
+        "F-NO-BUSINESS-EFFECT",
+        "F-RENEWAL-LINEAGE"
+      ],
+      "requirement_refs": [
+        "R-ZERO",
+        "R-RENEW",
+        "R-PRESERVE",
+        "R-RENEWAL-IDENTITY"
+      ],
+      "source_sections": [
+        "ARCH §§6–8",
+        "BLUEPRINT §4.2",
+        "OWNER-BOUNDARY",
+        "SESSION-RENEWAL-IDENTITY Existing API contract / Authority and verification limits"
+      ],
+      "original_scenarios": [
+        "OWN-01"
+      ],
+      "engineering_gates": [
+        "Q-SEC-03",
+        "Q-NAV-07"
+      ],
+      "variants": [
+        "controlled current renewal at unchanged policy revision 10"
+      ],
+      "actions": [
+        "Start in the accepted F-ZERO state and issue exactly F-REQUESTS.renewal.",
+        "Deliver F-RENEWAL-LINEAGE as controlled successful refresh: returned issued sessionId is the fixed successor, both symbolic credential observations rotate, original work cutoff is retained, and the Master confirms original authorized employee/device/branch/work-session continuity, revision 10 and no grants.",
+        "Allow the controller to settle; perform one explicit session-status action."
+      ],
+      "expected": {
+        "policyRevision": "10",
+        "status": "current authenticated; zero operational access",
+        "operationalGrants": [],
+        "newIndependentSessions": 0,
+        "forcedLoginFailure": false,
+        "controls": [
+          "session status",
+          "local cleanup",
+          "explicit logout"
+        ],
+        "automaticBusinessSubmissions": 0,
+        "pendingRecord": "exact F-PENDING preservation",
+        "effects": "F-NO-BUSINESS-EFFECT",
+        "renewalContinuity": "original authorized work-session and rotation lineage continues for exact F-ZERO employee/device/branch; no independent or unrelated session issuance; scope equality or a client-claimed lineage alone is not proof",
+        "newUnrelatedSessions": 0,
+        "issuedSessionId": "c8c6b24d-6000-4000-8000-000000000020",
+        "issuedIdentityRelation": "successor differs from captured predecessor under the public returned-view contract; physical inequality alone is not lineage proof",
+        "bothCredentialObservationsRotated": true,
+        "originalWorkDeadlineUtc": "2026-10-29T20:00:00Z",
+        "workDeadlineExtended": false
+      },
+      "claim_limit": "Only the same-session client transition is checked; controlled renewal does not prove real token rotation or durable session issuance.",
+      "unresolved_assertions": [],
+      "contract_scoped_assertions": [
+        "C-ISSUED-IDENTITY-ROTATION",
+        "C-BOTH-TOKENS-ROTATION",
+        "C-ORIGINAL-WORK-DEADLINE"
+      ]
+    },
+    {
+      "id": "LZA-C03",
+      "title": "Later policy regrant takes effect only after current Master confirmation",
+      "layer": "L1 controlled client/controller",
+      "readiness": "logical oracle determined; awaiting public client binding",
+      "execution_status": "NOT_RUN",
+      "fixture_refs": [
+        "F-ZERO",
+        "F-GRANT",
+        "F-PENDING",
+        "F-REQUESTS",
+        "F-NO-BUSINESS-EFFECT"
+      ],
+      "requirement_refs": [
+        "R-MASTER",
+        "R-ZERO",
+        "R-REGRANT",
+        "R-PRESERVE"
+      ],
+      "source_sections": [
+        "ARCH §§7,9,16",
+        "POLICY §§1–2",
+        "BLUEPRINT §6",
+        "OWNER-BOUNDARY"
+      ],
+      "original_scenarios": [
+        "CFG-05",
+        "CFG-06"
+      ],
+      "engineering_gates": [
+        "Q-SEC-06"
+      ],
+      "variants": [
+        "hint before activated-policy confirmation; same session confirmed at revision 11"
+      ],
+      "actions": [
+        "Start at F-ZERO; deliver only F-GRANT.unconfirmedHint.",
+        "Attempt stale cashier/inventory navigation and record zero business dispatches.",
+        "Deliver F-GRANT.activatedMasterFact after an explicit supported session-status/renewal check.",
+        "Issue exactly one explicit F-REQUESTS.quantityRead and deliver F-GRANT.exactAuthorizedRead.",
+        "Attempt an unrelated business action and original pending-operation recovery through ordinary UI."
+      ],
+      "expected": {
+        "beforeCurrentConfirmation": "zero-access state remains; hint grants no operation",
+        "afterCurrentConfirmation": "same session/current employee/device/branch; revision 11; only the quantity-only stock view usable",
+        "authorizedRead": "exact F-GRANT.exactAuthorizedRead; no F-GRANT.excludedData",
+        "explicitAuthorizedReadCount": 1,
+        "unauthorizedBusinessDispatches": 0,
+        "automaticBusinessSubmissions": 0,
+        "recoveryGrants": [],
+        "pendingRecord": "exact F-PENDING preservation",
+        "businessEffects": "F-NO-BUSINESS-EFFECT"
+      },
+      "claim_limit": "This controls policy replies; real Master enforcement and real activated persistence require LZA-M02."
+    },
+    {
+      "id": "LZA-C04",
+      "title": "Zero access, actual authentication denial and unavailable/lost replies stay distinct",
+      "layer": "L1 controlled client/controller",
+      "readiness": "logical oracle determined; literal API/enum names are harness bindings",
+      "execution_status": "NOT_RUN",
+      "fixture_refs": [
+        "F-SIGNED-OUT",
+        "F-ZERO",
+        "F-PENDING",
+        "F-REQUESTS",
+        "F-NO-BUSINESS-EFFECT"
+      ],
+      "requirement_refs": [
+        "R-ZERO",
+        "R-FAILURE",
+        "R-RENEW",
+        "R-PRESERVE"
+      ],
+      "source_sections": [
+        "ARCH §§6–8",
+        "BLUEPRINT §§5.3–5.4",
+        "AUTH-BEHAVIOR credential-attempt boundary",
+        "OWNER-BOUNDARY"
+      ],
+      "original_scenarios": [
+        "OWN-01",
+        "OWN-02"
+      ],
+      "engineering_gates": [
+        "Q-SEC-03",
+        "Q-NAV-07",
+        "Q-DB-02"
+      ],
+      "variants": [
+        "LZA-F01",
+        "LZA-F02",
+        "LZA-F03",
+        "LZA-F04",
+        "LZA-F05",
+        "LZA-F06",
+        "LZA-F07",
+        "LZA-F08",
+        "LZA-F09",
+        "LZA-F10",
+        "LZA-F11"
+      ],
+      "actions": [
+        "Reset independently for each applicable failure row. Use F-SIGNED-OUT for initial sign-in or F-ZERO for renewal/status.",
+        "Issue the corresponding fixed F-REQUESTS identity and deliver precisely the row's semantic input.",
+        "Inspect current/invalid/unresolved classification, business request count and retained original request/evidence.",
+        "For LZA-F02, classify the supplied permission denial while retaining explicit Master confirmation of the current zero-access session."
+      ],
+      "expected": {
+        "rowOutcome": "exact semantic distinction in fixtures.failure_rows; literal naming cannot alter it",
+        "businessEffects": "F-NO-BUSINESS-EFFECT",
+        "pendingRecord": "exact F-PENDING preservation",
+        "authenticationSuccessInferredFromTransportOrCache": false,
+        "automaticNewCredentialAttemptsOrIndependentSessionsAfterUnknown": 0,
+        "invalidSessionCleanup": "confirmed revocation closes the human-session scope; confirmed invalid identity/admission never permits operational entry",
+        "uncertainty": "no fabricated authentication success, wrong-password diagnosis, revocation or rollback from a lost/unavailable/uncertain reply"
+      },
+      "claim_limit": "Injected semantic failures do not prove real transport faults, rollback, commit uncertainty, verifier behavior or rotation recovery."
+    },
+    {
+      "id": "LZA-C05",
+      "title": "Explicit logout works from valid zero access and never resurrects a late session",
+      "layer": "L1 controlled client/controller",
+      "readiness": "logical oracle determined; awaiting public client binding",
+      "execution_status": "NOT_RUN",
+      "fixture_refs": [
+        "F-ZERO",
+        "F-PENDING",
+        "F-REQUESTS",
+        "F-NO-BUSINESS-EFFECT"
+      ],
+      "requirement_refs": [
+        "R-ZERO",
+        "R-LOGOUT",
+        "R-FAILURE",
+        "R-PRESERVE"
+      ],
+      "source_sections": [
+        "ARCH §§6,8,10",
+        "BLUEPRINT §§1,3,4.2",
+        "QUALITY Q-NAV-07/Q-DI-02",
+        "OWNER-BOUNDARY"
+      ],
+      "original_scenarios": [
+        "OWN-02",
+        "CASH-06"
+      ],
+      "engineering_gates": [
+        "Q-NAV-07",
+        "Q-DI-02",
+        "Q-SEC-04"
+      ],
+      "variants": [
+        "LZA-LO01",
+        "LZA-LO02",
+        "LZA-LO03"
+      ],
+      "actions": [
+        "Start at F-ZERO; capture one previous-generation renewal/status callback without delivering it.",
+        "Issue exactly F-REQUESTS.logout and apply the selected delivery variant.",
+        "Observe local session closure immediately, before any remote acknowledgement.",
+        "Deliver the captured old current/zero-access callback after logout."
+      ],
+      "expected": {
+        "localActiveAuthentication": "cleared immediately; human-session scope/private work and private displayed data closed",
+        "lateCallbackResurrection": false,
+        "remoteClaim": "exact fixtures.logout_variants outcome; no confirmed remote revocation claimed for unavailable or lost delivery",
+        "retainedIntent": "necessary revocation/recovery intent retains original identity; it grants no business authority",
+        "pendingRecord": "exact F-PENDING preservation, inaccessible in signed-out ordinary UI",
+        "businessEffects": "F-NO-BUSINESS-EFFECT",
+        "masterLifetime": "logout does not stop, retire or replace the branch Master"
+      },
+      "claim_limit": "Scope closure and state handling only. Actual Master revocation, durable intent, continuing runtime and installed-UI teardown need genuine layers."
+    },
+    {
+      "id": "LZA-M01",
+      "title": "Genuine zero-access authentication and renewal retain one durable session lineage",
+      "layer": "L2 actual production Master authentication service and durable SQLite",
+      "readiness": "BLOCKED integration prerequisites P-AUTH, P-OBSERVATION, P-LOSS and P-LINEAGE; public returned identity relation is contract-defined, while genuine Master/token/deadline/rotation observation is not supplied",
+      "execution_status": "NOT_RUN",
+      "fixture_refs": [
+        "F-ZERO",
+        "F-PENDING",
+        "F-REQUESTS",
+        "F-NO-BUSINESS-EFFECT",
+        "F-RENEWAL-LINEAGE"
+      ],
+      "requirement_refs": [
+        "R-IDENTITY",
+        "R-MASTER",
+        "R-ZERO",
+        "R-RENEW",
+        "R-FAILURE",
+        "R-PRESERVE",
+        "R-REAL",
+        "R-RENEWAL-IDENTITY"
+      ],
+      "source_sections": [
+        "ARCH §§6–8",
+        "BLUEPRINT §§3,4.2",
+        "AUTH-BEHAVIOR credential-attempt boundary/verification boundaries",
+        "QUALITY §§3–4,7,9",
+        "SESSION-RENEWAL-IDENTITY Existing API contract / Authority and verification limits"
+      ],
+      "original_scenarios": [
+        "OWN-01",
+        "OWN-02"
+      ],
+      "engineering_gates": [
+        "Q-SEC-03",
+        "Q-DB-02",
+        "Q-DB-03"
+      ],
+      "platforms": "each required production SQLite driver and Master platform; unexecuted variants remain unverified",
+      "variants": [
+        {
+          "id": "LZA-M01-V1",
+          "profile": "N1/N2",
+          "schedule": "genuine sign-in and same-session renewal; healthy local Master, WAN/central and optional standby absent"
+        },
+        {
+          "id": "LZA-M01-V2",
+          "profile": "N4",
+          "schedule": "lose login reply after independently observed durable completion; client unresolved until supported original-attempt reconciliation"
+        },
+        {
+          "id": "LZA-M01-V3",
+          "profile": "N4",
+          "schedule": "lose refresh reply after independently observed durable rotation; client remains unresolved and uses only explicit local re-login fallback, never cloud login or automatic repeat; original rotation/work-session evidence retained"
+        }
+      ],
+      "actions": [
+        "Use only a separately qualified, authorized, synthetic branch/account/device fixture and installed real verifier; confirm that it yields the assigned authentic/current/zero-areas Master fact. If unavailable, remain BLOCKED/NOT_RUN.",
+        "Run genuine interactive sign-in through the supported authentication lifecycle; capture the predecessor returned issued-session identity, original work cutoff and current authorized employee/device/branch/work-session facts. No predetermined successor UUID or native deadline provider is introduced.",
+        "Independently read committed current session/account/admission/policy facts and auth/rotation/audit records from a fresh real SQLite connection.",
+        "Perform successful serialized refresh at unchanged zero grants. Observe the returned successor issued identity differs, both tokens and identity rotate in one local transaction, and the original work cutoff is unchanged. Independently observe original authorized work-session/rotation lineage and current Master policy; differing IDs or matching scope alone cannot prove it.",
+        "Apply each scheduled lost reply using an approved public fault binding. Lost-login completion retains/reconciles its original captured attempt only through its supported contract. Lost-refresh reply stays unresolved and falls back only to explicit local re-login, never cloud login or automatic refresh/login repeat. Independently retain/observe the original durable rotation facts and work cutoff; do not claim the lost reply delivered successful renewal or rewrite pending business evidence.",
+        "Read committed facts again and compare unchanged business/evidence cuts."
+      ],
+      "expected": {
+        "credentialEvidence": "installed verifier really verifies the captured attempt; caller-claimed MATCH cannot issue a session",
+        "initialSuccess": "genuine current employee/device/branch session exists despite zero operational permissions",
+        "issuanceCountPerOriginalAttempt": 1,
+        "independentSessionsFromLostReplyRetry": 0,
+        "authDurability": "session/rotation/success-auth-audit writes follow atomic durable completion; no success from an uncertain commit",
+        "lostClientReply": "unresolved until authoritative reconciliation; not wrong credential, revocation or confirmed rollback",
+        "noBusinessEffects": "F-NO-BUSINESS-EFFECT",
+        "pendingRecord": "exact F-PENDING preservation",
+        "successfulRenewalContinuity": "authoritative and durable continuation of the original authorized interactive work-session/rotation lineage, with exact captured employee/device/branch and current permission checks; no independent or unrelated issuance; neither equal identifiers nor matching scope alone establishes it",
+        "unrelatedSessionsFromRenewalOrLostReplyRetry": 0,
+        "successfulRenewalIssuedIdentity": "actual returned successor sessionId differs from the captured predecessor issued identity; controlled successor UUID is not a predetermined genuine output",
+        "successfulRenewalTokens": "both access and refresh credentials rotate; secret values remain outside public records and diagnostics",
+        "successfulRenewalWorkDeadline": "same captured original work cutoff instant; no extension or unrelated new work deadline from refresh",
+        "successfulRenewalAtomicity": "both-token and issued-identity rotation occur in one actual local transaction with original deadline retained; no settled success from an uncertain commit",
+        "lostRefreshFallback": "unresolved refresh requires explicit local re-login through the local authentication path; no cloud login or automatic repeat. A later authenticated re-login is not fabricated receipt/recovery of the lost refresh reply and grants no business recovery authority."
+      },
+      "claim_limit": "L2 evidence cannot qualify OS key custody, device enrollment, real LAN/RPC, installed application or owner manual acceptance. No execution is authorized by this design.",
+      "unresolved_assertions": [],
+      "contract_scoped_assertions": [
+        "C-ISSUED-IDENTITY-ROTATION",
+        "C-BOTH-TOKENS-ROTATION",
+        "C-ORIGINAL-WORK-DEADLINE",
+        "C-LOST-REFRESH-EXPLICIT-LOCAL-RELOGIN"
+      ]
+    },
+    {
+      "id": "LZA-M02",
+      "title": "Real Master denies zero-access requests and enforces the later narrow grant",
+      "layer": "L3 actual protected same-device adapter and real encrypted P2pKit RPC with Master/SQLite",
+      "readiness": "BLOCKED integration prerequisites P-AUTH, P-OBSERVATION and P-TRANSPORT; no authentic/RPC fixture supplied",
+      "execution_status": "NOT_RUN",
+      "fixture_refs": [
+        "F-ZERO",
+        "F-GRANT",
+        "F-PENDING",
+        "F-REQUESTS",
+        "F-NO-BUSINESS-EFFECT"
+      ],
+      "requirement_refs": [
+        "R-MASTER",
+        "R-ZERO",
+        "R-REGRANT",
+        "R-PRESERVE",
+        "R-REAL"
+      ],
+      "source_sections": [
+        "ARCH §§3,7,9,16",
+        "POLICY §§1–2",
+        "BLUEPRINT §§5.2,6",
+        "QUALITY §§3–4,9",
+        "OWNER-BOUNDARY"
+      ],
+      "original_scenarios": [
+        "CFG-05",
+        "CFG-06",
+        "OWN-01"
+      ],
+      "engineering_gates": [
+        "Q-SEC-01",
+        "Q-SEC-02",
+        "Q-SEC-06"
+      ],
+      "platforms": "ALL-MASTER and ALL-CLIENT required roles; real same-device and RPC variants recorded separately on supported platforms",
+      "variants": [
+        {
+          "id": "LZA-M02-V1",
+          "transport": "protected same-device adapter",
+          "profile": "N1/N2"
+        },
+        {
+          "id": "LZA-M02-V2",
+          "transport": "real encrypted admitted-client P2pKit RPC",
+          "profile": "N1/N2"
+        }
+      ],
+      "actions": [
+        "With an independently confirmed current genuine zero-access session, send the supported otherwise-valid deniedBusinessProbe directly through the selected real boundary, even though a stale client menu claims cashier access.",
+        "Confirm Master policy remains revision 10 and the request is denied for permission without a business effect or session revocation.",
+        "Supply a revision-11 hint before actual local activation; repeat the permission check against still-active revision 10.",
+        "Activate the already-authorized narrow F-GRANT policy through the real supported local policy path and obtain current Master confirmation.",
+        "Perform the one explicit quantity read, then repeat the unrelated order-create probe; do not submit F-PENDING or request a new recovery grant.",
+        "Independently read the Master policy/session, authorized projection and committed business/outbox/evidence cut."
+      ],
+      "expected": {
+        "revision10BusinessProbe": "PERMISSION_DENIED; session still current; zero effects",
+        "clientHintAuthority": 0,
+        "revision11": "same genuine session with only the quantity-only read grant",
+        "quantityRead": "exact F-GRANT.exactAuthorizedRead; excluded fields and other scope absent",
+        "unrelatedOrderCreateAfterRegrant": "PERMISSION_DENIED; no effects",
+        "recoveryAuthorityFromRegrant": 0,
+        "automaticSubmission": 0,
+        "stableStockQuantity": "7",
+        "stockQuantityDelta": "0",
+        "noBusinessEffects": "F-NO-BUSINESS-EFFECT",
+        "pendingRecord": "exact F-PENDING preservation"
+      },
+      "claim_limit": "A controlled RPC reply, in-memory store or direct reducer cannot pass this case. No central service is built, faked or verified."
+    },
+    {
+      "id": "LZA-A01",
+      "title": "Installed local app exposes the valid zero-access lifecycle truthfully",
+      "layer": "L4 installed CMP application connected to an actual qualified local Master",
+      "readiness": "BLOCKED integration prerequisites P-AUTH, P-OBSERVATION, P-TRANSPORT and P-PLATFORM",
+      "execution_status": "NOT_RUN",
+      "fixture_refs": [
+        "F-SIGNED-OUT",
+        "F-ZERO",
+        "F-GRANT",
+        "F-PENDING",
+        "F-REQUESTS",
+        "F-NO-BUSINESS-EFFECT"
+      ],
+      "requirement_refs": [
+        "R-ZERO",
+        "R-RENEW",
+        "R-REGRANT",
+        "R-LOGOUT",
+        "R-FAILURE",
+        "R-PRESERVE",
+        "R-REAL"
+      ],
+      "source_sections": [
+        "ARCH §§6–8,10",
+        "OPS §11",
+        "POLICY §8",
+        "QUALITY §§3–4,11,14",
+        "OWNER-BOUNDARY"
+      ],
+      "original_scenarios": [
+        "OWN-01",
+        "OWN-02",
+        "CASH-06",
+        "CFG-05"
+      ],
+      "engineering_gates": [
+        "Q-NAV-06",
+        "Q-NAV-07",
+        "Q-DI-02",
+        "Q-SEC-03",
+        "Q-SEC-06"
+      ],
+      "platforms": "Windows, macOS, Android, physical iPhone and physical iPad in required Master/client roles; English LTR and Arabic RTL; same-device/RPC runs distinct",
+      "variants": [
+        {
+          "id": "LZA-A01-V1",
+          "schedule": "N1/N2 genuine initial sign-in, zero-access renewal, current narrow regrant, reachable explicit logout"
+        },
+        {
+          "id": "LZA-A01-V2",
+          "schedule": "N3 unavailable Master during status/renewal and logout; local closure with pending remote revocation"
+        },
+        {
+          "id": "LZA-A01-V3",
+          "schedule": "N4 lost lifecycle replies and delayed pre-logout callback; truthful uncertainty and no session resurrection"
+        }
+      ],
+      "actions": [
+        "Use only qualified synthetic local accounts/devices and installed builds; central implementation and verification stay held.",
+        "Carry out the applicable LZA-C01/C02/C03/C05 lifecycle using real app controls and real Master replies.",
+        "Observe usable status/cleanup/logout controls, business-screen/data exposure, request dispatches and late-callback behavior in both locales.",
+        "Check the remote outcome and durable pending evidence independently; screenshots alone are insufficient.",
+        "Record each actual platform/transport/network outcome separately, leaving missing physical or binding variants unverified."
+      ],
+      "expected": {
+        "currentZeroAccess": "successful authenticated status-only state; no authentication-failure wording or protected business frame",
+        "sameSessionRenewal": "remains valid at zero access; no automatic business submission",
+        "regrant": "usable only after current Master confirmation and limited to exact narrow grant",
+        "logout": "immediate local sensitive-session cleanup; remote revocation/pending/unknown meaning matches LZA-LO01/02/03",
+        "oldCallback": "cannot restore old session or expose a business screen",
+        "masterRuntime": "continues independently of cashier logout",
+        "pendingOperation": "same original actor/request/evidence; no deletion, retagging, automatic resend or invented recovery authority",
+        "businessEffects": "F-NO-BUSINESS-EFFECT"
+      },
+      "claim_limit": "Automated local app evidence remains separate from owner hands-on acceptance, central acceptance and complete original-scenario/platform readiness."
+    }
+  ],
+  "integration_prerequisites": [
+    {
+      "id": "P-AUTH",
+      "status": "BLOCKED",
+      "need": "Original qualified Master/account/device provisioning and genuine verifier-backed interactive authentication yielding authentic/current/zero-operational-access. No authentic native fixture is currently supplied."
+    },
+    {
+      "id": "P-OBSERVATION",
+      "status": "BLOCKED",
+      "need": "Authorized independent current-session/account/admission/policy observation and fresh committed real SQLite auth/business/evidence reads; exact original pending record seed/observation without exposing secrets."
+    },
+    {
+      "id": "P-LOSS",
+      "status": "BLOCKED",
+      "need": "Supported public fault and original-attempt/rotation reconciliation bindings; no fresh arbitrary attempt or independent session to hide uncertainty."
+    },
+    {
+      "id": "P-TRANSPORT",
+      "status": "BLOCKED",
+      "need": "Qualified actual protected same-device and encrypted admitted-client P2pKit RPC bindings; real local permission activation/read/otherwise-valid command binding."
+    },
+    {
+      "id": "P-PLATFORM",
+      "status": "BLOCKED",
+      "need": "Installed actual builds and separate required OS/client/Master/locale observations, including physical iPhone/iPad. Availability cannot be inferred here."
+    },
+    {
+      "id": "P-LINEAGE",
+      "status": "BLOCKED",
+      "need": "Supported actual Master/durable observation connecting the contract-defined returned issued-session identity to original work-session/rotation/current-authorization records, both token changes and original cutoff. A public field relation is not a native fixture, physical SQLite-key layout, secret-custody proof or lineage result; those observation bindings remain unavailable."
+    }
+  ],
+  "binding_questions": [
+    {
+      "id": "B-CODES",
+      "status": "unresolved harness binding; semantic oracle determined",
+      "question": "Map existing public API/enum codes to the failure_rows meanings where originals do not fix a literal value. No mapping may select authentication denial for valid zero access, or certainty for a lost/unknown reply."
+    },
+    {
+      "id": "B-CLIENT",
+      "status": "unresolved harness binding; semantic oracle determined",
+      "question": "Identify the supported client/controller public input and observable status/cleanup/logout actions without reading implementation during design. Naming/wording may vary; expected state distinctions cannot."
+    },
+    {
+      "id": "B-REAL",
+      "status": "BLOCKED integration binding",
+      "question": "Which already-qualified synthetic provisioning/current-session/SQLite/RPC/installed-app inputs will satisfy P-AUTH/P-OBSERVATION/P-TRANSPORT? None was supplied; a controlled reply cannot answer this."
+    },
+    {
+      "id": "B-LOSS",
+      "status": "BLOCKED integration binding",
+      "question": "Which supported public local fault/reconciliation routes expose conclusive pre-admission, committed-but-lost and indeterminate completion boundaries without rerunning a captured one-use attempt?"
+    },
+    {
+      "id": "B-LINEAGE",
+      "status": "BLOCKED genuine authoritative/durable observation binding; public returned-view identity relation resolved",
+      "question": "Which supported authoritative/durable binding relates the returned issued-session identity to actual Master original-lineage/rotation/current-authorization/token/deadline records? The public successful-refresh identity relation is defined; native storage/provider/layout/fault observation is not. A changed ID or scope match cannot replace evidence."
+    }
+  ],
+  "unresolved_oracle_decisions": [],
+  "excluded_decisions": [
+    "No new credential/native-trust provisioning or bootstrap security requirement is invented.",
+    "No new operational-recovery permission or post-revocation authority is designed.",
+    "Exact login presentation/copy and literal unspecified enum names remain existing UI/harness choices with fixed semantics.",
+    "If refresh reconciliation is genuinely unrecoverable, the original permitted local re-login route remains possible; this design does not invent its timing or turn it into automatic business submission."
+  ],
+  "separate_unresolved_contracts": [
+    {
+      "id": "POSITIVE-RECOVERY",
+      "status": "unresolved separate behavior contract; outside this zero-access boundary",
+      "scope": "Any positively granted operation recovery access after permission loss or session revocation. It is not implied by original actor identity, a valid session, empty grants, or the later quantity-only grant.",
+      "effect_on_this_design": "Retain the original physical-operation evidence and reject any inferred zero-access lookup/resubmission authority. Do not design or claim a positive recovery path."
+    }
+  ],
+  "resolved_contract_decisions": [
+    {
+      "id": "O-PHYSICAL-SESSION-ID",
+      "status": "RESOLVED_FOR_PUBLIC_RETURNED_SESSION_VIEW_ON_SUCCESSFUL_REFRESH",
+      "source": "SESSION-RENEWAL-IDENTITY Existing API contract",
+      "source_sha256": "1e1b8e9f47f26a96d96fd2c563f064f3fcb20cea03df0d973fc2b7b3585a2a32",
+      "physical_field_meaning": "returned sessionId names issued authentication-session identity, not immutable whole-work-session lineage",
+      "expected_relation": "successful successor issued identity differs from predecessor; both tokens rotate atomically and original work deadline remains",
+      "outside_scope": "literal SQLite/native storage-key layout and genuine authoritative/durable lineage/token/deadline bindings remain unresolved observation prerequisites; neither physical change nor authenticated reply proves lineage",
+      "source_qualification": "separate source-fidelity review of the preexisting public quote reported complete without blocking correction; contract provenance only, not a runtime/test result"
+    }
+  ]
+}

@@ -341,8 +341,53 @@ internal fun LocalSetupLanSection(
                 Text(t("Connect using this numeric fallback", "الاتصال باستخدام هذا العنوان الرقمي البديل"))
             }
         }
+        if (lan.role == LocalSetupLanRole.CLIENT && lan.networkReselectionRequired && lan.status == LocalSetupLanStatus.UNAVAILABLE) {
+            Notice(
+                t(
+                    "The previous LAN Client transport is confirmed closed, but the approved local interface or address is no longer available. Select an available local network to reconnect with the same approved Master pin and retained pending operations.",
+                    "تم تأكيد إغلاق نقل عميل الشبكة المحلية السابق، لكن الواجهة أو العنوان المحلي المعتمد لم يعد متاحًا. اختر شبكة محلية متاحة لإعادة الاتصال بنفس تثبيت الجهاز الرئيسي المعتمد والعمليات المعلقة المحفوظة.",
+                ),
+                caution = true,
+            )
+            val mayReselect = permissionGranted && idle && view.problem != LocalSetupProblem.CLOSE_UNCONFIRMED
+            OutlinedButton(onClick = controller::refreshLanNetworks, enabled = mayReselect,
+                modifier = Modifier.fillMaxWidth().touchTarget()) {
+                Text(t("Refresh available local networks", "تحديث الشبكات المحلية المتاحة"))
+            }
+            for (network in lan.networks) OutlinedButton(onClick = {
+                interfaceName = network.interfaceName
+                localAddress = network.localAddress
+                subnets = network.subnet
+                if (listenPort.isEmpty()) listenPort = "0"
+            }, enabled = mayReselect, modifier = Modifier.fillMaxWidth().touchTarget()) {
+                Text(network.interfaceName + " · " + network.localAddress + " · " + network.subnet)
+            }
+            OutlinedTextField(subnets, { subnets = it }, enabled = mayReselect, minLines = 2, maxLines = 4,
+                label = { Text(t("Approved private CIDRs: one exact CIDR per line (1–64)", "نطاقات CIDR الخاصة المعتمدة: نطاق دقيق في كل سطر (1–64)")) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                modifier = Modifier.fillMaxWidth())
+            LanTextInput(interfaceName, { interfaceName = it }, t("Exact physical interface name", "اسم الواجهة الفعلية الدقيق"), mayReselect)
+            LanTextInput(localAddress, { localAddress = it }, t("Numeric private local address", "العنوان المحلي الخاص الرقمي"), mayReselect)
+            val parsedReselectPort = lanPort(listenPort.ifEmpty { "0" }, 0)
+            val reselectSubnets = subnets.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
+            val canConfirmReselect = mayReselect && reselectSubnets.isNotEmpty() &&
+                interfaceName.trim().isNotEmpty() && localAddress.trim().isNotEmpty() && parsedReselectPort != null
+            Button(onClick = {
+                val port = parsedReselectPort ?: return@Button
+                controller.recoverLanClientWithNetwork(
+                    LocalSetupLanInput(
+                        allowedSubnets = reselectSubnets,
+                        interfaceName = interfaceName.trim(),
+                        localAddress = localAddress.trim(),
+                        listenPort = port,
+                    ),
+                )
+            }, enabled = canConfirmReselect, modifier = Modifier.fillMaxWidth().touchTarget()) {
+                Text(t("Reconnect using this newly selected network", "إعادة الاتصال باستخدام هذه الشبكة المختارة حديثًا"))
+            }
+        }
         if (lan.status != LocalSetupLanStatus.NOT_ATTACHED) {
-            if (lan.role == LocalSetupLanRole.CLIENT) OutlinedButton(onClick = controller::recoverLanClient,
+            if (lan.role == LocalSetupLanRole.CLIENT && !lan.networkReselectionRequired) OutlinedButton(onClick = controller::recoverLanClient,
                 enabled = idle && permissionGranted && lan.status in setOf(LocalSetupLanStatus.CONNECTED, LocalSetupLanStatus.UNAVAILABLE),
                 modifier = Modifier.fillMaxWidth().touchTarget()) {
                 Text(t("Reconnect to this approved Master", "إعادة الاتصال بالجهاز الرئيسي المعتمد"))

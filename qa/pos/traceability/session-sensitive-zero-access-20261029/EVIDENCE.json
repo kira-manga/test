@@ -1,0 +1,651 @@
+{
+  "scope": "Bounded shared sensitive-session presentation and authentic zero-operational-access client admission; not complete session/application acceptance.",
+  "baseCommit": "1ab8892126415f5620131fd0d09a8ecc1f2c76a4",
+  "integratedSource": "The commit containing this record contains the listed reviewed production files.",
+  "productionSources": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointBranchGateway.kt",
+      "sha256": "020a9820a6d6aaa22f8220c4e14bf888f57d48cd2bd118112520f07f8f846c13"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalFoodWorkflowDraft.kt",
+      "sha256": "84fde01c6eb7f49b68097d79be2fa6543af2c8fc4911aef0b1ced64d005af8cb"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalFormInput.kt",
+      "sha256": "638ed22854cf396d9cf900104b6b2da6addef090c9bb1b525c937bae1747cead"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "sha256": "ed6106c93b94e29cd6a39c4e2ac90df01686b672a74ef2722c5c08f0bdcb91bf"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalWorkflowScreens.kt",
+      "sha256": "31980f4a7c2c2e958c6519d2dda53e08ad180cd4ae5cc17742788e9c3aeffad3"
+    }
+  ],
+  "review": {
+    "production": "Separate source review and lead review completed; no blocking finding after correcting the two newly created arrival identity markers.",
+    "harness": "Separate frozen-observable mapping review corrected only an unsupported internal null-object constraint. Original lookup identity, recorded knowledge and private-detail removal expectations remain unchanged.",
+    "publicContract": "The preexisting transactional token/session-identity rotation contract was checked against its original public declaration. Frozen v1 remains preserved.",
+    "v2Harness": "Final four-file harness and frozen hashes reviewed. Nine original slice bodies retain every assertion; C02 maps independently corrected fixed successor/credential-marker/cutoff expectations. No blocking mapping finding; full-case gaps remain explicit."
+  },
+  "verificationRuns": [
+    {
+      "name": "initial-session-cut",
+      "sourceFingerprintSha256": "66186cb8e394b9ab98a32e3edd807ddf25c267b5cf9fe4224ba6997d9c3e8d27",
+      "sourcesUnchanged": true,
+      "overallResult": "FAIL",
+      "environment": "Linux JVM; synthetic controlled replies and real JVM encrypted client journal readers. Android/Desktop compilation only.",
+      "groups": {
+        "clientJournalSlices": {
+          "totals": {
+            "tests": 24,
+            "failures": 1,
+            "errors": 0,
+            "skipped": 0
+          },
+          "status": "NONPASSING_SELECTED_METHODS",
+          "executedMethods": [
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.routerestorationv1.RouteRestorationGatewayFrozenSlicesTest",
+              "method": "lrr002P_currentWithdrawalRejectsPendingOrderWhileClientSessionRemainsCurrent[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionnoaccessv1.SessionGatewayFrozenNoAccessSlicesTest",
+              "method": "lsna01Steps3To5_existingCurrentWithNoAreasKeepsEmployeeAndJournalIdentity[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionnoaccessv1.SessionGatewayFrozenNoAccessSlicesTest",
+              "method": "lsna02Step4_retiredAdaptersCannotStartProtectedReads[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionnoaccessv1.SessionGatewayFrozenNoAccessSlicesTest",
+              "method": "lsna03Step3_controlledPermissionRefusalDoesNotBecomeAuthenticationFailure[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionnoaccessv1.SessionGatewayFrozenNoAccessSlicesTest",
+              "method": "lsna04Step4_explicitUnavailableLogoutRetainsOriginalRevocationIntent[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionnoaccessv1.SessionGatewayFrozenNoAccessSlicesTest",
+              "method": "lsna05Steps2To4_laterNarrowCurrentUsesFreshAdapterWithoutAutomaticWork[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenPolicySlicesTest",
+              "method": "lsp001A01A03V01_newerUnchangedPolicyKeepsClientAndStartsNoWork[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenPolicySlicesTest",
+              "method": "lsp002A01A02V01_explicitCurrentReadAdoptsPolicyWithoutHint[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenPolicySlicesTest",
+              "method": "lsp002A01A02_narrowedPolicyKeepsEmployeeAndQuantityInitiation[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenPolicySlicesTest",
+              "method": "lsp005V02A01_retiredQuantityRegistrationZeroWorkAndCurrentRefusal[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenSlicesTest",
+              "method": "lsp003A03V02_unrecoverableConcurrentTriggersStartNoBusinessWork[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenSlicesTest",
+              "method": "lsp004A03_lostReplyFallbackStartsNoBusinessWorkBeforeLogin[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenSlicesTest",
+              "method": "lsp005A01_supersededAdapterZeroWorkAndFreshQuantityInitiation[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenSlicesTest",
+              "method": "lsp009A01A02_clientCloseDefeatsHeldSuccess[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionzeroaccessv1.SessionGatewayFrozenZeroAccessRenewalSliceTest",
+              "method": "lzaC02_successfulZeroAccessRenewalRetainsExactFrozenSessionIdAndNoIndependentSignIn[jvm]",
+              "result": "FAILURE"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionzeroaccessv1.SessionGatewayFrozenZeroAccessSlicesTest",
+              "method": "lzaC01_freshConfirmedZeroAccessKeepsIdentityStatusCleanupAndBlockedEntry[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionzeroaccessv1.SessionGatewayFrozenZeroAccessSlicesTest",
+              "method": "lzaC03_explicitCurrentConfirmationEnablesOnlyQuantityNavigationWithoutAutomaticWork[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionzeroaccessv1.SessionGatewayFrozenZeroAccessSlicesTest",
+              "method": "lzaC04F01_controlledAuthenticationRejectionDoesNotBecomeZeroAccessSuccess[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionzeroaccessv1.SessionGatewayFrozenZeroAccessSlicesTest",
+              "method": "lzaC04F08_lostInitialReplyKeepsOriginalClientAttemptAndTruthfulUncertainty[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionzeroaccessv1.SessionGatewayFrozenZeroAccessSlicesTest",
+              "method": "lzaC04F09_unavailableRenewalKeepsOriginalIdentityAndUnresolvedMaintenanceWithoutResend[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionzeroaccessv1.SessionGatewayFrozenZeroAccessSlicesTest",
+              "method": "lzaC04F11_indeterminateInitialStorageKeepsOriginalClientAttemptWithoutSuccessOrDenial[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionzeroaccessv1.SessionGatewayFrozenZeroAccessSlicesTest",
+              "method": "lzaC05Lo01_reachableLogoutClosesLocallyBeforeControlledRevocationAndRejectsOldCallback[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionzeroaccessv1.SessionGatewayFrozenZeroAccessSlicesTest",
+              "method": "lzaC05Lo02_unavailableLogoutClosesLocallyAndRetainsUnconfirmedRevocation[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.gateway.independent.sessionzeroaccessv1.SessionGatewayFrozenZeroAccessSlicesTest",
+              "method": "lzaC05Lo03_lostLogoutReplyClosesLocallyAndRetainsUnconfirmedRevocation[jvm]",
+              "result": "PASS"
+            }
+          ]
+        },
+        "uiRegressionsAndFrozenSlices": {
+          "totals": {
+            "tests": 63,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "status": "PASS_SELECTED_METHODS_ONLY",
+          "executedMethods": [
+            {
+              "class": "com.ukkera.pos.app.AccessibilityInputUiTest",
+              "method": "compactShortcutRestoresDisposedSearchAndEscapeKeepsDraftPolicy[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.AccessibilityInputUiTest",
+              "method": "narrowEnlargedTextKeepsAddAndReviewReachableInBothLanguages[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.AccessibilityInputUiTest",
+              "method": "runtimeRtlRoundTripRetainsQuoteBasketQueryAndExactAmount[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.AccessibilityInputUiTest",
+              "method": "scannerEnterRepeatsPreserveLeadingZerosFocusAndAnnouncedRejection[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.NativeShellUiTest",
+              "method": "cachedCashierEntryObservesDraftAndGuardRevisionsBeforeReview[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.NativeShellUiTest",
+              "method": "rapidSignInKeepsSingleFlightAndTheNewRootOwnsSuspendedRestore[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.TrainingAndLocaleTest",
+              "method": "arabicCardinalsFollowTheSelectedAppLanguageNotTheOsLocale[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.TrainingAndLocaleTest",
+              "method": "arabicEnglishSearchPreservesLeadingZeroBarcodes[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.TrainingAndLocaleTest",
+              "method": "decimalInputAcceptsArabicNumeralsAndRejectsAmbiguityOverflowAndNegatives[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.TrainingAndLocaleTest",
+              "method": "exactDisplayAndDirectionDoNotUseFloatingPointOrSwapAmounts[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.TrainingAndLocaleTest",
+              "method": "isolatedTrainingInstancesDoNotShareBaskets[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.TrainingAndLocaleTest",
+              "method": "largerTextUsesCompactLayoutRatherThanSqueezingTheSidebarAndCart[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.TrainingAndLocaleTest",
+              "method": "sampleBasketTotalsAreExactBoundedAndDoNotChangeSampleStock[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "method": "closedTrainingCallbacksCannotClearTheNextWorkspaceDraftProtection[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "method": "credentialBufferIsClearedEvenWhenTheEntryLaunchNeverRuns[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "method": "defaultsNeverAuthenticateAndTrainingNeverCallsEitherGateway[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "method": "delayedWorkspaceRestoreCannotInstallRoutesIntoReplacementTraining[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "method": "entryViewModelsAndSessionScopesClearWithoutAProcessGlobalKoinContainer[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "method": "firstSlowSignInReplyIsReleasedAndCannotRevealEmployeeAToB[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "method": "gatewayCleanupFailureStillHidesAllPrivateUi[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "method": "ignoredRapidSignInDuplicatesCannotReleaseTheFirstAttemptsBusyLatch[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "method": "runtimeLanguageSwitchKeepsTheSameSessionEntryAndExactBasket[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "method": "slowCentralReplyCannotBecomeLocalCashierAuthority[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "method": "workspaceOwnedRestoreSurvivesDisposalOfTheSuccessfulSignInCaller[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.independent.routerestorationv1.RouteRestorationRuntimeFrozenSlicesTest",
+              "method": "lrr001B_orderCheckpointCannotSelectItsEmployeeAfterQuarantine[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.independent.routerestorationv1.RouteRestorationRuntimeFrozenSlicesTest",
+              "method": "lrr002P_pendingOrderCompletionCannotRestoreWithdrawnHistoryAfterRegrant[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.independent.sessionnoaccessv1.SessionRenderedFrozenNoAccessSliceTest",
+              "method": "lsna01Steps3To5_lsna04Step1_currentNoAreasRetiresRenderedPrivateSearch[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.independent.sessionnoaccessv1.SessionRuntimeFrozenNoAccessSlicesTest",
+              "method": "lsna01Steps3To5_existingCurrentNoAreasRetiresSearchAndBusinessControllers[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.independent.sessionnoaccessv1.SessionRuntimeFrozenNoAccessSlicesTest",
+              "method": "lsna02Step4_confirmationBeforeControlledSafeErrorCannotRestoreRetiredState[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.independent.sessionnoaccessv1.SessionRuntimeFrozenNoAccessSlicesTest",
+              "method": "lsna04Step4_explicitLogoutHidesPrivateUiBeforeUnavailableRemoteCompletion[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.independent.sessionnoaccessv1.SessionRuntimeFrozenNoAccessSlicesTest",
+              "method": "lsna05Steps2To5_controlledSafeErrorAfterFreshEntryDoesNotAlterFreshSearch[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.independent.sessionnoaccessv1.SessionRuntimeFrozenNoAccessSlicesTest",
+              "method": "lsna05Steps2To5_controlledSafeErrorBeforeFreshEntryDoesNotRestoreRetiredSearch[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.independent.sessionpresentationv1.FrozenOriginalPaymentRecoverySliceTest",
+              "method": "lsp001A02A03_presentationIdRemainsExplicitlyRecoverableAfterRenewal[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.independent.sessionpresentationv1.FrozenOriginalPaymentRecoverySliceTest",
+              "method": "lsp002A03Lsp029V02A01A02_presentationIdRemainsRecoverableAfterReportNarrowing[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.independent.sessionpresentationv1.SessionRuntimeFrozenPolicySlicesTest",
+              "method": "lsp001A01A03V01_sameActorKeepsActiveCashierSearchAndStartsNoWork[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.independent.sessionpresentationv1.SessionRuntimeFrozenPolicySlicesTest",
+              "method": "lsp002A01A03_reportNarrowingKeepsCashierSearchAndRejectsRetiredRoutes[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.independent.sessionpresentationv1.SessionSensitivePresentationFrozenSlicesTest",
+              "method": "lsna01_02_05_06_currentNoAreasAndRegrantDoNotAdoptOriginalUnknownRecoveryUi[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.independent.sessionpresentationv1.SessionSensitivePresentationFrozenSlicesTest",
+              "method": "lsp001A01A03V01_supportedReasonSearchRebindOnlyAfterExplicitCurrentRead[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.independent.sessionpresentationv1.SessionSensitivePresentationFrozenSlicesTest",
+              "method": "lsp001A02A03_recoveryIdSurvivesWithoutTheOldPrivatePendingProjection[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.independent.sessionpresentationv1.SessionSensitivePresentationFrozenSlicesTest",
+              "method": "lsp002A01Lsp029V02_supportedCashierInputDoesNotCarryRetiredReadMetadata[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.independent.sessionpresentationv1.SessionSensitivePresentationFrozenSlicesTest",
+              "method": "lsp018V02Lsp020V02Lsp027_lateOpaqueKitchenResultCannotChangeSameActorRouteEntityReplacement[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.independent.sessionpresentationv1.SessionSensitivePresentationFrozenSlicesTest",
+              "method": "recoveryOnly_controlledKnownStatusOutlivesRetiredOpaqueResultAndFoodDetails[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "blockedBackAlsoBlocksTabsForwardAndHostCloseWithoutPreview[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "cancellationDuringAuthorizationIsNotTurnedIntoSuccess[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "cancellationStillFencesAnAuthorizerThatReturnsFromNonCancellableCleanup[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "checkpointIsQuarantinedUntilEveryRouteIsAuthorized[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "confirmationAndGuardDisposalCannotAffectAReplacementRegistration[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "delayedRestoreCannotEraseNewLeaveGuardsOrRootDrafts[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "detachDiscardsProtectedHistoryAndNeverReplaysAnOldCallback[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "discardingEntryEditsDoesNotAcknowledgeTheRetainedBasket[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "everyTypedRouteRoundTripsAndHasAnExhaustiveOwner[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "independentStacksSurviveTabSwitchAndReselectPopsToRoot[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "invalidDestinationsCannotDiscardAnEdit[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "malformedOversizedOrCrossRootCheckpointNeverChangesVisibleState[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "permissionsFilterAreasAndProtectSecurityRoots[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "quotePreviewAndSetupEditsAreNotRestoredWithoutTheirApplicationState[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "repeatedAndDuplicateInputsCannotGrowHistory[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "restorationDoesNotStartOverExistingGuardedOrDraftState[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "restorationRetainsNewlyGrantedAreasAndRejectsRevokedOnes[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "retainedBasketDoesNotBlockTabSwitchButContextExitRequiresConfirmation[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "slowRestoreCannotRenderForTheNextUser[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "staleSessionEntryTabAndForeignContainerTokensAreRejected[jvm]",
+              "result": "PASS"
+            },
+            {
+              "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "method": "wrongActorUnauthorizedMissingOrFailedResourceRestoreFailsClosed[jvm]",
+              "result": "PASS"
+            }
+          ]
+        }
+      },
+      "requestedTaskOutcomes": {
+        ":adapters:app-gateway:jvmTest": "FAILED",
+        ":ui:app:jvmTest": "EXECUTED",
+        ":apps:android:compileLocalTestingKotlin": "EXECUTED",
+        ":apps:desktop:compileKotlin": "EXECUTED"
+      },
+      "failure": "The unchanged legacy LZA-C02 same-physical-session-ID success fixture returned Unavailable instead of Current. This is a failed assertion, not a passing negative test. The earlier public contract rotates issued identities; a separately versioned independent correction is pending."
+    },
+    {
+      "name": "corrected-zero-access-v2",
+      "sourceFingerprintSha256": "cdf90a637c9d629753c9a18d164331a929edb3fbbacebcc55eb76e273704bf98",
+      "sourcesUnchanged": true,
+      "overallResult": "PASS_SELECTED_METHODS_ONLY",
+      "environment": "Linux JVM; controlled Master replies, actual gateway and production encrypted client credential/intent journal readers. No real Master/SQLite/admitted RPC.",
+      "task": ":adapters:app-gateway:jvmTest",
+      "taskOutcome": "EXECUTED",
+      "totals": {
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "executedMethods": [
+        {
+          "class": "com.ukkera.pos.app.gateway.independent.sessionzeroaccessv2.SessionGatewayFrozenZeroAccessRenewalSliceTest",
+          "method": "lzaC02_successfulZeroAccessRenewalObservesFrozenSuccessorCredentialsAndOriginalCutoff[jvm]",
+          "result": "PASS"
+        },
+        {
+          "class": "com.ukkera.pos.app.gateway.independent.sessionzeroaccessv2.SessionGatewayFrozenZeroAccessSlicesTest",
+          "method": "lzaC01_freshConfirmedZeroAccessKeepsIdentityStatusCleanupAndBlockedEntry[jvm]",
+          "result": "PASS"
+        },
+        {
+          "class": "com.ukkera.pos.app.gateway.independent.sessionzeroaccessv2.SessionGatewayFrozenZeroAccessSlicesTest",
+          "method": "lzaC03_explicitCurrentConfirmationEnablesOnlyQuantityNavigationWithoutAutomaticWork[jvm]",
+          "result": "PASS"
+        },
+        {
+          "class": "com.ukkera.pos.app.gateway.independent.sessionzeroaccessv2.SessionGatewayFrozenZeroAccessSlicesTest",
+          "method": "lzaC04F01_controlledAuthenticationRejectionDoesNotBecomeZeroAccessSuccess[jvm]",
+          "result": "PASS"
+        },
+        {
+          "class": "com.ukkera.pos.app.gateway.independent.sessionzeroaccessv2.SessionGatewayFrozenZeroAccessSlicesTest",
+          "method": "lzaC04F08_lostInitialReplyKeepsOriginalClientAttemptAndTruthfulUncertainty[jvm]",
+          "result": "PASS"
+        },
+        {
+          "class": "com.ukkera.pos.app.gateway.independent.sessionzeroaccessv2.SessionGatewayFrozenZeroAccessSlicesTest",
+          "method": "lzaC04F09_unavailableRenewalKeepsOriginalIdentityAndUnresolvedMaintenanceWithoutResend[jvm]",
+          "result": "PASS"
+        },
+        {
+          "class": "com.ukkera.pos.app.gateway.independent.sessionzeroaccessv2.SessionGatewayFrozenZeroAccessSlicesTest",
+          "method": "lzaC04F11_indeterminateInitialStorageKeepsOriginalClientAttemptWithoutSuccessOrDenial[jvm]",
+          "result": "PASS"
+        },
+        {
+          "class": "com.ukkera.pos.app.gateway.independent.sessionzeroaccessv2.SessionGatewayFrozenZeroAccessSlicesTest",
+          "method": "lzaC05Lo01_reachableLogoutClosesLocallyBeforeControlledRevocationAndRejectsOldCallback[jvm]",
+          "result": "PASS"
+        },
+        {
+          "class": "com.ukkera.pos.app.gateway.independent.sessionzeroaccessv2.SessionGatewayFrozenZeroAccessSlicesTest",
+          "method": "lzaC05Lo02_unavailableLogoutClosesLocallyAndRetainsUnconfirmedRevocation[jvm]",
+          "result": "PASS"
+        },
+        {
+          "class": "com.ukkera.pos.app.gateway.independent.sessionzeroaccessv2.SessionGatewayFrozenZeroAccessSlicesTest",
+          "method": "lzaC05Lo03_lostLogoutReplyClosesLocallyAndRetainsUnconfirmedRevocation[jvm]",
+          "result": "PASS"
+        }
+      ],
+      "reports": [
+        {
+          "file": "TEST-c-6TATSIEEV3MO6.ukkera.pos.app.gateway.independent.sessionzeroaccessv2.SessionGatewayFrozenZeroAccessSlicesTest.xml",
+          "sha256": "6303a4e05958a4e89e47f311ea94e3c445af291db877d91e372c0953c23113cc",
+          "bytes": 2395
+        },
+        {
+          "file": "TEST-co-5CMDRK2I2VUAK.pos.app.gateway.independent.sessionzeroaccessv2.SessionGatewayFrozenZeroAccessRenewalSliceTest.xml",
+          "sha256": "b02b464304ed6e7fe404ba96f0fe4b7627613b764f98631d01fb09a5c5d683e3",
+          "bytes": 576
+        }
+      ],
+      "wholeCases": "NOT_RUN_AS_COMPLETE_CASES"
+    }
+  ],
+  "wholeCases": "NOT_RUN_AS_COMPLETE_CASES; bounded slices do not complete the 33 original session cases/70 variants, six no-access cases, three restoration cases or eight current zero-access cases.",
+  "notQualified": [
+    "Real Master authentication and permission/revocation transaction races",
+    "Original full payment body and physical/financial effects",
+    "Admitted RPC, native reconnect and confirmed close",
+    "Complete positive FOOD/source-row restoration",
+    "Native persistence/process restart and platform/owner acceptance",
+    "Complete frozen F-PENDING payment body/actor/historical-session/evidence fixture is not bound to the current production command encoding.",
+    "Positive lost-refresh ordinary local re-login binding: the current unresolved marker blocks ordinary sign-in; the frozen fallback supplies no explicit device-move consent. No implicit consent or recovery authority was added."
+  ],
+  "correctionStatus": "Independent v2.0.0 frozen before execution; ten corrected client/journal slices passed. V1 specification, exact superseded harness and initial 86 PASS / 1 FAIL remain preserved. No Feature closure.",
+  "unaffectedVerificationRetained": {
+    "fromRun": "initial-session-cut",
+    "uiMethods": 63,
+    "otherGatewayJournalMethods": 14,
+    "androidCompile": "EXECUTED in initial run",
+    "desktopCompile": "EXECUTED in initial run",
+    "basis": "All application production, other test sources, build configuration and registered dependency bindings were unchanged. Only the four superseded v1 gateway test sources were replaced by four v2 test sources; current inputs stayed unchanged during the v2 run.",
+    "notRerun": true,
+    "limits": "The initial overall FAIL remains FAIL. No v1 result is transferred to v2; no comprehensive external-byte or full-application qualification is claimed."
+  },
+  "frozenSpecifications": [
+    {
+      "path": "qa/pos/designs/local-session-zero-access-v1/FREEZE.json",
+      "sha256": "bd0ff1115d3f550854ab37d0941a6f119f9e23b32868a1a1c13cb86b125a6e42",
+      "version": "1.0.0"
+    },
+    {
+      "path": "qa/pos/designs/local-session-zero-access-v2/FREEZE.json",
+      "sha256": "f064533484b6f690fd262bfba44b34ac510c5cb831d4bb7e4ad893b420080e4a",
+      "version": "2.0.0"
+    }
+  ],
+  "harnessSources": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/independent/sessionzeroaccessv2/FrozenLocalSessionZeroAccessV2.kt",
+      "sha256": "06c5dc3a695833d1cd84ed59e06beffe8c6e1abcdb326e81d94904762f5935ea"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/independent/sessionzeroaccessv2/SessionGatewayFrozenZeroAccessRenewalSliceTest.kt",
+      "sha256": "618c2d3aa49777c42f16e41551c39684f92d43cdbb92b8446d9cab6ceef235d1"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/independent/sessionzeroaccessv2/SessionGatewayFrozenZeroAccessSlicesTest.kt",
+      "sha256": "eb5d30845d9446e7e2b628477acdc06791dc64228b76c198c962ef3352fd57b0"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/independent/sessionzeroaccessv2/ZeroAccessGatewayFixture.kt",
+      "sha256": "891850e44004456b94654478518f60b41c6c0ce444b7e35a4793c780c5bfcc88"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/independent/sessionpresentationv1/FrozenSensitivePresentationUiInputs.kt",
+      "sha256": "bca59f541bb9451685bf577a235bc271452b575b3052a5340612baa0cec8701b"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/independent/sessionpresentationv1/SensitivePresentationRuntimeFixture.kt",
+      "sha256": "76169ebbcbc509839be396d6deddfba00ff98eac436de37e3d7e01676f63f8c7"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/independent/sessionpresentationv1/SessionSensitivePresentationFrozenSlicesTest.kt",
+      "sha256": "bcfe6fecf104f5a012a9e6fca1cc9756b0743774b50283b2b61579db5330c5dc"
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "scope": "Shared explicit FOOD/recipient input restoration after session attachment replacement; regression verification only, not full FOOD/session acceptance.",
+  "baseCommit": "6b56d939b86aeb8556fde7fe1f8c4b5333819f53",
+  "integratedSource": "The commit containing this record contains the listed exact production sources.",
+  "productionSources": [
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "sha256": "c1bcd766501af2948984d4b4dad6146dc05c81350b0831ece05ec279cf268c8f"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalFormInput.kt",
+      "sha256": "8edbbc3451f6b20632a5f1e6fffe98290e6e0670d09c97a910e20f81c2e3ecfc"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalFoodWorkflowDraft.kt",
+      "sha256": "e7618578172551609a6f6ca13dedfe5ddd78a51905194ffbcc529575a0c28bc1"
+    }
+  ],
+  "sourceReview": {
+    "result": "No blocking source finding remains after focused correction.",
+    "resolvedFinding": "A blanket overlap refusal rejected valid exact menu pages after recipe insertion shifted page boundaries. Identical full fresh recipe representations now agree; conflicting representations remain refused.",
+    "preservedBoundaries": [
+      "Exact originally selected menu/recipient queries and per-serving original-page joins.",
+      "At most eight original menu queries; no source discovery or catalog scan.",
+      "FOOD_ADD also rereads its protected original order and retained storage revision.",
+      "Attachment/navigation/cancellation ownership is checked after suspension and before publication.",
+      "Original IDs and editable input remain; readonly metadata is freshly sourced, confirmation cleared.",
+      "No automatic staging, command, retry, payment, refund or acknowledgement; Master authorization remains independent."
+    ]
+  },
+  "verification": {
+    "result": "PASS_SELECTED_REGRESSIONS_AND_COMPILATION_ONLY",
+    "environment": "Linux/JVM with synthetic controlled session replies and shared UI/navigation; Android/Desktop compilation only.",
+    "sourceFingerprintSha256": "5df8ad2e04395a5ebc2c30bf33fc305532207b08ad0fc2f961b63cd1c5a51ab7",
+    "sourcesUnchangedDuringExecution": true,
+    "totals": {
+      "tests": 63,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "suites": [
+      {
+        "class": "com.ukkera.pos.app.AccessibilityInputUiTest",
+        "passedMethods": 4
+      },
+      {
+        "class": "com.ukkera.pos.app.NativeShellUiTest",
+        "passedMethods": 2
+      },
+      {
+        "class": "com.ukkera.pos.app.TrainingAndLocaleTest",
+        "passedMethods": 7
+      },
+      {
+        "class": "com.ukkera.pos.app.UkkeraRuntimeTest",
+        "passedMethods": 11
+      },
+      {
+        "class": "com.ukkera.pos.app.independent.routerestorationv1.RouteRestorationRuntimeFrozenSlicesTest",
+        "passedMethods": 2
+      },
+      {
+        "class": "com.ukkera.pos.app.independent.sessionnoaccessv1.SessionRenderedFrozenNoAccessSliceTest",
+        "passedMethods": 1
+      },
+      {
+        "class": "com.ukkera.pos.app.independent.sessionnoaccessv1.SessionRuntimeFrozenNoAccessSlicesTest",
+        "passedMethods": 5
+      },
+      {
+        "class": "com.ukkera.pos.app.independent.sessionpresentationv1.FrozenOriginalPaymentRecoverySliceTest",
+        "passedMethods": 2
+      },
+      {
+        "class": "com.ukkera.pos.app.independent.sessionpresentationv1.SessionRuntimeFrozenPolicySlicesTest",
+        "passedMethods": 2
+      },
+      {
+        "class": "com.ukkera.pos.app.independent.sessionpresentationv1.SessionSensitivePresentationFrozenSlicesTest",
+        "passedMethods": 6
+      },
+      {
+        "class": "com.ukkera.pos.app.navigation.AppNavigatorTest",
+        "passedMethods": 21
+      }
+    ],
+    "taskOutcomes": {
+      ":ui:app:jvmTest": "EXECUTED",
+      ":apps:android:compileLocalTestingKotlin": "EXECUTED",
+      ":apps:desktop:compileKotlin": "EXECUTED"
+    },
+    "testsAndExpectedOutcomesChanged": false,
+    "frozenRequirements": [
+      "qa/pos/freezes/local-session-presentation-v1",
+      "qa/pos/designs/local-session-no-access-v1",
+      "qa/pos/designs/local-route-restoration-v1"
+    ]
+  },
+  "notVerified": [
+    "Dedicated positive FOOD create/add/recipient restoration and original multi-page source fixtures.",
+    "Source-query bounds, unavailable/changed/conflicting-source refusal and late/cancelled supplemental-read execution.",
+    "Genuine Master/SQLite/admitted-RPC revocation and mutation races.",
+    "Complete pending-payment and ordinary lost-refresh re-login fixture bindings.",
+    "Native restart, confirmed close, installed platforms and owner acceptance."
+  ],
+  "wholeCases": "NOT_RUN_AS_COMPLETE_CASES",
+  "acceptedSdkReceipt": false,
+  "ownerReadyBuild": false,
+  "central": "HELD"
+}

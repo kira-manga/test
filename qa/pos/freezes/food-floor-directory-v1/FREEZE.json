@@ -1,0 +1,46 @@
+{
+  "version": "food-floor-directory-v1",
+  "frozenAtUtc": "2026-10-31T01:36:06.529920+00:00",
+  "files": [
+    "README.md",
+    "cases.md",
+    "fixtures.json"
+  ],
+  "caseCount": 29,
+  "semanticReady": [
+    "FFD-001",
+    "FFD-002",
+    "FFD-003",
+    "FFD-004",
+    "FFD-005",
+    "FFD-006",
+    "FFD-007",
+    "FFD-008",
+    "FFD-009",
+    "FFD-010",
+    "FFD-011",
+    "FFD-012",
+    "FFD-013",
+    "FFD-014",
+    "FFD-015",
+    "FFD-016",
+    "FFD-017",
+    "FFD-018",
+    "FFD-019",
+    "FFD-020",
+    "FFD-025",
+    "FFD-026",
+    "FFD-028",
+    "FFD-029"
+  ],
+  "exactBindingIncomplete": [
+    "FFD-021",
+    "FFD-022",
+    "FFD-023",
+    "FFD-024",
+    "FFD-027"
+  ],
+  "caseStatus": "NOT_RUN",
+  "boundScope": "Persisted branch floor/table directory foundation within #29 / LF-ORDER-03",
+  "limitations": "Semantic-ready is specification readiness, not whole production-case execution or qualification. Unbound exact wire, history, authority, compatibility and production-harness expectations remain explicit."
+}

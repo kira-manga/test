@@ -1,0 +1,29 @@
+{
+  "source_revision": "088ba5050165eaa5bf9b3c776291dc596863778a",
+  "harness_revision": "c6d6acb1d0ab2222847f68955d8640e4924ec4a6",
+  "auxiliary_visibility": "PUBLIC",
+  "native_budget_millis": 30000,
+  "native_budget_extended_renewed_or_split": false,
+  "android": {
+    "run_id": 42927423739,
+    "run_url": "https://github.com/kira-manga/test/actions/runs/42927423739",
+    "workflow": "pos-android-cold-original.yml",
+    "api": 35,
+    "abi": "x86_64",
+    "aot_compile": true,
+    "dispatch_count": 1,
+    "maximum_dispatches": 1,
+    "result": "FAIL_PROCESS_EXIT_DURING_RETAINED_INSTRUCTION_AUTHORIZATION",
+    "artifact_id": 13814623650
+  },
+  "apple": {
+    "run_id": 42927432298,
+    "run_url": "https://github.com/kira-manga/test/actions/runs/42927432298",
+    "workflow": "pos-stock-native.yml",
+    "dispatch_count": 1,
+    "maximum_dispatches": 1,
+    "result": "PASS_EXISTING_NATIVE_SIMULATOR_REGRESSIONS_ONLY",
+    "artifact_id": 13814338740
+  },
+  "limits": "Both changed-source dispatches collected. Android completed zero methods; original and all predecessors remain unresolved. Apple result is existing stock simulator regressions only. No full platform/Epic/owner acceptance or dedicated independent qualification/review."
+}

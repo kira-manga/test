@@ -15,6 +15,10 @@ missing integration and failed required non-device tests remain development work
 
 ## Start here
 
+For the highest-priority one-Master/two-Client campaign and a prepared per-variant
+run pack, use [LAN testing](LAN-TESTING.md). Its expectations and results remain
+separate from this complete original business/platform catalog.
+
 1. Obtain the exact local candidate and its setup/runbook from #43. Record its commit,
    artifact checksum, application/database version and the actual OS/device model.
    Do not substitute an older APK merely because it installs.

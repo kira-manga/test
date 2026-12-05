@@ -1,0 +1,57 @@
+{
+  "predecessor_revision": "e4dc3cb29d16d508dd80a6aab9b0fc9d92ebd30a",
+  "production_files": [
+    {
+      "path": "apps/pos/core/types/src/commonMain/kotlin/com/ukkera/pos/types/Identifiers.kt",
+      "predecessor_blob": "f0b1516d7b607d8e0eafa9de524a58030d2cced7",
+      "current_blob": "46e6e86385dc3482e09a8ba408819daa96fac987",
+      "predecessor_sha256": "3f2caa32fb46f699006131e62fbeb24e77157a1e5fd73ea935d08998bc8e8e2f",
+      "current_sha256": "c0005344941ac0ff4a68c9b4c8b134e3d28a19a5037bd51d47eeba8a67398aa6",
+      "unchanged": false
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Digest.kt",
+      "predecessor_blob": "0e87624bbed12cc0be58afee1729b304300bb422",
+      "current_blob": "5ed6e23a0d13ccf3012fe278c71bd70a80bbac1d",
+      "predecessor_sha256": "d0bf9394d5844d6573a888a0d3479d4c407e5e877e265043df7de851969748bc",
+      "current_sha256": "7849eb323fa657d10cd930544f1f9841920b3548644194d1fd4e034e8713eadf",
+      "unchanged": false
+    }
+  ],
+  "preserved_test_files": [
+    {
+      "path": "apps/pos/core/types/src/commonTest/kotlin/com/ukkera/pos/types/IdentifiersTest.kt",
+      "predecessor_blob": "acc19b1919d5d018e668e05647dfec2367a03ec7",
+      "current_blob": "acc19b1919d5d018e668e05647dfec2367a03ec7",
+      "predecessor_sha256": "726a1e3032a1f5d03fead6a3905c80c8771d759d4a4026c5b221d0c7b99cd482",
+      "current_sha256": "726a1e3032a1f5d03fead6a3905c80c8771d759d4a4026c5b221d0c7b99cd482",
+      "unchanged": true
+    },
+    {
+      "path": "apps/pos/core/types/src/jvmTest/kotlin/com/ukkera/pos/types/IndependentTimeAndIdOracleTest.kt",
+      "predecessor_blob": "8cc5d89f34cf8207d4c56407e21c40764b864971",
+      "current_blob": "8cc5d89f34cf8207d4c56407e21c40764b864971",
+      "predecessor_sha256": "5c82a13255d5e1a001594e1c6b2809948e9ad1a7e0b9d65c5fa69c7653b4556d",
+      "current_sha256": "5c82a13255d5e1a001594e1c6b2809948e9ad1a7e0b9d65c5fa69c7653b4556d",
+      "unchanged": true
+    },
+    {
+      "path": "apps/pos/core/security/src/commonTest/kotlin/com/ukkera/pos/security/DigestTest.kt",
+      "predecessor_blob": "49bf3cce974ec08bf97c2aaaedbd95632be369f8",
+      "current_blob": "49bf3cce974ec08bf97c2aaaedbd95632be369f8",
+      "predecessor_sha256": "337d5e5b11fd5ae7b91a2c3229e31a212b3d98c850565b55515583b7e9428b39",
+      "current_sha256": "337d5e5b11fd5ae7b91a2c3229e31a212b3d98c850565b55515583b7e9428b39",
+      "unchanged": true
+    },
+    {
+      "path": "apps/pos/core/security/src/commonTest/kotlin/com/ukkera/pos/security/SecurityScalarWireTest.kt",
+      "predecessor_blob": "c5f7b28ac64809107b90c44ba03935d24f014538",
+      "current_blob": "c5f7b28ac64809107b90c44ba03935d24f014538",
+      "predecessor_sha256": "29caf08801b36e9cd8bfa07273bf06e7f2daf569690705fd4969407b9be0002b",
+      "current_sha256": "29caf08801b36e9cd8bfa07273bf06e7f2daf569690705fd4969407b9be0002b",
+      "unchanged": true
+    }
+  ],
+  "diagnostic_source": "qa/pos/traceability/payment-finalization-sample-20261111/managed-analysis.json",
+  "limits": "Implementer source binding, not independent qualification or measured speedup. All original formats, proof checks, native work-budget and unresolved-operation identities remain unchanged."
+}

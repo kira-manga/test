@@ -1,0 +1,79 @@
+{
+  "design_id": "local-route-restoration-v1",
+  "frozen_version": "1.0",
+  "data_kind": "synthetic local inputs only",
+  "binding_status": "Public production bindings unknown; every label below is a fixture alias.",
+  "identities": {
+    "organization_a": "3ad40000-0000-4000-8000-000000000001",
+    "company_a": "3ad40000-0000-4000-8000-000000000101",
+    "company_b": "3ad40000-0000-4000-8000-000000000102",
+    "branch_a": "3ad40000-0000-4000-8000-000000000201",
+    "branch_b": "3ad40000-0000-4000-8000-000000000202",
+    "branch_other_company": "3ad40000-0000-4000-8000-000000000203",
+    "employee_a": "3ad40000-0000-4000-8000-000000000301",
+    "employee_b": "3ad40000-0000-4000-8000-000000000302",
+    "separate_account_branch_b": "3ad40000-0000-4000-8000-000000000303",
+    "separate_account_company_b": "3ad40000-0000-4000-8000-000000000304",
+    "device_a": "3ad40000-0000-4000-8000-000000000401",
+    "device_branch_b": "3ad40000-0000-4000-8000-000000000402",
+    "device_company_b": "3ad40000-0000-4000-8000-000000000403",
+    "session_a": "3ad40000-0000-4000-8000-000000000501",
+    "fresh_session_a": "3ad40000-0000-4000-8000-000000000502",
+    "session_b": "3ad40000-0000-4000-8000-000000000503",
+    "session_branch_b": "3ad40000-0000-4000-8000-000000000504",
+    "session_company_b": "3ad40000-0000-4000-8000-000000000505",
+    "order_a": "3ad40000-0000-4000-8000-000000000601",
+    "stock_record_a": "3ad40000-0000-4000-8000-000000000602",
+    "private_draft_d1": "3ad40000-0000-4000-8000-000000000701"
+  },
+  "identity_relationships": {
+    "company_a": {"organization": "organization_a", "branches": ["branch_a", "branch_b"]},
+    "company_b": {"organization": "organization_a", "branches": ["branch_other_company"]},
+    "employee_a": {"company": "company_a", "branch": "branch_a", "enabled": true},
+    "employee_b": {"company": "company_a", "branch": "branch_a", "enabled": true, "grants": ["quantity read"]},
+    "separate_account_branch_b": {"company": "company_a", "branch": "branch_b", "enabled": true, "grants_in_own_scope": ["quantity read", "own order read", "cost read"]},
+    "separate_account_company_b": {"company": "company_b", "branch": "branch_other_company", "enabled": true, "grants_in_own_scope": ["quantity read", "own order read", "cost read"]},
+    "device_a": {"company": "company_a", "branch": "branch_a", "admitted": true},
+    "device_branch_b": {"company": "company_a", "branch": "branch_b", "admitted": true},
+    "device_company_b": {"company": "company_b", "branch": "branch_other_company", "admitted": true},
+    "session_a": {"employee": "employee_a", "company": "company_a", "branch": "branch_a", "device": "device_a", "valid": true},
+    "fresh_session_a": {"employee": "employee_a", "company": "company_a", "branch": "branch_a", "device": "device_a", "valid": true},
+    "session_b": {"employee": "employee_b", "company": "company_a", "branch": "branch_a", "device": "device_a", "valid": true},
+    "session_branch_b": {"employee": "separate_account_branch_b", "company": "company_a", "branch": "branch_b", "device": "device_branch_b", "valid": true},
+    "session_company_b": {"employee": "separate_account_company_b", "company": "company_b", "branch": "branch_other_company", "device": "device_company_b", "valid": true}
+  },
+  "activated_policy_states": {
+    "P40": {"revision": "40", "employee_a_grants": ["quantity read", "own order read", "own order edit", "cost read"], "employee_a_denies": []},
+    "P41": {"revision": "41", "employee_a_grants": ["quantity read"], "employee_a_denies": ["own order read", "own order edit", "cost read"]},
+    "P42": {"revision": "42", "employee_a_grants": ["quantity read", "own order read", "own order edit", "cost read"], "employee_a_denies": []}
+  },
+  "policy_notes": [
+    "P41 and P42 are validated, activated local policy states; pending central intent is never treated as activation.",
+    "All three policies leave employee_a enabled and session_a unexpired/unrevoked unless an explicit terminal variant says otherwise.",
+    "Chosen grants remain within the fixture's company delegation ceiling; they are not production permission identifiers."
+  ],
+  "protected_records": {
+    "order_a": {"company": "company_a", "branch": "branch_a", "owner": "employee_a", "old_ui_marker": "LRR_OLD_ORDER_VIEW", "current_read_marker": "LRR_CURRENT_ORDER_READ"},
+    "stock_record_a": {"company": "company_a", "branch": "branch_a", "quantity": "17", "unit_cost_egp_minor": "430", "old_ui_marker": "LRR_OLD_COST_VIEW", "current_read_marker": "LRR_CURRENT_COST_READ"},
+    "private_draft_d1": {"owner": "employee_a", "kind": "private unsent order UI draft", "marker": "LRR_WITHDRAWN_DRAFT_D1", "submitted_business_operation": false}
+  },
+  "route_aliases": {
+    "R-quantity": {"meaning": "branch_a quantity-only stock screen", "record": "stock_record_a", "required_grant": "quantity read"},
+    "R-order": {"meaning": "employee_a owner-private order screen", "record": "order_a", "required_grant": "own order read"},
+    "R-cost": {"meaning": "branch_a cost-authorized inventory screen", "record": "stock_record_a", "required_grant": "cost read"}
+  },
+  "checkpoint_aliases": {
+    "CP-order": {"meaning": "bounded registry-approved local order history", "route_order": ["R-order"]},
+    "CP-inventory": {"meaning": "bounded registry-approved local inventory history", "route_order": ["R-quantity", "R-cost"]}
+  },
+  "checkpoint_rules": {
+    "contents": "Only approved local root/tab/route names and bounded permitted record identifiers, using the actual public serialization.",
+    "excluded_semantics": ["authentication or refresh secret", "credential or verifier", "session authority", "permission authority", "full private record or cost/customer data", "mutable cart or private draft", "screen or ViewModel state"],
+    "scope_rule": "Checkpoint identifiers request targets; current authenticated/admitted authority establishes actor and company/branch scope."
+  },
+  "baseline": {
+    "unresolved_financial_operations": 0,
+    "restoration_business_effects_expected": {"new_sales": 0, "new_payments": 0, "stock_movements": 0, "cash_custody_changes": 0, "new_action_approvals": 0},
+    "observation_rule": "Take the baseline after legitimate fixture preparation and explicit policy/session/device transitions; compare restoration/read effects separately from required security audit."
+  }
+}

@@ -1,0 +1,49 @@
+{
+ "design_id": "foundation-installed-application-identity-signing-errata-v1",
+ "erratum_of": "foundation-installed-application-identity-v3",
+ "status": "FROZEN_ERRATUM_PROPOSAL_NOT_RUN",
+ "runtime_status": "NOT_RUN",
+ "p1_status": "PENDING_LEAD_OWNER_CONFIRMATION",
+ "v3_manifest_sha256": "d0ca056f7104892a6b9ed47e76aab2c7d8adfda85e936785f2b45869d9a7c7d4",
+ "counts": {
+  "corrected_mutations": 54,
+  "retained_mutations": 24,
+  "mutations_total": 78,
+  "controls": 10,
+  "canonical_vectors_referenced": 42,
+  "canonical_parents": 18
+ },
+ "files": [
+  {
+   "path": "README.md",
+   "bytes": 13510,
+   "sha256": "6f1807024e79a0040029993428320fb2aa65ea679622a513a93bbd059758b1dc"
+  },
+  {
+   "path": "cases.md",
+   "bytes": 7440,
+   "sha256": "294628c76eb9ba2c8d799c0905e6eb2997761ea20544a27556540e6027cad352"
+  },
+  {
+   "path": "corrections.md",
+   "bytes": 20504,
+   "sha256": "4be732060ff7600205d7c273125e425ff55c81d485a78267fa1855bbc63848cc"
+  },
+  {
+   "path": "vectors.json",
+   "bytes": 586570,
+   "sha256": "5f6ce1051c1a76a2a847caa90936ce4335ff9c01c5b1dd32039089e61e74b839"
+  },
+  {
+   "path": "pins.json",
+   "bytes": 9605,
+   "sha256": "b9eb48502647ff002fdf2f8927b9e1d4121efb549afc55225e3661f4bdf48b8b"
+  },
+  {
+   "path": "validate.py",
+   "bytes": 32676,
+   "sha256": "c4e8fe31f71c7716c08472231138a41ec75bed140bbd457d4933453f07854fc1"
+  }
+ ],
+ "notes": "Design files only. vectors.json and pins.json carry the literal old/new bytes and hashes. actual-static-result.json, manifest.json and manifest.sha256 are outside this file list. v3 bytes are pinned read-only; no v3 file is modified. Runtime/native/signature/trust/owner acceptance remain NOT RUN; P1 pending."
+}

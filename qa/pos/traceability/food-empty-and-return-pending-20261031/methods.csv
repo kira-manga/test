@@ -1,0 +1,30 @@
+module,suite,method,actual_result,verification_boundary,suite_timestamp_utc
+sales-store,FoodEmptyKitchenFrozenClassificationTest[jvm],feksL1001CafeCounterSuppliedEmptyWorkForEverySupportPremise[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.386Z
+sales-store,FoodEmptyKitchenFrozenClassificationTest[jvm],feksL1001CafeDeliverySuppliedEmptyWorkForEverySupportPremise[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.386Z
+sales-store,FoodEmptyKitchenFrozenClassificationTest[jvm],feksL1001CafeDineInSuppliedEmptyWorkForEverySupportPremise[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.386Z
+sales-store,FoodEmptyKitchenFrozenClassificationTest[jvm],feksL1001CafeTakeawaySuppliedEmptyWorkForEverySupportPremise[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.386Z
+sales-store,FoodEmptyKitchenFrozenClassificationTest[jvm],feksL1001RestaurantCounterSuppliedEmptyWorkForEverySupportPremise[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.386Z
+sales-store,FoodEmptyKitchenFrozenClassificationTest[jvm],feksL1001RestaurantDeliverySuppliedEmptyWorkForEverySupportPremise[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.386Z
+sales-store,FoodEmptyKitchenFrozenClassificationTest[jvm],feksL1001RestaurantDineInSuppliedEmptyWorkForEverySupportPremise[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.386Z
+sales-store,FoodEmptyKitchenFrozenClassificationTest[jvm],feksL1001RestaurantTakeawaySuppliedEmptyWorkForEverySupportPremise[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.386Z
+sales-store,FoodEmptyKitchenFrozenClassificationTest[jvm],feksL1003QuotedAbsentExecutionSuppliedTwoUnsentRecordsYieldUnavailable[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.386Z
+sales-store,FoodEmptyKitchenFrozenClassificationTest[jvm],feksL1003QuotedReadySuppliedTwoUnsentRecordsYieldUnknown[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.386Z
+sales-store,FoodEmptyKitchenFrozenClassificationTest[jvm],feksL1004SuppliedCancelledZeroUnsentWorkForReadyAndAbsentExecution[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.386Z
+sales-store,FoodEmptyKitchenFrozenClassificationTest[jvm],feksL1004SuppliedIssuedZeroUnsentWorkForReadyAndAbsentExecution[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.386Z
+sales-store,FoodEmptyKitchenFrozenClassificationTest[jvm],feksL1005SuppliedPaidReservedTwoUnsentRecordsWithoutExecution[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.386Z
+sales-store,FoodEmptyKitchenFrozenResultBoundaryTest[jvm],feksL1012CountMinusOneCannotConstructOrDecode[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.416Z
+sales-store,FoodEmptyKitchenFrozenResultBoundaryTest[jvm],feksL1012CountThirtyThreeCannotConstructOrDecode[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.416Z
+sales-store,FoodEmptyKitchenFrozenResultBoundaryTest[jvm],feksL1012EmptyVisiblePageDoesNotRejectSuppliedTwoUnsentWholeOrderControl[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.416Z
+sales-store,FoodEmptyKitchenFrozenResultBoundaryTest[jvm],feksL1012NoUnsentWorkWithPositiveCountCannotConstructOrDecode[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.416Z
+sales-store,FoodEmptyKitchenFrozenResultBoundaryTest[jvm],feksL1012PositiveCountContradictsSuppliedCompleteEmptyPublicSummary[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.416Z
+sales-store,FoodEmptyKitchenFrozenResultBoundaryTest[jvm],feksL1012UnsupportedAvailableStatusCannotDecodeInEitherVersion[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.416Z
+sales-store,FoodEmptyKitchenFrozenResultBoundaryTest[jvm],feksL1012ValidEmptyPublicResultRetainsExactFrozenScalarsInBothVersions[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.416Z
+sales-store,FoodEmptyKitchenFrozenResultBoundaryTest[jvm],feksL1012WrongKitchenOrderIdCannotBindOrDecodeAsTheSameOrder[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.416Z
+sales-store,FoodEmptyKitchenFrozenResultBoundaryTest[jvm],feksL1012WrongKitchenRevisionCannotBindOrDecodeAsTheSameRevision[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.416Z
+sales-store,FoodEmptyKitchenFrozenResultBoundaryTest[jvm],feksL1014AbsentOptionalKitchenStaysAbsentAndRetainsExactFoodIdentity[jvm],PASS,L1 classifier/public value/codec only,2026-10-31T20:10:22.416Z
+sales-store,ReturnPendingAssessmentFrozenTest[jvm],rphV01_missingOriginalReceipt_assessmentFieldsOnly[jvm],PASS,L1 assessment fields only,2026-10-31T20:10:23.557Z
+sales-store,ReturnPendingAssessmentFrozenTest[jvm],rphV02_receiptDescriptorWithoutQualificationSource_assessmentFieldsOnly[jvm],PASS,L1 assessment fields only,2026-10-31T20:10:23.557Z
+app-gateway,FoodEmptyKitchenStatusFrozenConsumerTest[jvm],feksL1012NonzeroCountAgainstSuppliedCompleteEmptyFactIsRefused[jvm],PASS,"JVM shared consumer, controlled reply only",2026-10-31T20:17:29.809Z
+app-gateway,FoodEmptyKitchenStatusFrozenConsumerTest[jvm],feksL1012SuppliedActualEmptyCutPreservesTheExactFields[jvm],PASS,"JVM shared consumer, controlled reply only",2026-10-31T20:17:29.809Z
+app-gateway,FoodEmptyKitchenStatusFrozenConsumerTest[jvm],feksL1012AnEmptyPagePreservesTheValidHiddenWorkControl[jvm],PASS,"JVM shared consumer, controlled reply only",2026-10-31T20:17:29.809Z
+app-gateway,FoodEmptyKitchenStatusFrozenConsumerTest[jvm],feksL1012CountZeroVisibleNotSentIsRefusedAtTheActualConsumer[jvm],PASS,"JVM shared consumer, controlled reply only",2026-10-31T20:17:29.809Z

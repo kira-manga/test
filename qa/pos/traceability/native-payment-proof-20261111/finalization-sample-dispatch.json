@@ -1,0 +1,22 @@
+{
+  "application_source_revision": "99e8ba9e74b41406871d398193aaeaac1adac71d",
+  "executor_source_revision": "51ae7d7c1cb67b42c18e36f58c84bec5d8cdfa41",
+  "harness_revision": "991dfadd694996b1540c8fcceae8a8655ec375b0",
+  "predecessor_run_id": 42962802720,
+  "condition": "One diagnostic-only five-second ART sample when the exact synthetic record reports ORIGINAL_FINALIZATION DISPATCH_PENDING. Exact packaged app, retained frozen executor, assertions and original unsplit shared30000-ms budget unchanged. Read-only observation; no application launch/stop or evidence modification. Every known original/application and unresolved finalization remains preserved. No exit cause or native success inferred.",
+  "phase": "ORIGINAL_FINALIZATION: DISPATCH_PENDING",
+  "sampling_seconds": 5,
+  "sampling_interval_microseconds": 10000,
+  "dispatch_count": 1,
+  "maximum_dispatches": 1,
+  "native_budget_millis": 30000,
+  "native_budget_modified": false,
+  "application_sha256": "9aa9dcde1b1971a62974b520879e87237be726e0f92db20d3b1ca256457c9ae9",
+  "executor_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "visibility": "PUBLIC",
+  "status": "COLLECTED_ADJUDICATED_FAILURE_WITH_BOUNDED_MANAGED_SAMPLE",
+  "requested_at": "2026-11-11T05:26:08.897623+00:00",
+  "run_id": 42965755534,
+  "run_url": "https://github.com/kira-manga/test/actions/runs/42965755534",
+  "artifact_id": 13831558261
+}

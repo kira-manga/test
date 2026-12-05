@@ -1,0 +1,1544 @@
+{
+  "schema": "physical-observation-route-catalogue/v1",
+  "status": "SOURCE_MAPPING_ONLY_NOT_RUN",
+  "freeze_manifest_sha256": "6faa8ea4fcaa9d934458c5a240a38fc0e6a8316528af7ad528ac055e19d98b4a",
+  "executor": "/root/qa_physical_design",
+  "production_root": "/root/projects/ukkera/ukkera-pos",
+  "notes": [
+    "Public symbols are wiring coordinates, never requirements authority.",
+    "Interface existence does not establish installed-route availability, build success, hardware support or assertion success.",
+    "Observed implementation bounds are not selected as frozen public-limit expectations."
+  ],
+  "routes": [
+    {
+      "id": "R-AUTH",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+        "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+        "sha256": "7461a512892762a27752b6d890312f80c3c8b814f105426863b8de49fef65a85",
+        "bytes": 38437,
+        "anchors": [
+          {
+            "needle": "fun signIn(",
+            "line": 139,
+            "text": "override public suspend fun signIn("
+          },
+          {
+            "needle": "fun current(",
+            "line": 154,
+            "text": "override public suspend fun current(credentials: LocalGatewayCredentials): LocalSessionViewResult ="
+          },
+          {
+            "needle": "fun refresh(",
+            "line": 151,
+            "text": "override public suspend fun refresh(credentials: LocalGatewayCredentials): LocalAuthenticationResult ="
+          },
+          {
+            "needle": "fun logout(",
+            "line": 157,
+            "text": "override public suspend fun logout(credentials: LocalGatewayCredentials): LocalSignOutResult ="
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalMasterEndpoint.signIn",
+        "LocalMasterEndpoint.current",
+        "LocalMasterEndpoint.refresh",
+        "LocalMasterEndpoint.logout"
+      ],
+      "kind": "authenticated local service",
+      "observed_fields_or_result": [
+        "Real local session result/currentness; credentials are actual signIn outputs, never fabricated"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Requires production qualified native owner, real Room authentication and provisioned frozen identity profile.",
+      "blocker_refs": [
+        "B-BOOTSTRAP"
+      ]
+    },
+    {
+      "id": "R-AUTH-ADMIN",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+        "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+        "sha256": "7461a512892762a27752b6d890312f80c3c8b814f105426863b8de49fef65a85",
+        "bytes": 38437,
+        "anchors": [
+          {
+            "needle": "fun provisionAccount(",
+            "line": 209,
+            "text": "override public suspend fun provisionAccount("
+          },
+          {
+            "needle": "fun activatePolicy(",
+            "line": 234,
+            "text": "public suspend fun activatePolicy(requestId: DomainId, nextPolicy: ActivatedLocalPolicy): LocalCredentialAdministrationResult ="
+          },
+          {
+            "needle": "fun revokeSession(",
+            "line": 254,
+            "text": "public suspend fun revokeSession("
+          },
+          {
+            "needle": "fun disableAccount(",
+            "line": 259,
+            "text": "public suspend fun disableAccount("
+          },
+          {
+            "needle": "fun revokeDevice(",
+            "line": 222,
+            "text": "public suspend fun revokeDevice("
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalMasterEndpoint.provisionAccount",
+        "LocalMasterEndpoint.activatePolicy",
+        "LocalMasterEndpoint.revokeSession",
+        "LocalMasterEndpoint.disableAccount",
+        "LocalMasterEndpoint.revokeDevice"
+      ],
+      "kind": "scoped local administration",
+      "observed_fields_or_result": [],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Only actual configured current authority; no fixture token/principal shortcut.",
+      "blocker_refs": [
+        "B-BOOTSTRAP"
+      ]
+    },
+    {
+      "id": "R-APPROVAL",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+        "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+        "sha256": "7461a512892762a27752b6d890312f80c3c8b814f105426863b8de49fef65a85",
+        "bytes": 38437,
+        "anchors": [
+          {
+            "needle": "fun previewActionApproval(",
+            "line": 170,
+            "text": "override public suspend fun previewActionApproval("
+          },
+          {
+            "needle": "fun issueActionApproval(",
+            "line": 180,
+            "text": "override public suspend fun issueActionApproval("
+          },
+          {
+            "needle": "fun lookupActionApproval(",
+            "line": 203,
+            "text": "override public suspend fun lookupActionApproval("
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalMasterEndpoint.previewActionApproval",
+        "LocalMasterEndpoint.issueActionApproval",
+        "LocalMasterEndpoint.lookupActionApproval"
+      ],
+      "kind": "current scoped approval",
+      "observed_fields_or_result": [],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Approval evidence comes from the separate real supervisor operation. Permission strings are mapping identifiers, not the business oracle.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-POLICY"
+      ]
+    },
+    {
+      "id": "R-COMMAND",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+        "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+        "sha256": "7461a512892762a27752b6d890312f80c3c8b814f105426863b8de49fef65a85",
+        "bytes": 38437,
+        "anchors": [
+          {
+            "needle": "fun execute(",
+            "line": 160,
+            "text": "override public suspend fun execute(credentials: LocalGatewayCredentials, request: MutationRequest): MutationReply ="
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalMasterEndpoint.execute(LocalGatewayCredentials, MutationRequest)"
+      ],
+      "kind": "durable authenticated mutator",
+      "observed_fields_or_result": [
+        "MutationReply is corroborating evidence only; no response-only financial oracle."
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Do not call handlers or AtomicMasterStore with a test authorization source to bypass ingress.",
+      "blocker_refs": [
+        "B-BOOTSTRAP"
+      ]
+    },
+    {
+      "id": "R-READ",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+        "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+        "sha256": "7461a512892762a27752b6d890312f80c3c8b814f105426863b8de49fef65a85",
+        "bytes": 38437,
+        "anchors": [
+          {
+            "needle": "fun read(",
+            "line": 166,
+            "text": "override public suspend fun read(credentials: LocalGatewayCredentials, request: ReadRequest): ReadReply ="
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalMasterEndpoint.read(LocalGatewayCredentials, ReadRequest)"
+      ],
+      "kind": "independent authorized read",
+      "observed_fields_or_result": [
+        "ReadReply.Data body decoded through production public codecs"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Use separately authorized reads and repeat after a real owned close/reopen for durability.",
+      "blocker_refs": [
+        "B-BOOTSTRAP"
+      ]
+    },
+    {
+      "id": "R-LOOKUP",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+        "relative_path": "core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+        "sha256": "7461a512892762a27752b6d890312f80c3c8b814f105426863b8de49fef65a85",
+        "bytes": 38437,
+        "anchors": [
+          {
+            "needle": "fun lookup(",
+            "line": 163,
+            "text": "override public suspend fun lookup(credentials: LocalGatewayCredentials, identity: OperationIdentity): LookupReply ="
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalMasterEndpoint.lookup(LocalGatewayCredentials, OperationIdentity)"
+      ],
+      "kind": "original operation recovery",
+      "observed_fields_or_result": [
+        "LookupReply for exactly original branch/operation/actor/semantic identity"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "No physical action can be inferred from a recovered result; no new operation ID.",
+      "blocker_refs": [
+        "B-BOOTSTRAP"
+      ]
+    },
+    {
+      "id": "R-ROOM-OWNER",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+        "relative_path": "core/database/src/jvmMain/kotlin/com/ukkera/pos/database/JvmLocalMasterService.kt",
+        "sha256": "64f85014452ec9fc219867deba5a67a6707d4ae5b3a395fb4b274e5e97383859",
+        "bytes": 14853,
+        "anchors": [
+          {
+            "needle": "fun openLocalMasterService(",
+            "line": 146,
+            "text": "public fun openLocalMasterService("
+          },
+          {
+            "needle": "val endpoint:",
+            "line": 82,
+            "text": "public val endpoint: LocalMasterEndpoint get() = composition.endpoint"
+          },
+          {
+            "needle": "fun quiesceAndClose(",
+            "line": 91,
+            "text": "public suspend fun quiesceAndClose(): LocalMasterCloseResult {"
+          }
+        ]
+      },
+      "public_symbols": [
+        "openLocalMasterService",
+        "JvmLocalMasterService.endpoint",
+        "JvmLocalMasterService.quiesceAndClose"
+      ],
+      "kind": "real Room/service lifecycle",
+      "observed_fields_or_result": [
+        "CLOSED or process-retirement-required, then new qualified owner/fresh durable read"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Factory accepts explicit trust/runtime providers. Executor will not implement accepting fakes. Physical gate defaults unavailable.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-NATIVE-INSTRUCTION"
+      ]
+    },
+    {
+      "id": "R-HOST",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/JvmMasterHost.kt",
+        "relative_path": "adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/JvmMasterHost.kt",
+        "sha256": "2c0c847134bef26c0c822881bd7de4da355de9ebc48dd992156bb80a95558686",
+        "bytes": 18267,
+        "anchors": [
+          {
+            "needle": "fun captureActive(",
+            "line": 63,
+            "text": "public fun captureActive(): LocalMasterHostActive? = mutableStatus.value.active?.takeIf { it.isCurrent() }"
+          },
+          {
+            "needle": "fun resumeUnchanged(",
+            "line": 66,
+            "text": "public suspend fun resumeUnchanged(): Unit = hostOperation {"
+          },
+          {
+            "needle": "fun close(",
+            "line": 74,
+            "text": "public suspend fun close(): Unit {"
+          },
+          {
+            "needle": "fun enroll(",
+            "line": 228,
+            "text": "public suspend fun enroll("
+          },
+          {
+            "needle": "fun open(",
+            "line": 269,
+            "text": "public suspend fun open("
+          }
+        ]
+      },
+      "public_symbols": [
+        "JvmMasterHost.captureActive",
+        "JvmMasterHost.resumeUnchanged",
+        "JvmMasterHost.close",
+        "JvmMasterHost.enroll",
+        "JvmMasterHost.open"
+      ],
+      "kind": "real process/storage custody",
+      "observed_fields_or_result": [
+        "LocalMasterHostStatus and authentic active endpoint"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Host construction alone is not evidence of installed qualified authority or supported platform behavior.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-PLATFORM"
+      ]
+    },
+    {
+      "id": "R-CASH-W",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+        "sha256": "4ebaf0b0e35beab4a1bf3f4016c98577fd0e739ca9f867d068d8b918c552ebf0",
+        "bytes": 6188,
+        "anchors": [
+          {
+            "needle": "fun cash(",
+            "line": 20,
+            "text": "public fun cash(operationId: OperationId, request: LocalCashRequestV1, actionApprovalId: DomainId? = null): MutationRequest ="
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalSalesCommands.cash"
+      ],
+      "kind": "cash command builder",
+      "observed_fields_or_result": [
+        "LocalCashRequestV1.ConfigureDrawer/ConfigureCustodian/ConfigureSafe/Open/NonSale/BeginClosing/CancelClosing/SubmitClose/Review/DropToSafe/ReceiveSafe"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Dispatch only through R-COMMAND; synthetic physical cash witness and all original IDs remain independently supplied.",
+      "blocker_refs": [
+        "B-BOOTSTRAP"
+      ]
+    },
+    {
+      "id": "R-CASH-R",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashReads.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashReads.kt",
+        "sha256": "016a2e3f75b6ab86a5498a715f3a4df905ef0a4a2f4405b5985d19e587429ce4",
+        "bytes": 16592,
+        "anchors": [
+          {
+            "needle": "public object LocalCashReadCodec",
+            "line": 102,
+            "text": "public object LocalCashReadCodec {"
+          },
+          {
+            "needle": "data class LocalCashSessionViewV1",
+            "line": 41,
+            "text": "public data class LocalCashSessionViewV1("
+          },
+          {
+            "needle": "data class Session(",
+            "line": 32,
+            "text": "@Serializable @SerialName(\"SESSION\") public data class Session(public val sessionId: DomainId) : LocalCashQueryV1"
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalCashReadCodec.request",
+        "LocalCashReadCodec.decode",
+        "LocalCashQueryV1.Session",
+        "LocalCashQueryV1.OwnCash",
+        "LocalCashQueryV1.Safe",
+        "LocalCashQueryV1.Transfer"
+      ],
+      "kind": "cash/custody read",
+      "observed_fields_or_result": [
+        "Session.session.opening/expectedCash/reservedCashOut/received/change/refunds/payIns/payOuts/safeDrops/externalCollections/externalRefunds",
+        "Session.session.status/pendingAttemptIds/pendingTransferIds/closingExpected/counted/variance/retainedFloat/actualSafeDelivery/closingTransferId",
+        "Safe.received; Transfer.amount/status/sentAt/receivedAt; own custodian/work IDs"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "ReadKey sales.cash.read v1. Paginate all lists; distinguish drawer from safe/external custody.",
+      "blocker_refs": [
+        "B-BOOTSTRAP"
+      ]
+    },
+    {
+      "id": "R-ORDER-W",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalOrderContract.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalOrderContract.kt",
+        "sha256": "09750385c611160234675bc5d9b1de4cb88e558782a8a3c626d76603231c8d1e",
+        "bytes": 7206,
+        "anchors": [
+          {
+            "needle": "sealed interface LocalOrderRequestV1",
+            "line": 43,
+            "text": "public sealed interface LocalOrderRequestV1 {"
+          },
+          {
+            "needle": "public object LocalOrderCommandCodec",
+            "line": 66,
+            "text": "public object LocalOrderCommandCodec {"
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalOrderRequestV1.Create",
+        "LocalOrderRequestV1.ReplaceUnlocked",
+        "LocalOrderRequestV1.OfferHandoff",
+        "LocalOrderRequestV1.AcceptHandoff",
+        "LocalOrderRequestV1.CancelHandoff",
+        "LocalOrderCommandCodec.encode"
+      ],
+      "kind": "order ownership/quote",
+      "observed_fields_or_result": [],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Use LocalSalesCommands.order and R-COMMAND. Existing typed requests are not UI execution.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-BUSINESS-SUBSET"
+      ]
+    },
+    {
+      "id": "R-ORDER-R",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalOrderReads.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalOrderReads.kt",
+        "sha256": "a80f7dea7deb219f1cd3b69f7c38aae326894f086886d3a7fd94b50d51ff7903",
+        "bytes": 8032,
+        "anchors": [
+          {
+            "needle": "public object LocalOrderReadCodec",
+            "line": 51,
+            "text": "public object LocalOrderReadCodec {"
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalOrderReadCodec.request",
+        "LocalOrderReadCodec.decode"
+      ],
+      "kind": "order/locked quote read",
+      "observed_fields_or_result": [
+        "Public order view owner/revisions/price-line snapshots/components/selection; retrieve whole public view before/after rejection"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Frozen exact money/recipe/price policies must be representable; no source-derived replacement fixture.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-BUSINESS-SUBSET"
+      ]
+    },
+    {
+      "id": "R-COLLECTION-PREPARE",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCollectionContract.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCollectionContract.kt",
+        "sha256": "093bcc6822e564928455778fd1f4a5f7c7f9e1cb70e6d266e9fd5f2a2ebbe934",
+        "bytes": 6319,
+        "anchors": [
+          {
+            "needle": "data class Begin(",
+            "line": 36,
+            "text": "public data class Begin("
+          },
+          {
+            "needle": "data class Finalize(",
+            "line": 70,
+            "text": "public data class Finalize("
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalCollectionRequestV1.Begin",
+        "LocalCollectionRequestV1.Finalize",
+        "LocalCollectionCommandCodec.encode"
+      ],
+      "kind": "retail collection preparation/finalization",
+      "observed_fields_or_result": [],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "V1 Begin/Finalize are possible production preparation/finalization routes; V1 RecordOutcome is NOT a replacement for frozen native retain/acknowledge/apply semantics.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-BUSINESS-SUBSET"
+      ]
+    },
+    {
+      "id": "R-COLLECT-V3",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFinancialContractV3.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFinancialContractV3.kt",
+        "sha256": "57624003b31ebc13b671520f438e31b14f158b96c8d4687e35ad9508bb3728dd",
+        "bytes": 14816,
+        "anchors": [
+          {
+            "needle": "sealed interface LocalCollectionRequestV3",
+            "line": 71,
+            "text": "public sealed interface LocalCollectionRequestV3 {"
+          },
+          {
+            "needle": "public object LocalCollectionCommandCodecV3",
+            "line": 130,
+            "text": "public object LocalCollectionCommandCodecV3 {"
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalCollectionRequestV3.Start",
+        "LocalCollectionRequestV3.RecordOriginal",
+        "LocalCollectionRequestV3.ApplyObservation",
+        "LocalCollectionCommandCodecV3.encode"
+      ],
+      "kind": "native-backed retail collection contract",
+      "observed_fields_or_result": [
+        "LocalFinancialResultV3.AttemptStarted/Pending/Applied is supplementary; independent R-FIN-R/R-CASH-R/R-STOCK-R required"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "MutationRequest with LocalFinancialJournalProfileV3.COLLECTION_COMMAND (sales.collection.write v3); neither standard registry nor LocalSalesService facade currently exposes it.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-V3-REGISTRY",
+        "B-NATIVE-INSTRUCTION"
+      ]
+    },
+    {
+      "id": "R-REFUND-V3",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFinancialContractV3.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFinancialContractV3.kt",
+        "sha256": "57624003b31ebc13b671520f438e31b14f158b96c8d4687e35ad9508bb3728dd",
+        "bytes": 14816,
+        "anchors": [
+          {
+            "needle": "sealed interface LocalReturnRequestV3",
+            "line": 104,
+            "text": "public sealed interface LocalReturnRequestV3 {"
+          },
+          {
+            "needle": "public object LocalReturnCommandCodecV3",
+            "line": 154,
+            "text": "public object LocalReturnCommandCodecV3 {"
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalReturnRequestV3.Start",
+        "LocalReturnRequestV3.RecordOriginal",
+        "LocalReturnRequestV3.ApplyObservation",
+        "LocalReturnCommandCodecV3.encode"
+      ],
+      "kind": "native-backed retail refund contract",
+      "observed_fields_or_result": [],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "MutationRequest with LocalFinancialJournalProfileV3.RETURN_COMMAND (sales.return.write v3); ordinary intake/acceptance is a separate route.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-V3-REGISTRY",
+        "B-NATIVE-INSTRUCTION"
+      ]
+    },
+    {
+      "id": "R-RESOLVE-V3",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFinancialContractV3.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFinancialContractV3.kt",
+        "sha256": "57624003b31ebc13b671520f438e31b14f158b96c8d4687e35ad9508bb3728dd",
+        "bytes": 14816,
+        "anchors": [
+          {
+            "needle": "data class RecordResolution(",
+            "line": 89,
+            "text": "public data class RecordResolution(public val target: LocalJournalTargetV3,"
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalCollectionRequestV3.RecordResolution",
+        "LocalReturnRequestV3.RecordResolution"
+      ],
+      "kind": "linked unknown resolution contract",
+      "observed_fields_or_result": [
+        "Original target/body digest plus actual current resolver; original fact/history unchanged"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Current domain source enforces same original actor. Different authorized-current-employee path not mapped; do not weaken AMB-02 or frozen actor assertions.",
+      "blocker_refs": [
+        "B-V3-REGISTRY",
+        "B-RESOLVER",
+        "B-POLICY"
+      ]
+    },
+    {
+      "id": "R-FIN-R",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFinancialReadsV3.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFinancialReadsV3.kt",
+        "sha256": "806e7867c6335ab3923bb42f9928b4053722f28a225cbd4d1a5de556c0d11228",
+        "bytes": 10465,
+        "anchors": [
+          {
+            "needle": "public object LocalFinancialReadCodecV3",
+            "line": 62,
+            "text": "public object LocalFinancialReadCodecV3 {"
+          },
+          {
+            "needle": "data class LocalJournalFactSummaryV3",
+            "line": 35,
+            "text": "public data class LocalJournalFactSummaryV3("
+          },
+          {
+            "needle": "data class Fact(",
+            "line": 23,
+            "text": "public data class Fact(public val recordingOperationId: OperationId,"
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalFinancialReadCodecV3.request",
+        "LocalFinancialReadCodecV3.decode",
+        "LocalFinancialQueryV3.Fact",
+        "LocalFinancialQueryV3.AttemptRecording",
+        "LocalFinancialQueryV3.OwnPending"
+      ],
+      "kind": "original/resolution/application independent read",
+      "observed_fields_or_result": [
+        "Fact.summary.target/phase/recordingOperationId/originalActorId/recordingActorId/bodyDigest/originalBodyDigest/recordedAt/amount/tender",
+        "Fact.summary.applicationState/pendingReason/lastApplicationOperationId/appliedAction; Fact.payment/refund",
+        "AttemptRecording.masterAllocationId/clientAllocationId/clientDeviceId/original/resolution"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "ReadKey sales.financial-observation.read v3; currently not in standard registry. SQL fact read does not substitute for native captured-but-unacknowledged evidence.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-V3-REGISTRY"
+      ]
+    },
+    {
+      "id": "R-COLLECTION-R",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCollectionReads.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCollectionReads.kt",
+        "sha256": "ebd4df1e38d64f88573529bfec476d35d9dd1b9741f21c8260f1f3e46dbbe1eb",
+        "bytes": 12596,
+        "anchors": [
+          {
+            "needle": "public object LocalCollectionReadCodec",
+            "line": 76,
+            "text": "public object LocalCollectionReadCodec {"
+          },
+          {
+            "needle": "data class LocalCollectionViewV1",
+            "line": 43,
+            "text": "public data class LocalCollectionViewV1("
+          },
+          {
+            "needle": "data class LocalPaidSaleViewV1",
+            "line": 56,
+            "text": "public data class LocalPaidSaleViewV1("
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalCollectionReadCodec.request",
+        "LocalCollectionReadCodec.decode",
+        "LocalCollectionQueryV1.Collection",
+        "LocalCollectionQueryV1.PaidSale",
+        "LocalCollectionQueryV1.StockCut"
+      ],
+      "kind": "collection/sale read",
+      "observed_fields_or_result": [
+        "Collection.value.payable/collected/remainingPayable/status/reservationId/saleId/attempts",
+        "Attempt amount/tender/status/intentOperationId/recordingOperationIds/cashReceived/changeGiven",
+        "PaidSale.value.payable/beforeDiscount/discount/lines/components/tenders"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "No bank approval inference from external attestation. Exact paid allocations must be read, not recomputed from current prices.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-BUSINESS-SUBSET"
+      ]
+    },
+    {
+      "id": "R-RETURN-W",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnContract.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnContract.kt",
+        "sha256": "aa50515cca51fdd1f69f5166dcae24037db361d6a5efddb47e3838610623afd9",
+        "bytes": 7076,
+        "anchors": [
+          {
+            "needle": "sealed interface LocalReturnRequestV1",
+            "line": 40,
+            "text": "public sealed interface LocalReturnRequestV1 {"
+          },
+          {
+            "needle": "public object LocalReturnCommandCodec",
+            "line": 81,
+            "text": "public object LocalReturnCommandCodec {"
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalReturnRequestV1",
+        "LocalReturnCommandCodec.encode",
+        "LocalSalesCommands.returns"
+      ],
+      "kind": "return claim/acceptance request",
+      "observed_fields_or_result": [],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Use ordinary claim/assessment/acceptance variants only as mapped; frozen payout goes through distinct native observation route, not old one-step RecordOutcome.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-BUSINESS-SUBSET",
+        "B-POLICY"
+      ]
+    },
+    {
+      "id": "R-RETURN-CASE",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseContractV1.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnCaseContractV1.kt",
+        "sha256": "450ade0be688ae3b53a8114d225ee9442db0eb3ce3648b610436aeaaef052bf1",
+        "bytes": 6494,
+        "anchors": [
+          {
+            "needle": "public object LocalReturnCaseCommandCodecV1",
+            "line": 98,
+            "text": "public object LocalReturnCaseCommandCodecV1 {"
+          },
+          {
+            "needle": "sealed interface LocalReturnCaseRequestV1",
+            "line": 63,
+            "text": "public sealed interface LocalReturnCaseRequestV1 {"
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalReturnCaseCommandCodecV1.command",
+        "LocalReturnCaseRequestV1.Record",
+        "LocalReturnCaseRequestV1.AppendReceiptEvidence",
+        "LocalReturnCaseRequestV1.Qualify",
+        "LocalReturnCaseRequestV1.Accept"
+      ],
+      "kind": "timely pending remedy claim",
+      "observed_fields_or_result": [],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Current registry supplies unavailable return-case source by default. Missing actual policy source is not a passing denial.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-RETURN-POLICY",
+        "B-POLICY"
+      ]
+    },
+    {
+      "id": "R-RETURN-R",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnReads.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalReturnReads.kt",
+        "sha256": "fcb063246fc9384b527ae477d513fc0156c00031ddceb70678d7155905b95b82",
+        "bytes": 15151,
+        "anchors": [
+          {
+            "needle": "public object LocalReturnReadCodec",
+            "line": 92,
+            "text": "public object LocalReturnReadCodec {"
+          },
+          {
+            "needle": "data class LocalAcceptedReturnViewV1",
+            "line": 72,
+            "text": "public data class LocalAcceptedReturnViewV1("
+          },
+          {
+            "needle": "data class LocalReturnReceiptLineV1",
+            "line": 37,
+            "text": "public data class LocalReturnReceiptLineV1("
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalReturnReadCodec.request",
+        "LocalReturnReadCodec.decode",
+        "LocalReturnQueryV1.Receipt",
+        "LocalReturnQueryV1.Intake",
+        "LocalReturnQueryV1.Accepted",
+        "LocalReturnQueryV1.OwnUnsettled"
+      ],
+      "kind": "return entitlement/liability read",
+      "observed_fields_or_result": [
+        "Receipt.lines.originalQuantity/remainingQuantity/originalRefundable; receipt entitlementRevision",
+        "AcceptedReturns.returns.originalPayable/refunded/due/status/quantity/requestedDisposition/obligations/attempts",
+        "Claims recordedAt/originalOperationId/facts/policyRevision/remedyDueAt/originalReceivedAt"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "ReadKey sales.return.read v1; complete dispositions, returnable remainder and current/prior-day cash need other independent views.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-RETURN-POLICY"
+      ]
+    },
+    {
+      "id": "R-STOCK-W",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockContract.kt",
+        "relative_path": "adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockContract.kt",
+        "sha256": "c23b805301a6b745015108222cf61ac8478d74552200e447639aaee99d1a39ed",
+        "bytes": 21197,
+        "anchors": [
+          {
+            "needle": "public object LocalStockCommands",
+            "line": 266,
+            "text": "public object LocalStockCommands {"
+          },
+          {
+            "needle": "fun opening(",
+            "line": 274,
+            "text": "public fun opening(operationId: OperationId, request: LocalGoodsReceiptRequest): MutationRequest ="
+          },
+          {
+            "needle": "fun receive(",
+            "line": 269,
+            "text": "public fun receive(operationId: OperationId, request: LocalGoodsReceiptRequest): MutationRequest ="
+          },
+          {
+            "needle": "fun inspect(",
+            "line": 277,
+            "text": "public fun inspect(operationId: OperationId, request: LocalInspectionReleaseRequest): MutationRequest ="
+          },
+          {
+            "needle": "fun transfer(",
+            "line": 290,
+            "text": "public fun transfer(operationId: OperationId, request: LocalWarehouseTransferRequest): MutationRequest ="
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalStockCommands.opening",
+        "LocalStockCommands.receive",
+        "LocalStockCommands.inspect",
+        "LocalStockCommands.transfer",
+        "LocalStockCommands.captureCount",
+        "LocalStockCommands.postCount"
+      ],
+      "kind": "production stock setup/mutation",
+      "observed_fields_or_result": [],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Frozen starting stock through explicit qualification opening or normal supported production service. Never insert already-passing sale/observation rows.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-BUSINESS-SUBSET"
+      ]
+    },
+    {
+      "id": "R-STOCK-R",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockContract.kt",
+        "relative_path": "adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockContract.kt",
+        "sha256": "c23b805301a6b745015108222cf61ac8478d74552200e447639aaee99d1a39ed",
+        "bytes": 21197,
+        "anchors": [
+          {
+            "needle": "fun quantities(",
+            "line": 296,
+            "text": "public fun quantities(skuId: DomainId, after: DomainId? = null, limit: Int = 25): ReadRequest ="
+          },
+          {
+            "needle": "fun costs(",
+            "line": 301,
+            "text": "public fun costs(skuId: DomainId, after: DomainId? = null, limit: Int = 25): ReadRequest ="
+          },
+          {
+            "needle": "fun quantityPosition(",
+            "line": 299,
+            "text": "public fun quantityPosition(skuId: DomainId, positionId: DomainId): ReadRequest ="
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalStockCommands.quantities",
+        "LocalStockCommands.quantityPosition",
+        "LocalStockCommands.costs"
+      ],
+      "kind": "stock and value read request",
+      "observed_fields_or_result": [
+        "LocalStockQueries.decodeQuantities: rows.position/onHand/reserved/available/safety/expiresAt/expiredAtRead/heldQuantity",
+        "LocalStockQueries.decodeCosts: rows.quantity/carryingValue/warehouseId/valuationRevision"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Issue through R-READ, exhaust pagination, use cost-authorized separate reader. No private-table or in-memory repository oracle.",
+      "blocker_refs": [
+        "B-BOOTSTRAP"
+      ]
+    },
+    {
+      "id": "R-CONFIG",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalConfigurationContract.kt",
+        "relative_path": "adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalConfigurationContract.kt",
+        "sha256": "f9317f7993fc7a062c4dea26f63d64b2c6379433d9a7427e791c5619b405c6a3",
+        "bytes": 13817,
+        "anchors": [
+          {
+            "needle": "sealed interface LocalConfigurationRequestV1",
+            "line": 199,
+            "text": "public sealed interface LocalConfigurationRequestV1 {"
+          },
+          {
+            "needle": "public object LocalConfigurationCodec",
+            "line": 231,
+            "text": "public object LocalConfigurationCodec {"
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalConfigurationRequestV1.InstallCompanySku",
+        "LocalConfigurationRequestV1.ConfigureWarehouse",
+        "LocalConfigurationRequestV1.ApproveReceiving",
+        "LocalConfigurationRequestV1.ConfigureTender",
+        "LocalConfigurationRequestV1.ConfigureSupplier",
+        "LocalConfigurationRequestV1.ConfigureSalesRoute",
+        "LocalConfigurationCodec.encode"
+      ],
+      "kind": "approved local frozen setup",
+      "observed_fields_or_result": [],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "A clearly isolated legitimate signed/provisioned synthetic profile is required. No accepting signature verifier, fake central enrollment or arbitrary source-derived policy.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-POLICY"
+      ]
+    },
+    {
+      "id": "R-PRICING",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPricingContract.kt",
+        "relative_path": "adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPricingContract.kt",
+        "sha256": "c3672e572f0b492d0a9268f01ebadf7b05de4211c41a9b49a57c204bf9e69f2e",
+        "bytes": 11220,
+        "anchors": [
+          {
+            "needle": "public object LocalPricingCodec",
+            "line": 191,
+            "text": "public object LocalPricingCodec {"
+          },
+          {
+            "needle": "sealed interface LocalPricingQueryV1",
+            "line": 102,
+            "text": "public sealed interface LocalPricingQueryV1 {"
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalPricingCodec.encode",
+        "LocalPricingCodec.query",
+        "LocalPricingCodec.decodePage"
+      ],
+      "kind": "activated local pricing/read",
+      "observed_fields_or_result": [
+        "Public frozen-price context/history/preview; final original paid allocations from R-COLLECTION-R/R-RETURN-R"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Source-supported price forms do not authorize changing the fixed tax/discount/bundle fixtures.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-BUSINESS-SUBSET"
+      ]
+    },
+    {
+      "id": "R-FOOD-W",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodContractV1.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodContractV1.kt",
+        "sha256": "8483d565fcd99058b22165e354606ff53a82231ab43a5d310ff56af39ce6eaf2",
+        "bytes": 13836,
+        "anchors": [
+          {
+            "needle": "sealed interface LocalFoodRequestV1",
+            "line": 71,
+            "text": "public sealed interface LocalFoodRequestV1 {"
+          },
+          {
+            "needle": "public object LocalFoodCodecV1",
+            "line": 192,
+            "text": "public object LocalFoodCodecV1 {"
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalFoodRequestV1",
+        "LocalFoodCodecV1.command"
+      ],
+      "kind": "existing kitchen/uncollected-order production subset",
+      "observed_fields_or_result": [],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Source registry documents uncollected preparation only. No mapped food collection, paid changes, incident settlement, refunds/remakes or physical ticket acknowledgement.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-FOOD"
+      ]
+    },
+    {
+      "id": "R-FOOD-R",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodReadsV1.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodReadsV1.kt",
+        "sha256": "e4a8b1eac3cffb52e4ced8dc450107672f5aa7a1866d926eb566abb649e10c71",
+        "bytes": 17300,
+        "anchors": [
+          {
+            "needle": "public object LocalFoodReadCodecV1",
+            "line": 62,
+            "text": "public object LocalFoodReadCodecV1 {"
+          },
+          {
+            "needle": "data class LocalFoodOrderDetailV1",
+            "line": 39,
+            "text": "public data class LocalFoodOrderDetailV1(public val summary: LocalFoodOrderSummaryV1, public val portions: List<LocalFoodPortionViewV1>,"
+          },
+          {
+            "needle": "data class LocalFoodStationTaskViewV1",
+            "line": 45,
+            "text": "public data class LocalFoodStationTaskViewV1(public val orderId: DomainId, public val orderRevision: Revision,"
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalFoodReadCodecV1.read",
+        "LocalFoodReadCodecV1.result",
+        "LocalFoodQueryV1.Order",
+        "LocalFoodQueryV1.Station",
+        "LocalFoodQueryV1.Task"
+      ],
+      "kind": "kitchen/order read subset",
+      "observed_fields_or_result": [
+        "Order detail summary/portions/preparation/originalQuotedTotal/chargeResolutionRequired",
+        "Task taskStatus/preparationStatus/deliveryMode/deliveryEvidence"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "collectionState default explicitly requires collection integration; never treat that constant or durable ticket intent as real paid/delivered proof.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-FOOD"
+      ]
+    },
+    {
+      "id": "R-PURCHASE-W",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingCommands.kt",
+        "relative_path": "adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingCommands.kt",
+        "sha256": "6fb555beb0a5962eeebbe8a65c09ec61c100f44601eb7e911db2938982c115dc",
+        "bytes": 35340,
+        "anchors": [
+          {
+            "needle": "public object LocalPurchasingCommands",
+            "line": 14,
+            "text": "public object LocalPurchasingCommands {"
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalPurchasingCommands.approve",
+        "LocalPurchasingCommands.invoice",
+        "LocalPurchasingCommands.match"
+      ],
+      "kind": "PO/invoice/match production subset",
+      "observed_fields_or_result": [],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "No public supplier actual-payment/allocated-advance/credit recording command mapped in this local registry. Invoice match is not settlement.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-PURCHASING"
+      ]
+    },
+    {
+      "id": "R-PURCHASE-R",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingContract.kt",
+        "relative_path": "adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingContract.kt",
+        "sha256": "9b3e6f4803844508e9efcec1359240e82d31830b9f4ce2086b68b5ae92efd029",
+        "bytes": 10108,
+        "anchors": [
+          {
+            "needle": "public object LocalPurchasingCodec",
+            "line": 135,
+            "text": "public object LocalPurchasingCodec {"
+          },
+          {
+            "needle": "data class LocalPurchasingQueryV1",
+            "line": 65,
+            "text": "public data class LocalPurchasingQueryV1("
+          },
+          {
+            "needle": "data class LocalPurchasingDocumentViewV1",
+            "line": 86,
+            "text": "public data class LocalPurchasingDocumentViewV1("
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalPurchasingCodec.query",
+        "LocalPurchasingCodec.page",
+        "LocalPurchasingQueryV1"
+      ],
+      "kind": "PO/invoice/payable read subset",
+      "observed_fields_or_result": [
+        "LocalPurchasingPageV1 public document/line amounts and HYDRATION_CAPACITY_UNAVAILABLE are not payment success"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "LocalPurchasingProfile.READ; complete advance/cash/credit conservation lacks a mapped settlement producer.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-PURCHASING"
+      ]
+    },
+    {
+      "id": "R-REPORT",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportContract.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportContract.kt",
+        "sha256": "55f57b872e8b8f8194831a2b9b70efef8863761914ff5a57577925d374a455f2",
+        "bytes": 3777,
+        "anchors": [
+          {
+            "needle": "public object LocalBranchReportReadCodec",
+            "line": 76,
+            "text": "public object LocalBranchReportReadCodec {"
+          },
+          {
+            "needle": "enum class LocalBranchReportSectionV1",
+            "line": 15,
+            "text": "public enum class LocalBranchReportSectionV1 { CASH_SESSIONS, COLLECTIONS, PAID_SALES, ACCEPTED_RETURNS, SAFE_TRANSFERS }"
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalBranchReportReadCodec.request",
+        "LocalBranchReportReadCodec.decode"
+      ],
+      "kind": "authorized local report",
+      "observed_fields_or_result": [
+        "Page.rows.id/revision/relatedDocumentId/cashSessionId/status/businessDate/pendingCount/amounts"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "ReadKey sales.branch-report.read v1; local scoped pages only, no central consolidated freshness claim.",
+      "blocker_refs": [
+        "B-BOOTSTRAP"
+      ]
+    },
+    {
+      "id": "R-NATIVE-CATALOGUE",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/jvmMain/kotlin/com/ukkera/pos/sales/store/JvmPreallocatedPhysicalSpoolV1.kt",
+        "relative_path": "adapters/sales-store/src/jvmMain/kotlin/com/ukkera/pos/sales/store/JvmPreallocatedPhysicalSpoolV1.kt",
+        "sha256": "d0b91e871f0f999743d9e04ef25e8afb9eae2b7f85aeac66ea2e5625bb67f616",
+        "bytes": 25543,
+        "anchors": [
+          {
+            "needle": "public object JvmPreallocatedPhysicalJournalV1",
+            "line": 74,
+            "text": "public object JvmPreallocatedPhysicalJournalV1 {"
+          },
+          {
+            "needle": "fun createCatalogue(",
+            "line": 75,
+            "text": "public fun createCatalogue(storageRoot: Path, owner: LocalPhysicalCatalogueBindingV1,"
+          },
+          {
+            "needle": "fun openCatalogue(",
+            "line": 78,
+            "text": "public fun openCatalogue(storageRoot: Path, owner: LocalPhysicalCatalogueBindingV1,"
+          }
+        ]
+      },
+      "public_symbols": [
+        "JvmPreallocatedPhysicalJournalV1.createCatalogue",
+        "JvmPreallocatedPhysicalJournalV1.openCatalogue"
+      ],
+      "kind": "real JVM protected-file catalogue",
+      "observed_fields_or_result": [
+        "Opened/Busy/Held native outcome; exact owned catalogue receipts via production API"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Native file operations, not a JSON DTO receipt or in-memory fake. Public factory does not provide authentic app instruction/session authority. Current JVM implementation is POSIX-only and requires installer-owned opaque SecretKey plus registered JCA provider and pre-existing private tree. No raw-key wrapper, made-up key receipt or soft trust shim is allowed.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-NATIVE-INSTRUCTION",
+        "B-PLATFORM"
+      ]
+    },
+    {
+      "id": "R-NATIVE-ALLOCATE",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalAllocationCatalogueV1.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalAllocationCatalogueV1.kt",
+        "sha256": "69e2e09e8ed5274c22dfb8fa68fa4aa5e9eae0824607063dee0282aae51840e3",
+        "bytes": 26828,
+        "anchors": [
+          {
+            "needle": "fun allocate(",
+            "line": 145,
+            "text": "public fun allocate(requirement: LocalPhysicalJournalRequirementV1,"
+          },
+          {
+            "needle": "fun openExisting(",
+            "line": 200,
+            "text": "public fun openExisting(allocationId: DomainId, domain: LocalPhysicalJournalDomainV1): LocalPhysicalJournalOpenV1 {"
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalPhysicalAllocationCatalogueV1.allocate",
+        "LocalPhysicalAllocationCatalogueV1.openExisting"
+      ],
+      "kind": "real owned native allocation",
+      "observed_fields_or_result": [
+        "Opened/Held/Exhausted/IdentityConflict and exact native receipt binding"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Allocation requires genuine original requirement derived by production start; manually manufacturing a start fact is prohibited.",
+      "blocker_refs": [
+        "B-NATIVE-INSTRUCTION"
+      ]
+    },
+    {
+      "id": "R-NATIVE-READ",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalJournalV1.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalJournalV1.kt",
+        "sha256": "52e26ebd747dc5181ed69808da1f18959c9ee7a0a3c5dd73d96898757be13e21",
+        "bytes": 34409,
+        "anchors": [
+          {
+            "needle": "fun readOriginal(",
+            "line": 174,
+            "text": "public fun readOriginal(): LocalPhysicalOriginalReadV1 = when (val result = owned.file.access {"
+          },
+          {
+            "needle": "fun readResolution(",
+            "line": 280,
+            "text": "public fun readResolution(): LocalPhysicalResolutionReadV1 = when (val result = owned.file.access {"
+          },
+          {
+            "needle": "fun readReplyCache(",
+            "line": 317,
+            "text": "public fun readReplyCache(kind: LocalPhysicalReplyCacheKindV1): LocalPhysicalReplyCacheReadV1 = when (val result = owned.file.access {"
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalPhysicalJournalV1.readOriginal",
+        "LocalPhysicalJournalV1.readResolution",
+        "LocalPhysicalJournalV1.readReplyCache"
+      ],
+      "kind": "captured native evidence read",
+      "observed_fields_or_result": [
+        "Original requirement and original bytes; linked resolution; MASTER_RAW/SQL_IMPORT/SQL_APPLICATION reply-cache axes"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Native service custody, not unauthenticated UI/RPC disclosure. Cache presence alone is not independent financial application evidence.",
+      "blocker_refs": [
+        "B-NATIVE-INSTRUCTION",
+        "B-RETENTION-IMPORT"
+      ]
+    },
+    {
+      "id": "R-NATIVE-RETAIN",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalJournalV1.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalJournalV1.kt",
+        "sha256": "52e26ebd747dc5181ed69808da1f18959c9ee7a0a3c5dd73d96898757be13e21",
+        "bytes": 34409,
+        "anchors": [
+          {
+            "needle": "fun retainOriginal(",
+            "line": 225,
+            "text": "public fun retainOriginal(operationId: OperationId, body: StoredBytes): LocalPhysicalJournalWriteV1 {"
+          },
+          {
+            "needle": "fun retainResolution(",
+            "line": 246,
+            "text": "public fun retainResolution(operationId: OperationId, resolverActorId: DomainId,"
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalPhysicalJournalV1.retainOriginal",
+        "LocalPhysicalJournalV1.retainResolution"
+      ],
+      "kind": "native immutable fact retention primitive",
+      "observed_fields_or_result": [],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Must be reached by the actual original-event capture/service-owned recovery path, not used to seed passing fixtures.",
+      "blocker_refs": [
+        "B-NATIVE-INSTRUCTION",
+        "B-RETENTION-IMPORT",
+        "B-RESOLVER"
+      ]
+    },
+    {
+      "id": "R-NATIVE-DELIVERY",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalJournalDeliveryV1.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalJournalDeliveryV1.kt",
+        "sha256": "3c6deed898cc29d35ddff9c9c638ac03976e153f6bd9040dfd5ef81adcabca97",
+        "bytes": 49991,
+        "anchors": [
+          {
+            "needle": "fun captureAndDeliverLocalOriginal(",
+            "line": 320,
+            "text": "public fun captureAndDeliverLocalOriginal(client: LocalPhysicalJournalV1, master: LocalPhysicalJournalV1,"
+          },
+          {
+            "needle": "fun redeliverRetainedOriginal(",
+            "line": 541,
+            "text": "public suspend fun redeliverRetainedOriginal(clientAllocationId: DomainId): LocalPhysicalDeliveryV1 ="
+          },
+          {
+            "needle": "fun redeliverRetainedResolution(",
+            "line": 545,
+            "text": "public suspend fun redeliverRetainedResolution(clientAllocationId: DomainId): LocalPhysicalDeliveryV1 ="
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalPhysicalJournalDeliveryV1.captureAndDeliverLocalOriginal",
+        "LocalPhysicalJournalExecutionGateV1.redeliverRetainedOriginal",
+        "LocalPhysicalJournalExecutionGateV1.redeliverRetainedResolution"
+      ],
+      "kind": "native service-owned retained delivery primitive",
+      "observed_fields_or_result": [
+        "MasterRawRetained / ClientRetained / Held, original operation/body identity"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "This is not a public post-logout importer, SQL application authority, or remote P2pKit route.",
+      "blocker_refs": [
+        "B-NATIVE-INSTRUCTION",
+        "B-RETENTION-IMPORT",
+        "B-LAN"
+      ]
+    },
+    {
+      "id": "R-NATIVE-GATE",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalJournalDeliveryV1.kt",
+        "relative_path": "adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalJournalDeliveryV1.kt",
+        "sha256": "3c6deed898cc29d35ddff9c9c638ac03976e153f6bd9040dfd5ef81adcabca97",
+        "bytes": 49991,
+        "anchors": [
+          {
+            "needle": "fun forRetail(",
+            "line": 395,
+            "text": "public fun forRetail(master: LocalPhysicalAllocationCatalogueV1, client: LocalPhysicalAllocationCatalogueV1,"
+          },
+          {
+            "needle": "fun acquire(",
+            "line": 405,
+            "text": "override public suspend fun acquire(binding: PhysicalRecordingInvocationBindingV1): PhysicalRecordingAcquireV1 {"
+          },
+          {
+            "needle": "fun persistStart(",
+            "line": 476,
+            "text": "override public suspend fun persistStart(lease: PhysicalRecordingNativeLeaseV1,"
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalPhysicalJournalExecutionGateV1.forRetail",
+        "PhysicalRecordingExecutionGateV1.acquire",
+        "PhysicalRecordingExecutionGateV1.persistStart"
+      ],
+      "kind": "kernel-owned native gate",
+      "observed_fields_or_result": [],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Concrete same-device provider currently requires same device+installation on master/client catalogues. No executor test-only replacement or custom installed registry to claim application integration.",
+      "blocker_refs": [
+        "B-V3-REGISTRY",
+        "B-NATIVE-INSTRUCTION",
+        "B-LAN"
+      ]
+    },
+    {
+      "id": "R-APP-GATEWAY",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+        "relative_path": "adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+        "sha256": "f42d5548a8d4688a26e299f93ea747d84d7dc7c4af606ffe31508e1f21e32901",
+        "bytes": 25911,
+        "anchors": [
+          {
+            "needle": "fun read(",
+            "line": 110,
+            "text": "override public suspend fun read(query: LocalWorkflowQuery): LocalReadResult = journal.requests.withLock {"
+          },
+          {
+            "needle": "fun stage(",
+            "line": 117,
+            "text": "override public suspend fun stage(intent: LocalCommandIntent): LocalStageResult = journal.requests.withLock {"
+          },
+          {
+            "needle": "fun submit(",
+            "line": 164,
+            "text": "override public suspend fun submit(operationId: OperationId): LocalOperationResult = journal.requests.withLock {"
+          },
+          {
+            "needle": "fun lookup(",
+            "line": 200,
+            "text": "override public suspend fun lookup(operationId: OperationId): LocalOperationResult = journal.requests.withLock {"
+          },
+          {
+            "needle": "fun acknowledgeRecorded(",
+            "line": 242,
+            "text": "override public suspend fun acknowledgeRecorded(operationId: OperationId): LocalAcknowledgementResult = journal.requests.withLock {"
+          }
+        ]
+      },
+      "public_symbols": [
+        "LocalEndpointWorkflowGateway.read",
+        "LocalEndpointWorkflowGateway.stage",
+        "LocalEndpointWorkflowGateway.submit",
+        "LocalEndpointWorkflowGateway.lookup",
+        "LocalEndpointWorkflowGateway.acknowledgeRecorded"
+      ],
+      "kind": "existing real app gateway",
+      "observed_fields_or_result": [
+        "Stored original operation lifecycle; acknowledgement distinct from physical resolution"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Current workflow contract/registry has no mapped B4 one-shot native original capture/import lane. A DTO stage or legacy V2 UI is not a substitute.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-UI",
+        "B-NATIVE-INSTRUCTION"
+      ]
+    },
+    {
+      "id": "R-UI",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraRuntime.kt",
+        "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraRuntime.kt",
+        "sha256": "096b4898a8a3bab8ce4e8d5f2e6ebcc0f35ea14dec28a53d941e8bd9257bb327",
+        "bytes": 26611,
+        "anchors": [
+          {
+            "needle": "fun signIn(",
+            "line": 112,
+            "text": "suspend fun signIn(account: String, secret: CharArray, token: NavigationToken, explicitDeviceMove: Boolean = false) {"
+          },
+          {
+            "needle": "fun navigate(",
+            "line": 351,
+            "text": "fun navigate(action: NavigationAction, token: NavigationToken, exitPlatform: () -> Unit = {}) {"
+          },
+          {
+            "needle": "fun signOut(",
+            "line": 366,
+            "text": "fun signOut() {"
+          },
+          {
+            "needle": "fun lock(",
+            "line": 389,
+            "text": "fun lock(token: NavigationToken) {"
+          },
+          {
+            "needle": "fun detachHost(",
+            "line": 412,
+            "text": "fun detachHost() {"
+          }
+        ]
+      },
+      "public_symbols": [
+        "UkkeraRuntime.signIn",
+        "UkkeraRuntime.navigate",
+        "UkkeraRuntime.signOut",
+        "UkkeraRuntime.lock",
+        "UkkeraRuntime.detachHost"
+      ],
+      "kind": "installed CMP UI runtime",
+      "observed_fields_or_result": [
+        "Actual rendered/semantic event recording, original owner lifetime and witness counts require real UI automation"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "No reducer/demo/training screen substitute. Desktop default AppDependencies has no qualified live branch injection.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-UI",
+        "B-PLATFORM"
+      ]
+    },
+    {
+      "id": "R-BACKUP",
+      "source": {
+        "path": "/root/projects/ukkera/ukkera-pos/adapters/recovery-store/src/jvmMain/kotlin/com/ukkera/pos/recovery/store/JvmLocalBackupStore.kt",
+        "relative_path": "adapters/recovery-store/src/jvmMain/kotlin/com/ukkera/pos/recovery/store/JvmLocalBackupStore.kt",
+        "sha256": "5746c5d7249d9eb454c68b7f012a485f4a3da3ce2c2f26b18c48e022cf875afd",
+        "bytes": 17305,
+        "anchors": [
+          {
+            "needle": "fun createBackup(",
+            "line": 34,
+            "text": "public suspend fun createBackup(): CreatedLocalBackup = operation {"
+          },
+          {
+            "needle": "fun verifyBackup(",
+            "line": 53,
+            "text": "public suspend fun verifyBackup(backupId: DomainId): VerifiedLocalBackup = operation {"
+          },
+          {
+            "needle": "fun restoreBackup(",
+            "line": 65,
+            "text": "public suspend fun restoreBackup(request: ControlledLocalRestore): InstalledHeldRestore = operation {"
+          }
+        ]
+      },
+      "public_symbols": [
+        "JvmLocalBackupStore.createBackup",
+        "JvmLocalBackupStore.verifyBackup",
+        "JvmLocalBackupStore.restoreBackup"
+      ],
+      "kind": "real local backup/held restore",
+      "observed_fields_or_result": [
+        "CreatedLocalBackup/VerifiedLocalBackup/InstalledHeldRestore only; must verify full frozen state and real post-restore sale/return/close separately"
+      ],
+      "mapping_status": "PRODUCTION_INTERFACE_IDENTIFIED_ONLY_NOT_EXECUTED",
+      "notes": "Native-journal/newer-client-tail and current-authority recovery integration not mapped. Central acquisition/re-sync held.",
+      "blocker_refs": [
+        "B-BOOTSTRAP",
+        "B-RECOVERY",
+        "B-PLATFORM"
+      ]
+    }
+  ]
+}

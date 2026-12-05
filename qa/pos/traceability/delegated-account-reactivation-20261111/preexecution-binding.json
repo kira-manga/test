@@ -1,0 +1,36 @@
+{
+  "schema": "pos-existing-frozen-observable-binding/v1",
+  "parent_revision": "378c11d47fd1dc03e857817b96c13e3b8ae85dca",
+  "source_status": "working candidate before focused execution",
+  "frozen_design": "qa/pos/freezes/auth-v1/cases.json",
+  "frozen_sha256": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+  "assigned_observables": [
+    "QA-AUTH-I014-A01: disable retains denial of the original sessions",
+    "QA-AUTH-I014-A04: only an authorized newer resolution may reactivate; retained historical identities remain unchanged",
+    "Existing STC-S10 supporting slice: retiring an old root does not permit its revival"
+  ],
+  "harness": "RoomAdministrationClientRetirementFrozenSlicesTest.authI014AuthorizedNewerResolutionRequiresFreshLoginAndPreservesHistory",
+  "attribution": "Implementer wiring of existing independent expectations; no new independent test design or review. Original three methods and all existing assertions unchanged.",
+  "limits": [
+    "Controlled grouped Room/authentication/JCA with synthetic provisioning, keys, peers and clocks.",
+    "No F-TRADE financial originals/cash/unknown-result baseline, admitted RPC, native history execution, platform installation, process restart or owner acceptance.",
+    "No full QA-AUTH-I014 qualification. Stale command revision is a supporting control, not execution of a stale central/profile package."
+  ],
+  "sources": {
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointAdministrationGateway.kt": "8c3b5f1db05309aa74d4e3c6106dc03b7c1c0bf382d5d23d6efbe95ad25e2786",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAccountAdministrationFrame.kt": "1eb783f860e285d88ac21a7e2f09b380bf951b20dbcbd25209c8d87c7b8705c2",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAdministrationService.kt": "3a0d1e2392de61d4024313d92f4fca75e05e393012484212a1969d8c44e4bebd",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalSecurityStore.kt": "1d43d970c3f6f52acde985aa2c991237e3c3b3c0fa25f5a45db65c031bc9d782",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeAccountReactivationEvidence.kt": "36bb547e11d80b8f9e98492943d5267127f4a854caa183727e7bd019df8187fe",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeAuthenticationReplay.kt": "960188122334dbc6691d409ff4c9664c2817d2bdcfe6162099d24182e0eb2f34",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeEnrollmentHistoryJoin.kt": "fe285e84a073bcb7a0a350fde1c7f3388f68f83435d401bd9463a01bc95a0132",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryScanner.kt": "75e651576f274c4cbbe99f8479f8437c27ae71ccb4c33f2bb2c0859bc3e5bbc4",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeOriginalAuthenticationReplay.kt": "12b82a8879ae09d3dd5c8a117483dbc806d67fa207001aabf3c4c279ca79cd02",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeRetainedSessionRevocationEvidence.kt": "bc0c89caefeef32597e7acb9211aa08f06a61672e9910e9761f22b23257e32ac",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/sessionterminalroomadministrationv1/RoomAdministrationClientRetirementFrozenSlicesTest.kt": "b03002e446760a7d671c8326dd13daf0304a727970a68b11269a693c1ee08959",
+    "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAdministration.kt": "4a4a1b03c6e831ac3e8f23157548ab63de3f0c6ff1ce6b7d90c0354601a0ce37",
+    "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Session.kt": "b7376c5e47e90c52bd81b6e74f577c5ce37baf170266a5662b593a020876fe43",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalAdministrationController.kt": "a889a6829d7d6016ff43a2a5b7b79a1ae9670d697fb2b65e5fa9b22d48233ca3",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalAdministrationScreen.kt": "17fdb829dcb75210aece77556e859ed51d0da3ca321304294dfdaf3151c3d135"
+  }
+}

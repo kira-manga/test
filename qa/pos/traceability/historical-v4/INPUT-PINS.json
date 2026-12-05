@@ -1,0 +1,130 @@
+{
+  "files": {
+    "/root/projects/ukkera/ukkera-pos-independent-qa/executions/physical-observation-v1/20261024T222003Z-preparation/PHASE-TRANSITION.json": {
+      "bytes": 2179,
+      "mode": 384,
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/physical-observation-v1/20261024T222003Z-preparation/PHASE-TRANSITION.json",
+      "sha256": "5c52532efe644954b9047f64e6ce9ca4e969e23431a46cbf5ab42e16f2226aca"
+    },
+    "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-LEAD-DISPOSITION.json": {
+      "bytes": 3135,
+      "mode": 292,
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-LEAD-DISPOSITION.json",
+      "sha256": "e0edfc294b756d0c370eb8361fe6bc1a323635d74952c9a4347c83cb057baa95"
+    },
+    "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-STAGED/projection/OUTPUT-MANIFEST.json": {
+      "bytes": 32563,
+      "mode": 292,
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-STAGED/projection/OUTPUT-MANIFEST.json",
+      "sha256": "1d36b83ea8a7f1e7749873a64770062e2b1d6c2c0e11164ed41fdec5b0a6f002"
+    },
+    "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-STAGED/projection/SUITE-REGISTRY.json": {
+      "bytes": 6762,
+      "mode": 292,
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-STAGED/projection/SUITE-REGISTRY.json",
+      "sha256": "e4bb06ca6d71d7424df516d50bcf141a7e19159589c08a34d76db41a74931102"
+    },
+    "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-STAGED/projection/joins/CASE-ASSERTION.csv": {
+      "bytes": 1414595,
+      "mode": 292,
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-STAGED/projection/joins/CASE-ASSERTION.csv",
+      "sha256": "a277c4238e43a589bac21c923c84117d434458b6e46510683abc927026a61d8f"
+    },
+    "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-STAGED/projection/joins/CASE-OWNERSHIP.csv": {
+      "bytes": 150660,
+      "mode": 292,
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-STAGED/projection/joins/CASE-OWNERSHIP.csv",
+      "sha256": "b9efa98a6bb70ba47276c7b43013f467bd09466354f7e9def7def7b15e61fcd2"
+    },
+    "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-STAGED/projection/joins/EVIDENCE-OWNERSHIP.csv": {
+      "bytes": 1323726,
+      "mode": 292,
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-STAGED/projection/joins/EVIDENCE-OWNERSHIP.csv",
+      "sha256": "8d340b45696163a0619f31c813fb61545b165bc92efbc19d7248714f11de8bc4"
+    },
+    "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-STAGED/projection/joins/REQUIREMENT-CASE.csv": {
+      "bytes": 24110059,
+      "mode": 292,
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-STAGED/projection/joins/REQUIREMENT-CASE.csv",
+      "sha256": "f89d334e66cb4c21d8306c11f3fe6a9414857665887f9259310d86214d0e7e1e"
+    },
+    "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-STAGED/projection/joins/REQUIREMENTS.csv": {
+      "bytes": 232289,
+      "mode": 292,
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-STAGED/projection/joins/REQUIREMENTS.csv",
+      "sha256": "a5148ec2994f1e3f6255826b84d37b2904d16f1377580d16c3b38f144c4badfc"
+    },
+    "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-STAGED/projection/joins/SOURCE-PLATFORM.csv": {
+      "bytes": 118162,
+      "mode": 292,
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-STAGED/projection/joins/SOURCE-PLATFORM.csv",
+      "sha256": "5649f1423ff76ff37fb777c63e9e55632c108f71ef5653d6ef3bf83b1f4da393"
+    },
+    "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/physical-observation-v1/CLARIFICATIONS.md": {
+      "bytes": 4373,
+      "mode": 292,
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/physical-observation-v1/CLARIFICATIONS.md",
+      "sha256": "0753484938de68018d7ef19501f3159651617d5940d25c8be5e99ed814568463"
+    },
+    "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/physical-observation-v1/COMPONENT-OWNERSHIP.json": {
+      "bytes": 1395,
+      "mode": 292,
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/physical-observation-v1/COMPONENT-OWNERSHIP.json",
+      "sha256": "84283fb706033732e73a1ef0c3ed7eb3591fd7169469f300ff58f32bd86f579d"
+    },
+    "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/physical-observation-v1/FREEZE-MANIFEST.json": {
+      "bytes": 5570,
+      "mode": 292,
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/physical-observation-v1/FREEZE-MANIFEST.json",
+      "sha256": "6faa8ea4fcaa9d934458c5a240a38fc0e6a8316528af7ad528ac055e19d98b4a"
+    },
+    "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/physical-observation-v1/GATES-AND-DEFERRALS.md": {
+      "bytes": 6796,
+      "mode": 292,
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/physical-observation-v1/GATES-AND-DEFERRALS.md",
+      "sha256": "43bf0acc4aabf7a54f5bdfda3864bf04f8d0f3af7cab7e259a847dc3db32ec3c"
+    },
+    "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/physical-observation-v1/cases.json": {
+      "bytes": 398667,
+      "mode": 292,
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/physical-observation-v1/cases.json",
+      "sha256": "3ddafc9060fdf073342e53ce7043c69187c71a3ddbc3aa954a8e9c4ce85e5bb3"
+    },
+    "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/physical-observation-v1/gate-coverage.json": {
+      "bytes": 66172,
+      "mode": 292,
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/physical-observation-v1/gate-coverage.json",
+      "sha256": "438ddbc7ec7a741d83d51092f681644b02e645acc1b2e8faa5ec83763347d9e3"
+    },
+    "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/physical-observation-v1/scenario-coverage.json": {
+      "bytes": 168965,
+      "mode": 292,
+      "path": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/physical-observation-v1/scenario-coverage.json",
+      "sha256": "73cf3e4e0d8d5e7246e405ec7bf97efa12157e15d7328f0fe9a0a9888d2beb8c"
+    },
+    "/root/projects/ukkera/ukkera-pos/.workspace/evidence/local-delivery-20261024/20261024T222206.779283Z-ui-build-1e2ac64ae81949a98cb989530d43bd6c/packet-manifest.json": {
+      "bytes": 130527,
+      "mode": 292,
+      "path": "/root/projects/ukkera/ukkera-pos/.workspace/evidence/local-delivery-20261024/20261024T222206.779283Z-ui-build-1e2ac64ae81949a98cb989530d43bd6c/packet-manifest.json",
+      "sha256": "516d67f2b2553b8fad5ab8055e37c455a49bca7714e7c45551adee2747caa584"
+    },
+    "/root/projects/ukkera/ukkera-pos/.workspace/evidence/local-delivery-20261024/20261024T222206.779283Z-ui-build-1e2ac64ae81949a98cb989530d43bd6c/source-after.json": {
+      "bytes": 134567,
+      "mode": 292,
+      "path": "/root/projects/ukkera/ukkera-pos/.workspace/evidence/local-delivery-20261024/20261024T222206.779283Z-ui-build-1e2ac64ae81949a98cb989530d43bd6c/source-after.json",
+      "sha256": "b9ca257c6cdd7173efe3d194acc2cd5dbc659672b80ad6667231698c18c7c044"
+    },
+    "/root/projects/ukkera/ukkera-pos/.workspace/evidence/local-delivery-20261024/20261024T222206.779283Z-ui-build-1e2ac64ae81949a98cb989530d43bd6c/source-before.json": {
+      "bytes": 134567,
+      "mode": 292,
+      "path": "/root/projects/ukkera/ukkera-pos/.workspace/evidence/local-delivery-20261024/20261024T222206.779283Z-ui-build-1e2ac64ae81949a98cb989530d43bd6c/source-before.json",
+      "sha256": "b9ca257c6cdd7173efe3d194acc2cd5dbc659672b80ad6667231698c18c7c044"
+    },
+    "/root/projects/ukkera/ukkera-pos/.workspace/evidence/local-delivery-20261024/20261024T222206.779283Z-ui-build-1e2ac64ae81949a98cb989530d43bd6c/verification.json": {
+      "bytes": 16622,
+      "mode": 292,
+      "path": "/root/projects/ukkera/ukkera-pos/.workspace/evidence/local-delivery-20261024/20261024T222206.779283Z-ui-build-1e2ac64ae81949a98cb989530d43bd6c/verification.json",
+      "sha256": "cac60561038ffa23a3d690874ed35662f4e4f8ec19768dea70580ddeb1412286"
+    }
+  }
+}

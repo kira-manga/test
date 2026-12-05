@@ -1,0 +1,38 @@
+{
+  "schema": "independent-phase-transition/v1",
+  "agent": "/root/qa_auth",
+  "transition_utc": "2026-10-24T11:03:52.874457+00:00",
+  "previous_role": "Independent auth-v1 designer, requirements-only; design completed/frozen before source exposure",
+  "previous_design_freeze": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/auth-v1",
+  "previous_design_freeze_manifest_sha256": "697f7732ac1b6f24bf7b854b9f605d3cf2b2c48c32b50db2285219fbe5f52018",
+  "new_role": "Executor of unchanged independently designed commerce-v1; not implementer or new test designer",
+  "commerce_designer": "/root/qa_commerce",
+  "commerce_freeze": "/root/projects/ukkera/ukkera-pos-independent-qa/freezes/commerce-v1",
+  "commerce_freeze_sha256": {
+    "FREEZE-MANIFEST.json": "45b4e5cdf94f73fb51726acacfe96f742ca4a61d167ad425d5637a277a2eec0d",
+    "cases.json": "755831e35d5fb93bc2f48828d891b34f4147b103549a97fb05e5ee9716ea9d04"
+  },
+  "authorization": "Lead explicitly assigned executor phase; executions/AGENTS.md and wiring/AGENTS.md create post-freeze source-read exception",
+  "production_source_access_started": true,
+  "first_production_source_read": {
+    "path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalCashContract.kt",
+    "sha256_at_read": "16d8844c7574fbc9f92063c36745c74a23dd1acfdfde3b56fd07fef874c5aad5",
+    "read_utc": "2026-10-24T11:04:38.000197+00:00",
+    "purpose": "Post-freeze executor production interface wiring only; no expected result derived"
+  },
+  "production_edits_allowed": false,
+  "build_execution_authorized": false,
+  "applicable_instructions_read": [
+    "/root/projects/ukkera/ukkera-pos-independent-qa/executions/AGENTS.md",
+    "/root/projects/ukkera/ukkera-pos-independent-qa/wiring/AGENTS.md",
+    "/root/projects/ukkera/ukkera-pos/AGENTS.md"
+  ],
+  "constraints": [
+    "Never modify frozen inputs/assertions/expected values",
+    "New semantic clarifications require fresh independent designer/version",
+    "Production reads only for execution wiring; no implementer-derived expected results",
+    "Local only; central/real money/real data/remote output held",
+    "Heavy builds/tests only in root single-worker slot",
+    "Auth-v1 original draft/freeze remain untouched"
+  ]
+}

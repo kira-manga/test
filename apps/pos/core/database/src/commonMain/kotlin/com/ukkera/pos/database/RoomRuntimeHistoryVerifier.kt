@@ -1,7 +1,6 @@
 package com.ukkera.pos.database
 
 import com.ukkera.pos.recovery.OperationIdentity
-import com.ukkera.pos.security.NativeHistoryPhysicalCellV2
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 
@@ -13,13 +12,18 @@ internal class RoomRuntimeHistoryVerifier internal constructor(private val owner
     override suspend fun absentOperation(observation: BranchObservation,identity: OperationIdentity): RuntimeVerification {
         if (!owner.permits(observation,true) || identity.branchId!=owner.originalScope.branchId) return RuntimeVerification.UNAVAILABLE
         val frame=observation.runtimeFrame ?: return RuntimeVerification.UNAVAILABLE
-        // Complete original history was admitted, every subsequent owner loan is contiguous,
-        // and BOTH retained members are absent in this exact current borrowed snapshot.
-        return frame.connection.usePrepared("SELECT 1 FROM operation_result WHERE scope=? AND operationId=? UNION ALL SELECT 1 FROM journal_envelope WHERE scope=? AND operationId=? LIMIT 1") {
-            it.bindText(1,observation.scope.storageKey()); it.bindText(2,identity.operationId.value)
-            it.bindText(3,observation.scope.storageKey()); it.bindText(4,identity.operationId.value)
-            if (!it.step()) RuntimeVerification.VERIFIED else RuntimeVerification.REFUSED
+        // Consider both actual retained members, then prove their absence at the settled cut.
+        val present = frame.connection.usePrepared(
+            "SELECT 1 FROM operation_result WHERE scope=? AND operationId=? UNION ALL " +
+                "SELECT 1 FROM journal_envelope WHERE scope=? AND operationId=? LIMIT 1",
+        ) {
+            it.bindText(1, observation.scope.storageKey()); it.bindText(2, identity.operationId.value)
+            it.bindText(3, observation.scope.storageKey()); it.bindText(4, identity.operationId.value)
+            it.step()
         }
+        if (present) return RuntimeVerification.REFUSED
+        frame.verifySettledOperationAbsence(identity.operationId)
+        return RuntimeVerification.VERIFIED
     }
     override suspend fun reservableOperation(observation: BranchObservation,operationId: OperationId,actorId: DomainId): RuntimeVerification {
         if (!owner.permits(observation,true)) return RuntimeVerification.UNAVAILABLE
@@ -45,22 +49,20 @@ internal class RoomRuntimeHistoryVerifier internal constructor(private val owner
         return if(owner.permits(observation,true)) RuntimeVerification.VERIFIED else RuntimeVerification.UNAVAILABLE
     }
 
-    /** Full scan admitted every historical lineage; point reads use the SAME canonical typed
-     * key as its complete row-version/tip census, including tombstones and superseded values. */
-    private suspend fun historicalKey(frame: RoomRuntimeHistoryFrame,table: RuntimeHistoryTableV2,parts: List<String>): Boolean {
-        val cells=parts.map { part ->
-            val bytes=part.encodeToByteArray(throwOnInvalidSequence=true)
-            try { NativeHistoryPhysicalCellV2.Text(bytes) } finally { bytes.fill(0) }
-        }
-        var key: ByteArray?=null
+    /** The authenticated tip remains present across tombstones; keep checking actual SQL
+     * for an occupied historical key, including stray versions with a missing tip. */
+    private suspend fun historicalKey(frame: RoomRuntimeHistoryFrame, table: RuntimeHistoryTableV2, parts: List<String>): Boolean {
+        val key = runtimeSecurityKey(table, parts)
         return try {
-            val encoded=RuntimeHistoryRowCodecV2.encodeKey(table,cells); key=encoded
-            frame.connection.usePrepared("SELECT 1 FROM runtime_history_row_tip_v2 WHERE tableTag=? AND `key`=? UNION ALL SELECT 1 FROM runtime_history_row_version_v2 WHERE tableTag=? AND `key`=? LIMIT 1") {
-                it.bindLong(1,table.tag.toLong()); it.bindBlob(2,encoded)
-                it.bindLong(3,table.tag.toLong()); it.bindBlob(4,encoded)
+            val rooted = frame.verifySettledHistoricalKey(table, key)
+            rooted || frame.connection.usePrepared(
+                "SELECT 1 FROM runtime_history_row_version_v2 WHERE tableTag=? AND `key`=? LIMIT 1",
+            ) {
+                it.bindLong(1, table.tag.toLong())
+                it.bindBlob(2, key)
                 it.step()
             }
-        } finally { key?.fill(0); cells.forEach { it.clear() } }
+        } finally { key.fill(0) }
     }
     private suspend fun capturedReservation(frame: RoomRuntimeHistoryFrame,scope: String,operation: OperationId): Boolean {
         val parts=listOf(scope,ReservedOperations.KIND,operation.value).map { it.encodeToByteArray(throwOnInvalidSequence=true) }

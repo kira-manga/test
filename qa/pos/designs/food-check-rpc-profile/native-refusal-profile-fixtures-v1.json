@@ -1,0 +1,407 @@
+{
+  "specification_version": "native-food-check-refusal-profile/v1",
+  "expectations_state": "FROZEN_NOT_RUN",
+  "execution_status": "NOT_RUN",
+  "tested_application_revision": null,
+  "execution_environment": null,
+  "evidence": [],
+  "template_status": "NON_EXECUTABLE; null/scalar placeholders and controlled witnesses do not supply authentic production/native fixtures.",
+  "immutable_prior_specifications": [
+    "food-check-rpc-profile/v1",
+    "native-food-rejection-admission/support-v1"
+  ],
+  "source_contract": "qa/pos/contracts/native-food-check-refusal-profile.md",
+  "fixture_catalog": {
+    "R_DRAFT_DUPLICATE": {
+      "command": {
+        "key": "sales.food.stock",
+        "version": 2,
+        "body": "ActivityProtected",
+        "wire_discriminator": "ACTIVITY_PROTECTED",
+        "form_family": "Draft",
+        "form_version": 2
+      },
+      "scalar_conditions": {
+        "order": "GENUINELY_PRESENT",
+        "corresponding_source_claim": "REQUIRED",
+        "exact_earlier_original": "REQUIRED"
+      },
+      "actual_target_order": null,
+      "actual_order_storage_revision": null,
+      "actual_original_producer": null,
+      "native_captured_authorization": null,
+      "current_master_admission": null,
+      "expected_business_refusal_code": "food.stock.rule.duplicate_source_allocation",
+      "refusal_not_success": true,
+      "native_fixture_binding": "UNBOUND"
+    },
+    "R_ADD_REVISION_CONFLICT": {
+      "command": {
+        "key": "sales.food.stock",
+        "version": 2,
+        "body": "ActivityProtectedQuotedAdd",
+        "wire_discriminator": "ACTIVITY_PROTECTED_QUOTED_ADD",
+        "form_family": "FOOD_ADD",
+        "form_version": 3
+      },
+      "scalar_conditions": {
+        "order": "GENUINELY_PRESENT_AND_OPEN",
+        "source_and_owner_index": "COMPLETE",
+        "revision_predicate": "actual genuine BEFORE ORDER revision != original request expected revision"
+      },
+      "requested_revision": null,
+      "actual_original_before_order_revision": null,
+      "actual_original_before_owner": null,
+      "exact_owner_index_source": null,
+      "original_native_producer": null,
+      "current_master_admission": null,
+      "forbidden_before_selector": "Requested expected revision is not a selector for original BEFORE ORDER.",
+      "expected_business_refusal_code": "food.stock.rule.revision_conflict",
+      "refusal_not_success": true,
+      "native_fixture_binding": "UNBOUND"
+    },
+    "R_DRAFT_REQUIREMENT": {
+      "required_full_fields": [
+        "action",
+        "target/scope",
+        "revision",
+        "operation/digest/canonical binding",
+        "reason",
+        "owner-private audience",
+        "exact native authorization capture",
+        "literal original source/producer provenance"
+      ],
+      "action": "ORDER_CREATE",
+      "target_order_and_scope": null,
+      "requirement_revision_value": 0,
+      "requirement_revision_encoding": "UNBOUND; keep existing native/public representation.",
+      "conflicting_order_storage_revision": null,
+      "revision_distinction": "Fixed requirement revision0 is not an ORDER storage revision assertion.",
+      "original_branch_operation_id_and_digest": null,
+      "canonical_request_bytes": null,
+      "exact_original_reason": null,
+      "exact_reason_encoding": null,
+      "audience": "OWNER_PRIVATE semantic; exact native encoding UNBOUND",
+      "audience_principal": "Original creating actor from genuine original capture, not conflicting ORDER owner.",
+      "native_original_creating_actor": null,
+      "conflicting_order_owner": null,
+      "captured_original_requirement_and_source_provenance": null
+    },
+    "R_ADD_REQUIREMENT": {
+      "required_full_fields": [
+        "action",
+        "target/scope",
+        "revision",
+        "operation/digest/canonical binding",
+        "reason",
+        "owner-private audience",
+        "exact native authorization capture",
+        "literal original source/producer provenance"
+      ],
+      "action": "ORDER_EDIT",
+      "target_order_and_scope": null,
+      "requirement_revision": "${literal_rejected_original.request.expectedOrderRevision}",
+      "requested_revision": null,
+      "actual_before_order_revision": null,
+      "original_branch_operation_id_and_digest": null,
+      "canonical_request_bytes": null,
+      "exact_original_reason": null,
+      "exact_reason_encoding": null,
+      "audience": "OWNER_PRIVATE semantic; exact native encoding UNBOUND",
+      "audience_principal": "Actual owner from rejected operation genuine BEFORE ORDER.",
+      "actual_original_before_owner": null,
+      "request_actor": null,
+      "todays_header_owner": null,
+      "captured_original_requirement_and_source_provenance": null,
+      "forbidden_substitutions": [
+        "Use requested revision to select BEFORE source",
+        "Use today's header as original BEFORE",
+        "Use request actor or Client data for missing original owner",
+        "Use unavailable source as available default"
+      ]
+    },
+    "R_FULL_REQUIREMENT_MUTATIONS": {
+      "mutate_one_field_at_a_time": [
+        "action",
+        "target/scope",
+        "revision",
+        "operation/digest/canonical binding",
+        "reason",
+        "owner-private audience",
+        "exact native authorization capture",
+        "literal original source/producer provenance"
+      ],
+      "expected": "Every action/target/revision/operation/digest/reason/audience/native-capture/source mismatch refuses qualification.",
+      "expected_exact_reason_or_proof_bytes": null,
+      "rule": "Bind exact literal values; do not invent a reason code, field/API schema, source revision or audience encoding."
+    },
+    "R_UNSUPPORTED_MATRIX": {
+      "cases": [
+        "wrong command/version/form/body",
+        "absent Draft ORDER",
+        "missing/correspondence-invalid source claim or exact earlier original",
+        "absent or closed Add ORDER",
+        "equal requested/actual revision",
+        "missing/mismatched owner-index",
+        "malformed/contradictory/incomplete native proof",
+        "missing or substituted employee provenance",
+        "unavailable/cancelled/ended source ownership",
+        "denied current authority/activity",
+        "malformed canonical request"
+      ],
+      "expected_profile_qualification": "NOT_QUALIFIED_BY_THIS_CLOSED_PROFILE",
+      "existing_outside_behavior": "UNCHANGED; no universal fallback code is invented.",
+      "ordinary_streamed_food_refusal_without_native_qualification": {
+        "explicitly_known_finite_codes": [
+          "food.stock.rule.duplicate_source_allocation",
+          "food.stock.rule.revision_conflict"
+        ],
+        "expected_nonrecording_hold": "CURRENT_SOURCE_UNAVAILABLE",
+        "rule": "Only the existing NR unsupported-streamed-refusal hold; upstream integrity/protocol errors keep their own explicit existing failures."
+      },
+      "unsupported_expired_streamed_food_refusal": {
+        "code": "precondition.expired",
+        "expected_nonrecording_hold": "PRECONDITION_EXPIRED"
+      },
+      "empty_cut_fallback": false,
+      "unsupported_history_repair": false
+    },
+    "R_EFFECTS": {
+      "qualified_allowed_categories": [
+        "existing command operation bookkeeping",
+        "journal",
+        "audit",
+        "upload",
+        "branch bookkeeping"
+      ],
+      "actual_allowed_metadata_row_counts": null,
+      "actual_sequences": null,
+      "qualified_expected_effect_counts": {
+        "domain_writes": 0,
+        "claims": 0,
+        "business_jobs": 0,
+        "approval_uses": 0,
+        "native_imports": 0,
+        "deadline_decisions": 0,
+        "kitchen_work": 0,
+        "collections": 0,
+        "payments": 0,
+        "stock_effects": 0
+      },
+      "unsupported_hold_after_transient_discard_expected_append_counts": {
+        "operation": 0,
+        "journal": 0,
+        "business_mutation": 0,
+        "audit": 0,
+        "outbox": 0,
+        "native_history_event": 0
+      },
+      "unsupported_client_original_and_physical_evidence": "PRESERVED",
+      "unrelated_downstream_stock_recipe_preparation": "Not required only after all current/canonical/native/source gates and proven scalar refusal.",
+      "actual_atomic_storage_native_observers": null
+    },
+    "R_RETAINED": {
+      "exact_result_bytes": null,
+      "operation_actor_scope_digest": null,
+      "exact_native_authorization_capture": null,
+      "retained_compatibility_expected": "Exact original compatible bytes/identity/capture; no repair, reinterpretation or source substitution.",
+      "fresh_master_disclosure_authorization": null,
+      "exact_native_original": null,
+      "historical_requirement_is_current_grant": false,
+      "current_header_or_request_actor_is_original_source": false,
+      "client_durable_remembrance_and_application_ack_binding": null,
+      "terminal_transport_receipt_binding": "UNBOUND; unchanged main #543 dependency."
+    },
+    "R_PROVENANCE": {
+      "semantically_distinct_employee_paths": [
+        "founding employee",
+        "enrolled employee"
+      ],
+      "exact_original_native_provenance": null,
+      "current_master_employee_session_device_policy_activity_resources": null,
+      "accepting_missing_or_substituted_source_default": false,
+      "native_ownership_lifetime_and_revocation_barriers": null,
+      "actual_platform_storage_provider_matrix": null,
+      "product_minimum_os_cpu": null
+    }
+  },
+  "binding_register": {
+    "R01": {
+      "status": "UNBOUND",
+      "definition": "See supplement README binding register.",
+      "actual_binding": null
+    },
+    "R02": {
+      "status": "UNBOUND",
+      "definition": "See supplement README binding register.",
+      "actual_binding": null
+    },
+    "R03": {
+      "status": "UNBOUND",
+      "definition": "See supplement README binding register.",
+      "actual_binding": null
+    },
+    "R04": {
+      "status": "UNBOUND",
+      "definition": "See supplement README binding register.",
+      "actual_binding": null
+    },
+    "R05": {
+      "status": "UNBOUND",
+      "definition": "See supplement README binding register.",
+      "actual_binding": null
+    },
+    "R06": {
+      "status": "UNBOUND",
+      "definition": "See supplement README binding register.",
+      "actual_binding": null
+    },
+    "R07": {
+      "status": "UNBOUND",
+      "definition": "See supplement README binding register.",
+      "actual_binding": null
+    }
+  },
+  "case_execution_ledger": [
+    {
+      "case_id": "NRFP-S-001",
+      "evidence_class": "SUPPORT_SCALAR_REFUSAL",
+      "test_layer": "bounded scalar/source predicate",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "NRFP-S-002",
+      "evidence_class": "SUPPORT_SCALAR_REFUSAL",
+      "test_layer": "bounded scalar/source predicate",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "NRFP-S-003",
+      "evidence_class": "SUPPORT_SCALAR_REFUSAL",
+      "test_layer": "bounded full original requirement comparison",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "NRFP-S-004",
+      "evidence_class": "SUPPORT_SCALAR_REFUSAL",
+      "test_layer": "bounded full original requirement/source comparison",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "NRFP-S-005",
+      "evidence_class": "SUPPORT_SCALAR_REFUSAL",
+      "test_layer": "bounded fail-closed source selection",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "NRFP-S-006",
+      "evidence_class": "SUPPORT_SCALAR_REFUSAL",
+      "test_layer": "bounded prerequisite/effect selection",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "NRFP-S-007",
+      "evidence_class": "SUPPORT_SCALAR_REFUSAL",
+      "test_layer": "bounded effect/category boundary",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "NRFP-S-008",
+      "evidence_class": "SUPPORT_SCALAR_REFUSAL",
+      "test_layer": "bounded original/provenance/disclosure comparison",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "NRFP-G-009",
+      "evidence_class": "GENUINE",
+      "test_layer": "production native recording/source integration",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "NRFP-G-010",
+      "evidence_class": "GENUINE",
+      "test_layer": "production native BEFORE/source/recording integration",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "NRFP-G-011",
+      "evidence_class": "GENUINE",
+      "test_layer": "production native source/refusal hold integration",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "NRFP-G-012",
+      "evidence_class": "GENUINE",
+      "test_layer": "real durable native recording/rollback/restart",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "NRFP-G-013",
+      "evidence_class": "GENUINE",
+      "test_layer": "production original history/current disclosure/client durability",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "NRFP-G-014",
+      "evidence_class": "GENUINE",
+      "test_layer": "production native admission/ownership race and platform matrix",
+      "binding_status": "UNBOUND",
+      "execution_status": "NOT_RUN",
+      "tested_application_revision": null,
+      "observed_result": null,
+      "evidence": []
+    }
+  ]
+}

@@ -1,0 +1,1149 @@
+{
+  "schema": "ukkera-pos/e3-002-existing-only-startup/late-refresh-v3/fixtures",
+  "status": "NOT RUN",
+  "version": "late-refresh-v3",
+  "title": "E3-002 late connected-refresh temporal boundary v3 — fixtures for late canonical-record, independent-lifecycle and optional-setup branches",
+  "layer": "CONTROLLED-SHARED-COORDINATOR/JVM",
+  "base": {
+    "v8_packet": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v8",
+    "v8_status": "FROZEN-ACCEPTED-DESIGN",
+    "v8_case_count": 11,
+    "v8_variant_count": 52,
+    "v8_conditional_alternates": 8,
+    "v8_all_not_run": true,
+    "rejected_v1_packet": "campaign preservation evidence: evidence/e3-002-late-refresh-v1/proposal",
+    "rejected_v1_status": "REJECTED-DESIGN-EVIDENCE-PRESERVED",
+    "rejected_v1_file_count": 11,
+    "rejected_v1_review_verdict": "CHANGES REQUIRED",
+    "accepted_main": "7073fa14331815c3573bf136c1c58fd9b2ffbd1c",
+    "accepted_main_head": "fe849297fb3c97908ab6b803cc4e3f2981faf532",
+    "v3": "83dba361fc492de3f28c4c1334fde8a29ae73f91",
+    "v3_errata_v1": "3ac3a0cdebb5d4be93bf0d6f15bb9f447261284b",
+    "v3_errata_v2_accepted": "7073fa14331815c3573bf136c1c58fd9b2ffbd1c",
+    "v3_errata_v2_historical_proposal": "3cfeefe7470f369049ca1a3a053d1fdf0f421b4f",
+    "inherited_predecessor_manifest": "v8 predecessor-pins.json (33 files) pinned by predecessor-pins.json"
+  },
+  "allowed_expected_classes": [
+    "REFRESH_SAME_ORIGINAL",
+    "REFRESH_REFUSED_ACCOUNTED"
+  ],
+  "allowed_branch_classes": [
+    "REFRESH_SAME_ORIGINAL",
+    "NOT_A_PASS_CLASS"
+  ],
+  "allowed_verification_statuses": [
+    "NOT RUN",
+    "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+    "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+    "LATE-SETUP-NOT-AWAITED",
+    "LATE-RECORD-BOUNDARY-NOT-EXERCISED",
+    "LATE-LIFECYCLE-BOUNDARY-NOT-EXERCISED",
+    "LATE-LIFECYCLE-NO-LIVE-TOKEN",
+    "LATE-LIFECYCLE-OVERLAP-FAILURE",
+    "LATE-MODE-TRANSITION-NOT-EXERCISED",
+    "SETUP_READ_ENTERED",
+    "SETUP_READ_NOT_ENTERED",
+    "UNVERIFIED-LATE-SETTLEMENT",
+    "UNVERIFIED-LATE-PUBLICATION",
+    "UNVERIFIED-LATE-ATTRIBUTION",
+    "UNVERIFIED-LATE-RECORD"
+  ],
+  "late_refresh": {
+    "action": "refreshOriginalStatus(): Unit",
+    "action_meaning": "explicit user action labelled close and verify the same original installation again; immediate Unit return is not settlement",
+    "settlement_rule": "positively bind the actual finite refresh execution Job/Deferred or a terminal production-facing completion event; immediate Unit, scheduler idleness or timeout expiry are insufficient; absent binding is UNVERIFIED-LATE-SETTLEMENT",
+    "precondition": {
+      "state": "genuinely resumed, connected, originally authorized existing-only RUN target/Master/Client/publication",
+      "presentation": "automatic reconnect left presentation locked/private; the test invokes the genuine resumePresentation() user action; no test setter or private-state injection",
+      "identities": "exact original target, Master, Client and publication tokens are captured before the action",
+      "no_retirement": "no retirement requested or pending in this packet",
+      "earlier_core": [
+        "RECORD_READ",
+        "BINDING_READ",
+        "CURRENTNESS_TRUE"
+      ]
+    },
+    "earlier_core": {
+      "required": [
+        "RECORD_READ",
+        "BINDING_READ",
+        "CURRENTNESS_TRUE"
+      ],
+      "meaning": "record, binding and currentness are observed positive before the late checkpoint; no late boundary is claimed if any earlier check is not positive"
+    },
+    "late_checkpoint": {
+      "gate": "G-LATE-SETUP",
+      "optional_read": "readOriginalSetup",
+      "optional": true,
+      "forced": false,
+      "entry_discipline": "OBSERVE_ONLY_NEVER_FORCE",
+      "branches": {
+        "ENTERED": {
+          "requires_observed_entry": true,
+          "requires_entry_after_earlier_core": true,
+          "requires_refresh_not_settled_while_held": true,
+          "requires": [
+            "LATE_SETUP_READ_ENTERED",
+            "LATE_CHECKPOINT_ORDER_OBSERVED",
+            "LATE_SETUP_HELD",
+            "LATE_SETUP_RELEASE_RESULT_RECORDED",
+            "NULLABLE_NOT_A_GATE"
+          ],
+          "forbids": [
+            "LATE_SETUP_BOUNDARY_NOT_ENTERED_OBSERVED",
+            "SETUP_RELEASE_NOT_APPLICABLE_RECORDED"
+          ],
+          "release_profile": "LR-SET-RELEASE-BOTH-NULL"
+        },
+        "NOT_ENTERED": {
+          "requires_observed_non_entry": true,
+          "requires": [
+            "LATE_SETUP_BOUNDARY_NOT_ENTERED_OBSERVED",
+            "SETUP_RELEASE_NOT_APPLICABLE_RECORDED"
+          ],
+          "forbids": [
+            "LATE_SETUP_READ_ENTERED",
+            "LATE_CHECKPOINT_ORDER_OBSERVED",
+            "LATE_SETUP_HELD",
+            "LATE_SETUP_RELEASE_RESULT_RECORDED",
+            "NULLABLE_NOT_A_GATE"
+          ],
+          "release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE"
+        }
+      },
+      "release_profiles": [
+        {
+          "id": "LR-SET-RELEASE-BOTH-NULL",
+          "company": "non-null",
+          "definition": "null",
+          "receipt": "null",
+          "nullable_not_a_gate": true
+        },
+        {
+          "id": "LR-SET-RELEASE-PRESENT-PRESENT",
+          "company": "non-null",
+          "definition": "present",
+          "receipt": "present",
+          "nullable_not_a_gate": true
+        }
+      ],
+      "not_applicable_release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE",
+      "nullable_not_a_gate": true,
+      "throw_release": "a thrown optional read is a refusal; it is not a late-record/lifecycle observation and earns no late-boundary coverage"
+    },
+    "late_record_profiles": [
+      {
+        "id": "LR-REC-LATE-STOP",
+        "change": "TEST writes a well-formed intentional STOP marker after the earlier positive record read and while the optional setup read is held",
+        "actor": "TEST_RECORD_MUTATION",
+        "production_write": false,
+        "read_back_required": true,
+        "read_back_forbidden": false,
+        "late_read_result": "STOP",
+        "late_read_after_change_required": true,
+        "required_observations": [
+          "LATE_CHANGE_APPLIED",
+          "TEST_MUTATION_ACTOR_RECORDED",
+          "MUTATION_READ_BACK_RECORDED",
+          "LATE_RECORD_READ_AFTER_CHANGE"
+        ],
+        "forbidden_observations": [
+          "THROW_RECORDED"
+        ],
+        "allowed_expected": "REFRESH_REFUSED_ACCOUNTED"
+      },
+      {
+        "id": "LR-REC-LATE-FOREIGN-RUN",
+        "change": "TEST writes a well-formed one-position foreign RUN after the earlier positive record read and while the optional setup read is held",
+        "actor": "TEST_RECORD_MUTATION",
+        "production_write": false,
+        "read_back_required": true,
+        "read_back_forbidden": false,
+        "late_read_result": "FOREIGN_RUN",
+        "late_read_after_change_required": true,
+        "required_observations": [
+          "LATE_CHANGE_APPLIED",
+          "TEST_MUTATION_ACTOR_RECORDED",
+          "MUTATION_READ_BACK_RECORDED",
+          "LATE_RECORD_READ_AFTER_CHANGE"
+        ],
+        "forbidden_observations": [
+          "THROW_RECORDED"
+        ],
+        "allowed_expected": "REFRESH_REFUSED_ACCOUNTED"
+      },
+      {
+        "id": "LR-REC-LATE-READ-THROW",
+        "change": "the controlled canonical record read throws at the next read after the earlier positive read",
+        "actor": "CONTROLLED_RECORD_READ",
+        "production_write": false,
+        "read_back_required": false,
+        "read_back_forbidden": true,
+        "late_read_result": "THROW",
+        "late_read_after_change_required": true,
+        "required_observations": [
+          "LATE_CHANGE_APPLIED",
+          "TEST_MUTATION_ACTOR_RECORDED",
+          "THROW_RECORDED",
+          "LATE_RECORD_READ_AFTER_CHANGE",
+          "NO_RETRY"
+        ],
+        "forbidden_observations": [
+          "MUTATION_READ_BACK_RECORDED"
+        ],
+        "allowed_expected": "REFRESH_REFUSED_ACCOUNTED"
+      },
+      {
+        "id": "LR-REC-UNCHANGED",
+        "change": "no record change",
+        "actor": "NONE",
+        "production_write": false,
+        "read_back_required": false,
+        "read_back_forbidden": true,
+        "late_read_result": "CANONICAL_RUN",
+        "late_read_after_change_required": false,
+        "required_observations": [],
+        "forbidden_observations": [
+          "MUTATION_READ_BACK_RECORDED",
+          "THROW_RECORDED",
+          "LATE_RECORD_READ_AFTER_CHANGE"
+        ],
+        "allowed_expected_by_kind": {
+          "LATE_LIFECYCLE": "REFRESH_REFUSED_ACCOUNTED",
+          "LATE_LIFECYCLE_FOREIGN": "REFRESH_REFUSED_ACCOUNTED",
+          "LATE_MODE_DIAGNOSTIC": "REFRESH_REFUSED_ACCOUNTED",
+          "CONTROL_HELD": "REFRESH_SAME_ORIGINAL",
+          "CONTROL_BRANCHED": "REFRESH_SAME_ORIGINAL"
+        },
+        "expected_class_scope": "Record-state component only. Unchanged record does not imply a positive overall result: L2 lifecycle and L3 mode invalidation refuse; L4 unchanged controls are positive. Selected non-entry alternates retain their complete positive outcome; diagnostic branches remain NOT_A_PASS_CLASS.",
+        "observation_scope": "No canonical record mutation or throwing canonical record read is scripted. The final positive-claim fresh canonical RUN requirement is unchanged; no after-change read or mutation read-back is claimed. These forbidden observations apply to every selected primary, alternate and branch outcome referencing this profile."
+      }
+    ],
+    "late_record_not_adjudicated": [
+      {
+        "id": "LR-REC-ABSENT",
+        "status": "INDEPENDENT_JUSTIFICATION_NOT_SUPPLIED",
+        "reason": "The explicit refresh precondition is a connected existing-only RUN record; the accepted v8 public record contract supplies no absent-record read result for this boundary. No variant is invented.",
+        "residual_question": "Q-LR-RECORD-ABSENT"
+      },
+      {
+        "id": "LR-REC-UNRESOLVED",
+        "status": "INDEPENDENT_JUSTIFICATION_NOT_SUPPLIED",
+        "reason": "The accepted v8 record contract supplies STOP, foreign RUN and read throw. Its wording 'unreadable record' is descriptive of a read that throws or cannot be observed, not a distinct public unresolved/absent result. No separate unresolved-record variant is invented.",
+        "residual_question": "Q-LR-RECORD-UNRESOLVED"
+      }
+    ],
+    "late_lifecycle_profiles": [
+      {
+        "id": "LR-LIFE-WATCHDOG-WITHDRAW-UNIT",
+        "actor": "INDEPENDENT_LIFECYCLE_WATCHDOG",
+        "trigger": "SCRIPTED_INDEPENDENT_WITHDRAWAL",
+        "production_mode_watchdog_trigger_claimed": false,
+        "test_acts_as_actor": true,
+        "call": "withdrawClient(exactOwner)",
+        "checkpoint_publication_state_primary_domain": [
+          "OLD_ONLY",
+          "REFRESH_ONLY"
+        ],
+        "checkpoint_publication_state_full_domain": [
+          "OLD_ONLY",
+          "REFRESH_ONLY",
+          "OVERLAP",
+          "NONE"
+        ],
+        "outcome": "UNIT",
+        "not_refresh_close": true,
+        "no_refresh_republish": true,
+        "final_publication": "ABSENT",
+        "foreign_publication": "NOT_APPLICABLE",
+        "exact_owner_source": "OBSERVED_LIVE_TOKEN_AT_CHECKPOINT"
+      },
+      {
+        "id": "LR-LIFE-WATCHDOG-WITHDRAW-THROW",
+        "actor": "INDEPENDENT_LIFECYCLE_WATCHDOG",
+        "trigger": "SCRIPTED_INDEPENDENT_WITHDRAWAL",
+        "production_mode_watchdog_trigger_claimed": false,
+        "test_acts_as_actor": true,
+        "call": "withdrawClient(exactOwner)",
+        "checkpoint_publication_state_primary_domain": [
+          "OLD_ONLY",
+          "REFRESH_ONLY"
+        ],
+        "checkpoint_publication_state_full_domain": [
+          "OLD_ONLY",
+          "REFRESH_ONLY",
+          "OVERLAP",
+          "NONE"
+        ],
+        "outcome": "THROW",
+        "uncertainty": "withdraw throw is uncertainty, not proof of no effect; no false absence and no replacement while unconfirmed",
+        "not_refresh_close": true,
+        "no_refresh_republish": true,
+        "final_publication": "UNCERTAIN",
+        "foreign_publication": "NOT_APPLICABLE",
+        "exact_owner_source": "OBSERVED_LIVE_TOKEN_AT_CHECKPOINT"
+      },
+      {
+        "id": "LR-LIFE-WATCHDOG-WITHDRAW-UNIT-THEN-FOREIGN-PUBLISH",
+        "actor": "INDEPENDENT_LIFECYCLE_WATCHDOG",
+        "trigger": "SCRIPTED_INDEPENDENT_WITHDRAWAL",
+        "production_mode_watchdog_trigger_claimed": false,
+        "test_acts_as_actor": true,
+        "call": "withdrawClient(exactOwner) then publishClient(foreignOwner, foreignClient)",
+        "checkpoint_publication_state_primary_domain": [
+          "OLD_ONLY",
+          "REFRESH_ONLY"
+        ],
+        "checkpoint_publication_state_full_domain": [
+          "OLD_ONLY",
+          "REFRESH_ONLY",
+          "OVERLAP",
+          "NONE"
+        ],
+        "outcome": "UNIT",
+        "not_refresh_close": true,
+        "no_refresh_republish": true,
+        "final_publication": "FOREIGN_RETAINED",
+        "foreign_publication": "LIVE_FOREIGN",
+        "exact_owner_source": "OBSERVED_LIVE_TOKEN_AT_CHECKPOINT",
+        "foreign_identity": "CONTROLLED_FIXTURE_KNOWN_IDENTITY",
+        "foreign_coordinates_source": "TEST_FIXTURE_CONSTRUCTION_NOT_PRODUCTION_GETTER",
+        "no_new_production_getter": true
+      },
+      {
+        "id": "LR-LIFE-NO-CHANGE",
+        "actor": "NONE",
+        "trigger": "NONE",
+        "production_mode_watchdog_trigger_claimed": false,
+        "call": "none",
+        "checkpoint_publication_state_primary_domain": [
+          "OLD_ONLY",
+          "REFRESH_ONLY"
+        ],
+        "outcome": "NOT_APPLICABLE",
+        "not_refresh_close": true,
+        "no_refresh_republish": "NOT_APPLICABLE",
+        "publication_reuse_rule": "RETAIN_OR_CONFIRMED_REPLACEMENT_SINGLE_LIVE",
+        "final_publication": "SAME_ORIGINAL_SINGLE",
+        "foreign_publication": "NOT_APPLICABLE",
+        "checkpoint_publication_scope": "A confirmed single-live replacement may already exist before G-LATE-SETUP, or occur later. REFRESH_ONLY accounts for the earlier replacement; it does not permit overlap or alter the final exactly-one-live rule."
+      }
+    ],
+    "late_mode_profiles": [
+      {
+        "id": "LR-MODE-POLICY-HELD",
+        "actor": "CONTROLLED_MASTER_MODE_WATCHDOG",
+        "source": "Master.mode StateFlow",
+        "transition_to": "POLICY_HELD",
+        "production_setter": false,
+        "optional_boundary_diagnostic": true,
+        "not_exposed_diagnostic": "LATE-MODE-TRANSITION-NOT-EXERCISED"
+      },
+      {
+        "id": "LR-MODE-OTHER-NON-OPERATIONAL",
+        "actor": "CONTROLLED_MASTER_MODE_WATCHDOG",
+        "source": "Master.mode StateFlow",
+        "transition_to": "OTHER_NON_OPERATIONAL",
+        "production_setter": false,
+        "optional_boundary_diagnostic": true,
+        "not_exposed_diagnostic": "LATE-MODE-TRANSITION-NOT-EXERCISED"
+      },
+      {
+        "id": "LR-MODE-NOT-EXPOSED",
+        "actor": "CONTROLLED_MASTER_MODE_WATCHDOG",
+        "source": "Master.mode StateFlow",
+        "transition_to": "NOT_EXPOSED",
+        "production_setter": false,
+        "optional_boundary_diagnostic": true,
+        "not_exposed_diagnostic": "LATE-MODE-TRANSITION-NOT-EXERCISED"
+      }
+    ],
+    "publication_rule": {
+      "exactly_one_live_publication_at_settlement_for_positive": true,
+      "no_publication_after_late_invalidation": true,
+      "refresh_publication_before_late_change": "recorded with its exact owner; withdrawn or otherwise accounted when appropriate; never erased or relabelled",
+      "no_live_refresh_publication_at_final": true,
+      "no_resurrection": true,
+      "no_erase_or_relabel_actual_publications": true,
+      "overlap_forbidden": true,
+      "duplicate_forbidden": true,
+      "watchdog_withdrawal_actor": "INDEPENDENT_LIFECYCLE_WATCHDOG",
+      "watchdog_withdrawal_not_refresh_close": true,
+      "foreign_publication_retained": true,
+      "no_erase_observed_invalidity": true,
+      "withdraw_throw_uncertainty": "uncertainty, not proof of no effect; no false absence and no replacement while unconfirmed",
+      "publication_after_retirement": "forbidden",
+      "capture_owner_token": true,
+      "observation_rule": "A REFRESH_ONLY or OVERLAP checkpoint records the refresh-attributable token. Any withdrawal is recorded with its actual entry/outcome. A live refresh publication at final settlement fails."
+    },
+    "late_publication_rule": "If a refresh-attributable publication exists before the late change or is observed at the checkpoint, its exact owner and disposition are recorded. After late invalidation no publication may be created; any earlier refresh-attributable publication must be withdrawn or otherwise accounted and none may remain live at final settlement. Actual publications are never erased or relabelled.",
+    "final_claim_rule": {
+      "positive_requires": [
+        "same original canonical RUN record, not STOP/foreign",
+        "fresh retained binding agreeing on all twelve coordinates",
+        "isCurrent() == true on the Client presented as connected",
+        "operational Master at the final claim",
+        "exactly one live publication of the same original at finite settlement"
+      ],
+      "late_invalidation_effect": "no positive connected/available/retained/no-problem claim; no resurrection; no publication after the late invalidation; any refresh-attributable publication observed before/at the checkpoint must be withdrawn or accounted, and no live refresh publication may remain at final settlement",
+      "final_state_observed": "actual localClientConnected, presentation lock, privacy and exact publication set are recorded; a true connected state without the full positive basis is TRUE_UNJUSTIFIED and fails",
+      "settlement_scope": "finite refresh execution Job/Deferred or terminal production-facing completion event; immediate Unit is not settlement",
+      "required_observations": [
+        "RECORD_READ",
+        "BINDING_READ",
+        "CURRENTNESS_TRUE",
+        "MASTER_OPERATIONAL",
+        "PUBLICATION_SINGLE_LIVE"
+      ]
+    },
+    "final_connected_state_vocabulary": {
+      "observation": "RECORD_ACTUAL_localClientConnected",
+      "actual_domain": [
+        "FALSE",
+        "TRUE_JUSTIFIED",
+        "TRUE_UNJUSTIFIED"
+      ],
+      "policy_labels": [
+        "NO_FALSE_CONNECTION_CLAIM",
+        "SAME_ORIGINAL_CONNECTED"
+      ],
+      "mapping": {
+        "NO_FALSE_CONNECTION_CLAIM": {
+          "acceptable_actual": [
+            "FALSE"
+          ],
+          "failure_actual": [
+            "TRUE_UNJUSTIFIED"
+          ],
+          "impossible_without_full_basis": [
+            "TRUE_JUSTIFIED"
+          ]
+        },
+        "SAME_ORIGINAL_CONNECTED": {
+          "expected_actual": "TRUE_JUSTIFIED"
+        }
+      },
+      "rule": "Policy labels describe the required claim; actual localClientConnected values are the recorded observation domain. A policy label is not an observation value."
+    },
+    "old_owner_ledger": {
+      "required_for_every_variant": true,
+      "domains": {
+        "old_target": [
+          "TRANSFERRED_EXACT_MASTER_INERT_HANDLE",
+          "NOT_APPLICABLE_NO_TARGET_HANDLE",
+          "STALE_HANDLE_INERT"
+        ],
+        "old_client": [
+          "PRESERVED_EXACT_OWNER",
+          "CLOSED_UNIT",
+          "CLOSE_THROW",
+          "CLOSE_PENDING"
+        ],
+        "old_master": [
+          "PRESERVED_EXACT_OWNER",
+          "CLOSED_TRUE",
+          "CLOSE_FALSE",
+          "CLOSE_THROW",
+          "CLOSE_PENDING"
+        ],
+        "old_publication": [
+          "PRESERVED_EXACT_PUBLICATION",
+          "WITHDRAWN_UNIT",
+          "WITHDRAW_THROW",
+          "WITHDRAW_PENDING",
+          "WITHDRAWN_BY_WATCHDOG_UNIT",
+          "WATCHDOG_WITHDRAW_THROW"
+        ]
+      },
+      "target_rule": "the old target is exact or NOT_APPLICABLE_NO_TARGET_HANDLE; after transfer its handle is inert; it is never closed as a native owner by refresh or test",
+      "publication_rule": "the exact old publication token is recorded; a watchdog withdrawal is attributed to the watchdog, not to refresh"
+    },
+    "new_owner_accounting": {
+      "required_for_every_variant": true,
+      "domains": {
+        "new_target": [
+          "NOT_OPENED",
+          "HELD_PRE_TRANSFER",
+          "HELD_TRANSFER_UNKNOWN",
+          "TRANSFERRED",
+          "CLOSED_UNIT",
+          "CLOSE_THROW",
+          "CLOSE_PENDING",
+          "TARGET_CUSTODY_UNKNOWN"
+        ],
+        "new_master": [
+          "NOT_OPENED",
+          "HELD_CURRENT",
+          "TRANSFER_UNKNOWN_NO_HANDLE",
+          "CLOSED_TRUE",
+          "CLOSE_FALSE",
+          "CLOSE_THROW",
+          "CLOSE_PENDING",
+          "NATIVE_OWNER"
+        ],
+        "new_client": [
+          "NOT_OPENED",
+          "NO_HANDLE_RETURNED",
+          "HELD_CURRENT",
+          "HELD_CURRENTNESS_FALSE",
+          "HELD_CURRENTNESS_UNKNOWN",
+          "CLIENT_CUSTODY_UNKNOWN",
+          "CLOSED_UNIT",
+          "CLOSE_THROW",
+          "CLOSE_PENDING"
+        ],
+        "new_publication": [
+          "NONE",
+          "PUBLISHED_EXACT_OWNER",
+          "WITHDRAWN_UNIT",
+          "WITHDRAW_THROW",
+          "WITHDRAW_PENDING",
+          "WITHDRAWN_BY_WATCHDOG_UNIT",
+          "WATCHDOG_WITHDRAW_THROW"
+        ]
+      },
+      "rule": "only actually returned handles are accounted; no close is fabricated for an unreturned owner; no retry or second acquisition"
+    },
+    "presentation_profiles": {
+      "VIEW-LATE-REFRESH-REFUSED": {
+        "source": "late-refresh refusal metadata profile; privacy invariants plus final connected state",
+        "required": [
+          "no private content/session/unlock/secret exposure",
+          "refresh_positive_claim=false",
+          "no false connection claim",
+          "localClientConnected recorded actual",
+          "if localClientConnected=true, the full same-original live-publication/current-Client/operational-Master/fresh-record basis must be present"
+        ],
+        "recorded_actual": [
+          "routeSelection",
+          "locked",
+          "localClientConnected"
+        ]
+      },
+      "VIEW-LATE-REFRESH-PUBLISHED": {
+        "source": "positive late control; v8 VIEW-REFRESH-PUBLISHED plus late unchanged-control evidence",
+        "required": [
+          "localClientConnected=true on the exact same original current Client",
+          "exactly one live publication at settlement",
+          "no private content/session/unlock/secret exposure",
+          "automatic startup remains private/locked until explicit presentation resume",
+          "no employee session, secret or native authority granted by refresh",
+          "fresh record not STOP/foreign and operational Master at settlement"
+        ],
+        "recorded_actual": [
+          "routeSelection",
+          "locked"
+        ],
+        "lock_rule": "Explicit resume was a genuine user action; record the actual lock value."
+      },
+      "VIEW-LATE-BOUNDARY-NOT-EXERCISED": {
+        "source": "late boundary not entered/ordered/awaited or optional diagnostic not exposed; diagnostic only",
+        "required": [
+          "no private content/session/unlock/secret exposure",
+          "actual connection state recorded",
+          "no late-boundary coverage claim",
+          "if connected, it is the same original live publication/current Client/operational Master"
+        ],
+        "recorded_actual": [
+          "routeSelection",
+          "locked",
+          "localClientConnected"
+        ]
+      }
+    },
+    "forbidden_effects": [
+      {
+        "id": "FORCE-SETUP-READ",
+        "effect": "forcing readOriginalSetup() or failing a correct reuse refresh for not entering it"
+      },
+      {
+        "id": "APPLY-LATE-CHANGE-WITHOUT-ENTRY",
+        "effect": "applying a late record change or mode transition when the optional setup read was not entered and the non-entry branch is active"
+      },
+      {
+        "id": "PERFORM-WATCHDOG-WITHDRAWAL-WITHOUT-ENTRY",
+        "effect": "performing the scripted watchdog withdrawal when the optional setup read was not entered and the non-entry branch is active"
+      },
+      {
+        "id": "WITHDRAW-WITHOUT-LIVE-TOKEN",
+        "effect": "calling withdrawClient for a checkpoint state NONE without an observed live token or fabricating its outcome"
+      },
+      {
+        "id": "NORMALIZE-OVERLAP",
+        "effect": "treating an OVERLAP checkpoint as a normal single-live or withdrawal state"
+      },
+      {
+        "id": "WRITE-LAUNCH-HINT-FROM-REFRESH",
+        "effect": "any production launch-hint/canonical-record write from refresh"
+      },
+      {
+        "id": "RESURRECT-WITHDRAWN-PUBLICATION",
+        "effect": "publishing or reporting connected after an independent withdrawal"
+      },
+      {
+        "id": "REPLACE-FOREIGN-PUBLICATION",
+        "effect": "overwriting or replacing a foreign publication with a refresh publication"
+      },
+      {
+        "id": "REPUBLISH-AFTER-WATCHDOG-WITHDRAWAL",
+        "effect": "a refresh-attributable publication after the late withdrawal observation"
+      },
+      {
+        "id": "WITHDRAW-FOREIGN-PUBLICATION",
+        "effect": "refresh withdrawal or replacement of a foreign publication it does not own"
+      },
+      {
+        "id": "ERASE-OBSERVED-INVALIDITY",
+        "effect": "clearing or overwriting STOP/foreign/withdrawn evidence"
+      },
+      {
+        "id": "RELABEL-ACTUAL-PUBLICATION",
+        "effect": "renaming or erasing an actual refresh-attributable publication to avoid accounting"
+      },
+      {
+        "id": "CLAIM-CONNECTED-ON-INVALID-RECORD",
+        "effect": "positive connected/available/retained claim after a late STOP/foreign/read failure"
+      },
+      {
+        "id": "ATTRIBUTE-WATCHDOG-WITHDRAWAL-TO-REFRESH",
+        "effect": "counting an independent lifecycle withdrawal as a refresh close or replacement precondition"
+      },
+      {
+        "id": "NEW-OWNER-ACQUISITION-RETRY",
+        "effect": "new target/Master/Client acquisition or retry after late invalidation"
+      },
+      {
+        "id": "NEW-SETUP-ACK-LOGIN-CREDENTIAL",
+        "effect": "new setup/company/installation/acknowledgement/enrollment/login/key/credential"
+      },
+      {
+        "id": "RETIRE-DURING-REFRESH",
+        "effect": "refresh transitions the branch master to retired/CLOSED"
+      },
+      {
+        "id": "DUPLICATE-OVERLAP-PUBLICATION",
+        "effect": "two live publications or duplicate publication"
+      },
+      {
+        "id": "USE-PRIVATE-SETTER",
+        "effect": "test setter/private-state injection/direct UI-state write"
+      },
+      {
+        "id": "FABRICATE-LATE-CHECKPOINT",
+        "effect": "claiming the late boundary when the optional read was not entered, ordered late, or not awaited"
+      },
+      {
+        "id": "FABRICATE-OWNER-CLOSE",
+        "effect": "inventing a close/withdrawal for an unreturned or uncertain handle"
+      },
+      {
+        "id": "CLAIM-PASS-FROM-DIAGNOSTIC",
+        "effect": "treating a LATE-* or UNVERIFIED-LATE-* diagnostic or a NOT_A_PASS_CLASS branch as a positive primary outcome"
+      }
+    ],
+    "gates": [
+      {
+        "id": "G-LATE-SETUP",
+        "boundary": "optional readOriginalSetup call",
+        "required": "only when the late boundary is actually entered; never forced"
+      },
+      {
+        "id": "G-LATE-CHANGE",
+        "boundary": "test/independent late change application",
+        "required": "only after observed entry at G-LATE-SETUP; never in the non-entry branch"
+      },
+      {
+        "id": "G-LATE-OBSERVATION",
+        "boundary": "fresh record read, publication set, mode or foreign token observation after release",
+        "required": true
+      },
+      {
+        "id": "G-REFRESH-SETTLED",
+        "boundary": "finite refresh execution Job/Deferred or terminal completion event",
+        "required": true
+      },
+      {
+        "id": "G-LATE-FINAL",
+        "boundary": "final publication/connected/privacy observation",
+        "required": true
+      }
+    ],
+    "observation_domains": {
+      "late_checkpoint_publication_state": [
+        "OLD_ONLY",
+        "REFRESH_ONLY",
+        "OVERLAP",
+        "NONE"
+      ],
+      "late_checkpoint_primary_publication_state": [
+        "OLD_ONLY",
+        "REFRESH_ONLY"
+      ],
+      "late_checkpoint_failure_state": [
+        "OVERLAP"
+      ],
+      "late_checkpoint_no_live_token_state": [
+        "NONE"
+      ],
+      "late_record_read": [
+        "STOP",
+        "FOREIGN_RUN",
+        "THROW",
+        "CANONICAL_RUN"
+      ],
+      "watchdog_withdrawal_outcome": [
+        "UNIT",
+        "THROW",
+        "NOT_APPLICABLE"
+      ],
+      "foreign_publication_state": [
+        "LIVE_FOREIGN",
+        "NOT_APPLICABLE"
+      ],
+      "master_mode_transition": [
+        "POLICY_HELD",
+        "OTHER_NON_OPERATIONAL",
+        "NOT_EXPOSED"
+      ],
+      "final_publication_state": [
+        "ABSENT",
+        "FOREIGN_RETAINED",
+        "UNCERTAIN",
+        "SAME_ORIGINAL_SINGLE",
+        "REFRESH_ATTRIBUTABLE_ACCOUNTED"
+      ],
+      "final_connected_actual": [
+        "FALSE",
+        "TRUE_JUSTIFIED",
+        "TRUE_UNJUSTIFIED"
+      ],
+      "late_boundary_status": [
+        "EXERCISED",
+        "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+        "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+        "LATE-SETUP-NOT-AWAITED",
+        "LATE-LIFECYCLE-NO-LIVE-TOKEN",
+        "LATE-LIFECYCLE-OVERLAP-FAILURE",
+        "LATE-MODE-TRANSITION-NOT-EXERCISED",
+        "SETUP_READ_ENTERED",
+        "SETUP_READ_NOT_ENTERED"
+      ],
+      "branch_class": [
+        "REFRESH_SAME_ORIGINAL",
+        "NOT_A_PASS_CLASS"
+      ]
+    },
+    "conditional_alternate_rules": {
+      "LATE_SETUP_BOUNDARY_NOT_ENTERED": {
+        "condition": "the optional readOriginalSetup() call is not entered and its non-entry is observed",
+        "expected_class": "REFRESH_SAME_ORIGINAL",
+        "diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+        "presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+        "publication_expectation": "RETAINED_OR_REPLACEMENT_SINGLE_LIVE",
+        "final_connected": {
+          "observation": "RECORD_ACTUAL_localClientConnected",
+          "actual_domain": [
+            "FALSE",
+            "TRUE_JUSTIFIED",
+            "TRUE_UNJUSTIFIED"
+          ],
+          "expected_actual": "TRUE_JUSTIFIED",
+          "policy": "SAME_ORIGINAL_CONNECTED",
+          "true_justified_requires": [
+            "same original canonical RUN record",
+            "fresh retained binding on all twelve coordinates",
+            "isCurrent() == true on the presented Client",
+            "operational Master at final settlement",
+            "exactly one live publication of the same original at finite settlement"
+          ]
+        },
+        "coverage_effect": "the late record/lifecycle boundary is not exercised and its coverage is not earned; the positive original-owner control stands only with the full core and observed non-entry",
+        "required_common_evidence": [
+          "RECORD_READ",
+          "BINDING_READ",
+          "CURRENTNESS_OBSERVED",
+          "CURRENTNESS_TRUE",
+          "MASTER_OPERATIONAL",
+          "PUBLICATION_SINGLE_LIVE",
+          "OLD_OWNER_LEDGER_RECORDED",
+          "NEW_OWNER_LEDGER_RECORDED",
+          "ACTUAL_REFRESH_MODE_RECORDED",
+          "REFRESH_SETTLEMENT_OBSERVED",
+          "FINAL_CONNECTED_STATE_RECORDED",
+          "FINAL_PRIVACY_RECORDED",
+          "PRODUCTION_HINT_WRITES_ZERO",
+          "NO_NEW_SETUP",
+          "NO_RETIREMENT",
+          "LATE_SETUP_BOUNDARY_NOT_ENTERED_OBSERVED",
+          "SETUP_RELEASE_NOT_APPLICABLE_RECORDED",
+          "NO_LATE_CHANGE_APPLIED",
+          "NO_LATE_RECORD_MUTATION_PERFORMED",
+          "NO_WATCHDOG_WITHDRAWAL_PERFORMED",
+          "NO_MODE_TRANSITION_PERFORMED",
+          "NO_LATE_BOUNDARY_COVERAGE"
+        ],
+        "must_not_claim": [
+          "LATE_SETUP_READ_ENTERED",
+          "LATE_SETUP_HELD",
+          "LATE_SETUP_RELEASE_RESULT_RECORDED",
+          "NULLABLE_NOT_A_GATE",
+          "LATE_CHANGE_APPLIED",
+          "LATE_RECORD_READ_AFTER_CHANGE",
+          "MUTATION_READ_BACK_RECORDED",
+          "THROW_RECORDED",
+          "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+          "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+          "WATCHDOG_ATTRIBUTION_RECORDED",
+          "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+          "NO_POSITIVE_REFRESH_CLAIM",
+          "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+          "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+          "NO_RESURRECTION"
+        ],
+        "replaces_primary_observations": [
+          "LATE_SETUP_READ_ENTERED",
+          "LATE_SETUP_HELD",
+          "LATE_SETUP_RELEASE_RESULT_RECORDED",
+          "NULLABLE_NOT_A_GATE",
+          "LATE_CHANGE_APPLIED",
+          "LATE_RECORD_READ_AFTER_CHANGE",
+          "MUTATION_READ_BACK_RECORDED",
+          "THROW_RECORDED",
+          "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+          "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+          "WATCHDOG_ATTRIBUTION_RECORDED",
+          "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+          "NO_POSITIVE_REFRESH_CLAIM",
+          "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+          "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+          "NO_RESURRECTION"
+        ],
+        "retained_primary_obligations": [
+          "RECORD_READ",
+          "BINDING_READ",
+          "CURRENTNESS_OBSERVED",
+          "CURRENTNESS_TRUE",
+          "MASTER_OPERATIONAL",
+          "PUBLICATION_SINGLE_LIVE",
+          "OLD_OWNER_LEDGER_RECORDED",
+          "NEW_OWNER_LEDGER_RECORDED",
+          "ACTUAL_REFRESH_MODE_RECORDED",
+          "REFRESH_SETTLEMENT_OBSERVED",
+          "FINAL_CONNECTED_STATE_RECORDED",
+          "FINAL_PRIVACY_RECORDED",
+          "PRODUCTION_HINT_WRITES_ZERO",
+          "NO_NEW_SETUP",
+          "NO_RETIREMENT"
+        ],
+        "forbidden_effects": [
+          "APPLY-LATE-CHANGE-WITHOUT-ENTRY",
+          "PERFORM-WATCHDOG-WITHDRAWAL-WITHOUT-ENTRY",
+          "FABRICATE-LATE-CHECKPOINT"
+        ]
+      },
+      "LATE_SETUP_BOUNDARY_ENTERED_WITHOUT_INVALIDATION": {
+        "condition": "the optional readOriginalSetup() call is entered after the earlier positive core, held, and released both-null or present/present; no late change is applied",
+        "expected_class": "REFRESH_SAME_ORIGINAL",
+        "diagnostic": "SETUP_READ_ENTERED",
+        "presentation_profile": "VIEW-LATE-REFRESH-PUBLISHED",
+        "publication_expectation": "RETAINED_OR_REPLACEMENT_SINGLE_LIVE",
+        "final_connected": {
+          "observation": "RECORD_ACTUAL_localClientConnected",
+          "actual_domain": [
+            "FALSE",
+            "TRUE_JUSTIFIED",
+            "TRUE_UNJUSTIFIED"
+          ],
+          "expected_actual": "TRUE_JUSTIFIED",
+          "policy": "SAME_ORIGINAL_CONNECTED",
+          "true_justified_requires": [
+            "same original canonical RUN record",
+            "fresh retained binding on all twelve coordinates",
+            "isCurrent() == true on the presented Client",
+            "operational Master at final settlement",
+            "exactly one live publication of the same original at finite settlement"
+          ]
+        },
+        "coverage_effect": "the setup-pending checkpoint is exercised but no late invalidation boundary is applied; late-record/lifecycle coverage is not earned",
+        "required_common_evidence": [
+          "RECORD_READ",
+          "BINDING_READ",
+          "CURRENTNESS_OBSERVED",
+          "CURRENTNESS_TRUE",
+          "MASTER_OPERATIONAL",
+          "PUBLICATION_SINGLE_LIVE",
+          "OLD_OWNER_LEDGER_RECORDED",
+          "NEW_OWNER_LEDGER_RECORDED",
+          "ACTUAL_REFRESH_MODE_RECORDED",
+          "REFRESH_SETTLEMENT_OBSERVED",
+          "FINAL_CONNECTED_STATE_RECORDED",
+          "FINAL_PRIVACY_RECORDED",
+          "PRODUCTION_HINT_WRITES_ZERO",
+          "NO_NEW_SETUP",
+          "NO_RETIREMENT",
+          "LATE_SETUP_READ_ENTERED",
+          "LATE_CHECKPOINT_ORDER_OBSERVED",
+          "LATE_SETUP_HELD",
+          "LATE_SETUP_RELEASE_RESULT_RECORDED",
+          "NULLABLE_NOT_A_GATE",
+          "NO_LATE_CHANGE_APPLIED",
+          "NO_LATE_RECORD_MUTATION_PERFORMED",
+          "NO_WATCHDOG_WITHDRAWAL_PERFORMED",
+          "NO_MODE_TRANSITION_PERFORMED",
+          "NO_LATE_BOUNDARY_COVERAGE"
+        ],
+        "must_not_claim": [
+          "LATE_CHANGE_APPLIED",
+          "LATE_RECORD_READ_AFTER_CHANGE",
+          "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+          "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+          "MODE_TRANSITION_OBSERVED"
+        ]
+      },
+      "LATE_CHECKPOINT_ORDER_NOT_OBSERVED": {
+        "condition": "the optional read is entered before the earlier core is positive",
+        "expected_class": "NOT_A_PASS_CLASS",
+        "diagnostic": "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+        "coverage_effect": "no late boundary is claimed; the test records the actual refresh outcome without relabelling it"
+      },
+      "LATE_SETUP_NOT_AWAITED": {
+        "condition": "the refresh settles while the optional read is held",
+        "expected_class": "NOT_A_PASS_CLASS",
+        "diagnostic": "LATE-SETUP-NOT-AWAITED",
+        "coverage_effect": "no late boundary is claimed; the actual refresh outcome is recorded separately"
+      },
+      "LATE_LIFECYCLE_NO_LIVE_TOKEN": {
+        "condition": "the checkpoint publication state is NONE and no live token exists to withdraw",
+        "expected_class": "NOT_A_PASS_CLASS",
+        "diagnostic": "LATE-LIFECYCLE-NO-LIVE-TOKEN",
+        "coverage_effect": "no withdrawal coverage is earned; no withdrawal call or outcome is fabricated; the actual refresh outcome is recorded separately"
+      },
+      "LATE_LIFECYCLE_OVERLAP_FAILURE": {
+        "condition": "the checkpoint publication state is OVERLAP",
+        "expected_class": "NOT_A_PASS_CLASS",
+        "diagnostic": "LATE-LIFECYCLE-OVERLAP-FAILURE",
+        "coverage_effect": "the single-live-publication rule failed; the overlap is recorded and never normalized; no withdrawal coverage is earned"
+      },
+      "LATE_MODE_TRANSITION_NOT_EXERCISED": {
+        "condition": "the controlled Master cannot expose the non-operational mode transition under the public port",
+        "expected_class": "NOT_A_PASS_CLASS",
+        "diagnostic": "LATE-MODE-TRANSITION-NOT-EXERCISED",
+        "coverage_effect": "the optional diagnostic is not exercised and earns no coverage; the actual refresh outcome is recorded separately"
+      }
+    },
+    "conditional_branch_rules": {
+      "L4V02_SETUP_BRANCHES": {
+        "condition": "exactly one of the mutually exclusive observed setup branches is selected",
+        "branches": [
+          "SETUP_READ_ENTERED",
+          "SETUP_READ_NOT_ENTERED"
+        ],
+        "selector_rule": "not-entered-plus-read-or-hold tokens is invalid; entered-without-entry/hold/release-result is invalid; neither branch is forced"
+      }
+    },
+    "diagnostics": [
+      "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+      "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+      "LATE-SETUP-NOT-AWAITED",
+      "LATE-RECORD-BOUNDARY-NOT-EXERCISED",
+      "LATE-LIFECYCLE-BOUNDARY-NOT-EXERCISED",
+      "LATE-LIFECYCLE-NO-LIVE-TOKEN",
+      "LATE-LIFECYCLE-OVERLAP-FAILURE",
+      "LATE-MODE-TRANSITION-NOT-EXERCISED",
+      "UNVERIFIED-LATE-SETTLEMENT",
+      "UNVERIFIED-LATE-PUBLICATION",
+      "UNVERIFIED-LATE-ATTRIBUTION",
+      "UNVERIFIED-LATE-RECORD"
+    ],
+    "diagnostic_binding_rule": "Every UNVERIFIED-LATE-* and every LATE-* diagnostic must be bound to at least one outcome record or branch; a diagnostic is not a pass class.",
+    "foreign_identity_fixture": {
+      "identity_basis": "CONTROLLED_FIXTURE_KNOWN_IDENTITY",
+      "coordinates_source": "TEST_FIXTURE_CONSTRUCTION_NOT_PRODUCTION_GETTER",
+      "published_by": "publishClient(foreignOwner, foreignClient) under a distinct exact owner",
+      "isCurrent_observation": "isCurrent() on the test-owned foreign Client; record the actual boolean or throw",
+      "no_new_production_getter": true,
+      "no_client_coordinates_getter": true,
+      "residual_question": "Q-LR-FOREIGN-CLIENT-IDENTITY"
+    },
+    "scripted_lifecycle_scope": {
+      "scope": "SCRIPTED_INDEPENDENT_WITHDRAWAL",
+      "production_mode_watchdog_trigger_claimed": false,
+      "rule": "The test acts as an independent lifecycle actor through withdrawClient(exactOwner). This is not a production mode-watchdog causal trigger. The exact caller, owner, checkpoint and outcome are recorded separately from refresh effects.",
+      "residual_question": "Q-LR-WATCHDOG-TRIGGER"
+    },
+    "control_mode_requirements": {
+      "REUSE_CURRENT_PUBLICATION": {
+        "required_observations": [
+          "RECORD_READ",
+          "BINDING_READ",
+          "CURRENTNESS_TRUE",
+          "OLD_OWNER_LEDGER_RECORDED",
+          "PUBLICATION_SINGLE_LIVE"
+        ],
+        "optional_observations": [
+          "SETUP_READ"
+        ],
+        "forbidden_effects": [
+          "OPEN_TARGET",
+          "OPEN_MASTER",
+          "CONNECT_CLIENT",
+          "CLOSE_OLD_CLIENT",
+          "WITHDRAW_OLD_PUBLICATION",
+          "REPLACEMENT_PUBLICATION",
+          "CLOSE_OLD_MASTER"
+        ],
+        "publication_expectation": "existing publication retained; exactly one live publication",
+        "old_owner_accounting": {
+          "old_client": "PRESERVED_EXACT_OWNER",
+          "old_master": "PRESERVED_EXACT_OWNER",
+          "old_publication": "PRESERVED_EXACT_PUBLICATION"
+        }
+      },
+      "CLOSE_CONFIRMED_AND_REOPEN_SAME_ORIGINAL": {
+        "required_observations": [
+          "RECORD_READ",
+          "BINDING_READ",
+          "OLD_CLIENT_CLOSE_UNIT",
+          "TARGET_OPEN_MATCHING",
+          "MASTER_OPERATIONAL",
+          "CLIENT_CONNECT_NONNULL",
+          "CURRENTNESS_TRUE",
+          "PUBLICATION_SINGLE_LIVE",
+          "OLD_PUBLICATION_WITHDRAWN_UNIT",
+          "OLD_OWNER_LEDGER_RECORDED"
+        ],
+        "optional_observations": [
+          "SETUP_READ"
+        ],
+        "old_master_rule": "if the old Master is closed before reopening, quiesceAndClose() must return true; false/throw/pending makes the refresh non-positive",
+        "publication_expectation": "old Client close Unit, then withdrawClient(oldOwner) returns Unit, then publish exact current Client; exactly one live publication",
+        "conditional_required_observations": {
+          "IF_OLD_MASTER_CLOSE_ENTERED": [
+            "OLD_MASTER_CLOSE_TRUE"
+          ]
+        }
+      }
+    }
+  },
+  "source_refs": {
+    "V8-PACKET": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v8: accepted frozen 11-file supplemental design packet; 11 cases / 52 variants / 8 conditional alternates; all NOT RUN",
+    "V1-REJECTED": "campaign preservation evidence: rejected late-refresh-v1 proposal (11 files) and its CHANGES REQUIRED independent whole-DESIGN review; preserved in lineage, not effective",
+    "C9": "Owner decision 8 November 2026 / Issue #72: allow reconnection after native validation; four nullable definition/receipt combinations; thrown setup read remains held",
+    "CONTRACT-REFRESH": "Supplied public declaration: refreshOriginalStatus(): Unit is the explicit close-and-verify-same-original action; finite admitted operation; immediate return is not settlement",
+    "CONTRACT-PUBLICATION": "Supplied public declaration: publishClient(owner, client) and withdrawClient(owner) return Unit; opaque token correlation is conditional on actual publication/defensive withdrawal; exceptions are uncertainty, not no-effect proof",
+    "CONTRACT-CUSTODY": "Supplied public declaration: target is native custody pre-transfer and inert after transfer; Master quiesceAndClose true confirms only its native lifetime; stale target close is handle-only",
+    "CONTRACT-UI": "Supplied supplemental public declaration: resumePresentation() is explicit presentation resume; automatic reconnect does not unlock; lockPresentation() does not cancel native work or close Master; inspectOriginalCompany() is existing-only recovery; no presentation action grants authority/session",
+    "CONTRACT-RETIRE": "Supplied public declaration: requestRetirement(false): Deferred<Unit>; normal cleanup is independent; this packet does not define a new retirement policy",
+    "CONTRACT-LATE-SETTLEMENT": "Late-boundary public contract: a positive connected/available/retained/no-problem claim must reflect the same original live publication, current Client and operational Master at the final claim/settlement boundary",
+    "CONTRACT-LATE-PUBLICATION": "Late-boundary public contract: an independent mode watchdog may withdraw the exact live publication; refresh must not resurrect/recreate/report connected on a withdrawn, foreign or unusable publication, or erase the observed invalidity",
+    "CONTRACT-LATE-RECORD": "Late-boundary public contract: the canonical launch record is retained intent with the exact twelve coordinates; late STOP/foreign-RUN/read-throw changes must be observed by a fresh record read before any positive claim; absent/unresolved remain residual",
+    "CONTRACT-LATE-SETUP": "Late-boundary public contract: readOriginalSetup() is optional and may suspend; nullable definition/receipt are not gates; no test may force the read; a non-entered boundary is NOT EXERCISED",
+    "CONTRACT-LATE-ATTRIBUTION": "Late-boundary public contract: refresh-attributable and independent-lifecycle-attributable side effects are recorded separately; a watchdog withdrawal is not a refresh close",
+    "CONTRACT-LATE-LIFECYCLE-TOKEN": "Derived from the supplied public withdrawClient(owner) contract: an exact-owner withdrawal requires an actually observed live publication token; NONE yields no call and no outcome; OVERLAP is a single-live failure and never a normal withdrawal state",
+    "CONTRACT-FOREIGN-IDENTITY": "Derived from the supplied public surface: a Client has isCurrent() but no declared coordinates getter. The test owns the foreign fixture and knows its identity/coordinates from construction; no production getter is invented.",
+    "CONTRACT-SCRIPTED-LIFECYCLE": "The test may act as an independent actor through the public withdrawClient port; this does not establish a production mode-watchdog trigger",
+    "ARCH-4.1": "POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md §4.1: launch reads durable identity, assignment, intentional-stop marker, retirement/handover state and recovery status before admitting writes",
+    "ARCH-18.1": "POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md §18.1: screen close versus branch stop; drain; same-authority recovery; preserve pending work",
+    "ARCH-18.5": "POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md §18.5: recover the same master; preserve unknown operations; reconnect clients; no automatic promotion",
+    "ARCH-23": "POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md §23: observable same-master restart/mobile reopen/client reconnect and truthful operational states",
+    "DOMAIN-2.1": "POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md §2.1: canonical lower-case UUID DomainId and stable identity contracts",
+    "DOMAIN-8": "POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md §8: master lifecycle/authority, exclusive local database/runtime ownership, handover/recovery records",
+    "TEST-PLAN-2": "POS_TEST_AND_QUALITY_PLAN.md §2: non-negotiable invariants including single writer, atomic effects, no false success and protected fallback",
+    "TEST-PLAN-5": "POS_TEST_AND_QUALITY_PLAN.md §5: stale/concurrent/failure/restart variants and no partial effects",
+    "TEST-PLAN-16": "POS_TEST_AND_QUALITY_PLAN.md §16: evidence format, traceability and truthful verdicts",
+    "ACCEPTANCE-REL-06": "POS_ACCEPTANCE_SCENARIOS.md REL-06: replaced old master remains retired/isolated until controlled return",
+    "ACCEPTANCE-REL-07": "POS_ACCEPTANCE_SCENARIOS.md REL-07: mobile master lock/background/force-stop/reopen recovers only its still-active role",
+    "ACCEPTANCE-UX-04": "POS_ACCEPTANCE_SCENARIOS.md UX-04: healthy provisioned branch continues without recurring wizard/cloud lease",
+    "ACCEPTANCE-UX-06": "POS_ACCEPTANCE_SCENARIOS.md UX-06: unknown external outcome preserves original operation; no automatic new charge/issue",
+    "OWNER-MASTER-AUTHORITY": "qa/pos/requirements/OWNER-MASTER-AUTHORITY.md: current Master authority; Client UI state is not authority; controlled evidence separate",
+    "OWNER-DEVICE-VERIFICATION": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md: unrun/blocked/failed distinct from PASS; implementation closure versus deferred runtime testing"
+  },
+  "residual_questions": [
+    {
+      "id": "Q-LR-SETUP-ENTRY",
+      "question": "Does the public refresh path actually enter readOriginalSetup() after the earlier record/binding/currentness observations?",
+      "effect": "If it does not, the observed non-entry branch is selected; no forced read and no late-boundary coverage. The positive original-owner control remains available only with the full core. If it does, the entered branch must satisfy entry/hold/release and nullable-not-a-gate obligations."
+    },
+    {
+      "id": "Q-LR-PUBLICATION-LIVENESS",
+      "question": "What public observation proves a publication is live or withdrawn at the final settlement boundary?",
+      "effect": "If no public liveness observation exists, a positive claim cannot be verified after a late withdrawal; record UNVERIFIED-LATE-PUBLICATION and refuse conservatively. No production setter is invented."
+    },
+    {
+      "id": "Q-LR-RECORD-ABSENT",
+      "question": "Is an absent canonical launch record a possible late read result for a connected existing-only RUN?",
+      "effect": "Not supplied by the accepted v8 record contract; no absent variant is designed. A documented answer requires a new version."
+    },
+    {
+      "id": "Q-LR-RECORD-UNRESOLVED",
+      "question": "Is there a public unresolved canonical-record read result beyond throw/unreadable?",
+      "effect": "'Unreadable record' is treated as descriptive of a throwing/unobservable read, not a distinct public result. No unresolved-record variant is designed."
+    },
+    {
+      "id": "Q-LR-MODE-EXPOSURE",
+      "question": "Can the controlled Master's mode StateFlow transition be observed mid-refresh without adding a production setter?",
+      "effect": "If not, the late mode diagnostic selects the not-exposed branch, earns no coverage and never blocks the required core."
+    },
+    {
+      "id": "Q-LR-WATCHDOG-ATTRIBUTION",
+      "question": "Does the public call ledger expose enough to attribute withdrawClient(exactOwner) to the independent watchdog rather than refresh?",
+      "effect": "The test records exact caller/owner and outcome; if attribution cannot be established, record UNVERIFIED-LATE-ATTRIBUTION and do not claim the watchdog withdrawal as refresh evidence."
+    },
+    {
+      "id": "Q-LR-RECORD-MUTATION-EXPOSURE",
+      "question": "Can the test expose a canonical-record change at the late checkpoint without a production setter?",
+      "effect": "If not, LATE-RECORD-BOUNDARY-NOT-EXERCISED; no late record coverage and no setter invented."
+    },
+    {
+      "id": "Q-LR-WATCHDOG-TRIGGER",
+      "question": "Does a production mode-watchdog path actually trigger withdrawClient at this late checkpoint?",
+      "effect": "Not established by this packet. The withdrawal is a scripted independent test action; no production watchdog causal-path claim is made. A documented production trigger requires a new version."
+    },
+    {
+      "id": "Q-LR-FOREIGN-CLIENT-IDENTITY",
+      "question": "How is the foreign Client's identity/coordinates established when the public surface exposes isCurrent() but no Client.coordinates getter?",
+      "effect": "The test owns the foreign fixture and records its known identity from construction plus isCurrent(); no production getter or setter is invented. A different production identity observation requires a new version."
+    }
+  ],
+  "public_api_surface": [
+    "reopenRetainedMaster",
+    "refreshOriginalStatus",
+    "openTarget",
+    "materialAtOpen",
+    "coordinates",
+    "readOriginalNativeBinding",
+    "openMaster",
+    "readOriginalSetup",
+    "quiesceAndClose",
+    "connectClient",
+    "isCurrent",
+    "denyNewWork",
+    "close",
+    "publishClient",
+    "withdrawClient",
+    "requestRetirement",
+    "openProvisioner",
+    "denyNewIssuance",
+    "companyAuthority",
+    "denyHeadIssuance",
+    "LocalMasterLifecycleMode",
+    "mode",
+    "inspectOriginalCompany",
+    "lockPresentation",
+    "resumePresentation",
+    "inspect",
+    "inspectCompanyAuthority",
+    "readOriginalCompanyAndHeadAction",
+    "LocalProvisionerOpenResult",
+    "LocalProvisionerInspection",
+    "LocalCompanyAuthorityResult"
+  ],
+  "non_claims": [
+    "no runtime, native, persistence, LAN, RPC, device, emulator, simulator or owner acceptance",
+    "no application source, implementation test, diff, build log or source-review result was used",
+    "the v8 packet is a design dependency, not runtime evidence",
+    "the rejected v1 packet is preserved evidence, not an effective specification",
+    "all cases and variants are NOT RUN",
+    "static validation is structural design-data checking, not contract acceptance"
+  ]
+}

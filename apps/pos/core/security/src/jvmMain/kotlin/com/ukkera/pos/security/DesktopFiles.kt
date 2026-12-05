@@ -194,7 +194,9 @@ internal class DesktopLockedDirectory private constructor(
 
     fun names(): Set<String> = files.names(path).toSet() - LOCK
 
-    fun assertContinuity() {
+    fun assertContinuity() { assertContinuityWithNames() }
+
+    fun assertContinuityWithNames(): Set<String> {
         desktopKnown(!closed)
         desktopKnown(baseStamp.sameDirectory(files.observe(base) ?: baseStamp.copy(fileId = "")) &&
             baseStamp.sameDirectory(baseHandle.stamp()))
@@ -202,7 +204,9 @@ internal class DesktopLockedDirectory private constructor(
             directoryStamp.sameDirectory(directoryHandle.stamp()))
         val lockPath = files.child(path, LOCK)
         desktopKnown(lockStamp.sameFile(files.observe(lockPath) ?: lockStamp.copy(fileId = "")) && lockStamp.sameFile(lockHandle.stamp()))
-        desktopKnown(files.names(path).all { it in allowed || it == LOCK || it.endsWith(PENDING) && it.removeSuffix(PENDING) in allowed })
+        val listed = files.names(path)
+        desktopKnown(listed.all { it in allowed || it == LOCK || it.endsWith(PENDING) && it.removeSuffix(PENDING) in allowed })
+        return listed.toSet() - LOCK
     }
 
     /** (stamp, bytes) of [name], or null when absent. */
@@ -224,7 +228,14 @@ internal class DesktopLockedDirectory private constructor(
 
     /** Write-temporary, flush, read back, atomic rename, directory flush, re-read. */
     fun replace(name: String, bytes: ByteArray, maximum: Int): DesktopStamp {
-        assertContinuity()
+        val (actual, read) = replaceAndRead(name, bytes, maximum, checkContinuity = true)
+        read.fill(0)
+        return actual
+    }
+
+    /** Same atomic write-sync-readback-rename-dirsync-reread returning the verified post-rename snapshot. */
+    fun replaceAndRead(name: String, bytes: ByteArray, maximum: Int, checkContinuity: Boolean = true): Pair<DesktopStamp, ByteArray> {
+        if (checkContinuity) assertContinuity()
         desktopKnown(name in allowed && bytes.size in 1..maximum)
         val temporary = files.child(path, name + PENDING)
         desktopKnown(files.observe(temporary) == null)
@@ -246,9 +257,12 @@ internal class DesktopLockedDirectory private constructor(
         val (actual, read) = read(name, maximum) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         try {
             desktopKnown(written.volume == actual.volume && written.fileId == actual.fileId && read.contentEquals(bytes))
-        } finally { read.fill(0) }
-        assertContinuity()
-        return actual
+            if (checkContinuity) assertContinuity()
+        } catch (failure: Throwable) {
+            read.fill(0)
+            throw failure
+        }
+        return actual to read
     }
 
     fun sync() = directoryHandle.sync()

@@ -1,0 +1,30 @@
+{
+  "schema": "requirements-freeze-v1",
+  "design": "company-activity-publication",
+  "version": 1,
+  "frozenUtc": "2026-10-30T20:07:48.321103+00:00",
+  "freezeStatus": "FROZEN",
+  "executionStatus": "NOT_RUN",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 2443,
+      "sha256": "ef050239a59ea6e3c57175eb5bad9611844d9ad93bd9c68c07355b6b0b8701b9"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 29911,
+      "sha256": "ab335f304ac9081ba743b50860961fe3543f60732eca1c6a23f57b38d4c32645"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 39150,
+      "sha256": "d5cce6a07ee64220033a54ecc821231a4d1e3cba3324b8bef4da4db818d54784"
+    }
+  ],
+  "publicContract": {
+    "path": "qa/pos/contracts/company-activity-publication.md",
+    "sha256": "434a4458d3f335b88fbd12e6f2a2e337017936e142fdf39c2bed111e42ab1a07"
+  },
+  "correctionPolicy": "Preserve this version; independently derive and version any changed expected result. Bounded slices never imply a whole-case pass."
+}

@@ -82,6 +82,12 @@ internal suspend fun countPlan(request: LocalStockRelationalCommand, read: Stock
     if (request is LocalStockRelationalCommand.CaptureCount) {
         val input = request.request
         localStockCheck(current == null && basis == null, LocalStockFailure.SOURCE_ALREADY_USED)
+        if (read.enforcesBulkOpeningReceiptReservation(id)) {
+            localStockCheck(
+                read.claim(LocalStockStoreProfile.bulkOpeningReceiptClaim(id)) == null,
+                LocalStockFailure.SOURCE_ALREADY_USED,
+            )
+        }
         val item = read.normal(LocalStockRelationalProfileV2.itemKey(input.position.skuId)) ?: missingStock()
         localStockCheck(item.body is StockRelationalBody.Item && item.generation == input.expectedItemRevision &&
             read.claim(LocalStockStoreProfile.itemClaim(input.position.skuId)) == input.position.skuId, LocalStockFailure.STALE_REVISION)

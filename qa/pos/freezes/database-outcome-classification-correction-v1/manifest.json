@@ -1,0 +1,108 @@
+{
+  "freeze_id": "POS-DATABASE-OUTCOME-CLASSIFICATION-CORRECTION-V1",
+  "version": "database-outcome-classification-correction-v1",
+  "kind": "independent-test-and-security-owner-classification-correction",
+  "status": "frozen",
+  "base_revision": "27917704860864578f32a7d62cb647873d5d2c50",
+  "created_utc": "2026-11-09",
+  "successor_pointer": "qa/pos/freezes/database-outcome-classification-correction-v1",
+  "predecessor": {
+    "kind": "committed harness oracles at base revision",
+    "separately_frozen_packet_found": false,
+    "preserved_in": "predecessor-evidence.md",
+    "source_blobs": [
+      {
+        "path": "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/RoomLocalAccessIssuanceStoreTest.kt",
+        "git_blob_sha1": "9d938a4fa5f91d1515fe5b92bc8d114fa3ef0d1e",
+        "prior_oracle": "IllegalStateException(\"Protected local record unavailable\")"
+      },
+      {
+        "path": "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/RoomPersistentThrottleStoreTest.kt",
+        "git_blob_sha1": "96223df1ae2b669574d0caa8f1863f78337ff8e8",
+        "prior_oracle": "ThrottleReservation.Denied(STORE_UNAVAILABLE)"
+      }
+    ]
+  },
+  "decision": {
+    "known_refusal": "Deterministic protected-record, binding, metadata, key/provider, ownership or retired public-entry refusal before a successful protected SQL mutation.",
+    "storage_uncertain": "SQL writer/entry, DAO execution, transaction cleanup/commit or unsupported nested/borrowed writer failure with no provider-independent proof of confirmed rollback.",
+    "duplicate_foreign_key_or_rowid_insert_failure": "RoomLocalStorageUncertain",
+    "enclosing_writer_throttle_reservation": "RoomLocalStorageUncertain",
+    "production_source_changed": false,
+    "guards_relaxed": false
+  },
+  "case_index": [
+    {
+      "id": "DBO-001",
+      "test": "RoomLocalAccessIssuanceStoreTest.duplicateInsertCannotExtendOrRebindEvenAnIdenticalExistingSession",
+      "expected": "RoomLocalStorageUncertain; no effects"
+    },
+    {
+      "id": "DBO-002",
+      "test": "RoomLocalAccessIssuanceStoreTest.caughtDuplicateInsertPoisonsTheTransactionAndRollsBackAnEarlierDistinctIssuance",
+      "expected": "RoomLocalStorageUncertain; earlier distinct insert rolled back"
+    },
+    {
+      "id": "DBO-003",
+      "test": "RoomLocalAccessIssuanceStoreTest.issuanceForeignKeyRequiresAnExistingBranchAndDoesNotProvisionIt",
+      "expected": "RoomLocalStorageUncertain; no branch or issuance"
+    },
+    {
+      "id": "DBO-004",
+      "test": "RoomLocalAccessIssuanceStoreTest.implicitRowidConflictsCannotDeleteAnotherIssuanceThroughAnyAliasOrScope (-1 rowid arm)",
+      "expected": "RoomLocalStorageUncertain; victim row unchanged"
+    },
+    {
+      "id": "DBO-005",
+      "test": "RoomPersistentThrottleStoreTest.enclosingWriterTransactionCannotReturnProvisionalThrottleSuccess",
+      "expected": "RoomLocalStorageUncertain; no permit; outer writer remains active; buckets unchanged"
+    }
+  ],
+  "unchanged_known_refusal_controls": [
+    "missing protected issuance reads",
+    "malformed metadata and envelope validation",
+    "wrong key reference or unqualified provider context",
+    "wrong inner identity or noncanonical AEAD payload",
+    "retained transaction after owner close",
+    "wrong store owner or provisioning identity"
+  ],
+  "out_of_scope": {
+    "test": "StoreRecoveryAdversarialTest.publicFactoryDefaultsNeverAdmitNewWorkOrNegativeExistence",
+    "reason": "Fails earlier at the intentionally retired openLocalMasterStore known refusal; root owner will arrange a separate successor contract. Its known-refusal semantics do not apply to actual SQL DAO failures or borrowed writer entries."
+  },
+  "source_inputs": [
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-AUTHENTICATION-STORAGE-BEHAVIOR-v1.md",
+      "sha256": "73a537145fe6227909a986578ecedaafcb066e307d09bc53793959fbcccd519b"
+    },
+    {
+      "path": "qa/pos/freezes/local-authentication-storage-v1/SPECIFICATION.md",
+      "sha256": "790fd8b355a78fb7ded5209752018f37a3a29e9cce04923397a3422447dd59a6"
+    },
+    {
+      "path": "qa/pos/freezes/local-throttle-lifecycle-v1/cases.md",
+      "sha256": "93cc1ae4707975c8c201576321207cead5e873bbf9529db1f0e23167d17cbd46"
+    }
+  ],
+  "observed_failure_evidence": {
+    "run_utc": "2026-11-09T18:06Z",
+    "base_revision": "27917704",
+    "access_issuance_failures": 4,
+    "throttle_failures": 1,
+    "classification": "Predecessor known-refusal expectations observed against RoomLocalStorageUncertain.",
+    "passing_claim": false
+  },
+  "execution": {
+    "performed_by_designer": false,
+    "builds": false,
+    "claim": "No execution or passing claim is made by this freeze. Root owner retains run authority."
+  }
+}

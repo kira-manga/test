@@ -1,0 +1,9 @@
+case,layer,result,limits
+FQM-001,structural boundary,PASS,Value-only supporting boundary; not native or whole business acceptance
+FQM-002,structural boundary,PASS,Value-only supporting boundary; not native or whole business acceptance
+FQM-003,structural boundary,PASS,Value-only supporting boundary; not native or whole business acceptance
+FQM-004,structural boundary,PASS,Value-only supporting boundary; not native or whole business acceptance
+FQM-005,structural boundary,PASS,Value-only supporting boundary; not native or whole business acceptance
+FQM-006,structural boundary,PARTIAL,Nine constructor-only variants retain membership UNBOUND
+FQM-007,structural boundary,PASS,Cross-cutting preservation at 140 calls
+FQM-008,genuine current-history/native integration,UNBOUND,No authentic production fixture or runtime assertion executed

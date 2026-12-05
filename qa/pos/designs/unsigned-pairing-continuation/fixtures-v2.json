@@ -1,0 +1,82 @@
+{
+  "specification": "UPRC-v2",
+  "frozen_date_utc": "2026-11-03",
+  "status": "NOT RUN",
+  "tested_revision": null,
+  "runtime_evidence": [],
+  "base_specification": "UPRC-v1",
+  "base_fixture_file": "fixtures.json",
+  "base_bindings": ["B0", "G0"],
+  "correction_scope": "Only UPRC-05 blanket absence refusal and previous-response-absent-or-unfinished classification for a genuinely retained known-empty INITIAL allocation. Preserve all v1 files and prior outcomes.",
+  "requirement_source": "../../contracts/LOCAL-UNSIGNED-PAIRING-CONTINUATION.md#observable-requirements",
+  "requirement_clauses": ["U4", "U1", "U2", "U3", "U5", "U6", "U7", "U8"],
+  "fixture_kind": "synthetic logical correlations, not native wire fields, signatures, authenticated identities or a new absence-proof format",
+  "EMPTY-INITIAL": {
+    "base_binding": "B0",
+    "actual_original_initial_allocation": "A0-genuinely-retained-original",
+    "native_original_source_available": true,
+    "native_response_signing_intent": "none",
+    "native_unfinished_response_attempt": "none",
+    "native_original_possession_response": null,
+    "exact_retirement": "R0-EMPTY-canonical-native-original",
+    "retirement_old_challenge": "C0-exact-original",
+    "retirement_old_possession_response": null,
+    "exact_initial_identity_key_preparation_acquisition": "unchanged-B0",
+    "current_authority_and_custody": "all-original-U-v1-prerequisites-met",
+    "explicit_intent": "INT-T-EMPTY-ALLOC1-bound-to-T0-A0-C0-R0-EMPTY-known-native-no-signing-state",
+    "native_verification": "Actual original root signature, exact prior C/no-P state and retirement lineage; public null/absence is insufficient.",
+    "expected_before_acknowledged_intent": {
+      "allocation_attempts": 0,
+      "completed_allocations": 0,
+      "fabricated_old_responses": 0
+    },
+    "expected_after_one_explicit_genuine_native_success": {
+      "allocation_attempts": 1,
+      "new_completed_allocations": 1,
+      "total_allocations_before": 1,
+      "total_allocations_after": 2,
+      "successors_before": 0,
+      "successors_after": 1,
+      "fabricated_old_responses": 0,
+      "automatic_new_response_attempts": 0,
+      "automatic_master_preparations_or_proofs": 0,
+      "head_approvals_or_admission_calls": 0
+    },
+    "lost_reply_recovery": {
+      "retain_original": "T0-A0-C0-R0-EMPTY-no-P",
+      "repeat_allocation_calls": 0,
+      "fresh_preparations_or_sdk_acquisitions": 0,
+      "fabricated_old_responses": 0,
+      "exact_completed_recovery_total_allocations": 2,
+      "unavailable_lookup": "Unresolved original-only; no empty-slot inference or replacement."
+    }
+  },
+  "refusal_variants": [
+    { "id": "EMPTY-MISSING-SOURCE", "state": "P absent; native A0/source unavailable or conflicting", "expected": "unavailable", "fresh_allocation_calls": 0, "new_completed_allocations": 0 },
+    { "id": "EMPTY-UNCERTAIN-RESPONSE", "state": "retained A0; response signing unfinished/pending/unknown", "expected": "blocked-existing-only", "fresh_allocation_calls": 0, "new_completed_allocations": 0 },
+    { "id": "EMPTY-UNCERTAIN-ALLOCATION", "state": "existing successor signing intent/attempt unknown", "expected": "blocked-existing-only", "repeat_allocation_calls": 0, "new_completed_allocations": 0 },
+    { "id": "EMPTY-P-FILE-LOST", "state": "P absent in application; native response may have completed", "expected": "recover-exact-existing-response-only", "fresh_allocation_calls": 0, "fabricated_old_responses": 0 },
+    { "id": "EMPTY-RETIREMENT-MISMATCH", "state": "R no-P context differs from actual old C/P/origin/identity", "expected": "refused", "max_already_explicit_final_verification_attempts": 1, "new_completed_allocations": 0 },
+    { "id": "EMPTY-ORIGINAL-OR-CUSTODY-UNAVAILABLE", "state": "wrong target/preparation/acquisition or unavailable retirement/custody", "expected": "unavailable-or-refused", "new_completed_allocations": 0 },
+    { "id": "EMPTY-INTENT-UNACKNOWLEDGED", "state": "exact durable intent not acknowledged", "expected": "no-effectful-call", "fresh_allocation_calls": 0, "new_completed_allocations": 0 }
+  ],
+  "unchanged_bounds": {
+    "R_document_inclusive_bytes": 2187264,
+    "native_total_allocations_max": 256,
+    "native_initial_allocations": 1,
+    "native_successors_max": 255,
+    "old_original_deadline_renewals": 0,
+    "history_truncations_or_resets": 0
+  },
+  "cases": [
+    { "id": "UPRC-V2-01", "fixtures": ["EMPTY-INITIAL", "B0", "G0"], "requirements": ["U4", "U2", "U5", "U7", "U8"], "status": "NOT RUN" },
+    { "id": "UPRC-V2-02", "fixtures": ["EMPTY-INITIAL", "refusal_variants", "B0", "G0"], "requirements": ["U4", "U2", "U5", "U7", "U8"], "status": "NOT RUN" }
+  ],
+  "layer_results": {
+    "controlled_common_workflow": "NOT RUN",
+    "genuine_non_device_integration_59": "NOT RUN",
+    "installed_platform_device_63": "NOT RUN",
+    "owner_acceptance_61": "NOT RUN",
+    "central": "HELD"
+  }
+}

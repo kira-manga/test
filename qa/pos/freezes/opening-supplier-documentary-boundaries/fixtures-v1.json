@@ -1,0 +1,145 @@
+{
+  "version": "1.0.0",
+  "encoding_rule": "Raw fixture bytes are authoritative. Use strict UTF-8 for valid text; preserve CR, LF, tabs and spaces. SHA-256 here freezes test assets; it does not prescribe the product digest algorithm.",
+  "unicode_supplementary_markers": [
+    {
+      "code_point": "U+1F642",
+      "utf16_high_surrogate_offset_zero_based": 1023,
+      "utf16_low_surrogate_offset_zero_based": 1024
+    },
+    {
+      "code_point": "U+1F680",
+      "utf16_high_surrogate_offset_zero_based": 2047,
+      "utf16_low_surrogate_offset_zero_based": 2048
+    },
+    {
+      "code_point": "U+1F600",
+      "utf16_high_surrogate_offset_zero_based": 3071,
+      "utf16_low_surrogate_offset_zero_based": 3072
+    }
+  ],
+  "unicode_tail_exact": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDموردéé\n",
+  "whitespace_exact_escaped": " \t\r\n  ORIGINAL SOURCE 0007 \t\nSupplier: مورد\rReference: 000007\r\nAmount: EGP 1250.75\nTerms: due 2026-11-30\r\nSpelling: café | café\r\n\r\nEnd.\t  \n \t",
+  "fixtures": [
+    {
+      "id": "ascii-1",
+      "path": "originals/ascii-1.txt",
+      "bytes": 1,
+      "sha256": "4b68ab3847feda7d6c62c1fbcbeebfa35eab7351ed5e78f4ddadea5df64b8015",
+      "valid_utf8": true,
+      "unicode_scalar_count": 1,
+      "utf16_code_units": 1,
+      "default_media_type": "text/plain"
+    },
+    {
+      "id": "ascii-4096",
+      "path": "originals/ascii-4096.txt",
+      "bytes": 4096,
+      "sha256": "ab32f483dd05f61413c31130f0dc6e7231830a1bee54092b6a8d7a1bd66354ee",
+      "valid_utf8": true,
+      "unicode_scalar_count": 4096,
+      "utf16_code_units": 4096,
+      "default_media_type": "text/plain"
+    },
+    {
+      "id": "unicode-4096",
+      "path": "originals/unicode-4096.txt",
+      "bytes": 4096,
+      "sha256": "b44aa3abdb56fc9e5b6c3c54a5d3c84c277e14f1a4bb05c2ff3ba92c1ac3a593",
+      "valid_utf8": true,
+      "unicode_scalar_count": 4081,
+      "utf16_code_units": 4084,
+      "default_media_type": "text/plain"
+    },
+    {
+      "id": "whitespace-newlines",
+      "path": "originals/whitespace-newlines.txt",
+      "bytes": 148,
+      "sha256": "50e40b4c041fdfd9b08f7a2feeebbe67421d45ad2b8dac85dc0343bc6c630b57",
+      "valid_utf8": true,
+      "unicode_scalar_count": 142,
+      "utf16_code_units": 142,
+      "default_media_type": "text/plain"
+    },
+    {
+      "id": "ascii-4097",
+      "path": "originals/ascii-4097.txt",
+      "bytes": 4097,
+      "sha256": "f4ca786c13288ba06f815a0d04a96e8f4250edb164414c2176837b27221e9bed",
+      "valid_utf8": true,
+      "unicode_scalar_count": 4097,
+      "utf16_code_units": 4097,
+      "default_media_type": "text/plain"
+    },
+    {
+      "id": "unicode-4097",
+      "path": "originals/unicode-4097.txt",
+      "bytes": 4097,
+      "sha256": "e80b09d3e87ea7d204ee7e45bb2621f8534796ff1f06e7aec6f39861d69b9b02",
+      "valid_utf8": true,
+      "unicode_scalar_count": 4082,
+      "utf16_code_units": 4085,
+      "default_media_type": "text/plain"
+    },
+    {
+      "id": "ascii-4096-edited",
+      "path": "originals/ascii-4096-edited.txt",
+      "bytes": 4096,
+      "sha256": "dc94a996103ffa0f1ceb470b8493ebe7ec1363869fa1faf785aade1e64a75542",
+      "valid_utf8": true,
+      "unicode_scalar_count": 4096,
+      "utf16_code_units": 4096,
+      "default_media_type": "text/plain"
+    },
+    {
+      "id": "empty",
+      "path": "originals/empty.bin",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "valid_utf8": true,
+      "unicode_scalar_count": 0,
+      "utf16_code_units": 0,
+      "default_media_type": "text/plain"
+    },
+    {
+      "id": "utf8-isolated-continuation",
+      "path": "originals/utf8-isolated-continuation.bin",
+      "bytes": 14,
+      "sha256": "cc2c02eb43bb2a40b354eafe5f4d7a453767969fdcec8c91b5250cb4f9daacbd",
+      "valid_utf8": false,
+      "unicode_scalar_count": null,
+      "utf16_code_units": null,
+      "default_media_type": "text/plain"
+    },
+    {
+      "id": "utf8-overlong",
+      "path": "originals/utf8-overlong.bin",
+      "bytes": 15,
+      "sha256": "12da79b50921edddc6fea159fbba84dfa87ac11d050b28d6a49560522c6a9388",
+      "valid_utf8": false,
+      "unicode_scalar_count": null,
+      "utf16_code_units": null,
+      "default_media_type": "text/plain"
+    },
+    {
+      "id": "utf8-truncated-supplementary",
+      "path": "originals/utf8-truncated-supplementary.bin",
+      "bytes": 12,
+      "sha256": "644381bcf4a7f8a41b93cd9429dcb23817113d3cd0c32d8deeae62581a251632",
+      "valid_utf8": false,
+      "unicode_scalar_count": null,
+      "utf16_code_units": null,
+      "default_media_type": "text/plain"
+    },
+    {
+      "id": "utf8-surrogate-encoding",
+      "path": "originals/utf8-surrogate-encoding.bin",
+      "bytes": 19,
+      "sha256": "764d3ad65f5544dfc700f626261e7ff35ed24af147aa3edddaa39f06f30b2d0a",
+      "valid_utf8": false,
+      "unicode_scalar_count": null,
+      "utf16_code_units": null,
+      "default_media_type": "text/plain"
+    }
+  ]
+}

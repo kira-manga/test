@@ -1,0 +1,145 @@
+{
+  "method": "Independent Decimal arithmetic over declared synthetic recipe/price/tender inputs; no implementation, source calculators, another fixture suite or observed app output used. This is design arithmetic, not application execution.",
+  "calculations": [
+    {
+      "id": "FHD-CALC-R-TOTAL",
+      "formula": "(100+100+120) + 0.14*(100+100+120) + 0.10*(100+100+120) + 0.14*0.10*(100+100+120)",
+      "expected_egp": "401.2800",
+      "expected_minor": "40128",
+      "context": "R-O3 payable"
+    },
+    {
+      "id": "FHD-CALC-R-COST",
+      "formula": "2*(150*.08 + 120*.20 + 10*.10) + (150*.08 + 180*.20 + 10*.10)",
+      "expected_egp": "123.00",
+      "expected_minor": "12300",
+      "context": "R3 total original issued cost"
+    },
+    {
+      "id": "FHD-CALC-R-SPLIT-CASH",
+      "formula": "200 - (401.28 - 250) = change48.72; net cash151.28",
+      "expected_egp": "151.28",
+      "expected_minor": "15128",
+      "context": "Net B receipt"
+    },
+    {
+      "id": "FHD-CALC-R-SPLIT-DRAWER",
+      "formula": "700 + 200 - 48.72",
+      "expected_egp": "851.28",
+      "expected_minor": "85128",
+      "context": "R-DRAW-B after FHD-001"
+    },
+    {
+      "id": "FHD-CALC-R-PART-REMAIN",
+      "formula": "401.28 - 150",
+      "expected_egp": "251.28",
+      "expected_minor": "25128",
+      "context": "Settled partial payment remaining"
+    },
+    {
+      "id": "FHD-CALC-R-PART-TENDERS",
+      "formula": "150 + (120-20) + 151.28",
+      "expected_egp": "401.28",
+      "expected_minor": "40128",
+      "context": "Final collected coverage ofFHD-003"
+    },
+    {
+      "id": "FHD-CALC-R-CANCEL",
+      "formula": "401.28 - 125.40 - 125.40",
+      "expected_egp": "150.48",
+      "expected_minor": "15048",
+      "context": "FHD-012 remaining charged extra portion"
+    },
+    {
+      "id": "FHD-CALC-C-TOTAL",
+      "formula": "57 + (57 + 11.40)",
+      "expected_egp": "125.40",
+      "expected_minor": "12540",
+      "context": "C2 takeaway payable"
+    },
+    {
+      "id": "FHD-CALC-C-COST",
+      "formula": "(18*.50+180*.03+1.60)+(27*.50+180*.03+1.60)",
+      "expected_egp": "36.50",
+      "expected_minor": "3650",
+      "context": "C2 original issue cost"
+    },
+    {
+      "id": "FHD-CALC-C-DRAWER",
+      "formula": "500+150-24.60",
+      "expected_egp": "625.40",
+      "expected_minor": "62540",
+      "context": "Cafe A after settled cash"
+    },
+    {
+      "id": "FHD-CALC-C-DELIVERY",
+      "formula": "125.40+20+20*.14",
+      "expected_egp": "148.20",
+      "expected_minor": "14820",
+      "context": "Cafe prepaid delivery total"
+    },
+    {
+      "id": "FHD-CALC-I19",
+      "formula": "sum(1+((i-1) mod3), i=1..19)=37; 37*125.40",
+      "expected_egp": "4639.80",
+      "expected_minor": "463980",
+      "context": "I19 target payable; excludes explicitly separate decoys"
+    },
+    {
+      "id": "FHD-CALC-I2000",
+      "formula": "sum(1+((i-1) mod3), i=1..2000)=3999;3999*125.40",
+      "expected_egp": "501474.60",
+      "expected_minor": "50147460",
+      "context": "I2000 target payable"
+    },
+    {
+      "id": "FHD-CALC-SOAK-R",
+      "formula": "3*401.28",
+      "expected_egp": "1203.84",
+      "expected_minor": "120384",
+      "context": "R persistent24h collections"
+    },
+    {
+      "id": "FHD-CALC-SOAK-C",
+      "formula": "3*125.40",
+      "expected_egp": "376.20",
+      "expected_minor": "37620",
+      "context": "C persistent24h settled cash and protected unsent obligations"
+    }
+  ],
+  "exact_quantity_derivations": {
+    "restaurant_partial_send": {
+      "rice": "6000-(150+150)=5700g",
+      "chicken": "6000-(120+180)=5700g",
+      "oil": "1000-(10+10)=980ml"
+    },
+    "restaurant_all_sent": {
+      "rice": "6000-3*150=5550g",
+      "chicken": "6000-(120+120+180)=5580g",
+      "oil": "1000-3*10=970ml"
+    },
+    "restaurant_mixed_cancel": {
+      "rice": "5550+150=5700g",
+      "chicken": "5580+120=5700g",
+      "oil": "970+10=980ml",
+      "cost": "12300-3700=8600 minor =3700 waste+4900 still in progress"
+    },
+    "cafe_reserved_or_issued": {
+      "coffee": "18+27=45g;1800-45=1755g available",
+      "milk": "2*180=360ml;18000-360=17640ml available",
+      "cups": "2;100-2=98 available"
+    },
+    "soak_restaurant": {
+      "rice": "6000-3*450=4650g",
+      "chicken": "6000-3*420=4740g",
+      "oil": "1000-3*30=910ml",
+      "B_cash": "70000+3*15128=115384 minor"
+    },
+    "soak_cafe": {
+      "reserved_coffee": "3*45=135g",
+      "reserved_milk": "3*360=1080ml",
+      "reserved_cups": "3*2=6",
+      "A_cash": "50000+3*12540=87620 minor"
+    }
+  }
+}

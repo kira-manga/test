@@ -1,0 +1,28 @@
+{
+  "id": "POS-FINITE-APPROVAL-EXPIRED-REFUSAL-NATIVE-SUPPORTING",
+  "mapping_version": "finite-approval-expired-refusal-native-supporting-v1.0.0",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "frozen_utc": "2026-11-20T01:38:43.592793+00:00",
+  "original_inputs": {
+    "qa/pos/designs/finite-purchase-approval-history-v1/cases.md": "139803cb12af24e73e9c118df07bbc2558727d146cd3b73e0c5e876fc6a4f6fc",
+    "qa/pos/designs/finite-purchase-approval-history-v1/fixtures.json": "036db8c6c84be983a8db82833b30bb133d8cffea01f28f20273cad8ac9455117"
+  },
+  "prior_mapping": {
+    "path": "qa/pos/finite-approval-native-expiry-supporting-v1.0.1.json",
+    "sha256": "fb0473fcac5fe70d9d09b605118b31b3e09c9a6237f062aa6b5d85962dfa8faf"
+  },
+  "supporting_cases": [
+    "FPH-002",
+    "FPH-007"
+  ],
+  "observations": [
+    "Run the same genuine finite native 24-unit approval with the same 60000 minor-unit authorization, supplier, warehouse and signed catalog.",
+    "After the original end has passed, submit a distinct new order and allocation with a new reference and operation ID under the same authenticated policy. Keep the elapsed validity window and other terms.",
+    "Require the actual protected purchasing refusal purchasing.approval_not_current, one ordinary retained refusal with original actor, time and identity, and no approved order or business effects for that attempt.",
+    "Close and reopen the actual native installation existing-only. A fresh current session must recover both exact originals and repeat each same-ID request with no extra effects or evidence. The expired order projection is empty. Inventory quantity/cost and cash equal the original snapshots."
+  ],
+  "limits": [
+    "Software-backed Linux custody, one cohost Master. Supporting late-evaluation and refusal replay only. The held-source FPH-010 response, matching recognition, TCP and installed devices require separate evidence."
+  ]
+}

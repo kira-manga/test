@@ -1,0 +1,237 @@
+{
+  "schema": "pos-captured-invoice-match-recognize-binding-fixtures/v1",
+  "design_version": "1.0.0",
+  "execution_status": "NOT RUN",
+  "base_design": {
+    "path": "qa/pos/designs/supplier-captured-claim-matching-v1",
+    "version": "1.0.1",
+    "case_ids": [
+      "CCM-01",
+      "CCM-02",
+      "CCM-03",
+      "CCM-04",
+      "CCM-05",
+      "CCM-06",
+      "CCM-07",
+      "CCM-08",
+      "CCM-09",
+      "CCM-10",
+      "CCM-11"
+    ],
+    "file_sha256": {
+      "README.md": "162bb0a5b597306aba125d672a235d68b7fad29bfbeffad8eed5c6ac790cc68f",
+      "cases.md": "163ae92a7f020fda33da7621881552794e8a0aa96bc793533d0ec14d1aca0157",
+      "fixtures.json": "bed30c28012cd3c35d4d3ff8d0f4a4d1029cd1e296916c7216bc18cd7d654993",
+      "source-manifest.json": "0f1fd56cec05a5386543e612eeb7dede942282d1a8d187beb2d01b7fa93fec94"
+    },
+    "preservation": "All base bytes and outcomes unchanged; reuse frozen base original files and inputs."
+  },
+  "public_binding_input": "A dedicated company-granted PURCHASING_INVOICE_MATCH_RECOGNIZE/PERFORM permission controls one atomic exact-match and operational-payable-recognition command. A configured finite monetary ceiling is compared with the full original supplier invoice claimed amount; the company head may instead explicitly grant no monetary ceiling. An omitted setting is not unlimited. No matching-only mutation is exposed. Capture, receiving and PURCHASING_APPROVE alone grant neither this combined action nor variance or settlement authority.\n\nAn explicitly selected completed primary documentary original is qualified only as the source for this combined action: same trusted branch/supplier, exact original literal reference/date, immutable original bytes/metadata and the saved structured claim sourceEvidenceId pointing to it. Original and saved claim remain unchanged. A separate event retains actual original/revision, claim/line, chosen approved PO/revision/allocation and accepted receipt/line/revision.\n\nThe combined commit recognizes only exact conforming accepted billable stocked goods and adds one incremental payable allocation. Explicit partial quantity is supported. Unresolved claim remains visible and is not automatically payable. No price/tax/quantity variance approval, lesser-price split, invented default tolerance or stock/value/cash movement is granted. Settlement remains separate. Successive partial allocations conserve one invoice source identity and cannot re-recognize the full invoice.\n\nThe existing local versioned invoice-identity guard is reused. Documentary duplicates remain separate preserved originals/warnings. Actual price/variance policies remain unbound. Public command: local.purchasing.invoice.match-recognize v2. Related read: local.purchasing.invoice.match-recognize-source v2. Success: purchasing.captured_invoice_matched_recognized. Related reads require current PURCHASING_READ/PERFORM, INVENTORY_QUANTITY_READ/PERFORM and INVENTORY_COST_READ/PERFORM, and expose no original bytes. Documentary original read/download stays independently authorized. Safe original failures: purchasing.original_required, purchasing.original_revision_conflict, purchasing.original_association_mismatch. The full request/source contract is to be published separately.",
+  "public_binding_input_sha256": "1f67b656ec5c8d9989178489f0c1e5d6fc04331198eb450d0c8ef32bb768584c",
+  "public_names": {
+    "command": {
+      "name": "local.purchasing.invoice.match-recognize",
+      "version": "2"
+    },
+    "source_read": {
+      "name": "local.purchasing.invoice.match-recognize-source",
+      "version": "2"
+    },
+    "success": "purchasing.captured_invoice_matched_recognized",
+    "combined_permission": "PURCHASING_INVOICE_MATCH_RECOGNIZE/PERFORM",
+    "required_source_read_permissions": [
+      "PURCHASING_READ/PERFORM",
+      "INVENTORY_QUANTITY_READ/PERFORM",
+      "INVENTORY_COST_READ/PERFORM"
+    ],
+    "original_failures": [
+      "purchasing.original_required",
+      "purchasing.original_revision_conflict",
+      "purchasing.original_association_mismatch"
+    ]
+  },
+  "runtime_binding_rule": "All sym: IDs, revisions, grants, invoice/receipt/allocation identities and operation bodies are runtime-bound to actual authoritative producers. FINITE/EXPLICIT_NO_CEILING/UNSPECIFIED are fixture semantics, not invented wire enums. Full request/schema/bounds/refusal ordering must be published before execution.",
+  "runtime_symbols": {
+    "positive_actor": "sym:EMP.FIN_A",
+    "concurrent_other_actor": "sym:EMP.FIN_B",
+    "grant_activation": "sym:HEAD.COMBINED_PERMISSION",
+    "selected_original_revision": "sym:REV.ACTUAL.COMPLETED_ORIGINAL",
+    "wrong_expected_original_revision": "sym:REV.NONMATCHING.ORIGINAL",
+    "first_partial_operation": "sym:OP.ARRIVAL.MATCH_RECOGNIZE1",
+    "second_partial_operation": "sym:OP.ARRIVAL.MATCH_RECOGNIZE2",
+    "one_invoice_identity": "sym:INVOICE.ARRIVAL",
+    "first_payable_allocation": "sym:PAYABLE.ARRIVAL1",
+    "second_payable_allocation": "sym:PAYABLE.ARRIVAL2"
+  },
+  "recognition_oracles_minor": [
+    {
+      "ccm": "CCM-01/07",
+      "fixture": "F-FULL",
+      "full_raw_claim": "24000",
+      "selected_each": "24",
+      "increment": "24000",
+      "cumulative_new_invoice": "24000",
+      "unrecognized_claim": "0"
+    },
+    {
+      "ccm": "CCM-02",
+      "fixture": "F-ARRIVAL.before_arrival",
+      "full_raw_claim": "24000",
+      "selected_eligible_each": "0",
+      "increment": "0",
+      "cumulative_new_invoice": "0",
+      "unrecognized_claim": "24000"
+    },
+    {
+      "ccm": "CCM-02",
+      "fixture": "F-ARRIVAL.first12",
+      "full_raw_claim": "24000",
+      "selected_each": "12",
+      "increment": "12000",
+      "cumulative_new_invoice": "12000",
+      "unrecognized_claim": "12000"
+    },
+    {
+      "ccm": "CCM-02",
+      "fixture": "F-ARRIVAL.next12",
+      "full_raw_claim": "24000",
+      "selected_each": "12",
+      "increment": "12000",
+      "cumulative_new_invoice": "24000",
+      "unrecognized_claim": "0",
+      "same_invoice_as_first": true
+    },
+    {
+      "ccm": "CCM-03",
+      "fixture": "F-QUALITY.each_variant",
+      "full_raw_claim": "24000",
+      "selected_each": "22",
+      "increment": "22000",
+      "cumulative_new_invoice": "22000",
+      "unrecognized_claim": "2000"
+    },
+    {
+      "ccm": "CCM-06",
+      "fixture": "F-CAPACITY.claim10",
+      "full_raw_claim": "10000",
+      "selected_each": "6",
+      "increment": "6000",
+      "cumulative_new_invoice": "6000",
+      "unrecognized_claim": "4000",
+      "prior_other_invoice": "18000",
+      "receipt_billed_each_after": "24"
+    },
+    {
+      "ccm": "CCM-06",
+      "fixture": "F-CAPACITY.race6",
+      "full_raw_claim_each": "6000",
+      "winner_increment": "6000",
+      "loser_increment": "0",
+      "total_new_allocation_each": "6"
+    },
+    {
+      "ccm": "CCM-04",
+      "fixture": "F-PRICE.A_only",
+      "full_raw_claim": "21000",
+      "selected_each": "10",
+      "increment": "10000",
+      "B_increment": "0",
+      "B_actual_unrecognized_claim": "11000",
+      "B_exact_price_difference": "1000",
+      "future_legal_contested_split": null
+    }
+  ],
+  "ceiling_oracles_minor": [
+    {
+      "fixture": "F-FULL",
+      "mode": "FINITE",
+      "full_raw_claim": "24000",
+      "ceiling": "23999",
+      "expected_new_increment": "0",
+      "expected": "refused"
+    },
+    {
+      "fixture": "F-FULL",
+      "mode": "FINITE",
+      "full_raw_claim": "24000",
+      "ceiling": "24000",
+      "expected_new_increment": "24000",
+      "expected": "exact eligible success"
+    },
+    {
+      "fixture": "F-QUALITY",
+      "mode": "FINITE",
+      "full_raw_claim": "24000",
+      "selected_value": "22000",
+      "ceiling": "22000",
+      "expected_new_increment": "0",
+      "expected": "full-original ceiling refused"
+    },
+    {
+      "fixture": "F-CAPACITY.claim10",
+      "mode": "FINITE",
+      "full_raw_claim": "10000",
+      "selected_value": "6000",
+      "ceiling": "6000",
+      "expected_new_increment": "0",
+      "expected": "full-original ceiling refused"
+    },
+    {
+      "fixture": "F-ARRIVAL.first12",
+      "mode": "FINITE",
+      "full_raw_claim": "24000",
+      "selected_value": "12000",
+      "ceiling": "12000",
+      "expected_new_increment": "0",
+      "expected": "full-original ceiling refused"
+    },
+    {
+      "fixture": "F-PRICE.A_only",
+      "mode": "FINITE",
+      "full_raw_claim": "21000",
+      "selected_value": "10000",
+      "ceiling": "10000",
+      "expected_new_increment": "0",
+      "expected": "full-original ceiling refused"
+    },
+    {
+      "fixture": "F-FULL",
+      "mode": "EXPLICIT_NO_CEILING",
+      "full_raw_claim": "24000",
+      "ceiling": null,
+      "expected_new_increment": "24000",
+      "condition": "Explicit current company-head grant; otherwise all exact prerequisites met."
+    },
+    {
+      "fixture": "F-FULL",
+      "mode": "UNSPECIFIED",
+      "full_raw_claim": "24000",
+      "ceiling": null,
+      "expected_new_increment": "0",
+      "expected": "missing setting never unlimited"
+    }
+  ],
+  "common_effect_oracles": {
+    "currency": "EGP",
+    "purchase_tax": "0",
+    "purchase_discount_minor": "0",
+    "cash_before_minor": "100000",
+    "matching_cash_delta_minor": "0",
+    "stock_custody_quantity_delta": "0",
+    "valuation_delta_minor": "0",
+    "settlement_credit_advance_delta_minor": "0",
+    "original_capture_state": "CAPTURED_AT_BRANCH",
+    "original_qualification": "UNQUALIFIED_SELECTORS",
+    "source_and_claim_mutation": "none",
+    "recovered_operation_increment_minor": "0"
+  },
+  "remaining_bindings": [
+    "Full request/source schema, bounds, revision fields, failure precedence and recovery projection",
+    "Existing local invoice identity normalization/version",
+    "Price/tax/quantity variance and pre-dispute settlement policy",
+    "Native minimum OS/driver/file/lifecycle prerequisites"
+  ],
+  "all_profiles_status": "NOT RUN",
+  "tested_revision": null,
+  "actual_results": null
+}

@@ -1,0 +1,49 @@
+{
+  "id": "POS-AUTHENTICATION-NATIVE-HISTORY-SUPPORTING",
+  "version": "1.0.0",
+  "classification": "Self-authored, NOT independent",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "deliverable": "https://github.com/ukkera/kmp-apps/issues/276",
+  "basis": "Original E3-058 card: https://github.com/ukkera/kmp-apps/issues/3#issuecomment-6704783230; existing independent authentication/reopen cases remain unchanged",
+  "cases": [
+    {
+      "id": "AHT-01",
+      "given": "Genuine provisioner, original account, protected native Room/history and current production authentication service",
+      "when": "Sign in, rotate access/refresh, refuse both old tokens, logout successor, sign in again, confirm native close and reopen existing data on the same OS boot without automatic login",
+      "expect": [
+        "Rotation creates a distinct session/generation without extending the original work deadline",
+        "Logout revokes the successor; neither access nor refresh can revive it",
+        "Protected retained session/refresh/throttle/event identities and bytes are unchanged by opening alone",
+        "All prior-service bearers, including the previously active one, are refused; explicit fresh login works",
+        "Business ledgers remain equal to their genuine installed baseline"
+      ]
+    },
+    {
+      "id": "AHT-02",
+      "given": "Explicit original employee policy freeFailures=0, initialDelayMillis=1000, maximumDelayMillis=1000; real monotonic elapsed time",
+      "when": "Submit one wrong password, confirm native close, change only the existing SOFTWARE OS stand-in boot identity, reopen existing data without automatic login",
+      "expect": [
+        "Both actual retained throttle bucket identities/bytes survive opening unchanged",
+        "First correct password is THROTTLED after the boot change; elapsed time before that observation cannot forgive the carried delay",
+        "After at least 1000ms actual same-boot elapsed time, correct login succeeds and current session is valid",
+        "A further confirmed cold reopen preserves the valid authentication history and refuses old-service bearers",
+        "Business ledgers remain unchanged"
+      ]
+    },
+    {
+      "id": "AHT-03a/b",
+      "when": "After genuine login/rotation and confirmed native close, separately delete one retained authentication event or alter one protected throttle ciphertext byte; restore exact SQL guards and leave native history/head/intent bytes untouched",
+      "expect": [
+        "Existing-only opening returns exact STATE_UNCERTAIN refusal or UNRESOLVED service with no operational client",
+        "No new account, journal, history, credential or empty-state reset substitutes for missing/corrupt data"
+      ]
+    }
+  ],
+  "constraints": [
+    "No production authorization, storage, schema, wire, identity, timeout or accepting-default change",
+    "Use existing actual setup/native/service owners; do not fabricate a protected row, capture or authority",
+    "Existing independent clock-rollback/new-boot Room reopen tests stay byte-identical and retain their controlled-observation limits",
+    "No secrets in diagnostics; preserve all native roots and failed evidence"
+  ],
+  "limits": "Same-OS Linux SOFTWARE training custody; not independent, actual OS reboot/key protection, arbitrary process recovery, TCP/additional-device, employee/policy/admission/approval families, installed UI or owner acceptance. Clock rollback remains the unchanged controlled-observation frozen test layer."
+}

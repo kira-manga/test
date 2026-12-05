@@ -1,0 +1,253 @@
+{
+  "specification_id": "authentication-current-renewal-v2",
+  "specification_version": 2,
+  "freeze_version": 2,
+  "frozen_utc": "2026-11-04T05:12:54Z",
+  "freeze_state": "FROZEN",
+  "status": "NOT RUN",
+  "tested_revision": null,
+  "observed_result": null,
+  "purpose": "Freeze cases, explicit synthetic inputs and expected outcomes before application execution; CURRENT v2 does not replace unchanged v1 or other frozen designs.",
+  "path_base": "repository root",
+  "hash_algorithm": "SHA-256",
+  "artifacts": [
+    {
+      "path": "qa/pos/designs/authentication-current-renewal-v2/README.md",
+      "bytes": 8021,
+      "sha256": "5db645ee089a22eec330c5568284d8d00e72efa85c5269247819105a282b1212"
+    },
+    {
+      "path": "qa/pos/designs/authentication-current-renewal-v2/cases.md",
+      "bytes": 18002,
+      "sha256": "6d119644a5c818b2d53bcdb5797235acc158d6748f3f4f4a624653d8b7b29521"
+    },
+    {
+      "path": "qa/pos/designs/authentication-current-renewal-v2/fixtures.json",
+      "bytes": 289890,
+      "sha256": "a2ced087b55789e4466f26825057a74debb294da78188830f33474a860fb3329"
+    }
+  ],
+  "manifest_hash_scope": "The three specification artifacts above are hashed. This manifest is the fourth frozen artifact; a self-referential hash is intentionally not embedded.",
+  "requirements_inputs": [
+    {
+      "path": "AGENTS.md",
+      "bytes": 4620,
+      "sha256": "14ae27c2c00f85867791983672fe9d5d76741aa8cdd00dfb9b6d2a373cb65892",
+      "role": "contribution rules, not an application behavior oracle",
+      "cited_sections": [
+        "Scope and source integrity",
+        "Completion and verification",
+        "Published information"
+      ]
+    },
+    {
+      "path": "qa/pos/AGENTS.md",
+      "bytes": 2512,
+      "sha256": "3f7f4be4a9016b273c4c0325f5b8a40dda0f3334851124ed357b39bc1faa5f37",
+      "role": "independent specification rules",
+      "cited_sections": [
+        "Permitted design inputs",
+        "Required test specification"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "role": "owner requirements",
+      "cited_sections": [
+        "Test-design separation (mandatory)",
+        "Local completion and independent verification"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-MASTER-AUTHORITY.md",
+      "bytes": 1452,
+      "sha256": "32a068e5a6d1fcd984e9a0bd20a88551f83d27dc36aac157f9370097a4233db9",
+      "role": "owner requirements",
+      "cited_sections": [
+        "Master-authoritative access control"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "bytes": 1778,
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e",
+      "role": "owner requirements",
+      "cited_sections": [
+        "Implementation completion and deferred runtime testing"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "role": "original requirement integrity mapping, not implementation evidence",
+      "cited_sections": []
+    },
+    {
+      "path": "qa/pos/contracts/local-rpc-authentication-current-v2.md",
+      "bytes": 3534,
+      "sha256": "6d8d4a5dd364a86f4ce6b6e03a29e9c331ebc710ec8f3e8ab2a27f0fd41dac90",
+      "role": "primary additive public behavior contract",
+      "cited_sections": [
+        "Compatibility and scope",
+        "Bounded renewal",
+        "Current authority and stale callbacks",
+        "Verification boundaries"
+      ]
+    },
+    {
+      "path": "qa/pos/contracts/local-rpc-authentication-exchange-v1.md",
+      "bytes": 3418,
+      "sha256": "2b4f5b84eadbce3612fae8ba957b7b3f5d1714aa2de31d39c4516b679865ea72",
+      "role": "unchanged public behavior contract",
+      "cited_sections": [
+        "Exchange",
+        "Ownership, renewal and uncertainty",
+        "Disclosure and acceptance"
+      ]
+    },
+    {
+      "path": "qa/pos/contracts/local-application-authentication-attachment-v1.md",
+      "bytes": 4456,
+      "sha256": "e699b12bccf890509d8dd205c16e0d87045d74be1fe8571d34c3c01ed4795d72",
+      "role": "public application behavior contract",
+      "cited_sections": [
+        "Application identity and availability",
+        "Authentication and custody",
+        "Lifetime and retirement",
+        "Verification"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "role": "original scenario anchors; contribution mapping is not full-scenario execution",
+      "cited_sections": [
+        "OWN-01",
+        "OWN-02",
+        "OWN-07",
+        "OWN-10",
+        "CFG-03",
+        "CFG-05",
+        "CFG-06",
+        "CFG-07",
+        "REL-03",
+        "REL-04",
+        "REL-09",
+        "REL-10"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "role": "original behavior and contract requirements",
+      "cited_sections": [
+        "4.2 Local authentication and approvals",
+        "5.3 Result/recovery statuses",
+        "5.4 Typed error taxonomy",
+        "6 Procedure groups and read contracts",
+        "10 Versioning, migrations and compatibility"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "bytes": 87355,
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d",
+      "role": "original Master/private-authority requirements",
+      "cited_sections": [
+        "7 Tokens and permission enforcement",
+        "8 Switching users without data leakage or misattribution"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "role": "original engineering gates; boundary contribution only",
+      "cited_sections": [
+        "Q-SEC-01",
+        "Q-SEC-02",
+        "Q-SEC-03",
+        "Q-SEC-04",
+        "Q-SEC-06",
+        "Q-SEC-07",
+        "Q-SEC-08",
+        "Q-SEC-09",
+        "Q-DB-02",
+        "Q-DB-10",
+        "Q-RES-01",
+        "Q-RES-02",
+        "Q-RES-04",
+        "Q-RES-09"
+      ]
+    }
+  ],
+  "inventory": {
+    "case_groups": 18,
+    "support_case_groups": 10,
+    "genuine_rpc_store_case_groups": 8,
+    "explicit_support_variants": 164,
+    "support_variants_by_group": {
+      "ACR2-S001": 9,
+      "ACR2-S002": 10,
+      "ACR2-S003": 96,
+      "ACR2-S004": 8,
+      "ACR2-S005": 9,
+      "ACR2-S006": 2,
+      "ACR2-S007": 12,
+      "ACR2-S008": 5,
+      "ACR2-S009": 5,
+      "ACR2-S010": 8
+    },
+    "five_condition_matrix": {
+      "total": 96,
+      "reclaimable": 3,
+      "held": 93
+    },
+    "never_started_without_native_work_matrix": {
+      "total": 8,
+      "reclaimable": 1,
+      "held": 7
+    },
+    "pre_handler_overlap_schedules": {
+      "total": 8,
+      "reclaimable": 2,
+      "held": 6
+    },
+    "application_cases_run": 0,
+    "native_rpc_store_cases_run": 0,
+    "support_cases_run": 0,
+    "executed_passes": 0
+  },
+  "specification_validation": {
+    "outcome": "CONSISTENT",
+    "checks": [
+      "JSON parses; 18 stable case groups match the Markdown table.",
+      "164 unique explicit SUPPORT variant IDs have valid owning groups and fixture references.",
+      "All case groups and variants are NOT RUN with null tested revisions and observed results.",
+      "Every 5-bit retention combination is present for CURRENT, DENIED and BUSY: 3 RECLAIMABLE, 93 HELD.",
+      "Every no-native 3-bit never-started combination is present: 1 RECLAIMABLE, 7 HELD.",
+      "Eight pre-handler/native-check/decoded-input overlaps: 2 RECLAIMABLE, 6 HELD.",
+      "Quota schedules independently reconcile reads 3/5, reclamations 2/4, final occupancy 1 and peaks 1/2.",
+      "Never-started CURRENT with one separately clean settled native scope check is explicitly RECLAIMABLE only after all callback, expiry, revocation and owned-cleanup conditions.",
+      "Caller buffer sentinels stay unchanged; live claimed inputs are not cleared to admit replacements.",
+      "Cited public section references exist; cited original file hashes match the preserved original requirement manifest.",
+      "Published artifacts contain no private absolute paths, execution identities or runtime credentials."
+    ],
+    "does_not_establish_application_or_native_results": true
+  },
+  "verification_boundaries": {
+    "support": "Additional evidence only; 10 groups / 164 explicit variants remain NOT RUN.",
+    "required_genuine_rpc_store": "Eight independent groups remain NOT RUN; production admission/native persistence cannot be replaced by controlled callbacks or memory repositories.",
+    "application": "R008 requires genuine release/adoption and retirement; NOT RUN.",
+    "installed_platform_and_device": "#63; NOT RUN.",
+    "owner_acceptance": "#61; NOT RUN.",
+    "central_implementation_and_verification": "HELD"
+  },
+  "execution_parameters": "Before execution capture actual source revision, official SDK/native driver versions, platform/minimum OS, finite quotas, expiry, wire limits, timeout and barrier schedules; no production numeric defaults are selected here.",
+  "corrections": "Do not alter this frozen expectation to fit code. Derive a separately versioned correction from requirements, preserving this freeze and every earlier outcome."
+}

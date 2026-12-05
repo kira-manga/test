@@ -1,0 +1,17 @@
+{
+  "scope": "Static source comparison only; v1-v3 runtime/binary compatibility NOT_RUN",
+  "rows": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/jvmMain/kotlin/com/ukkera/pos/app/gateway/JvmEncryptedClientCredentialJournal.kt",
+      "observation": "Source encoder is byte-identical after removing only the version>=4 tail and the Android v4 magic branch; this is not encoded-byte/golden execution",
+      "predecessor_encoder_source_sha256": "3919b8e99b836995191a6a47e78a2ec901f7634d5dfc77d55fd25d4ea4795dd3",
+      "normalized_encoder_source_sha256": "3919b8e99b836995191a6a47e78a2ec901f7634d5dfc77d55fd25d4ea4795dd3"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/androidMain/kotlin/com/ukkera/pos/app/gateway/AndroidEncryptedClientCredentialJournal.kt",
+      "observation": "Source encoder is byte-identical after removing only the version>=4 tail and the Android v4 magic branch; this is not encoded-byte/golden execution",
+      "predecessor_encoder_source_sha256": "9379f62b3a77ab7ebbe300c6bb5e62be90cf4212e9602d2f66e969f063c71227",
+      "normalized_encoder_source_sha256": "9379f62b3a77ab7ebbe300c6bb5e62be90cf4212e9602d2f66e969f063c71227"
+    }
+  ]
+}

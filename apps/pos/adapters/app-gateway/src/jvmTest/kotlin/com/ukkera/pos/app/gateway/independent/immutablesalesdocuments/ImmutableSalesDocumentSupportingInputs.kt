@@ -20,10 +20,13 @@ import kotlinx.serialization.json.*
 internal object ImmutableSalesDocumentSupportingInputs {
     private const val FREEZE = "qa/pos/designs/immutable-sales-documents/fixtures.json"
     private val fixtures: JsonObject by lazy {
-        val file = generateSequence(Path.of("").toAbsolutePath()) { it.parent }
-            .map { it.resolve(FREEZE) }.firstOrNull { Files.isRegularFile(it) }
+        val text = ImmutableSalesDocumentSupportingInputs::class.java.classLoader
+            ?.getResourceAsStream(FREEZE)?.use { it.readBytes().decodeToString() }
+            ?: generateSequence(Path.of("").toAbsolutePath()) { it.parent }
+                .map { it.resolve(FREEZE) }.firstOrNull { Files.isRegularFile(it) }
+                ?.let { Files.readString(it) }
             ?: error("Missing frozen immutable-sales-documents v1 fixtures")
-        val document = Json.parseToJsonElement(Files.readString(file)).jsonObject
+        val document = Json.parseToJsonElement(text).jsonObject
         check(document.getValue("version").jsonPrimitive.int == 1)
         document.getValue("fixtures").jsonObject
     }

@@ -1,0 +1,35 @@
+{
+  "status": "EXECUTED_STRUCTURAL_SLICES_BUSINESS_BLOCKED",
+  "files": [
+    {
+      "path": "assertion-results.json",
+      "bytes": 181354,
+      "sha256": "405db5ed45b989f6e87d8631375bbf3fe2222fdf788e85bf1784021155c1c245"
+    },
+    {
+      "path": "observations.json",
+      "bytes": 98580,
+      "sha256": "46c92cc0e1485399c3354f5ecb49098a5c2ce376277385930317e1116178da78"
+    },
+    {
+      "path": "original141-additive-observations.json",
+      "bytes": 93943,
+      "sha256": "459df3d55841db12b8b41115426de30c0ed50cbeb71d5b98c0b94d149bd9077e"
+    },
+    {
+      "path": "required-runtime-matrix.json",
+      "bytes": 1190779,
+      "sha256": "cd5e0ed51795f2f907f0a66f739dd17b06628a7729ddc1b8e4d5e2acd90776f0"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 4349,
+      "sha256": "8fcedd98162d57b9ea9b8ebb5c2f1be033fd4119ab35ed528fb8405e06f2b501"
+    }
+  ],
+  "bindingSha256": "dd04ea303d0a1e118c3678e5b7be67af0b4fc617805b7cb075cee8f9d503cc48",
+  "sourceRevisions": [
+    "068fac7d5504072f63e78b6e7ef1975088fe1aaa",
+    "640e0e636d9c6a33ca66b580ffed48a4a03b515f"
+  ]
+}

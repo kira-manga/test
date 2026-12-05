@@ -1,0 +1,74 @@
+NEGATIVE CONTROLS (disposable copies; recomputed manifests)
+negative controls: 72/72 rejected
+  unchanged-after-change-flag: REJECTED — fixture unchanged after-change flag
+  unchanged-after-change-token: REJECTED — fixture unchanged required observations
+  unchanged-missing-forbid: REJECTED — fixture unchanged forbidden observations
+  unchanged-readback-flag: REJECTED — fixture unchanged read-back flags
+  unchanged-overloaded-class: REJECTED — fixture unchanged overloaded expected scalar
+  unchanged-wrong-primary-class: REJECTED — E3LR-L2.V01-LATE-WATCHDOG-WITHDRAWAL-UNIT: unchanged record primary class applicability
+  unchanged-checkpoint-replacement-missing: REJECTED — fixture no-change checkpoint replacement domain
+  E3LR-L2.V01-LATE-WATCHDOG-WITHDRAWAL-UNIT-fabricated-MUTATION_READ_BACK_RECORDED: REJECTED — E3LR-L2.V01-LATE-WATCHDOG-WITHDRAWAL-UNIT/primary: fabricated unchanged record throw/read-back/after-change evidence
+  E3LR-L2.V01-LATE-WATCHDOG-WITHDRAWAL-UNIT-fabricated-THROW_RECORDED: REJECTED — E3LR-L2.V01-LATE-WATCHDOG-WITHDRAWAL-UNIT/primary: fabricated unchanged record throw/read-back/after-change evidence
+  E3LR-L2.V01-LATE-WATCHDOG-WITHDRAWAL-UNIT-fabricated-LATE_RECORD_READ_AFTER_CHANGE: REJECTED — E3LR-L2.V01-LATE-WATCHDOG-WITHDRAWAL-UNIT/primary: fabricated unchanged record throw/read-back/after-change evidence
+  E3LR-L2.V01-LATE-WATCHDOG-WITHDRAWAL-UNIT-missing-forbid: REJECTED — E3LR-L2.V01-LATE-WATCHDOG-WITHDRAWAL-UNIT/primary: unchanged record forbidden observations missing
+  E3LR-L2.V02-LATE-WATCHDOG-WITHDRAWAL-THROW-fabricated-MUTATION_READ_BACK_RECORDED: REJECTED — E3LR-L2.V02-LATE-WATCHDOG-WITHDRAWAL-THROW/primary: fabricated unchanged record throw/read-back/after-change evidence
+  E3LR-L2.V02-LATE-WATCHDOG-WITHDRAWAL-THROW-fabricated-THROW_RECORDED: REJECTED — E3LR-L2.V02-LATE-WATCHDOG-WITHDRAWAL-THROW/primary: fabricated unchanged record throw/read-back/after-change evidence
+  E3LR-L2.V02-LATE-WATCHDOG-WITHDRAWAL-THROW-fabricated-LATE_RECORD_READ_AFTER_CHANGE: REJECTED — E3LR-L2.V02-LATE-WATCHDOG-WITHDRAWAL-THROW/primary: fabricated unchanged record throw/read-back/after-change evidence
+  E3LR-L2.V02-LATE-WATCHDOG-WITHDRAWAL-THROW-missing-forbid: REJECTED — E3LR-L2.V02-LATE-WATCHDOG-WITHDRAWAL-THROW/primary: unchanged record forbidden observations missing
+  E3LR-L2.V03-LATE-FOREIGN-PUBLICATION-fabricated-MUTATION_READ_BACK_RECORDED: REJECTED — E3LR-L2.V03-LATE-FOREIGN-PUBLICATION/primary: fabricated unchanged record throw/read-back/after-change evidence
+  E3LR-L2.V03-LATE-FOREIGN-PUBLICATION-fabricated-THROW_RECORDED: REJECTED — E3LR-L2.V03-LATE-FOREIGN-PUBLICATION/primary: fabricated unchanged record throw/read-back/after-change evidence
+  E3LR-L2.V03-LATE-FOREIGN-PUBLICATION-fabricated-LATE_RECORD_READ_AFTER_CHANGE: REJECTED — E3LR-L2.V03-LATE-FOREIGN-PUBLICATION/primary: fabricated unchanged record throw/read-back/after-change evidence
+  E3LR-L2.V03-LATE-FOREIGN-PUBLICATION-missing-forbid: REJECTED — E3LR-L2.V03-LATE-FOREIGN-PUBLICATION/primary: unchanged record forbidden observations missing
+  E3LR-L3.V01-LATE-MODE-POLICY-HELD-fabricated-MUTATION_READ_BACK_RECORDED: REJECTED — E3LR-L3.V01-LATE-MODE-POLICY-HELD/primary: fabricated unchanged record throw/read-back/after-change evidence
+  E3LR-L3.V01-LATE-MODE-POLICY-HELD-fabricated-THROW_RECORDED: REJECTED — E3LR-L3.V01-LATE-MODE-POLICY-HELD/primary: fabricated unchanged record throw/read-back/after-change evidence
+  E3LR-L3.V01-LATE-MODE-POLICY-HELD-fabricated-LATE_RECORD_READ_AFTER_CHANGE: REJECTED — E3LR-L3.V01-LATE-MODE-POLICY-HELD/primary: fabricated unchanged record throw/read-back/after-change evidence
+  E3LR-L3.V01-LATE-MODE-POLICY-HELD-missing-forbid: REJECTED — E3LR-L3.V01-LATE-MODE-POLICY-HELD/primary: unchanged record forbidden observations missing
+  E3LR-L4.V01-UNCHANGED-CONTROL-SETUP-HELD-fabricated-MUTATION_READ_BACK_RECORDED: REJECTED — E3LR-L4.V01-UNCHANGED-CONTROL-SETUP-HELD/primary: fabricated unchanged record throw/read-back/after-change evidence
+  E3LR-L4.V01-UNCHANGED-CONTROL-SETUP-HELD-fabricated-THROW_RECORDED: REJECTED — E3LR-L4.V01-UNCHANGED-CONTROL-SETUP-HELD/primary: fabricated unchanged record throw/read-back/after-change evidence
+  E3LR-L4.V01-UNCHANGED-CONTROL-SETUP-HELD-fabricated-LATE_RECORD_READ_AFTER_CHANGE: REJECTED — E3LR-L4.V01-UNCHANGED-CONTROL-SETUP-HELD/primary: fabricated unchanged record throw/read-back/after-change evidence
+  E3LR-L4.V01-UNCHANGED-CONTROL-SETUP-HELD-missing-forbid: REJECTED — E3LR-L4.V01-UNCHANGED-CONTROL-SETUP-HELD/primary: unchanged record forbidden observations missing
+  E3LR-L4.V02-UNCHANGED-CONTROL-SETUP-NOT-ENTERED-fabricated-MUTATION_READ_BACK_RECORDED: REJECTED — E3LR-L4.V02-UNCHANGED-CONTROL-SETUP-NOT-ENTERED/primary: fabricated unchanged record throw/read-back/after-change evidence
+  E3LR-L4.V02-UNCHANGED-CONTROL-SETUP-NOT-ENTERED-fabricated-THROW_RECORDED: REJECTED — E3LR-L4.V02-UNCHANGED-CONTROL-SETUP-NOT-ENTERED/primary: fabricated unchanged record throw/read-back/after-change evidence
+  E3LR-L4.V02-UNCHANGED-CONTROL-SETUP-NOT-ENTERED-fabricated-LATE_RECORD_READ_AFTER_CHANGE: REJECTED — E3LR-L4.V02-UNCHANGED-CONTROL-SETUP-NOT-ENTERED/primary: fabricated unchanged record throw/read-back/after-change evidence
+  E3LR-L4.V02-UNCHANGED-CONTROL-SETUP-NOT-ENTERED-missing-forbid: REJECTED — E3LR-L4.V02-UNCHANGED-CONTROL-SETUP-NOT-ENTERED/primary: unchanged record forbidden observations missing
+  unchanged-alternate-fabricated-readback: REJECTED — E3LR-L2.V01-LATE-WATCHDOG-WITHDRAWAL-UNIT/LATE_SETUP_BOUNDARY_NOT_ENTERED: fabricated unchanged record throw/read-back/after-change evidence
+  unchanged-alternate-missing-forbid: REJECTED — E3LR-L2.V01-LATE-WATCHDOG-WITHDRAWAL-UNIT/LATE_SETUP_BOUNDARY_NOT_ENTERED: unchanged record forbidden observations missing
+  unchanged-branch-fabricated-throw: REJECTED — E3LR-L4.V02-UNCHANGED-CONTROL-SETUP-NOT-ENTERED/SETUP_READ_NOT_ENTERED: fabricated unchanged record throw/read-back/after-change evidence
+  unchanged-branch-missing-forbid: REJECTED — E3LR-L2.V01-LATE-WATCHDOG-WITHDRAWAL-UNIT/NO_LIVE_PUBLICATION_TOKEN: unchanged record forbidden observations missing
+  force-setup-read: REJECTED — E3LR-L1.V01-LATE-STOP: forced setup read is forbidden
+  late-republish: REJECTED — E3LR-L2.V01-LATE-WATCHDOG-WITHDRAWAL-UNIT: lifecycle publication expectation
+  missing-late-record-read: REJECTED — E3LR-L1.V01-LATE-STOP: late record base observations
+  alternate-claims-boundary: REJECTED — E3LR-L1.V01-LATE-STOP: alternate both requires and replaces a token
+  control-missing-core: REJECTED — E3LR-L4.V01-UNCHANGED-CONTROL-SETUP-HELD: control positive core
+  positive-on-withdrawn: REJECTED — E3LR-L2.V01-LATE-WATCHDOG-WITHDRAWAL-UNIT: unchanged record primary class applicability
+  watchdog-attribution: REJECTED — E3LR-L2.V01-LATE-WATCHDOG-WITHDRAWAL-UNIT: watchdog attribution
+  absent-variant: REJECTED — E3LR-L1.V03-LATE-RECORD-READ-THROW: record profile
+  foreign-withdrawal: REJECTED — E3LR-L2.V03-LATE-FOREIGN-PUBLICATION: foreign withdrawal allowed
+  foreign-replacement: REJECTED — E3LR-L2.V03-LATE-FOREIGN-PUBLICATION: foreign replacement allowed
+  setup-nonentry-no-diagnostic: REJECTED — E3LR-L4.V02-UNCHANGED-CONTROL-SETUP-NOT-ENTERED: branched control branch count
+  l1-watchdog-actor: REJECTED — E3LR-L1.V01-LATE-STOP: record mutation actor
+  l2-record-actor: REJECTED — E3LR-L2.V01-LATE-WATCHDOG-WITHDRAWAL-UNIT: lifecycle late-change actor
+  l3-record-actor: REJECTED — E3LR-L3.V01-LATE-MODE-POLICY-HELD: mode late-change actor
+  release-profile-mismatch: REJECTED — E3LR-L1.V01-LATE-STOP: late_setup_release_profile
+  readback-flag-false-token-present: REJECTED — E3LR-L1.V01-LATE-STOP: read_back_required
+  throw-readback-present: REJECTED — E3LR-L1.V03-LATE-RECORD-READ-THROW: throw must not claim read-back
+  stop-readback-missing: REJECTED — E3LR-L1.V01-LATE-STOP: missing read-back
+  l4-not-entered-plus-held: REJECTED — E3LR-L4.V02-UNCHANGED-CONTROL-SETUP-NOT-ENTERED/SETUP_READ_NOT_ENTERED: required/forbidden contradiction
+  l4-not-entered-with-release: REJECTED — E3LR-L4.V02-UNCHANGED-CONTROL-SETUP-NOT-ENTERED/SETUP_READ_NOT_ENTERED: required/forbidden contradiction
+  l4-entered-without-release: REJECTED — E3LR-L4.V02-UNCHANGED-CONTROL-SETUP-NOT-ENTERED: entered required
+  foreign-coordinates-not-different: REJECTED — E3LR-L2.V03-LATE-FOREIGN-PUBLICATION: foreign coordinates
+  no-live-token-with-withdrawal: REJECTED — E3LR-L2.V01-LATE-WATCHDOG-WITHDRAWAL-UNIT/NO_LIVE_PUBLICATION_TOKEN: required/forbidden contradiction
+  overlap-as-pass: REJECTED — E3LR-L2.V01-LATE-WATCHDOG-WITHDRAWAL-UNIT: lifecycle branch class
+  alternate-inherits-refused: REJECTED — E3LR-L1.V01-LATE-STOP: alternate presentation
+  alternate-missing-no-action: REJECTED — E3LR-L1.V01-LATE-STOP: alternate no-action
+  alternate-applies-change: REJECTED — E3LR-L1.V01-LATE-STOP: alternate both requires and replaces a token
+  final-state-label-as-observation: REJECTED — E3LR-L1.V01-LATE-STOP: final connected actual domain
+  temporal-token-removed: REJECTED — E3LR-L1.V01-LATE-STOP: late record temporal publication tokens
+  l3-not-exposed-claims-mode: REJECTED — E3LR-L3.V01-LATE-MODE-POLICY-HELD/MODE_TRANSITION_NOT_EXPOSED: required/forbidden contradiction
+  l4v01-not-awaited-claims-positive: REJECTED — E3LR-L4.V01-UNCHANGED-CONTROL-SETUP-HELD: control branch class
+  diagnostic-unbound: REJECTED — diagnostics not fully bound: missing ['UNVERIFIED-LATE-ATTRIBUTION']
+  new-setter: REJECTED — fixture public surface is not the v8 surface plus mode
+  checkpoint-invalid-state: REJECTED — fixture lifecycle full domain LR-LIFE-WATCHDOG-WITHDRAW-UNIT
+  v8-hash: REJECTED — v8 pin hash mismatch: qa/pos/designs/foundation-existing-only-startup-review-addendum-v8/README.md
+  v1-hash: REJECTED — v1 pin hash mismatch: evidence/e3-002-late-refresh-v1/proposal/README.md
+  requirements-hash: REJECTED — requirement hash mismatch: qa/pos/requirements/OWNER-MASTER-AUTHORITY.md

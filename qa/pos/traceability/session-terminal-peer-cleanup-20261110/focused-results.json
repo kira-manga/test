@@ -1,0 +1,44 @@
+{
+  "source_revision": "f87668ee574bff55594569d556fb82ac551be87a",
+  "command": ":ui:app:jvmTest --tests com.ukkera.pos.app.independent.sessiondenialv1.* --tests com.ukkera.pos.app.independent.sessionterminalv1.* --tests com.ukkera.pos.app.independent.sessionpresentationv1.* :ui:app:compileAndroidMain",
+  "platform": "Linux / JDK21",
+  "result": "BUILD SUCCESSFUL",
+  "elapsed": "2m15s",
+  "tasks": {
+    "total": 47,
+    "executed": 12,
+    "up_to_date": 35
+  },
+  "suites": 6,
+  "tests": 20,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "limits": "Existing frozen common/JVM session slices and affected Android source compilation. No new test or oracle was added. Direct injected failures at every changed controller call site, installed/native close, real Master/RPC and owner acceptance are not established.",
+  "xml": [
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.sessiondenialv1.PermissionDeniedIndependentCleanupFrozenSlicesTest.xml",
+      "sha256": "0caa003aee40b507a8f1d9d489720679b70c050c40ad7b0a2eabf69b7e9294da"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.sessiondenialv1.PermissionDeniedProtectedEvidenceFrozenSlicesTest.xml",
+      "sha256": "302189f3ccecadedfc1a7e7163083260292debe6cfd71192e0791e2c7e056550"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.sessionpresentationv1.FrozenOriginalPaymentRecoverySliceTest.xml",
+      "sha256": "741785dfb5f30a5428d266cbc9545dc0bbfee6b015699f4ca54ca74c06b261c8"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.sessionpresentationv1.SessionRuntimeFrozenPolicySlicesTest.xml",
+      "sha256": "e65386cd96c8e5e68465ec2890509feaed603f01ad547a2eaa9dc1c529ae6a78"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.sessionpresentationv1.SessionSensitivePresentationFrozenSlicesTest.xml",
+      "sha256": "6a135a9e77895c77441ff0ca78ff2d00901048a98c28dd72faa8f7085e49ccea"
+    },
+    {
+      "file": "TEST-com.ukkera.pos.app.independent.sessionterminalv1.TerminalUiFrozenSlicesTest.xml",
+      "sha256": "d6499d6170dc52dc5c9800e5f00d197b63ffe378330928f39e514fe25bc64247"
+    }
+  ]
+}

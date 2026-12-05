@@ -1,0 +1,21 @@
+{
+  "source_revision": "3f541913ec690116100628cb1cfede2c4b47f009",
+  "parent_revision": "96a9cc714c71c37e6e48d6a4c0274ab68ef421a4",
+  "files": [
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+      "git_blob": "8c4d9ea38805849b482d736b12af0dd89d0310df",
+      "sha256": "05bee785356e3b1c5e70797f3fc3f8c07770abf45f3fff761227b25f152ba50d"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeEnrollmentHistoryJoin.kt",
+      "git_blob": "5dba79d6ddbb9589402394edbb6b0ec54a5f1f7f",
+      "sha256": "35a87f26fc25ee54241aeaab98631d2328057123c50fdd465c761dac416d91df"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryScanner.kt",
+      "git_blob": "c83eb62a9dbd73df8bdeaeaa18f6157cb9a1200a",
+      "sha256": "011f30aa54f47baff16f374ecb3e694badea58cec76dcc203224b9db36f9e1c4"
+    }
+  ]
+}

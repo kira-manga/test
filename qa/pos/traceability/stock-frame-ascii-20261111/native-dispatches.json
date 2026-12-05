@@ -1,0 +1,45 @@
+{
+  "production_source_revision": "1bc40ebaadd56639c0378b9f19b848934358c3ff",
+  "condition": "Stock-frame writer maps verified ASCII code units directly to identical UTF8 bytes; every nonASCII value retains the original strict encoder, including malformed-surrogate refusal. Reader maps verified nonnegative bytes directly to identical ASCII scalars; every high-bit byte retains the original strict decoder. NUL refusal, byte-length bounds, cursors, tags, canonical frames/digests, authority/custody, frozen executor/assertions and original unsplit shared30000-ms native work budget remain unchanged.",
+  "dispatch_count": 1,
+  "maximum_dispatches": 1,
+  "android_api": 35,
+  "android_abi": "x86_64",
+  "aot_compile": true,
+  "native_budget_millis": 30000,
+  "native_budget_extended_renewed_or_split": false,
+  "auxiliary_visibility": "PUBLIC",
+  "checks": "PASS_EXISTING_DATABASE_INVENTORY_SALES_REGRESSIONS_AND_ANDROID_BOTH_IOS_DB_COMPILATION",
+  "packaging": "PASS_CLEAN_SIGNED_PAIR_FATAL_LINT",
+  "predecessor_run_id": 42941979749,
+  "predecessor_result": "FAIL_PROCESS_EXIT_AFTER_NATIVE_ADOPTION_CAPTURE_UNOBSERVED",
+  "limits": "Canonical representation work reduction supported by the recovered managed-stack sample, not a proven exit cause or native fix. All unknown originals stay unresolved. Required independent source review and byte/negative qualification, whole native workflow/platform/Epic and owner acceptance remain open.",
+  "check_totals": {
+    "tests": 1837,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2
+  },
+  "dex_preparation": "PASS",
+  "app_sha256": "b82fb982105703d2910073070ff664e5a00d12fd3b52021b5f4b9f8e312fba8b",
+  "app_bytes": 34267822,
+  "executor_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "executor_bytes": 5406403,
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "auxiliary_snapshot_revision": "2f8b17e2e5d07a7c09adf90110c881ac20b218fd",
+  "dispatch_status": "EXACT_RUN_IDS_BOUND",
+  "android_run": {
+    "run_id": 42945521251,
+    "url": "https://github.com/kira-manga/test/actions/runs/42945521251",
+    "status": "in_progress",
+    "conclusion": null,
+    "head_sha": "2f8b17e2e5d07a7c09adf90110c881ac20b218fd"
+  },
+  "apple_run": {
+    "run_id": 42945528804,
+    "url": "https://github.com/kira-manga/test/actions/runs/42945528804",
+    "status": "in_progress",
+    "conclusion": null,
+    "head_sha": "2f8b17e2e5d07a7c09adf90110c881ac20b218fd"
+  }
+}

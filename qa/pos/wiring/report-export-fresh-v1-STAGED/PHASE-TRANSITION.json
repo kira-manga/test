@@ -1,0 +1,58 @@
+{
+  "schema": "source-aware-independent-executor-phase-transition/v1",
+  "created_utc": "2026-10-24T18:31:43.634694+00:00",
+  "status": "EXECUTOR_WIRING_PLANNING_ONLY_NOT_EXECUTED",
+  "original_authority": "/root/projects/ukkera/ukkera-pos-agent-handoff-2026-10-21",
+  "assignment_from": "/root",
+  "executor": "/root/qa_auth",
+  "designer": "/root/qa_export_fresh",
+  "ownership": {
+    "report_command_read_csv_implementer": "/root",
+    "native_export_gateway_ui_implementer": "/root/app_shell",
+    "other_source_domain_implementers": "Apply explicit component ownership per eventual execution; no inference from test suite name",
+    "designer": "/root/qa_export_fresh",
+    "executor": "/root/qa_auth"
+  },
+  "executor_not_report_export_implementer": true,
+  "executor_not_frozen_report_export_designer": true,
+  "prior_source_awareness": "Existing commerce executor context has already inspected other production sources. No source-blind claim for this executor. No report-export source inspection for this assignment occurred before this transition.",
+  "freeze": {
+    "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/FREEZE-MANIFEST.json",
+    "sha256": "5229c64b140b9c93a76d4c1c06109b5ab06af2492ec98657b7548f937250c5fc",
+    "bytes": 13794,
+    "mode": "0o400"
+  },
+  "frozen_version": "report-export-fresh-v1.1-amendment-1",
+  "frozen_counts": {
+    "cases": 95,
+    "actions": 450,
+    "substeps": 803,
+    "assertions": 453,
+    "original_scenarios": 141,
+    "engineering_gates": 79,
+    "platform_pairs": 25
+  },
+  "source_at_assignment": {
+    "last_verified_source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+    "status": "HISTORICAL_ASSIGNMENT_BASELINE_NOT_A_TESTED_SOURCE_FOR_THIS_WIRING",
+    "future_execution_must_capture_new_exact_combined_source": true
+  },
+  "candidate_export_stage": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/",
+  "candidate_status_at_assignment": "STAGED_PENDING_REVIEW_NOT_INTEGRATED_NOT_RUNNABLE_ACCEPTANCE",
+  "allowed_reads": "Frozen report-export requirements/public contracts, production source and sealed export stage inputs only for harness/public-boundary wiring. Any expectations remain exact frozen inputs.",
+  "allowed_writes": "/root/projects/ukkera/ukkera-pos-independent-qa/wiring/report-export-fresh-v1-STAGED",
+  "not_authorized": [
+    "new design/oracles/expected outcomes or amendments",
+    "frozen input writes",
+    "production/evaluator/shared-root edits",
+    "builds/application execution/dependencies/network",
+    "central implementation or verification",
+    "traceability/evidence import",
+    "delegation"
+  ],
+  "all_cases_assertions_execution_status": "NOT_RUN",
+  "complete_case_assertion_scenario_passes": 0,
+  "central": "HELD_PENDING_OWNER_HANDS_ON_AND_EXPLICIT_APPROVAL",
+  "scope": "LOCAL_ONLY",
+  "isolation": "Instruction-enforced executor boundary; not OS sandbox and not fresh-source-blind design."
+}

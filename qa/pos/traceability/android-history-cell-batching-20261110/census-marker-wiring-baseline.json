@@ -1,0 +1,14 @@
+{
+  "predecessor_revision": "f999fe36d55279a9268901239c8e602bb6c85724",
+  "helper_sha256": "3862b345e086b15b1d9207737cdb1022c6718621f3618562c0c49968b66d0e08",
+  "classification": "Test-executor census marker classification defect; original expected application set and every prior assertion remain unchanged. No independent review is claimed.",
+  "source_evidence": [
+    "AndroidSelfOwnedHistoryReadStorage.enqueueTraversal emits CENSUS root streams for all NativeHistoryTableV2.entries.",
+    "Stream.next emits PASS_END with its table for every root stream, including empty tables.",
+    "NativeHistoryPhysicalReadProfileV2.applicationTables filters entries by application.",
+    "AosfNativeCut.readCut added every CENSUS PASS_END to complete, then required equality with applicationTables only.",
+    "The failed native execution reached traversal end and returned actual native close, exposing this previously unreached assertion."
+  ],
+  "planned_wiring": "Record all CENSUS completion markers in a separate all-tables set; add only application-table markers to the pre-existing complete set. Preserve its exact expected application-table set/assertion, all counts/fingerprints and ACK class. Add a separate equality check against all NativeHistoryTableV2.entries to prevent missing any history/native table census.",
+  "watchdog": "Same original 30000-ms runRoomWork budget, unchanged."
+}

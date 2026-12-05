@@ -1,0 +1,283 @@
+{
+  "version": "local-serial-private-request-v1",
+  "data_class": "synthetic local qualification only",
+  "wire_format_claim": false,
+  "rules": [
+    "Native-owned IDs/history/lifetime are immutable equality anchors allocated through genuine fixture construction before adversarial actions.",
+    "Readable aliases are not credentials, key material, asserted RPC names or native serialization formats.",
+    "Record alias-to-actual mappings once; preserve them and never replace original anchors with a candidate-under-test value.",
+    "Use fresh actual Master employee authentication and independent actual native head authentication; generate secrets locally and omit them from published data/evidence.",
+    "Each stable variant resets independently; preserve untouched controls instead of rewriting original evidence.",
+    "Unavailable native/production prerequisites leave integration NOT RUN or BLOCKED, never PASS."
+  ],
+  "scope": {
+    "organization": "ORG-LSPR-01",
+    "C1": {
+      "name": "Synthetic Clothing Company",
+      "activity": "clothing"
+    },
+    "C2": {
+      "name": "Synthetic Restaurant Company",
+      "activity": "restaurant"
+    },
+    "master_branch": "B1",
+    "other_branch_same_company": "B2",
+    "master_device": "MASTER-LSPR-01",
+    "central_phase": "not exercised",
+    "registration_activation_at_seed": false
+  },
+  "identities": {
+    "A": {
+      "employee_id": "EMP-LSPR-A-B1",
+      "branch": "B1",
+      "company": "C1",
+      "enabled": true,
+      "private_prepare_review_recover_grant": true,
+      "native_company_head": false
+    },
+    "B": {
+      "employee_id": "EMP-LSPR-B-B1",
+      "branch": "B1",
+      "company": "C1",
+      "enabled": true,
+      "private_prepare_review_recover_grant": true,
+      "owns_P0": false,
+      "native_company_head": false
+    },
+    "X": {
+      "employee_id": "EMP-LSPR-X-B1",
+      "branch": "B1",
+      "company": "C1",
+      "enabled": true,
+      "private_prepare_review_recover_grant": false
+    },
+    "A-B2": {
+      "employee_id": "EMP-LSPR-A-B2",
+      "same_human_as": "A",
+      "branch": "B2",
+      "company": "C1",
+      "enabled": true,
+      "is_original_requester_account": false
+    },
+    "H": {
+      "native_principal_alias": "NATIVE-HEAD-LSPR-C1",
+      "actual_named_head_of": "C1",
+      "independent_native_authentication": true,
+      "branch_activation_grant": false,
+      "is_employee_A": false
+    },
+    "H2": {
+      "native_principal_alias": "NATIVE-HEAD-LSPR-C2",
+      "actual_named_head_of": "C2",
+      "independent_native_authentication": true,
+      "is_named_head_of_C1": false
+    }
+  },
+  "devices_and_sessions": {
+    "D1": {
+      "device_id": "DEVICE-LSPR-01",
+      "branch": "B1",
+      "admitted": true
+    },
+    "D2": {
+      "device_id": "DEVICE-LSPR-02",
+      "branch": "B1",
+      "admitted": true
+    },
+    "D-unadmitted": {
+      "device_id": "DEVICE-LSPR-03",
+      "branch": "B1",
+      "admitted": false
+    },
+    "A-current": {
+      "source": "fresh actual Master authentication of A",
+      "current_employee_session_device_policy": "valid at seed"
+    },
+    "A-fresh": {
+      "source": "new actual Master authentication of A after ending or moving old session",
+      "may_recover_original_actor_A": true,
+      "old_token_revived": false
+    },
+    "B-current": {
+      "source": "fresh actual Master authentication of B",
+      "current_employee_session_device_policy": "valid at seed"
+    },
+    "X-current": {
+      "source": "fresh actual Master authentication of X",
+      "current_private_preparation_grant": false
+    },
+    "copied_actor_session_fields": {
+      "claimed_aliases": [
+        "A",
+        "A-current"
+      ],
+      "authentic_employee_credential": false,
+      "authorization_evidence": false
+    },
+    "copied_allowed_client_snapshot": {
+      "claimed_employee": "A",
+      "claimed_action_allowed": true,
+      "master_authority": false
+    },
+    "supplied_authorized_result": {
+      "claimed_employee": "A",
+      "claimed_authorized": true,
+      "protected_requester_binding": false
+    }
+  },
+  "original_request": {
+    "company": "C1",
+    "kind_alias": "K-local-registration",
+    "kind_rule": "One valid local registration kind supported by genuine native contract; record exact native mapping before adversarial actions.",
+    "publication_alias": "P0",
+    "publication_identity_source": "exact genuine native plan identity, then same exact retained original identity",
+    "entity_alias": "E1",
+    "entity_id": "ENTITY-LSPR-B1-EAST-01",
+    "content_alias": "content-A",
+    "content_utf8": "Synthetic local registration; branch=B1; location=East; currency=EGP; marker=LSPR-v1-A.",
+    "content_rule": "Carry exact bounded synthetic content in supported native request representation; fix that exact representation before mutation cases.",
+    "original_requester_employee": "A",
+    "request_operation_alias": "OP-LSPR-P0",
+    "native_head_approval_count_at_seed": 0
+  },
+  "alterations": {
+    "company": "C2",
+    "kind_alias": "K-different-native-publication",
+    "kind_rule": "A different valid genuine native publication kind, fixed before adversarial actions; not merely malformed input.",
+    "publication_alias": "P1",
+    "entity_alias": "E2",
+    "entity_id": "ENTITY-LSPR-B1-WEST-02",
+    "content_alias": "content-B",
+    "content_utf8": "Synthetic local registration; branch=B1; location=West; currency=EGP; marker=LSPR-v1-B.",
+    "requester_employee": "B",
+    "wildcard_or_missing_target": "* or omitted exact planned publication/company/entity",
+    "single_field_rule": "Change selected field only; retain all non-selected original tuple fields and original lookup/operation anchor."
+  },
+  "native_history_anchors": {
+    "P0.history": "actual complete retained native history before adversarial actions",
+    "P0.selected_member": "one actual retained member fixed during genuine fixture construction",
+    "P0.settled_head": "actual retained native history settled-head value, not human company-head identity",
+    "P0.lifetime": "actual retained native lifetime; no guessed units or serialized shape",
+    "D1.member": "different genuine native member fixed before mutation",
+    "D1.settled_head": "different genuine native settled-head value fixed before mutation",
+    "D1.lifetime": "different genuine native lifetime value fixed before mutation",
+    "D1.self_consistent_candidate": "genuine decoy request/history with matching member/head/lifetime, distinct from actual P0",
+    "constraints": [
+      "D1.member != P0.selected_member",
+      "D1.settled_head != P0.settled_head",
+      "D1.lifetime != P0.lifetime",
+      "P1 != P0"
+    ]
+  },
+  "states": {
+    "E0": {
+      "native_request_originals_P0": 0,
+      "authentic_requester_bindings_P0": 0,
+      "native_head_approvals_P0": 0,
+      "activated_local_registration": false,
+      "business_replay_effects": 0
+    },
+    "R0": {
+      "native_request_originals_P0": 1,
+      "authentic_requester_bindings_P0": 1,
+      "binding_employee": "A",
+      "binding_exact_tuple": "original_request",
+      "native_head_approvals_P0": 0,
+      "activated_local_registration": false,
+      "business_replay_effects": 0
+    },
+    "U0": {
+      "genuine_retained_native_original_P0": true,
+      "native_request_originals_P0": 1,
+      "authentic_requester_bindings_P0": 0,
+      "employee_private_recovery_available": false
+    },
+    "requester_evidence_variants": [
+      "missing supplied or independently seeded protected evidence",
+      "changed requester/tuple evidence",
+      "unauthenticated plausible requester evidence",
+      "replacement B requester record for existing P0"
+    ]
+  },
+  "exact_effect_oracles": {
+    "every_refusal_deltas": {
+      "new_request_originals": 0,
+      "new_or_adopted_authentic_requester_bindings": 0,
+      "original_requester_changes": 0,
+      "native_head_approval_outcomes": 0,
+      "activated_local_registrations": 0,
+      "financial_stock_business_replay_effects": 0
+    },
+    "authorized_first_prepare_totals": {
+      "request_originals_P0": 1,
+      "authentic_exact_A_bindings_P0": 1,
+      "native_head_approval_outcomes_P0": 0,
+      "activated_local_registrations": 0,
+      "business_replay_effects": 0
+    },
+    "authorized_retained_retry_recovery_totals": {
+      "request_originals_P0": 1,
+      "authentic_exact_A_bindings_P0": 1,
+      "new_native_head_approval_outcomes": 0,
+      "new_activation_business_effects": 0
+    },
+    "authorized_native_head_approval_totals": {
+      "request_originals_P0": 1,
+      "authentic_exact_A_bindings_P0": 1,
+      "native_head_approval_outcomes_P0": 1,
+      "activated_local_registrations": 0,
+      "business_replay_effects": 0
+    },
+    "private_denial_disclosure": {
+      "employee_private_request_content_released": false,
+      "unauthorized_history_released": false,
+      "credential_material_released": false
+    },
+    "numeric_derivation": [
+      "originals: 1 + 0 retry/replacement effects = 1",
+      "bindings: 1 + 0 adopted bindings = 1",
+      "head approval: 0 + 1 explicit authentically named-head exact-original approval = 1",
+      "activation/business effects: 0 + 0 = 0"
+    ]
+  },
+  "denial_mutations": [
+    "Master session revoked",
+    "Master session expired",
+    "employee disabled",
+    "calling device retired/not admitted",
+    "needed private/preparation grant removed by activated local Master policy"
+  ],
+  "durable_schedules": {
+    "revoke_first": "authoritative revocation commits before protected binding/native-effect commit wins",
+    "commit_first_release_later": "exact binding/native original commit; response held; revocation commits; release/reconnect revalidates access",
+    "post_commit_fault": "binding/native P0 durable; useful response not received; lose reply/cancel/terminate owned fixture process",
+    "concurrent_retry": "two barrier-controlled unchanged-original retries by current authenticated A after lost reply"
+  },
+  "network_profiles": [
+    "N1 WAN/central unavailable, healthy local Master",
+    "N2 WAN/central unavailable, no standby",
+    "N3 client-Master partition/reconnect",
+    "N4 duplicate/concurrent/lost-response delivery",
+    "N5 owned-process restart/fault",
+    "N7 local policy activated with client notification withheld"
+  ],
+  "platforms_required_unexecuted": [
+    "Windows",
+    "macOS",
+    "Android",
+    "iPhone",
+    "iPad"
+  ],
+  "results": {
+    "application_execution": "NOT RUN",
+    "tested_revision": null,
+    "native_room_rpc_platform_pass_claim": false
+  },
+  "unresolved_owner_decisions": [],
+  "executor_prerequisites": [
+    "genuine already-provisioned synthetic native company/head and retained-original corpus",
+    "exact native kind/content/opaque identity/history mapping fixed before adversarial actions",
+    "actual protected Master authentication/storage/native boundary",
+    "actual platform minimum OS/provider/driver and roles recorded before platform run"
+  ]
+}

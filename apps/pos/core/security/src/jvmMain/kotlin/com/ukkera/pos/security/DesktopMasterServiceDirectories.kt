@@ -12,20 +12,25 @@ public object DesktopMasterServiceDirectories {
     private const val WINDOWS_NAME = "UkkeraPOSMasterSetup"
     private const val MAC_NAME = "com.ukkera.pos.master-setup"
 
-    public fun setup(service: SelfOwnedInstalledIdentityTargetV2): Path = when (service) {
-        is SelfOwnedWindowsPackagedServiceIdentityV2, is SelfOwnedWindowsServiceIdentityV2 -> windows(service)
-        is SelfOwnedMacServiceIdentityV2 -> mac(service)
+    public fun setup(service: SelfOwnedInstalledIdentityTargetV2): Path = setup(service, "")
+
+    public fun setupTraining(service: SelfOwnedInstalledIdentityTargetV2, slot: LocalTrainingCompositionSlot): Path =
+        setup(service, "-" + slot.name.lowercase().replace('_', '-'))
+
+    private fun setup(service: SelfOwnedInstalledIdentityTargetV2, suffix: String): Path = when (service) {
+        is SelfOwnedWindowsPackagedServiceIdentityV2, is SelfOwnedWindowsServiceIdentityV2 -> windows(service, WINDOWS_NAME + suffix)
+        is SelfOwnedMacServiceIdentityV2 -> mac(service, MAC_NAME + suffix)
         else -> selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
     }
 
-    private fun windows(service: SelfOwnedInstalledIdentityTargetV2): Path {
+    private fun windows(service: SelfOwnedInstalledIdentityTargetV2, name: String): Path {
         WindowsOriginalNative.requireSupported()
         WindowsOriginalNative.requireNoImpersonation()
         val (serviceSid, accountSid) = WindowsSelfOwnedSigningKey.serviceCoordinates(service)
         WindowsSelfOwnedSigningKey.requireService(service, serviceSid, accountSid)
         val programData = System.getenv("ProgramData")?.takeIf { it.length >= 3 && it[1] == ':' }
             ?: selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
-        val path = programData.trimEnd('\\') + "\\" + WINDOWS_NAME
+        val path = programData.trimEnd('\\') + "\\" + name
         val files = WindowsMasterFiles(path, serviceSid, accountSid)
         if (files.observe(path) == null) WindowsOriginalNative.desktopCreateDirectory(path, accountSid, serviceSid)
         val stamp = files.observe(path) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
@@ -35,12 +40,12 @@ public object DesktopMasterServiceDirectories {
         return Path.of(path)
     }
 
-    private fun mac(service: SelfOwnedMacServiceIdentityV2): Path {
+    private fun mac(service: SelfOwnedMacServiceIdentityV2, name: String): Path {
         MacOriginalNative.requireSupported()
         if (MacInstalledApplicationIdentity.captureService(service) !is SelfOwnedInstalledIdentityResultV2.Data) {
             selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
         }
-        val path = Path.of(System.getProperty("user.home"), "Library", "Application Support", MAC_NAME)
+        val path = Path.of(System.getProperty("user.home"), "Library", "Application Support", name)
         if (MacOriginalNative.lstat(path) == null) MacOriginalNative.mkdir(path)
         val stamp = MacOriginalNative.lstat(path) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         if (!stamp.isDirectory || stamp.uid != MacOriginalNative.effectiveUid() || (stamp.mode and 0x1ff) != MacOriginalNative.DIRECTORY_MODE) {

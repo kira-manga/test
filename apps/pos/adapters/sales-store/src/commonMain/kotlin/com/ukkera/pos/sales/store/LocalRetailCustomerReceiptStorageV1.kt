@@ -12,7 +12,6 @@ import com.ukkera.pos.database.StoredAggregate
 import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.database.semanticDigest
 import com.ukkera.pos.recovery.RecoveryResourceKey
-import com.ukkera.pos.sales.ReceiptEntitlement
 import com.ukkera.pos.sales.SalesSnapshotBinding
 import com.ukkera.pos.sales.SalesSnapshotCodec
 import com.ukkera.pos.sales.SalesSnapshotKind
@@ -44,44 +43,45 @@ internal suspend fun readRetailCustomerReceiptOriginalSource(view: CommandReadVi
     val sale = readReturnSaleSource(view, saleId)
     val prices = sale.priceSources
     if (prices?.value?.normalizedStock != true) throw LocalRetailCustomerReceiptOriginalUnsupported()
-    val finalize = requireNormalizedReturnSaleSource(view, sale.sale.stored, sale.sale.value, prices.value)
-    val key = LocalSalesStoreProfile.key(LocalSalesStoreProfile.ENTITLEMENT_KIND, saleId)
-    val row = finalize.writeRow(key) ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
+    val finalize = sale.normalizedFinalize ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
+    return retailCustomerReceiptOriginalSource(sale, finalize) { row -> commerceRecordOriginal(view, row, finalize) }
+}
+
+/** Close the SALE, initial entitlement and producer link in one actual Finalize traversal.
+ * The caller qualifies the complete normalized producer. Both live and historical use
+ * the original AFTER, independent of any current return or entitlement update. */
+internal suspend fun retailCustomerReceiptOriginalSource(sale: LocalReturnSaleCut,
+    finalize: RetainedStreamedCommand,
+    recordEntitlement: suspend (StoredAggregate) -> Unit = {},
+): LocalRetailCustomerReceiptOriginalSource {
+    val original = finalize.identity
+    val value = sale.sale.value
+    val scope = original.scope
+    val key = LocalSalesStoreProfile.key(LocalSalesStoreProfile.ENTITLEMENT_KIND, value.id)
+    val linkKey = commerceLinkKey(key)
+    val observedSale = sale.sale.stored
+    val writes = finalize.writeRows(observedSale.key, key, linkKey)
+    val saleWrite = writes[observedSale.key] ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
+    requireLocalSalesSource(saleWrite.revision == observedSale.revision && saleWrite.schema == observedSale.schema &&
+        saleWrite.payload == observedSale.payload && saleWrite.digest == observedSale.digest)
+    val row = writes[key] ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
     requireLocalSalesSource(row.key == key && row.revision == Revision(1) &&
         row.schema == LocalSalesStoreProfile.schema(key.kind) && sha256(row.payload.copyBytes()) == row.digest)
     val initial = validateLocalSalesSource {
         SalesSnapshotCodec.decodeReceiptEntitlement(row.text(),
-            SalesSnapshotBinding(SalesSnapshotKind.RECEIPT_ENTITLEMENT, view.scope, saleId, Revision(0)))
+            SalesSnapshotBinding(SalesSnapshotKind.RECEIPT_ENTITLEMENT, scope, value.id, Revision(0)))
     }
     // Both images are the immutable Finalize AFTER. The current entitlement link may
     // have advanced with later returns and must not supply original-sale provenance.
-    val linkKey = commerceLinkKey(key)
-    val linkRow = finalize.writeRow(linkKey) ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
+    val linkRow = writes[linkKey] ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
     requireLocalSalesSource(linkRow.key == linkKey && linkRow.revision == Revision(1) &&
         linkRow.schema == commerceLinkSchema() && sha256(linkRow.payload.copyBytes()) == linkRow.digest)
     val link = decodeLocalSalesSource(linkRow.payload, CommerceRowLinkV2.serializer())
     val producer = finalize.identity.producer
-    requireLocalSalesSource(link.scope == view.scope && link.kind == key.kind && link.id == key.id &&
+    requireLocalSalesSource(link.scope == scope && link.kind == key.kind && link.id == key.id &&
         link.generation == row.revision && link.digest == row.digest && link.operationId == producer.operationId &&
         link.actorId == producer.originalActorId && link.command == producer.command.name &&
         link.version == producer.command.version && link.semanticDigest == producer.semanticDigest)
-    requireCommerceWrite(finalize, row)
-    requireCommerceWrite(finalize, linkRow)
-    commerceRecordOriginal(view, row, finalize)
-    return retailCustomerReceiptOriginalSource(sale, LocalSalesRow(row, initial), finalize)
-}
-
-/**
- * Literal immutable-source builder shared with dedicated history. The caller separately
- * qualifies the complete normalized Finalize producer and historical/current authority.
- * This reads only the genuine supplied original and derives its resources; no view, authority
- * object, fabricated initial entitlement or caller-selected resource expectation is created.
- */
-internal suspend fun retailCustomerReceiptOriginalSource(sale: LocalReturnSaleCut,
-    initialEntitlement: LocalSalesRow<ReceiptEntitlement>,
-    finalize: RetainedStreamedCommand): LocalRetailCustomerReceiptOriginalSource {
-    val original = finalize.identity
-    val value = sale.sale.value
     val request = LocalCollectionStockCodecV2.decode(finalize.normalized) as? LocalCollectionStockRequestV2.Finalize
         ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.INVALID)
     requireLocalSalesSource(sale.priceSources?.value?.normalizedStock == true && original.scope == value.scope &&
@@ -93,19 +93,13 @@ internal suspend fun retailCustomerReceiptOriginalSource(sale: LocalReturnSaleCu
         sale.sale.stored.schema == LocalSalesStoreProfile.schema(LocalSalesStoreProfile.SALE_KIND) &&
         sha256(sale.sale.stored.payload.copyBytes()) == sale.sale.stored.digest &&
         sale.sale.stored.text() == SalesSnapshotCodec.encodePaidSale(value) &&
-        initialEntitlement.stored.key == LocalSalesStoreProfile.key(LocalSalesStoreProfile.ENTITLEMENT_KIND, value.id) &&
-        initialEntitlement.stored.revision == Revision(1) && initialEntitlement.value.revision == Revision(0) &&
-        initialEntitlement.stored.schema == LocalSalesStoreProfile.schema(LocalSalesStoreProfile.ENTITLEMENT_KIND) &&
-        initialEntitlement.value.scope == original.scope && initialEntitlement.value.saleId == value.id &&
-        SalesSnapshotCodec.encodePaidSale(initialEntitlement.value.sale) == SalesSnapshotCodec.encodePaidSale(value) &&
-        initialEntitlement.stored.text() == SalesSnapshotCodec.encodeReceiptEntitlement(initialEntitlement.value) &&
-        sha256(initialEntitlement.stored.payload.copyBytes()) == initialEntitlement.stored.digest)
-    requireCommerceWrite(finalize, sale.sale.stored)
-    requireCommerceWrite(finalize, initialEntitlement.stored)
+        initial.revision == Revision(0) && initial.scope == scope && initial.saleId == value.id &&
+        SalesSnapshotCodec.encodePaidSale(initial.sale) == SalesSnapshotCodec.encodePaidSale(value) &&
+        row.text() == SalesSnapshotCodec.encodeReceiptEntitlement(initial))
     val result = LocalSalesResultCodec.decode(finalize.result) as? LocalSalesResultV1.Applied
         ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.INVALID)
     requireLocalSalesSource(result.action == LocalSalesAction.SALE_FINALIZED && result.documentId == value.id)
-    val portions = initialEntitlement.value.cursors.sortedBy { it.portionId.value }.map {
+    val portions = initial.cursors.sortedBy { it.portionId.value }.map {
         requireLocalSalesSource(it.originalQuantity == it.remainingQuantity && it.originalQuantity.scaled > 0)
         LocalRetailCustomerReceiptPortionV1(it.portionId, it.originalQuantity)
     }
@@ -113,13 +107,14 @@ internal suspend fun retailCustomerReceiptOriginalSource(sale: LocalReturnSaleCu
     requireLocalSalesSource(portions.size == value.quote.lines.size && portions.all { portion ->
         value.quote.lines.singleOrNull { it.portionId == portion.portionId }?.quantity == portion.quantity
     })
-    val proof = initialReturnEntitlementSourceCut(sale, initialEntitlement.stored, finalize)
+    val proof = initialReturnEntitlementSourceCut(sale, row, finalize)
     val coordinates = LocalRetailCustomerReceiptSaleSourceV1(LocalRetailCustomerReceiptProfileV1.SOURCE_SCHEMA,
         LocalSalesScope.from(original.scope), value.id, value.orderId, value.collectorId, sale.sale.stored.revision,
         sale.sale.stored.schema, sale.sale.stored.digest, original.producer.operationId,
         original.producer.originalActorId, original.producer.command.name, original.producer.command.version,
         original.producer.semanticDigest, original.assignmentId, original.authorityEpoch, original.sequence,
         original.recordedAt)
+    recordEntitlement(row)
     return LocalRetailCustomerReceiptOriginalSource(coordinates, portions, proof.recoveryResources)
 }
 
@@ -131,7 +126,7 @@ internal suspend fun findRetailCustomerReceiptHead(view: CommandReadView,
     val row = view.aggregate(retailCustomerReceiptHeadKey(saleId))
     val owner = view.claim(retailCustomerReceiptHeadClaim(saleId))
     val indexed = retailCustomerReceiptMembership(view, saleId)
-    val retainedEvents = retailCustomerReceiptEventMembership(view, saleId)
+    val retainedEvents = readRetailCustomerReceiptEventMembership(view, saleId)
     if (row == null) {
         // A row/source/index survivor is incomplete evidence, never an absent observation.
         requireLocalSalesSource(owner == null && indexed.isEmpty() && retainedEvents.isEmpty())
@@ -139,13 +134,15 @@ internal suspend fun findRetailCustomerReceiptHead(view: CommandReadView,
     }
     requireLocalSalesSource(owner == saleId && row.key == retailCustomerReceiptHeadKey(saleId))
     val head = retailCustomerReceiptHeadImage(row.revision, row.schema, row.payload, row.digest, view.scope, original)
-    requireLocalSalesSource(indexed == head.value.eventOperationIds.toSet() && retainedEvents == indexed)
+    requireLocalSalesSource(indexed == head.value.eventOperationIds.toSet() && retainedEvents.keys == indexed)
     val events = mutableListOf<LocalSalesRow<LocalRetailCustomerReceiptEventV1>>()
     val resources = original.recoveryResources.toMutableSet()
     var previous: LocalSalesRow<LocalRetailCustomerReceiptEventV1>? = null
     for ((ordinal, operationId) in head.value.eventOperationIds.withIndex()) {
-        val event = readRetailCustomerReceiptEventRow(view, operationId, original)
+        val event = retainedEvents.getValue(operationId)
+        requireLocalSalesSource(view.claim(retailCustomerReceiptEventClaim(operationId)) == saleId)
         val value = event.value
+        requireRetailCustomerReceiptEventValue(operationId, event.stored.schema, value, original)
         requireLocalSalesSource(value.after.headRevision == Revision(ordinal.toLong() + 1) &&
             value.after.eventOperationIds == head.value.eventOperationIds.take(ordinal + 1) &&
             value.beforeHeadOperationId == previous?.value?.operationId && value.beforeEventDigest == previous?.stored?.digest)
@@ -198,8 +195,8 @@ private suspend fun retailCustomerReceiptMembership(view: CommandReadView, saleI
  * head/claim locators. Missing capability is unavailable, never an empty or partial census.
  * Every selected point still has to match its exact native locator and canonical source.
  */
-private suspend fun retailCustomerReceiptEventMembership(view: CommandReadView,
-    saleId: DomainId): Set<OperationId> {
+private suspend fun readRetailCustomerReceiptEventMembership(view: CommandReadView,
+    saleId: DomainId): Map<OperationId, LocalSalesRow<LocalRetailCustomerReceiptEventV1>> {
     val members = view.retailCustomerReceiptEventMembership(saleId)
         ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
     requireLocalSalesSource(members.size <= LocalRetailCustomerReceiptProfileV1.MAX_EVENTS &&
@@ -207,7 +204,7 @@ private suspend fun retailCustomerReceiptEventMembership(view: CommandReadView,
             it.revision == Revision(1) && it.schema == LocalRetailCustomerReceiptProfileV1.EVENT_SCHEMA } &&
         members.map { it.key }.distinct().size == members.size &&
         members.zipWithNext().all { (first, second) -> first.key.id.value < second.key.id.value })
-    val operations = mutableSetOf<OperationId>()
+    val events = linkedMapOf<OperationId, LocalSalesRow<LocalRetailCustomerReceiptEventV1>>()
     for (member in members) {
         val row = view.aggregate(member.key) ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
         requireLocalSalesSource(row.key == member.key && row.revision == member.revision &&
@@ -215,9 +212,10 @@ private suspend fun retailCustomerReceiptEventMembership(view: CommandReadView,
         val event = retailCustomerReceiptEventMembershipValue(row.key, row.revision, row.schema,
             row.payload, row.digest, view.scope)
         requireLocalSalesSource(event.after.source.saleId == saleId &&
-            member.key == retailCustomerReceiptEventKey(event.operationId) && operations.add(event.operationId))
+            member.key == retailCustomerReceiptEventKey(event.operationId) && event.operationId !in events)
+        events[event.operationId] = LocalSalesRow(row, event)
     }
-    return operations.toSet()
+    return events
 }
 
 /** Shared canonical EVENT decoder; complete event producers/chronology are joined separately. */
@@ -248,21 +246,19 @@ internal fun retailCustomerReceiptHeadImage(generation: Revision, schema: String
     return LocalRetailCustomerReceiptHeadImage(generation, schema, payload, digest, value)
 }
 
-private suspend fun readRetailCustomerReceiptEventRow(view: CommandReadView, operationId: OperationId,
-    original: LocalRetailCustomerReceiptOriginalSource): LocalSalesRow<LocalRetailCustomerReceiptEventV1> {
-    val key = retailCustomerReceiptEventKey(operationId)
-    val row = view.aggregate(key) ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
-    requireLocalSalesSource(row.key == key && row.revision == Revision(1) && row.schema == LocalRetailCustomerReceiptProfileV1.EVENT_SCHEMA &&
-        sha256(row.payload.copyBytes()) == row.digest && view.claim(retailCustomerReceiptEventClaim(operationId)) == original.coordinates.saleId)
-    val event = retailCustomerReceiptEventValue(operationId, row.schema, row.payload, row.digest, original)
-    return LocalSalesRow(row, event)
-}
-
 /** Pure event/schema/digest invariants; historical callers still join actual original writes. */
 internal fun retailCustomerReceiptEventValue(operationId: OperationId, schema: String, payload: StoredBytes,
     digest: PayloadDigest, original: LocalRetailCustomerReceiptOriginalSource): LocalRetailCustomerReceiptEventV1 {
     requireLocalSalesSource(schema == LocalRetailCustomerReceiptProfileV1.EVENT_SCHEMA && sha256(payload.copyBytes()) == digest)
     val event = decodeLocalSalesSource(payload, LocalRetailCustomerReceiptEventV1.serializer(), LocalRetailCustomerReceiptProfileV1.MAX_ROW_BYTES)
+    requireRetailCustomerReceiptEventValue(operationId, schema, event, original)
+    return event
+}
+
+/** Reuse the decoded event only after the same protected loan matched its real
+ * locator, row and digest. This still checks the whole source and event identity. */
+private fun requireRetailCustomerReceiptEventValue(operationId: OperationId, schema: String,
+    event: LocalRetailCustomerReceiptEventV1, original: LocalRetailCustomerReceiptOriginalSource) {
     val head = event.after
     requireLocalSalesSource(event.schema == schema && event.operationId == operationId && event.actorId == event.authorization.actorId &&
         event.authorization.generation.value < Long.MAX_VALUE && head.source == original.coordinates &&
@@ -284,7 +280,6 @@ internal fun retailCustomerReceiptEventValue(operationId: OperationId, schema: S
         requireReceiptWithinOriginal(original.portions, event.portions)
         retailCustomerReceiptEventView(event)
     }
-    return event
 }
 
 /** Literal comparison reusable by native history; this does not validate historical grants. */

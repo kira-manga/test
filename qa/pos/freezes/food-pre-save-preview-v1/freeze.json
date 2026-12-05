@@ -1,0 +1,43 @@
+{
+  "schema": "requirements-freeze-v1",
+  "design": "food-pre-save-preview-supplement",
+  "version": 1,
+  "frozenUtc": "2026-10-30T19:10:15.176157+00:00",
+  "freezeStatus": "FROZEN",
+  "executionStatus": "NOT_RUN",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 2776,
+      "sha256": "9edc7e3f4eaa1f4ce9c3c728ef4340646929630d6b678dc6ec38da8612108535"
+    },
+    {
+      "path": "supplement-scope.md",
+      "bytes": 1711,
+      "sha256": "8ca9859650d78c093b11db9465561c9d2d1c41d825e6b2696efb5fbe436b2db3"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 16559,
+      "sha256": "981cf6e09d058aa706e46a763024076590da846c9bd604cd38ddda9f84dca75c"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 20098,
+      "sha256": "72f247829dfb4b822020e898f6db32e4f0ef0d5af929aaf121bfb64d551d38d5"
+    },
+    {
+      "path": "requirement-map.md",
+      "bytes": 4989,
+      "sha256": "ac820ac1da112925425704e52f6d55902c4ae9b8f443b2b12982407732db21ab"
+    },
+    {
+      "path": "source-manifest.json",
+      "bytes": 2801,
+      "sha256": "dfeffa269cdf616bd3d8f5dfe2539654efda476ce205a6186823295c1da93e23"
+    }
+  ],
+  "freezeIdentifierRule": "SHA-256 of exact freeze.json bytes; this manifest does not hash itself.",
+  "localProvenance": "local-provenance.json is local-only and outside the publication/specification manifest.",
+  "correctionPolicy": "Retain v1; require independently derived separately versioned rationale/inputs/assertions/outcomes."
+}

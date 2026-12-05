@@ -1,0 +1,50 @@
+{
+  "design": "supplier-invoice-capture-rpc",
+  "version": 1,
+  "sourceState": "FROZEN",
+  "frozenDateUtc": "2026-11-05",
+  "caseCount": 27,
+  "caseIds": [
+    "ICR-01", "ICR-02", "ICR-03", "ICR-04", "ICR-05", "ICR-06", "ICR-07",
+    "ICR-08", "ICR-09", "ICR-10", "ICR-11", "ICR-12", "ICR-13", "ICR-14",
+    "ICR-15", "ICR-16", "ICR-17", "ICR-18", "ICR-19", "ICR-20", "ICR-21",
+    "ICR-22", "ICR-23", "ICR-24", "ICR-25", "ICR-26", "ICR-27"
+  ],
+  "supportingOnlyCases": ["ICR-25", "ICR-26"],
+  "productionBoundaryRule": "Controlled identity/codec/port/custody observations support but do not satisfy the genuine production persistence, authenticated RPC, native custody, current Master commit/disclosure and application boundaries.",
+  "frozenArtifacts": ["README.md", "cases.md", "fixtures.json", "source-manifest.json"],
+  "sources": [
+    {"path": "README.md", "sections": ["Frozen scope SCOPE-1 through SCOPE-7"], "role": "assigned bounded observable capture workflow"},
+    {"path": "qa/pos/requirements/OWNER-DIRECTIVE.md", "sections": ["Test-design separation"], "role": "independence and local verification requirements"},
+    {"path": "qa/pos/requirements/original-manifest.json", "role": "original requirements archive identification; no excluded historical review is an oracle"},
+    {"path": "qa/pos/requirements/OWNER-MASTER-AUTHORITY.md", "role": "current authoritative protected execution/read/recovery/control/disclosure"},
+    {"path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md", "role": "implementation versus deferred platform/owner execution boundary"},
+    {"path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md", "sections": ["OWN-01/02", "CFG-03/05/06/07", "REL-03/04/08/09/10", "applicable local PUR-02/07/16 and excluded-effect boundaries"], "role": "partial bounded scenario mapping; no full purchasing rollup claim"},
+    {"path": "qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md", "sections": ["1 through 9"], "role": "actual claim, optional context, separate physical/financial effects and original recovery"},
+    {"path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md", "sections": ["2", "5", "6", "10"], "role": "scalars, scope, identity, result semantics, reads and compatibility"},
+    {"path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md", "sections": ["5", "7", "8", "11", "16", "19"], "role": "employee/device/session authority, atomic original result, privacy and durability"},
+    {"path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md", "sections": ["1", "2", "6"], "role": "distinct current grants and actual qualified company goods"},
+    {"path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md", "sections": ["1", "2", "3", "7", "14", "16", "Q-DB", "Q-SEC", "Q-RES"], "role": "required layers, failure variants and honest evidence states"},
+    {"path": "qa/pos/contracts/LOCAL-READ-PUBLIC-BEHAVIOR-v1.1.md", "role": "named bounded protected queries, coherent cuts and current disclosure"},
+    {"path": "qa/pos/contracts/LOCAL-RPC-PHYSICAL-SESSION.md", "sections": ["Observable requirements", "Evidence boundary"], "role": "exact physical lifetime and F13 requirements"},
+    {"path": "qa/pos/contracts/LOCAL-RPC-IDENTITY-v1.md", "sections": ["Required behavior", "Verification boundary"], "role": "immutable original employee/native identity and F13 requirements"},
+    {"path": "qa/pos/contracts/local-supplier-rpc-workflow-v1.md", "sections": ["general identity, original custody/recovery and compatibility requirements"], "excludedImport": "supplier-only mutation scope and supplier-only name/page bounds"},
+    {"path": "qa/pos/contracts/local-application-authentication-attachment-v1.md", "role": "original Client publication, native custody disposition, retirement and restart"},
+    {"path": "qa/pos/contracts/local-rpc-authentication-exchange-v1.md", "role": "device exchange versus employee authority, original renewal and disclosure"},
+    {"path": "qa/pos/contracts/local-business-rpc-request-carrier.md", "role": "exact 52-byte owned access carrier"},
+    {"path": "qa/pos/contracts/local-business-rpc-request-cleanup.md", "role": "claim/borrow cleanup, 256 retained capacity, 30-second boundary and exact drain"}
+  ],
+  "bindingGaps": ["D1", "D2", "D3", "D4", "D5"],
+  "freezePolicy": "Freeze inputs, actions, assertions and expected outcomes before executor wiring. Preserve this version and any earlier result. A corrected expectation requires a separately versioned requirements-derived rationale; do not weaken it to fit implementation.",
+  "execution": {
+    "status": "NOT RUN",
+    "testedRevision": null,
+    "officialSdkVersion": null,
+    "platformEvidence": null,
+    "productionIntegrationEvidence": null,
+    "runtimeOutcome": null,
+    "centralImplementationAndVerification": "HELD",
+    "installedDeviceCampaign": "#63; NOT RUN",
+    "ownerAcceptance": "#61; NOT RUN"
+  }
+}

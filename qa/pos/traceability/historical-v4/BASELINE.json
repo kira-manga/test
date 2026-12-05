@@ -1,0 +1,17 @@
+{
+  "historical23de_partial_assertions": 33,
+  "historical23de_partial_cases": 13,
+  "lead_disposition": {
+    "bytes": 3135,
+    "path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-LEAD-DISPOSITION.json",
+    "sha256": "e0edfc294b756d0c370eb8361fe6bc1a323635d74952c9a4347c83cb057baa95"
+  },
+  "meaning": "Immutable historical baseline retained by exact reference; no historical status transferred to this source",
+  "new_execution_evidence": false,
+  "original_v3_pending_labels_preserved": true,
+  "projection_manifest": {
+    "bytes": 32563,
+    "path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/traceability-v3-STAGED/projection/OUTPUT-MANIFEST.json",
+    "sha256": "1d36b83ea8a7f1e7749873a64770062e2b1d6c2c0e11164ed41fdec5b0a6f002"
+  }
+}

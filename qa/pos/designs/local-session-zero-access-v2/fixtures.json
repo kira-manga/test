@@ -1,0 +1,500 @@
+{
+  "format_version": 1,
+  "design_id": "local-session-zero-access-v2",
+  "freeze_status": "FROZEN",
+  "execution_status": "NOT_RUN",
+  "interpretation": {
+    "semantic_only": "These field names and state labels describe observable facts; they are not a new RPC schema, enum set, or mandatory UI wording.",
+    "controlled_input": "F-ZERO is the assigned authentic/current/zero-areas fact represented as a controlled client reply. It supplies no credential, native-provider, admission or real-Master qualification.",
+    "genuine_input": "No authentic native/provisioning/current-session observation fixture is supplied. P-AUTH is BLOCKED. Real authentication cannot be replaced by this controlled reply or by caller-claimed MATCH.",
+    "issued_id_rule": "SESSION-RENEWAL-IDENTITY defines returned sessionId as the issued authentication-session identity. Successful refresh rotates that identity and both tokens in one local transaction, while retaining the original work deadline and authorized work-session lineage. Controlled input uses predecessor c8c6b24d-6000-4000-8000-000000000009 and independently chosen successor c8c6b24d-6000-4000-8000-000000000020; symbolic credential observations are not tokens or authentication proof. Genuine checks compare actual captured predecessor/successor identities for difference and original cutoffs for equality; no predetermined successor UUID, literal database-key layout or lineage proof is inferred from the returned field. Original pending historical session/evidence references remain byte-exact.",
+    "secrets": "No password, PIN, verifier, bearer token, private key, admission package or copied protected security record is included."
+  },
+  "ids": {
+    "organization": "c8c6b24d-6000-4000-8000-000000000001",
+    "company": "c8c6b24d-6000-4000-8000-000000000002",
+    "branch": "c8c6b24d-6000-4000-8000-000000000003",
+    "otherBranch": "c8c6b24d-6000-4000-8000-000000000004",
+    "employee": "c8c6b24d-6000-4000-8000-000000000005",
+    "device": "c8c6b24d-6000-4000-8000-000000000007",
+    "master": "c8c6b24d-6000-4000-8000-000000000008",
+    "controlledSession": "c8c6b24d-6000-4000-8000-000000000009",
+    "pendingOperation": "c8c6b24d-6000-4000-8000-00000000000a",
+    "order": "c8c6b24d-6000-4000-8000-00000000000b",
+    "collectionLock": "c8c6b24d-6000-4000-8000-00000000000c",
+    "physicalAttempt": "c8c6b24d-6000-4000-8000-00000000000d",
+    "historicalCashSession": "c8c6b24d-6000-4000-8000-00000000000e",
+    "historicalSession": "c8c6b24d-6000-4000-8000-00000000000f",
+    "item": "c8c6b24d-6000-4000-8000-000000000010",
+    "location": "c8c6b24d-6000-4000-8000-000000000011",
+    "loginRequest": "c8c6b24d-6000-4000-8000-000000000014",
+    "renewalRequest": "c8c6b24d-6000-4000-8000-000000000015",
+    "logoutRequest": "c8c6b24d-6000-4000-8000-000000000016",
+    "quantityRequest": "c8c6b24d-6000-4000-8000-000000000017",
+    "deniedCreateOperation": "c8c6b24d-6000-4000-8000-000000000018"
+  },
+  "fixtures": {
+    "F-ZERO": {
+      "authentication": "explicitly confirmed by Master",
+      "sessionCurrent": "explicitly confirmed by Master",
+      "accountEnabled": true,
+      "deviceAdmitted": true,
+      "organizationId": "c8c6b24d-6000-4000-8000-000000000001",
+      "companyId": "c8c6b24d-6000-4000-8000-000000000002",
+      "branchId": "c8c6b24d-6000-4000-8000-000000000003",
+      "employeeId": "c8c6b24d-6000-4000-8000-000000000005",
+      "originDeviceId": "c8c6b24d-6000-4000-8000-000000000007",
+      "sessionId": "c8c6b24d-6000-4000-8000-000000000009",
+      "policyRevision": "10",
+      "operationalAreas": [],
+      "operationalGrants": [],
+      "recoveryGrants": []
+    },
+    "F-SIGNED-OUT": {
+      "activeHumanSession": null,
+      "staleClientProjection": {
+        "employeeId": "c8c6b24d-6000-4000-8000-000000000005",
+        "branchId": "c8c6b24d-6000-4000-8000-000000000003",
+        "policyRevision": "9",
+        "suggestedOperationalAreas": [
+          "cashier",
+          "inventory"
+        ]
+      },
+      "quarantinedEntry": "previous business entry; no active authorization",
+      "protectedPendingRecordRef": "F-PENDING"
+    },
+    "F-PENDING": {
+      "recordCount": 1,
+      "record": {
+        "operationId": "c8c6b24d-6000-4000-8000-00000000000a",
+        "originatingEmployeeId": "c8c6b24d-6000-4000-8000-000000000005",
+        "originatingBranchId": "c8c6b24d-6000-4000-8000-000000000003",
+        "historicalSessionId": "c8c6b24d-6000-4000-8000-00000000000f",
+        "historicalCashSessionId": "c8c6b24d-6000-4000-8000-00000000000e",
+        "command": "payment.record",
+        "contractVersion": "1",
+        "resource": {
+          "type": "Order",
+          "id": "c8c6b24d-6000-4000-8000-00000000000b",
+          "expectedRevision": "18"
+        },
+        "semanticPayload": {
+          "collectionLockId": "c8c6b24d-6000-4000-8000-00000000000c",
+          "attemptId": "c8c6b24d-6000-4000-8000-00000000000d",
+          "tender": "EXTERNAL_CARD",
+          "amount": {
+            "currency": "EGP",
+            "minor": "11400"
+          },
+          "outcome": "CONFIRMED_BY_CASHIER",
+          "terminalReference": "SYNTHETIC-TR-42"
+        },
+        "clientOutcome": "OUTCOME_UNKNOWN",
+        "originalEvidenceLabel": "synthetic retained physical-payment attestation",
+        "authoritativeBusinessResult": "not supplied"
+      },
+      "preservationOracle": "Exact structural equality of operation ID, original employee/branch/session/cash-session references, semantic request, resource revision, physical evidence and unknown outcome before/after the tested lifecycle action.",
+      "recoveryRule": "At zero access there is no operation lookup, resend, physical charge/refund or new recovery authority. Retention alone grants nothing. Revision 11 grants only quantity viewing and still grants no recovery."
+    },
+    "F-GRANT": {
+      "before": {
+        "authentication": "explicitly confirmed by Master",
+        "sessionCurrent": "explicitly confirmed by Master",
+        "accountEnabled": true,
+        "deviceAdmitted": true,
+        "organizationId": "c8c6b24d-6000-4000-8000-000000000001",
+        "companyId": "c8c6b24d-6000-4000-8000-000000000002",
+        "branchId": "c8c6b24d-6000-4000-8000-000000000003",
+        "employeeId": "c8c6b24d-6000-4000-8000-000000000005",
+        "originDeviceId": "c8c6b24d-6000-4000-8000-000000000007",
+        "sessionId": "c8c6b24d-6000-4000-8000-000000000009",
+        "policyRevision": "10",
+        "operationalAreas": [],
+        "operationalGrants": [],
+        "recoveryGrants": []
+      },
+      "unconfirmedHint": {
+        "policyRevision": "11",
+        "suggestedOperationalAreas": [
+          "cashier",
+          "inventory"
+        ],
+        "source": "client projection/change hint; not Master authorization"
+      },
+      "activatedMasterFact": {
+        "authentication": "explicitly confirmed by Master",
+        "sessionCurrent": "explicitly confirmed by Master",
+        "accountEnabled": true,
+        "deviceAdmitted": true,
+        "organizationId": "c8c6b24d-6000-4000-8000-000000000001",
+        "companyId": "c8c6b24d-6000-4000-8000-000000000002",
+        "branchId": "c8c6b24d-6000-4000-8000-000000000003",
+        "employeeId": "c8c6b24d-6000-4000-8000-000000000005",
+        "originDeviceId": "c8c6b24d-6000-4000-8000-000000000007",
+        "sessionId": "c8c6b24d-6000-4000-8000-000000000009",
+        "policyRevision": "11",
+        "operationalAreas": [
+          "quantity-only stock view"
+        ],
+        "operationalGrants": [
+          "the existing quantity-only stock read projection"
+        ],
+        "recoveryGrants": []
+      },
+      "requestedRead": {
+        "itemId": "c8c6b24d-6000-4000-8000-000000000010",
+        "locationId": "c8c6b24d-6000-4000-8000-000000000011",
+        "scope": "c8c6b24d-6000-4000-8000-000000000003"
+      },
+      "exactAuthorizedRead": {
+        "itemId": "c8c6b24d-6000-4000-8000-000000000010",
+        "locationId": "c8c6b24d-6000-4000-8000-000000000011",
+        "availableSellableQuantity": {
+          "value": "7",
+          "unit": "EACH"
+        }
+      },
+      "excludedData": [
+        "cost",
+        "margin",
+        "customer data",
+        "another branch",
+        "payment evidence",
+        "cash custody"
+      ],
+      "otherBusinessPermissions": "denied"
+    },
+    "F-REQUESTS": {
+      "login": {
+        "requestId": "c8c6b24d-6000-4000-8000-000000000014",
+        "employeeId": "c8c6b24d-6000-4000-8000-000000000005",
+        "deviceId": "c8c6b24d-6000-4000-8000-000000000007",
+        "branchId": "c8c6b24d-6000-4000-8000-000000000003",
+        "action": "explicit interactive sign-in"
+      },
+      "renewal": {
+        "requestId": "c8c6b24d-6000-4000-8000-000000000015",
+        "sessionId": "c8c6b24d-6000-4000-8000-000000000009",
+        "action": "explicit same-session renewal"
+      },
+      "logout": {
+        "requestId": "c8c6b24d-6000-4000-8000-000000000016",
+        "sessionId": "c8c6b24d-6000-4000-8000-000000000009",
+        "action": "explicit logout"
+      },
+      "quantityRead": {
+        "requestId": "c8c6b24d-6000-4000-8000-000000000017",
+        "action": "explicit quantity-only read after current Master confirmation",
+        "itemId": "c8c6b24d-6000-4000-8000-000000000010",
+        "locationId": "c8c6b24d-6000-4000-8000-000000000011"
+      },
+      "deniedBusinessProbe": {
+        "operationId": "c8c6b24d-6000-4000-8000-000000000018",
+        "command": "order.create",
+        "semanticInput": {
+          "branchId": "c8c6b24d-6000-4000-8000-000000000003",
+          "itemId": "c8c6b24d-6000-4000-8000-000000000010",
+          "quantity": {
+            "value": "1",
+            "unit": "EACH"
+          }
+        },
+        "prerequisites": "Existing supported otherwise-valid order-create binding; active item, stock 7, current resource/configuration and admitted current employee session. Do not invent a wire payload."
+      }
+    },
+    "F-NO-BUSINESS-EFFECT": {
+      "newOrders": 0,
+      "saleEffects": 0,
+      "tenderEffects": 0,
+      "cashCustodyEffects": 0,
+      "stockQuantityDelta": "0",
+      "newBusinessOutboxJobs": 0,
+      "automaticBusinessSubmissions": 0,
+      "physicalChargeOrRefundAttempts": 0,
+      "protectedPendingRecordCount": 1,
+      "note": "Compare business records/outboxes at a stable independent before/after cut. Legitimate authentication issuance, rotation, revocation and authentication audit are accounted separately; do not require zero authentication writes."
+    },
+    "F-RENEWAL-LINEAGE": {
+      "input_kind": "fixed controlled semantic continuation fact; not a new wire schema or genuine authentication proof",
+      "original_work_session_reference": "the original authorized sign-in represented by F-ZERO; semantic reference, not a specified physical ID encoding",
+      "renewal_request_id": "c8c6b24d-6000-4000-8000-000000000015",
+      "employee_id": "c8c6b24d-6000-4000-8000-000000000005",
+      "origin_device_id": "c8c6b24d-6000-4000-8000-000000000007",
+      "branch_id": "c8c6b24d-6000-4000-8000-000000000003",
+      "master_authentication_and_current_confirmation": true,
+      "policy_revision": "10",
+      "operational_grants": [],
+      "continuation_of_original_authorized_work_session": true,
+      "independent_sessions_issued": 0,
+      "unrelated_sessions_issued": 0,
+      "physical_session_id_relation": "RESOLVED for successful public returned session view: successor issued authentication-session identity differs from predecessor; this field is not an immutable whole-work-session identifier",
+      "genuine_observation_requirement": "A supported authoritative/durable binding must establish original work-session/rotation/current-authorization facts, both-token and issued-identity rotation, and unchanged original cutoff. A different ID, matching scope, authenticated reply or caller-declared lineage alone is insufficient. Literal SQLite/native key-layout mapping and secret observation remain genuine binding prerequisites.",
+      "source_contract_ref": "SESSION-RENEWAL-IDENTITY",
+      "predecessor_issued_session_id": "c8c6b24d-6000-4000-8000-000000000009",
+      "successor_issued_session_id": "c8c6b24d-6000-4000-8000-000000000020",
+      "both_tokens_rotate_in_one_local_transaction": true,
+      "credential_observation_labels": {
+        "predecessor": {
+          "access": "controlled-access-before",
+          "refresh": "controlled-refresh-before"
+        },
+        "successor": {
+          "access": "controlled-access-after",
+          "refresh": "controlled-refresh-after"
+        },
+        "labels_are_not_tokens_or_native_credentials": true
+      },
+      "controlled_renewal_time_utc": "2026-10-29T12:00:00Z",
+      "original_work_deadline_utc": "2026-10-29T20:00:00Z",
+      "successor_work_deadline_utc": "2026-10-29T20:00:00Z",
+      "genuine_value_binding": "Capture the actual predecessor issued identity and original work cutoff once; actual successful refresh returns a different issued identity and the same original cutoff. Controlled UUIDs/timestamps are independent example inputs, not predetermined production values; no clock/deadline/token provider is fabricated.",
+      "lost_refresh_reply_fallback": {
+        "semantic_outcome": "refresh result remains unresolved; not successful renewal",
+        "required_action": "explicit local re-login",
+        "explicit_relogin_request_id": "c8c6b24d-6000-4000-8000-000000000023",
+        "automatic_refresh_retry_count": 0,
+        "automatic_login_count": 0,
+        "cloud_login_count": 0,
+        "automatic_business_submission_count": 0,
+        "limits": "This is lost-refresh fallback only. It does not replay or abandon an uncertain credential-login attempt, grant business recovery, or retag original pending evidence. Actual re-login result requires real local authentication and current Master confirmation; it is not predetermined by this fixture."
+      }
+    }
+  },
+  "failure_rows": [
+    {
+      "id": "LZA-F01",
+      "appliesTo": [
+        "initial sign-in"
+      ],
+      "input": "Authoritative authentication rejection due to a verified credential non-match; no session issuance.",
+      "expected": {
+        "semanticOutcome": "authentication rejected",
+        "currentSessionEstablished": false,
+        "zeroAccessSuccess": false,
+        "invalidationIsConfirmed": false,
+        "authenticationDenialIsConfirmed": true,
+        "sessionRevocationIsConfirmed": false
+      },
+      "originalMachineCode": null,
+      "binding": "The originals do not fix a literal wrong-credential code."
+    },
+    {
+      "id": "LZA-F02",
+      "appliesTo": [
+        "zero-access protected business probe"
+      ],
+      "input": "Master confirms the same current session at revision 10 and rejects the business operation for absent permission.",
+      "expected": {
+        "semanticOutcome": "permission denied; session still current with zero operational access",
+        "currentSessionEstablished": true,
+        "zeroAccessSuccess": true,
+        "invalidationIsConfirmed": false,
+        "authenticationDenialIsConfirmed": false,
+        "sessionRevocationIsConfirmed": false
+      },
+      "originalMachineCode": "PERMISSION_DENIED",
+      "binding": "Preserve the original permission-denial meaning."
+    },
+    {
+      "id": "LZA-F03",
+      "appliesTo": [
+        "renewal",
+        "session-status check"
+      ],
+      "input": "Authoritative current-session check confirms session revocation.",
+      "expected": {
+        "semanticOutcome": "confirmed invalid/revoked session",
+        "currentSessionEstablished": false,
+        "zeroAccessSuccess": false,
+        "invalidationIsConfirmed": true,
+        "closeHumanSessionScope": true,
+        "authenticationDenialIsConfirmed": true,
+        "sessionRevocationIsConfirmed": true
+      },
+      "originalMachineCode": null,
+      "binding": "Revocation's literal code is unspecified; it must convey actual invalidation rather than area loss."
+    },
+    {
+      "id": "LZA-F04",
+      "appliesTo": [
+        "renewal",
+        "session-status check"
+      ],
+      "input": "Authoritative current-session check reports session expiry.",
+      "expected": {
+        "semanticOutcome": "expired session; local reauthentication required",
+        "currentSessionEstablished": false,
+        "zeroAccessSuccess": false,
+        "invalidationIsConfirmed": true,
+        "authenticationDenialIsConfirmed": true,
+        "sessionRevocationIsConfirmed": false
+      },
+      "originalMachineCode": "SESSION_EXPIRED",
+      "binding": "Do not reinterpret expiry as a valid zero-access session."
+    },
+    {
+      "id": "LZA-F05",
+      "appliesTo": [
+        "initial sign-in",
+        "renewal",
+        "session-status check"
+      ],
+      "input": "Master reports that the branch-local account is disabled.",
+      "expected": {
+        "semanticOutcome": "account disabled",
+        "currentSessionEstablished": false,
+        "zeroAccessSuccess": false,
+        "invalidationIsConfirmed": true,
+        "authenticationDenialIsConfirmed": true,
+        "sessionRevocationIsConfirmed": false
+      },
+      "originalMachineCode": "ACCOUNT_DISABLED",
+      "binding": "No policy projection or role template bypasses disablement."
+    },
+    {
+      "id": "LZA-F06",
+      "appliesTo": [
+        "initial sign-in",
+        "renewal",
+        "session-status check"
+      ],
+      "input": "Authoritative admission check denies the device.",
+      "expected": {
+        "semanticOutcome": "device not admitted",
+        "currentSessionEstablished": false,
+        "zeroAccessSuccess": false,
+        "invalidationIsConfirmed": true,
+        "authenticationDenialIsConfirmed": true,
+        "sessionRevocationIsConfirmed": false
+      },
+      "originalMachineCode": "DEVICE_NOT_ADMITTED",
+      "binding": "No device admission is inferred from a cached screen profile."
+    },
+    {
+      "id": "LZA-F07",
+      "appliesTo": [
+        "initial sign-in"
+      ],
+      "input": "Request is conclusively stopped before admission; the Master is unavailable and no reservation/completion could occur.",
+      "expected": {
+        "semanticOutcome": "unavailable; no authentication result",
+        "currentSessionEstablished": false,
+        "zeroAccessSuccess": false,
+        "invalidationIsConfirmed": false,
+        "permittedClaim": "no admitted attempt in this schedule",
+        "authenticationDenialIsConfirmed": false,
+        "sessionRevocationIsConfirmed": false
+      },
+      "originalMachineCode": null,
+      "binding": "A transport error alone cannot supply the conclusive pre-admission fact."
+    },
+    {
+      "id": "LZA-F08",
+      "appliesTo": [
+        "initial sign-in"
+      ],
+      "input": "Reply is lost after reservation or completion may have occurred; no authoritative result is available to the client.",
+      "expected": {
+        "semanticOutcome": "authentication issuance unresolved",
+        "currentSessionEstablished": false,
+        "zeroAccessSuccess": false,
+        "invalidationIsConfirmed": false,
+        "preserveLoginRequestIdentity": true,
+        "automaticNewAttemptCount": 0,
+        "permittedClaim": "neither success nor confirmed rollback",
+        "authenticationDenialIsConfirmed": false,
+        "sessionRevocationIsConfirmed": false
+      },
+      "originalMachineCode": null,
+      "binding": "Bind an unresolved/lost-reply outcome; do not invent a wire enum."
+    },
+    {
+      "id": "LZA-F09",
+      "appliesTo": [
+        "renewal",
+        "session-status check"
+      ],
+      "input": "Master is unavailable, or a renewal reply is lost after rotation may have committed. Last confirmed state was F-ZERO.",
+      "expected": {
+        "semanticOutcome": "current confirmation/renewal unresolved; last confirmed identity unchanged",
+        "currentSessionEstablished": "not newly confirmed",
+        "zeroAccessSuccess": "not newly confirmed",
+        "invalidationIsConfirmed": false,
+        "preserveRenewalRequestIdentity": true,
+        "automaticIndependentSessionCount": 0,
+        "authenticationDenialIsConfirmed": false,
+        "sessionRevocationIsConfirmed": false
+      },
+      "originalMachineCode": null,
+      "binding": "Unavailable/unknown does not prove revocation, a wrong credential, or continuing authority."
+    },
+    {
+      "id": "LZA-F10",
+      "appliesTo": [
+        "initial sign-in",
+        "renewal"
+      ],
+      "input": "Authoritative storage failure before the completion transaction commits, with confirmed rollback of that transaction.",
+      "expected": {
+        "semanticOutcome": "storage failure; completion not committed",
+        "currentSessionEstablished": "not established by this result; a prior confirmed session is not thereby revoked",
+        "zeroAccessSuccess": false,
+        "invalidationIsConfirmed": false,
+        "permittedClaim": "no session/approval/success-audit completion writes; earlier durable reservation is not reset",
+        "authenticationDenialIsConfirmed": false,
+        "sessionRevocationIsConfirmed": false
+      },
+      "originalMachineCode": "STORAGE_UNAVAILABLE",
+      "binding": "Use the original storage-failure meaning, not a wrong-password diagnosis."
+    },
+    {
+      "id": "LZA-F11",
+      "appliesTo": [
+        "initial sign-in",
+        "renewal"
+      ],
+      "input": "Authoritative completion commit is indeterminate.",
+      "expected": {
+        "semanticOutcome": "storage uncertain/unresolved",
+        "currentSessionEstablished": "not confirmed by this result",
+        "zeroAccessSuccess": false,
+        "invalidationIsConfirmed": false,
+        "preserveOriginalRequestIdentity": true,
+        "permittedClaim": "neither successful authentication nor confirmed rollback",
+        "authenticationDenialIsConfirmed": false,
+        "sessionRevocationIsConfirmed": false
+      },
+      "originalMachineCode": null,
+      "binding": "The behavior contract fixes uncertainty semantics, not a literal API/enum name."
+    }
+  ],
+  "logout_variants": [
+    {
+      "id": "LZA-LO01",
+      "delivery": "Master confirms local revocation",
+      "expectedRemoteClaim": "current session revoked",
+      "localLogout": "immediate"
+    },
+    {
+      "id": "LZA-LO02",
+      "delivery": "request cannot reach Master",
+      "expectedRemoteClaim": "revocation delivery pending; remote session may remain valid until revocation or expiry",
+      "localLogout": "immediate"
+    },
+    {
+      "id": "LZA-LO03",
+      "delivery": "Master may process revocation but reply is lost",
+      "expectedRemoteClaim": "remote revocation outcome unresolved until authoritative evidence",
+      "localLogout": "immediate"
+    }
+  ],
+  "required_observation_groups": [
+    "Client semantic session state, usable controls and dispatched business requests",
+    "Independent current Master session/account/admission/policy facts when a genuine layer is claimed",
+    "Fresh committed SQLite read of session/rotation/revocation, authentication audit and unchanged business facts",
+    "Protected original pending record equality and lack of exposure in signed-out or zero-access ordinary UI",
+    "Real same-device adapter/RPC and installed-app evidence only when those layers are actually exercised"
+  ],
+  "version": "2.0.0"
+}

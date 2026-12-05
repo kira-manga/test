@@ -1,0 +1,40 @@
+{
+  "schema": "same-source-commerce-delta-counts/v1",
+  "source_fingerprint_sha256": "42b5051f566e19ffa01f2d218c1b3e72c74e541e17a69a13b6565c575c0c7069",
+  "cases": {
+    "total": 645,
+    "PARTIAL": 13,
+    "NOT_RUN": 632
+  },
+  "assertions": {
+    "total": 2343,
+    "PARTIAL": 33,
+    "NOT_RUN": 2310
+  },
+  "requirements": {
+    "total": 325,
+    "NOT_RUN_LOCAL_OR_MIXED": 318,
+    "DEFERRED_NOT_PASS_CENTRAL_ONLY": 7
+  },
+  "original_scenarios": 141,
+  "features": 105,
+  "gates": 79,
+  "platform_profiles_unverified": 30,
+  "auth": {
+    "partial_cases": 11,
+    "partial_assertions": 28,
+    "slices": 39,
+    "assertion_links": 50
+  },
+  "commerce": {
+    "partial_cases": 2,
+    "partial_assertions": 5,
+    "components": 205,
+    "jobs": 16,
+    "jvm_incarnations": 22,
+    "actual_SIGKILL_and_reaps": 6
+  },
+  "all_full_passes": 0,
+  "application_acceptance": false,
+  "owner_hands_on_readiness": "NOT_READY"
+}

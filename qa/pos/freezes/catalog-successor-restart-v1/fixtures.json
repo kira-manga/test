@@ -1,0 +1,1853 @@
+{
+  "schema": "catalog-successor-restart-semantic-fixture/v1",
+  "candidateVersion": 1,
+  "status": "NOT_RUN",
+  "semanticNotWire": true,
+  "priceWireBinding": "UNAVAILABLE; fixture price fields are semantic labels, not inferred LocalPublishedSkuV1.prices encoding",
+  "moneyCurrency": "EGP",
+  "moneyScale": 2,
+  "ids": {
+    "organization": "00000000-0000-4000-8000-000000000001",
+    "company": "00000000-0000-4000-8000-000000000002",
+    "branch": "00000000-0000-4000-8000-000000000003",
+    "otherBranch": "00000000-0000-4000-8000-000000000004",
+    "otherCompany": "00000000-0000-4000-8000-000000000005",
+    "otherOrganization": "00000000-0000-4000-8000-000000000006",
+    "companyHead": "00000000-0000-4000-8000-000000000101",
+    "activator": "00000000-0000-4000-8000-000000000102",
+    "supervisor": "00000000-0000-4000-8000-000000000103",
+    "cashier": "00000000-0000-4000-8000-000000000104",
+    "inventoryOperator": "00000000-0000-4000-8000-000000000105",
+    "masterDevice": "00000000-0000-4000-8000-000000000201",
+    "clientDevice": "00000000-0000-4000-8000-000000000202",
+    "secondClientDevice": "00000000-0000-4000-8000-000000000203",
+    "unadmittedDevice": "00000000-0000-4000-8000-000000000204",
+    "eachUnit": "00000000-0000-4000-8000-000000000301",
+    "cartonUnit": "00000000-0000-4000-8000-000000000302",
+    "newCountUnit": "00000000-0000-4000-8000-000000000303",
+    "massUnit": "00000000-0000-4000-8000-000000000304",
+    "legacyRawUnit": "00000000-0000-4000-8000-000000000305",
+    "unresolvedUnit": "00000000-0000-4000-8000-000000000399",
+    "sku": "00000000-0000-4000-8000-000000000401",
+    "product": "00000000-0000-4000-8000-000000000402",
+    "otherProduct": "00000000-0000-4000-8000-000000000403",
+    "conflictSku": "00000000-0000-4000-8000-000000000404",
+    "legacySku": "00000000-0000-4000-8000-000000000405",
+    "legacyProduct": "00000000-0000-4000-8000-000000000406",
+    "publication1": "00000000-0000-4000-8000-000000000501",
+    "publication2": "00000000-0000-4000-8000-000000000502",
+    "rejectedPublication": "00000000-0000-4000-8000-000000000503",
+    "legacyPublication": "00000000-0000-4000-8000-000000000504",
+    "conflictPublication": "00000000-0000-4000-8000-000000000505",
+    "conversion": "00000000-0000-4000-8000-000000000701",
+    "activatorSession": "00000000-0000-4000-8000-000000000901",
+    "supervisorSession": "00000000-0000-4000-8000-000000000902",
+    "receiveDocument1": "00000000-0000-4000-8000-000000001001",
+    "saleDocument1": "00000000-0000-4000-8000-000000001002",
+    "receiveDocument2": "00000000-0000-4000-8000-000000001003",
+    "saleDocument2": "00000000-0000-4000-8000-000000001004",
+    "lockedOrder": "00000000-0000-4000-8000-000000001005",
+    "soldOutDocument": "00000000-0000-4000-8000-000000001006",
+    "evidenceOnly": "00000000-0000-4000-8000-000000001501"
+  },
+  "fixtureIds": [
+    "F-CSR-BASE",
+    "F-CSR-SUCCESSOR",
+    "F-CSR-LOCKED",
+    "F-CSR-SOLD-OUT",
+    "F-CSR-HISTORY",
+    "F-CSR-LEGACY"
+  ],
+  "basePreconditions": {
+    "syntheticOnly": true,
+    "centralPhase": "HELD; no central/fake-central service in this suite",
+    "identityNamespace": "synthetic company/branch identities explicitly provisioned for local qualification; no claim of arbitrary global offline allocation",
+    "companyHeadApproval": "real original native owner; separate from branch activation grant",
+    "masterAuthority": "one current admitted writer for this branch",
+    "activationPolicy": "current explicit CATALOG_ACTIVATE/ADMINISTER authorization; no implicit grant from signature",
+    "resultReadPolicy": "current explicitly authorized original-result projection; separate from activation permission",
+    "otherActors": "synthetic cashier/inventory permissions and exclusive drawer established before case; no test credentials in published fixture",
+    "drawerOpeningMinor": "10000",
+    "stockOpeningBaseScaled": "0",
+    "nativeHistoryBootstrap": "real native completed, authenticated empty ledger with no unresolved signing intent; unavailable history is not equivalent",
+    "ledgerGeneration": "nonnegative value observed from real native owner; captured exactly for retention, no invented increment rule",
+    "tax": "explicit zero synthetic fixture context; no tax/discount/charge; no legal tax conclusion",
+    "acquisitionBasis": "both carton versions acquire base units at exactly EGP 2.00 per base unit; no physical cash payment is made by receiving commands"
+  },
+  "publications": {
+    "P1": {
+      "fixtureRef": "P1",
+      "company": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002"
+      },
+      "publicationId": "00000000-0000-4000-8000-000000000501",
+      "skuId": "00000000-0000-4000-8000-000000000401",
+      "productId": "00000000-0000-4000-8000-000000000402",
+      "catalogRevision": "1",
+      "skuRevision": "1",
+      "names": {
+        "english": "Synthetic carton sample",
+        "arabic": "عبوة اختبار"
+      },
+      "code": "000012",
+      "barcodes": [
+        "000000000012"
+      ],
+      "baseUnitId": "00000000-0000-4000-8000-000000000301",
+      "quantityScale": 0,
+      "tracking": "QUANTITY",
+      "fulfillment": "RETAIL",
+      "requiresExpiry": false,
+      "canPurchase": true,
+      "canSell": true,
+      "active": true,
+      "conversions": [
+        {
+          "id": "00000000-0000-4000-8000-000000000701",
+          "revision": "1",
+          "sourceUnitId": "00000000-0000-4000-8000-000000000302",
+          "targetUnitId": "00000000-0000-4000-8000-000000000301",
+          "rate": "12/1",
+          "evidenceId": null
+        }
+      ],
+      "pricesSemantic": [
+        {
+          "fixturePriceRef": "STANDARD-1",
+          "context": "standard retail",
+          "currency": "EGP",
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "quantityBasis": "1",
+          "exactUnitAmount": "3.25",
+          "taxIncluded": false,
+          "syntheticTaxRate": "0",
+          "discountAmount": "0.00",
+          "chargeAmount": "0.00"
+        }
+      ],
+      "returnPromisePresent": false,
+      "unitDefinitions": [
+        {
+          "id": "00000000-0000-4000-8000-000000000301",
+          "code": {
+            "original": "EA",
+            "normalizedKey": "EA",
+            "normalization": "EXACT_V1"
+          },
+          "dimension": "COUNT",
+          "maximumScale": 0
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000302",
+          "code": {
+            "original": "CTN",
+            "normalizedKey": "CTN",
+            "normalization": "EXACT_V1"
+          },
+          "dimension": "COUNT",
+          "maximumScale": 0
+        }
+      ]
+    },
+    "P2": {
+      "fixtureRef": "P2",
+      "company": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002"
+      },
+      "publicationId": "00000000-0000-4000-8000-000000000502",
+      "skuId": "00000000-0000-4000-8000-000000000401",
+      "productId": "00000000-0000-4000-8000-000000000402",
+      "catalogRevision": "2",
+      "skuRevision": "2",
+      "names": {
+        "english": "Synthetic carton sample",
+        "arabic": "عبوة اختبار"
+      },
+      "code": "000012",
+      "barcodes": [
+        "000000000012"
+      ],
+      "baseUnitId": "00000000-0000-4000-8000-000000000301",
+      "quantityScale": 0,
+      "tracking": "QUANTITY",
+      "fulfillment": "RETAIL",
+      "requiresExpiry": false,
+      "canPurchase": true,
+      "canSell": true,
+      "active": true,
+      "conversions": [
+        {
+          "id": "00000000-0000-4000-8000-000000000701",
+          "revision": "2",
+          "sourceUnitId": "00000000-0000-4000-8000-000000000302",
+          "targetUnitId": "00000000-0000-4000-8000-000000000301",
+          "rate": "10/1",
+          "evidenceId": null
+        }
+      ],
+      "pricesSemantic": [
+        {
+          "fixturePriceRef": "STANDARD-2",
+          "context": "standard retail",
+          "currency": "EGP",
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "quantityBasis": "1",
+          "exactUnitAmount": "4.10",
+          "taxIncluded": false,
+          "syntheticTaxRate": "0",
+          "discountAmount": "0.00",
+          "chargeAmount": "0.00"
+        }
+      ],
+      "returnPromisePresent": false,
+      "unitDefinitions": [
+        {
+          "id": "00000000-0000-4000-8000-000000000301",
+          "code": {
+            "original": "EA",
+            "normalizedKey": "EA",
+            "normalization": "EXACT_V1"
+          },
+          "dimension": "COUNT",
+          "maximumScale": 0
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000302",
+          "code": {
+            "original": "CTN",
+            "normalizedKey": "CTN",
+            "normalization": "EXACT_V1"
+          },
+          "dimension": "COUNT",
+          "maximumScale": 0
+        }
+      ]
+    },
+    "P-LEGACY": {
+      "company": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002"
+      },
+      "publicationId": "00000000-0000-4000-8000-000000000504",
+      "skuId": "00000000-0000-4000-8000-000000000405",
+      "productId": "00000000-0000-4000-8000-000000000406",
+      "catalogRevision": "0",
+      "skuRevision": "0",
+      "names": {
+        "english": "Legacy sample",
+        "arabic": "Legacy"
+      },
+      "code": "000099",
+      "barcodes": [],
+      "baseUnitId": "00000000-0000-4000-8000-000000000305",
+      "quantityScale": 0,
+      "tracking": "QUANTITY",
+      "fulfillment": "RETAIL",
+      "requiresExpiry": false,
+      "canPurchase": true,
+      "canSell": false,
+      "active": true,
+      "conversions": [],
+      "prices": []
+    },
+    "P-CONFLICT": {
+      "company": {
+        "organizationId": "00000000-0000-4000-8000-000000000001",
+        "companyId": "00000000-0000-4000-8000-000000000002"
+      },
+      "publicationId": "00000000-0000-4000-8000-000000000505",
+      "skuId": "00000000-0000-4000-8000-000000000404",
+      "productId": "00000000-0000-4000-8000-000000000403",
+      "catalogRevision": "3",
+      "skuRevision": "1",
+      "names": {
+        "english": "Conflict sample",
+        "arabic": "Conflict"
+      },
+      "code": "000088",
+      "barcodes": [],
+      "baseUnitId": "00000000-0000-4000-8000-000000000301",
+      "quantityScale": 0,
+      "tracking": "QUANTITY",
+      "fulfillment": "RETAIL",
+      "requiresExpiry": false,
+      "canPurchase": true,
+      "canSell": false,
+      "active": true,
+      "conversions": [],
+      "prices": [],
+      "unitDefinitions": [
+        {
+          "id": "00000000-0000-4000-8000-000000000301",
+          "code": {
+            "original": "EA",
+            "normalizedKey": "EA",
+            "normalization": "EXACT_V1"
+          },
+          "dimension": "MASS",
+          "maximumScale": 0
+        }
+      ]
+    }
+  },
+  "nativeOriginals": {
+    "O1": {
+      "publicationRef": "P1",
+      "requiredOrigin": "real original native owner",
+      "requestIdentity": "persist actual supported original native request identity before first send; retain across loss/restart",
+      "expectedContent": "exact P1 semantic fields including signed definitions/prices",
+      "retentionCapture": [
+        "original proposal bytes/content",
+        "action IDs",
+        "key IDs",
+        "signature bytes",
+        "company/root identity"
+      ],
+      "expectedRetained": "bit-for-bit and exact ID equality to independently content-checked captured O1"
+    },
+    "O2": {
+      "publicationRef": "P2",
+      "requiredOrigin": "real original native owner",
+      "requestIdentity": "persist actual supported original native request identity before first send; retain across loss/restart",
+      "expectedContent": "exact P2 semantic fields including signed definitions/prices",
+      "retentionCapture": [
+        "original proposal bytes/content",
+        "action IDs",
+        "key IDs",
+        "signature bytes",
+        "company/root identity"
+      ],
+      "expectedRetained": "bit-for-bit and exact ID equality to independently content-checked captured O2"
+    },
+    "O-LEGACY": {
+      "publicationRef": "P-LEGACY",
+      "requiredOrigin": "real original native owner",
+      "expectedCanonicalUtf8": "ukkera.company-sku-publication/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-000000000504\",\"skuId\":\"00000000-0000-4000-8000-000000000405\",\"productId\":\"00000000-0000-4000-8000-000000000406\",\"catalogRevision\":\"0\",\"skuRevision\":\"0\",\"names\":{\"english\":\"Legacy sample\",\"arabic\":\"Legacy\"},\"code\":\"000099\",\"barcodes\":[],\"baseUnitId\":\"00000000-0000-4000-8000-000000000305\",\"quantityScale\":0,\"tracking\":\"QUANTITY\",\"fulfillment\":\"RETAIL\",\"requiresExpiry\":false,\"canPurchase\":true,\"canSell\":false,\"active\":true,\"conversions\":[],\"prices\":[]}",
+      "expectedDefinitionsAuthority": "UNKNOWN for legacy raw ID; field absent; no implicit registry/dimension",
+      "expectedRetained": "exact original native proposal/action/key/signature retained after unrelated P1/P2 and restart"
+    },
+    "O-CONFLICT": {
+      "publicationRef": "P-CONFLICT",
+      "requiredOrigin": "real original native owner only; downstream history fixture blocked if real owner refuses creation",
+      "expectedLocalAdmission": "reject; valid company-head signature does not resolve conflict"
+    }
+  },
+  "legacyGolden": {
+    "encoding": "UTF-8",
+    "terminalLF": false,
+    "canonicalText": "ukkera.company-sku-publication/v1\n{\"company\":{\"organizationId\":\"00000000-0000-4000-8000-000000000001\",\"companyId\":\"00000000-0000-4000-8000-000000000002\"},\"publicationId\":\"00000000-0000-4000-8000-000000000504\",\"skuId\":\"00000000-0000-4000-8000-000000000405\",\"productId\":\"00000000-0000-4000-8000-000000000406\",\"catalogRevision\":\"0\",\"skuRevision\":\"0\",\"names\":{\"english\":\"Legacy sample\",\"arabic\":\"Legacy\"},\"code\":\"000099\",\"barcodes\":[],\"baseUnitId\":\"00000000-0000-4000-8000-000000000305\",\"quantityScale\":0,\"tracking\":\"QUANTITY\",\"fulfillment\":\"RETAIL\",\"requiresExpiry\":false,\"canPurchase\":true,\"canSell\":false,\"active\":true,\"conversions\":[],\"prices\":[]}",
+    "canonicalByteLength": 647,
+    "construction": "independent literal field order/default/omission contract; no production encoder invocation"
+  },
+  "operations": {
+    "A1": {
+      "operationId": "00000000-0000-4000-8000-000000000601",
+      "businessAction": "activate approved P1",
+      "publicationRef": "P1",
+      "expectedPredecessor": null,
+      "originatingActorId": "00000000-0000-4000-8000-000000000102"
+    },
+    "A2": {
+      "operationId": "00000000-0000-4000-8000-000000000602",
+      "businessAction": "activate approved P2",
+      "publicationRef": "P2",
+      "expectedPredecessor": "P1",
+      "originatingActorId": "00000000-0000-4000-8000-000000000102"
+    },
+    "A2-HISTORY-PROBE": {
+      "operationId": "00000000-0000-4000-8000-000000000622",
+      "businessAction": "attempt P2 before complete history is available; any stable rejection stays rejected",
+      "publicationRef": "P2",
+      "expectedPredecessor": "P1",
+      "originatingActorId": "00000000-0000-4000-8000-000000000102"
+    },
+    "RECEIVE-1": {
+      "operationId": "00000000-0000-4000-8000-000000000603",
+      "documentId": "00000000-0000-4000-8000-000000001001",
+      "businessAction": "receive inspected owned sellable cartons; no invoice/settlement/payment command",
+      "publicationRef": "P1",
+      "conversionRevision": "1",
+      "inputQuantity": {
+        "unitId": "00000000-0000-4000-8000-000000000302",
+        "scaled": "2",
+        "scale": 0
+      },
+      "exactAcquisitionCostEGPPerCarton": "24.00",
+      "originatingActorId": "00000000-0000-4000-8000-000000000105"
+    },
+    "SALE-1": {
+      "operationId": "00000000-0000-4000-8000-000000000604",
+      "documentId": "00000000-0000-4000-8000-000000001002",
+      "businessAction": "quote, lock, collect exact cash, finalize one retail carton",
+      "publicationRef": "P1",
+      "conversionRevision": "1",
+      "inputQuantity": {
+        "unitId": "00000000-0000-4000-8000-000000000302",
+        "scaled": "1",
+        "scale": 0
+      },
+      "cashReceivedMinor": "3900",
+      "cashChangeMinor": "0",
+      "originatingActorId": "00000000-0000-4000-8000-000000000104",
+      "collectorId": "00000000-0000-4000-8000-000000000104",
+      "operationIdRole": "final commit identity of this composite business flow",
+      "commandOperationIdsSemantic": {
+        "createOrEditOrder": "00000000-0000-4000-8000-000000002601",
+        "quoteIfStateChanging": "00000000-0000-4000-8000-000000002602",
+        "enterCollection": "00000000-0000-4000-8000-000000002603",
+        "recordCollection": "00000000-0000-4000-8000-000000002604",
+        "finalize": "00000000-0000-4000-8000-000000000604"
+      }
+    },
+    "RECEIVE-2": {
+      "operationId": "00000000-0000-4000-8000-000000000605",
+      "documentId": "00000000-0000-4000-8000-000000001003",
+      "businessAction": "receive inspected owned sellable cartons; no invoice/settlement/payment command",
+      "publicationRef": "P2",
+      "conversionRevision": "2",
+      "inputQuantity": {
+        "unitId": "00000000-0000-4000-8000-000000000302",
+        "scaled": "2",
+        "scale": 0
+      },
+      "exactAcquisitionCostEGPPerCarton": "20.00",
+      "originatingActorId": "00000000-0000-4000-8000-000000000105"
+    },
+    "SALE-2": {
+      "operationId": "00000000-0000-4000-8000-000000000606",
+      "documentId": "00000000-0000-4000-8000-000000001004",
+      "businessAction": "quote, lock, collect exact cash, finalize one retail carton",
+      "publicationRef": "P2",
+      "conversionRevision": "2",
+      "inputQuantity": {
+        "unitId": "00000000-0000-4000-8000-000000000302",
+        "scaled": "1",
+        "scale": 0
+      },
+      "cashReceivedMinor": "4100",
+      "cashChangeMinor": "0",
+      "originatingActorId": "00000000-0000-4000-8000-000000000104",
+      "collectorId": "00000000-0000-4000-8000-000000000104",
+      "operationIdRole": "final commit identity of this composite business flow",
+      "commandOperationIdsSemantic": {
+        "createOrEditOrder": "00000000-0000-4000-8000-000000002611",
+        "quoteIfStateChanging": "00000000-0000-4000-8000-000000002612",
+        "enterCollection": "00000000-0000-4000-8000-000000002613",
+        "recordCollection": "00000000-0000-4000-8000-000000002614",
+        "finalize": "00000000-0000-4000-8000-000000000606"
+      }
+    },
+    "SALE-SOLD-OUT": {
+      "operationId": "00000000-0000-4000-8000-000000000607",
+      "documentId": "00000000-0000-4000-8000-000000001006",
+      "businessAction": "sell both original cartons before any successor",
+      "publicationRef": "P1",
+      "conversionRevision": "1",
+      "inputQuantity": {
+        "unitId": "00000000-0000-4000-8000-000000000302",
+        "scaled": "2",
+        "scale": 0
+      },
+      "cashReceivedMinor": "7800",
+      "cashChangeMinor": "0",
+      "originatingActorId": "00000000-0000-4000-8000-000000000104",
+      "collectorId": "00000000-0000-4000-8000-000000000104",
+      "operationIdRole": "final commit identity of this composite business flow",
+      "commandOperationIdsSemantic": {
+        "createOrEditOrder": "00000000-0000-4000-8000-000000002621",
+        "quoteIfStateChanging": "00000000-0000-4000-8000-000000002622",
+        "enterCollection": "00000000-0000-4000-8000-000000002623",
+        "recordCollection": "00000000-0000-4000-8000-000000002624",
+        "finalize": "00000000-0000-4000-8000-000000000607"
+      }
+    },
+    "QUOTE-OLD-LOCK": {
+      "operationId": "00000000-0000-4000-8000-000000000608",
+      "orderId": "00000000-0000-4000-8000-000000001005",
+      "businessAction": "quote and lock one carton before P2; no cash yet",
+      "publicationRef": "P1",
+      "inputQuantity": {
+        "unitId": "00000000-0000-4000-8000-000000000302",
+        "scaled": "1",
+        "scale": 0
+      },
+      "originatingActorId": "00000000-0000-4000-8000-000000000104",
+      "operationIdRole": "original enter-collection/lock identity",
+      "commandOperationIdsSemantic": {
+        "createOrEditOrder": "00000000-0000-4000-8000-000000002631",
+        "quoteIfStateChanging": "00000000-0000-4000-8000-000000002632",
+        "enterCollection": "00000000-0000-4000-8000-000000000608",
+        "recordCollectionAfterP2": "00000000-0000-4000-8000-000000002633",
+        "finalizeAfterP2": "00000000-0000-4000-8000-000000002634"
+      }
+    },
+    "FRESH-OLD-ACTIVATION": {
+      "operationId": "00000000-0000-4000-8000-000000000609",
+      "businessAction": "new intent to activate P1 after P2; not original A1 recovery",
+      "publicationRef": "P1",
+      "expectedPredecessor": "P2",
+      "originatingActorId": "00000000-0000-4000-8000-000000000102"
+    },
+    "LOCKED-FOLLOWUP-NEW-SALE": {
+      "operationId": "00000000-0000-4000-8000-000000002639",
+      "operationIdRole": "final commit identity",
+      "businessAction": "new P2 line after original locked P1 sale finalizes",
+      "inputQuantity": {
+        "unitId": "00000000-0000-4000-8000-000000000302",
+        "scaled": "1",
+        "scale": 0
+      },
+      "cashReceivedMinor": "4100",
+      "cashChangeMinor": "0",
+      "originatingActorId": "00000000-0000-4000-8000-000000000104",
+      "collectorId": "00000000-0000-4000-8000-000000000104",
+      "commandOperationIdsSemantic": {
+        "createOrEditOrder": "00000000-0000-4000-8000-000000002635",
+        "quoteIfStateChanging": "00000000-0000-4000-8000-000000002636",
+        "enterCollection": "00000000-0000-4000-8000-000000002637",
+        "recordCollection": "00000000-0000-4000-8000-000000002638",
+        "finalize": "00000000-0000-4000-8000-000000002639"
+      }
+    }
+  },
+  "expectedDocuments": {
+    "RECEIVE-1": {
+      "baseQuantity": {
+        "unitId": "00000000-0000-4000-8000-000000000301",
+        "scaled": "24",
+        "scale": 0
+      },
+      "conversionId": "00000000-0000-4000-8000-000000000701",
+      "conversionRevision": "1",
+      "conversionRate": "12/1",
+      "stockValueIncreaseMinor": "4800",
+      "physicalCashDeltaMinor": "0",
+      "originalActorId": "00000000-0000-4000-8000-000000000105",
+      "publicationRef": "P1"
+    },
+    "SALE-1": {
+      "baseQuantity": {
+        "unitId": "00000000-0000-4000-8000-000000000301",
+        "scaled": "12",
+        "scale": 0
+      },
+      "conversionId": "00000000-0000-4000-8000-000000000701",
+      "conversionRevision": "1",
+      "conversionRate": "12/1",
+      "exactUnitAmountEGP": "3.25",
+      "netMinor": "3900",
+      "taxMinor": "0",
+      "discountMinor": "0",
+      "chargeMinor": "0",
+      "payableMinor": "3900",
+      "collectedMinor": "3900",
+      "changeMinor": "0",
+      "stockDelta": {
+        "unitId": "00000000-0000-4000-8000-000000000301",
+        "scaled": "-12",
+        "scale": 0
+      },
+      "originalIssueCostMinor": "2400",
+      "physicalCashDeltaMinor": "3900",
+      "originalActorId": "00000000-0000-4000-8000-000000000104",
+      "collectorId": "00000000-0000-4000-8000-000000000104",
+      "publicationRef": "P1"
+    },
+    "RECEIVE-2": {
+      "baseQuantity": {
+        "unitId": "00000000-0000-4000-8000-000000000301",
+        "scaled": "20",
+        "scale": 0
+      },
+      "conversionId": "00000000-0000-4000-8000-000000000701",
+      "conversionRevision": "2",
+      "conversionRate": "10/1",
+      "stockValueIncreaseMinor": "4000",
+      "physicalCashDeltaMinor": "0",
+      "originalActorId": "00000000-0000-4000-8000-000000000105",
+      "publicationRef": "P2"
+    },
+    "SALE-2": {
+      "baseQuantity": {
+        "unitId": "00000000-0000-4000-8000-000000000301",
+        "scaled": "10",
+        "scale": 0
+      },
+      "conversionId": "00000000-0000-4000-8000-000000000701",
+      "conversionRevision": "2",
+      "conversionRate": "10/1",
+      "exactUnitAmountEGP": "4.10",
+      "netMinor": "4100",
+      "taxMinor": "0",
+      "discountMinor": "0",
+      "chargeMinor": "0",
+      "payableMinor": "4100",
+      "collectedMinor": "4100",
+      "changeMinor": "0",
+      "stockDelta": {
+        "unitId": "00000000-0000-4000-8000-000000000301",
+        "scaled": "-10",
+        "scale": 0
+      },
+      "originalIssueCostMinor": "2000",
+      "physicalCashDeltaMinor": "4100",
+      "originalActorId": "00000000-0000-4000-8000-000000000104",
+      "collectorId": "00000000-0000-4000-8000-000000000104",
+      "publicationRef": "P2"
+    }
+  },
+  "expectedQuotes": {
+    "QUOTE-P1": {
+      "publicationRef": "P1",
+      "conversionId": "00000000-0000-4000-8000-000000000701",
+      "conversionRevision": "1",
+      "rate": "12/1",
+      "inputQuantity": {
+        "unitId": "00000000-0000-4000-8000-000000000302",
+        "scaled": "1",
+        "scale": 0
+      },
+      "baseQuantity": {
+        "unitId": "00000000-0000-4000-8000-000000000301",
+        "scaled": "12",
+        "scale": 0
+      },
+      "exactUnitAmountEGP": "3.25",
+      "payableMinor": "3900",
+      "taxMinor": "0",
+      "discountMinor": "0",
+      "chargeMinor": "0"
+    },
+    "QUOTE-P2": {
+      "publicationRef": "P2",
+      "conversionId": "00000000-0000-4000-8000-000000000701",
+      "conversionRevision": "2",
+      "rate": "10/1",
+      "inputQuantity": {
+        "unitId": "00000000-0000-4000-8000-000000000302",
+        "scaled": "1",
+        "scale": 0
+      },
+      "baseQuantity": {
+        "unitId": "00000000-0000-4000-8000-000000000301",
+        "scaled": "10",
+        "scale": 0
+      },
+      "exactUnitAmountEGP": "4.10",
+      "payableMinor": "4100",
+      "taxMinor": "0",
+      "discountMinor": "0",
+      "chargeMinor": "0"
+    },
+    "forbiddenMixedQuoteTotalsMinor": [
+      "4920",
+      "3250"
+    ]
+  },
+  "expectedStates": {
+    "S0": {
+      "activePublication": null,
+      "activatedPublicationRefs": [],
+      "stock": {
+        "baseQuantity": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "0",
+          "scale": 0
+        },
+        "reserved": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "0",
+          "scale": 0
+        },
+        "available": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "0",
+          "scale": 0
+        },
+        "carryingValue": {
+          "currency": "EGP",
+          "minor": "0"
+        }
+      },
+      "salesPayableMinor": "0",
+      "salesNetMinor": "0",
+      "salesTaxMinor": "0",
+      "salesDiscountMinor": "0",
+      "salesChargeMinor": "0",
+      "collectedMinor": "0",
+      "cashChangeMinor": "0",
+      "physicalCash": {
+        "currency": "EGP",
+        "minor": "10000"
+      },
+      "receivingEffectCount": 0,
+      "saleEffectCount": 0,
+      "refundEffectCount": 0,
+      "refundDueMinor": "0",
+      "collectionLock": null
+    },
+    "S1-ACTIVATED": {
+      "activePublication": "P1",
+      "activatedPublicationRefs": [
+        "P1"
+      ],
+      "stock": {
+        "baseQuantity": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "0",
+          "scale": 0
+        },
+        "reserved": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "0",
+          "scale": 0
+        },
+        "available": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "0",
+          "scale": 0
+        },
+        "carryingValue": {
+          "currency": "EGP",
+          "minor": "0"
+        }
+      },
+      "salesPayableMinor": "0",
+      "salesNetMinor": "0",
+      "salesTaxMinor": "0",
+      "salesDiscountMinor": "0",
+      "salesChargeMinor": "0",
+      "collectedMinor": "0",
+      "cashChangeMinor": "0",
+      "physicalCash": {
+        "currency": "EGP",
+        "minor": "10000"
+      },
+      "receivingEffectCount": 0,
+      "saleEffectCount": 0,
+      "refundEffectCount": 0,
+      "refundDueMinor": "0",
+      "collectionLock": null
+    },
+    "S1-RECEIVED": {
+      "activePublication": "P1",
+      "activatedPublicationRefs": [
+        "P1"
+      ],
+      "stock": {
+        "baseQuantity": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "24",
+          "scale": 0
+        },
+        "reserved": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "0",
+          "scale": 0
+        },
+        "available": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "24",
+          "scale": 0
+        },
+        "carryingValue": {
+          "currency": "EGP",
+          "minor": "4800"
+        }
+      },
+      "salesPayableMinor": "0",
+      "salesNetMinor": "0",
+      "salesTaxMinor": "0",
+      "salesDiscountMinor": "0",
+      "salesChargeMinor": "0",
+      "collectedMinor": "0",
+      "cashChangeMinor": "0",
+      "physicalCash": {
+        "currency": "EGP",
+        "minor": "10000"
+      },
+      "receivingEffectCount": 1,
+      "saleEffectCount": 0,
+      "refundEffectCount": 0,
+      "refundDueMinor": "0",
+      "collectionLock": null
+    },
+    "S1-BUSINESS": {
+      "activePublication": "P1",
+      "activatedPublicationRefs": [
+        "P1"
+      ],
+      "stock": {
+        "baseQuantity": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "12",
+          "scale": 0
+        },
+        "reserved": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "0",
+          "scale": 0
+        },
+        "available": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "12",
+          "scale": 0
+        },
+        "carryingValue": {
+          "currency": "EGP",
+          "minor": "2400"
+        }
+      },
+      "salesPayableMinor": "3900",
+      "salesNetMinor": "3900",
+      "salesTaxMinor": "0",
+      "salesDiscountMinor": "0",
+      "salesChargeMinor": "0",
+      "collectedMinor": "3900",
+      "cashChangeMinor": "0",
+      "physicalCash": {
+        "currency": "EGP",
+        "minor": "13900"
+      },
+      "receivingEffectCount": 1,
+      "saleEffectCount": 1,
+      "refundEffectCount": 0,
+      "refundDueMinor": "0",
+      "collectionLock": null
+    },
+    "S2-ACTIVATED": {
+      "activePublication": "P2",
+      "activatedPublicationRefs": [
+        "P1",
+        "P2"
+      ],
+      "stock": {
+        "baseQuantity": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "12",
+          "scale": 0
+        },
+        "reserved": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "0",
+          "scale": 0
+        },
+        "available": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "12",
+          "scale": 0
+        },
+        "carryingValue": {
+          "currency": "EGP",
+          "minor": "2400"
+        }
+      },
+      "salesPayableMinor": "3900",
+      "salesNetMinor": "3900",
+      "salesTaxMinor": "0",
+      "salesDiscountMinor": "0",
+      "salesChargeMinor": "0",
+      "collectedMinor": "3900",
+      "cashChangeMinor": "0",
+      "physicalCash": {
+        "currency": "EGP",
+        "minor": "13900"
+      },
+      "receivingEffectCount": 1,
+      "saleEffectCount": 1,
+      "refundEffectCount": 0,
+      "refundDueMinor": "0",
+      "collectionLock": null
+    },
+    "S2-BUSINESS": {
+      "activePublication": "P2",
+      "activatedPublicationRefs": [
+        "P1",
+        "P2"
+      ],
+      "stock": {
+        "baseQuantity": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "22",
+          "scale": 0
+        },
+        "reserved": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "0",
+          "scale": 0
+        },
+        "available": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "22",
+          "scale": 0
+        },
+        "carryingValue": {
+          "currency": "EGP",
+          "minor": "4400"
+        }
+      },
+      "salesPayableMinor": "8000",
+      "salesNetMinor": "8000",
+      "salesTaxMinor": "0",
+      "salesDiscountMinor": "0",
+      "salesChargeMinor": "0",
+      "collectedMinor": "8000",
+      "cashChangeMinor": "0",
+      "physicalCash": {
+        "currency": "EGP",
+        "minor": "18000"
+      },
+      "receivingEffectCount": 2,
+      "saleEffectCount": 2,
+      "refundEffectCount": 0,
+      "refundDueMinor": "0",
+      "collectionLock": null
+    },
+    "S1-SOLD-OUT": {
+      "activePublication": "P1",
+      "activatedPublicationRefs": [
+        "P1"
+      ],
+      "stock": {
+        "baseQuantity": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "0",
+          "scale": 0
+        },
+        "reserved": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "0",
+          "scale": 0
+        },
+        "available": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "0",
+          "scale": 0
+        },
+        "carryingValue": {
+          "currency": "EGP",
+          "minor": "0"
+        }
+      },
+      "salesPayableMinor": "7800",
+      "salesNetMinor": "7800",
+      "salesTaxMinor": "0",
+      "salesDiscountMinor": "0",
+      "salesChargeMinor": "0",
+      "collectedMinor": "7800",
+      "cashChangeMinor": "0",
+      "physicalCash": {
+        "currency": "EGP",
+        "minor": "17800"
+      },
+      "receivingEffectCount": 1,
+      "saleEffectCount": 1,
+      "refundEffectCount": 0,
+      "refundDueMinor": "0",
+      "collectionLock": null
+    },
+    "LOCKED-OLD": {
+      "activePublication": "P1",
+      "activatedPublicationRefs": [
+        "P1"
+      ],
+      "stock": {
+        "baseQuantity": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "24",
+          "scale": 0
+        },
+        "reserved": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "12",
+          "scale": 0
+        },
+        "available": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "12",
+          "scale": 0
+        },
+        "carryingValue": {
+          "currency": "EGP",
+          "minor": "4800"
+        }
+      },
+      "salesPayableMinor": "0",
+      "salesNetMinor": "0",
+      "salesTaxMinor": "0",
+      "salesDiscountMinor": "0",
+      "salesChargeMinor": "0",
+      "collectedMinor": "0",
+      "cashChangeMinor": "0",
+      "physicalCash": {
+        "currency": "EGP",
+        "minor": "10000"
+      },
+      "receivingEffectCount": 1,
+      "saleEffectCount": 0,
+      "refundEffectCount": 0,
+      "refundDueMinor": "0",
+      "collectionLock": {
+        "orderId": "00000000-0000-4000-8000-000000001005",
+        "originalPublication": "P1",
+        "conversionId": "00000000-0000-4000-8000-000000000701",
+        "conversionRevision": "1",
+        "conversionRate": "12/1",
+        "selectedQuantity": {
+          "unitId": "00000000-0000-4000-8000-000000000302",
+          "scaled": "1",
+          "scale": 0
+        },
+        "baseQuantity": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "12",
+          "scale": 0
+        },
+        "exactUnitAmountEGP": "3.25",
+        "payableMinor": "3900",
+        "collectedMinor": "0",
+        "originalActorId": "00000000-0000-4000-8000-000000000104"
+      }
+    },
+    "LOCKED-OLD-AFTER-P2": {
+      "activePublication": "P2",
+      "activatedPublicationRefs": [
+        "P1",
+        "P2"
+      ],
+      "stock": {
+        "baseQuantity": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "24",
+          "scale": 0
+        },
+        "reserved": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "12",
+          "scale": 0
+        },
+        "available": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "12",
+          "scale": 0
+        },
+        "carryingValue": {
+          "currency": "EGP",
+          "minor": "4800"
+        }
+      },
+      "salesPayableMinor": "0",
+      "salesNetMinor": "0",
+      "salesTaxMinor": "0",
+      "salesDiscountMinor": "0",
+      "salesChargeMinor": "0",
+      "collectedMinor": "0",
+      "cashChangeMinor": "0",
+      "physicalCash": {
+        "currency": "EGP",
+        "minor": "10000"
+      },
+      "receivingEffectCount": 1,
+      "saleEffectCount": 0,
+      "refundEffectCount": 0,
+      "refundDueMinor": "0",
+      "collectionLock": {
+        "orderId": "00000000-0000-4000-8000-000000001005",
+        "originalPublication": "P1",
+        "conversionId": "00000000-0000-4000-8000-000000000701",
+        "conversionRevision": "1",
+        "conversionRate": "12/1",
+        "selectedQuantity": {
+          "unitId": "00000000-0000-4000-8000-000000000302",
+          "scaled": "1",
+          "scale": 0
+        },
+        "baseQuantity": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "12",
+          "scale": 0
+        },
+        "exactUnitAmountEGP": "3.25",
+        "payableMinor": "3900",
+        "collectedMinor": "0",
+        "originalActorId": "00000000-0000-4000-8000-000000000104"
+      }
+    },
+    "LOCKED-OLD-FINALIZED": {
+      "activePublication": "P2",
+      "activatedPublicationRefs": [
+        "P1",
+        "P2"
+      ],
+      "stock": {
+        "baseQuantity": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "12",
+          "scale": 0
+        },
+        "reserved": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "0",
+          "scale": 0
+        },
+        "available": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "12",
+          "scale": 0
+        },
+        "carryingValue": {
+          "currency": "EGP",
+          "minor": "2400"
+        }
+      },
+      "salesPayableMinor": "3900",
+      "salesNetMinor": "3900",
+      "salesTaxMinor": "0",
+      "salesDiscountMinor": "0",
+      "salesChargeMinor": "0",
+      "collectedMinor": "3900",
+      "cashChangeMinor": "0",
+      "physicalCash": {
+        "currency": "EGP",
+        "minor": "13900"
+      },
+      "receivingEffectCount": 1,
+      "saleEffectCount": 1,
+      "refundEffectCount": 0,
+      "refundDueMinor": "0",
+      "collectionLock": null
+    },
+    "LOCKED-THEN-NEW-FINALIZED": {
+      "activePublication": "P2",
+      "activatedPublicationRefs": [
+        "P1",
+        "P2"
+      ],
+      "stock": {
+        "baseQuantity": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "2",
+          "scale": 0
+        },
+        "reserved": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "0",
+          "scale": 0
+        },
+        "available": {
+          "unitId": "00000000-0000-4000-8000-000000000301",
+          "scaled": "2",
+          "scale": 0
+        },
+        "carryingValue": {
+          "currency": "EGP",
+          "minor": "400"
+        }
+      },
+      "salesPayableMinor": "8000",
+      "salesNetMinor": "8000",
+      "salesTaxMinor": "0",
+      "salesDiscountMinor": "0",
+      "salesChargeMinor": "0",
+      "collectedMinor": "8000",
+      "cashChangeMinor": "0",
+      "physicalCash": {
+        "currency": "EGP",
+        "minor": "18000"
+      },
+      "receivingEffectCount": 1,
+      "saleEffectCount": 2,
+      "refundEffectCount": 0,
+      "refundDueMinor": "0",
+      "collectionLock": null
+    }
+  },
+  "noEffectOracle": {
+    "oracleId": "ORACLE-NO-EFFECT",
+    "exactEquality": [
+      "named baseline active publication and exact unit/conversion/price fields",
+      "original proposal/action/key/signature bytes/IDs",
+      "activated predecessor history",
+      "posted receiving/sale snapshots and original actors/IDs",
+      "on-hand/reserved/available quantities",
+      "stock carrying value",
+      "sale/collection/change/refund totals and physical cash"
+    ],
+    "forbiddenEffects": [
+      "new active publication",
+      "native original/signing/retry caused by activation/read",
+      "historical rewrite or unit reclassification",
+      "new receiving/stock issue/sale/tender/cash movement"
+    ],
+    "permittedBookkeeping": "safe rejected original-request/audit bookkeeping; no prescribed zero audit count"
+  },
+  "activationResultExpectation": {
+    "committedA1": {
+      "status": "COMMITTED",
+      "operationId": "00000000-0000-4000-8000-000000000601",
+      "publicationId": "00000000-0000-4000-8000-000000000501",
+      "originalActorId": "00000000-0000-4000-8000-000000000102"
+    },
+    "committedA2": {
+      "status": "COMMITTED",
+      "operationId": "00000000-0000-4000-8000-000000000602",
+      "publicationId": "00000000-0000-4000-8000-000000000502",
+      "originalActorId": "00000000-0000-4000-8000-000000000102"
+    },
+    "fieldBinding": "semantic observable names; retain exact real stored result/document/downstream IDs after first independently asserted commit"
+  },
+  "historyVariants": [
+    {
+      "variantId": "H-UNAVAILABLE-INITIAL",
+      "status": "NOT_RUN",
+      "faultPrecondition": "no completed native snapshot yet; not known complete empty",
+      "snapshotExpected": null,
+      "businessExpected": "ORACLE-NO-EFFECT at named baseline; no synthetic trusted snapshot accepted"
+    },
+    {
+      "variantId": "H-UNAVAILABLE-LEDGER",
+      "status": "NOT_RUN",
+      "faultPrecondition": "original native ledger absent or unavailable",
+      "snapshotExpected": null,
+      "businessExpected": "ORACLE-NO-EFFECT at named baseline; no synthetic trusted snapshot accepted"
+    },
+    {
+      "variantId": "H-UNAVAILABLE-REFRESH",
+      "status": "NOT_RUN",
+      "faultPrecondition": "failed native owner refresh invalidates old completeness even while caller holds old complete snapshot",
+      "snapshotExpected": null,
+      "businessExpected": "ORACLE-NO-EFFECT at named baseline; no synthetic trusted snapshot accepted"
+    },
+    {
+      "variantId": "H-UNAVAILABLE-PENDING",
+      "status": "NOT_RUN",
+      "faultPrecondition": "real native signing intent remains unresolved",
+      "snapshotExpected": null,
+      "businessExpected": "ORACLE-NO-EFFECT at named baseline; no synthetic trusted snapshot accepted"
+    },
+    {
+      "variantId": "H-UNAVAILABLE-RESTART",
+      "status": "NOT_RUN",
+      "faultPrecondition": "previously captured completed snapshot held across owner restart before current completed history is re-established",
+      "snapshotExpected": null,
+      "businessExpected": "ORACLE-NO-EFFECT at named baseline; no synthetic trusted snapshot accepted"
+    },
+    {
+      "variantId": "H-TRUNCATED-NATIVE",
+      "status": "NOT_RUN",
+      "faultPrecondition": "synthetic fault copy contains O2 but lacks predecessor original O1; no empty accepting fallback",
+      "snapshotExpected": "unavailable or rejected incomplete history",
+      "businessExpected": "ORACLE-NO-EFFECT at named baseline; no synthetic trusted snapshot accepted"
+    },
+    {
+      "variantId": "H-TRUNCATED-ORIGINAL",
+      "status": "NOT_RUN",
+      "faultPrecondition": "synthetic original record proposal/signature truncated",
+      "snapshotExpected": "unavailable or rejected incomplete history",
+      "businessExpected": "ORACLE-NO-EFFECT at named baseline; no synthetic trusted snapshot accepted"
+    },
+    {
+      "variantId": "H-MISSING-ACTIVATED",
+      "status": "NOT_RUN",
+      "faultPrecondition": "synthetic Master fault copy retains active P1 business state but cannot supply retained activated predecessor history",
+      "snapshotExpected": "rejected incomplete history",
+      "businessExpected": "ORACLE-NO-EFFECT at named baseline; no synthetic trusted snapshot accepted"
+    },
+    {
+      "variantId": "H-UNAVAILABLE-ACTIVATED",
+      "status": "NOT_RUN",
+      "faultPrecondition": "real Master activated-history read fails",
+      "snapshotExpected": "rejected unavailable history",
+      "businessExpected": "ORACLE-NO-EFFECT at named baseline; no synthetic trusted snapshot accepted"
+    },
+    {
+      "variantId": "H-UNCERTAIN-PREDECESSOR",
+      "status": "NOT_RUN",
+      "faultPrecondition": "active P1 state present but authenticated retained predecessor evidence uncertain",
+      "snapshotExpected": "rejected uncertain history",
+      "businessExpected": "ORACLE-NO-EFFECT at named baseline; no synthetic trusted snapshot accepted"
+    },
+    {
+      "variantId": "H-CONFLICT-NATIVE",
+      "status": "NOT_RUN",
+      "faultPrecondition": "real native owner has O1 plus separately approved O-CONFLICT reusing EA ID/code with MASS instead of COUNT; extra original not locally activated",
+      "snapshotExpected": "rejected conflicting history",
+      "businessExpected": "ORACLE-NO-EFFECT at named baseline; no synthetic trusted snapshot accepted"
+    },
+    {
+      "variantId": "H-CONFLICT-DURABLE",
+      "status": "NOT_RUN",
+      "faultPrecondition": "synthetic history integrity fault makes retained activated unit meaning conflict with original O1",
+      "snapshotExpected": "rejected conflicting/invalid history",
+      "businessExpected": "ORACLE-NO-EFFECT at named baseline; no synthetic trusted snapshot accepted"
+    }
+  ],
+  "failureVariants": [
+    {
+      "variantId": "V-PAYLOAD-PRICE",
+      "status": "NOT_RUN",
+      "basis": "A2",
+      "mutationSemantic": {
+        "pricesSemantic[0].exactUnitAmount": "4.11"
+      },
+      "reason": "same original operation with different price",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002001",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-PAYLOAD-RATE",
+      "status": "NOT_RUN",
+      "basis": "A2",
+      "mutationSemantic": {
+        "conversions[0].rate": "11/1"
+      },
+      "reason": "same original operation with different rate",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002002",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-PAYLOAD-PUBLICATION",
+      "status": "NOT_RUN",
+      "basis": "A2",
+      "mutationSemantic": {
+        "publicationId": "00000000-0000-4000-8000-000000000503"
+      },
+      "reason": "same original operation with different original publication",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002003",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-PAYLOAD-PREDECESSOR",
+      "status": "NOT_RUN",
+      "basis": "A2",
+      "mutationSemantic": {
+        "expectedPredecessor": null
+      },
+      "reason": "same original operation with different target version",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002004",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-PAYLOAD-ACTOR",
+      "status": "NOT_RUN",
+      "basis": "A2",
+      "mutationSemantic": {
+        "originatingActorId": "00000000-0000-4000-8000-000000000105"
+      },
+      "reason": "different person cannot adopt original operation",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002005",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-UNIT-DIMENSION",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "unitDefinitions[0].dimension": "MASS"
+      },
+      "reason": "reused EA ID changes exact meaning",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002006",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-UNIT-SCALE",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "unitDefinitions[0].maximumScale": 1
+      },
+      "reason": "reused EA ID changes maximum precision",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002007",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-UNIT-CODE",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "unitDefinitions[0].code": {
+          "original": "EACH",
+          "normalizedKey": "EACH",
+          "normalization": "EXACT_V1"
+        }
+      },
+      "reason": "reused EA ID changes exact code",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002008",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-UNIT-REUSE-CODE",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "unitDefinitions[1].id": "00000000-0000-4000-8000-000000000303",
+        "conversions[0].sourceUnitId": "00000000-0000-4000-8000-000000000303"
+      },
+      "reason": "new ID reuses historic normalized CTN code",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002009",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-CONVERSION-RATE",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "conversions[0].revision": "1",
+        "conversions[0].rate": "10/1"
+      },
+      "reason": "old exact version cannot change 12/1 to 10/1",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002010",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-CONVERSION-PRODUCT",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "productId": "00000000-0000-4000-8000-000000000403",
+        "conversions[0].revision": "1",
+        "conversions[0].rate": "12/1",
+        "skuId": "00000000-0000-4000-8000-000000000404",
+        "skuRevision": "1",
+        "code": "000077",
+        "barcodes": [
+          "000000000077"
+        ],
+        "expectedPredecessor": null
+      },
+      "reason": "separately approved preallocated new SKU/product cannot reuse conversion ID/version 1 from the original product; isolates version binding from used-SKU identity change",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002011",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-CONVERSION-SOURCE",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "conversions[0].revision": "1",
+        "conversions[0].rate": "12/1",
+        "conversions[0].sourceUnitId": "00000000-0000-4000-8000-000000000303",
+        "additionalAuthenticatedUnit": {
+          "id": "00000000-0000-4000-8000-000000000303",
+          "code": {
+            "original": "BAG",
+            "normalizedKey": "BAG",
+            "normalization": "EXACT_V1"
+          },
+          "dimension": "COUNT",
+          "maximumScale": 0
+        }
+      },
+      "reason": "old version cannot change source endpoint",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002012",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-CONVERSION-TARGET",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "conversions[0].revision": "1",
+        "conversions[0].rate": "12/1",
+        "conversions[0].targetUnitId": "00000000-0000-4000-8000-000000000302"
+      },
+      "reason": "old version cannot change endpoint or cease targeting base",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002013",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-CONVERSION-EVIDENCE-ONLY",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "conversions[0].sourceUnitId": "00000000-0000-4000-8000-000000000304",
+        "conversions[0].evidenceId": "00000000-0000-4000-8000-000000001501",
+        "additionalAuthenticatedUnit": {
+          "id": "00000000-0000-4000-8000-000000000304",
+          "code": {
+            "original": "kg",
+            "normalizedKey": "kg",
+            "normalization": "EXACT_V1"
+          },
+          "dimension": "MASS",
+          "maximumScale": 3
+        },
+        "retainedConversionEvidence": null
+      },
+      "reason": "cross-dimension evidence ID alone is insufficient",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002014",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-IDENTITY-TRACKING",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "semanticInventoryTrackingEnabled": false,
+        "controlledMigrationPresent": false,
+        "newSkuPresent": false
+      },
+      "reason": "disabled physical tracking after sold-out history is no bypass; non-stock wire enum unspecified",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002015",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-IDENTITY-BASE",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "baseUnitId": "00000000-0000-4000-8000-000000000303",
+        "conversions[0].targetUnitId": "00000000-0000-4000-8000-000000000303",
+        "additionalAuthenticatedUnit": {
+          "id": "00000000-0000-4000-8000-000000000303",
+          "code": {
+            "original": "BASE2",
+            "normalizedKey": "BASE2",
+            "normalization": "EXACT_V1"
+          },
+          "dimension": "COUNT",
+          "maximumScale": 0
+        },
+        "controlledMigrationPresent": false
+      },
+      "reason": "casual base replacement under already used SKU",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002016",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-IDENTITY-PRODUCT",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "productId": "00000000-0000-4000-8000-000000000403",
+        "controlledMigrationPresent": false,
+        "newSkuPresent": false
+      },
+      "reason": "same used SKU cannot casually become another product",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002017",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-ADMISSION-PREDECESSOR",
+      "status": "NOT_RUN",
+      "basis": "A2",
+      "mutationSemantic": {
+        "expectedPredecessor": null
+      },
+      "reason": "predecessor does not match active P1",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002018",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-ADMISSION-CATALOG-REVISION",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "catalogRevision": "1"
+      },
+      "reason": "changed price/conversion cannot reuse original catalog revision",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002019",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-ADMISSION-SKU-REVISION",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "skuRevision": "1"
+      },
+      "reason": "changed SKU content cannot reuse original SKU revision",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002020",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-ADMISSION-COMPANY",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "company.companyId": "00000000-0000-4000-8000-000000000005"
+      },
+      "reason": "cross-company original approval is not this branch scope",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002021",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-ADMISSION-BRANCH",
+      "status": "NOT_RUN",
+      "basis": "A2",
+      "mutationSemantic": {
+        "effectiveBranchId": "00000000-0000-4000-8000-000000000004"
+      },
+      "reason": "wrong branch employee/device context",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002022",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-ADMISSION-DEVICE",
+      "status": "NOT_RUN",
+      "basis": "A2",
+      "mutationSemantic": {
+        "deviceId": "00000000-0000-4000-8000-000000000204"
+      },
+      "reason": "unadmitted device has no activation authority",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002023",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-ADMISSION-BASE-MISSING",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "baseUnitId": "00000000-0000-4000-8000-000000000399",
+        "conversions[0].targetUnitId": "00000000-0000-4000-8000-000000000399"
+      },
+      "reason": "base has no exact authenticated definition in publication or complete history",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002024",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-ADMISSION-SOURCE-MISSING",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "conversions[0].sourceUnitId": "00000000-0000-4000-8000-000000000399"
+      },
+      "reason": "source has no exact authenticated definition anywhere",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002025",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-ADMISSION-SKU-PRECISION",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "quantityScale": 1
+      },
+      "reason": "SKU precision exceeds exact base maximumScale 0",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002026",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-ADMISSION-UNSIGNED-HINT",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "conversions[0].sourceUnitId": "00000000-0000-4000-8000-000000000303",
+        "unsignedClientUnitHint": {
+          "id": "00000000-0000-4000-8000-000000000303",
+          "code": {
+            "original": "BAG",
+            "normalizedKey": "BAG",
+            "normalization": "EXACT_V1"
+          },
+          "dimension": "COUNT",
+          "maximumScale": 0
+        }
+      },
+      "reason": "unsigned activation hint never supplies authoritative new definition",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002027",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-DELIVERY-PUBLICATION-TRUNCATED",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "fault": "truncate authenticated publication bytes before a complete value is available"
+      },
+      "reason": "no partial publication install",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002028",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-DELIVERY-UNIT-TRUNCATED",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "fault": "truncate a signature-covered unitDefinitions value/list"
+      },
+      "reason": "no partial list or implicit unit default",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002029",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-DELIVERY-RATE-TAMPERED",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "fault": "alter signature-covered rate bytes without native signing"
+      },
+      "reason": "valid-looking ratio cannot bypass authentication",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002030",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-DELIVERY-PRICE-TAMPERED",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "fault": "alter signature-covered semantic price bytes without native signing; public binding uses actual supported codec, no golden"
+      },
+      "reason": "valid-looking price cannot bypass authentication",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002031",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-DELIVERY-RPC-TRUNCATED",
+      "status": "NOT_RUN",
+      "basis": "A2",
+      "mutationSemantic": {
+        "fault": "truncate request before a complete accepted RPC message"
+      },
+      "reason": "no partial activation",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002032",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-DELIVERY-INVALID-EXTENSION",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "unitDefinitions[0].maximumScale": 7
+      },
+      "reason": "out-of-contract extension value fails safe",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002033",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    },
+    {
+      "variantId": "V-LEGACY-INVENT-DIMENSION",
+      "status": "NOT_RUN",
+      "basis": "P2",
+      "mutationSemantic": {
+        "additionalAuthenticatedUnit": {
+          "id": "00000000-0000-4000-8000-000000000305",
+          "code": {
+            "original": "LEG",
+            "normalizedKey": "LEG",
+            "normalization": "EXACT_V1"
+          },
+          "dimension": "COUNT",
+          "maximumScale": 0
+        }
+      },
+      "reason": "already used unknown legacy raw ID cannot gain an invented dimension",
+      "freshRejectOperationIdWhenNotA2Replay": "00000000-0000-4000-8000-000000002034",
+      "expected": "reject; ORACLE-NO-EFFECT at named case baseline; no implicit original/signing retry"
+    }
+  ],
+  "permissionSchedules": [
+    {
+      "scheduleId": "P-GRANT-REVOKE-FIRST",
+      "status": "NOT_RUN",
+      "cut": "Master durable removal of activation grant before activation commit; Client stale/misses notification",
+      "expectedActivation": "REJECTED/PERMISSION_DENIED",
+      "expectedState": "S1-BUSINESS",
+      "resultRead": "independent current read grant; duplicate projection detail U-AUTH-01"
+    },
+    {
+      "scheduleId": "P-ACTIVATE-FIRST",
+      "status": "NOT_RUN",
+      "cut": "A2 commit precedes durable grant removal",
+      "expectedActivation": "COMMITTED once",
+      "expectedState": "S2-ACTIVATED",
+      "freshActivationAfterRemoval": "denied"
+    },
+    {
+      "scheduleId": "P-SESSION-REVOKE-AFTER-COMMIT",
+      "status": "NOT_RUN",
+      "cut": "A2 committed, response lost, entire originating session durably revoked before lookup/retry",
+      "expectedState": "S2-ACTIVATED",
+      "revokedSessionReadOrActivation": "denied safely",
+      "supervisorRecovery": "exact original committed A2 result/actor; no repeat effects"
+    },
+    {
+      "scheduleId": "P-SESSION-REVOKE-FIRST",
+      "status": "NOT_RUN",
+      "cut": "entire session durably revoked before A2 commit",
+      "expectedActivation": "rejected with no effect",
+      "expectedState": "S1-BUSINESS"
+    }
+  ],
+  "independentArithmetic": [
+    {
+      "expression": "2 * 12",
+      "exactBaseScaled": "24"
+    },
+    {
+      "expression": "2 * 10",
+      "exactBaseScaled": "20"
+    },
+    {
+      "expression": "12 * 3.25 * 100",
+      "exactMoneyMinor": "3900"
+    },
+    {
+      "expression": "10 * 4.10 * 100",
+      "exactMoneyMinor": "4100"
+    },
+    {
+      "expression": "12 * 4.10 * 100",
+      "forbiddenMixedMoneyMinor": "4920"
+    },
+    {
+      "expression": "10 * 3.25 * 100",
+      "forbiddenMixedMoneyMinor": "3250"
+    },
+    {
+      "expression": "24 - 12 + 20 - 10",
+      "exactBaseScaled": "22"
+    },
+    {
+      "expression": "48.00 - 24.00 + 40.00 - 20.00",
+      "exactValueMinor": "4400"
+    },
+    {
+      "expression": "100.00 + 39.00 + 41.00",
+      "exactCashMinor": "18000"
+    },
+    {
+      "expression": "24 - 12 - 10",
+      "lockedThenNewBaseScaled": "2"
+    },
+    {
+      "expression": "2 * 2.00 * 100",
+      "lockedThenNewStockValueMinor": "400"
+    }
+  ],
+  "unresolvedContractDetails": [
+    "U-WIRE-01",
+    "U-AUTH-01",
+    "U-HISTORY-01"
+  ],
+  "execution": {
+    "status": "NOT_RUN",
+    "testedRevision": null,
+    "environment": null,
+    "observedResults": null,
+    "evidence": null
+  },
+  "compositeWorkflowIdentityRules": {
+    "rule": "Different state-changing commands never reuse the same OperationId for different semantic payloads. Persist each applicable frozen phase ID before its first send and retain it on retry.",
+    "publicAtomicCombination": "If one real public command atomically performs combined semantic stages, use the final commit identity for that combined command; unused phase IDs cause no operation. Wire/procedure mapping is not invented here.",
+    "activePublicationScope": "expectedStates.activePublication is for the target SKU only; the unrelated legacy SKU remains intact in F-CSR-LEGACY."
+  },
+  "historyConcurrencySchedules": [
+    {
+      "scheduleId": "H-NATIVE-CONFLICT-FIRST",
+      "status": "NOT_RUN",
+      "cut": "conflicting native original completes and current history changes after earlier A2 observation but before serialized activation cut",
+      "expectedActivation": "reject; stale completeness not usable",
+      "expectedState": "S1-BUSINESS"
+    },
+    {
+      "scheduleId": "H-ACTIVATION-FIRST",
+      "status": "NOT_RUN",
+      "cut": "A2 commits before later conflicting native original/history",
+      "expectedOriginalActivation": "remain committed, no historical rewrite",
+      "expectedState": "S2-ACTIVATED",
+      "subsequentNewDefinitionAdmission": "reject current conflicting history"
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "specification_id": "RETURN-STOCK-STALE-DISPOSITION-REFUSAL",
+  "frozen_version": 1,
+  "frozen_date_utc": "2026-11-03",
+  "design_state": "FROZEN",
+  "execution_state": "NOT RUN",
+  "data_class": "SYNTHETIC LOCAL ONLY",
+  "supporting_original": {
+    "specification_id": "RETURN-STOCK-DISPOSITION",
+    "frozen_version": 1,
+    "focused_case_ids": ["RSD-010", "RSD-011"],
+    "original_execution_state": "NOT RUN",
+    "original_changed": false
+  },
+  "interpretation": "Conceptual original business facts and exact independent expectations; labels are not API fields, numeric revisions, database records or source algorithms.",
+  "money": {"currency": "EGP", "posted_minor_unit": "0.01", "representation": "exact decimal strings"},
+  "prerequisites": [
+    {"id": "GENUINE-CORE", "state": "NOT RUN", "requirement": "Actual original paid sale/portion, complete earlier return/refund/stock history, immutable genuinely accepted current return and original issued-cost reconstruction."},
+    {"id": "CURRENT-AUTHORITY", "state": "NOT RUN", "requirement": "Actual active Master, admitted branch device, enabled current original return owner/session/permission and applicable approvals; protected result-read authority is checked separately."},
+    {"id": "INSPECTED-SELLABLE", "state": "NOT RUN", "requirement": "Genuine configured source-bound employee inspection, branch-local sellable destination, released/unexpired/unblocked owned unreserved units."},
+    {"id": "U-NATIVE-BINDING", "state": "NOT RUN", "requirement": "Genuine protected native original/history/resource/result binding and an isolated CURRENT DISPOSITION assertion; controlled accepted/balance assertions cannot substitute."},
+    {"id": "U-ASSERTION-PRECEDENCE", "state": "NOT RUN", "requirement": "Mixed wrong-acceptance versus stale-disposition first-error ordering and literal acceptance error are not defined by the assigned sources; fixed isolated and no-effect assertions remain."}
+  ],
+  "fixtures": [
+    {
+      "id": "CORE",
+      "state": "NOT RUN",
+      "company": "SYN-C1",
+      "selling_branch": "SYN-B1",
+      "sku": "RSD-RETAIL-EACH",
+      "base_unit": "EACH",
+      "quantity_precision": 0,
+      "lot_and_serial": "not tracked for this core fixture",
+      "original_sale": {"quantity": "4", "paid_unit_amount": "50.00", "paid_amount": "200.00", "discount": "0.00", "tax": "0.00", "tender": "CASH", "issued_unit_cost": "20.00", "immutable_issued_cost": "80.00"},
+      "independent_business_sequence": [
+        {"fact": "owned opening inventory", "quantity": "4", "value": "80.00"},
+        {"fact": "original sale issue", "quantity_delta": "-4", "value_delta": "-80.00", "remaining_quantity": "0", "remaining_value": "0.00"},
+        {"fact": "earlier accepted return", "quantity": "1", "refund": "50.00", "refund_state": "SETTLED"},
+        {"fact": "earlier inspected-sellable return", "quantity_delta": "1", "original_value_delta": "20.00"},
+        {"fact": "later acquisition", "quantity_delta": "1", "unit_cost": "60.00", "value_delta": "60.00"},
+        {"fact": "current genuine already accepted return, no stock disposition or payout yet", "quantity": "2", "refund_due": "100.00"}
+      ],
+      "current_catalog_irrelevant_to_original_return": {"unit_base_price": "80.00", "unit_discount": "5.00", "tax_rate": "0.20", "hypothetical_current_unit_payable": "90.00"},
+      "invariants_at_all_cuts": {
+        "current_accepted_quantity": "2",
+        "current_accepted_original_cost": "40.00",
+        "cumulative_original_accepted_quantity": "3",
+        "remaining_original_return_entitlement_quantity": "1",
+        "remaining_original_return_entitlement_money": "50.00",
+        "current_refund_due": "100.00",
+        "current_actual_refund": "0.00",
+        "drawer_cash": "500.00",
+        "drawer_derivation": "350.00 opening + 200.00 original collection - 50.00 earlier actual refund",
+        "immutable_original_sale_quantity": "4",
+        "immutable_original_sale_paid": "200.00",
+        "immutable_original_sale_issued_cost": "80.00"
+      },
+      "cuts": [
+        {"id": "C0", "state": "NOT RUN", "disposition_revision_label": "D0", "sellable_pool_quantity": "2", "sellable_pool_value": "80.00", "pool_average": "40.00", "available_quantity": "2", "current_disposed_quantity": "0", "current_disposed_original_cost": "0.00", "remaining_disposition_quantity": "2", "remaining_disposition_original_cost": "40.00"},
+        {"id": "C1", "state": "NOT RUN", "disposition_revision_label": "D1", "sellable_pool_quantity": "3", "sellable_pool_value": "100.00", "available_quantity": "3", "current_disposed_quantity": "1", "current_disposed_original_cost": "20.00", "remaining_disposition_quantity": "1", "remaining_disposition_original_cost": "20.00"},
+        {"id": "C2", "state": "NOT RUN", "disposition_revision_label": "D2", "sellable_pool_quantity": "4", "sellable_pool_value": "120.00", "pool_average": "30.00", "available_quantity": "4", "current_disposed_quantity": "2", "current_disposed_original_cost": "40.00", "remaining_disposition_quantity": "0", "remaining_disposition_original_cost": "0.00", "cumulative_disposed_original_quantity": "3", "cumulative_disposed_original_cost": "60.00", "original_unreturned_cost": "20.00"}
+      ],
+      "each_valid_current_unit_post": {"quantity_delta": "1", "original_value_delta": "20.00", "refund_delta": "0.00", "cash_delta": "0.00", "entitlement_consumption_delta": "0"}
+    },
+    {
+      "id": "ORIGINAL-IDENTITY-ASSERTIONS",
+      "state": "NOT RUN",
+      "A-CORE": "Exact genuinely accepted original CORE sale/portion/quantity result, retained unchanged across C0/C1/C2.",
+      "A-OTHER": "Independently genuine accepted original of a different sale/portion within the same admitted branch and authorized read scope, with independent identities; never fabricated or substituted for A-CORE.",
+      "D0": "Actual CURRENT DISPOSITION observed at C0; stale at C1/C2.",
+      "D1": "Actual CURRENT DISPOSITION observed at C1; current there and stale at C2.",
+      "D2": "Actual CURRENT DISPOSITION observed at C2; not an original refusal-time revision.",
+      "other_required_mutable_assertions": "Current at the attempted boundary for isolated stale-only and wrong-acceptance-only cases.",
+      "original_owner": "Actual original owner of the handling return; original sale operator and prior inspection actor are preserved separately.",
+      "revision_values": "No numeric revision, increment size, request layout or validation ordering prescribed."
+    },
+    {
+      "id": "ORDINARY-TIMING-SUPPORT",
+      "state": "NOT RUN",
+      "scope": "Prerequisite for an otherwise genuinely accepted applicable CHANGE_OF_MIND refund with unchanged-condition inspection and one genuine receipt covering the original entire portion; no new eligibility grant.",
+      "authoritative_customer_receipt_utc": "2026-10-01T10:00:00.250000Z",
+      "captured_applicable_period_days": "14",
+      "current_matching_applicable_ordinary_period_days": "14",
+      "elapsed_hours": "336",
+      "inclusive_expiry_utc": "2026-10-15T10:00:00.250000Z",
+      "immutable_original_master_submission_utc": "2026-10-15T10:00:00.250000Z",
+      "expected_submission_timely": true,
+      "later_processing_example_utc": "2026-11-03T10:00:00.250000Z",
+      "later_processing_reopens_eligibility_or_makes_original_submission_late": false,
+      "customer_claimed_time_is_authority": false,
+      "partial_or_multiple_delivery_policy_selected": false,
+      "defective_product_policy_selected": false
+    },
+    {
+      "id": "STALE-REQUEST-AND-RESULT",
+      "state": "NOT RUN",
+      "original_operation_label": "O-STALE",
+      "request_business_facts": {"source": "CORE genuine original accepted sale/portion", "acceptance_assertion": "A-CORE", "current_disposition_assertion": "D0", "requested_quantity": "1", "base_unit": "EACH", "route": "configured inspected-sellable destination", "actor_and_inspection": "Exact genuine original owner/inspection preserved", "other_required_mutable_assertions": "current at C1"},
+      "refusal_cut": "C1",
+      "retained_result_label": "R-STALE",
+      "retained_result_business_facts": {"outcome": "REJECTED", "reason_family": "stale CURRENT DISPOSITION revision conflict", "asserted_disposition_revision_label": "D0", "refusal_time_current_disposition_revision_label": "D1", "original_acceptance_label": "A-CORE", "original_operation_label": "O-STALE", "business_effect_set": "NONE", "exact_original_actor_source_result_and_authorized_details": "Captured durably from the original result and retained exactly across matching query/retry and supported restart."},
+      "later_source_cut": "C2",
+      "later_source_change_rewrites_retained_result": false,
+      "same_id_with_changed_revision_is_exact_retry": false,
+      "transport_credentials_are_stable_business_identity": false
+    },
+    {
+      "id": "EVIDENCE-FAILURE-VARIANTS",
+      "state": "NOT RUN",
+      "source_variants": ["MISSING", "CORRUPT", "UNSUPPORTED", "AMBIGUOUS", "UNAVAILABLE"],
+      "required_original_sources": ["original paid sale/portion", "genuine acceptance", "immutable issued cost", "earlier accepted/refunded/disposed return", "actual qualifying inspection", "genuine BEFORE/history/resource reconstruction", "retained original refusal result"],
+      "last_trusted_cuts": ["C1", "C2"],
+      "missing_or_unbindable_original_evidence_establishes_authoritative_stale_refusal": false,
+      "current_balance_reconstructs_exact_original_refusal": false,
+      "before_conclusive_result_unknown_establishes_retained_rejection": false,
+      "inaccessible_current_reads_are_fabricated_as_known": false
+    }
+  ],
+  "rejected_operation_effects": {"new_business_disposition": "0", "new_source_consumption": "0", "inventory_quantity_delta": "0", "inventory_value_delta": "0.00", "entitlement_delta": "0", "refund_obligation_delta": "0.00", "actual_refund_delta": "0.00", "drawer_cash_delta": "0.00", "new_sale_tax_replacement_or_credit": "NONE", "new_business_journal_or_outbox_effect": "NONE", "previously_committed_business_and_inspection": "PRESERVED", "permitted_security_refusal_or_recovery_audit": "Not a new stock or financial effect"},
+  "cases": [
+    {"id": "RSDF-001", "fixtures": ["CORE", "ORIGINAL-IDENTITY-ASSERTIONS", "STALE-REQUEST-AND-RESULT", "ORDINARY-TIMING-SUPPORT"], "state": "NOT RUN"},
+    {"id": "RSDF-002", "variants": ["a", "b"], "fixtures": ["CORE", "ORIGINAL-IDENTITY-ASSERTIONS"], "state": "NOT RUN"},
+    {"id": "RSDF-003", "variants": ["a", "b"], "fixtures": ["CORE", "STALE-REQUEST-AND-RESULT"], "state": "NOT RUN"},
+    {"id": "RSDF-004", "variants": ["a", "b", "c"], "fixtures": ["CORE", "ORIGINAL-IDENTITY-ASSERTIONS", "STALE-REQUEST-AND-RESULT"], "state": "NOT RUN"},
+    {"id": "RSDF-005", "variants": ["a", "b", "c"], "fixtures": ["CORE", "ORIGINAL-IDENTITY-ASSERTIONS", "STALE-REQUEST-AND-RESULT"], "state": "NOT RUN"},
+    {"id": "RSDF-006", "variants": ["a", "b", "c"], "fixtures": ["CORE", "EVIDENCE-FAILURE-VARIANTS", "STALE-REQUEST-AND-RESULT"], "state": "NOT RUN"},
+    {"id": "RSDF-007", "fixtures": ["CORE", "ORIGINAL-IDENTITY-ASSERTIONS", "ORDINARY-TIMING-SUPPORT"], "state": "NOT RUN"}
+  ]
+}

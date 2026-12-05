@@ -1,0 +1,95 @@
+{
+  "run_id": 42772606951,
+  "artifact_id": 13743115422,
+  "artifact_name": "pos-windows-aead-native-42772606951-1",
+  "source_revision": "4a6a7786ae1c530abd85011a91fb1b5d11e1e185",
+  "auxiliary_revision": "2562034607c30aae67e03b1c30da2dba34fd7632",
+  "classification": "Developer-authored native supporting checks; not independent qualification",
+  "tests": {
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "cases": [
+    {
+      "name": "waead04IndependentKeyCannotAuthenticate[jvm]",
+      "seconds": "0.216"
+    },
+    {
+      "name": "waead03ExistingOnlyReopenPreservesCipherAndProfile[jvm]",
+      "seconds": "0.022"
+    },
+    {
+      "name": "waead01ExactBinaryRoundTrips[jvm]",
+      "seconds": "0.026"
+    },
+    {
+      "name": "waead02TamperingReturnsNoPlaintext[jvm]",
+      "seconds": "0.019"
+    },
+    {
+      "name": "waead05MalformedFrameRefusedWithoutPoisoningFixture[jvm]",
+      "seconds": "0.007"
+    }
+  ],
+  "not_qualified": [
+    "Service identity and original-intent acquisition",
+    "Service ACL",
+    "Original possession proof",
+    "Custody lifetime and history ownership",
+    "PEPPER",
+    "Cross-process/crash persistence",
+    "Installed Master/Client or owner acceptance"
+  ],
+  "evidence": [
+    {
+      "file": "apps/pos/core/security/build/reports/tests/jvmTest/com.ukkera.pos.security.supporting.windowsaead.WindowsOriginalAesGcmNativeSupportingTest/index.html",
+      "sha256": "73d62bbcd603ee92ceab06ce0df017c554c4f2fa17dcb7197480e4be8fa2655a"
+    },
+    {
+      "file": "apps/pos/core/security/build/reports/tests/jvmTest/css/base-style.css",
+      "sha256": "57e77adec7c2caa9fea27fe15eb69f426edb930cc59ec48158457d7d07dbe4b5"
+    },
+    {
+      "file": "apps/pos/core/security/build/reports/tests/jvmTest/css/style.css",
+      "sha256": "caee7b8535e0ae835c5fa62c7d97d3d79621792a7e626ecf7cab6077db85f9d7"
+    },
+    {
+      "file": "apps/pos/core/security/build/reports/tests/jvmTest/index.html",
+      "sha256": "c0983eb5b3959a32bc3eb8e6300c10d05c1278def81e76a4fadff8edcd8f2422"
+    },
+    {
+      "file": "apps/pos/core/security/build/reports/tests/jvmTest/js/report.js",
+      "sha256": "1bbaf1762dcdd4f5b1f8f7ad9b398d24e53fdf12f9ddcd4c4c785458ecf4badd"
+    },
+    {
+      "file": "apps/pos/core/security/build/test-results/jvmTest/TEST-com.ukkera.pos.security.supporting.windowsaead.WindowsOriginalAesGcmNativeSupportingTest.xml",
+      "sha256": "1630a3cec33fcbfd100ace39b659de7d568a8bb9fab35c4f09e45b4e6b7542c1"
+    },
+    {
+      "file": "apps/pos/core/security/build/test-results/jvmTest/binary/output-events.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "apps/pos/core/security/build/test-results/jvmTest/binary/results-generic.bin",
+      "sha256": "a1c11c96840cb9404d5f02198d2d4496516b49b7cdc2a1421759ada8472ab236"
+    },
+    {
+      "file": "native-aead-output/HARNESS-REVISION.txt",
+      "sha256": "4cda0324632c3d746dc813f5e2d05790559653747e8c3bb1bdd0e209b0449993"
+    },
+    {
+      "file": "native-aead-output/SOURCE-REVISION.txt",
+      "sha256": "a7bea8f3b91dfd2eb6c02e3c2e77bdb15fbf3c971a36f33f5abd115f0a239ac9"
+    },
+    {
+      "file": "native-aead-output/summary.txt",
+      "sha256": "c40d4125332f666fa1b3f8e44e982456d9f6dd7a5d1e1febf4d16ae941154388"
+    },
+    {
+      "file": "native-aead-output/workflow.txt",
+      "sha256": "446447cad8cc3460ad52caee78398b7b0a78688cf8f78baa25854f0fb79f4c17"
+    }
+  ]
+}

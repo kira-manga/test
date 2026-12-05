@@ -1,0 +1,13 @@
+{
+  "id": "NDR-NATIVE-REVISIONED-CONSUMPTION",
+  "version": "1.0.0",
+  "classification": "Self-authored, NOT independent",
+  "expected": [
+    "Old initial admission evidence/ledger bytes, source selection, startup and authority remain exact; new mixed storage uses a separate closed profile. A new evidence DATA record alone never authorizes consumption.",
+    "Fresh native readmission dispatch joins actual complete settled source, exact consumed original/withdrawal, newly approved possession/head, actual current protected census, native frame/authority, before images and final actual protected deadline sample.",
+    "Same-target UPDATE preserves all existing account/device penalties and old revoked sessions. Distinct replacement INSERT retains old withdrawn row and penalties and creates only genuine new-device buckets/audit. No generic readmit, re-enrollment, private key import, old connection/session adoption or cached grant.",
+    "Whole original-result retry preserves original operation/request identity and exact effects; consumed, expired, stale census, wrong mode/branch/device/key/source and foreign or unqualified originals refuse without new effects. Unknown native outcome remains unresolved.",
+    "Ordinary EVENTS and complete native/Room LINEAGE, original BEFORE/AFTER, whole census and chronological admission/throttle/auth origins must join; existing-only cold operational restart must recover the exact original result. Repeated withdrawal/readmission must not use final mutable admission tip as historical authority.",
+    "Actual Linux SOFTWARE native/Room supporting cases are bounded self-authored, NOT independent/TCP/installed-device acceptance; #358 stays open until all own requirements pass."
+  ]
+}

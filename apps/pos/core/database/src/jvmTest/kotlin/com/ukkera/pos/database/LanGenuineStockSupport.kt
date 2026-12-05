@@ -6,6 +6,8 @@ import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
 import com.ukkera.pos.catalog.CatalogUnit
 import com.ukkera.pos.catalog.UnitDimension
 import com.ukkera.pos.catalog.store.*
+import com.ukkera.pos.inventory.StockCustody
+import com.ukkera.pos.inventory.StockSafety
 import com.ukkera.pos.inventory.store.*
 import com.ukkera.pos.pricing.TaxInclusion
 import com.ukkera.pos.pricing.TaxSnapshot
@@ -31,6 +33,10 @@ import kotlinx.coroutines.delay
 internal object LanGenuineStockSupport {
     const val ENABLE_PROPERTY = "ukkera.lan.stockSupporting"
     const val MAPPING_VERSION = "lan-stock-supporting-v2"
+    const val COUNT_PROPERTY = "ukkera.lan.stockCountSupporting"
+    const val COUNT_MAPPING_VERSION = "lan-stock-count-rpc-supporting-v1"
+    fun countEnabled() = java.lang.Boolean.getBoolean(COUNT_PROPERTY)
+    fun mappingVersion() = if (countEnabled()) COUNT_MAPPING_VERSION else MAPPING_VERSION
     val clientActions = setOf(SecurityAction.CASH_OPEN, SecurityAction.ORDER_CREATE,
         SecurityAction.ORDER_EDIT, SecurityAction.ORDER_READ, SecurityAction.COLLECTION_BEGIN,
         SecurityAction.COLLECTION_FINALIZE_ZERO, SecurityAction.INVENTORY_COST_READ,
@@ -44,9 +50,11 @@ internal object LanGenuineStockSupport {
         check(java.lang.Boolean.getBoolean(ENABLE_PROPERTY))
         val bytes = checkNotNull(exchange.read("executor.frozen-input-mapping"))
         val mapping = try { Json.parseToJsonElement(bytes.decodeToString()).jsonObject } finally { bytes.fill(0) }
-        check(mapping["id"]?.jsonPrimitive?.content == "POS-LAN-GENUINE-STOCK-SUPPORTING-EXECUTOR" &&
-            mapping["version"]?.jsonPrimitive?.content == "1.0.2" &&
-            mapping["supporting_extension"]?.jsonPrimitive?.content == MAPPING_VERSION &&
+        val id = if (countEnabled()) "POS-LAN-STOCK-COUNT-RPC-SUPPORTING" else "POS-LAN-GENUINE-STOCK-SUPPORTING-EXECUTOR"
+        val version = "1.0.2"
+        check(mapping["id"]?.jsonPrimitive?.content == id &&
+            mapping["version"]?.jsonPrimitive?.content == version &&
+            mapping["supporting_extension"]?.jsonPrimitive?.content == mappingVersion() &&
             mapping["status"]?.jsonPrimitive?.content == "FROZEN_BEFORE_FIRST_EXECUTION")
     }
 
@@ -104,7 +112,89 @@ internal object LanGenuineStockSupport {
             }
         }
         observeStock(endpoint, credentials, sku, each, 12, 0, 48_000)
-        exchange.putText("stock.provisioned", MAPPING_VERSION)
+        exchange.putText("stock.provisioned", mappingVersion())
+    }
+
+    /** Self-authored, NOT independent. Count variant on the actual admitted directory RPC. */
+    suspend fun runCountClient(role: String, root: Path, exchange: LanFixtureExchange,
+        client: LocalMasterClientResultAcceptance, credentials: LocalGatewayCredentials, scope: BranchScope, actor: DomainId) {
+        requireMapping(exchange)
+        check(exchange.awaitText("stock.provisioned") == COUNT_MAPPING_VERSION)
+        val sku = DomainId(exchange.awaitText("stock.sku"))
+        val each = DomainId(exchange.awaitText("stock.unit"))
+        val warehouse = DomainId(exchange.awaitText("stock.warehouse"))
+        suspend fun count(id: DomainId) = checkNotNull(LocalStockQueries.decodeCount(
+            (client.read(credentials, LocalStockCommands.count(id)) as ReadReply.Data).payload))
+        if (role == "client1") {
+            val evidence = Evidence(root.resolve(role).resolve("stock-count-inputs"))
+            val countId = DomainId.random()
+            val page = LocalStockQueries.decodeQuantities(
+                (client.read(credentials, LocalStockCommands.quantities(sku)) as ReadReply.Data).payload)
+            val capture = LocalStockRelationalCommandsV2.captureCount(OperationId.random(),
+                LocalCountCaptureRequest(countId, LocalStockPositionRef(sku, warehouse, null, StockCustody.RELEASED),
+                    checkNotNull(page.itemStorageRevision), "synthetic.count.capture"))
+            suspend fun dispatch(request: MutationRequest, kind: LocalStockResultKind): OperationIdentity {
+                evidence.request(request)
+                val first = applied(client.executeAccepting(credentials, request) {
+                    evidence.result(request.operationId.value + ".recorded", it)
+                })
+                val result = LocalStockRelationalCommandsV2.decodeResult(request.payload, first.result)
+                check(result.kind == kind && result.documentId == countId && first.originalActorId == actor && !first.replayed)
+                val identity = OperationIdentity(scope.branchId, request.operationId, actor, 1,
+                    semanticDigest(scope, actor, request.command, request.payload).value)
+                val recovered = client.lookupAccepting(credentials, identity) {
+                    evidence.result(request.operationId.value + ".lookup", it)
+                } as LookupReply.Found
+                sameOriginal(first, recovered.result)
+                val replayed = applied(client.executeAccepting(credentials, request) {
+                    evidence.result(request.operationId.value + ".replay", it)
+                })
+                sameOriginal(first, replayed)
+                return identity
+            }
+            dispatch(capture, LocalStockResultKind.COUNT_CAPTURED)
+            val captured = count(countId)
+            check(captured.capturedQuantity == Quantity(each, 12, 0) && captured.counted == null)
+            val post = LocalStockRelationalCommandsV2.postCount(OperationId.random(), LocalCountPostRequest(countId,
+                captured.storageRevision, Quantity(each, 11, 0), "synthetic.count.post"))
+            val original = dispatch(post, LocalStockResultKind.COUNT_POSTED)
+            check(count(countId).counted == Quantity(each, 11, 0))
+            exchange.putText("stock.count.id", countId.value)
+            exchange.putText("stock.count.capture", capture.operationId.value)
+            exchange.putText("stock.count.post", post.operationId.value)
+            exchange.putText("stock.count.post-digest", original.semanticSha256)
+            exchange.putText("$role.stock.count.done", "two-exact-originals-recovered")
+        } else {
+            exchange.await("client1.stock.count.done")
+            val countId = DomainId(exchange.awaitText("stock.count.id"))
+            check(count(countId).counted == Quantity(each, 11, 0))
+            val identity = OperationIdentity(scope.branchId, OperationId(exchange.awaitText("stock.count.post")),
+                DomainId(exchange.awaitText("client1.actor")), 1, exchange.awaitText("stock.count.post-digest"))
+            try {
+                client.lookupAccepting(credentials, identity) { error("Foreign result disclosed") }
+                error("The Client original-actor gate did not refuse the foreign lookup")
+            } catch (failure: IllegalStateException) {
+                val gate = failure.stackTrace.firstOrNull()
+                check(failure.message == "Check failed." &&
+                    gate?.className == "com.ukkera.pos.rpc.LocalRpcOriginalClientOwner" && gate.methodName == "directoryOwned") {
+                    "Expected the existing Client original-actor gate to refuse this lookup"
+                }
+            }
+            check(count(countId).counted == Quantity(each, 11, 0))
+            exchange.putText("$role.stock.count.done", "count-read-allowed-foreign-original-denied")
+        }
+    }
+
+    suspend fun runCountMaster(exchange: LanFixtureExchange, endpoint: LocalMasterClient,
+        credentials: LocalGatewayCredentials, root: Path, scope: BranchScope, actors: Map<String, DomainId>) {
+        requireMapping(exchange)
+        roles.forEach { exchange.await("$it.stock.count.done") }
+        val sku = DomainId(exchange.awaitText("stock.sku"))
+        val each = DomainId(exchange.awaitText("stock.unit"))
+        observeStock(endpoint, credentials, sku, each, 11, 0, 44_000, available = 0, safety = StockSafety.COUNT_REVIEW)
+        val operations = listOf(exchange.awaitText("stock.count.capture"), exchange.awaitText("stock.count.post"))
+        verifyOriginals(root, scope, actors, mapOf("client1" to operations))
+        exchange.putText("master.stock.count.verified", "onhand11-reserved0-available0-safetyCOUNT_REVIEW-value44000-two-originals")
     }
 
     suspend fun runMaster(exchange: LanFixtureExchange, endpoint: LocalMasterClient,
@@ -275,19 +365,27 @@ internal object LanGenuineStockSupport {
             cash.reservedCashOut == money(0) && cash.pendingAttemptIds.isEmpty() && cash.pendingTransferIds.isEmpty())
     }
     private suspend fun observeStock(client: LocalMasterClient, credentials: LocalGatewayCredentials,
-        sku: DomainId, each: DomainId, units: Long, reserved: Long, value: Long) {
+        sku: DomainId, each: DomainId, units: Long, reserved: Long, value: Long,
+        available: Long = units - reserved, safety: StockSafety? = null) {
         val quantities = LocalStockQueries.decodeQuantities((client.read(credentials, LocalStockCommands.quantities(sku)) as? ReadReply.Data
             ?: error("Actual stock quantities unavailable")).payload).rows.single()
         val costs = LocalStockQueries.decodeCosts((client.read(credentials, LocalStockCommands.costs(sku)) as? ReadReply.Data
             ?: error("Actual stock value unavailable")).payload).rows.single()
         check(quantities.onHand == Quantity(each, units, 0) && quantities.reserved == Quantity(each, reserved, 0) &&
-            quantities.available == Quantity(each, units - reserved, 0) && costs.carryingValue == money(value))
+            quantities.available == Quantity(each, available, 0) && (safety == null || quantities.safety == safety) &&
+            costs.carryingValue == money(value)) {
+            "Unexpected stock cut: quantity=${quantities.onHand.scaled}; reserved=${quantities.reserved.scaled}; " +
+                "available=${quantities.available.scaled}; safety=${quantities.safety}; value=${costs.carryingValue.minor}"
+        }
     }
     private suspend fun verifyCardinality(exchange: LanFixtureExchange, root: Path, scope: BranchScope, actors: Map<String, DomainId>) {
+        val originals = roles.associateWith { exchange.awaitText("$it.stock.recorded-operations").lines() }
+        verifyOriginals(root, scope, actors, originals)
+    }
+    private fun verifyOriginals(root: Path, scope: BranchScope, actors: Map<String, DomainId>, originals: Map<String, List<String>>) {
         val paths = Files.walk(root).use { files -> files.filter { it.fileName.toString() == "master.db" }.toList() }
         check(paths.size == 1)
         val path = paths.single().toRealPath(); check(path.startsWith(root.toRealPath()))
-        val originals = roles.associateWith { exchange.awaitText("$it.stock.recorded-operations").lines() }
         check(originals.values.flatten().let { it.size == it.toSet().size })
         BundledSQLiteDriver().open(path.toString(), SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW).use { raw ->
             for ((role, operations) in originals) for (operation in operations) {

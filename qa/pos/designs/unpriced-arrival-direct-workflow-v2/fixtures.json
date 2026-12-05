@@ -1,0 +1,874 @@
+{
+  "schemaVersion": 1,
+  "freezeId": "unpriced-arrival-direct-workflow-v2",
+  "specificationVersion": 2,
+  "executionStatus": "NOT_RUN",
+  "bindingStatus": "UNBOUND",
+  "bindingNote": "All descriptor keys and fixture labels are semantic bindings. Only established public action/disposition/document symbols are literal contracts. No future workflow DTO, proof constructor, native source installation or successful execution is asserted.",
+  "ids": {
+    "COMPANY-A": "8891f6af-3003-4a10-a40c-56830e000324",
+    "COMPANY-B": "4fbca744-6a3f-4b4f-bb9c-fac3db509d45",
+    "BRANCH-A": "17256bce-b955-4c06-898f-b740d9c1f3de",
+    "BRANCH-B": "0dfae824-fff7-44a9-98d9-6e5296512712",
+    "REQUESTER-R": "bd706b87-eaf0-45a9-8212-0f40f038eafe",
+    "REQUESTER-X": "1c93ade3-3a6d-428d-b7c0-1c1a1b65fee8",
+    "DEVICE-A": "59f40efc-8cc3-4e86-9bec-8b3f42134b7b",
+    "DEVICE-B": "a8bbb799-36c0-4ae9-8b02-d248f185c2d5",
+    "SESSION-R": "f6b72d14-a371-4dc5-8ff1-1b3d0ac91d79",
+    "SUPPLIER-S": "0d92ac11-e8ca-46e1-afcb-e57f219a7277",
+    "SUPPLIER-OTHER": "717b02a4-1d2e-47b9-9de6-1837b6e82ec9",
+    "CATALOG-A": "f62e89ab-9991-4419-a3e5-b3b629045189",
+    "CATALOG-RELEASE-7": "999805ba-c8de-4949-a775-a3ea5d185976",
+    "WAREHOUSE-HOLD": "23e86e98-2c8c-48fb-b7d2-029fd7a440b8",
+    "WAREHOUSE-REGULAR": "104f435c-fda2-4184-949f-3f661fe73dd3",
+    "PRODUCT-A": "286fb181-509a-4caa-9b52-f20c34c963e1",
+    "PRODUCT-B": "84455e18-4539-4b9b-a7b1-9ad3fa1af79c",
+    "PRODUCT-L": "c9e5c8b4-ed29-4bcb-af62-f9390e6b7020",
+    "PRODUCT-T": "8d85f3ef-557c-438d-9cce-2b94cf3f3fdc",
+    "SKU-A": "ee3fad73-3a68-4225-a5ec-701b656b3935",
+    "SKU-B": "62260de0-2d68-4b23-ae54-06023d543c9b",
+    "SKU-L": "1dd2b916-ac37-4e2e-a064-971f93e3ba26",
+    "SKU-T": "9d55596c-8ed6-4ae2-b640-43a21fd19d3d",
+    "LOT-L": "103af92c-c72c-4f2e-a80d-ca10ce2d9bed",
+    "LOT-OTHER": "e74411fc-c33b-4d83-af41-c0a36f3c4749",
+    "DOC-A": "d7b0f975-8ae0-40d7-a9ec-34e698c25c2e",
+    "DOC-B": "a3e37624-c21b-4c3b-b218-6bbd2d0e1459",
+    "DOC-S": "f9b8538a-2981-4b62-84f8-5553528d0ab4",
+    "POLICY-A": "bab7c46a-cfcc-4b24-9691-4100b966c048",
+    "PUBLICATION-A": "6d698fcb-05b5-4c68-8fb3-28167865b648",
+    "RULE-RECORD": "af19e1f8-1764-47f0-b148-eb52d5a50511",
+    "RULE-QUALIFY": "acbb9ffc-b4db-4977-90b4-96adee3ca73a",
+    "RULE-REJECT": "5f72125c-c0d6-47c6-9ea4-8a15729ec145",
+    "RULE-DISPATCH": "5f333fcf-902d-460c-9839-0d3ef9f53e06",
+    "RULE-OPTIONAL": "96486728-e87f-4d62-a4e9-838d0f46bf2a",
+    "RULE-SEPARATE": "b785175c-5b65-44c1-8a78-185112887467",
+    "RULE-NAMED-SELF": "d68b6323-0841-4880-a00a-42c7596d9c32",
+    "DELIVERY-MAIN": "29c4009f-1c52-4343-a79d-1abf8579944f",
+    "LINE-MAIN-A": "cba935ae-feb0-4ad2-8715-a52b590b7765",
+    "LINE-MAIN-B": "2528c8d9-bf16-4114-ad47-7e2816898b23",
+    "DELIVERY-TRACK": "5f5b9397-36bf-421f-90a8-25b11358fffe",
+    "LINE-TRACK-L": "cde620b9-cf3d-4f29-aa23-b18995c7a1ec",
+    "LINE-TRACK-T": "25adb60f-f89a-4280-8caf-19b31f86b02b",
+    "DELIVERY-DOOR": "f2c00978-c918-4867-89f1-c69e839bc28f",
+    "LINE-DOOR-A": "4c95ead5-cc70-429e-bb4d-aa75d718eaf1",
+    "DELIVERY-PREEXISTING": "f9386b46-89b3-46ec-b1b0-c142e82cd9e0",
+    "LINE-PREEXISTING-A": "6b5feb0b-6203-43f1-96c4-f6ea1890bc3f",
+    "OP-RECORD": "6d78d48c-e301-40fe-9282-0526c8f8c8a8",
+    "OP-QUALIFY": "69f08582-bb29-406a-af83-92478dfaaa9b",
+    "OP-REJECT": "ba881b33-db0d-4f29-8c31-2cbc413873ee",
+    "OP-DISPATCH": "831baade-874e-4375-b056-4583301c271c",
+    "OP-LAST-DISPATCH-A": "33f73bf8-3791-4cb9-aa2a-45e7dd5debf7",
+    "OP-LAST-DISPATCH-B": "e08ea23a-66f2-4029-984b-462bf83d58b0",
+    "OP-TRACK-RECORD": "11d24bd6-0845-49ee-a4e6-8383b94c833e",
+    "OP-LOT-IDENTIFY": "7228ef6c-aca2-4403-9729-7d48f974b600",
+    "OP-SERIAL-IDENTIFY": "c9adb195-6c6c-438d-b193-94e4189d0d91",
+    "OP-LOT-PASS": "faa02db7-24e3-49c1-a688-63f06b078436",
+    "OP-SERIAL-PASS": "f1de5ba6-b9d0-4652-b9ed-0810949eb8d2",
+    "OP-TRACK-REJECT": "ff29e44c-a36b-4286-9f6d-659af0cbbc11",
+    "OP-DOOR-RECORD": "37b14b5e-3b63-4480-bb73-15ec760dab8c",
+    "OP-OPTIONAL-RECORD": "692158c2-8c39-4fc0-9014-4eed107c7f13",
+    "OP-REUSE-SOURCE": "f654039b-3a59-4b96-b8e9-877a0e5a73d2"
+  },
+  "scope": {
+    "companyId": "8891f6af-3003-4a10-a40c-56830e000324",
+    "branchId": "17256bce-b955-4c06-898f-b740d9c1f3de"
+  },
+  "policy": {
+    "policyId": "bab7c46a-cfcc-4b24-9691-4100b966c048",
+    "policyRevision": "6",
+    "publicationId": "6d698fcb-05b5-4c68-8fb3-28167865b648",
+    "publicationRevision": "8",
+    "companyId": "8891f6af-3003-4a10-a40c-56830e000324",
+    "branchId": "17256bce-b955-4c06-898f-b740d9c1f3de",
+    "authenticatedInstallationStatus": "UNBOUND; actual approved synthetic local qualification installation required"
+  },
+  "retention": {
+    "classId": "SYN-RET-PUR-ORIGINAL",
+    "classRevision": "2",
+    "policyId": "bab7c46a-cfcc-4b24-9691-4100b966c048",
+    "policyRevision": "6",
+    "companyId": "8891f6af-3003-4a10-a40c-56830e000324",
+    "branchId": "17256bce-b955-4c06-898f-b740d9c1f3de",
+    "duration": "UNSPECIFIED; no deadline or disposal authority is inferred"
+  },
+  "sources": {
+    "supplier": {
+      "id": "0d92ac11-e8ca-46e1-afcb-e57f219a7277",
+      "revision": "3",
+      "companyId": "8891f6af-3003-4a10-a40c-56830e000324",
+      "branchId": "17256bce-b955-4c06-898f-b740d9c1f3de",
+      "usable": true
+    },
+    "catalog": {
+      "id": "f62e89ab-9991-4419-a3e5-b3b629045189",
+      "releaseId": "999805ba-c8de-4949-a775-a3ea5d185976",
+      "releaseRevision": "7",
+      "companyId": "8891f6af-3003-4a10-a40c-56830e000324"
+    },
+    "warehouse": {
+      "id": "23e86e98-2c8c-48fb-b7d2-029fd7a440b8",
+      "revision": "2",
+      "companyId": "8891f6af-3003-4a10-a40c-56830e000324",
+      "branchId": "17256bce-b955-4c06-898f-b740d9c1f3de",
+      "roleMeaning": "Non-sellable supplier custody hold"
+    }
+  },
+  "products": [
+    {
+      "label": "A",
+      "productId": "286fb181-509a-4caa-9b52-f20c34c963e1",
+      "skuId": "ee3fad73-3a68-4225-a5ec-701b656b3935",
+      "productRevision": "4",
+      "companyId": "8891f6af-3003-4a10-a40c-56830e000324",
+      "catalogId": "f62e89ab-9991-4419-a3e5-b3b629045189",
+      "releaseId": "999805ba-c8de-4949-a775-a3ea5d185976",
+      "releaseRevision": "7",
+      "baseUnit": "unit",
+      "allowedQuantityScale": 0,
+      "trackingMeaning": "NONE",
+      "canPurchase": true,
+      "tracksPhysicalInventory": true,
+      "originalPurchaseConversion": {
+        "purchaseUnit": "carton",
+        "baseUnit": "unit",
+        "numerator": "12",
+        "denominator": "1",
+        "conversionRevision": "4"
+      },
+      "laterFutureConversion": {
+        "purchaseUnit": "carton",
+        "baseUnit": "unit",
+        "numerator": "10",
+        "denominator": "1",
+        "conversionRevision": "5",
+        "preservationExpected": "Original main source remains 24 base units"
+      }
+    },
+    {
+      "label": "B",
+      "productId": "84455e18-4539-4b9b-a7b1-9ad3fa1af79c",
+      "skuId": "62260de0-2d68-4b23-ae54-06023d543c9b",
+      "productRevision": "5",
+      "companyId": "8891f6af-3003-4a10-a40c-56830e000324",
+      "catalogId": "f62e89ab-9991-4419-a3e5-b3b629045189",
+      "releaseId": "999805ba-c8de-4949-a775-a3ea5d185976",
+      "releaseRevision": "7",
+      "baseUnit": "unit",
+      "allowedQuantityScale": 0,
+      "trackingMeaning": "NONE",
+      "canPurchase": true,
+      "tracksPhysicalInventory": true
+    },
+    {
+      "label": "L",
+      "productId": "c9e5c8b4-ed29-4bcb-af62-f9390e6b7020",
+      "skuId": "1dd2b916-ac37-4e2e-a064-971f93e3ba26",
+      "productRevision": "6",
+      "companyId": "8891f6af-3003-4a10-a40c-56830e000324",
+      "catalogId": "f62e89ab-9991-4419-a3e5-b3b629045189",
+      "releaseId": "999805ba-c8de-4949-a775-a3ea5d185976",
+      "releaseRevision": "7",
+      "baseUnit": "kg",
+      "allowedQuantityScale": 3,
+      "trackingMeaning": "LOT_AND_EXPIRY",
+      "canPurchase": true,
+      "tracksPhysicalInventory": true
+    },
+    {
+      "label": "T",
+      "productId": "8d85f3ef-557c-438d-9cce-2b94cf3f3fdc",
+      "skuId": "9d55596c-8ed6-4ae2-b640-43a21fd19d3d",
+      "productRevision": "7",
+      "companyId": "8891f6af-3003-4a10-a40c-56830e000324",
+      "catalogId": "f62e89ab-9991-4419-a3e5-b3b629045189",
+      "releaseId": "999805ba-c8de-4949-a775-a3ea5d185976",
+      "releaseRevision": "7",
+      "baseUnit": "unit",
+      "allowedQuantityScale": 0,
+      "trackingMeaning": "SERIAL",
+      "canPurchase": true,
+      "tracksPhysicalInventory": true
+    }
+  ],
+  "rules": [
+    {
+      "ruleId": "af19e1f8-1764-47f0-b148-eb52d5a50511",
+      "actionMeaning": "Record",
+      "approvalMode": "Direct",
+      "namedSelfAccountId": null,
+      "policyCoordinatesRef": "policy",
+      "supplierIds": [
+        "0d92ac11-e8ca-46e1-afcb-e57f219a7277"
+      ],
+      "productIds": [
+        "286fb181-509a-4caa-9b52-f20c34c963e1",
+        "84455e18-4539-4b9b-a7b1-9ad3fa1af79c",
+        "c9e5c8b4-ed29-4bcb-af62-f9390e6b7020",
+        "8d85f3ef-557c-438d-9cce-2b94cf3f3fdc"
+      ],
+      "skuIds": [
+        "ee3fad73-3a68-4225-a5ec-701b656b3935",
+        "62260de0-2d68-4b23-ae54-06023d543c9b",
+        "1dd2b916-ac37-4e2e-a064-971f93e3ba26",
+        "9d55596c-8ed6-4ae2-b640-43a21fd19d3d"
+      ],
+      "catalogRef": "sources.catalog",
+      "warehouseIds": [
+        "23e86e98-2c8c-48fb-b7d2-029fd7a440b8"
+      ],
+      "allowedEvidenceMedia": [
+        "PDF"
+      ],
+      "allowedEvidencePurposes": [
+        "SUPPLIER_DELIVERY"
+      ],
+      "evidenceRequired": true,
+      "maximumSelectedOriginals": 2,
+      "requiredRetentionRef": "retention",
+      "nativeSignedBodyStatus": "UNBOUND; descriptor is not a signature or source row"
+    },
+    {
+      "ruleId": "acbb9ffc-b4db-4977-90b4-96adee3ca73a",
+      "actionMeaning": "Qualify",
+      "approvalMode": "Direct",
+      "namedSelfAccountId": null,
+      "policyCoordinatesRef": "policy",
+      "supplierIds": [
+        "0d92ac11-e8ca-46e1-afcb-e57f219a7277"
+      ],
+      "productIds": [
+        "286fb181-509a-4caa-9b52-f20c34c963e1",
+        "84455e18-4539-4b9b-a7b1-9ad3fa1af79c",
+        "c9e5c8b4-ed29-4bcb-af62-f9390e6b7020",
+        "8d85f3ef-557c-438d-9cce-2b94cf3f3fdc"
+      ],
+      "skuIds": [
+        "ee3fad73-3a68-4225-a5ec-701b656b3935",
+        "62260de0-2d68-4b23-ae54-06023d543c9b",
+        "1dd2b916-ac37-4e2e-a064-971f93e3ba26",
+        "9d55596c-8ed6-4ae2-b640-43a21fd19d3d"
+      ],
+      "catalogRef": "sources.catalog",
+      "warehouseIds": [
+        "23e86e98-2c8c-48fb-b7d2-029fd7a440b8"
+      ],
+      "allowedEvidenceMedia": [
+        "PDF"
+      ],
+      "allowedEvidencePurposes": [
+        "SUPPLIER_DELIVERY"
+      ],
+      "evidenceRequired": true,
+      "maximumSelectedOriginals": 2,
+      "requiredRetentionRef": "retention",
+      "nativeSignedBodyStatus": "UNBOUND; descriptor is not a signature or source row"
+    },
+    {
+      "ruleId": "5f72125c-c0d6-47c6-9ea4-8a15729ec145",
+      "actionMeaning": "Reject",
+      "approvalMode": "Direct",
+      "namedSelfAccountId": null,
+      "policyCoordinatesRef": "policy",
+      "supplierIds": [
+        "0d92ac11-e8ca-46e1-afcb-e57f219a7277"
+      ],
+      "productIds": [
+        "286fb181-509a-4caa-9b52-f20c34c963e1",
+        "84455e18-4539-4b9b-a7b1-9ad3fa1af79c",
+        "c9e5c8b4-ed29-4bcb-af62-f9390e6b7020",
+        "8d85f3ef-557c-438d-9cce-2b94cf3f3fdc"
+      ],
+      "skuIds": [
+        "ee3fad73-3a68-4225-a5ec-701b656b3935",
+        "62260de0-2d68-4b23-ae54-06023d543c9b",
+        "1dd2b916-ac37-4e2e-a064-971f93e3ba26",
+        "9d55596c-8ed6-4ae2-b640-43a21fd19d3d"
+      ],
+      "catalogRef": "sources.catalog",
+      "warehouseIds": [
+        "23e86e98-2c8c-48fb-b7d2-029fd7a440b8"
+      ],
+      "allowedEvidenceMedia": [
+        "PDF"
+      ],
+      "allowedEvidencePurposes": [
+        "SUPPLIER_DELIVERY"
+      ],
+      "evidenceRequired": true,
+      "maximumSelectedOriginals": 2,
+      "requiredRetentionRef": "retention",
+      "nativeSignedBodyStatus": "UNBOUND; descriptor is not a signature or source row"
+    },
+    {
+      "ruleId": "5f333fcf-902d-460c-9839-0d3ef9f53e06",
+      "actionMeaning": "Dispatch",
+      "approvalMode": "Direct",
+      "namedSelfAccountId": null,
+      "policyCoordinatesRef": "policy",
+      "supplierIds": [
+        "0d92ac11-e8ca-46e1-afcb-e57f219a7277"
+      ],
+      "productIds": [
+        "286fb181-509a-4caa-9b52-f20c34c963e1",
+        "84455e18-4539-4b9b-a7b1-9ad3fa1af79c",
+        "c9e5c8b4-ed29-4bcb-af62-f9390e6b7020",
+        "8d85f3ef-557c-438d-9cce-2b94cf3f3fdc"
+      ],
+      "skuIds": [
+        "ee3fad73-3a68-4225-a5ec-701b656b3935",
+        "62260de0-2d68-4b23-ae54-06023d543c9b",
+        "1dd2b916-ac37-4e2e-a064-971f93e3ba26",
+        "9d55596c-8ed6-4ae2-b640-43a21fd19d3d"
+      ],
+      "catalogRef": "sources.catalog",
+      "warehouseIds": [
+        "23e86e98-2c8c-48fb-b7d2-029fd7a440b8"
+      ],
+      "allowedEvidenceMedia": [
+        "PDF"
+      ],
+      "allowedEvidencePurposes": [
+        "SUPPLIER_DELIVERY"
+      ],
+      "evidenceRequired": true,
+      "maximumSelectedOriginals": 2,
+      "requiredRetentionRef": "retention",
+      "nativeSignedBodyStatus": "UNBOUND; descriptor is not a signature or source row"
+    }
+  ],
+  "ruleControls": [
+    {
+      "ruleId": "96486728-e87f-4d62-a4e9-838d0f46bf2a",
+      "baseRuleRef": "rules.Record",
+      "approvalMode": "Direct",
+      "evidenceRequired": false,
+      "selectedOriginals": [],
+      "retentionRef": "retention",
+      "expected": "Valid quantity cut with explicit empty-list action-use/retention"
+    },
+    {
+      "ruleId": "b785175c-5b65-44c1-8a78-185112887467",
+      "baseRuleRef": "rules.Record",
+      "approvalMode": "Separate",
+      "expectedWithDirectProof": "REFUSE",
+      "positiveApprovalRouteStatus": "UNBOUND / NOT_RUN; required broader scope"
+    },
+    {
+      "ruleId": "d68b6323-0841-4880-a00a-42c7596d9c32",
+      "baseRuleRef": "rules.Record",
+      "approvalMode": "NamedSelf",
+      "namedSelfAccountId": "bd706b87-eaf0-45a9-8212-0f40f038eafe",
+      "expectedWithDirectProof": "REFUSE",
+      "positiveApprovalRouteStatus": "UNBOUND / NOT_RUN; required broader scope"
+    }
+  ],
+  "legitimateZeroSourceCoordinate": {
+    "generation": "0",
+    "sourceRefs": [
+      "sources.supplier",
+      "sources.catalog",
+      "sources.warehouse",
+      "products.A",
+      "products.B",
+      "products.L",
+      "products.T"
+    ],
+    "precondition": "Genuine native producer/current source reads show the actual source exists with generation zero. Bind its documented coordinate; do not add a future DTO field. Missing source is a separate unavailable/refusal case. No source generation one is fabricated.",
+    "persistedRevisionMeaning": "Native source generation is distinct from selected supplier/product/catalog revisions and actual persisted custody/result revisions."
+  },
+  "authority": {
+    "requiredAction": "INVENTORY_ADJUST",
+    "requiredPermission": "PERFORM",
+    "originalRequesterId": "bd706b87-eaf0-45a9-8212-0f40f038eafe",
+    "employeePolicyRevision": "11",
+    "sessionId": "f6b72d14-a371-4dc5-8ff1-1b3d0ac91d79",
+    "deviceId": "59f40efc-8cc3-4e86-9bec-8b3f42134b7b",
+    "directProofExpected": {
+      "actorId": "bd706b87-eaf0-45a9-8212-0f40f038eafe",
+      "approverId": null,
+      "approverPolicyRevision": null,
+      "approvalId": null
+    },
+    "proofProvisioning": "Actual current Master public evaluator for independently normalized action/operation/target/content; body claims are not proof; never fabricate AuthorizedAction",
+    "currentGate": "Current enabled branch employee/grant, active session, admitted device and active non-retired writer rechecked at serialized commit",
+    "recoveryGate": "Existing original actor or explicitly scoped supervisor operation-result recovery; no actor adoption or new action grant"
+  },
+  "files": {
+    "DOC-A": {
+      "encoding": "ASCII_UTF8_EXACT_NO_BOM",
+      "exactUtf8Bytes": "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length 71 >>\nstream\nBT\n/F1 12 Tf\n72 720 Td\n(SYN delivery evidence A - 24 units held) Tj\nET\nendstream\nendobj\n5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\nxref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000241 00000 n \n0000000361 00000 n \ntrailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n431\n%%EOF\n",
+      "byteLength": 614,
+      "exactBytesDigest": "58d3e9e632f1b54b8237e895eef84f80cf5d1da8e5f69370b9ccb70bbe058797",
+      "chunkSize": 8192,
+      "chunkDigests": [
+        "58d3e9e632f1b54b8237e895eef84f80cf5d1da8e5f69370b9ccb70bbe058797"
+      ],
+      "media": "PDF",
+      "purpose": "SUPPLIER_DELIVERY",
+      "originalFileName": "doc-a.pdf"
+    },
+    "DOC-B": {
+      "encoding": "ASCII_UTF8_EXACT_NO_BOM",
+      "exactUtf8Bytes": "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length 70 >>\nstream\nBT\n/F1 12 Tf\n72 720 Td\n(SYN delivery evidence B - 6 units held) Tj\nET\nendstream\nendobj\n5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\nxref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000241 00000 n \n0000000360 00000 n \ntrailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n430\n%%EOF\n",
+      "byteLength": 613,
+      "exactBytesDigest": "2ea317ea2f23340a4f4bd5976f09d3019a26d8db465c5700f84ede93e2deeeb1",
+      "chunkSize": 8192,
+      "chunkDigests": [
+        "2ea317ea2f23340a4f4bd5976f09d3019a26d8db465c5700f84ede93e2deeeb1"
+      ],
+      "media": "PDF",
+      "purpose": "SUPPLIER_DELIVERY",
+      "originalFileName": "doc-b.pdf"
+    },
+    "DOC-S": {
+      "encoding": "ASCII_UTF8_EXACT_NO_BOM",
+      "exactUtf8Bytes": "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length 66 >>\nstream\nBT\n/F1 12 Tf\n72 720 Td\n(SYN supplemental delivery evidence) Tj\nET\nendstream\nendobj\n5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\nxref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000241 00000 n \n0000000356 00000 n \ntrailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n426\n%%EOF\n",
+      "byteLength": 609,
+      "exactBytesDigest": "28559abd8a96f8dce523b85b59994a6ac126b71309fa51d7fc48778b54afe33e",
+      "chunkSize": 8192,
+      "chunkDigests": [
+        "28559abd8a96f8dce523b85b59994a6ac126b71309fa51d7fc48778b54afe33e"
+      ],
+      "media": "PDF",
+      "purpose": "SUPPLIER_DELIVERY",
+      "originalFileName": "doc-s.pdf"
+    }
+  },
+  "originalManifests": [
+    {
+      "label": "DOC-A",
+      "originalId": "d7b0f975-8ae0-40d7-a9ec-34e698c25c2e",
+      "storageRevision": "1",
+      "companyId": "8891f6af-3003-4a10-a40c-56830e000324",
+      "branchId": "17256bce-b955-4c06-898f-b740d9c1f3de",
+      "supplierId": "0d92ac11-e8ca-46e1-afcb-e57f219a7277",
+      "supplierRevisionAtCapture": "3",
+      "supplierReferenceOriginal": "SYN Delivery 001",
+      "documentDate": "2026-11-01",
+      "media": "PDF",
+      "purpose": "SUPPLIER_DELIVERY",
+      "byteLength": 614,
+      "exactBytesDigest": "58d3e9e632f1b54b8237e895eef84f80cf5d1da8e5f69370b9ccb70bbe058797",
+      "hashFormat": "purchasing-document-exact-bytes/v1",
+      "fileRef": "files.DOC-A",
+      "documentaryState": "CAPTURED_AT_BRANCH",
+      "qualificationClaimBeforeAction": "NONE",
+      "nativeBindingStatus": "UNBOUND"
+    },
+    {
+      "label": "DOC-B",
+      "originalId": "a3e37624-c21b-4c3b-b218-6bbd2d0e1459",
+      "storageRevision": "1",
+      "companyId": "8891f6af-3003-4a10-a40c-56830e000324",
+      "branchId": "17256bce-b955-4c06-898f-b740d9c1f3de",
+      "supplierId": "0d92ac11-e8ca-46e1-afcb-e57f219a7277",
+      "supplierRevisionAtCapture": "3",
+      "supplierReferenceOriginal": "SYN Delivery 001",
+      "documentDate": "2026-11-01",
+      "media": "PDF",
+      "purpose": "SUPPLIER_DELIVERY",
+      "byteLength": 613,
+      "exactBytesDigest": "2ea317ea2f23340a4f4bd5976f09d3019a26d8db465c5700f84ede93e2deeeb1",
+      "hashFormat": "purchasing-document-exact-bytes/v1",
+      "fileRef": "files.DOC-B",
+      "documentaryState": "CAPTURED_AT_BRANCH",
+      "qualificationClaimBeforeAction": "NONE",
+      "nativeBindingStatus": "UNBOUND"
+    },
+    {
+      "label": "DOC-S",
+      "originalId": "f9b8538a-2981-4b62-84f8-5553528d0ab4",
+      "storageRevision": "1",
+      "companyId": "8891f6af-3003-4a10-a40c-56830e000324",
+      "branchId": "17256bce-b955-4c06-898f-b740d9c1f3de",
+      "supplierId": "0d92ac11-e8ca-46e1-afcb-e57f219a7277",
+      "supplierRevisionAtCapture": "3",
+      "supplierReferenceOriginal": "SYN Delivery 001",
+      "documentDate": "2026-11-01",
+      "media": "PDF",
+      "purpose": "SUPPLIER_DELIVERY",
+      "byteLength": 609,
+      "exactBytesDigest": "28559abd8a96f8dce523b85b59994a6ac126b71309fa51d7fc48778b54afe33e",
+      "hashFormat": "purchasing-document-exact-bytes/v1",
+      "fileRef": "files.DOC-S",
+      "documentaryState": "CAPTURED_AT_BRANCH",
+      "qualificationClaimBeforeAction": "NONE",
+      "nativeBindingStatus": "UNBOUND",
+      "supplementalMembership": {
+        "parentOriginalId": "d7b0f975-8ae0-40d7-a9ec-34e698c25c2e",
+        "actualParentAttachmentHeadRevision": "2",
+        "requiredState": "Actual completed parent head contains this exact completed child; both actual histories loaded"
+      }
+    }
+  ],
+  "orderedSelectedOriginals": [
+    "DOC-A",
+    "DOC-B"
+  ],
+  "resolvedOriginals": "Independently load exact current originals/history in the selected order; validate native full bytes and supplemental membership, not copied request metadata",
+  "mainJourney": {
+    "fixture": "F-MAIN",
+    "actions": [
+      {
+        "step": 1,
+        "meaning": "Record",
+        "operationId": "6d78d48c-e301-40fe-9282-0526c8f8c8a8",
+        "ruleId": "af19e1f8-1764-47f0-b148-eb52d5a50511",
+        "deliveryId": "29c4009f-1c52-4343-a79d-1abf8579944f",
+        "externalDeliveryReference": "SYN Delivery 001",
+        "orderedLines": [
+          {
+            "lineId": "cba935ae-feb0-4ad2-8715-a52b590b7765",
+            "productRef": "A",
+            "purchaseQuantity": "2",
+            "purchaseUnit": "carton",
+            "conversionRef": "products.A.originalPurchaseConversion",
+            "exactBaseQuantity": "24",
+            "observedDisposition": "UNINSPECTED_HELD"
+          },
+          {
+            "lineId": "2528c8d9-bf16-4114-ad47-7e2816898b23",
+            "productRef": "B",
+            "exactBaseQuantity": "6",
+            "baseUnit": "unit",
+            "observedDisposition": "UNINSPECTED_HELD"
+          }
+        ],
+        "expectedCut": "C1",
+        "originalRequesterId": "bd706b87-eaf0-45a9-8212-0f40f038eafe",
+        "employeePolicyRevisionFromAuthorizedPriorRead": "11",
+        "supplierRef": "sources.supplier",
+        "warehouseRef": "sources.warehouse",
+        "orderedOriginalRefs": [
+          "DOC-A",
+          "DOC-B"
+        ],
+        "retentionRef": "retention",
+        "targetAndRelatedRevisions": "Exact actual protected prior-read revisions, independently retained and matched at commit; public field binding UNBOUND",
+        "returnedPartialIdentityBinding": "Bind actual stable returned source/custody IDs and exact original ancestry; no invented ID derivation"
+      },
+      {
+        "step": 2,
+        "meaning": "Qualify",
+        "operationId": "69f08582-bb29-406a-af83-92478dfaaa9b",
+        "ruleId": "acbb9ffc-b4db-4977-90b4-96adee3ca73a",
+        "sourceRef": "Actual C1 A held source with ancestry LINE-MAIN-A",
+        "exactBaseQuantity": "10",
+        "newObservation": {
+          "successfulInspection": true,
+          "inspectionReference": "SYN Inspection 001",
+          "reason": "Observed inspection passed for selected ten units"
+        },
+        "expectedCut": "C2",
+        "originalRequesterId": "bd706b87-eaf0-45a9-8212-0f40f038eafe",
+        "employeePolicyRevisionFromAuthorizedPriorRead": "11",
+        "supplierRef": "sources.supplier",
+        "warehouseRef": "sources.warehouse",
+        "orderedOriginalRefs": [
+          "DOC-A",
+          "DOC-B"
+        ],
+        "retentionRef": "retention",
+        "targetAndRelatedRevisions": "Exact actual protected prior-read revisions, independently retained and matched at commit; public field binding UNBOUND",
+        "returnedPartialIdentityBinding": "Bind actual stable returned source/custody IDs and exact original ancestry; no invented ID derivation"
+      },
+      {
+        "step": 3,
+        "meaning": "Reject",
+        "operationId": "ba881b33-db0d-4f29-8c31-2cbc413873ee",
+        "ruleId": "5f72125c-c0d6-47c6-9ea4-8a15729ec145",
+        "sourceRef": "Actual C2 A passed portion",
+        "exactBaseQuantity": "4",
+        "reason": "SYN damage observed in four retained units",
+        "expectedCut": "C3",
+        "originalRequesterId": "bd706b87-eaf0-45a9-8212-0f40f038eafe",
+        "employeePolicyRevisionFromAuthorizedPriorRead": "11",
+        "supplierRef": "sources.supplier",
+        "warehouseRef": "sources.warehouse",
+        "orderedOriginalRefs": [
+          "DOC-A",
+          "DOC-B"
+        ],
+        "retentionRef": "retention",
+        "targetAndRelatedRevisions": "Exact actual protected prior-read revisions, independently retained and matched at commit; public field binding UNBOUND",
+        "returnedPartialIdentityBinding": "Bind actual stable returned source/custody IDs and exact original ancestry; no invented ID derivation"
+      },
+      {
+        "step": 4,
+        "meaning": "Dispatch",
+        "operationId": "831baade-874e-4375-b056-4583301c271c",
+        "ruleId": "5f333fcf-902d-460c-9839-0d3ef9f53e06",
+        "sourceRef": "Actual C3 A rejected portion",
+        "exactBaseQuantity": "3",
+        "recipientSupplierId": "0d92ac11-e8ca-46e1-afcb-e57f219a7277",
+        "dispatchReference": "SYN Supplier dispatch 001",
+        "expectedCut": "C4",
+        "originalRequesterId": "bd706b87-eaf0-45a9-8212-0f40f038eafe",
+        "employeePolicyRevisionFromAuthorizedPriorRead": "11",
+        "supplierRef": "sources.supplier",
+        "warehouseRef": "sources.warehouse",
+        "orderedOriginalRefs": [
+          "DOC-A",
+          "DOC-B"
+        ],
+        "retentionRef": "retention",
+        "targetAndRelatedRevisions": "Exact actual protected prior-read revisions, independently retained and matched at commit; public field binding UNBOUND",
+        "returnedPartialIdentityBinding": "Bind actual stable returned source/custody IDs and exact original ancestry; no invented ID derivation"
+      }
+    ],
+    "expectedCuts": [
+      {
+        "cut": "C0",
+        "A": {
+          "UNINSPECTED_HELD": "0",
+          "PASSED_HELD": "0",
+          "REJECTED_HELD": "0",
+          "REFUSED": "0",
+          "DISPATCHED": "0",
+          "currentHeld": "0"
+        },
+        "B": {
+          "UNINSPECTED_HELD": "0",
+          "currentHeld": "0"
+        },
+        "currentHeldUnits": "0"
+      },
+      {
+        "cut": "C1",
+        "A": {
+          "UNINSPECTED_HELD": "24",
+          "PASSED_HELD": "0",
+          "REJECTED_HELD": "0",
+          "REFUSED": "0",
+          "DISPATCHED": "0",
+          "originalQuantity": "24",
+          "currentHeld": "24"
+        },
+        "B": {
+          "UNINSPECTED_HELD": "6",
+          "originalQuantity": "6",
+          "currentHeld": "6"
+        },
+        "currentHeldUnits": "30"
+      },
+      {
+        "cut": "C2",
+        "A": {
+          "UNINSPECTED_HELD": "14",
+          "PASSED_HELD": "10",
+          "REJECTED_HELD": "0",
+          "REFUSED": "0",
+          "DISPATCHED": "0",
+          "originalQuantity": "24",
+          "currentHeld": "24"
+        },
+        "B": {
+          "UNINSPECTED_HELD": "6",
+          "originalQuantity": "6",
+          "currentHeld": "6"
+        },
+        "currentHeldUnits": "30"
+      },
+      {
+        "cut": "C3",
+        "A": {
+          "UNINSPECTED_HELD": "14",
+          "PASSED_HELD": "6",
+          "REJECTED_HELD": "4",
+          "REFUSED": "0",
+          "DISPATCHED": "0",
+          "originalQuantity": "24",
+          "currentHeld": "24"
+        },
+        "B": {
+          "UNINSPECTED_HELD": "6",
+          "originalQuantity": "6",
+          "currentHeld": "6"
+        },
+        "currentHeldUnits": "30"
+      },
+      {
+        "cut": "C4",
+        "A": {
+          "UNINSPECTED_HELD": "14",
+          "PASSED_HELD": "6",
+          "REJECTED_HELD": "1",
+          "REFUSED": "0",
+          "DISPATCHED": "3",
+          "originalQuantity": "24",
+          "currentHeld": "21"
+        },
+        "B": {
+          "UNINSPECTED_HELD": "6",
+          "originalQuantity": "6",
+          "currentHeld": "6"
+        },
+        "currentHeldUnits": "27"
+      },
+      {
+        "cut": "C5",
+        "A": {
+          "UNINSPECTED_HELD": "14",
+          "PASSED_HELD": "6",
+          "REJECTED_HELD": "0",
+          "REFUSED": "0",
+          "DISPATCHED": "4",
+          "originalQuantity": "24",
+          "currentHeld": "20"
+        },
+        "B": {
+          "UNINSPECTED_HELD": "6",
+          "originalQuantity": "6",
+          "currentHeld": "6"
+        },
+        "currentHeldUnits": "26"
+      }
+    ],
+    "originalObservationPreservation": "Original 24/6, carton conversion 12, exact captured observations, supplier/warehouse, source ancestry, actors, original documents and every committed action-use remain immutable",
+    "businessStateForEveryAction": "UNPRICED_UNRESOLVED"
+  },
+  "moneyAndRegularStockBaseline": {
+    "currency": "EGP",
+    "A": {
+      "regularQuantity": "8",
+      "reservedQuantity": "2",
+      "availableQuantity": "6",
+      "carryingValueMinor": "16000"
+    },
+    "B": {
+      "regularQuantity": "5",
+      "reservedQuantity": "1",
+      "availableQuantity": "4",
+      "carryingValueMinor": "7500"
+    },
+    "drawerMinor": "40000",
+    "safeMinor": "90000",
+    "unrelatedSupplierPayableMinor": "12000",
+    "newPostedAmountsMinor": "0",
+    "newInvoiceCount": 0,
+    "newPayableCount": 0,
+    "newPaymentCount": 0,
+    "newCashMovementCount": 0,
+    "newPOReceiptAllocationQuantity": "0",
+    "sellingPriceEffect": "NONE",
+    "expectedAfterEveryAction": "Exactly unchanged; no new regular stock, inventory value or recognized financial claim/credit value"
+  },
+  "trackingFixture": {
+    "fixture": "F-TRACK",
+    "deliveryId": "5f5b9397-36bf-421f-90a8-25b11358fffe",
+    "lines": [
+      {
+        "lineId": "cde620b9-cf3d-4f29-aa23-b18995c7a1ec",
+        "productRef": "L",
+        "baseQuantity": "2.5",
+        "baseUnit": "kg",
+        "initialLot": null,
+        "initialExpiry": null,
+        "initialDisposition": "UNINSPECTED_HELD"
+      },
+      {
+        "lineId": "25adb60f-f89a-4280-8caf-19b31f86b02b",
+        "productRef": "T",
+        "baseQuantity": "2",
+        "baseUnit": "unit",
+        "initialSerials": [],
+        "initialDisposition": "UNINSPECTED_HELD"
+      }
+    ],
+    "lotIdentification": {
+      "lotId": "103af92c-c72c-4f2e-a80d-ca10ce2d9bed",
+      "productId": "c9e5c8b4-ed29-4bcb-af62-f9390e6b7020",
+      "companyId": "8891f6af-3003-4a10-a40c-56830e000324",
+      "expiry": "2030-06-30"
+    },
+    "serialIdentification": {
+      "selectedQuantity": "1",
+      "serial": "SERIAL-NEW-A"
+    },
+    "finalExpected": {
+      "L": {
+        "PASSED_HELD": "2.5",
+        "baseUnit": "kg",
+        "lotRef": "lotIdentification"
+      },
+      "T": {
+        "PASSED_HELD": "1",
+        "REJECTED_HELD": "1",
+        "baseUnit": "unit",
+        "passedSerial": "SERIAL-NEW-A"
+      },
+      "regularStockOrValueEffect": "0"
+    },
+    "wrongTrackingValues": {
+      "differentSerial": "SERIAL-OTHER",
+      "alreadyRegisteredSerial": "SERIAL-PREEXISTING",
+      "differentLotId": "e74411fc-c33b-4d83-af41-c0a36f3c4749",
+      "changedExpiry": "2031-06-30",
+      "fractionalSerialQuantity": "1.5",
+      "wrongCompanyId": "4fbca744-6a3f-4b4f-bb9c-fac3db509d45",
+      "wrongProductId": "286fb181-509a-4caa-9b52-f20c34c963e1"
+    }
+  },
+  "doorFixture": {
+    "fixture": "F-DOOR",
+    "deliveryId": "f2c00978-c918-4867-89f1-c69e839bc28f",
+    "lineId": "4c95ead5-cc70-429e-bb4d-aa75d718eaf1",
+    "productRef": "A",
+    "baseQuantity": "5",
+    "disposition": "REFUSED",
+    "expectedOriginalQuantity": "5",
+    "expectedCurrentHeld": "0",
+    "expectedDispatchQuantity": "0"
+  },
+  "crossProfileInterlockFixture": {
+    "fixture": "F-INTERLOCK",
+    "deliveryId": "f9386b46-89b3-46ec-b1b0-c142e82cd9e0",
+    "lineId": "6b5feb0b-6203-43f1-96c4-f6ea1890bc3f",
+    "productRef": "A",
+    "sourceQuantity": "7",
+    "profiles": [
+      "arrival-v1",
+      "ordinary-receiving",
+      "arrival-v2"
+    ],
+    "precondition": "One genuine prior source/allocation and its independently verified outcome installed through each applicable existing profile in a separate reset; immutable source/serial/lot interlocks verified before reuse. Actual prior result/history bindings UNBOUND.",
+    "expectedAttemptedReuseDelta": "0 in every business/custody/value/evidence-use ledger; original outcome remains exact"
+  },
+  "independentNegativeValues": {
+    "wrongCompanyId": "4fbca744-6a3f-4b4f-bb9c-fac3db509d45",
+    "wrongBranchId": "0dfae824-fff7-44a9-98d9-6e5296512712",
+    "wrongSupplierId": "717b02a4-1d2e-47b9-9de6-1837b6e82ec9",
+    "wrongRequesterId": "1c93ade3-3a6d-428d-b7c0-1c1a1b65fee8",
+    "unknownRuleLabel": "SYN RULE UNKNOWN",
+    "changedSourceGeneration": "2",
+    "changedEmployeePolicyRevision": "12",
+    "changedRetentionClassId": "SYN-RET-OTHER",
+    "changedRetentionClassRevision": "3",
+    "forbiddenMedia": "PNG",
+    "forbiddenPurpose": "SUPPLIER_INVOICE",
+    "wrongExactBytesDigest": "0000000000000000000000000000000000000000000000000000000000000000",
+    "zeroQuantity": "0",
+    "negativeQuantity": "-1",
+    "excessRejectedDispatchQuantityAtC4": "2",
+    "unsupportedKgPrecision": "2.5000001",
+    "wrongDimensionUnit": "meter"
+  },
+  "atomicOriginRequirements": [
+    "Custody/source portion outcome and exact original ancestry",
+    "Immutable action-bound evidence-use with original requester/operation/action/rule/publication and exact ordered original manifests",
+    "Retention selected authenticated policy/class/revision/company/branch including explicit empty original list",
+    "Original operation result and supported history",
+    "Append-only audit and ordered journal",
+    "Durable outbox origin"
+  ],
+  "caseIds": [
+    "UAD2-01",
+    "UAD2-02",
+    "UAD2-03",
+    "UAD2-04",
+    "UAD2-05",
+    "UAD2-06",
+    "UAD2-07"
+  ],
+  "statusPolicy": "All whole cases NOT_RUN until genuine production adapters and independent observations are bound; neither fixture creation, hashes, arithmetic nor QAM agreement is application verification."
+}

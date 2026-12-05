@@ -1,0 +1,18 @@
+{
+  "source_revision": "8998b875dc5e5a679d7ea788395fdbeb809fb1b4",
+  "auxiliary_snapshot": "bc7a14e840fe054df2abadd6a3265dc9a3a2db3d",
+  "android": {
+    "run_id": 42902567642,
+    "url": "https://github.com/kira-manga/test/actions/runs/42902567642",
+    "api_level": 35,
+    "abi": "x86_64",
+    "aot_compile": true,
+    "status_at_record": "DISPATCHED_NOT_COLLECTED"
+  },
+  "apple": {
+    "run_id": 42902576737,
+    "url": "https://github.com/kira-manga/test/actions/runs/42902576737",
+    "status_at_record": "DISPATCHED_NOT_COLLECTED"
+  },
+  "limits": "One changed-source dispatch per workflow. Executor bytes and all frozen fixtures/assertions/pass gates unchanged; original unsplit shared30000-ms native work budget unchanged. Every predecessor unknown original remains unresolved. Dispatch is not execution or acceptance."
+}

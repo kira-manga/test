@@ -1,0 +1,71 @@
+{
+  "freeze_version": 1,
+  "specification_version": 1,
+  "scope": "Received before-admission retirement response; bounded client cases; whole/native/replay/lost-negative schedules remain UNBOUND.",
+  "case_ids": [
+    "ARNA-01",
+    "ARNA-02",
+    "ARNA-03",
+    "ARNA-04",
+    "ARNA-05",
+    "ARNA-06",
+    "ARNA-07",
+    "ARNA-08",
+    "ARNA-09",
+    "ARNA-10",
+    "ARNA-11",
+    "ARNA-12"
+  ],
+  "case_count": 12,
+  "execution_status": "NOT RUN",
+  "artifacts": [
+    {
+      "path": "README.md",
+      "sha256": "1fe7f2afcfede51cd4e96836f5e7e1ac0cb30f79514b1340b7e32fecf691898c"
+    },
+    {
+      "path": "cases.md",
+      "sha256": "87b1cf7b135f6439216dd28630792bb2cd70fea5a244b7cf3dc2585009a2c024"
+    },
+    {
+      "path": "fixtures.json",
+      "sha256": "3bd412dbaca790d588db407c7bc892f1be168deae5345731f862f907b51f6cbc"
+    }
+  ],
+  "requirement_sources": [
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-MASTER-AUTHORITY.md",
+      "sha256": "32a068e5a6d1fcd984e9a0bd20a88551f83d27dc36aac157f9370097a4233db9"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-APPROVAL-RETIREMENT-NO-ADMISSION.md",
+      "sha256": "48cfcbf1a4b540f4bac47fa66d73f69a7460d85a03d98c3bd6e578a29f421d5e"
+    }
+  ],
+  "change_rule": "Retain version 1. Any expectation correction needs a new independently sourced version with rationale; preserve observed failures.",
+  "verification_limit": "Specification JSON, case identity and independent arithmetic checks only; no application, build, test or native execution result."
+}

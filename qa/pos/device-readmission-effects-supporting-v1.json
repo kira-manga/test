@@ -1,0 +1,13 @@
+{
+  "id": "NDR-REVISIONED-EFFECTS",
+  "version": "1.0.0",
+  "classification": "Self-authored, NOT independent",
+  "expected": [
+    "Separate canonical evidence domain for explicit readmission; old admission effect bytes/parser and old initial-only native permits remain exact. DATA alone grants no authority.",
+    "Evidence binds the exact fresh readmission definition/request, native frame/authority, protected current observation and complete sorted account census. Both current account and prior-device throttle commitments for every account are retained.",
+    "REINSTATE effect is exact admission UPDATE at next revoked revision plus one immutable audit INSERT. It must not write account/session/throttle state, mint replacement identities or create new buckets.",
+    "REPLACE effect is exact new revision-zero admission INSERT, one fresh new-device bucket per actual account and one audit INSERT. Prior revoked admission, all original buckets, accounts and sessions remain unchanged.",
+    "Mixed, old, unknown, trailing or truncated evidence domains; missing/duplicate/foreign account or bucket census; illegal image order, identities/revisions/mutation kinds; wrong definition/request and wrong preflight chronology are refused.",
+    "Finite DATA checks precede native consumption implementation. Actual protected writer/native settlement/revisioned replay and cold negatives require separate runtime verification before #358 closes."
+  ]
+}

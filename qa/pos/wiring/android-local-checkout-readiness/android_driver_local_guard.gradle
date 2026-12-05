@@ -1,0 +1,319 @@
+// Dedicated optional Android checkout-driver assembly guard, not an OS sandbox.
+// Copies the existing trusted local guard's source/dependency/owned-process checks.
+// Only the exact frozen-wiring directory below extends the application boundary.
+// The production guard/profile and root settings are not modified.
+// No central-approval property/environment switch is accepted by this script.
+// Keep configuration cache disabled: these checks/observations must run each time.
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import org.gradle.api.GradleException
+import org.gradle.api.artifacts.ProjectDependency
+import org.gradle.api.tasks.Exec
+import org.gradle.api.tasks.JavaExec
+import org.gradle.api.tasks.testing.AbstractTestTask
+
+def requiredEnvironment = { String name ->
+    def value = System.getenv(name)
+    if (!value) throw new GradleException("Missing local-only verifier binding: ${name}")
+    value
+}
+def localRoot = new File(requiredEnvironment("UKKERA_LOCAL_VERIFICATION_ROOT")).toPath().toAbsolutePath().normalize()
+def invocation = requiredEnvironment("UKKERA_LOCAL_VERIFICATION_INVOCATION")
+def phase = requiredEnvironment("UKKERA_LOCAL_VERIFICATION_PHASE")
+def projects = new JsonSlurper().parseText(requiredEnvironment("UKKERA_LOCAL_VERIFICATION_PROJECTS"))
+def requested = new JsonSlurper().parseText(requiredEnvironment("UKKERA_LOCAL_VERIFICATION_TARGETS"))
+def taskArguments = new JsonSlurper().parseText(requiredEnvironment("UKKERA_LOCAL_VERIFICATION_TASK_ARGUMENTS"))
+def excludedInputs = new JsonSlurper().parseText(requiredEnvironment("UKKERA_LOCAL_VERIFICATION_EXCLUDED_ROOTS"))
+// A single-use Gradle daemon normally creates its own session, beyond the
+// verifier's pause/termination group. Refuse it before evaluating projects.
+def ownerPid = requiredEnvironment("UKKERA_LOCAL_VERIFICATION_OWNER_PID")
+if (!(ownerPid ==~ /[1-9][0-9]*/)) throw new GradleException("Invalid local verifier owner")
+def processFields = { long pid ->
+    def stat = new File("/proc/${pid}/stat").text
+    stat.substring(stat.lastIndexOf(')') + 2).trim().split(/\s+/)
+}
+def selfPid = ProcessHandle.current().pid()
+def selfFields = processFields(selfPid)
+def groupPid = selfFields[2].toLong()
+def groupFields = processFields(groupPid)
+if (selfFields[3].toLong() != groupPid || groupFields[1] != ownerPid ||
+    groupFields[2].toLong() != groupPid || groupFields[3].toLong() != groupPid) {
+    throw new GradleException("Gradle escaped the verifier-owned session; foreground JVM options must match")
+}
+if (!(invocation ==~ /[0-9a-f]{32}/) || !(projects instanceof Map) || !(requested instanceof List) ||
+    !(taskArguments instanceof List) || !(excludedInputs instanceof List) ||
+    !requested.every { it instanceof String && it.startsWith(":") } || requested.toSet().size() != requested.size()) {
+    throw new GradleException("Invalid local-only verifier binding")
+}
+def driverAssemblyTarget = ":qa:android-local-checkout-driver:assembleRelease"
+def buildProfile = "android-local-checkout-driver-build-v1"
+def wiringRoot = localRoot.parent.parent.resolve("qa/pos/wiring/android-local-checkout-readiness").normalize()
+def driverRoot = wiringRoot.resolve("android-driver")
+if (requiredEnvironment("UKKERA_ANDROID_DRIVER_BUILD_PROFILE") != buildProfile ||
+    requiredEnvironment("UKKERA_ANDROID_DRIVER_WIRING_ROOT") != wiringRoot.toString() ||
+    requested != [driverAssemblyTarget] || taskArguments != [driverAssemblyTarget] || phase != "android-local-checkout-driver-assembly") {
+    throw new GradleException("Only the exact local Android driver assembly is registered")
+}
+// A finite snapshot of the CURRENT application registry; additions need review.
+def reviewedModules = ["core/types", "core/recovery", "core/security", "core/database",
+    "domain/pricing", "domain/inventory", "domain/sales", "domain/catalog",
+    "adapters/sales-store", "adapters/inventory-store", "adapters/catalog-store",
+    "adapters/recovery-store", "adapters/app-gateway", "adapters/local-master-host",
+    "ui/app", "apps/desktop", "apps/android", "buildSrc", "build-logic"]
+def reviewedProjects = [":": "."]
+reviewedModules.each { module ->
+    def parts = module.split('/')
+    (1..parts.length).each { count ->
+        reviewedProjects[":" + parts.take(count).join(':')] = parts.take(count).join('/')
+    }
+}
+reviewedProjects[":qa"] = wiringRoot.toString()
+reviewedProjects[":qa:android-local-checkout-driver"] = driverRoot.toString()
+if (projects != reviewedProjects) throw new GradleException("Application/QA project registry differs from the reviewed driver profile")
+def qaExcludedInputs = ["build", ".gradle", ".kotlin", "__pycache__",
+    "android-driver/build", "android-driver/.gradle", "android-driver/.kotlin"]
+def attachFile = wiringRoot.resolve("attach.gradle").toFile()
+if (!attachFile.isFile() || attachFile.canonicalFile.toPath() != attachFile.toPath()) {
+    throw new GradleException("The exact optional QA attach script must be a regular local input")
+}
+// Register attachment first so its settings callback runs before our validation.
+apply from: attachFile
+
+def registeredDirectories = projects.values() as Set
+def excludedSources = ["backend", "tools/backend", ".workspace", ".git", ".gradle", ".kotlin"]
+def generatedRoots = excludedInputs.findAll { it == "build" || it.endsWith("/build") }
+def compositeRoots = [localRoot.resolve("buildSrc"), localRoot.resolve("build-logic")]
+// External compiler/SDK/resolution caches are an explicit byte-coverage limit,
+// not a blanket allowance for arbitrary sibling-checkout file dependencies.
+def externalArtifactRoots = [new File(gradle.gradleUserHomeDir, "caches"), gradle.gradleHomeDir,
+                             new File(System.getenv("KONAN_DATA_DIR") ?: new File(System.getProperty("user.home"), ".konan").path)]
+def androidSdkVariables = ["ANDROID_HOME", "ANDROID_SDK_ROOT"]
+androidSdkVariables.each { name ->
+    if (System.getenv(name)) externalArtifactRoots.add(new File(System.getenv(name)))
+}
+externalArtifactRoots = externalArtifactRoots.findAll { it != null }.collect { it.toPath().toAbsolutePath().normalize() }
+def buildRoot = null
+
+def event = { String kind, Map fields ->
+    println("UKKERA_LOCAL_GRADLE_EVENT " + JsonOutput.toJson(
+        [kind: kind, invocation: invocation, phase: phase, buildRoot: buildRoot?.toString()] + fields))
+}
+def localPath = { File file, String purpose ->
+    def path = file.toPath().toAbsolutePath().normalize()
+    def ownerRoot = path.startsWith(localRoot) ? localRoot : (path.startsWith(wiringRoot) ? wiringRoot : null)
+    if (ownerRoot == null) {
+        throw new GradleException("Unregistered external ${purpose}; only the exact fingerprinted Android QA directory is added")
+    }
+    def relative = ownerRoot.relativize(path).toString().replace(File.separatorChar, '/' as char)
+    if (excludedSources.any { relative == it || relative.startsWith(it + "/") }) {
+        throw new GradleException("Excluded/held ${purpose} is not a local verification input")
+    }
+    if (relative.toLowerCase(Locale.ROOT).contains("p2pkit")) {
+        throw new GradleException("P2pKit remains unbound; register/fingerprint the actual candidate source before wiring it")
+    }
+    if (file.canonicalFile.toPath() != path) {
+        throw new GradleException("Symlinked ${purpose} is not a local verification input")
+    }
+    path
+}
+def expectedDirectory = { String projectPath ->
+    def relative
+    if (buildRoot == localRoot) {
+        relative = projects[projectPath]
+    } else {
+        def prefix = localRoot.relativize(buildRoot).toString().replace(File.separatorChar, '/' as char)
+        relative = prefix + (projectPath == ":" ? "" : "/" + projectPath.substring(1).replace(':', '/'))
+        if (!registeredDirectories.contains(relative)) relative = null
+    }
+    if (relative == null) throw new GradleException("Unregistered local project: ${projectPath}")
+    localRoot.resolve(relative).normalize()
+}
+def optionalProperty = { Object value, String name ->
+    if (value == null) return null
+    def getter = "get" + name.substring(0, 1).toUpperCase(Locale.ROOT) + name.substring(1)
+    if (value.metaClass.respondsTo(value, getter)) return value."${getter}"()
+    value.metaClass.hasProperty(value, name) != null ? value."${name}" : null
+}
+def sourcePath = { File file ->
+    def path = localPath(file, "source input")
+    def ownerRoot = path.startsWith(localRoot) ? localRoot : wiringRoot
+    def relative = ownerRoot.relativize(path).toString().replace(File.separatorChar, '/' as char)
+    def applicableExclusions = ownerRoot == localRoot ? excludedInputs : qaExcludedInputs
+    def applicableGeneratedRoots = ownerRoot == localRoot ? generatedRoots : ["build", "android-driver/build"]
+    def generated = applicableGeneratedRoots.any { relative == it || relative.startsWith(it + "/") }
+    if (ownerRoot == wiringRoot && !generated && !path.startsWith(driverRoot.resolve("src"))) {
+        throw new GradleException("QA compilation sources must stay inside the exact android-driver/src directory")
+    }
+    // Also reject a broad source root that would recursively include a held
+    // directory, e.g. srcDir(".") or srcDir("tools"). Generated local build
+    // outputs are observed separately, not claimed as before-fingerprinted bytes.
+    if (!generated && (relative == "" || applicableExclusions.any {
+        relative == it || relative.startsWith(it + "/") || it.startsWith(relative + "/")
+    })) {
+        throw new GradleException("Source directory overlaps an excluded local-profile input")
+    }
+    [path: path.toString(), coverage: generated ? "GENERATED_BUILD_OUTPUT_NOT_PRE_FINGERPRINTED" : "REPOSITORY_INPUT_FINGERPRINTED"]
+}
+
+gradle.settingsEvaluated { settings ->
+    buildRoot = localPath(settings.settingsDir, "build root")
+    if (buildRoot != localRoot) {
+        throw new GradleException("This narrow driver assembly does not register any included build")
+    }
+    // Gradle 9 requires the implicit :qa namespace directory to exist. Bind its
+    // inert namespace to the SAME exact QA directory, never create production files.
+    settings.project(":qa").projectDir = wiringRoot.toFile()
+    // Gradle task requests may retain task-scoped flags; accept only the exact
+    // fixed request or its exact target list, and emit what Gradle actually saw.
+    if (buildRoot == localRoot && !(gradle.startParameter.taskNames in [requested, taskArguments])) {
+        throw new GradleException("Gradle targets differ from the fixed local-only stage plan")
+    }
+    def checkDescriptor
+    checkDescriptor = { descriptor ->
+        if (localPath(descriptor.projectDir, "project directory") != expectedDirectory(descriptor.path)) {
+            throw new GradleException("Remapped local project directory is outside the fingerprinted profile")
+        }
+        descriptor.children.each { checkDescriptor(it) }
+    }
+    checkDescriptor(settings.rootProject)
+    def initScripts = gradle.startParameter.allInitScripts.collect { localPath(it, "init script").toString() }
+    if (initScripts != [wiringRoot.resolve("android_driver_local_guard.gradle").toString()]) {
+        throw new GradleException("Only the dedicated exact-path driver guard is an allowed init script")
+    }
+    event("settings", [taskArguments: gradle.startParameter.taskNames, requestedTargets: requested,
+                       processId: selfPid, ownedProcessGroup: groupPid, verifierOwner: ownerPid.toLong(),
+                       centralBackend: "HELD", harnessBuildProfile: buildProfile, attachScript: attachFile.toString(),
+                       fingerprintedQaRoot: wiringRoot.toString(), gradleVersion: gradle.gradleVersion, initScripts: initScripts,
+                       gradleUserHome: gradle.gradleUserHomeDir.toString(), offline: gradle.startParameter.offline,
+                       externalArtifactRootsNotByteFingerprinted: externalArtifactRoots.collect { it.toString() },
+                       javaVersion: System.getProperty("java.version"), javaHome: System.getProperty("java.home")])
+}
+
+gradle.projectsEvaluated {
+    gradle.includedBuilds.each { included ->
+        if (!compositeRoots.contains(localPath(included.projectDir, "included build"))) {
+            throw new GradleException("Unregistered included build is not covered by this local source fingerprint")
+        }
+    }
+    gradle.rootProject.allprojects.each { project ->
+        def directory = localPath(project.projectDir, "project directory")
+        if (directory != expectedDirectory(project.path)) {
+            throw new GradleException("Project directory changed after the local-only settings check")
+        }
+        def buildFile = localPath(project.buildFile, "build script")
+        def sources = new TreeSet<String>()
+        def sourceSets = []
+        def recordSourceSet = { String kind, sourceSet ->
+            def directories = new TreeMap<String, String>()
+            def addDirectory = { File file ->
+                def input = sourcePath(file)
+                sources.add(input.path)
+                directories[input.path] = input.coverage
+            }
+            ["allSource", "kotlin", "java", "resources", "res", "assets", "aidl", "jni", "jniLibs"].each { name ->
+                optionalProperty(optionalProperty(sourceSet, name), "srcDirs")?.each { addDirectory(it as File) }
+            }
+            def manifest = optionalProperty(optionalProperty(sourceSet, "manifest"), "srcFile")
+            if (manifest != null) addDirectory(manifest as File)
+            def dependsOn = optionalProperty(sourceSet, "dependsOn")
+            sourceSets.add([kind: kind, name: sourceSet.name,
+                            directories: directories.collect { path, coverage -> [path: path, coverage: coverage] },
+                            dependsOn: dependsOn == null ? [] : dependsOn.collect { it.name }.sort()])
+        }
+        def javaSources = project.extensions.findByName("sourceSets")
+        javaSources?.each { sourceSet -> recordSourceSet("java", sourceSet) }
+        ["kotlin", "android"].each { extensionName ->
+            def container = optionalProperty(project.extensions.findByName(extensionName), "sourceSets")
+            container?.each { sourceSet -> recordSourceSet(extensionName, sourceSet) }
+        }
+        if (project.path == ":qa:android-local-checkout-driver") {
+            def android = project.extensions.findByName("android")
+            if (android == null || sourceSets.isEmpty() ||
+                android.namespace != "com.ukkera.pos.independentqa.alcr" ||
+                android.defaultConfig.applicationId != "com.ukkera.pos.independentqa.alcr" ||
+                android.buildTypes.getByName("release").signingConfig != null) {
+                throw new GradleException("QA driver must remain the exact unsigned release application with observed source sets")
+            }
+        }
+        def dependencies = []
+        def externalDependencies = []
+        def configurations = []
+        project.configurations.each { configuration ->
+            configurations.add([name: configuration.name,
+                                extendsFrom: configuration.extendsFrom.collect { it.name }.sort(),
+                                canBeResolved: configuration.canBeResolved, canBeConsumed: configuration.canBeConsumed])
+            configuration.dependencies.each { dependency ->
+                if (dependency instanceof ProjectDependency) {
+                    def target = dependency.metaClass.respondsTo(dependency, "getPath") ? dependency.getPath() : dependency.dependencyProject.path
+                    expectedDirectory(target)
+                    dependencies.add([configuration: configuration.name, project: target])
+                } else {
+                    def identity = "${dependency.group ?: ''}:${dependency.name ?: ''}:${dependency.version ?: ''}"
+                    if (identity.toLowerCase(Locale.ROOT).contains("p2pkit")) {
+                        throw new GradleException("P2pKit dependency has no qualified local-source binding in this profile")
+                    }
+                    def files = optionalProperty(dependency, "files")
+                    def fileInputs = []
+                    files?.each { File file ->
+                        def path = file.toPath().toAbsolutePath().normalize()
+                        if (path.toString().toLowerCase(Locale.ROOT).contains("p2pkit")) {
+                            throw new GradleException("Unbound P2pKit file dependency")
+                        }
+                        if (externalArtifactRoots.any { path.startsWith(it) }) {
+                            fileInputs.add([path: path.toString(), coverage: "SDK_TOOLCHAIN_OR_RESOLUTION_CACHE_BYTES_NOT_FINGERPRINTED"])
+                        } else if (path.startsWith(localRoot) || path.startsWith(wiringRoot)) {
+                            // File dependencies from held checkouts are not
+                            // silently treated as external dependency-cache bytes.
+                            fileInputs.add(sourcePath(file))
+                        } else {
+                            throw new GradleException("Unregistered external file dependency; bind/fingerprint its local production inputs first")
+                        }
+                    }
+                    externalDependencies.add([configuration: configuration.name, requested: identity,
+                                              type: dependency.class.name, fileInputs: fileInputs])
+                }
+            }
+        }
+        event("project", [project: project.path, directory: directory.toString(), buildFile: buildFile.toString(),
+                          sourceDirectories: sources.toList(), sourceSets: sourceSets,
+                          configurations: configurations, declaredProjectDependencies: dependencies,
+                          declaredExternalDependencies: externalDependencies])
+    }
+}
+
+def checkTask = { task ->
+    if (localPath(task.project.projectDir, "task project") != expectedDirectory(task.project.path)) {
+        throw new GradleException("Unregistered task project")
+    }
+    // None of the registered local stages needs a plain shell Exec task. A future
+    // legitimate local Exec needs explicit profile review, not a broad exception.
+    if (task instanceof Exec) throw new GradleException("Shell Exec tasks are not registered in the held local-only profile")
+    if (task instanceof AbstractTestTask || task.name.toLowerCase(Locale.ROOT).contains("test")) {
+        throw new GradleException("Test tasks are outside the unsigned driver assembly profile")
+    }
+    def identity = (task.path + " " + task.class.name).toLowerCase(Locale.ROOT)
+    if (identity.contains("backend") || identity ==~ /.*(?:[.:$])(?:node|npm|npx|pnpm|yarn|golang|gotest|gobuild).*/) {
+        throw new GradleException("Held Node/Go/backend task is not a local-only stage")
+    }
+    if (task instanceof JavaExec) {
+        def executable = task.executable
+        if (executable != null && !(new File(executable).name in ["java", "java.exe"])) {
+            throw new GradleException("JavaExec must not select a non-Java executable")
+        }
+    }
+}
+gradle.taskGraph.whenReady { graph ->
+    graph.allTasks.each { checkTask(it) }
+    event("graph", [tasks: graph.allTasks.collect { task ->
+        [task: task.path, project: task.project.path, type: task.class.name,
+         dependsOn: task.taskDependencies.getDependencies(task).collect { it.path }.sort()]
+    }])
+}
+gradle.taskGraph.beforeTask { task -> checkTask(task) }
+gradle.taskGraph.afterTask { task, state ->
+    def outcome = state.failure != null ? "FAILED" :
+        state.skipMessage == "FROM-CACHE" ? "FROM-CACHE" :
+        state.noSource ? "NO-SOURCE" : state.upToDate ? "UP-TO-DATE" : state.skipped ? "SKIPPED" : "EXECUTED"
+    event("task", [task: task.path, project: task.project.path, outcome: outcome,
+                   didWork: state.didWork, skipMessage: state.skipMessage])
+}

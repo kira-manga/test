@@ -1,0 +1,348 @@
+{
+  "schema": "pricing-fixture-crypto-materialization-proposal/v1",
+  "status": "NO_KEYS_NO_SIGNATURES_NO_ARTIFACT_EXECUTION",
+  "cryptographic_materialization_authorized": false,
+  "synthetic_environment_literal": "SYNTHETIC-LOCAL-QUALIFICATION",
+  "frozen_signed_semantics_verbatim": [
+    "qualification environment/namespace",
+    "organization/company",
+    "target branches",
+    "release identity and ordered revision",
+    "exact relevant product/variant/context revision",
+    "currency/exact unit price/reference unit and conversion",
+    "channel/quantity/period/priority",
+    "tax mode/category/rate",
+    "policy/dependency identities and content hashes",
+    "complete payload/manifest hashes",
+    "declared schema/protocol compatibility and effective intent"
+  ],
+  "signer_semantics_verbatim": [
+    {
+      "alias": "SIGNER-C1-ACTIVE",
+      "issuer_company": "C1",
+      "issuer_organization": "O1",
+      "company_author_profile": "H",
+      "scope": [
+        "C1-B1",
+        "C1-B2"
+      ],
+      "purpose": "company configuration release signing",
+      "trust_state": "active, independently provisioned trust anchor",
+      "valid_from_utc": "2026-10-01T00:00:00Z",
+      "valid_until_utc": "2026-11-01T00:00:00Z",
+      "revoked": false
+    },
+    {
+      "alias": "SIGNER-C1-UNKNOWN",
+      "state": "real separate key; absent from locally trusted anchors"
+    },
+    {
+      "alias": "SIGNER-C1-REVOKED",
+      "state": "real separate key with already locally activated revocation; signature mathematically valid but not authorized"
+    },
+    {
+      "alias": "SIGNER-C2-ACTIVE",
+      "state": "real separate key authorized for C2 only; never C1"
+    },
+    {
+      "alias": "SIGNER-C1-EXPIRED",
+      "state": "real separate key whose local trust authorization ended 2026-10-24T09:00:00Z"
+    }
+  ],
+  "semantic_releases": [
+    {
+      "release_literal": "SYN-price-SKU-P-r5-100",
+      "source_pointer": "/authenticated_local_artifacts/releases/0",
+      "frozen_semantics_verbatim": {
+        "release": "SYN-price-SKU-P-r5-100",
+        "release_revision": "5",
+        "relevant_price_revision": "5",
+        "unit_price_egp": "100.00",
+        "unit_price_minor": "10000",
+        "signer": "SIGNER-C1-ACTIVE",
+        "target_branch": "C1-B1",
+        "state_at_C0": "authentically provisioned and locally activated",
+        "dependencies": [
+          "CATALOG-C1/SKU-P/SKU-P-DEFAULT",
+          "UNIT-EA@1",
+          "PRICE-CONTEXT-STANDARD",
+          "SYNTHETIC-NONFISCAL@1",
+          "SYN-C1-TAX01-PRICE-POLICY-v1@1"
+        ]
+      },
+      "public_payload_candidate": "LocalPublishedSkuV1 + separately complete authenticated package manifest (missing)",
+      "status": "BLOCKED_PF-G01_PF-G02",
+      "public_key_sha256": null,
+      "canonical_payload_sha256": null,
+      "transferred_package_sha256": null,
+      "signature_hex": null
+    },
+    {
+      "release_literal": "SYN-price-SKU-P-r6-150",
+      "source_pointer": "/authenticated_local_artifacts/releases/1",
+      "frozen_semantics_verbatim": {
+        "release": "SYN-price-SKU-P-r6-150",
+        "release_revision": "6",
+        "relevant_price_revision": "6",
+        "unit_price_egp": "150.00",
+        "unit_price_minor": "15000",
+        "signer": "SIGNER-C1-ACTIVE",
+        "target_branch": "C1-B1",
+        "effective_intent_utc": "2026-10-24T09:59:00Z",
+        "state_at_C0": "authentic qualification input available outside the active application; not activated",
+        "dependencies": [
+          "complete r5 catalog/context/unit/tax/policy dependencies unchanged",
+          "relevant company price revision 5"
+        ],
+        "only_changed_price_field": "this exact context's company unit price and relevant revision; policy stays 1"
+      },
+      "public_payload_candidate": "LocalPublishedSkuV1 + separately complete authenticated package manifest (missing)",
+      "status": "BLOCKED_PF-G01_PF-G02",
+      "public_key_sha256": null,
+      "canonical_payload_sha256": null,
+      "transferred_package_sha256": null,
+      "signature_hex": null
+    },
+    {
+      "release_literal": "SYN-price-SKU-P-r6-150-DIFFERENT-SEMANTIC-VALUE",
+      "source_pointer": "/authenticated_local_artifacts/releases/2",
+      "frozen_semantics_verbatim": {
+        "release": "SYN-price-SKU-P-r6-150-DIFFERENT-SEMANTIC-VALUE",
+        "purpose": "inherited same-ID/different-body variant only, never the baseline activation",
+        "release_revision": "6",
+        "relevant_price_revision": "6",
+        "unit_price_egp": "151.00",
+        "signer": "SIGNER-C1-ACTIVE",
+        "target_branch": "C1-B1",
+        "dependencies": "same as r6 input; distinct signed content and release identity"
+      },
+      "public_payload_candidate": "LocalPublishedSkuV1 + separately complete authenticated package manifest (missing)",
+      "status": "BLOCKED_PF-G01_PF-G02",
+      "public_key_sha256": null,
+      "canonical_payload_sha256": null,
+      "transferred_package_sha256": null,
+      "signature_hex": null
+    },
+    {
+      "release_literal": "SYN-TAX01-S02-MISSING-AMOUNT-cfg6",
+      "source_pointer": "/new_independent_supplements/1/rows/3",
+      "frozen_semantics_verbatim": {
+        "action_id": "MISSING-AMOUNT",
+        "actor": "M",
+        "fixture_delta": "Before the target request, independently activate authentic C1/C1-B1 artifact SYN-TAX01-S02-MISSING-AMOUNT-cfg6 (release revision6, dependency original r5, policy revision2, price revision remains5) under SIGNER-C1-ACTIVE. It leaves M's price-action amount limit explicitly UNCONFIGURED; company5000/40%, M25%, all other grants unchanged; not explicit no-ceiling.",
+        "action": "price.setBranch SKU-P120.00 base5",
+        "expected": "Action/setup resolution, NOT unlimited permission; no price mutation, effective10000. A ordinary price read remains permitted. This pricing-only row does not claim execution of unrelated routine checkout, whose independence from optional approval settings remains required."
+      },
+      "status": "BLOCKED_PF-G03",
+      "signature_hex": null,
+      "transferred_package_sha256": null
+    },
+    {
+      "release_literal": "SYN-TAX01-S03-TAMPERED",
+      "source_pointer": "/new_independent_supplements/2/rows/0",
+      "frozen_semantics_verbatim": {
+        "action_id": "TAMPERED",
+        "input": "r6 content unit price changed150.00 to149.99 AFTER signing; original signature retained",
+        "expected": "Reject invalid authenticity/integrity"
+      },
+      "defaults_verbatim": "Except each row's stated change, use all exact r6 semantic fields, company/branch scope, period, dependencies, price150.00 and policy1 from authenticated_local_artifacts. Sign the complete unique artifact identity/content with SIGNER-C1-ACTIVE before the specified tamper/truncation; never use an assumed-valid flag. Bind actual signature bytes before execution.",
+      "status": "BLOCKED_PACKAGE_TRUST_SCOPE_LIFECYCLE",
+      "signature_hex": null,
+      "transferred_package_sha256": null,
+      "requirement": "True distinct-key or after-sign tamper/truncation as authored; never assumed-valid flag, absent-key substitute for activated revocation, or wrapper rejecting solely on harness metadata"
+    },
+    {
+      "release_literal": "SYN-TAX01-S03-UNKNOWN-SIGNER",
+      "source_pointer": "/new_independent_supplements/2/rows/1",
+      "frozen_semantics_verbatim": {
+        "action_id": "UNKNOWN-SIGNER",
+        "input": "otherwise valid r6 signed by SIGNER-C1-UNKNOWN",
+        "expected": "Reject untrusted origin"
+      },
+      "defaults_verbatim": "Except each row's stated change, use all exact r6 semantic fields, company/branch scope, period, dependencies, price150.00 and policy1 from authenticated_local_artifacts. Sign the complete unique artifact identity/content with SIGNER-C1-ACTIVE before the specified tamper/truncation; never use an assumed-valid flag. Bind actual signature bytes before execution.",
+      "status": "BLOCKED_PACKAGE_TRUST_SCOPE_LIFECYCLE",
+      "signature_hex": null,
+      "transferred_package_sha256": null,
+      "requirement": "True distinct-key or after-sign tamper/truncation as authored; never assumed-valid flag, absent-key substitute for activated revocation, or wrapper rejecting solely on harness metadata"
+    },
+    {
+      "release_literal": "SYN-TAX01-S03-REVOKED-SIGNER",
+      "source_pointer": "/new_independent_supplements/2/rows/2",
+      "frozen_semantics_verbatim": {
+        "action_id": "REVOKED-SIGNER",
+        "input": "otherwise valid r6 signed by SIGNER-C1-REVOKED",
+        "expected": "Reject locally revoked signing authority"
+      },
+      "defaults_verbatim": "Except each row's stated change, use all exact r6 semantic fields, company/branch scope, period, dependencies, price150.00 and policy1 from authenticated_local_artifacts. Sign the complete unique artifact identity/content with SIGNER-C1-ACTIVE before the specified tamper/truncation; never use an assumed-valid flag. Bind actual signature bytes before execution.",
+      "status": "BLOCKED_PACKAGE_TRUST_SCOPE_LIFECYCLE",
+      "signature_hex": null,
+      "transferred_package_sha256": null,
+      "requirement": "True distinct-key or after-sign tamper/truncation as authored; never assumed-valid flag, absent-key substitute for activated revocation, or wrapper rejecting solely on harness metadata"
+    },
+    {
+      "release_literal": "SYN-TAX01-S03-EXPIRED-SIGNER",
+      "source_pointer": "/new_independent_supplements/2/rows/3",
+      "frozen_semantics_verbatim": {
+        "action_id": "EXPIRED-SIGNER",
+        "input": "otherwise valid r6 signed by SIGNER-C1-EXPIRED at the baseline action instant",
+        "expected": "Reject signing authority outside its provisioned validity"
+      },
+      "defaults_verbatim": "Except each row's stated change, use all exact r6 semantic fields, company/branch scope, period, dependencies, price150.00 and policy1 from authenticated_local_artifacts. Sign the complete unique artifact identity/content with SIGNER-C1-ACTIVE before the specified tamper/truncation; never use an assumed-valid flag. Bind actual signature bytes before execution.",
+      "status": "BLOCKED_PACKAGE_TRUST_SCOPE_LIFECYCLE",
+      "signature_hex": null,
+      "transferred_package_sha256": null,
+      "requirement": "True distinct-key or after-sign tamper/truncation as authored; never assumed-valid flag, absent-key substitute for activated revocation, or wrapper rejecting solely on harness metadata"
+    },
+    {
+      "release_literal": "SYN-TAX01-S03-FOREIGN-COMPANY",
+      "source_pointer": "/new_independent_supplements/2/rows/4",
+      "frozen_semantics_verbatim": {
+        "action_id": "FOREIGN-COMPANY",
+        "input": "valid C2 package/signature and product references under SIGNER-C2-ACTIVE presented to C1-B1",
+        "expected": "Reject company/organization scope; no foreign contents exposed"
+      },
+      "defaults_verbatim": "Except each row's stated change, use all exact r6 semantic fields, company/branch scope, period, dependencies, price150.00 and policy1 from authenticated_local_artifacts. Sign the complete unique artifact identity/content with SIGNER-C1-ACTIVE before the specified tamper/truncation; never use an assumed-valid flag. Bind actual signature bytes before execution.",
+      "status": "BLOCKED_PACKAGE_TRUST_SCOPE_LIFECYCLE",
+      "signature_hex": null,
+      "transferred_package_sha256": null,
+      "requirement": "True distinct-key or after-sign tamper/truncation as authored; never assumed-valid flag, absent-key substitute for activated revocation, or wrapper rejecting solely on harness metadata"
+    },
+    {
+      "release_literal": "SYN-TAX01-S03-WRONG-BRANCH",
+      "source_pointer": "/new_independent_supplements/2/rows/5",
+      "frozen_semantics_verbatim": {
+        "action_id": "WRONG-BRANCH",
+        "input": "valid C1 r6 package under active C1 signer but signed target only C1-B2",
+        "expected": "Reject branch-target mismatch at C1-B1"
+      },
+      "defaults_verbatim": "Except each row's stated change, use all exact r6 semantic fields, company/branch scope, period, dependencies, price150.00 and policy1 from authenticated_local_artifacts. Sign the complete unique artifact identity/content with SIGNER-C1-ACTIVE before the specified tamper/truncation; never use an assumed-valid flag. Bind actual signature bytes before execution.",
+      "status": "BLOCKED_PACKAGE_TRUST_SCOPE_LIFECYCLE",
+      "signature_hex": null,
+      "transferred_package_sha256": null,
+      "requirement": "True distinct-key or after-sign tamper/truncation as authored; never assumed-valid flag, absent-key substitute for activated revocation, or wrapper rejecting solely on harness metadata"
+    },
+    {
+      "release_literal": "SYN-TAX01-S03-MISSING-DEPENDENCY",
+      "source_pointer": "/new_independent_supplements/2/rows/6",
+      "frozen_semantics_verbatim": {
+        "action_id": "MISSING-DEPENDENCY",
+        "input": "authentic r6 manifest references a missing UNIT-EA revision2 dependency instead of the supplied revision1",
+        "expected": "Unapplied missing-dependency state, safe actionable reason; no forced activation"
+      },
+      "defaults_verbatim": "Except each row's stated change, use all exact r6 semantic fields, company/branch scope, period, dependencies, price150.00 and policy1 from authenticated_local_artifacts. Sign the complete unique artifact identity/content with SIGNER-C1-ACTIVE before the specified tamper/truncation; never use an assumed-valid flag. Bind actual signature bytes before execution.",
+      "status": "BLOCKED_PACKAGE_TRUST_SCOPE_LIFECYCLE",
+      "signature_hex": null,
+      "transferred_package_sha256": null,
+      "requirement": "True distinct-key or after-sign tamper/truncation as authored; never assumed-valid flag, absent-key substitute for activated revocation, or wrapper rejecting solely on harness metadata"
+    },
+    {
+      "release_literal": "SYN-TAX01-S03-INCOMPLETE",
+      "source_pointer": "/new_independent_supplements/2/rows/7",
+      "frozen_semantics_verbatim": {
+        "action_id": "INCOMPLETE",
+        "input": "authentic full r6 manifest but target transfer truncated before the final required content chunk",
+        "expected": "Pending/incomplete or rejected with actual reason; never active"
+      },
+      "defaults_verbatim": "Except each row's stated change, use all exact r6 semantic fields, company/branch scope, period, dependencies, price150.00 and policy1 from authenticated_local_artifacts. Sign the complete unique artifact identity/content with SIGNER-C1-ACTIVE before the specified tamper/truncation; never use an assumed-valid flag. Bind actual signature bytes before execution.",
+      "status": "BLOCKED_PACKAGE_TRUST_SCOPE_LIFECYCLE",
+      "signature_hex": null,
+      "transferred_package_sha256": null,
+      "requirement": "True distinct-key or after-sign tamper/truncation as authored; never assumed-valid flag, absent-key substitute for activated revocation, or wrapper rejecting solely on harness metadata"
+    },
+    {
+      "release_literal": "SYN-TAX01-S03-OUT-OF-ORDER",
+      "source_pointer": "/new_independent_supplements/2/rows/8",
+      "frozen_semantics_verbatim": {
+        "action_id": "OUT-OF-ORDER",
+        "input": "authentic release/relevant price revision7 at160.00 EGP depending on6, while only5 is active and6 is unavailable; other scope/context/policy fields unchanged",
+        "expected": "Missing-dependency/conflict; await required data or valid fresh manifest, no blind last-write-wins"
+      },
+      "defaults_verbatim": "Except each row's stated change, use all exact r6 semantic fields, company/branch scope, period, dependencies, price150.00 and policy1 from authenticated_local_artifacts. Sign the complete unique artifact identity/content with SIGNER-C1-ACTIVE before the specified tamper/truncation; never use an assumed-valid flag. Bind actual signature bytes before execution.",
+      "status": "BLOCKED_PACKAGE_TRUST_SCOPE_LIFECYCLE",
+      "signature_hex": null,
+      "transferred_package_sha256": null,
+      "requirement": "True distinct-key or after-sign tamper/truncation as authored; never assumed-valid flag, absent-key substitute for activated revocation, or wrapper rejecting solely on harness metadata"
+    },
+    {
+      "release_literal": "SYN-TAX01-S03-WRONG-ENVIRONMENT",
+      "source_pointer": "/new_independent_supplements/2/rows/9",
+      "frozen_semantics_verbatim": {
+        "action_id": "WRONG-ENVIRONMENT",
+        "input": "valid signature over a different declared qualification/environment namespace",
+        "expected": "Reject cross-environment replay"
+      },
+      "defaults_verbatim": "Except each row's stated change, use all exact r6 semantic fields, company/branch scope, period, dependencies, price150.00 and policy1 from authenticated_local_artifacts. Sign the complete unique artifact identity/content with SIGNER-C1-ACTIVE before the specified tamper/truncation; never use an assumed-valid flag. Bind actual signature bytes before execution.",
+      "status": "BLOCKED_PACKAGE_TRUST_SCOPE_LIFECYCLE",
+      "signature_hex": null,
+      "transferred_package_sha256": null,
+      "requirement": "True distinct-key or after-sign tamper/truncation as authored; never assumed-valid flag, absent-key substitute for activated revocation, or wrapper rejecting solely on harness metadata"
+    },
+    {
+      "release_literal": "SYN-TAX01-S04-REVOKE-GRANTS-r7",
+      "source_pointer": "/new_independent_supplements/3/policy_rows/0",
+      "frozen_semantics_verbatim": {
+        "action_id": "REVOKE-GRANTS",
+        "artifact": "SYN-TAX01-S04-REVOKE-GRANTS-r7",
+        "revision": "7",
+        "depends_on": "r6",
+        "policy_revision": "2",
+        "delta": "Remove M price.setBranch; keep M enabled and own-result recovery. Keep A enabled but remove effective-price read/subscription/export, alternate price-bearing projections and dependent new-sale entry grants; no other grant may disclose the denied catalog price. Keep B allowed price read and Q exact audited recovery grant. All prices remain r6/150.00."
+      },
+      "status": "BLOCKED_PF-G03",
+      "signature_hex": null,
+      "transferred_package_sha256": null
+    },
+    {
+      "release_literal": "SYN-TAX01-S04-DISABLE-M-r7",
+      "source_pointer": "/new_independent_supplements/3/policy_rows/1",
+      "frozen_semantics_verbatim": {
+        "action_id": "DISABLE-M",
+        "artifact": "SYN-TAX01-S04-DISABLE-M-r7",
+        "revision": "7",
+        "depends_on": "r6",
+        "policy_revision": "2",
+        "delta": "Disable M account; keep Q exact audited recovery grant and A/B price read. All prices remain r6/150.00."
+      },
+      "status": "BLOCKED_PF-G03",
+      "signature_hex": null,
+      "transferred_package_sha256": null
+    }
+  ],
+  "semantic_release_count": 16,
+  "price_policy_component": {
+    "entry_alias": "SYN-C1-TAX01-PRICE-POLICY-v1",
+    "revision": "1",
+    "price_revision_domain": "independent5/6",
+    "public_payload_candidate": "LocalPricePolicyEntryV1",
+    "status": "PARTIAL_ONLY_CAPS_REASONS_SCOPE_AND_TRUST_NOT_COVERED",
+    "signature_hex": null,
+    "canonical_payload_sha256": null
+  },
+  "source_backed_crypto_candidate": {
+    "algorithm": "Ed25519, actual JVM JCA verification only (other platforms separately unverified)",
+    "public_key_encoding": "X.509 SubjectPublicKeyInfo DER accepted by PinnedCompanyPublicationKey",
+    "signature_encoding": "64-byte signature, 128 lowercase hexadecimal characters",
+    "sku_canonical_bytes": "LocalConfigurationCodec.canonicalPublication(definition): UTF-8 ukkera.company-sku-publication/v1\\n plus production JSON definition encoding",
+    "price_policy_canonical_bytes": "LocalPricingCodec.canonicalPolicy(definition): UTF-8 ukkera.company-price-policy-entry/v1\\n plus production JSON definition encoding",
+    "complete_package_canonical_bytes": null,
+    "canonicalization_status": "Proposal only. Do not sign this JSON, invent a package codec, add unknown DTO fields, or claim SKU/policy signature covers missing signed semantics."
+  },
+  "later_separately_authorized_sequence": [
+    "Review/freeze public complete-package and trust lifecycle binding first, independently from source-blind numeric/behavior oracle.",
+    "Materialize five separate synthetic publisher keypairs outside master/client protected roots; no publisher private key is installed in app.",
+    "Independently provision public anchor/trust state including scoped revocation, active periods and environment. Real production code must enforce these, not a harness metadata filter.",
+    "Construct exact signed complete release bytes using the reviewed production canonical codec, preserving all literal names/fields and dependencies. Produce real baseline, mismatch and supplement artifacts.",
+    "Sign all unique complete artifacts; perform TAMPERED150->149.99 and INCOMPLETE transfer truncation ONLY after signing the complete authored object; retain original signature and evidence.",
+    "Freeze safe public fingerprints, full exact bytes/hashes, signer/scope/dependency manifests, and credential/provisioning public manifest with all secrets excluded.",
+    "Separate independent materialization audit and lead execution freeze/slot are still required."
+  ],
+  "secret_handling": "Protected references only in public manifests. No credentials/verifiers/bearers/private keys/device keys in logs, notifications or snapshots. No real company/merchant data.",
+  "prohibited_substitutes": [
+    "CompanyPublicationSignatureVerifier accepting all or comparing an expected checksum",
+    "Wrapper-enforced branch/environment/time/revocation checks pretending missing production capability exists",
+    "Omitting revoked/expired keys and claiming actual local revocation/expiry lifecycle was observed",
+    "Master-held publisher private keys or fake central authoring service",
+    "Reusing an old signed artifact while relabelling release identity or revision",
+    "Zero-filled or fabricated signatures/fingerprints/manifest hashes"
+  ]
+}

@@ -22,7 +22,7 @@ public class LocalRetailNativeOriginalImport(override val domain: NativeOriginal
             requirement.command == native.command && requirement.domainProfile == native.domainProfile &&
             (domain == NativeOriginalDomain.RETAIL_PAYMENT_V3) ==
                 (projection.target.kind == SalesRecordingKind.PAYMENT_ATTESTATION))
-        retailJournalDomain(projection.target.kind).classifyOriginal(requirement, native.originalBody)
+        val classified = retailJournalDomain(projection.target.kind).classifyOriginal(requirement, native.originalBody)
         val sources = requireRetailSourcePairV3(requirement, native.sourceRows)
         fun source(value: LocalPhysicalJournalSourceProjection): NativeOriginalJournalProvenanceV1.Source =
             NativeOriginalJournalProvenanceV1.Source(
@@ -35,11 +35,49 @@ public class LocalRetailNativeOriginalImport(override val domain: NativeOriginal
             requirement.intentOperationId, requirement.intentSemanticDigest, requirement.recordingOperationId,
             requirement.resolutionOperationId, retailJournalFenceBindingV3(projection.target, LocalJournalFactPhaseV3.ORIGINAL),
             source(sources.first), source(sources.second),
-            retailDomainRequirementV3(requirement).financialResources.toSet() + retailJournalAuthorityResources(requirement))
+            retailDomainRequirementV3(requirement).financialResources.toSet() + retailJournalAuthorityResources(requirement),
+            if (NativeOriginalStableSettlementIdentity.supportsDomain(domain) && classified == LocalPhysicalOriginalKind.KNOWN)
+                NativeOriginalEvidenceKind.KNOWN else NativeOriginalEvidenceKind.UNKNOWN)
+    }
+
+    override fun classifySettledBody(
+        canonicalRequirement: StoredBytes,
+        originalBody: StoredBytes,
+    ): NativeOriginalEvidenceKind {
+        if (!NativeOriginalStableSettlementIdentity.supportsDomain(domain)) return NativeOriginalEvidenceKind.UNKNOWN
+        return try {
+            val projection = LocalRetailPhysicalProjection.parse(canonicalRequirement)
+            val requirement = projection.requirement
+            val expectedKind = when (domain) {
+                NativeOriginalDomain.RETAIL_PAYMENT_V3 -> SalesRecordingKind.PAYMENT_ATTESTATION
+                NativeOriginalDomain.RETAIL_REFUND_V3 -> SalesRecordingKind.REFUND_ATTESTATION
+                else -> return NativeOriginalEvidenceKind.UNKNOWN
+            }
+            if (projection.target.kind != expectedKind ||
+                requirement.command != domain.command || requirement.domainProfile != domain.domainProfile) {
+                return NativeOriginalEvidenceKind.UNKNOWN
+            }
+            val classified = retailJournalDomain(projection.target.kind).classifyOriginal(requirement, originalBody)
+            if (classified == LocalPhysicalOriginalKind.KNOWN) NativeOriginalEvidenceKind.KNOWN
+            else NativeOriginalEvidenceKind.UNKNOWN
+        } catch (_: Exception) {
+            NativeOriginalEvidenceKind.UNKNOWN
+        }
     }
 
     override suspend fun prepare(borrowed: CommandReadView, context: NativeOriginalImportContext): NativeOriginalImportPlan? {
         val view = stock?.let { commerceLoan(borrowed, it, tenderPolicies) } ?: borrowed
+        return if (domain == NativeOriginalDomain.RETAIL_PAYMENT_V3 && view is CommerceStockView &&
+            context.historicalStart.aggregateWrites.any { it.key.kind == StockReadEvidenceV1.KIND }) {
+            // Slot validation and the separately bound historical Start can cite the same
+            // immutable ancestry. Re-read both originals on this writer loan and share
+            // only once their complete proof has succeeded.
+            withNormalizedPaymentOriginalProof(view) { prepareRetailOriginal(it, context) }
+        } else prepareRetailOriginal(view, context)
+    }
+
+    private suspend fun prepareRetailOriginal(view: CommandReadView,
+        context: NativeOriginalImportContext): NativeOriginalImportPlan? {
         val native = context.native
         val projection = LocalRetailPhysicalProjection.parse(native.canonicalRequirement)
         val requirement = projection.requirement

@@ -1,0 +1,166 @@
+{
+  "schema": "ukkera-pos-bounded-increment-evidence/v1",
+  "source_base_commit": "69f59cba5b095ed4d4bbc84ae2b7ac8007f164a2",
+  "issues": [
+    54,
+    36,
+    8
+  ],
+  "source_files": {
+    "apps/pos/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/JvmStoppedMaintenance.kt": {
+      "sha256": "0c65f2c979703f0968eb30a625603bc6e0f941924332cad4e8879474b293ea40",
+      "bytes": 18439
+    },
+    "apps/pos/adapters/local-master-host/src/main/kotlin/com/ukkera/pos/master/host/LocalMasterHostPorts.kt": {
+      "sha256": "35c5ff29bb2a0224f362985397fc03cc73f9087cad51f9fd4415a301986e7fcb",
+      "bytes": 9337
+    },
+    "apps/pos/adapters/recovery-store/src/commonMain/kotlin/com/ukkera/pos/recovery/store/LocalBackupHistoryVerification.kt": {
+      "sha256": "404b48088861b9e8df920e1eee04c5afdf1301af40c0be99d30cafe7193b476a",
+      "bytes": 1380
+    },
+    "apps/pos/adapters/recovery-store/src/commonMain/kotlin/com/ukkera/pos/recovery/store/LocalBackupPolicy.kt": {
+      "sha256": "f14c3b2640f67d8852b3b70ff2a949b3d8c237eea1e57b361595172e99c4785a",
+      "bytes": 13931
+    },
+    "apps/pos/adapters/recovery-store/src/commonMain/kotlin/com/ukkera/pos/recovery/store/LocalBackupPorts.kt": {
+      "sha256": "11cc00c311461e023d215bc36160a88ba90f7bde2d95f5f0420212d039612054",
+      "bytes": 11709
+    },
+    "apps/pos/adapters/recovery-store/src/commonMain/kotlin/com/ukkera/pos/recovery/store/LocalBackupSnapshotPolicy.kt": {
+      "sha256": "82844a5f53ccc67da3039b57d53cb24cfac522ed56165f90f0c76d5f49b8d3ab",
+      "bytes": 5681
+    },
+    "apps/pos/adapters/recovery-store/src/commonMain/kotlin/com/ukkera/pos/recovery/store/LocalBackupStore.kt": {
+      "sha256": "f2e4066a1f85e9fc3b4ee0c7fcc673571ff035e66930b18b9ad55184bf581b34",
+      "bytes": 2494
+    },
+    "apps/pos/adapters/recovery-store/src/jvmMain/kotlin/com/ukkera/pos/recovery/store/BackupArchive.kt": {
+      "sha256": "4d8cd5b8d341e2a557e18bd48027a9113985019efce802ebeb62f632578d9e86",
+      "bytes": 11829
+    },
+    "apps/pos/adapters/recovery-store/src/jvmMain/kotlin/com/ukkera/pos/recovery/store/JvmLocalBackupStore.kt": {
+      "sha256": "d659cbe11407adf7746c1b2bcca5505e3637df0f7ffe1f86023beeac3b4871c8",
+      "bytes": 11142
+    },
+    "apps/pos/adapters/recovery-store/src/jvmMain/kotlin/com/ukkera/pos/recovery/store/JvmRecoveryPorts.kt": {
+      "sha256": "2ba2d0760e2f193125d28c7ea5c167d76bf7179321f4a68d97c10e7a9ba72c74",
+      "bytes": 5212
+    },
+    "apps/pos/adapters/recovery-store/src/jvmMain/kotlin/com/ukkera/pos/recovery/store/SqliteBackupHistoryRead.kt": {
+      "sha256": "4c376f88dcf6e1d9b17b7a4e9328209ab499dfdceae978f881f9b4faa421f698",
+      "bytes": 14035
+    },
+    "apps/pos/adapters/recovery-store/src/jvmMain/kotlin/com/ukkera/pos/recovery/store/SqliteBackupSnapshot.kt": {
+      "sha256": "35468ceb4a1f8e66b4ec5edd7d40999f2410282273e977ed1d728665f31fb8b4",
+      "bytes": 24030
+    }
+  },
+  "ownership": {
+    "implementer": "/root/backup_resume",
+    "model": "gpt-6.1-sol/max",
+    "source_reviewer_and_executor": "/root",
+    "new_test_oracles": "NONE",
+    "related_frozen_designer": "qa_scope (independent requirements/test designer)"
+  },
+  "compilation": {
+    "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+    "path": "apps/pos/.workspace/evidence/local-compile/20261028T221658.764354Z-736cf3f7368e4e709e3fedf4d7856808",
+    "source_fingerprint": "2e773cfc7a814bef78e158fd7fba86f46050b459f2bcbad7579563880cba5f50",
+    "captured_inputs": 1010,
+    "source_snapshots_match": true,
+    "record_sha256": {
+      "verification.json": "172ca2f51702ba9a48fae50d61c5c69836fffa5a99f41af1b3039036d0f43224",
+      "source-before.json": "be9999b32cfe2b24143736810be4bed2689234371d8e3f39525b5cee2ac0439c",
+      "source-after.json": "be9999b32cfe2b24143736810be4bed2689234371d8e3f39525b5cee2ac0439c"
+    },
+    "phases": [
+      {
+        "label": "essential-local-compile",
+        "command": [
+          "./gradlew",
+          ":adapters:recovery-store:compileKotlinJvm",
+          ":adapters:local-master-host:compileKotlin",
+          "--console=plain",
+          "--max-workers=1",
+          "--no-daemon",
+          "--no-configuration-cache",
+          "--no-configure-on-demand",
+          "--init-script",
+          "tools/local_only_guard.gradle",
+          "--offline",
+          "--no-build-cache"
+        ],
+        "status": "PASS",
+        "exitCode": 0,
+        "durationSeconds": 36.54,
+        "logSha256": "ff0a83079093b1e0f81b64d061feffd77e989518fdf99fc26ae39f132f98d743"
+      }
+    ],
+    "tasks": {
+      ":adapters:recovery-store:compileKotlinJvm": "EXECUTED",
+      ":adapters:local-master-host:compileKotlin": "EXECUTED"
+    }
+  },
+  "schema_source": {
+    "path": "apps/pos/core/database/schemas/com.ukkera.pos.database.MasterRoomDatabase/7.json",
+    "sha256": "412a2565654d9b733342f5f023c37e3e13f4b4a1efb188acd8596e9024862db6",
+    "version": 7,
+    "identity": "a06a6ac54e0e94955d5e8ccb3236db07",
+    "scoped_tables": [
+      "aggregate_state",
+      "audit_event",
+      "branch_authority",
+      "journal_envelope",
+      "journal_fragment_v2",
+      "operation_result",
+      "outbox_intent",
+      "protected_device_admission",
+      "protected_effective_policy",
+      "protected_local_access_issuance",
+      "protected_local_account",
+      "protected_local_action_approval",
+      "protected_local_auth_configuration",
+      "protected_local_auth_event",
+      "protected_local_refresh_issuance",
+      "protected_local_session_archive",
+      "protected_login_throttle",
+      "runtime_history_head_v2",
+      "stock_allocation_index_v2",
+      "stock_position_index_v2",
+      "stock_reservation_index_v2",
+      "stock_value_index_v2",
+      "unique_claim"
+    ],
+    "unscoped_tables": [
+      "runtime_history_capture_v2",
+      "runtime_history_chunk_v2",
+      "runtime_history_event_v2",
+      "runtime_history_row_tip_v2",
+      "runtime_history_row_version_v2",
+      "runtime_history_write_frame_v2"
+    ]
+  },
+  "independent_design": {
+    "manifest": "qa/pos/freezes/scope-v1/FREEZE-MANIFEST.json",
+    "manifest_sha256": "cb924bdf1c216bdcd8508044ad9e715b550ef3098356a58bd28263da6d1441bf",
+    "related_cases": [
+      "RSC-024",
+      "RSC-025",
+      "RSC-026",
+      "RSC-027",
+      "RSC-037",
+      "RSC-043"
+    ],
+    "execution": "NOT_RUN"
+  },
+  "remaining": [
+    "Real full native history verification and protected key custody; mandatory verifier has no accepting implementation.",
+    "Authenticated recoverable native anchor package; SQL-only archive does not supply it.",
+    "Room7 recorded quarantine/restore/migration; current implementation refuses before maintenance.",
+    "Native platform and UI integration, actual backup/restore and frozen production/RPC/installed business tests."
+  ],
+  "acceptance_passes_added": 0,
+  "historical_tests_reexecuted": false,
+  "central": "IMPLEMENTATION_AND_VERIFICATION_HELD"
+}

@@ -1,0 +1,118 @@
+{
+  "schema": "food-empty-kitchen-status-freeze-manifest/v1",
+  "specificationVersion": "food-empty-kitchen-status/v1",
+  "frozenDate": "2026-10-31",
+  "executionStatus": "NOT_RUN",
+  "testedApplicationRevision": null,
+  "endpointBusinessCaseIds": [
+    "FEKS-001",
+    "FEKS-002",
+    "FEKS-003",
+    "FEKS-004",
+    "FEKS-005",
+    "FEKS-006",
+    "FEKS-007",
+    "FEKS-008",
+    "FEKS-009",
+    "FEKS-010",
+    "FEKS-011",
+    "FEKS-012",
+    "FEKS-013",
+    "FEKS-014",
+    "FEKS-015"
+  ],
+  "endpointBusinessCaseCount": 15,
+  "endpointProfile": "P-FEKS-ENDPOINT-V1",
+  "l1Profile": "L1_DIAGNOSTIC_RESULT_SCALAR_V1",
+  "l1SliceIds": [
+    "FEKS-L1-001",
+    "FEKS-L1-003",
+    "FEKS-L1-004",
+    "FEKS-L1-005",
+    "FEKS-L1-012",
+    "FEKS-L1-014"
+  ],
+  "l1SliceCount": 6,
+  "l1OutcomeBoundary": "Separate scalar/helper observations; never establish authentic endpoint/business-case PASS or Master/evidence/persistence/calls/writes.",
+  "behaviorOracleStatus": "specified before execution; no expected result changed to fit implementation",
+  "constructionGapIds": [
+    "G-FEKS-001",
+    "G-FEKS-002",
+    "G-FEKS-003",
+    "G-FEKS-004",
+    "G-FEKS-005",
+    "G-FEKS-006",
+    "G-FEKS-007"
+  ],
+  "constructionGapStatus": "UNBOUND",
+  "sourceVersionsByCitationAlias": {
+    "EMPTY": {
+      "sha256": "fca75353b758f731e2df9bcff0c2a9596807f716bd91c35de9448d51b91f8676",
+      "bytes": 989
+    },
+    "DRAFT": {
+      "sha256": "79fb3fa01842cfe4b7b69dd55df0d3a3d560606975337db5012d6966c59d424a",
+      "bytes": 1028
+    },
+    "OWNER": {
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "bytes": 3210
+    },
+    "OBS": {
+      "sha256": "a5d729112368252b850e7d50858707eafcafddb2318c7756d8e324e40913de7b",
+      "bytes": 2872
+    },
+    "KITCHEN": {
+      "sha256": "37d25d5e089c2aa5e3bd9aa1f1200fd4cb96bbe3b8c3e33c404380de69d3ea42",
+      "bytes": 7703
+    },
+    "ADD": {
+      "sha256": "284d01ace3b6427ffda20d4a78a348159fdd0953f1553d515252291ba3cef802",
+      "bytes": 8197
+    },
+    "WIRE": {
+      "sha256": "1593cfb0ea85c61505d74e566b8bbeddcc9510263d4ba48828d9fa3dd1edce7b",
+      "bytes": 6550
+    },
+    "OPS": {
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "bytes": 47570
+    },
+    "CATALOG": {
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "bytes": 27227
+    },
+    "SCENARIOS": {
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "bytes": 28478
+    },
+    "GATES": {
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "bytes": 52836
+    },
+    "HISTORY": {
+      "sha256": "49894162572bbfd76e1d8d19cdc29aeff56eb1c412dd4a606fafe1b58d76ea9a",
+      "bytes": 30517
+    }
+  },
+  "artifacts": [
+    {
+      "file": "README.md",
+      "sha256": "ddd0acaff7b264bbacfdb1cdd7c44f88ba620ba836c47c557df53462bda932e3",
+      "bytes": 3145
+    },
+    {
+      "file": "cases.md",
+      "sha256": "ff85c5e185a9471ba17440e9c95c2e9b119678c9d95c9cc9a0230f50332e9244",
+      "bytes": 26961
+    },
+    {
+      "file": "fixtures.json",
+      "sha256": "a37aeacd2bd8fd949f97a623600809d593f6bc127557e8f1ad1de1bc0636a4dc",
+      "bytes": 46328
+    }
+  ],
+  "outcomes": [],
+  "historicalCompatibility": "FQKO-023 status clarified by31October owner decision; historical freeze and all old outcomes retained; FQKO-007 zero-unsent nonempty expectations preserved.",
+  "correctionRule": "Preserve v1. Add separately derived version and requirements rationale before changing frozen inputs/assertions/expectations."
+}

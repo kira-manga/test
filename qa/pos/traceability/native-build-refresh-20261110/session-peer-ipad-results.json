@@ -1,0 +1,84 @@
+{
+  "run_id": 42783159441,
+  "artifact_id": 13747681210,
+  "result": "PASS",
+  "input": {
+    "bytes": 25618806,
+    "path": "UkkeraPos-simulator.app.zip",
+    "sha256": "c00b64ff615b3a4bfa3711b573c0c217c03ff084b38a381dce888af0d30a942c",
+    "source_revision": "53f496dab49cd36410be799c751674afc52391c5",
+    "input_run_id": 42781018288,
+    "input_artifact_id": 13747300644,
+    "input_artifact_name": "pos-ios-native-42781018288-1"
+  },
+  "simulator": {
+    "created": true,
+    "device_name": "iPad Pro 13-inch (M5) (16GB)",
+    "device_type": "com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-16GB",
+    "name": "UkkeraPOS CI 1811",
+    "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-26-5",
+    "runtime_version": "26.5",
+    "udid": "8C941EA5-6D52-48CB-A9EC-E8A8B1673778"
+  },
+  "original_pid": 3723,
+  "observations": "Exact retained simulator ZIP installed and launched on iPad; original PID visible after five seconds. Inspected screenshot shows unconfigured chooser.",
+  "limits": "Two bounded startup observations, not continuous liveness, interactions, physical signing/Keychain, original/history Master/Client, setup, or owner acceptance. No rebuild or simulator-method rerun.",
+  "evidence": [
+    {
+      "file": "HARNESS-REVISION.txt",
+      "sha256": "770ec06d99343f0dc72df06868d70fa5b164909e11318e75b3b0d5bec763ca47"
+    },
+    {
+      "file": "HARNESS-SOURCE.txt",
+      "sha256": "c417ec3e6aafc5971088d1472ced6c69a7193bfc6d14a5d0abcb44cfde73723e"
+    },
+    {
+      "file": "INPUT-SOURCE.txt",
+      "sha256": "4fafcaa1aecab5abb52ffa05827b911af94af50c000ca0cab044479c6f0e57fa"
+    },
+    {
+      "file": "app-log.txt",
+      "sha256": "59fceff6b13d5efaea3c4d5849b75ee405d3e9e74203851935264a60ad8324dc"
+    },
+    {
+      "file": "boot.txt",
+      "sha256": "a958de585fe2c8704a8f50e445fa092f601ce8f11e7168728087b1576dd17e2a"
+    },
+    {
+      "file": "input-check.json",
+      "sha256": "56b7f5e7fe3d2e5a646ba340703ed14f57e36ab1aeca1488181fc41507c7d39f"
+    },
+    {
+      "file": "launch-pid.txt",
+      "sha256": "1648c81d8f71a502db1b40123778c9098316eead94631f97efb78613a7c23d50"
+    },
+    {
+      "file": "launch.txt",
+      "sha256": "a34b829be96ab8947f861a31f07ef4315b6f26a6e1ab742aa460ee8dd81b58f3"
+    },
+    {
+      "file": "processes.txt",
+      "sha256": "d19de5a3d135b374e293dc9963d30fda538dc4e9b3b1442a8f4c6a604c8278f6"
+    },
+    {
+      "file": "screenshot.png",
+      "sha256": "5d469b2cc262704880d7202b44389295b7abb2d12e184c48e7113781184b8983"
+    },
+    {
+      "file": "simulator.json",
+      "sha256": "e67aba83f2a7ed21b5c176132fc3d64cf42ab64e6c6a284e200d4baf8d5855b7"
+    },
+    {
+      "file": "summary.txt",
+      "sha256": "4d22e6545fb461dbdbe4fbacafc354e62511bbae0c9c2045252e45086753a3db"
+    },
+    {
+      "file": "workflow.txt",
+      "sha256": "4fc260ff0bffb656824aeae76c451114cfdfcf076cc10037a86d42e109c83fc0"
+    },
+    {
+      "file": "xcode.txt",
+      "sha256": "18730ed2ae28a2c9cf0c2d5db549033a4f07089331391a7133b7b32187454fa9"
+    }
+  ]
+}

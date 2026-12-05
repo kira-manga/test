@@ -6,8 +6,11 @@ import com.ukkera.pos.types.Revision
 /** Additive consumption storage. Existing pairing originals and native history tags are unchanged. */
 internal enum class NativeDeviceAdmissionPhaseV1 { DISPATCH_INTENT, CONSUMPTION_INTENT, CONSUMED, KNOWN_NO_EFFECT }
 
-public data class LocalDeviceAdmissionProtectedImage(public val table: ProtectedLocalTable,
-    public val recordId: DomainId, public val dimension: String, public val plaintextDigest: PayloadDigest) {
+public data class LocalDeviceAdmissionProtectedImage(override val table: ProtectedLocalTable,
+    override val recordId: DomainId, override val dimension: String, override val plaintextDigest: PayloadDigest) : NativeDeviceAdmissionEffectImage {
+    override val revision: Revision get() = Revision(0)
+    override val mutation: LocalDeviceReadmissionMutationV1 get() = LocalDeviceReadmissionMutationV1.INSERT
+    override val beforeDigest: PayloadDigest? get() = null
     init {
         require(table in setOf(ProtectedLocalTable.ADMISSION, ProtectedLocalTable.THROTTLE, ProtectedLocalTable.AUTH_EVENT))
         require(if (table == ProtectedLocalTable.THROTTLE) dimension.startsWith("device:") &&
@@ -16,15 +19,15 @@ public data class LocalDeviceAdmissionProtectedImage(public val table: Protected
 }
 
 /** Complete protected census and N+2 original INSERTs, not an authority or absence proof. */
-public class LocalDeviceAdmissionEffectEvidence(public val request: LocalProvisioningRequest,
-    public val definitionDigest: PayloadDigest, public val authorityDigest: PayloadDigest,
-    public val nativeBindingDigest: PayloadDigest, public val eventAt: MonotonicMoment,
-    public val protectedPreflight: LocalAuthenticationObservation,
+public class LocalDeviceAdmissionEffectEvidence(override val request: LocalProvisioningRequest,
+    override val definitionDigest: PayloadDigest, override val authorityDigest: PayloadDigest,
+    override val nativeBindingDigest: PayloadDigest, override val eventAt: MonotonicMoment,
+    override val protectedPreflight: LocalAuthenticationObservation,
     admissionDigests: List<Pair<DomainId, PayloadDigest>>, accountDigests: List<Pair<DomainId, PayloadDigest>>,
-    images: List<LocalDeviceAdmissionProtectedImage>) {
-    public val admissionDigests: List<Pair<DomainId, PayloadDigest>> = admissionDigests.toList()
-    public val accountDigests: List<Pair<DomainId, PayloadDigest>> = accountDigests.toList()
-    public val images: List<LocalDeviceAdmissionProtectedImage> = images.toList()
+    images: List<LocalDeviceAdmissionProtectedImage>) : NativeDeviceAdmissionEffectProof {
+    override val admissionDigests: List<Pair<DomainId, PayloadDigest>> = admissionDigests.toList()
+    override val accountDigests: List<Pair<DomainId, PayloadDigest>> = accountDigests.toList()
+    override val images: List<LocalDeviceAdmissionProtectedImage> = images.toList()
     init {
         require(request.action == LocalProvisioningAction.ADMIT_DEVICE && this.admissionDigests.size in 1..256 &&
             this.admissionDigests.map { it.first }.distinct().size == this.admissionDigests.size &&
@@ -40,7 +43,7 @@ public class LocalDeviceAdmissionEffectEvidence(public val request: LocalProvisi
             this.images.subList(1, this.images.lastIndex).all {
                 it.table == ProtectedLocalTable.THROTTLE && it.dimension == "device:${request.targetId.value}" })
     }
-    public fun copyWireBytes(): ByteArray = NativeDeviceAdmissionWireV1.encodeEvidence(this)
+    override fun copyWireBytes(): ByteArray = NativeDeviceAdmissionWireV1.encodeEvidence(this)
     override fun toString(): String = "LocalDeviceAdmissionEffectEvidence([REDACTED])"
     public companion object {
         public fun decode(canonical: ByteArray): LocalDeviceAdmissionEffectEvidence {
@@ -55,8 +58,8 @@ public class LocalDeviceAdmissionEffectEvidence(public val request: LocalProvisi
 
 internal data class NativeDeviceAdmissionEffectV1(val frameId: DomainId, val child: NativeHistoryRecordedHeadV2,
     val intentDigest: PayloadDigest, val evidenceBytes: SelfOwnedOctetsV1) {
-    fun evidence(): LocalDeviceAdmissionEffectEvidence = evidenceBytes.copyBytes().let {
-        try { LocalDeviceAdmissionEffectEvidence.decode(it) } finally { it.fill(0) }
+    fun evidence(): NativeDeviceAdmissionEffectProof = evidenceBytes.copyBytes().let {
+        try { decodeNativeDeviceAdmissionEffectProof(it) } finally { it.fill(0) }
     }
 }
 internal data class NativeDeviceAdmissionRecordV1(val pairing: NativeDevicePairingRecordV1,
@@ -65,7 +68,8 @@ internal data class NativeDeviceAdmissionRecordV1(val pairing: NativeDevicePairi
     val settledAnchorDigest: PayloadDigest? = null, val finalObservation: LocalAuthenticationObservation? = null) {
     init {
         require(pairing.phase == LocalDevicePairingPhase.APPROVED && pairing.body.requested().sdkIdentity != null &&
-            pairing.body.requested().admission.revision == Revision(0) && dispatchId !in pairing.nativeIds() &&
+            (pairing.body.requested().readmission != null || pairing.body.requested().admission.revision == Revision(0)) &&
+            dispatchId !in pairing.nativeIds() &&
             dispatchId !in pairing.body.origin.reservedOriginalIds())
         val prepared = pairing.body.preparedHead.observation
         require(dispatchObservation.issuerContextId == prepared.issuerContextId && dispatchObservation.moment.bootId == prepared.moment.bootId &&
@@ -79,6 +83,14 @@ internal data class NativeDeviceAdmissionRecordV1(val pairing: NativeDevicePairi
         }
         effect?.let {
             val evidence = it.evidence(); val requested = pairing.body.requested(); val parent = pairing.body.origin.preparationParent
+            when (evidence) {
+                is LocalDeviceAdmissionEffectEvidence -> require(requested.readmission == null)
+                is LocalDeviceReadmissionEffectEvidenceV1 -> {
+                    val expected = requireNotNull(requested.readmission).copyWireBytes()
+                    val actual = evidence.readmission.copyWireBytes()
+                    try { require(actual.contentEquals(expected)) } finally { expected.fill(0); actual.fill(0) }
+                }
+            }
             require(evidence.request == requested.request && evidence.definitionDigest == requested.definitionDigest &&
                 evidence.authorityDigest == LocalDevicePairingApproval(pairing).authorityDigest &&
                 evidence.admissionDigests.map { it.first } == requested.retainedAdmissions.map { it.deviceId } &&
@@ -93,7 +105,7 @@ internal data class NativeDeviceAdmissionRecordV1(val pairing: NativeDevicePairi
                 observed.moment.elapsedMillis < checkNotNull(pairing.approvedHead).deadlineElapsedMillis) }
         }
     }
-    fun evidence(): LocalDeviceAdmissionEffectEvidence? = if (phase == NativeDeviceAdmissionPhaseV1.CONSUMED) effect?.evidence() else null
+    fun evidence(): NativeDeviceAdmissionEffectProof? = if (phase == NativeDeviceAdmissionPhaseV1.CONSUMED) effect?.evidence() else null
 }
 
 internal data class NativeDeviceAdmissionStateV1(val generation: Long, val records: List<NativeDeviceAdmissionRecordV1>) {
@@ -103,13 +115,15 @@ internal data class NativeDeviceAdmissionStateV1(val generation: Long, val recor
             records.map { it.dispatchId }.distinct().size == records.size)
         // These are APPROVED records, not a replacement/subset pairing ledger. Retirement
         // predecessors remain in the actual original ledger and are joined by its owner.
-        val originalIds = records.flatMap { it.pairing.nativeIds() }
-        require(originalIds.distinct().size == originalIds.size)
-        val requests = records.map { it.pairing.body.requested() }
-        require(requests.map { it.admission.deviceId }.distinct().size == requests.size &&
-            requests.map { it.target.keyId }.distinct().size == requests.size &&
-            requests.map { checkNotNull(it.sdkIdentity).let { sdk -> sdk.appId.value to sdk.fingerprint.value } }.distinct().size == requests.size &&
-            requests.map { checkNotNull(it.sdkIdentity).let { sdk -> sdk.appId.value to sdk.peerId.value } }.distinct().size == requests.size)
+        if (records.none { it.pairing.body.requested().readmission != null }) {
+            val originalIds = records.flatMap { it.pairing.nativeIds() }
+            require(originalIds.distinct().size == originalIds.size)
+            val requests = records.map { it.pairing.body.requested() }
+            require(requests.map { it.admission.deviceId }.distinct().size == requests.size &&
+                requests.map { it.target.keyId }.distinct().size == requests.size &&
+                requests.map { checkNotNull(it.sdkIdentity).let { sdk -> sdk.appId.value to sdk.fingerprint.value } }.distinct().size == requests.size &&
+                requests.map { checkNotNull(it.sdkIdentity).let { sdk -> sdk.appId.value to sdk.peerId.value } }.distinct().size == requests.size)
+        } else requireMixedNativeDeviceAdmissionRecords(records)
         val children = records.filter { it.phase == NativeDeviceAdmissionPhaseV1.CONSUMED }.map { checkNotNull(it.effect).child }
         require(children.map { it.historySequence }.distinct().size == children.size)
         val reserved = records.flatMap { it.pairing.nativeIds() + it.pairing.body.origin.reservedOriginalIds() }.toSet()
@@ -137,6 +151,7 @@ internal object NativeDeviceAdmissionWireV1 {
         id(original.original.rootId); id(original.original.actionId); id(original.headAuthorityId); id(original.headEnrollmentId)
     }
     fun binding(frame: NativeDeviceAdmissionFrame): ByteArray = selfOwnedEncode("original-native-device-admission-frame/v1") {
+        require(frame.requested.readmission == null)
         id(frame.frameId); digest(frame.native.original.recordDigest); digest(frame.requested.definitionDigest)
         digest(frame.authorityDigest); id(frame.permit.dispatch.record.dispatchId); observation(frame.bindingObservation)
     }
@@ -153,6 +168,7 @@ internal object NativeDeviceAdmissionWireV1 {
             List(count) { LocalDeviceAdmissionProtectedImage(named(ProtectedLocalTable.entries), id(), string(64), digest()) })
     }
     fun encode(value: NativeDeviceAdmissionStateV1): ByteArray = selfOwnedEncode("native-original-device-admission-ledger/v1", MAX_STATE_BYTES) {
+        require(value.records.none { it.pairing.body.requested().readmission != null })
         long(value.generation); int(value.records.size)
         value.records.forEach { record ->
             val pairing = NativeDevicePairingWireV1.encodeRetainedRecord(record.pairing)
@@ -171,6 +187,7 @@ internal object NativeDeviceAdmissionWireV1 {
                 finally { encoded.fill(0) }
             val dispatch = id(); val observed = observation(); val phase = named(NativeDeviceAdmissionPhaseV1.entries)
             val effect = if (bool()) NativeDeviceAdmissionEffectV1(id(), head(), digest(), octets(MAX_EVIDENCE_BYTES)) else null
+            require(pairing.body.requested().readmission == null)
             NativeDeviceAdmissionRecordV1(pairing, dispatch, observed, phase, effect, if (bool()) digest() else null, if (bool()) observation() else null)
         })
     }

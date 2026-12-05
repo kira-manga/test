@@ -1,0 +1,51 @@
+{
+  "failed_revision": "d21b1355",
+  "build_result": "BUILD FAILED in 2m 4s",
+  "counts": {
+    "tests": 10,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "suite": "RoomAuthenticationReopenFrozenSlicesTest[jvm]",
+      "tests": 2,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "2734fb8f983f05a3a396285461bf4f41673c3fe7723da4a4e46b7556b0d934c6"
+    },
+    {
+      "suite": "RoomAuthenticationTcpFrozenSlicesTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "91fed3b3748f4805d159d5e944ceb7980985e94af1c79900935c44b89f08261e"
+    },
+    {
+      "suite": "RoomPersistentThrottleStoreTest[jvm]",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "8b0f7877f3ca505e33590e2d375982853130ccec0058488bd338e8287d6d2a40"
+    }
+  ],
+  "failure": "New device-switch count was asserted in the shared matched helper, also used by the unchanged no-switch REMP-R10 service-reopen executor. Expected 5 but observed 0 there. The new TCP method, other reopen method and seven unchanged captured-attempt methods passed.",
+  "correction": "Require the SAME five frozen switched observations in an explicit switching-complete command called only by the TCP executor. Preserve all shared matched assertions and the unchanged reopen tests, production and independent expectations.",
+  "before_sha256": {
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpThrottleSlice.kt": "2a764f02c19ab2d6961ee6ef97f075918e7e821633b7634caf020027d917d9ff",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpEndpoint.kt": "fc366e93f8494e2266423738595c7bc8057ae35501e21bd74e4dae7152ff5378"
+  },
+  "after_sha256": {
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpThrottleSlice.kt": "1faf60d9942e964ea7e116b3a22279765b865e3c0cce76e0cd392890855b756d",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpEndpoint.kt": "c4f1c018c487b21939ba6c8f7e4a10dc34f719af080ee153903392d3aba90f7f"
+  },
+  "build_log_sha256": "adae3eadba37da26d0516c17d26320e1e5a62ad8a06627bb891a69b25d440128",
+  "rerun_selection": [
+    "RoomAuthenticationTcpFrozenSlicesTest.rempR04_frozenPasswordDelayScheduleOverTcpAndRoom",
+    "RoomAuthenticationReopenFrozenSlicesTest.rempR10_retainedDelayAuditAndOldBearersAcrossServiceReopen"
+  ]
+}

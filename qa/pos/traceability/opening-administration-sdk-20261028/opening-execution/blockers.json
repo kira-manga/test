@@ -1,0 +1,81 @@
+{
+  "format": "opening-genuine-fixture-blockers/v1",
+  "status": "BLOCKER_EVIDENCE_NOT_EXECUTED_ACCEPTANCE",
+  "bounded_survey": "Frozen opening package plus selected production public/source entry points and six preexisting fixture/executor infrastructure files only. No device, database content, network, process launch, broad fixture audit or paused design was inspected.",
+  "blockers": [
+    {
+      "id": "OF-01",
+      "description": "No supplied/identified genuine already-provisioned local qualification fixture binding the frozen scope, current native writer, key custody, admitted actors/devices and authenticated pairing.",
+      "production_basis": [
+        "LocalAuthentication.kt:219-230 requires real provisioning/pairing evidence; unavailable authority returns null.",
+        "JvmLocalMasterService.kt:152-166 requires a supplied MasterRuntimeVerifier; a test VERIFIED result is not native authority."
+      ],
+      "resolution_boundary": "Provide a separately reviewed synthetic production qualification fixture through supported native provisioning/current authority, without resetting original UNKNOWN installation/company/AVD/keys/requests."
+    },
+    {
+      "id": "OF-02",
+      "description": "No compliant signed F-EMPTY/F-OPEN/F-ACTIVITIES configuration fixture is bound for the exact frozen catalogs/units/warehouse scopes/approvals and required serial registrations. Logical fixture JSON is not proof those production facts exist.",
+      "production_basis": [
+        "LocalConfigurationContract.kt:133-147 requires LocalSignedSkuV1 Ed25519 signature and installed trust verifier; unavailable verifier returns false.",
+        "openingStockWorkflow/prepareReceiving require genuine protected basis, SKU and stock reads."
+      ],
+      "resolution_boundary": "Bind existing approved synthetic company data and real local role/configuration/serial authority; do not seed stock pools, simulate publication verification or change the positive numeric oracles."
+    },
+    {
+      "id": "OF-03",
+      "description": "No actual admitted application/local RPC driver and finite frozen delivery/restart/policy/failure controls are supplied for these opening cases.",
+      "resolution_boundary": "Use real production communication and persistence observations with the frozen original IDs and fault schedule; do not reuse synthetic peer ports as transport acceptance."
+    },
+    {
+      "id": "OF-04",
+      "description": "No complete genuine fixture/driver covers the full OI-004 debt/float/sales/arrival/invoice/approved-payment/close/safe-ACK business chain. Its full positive action/state table remains mandatory and unchanged.",
+      "resolution_boundary": "Opening-only or cash-only component evidence must not be labelled OI-004 or a complete local scenario."
+    }
+  ],
+  "surveyed_infrastructure": [
+    {
+      "path": "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1Fixture.kt",
+      "anchor": "start(): lines 125-155",
+      "finding": "UnqualifiedMasterRuntime; synthetic peer and secret ports; business kernel explicitly unqualified/not exercised.",
+      "disposition": "NOT reusable as genuine opening business authority.",
+      "sha256": "aec0ff883ddf90bad9ab2ded8da9864ee88d117b5581394611fedce88c5db42c"
+    },
+    {
+      "path": "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/CommerceV1Fixture.kt",
+      "anchor": "open(): lines 120-143",
+      "finding": "Cash handlers only; test object supplies MasterRuntimeVerifier VERIFIED; synthetic peers/key custody.",
+      "disposition": "NOT a compliant opening fixture or full OI-004 chain.",
+      "sha256": "16a6783f4e5db1e3daf23ea8a215922263be5715cb62128c7aa122e91a3681ff"
+    },
+    {
+      "path": "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/InventoryReceiptStoreFixture.kt",
+      "anchor": "InventoryReceiptFixture / FixtureInventoryGenesis / FixtureReceiptHandler",
+      "finding": "Fixture-specific genesis and receipt command handlers, not LocalStockCommands.opening/production normalized writer.",
+      "disposition": "Do not reuse for OI positive opening effects.",
+      "sha256": "67061703ade549bb605269ff0c2d43021642c9d545ffc8639cc00d20580dffb6"
+    },
+    {
+      "path": "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/CheckoutFixtureContract.kt",
+      "anchor": "CheckoutRequest / CheckoutFixtureContract",
+      "finding": "Fixture checkout command vocabulary and handlers are not installed production setup/sales services.",
+      "disposition": "Do not substitute for OI-004 production sales/settlement/cash-close chain.",
+      "sha256": "527906b2aeef9b09a516d5b62046e7a806c37027a633eae7ada6cd050510a339"
+    },
+    {
+      "path": "apps/pos/tools/execute_independent_auth_v1.py",
+      "anchor": "header/profile and fixed auth-only host slice launcher",
+      "finding": "Separate existing frozen suite and host slices; not an opening fixture or opening acceptance launcher.",
+      "disposition": "Read for neutral executor structure only; never imported/executed, and other QA designs were not opened.",
+      "sha256": "609e479fee6c1463a5bda8509a344c527037381aeeb44ee0036b9531f58b11a2"
+    },
+    {
+      "path": "apps/pos/tools/execute_independent_commerce_v1.py",
+      "anchor": "header and LIMITATIONS",
+      "finding": "Explicit synthetic trust/peer/history and missing actual LAN/app/native platform qualification.",
+      "disposition": "Read for neutral executor structure only; never imported/executed, and other QA designs were not opened.",
+      "sha256": "fb801edc512954a399c94a3287a850fee2b3f0f468b52f5c1870d071b60eaae6"
+    }
+  ],
+  "not_a_central_excuse": "Real central onboarding/ingestion remains HELD, but ordinary already-provisioned positive local opening cases are still required. Missing genuine local fixtures are recorded as local execution blockers, not central deferrals or passes.",
+  "no_case_result": "All 22 cases and all required variants remain NOT_RUN; zero whole-case or component passes."
+}

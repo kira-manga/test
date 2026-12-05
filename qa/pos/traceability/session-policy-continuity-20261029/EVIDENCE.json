@@ -1,0 +1,259 @@
+{
+  "date": "2026-10-29",
+  "baselineRevision": "e4ddf15e26a2bcb6b0f2ae2ef948d6208f4f8fda",
+  "issues": [
+    50,
+    14,
+    3,
+    42
+  ],
+  "scope": "Common same-principal, same-live-connection policy adoption and bounded private-input continuity",
+  "sourceReview": "Separate source review found no remaining blocker in the bounded scope after fixing hidden original-lookup controls and unactivated-continuation retirement.",
+  "reviewedAndExecutedFiles": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointBranchGateway.kt",
+      "sha256": "41b6951c312551c077255abce3ed3f0d89f46535e172d32e859b9aa052a8ec66"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalSessionPresentationPolicy.kt",
+      "sha256": "d363a80be41a89480b65149cf53f20c86d92753021506c2e62e9606475351ed4"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt",
+      "sha256": "9ca96a802b05ea37486c9602e2cd08b2d73a7bd3916d7a73c8fc1e64c565b40f"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalAdministrationController.kt",
+      "sha256": "bebf1deecb1502f839dbbd6286204d15c86f3e361c44887dda221e886367ec4e"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "sha256": "6ca47a37c09aad66cbb5f0006c93de185153b3f76ccedf0108b1fc6009b151b1"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraRuntime.kt",
+      "sha256": "7287d75be22810990c58c4ff3ec63b8d93e2942a61cfc0bb9e3e5cff6b5ab40f"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/navigation/AppNavigator.kt",
+      "sha256": "02a5a956bb7c5d636517b8f9956e57f83a47afa24bd7123fa1ff5fbb7b82e107"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/independent/sessionpresentationv1/FrozenSessionPresentationV1.kt",
+      "sha256": "bf6ba053212abf81731e3a750d15a86885c4eccf8d33ad71f9542bab04fbe471"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/independent/sessionpresentationv1/SessionGatewayFixture.kt",
+      "sha256": "0fd99cfca1dd0056ac36106e7ed244915a9954028a5df6c681c62b2914004dc4"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/independent/sessionpresentationv1/SessionGatewayFrozenPolicySlicesTest.kt",
+      "sha256": "972088cb9727c1130aca91d8665a8f13aba6ebf559e24b936bb1a87b2c8aeb27"
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/independent/sessionpresentationv1/SessionGatewayFrozenSlicesTest.kt",
+      "sha256": "53f273fbdcb3fa8ed0fae93aee1d1e9f0b9f1a48b06f24f1e7157ad81cf2d893"
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonTest/kotlin/com/ukkera/pos/app/independent/sessionpresentationv1/SessionRuntimeFrozenPolicySlicesTest.kt",
+      "sha256": "caf89dbc6d549edddd25fa506f0881b1fb9484baba766530cccb95dbc1bd4923"
+    }
+  ],
+  "frozenInputs": [
+    {
+      "path": "qa/pos/freezes/local-session-presentation-v1/FREEZE.json",
+      "sha256": "3dc17f0ce7fc990156abdbfde22e8d421bab65fe71523ce302de31b9ac7b536a"
+    },
+    {
+      "path": "qa/pos/freezes/local-session-presentation-v1/PUBLIC-BEHAVIOR-INPUT.md",
+      "sha256": "3c2ac89ba4a4dcb72f11dcb2e2a7b1e619c83a2e163dd4706d953c5becf31303"
+    },
+    {
+      "path": "qa/pos/freezes/local-session-presentation-v1/README.md",
+      "sha256": "d6946fa2b7b749214ae3e94a597bf223f120ec1806b42853132fc942b940a9cd"
+    },
+    {
+      "path": "qa/pos/freezes/local-session-presentation-v1/cases.json",
+      "sha256": "600eca0f7fabc528338eb91f9fb38ce6eef40cb4e50b9c89f2696f8dc0a3f124"
+    },
+    {
+      "path": "qa/pos/freezes/local-session-presentation-v1/fixtures.json",
+      "sha256": "32f005a31903267406e83e27c502c18bcdebfe326eca995a5fbb3be4c28ffee2"
+    }
+  ],
+  "additionalBuildToolInputs": [
+    {
+      "path": "apps/pos/tools/p2pkit_compile_binding.py",
+      "sha256": "5a87505cd7f5ba2b8fe5dd498482b76cb2599a0d5df1af5c4cf688c50960d3dc"
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_prepare.py",
+      "sha256": "670c6aa4dda705dcd7a4c62e65083f3fd2b06bc9666f45d192c6f2a457a8ad28"
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_producer_observer.gradle",
+      "sha256": "409483ad223b47684d81a8de1ac2d5319d9d832fdee63153b9bb33737b8cd47b"
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_observer_support.gradle",
+      "sha256": "d627ad8062c632c4034e4dd0a2053e0394bb1b6a5090fd5df212a9c745a52b3f"
+    }
+  ],
+  "verification": {
+    "sourceFingerprint": "d293f255a7f467272bc1e8609035c02b63ea6ff20f58424bd79e645fb2629ad4",
+    "sourcesUnchangedDuringExecution": true,
+    "classification": "TEN_FROZEN_ASSERTION_SLICES_PLUS_45_EXISTING_UI_REGRESSIONS_AND_PLATFORM_COMPILATION",
+    "independentAssertionSlices": [
+      {
+        "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenPolicySlicesTest",
+        "reportedMethod": "lsp001A01A03V01_newerUnchangedPolicyKeepsClientAndStartsNoWork[jvm]"
+      },
+      {
+        "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenPolicySlicesTest",
+        "reportedMethod": "lsp002A01A02V01_explicitCurrentReadAdoptsPolicyWithoutHint[jvm]"
+      },
+      {
+        "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenPolicySlicesTest",
+        "reportedMethod": "lsp002A01A02_narrowedPolicyKeepsEmployeeAndQuantityInitiation[jvm]"
+      },
+      {
+        "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenPolicySlicesTest",
+        "reportedMethod": "lsp005V02A01_retiredQuantityRegistrationZeroWorkAndCurrentRefusal[jvm]"
+      },
+      {
+        "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenSlicesTest",
+        "reportedMethod": "lsp003A03V02_unrecoverableConcurrentTriggersStartNoBusinessWork[jvm]"
+      },
+      {
+        "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenSlicesTest",
+        "reportedMethod": "lsp004A03_lostReplyFallbackStartsNoBusinessWorkBeforeLogin[jvm]"
+      },
+      {
+        "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenSlicesTest",
+        "reportedMethod": "lsp005A01_supersededAdapterZeroWorkAndFreshQuantityInitiation[jvm]"
+      },
+      {
+        "class": "com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenSlicesTest",
+        "reportedMethod": "lsp009A01A02_clientCloseDefeatsHeldSuccess[jvm]"
+      },
+      {
+        "class": "com.ukkera.pos.app.independent.sessionpresentationv1.SessionRuntimeFrozenPolicySlicesTest",
+        "reportedMethod": "lsp001A01A03V01_sameActorKeepsActiveCashierSearchAndStartsNoWork[jvm]"
+      },
+      {
+        "class": "com.ukkera.pos.app.independent.sessionpresentationv1.SessionRuntimeFrozenPolicySlicesTest",
+        "reportedMethod": "lsp002A01A03_reportNarrowingKeepsCashierSearchAndRejectsRetiredRoutes[jvm]"
+      }
+    ],
+    "totals": {
+      "clientJournalSlices": {
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "uiRegressionsAndFrozenSlices": {
+        "tests": 47,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "reports": [
+      {
+        "file": "TEST-com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenPolicySlicesTest.xml",
+        "sha256": "cf999662d4d00c93da47515d235b826cba22c1debb5051e728acb350fc1986de",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.ukkera.pos.app.gateway.independent.sessionpresentationv1.SessionGatewayFrozenSlicesTest.xml",
+        "sha256": "016bd517c0a0bc1900905fac2e0525b7e5b6288f5f1fa18e4ec81003b65d765c",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.ukkera.pos.app.AccessibilityInputUiTest.xml",
+        "sha256": "2515878fa7b544c4191b8b3e991bcf79d46910ed64b61b3f8f673888d1ecf0ff",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.ukkera.pos.app.NativeShellUiTest.xml",
+        "sha256": "7cfd66196bac30c9cd797cc6977c2f46c8de504fb1e5589777fdbaf077e674d9",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.ukkera.pos.app.TrainingAndLocaleTest.xml",
+        "sha256": "fee92ad5e4d65b8e005757d22eb8b70df68c573532ad8aab47fb8aae0da51768",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.ukkera.pos.app.UkkeraRuntimeTest.xml",
+        "sha256": "60d77d28afac9a7af52da35a0d05fdcf82ef65ad74d93536fc1b7957c6557f8b",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.ukkera.pos.app.independent.sessionpresentationv1.SessionRuntimeFrozenPolicySlicesTest.xml",
+        "sha256": "fe2b898416f6b250050d6bc9666c2013b46613df9ddcf3477be403ab9989c015",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.ukkera.pos.app.navigation.AppNavigatorTest.xml",
+        "sha256": "12289c90269ee2f5891569268279c6d528f041cc5e96bb3b8d1383a4a1b4986b",
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "targets": {
+      ":adapters:app-gateway:jvmTest": "EXECUTED",
+      ":ui:app:jvmTest": "EXECUTED",
+      ":apps:android:compileLocalTestingKotlin": "EXECUTED",
+      ":apps:desktop:compileKotlin": "EXECUTED"
+    },
+    "persistence": "Production encrypted JVM credential/intent journals reopened with synthetic data in the eight gateway slices.",
+    "transport": "CONTROLLED_CLIENT_REPLIES_NOT_ADMITTED_RPC",
+    "presentation": "Two common runtime/navigation/in-memory search slices; 45 unchanged UI JVM regressions, including existing software-rendered UI checks.",
+    "expectations": "Original frozen cases, inputs and assertion text unchanged; the previous four gateway method bodies are unchanged."
+  },
+  "remaining": {
+    "completeSessionCases": {
+      "count": 33,
+      "status": "NOT_RUN"
+    },
+    "completeSessionVariants": {
+      "count": 70,
+      "status": "NOT_RUN"
+    },
+    "originalPaymentTupleAndEffects": "NOT_RUN_MISSING_ORIGINAL_FIXTURE",
+    "actualMasterPolicyActivationAndRevocationRaces": "NOT_RUN",
+    "actualSensitiveReportCachesSubscriptionsAndUiFrames": "NOT_RUN",
+    "nativeConnectionReplacementAndConfirmedClose": "UNFINISHED",
+    "finerGrainedPolicyInputContinuity": "CONSERVATIVE_CLEARING_OUTSIDE_THE_TWO_REVIEWED_INPUT_GROUPS",
+    "allAreasRemovedWhileEmployeeStillValid": "LIMITED_RECOVERY_PRESENTATION_UNFINISHED",
+    "policyHistoryNotObservedByClient": "NOT_ESTABLISHED_BY_PRESENTATION_EPOCHS",
+    "iosExecution": "NOT_RUN",
+    "ownerAcceptance": "PENDING",
+    "centralImplementationAndVerification": "HELD"
+  }
+}

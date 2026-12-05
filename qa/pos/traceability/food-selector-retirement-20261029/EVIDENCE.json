@@ -1,0 +1,41 @@
+{
+  "sourceRevision": "2d68477a18c82d24c0454af3deafd4a71bc4f9ed",
+  "verification": "Executed focused JVM controlled-session/recovery regressions",
+  "tests": 10,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "suites": [
+    {
+      "class": "com.ukkera.pos.app.independent.sessionpresentationv1.FrozenOriginalPaymentRecoverySliceTest",
+      "methods": [
+        "lsp001A02A03_presentationIdRemainsExplicitlyRecoverableAfterRenewal[jvm]",
+        "lsp002A03Lsp029V02A01A02_presentationIdRemainsRecoverableAfterReportNarrowing[jvm]"
+      ],
+      "sha256": "583a2f3ef17477daeedb4aead146266dbe6eb8c3ecb5fea8b0c73e1d814bb251"
+    },
+    {
+      "class": "com.ukkera.pos.app.independent.sessionpresentationv1.SessionRuntimeFrozenPolicySlicesTest",
+      "methods": [
+        "lsp001A01A03V01_sameActorKeepsActiveCashierSearchAndStartsNoWork[jvm]",
+        "lsp002A01A03_reportNarrowingKeepsCashierSearchAndRejectsRetiredRoutes[jvm]"
+      ],
+      "sha256": "714350268cb67686065f818c210db5f1c735c51f554ff63d5acc33eddb85fd28"
+    },
+    {
+      "class": "com.ukkera.pos.app.independent.sessionpresentationv1.SessionSensitivePresentationFrozenSlicesTest",
+      "methods": [
+        "lsna01_02_05_06_currentNoAreasAndRegrantDoNotAdoptOriginalUnknownRecoveryUi[jvm]",
+        "lsp001A01A03V01_supportedReasonSearchRebindOnlyAfterExplicitCurrentRead[jvm]",
+        "lsp001A02A03_recoveryIdSurvivesWithoutTheOldPrivatePendingProjection[jvm]",
+        "lsp002A01Lsp029V02_supportedCashierInputDoesNotCarryRetiredReadMetadata[jvm]",
+        "lsp018V02Lsp020V02Lsp027_lateOpaqueKitchenResultCannotChangeSameActorRouteEntityReplacement[jvm]",
+        "recoveryOnly_controlledKnownStatusOutlivesRetiredOpaqueResultAndFoodDetails[jvm]"
+      ],
+      "sha256": "259f05a566a7ce133b3c99449d15846bc3f4ca7b21532b396faeb33d5dc48225"
+    }
+  ],
+  "sourceConfigurationSha256": "c44cca1a2f7350b04928860dacd5ea9d0b701e46193806d594c87427b5acddbb",
+  "sourceUnchanged": true,
+  "scopeLimit": "Controlled session/recovery regressions only. New fulfillment checks, genuine Master/persistence/admitted-RPC, native platforms and whole-feature acceptance remain unverified."
+}

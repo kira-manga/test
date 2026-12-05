@@ -20,6 +20,9 @@ import com.ukkera.pos.app.ui.LocalReturnRightsEntryDrafts
 import com.ukkera.pos.app.ui.LocalPricePolicyEntryDrafts
 import com.ukkera.pos.app.ui.LocalSerialRegistrationEntryDrafts
 import com.ukkera.pos.app.ui.LocalCatalogReleaseEntryDrafts
+import com.ukkera.pos.security.InteractiveSessionFence
+import com.ukkera.pos.security.LocalSetupCompositionMode
+import com.ukkera.pos.security.SessionFenceTicket
 import com.ukkera.pos.types.DomainId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -74,7 +77,13 @@ data class LocalEnrollmentPresentation(
  * platform service lives independently and supplies gateway adapters through AppDependencies.
  */
 class UkkeraRuntime(val dependencies: AppDependencies) {
-    val navigator = AppNavigator { entryId -> rootScope.clearDepartingEntry(entryId) }
+    val navigator = AppNavigator { entryId -> rootScope.clearDepartingEntry(entryId) }.also {
+        it.onWorkspaceStateChanged = { syncPersistedRouteCheckpoint() }
+    }
+    private val mediaFence = InteractiveSessionFence()
+    internal val mediaCache = ScopedSessionMediaCache(mediaFence)
+    internal val privateNavigation = PrivateNavigationSessionCoordinator(navigator, mediaCache)
+    private var activeMediaTicket: SessionFenceTicket? = null
     private val mutablePresentation = MutableStateFlow(RuntimePresentation())
     val presentation: StateFlow<RuntimePresentation> = mutablePresentation.asStateFlow()
     internal val documentFiles = LocalPurchasingDocumentCleanup(dependencies.documentFiles) {
@@ -94,6 +103,32 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         private set
     var closed: Boolean = false
         private set
+
+    init {
+        if (dependencies.compositionMode == LocalSetupCompositionMode.LIVE) {
+            val saved = try { dependencies.routeCheckpointStore.read() } catch (_: Exception) { null }
+            if (!saved.isNullOrEmpty() && !privateNavigation.quarantineBeforeAuthentication(saved)) {
+                clearPersistedRouteCheckpoint()
+            }
+        }
+    }
+
+    private fun syncPersistedRouteCheckpoint() {
+        if (closed || presentation.value.training || dependencies.compositionMode != LocalSetupCompositionMode.LIVE) return
+        if (!navigator.state.value.isWorkspace) return
+        val encoded = privateNavigation.capturePrivateCheckpoint()
+        try {
+            if (encoded != null) dependencies.routeCheckpointStore.write(encoded)
+            else dependencies.routeCheckpointStore.clear()
+        } catch (_: Exception) {
+            // Checkpoint storage failure never grants access or breaks an active workspace.
+        }
+    }
+
+    private fun clearPersistedRouteCheckpoint() {
+        if (dependencies.compositionMode != LocalSetupCompositionMode.LIVE) return
+        try { dependencies.routeCheckpointStore.clear() } catch (_: Exception) { /* Best-effort route hint cleanup. */ }
+    }
 
     fun changeLanguage(language: AppLanguage) {
         if (!closed) mutablePresentation.value = presentation.value.copy(language = language)
@@ -175,6 +210,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
                             return
                         }
                         branchSession = result.session
+                        activeMediaTicket = mediaCache.bind(ScopedMediaScope(display.companyId, display.branchId, display.actorId))
                         mutablePresentation.value = presentation.value.copy(localAttachment = attachment)
                         unclaimedBranch = null
                     }
@@ -193,6 +229,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
                             return
                         }
                         centralSession = result.session
+                        activeMediaTicket = mediaCache.bind(ScopedMediaScope(display.companyId, display.branchId, display.actorId))
                         unclaimedCentral = null
                     }
                 }
@@ -304,23 +341,122 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         currentCoroutineContext().ensureActive()
         if (closed || presentation.value.training) return false
         val token = navigator.token()
+        val restored = try {
+            when (navigator.state.value.root) {
+                SecurityRoot.BRANCH_WORKSPACE -> {
+                    val session = branchSession ?: return false
+                    val display = session.display
+                    val attachment = session.attachmentKey
+                    val (ticket, ok) = privateNavigation.restoreAfterAuthentication(
+                        ScopedMediaScope(display.companyId, display.branchId, display.actorId),
+                    ) { route ->
+                        !closed && navigator.isCurrent(token) && branchSession === session &&
+                            attachment == session.attachmentKey && session.mayRestore(route) &&
+                            !closed && navigator.isCurrent(token) && branchSession === session && attachment == session.attachmentKey
+                    }
+                    if (!closed && branchSession === session) activeMediaTicket = ticket
+                    ok
+                }
+                SecurityRoot.COMPANY_WORKSPACE -> {
+                    val session = centralSession ?: return false
+                    val display = session.display
+                    val (ticket, ok) = privateNavigation.restoreAfterAuthentication(
+                        ScopedMediaScope(display.companyId, display.branchId, display.actorId),
+                    ) { route ->
+                        !closed && navigator.isCurrent(token) && centralSession === session && session.mayRestore(route)
+                    }
+                    if (!closed && centralSession === session) activeMediaTicket = ticket
+                    ok
+                }
+                else -> return false
+            }
+        } catch (cancelled: CancellationException) {
+            clearPersistedRouteCheckpoint()
+            throw cancelled
+        }
+        if (restored) syncPersistedRouteCheckpoint() else clearPersistedRouteCheckpoint()
+        return restored
+    }
+
+    /**
+     * Production session-fenced media entry point (#40, #199).
+     * Reads from or populates [mediaCache] ONLY while an authenticated workspace is active and
+     * protected frames are permitted. Rechecks exact session, attachment key, and fence ticket
+     * after loader suspension so logout, lock, or actor change during load wipes and discards
+     * the fetched buffer without caching or disclosing it.
+     */
+    suspend fun loadScopedMedia(
+        mediaKey: String,
+        loader: ScopedMediaLoader = dependencies.mediaLoader,
+    ): ScopedMediaAsset? {
+        currentCoroutineContext().ensureActive()
+        val binding = currentMediaBinding() ?: return null
+        mediaCache.getAsset(binding.ticket, binding.scope, mediaKey)?.let { return it }
+        val loaded = if (loader is PurchasingDocumentScopedMediaLoader) {
+            val activeGateway = branchSession?.workflows ?: return null
+            loader.loadFromGateway(activeGateway, binding.scope, mediaKey) {
+                val now = currentMediaBinding()
+                now != null && now.ticket === binding.ticket && now.scope == binding.scope &&
+                    now.sessionOwner === binding.sessionOwner && now.attachmentKey == binding.attachmentKey
+            }
+        } else {
+            loader.load(binding.scope, mediaKey)
+        } ?: return null
+        return try {
+            currentCoroutineContext().ensureActive()
+            val after = currentMediaBinding() ?: return null
+            if (after.ticket !== binding.ticket || after.scope != binding.scope ||
+                after.sessionOwner !== binding.sessionOwner || after.attachmentKey != binding.attachmentKey) {
+                return null
+            }
+            if (!mediaCache.put(after.ticket, after.scope, mediaKey, loaded.mimeType, loaded.bytes)) {
+                return null
+            }
+            mediaCache.getAsset(after.ticket, after.scope, mediaKey)
+        } finally {
+            loaded.wipe()
+        }
+    }
+
+    /** Cache-only read through the active authenticated runtime ticket and scope (#40, #199). */
+    fun peekScopedMedia(mediaKey: String): ScopedMediaAsset? {
+        val binding = currentMediaBinding() ?: return null
+        return mediaCache.getAsset(binding.ticket, binding.scope, mediaKey)
+    }
+
+    private data class ActiveMediaBinding(
+        val ticket: SessionFenceTicket,
+        val scope: ScopedMediaScope,
+        val sessionOwner: Any,
+        val attachmentKey: LocalSessionAttachmentKey?,
+    )
+
+    private fun currentMediaBinding(): ActiveMediaBinding? {
+        if (closed || presentation.value.training || !privateNavigation.isProtectedFrameAllowed) return null
+        val ticket = activeMediaTicket ?: return null
         return when (navigator.state.value.root) {
             SecurityRoot.BRANCH_WORKSPACE -> {
-                val session = branchSession ?: return false
-                val attachment = session.attachmentKey
-                navigator.restoreAfterAuthentication { route ->
-                    !closed && navigator.isCurrent(token) && branchSession === session &&
-                        attachment == session.attachmentKey && session.mayRestore(route) &&
-                        !closed && navigator.isCurrent(token) && branchSession === session && attachment == session.attachmentKey
-                }
+                val session = branchSession ?: return null
+                if (!session.isCurrent()) return null
+                val display = session.display
+                ActiveMediaBinding(
+                    ticket,
+                    ScopedMediaScope(display.companyId, display.branchId, display.actorId),
+                    session,
+                    session.attachmentKey,
+                )
             }
             SecurityRoot.COMPANY_WORKSPACE -> {
-                val session = centralSession ?: return false
-                navigator.restoreAfterAuthentication { route ->
-                    !closed && navigator.isCurrent(token) && centralSession === session && session.mayRestore(route)
-                }
+                val session = centralSession ?: return null
+                val display = session.display
+                ActiveMediaBinding(
+                    ticket,
+                    ScopedMediaScope(display.companyId, display.branchId, display.actorId),
+                    session,
+                    null,
+                )
             }
-            else -> false
+            else -> null
         }
     }
 
@@ -486,6 +622,8 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         } finally { if (!closed && navigator.isCurrent(token)) mutablePresentation.value = presentation.value.copy(checkingCleanup = false) }
     }
 
+    private var pendingExitPlatform: Pair<Long, () -> Unit>? = null
+
     fun navigate(action: NavigationAction, token: NavigationToken, exitPlatform: () -> Unit = {}) {
         val terminal = leavesRoot(action)
         val result = try { navigator.navigate(action, token) }
@@ -493,17 +631,32 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             if (terminal) terminalNavigationFailed(failure)
             throw failure
         }
+        if (result == NavigationResult.CONFIRM_DISCARD) {
+            navigator.state.value.confirmation?.let { pending ->
+                pendingExitPlatform = pending.id to exitPlatform
+            }
+        }
         handle(result, exitPlatform)
     }
 
+    fun cancelLeave(id: Long) {
+        if (pendingExitPlatform?.first == id) pendingExitPlatform = null
+        navigator.cancelLeave(id)
+    }
+
     fun confirmLeave(id: Long, exitPlatform: () -> Unit = {}) {
-        val terminal = navigator.state.value.confirmation?.takeIf { it.id == id }?.action?.let(::leavesRoot) == true
+        val pending = navigator.state.value.confirmation?.takeIf { it.id == id }
+        val terminal = pending?.action?.let(::leavesRoot) == true
+        val originatingExit = if (pendingExitPlatform?.first == id) {
+            pendingExitPlatform!!.second.also { pendingExitPlatform = null }
+        } else exitPlatform
         val result = try { navigator.confirmLeave(id) }
         catch (failure: Throwable) {
             if (terminal) terminalNavigationFailed(failure)
             throw failure
         }
-        handle(result, exitPlatform)
+        if (pendingExitPlatform?.first == id) pendingExitPlatform = null
+        handle(result, originatingExit)
     }
 
     private fun leavesRoot(action: NavigationAction): Boolean =
@@ -537,7 +690,9 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
     fun signOut() {
         if (closed) return
         val outgoing = branchSession
+        clearPersistedRouteCheckpoint()
         changeRoot(SecurityRoot.BOOTSTRAP)
+        navigator.quarantineRestore("")
         if (outgoing == null) return
         pendingRevocations++
         mutablePresentation.value = presentation.value.copy(revocationPending = true, locallyLocked = true)
@@ -559,7 +714,14 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
     /** Lock bypasses dirty/critical leave guards so an operator can always hide private data. */
     fun lock(token: NavigationToken) {
         if (closed || !navigator.isCurrent(token)) return
+        val captured = if (dependencies.routeCheckpointStore !== NoOpPrivateRouteCheckpointStore &&
+            dependencies.compositionMode == LocalSetupCompositionMode.LIVE &&
+            !presentation.value.training && navigator.state.value.isWorkspace) {
+            privateNavigation.capturePrivateCheckpoint()
+        } else null
+        syncPersistedRouteCheckpoint()
         changeRoot(SecurityRoot.BOOTSTRAP)
+        if (captured != null) privateNavigation.quarantineBeforeAuthentication(captured)
         mutablePresentation.value = presentation.value.copy(locallyLocked = true)
     }
 
@@ -601,7 +763,9 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
 
     internal fun localSessionEnded(session: BranchUiSession, problem: LocalServiceProblem = LocalServiceProblem.SESSION_ENDED) {
         if (!closed && branchSession === session) {
+            clearPersistedRouteCheckpoint()
             changeRoot(SecurityRoot.BOOTSTRAP)
+            navigator.quarantineRestore("")
             mutablePresentation.value = presentation.value.copy(locallyLocked = true, sessionProblem = problem)
         }
     }
@@ -620,13 +784,17 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
 
     fun detachHost() {
         if (closed) return
+        syncPersistedRouteCheckpoint()
         changeRoot(SecurityRoot.BOOTSTRAP)
         closeCapability { navigator.detachHost() }
     }
 
     private fun changeRoot(root: SecurityRoot, display: SessionDisplayContext? = null, training: TrainingWorkspace? = null): Boolean {
+        pendingExitPlatform = null
+        activeMediaTicket = null
         retainCurrentUiCleanup()
         val cleanup = LocalSessionCleanup()
+        cleanup.attempt { mediaCache.evictAllOnSessionEnd(cleanup) }
         cleanup.attempt { denyRetailPhysical() }
         if (display != null) cleanup.attempt { check(documentFiles.clear) { "Document output cleanup remains pending" } }
         val requestedRoot = root.takeUnless { cleanup.failed } ?: SecurityRoot.BOOTSTRAP
@@ -702,8 +870,12 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
 
     fun close() {
         val wasClosed = closed
+        if (!wasClosed) syncPersistedRouteCheckpoint()
         closed = true // Fence reentrant and late UI callbacks before any negative traversal.
+        pendingExitPlatform = null
+        activeMediaTicket = null
         val cleanup = LocalSessionCleanup()
+        cleanup.attempt { mediaCache.evictAllOnSessionEnd(cleanup) }
         cleanup.attempt { denyRetailPhysical() }
         if (!wasClosed) {
             cleanup.attempt { closeCapability { documentFiles.close() } }

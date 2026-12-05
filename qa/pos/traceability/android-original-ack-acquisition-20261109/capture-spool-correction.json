@@ -1,0 +1,63 @@
+{
+  "diagnostic": "actual compiled production TEMP DDL in disposable SQLite only; not native owner or full capture qualification",
+  "sqlite_version": "3.45.1",
+  "tables": 22,
+  "failures": [],
+  "original_application_ordinal_preserved": {
+    "__rh_image_7": [
+      "__rh_ordinal",
+      "__rh_side",
+      "__rh_rowid",
+      "scope",
+      "operationId",
+      "ordinal",
+      "kind",
+      "body",
+      "bodyHash"
+    ],
+    "__rh_image_22": [
+      "__rh_ordinal",
+      "__rh_side",
+      "__rh_rowid",
+      "scope",
+      "operationId",
+      "ordinal",
+      "byteCount",
+      "payload",
+      "payloadHash"
+    ]
+  },
+  "ddl_sha256": "b408e75234abe155a5d5ee32b2e2abac73a2cb452ba903692feb03f41e231c68",
+  "room_generated_schema_objects_created": 49,
+  "capture_tables_and_triggers_created": 70,
+  "capture_install_failures": [],
+  "predecessor": {
+    "diagnostic": "source-generated TEMP table DDL in disposable SQLite only; not native owner or complete capture verification",
+    "sqlite_version": "3.45.1",
+    "tables": 22,
+    "failures": [
+      {
+        "object": "__rh_image_7",
+        "error": "duplicate column name: ordinal"
+      },
+      {
+        "object": "__rh_image_22",
+        "error": "duplicate column name: ordinal"
+      }
+    ]
+  },
+  "source_blobs": {
+    "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/SelfOwnedNativeHistoryWireV2.kt": "bb07413a606aee68c8903e53b6f7a719cab8e5b7",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomRuntimeHistoryFrame.kt": "3a6d76cbd69eb76eaec6f79ab7f222598afb58c5"
+  },
+  "compilation": {
+    "tasks": [
+      ":core:security:compileKotlinJvm",
+      ":core:database:compileKotlinJvm"
+    ],
+    "result": "BUILD SUCCESSFUL",
+    "duration": "2m17s",
+    "tasks_executed": 8,
+    "tasks_up_to_date": 4
+  }
+}

@@ -1,0 +1,187 @@
+{
+  "version": "1.0.0",
+  "status": "NOT_RUN",
+  "tested_revision": null,
+  "outcomes": [
+    {
+      "case_id": "OSD-BND-01",
+      "variant_id": "minimum-1-byte",
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "OSD-BND-01",
+      "variant_id": "maximum-ascii-4096",
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "OSD-BND-02",
+      "variant_id": "unicode-4096",
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "OSD-BND-03",
+      "variant_id": "whitespace-newlines",
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "OSD-BND-04",
+      "variant_id": "empty",
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "OSD-BND-04",
+      "variant_id": "isolated-continuation",
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "OSD-BND-04",
+      "variant_id": "overlong",
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "OSD-BND-04",
+      "variant_id": "truncated-supplementary",
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "OSD-BND-04",
+      "variant_id": "surrogate-encoding",
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "OSD-BND-04",
+      "variant_id": "unsupported-media-type",
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "OSD-BND-05",
+      "variant_id": "ascii-4097",
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "OSD-BND-05",
+      "variant_id": "unicode-4097",
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "OSD-BND-06",
+      "variant_id": "supplier",
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "OSD-BND-06",
+      "variant_id": "evidence-uuid",
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "OSD-BND-06",
+      "variant_id": "source-identity",
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "OSD-BND-06",
+      "variant_id": "source-reference",
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "OSD-BND-06",
+      "variant_id": "source-date",
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "OSD-BND-06",
+      "variant_id": "amount",
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "OSD-BND-06",
+      "variant_id": "terms",
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": []
+    },
+    {
+      "case_id": "OSD-BND-06",
+      "variant_id": "document",
+      "status": "NOT_RUN",
+      "tested_revision": null,
+      "environment": null,
+      "observed_result": null,
+      "evidence": []
+    }
+  ]
+}

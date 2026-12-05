@@ -1,0 +1,37 @@
+case,frozen_version,supporting_kld_references,layer,result,evidence
+KLD-POINT-01.BASE,kitchen-display-point-integrity 1.0.0,KLD-02;KLD-09.PASSIVE,Detached generated file-backed Room point integration,PASS,KitchenDisplayPointIntegrityFrozenDaoSlicesTest.kldPoint01Base
+KLD-POINT-01.MIN,kitchen-display-point-integrity 1.0.0,KLD-02;KLD-09.PASSIVE,Detached generated file-backed Room point integration,PASS,KitchenDisplayPointIntegrityFrozenDaoSlicesTest.kldPoint01Min
+KLD-POINT-01.MAX,kitchen-display-point-integrity 1.0.0,KLD-02;KLD-09.PASSIVE,Detached generated file-backed Room point integration,PASS,KitchenDisplayPointIntegrityFrozenDaoSlicesTest.kldPoint01Max
+KLD-POINT-02.SCOPE,kitchen-display-point-integrity 1.0.0,KLD-02.PRIVATE;KLD-02.DIRECT,Detached generated file-backed Room point integration,PASS,KitchenDisplayPointIntegrityFrozenDaoSlicesTest.kldPoint02Scope
+KLD-POINT-02.OPERATION,kitchen-display-point-integrity 1.0.0,KLD-02.PRIVATE;KLD-02.DIRECT,Detached generated file-backed Room point integration,PASS,KitchenDisplayPointIntegrityFrozenDaoSlicesTest.kldPoint02Operation
+KLD-POINT-02.ORDINAL,kitchen-display-point-integrity 1.0.0,KLD-02.PRIVATE;KLD-02.DIRECT,Detached generated file-backed Room point integration,PASS,KitchenDisplayPointIntegrityFrozenDaoSlicesTest.kldPoint02Ordinal
+KLD-POINT-02.MISSING,kitchen-display-point-integrity 1.0.0,KLD-02.PRIVATE;KLD-02.DIRECT,Detached generated file-backed Room point integration,PASS,KitchenDisplayPointIntegrityFrozenDaoSlicesTest.kldPoint02Missing
+KLD-POINT-03.BODY,kitchen-display-point-integrity 1.0.0,KLD-05.INVALID-DELIVERY;KLD-08.INPUT,Detached generated file-backed Room point integration,PASS,KitchenDisplayPointIntegrityFrozenDaoSlicesTest.kldPoint03Body
+KLD-POINT-03.HASH,kitchen-display-point-integrity 1.0.0,KLD-05.INVALID-DELIVERY;KLD-08.INPUT,Detached generated file-backed Room point integration,PASS,KitchenDisplayPointIntegrityFrozenDaoSlicesTest.kldPoint03Hash
+KLD-POINT-03.EMPTY,kitchen-display-point-integrity 1.0.0,KLD-05.INVALID-DELIVERY;KLD-08.INPUT,Detached generated file-backed Room point integration,PASS,KitchenDisplayPointIntegrityFrozenDaoSlicesTest.kldPoint03Empty
+KLD-POINT-03.OVERSIZE,kitchen-display-point-integrity 1.0.0,KLD-05.INVALID-DELIVERY;KLD-08.INPUT,Detached generated file-backed Room point integration,PASS,KitchenDisplayPointIntegrityFrozenDaoSlicesTest.kldPoint03Oversize
+KLD-POINT-03.KIND,kitchen-display-point-integrity 1.0.0,KLD-05.INVALID-DELIVERY;KLD-08.INPUT,Detached generated file-backed Room point integration,PASS,KitchenDisplayPointIntegrityFrozenDaoSlicesTest.kldPoint03Kind
+KLD-POINT-03.HASHCASE,kitchen-display-point-integrity 1.0.0,KLD-05.INVALID-DELIVERY;KLD-08.INPUT,Detached generated file-backed Room point integration,PASS,KitchenDisplayPointIntegrityFrozenDaoSlicesTest.kldPoint03Hashcase
+KLD-POINT-04.BODY,kitchen-display-point-integrity 1.0.0,KLD-05.INVALID-DELIVERY;KLD-08.INPUT,Detached generated file-backed Room point integration,PASS,KitchenDisplayPointIntegrityFrozenDaoSlicesTest.kldPoint04Body
+KLD-POINT-04.SCOPE,kitchen-display-point-integrity 1.0.0,KLD-05.INVALID-DELIVERY;KLD-08.INPUT,Detached generated file-backed Room point integration,PASS,KitchenDisplayPointIntegrityFrozenDaoSlicesTest.kldPoint04Scope
+KLD-POINT-04.OPERATION,kitchen-display-point-integrity 1.0.0,KLD-05.INVALID-DELIVERY;KLD-08.INPUT,Detached generated file-backed Room point integration,PASS,KitchenDisplayPointIntegrityFrozenDaoSlicesTest.kldPoint04Operation
+KLD-POINT-04.ORDINAL,kitchen-display-point-integrity 1.0.0,KLD-05.INVALID-DELIVERY;KLD-08.INPUT,Detached generated file-backed Room point integration,PASS,KitchenDisplayPointIntegrityFrozenDaoSlicesTest.kldPoint04Ordinal
+KLD-POINT-04.KIND,kitchen-display-point-integrity 1.0.0,KLD-05.INVALID-DELIVERY;KLD-08.INPUT,Detached generated file-backed Room point integration,PASS,KitchenDisplayPointIntegrityFrozenDaoSlicesTest.kldPoint04Kind
+KLD-POINT-04.HASH,kitchen-display-point-integrity 1.0.0,KLD-05.INVALID-DELIVERY;KLD-08.INPUT,Detached generated file-backed Room point integration,PASS,KitchenDisplayPointIntegrityFrozenDaoSlicesTest.kldPoint04Hash
+KLD-POINT-05.NEWER,kitchen-display-point-integrity 1.0.0,KLD-05.INVALID-DELIVERY,Detached generated file-backed Room point integration,PASS,KitchenDisplayPointIntegrityFrozenDaoSlicesTest.kldPoint05Newer
+KLD-01,kitchen-local-display-v1 1.0.0,,Whole production workflow,NOT_RUN,Native authority/history/source/effect bindings unqualified
+KLD-02,kitchen-local-display-v1 1.0.0,,Whole production workflow,NOT_RUN,Native authority/history/source/effect bindings unqualified
+KLD-03,kitchen-local-display-v1 1.0.0,,Whole production workflow,NOT_RUN,Native authority/history/source/effect bindings unqualified
+KLD-04,kitchen-local-display-v1 1.0.0,,Whole production workflow,NOT_RUN,Native authority/history/source/effect bindings unqualified
+KLD-05,kitchen-local-display-v1 1.0.0,,Whole production workflow,NOT_RUN,Native authority/history/source/effect bindings unqualified
+KLD-06,kitchen-local-display-v1 1.0.0,,Whole production workflow,NOT_RUN,Native authority/history/source/effect bindings unqualified
+KLD-07,kitchen-local-display-v1 1.0.0,,Whole production workflow,NOT_RUN,Native authority/history/source/effect bindings unqualified
+KLD-08,kitchen-local-display-v1 1.0.0,,Whole production workflow,NOT_RUN,Native authority/history/source/effect bindings unqualified
+KLD-09,kitchen-local-display-v1 1.0.0,,Whole production workflow,NOT_RUN,Native authority/history/source/effect bindings unqualified
+KLD-10,kitchen-local-display-v1 1.0.0,,Whole production workflow,NOT_RUN,Native authority/history/source/effect bindings unqualified
+KLD-Q-RPC,kitchen-local-display-v1 1.0.0,,Qualification,NOT_RUN,Required production/native/physical evidence absent
+KLD-Q-PAPER,kitchen-local-display-v1 1.0.0,,Qualification,NOT_RUN,Required production/native/physical evidence absent
+KLD-Q-PLATFORM,kitchen-local-display-v1 1.0.0,,Qualification,NOT_RUN,Required production/native/physical evidence absent
+KLD-Q-CANCEL-RESTORE,kitchen-local-display-v1 1.0.0,,Qualification,NOT_RUN,Required production/native/physical evidence absent
+KLD-Q-OWNER,kitchen-local-display-v1 1.0.0,,Qualification,NOT_RUN,Required production/native/physical evidence absent
+KLD-Q-CENTRAL,kitchen-local-display-v1 1.0.0,,Central qualification,CENTRAL_HELD,Separate authorization required; no central execution

@@ -59,6 +59,7 @@ public class LocalMasterLifecycleIntent private constructor(
         require(fields.size == 12 && fields.distinct().size == 12)
         require(coordinatesDigest.value.length == 64 && requestDigest.value.length == 64)
     }
+    public val scope: BranchScope get() = BranchScope(DomainId(fields[1]), DomainId(fields[2]), DomainId(fields[3]))
     public val installationId: DomainId get() = DomainId(fields[4])
     public fun matches(coordinates: SelfOwnedAllocationCoordinatesV1, request: LocalMasterLifecycleRequest): Boolean =
         this.request.requestId == request.requestId && this.request.action == request.action &&

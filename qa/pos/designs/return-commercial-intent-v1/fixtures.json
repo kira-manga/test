@@ -1,0 +1,68 @@
+{
+  "specification_version": "return-commercial-intent-v1",
+  "freeze_status": "READY",
+  "actual_outcomes": "NOT RUN",
+  "fixture_kind": "Semantic variations and genuine source recipes; not full wire layouts, canonical goldens, accepting constructors or implementation fixtures.",
+  "request_base": {
+    "profile": "Existing supported legacy QUALIFY canonical profile, assigned at binding",
+    "rule": "Hold all legacy semantic input, original actor, branch and operation identity fixed while varying only the assigned documentary boolean."
+  },
+  "request_variants": [
+    {"id": "RQ-OMITTED", "assigned_field": "recordOriginalCommercialTiming", "presence": "omitted", "semantic_value": false, "canonical_expectation": "exact existing legacy bytes; field omitted"},
+    {"id": "RQ-FALSE", "assigned_field": "recordOriginalCommercialTiming", "presence": "explicit", "literal_value": false, "canonical_expectation": "equal to RQ-OMITTED; field omitted"},
+    {"id": "RQ-TRUE", "assigned_field": "recordOriginalCommercialTiming", "presence": "explicit", "literal_value": true, "canonical_expectation": "distinguishable original intent; literal true retained"}
+  ],
+  "projection_variants": [
+    {"id": "RS-ABSENT", "assigned_field": "originalCommercialTiming", "presence": "unset", "profiles": ["legacy assessment", "legacy protected projection"], "expectation": "field omitted; legacy absent-profile bytes retained"},
+    {"id": "RS-NULL", "assigned_field": "originalCommercialTiming", "value": null, "profiles": ["legacy assessment", "legacy protected projection"], "expectation": "field omitted; same default canonical profile as RS-ABSENT"},
+    {"id": "RS-NON-PENDING", "profile": "Existing documented current non-PENDING assessment/projection, assigned at binding", "expectation": "no populated originalCommercialTiming; preserve authorized historical PENDING evidence"}
+  ],
+  "numeric_dependency": {
+    "path": "qa/pos/designs/return-submission-timing-v1/fixtures.json",
+    "frozen_sha256": "6bc53731d2667332c8cd77c02147d72ae1952c1d0f2a2c192febaa8c2f7ba2a3",
+    "rule": "Use the existing frozen values unchanged; executor binds genuine production source/clock paths.",
+    "populated_observation_references": [
+      {"vector": "EL-01", "comparison_literal": "WITHIN"},
+      {"vector": "EL-02", "comparison_literal": "WITHIN"},
+      {"vector": "EL-03", "comparison_literal": "OUTSIDE"},
+      {"vector": "EL-07", "comparison_literal": "WITHIN"},
+      {"vector": "EL-08", "comparison_literal": "WITHIN"}
+    ],
+    "range_reference_vectors": ["OV-01", "OV-02"],
+    "new_numeric_vectors": 0
+  },
+  "source_recipes": [
+    {
+      "id": "F-GENUINE",
+      "creation": "Genuine documented synthetic local provisioning, original sale/portion, complete actual receipt, captured original machine-readable ordinary period and Master intake/QUALIFY; no central service or manually accepting source flags.",
+      "conditions": ["Original selling branch and exact original portion match", "One complete receipt with original event identity, UTC instant and explicit captured timezone", "Original Master intake operation/time retained", "Applicable qualification policy remains PENDING"],
+      "numeric_source": "Use the selected frozen numeric reference; captured period and all emitted literal values must match actual durable source facts.",
+      "expected_business_deltas": {"accepted_return_units": "0", "entitlement_units": "0", "entitlement_minor_units": "0", "refund_minor_units": "0", "cash_minor_units": "0", "inventory_units": "0"},
+      "evidence": "Fresh independent committed source/history/ledger read; original operation intent, actor and genuine receipt/intake references."
+    },
+    {
+      "id": "F-GAPS",
+      "based_on": "F-GENUINE",
+      "variants": [
+        {"id": "G1", "condition": "No captured original machine-readable ordinary period"},
+        {"id": "G2", "condition": "No complete genuine original-portion customer receipt"},
+        {"id": "G3", "condition": "No recovered original Master-recorded intake; only customer-entered claimedAt"},
+        {"id": "G4", "condition": "Signed/parseable source assertion without genuine matching receipt/intake event"},
+        {"id": "G5", "condition": "Unresolved partial delivery; no approved unambiguous allocation for the returned original portion"},
+        {"id": "G6", "condition": "Timing outside the documented supported precision/range, assigned at binding"}
+      ],
+      "expected": "PENDING; nullable absence or documented UNAVAILABLE; no invented facts/deadline, no WITHIN/OUTSIDE grant or business effects."
+    },
+    {
+      "id": "F-ORIGINAL-PROMISE",
+      "based_on": "F-GENUINE",
+      "source": "Existing frozen F-HISTORICAL original-promise variant",
+      "original_days": "30",
+      "later_current_days": "14",
+      "numeric_reference": "EL-06",
+      "expected": "Original 30-day documentary literals and rights retained; current period does not rewrite original promise; PENDING and zero business effects."
+    }
+  ],
+  "finite_recovery_profiles": ["post-commit lost response", "post-commit process termination/restart"],
+  "explicit_gaps": ["Full canonical legacy request/result/projection goldens", "Detailed nullable/populated/UNAVAILABLE layout", "Obligatory populated observation presence for complete opt-in sources", "Genuine local source/staging/history/recovery and protected UI bindings", "Supported old compatibility peer and non-PENDING assessment profiles", "Actual unsupported timing range/precision and applicable partial-delivery policy"]
+}

@@ -1,0 +1,11 @@
+{
+  "result": "SIGNED_PAYMENT_ORIGINAL_WRITE_BATCH_PAIR_NOT_EXECUTED",
+  "source_revision": "088ba5050165eaa5bf9b3c776291dc596863778a",
+  "working_tree_dirty": false,
+  "apk": "ukkera-pos-runtime-tests.apk",
+  "apk_bytes": 5406403,
+  "apk_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "build_command": ":apps:android-runtime-tests:assembleLocalTesting",
+  "limits": "Payment original-write batch and diagnostic source increment: selected payment-original write batch and fixed instruction publication phase diagnostics and static failure locations without messages/arguments/records. Authority, custody, stock/business semantics, frozen executor and original unsplit shared30000-ms native budget unchanged. Packaging is not native or owner acceptance."
+}

@@ -1,0 +1,133 @@
+{
+  "runAtUtc": "2026-10-26T22:23:24.467651+00:00",
+  "bindingSha256": "dd04ea303d0a1e118c3678e5b7be67af0b4fc617805b7cb075cee8f9d503cc48",
+  "binding": "qa/pos/wiring/cleanup-preservation/bindings/20261026T222302Z-640e0e6",
+  "baselineRevision": "068fac7d5504072f63e78b6e7ef1975088fe1aaa",
+  "candidateRevision": "640e0e636d9c6a33ca66b580ffed48a4a03b515f",
+  "designer": "/root/cleanup_test_design",
+  "implementer": "/root",
+  "executor": "/root/cleanup_executor",
+  "independentResultReview": "NOT_YET_REVIEWED",
+  "gateStatus": "BLOCKED",
+  "caseDifferential": [
+    {
+      "case": "CP-001",
+      "baseline": "PASS",
+      "candidate": "PASS",
+      "verdict": "PRESERVED_REQUIREMENTS_PASS",
+      "evidenceType": "STRUCTURAL_ONLY",
+      "behaviorEquivalenceClaimed": false
+    },
+    {
+      "case": "CP-002",
+      "baseline": "PASS",
+      "candidate": "PASS",
+      "verdict": "PRESERVED_REQUIREMENTS_PASS",
+      "evidenceType": "STRUCTURAL_ONLY",
+      "behaviorEquivalenceClaimed": false
+    },
+    {
+      "case": "CP-003",
+      "baseline": "BLOCKED",
+      "candidate": "BLOCKED",
+      "verdict": "COMPARISON_BLOCKED",
+      "evidenceType": "STRUCTURAL_ONLY",
+      "behaviorEquivalenceClaimed": false
+    },
+    {
+      "case": "CP-004",
+      "baseline": "BLOCKED",
+      "candidate": "BLOCKED",
+      "verdict": "COMPARISON_BLOCKED",
+      "evidenceType": "OBSERVABLE_INTEGRATION",
+      "behaviorEquivalenceClaimed": false
+    },
+    {
+      "case": "CP-005",
+      "baseline": "BLOCKED",
+      "candidate": "BLOCKED",
+      "verdict": "COMPARISON_BLOCKED",
+      "evidenceType": "OBSERVABLE_INTEGRATION",
+      "behaviorEquivalenceClaimed": false
+    },
+    {
+      "case": "CP-006",
+      "baseline": "BLOCKED",
+      "candidate": "BLOCKED",
+      "verdict": "COMPARISON_BLOCKED",
+      "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+      "behaviorEquivalenceClaimed": false
+    },
+    {
+      "case": "CP-007",
+      "baseline": "BLOCKED",
+      "candidate": "BLOCKED",
+      "verdict": "COMPARISON_BLOCKED",
+      "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+      "behaviorEquivalenceClaimed": false
+    },
+    {
+      "case": "CP-008",
+      "baseline": "BLOCKED",
+      "candidate": "BLOCKED",
+      "verdict": "COMPARISON_BLOCKED",
+      "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+      "behaviorEquivalenceClaimed": false
+    },
+    {
+      "case": "CP-009",
+      "baseline": "BLOCKED",
+      "candidate": "BLOCKED",
+      "verdict": "COMPARISON_BLOCKED",
+      "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+      "behaviorEquivalenceClaimed": false
+    },
+    {
+      "case": "CP-010",
+      "baseline": "BLOCKED",
+      "candidate": "BLOCKED",
+      "verdict": "COMPARISON_BLOCKED",
+      "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+      "behaviorEquivalenceClaimed": false
+    },
+    {
+      "case": "CP-011",
+      "baseline": "BLOCKED",
+      "candidate": "BLOCKED",
+      "verdict": "COMPARISON_BLOCKED",
+      "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+      "behaviorEquivalenceClaimed": false
+    },
+    {
+      "case": "CP-012",
+      "baseline": "BLOCKED",
+      "candidate": "BLOCKED",
+      "verdict": "COMPARISON_BLOCKED",
+      "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+      "behaviorEquivalenceClaimed": false
+    },
+    {
+      "case": "CP-013",
+      "baseline": "BLOCKED",
+      "candidate": "BLOCKED",
+      "verdict": "COMPARISON_BLOCKED",
+      "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+      "behaviorEquivalenceClaimed": false
+    },
+    {
+      "case": "CP-014",
+      "baseline": "BLOCKED",
+      "candidate": "BLOCKED",
+      "verdict": "COMPARISON_BLOCKED",
+      "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+      "behaviorEquivalenceClaimed": false
+    }
+  ],
+  "runtimeExecutions": 0,
+  "requiredRuntimeMatrixRowsRetained": 1630,
+  "originalScenariosRetained": 141,
+  "behavioralAcceptancePasses": 0,
+  "centralStatus": "OWNER_HOLD_NOT_EXECUTED",
+  "worktreePolicy": "Source observations use exact saved Git blobs only; later current-status documentation is not silently treated as tested candidate source",
+  "notAReadinessClaim": "Structural source/archive results do not qualify builds, installed workflows, the original141, devices, fiscal/payment integration or owner readiness"
+}

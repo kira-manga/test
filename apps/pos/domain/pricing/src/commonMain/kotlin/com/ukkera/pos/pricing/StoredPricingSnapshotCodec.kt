@@ -28,6 +28,10 @@ public object StoredPricingSnapshotCodec {
         return encoded
     }
 
+    /** Canonical structural equality of two pricing snapshots without allocating JSON text. */
+    public fun sameSnapshot(left: PricingSnapshot, right: PricingSnapshot): Boolean =
+        left === right || StoredSnapshot.from(left) == StoredSnapshot.from(right)
+
     /** Validates stored historical amounts; never calls calculate or a current catalog. */
     public fun decode(encoded: String): PricingSnapshot {
         checkJsonEnvelope(encoded)
@@ -38,6 +42,74 @@ public object StoredPricingSnapshotCodec {
         checkStorageBudget(snapshot)
         validateStoredPricingSnapshot(snapshot)
         return snapshot
+    }
+
+    /**
+     * Deterministically partitions an unadjusted food batch snapshot by portion IDs without
+     * repricing or touching any catalog. Returns null if exact minor-unit conservation does not hold.
+     */
+    public fun splitByPortions(
+        snapshot: PricingSnapshot,
+        movedPortionIds: Set<DomainId>,
+        movedSnapshotId: DomainId,
+    ): Pair<PricingSnapshot, PricingSnapshot>? {
+        if (snapshot.charges.isNotEmpty() || snapshot.discounts.isNotEmpty()) return null
+        val keptLines = snapshot.lines.filterNot { it.portionId in movedPortionIds }
+        val movedLines = snapshot.lines.filter { it.portionId in movedPortionIds }
+        if (keptLines.isEmpty() || movedLines.isEmpty()) return null
+        val currency = snapshot.currency
+        fun buildHalf(id: DomainId, subsetLines: List<PricedLineSnapshot>): PricingSnapshot {
+            val portionSet = subsetLines.map { it.portionId }.toSet()
+            val subsetComponents = snapshot.components.filter { it.portionId in portionSet }
+            val exacts = subsetComponents.associate { it.key to it.exactBeforeDiscounts }
+            val floors = exacts.mapValues { Money(currency, it.value.floorScaled(currency.fractionDigits)) }
+            val exactTotal = exacts.values.sumExact()
+            val targetMoney = exactTotal.toMoney(currency)
+            val floorTotal = floors.values.sumMoney(currency)
+            val extra = (targetMoney - floorTotal).minor
+            require(extra in 0L..exacts.size.toLong())
+            val winners = exacts.keys.sortedWith(
+                compareByDescending<String> { exacts.getValue(it) - floors.getValue(it).toFraction() }.thenBy { it },
+            ).take(extra.toInt()).toSet()
+            val postedByKey = exacts.keys.associateWith { key ->
+                floors.getValue(key) + Money(currency, if (key in winners) 1L else 0L)
+            }
+            val nextComponents = subsetComponents.map { c ->
+                val p = postedByKey.getValue(c.key)
+                c.copy(postedBeforeDiscounts = p, posted = p)
+            }
+            val linePayables = nextComponents.groupBy { requireNotNull(it.portionId) }
+                .mapValues { (_, list) -> list.fold(Money(currency, 0L)) { acc, c -> acc + c.posted } }
+            val nextLines = subsetLines.map { line ->
+                line.copy(payable = linePayables.getValue(line.portionId))
+            }
+            return PricingSnapshot(
+                snapshotId = id,
+                revision = Revision(0),
+                currency = currency,
+                profile = snapshot.profile,
+                taxPostingPolicy = snapshot.taxPostingPolicy,
+                promotionResolution = snapshot.promotionResolution,
+                discountLimits = snapshot.discountLimits,
+                beforeDiscountPayable = targetMoney,
+                payable = targetMoney,
+                exactBeforeDiscountPayable = exactTotal,
+                exactPayable = exactTotal,
+                lines = nextLines,
+                charges = emptyList(),
+                components = nextComponents,
+                discounts = emptyList(),
+            ).also(::validateStoredPricingSnapshot)
+        }
+        val kept = buildHalf(snapshot.snapshotId, keptLines)
+        val moved = buildHalf(movedSnapshotId, movedLines)
+        if (kept.exactPayable + moved.exactPayable != snapshot.exactPayable ||
+            kept.payable + moved.payable != snapshot.payable ||
+            kept.beforeDiscountPayable + moved.beforeDiscountPayable != snapshot.beforeDiscountPayable
+        ) {
+            return null
+        }
+        return kept to moved
     }
 
     private fun checkJsonEnvelope(encoded: String) {

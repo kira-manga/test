@@ -1,11 +1,13 @@
 package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -19,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -137,10 +140,63 @@ internal fun LocalPurchasingDocumentCard(controller: LocalWorkflowController, st
                     IdentifierText(documentaryText(if (target.reference.kind == LocalRecordKind.PURCHASING_DOCUMENT_ATTACHMENT) "Attachment ID" else "Original ID",
                         if (target.reference.kind == LocalRecordKind.PURCHASING_DOCUMENT_ATTACHMENT) "معرف المرفق" else "معرف الأصل"), target.reference.id.value)
                     Text(LocalAppLanguage.current.text(target.title))
-                    OutlinedButton(onClick = { controller.downloadPurchasingDocument(target.reference.id, token) }, enabled = ready && fileBound && !documents.hasDraft,
-                        modifier = Modifier.touchTarget()) { Text(documentaryText("Choose destination and download original bytes", "اختيار وجهة وتنزيل البايتات الأصلية")) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { controller.previewPurchasingDocumentMedia(target.reference.id, token) }, enabled = ready && !documents.hasDraft,
+                            modifier = Modifier.touchTarget()) { Text(documentaryText("Preview captured media", "معاينة الوسائط المحفوظة")) }
+                        OutlinedButton(onClick = { controller.downloadPurchasingDocument(target.reference.id, token) }, enabled = ready && fileBound && !documents.hasDraft,
+                            modifier = Modifier.touchTarget()) { Text(documentaryText("Choose destination and download original bytes", "اختيار وجهة وتنزيل البايتات الأصلية")) }
+                    }
                 }
             } }
+            documents.mediaPreview?.let { preview ->
+                Surface(shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, Outline)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        when (preview) {
+                            is LocalPurchasingDocumentMediaPreviewResult.Loaded -> {
+                                SectionHeading(documentaryText("Scoped session media preview", "معاينة وسائط الجلسة المحصورة"))
+                                val thumbnail = controller.activePurchasingDocumentPreviewThumbnail(preview.documentId, token)
+                                if (thumbnail != null) {
+                                    Image(
+                                        bitmap = thumbnail.bitmap,
+                                        contentDescription = documentaryText(
+                                            "Scoped session media thumbnail (${thumbnail.thumbnailWidthPx}x${thumbnail.thumbnailHeightPx})",
+                                            "صورة مصغرة لوسائط الجلسة المحصورة (${thumbnail.thumbnailWidthPx}×${thumbnail.thumbnailHeightPx})",
+                                        ),
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(max = 220.dp),
+                                    )
+                                }
+                                IdentifierText(documentaryText("Previewed document ID", "معرف المستند المعروض"), preview.documentId.value)
+                                Text(
+                                    documentaryText(
+                                        "Verified media: ${preview.mimeType} · ${preview.byteCount} bytes",
+                                        "الوسائط المتحققة: ${preview.mimeType} · ${preview.byteCount} بايت",
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                                Text(
+                                    documentaryText(
+                                        if (preview.cacheHit) "Loaded from session-scoped cache; cleared automatically on sign-out or lock."
+                                        else "Fetched from branch and cached for this session; cleared automatically on sign-out or lock.",
+                                        if (preview.cacheHit) "محمّلة من ذاكرة الجلسة المحصورة؛ تُمسح تلقائيًا عند تسجيل الخروج أو القفل."
+                                        else "مجلوبة من الفرع ومحفوظة لهذه الجلسة فقط؛ تُمسح تلقائيًا عند تسجيل الخروج أو القفل.",
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                                OutlinedButton(onClick = { controller.clearPurchasingDocumentPreview(token) }, enabled = ready,
+                                    modifier = Modifier.touchTarget()) { Text(documentaryText("Close media preview", "إغلاق المعاينة")) }
+                            }
+                            is LocalPurchasingDocumentMediaPreviewResult.Unavailable -> {
+                                IdentifierText(documentaryText("Document ID", "معرف المستند"), preview.documentId.value)
+                                Notice(documentaryText("Scoped media preview is unavailable under current session access.",
+                                    "تعذرت معاينة الوسائط المحصورة بالصلاحيات الحالية للجلسة."), caution = true)
+                            }
+                        }
+                    }
+                }
+            }
             documents.download?.let { result ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
                     when (result) {

@@ -1,0 +1,189 @@
+{
+  "schema": "independent-auth-wiring-metadata-inspection/v1",
+  "created_at": "2026-10-24T13:06:17.012948+00:00",
+  "status": "HOLD_WIRED_SOURCE_METADATA_ONLY_NOT_COMPILED_NOT_EXECUTED",
+  "ownership": {
+    "designer": "/root/qa_auth",
+    "executor": "/root/backend",
+    "auth_implementers": [
+      "/root/independent_review",
+      "/root"
+    ],
+    "source_freeze_owner": "/root",
+    "executor_is_auth_component_implementer": false,
+    "verifier_tooling_authorship": "/root/backend; not the authentication implementation or independent expectations",
+    "component_ownership": {
+      "/root/independent_review": "auth/security storage/service",
+      "/root": "endpoint/kernel/grouped opener"
+    }
+  },
+  "original_plan": "/root/projects/ukkera/ukkera-pos-agent-handoff-2026-10-21",
+  "central_backend": "HELD_NOT_RUN",
+  "active_profile": "independent-auth-v1-host-slices-3",
+  "active_wiring_file": "wiring-v3.json",
+  "verification_scope": "File hash / JSON equality / Python source AST and literal declaration inspection only. No wrapper import/entry, compiler, app, namespace probe or environment/application test invoked.",
+  "counts": {
+    "frozen_cases": 73,
+    "frozen_assertions": 301,
+    "declared_partial_slices": 39,
+    "mapped_assertions": 28,
+    "mapped_cases": 11,
+    "full_assertion_passes": 0,
+    "full_case_passes": 0,
+    "new_application_executions": 0,
+    "new_builds": 0,
+    "new_environment_probes": 0
+  },
+  "checks": {
+    "all_5_frozen_manifest_entries_hash_and_length_match": true,
+    "all_301_expected_strings_unchanged": true,
+    "all_case_ids_titles_layers_scenarios_gates_fixtures_environments_variants_dependencies_unchanged": true,
+    "original_13_slice_definitions_are_exact_v3_prefix": true,
+    "unexecuted_v2_36_slice_definitions_are_exact_v3_prefix": true,
+    "ordered_Kotlin_slice_literals_match_fixed_wrapper_registry_and_v3_wiring": true,
+    "every_assertion_slice_reference_is_bidirectionally_consistent": true,
+    "all_declared_slices_PARTIAL_all_initial_statuses_NOT_RUN": true,
+    "no_AuthV1_JUnit_Test_annotation": true,
+    "no_AuthV1_lateinit_DomainId_value_type": true,
+    "Kotlin_typecheck_performed": false,
+    "application_behavior_checked": false
+  },
+  "runner_delta": {
+    "changed_fields": [
+      "PROFILE",
+      "WIRING_FILE constant",
+      "SLICE_IDS",
+      "fixed design_inputs wiring filename selection",
+      "active_wiring_file input metadata",
+      "request wiring_file and wiring_sha256 filename selection"
+    ],
+    "reversing_exact_listed_metadata_edits_reproduces_complete_prior_runner_sha256": "dda3d10daa5bd7b9780bbf7f715bbdb12897a32be941df50a4afba1b76e15104",
+    "neutral_algorithms_unchanged_outside_those_metadata_edits": true,
+    "network_isolation_lifecycle_evaluator_packet_and_process_code_edited": false
+  },
+  "executor_source_bindings": [
+    {
+      "path": "core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1AdministrationFlows.kt",
+      "bytes": 15351,
+      "sha256": "dce1511aa2b5a52f1eb2fcc3134196d4affb4caff4c69f053bfd7dfce85b9692"
+    },
+    {
+      "path": "core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1DeviceFlows.kt",
+      "bytes": 5418,
+      "sha256": "47f5f5a7d55c13e9c06e52e6b19d0caa3da54f25802121239754fd3e1a7ac075"
+    },
+    {
+      "path": "core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1Evidence.kt",
+      "bytes": 11526,
+      "sha256": "447ef4f912c29e157cf48c40450b11e2d3f35a294f7352b9a51f47281f51fb22"
+    },
+    {
+      "path": "core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1Fixture.kt",
+      "bytes": 25083,
+      "sha256": "a68e11df5b639f62205166952f74cc0812dec47edf3e0b9da5a3722838bbef51"
+    },
+    {
+      "path": "core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1FlowEvidence.kt",
+      "bytes": 11382,
+      "sha256": "6bb2a8062714fe81cb045aab5669152acad03df24e99228834cde886a6f28a5a"
+    },
+    {
+      "path": "core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1Main.kt",
+      "bytes": 16658,
+      "sha256": "2d8522ce8f38d379e7905f3f9a2dc953a916d440a3b78754f77e691dc24fd203"
+    },
+    {
+      "path": "core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1SessionFlows.kt",
+      "bytes": 22411,
+      "sha256": "b08b5ea7ebc1bab14e8166296d86295ae4e8b3eab86c888b22a643a6a77e3eb5"
+    },
+    {
+      "path": "core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1SyntheticPorts.kt",
+      "bytes": 7855,
+      "sha256": "35f51d3d9e42abe01652a84957d5d3f360fb96326dad9cf1a4f8a61c3fe3354b"
+    },
+    {
+      "path": "tools/execute_independent_auth_v1.py",
+      "bytes": 53820,
+      "sha256": "4f6a75e992c74945fa05baa2e5a1f080bf579ac5ac94ae09b054950875390808"
+    }
+  ],
+  "unchanged_prepare_and_guard_bindings": [
+    {
+      "path": "tools/independent_auth_v1.gradle",
+      "bytes": 5094,
+      "sha256": "c2acfdca630ac3cafc8eaf9bde7174d687a459ba6d228d2c826804e6498edfe3"
+    },
+    {
+      "path": "tools/local_only_guard.gradle",
+      "bytes": 14812,
+      "sha256": "d44ef074ce049cb9504ac66c357f3ebb7790485072a8b60ee98dab07f30145d3"
+    }
+  ],
+  "qa_input_bindings": [
+    {
+      "path": "freezes/auth-v1/cases.json",
+      "bytes": 357737,
+      "sha256": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100"
+    },
+    {
+      "path": "freezes/auth-v1/FREEZE-MANIFEST.json",
+      "bytes": 1273,
+      "sha256": "697f7732ac1b6f24bf7b854b9f605d3cf2b2c48c32b50db2285219fbe5f52018"
+    },
+    {
+      "path": "contracts/LOCAL-READ-PUBLIC-BEHAVIOR-v1.1.md",
+      "bytes": 2758,
+      "sha256": "1f049864ff8e5e32530288f51a67f812b5944d511af72a944b4924ca04e088ae"
+    },
+    {
+      "path": "wiring/auth-v1/wiring.json",
+      "bytes": 212165,
+      "sha256": "be3cf867a5a67ab120c558c4fc34481808a253e07901d49aa2bc9776018fa252"
+    },
+    {
+      "path": "wiring/auth-v1/README.md",
+      "bytes": 18411,
+      "sha256": "46aaa0ac4abef35135a21e776ee4b2075fdfcb5f23802ad84c72673d5caebf04"
+    },
+    {
+      "path": "wiring/auth-v1/wiring-v2.json",
+      "bytes": 232858,
+      "sha256": "0dfd8e1838a12d805456f9fff83f609de707c2461321bb4b16c4454b9bf8fae7"
+    },
+    {
+      "path": "wiring/auth-v1/wiring-v3.json",
+      "bytes": 236084,
+      "sha256": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be"
+    },
+    {
+      "path": "wiring/auth-v1/README-v3.md",
+      "bytes": 14432,
+      "sha256": "f0fd0acb9542bbed40e2c8cf1e46aab876e739c73a624195701e5c5b22027da3"
+    }
+  ],
+  "binding_limit": "These are executor file content bindings, NOT a stable combined production source manifest or compiled runtime. Lead must prepare/capture a new combined cut.",
+  "remaining_gates": [
+    "All full assertions/cases/original scenarios; no full PASS can be emitted",
+    "Installed app/UI/client locking, confirmation/recovery flows, one interactive human per UI and saved revocation intents",
+    "F-TRADE business ledgers/history/cash/stock/pending/unknown operations; empty business handler denials are never acceptance",
+    "Registered protected business queries, streams, command and payment-race workflows",
+    "Qualified protected same-device OS adapter and client token storage",
+    "Real encrypted P2pKit RPC, physical pairing/admission trust, LOCAL_N1/N2 LAN topology and physical ordered platform pairs",
+    "Real encrypted-channel revoke/reconnect/readmission lifecycle, physical key replacement and old channels after restart",
+    "Real M/delegated policy activation, revision 10-to-11 candidate, trusted stale-profile delivery and newer account reactivation",
+    "Service/KDS/training/central realm vectors and unrelated branch/account proof matrix",
+    "Process restart, power loss, internal precommit/commit cuts and independent before-ack visibility ordering",
+    "Partition/duplicate/reordered/lost RPC schedules; executor return-boundary discard is not those network schedules",
+    "Full I013 V-RACE including concurrent old-password login; only its two reset completions subset is wired",
+    "OS secure-key/custody/clock calibration, expiry/replay windows, persistent throttle qualification and 24-hour lifetime",
+    "Unresolved D-AUTH timing/session-move/credential-lifecycle/refresh-replay/config-trust portions; host observations do not resolve them",
+    "All other unexecuted frozen assertions/variants; central/backend phase remains HELD_NOT_RUN"
+  ],
+  "lead_only_proposed_commands": [
+    "python3 tools/execute_independent_auth_v1.py --compile --timeout-seconds 1200",
+    "python3 tools/execute_independent_auth_v1.py --execute /absolute/path/to/new-v3-compiled-packet --timeout-seconds 600"
+  ],
+  "execution_packets_written": false,
+  "seal_limit": "New versioned QA wiring files are made owner-read-only after authoring. This is a workflow seal, not hostile-root tamper-proofing."
+}

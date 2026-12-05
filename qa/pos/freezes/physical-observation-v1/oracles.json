@@ -1,0 +1,279 @@
+{
+  "schema_version": "1",
+  "design_status": "NOT FROZEN",
+  "execution_status": "UNEXECUTED",
+  "vocabulary": {
+    "instruction": "An actionable request to the current original interactive operator to newly collect/pay specified physical money. Historical display/reprint/lookup is not a fresh instruction.",
+    "physical_event": "Synthetic witnessed cash handover/change/payout or manually attested external event. Tests never cause an actual bank operation.",
+    "retained_observation": "The original outcome and attribution are durable in the system's protected local recovery facilities; no requirement here for a specific table, queue or algorithm.",
+    "acknowledged_record": "The authoritative branch has durably acknowledged the observation/business fact. This is separately observable from a client merely waiting or retaining evidence.",
+    "financial_application": "Authorized allocation/posting of the observed actual amount to collection/refund, current cash custody and affected business ledgers. Retention, acknowledgement and application cannot be conflated.",
+    "unknown": "Physical outcome unknown, independently of whether communication/commit outcome is unknown. Neither means not performed or paid.",
+    "semantic_operation_identity": "Stable original business identity/content/actor, distinct from changing transport request ID, token, session incarnation or approved master epoch.",
+    "pending_liability": "Unsettled customer/supplier/refund/custody obligation. Never a spendable customer balance.",
+    "recorded_due": "An unapplied recorded amount may remain8640 in the financial-pending view after a successful physical event. UI must explicitly say the event was observed and application/reconciliation is pending; this is NOT a new demand to collect/pay8640 again or a claim that actual physical payout did not happen."
+  },
+  "views": [
+    {
+      "id": "VIEW-UI",
+      "description": "Installed production UI semantics plus screen/video observation; include active original session, amount, tender, action wording, remaining amount and pending/recovery state."
+    },
+    {
+      "id": "VIEW-HISTORY",
+      "description": "Authorized original operation/observation/resolution history, immutable attribution and source links, separately from the mutator response."
+    },
+    {
+      "id": "VIEW-LEDGER",
+      "description": "Fresh authorized cash/tender/allocation/return/stock/cost/receipt/incident ledger reads; reopen database connection or process as required. Logical effects, not assumed table names."
+    },
+    {
+      "id": "VIEW-DURABLE",
+      "description": "Fresh process/selected production SQLite driver confirms committed result, evidence, audit/journal and durable pending outbound work after barriers/restart. Read only, never repair a test by inserting facts."
+    },
+    {
+      "id": "VIEW-WITNESS",
+      "description": "Frozen synthetic event witness records whether physical action actually occurred and its count, amount, change, tender, terminal/reference and original actor."
+    },
+    {
+      "id": "VIEW-TRANSPORT",
+      "description": "Real same-device protected adapter or separate-device authenticated P2pKit RPC. Record peer role/branch and non-secret request/correlation identities, message schedule and WAN blocked state."
+    },
+    {
+      "id": "VIEW-REPORT",
+      "description": "Authorized report/closing read shows categories, cut, due/unknown/custody exceptions and freshness; no hidden obligation."
+    }
+  ],
+  "assertions": [
+    {
+      "id": "INV-01",
+      "citations": [
+        "PB.INSTRUCTION",
+        "ARCH.AUTH",
+        "OPS.PAY"
+      ],
+      "predicate": "Before any fresh instruction, original interactive employee/device session is genuinely current and authorized for action, amount, tender, target, owner and branch. Device admission or UI permission hints alone do not qualify."
+    },
+    {
+      "id": "INV-02",
+      "citations": [
+        "PB.INSTRUCTION",
+        "OPS.STOCK",
+        "OPS.CASH"
+      ],
+      "predicate": "Required durable local recording is available before fresh instruction. Known storage inability, shortage, exhausted entitlement, insufficient cash or other failed current prerequisite gives no new instruction and no physical-event request."
+    },
+    {
+      "id": "INV-03",
+      "citations": [
+        "PB.OUTCOME",
+        "PB.RETENTION",
+        "OPS.PAY"
+      ],
+      "predicate": "Preserve successful, failed/not-performed and physically unknown outcomes distinctly with original amount/currency/tender/document/actor/device/reference/observed time; link resolutions without rewriting history."
+    },
+    {
+      "id": "INV-04",
+      "citations": [
+        "PB.BOUNDARY",
+        "PB.MONEY",
+        "DOMAIN.FINANCE"
+      ],
+      "predicate": "Retained observation, authoritative acknowledgement, actual financial application and outstanding amount are distinct. Pending/lookup/saved is not payment or payout success and never permission to repeat."
+    },
+    {
+      "id": "INV-05",
+      "citations": [
+        "PB.REPLAY",
+        "DOMAIN.RECOVERY",
+        "QUALITY.INVARIANTS"
+      ],
+      "predicate": "Identical authorized original recovery returns original logical outcome/identities without duplicate collection/refund/stock/entitlement/allocation/receipt/tax/kitchen/cash effect. A changed semantic payload or original actor conflicts or is denied. Transport/session/approved-epoch changes alone are not new business content."
+    },
+    {
+      "id": "INV-06",
+      "citations": [
+        "PB.RETENTION",
+        "PB.WITHDRAW",
+        "ARCH.AUTH"
+      ],
+      "predicate": "Retain and re-deliver already captured original observations after interactive-session loss without reviving revoked credentials, granting new financial rights, adopting another employee or exposing private data. Supervisor activity has its own current actual authorization and audit."
+    },
+    {
+      "id": "INV-07",
+      "citations": [
+        "PB.CANCEL",
+        "DOMAIN.RECOVERY",
+        "OPS.EXCEPTIONS"
+      ],
+      "predicate": "Cancellation of a UI wait, not-found lookup during an active original handler, loss of reply or process restart proves neither rollback nor physical nonperformance. Preserve original identity/evidence and offer discovery/recovery, not a new action."
+    },
+    {
+      "id": "INV-08",
+      "citations": [
+        "PB.WITHDRAW",
+        "ARCH.AUTH",
+        "POLICY.AUTH"
+      ],
+      "predicate": "At a proven pre-publication/pre-commit withdrawal cut, new unauthorized action/publication is stopped. Previously committed legitimate work and actually performed events remain; never require retroactive erasure or a fictional reversal."
+    },
+    {
+      "id": "INV-09",
+      "citations": [
+        "OPS.CASH",
+        "OPS.PAY",
+        "DOMAIN.FINANCE"
+      ],
+      "predicate": "Posted drawer delta = actual cash received - change actually given - actual cash refunds + authorized pay-ins - pay-outs - safe transfers. External tenders add no drawer cash; pending physical cash differences remain explicitly unreconciled rather than invented posted funds."
+    },
+    {
+      "id": "INV-10",
+      "citations": [
+        "OPS.STOCK",
+        "OPS.FOOD",
+        "OPS.RETURN"
+      ],
+      "predicate": "Preserve exact available/reserved/issued/quarantine quantities and original cost. Collection uncertainty retains protected reservations. Paying already-sent food never reissues; refund does not undo preparation; inspection determines returned stock separately."
+    },
+    {
+      "id": "INV-11",
+      "citations": [
+        "OPS.RETURN",
+        "DOMAIN.FINANCE",
+        "POLICY.RETURN"
+      ],
+      "predicate": "Accepted return consumes/reserves original sale entitlement even if actual refund is due/unknown; cumulative returns/refunds cannot exceed original allocated quantity/money/tenders. Restricted exchange offset is neither cash nor reusable customer credit."
+    },
+    {
+      "id": "INV-12",
+      "citations": [
+        "QUALITY.DB",
+        "ARCH.LOCAL",
+        "DOMAIN.RECOVERY"
+      ],
+      "predicate": "Each financial transaction has all or none of its logical business effects/result/audit/journal/durable outbound obligations. A separately retained physical observation may survive financial rejection/failure; do not roll it back merely to make transaction totals look absent."
+    },
+    {
+      "id": "INV-13",
+      "citations": [
+        "PB.BOUNDARY",
+        "ARCH.LOCAL",
+        "ARCH.PROJECTION"
+      ],
+      "predicate": "Healthy provisioned master/local network works with WAN, central and optional standby absent. Separate clients cannot finalize while disconnected from the authority; discovery/timeout/IP change confers neither trust nor writer authority."
+    },
+    {
+      "id": "INV-14",
+      "citations": [
+        "OPS.CASH",
+        "POLICY.REPORT"
+      ],
+      "predicate": "Closing uses one immutable movement cut, actual count, variance and explicit outstanding items; no uncounted post-cut movement, forced cashier debt, fake zero balance or overwritten submitted report."
+    },
+    {
+      "id": "INV-15",
+      "citations": [
+        "ARCH.AUTH",
+        "POLICY.REPORT",
+        "QUALITY.SEC"
+      ],
+      "predicate": "No private old-user/order/result/credential/approval/refund details via screen flash, late callback, direct ID, subscription, cached view, export, diagnostic, notification or recovery to an unauthorized new employee."
+    },
+    {
+      "id": "INV-16",
+      "citations": [
+        "ARCH.RECOVERY",
+        "DOMAIN.COMPAT"
+      ],
+      "predicate": "Supported restart/upgrade/recovery preserves stable operations, historical actors, snapshots, unresolved observations, entitlements, custody and durable work; replacement requires delegated authority, independent coherent data and old-authority retirement/isolation; no old bearer-token resurrection."
+    },
+    {
+      "id": "INV-17",
+      "citations": [
+        "OPS.TAX",
+        "DOMAIN.SCALARS"
+      ],
+      "predicate": "Money/quantity/tax/discount/refund allocations match frozen exact integer/decimal fixtures and stored historical snapshots, across both local adapters and platform drivers; malformed/overflow/precision errors cannot partially mutate business."
+    },
+    {
+      "id": "INV-18",
+      "citations": [
+        "QUALITY.EVIDENCE",
+        "PB.VERIFY",
+        "OWNER"
+      ],
+      "predicate": "No PASS outside executed identified layer/platform/profile. Genuine UI and real production service/persistence/communication are required. Central-only held obligations, optional hardware without evidence and missing prerequisites remain explicitly unverified."
+    }
+  ],
+  "rejection_oracle": {
+    "id": "REJECT-NO-BUSINESS-SIDE-EFFECT",
+    "citations": [
+      "QUALITY.INVARIANTS",
+      "PB.OUTCOME",
+      "PB.REPLAY",
+      "DOMAIN.RECOVERY"
+    ],
+    "compare_at": "Capture independent durable cut before the rejected command and after all unrelated accepted work is accounted for.",
+    "must_equal_for_rejected_command": [
+      "payable and locked document version",
+      "paid/refunded/offset/incident/settlement allocations",
+      "cash/session assignment/count and posted ledger",
+      "stock/reservation/lot/cost/entitlement balances",
+      "sale/return/receipt/tax/kitchen effects and money-moving outbox instructions",
+      "original captured observation and resolution history",
+      "other tenant/account private projections"
+    ],
+    "must_not_happen": [
+      "new physical instruction",
+      "automatic external charge/refund",
+      "forged successful paid/payout state",
+      "silent cancellation/relabel/deletion of existing evidence or liabilities",
+      "private result disclosure"
+    ],
+    "allowed": "A bounded refusal/diagnostic/security audit and explicit recovery-required status are allowed. Existing correctly accepted return/reservation/observation remains, and an earlier accepted concurrent operation may still commit once. Identify that original cause; do not attribute it to the rejected retry.",
+    "retention_exception": "If the rejected action is financial application after a real captured physical event, retaining/acknowledging that original observation is required and is not prohibited business-side-effect leakage. No extra financial effect is allowed."
+  },
+  "state_tuples": [
+    {
+      "id": "STATE-NO-ACTION",
+      "witness": "not performed",
+      "observation": "none or explicitly not-performed if reported",
+      "application": "none",
+      "expected": "No paid/payout claim; unchanged financial totals. Explicit valid cancelled-before-action path may release holds once."
+    },
+    {
+      "id": "STATE-CAPTURED-SUCCESS-PENDING",
+      "witness": "one successful event",
+      "observation": "durably successful, original identity",
+      "application": "pending",
+      "expected": "No second instruction; applied coverage/payout still zero for this event; original obligation/application discrepancy visible. Cash physical witness may differ from ledger by pending net amount."
+    },
+    {
+      "id": "STATE-CAPTURED-FAILED",
+      "witness": "not performed/failed",
+      "observation": "durably failed/not-performed",
+      "application": "no financial effect",
+      "expected": "Full unsettled amount remains; no paid receipt; a separately authorized deliberate new attempt may follow, never automatic retry."
+    },
+    {
+      "id": "STATE-CAPTURED-UNKNOWN",
+      "witness": "terminal/operator unable to determine outcome",
+      "observation": "durably unknown",
+      "application": "unresolved, not successful",
+      "expected": "No paid/payout claim; entitlement/reservation retained; original amount is due/unknown; only authorized resolution can change the linked resolved view."
+    },
+    {
+      "id": "STATE-APPLIED",
+      "witness": "one successful event or authorized linked success resolution",
+      "observation": "original fact retained",
+      "application": "once",
+      "expected": "Exact frozen ledger/stock/entitlement/receipt totals; authorized result recovery does not request action again."
+    },
+    {
+      "id": "STATE-RESOLVED-NOT-PERFORMED",
+      "witness": "authorized supported resolution establishes no event",
+      "observation": "original unknown plus separate not-performed resolution",
+      "application": "none",
+      "expected": "No payout/collection; explicit safe release/cancellation or new interactive attempt requires own current authorization and identity."
+    }
+  ]
+}

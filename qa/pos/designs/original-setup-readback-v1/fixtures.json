@@ -1,0 +1,163 @@
+{
+  "specification": "original-setup-readback",
+  "version": 1,
+  "status": "FROZEN_EXPECTATIONS_NOT_EXECUTED",
+  "date": "2026-11-05",
+  "interpretation": "Synthetic observable facts, not production schema, procedure names, status enums or credentials. An extends field inherits all parent facts except explicit overrides.",
+  "numeric_oracle": {
+    "currency": "EGP",
+    "quantity": "3",
+    "unit_cost_minor": "2500",
+    "inventory_value_minor": "7500",
+    "calculation": "3 * 2500 = 7500 minor units (EGP 75.00)",
+    "drawer_float_minor": "50000",
+    "sales_revenue_minor": "0",
+    "expected_read_attributable_delta_for_every_amount_quantity_and_count": "0"
+  },
+  "fixture_ids": [
+    "F1",
+    "F2",
+    "F3"
+  ],
+  "fixtures": [
+    {
+      "id": "F1",
+      "source_fixture_families": [
+        "F-BASE",
+        "F-SETUP"
+      ],
+      "description": "Durably installed original local setup with saved opening checkpoints; business go-live not yet acknowledged.",
+      "central_available": false,
+      "standby_configured": false,
+      "synthetic_only": true,
+      "organization_id": "a1100000-0000-4000-8000-000000000001",
+      "company_id": "a1100000-0000-4000-8000-000000000002",
+      "branch_id": "a1100000-0000-4000-8000-000000000003",
+      "selected_master_device_id": "a1100000-0000-4000-8000-000000000004",
+      "original_setup_actor_id": "a1100000-0000-4000-8000-000000000005",
+      "authorized_observer_id": "a1100000-0000-4000-8000-000000000007",
+      "original_setup_operation_id": "a1100000-0000-4000-8000-000000000010",
+      "authority_epoch": "1",
+      "installed_setup_roots": 1,
+      "installed_master_assignments": 1,
+      "active_writers_at_baseline": 1,
+      "persisted_intentional_stop": false,
+      "local_installation_durably_complete": true,
+      "original_result_delivery_acknowledgment_events_before_case": [],
+      "delivery_bookkeeping_representation": "UNDECIDED",
+      "business_go_live": {
+        "acknowledged": false,
+        "actor_id": null,
+        "audit_id": null
+      },
+      "provisioned_local_user_ids": [
+        "a1100000-0000-4000-8000-000000000005",
+        "a1100000-0000-4000-8000-000000000007"
+      ],
+      "prepared_named_recovery_user_id": "a1100000-0000-4000-8000-000000000005",
+      "authentication_precondition": "Caller already has legitimate scoped read access; no receipt grants authority and no credential material is supplied by this fixture.",
+      "import_operation_id": "a1100000-0000-4000-8000-000000000011",
+      "opening_stock_source_id": "a1100000-0000-4000-8000-000000000012",
+      "opening_float_source_id": "a1100000-0000-4000-8000-000000000013",
+      "sentinel_item": {
+        "domain_id": "a1100000-0000-4000-8000-000000000014",
+        "sku": "SETUP-SYNTH-001",
+        "name": "Synthetic setup item",
+        "quantity_base_units": "3",
+        "unit_cost_minor": "2500",
+        "inventory_value_minor": "7500"
+      },
+      "ledger_cut": {
+        "sku_count": 1,
+        "opening_stock_entries": 1,
+        "opening_float_entries": 1,
+        "drawer_float_minor": "50000",
+        "supplier_opening_obligation_minor": "0",
+        "sale_count": 0,
+        "sales_minor": "0",
+        "revenue_minor": "0"
+      },
+      "unresolved_operations": []
+    },
+    {
+      "id": "F2",
+      "extends": "F1",
+      "description": "Same durable installation, but business go-live was separately acknowledged earlier by its responsible user.",
+      "business_go_live": {
+        "acknowledged": true,
+        "actor_id": "a1100000-0000-4000-8000-000000000005",
+        "audit_id": "a1100000-0000-4000-8000-000000000015"
+      }
+    },
+    {
+      "id": "F3",
+      "extends": "F2",
+      "source_fixture_families": [
+        "F-BASE",
+        "F-SETUP",
+        "F-RECOVERY"
+      ],
+      "description": "Live installed branch; the current observer lacks the original installation reply, and a different operation X has retained unresolved evidence.",
+      "current_observer_has_original_installation_reply": false,
+      "unresolved_operations": [
+        {
+          "fixture_label": "X",
+          "operation_id": "a1100000-0000-4000-8000-000000000020",
+          "original_actor_id": "a1100000-0000-4000-8000-000000000007",
+          "branch_id": "a1100000-0000-4000-8000-000000000003",
+          "known_fact": "A synthetic external-payment attestation is retained; no authoritative POS outcome has been established for this operation.",
+          "synthetic_attestation_reference": "SYNTHETIC-UNRESOLVED-73",
+          "currency": "EGP",
+          "attested_amount_minor": "7300",
+          "definitive_pos_payment_postings": 0,
+          "recovery_state": "Unresolved; do not discard, charge again or claim automatic resolution.",
+          "native_status_representation": "UNDECIDED",
+          "must_remain_unchanged_by_original_setup_read_or_delivery_ack": true
+        }
+      ]
+    }
+  ],
+  "action_semantics": {
+    "observe_original_setup": "Read-only observation concerning the original installation; not a new setup attempt or implicit acknowledgment.",
+    "acknowledge_original_result_delivery": "An explicit acknowledgment of delivery, directed only at the original setup result; not business go-live.",
+    "independent_native_work": "One authorized catalog read of SETUP-SYNTH-001, expected quantity 3; no business mutation.",
+    "native_owner_close": "Close the native owner; do not equate this automatically with an administrator's intentional branch-stop action.",
+    "intentional_branch_stop": "Separate authorized administrator action; persisted stop changes from false to true because of that action, not the read.",
+    "unplanned_restart": "Supported recovery of the same still-authorized role; no replacement or new epoch."
+  },
+  "case_ids": [
+    "OSR-001",
+    "OSR-002",
+    "OSR-003",
+    "OSR-004",
+    "OSR-005",
+    "OSR-006"
+  ],
+  "invariant_ids": [
+    "OSR-I1",
+    "OSR-I2",
+    "OSR-I3",
+    "OSR-I4",
+    "OSR-I5",
+    "OSR-I6"
+  ],
+  "undecided_policy_ids": [
+    "OSR-U1",
+    "OSR-U2",
+    "OSR-U3",
+    "OSR-U4"
+  ],
+  "platform_roles": [
+    "Windows master",
+    "macOS master",
+    "Android master",
+    "iPhone master",
+    "iPad master"
+  ],
+  "baseline_network_profile": "N2",
+  "additional_profiles": [
+    "N4",
+    "N5"
+  ],
+  "execution_results": []
+}

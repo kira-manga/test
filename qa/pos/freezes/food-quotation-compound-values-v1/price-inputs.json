@@ -1,0 +1,85 @@
+{
+  "fixtureVersion": "food-quotation-compound-values/price-prerequisite-v1",
+  "classification": "VALUE_ONLY_UNAUTHENTICATED",
+  "existingFreeze": "food-atomic-quotation-binding-value-inputs-v1",
+  "scope": {
+    "organizationId": "00000000-0000-0000-0000-000000000001",
+    "companyId": "00000000-0000-0000-0000-000000000002",
+    "branchId": "00000000-0000-0000-0000-000000000003"
+  },
+  "orderId": "00000000-0000-0000-0000-000000000200",
+  "priceBatchId": "00000000-0000-0000-0000-000000000201",
+  "originalOperationId": "00000000-0000-0000-0000-000000000401",
+  "priceBatchStorageRevision": "1",
+  "requestConstructor": "PricingRequest",
+  "requestArguments": {
+    "snapshotId": "00000000-0000-0000-0000-000000000201",
+    "revision": "0",
+    "currency": "EGP",
+    "lines": [
+      {
+        "constructor": "ResolvedPriceLine",
+        "lineId": "00000000-0000-0000-0000-000000000301",
+        "portionId": "00000000-0000-0000-0000-000000000301",
+        "priceRevision": "1",
+        "quantity": {"unitId": "00000000-0000-0000-0000-000000000020", "scaled": "1", "scale": 0},
+        "unitPrice": {"constructor": "UnitPrice.parse", "currency": "EGP", "text": "110.00"},
+        "inclusion": "TaxInclusion.EXCLUSIVE",
+        "tax": {
+          "constructor": "TaxSnapshot",
+          "policyId": "00000000-0000-0000-0000-000000006190",
+          "revision": "1",
+          "categoryCode": "SYNTHETIC-STRUCTURAL-ZERO",
+          "rate": {"constructor": "PercentageRate.parse", "text": "0"}
+        },
+        "discountLimits": null
+      },
+      {
+        "constructor": "ResolvedPriceLine",
+        "lineId": "00000000-0000-0000-0000-000000000301",
+        "portionId": "00000000-0000-0000-0000-000000000302",
+        "priceRevision": "1",
+        "quantity": {"unitId": "00000000-0000-0000-0000-000000000020", "scaled": "1", "scale": 0},
+        "unitPrice": {"constructor": "UnitPrice.parse", "currency": "EGP", "text": "110.00"},
+        "inclusion": "TaxInclusion.EXCLUSIVE",
+        "tax": {
+          "constructor": "TaxSnapshot",
+          "policyId": "00000000-0000-0000-0000-000000006190",
+          "revision": "1",
+          "categoryCode": "SYNTHETIC-STRUCTURAL-ZERO",
+          "rate": {"constructor": "PercentageRate.parse", "text": "0"}
+        },
+        "discountLimits": null
+      }
+    ]
+  },
+  "omittedRequestOptions": {
+    "charges": [],
+    "adjustments": [],
+    "discountLimits": null,
+    "profile": "LINEAR_PROTECTED_V2",
+    "promotionResolution": "NONE",
+    "taxPostingPolicy": "OPERATIONAL_COMPONENT_ALLOCATION"
+  },
+  "priceBatchSourcesInput": "../../freezes/food-atomic-quotation-binding-value-inputs-v1/inputs.json#priceProvenanceConstructorArguments",
+  "companyAndEffectiveUnitPrices": {"currency": "EGP", "text": "110.00"},
+  "construction": [
+    "Bind the published constructors; constructor descriptors are not stored pricing JSON.",
+    "Call OperationalPricingEngine.calculate with these independently fixed request inputs.",
+    "Call StoredPricingSnapshotCodec.encode on the resulting lawful snapshot exactly once for the fixture.",
+    "Retain that returned string unchanged as FoodBodyV1.PriceBatch.quote, using the unchanged ordered P1/P2 price provenance from the existing value freeze."
+  ],
+  "independentlyExpected": {
+    "orderedPortionIds": ["00000000-0000-0000-0000-000000000301", "00000000-0000-0000-0000-000000000302"],
+    "sharedCommercialLineId": "00000000-0000-0000-0000-000000000301",
+    "perPortionBeforeDiscountPayableMinor": "11000",
+    "perPortionPayableMinor": "11000",
+    "perPortionTaxMinor": "0",
+    "beforeDiscountPayableMinor": "22000",
+    "payableMinor": "22000",
+    "exactBeforeDiscountPayableMajor": "220.00",
+    "exactPayableMajor": "220.00",
+    "charges": [],
+    "discounts": []
+  }
+}

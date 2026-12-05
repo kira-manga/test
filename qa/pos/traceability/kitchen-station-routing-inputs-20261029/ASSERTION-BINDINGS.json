@@ -1,0 +1,1384 @@
+{
+  "freeze": {
+    "cases": "qa/pos/freezes/kitchen-station-routing-inputs-v1/cases-v1.md",
+    "casesSha256": "c510e26a610f344affdffc2b031931ae2276517e9dae9dcb0156419220cc714b",
+    "fixtures": "qa/pos/freezes/kitchen-station-routing-inputs-v1/fixtures-v1.json",
+    "fixturesSha256": "79f3c4732fe370cc6dcc3202eac1c06d2d0e4fb0b7de1a070073b90918450fc3",
+    "freeze": "qa/pos/freezes/kitchen-station-routing-inputs-v1/FREEZE.json",
+    "freezeSha256": "0d4ce04c7baf54468061252febda0a8defe5057ea15e9526612d292aceec6a51"
+  },
+  "executionEvidence": "EVIDENCE.json",
+  "meaning": "59 mapped public-input subrows exercised in eight passing methods. No whole protected workflow or original scenario pass.",
+  "bindings": [
+    {
+      "caseId": "KRT-P01",
+      "subrow": "constructor-stationA",
+      "fixturePaths": [
+        "ids.stationA",
+        "stationReadKey",
+        "stationRequests.stationA"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP01CanonicalStationRequestConstructors",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "ReadRequest.query equals the independently listed read key",
+        "ReadRequest.payload equals the exact listed UTF-8 bytes"
+      ],
+      "limits": [
+        "No endpoint/read/mutation/submit/acknowledgment is constructed or invoked by this unit call; genuine protected effects/authority are not observed."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P01",
+      "subrow": "constructor-stationB",
+      "fixturePaths": [
+        "ids.stationB",
+        "stationReadKey",
+        "stationRequests.stationB"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP01CanonicalStationRequestConstructors",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "ReadRequest.query equals the independently listed read key",
+        "ReadRequest.payload equals the exact listed UTF-8 bytes"
+      ],
+      "limits": [
+        "No endpoint/read/mutation/submit/acknowledgment is constructed or invoked by this unit call; genuine protected effects/authority are not observed."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P01",
+      "subrow": "distinct-constructor-payloads",
+      "fixturePaths": [
+        "stationRequests.stationA",
+        "stationRequests.stationB"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP01CanonicalStationRequestConstructors",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "The two returned StoredBytes payloads differ"
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P01",
+      "subrow": "empty-object",
+      "fixturePaths": [
+        "stationRequests.invalid[0].id",
+        "stationRequests.invalid[0].json",
+        "stationReadKey"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP01MalformedRawRequestsRefuseNormalization",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Exact listed raw JSON fails normalization",
+        "No normalized StoredBytes value is returned",
+        "Every supplied operational dependency throws if called; its call count remains zero before and after normalization"
+      ],
+      "limits": [
+        "Normalization-unit refusal only. No prepare, ReadContext, ReadReply.Data, current authorization or actual profile is manufactured. INVALID_INPUT is retained as an outer-vocabulary expectation where applicable; this thrown-failure normalizer exposes no outer result code."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P01",
+      "subrow": "null",
+      "fixturePaths": [
+        "stationRequests.invalid[1].id",
+        "stationRequests.invalid[1].json",
+        "stationReadKey"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP01MalformedRawRequestsRefuseNormalization",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Exact listed raw JSON fails normalization",
+        "No normalized StoredBytes value is returned",
+        "Every supplied operational dependency throws if called; its call count remains zero before and after normalization"
+      ],
+      "limits": [
+        "Normalization-unit refusal only. No prepare, ReadContext, ReadReply.Data, current authorization or actual profile is manufactured. INVALID_INPUT is retained as an outer-vocabulary expectation where applicable; this thrown-failure normalizer exposes no outer result code."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P01",
+      "subrow": "array",
+      "fixturePaths": [
+        "stationRequests.invalid[2].id",
+        "stationRequests.invalid[2].json",
+        "stationReadKey"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP01MalformedRawRequestsRefuseNormalization",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Exact listed raw JSON fails normalization",
+        "No normalized StoredBytes value is returned",
+        "Every supplied operational dependency throws if called; its call count remains zero before and after normalization"
+      ],
+      "limits": [
+        "Normalization-unit refusal only. No prepare, ReadContext, ReadReply.Data, current authorization or actual profile is manufactured. INVALID_INPUT is retained as an outer-vocabulary expectation where applicable; this thrown-failure normalizer exposes no outer result code."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P01",
+      "subrow": "null-station",
+      "fixturePaths": [
+        "stationRequests.invalid[3].id",
+        "stationRequests.invalid[3].json",
+        "stationReadKey"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP01MalformedRawRequestsRefuseNormalization",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Exact listed raw JSON fails normalization",
+        "No normalized StoredBytes value is returned",
+        "Every supplied operational dependency throws if called; its call count remains zero before and after normalization"
+      ],
+      "limits": [
+        "Normalization-unit refusal only. No prepare, ReadContext, ReadReply.Data, current authorization or actual profile is manufactured. INVALID_INPUT is retained as an outer-vocabulary expectation where applicable; this thrown-failure normalizer exposes no outer result code."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P01",
+      "subrow": "numeric-station",
+      "fixturePaths": [
+        "stationRequests.invalid[4].id",
+        "stationRequests.invalid[4].json",
+        "stationReadKey"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP01MalformedRawRequestsRefuseNormalization",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Exact listed raw JSON fails normalization",
+        "No normalized StoredBytes value is returned",
+        "Every supplied operational dependency throws if called; its call count remains zero before and after normalization"
+      ],
+      "limits": [
+        "Normalization-unit refusal only. No prepare, ReadContext, ReadReply.Data, current authorization or actual profile is manufactured. INVALID_INPUT is retained as an outer-vocabulary expectation where applicable; this thrown-failure normalizer exposes no outer result code."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P01",
+      "subrow": "empty-id",
+      "fixturePaths": [
+        "stationRequests.invalid[5].id",
+        "stationRequests.invalid[5].json",
+        "stationReadKey"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP01MalformedRawRequestsRefuseNormalization",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Exact listed raw JSON fails normalization",
+        "No normalized StoredBytes value is returned",
+        "Every supplied operational dependency throws if called; its call count remains zero before and after normalization"
+      ],
+      "limits": [
+        "Normalization-unit refusal only. No prepare, ReadContext, ReadReply.Data, current authorization or actual profile is manufactured. INVALID_INPUT is retained as an outer-vocabulary expectation where applicable; this thrown-failure normalizer exposes no outer result code."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P01",
+      "subrow": "non-uuid",
+      "fixturePaths": [
+        "stationRequests.invalid[6].id",
+        "stationRequests.invalid[6].json",
+        "stationReadKey"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP01MalformedRawRequestsRefuseNormalization",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Exact listed raw JSON fails normalization",
+        "No normalized StoredBytes value is returned",
+        "Every supplied operational dependency throws if called; its call count remains zero before and after normalization"
+      ],
+      "limits": [
+        "Normalization-unit refusal only. No prepare, ReadContext, ReadReply.Data, current authorization or actual profile is manufactured. INVALID_INPUT is retained as an outer-vocabulary expectation where applicable; this thrown-failure normalizer exposes no outer result code."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P01",
+      "subrow": "extra-field",
+      "fixturePaths": [
+        "stationRequests.invalid[7].id",
+        "stationRequests.invalid[7].json",
+        "stationReadKey"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP01MalformedRawRequestsRefuseNormalization",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Exact listed raw JSON fails normalization",
+        "No normalized StoredBytes value is returned",
+        "Every supplied operational dependency throws if called; its call count remains zero before and after normalization"
+      ],
+      "limits": [
+        "Normalization-unit refusal only. No prepare, ReadContext, ReadReply.Data, current authorization or actual profile is manufactured. INVALID_INPUT is retained as an outer-vocabulary expectation where applicable; this thrown-failure normalizer exposes no outer result code."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P01",
+      "subrow": "duplicate-identical",
+      "fixturePaths": [
+        "stationRequests.invalid[8].id",
+        "stationRequests.invalid[8].json",
+        "stationReadKey"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP01MalformedRawRequestsRefuseNormalization",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Exact listed raw JSON fails normalization",
+        "No normalized StoredBytes value is returned",
+        "Every supplied operational dependency throws if called; its call count remains zero before and after normalization"
+      ],
+      "limits": [
+        "Normalization-unit refusal only. No prepare, ReadContext, ReadReply.Data, current authorization or actual profile is manufactured. INVALID_INPUT is retained as an outer-vocabulary expectation where applicable; this thrown-failure normalizer exposes no outer result code."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P01",
+      "subrow": "duplicate-different",
+      "fixturePaths": [
+        "stationRequests.invalid[9].id",
+        "stationRequests.invalid[9].json",
+        "stationReadKey"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP01MalformedRawRequestsRefuseNormalization",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Exact listed raw JSON fails normalization",
+        "No normalized StoredBytes value is returned",
+        "Every supplied operational dependency throws if called; its call count remains zero before and after normalization"
+      ],
+      "limits": [
+        "Normalization-unit refusal only. No prepare, ReadContext, ReadReply.Data, current authorization or actual profile is manufactured. INVALID_INPUT is retained as an outer-vocabulary expectation where applicable; this thrown-failure normalizer exposes no outer result code."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P01",
+      "subrow": "malformed",
+      "fixturePaths": [
+        "stationRequests.invalid[10].id",
+        "stationRequests.invalid[10].json",
+        "stationReadKey"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP01MalformedRawRequestsRefuseNormalization",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Exact listed raw JSON fails normalization",
+        "No normalized StoredBytes value is returned",
+        "Every supplied operational dependency throws if called; its call count remains zero before and after normalization"
+      ],
+      "limits": [
+        "Normalization-unit refusal only. No prepare, ReadContext, ReadReply.Data, current authorization or actual profile is manufactured. INVALID_INPUT is retained as an outer-vocabulary expectation where applicable; this thrown-failure normalizer exposes no outer result code."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P01",
+      "subrow": "invalidDomainIdScalars[0]",
+      "fixturePaths": [
+        "stationRequests.invalidDomainIdScalars[0]"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP01MalformedDomainIdsRefuseConstruction",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Construction refuses the exact listed scalar before any protected entry point",
+        "No ReadRequest is returned"
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P01",
+      "subrow": "invalidDomainIdScalars[1]",
+      "fixturePaths": [
+        "stationRequests.invalidDomainIdScalars[1]"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP01MalformedDomainIdsRefuseConstruction",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Construction refuses the exact listed scalar before any protected entry point",
+        "No ReadRequest is returned"
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P01",
+      "subrow": "invalidDomainIdScalars[2]",
+      "fixturePaths": [
+        "stationRequests.invalidDomainIdScalars[2]"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP01MalformedDomainIdsRefuseConstruction",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Construction refuses the exact listed scalar before any protected entry point",
+        "No ReadRequest is returned"
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P02",
+      "subrow": "qualifiedLegacy",
+      "fixturePaths": [
+        "profileResponses.qualifiedLegacy"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP02BooleanResponseCodecRefusesFallbacks",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "returnedBoolean": false
+        }
+      ],
+      "limits": [
+        "Codec names do not qualify a stock profile, permission or actual ReadReply."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P02",
+      "subrow": "qualifiedNormalized",
+      "fixturePaths": [
+        "profileResponses.qualifiedNormalized"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP02BooleanResponseCodecRefusesFallbacks",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "returnedBoolean": true
+        }
+      ],
+      "limits": [
+        "Codec names do not qualify a stock profile, permission or actual ReadReply."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P02",
+      "subrow": "version-1",
+      "fixturePaths": [
+        "profileResponses.invalid[0].id",
+        "profileResponses.invalid[0].json"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP02BooleanResponseCodecRefusesFallbacks",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Decoding the exact listed response fails",
+        "No Boolean is returned; neither false nor true substitutes for failure"
+      ],
+      "limits": [
+        "No particular decoder exception class, response-extra strictness or outer status is asserted."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P02",
+      "subrow": "version-3",
+      "fixturePaths": [
+        "profileResponses.invalid[1].id",
+        "profileResponses.invalid[1].json"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP02BooleanResponseCodecRefusesFallbacks",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Decoding the exact listed response fails",
+        "No Boolean is returned; neither false nor true substitutes for failure"
+      ],
+      "limits": [
+        "No particular decoder exception class, response-extra strictness or outer status is asserted."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P02",
+      "subrow": "missing-version",
+      "fixturePaths": [
+        "profileResponses.invalid[2].id",
+        "profileResponses.invalid[2].json"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP02BooleanResponseCodecRefusesFallbacks",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Decoding the exact listed response fails",
+        "No Boolean is returned; neither false nor true substitutes for failure"
+      ],
+      "limits": [
+        "No particular decoder exception class, response-extra strictness or outer status is asserted."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P02",
+      "subrow": "missing-normalized",
+      "fixturePaths": [
+        "profileResponses.invalid[3].id",
+        "profileResponses.invalid[3].json"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP02BooleanResponseCodecRefusesFallbacks",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Decoding the exact listed response fails",
+        "No Boolean is returned; neither false nor true substitutes for failure"
+      ],
+      "limits": [
+        "No particular decoder exception class, response-extra strictness or outer status is asserted."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P02",
+      "subrow": "null-normalized",
+      "fixturePaths": [
+        "profileResponses.invalid[4].id",
+        "profileResponses.invalid[4].json"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP02BooleanResponseCodecRefusesFallbacks",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Decoding the exact listed response fails",
+        "No Boolean is returned; neither false nor true substitutes for failure"
+      ],
+      "limits": [
+        "No particular decoder exception class, response-extra strictness or outer status is asserted."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P02",
+      "subrow": "string-normalized",
+      "fixturePaths": [
+        "profileResponses.invalid[5].id",
+        "profileResponses.invalid[5].json"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP02BooleanResponseCodecRefusesFallbacks",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Decoding the exact listed response fails",
+        "No Boolean is returned; neither false nor true substitutes for failure"
+      ],
+      "limits": [
+        "No particular decoder exception class, response-extra strictness or outer status is asserted."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P02",
+      "subrow": "number-normalized",
+      "fixturePaths": [
+        "profileResponses.invalid[6].id",
+        "profileResponses.invalid[6].json"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP02BooleanResponseCodecRefusesFallbacks",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Decoding the exact listed response fails",
+        "No Boolean is returned; neither false nor true substitutes for failure"
+      ],
+      "limits": [
+        "No particular decoder exception class, response-extra strictness or outer status is asserted."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P02",
+      "subrow": "non-object",
+      "fixturePaths": [
+        "profileResponses.invalid[7].id",
+        "profileResponses.invalid[7].json"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP02BooleanResponseCodecRefusesFallbacks",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Decoding the exact listed response fails",
+        "No Boolean is returned; neither false nor true substitutes for failure"
+      ],
+      "limits": [
+        "No particular decoder exception class, response-extra strictness or outer status is asserted."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P02",
+      "subrow": "malformed",
+      "fixturePaths": [
+        "profileResponses.invalid[8].id",
+        "profileResponses.invalid[8].json"
+      ],
+      "method": "com.ukkera.pos.inventory.store.independent.kitchenrouting.KitchenRoutingStockFrozenSlicesTest.krtP02BooleanResponseCodecRefusesFallbacks",
+      "source": "apps/pos/adapters/inventory-store/src/commonTest/kotlin/com/ukkera/pos/inventory/store/independent/kitchenrouting/KitchenRoutingStockFrozenSlicesTest.kt",
+      "assertions": [
+        "Decoding the exact listed response fails",
+        "No Boolean is returned; neither false nor true substitutes for failure"
+      ],
+      "limits": [
+        "No particular decoder exception class, response-extra strictness or outer status is asserted."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P03",
+      "subrow": "KRT-P03-legacy-START",
+      "fixturePaths": [
+        "commandCases[0]",
+        "profiles.legacy",
+        "taskCoordinates"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP03FoodProfilesPreserveWholePortionCoordinates",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        "MutationRequest.operationId equals the exact row operation ID",
+        "MutationRequest.command equals the independently listed name/version",
+        "Decoded Station type",
+        {
+          "decodedStationFields": [
+            "orderId",
+            "expectedOrderRevision",
+            "portionId",
+            "expectedPortionRevision",
+            "stationId",
+            "action",
+            "confirmationId",
+            "returnDisposition"
+          ]
+        },
+        {
+          "frozenTaskTupleAlignmentFields": [
+            "orderId",
+            "portionId",
+            "stationId",
+            "orderStorageRevision",
+            "preparationDomainRevision"
+          ]
+        }
+      ],
+      "limits": [
+        "Null confirmationId/returnDisposition remain exact nulls. Task ID, quantity and decoy revisions are retained in the fixture but are not Station constructor arguments. The tuple check is only frozen-input alignment, not an actual displayed task/transition. No discriminator, canonical saved-body golden, scope, original actor, current permission, persistence or RPC oracle is added."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P03",
+      "subrow": "KRT-P03-legacy-READY",
+      "fixturePaths": [
+        "commandCases[1]",
+        "profiles.legacy",
+        "taskCoordinates"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP03FoodProfilesPreserveWholePortionCoordinates",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        "MutationRequest.operationId equals the exact row operation ID",
+        "MutationRequest.command equals the independently listed name/version",
+        "Decoded Station type",
+        {
+          "decodedStationFields": [
+            "orderId",
+            "expectedOrderRevision",
+            "portionId",
+            "expectedPortionRevision",
+            "stationId",
+            "action",
+            "confirmationId",
+            "returnDisposition"
+          ]
+        },
+        {
+          "frozenTaskTupleAlignmentFields": [
+            "orderId",
+            "portionId",
+            "stationId",
+            "orderStorageRevision",
+            "preparationDomainRevision"
+          ]
+        }
+      ],
+      "limits": [
+        "Null confirmationId/returnDisposition remain exact nulls. Task ID, quantity and decoy revisions are retained in the fixture but are not Station constructor arguments. The tuple check is only frozen-input alignment, not an actual displayed task/transition. No discriminator, canonical saved-body golden, scope, original actor, current permission, persistence or RPC oracle is added."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P03",
+      "subrow": "KRT-P03-normalized-START",
+      "fixturePaths": [
+        "commandCases[2]",
+        "profiles.normalized",
+        "taskCoordinates"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP03FoodProfilesPreserveWholePortionCoordinates",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        "MutationRequest.operationId equals the exact row operation ID",
+        "MutationRequest.command equals the independently listed name/version",
+        "Decoded Preparation wrapper and inner Station type",
+        {
+          "decodedStationFields": [
+            "orderId",
+            "expectedOrderRevision",
+            "portionId",
+            "expectedPortionRevision",
+            "stationId",
+            "action",
+            "confirmationId",
+            "returnDisposition"
+          ]
+        },
+        {
+          "frozenTaskTupleAlignmentFields": [
+            "orderId",
+            "portionId",
+            "stationId",
+            "orderStorageRevision",
+            "preparationDomainRevision"
+          ]
+        }
+      ],
+      "limits": [
+        "Null confirmationId/returnDisposition remain exact nulls. Task ID, quantity and decoy revisions are retained in the fixture but are not Station constructor arguments. The tuple check is only frozen-input alignment, not an actual displayed task/transition. No discriminator, canonical saved-body golden, scope, original actor, current permission, persistence or RPC oracle is added."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P03",
+      "subrow": "KRT-P03-normalized-READY",
+      "fixturePaths": [
+        "commandCases[3]",
+        "profiles.normalized",
+        "taskCoordinates"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP03FoodProfilesPreserveWholePortionCoordinates",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        "MutationRequest.operationId equals the exact row operation ID",
+        "MutationRequest.command equals the independently listed name/version",
+        "Decoded Preparation wrapper and inner Station type",
+        {
+          "decodedStationFields": [
+            "orderId",
+            "expectedOrderRevision",
+            "portionId",
+            "expectedPortionRevision",
+            "stationId",
+            "action",
+            "confirmationId",
+            "returnDisposition"
+          ]
+        },
+        {
+          "frozenTaskTupleAlignmentFields": [
+            "orderId",
+            "portionId",
+            "stationId",
+            "orderStorageRevision",
+            "preparationDomainRevision"
+          ]
+        }
+      ],
+      "limits": [
+        "Null confirmationId/returnDisposition remain exact nulls. Task ID, quantity and decoy revisions are retained in the fixture but are not Station constructor arguments. The tuple check is only frozen-input alignment, not an actual displayed task/transition. No discriminator, canonical saved-body golden, scope, original actor, current permission, persistence or RPC oracle is added."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P03",
+      "subrow": "profiles-remain-distinct",
+      "fixturePaths": [
+        "profiles.legacy",
+        "profiles.normalized"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP03FoodProfilesPreserveWholePortionCoordinates",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        "The actual legacy and normalized CommandKeys differ"
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P04",
+      "subrow": "targets-omitted",
+      "fixturePaths": [
+        "grantDefaults"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP04AssignmentTargetBoundsAndOmittedDefaults",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "representedGrantFields": [
+            "permission",
+            "scope",
+            "effect",
+            "limits",
+            "ownerAccess",
+            "namedSubjectId",
+            "targetIds",
+            "delegationCeiling"
+          ]
+        }
+      ],
+      "limits": [
+        "Representability/refusal only; neither null nor any constructed grant establishes explicit current Master authorization. Every supplied maximum/oversize ID is copied exactly from the freeze, not generated."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P04",
+      "subrow": "targets-null",
+      "fixturePaths": [
+        "grantDefaults"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP04AssignmentTargetBoundsAndOmittedDefaults",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "representedGrantFields": [
+            "permission",
+            "scope",
+            "effect",
+            "limits",
+            "ownerAccess",
+            "namedSubjectId",
+            "targetIds",
+            "delegationCeiling"
+          ]
+        }
+      ],
+      "limits": [
+        "Representability/refusal only; neither null nor any constructed grant establishes explicit current Master authorization. Every supplied maximum/oversize ID is copied exactly from the freeze, not generated."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P04",
+      "subrow": "targets-one",
+      "fixturePaths": [
+        "grantDefaults",
+        "targets.one"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP04AssignmentTargetBoundsAndOmittedDefaults",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "representedGrantFields": [
+            "permission",
+            "scope",
+            "effect",
+            "limits",
+            "ownerAccess",
+            "namedSubjectId",
+            "targetIds",
+            "delegationCeiling"
+          ]
+        },
+        {
+          "targetCount": 1
+        }
+      ],
+      "limits": [
+        "Representability/refusal only; neither null nor any constructed grant establishes explicit current Master authorization. Every supplied maximum/oversize ID is copied exactly from the freeze, not generated."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P04",
+      "subrow": "targets-maximum",
+      "fixturePaths": [
+        "grantDefaults",
+        "targets.maximum"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP04AssignmentTargetBoundsAndOmittedDefaults",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "representedGrantFields": [
+            "permission",
+            "scope",
+            "effect",
+            "limits",
+            "ownerAccess",
+            "namedSubjectId",
+            "targetIds",
+            "delegationCeiling"
+          ]
+        },
+        {
+          "targetCount": 256
+        }
+      ],
+      "limits": [
+        "Representability/refusal only; neither null nor any constructed grant establishes explicit current Master authorization. Every supplied maximum/oversize ID is copied exactly from the freeze, not generated."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P04",
+      "subrow": "targets-empty",
+      "fixturePaths": [
+        "grantDefaults",
+        "targets.empty"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP04AssignmentTargetBoundsAndOmittedDefaults",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        "Constructor refuses the exact supplied set",
+        "No PermissionGrant is returned"
+      ],
+      "limits": [
+        "Representability/refusal only; neither null nor any constructed grant establishes explicit current Master authorization. Every supplied maximum/oversize ID is copied exactly from the freeze, not generated."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P04",
+      "subrow": "targets-oversize",
+      "fixturePaths": [
+        "grantDefaults",
+        "targets.oversize"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP04AssignmentTargetBoundsAndOmittedDefaults",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        "Constructor refuses the exact supplied set",
+        "No PermissionGrant is returned"
+      ],
+      "limits": [
+        "Representability/refusal only; neither null nor any constructed grant establishes explicit current Master authorization. Every supplied maximum/oversize ID is copied exactly from the freeze, not generated."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P04",
+      "subrow": "station-A-allow",
+      "fixturePaths": [
+        "permissionVariants[0]",
+        "grantDefaults",
+        "scopeA"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP04AssignmentVariantsRemainOnlyConstructorInputs",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "representedGrantFields": [
+            "permission",
+            "scope",
+            "effect",
+            "limits",
+            "ownerAccess",
+            "namedSubjectId",
+            "targetIds",
+            "delegationCeiling"
+          ]
+        }
+      ],
+      "limits": [
+        "ALLOW/DENY, other station/tenant and named employee are only preserved constructor inputs. No eligibility/current-denial predicate is exercised."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P04",
+      "subrow": "no-explicit-targets",
+      "fixturePaths": [
+        "permissionVariants[1]",
+        "grantDefaults",
+        "scopeA"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP04AssignmentVariantsRemainOnlyConstructorInputs",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "representedGrantFields": [
+            "permission",
+            "scope",
+            "effect",
+            "limits",
+            "ownerAccess",
+            "namedSubjectId",
+            "targetIds",
+            "delegationCeiling"
+          ]
+        }
+      ],
+      "limits": [
+        "ALLOW/DENY, other station/tenant and named employee are only preserved constructor inputs. No eligibility/current-denial predicate is exercised."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P04",
+      "subrow": "other-station",
+      "fixturePaths": [
+        "permissionVariants[2]",
+        "grantDefaults",
+        "scopeA"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP04AssignmentVariantsRemainOnlyConstructorInputs",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "representedGrantFields": [
+            "permission",
+            "scope",
+            "effect",
+            "limits",
+            "ownerAccess",
+            "namedSubjectId",
+            "targetIds",
+            "delegationCeiling"
+          ]
+        }
+      ],
+      "limits": [
+        "ALLOW/DENY, other station/tenant and named employee are only preserved constructor inputs. No eligibility/current-denial predicate is exercised."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P04",
+      "subrow": "wrong-employee",
+      "fixturePaths": [
+        "permissionVariants[3]",
+        "grantDefaults",
+        "scopeA"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP04AssignmentVariantsRemainOnlyConstructorInputs",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "representedGrantFields": [
+            "permission",
+            "scope",
+            "effect",
+            "limits",
+            "ownerAccess",
+            "namedSubjectId",
+            "targetIds",
+            "delegationCeiling"
+          ]
+        }
+      ],
+      "limits": [
+        "ALLOW/DENY, other station/tenant and named employee are only preserved constructor inputs. No eligibility/current-denial predicate is exercised."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P04",
+      "subrow": "other-branch",
+      "fixturePaths": [
+        "permissionVariants[4]",
+        "grantDefaults",
+        "scopeB"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP04AssignmentVariantsRemainOnlyConstructorInputs",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "representedGrantFields": [
+            "permission",
+            "scope",
+            "effect",
+            "limits",
+            "ownerAccess",
+            "namedSubjectId",
+            "targetIds",
+            "delegationCeiling"
+          ]
+        }
+      ],
+      "limits": [
+        "ALLOW/DENY, other station/tenant and named employee are only preserved constructor inputs. No eligibility/current-denial predicate is exercised."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P04",
+      "subrow": "other-company",
+      "fixturePaths": [
+        "permissionVariants[5]",
+        "grantDefaults",
+        "scopeOtherCompany"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP04AssignmentVariantsRemainOnlyConstructorInputs",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "representedGrantFields": [
+            "permission",
+            "scope",
+            "effect",
+            "limits",
+            "ownerAccess",
+            "namedSubjectId",
+            "targetIds",
+            "delegationCeiling"
+          ]
+        }
+      ],
+      "limits": [
+        "ALLOW/DENY, other station/tenant and named employee are only preserved constructor inputs. No eligibility/current-denial predicate is exercised."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P04",
+      "subrow": "matching-deny",
+      "fixturePaths": [
+        "permissionVariants[6]",
+        "grantDefaults",
+        "scopeA"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP04AssignmentVariantsRemainOnlyConstructorInputs",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "representedGrantFields": [
+            "permission",
+            "scope",
+            "effect",
+            "limits",
+            "ownerAccess",
+            "namedSubjectId",
+            "targetIds",
+            "delegationCeiling"
+          ]
+        }
+      ],
+      "limits": [
+        "ALLOW/DENY, other station/tenant and named employee are only preserved constructor inputs. No eligibility/current-denial predicate is exercised."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P05",
+      "subrow": "A1",
+      "fixturePaths": [
+        "queryDigestInputs[0]",
+        "scopeA",
+        "stationRequests.stationA",
+        "queryDigestOracle.syntax"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP05QueryDigestSyntaxAndFrozenRelationsOnly",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "syntax": "^[0-9a-f]{64}$"
+        }
+      ],
+      "limits": [
+        "The existing queryDigest is called separately for every row. No duplicated SHA algorithm or independently fixed digest golden is supplied; no handler or authorization proof is asserted."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P05",
+      "subrow": "A2",
+      "fixturePaths": [
+        "queryDigestInputs[1]",
+        "scopeA",
+        "stationRequests.stationA",
+        "queryDigestOracle.syntax"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP05QueryDigestSyntaxAndFrozenRelationsOnly",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "syntax": "^[0-9a-f]{64}$"
+        }
+      ],
+      "limits": [
+        "The existing queryDigest is called separately for every row. No duplicated SHA algorithm or independently fixed digest golden is supplied; no handler or authorization proof is asserted."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P05",
+      "subrow": "B-station",
+      "fixturePaths": [
+        "queryDigestInputs[2]",
+        "scopeA",
+        "stationRequests.stationB",
+        "queryDigestOracle.syntax"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP05QueryDigestSyntaxAndFrozenRelationsOnly",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "syntax": "^[0-9a-f]{64}$"
+        }
+      ],
+      "limits": [
+        "The existing queryDigest is called separately for every row. No duplicated SHA algorithm or independently fixed digest golden is supplied; no handler or authorization proof is asserted."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P05",
+      "subrow": "B-actor",
+      "fixturePaths": [
+        "queryDigestInputs[3]",
+        "scopeA",
+        "stationRequests.stationA",
+        "queryDigestOracle.syntax"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP05QueryDigestSyntaxAndFrozenRelationsOnly",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "syntax": "^[0-9a-f]{64}$"
+        }
+      ],
+      "limits": [
+        "The existing queryDigest is called separately for every row. No duplicated SHA algorithm or independently fixed digest golden is supplied; no handler or authorization proof is asserted."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P05",
+      "subrow": "B-branch",
+      "fixturePaths": [
+        "queryDigestInputs[4]",
+        "scopeB",
+        "stationRequests.stationA",
+        "queryDigestOracle.syntax"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP05QueryDigestSyntaxAndFrozenRelationsOnly",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "syntax": "^[0-9a-f]{64}$"
+        }
+      ],
+      "limits": [
+        "The existing queryDigest is called separately for every row. No duplicated SHA algorithm or independently fixed digest golden is supplied; no handler or authorization proof is asserted."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P05",
+      "subrow": "B-company",
+      "fixturePaths": [
+        "queryDigestInputs[5]",
+        "scopeOtherCompany",
+        "stationRequests.stationA",
+        "queryDigestOracle.syntax"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP05QueryDigestSyntaxAndFrozenRelationsOnly",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "syntax": "^[0-9a-f]{64}$"
+        }
+      ],
+      "limits": [
+        "The existing queryDigest is called separately for every row. No duplicated SHA algorithm or independently fixed digest golden is supplied; no handler or authorization proof is asserted."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P05",
+      "subrow": "key-version-1",
+      "fixturePaths": [
+        "queryDigestInputs[6]",
+        "scopeA",
+        "stationRequests.stationA",
+        "queryDigestOracle.syntax"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP05QueryDigestSyntaxAndFrozenRelationsOnly",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "syntax": "^[0-9a-f]{64}$"
+        }
+      ],
+      "limits": [
+        "The existing queryDigest is called separately for every row. No duplicated SHA algorithm or independently fixed digest golden is supplied; no handler or authorization proof is asserted."
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P05",
+      "subrow": "A1-equals-A2",
+      "fixturePaths": [
+        "queryDigestOracle.equals"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP05QueryDigestSyntaxAndFrozenRelationsOnly",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "equalDigests": [
+            "A1",
+            "A2"
+          ]
+        }
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P05",
+      "subrow": "B-station-differs-from-A1",
+      "fixturePaths": [
+        "queryDigestOracle.differsFromA1"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP05QueryDigestSyntaxAndFrozenRelationsOnly",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "differentDigests": [
+            "A1",
+            "B-station"
+          ]
+        }
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P05",
+      "subrow": "B-actor-differs-from-A1",
+      "fixturePaths": [
+        "queryDigestOracle.differsFromA1"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP05QueryDigestSyntaxAndFrozenRelationsOnly",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "differentDigests": [
+            "A1",
+            "B-actor"
+          ]
+        }
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P05",
+      "subrow": "B-branch-differs-from-A1",
+      "fixturePaths": [
+        "queryDigestOracle.differsFromA1"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP05QueryDigestSyntaxAndFrozenRelationsOnly",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "differentDigests": [
+            "A1",
+            "B-branch"
+          ]
+        }
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P05",
+      "subrow": "B-company-differs-from-A1",
+      "fixturePaths": [
+        "queryDigestOracle.differsFromA1"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP05QueryDigestSyntaxAndFrozenRelationsOnly",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "differentDigests": [
+            "A1",
+            "B-company"
+          ]
+        }
+      ],
+      "result": "PASS_UNIT_SLICE"
+    },
+    {
+      "caseId": "KRT-P05",
+      "subrow": "key-version-1-differs-from-A1",
+      "fixturePaths": [
+        "queryDigestOracle.differsFromA1"
+      ],
+      "method": "com.ukkera.pos.app.gateway.independent.kitchenrouting.KitchenRoutingValuesFrozenSlicesTest.krtP05QueryDigestSyntaxAndFrozenRelationsOnly",
+      "source": "apps/pos/adapters/app-gateway/src/commonTest/kotlin/com/ukkera/pos/app/gateway/independent/kitchenrouting/KitchenRoutingValuesFrozenSlicesTest.kt",
+      "assertions": [
+        {
+          "differentDigests": [
+            "A1",
+            "key-version-1"
+          ]
+        }
+      ],
+      "result": "PASS_UNIT_SLICE"
+    }
+  ],
+  "blockedOrUnobservedPortions": [
+    {
+      "caseId": "KRT-P01",
+      "assertion": "Outer INVALID_INPUT refusal vocabulary, wherever declared; actual protected profile/read/default-branch effects",
+      "status": "BLOCKED_NOT_RUN",
+      "reason": "The allowed registered normalize entry returns normalized bytes or throws. No genuine public status/ReadContext/authority/profile fixture is supplied or constructed."
+    },
+    {
+      "caseId": "KRT-P03",
+      "assertion": "Actual displayed task correspondence and absence of extra task/quantity in a durable original body",
+      "status": "BLOCKED_NOT_RUN",
+      "reason": "The typed Station and Preparation declarations bind only their fixed fields; no real task, durable body or staging observer is supplied. The task fixture tuple is compared only as input alignment."
+    },
+    {
+      "caseId": "KRT-P04",
+      "assertion": "Current eligibility, deny/target/subject/tenant enforcement",
+      "status": "BLOCKED_NOT_RUN",
+      "reason": "P04 is only a public PermissionGrant constructor case. These authority obligations are retained in the unaccepted I01 family."
+    },
+    {
+      "caseId": "KRT-P05",
+      "assertion": "Handler copying/binding the correct digest and current authorization",
+      "status": "BLOCKED_NOT_RUN",
+      "reason": "The frozen oracle explicitly has handlerAuthorityProof=false and fixedIndependentGolden=null."
+    }
+  ],
+  "retainedUnaccepted": [
+    {
+      "caseId": "KRT-S01",
+      "state": "UNACCEPTED_BLOCKED_NOT_RUN",
+      "wired": false,
+      "executed": false,
+      "reason": "Not released for harness/execution by this FREEZE.json; no fixture body or expectation used in this harness."
+    },
+    {
+      "caseId": "KRT-S02",
+      "state": "UNACCEPTED_BLOCKED_NOT_RUN",
+      "wired": false,
+      "executed": false,
+      "reason": "Not released for harness/execution by this FREEZE.json; no fixture body or expectation used in this harness."
+    },
+    {
+      "caseId": "KRT-S03",
+      "state": "UNACCEPTED_BLOCKED_NOT_RUN",
+      "wired": false,
+      "executed": false,
+      "reason": "Not released for harness/execution by this FREEZE.json; no fixture body or expectation used in this harness."
+    },
+    {
+      "caseId": "KRT-B01",
+      "state": "UNACCEPTED_BLOCKED_NOT_RUN",
+      "wired": false,
+      "executed": false,
+      "reason": "Not released for harness/execution by this FREEZE.json; no fixture body or expectation used in this harness."
+    },
+    {
+      "caseId": "KRT-I01",
+      "state": "UNACCEPTED_BLOCKED_NOT_RUN",
+      "wired": false,
+      "executed": false,
+      "reason": "Not released for harness/execution by this FREEZE.json; no fixture body or expectation used in this harness."
+    },
+    {
+      "caseId": "KRT-I02",
+      "state": "UNACCEPTED_BLOCKED_NOT_RUN",
+      "wired": false,
+      "executed": false,
+      "reason": "Not released for harness/execution by this FREEZE.json; no fixture body or expectation used in this harness."
+    }
+  ]
+}

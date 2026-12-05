@@ -1,0 +1,84 @@
+{
+  "schema": "pos-setup-terminal-denial-supporting-execution/v1",
+  "base_revision": "418792d2c8c4a7914d91f10d1e8de0afd13bd3bf",
+  "working_patch": true,
+  "started_at_utc": "2026-11-11T09:52:16.848826+00:00",
+  "finished_at_utc": "2026-11-11T09:53:31.471083+00:00",
+  "command": [
+    "./gradlew",
+    ":ui:app:jvmTest",
+    "--tests",
+    "com.ukkera.pos.app.independent.sessionterminalcleanupv1.DocumentCleanupFrozenLifecycleSlicesTest",
+    "--tests",
+    "com.ukkera.pos.app.independent.setupcheckpointrowsv1.LocalSetupClosureRetainedDraftSupportingTest",
+    "--console=plain"
+  ],
+  "terminal_status": 0,
+  "build_result": "BUILD SUCCESSFUL in 1m 12s",
+  "total": {
+    "tests": 20,
+    "passed": 20,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "name": "DocumentCleanupFrozenLifecycleSlicesTest[jvm]",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_file": "TEST-com.ukkera.pos.app.independent.sessionterminalcleanupv1.DocumentCleanupFrozenLifecycleSlicesTest.xml",
+      "xml_sha256": "e958c1216ef4637f588bcc5f83d36590826b0ea3b0b25c69a347d134b7536fea",
+      "methods": [
+        "stcS15L1_partialReleaseDoesNotEstablishConfirmedCleanup[jvm]",
+        "stcS15L1_indeterminateOutcomeRetainsTheOriginalHolder[jvm]",
+        "stcS15L1_conclusiveCloseRemovesOnlyItsCleanupObligation[jvm]",
+        "stcS15L1_failedOutputCleanupBlocksSuccessorPresentationUntilConclusiveRetry[jvm]",
+        "stcS15L1_heldCloseCannotReportCompletionAndDuplicateRetirementKeepsItPending[jvm]",
+        "stcS15L1_failureBeforeReleaseRemainsUnconfirmedUntilSafeRetry[jvm]"
+      ]
+    },
+    {
+      "name": "LocalSetupClosureRetainedDraftSupportingTest[jvm]",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_file": "TEST-com.ukkera.pos.app.independent.setupcheckpointrowsv1.LocalSetupClosureRetainedDraftSupportingTest.xml",
+      "xml_sha256": "ae22057993b30bc6bdfccaa2422bae6ea9ed336fe226f4a245fd3b6bfe6c6f83",
+      "methods": [
+        "pendingKeepsTheSameOperationAndDraftsAndUnknownCommittedRowIsStorageUncertain[jvm]",
+        "stcS10ResultAcknowledgementSessionEndedRetiresPrivateSetupState[jvm]",
+        "optionalCheckpointReadFailureDoesNotEraseRecoveredRowsOrDrafts[jvm]",
+        "committedCompletionClearsOnlyItsDraftSetAndRejectedCompletionPreservesDrafts[jvm]",
+        "stcS10CheckpointSessionEndedRetiresTheEntirePrivateSetupPresentation[jvm]",
+        "stcDelayedCancelledReplyCannotPublishIntoReactivatedSetupOrClearItsWork[jvm]",
+        "stcS10UnresolvedSessionEndedRetiresAndRetainsTheExactOriginal[jvm]",
+        "stcRetirementClearsPrivateSetupProjectionAndRejectsRetiredCallbacks[jvm]",
+        "stcS10OrdinaryCheckpointDenialPreservesTheUnrelatedCurrentSessionAndDraft[jvm]",
+        "recoveredOlderCompletionPreservesChangedPartitionsAndClearsOnlyExactMatches[jvm]",
+        "stcS10NotStagedSessionEndedRetiresBeforeAdoptingTheResponse[jvm]",
+        "explicitReloadReplacesDraftsWhileAutomaticCommittedRefreshPreservesThem[jvm]",
+        "stcS10RecoverySessionEndedRetiresWithoutReplacingThePendingOriginal[jvm]",
+        "stcStaleNavigationCannotDispatchSetupOrEditItsManifest[jvm]"
+      ]
+    }
+  ],
+  "preexecution_binding": "frozen-setup-denial-harness-binding.json",
+  "unchanged_production_source_sha256": {
+    "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt": "661f8d3f9474db61d903d95303a42debd72a43a1c1b9ef1f67ec0d1d5722b1dd",
+    "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodHandler.kt": "f3316bdb8684c5b78b539984b8068d1c47c46b45c65333b95cc9e917477449d1",
+    "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidOwnedInstallationWork.kt": "77d58353619fe11164e8d50efe64f86defb8af7736162f01992722dbcd2f0ced",
+    "apps/pos/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalPurchasingDocumentFiles.kt": "0391cee573adbec58f2651a2854da31f81ed3fa5250a724e70f4b9cdcf68f625",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalSetupClosureController.kt": "c78665f50235b385b43aef10f10f3c3124210a81fa27eb61939d741566013f8f",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt": "fb3df3dc5972f91f999881e527f76fb81bb44d5dd668fd9685c8f2664419b6c6",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraRuntime.kt": "0bc3f241a4e3c9803592908a55063ccfa4085f4de0fe9ac15e6c3f57071d5e99",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalSetupClosureScreen.kt": "e293269302ca5d214e8e3595a84af0a5273250af7ac9d6793407d73df6ca41c0",
+    "apps/pos/ui/app/src/iosMain/kotlin/com/ukkera/pos/app/files/IosLocalPurchasingDocumentFiles.kt": "b5ce08e43c8fcd722580bfb5c157d5528fd164d81e01daa5015c9a3a5e50a171",
+    "apps/pos/ui/app/src/jvmMain/kotlin/com/ukkera/pos/app/files/DesktopLocalPurchasingDocumentFiles.kt": "7138ed0781454ad46e2ca1e5799892bbc1ad00fb4ac2b5476edbca87f8931d0e",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalPurchasingDocumentCleanup.kt": "784c18d86a26705ac58e401b63b3d9972de45efe4ed849fa19029eefdecd290a"
+  },
+  "limits": "Six implementer supporting L1 setup presentation slices: checkpoint read, NotStaged, Unresolved, pending-original lookup and result acknowledgement SESSION_ENDED; ordinary DENIED preserves unrelated current session/draft. Real runtime/controller with controlled gateway/session DATA. Not Master authorization, native teardown, persisted business-result preservation or full STC-S10 qualification. Original existing assertions and frozen files unchanged."
+}

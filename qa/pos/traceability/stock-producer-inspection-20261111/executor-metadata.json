@@ -1,0 +1,11 @@
+{
+  "result": "SIGNED_STOCK_PRODUCER_INSPECTION_PAIR_NOT_EXECUTED",
+  "source_revision": "ec18aa3d88b0798fb193fe1509dfb3936b57667a",
+  "working_tree_dirty": false,
+  "apk": "ukkera-pos-runtime-tests.apk",
+  "apk_bytes": 5406403,
+  "apk_sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+  "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+  "build_command": ":apps:android-runtime-tests:assembleLocalTesting",
+  "limits": "The actual original read retains the root inspection from its normally completed full producer traversal, performs the same complete direct-source checks and exact identity/journalHash/normalized/result comparison, then returns that same inspection instead of rerunning the entire identical root traversal. No proof crosses calls or loans. Includes the prior per-projection bounded immutable producer scope; current rows/claims/ranges/selected writes and authorization remain. No stored format, native authority/custody, frozen executor/assertion or original unsplit shared30000-ms native budget changes. No exit cause or financial fix established. Preserve the observed durable original/application, unknown finalization identity and all earlier unresolved originals. Independent source/semantic qualification and whole financial/platform/Epic/owner acceptance remain open. Packaging is not native qualification, independent review or owner acceptance."
+}

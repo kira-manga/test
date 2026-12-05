@@ -162,7 +162,7 @@ private suspend fun requireEarlierFoodFinancialSource(command: RuntimeHistorical
     when (val original = source.original) {
         is RetainedOriginalV2.Streamed -> {
             val identity = original.evidence.identity
-            check(identity.producer.command == StockStreamingCommandsV2.FOOD && identity.scope == command.scope &&
+            check(identity.producer.command in StockStreamingCommandsV2.foodWriters && identity.scope == command.scope &&
                 identity.assignmentId == currentAssignment && identity.authorityEpoch == currentEpoch && identity.sequence < currentSequence &&
                 identity.producer.operationId != command.operationId && command.earlierOriginal(identity.producer.operationId) === source.original)
         }

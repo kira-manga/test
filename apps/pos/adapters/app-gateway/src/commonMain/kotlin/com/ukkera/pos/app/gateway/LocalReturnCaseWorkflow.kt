@@ -10,6 +10,7 @@ import kotlinx.coroutines.CancellationException
 /** Legal intake, original receipt lookup and financial visibility are distinct production reads. */
 internal suspend fun returnCaseWorkflow(access: GatewayAccess, query: LocalWorkflowQuery): LocalWorkflowPage {
     if (query.reference?.kind in customerReceiptRecordKinds || isCustomerReceiptSearch(query.search)) return customerReceiptWorkflow(access, query)
+    if (query.reference?.kind in immutableDocumentRecordKinds || isImmutableDocumentSearch(query.search)) return immutableDocumentWorkflow(access, query)
     val section = query.returns?.section ?: invalid()
     val ref = query.reference
     if (ref?.kind == LocalRecordKind.RETURN_CASE_HISTORY) {
@@ -25,6 +26,9 @@ internal suspend fun returnCaseWorkflow(access: GatewayAccess, query: LocalWorkf
         val caseId = ref.parentId ?: invalid()
         if (ref.revision != null) invalid()
         return returnStockWorkflow(access, query, caseId, ref.id)
+    }
+    if (ref?.kind == LocalRecordKind.DEPOSIT) {
+        return depositDetailWorkflow(access, query, ref.id)
     }
     if (ref?.kind in setOf(LocalRecordKind.SALE, LocalRecordKind.RETURN_RECEIPT_PORTION) ||
         ref == null && section == LocalReturnSection.RECEIPTS) return returnReceiptWorkflow(access, query)

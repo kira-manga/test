@@ -301,7 +301,7 @@ public class StockReadCapture internal constructor(private val access: StockRela
         stockSqlRequireV2(!discarded && actual.size == expected.size && actual.all { change -> expected.any {
             it.key == change.key && change.expectedRevision == null && it.schema == change.schema && it.payload == change.payload
         } })
-        // Reopen every literal point and every fixed SQL range on this SAME loan before effects.
+        // Reopen every literal point and fixed range on this SAME loan before effects.
         val decoded = sources.values.map { (RetainedCommandFramesV2.decode(it) as RetainedCommandFrameV2.Source).value }
         for (source in decoded) when (source) {
             is StreamedSourceObservationV2.Current -> {
@@ -316,7 +316,7 @@ public class StockReadCapture internal constructor(private val access: StockRela
                 val chain = StockRangeChainV2(source.query)
                 var cursor: StockPageCursor? = null
                 do {
-                    val page = dao.page(source.query, cursor)
+                    val page = access.revalidateCapturedPage(source.query, cursor)
                     for (row in page.records) {
                         val bytes = RetainedCommandFramesV2.encode(RetainedCommandFrameV2.Source(StreamedSourceObservationV2.StockMember(source.query, chain.count, row)))
                         stockSqlRequireV2(sources[RetainedCommandFramesV2.key(RetainedCommandFrameV2.Source(StreamedSourceObservationV2.StockMember(source.query, chain.count, row)))]?.contentEquals(bytes) == true)

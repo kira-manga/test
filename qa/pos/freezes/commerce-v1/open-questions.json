@@ -1,0 +1,149 @@
+{
+  "version": "commerce-v1",
+  "questions": [
+    {
+      "id": "CQ-PUBLIC-BINDING",
+      "category": "contract/wiring",
+      "question": "Lead must assign behavior-only local procedure/DTO/error/query bindings and actual composite transaction boundaries before execution; blueprint names are semantic candidates, not implementation-derived endpoints.",
+      "safe_boundary": "No weakening: map unchanged inputs/effects; if semantics differ or unsupported, record BLOCKED/FAIL and request separately designed revision."
+    },
+    {
+      "id": "CQ-CLOSE-DISPOSITION",
+      "category": "policy/workflow",
+      "question": "Does the configured branch require final safe/retained-float disposition before SubmittedClosed, or an explicit unresolved counted-custody record?",
+      "safe_boundary": "CASH-04 preserves2360 count/2350 expected either way; never fabricate custody. CASH-05 supplies fully resolved1860+500 path."
+    },
+    {
+      "id": "CQ-CONTROLLED-EXCEPTION",
+      "category": "policy/permission",
+      "question": "Which named action/grant/evidence permits closing with unresolved money, versus blocking until recovery?",
+      "safe_boundary": "Default safe test branch blocks. If exceptional close enabled, same operation/actor/session/reservation and resolution responsibility must survive; no discard/next-shift duplicate."
+    },
+    {
+      "id": "CQ-SPLIT-ALLOCATION",
+      "category": "business policy",
+      "question": "Confirm supported exact quantity/payment/shared-charge allocation policy and whether explicit supplied split allocations are accepted.",
+      "safe_boundary": "Totals/identity conservation is unconditional; family uses declared15/15 fee and70/70 payment, rehearsals50/50. Do not silently substitute implementation-selected expectations."
+    },
+    {
+      "id": "CQ-CUSTOMER-CHANGE",
+      "category": "business policy",
+      "question": "Select retained-versus-waived original charge policy after customer-requested started work and documented settlement method for already paid difference.",
+      "safe_boundary": "Both exact130 and230 totals are explicitly separate supplied configurations; no universal default asserted."
+    },
+    {
+      "id": "CQ-EXTERNAL-OVERCOVERAGE",
+      "category": "business policy",
+      "question": "Reject prospective external overcoverage or record evidenced actual overpayment as a separate explicit refund obligation?",
+      "safe_boundary": "No fictional card change or cash-out permitted in either path; physical evidence cannot be erased."
+    },
+    {
+      "id": "CQ-FAILED-FULFILLMENT",
+      "category": "business policy/legal mapping",
+      "question": "Confirm fee performance, merchant/customer responsibility, holding deadlines and prepaid refund/retention for failed delivery and abandoned pickup.",
+      "safe_boundary": "The120-food-refund,100-sealed-refund and100-retained-no-show fixtures are explicit conditional configurations, not imposed merchant policy."
+    },
+    {
+      "id": "CQ-FISCAL",
+      "category": "external/launch facts",
+      "question": "Actual company fiscal registrations/regime/product tax categories, legal rounding, document timing, accounting mappings, outage/submission/correction rules and authorized official sandbox credentials remain unspecified.",
+      "safe_boundary": "No central/fiscal/real-terminal work now. Synthetic rates0/14/10 are arithmetic fixtures, never legal compliance evidence; local truthful status remains required."
+    },
+    {
+      "id": "CQ-RECEIPTLESS",
+      "category": "business policy",
+      "question": "If enabled later, supply receipt-recovery/evidence/valuation/fraud/inspection bounds and original tender constraints.",
+      "safe_boundary": "Disabled case must pass; enabling is not a generic manager refund bypass."
+    },
+    {
+      "id": "CQ-RETURN-TIME",
+      "category": "legal/policy boundary",
+      "question": "Specify14/30-day boundary inclusive/exclusive instant versus calendar-day end, Cairo timezone/DST, covered7-day resolution calendar and applicable extended rights.",
+      "safe_boundary": "Inside-window dates are unambiguous; exact boundary variants remain blocked until policy fixture is independently frozen. Always record claim immediately."
+    },
+    {
+      "id": "CQ-LEGAL-CATEGORIES",
+      "category": "launch policy",
+      "question": "Qualify product/reason categories, prepared/perishable/custom/hygiene exceptions, promised commercial periods, defect/warranty rights and evidence retention.",
+      "safe_boundary": "No blanket legal classification; pending approval/operator limit cannot erase claim. Scenario-specific supplied policy fixtures are not production defaults."
+    },
+    {
+      "id": "CQ-CHARGES-TIPS",
+      "category": "business policy/accounting",
+      "question": "Confirm enabled channel rules, service/delivery/packaging bases and performance refund policy, voluntary tip custody/account mapping.",
+      "safe_boundary": "Examples are explicit test configurations; tips are not silent revenue or automatic employee entitlement."
+    },
+    {
+      "id": "CQ-PRICE-PRECEDENCE",
+      "category": "configuration contract",
+      "question": "Confirm precedence among specificity/channel/quantity/date/priority where they conflict and invalid-overlap handling.",
+      "safe_boundary": "Tie fixture declares same specificity/eligibility and priority order. No undocumented global optimizer or guessed specificity ordering."
+    },
+    {
+      "id": "CQ-EXPIRY-CUTOFF",
+      "category": "product policy",
+      "question": "Choose precise expiry instant/date interpretation and any handling of original safe issue reversals after lot quarantine/expiry.",
+      "safe_boundary": "Never advertise expired/blocked stock; exact cutoff boundaries await approved product/time fixture."
+    },
+    {
+      "id": "CQ-TRANSFER-EVIDENCE",
+      "category": "local contract",
+      "question": "Which authenticated local dispatch evidence/reception route is supported between disconnected branches without central, and how is shortage custody resolved?",
+      "safe_boundary": "Design fixes source/destination quantity/value invariants. Do not fabricate signed evidence or claim two-database transaction."
+    },
+    {
+      "id": "CQ-PRODUCTION-YIELD",
+      "category": "cost policy",
+      "question": "Specify finished-output/WIP/waste allocation for partial/under/over yield and completion/cancellation, beyond exact10-output fixture.",
+      "safe_boundary": "Estimated yield is never sellable. Original ingredient consumption preserved; cost policy needed for additional exact partial-yield expected values."
+    },
+    {
+      "id": "CQ-DEPOSIT-MAPPING",
+      "category": "business/tax/accounting",
+      "question": "Supply reusable-container ownership/custody valuation, condition policy and deposit liability/tax mapping.",
+      "safe_boundary": "Fixture assumes10.00 tax0 liability per container; never wallet. It does not claim universal tax or reusable asset valuation."
+    },
+    {
+      "id": "CQ-QUICK-RECEIVE-CONTRACT",
+      "category": "transaction contract",
+      "question": "Does quick receive use one composite atomic command or durable staged receipt/invoice/settlement operations?",
+      "safe_boundary": "Freeze actual behavior-only boundaries before execution. Every stage keeps linked stable IDs and truthful completion; no screen-level pretend atomicity."
+    },
+    {
+      "id": "CQ-INVOICE-NORMALIZATION",
+      "category": "configuration contract",
+      "question": "Confirm supplier reference normalization/date duplicate policy and designated posting authority.",
+      "safe_boundary": "SYN-NORM1 trim+uppercase is supplied test setting only; do not invent production normalization or global offline uniqueness."
+    },
+    {
+      "id": "CQ-SUPPLIER-VARIANCE-RECOGNITION",
+      "category": "accounting policy",
+      "question": "When is pending supplier claim versus agreed credit variance recognized, and through which validated mapping?",
+      "safe_boundary": "250 book/300 claim/50 difference mandatory; recognition timing not silently selected."
+    },
+    {
+      "id": "CQ-RECOVERY-PROFILE",
+      "category": "local execution prerequisite",
+      "question": "Identify supported coherent local backup/restore path, driver/platform, exact checkpoint/tail coverage, delegated recovery identity and fresh-client reconnection procedure.",
+      "safe_boundary": "No copying live files or synthetic in-memory restore counts; central recovery phase remains held."
+    },
+    {
+      "id": "CQ-REORDER-FORMULA",
+      "category": "optional planning policy",
+      "question": "Select documented min/max/lead-time/projection calculation and thresholds.",
+      "safe_boundary": "Planning never itself buys/receives/pays; no guessed numeric recommendation used as oracle."
+    },
+    {
+      "id": "CQ-SUPPLIER-OVERPAY",
+      "category": "business policy",
+      "question": "Define prospective overpay limits and evidenced already-paid surplus refund/advance allocation workflow.",
+      "safe_boundary": "Actual120 source versus100 invoice leaves20 explicit; no additional stock or customer wallet."
+    },
+    {
+      "id": "CQ-HARDWARE",
+      "category": "platform/hardware facts",
+      "question": "Name supported Windows/macOS/Android/iPhone/iPad builds, device/OS/storage driver and printer/scanner/scale/cash-drawer models/adapters.",
+      "safe_boundary": "Physical paper/cashdrawer/scale/calibration/native lifecycle claims remain unverified until actual named hardware. No real terminal charges authorized by automation."
+    }
+  ]
+}

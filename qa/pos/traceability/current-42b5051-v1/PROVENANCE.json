@@ -1,0 +1,38 @@
+{
+  "schema": "post-freeze-source-aware-traceability-provenance/v1",
+  "assignment": {
+    "repository_path": "apps/pos/.workspace/next-cut/local-traceability-current-v1/ASSIGNMENT.json",
+    "sha256": "667f3f2965950e126f6fa5381dac1cfdb784e9bfff05194abefac1f009bebd80",
+    "bytes": 2003
+  },
+  "authoring_scripts": [
+    {
+      "repository_path": "apps/pos/.workspace/next-cut/local-traceability-current-v1/traceability_support.py",
+      "sha256": "afac0bfdead65158b8023ffb71aafec3f439c3a5d380c47a21c94639e8bd4580",
+      "bytes": 3899
+    },
+    {
+      "repository_path": "apps/pos/.workspace/next-cut/local-traceability-current-v1/navigation_metadata.py",
+      "sha256": "d589de43c14ec9e4cefcfaa98c1869fcdd8d223548c1355f65df796bac6343d5",
+      "bytes": 14807
+    },
+    {
+      "repository_path": "apps/pos/.workspace/next-cut/local-traceability-current-v1/assemble_candidate.py",
+      "sha256": "a22c7dfd10e5e004c035b36c44f874a8c7436364a6b31f7fcf00503bda737141",
+      "bytes": 58513
+    }
+  ],
+  "agent": "/root/qa_physical_design",
+  "role": "SOURCE_AWARE_TRACEABILITY_METADATA_EXECUTOR_NOT_TEST_DESIGNER",
+  "write_boundary": "/root/projects/ukkera/kmp-apps-pos/apps/pos/.workspace/next-cut/local-traceability-current-v1",
+  "output_version": "candidate-001",
+  "no_application_or_harness_execution": true,
+  "no_git_network_central_source_edit_or_delegation": true,
+  "new_expected_results_or_cases_authored": false,
+  "prior_frozen_physical_design_unchanged": true,
+  "source_reads": "653 live and653 build-captured files are hash-only. Navigation uses production filenames; test bodies are not interpreted for expectations.",
+  "frozen_reads": "Byte identity, structural keys/pointers and existing auth expected-string equality; no oracle edits.",
+  "read_log_boundary": "Stage READ-LOG records helper-mediated reads from00:57 onward; earlier navigation/instruction reads were summarized in the continuation handoff, not retroactively claimed logged.",
+  "isolation": "Instruction-enforced post-freeze assignment; no OS sandbox or hostile-root immutability claim.",
+  "review_state": "CANDIDATE_PENDING_SEPARATE_LEAD_METADATA_REVIEW_AND_INTEGRATION"
+}

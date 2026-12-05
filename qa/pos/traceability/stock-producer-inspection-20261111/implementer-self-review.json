@@ -1,0 +1,22 @@
+{
+  "source_revision": "ec18aa3d88b0798fb193fe1509dfb3936b57667a",
+  "review_kind": "IMPLEMENTER_SELF_REVIEW_NOT_INDEPENDENT",
+  "scope": "Retain the actual first completed root producer inspection within requireRelationalProducer instead of repeating the same whole immutable traversal.",
+  "findings": [],
+  "preserved": [
+    "The same actual originals.read runs on the actual active core/native loan.",
+    "The root inspection comes from normally completed repository.requireComplete(value), including full typed ancestry and resource closure.",
+    "The same requireDirectSources(value) completes before the inspection returns.",
+    "The same exact expected/actual identity, journalHash, normalized and result comparison remains.",
+    "The inspection belongs to that exact actual original; no caller can supply a completed inspection.",
+    "No inspection/proof is cached across calls, requests, owners or loans.",
+    "Every selected current row/write/claim/range and downstream current authorization remains.",
+    "No changed bytes/schema/tags/command identity or native key/custody/lifetime/deadline.",
+    "The original unsplit shared30000-ms native work budget and frozen executor/oracles are unchanged."
+  ],
+  "limitations": [
+    "Implementer source review, not independent review or dedicated semantic qualification.",
+    "No process-exit cause, controlled timing improvement or native financial workflow fix established.",
+    "Known durable original/import/application from the predecessor is preserved; finalization and all previous unknown originals remain unresolved."
+  ]
+}

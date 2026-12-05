@@ -68,3 +68,13 @@ private fun reportStaticFailure(phase: String, failure: Throwable) {
         DesktopSelfOwnedMasterDiagnostics.warn("$phase: ${failure.javaClass.simpleName}; nativeReason=$nativeReason$rpc; $locations")
     } catch (_: Throwable) { /* Diagnostics cannot change custody or the protected outcome. */ }
 }
+
+private val retainedOriginalProfileEnabled = try {
+    System.getenv("POS_HISTORY_PROFILE") == "1"
+} catch (_: Throwable) { false }
+
+internal actual fun retainedOriginalReadProfileEnabled(): Boolean = retainedOriginalProfileEnabled
+
+internal actual fun reportRetainedOriginalReadProfile(line: String) {
+    try { println(line) } catch (_: Throwable) { /* Profile does not change the outcome. */ }
+}

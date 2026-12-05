@@ -22,11 +22,13 @@ import kotlinx.coroutines.withTimeout
 internal object LanRecoverySupportingExecutor {
     @JvmStatic fun main(args: Array<String>): Unit = runBlocking {
         check(System.getenv("POS_DISPOSABLE_TCP_NAMESPACE") == "true")
-        require(args.isEmpty())
+        val relocating = LanDiscoverySupporting.relocating()
+        if (relocating) LanDiscoverySupporting.requireRelocationMapping(args) else require(args.isEmpty())
         val root = Files.createTempDirectory(Path.of("/var/tmp"), "pos-lan-recovery-",
             PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")))
         val roles = listOf("master", "client1", "client2")
-        roles.forEach { LanProcessNativeSupport.privateDirectory(root.resolve(it)) }
+        val applicationRoles = if (relocating) roles + "other-host" else roles
+        applicationRoles.forEach { LanProcessNativeSupport.privateDirectory(root.resolve(it)) }
         val exchange = LanFixtureExchange(root.resolve("exchange"))
         val java = Path.of(System.getProperty("java.home"), "bin", "java").toString()
         val classpath = System.getProperty("ukkera.test.runtime.classpath") ?: System.getProperty("java.class.path")
@@ -36,9 +38,9 @@ internal object LanRecoverySupportingExecutor {
         // The SDK requires exactly one active non-loopback interface. Keep bridge/slave
         // interfaces in a NETWORK-ONLY namespace, never an application namespace. A JVM
         // started after IPv6 link-local assignment observes those slaves as extra egress.
-        val namespaceRoles = roles + "switch"
-        val hostEnds = roles.indices.map { "rs$it$suffix" }
-        val applicationEnds = roles.indices.map { "ra$it$suffix" }
+        val namespaceRoles = applicationRoles + "switch"
+        val hostEnds = applicationRoles.indices.map { "rs$it$suffix" }
+        val applicationEnds = applicationRoles.indices.map { "ra$it$suffix" }
         val created = mutableListOf<String>()
         println("Recovery supporting originals/logs retained at $root; Linux software OS/key stand-ins")
 
@@ -50,13 +52,18 @@ internal object LanRecoverySupportingExecutor {
         fun network(role: String, vararg args: String) =
             command("nsenter", "-t", checkNotNull(keepers[role]).pid().toString(), "-n", "ip", *args)
         fun start(role: String, stage: String): Process {
-            val index = roles.indexOf(role)
+            val index = applicationRoles.indexOf(role)
             val prefix = if (stage == "keeper") listOf("unshare", "--net", "--") else
                 listOf("nsenter", "-t", checkNotNull(keepers[role]).pid().toString(), "-n", "--")
             val iface = if (stage == "keeper") "unused" else applicationEnds[index]
+            val address = if (relocating && role == "master" && stage == "master-restart")
+                LanDiscoverySupporting.RELOCATED_MASTER_ADDRESS else "10.203.17.${index + 1}"
+            val entryPoint = if (stage == "reused-endpoint") listOf(LanDiscoverySupporting::class.java.name,
+                role, root.toString(), iface, LanDiscoverySupporting.INITIAL_MASTER_ADDRESS, "600000", "180000")
+            else listOf(LanRecoverySupportingEndpoint::class.java.name, role, stage, root.toString(), iface, address)
             return ProcessBuilder(prefix + listOf(java, "-Xmx384m", "-XX:ActiveProcessorCount=2", "-Djava.io.tmpdir=/var/tmp",
-                "-Dukkera.lan.verifierDiagnostics=true", "-cp", classpath,
-                LanRecoverySupportingEndpoint::class.java.name, role, stage, root.toString(), iface, "10.203.17.${index + 1}"))
+                "-Dukkera.lan.verifierDiagnostics=true", "-D${LanDiscoverySupporting.RELOCATION_PROPERTY}=$relocating",
+                "-cp", classpath) + entryPoint)
                 .redirectErrorStream(true).redirectOutput(root.resolve("$role.$stage.log").toFile()).start()
         }
         fun healthy() {
@@ -79,14 +86,14 @@ internal object LanRecoverySupportingExecutor {
                 while (namespaceRoles.any { exchange.read("$it.namespace") == null }) { healthy(); delay(50) }
             }
             network("switch", "link", "add", "br0", "type", "bridge")
-            for ((i, role) in roles.withIndex()) {
+            for ((i, role) in applicationRoles.withIndex()) {
                 command("ip", "link", "add", hostEnds[i], "type", "veth", "peer", "name", applicationEnds[i])
                 created += hostEnds[i]
                 command("ip", "link", "set", hostEnds[i], "netns", keepers.getValue("switch").pid().toString())
                 command("ip", "link", "set", applicationEnds[i], "netns", keepers.getValue(role).pid().toString())
                 network("switch", "link", "set", hostEnds[i], "master", "br0")
                 network("switch", "link", "set", hostEnds[i], "up")
-                network(role, "addr", "add", "10.203.17.${i + 1}/24", "dev", applicationEnds[i])
+                if (role != "other-host") network(role, "addr", "add", "10.203.17.${i + 1}/24", "dev", applicationEnds[i])
                 network(role, "link", "set", applicationEnds[i], "up")
                 network(role, "link", "set", "lo", "up")
             }
@@ -124,8 +131,29 @@ internal object LanRecoverySupportingExecutor {
                 workers["client1.client-restart"] = start("client1", "client-restart")
                 closed("client1", "client-restart")
                 closed("client2", "initial"); closed("master", "initial")
+                if (relocating) {
+                    val oldAddress = LanDiscoverySupporting.INITIAL_MASTER_ADDRESS
+                    network("master", "addr", "del", "$oldAddress/24", "dev", applicationEnds.first())
+                    network("master", "addr", "add", "${LanDiscoverySupporting.RELOCATED_MASTER_ADDRESS}/24", "dev", applicationEnds.first())
+                    network("other-host", "addr", "add", "$oldAddress/24", "dev", applicationEnds.last())
+                    for (i in 1..2) network(roles[i], "neigh", "flush", "to", oldAddress, "dev", applicationEnds[i])
+                    exchange.putText("network.ready", "original-master-relocated-after-confirmed-original-close")
+                    workers["other-host.reused-endpoint"] = start("other-host", "reused-endpoint")
+                    await("other-host.port")
+                }
                 roles.forEach { workers["$it.master-restart"] = start(it, "master-restart") }
                 roles.forEach { closed(it, "master-restart") }
+                if (relocating) {
+                    for (role in listOf("client1", "client2")) {
+                        check(exchange.read("$role.old-endpoint.refused") != null &&
+                            exchange.read("$role.master-restart.observed") != null)
+                    }
+                    exchange.putText("other-host.release", "all-originals-confirmed-close")
+                    await("other-host.closed")
+                    val other = workers.getValue("other-host.reused-endpoint")
+                    check(other.waitFor(5, TimeUnit.SECONDS) && other.exitValue() == 0)
+                    exchange.putText("relocation.verified", "actual-former-address-refused-and-original-recovered-at-new-address")
+                }
             }
             exchange.putText("executor.completed", "supporting-recovery-only;whole-frozen-cases-and-native-platforms-NOT-RUN")
             println("Supporting partition/reconnect, Client restart, same-Master restart, fresh authentication, coherent catch-up and original lookup completed")

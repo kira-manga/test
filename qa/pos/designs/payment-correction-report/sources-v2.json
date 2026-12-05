@@ -1,0 +1,23 @@
+{
+  "specification_version": 2,
+  "frozen_on": "2026-11-04",
+  "status": "FROZEN_EXPECTATIONS_NOT_RUN",
+  "supplemental_to_version": 1,
+  "preserve_all_version_1_artifacts": true,
+  "oracle_case_ids": ["PCR-BASIS-00", "PCR-BASIS-01", "PCR-BASIS-02", "PCR-BASIS-03", "PCR-BASIS-04", "PCR-BASIS-05", "PCR-BASIS-06", "PCR-BASIS-07", "PCR-BASIS-08", "PCR-BASIS-09", "PCR-BASIS-10", "PCR-BASIS-11", "PCR-BASIS-12", "PCR-BASIS-13", "PCR-BASIS-14"],
+  "artifacts": [
+    { "path": "README-v2.md", "role": "Supplemental scope, invariants and execution gaps", "sha256": "a550eca59dc48ef0f2f1c787128b66233f9ce2f2fc2accca9fdbfec758c9db81" },
+    { "path": "basis-cases-v2.md", "role": "Frozen supplemental cases and assertions", "sha256": "1b3d7dbc384827b29384ac098e9c888cd0ff4c5f37c50f5c253f6e9ccd4e22fe" },
+    { "path": "basis-fixtures-v2.json", "role": "Frozen synthetic inputs and exact expected outcomes", "sha256": "62604e449fb3707b1f9c4ad5384a4d6295429d3a9d067a0a9e8d97e081cb147f" },
+    { "path": "basis-sources-v2.json", "role": "Requirement mapping, original source hashes and retained v1 hashes", "sha256": "2556897a27038e3e57f7e7b5c2d2aaac1a17f41c24831ca41ee7e029e8f0da5b" }
+  ],
+  "primary_scope": "One explicitly selected immutable normalized retail paid-sale document",
+  "broader_scope_cases_not_delivered_by_primary_scope": ["PCR-BASIS-03", "PCR-BASIS-04", "PCR-BASIS-12"],
+  "mandatory_basis": "Original and clearly labeled reconciled historical breakdowns",
+  "retained_original_close_and_no_new_money_or_stock": true,
+  "period_index_cutoff_posting_policy_inputs": "UNKNOWN",
+  "source_json_arithmetic_and_preservation_checks": "VERIFIED_SPECIFICATION_ONLY",
+  "application_verification": "NOT_RUN",
+  "tested_revision": null,
+  "execution_rule": "Bind frozen semantics to real production paths without weakening inputs, assertions or expected results; unresolved or unrun checks are not passes."
+}

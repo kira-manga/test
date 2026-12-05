@@ -1,0 +1,37 @@
+{
+  "specification": "android-p256-public-point-compatibility",
+  "version": 1,
+  "frozen_date_utc": "2026-10-31",
+  "design_state": "FROZEN",
+  "execution_state": "NOT_RUN",
+  "base_case_count": 6,
+  "variant_count_per_environment": 25,
+  "case_ids": [
+    "P256-U01",
+    "P256-U02",
+    "P256-U03",
+    "P256-U04",
+    "P256-U05",
+    "P256-U06"
+  ],
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "9411d217d6eeb273928146f75a27f23993786cd7ef3276bbd68f88bf530098e6"
+    },
+    {
+      "path": "cases-v1.md",
+      "sha256": "2140e606afa8975cca334b3e4d192d3eee465f5a559233d5239f22d27bc60307"
+    },
+    {
+      "path": "fixtures-v1.json",
+      "sha256": "fd9e12d944c06d7cdc76ad283d15f01a3501b0985338f547359ed83eb6371669"
+    },
+    {
+      "path": "fixture-rationale-v1.md",
+      "sha256": "ccb24c9f3ea0c4ca4b61a436f356909379bb607b678a21960b365a334e5c4f74"
+    }
+  ],
+  "change_rule": "Preserve version 1. Semantic corrections require independently derived new version and rationale. Wiring cannot alter frozen inputs or expected outcomes.",
+  "scope_limit": "Design and public mathematical fixture self-check only. No application, native runtime, custody, workflow or business result; missing bindings and environments remain NOT_RUN/BLOCKED."
+}

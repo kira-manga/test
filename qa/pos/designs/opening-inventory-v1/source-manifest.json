@@ -1,0 +1,187 @@
+{
+  "packet": "opening-inventory-v1",
+  "design_date_utc": "2026-10-28",
+  "status": "DESIGNED_NOT_RUN_AWAITING_LEAD_SEAL",
+  "case_count": 22,
+  "stable_case_ids": {
+    "first": "OI-001",
+    "last": "OI-022"
+  },
+  "separation": {
+    "designer": "/root/opening_stock_test_design",
+    "implementer": "Not consulted; identity deliberately unknown to designer",
+    "executor": "Unassigned; lead must record separately",
+    "lead": "/root",
+    "designer_is_implementer": false,
+    "designer_is_executor": false,
+    "received_implementation_information": false,
+    "public_behavior_contracts_assigned": [],
+    "freeze_before_execution_required": true,
+    "preserve_earlier_versions": true
+  },
+  "requirements_read_paths": [
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/AGENTS.md",
+      "sha256": "ed29f85aa0a14b887d5af4e7f2022340a4ec2691f31ecb524e4cadbee6bc94a6",
+      "read_methods": [
+        "cat",
+        "sha256sum"
+      ],
+      "kind": "assigned_instruction_or_manifest",
+      "original_archive_hash_match": null
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "read_methods": [
+        "cat",
+        "sha256sum"
+      ],
+      "kind": "assigned_instruction_or_manifest",
+      "original_archive_hash_match": null
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original-manifest.json",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "read_methods": [
+        "cat",
+        "sha256sum"
+      ],
+      "kind": "assigned_instruction_or_manifest",
+      "original_archive_hash_match": null
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "read_methods": [
+        "cat",
+        "rg",
+        "sed",
+        "sha256sum"
+      ],
+      "kind": "original_requirement",
+      "original_archive_hash_match": true
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "read_methods": [
+        "rg",
+        "sed",
+        "sha256sum"
+      ],
+      "kind": "original_requirement",
+      "original_archive_hash_match": true
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "read_methods": [
+        "rg",
+        "sed",
+        "sha256sum"
+      ],
+      "kind": "original_requirement",
+      "original_archive_hash_match": true
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_OPEN_DECISIONS_REVIEW.md",
+      "sha256": "504b450c9c4f24fe3fba1fee0441b69a734a915d95a1ea29aab2de21bafce0a4",
+      "read_methods": [
+        "cat",
+        "sha256sum"
+      ],
+      "kind": "original_requirement",
+      "original_archive_hash_match": true
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "read_methods": [
+        "rg",
+        "sed",
+        "sha256sum"
+      ],
+      "kind": "original_requirement",
+      "original_archive_hash_match": true
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "read_methods": [
+        "rg",
+        "sed",
+        "sha256sum"
+      ],
+      "kind": "original_requirement",
+      "original_archive_hash_match": true
+    },
+    {
+      "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7",
+      "read_methods": [
+        "cat",
+        "sha256sum"
+      ],
+      "kind": "original_requirement",
+      "original_archive_hash_match": true
+    }
+  ],
+  "own_output_read_paths": [
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/opening-inventory-v1/README.md",
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/opening-inventory-v1/fixtures.json",
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/opening-inventory-v1/cases.md",
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/opening-inventory-v1/source-manifest.json"
+  ],
+  "filesystem_metadata_probe": {
+    "path": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/opening-inventory-v1",
+    "operation": "existence check only before creation",
+    "result": "absent; exclusive mkdir succeeded; no existing output overwritten"
+  },
+  "isolation_attestation": {
+    "boundary_type": "instruction-enforced access boundary",
+    "os_sandbox_claim": false,
+    "permitted_inputs": "qa/pos/AGENTS.md, OWNER-DIRECTIVE.md, original-manifest.json, and the original requirements listed above only; own assigned output is permitted.",
+    "no_application_source_diffs_or_reasoning_read": true,
+    "no_implementation_tests_build_logs_current_status_or_reviews_read": true,
+    "original_document_note": "POS_OPEN_DECISIONS_REVIEW.md and POS_TEST_AND_QUALITY_PLAN.md were read only as explicitly permitted original requirements/verification specifications; no later review or implementation test/evidence was accessed.",
+    "no_other_designer_output_or_workspace_staging_read": true,
+    "excluded_file_contents_not_read": [
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/BACKEND_ARCHITECTURE_REVIEW.md",
+      "/root/projects/ukkera/kmp-apps-pos/qa/pos/requirements/original/backend-review/generator-verification.json"
+    ],
+    "excluded_manifest_metadata_note": "Only permitted original-manifest.json metadata and original requirement references mentioned excluded names; neither excluded file's contents was read.",
+    "prohibited_prior_packet": "food-before-start-restoration-v1 was not inspected or reactivated",
+    "no_git_network_dependencies_backend_or_application_execution": true,
+    "no_nested_delegation": true,
+    "writes_confined_to": "/root/projects/ukkera/kmp-apps-pos/qa/pos/designs/opening-inventory-v1",
+    "notifications": "Lead handles notifications; no distinct urgent blocker warranted designer notification."
+  },
+  "scope": {
+    "complete_local_workflow_assertions": [
+      "OI-004 opening/receiving/sales/settlement/close",
+      "OI-008 saved local setup/resume boundary with explicit provisioning/go-live prerequisites",
+      "OI-019 isolated training/live boundary with explicit provisioning/go-live prerequisites"
+    ],
+    "other_cases": "Bounded local integration, UI, failure or security slices; not complete business register/gate verdicts.",
+    "positive_cases_retained_despite_unspecified_format_or_cancel_policy": true,
+    "central_phase": "HELD; H-CENTRAL-01/02/03 are explicit deferrals, never passes",
+    "owner_questions": "README B01-B09; dependencies in cases are requirements/environment questions, not implementation findings.",
+    "no_completion_readiness_or_owner_acceptance_claim": true
+  },
+  "design_only_checks": {
+    "json_parse": "fixtures.json parsed",
+    "case_id_check": "22 unique contiguous heading IDs OI-001 through OI-022",
+    "independent_arithmetic": "F-OPEN rows total 98000 EGP minor; default current-pool last-unit allocations 33,34,33 minor",
+    "production_calculation_used": false,
+    "application_or_test_cases_executed": false,
+    "note": "These are packet syntax/arithmetic checks only, not business execution or acceptance evidence."
+  },
+  "packet_files": [
+    "README.md",
+    "fixtures.json",
+    "cases.md",
+    "source-manifest.json"
+  ],
+  "seal": "Lead will version and hash all final packet files before execution. No self-referential content hash is embedded in this manifest."
+}

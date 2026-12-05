@@ -1,0 +1,1569 @@
+{
+  "freeze": "qa/pos/freezes/kitchen-station-hints-v1/FREEZE.json",
+  "additiveCoordinates": "qa/pos/freezes/kitchen-station-hint-coordinates-v1/FREEZE.json",
+  "scope": "Selected input/advisory slices passed; no whole case or original scenario pass.",
+  "cases": [
+    {
+      "id": "KW3-MATRIX-001",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-002",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-003",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-004",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-005",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-006",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-007",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-008",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-009",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-010",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-011",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-012",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-013",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-014",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-015",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-016",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-017",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-018",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-019",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-020",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-021",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-022",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-023",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-MATRIX-024",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-STATE-HINT-001",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-STATE-HINT-002",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-STATE-HINT-003",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-STATE-HINT-004",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-STATE-HINT-005",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-STATE-HINT-006",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-STATE-HINT-007",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-STATE-HINT-008",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    },
+    {
+      "id": "KW3-STATE-HINT-009",
+      "status": "PARTIAL_UNIT_SLICES_ONLY_NOT_WHOLE_CASE_PASS"
+    }
+  ],
+  "assertions": [
+    {
+      "id": "KW3-MATRIX-001/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-001/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-001/expected.stationLabelAndTasksIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B003"
+    },
+    {
+      "id": "KW3-MATRIX-001/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-001/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-001/expected.configuredDirectoryIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B005"
+    },
+    {
+      "id": "KW3-MATRIX-001/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B006"
+    },
+    {
+      "id": "KW3-MATRIX-001/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-002/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-002/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-002/expected.stationLabelAndTasksIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B003"
+    },
+    {
+      "id": "KW3-MATRIX-002/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-002/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-002/expected.configuredDirectoryIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B005"
+    },
+    {
+      "id": "KW3-MATRIX-002/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B006"
+    },
+    {
+      "id": "KW3-MATRIX-002/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-003/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B007"
+    },
+    {
+      "id": "KW3-MATRIX-003/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-003/expected.stationLabelAndTasksIntent",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-003/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-003/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-003/expected.configuredDirectoryIntent",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-003/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B008"
+    },
+    {
+      "id": "KW3-MATRIX-003/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-003/expected.separatelyValidBaselineDirectoryAfterRejectedCandidate",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B009"
+    },
+    {
+      "id": "KW3-MATRIX-004/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-004/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-004/expected.stationLabelAndTasksIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B003"
+    },
+    {
+      "id": "KW3-MATRIX-004/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-004/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-004/expected.configuredDirectoryIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B005"
+    },
+    {
+      "id": "KW3-MATRIX-004/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B006"
+    },
+    {
+      "id": "KW3-MATRIX-004/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-005/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-005/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-005/expected.stationLabelAndTasksIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B003"
+    },
+    {
+      "id": "KW3-MATRIX-005/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-005/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-005/expected.configuredDirectoryIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B005"
+    },
+    {
+      "id": "KW3-MATRIX-005/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B006"
+    },
+    {
+      "id": "KW3-MATRIX-005/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-006/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-006/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-006/expected.stationLabelAndTasksIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B003"
+    },
+    {
+      "id": "KW3-MATRIX-006/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-006/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-006/expected.configuredDirectoryIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B005"
+    },
+    {
+      "id": "KW3-MATRIX-006/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B006"
+    },
+    {
+      "id": "KW3-MATRIX-006/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-007/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-007/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-007/expected.stationLabelAndTasksIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B003"
+    },
+    {
+      "id": "KW3-MATRIX-007/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-007/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-007/expected.configuredDirectoryIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B005"
+    },
+    {
+      "id": "KW3-MATRIX-007/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B006"
+    },
+    {
+      "id": "KW3-MATRIX-007/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-008/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-008/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-008/expected.stationLabelAndTasksIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B003"
+    },
+    {
+      "id": "KW3-MATRIX-008/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-008/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-008/expected.configuredDirectoryIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B005"
+    },
+    {
+      "id": "KW3-MATRIX-008/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B006"
+    },
+    {
+      "id": "KW3-MATRIX-008/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-009/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-009/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-009/expected.stationLabelAndTasksIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B003"
+    },
+    {
+      "id": "KW3-MATRIX-009/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-009/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-009/expected.configuredDirectoryIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B005"
+    },
+    {
+      "id": "KW3-MATRIX-009/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B006"
+    },
+    {
+      "id": "KW3-MATRIX-009/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-010/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-010/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-010/expected.stationLabelAndTasksIntent",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-010/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-010/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-010/expected.configuredDirectoryIntent",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-010/expected.businessCommandSubmissions",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-010/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-011/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-011/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-011/expected.stationLabelAndTasksIntent",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-011/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-011/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-011/expected.configuredDirectoryIntent",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-011/expected.businessCommandSubmissions",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-011/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-012/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-012/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-012/expected.stationLabelAndTasksIntent",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-012/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-012/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-012/expected.configuredDirectoryIntent",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-012/expected.businessCommandSubmissions",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-012/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-013/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-013/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-013/expected.stationLabelAndTasksIntent",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-013/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-013/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-013/expected.configuredDirectoryIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B005"
+    },
+    {
+      "id": "KW3-MATRIX-013/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B010"
+    },
+    {
+      "id": "KW3-MATRIX-013/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-014/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-014/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-014/expected.stationLabelAndTasksIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B003"
+    },
+    {
+      "id": "KW3-MATRIX-014/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-014/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-014/expected.configuredDirectoryIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B005"
+    },
+    {
+      "id": "KW3-MATRIX-014/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B006"
+    },
+    {
+      "id": "KW3-MATRIX-014/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-015/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-015/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-015/expected.stationLabelAndTasksIntent",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-015/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-015/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-015/expected.configuredDirectoryIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B005"
+    },
+    {
+      "id": "KW3-MATRIX-015/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B010"
+    },
+    {
+      "id": "KW3-MATRIX-015/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-016/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-016/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-016/expected.stationLabelAndTasksIntent",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-016/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-016/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-016/expected.configuredDirectoryIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B005"
+    },
+    {
+      "id": "KW3-MATRIX-016/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B010"
+    },
+    {
+      "id": "KW3-MATRIX-016/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-017/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-017/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-017/expected.stationLabelAndTasksIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B003"
+    },
+    {
+      "id": "KW3-MATRIX-017/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-017/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-017/expected.configuredDirectoryIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B005"
+    },
+    {
+      "id": "KW3-MATRIX-017/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B006"
+    },
+    {
+      "id": "KW3-MATRIX-017/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-018/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-018/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-018/expected.stationLabelAndTasksIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B003"
+    },
+    {
+      "id": "KW3-MATRIX-018/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-018/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-018/expected.configuredDirectoryIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B005"
+    },
+    {
+      "id": "KW3-MATRIX-018/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B006"
+    },
+    {
+      "id": "KW3-MATRIX-018/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-019/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-019/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-019/expected.stationLabelAndTasksIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B003"
+    },
+    {
+      "id": "KW3-MATRIX-019/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-019/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-019/expected.configuredDirectoryIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B005"
+    },
+    {
+      "id": "KW3-MATRIX-019/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B006"
+    },
+    {
+      "id": "KW3-MATRIX-019/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-020/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-020/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-020/expected.stationLabelAndTasksIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B003"
+    },
+    {
+      "id": "KW3-MATRIX-020/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-020/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-020/expected.configuredDirectoryIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B005"
+    },
+    {
+      "id": "KW3-MATRIX-020/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B006"
+    },
+    {
+      "id": "KW3-MATRIX-020/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-021/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B007"
+    },
+    {
+      "id": "KW3-MATRIX-021/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-021/expected.stationLabelAndTasksIntent",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-021/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-021/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-021/expected.configuredDirectoryIntent",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-021/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B008"
+    },
+    {
+      "id": "KW3-MATRIX-021/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-021/expected.separatelyValidBaselineDirectoryAfterRejectedCandidate",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B009"
+    },
+    {
+      "id": "KW3-MATRIX-022/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-022/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-022/expected.stationLabelAndTasksIntent",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-022/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-022/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-022/expected.configuredDirectoryIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B005"
+    },
+    {
+      "id": "KW3-MATRIX-022/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B010"
+    },
+    {
+      "id": "KW3-MATRIX-022/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-023/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-023/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-023/expected.stationLabelAndTasksIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B003"
+    },
+    {
+      "id": "KW3-MATRIX-023/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-023/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-023/expected.configuredDirectoryIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B005"
+    },
+    {
+      "id": "KW3-MATRIX-023/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B006"
+    },
+    {
+      "id": "KW3-MATRIX-023/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-024/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B001"
+    },
+    {
+      "id": "KW3-MATRIX-024/expected.stationAssignmentDisposition",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-MATRIX-024/expected.stationLabelAndTasksIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B003"
+    },
+    {
+      "id": "KW3-MATRIX-024/expected.startIntentForQueuedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-024/expected.readyIntentForStartedTaskPreparingPortion",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B004"
+    },
+    {
+      "id": "KW3-MATRIX-024/expected.configuredDirectoryIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B005"
+    },
+    {
+      "id": "KW3-MATRIX-024/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B006"
+    },
+    {
+      "id": "KW3-MATRIX-024/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-STATE-HINT-001/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B011"
+    },
+    {
+      "id": "KW3-STATE-HINT-001/expected.startIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B012"
+    },
+    {
+      "id": "KW3-STATE-HINT-001/expected.readyIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B012"
+    },
+    {
+      "id": "KW3-STATE-HINT-001/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B013"
+    },
+    {
+      "id": "KW3-STATE-HINT-001/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-STATE-HINT-002/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B011"
+    },
+    {
+      "id": "KW3-STATE-HINT-002/expected.startIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B012"
+    },
+    {
+      "id": "KW3-STATE-HINT-002/expected.readyIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B012"
+    },
+    {
+      "id": "KW3-STATE-HINT-002/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B013"
+    },
+    {
+      "id": "KW3-STATE-HINT-002/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-STATE-HINT-003/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B011"
+    },
+    {
+      "id": "KW3-STATE-HINT-003/expected.startIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B012"
+    },
+    {
+      "id": "KW3-STATE-HINT-003/expected.readyIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B012"
+    },
+    {
+      "id": "KW3-STATE-HINT-003/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B013"
+    },
+    {
+      "id": "KW3-STATE-HINT-003/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-STATE-HINT-004/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B011"
+    },
+    {
+      "id": "KW3-STATE-HINT-004/expected.startIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B012"
+    },
+    {
+      "id": "KW3-STATE-HINT-004/expected.readyIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B012"
+    },
+    {
+      "id": "KW3-STATE-HINT-004/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B013"
+    },
+    {
+      "id": "KW3-STATE-HINT-004/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-STATE-HINT-005/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B011"
+    },
+    {
+      "id": "KW3-STATE-HINT-005/expected.startIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B012"
+    },
+    {
+      "id": "KW3-STATE-HINT-005/expected.readyIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B012"
+    },
+    {
+      "id": "KW3-STATE-HINT-005/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B013"
+    },
+    {
+      "id": "KW3-STATE-HINT-005/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-STATE-HINT-006/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B011"
+    },
+    {
+      "id": "KW3-STATE-HINT-006/expected.startIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B012"
+    },
+    {
+      "id": "KW3-STATE-HINT-006/expected.readyIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B012"
+    },
+    {
+      "id": "KW3-STATE-HINT-006/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B013"
+    },
+    {
+      "id": "KW3-STATE-HINT-006/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-STATE-HINT-007/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B011"
+    },
+    {
+      "id": "KW3-STATE-HINT-007/expected.startIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B012"
+    },
+    {
+      "id": "KW3-STATE-HINT-007/expected.readyIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B012"
+    },
+    {
+      "id": "KW3-STATE-HINT-007/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B013"
+    },
+    {
+      "id": "KW3-STATE-HINT-007/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-STATE-HINT-008/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B011"
+    },
+    {
+      "id": "KW3-STATE-HINT-008/expected.startIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B012"
+    },
+    {
+      "id": "KW3-STATE-HINT-008/expected.readyIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B012"
+    },
+    {
+      "id": "KW3-STATE-HINT-008/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B013"
+    },
+    {
+      "id": "KW3-STATE-HINT-008/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "KW3-STATE-HINT-009/expected.shapeDisposition",
+      "status": "UNIT_SLICE_PASS",
+      "binding": "B011"
+    },
+    {
+      "id": "KW3-STATE-HINT-009/expected.startIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B012"
+    },
+    {
+      "id": "KW3-STATE-HINT-009/expected.readyIntent",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B012"
+    },
+    {
+      "id": "KW3-STATE-HINT-009/expected.businessCommandSubmissions",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B013"
+    },
+    {
+      "id": "KW3-STATE-HINT-009/expected.actualMasterAuthorityEstablished",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    }
+  ],
+  "commonAssertions": [
+    {
+      "id": "A-SHAPE-01",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B014"
+    },
+    {
+      "id": "A-SHAPE-02",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B015"
+    },
+    {
+      "id": "A-PERM-01",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B016"
+    },
+    {
+      "id": "A-PERM-02",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B017"
+    },
+    {
+      "id": "A-DIR-01",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B018"
+    },
+    {
+      "id": "A-DIR-02",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B019"
+    },
+    {
+      "id": "A-CONTEXT-01",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "A-STATE-01",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B020"
+    },
+    {
+      "id": "A-PAYLOAD-01",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B021"
+    },
+    {
+      "id": "A-REV-01",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B022"
+    },
+    {
+      "id": "A-PAYLOAD-02",
+      "status": "BLOCKED_NOT_RUN",
+      "binding": "B002"
+    },
+    {
+      "id": "A-BOUNDARY-01",
+      "status": "UNIT_SLICE_PASS_REMAINDER_BLOCKED",
+      "binding": "B023"
+    }
+  ],
+  "bindings": {
+    "B001": {
+      "methods": [
+        "permissionGrantConstructors_matchFrozenInputShapes"
+      ],
+      "scope": "Exact complete PermissionGrant constructor arguments. Rejection assertions contain production constructors only, with all parsing completed before the assertion and no prescribed exception type/message."
+    },
+    "B002": {
+      "methods": [],
+      "scope": ""
+    },
+    "B003": {
+      "methods": [
+        "currentStationHintsAndAllow_matchFrozenPermissionRows"
+      ],
+      "scope": "Selected exact-station advisory boolean only. No StationLabel/StationTasks/Task RPC/read, protected projection, or current authority is verified."
+    },
+    "B004": {
+      "methods": [
+        "currentStationHintsAndAllow_matchFrozenPermissionRows",
+        "eligibleTaskFormHints_matchFrozenPermissionRows"
+      ],
+      "scope": "Permission-only allow boolean plus the listed form action presence under the exact independent eligible prior state from the frozen spec. No Start/Ready mutation, context retirement, authoritative permission, or command body."
+    },
+    "B005": {
+      "methods": [
+        "currentDirectoryHints_matchFrozenCatalogExpectations"
+      ],
+      "scope": "CATALOG_READ/PERFORM with no station target against the complete current display policy. Independent directory hint only; specifically no retirement/context/read/authorization verification."
+    },
+    "B006": {
+      "methods": [
+        "currentDirectoryHints_matchFrozenCatalogExpectations",
+        "currentStationHintsAndAllow_matchFrozenPermissionRows",
+        "eligibleTaskFormHints_matchFrozenPermissionRows"
+      ],
+      "scope": "Literal frozen zero compared to attempts on the unit endpoint only. All seven methods and health getter fail immediately if used; zero cannot qualify production dispatch or business effects."
+    },
+    "B007": {
+      "methods": [
+        "permissionGrantConstructors_matchFrozenInputShapes",
+        "separateValidDirectoryBaseline_followsFrozenRejectedCandidates"
+      ],
+      "scope": "Exact complete PermissionGrant constructor arguments. Rejection assertions contain production constructors only, with all parsing completed before the assertion and no prescribed exception type/message."
+    },
+    "B008": {
+      "methods": [
+        "separateValidDirectoryBaseline_followsFrozenRejectedCandidates"
+      ],
+      "scope": "Literal frozen zero compared to attempts on the unit endpoint only. All seven methods and health getter fail immediately if used; zero cannot qualify production dispatch or business effects."
+    },
+    "B009": {
+      "methods": [
+        "separateValidDirectoryBaseline_followsFrozenRejectedCandidates"
+      ],
+      "scope": "Complete invalid candidate constructors reject first. Then construct a NEW exact CAT_ALLOW_MAIN grant and the declared CURRENT_HOT display context as the explicitly frozen separate baseline; do not filter/admit the candidate."
+    },
+    "B010": {
+      "methods": [
+        "currentDirectoryHints_matchFrozenCatalogExpectations"
+      ],
+      "scope": "Literal frozen zero compared to attempts on the unit endpoint only. All seven methods and health getter fail immediately if used; zero cannot qualify production dispatch or business effects."
+    },
+    "B011": {
+      "methods": [
+        "priorStateTaskFormHints_matchFrozenStateRows"
+      ],
+      "scope": "Exact declared enum/task inputs and complete grant constructors; constructor-only additive quantity coordinates. No task transition."
+    },
+    "B012": {
+      "methods": [
+        "priorStateTaskFormHints_matchFrozenStateRows"
+      ],
+      "scope": "Only FOOD_STATION_START/FOOD_STATION_READY presence from the actual helper for the exact independent taskState and preparationState. Unlisted cancellation/discard actions and business transitions are not asserted."
+    },
+    "B013": {
+      "methods": [
+        "priorStateTaskFormHints_matchFrozenStateRows"
+      ],
+      "scope": "Literal frozen zero compared to attempts on the unit endpoint only. All seven methods and health getter fail immediately if used; zero cannot qualify production dispatch or business effects."
+    },
+    "B014": {
+      "methods": [
+        "permissionGrantConstructors_matchFrozenInputShapes",
+        "separateValidDirectoryBaseline_followsFrozenRejectedCandidates"
+      ],
+      "scope": "Literal frozen null/1/256/empty/257 samples only.",
+      "remaining": "Exhaustive cardinalities, production admission and policy/authority activation are not qualified."
+    },
+    "B015": {
+      "methods": [
+        "permissionGrantConstructors_matchFrozenInputShapes",
+        "currentStationHintsAndAllow_matchFrozenPermissionRows",
+        "eligibleTaskFormHints_matchFrozenPermissionRows"
+      ],
+      "scope": "Exact frozen null-target shape and unassigned station-intent slice; no grant substitution.",
+      "remaining": "Actual catalog rows/labels are not read and no authoritative assignment is established."
+    },
+    "B016": {
+      "methods": [
+        "currentStationHintsAndAllow_matchFrozenPermissionRows",
+        "eligibleTaskFormHints_matchFrozenPermissionRows"
+      ],
+      "scope": "Exact selected station PERFORM and matching deny/allow advisory examples.",
+      "remaining": "Current authenticated employee/scope/resource/Master enforcement remains unrun."
+    },
+    "B017": {
+      "methods": [
+        "permissionGrantConstructors_matchFrozenInputShapes",
+        "currentStationHintsAndAllow_matchFrozenPermissionRows",
+        "eligibleTaskFormHints_matchFrozenPermissionRows"
+      ],
+      "scope": "Wrong target and unrelated-target deny advisory examples; constructor shape of named/foreign grants preserved.",
+      "remaining": "Named-other and foreign-policy rows 010-012 cannot enter the complete policy view; their hint assertions stay blocked."
+    },
+    "B018": {
+      "methods": [
+        "currentDirectoryHints_matchFrozenCatalogExpectations",
+        "currentStationHintsAndAllow_matchFrozenPermissionRows",
+        "eligibleTaskFormHints_matchFrozenPermissionRows",
+        "separateValidDirectoryBaseline_followsFrozenRejectedCandidates"
+      ],
+      "scope": "Independent target-less CATALOG_READ advisory booleans and explicit separate rejected-candidate baselines.",
+      "remaining": "ConfiguredStations read/disclosure and actual current directory authority are not exercised."
+    },
+    "B019": {
+      "methods": [
+        "currentStationHintsAndAllow_matchFrozenPermissionRows",
+        "currentDirectoryHints_matchFrozenCatalogExpectations",
+        "eligibleTaskFormHints_matchFrozenPermissionRows"
+      ],
+      "scope": "Selected exact-station versus independent catalog advisory booleans only.",
+      "remaining": "Actual StationLabel/StationTasks/Task reader gates, projections and RPC are unrun."
+    },
+    "B020": {
+      "methods": [
+        "eligibleTaskFormHints_matchFrozenPermissionRows",
+        "priorStateTaskFormHints_matchFrozenStateRows"
+      ],
+      "scope": "The two exact eligible permission-row samples and nine frozen independent prior-state pairs; only listed Start/Ready action presence.",
+      "remaining": "No transition, state persistence, extra pair, cancellation/restoration/waste or authoritative prior-state check is qualified."
+    },
+    "B021": {
+      "methods": [
+        "eligibleTaskFormHints_matchFrozenPermissionRows",
+        "priorStateTaskFormHints_matchFrozenStateRows"
+      ],
+      "scope": "Actual returned form action and displayed ORDER_ID/PORTION_ID/TASK_ID/STATION_ID initial values when a listed intent is expected to be present.",
+      "remaining": "KITCHEN workspace binding, emitted Station command tuple/body, at-most-one persisted task and absent command taskId/numeric quantity are not verified."
+    },
+    "B022": {
+      "methods": [
+        "eligibleTaskFormHints_matchFrozenPermissionRows",
+        "priorStateTaskFormHints_matchFrozenStateRows"
+      ],
+      "scope": "Actual displayed form revision values from retained orderStorageRevision=22 and preparationDomainRevision=31, not background 104/7/9.",
+      "remaining": "Emitted command expected revisions and any post-transition/body/history observation remain unrun."
+    },
+    "B023": {
+      "methods": [
+        "currentStationHintsAndAllow_matchFrozenPermissionRows",
+        "currentDirectoryHints_matchFrozenCatalogExpectations",
+        "separateValidDirectoryBaseline_followsFrozenRejectedCandidates",
+        "eligibleTaskFormHints_matchFrozenPermissionRows",
+        "priorStateTaskFormHints_matchFrozenStateRows"
+      ],
+      "scope": "Only the guarded unit endpoint attempts are observed as zero; no successful protected reply or authority is synthesized.",
+      "remaining": "Actual Master/current-authority/production effect verification and whole workflow acceptance remain unrun."
+    }
+  },
+  "expectedReferenceRule": "Every case assertion ID is caseId/expected.field in the immutable matrix; common IDs refer to its commonAssertions. No expected value is redefined here."
+}

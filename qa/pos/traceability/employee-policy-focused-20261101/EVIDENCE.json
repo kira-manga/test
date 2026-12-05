@@ -1,0 +1,70 @@
+{
+  "recordedOn": "2026-11-01",
+  "implementationBaseRevision": "fcab0008824c5ce61dd845241898bf661b732383",
+  "testedSource": "Unchanged production dependency sources at the base revision plus the four focused test files committed with this record.",
+  "frozenSpecification": "qa/pos/freezes/employee-policy-activation-focused-v1",
+  "command": "./gradlew :core:database:jvmTest --tests 'com.ukkera.pos.database.independent.employeepolicyfocusedv1.*' --offline --console=plain",
+  "result": "PASS",
+  "methodCount": 18,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "classes": [
+    {
+      "name": "EmployeePolicyFocusedFrozenSessionTest[jvm]",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "className": "com.ukkera.pos.database.independent.employeepolicyfocusedv1.EmployeePolicyFocusedFrozenSessionTest",
+      "methods": [
+        "epf03_configuredCapThreeAdmitsTheThreeFrozenDistinctPureSessionInputs[jvm]",
+        "epf03_configuredCapOneCannotAddASecondIndependentPureSession[jvm]",
+        "epf06_explicitDisableReducerLeavesNoActiveSubjectSessionAndNoSignIn[jvm]"
+      ]
+    },
+    {
+      "name": "EmployeePolicyFocusedFrozenCodecTest[jvm]",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "className": "com.ukkera.pos.database.independent.employeepolicyfocusedv1.EmployeePolicyFocusedFrozenCodecTest",
+      "methods": [
+        "epf07_capturedOriginalDefinitionRetainsBytesWhenCallerBuffersAreChanged[jvm]",
+        "epf01_allFiveMappedPolicyValueSnapshotsRetainFrozenValuesAcrossProtectedCodec[jvm]",
+        "epf02_negativeAndSigned64OverflowRevisionInputsCannotProducePolicyRevisionValues[jvm]",
+        "epf02_subjectPolicyBytesCannotDecodeAsTheForeignBranchAccountBinding[jvm]",
+        "epf01_originalDefinitionBytesRetainDeclaredPredecessorAndExactTarget[jvm]",
+        "epf06_namedDelegationTargetAndExactFiniteCeilingsRetainAcrossProtectedPolicyCodec[jvm]"
+      ]
+    },
+    {
+      "name": "EmployeePolicyFocusedFrozenGrantTest[jvm]",
+      "tests": "9",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "className": "com.ukkera.pos.database.independent.employeepolicyfocusedv1.EmployeePolicyFocusedFrozenGrantTest",
+      "methods": [
+        "epf04_subject12KeepsQuantityGrantButHasNoCostOrReportExportGrant[jvm]",
+        "epf04_amount600OnSubtotal5000FailsDespiteAmountBelow1000[jvm]",
+        "epf04_amount1500OnSubtotal20000FailsDespitePercentage750BasisPointsPassing[jvm]",
+        "epf05_subjectRecordAndDocumentaryLookupMatchOnlyTheirFrozenPolicyMatrix[jvm]",
+        "epf05_ownReceiptGrantNeverBecomesAnyOwnerOrPeersOriginalReceipt[jvm]",
+        "epf04_amount1000OnSubtotal10000MeetsBothFrozenCeilingsExactly[jvm]",
+        "epf06_namedDelegationMatchesOnlyItsExplicitActorTargetAndBranchSelectors[jvm]",
+        "epf05_peer41And42DoNotInheritSubjectsDocumentaryLookup[jvm]",
+        "epf02_missingRequiredMonetaryLimitIsNotUnlimitedAndDoesNotRemoveRoutineGrant[jvm]"
+      ]
+    }
+  ],
+  "scope": "Pure codec, activation-definition data, historical grant comparison and session reducers only.",
+  "wholeCaseStatus": "NOT_RUN",
+  "wholeCaseCount": 7,
+  "unexecutedFrozenLayerSlotCount": 21,
+  "concreteBindingStatus": "UNBOUND",
+  "concreteBindingCount": 12,
+  "nativeIntegration": "NOT_RUN",
+  "centralImplementationAndVerification": "HELD"
+}

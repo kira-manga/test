@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Requirement inputs and frozen section mapping; no implementation-derived expectations",
+  "inputs": [
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "sections": [
+        "Local scope",
+        "Test-design separation"
+      ],
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "sections": [
+        "Implementation closure",
+        "Deferred runtime and owner acceptance"
+      ],
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "sections": [
+        "Original requirement inventory"
+      ],
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "sections": [
+        "2.1\u20132.3",
+        "4.3",
+        "4.5",
+        "4.8\u20134.9",
+        "10"
+      ],
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "sections": [
+        "6"
+      ],
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "sections": [
+        "8"
+      ],
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "sections": [
+        "1\u20134",
+        "6",
+        "8\u20139"
+      ],
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "sections": [
+        "STK-01/04",
+        "CAT-01/05/09",
+        "PUR-03/04/06/11/16"
+      ],
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b"
+    },
+    {
+      "path": "qa/pos/designs/unpriced-arrival-direct-workflow-v2/README.md",
+      "sections": [
+        "Scope",
+        "Binding ledger"
+      ],
+      "sha256": "94a44fe132ae6f9b083eeea18f233cce2fcbe16e6c362d91c318ebaf7836d6f1"
+    },
+    {
+      "path": "qa/pos/designs/unpriced-arrival-direct-workflow-v2/cases.md",
+      "sections": [
+        "Common oracles",
+        "UAD2-01/03/04/06",
+        "Coverage limits"
+      ],
+      "sha256": "99f755b4e46d36ffb2bc1923ae28e7b11af6b9a96010bd38918421306d8f15a6"
+    },
+    {
+      "path": "qa/pos/designs/unpriced-arrival-direct-workflow-v2/fixtures.json",
+      "sections": [
+        "Synthetic scope and SKU labels",
+        "Main custody and stock/money cuts"
+      ],
+      "sha256": "c3e974d641c26e85fdc01f76d3928f7642d4d59145f141caee55eb48259c9032"
+    }
+  ],
+  "assignedBehavior": [
+    "An active normal stock profile may have a catalog SKU with no item row yet",
+    "Add only item-specific absence; preserve non-stock absence and existing source-frame tags",
+    "Item absence is not zero physical stock or authorization",
+    "Item absence cannot replace required activation, permanent null-item constraints, known original membership or unrelated position/value sources",
+    "Unpriced arrival custody creates no normal stock/value/reservation/cash/payable effect",
+    "Native positive owner acceptance remains UNBOUND"
+  ]
+}

@@ -21,6 +21,7 @@ import com.ukkera.pos.types.DomainId
 import java.io.Closeable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,33 +41,101 @@ public class DesktopRemoteSetupController private constructor(
     private val documents: LocalSetupPairingDocuments?,
     private val scope: CoroutineScope,
     public val employeeConsoleSupported: Boolean,
+    private val maxPendingFrames: Int = DEFAULT_MAX_PENDING_FRAMES,
+    private val maxPendingBytes: Long = DEFAULT_MAX_PENDING_BYTES,
 ) : LocalSetupController, Closeable {
+    private data class QueuedFrame(val frame: DesktopSetupIpcWire.Frame, val bytes: Long)
+
     private val output = connection.dataOutput()
     private val input = connection.dataInput()
     private val view = MutableStateFlow(LocalSetupView(locked = true))
     private val live = MutableStateFlow(true)
-    private val outgoing = Channel<DesktopSetupIpcWire.Frame>(Channel.UNLIMITED,
-        onUndeliveredElement = { it.clear() })
+    private val queueLock = Any()
+    private val pendingQueue = ArrayDeque<QueuedFrame>()
+    private var pendingBytes: Long = 0L
+    private val wakeup = Channel<Unit>(Channel.CONFLATED)
+    @Volatile private var writerJob: Job? = null
+    @Volatile private var readerJob: Job? = null
     private var lanDiscovery = IpcLanDiscoveryV2()
     override val state: StateFlow<LocalSetupView> = view.asStateFlow()
     /** False once the service connection ended; the screen should offer reconnecting. */
     public val connected: StateFlow<Boolean> = live.asStateFlow()
     /** Existing Master employee UI ports over this same authenticated, connection-owned stream. */
     public val employeeGateway: DesktopMasterEmployeeGateway = DesktopMasterEmployeeGateway(scope,
-        { live.value && employeeConsoleSupported }, { frame ->
-            if (!live.value || outgoing.trySend(frame).isFailure) { frame.clear(); false } else true
-        }, ::disconnect)
+        { live.value && employeeConsoleSupported }, { frame -> enqueue(frame, disconnectOnSaturation = true) }, ::disconnect)
 
+    private fun enqueue(frame: DesktopSetupIpcWire.Frame, disconnectOnSaturation: Boolean): Boolean {
+        val size = runCatching { DesktopSetupIpcWire.estimateBytes(frame) }.getOrElse {
+            frame.clear()
+            if (disconnectOnSaturation) disconnect()
+            return false
+        }
+        var saturated = false
+        val accepted = synchronized(queueLock) {
+            if (!live.value) {
+                false
+            } else if (pendingQueue.size >= maxPendingFrames ||
+                (pendingQueue.isNotEmpty() && pendingBytes + size > maxPendingBytes) ||
+                size > maxPendingBytes
+            ) {
+                saturated = true
+                false
+            } else {
+                pendingQueue.addLast(QueuedFrame(frame, size))
+                pendingBytes += size
+                true
+            }
+        }
+        if (!accepted) {
+            frame.clear()
+            if (saturated && disconnectOnSaturation) disconnect()
+            return false
+        }
+        wakeup.trySend(Unit)
+        return true
+    }
+
+    private fun clearPendingQueue() {
+        val abandoned = synchronized(queueLock) {
+            val copy = pendingQueue.toList()
+            pendingQueue.clear()
+            pendingBytes = 0L
+            copy
+        }
+        abandoned.forEach { it.frame.clear() }
+    }
+
+    internal fun pendingFrameCountForTesting(): Int = synchronized(queueLock) { pendingQueue.size }
+    internal fun pendingByteCountForTesting(): Long = synchronized(queueLock) { pendingBytes }
 
     private fun start() {
         // Old services safely ignore this v1 command; old clients receive no new message.
-        outgoing.trySend(DesktopSetupIpcWire.Frame(IpcMessage.Command("observeLanDiscoveryV2")))
-        scope.launch(Dispatchers.IO) {
-            for (frame in outgoing) {
-                try { if (live.value) DesktopSetupIpcWire.write(output, frame) } catch (_: Throwable) { disconnect() } finally { frame.clear() }
+        enqueue(DesktopSetupIpcWire.Frame(IpcMessage.Command("observeLanDiscoveryV2")), disconnectOnSaturation = true)
+        writerJob = scope.launch(Dispatchers.IO) {
+            try {
+                while (live.value) {
+                    val next = synchronized(queueLock) {
+                        if (pendingQueue.isEmpty()) null
+                        else pendingQueue.removeFirst().also { pendingBytes -= it.bytes }
+                    }
+                    if (next == null) {
+                        if (wakeup.receiveCatching().isClosed) break
+                        continue
+                    }
+                    try {
+                        if (live.value) runInterruptible { DesktopSetupIpcWire.write(output, next.frame) }
+                    } catch (_: Throwable) {
+                        disconnect()
+                        break
+                    } finally {
+                        next.frame.clear()
+                    }
+                }
+            } finally {
+                clearPendingQueue()
             }
         }
-        scope.launch(Dispatchers.IO) {
+        readerJob = scope.launch(Dispatchers.IO) {
             try {
                 while (true) {
                     val frame = runInterruptible { DesktopSetupIpcWire.read(input) }
@@ -101,7 +170,7 @@ public class DesktopRemoteSetupController private constructor(
             LocalSetupPairingDocumentImportResult.Cancelled -> IpcMessage.DocumentImported(request.id, "CANCELLED")
             else -> IpcMessage.DocumentImported(request.id, "UNAVAILABLE")
         }
-        outgoing.trySend(DesktopSetupIpcWire.Frame(reply))
+        enqueue(DesktopSetupIpcWire.Frame(reply), disconnectOnSaturation = true)
     }
 
     private suspend fun exportDocument(request: IpcMessage.DocumentExport) {
@@ -115,15 +184,18 @@ public class DesktopRemoteSetupController private constructor(
                 else -> "UNAVAILABLE"
             }
         } finally { bytes?.fill(0) }
-        outgoing.trySend(DesktopSetupIpcWire.Frame(IpcMessage.DocumentExported(request.id, outcome)))
+        enqueue(DesktopSetupIpcWire.Frame(IpcMessage.DocumentExported(request.id, outcome)), disconnectOnSaturation = true)
     }
 
     private fun disconnect() {
         if (!live.compareAndSet(true, false)) return
         employeeGateway.disconnect()
         view.value = LocalSetupView(locked = true)
+        clearPendingQueue()
+        wakeup.close()
         runCatching { connection.close() }
-        outgoing.cancel()
+        writerJob?.cancel()
+        readerJob?.cancel()
     }
 
     override fun close(): Unit = disconnect()
@@ -132,7 +204,7 @@ public class DesktopRemoteSetupController private constructor(
         val copies = secrets.map { it.copyOf() }
         secrets.forEach { it.fill('\u0000') }
         val frame = DesktopSetupIpcWire.Frame(command.copy(secretCount = copies.size), copies)
-        if (!live.value || outgoing.trySend(frame).isFailure) frame.clear()
+        enqueue(frame, disconnectOnSaturation = true)
     }
     private fun call(method: String) = send(IpcMessage.Command(method))
     private fun call(method: String, id: DomainId) = send(IpcMessage.Command(method, id = id.value))
@@ -187,6 +259,8 @@ public class DesktopRemoteSetupController private constructor(
     override fun lookupEmployeePolicy(reviewId: DomainId): Unit = call("lookupEmployeePolicy", reviewId)
     override fun finishEmployeePolicy(reviewId: DomainId): Unit = call("finishEmployeePolicy", reviewId)
     override fun openDeviceAdmissions(): Unit = call("openDeviceAdmissions")
+    override fun beginDeviceReadmission(deviceId: DomainId, mode: com.ukkera.pos.security.LocalDeviceReadmissionModeV1): Unit =
+        send(IpcMessage.Command("beginDeviceReadmission", id = deviceId.value, kind = mode.name))
     override fun inspectDeviceAdmission(originalActionId: DomainId): Unit = call("inspectDeviceAdmission", originalActionId)
     override fun approveDeviceAdmission(reviewId: DomainId, headSecret: CharArray): Unit =
         send(IpcMessage.Command("approveDeviceAdmission", id = reviewId.value), headSecret)
@@ -226,9 +300,41 @@ public class DesktopRemoteSetupController private constructor(
     override fun resumePresentation(): Unit = call("resumePresentation")
 
     public companion object {
+        internal const val DEFAULT_MAX_PENDING_FRAMES: Int = 64
+        internal const val DEFAULT_MAX_PENDING_BYTES: Long = 4L * 1024 * 1024
+
         /** Reads the service hello before returning; any malformed peer is closed. */
         public fun connect(connection: DesktopSetupIpcConnection, documents: LocalSetupPairingDocuments?,
-            scope: CoroutineScope): DesktopRemoteSetupController {
+            scope: CoroutineScope): DesktopRemoteSetupController = connect(connection, documents, scope, expected = null)
+
+        /** The installed Master console binds its explicit mode selection before opening the controller. */
+        public fun connectMaster(connection: DesktopSetupIpcConnection, documents: LocalSetupPairingDocuments?,
+            scope: CoroutineScope, expected: LocalCompositionSdkProfileV1): DesktopRemoteSetupController =
+            connect(connection, documents, scope, expected)
+
+        internal fun connectForTesting(
+            connection: DesktopSetupIpcConnection,
+            documents: LocalSetupPairingDocuments?,
+            scope: CoroutineScope,
+            maxPendingFrames: Int = DEFAULT_MAX_PENDING_FRAMES,
+            maxPendingBytes: Long = DEFAULT_MAX_PENDING_BYTES,
+        ): DesktopRemoteSetupController = connect(
+            connection = connection,
+            documents = documents,
+            scope = scope,
+            expected = null,
+            maxPendingFrames = maxPendingFrames,
+            maxPendingBytes = maxPendingBytes,
+        )
+
+        private fun connect(
+            connection: DesktopSetupIpcConnection,
+            documents: LocalSetupPairingDocuments?,
+            scope: CoroutineScope,
+            expected: LocalCompositionSdkProfileV1?,
+            maxPendingFrames: Int = DEFAULT_MAX_PENDING_FRAMES,
+            maxPendingBytes: Long = DEFAULT_MAX_PENDING_BYTES,
+        ): DesktopRemoteSetupController {
             try {
                 val frame = DesktopSetupIpcWire.read(connection.dataInputOnce())
                 frame.clear()
@@ -238,7 +344,16 @@ public class DesktopRemoteSetupController private constructor(
                     hello.master -> LocalMasterSdkProfileV1
                     else -> null
                 }
-                return DesktopRemoteSetupController(connection, profile, documents, scope, hello.employeeProtocol == 1).also { it.start() }
+                check(expected == null || hello.master && profile == expected) { "Unexpected Master setup profile" }
+                return DesktopRemoteSetupController(
+                    connection = connection,
+                    compositionProfile = profile,
+                    documents = documents,
+                    scope = scope,
+                    employeeConsoleSupported = hello.employeeProtocol == 1,
+                    maxPendingFrames = maxPendingFrames,
+                    maxPendingBytes = maxPendingBytes,
+                ).also { it.start() }
             } catch (failure: Throwable) { connection.close(); throw failure }
         }
     }

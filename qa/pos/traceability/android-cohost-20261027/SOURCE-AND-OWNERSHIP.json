@@ -1,0 +1,208 @@
+{
+  "schema": "new-source-non-inheriting-traceability/v1",
+  "utc": "2026-10-27T11:23:23.614088+00:00",
+  "metadata_author": "/root",
+  "base_git_commit": "8e66791a9747af00490001f00959b5c9024cdab9",
+  "source_fingerprint_sha256": "df95b401e06aebbff7e9e0e55295cc05199f2311de36c3b8342f60dc6553708a",
+  "source_input_count": 782,
+  "new_component_implementer_and_integrator": "/root",
+  "source_reviewer": "/root (lead only; NOT independent review)",
+  "new_components": [
+    "Default Android original native/Room master and genuine original-cohost binding",
+    "Explicit first-client journal enrollment versus existing-only reopening",
+    "Nonexportable native journal heads joined to complete forced encrypted manifest/archive contents",
+    "Application gateway publication and foreground-service lifetime/actual close"
+  ],
+  "production_files": {
+    "apps/pos/adapters/app-gateway/src/androidMain/kotlin/com/ukkera/pos/app/gateway/AndroidClientJournalKeys.kt": "823dd7874fd53650960682b997443912b5f448c00ad943243d527374f9973736",
+    "apps/pos/adapters/app-gateway/src/androidMain/kotlin/com/ukkera/pos/app/gateway/AndroidEncryptedClientCredentialJournal.kt": "5382e525a260883760f371178fd876cb8fd88f9f47b66040f3ae839a10b982ea",
+    "apps/pos/adapters/app-gateway/src/androidMain/kotlin/com/ukkera/pos/app/gateway/AndroidEncryptedClientIntentJournal.kt": "e00ab69dbb2d7c7614140f95b3d807556f4ad9f88cc802efe92f870863c48793",
+    "apps/pos/adapters/app-gateway/src/androidMain/kotlin/com/ukkera/pos/app/gateway/AndroidLocalBranchRuntime.kt": "2986e3f229b53efd08f408e92ec53cdf2833b1068b3eb23ed10e11bcc3b183dd",
+    "apps/pos/adapters/app-gateway/src/androidMain/kotlin/com/ukkera/pos/app/gateway/AndroidLocalClientJournalOwner.kt": "651d64f1bf77cedfe3e467a96435e5e878d49da6ffe9887d423835dd8ec861b4",
+    "apps/pos/adapters/app-gateway/src/androidMain/kotlin/com/ukkera/pos/app/gateway/AndroidOriginalClientJournals.kt": "94dbf4ccf79c3e1236f6d322cf7cf5b8de72d8021f59514db635449a361351bd",
+    "apps/pos/apps/android/src/main/AndroidManifest.xml": "dc4a703b169b0ef6f9bc3d97829e14c2544408dacb37aec3fcee28d7f304dd62",
+    "apps/pos/apps/android/src/main/kotlin/com/ukkera/pos/android/AndroidLocalBranchService.kt": "e0bed93441e6fb34ccdf03c6bf32c749958147585eb8c4eee0dc3466f99f3d5b",
+    "apps/pos/apps/android/src/main/kotlin/com/ukkera/pos/android/AndroidLocalClientPublication.kt": "ed9926e6698e584a80c18d851a8407928391b41d77e5ea563c57d63e11e69162",
+    "apps/pos/apps/android/src/main/kotlin/com/ukkera/pos/android/AndroidLocalSetupOwner.kt": "923df309c55bfa1e8c8630b8be78e2c3a77262739396cf909b28cd671e832c42",
+    "apps/pos/apps/android/src/main/kotlin/com/ukkera/pos/android/MainActivity.kt": "608a77f16c56d4c84ed07ff912936fe1730dd3f68e42d7971bd3b267921768e1",
+    "apps/pos/apps/android/src/main/res/values-ar/strings.xml": "1cff517165a5c0859ac14cc2bcee079898ecd687ca06d48e1bf60cc73aa2839d",
+    "apps/pos/apps/android/src/main/res/values/strings.xml": "692a818bffd57e2187d3a64dad0b732f5cef536bd33f2f7ac1fb3754b34b3dc6",
+    "apps/pos/core/database/src/androidMain/kotlin/com/ukkera/pos/database/AndroidSelfOwnedMasterService.kt": "947ba3c97394227135e7b775690b08d3e50524ac1951d0967f41df0a994a0531",
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomRuntimeHistoryOwner.kt": "ca37fd4d54a09e38df732c5ee368c31cee131e63c8bb418b44fd9256fb2261de",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/setup/LocalSetupContract.kt": "12b0a4bcaf1b54ea2bb419bf4c4ab4f8ab03cb1fcf0ec7c94bc99b07740ce7a7",
+    "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/setup/LocalSetupScreen.kt": "d1e4d67fbdde4b16e75f06985d2243763f195e9d3f2df42ea1dfb29f9527263b"
+  },
+  "source_requirements": [
+    "POS_OPERATIONAL_SPECIFICATION.md \u00a72",
+    "POS_COMPANY_POLICIES_AND_CATALOG.md \u00a77 steps3/7/8 and \u00a78",
+    "POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md \u00a7\u00a76/7/18/19"
+  ],
+  "independent_designer_for_existing_auth_cases": "/root/qa_auth",
+  "existing_frozen_case_links": [
+    "QA-AUTH-E001",
+    "QA-AUTH-E003",
+    "QA-AUTH-E006",
+    "QA-AUTH-E007",
+    "QA-AUTH-I008",
+    "QA-AUTH-I012",
+    "QA-AUTH-I032",
+    "QA-AUTH-I033",
+    "QA-AUTH-I035",
+    "QA-AUTH-I038",
+    "QA-AUTH-I041"
+  ],
+  "case_links_are_complete_coverage": false,
+  "new_path_specific_independent_designer": null,
+  "new_independent_test_design": "MISSING for native enrollment/head-boundary interruption and foreground/cohost lifecycle; existing frozen anchors are not complete new-path coverage. No helper reactivated or implementation-derived oracle authored.",
+  "frozen_hashes": {
+    "qa/pos/freezes/commerce-v1/cases.json": "755831e35d5fb93bc2f48828d891b34f4147b103549a97fb05e5ee9716ea9d04",
+    "qa/pos/freezes/commerce-v1/FREEZE-MANIFEST.json": "45b4e5cdf94f73fb51726acacfe96f742ca4a61d167ad425d5637a277a2eec0d",
+    "qa/pos/freezes/commerce-v1/ISOLATION.md": "2cd1f621b6c7f19eba7903d314f5a92f04201c37ffeb6a37ae4be02b79cabfd5",
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/freezes/auth-v1/FREEZE-MANIFEST.json": "697f7732ac1b6f24bf7b854b9f605d3cf2b2c48c32b50db2285219fbe5f52018",
+    "qa/pos/freezes/auth-v1/ISOLATION.md": "1c3db4bd9ae0ccccd32cd0b8769dc1622ad74e5dce70e03f9e1d35d241eeda23"
+  },
+  "new_test_cases_or_expected_values_authored": false,
+  "modified_test_inputs_assertions_or_expected_values": false,
+  "independent_acceptance_executor": "NO_CURRENT_SOURCE_ACCEPTANCE_EXECUTION",
+  "existing_regression_executor": "/root; unchanged historical regressions, NOT independent acceptance",
+  "current_existing_regression_counts": {
+    "ui/app": {
+      "tests": 45,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "core/security": {
+      "tests": 139,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "evidence": [
+    {
+      "packet": "apps/pos/.workspace/evidence/local-compile/20261027T111259.375932Z-43a746bee0ee43c79469d37321ea9bc5",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "source_fingerprint_sha256": "df95b401e06aebbff7e9e0e55295cc05199f2311de36c3b8342f60dc6553708a",
+      "verification_sha256": "75054efcbab3e30c8bbbbeb0c78dcb4f1f9995acb5af812312d38b6f9a47f047",
+      "source_manifest_sha256": "b5831711ed016fbb12d433b363f3161193da5c69d50d5597d438c9becc35955f",
+      "durations_seconds": [
+        402.062
+      ],
+      "source_unchanged": true
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-only/20261027T112001.002051Z",
+      "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+      "source_fingerprint_sha256": "df95b401e06aebbff7e9e0e55295cc05199f2311de36c3b8342f60dc6553708a",
+      "verification_sha256": "c6e39b4ccd725b4bdd0a2cc744bcf5ab2b0e48ea309b781735ce22e48ced61b0",
+      "source_manifest_sha256": "b5831711ed016fbb12d433b363f3161193da5c69d50d5597d438c9becc35955f",
+      "durations_seconds": [
+        42.514
+      ],
+      "source_unchanged": true
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-only/20261027T112045.698093Z",
+      "status": "FAIL",
+      "source_fingerprint_sha256": "df95b401e06aebbff7e9e0e55295cc05199f2311de36c3b8342f60dc6553708a",
+      "verification_sha256": "ced106b3096bc4619e04cd6710f4fe94ddf4e300fc4240f6f9b3ccf58bd9ad16",
+      "source_manifest_sha256": "b5831711ed016fbb12d433b363f3161193da5c69d50d5597d438c9becc35955f",
+      "durations_seconds": [
+        28.944
+      ],
+      "source_unchanged": true
+    }
+  ],
+  "earlier_evidence_not_inherited": [
+    {
+      "packet": "apps/pos/.workspace/evidence/local-compile/20261027T105755.810839Z-df266552204f40a3b1ef2d3675513a3b",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "source_fingerprint_sha256": "43c3a1650810ff6383559e537b3867afb09af907036bc5140819bc3e347aa323",
+      "verification_sha256": "c50ec1b2dded4fd1b41673aa43273b7758920cb050aa23aec14e84acbf2c36b7",
+      "source_manifest_sha256": "5578a9726d292146cc74f731bb8bd772fc530d44a9faf4b4b7837c9997e4d645",
+      "durations_seconds": [
+        343.246
+      ],
+      "source_unchanged": true
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-only/20261027T110450.416384Z",
+      "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+      "source_fingerprint_sha256": "43c3a1650810ff6383559e537b3867afb09af907036bc5140819bc3e347aa323",
+      "verification_sha256": "8d2809fb6554225c7b8333d3e26347dc5f59735e9961911a26a392341baacdf5",
+      "source_manifest_sha256": "5578a9726d292146cc74f731bb8bd772fc530d44a9faf4b4b7837c9997e4d645",
+      "durations_seconds": [
+        59.857
+      ],
+      "source_unchanged": true
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-only/20261027T110701.724910Z",
+      "status": "FAIL",
+      "source_fingerprint_sha256": "43c3a1650810ff6383559e537b3867afb09af907036bc5140819bc3e347aa323",
+      "verification_sha256": "4be6176c237469c19db5ca47c9380b86c1817e1fb9e9f4534d78309f8c81bb62",
+      "source_manifest_sha256": "5578a9726d292146cc74f731bb8bd772fc530d44a9faf4b4b7837c9997e4d645",
+      "durations_seconds": [
+        34.621
+      ],
+      "source_unchanged": true
+    },
+    {
+      "packet": "apps/pos/.workspace/evidence/local-only/20261027T095805.619314Z",
+      "status": "FAIL",
+      "source_fingerprint_sha256": "ed90e11c350ef1f3a37df25acacdb709f1def574d366c604bff2b0350bfc7a86",
+      "verification_sha256": "2b6645d8efb512c67978ca8d6aec5e9bbebfe1f956673fc656a7ba97ef207fc2",
+      "source_manifest_sha256": "bbcbd92e394ce9225d71476b9e03a2844ddaf526bdf23e103f0420e45193ca84",
+      "durations_seconds": [
+        63.944
+      ],
+      "source_unchanged": true
+    }
+  ],
+  "assembled_debug_artifact": {
+    "source_fingerprint_sha256": "df95b401e06aebbff7e9e0e55295cc05199f2311de36c3b8342f60dc6553708a",
+    "base_git_commit": "8e66791a9747af00490001f00959b5c9024cdab9",
+    "assembly_packet": "apps/pos/.workspace/evidence/local-compile/20261027T111259.375932Z-43a746bee0ee43c79469d37321ea9bc5",
+    "apk": "android-debug.apk",
+    "bytes": 28454938,
+    "sha256": "117a04bd7d166432fae17c9472e359a89d82b114569d4276c8e38ef7fd719ef4",
+    "classification": "DEBUG_ASSEMBLY_ONLY_NOT_NATIVE_QUALIFIED_NOT_OWNER_READY",
+    "captured_utc": "2026-10-27T11:23:23.614088+00:00",
+    "local_packet": "apps/pos/.workspace/evidence/android-cohost-artifact/20261027T112323.614088Z"
+  },
+  "database_latest_attempt": "Earlier ed90e11c source failed compileTestKotlinJvm: RoomPersistentThrottleStoreTest invokes removed raw transaction callback. Zero DB executions in that attempt; no database run on this source. Historical623/461 XML is not current evidence.",
+  "security_latest_attempt": "Current source ran139; the same two ProtectedLocalStorageTest expectations fail against the ten-table profile. Phase FAIL; no assertion or required auth table changed.",
+  "known_verification_blockers": [
+    "Interrupted initial enrollment/file-head cuts remain held and need genuine explicit recovery; no missing-state replacement",
+    "Actual Android native cohost/foreground/Room/restart execution and independent new-path design/review missing",
+    "Additional employee/device enrollment and company publication trust still missing",
+    "Database fixture requires safe current-contract/native binding; raw throttle callback is not reintroduced",
+    "Physical money and complete food/retail/inventory/purchasing/reports/LAN/restore still required",
+    "Debug APK cannot qualify native custody; all platform/device/peripheral acceptance remains unverified"
+  ],
+  "original_requirements": {
+    "features": 105,
+    "scenarios": 141,
+    "gates": 79,
+    "local_or_mixed_not_accepted": 318,
+    "central_only_deferred_not_pass": [
+      "Q-BE-01",
+      "Q-BE-02",
+      "Q-BE-03",
+      "Q-BE-04",
+      "Q-BE-05",
+      "Q-BE-06",
+      "Q-BE-07"
+    ]
+  },
+  "source_status_inheritance": "NONE",
+  "whole_case_implementers": "UNKNOWN where not separately established; component work does not assign whole-case authorship",
+  "central_implementation_and_verification": "HELD_NOT_RUN",
+  "source_matrices_reused_for_structure_only": [
+    "qa/pos/traceability/cash-close-notes-20261027/REQUIREMENT-STATUS.csv",
+    "qa/pos/traceability/current-23e532f-v1/STRUCTURAL-REFERENCES.json"
+  ],
+  "requirement_table_sha256": "629ac95b1bdd9e40ccf7ec53ed8267e366f112eff8f519c2eb54a1a1edab9588"
+}

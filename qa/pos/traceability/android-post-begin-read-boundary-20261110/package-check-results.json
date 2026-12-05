@@ -1,0 +1,24 @@
+{
+  "source_revision": "24ba898b45ed2af4eb87075595c9d13e4ca7c649",
+  "working_tree_dirty": false,
+  "result": "PASS_EXECUTOR_BOUNDARY_COMPILATION_PACKAGING_AND_SIGNING_ONLY",
+  "commands": [
+    ":apps:android:assembleLocalTesting (including fatal lint)",
+    ":apps:android-runtime-tests:assembleLocalTesting"
+  ],
+  "successful_builds": 2,
+  "task_summaries": [
+    "372 actionable tasks: 24 executed, 2 from cache, 346 up-to-date",
+    "263 actionable tasks: 27 executed, 2 from cache, 234 up-to-date"
+  ],
+  "production_apk_unchanged_from_predecessor": false,
+  "limits": "Fixed post-Begin executor observations only. All actual operations, assertions/fixtures/opt-ins/pass gates and original shared30000-ms native budget retained. No production fix, native execution or acceptance established.",
+  "production_apk_entry_comparison": {
+    "predecessor_source_revision": "9bf03ee1ceb315380ca8722e6c7a02cd63758c82",
+    "identical_entry_names": true,
+    "changed_uncompressed_entries": [
+      "META-INF/UKKERA-P.EC"
+    ],
+    "interpretation": "All executable/resources/manifest bytes are identical; only the ECDSA signature block differs. Both signatures independently verified with the same retained certificate."
+  }
+}

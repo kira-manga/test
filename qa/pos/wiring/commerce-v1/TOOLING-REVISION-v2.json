@@ -1,0 +1,56 @@
+{
+  "schema": "independent-commerce-tooling-revision/v2",
+  "recorded_utc": "2026-10-24T12:04:36.349845+00:00",
+  "executor": "/root/qa_auth",
+  "original_plan": "/root/projects/ukkera/ukkera-pos-agent-handoff-2026-10-21",
+  "local_only": true,
+  "central_backend": "HELD_NOT_RUN",
+  "scope": "Neutral guarded compile/runtime archive/process/network tooling and provenance only; no business cases/production edits",
+  "profile": "independent-commerce-v1-guarded-slices-2",
+  "application_owned_files": [
+    {
+      "path": "tools/execute_independent_commerce_v1.py",
+      "sha256": "6f48f031966c0b6a98709639c32c7fee8b0592b37cedeb3ad0d28a4a008523e7"
+    },
+    {
+      "path": "tools/independent_commerce_v1.gradle",
+      "sha256": "f41743342510f7422ba0e25b25f47c5eef638c3352b2eacfe542781b5aae3750"
+    },
+    {
+      "path": "core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/CommerceV1Fixture.kt",
+      "sha256": "772ff1e35b734122acca824cc5361d42cd0fab19208351e1c9d2472312642c1a"
+    },
+    {
+      "path": "core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/CommerceV1Observations.kt",
+      "sha256": "1ba1186b4b2c240a1a2d144097bdf6798aa0c842461094404cc58c46e70c65dd"
+    },
+    {
+      "path": "core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/CommerceV1Runner.kt",
+      "sha256": "3582fece868d79feb62d54706553841fa00a05ad45b36fc2755fff57fa6a9a6b"
+    }
+  ],
+  "frozen_manifest_sha256": "45b4e5cdf94f73fb51726acacfe96f742ca4a61d167ad425d5637a277a2eec0d",
+  "frozen_cases_sha256": "755831e35d5fb93bc2f48828d891b34f4147b103549a97fb05e5ee9716ea9d04",
+  "binding_sha256": "86f423dc5f40341fa4f0c157736faf6bb2ebf48beb2d26ea90eca08e039d4476",
+  "unchanged_function_source_sha256": {
+    "evaluate": "362484de7860963cb3dcf2d2712e49763c8692b1b79513c8b8b84f58d2ae6c96",
+    "initial_inventory": "0a2f417f9f53d4fa3d5177e8e4fbe58dcac798f333670db6365cc16fc20405ca",
+    "verify_frozen": "4fad25186bbd1b1e179dbe87b24796d97a09b979175c57e354425d01414ac45b"
+  },
+  "neutral_network_helper_source_sha256": "dda3d10daa5bd7b9780bbf7f715bbdb12897a32be941df50a4afba1b76e15104",
+  "initial_packet": "executions/commerce-v1/20261024T112133Z-0be6f5228efd",
+  "initial_packet_modified_by_this_revision": false,
+  "compile_packet_sealed_before_execution": true,
+  "execution_uses_new_packet": true,
+  "static_checks": "Syntax-only AST parsing and unchanged-source/hash comparison; no runner module imported/executed",
+  "guarded_commerce_compile": "NOT_RUN",
+  "guarded_commerce_namespace_proof": "NOT_RUN",
+  "commerce_java_main": "NOT_RUN",
+  "required_independent_verification_credit_from_tool_diagnostics": 0,
+  "complete_assertion_passes": 0,
+  "complete_case_passes": 0,
+  "original_scenario_passes": 0,
+  "next_gate": "Lead reviews source hashes, all owners HOLD, then explicit single-worker commerce compilation/execution slot",
+  "finalized_tooling_utc": "2026-10-24T12:11:07.110415+00:00",
+  "status": "STABLE_EDIT_HOLD_AWAITING_LEAD_SLOT_NOT_EXECUTED"
+}

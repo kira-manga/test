@@ -1,0 +1,796 @@
+{
+  "schema_version": 1,
+  "design_version": "2.0.0",
+  "status": "FROZEN_NOT_EXECUTED",
+  "base_freeze": {
+    "path": "../lan-master-client-v1/freeze.json",
+    "sha256": "d33256cba3cd4739cd9f9d08100777dc5b110b98afd4a18775d671579234d1a5",
+    "rule": "Preserve all v1 artifacts and outcomes unchanged."
+  },
+  "conventions": [
+    "One genuine Master and at least two simultaneous independent admitted/authenticated Client processes, native/SDK key owners and protected durable stores; real TCP/production services. N2 baseline with named N3/N4/N5/N7 faults. No central work or real financial operations.",
+    "Aliases are logical correlations, not public wire schema, native authority, signed bytes or fabricated accepting services. Concrete genuine typed selectors/canonical bytes/digest/requirement inventories are fixed from behavior-only contracts before execution.",
+    "Exact integer EGP minor units and decimal quantities; no production calculator generates expectations. All reads/batches/polls cause zero business mutation, financial retry/ACK/discard or native-original replacement. Existing required security audit semantics remain.",
+    "S0 is the actual committed cut after genuine setup/authentication. Time-only cases require observed equal S0 across samples, with no intervening business/config/login/rotation mutations; do not fake progress numbers.",
+    "E and X=E+300000ms are genuinely configured, already-activated effective/expiry boundaries. Samples E-1000,E+1000,X-1000,X+1000ms are strictly outside endpoints. Equality/date-zone convention is LAN2-Q01, not invented.",
+    "Within a global bound is eligible only if schema, stricter query limits, current authority and other bounds permit. A missing reachable maximum-sized corpus is a binding gap, never a positive production pass."
+  ],
+  "F2-TIME": {
+    "stock": {
+      "nonexpiring_each": "3",
+      "expiring_each": "7",
+      "expiry_boundary": "E",
+      "unit_cost_minor": 1000,
+      "onhand_each": "10",
+      "pool_value_minor": 10000,
+      "before_E_sellable_each": "10",
+      "after_E_sellable_each": "3",
+      "reservations": "0"
+    },
+    "price": {
+      "base_net_minor": 10000,
+      "timed_net_minor": 8000,
+      "tax_rate": "0.14",
+      "eligible": "Strictly after E and before X; exact endpoint convention unresolved",
+      "unit_gross_before": 11400,
+      "unit_gross_inside": 9120,
+      "unit_gross_after": 11400
+    },
+    "quantity": "2",
+    "preview_before": {
+      "net_minor": 20000,
+      "tax_minor": 2800,
+      "gross_minor": 22800,
+      "sellable_each": "10"
+    },
+    "preview_inside": {
+      "net_minor": 16000,
+      "tax_minor": 2240,
+      "gross_minor": 18240,
+      "sellable_each": "3"
+    },
+    "preview_after": {
+      "net_minor": 20000,
+      "tax_minor": 2800,
+      "gross_minor": 22800,
+      "sellable_each": "3"
+    },
+    "protected_existing_quote_minor": 22800,
+    "cut": "S0 at every time sample",
+    "no_effects": "Onhand10/value10000, reservations0, stock issue0, cash delta0, paid sales0; protected quote/original actor/body/operation unchanged."
+  },
+  "F2-STABLE": {
+    "selection": "Permitted quantity-only exact SKU-B with no timed fields in its business projection",
+    "quantity": "5",
+    "pool_value_minor": 2500,
+    "payload": "Exact canonical typed bytes P-B are identical over time; observation metadata is separate.",
+    "cut": "S0"
+  },
+  "F2-ORDER": {
+    "aliases": [
+      "Q00",
+      "Q01",
+      "Q02",
+      "Q03",
+      "Q04",
+      "Q05",
+      "Q06",
+      "Q07",
+      "Q08",
+      "Q09",
+      "Q10",
+      "Q11",
+      "Q12",
+      "Q13",
+      "Q14",
+      "Q15",
+      "Q16",
+      "Q17",
+      "Q18",
+      "Q19",
+      "Q20",
+      "Q21",
+      "Q22",
+      "Q23",
+      "Q24",
+      "Q25",
+      "Q26",
+      "Q27",
+      "Q28",
+      "Q29",
+      "Q30",
+      "Q31"
+    ],
+    "request_order": [
+      "Q07",
+      "Q12",
+      "Q17",
+      "Q22",
+      "Q27",
+      "Q00",
+      "Q05",
+      "Q10",
+      "Q15",
+      "Q20",
+      "Q25",
+      "Q30",
+      "Q03",
+      "Q08",
+      "Q13",
+      "Q18",
+      "Q23",
+      "Q28",
+      "Q01",
+      "Q06",
+      "Q11",
+      "Q16",
+      "Q21",
+      "Q26",
+      "Q31",
+      "Q04",
+      "Q09",
+      "Q14",
+      "Q19",
+      "Q24",
+      "Q29",
+      "Q02"
+    ],
+    "results": {
+      "Q00": {
+        "quantity": "1",
+        "net_unit_minor": 100
+      },
+      "Q01": {
+        "quantity": "2",
+        "net_unit_minor": 101
+      },
+      "Q02": {
+        "quantity": "3",
+        "net_unit_minor": 102
+      },
+      "Q03": {
+        "quantity": "4",
+        "net_unit_minor": 103
+      },
+      "Q04": {
+        "quantity": "5",
+        "net_unit_minor": 104
+      },
+      "Q05": {
+        "quantity": "6",
+        "net_unit_minor": 105
+      },
+      "Q06": {
+        "quantity": "7",
+        "net_unit_minor": 106
+      },
+      "Q07": {
+        "quantity": "8",
+        "net_unit_minor": 107
+      },
+      "Q08": {
+        "quantity": "9",
+        "net_unit_minor": 108
+      },
+      "Q09": {
+        "quantity": "10",
+        "net_unit_minor": 109
+      },
+      "Q10": {
+        "quantity": "11",
+        "net_unit_minor": 110
+      },
+      "Q11": {
+        "quantity": "12",
+        "net_unit_minor": 111
+      },
+      "Q12": {
+        "quantity": "13",
+        "net_unit_minor": 112
+      },
+      "Q13": {
+        "quantity": "14",
+        "net_unit_minor": 113
+      },
+      "Q14": {
+        "quantity": "15",
+        "net_unit_minor": 114
+      },
+      "Q15": {
+        "quantity": "16",
+        "net_unit_minor": 115
+      },
+      "Q16": {
+        "quantity": "17",
+        "net_unit_minor": 116
+      },
+      "Q17": {
+        "quantity": "18",
+        "net_unit_minor": 117
+      },
+      "Q18": {
+        "quantity": "19",
+        "net_unit_minor": 118
+      },
+      "Q19": {
+        "quantity": "20",
+        "net_unit_minor": 119
+      },
+      "Q20": {
+        "quantity": "21",
+        "net_unit_minor": 120
+      },
+      "Q21": {
+        "quantity": "22",
+        "net_unit_minor": 121
+      },
+      "Q22": {
+        "quantity": "23",
+        "net_unit_minor": 122
+      },
+      "Q23": {
+        "quantity": "24",
+        "net_unit_minor": 123
+      },
+      "Q24": {
+        "quantity": "25",
+        "net_unit_minor": 124
+      },
+      "Q25": {
+        "quantity": "26",
+        "net_unit_minor": 125
+      },
+      "Q26": {
+        "quantity": "27",
+        "net_unit_minor": 126
+      },
+      "Q27": {
+        "quantity": "28",
+        "net_unit_minor": 127
+      },
+      "Q28": {
+        "quantity": "29",
+        "net_unit_minor": 128
+      },
+      "Q29": {
+        "quantity": "30",
+        "net_unit_minor": 129
+      },
+      "Q30": {
+        "quantity": "31",
+        "net_unit_minor": 130
+      },
+      "Q31": {
+        "quantity": "32",
+        "net_unit_minor": 131
+      }
+    },
+    "quantity_sum": "528"
+  },
+  "F2-DEPS": {
+    "graph": {
+      "Q-ROOT": [
+        "Q-SKU-A"
+      ],
+      "Q-SKU-A": [
+        "Q-PRICE-A",
+        "Q-STOCK-A",
+        "Q-UOM-EA"
+      ],
+      "Q-PRICE-A": [],
+      "Q-STOCK-A": [],
+      "Q-UOM-EA": []
+    },
+    "complete_order": [
+      "Q-ROOT",
+      "Q-SKU-A",
+      "Q-PRICE-A",
+      "Q-STOCK-A",
+      "Q-UOM-EA"
+    ],
+    "unit_factor": "1",
+    "selected_quantity": "2",
+    "expected": "Complete five-selection batch maps F2-TIME preview at its one common observation; no partial root/SKU/price-only presentation.",
+    "new_dependency": "A newer genuinely configured root/SKU selection reveals Q-PRICE-B; reacquire complete required set rather than append B to old observations.",
+    "B": {
+      "unit_net_minor": 12000,
+      "quantity": "2",
+      "net_minor": 24000,
+      "tax_minor": 3360,
+      "gross_minor": 27360
+    },
+    "count_boundaries": {
+      "fits": "Root+31 distinct dependencies=32",
+      "exceeds": "Root+32=33"
+    }
+  },
+  "F2-BOUNDS": {
+    "counts": [
+      0,
+      1,
+      31,
+      32,
+      33
+    ],
+    "input_vectors": [
+      {
+        "lengths": [
+          65535
+        ],
+        "sum": 65535
+      },
+      {
+        "lengths": [
+          65536
+        ],
+        "sum": 65536
+      },
+      {
+        "lengths": [
+          65537
+        ],
+        "sum": 65537,
+        "code": "MALFORMED_REQUEST"
+      },
+      {
+        "lengths": [
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2047
+        ],
+        "sum": 65535
+      },
+      {
+        "lengths": [
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048
+        ],
+        "sum": 65536
+      },
+      {
+        "lengths": [
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2049
+        ],
+        "sum": 65537,
+        "code": "MALFORMED_REQUEST"
+      }
+    ],
+    "output_vectors": [
+      {
+        "lengths": [
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2047
+        ],
+        "sum": 65535
+      },
+      {
+        "lengths": [
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048
+        ],
+        "sum": 65536
+      },
+      {
+        "lengths": [
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2048,
+          2049
+        ],
+        "sum": 65537,
+        "code": "CAPACITY_EXCEEDED"
+      },
+      {
+        "lengths": [
+          65536
+        ],
+        "sum": 65536
+      },
+      {
+        "lengths": [
+          65537
+        ],
+        "sum": 65537,
+        "code": "CAPACITY_EXCEEDED"
+      }
+    ],
+    "requirement_vectors": [
+      {
+        "counts": [
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          31
+        ],
+        "sum": 1023
+      },
+      {
+        "counts": [
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32
+        ],
+        "sum": 1024
+      },
+      {
+        "counts": [
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          32,
+          33
+        ],
+        "sum": 1025,
+        "code": "CAPACITY_EXCEEDED"
+      }
+    ],
+    "requirements": "Use genuine independently published declarations all distinct across/within selections, avoiding unresolved shared-requirement accounting; callers cannot supply grants.",
+    "encoded_bytes": [
+      524287,
+      524288,
+      524289
+    ],
+    "error_bytes": [
+      63,
+      64,
+      65
+    ],
+    "accounting": "Sum actual raw member bytes separately for input/output; encoded envelope/cursor/digest overhead counts in the524288 RPC bound. UTF-8 uses bytes, not characters. No invented padding fields or fake projector/authorization list to claim reachable production success."
+  },
+  "F2-CLIENT": {
+    "before": "All A payloads/digests/cursors atS0/beforeE durable and visible",
+    "after": "All B payloads/digests/cursors atS0/inside(E,X) atomically durable before publication",
+    "allowed": [
+      "allA",
+      "allB"
+    ],
+    "forbidden": "Any mixed member/cursor/digest state, or publishing B before entire durable commit."
+  },
+  "F2-RESOURCES": {
+    "local": {
+      "selections": 128,
+      "sets": 128,
+      "raw_bytes": 262144
+    },
+    "global": {
+      "selections": 4096,
+      "sets": 4096,
+      "raw_bytes": 8388608
+    },
+    "selector_local": [
+      127,
+      128,
+      129
+    ],
+    "set_local": [
+      127,
+      128,
+      129
+    ],
+    "bytes_local": [
+      262143,
+      262144,
+      262145
+    ],
+    "selector_global": [
+      4095,
+      4096,
+      4097
+    ],
+    "set_global": [
+      4095,
+      4096,
+      4097
+    ],
+    "bytes_global": [
+      8388607,
+      8388608,
+      8388609
+    ],
+    "selector_recipe": "Four distinct32-selection batches yield128 selectors/4 sets; small64-byte legitimate payloads total8192. Use127 control and a129th distinct single selection/5th set for isolated selection exhaustion.",
+    "set_recipe": "All127 nonempty ascending ordered subsets of seven selectors yield127 sets, max7 members. Add reverse pair[Q1,Q0] for128 and reverse pair[Q2,Q0] for129. Seven64-byte retained selectors total448 bytes; exact repeated set is not new.",
+    "local_bytes_recipe": {
+      "below": [
+        65536,
+        65536,
+        65536,
+        65535
+      ],
+      "at": [
+        65536,
+        65536,
+        65536,
+        65536
+      ],
+      "over": [
+        65536,
+        65536,
+        65536,
+        65535,
+        2
+      ],
+      "rule": "Each separate set input stays≤65536; at most5 distinct selectors/sets. Corpus reachability must be genuine."
+    },
+    "global_recipe": "Use32 genuine distinct current observation sessions for4096 selectors or sets, with each local contribution128;4095=31×128+127. Attempt4097 in a fresh33rd session to avoid local overflow. All normalized selectors are distinct across sessions when counting global raw bytes/selectors; never infer cross-session sharing.",
+    "global_bytes_recipe": "8388607=31×262144+262143;8388608=32×262144;8388609=31×262144+262143+2 in a fresh33rd session. Local contributions stay within bounds;≤133 total selectors/sets for byte test.",
+    "sessions": "Each session has actual original physical connection, employee/session identity and fixed installed profile. Use genuinely supported distinct admitted Clients/identities/current bindings; no fabricated extra sessions to hit global capacity. At least2 Clients are simultaneous throughout.",
+    "polling_count": 10000,
+    "twenty_five": {
+      "clients": 25,
+      "selections_per_client": 32,
+      "sets_per_client": 1,
+      "aggregate_raw_bytes_per_client": 65536,
+      "total_selectors": 800,
+      "total_sets": 25,
+      "total_raw_bytes": 1638400,
+      "headroom_selectors": 3296,
+      "headroom_sets": 4071,
+      "headroom_raw_bytes": 6750208,
+      "wrong_interpretation_bytes": 52428800,
+      "rule": "32×2048 raw bytes per batch=65536.32×65536 per batch=2097152 is malformed aggregate input, not the promised fit. Arithmetic alone is not P2/performance/native-memory acceptance."
+    }
+  }
+}
+

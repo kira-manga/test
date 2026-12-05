@@ -1,0 +1,38 @@
+{
+  "specification": "return-absent-expectation-v2.0",
+  "frozen_utc": "2026-10-31T20:43:24.373026+00:00",
+  "execution_status": "NOT_RUN",
+  "cases": [
+    "RAEX2-001",
+    "RAEX2-002",
+    "RAEX2-003",
+    "RAEX2-004",
+    "RAEX2-005",
+    "RAEX2-006",
+    "RAEX2-007",
+    "RAEX2-008",
+    "RAEX2-009",
+    "RAEX2-010",
+    "RAEX2-011",
+    "RAEX2-012",
+    "RAEX2-013",
+    "RAEX2-014",
+    "RAEX2-015",
+    "RAEX2-016"
+  ],
+  "public_contract": "qa/pos/contracts/LOCAL-RETURN-MISSING-RECEIPT-ASSESSMENT-v2.md",
+  "artifacts": [
+    {
+      "path": "README.md",
+      "sha256": "d22bc8dcb3ce5607a5923da8261724e6073232e99878a64ed0a252a9ead5bd94"
+    },
+    {
+      "path": "cases.md",
+      "sha256": "e94b72399522cd2a4fa5fe0957c6b8dbd1de5446abda623d42c08e0c4ed1c7d1"
+    },
+    {
+      "path": "fixtures.json",
+      "sha256": "2f46e4eaad820eb3ed4840f0b9de1d84b0ef1e56807013efedd8f8af995d5151"
+    }
+  ]
+}

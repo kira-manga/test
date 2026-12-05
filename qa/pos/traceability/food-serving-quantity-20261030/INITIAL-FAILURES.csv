@@ -1,0 +1,6 @@
+module,test_class,test_method,initial_outcome,actual_failure
+ui/app,com.ukkera.pos.app.FoodServingQuantityFrozenControllerSlicesTest,fq02CompatibleFreshSourceKeepsTwoAndBothNotesAndStagesOnlyFreshPins[jvm],FAIL,java.util.NoSuchElementException: Key ORDER_ID is missing in the map.
+ui/app,com.ukkera.pos.app.FoodServingQuantityFrozenControllerSlicesTest,fq01AttachmentRefreshRetainsTwoAndPreparationIdentitiesUntilFreshConfirmation[jvm],FAIL,java.util.NoSuchElementException: Key ORDER_ID is missing in the map.
+ui/app,com.ukkera.pos.app.FoodServingQuantityFrozenControllerSlicesTest,fq03LateAllowedMenuCannotReviveQuantityTwoAfterANewerDeniedAttachment[jvm],FAIL,java.util.NoSuchElementException: Key ORDER_ID is missing in the map.
+ui/app,com.ukkera.pos.app.FoodServingQuantityFrozenControllerSlicesTest,fq03UnavailableVariantOrCheeseCannotSubstituteEqualLabelsForQuantityTwo[jvm],FAIL,java.util.NoSuchElementException: Key ORDER_ID is missing in the map.
+ui/app,com.ukkera.pos.app.FoodServingQuantityFrozenControllerSlicesTest,fq03ChangedOriginalOrderRevisionCannotRebindTheOldQuantityTwoEdit[jvm],FAIL,java.util.NoSuchElementException: Key ORDER_ID is missing in the map.

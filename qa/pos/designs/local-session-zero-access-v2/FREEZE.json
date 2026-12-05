@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "designId": "local-session-zero-access-v2",
+  "version": "2.0.0",
+  "status": "FROZEN",
+  "frozenAt": "2026-10-29T11:15:51.702845+00:00",
+  "artifacts": {
+    "README.md": {
+      "sha256": "eedc73c635a7ccd57882b877cc8c473e0e413b0ad4ffae6e35b7be4de5690907",
+      "bytes": 2424
+    },
+    "cases.json": {
+      "sha256": "856601e88cc146754a1d3311658007b45e85ba10dbc806991600c8be6b7212c4",
+      "bytes": 32759
+    },
+    "fixtures.json": {
+      "sha256": "cb97dcac0aff3e7aa69efcfa189c59721d14e5928d31ed8351c7c9bd27a6df4f",
+      "bytes": 23331
+    },
+    "source-manifest.json": {
+      "sha256": "041c5670a5af33a25406b038357b36e098cbead00f292a2700465e561d146df7",
+      "bytes": 19844
+    }
+  },
+  "artifactSetSha256": "5a5c55a3d2cf83dfde629ce4bc4d99268bcf5bc1cdaa9735981788faff40921d",
+  "artifactSetDigestEncoding": "SHA-256 of the artifacts object encoded as sorted-key compact UTF-8 JSON",
+  "caseIds": [
+    "LZA-C01",
+    "LZA-C02",
+    "LZA-C03",
+    "LZA-C04",
+    "LZA-C05",
+    "LZA-M01",
+    "LZA-M02",
+    "LZA-A01"
+  ],
+  "expectationsUnchangedDuringFreeze": true,
+  "executionStatus": "NOT_RUN",
+  "predecessor": {
+    "path": "qa/pos/designs/local-session-zero-access-v1/FREEZE.json",
+    "sha256": "bd0ff1115d3f550854ab37d0941a6f119f9e23b32868a1a1c13cb86b125a6e42",
+    "version": "1.0.0",
+    "status": "PRESERVED"
+  },
+  "correctionScope": [
+    "LZA-C02",
+    "LZA-M01"
+  ],
+  "unchangedCases": [
+    "LZA-C01",
+    "LZA-C03",
+    "LZA-C04",
+    "LZA-C05",
+    "LZA-M02",
+    "LZA-A01"
+  ],
+  "limits": [
+    "Controlled-client slices cannot establish genuine authentication, both-token atomic rotation, original work-lineage persistence, RPC or installed-platform behavior.",
+    "The preexisting public refresh identity contract resolves returned successor identity difference; genuine Master/persistence/token/deadline observation remains unbound.",
+    "Positive post-removal recovery authority is not supplied by this design."
+  ]
+}

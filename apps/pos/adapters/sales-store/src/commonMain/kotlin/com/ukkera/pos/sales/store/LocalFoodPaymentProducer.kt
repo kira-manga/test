@@ -307,7 +307,7 @@ internal fun foodPaymentHasFinancialInputs(original: RetainedCommandEvidence): B
 /** Direct literal normalized FOOD input match, after the actual owner's WHOLE producer. */
 internal suspend fun requireFoodPaymentStreamedInput(original: RetainedStreamedCommand, input: FoodFinancialInputV1) {
     check(input.stock == null && input.schema == foodStockSchema(input.kind) &&
-        original.identity.producer.operationId == input.operationId && original.identity.producer.command == StockStreamingCommandsV2.FOOD)
+        original.identity.producer.operationId == input.operationId && original.identity.producer.command in StockStreamingCommandsV2.foodWriters)
     var matched = false
     original.frames { frame -> if (frame is RetainedCommandFrameV2.Write && frame.value.key == input.key()) {
         val row = frame.value

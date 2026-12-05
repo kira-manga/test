@@ -1,0 +1,13 @@
+case,whole_case_status,limit
+FKEX-01,NOT_RUN,Complete case/environment/production binding not executed; method slices are reported separately.
+FKEX-02,NOT_RUN,Complete case/environment/production binding not executed; method slices are reported separately.
+FKEX-03,NOT_RUN,Complete case/environment/production binding not executed; method slices are reported separately.
+FKEX-04,NOT_RUN,Complete case/environment/production binding not executed; method slices are reported separately.
+FKEX-05,NOT_RUN,Complete case/environment/production binding not executed; method slices are reported separately.
+FKEX-06,NOT_RUN,Complete case/environment/production binding not executed; method slices are reported separately.
+FKEX-07,NOT_RUN,Complete case/environment/production binding not executed; method slices are reported separately.
+FKEX-08,NOT_RUN,Complete case/environment/production binding not executed; method slices are reported separately.
+FKEX-PI-01,NOT_RUN,Complete case/environment/production binding not executed; method slices are reported separately.
+FKEX-PI-02,NOT_RUN,Complete case/environment/production binding not executed; method slices are reported separately.
+FKEX-PI-03,NOT_RUN,Complete case/environment/production binding not executed; method slices are reported separately.
+FKEX-PI-04,NOT_RUN,Complete case/environment/production binding not executed; method slices are reported separately.

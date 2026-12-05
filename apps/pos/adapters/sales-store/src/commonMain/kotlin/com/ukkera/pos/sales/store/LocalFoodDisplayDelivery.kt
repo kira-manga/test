@@ -44,7 +44,7 @@ internal suspend fun foodRequireDisplayDelivery(view: CommandReadView, order: Fo
                         check(portion == null)
                         portion = foodEnvelope(frame.value.payload)
                     }
-                    order.order.row.key -> {
+                    LocalFoodProfileV1.key(LocalFoodProfileV1.ORDER, reference.orderId) -> {
                         check(originalOrder == null)
                         originalOrder = foodEnvelope(frame.value.payload).body as FoodBodyV1.Order
                     }
@@ -62,10 +62,10 @@ internal suspend fun foodRequireDisplayDelivery(view: CommandReadView, order: Fo
     } ?: foodLegacyDisplayOriginal(bounded, row)
     val originalPortion = first.portion.body as FoodBodyV1.Portion
     check(first.portion.scope == view.scope && first.portion.operationId == first.operationId &&
-        first.portion.id == row.envelope.id && originalPortion.orderId == current.orderId &&
+        first.portion.id == row.envelope.id && originalPortion.orderId == (current.normalizedIssue?.orderId ?: current.orderId) &&
         first.order.activity == order.value.activity && first.order.service.channel == order.value.service.channel &&
         originalPortion.selection == current.selection && originalPortion.recipe == current.recipe &&
-        originalPortion.priceBatchId == current.priceBatchId &&
+        ((current.normalizedIssue != null && originalPortion.orderId != current.orderId) || originalPortion.priceBatchId == current.priceBatchId) &&
         originalPortion.preparation.issueId == current.preparation.issueId &&
         originalPortion.preparation.reservationId == current.preparation.reservationId &&
         originalPortion.preparation.sentAt == current.preparation.sentAt &&

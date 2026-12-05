@@ -1,0 +1,484 @@
+{
+  "schema_version": 1,
+  "freeze_version": "v1",
+  "status": "FROZEN_SPECIFICATION_NOT_RUN",
+  "fixture_values_are_semantic_not_wire_types": true,
+  "reset_policy": "Reset each variant independently at its own verified ledger cut. Do not combine overlays unless a case explicitly says so. Overrides replace stated base facts; unaffected base facts remain exact.",
+  "revision_policy": "R17/R18/R23 are exact logical equality tokens for fixture state, not promised wire types or numeric increment values. Bind their actual public representation before execution.",
+  "fixtures": [
+    {
+      "fixture_id": "F-MRA-BASE",
+      "purpose": "Eligible, unlocked, unpaid clothing order with a different original creator and absent current owner; all values are synthetic semantic facts, not application DTOs.",
+      "provisioning": "Use a clearly identified local qualification provisioning fixture and actual protected production workflows. Create/quote as EMP-C, offer and separately accept a historical handoff to EMP-A, then leave the order parked and unpaid. This does not qualify real central registration.",
+      "scope": {
+        "organization": "O1",
+        "company": "C1",
+        "branch": "B1",
+        "activity": "clothing",
+        "currency": "EGP"
+      },
+      "clock": {
+        "manager_attested_utc": "2026-10-30T09:00:00Z",
+        "master_commit_utc": "2026-10-30T09:05:00Z"
+      },
+      "master": {
+        "identity": "MASTER-B1",
+        "authority": "currently appointed, active, exclusive local writer",
+        "epoch": "E1",
+        "stock_v2_installed": true,
+        "target_bound_reassignment_v1_installed": true
+      },
+      "accounts": [
+        {
+          "id": "MGR-B1",
+          "branch": "B1",
+          "active": true,
+          "session": "SESSION-MGR-ORIGINAL",
+          "session_status": "valid interactive session",
+          "device": "DEVICE-MGR-B1",
+          "device_status": "currently admitted",
+          "authority": "current exact-target ORDER_REASSIGN/PERFORM for ORDER-MAIN, within activated company delegation",
+          "audit_read": "authorized limited ownership audit"
+        },
+        {
+          "id": "EMP-C",
+          "branch": "B1",
+          "active": true,
+          "ordinary_work": true,
+          "role": "original creator"
+        },
+        {
+          "id": "EMP-A",
+          "branch": "B1",
+          "active": true,
+          "accepting_new_work": false,
+          "role": "absent current owner; manager supplies explicit attestation, no absence-proof protocol is assumed",
+          "drawer": "DRAWER-A",
+          "cash_session": "CASH-A"
+        },
+        {
+          "id": "EMP-B",
+          "branch": "B1",
+          "active": true,
+          "accepting_new_work": true,
+          "closing": false,
+          "capacity": "genuinely able to accept this additional order",
+          "session": "SESSION-B",
+          "role": "recipient",
+          "drawer": "DRAWER-B",
+          "cash_session": "CASH-B"
+        },
+        {
+          "id": "EMP-D",
+          "branch": "B1",
+          "active": true,
+          "accepting_new_work": true,
+          "closing": false,
+          "capacity": "genuinely able to accept this additional order",
+          "role": "second eligible race recipient"
+        },
+        {
+          "id": "EMP-A-B2",
+          "branch": "B2",
+          "company": "C1",
+          "active": true,
+          "same_person_as": "EMP-A",
+          "accepting_new_work": true
+        },
+        {
+          "id": "EMP-FOREIGN-COMPANY",
+          "branch": "B3",
+          "company": "C2",
+          "active": true,
+          "accepting_new_work": true
+        },
+        {
+          "id": "EMP-FOREIGN-ORG",
+          "branch": "B4",
+          "company": "C4",
+          "organization": "O2",
+          "active": true,
+          "accepting_new_work": true
+        }
+      ],
+      "command": {
+        "public_variant": "REASSIGN_ORDER on sales.collection.stock v2",
+        "operation_id": "OP-MRA-001",
+        "order_id": "ORDER-MAIN",
+        "expected_order_revision": "R17",
+        "previous_owner_id": "EMP-A",
+        "recipient_id": "EMP-B",
+        "reason_code": "OWNER_ABSENT.cover-20261030",
+        "manager_evidence_id": "EVIDENCE-MGR-001",
+        "manager_attested_utc": "2026-10-30T09:00:00Z",
+        "authenticated_origin": "MGR-B1 / SESSION-MGR-ORIGINAL / DEVICE-MGR-B1",
+        "staging": "complete canonical bytes and original operation ID durably staged before a separate submit action"
+      },
+      "order": {
+        "id": "ORDER-MAIN",
+        "revision": "R17",
+        "creator": "EMP-C",
+        "current_owner": "EMP-A",
+        "commercial_state": "parked/open actionable retail work",
+        "normalized_activity": "clothing",
+        "original_source_evidence": "present, complete, genuine, readable and normalized",
+        "history_evidence": "present, complete and readable",
+        "active_handoff": null,
+        "active_collection": null,
+        "paid_sale": null,
+        "collection_state": "unpaid",
+        "collected_minor": 0,
+        "outstanding_minor": 29640,
+        "physical_outcome": "goods not released; no unresolved physical outcome",
+        "preparation": "none",
+        "lines": [
+          {
+            "id": "LINE-SHIRT",
+            "sku": "SKU-SHIRT-M-BLUE",
+            "quantity": "2",
+            "unit": "each",
+            "selected_variant": {
+              "size": "M",
+              "color": "blue"
+            },
+            "source_reference": "CATALOG-SHIRT-R5",
+            "net_unit_minor": 10000,
+            "net_minor": 20000,
+            "tax_rate": "0.14 illustrative",
+            "tax_minor": 2800,
+            "payable_minor": 22800,
+            "price_revision": "P5"
+          },
+          {
+            "id": "LINE-FABRIC",
+            "sku": "SKU-FABRIC",
+            "quantity": "1.5",
+            "unit": "metre",
+            "source_reference": "CATALOG-FABRIC-R5",
+            "net_unit_minor": 4000,
+            "net_minor": 6000,
+            "tax_rate": "0.14 illustrative",
+            "tax_minor": 840,
+            "payable_minor": 6840,
+            "price_revision": "P5"
+          }
+        ],
+        "totals_minor": {
+          "net_items": 26000,
+          "discounts": 0,
+          "tax": 3640,
+          "charges": 0,
+          "payable": 29640,
+          "collected": 0,
+          "refund_due": 0
+        },
+        "stock_demand": {
+          "SKU-SHIRT-M-BLUE": "2 each",
+          "SKU-FABRIC": "1.5 metre"
+        },
+        "history": [
+          {
+            "identity": "HISTORY-CREATE-001",
+            "operation_id": "OP-CREATE-ORIGINAL",
+            "actor": "EMP-C",
+            "fact": "original creation"
+          },
+          {
+            "identity": "LEGACY-HANDOFF-COMPLETED",
+            "offer_operation_id": "OP-HANDOFF-OFFER-ORIGINAL",
+            "accept_operation_id": "OP-HANDOFF-ACCEPT-ORIGINAL",
+            "previous_owner": "EMP-C",
+            "recipient": "EMP-A",
+            "fact": "offered and separately accepted before this fixture cut"
+          }
+        ]
+      },
+      "open_work_indexes": {
+        "EMP-A": [
+          "ORDER-A-OTHER",
+          "ORDER-MAIN"
+        ],
+        "EMP-B": [
+          "ORDER-B-OTHER"
+        ],
+        "EMP-C": [
+          "ORDER-C-OTHER"
+        ],
+        "EMP-D": [],
+        "MGR-B1": []
+      },
+      "other_open_orders": {
+        "ORDER-A-OTHER": {
+          "owner": "EMP-A",
+          "revision": "R17"
+        },
+        "ORDER-B-OTHER": {
+          "owner": "EMP-B",
+          "revision": "RB9"
+        },
+        "ORDER-C-OTHER": {
+          "owner": "EMP-C",
+          "revision": "RC4"
+        }
+      },
+      "stock": {
+        "SKU-SHIRT-M-BLUE": {
+          "on_hand": "10",
+          "reserved": "0",
+          "available": "10",
+          "issued_for_main": "0"
+        },
+        "SKU-FABRIC": {
+          "on_hand": "8",
+          "reserved": "0",
+          "available": "8",
+          "issued_for_main": "0"
+        }
+      },
+      "cash": {
+        "DRAWER-A": {
+          "custodian": "EMP-A",
+          "session": "CASH-A",
+          "opening_minor": 100000,
+          "unrelated_net_cash_minor": 5000,
+          "expected_cash_minor": 105000
+        },
+        "DRAWER-B": {
+          "custodian": "EMP-B",
+          "session": "CASH-B",
+          "opening_minor": 50000,
+          "unrelated_net_cash_minor": 2000,
+          "expected_cash_minor": 52000
+        },
+        "main_order_cash_effect_minor": 0
+      },
+      "immutable_sentinels": [
+        {
+          "id": "PAID-SALE-A-UNRELATED",
+          "actor": "EMP-A",
+          "session": "CASH-A",
+          "drawer": "DRAWER-A",
+          "posted_net_cash_minor": 5000,
+          "snapshot": "retain complete original receipt and audit"
+        },
+        {
+          "id": "PAID-SALE-B-UNRELATED",
+          "actor": "EMP-B",
+          "session": "CASH-B",
+          "drawer": "DRAWER-B",
+          "posted_net_cash_minor": 2000,
+          "snapshot": "retain complete original receipt and audit"
+        },
+        {
+          "id": "FOREIGN-BRANCH-ORDER",
+          "branch": "B2",
+          "snapshot": "unchanged"
+        },
+        {
+          "id": "FOREIGN-COMPANY-ORDER",
+          "company": "C2",
+          "snapshot": "unchanged"
+        }
+      ]
+    },
+    {
+      "fixture_id": "F-MRA-REPRICED",
+      "base_fixture": "F-MRA-BASE",
+      "overrides": {
+        "activated_catalog": {
+          "revision": "P6",
+          "shirt_net_unit_minor": 15000,
+          "fabric_net_unit_minor": 4500
+        },
+        "open_order_policy": "retain the complete existing quoted snapshot"
+      },
+      "expected_main_totals_minor": {
+        "net": 26000,
+        "tax": 3640,
+        "payable": 29640
+      }
+    },
+    {
+      "fixture_id": "F-MRA-HISTORY",
+      "base_fixture": "F-MRA-BASE",
+      "overrides": {
+        "additional_history": {
+          "operation_id": "OP-RESOLVED-NOT-PAID",
+          "collector": "EMP-A",
+          "session": "CASH-A",
+          "drawer": "DRAWER-A",
+          "actual_collected_minor": 0,
+          "resolution": "not paid, fully resolved, no live collection, lock or physical uncertainty"
+        }
+      },
+      "expected": "Historical actors/operation IDs remain exact; current active state is still eligible."
+    },
+    {
+      "fixture_id": "F-MRA-LOCKED",
+      "base_fixture": "F-MRA-BASE",
+      "overrides": {
+        "order_revision": "R18",
+        "collection_state": "collection locked, unpaid",
+        "active_collection_operation": "OP-COLLECTION-BEGIN-ORIGINAL",
+        "collector": "EMP-A",
+        "session": "CASH-A",
+        "payable_lock_minor": 29640,
+        "reservations": {
+          "shirt": "2",
+          "fabric": "1.5"
+        }
+      },
+      "expected_stock": {
+        "shirt_on_hand": "10",
+        "shirt_reserved": "2",
+        "shirt_available": "8",
+        "fabric_on_hand": "8",
+        "fabric_reserved": "1.5",
+        "fabric_available": "6.5"
+      },
+      "expected_cash_minor": {
+        "A": 105000,
+        "B": 52000
+      }
+    },
+    {
+      "fixture_id": "F-MRA-PARTPAID",
+      "base_fixture": "F-MRA-LOCKED",
+      "overrides": {
+        "collection_state": "part paid",
+        "collection_operation": "OP-PARTPAY-ORIGINAL",
+        "actual_cash_collected_minor": 10000,
+        "remaining_minor": 19640
+      },
+      "expected_cash_minor": {
+        "A": 115000,
+        "B": 52000
+      },
+      "expected": "The 10,000 collection remains EMP-A/CASH-A/DRAWER-A; reservation and 19,640 obligation remain."
+    },
+    {
+      "fixture_id": "F-MRA-PAID",
+      "base_fixture": "F-MRA-BASE",
+      "overrides": {
+        "order_revision": "R23",
+        "commercial_state": "closed paid sale",
+        "collection_state": "paid",
+        "paid_sale_id": "PAID-SALE-MAIN-ORIGINAL",
+        "collection_operation": "OP-PAY-ORIGINAL",
+        "collector": "EMP-A",
+        "session": "CASH-A",
+        "drawer": "DRAWER-A",
+        "cash_received_minor": 30000,
+        "change_minor": 360,
+        "net_cash_minor": 29640,
+        "collected_minor": 29640,
+        "outstanding_minor": 0,
+        "active_collection": null,
+        "open_work_indexes_EMP_A": [
+          "ORDER-A-OTHER"
+        ]
+      },
+      "expected_stock": {
+        "shirt_on_hand": "8",
+        "shirt_reserved": "0",
+        "shirt_issued": "2",
+        "fabric_on_hand": "6.5",
+        "fabric_reserved": "0",
+        "fabric_issued": "1.5"
+      },
+      "expected_cash_minor": {
+        "A": 134640,
+        "B": 52000
+      }
+    },
+    {
+      "fixture_id": "F-MRA-UNKNOWN",
+      "base_fixture": "F-MRA-LOCKED",
+      "overrides": {
+        "collection_state": "outcome unknown",
+        "external_operation_id": "OP-EXTERNAL-UNKNOWN-ORIGINAL",
+        "original_collector": "EMP-A",
+        "original_session": "CASH-A",
+        "attestation": "Synthetic terminal actually accepted 29,640 minor; POS completion is unresolved",
+        "reservation_expiry": "held until authorized resolution"
+      },
+      "expected_cash_minor": {
+        "A": 105000,
+        "B": 52000
+      },
+      "expected": "No assumed bank reversal, second charge, not-paid classification, released reservation or transferred collector."
+    },
+    {
+      "fixture_id": "F-MRA-HANDOFF-PENDING",
+      "base_fixture": "F-MRA-BASE",
+      "overrides": {
+        "order_revision": "R18",
+        "active_handoff": {
+          "identity": "LEGACY-OFFER-PENDING",
+          "offer_operation_id": "OP-OWNER-OFFER-PENDING",
+          "owner": "EMP-A",
+          "recipient": "EMP-B",
+          "acceptance": "not yet accepted"
+        }
+      },
+      "expected": "EMP-A remains owner until an independently authorized explicit legacy acceptance."
+    },
+    {
+      "fixture_id": "F-MRA-FOOD",
+      "base_fixture": "F-MRA-BASE",
+      "overrides": {
+        "branch_activity": "synthetic mixed-capability branch permitting retail and prepared food",
+        "normalized_order_activity": "food",
+        "order_lines": "one food line, net 10,000, illustrative tax 1,400, payable 11,400; not sent and unpaid",
+        "food_source": "complete genuine original food source",
+        "ingredients": "no issue or reservation"
+      },
+      "expected": "Not a candidate for this bounded clothing/supermarket capability; retain original food ownership obligations."
+    },
+    {
+      "fixture_id": "F-MRA-PHYSICAL-UNKNOWN",
+      "base_fixture": "F-MRA-BASE",
+      "overrides": {
+        "unresolved_physical_outcome": "retail release outcome under investigation",
+        "physical_evidence_id": "RELEASE-EVIDENCE-ORIGINAL",
+        "recorded_stock_issue_id": "STOCK-ISSUE-ORIGINAL",
+        "incident_id": "UNPAID-INCIDENT-ORIGINAL",
+        "incident_owner": "EMP-A",
+        "incident_outstanding_minor": 29640
+      },
+      "expected_stock": {
+        "shirt_on_hand": "8",
+        "shirt_reserved": "0",
+        "shirt_issued": "2",
+        "fabric_on_hand": "6.5",
+        "fabric_reserved": "0",
+        "fabric_issued": "1.5"
+      },
+      "expected": "Retain all issue/incident/physical evidence; no invented payment, restock or ordinary transfer."
+    },
+    {
+      "fixture_id": "F-MRA-SOURCE-MISSING",
+      "base_fixture": "F-MRA-BASE",
+      "overrides": {
+        "original_source_evidence": "missing"
+      },
+      "expected": "No default eligible order, newly invented quote or mutation."
+    },
+    {
+      "fixture_id": "F-MRA-SOURCE-DAMAGED",
+      "base_fixture": "F-MRA-BASE",
+      "overrides": {
+        "original_source_evidence": "damaged/unreadable or inconsistent pricing/selections/source references"
+      },
+      "expected": "No partial normalization accepted as an eligible empty order."
+    },
+    {
+      "fixture_id": "F-MRA-HISTORY-MISSING",
+      "base_fixture": "F-MRA-BASE",
+      "overrides": {
+        "history_evidence": "missing/damaged"
+      },
+      "expected": "No ordinary mutation based on an incomplete accepting historical authority snapshot."
+    }
+  ]
+}

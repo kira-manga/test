@@ -36,7 +36,7 @@ internal fun requireFoodQuotationEnvelope(value: FoodEnvelopeV1, schema: String)
         is FoodBodyV1.RecipeQuotation -> {
             val quotation = body.quotation
             check(schema == FoodQuotationStorageV1.RECIPE_QUOTATION_SCHEMA &&
-                value.kind == FoodQuotationStorageV1.RECIPE_QUOTATION && value.revision == Revision(1) &&
+                value.kind == FoodQuotationStorageV1.RECIPE_QUOTATION && value.revision.value >= 1 &&
                 value.id == quotation.quotationId && quotation.quotationId ==
                     LocalFoodQuotationProfileV1.quotationId(quotation.portionId, quotation.publicationId))
             requireFoodQuotationUnicode(quotation.description)
@@ -63,7 +63,7 @@ internal fun requireFoodQuotationEnvelope(value: FoodEnvelopeV1, schema: String)
                     preparation.cancellationReasonId != null && preparation.cancellationRequestedAt != null)
                 else -> error("food.quotation.bound_preparation")
             }
-            check(value.revision.value == preparation.revision.value + 1)
+            check(value.revision.value >= preparation.revision.value + 1)
         }
         else -> error("food.quotation.body_required")
     }

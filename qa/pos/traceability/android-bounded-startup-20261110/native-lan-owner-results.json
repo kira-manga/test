@@ -1,0 +1,137 @@
+{
+  "date": "2026-11-10",
+  "run_id": 42759031363,
+  "app_source_revision": "1490aa6125c9ebb366604df67efdc950ed7541de",
+  "apk_sha256": "ee24da8d1f0279d052ef79993559fe3330bce0050a4b283c350171c2a9a5aa16",
+  "observations": [
+    {
+      "artifact_id": 13737201155,
+      "artifact_name": "pos-android-native-startup-api35-x86_64-standard-42759031363-1",
+      "observation": {
+        "status": "BOUNDED_PROCESS_STARTUP_OBSERVED",
+        "source_revision": "1490aa6125c9ebb366604df67efdc950ed7541de",
+        "expected_android_sdk": "35",
+        "observed_android_abi": "x86_64",
+        "observed_shell_page_size": "NOT_QUERIED",
+        "package": "com.ukkera.pos.local.testing",
+        "initial_pid": "2846",
+        "final_pid": "2846",
+        "sample_interval_seconds": 5,
+        "observed": {
+          "launch_command_succeeded": true,
+          "activity_launch_reported_ok": true,
+          "single_positive_initial_pid": true,
+          "same_pid_after_five_seconds": true
+        },
+        "instrumentation_methods_executed": 0,
+        "setup_authentication_lan_business_owner_acceptance": "NOT_RUN",
+        "limits": "Activity launch and the exact original PID at two observations only. No continuous-liveness, rendered-UI, setup, native custody, login, Master/Client or business acceptance claim."
+      },
+      "evidence_files": {
+        "abi-list.txt": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14",
+        "abi.txt": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62",
+        "api-level.txt": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5",
+        "app-package.txt": "a7c360c3db292dcad0048de1e29f19b183e961d5523aaebabe2f374fd88aaab2",
+        "app-signature.txt": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1",
+        "crash-log.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "input-apk-sha256.txt": "e29a49fcefa08b313eccc11e858d9ce158e2d435af32fbc3544f64061f2888cd",
+        "process-exit.json": "b6e44b2ab28cf89735d9a84cbf5d1e51a90fa904c47222b91192cfed490aafa6",
+        "provenance.json": "6f256ebe0b64cac7ac36a128b57a2ee26328b54ae23359f0ace207cd971b097a",
+        "startup-activities.txt": "5c0e2ce35c455af5ea5a3609aaac26d5f97a55d42af8b4e4265228c02b52c8df",
+        "startup-launch.txt": "a8bde502677ffaa18cdace982be88f6e9b6c368d5b266cd6496a3c776e3330cb",
+        "startup.json": "bebf205605e9113c31e84342bc754e27df727fc2f4aaf2a51a3c6f7e79350e4d",
+        "summary.txt": "5277ef4d92bcc17306bdf7783eb8a5332b13c5368d2dfc1dbe15aca3f0c0aff6",
+        "test-package.txt": "6ee2c41e1b3d3921907fd568ac2bcb1a340610a5272ca5951e4e46d2c82860d3",
+        "test-signature.txt": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+      }
+    },
+    {
+      "artifact_id": 13736249369,
+      "artifact_name": "pos-android-native-startup-api24-x86_64-standard-42759031363-1",
+      "observation": {
+        "status": "BOUNDED_PROCESS_STARTUP_OBSERVED",
+        "source_revision": "1490aa6125c9ebb366604df67efdc950ed7541de",
+        "expected_android_sdk": "24",
+        "observed_android_abi": "x86_64",
+        "observed_shell_page_size": "NOT_QUERIED",
+        "package": "com.ukkera.pos.local.testing",
+        "initial_pid": "3986",
+        "final_pid": "3986",
+        "sample_interval_seconds": 5,
+        "observed": {
+          "launch_command_succeeded": true,
+          "activity_launch_reported_ok": true,
+          "single_positive_initial_pid": true,
+          "same_pid_after_five_seconds": true
+        },
+        "instrumentation_methods_executed": 0,
+        "setup_authentication_lan_business_owner_acceptance": "NOT_RUN",
+        "limits": "Activity launch and the exact original PID at two observations only. No continuous-liveness, rendered-UI, setup, native custody, login, Master/Client or business acceptance claim."
+      },
+      "evidence_files": {
+        "abi-list.txt": "b60d4b586da62914e8a7e4a0ae8513e812596316395536c91f031440e1c3d976",
+        "abi.txt": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62",
+        "api-level.txt": "68ca3fba3b7e864770cb61aeb306d4bd4354b68ab4dd38450860c5d823e42a53",
+        "app-package.txt": "909dfd1c4a4976974304c6c5716cb4d5131f290bfce30b2e053a6b668bf28844",
+        "app-signature.txt": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1",
+        "crash-log.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "input-apk-sha256.txt": "e29a49fcefa08b313eccc11e858d9ce158e2d435af32fbc3544f64061f2888cd",
+        "process-exit.json": "b6e44b2ab28cf89735d9a84cbf5d1e51a90fa904c47222b91192cfed490aafa6",
+        "provenance.json": "b41899a6e0b39b7506407e6b2a9898671cd1d827442efa99ab26ce4f329e2e27",
+        "startup-activities.txt": "76454ae066bd2adaf9d4a6ec80815d1c8283a529fd7dce6069e5f02273b7ff75",
+        "startup-launch.txt": "e6c5da6fe0b3ac36a451bb825500e51a8e6d9802bb27b719681272fc3f07032e",
+        "startup.json": "d79842192d0d920f779485c94a8aef2e1ddfd8e8481a96de86650a5fba83edb3",
+        "summary.txt": "5277ef4d92bcc17306bdf7783eb8a5332b13c5368d2dfc1dbe15aca3f0c0aff6",
+        "test-package.txt": "af12f97f710cabfe26675fc2f7bc01482266cef98ffeca80c9ca689e34b6017c",
+        "test-signature.txt": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+      }
+    },
+    {
+      "artifact_id": 13736174359,
+      "artifact_name": "pos-android-native-startup-api37.0-x86_64-standard-42759031363-1",
+      "observation": {
+        "status": "BOUNDED_PROCESS_STARTUP_OBSERVED",
+        "source_revision": "1490aa6125c9ebb366604df67efdc950ed7541de",
+        "expected_android_sdk": "37",
+        "observed_android_abi": "x86_64",
+        "observed_shell_page_size": "NOT_QUERIED",
+        "package": "com.ukkera.pos.local.testing",
+        "initial_pid": "2994",
+        "final_pid": "2994",
+        "sample_interval_seconds": 5,
+        "observed": {
+          "launch_command_succeeded": true,
+          "activity_launch_reported_ok": true,
+          "single_positive_initial_pid": true,
+          "same_pid_after_five_seconds": true
+        },
+        "instrumentation_methods_executed": 0,
+        "setup_authentication_lan_business_owner_acceptance": "NOT_RUN",
+        "limits": "Activity launch and the exact original PID at two observations only. No continuous-liveness, rendered-UI, setup, native custody, login, Master/Client or business acceptance claim."
+      },
+      "evidence_files": {
+        "abi-list.txt": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14",
+        "abi.txt": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62",
+        "api-level.txt": "b58a3da5fde2680191877ec88a1aa7d06927cc3b30cdf0d0db8c39b488891576",
+        "app-package.txt": "5811f75608dc0493d651cf72e11a9d491a64107d4d8582fbee9cb35d9ee49ef2",
+        "app-signature.txt": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1",
+        "crash-log.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "input-apk-sha256.txt": "e29a49fcefa08b313eccc11e858d9ce158e2d435af32fbc3544f64061f2888cd",
+        "process-exit.json": "b6e44b2ab28cf89735d9a84cbf5d1e51a90fa904c47222b91192cfed490aafa6",
+        "provenance.json": "138e1f5933a5c59121ac0005dcbe3200d1a19d8cf825bb9f1019602235f75139",
+        "startup-activities.txt": "8b4c7b113c112056ed788e699b6077041edea340f45861ccf44be3e39651d43f",
+        "startup-launch.txt": "d0ff4a7943cbb4acf10aa96732d673ef6a976080156265695a237a1750bbd845",
+        "startup.json": "d99b6165e1816c02faf1b4bb4697021586b650caa169947fa351e5f45e5982dd",
+        "summary.txt": "5277ef4d92bcc17306bdf7783eb8a5332b13c5368d2dfc1dbe15aca3f0c0aff6",
+        "test-package.txt": "519e176d29785fd7aa372bcb1d462f216b339ddd7326f6f3dc45f308a3239a9a",
+        "test-signature.txt": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+      }
+    }
+  ],
+  "instrumentation_methods_executed": 0,
+  "limits": [
+    "Bounded activity/process startup only, with SDK/ABI/source/hash/signer prechecks.",
+    "No direct LAN permission denial/revocation, native original-read, setup/ACK, key custody, authentication or business qualification.",
+    "The predecessor ecc42c63 key/I/O/x86/16KiB results remain specific to that older APK."
+  ]
+}

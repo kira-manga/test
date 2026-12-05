@@ -1,0 +1,56 @@
+{
+  "design_version": "retail-order-rpc-workflow-v1",
+  "freeze_status": "FROZEN EXPECTATIONS ONLY",
+  "frozen_utc": "2026-11-04T10:40:35Z",
+  "hash_algorithm": "sha256",
+  "manifest_self_hash_excluded": true,
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 5824,
+      "sha256": "403160117af979d67421e378bdb3188b358c3d6a626ae611160775cfaee04f83"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 15938,
+      "sha256": "2e3065dba2ec85adacaab5699eba8db8f79b19576edc204c1e278e020cefd524"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 13381,
+      "sha256": "b69989590d27a53d8c000572f1e8e4509a60019ab65acaff797f1d4289831ac5"
+    },
+    {
+      "path": "bindings.json",
+      "bytes": 12643,
+      "sha256": "9560235df4a40c05407da140395e88ff95a44d36d0d9b871f4c4832932399848"
+    },
+    {
+      "path": "outcomes.json",
+      "bytes": 2363,
+      "sha256": "7e18203e4aebf0cb5f9cb2c09a2dc6c7be9f52de00bb685beb00626d54774901"
+    }
+  ],
+  "case_ids": [
+    "RO-S-01",
+    "RO-S-02",
+    "RO-S-03",
+    "RO-S-04",
+    "RO-S-05",
+    "RO-S-06",
+    "RO-S-07",
+    "RO-S-08",
+    "RO-S-09",
+    "RO-P-01",
+    "RO-P-02",
+    "RO-P-03"
+  ],
+  "case_counts": {
+    "SUPPORT": 9,
+    "WHOLE_PRODUCTION_L3": 3
+  },
+  "execution_status": "NOT RUN",
+  "harness_binding_status": "UNBOUND",
+  "freeze_rule": "Inputs, assertions, expected outcomes and this unexecuted baseline are frozen before harness binding. Preserve v1; corrections require an independently derived new version with rationale.",
+  "qualification_rule": "SUPPORT never supplies whole native/RPC/persistence or official SDK Receipt acceptance evidence. Production cases require the actual original boundary and unchanged oracles. No original scenario rollup or central test is marked PASS."
+}

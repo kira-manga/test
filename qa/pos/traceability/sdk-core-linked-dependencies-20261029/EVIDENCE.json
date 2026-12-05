@@ -1,0 +1,50 @@
+{
+  "scope": "Original core JVM SDK linked dependency source binding; not SDK qualification",
+  "baseCommit": "c0f856cb2add368f8c2fc339b33eec2cdff4bb73",
+  "integratedSource": "The commit containing this record contains the exact sources below.",
+  "sources": {
+    "apps/pos/tools/p2pkit_producer_observer.gradle": {
+      "sha256": "157ef6125d12fbc4c3cc307fa8d7abd406075b808669b670648687ed03a309ec",
+      "bytes": 77580
+    },
+    "apps/pos/tools/p2pkit_compile_binding.py": {
+      "sha256": "109b466c324a896fd82fbbd5c09cf33f3d064f9a9c2763112840e51f41dbc200",
+      "bytes": 201561
+    }
+  },
+  "review": {
+    "result": "Separate source review: no blocking finding in the exact change",
+    "scope": "Original caller and coroutines checks, six descriptor and two added JAR byte joins, pinned Gradle POM/constraint semantics, complete snapshots, unchanged publication/loading gates and pins",
+    "reviewedSourceHashesMatched": true,
+    "limit": "Static source and original-byte inspection, not matcher or producer execution"
+  },
+  "verification": {
+    "pythonAst": "PASS",
+    "groovySourceParseAndConversion": "PASS",
+    "whitespace": "PASS",
+    "sourceHashesMatchedBeforeAfter": true,
+    "observerBodyEvaluated": false,
+    "matcherBehavior": "NOT_RUN",
+    "getterLifecycleProcessBehavior": "NOT_RUN",
+    "applicationCompilation": "NOT_RUN",
+    "productionPersistenceRpcIntegration": "NOT_RUN",
+    "sdkProducerOperation": "NOT_RUN"
+  },
+  "remaining": {
+    "originalCoreLockedOwners": 24,
+    "ownersWithSourceBindings": 5,
+    "ownersWithoutSourceBindings": 19,
+    "positiveOriginalCallerFixture": "ABSENT",
+    "otherConsumersAndProjectLocalNativeObligations": "INCOMPLETE",
+    "acceptedSdkReceipt": false,
+    "developmentComplete": false,
+    "ownerReadyBuildEstablished": false
+  },
+  "historicalEvidence": {
+    "revision": "5d9a70ac2d386767495d6553fe89193e82a56c8b",
+    "record": "qa/pos/traceability/sdk-coroutines-selection-20261029/README.md",
+    "result": "40 PASS / 1 FAIL / zero whole-case passes; NOT rerun for or applied to these sources",
+    "limitation": "The ACCEPT fixture lacks the earlier original caller. Three matching rejections stop at that same guard rather than their intended omission/substitution checks."
+  },
+  "centralImplementationAndVerification": "HELD"
+}

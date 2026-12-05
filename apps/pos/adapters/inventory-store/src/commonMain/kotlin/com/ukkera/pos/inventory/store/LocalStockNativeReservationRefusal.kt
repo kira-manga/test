@@ -40,13 +40,21 @@ public suspend fun requireNativeRetailInsufficiency(command: RuntimeHistoricalCo
         var prefix = earlier
         var remaining = line.baseQuantity
         command.forEachRetailStockBefore(StockQueryV2.Positions(line.skuId, line.warehouseId)) { _, source ->
-            val position = (before.decode(source).body as? StockRelationalBody.Position)?.value
+            val record = before.decode(source)
+            val position = (record.body as? StockRelationalBody.Position)?.value
                 ?: error("stock.native_refusal_position_kind")
             check(position.key.pool.skuId == line.skuId && position.key.pool.warehouseId == line.warehouseId &&
                 position.onHand.unitId == definition.unitId && position.onHand.scale == definition.scale &&
-                position.key.serialId == null && (!definition.lotTracked || position.key.lotId != null) &&
-                (!definition.requiresExpiry || position.expiresAtEpochMillis != null))
-            if (remaining.scaled > 0 && position.isSellableAt(command.recordedAt.value.toEpochMilliseconds())) {
+                position.key.serialId == null)
+            val lotValid = !definition.lotTracked || position.key.lotId != null
+            val expiryValid = !definition.requiresExpiry || position.expiresAtEpochMillis != null
+            val legacyMalformedReplacement = if (lotValid && expiryValid) {
+                false
+            } else {
+                check(isLegacyPre548MalformedSupplierReturnPosition(source, record, position))
+                true
+            }
+            if (!legacyMalformedReplacement && remaining.scaled > 0 && position.isSellableAt(command.recordedAt.value.toEpochMilliseconds())) {
                 var held = zero
                 var allHeld = true
                 command.forEachRetailStockBefore(StockQueryV2.PositionMembers(

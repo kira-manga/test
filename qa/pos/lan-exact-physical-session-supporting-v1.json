@@ -1,0 +1,52 @@
+{
+  "id": "POS-LAN-EXACT-PHYSICAL-SESSION-SUPPORTING",
+  "mapping_version": "lan-exact-physical-session-supporting-v1.0.0",
+  "supporting_extension": "lan-exact-physical-session-supporting-v1.0.0",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "frozen_utc": "2026-11-19T17:11:37.199640+00:00",
+  "independent_design_inputs": {
+    "qa/pos/designs/lan-master-client-v1/cases.json": "8686cc95967eb67d3ebf612127046b9d124aeda25a209846c58f469100b70491",
+    "qa/pos/designs/lan-master-client-v1/fixtures.json": "929f9da823f06b1e6af1c546e10218800b13a20bde7efacb90ed55265cda396c",
+    "qa/pos/designs/lan-master-client-v1/freeze.json": "d33256cba3cd4739cd9f9d08100777dc5b110b98afd4a18775d671579234d1a5"
+  },
+  "physical_session_design": {
+    "qa/pos/designs/local-rpc-physical-session/cases.md": "a2d5c705de16216d3c327b54c32e0f7de3b7e5b47da5e94a9bfcf1bb3aff77f4",
+    "qa/pos/designs/local-rpc-physical-session/fixtures.json": "57675ceec50c2cdd896ba31665479853e289be724154cd79f9779a1c7059f165",
+    "qa/pos/designs/local-rpc-physical-session/source-manifest-v1.1.json": "cd56de71311a9400a2941aa1f235e108704eea15a82c0f52844371b6d4ce327b",
+    "qa/pos/contracts/LOCAL-RPC-PHYSICAL-SESSION.md": "eabe9ecddeeda93ddf90e74e140807d736de226dec19ee64ca6bfd70dd98ede5"
+  },
+  "setup": "Unchanged actual original Master, two native SDK-bound admissions, separate employee provisioning, actual credential custody and protected directory reads/snapshots. Private Linux one-NIC namespaces, real SDK LAN with generated SOFTWARE keys. A and B are the initial distinct Clients, A-prime is the same device after its exact original transport closes. No production authority or SDK deadline changes.",
+  "watchdog_policy": {
+    "process_millis": 600000,
+    "executor_millis": 660000,
+    "barrier_millis": 180000
+  },
+  "observations": [
+    {
+      "id": "EPS01",
+      "behavior": "After ordinary protected typed reads, Master samples the actual original registered peer, exact SDK physical object and retained pos.session.current application scope for each Client. Their native admission, actor, session, and distinct scopes match. Observe separate fresh cohost current authentication."
+    },
+    {
+      "id": "EPS02",
+      "behavior": "Pause one real existing-scope SDK authentication callback immediately after its SCOPED_BINDING check using the existing opt-in JVM diagnostics. Cancel its Client caller after the confirmed barrier and before release. Cancellation propagates, owned work settles, the original physical/binding/session remains current, and a subsequent authorized read succeeds."
+    },
+    {
+      "id": "EPS03",
+      "behavior": "Pause a second old callback at the same actual cut. Accept exact original A binding retirement on the Master, observing revocation of its SDK application session before the callback can resume. Then release the callback. It delivers no private read data. The actual A SDK physical object reports Closed and cannot register again."
+    },
+    {
+      "id": "EPS04",
+      "behavior": "Reconstruct the Client SDK role with the very same admitted key after confirmed close, then reconnect and explicitly authenticate again. A-prime has distinct physical object, protected connection and application session, with the same native admitted identity. B retains its exact original physical and application scope. Repeat retirement of the original A and observe only A remains Closed; A-prime and B retain current protected reads. Old auth/directory owners cannot adopt A-prime, and its new sign-in revokes the old issued login. Record actual SDK generation comparison without imposing synthetic values."
+    },
+    {
+      "id": "EPS05",
+      "behavior": "Complete unchanged normal native-journal remote UI flow, automatic updates for both Clients, all three confirmed resource closes and executor completion."
+    }
+  ],
+  "limits": [
+    "Named supporting slice of E3-048/PHS-01/03/04/10/11/14. Test-only state observation reads existing exact production-owned objects without introducing another authority provider or fabricated SDK callback.",
+    "The cancellation cut is a caller waiting on a real protected read; it does not qualify failure or cancellation of exact native close while pending. No forced repeated-generation SDK path, independently frozen whole REMP/ACR/PHS cases, signed package, hardware or owner claims.",
+    "Older intermittent post-partition NotConnected cause is not inferred. No deliberate partition in this scenario."
+  ]
+}

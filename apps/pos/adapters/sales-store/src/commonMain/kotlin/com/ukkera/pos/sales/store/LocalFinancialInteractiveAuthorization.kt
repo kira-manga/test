@@ -19,7 +19,7 @@ import com.ukkera.pos.inventory.store.LocalStockPaymentObservations
 import com.ukkera.pos.inventory.store.LocalStockFailure
 import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.inventory.store.LocalStockStoreProfile
-import com.ukkera.pos.inventory.store.observePaymentReservation
+import com.ukkera.pos.inventory.store.observeRetailPaymentReservation
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.sales.AttemptStatus
@@ -122,7 +122,7 @@ internal class LocalCollectionInteractiveAuthorization(
             val aliases = linkedSetOf<RecoveryResourceKey>()
             // Real selected positions and COMPLETE competing membership, with all actual record
             // aliases. This reader has no planner, proposed stock write or source-accepting hook.
-            val inventory = stock.observePaymentReservation(view, collection.reservationId) { resource ->
+            val inventory = stock.observeRetailPaymentReservation(view, collection.reservationId) { resource ->
                 aliases += resource
                 if (aliases.size > 512) throw LocalStockRejected(LocalStockFailure.BOUND_EXCEEDED)
             }
@@ -191,6 +191,14 @@ internal class LocalReturnInteractiveAuthorization(private val stock: LocalStock
     override suspend fun prepareRetainedStartAuthorization(borrowed: CommandReadView,
         context: PhysicalRetainedStartContext): PhysicalRetainedStartRequirement? {
         val view = stock?.let { commerceLoan(borrowed, it, tenderPolicies = tenderPolicies, originalSources = originalSources) } ?: borrowed
+        val owner = commerceSourceOwner(view)
+        return if (owner != null && owner.returnPaymentOriginals == null)
+            owner.withReturnStockOriginals { prepareCurrent(it, context) }
+        else prepareCurrent(view, context)
+    }
+
+    private suspend fun prepareCurrent(view: CommandReadView,
+        context: PhysicalRetainedStartContext): PhysicalRetainedStartRequirement? {
         val retained = readInteractiveRetailStart(view, context, SalesRecordingKind.REFUND_ATTESTATION) ?: return null
         val request = LocalReturnCommandCodecV3.decode(retained.origin.normalized) as? LocalReturnRequestV3.Start ?: return null
         val target = retained.slot.target

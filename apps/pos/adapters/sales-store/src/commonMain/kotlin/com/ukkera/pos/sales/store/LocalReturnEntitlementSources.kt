@@ -32,11 +32,22 @@ internal class LocalReturnEntitlementProofBudget private constructor(
         }
     }
     fun resources(): Set<RecoveryResourceKey> = resourceValues.toSet()
+    /** Exact per-producer charges, for the held witness only. */
+    fun producerSizes(): Map<OperationId, Long> = producers.toMap()
+    /** Held replay only: the exact recorded charge of an immutable producer, deduplicated as [original]. */
+    fun charge(operationId: OperationId, size: Long) {
+        producers[operationId]?.let { requireLocalSalesSource(it == size); return }
+        requireLocalSalesSource(size > 0 && producers.size < LocalReturnEntitlementProvenanceProfile.MAX_PRODUCERS)
+        add(size)
+        producers[operationId] = size
+    }
     fun original(value: RetainedCommandEvidence) {
         if (value.operationId in producers) return
         requireLocalSalesSource(producers.size < LocalReturnEntitlementProvenanceProfile.MAX_PRODUCERS)
+        // A held witness write is excluded, so capacity is identical with or without the profile;
+        // no such write exists on a store without it.
         val size = value.normalized.size.toLong() + value.result.size +
-            value.aggregateWrites.sumOf { it.payload.size.toLong() + it.key.kind.length + it.key.id.value.length + it.schema.length + 80L } +
+            value.aggregateWrites.filter { it.key.kind != LocalReturnEntitlementWitnessProfile.KIND }.sumOf { it.payload.size.toLong() + it.key.kind.length + it.key.id.value.length + it.schema.length + 80L } +
             value.claimChanges.sumOf { it.key.namespace.length.toLong() + it.key.key.length + it.ownerId.value.length + 64L } +
             value.jobs.sumOf { it.body.size.toLong() + it.kind.length + 16L } + 2_048L
         add(size)
@@ -98,7 +109,13 @@ internal suspend fun requireLinkedReturnEntitlementSource(view: CommandReadView,
     requireLocalSalesSource(current.revision.value in 2L..(profile.MAX_ADVANCES.toLong() + 1L) &&
         locator.value.generation == current.revision && locator.value.entitlementDigest == current.digest && locator.value.saleId == sale.sale.value.id)
     val proof = LocalReturnEntitlementProofBudget()
-    val dependencies = LocalReturnCaseDependencies(proof::original)
+    val counters = LocalReturnEntitlementWalkCounters()
+    val dependencies = LocalReturnCaseDependencies { counters.retained(it); proof.original(it) }
+    // Held, default-off: observe the immutable part of this same complete walk.
+    val witness = if (view.returnEntitlementWitnessHeld()) LocalReturnEntitlementWitnessCoverage(sale.sale.value.id)
+        .also { dependencies.cover(it.coverage) } else null
+    // Held, separately switched replay of earlier deltas; never selected by request data.
+    val replay = view.returnEntitlementWitnessReplayHeld()
     var image = LocalReturnEntitlementImage(current.revision, current.schema, current.payload, current.digest)
     var producer = locator.value.producer
     var expectedContributionDigest: PayloadDigest? = locator.value.contributionDigest
@@ -147,13 +164,28 @@ internal suspend fun requireLinkedReturnEntitlementSource(view: CommandReadView,
         // The existing complete CASE producer validates exact cursor/tender allocation, claim,
         // immutable sale, result, all writes/claims and no jobs. No business reducer is replayed.
         proof.resource(returnCaseResources(cut) + dependencies.snapshot() + entitlementResource(request.returnId))
+        witness?.advance(cut, original, request.returnId, contribution, claim, before)
         if (latestContribution == null) latestContribution = contribution
         image = LocalReturnEntitlementImage(value.beforeGeneration, current.schema, before.payload, before.digest)
         producer = value.previousProducer
         expectedContributionDigest = value.previousContributionDigest
         successor = original
         advances += 1
+        if (replay && advances == 1 && image.generation != Revision(1)) {
+            val end = replayReturnEntitlementWitness(view, sale.sale.value.id, locator.value, original, value, proof,
+                dependencies, visited, counters)
+            if (end != null) {
+                image = LocalReturnEntitlementImage(end.generation, current.schema, end.payload, end.digest)
+                producer = locator.value.finalizeProducer
+                expectedContributionDigest = null
+                // Inter-Accept order is immutable retained content, closed when each delta was written.
+                successor = null
+                advances += end.advances
+            }
+        }
     }
+    // Full walk: one owner WORK read per case. Replay: the rooted case plus each distinct owner.
+    if (counters.mode == "REPLAY") counters.ownerChecks += 1 else counters.ownerChecks = advances
     requireLocalSalesSource(advances == current.revision.value.toInt() - 1 && producer == locator.value.finalizeProducer &&
         expectedContributionDigest == null)
     val prices = sale.priceSources?.value ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
@@ -166,9 +198,13 @@ internal suspend fun requireLinkedReturnEntitlementSource(view: CommandReadView,
     earlierReturnEntitlementProducer(finalize.identity.producer.operationId, finalize.identity.assignmentId,
         finalize.identity.authorityEpoch, finalize.identity.sequence.value, successor)
     proof.original(finalize)
-    proof.resource(setOf(entitlementResource(sale.sale.value.id), entitlementResource(DomainId(finalize.identity.producer.operationId.value))) +
-        priceSourcesResources(sale.sale.value.priceSourceReference) + entitlementReturnPolicyResources(sale))
-    return LocalReturnEntitlementSourceCut(locator.value.producer, producer, locator, returnCaseRequired(latestContribution), advances, proof)
+    val finalizeResources = setOf(entitlementResource(sale.sale.value.id), entitlementResource(DomainId(finalize.identity.producer.operationId.value))) +
+        priceSourcesResources(sale.sale.value.priceSourceReference) + entitlementReturnPolicyResources(sale)
+    proof.resource(finalizeResources)
+    witness?.finalize(finalize, finalizeResources, advances)
+    // Held diagnostics: every completed linked walk, including the profile-off full walk.
+    view.reportReturnEntitlementWalk(counters.line(sale.sale.value.id, advances))
+    return LocalReturnEntitlementSourceCut(locator.value.producer, producer, locator, returnCaseRequired(latestContribution), advances, proof, witness)
 }
 
 private fun earlierReturnEntitlementProducer(operationId: OperationId, assignmentId: DomainId,

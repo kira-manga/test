@@ -1,0 +1,2557 @@
+{
+  "schema": "ukkera-pos/e3-002-existing-only-startup/v3-errata-v1/inventory",
+  "status": "NOT RUN",
+  "base": {
+    "commit": "83dba361fc492de3f28c4c1334fde8a29ae73f91",
+    "path": "qa/pos/designs/foundation-existing-only-startup-v3",
+    "files": {
+      "README.md": {
+        "bytes": 20059,
+        "sha256": "f3788a6e3e6af5385755dd6bf0909b2afac74e4331016aec583bbed23e4c3a81"
+      },
+      "cases.md": {
+        "bytes": 89080,
+        "sha256": "35c9beb9f0fe3aeab708318b483d8c143c90104a28bad2ea37ad86c915af87f6"
+      },
+      "fixtures.json": {
+        "bytes": 188858,
+        "sha256": "d2d4f6c68b5b98ccbb6a89c344ecc2c4f47b58585eb72f011ba303c164949ff6"
+      },
+      "coverage.md": {
+        "bytes": 66271,
+        "sha256": "ae1d5551bfa897863b9328fb3e847887fc5b80333e9b4385812b18d9e98634d7"
+      },
+      "RATIONALE.md": {
+        "bytes": 19315,
+        "sha256": "619e7a667efcb78fd3f319f4eeb8d14aa0447f1d0e87dfb67a6fa8f2a9b62913"
+      }
+    }
+  },
+  "resolver": "README.md §4; overlay.json applied before template/variant resolution",
+  "case_count": 40,
+  "variant_count": 162,
+  "variant_columns": [
+    "variant_id",
+    "base_template",
+    "withdraw_profile",
+    "presentation_profile",
+    "close_expectation",
+    "expected_class",
+    "status",
+    "disposition",
+    "changed"
+  ],
+  "cases": [
+    {
+      "case_id": "E3V3-D1-01",
+      "title": "Launch-record disposition and INITIAL-NO-OWNER presentation",
+      "disposition": "inherited",
+      "human_replacement": false,
+      "variant_count": 20,
+      "variants": [
+        [
+          "E3V3-D1-01.V01-ABSENT",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-01.V02-STOP",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-01.V03-READ-THROW",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-01.V04-UNRESOLVED-BOM",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-01.V05-UNRESOLVED-CRLF",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-01.V06-UNRESOLVED-NO-FINAL-LF",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-01.V07-UNRESOLVED-WRONG-HEADER",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-01.V08-UNRESOLVED-MISSING-RUN",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-01.V09-UNRESOLVED-TRUNCATED",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-01.V10-UNRESOLVED-EXTRA",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-01.V11-UNRESOLVED-DUPLICATE",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-01.V12-UNRESOLVED-UPPERCASE",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-01.V13-UNRESOLVED-STRING-ID",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-01.V14-UNRESOLVED-JSON",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-01.V15-UNRESOLVED-INVALID-UTF8",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-01.V16-UNRESOLVED-NUL",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-01.V17-UNRESOLVED-TRAILING-SPACE",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-01.V18-UNRESOLVED-OVERSIZE",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-01.V19-UNRESOLVED-EMPTY",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-01.V20-UNRESOLVED-STOP-CRLF",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D1-02",
+      "title": "Repeated automatic entry after an outcome",
+      "disposition": "replaced",
+      "human_replacement": false,
+      "variant_count": 12,
+      "variants": [
+        [
+          "E3V3-D1-02.V01-AFTER-ABSENT",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-02.V02-AFTER-STOP",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-02.V03-AFTER-READ-THROW",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-02.V04-AFTER-UNRESOLVED",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-D1-02.V05-AFTER-TARGET-UNRESOLVED",
+          "T-TARGET-FAIL",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_FAILED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D1-02.V06-AFTER-OPENMASTER-UNRESOLVED",
+          "T-MASTER-FAIL",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D1-02.V07-AFTER-MODE-NONOPERATIONAL",
+          "T-MODE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D1-02.V08-AFTER-SETUP-THROW",
+          "T-SETUP-THROW",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D1-02.V09-AFTER-CLIENT-NULL",
+          "T-CLIENT-NULL",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D1-02.V10-AFTER-CLIENT-THROW",
+          "T-CLIENT-THROW",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D1-02.V11-AFTER-CLIENT-STALE",
+          "T-CLIENT-STALE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "CLIENT_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D1-02.V12-AFTER-CLOSED",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D1-03",
+      "title": "Admitted-work, retained-owner and lifecycle entry refusal",
+      "disposition": "replaced",
+      "human_replacement": false,
+      "variant_count": 5,
+      "variants": [
+        [
+          "E3V3-D1-03.V01-TARGET-IN-FLIGHT",
+          "T-ACQUIRE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PUBLISHED",
+          "NOT_REQUESTED",
+          "PUBLISHED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D1-03.V02-RETAINED-TARGET",
+          "T-MASTER-FAIL",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D1-03.V03-RETAINED-TARGET-MASTER",
+          "T-MODE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D1-03.V04-RETIRING",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D1-03.V05-CLOSED",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D2-01",
+      "title": "Valid RUN permits an existing-only acquisition attempt",
+      "disposition": "replaced",
+      "human_replacement": false,
+      "variant_count": 1,
+      "variants": [
+        [
+          "E3V3-D2-01.V01-CANONICAL-RUN",
+          "T-ACQUIRE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PUBLISHED",
+          "NOT_REQUESTED",
+          "PUBLISHED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D2-02",
+      "title": "Native target failure has no creating fallback",
+      "disposition": "replaced",
+      "human_replacement": true,
+      "variant_count": 2,
+      "variants": [
+        [
+          "E3V3-D2-02.V01-TARGET-UNRESOLVED",
+          "T-TARGET-FAIL",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_FAILED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D2-02.V02-TARGET-THROW",
+          "T-TARGET-THROW",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_FAILED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D2-03",
+      "title": "RUN alone establishes no employee, device or policy authority",
+      "disposition": "replaced",
+      "human_replacement": false,
+      "variant_count": 2,
+      "variants": [
+        [
+          "E3V3-D2-03.V01-TARGET-FAILURE",
+          "T-TARGET-FAIL",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_FAILED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D2-03.V02-POSITIVE-NO-IMPLIED-SESSION",
+          "T-ACQUIRE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PUBLISHED",
+          "NOT_REQUESTED",
+          "PUBLISHED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D2-04",
+      "title": "Master-open failure has no fallback",
+      "disposition": "replaced",
+      "human_replacement": false,
+      "variant_count": 2,
+      "variants": [
+        [
+          "E3V3-D2-04.V01-MASTER-UNRESOLVED",
+          "T-MASTER-FAIL",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D2-04.V02-MASTER-THROW",
+          "T-MASTER-THROW",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D3-01",
+      "title": "All twelve coordinates match and binding agrees",
+      "disposition": "replaced",
+      "human_replacement": false,
+      "variant_count": 1,
+      "variants": [
+        [
+          "E3V3-D3-01.V01-MATCH",
+          "T-ACQUIRE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PUBLISHED",
+          "NOT_REQUESTED",
+          "PUBLISHED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D3-02",
+      "title": "Twelve target mismatches plus a stored foreign RUN reaching acquisition",
+      "disposition": "replaced",
+      "human_replacement": false,
+      "variant_count": 13,
+      "variants": [
+        [
+          "E3V3-D3-02.V01-MISMATCH-01-ALLOCATION",
+          "T-MISMATCH",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_HELD_MISMATCH",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-02.V02-MISMATCH-02-ORGANIZATION",
+          "T-MISMATCH",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_HELD_MISMATCH",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-02.V03-MISMATCH-03-COMPANY",
+          "T-MISMATCH",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_HELD_MISMATCH",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-02.V04-MISMATCH-04-BRANCH",
+          "T-MISMATCH",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_HELD_MISMATCH",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-02.V05-MISMATCH-05-INSTALLATION",
+          "T-MISMATCH",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_HELD_MISMATCH",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-02.V06-MISMATCH-06-ASSIGNMENT",
+          "T-MISMATCH",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_HELD_MISMATCH",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-02.V07-MISMATCH-07-DEVICE",
+          "T-MISMATCH",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_HELD_MISMATCH",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-02.V08-MISMATCH-08-STORAGE_INSTANCE",
+          "T-MISMATCH",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_HELD_MISMATCH",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-02.V09-MISMATCH-09-STORAGE_KEY",
+          "T-MISMATCH",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_HELD_MISMATCH",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-02.V10-MISMATCH-10-PEPPER_KEY",
+          "T-MISMATCH",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_HELD_MISMATCH",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-02.V11-MISMATCH-11-TARGET_SIGNING_KEY",
+          "T-MISMATCH",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_HELD_MISMATCH",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-02.V12-MISMATCH-12-FIRST_ACTOR",
+          "T-MISMATCH",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_HELD_MISMATCH",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-02.V13-STORED-FOREIGN-RECORD",
+          "T-MISMATCH",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_HELD_MISMATCH",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D3-03",
+      "title": "Binding disagreement or refusal stops further opening and publication",
+      "disposition": "replaced",
+      "human_replacement": false,
+      "variant_count": 15,
+      "variants": [
+        [
+          "E3V3-D3-03.V01-BINDING-CHANGED-01-ALLOCATION",
+          "T-BINDING-CHANGED",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-03.V02-BINDING-CHANGED-02-ORGANIZATION",
+          "T-BINDING-CHANGED",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-03.V03-BINDING-CHANGED-03-COMPANY",
+          "T-BINDING-CHANGED",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-03.V04-BINDING-CHANGED-04-BRANCH",
+          "T-BINDING-CHANGED",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-03.V05-BINDING-CHANGED-05-INSTALLATION",
+          "T-BINDING-CHANGED",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-03.V06-BINDING-CHANGED-06-ASSIGNMENT",
+          "T-BINDING-CHANGED",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-03.V07-BINDING-CHANGED-07-DEVICE",
+          "T-BINDING-CHANGED",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-03.V08-BINDING-CHANGED-08-STORAGE_INSTANCE",
+          "T-BINDING-CHANGED",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-03.V09-BINDING-CHANGED-09-STORAGE_KEY",
+          "T-BINDING-CHANGED",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-03.V10-BINDING-CHANGED-10-PEPPER_KEY",
+          "T-BINDING-CHANGED",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-03.V11-BINDING-CHANGED-11-TARGET_SIGNING_KEY",
+          "T-BINDING-CHANGED",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-03.V12-BINDING-CHANGED-12-FIRST_ACTOR",
+          "T-BINDING-CHANGED",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-03.V13-BINDING-UNAVAILABLE",
+          "T-BINDING-UNAVAILABLE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-03.V14-BINDING-DENIED",
+          "T-BINDING-DENIED",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D3-03.V15-BINDING-THROW",
+          "T-BINDING-THROW",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D4-01",
+      "title": "Operational Master receives the exact target context",
+      "disposition": "replaced",
+      "human_replacement": false,
+      "variant_count": 1,
+      "variants": [
+        [
+          "E3V3-D4-01.V01-OPERATIONAL",
+          "T-ACQUIRE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PUBLISHED",
+          "NOT_REQUESTED",
+          "PUBLISHED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D4-02",
+      "title": "All eight non-operational Master modes refuse automatic reconnection",
+      "disposition": "replaced",
+      "human_replacement": true,
+      "variant_count": 8,
+      "variants": [
+        [
+          "E3V3-D4-02.V01-ALLOCATION_ONLY",
+          "T-MODE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D4-02.V02-INSTALLING",
+          "T-MODE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D4-02.V03-INSTALLATION_ACK_PENDING",
+          "T-MODE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D4-02.V04-INSTALLED_RUNTIME_HELD",
+          "T-MODE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D4-02.V05-POLICY_HELD",
+          "T-MODE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D4-02.V06-UNRESOLVED",
+          "T-MODE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D4-02.V07-CLOSING",
+          "T-MODE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D4-02.V08-CLOSED",
+          "T-MODE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D4-03",
+      "title": "All four nullable definition/receipt combinations permit reconnection under C9",
+      "disposition": "replaced",
+      "human_replacement": false,
+      "variant_count": 4,
+      "variants": [
+        [
+          "E3V3-D4-03.V01-DEFINITION-PRESENT-RECEIPT-PRESENT",
+          "T-ACQUIRE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PUBLISHED",
+          "NOT_REQUESTED",
+          "PUBLISHED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D4-03.V02-DEFINITION-NULL-RECEIPT-PRESENT",
+          "T-SETUP-DEF-NULL-RECEIPT-PRESENT",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PUBLISHED",
+          "NOT_REQUESTED",
+          "PUBLISHED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D4-03.V03-DEFINITION-PRESENT-RECEIPT-NULL",
+          "T-SETUP-RECEIPT-NULL",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PUBLISHED",
+          "NOT_REQUESTED",
+          "PUBLISHED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D4-03.V04-DEFINITION-NULL-RECEIPT-NULL",
+          "T-SETUP-BOTH-NULL",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PUBLISHED",
+          "NOT_REQUESTED",
+          "PUBLISHED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D4-04",
+      "title": "Throwing original setup read remains held without fallback",
+      "disposition": "replaced",
+      "human_replacement": false,
+      "variant_count": 1,
+      "variants": [
+        [
+          "E3V3-D4-04.V01-SETUP-THROW",
+          "T-SETUP-THROW",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D4-06",
+      "title": "Native role and binding refusal is consumed as refusal",
+      "disposition": "replaced",
+      "human_replacement": false,
+      "variant_count": 3,
+      "variants": [
+        [
+          "E3V3-D4-06.V01-BINDING-UNAVAILABLE",
+          "T-BINDING-UNAVAILABLE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D4-06.V02-BINDING-DENIED",
+          "T-BINDING-DENIED",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D4-06.V03-TARGET-ROLE-REFUSED",
+          "T-TARGET-FAIL",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_FAILED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D5-01",
+      "title": "Exact Master, REOPEN_EXISTING action and exact Client publication",
+      "disposition": "replaced",
+      "human_replacement": true,
+      "variant_count": 1,
+      "variants": [
+        [
+          "E3V3-D5-01.V01-POSITIVE",
+          "T-ACQUIRE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PUBLISHED",
+          "NOT_REQUESTED",
+          "PUBLISHED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D5-02",
+      "title": "Null Client does not publish or trigger alternate enrollment",
+      "disposition": "replaced",
+      "human_replacement": false,
+      "variant_count": 1,
+      "variants": [
+        [
+          "E3V3-D5-02.V01-NULL",
+          "T-CLIENT-NULL",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D5-03",
+      "title": "Throwing Client does not publish or trigger alternate enrollment",
+      "disposition": "replaced",
+      "human_replacement": false,
+      "variant_count": 1,
+      "variants": [
+        [
+          "E3V3-D5-03.V01-THROW",
+          "T-CLIENT-THROW",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D5-04",
+      "title": "Stale Client does not publish or trigger alternate enrollment",
+      "disposition": "replaced",
+      "human_replacement": false,
+      "variant_count": 1,
+      "variants": [
+        [
+          "E3V3-D5-04.V01-STALE",
+          "T-CLIENT-STALE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "CLIENT_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D5-05",
+      "title": "Opaque publication owner is captured and correlated on withdrawal",
+      "disposition": "replaced",
+      "human_replacement": true,
+      "variant_count": 1,
+      "variants": [
+        [
+          "E3V3-D5-05.V01-WITHDRAW-MATCHING-OWNER",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D6-01",
+      "title": "Changed launch hint during a held Client call prevents publication",
+      "disposition": "replaced",
+      "human_replacement": true,
+      "variant_count": 3,
+      "variants": [
+        [
+          "E3V3-D6-01.V01-HINT-STOP",
+          "T-GATE-HINT",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "STALE_REJECTED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D6-01.V02-HINT-UNRESOLVED",
+          "T-GATE-HINT",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "STALE_REJECTED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D6-01.V03-HINT-FOREIGN-RUN",
+          "T-GATE-HINT",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "STALE_REJECTED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D6-02",
+      "title": "Master leaving OPERATIONAL during a held Client call prevents publication",
+      "disposition": "replaced",
+      "human_replacement": false,
+      "variant_count": 8,
+      "variants": [
+        [
+          "E3V3-D6-02.V01-MODE-ALLOCATION_ONLY",
+          "T-GATE-MODE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "STALE_REJECTED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D6-02.V02-MODE-INSTALLING",
+          "T-GATE-MODE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "STALE_REJECTED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D6-02.V03-MODE-INSTALLATION_ACK_PENDING",
+          "T-GATE-MODE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "STALE_REJECTED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D6-02.V04-MODE-INSTALLED_RUNTIME_HELD",
+          "T-GATE-MODE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "STALE_REJECTED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D6-02.V05-MODE-POLICY_HELD",
+          "T-GATE-MODE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "STALE_REJECTED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D6-02.V06-MODE-UNRESOLVED",
+          "T-GATE-MODE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "STALE_REJECTED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D6-02.V07-MODE-CLOSING",
+          "T-GATE-MODE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "STALE_REJECTED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D6-02.V08-MODE-CLOSED",
+          "T-GATE-MODE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "STALE_REJECTED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D6-03",
+      "title": "Client invalidated during a held call prevents publication",
+      "disposition": "replaced",
+      "human_replacement": false,
+      "variant_count": 1,
+      "variants": [
+        [
+          "E3V3-D6-03.V01-INVALIDATED",
+          "T-GATE-CLIENT",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "STALE_REJECTED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D6-04",
+      "title": "Retirement requested during a held Client call prevents publication and captures the late Client",
+      "disposition": "replaced",
+      "human_replacement": true,
+      "variant_count": 1,
+      "variants": [
+        [
+          "E3V3-D6-04.V01-RETIRE-DURING-CONNECT",
+          "T-GATE-RETIRE",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D7-01",
+      "title": "Failed startup retains custody accounting without inventing closure",
+      "disposition": "replaced",
+      "human_replacement": true,
+      "variant_count": 8,
+      "variants": [
+        [
+          "E3V3-D7-01.V01-TARGET-UNRESOLVED",
+          "T-TARGET-FAIL",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_FAILED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D7-01.V02-TARGET-THROW",
+          "T-TARGET-THROW",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_FAILED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D7-01.V03-OPENMASTER-UNRESOLVED",
+          "T-MASTER-FAIL",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D7-01.V04-MODE-NONOPERATIONAL",
+          "T-MODE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D7-01.V05-SETUP-THROW",
+          "T-SETUP-THROW",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D7-01.V06-CLIENT-NULL",
+          "T-CLIENT-NULL",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D7-01.V07-CLIENT-THROW",
+          "T-CLIENT-THROW",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D7-01.V08-CLIENT-STALE",
+          "T-CLIENT-STALE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "CLIENT_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D7-02",
+      "title": "Retirement after unpublished failure closes every acquired owner",
+      "disposition": "replaced",
+      "human_replacement": true,
+      "variant_count": 2,
+      "variants": [
+        [
+          "E3V3-D7-02.V01-STALE-CLIENT",
+          "T-RETIRE-UNPUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D7-02.V02-TARGET-MASTER-SETUP-THROW",
+          "T-RETIRE-SETUP-THROW",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D7-03",
+      "title": "Retirement after publication withdraws the matching owner and closes all owners",
+      "disposition": "replaced",
+      "human_replacement": true,
+      "variant_count": 1,
+      "variants": [
+        [
+          "E3V3-D7-03.V01-PUBLISHED",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D7-04",
+      "title": "Master handle returning after retirement is captured without publication",
+      "disposition": "replaced",
+      "human_replacement": true,
+      "variant_count": 1,
+      "variants": [
+        [
+          "E3V3-D7-04.V01-LATE-MASTER",
+          "T-LATE-MASTER",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D7-05",
+      "title": "Client handle returning after retirement is captured without publication",
+      "disposition": "replaced",
+      "human_replacement": true,
+      "variant_count": 1,
+      "variants": [
+        [
+          "E3V3-D7-05.V01-LATE-CLIENT",
+          "T-LATE-CLIENT",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D7-06",
+      "title": "Retiring and closed lifecycle refuses ingress and replacement",
+      "disposition": "replaced",
+      "human_replacement": true,
+      "variant_count": 3,
+      "variants": [
+        [
+          "E3V3-D7-06.V01-REOPEN-DURING-PENDING-CLOSE",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D7-06.V02-REOPEN-AFTER-CLOSED",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D7-06.V03-REPEAT-RETIRE-DURING-PENDING-CLOSE",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D7-07",
+      "title": "Retirement during held openTarget captures the late target without progression",
+      "disposition": "replaced",
+      "human_replacement": true,
+      "variant_count": 3,
+      "variants": [
+        [
+          "E3V3-D7-07.V01-LATE-TARGET-CONFIRM",
+          "T-LATE-TARGET-CONFIRM",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D7-07.V02-LATE-TARGET-CLOSE-THROW",
+          "T-LATE-TARGET-THROW",
+          "WD-CONDITIONAL",
+          "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+          "UNRESOLVED",
+          "RETIRED_UNRESOLVED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D7-07.V03-LATE-TARGET-DRAIN-INGRESS",
+          "T-LATE-TARGET-CONFIRM",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D8-01",
+      "title": "Cancelling the UI waiter does not cancel independent cleanup",
+      "disposition": "replaced",
+      "human_replacement": true,
+      "variant_count": 2,
+      "variants": [
+        [
+          "E3V3-D8-01.V01-FIRST-CLOSE-CONFIRM",
+          "T-WAITER-FIRST-CLOSE-CONFIRM",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D8-01.V02-FIRST-CLOSE-THROW",
+          "T-WAITER-FIRST-CLOSE-THROW",
+          "WD-CONDITIONAL",
+          "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+          "UNRESOLVED",
+          "RETIRED_UNRESOLVED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D8-02",
+      "title": "Throwing unpublication retains unresolved custody without retry",
+      "disposition": "replaced",
+      "human_replacement": true,
+      "variant_count": 2,
+      "variants": [
+        [
+          "E3V3-D8-02.V01-WITHDRAW-THROW",
+          "T-RETIRE-PUBLISHED",
+          "WD-THROW",
+          "VIEW-UI-CLEARED-WITHDRAW-UNCONFIRMED",
+          "UNRESOLVED",
+          "RETIRED_UNRESOLVED",
+          "NOT RUN",
+          "replaced",
+          []
+        ],
+        [
+          "E3V3-D8-02.V02-WITHDRAW-THROW-REPEAT",
+          "T-RETIRE-PUBLISHED",
+          "WD-THROW",
+          "VIEW-UI-CLEARED-WITHDRAW-UNCONFIRMED",
+          "UNRESOLVED",
+          "RETIRED_UNRESOLVED",
+          "NOT RUN",
+          "replaced",
+          []
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D8-03",
+      "title": "Pending, throwing and false close outcomes never become confirmation",
+      "disposition": "replaced",
+      "human_replacement": true,
+      "variant_count": 9,
+      "variants": [
+        [
+          "E3V3-D8-03.V01-TARGET-PENDING-CONFIRM",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D8-03.V02-MASTER-PENDING-CONFIRM",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D8-03.V03-CLIENT-PENDING-CONFIRM",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D8-03.V04-TARGET-PENDING-THROW",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+          "UNRESOLVED",
+          "RETIRED_UNRESOLVED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D8-03.V05-MASTER-PENDING-FALSE",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+          "UNRESOLVED",
+          "RETIRED_UNRESOLVED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D8-03.V06-CLIENT-PENDING-THROW",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+          "UNRESOLVED",
+          "RETIRED_UNRESOLVED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D8-03.V07-TARGET-THROW-IMMEDIATE",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+          "UNRESOLVED",
+          "RETIRED_UNRESOLVED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D8-03.V08-CLIENT-THROW-IMMEDIATE",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+          "UNRESOLVED",
+          "RETIRED_UNRESOLVED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D8-03.V09-MASTER-THROW-IMMEDIATE",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+          "UNRESOLVED",
+          "RETIRED_UNRESOLVED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D8-04",
+      "title": "Repeated retirement after a close outcome does not duplicate cleanup",
+      "disposition": "replaced",
+      "human_replacement": true,
+      "variant_count": 4,
+      "variants": [
+        [
+          "E3V3-D8-04.V01-AFTER-CLOSED",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D8-04.V02-AFTER-MASTER-FALSE",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+          "UNRESOLVED",
+          "RETIRED_UNRESOLVED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D8-04.V03-AFTER-CLOSE-THROW",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+          "UNRESOLVED",
+          "RETIRED_UNRESOLVED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D8-04.V04-AFTER-WITHDRAW-THROW",
+          "T-RETIRE-PUBLISHED",
+          "WD-THROW",
+          "VIEW-UI-CLEARED-WITHDRAW-UNCONFIRMED",
+          "UNRESOLVED",
+          "RETIRED_UNRESOLVED",
+          "NOT RUN",
+          "replaced",
+          []
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D8-05",
+      "title": "Close order is production-chosen and order-independent",
+      "disposition": "replaced",
+      "human_replacement": false,
+      "variant_count": 5,
+      "variants": [
+        [
+          "E3V3-D8-05.V01-ALL-CONFIRM-ANY-ORDER",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D8-05.V02-TARGET-THROW-ANY-ORDER",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+          "UNRESOLVED",
+          "RETIRED_UNRESOLVED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D8-05.V03-MASTER-FALSE-ANY-ORDER",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+          "UNRESOLVED",
+          "RETIRED_UNRESOLVED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D8-05.V04-CLIENT-THROW-ANY-ORDER",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED",
+          "UNRESOLVED",
+          "RETIRED_UNRESOLVED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-D8-05.V05-TARGET-ONLY-ALL-CONFIRM",
+          "T-RETIRE-TARGET-ONLY",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-C7-01",
+      "title": "Absent, STOP, read-error and unresolved records preserve INITIAL-NO-OWNER",
+      "disposition": "inherited",
+      "human_replacement": false,
+      "variant_count": 4,
+      "variants": [
+        [
+          "E3V3-C7-01.V01-ABSENT",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-C7-01.V02-STOP",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-C7-01.V03-READ-THROW",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ],
+        [
+          "E3V3-C7-01.V04-UNRESOLVED",
+          "T-ENTRY",
+          "WD-FORBIDDEN",
+          "VIEW-INITIAL-NO-OWNER",
+          "NOT_REQUESTED",
+          "NO_ACQUISITION",
+          "NOT RUN",
+          "inherited",
+          []
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-C7-02",
+      "title": "Automatic RUN attempt maintains protected presentation",
+      "disposition": "replaced",
+      "human_replacement": true,
+      "variant_count": 5,
+      "variants": [
+        [
+          "E3V3-C7-02.V01-PUBLISHED",
+          "T-ACQUIRE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PUBLISHED",
+          "NOT_REQUESTED",
+          "PUBLISHED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-C7-02.V02-MISMATCH",
+          "T-MISMATCH",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "TARGET_HELD_MISMATCH",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-C7-02.V03-MODE-NONOPERATIONAL",
+          "T-MODE",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-C7-02.V04-SETUP-THROW",
+          "T-C7-02-SETUP-THROW",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PROTECTED",
+          "NOT_REQUESTED",
+          "MASTER_HELD",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ],
+        [
+          "E3V3-C7-02.V05-SETUP-BOTH-NULL-PUBLISHED",
+          "T-C7-02-SETUP-BOTH-NULL",
+          "WD-CONDITIONAL",
+          "VIEW-RUN-PUBLISHED",
+          "NOT_REQUESTED",
+          "PUBLISHED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-C7-03",
+      "title": "Cleared UI state is not proof of native withdrawal or close",
+      "disposition": "replaced",
+      "human_replacement": true,
+      "variant_count": 2,
+      "variants": [
+        [
+          "E3V3-C7-03.V01-UI-CLEARED-WITHDRAW-THROW",
+          "T-RETIRE-PUBLISHED",
+          "WD-THROW",
+          "VIEW-UI-CLEARED-WITHDRAW-UNCONFIRMED",
+          "UNRESOLVED",
+          "RETIRED_UNRESOLVED",
+          "NOT RUN",
+          "replaced",
+          []
+        ],
+        [
+          "E3V3-C7-03.V02-UI-CLEARED-CONFIRMED",
+          "T-RETIRE-PUBLISHED",
+          "WD-CONDITIONAL",
+          "VIEW-RETIRED",
+          "ALL_CONFIRMED",
+          "RETIRED_CLOSED",
+          "NOT RUN",
+          "replaced",
+          [
+            "withdraw"
+          ]
+        ]
+      ]
+    },
+    {
+      "case_id": "E3V3-D7-08",
+      "title": "Defensive withdrawal throw on an unpublished acquired lifecycle",
+      "disposition": "new",
+      "human_replacement": false,
+      "variant_count": 2,
+      "variants": [
+        [
+          "E3V3-D7-08.V01-DEFENSIVE-THROW",
+          "T-RETIRE-SETUP-THROW",
+          "WD-DEFENSIVE-THROW",
+          "VIEW-DEFENSE-CONDITIONAL",
+          "CONDITIONAL_ALL_CONFIRMED_OR_UNRESOLVED",
+          "RETIRED_DEFENSE_CONDITIONAL",
+          "NOT RUN",
+          "new",
+          []
+        ],
+        [
+          "E3V3-D7-08.V02-DEFENSIVE-THROW-REPEAT",
+          "T-RETIRE-SETUP-THROW",
+          "WD-DEFENSIVE-THROW",
+          "VIEW-DEFENSE-CONDITIONAL",
+          "CONDITIONAL_ALL_CONFIRMED_OR_UNRESOLVED",
+          "RETIRED_DEFENSE_CONDITIONAL",
+          "NOT RUN",
+          "new",
+          []
+        ]
+      ]
+    }
+  ],
+  "counts": {
+    "expected_classes": {
+      "CLIENT_HELD": 3,
+      "MASTER_HELD": 44,
+      "NO_ACQUISITION": 28,
+      "PUBLISHED": 12,
+      "RETIRED_CLOSED": 23,
+      "RETIRED_DEFENSE_CONDITIONAL": 2,
+      "RETIRED_UNRESOLVED": 17,
+      "STALE_REJECTED": 12,
+      "TARGET_FAILED": 7,
+      "TARGET_HELD_MISMATCH": 14
+    },
+    "withdraw_profiles": {
+      "WD-CONDITIONAL": 128,
+      "WD-DEFENSIVE-THROW": 2,
+      "WD-FORBIDDEN": 28,
+      "WD-THROW": 4
+    },
+    "presentation_profiles": {
+      "VIEW-DEFENSE-CONDITIONAL": 2,
+      "VIEW-INITIAL-NO-OWNER": 28,
+      "VIEW-RETIRED": 23,
+      "VIEW-RUN-PROTECTED": 80,
+      "VIEW-RUN-PUBLISHED": 12,
+      "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED": 13,
+      "VIEW-UI-CLEARED-WITHDRAW-UNCONFIRMED": 4
+    },
+    "close_expectations": {
+      "ALL_CONFIRMED": 23,
+      "CONDITIONAL_ALL_CONFIRMED_OR_UNRESOLVED": 2,
+      "NOT_REQUESTED": 120,
+      "UNRESOLVED": 17
+    },
+    "records": {
+      "REC-ABSENT": 3,
+      "REC-BOM": 3,
+      "REC-CRLF": 1,
+      "REC-DUPLICATE": 1,
+      "REC-EMPTY": 1,
+      "REC-EXTRA": 1,
+      "REC-INVALID-UTF8": 1,
+      "REC-JSON": 1,
+      "REC-MISSING-RUN": 1,
+      "REC-NO-FINAL-LF": 1,
+      "REC-NUL": 1,
+      "REC-OVERSIZE": 1,
+      "REC-READ-THROW": 3,
+      "REC-RUN-CANONICAL": 133,
+      "REC-RUN-FOREIGN-01": 1,
+      "REC-STOP": 3,
+      "REC-STOP-CRLF": 1,
+      "REC-STRING-ID": 1,
+      "REC-TRAILING-SPACE": 1,
+      "REC-TRUNCATED": 1,
+      "REC-UPPERCASE": 1,
+      "REC-WRONG-HEADER": 1
+    }
+  },
+  "conditional_coverage": {
+    "WD-DEFENSIVE-THROW": {
+      "selecting_variants": [
+        "E3V3-D7-08.V01-DEFENSIVE-THROW",
+        "E3V3-D7-08.V02-DEFENSIVE-THROW-REPEAT"
+      ],
+      "rule": "Profile is selected by effective variants, but the optional production call is not forced. If no call is entered, that path is NOT EXERCISED/UNVERIFIED, not PASS. If entered and it throws, the path is executed-failed; no retry, no false withdrawal confirmation. Do not count the profile as executed coverage from selection alone."
+    }
+  },
+  "profile_changes": {
+    "WD-FORBIDDEN": "retained only for non-RUN T-ENTRY dispositions; never inferred from a missing handle",
+    "WD-NOT-REQUIRED": "retired; all effective references replaced by WD-CONDITIONAL",
+    "WD-MATCHING-OWNER": "retired; all effective references replaced by WD-CONDITIONAL",
+    "WD-HELD-CONFIRM": "retired unused profile",
+    "WD-HELD-THROW": "retired unused profile",
+    "WD-CONDITIONAL": "added: one conditional opaque-token rule",
+    "WD-DEFENSIVE-THROW": "effective in E3V3-D7-08 only; optional call path conditional",
+    "VIEW-RUN-PROTECTED": "routeSelection changed to RECORD_ACTUAL; locked=true/disconnected retained",
+    "VIEW-RUN-PUBLISHED": "routeSelection changed to RECORD_ACTUAL; locked=true/connected-after-publish retained",
+    "VIEW-RETIRED": "locked changed to RECORD_ACTUAL; disconnected/private-state clearing retained",
+    "VIEW-UI-CLEARED-WITHDRAW-UNCONFIRMED": "routeSelection/locked/localClientConnected changed to RECORD_ACTUAL",
+    "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED": "routeSelection/locked/localClientConnected changed to RECORD_ACTUAL",
+    "VIEW-DEFENSE-CONDITIONAL": "added for E3V3-D7-08; privacy invariants only, all other values actual"
+  },
+  "crosswalk": {
+    "v3_case_count_inherited": 39,
+    "new_cases": [
+      "E3V3-D7-08"
+    ],
+    "v3_variant_count_inherited": 160,
+    "new_variants": [
+      "E3V3-D7-08.V01-DEFENSIVE-THROW",
+      "E3V3-D7-08.V02-DEFENSIVE-THROW-REPEAT"
+    ],
+    "removed_cases": [],
+    "removed_variants": [],
+    "retired_profiles": [
+      "WD-NOT-REQUIRED",
+      "WD-MATCHING-OWNER",
+      "WD-HELD-CONFIRM",
+      "WD-HELD-THROW"
+    ],
+    "added_profiles": [
+      "WD-CONDITIONAL",
+      "VIEW-DEFENSE-CONDITIONAL"
+    ],
+    "unused_profiles_not_coverage": [
+      "CLOSE-MASTER-HELD-THROW"
+    ],
+    "unused_sentinels": [
+      "CLOSE-NONE"
+    ],
+    "retained_profile_rule": "WD-FORBIDDEN is retained only for T-ENTRY/non-RUN dispositions."
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "POS-EMPLOYEE-POLICY-STALE-SUPPORTING",
+  "mapping_version": "employee-policy-stale-supporting-v1.0.0",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "frozen_utc": "2026-11-19T18:45:21.822967+00:00",
+  "original_inputs": {
+    "qa/pos/employee-policy-native-process-supporting-v1.json": "4b4e4e6153048c80458c130d2c1c0c374f4b4805ed2af9de9650d316648eb56b",
+    "qa/pos/freezes/employee-policy-authoring-v2/FREEZE.json": "a367e077d0325f4e5a1df25499c285027f183b452934d3a08a52ffee31418fa6",
+    "qa/pos/freezes/employee-policy-activation-focused-v1/freeze-manifest.json": "a98a4ea373ce68fffe11e1c6e0845ea3d871ff9ff434a2681290db5878686090"
+  },
+  "checks": [
+    "Reopen a verified existing EPH restart root with two exact revision-1 policies and their consumed originals. Use the actual native receipt for the employee.",
+    "Prepare a new request carrying the stale revision-1 replacement. It must be unavailable and leave the native action census and durable history unchanged.",
+    "The original late receipt cannot reactivate its original. An edited same-scope/actor/revision definition is denied. Original lookup still returns exactly the original committed event.",
+    "No new native action, history event, account or business effect. The current Master still denies the original owner catalog access and allows the employee at revision 1. Confirm native close."
+  ],
+  "limits": [
+    "Linux SOFTWARE native stand-ins. The prior EPH restart case and its frozen expectations are unchanged."
+  ]
+}

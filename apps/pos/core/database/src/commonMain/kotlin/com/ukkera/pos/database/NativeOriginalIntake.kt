@@ -8,6 +8,9 @@ import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.UtcInstant
 import kotlinx.coroutines.flow.MutableStateFlow
 
+/** Scheduling metadata identifying the installed catalogue that found a retained original. */
+public enum class NativeOriginalDiscoverySource { COHOST, REMOTE }
+
 /**
  * Same-owner service ingress, not a second P4 owner. Only the actual registered endpoint creates
  * this locator-only ingress. A queue acknowledgement discloses no existence/outcome and is not
@@ -18,7 +21,14 @@ public class NativeOriginalIntake internal constructor(
     internal val registeredSource: NativeOriginalIntakeSource,
 ) {
     public fun enqueue(locator: NativeOriginalIntakeLocator): NativeOriginalIntakeSubmission =
-        endpoint.enqueueNativeOriginal(this, locator)
+        endpoint.enqueueNativeOriginal(this, locator, discovery = null)
+
+    /** Each installed catalogue can have one outstanding discovery. Native capture may
+     * still submit directly. BUSY keeps this entry eligible for the next sweep. */
+    public fun enqueueDiscovered(locator: NativeOriginalIntakeLocator,
+        source: NativeOriginalDiscoverySource): NativeOriginalIntakeSubmission =
+        endpoint.enqueueNativeOriginal(this, locator, discovery = source)
+
     /** Association only: no public object constructor/factory can register a source. */
     public fun owns(source: NativeOriginalIntakeSource): Boolean = registeredSource === source
 }
@@ -72,6 +82,20 @@ public interface NativeOriginalIntakeSource {
     public suspend fun recheckOriginal(lease: NativeOriginalRetainedLease): PhysicalRecordingNativeCheck
     public suspend fun releaseOriginal(lease: NativeOriginalRetainedLease,
         disposition: NativeOriginalIntakeDisposition): PhysicalRecordingNativeRelease
+    /**
+     * Explicit narrow opt-in for held cohost IMPORT_SETTLED witness staging/delivery.
+     * Defaults to false so default and unrelated native intake performs zero extra reads/I/O.
+     */
+    public val retailImportSettlementWitnessOptIn: Boolean get() = false
+    /**
+     * Optional post-release observation of an opaque root-authenticated IMPORT_SETTLED witness.
+     * Invoked by core ONLY when [retailImportSettlementWitnessOptIn] is true, after durable native
+     * post-outer settlement, post-outer recheck == VERIFIED, and confirmed releaseOriginal == RELEASED
+     * on this exact registered intake.
+     * Never invoked on HELD, DISPOSED, UNCERTAIN, cancelled or failed-release paths, and never
+     * grants active clearing, deletion, vacancy or terminal financial authority.
+     */
+    public suspend fun observeImportSettlementWitness(witness: NativeOriginalImportSettlementWitness): Unit = Unit
     /** Restart wake only: existing authenticated catalogue entries, bounded, no new allocation. */
     public suspend fun enqueueRetainedOriginals(): Unit
 }
@@ -114,7 +138,9 @@ public sealed interface NativeOriginalAcquire {
 public class NativeOriginalIntakeDisposition internal constructor(
     public val invocation: NativeOriginalIntakeInvocation,
     public val state: State,
+    internal val settlementWitness: NativeOriginalImportSettlementWitness? = null,
 ) {
+    init { require(settlementWitness == null || state == State.SETTLED) }
     public enum class State { SETTLED, DISPOSED, UNCERTAIN }
 }
 
@@ -177,6 +203,15 @@ public interface NativeOriginalImportInterpreter {
      */
     public suspend fun verifyExisting(view: CommandReadView, context: NativeOriginalImportContext,
         original: RetainedCommandEvidence): Boolean
+    /**
+     * Pure bounded classification of an already-authenticated settled original body + requirement
+     * (used by live settled-ancestry verification to prove KNOWN vs UNKNOWN without re-parsing
+     * domain JSON inside core). Defaults to UNKNOWN (fail closed).
+     */
+    public fun classifySettledBody(
+        canonicalRequirement: StoredBytes,
+        originalBody: StoredBytes,
+    ): NativeOriginalEvidenceKind = NativeOriginalEvidenceKind.UNKNOWN
 }
 
 /**
@@ -197,6 +232,7 @@ public class NativeOriginalProjection(
     public val masterSource: NativeOriginalJournalProvenanceV1.Source,
     public val clientSource: NativeOriginalJournalProvenanceV1.Source,
     resources: Set<RecoveryResourceKey>,
+    public val evidenceKind: NativeOriginalEvidenceKind = NativeOriginalEvidenceKind.UNKNOWN,
 ) {
     private val recoveryResources = resources.toSet()
     /** Literal domain recovery aliases, not employee authorization or native custody. */

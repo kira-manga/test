@@ -60,14 +60,19 @@ public fun LocalSetupModeSelectionScreen(
                     "LIVE uses the existing production root, keys, SDK identity and setup service without migration or replacement.",
                     "يستخدم المباشر الجذر والمفاتيح وهوية SDK وخدمة الإعداد الإنتاجية القائمة دون ترحيل أو استبدال."))
                 LocalTrainingCompositionSlot.entries.forEachIndexed { index, slot ->
-                    val label = "SYNTHETIC TRAINING ${index + 1} - NOT LIVE"
+                    val slotNumber = index + 1
+                    val label = text(
+                        language,
+                        "SYNTHETIC TRAINING $slotNumber - NOT LIVE",
+                        "تدريب اصطناعي $slotNumber — غير مباشر (SYNTHETIC TRAINING $slotNumber - NOT LIVE)",
+                    )
                     OutlinedButton(onClick = { onTraining(slot) }, modifier = Modifier.fillMaxWidth().touchTarget()) {
                         Text(label)
                     }
                 }
                 Notice(text(language,
-                    "Training has separate native storage, Android Keystore custody, official SDK identity, setup receipts, Room history, journals, numbering and outbox routes. It is synthetic, cannot publish into live and cannot be promoted in place.",
-                    "للتدريب تخزين أصلي منفصل وعهادة مفاتيح Android Keystore وهوية SDK رسمية وإيصالات إعداد وسجل Room ويوميات وترقيم ومسارات صادرة منفصلة. وهو اصطناعي ولا يمكن نشره في المباشر أو ترقيته داخل المكان."), caution = true)
+                    "Training uses separate native storage, protected OS keys, official SDK identity, setup receipts, Room history, journals, numbering and outbox routes. Synthetic data stays in the selected training slot.",
+                    "يستخدم التدريب تخزينًا أصليًا ومفاتيح نظام محمية وهوية SDK رسمية وإيصالات إعداد وسجل Room ويوميات وترقيمًا ومسارات صادرة منفصلة. تبقى البيانات الاصطناعية في فتحة التدريب المختارة."), caution = true)
                 Notice(text(language,
                     "Training compositions are not production evidence, fiscal records or a substitute for the genuine live fixture.",
                     "تكوينات التدريب ليست دليلًا إنتاجيًا أو سجلات ضريبية أو بديلًا عن تكوين مباشر حقيقي."))

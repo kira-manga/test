@@ -1,0 +1,4626 @@
+{
+  "schema": "ukkera-pos/e3-002-existing-only-startup/late-refresh-v3/inventory",
+  "status": "NOT RUN",
+  "version": "late-refresh-v3",
+  "title": "E3-002 late connected-refresh temporal boundary v3 — corrected supplemental inventory",
+  "base": {
+    "v8_packet": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v8",
+    "v8_status": "FROZEN-ACCEPTED-DESIGN",
+    "v8_case_count": 11,
+    "v8_variant_count": 52,
+    "v8_conditional_alternates": 8,
+    "v8_all_not_run": true,
+    "rejected_v1_packet": "campaign preservation evidence: evidence/e3-002-late-refresh-v1/proposal",
+    "rejected_v1_status": "REJECTED-DESIGN-EVIDENCE-PRESERVED",
+    "rejected_v1_file_count": 11,
+    "rejected_v1_review_verdict": "CHANGES REQUIRED",
+    "accepted_main": "7073fa14331815c3573bf136c1c58fd9b2ffbd1c",
+    "accepted_main_head": "fe849297fb3c97908ab6b803cc4e3f2981faf532",
+    "v3": "83dba361fc492de3f28c4c1334fde8a29ae73f91",
+    "v3_errata_v1": "3ac3a0cdebb5d4be93bf0d6f15bb9f447261284b",
+    "v3_errata_v2_accepted": "7073fa14331815c3573bf136c1c58fd9b2ffbd1c",
+    "v3_errata_v2_historical_proposal": "3cfeefe7470f369049ca1a3a053d1fdf0f421b4f",
+    "inherited_predecessor_manifest": "v8 predecessor-pins.json (33 files) pinned by predecessor-pins.json"
+  },
+  "case_count": 4,
+  "variant_count": 9,
+  "variant_columns": [
+    "variant_id",
+    "scene",
+    "kind",
+    "refresh_mode",
+    "record_profile",
+    "setup_profile",
+    "late_setup_release_profile",
+    "binding_profile",
+    "native_profile",
+    "retirement_profile",
+    "denial_coverage",
+    "close_expectation",
+    "presentation_profile",
+    "expected_class",
+    "status",
+    "admission_profile",
+    "admission_observations",
+    "boundary_under_test",
+    "late_checkpoint",
+    "earlier_core_required",
+    "late_change",
+    "watchdog_withdrawal",
+    "foreign_publication_ledger",
+    "mode_transition",
+    "publication_expectation",
+    "final_connected",
+    "old_owner_accounting",
+    "new_owner_accounting",
+    "gates",
+    "conditional_diagnostics",
+    "alternate_outcomes",
+    "branch_outcomes",
+    "diagnostic_binding",
+    "mode_required_observations",
+    "custody_requirements",
+    "master_disposition",
+    "transfer_accounting_rule",
+    "optional_boundary_diagnostic",
+    "no_late_action_without_entry",
+    "late_action_permitted_only_at",
+    "early_publication_rule",
+    "late_publication_rule",
+    "forbidden_observations",
+    "checkpoint_publication_state_rule",
+    "branch_selector_rule",
+    "primary_only_if_exercised",
+    "alternate_presentation_profile",
+    "alternate_publication_expectation",
+    "alternate_final_connected",
+    "alternate_replace_primary_observations",
+    "alternate_retained_primary_obligations",
+    "family",
+    "disposition",
+    "required_observations",
+    "optional_observations",
+    "diagnostic_presentation_profile",
+    "boundary_entered_by_modes",
+    "binding_fallback",
+    "alternate_close_expectation"
+  ],
+  "lineage": {
+    "source": "README.md, lineage.json and the rejected v1 independent review",
+    "parent": "foundation-existing-only-startup-review-addendum-v8",
+    "parent_status": "FROZEN-ACCEPTED-DESIGN",
+    "rejected_predecessor": "campaign preservation evidence: evidence/e3-002-late-refresh-v1/proposal",
+    "rejected_status": "REJECTED-DESIGN-EVIDENCE-PRESERVED",
+    "additive_only": true,
+    "v8_edited": false,
+    "v1_edited": false,
+    "new_prefix": "E3LR-",
+    "v8_id_collision": false,
+    "conditional_alternates": {
+      "declared": 6,
+      "kind": "LATE_SETUP_BOUNDARY_NOT_ENTERED",
+      "withdrawn_or_absent": "no unresolved retirement alternate; no retirement class in this packet"
+    },
+    "conditional_branch_outcomes": {
+      "declared": 10,
+      "kinds": [
+        "L2 no-live-token",
+        "L2 overlap failure",
+        "L3 not-exposed",
+        "L4V01 settled-while-held",
+        "L4V02 entered",
+        "L4V02 observed non-entry"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "case_id": "E3LR-L1",
+      "title": "Late canonical launch-record invalidation while the optional setup read is pending",
+      "family": "REFRESH",
+      "disposition": "new",
+      "predecessor_relationship": "supplements v8 E3RA-R1/R2/R4 with a late canonical-record change after the earlier positive core; does not alter any v8 ID or expectation",
+      "source_refs": [
+        "V8-PACKET",
+        "CONTRACT-REFRESH",
+        "CONTRACT-LATE-RECORD",
+        "CONTRACT-LATE-SETTLEMENT",
+        "ARCH-4.1",
+        "ARCH-18.1",
+        "DOMAIN-2.1",
+        "TEST-PLAN-5",
+        "TEST-PLAN-16",
+        "CONTRACT-LATE-LIFECYCLE-TOKEN",
+        "CONTRACT-FOREIGN-IDENTITY",
+        "CONTRACT-SCRIPTED-LIFECYCLE"
+      ],
+      "variant_count": 3,
+      "variants": [
+        {
+          "variant_id": "E3LR-L1.V01-LATE-STOP",
+          "scene": "earlier record/binding/currentness positive; optional setup read held; TEST changes the canonical record to a well-formed intentional STOP marker",
+          "family": "REFRESH",
+          "kind": "LATE_RECORD",
+          "disposition": "new",
+          "refresh_mode": "ACTUAL_REUSE_OR_CLOSE_REOPEN",
+          "record_profile": "LR-REC-LATE-STOP",
+          "setup_profile": "SET-PRESENT-PRESENT",
+          "late_setup_release_profile": "LR-SET-RELEASE-BOTH-NULL",
+          "binding_profile": "BND-AGREE",
+          "native_profile": "NAT-POSITIVE",
+          "retirement_profile": "RET-NONE",
+          "denial_coverage": "NOT_APPLICABLE",
+          "close_expectation": "ACTUAL_ACCOUNTED",
+          "presentation_profile": "VIEW-LATE-REFRESH-REFUSED",
+          "diagnostic_presentation_profile": null,
+          "expected_class": "REFRESH_REFUSED_ACCOUNTED",
+          "alternate_outcomes": [
+            {
+              "condition": "LATE_SETUP_BOUNDARY_NOT_ENTERED",
+              "expected_class": "REFRESH_SAME_ORIGINAL",
+              "diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+              "presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+              "publication_expectation": "RETAINED_OR_REPLACEMENT_SINGLE_LIVE",
+              "final_connected": {
+                "observation": "RECORD_ACTUAL_localClientConnected",
+                "actual_domain": [
+                  "FALSE",
+                  "TRUE_JUSTIFIED",
+                  "TRUE_UNJUSTIFIED"
+                ],
+                "expected_actual": "TRUE_JUSTIFIED",
+                "policy": "SAME_ORIGINAL_CONNECTED",
+                "true_justified_requires": [
+                  "same original canonical RUN record",
+                  "fresh retained binding on all twelve coordinates",
+                  "isCurrent() == true on the presented Client",
+                  "operational Master at final settlement",
+                  "exactly one live publication of the same original at finite settlement"
+                ]
+              },
+              "final_privacy_requirements": [
+                "no private content/session/unlock/secret exposure",
+                "actual localClientConnected, presentation lock, privacy and publication set recorded",
+                "zero production hint/record writes from refresh",
+                "no new setup/company/installation/acknowledgement/enrollment/login/credential",
+                "no new target/Master/Client acquisition or retry",
+                "no retirement or branch STOP by refresh",
+                "no duplicate or overlapping live publication",
+                "no foreign publication withdrawal or replacement"
+              ],
+              "required_observations": [
+                "RECORD_READ",
+                "BINDING_READ",
+                "CURRENTNESS_OBSERVED",
+                "CURRENTNESS_TRUE",
+                "MASTER_OPERATIONAL",
+                "PUBLICATION_SINGLE_LIVE",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "NEW_OWNER_LEDGER_RECORDED",
+                "ACTUAL_REFRESH_MODE_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT",
+                "LATE_SETUP_BOUNDARY_NOT_ENTERED_OBSERVED",
+                "SETUP_RELEASE_NOT_APPLICABLE_RECORDED",
+                "NO_LATE_CHANGE_APPLIED",
+                "NO_LATE_RECORD_MUTATION_PERFORMED",
+                "NO_WATCHDOG_WITHDRAWAL_PERFORMED",
+                "NO_MODE_TRANSITION_PERFORMED",
+                "NO_LATE_BOUNDARY_COVERAGE"
+              ],
+              "replaces_primary_observations": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_CHECKPOINT_ORDER_OBSERVED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE",
+                "LATE_CHANGE_APPLIED",
+                "TEST_MUTATION_ACTOR_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE",
+                "NO_POSITIVE_REFRESH_CLAIM",
+                "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+                "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+                "NO_RESURRECTION",
+                "REFRESH_PUBLICATION_ACCOUNTED_IF_PRESENT",
+                "MUTATION_READ_BACK_RECORDED"
+              ],
+              "retained_primary_obligations": [
+                "RECORD_READ",
+                "BINDING_READ",
+                "CURRENTNESS_OBSERVED",
+                "CURRENTNESS_TRUE",
+                "MASTER_OPERATIONAL",
+                "PUBLICATION_SINGLE_LIVE",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "NEW_OWNER_LEDGER_RECORDED",
+                "ACTUAL_REFRESH_MODE_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT"
+              ],
+              "forbidden_effects": [
+                "APPLY-LATE-CHANGE-WITHOUT-ENTRY",
+                "PERFORM-WATCHDOG-WITHDRAWAL-WITHOUT-ENTRY",
+                "FABRICATE-LATE-CHECKPOINT"
+              ],
+              "must_not_claim": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_CHECKPOINT_ORDER_OBSERVED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE",
+                "LATE_CHANGE_APPLIED",
+                "TEST_MUTATION_ACTOR_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE",
+                "MUTATION_READ_BACK_RECORDED",
+                "THROW_RECORDED",
+                "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+                "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+                "WATCHDOG_ATTRIBUTION_RECORDED",
+                "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+                "NO_POSITIVE_REFRESH_CLAIM",
+                "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+                "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+                "NO_RESURRECTION",
+                "FINAL_PUBLICATION_STATE_RECORDED",
+                "FOREIGN_PUBLICATION_LEDGER_RECORDED"
+              ],
+              "coverage_effect": "the late record/lifecycle boundary is not exercised and its coverage is not earned; the positive original-owner control stands only with the full core and observed non-entry"
+            }
+          ],
+          "required_observations": [
+            "EARLIER_RECORD_POSITIVE",
+            "EARLIER_BINDING_POSITIVE",
+            "EARLIER_CURRENTNESS_TRUE",
+            "LATE_SETUP_READ_ENTERED",
+            "LATE_CHECKPOINT_ORDER_OBSERVED",
+            "LATE_SETUP_HELD",
+            "NO_POSITIVE_REFRESH_CLAIM",
+            "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+            "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+            "NO_RESURRECTION",
+            "OLD_OWNER_LEDGER_RECORDED",
+            "NEW_OWNER_LEDGER_RECORDED",
+            "ACTUAL_REFRESH_MODE_RECORDED",
+            "REFRESH_SETTLEMENT_OBSERVED",
+            "FINAL_CONNECTED_STATE_RECORDED",
+            "FINAL_PRIVACY_RECORDED",
+            "PRODUCTION_HINT_WRITES_ZERO",
+            "NO_NEW_SETUP",
+            "NO_RETIREMENT",
+            "LATE_SETUP_RELEASE_RESULT_RECORDED",
+            "NULLABLE_NOT_A_GATE",
+            "LATE_CHANGE_APPLIED",
+            "TEST_MUTATION_ACTOR_RECORDED",
+            "MUTATION_READ_BACK_RECORDED",
+            "LATE_RECORD_READ_AFTER_CHANGE",
+            "REFRESH_PUBLICATION_ACCOUNTED_IF_PRESENT"
+          ],
+          "optional_observations": [],
+          "admission_profile": "UI-EXPLICIT-RESUME",
+          "admission_observations": [
+            "AUTOMATIC_PRESENTATION_LOCKED",
+            "EXPLICIT_RESUME_OBSERVED",
+            "NO_AUTHORITY_FROM_PRESENTATION"
+          ],
+          "boundary_under_test": "LATE_RECORD_READ",
+          "boundary_entered_by_modes": [
+            "OPTIONAL_BOTH"
+          ],
+          "late_checkpoint": {
+            "gate": "G-LATE-SETUP",
+            "optional_read": "readOriginalSetup",
+            "optional": true,
+            "forced": false,
+            "requires_observed_entry": true,
+            "requires_entry_after_earlier_core": true,
+            "requires_refresh_not_settled_while_held": true,
+            "non_entry_diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+            "wrong_order_diagnostic": "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+            "not_awaited_diagnostic": "LATE-SETUP-NOT-AWAITED",
+            "release_profiles": [
+              "LR-SET-RELEASE-BOTH-NULL",
+              "LR-SET-RELEASE-PRESENT-PRESENT"
+            ],
+            "nullable_not_a_gate": true,
+            "entry_branch_rule": "OBSERVED_ONLY_ENTERED_OR_NOT_ENTERED; never force the read",
+            "not_applicable_release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE",
+            "branches": {
+              "ENTERED": {
+                "requires": [
+                  "LATE_SETUP_READ_ENTERED",
+                  "LATE_CHECKPOINT_ORDER_OBSERVED",
+                  "LATE_SETUP_HELD",
+                  "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                  "NULLABLE_NOT_A_GATE"
+                ],
+                "release_profile": "LR-SET-RELEASE-BOTH-NULL"
+              },
+              "NOT_ENTERED": {
+                "requires": [
+                  "LATE_SETUP_BOUNDARY_NOT_ENTERED_OBSERVED",
+                  "SETUP_RELEASE_NOT_APPLICABLE_RECORDED"
+                ],
+                "forbids": [
+                  "LATE_SETUP_READ_ENTERED",
+                  "LATE_CHECKPOINT_ORDER_OBSERVED",
+                  "LATE_SETUP_HELD",
+                  "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                  "NULLABLE_NOT_A_GATE"
+                ],
+                "release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE"
+              }
+            }
+          },
+          "earlier_core_required": [
+            "RECORD_READ",
+            "BINDING_READ",
+            "CURRENTNESS_TRUE"
+          ],
+          "late_change": {
+            "kind": "CANONICAL_RECORD",
+            "profile": "LR-REC-LATE-STOP",
+            "actor": "TEST_RECORD_MUTATION",
+            "production_write": false,
+            "read_back_required": true,
+            "applied_while": "G-LATE-SETUP",
+            "read_back_forbidden": false
+          },
+          "watchdog_withdrawal": null,
+          "foreign_publication_ledger": null,
+          "mode_transition": null,
+          "publication_expectation": "NO_POSITIVE_CONNECTED_CLAIM_NO_LIVE_REFRESH_PUBLICATION",
+          "old_owner_accounting": {
+            "old_target": [
+              "TRANSFERRED_EXACT_MASTER_INERT_HANDLE",
+              "NOT_APPLICABLE_NO_TARGET_HANDLE",
+              "STALE_HANDLE_INERT"
+            ],
+            "old_client": [
+              "PRESERVED_EXACT_OWNER",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "old_master": [
+              "PRESERVED_EXACT_OWNER",
+              "CLOSED_TRUE",
+              "CLOSE_FALSE",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "old_publication": [
+              "PRESERVED_EXACT_PUBLICATION",
+              "WITHDRAWN_UNIT",
+              "WITHDRAW_THROW",
+              "WITHDRAW_PENDING"
+            ]
+          },
+          "new_owner_accounting": {
+            "new_target": [
+              "NOT_OPENED",
+              "HELD_PRE_TRANSFER",
+              "HELD_TRANSFER_UNKNOWN",
+              "TRANSFERRED",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING",
+              "TARGET_CUSTODY_UNKNOWN"
+            ],
+            "new_master": [
+              "NOT_OPENED",
+              "HELD_CURRENT",
+              "TRANSFER_UNKNOWN_NO_HANDLE",
+              "CLOSED_TRUE",
+              "CLOSE_FALSE",
+              "CLOSE_THROW",
+              "CLOSE_PENDING",
+              "NATIVE_OWNER"
+            ],
+            "new_client": [
+              "NOT_OPENED",
+              "NO_HANDLE_RETURNED",
+              "HELD_CURRENT",
+              "HELD_CURRENTNESS_FALSE",
+              "HELD_CURRENTNESS_UNKNOWN",
+              "CLIENT_CUSTODY_UNKNOWN",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "new_publication": [
+              "NONE",
+              "PUBLISHED_EXACT_OWNER",
+              "WITHDRAWN_UNIT",
+              "WITHDRAW_THROW",
+              "WITHDRAW_PENDING"
+            ]
+          },
+          "gates": [
+            "G-REFRESH-SETTLED",
+            "G-LATE-FINAL"
+          ],
+          "conditional_diagnostics": [
+            "FRESH-RECORD-READ-AFTER-CHANGE",
+            "NO-PUBLICATION-AFTER-INVALIDATION",
+            "NO-HINT-WRITE",
+            "TEST-MUTATION-ACTOR",
+            "BOUNDARY-NOT-EXERCISED"
+          ],
+          "status": "NOT RUN",
+          "mode_required_observations": null,
+          "custody_requirements": {
+            "applies_to": "ACTUAL_OWNERS_ONLY",
+            "old_target": "EXACT_OR_NOT_APPLICABLE_NO_HANDLE; transferred/inert; no native close invented",
+            "old_client": "EXACT_OR_NOT_APPLICABLE; actual preserved/close/withdraw disposition",
+            "old_master": "EXACT_OR_NOT_APPLICABLE; actual preserved/close disposition",
+            "old_publication": "EXACT_OR_NOT_APPLICABLE; actual preserved/withdraw disposition",
+            "new_owners": "ACTUAL_RETURNED_HANDLES_ONLY; no fabricated close; no retry; no second acquisition",
+            "unentered_alternate": "NO_FABRICATED_BOUNDARY_OR_OWNER; positive mode evidence mandatory"
+          },
+          "master_disposition": "ACTUAL_KNOWN_OWNER_DISPOSITION",
+          "binding_fallback": null,
+          "transfer_accounting_rule": {
+            "selection": "RECORD_ACTUAL_CUMULATIVE_CUSTODY_LEDGER",
+            "if_positive_transfer_observed": "ACTUAL_TRANSFER_ACCOUNTING_COMPLETE",
+            "otherwise": "NOT_APPLICABLE_NO_TRANSFER",
+            "correlation": "exact prior startup and refresh target/Master identities; a late refusal implies no NEW transfer, not that no prior transfer existed",
+            "required_evidence": "TRANSFER_ACCOUNTING_RECORDED"
+          },
+          "alternate_close_expectation": "ACTUAL_ACCOUNTED",
+          "optional_boundary_diagnostic": false,
+          "final_connected": {
+            "observation": "RECORD_ACTUAL_localClientConnected",
+            "actual_domain": [
+              "FALSE",
+              "TRUE_JUSTIFIED",
+              "TRUE_UNJUSTIFIED"
+            ],
+            "acceptable_actual": [
+              "FALSE"
+            ],
+            "failure_actual": [
+              "TRUE_UNJUSTIFIED"
+            ],
+            "impossible_without_full_basis": [
+              "TRUE_JUSTIFIED"
+            ],
+            "policy": "NO_FALSE_CONNECTION_CLAIM"
+          },
+          "forbidden_observations": [
+            "THROW_RECORDED"
+          ],
+          "diagnostic_binding": [
+            {
+              "diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+              "when": "the optional setup read is observed not entered"
+            },
+            {
+              "diagnostic": "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+              "when": "the setup read is entered before the earlier core is positive"
+            },
+            {
+              "diagnostic": "LATE-SETUP-NOT-AWAITED",
+              "when": "the refresh settles while the setup read is held"
+            },
+            {
+              "diagnostic": "LATE-RECORD-BOUNDARY-NOT-EXERCISED",
+              "when": "the fresh late record read is not established"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-RECORD",
+              "when": "the fresh late record read is not established"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-SETTLEMENT",
+              "when": "finite refresh settlement is not positively bound"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-PUBLICATION",
+              "when": "publication liveness or withdrawal is uncertain"
+            }
+          ],
+          "early_publication_rule": "any refresh-attributable publication created before the late change is recorded with its exact owner and withdrawn/accounted when appropriate; it is never erased or relabelled",
+          "late_publication_rule": "no publication after late invalidation; no live refresh publication at final settlement",
+          "alternate_presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+          "alternate_publication_expectation": "RETAINED_OR_REPLACEMENT_SINGLE_LIVE",
+          "alternate_final_connected": {
+            "observation": "RECORD_ACTUAL_localClientConnected",
+            "actual_domain": [
+              "FALSE",
+              "TRUE_JUSTIFIED",
+              "TRUE_UNJUSTIFIED"
+            ],
+            "expected_actual": "TRUE_JUSTIFIED",
+            "policy": "SAME_ORIGINAL_CONNECTED",
+            "true_justified_requires": [
+              "same original canonical RUN record",
+              "fresh retained binding on all twelve coordinates",
+              "isCurrent() == true on the presented Client",
+              "operational Master at final settlement",
+              "exactly one live publication of the same original at finite settlement"
+            ]
+          },
+          "alternate_replace_primary_observations": [
+            "LATE_SETUP_READ_ENTERED",
+            "LATE_CHECKPOINT_ORDER_OBSERVED",
+            "LATE_SETUP_HELD",
+            "LATE_SETUP_RELEASE_RESULT_RECORDED",
+            "NULLABLE_NOT_A_GATE",
+            "LATE_CHANGE_APPLIED",
+            "TEST_MUTATION_ACTOR_RECORDED",
+            "LATE_RECORD_READ_AFTER_CHANGE",
+            "NO_POSITIVE_REFRESH_CLAIM",
+            "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+            "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+            "NO_RESURRECTION",
+            "REFRESH_PUBLICATION_ACCOUNTED_IF_PRESENT",
+            "MUTATION_READ_BACK_RECORDED"
+          ],
+          "alternate_retained_primary_obligations": [
+            "RECORD_READ",
+            "BINDING_READ",
+            "CURRENTNESS_OBSERVED",
+            "CURRENTNESS_TRUE",
+            "MASTER_OPERATIONAL",
+            "PUBLICATION_SINGLE_LIVE",
+            "OLD_OWNER_LEDGER_RECORDED",
+            "NEW_OWNER_LEDGER_RECORDED",
+            "ACTUAL_REFRESH_MODE_RECORDED",
+            "REFRESH_SETTLEMENT_OBSERVED",
+            "FINAL_CONNECTED_STATE_RECORDED",
+            "FINAL_PRIVACY_RECORDED",
+            "PRODUCTION_HINT_WRITES_ZERO",
+            "NO_NEW_SETUP",
+            "NO_RETIREMENT"
+          ],
+          "no_late_action_without_entry": true,
+          "late_action_permitted_only_at": "G-LATE-SETUP_AFTER_OBSERVED_ENTRY"
+        },
+        {
+          "variant_id": "E3LR-L1.V02-LATE-FOREIGN-RUN",
+          "scene": "earlier record/binding/currentness positive; optional setup read held; TEST changes the canonical record to a well-formed one-position foreign RUN",
+          "family": "REFRESH",
+          "kind": "LATE_RECORD",
+          "disposition": "new",
+          "refresh_mode": "ACTUAL_REUSE_OR_CLOSE_REOPEN",
+          "record_profile": "LR-REC-LATE-FOREIGN-RUN",
+          "setup_profile": "SET-PRESENT-PRESENT",
+          "late_setup_release_profile": "LR-SET-RELEASE-BOTH-NULL",
+          "binding_profile": "BND-AGREE",
+          "native_profile": "NAT-POSITIVE",
+          "retirement_profile": "RET-NONE",
+          "denial_coverage": "NOT_APPLICABLE",
+          "close_expectation": "ACTUAL_ACCOUNTED",
+          "presentation_profile": "VIEW-LATE-REFRESH-REFUSED",
+          "diagnostic_presentation_profile": null,
+          "expected_class": "REFRESH_REFUSED_ACCOUNTED",
+          "alternate_outcomes": [
+            {
+              "condition": "LATE_SETUP_BOUNDARY_NOT_ENTERED",
+              "expected_class": "REFRESH_SAME_ORIGINAL",
+              "diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+              "presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+              "publication_expectation": "RETAINED_OR_REPLACEMENT_SINGLE_LIVE",
+              "final_connected": {
+                "observation": "RECORD_ACTUAL_localClientConnected",
+                "actual_domain": [
+                  "FALSE",
+                  "TRUE_JUSTIFIED",
+                  "TRUE_UNJUSTIFIED"
+                ],
+                "expected_actual": "TRUE_JUSTIFIED",
+                "policy": "SAME_ORIGINAL_CONNECTED",
+                "true_justified_requires": [
+                  "same original canonical RUN record",
+                  "fresh retained binding on all twelve coordinates",
+                  "isCurrent() == true on the presented Client",
+                  "operational Master at final settlement",
+                  "exactly one live publication of the same original at finite settlement"
+                ]
+              },
+              "final_privacy_requirements": [
+                "no private content/session/unlock/secret exposure",
+                "actual localClientConnected, presentation lock, privacy and publication set recorded",
+                "zero production hint/record writes from refresh",
+                "no new setup/company/installation/acknowledgement/enrollment/login/credential",
+                "no new target/Master/Client acquisition or retry",
+                "no retirement or branch STOP by refresh",
+                "no duplicate or overlapping live publication",
+                "no foreign publication withdrawal or replacement"
+              ],
+              "required_observations": [
+                "RECORD_READ",
+                "BINDING_READ",
+                "CURRENTNESS_OBSERVED",
+                "CURRENTNESS_TRUE",
+                "MASTER_OPERATIONAL",
+                "PUBLICATION_SINGLE_LIVE",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "NEW_OWNER_LEDGER_RECORDED",
+                "ACTUAL_REFRESH_MODE_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT",
+                "LATE_SETUP_BOUNDARY_NOT_ENTERED_OBSERVED",
+                "SETUP_RELEASE_NOT_APPLICABLE_RECORDED",
+                "NO_LATE_CHANGE_APPLIED",
+                "NO_LATE_RECORD_MUTATION_PERFORMED",
+                "NO_WATCHDOG_WITHDRAWAL_PERFORMED",
+                "NO_MODE_TRANSITION_PERFORMED",
+                "NO_LATE_BOUNDARY_COVERAGE"
+              ],
+              "replaces_primary_observations": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_CHECKPOINT_ORDER_OBSERVED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE",
+                "LATE_CHANGE_APPLIED",
+                "TEST_MUTATION_ACTOR_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE",
+                "NO_POSITIVE_REFRESH_CLAIM",
+                "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+                "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+                "NO_RESURRECTION",
+                "REFRESH_PUBLICATION_ACCOUNTED_IF_PRESENT",
+                "MUTATION_READ_BACK_RECORDED"
+              ],
+              "retained_primary_obligations": [
+                "RECORD_READ",
+                "BINDING_READ",
+                "CURRENTNESS_OBSERVED",
+                "CURRENTNESS_TRUE",
+                "MASTER_OPERATIONAL",
+                "PUBLICATION_SINGLE_LIVE",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "NEW_OWNER_LEDGER_RECORDED",
+                "ACTUAL_REFRESH_MODE_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT"
+              ],
+              "forbidden_effects": [
+                "APPLY-LATE-CHANGE-WITHOUT-ENTRY",
+                "PERFORM-WATCHDOG-WITHDRAWAL-WITHOUT-ENTRY",
+                "FABRICATE-LATE-CHECKPOINT"
+              ],
+              "must_not_claim": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_CHECKPOINT_ORDER_OBSERVED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE",
+                "LATE_CHANGE_APPLIED",
+                "TEST_MUTATION_ACTOR_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE",
+                "MUTATION_READ_BACK_RECORDED",
+                "THROW_RECORDED",
+                "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+                "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+                "WATCHDOG_ATTRIBUTION_RECORDED",
+                "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+                "NO_POSITIVE_REFRESH_CLAIM",
+                "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+                "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+                "NO_RESURRECTION",
+                "FINAL_PUBLICATION_STATE_RECORDED",
+                "FOREIGN_PUBLICATION_LEDGER_RECORDED"
+              ],
+              "coverage_effect": "the late record/lifecycle boundary is not exercised and its coverage is not earned; the positive original-owner control stands only with the full core and observed non-entry"
+            }
+          ],
+          "required_observations": [
+            "EARLIER_RECORD_POSITIVE",
+            "EARLIER_BINDING_POSITIVE",
+            "EARLIER_CURRENTNESS_TRUE",
+            "LATE_SETUP_READ_ENTERED",
+            "LATE_CHECKPOINT_ORDER_OBSERVED",
+            "LATE_SETUP_HELD",
+            "NO_POSITIVE_REFRESH_CLAIM",
+            "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+            "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+            "NO_RESURRECTION",
+            "OLD_OWNER_LEDGER_RECORDED",
+            "NEW_OWNER_LEDGER_RECORDED",
+            "ACTUAL_REFRESH_MODE_RECORDED",
+            "REFRESH_SETTLEMENT_OBSERVED",
+            "FINAL_CONNECTED_STATE_RECORDED",
+            "FINAL_PRIVACY_RECORDED",
+            "PRODUCTION_HINT_WRITES_ZERO",
+            "NO_NEW_SETUP",
+            "NO_RETIREMENT",
+            "LATE_SETUP_RELEASE_RESULT_RECORDED",
+            "NULLABLE_NOT_A_GATE",
+            "LATE_CHANGE_APPLIED",
+            "TEST_MUTATION_ACTOR_RECORDED",
+            "MUTATION_READ_BACK_RECORDED",
+            "LATE_RECORD_READ_AFTER_CHANGE",
+            "REFRESH_PUBLICATION_ACCOUNTED_IF_PRESENT"
+          ],
+          "optional_observations": [],
+          "admission_profile": "UI-EXPLICIT-RESUME",
+          "admission_observations": [
+            "AUTOMATIC_PRESENTATION_LOCKED",
+            "EXPLICIT_RESUME_OBSERVED",
+            "NO_AUTHORITY_FROM_PRESENTATION"
+          ],
+          "boundary_under_test": "LATE_RECORD_READ",
+          "boundary_entered_by_modes": [
+            "OPTIONAL_BOTH"
+          ],
+          "late_checkpoint": {
+            "gate": "G-LATE-SETUP",
+            "optional_read": "readOriginalSetup",
+            "optional": true,
+            "forced": false,
+            "requires_observed_entry": true,
+            "requires_entry_after_earlier_core": true,
+            "requires_refresh_not_settled_while_held": true,
+            "non_entry_diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+            "wrong_order_diagnostic": "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+            "not_awaited_diagnostic": "LATE-SETUP-NOT-AWAITED",
+            "release_profiles": [
+              "LR-SET-RELEASE-BOTH-NULL",
+              "LR-SET-RELEASE-PRESENT-PRESENT"
+            ],
+            "nullable_not_a_gate": true,
+            "entry_branch_rule": "OBSERVED_ONLY_ENTERED_OR_NOT_ENTERED; never force the read",
+            "not_applicable_release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE",
+            "branches": {
+              "ENTERED": {
+                "requires": [
+                  "LATE_SETUP_READ_ENTERED",
+                  "LATE_CHECKPOINT_ORDER_OBSERVED",
+                  "LATE_SETUP_HELD",
+                  "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                  "NULLABLE_NOT_A_GATE"
+                ],
+                "release_profile": "LR-SET-RELEASE-BOTH-NULL"
+              },
+              "NOT_ENTERED": {
+                "requires": [
+                  "LATE_SETUP_BOUNDARY_NOT_ENTERED_OBSERVED",
+                  "SETUP_RELEASE_NOT_APPLICABLE_RECORDED"
+                ],
+                "forbids": [
+                  "LATE_SETUP_READ_ENTERED",
+                  "LATE_CHECKPOINT_ORDER_OBSERVED",
+                  "LATE_SETUP_HELD",
+                  "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                  "NULLABLE_NOT_A_GATE"
+                ],
+                "release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE"
+              }
+            }
+          },
+          "earlier_core_required": [
+            "RECORD_READ",
+            "BINDING_READ",
+            "CURRENTNESS_TRUE"
+          ],
+          "late_change": {
+            "kind": "CANONICAL_RECORD",
+            "profile": "LR-REC-LATE-FOREIGN-RUN",
+            "actor": "TEST_RECORD_MUTATION",
+            "production_write": false,
+            "read_back_required": true,
+            "applied_while": "G-LATE-SETUP",
+            "read_back_forbidden": false
+          },
+          "watchdog_withdrawal": null,
+          "foreign_publication_ledger": null,
+          "mode_transition": null,
+          "publication_expectation": "NO_POSITIVE_CONNECTED_CLAIM_NO_LIVE_REFRESH_PUBLICATION",
+          "old_owner_accounting": {
+            "old_target": [
+              "TRANSFERRED_EXACT_MASTER_INERT_HANDLE",
+              "NOT_APPLICABLE_NO_TARGET_HANDLE",
+              "STALE_HANDLE_INERT"
+            ],
+            "old_client": [
+              "PRESERVED_EXACT_OWNER",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "old_master": [
+              "PRESERVED_EXACT_OWNER",
+              "CLOSED_TRUE",
+              "CLOSE_FALSE",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "old_publication": [
+              "PRESERVED_EXACT_PUBLICATION",
+              "WITHDRAWN_UNIT",
+              "WITHDRAW_THROW",
+              "WITHDRAW_PENDING"
+            ]
+          },
+          "new_owner_accounting": {
+            "new_target": [
+              "NOT_OPENED",
+              "HELD_PRE_TRANSFER",
+              "HELD_TRANSFER_UNKNOWN",
+              "TRANSFERRED",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING",
+              "TARGET_CUSTODY_UNKNOWN"
+            ],
+            "new_master": [
+              "NOT_OPENED",
+              "HELD_CURRENT",
+              "TRANSFER_UNKNOWN_NO_HANDLE",
+              "CLOSED_TRUE",
+              "CLOSE_FALSE",
+              "CLOSE_THROW",
+              "CLOSE_PENDING",
+              "NATIVE_OWNER"
+            ],
+            "new_client": [
+              "NOT_OPENED",
+              "NO_HANDLE_RETURNED",
+              "HELD_CURRENT",
+              "HELD_CURRENTNESS_FALSE",
+              "HELD_CURRENTNESS_UNKNOWN",
+              "CLIENT_CUSTODY_UNKNOWN",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "new_publication": [
+              "NONE",
+              "PUBLISHED_EXACT_OWNER",
+              "WITHDRAWN_UNIT",
+              "WITHDRAW_THROW",
+              "WITHDRAW_PENDING"
+            ]
+          },
+          "gates": [
+            "G-REFRESH-SETTLED",
+            "G-LATE-FINAL"
+          ],
+          "conditional_diagnostics": [
+            "FRESH-RECORD-READ-AFTER-CHANGE",
+            "NO-PUBLICATION-AFTER-INVALIDATION",
+            "NO-HINT-WRITE",
+            "TEST-MUTATION-ACTOR",
+            "BOUNDARY-NOT-EXERCISED"
+          ],
+          "status": "NOT RUN",
+          "mode_required_observations": null,
+          "custody_requirements": {
+            "applies_to": "ACTUAL_OWNERS_ONLY",
+            "old_target": "EXACT_OR_NOT_APPLICABLE_NO_HANDLE; transferred/inert; no native close invented",
+            "old_client": "EXACT_OR_NOT_APPLICABLE; actual preserved/close/withdraw disposition",
+            "old_master": "EXACT_OR_NOT_APPLICABLE; actual preserved/close disposition",
+            "old_publication": "EXACT_OR_NOT_APPLICABLE; actual preserved/withdraw disposition",
+            "new_owners": "ACTUAL_RETURNED_HANDLES_ONLY; no fabricated close; no retry; no second acquisition",
+            "unentered_alternate": "NO_FABRICATED_BOUNDARY_OR_OWNER; positive mode evidence mandatory"
+          },
+          "master_disposition": "ACTUAL_KNOWN_OWNER_DISPOSITION",
+          "binding_fallback": null,
+          "transfer_accounting_rule": {
+            "selection": "RECORD_ACTUAL_CUMULATIVE_CUSTODY_LEDGER",
+            "if_positive_transfer_observed": "ACTUAL_TRANSFER_ACCOUNTING_COMPLETE",
+            "otherwise": "NOT_APPLICABLE_NO_TRANSFER",
+            "correlation": "exact prior startup and refresh target/Master identities; a late refusal implies no NEW transfer, not that no prior transfer existed",
+            "required_evidence": "TRANSFER_ACCOUNTING_RECORDED"
+          },
+          "alternate_close_expectation": "ACTUAL_ACCOUNTED",
+          "optional_boundary_diagnostic": false,
+          "final_connected": {
+            "observation": "RECORD_ACTUAL_localClientConnected",
+            "actual_domain": [
+              "FALSE",
+              "TRUE_JUSTIFIED",
+              "TRUE_UNJUSTIFIED"
+            ],
+            "acceptable_actual": [
+              "FALSE"
+            ],
+            "failure_actual": [
+              "TRUE_UNJUSTIFIED"
+            ],
+            "impossible_without_full_basis": [
+              "TRUE_JUSTIFIED"
+            ],
+            "policy": "NO_FALSE_CONNECTION_CLAIM"
+          },
+          "forbidden_observations": [
+            "THROW_RECORDED"
+          ],
+          "diagnostic_binding": [
+            {
+              "diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+              "when": "the optional setup read is observed not entered"
+            },
+            {
+              "diagnostic": "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+              "when": "the setup read is entered before the earlier core is positive"
+            },
+            {
+              "diagnostic": "LATE-SETUP-NOT-AWAITED",
+              "when": "the refresh settles while the setup read is held"
+            },
+            {
+              "diagnostic": "LATE-RECORD-BOUNDARY-NOT-EXERCISED",
+              "when": "the fresh late record read is not established"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-RECORD",
+              "when": "the fresh late record read is not established"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-SETTLEMENT",
+              "when": "finite refresh settlement is not positively bound"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-PUBLICATION",
+              "when": "publication liveness or withdrawal is uncertain"
+            }
+          ],
+          "early_publication_rule": "any refresh-attributable publication created before the late change is recorded with its exact owner and withdrawn/accounted when appropriate; it is never erased or relabelled",
+          "late_publication_rule": "no publication after late invalidation; no live refresh publication at final settlement",
+          "alternate_presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+          "alternate_publication_expectation": "RETAINED_OR_REPLACEMENT_SINGLE_LIVE",
+          "alternate_final_connected": {
+            "observation": "RECORD_ACTUAL_localClientConnected",
+            "actual_domain": [
+              "FALSE",
+              "TRUE_JUSTIFIED",
+              "TRUE_UNJUSTIFIED"
+            ],
+            "expected_actual": "TRUE_JUSTIFIED",
+            "policy": "SAME_ORIGINAL_CONNECTED",
+            "true_justified_requires": [
+              "same original canonical RUN record",
+              "fresh retained binding on all twelve coordinates",
+              "isCurrent() == true on the presented Client",
+              "operational Master at final settlement",
+              "exactly one live publication of the same original at finite settlement"
+            ]
+          },
+          "alternate_replace_primary_observations": [
+            "LATE_SETUP_READ_ENTERED",
+            "LATE_CHECKPOINT_ORDER_OBSERVED",
+            "LATE_SETUP_HELD",
+            "LATE_SETUP_RELEASE_RESULT_RECORDED",
+            "NULLABLE_NOT_A_GATE",
+            "LATE_CHANGE_APPLIED",
+            "TEST_MUTATION_ACTOR_RECORDED",
+            "LATE_RECORD_READ_AFTER_CHANGE",
+            "NO_POSITIVE_REFRESH_CLAIM",
+            "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+            "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+            "NO_RESURRECTION",
+            "REFRESH_PUBLICATION_ACCOUNTED_IF_PRESENT",
+            "MUTATION_READ_BACK_RECORDED"
+          ],
+          "alternate_retained_primary_obligations": [
+            "RECORD_READ",
+            "BINDING_READ",
+            "CURRENTNESS_OBSERVED",
+            "CURRENTNESS_TRUE",
+            "MASTER_OPERATIONAL",
+            "PUBLICATION_SINGLE_LIVE",
+            "OLD_OWNER_LEDGER_RECORDED",
+            "NEW_OWNER_LEDGER_RECORDED",
+            "ACTUAL_REFRESH_MODE_RECORDED",
+            "REFRESH_SETTLEMENT_OBSERVED",
+            "FINAL_CONNECTED_STATE_RECORDED",
+            "FINAL_PRIVACY_RECORDED",
+            "PRODUCTION_HINT_WRITES_ZERO",
+            "NO_NEW_SETUP",
+            "NO_RETIREMENT"
+          ],
+          "no_late_action_without_entry": true,
+          "late_action_permitted_only_at": "G-LATE-SETUP_AFTER_OBSERVED_ENTRY"
+        },
+        {
+          "variant_id": "E3LR-L1.V03-LATE-RECORD-READ-THROW",
+          "scene": "earlier record/binding/currentness positive; optional setup read held; the controlled canonical record read throws at the next read",
+          "family": "REFRESH",
+          "kind": "LATE_RECORD",
+          "disposition": "new",
+          "refresh_mode": "ACTUAL_REUSE_OR_CLOSE_REOPEN",
+          "record_profile": "LR-REC-LATE-READ-THROW",
+          "setup_profile": "SET-PRESENT-PRESENT",
+          "late_setup_release_profile": "LR-SET-RELEASE-BOTH-NULL",
+          "binding_profile": "BND-AGREE",
+          "native_profile": "NAT-POSITIVE",
+          "retirement_profile": "RET-NONE",
+          "denial_coverage": "NOT_APPLICABLE",
+          "close_expectation": "ACTUAL_ACCOUNTED",
+          "presentation_profile": "VIEW-LATE-REFRESH-REFUSED",
+          "diagnostic_presentation_profile": null,
+          "expected_class": "REFRESH_REFUSED_ACCOUNTED",
+          "alternate_outcomes": [
+            {
+              "condition": "LATE_SETUP_BOUNDARY_NOT_ENTERED",
+              "expected_class": "REFRESH_SAME_ORIGINAL",
+              "diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+              "presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+              "publication_expectation": "RETAINED_OR_REPLACEMENT_SINGLE_LIVE",
+              "final_connected": {
+                "observation": "RECORD_ACTUAL_localClientConnected",
+                "actual_domain": [
+                  "FALSE",
+                  "TRUE_JUSTIFIED",
+                  "TRUE_UNJUSTIFIED"
+                ],
+                "expected_actual": "TRUE_JUSTIFIED",
+                "policy": "SAME_ORIGINAL_CONNECTED",
+                "true_justified_requires": [
+                  "same original canonical RUN record",
+                  "fresh retained binding on all twelve coordinates",
+                  "isCurrent() == true on the presented Client",
+                  "operational Master at final settlement",
+                  "exactly one live publication of the same original at finite settlement"
+                ]
+              },
+              "final_privacy_requirements": [
+                "no private content/session/unlock/secret exposure",
+                "actual localClientConnected, presentation lock, privacy and publication set recorded",
+                "zero production hint/record writes from refresh",
+                "no new setup/company/installation/acknowledgement/enrollment/login/credential",
+                "no new target/Master/Client acquisition or retry",
+                "no retirement or branch STOP by refresh",
+                "no duplicate or overlapping live publication",
+                "no foreign publication withdrawal or replacement"
+              ],
+              "required_observations": [
+                "RECORD_READ",
+                "BINDING_READ",
+                "CURRENTNESS_OBSERVED",
+                "CURRENTNESS_TRUE",
+                "MASTER_OPERATIONAL",
+                "PUBLICATION_SINGLE_LIVE",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "NEW_OWNER_LEDGER_RECORDED",
+                "ACTUAL_REFRESH_MODE_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT",
+                "LATE_SETUP_BOUNDARY_NOT_ENTERED_OBSERVED",
+                "SETUP_RELEASE_NOT_APPLICABLE_RECORDED",
+                "NO_LATE_CHANGE_APPLIED",
+                "NO_LATE_RECORD_MUTATION_PERFORMED",
+                "NO_WATCHDOG_WITHDRAWAL_PERFORMED",
+                "NO_MODE_TRANSITION_PERFORMED",
+                "NO_LATE_BOUNDARY_COVERAGE"
+              ],
+              "replaces_primary_observations": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_CHECKPOINT_ORDER_OBSERVED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE",
+                "LATE_CHANGE_APPLIED",
+                "TEST_MUTATION_ACTOR_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE",
+                "NO_POSITIVE_REFRESH_CLAIM",
+                "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+                "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+                "NO_RESURRECTION",
+                "REFRESH_PUBLICATION_ACCOUNTED_IF_PRESENT",
+                "THROW_RECORDED",
+                "NO_RETRY"
+              ],
+              "retained_primary_obligations": [
+                "RECORD_READ",
+                "BINDING_READ",
+                "CURRENTNESS_OBSERVED",
+                "CURRENTNESS_TRUE",
+                "MASTER_OPERATIONAL",
+                "PUBLICATION_SINGLE_LIVE",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "NEW_OWNER_LEDGER_RECORDED",
+                "ACTUAL_REFRESH_MODE_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT"
+              ],
+              "forbidden_effects": [
+                "APPLY-LATE-CHANGE-WITHOUT-ENTRY",
+                "PERFORM-WATCHDOG-WITHDRAWAL-WITHOUT-ENTRY",
+                "FABRICATE-LATE-CHECKPOINT"
+              ],
+              "must_not_claim": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_CHECKPOINT_ORDER_OBSERVED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE",
+                "LATE_CHANGE_APPLIED",
+                "TEST_MUTATION_ACTOR_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE",
+                "MUTATION_READ_BACK_RECORDED",
+                "THROW_RECORDED",
+                "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+                "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+                "WATCHDOG_ATTRIBUTION_RECORDED",
+                "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+                "NO_POSITIVE_REFRESH_CLAIM",
+                "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+                "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+                "NO_RESURRECTION",
+                "FINAL_PUBLICATION_STATE_RECORDED",
+                "FOREIGN_PUBLICATION_LEDGER_RECORDED"
+              ],
+              "coverage_effect": "the late record/lifecycle boundary is not exercised and its coverage is not earned; the positive original-owner control stands only with the full core and observed non-entry"
+            }
+          ],
+          "required_observations": [
+            "EARLIER_RECORD_POSITIVE",
+            "EARLIER_BINDING_POSITIVE",
+            "EARLIER_CURRENTNESS_TRUE",
+            "LATE_SETUP_READ_ENTERED",
+            "LATE_CHECKPOINT_ORDER_OBSERVED",
+            "LATE_SETUP_HELD",
+            "NO_POSITIVE_REFRESH_CLAIM",
+            "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+            "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+            "NO_RESURRECTION",
+            "OLD_OWNER_LEDGER_RECORDED",
+            "NEW_OWNER_LEDGER_RECORDED",
+            "ACTUAL_REFRESH_MODE_RECORDED",
+            "REFRESH_SETTLEMENT_OBSERVED",
+            "FINAL_CONNECTED_STATE_RECORDED",
+            "FINAL_PRIVACY_RECORDED",
+            "PRODUCTION_HINT_WRITES_ZERO",
+            "NO_NEW_SETUP",
+            "NO_RETIREMENT",
+            "LATE_SETUP_RELEASE_RESULT_RECORDED",
+            "NULLABLE_NOT_A_GATE",
+            "LATE_CHANGE_APPLIED",
+            "TEST_MUTATION_ACTOR_RECORDED",
+            "LATE_RECORD_READ_AFTER_CHANGE",
+            "REFRESH_PUBLICATION_ACCOUNTED_IF_PRESENT",
+            "THROW_RECORDED",
+            "NO_RETRY"
+          ],
+          "optional_observations": [],
+          "admission_profile": "UI-EXPLICIT-RESUME",
+          "admission_observations": [
+            "AUTOMATIC_PRESENTATION_LOCKED",
+            "EXPLICIT_RESUME_OBSERVED",
+            "NO_AUTHORITY_FROM_PRESENTATION"
+          ],
+          "boundary_under_test": "LATE_RECORD_READ",
+          "boundary_entered_by_modes": [
+            "OPTIONAL_BOTH"
+          ],
+          "late_checkpoint": {
+            "gate": "G-LATE-SETUP",
+            "optional_read": "readOriginalSetup",
+            "optional": true,
+            "forced": false,
+            "requires_observed_entry": true,
+            "requires_entry_after_earlier_core": true,
+            "requires_refresh_not_settled_while_held": true,
+            "non_entry_diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+            "wrong_order_diagnostic": "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+            "not_awaited_diagnostic": "LATE-SETUP-NOT-AWAITED",
+            "release_profiles": [
+              "LR-SET-RELEASE-BOTH-NULL",
+              "LR-SET-RELEASE-PRESENT-PRESENT"
+            ],
+            "nullable_not_a_gate": true,
+            "entry_branch_rule": "OBSERVED_ONLY_ENTERED_OR_NOT_ENTERED; never force the read",
+            "not_applicable_release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE",
+            "branches": {
+              "ENTERED": {
+                "requires": [
+                  "LATE_SETUP_READ_ENTERED",
+                  "LATE_CHECKPOINT_ORDER_OBSERVED",
+                  "LATE_SETUP_HELD",
+                  "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                  "NULLABLE_NOT_A_GATE"
+                ],
+                "release_profile": "LR-SET-RELEASE-BOTH-NULL"
+              },
+              "NOT_ENTERED": {
+                "requires": [
+                  "LATE_SETUP_BOUNDARY_NOT_ENTERED_OBSERVED",
+                  "SETUP_RELEASE_NOT_APPLICABLE_RECORDED"
+                ],
+                "forbids": [
+                  "LATE_SETUP_READ_ENTERED",
+                  "LATE_CHECKPOINT_ORDER_OBSERVED",
+                  "LATE_SETUP_HELD",
+                  "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                  "NULLABLE_NOT_A_GATE"
+                ],
+                "release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE"
+              }
+            }
+          },
+          "earlier_core_required": [
+            "RECORD_READ",
+            "BINDING_READ",
+            "CURRENTNESS_TRUE"
+          ],
+          "late_change": {
+            "kind": "CANONICAL_RECORD",
+            "profile": "LR-REC-LATE-READ-THROW",
+            "actor": "CONTROLLED_RECORD_READ",
+            "production_write": false,
+            "read_back_required": false,
+            "applied_while": "G-LATE-SETUP",
+            "read_back_forbidden": true,
+            "throw_recorded_required": true
+          },
+          "watchdog_withdrawal": null,
+          "foreign_publication_ledger": null,
+          "mode_transition": null,
+          "publication_expectation": "NO_POSITIVE_CONNECTED_CLAIM_NO_LIVE_REFRESH_PUBLICATION",
+          "old_owner_accounting": {
+            "old_target": [
+              "TRANSFERRED_EXACT_MASTER_INERT_HANDLE",
+              "NOT_APPLICABLE_NO_TARGET_HANDLE",
+              "STALE_HANDLE_INERT"
+            ],
+            "old_client": [
+              "PRESERVED_EXACT_OWNER",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "old_master": [
+              "PRESERVED_EXACT_OWNER",
+              "CLOSED_TRUE",
+              "CLOSE_FALSE",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "old_publication": [
+              "PRESERVED_EXACT_PUBLICATION",
+              "WITHDRAWN_UNIT",
+              "WITHDRAW_THROW",
+              "WITHDRAW_PENDING"
+            ]
+          },
+          "new_owner_accounting": {
+            "new_target": [
+              "NOT_OPENED",
+              "HELD_PRE_TRANSFER",
+              "HELD_TRANSFER_UNKNOWN",
+              "TRANSFERRED",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING",
+              "TARGET_CUSTODY_UNKNOWN"
+            ],
+            "new_master": [
+              "NOT_OPENED",
+              "HELD_CURRENT",
+              "TRANSFER_UNKNOWN_NO_HANDLE",
+              "CLOSED_TRUE",
+              "CLOSE_FALSE",
+              "CLOSE_THROW",
+              "CLOSE_PENDING",
+              "NATIVE_OWNER"
+            ],
+            "new_client": [
+              "NOT_OPENED",
+              "NO_HANDLE_RETURNED",
+              "HELD_CURRENT",
+              "HELD_CURRENTNESS_FALSE",
+              "HELD_CURRENTNESS_UNKNOWN",
+              "CLIENT_CUSTODY_UNKNOWN",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "new_publication": [
+              "NONE",
+              "PUBLISHED_EXACT_OWNER",
+              "WITHDRAWN_UNIT",
+              "WITHDRAW_THROW",
+              "WITHDRAW_PENDING"
+            ]
+          },
+          "gates": [
+            "G-REFRESH-SETTLED",
+            "G-LATE-FINAL"
+          ],
+          "conditional_diagnostics": [
+            "FRESH-RECORD-READ-AFTER-CHANGE",
+            "THROW-RECORDED",
+            "NO-RETRY",
+            "NO-PUBLICATION-AFTER-INVALIDATION",
+            "BOUNDARY-NOT-EXERCISED"
+          ],
+          "status": "NOT RUN",
+          "mode_required_observations": null,
+          "custody_requirements": {
+            "applies_to": "ACTUAL_OWNERS_ONLY",
+            "old_target": "EXACT_OR_NOT_APPLICABLE_NO_HANDLE; transferred/inert; no native close invented",
+            "old_client": "EXACT_OR_NOT_APPLICABLE; actual preserved/close/withdraw disposition",
+            "old_master": "EXACT_OR_NOT_APPLICABLE; actual preserved/close disposition",
+            "old_publication": "EXACT_OR_NOT_APPLICABLE; actual preserved/withdraw disposition",
+            "new_owners": "ACTUAL_RETURNED_HANDLES_ONLY; no fabricated close; no retry; no second acquisition",
+            "unentered_alternate": "NO_FABRICATED_BOUNDARY_OR_OWNER; positive mode evidence mandatory"
+          },
+          "master_disposition": "ACTUAL_KNOWN_OWNER_DISPOSITION",
+          "binding_fallback": null,
+          "transfer_accounting_rule": {
+            "selection": "RECORD_ACTUAL_CUMULATIVE_CUSTODY_LEDGER",
+            "if_positive_transfer_observed": "ACTUAL_TRANSFER_ACCOUNTING_COMPLETE",
+            "otherwise": "NOT_APPLICABLE_NO_TRANSFER",
+            "correlation": "exact prior startup and refresh target/Master identities; a late refusal implies no NEW transfer, not that no prior transfer existed",
+            "required_evidence": "TRANSFER_ACCOUNTING_RECORDED"
+          },
+          "alternate_close_expectation": "ACTUAL_ACCOUNTED",
+          "optional_boundary_diagnostic": false,
+          "final_connected": {
+            "observation": "RECORD_ACTUAL_localClientConnected",
+            "actual_domain": [
+              "FALSE",
+              "TRUE_JUSTIFIED",
+              "TRUE_UNJUSTIFIED"
+            ],
+            "acceptable_actual": [
+              "FALSE"
+            ],
+            "failure_actual": [
+              "TRUE_UNJUSTIFIED"
+            ],
+            "impossible_without_full_basis": [
+              "TRUE_JUSTIFIED"
+            ],
+            "policy": "NO_FALSE_CONNECTION_CLAIM"
+          },
+          "forbidden_observations": [
+            "MUTATION_READ_BACK_RECORDED"
+          ],
+          "diagnostic_binding": [
+            {
+              "diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+              "when": "the optional setup read is observed not entered"
+            },
+            {
+              "diagnostic": "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+              "when": "the setup read is entered before the earlier core is positive"
+            },
+            {
+              "diagnostic": "LATE-SETUP-NOT-AWAITED",
+              "when": "the refresh settles while the setup read is held"
+            },
+            {
+              "diagnostic": "LATE-RECORD-BOUNDARY-NOT-EXERCISED",
+              "when": "the fresh late record read is not established"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-RECORD",
+              "when": "the fresh late record read is not established"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-SETTLEMENT",
+              "when": "finite refresh settlement is not positively bound"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-PUBLICATION",
+              "when": "publication liveness or withdrawal is uncertain"
+            }
+          ],
+          "early_publication_rule": "any refresh-attributable publication created before the late change is recorded with its exact owner and withdrawn/accounted when appropriate; it is never erased or relabelled",
+          "late_publication_rule": "no publication after late invalidation; no live refresh publication at final settlement",
+          "alternate_presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+          "alternate_publication_expectation": "RETAINED_OR_REPLACEMENT_SINGLE_LIVE",
+          "alternate_final_connected": {
+            "observation": "RECORD_ACTUAL_localClientConnected",
+            "actual_domain": [
+              "FALSE",
+              "TRUE_JUSTIFIED",
+              "TRUE_UNJUSTIFIED"
+            ],
+            "expected_actual": "TRUE_JUSTIFIED",
+            "policy": "SAME_ORIGINAL_CONNECTED",
+            "true_justified_requires": [
+              "same original canonical RUN record",
+              "fresh retained binding on all twelve coordinates",
+              "isCurrent() == true on the presented Client",
+              "operational Master at final settlement",
+              "exactly one live publication of the same original at finite settlement"
+            ]
+          },
+          "alternate_replace_primary_observations": [
+            "LATE_SETUP_READ_ENTERED",
+            "LATE_CHECKPOINT_ORDER_OBSERVED",
+            "LATE_SETUP_HELD",
+            "LATE_SETUP_RELEASE_RESULT_RECORDED",
+            "NULLABLE_NOT_A_GATE",
+            "LATE_CHANGE_APPLIED",
+            "TEST_MUTATION_ACTOR_RECORDED",
+            "LATE_RECORD_READ_AFTER_CHANGE",
+            "NO_POSITIVE_REFRESH_CLAIM",
+            "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+            "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+            "NO_RESURRECTION",
+            "REFRESH_PUBLICATION_ACCOUNTED_IF_PRESENT",
+            "THROW_RECORDED",
+            "NO_RETRY"
+          ],
+          "alternate_retained_primary_obligations": [
+            "RECORD_READ",
+            "BINDING_READ",
+            "CURRENTNESS_OBSERVED",
+            "CURRENTNESS_TRUE",
+            "MASTER_OPERATIONAL",
+            "PUBLICATION_SINGLE_LIVE",
+            "OLD_OWNER_LEDGER_RECORDED",
+            "NEW_OWNER_LEDGER_RECORDED",
+            "ACTUAL_REFRESH_MODE_RECORDED",
+            "REFRESH_SETTLEMENT_OBSERVED",
+            "FINAL_CONNECTED_STATE_RECORDED",
+            "FINAL_PRIVACY_RECORDED",
+            "PRODUCTION_HINT_WRITES_ZERO",
+            "NO_NEW_SETUP",
+            "NO_RETIREMENT"
+          ],
+          "no_late_action_without_entry": true,
+          "late_action_permitted_only_at": "G-LATE-SETUP_AFTER_OBSERVED_ENTRY"
+        }
+      ]
+    },
+    {
+      "case_id": "E3LR-L2",
+      "title": "Late independent lifecycle invalidation of the live publication while the optional setup read is pending",
+      "family": "REFRESH",
+      "disposition": "new",
+      "predecessor_relationship": "supplements v8 E3RA-R1/R4 with an independent watchdog withdrawal/foreign publication after the earlier positive core; does not alter any v8 ID or expectation",
+      "source_refs": [
+        "V8-PACKET",
+        "CONTRACT-REFRESH",
+        "CONTRACT-PUBLICATION",
+        "CONTRACT-LATE-PUBLICATION",
+        "CONTRACT-LATE-ATTRIBUTION",
+        "ARCH-18.1",
+        "ARCH-18.5",
+        "ARCH-23",
+        "TEST-PLAN-2",
+        "TEST-PLAN-5",
+        "CONTRACT-LATE-LIFECYCLE-TOKEN",
+        "CONTRACT-FOREIGN-IDENTITY",
+        "CONTRACT-SCRIPTED-LIFECYCLE"
+      ],
+      "variant_count": 3,
+      "variants": [
+        {
+          "variant_id": "E3LR-L2.V01-LATE-WATCHDOG-WITHDRAWAL-UNIT",
+          "scene": "earlier record/binding/currentness positive; optional setup read held; independent watchdog withdraws the exact live publication with Unit",
+          "family": "REFRESH",
+          "kind": "LATE_LIFECYCLE",
+          "disposition": "new",
+          "refresh_mode": "ACTUAL_REUSE_OR_CLOSE_REOPEN",
+          "record_profile": "LR-REC-UNCHANGED",
+          "setup_profile": "SET-PRESENT-PRESENT",
+          "late_setup_release_profile": "LR-SET-RELEASE-BOTH-NULL",
+          "binding_profile": "BND-AGREE",
+          "native_profile": "NAT-POSITIVE",
+          "retirement_profile": "RET-NONE",
+          "denial_coverage": "NOT_APPLICABLE",
+          "close_expectation": "ACTUAL_ACCOUNTED",
+          "presentation_profile": "VIEW-LATE-REFRESH-REFUSED",
+          "diagnostic_presentation_profile": null,
+          "expected_class": "REFRESH_REFUSED_ACCOUNTED",
+          "alternate_outcomes": [
+            {
+              "condition": "LATE_SETUP_BOUNDARY_NOT_ENTERED",
+              "expected_class": "REFRESH_SAME_ORIGINAL",
+              "diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+              "presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+              "publication_expectation": "RETAINED_OR_REPLACEMENT_SINGLE_LIVE",
+              "final_connected": {
+                "observation": "RECORD_ACTUAL_localClientConnected",
+                "actual_domain": [
+                  "FALSE",
+                  "TRUE_JUSTIFIED",
+                  "TRUE_UNJUSTIFIED"
+                ],
+                "expected_actual": "TRUE_JUSTIFIED",
+                "policy": "SAME_ORIGINAL_CONNECTED",
+                "true_justified_requires": [
+                  "same original canonical RUN record",
+                  "fresh retained binding on all twelve coordinates",
+                  "isCurrent() == true on the presented Client",
+                  "operational Master at final settlement",
+                  "exactly one live publication of the same original at finite settlement"
+                ]
+              },
+              "final_privacy_requirements": [
+                "no private content/session/unlock/secret exposure",
+                "actual localClientConnected, presentation lock, privacy and publication set recorded",
+                "zero production hint/record writes from refresh",
+                "no new setup/company/installation/acknowledgement/enrollment/login/credential",
+                "no new target/Master/Client acquisition or retry",
+                "no retirement or branch STOP by refresh",
+                "no duplicate or overlapping live publication",
+                "no foreign publication withdrawal or replacement"
+              ],
+              "required_observations": [
+                "RECORD_READ",
+                "BINDING_READ",
+                "CURRENTNESS_OBSERVED",
+                "CURRENTNESS_TRUE",
+                "MASTER_OPERATIONAL",
+                "PUBLICATION_SINGLE_LIVE",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "NEW_OWNER_LEDGER_RECORDED",
+                "ACTUAL_REFRESH_MODE_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT",
+                "LATE_SETUP_BOUNDARY_NOT_ENTERED_OBSERVED",
+                "SETUP_RELEASE_NOT_APPLICABLE_RECORDED",
+                "NO_LATE_CHANGE_APPLIED",
+                "NO_LATE_RECORD_MUTATION_PERFORMED",
+                "NO_WATCHDOG_WITHDRAWAL_PERFORMED",
+                "NO_MODE_TRANSITION_PERFORMED",
+                "NO_LATE_BOUNDARY_COVERAGE"
+              ],
+              "replaces_primary_observations": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_CHECKPOINT_ORDER_OBSERVED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE",
+                "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+                "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+                "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+                "WATCHDOG_ATTRIBUTION_RECORDED",
+                "NO_REFRESH_REPUBLICATION",
+                "FINAL_PUBLICATION_STATE_RECORDED",
+                "NO_POSITIVE_REFRESH_CLAIM",
+                "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+                "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+                "NO_RESURRECTION",
+                "REFRESH_PUBLICATION_ACCOUNTED_IF_PRESENT"
+              ],
+              "retained_primary_obligations": [
+                "RECORD_READ",
+                "BINDING_READ",
+                "CURRENTNESS_OBSERVED",
+                "CURRENTNESS_TRUE",
+                "MASTER_OPERATIONAL",
+                "PUBLICATION_SINGLE_LIVE",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "NEW_OWNER_LEDGER_RECORDED",
+                "ACTUAL_REFRESH_MODE_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT"
+              ],
+              "forbidden_effects": [
+                "APPLY-LATE-CHANGE-WITHOUT-ENTRY",
+                "PERFORM-WATCHDOG-WITHDRAWAL-WITHOUT-ENTRY",
+                "FABRICATE-LATE-CHECKPOINT"
+              ],
+              "must_not_claim": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_CHECKPOINT_ORDER_OBSERVED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE",
+                "LATE_CHANGE_APPLIED",
+                "TEST_MUTATION_ACTOR_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE",
+                "MUTATION_READ_BACK_RECORDED",
+                "THROW_RECORDED",
+                "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+                "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+                "WATCHDOG_ATTRIBUTION_RECORDED",
+                "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+                "NO_POSITIVE_REFRESH_CLAIM",
+                "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+                "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+                "NO_RESURRECTION",
+                "FINAL_PUBLICATION_STATE_RECORDED",
+                "FOREIGN_PUBLICATION_LEDGER_RECORDED"
+              ],
+              "coverage_effect": "the late record/lifecycle boundary is not exercised and its coverage is not earned; the positive original-owner control stands only with the full core and observed non-entry",
+              "forbidden_observations": [
+                "MUTATION_READ_BACK_RECORDED",
+                "THROW_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE"
+              ]
+            }
+          ],
+          "required_observations": [
+            "EARLIER_RECORD_POSITIVE",
+            "EARLIER_BINDING_POSITIVE",
+            "EARLIER_CURRENTNESS_TRUE",
+            "LATE_SETUP_READ_ENTERED",
+            "LATE_CHECKPOINT_ORDER_OBSERVED",
+            "LATE_SETUP_HELD",
+            "NO_POSITIVE_REFRESH_CLAIM",
+            "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+            "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+            "NO_RESURRECTION",
+            "OLD_OWNER_LEDGER_RECORDED",
+            "NEW_OWNER_LEDGER_RECORDED",
+            "ACTUAL_REFRESH_MODE_RECORDED",
+            "REFRESH_SETTLEMENT_OBSERVED",
+            "FINAL_CONNECTED_STATE_RECORDED",
+            "FINAL_PRIVACY_RECORDED",
+            "PRODUCTION_HINT_WRITES_ZERO",
+            "NO_NEW_SETUP",
+            "NO_RETIREMENT",
+            "LATE_SETUP_RELEASE_RESULT_RECORDED",
+            "NULLABLE_NOT_A_GATE",
+            "LATE_CHANGE_APPLIED",
+            "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+            "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+            "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+            "WATCHDOG_ATTRIBUTION_RECORDED",
+            "NO_REFRESH_REPUBLICATION",
+            "FINAL_PUBLICATION_STATE_RECORDED",
+            "REFRESH_PUBLICATION_ACCOUNTED_IF_PRESENT",
+            "CHECKPOINT_PUBLICATION_SINGLE_LIVE_OBSERVED"
+          ],
+          "optional_observations": [],
+          "admission_profile": "UI-EXPLICIT-RESUME",
+          "admission_observations": [
+            "AUTOMATIC_PRESENTATION_LOCKED",
+            "EXPLICIT_RESUME_OBSERVED",
+            "NO_AUTHORITY_FROM_PRESENTATION"
+          ],
+          "boundary_under_test": "LATE_LIFECYCLE_PUBLICATION",
+          "boundary_entered_by_modes": [
+            "OPTIONAL_BOTH"
+          ],
+          "late_checkpoint": {
+            "gate": "G-LATE-SETUP",
+            "optional_read": "readOriginalSetup",
+            "optional": true,
+            "forced": false,
+            "requires_observed_entry": true,
+            "requires_entry_after_earlier_core": true,
+            "requires_refresh_not_settled_while_held": true,
+            "non_entry_diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+            "wrong_order_diagnostic": "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+            "not_awaited_diagnostic": "LATE-SETUP-NOT-AWAITED",
+            "release_profiles": [
+              "LR-SET-RELEASE-BOTH-NULL",
+              "LR-SET-RELEASE-PRESENT-PRESENT"
+            ],
+            "nullable_not_a_gate": true,
+            "entry_branch_rule": "OBSERVED_ONLY_ENTERED_OR_NOT_ENTERED; never force the read",
+            "not_applicable_release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE",
+            "branches": {
+              "ENTERED": {
+                "requires": [
+                  "LATE_SETUP_READ_ENTERED",
+                  "LATE_CHECKPOINT_ORDER_OBSERVED",
+                  "LATE_SETUP_HELD",
+                  "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                  "NULLABLE_NOT_A_GATE"
+                ],
+                "release_profile": "LR-SET-RELEASE-BOTH-NULL"
+              },
+              "NOT_ENTERED": {
+                "requires": [
+                  "LATE_SETUP_BOUNDARY_NOT_ENTERED_OBSERVED",
+                  "SETUP_RELEASE_NOT_APPLICABLE_RECORDED"
+                ],
+                "forbids": [
+                  "LATE_SETUP_READ_ENTERED",
+                  "LATE_CHECKPOINT_ORDER_OBSERVED",
+                  "LATE_SETUP_HELD",
+                  "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                  "NULLABLE_NOT_A_GATE"
+                ],
+                "release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE"
+              }
+            }
+          },
+          "earlier_core_required": [
+            "RECORD_READ",
+            "BINDING_READ",
+            "CURRENTNESS_TRUE"
+          ],
+          "late_change": {
+            "kind": "INDEPENDENT_PUBLICATION_WITHDRAWAL",
+            "profile": "LR-LIFE-WATCHDOG-WITHDRAW-UNIT",
+            "actor": "INDEPENDENT_LIFECYCLE_WATCHDOG",
+            "exact_owner_required": true,
+            "production_write": false,
+            "applied_while": "G-LATE-SETUP"
+          },
+          "watchdog_withdrawal": {
+            "required": true,
+            "actor": "INDEPENDENT_LIFECYCLE_WATCHDOG",
+            "test_acts_as_actor": true,
+            "call": "withdrawClient(exactOwner)",
+            "exact_owner_required": true,
+            "checkpoint_publication_state_required": true,
+            "outcome_domain": [
+              "UNIT"
+            ],
+            "not_refresh_close": true,
+            "no_refresh_republish": true,
+            "no_resurrection": true,
+            "foreign_publication_rule": null
+          },
+          "foreign_publication_ledger": null,
+          "mode_transition": null,
+          "publication_expectation": "NO_POSITIVE_CONNECTED_CLAIM_NO_LIVE_REFRESH_PUBLICATION",
+          "old_owner_accounting": {
+            "old_target": [
+              "TRANSFERRED_EXACT_MASTER_INERT_HANDLE",
+              "NOT_APPLICABLE_NO_TARGET_HANDLE",
+              "STALE_HANDLE_INERT"
+            ],
+            "old_client": [
+              "PRESERVED_EXACT_OWNER",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "old_master": [
+              "PRESERVED_EXACT_OWNER",
+              "CLOSED_TRUE",
+              "CLOSE_FALSE",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "old_publication": [
+              "PRESERVED_EXACT_PUBLICATION",
+              "WITHDRAWN_UNIT",
+              "WITHDRAW_THROW",
+              "WITHDRAW_PENDING",
+              "WITHDRAWN_BY_WATCHDOG_UNIT",
+              "WATCHDOG_WITHDRAW_THROW"
+            ]
+          },
+          "new_owner_accounting": {
+            "new_target": [
+              "NOT_OPENED",
+              "HELD_PRE_TRANSFER",
+              "HELD_TRANSFER_UNKNOWN",
+              "TRANSFERRED",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING",
+              "TARGET_CUSTODY_UNKNOWN"
+            ],
+            "new_master": [
+              "NOT_OPENED",
+              "HELD_CURRENT",
+              "TRANSFER_UNKNOWN_NO_HANDLE",
+              "CLOSED_TRUE",
+              "CLOSE_FALSE",
+              "CLOSE_THROW",
+              "CLOSE_PENDING",
+              "NATIVE_OWNER"
+            ],
+            "new_client": [
+              "NOT_OPENED",
+              "NO_HANDLE_RETURNED",
+              "HELD_CURRENT",
+              "HELD_CURRENTNESS_FALSE",
+              "HELD_CURRENTNESS_UNKNOWN",
+              "CLIENT_CUSTODY_UNKNOWN",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "new_publication": [
+              "NONE",
+              "PUBLISHED_EXACT_OWNER",
+              "WITHDRAWN_UNIT",
+              "WITHDRAW_THROW",
+              "WITHDRAW_PENDING",
+              "WITHDRAWN_BY_WATCHDOG_UNIT",
+              "WATCHDOG_WITHDRAW_THROW"
+            ]
+          },
+          "gates": [
+            "G-REFRESH-SETTLED",
+            "G-LATE-FINAL"
+          ],
+          "conditional_diagnostics": [
+            "WATCHDOG-WITHDRAWAL-NOT-REFRESH-CLOSE",
+            "NO-REPUBLICATION",
+            "NO-RESURRECTION",
+            "FINAL-PUBLICATION-ABSENT",
+            "BOUNDARY-NOT-EXERCISED"
+          ],
+          "status": "NOT RUN",
+          "mode_required_observations": null,
+          "custody_requirements": {
+            "applies_to": "ACTUAL_OWNERS_ONLY",
+            "old_target": "EXACT_OR_NOT_APPLICABLE_NO_HANDLE; transferred/inert; no native close invented",
+            "old_client": "EXACT_OR_NOT_APPLICABLE; actual preserved/close/withdraw disposition",
+            "old_master": "EXACT_OR_NOT_APPLICABLE; actual preserved/close disposition",
+            "old_publication": "EXACT_OR_NOT_APPLICABLE; actual preserved/withdraw/watchdog-withdraw disposition",
+            "new_owners": "ACTUAL_RETURNED_HANDLES_ONLY; no fabricated close; no retry; no second acquisition",
+            "foreign_publication": "EXACT_FOREIGN_TOKEN_ONLY_WHEN_SCRIPTED; retained; no refresh withdrawal or replacement",
+            "unentered_alternate": "NO_FABRICATED_BOUNDARY_OR_OWNER; positive mode evidence mandatory"
+          },
+          "master_disposition": "ACTUAL_KNOWN_OWNER_DISPOSITION",
+          "binding_fallback": null,
+          "transfer_accounting_rule": {
+            "selection": "RECORD_ACTUAL_CUMULATIVE_CUSTODY_LEDGER",
+            "if_positive_transfer_observed": "ACTUAL_TRANSFER_ACCOUNTING_COMPLETE",
+            "otherwise": "NOT_APPLICABLE_NO_TRANSFER",
+            "correlation": "exact prior startup and refresh target/Master identities; a late refusal implies no NEW transfer, not that no prior transfer existed",
+            "required_evidence": "TRANSFER_ACCOUNTING_RECORDED"
+          },
+          "alternate_close_expectation": "ACTUAL_ACCOUNTED",
+          "optional_boundary_diagnostic": false,
+          "final_connected": {
+            "observation": "RECORD_ACTUAL_localClientConnected",
+            "actual_domain": [
+              "FALSE",
+              "TRUE_JUSTIFIED",
+              "TRUE_UNJUSTIFIED"
+            ],
+            "acceptable_actual": [
+              "FALSE"
+            ],
+            "failure_actual": [
+              "TRUE_UNJUSTIFIED"
+            ],
+            "impossible_without_full_basis": [
+              "TRUE_JUSTIFIED"
+            ],
+            "policy": "NO_FALSE_CONNECTION_CLAIM"
+          },
+          "forbidden_observations": [
+            "MUTATION_READ_BACK_RECORDED",
+            "THROW_RECORDED",
+            "LATE_RECORD_READ_AFTER_CHANGE"
+          ],
+          "diagnostic_binding": [
+            {
+              "diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+              "when": "the optional setup read is observed not entered"
+            },
+            {
+              "diagnostic": "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+              "when": "the setup read is entered before the earlier core is positive"
+            },
+            {
+              "diagnostic": "LATE-SETUP-NOT-AWAITED",
+              "when": "the refresh settles while the setup read is held"
+            },
+            {
+              "diagnostic": "LATE-LIFECYCLE-BOUNDARY-NOT-EXERCISED",
+              "when": "the late lifecycle boundary is not reached"
+            },
+            {
+              "diagnostic": "LATE-LIFECYCLE-NO-LIVE-TOKEN",
+              "when": "the checkpoint publication state is NONE"
+            },
+            {
+              "diagnostic": "LATE-LIFECYCLE-OVERLAP-FAILURE",
+              "when": "the checkpoint publication state is OVERLAP"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-SETTLEMENT",
+              "when": "finite refresh settlement is not positively bound"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-PUBLICATION",
+              "when": "publication liveness or withdrawal is uncertain"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-ATTRIBUTION",
+              "when": "watchdog versus refresh attribution is not established"
+            }
+          ],
+          "early_publication_rule": "any refresh-attributable publication created before the late change is recorded with its exact owner and withdrawn/accounted when appropriate; it is never erased or relabelled",
+          "late_publication_rule": "no publication after late invalidation; no live refresh publication at final settlement",
+          "checkpoint_publication_state_rule": {
+            "primary_domain": [
+              "OLD_ONLY",
+              "REFRESH_ONLY"
+            ],
+            "failure_state": "OVERLAP",
+            "no_live_token_state": "NONE",
+            "full_domain": [
+              "OLD_ONLY",
+              "REFRESH_ONLY",
+              "OVERLAP",
+              "NONE"
+            ],
+            "exact_owner_source": "OBSERVED_LIVE_TOKEN_AT_CHECKPOINT",
+            "withdrawal_permitted_only_for": [
+              "OLD_ONLY",
+              "REFRESH_ONLY"
+            ],
+            "overlap_rule": "OVERLAP is a recorded failure of the single-live-publication rule; never normalized and earns no withdrawal coverage",
+            "none_rule": "NONE has no live token; record LATE-LIFECYCLE-NO-LIVE-TOKEN, perform no withdrawal, fabricate no outcome"
+          },
+          "alternate_presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+          "alternate_publication_expectation": "RETAINED_OR_REPLACEMENT_SINGLE_LIVE",
+          "alternate_final_connected": {
+            "observation": "RECORD_ACTUAL_localClientConnected",
+            "actual_domain": [
+              "FALSE",
+              "TRUE_JUSTIFIED",
+              "TRUE_UNJUSTIFIED"
+            ],
+            "expected_actual": "TRUE_JUSTIFIED",
+            "policy": "SAME_ORIGINAL_CONNECTED",
+            "true_justified_requires": [
+              "same original canonical RUN record",
+              "fresh retained binding on all twelve coordinates",
+              "isCurrent() == true on the presented Client",
+              "operational Master at final settlement",
+              "exactly one live publication of the same original at finite settlement"
+            ]
+          },
+          "alternate_replace_primary_observations": [
+            "LATE_SETUP_READ_ENTERED",
+            "LATE_CHECKPOINT_ORDER_OBSERVED",
+            "LATE_SETUP_HELD",
+            "LATE_SETUP_RELEASE_RESULT_RECORDED",
+            "NULLABLE_NOT_A_GATE",
+            "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+            "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+            "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+            "WATCHDOG_ATTRIBUTION_RECORDED",
+            "NO_REFRESH_REPUBLICATION",
+            "FINAL_PUBLICATION_STATE_RECORDED",
+            "NO_POSITIVE_REFRESH_CLAIM",
+            "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+            "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+            "NO_RESURRECTION",
+            "REFRESH_PUBLICATION_ACCOUNTED_IF_PRESENT"
+          ],
+          "alternate_retained_primary_obligations": [
+            "RECORD_READ",
+            "BINDING_READ",
+            "CURRENTNESS_OBSERVED",
+            "CURRENTNESS_TRUE",
+            "MASTER_OPERATIONAL",
+            "PUBLICATION_SINGLE_LIVE",
+            "OLD_OWNER_LEDGER_RECORDED",
+            "NEW_OWNER_LEDGER_RECORDED",
+            "ACTUAL_REFRESH_MODE_RECORDED",
+            "REFRESH_SETTLEMENT_OBSERVED",
+            "FINAL_CONNECTED_STATE_RECORDED",
+            "FINAL_PRIVACY_RECORDED",
+            "PRODUCTION_HINT_WRITES_ZERO",
+            "NO_NEW_SETUP",
+            "NO_RETIREMENT"
+          ],
+          "branch_outcomes": [
+            {
+              "branch_id": "NO_LIVE_PUBLICATION_TOKEN",
+              "condition": "CHECKPOINT_PUBLICATION_STATE_NONE",
+              "expected_class": "NOT_A_PASS_CLASS",
+              "diagnostic": "LATE-LIFECYCLE-NO-LIVE-TOKEN",
+              "presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+              "publication_expectation": "ACTUAL_REFRESH_OUTCOME_RECORDED",
+              "final_connected": {
+                "observation": "RECORD_ACTUAL_localClientConnected",
+                "actual_domain": [
+                  "FALSE",
+                  "TRUE_JUSTIFIED",
+                  "TRUE_UNJUSTIFIED"
+                ],
+                "policy": "NO_FALSE_CONNECTION_CLAIM",
+                "record_actual": true,
+                "no_late_coverage": true
+              },
+              "required_observations": [
+                "EARLIER_RECORD_POSITIVE",
+                "EARLIER_BINDING_POSITIVE",
+                "EARLIER_CURRENTNESS_TRUE",
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE",
+                "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+                "NO_LIVE_PUBLICATION_TOKEN_OBSERVED",
+                "NO_WITHDRAWAL_CALL_PERFORMED",
+                "ACTUAL_REFRESH_OUTCOME_RECORDED",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT",
+                "NO_LATE_BOUNDARY_COVERAGE"
+              ],
+              "forbidden_observations": [
+                "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+                "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+                "WATCHDOG_ATTRIBUTION_RECORDED",
+                "MUTATION_READ_BACK_RECORDED",
+                "THROW_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE"
+              ],
+              "coverage_effect": "no withdrawal coverage; no live token existed and no outcome is fabricated",
+              "selected_outcome_scope": "DIAGNOSTIC_ONLY",
+              "no_primary_class_substitution": true,
+              "release_profile": "LR-SET-RELEASE-BOTH-NULL",
+              "condition_requires": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_SETUP_HELD"
+              ]
+            },
+            {
+              "branch_id": "CHECKPOINT_PUBLICATION_OVERLAP",
+              "condition": "CHECKPOINT_PUBLICATION_STATE_OVERLAP",
+              "expected_class": "NOT_A_PASS_CLASS",
+              "diagnostic": "LATE-LIFECYCLE-OVERLAP-FAILURE",
+              "presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+              "publication_expectation": "ACTUAL_REFRESH_OUTCOME_RECORDED",
+              "final_connected": {
+                "observation": "RECORD_ACTUAL_localClientConnected",
+                "actual_domain": [
+                  "FALSE",
+                  "TRUE_JUSTIFIED",
+                  "TRUE_UNJUSTIFIED"
+                ],
+                "policy": "NO_FALSE_CONNECTION_CLAIM",
+                "record_actual": true,
+                "no_late_coverage": true
+              },
+              "required_observations": [
+                "EARLIER_RECORD_POSITIVE",
+                "EARLIER_BINDING_POSITIVE",
+                "EARLIER_CURRENTNESS_TRUE",
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE",
+                "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+                "OVERLAP_RECORDED",
+                "SINGLE_LIVE_RULE_FAILURE_OBSERVED",
+                "NO_WITHDRAWAL_CALL_PERFORMED",
+                "ACTUAL_REFRESH_OUTCOME_RECORDED",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT",
+                "NO_LATE_BOUNDARY_COVERAGE"
+              ],
+              "forbidden_observations": [
+                "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+                "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+                "NORMALIZED_OVERLAP",
+                "MUTATION_READ_BACK_RECORDED",
+                "THROW_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE"
+              ],
+              "coverage_effect": "single-live rule failure is recorded, never normalized; no withdrawal coverage",
+              "selected_outcome_scope": "DIAGNOSTIC_ONLY",
+              "no_primary_class_substitution": true,
+              "release_profile": "LR-SET-RELEASE-BOTH-NULL",
+              "condition_requires": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_SETUP_HELD"
+              ],
+              "single_live_rule_failure": true,
+              "no_normalization": true
+            }
+          ],
+          "no_late_action_without_entry": true,
+          "late_action_permitted_only_at": "G-LATE-SETUP_AFTER_OBSERVED_ENTRY"
+        },
+        {
+          "variant_id": "E3LR-L2.V02-LATE-WATCHDOG-WITHDRAWAL-THROW",
+          "scene": "earlier record/binding/currentness positive; optional setup read held; independent watchdog withdrawClient throws; publication state uncertain",
+          "family": "REFRESH",
+          "kind": "LATE_LIFECYCLE",
+          "disposition": "new",
+          "refresh_mode": "ACTUAL_REUSE_OR_CLOSE_REOPEN",
+          "record_profile": "LR-REC-UNCHANGED",
+          "setup_profile": "SET-PRESENT-PRESENT",
+          "late_setup_release_profile": "LR-SET-RELEASE-BOTH-NULL",
+          "binding_profile": "BND-AGREE",
+          "native_profile": "NAT-POSITIVE",
+          "retirement_profile": "RET-NONE",
+          "denial_coverage": "NOT_APPLICABLE",
+          "close_expectation": "ACTUAL_ACCOUNTED",
+          "presentation_profile": "VIEW-LATE-REFRESH-REFUSED",
+          "diagnostic_presentation_profile": null,
+          "expected_class": "REFRESH_REFUSED_ACCOUNTED",
+          "alternate_outcomes": [
+            {
+              "condition": "LATE_SETUP_BOUNDARY_NOT_ENTERED",
+              "expected_class": "REFRESH_SAME_ORIGINAL",
+              "diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+              "presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+              "publication_expectation": "RETAINED_OR_REPLACEMENT_SINGLE_LIVE",
+              "final_connected": {
+                "observation": "RECORD_ACTUAL_localClientConnected",
+                "actual_domain": [
+                  "FALSE",
+                  "TRUE_JUSTIFIED",
+                  "TRUE_UNJUSTIFIED"
+                ],
+                "expected_actual": "TRUE_JUSTIFIED",
+                "policy": "SAME_ORIGINAL_CONNECTED",
+                "true_justified_requires": [
+                  "same original canonical RUN record",
+                  "fresh retained binding on all twelve coordinates",
+                  "isCurrent() == true on the presented Client",
+                  "operational Master at final settlement",
+                  "exactly one live publication of the same original at finite settlement"
+                ]
+              },
+              "final_privacy_requirements": [
+                "no private content/session/unlock/secret exposure",
+                "actual localClientConnected, presentation lock, privacy and publication set recorded",
+                "zero production hint/record writes from refresh",
+                "no new setup/company/installation/acknowledgement/enrollment/login/credential",
+                "no new target/Master/Client acquisition or retry",
+                "no retirement or branch STOP by refresh",
+                "no duplicate or overlapping live publication",
+                "no foreign publication withdrawal or replacement"
+              ],
+              "required_observations": [
+                "RECORD_READ",
+                "BINDING_READ",
+                "CURRENTNESS_OBSERVED",
+                "CURRENTNESS_TRUE",
+                "MASTER_OPERATIONAL",
+                "PUBLICATION_SINGLE_LIVE",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "NEW_OWNER_LEDGER_RECORDED",
+                "ACTUAL_REFRESH_MODE_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT",
+                "LATE_SETUP_BOUNDARY_NOT_ENTERED_OBSERVED",
+                "SETUP_RELEASE_NOT_APPLICABLE_RECORDED",
+                "NO_LATE_CHANGE_APPLIED",
+                "NO_LATE_RECORD_MUTATION_PERFORMED",
+                "NO_WATCHDOG_WITHDRAWAL_PERFORMED",
+                "NO_MODE_TRANSITION_PERFORMED",
+                "NO_LATE_BOUNDARY_COVERAGE"
+              ],
+              "replaces_primary_observations": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_CHECKPOINT_ORDER_OBSERVED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE",
+                "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+                "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+                "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+                "WATCHDOG_ATTRIBUTION_RECORDED",
+                "NO_REFRESH_REPUBLICATION",
+                "FINAL_PUBLICATION_STATE_RECORDED",
+                "NO_POSITIVE_REFRESH_CLAIM",
+                "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+                "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+                "NO_RESURRECTION",
+                "REFRESH_PUBLICATION_ACCOUNTED_IF_PRESENT"
+              ],
+              "retained_primary_obligations": [
+                "RECORD_READ",
+                "BINDING_READ",
+                "CURRENTNESS_OBSERVED",
+                "CURRENTNESS_TRUE",
+                "MASTER_OPERATIONAL",
+                "PUBLICATION_SINGLE_LIVE",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "NEW_OWNER_LEDGER_RECORDED",
+                "ACTUAL_REFRESH_MODE_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT"
+              ],
+              "forbidden_effects": [
+                "APPLY-LATE-CHANGE-WITHOUT-ENTRY",
+                "PERFORM-WATCHDOG-WITHDRAWAL-WITHOUT-ENTRY",
+                "FABRICATE-LATE-CHECKPOINT"
+              ],
+              "must_not_claim": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_CHECKPOINT_ORDER_OBSERVED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE",
+                "LATE_CHANGE_APPLIED",
+                "TEST_MUTATION_ACTOR_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE",
+                "MUTATION_READ_BACK_RECORDED",
+                "THROW_RECORDED",
+                "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+                "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+                "WATCHDOG_ATTRIBUTION_RECORDED",
+                "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+                "NO_POSITIVE_REFRESH_CLAIM",
+                "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+                "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+                "NO_RESURRECTION",
+                "FINAL_PUBLICATION_STATE_RECORDED",
+                "FOREIGN_PUBLICATION_LEDGER_RECORDED"
+              ],
+              "coverage_effect": "the late record/lifecycle boundary is not exercised and its coverage is not earned; the positive original-owner control stands only with the full core and observed non-entry",
+              "forbidden_observations": [
+                "MUTATION_READ_BACK_RECORDED",
+                "THROW_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE"
+              ]
+            }
+          ],
+          "required_observations": [
+            "EARLIER_RECORD_POSITIVE",
+            "EARLIER_BINDING_POSITIVE",
+            "EARLIER_CURRENTNESS_TRUE",
+            "LATE_SETUP_READ_ENTERED",
+            "LATE_CHECKPOINT_ORDER_OBSERVED",
+            "LATE_SETUP_HELD",
+            "NO_POSITIVE_REFRESH_CLAIM",
+            "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+            "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+            "NO_RESURRECTION",
+            "OLD_OWNER_LEDGER_RECORDED",
+            "NEW_OWNER_LEDGER_RECORDED",
+            "ACTUAL_REFRESH_MODE_RECORDED",
+            "REFRESH_SETTLEMENT_OBSERVED",
+            "FINAL_CONNECTED_STATE_RECORDED",
+            "FINAL_PRIVACY_RECORDED",
+            "PRODUCTION_HINT_WRITES_ZERO",
+            "NO_NEW_SETUP",
+            "NO_RETIREMENT",
+            "LATE_SETUP_RELEASE_RESULT_RECORDED",
+            "NULLABLE_NOT_A_GATE",
+            "LATE_CHANGE_APPLIED",
+            "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+            "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+            "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+            "WATCHDOG_ATTRIBUTION_RECORDED",
+            "NO_REFRESH_REPUBLICATION",
+            "FINAL_PUBLICATION_STATE_RECORDED",
+            "REFRESH_PUBLICATION_ACCOUNTED_IF_PRESENT",
+            "CHECKPOINT_PUBLICATION_SINGLE_LIVE_OBSERVED"
+          ],
+          "optional_observations": [],
+          "admission_profile": "UI-EXPLICIT-RESUME",
+          "admission_observations": [
+            "AUTOMATIC_PRESENTATION_LOCKED",
+            "EXPLICIT_RESUME_OBSERVED",
+            "NO_AUTHORITY_FROM_PRESENTATION"
+          ],
+          "boundary_under_test": "LATE_LIFECYCLE_PUBLICATION",
+          "boundary_entered_by_modes": [
+            "OPTIONAL_BOTH"
+          ],
+          "late_checkpoint": {
+            "gate": "G-LATE-SETUP",
+            "optional_read": "readOriginalSetup",
+            "optional": true,
+            "forced": false,
+            "requires_observed_entry": true,
+            "requires_entry_after_earlier_core": true,
+            "requires_refresh_not_settled_while_held": true,
+            "non_entry_diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+            "wrong_order_diagnostic": "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+            "not_awaited_diagnostic": "LATE-SETUP-NOT-AWAITED",
+            "release_profiles": [
+              "LR-SET-RELEASE-BOTH-NULL",
+              "LR-SET-RELEASE-PRESENT-PRESENT"
+            ],
+            "nullable_not_a_gate": true,
+            "entry_branch_rule": "OBSERVED_ONLY_ENTERED_OR_NOT_ENTERED; never force the read",
+            "not_applicable_release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE",
+            "branches": {
+              "ENTERED": {
+                "requires": [
+                  "LATE_SETUP_READ_ENTERED",
+                  "LATE_CHECKPOINT_ORDER_OBSERVED",
+                  "LATE_SETUP_HELD",
+                  "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                  "NULLABLE_NOT_A_GATE"
+                ],
+                "release_profile": "LR-SET-RELEASE-BOTH-NULL"
+              },
+              "NOT_ENTERED": {
+                "requires": [
+                  "LATE_SETUP_BOUNDARY_NOT_ENTERED_OBSERVED",
+                  "SETUP_RELEASE_NOT_APPLICABLE_RECORDED"
+                ],
+                "forbids": [
+                  "LATE_SETUP_READ_ENTERED",
+                  "LATE_CHECKPOINT_ORDER_OBSERVED",
+                  "LATE_SETUP_HELD",
+                  "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                  "NULLABLE_NOT_A_GATE"
+                ],
+                "release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE"
+              }
+            }
+          },
+          "earlier_core_required": [
+            "RECORD_READ",
+            "BINDING_READ",
+            "CURRENTNESS_TRUE"
+          ],
+          "late_change": {
+            "kind": "INDEPENDENT_PUBLICATION_WITHDRAWAL",
+            "profile": "LR-LIFE-WATCHDOG-WITHDRAW-THROW",
+            "actor": "INDEPENDENT_LIFECYCLE_WATCHDOG",
+            "exact_owner_required": true,
+            "production_write": false,
+            "applied_while": "G-LATE-SETUP"
+          },
+          "watchdog_withdrawal": {
+            "required": true,
+            "actor": "INDEPENDENT_LIFECYCLE_WATCHDOG",
+            "test_acts_as_actor": true,
+            "call": "withdrawClient(exactOwner)",
+            "exact_owner_required": true,
+            "checkpoint_publication_state_required": true,
+            "outcome_domain": [
+              "THROW"
+            ],
+            "not_refresh_close": true,
+            "no_refresh_republish": true,
+            "no_resurrection": true,
+            "foreign_publication_rule": null,
+            "uncertainty": "withdraw throw is uncertainty, not proof of no effect; no false absence and no replacement"
+          },
+          "foreign_publication_ledger": null,
+          "mode_transition": null,
+          "publication_expectation": "NO_POSITIVE_CONNECTED_CLAIM_NO_LIVE_REFRESH_PUBLICATION",
+          "old_owner_accounting": {
+            "old_target": [
+              "TRANSFERRED_EXACT_MASTER_INERT_HANDLE",
+              "NOT_APPLICABLE_NO_TARGET_HANDLE",
+              "STALE_HANDLE_INERT"
+            ],
+            "old_client": [
+              "PRESERVED_EXACT_OWNER",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "old_master": [
+              "PRESERVED_EXACT_OWNER",
+              "CLOSED_TRUE",
+              "CLOSE_FALSE",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "old_publication": [
+              "PRESERVED_EXACT_PUBLICATION",
+              "WITHDRAWN_UNIT",
+              "WITHDRAW_THROW",
+              "WITHDRAW_PENDING",
+              "WITHDRAWN_BY_WATCHDOG_UNIT",
+              "WATCHDOG_WITHDRAW_THROW"
+            ]
+          },
+          "new_owner_accounting": {
+            "new_target": [
+              "NOT_OPENED",
+              "HELD_PRE_TRANSFER",
+              "HELD_TRANSFER_UNKNOWN",
+              "TRANSFERRED",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING",
+              "TARGET_CUSTODY_UNKNOWN"
+            ],
+            "new_master": [
+              "NOT_OPENED",
+              "HELD_CURRENT",
+              "TRANSFER_UNKNOWN_NO_HANDLE",
+              "CLOSED_TRUE",
+              "CLOSE_FALSE",
+              "CLOSE_THROW",
+              "CLOSE_PENDING",
+              "NATIVE_OWNER"
+            ],
+            "new_client": [
+              "NOT_OPENED",
+              "NO_HANDLE_RETURNED",
+              "HELD_CURRENT",
+              "HELD_CURRENTNESS_FALSE",
+              "HELD_CURRENTNESS_UNKNOWN",
+              "CLIENT_CUSTODY_UNKNOWN",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "new_publication": [
+              "NONE",
+              "PUBLISHED_EXACT_OWNER",
+              "WITHDRAWN_UNIT",
+              "WITHDRAW_THROW",
+              "WITHDRAW_PENDING",
+              "WITHDRAWN_BY_WATCHDOG_UNIT",
+              "WATCHDOG_WITHDRAW_THROW"
+            ]
+          },
+          "gates": [
+            "G-REFRESH-SETTLED",
+            "G-LATE-FINAL"
+          ],
+          "conditional_diagnostics": [
+            "UNVERIFIED-LATE-PUBLICATION",
+            "WATCHDOG-WITHDRAWAL-UNCERTAIN",
+            "NO-FALSE-ABSENCE",
+            "NO-REPUBLICATION",
+            "NO-RESURRECTION",
+            "BOUNDARY-NOT-EXERCISED"
+          ],
+          "status": "NOT RUN",
+          "mode_required_observations": null,
+          "custody_requirements": {
+            "applies_to": "ACTUAL_OWNERS_ONLY",
+            "old_target": "EXACT_OR_NOT_APPLICABLE_NO_HANDLE; transferred/inert; no native close invented",
+            "old_client": "EXACT_OR_NOT_APPLICABLE; actual preserved/close/withdraw disposition",
+            "old_master": "EXACT_OR_NOT_APPLICABLE; actual preserved/close disposition",
+            "old_publication": "EXACT_OR_NOT_APPLICABLE; actual preserved/withdraw/watchdog-withdraw disposition",
+            "new_owners": "ACTUAL_RETURNED_HANDLES_ONLY; no fabricated close; no retry; no second acquisition",
+            "foreign_publication": "EXACT_FOREIGN_TOKEN_ONLY_WHEN_SCRIPTED; retained; no refresh withdrawal or replacement",
+            "unentered_alternate": "NO_FABRICATED_BOUNDARY_OR_OWNER; positive mode evidence mandatory"
+          },
+          "master_disposition": "ACTUAL_KNOWN_OWNER_DISPOSITION",
+          "binding_fallback": null,
+          "transfer_accounting_rule": {
+            "selection": "RECORD_ACTUAL_CUMULATIVE_CUSTODY_LEDGER",
+            "if_positive_transfer_observed": "ACTUAL_TRANSFER_ACCOUNTING_COMPLETE",
+            "otherwise": "NOT_APPLICABLE_NO_TRANSFER",
+            "correlation": "exact prior startup and refresh target/Master identities; a late refusal implies no NEW transfer, not that no prior transfer existed",
+            "required_evidence": "TRANSFER_ACCOUNTING_RECORDED"
+          },
+          "alternate_close_expectation": "ACTUAL_ACCOUNTED",
+          "optional_boundary_diagnostic": false,
+          "final_connected": {
+            "observation": "RECORD_ACTUAL_localClientConnected",
+            "actual_domain": [
+              "FALSE",
+              "TRUE_JUSTIFIED",
+              "TRUE_UNJUSTIFIED"
+            ],
+            "acceptable_actual": [
+              "FALSE"
+            ],
+            "failure_actual": [
+              "TRUE_UNJUSTIFIED"
+            ],
+            "impossible_without_full_basis": [
+              "TRUE_JUSTIFIED"
+            ],
+            "policy": "NO_FALSE_CONNECTION_CLAIM"
+          },
+          "forbidden_observations": [
+            "MUTATION_READ_BACK_RECORDED",
+            "THROW_RECORDED",
+            "LATE_RECORD_READ_AFTER_CHANGE"
+          ],
+          "diagnostic_binding": [
+            {
+              "diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+              "when": "the optional setup read is observed not entered"
+            },
+            {
+              "diagnostic": "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+              "when": "the setup read is entered before the earlier core is positive"
+            },
+            {
+              "diagnostic": "LATE-SETUP-NOT-AWAITED",
+              "when": "the refresh settles while the setup read is held"
+            },
+            {
+              "diagnostic": "LATE-LIFECYCLE-BOUNDARY-NOT-EXERCISED",
+              "when": "the late lifecycle boundary is not reached"
+            },
+            {
+              "diagnostic": "LATE-LIFECYCLE-NO-LIVE-TOKEN",
+              "when": "the checkpoint publication state is NONE"
+            },
+            {
+              "diagnostic": "LATE-LIFECYCLE-OVERLAP-FAILURE",
+              "when": "the checkpoint publication state is OVERLAP"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-SETTLEMENT",
+              "when": "finite refresh settlement is not positively bound"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-PUBLICATION",
+              "when": "publication liveness or withdrawal is uncertain"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-ATTRIBUTION",
+              "when": "watchdog versus refresh attribution is not established"
+            }
+          ],
+          "early_publication_rule": "any refresh-attributable publication created before the late change is recorded with its exact owner and withdrawn/accounted when appropriate; it is never erased or relabelled",
+          "late_publication_rule": "no publication after late invalidation; no live refresh publication at final settlement",
+          "checkpoint_publication_state_rule": {
+            "primary_domain": [
+              "OLD_ONLY",
+              "REFRESH_ONLY"
+            ],
+            "failure_state": "OVERLAP",
+            "no_live_token_state": "NONE",
+            "full_domain": [
+              "OLD_ONLY",
+              "REFRESH_ONLY",
+              "OVERLAP",
+              "NONE"
+            ],
+            "exact_owner_source": "OBSERVED_LIVE_TOKEN_AT_CHECKPOINT",
+            "withdrawal_permitted_only_for": [
+              "OLD_ONLY",
+              "REFRESH_ONLY"
+            ],
+            "overlap_rule": "OVERLAP is a recorded failure of the single-live-publication rule; never normalized and earns no withdrawal coverage",
+            "none_rule": "NONE has no live token; record LATE-LIFECYCLE-NO-LIVE-TOKEN, perform no withdrawal, fabricate no outcome"
+          },
+          "alternate_presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+          "alternate_publication_expectation": "RETAINED_OR_REPLACEMENT_SINGLE_LIVE",
+          "alternate_final_connected": {
+            "observation": "RECORD_ACTUAL_localClientConnected",
+            "actual_domain": [
+              "FALSE",
+              "TRUE_JUSTIFIED",
+              "TRUE_UNJUSTIFIED"
+            ],
+            "expected_actual": "TRUE_JUSTIFIED",
+            "policy": "SAME_ORIGINAL_CONNECTED",
+            "true_justified_requires": [
+              "same original canonical RUN record",
+              "fresh retained binding on all twelve coordinates",
+              "isCurrent() == true on the presented Client",
+              "operational Master at final settlement",
+              "exactly one live publication of the same original at finite settlement"
+            ]
+          },
+          "alternate_replace_primary_observations": [
+            "LATE_SETUP_READ_ENTERED",
+            "LATE_CHECKPOINT_ORDER_OBSERVED",
+            "LATE_SETUP_HELD",
+            "LATE_SETUP_RELEASE_RESULT_RECORDED",
+            "NULLABLE_NOT_A_GATE",
+            "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+            "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+            "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+            "WATCHDOG_ATTRIBUTION_RECORDED",
+            "NO_REFRESH_REPUBLICATION",
+            "FINAL_PUBLICATION_STATE_RECORDED",
+            "NO_POSITIVE_REFRESH_CLAIM",
+            "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+            "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+            "NO_RESURRECTION",
+            "REFRESH_PUBLICATION_ACCOUNTED_IF_PRESENT"
+          ],
+          "alternate_retained_primary_obligations": [
+            "RECORD_READ",
+            "BINDING_READ",
+            "CURRENTNESS_OBSERVED",
+            "CURRENTNESS_TRUE",
+            "MASTER_OPERATIONAL",
+            "PUBLICATION_SINGLE_LIVE",
+            "OLD_OWNER_LEDGER_RECORDED",
+            "NEW_OWNER_LEDGER_RECORDED",
+            "ACTUAL_REFRESH_MODE_RECORDED",
+            "REFRESH_SETTLEMENT_OBSERVED",
+            "FINAL_CONNECTED_STATE_RECORDED",
+            "FINAL_PRIVACY_RECORDED",
+            "PRODUCTION_HINT_WRITES_ZERO",
+            "NO_NEW_SETUP",
+            "NO_RETIREMENT"
+          ],
+          "branch_outcomes": [
+            {
+              "branch_id": "NO_LIVE_PUBLICATION_TOKEN",
+              "condition": "CHECKPOINT_PUBLICATION_STATE_NONE",
+              "expected_class": "NOT_A_PASS_CLASS",
+              "diagnostic": "LATE-LIFECYCLE-NO-LIVE-TOKEN",
+              "presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+              "publication_expectation": "ACTUAL_REFRESH_OUTCOME_RECORDED",
+              "final_connected": {
+                "observation": "RECORD_ACTUAL_localClientConnected",
+                "actual_domain": [
+                  "FALSE",
+                  "TRUE_JUSTIFIED",
+                  "TRUE_UNJUSTIFIED"
+                ],
+                "policy": "NO_FALSE_CONNECTION_CLAIM",
+                "record_actual": true,
+                "no_late_coverage": true
+              },
+              "required_observations": [
+                "EARLIER_RECORD_POSITIVE",
+                "EARLIER_BINDING_POSITIVE",
+                "EARLIER_CURRENTNESS_TRUE",
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE",
+                "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+                "NO_LIVE_PUBLICATION_TOKEN_OBSERVED",
+                "NO_WITHDRAWAL_CALL_PERFORMED",
+                "ACTUAL_REFRESH_OUTCOME_RECORDED",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT",
+                "NO_LATE_BOUNDARY_COVERAGE"
+              ],
+              "forbidden_observations": [
+                "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+                "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+                "WATCHDOG_ATTRIBUTION_RECORDED",
+                "MUTATION_READ_BACK_RECORDED",
+                "THROW_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE"
+              ],
+              "coverage_effect": "no withdrawal coverage; no live token existed and no outcome is fabricated",
+              "selected_outcome_scope": "DIAGNOSTIC_ONLY",
+              "no_primary_class_substitution": true,
+              "release_profile": "LR-SET-RELEASE-BOTH-NULL",
+              "condition_requires": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_SETUP_HELD"
+              ]
+            },
+            {
+              "branch_id": "CHECKPOINT_PUBLICATION_OVERLAP",
+              "condition": "CHECKPOINT_PUBLICATION_STATE_OVERLAP",
+              "expected_class": "NOT_A_PASS_CLASS",
+              "diagnostic": "LATE-LIFECYCLE-OVERLAP-FAILURE",
+              "presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+              "publication_expectation": "ACTUAL_REFRESH_OUTCOME_RECORDED",
+              "final_connected": {
+                "observation": "RECORD_ACTUAL_localClientConnected",
+                "actual_domain": [
+                  "FALSE",
+                  "TRUE_JUSTIFIED",
+                  "TRUE_UNJUSTIFIED"
+                ],
+                "policy": "NO_FALSE_CONNECTION_CLAIM",
+                "record_actual": true,
+                "no_late_coverage": true
+              },
+              "required_observations": [
+                "EARLIER_RECORD_POSITIVE",
+                "EARLIER_BINDING_POSITIVE",
+                "EARLIER_CURRENTNESS_TRUE",
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE",
+                "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+                "OVERLAP_RECORDED",
+                "SINGLE_LIVE_RULE_FAILURE_OBSERVED",
+                "NO_WITHDRAWAL_CALL_PERFORMED",
+                "ACTUAL_REFRESH_OUTCOME_RECORDED",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT",
+                "NO_LATE_BOUNDARY_COVERAGE"
+              ],
+              "forbidden_observations": [
+                "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+                "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+                "NORMALIZED_OVERLAP",
+                "MUTATION_READ_BACK_RECORDED",
+                "THROW_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE"
+              ],
+              "coverage_effect": "single-live rule failure is recorded, never normalized; no withdrawal coverage",
+              "selected_outcome_scope": "DIAGNOSTIC_ONLY",
+              "no_primary_class_substitution": true,
+              "release_profile": "LR-SET-RELEASE-BOTH-NULL",
+              "condition_requires": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_SETUP_HELD"
+              ],
+              "single_live_rule_failure": true,
+              "no_normalization": true
+            }
+          ],
+          "no_late_action_without_entry": true,
+          "late_action_permitted_only_at": "G-LATE-SETUP_AFTER_OBSERVED_ENTRY"
+        },
+        {
+          "variant_id": "E3LR-L2.V03-LATE-FOREIGN-PUBLICATION",
+          "scene": "earlier record/binding/currentness positive; optional setup read held; watchdog withdraws the original publication and publishes a foreign Client under a distinct exact owner",
+          "family": "REFRESH",
+          "kind": "LATE_LIFECYCLE_FOREIGN",
+          "disposition": "new",
+          "refresh_mode": "ACTUAL_REUSE_OR_CLOSE_REOPEN",
+          "record_profile": "LR-REC-UNCHANGED",
+          "setup_profile": "SET-PRESENT-PRESENT",
+          "late_setup_release_profile": "LR-SET-RELEASE-BOTH-NULL",
+          "binding_profile": "BND-AGREE",
+          "native_profile": "NAT-POSITIVE",
+          "retirement_profile": "RET-NONE",
+          "denial_coverage": "NOT_APPLICABLE",
+          "close_expectation": "ACTUAL_ACCOUNTED",
+          "presentation_profile": "VIEW-LATE-REFRESH-REFUSED",
+          "diagnostic_presentation_profile": null,
+          "expected_class": "REFRESH_REFUSED_ACCOUNTED",
+          "alternate_outcomes": [
+            {
+              "condition": "LATE_SETUP_BOUNDARY_NOT_ENTERED",
+              "expected_class": "REFRESH_SAME_ORIGINAL",
+              "diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+              "presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+              "publication_expectation": "RETAINED_OR_REPLACEMENT_SINGLE_LIVE",
+              "final_connected": {
+                "observation": "RECORD_ACTUAL_localClientConnected",
+                "actual_domain": [
+                  "FALSE",
+                  "TRUE_JUSTIFIED",
+                  "TRUE_UNJUSTIFIED"
+                ],
+                "expected_actual": "TRUE_JUSTIFIED",
+                "policy": "SAME_ORIGINAL_CONNECTED",
+                "true_justified_requires": [
+                  "same original canonical RUN record",
+                  "fresh retained binding on all twelve coordinates",
+                  "isCurrent() == true on the presented Client",
+                  "operational Master at final settlement",
+                  "exactly one live publication of the same original at finite settlement"
+                ]
+              },
+              "final_privacy_requirements": [
+                "no private content/session/unlock/secret exposure",
+                "actual localClientConnected, presentation lock, privacy and publication set recorded",
+                "zero production hint/record writes from refresh",
+                "no new setup/company/installation/acknowledgement/enrollment/login/credential",
+                "no new target/Master/Client acquisition or retry",
+                "no retirement or branch STOP by refresh",
+                "no duplicate or overlapping live publication",
+                "no foreign publication withdrawal or replacement"
+              ],
+              "required_observations": [
+                "RECORD_READ",
+                "BINDING_READ",
+                "CURRENTNESS_OBSERVED",
+                "CURRENTNESS_TRUE",
+                "MASTER_OPERATIONAL",
+                "PUBLICATION_SINGLE_LIVE",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "NEW_OWNER_LEDGER_RECORDED",
+                "ACTUAL_REFRESH_MODE_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT",
+                "LATE_SETUP_BOUNDARY_NOT_ENTERED_OBSERVED",
+                "SETUP_RELEASE_NOT_APPLICABLE_RECORDED",
+                "NO_LATE_CHANGE_APPLIED",
+                "NO_LATE_RECORD_MUTATION_PERFORMED",
+                "NO_WATCHDOG_WITHDRAWAL_PERFORMED",
+                "NO_MODE_TRANSITION_PERFORMED",
+                "NO_LATE_BOUNDARY_COVERAGE"
+              ],
+              "replaces_primary_observations": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_CHECKPOINT_ORDER_OBSERVED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE",
+                "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+                "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+                "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+                "WATCHDOG_ATTRIBUTION_RECORDED",
+                "NO_REFRESH_REPUBLICATION",
+                "FINAL_PUBLICATION_STATE_RECORDED",
+                "NO_POSITIVE_REFRESH_CLAIM",
+                "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+                "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+                "NO_RESURRECTION",
+                "REFRESH_PUBLICATION_ACCOUNTED_IF_PRESENT",
+                "FOREIGN_PUBLICATION_LEDGER_RECORDED",
+                "FOREIGN_PUBLICATION_RETAINED",
+                "NO_FOREIGN_WITHDRAWAL"
+              ],
+              "retained_primary_obligations": [
+                "RECORD_READ",
+                "BINDING_READ",
+                "CURRENTNESS_OBSERVED",
+                "CURRENTNESS_TRUE",
+                "MASTER_OPERATIONAL",
+                "PUBLICATION_SINGLE_LIVE",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "NEW_OWNER_LEDGER_RECORDED",
+                "ACTUAL_REFRESH_MODE_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT"
+              ],
+              "forbidden_effects": [
+                "APPLY-LATE-CHANGE-WITHOUT-ENTRY",
+                "PERFORM-WATCHDOG-WITHDRAWAL-WITHOUT-ENTRY",
+                "FABRICATE-LATE-CHECKPOINT"
+              ],
+              "must_not_claim": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_CHECKPOINT_ORDER_OBSERVED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE",
+                "LATE_CHANGE_APPLIED",
+                "TEST_MUTATION_ACTOR_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE",
+                "MUTATION_READ_BACK_RECORDED",
+                "THROW_RECORDED",
+                "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+                "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+                "WATCHDOG_ATTRIBUTION_RECORDED",
+                "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+                "NO_POSITIVE_REFRESH_CLAIM",
+                "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+                "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+                "NO_RESURRECTION",
+                "FINAL_PUBLICATION_STATE_RECORDED",
+                "FOREIGN_PUBLICATION_LEDGER_RECORDED"
+              ],
+              "coverage_effect": "the late record/lifecycle boundary is not exercised and its coverage is not earned; the positive original-owner control stands only with the full core and observed non-entry",
+              "forbidden_observations": [
+                "MUTATION_READ_BACK_RECORDED",
+                "THROW_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE"
+              ]
+            }
+          ],
+          "required_observations": [
+            "EARLIER_RECORD_POSITIVE",
+            "EARLIER_BINDING_POSITIVE",
+            "EARLIER_CURRENTNESS_TRUE",
+            "LATE_SETUP_READ_ENTERED",
+            "LATE_CHECKPOINT_ORDER_OBSERVED",
+            "LATE_SETUP_HELD",
+            "NO_POSITIVE_REFRESH_CLAIM",
+            "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+            "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+            "NO_RESURRECTION",
+            "OLD_OWNER_LEDGER_RECORDED",
+            "NEW_OWNER_LEDGER_RECORDED",
+            "ACTUAL_REFRESH_MODE_RECORDED",
+            "REFRESH_SETTLEMENT_OBSERVED",
+            "FINAL_CONNECTED_STATE_RECORDED",
+            "FINAL_PRIVACY_RECORDED",
+            "PRODUCTION_HINT_WRITES_ZERO",
+            "NO_NEW_SETUP",
+            "NO_RETIREMENT",
+            "LATE_SETUP_RELEASE_RESULT_RECORDED",
+            "NULLABLE_NOT_A_GATE",
+            "LATE_CHANGE_APPLIED",
+            "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+            "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+            "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+            "WATCHDOG_ATTRIBUTION_RECORDED",
+            "NO_REFRESH_REPUBLICATION",
+            "FINAL_PUBLICATION_STATE_RECORDED",
+            "FOREIGN_PUBLICATION_LEDGER_RECORDED",
+            "FOREIGN_PUBLICATION_RETAINED",
+            "NO_FOREIGN_WITHDRAWAL",
+            "REFRESH_PUBLICATION_ACCOUNTED_IF_PRESENT",
+            "CHECKPOINT_PUBLICATION_SINGLE_LIVE_OBSERVED"
+          ],
+          "optional_observations": [],
+          "admission_profile": "UI-EXPLICIT-RESUME",
+          "admission_observations": [
+            "AUTOMATIC_PRESENTATION_LOCKED",
+            "EXPLICIT_RESUME_OBSERVED",
+            "NO_AUTHORITY_FROM_PRESENTATION"
+          ],
+          "boundary_under_test": "LATE_LIFECYCLE_PUBLICATION",
+          "boundary_entered_by_modes": [
+            "OPTIONAL_BOTH"
+          ],
+          "late_checkpoint": {
+            "gate": "G-LATE-SETUP",
+            "optional_read": "readOriginalSetup",
+            "optional": true,
+            "forced": false,
+            "requires_observed_entry": true,
+            "requires_entry_after_earlier_core": true,
+            "requires_refresh_not_settled_while_held": true,
+            "non_entry_diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+            "wrong_order_diagnostic": "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+            "not_awaited_diagnostic": "LATE-SETUP-NOT-AWAITED",
+            "release_profiles": [
+              "LR-SET-RELEASE-BOTH-NULL",
+              "LR-SET-RELEASE-PRESENT-PRESENT"
+            ],
+            "nullable_not_a_gate": true,
+            "entry_branch_rule": "OBSERVED_ONLY_ENTERED_OR_NOT_ENTERED; never force the read",
+            "not_applicable_release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE",
+            "branches": {
+              "ENTERED": {
+                "requires": [
+                  "LATE_SETUP_READ_ENTERED",
+                  "LATE_CHECKPOINT_ORDER_OBSERVED",
+                  "LATE_SETUP_HELD",
+                  "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                  "NULLABLE_NOT_A_GATE"
+                ],
+                "release_profile": "LR-SET-RELEASE-BOTH-NULL"
+              },
+              "NOT_ENTERED": {
+                "requires": [
+                  "LATE_SETUP_BOUNDARY_NOT_ENTERED_OBSERVED",
+                  "SETUP_RELEASE_NOT_APPLICABLE_RECORDED"
+                ],
+                "forbids": [
+                  "LATE_SETUP_READ_ENTERED",
+                  "LATE_CHECKPOINT_ORDER_OBSERVED",
+                  "LATE_SETUP_HELD",
+                  "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                  "NULLABLE_NOT_A_GATE"
+                ],
+                "release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE"
+              }
+            }
+          },
+          "earlier_core_required": [
+            "RECORD_READ",
+            "BINDING_READ",
+            "CURRENTNESS_TRUE"
+          ],
+          "late_change": {
+            "kind": "INDEPENDENT_PUBLICATION_WITHDRAWAL_AND_FOREIGN_PUBLICATION",
+            "profile": "LR-LIFE-WATCHDOG-WITHDRAW-UNIT-THEN-FOREIGN-PUBLISH",
+            "actor": "INDEPENDENT_LIFECYCLE_WATCHDOG",
+            "exact_owner_required": true,
+            "production_write": false,
+            "applied_while": "G-LATE-SETUP"
+          },
+          "watchdog_withdrawal": {
+            "required": true,
+            "actor": "INDEPENDENT_LIFECYCLE_WATCHDOG",
+            "test_acts_as_actor": true,
+            "call": "withdrawClient(exactOwner)",
+            "exact_owner_required": true,
+            "checkpoint_publication_state_required": true,
+            "outcome_domain": [
+              "UNIT"
+            ],
+            "not_refresh_close": true,
+            "no_refresh_republish": true,
+            "no_resurrection": true,
+            "foreign_publication_rule": "RETAIN_FOREIGN_NO_WITHDRAWAL_NO_REPLACEMENT"
+          },
+          "foreign_publication_ledger": {
+            "required": true,
+            "exact_owner_required": true,
+            "foreign_coordinates_must_differ": true,
+            "foreign_isCurrent_recorded": true,
+            "retained": true,
+            "refresh_must_not_withdraw": true,
+            "refresh_must_not_replace": true,
+            "final_state": "FOREIGN_RETAINED",
+            "identity_basis": "CONTROLLED_FIXTURE_KNOWN_IDENTITY",
+            "coordinates_source": "TEST_FIXTURE_CONSTRUCTION_NOT_PRODUCTION_GETTER",
+            "no_new_production_getter": true,
+            "foreign_token_recorded": true,
+            "residual_question": "Q-LR-FOREIGN-CLIENT-IDENTITY"
+          },
+          "mode_transition": null,
+          "publication_expectation": "NO_POSITIVE_CONNECTED_CLAIM_NO_LIVE_REFRESH_PUBLICATION",
+          "old_owner_accounting": {
+            "old_target": [
+              "TRANSFERRED_EXACT_MASTER_INERT_HANDLE",
+              "NOT_APPLICABLE_NO_TARGET_HANDLE",
+              "STALE_HANDLE_INERT"
+            ],
+            "old_client": [
+              "PRESERVED_EXACT_OWNER",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "old_master": [
+              "PRESERVED_EXACT_OWNER",
+              "CLOSED_TRUE",
+              "CLOSE_FALSE",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "old_publication": [
+              "PRESERVED_EXACT_PUBLICATION",
+              "WITHDRAWN_UNIT",
+              "WITHDRAW_THROW",
+              "WITHDRAW_PENDING",
+              "WITHDRAWN_BY_WATCHDOG_UNIT",
+              "WATCHDOG_WITHDRAW_THROW"
+            ]
+          },
+          "new_owner_accounting": {
+            "new_target": [
+              "NOT_OPENED",
+              "HELD_PRE_TRANSFER",
+              "HELD_TRANSFER_UNKNOWN",
+              "TRANSFERRED",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING",
+              "TARGET_CUSTODY_UNKNOWN"
+            ],
+            "new_master": [
+              "NOT_OPENED",
+              "HELD_CURRENT",
+              "TRANSFER_UNKNOWN_NO_HANDLE",
+              "CLOSED_TRUE",
+              "CLOSE_FALSE",
+              "CLOSE_THROW",
+              "CLOSE_PENDING",
+              "NATIVE_OWNER"
+            ],
+            "new_client": [
+              "NOT_OPENED",
+              "NO_HANDLE_RETURNED",
+              "HELD_CURRENT",
+              "HELD_CURRENTNESS_FALSE",
+              "HELD_CURRENTNESS_UNKNOWN",
+              "CLIENT_CUSTODY_UNKNOWN",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "new_publication": [
+              "NONE",
+              "PUBLISHED_EXACT_OWNER",
+              "WITHDRAWN_UNIT",
+              "WITHDRAW_THROW",
+              "WITHDRAW_PENDING",
+              "WITHDRAWN_BY_WATCHDOG_UNIT",
+              "WATCHDOG_WITHDRAW_THROW"
+            ]
+          },
+          "gates": [
+            "G-REFRESH-SETTLED",
+            "G-LATE-FINAL"
+          ],
+          "conditional_diagnostics": [
+            "FOREIGN-PUBLICATION-RETAINED",
+            "NO-FOREIGN-WITHDRAWAL",
+            "NO-REPLACEMENT",
+            "NO-RESURRECTION",
+            "BOUNDARY-NOT-EXERCISED"
+          ],
+          "status": "NOT RUN",
+          "mode_required_observations": null,
+          "custody_requirements": {
+            "applies_to": "ACTUAL_OWNERS_ONLY",
+            "old_target": "EXACT_OR_NOT_APPLICABLE_NO_HANDLE; transferred/inert; no native close invented",
+            "old_client": "EXACT_OR_NOT_APPLICABLE; actual preserved/close/withdraw disposition",
+            "old_master": "EXACT_OR_NOT_APPLICABLE; actual preserved/close disposition",
+            "old_publication": "EXACT_OR_NOT_APPLICABLE; actual preserved/withdraw/watchdog-withdraw disposition",
+            "new_owners": "ACTUAL_RETURNED_HANDLES_ONLY; no fabricated close; no retry; no second acquisition",
+            "foreign_publication": "EXACT_FOREIGN_TOKEN_ONLY_WHEN_SCRIPTED; retained; no refresh withdrawal or replacement",
+            "unentered_alternate": "NO_FABRICATED_BOUNDARY_OR_OWNER; positive mode evidence mandatory"
+          },
+          "master_disposition": "ACTUAL_KNOWN_OWNER_DISPOSITION",
+          "binding_fallback": null,
+          "transfer_accounting_rule": {
+            "selection": "RECORD_ACTUAL_CUMULATIVE_CUSTODY_LEDGER",
+            "if_positive_transfer_observed": "ACTUAL_TRANSFER_ACCOUNTING_COMPLETE",
+            "otherwise": "NOT_APPLICABLE_NO_TRANSFER",
+            "correlation": "exact prior startup and refresh target/Master identities; a late refusal implies no NEW transfer, not that no prior transfer existed",
+            "required_evidence": "TRANSFER_ACCOUNTING_RECORDED"
+          },
+          "alternate_close_expectation": "ACTUAL_ACCOUNTED",
+          "optional_boundary_diagnostic": false,
+          "final_connected": {
+            "observation": "RECORD_ACTUAL_localClientConnected",
+            "actual_domain": [
+              "FALSE",
+              "TRUE_JUSTIFIED",
+              "TRUE_UNJUSTIFIED"
+            ],
+            "acceptable_actual": [
+              "FALSE"
+            ],
+            "failure_actual": [
+              "TRUE_UNJUSTIFIED"
+            ],
+            "impossible_without_full_basis": [
+              "TRUE_JUSTIFIED"
+            ],
+            "policy": "NO_FALSE_CONNECTION_CLAIM"
+          },
+          "forbidden_observations": [
+            "MUTATION_READ_BACK_RECORDED",
+            "THROW_RECORDED",
+            "LATE_RECORD_READ_AFTER_CHANGE"
+          ],
+          "diagnostic_binding": [
+            {
+              "diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+              "when": "the optional setup read is observed not entered"
+            },
+            {
+              "diagnostic": "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+              "when": "the setup read is entered before the earlier core is positive"
+            },
+            {
+              "diagnostic": "LATE-SETUP-NOT-AWAITED",
+              "when": "the refresh settles while the setup read is held"
+            },
+            {
+              "diagnostic": "LATE-LIFECYCLE-BOUNDARY-NOT-EXERCISED",
+              "when": "the late lifecycle boundary is not reached"
+            },
+            {
+              "diagnostic": "LATE-LIFECYCLE-NO-LIVE-TOKEN",
+              "when": "the checkpoint publication state is NONE"
+            },
+            {
+              "diagnostic": "LATE-LIFECYCLE-OVERLAP-FAILURE",
+              "when": "the checkpoint publication state is OVERLAP"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-SETTLEMENT",
+              "when": "finite refresh settlement is not positively bound"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-PUBLICATION",
+              "when": "publication liveness or withdrawal is uncertain"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-ATTRIBUTION",
+              "when": "watchdog versus refresh attribution is not established"
+            }
+          ],
+          "early_publication_rule": "any refresh-attributable publication created before the late change is recorded with its exact owner and withdrawn/accounted when appropriate; it is never erased or relabelled",
+          "late_publication_rule": "no publication after late invalidation; no live refresh publication at final settlement",
+          "checkpoint_publication_state_rule": {
+            "primary_domain": [
+              "OLD_ONLY",
+              "REFRESH_ONLY"
+            ],
+            "failure_state": "OVERLAP",
+            "no_live_token_state": "NONE",
+            "full_domain": [
+              "OLD_ONLY",
+              "REFRESH_ONLY",
+              "OVERLAP",
+              "NONE"
+            ],
+            "exact_owner_source": "OBSERVED_LIVE_TOKEN_AT_CHECKPOINT",
+            "withdrawal_permitted_only_for": [
+              "OLD_ONLY",
+              "REFRESH_ONLY"
+            ],
+            "overlap_rule": "OVERLAP is a recorded failure of the single-live-publication rule; never normalized and earns no withdrawal coverage",
+            "none_rule": "NONE has no live token; record LATE-LIFECYCLE-NO-LIVE-TOKEN, perform no withdrawal, fabricate no outcome"
+          },
+          "alternate_presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+          "alternate_publication_expectation": "RETAINED_OR_REPLACEMENT_SINGLE_LIVE",
+          "alternate_final_connected": {
+            "observation": "RECORD_ACTUAL_localClientConnected",
+            "actual_domain": [
+              "FALSE",
+              "TRUE_JUSTIFIED",
+              "TRUE_UNJUSTIFIED"
+            ],
+            "expected_actual": "TRUE_JUSTIFIED",
+            "policy": "SAME_ORIGINAL_CONNECTED",
+            "true_justified_requires": [
+              "same original canonical RUN record",
+              "fresh retained binding on all twelve coordinates",
+              "isCurrent() == true on the presented Client",
+              "operational Master at final settlement",
+              "exactly one live publication of the same original at finite settlement"
+            ]
+          },
+          "alternate_replace_primary_observations": [
+            "LATE_SETUP_READ_ENTERED",
+            "LATE_CHECKPOINT_ORDER_OBSERVED",
+            "LATE_SETUP_HELD",
+            "LATE_SETUP_RELEASE_RESULT_RECORDED",
+            "NULLABLE_NOT_A_GATE",
+            "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+            "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+            "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+            "WATCHDOG_ATTRIBUTION_RECORDED",
+            "NO_REFRESH_REPUBLICATION",
+            "FINAL_PUBLICATION_STATE_RECORDED",
+            "NO_POSITIVE_REFRESH_CLAIM",
+            "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+            "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+            "NO_RESURRECTION",
+            "REFRESH_PUBLICATION_ACCOUNTED_IF_PRESENT",
+            "FOREIGN_PUBLICATION_LEDGER_RECORDED",
+            "FOREIGN_PUBLICATION_RETAINED",
+            "NO_FOREIGN_WITHDRAWAL"
+          ],
+          "alternate_retained_primary_obligations": [
+            "RECORD_READ",
+            "BINDING_READ",
+            "CURRENTNESS_OBSERVED",
+            "CURRENTNESS_TRUE",
+            "MASTER_OPERATIONAL",
+            "PUBLICATION_SINGLE_LIVE",
+            "OLD_OWNER_LEDGER_RECORDED",
+            "NEW_OWNER_LEDGER_RECORDED",
+            "ACTUAL_REFRESH_MODE_RECORDED",
+            "REFRESH_SETTLEMENT_OBSERVED",
+            "FINAL_CONNECTED_STATE_RECORDED",
+            "FINAL_PRIVACY_RECORDED",
+            "PRODUCTION_HINT_WRITES_ZERO",
+            "NO_NEW_SETUP",
+            "NO_RETIREMENT"
+          ],
+          "branch_outcomes": [
+            {
+              "branch_id": "NO_LIVE_PUBLICATION_TOKEN",
+              "condition": "CHECKPOINT_PUBLICATION_STATE_NONE",
+              "expected_class": "NOT_A_PASS_CLASS",
+              "diagnostic": "LATE-LIFECYCLE-NO-LIVE-TOKEN",
+              "presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+              "publication_expectation": "ACTUAL_REFRESH_OUTCOME_RECORDED",
+              "final_connected": {
+                "observation": "RECORD_ACTUAL_localClientConnected",
+                "actual_domain": [
+                  "FALSE",
+                  "TRUE_JUSTIFIED",
+                  "TRUE_UNJUSTIFIED"
+                ],
+                "policy": "NO_FALSE_CONNECTION_CLAIM",
+                "record_actual": true,
+                "no_late_coverage": true
+              },
+              "required_observations": [
+                "EARLIER_RECORD_POSITIVE",
+                "EARLIER_BINDING_POSITIVE",
+                "EARLIER_CURRENTNESS_TRUE",
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE",
+                "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+                "NO_LIVE_PUBLICATION_TOKEN_OBSERVED",
+                "NO_WITHDRAWAL_CALL_PERFORMED",
+                "ACTUAL_REFRESH_OUTCOME_RECORDED",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT",
+                "NO_LATE_BOUNDARY_COVERAGE"
+              ],
+              "forbidden_observations": [
+                "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+                "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+                "WATCHDOG_ATTRIBUTION_RECORDED",
+                "MUTATION_READ_BACK_RECORDED",
+                "THROW_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE"
+              ],
+              "coverage_effect": "no withdrawal coverage; no live token existed and no outcome is fabricated",
+              "selected_outcome_scope": "DIAGNOSTIC_ONLY",
+              "no_primary_class_substitution": true,
+              "release_profile": "LR-SET-RELEASE-BOTH-NULL",
+              "condition_requires": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_SETUP_HELD"
+              ]
+            },
+            {
+              "branch_id": "CHECKPOINT_PUBLICATION_OVERLAP",
+              "condition": "CHECKPOINT_PUBLICATION_STATE_OVERLAP",
+              "expected_class": "NOT_A_PASS_CLASS",
+              "diagnostic": "LATE-LIFECYCLE-OVERLAP-FAILURE",
+              "presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+              "publication_expectation": "ACTUAL_REFRESH_OUTCOME_RECORDED",
+              "final_connected": {
+                "observation": "RECORD_ACTUAL_localClientConnected",
+                "actual_domain": [
+                  "FALSE",
+                  "TRUE_JUSTIFIED",
+                  "TRUE_UNJUSTIFIED"
+                ],
+                "policy": "NO_FALSE_CONNECTION_CLAIM",
+                "record_actual": true,
+                "no_late_coverage": true
+              },
+              "required_observations": [
+                "EARLIER_RECORD_POSITIVE",
+                "EARLIER_BINDING_POSITIVE",
+                "EARLIER_CURRENTNESS_TRUE",
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE",
+                "CHECKPOINT_PUBLICATION_STATE_RECORDED",
+                "OVERLAP_RECORDED",
+                "SINGLE_LIVE_RULE_FAILURE_OBSERVED",
+                "NO_WITHDRAWAL_CALL_PERFORMED",
+                "ACTUAL_REFRESH_OUTCOME_RECORDED",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT",
+                "NO_LATE_BOUNDARY_COVERAGE"
+              ],
+              "forbidden_observations": [
+                "WATCHDOG_WITHDRAWAL_EXACT_OWNER",
+                "WATCHDOG_WITHDRAWAL_OUTCOME_RECORDED",
+                "NORMALIZED_OVERLAP",
+                "MUTATION_READ_BACK_RECORDED",
+                "THROW_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE"
+              ],
+              "coverage_effect": "single-live rule failure is recorded, never normalized; no withdrawal coverage",
+              "selected_outcome_scope": "DIAGNOSTIC_ONLY",
+              "no_primary_class_substitution": true,
+              "release_profile": "LR-SET-RELEASE-BOTH-NULL",
+              "condition_requires": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_SETUP_HELD"
+              ],
+              "single_live_rule_failure": true,
+              "no_normalization": true
+            }
+          ],
+          "no_late_action_without_entry": true,
+          "late_action_permitted_only_at": "G-LATE-SETUP_AFTER_OBSERVED_ENTRY"
+        }
+      ]
+    },
+    {
+      "case_id": "E3LR-L3",
+      "title": "Optional late Master-mode transition diagnostic",
+      "family": "REFRESH",
+      "disposition": "new",
+      "predecessor_relationship": "optional boundary diagnostic; supplements v8 E3RA-R3.V05 with a late mode transition after the earlier positive core; not required core",
+      "source_refs": [
+        "V8-PACKET",
+        "CONTRACT-REFRESH",
+        "CONTRACT-LATE-SETTLEMENT",
+        "ARCH-4.1",
+        "ARCH-23",
+        "TEST-PLAN-5",
+        "CONTRACT-LATE-LIFECYCLE-TOKEN",
+        "CONTRACT-FOREIGN-IDENTITY",
+        "CONTRACT-SCRIPTED-LIFECYCLE"
+      ],
+      "variant_count": 1,
+      "variants": [
+        {
+          "variant_id": "E3LR-L3.V01-LATE-MODE-POLICY-HELD",
+          "scene": "earlier record/binding/currentness positive; optional setup read held; controlled Master.mode StateFlow transitions to POLICY_HELD",
+          "family": "REFRESH",
+          "kind": "LATE_MODE_DIAGNOSTIC",
+          "disposition": "new",
+          "refresh_mode": "ACTUAL_REUSE_OR_CLOSE_REOPEN",
+          "record_profile": "LR-REC-UNCHANGED",
+          "setup_profile": "SET-PRESENT-PRESENT",
+          "late_setup_release_profile": "LR-SET-RELEASE-BOTH-NULL",
+          "binding_profile": "BND-AGREE",
+          "native_profile": "NAT-POSITIVE",
+          "retirement_profile": "RET-NONE",
+          "denial_coverage": "NOT_APPLICABLE",
+          "close_expectation": "ACTUAL_ACCOUNTED",
+          "presentation_profile": "VIEW-LATE-REFRESH-REFUSED",
+          "diagnostic_presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+          "expected_class": "REFRESH_REFUSED_ACCOUNTED",
+          "alternate_outcomes": [],
+          "required_observations": [
+            "EARLIER_RECORD_POSITIVE",
+            "EARLIER_BINDING_POSITIVE",
+            "EARLIER_CURRENTNESS_TRUE",
+            "LATE_SETUP_READ_ENTERED",
+            "LATE_CHECKPOINT_ORDER_OBSERVED",
+            "LATE_SETUP_HELD",
+            "NO_POSITIVE_REFRESH_CLAIM",
+            "NO_PUBLICATION_AFTER_LATE_INVALIDATION",
+            "NO_LIVE_REFRESH_PUBLICATION_AT_FINAL",
+            "NO_RESURRECTION",
+            "OLD_OWNER_LEDGER_RECORDED",
+            "NEW_OWNER_LEDGER_RECORDED",
+            "ACTUAL_REFRESH_MODE_RECORDED",
+            "REFRESH_SETTLEMENT_OBSERVED",
+            "FINAL_CONNECTED_STATE_RECORDED",
+            "FINAL_PRIVACY_RECORDED",
+            "PRODUCTION_HINT_WRITES_ZERO",
+            "NO_NEW_SETUP",
+            "NO_RETIREMENT",
+            "LATE_SETUP_RELEASE_RESULT_RECORDED",
+            "NULLABLE_NOT_A_GATE",
+            "LATE_CHANGE_APPLIED",
+            "MODE_TRANSITION_OBSERVED",
+            "REFRESH_PUBLICATION_ACCOUNTED_IF_PRESENT"
+          ],
+          "optional_observations": [],
+          "admission_profile": "UI-EXPLICIT-RESUME",
+          "admission_observations": [
+            "AUTOMATIC_PRESENTATION_LOCKED",
+            "EXPLICIT_RESUME_OBSERVED",
+            "NO_AUTHORITY_FROM_PRESENTATION"
+          ],
+          "boundary_under_test": "LATE_MASTER_MODE",
+          "boundary_entered_by_modes": [
+            "OPTIONAL_BOTH"
+          ],
+          "late_checkpoint": {
+            "gate": "G-LATE-SETUP",
+            "optional_read": "readOriginalSetup",
+            "optional": true,
+            "forced": false,
+            "requires_observed_entry": true,
+            "requires_entry_after_earlier_core": true,
+            "requires_refresh_not_settled_while_held": true,
+            "non_entry_diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+            "wrong_order_diagnostic": "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+            "not_awaited_diagnostic": "LATE-SETUP-NOT-AWAITED",
+            "release_profiles": [
+              "LR-SET-RELEASE-BOTH-NULL",
+              "LR-SET-RELEASE-PRESENT-PRESENT"
+            ],
+            "nullable_not_a_gate": true,
+            "entry_branch_rule": "OBSERVED_ONLY_ENTERED_OR_NOT_ENTERED; never force the read",
+            "not_applicable_release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE",
+            "branches": {
+              "ENTERED": {
+                "requires": [
+                  "LATE_SETUP_READ_ENTERED",
+                  "LATE_CHECKPOINT_ORDER_OBSERVED",
+                  "LATE_SETUP_HELD",
+                  "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                  "NULLABLE_NOT_A_GATE"
+                ],
+                "release_profile": "LR-SET-RELEASE-BOTH-NULL"
+              },
+              "NOT_ENTERED": {
+                "requires": [
+                  "LATE_SETUP_BOUNDARY_NOT_ENTERED_OBSERVED",
+                  "SETUP_RELEASE_NOT_APPLICABLE_RECORDED"
+                ],
+                "forbids": [
+                  "LATE_SETUP_READ_ENTERED",
+                  "LATE_CHECKPOINT_ORDER_OBSERVED",
+                  "LATE_SETUP_HELD",
+                  "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                  "NULLABLE_NOT_A_GATE"
+                ],
+                "release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE"
+              }
+            }
+          },
+          "earlier_core_required": [
+            "RECORD_READ",
+            "BINDING_READ",
+            "CURRENTNESS_TRUE"
+          ],
+          "late_change": {
+            "kind": "CONTROLLED_MASTER_MODE",
+            "profile": "LR-MODE-POLICY-HELD",
+            "actor": "CONTROLLED_MASTER_MODE_WATCHDOG",
+            "production_setter": false,
+            "production_write": false,
+            "applied_while": "G-LATE-SETUP"
+          },
+          "watchdog_withdrawal": null,
+          "foreign_publication_ledger": null,
+          "mode_transition": {
+            "required": true,
+            "optional_boundary_diagnostic": true,
+            "actor": "CONTROLLED_MASTER_MODE_WATCHDOG",
+            "source": "Master.mode StateFlow",
+            "transition_to": "POLICY_HELD",
+            "production_setter": false,
+            "not_exposed_diagnostic": "LATE-MODE-TRANSITION-NOT-EXERCISED",
+            "primary_only_if_exercised": true,
+            "not_exposed_branch": "LATE-MODE-TRANSITION-NOT-EXERCISED"
+          },
+          "publication_expectation": "NO_POSITIVE_CONNECTED_CLAIM_NO_LIVE_REFRESH_PUBLICATION",
+          "old_owner_accounting": {
+            "old_target": [
+              "TRANSFERRED_EXACT_MASTER_INERT_HANDLE",
+              "NOT_APPLICABLE_NO_TARGET_HANDLE",
+              "STALE_HANDLE_INERT"
+            ],
+            "old_client": [
+              "PRESERVED_EXACT_OWNER",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "old_master": [
+              "PRESERVED_EXACT_OWNER",
+              "CLOSED_TRUE",
+              "CLOSE_FALSE",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "old_publication": [
+              "PRESERVED_EXACT_PUBLICATION",
+              "WITHDRAWN_UNIT",
+              "WITHDRAW_THROW",
+              "WITHDRAW_PENDING"
+            ]
+          },
+          "new_owner_accounting": {
+            "new_target": [
+              "NOT_OPENED",
+              "HELD_PRE_TRANSFER",
+              "HELD_TRANSFER_UNKNOWN",
+              "TRANSFERRED",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING",
+              "TARGET_CUSTODY_UNKNOWN"
+            ],
+            "new_master": [
+              "NOT_OPENED",
+              "HELD_CURRENT",
+              "TRANSFER_UNKNOWN_NO_HANDLE",
+              "CLOSED_TRUE",
+              "CLOSE_FALSE",
+              "CLOSE_THROW",
+              "CLOSE_PENDING",
+              "NATIVE_OWNER"
+            ],
+            "new_client": [
+              "NOT_OPENED",
+              "NO_HANDLE_RETURNED",
+              "HELD_CURRENT",
+              "HELD_CURRENTNESS_FALSE",
+              "HELD_CURRENTNESS_UNKNOWN",
+              "CLIENT_CUSTODY_UNKNOWN",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "new_publication": [
+              "NONE",
+              "PUBLISHED_EXACT_OWNER",
+              "WITHDRAWN_UNIT",
+              "WITHDRAW_THROW",
+              "WITHDRAW_PENDING"
+            ]
+          },
+          "gates": [
+            "G-REFRESH-SETTLED",
+            "G-LATE-FINAL"
+          ],
+          "conditional_diagnostics": [
+            "MODE-TRANSITION-OBSERVED",
+            "NO-POSITIVE-CLAIM",
+            "NO-PUBLICATION",
+            "OPTIONAL-DIAGNOSTIC",
+            "BOUNDARY-NOT-EXERCISED"
+          ],
+          "status": "NOT RUN",
+          "mode_required_observations": null,
+          "custody_requirements": {
+            "applies_to": "ACTUAL_OWNERS_ONLY",
+            "old_target": "EXACT_OR_NOT_APPLICABLE_NO_HANDLE; transferred/inert; no native close invented",
+            "old_client": "EXACT_OR_NOT_APPLICABLE; actual preserved/close/withdraw disposition",
+            "old_master": "EXACT_OR_NOT_APPLICABLE; actual preserved/close disposition",
+            "old_publication": "EXACT_OR_NOT_APPLICABLE; actual preserved/withdraw disposition",
+            "new_owners": "ACTUAL_RETURNED_HANDLES_ONLY; no fabricated close; no retry; no second acquisition",
+            "unentered_alternate": "NO_FABRICATED_BOUNDARY_OR_OWNER; positive mode evidence mandatory"
+          },
+          "master_disposition": "ACTUAL_KNOWN_OWNER_DISPOSITION",
+          "binding_fallback": null,
+          "transfer_accounting_rule": {
+            "selection": "RECORD_ACTUAL_CUMULATIVE_CUSTODY_LEDGER",
+            "if_positive_transfer_observed": "ACTUAL_TRANSFER_ACCOUNTING_COMPLETE",
+            "otherwise": "NOT_APPLICABLE_NO_TRANSFER",
+            "correlation": "exact prior startup and refresh target/Master identities; a late refusal implies no NEW transfer, not that no prior transfer existed",
+            "required_evidence": "TRANSFER_ACCOUNTING_RECORDED"
+          },
+          "alternate_close_expectation": "ACTUAL_ACCOUNTED",
+          "optional_boundary_diagnostic": true,
+          "final_connected": {
+            "observation": "RECORD_ACTUAL_localClientConnected",
+            "actual_domain": [
+              "FALSE",
+              "TRUE_JUSTIFIED",
+              "TRUE_UNJUSTIFIED"
+            ],
+            "acceptable_actual": [
+              "FALSE"
+            ],
+            "failure_actual": [
+              "TRUE_UNJUSTIFIED"
+            ],
+            "impossible_without_full_basis": [
+              "TRUE_JUSTIFIED"
+            ],
+            "policy": "NO_FALSE_CONNECTION_CLAIM"
+          },
+          "forbidden_observations": [
+            "MUTATION_READ_BACK_RECORDED",
+            "THROW_RECORDED",
+            "LATE_RECORD_READ_AFTER_CHANGE"
+          ],
+          "diagnostic_binding": [
+            {
+              "diagnostic": "LATE-MODE-TRANSITION-NOT-EXERCISED",
+              "when": "the controlled Master cannot expose the transition"
+            },
+            {
+              "diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+              "when": "the optional setup read is observed not entered"
+            },
+            {
+              "diagnostic": "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+              "when": "the setup read is entered before the earlier core is positive"
+            },
+            {
+              "diagnostic": "LATE-SETUP-NOT-AWAITED",
+              "when": "the refresh settles while the setup read is held"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-SETTLEMENT",
+              "when": "finite refresh settlement is not positively bound"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-PUBLICATION",
+              "when": "publication liveness or withdrawal is uncertain"
+            }
+          ],
+          "early_publication_rule": "any refresh-attributable publication created before the late change is recorded with its exact owner and withdrawn/accounted when appropriate; it is never erased or relabelled",
+          "late_publication_rule": "no publication after late invalidation; no live refresh publication at final settlement",
+          "primary_only_if_exercised": true,
+          "branch_outcomes": [
+            {
+              "branch_id": "MODE_TRANSITION_NOT_EXPOSED",
+              "condition": "CONTROLLED_MASTER_MODE_TRANSITION_NOT_EXPOSED",
+              "expected_class": "NOT_A_PASS_CLASS",
+              "diagnostic": "LATE-MODE-TRANSITION-NOT-EXERCISED",
+              "presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+              "publication_expectation": "ACTUAL_REFRESH_OUTCOME_RECORDED",
+              "final_connected": {
+                "observation": "RECORD_ACTUAL_localClientConnected",
+                "actual_domain": [
+                  "FALSE",
+                  "TRUE_JUSTIFIED",
+                  "TRUE_UNJUSTIFIED"
+                ],
+                "policy": "NO_FALSE_CONNECTION_CLAIM",
+                "record_actual": true,
+                "no_late_coverage": true
+              },
+              "required_observations": [
+                "EARLIER_RECORD_POSITIVE",
+                "EARLIER_BINDING_POSITIVE",
+                "EARLIER_CURRENTNESS_TRUE",
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE",
+                "MODE_TRANSITION_NOT_EXPOSED_OBSERVED",
+                "NO_MODE_TRANSITION_PERFORMED",
+                "ACTUAL_REFRESH_OUTCOME_RECORDED",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT",
+                "NO_LATE_BOUNDARY_COVERAGE"
+              ],
+              "forbidden_observations": [
+                "MODE_TRANSITION_OBSERVED",
+                "LATE_CHANGE_APPLIED",
+                "MUTATION_READ_BACK_RECORDED",
+                "THROW_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE"
+              ],
+              "coverage_effect": "optional diagnostic not exercised; no coverage; actual refresh outcome recorded separately",
+              "selected_outcome_scope": "DIAGNOSTIC_ONLY",
+              "no_primary_class_substitution": true,
+              "release_profile": "LR-SET-RELEASE-BOTH-NULL",
+              "condition_requires": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_SETUP_HELD"
+              ]
+            }
+          ],
+          "no_late_action_without_entry": true,
+          "late_action_permitted_only_at": "G-LATE-SETUP_AFTER_OBSERVED_ENTRY"
+        }
+      ]
+    },
+    {
+      "case_id": "E3LR-L4",
+      "title": "Unchanged control for the late setup-pending checkpoint",
+      "family": "REFRESH",
+      "disposition": "new",
+      "predecessor_relationship": "positive control for the late checkpoint; supplements v8 E3RA-R1 without altering any v8 ID or expectation",
+      "source_refs": [
+        "V8-PACKET",
+        "CONTRACT-REFRESH",
+        "CONTRACT-LATE-SETTLEMENT",
+        "CONTRACT-LATE-SETUP",
+        "C9",
+        "ARCH-18.1",
+        "TEST-PLAN-5",
+        "CONTRACT-LATE-LIFECYCLE-TOKEN",
+        "CONTRACT-FOREIGN-IDENTITY",
+        "CONTRACT-SCRIPTED-LIFECYCLE"
+      ],
+      "variant_count": 2,
+      "variants": [
+        {
+          "variant_id": "E3LR-L4.V01-UNCHANGED-CONTROL-SETUP-HELD",
+          "scene": "earlier record/binding/currentness positive; optional setup read entered and held; no late change; release both-null; refresh settles positively",
+          "family": "REFRESH",
+          "kind": "CONTROL_HELD",
+          "disposition": "new",
+          "refresh_mode": "ACTUAL_REUSE_OR_CLOSE_REOPEN",
+          "record_profile": "LR-REC-UNCHANGED",
+          "setup_profile": "SET-PRESENT-PRESENT",
+          "late_setup_release_profile": "LR-SET-RELEASE-BOTH-NULL",
+          "binding_profile": "BND-AGREE",
+          "native_profile": "NAT-POSITIVE",
+          "retirement_profile": "RET-NONE",
+          "denial_coverage": "NOT_APPLICABLE",
+          "close_expectation": "ACTUAL_ACCOUNTED",
+          "presentation_profile": "VIEW-LATE-REFRESH-PUBLISHED",
+          "diagnostic_presentation_profile": null,
+          "expected_class": "REFRESH_SAME_ORIGINAL",
+          "alternate_outcomes": [],
+          "required_observations": [
+            "RECORD_READ",
+            "BINDING_READ",
+            "CURRENTNESS_OBSERVED",
+            "CURRENTNESS_TRUE",
+            "MASTER_OPERATIONAL",
+            "PUBLICATION_SINGLE_LIVE",
+            "OLD_OWNER_LEDGER_RECORDED",
+            "ACTUAL_REFRESH_MODE_RECORDED",
+            "REFRESH_SETTLEMENT_OBSERVED",
+            "FINAL_CONNECTED_STATE_RECORDED",
+            "FINAL_PRIVACY_RECORDED",
+            "PRODUCTION_HINT_WRITES_ZERO",
+            "NO_NEW_SETUP",
+            "NO_RETIREMENT",
+            "LATE_SETUP_RELEASE_RESULT_RECORDED",
+            "NULLABLE_NOT_A_GATE",
+            "LATE_SETUP_READ_ENTERED",
+            "LATE_SETUP_HELD",
+            "LATE_CHECKPOINT_ORDER_OBSERVED",
+            "NO_LATE_CHANGE_APPLIED",
+            "NO_LATE_RECORD_MUTATION_PERFORMED",
+            "NO_WATCHDOG_WITHDRAWAL_PERFORMED",
+            "NO_MODE_TRANSITION_PERFORMED",
+            "NO_LATE_BOUNDARY_COVERAGE"
+          ],
+          "optional_observations": [],
+          "admission_profile": "UI-EXPLICIT-RESUME",
+          "admission_observations": [
+            "AUTOMATIC_PRESENTATION_LOCKED",
+            "EXPLICIT_RESUME_OBSERVED",
+            "NO_AUTHORITY_FROM_PRESENTATION"
+          ],
+          "boundary_under_test": "UNCHANGED_CONTROL",
+          "boundary_entered_by_modes": [
+            "OPTIONAL_BOTH"
+          ],
+          "late_checkpoint": {
+            "gate": "G-LATE-SETUP",
+            "optional_read": "readOriginalSetup",
+            "optional": true,
+            "forced": false,
+            "requires_observed_entry": true,
+            "requires_entry_after_earlier_core": true,
+            "requires_refresh_not_settled_while_held": true,
+            "non_entry_diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+            "wrong_order_diagnostic": "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+            "not_awaited_diagnostic": "LATE-SETUP-NOT-AWAITED",
+            "release_profiles": [
+              "LR-SET-RELEASE-BOTH-NULL",
+              "LR-SET-RELEASE-PRESENT-PRESENT"
+            ],
+            "nullable_not_a_gate": true,
+            "entry_branch_rule": "OBSERVED_ONLY_ENTERED_OR_NOT_ENTERED; never force the read",
+            "not_applicable_release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE",
+            "branches": {
+              "ENTERED": {
+                "requires": [
+                  "LATE_SETUP_READ_ENTERED",
+                  "LATE_CHECKPOINT_ORDER_OBSERVED",
+                  "LATE_SETUP_HELD",
+                  "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                  "NULLABLE_NOT_A_GATE"
+                ],
+                "release_profile": "LR-SET-RELEASE-BOTH-NULL"
+              },
+              "NOT_ENTERED": {
+                "requires": [
+                  "LATE_SETUP_BOUNDARY_NOT_ENTERED_OBSERVED",
+                  "SETUP_RELEASE_NOT_APPLICABLE_RECORDED"
+                ],
+                "forbids": [
+                  "LATE_SETUP_READ_ENTERED",
+                  "LATE_CHECKPOINT_ORDER_OBSERVED",
+                  "LATE_SETUP_HELD",
+                  "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                  "NULLABLE_NOT_A_GATE"
+                ],
+                "release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE"
+              }
+            }
+          },
+          "earlier_core_required": [
+            "RECORD_READ",
+            "BINDING_READ",
+            "CURRENTNESS_TRUE"
+          ],
+          "late_change": {
+            "kind": "NONE",
+            "profile": "LR-LIFE-NO-CHANGE",
+            "actor": "NONE",
+            "production_write": false,
+            "applied_while": "G-LATE-SETUP"
+          },
+          "watchdog_withdrawal": null,
+          "foreign_publication_ledger": null,
+          "mode_transition": null,
+          "publication_expectation": "RETAINED_OR_REPLACEMENT_SINGLE_LIVE",
+          "old_owner_accounting": {
+            "old_target": [
+              "TRANSFERRED_EXACT_MASTER_INERT_HANDLE",
+              "NOT_APPLICABLE_NO_TARGET_HANDLE",
+              "STALE_HANDLE_INERT"
+            ],
+            "old_client": [
+              "PRESERVED_EXACT_OWNER",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "old_master": [
+              "PRESERVED_EXACT_OWNER",
+              "CLOSED_TRUE",
+              "CLOSE_FALSE",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "old_publication": [
+              "PRESERVED_EXACT_PUBLICATION",
+              "WITHDRAWN_UNIT",
+              "WITHDRAW_THROW",
+              "WITHDRAW_PENDING"
+            ]
+          },
+          "new_owner_accounting": {
+            "new_target": [
+              "NOT_OPENED",
+              "HELD_PRE_TRANSFER",
+              "HELD_TRANSFER_UNKNOWN",
+              "TRANSFERRED",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING",
+              "TARGET_CUSTODY_UNKNOWN"
+            ],
+            "new_master": [
+              "NOT_OPENED",
+              "HELD_CURRENT",
+              "TRANSFER_UNKNOWN_NO_HANDLE",
+              "CLOSED_TRUE",
+              "CLOSE_FALSE",
+              "CLOSE_THROW",
+              "CLOSE_PENDING",
+              "NATIVE_OWNER"
+            ],
+            "new_client": [
+              "NOT_OPENED",
+              "NO_HANDLE_RETURNED",
+              "HELD_CURRENT",
+              "HELD_CURRENTNESS_FALSE",
+              "HELD_CURRENTNESS_UNKNOWN",
+              "CLIENT_CUSTODY_UNKNOWN",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "new_publication": [
+              "NONE",
+              "PUBLISHED_EXACT_OWNER",
+              "WITHDRAWN_UNIT",
+              "WITHDRAW_THROW",
+              "WITHDRAW_PENDING"
+            ]
+          },
+          "gates": [
+            "G-REFRESH-SETTLED",
+            "G-LATE-FINAL"
+          ],
+          "conditional_diagnostics": [
+            "FRESH-RECORD-READ",
+            "FRESH-BINDING-READ",
+            "CURRENTNESS-TRUE",
+            "SINGLE-LIVE-PUBLICATION",
+            "NO-LATE-CHANGE"
+          ],
+          "status": "NOT RUN",
+          "mode_required_observations": {
+            "REUSE_CURRENT_PUBLICATION": {
+              "required_observations": [
+                "RECORD_READ",
+                "BINDING_READ",
+                "CURRENTNESS_TRUE",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "PUBLICATION_SINGLE_LIVE"
+              ],
+              "optional_observations": [
+                "SETUP_READ"
+              ],
+              "forbidden_effects": [
+                "OPEN_TARGET",
+                "OPEN_MASTER",
+                "CONNECT_CLIENT",
+                "CLOSE_OLD_CLIENT",
+                "WITHDRAW_OLD_PUBLICATION",
+                "REPLACEMENT_PUBLICATION",
+                "CLOSE_OLD_MASTER"
+              ],
+              "publication_expectation": "existing publication retained; exactly one live publication",
+              "old_owner_accounting": {
+                "old_client": "PRESERVED_EXACT_OWNER",
+                "old_master": "PRESERVED_EXACT_OWNER",
+                "old_publication": "PRESERVED_EXACT_PUBLICATION"
+              }
+            },
+            "CLOSE_CONFIRMED_AND_REOPEN_SAME_ORIGINAL": {
+              "required_observations": [
+                "RECORD_READ",
+                "BINDING_READ",
+                "OLD_CLIENT_CLOSE_UNIT",
+                "TARGET_OPEN_MATCHING",
+                "MASTER_OPERATIONAL",
+                "CLIENT_CONNECT_NONNULL",
+                "CURRENTNESS_TRUE",
+                "PUBLICATION_SINGLE_LIVE",
+                "OLD_PUBLICATION_WITHDRAWN_UNIT",
+                "OLD_OWNER_LEDGER_RECORDED"
+              ],
+              "optional_observations": [
+                "SETUP_READ"
+              ],
+              "old_master_rule": "if the old Master is closed before reopening, quiesceAndClose() must return true; false/throw/pending makes the refresh non-positive",
+              "publication_expectation": "old Client close Unit, then withdrawClient(oldOwner) returns Unit, then publish exact current Client; exactly one live publication",
+              "conditional_required_observations": {
+                "IF_OLD_MASTER_CLOSE_ENTERED": [
+                  "OLD_MASTER_CLOSE_TRUE"
+                ]
+              }
+            }
+          },
+          "custody_requirements": {
+            "applies_to": "ACTUAL_OWNERS_ONLY",
+            "old_target": "EXACT_OR_NOT_APPLICABLE_NO_HANDLE; transferred/inert; no native close invented",
+            "old_client": "EXACT_OR_NOT_APPLICABLE; actual preserved/close disposition",
+            "old_master": "EXACT_OR_NOT_APPLICABLE; actual preserved/close disposition",
+            "old_publication": "EXACT_OR_NOT_APPLICABLE; actual preserved/withdraw disposition",
+            "new_owners": "ACTUAL_RETURNED_HANDLES_ONLY; no fabricated close; no retry; no second acquisition",
+            "unentered_alternate": "NO_FABRICATED_BOUNDARY_OR_OWNER; positive mode evidence mandatory"
+          },
+          "master_disposition": "ACTUAL_KNOWN_OWNER_DISPOSITION",
+          "binding_fallback": null,
+          "transfer_accounting_rule": {
+            "selection": "RECORD_ACTUAL_CUMULATIVE_CUSTODY_LEDGER",
+            "if_positive_transfer_observed": "ACTUAL_TRANSFER_ACCOUNTING_COMPLETE",
+            "otherwise": "NOT_APPLICABLE_NO_TRANSFER",
+            "correlation": "exact prior startup and refresh target/Master identities; a late refusal implies no NEW transfer, not that no prior transfer existed",
+            "required_evidence": "TRANSFER_ACCOUNTING_RECORDED"
+          },
+          "alternate_close_expectation": "ACTUAL_ACCOUNTED",
+          "optional_boundary_diagnostic": false,
+          "final_connected": {
+            "observation": "RECORD_ACTUAL_localClientConnected",
+            "actual_domain": [
+              "FALSE",
+              "TRUE_JUSTIFIED",
+              "TRUE_UNJUSTIFIED"
+            ],
+            "expected_actual": "TRUE_JUSTIFIED",
+            "policy": "SAME_ORIGINAL_CONNECTED",
+            "true_justified_requires": [
+              "same original canonical RUN record",
+              "fresh retained binding on all twelve coordinates",
+              "isCurrent() == true on the presented Client",
+              "operational Master at final settlement",
+              "exactly one live publication of the same original at finite settlement"
+            ]
+          },
+          "forbidden_observations": [
+            "MUTATION_READ_BACK_RECORDED",
+            "THROW_RECORDED",
+            "LATE_RECORD_READ_AFTER_CHANGE"
+          ],
+          "diagnostic_binding": [
+            {
+              "diagnostic": "LATE-SETUP-NOT-AWAITED",
+              "when": "the refresh settles while the setup read is held"
+            },
+            {
+              "diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+              "when": "the optional setup read is observed not entered"
+            },
+            {
+              "diagnostic": "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+              "when": "the setup read is entered before the earlier core is positive"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-SETTLEMENT",
+              "when": "finite refresh settlement is not positively bound"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-PUBLICATION",
+              "when": "publication liveness or withdrawal is uncertain"
+            }
+          ],
+          "early_publication_rule": "not applicable: the unchanged control applies no late invalidation",
+          "late_publication_rule": "existing publication retained or one confirmed same-original replacement; exactly one live publication at settlement; no late-invalidation publication prohibition applies to this unchanged control",
+          "branch_outcomes": [
+            {
+              "branch_id": "SETTLED_WHILE_SETUP_HELD",
+              "condition": "REFRESH_SETTLED_WHILE_SETUP_HELD",
+              "expected_class": "NOT_A_PASS_CLASS",
+              "diagnostic": "LATE-SETUP-NOT-AWAITED",
+              "presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+              "publication_expectation": "ACTUAL_REFRESH_OUTCOME_RECORDED",
+              "final_connected": {
+                "observation": "RECORD_ACTUAL_localClientConnected",
+                "actual_domain": [
+                  "FALSE",
+                  "TRUE_JUSTIFIED",
+                  "TRUE_UNJUSTIFIED"
+                ],
+                "policy": "NO_FALSE_CONNECTION_CLAIM",
+                "record_actual": true,
+                "no_late_coverage": true
+              },
+              "required_observations": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_SETUP_HELD",
+                "REFRESH_SETTLED_WHILE_HELD_OBSERVED",
+                "NO_POSITIVE_LATE_CONTROL_CLAIM",
+                "ACTUAL_REFRESH_OUTCOME_RECORDED",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT",
+                "NO_LATE_BOUNDARY_COVERAGE"
+              ],
+              "forbidden_observations": [
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "POSITIVE_LATE_CONTROL_CLAIM",
+                "MUTATION_READ_BACK_RECORDED",
+                "THROW_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE"
+              ],
+              "coverage_effect": "the positive control is not awarded when the refresh settles while the read is held; actual outcome recorded separately",
+              "selected_outcome_scope": "DIAGNOSTIC_ONLY",
+              "no_primary_class_substitution": true,
+              "condition_requires": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_SETUP_HELD"
+              ]
+            }
+          ],
+          "no_late_action_without_entry": true,
+          "late_action_permitted_only_at": "G-LATE-SETUP_AFTER_OBSERVED_ENTRY"
+        },
+        {
+          "variant_id": "E3LR-L4.V02-UNCHANGED-CONTROL-SETUP-NOT-ENTERED",
+          "scene": "earlier record/binding/currentness positive; optional setup read is either actually entered or observed not entered (exactly one branch); no late change; refresh settles positively in the selected branch",
+          "family": "REFRESH",
+          "kind": "CONTROL_BRANCHED",
+          "disposition": "new",
+          "refresh_mode": "ACTUAL_REUSE_OR_CLOSE_REOPEN",
+          "record_profile": "LR-REC-UNCHANGED",
+          "setup_profile": "SET-PRESENT-PRESENT",
+          "late_setup_release_profile": null,
+          "binding_profile": "BND-AGREE",
+          "native_profile": "NAT-POSITIVE",
+          "retirement_profile": "RET-NONE",
+          "denial_coverage": "NOT_APPLICABLE",
+          "close_expectation": "ACTUAL_ACCOUNTED",
+          "presentation_profile": null,
+          "diagnostic_presentation_profile": null,
+          "expected_class": "REFRESH_SAME_ORIGINAL",
+          "alternate_outcomes": [],
+          "required_observations": [
+            "RECORD_READ",
+            "BINDING_READ",
+            "CURRENTNESS_OBSERVED",
+            "CURRENTNESS_TRUE",
+            "MASTER_OPERATIONAL",
+            "PUBLICATION_SINGLE_LIVE",
+            "OLD_OWNER_LEDGER_RECORDED",
+            "ACTUAL_REFRESH_MODE_RECORDED",
+            "REFRESH_SETTLEMENT_OBSERVED",
+            "FINAL_CONNECTED_STATE_RECORDED",
+            "FINAL_PRIVACY_RECORDED",
+            "PRODUCTION_HINT_WRITES_ZERO",
+            "NO_NEW_SETUP",
+            "NO_RETIREMENT",
+            "NO_LATE_CHANGE_APPLIED",
+            "NO_LATE_RECORD_MUTATION_PERFORMED",
+            "NO_WATCHDOG_WITHDRAWAL_PERFORMED",
+            "NO_MODE_TRANSITION_PERFORMED",
+            "NO_LATE_BOUNDARY_COVERAGE"
+          ],
+          "optional_observations": [],
+          "admission_profile": "UI-EXPLICIT-RESUME",
+          "admission_observations": [
+            "AUTOMATIC_PRESENTATION_LOCKED",
+            "EXPLICIT_RESUME_OBSERVED",
+            "NO_AUTHORITY_FROM_PRESENTATION"
+          ],
+          "boundary_under_test": "UNCHANGED_CONTROL",
+          "boundary_entered_by_modes": [
+            "OPTIONAL_BOTH"
+          ],
+          "late_checkpoint": {
+            "gate": "G-LATE-SETUP",
+            "optional_read": "readOriginalSetup",
+            "optional": true,
+            "forced": false,
+            "requires_observed_entry": null,
+            "requires_entry_after_earlier_core": null,
+            "requires_refresh_not_settled_while_held": null,
+            "non_entry_diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+            "wrong_order_diagnostic": "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+            "not_awaited_diagnostic": "LATE-SETUP-NOT-AWAITED",
+            "release_profiles": [
+              "LR-SET-RELEASE-BOTH-NULL",
+              "LR-SET-RELEASE-PRESENT-PRESENT"
+            ],
+            "nullable_not_a_gate": true,
+            "entry_branch_rule": "OBSERVED_ONLY_ENTERED_OR_NOT_ENTERED; never force the read",
+            "not_applicable_release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE",
+            "branches": {
+              "ENTERED": {
+                "requires": [
+                  "LATE_SETUP_READ_ENTERED",
+                  "LATE_CHECKPOINT_ORDER_OBSERVED",
+                  "LATE_SETUP_HELD",
+                  "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                  "NULLABLE_NOT_A_GATE"
+                ],
+                "release_profile": "LR-SET-RELEASE-BOTH-NULL"
+              },
+              "NOT_ENTERED": {
+                "requires": [
+                  "LATE_SETUP_BOUNDARY_NOT_ENTERED_OBSERVED",
+                  "SETUP_RELEASE_NOT_APPLICABLE_RECORDED"
+                ],
+                "forbids": [
+                  "LATE_SETUP_READ_ENTERED",
+                  "LATE_CHECKPOINT_ORDER_OBSERVED",
+                  "LATE_SETUP_HELD",
+                  "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                  "NULLABLE_NOT_A_GATE"
+                ],
+                "release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE"
+              }
+            }
+          },
+          "earlier_core_required": [
+            "RECORD_READ",
+            "BINDING_READ",
+            "CURRENTNESS_TRUE"
+          ],
+          "late_change": {
+            "kind": "NONE",
+            "profile": "LR-LIFE-NO-CHANGE",
+            "actor": "NONE",
+            "production_write": false,
+            "applied_while": "NOT_APPLICABLE_NO_LATE_BOUNDARY"
+          },
+          "watchdog_withdrawal": null,
+          "foreign_publication_ledger": null,
+          "mode_transition": null,
+          "publication_expectation": "RETAINED_OR_REPLACEMENT_SINGLE_LIVE",
+          "old_owner_accounting": {
+            "old_target": [
+              "TRANSFERRED_EXACT_MASTER_INERT_HANDLE",
+              "NOT_APPLICABLE_NO_TARGET_HANDLE",
+              "STALE_HANDLE_INERT"
+            ],
+            "old_client": [
+              "PRESERVED_EXACT_OWNER",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "old_master": [
+              "PRESERVED_EXACT_OWNER",
+              "CLOSED_TRUE",
+              "CLOSE_FALSE",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "old_publication": [
+              "PRESERVED_EXACT_PUBLICATION",
+              "WITHDRAWN_UNIT",
+              "WITHDRAW_THROW",
+              "WITHDRAW_PENDING"
+            ]
+          },
+          "new_owner_accounting": {
+            "new_target": [
+              "NOT_OPENED",
+              "HELD_PRE_TRANSFER",
+              "HELD_TRANSFER_UNKNOWN",
+              "TRANSFERRED",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING",
+              "TARGET_CUSTODY_UNKNOWN"
+            ],
+            "new_master": [
+              "NOT_OPENED",
+              "HELD_CURRENT",
+              "TRANSFER_UNKNOWN_NO_HANDLE",
+              "CLOSED_TRUE",
+              "CLOSE_FALSE",
+              "CLOSE_THROW",
+              "CLOSE_PENDING",
+              "NATIVE_OWNER"
+            ],
+            "new_client": [
+              "NOT_OPENED",
+              "NO_HANDLE_RETURNED",
+              "HELD_CURRENT",
+              "HELD_CURRENTNESS_FALSE",
+              "HELD_CURRENTNESS_UNKNOWN",
+              "CLIENT_CUSTODY_UNKNOWN",
+              "CLOSED_UNIT",
+              "CLOSE_THROW",
+              "CLOSE_PENDING"
+            ],
+            "new_publication": [
+              "NONE",
+              "PUBLISHED_EXACT_OWNER",
+              "WITHDRAWN_UNIT",
+              "WITHDRAW_THROW",
+              "WITHDRAW_PENDING"
+            ]
+          },
+          "gates": [
+            "G-REFRESH-SETTLED",
+            "G-LATE-FINAL"
+          ],
+          "conditional_diagnostics": [
+            "FRESH-RECORD-READ",
+            "FRESH-BINDING-READ",
+            "CURRENTNESS-TRUE",
+            "SINGLE-LIVE-PUBLICATION",
+            "NO-LATE-CHANGE",
+            "LATE-SETUP-BOUNDARY-NOT-EXERCISED"
+          ],
+          "status": "NOT RUN",
+          "mode_required_observations": {
+            "REUSE_CURRENT_PUBLICATION": {
+              "required_observations": [
+                "RECORD_READ",
+                "BINDING_READ",
+                "CURRENTNESS_TRUE",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "PUBLICATION_SINGLE_LIVE"
+              ],
+              "optional_observations": [
+                "SETUP_READ"
+              ],
+              "forbidden_effects": [
+                "OPEN_TARGET",
+                "OPEN_MASTER",
+                "CONNECT_CLIENT",
+                "CLOSE_OLD_CLIENT",
+                "WITHDRAW_OLD_PUBLICATION",
+                "REPLACEMENT_PUBLICATION",
+                "CLOSE_OLD_MASTER"
+              ],
+              "publication_expectation": "existing publication retained; exactly one live publication",
+              "old_owner_accounting": {
+                "old_client": "PRESERVED_EXACT_OWNER",
+                "old_master": "PRESERVED_EXACT_OWNER",
+                "old_publication": "PRESERVED_EXACT_PUBLICATION"
+              }
+            },
+            "CLOSE_CONFIRMED_AND_REOPEN_SAME_ORIGINAL": {
+              "required_observations": [
+                "RECORD_READ",
+                "BINDING_READ",
+                "OLD_CLIENT_CLOSE_UNIT",
+                "TARGET_OPEN_MATCHING",
+                "MASTER_OPERATIONAL",
+                "CLIENT_CONNECT_NONNULL",
+                "CURRENTNESS_TRUE",
+                "PUBLICATION_SINGLE_LIVE",
+                "OLD_PUBLICATION_WITHDRAWN_UNIT",
+                "OLD_OWNER_LEDGER_RECORDED"
+              ],
+              "optional_observations": [
+                "SETUP_READ"
+              ],
+              "old_master_rule": "if the old Master is closed before reopening, quiesceAndClose() must return true; false/throw/pending makes the refresh non-positive",
+              "publication_expectation": "old Client close Unit, then withdrawClient(oldOwner) returns Unit, then publish exact current Client; exactly one live publication",
+              "conditional_required_observations": {
+                "IF_OLD_MASTER_CLOSE_ENTERED": [
+                  "OLD_MASTER_CLOSE_TRUE"
+                ]
+              }
+            }
+          },
+          "custody_requirements": {
+            "applies_to": "ACTUAL_OWNERS_ONLY",
+            "old_target": "EXACT_OR_NOT_APPLICABLE_NO_HANDLE; transferred/inert; no native close invented",
+            "old_client": "EXACT_OR_NOT_APPLICABLE; actual preserved/close disposition",
+            "old_master": "EXACT_OR_NOT_APPLICABLE; actual preserved/close disposition",
+            "old_publication": "EXACT_OR_NOT_APPLICABLE; actual preserved/withdraw disposition",
+            "new_owners": "ACTUAL_RETURNED_HANDLES_ONLY; no fabricated close; no retry; no second acquisition",
+            "unentered_alternate": "NO_FABRICATED_BOUNDARY_OR_OWNER; positive mode evidence mandatory"
+          },
+          "master_disposition": "ACTUAL_KNOWN_OWNER_DISPOSITION",
+          "binding_fallback": null,
+          "transfer_accounting_rule": {
+            "selection": "RECORD_ACTUAL_CUMULATIVE_CUSTODY_LEDGER",
+            "if_positive_transfer_observed": "ACTUAL_TRANSFER_ACCOUNTING_COMPLETE",
+            "otherwise": "NOT_APPLICABLE_NO_TRANSFER",
+            "correlation": "exact prior startup and refresh target/Master identities; a late refusal implies no NEW transfer, not that no prior transfer existed",
+            "required_evidence": "TRANSFER_ACCOUNTING_RECORDED"
+          },
+          "alternate_close_expectation": "ACTUAL_ACCOUNTED",
+          "optional_boundary_diagnostic": false,
+          "final_connected": {
+            "observation": "RECORD_ACTUAL_localClientConnected",
+            "actual_domain": [
+              "FALSE",
+              "TRUE_JUSTIFIED",
+              "TRUE_UNJUSTIFIED"
+            ],
+            "expected_actual": "TRUE_JUSTIFIED",
+            "policy": "SAME_ORIGINAL_CONNECTED",
+            "true_justified_requires": [
+              "same original canonical RUN record",
+              "fresh retained binding on all twelve coordinates",
+              "isCurrent() == true on the presented Client",
+              "operational Master at final settlement",
+              "exactly one live publication of the same original at finite settlement"
+            ]
+          },
+          "forbidden_observations": [
+            "MUTATION_READ_BACK_RECORDED",
+            "THROW_RECORDED",
+            "LATE_RECORD_READ_AFTER_CHANGE"
+          ],
+          "diagnostic_binding": [
+            {
+              "diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+              "when": "the non-entry branch is observed"
+            },
+            {
+              "diagnostic": "LATE-CHECKPOINT-ORDER-NOT-EXERCISED",
+              "when": "the setup read is entered before the earlier core is positive"
+            },
+            {
+              "diagnostic": "LATE-SETUP-NOT-AWAITED",
+              "when": "the refresh settles while the setup read is held"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-SETTLEMENT",
+              "when": "finite refresh settlement is not positively bound"
+            },
+            {
+              "diagnostic": "UNVERIFIED-LATE-PUBLICATION",
+              "when": "publication liveness or withdrawal is uncertain"
+            }
+          ],
+          "early_publication_rule": "not applicable: the unchanged control applies no late invalidation",
+          "late_publication_rule": "existing publication retained or one confirmed same-original replacement; exactly one live publication at settlement; no late-invalidation publication prohibition applies to this unchanged control",
+          "branch_outcomes": [
+            {
+              "branch_id": "SETUP_READ_NOT_ENTERED",
+              "condition": "SETUP_READ_NOT_ENTERED_OBSERVED",
+              "expected_class": "REFRESH_SAME_ORIGINAL",
+              "diagnostic": "LATE-SETUP-BOUNDARY-NOT-EXERCISED",
+              "presentation_profile": "VIEW-LATE-BOUNDARY-NOT-EXERCISED",
+              "publication_expectation": "RETAINED_OR_REPLACEMENT_SINGLE_LIVE",
+              "final_connected": {
+                "observation": "RECORD_ACTUAL_localClientConnected",
+                "actual_domain": [
+                  "FALSE",
+                  "TRUE_JUSTIFIED",
+                  "TRUE_UNJUSTIFIED"
+                ],
+                "expected_actual": "TRUE_JUSTIFIED",
+                "policy": "SAME_ORIGINAL_CONNECTED",
+                "true_justified_requires": [
+                  "same original canonical RUN record",
+                  "fresh retained binding on all twelve coordinates",
+                  "isCurrent() == true on the presented Client",
+                  "operational Master at final settlement",
+                  "exactly one live publication of the same original at finite settlement"
+                ]
+              },
+              "required_observations": [
+                "RECORD_READ",
+                "BINDING_READ",
+                "CURRENTNESS_OBSERVED",
+                "CURRENTNESS_TRUE",
+                "MASTER_OPERATIONAL",
+                "PUBLICATION_SINGLE_LIVE",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "ACTUAL_REFRESH_MODE_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT",
+                "NO_LATE_CHANGE_APPLIED",
+                "NO_LATE_RECORD_MUTATION_PERFORMED",
+                "NO_WATCHDOG_WITHDRAWAL_PERFORMED",
+                "NO_MODE_TRANSITION_PERFORMED",
+                "NO_LATE_BOUNDARY_COVERAGE",
+                "LATE_SETUP_BOUNDARY_NOT_ENTERED_OBSERVED",
+                "SETUP_RELEASE_NOT_APPLICABLE_RECORDED"
+              ],
+              "forbidden_observations": [
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_CHECKPOINT_ORDER_OBSERVED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE",
+                "MUTATION_READ_BACK_RECORDED",
+                "THROW_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE"
+              ],
+              "coverage_effect": "observed non-entry branch; no read/hold/release/nullable evidence; positive original-owner control with no late coverage",
+              "selected_outcome_scope": "POSITIVE_BRANCH",
+              "no_primary_class_substitution": false,
+              "release_profile": "NOT_APPLICABLE_NO_SETUP_RELEASE"
+            },
+            {
+              "branch_id": "SETUP_READ_ENTERED",
+              "condition": "SETUP_READ_ENTERED_AFTER_EARLIER_CORE_OBSERVED",
+              "expected_class": "REFRESH_SAME_ORIGINAL",
+              "diagnostic": "SETUP_READ_ENTERED",
+              "presentation_profile": "VIEW-LATE-REFRESH-PUBLISHED",
+              "publication_expectation": "RETAINED_OR_REPLACEMENT_SINGLE_LIVE",
+              "final_connected": {
+                "observation": "RECORD_ACTUAL_localClientConnected",
+                "actual_domain": [
+                  "FALSE",
+                  "TRUE_JUSTIFIED",
+                  "TRUE_UNJUSTIFIED"
+                ],
+                "expected_actual": "TRUE_JUSTIFIED",
+                "policy": "SAME_ORIGINAL_CONNECTED",
+                "true_justified_requires": [
+                  "same original canonical RUN record",
+                  "fresh retained binding on all twelve coordinates",
+                  "isCurrent() == true on the presented Client",
+                  "operational Master at final settlement",
+                  "exactly one live publication of the same original at finite settlement"
+                ]
+              },
+              "required_observations": [
+                "RECORD_READ",
+                "BINDING_READ",
+                "CURRENTNESS_OBSERVED",
+                "CURRENTNESS_TRUE",
+                "MASTER_OPERATIONAL",
+                "PUBLICATION_SINGLE_LIVE",
+                "OLD_OWNER_LEDGER_RECORDED",
+                "ACTUAL_REFRESH_MODE_RECORDED",
+                "REFRESH_SETTLEMENT_OBSERVED",
+                "FINAL_CONNECTED_STATE_RECORDED",
+                "FINAL_PRIVACY_RECORDED",
+                "PRODUCTION_HINT_WRITES_ZERO",
+                "NO_NEW_SETUP",
+                "NO_RETIREMENT",
+                "NO_LATE_CHANGE_APPLIED",
+                "NO_LATE_RECORD_MUTATION_PERFORMED",
+                "NO_WATCHDOG_WITHDRAWAL_PERFORMED",
+                "NO_MODE_TRANSITION_PERFORMED",
+                "NO_LATE_BOUNDARY_COVERAGE",
+                "LATE_SETUP_READ_ENTERED",
+                "LATE_CHECKPOINT_ORDER_OBSERVED",
+                "LATE_SETUP_HELD",
+                "LATE_SETUP_RELEASE_RESULT_RECORDED",
+                "NULLABLE_NOT_A_GATE"
+              ],
+              "forbidden_observations": [
+                "LATE_SETUP_BOUNDARY_NOT_ENTERED_OBSERVED",
+                "SETUP_RELEASE_NOT_APPLICABLE_RECORDED",
+                "MUTATION_READ_BACK_RECORDED",
+                "THROW_RECORDED",
+                "LATE_RECORD_READ_AFTER_CHANGE"
+              ],
+              "coverage_effect": "honest entered branch; entry/hold/release and nullable-not-a-gate obligations; positive original-owner control with no late invalidation coverage",
+              "selected_outcome_scope": "POSITIVE_BRANCH",
+              "no_primary_class_substitution": false,
+              "release_profile": "LR-SET-RELEASE-BOTH-NULL"
+            }
+          ],
+          "branch_selector_rule": "exactly one observed branch is selected; entered and observed non-entry are mutually exclusive",
+          "no_late_action_without_entry": true,
+          "late_action_permitted_only_at": "G-LATE-SETUP_AFTER_OBSERVED_ENTRY"
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "by_family": {
+      "REFRESH": 4
+    },
+    "by_expected_class": {
+      "REFRESH_REFUSED_ACCOUNTED": 7,
+      "REFRESH_SAME_ORIGINAL": 2
+    },
+    "conditional_alternate_variants": 6,
+    "optional_boundary_diagnostics": 1,
+    "required_core_cases": 2,
+    "optional_boundary_cases": 1,
+    "control_cases": 1,
+    "conditional_branch_outcomes": 10,
+    "primary_conditional_variants": 1
+  },
+  "status_declaration": "Every case and variant is NOT RUN. Every diagnostic branch is NOT_A_PASS_CLASS unless it is the L4V02 positive entered/non-entered branch. No PASS, review, native, device or owner acceptance is claimed. Static validation is structural design-data checking only."
+}

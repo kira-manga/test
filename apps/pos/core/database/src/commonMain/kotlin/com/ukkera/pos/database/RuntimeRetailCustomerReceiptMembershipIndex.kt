@@ -24,7 +24,9 @@ internal class RuntimeRetailCustomerReceiptMembershipBuilder private constructor
     private val classifier: RuntimeRetailCustomerReceiptEventClassifier,
 ) {
     private var finished = false
-    val count: Long get() = index.count
+    private var incremental = false
+    private val pending = ArrayList<BuildingReceipt>()
+    val count: Long get() = index.count + pending.size
 
     internal fun requireClassifier(actual: RuntimeRetailCustomerReceiptEventClassifier) {
         check(classifier === actual)
@@ -32,13 +34,25 @@ internal class RuntimeRetailCustomerReceiptMembershipBuilder private constructor
 
     suspend fun append(saleId: DomainId, locator: RuntimeRetailCustomerReceiptEventLocator) {
         check(!finished)
-        index.appendBuilding(saleId, locator)
+        currentCoroutineContext().ensureActive()
+        val memory = index.sharedMemory
+        if (incremental || pending.size == RuntimeRetailCustomerReceiptMembershipTree.BUILD_LIMIT ||
+            BUILD_BUFFER_BYTES > RuntimeHistoryColdMemory.MAX_BYTES - memory.retainedBytes) {
+            flush()
+            incremental = true
+            index.appendBuilding(saleId, locator)
+            return
+        }
+        memory.reserve(BUILD_BUFFER_BYTES)
+        try { pending += BuildingReceipt(saleId, locator) }
+        catch (failure: Throwable) { memory.release(BUILD_BUFFER_BYTES); throw failure }
     }
 
     /** Actually closes every independently owned DATA handle before the original read can
      * close. The root remains live DATA; it is never reconstructed from a parked file. */
     suspend fun finish(): RuntimeRetailCustomerReceiptMembershipSeed {
         check(!finished)
+        flush()
         index.parkBuiltProjection()
         finished = true
         return RuntimeRetailCustomerReceiptMembershipSeed(classifier, index.scope, index.sourceRecordDigest, index)
@@ -46,9 +60,22 @@ internal class RuntimeRetailCustomerReceiptMembershipBuilder private constructor
 
     /** Also owns a finished candidate when scan cleanup fails before delivery. Native
      * lifetime ownership, not this wrapper, retains final artifact/key disposal. */
-    suspend fun abort() { index.abort() }
+    suspend fun abort() {
+        try { discardPending() } finally { index.abort() }
+    }
+
+    private suspend fun flush() {
+        if (pending.isEmpty()) return
+        try { index.buildProjection(pending) } finally { discardPending() }
+    }
+
+    private fun discardPending() {
+        index.sharedMemory.release(pending.size * BUILD_BUFFER_BYTES)
+        pending.clear()
+    }
 
     companion object {
+        private const val BUILD_BUFFER_BYTES = 1024L
         suspend fun create(
             custody: SelfOwnedNativeHistoryCustody,
             session: SelfOwnedNativeHistoryReadSession,
@@ -64,6 +91,9 @@ internal class RuntimeRetailCustomerReceiptMembershipBuilder private constructor
         }
     }
 }
+
+/** The already verified main-scan projection, without an admission or native handle. */
+internal class BuildingReceipt(val saleId: DomainId, val locator: RuntimeRetailCustomerReceiptEventLocator)
 
 /** One bounded scalar result loan, retained by the actual Room frame until it closes.
  * Locators are inert immutable values, not native or complete-membership capabilities. */
@@ -88,7 +118,19 @@ internal class RuntimeRetailCustomerReceiptMembershipSelection internal construc
  * This port creates no custody, historical reader, membership admission or usable root. */
 internal interface RuntimeRetailCustomerReceiptMembershipBlockStore {
     suspend fun append(bytes: ByteArray): ByteArray
+    suspend fun appendBatch(blocks: List<ByteArray>): List<ByteArray> {
+        val ids = ArrayList<ByteArray>(blocks.size)
+        try {
+            for (block in blocks) ids += append(block)
+            return ids
+        } catch (failure: Throwable) { ids.forEach { it.fill(0) }; throw failure }
+    }
     suspend fun read(blockId: ByteArray): ByteArray
+    suspend fun readPair(firstId: ByteArray, secondId: ByteArray): Pair<ByteArray, ByteArray> {
+        val first = read(firstId)
+        try { return first to read(secondId) }
+        catch (failure: Throwable) { first.fill(0); throw failure }
+    }
     suspend fun preflight()
 
     companion object {
@@ -196,6 +238,10 @@ internal class RuntimeRetailCustomerReceiptMembershipIndex private constructor(
         dataWork(State.BUILDING) { tree.append(saleId, locator) }
     }
 
+    internal suspend fun buildProjection(receipts: List<BuildingReceipt>) {
+        dataWork(State.BUILDING) { tree.build(receipts) }
+    }
+
     /** Called only by the Room owner after actual COMMITTED, normal outer completion and
      * its exact genuine frame-image/original commit crosswalk. No proposal publishes DATA. */
     internal suspend fun appendCommitted(saleId: DomainId, locator: RuntimeRetailCustomerReceiptEventLocator) {
@@ -237,7 +283,10 @@ internal class RuntimeRetailCustomerReceiptMembershipIndex private constructor(
                 SelfOwnedNativeReceiptMembershipData.BLOCK_ID_BYTES)
         }
         override suspend fun append(bytes: ByteArray): ByteArray = data.append(bytes)
+        override suspend fun appendBatch(blocks: List<ByteArray>): List<ByteArray> = data.appendBatch(blocks)
         override suspend fun read(blockId: ByteArray): ByteArray = data.read(blockId)
+        override suspend fun readPair(firstId: ByteArray, secondId: ByteArray): Pair<ByteArray, ByteArray> =
+            data.readPair(firstId, secondId)
         override suspend fun preflight() { data.preflight() }
     }
 
@@ -359,17 +408,20 @@ internal class RuntimeRetailCustomerReceiptMembershipTree private constructor(
 
     private suspend fun inspectAppend(saleId: DomainId, locator: RuntimeRetailCustomerReceiptEventLocator): Boolean {
         if (!locatorShape(locator)) return false
+        val start = root ?: return true
         val saleKey = TreeKey.of(SALE, saleId)
         val eventKey = TreeKey.of(EVENT, locator.key.id)
-        var sale: Node? = null; var event: Node? = null
+        var paths: AppendPaths? = null
         try {
-            event = lookup(root, eventKey)
-            if (event != null) { historyShapeV2(event is Event); return false }
-            sale = lookup(root, saleKey)
-            val entries = sale?.let { (it as? Sale ?: malformed()).events }
+            paths = readAppendPaths(start, saleKey, eventKey)
+            if (paths.event.matchesKey) {
+                historyShapeV2(paths.event.match is Event)
+                return false
+            }
+            val entries = paths.sale.match?.let { (it as? Sale ?: malformed()).events }
             historyShapeV2(entries?.none { it.id == locator.key.id } != false)
             return (entries?.size ?: 0) < RuntimeRetailCustomerReceiptMembershipProfile.MAX_EVENTS
-        } finally { sale?.clear(); event?.clear(); saleKey.clear(); eventKey.clear() }
+        } finally { paths?.clear(); saleKey.clear(); eventKey.clear() }
     }
 
     suspend fun append(saleId: DomainId, locator: RuntimeRetailCustomerReceiptEventLocator): Unit = work {
@@ -377,15 +429,18 @@ internal class RuntimeRetailCustomerReceiptMembershipTree private constructor(
         val nextCount = historyAddV2(eventCount, 1L, RuntimeHistoryProfileV2.MAX_EVENTS)
         val saleKey = TreeKey.of(SALE, saleId)
         val eventKey = TreeKey.of(EVENT, locator.key.id)
-        var previousSale: Node? = null; var previousEvent: Node? = null
         var updatedSale: Sale? = null; var newEvent: Event? = null
         var unfinishedEvents: MutableList<Member>? = null
         var stagedSaleRoot: NodeRef? = null; var stagedRoot: NodeRef? = null
+        var paths: AppendPaths? = null
         try {
-            previousEvent = lookup(root, eventKey)
-            historyShapeV2(previousEvent == null)
-            previousSale = lookup(root, saleKey)
-            val old = previousSale?.let { it as? Sale ?: malformed() }
+            val start = root
+            val insertion = start?.let { readAppendPaths(it, saleKey, eventKey) }.also { paths = it }
+            val priorSale = insertion?.let {
+                historyShapeV2(!it.event.matchesKey)
+                it.sale.match
+            }
+            val old = priorSale?.let { it as? Sale ?: malformed() }
             historyCapacityV2((old?.events?.size ?: 0) < RuntimeRetailCustomerReceiptMembershipProfile.MAX_EVENTS)
             historyShapeV2(old?.events?.none { it.id == locator.key.id } != false)
             val events = ArrayList<Member>((old?.events?.size ?: 0) + 1); unfinishedEvents = events
@@ -394,8 +449,18 @@ internal class RuntimeRetailCustomerReceiptMembershipTree private constructor(
             events.sortBy { it.id.value }
             updatedSale = Sale(saleKey.copy(), events); unfinishedEvents = null
             newEvent = Event(eventKey.copy(), saleId, locator.digest)
-            stagedSaleRoot = insert(root, updatedSale, replace = old != null)
-            stagedRoot = insert(stagedSaleRoot, newEvent, replace = false)
+            if (insertion == null) {
+                stagedSaleRoot = insert(start, updatedSale, replace = old != null)
+                stagedRoot = insert(stagedSaleRoot, newEvent, replace = false)
+            } else {
+                val (saleRoot, eventRoot) = writeInsertionPair(insertion.sale, updatedSale, replaceSale = old != null,
+                    insertion.event, newEvent)
+                stagedSaleRoot = saleRoot
+                try {
+                    val merged = Branch(saleKey.prefix(0), 0, stagedSaleRoot.copy(), eventRoot.copy())
+                    stagedRoot = try { writeNode(merged) } finally { merged.clear() }
+                } finally { eventRoot.clear() }
+            }
             blocks.preflight()
             currentCoroutineContext().ensureActive(); check(!denied.value)
             val before = root
@@ -403,9 +468,114 @@ internal class RuntimeRetailCustomerReceiptMembershipTree private constructor(
             before?.clear()
         } finally {
             stagedRoot?.clear(); stagedSaleRoot?.clear()
+            paths?.clear()
             unfinishedEvents?.clear()
-            updatedSale?.clear(); newEvent?.clear(); previousSale?.clear(); previousEvent?.clear()
+            updatedSale?.clear(); newEvent?.clear()
             saleKey.clear(); eventKey.clear()
+        }
+    }
+
+    /** Build from complete, already joined startup DATA. Each leaf and branch
+     * is written once in the existing authenticated block format. Live append
+     * continues to copy the affected paths of its actual committed tree. */
+    suspend fun build(receipts: List<BuildingReceipt>): Unit = work {
+        historyShapeV2(root == null && eventCount == 0L)
+        historyCapacityV2(receipts.size in 1..BUILD_LIMIT)
+        val reserved = receipts.size * BUILD_ITEM_BYTES
+        memory.reserve(reserved)
+        val leaves = ArrayList<Node>(receipts.size * 2)
+        val levels = mutableListOf<MutableList<BuildNode>>()
+        try {
+            val bySale = linkedMapOf<DomainId, MutableList<Member>>()
+            val events = mutableSetOf<DomainId>()
+            for (receipt in receipts) {
+                currentCoroutineContext().ensureActive()
+                val saleId = receipt.saleId
+                val locator = receipt.locator
+                historyShapeV2(locatorShape(locator) && events.add(locator.key.id))
+                val sale = bySale.getOrPut(saleId) { mutableListOf() }
+                historyCapacityV2(sale.size < RuntimeRetailCustomerReceiptMembershipProfile.MAX_EVENTS)
+                sale += Member(locator.key.id, locator.digest)
+                leaves += Event(TreeKey.of(EVENT, locator.key.id), saleId, locator.digest)
+            }
+            for ((saleId, members) in bySale) {
+                members.sortBy { it.id.value }
+                leaves += Sale(TreeKey.of(SALE, saleId), members)
+            }
+            leaves.sortWith { first, second -> first.key.compare(second.key) }
+            val plan = planBuild(leaves, 0, leaves.size, levels)
+            for (level in levels) {
+                for (offset in level.indices step SelfOwnedNativeReceiptMembershipData.MAX_APPEND_BLOCKS) {
+                    currentCoroutineContext().ensureActive()
+                    val end = minOf(level.size, offset + SelfOwnedNativeReceiptMembershipData.MAX_APPEND_BLOCKS)
+                    writeBuildLevel(level.subList(offset, end))
+                }
+            }
+            blocks.preflight()
+            currentCoroutineContext().ensureActive(); check(!denied.value)
+            root = checkNotNull(plan.reference).copy()
+            eventCount = receipts.size.toLong()
+        } finally {
+            for (level in levels) for (node in level) {
+                node.reference?.clear()
+                if (node is BuildFork) node.key.clear()
+            }
+            leaves.forEach(Node::clear)
+            memory.release(reserved)
+        }
+    }
+
+    private sealed class BuildNode(val key: TreeKey, val level: Int) { var reference: NodeRef? = null }
+    private class BuildLeaf(val node: Node) : BuildNode(node.key, 0)
+    private class BuildFork(key: TreeKey, val split: Int, val left: BuildNode, val right: BuildNode) :
+        BuildNode(key, maxOf(left.level, right.level) + 1)
+
+    private suspend fun planBuild(leaves: List<Node>, first: Int, end: Int,
+        levels: MutableList<MutableList<BuildNode>>): BuildNode {
+        currentCoroutineContext().ensureActive()
+        val node = if (end - first == 1) BuildLeaf(leaves[first]) else {
+            val key = leaves[first].key
+            val split = key.common(leaves[end - 1].key)
+            historyShapeV2(split < KEY_BITS && key.bit(split) == 0)
+            var low = first + 1
+            var high = end - 1
+            while (low < high) {
+                val middle = (low + high) / 2
+                if (leaves[middle].key.bit(split) == 0) low = middle + 1 else high = middle
+            }
+            val left = planBuild(leaves, first, low, levels)
+            val right = planBuild(leaves, low, end, levels)
+            BuildFork(key.prefix(split), split, left, right)
+        }
+        while (levels.size <= node.level) levels.add(mutableListOf())
+        levels[node.level] += node
+        return node
+    }
+
+    private suspend fun writeBuildLevel(level: List<BuildNode>) {
+        val reserved = level.size * (3L * RuntimeRetailCustomerReceiptMembershipBlockStore.MAX_BLOCK_BYTES + 256L)
+        memory.reserve(reserved)
+        val encoded = ArrayList<ByteArray>(level.size)
+        var ids: List<ByteArray>? = null
+        try {
+            for (planned in level) when (planned) {
+                is BuildLeaf -> encoded += encodeNode(planned.node)
+                is BuildFork -> {
+                    val node = Branch(planned.key.copy(), planned.split,
+                        checkNotNull(planned.left.reference).copy(), checkNotNull(planned.right.reference).copy())
+                    try { encoded += encodeNode(node) } finally { node.clear() }
+                }
+            }
+            val recorded = blocks.appendBatch(encoded).also { ids = it }
+            historyShapeV2(recorded.size == level.size)
+            for ((index, item) in level.withIndex()) {
+                val bytes = encoded[index]
+                item.reference = NodeRef(recorded[index].copyOf(), sha256(bytes), bytes.size)
+            }
+        } finally {
+            ids?.forEach { it.fill(0) }
+            encoded.forEach { it.fill(0) }
+            memory.release(reserved)
         }
     }
 
@@ -444,6 +614,13 @@ internal class RuntimeRetailCustomerReceiptMembershipTree private constructor(
         fun common(other: TreeKey): Int {
             for (at in 0 until KEY_BITS) if (bit(at) != other.bit(at)) return at
             return KEY_BITS
+        }
+        fun compare(other: TreeKey): Int {
+            for (index in bytes.indices) {
+                val compared = (bytes[index].toInt() and 255).compareTo(other.bytes[index].toInt() and 255)
+                if (compared != 0) return compared
+            }
+            return 0
         }
         fun matches(prefix: TreeKey, bits: Int): Boolean = common(prefix) >= bits
         fun prefix(bits: Int): TreeKey {
@@ -536,50 +713,211 @@ internal class RuntimeRetailCustomerReceiptMembershipTree private constructor(
 
     private class Ancestor(val branch: Branch, val direction: Int)
 
+    /** A single exact insertion position from an authenticated root. The terminal may
+     * be the selected leaf or an authenticated divergence. References are borrowed
+     * from the retained decoded parents, and never leave the append. */
+    private inner class InsertionPath(
+        val key: TreeKey,
+        start: NodeRef?,
+        private val firstParent: Branch? = null,
+        private var direction: Int = 0,
+    ) {
+        val ancestors = ArrayList<Ancestor>()
+        var selected: NodeRef? = start
+            private set
+        private var terminal: Node? = null
+        var difference: Int = KEY_BITS
+            private set
+        val next: NodeRef? get() = if (terminal == null) selected else null
+        val matchesKey: Boolean get() = terminal != null && difference == KEY_BITS
+        val match: Node? get() = terminal?.takeIf { matchesKey }
+
+        fun visit(node: Node) {
+            var retained = false
+            try {
+                historyShapeV2(next != null)
+                requireChild(node, ancestors.lastOrNull()?.branch ?: firstParent, direction)
+                difference = node.key.common(key)
+                if (node is Branch && difference >= node.split) {
+                    historyCapacityV2(ancestors.size < KEY_BITS)
+                    direction = key.bit(node.split)
+                    selected = node.child(direction)
+                    ancestors += Ancestor(node, direction)
+                } else terminal = node
+                retained = true
+            } finally { if (!retained) node.clear() }
+        }
+
+        fun clear() {
+            terminal?.clear()
+            ancestors.forEach { it.branch.clear() }
+            ancestors.clear()
+        }
+    }
+
+    private inner class AppendPaths(private val top: Branch, saleKey: TreeKey, eventKey: TreeKey) {
+        val sale = InsertionPath(saleKey, top.left, top, SALE)
+        val event = InsertionPath(eventKey, top.right, top, EVENT)
+        fun clear() { sale.clear(); event.clear(); top.clear() }
+    }
+
+    /** Both namespaces are present after the first append. Read their insertion paths
+     * together from the same authenticated root. Only these bounded paths are retained
+     * for the rewrite, so those blocks need no second native read in this append. */
+    private suspend fun readAppendPaths(start: NodeRef, saleKey: TreeKey, eventKey: TreeKey): AppendPaths {
+        val node = readNode(start)
+        var paths: AppendPaths? = null
+        var transferred = false
+        try {
+            val top = node as? Branch ?: malformed()
+            historyShapeV2(top.split == 0)
+            val selected = AppendPaths(top, saleKey, eventKey).also { paths = it }
+            while (true) {
+                currentCoroutineContext().ensureActive(); check(!denied.value)
+                val sale = selected.sale.next
+                val event = selected.event.next
+                when {
+                    sale != null && event != null -> {
+                        val (saleBytes, eventBytes) = blocks.readPair(sale.id, event.id)
+                        try {
+                            selected.sale.visit(decodeNode(sale, saleBytes))
+                            selected.event.visit(decodeNode(event, eventBytes))
+                        } finally { saleBytes.fill(0); eventBytes.fill(0) }
+                    }
+                    sale != null -> selected.sale.visit(readNode(sale))
+                    event != null -> selected.event.visit(readNode(event))
+                    else -> break
+                }
+            }
+            transferred = true
+            return selected
+        } finally {
+            if (!transferred) {
+                if (paths == null) node.clear() else paths.clear()
+            }
+        }
+    }
+
     /** Path-copy immutable nodes; intermediate roots never become an accepted cut. */
     private suspend fun insert(start: NodeRef?, leaf: Node, replace: Boolean): NodeRef {
-        historyShapeV2(leaf !is Branch && (!replace || start != null))
-        val path = ArrayList<Ancestor>(KEY_BITS)
-        var selected = start?.copy()
+        val path = InsertionPath(leaf.key, start)
+        try {
+            while (true) {
+                currentCoroutineContext().ensureActive(); check(!denied.value)
+                val next = path.next ?: break
+                path.visit(readNode(next))
+            }
+            return writeInsertion(path, leaf, replace)
+        } finally { path.clear() }
+    }
+
+    private suspend fun writeInsertionPair(
+        salePath: InsertionPath,
+        saleLeaf: Node,
+        replaceSale: Boolean,
+        eventPath: InsertionPath,
+        eventLeaf: Node,
+    ): Pair<NodeRef, NodeRef> {
+        historyShapeV2(saleLeaf !is Branch && salePath.next == null && salePath.key.common(saleLeaf.key) == KEY_BITS)
+        historyShapeV2(if (replaceSale) salePath.match is Sale && saleLeaf is Sale else !salePath.matchesKey)
+        historyShapeV2(eventLeaf !is Branch && eventPath.next == null && eventPath.key.common(eventLeaf.key) == KEY_BITS && !eventPath.matchesKey)
+
+        class PathWriter(val path: InsertionPath, val leaf: Node, val replace: Boolean) {
+            // -2 = leaf, -1 = split branch (if needed), path.ancestors.lastIndex..0 = ancestors, Int.MIN_VALUE = done
+            var stage: Int = -2
+            var replacement: NodeRef? = null
+            val done: Boolean get() = stage == Int.MIN_VALUE
+
+            fun encodeNext(): ByteArray = when (stage) {
+                -2 -> encodeNode(leaf)
+                -1 -> {
+                    val selected = checkNotNull(path.selected)
+                    val split = path.difference
+                    val fresh = checkNotNull(replacement)
+                    val branch = if (leaf.key.bit(split) == 0)
+                        Branch(leaf.key.prefix(split), split, fresh.copy(), selected.copy())
+                    else Branch(leaf.key.prefix(split), split, selected.copy(), fresh.copy())
+                    try { encodeNode(branch) } finally { branch.clear() }
+                }
+                else -> {
+                    val ancestor = path.ancestors[stage]
+                    val fresh = checkNotNull(replacement)
+                    val branch = if (ancestor.direction == 0)
+                        Branch(ancestor.branch.key.copy(), ancestor.branch.split, fresh.copy(), ancestor.branch.right.copy())
+                    else Branch(ancestor.branch.key.copy(), ancestor.branch.split, ancestor.branch.left.copy(), fresh.copy())
+                    try { encodeNode(branch) } finally { branch.clear() }
+                }
+            }
+
+            fun accept(id: ByteArray, digest: PayloadDigest, size: Int) {
+                val next = NodeRef(id, digest, size)
+                replacement?.clear()
+                replacement = next
+                stage = when (stage) {
+                    -2 -> if (path.selected != null && !replace) -1
+                        else if (path.ancestors.isNotEmpty()) path.ancestors.lastIndex
+                        else Int.MIN_VALUE
+                    -1 -> if (path.ancestors.isNotEmpty()) path.ancestors.lastIndex else Int.MIN_VALUE
+                    0 -> Int.MIN_VALUE
+                    else -> stage - 1
+                }
+            }
+
+            fun clear() { replacement?.clear(); replacement = null }
+        }
+
+        val saleWriter = PathWriter(salePath, saleLeaf, replaceSale)
+        val eventWriter = PathWriter(eventPath, eventLeaf, false)
+        try {
+            while (!saleWriter.done || !eventWriter.done) {
+                currentCoroutineContext().ensureActive(); check(!denied.value)
+                val writers = ArrayList<PathWriter>(2)
+                if (!saleWriter.done) writers += saleWriter
+                if (!eventWriter.done) writers += eventWriter
+                val encoded = ArrayList<ByteArray>(writers.size)
+                var ids: List<ByteArray>? = null
+                try {
+                    for (writer in writers) encoded += writer.encodeNext()
+                    val recorded = if (encoded.size == 1) listOf(blocks.append(encoded[0]))
+                        else blocks.appendBatch(encoded)
+                    ids = recorded
+                    historyShapeV2(recorded.size == writers.size)
+                    for (index in writers.indices) {
+                        val bytes = encoded[index]
+                        writers[index].accept(recorded[index].copyOf(), sha256(bytes), bytes.size)
+                    }
+                } finally {
+                    ids?.forEach { it.fill(0) }
+                    encoded.forEach { it.fill(0) }
+                }
+            }
+            val saleRoot = checkNotNull(saleWriter.replacement).also { saleWriter.replacement = null }
+            val eventRoot = checkNotNull(eventWriter.replacement).also { eventWriter.replacement = null }
+            return saleRoot to eventRoot
+        } finally {
+            saleWriter.clear()
+            eventWriter.clear()
+        }
+    }
+
+    private suspend fun writeInsertion(path: InsertionPath, leaf: Node, replace: Boolean): NodeRef {
+        historyShapeV2(leaf !is Branch && path.next == null && path.key.common(leaf.key) == KEY_BITS)
+        historyShapeV2(if (replace) path.match is Sale && leaf is Sale else !path.matchesKey)
         var replacement: NodeRef? = null
         try {
             replacement = writeNode(leaf)
-            var direction = 0
-            while (selected != null) {
-                currentCoroutineContext().ensureActive(); check(!denied.value)
-                // A legal full-depth path has 129 branches followed by its terminal leaf.
-                historyCapacityV2(path.size <= KEY_BITS)
-                val node = readNode(checkNotNull(selected))
-                var retained = false
-                try {
-                    requireChild(node, path.lastOrNull()?.branch, direction)
-                    val difference = node.key.common(leaf.key)
-                    if (node is Branch && difference >= node.split) {
-                        historyCapacityV2(path.size < KEY_BITS)
-                        direction = leaf.key.bit(node.split)
-                        val next = node.child(direction).copy()
-                        path += Ancestor(node, direction); retained = true
-                        selected.clear(); selected = next
-                        continue
-                    }
-                    if (node !is Branch && difference == KEY_BITS) {
-                        historyShapeV2(replace && node is Sale && leaf is Sale)
-                    } else {
-                        // A replacement must reach the exact already selected SALE leaf.
-                        // Divergence cannot repair a missing or inconsistent membership.
-                        historyShapeV2(!replace && difference < KEY_BITS)
-                        val fresh = checkNotNull(replacement)
-                        val branch = if (leaf.key.bit(difference) == 0)
-                            Branch(leaf.key.prefix(difference), difference, fresh.copy(), selected.copy())
-                        else Branch(leaf.key.prefix(difference), difference, selected.copy(), fresh.copy())
-                        val next = try { writeNode(branch) } finally { branch.clear() }
-                        fresh.clear(); replacement = next
-                    }
-                    break
-                } finally { if (!retained) node.clear() }
+            val selected = path.selected
+            if (selected != null && !replace) {
+                val split = path.difference
+                val fresh = checkNotNull(replacement)
+                val branch = if (leaf.key.bit(split) == 0)
+                    Branch(leaf.key.prefix(split), split, fresh.copy(), selected.copy())
+                else Branch(leaf.key.prefix(split), split, selected.copy(), fresh.copy())
+                val next = try { writeNode(branch) } finally { branch.clear() }
+                fresh.clear(); replacement = next
             }
-            for (at in path.lastIndex downTo 0) {
-                val ancestor = path[at]
+            for (at in path.ancestors.lastIndex downTo 0) {
+                val ancestor = path.ancestors[at]
                 val fresh = checkNotNull(replacement)
                 val branch = if (ancestor.direction == 0)
                     Branch(ancestor.branch.key.copy(), ancestor.branch.split, fresh.copy(), ancestor.branch.right.copy())
@@ -588,15 +926,17 @@ internal class RuntimeRetailCustomerReceiptMembershipTree private constructor(
                 fresh.clear(); replacement = next
             }
             return checkNotNull(replacement).also { replacement = null }
-        } finally { selected?.clear(); replacement?.clear(); path.forEach { it.branch.clear() }; path.clear() }
+        } finally { replacement?.clear() }
     }
 
     private suspend fun readNode(ref: NodeRef): Node {
         val bytes = blocks.read(ref.id)
-        try {
-            historyShapeV2(bytes.size == ref.bytes && sha256(bytes) == ref.digest)
-            return decodeNode(bytes)
-        } finally { bytes.fill(0) }
+        return try { decodeNode(ref, bytes) } finally { bytes.fill(0) }
+    }
+
+    private fun decodeNode(ref: NodeRef, bytes: ByteArray): Node {
+        historyShapeV2(bytes.size == ref.bytes && sha256(bytes) == ref.digest)
+        return decodeNode(bytes)
     }
 
     private suspend fun writeNode(node: Node): NodeRef {
@@ -669,11 +1009,13 @@ internal class RuntimeRetailCustomerReceiptMembershipTree private constructor(
         private const val KEY_BYTES = 17
         private const val KEY_BITS = 129
         private const val TREE_RESERVATION = 8192L
-        // Includes ancestor objects, bounded leaf/scalar copies, codec growth and native
-        // encryption/input/output overlap. It is shared, not an additional memory envelope.
+        // Includes two bounded ancestor paths and two native read blocks, along with
+        // leaf/scalar copies, codec growth and native encryption/input/output overlap.
         private const val WORK_RESERVATION = 2L * 1024 * 1024
         private const val SELECTION_BASE = 4096L
         private const val SELECTION_MEMBER = 1024L
+        internal const val BUILD_LIMIT = 2_048
+        private const val BUILD_ITEM_BYTES = 4096L
 
         private fun locatorShape(locator: RuntimeRetailCustomerReceiptEventLocator): Boolean =
             locator.key.kind == RuntimeRetailCustomerReceiptMembershipProfile.EVENT_KIND && locator.revision == Revision(1) &&

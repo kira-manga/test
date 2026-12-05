@@ -1,0 +1,14 @@
+E3-002 review-addendum-v8 static validator
+layer: CONTROLLED-SHARED-COORDINATOR/JVM; application execution: NONE
+accepted main: 7073fa143318 (head fe849297fb3c)
+predecessor pins: 10 immutable; 7 accepted v2; 7 historical v2; 9 v1 addendum
+predecessor effective inventory: 41 cases / 168 variants; no E3RA collision
+supplemental inventory: 11 cases / 52 variants; all NOT RUN
+expected classes: {'REFRESH_REFUSED_ACCOUNTED': 28, 'REFRESH_REFUSED_RETIRED': 1, 'REFRESH_SAME_ORIGINAL': 6, 'RETIRED_CLOSED': 5, 'RETIRED_UNRESOLVED': 12}
+conditional alternates: 8 (8 positive; 5 unresolved withdrawn)
+nullable refresh combinations: 4 + transition
+binding one-position changes: 12; refusals: 3
+thrown-open: Master throw 3, Client throw 3; no CLOSED claim
+provisioner: normal 1, denial throws 2, close outcomes 3, late 3; separate holder
+checks passed: 6695
+ERRORS=0 WARNINGS=0

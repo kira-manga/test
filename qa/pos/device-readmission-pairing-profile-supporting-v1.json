@@ -1,0 +1,16 @@
+{
+  "id": "DRP",
+  "version": "1.0.0",
+  "classification": "Self-authored, NOT independent",
+  "issue": 358,
+  "scope": "Finite V4 readmission DATA wrapper in the existing pairing definition API. No native action/approval/admission yet.",
+  "expected": [
+    "V4 round-trips the entire exact readmission DATA, target/SDK/Master/census and protected service admission. Its purpose is distinct; the target descriptor stays revision zero while reinstatement proposes revision two.",
+    "Explicit replacement wraps a distinct revision-zero target and retains the old revoked entry.",
+    "Inconsistent request, target/SDK/Master/census/service fields cannot use the readmission selector to bypass old definition guards. Unknown purpose/domain or trailing bytes are refused.",
+    "Existing V1/V2/V3 encodings and absent-target predicates remain unchanged; existing frozen data fixtures/tests remain untouched."
+  ],
+  "limits": [
+    "Self-authored DATA syntax checks only. No custody, signature, original consumption, current connection or native history proof."
+  ]
+}

@@ -1,0 +1,879 @@
+{
+  "schema": "pos-supplier-captured-claim-matching-fixtures/v1",
+  "design_version": "1.0.1",
+  "status": "NOT RUN",
+  "runtime_binding_rule": {
+    "symbol_prefix": "sym:",
+    "meaning": "All sym: IDs, operation IDs, sessions, revisions, scope/actor/approval and heads are runtime-bound symbols, not valid production values or implied authorization.",
+    "identities": "Provision actual canonical domain/operation identities by the allowed producer and retain each real command body before submission.",
+    "revisions": "Observe actual supplier/catalog/PO/claim/receipt/allocation heads at the pre-action cut. No numeric revision or increment is assumed. The future conversion version is later than the retained original version.",
+    "history": "Bind original authenticated company unit/conversion history and durable branch activation, approved PO and actual accepted receipts. Missing history is unavailable, never an empty accepting registry.",
+    "permission_symbols": "Capability names below are requirements labels. B-02 must bind actual existing public permissions and current action/line/amount scope before execution."
+  },
+  "synthetic_scope": {
+    "organization": "sym:ORG.A",
+    "company": "sym:COMPANY.A",
+    "branch": "sym:BRANCH.A",
+    "other_branch": "sym:BRANCH.B",
+    "other_company": "sym:COMPANY.B",
+    "other_organization": "sym:ORG.B",
+    "supplier": "sym:SUPPLIER.A",
+    "other_supplier": "sym:SUPPLIER.B",
+    "posting_branch": "sym:BRANCH.A",
+    "data_rule": "Synthetic isolated identities only; no live data, copied credentials or central calls."
+  },
+  "economic_conditions": {
+    "purchase_tax": "0",
+    "purchase_discount_minor": "0",
+    "freight_minor": "0",
+    "advance_allocated_minor": "0",
+    "settlement_paid_minor": "0",
+    "credit_allocated_minor": "0",
+    "physical_cash_before": {
+      "currency": "EGP",
+      "minor": "100000"
+    },
+    "cash_change_from_matching": {
+      "currency": "EGP",
+      "minor": "0"
+    },
+    "over_receipt_tolerance_for_excess_variant": "0",
+    "price_variance_approval": "none",
+    "financial_recognition_point": "UNRESOLVED_REQUIRED_BINDING_B-03",
+    "uncontested_price_split_and_settlement": "UNRESOLVED_REQUIRED_POLICY_B-04",
+    "tax_note": "Explicit approved zero purchase tax; never inferred from sale-price tax-included fields. No fiscal/GL/tax adapter golden is specified."
+  },
+  "actors": {
+    "EMP.CAPTURE": {
+      "employee_id": "sym:EMP.CAPTURE",
+      "branch": "sym:BRANCH.A",
+      "explicit_document_permissions": [
+        "PURCHASING_DOCUMENT_CAPTURE/PERFORM",
+        "PURCHASING_DOCUMENT_READ/PERFORM"
+      ],
+      "symbolic_capabilities": [],
+      "no_inferred_capability": [
+        "MATCH_GOODS",
+        "RECOGNIZE_INVOICE",
+        "APPROVE_VARIANCE",
+        "SETTLE_SUPPLIER",
+        "READ_FINANCIAL_RESULT"
+      ]
+    },
+    "EMP.QUANTITY": {
+      "employee_id": "sym:EMP.QUANTITY",
+      "branch": "sym:BRANCH.A",
+      "symbolic_capabilities": [
+        "RECEIVE_QUANTITY_WITHIN_DELEGATION"
+      ],
+      "no_inferred_capability": [
+        "MATCH_GOODS",
+        "RECOGNIZE_INVOICE",
+        "READ_FINANCIAL_RESULT"
+      ]
+    },
+    "EMP.MATCH_ONLY": {
+      "employee_id": "sym:EMP.MATCH_ONLY",
+      "branch": "sym:BRANCH.A",
+      "symbolic_capabilities": [
+        "MATCH_GOODS",
+        "READ_REQUIRED_MATCH_BASIS"
+      ],
+      "no_inferred_capability": [
+        "RECOGNIZE_INVOICE",
+        "APPROVE_VARIANCE",
+        "SETTLE_SUPPLIER"
+      ]
+    },
+    "EMP.FIN_A": {
+      "employee_id": "sym:EMP.FIN_A",
+      "branch": "sym:BRANCH.A",
+      "symbolic_capabilities": [
+        "MATCH_GOODS",
+        "RECOGNIZE_INVOICE",
+        "READ_REQUIRED_MATCH_BASIS",
+        "READ_FINANCIAL_RESULT"
+      ],
+      "no_inferred_capability": [
+        "APPROVE_VARIANCE",
+        "SETTLE_SUPPLIER",
+        "ADMINISTER_POLICY"
+      ],
+      "admission_session_head": "sym:current.EMP.FIN_A"
+    },
+    "EMP.FIN_B": {
+      "employee_id": "sym:EMP.FIN_B",
+      "branch": "sym:BRANCH.A",
+      "symbolic_capabilities": [
+        "MATCH_GOODS",
+        "RECOGNIZE_INVOICE",
+        "READ_REQUIRED_MATCH_BASIS",
+        "READ_FINANCIAL_RESULT"
+      ],
+      "admission_session_head": "sym:current.EMP.FIN_B",
+      "concurrency_note": "Distinct enabled account on a distinct admitted Client; no assumption of concurrent sessions for one employee."
+    },
+    "EMP.RECOVERY": {
+      "employee_id": "sym:EMP.RECOVERY",
+      "branch": "sym:BRANCH.A",
+      "symbolic_capabilities": [
+        "EXPLICIT_SCOPED_ORIGINAL_RESULT_RECOVERY"
+      ],
+      "no_inferred_capability": [
+        "ADOPT_ORIGINAL_ACTOR",
+        "MATCH_GOODS",
+        "RECOGNIZE_INVOICE",
+        "MASTER_REPLACEMENT"
+      ]
+    }
+  },
+  "units": {
+    "EACH": {
+      "id": "sym:UNIT.EACH",
+      "exact_code": "EACH",
+      "dimension": "COUNT",
+      "maximum_scale": 0
+    },
+    "CARTON": {
+      "id": "sym:UNIT.CARTON",
+      "exact_code": "CARTON",
+      "dimension": "COUNT",
+      "maximum_scale": 0
+    },
+    "BUNDLE": {
+      "id": "sym:UNIT.BUNDLE",
+      "exact_code": "BUNDLE",
+      "dimension": "COUNT",
+      "maximum_scale": 0
+    },
+    "KG": {
+      "id": "sym:UNIT.KG",
+      "exact_code": "kg",
+      "dimension": "MASS",
+      "maximum_scale": 3
+    },
+    "LEGACY_UNKNOWN": {
+      "id": "sym:UNIT.LEGACY_UNKNOWN",
+      "authenticated_definition": null,
+      "dimension": null,
+      "expected_admission": "unavailable; never infer COUNT"
+    }
+  },
+  "products": {
+    "G-A": {
+      "sku_id": "sym:SKU.G-A",
+      "product_id": "sym:PRODUCT.G-A",
+      "base_unit": "sym:UNIT.EACH",
+      "quantity_scale": 0,
+      "can_purchase": true,
+      "tracking": "quantity"
+    },
+    "G-B": {
+      "sku_id": "sym:SKU.G-B",
+      "product_id": "sym:PRODUCT.G-B",
+      "base_unit": "sym:UNIT.EACH",
+      "quantity_scale": 0,
+      "can_purchase": true,
+      "tracking": "quantity"
+    },
+    "G-SERIAL": {
+      "sku_id": "sym:SKU.G-SERIAL",
+      "product_id": "sym:PRODUCT.G-SERIAL",
+      "base_unit": "sym:UNIT.EACH",
+      "quantity_scale": 0,
+      "can_purchase": true,
+      "tracking": "serial"
+    }
+  },
+  "conversions": {
+    "G-A.CARTON12": {
+      "id": "sym:CONVERSION.G-A.CARTON",
+      "revision": "sym:REV.CONVERSION.ORIGINAL12",
+      "product_id": "sym:PRODUCT.G-A",
+      "source": "sym:UNIT.CARTON",
+      "target": "sym:UNIT.EACH",
+      "rate": "12/1",
+      "retained_original": true
+    },
+    "G-A.CARTON10_FUTURE": {
+      "id": "sym:CONVERSION.G-A.CARTON",
+      "revision": "sym:REV.CONVERSION.LATER10",
+      "product_id": "sym:PRODUCT.G-A",
+      "source": "sym:UNIT.CARTON",
+      "target": "sym:UNIT.EACH",
+      "rate": "10/1",
+      "condition": "Separate later approved compatible version; cannot replace original12"
+    },
+    "NONREPRESENTABLE": {
+      "id": "sym:CONVERSION.G-A.BUNDLE_THIRD",
+      "revision": "sym:REV.CONVERSION.BUNDLE_THIRD",
+      "product_id": "sym:PRODUCT.G-A",
+      "source": "sym:UNIT.BUNDLE",
+      "target": "sym:UNIT.EACH",
+      "rate": "1/3",
+      "quantity": {
+        "unit_id": "sym:UNIT.BUNDLE",
+        "scaled": "1",
+        "scale": 0
+      },
+      "destination_scale": 0,
+      "exact_result": "1/3",
+      "expected": "no rounded match"
+    },
+    "INVALID_CROSS_DIMENSION": {
+      "source": "sym:UNIT.CARTON",
+      "target": "sym:UNIT.KG",
+      "rate": "1/1",
+      "retained_product_specific_evidence": null,
+      "expected": "no admitted conversion"
+    }
+  },
+  "originals": {
+    "ORIGINAL.FULL": {
+      "document_id": "sym:ORIGINAL.FULL",
+      "begin_operation_id": "sym:begin.ORIGINAL.FULL",
+      "complete_operation_id": "sym:complete.ORIGINAL.FULL",
+      "original_actor": "sym:EMP.CAPTURE",
+      "supplier_id": "sym:SUPPLIER.A",
+      "supplier_reference_original": "00042-FULL",
+      "document_date": "2026-11-05",
+      "purpose": "SUPPLIER_INVOICE",
+      "media": "PDF",
+      "file_name": "original-full.pdf",
+      "frozen_supplier_claim_text": "Synthetic claim 00042-FULL. Supplier SYN-SUP-A. Goods G-A: 2 historical cartons12 x EGP120 = EGP240. Purchase tax0 discount0.",
+      "byte_encoding": "base64",
+      "exact_bytes_base64": "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA4NDIgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTU2ID4+CnN0cmVhbQpCVCAvRjEgOCBUZiAzNiA3NDAgVGQgKFN5bnRoZXRpYyBjbGFpbSAwMDA0Mi1GVUxMLiBTdXBwbGllciBTWU4tU1VQLUEuIEdvb2RzIEctQTogMiBoaXN0b3JpY2FsIGNhcnRvbnMxMiB4IEVHUDEyMCA9IEVHUDI0MC4gUHVyY2hhc2UgdGF4MCBkaXNjb3VudDAuKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwMzExIDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNTE3CiUlRU9GCg==",
+      "byte_length": 700,
+      "exact_bytes_sha256": "5816357936a914a9f131e00391b09d494cb34389c18d7c8691cef08d4e0b26cd",
+      "precondition_state": "CAPTURED_AT_BRANCH",
+      "documentary_qualification": "UNQUALIFIED_SELECTORS",
+      "binding_note": "Exact frozen bytes must be captured by the actual producer before execution; symbol IDs/revisions are replaced with actual authoritative identities, never bytes or claims."
+    },
+    "ORIGINAL.ARRIVAL": {
+      "document_id": "sym:ORIGINAL.ARRIVAL",
+      "begin_operation_id": "sym:begin.ORIGINAL.ARRIVAL",
+      "complete_operation_id": "sym:complete.ORIGINAL.ARRIVAL",
+      "original_actor": "sym:EMP.CAPTURE",
+      "supplier_id": "sym:SUPPLIER.A",
+      "supplier_reference_original": "00042-ARRIVAL",
+      "document_date": "2026-11-05",
+      "purpose": "SUPPLIER_INVOICE",
+      "media": "PDF",
+      "file_name": "original-arrival.pdf",
+      "frozen_supplier_claim_text": "Synthetic claim 00042-ARRIVAL. Supplier SYN-SUP-A. Goods G-A: 24 each x EGP10 = EGP240. Purchase tax0 discount0.",
+      "byte_encoding": "base64",
+      "exact_bytes_base64": "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA4NDIgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTQzID4+CnN0cmVhbQpCVCAvRjEgOCBUZiAzNiA3NDAgVGQgKFN5bnRoZXRpYyBjbGFpbSAwMDA0Mi1BUlJJVkFMLiBTdXBwbGllciBTWU4tU1VQLUEuIEdvb2RzIEctQTogMjQgZWFjaCB4IEVHUDEwID0gRUdQMjQwLiBQdXJjaGFzZSB0YXgwIGRpc2NvdW50MC4pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDYKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDA5IDAwMDAwIG4gCjAwMDAwMDAwNTggMDAwMDAgbiAKMDAwMDAwMDExNSAwMDAwMCBuIAowMDAwMDAwMjQxIDAwMDAwIG4gCjAwMDAwMDAzMTEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA2IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgo1MDQKJSVFT0YK",
+      "byte_length": 687,
+      "exact_bytes_sha256": "5c9ed96d2d86050cba1e279217f2de6e3c3e3661f4bd1711df61b49600dd137a",
+      "precondition_state": "CAPTURED_AT_BRANCH",
+      "documentary_qualification": "UNQUALIFIED_SELECTORS",
+      "binding_note": "Exact frozen bytes must be captured by the actual producer before execution; symbol IDs/revisions are replaced with actual authoritative identities, never bytes or claims."
+    },
+    "ORIGINAL.QUALITY": {
+      "document_id": "sym:ORIGINAL.QUALITY",
+      "begin_operation_id": "sym:begin.ORIGINAL.QUALITY",
+      "complete_operation_id": "sym:complete.ORIGINAL.QUALITY",
+      "original_actor": "sym:EMP.CAPTURE",
+      "supplier_id": "sym:SUPPLIER.A",
+      "supplier_reference_original": "00042-QUALITY",
+      "document_date": "2026-11-05",
+      "purpose": "SUPPLIER_INVOICE",
+      "media": "PDF",
+      "file_name": "original-quality.pdf",
+      "frozen_supplier_claim_text": "Synthetic claim 00042-QUALITY. Supplier SYN-SUP-A. Goods G-A: 2 historical cartons12 x EGP120 = EGP240. Purchase tax0 discount0.",
+      "byte_encoding": "base64",
+      "exact_bytes_base64": "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA4NDIgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTU5ID4+CnN0cmVhbQpCVCAvRjEgOCBUZiAzNiA3NDAgVGQgKFN5bnRoZXRpYyBjbGFpbSAwMDA0Mi1RVUFMSVRZLiBTdXBwbGllciBTWU4tU1VQLUEuIEdvb2RzIEctQTogMiBoaXN0b3JpY2FsIGNhcnRvbnMxMiB4IEVHUDEyMCA9IEVHUDI0MC4gUHVyY2hhc2UgdGF4MCBkaXNjb3VudDAuKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwMzExIDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNTIwCiUlRU9GCg==",
+      "byte_length": 703,
+      "exact_bytes_sha256": "8494a043cdcbf2bb6ad618dca1c55afad1438962f4a1268e661419c82639b574",
+      "precondition_state": "CAPTURED_AT_BRANCH",
+      "documentary_qualification": "UNQUALIFIED_SELECTORS",
+      "binding_note": "Exact frozen bytes must be captured by the actual producer before execution; symbol IDs/revisions are replaced with actual authoritative identities, never bytes or claims."
+    },
+    "ORIGINAL.PRICE": {
+      "document_id": "sym:ORIGINAL.PRICE",
+      "begin_operation_id": "sym:begin.ORIGINAL.PRICE",
+      "complete_operation_id": "sym:complete.ORIGINAL.PRICE",
+      "original_actor": "sym:EMP.CAPTURE",
+      "supplier_id": "sym:SUPPLIER.A",
+      "supplier_reference_original": "00042-PRICE",
+      "document_date": "2026-11-05",
+      "purpose": "SUPPLIER_INVOICE",
+      "media": "PDF",
+      "file_name": "original-price.pdf",
+      "frozen_supplier_claim_text": "Synthetic claim 00042-PRICE. Supplier SYN-SUP-A. G-A:10 each x EGP10=100. G-B:5 each x EGP22=110. Total EGP210. Tax0 discount0.",
+      "byte_encoding": "base64",
+      "exact_bytes_base64": "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA4NDIgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTU4ID4+CnN0cmVhbQpCVCAvRjEgOCBUZiAzNiA3NDAgVGQgKFN5bnRoZXRpYyBjbGFpbSAwMDA0Mi1QUklDRS4gU3VwcGxpZXIgU1lOLVNVUC1BLiBHLUE6MTAgZWFjaCB4IEVHUDEwPTEwMC4gRy1COjUgZWFjaCB4IEVHUDIyPTExMC4gVG90YWwgRUdQMjEwLiBUYXgwIGRpc2NvdW50MC4pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDYKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDA5IDAwMDAwIG4gCjAwMDAwMDAwNTggMDAwMDAgbiAKMDAwMDAwMDExNSAwMDAwMCBuIAowMDAwMDAwMjQxIDAwMDAwIG4gCjAwMDAwMDAzMTEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA2IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgo1MTkKJSVFT0YK",
+      "byte_length": 702,
+      "exact_bytes_sha256": "541feb0487a499b430310d9a18d5122546a136847981374330d9c4f3a34f24ea",
+      "precondition_state": "CAPTURED_AT_BRANCH",
+      "documentary_qualification": "UNQUALIFIED_SELECTORS",
+      "binding_note": "Exact frozen bytes must be captured by the actual producer before execution; symbol IDs/revisions are replaced with actual authoritative identities, never bytes or claims."
+    },
+    "ORIGINAL.CAPACITY10": {
+      "document_id": "sym:ORIGINAL.CAPACITY10",
+      "begin_operation_id": "sym:begin.ORIGINAL.CAPACITY10",
+      "complete_operation_id": "sym:complete.ORIGINAL.CAPACITY10",
+      "original_actor": "sym:EMP.CAPTURE",
+      "supplier_id": "sym:SUPPLIER.A",
+      "supplier_reference_original": "00042-CAP10",
+      "document_date": "2026-11-05",
+      "purpose": "SUPPLIER_INVOICE",
+      "media": "PDF",
+      "file_name": "original-capacity10.pdf",
+      "frozen_supplier_claim_text": "Synthetic claim 00042-CAP10. Supplier SYN-SUP-A. Goods G-A:10 each x EGP10=EGP100. Purchase tax0 discount0.",
+      "byte_encoding": "base64",
+      "exact_bytes_base64": "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA4NDIgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTM4ID4+CnN0cmVhbQpCVCAvRjEgOCBUZiAzNiA3NDAgVGQgKFN5bnRoZXRpYyBjbGFpbSAwMDA0Mi1DQVAxMC4gU3VwcGxpZXIgU1lOLVNVUC1BLiBHb29kcyBHLUE6MTAgZWFjaCB4IEVHUDEwPUVHUDEwMC4gUHVyY2hhc2UgdGF4MCBkaXNjb3VudDAuKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwMzExIDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNDk5CiUlRU9GCg==",
+      "byte_length": 682,
+      "exact_bytes_sha256": "7201b644aaeb836cc4ad20c065d62a9ec2c570f828dce275c82c46f8fc1dba9e",
+      "precondition_state": "CAPTURED_AT_BRANCH",
+      "documentary_qualification": "UNQUALIFIED_SELECTORS",
+      "binding_note": "Exact frozen bytes must be captured by the actual producer before execution; symbol IDs/revisions are replaced with actual authoritative identities, never bytes or claims."
+    },
+    "ORIGINAL.CAPACITY_A6": {
+      "document_id": "sym:ORIGINAL.CAPACITY_A6",
+      "begin_operation_id": "sym:begin.ORIGINAL.CAPACITY_A6",
+      "complete_operation_id": "sym:complete.ORIGINAL.CAPACITY_A6",
+      "original_actor": "sym:EMP.CAPTURE",
+      "supplier_id": "sym:SUPPLIER.A",
+      "supplier_reference_original": "00042-CAP-A6",
+      "document_date": "2026-11-05",
+      "purpose": "SUPPLIER_INVOICE",
+      "media": "PDF",
+      "file_name": "original-capacity_a6.pdf",
+      "frozen_supplier_claim_text": "Synthetic claim 00042-CAP-A6. Supplier SYN-SUP-A. Goods G-A:6 each x EGP10=EGP60. Purchase tax0 discount0.",
+      "byte_encoding": "base64",
+      "exact_bytes_base64": "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA4NDIgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTM3ID4+CnN0cmVhbQpCVCAvRjEgOCBUZiAzNiA3NDAgVGQgKFN5bnRoZXRpYyBjbGFpbSAwMDA0Mi1DQVAtQTYuIFN1cHBsaWVyIFNZTi1TVVAtQS4gR29vZHMgRy1BOjYgZWFjaCB4IEVHUDEwPUVHUDYwLiBQdXJjaGFzZSB0YXgwIGRpc2NvdW50MC4pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDYKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDA5IDAwMDAwIG4gCjAwMDAwMDAwNTggMDAwMDAgbiAKMDAwMDAwMDExNSAwMDAwMCBuIAowMDAwMDAwMjQxIDAwMDAwIG4gCjAwMDAwMDAzMTEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA2IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgo0OTgKJSVFT0YK",
+      "byte_length": 681,
+      "exact_bytes_sha256": "e4e076f95a317d702dedf50f0914fb252f4dee1bda1886c705ea23806d3c6728",
+      "precondition_state": "CAPTURED_AT_BRANCH",
+      "documentary_qualification": "UNQUALIFIED_SELECTORS",
+      "binding_note": "Exact frozen bytes must be captured by the actual producer before execution; symbol IDs/revisions are replaced with actual authoritative identities, never bytes or claims."
+    },
+    "ORIGINAL.CAPACITY_B6": {
+      "document_id": "sym:ORIGINAL.CAPACITY_B6",
+      "begin_operation_id": "sym:begin.ORIGINAL.CAPACITY_B6",
+      "complete_operation_id": "sym:complete.ORIGINAL.CAPACITY_B6",
+      "original_actor": "sym:EMP.CAPTURE",
+      "supplier_id": "sym:SUPPLIER.A",
+      "supplier_reference_original": "00042-CAP-B6",
+      "document_date": "2026-11-05",
+      "purpose": "SUPPLIER_INVOICE",
+      "media": "PDF",
+      "file_name": "original-capacity_b6.pdf",
+      "frozen_supplier_claim_text": "Synthetic claim 00042-CAP-B6. Supplier SYN-SUP-A. Goods G-A:6 each x EGP10=EGP60. Purchase tax0 discount0.",
+      "byte_encoding": "base64",
+      "exact_bytes_base64": "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA4NDIgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTM3ID4+CnN0cmVhbQpCVCAvRjEgOCBUZiAzNiA3NDAgVGQgKFN5bnRoZXRpYyBjbGFpbSAwMDA0Mi1DQVAtQjYuIFN1cHBsaWVyIFNZTi1TVVAtQS4gR29vZHMgRy1BOjYgZWFjaCB4IEVHUDEwPUVHUDYwLiBQdXJjaGFzZSB0YXgwIGRpc2NvdW50MC4pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDYKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDA5IDAwMDAwIG4gCjAwMDAwMDAwNTggMDAwMDAgbiAKMDAwMDAwMDExNSAwMDAwMCBuIAowMDAwMDAwMjQxIDAwMDAwIG4gCjAwMDAwMDAzMTEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA2IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgo0OTgKJSVFT0YK",
+      "byte_length": 681,
+      "exact_bytes_sha256": "b480ef3d3b478b69e86d75fdb505af1aafab82d92ed892d9f60fb283e4db3a18",
+      "precondition_state": "CAPTURED_AT_BRANCH",
+      "documentary_qualification": "UNQUALIFIED_SELECTORS",
+      "binding_note": "Exact frozen bytes must be captured by the actual producer before execution; symbol IDs/revisions are replaced with actual authoritative identities, never bytes or claims."
+    },
+    "ORIGINAL.PRIOR18": {
+      "document_id": "sym:ORIGINAL.PRIOR18",
+      "begin_operation_id": "sym:begin.ORIGINAL.PRIOR18",
+      "complete_operation_id": "sym:complete.ORIGINAL.PRIOR18",
+      "original_actor": "sym:EMP.CAPTURE",
+      "supplier_id": "sym:SUPPLIER.A",
+      "supplier_reference_original": "00042-PRIOR18",
+      "document_date": "2026-11-05",
+      "purpose": "SUPPLIER_INVOICE",
+      "media": "PDF",
+      "file_name": "original-prior18.pdf",
+      "frozen_supplier_claim_text": "Synthetic claim 00042-PRIOR18. Supplier SYN-SUP-A. Goods G-A:18 each x EGP10=EGP180. Purchase tax0 discount0.",
+      "byte_encoding": "base64",
+      "exact_bytes_base64": "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA4NDIgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTQwID4+CnN0cmVhbQpCVCAvRjEgOCBUZiAzNiA3NDAgVGQgKFN5bnRoZXRpYyBjbGFpbSAwMDA0Mi1QUklPUjE4LiBTdXBwbGllciBTWU4tU1VQLUEuIEdvb2RzIEctQToxOCBlYWNoIHggRUdQMTA9RUdQMTgwLiBQdXJjaGFzZSB0YXgwIGRpc2NvdW50MC4pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDYKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDA5IDAwMDAwIG4gCjAwMDAwMDAwNTggMDAwMDAgbiAKMDAwMDAwMDExNSAwMDAwMCBuIAowMDAwMDAwMjQxIDAwMDAwIG4gCjAwMDAwMDAzMTEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA2IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgo1MDEKJSVFT0YK",
+      "byte_length": 684,
+      "exact_bytes_sha256": "fb2ae36df246fa6a7e1fad9c95eb87e47e7a0263c8847a49e2edc3ef95871319",
+      "precondition_state": "CAPTURED_AT_BRANCH",
+      "documentary_qualification": "UNQUALIFIED_SELECTORS",
+      "binding_note": "Exact frozen bytes must be captured by the actual producer before execution; symbol IDs/revisions are replaced with actual authoritative identities, never bytes or claims."
+    }
+  },
+  "fixtures": {
+    "F-FULL": {
+      "original": "ORIGINAL.FULL",
+      "claim_id": "sym:CLAIM.FULL",
+      "po_id": "sym:PO.FULL",
+      "receipt_id": "sym:RECEIPT.FULL",
+      "product": "G-A",
+      "approved_ordered": {
+        "unit_id": "sym:UNIT.CARTON",
+        "scaled": "2",
+        "scale": 0
+      },
+      "approved_conversion": "G-A.CARTON12",
+      "approved_price_per_carton": {
+        "currency": "EGP",
+        "minor": "12000"
+      },
+      "approved_base_quantity": {
+        "unit_id": "sym:UNIT.EACH",
+        "scaled": "24",
+        "scale": 0
+      },
+      "claimed": {
+        "unit_id": "sym:UNIT.CARTON",
+        "scaled": "2",
+        "scale": 0
+      },
+      "claimed_conversion": "G-A.CARTON12",
+      "claim_price_per_carton": {
+        "currency": "EGP",
+        "minor": "12000"
+      },
+      "actual_claim_total": {
+        "currency": "EGP",
+        "minor": "24000"
+      },
+      "physical_custody_each": "24",
+      "accepted_released_each": "24",
+      "rejected_held_each": "0",
+      "quarantine_each": "0",
+      "excess_hold_each": "0",
+      "billable_already_allocated_each": "0",
+      "receipt_carrying_value_before_match": {
+        "currency": "EGP",
+        "minor": "24000"
+      },
+      "expected": {
+        "matched_each": "24",
+        "agreed_matched_value": {
+          "currency": "EGP",
+          "minor": "24000"
+        },
+        "unmatched_each": "0",
+        "unmatched_value": {
+          "currency": "EGP",
+          "minor": "0"
+        },
+        "remaining_billable_each": "0",
+        "match_physical_delta_each": "0",
+        "cash_delta": {
+          "currency": "EGP",
+          "minor": "0"
+        }
+      }
+    },
+    "F-ARRIVAL": {
+      "original": "ORIGINAL.ARRIVAL",
+      "claim_id": "sym:CLAIM.ARRIVAL",
+      "po_id": "sym:PO.ARRIVAL",
+      "product": "G-A",
+      "approved_ordered": {
+        "unit_id": "sym:UNIT.EACH",
+        "scaled": "24",
+        "scale": 0
+      },
+      "claimed": {
+        "unit_id": "sym:UNIT.EACH",
+        "scaled": "24",
+        "scale": 0
+      },
+      "price_per_each": {
+        "currency": "EGP",
+        "minor": "1000"
+      },
+      "actual_claim_total": {
+        "currency": "EGP",
+        "minor": "24000"
+      },
+      "stages": [
+        {
+          "stage": "before_arrival",
+          "accepted_each": "0",
+          "matched_each": "0",
+          "matched_value": {
+            "currency": "EGP",
+            "minor": "0"
+          },
+          "unmatched_each": "24",
+          "unmatched_value": {
+            "currency": "EGP",
+            "minor": "24000"
+          }
+        },
+        {
+          "stage": "receipt1_then_match",
+          "new_receipt_id": "sym:RECEIPT.ARRIVAL1",
+          "accepted_each": "12",
+          "new_match_each": "12",
+          "matched_each": "12",
+          "matched_value": {
+            "currency": "EGP",
+            "minor": "12000"
+          },
+          "unmatched_each": "12",
+          "unmatched_value": {
+            "currency": "EGP",
+            "minor": "12000"
+          },
+          "outstanding_po_delivery_each": "12"
+        },
+        {
+          "stage": "receipt2_then_remaining_match",
+          "new_receipt_id": "sym:RECEIPT.ARRIVAL2",
+          "accepted_each": "24",
+          "new_match_each": "12",
+          "matched_each": "24",
+          "matched_value": {
+            "currency": "EGP",
+            "minor": "24000"
+          },
+          "unmatched_each": "0",
+          "unmatched_value": {
+            "currency": "EGP",
+            "minor": "0"
+          },
+          "outstanding_po_delivery_each": "0"
+        }
+      ],
+      "receipt_producer_note": "Receipts are separate actual accepted receiving prerequisites; the matching operation creates none."
+    },
+    "F-QUALITY": {
+      "original": "ORIGINAL.QUALITY",
+      "claim_id": "sym:CLAIM.QUALITY",
+      "product": "G-A",
+      "claimed": {
+        "unit_id": "sym:UNIT.CARTON",
+        "scaled": "2",
+        "scale": 0
+      },
+      "claim_conversion": "G-A.CARTON12",
+      "claim_base_each": "24",
+      "claim_total": {
+        "currency": "EGP",
+        "minor": "24000"
+      },
+      "agreed_price_per_each": {
+        "currency": "EGP",
+        "minor": "1000"
+      },
+      "variants": [
+        {
+          "id": "rejected_held",
+          "ordered_each": "24",
+          "physical_each": "24",
+          "released_each": "22",
+          "rejected_held_each": "2",
+          "quarantine_each": "0",
+          "excess_hold_each": "0",
+          "missing_each": "0"
+        },
+        {
+          "id": "quarantine",
+          "ordered_each": "24",
+          "physical_each": "24",
+          "released_each": "22",
+          "rejected_held_each": "0",
+          "quarantine_each": "2",
+          "excess_hold_each": "0",
+          "missing_each": "0"
+        },
+        {
+          "id": "excess_hold",
+          "ordered_each": "22",
+          "physical_each": "24",
+          "released_each": "22",
+          "rejected_held_each": "0",
+          "quarantine_each": "0",
+          "excess_hold_each": "2",
+          "missing_each": "0",
+          "over_receipt_tolerance": "0"
+        },
+        {
+          "id": "missing",
+          "ordered_each": "24",
+          "physical_each": "22",
+          "released_each": "22",
+          "rejected_held_each": "0",
+          "quarantine_each": "0",
+          "excess_hold_each": "0",
+          "missing_each": "2"
+        }
+      ],
+      "expected_each_variant": {
+        "eligible_matched_each": "22",
+        "agreed_matched_value": {
+          "currency": "EGP",
+          "minor": "22000"
+        },
+        "unapproved_or_unmatched_each": "2",
+        "unapproved_or_unmatched_claim_value": {
+          "currency": "EGP",
+          "minor": "2000"
+        },
+        "match_physical_delta_each": "0",
+        "match_cash_delta": {
+          "currency": "EGP",
+          "minor": "0"
+        },
+        "automatic_replacement_allowance_each": "0"
+      }
+    },
+    "F-PRICE": {
+      "original": "ORIGINAL.PRICE",
+      "claim_id": "sym:CLAIM.PRICE",
+      "lines": [
+        {
+          "line": "A",
+          "product": "G-A",
+          "ordered_each": "10",
+          "accepted_each": "10",
+          "claimed_each": "10",
+          "agreed_price_each": {
+            "currency": "EGP",
+            "minor": "1000"
+          },
+          "claim_price_each": {
+            "currency": "EGP",
+            "minor": "1000"
+          },
+          "agreed_total": {
+            "currency": "EGP",
+            "minor": "10000"
+          },
+          "claim_total": {
+            "currency": "EGP",
+            "minor": "10000"
+          },
+          "exact_difference": {
+            "currency": "EGP",
+            "minor": "0"
+          },
+          "uncontested_compliant_match": {
+            "currency": "EGP",
+            "minor": "10000"
+          }
+        },
+        {
+          "line": "B",
+          "product": "G-B",
+          "ordered_each": "5",
+          "accepted_each": "5",
+          "claimed_each": "5",
+          "agreed_price_each": {
+            "currency": "EGP",
+            "minor": "2000"
+          },
+          "claim_price_each": {
+            "currency": "EGP",
+            "minor": "2200"
+          },
+          "agreed_total": {
+            "currency": "EGP",
+            "minor": "10000"
+          },
+          "claim_total": {
+            "currency": "EGP",
+            "minor": "11000"
+          },
+          "exact_difference": {
+            "currency": "EGP",
+            "minor": "1000"
+          },
+          "automatic_uncontested_split": null,
+          "required_binding": "B-04",
+          "expected_without_required_exception_rule": "No new automatic B financial approval; retain claim/agreement/difference."
+        }
+      ],
+      "total_agreed_basis": {
+        "currency": "EGP",
+        "minor": "20000"
+      },
+      "total_actual_claim": {
+        "currency": "EGP",
+        "minor": "21000"
+      },
+      "exact_difference": {
+        "currency": "EGP",
+        "minor": "1000"
+      },
+      "price_tolerance_condition": "Explicit zero where bound; omitted settings/limits do not grant authority.",
+      "not_prescribed": [
+        "minimum-price formula",
+        "line-B base amount automatically uncontested",
+        "tax/rounding variance",
+        "settlement before dispute"
+      ],
+      "physical_or_cash_effect": "0"
+    },
+    "F-CAPACITY": {
+      "receipt_id": "sym:RECEIPT.CAPACITY",
+      "approved_accepted_each": "24",
+      "prior_invoice_original": "ORIGINAL.PRIOR18",
+      "prior_allocated_each": "18",
+      "prior_recognized_value": {
+        "currency": "EGP",
+        "minor": "18000"
+      },
+      "remaining_billable_each_before": "6",
+      "claim10": {
+        "original": "ORIGINAL.CAPACITY10",
+        "claim_id": "sym:CLAIM.CAPACITY10",
+        "claimed_each": "10",
+        "claim_value": {
+          "currency": "EGP",
+          "minor": "10000"
+        },
+        "requested_eligible_allocation_each": "6",
+        "expected_matched_value": {
+          "currency": "EGP",
+          "minor": "6000"
+        },
+        "remaining_claim_each": "4",
+        "remaining_claim_value": {
+          "currency": "EGP",
+          "minor": "4000"
+        }
+      },
+      "race_claims": [
+        {
+          "original": "ORIGINAL.CAPACITY_A6",
+          "claim_id": "sym:CLAIM.CAPACITY_A6",
+          "actor": "sym:EMP.FIN_A",
+          "each": "6",
+          "value": {
+            "currency": "EGP",
+            "minor": "6000"
+          },
+          "expected_head": "sym:HEAD.RECEIPT.CAPACITY"
+        },
+        {
+          "original": "ORIGINAL.CAPACITY_B6",
+          "claim_id": "sym:CLAIM.CAPACITY_B6",
+          "actor": "sym:EMP.FIN_B",
+          "each": "6",
+          "value": {
+            "currency": "EGP",
+            "minor": "6000"
+          },
+          "expected_head": "sym:HEAD.RECEIPT.CAPACITY"
+        }
+      ],
+      "race_oracle": {
+        "new_total_allocated_each": "6",
+        "cumulative_allocated_each": "24",
+        "remaining_billable_each": "0",
+        "winning_new_agreed_amount": {
+          "currency": "EGP",
+          "minor": "6000"
+        },
+        "losing_new_approved_amount": {
+          "currency": "EGP",
+          "minor": "0"
+        },
+        "physical_delta_each": "0",
+        "cash_delta": {
+          "currency": "EGP",
+          "minor": "0"
+        }
+      }
+    },
+    "F-DUPLICATE": {
+      "originals": [
+        "sym:ORIGINAL.FULL",
+        "sym:ORIGINAL.FULL.DUPLICATE"
+      ],
+      "exact_original_bytes_source_for_both": "ORIGINAL.FULL",
+      "exact_supplier_reference_for_both": "00042-FULL",
+      "same_supplier": "sym:SUPPLIER.A",
+      "same_date": "2026-11-05",
+      "documentary_candidate_effect": "Warning only; both original identities/bytes retained.",
+      "local_invoice_effect": "No second recognition or billable allocation for same actual supplier invoice identity; B-05 binds stable duplicate outcome.",
+      "recognized_total_after_complete_authorized_workflow_and_retries": {
+        "currency": "EGP",
+        "minor": "24000"
+      },
+      "due_total_no_settlement": {
+        "currency": "EGP",
+        "minor": "24000"
+      },
+      "global_offline_uniqueness_claim": false
+    },
+    "F-AUTH": {
+      "device_a": "sym:DEVICE.A",
+      "device_b": "sym:DEVICE.B",
+      "master": "sym:DEVICE.MASTER",
+      "session_a": "sym:SESSION.EMP.FIN_A",
+      "session_b": "sym:SESSION.EMP.FIN_B",
+      "current_heads": [
+        "sym:HEAD.POLICY",
+        "sym:HEAD.SESSION",
+        "sym:HEAD.CLAIM",
+        "sym:HEAD.PO",
+        "sym:HEAD.RECEIPT",
+        "sym:HEAD.BILLING_ALLOCATION"
+      ],
+      "invalid_variants": [
+        "unauthenticated",
+        "admitted_only",
+        "retired_device",
+        "revoked_session",
+        "expired_session",
+        "disabled_account",
+        "wrong_branch",
+        "wrong_company",
+        "wrong_organization",
+        "explicit_deny",
+        "stale_cached_client_grant"
+      ],
+      "races": [
+        "revocation_before_match_commit",
+        "match_commit_before_revocation",
+        "session_revocation_before_match_commit",
+        "match_commit_before_session_revocation",
+        "competing_allocation_before_stale_match_commit"
+      ],
+      "refusal_business_effects": {
+        "new_allocation_each": "0",
+        "new_approved_value": {
+          "currency": "EGP",
+          "minor": "0"
+        },
+        "new_recognition": {
+          "currency": "EGP",
+          "minor": "0"
+        },
+        "stock_delta_each": "0",
+        "cash_delta": {
+          "currency": "EGP",
+          "minor": "0"
+        }
+      },
+      "pending_central_update": "Not activated authority; actual Master state governs current local boundary."
+    }
+  },
+  "numeric_derivations": {
+    "carton12": "2 * 12 = 24 each; 2 * 12000 = 24000 minor; 24000 / 24 = 1000 minor per each",
+    "future_pack_not_historical": "2 * 10 = 20 is not the original claim/receipt quantity",
+    "arrival": "12 * 1000 = 12000; 24 - 12 = 12; 12000 + 12000 = 24000",
+    "quality": "22 * 1000 = 22000; (24 - 22) * 1000 = 2000; 22000 + 2000 = 24000",
+    "price": "10 * 1000 = 10000; 5 * 2000 = 10000; 5 * 2200 = 11000; 11000 - 10000 = 1000; total claim21000/agreement20000",
+    "capacity": "24 - 18 = 6; 6 * 1000 = 6000; (10 - 6) * 1000 = 4000; 18 + 6 = 24",
+    "recognition": "24000 recognized once; advance0 + settlement0 + credit0; due24000; physical cash100000 unchanged",
+    "nonrepresentable": "1 * 1/3 = 1/3 each; no integer at destination scale0 equals 1/3"
+  },
+  "case_ids": [
+    "CCM-01",
+    "CCM-02",
+    "CCM-03",
+    "CCM-04",
+    "CCM-05",
+    "CCM-06",
+    "CCM-07",
+    "CCM-08",
+    "CCM-09",
+    "CCM-10",
+    "CCM-11"
+  ],
+  "tested_revision": null,
+  "actual_results": null,
+  "fixture_correction": {
+    "supersedes": "1.0.0",
+    "reason": "The frozen synthetic PDF text coordinate y740 exceeded the initial page height595. v1.0.1 changes only the fixed MediaBox height to842 so the supplied claim text is inside the page.",
+    "independent_basis": "Synthetic native-open fixture consistency: 740 is inside842 and outside595. No application source/behavior informed the correction.",
+    "unchanged": "Case IDs, claims, quantities, prices, numeric oracles, permission/policy bindings and NOT RUN outcomes are unchanged.",
+    "preservation": "Complete v1.0.0 README/cases/fixtures/source-manifest bytes are retained in source-manifest.json as a checksummed ZIP/base64 package."
+  }
+}

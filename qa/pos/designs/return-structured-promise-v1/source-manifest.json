@@ -1,0 +1,216 @@
+{
+  "designVersion": "1",
+  "status": "CANDIDATE_FROZEN",
+  "executionStatus": "NOT_RUN",
+  "scope": "Original optional retail commercial return-promise data, validation and preserved capture; no legal eligibility/refund/native authority",
+  "technicalBoundary": {
+    "path": "CONTRACT.md",
+    "sections": [
+      "1–5"
+    ],
+    "status": "ASSIGNED_OBSERVABLE_FIELD_EXTENSION",
+    "ownerLegalDecisionsAdded": false
+  },
+  "scenarioScope": [
+    "RET-01",
+    "RET-09",
+    "RET-11",
+    "RET-12",
+    "RET-13"
+  ],
+  "partialRelatedConfigurationScope": [
+    "CFG-05",
+    "CFG-06",
+    "CFG-08"
+  ],
+  "gateScope": [
+    "Q-DB-01",
+    "Q-DB-02",
+    "Q-DB-03",
+    "Q-DB-04",
+    "Q-DB-06",
+    "Q-DB-08",
+    "Q-DB-09",
+    "Q-SEC-02",
+    "Q-SEC-04",
+    "Q-SEC-06",
+    "Q-SEC-07",
+    "Q-SEC-09",
+    "Q-RES-01",
+    "Q-RES-02",
+    "Q-RES-08",
+    "Q-RES-09",
+    "Q-RES-12",
+    "Q-RES-13",
+    "Q-UX-01",
+    "Q-UX-02",
+    "Q-UX-03",
+    "Q-UX-04"
+  ],
+  "mappingLimit": "These are partial field-boundary obligations. No whole RET scenario, Q-gate, platform, owner acceptance or central result is claimed passing.",
+  "sources": [
+    {
+      "id": "S-RULES",
+      "path": "qa/pos/AGENTS.md",
+      "title": "Independent test-design rules",
+      "sha256": "3f7f4be4a9016b273c4c0325f5b8a40dda0f3334851124ed357b39bc1faa5f37",
+      "citations": [
+        "Permitted design inputs:6–21",
+        "Required test specification:23–41"
+      ]
+    },
+    {
+      "id": "S-OWNER",
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "title": "Owner local completion/independent verification directive",
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "citations": [
+        "Test-design separation:12–22"
+      ]
+    },
+    {
+      "id": "S-ORIGINAL-MANIFEST",
+      "path": "qa/pos/requirements/original-manifest.json",
+      "title": "Original requirements archive manifest",
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "citations": [
+        "files entries for original requirements used below"
+      ]
+    },
+    {
+      "id": "S-COMPANY",
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "title": "Company-policy requirements revision 1.1",
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "citations": [
+        "§3 protected quoted snapshots:47",
+        "§4 disclosed original return terms/allocations:59",
+        "§5 reasons/customer receipt/timezone:65",
+        "§5 Egypt baseline:67",
+        "§5 category/reason distinctions:69–78",
+        "§5 original promise/later rights/retention:80–86",
+        "§9 documentary source/access date:152–156"
+      ]
+    },
+    {
+      "id": "S-OPERATIONAL",
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "title": "Operational requirements revision 1.2",
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "citations": [
+        "§8.1 applicable category/reason policies:196–198",
+        "§8.1 local original snapshot/evidence/entitlement:200–202",
+        "§8.1 inspection/refund/evidence separation:204–210"
+      ]
+    },
+    {
+      "id": "S-BLUEPRINT",
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "title": "Original scalar/domain/compatibility blueprint",
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "citations": [
+        "§2.1 DomainId/OperationId/Revision:31–34",
+        "§2.1 time/codes/content hash:40–42",
+        "§2.2 scope/immutable facts/tenant relations:50–54",
+        "§3 embedded immutable snapshots:76",
+        "§4.3 ReturnPolicy required reason/category/period/version:130",
+        "§4.6 original sale/return/entitlement separation:176–191",
+        "§5.1 semantic payload identity:272–274",
+        "§5.2 atomic capture/retry/recovery boundaries:278–285",
+        "§10 old snapshot/result readers and original bytes:387–393"
+      ]
+    },
+    {
+      "id": "S-SCENARIOS",
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "title": "Original business acceptance register",
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "citations": [
+        "RET-01 local original snapshot:99",
+        "RET-09 original allocations after changes:107",
+        "RET-11 actual receipt/reason/deadline separation:109",
+        "RET-12 exception does not erase defect/merchant remedy:110",
+        "RET-13 earlier promised/applicable rights survive shortening:111",
+        "CFG-05/06 current authority/protected disclosure:150–151",
+        "CFG-08 unspecified numeric setting is not unlimited authority:153"
+      ]
+    },
+    {
+      "id": "S-QUALITY",
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "title": "Original verification layers/variants/gates",
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee",
+      "citations": [
+        "§2 invariants and independent read assertions:28–42",
+        "§3 L0–L6 boundaries:44–60",
+        "§4.2 N0–N8 failure profiles:86–100",
+        "§4.3 platform roles/one-device adapter:102–108",
+        "§5 command expansions:110–125",
+        "§7 Q-DB-01/02/03/04/06/08/09:147–160",
+        "§9 Q-SEC-02/04/06/07/09:181–195",
+        "§10 Q-RES-01/02/08/09/12/13:200–218",
+        "§12 Q-UX-01/02/03/04 and native administration:249–264"
+      ]
+    },
+    {
+      "id": "S-TASKS",
+      "path": "qa/pos/requirements/original/POS_AGENT_TASKS.md",
+      "title": "Original executable requirements catalog",
+      "sha256": "3d8455880262eb0653e87c5e46872336f9ac637b52691c52868e0d30ab9cc57c",
+      "citations": [
+        "T02 versioned field/contract freeze:74–76",
+        "T04 exact scalars/time/identities:82–84",
+        "T11 policy definitions/historic snapshots:112–114",
+        "T20 reason/category/deadline/local original receipt:158–162",
+        "T28B original authoring UI/numeric settings:198–200"
+      ]
+    },
+    {
+      "id": "S-PUBLICATION",
+      "path": "qa/pos/contracts/LOCAL-RETURN-RIGHTS-PUBLICATION.md",
+      "title": "Assigned later documentary publication behavior contract",
+      "sha256": "1ef96076023a170556abce43daae78957e7690cb453406107a47ae22bd151b1c",
+      "citations": [
+        "Scope/literal policies immutable and not parsed/backfilled:3–6",
+        "Published definition/category/reason boundaries:16–40",
+        "Version-one positive signed-32-bit day periods:86–90",
+        "Version-one different rule nulls/canonical boundary:65–67/96–102",
+        "Separate original native purpose/trust:108–115",
+        "Retained originals/unchanged promised policy/no qualification:128–138"
+      ]
+    },
+    {
+      "id": "S-ACTIVATION",
+      "path": "qa/pos/contracts/LOCAL-RETURN-RIGHTS-ACTIVATION.md",
+      "title": "Assigned later documentary activation behavior contract",
+      "sha256": "8d4d4cd76e46436f300ccb4b1de9d7b3c09c481d6dcf023342f366939eb33127",
+      "citations": [
+        "Scope/no sale classification/original-policy replacement:3–6",
+        "Separate branch authority:29–36",
+        "Exact retained original bytes and zero business effects:38–48",
+        "Retry/changed payload/original operation recovery:61–68",
+        "Unexecuted runtime is unverified:107–115"
+      ]
+    },
+    {
+      "id": "S-DEVICE",
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "title": "Owner implementation closure/device verification split",
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e",
+      "citations": [
+        "Implementation completion and actual non-device tests:6–14",
+        "Independent tests/real boundaries/central hold:23–26"
+      ]
+    }
+  ],
+  "unbound": [
+    "U-HOST",
+    "U-SIGN",
+    "U-RAW-NULL",
+    "U-LEGAL",
+    "U-JOIN",
+    "U-LEGACY-GOLDEN"
+  ],
+  "externalReferencesFetched": false,
+  "testedRevision": null
+}

@@ -1,0 +1,89 @@
+{
+  "date": "2026-11-10",
+  "source_revision": "5b6cefe7ca104a833d224d53b72740bbb3b59f2d",
+  "auxiliary_revision": "5fec806ba43f0da6653039636a31a6e4fcc59990",
+  "run_id": 42756872774,
+  "artifact_id": 13735648774,
+  "app": {
+    "filename": "ukkera-pos-testing.apk",
+    "sha256": "c785cd3bd42ffe6c4da05ebbe88d9ff2a6408bece593055f1e604b87ba8d06e2",
+    "bytes": 34202286
+  },
+  "segment": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT",
+  "sdk": 35,
+  "abi": "x86_64",
+  "aot": true,
+  "methods_started": 1,
+  "methods_completed": 0,
+  "methods_passed": 0,
+  "result": "FAILED_PROCESS_INTERRUPTED",
+  "selected_evidence": {
+    "fixture": "E3-004-NATIVE-ORIGINAL-ACK-V4-C1",
+    "selectedSegment": "INSTALLATION_ONLY_CONFIRMED_READ_REPEAT",
+    "status": "STARTED_NOT_RUN",
+    "runtime": "INSTRUMENTATION_ATTEMPT",
+    "keyProtectionRequested": "OS_ISOLATED",
+    "syntheticOnly": true,
+    "failure": null,
+    "unbound": [],
+    "events": [
+      "NATIVE_SETUP_STARTED",
+      "ORIGINAL_SETUP_REOBSERVED",
+      "SETUP_DELIVERY_ACK_NOT_RUN_CONTRACT_UNSPECIFIED",
+      "ACTUAL_OWNED_CLOSE_CONFIRMED_NOT_BUSINESS_SERVICE_STOP"
+    ],
+    "native_context_refusals": [],
+    "raw_evidence_sha256": "6fd49cb317afacfd4e4bfb07717a4cb094acc8509952274e9f9c732378224ed0"
+  },
+  "process_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 4107,
+        "reason": 2,
+        "subreason": 0,
+        "status": 9,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0,
+        "reason_name": "SIGNALED"
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "evidence_files": {
+    "abi-list.txt": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14",
+    "abi.txt": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62",
+    "aot-com.ukkera.pos.local.testing.test.txt": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+    "aot-com.ukkera.pos.local.testing.txt": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+    "api-level.txt": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5",
+    "app-package.txt": "5f518bf8d5cb2a426d46f480768a253d978098872087433ce191019a3a13b567",
+    "app-signature.txt": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1",
+    "crash-log.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "evidence-adb-context.txt": "cbfc5f4f46947a84c46216ae8ee0bfaebce09bbac37337972e033b39056106eb",
+    "failure-crash-log.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "failure.txt": "d4ac7b9803983237a1f34fb3f85b6c9835187f3d8042311c7004f3274bbc709f",
+    "input-apk-sha256.txt": "60e80deb0efb428c64162c4fbe0f15d9f387cf95c9b32062e0ccd5bbe6f3d486",
+    "native-owner-log.txt": "7863b6982d23dc4d63868b8a5ff2335675f2bdb8d23b75c13fa7a880cba33157",
+    "original-ack.txt": "eadd777e430f50cf54645a4f906337446a655b3d94d427440303056e6906b34f",
+    "process-exit.json": "b830d83396e2619a4c987ce95c37f1b7c72196e35ac71591b40e0393c34a28cd",
+    "provenance.json": "0f0f25858e397633740d57ab5997f0999753bf6a92022fb8742e6bd919a2e415",
+    "selected-segment.json": "6042c366d388d1204f1b03586fb0fe1d4e027af1bb717f4a49b76039bc85394a",
+    "test-package.txt": "5695e8d2e7c9c0f5b37ca442338dd384e27343055f0cef449c04e9269e81f9d4",
+    "test-signature.txt": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+  },
+  "limits": [
+    "Installed/original setup readback and actual owned close were observed before the next independent full read.",
+    "Signal 9 occurred during that read; no terminal read marker or explicit exclusion cause was retained.",
+    "No complete setup/ACK/native-read pass or demonstrated performance improvement.",
+    "Do not infer the explicit deadline cause proved by a different predecessor run."
+  ],
+  "cancelled_caller_error": {
+    "run_id": 42756828072,
+    "status": "CANCELLED",
+    "cause": "Mistyped source SHA in dispatch; cancelled and replaced by the correctly bound run.",
+    "methods_started": 0,
+    "evidence": "Workflow log ends at cancellation before instrumentation; no INSTRUMENTATION status exists."
+  }
+}

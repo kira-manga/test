@@ -1,0 +1,35 @@
+{
+  "design_context": "fresh fork_turns:none, requirements/public behavior only",
+  "designer": "/root/qa_physical_design",
+  "executor": "UNASSIGNED_AT_FREEZE",
+  "inherited_other_component_ownership": "Retain existing admitted traceability-ownership-v2 and exact source manifests; do not infer authors from suite names.",
+  "known_component_authors": [
+    {
+      "component": "B1 native catalogue/journal and B4 native original-event custody",
+      "implementer": "/root/sales"
+    },
+    {
+      "component": "B2 genuine kernel gate and correction integration",
+      "implementer": "/root"
+    },
+    {
+      "component": "B3 retail financial lineage and B4 current instruction authorization",
+      "implementer": "/root/inventory"
+    },
+    {
+      "component": "Food financial/workflow adapters and UI",
+      "implementer": "/root/food_workflows"
+    },
+    {
+      "component": "Self-owned native setup and application host",
+      "implementer": "/root/app_shell"
+    },
+    {
+      "component": "Purchasing/evidence integration",
+      "implementer": "/root/backend"
+    }
+  ],
+  "known_implementers_are_distinct_from_this_designer": true,
+  "lead_freezer": "/root",
+  "rule": "Executor wiring may inspect production code only AFTER this freeze; it must not change independently specified inputs/assertions/outcomes. Later amendments require separately independent versioning."
+}

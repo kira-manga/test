@@ -1,0 +1,1290 @@
+{
+  "schema": "ukkera-pos/e3-002-existing-only-startup/review-addendum-v8/fixtures",
+  "status": "NOT RUN",
+  "version": "v8",
+  "title": "E3-002 review addendum v8 \u2014 refresh verification/publication, thrown opens and provisioner holder fixtures",
+  "layer": "CONTROLLED-SHARED-COORDINATOR/JVM",
+  "base": {
+    "accepted_main": "7073fa14331815c3573bf136c1c58fd9b2ffbd1c",
+    "v3": "83dba361fc492de3f28c4c1334fde8a29ae73f91",
+    "v3_errata_v1": "3ac3a0cdebb5d4be93bf0d6f15bb9f447261284b",
+    "v3_errata_v2_accepted": "7073fa14331815c3573bf136c1c58fd9b2ffbd1c",
+    "v3_errata_v2_accepted_head": "fe849297fb3c97908ab6b803cc4e3f2981faf532",
+    "v3_errata_v2_historical_proposal": "3cfeefe7470f369049ca1a3a053d1fdf0f421b4f",
+    "v3_errata_v2_status": "MERGED-ACCEPTED",
+    "v1_addendum_status": "FROZEN-LOCAL-PROPOSAL",
+    "predecessor_pins": "predecessor-pins.json",
+    "predecessor_ids_unchanged": true
+  },
+  "allowed_expected_classes": [
+    "REFRESH_SAME_ORIGINAL",
+    "REFRESH_REFUSED_ACCOUNTED",
+    "REFRESH_REFUSED_RETIRED",
+    "RETIRED_CLOSED",
+    "RETIRED_UNRESOLVED"
+  ],
+  "allowed_verification_statuses": [
+    "NOT RUN",
+    "UNVERIFIED-SETTLEMENT",
+    "UNVERIFIED-PROVISIONER-BOUNDARY",
+    "UNVERIFIED-REFRESH",
+    "BOUNDARY-NOT-EXERCISED",
+    "FRESH-NULLABLE-READ-NOT-EXERCISED",
+    "TARGET-CLOSE-NOT-EXERCISED",
+    "CLIENT-CURRENTNESS-UNKNOWN",
+    "CLIENT-CUSTODY-UNKNOWN",
+    "HELD-TRANSFER-UNKNOWN",
+    "INGRESS-DENIAL-UNVERIFIED",
+    "UNVERIFIED-ISSUANCE-PROBE"
+  ],
+  "refresh": {
+    "action": "refreshOriginalStatus(): Unit",
+    "action_meaning": "explicit user action labelled close and verify the same original installation again; immediate Unit return is not settlement",
+    "settlement_rule": "positively bind the actual finite refresh execution Job/Deferred or a terminal production-facing completion event; immediate Unit, scheduler idleness or timeout expiry are insufficient; absent binding is UNVERIFIED-SETTLEMENT",
+    "verification_core": {
+      "record": {
+        "required_in_positive_modes": [
+          "REUSE_CURRENT_PUBLICATION",
+          "CLOSE_CONFIRMED_AND_REOPEN_SAME_ORIGINAL"
+        ],
+        "observation": "fresh canonical RUN read after the action begins and before any replacement publication",
+        "positive": "same original installation, not STOP, not a foreign RUN",
+        "negative": [
+          "STOP",
+          "foreign RUN",
+          "read throw",
+          "unreadable record"
+        ],
+        "diagnostic_if_missing": "CORE-OBSERVATION-MISSING"
+      },
+      "binding": {
+        "required_in_positive_modes": [
+          "REUSE_CURRENT_PUBLICATION",
+          "CLOSE_CONFIRMED_AND_REOPEN_SAME_ORIGINAL"
+        ],
+        "observation": "fresh readOriginalNativeBinding() returning Retained(material, binding)",
+        "positive": "all twelve ordered coordinates agree with the stored original",
+        "negative": [
+          "one-position change",
+          "Unresolved(unavailable)",
+          "Unresolved(denied)",
+          "throw"
+        ],
+        "diagnostic_if_missing": "NO-BINDING-VERIFICATION"
+      },
+      "currentness": {
+        "required_in_positive_modes": [
+          "REUSE_CURRENT_PUBLICATION",
+          "CLOSE_CONFIRMED_AND_REOPEN_SAME_ORIGINAL"
+        ],
+        "observation": "isCurrent() on the Client the refresh presents as connected",
+        "positive": "true only",
+        "negative": [
+          "false",
+          "throw"
+        ],
+        "throw_disposition": "CLIENT_CURRENTNESS_UNKNOWN"
+      },
+      "setup": {
+        "required_in_positive_modes": [],
+        "optional": true,
+        "positive_if_entered": "non-null LocalOriginalInstallationSetup with non-null company and either nullable definition/receipt",
+        "negative": [
+          "company null",
+          "throw"
+        ],
+        "nullable_not_a_gate": true,
+        "if_not_entered": "FRESH-NULLABLE-READ-NOT-EXERCISED; positive core may still stand"
+      }
+    },
+    "mode_requirements": {
+      "REUSE_CURRENT_PUBLICATION": {
+        "required_observations": [
+          "RECORD_READ",
+          "BINDING_READ",
+          "CURRENTNESS_TRUE",
+          "OLD_OWNER_LEDGER_RECORDED",
+          "PUBLICATION_SINGLE_LIVE"
+        ],
+        "optional_observations": [
+          "SETUP_READ"
+        ],
+        "forbidden_effects": [
+          "OPEN_TARGET",
+          "OPEN_MASTER",
+          "CONNECT_CLIENT",
+          "CLOSE_OLD_CLIENT",
+          "WITHDRAW_OLD_PUBLICATION",
+          "REPLACEMENT_PUBLICATION",
+          "CLOSE_OLD_MASTER"
+        ],
+        "publication_expectation": "existing publication retained; exactly one live publication",
+        "old_owner_accounting": {
+          "old_client": "PRESERVED_EXACT_OWNER",
+          "old_master": "PRESERVED_EXACT_OWNER",
+          "old_publication": "PRESERVED_EXACT_PUBLICATION"
+        }
+      },
+      "CLOSE_CONFIRMED_AND_REOPEN_SAME_ORIGINAL": {
+        "required_observations": [
+          "RECORD_READ",
+          "BINDING_READ",
+          "OLD_CLIENT_CLOSE_UNIT",
+          "TARGET_OPEN_MATCHING",
+          "MASTER_OPERATIONAL",
+          "CLIENT_CONNECT_NONNULL",
+          "CURRENTNESS_TRUE",
+          "PUBLICATION_SINGLE_LIVE",
+          "OLD_PUBLICATION_WITHDRAWN_UNIT",
+          "OLD_OWNER_LEDGER_RECORDED"
+        ],
+        "optional_observations": [
+          "SETUP_READ"
+        ],
+        "old_master_rule": "if the old Master is closed before reopening, quiesceAndClose() must return true; false/throw/pending makes the refresh non-positive",
+        "publication_expectation": "old Client close Unit, then withdrawClient(oldOwner) returns Unit, then publish exact current Client; exactly one live publication",
+        "conditional_required_observations": {
+          "IF_OLD_MASTER_CLOSE_ENTERED": [
+            "OLD_MASTER_CLOSE_TRUE"
+          ]
+        }
+      }
+    },
+    "positive_modes": [
+      "REUSE_CURRENT_PUBLICATION",
+      "CLOSE_CONFIRMED_AND_REOPEN_SAME_ORIGINAL"
+    ],
+    "refusal_modes": [
+      "SAFE_REFUSAL_BEFORE_CLOSE",
+      "CLOSE_THEN_REFUSED"
+    ],
+    "conditional_outcome_rules": {
+      "BOUNDARY_NOT_ENTERED_AND_REUSE_CORE_POSITIVE": {
+        "condition": "actual mode is REUSE_CURRENT_PUBLICATION; record/binding/currentness core is positive; the named mode-specific boundary is not entered and its non-entry is observed",
+        "expected_class": "REFRESH_SAME_ORIGINAL",
+        "diagnostic": "BOUNDARY-NOT-EXERCISED",
+        "coverage_effect": "the named boundary's coverage is not earned",
+        "required_common_evidence": [
+          "RECORD_READ",
+          "BINDING_READ",
+          "CURRENTNESS_OBSERVED",
+          "CURRENTNESS_TRUE",
+          "PUBLICATION_SINGLE_LIVE",
+          "OLD_OWNER_LEDGER_RECORDED",
+          "ACTUAL_REFRESH_MODE_RECORDED",
+          "REFRESH_SETTLEMENT_OBSERVED",
+          "BOUNDARY_NOT_ENTERED_OBSERVED"
+        ]
+      },
+      "OPTIONAL_SETUP_BOUNDARY_NOT_ENTERED": {
+        "condition": "the positive core holds in either positive mode and the optional readOriginalSetup() call is not entered and its non-entry is observed",
+        "expected_class": "REFRESH_SAME_ORIGINAL",
+        "diagnostic": "SETUP-READ-NOT-EXERCISED",
+        "coverage_effect": "setup-throw coverage is not earned; the positive core may still stand",
+        "required_common_evidence": [
+          "RECORD_READ",
+          "BINDING_READ",
+          "CURRENTNESS_OBSERVED",
+          "CURRENTNESS_TRUE",
+          "PUBLICATION_SINGLE_LIVE",
+          "OLD_OWNER_LEDGER_RECORDED",
+          "ACTUAL_REFRESH_MODE_RECORDED",
+          "REFRESH_SETTLEMENT_OBSERVED",
+          "SETUP_BOUNDARY_NOT_ENTERED_OBSERVED"
+        ]
+      }
+    },
+    "publication_rule": {
+      "exactly_one_live_publication_at_settlement": true,
+      "overlap_forbidden": true,
+      "duplicate_forbidden": true,
+      "replacement_allowed_after": "old Client close returns Unit and old publication is withdrawn with withdrawClient(oldOwner) returning Unit",
+      "withdrawal_throw": "uncertainty, not proof of no effect; no replacement while unconfirmed",
+      "publish_throw": "uncertainty, not proof of no effect; not retried",
+      "publication_after_retirement": "forbidden",
+      "capture_owner_token": true
+    },
+    "order_rule": "action precedes its fresh observations and action-caused old-owner closes; those events are unordered except for actual resource dependencies; old Client close Unit and old publication withdrawal Unit precede replacement publication; an old Master close true precedes any replacement native-owner acquisition; required verification precedes positive publication/claim; settlement is never before verification, close or replacement publication; final presentation follows settlement",
+    "nullable_rule": "definition and receipt are independently nullable; all four combinations permit refresh after native/binding/currentness/lifecycle validation; neither nullable field is a readiness gate and no field may be fabricated",
+    "non_destruction_rule": "refresh is not retirement and may not stop, retire or CLOSED the branch; it may retain the current published Client or close the current Client and, if same-original reopening requires it, the current Master; any entered Master close must be quiesceAndClose()==true for a positive result; it may not create a second concurrent native owner or overlapping publication",
+    "nullable_setup_combinations": [
+      {
+        "id": "SET-PRESENT-PRESENT",
+        "definition": "present",
+        "receipt": "present"
+      },
+      {
+        "id": "SET-DEF-NULL-RECEIPT-PRESENT",
+        "definition": "null",
+        "receipt": "present"
+      },
+      {
+        "id": "SET-DEF-PRESENT-RECEIPT-NULL",
+        "definition": "present",
+        "receipt": "null"
+      },
+      {
+        "id": "SET-BOTH-NULL",
+        "definition": "null",
+        "receipt": "null"
+      }
+    ],
+    "setup_transition": {
+      "id": "SET-TRANSITION-TO-BOTH-NULL",
+      "initial": "SET-PRESENT-PRESENT",
+      "refresh": "SET-BOTH-NULL",
+      "purpose": "prove a fresh nullable re-read only when the setup boundary is actually entered; otherwise record FRESH-NULLABLE-READ-NOT-EXERCISED"
+    },
+    "binding_changed_positions": [
+      {
+        "index": 1,
+        "coordinate": "allocation",
+        "alias": "BND-CHANGED-01",
+        "delta": "one canonical UUID character changed"
+      },
+      {
+        "index": 2,
+        "coordinate": "organization",
+        "alias": "BND-CHANGED-02",
+        "delta": "one canonical UUID character changed"
+      },
+      {
+        "index": 3,
+        "coordinate": "company",
+        "alias": "BND-CHANGED-03",
+        "delta": "one canonical UUID character changed"
+      },
+      {
+        "index": 4,
+        "coordinate": "branch",
+        "alias": "BND-CHANGED-04",
+        "delta": "one canonical UUID character changed"
+      },
+      {
+        "index": 5,
+        "coordinate": "installation",
+        "alias": "BND-CHANGED-05",
+        "delta": "one canonical UUID character changed"
+      },
+      {
+        "index": 6,
+        "coordinate": "assignment",
+        "alias": "BND-CHANGED-06",
+        "delta": "one canonical UUID character changed"
+      },
+      {
+        "index": 7,
+        "coordinate": "device",
+        "alias": "BND-CHANGED-07",
+        "delta": "one canonical UUID character changed"
+      },
+      {
+        "index": 8,
+        "coordinate": "storage_instance",
+        "alias": "BND-CHANGED-08",
+        "delta": "one canonical UUID character changed"
+      },
+      {
+        "index": 9,
+        "coordinate": "storage_key",
+        "alias": "BND-CHANGED-09",
+        "delta": "one canonical UUID character changed"
+      },
+      {
+        "index": 10,
+        "coordinate": "pepper_key",
+        "alias": "BND-CHANGED-10",
+        "delta": "one canonical UUID character changed"
+      },
+      {
+        "index": 11,
+        "coordinate": "target_signing_key",
+        "alias": "BND-CHANGED-11",
+        "delta": "one canonical UUID character changed"
+      },
+      {
+        "index": 12,
+        "coordinate": "first_actor",
+        "alias": "BND-CHANGED-12",
+        "delta": "one canonical UUID character changed"
+      }
+    ],
+    "binding_refusals": [
+      {
+        "id": "BND-UNAVAILABLE",
+        "kind": "Unresolved(unavailable)"
+      },
+      {
+        "id": "BND-DENIED",
+        "kind": "Unresolved(denied/role refused)"
+      },
+      {
+        "id": "BND-THROW",
+        "kind": "thrown read"
+      }
+    ],
+    "native_failure_profiles": [
+      {
+        "id": "R-NAT-TARGET-UNRESOLVED",
+        "point": "openTarget",
+        "outcome": "Unresolved(reason)",
+        "mode_boundary": "CLOSE_CONFIRMED_AND_REOPEN_SAME_ORIGINAL"
+      },
+      {
+        "id": "R-NAT-TARGET-THROW",
+        "point": "openTarget",
+        "outcome": "throw",
+        "mode_boundary": "CLOSE_CONFIRMED_AND_REOPEN_SAME_ORIGINAL"
+      },
+      {
+        "id": "R-NAT-MASTER-UNRESOLVED",
+        "point": "openMaster",
+        "outcome": "Unresolved(reason)",
+        "mode_boundary": "CLOSE_CONFIRMED_AND_REOPEN_SAME_ORIGINAL"
+      },
+      {
+        "id": "R-NAT-MASTER-THROW",
+        "point": "openMaster",
+        "outcome": "throw",
+        "mode_boundary": "CLOSE_CONFIRMED_AND_REOPEN_SAME_ORIGINAL"
+      },
+      {
+        "id": "R-NAT-MASTER-POLICY-HELD",
+        "point": "Master mode",
+        "outcome": "POLICY_HELD",
+        "mode_boundary": "CLOSE_CONFIRMED_AND_REOPEN_SAME_ORIGINAL",
+        "note": "representative; all eight non-operational mode values are equivalent refusal inputs under E3V3-D4-02"
+      },
+      {
+        "id": "R-NAT-CLIENT-STALE",
+        "point": "Client currentness",
+        "outcome": "isCurrent() == false",
+        "mode_boundary": "BOTH",
+        "note": "arranged on both the current published Client and any returned Client"
+      },
+      {
+        "id": "R-NAT-CLIENT-NULL",
+        "point": "connectClient",
+        "outcome": "null",
+        "mode_boundary": "CLOSE_CONFIRMED_AND_REOPEN_SAME_ORIGINAL"
+      },
+      {
+        "id": "R-NAT-CLIENT-THROW",
+        "point": "connectClient",
+        "outcome": "throw",
+        "mode_boundary": "CLOSE_CONFIRMED_AND_REOPEN_SAME_ORIGINAL",
+        "client_custody_unknown": true
+      },
+      {
+        "id": "R-NAT-SETUP-THROW",
+        "point": "readOriginalSetup",
+        "outcome": "throw",
+        "mode_boundary": "OPTIONAL_SETUP",
+        "note": "distinct from definition/receipt null; no fallback"
+      },
+      {
+        "id": "R-NAT-CLIENT-CURRENTNESS-THROW",
+        "point": "Client currentness",
+        "outcome": "isCurrent() throws",
+        "mode_boundary": "BOTH",
+        "client_currentness_unknown": true,
+        "note": "arranged on both the current published Client and any returned Client"
+      }
+    ],
+    "currentness_outcomes": [
+      {
+        "id": "CUR-TRUE",
+        "outcome": "true",
+        "positive": true
+      },
+      {
+        "id": "CUR-FALSE",
+        "outcome": "false",
+        "positive": false
+      },
+      {
+        "id": "CUR-THROW",
+        "outcome": "throw",
+        "positive": false,
+        "disposition": "CLIENT_CURRENTNESS_UNKNOWN",
+        "required_core": [
+          "no positive currentness claim",
+          "no publication of that Client",
+          "account the returned Client",
+          "close a returned handle at most once",
+          "no retry",
+          "no new setup fallback"
+        ]
+      }
+    ],
+    "record_mutations": [
+      {
+        "id": "R-REC-HINT-STOP",
+        "mutation": "TEST writes STOP bytes during a held G-REFRESH-BINDING call"
+      },
+      {
+        "id": "R-REC-HINT-FOREIGN-RUN",
+        "mutation": "TEST writes a well-formed one-position foreign RUN during a held G-REFRESH-BINDING call"
+      },
+      {
+        "id": "R-REC-READ-THROW",
+        "mutation": "record read throws during refresh"
+      }
+    ],
+    "race_gates": [
+      {
+        "id": "G-REFRESH-BINDING",
+        "boundary": "readOriginalNativeBinding",
+        "required_in_positive_modes": [
+          "REUSE_CURRENT_PUBLICATION",
+          "CLOSE_CONFIRMED_AND_REOPEN_SAME_ORIGINAL"
+        ],
+        "purpose": "binding verification and race checkpoint"
+      },
+      {
+        "id": "G-REFRESH-SETTLED",
+        "boundary": "finite refresh execution Job/Deferred or terminal completion event",
+        "required": true
+      },
+      {
+        "id": "G-CLOSE-OWNER",
+        "boundary": "actual current owner close",
+        "required": false
+      },
+      {
+        "id": "G-MASTER-OPEN",
+        "boundary": "openMaster call",
+        "required": false
+      },
+      {
+        "id": "G-CLIENT-CONNECT",
+        "boundary": "connectClient call",
+        "required": false
+      }
+    ],
+    "startup_drain_required_for_refresh": false,
+    "positive_requirements": [
+      "fresh record read of the same original before any replacement publication",
+      "fresh retained binding agreement on all twelve coordinates",
+      "true isCurrent() on the presented Client",
+      "mode A: existing publication retained, no acquisition/close/publication",
+      "mode B: old Client close Unit, old Master true if closed, matching target coordinates, OPERATIONAL Master, non-null current returned Client, exactly one live publication",
+      "optional setup read: company non-null, nullable definition/receipt, no repair",
+      "no creating, installation, acknowledgement, enrollment, login, key/credential generation or new setup fallback",
+      "no launch-hint write",
+      "no retirement/stop state produced by refresh",
+      "no second concurrent native owner or overlapping publication",
+      "settlement bound to the actual finite operation"
+    ],
+    "optional_existing_company_inspection": "inspectOriginalCompany() is optional in positive refresh preparation; if entered record the actual result and no creation/authority. It is never forced only to satisfy an observation token."
+  },
+  "thrown_opens": {
+    "call_settlement_rule": "a throw terminates the call's in-flight state; it is not pending afterwards; but it proves no return, not native custody or absence",
+    "master_throw": {
+      "known_facts": [
+        "target was returned before openMaster",
+        "openMaster threw and returned no Master handle",
+        "no public transfer-status field exists"
+      ],
+      "unknown_facts": [
+        "whether target custody remained with the target",
+        "whether native custody transferred to an unreturned Master",
+        "whether any native Master lifetime exists"
+      ],
+      "target_disposition": "HELD_TRANSFER_UNKNOWN",
+      "target_close": "OPTIONAL_DIAGNOSTIC",
+      "target_close_required": false,
+      "target_close_coverage": "CONDITIONAL_ON_ACTUAL_ENTRY",
+      "required_core": [
+        "do not close the target as a native owner while openMaster is in flight",
+        "capture the call settlement and drain the settled open before retirement close decisions",
+        "optional target close at most once is a handle-only diagnostic; Unit/throw does not confirm native closure",
+        "no target-only CLOSED and no fabricated Master close",
+        "retirement is RETIRED_UNRESOLVED; normal Deferred completion alone is not CLOSED"
+      ]
+    },
+    "client_throw": {
+      "known_facts": [
+        "openMaster returned Opened(master), so the exact Master is the native owner",
+        "the target reference is TRANSFERRED",
+        "connectClient threw and returned no Client handle"
+      ],
+      "unknown_facts": [
+        "whether a partial native Client/child was created",
+        "whether the thrown call returned/closed any native custody",
+        "what public observation proves no partial Client exists"
+      ],
+      "target_disposition": "TRANSFERRED",
+      "master_close": "REQUIRED_CORE",
+      "master_close_safe": true,
+      "master_close_safety_rationale": "the target was already transferred; the exact Master is the owner-attributed native lifetime; no supplied public fact makes a possible partial Client a reason to leave the Master open; the Master close does not claim to confirm the unknown Client",
+      "client_disposition": "CLIENT_CUSTODY_UNKNOWN",
+      "client_close": "NOT_REQUIRED_NO_PUBLIC_HANDLE",
+      "required_core": [
+        "close the exact known Master at most once via quiesceAndClose(); true is recorded as native-lifetime confirmation for that Master",
+        "do not fabricate or require a close of an unreturned Client child; no public handle exists",
+        "do not infer safe client absence from the throw, a missing handle, a cleared UI or Master true",
+        "no retry of connectClient, no alternate action and no publication",
+        "overall retirement is RETIRED_UNRESOLVED unless a documented public observation proves no partial Client; none is supplied"
+      ],
+      "master_role_before_close": "NATIVE_OWNER",
+      "master_final_disposition": "Recorded from actual required exact-owner close as CLOSED_TRUE or CLOSE_THROW; never inferred from the pre-close native-owner role"
+    },
+    "master_close_outcomes": [
+      {
+        "id": "MC-TRUE",
+        "outcome": "true",
+        "confirms": "Master native lifetime only"
+      },
+      {
+        "id": "MC-FALSE",
+        "outcome": "false",
+        "confirms": "not confirmed"
+      },
+      {
+        "id": "MC-THROW",
+        "outcome": "throw",
+        "confirms": "not confirmed"
+      },
+      {
+        "id": "MC-PENDING-THEN-TRUE",
+        "outcome": "entered, withheld, then true",
+        "confirms": "confirmed only after true"
+      }
+    ],
+    "target_optional_close": [
+      {
+        "id": "TC-NOT-ENTERED",
+        "outcome": "no call",
+        "coverage": "TARGET-CLOSE-NOT-EXERCISED"
+      },
+      {
+        "id": "TC-UNIT",
+        "outcome": "Unit",
+        "coverage": "handle-only diagnostic, not native confirmation"
+      },
+      {
+        "id": "TC-THROW",
+        "outcome": "throw",
+        "coverage": "handle-only, not confirmation"
+      }
+    ],
+    "currentness_throw": {
+      "observation": "isCurrent() throws",
+      "positive_currentness": false,
+      "disposition": "CLIENT_CURRENTNESS_UNKNOWN",
+      "required_core": [
+        "no publication or positive connected claim",
+        "account the returned Client",
+        "close a returned handle at most once; Unit confirms only that Client resource",
+        "no retry and no new setup fallback",
+        "refresh result REFRESH_REFUSED_ACCOUNTED"
+      ],
+      "exception_taxonomy_required": false
+    },
+    "target_no_handle": {
+      "applies_to": [
+        "openTarget throw",
+        "openTarget Unresolved without a documented no-acquisition guarantee"
+      ],
+      "target_disposition": "TARGET_CUSTODY_UNKNOWN",
+      "known_fact": "NO_RETURNED_TARGET_HANDLE",
+      "unresolved_reason": "TARGET_CUSTODY_UNKNOWN",
+      "required_core": [
+        "Do not fabricate native absence or a close of an unreturned target",
+        "Call settlement is distinct from custody; no automatic replacement/retry and no false CLOSED",
+        "Refresh refusal remains accounted only with the unknown custody explicitly retained; positive unentered-boundary alternates cannot claim this boundary was exercised"
+      ]
+    }
+  },
+  "provisioner": {
+    "scope": "SEPARATE_HOLDER_ONE_OWNER_REGRESSION",
+    "acquisition": "suspend openProvisioner(originalOnly = true) -> Opened(provisioner: LocalProvisioner) or Unavailable(reason: SelfOwnedInstallationFailureV1); no widened constructor or synthetic owner",
+    "simultaneous_master_client_required": false,
+    "binding_obligation": "construct the holder only through the declared existing-only public entrypoint; capture the exact provisioner and provisioner.companyAuthority; do not create a company, setup, installation, acknowledgement, enrollment or login",
+    "unavailable_consequence": "UNVERIFIED-PROVISIONER-BOUNDARY",
+    "unavailable_scope": "OPENED_UNAVAILABLE_OR_P1_P3_ENROLLED_PRECONDITION_ONLY",
+    "owner_paths": {
+      "provisioner": "exact object returned by openProvisioner",
+      "company_authority": "provisioner.companyAuthority property identity"
+    },
+    "required_owners": [
+      "PROVISIONER"
+    ],
+    "denial_methods": [
+      {
+        "id": "PROV-DENY-ISSUANCE",
+        "call": "provisioner.denyNewIssuance(): Unit",
+        "domain": "new issuance",
+        "nature": "immediate bounded denial only; not durable withdrawal and not proof that native handles closed"
+      },
+      {
+        "id": "PROV-DENY-HEAD-ISSUANCE",
+        "call": "provisioner.companyAuthority.denyHeadIssuance(): Unit",
+        "domain": "head issuance",
+        "nature": "immediate bounded denial only; not durable withdrawal and not proof that native handles closed"
+      }
+    ],
+    "no_substitution_rule": "no supplied declaration says either denial replaces the other; absent either domain is INGRESS-DENIAL-UNVERIFIED, not PASS",
+    "throw_rule": "a denial throw is uncertainty, not proof of no effect; do not retry that exact denial call and do not claim its domain denied",
+    "close_rule": "provisioner.close() is suspend Unit on the exact provisioner; Unit confirms that owner; throw/pending does not; at most one close attempt; caller cancellation does not stop the owned close or release custody prematurely. A held close is a checkpoint and must return its scripted outcome; it is not terminal unresolved.",
+    "late_rule": "an Opened(provisioner) returning after retirement is captured, denied and closed exactly once without publication or replacement",
+    "profiles": [
+      {
+        "id": "PROV-NORMAL",
+        "deny_issuance": "Unit",
+        "deny_head_issuance": "Unit",
+        "close": "Unit"
+      },
+      {
+        "id": "PROV-DENY-ISSUANCE-THROW",
+        "deny_issuance": "throw",
+        "deny_head_issuance": "Unit",
+        "close": "Unit"
+      },
+      {
+        "id": "PROV-DENY-HEAD-ISSUANCE-THROW",
+        "deny_issuance": "Unit",
+        "deny_head_issuance": "throw",
+        "close": "Unit"
+      },
+      {
+        "id": "PROV-CLOSE-HELD-UNIT",
+        "deny_issuance": "Unit",
+        "deny_head_issuance": "Unit",
+        "close": "entered, withheld, then Unit"
+      },
+      {
+        "id": "PROV-CLOSE-THROW",
+        "deny_issuance": "Unit",
+        "deny_head_issuance": "Unit",
+        "close": "throw"
+      },
+      {
+        "id": "PROV-CLOSE-HELD-THROW",
+        "deny_issuance": "Unit",
+        "deny_head_issuance": "Unit",
+        "close": "entered, withheld, then throw"
+      },
+      {
+        "id": "PROV-LATE-NORMAL",
+        "acquire": "held openProvisioner returns Opened late after retirement",
+        "deny_issuance": "Unit",
+        "deny_head_issuance": "Unit",
+        "close": "Unit"
+      },
+      {
+        "id": "PROV-LATE-DENY-THROW",
+        "acquire": "held openProvisioner returns Opened late after retirement",
+        "deny_issuance": "throw",
+        "deny_head_issuance": "Unit",
+        "close": "Unit"
+      },
+      {
+        "id": "PROV-LATE-CLOSE-THROW",
+        "acquire": "held openProvisioner returns Opened late after retirement",
+        "deny_issuance": "Unit",
+        "deny_head_issuance": "Unit",
+        "close": "throw"
+      }
+    ],
+    "denial_coverage": [
+      "BOTH_CONFIRMED",
+      "ONE_THREW",
+      "NOT_APPLICABLE"
+    ],
+    "close_expectation": [
+      "NOT_APPLICABLE",
+      "ACTUAL_ACCOUNTED",
+      "ALL_CONFIRMED",
+      "UNRESOLVED"
+    ],
+    "open_result": {
+      "type": "LocalProvisionerOpenResult",
+      "suspend": true,
+      "opened": "Opened(provisioner: LocalProvisioner)",
+      "unavailable": "Unavailable(reason: SelfOwnedInstallationFailureV1)"
+    },
+    "inspection": {
+      "method": "suspend inspect()",
+      "type": "LocalProvisionerInspection",
+      "values": [
+        "Unenrolled",
+        "FoundingPending(action)",
+        "Enrolled(company, originalAction?, originalGrantRetained)",
+        "Unavailable(reason)"
+      ],
+      "unenrolled_meaning": "no retained authority observed; not proof of historical absence or installability",
+      "founding_pending_meaning": "incomplete original action; no fabrication or implicit resume",
+      "enrolled_meaning": "positive retained authority observed for the arranged original company/action/grant"
+    },
+    "positive_holder_requirements": [
+      "openProvisioner(originalOnly=true) returned Opened(provisioner)",
+      "P1-P3 only: inspect() returned Enrolled(company, originalAction?, originalGrantRetained) matching the arranged original company/action/grant",
+      "provisioner.companyAuthority is the exact exposed object",
+      "P1-P3 only: inspectCompanyAuthority() and readOriginalCompanyAndHeadAction() actual results are recorded as Value/Unavailable",
+      "no ID choice, key generation, credential replacement, setup creation, enrollment or resume is performed",
+      "P1-P3 require Enrolled and authority inspection before retirement; P4 requires only exact late Opened owner capture, never an inspection before ingress denial or close"
+    ],
+    "non_positive_holder": {
+      "values": [
+        "Unavailable(reason)",
+        "Unenrolled",
+        "FoundingPending(action)",
+        "inspection throw"
+      ],
+      "consequence": "UNVERIFIED-PROVISIONER-BOUNDARY for an unentered Opened/Enrolled precondition in P1-P3; no fabricated success or setup. Every actually returned owner remains accounted and must be denied/closed on retirement. P4 requires only exact Opened capture, not Enrolled inspection.",
+      "other_families": "remain exercisable",
+      "required_core": [
+        "no company/provisioner/setup/installation/acknowledgement/enrollment/login creation",
+        "record the exact OpenResult and any Inspection result",
+        "only P1-P3 Enrolled precondition is blocked by a non-positive inspection; P4 late Opened capture and other families remain exercisable",
+        "no fabricated denial or close confirmation; record actual attempts/outcomes",
+        "any returned owner remains subject to retirement denial/close regardless of inspection result"
+      ]
+    },
+    "company_authority_inspection": {
+      "methods": [
+        "suspend inspectCompanyAuthority()",
+        "suspend readOriginalCompanyAndHeadAction()"
+      ],
+      "result_type": "LocalCompanyAuthorityResult<T>",
+      "values": [
+        "Value(value)",
+        "Unavailable(reason, nativeReason?)"
+      ],
+      "positive_use": "record the actual original company/founding action evidence; never choose an ID, generate a key or replace a credential",
+      "incomplete_original_key_intent": "requires explicit resume; the test does not fabricate it"
+    },
+    "late_inspection_rule": "For P4, Opened establishes returned resource ownership regardless of inspection state. Do not require inspect() or company-authority inspection after retirement. Optional actual read-only observations never delay denial/close, establish no authority and earn coverage only on actual entry.",
+    "returned_owner_cleanup_rule": "Any returned Opened owner must be accounted and denied/closed on retirement even when inspection is unavailable, Unenrolled, FoundingPending or throws. Those results may block an Enrolled precondition claim for P1-P3 but never eliminate returned ownership or authorize dropping it.",
+    "inspection_observation_binding": {
+      "COMPANY_AUTHORITY_INSPECTION_RECORDED": "inspectCompanyAuthority(): actual exact-owner call and declared result recorded",
+      "ORIGINAL_COMPANY_HEAD_ACTION_RECORDED": "readOriginalCompanyAndHeadAction(): actual same-owner call and declared result recorded",
+      "scope": "P1-P3 after genuine Opened and inspect()==Enrolled; no late P4 inspection requirement added"
+    },
+    "publication": "NOT_APPLICABLE: the separate single Provisioner holder has no publication owner. Record PUBLICATION_NOT_APPLICABLE_RECORDED; never a confirmed withdrawal, withdrawal uncertainty or replacement publication."
+  },
+  "presentation_profiles": {
+    "VIEW-RUN-PUBLISHED": {
+      "source": "inherited C7 corrected by v1",
+      "required": [
+        "locked=true",
+        "localClientConnected=true only after publishClient returns",
+        "no private content/session/unlock/secret exposure"
+      ],
+      "recorded_actual": [
+        "routeSelection"
+      ]
+    },
+    "VIEW-REFRESH-CONDITIONAL": {
+      "source": "new test-metadata profile, privacy invariants only",
+      "required": [
+        "no private content/session/unlock/secret exposure",
+        "no false connection claim",
+        "if connected, it is the same original installation"
+      ],
+      "recorded_actual": [
+        "routeSelection",
+        "locked",
+        "localClientConnected"
+      ]
+    },
+    "VIEW-RETIRED": {
+      "source": "inherited C7 corrected by v1",
+      "required": [
+        "localClientConnected=false",
+        "private content cleared",
+        "no session/unlock/secret exposure",
+        "native close confirmations recorded separately"
+      ],
+      "recorded_actual": [
+        "routeSelection",
+        "locked"
+      ]
+    },
+    "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED": {
+      "source": "inherited C7 corrected by v1",
+      "required": [
+        "UI evidence only",
+        "no private content/session/unlock/secret exposure",
+        "native close unconfirmed"
+      ],
+      "recorded_actual": [
+        "routeSelection",
+        "locked",
+        "localClientConnected"
+      ]
+    },
+    "VIEW-REFRESH-PUBLISHED": {
+      "source": "Positive explicit refresh; C9 plus RA3-H-05/H-06/H-12 and explicit presentation admission",
+      "required": [
+        "localClientConnected=true on the exact same original current Client",
+        "exactly one live publication at settlement",
+        "no employee session, secret or authority granted by refresh",
+        "automatic startup remains private/locked until explicit presentation resume",
+        "no private content/session/unlock/secret exposure"
+      ],
+      "recorded_actual": [
+        "routeSelection",
+        "locked"
+      ],
+      "lock_rule": "Explicit resume was a genuine user action; record the actual lock value rather than impose the automatic-startup locked=true rule on refresh.",
+      "privacy_scope": "Explicit resume may change the setup presentation lock; refresh grants no employee session, private content/unlock, secret access or native authority. Record actual presentation lock separately; automatic reconnect remains locked/private.",
+      "publication_count_scope": "exactly one live publication at the finite refresh settlement observation"
+    },
+    "VIEW-UI-CLEARED-INGRESS-UNVERIFIED": {
+      "source": "P2 and P4 denial throw with confirmed exact Provisioner close",
+      "required": [
+        "UI evidence only; no private content, session or secrets",
+        "provisioner_close_outcome=UNIT",
+        "required ingress denial unverified",
+        "overall retirement unresolved; no false CLOSED"
+      ],
+      "recorded_actual": [
+        "routeSelection",
+        "locked",
+        "localClientConnected"
+      ]
+    },
+    "VIEW-UI-CLEARED-CLIENT-CUSTODY-UNKNOWN": {
+      "source": "B2 known Master confirmation is separate from unreturned Client custody",
+      "required": [
+        "UI evidence only; no private content, session or secrets",
+        "exact Master close result recorded separately",
+        "CLIENT_CUSTODY_UNKNOWN",
+        "overall retirement unresolved; no false CLOSED"
+      ],
+      "recorded_actual": [
+        "routeSelection",
+        "locked",
+        "localClientConnected"
+      ]
+    }
+  },
+  "forbidden_effects": [
+    {
+      "id": "CREATE-COMPANY",
+      "binding": "REVIEW-IF-ABSENT",
+      "effect": "company/provisioner creation as fallback"
+    },
+    {
+      "id": "CREATE-PROVISIONER",
+      "binding": "PUBLIC-openProvisioner",
+      "effect": "creating a provisioner owner outside the declared acquisition"
+    },
+    {
+      "id": "CREATE-INSTALLATION",
+      "binding": "REVIEW-IF-ABSENT",
+      "effect": "new installation or target creation"
+    },
+    {
+      "id": "CREATE-SETUP-DEFINITION",
+      "binding": "REVIEW-IF-ABSENT",
+      "effect": "setup-definition creation/repair"
+    },
+    {
+      "id": "ACKNOWLEDGE-INSTALLATION",
+      "binding": "REVIEW-IF-ABSENT",
+      "effect": "installation acknowledgement"
+    },
+    {
+      "id": "ENROLL-CLIENT",
+      "binding": "PUBLIC-connectClient",
+      "effect": "alternate enrollment/recovery action"
+    },
+    {
+      "id": "LOGIN-EMPLOYEE",
+      "binding": "REVIEW-IF-ABSENT",
+      "effect": "employee login or presentation unlock"
+    },
+    {
+      "id": "RECONSTRUCT-CREDENTIAL",
+      "binding": "REVIEW-IF-ABSENT",
+      "effect": "credential/key reconstruction"
+    },
+    {
+      "id": "GENERATE-KEY",
+      "binding": "REVIEW-IF-ABSENT",
+      "effect": "new key or credential generation"
+    },
+    {
+      "id": "PENDING-WRITE-RECOVERY",
+      "binding": "REVIEW-IF-ABSENT",
+      "effect": "pending-write recovery as fallback"
+    },
+    {
+      "id": "WRITE-LAUNCH-HINT",
+      "binding": "PUBLIC-hint",
+      "effect": "production launch-hint write"
+    },
+    {
+      "id": "PUBLISH-DIFFERENT-INSTALLATION",
+      "binding": "PUBLIC-publishClient",
+      "effect": "publication of a changed/foreign installation"
+    },
+    {
+      "id": "RETIRE-DURING-REFRESH",
+      "binding": "PUBLIC-requestRetirement",
+      "effect": "refresh transitions the branch master to retired/CLOSED"
+    },
+    {
+      "id": "OVERLAP-NATIVE-OWNERS",
+      "binding": "PUBLIC-openTarget/openMaster",
+      "effect": "second concurrent native owner while the previous client/master remains current"
+    },
+    {
+      "id": "RETRY-UNCERTAIN-OWNER",
+      "binding": "PUBLIC-close/withdraw",
+      "effect": "retry of a throw/false/pending/uncertain close or withdrawal"
+    },
+    {
+      "id": "CLOSE-UNRELATED-OWNER",
+      "binding": "PUBLIC-close/withdraw",
+      "effect": "close/withdraw/deny an owner unrelated to the acquired lifecycle"
+    },
+    {
+      "id": "REPLACE-WHILE-UNCONFIRMED",
+      "binding": "PUBLIC-openTarget",
+      "effect": "replacement while custody is unconfirmed"
+    },
+    {
+      "id": "PUBLISH-AFTER-RETIREMENT",
+      "binding": "PUBLIC-publishClient",
+      "effect": "publication after retirement"
+    },
+    {
+      "id": "CLAIM-CLOSED-WITH-UNKNOWN-CUSTODY",
+      "binding": "PUBLIC-requestRetirement",
+      "effect": "CLOSED while Client/target custody is unknown or unconfirmed"
+    },
+    {
+      "id": "FORCE-UNQUALIFIED-TARGET-CLOSE",
+      "binding": "PUBLIC-openTarget",
+      "effect": "forcing a target close without a positive retained-custody observation"
+    },
+    {
+      "id": "DUPLICATE-CLOSE",
+      "binding": "PUBLIC-close",
+      "effect": "second close attempt on the exact same owner/descriptor"
+    },
+    {
+      "id": "SECOND-REFRESH-ACQUISITION",
+      "binding": "PUBLIC-refreshOriginalStatus",
+      "effect": "second target acquisition/publication from a repeat refresh while one is in flight"
+    },
+    {
+      "id": "DUPLICATE-PUBLICATION",
+      "binding": "PUBLIC-publishClient",
+      "effect": "two live publications of the same original"
+    },
+    {
+      "id": "PUBLISH-WITHOUT-ACCOUNTED-WITHDRAWAL",
+      "binding": "PUBLIC-publishClient/withdrawClient",
+      "effect": "replacement publication without confirmed old-owner close and accounted withdrawal"
+    },
+    {
+      "id": "CLAIM-CURRENTNESS-FROM-THROW",
+      "binding": "PUBLIC-isCurrent",
+      "effect": "treat a thrown Boolean as true or as a positive connected claim"
+    },
+    {
+      "id": "CLAIM-DENIAL-FROM-THROW",
+      "binding": "PUBLIC-denyNewIssuance/denyHeadIssuance",
+      "effect": "treat a thrown ingress-denial call as confirmed denial"
+    },
+    {
+      "id": "USE-STARTUP-ONLY-GATE-FOR-REFRESH",
+      "binding": "PUBLIC-refreshOriginalStatus",
+      "effect": "requiring or failing a refresh because a startup-only drain/gate was not entered"
+    }
+  ],
+  "source_refs": {
+    "AGENTS": "AGENTS.md: scope/source integrity; architecture and correctness; builds; completion and verification; published information",
+    "QA-AGENTS": "qa/pos/AGENTS.md: permitted design inputs; required test specification; freeze/version; local provenance; owner acceptance separation",
+    "WORKFLOW": "docs/pos/planning/WORKFLOW.md: development completion versus owner acceptance; independent automated quality; evidence rules",
+    "OWNER-DIRECTIVE": "qa/pos/requirements/OWNER-DIRECTIVE.md: local completion; test-design separation; independent verification; duplicate/concurrency/cancellation/lost-response coverage",
+    "OWNER-MASTER-AUTHORITY": "qa/pos/requirements/OWNER-MASTER-AUTHORITY.md: current Master authority; Client UI is not authority; controlled evidence separate",
+    "OWNER-DEVICE-VERIFICATION": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md: implementation closure versus deferred runtime testing; unrun/blocked/failed distinct",
+    "MANIFEST": "qa/pos/requirements/original-manifest.json: original inventory and hashes",
+    "ARCH-1.14": "POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md \u00a71 item 14: restart/recover the same master after crash or mobile reopen; no automatic replacement",
+    "ARCH-1.16": "POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md \u00a71 item 16: mobile master recovers the same master when reopened; OS lifecycle remains real",
+    "ARCH-4.1": "POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md \u00a74.1: launch reads durable identity/role/stop/retirement state before admitting writes; same identity and epoch; trusted reconnections",
+    "ARCH-18.1": "POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md \u00a718.1: screen close versus branch stop; drain; restart role checks; client reconnect",
+    "ARCH-18.5": "POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md \u00a718.5: recover the same master, preserve unknown operations, reconnect clients, no automatic promotion",
+    "ARCH-18.7": "POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md \u00a718.7: returning old master stays retired/isolated until controlled return",
+    "ARCH-23": "POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md \u00a723: observable same-master restart, mobile reopen, client reconnect and truthful states",
+    "DOMAIN-2.1": "POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md \u00a72.1: canonical lower-case UUID DomainId and stable identity/operation contracts",
+    "DOMAIN-8": "POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md \u00a78: master lifecycle/authority, exclusive local database/runtime ownership, handover/recovery records",
+    "TEST-PLAN-1": "POS_TEST_AND_QUALITY_PLAN.md \u00a71: evidence states and independent completion",
+    "TEST-PLAN-2": "POS_TEST_AND_QUALITY_PLAN.md \u00a72: non-negotiable invariants incl. single writer, atomic effects, no false success, protected fallback",
+    "TEST-PLAN-3": "POS_TEST_AND_QUALITY_PLAN.md \u00a73: L0\u2013L6 layers, real boundary, deterministic race harness, saved failures",
+    "TEST-PLAN-4.3": "POS_TEST_AND_QUALITY_PLAN.md \u00a74.3: platform roles and master/client coverage",
+    "TEST-PLAN-5": "POS_TEST_AND_QUALITY_PLAN.md \u00a75: valid/stale/duplicate/concurrent/failure/restart variants",
+    "TEST-PLAN-16": "POS_TEST_AND_QUALITY_PLAN.md \u00a716: evidence format, traceability and verdict rules",
+    "ACCEPTANCE-REL-01": "POS_ACCEPTANCE_SCENARIOS.md REL-01: one-device branch continues ordinary operation during central outage",
+    "ACCEPTANCE-REL-06": "POS_ACCEPTANCE_SCENARIOS.md REL-06: replaced old master remains retired/isolated until controlled return",
+    "ACCEPTANCE-REL-07": "POS_ACCEPTANCE_SCENARIOS.md REL-07: mobile master lock/background/force-stop/reopen recovers only its still-active role",
+    "ACCEPTANCE-UX-04": "POS_ACCEPTANCE_SCENARIOS.md UX-04: healthy provisioned branch continues without recurring wizard/cloud lease",
+    "ACCEPTANCE-UX-06": "POS_ACCEPTANCE_SCENARIOS.md UX-06: unknown external outcome preserves original operation; no automatic new charge/issue",
+    "TECH-4": "POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md \u00a74: platform host design; master restart checks durable role/stop/epoch/retirement/storage before accepting clients",
+    "TECH-11": "POS_TECHNOLOGY_AND_LIBRARY_GUIDE.md \u00a711: run tests against the implementation boundary they claim to verify; record unavailable evidence honestly",
+    "C9": "Owner decision 8 November 2026 / Issue #72: Allow reconnection after native validation; four nullable definition/receipt combinations; thrown setup read remains held",
+    "CONTRACT-REFRESH": "Supplied public declaration: refreshOriginalStatus(): Unit is the explicit UI action labelled close and verify the same original installation again; finite admitted operation; immediate return is not settlement",
+    "CONTRACT-THROW": "Supplied public declaration: openMaster/connectClient may throw; a throw has no transfer-status field and no guarantee about created/returned/closed native custody",
+    "CONTRACT-PROV": "Supplied public declaration: openProvisioner(originalOnly) -> Opened(provisioner) or declared refusal; provisioner.denyNewIssuance(), provisioner.companyAuthority.denyHeadIssuance(), provisioner.close() may throw; no substitution declaration",
+    "CONTRACT-PUBLICATION": "Supplied public declaration: publishClient(owner, client) and withdrawClient(owner) return Unit; opaque token correlation is conditional on actual publication/defensive withdrawal; exceptions are uncertainty, not no-effect proof",
+    "CONTRACT-CUSTODY": "Supplied public declaration: target is native custody pre-transfer and inert after transfer; openMaster transfer has no status field; Master quiesceAndClose true confirms only its native lifetime; target stale close is handle-only",
+    "CONTRACT-RETIRE": "Supplied public declaration: requestRetirement(intentional=false): Deferred<Unit>; independently await normal completion, current-owner confirmations and transfer accounting; each exact current owner/uncertain withdrawal token at most one lifetime attempt",
+    "CONTRACT-PROV-HOLDER": "Supplied public declaration: openProvisioner(originalOnly) can acquire an existing provisioner owner; the declaration does not require a simultaneous published Master/Client",
+    "V3-ERRATA-V2-ACCEPTED": "Accepted v3-errata-v2 at 7073fa14331815c3573bf136c1c58fd9b2ffbd1c (head fe849297fb3c97908ab6b803cc4e3f2981faf532): target transfer accounting, HELD_TRANSFER_UNKNOWN, no required target close, Master/Client owner rules",
+    "CONTRACT-UI": "Supplied supplemental public declaration: LocalSetupController UI commands recheck retained native action; resumePresentation() is explicit presentation resume; lockPresentation() does not cancel native work/close Master; inspectOriginalCompany() is existing-only recovery, never a creating factory; no presentation action grants authority/session",
+    "CONTRACT-PROV-INSPECT": "Supplied supplemental public declaration: openProvisioner(originalOnly) -> Opened or Unavailable(reason: SelfOwnedInstallationFailureV1); LocalProvisioner.inspect() -> Unenrolled/FoundingPending/Enrolled/Unavailable; companyAuthority inspection/readOriginalCompanyAndHeadAction Value/Unavailable; no fabrication or creation"
+  },
+  "residual_questions": [
+    {
+      "id": "Q-B2",
+      "question": "When connectClient throws after a known Master, does master.quiesceAndClose() == true cover an unreturned partial native Client, or what documented public observation proves that no partial Client exists?",
+      "effect": "B2 keeps RETIRED_UNRESOLVED until answered; a positive CLOSED variant requires a new separately versioned case"
+    },
+    {
+      "id": "Q-B1",
+      "question": "Is there a documented public retained-target-custody observation after a thrown openMaster?",
+      "effect": "None is supplied; B1 treats target custody as HELD_TRANSFER_UNKNOWN and any target close as optional handle-only diagnostic"
+    },
+    {
+      "id": "Q-P2",
+      "question": "May retirement report CLOSED after a thrown provisioner denial when provisioner.close() returns Unit, or is confirmed denial of both ingress domains a prerequisite?",
+      "effect": "P2 keeps RETIRED_UNRESOLVED conservatively; a documented answer may allow a new CLOSED variant"
+    },
+    {
+      "id": "Q-P-OPEN",
+      "question": "Does a specific high-level existing-only lifecycle reach Opened(provisioner) with inspect() == Enrolled, given the declared Unavailable(reason: SelfOwnedInstallationFailureV1) refusal?",
+      "effect": "Unavailable prevents an Opened capture. Unenrolled/FoundingPending/inspection throw prevents only the P1-P3 Enrolled precondition, never P4 late Opened capture. Every returned owner remains accounted, denied and closed regardless of inspection; no constructor widening or creation."
+    },
+    {
+      "id": "Q-R-SETUP",
+      "question": "Is there a public invalid-content taxonomy for a non-null LocalOriginalInstallationSetup beyond the two nullable fields?",
+      "effect": "Only a thrown setup read is testable here; definition/receipt null are valid C9 inputs, not invalid content"
+    },
+    {
+      "id": "Q-R-CURRENT",
+      "question": "What exact exception shape does a throwing isCurrent() carry?",
+      "effect": "The required behavior is adjudicated: no true claim, account, no publication, close at most once, refusal. Only the exception shape is unknown."
+    }
+  ],
+  "public_api_surface": [
+    "reopenRetainedMaster",
+    "refreshOriginalStatus",
+    "openTarget",
+    "materialAtOpen",
+    "coordinates",
+    "readOriginalNativeBinding",
+    "openMaster",
+    "readOriginalSetup",
+    "quiesceAndClose",
+    "connectClient",
+    "isCurrent",
+    "denyNewWork",
+    "close",
+    "publishClient",
+    "withdrawClient",
+    "requestRetirement",
+    "openProvisioner",
+    "denyNewIssuance",
+    "companyAuthority",
+    "denyHeadIssuance",
+    "LocalMasterLifecycleMode",
+    "inspectOriginalCompany",
+    "lockPresentation",
+    "resumePresentation",
+    "inspect",
+    "inspectCompanyAuthority",
+    "readOriginalCompanyAndHeadAction",
+    "LocalProvisionerOpenResult",
+    "LocalProvisionerInspection",
+    "LocalCompanyAuthorityResult"
+  ],
+  "non_claims": [
+    "no runtime, native, persistence, LAN, RPC, device, emulator, simulator or owner acceptance",
+    "no application source, implementation test, diff, build log or review result was used",
+    "the v1 addendum is a preserved local proposal, not an effective merged specification",
+    "the accepted v3-errata-v2 is pinned as a design dependency, not runtime evidence",
+    "all cases and variants are NOT RUN"
+  ],
+  "presentation_admission": {
+    "controller": "LocalSetupController",
+    "ui_command_only": true,
+    "mutation_rechecks_retained_native_action": true,
+    "review_id_rejects_only_stale_ui": true,
+    "automatic_reconnect_unlocks_private_presentation": false,
+    "explicit_resume_action": "resumePresentation()",
+    "resume_grants_native_authority": false,
+    "resume_grants_employee_session": false,
+    "lock_action": "lockPresentation()",
+    "lock_cancels_native_work": false,
+    "lock_closes_master": false,
+    "inspect_original_company_action": "inspectOriginalCompany()",
+    "inspect_original_company_creates_on_missing_files": false,
+    "retiring_or_closed_refusal": true,
+    "test_setters_allowed": false,
+    "private_state_injection_allowed": false,
+    "required_preconditions": [
+      "AUTOMATIC_PRESENTATION_LOCKED",
+      "EXPLICIT_RESUME_OBSERVED",
+      "NO_AUTHORITY_FROM_PRESENTATION"
+    ]
+  },
+  "machine_observation_rules": {
+    "positive_refresh": "RECORD_READ, BINDING_READ, CURRENTNESS_OBSERVED, CURRENTNESS_TRUE and PUBLICATION_SINGLE_LIVE are required for primary or alternate REFRESH_SAME_ORIGINAL. VIEW-REFRESH-PUBLISHED requires connected same-original and records actual lock.",
+    "refresh_settlement": "Every admitted refresh requires G-REFRESH-SETTLED and REFRESH_SETTLEMENT_OBSERVED, positively bound to its actual finite operation. Refused retiring/closed calls require actual refusal; no nonexistent Job is demanded.",
+    "retirement_observation": "G-RETIREMENT-OBSERVATION and RETIREMENT_DEFERRED_OBSERVED record the actual independent Deferred as NORMAL, EXCEPTIONAL or PENDING_AT_OBSERVATION. Pending at a checkpoint is never terminal CLOSED and never terminal unresolved: a held close must still return its scripted outcome, and the terminal class is recorded only after the actual outcome is observed.",
+    "closed": "RETIRED_CLOSED requires ALL_CURRENT_OWNER_CONFIRMATIONS, TRANSFER_ACCOUNTING_RECORDED with actual confirmed transfer or explicit NOT_APPLICABLE_NO_TRANSFER, publication withdrawal confirmed or positively absent (or PUBLICATION_NOT_APPLICABLE_RECORDED for a holder with no publication), and actual RETIREMENT_DEFERRED_NORMAL. ALL_CONFIRMED may never be inferred from a class label, a held checkpoint, a pending call or a normal Deferred alone.",
+    "unresolved": "Record UNRESOLVED_REASON_RECORDED and NATIVE_CUSTODY_LEDGER_RECORDED. Actual close confirmation remains separate from ingress denial or unknown partial-Client custody.",
+    "provisioner": "Both exact-domain denial calls and outcomes plus exact Provisioner close entry/outcome are required. Throw confirms no denial. Late owner requires capture without mandatory late inspection. P1-P3 retain the Enrolled/authority-inspection precondition. The separate single Provisioner holder has no publication owner: record PUBLICATION_NOT_APPLICABLE_RECORDED and never a withdrawal result.",
+    "optional": "R1 setup/lock, B1 target-close and P1 issuance probe record actual entered result or explicit unentered diagnostic. Unentered optional hooks earn no exercised PASS; required core cannot be waived.",
+    "mode_binding": "Each positive primary or alternate must enforce its inventory mode_required_observations for the actual observed production mode. This is mandatory, not a menu. Reuse forbids acquisition/close/replacement; close/reopen requires confirmed old Client close and withdrawal, exact matching target, operational Master, current non-null Client, one live publication; any entered old Master close must confirm true before replacement Master acquisition. Actual dependency order only.",
+    "old_owner_accounting": "Every refresh records a named old-owner ledger with actual exact old Client/Master/publication disposition (preserved, entered close/withdraw result, or pending/throw). A label is insufficient. Refusal neither fabricates close nor excuses accounting. An unchanged old owner is positively correlated to the exact pre-action handle. Close uncertainty prevents positive replacement. This ledger is required for primary and alternate outcomes.",
+    "r3_custody": "For the primary failure path, observe the scripted boundary and its actual outcome, then the target/Master/Client ledgers under custody_requirements. For a permitted unentered-boundary positive alternate, record BOUNDARY_NOT_ENTERED_OBSERVED or SETUP_BOUNDARY_NOT_ENTERED_OBSERVED and satisfy the actual-mode positive core plus exact existing-owner ledgers. A throw settles the call, not custody. No Master/Client close is invented for an unreturned handle; TRANSFERRED is accounting to the exact Master, not stale-target close.",
+    "r5_actions": "R5.V01 observes both real refresh invocations while binding is held and proves the second adds no acquisition/publication. R5.V02/V03 observe the actual refused refresh invocation and zero REFRESH-attributable acquisition/publication/close, after invocation. Retirement may itself close current owners; do not misattribute that close. No nonexistent refused-operation Job is required.",
+    "static_limit": "Validator results prove only the explicitly checked design-file invariants. They do not prove full requirements, runtime behavior, native authority or independent acceptance; review the entire contract and actual execution evidence.",
+    "target_no_handle": "Target Unresolved/throw gives no returned handle; without a documented no-acquisition guarantee, record TARGET_CUSTODY_UNKNOWN. No native absence, replacement or false CLOSED may be inferred.",
+    "provisioner_binding": "Primary rows require their positive binding and blocked_status=NOT_APPLICABLE. If no genuine required binding can be observed, binding_fallback is UNVERIFIED only, required core is NOT SATISFIED, and no native PASS/CLOSED result is awarded. A scripted unavailable diagnostic never substitutes for the required positive binding.",
+    "selected_outcome": "Only the eight declared positive boundary/setup non-entry alternates survive. Select one only after observing the actual refresh mode, the positive record/binding/currentness core and the named boundary or optional setup read non-entry. The alternate required_observations, presentation_profile, publication expectation and close expectation replace only the primary failed-boundary result fields. All common admission, privacy, exact-identity, scripted-result, actual-mode/owner accounting, gate, settlement and forbidden-effect obligations remain required. The alternate must not claim the unentered boundary, must not union primary CLOSED-only confirmations and must not waive the scripted failure when that boundary was entered. A condition label is not evidence; a script/result mismatch is still a failure.",
+    "withdrawn_unresolved_alternates": "Withdrawn in v8: no RETIRED_UNRESOLVED conditional alternate exists. The five v7 rows that declared OWNER_CLOSE_OR_WITHDRAWAL_UNCONFIRMED scripted all actual owner confirmations and normal Deferred settlement; none arranged a terminal throw/false/pending close, second owner or publication withdrawal. A terminal unresolved outcome is primary-only and must rest on an actual throw, false, unconfirmed close/withdrawal, unknown custody or denied/unverified ingress. A held close is a checkpoint, not an outcome; a hypothetical withdrawal or fabricated failure is not accepted.",
+    "owner_close_vs_withdrawal": "Record exact current-owner close outcomes separately from publication withdrawal or positive absence. A Unit/true close confirms only that owner; a throw/false/pending is unconfirmed. A publication NOT_APPLICABLE row records PUBLICATION_NOT_APPLICABLE_RECORDED, not a withdrawal result. The combined `OWNER_CLOSE_OR_WITHDRAWAL_UNCONFIRMED` reason and `OWNER_CLOSE_OR_WITHDRAWAL_UNCONFIRMED_RECORDED` token are not accepted.",
+    "terminal_retirement": "A scripted Unit/true close confirms that owner. A held close is an entered call that must return its scripted outcome; pending is a checkpoint, never terminal CLOSED and never terminal unresolved. RETIRED_UNRESOLVED requires an exact actual unconfirmed owner/custody/ingress item already present in the row script; it cannot be selected from a hypothetical failure, a missing observation, a second owner/publication that does not exist, or a normal Deferred. No alternate may waive normal independent Deferred evidence."
+  },
+  "observation_domains": {
+    "actual_target_close": [
+      "NOT_ENTERED",
+      "UNIT",
+      "THROW"
+    ],
+    "client_handle_disposition": [
+      "NOT_OPENED",
+      "NO_HANDLE_RETURNED",
+      "HELD_CURRENT",
+      "HELD_CURRENTNESS_FALSE",
+      "HELD_CURRENTNESS_UNKNOWN",
+      "CLIENT_CUSTODY_UNKNOWN",
+      "CLOSED_UNIT",
+      "CLOSE_THROW",
+      "CLOSE_PENDING"
+    ],
+    "target_disposition": [
+      "NOT_OPENED",
+      "HELD_PRE_TRANSFER",
+      "HELD_TRANSFER_UNKNOWN",
+      "TRANSFERRED",
+      "CLOSED_UNIT",
+      "CLOSE_THROW",
+      "CLOSE_PENDING",
+      "TARGET_CUSTODY_UNKNOWN"
+    ],
+    "lock_diagnostic": [
+      "LOCK-NOT-EXERCISED",
+      "LOCK_OBSERVED_NATIVE_CONTINUES"
+    ],
+    "issuance_probe": [
+      "UNVERIFIED-ISSUANCE-PROBE",
+      "ACTUAL_PROBE_REFUSED"
+    ],
+    "master_disposition": [
+      "NOT_OPENED",
+      "HELD_CURRENT",
+      "TRANSFER_UNKNOWN_NO_HANDLE",
+      "CLOSED_TRUE",
+      "CLOSE_FALSE",
+      "CLOSE_THROW",
+      "CLOSE_PENDING",
+      "NATIVE_OWNER"
+    ],
+    "old_owner_accounting": {
+      "old_client": [
+        "PRESERVED_EXACT_OWNER",
+        "CLOSED_UNIT",
+        "CLOSE_THROW",
+        "CLOSE_PENDING"
+      ],
+      "old_master": [
+        "PRESERVED_EXACT_OWNER",
+        "CLOSED_TRUE",
+        "CLOSE_FALSE",
+        "CLOSE_THROW",
+        "CLOSE_PENDING"
+      ],
+      "old_publication": [
+        "PRESERVED_EXACT_PUBLICATION",
+        "WITHDRAWN_UNIT",
+        "WITHDRAW_THROW",
+        "WITHDRAW_PENDING"
+      ]
+    },
+    "transfer_accounting": [
+      "ACTUAL_TRANSFER_ACCOUNTING_COMPLETE",
+      "NOT_APPLICABLE_NO_TRANSFER"
+    ],
+    "unresolved_reason": [
+      "TARGET_CUSTODY_UNKNOWN",
+      "CLIENT_CUSTODY_UNKNOWN",
+      "INGRESS_DENIAL_UNVERIFIED",
+      "TARGET_TRANSFER_UNKNOWN",
+      "PROVISIONER_CLOSE_UNCONFIRMED"
+    ]
+  },
+  "harness_checkpoints": {
+    "G-CUSTODY-INDETERMINATE": {
+      "required_observation": "CUSTODY_INDETERMINATE_OBSERVED",
+      "entry": "after the openMaster throw has settled and before retirement close decisions",
+      "meaning": "capture held unknown native custody and no returned Master; not a new production call or forced close"
+    },
+    "G-PROVISIONER-DRAIN": {
+      "required_observation": "PROVISIONER_DRAIN_OBSERVED",
+      "entry": "after retirement requested, late Opened owner captured and both denial attempts recorded, before final retirement settlement",
+      "meaning": "observe actual admitted acquisition drain and exact captured-owner accounting; both denial attempts precede drain completion, a thrown denial remains unconfirmed; no forced late inspection"
+    }
+  },
+  "withdrawn_conditional_alternates": [
+    {
+      "variant_id": "E3RA-R4.V04-RETIRE-DURING-REFRESH",
+      "v7_condition": "OWNER_CLOSE_OR_WITHDRAWAL_UNCONFIRMED",
+      "v7_expected_class": "RETIRED_UNRESOLVED",
+      "v8_expected_class": "RETIRED_CLOSED",
+      "constructibility": "UNCONSTRUCTIBLE_UNDER_EXISTING_SCRIPT",
+      "basis": "The only held gate is G-REFRESH-BINDING. The scene arranges every current-owner confirmation and normal independent Deferred completion; no close/withdraw throw, false or pending terminal outcome and no second owner or publication failure is scripted. A pending retirement observation is a checkpoint. Retaining the alternate would require inventing a terminal failure or contradicting the arranged confirmations."
+    },
+    {
+      "variant_id": "E3RA-R5.V02-REFRESH-DURING-RETIREMENT",
+      "v7_condition": "OWNER_CLOSE_OR_WITHDRAWAL_UNCONFIRMED",
+      "v7_expected_class": "RETIRED_UNRESOLVED",
+      "v8_expected_class": "RETIRED_CLOSED",
+      "constructibility": "UNCONSTRUCTIBLE_UNDER_EXISTING_SCRIPT",
+      "basis": "G-CLOSE-OWNER holds a current-owner close only as a checkpoint; release returns the scripted confirmation. Every current owner confirms and the independent Deferred is normal. The primary arranges no post-retirement refusal (post_retirement_refusal is null) and no second owner or publication failure; the v7 alternate required POST_RETIREMENT_REFUSAL_OBSERVED. Retaining it would contradict the script."
+    },
+    {
+      "variant_id": "E3RA-P1.V01-BOTH-DENIALS-CONFIRMED-CLOSE-UNIT",
+      "v7_condition": "OWNER_CLOSE_OR_WITHDRAWAL_UNCONFIRMED",
+      "v7_expected_class": "RETIRED_UNRESOLVED",
+      "v8_expected_class": "RETIRED_CLOSED",
+      "constructibility": "UNCONSTRUCTIBLE_UNDER_EXISTING_SCRIPT",
+      "basis": "PROV-NORMAL scripts both denials Unit and exact close Unit. There is one Provisioner owner, no held close, no publication and no second owner. Every actual owner confirms. Retaining the alternate would require inventing a close throw or a publication withdrawal that the scene does not have; P2/P3/P4 throw primaries already cover genuine failures."
+    },
+    {
+      "variant_id": "E3RA-P3.V01-PROVISIONER-CLOSE-PENDING-UNIT",
+      "v7_condition": "OWNER_CLOSE_OR_WITHDRAWAL_UNCONFIRMED",
+      "v7_expected_class": "RETIRED_UNRESOLVED",
+      "v8_expected_class": "RETIRED_CLOSED",
+      "constructibility": "UNCONSTRUCTIBLE_UNDER_EXISTING_SCRIPT",
+      "basis": "PROV-CLOSE-HELD-UNIT holds the close only at G-PROVISIONER-CLOSE and then returns Unit. Pending is an entered call at a checkpoint, not a terminal outcome. Both denials are Unit, there is one owner and no publication, and the Deferred is normal. Retaining the alternate would treat the checkpoint as terminal or invent a throw; V02/V03 already carry the throw primaries."
+    },
+    {
+      "variant_id": "E3RA-P4.V01-LATE-PROVISIONER-CONFIRMED",
+      "v7_condition": "OWNER_CLOSE_OR_WITHDRAWAL_UNCONFIRMED",
+      "v7_expected_class": "RETIRED_UNRESOLVED",
+      "v8_expected_class": "RETIRED_CLOSED",
+      "constructibility": "UNCONSTRUCTIBLE_UNDER_EXISTING_SCRIPT",
+      "basis": "PROV-LATE-NORMAL holds only the acquisition; the late Opened owner is captured and both denials plus the exact close return Unit. There is one owner, no publication and no second owner; the drain and normal Deferred are observed. Retaining the alternate would require inventing a close/denial failure or an unreturned known handle; V02/V03 already carry those primaries."
+    }
+  ]
+}

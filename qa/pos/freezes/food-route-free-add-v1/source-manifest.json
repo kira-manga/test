@@ -1,0 +1,143 @@
+{
+  "design_version": "food-route-free-add-v1",
+  "source_cut_utc": "2026-10-31T11:10:29Z",
+  "scope": "Required durable route-free FOOD Add behavior; no implementation/verification claim",
+  "sources": [
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d",
+      "requirement_sections_used": [
+        "Local completion/local scope",
+        "Test-design separation"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8",
+      "requirement_sections_used": [
+        "Original requirements identities; excluded reviews not used"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-FOOD-KITCHEN-AVAILABILITY.md",
+      "bytes": 1028,
+      "sha256": "79fb3fa01842cfe4b7b69dd55df0d3a3d560606975337db5012d6966c59d424a",
+      "requirement_sections_used": [
+        "Owner decision",
+        "Preserved unresolved questions"
+      ]
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-FOOD-ROUTE-FREE-ADD.md",
+      "bytes": 8197,
+      "sha256": "284d01ace3b6427ffda20d4a78a348159fdd0953f1553d515252291ba3cef802",
+      "requirement_sections_used": [
+        "Compatibility and admission",
+        "Authentic capture and durable representation",
+        "New stored wire boundary",
+        "Original ownership and reads",
+        "Later physical ingress",
+        "Verification obligations"
+      ]
+    },
+    {
+      "path": "qa/pos/contracts/FOOD-RECIPE-QUOTATION.md",
+      "bytes": 6309,
+      "sha256": "1d2ce29509812b6bf4ade047bbf969be8946edaa35118371b3c9e1b339e169bf",
+      "requirement_sections_used": [
+        "Shared public facts",
+        "Authentic installed-source preparation",
+        "Compatibility and verification boundaries"
+      ]
+    },
+    {
+      "path": "qa/pos/contracts/FOOD-RECIPE-QUOTATION-ORIGINAL.md",
+      "bytes": 5051,
+      "sha256": "fdf46e926632ebfd961545f972bf3d42043f525444902ec3de2bdd083455c740",
+      "requirement_sections_used": [
+        "Separate source verification port",
+        "Immutable recipe facts",
+        "Literal-original capture and economics",
+        "Verification boundaries"
+      ]
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-FOOD-GUARDED-ADD.md",
+      "bytes": 5858,
+      "sha256": "63d2502eecda76e2b7008026349d36742ccba317b194f3edff8791b446922de5",
+      "requirement_sections_used": [
+        "Observable behavior",
+        "Additive public representation",
+        "Public payload fields",
+        "Verification boundary"
+      ]
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-FOOD-ACTIVITY-AUTHORITY.md",
+      "bytes": 6546,
+      "sha256": "97921e4c019bcf7c9ce045e0b602ea8fc572213dc0c7eac751d4641f6365653f",
+      "requirement_sections_used": [
+        "Current authority",
+        "Drafts and kitchen capability",
+        "Original evidence and compatibility",
+        "Explicitly unresolved policy",
+        "Initial guarded empty-draft integration"
+      ]
+    },
+    {
+      "path": "qa/pos/contracts/FOOD-RECIPE-QUOTATION-WIRE.md",
+      "bytes": 4455,
+      "sha256": "928494563d6826f892cd925e93089d7d253488034f6b8d15242b81681c35fb87",
+      "requirement_sections_used": [
+        "Immutable quotation",
+        "Recipe publication signature boundary",
+        "Proposed quotation storage"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "bytes": 47570,
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530",
+      "requirement_sections_used": [
+        "1–3",
+        "5–10",
+        "12–13"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "bytes": 27227,
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60",
+      "requirement_sections_used": [
+        "1–3",
+        "6",
+        "8"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61",
+      "requirement_sections_used": [
+        "1–2",
+        "4.1–4.5",
+        "5–8",
+        "10–11"
+      ]
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b",
+      "requirement_sections_used": [
+        "Applicable OWN/KIT/STK/TAX/PRC/REL/CFG/UX scenarios and completion evidence"
+      ]
+    }
+  ],
+  "excluded_inputs": "Application source/diffs, implementation-derived tests/reviews/logs, historical backend reviews, other protected/paused/frozen designs",
+  "original_requirement_identity_check": "The four cited original documents match the original archive manifest",
+  "behavioral_mapping": "Applicable original scenario IDs and engineering section citations are recorded per case; no complete 141-scenario claim",
+  "source_update_policy": "Preserve this cut; behavior/specification corrections require a separately versioned rationale retaining earlier expected results"
+}

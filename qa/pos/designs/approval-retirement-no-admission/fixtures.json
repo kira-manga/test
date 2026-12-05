@@ -1,0 +1,325 @@
+{
+  "fixture_version": 1,
+  "purpose": "Synthetic observable inputs for the 12 frozen received no-admission retirement cases.",
+  "notation": "Aliases are logical values, not production API or storage field names. Bind each alias consistently to an existing valid public type; preserve equality, distinctness and semantic input.",
+  "scope_aliases": {
+    "organization": "organization-A",
+    "company": "company-A",
+    "branch": "branch-A",
+    "other_organization": "organization-B",
+    "other_company": "company-B",
+    "other_branch": "branch-B",
+    "environment": "isolated-synthetic-local"
+  },
+  "actor_aliases": {
+    "requestor": "cashier-A",
+    "approver": "manager-A",
+    "other_actor": "cashier-B",
+    "originating_session": "session-A0",
+    "fresh_authorized_recovery_session": "session-A1",
+    "other_session": "session-B0",
+    "originating_drawer": "drawer-A",
+    "other_drawer": "drawer-B",
+    "device": "admitted-client-A"
+  },
+  "binding_A": {
+    "selected_approval_alias": "approval-A",
+    "original_business_operation_alias": "business-A",
+    "original_issuance_receipt_alias": "issuance-A",
+    "requestor_actor_alias": "cashier-A",
+    "approver_actor_alias": "manager-A",
+    "originating_session_alias": "session-A0",
+    "originating_drawer_alias": "drawer-A",
+    "scope_aliases": [
+      "organization-A",
+      "company-A",
+      "branch-A"
+    ],
+    "unapproved_command": {
+      "behavior": "Request a bounded manual discount on one existing order line through the actual public action.",
+      "order_alias": "order-A",
+      "expected_order_revision": 7,
+      "line_alias": "line-A",
+      "sku_alias": "sku-A",
+      "quantity_units": 1,
+      "currency": "EGP",
+      "gross_minor": 10000,
+      "requested_discount_minor": 1000,
+      "reason": "Synthetic manager-authorized discount.",
+      "approval_proof_in_unapproved_command": "absent"
+    },
+    "confirmed_preview": {
+      "confirmation_alias": "confirmation-A",
+      "order_alias": "order-A",
+      "order_revision": 7,
+      "line_alias": "line-A",
+      "quantity_units": 1,
+      "currency": "EGP",
+      "gross_minor": 10000,
+      "discount_minor": 1000,
+      "prospective_net_minor": 9000,
+      "confirmed": true
+    },
+    "original_external_attestation": "none in the base fixture"
+  },
+  "binding_B": {
+    "selected_approval_alias": "approval-B",
+    "original_business_operation_alias": "business-B",
+    "original_issuance_receipt_alias": "issuance-B",
+    "requestor_actor_alias": "cashier-A",
+    "originating_session_alias": "session-A0",
+    "originating_drawer_alias": "drawer-A",
+    "order_alias": "order-B",
+    "line_alias": "line-B",
+    "confirmation_alias": "confirmation-B",
+    "all_other_command_and_preview_scalars": "same as A unless a case explicitly changes one",
+    "retirement_invocation_alias": "I3"
+  },
+  "invocation_catalog": {
+    "I0": {
+      "binding_alias": "A",
+      "origin": "prior explicit retirement action",
+      "initial_disposition": "retained completed received no-admission history"
+    },
+    "I1": {
+      "binding_alias": "A",
+      "origin": "first explicit action in the current case",
+      "initial_disposition": "fresh and unresolved once saved"
+    },
+    "I2": {
+      "binding_alias": "A",
+      "origin": "separate explicit retry after I1 durably completes",
+      "initial_disposition": "fresh and unresolved once saved",
+      "required_relation": "distinct from I0 and I1 despite identical business coordinates"
+    },
+    "I3": {
+      "binding_alias": "B",
+      "origin": "explicit action for another selected business operation",
+      "initial_disposition": "fresh and unresolved once saved"
+    },
+    "L1": {
+      "binding_alias": "A",
+      "origin": "identified supported older unresolved record",
+      "retirement_invocation_identity": "absent",
+      "initial_disposition": "unresolved; no accepting identity default"
+    }
+  },
+  "dispatch_catalog": {
+    "D1": {
+      "origin": "sole allowed physical handoff of I1",
+      "supplied_coordinates": "A/I1",
+      "accepted_work_variant": "accepted earlier and still capable of later execution"
+    },
+    "D2": {
+      "origin": "different later physical handoff/copy",
+      "supplied_coordinates": "may copy every A/I1 coordinate",
+      "refusal_variant": "not accepted for D2 only",
+      "required_relation": "D2 refusal does not fence D1"
+    }
+  },
+  "reply_class_catalog": [
+    {
+      "id": "received-exact-no-admission",
+      "meaning": "actually received refusal for exact I1/D1; not accepted and cannot execute later",
+      "expected": "may durably complete only exact pending I1 as request not accepted"
+    },
+    {
+      "id": "accepted-awaiting-terminal-result",
+      "meaning": "work already accepted; exact terminal result not yet available",
+      "expected": "not no-admission; unresolved and lookup-only"
+    },
+    {
+      "id": "generic-denial",
+      "meaning": "ordinary denial without dedicated exact pre-admission proof",
+      "expected": "unresolved and lookup-only"
+    },
+    {
+      "id": "busy",
+      "meaning": "ordinary busy result without dedicated exact pre-admission proof",
+      "expected": "unresolved and lookup-only"
+    },
+    {
+      "id": "unavailable",
+      "meaning": "service currently unavailable",
+      "expected": "unresolved and lookup-only"
+    },
+    {
+      "id": "storage-uncertainty",
+      "meaning": "storage outcome is uncertain",
+      "expected": "unresolved and lookup-only"
+    },
+    {
+      "id": "transport-failure",
+      "meaning": "request/reply transport failed without conclusive disposition",
+      "expected": "unresolved and lookup-only"
+    },
+    {
+      "id": "caller-cancelled",
+      "meaning": "caller stopped waiting; accepted work may remain live",
+      "expected": "unresolved and lookup-only"
+    },
+    {
+      "id": "lost-reply",
+      "meaning": "no dedicated exact response was actually received",
+      "expected": "unresolved and lookup-only"
+    },
+    {
+      "id": "truncated-or-invalid-reply",
+      "meaning": "no valid exact no-admission evidence can be decoded",
+      "expected": "reject safely or remain unresolved; no accepting default"
+    },
+    {
+      "id": "lookup-absence",
+      "meaning": "lookup currently finds no known or committed record",
+      "expected": "unresolved and lookup-only; not a late-execution fence"
+    },
+    {
+      "id": "issuance-observed-unconsumed",
+      "meaning": "original issuance receipt currently appears unconsumed",
+      "expected": "unresolved and lookup-only; does not fence retirement"
+    },
+    {
+      "id": "post-commit-release-failure",
+      "meaning": "authoritative retirement committed, but release/response failed",
+      "expected": "not no-admission; preserve and recover exact terminal receipt"
+    },
+    {
+      "id": "exact-permanent-retirement-receipt",
+      "meaning": "existing authoritative permanent retirement for its exact target",
+      "expected": "retain existing exact terminal semantics; no automatic replacement"
+    },
+    {
+      "id": "exact-consumption-original-result-receipt",
+      "meaning": "existing authoritative consumption/original result for its exact target",
+      "expected": "retain existing terminal/business evidence; no replay or no-admission substitution"
+    }
+  ],
+  "mismatch_catalog": [
+    {
+      "id": "prior-invocation-equal-coordinates",
+      "changed": "response origin I0 rather than waiting I1",
+      "unchanged": "all supplied approval/business/command/confirmation coordinates"
+    },
+    {
+      "id": "fresh-other-invocation-equal-coordinates",
+      "changed": "response origin I2 rather than waiting I1",
+      "unchanged": "all supplied approval/business/command/confirmation coordinates"
+    },
+    {
+      "id": "other-physical-dispatch-copied-coordinates",
+      "changed": "response arose only from D2 rather than D1",
+      "unchanged": "every supplied coordinate may be A/I1"
+    },
+    {
+      "id": "other-approval",
+      "changed": "selected approval B rather than A"
+    },
+    {
+      "id": "other-original-business-operation",
+      "changed": "business B rather than A"
+    },
+    {
+      "id": "changed-exact-command",
+      "changed": "requested discount 1001 rather than 1000 minor units",
+      "independent_prospective_net_minor": 8999
+    },
+    {
+      "id": "changed-command-target",
+      "changed": "order B/line B rather than order A/line A"
+    },
+    {
+      "id": "changed-confirmed-preview",
+      "changed": "confirmed order revision 8 rather than 7"
+    },
+    {
+      "id": "changed-preview-amount",
+      "changed": "confirmed prospective net 8999 rather than 9000 minor units"
+    },
+    {
+      "id": "other-scope-or-actor",
+      "changed": "other branch/company/organization or cashier B in the associated original request"
+    },
+    {
+      "id": "coordinate-only-without-origin-association",
+      "changed": "no established exact invocation/dispatch association",
+      "unchanged": "supplied coordinates equal to A/I1"
+    }
+  ],
+  "base_observations": {
+    "sellable_stock_units": 10,
+    "drawer_cash_currency": "EGP",
+    "drawer_cash_minor": 100000,
+    "order_A_revision": 7,
+    "order_A_gross_minor": 10000,
+    "posted_manual_discount_count": 0,
+    "committed_sales_count": 0,
+    "recorded_external_payment_count": 0,
+    "new_business_submission_count": 0,
+    "replacement_approval_issuance_count": 0,
+    "original_approval_issuance": "preserved exact receipt issuance-A",
+    "prior_retirement_history": [
+      "I0"
+    ]
+  },
+  "durable_cuts": [
+    {
+      "id": "C1",
+      "saved": "fresh I1 and original binding before handoff",
+      "expected_after_reopen": "unresolved, lookup-only; no automatic dispatch"
+    },
+    {
+      "id": "C2",
+      "saved": "I1 handed off; no conclusive completion saved",
+      "expected_after_reopen": "unresolved, lookup-only; no automatic dispatch"
+    },
+    {
+      "id": "C3",
+      "saved": "exact received no-admission completion of I1 committed",
+      "expected_after_reopen": "request not accepted; separate explicit retry or authorized lookup only"
+    }
+  ],
+  "authority_variants": [
+    "required retirement action remains currently authorized",
+    "originating session revoked",
+    "branch account disabled",
+    "required retirement grant explicitly denied or removed by real local activation",
+    "independent explicit current deny for REQUEST",
+    "independent explicit current deny for APPROVE",
+    "independent explicit current deny for PERFORM",
+    "unrelated actor with no scoped original-operation recovery grant"
+  ],
+  "terminal_evidence_variants": [
+    {
+      "id": "consumed-original-result-preserved",
+      "input": "existing exact authoritative consumption/original-result fixture for A",
+      "expected": "retain entire existing receipt, original command/actor/custody/attestation and numeric totals; no replay or replacement",
+      "native_business_acceptance_claim": false
+    },
+    {
+      "id": "permanent-retirement-noncommit-unresolved",
+      "input": "existing exact permanent retirement receipt for A; business noncommit not authoritatively resolved",
+      "expected": "retain retirement receipt and uncertainty; no replacement authorization",
+      "native_replacement_acceptance_claim": false
+    },
+    {
+      "id": "local-retired-presentation",
+      "input": "observed local retired presentation while either preserved terminal fixture remains",
+      "expected": "presentation cannot erase terminal evidence or mutate B/I3"
+    }
+  ],
+  "case_ids": [
+    "ARNA-01",
+    "ARNA-02",
+    "ARNA-03",
+    "ARNA-04",
+    "ARNA-05",
+    "ARNA-06",
+    "ARNA-07",
+    "ARNA-08",
+    "ARNA-09",
+    "ARNA-10",
+    "ARNA-11",
+    "ARNA-12"
+  ],
+  "execution_status": "NOT RUN"
+}

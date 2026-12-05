@@ -1,0 +1,126 @@
+{
+  "source_revision": "634a9986aa92740329f39d20b2b38962381e9c3d",
+  "base_revision": "f7df0e859bf23f5b460a59bc200b7267e2b57aac",
+  "files": [
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeActionApprovalHistoryJoin.kt",
+      "sha256": "c488f855969c1e5a426a0f7ff03f4595baa65fbd8e5aba668a8e2f4bf81e3a29",
+      "git_blob": "a37d1926c2556f093aee56fcab9843184928e7fa"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeDelegatedEmployeeCreationSeedJoin.kt",
+      "sha256": "321200c0496acbd44fb74462283063e3d2977e7d6f25b9d4a0c25e61cc089821",
+      "git_blob": "9cb5504da33856c3fb478ee0f06627480e761ce7"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeAuthenticationReplay.kt",
+      "sha256": "cd13aeefafebfbcd96aec4a4592a5f0ac181a4a27a1950d80d7f8e3a8bface80",
+      "git_blob": "0eb06347be65d1e069aa3c4a26af52e3428786cc"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeBranchActivityActivationRejectionHistoryAuthorization.kt",
+      "sha256": "10de0682ce572d1baa86ef0be8009818d9db0890b60dc92d54819591b25e39e6",
+      "git_blob": "8aa3987281380ee73d888cbadf394ce0c9916c79"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeCapturedInvoiceMatchRejectionHistoryAuthorization.kt",
+      "sha256": "0835b6ccac73e2d89af8f2f090e15299a836ce883e9eaf9ed49b1e6a580badc4",
+      "git_blob": "d4e2270cfaff5b9819225de03301aa7770556854"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeCommandHistoryAuthorization.kt",
+      "sha256": "43093e1fd114e770170d7ca41ebdadaba7ecd599b577320b50ef3cac14479a5a",
+      "git_blob": "1f266b6164dc6c5a3c05db5715013cc56e27cecd"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeConfigurationRejectionHistoryAuthorization.kt",
+      "sha256": "bbdc22b254d6e3b0471b65b8bb154e75a557e19b891d2b6be9850c2ab09afa60",
+      "git_blob": "d279ab415fdf1be7408735d263ae02bbb8bba5b2"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeEnrollmentHistoryJoin.kt",
+      "sha256": "c64800c8a3c421ba5dd337cf56ad196a97313dc1f44f75ed34ee171c99a1cc1a",
+      "git_blob": "a6c8b6e47396c76fab8a153c61ea04004ad92095"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeFloorConfigurationRejectionHistoryAuthorization.kt",
+      "sha256": "7bb3f740ace22c015c96d63356f4416d80b5b45d3a491c1911448d60eb8f27e4",
+      "git_blob": "143d9afcda44a364ac359108c5ee8c8816a3f535"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeFoodCheckRejectionHistoryAuthorization.kt",
+      "sha256": "43cd74c14e6bd82150ad62426a01e3733b53f85fd1b442d2194a5c0806540324",
+      "git_blob": "e8cb07ded8d39c30801ddf3caa7894c0fc43b346"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeFoodPaymentRejectionHistoryAuthorization.kt",
+      "sha256": "d732be170a5c90ab86f180df82369735108b3958e40fab79247e367aafd00660",
+      "git_blob": "904e7e52895a521823d4feafef2dabea42e7589e"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeHistoryOrigin.kt",
+      "sha256": "53b1b97bbd11f814142016b29b282ffd76d2b624c962d1a247d27b8d262b7a4a",
+      "git_blob": "1efb3b1baf92cdd787a77a5b9efae61c4719de78"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeInvoiceCaptureRejectionHistoryAuthorization.kt",
+      "sha256": "65c56835c4bfb30227666bd6a05124608678ce30e530ac100fe7fbde076b4ae6",
+      "git_blob": "97cb88c37685d75af2d8a3d2283f6584bfd8d073"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeOpeningSupplierObligationRejectionHistoryAuthorization.kt",
+      "sha256": "c130f090e051d8ead7fa0eefe40bd40d2fc31c8146aef684928d1a56e25208bf",
+      "git_blob": "70b6bdf8a8cc2aa69eada43a7023134827d66581"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeOrderReassignmentRejectionHistoryAuthorization.kt",
+      "sha256": "f655f6f93adcaea7ef40a2194b0e4d36bf0b1163442790f1fa1b901f4598dcd1",
+      "git_blob": "dece7221a24dbc30e46f08a6a835cc37269a73b4"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeePurchasingPolicyRejectionHistoryAuthorization.kt",
+      "sha256": "4f01c6f517f629d8f4b2ebfaa2ce84d1c4751783f426ffec9a5b6b94525cce9f",
+      "git_blob": "2937b0fa729f86b778da2f79b4b6546de55a0ea9"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeRetailCustomerReceiptRejectionHistoryAuthorization.kt",
+      "sha256": "a0abd249398e9ad19dbd61d5d3532033199ffc4ed954f036265b04819b606479",
+      "git_blob": "3be5c7350c60b490b1fcdc6ecfe46e21a5d87e8e"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeReturnCaseQualificationRejectionHistoryAuthorization.kt",
+      "sha256": "a9053b817a68f65998fbb005061e3d7b5e63a9e2bcf3376246c199df14c66d3a",
+      "git_blob": "87ed5da210c2bc4025b9c62d8911074069d9a988"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeReturnRightsActivationRejectionHistoryAuthorization.kt",
+      "sha256": "fd34d9976e02fa4326630e26781a53702bc2bca3c3dbb5539db5fec4c1abe277",
+      "git_blob": "5c4d55d00f4b558336cd6fa2ce6e812f7975cf32"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeReturnStockDispositionRejectionHistoryAuthorization.kt",
+      "sha256": "f7ecbb12d69b316c20c413d9cbae28a7c148e7f4c576cb5c233ccd31ff7e9733",
+      "git_blob": "e057a9aed44dcf41f8f9f43ce79ac6cea95ea55c"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeSupervisorReviewHistoryAuthorization.kt",
+      "sha256": "787a23005c40c878fe940ca1ca86fe614bbd8e44a499fecc71c360eb7788107f",
+      "git_blob": "4840f41db5b580bab11de1649979e8100a31feaa"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoricalLocalHandoffRecipientTimeline.kt",
+      "sha256": "068b3071c97b9a3b532c48f63486282bc38b4f2947edd05cffb1986465f64d97",
+      "git_blob": "ca2210542f61e782cb9b4463c2d8d7b435cf577a"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryScanner.kt",
+      "sha256": "5b3c01c8c4973875c1ec421909c31a3ac1cafc54fdd19b788182b959c520eb5a",
+      "git_blob": "b3fe75c0d6b028ac6b04c818f29b852c2616482d"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeSerialPublicationHistoryJoin.kt",
+      "sha256": "e72405e5df7249e84f3421d39de62684336121915b5fecf6d60fc2a2c504082c",
+      "git_blob": "97e583c1bd8853268f0ec2c2deb1aa097ce5fd81"
+    }
+  ]
+}

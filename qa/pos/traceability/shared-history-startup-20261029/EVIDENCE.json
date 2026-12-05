@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "date": "2026-10-29",
+  "baselineCommit": "ff70ca90d5656117b0f4ba92ecef6c5584bee161",
+  "classification": "REVIEWED_EXTRACTION_COMPILE_ONLY_NOT_RUNTIME_OR_FEATURE_ACCEPTANCE",
+  "sources": {
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryStartup.kt": {
+      "sha256": "d59328904e9a907d1d6f8bd76192e5470b023cd006b6d590381fcd55f2a60310",
+      "bytes": 6646
+    },
+    "apps/pos/core/database/src/androidMain/kotlin/com/ukkera/pos/database/AndroidRuntimeHistoryStartup.kt": {
+      "sha256": "d8587083397f75536860f3901462cf55a5865fb798b260826e6c9776a7a048cb",
+      "bytes": 4239
+    },
+    "apps/pos/tools/compile_local.py": {
+      "sha256": "9a98c7cd7939d0e66d510956c4d67d4de28b38855cc65a5d77fc453aaaf5409e",
+      "bytes": 8385
+    }
+  },
+  "review": {
+    "outcome": "No blocking source finding in the bounded extraction",
+    "unchanged": [
+      "Android Selection and select/openFirst signatures",
+      "Native openDatabase opening/cleanup body",
+      "First-open native-state checks",
+      "Complete scan, actual close/reobservation, pending fence and explicit ACK requirements"
+    ],
+    "nativeOpeningBodySha256": "02c56719543653187e43f9af4a48eaef15e43ef08169e1bd8a36b798fcd169c8",
+    "workflowChange": "Equivalent extraction with result-type and return substitutions only"
+  },
+  "verification": {
+    "requestedTasks": {
+      ":core:database:compileKotlinJvm": "EXECUTED",
+      ":core:database:compileAndroidMain": "EXECUTED"
+    },
+    "sourceFingerprintBeforeAndAfter": "053a0f5e28f5d69291733f57130ab71318fcca70eae1420211f3b21d1095369e",
+    "sourceStability": "Matching before/after byte-and-mode snapshots, not continuous monitoring",
+    "externalDependenciesAndToolchains": "Not comprehensively fingerprinted",
+    "unitTests": "NOT_RUN",
+    "productionNativePersistenceAndRpcTests": "NOT_RUN",
+    "appleCompilationAndExecution": "NOT_RUN"
+  },
+  "remaining": [
+    "Genuine JVM original native custody/history and owned Room driver",
+    "Apple native key/storage/lifecycle integration",
+    "Native startup/restart and complete command-history acceptance",
+    "Production persistence/RPC fixture integration"
+  ],
+  "developmentCompletion": false,
+  "ownerReadyBuild": false,
+  "centralImplementationAndVerification": "HELD"
+}

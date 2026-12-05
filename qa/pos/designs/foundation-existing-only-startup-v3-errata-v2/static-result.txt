@@ -1,0 +1,25 @@
+E3-002 v3-errata-v2 static resolver
+v3 pins: 5/5; v1 pins: 5/5
+v1 overlay ops: 119; v2 overlay ops: 172
+records: 34 (RUN/STOP/ABSENT/READ_ERROR/UNRESOLVED = 14/1/1/1/17)
+coordinates: 12 canonical + 12 foreign; 12 RUN, 12 target, 12 binding one-position deltas
+cases=41 variants=168 templates=35
+expected classes: {"CLIENT_HELD": 3, "MASTER_HELD": 44, "NO_ACQUISITION": 28, "PUBLISHED": 12, "RETIRED_CLOSED": 24, "RETIRED_DEFENSE_CONDITIONAL": 2, "RETIRED_UNRESOLVED": 22, "STALE_REJECTED": 12, "TARGET_FAILED": 7, "TARGET_HELD_MISMATCH": 14}
+withdraw profiles: {"WD-CONDITIONAL": 134, "WD-DEFENSIVE-THROW": 2, "WD-FORBIDDEN": 28, "WD-THROW": 4}
+presentation profiles: {"VIEW-DEFENSE-CONDITIONAL": 2, "VIEW-INITIAL-NO-OWNER": 28, "VIEW-RETIRED": 24, "VIEW-RUN-PROTECTED": 80, "VIEW-RUN-PUBLISHED": 12, "VIEW-UI-CLEARED-CLOSE-UNCONFIRMED": 18, "VIEW-UI-CLEARED-WITHDRAW-UNCONFIRMED": 4}
+close expectations: {"ALL_CONFIRMED": 24, "CONDITIONAL_ALL_CONFIRMED_OR_UNRESOLVED": 2, "NOT_REQUESTED": 120, "UNRESOLVED": 22}
+custody classes: {"MASTER_NATIVE_TARGET_STALE": 84, "NO_NATIVE_OWNER": 28, "NO_TARGET": 7, "TARGET_CUSTODY_INDETERMINATE": 8, "TARGET_NATIVE_PRE_TRANSFER": 41}
+pre-transfer target pending confirm: 2
+pre-transfer target pending throw: 2
+pre-transfer target immediate throw: 3
+post-transfer Master pending confirm: 4
+post-transfer Master pending false: 1
+post-transfer Master throw: 1
+post-transfer Master pending throw: 1
+Master-Unresolved indeterminate: 8
+target-only pre-transfer CLOSED: 5
+transferred target reference accounted: 84
+optional indeterminate target close: 2
+required stale target close: 0
+checks passed: 1492
+ERRORS=0 WARNINGS=0

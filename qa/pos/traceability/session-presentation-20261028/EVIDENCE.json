@@ -1,0 +1,481 @@
+{
+  "schema": "ukkera.shared-session-presentation-increment/v1",
+  "issue": 50,
+  "parents": [
+    14,
+    3
+  ],
+  "baseCommit": "6cb3d9bb926dc7fc06653a15dac52e3823771be2",
+  "ownership": {
+    "implementerIntegratorExecutor": "/root",
+    "initialSourceReviewer": "/root/session_continuity_review",
+    "finalCorrectionReviewer": "/root/backup_resume",
+    "reviewModel": "gpt-6.1-sol/max",
+    "freshIndependentDesigner": "/root/session_presentation_independent_design",
+    "independentDesignStatus": "IN_PROGRESS_NOT_FROZEN_OR_EXECUTED",
+    "historicalRegressionDesigner": "NOT_REESTABLISHED_BY_THIS_RUN_NOT_INDEPENDENT_ACCEPTANCE"
+  },
+  "sourceFiles": {
+    "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt": {
+      "preimageSha256": "0e4bc91fc90af40c7ffeb65e02dc9219ec0f70b72d7280fbcb165794a08ad030",
+      "postimageSha256": "5d052ccf097bae69004454b639564ae71d97b8b81afb1e3592dbc50887c4dd08",
+      "bytes": 10266,
+      "mode": 384
+    },
+    "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalAdministrationController.kt": {
+      "preimageSha256": "39add5721ff22168dce5b13a7f373f120fd57fd82bc0914304491c4558d7e9dc",
+      "postimageSha256": "fc719d5a50a6b1cf4d2aca8a7b0ac040c29756ed73ff25c51f6a699d86d893b3",
+      "bytes": 21985,
+      "mode": 384
+    },
+    "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalRetailPhysicalController.kt": {
+      "preimageSha256": "c318c02a205c8ec9deed798431b921077864c3e8283ad39239f29862e2d250b5",
+      "postimageSha256": "121bb714bda6953df97094a2bb8f42976e3eb16a70125f038915d338084185e1",
+      "bytes": 52400,
+      "mode": 384
+    },
+    "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalSupplierCashController.kt": {
+      "preimageSha256": "0803535667e43734b841c5e8408f9d3566bfaad345b2c6a16b3a0f7d4098b959",
+      "postimageSha256": "c20efb01a61ba8075436c1bfb7c1e5ab7897b9dc3e941124465d0c07206085f4",
+      "bytes": 34718,
+      "mode": 420
+    },
+    "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt": {
+      "preimageSha256": "cd71eecb9cfb98abfa6aa9e11c2aef3f4a171681255fb2a0bd03c704c289a975",
+      "postimageSha256": "1fa45366dceacf955d299ed04a51ac170d394cad3ad5f293e3c3358d94cc874d",
+      "bytes": 103920,
+      "mode": 420
+    },
+    "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraRuntime.kt": {
+      "preimageSha256": "2b296ff391a83479394f722ae4fb030c0905206a751609beb65c5304dc1ed9eb",
+      "postimageSha256": "b885db034c3673d79e5cfb51108b8ad3e69624f0437a4ca09f7349187a4e9f34",
+      "bytes": 34927,
+      "mode": 384
+    },
+    "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/navigation/AppNavigator.kt": {
+      "preimageSha256": "ac8bf26462711593f4e07b93dc950aa0541180445fa0a1b3273eecb28274fa54",
+      "postimageSha256": "cbee512beed32cb2b52872e5bf3f8848cde07e749da33c8f18e6e40699bc8d0a",
+      "bytes": 20065,
+      "mode": 384
+    },
+    "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalAdministrationScreen.kt": {
+      "preimageSha256": "2e029c9fb58ef1faabda7912e5561daa8eb1a373bd2ef5b97554b929b182aa36",
+      "postimageSha256": "29c15e3e0e358a30aa39c81f7844a443c48cb6a5661ab88fd8b6616a3aca5f80",
+      "bytes": 35667,
+      "mode": 384
+    },
+    "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalCompanyCatalogPublicationCard.kt": {
+      "preimageSha256": "58057d7af4a561017cdaa3706d427cd986fb30c3932682000e3d37fe4e5771dc",
+      "postimageSha256": "eedcb07463e0ebe997c160e72e3d36643e64e8bead56eb1d4134e0d7725262c0",
+      "bytes": 50064,
+      "mode": 384
+    },
+    "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalConfigurationEntryLifetime.kt": {
+      "preimageSha256": null,
+      "postimageSha256": "d9f74ab525d7dc00ef4cdbc781ac743691a92067afe6672909d3ab7bfb3271b2",
+      "bytes": 1303,
+      "mode": 420
+    },
+    "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalFoodConfigurationCard.kt": {
+      "preimageSha256": "e2eab234690df2ff3a61dc5bfd3d26cdfa74b6b9eccaecd1ee01bace04f2b6b2",
+      "postimageSha256": "c58dfd70194c51158f12fb6ff2039d4a693c3c979b97f4ab86757b25deca5569",
+      "bytes": 66775,
+      "mode": 384
+    },
+    "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalWorkflowScreens.kt": {
+      "preimageSha256": "8bf43ae5f3f8c6b20d4025b4678fa24df263ac29a36a8536427387ad8725b991",
+      "postimageSha256": "dc1855498cf2b941f6c279dcf6fe418bb66b2133048e90841eceaae1d5b86773",
+      "bytes": 70585,
+      "mode": 420
+    }
+  },
+  "sourceReviewRecords": {
+    "INTEGRATION.json": "5f966ec6f13f4bd991b4c33bb123413b1d88b9262f641539ca47a3355694cae7",
+    "review-round1.md": "1240535f1ceadc3d68c231f064be974b8d81675a8b1bd49795f644893948a894",
+    "review-round2.md": "1be0594e604ba7b18ba4f2057b94ece87834cc9a66713e4492fea2f1508855bb"
+  },
+  "runs": {
+    "compile": {
+      "evidenceDirectory": ".workspace/evidence/local-compile/20261028T231513.242892Z-52970d81800c4bfe9b483ed7f7acb460",
+      "verificationSha256": "8195968c9aae0e8af1aa8ed497864a4d39789179ae3f24cdb3638e9067145210",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "sourceFingerprint": "43aa26fc29869fc4c46d3193a24ce5e148b7b679518c0515fd8e0c8c28b12a60",
+      "sourcesUnchangedDuringRun": true,
+      "startedAt": "2026-10-28T23:15:13.243101+00:00",
+      "finishedAt": "2026-10-28T23:18:57.892260+00:00",
+      "phases": [
+        {
+          "label": "essential-local-compile",
+          "command": [
+            "./gradlew",
+            ":ui:app:compileKotlinJvm",
+            ":adapters:app-gateway:compileKotlinJvm",
+            ":apps:desktop:compileKotlin",
+            ":apps:android:compileLocalTestingKotlin",
+            "--console=plain",
+            "--max-workers=1",
+            "--no-daemon",
+            "--no-configuration-cache",
+            "--no-configure-on-demand",
+            "--init-script",
+            "tools/local_only_guard.gradle",
+            "--offline",
+            "--no-build-cache"
+          ],
+          "durationSeconds": 222.854,
+          "exitCode": 0,
+          "logSha256": "c4f02c72e707a86e8ce8a9be7e7169f64f341df58d203d02aadb28e76d40ef60",
+          "status": "PASS"
+        }
+      ],
+      "requestedTaskOutcomes": {
+        "essential-local-compile": {
+          ":ui:app:compileKotlinJvm": "EXECUTED",
+          ":adapters:app-gateway:compileKotlinJvm": "EXECUTED",
+          ":apps:desktop:compileKotlin": "EXECUTED",
+          ":apps:android:compileLocalTestingKotlin": "EXECUTED"
+        }
+      },
+      "tests": {},
+      "artifacts": {
+        "verification.json": {
+          "sha256": "8195968c9aae0e8af1aa8ed497864a4d39789179ae3f24cdb3638e9067145210",
+          "bytes": 13181
+        },
+        "source-before.json": {
+          "sha256": "b83e8f520f395967fba388ce76f641b72ad3f26bd3afc197361a6ed7b85ac488",
+          "bytes": 236910
+        },
+        "source-after.json": {
+          "sha256": "b83e8f520f395967fba388ce76f641b72ad3f26bd3afc197361a6ed7b85ac488",
+          "bytes": 236910
+        }
+      },
+      "independentAcceptanceEvidence": false,
+      "applicationAcceptance": false
+    },
+    "regression": {
+      "evidenceDirectory": ".workspace/evidence/local-only/20261028T232352.897580Z",
+      "verificationSha256": "b73c4935086cbdc1252bb8576e5a52912db8071058a35f114ad598e20cd37a77",
+      "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+      "sourceFingerprint": "43aa26fc29869fc4c46d3193a24ce5e148b7b679518c0515fd8e0c8c28b12a60",
+      "sourcesUnchangedDuringRun": true,
+      "startedAt": "2026-10-28T23:23:52.898142+00:00",
+      "finishedAt": "2026-10-28T23:24:43.107931+00:00",
+      "phases": [
+        {
+          "label": "host-regressions",
+          "command": [
+            "xvfb-run",
+            "-a",
+            "./gradlew",
+            ":ui:app:jvmTest",
+            "--rerun",
+            "--console=plain",
+            "--max-workers=1",
+            "--no-daemon",
+            "--no-configuration-cache",
+            "--no-configure-on-demand",
+            "--init-script",
+            "tools/local_only_guard.gradle",
+            "--offline"
+          ],
+          "durationSeconds": 47.977,
+          "exitCode": 0,
+          "logSha256": "5bd275f56dd70605061388055d6b41a5f4158c106ef556489bbd6f2fa6014bc1",
+          "status": "PASS"
+        }
+      ],
+      "requestedTaskOutcomes": {
+        "host-regressions": {
+          ":ui:app:jvmTest": "EXECUTED"
+        }
+      },
+      "tests": {
+        "ui/app/jvmTest": {
+          "classification": "EXISTING_REGRESSION_NOT_INDEPENDENT_ACCEPTANCE",
+          "totals": {
+            "tests": 45,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          "suites": [
+            {
+              "file": "TEST-com.ukkera.pos.app.AccessibilityInputUiTest.xml",
+              "sha256": "a31c19c477f088bdb737ca1b0d32499a9e5c78cb0fcba6b46bb2b8775739dd4f",
+              "bytes": 937,
+              "mtimeNs": 1793229880562752570,
+              "counts": {
+                "tests": 4,
+                "failures": 0,
+                "errors": 0,
+                "skipped": 0
+              }
+            },
+            {
+              "file": "TEST-com.ukkera.pos.app.NativeShellUiTest.xml",
+              "sha256": "e7b5e59daea271a224d1eb4bd52aadbf13db59a89c3ff009f8ecb9674a5a7299",
+              "bytes": 603,
+              "mtimeNs": 1793229880562752570,
+              "counts": {
+                "tests": 2,
+                "failures": 0,
+                "errors": 0,
+                "skipped": 0
+              }
+            },
+            {
+              "file": "TEST-com.ukkera.pos.app.TrainingAndLocaleTest.xml",
+              "sha256": "6c0418bc6e830ec2d49501b0e7a9f8ca7d1aab765c195f585f30c3852cf35484",
+              "bytes": 1348,
+              "mtimeNs": 1793229880563752570,
+              "counts": {
+                "tests": 7,
+                "failures": 0,
+                "errors": 0,
+                "skipped": 0
+              }
+            },
+            {
+              "file": "TEST-com.ukkera.pos.app.UkkeraRuntimeTest.xml",
+              "sha256": "b7df13895fb4f172ee51fed890997432095a34802e1c264b2b9b15320126e4b1",
+              "bytes": 1937,
+              "mtimeNs": 1793229880563752570,
+              "counts": {
+                "tests": 11,
+                "failures": 0,
+                "errors": 0,
+                "skipped": 0
+              }
+            },
+            {
+              "file": "TEST-com.ukkera.pos.app.navigation.AppNavigatorTest.xml",
+              "sha256": "c99cb807f3f75c9f4385a575d671d96c54f48634bbbe0cc92e9f091414b4188b",
+              "bytes": 3525,
+              "mtimeNs": 1793229880564752569,
+              "counts": {
+                "tests": 21,
+                "failures": 0,
+                "errors": 0,
+                "skipped": 0
+              }
+            }
+          ],
+          "cases": [
+            [
+              "com.ukkera.pos.app.AccessibilityInputUiTest",
+              "compactShortcutRestoresDisposedSearchAndEscapeKeepsDraftPolicy[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.AccessibilityInputUiTest",
+              "narrowEnlargedTextKeepsAddAndReviewReachableInBothLanguages[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.AccessibilityInputUiTest",
+              "runtimeRtlRoundTripRetainsQuoteBasketQueryAndExactAmount[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.AccessibilityInputUiTest",
+              "scannerEnterRepeatsPreserveLeadingZerosFocusAndAnnouncedRejection[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.NativeShellUiTest",
+              "cachedCashierEntryObservesDraftAndGuardRevisionsBeforeReview[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.NativeShellUiTest",
+              "rapidSignInKeepsSingleFlightAndTheNewRootOwnsSuspendedRestore[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.TrainingAndLocaleTest",
+              "arabicCardinalsFollowTheSelectedAppLanguageNotTheOsLocale[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.TrainingAndLocaleTest",
+              "arabicEnglishSearchPreservesLeadingZeroBarcodes[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.TrainingAndLocaleTest",
+              "decimalInputAcceptsArabicNumeralsAndRejectsAmbiguityOverflowAndNegatives[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.TrainingAndLocaleTest",
+              "exactDisplayAndDirectionDoNotUseFloatingPointOrSwapAmounts[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.TrainingAndLocaleTest",
+              "isolatedTrainingInstancesDoNotShareBaskets[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.TrainingAndLocaleTest",
+              "largerTextUsesCompactLayoutRatherThanSqueezingTheSidebarAndCart[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.TrainingAndLocaleTest",
+              "sampleBasketTotalsAreExactBoundedAndDoNotChangeSampleStock[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "closedTrainingCallbacksCannotClearTheNextWorkspaceDraftProtection[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "credentialBufferIsClearedEvenWhenTheEntryLaunchNeverRuns[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "defaultsNeverAuthenticateAndTrainingNeverCallsEitherGateway[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "delayedWorkspaceRestoreCannotInstallRoutesIntoReplacementTraining[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "entryViewModelsAndSessionScopesClearWithoutAProcessGlobalKoinContainer[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "firstSlowSignInReplyIsReleasedAndCannotRevealEmployeeAToB[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "gatewayCleanupFailureStillHidesAllPrivateUi[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "ignoredRapidSignInDuplicatesCannotReleaseTheFirstAttemptsBusyLatch[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "runtimeLanguageSwitchKeepsTheSameSessionEntryAndExactBasket[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "slowCentralReplyCannotBecomeLocalCashierAuthority[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.UkkeraRuntimeTest",
+              "workspaceOwnedRestoreSurvivesDisposalOfTheSuccessfulSignInCaller[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "blockedBackAlsoBlocksTabsForwardAndHostCloseWithoutPreview[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "cancellationDuringAuthorizationIsNotTurnedIntoSuccess[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "cancellationStillFencesAnAuthorizerThatReturnsFromNonCancellableCleanup[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "checkpointIsQuarantinedUntilEveryRouteIsAuthorized[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "confirmationAndGuardDisposalCannotAffectAReplacementRegistration[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "delayedRestoreCannotEraseNewLeaveGuardsOrRootDrafts[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "detachDiscardsProtectedHistoryAndNeverReplaysAnOldCallback[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "discardingEntryEditsDoesNotAcknowledgeTheRetainedBasket[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "everyTypedRouteRoundTripsAndHasAnExhaustiveOwner[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "independentStacksSurviveTabSwitchAndReselectPopsToRoot[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "invalidDestinationsCannotDiscardAnEdit[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "malformedOversizedOrCrossRootCheckpointNeverChangesVisibleState[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "permissionsFilterAreasAndProtectSecurityRoots[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "quotePreviewAndSetupEditsAreNotRestoredWithoutTheirApplicationState[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "repeatedAndDuplicateInputsCannotGrowHistory[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "restorationDoesNotStartOverExistingGuardedOrDraftState[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "restorationRetainsNewlyGrantedAreasAndRejectsRevokedOnes[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "retainedBasketDoesNotBlockTabSwitchButContextExitRequiresConfirmation[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "slowRestoreCannotRenderForTheNextUser[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "staleSessionEntryTabAndForeignContainerTokensAreRejected[jvm]"
+            ],
+            [
+              "com.ukkera.pos.app.navigation.AppNavigatorTest",
+              "wrongActorUnauthorizedMissingOrFailedResourceRestoreFailsClosed[jvm]"
+            ]
+          ]
+        }
+      },
+      "artifacts": {
+        "verification.json": {
+          "sha256": "b73c4935086cbdc1252bb8576e5a52912db8071058a35f114ad598e20cd37a77",
+          "bytes": 64170
+        },
+        "source-before.json": {
+          "sha256": "b83e8f520f395967fba388ce76f641b72ad3f26bd3afc197361a6ed7b85ac488",
+          "bytes": 236910
+        },
+        "source-after.json": {
+          "sha256": "b83e8f520f395967fba388ce76f641b72ad3f26bd3afc197361a6ed7b85ac488",
+          "bytes": 236910
+        }
+      },
+      "independentAcceptanceEvidence": false,
+      "applicationAcceptance": false
+    }
+  },
+  "scope": {
+    "central": "HELD",
+    "wholeRequirementPasses": 0,
+    "localAndMixedRows": "318 NOT_RUN",
+    "centralOnlyRows": "7 DEFERRED_NOT_PASS",
+    "currentInstalledCandidate": "NONE_VERIFIED",
+    "gatewayAttachmentUpdates": "NOT_INTEGRATED",
+    "nativeSdkAndRpcQualification": "HELD",
+    "independentNewSessionCases": "NOT_FROZEN_NOT_EXECUTED"
+  },
+  "failedDelegations": [
+    "session_continuity_review followup: agent thread limit reached",
+    "session_denial_correction_review spawn: agent thread limit reached"
+  ]
+}

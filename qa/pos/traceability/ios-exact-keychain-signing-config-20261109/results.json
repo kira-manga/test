@@ -1,0 +1,38 @@
+{
+  "source_revision": "2f0605e0367b769fb1556b32b58118a78f0014c9",
+  "auxiliary_revision": "9ad42d3a013b20a9d35549f1501ac46fdff7dc51",
+  "run": 42699413974,
+  "artifact_id": 13711011126,
+  "result": "PASS_CONFIGURATION_ONLY",
+  "settings": {
+    "result": "PASS",
+    "configurations": {
+      "Debug": {
+        "CODE_SIGN_ENTITLEMENTS": "UkkeraPos.entitlements",
+        "PRODUCT_BUNDLE_IDENTIFIER": "com.ukkera.pos.local",
+        "CODE_SIGN_STYLE": "Automatic",
+        "TARGETED_DEVICE_FAMILY": "1,2"
+      },
+      "Release": {
+        "CODE_SIGN_ENTITLEMENTS": "UkkeraPos.entitlements",
+        "PRODUCT_BUNDLE_IDENTIFIER": "com.ukkera.pos.local",
+        "CODE_SIGN_STYLE": "Automatic",
+        "TARGETED_DEVICE_FAMILY": "1,2"
+      }
+    },
+    "entitlements": {
+      "keychain-access-groups": [
+        "$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)"
+      ]
+    },
+    "limits": "Configuration only; no signing, profile, native Keychain execution or app build"
+  },
+  "sha256": {
+    "HARNESS-REVISION.txt": "7d61f78f8b25fafc24c752b79d2a2adfb8b528f8f685a47569a3f5f96c67f245",
+    "SOURCE-REVISION.txt": "167de5fe60b5b15ba685c33b3fd6aebe30f756ddb583ef6f4d976be87c85e45c",
+    "plist.txt": "0d190f13e64c75c740b8433858fb7bda111f1a28d25fbe8cf626111edb11e899",
+    "settings.json": "e5e69ece888263f4ecb5cd658a032cae79ac567d08719184cf5b73ed845d3e76",
+    "workflow.txt": "bf2de5e9565a25845d682e998034efed30a193f63733254e720be5d8fa6ab7c1",
+    "xcode.txt": "18730ed2ae28a2c9cf0c2d5db549033a4f07089331391a7133b7b32187454fa9"
+  }
+}

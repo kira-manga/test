@@ -1,0 +1,94 @@
+{
+  "schema": "ukkera.pos.windows-dpapi-secure-identity-store.fixtures",
+  "schemaVersion": 1,
+  "designId": "windows-dpapi-secure-identity-store-v1",
+  "freezeVersion": 1,
+  "baseRevision": "48d8286d5058da8d7f24af250cc13c079f8bac2c",
+  "status": "NOT_RUN",
+  "host": {
+    "platform": "windows",
+    "guard": "System.getProperty(\"os.name\") starts with \"Windows\"",
+    "nonWindowsResult": "SKIPPED",
+    "runner": "disposable GitHub-hosted windows-2022 or windows-2025",
+    "userContext": "ordinary current interactive user profile with HKCU and current-user DPAPI"
+  },
+  "namespace": {
+    "prefix": "ukkera-pos-wdpapi-",
+    "runId": {
+      "source": "cryptographically strong random source",
+      "regex": "^[0-9a-f]{32}$",
+      "countPerSuiteExecution": 1
+    },
+    "separatorAfterRunId": "-",
+    "caseSegment": "<case-id>",
+    "entrySeparator": "-",
+    "isolationSuffixShapes": [
+      "/",
+      "/a",
+      "/a/b",
+      ":a",
+      "::a",
+      ".a"
+    ],
+    "cleanup": {
+      "method": "public delete(namespace) only",
+      "scope": "exact namespaces created by this suite execution",
+      "enumeration": "forbidden",
+      "prefixOrWildcardDeletion": "forbidden",
+      "applicationKeyClear": "forbidden",
+      "cleanupFailure": "test failure"
+    }
+  },
+  "payloads": {
+    "empty": {
+      "length": 0,
+      "generation": "empty byte array"
+    },
+    "byteCycle": {
+      "length": 256,
+      "generation": "byte[i] = i for i in 0..255"
+    },
+    "largeBinary": {
+      "length": 65536,
+      "generation": "byte[i] = ((i * 31 + 7) mod 256) for i in 0..65535"
+    },
+    "concurrent": {
+      "count": 8,
+      "generation": "UTF-8 encoding of WDPAPI-007-worker-<index> for index in 0..7",
+      "distinct": true
+    }
+  },
+  "concurrency": {
+    "case": "WDPAPI-007",
+    "workers": 8,
+    "storeInstances": 1,
+    "startBarrier": "CountDownLatch releasing all workers together",
+    "timeoutSeconds": 30,
+    "expectedWinners": 1,
+    "crossProcess": false
+  },
+  "atRestProbe": {
+    "case": "WDPAPI-010",
+    "required": true,
+    "hive": "HKCU",
+    "scope": "current user",
+    "exactLookupOnly": true,
+    "enumeration": "forbidden",
+    "plaintextAllowed": false,
+    "dpapiUserScopeUnprotectRequired": true,
+    "ifExactNonEnumeratingLookupUnavailable": "BLOCKED"
+  },
+  "caseTimeoutSeconds": 60,
+  "caseIds": [
+    "WDPAPI-001",
+    "WDPAPI-002",
+    "WDPAPI-003",
+    "WDPAPI-004",
+    "WDPAPI-005",
+    "WDPAPI-006",
+    "WDPAPI-007",
+    "WDPAPI-008",
+    "WDPAPI-009",
+    "WDPAPI-010"
+  ]
+}

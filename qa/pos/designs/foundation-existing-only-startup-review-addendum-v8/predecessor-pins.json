@@ -1,0 +1,265 @@
+{
+  "schema": "ukkera-pos/e3-002-existing-only-startup/review-addendum-v8/predecessor-pins",
+  "status": "NOT RUN",
+  "generated_for": "E3-002 review addendum v8 (Feature 15 / Epic 3 / Issue #72)",
+  "accepted_main": {
+    "commit": "7073fa14331815c3573bf136c1c58fd9b2ffbd1c",
+    "head": "fe849297fb3c97908ab6b803cc4e3f2981faf532",
+    "description": "accepted main after the v3-errata-v2 merge and its editorial sequencing correction",
+    "contains_v3": true,
+    "contains_v3_errata_v1": true,
+    "contains_v3_errata_v2": true
+  },
+  "accepted_dependency": {
+    "set": "v3-errata-v2",
+    "commit": "7073fa14331815c3573bf136c1c58fd9b2ffbd1c",
+    "head": "fe849297fb3c97908ab6b803cc4e3f2981faf532",
+    "status": "MERGED-ACCEPTED",
+    "ancestor_of_accepted_main": true,
+    "used_as": "effective custody correction for the D7/D8 rules restated by this addendum; not runtime evidence",
+    "files": [
+      {
+        "set": "v3-errata-v2-accepted",
+        "commit": "7073fa14331815c3573bf136c1c58fd9b2ffbd1c",
+        "path": "qa/pos/designs/foundation-existing-only-startup-v3-errata-v2/README.md",
+        "bytes": 24161,
+        "sha256": "c0b446addf0de5fdc3b3c2158bbda628a61ff8a6450d27098e888c26b8adbd9b"
+      },
+      {
+        "set": "v3-errata-v2-accepted",
+        "commit": "7073fa14331815c3573bf136c1c58fd9b2ffbd1c",
+        "path": "qa/pos/designs/foundation-existing-only-startup-v3-errata-v2/cases-errata-v2.md",
+        "bytes": 46754,
+        "sha256": "5249b940aa1baf683189bec982082994407f8aa70ce48ff95753685b2bca25a2"
+      },
+      {
+        "set": "v3-errata-v2-accepted",
+        "commit": "7073fa14331815c3573bf136c1c58fd9b2ffbd1c",
+        "path": "qa/pos/designs/foundation-existing-only-startup-v3-errata-v2/coverage-errata-v2.md",
+        "bytes": 35208,
+        "sha256": "dd7f8637c8d72cae4581da275402765fbe00563f01388bab9c169fc22593edab"
+      },
+      {
+        "set": "v3-errata-v2-accepted",
+        "commit": "7073fa14331815c3573bf136c1c58fd9b2ffbd1c",
+        "path": "qa/pos/designs/foundation-existing-only-startup-v3-errata-v2/inventory-v2.json",
+        "bytes": 80782,
+        "sha256": "023579d69a298776224e8174e71ea260050559d6bb183d1dc4742073eddb2b57"
+      },
+      {
+        "set": "v3-errata-v2-accepted",
+        "commit": "7073fa14331815c3573bf136c1c58fd9b2ffbd1c",
+        "path": "qa/pos/designs/foundation-existing-only-startup-v3-errata-v2/overlay-v2.json",
+        "bytes": 84064,
+        "sha256": "c4174fde44a84e6da3292625f62c7e34da09b206990cb2a0a9977d4e94f3ec03"
+      },
+      {
+        "set": "v3-errata-v2-accepted",
+        "commit": "7073fa14331815c3573bf136c1c58fd9b2ffbd1c",
+        "path": "qa/pos/designs/foundation-existing-only-startup-v3-errata-v2/resolve.py",
+        "bytes": 48071,
+        "sha256": "5d9e3e684e1e4f67f2ae2c6e514c9b07661b1964d5f1bf80b119d8af612e155b"
+      },
+      {
+        "set": "v3-errata-v2-accepted",
+        "commit": "7073fa14331815c3573bf136c1c58fd9b2ffbd1c",
+        "path": "qa/pos/designs/foundation-existing-only-startup-v3-errata-v2/static-result.txt",
+        "bytes": 1657,
+        "sha256": "919a5a9f6de3bd0d593addfcb2f491845e728fbae3c6ec7b09da6db38d13ffa4"
+      }
+    ]
+  },
+  "historical_proposal": {
+    "set": "v3-errata-v2-historical-proposal",
+    "commit": "3cfeefe7470f369049ca1a3a053d1fdf0f421b4f",
+    "status": "PROPOSED-HISTORICAL",
+    "ancestor_of_accepted_main": true,
+    "used_as": "historical provenance only; superseded by the accepted v2 dependency",
+    "editorial_delta": "cases-errata-v2.md: one target retirement sequencing line changed; machine inputs, assertions, IDs and results unchanged",
+    "files": [
+      {
+        "set": "v3-errata-v2-historical-proposal",
+        "commit": "3cfeefe7470f369049ca1a3a053d1fdf0f421b4f",
+        "path": "qa/pos/designs/foundation-existing-only-startup-v3-errata-v2/README.md",
+        "bytes": 24161,
+        "sha256": "c0b446addf0de5fdc3b3c2158bbda628a61ff8a6450d27098e888c26b8adbd9b"
+      },
+      {
+        "set": "v3-errata-v2-historical-proposal",
+        "commit": "3cfeefe7470f369049ca1a3a053d1fdf0f421b4f",
+        "path": "qa/pos/designs/foundation-existing-only-startup-v3-errata-v2/cases-errata-v2.md",
+        "bytes": 46744,
+        "sha256": "51e5b7f17a0c3e9e25328861b061f31805af346d73cb6c93f591430c8eb7428b"
+      },
+      {
+        "set": "v3-errata-v2-historical-proposal",
+        "commit": "3cfeefe7470f369049ca1a3a053d1fdf0f421b4f",
+        "path": "qa/pos/designs/foundation-existing-only-startup-v3-errata-v2/coverage-errata-v2.md",
+        "bytes": 35208,
+        "sha256": "dd7f8637c8d72cae4581da275402765fbe00563f01388bab9c169fc22593edab"
+      },
+      {
+        "set": "v3-errata-v2-historical-proposal",
+        "commit": "3cfeefe7470f369049ca1a3a053d1fdf0f421b4f",
+        "path": "qa/pos/designs/foundation-existing-only-startup-v3-errata-v2/inventory-v2.json",
+        "bytes": 80782,
+        "sha256": "023579d69a298776224e8174e71ea260050559d6bb183d1dc4742073eddb2b57"
+      },
+      {
+        "set": "v3-errata-v2-historical-proposal",
+        "commit": "3cfeefe7470f369049ca1a3a053d1fdf0f421b4f",
+        "path": "qa/pos/designs/foundation-existing-only-startup-v3-errata-v2/overlay-v2.json",
+        "bytes": 84064,
+        "sha256": "c4174fde44a84e6da3292625f62c7e34da09b206990cb2a0a9977d4e94f3ec03"
+      },
+      {
+        "set": "v3-errata-v2-historical-proposal",
+        "commit": "3cfeefe7470f369049ca1a3a053d1fdf0f421b4f",
+        "path": "qa/pos/designs/foundation-existing-only-startup-v3-errata-v2/resolve.py",
+        "bytes": 48071,
+        "sha256": "5d9e3e684e1e4f67f2ae2c6e514c9b07661b1964d5f1bf80b119d8af612e155b"
+      },
+      {
+        "set": "v3-errata-v2-historical-proposal",
+        "commit": "3cfeefe7470f369049ca1a3a053d1fdf0f421b4f",
+        "path": "qa/pos/designs/foundation-existing-only-startup-v3-errata-v2/static-result.txt",
+        "bytes": 1657,
+        "sha256": "919a5a9f6de3bd0d593addfcb2f491845e728fbae3c6ec7b09da6db38d13ffa4"
+      }
+    ]
+  },
+  "immutable_predecessors": [
+    {
+      "set": "v3",
+      "commit": "83dba361fc492de3f28c4c1334fde8a29ae73f91",
+      "path": "qa/pos/designs/foundation-existing-only-startup-v3/README.md",
+      "bytes": 20059,
+      "sha256": "f3788a6e3e6af5385755dd6bf0909b2afac74e4331016aec583bbed23e4c3a81"
+    },
+    {
+      "set": "v3",
+      "commit": "83dba361fc492de3f28c4c1334fde8a29ae73f91",
+      "path": "qa/pos/designs/foundation-existing-only-startup-v3/RATIONALE.md",
+      "bytes": 19315,
+      "sha256": "619e7a667efcb78fd3f319f4eeb8d14aa0447f1d0e87dfb67a6fa8f2a9b62913"
+    },
+    {
+      "set": "v3",
+      "commit": "83dba361fc492de3f28c4c1334fde8a29ae73f91",
+      "path": "qa/pos/designs/foundation-existing-only-startup-v3/cases.md",
+      "bytes": 89080,
+      "sha256": "35c9beb9f0fe3aeab708318b483d8c143c90104a28bad2ea37ad86c915af87f6"
+    },
+    {
+      "set": "v3",
+      "commit": "83dba361fc492de3f28c4c1334fde8a29ae73f91",
+      "path": "qa/pos/designs/foundation-existing-only-startup-v3/coverage.md",
+      "bytes": 66271,
+      "sha256": "ae1d5551bfa897863b9328fb3e847887fc5b80333e9b4385812b18d9e98634d7"
+    },
+    {
+      "set": "v3",
+      "commit": "83dba361fc492de3f28c4c1334fde8a29ae73f91",
+      "path": "qa/pos/designs/foundation-existing-only-startup-v3/fixtures.json",
+      "bytes": 188858,
+      "sha256": "d2d4f6c68b5b98ccbb6a89c344ecc2c4f47b58585eb72f011ba303c164949ff6"
+    },
+    {
+      "set": "v3-errata-v1",
+      "commit": "3ac3a0cdebb5d4be93bf0d6f15bb9f447261284b",
+      "path": "qa/pos/designs/foundation-existing-only-startup-v3-errata-v1/README.md",
+      "bytes": 23014,
+      "sha256": "aff4d5b2302d51e4ac6f1b6f75ef63874bba1214952a1e48de3efd96b131b375"
+    },
+    {
+      "set": "v3-errata-v1",
+      "commit": "3ac3a0cdebb5d4be93bf0d6f15bb9f447261284b",
+      "path": "qa/pos/designs/foundation-existing-only-startup-v3-errata-v1/cases-errata.md",
+      "bytes": 54585,
+      "sha256": "850c6005724464f9b92f11bbe56d148e3e4ff2a7a85ae5a1f7984a1b7a8aa582"
+    },
+    {
+      "set": "v3-errata-v1",
+      "commit": "3ac3a0cdebb5d4be93bf0d6f15bb9f447261284b",
+      "path": "qa/pos/designs/foundation-existing-only-startup-v3-errata-v1/coverage-errata.md",
+      "bytes": 26731,
+      "sha256": "76a317db687fe5c983a2af9653db97e2e689d0fe2358f7b3c9c94b2c6d94977c"
+    },
+    {
+      "set": "v3-errata-v1",
+      "commit": "3ac3a0cdebb5d4be93bf0d6f15bb9f447261284b",
+      "path": "qa/pos/designs/foundation-existing-only-startup-v3-errata-v1/inventory.json",
+      "bytes": 62812,
+      "sha256": "78c3f28f0b17c66fbd2605f46e054829017139c91391e1e0a5d5dde72f39f79b"
+    },
+    {
+      "set": "v3-errata-v1",
+      "commit": "3ac3a0cdebb5d4be93bf0d6f15bb9f447261284b",
+      "path": "qa/pos/designs/foundation-existing-only-startup-v3-errata-v1/overlay.json",
+      "bytes": 60036,
+      "sha256": "f88917b6e978a0aa9730b50fdf525e4534282f92da2fc714dbc9089c5ec4329b"
+    }
+  ],
+  "v1_addendum": {
+    "status": "FROZEN-LOCAL-PROPOSAL",
+    "merged": false,
+    "lead_reviewed": true,
+    "source": "local campaign evidence snapshot supplied by the lead",
+    "used_as": "preserved predecessor proposal; this v8 is a corrected replacement proposal, not an effective merged specification",
+    "files": [
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v1/README.md",
+        "bytes": 9170,
+        "sha256": "5a07e1d9336cc7108e384b41416f8ae98e54a4287d0767011742854ce4332854"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v1/cases-addendum.md",
+        "bytes": 46121,
+        "sha256": "c3b67c3bd1aac4796192f6b2ced217b3f1e0cb5657d481845dab7dfb9295a515"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v1/coverage-addendum.md",
+        "bytes": 17417,
+        "sha256": "adc84f24666c17394f6a02067232a11cd2a664d60f880ea9efb4820b90c4b58b"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v1/fixtures.json",
+        "bytes": 25587,
+        "sha256": "98acbfb7e303a4e48ea22d1d02a5a3bb60fbf0d6120c227663bcb6642bac55a3"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v1/inventory.json",
+        "bytes": 52213,
+        "sha256": "292af5c34e489acc1758b2650ac20555d512eccbc0942fb6d399519076ae2bde"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v1/predecessor-pins.json",
+        "bytes": 6010,
+        "sha256": "8f13e11e2e5b280f32ce9488aef0d309449cb636790847de58c2ea89ce41929d"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v1/static-result.txt",
+        "bytes": 736,
+        "sha256": "1026c0d3c2e22604195a02752ba4bc33509985118e7ed377c9dcde70da86a3e3"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v1/validate.py",
+        "bytes": 29339,
+        "sha256": "548037ac1ea1688d196074907d75b1c4ae37eaf3a1a33fbbd84ab4745ef594b7"
+      },
+      {
+        "path": "qa/pos/designs/foundation-existing-only-startup-review-addendum-v1/artifact-sha256.txt",
+        "bytes": 658,
+        "sha256": "5872b5478f9fe5bc4ab3c30f264c39ce2c224c798455285e8e3911181ac249d4"
+      }
+    ]
+  },
+  "counts": {
+    "v3_files": 5,
+    "v3_errata_v1_files": 5,
+    "v3_errata_v2_accepted_files": 7,
+    "v3_errata_v2_historical_files": 7,
+    "v1_addendum_files": 9,
+    "total_pinned_files": 33
+  }
+}

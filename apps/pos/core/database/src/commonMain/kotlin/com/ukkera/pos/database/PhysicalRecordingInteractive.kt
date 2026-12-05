@@ -193,8 +193,27 @@ public class PhysicalNativeInstructionLease(
     public val binding: PhysicalInstructionNativeBinding,
     public val leaseId: DomainId,
     public val canonicalRequirement: StoredBytes,
+    private val retirementOwner: Any?,
 ) {
+    public constructor(
+        binding: PhysicalInstructionNativeBinding,
+        leaseId: DomainId,
+        canonicalRequirement: StoredBytes,
+    ) : this(binding, leaseId, canonicalRequirement, null)
+
+    // The issuing native owner reads and marks retirement under its custody mutex.
+    private var retired = false
+
     init { require(canonicalRequirement.size in 1..8_192) }
+
+    /** Records that the exact owner finished native cleanup for this issued lease. */
+    public fun markRetired(owner: Any) {
+        check(owner === retirementOwner)
+        retired = true
+    }
+
+    public fun retiredBy(owner: Any): Boolean = owner === retirementOwner && retired
+
     override public fun toString(): String = "PhysicalNativeInstructionLeaseV1([REDACTED])"
 }
 

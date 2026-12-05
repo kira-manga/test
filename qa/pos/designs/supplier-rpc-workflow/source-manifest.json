@@ -1,0 +1,147 @@
+{
+  "design": "supplier-rpc-workflow",
+  "freeze_version": 1,
+  "specification_state": "FROZEN",
+  "frozen_utc": "2026-11-04T03:32:14Z",
+  "scope": [
+    "#49",
+    "#50",
+    "#59"
+  ],
+  "required_behavior": "Bounded local supplier application/RPC/persistence workflow with actual original attachment, current resource authority and durable original recovery.",
+  "input_kind": "Requirements and assigned behavior-only public contracts; no implementation-derived design inputs.",
+  "sources": [
+    {
+      "path": "qa/pos/AGENTS.md",
+      "bytes": 2512,
+      "sha256": "3f7f4be4a9016b273c4c0325f5b8a40dda0f3334851124ed357b39bc1faa5f37"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DEVICE-VERIFICATION.md",
+      "bytes": 1778,
+      "sha256": "1d058909053c1aa4841cc79415f42664d48034d648989e2f2f21dcd2c269842e"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-MASTER-AUTHORITY.md",
+      "bytes": 1452,
+      "sha256": "32a068e5a6d1fcd984e9a0bd20a88551f83d27dc36aac157f9370097a4233db9"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-ANDROID-COMPATIBILITY.md",
+      "bytes": 3253,
+      "sha256": "835d051bc011aa7632c6496a5ae0a562815a63adf9fabe6bb7ee7614f3374535"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    },
+    {
+      "path": "qa/pos/contracts/local-supplier-rpc-workflow-v1.md",
+      "bytes": 6424,
+      "sha256": "b14cdb011b44fb8c7fdb5d306bee69d0408a99ebce4160f9e144956209746493"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-READ-PUBLIC-BEHAVIOR-v1.1.md",
+      "bytes": 2758,
+      "sha256": "1f049864ff8e5e32530288f51a67f812b5944d511af72a944b4924ca04e088ae"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-RPC-PHYSICAL-SESSION.md",
+      "bytes": 2934,
+      "sha256": "eabe9ecddeeda93ddf90e74e140807d736de226dec19ee64ca6bfd70dd98ede5"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-RPC-IDENTITY-v1.md",
+      "bytes": 2980,
+      "sha256": "2bc86e9eb1d21080dd91f02f42733283ed17371e3658d19b8e8b08139822f228"
+    },
+    {
+      "path": "qa/pos/contracts/local-application-authentication-attachment-v1.md",
+      "bytes": 4456,
+      "sha256": "e699b12bccf890509d8dd205c16e0d87045d74be1fe8571d34c3c01ed4795d72"
+    },
+    {
+      "path": "qa/pos/contracts/local-rpc-authentication-exchange-v1.md",
+      "bytes": 3418,
+      "sha256": "2b4f5b84eadbce3612fae8ba957b7b3f5d1714aa2de31d39c4516b679865ea72"
+    },
+    {
+      "path": "qa/pos/contracts/local-application-lan-attachment.md",
+      "bytes": 2576,
+      "sha256": "34dd7c8d4d59f7e37f9873d5f41674178b6641f3a212237c858e19c035a67bac"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "bytes": 87355,
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "bytes": 27227,
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+      "bytes": 20582,
+      "sha256": "bd6b6d591cdff89cc3b36bfe88b3ab8bc4b714fecfd6dc106ac9fc16bac7b4d7"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    }
+  ],
+  "frozen_artifacts": [
+    {
+      "path": "qa/pos/designs/supplier-rpc-workflow/README.md",
+      "bytes": 7814,
+      "sha256": "5636ecfe210c299ff95b26573d47160d8c9522c7e0de9733a68251d063988730"
+    },
+    {
+      "path": "qa/pos/designs/supplier-rpc-workflow/cases.md",
+      "bytes": 37422,
+      "sha256": "a218d90df30e676a023448daefb3431d1718e641687a4a44b09cc1d11b2cd77a"
+    },
+    {
+      "path": "qa/pos/designs/supplier-rpc-workflow/fixtures.json",
+      "bytes": 54140,
+      "sha256": "52ec68d1ee38757e27b58a47e75ff0136fc50ca6440c5544200c50287fabd0d5"
+    }
+  ],
+  "case_count": 52,
+  "initial_case_and_variant_status": "NOT RUN",
+  "tested_implementation_revision": null,
+  "execution_results": null,
+  "unresolved_questions": [
+    "Q01",
+    "Q02",
+    "Q03",
+    "Q04",
+    "Q05"
+  ],
+  "original_requirement_preservation": "The complete original 141 business scenarios and engineering gates remain authoritative. This supplier-profile mapping does not claim their complete execution or passing results.",
+  "evidence_boundaries": [
+    "SUPPORT is supporting only",
+    "STORE/RPC/APP require actual production non-device integration",
+    "DEVICE remains separately recorded in #63",
+    "OWNER remains separately recorded in #61",
+    "Central implementation and verification remain held"
+  ],
+  "revision_rule": "Preserve v1 cases, fixture inputs, assertions and expected outcomes. A correction requires separately derived next-version rationale retaining v1 and earlier observed results. Record execution results separately."
+}

@@ -1,0 +1,886 @@
+{
+  "design_id": "supplier-reference-v2-pagination",
+  "version": "1.0.1",
+  "case_version": "SUPPLIER-REFERENCE-V2-PAGINATION-CASES-1.0.1",
+  "status": "FROZEN_BEFORE_EXECUTION",
+  "date": "2026-11-06",
+  "execution_status": "NOT RUN",
+  "tested_revision": null,
+  "execution_evidence": null,
+  "selected_specification": [
+    "SUPPLIER-REFERENCE-V2-CASES-1.0.0",
+    "SUPPLIER-REFERENCE-V2-CLARIFICATION-1.0.1",
+    "SUPPLIER-REFERENCE-V2-PAGINATION-CASES-1.0.1"
+  ],
+  "base_files_changed": false,
+  "purpose": "Independent synthetic complete-row pagination and detail oracles; no invented wire/store grammar, byte overhead, sorting or application execution.",
+  "source_contract": {
+    "file": "../../contracts/LOCAL-SUPPLIER-REFERENCE-V2.md",
+    "section": "RPC and shared application",
+    "paragraph_starts": "Version 2 pages retain the requested 1–50 row limit as a maximum."
+  },
+  "identities": {
+    "organization": "b22f0000-0000-4000-8000-000000000001",
+    "company": "b22f0000-0000-4000-8000-000000000010",
+    "branch": "b22f0000-0000-4000-8000-000000000011",
+    "original_employee": "b22f0000-0000-4000-8000-000000000031",
+    "master": "b22f0000-0000-4000-8000-000000000041",
+    "client": "b22f0000-0000-4000-8000-000000000042"
+  },
+  "fixture_rules": {
+    "branch_initially_empty": true,
+    "genuine_production_create_only": true,
+    "row_count": 53,
+    "all_active": true,
+    "independent_reset_per_case_traversal_and_variant": true,
+    "generated_IDs": "If creation owns IDs, bind each generated supplier ID to its row_id before browse without changing row facts/ownership/history.",
+    "vector_lookup": "name/reference vector IDs select exact array entries by id, not path/position",
+    "ordering": "Existing qualified public owner binding before execution; no sorting rule invented or selected from page output.",
+    "duplicate_names_and_references": "Intentional; no supplier uniqueness assumed.",
+    "directory_query": "UNFILTERED_CURRENT_BRANCH; all fixture rows eligible under current read authority"
+  },
+  "name_vectors": [
+    {
+      "id": "MAX_BMP",
+      "english": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "arabic": "مممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممم",
+      "characters_per_language": 160
+    },
+    {
+      "id": "MAX_ESCAPED",
+      "english": "\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"",
+      "arabic": "\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"مم",
+      "characters_per_language": 160
+    }
+  ],
+  "reference_vectors": [
+    {
+      "id": "ESCAPE256",
+      "value": "\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"",
+      "utf16_code_units": 256,
+      "expected": {
+        "original": "\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"",
+        "normalized_key": "\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"",
+        "normalization_marker": "EXACT_V1"
+      }
+    },
+    {
+      "id": "BMP256",
+      "value": "مممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممم",
+      "utf16_code_units": 256,
+      "expected": {
+        "original": "مممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممم",
+        "normalized_key": "مممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممممم",
+        "normalization_marker": "EXACT_V1"
+      }
+    },
+    {
+      "id": "PAIR256",
+      "value": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "utf16_code_units": 256,
+      "expected": {
+        "original": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "normalized_key": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "normalization_marker": "EXACT_V1"
+      }
+    },
+    {
+      "id": "PAIR_AT_END256",
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA😀",
+      "utf16_code_units": 256,
+      "expected": {
+        "original": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA😀",
+        "normalized_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA😀",
+        "normalization_marker": "EXACT_V1"
+      }
+    }
+  ],
+  "rows": [
+    {
+      "row_id": "ROW-001",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000101",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000201",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "ESCAPE256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-002",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000102",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000202",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "BMP256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-003",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000103",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000203",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "PAIR256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-004",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000104",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000204",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "PAIR_AT_END256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-005",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000105",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000205",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "ESCAPE256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-006",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000106",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000206",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "BMP256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-007",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000107",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000207",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "PAIR256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-008",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000108",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000208",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "PAIR_AT_END256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-009",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000109",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000209",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "ESCAPE256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-010",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000110",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000210",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "BMP256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-011",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000111",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000211",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "PAIR256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-012",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000112",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000212",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "PAIR_AT_END256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-013",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000113",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000213",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "ESCAPE256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-014",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000114",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000214",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "BMP256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-015",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000115",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000215",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "PAIR256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-016",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000116",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000216",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "PAIR_AT_END256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-017",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000117",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000217",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "ESCAPE256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-018",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000118",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000218",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "BMP256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-019",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000119",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000219",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "PAIR256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-020",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000120",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000220",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "PAIR_AT_END256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-021",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000121",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000221",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "ESCAPE256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-022",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000122",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000222",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "BMP256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-023",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000123",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000223",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "PAIR256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-024",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000124",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000224",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "PAIR_AT_END256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-025",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000125",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000225",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "ESCAPE256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-026",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000126",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000226",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "BMP256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-027",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000127",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000227",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "PAIR256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-028",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000128",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000228",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "PAIR_AT_END256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-029",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000129",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000229",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "ESCAPE256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-030",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000130",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000230",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "BMP256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-031",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000131",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000231",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "PAIR256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-032",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000132",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000232",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "PAIR_AT_END256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-033",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000133",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000233",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "ESCAPE256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-034",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000134",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000234",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "BMP256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-035",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000135",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000235",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "PAIR256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-036",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000136",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000236",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "PAIR_AT_END256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-037",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000137",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000237",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "ESCAPE256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-038",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000138",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000238",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "BMP256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-039",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000139",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000239",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "PAIR256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-040",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000140",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000240",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "PAIR_AT_END256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-041",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000141",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000241",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "ESCAPE256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-042",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000142",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000242",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "BMP256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-043",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000143",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000243",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "PAIR256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-044",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000144",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000244",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "PAIR_AT_END256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-045",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000145",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000245",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "ESCAPE256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-046",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000146",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000246",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "BMP256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-047",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000147",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000247",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "PAIR256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-048",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000148",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000248",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "PAIR_AT_END256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-049",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000149",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000249",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "ESCAPE256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-050",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000150",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000250",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "BMP256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-051",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000151",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000251",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "PAIR256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-052",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000152",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000252",
+      "names_vector_id": "MAX_BMP",
+      "reference_vector_id": "PAIR_AT_END256",
+      "active": true
+    },
+    {
+      "row_id": "ROW-053",
+      "supplier_id": "b22f0000-0000-4000-8000-000000000153",
+      "create_operation_id": "b22f0000-0000-4000-8000-000000000253",
+      "names_vector_id": "MAX_ESCAPED",
+      "reference_vector_id": "ESCAPE256",
+      "active": true
+    }
+  ],
+  "page_maximum": {
+    "minimum": 1,
+    "maximum": 50,
+    "valid_inputs": [
+      1,
+      2,
+      50
+    ],
+    "invalid_inputs": [
+      0,
+      51
+    ]
+  },
+  "supported_payload_binding": {
+    "serialized_limit_bytes": null,
+    "qualified_counting_boundary": null,
+    "qualified_V2_page_detail_descriptor": null,
+    "existing_order_contract": null,
+    "opaque_continuation_and_terminal_grammar": null,
+    "actual_observed_branch_revision": null,
+    "required_before_execution": true,
+    "wire_overhead_or_algorithm_invented": false,
+    "forced_short_precondition": "Every complete fixture row in a one-row page including required metadata/continuation, and every complete detail, fits B; complete next 50 eligible rows exceed B under qualified descriptor.",
+    "if_50_rows_fit": "No forced-short assertion; retain complete-row <=50 and <=B oracle.",
+    "if_forced_short_not_qualified": "Explicit short-variant execution coverage gap, not PASS.",
+    "if_legal_single_row_or_detail_cannot_fit": "Development profile qualification gap; never truncate/reduce domain limit/accept empty success/defer as passing device case."
+  },
+  "stable_traversal_oracle": {
+    "dataset_row_ids": [
+      "ROW-001",
+      "ROW-002",
+      "ROW-003",
+      "ROW-004",
+      "ROW-005",
+      "ROW-006",
+      "ROW-007",
+      "ROW-008",
+      "ROW-009",
+      "ROW-010",
+      "ROW-011",
+      "ROW-012",
+      "ROW-013",
+      "ROW-014",
+      "ROW-015",
+      "ROW-016",
+      "ROW-017",
+      "ROW-018",
+      "ROW-019",
+      "ROW-020",
+      "ROW-021",
+      "ROW-022",
+      "ROW-023",
+      "ROW-024",
+      "ROW-025",
+      "ROW-026",
+      "ROW-027",
+      "ROW-028",
+      "ROW-029",
+      "ROW-030",
+      "ROW-031",
+      "ROW-032",
+      "ROW-033",
+      "ROW-034",
+      "ROW-035",
+      "ROW-036",
+      "ROW-037",
+      "ROW-038",
+      "ROW-039",
+      "ROW-040",
+      "ROW-041",
+      "ROW-042",
+      "ROW-043",
+      "ROW-044",
+      "ROW-045",
+      "ROW-046",
+      "ROW-047",
+      "ROW-048",
+      "ROW-049",
+      "ROW-050",
+      "ROW-051",
+      "ROW-052",
+      "ROW-053"
+    ],
+    "exact_distinct_total": 53,
+    "omissions": 0,
+    "duplicates_in_forward_progress": 0,
+    "extras": 0,
+    "max_nonempty_forward_progress_pages": 53,
+    "intentionally_replayed_page_observations_count_as_progress": false,
+    "continuation": "after actual last emitted supplier ID",
+    "terminal": "qualified existing signal truthful; empty terminal probe only after all 53 and only if existing grammar requires it",
+    "short_count_alone_establishes_terminal": false,
+    "detail_values": "exact bound row with complete names and exact original/key/EXACT_V1 reference"
+  },
+  "read_no_effects": {
+    "supplier_mutations": 0,
+    "stock_effects": 0,
+    "invoices_or_payables": 0,
+    "payment_or_cash_movements": 0,
+    "allowed_diagnostics": "Authorized security/refusal bookkeeping only; no original record rewrite."
+  },
+  "cases": [
+    {
+      "id": "SREF2-P01",
+      "sources": [
+        "R2-P",
+        "R2-V",
+        "R2-A",
+        "R2-B"
+      ],
+      "scenarios": [
+        "OWN-01"
+      ],
+      "gates": [
+        "Q-DB-02",
+        "Q-UX-02"
+      ],
+      "layers": [
+        "supporting L1",
+        "required L2/L3"
+      ],
+      "variants": [
+        "N1",
+        "N2",
+        "BOTH_PROTECTED_PATHS",
+        "ORDINARY_SUPPORTED_BOUND",
+        "QUALIFIED_FORCED_SHORT_BOUND"
+      ],
+      "inputs": {
+        "dataset": "rows",
+        "maximum_values": [
+          0,
+          1,
+          2,
+          50,
+          51
+        ],
+        "empty_branch_variant": true
+      },
+      "expected": {
+        "maximum_50_nonempty_rows": [
+          1,
+          50
+        ],
+        "forced_short_rows": [
+          1,
+          49
+        ],
+        "maximum_1_nonterminal_rows": [
+          1,
+          1
+        ],
+        "maximum_2_nonterminal_rows": [
+          1,
+          2
+        ],
+        "outside_1_to_50": "REFUSED; no partial private projection or business effects",
+        "complete_row": "exact bound supplier_id, name vector, active and reference original/key/EXACT_V1",
+        "actual_serialized_payload": "<= bound B at qualified response boundary",
+        "cursor": "after actual last emitted supplier ID, not last candidate",
+        "empty_success_with_eligible_remainder": false,
+        "largest_fitting_prefix_required": false
+      },
+      "execution_status": "NOT RUN",
+      "tested_revision": null,
+      "execution_evidence": null
+    },
+    {
+      "id": "SREF2-P02",
+      "sources": [
+        "R2-P",
+        "R2-V",
+        "R2-A"
+      ],
+      "scenarios": [
+        "OWN-01"
+      ],
+      "gates": [
+        "Q-DB-02",
+        "Q-UX-02"
+      ],
+      "layers": [
+        "supporting L1",
+        "required L2/L3"
+      ],
+      "variants": [
+        "N1",
+        "N2",
+        "BOTH_PROTECTED_PATHS",
+        "MAXIMUM_1",
+        "MAXIMUM_2",
+        "MAXIMUM_50"
+      ],
+      "inputs": {
+        "dataset": "rows",
+        "start": "no continuation",
+        "forward_progress": "follow each genuine continuation under stable directory",
+        "detail_reads": "all 53 emitted suppliers"
+      },
+      "expected": {
+        "distinct_rows": 53,
+        "omitted_rows": 0,
+        "duplicate_progress_rows": 0,
+        "extra_rows": 0,
+        "nonempty_progress_pages": {
+          "maximum_1": [
+            53,
+            53
+          ],
+          "maximum_2": [
+            27,
+            53
+          ],
+          "maximum_50": [
+            2,
+            53
+          ]
+        },
+        "terminal_empty_probe": "only after all 53 rows and only if required by qualified existing terminal grammar",
+        "short_page_implies_exhaustion": false,
+        "detail": "complete exact fixture fields; present reference remains exact original/key/EXACT_V1",
+        "changed_revision_claimed_as_one_snapshot": false
+      },
+      "execution_status": "NOT RUN",
+      "tested_revision": null,
+      "execution_evidence": null
+    },
+    {
+      "id": "SREF2-P03",
+      "sources": [
+        "R2-P",
+        "R2-A",
+        "R2-B"
+      ],
+      "scenarios": [
+        "OWN-01",
+        "OWN-02"
+      ],
+      "gates": [
+        "Q-DB-02",
+        "Q-RES-09",
+        "Q-SEC-01",
+        "Q-SEC-09"
+      ],
+      "layers": [
+        "supporting L1",
+        "required L2/L3/L5"
+      ],
+      "variants": [
+        "N3",
+        "N4",
+        "BOTH_PROTECTED_PATHS",
+        "QUALIFIED_FORCED_SHORT_BOUND",
+        "ACTUAL_NATIVE_CLOSE_REOPEN"
+      ],
+      "inputs": {
+        "first_page_maximum": 50,
+        "first_page_emitted_n": "actual qualified complete n in 1..49",
+        "saved_cursor": "actual continuation after last emitted supplier ID",
+        "failure_cuts": [
+          "reply lost",
+          "cancel/disconnect before page result confirmed"
+        ],
+        "reopen": "actual retained native storage/keys and admitted attachment; renewed current authorization",
+        "required_resumed_maximum": 50,
+        "optional_changed_maximum_cursor_reuse": "Only if separately qualified by an existing public cursor contract before execution; not required by this supplement."
+      },
+      "expected": {
+        "remaining_distinct_progress_rows": "53 - bound actual n",
+        "prior_n_rows_in_resumed_progress": 0,
+        "omissions_duplicates_or_truncated_rows": 0,
+        "cursor_advance_from_unknown_page": false,
+        "read_business_mutations": 0,
+        "cursor_grants_authority": false,
+        "automatic_login": false,
+        "durable_read_cursor_storage_invented": false,
+        "reopened_fixture": "same 53 exact durable supplier rows; saved legitimate cursor if existing workflow retains it, otherwise explicit new traversal",
+        "V1_response_substituted_as_V2_reference_disclosure": false,
+        "changed_maximum_cursor_portability_required": false
+      },
+      "execution_status": "NOT RUN",
+      "tested_revision": null,
+      "execution_evidence": null
+    },
+    {
+      "id": "SREF2-P04",
+      "sources": [
+        "R2-P",
+        "R2-W",
+        "R2-A",
+        "R2-B"
+      ],
+      "scenarios": [
+        "OWN-01"
+      ],
+      "gates": [
+        "Q-DB-02"
+      ],
+      "layers": [
+        "supporting L1 compatibility",
+        "required L2/L3"
+      ],
+      "variants": [
+        "N1",
+        "N2",
+        "BOTH_PROTECTED_PATHS",
+        "GENUINE_V1_PRETRANSITION_READ_BINDING"
+      ],
+      "inputs": {
+        "legacy_branch": "independent reset; rows retain names/ID/active but genuine V1 create omits reference",
+        "pretransition_grammar": "genuine retained qualified V1 page/detail grammar and limits",
+        "maximum_values": [
+          0,
+          1,
+          50,
+          51
+        ],
+        "V2_branch_legacy_projection": "V1 read of same V2 rows, followed by genuine V2 detail"
+      },
+      "expected": {
+        "V1_shape_limits_pagination_semantics": "unchanged qualified original contract; no invented V1 wire golden",
+        "V2_reference_member_added_to_V1": false,
+        "outside_1_to_50": "REFUSED; no private partial projection or business effect",
+        "current_V2_references_after_V1_read": "all exact original reference vectors retained",
+        "V1_missing_reference_field_means_current_absence": false,
+        "observed_branch_revision": "actual current read cut, not pretransition metadata",
+        "old_binary_execution_claimed": false
+      },
+      "execution_status": "NOT RUN",
+      "tested_revision": null,
+      "execution_evidence": null
+    }
+  ],
+  "frozen_case_ids": [
+    "SREF2-P01",
+    "SREF2-P02",
+    "SREF2-P03",
+    "SREF2-P04"
+  ],
+  "required_nondevice": "Real production storage/native fresh reads/current Master authorization/same-device protected path/admitted SUPPLIERS RPC; required L2/L3/L5. Pure codec/port/UI-model checks are supporting.",
+  "device_campaign": {
+    "issue": "#63",
+    "owner_acceptance": "#61",
+    "platforms": [
+      "Windows",
+      "macOS",
+      "Android",
+      "iPhone",
+      "iPad"
+    ],
+    "Android_minimum": "API24+",
+    "other_minimum_os": "Established supported floor must be bound before device execution; no invented number.",
+    "physical_iPhone_iPad_separate_from_simulator": true,
+    "execution_status": "NOT RUN"
+  },
+  "central_status": "HELD",
+  "supersedes_pagination_case_version": "SUPPLIER-REFERENCE-V2-PAGINATION-CASES-1.0.0",
+  "preserved_predecessor_files": [
+    "pagination-v1.0.0.cases.md",
+    "pagination-v1.0.0.fixtures.json"
+  ],
+  "revision_rationale": "R2-P specifies after-last-emitted continuation but does not promise changed-maximum cursor portability. Require same-max continuation/retry plus independent maxima; changed-max reuse is conditional on separate existing public contract qualification. Explicitly qualify every one-row page/detail and unfiltered traversal. Preserve case IDs, 53 exact rows/vectors and numeric bounds; earlier version remains unexecuted."
+}

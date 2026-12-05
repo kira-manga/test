@@ -187,7 +187,7 @@ internal suspend fun foodFinancialRelationalStock(view: CommandReadView, stock: 
                 else if (issue == null) check(header.retainsStockClaim && portion.preparation.status == FoodPreparationStatus.NOT_SENT)
                 else check(portion.financialCollectionId == collection.id && issue.reservationId == link.reservationId)
             } else check(issue != null && issue.id == link.priorIssueId && issue.binding.exposure == CollectionExposure.UNCOLLECTED &&
-                issue.binding.collectionId == foodStockContextId(collection.orderId))
+                issue.binding.collectionId == foodStockContextId(portion.normalizedIssue?.orderId ?: collection.orderId))
         }
     }
     return FoodFinancialRelationalStockCut(read, reservations, issues)
@@ -224,7 +224,7 @@ internal suspend fun requireFoodKitchenTaskSources(portion: FoodBodyV1.Portion,
     for ((task, route) in tasks.zip(portion.recipe.routes)) {
         check(task.taskId == foodTaskId(portion.selection.portionId, route.stationId) &&
             task.stationId == route.stationId && task.deliveryMode == route.mode &&
-            readClaim(LocalFoodProfileV1.claim("task", task.taskId)) == portion.orderId)
+            readClaim(LocalFoodProfileV1.claim("task", task.taskId)) == (portion.normalizedIssue?.orderId ?: portion.orderId))
         task.cancellationConfirmationId?.let { id ->
             check(readClaim(LocalFoodProfileV1.claim("confirmation", id)) == portion.selection.portionId)
         }

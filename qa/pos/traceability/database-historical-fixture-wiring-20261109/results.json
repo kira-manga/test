@@ -1,0 +1,22 @@
+{
+  "source_revision": "1ccf7955",
+  "scope": "Controlled historical migration/current-kernel fixtures; no production native-history admission",
+  "results": [
+    {
+      "file": "TEST-com.ukkera.pos.database.ProtectedLocalMigrationTest.xml",
+      "sha256": "dfa3fbcc5c431c76c8267dfb15b8ea09e2a88e355882094ab666fd41138b84c0",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.ukkera.pos.database.StoreRecoveryAdversarialTest.xml",
+      "sha256": "1f2a2418073020508038d5f4414eec998d084f29c3d35b3c75ba5e7116eac1db",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ]
+}

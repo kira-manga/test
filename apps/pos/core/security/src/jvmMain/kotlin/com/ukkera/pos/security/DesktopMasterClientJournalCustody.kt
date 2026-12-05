@@ -3,6 +3,7 @@ package com.ukkera.pos.security
 import dev.p2pkit.core.security.JvmSecureIdentityStore
 import java.nio.file.Path
 import java.security.MessageDigest
+import java.util.HexFormat
 
 /**
  * Same-device original (cohost) client journal custody of the desktop Master SERVICE. Everything
@@ -82,8 +83,8 @@ public class DesktopMasterClientJournalCustody private constructor(
 
     /** Opaque, stable policy observation compared by equality; reveals no key material. */
     public fun inspectKey(name: String): String {
-        desktopKnown(keyExists(name))
-        val (_, slot) = classify(name)
+        val (prefix, slot) = classify(name)
+        desktopKnown(readSlot(prefix, slot) == name)
         if (slot != DATA_SLOT) return "head:" + os.keySecurity.name
         val check = os.custody.symmetricCheck(aesAlias(name)) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
         try { return "aes256-gcm:" + os.keySecurity.name + ":" + hex(MessageDigest.getInstance("SHA-256").digest(check)) }
@@ -91,12 +92,14 @@ public class DesktopMasterClientJournalCustody private constructor(
     }
 
     public fun encrypt(name: String, aad: ByteArray, plaintext: ByteArray): Pair<ByteArray, ByteArray> {
-        desktopKnown(classify(name).second == DATA_SLOT && keyExists(name))
+        val (prefix, slot) = classify(name)
+        desktopKnown(slot == DATA_SLOT && readSlot(prefix, slot) == name)
         return os.custody.sealAes(aesAlias(name), aad, plaintext)
     }
 
     public fun decrypt(name: String, nonce: ByteArray, ciphertext: ByteArray, aad: ByteArray): ByteArray {
-        desktopKnown(classify(name).second == DATA_SLOT && keyExists(name))
+        val (prefix, slot) = classify(name)
+        desktopKnown(slot == DATA_SLOT && readSlot(prefix, slot) == name)
         return os.custody.openAes(aesAlias(name), aad, nonce, ciphertext)
     }
 
@@ -145,7 +148,7 @@ public class DesktopMasterClientJournalCustody private constructor(
         private val UUID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
         private fun lowerHex(c: Char): Boolean = c in '0'..'9' || c in 'a'..'f'
         private fun sha256(value: String): ByteArray = MessageDigest.getInstance("SHA-256").digest(value.encodeToByteArray())
-        private fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        private fun hex(bytes: ByteArray): String = HexFormat.of().formatHex(bytes)
 
         /** Live composition of the running Windows/macOS Master service. Unsupported hosts refuse. */
         public fun open(service: SelfOwnedInstalledIdentityTargetV2): DesktopMasterClientJournalCustody =

@@ -113,10 +113,11 @@ internal object RoomBranchInstallationStorage {
             identity.authorityEpoch.value, 0, 0, record.genesis.value, true, recoveryJson(identity.scope))
     }
 
-    /** Separate schema7 census; not the schema6 initial-footprint reader. All29 registered
-     * tables participate, with only THIS transaction's frame/captures allowed pre-C1. */
+    /** All registered tables participate. Only this transaction's frame/captures are allowed pre-C1. */
     suspend fun originalFootprint(connection: Transactor,initial: Boolean): Boolean {
-        if(!connection.usePrepared("PRAGMA main.user_version") { it.step() && it.getLong(0)==7L && !it.step() }) return false
+        if (!connection.usePrepared("PRAGMA main.user_version") {
+            it.step() && it.getLong(0) == RuntimeHistoryProfileV2.PROPOSED_ROOM_VERSION.toLong() && !it.step()
+        }) return false
         for(table in RuntimeHistoryTableV2.entries) {
             val expected=when(table) {
                 RuntimeHistoryTableV2.WRITE_FRAME -> 1L

@@ -1,0 +1,2245 @@
+package com.ukkera.pos.app.gateway.supporting.resolver
+
+import com.ukkera.pos.app.*
+import com.ukkera.pos.catalog.CatalogUnit
+import com.ukkera.pos.catalog.UnitDimension
+import com.ukkera.pos.catalog.store.*
+import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.*
+import com.ukkera.pos.inventory.store.*
+import com.ukkera.pos.pricing.TaxInclusion
+import com.ukkera.pos.pricing.TaxSnapshot
+import com.ukkera.pos.recovery.OperationIdentity
+import com.ukkera.pos.recovery.RecoveryResourceKey
+import com.ukkera.pos.recovery.RecoveryResourceKind
+import com.ukkera.pos.security.*
+import com.ukkera.pos.types.*
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlin.test.*
+
+/**
+ * Native Room/SQLite end-to-end verification for #141 & #18 (Resumable bulk opening stock & value):
+ * 1. Plans a multi-SKU, >16-slice bulk opening batch (20 positive slices across 2 SKUs including
+ *    18 lot slices on one SKU spanning Chunk 0 and Chunk 1, plus 1 explicit ZERO allocation) through
+ *    the live `LocalWorkflow.INVENTORY` (`LocalInventorySection.OPENING`) gateway.
+ * 2. Commits Chunk 0 (16 slices) via `OPENING_BULK_COMMIT_NEXT_CHUNK`, simulates a cold crash/restart
+ *    (`f.reopen()`) BEFORE `OPENING_BULK_RECORD_CHUNK` runs, and proves the gateway automatically
+ *    reconciles the already-committed deterministic receipt without duplicating stock.
+ * 3. Simulates a second cold crash/restart (`f.reopen()`) between Chunk 0 and Chunk 1, resumes
+ *    Chunk 1 (remaining 2 lots of the same SKU + 2 slices of the second SKU) via gateway, confirms
+ *    the checkpoint to `COMPLETED (2/2)`, and verifies exact quantity & value conservation.
+ * 4. Verifies forged-receipt / already-complete refusals, preserved first-entry protection
+ *    (`OPENING_ALREADY_ESTABLISHED` / `EXISTING_STOCK_CONFLICTS_WITH_FIRST_ENTRY` for prior stock
+ *    from a different basis), `INVENTORY_COST_READ` redaction & retained lookup denial, `LAN_BUSINESS`
+ *    RPC gating, and full cold startup replay (`f.reopen()`).
+ */
+class ResumableBulkOpeningGatewayNativeSupportingTest {
+    private fun id() = DomainId.random()
+    private fun op() = OperationId.random()
+    private fun money(minor: Long) = Money(Currency.EGP, minor)
+
+    private fun applied(reply: MutationReply): MutationReply.Recorded =
+        assertIs<MutationReply.Recorded>(reply, "${(reply as? MutationReply.Deferred)?.reason}").also {
+            assertTrue(it.committed, "${it.code}: ${it.result.copyBytes().decodeToString()}")
+        }
+
+    private suspend fun publish(
+        f: FinancialResolverNativeFixture,
+        proposal: CompanyBusinessPublicationProposal,
+    ): CompanyBusinessPublicationOutput {
+        val prepared = assertIs<LocalCompanyAuthorityResult.Value<CompanyBusinessPublicationAction>>(f.publications.prepare(proposal)).value
+        val reviewed = assertIs<LocalCompanyAuthorityResult.Value<CompanyBusinessPublicationAction>>(f.publications.review(prepared.originalActionId)).value
+        return assertIs<LocalCompanyAuthorityResult.Value<CompanyBusinessPublicationOutput>>(
+            f.publications.approve(reviewed, "head.one", "synthetic-head-pass-2026".toCharArray()),
+        ).value
+    }
+
+    @Test
+    fun liveOpeningWorkflowPlansCommitsReconcilesCrashResumesAcrossColdReopenAndEnforcesAuthority() = runBlocking {
+        // Supervisor has PURCHASING_READ + INVENTORY_QUANTITY_READ + INVENTORY_ADJUST, but NO INVENTORY_COST_READ!
+        val f = FinancialResolverNativeFixture(
+            extraOwnerActions = setOf(SecurityAction.CATALOG_READ),
+            extraSupervisorActions = setOf(
+                SecurityAction.PURCHASING_READ,
+                SecurityAction.INVENTORY_QUANTITY_READ,
+                SecurityAction.INVENTORY_ADJUST,
+                SecurityAction.CATALOG_READ,
+            ),
+        )
+        try {
+            f.install()
+            f.enrollSupervisor()
+
+            val each = id()
+            val wh = id()
+            val skuBulk = id()
+            val skuSecond = id()
+            val skuZero = id()
+            val skuPrior = id()
+            val at = UtcInstant.parseCanonical("2026-10-23T08:00:00Z")
+            val company = CompanyScope(f.scope.organizationId, f.scope.companyId)
+
+            applied(f.execute(LocalStockRelationalCommandsV2.initializeFresh(op(), id(), "synthetic.bulk141")))
+            suspend fun configure(request: LocalConfigurationRequestV1) =
+                applied(f.execute(MutationRequest(op(), LocalConfigurationProfile.COMMAND, LocalConfigurationCodec.encode(request))))
+
+            suspend fun installSku(skuId: DomainId, code: String, tracking: LocalTrackingV1) {
+                val productId = id()
+                val pubId = id()
+                val pub = LocalPublishedSkuV1(
+                    company, pubId, skuId, productId, Revision(1), Revision(1),
+                    LocalNamesV1("Bulk $code", "صنف $code"), code, emptyList(), each, 0,
+                    tracking, LocalFulfillmentV1.RETAIL, false, true, true, true, emptyList(),
+                    listOf(
+                        LocalPriceV1(
+                            id(), Revision(1), null, 0, Quantity(each, 1, 0), effectiveFrom = at,
+                            unitPrice = UnitPrice.parse(Currency.EGP, "50"), inclusion = TaxInclusion.EXCLUSIVE,
+                            tax = TaxSnapshot(id(), Revision(1), "EXEMPT", PercentageRate.parse("0")),
+                        ),
+                    ),
+                    unitDefinitions = listOf(CatalogUnit(each, Code.exact("EA"), UnitDimension.COUNT, 0)),
+                    returnPromise = LocalRetailReturnPromiseV1(
+                        id(), Revision(1), "SYNTHETIC", "Synthetic 14d", "وعد", changeOfMindReceiptWindowDays = 14,
+                    ),
+                    productDefinition = LocalPublishedProductV1(
+                        productId, Revision(0), LocalNamesV1("Product $code", "منتج $code"),
+                        emptyList(), emptyList(), emptyList(), LocalProductStatusV1.ACTIVE,
+                    ),
+                    variantValues = emptyList(),
+                )
+                val signed = publish(
+                    f, CompanyBusinessPublicationProposal(company, CompanyBusinessPublicationKind.CATALOG_SKU_V1, pubId, skuId, LocalConfigurationCodec.canonicalPublication(pub)),
+                ).readNativeCompanySku()
+                configure(LocalConfigurationRequestV1.InstallCompanySku(signed))
+            }
+
+            installSku(skuBulk, "BULK-LOT-18", LocalTrackingV1.LOT)
+            installSku(skuSecond, "BULK-STD-2", LocalTrackingV1.QUANTITY)
+            installSku(skuZero, "BULK-ZERO", LocalTrackingV1.QUANTITY)
+            installSku(skuPrior, "BULK-PRIOR", LocalTrackingV1.QUANTITY)
+            configure(LocalConfigurationRequestV1.ConfigureWarehouse(null, LocalWarehouseV1(wh, LocalNamesV1("Main WH", "المخزن الرئيسي"), true)))
+
+            // Approve a multi-SKU opening basis:
+            // - allocBulk: 18 lot slices (36 units / 360.00 EGP) -> spans Chunk 0 (16) and Chunk 1 (2)!
+            // - allocSecond: 2 slices (6 units / 60.00 EGP) -> lands in Chunk 1!
+            // - allocZero: explicit ZERO confirmation!
+            val basisId = id()
+            val allocA = id()
+            val allocB = id()
+            val (allocBulk, allocSecond) = if (allocA.value < allocB.value) allocA to allocB else allocB to allocA
+            val allocZero = id()
+            configure(
+                LocalConfigurationRequestV1.ApproveReceiving(
+                    LocalReceivingApprovalV1(
+                        basisId, LocalBasisKindV1.OPENING, null, at, null,
+                        listOf(
+                            LocalApprovedStockLineV1(allocBulk, skuBulk, wh, Quantity(each, 36, 0), money(36_000), false),
+                            LocalApprovedStockLineV1(allocSecond, skuSecond, wh, Quantity(each, 6, 0), money(6_000), false),
+                            LocalApprovedStockLineV1(allocZero, skuZero, wh, Quantity(each, 10, 0), money(10_000), false),
+                        ),
+                    ),
+                ),
+            )
+
+            val batchId = id()
+            val planOp = op()
+            val expectedReceipt0 = localBulkOpeningChunkReceiptId(batchId, 0)
+            val expectedReceipt1 = localBulkOpeningChunkReceiptId(batchId, 1)
+
+            // === Step 1: Plan the 20-slice batch through the live OPENING gateway ===
+            var ownerSession: BranchUiSession? = f.uiOwner()
+            try {
+                val owner = checkNotNull(ownerSession)
+                val basisPage = assertIs<LocalReadResult.Available>(
+                    owner.workflows.read(
+                        LocalWorkflowQuery(
+                            LocalWorkflow.INVENTORY,
+                            reference = LocalRecordReference(LocalRecordKind.RECEIVING_BASIS, basisId),
+                            inventory = LocalInventorySection.OPENING,
+                        ),
+                    ),
+                ).page
+                assertTrue(
+                    basisPage.forms.any { it.action == LocalAction.OPENING_BULK_PLAN },
+                    "Live opening basis page must offer OPENING_BULK_PLAN form",
+                )
+                assertFalse(
+                    basisPage.notice?.english?.contains("remain required, not supplied") == true,
+                    "Stale unimplemented notice must be replaced",
+                )
+
+                // Regression (#141 defect 2): conflicting expiries for the same SKU/lot across chunks must be
+                // rejected BEFORE claiming the basis so a corrected plan on the same basis still succeeds.
+                val conflictLot = id()
+                val expiryA = UtcInstant.parseCanonical("2027-06-01T00:00:00Z")
+                val expiryB = UtcInstant.parseCanonical("2027-09-01T00:00:00Z")
+                val conflictingSlices = (1..17).map { idx ->
+                    val lot = if (idx == 1 || idx == 17) conflictLot else id()
+                    val exp = if (idx == 1) expiryA else if (idx == 17) expiryB else null
+                    LocalBulkOpeningSliceInputV1(
+                        id(), allocBulk, skuBulk, wh, Quantity(each, 1, 0), money(1_000),
+                        lotId = lot, expiresAt = exp, disposition = LocalReceiptDisposition.RELEASED,
+                    )
+                }
+                val conflictingPlanReply = assertIs<MutationReply.Recorded>(
+                    f.execute(
+                        LocalBulkOpeningCodec.command(
+                            op(),
+                            LocalBulkOpeningRequestV1.PlanBatch(
+                                id(), basisId, Revision(0), conflictingSlices, listOf(allocZero), "synthetic.expiry.conflict",
+                            ),
+                        ),
+                    ),
+                )
+                assertFalse(conflictingPlanReply.committed, "Conflicting SKU/lot expiries across chunks must be refused")
+                assertEquals(
+                    LocalBulkOpeningRefusalV1.PLANNING_REJECTED,
+                    assertIs<LocalBulkOpeningResultV1.Refused>(LocalBulkOpeningCodec.decodeResult(conflictingPlanReply.result)).reason,
+                )
+
+                val sliceLines = (1..18).map {
+                    LocalInputLine(
+                        id(),
+                        listOf(
+                            LocalScalarInput(LocalField.SOURCE_ID, LocalScalarValue.Identifier(id())),
+                            LocalScalarInput(LocalField.ALLOCATION_ID, LocalScalarValue.Identifier(allocBulk)),
+                            LocalScalarInput(LocalField.SKU_ID, LocalScalarValue.Identifier(skuBulk)),
+                            LocalScalarInput(LocalField.WAREHOUSE_ID, LocalScalarValue.Identifier(wh)),
+                            LocalScalarInput(LocalField.QUANTITY, LocalScalarValue.Decimal("2")),
+                            LocalScalarInput(LocalField.ORIGINAL_OWNED_VALUE, LocalScalarValue.Decimal("20.00")),
+                            LocalScalarInput(LocalField.DISPOSITION, LocalScalarValue.Choice(LocalReceiptDisposition.RELEASED.name)),
+                            LocalScalarInput(LocalField.LOT_ID, LocalScalarValue.Identifier(id())),
+                        ),
+                    )
+                } + (1..2).map {
+                    LocalInputLine(
+                        id(),
+                        listOf(
+                            LocalScalarInput(LocalField.SOURCE_ID, LocalScalarValue.Identifier(id())),
+                            LocalScalarInput(LocalField.ALLOCATION_ID, LocalScalarValue.Identifier(allocSecond)),
+                            LocalScalarInput(LocalField.SKU_ID, LocalScalarValue.Identifier(skuSecond)),
+                            LocalScalarInput(LocalField.WAREHOUSE_ID, LocalScalarValue.Identifier(wh)),
+                            LocalScalarInput(LocalField.QUANTITY, LocalScalarValue.Decimal("3")),
+                            LocalScalarInput(LocalField.ORIGINAL_OWNED_VALUE, LocalScalarValue.Decimal("30.00")),
+                            LocalScalarInput(LocalField.DISPOSITION, LocalScalarValue.Choice(LocalReceiptDisposition.RELEASED.name)),
+                        ),
+                    )
+                }
+
+                val planIntent = LocalCommandIntent(
+                    operationId = planOp,
+                    action = LocalAction.OPENING_BULK_PLAN,
+                    formVersion = 1,
+                    reference = LocalRecordReference(LocalRecordKind.RECEIVING_BASIS, basisId, Revision(0)),
+                    values = listOf(
+                        LocalScalarInput(LocalField.BATCH_ID, LocalScalarValue.Identifier(batchId)),
+                        LocalScalarInput(LocalField.BASIS_ID, LocalScalarValue.Identifier(basisId)),
+                        LocalScalarInput(LocalField.EXPECTED_BASIS_REVISION, LocalScalarValue.Integer(0L)),
+                        LocalScalarInput(LocalField.ZERO_ALLOCATION_IDS, LocalScalarValue.Text(allocZero.value)),
+                        LocalScalarInput(LocalField.REASON, LocalScalarValue.Text("synthetic.opening.bulk141")),
+                    ),
+                    lineField = LocalField.LINES,
+                    lines = sliceLines,
+                )
+                assertIs<LocalStageResult.Staged>(owner.workflows.stage(planIntent))
+                val planRec = assertIs<LocalOperationResult.Recorded>(owner.workflows.submit(planOp))
+                assertEquals(LocalRecordedDecision.APPLIED, planRec.decision, planRec.message.english)
+                assertIs<LocalAcknowledgementResult.Acknowledged>(owner.workflows.acknowledgeRecorded(planOp))
+
+                // Read batch page -> offers OPENING_BULK_COMMIT_NEXT_CHUNK for Chunk 0!
+                val batchPage0 = assertIs<LocalReadResult.Available>(
+                    owner.workflows.read(
+                        LocalWorkflowQuery(
+                            LocalWorkflow.INVENTORY,
+                            reference = LocalRecordReference(LocalRecordKind.OPENING_BULK_BATCH, batchId),
+                            inventory = LocalInventorySection.OPENING,
+                        ),
+                    ),
+                ).page
+                assertEquals(listOf(LocalAction.OPENING_BULK_COMMIT_NEXT_CHUNK), batchPage0.forms.map { it.action })
+
+                // Regression (#141 defect 1 - Chunk 0): a mismatched opening receipt using Chunk 0's receipt ID
+                // (different quantity still inside approved ceiling) must be refused inside stock posting,
+                // leaving stock, value, allowance, and receipt identity untouched so the real Chunk 0 still posts.
+                val plannedBatch0 = LocalBulkOpeningCodec.decodePage(
+                    assertIs<ReadReply.Data>(
+                        f.read(LocalBulkOpeningCodec.read(LocalBulkOpeningQueryV1(batchId = batchId, includeCosts = true))),
+                    ).payload,
+                ).items.single()
+                val chunk0 = plannedBatch0.chunks[0]
+                val mismatchedChunk0Lines = chunk0.slices.mapIndexed { idx, s ->
+                    val qty = if (idx == 0) Quantity(each, 1, 0) else s.quantity
+                    LocalGoodsReceiptLine(
+                        lineId = id(),
+                        allocationId = s.allocationId,
+                        sourceId = s.sourceId,
+                        skuId = s.skuId,
+                        warehouseId = s.warehouseId,
+                        quantity = qty,
+                        conversion = null,
+                        lotId = s.lotId,
+                        expiresAt = s.expiresAt,
+                        disposition = s.disposition,
+                        originalValue = checkNotNull(s.ownedValue),
+                        serialId = s.serialId,
+                        serialCode = s.serialCode,
+                    )
+                }
+                val mismatchedChunk0Reply = f.execute(
+                    LocalStockRelationalCommandsV2.opening(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            chunk0.chunkReceiptId, basisId, Revision(0),
+                            listOf(LocalStockItemVersion(skuBulk, null)),
+                            mismatchedChunk0Lines, plannedBatch0.reasonCode,
+                        ),
+                    ),
+                )
+                assertFalse(
+                    assertIs<MutationReply.Recorded>(mismatchedChunk0Reply).committed,
+                    "Mismatched Chunk 0 opening receipt must return a recorded refusal and never commit, got: $mismatchedChunk0Reply",
+                )
+                assertNull(
+                    LocalStockQueries.decodeQuantities(assertIs<ReadReply.Data>(f.read(LocalStockCommands.quantities(skuBulk))).payload).itemStorageRevision,
+                    "Refused mismatched Chunk 0 must leave stock completely untouched",
+                )
+
+                // === Step 2: Commit Chunk 0 (16 slices of skuBulk), then CRASH BEFORE RecordChunkCommitted! ===
+                val commit0Op = op()
+                val commit0Intent = LocalCommandIntent(
+                    operationId = commit0Op,
+                    action = LocalAction.OPENING_BULK_COMMIT_NEXT_CHUNK,
+                    formVersion = 1,
+                    reference = LocalRecordReference(LocalRecordKind.OPENING_BULK_BATCH, batchId, Revision(1)),
+                    values = listOf(
+                        LocalScalarInput(LocalField.BATCH_ID, LocalScalarValue.Identifier(batchId)),
+                        LocalScalarInput(LocalField.CHUNK_INDEX, LocalScalarValue.Integer(0L)),
+                        LocalScalarInput(LocalField.RECEIPT_ID, LocalScalarValue.Identifier(expectedReceipt0)),
+                    ),
+                )
+                assertIs<LocalStageResult.Staged>(owner.workflows.stage(commit0Intent))
+                val commit0Rec = assertIs<LocalOperationResult.Recorded>(owner.workflows.submit(commit0Op))
+                assertEquals(LocalRecordedDecision.APPLIED, commit0Rec.decision, commit0Rec.message.english)
+                assertIs<LocalAcknowledgementResult.Acknowledged>(owner.workflows.acknowledgeRecorded(commit0Op))
+            } finally {
+                ownerSession?.close()
+                ownerSession = null
+            }
+
+            // === CRASH 1: Cold restart AFTER Chunk 0 receipt committed, BEFORE checkpoint recorded! ===
+            f.reopen()
+
+            // Reopen gateway -> MUST detect Chunk 0 receipt is ALREADY committed and offer OPENING_BULK_RECORD_CHUNK!
+            ownerSession = f.uiOwner()
+            try {
+                val owner = checkNotNull(ownerSession)
+                val afterCrash1Page = assertIs<LocalReadResult.Available>(
+                    owner.workflows.read(
+                        LocalWorkflowQuery(
+                            LocalWorkflow.INVENTORY,
+                            reference = LocalRecordReference(LocalRecordKind.OPENING_BULK_BATCH, batchId),
+                            inventory = LocalInventorySection.OPENING,
+                        ),
+                    ),
+                ).page
+                assertEquals(
+                    listOf(LocalAction.OPENING_BULK_RECORD_CHUNK),
+                    afterCrash1Page.forms.map { it.action },
+                    "After crash between receipt commit and checkpoint, gateway must offer RECORD_CHUNK (never duplicate Chunk 0)",
+                )
+
+                val recChunk0Op = op()
+                val recChunk0Intent = LocalCommandIntent(
+                    operationId = recChunk0Op,
+                    action = LocalAction.OPENING_BULK_RECORD_CHUNK,
+                    formVersion = 1,
+                    reference = LocalRecordReference(LocalRecordKind.OPENING_BULK_BATCH, batchId, Revision(1)),
+                    values = listOf(
+                        LocalScalarInput(LocalField.BATCH_ID, LocalScalarValue.Identifier(batchId)),
+                        LocalScalarInput(LocalField.EXPECTED_STORAGE_REVISION, LocalScalarValue.Integer(1L)),
+                        LocalScalarInput(LocalField.CHUNK_INDEX, LocalScalarValue.Integer(0L)),
+                        LocalScalarInput(LocalField.RECEIPT_ID, LocalScalarValue.Identifier(expectedReceipt0)),
+                    ),
+                )
+                assertIs<LocalStageResult.Staged>(owner.workflows.stage(recChunk0Intent))
+                val recChunk0Res = assertIs<LocalOperationResult.Recorded>(owner.workflows.submit(recChunk0Op))
+                assertEquals(LocalRecordedDecision.APPLIED, recChunk0Res.decision, recChunk0Res.message.english)
+                assertIs<LocalAcknowledgementResult.Acknowledged>(owner.workflows.acknowledgeRecorded(recChunk0Op))
+            } finally {
+                ownerSession?.close()
+                ownerSession = null
+            }
+
+            // === CRASH 2: Cold restart BETWEEN Chunk 0 checkpoint and Chunk 1 execution! ===
+            f.reopen()
+
+            // Forged-receipt refusal before Chunk 1 commits: Master MUST refuse advancing Chunk 1 with an uncommitted receipt!
+            val forgedReceiptReply = assertIs<MutationReply.Recorded>(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.RecordChunkCommitted(batchId, Revision(2), 1, expectedReceipt1),
+                    ),
+                ),
+            )
+            assertFalse(forgedReceiptReply.committed)
+            assertEquals(
+                LocalBulkOpeningRefusalV1.RECEIPT_VERIFICATION_FAILED,
+                assertIs<LocalBulkOpeningResultV1.Refused>(LocalBulkOpeningCodec.decodeResult(forgedReceiptReply.result)).reason,
+            )
+
+            // Resume Chunk 1 via gateway -> commits remaining 2 lots of skuBulk (same-basis continuation!) + 2 slices of skuSecond!
+            ownerSession = f.uiOwner()
+            try {
+                val owner = checkNotNull(ownerSession)
+                val resumedPage1 = assertIs<LocalReadResult.Available>(
+                    owner.workflows.read(
+                        LocalWorkflowQuery(
+                            LocalWorkflow.INVENTORY,
+                            reference = LocalRecordReference(LocalRecordKind.OPENING_BULK_BATCH, batchId),
+                            inventory = LocalInventorySection.OPENING,
+                        ),
+                    ),
+                ).page
+                assertEquals(listOf(LocalAction.OPENING_BULK_COMMIT_NEXT_CHUNK), resumedPage1.forms.map { it.action })
+
+                val commit1Op = op()
+                val commit1Intent = LocalCommandIntent(
+                    operationId = commit1Op,
+                    action = LocalAction.OPENING_BULK_COMMIT_NEXT_CHUNK,
+                    formVersion = 1,
+                    reference = LocalRecordReference(LocalRecordKind.OPENING_BULK_BATCH, batchId, Revision(2)),
+                    values = listOf(
+                        LocalScalarInput(LocalField.BATCH_ID, LocalScalarValue.Identifier(batchId)),
+                        LocalScalarInput(LocalField.CHUNK_INDEX, LocalScalarValue.Integer(1L)),
+                        LocalScalarInput(LocalField.RECEIPT_ID, LocalScalarValue.Identifier(expectedReceipt1)),
+                    ),
+                )
+                // Regression (#141 defect 1 - Chunk 1): a mismatched continuation receipt using Chunk 1's receipt ID
+                // (altered quantity still within ceiling) must be refused inside stock posting without stranding
+                // Chunk 1's receipt identity or altering Chunk 0's committed stock/value.
+                val plannedBatch1 = LocalBulkOpeningCodec.decodePage(
+                    assertIs<ReadReply.Data>(
+                        f.read(LocalBulkOpeningCodec.read(LocalBulkOpeningQueryV1(batchId = batchId, includeCosts = true))),
+                    ).payload,
+                ).items.single()
+                val chunk1 = plannedBatch1.chunks[1]
+                val skuBulkRevBeforeChunk1 = checkNotNull(
+                    LocalStockQueries.decodeQuantities(assertIs<ReadReply.Data>(f.read(LocalStockCommands.quantities(skuBulk))).payload).itemStorageRevision,
+                )
+                val mismatchedChunk1Lines = chunk1.slices.mapIndexed { idx, s ->
+                    val qty = if (idx == 0) Quantity(each, 1, 0) else s.quantity
+                    LocalGoodsReceiptLine(
+                        lineId = id(),
+                        allocationId = s.allocationId,
+                        sourceId = s.sourceId,
+                        skuId = s.skuId,
+                        warehouseId = s.warehouseId,
+                        quantity = qty,
+                        conversion = null,
+                        lotId = s.lotId,
+                        expiresAt = s.expiresAt,
+                        disposition = s.disposition,
+                        originalValue = checkNotNull(s.ownedValue),
+                        serialId = s.serialId,
+                        serialCode = s.serialCode,
+                    )
+                }
+                val mismatchedChunk1Reply = f.execute(
+                    LocalStockRelationalCommandsV2.opening(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            chunk1.chunkReceiptId, basisId, Revision(0),
+                            listOf(LocalStockItemVersion(skuBulk, skuBulkRevBeforeChunk1), LocalStockItemVersion(skuSecond, null)),
+                            mismatchedChunk1Lines, plannedBatch1.reasonCode,
+                        ),
+                    ),
+                )
+                assertFalse(
+                    assertIs<MutationReply.Recorded>(mismatchedChunk1Reply).committed,
+                    "Mismatched Chunk 1 opening receipt must return a recorded refusal and never commit, got: $mismatchedChunk1Reply",
+                )
+                val costBulkBeforeChunk1 = LocalStockQueries.decodeCosts(assertIs<ReadReply.Data>(f.read(LocalStockCommands.costs(skuBulk))).payload).rows.single()
+                assertEquals(Quantity(each, 32, 0), costBulkBeforeChunk1.quantity)
+                assertEquals(money(32_000), costBulkBeforeChunk1.carryingValue)
+                assertNull(
+                    LocalStockQueries.decodeQuantities(assertIs<ReadReply.Data>(f.read(LocalStockCommands.quantities(skuSecond))).payload).itemStorageRevision,
+                    "Refused mismatched Chunk 1 must leave skuSecond untouched",
+                )
+
+                assertIs<LocalStageResult.Staged>(owner.workflows.stage(commit1Intent))
+                val commit1Rec = assertIs<LocalOperationResult.Recorded>(owner.workflows.submit(commit1Op))
+                assertEquals(LocalRecordedDecision.APPLIED, commit1Rec.decision, commit1Rec.message.english)
+                assertIs<LocalAcknowledgementResult.Acknowledged>(owner.workflows.acknowledgeRecorded(commit1Op))
+
+                // Confirm Chunk 1 checkpoint -> batch transitions to COMPLETED (2/2)!
+                val recChunk1Op = op()
+                val recChunk1Intent = LocalCommandIntent(
+                    operationId = recChunk1Op,
+                    action = LocalAction.OPENING_BULK_RECORD_CHUNK,
+                    formVersion = 1,
+                    reference = LocalRecordReference(LocalRecordKind.OPENING_BULK_BATCH, batchId, Revision(2)),
+                    values = listOf(
+                        LocalScalarInput(LocalField.BATCH_ID, LocalScalarValue.Identifier(batchId)),
+                        LocalScalarInput(LocalField.EXPECTED_STORAGE_REVISION, LocalScalarValue.Integer(2L)),
+                        LocalScalarInput(LocalField.CHUNK_INDEX, LocalScalarValue.Integer(1L)),
+                        LocalScalarInput(LocalField.RECEIPT_ID, LocalScalarValue.Identifier(expectedReceipt1)),
+                    ),
+                )
+                assertIs<LocalStageResult.Staged>(owner.workflows.stage(recChunk1Intent))
+                val recChunk1Res = assertIs<LocalOperationResult.Recorded>(owner.workflows.submit(recChunk1Op))
+                assertEquals(LocalRecordedDecision.APPLIED, recChunk1Res.decision, recChunk1Res.message.english)
+                assertIs<LocalAcknowledgementResult.Acknowledged>(owner.workflows.acknowledgeRecorded(recChunk1Op))
+
+                val completedPage = assertIs<LocalReadResult.Available>(
+                    owner.workflows.read(
+                        LocalWorkflowQuery(
+                            LocalWorkflow.INVENTORY,
+                            reference = LocalRecordReference(LocalRecordKind.OPENING_BULK_BATCH, batchId),
+                            inventory = LocalInventorySection.OPENING,
+                        ),
+                    ),
+                ).page
+                assertTrue(completedPage.forms.isEmpty(), "Completed bulk opening batch must offer no further commit forms")
+            } finally {
+                ownerSession?.close()
+                ownerSession = null
+            }
+
+            // Extra RecordChunkCommitted on completed batch MUST BE REFUSED (ALREADY_COMPLETE).
+            val alreadyCompleteReply = assertIs<MutationReply.Recorded>(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.RecordChunkCommitted(batchId, Revision(3), 2, id()),
+                    ),
+                ),
+            )
+            assertFalse(alreadyCompleteReply.committed)
+            assertEquals(
+                LocalBulkOpeningRefusalV1.ALREADY_COMPLETE,
+                assertIs<LocalBulkOpeningResultV1.Refused>(LocalBulkOpeningCodec.decodeResult(alreadyCompleteReply.result)).reason,
+            )
+
+            // === Step 4: First-entry protection remains ironclad for a SKU with stock from a DIFFERENT basis ===
+            val priorBasisId = id(); val priorAlloc = id()
+            configure(
+                LocalConfigurationRequestV1.ApproveReceiving(
+                    LocalReceivingApprovalV1(
+                        priorBasisId, LocalBasisKindV1.OPENING, null, at, null,
+                        listOf(LocalApprovedStockLineV1(priorAlloc, skuPrior, wh, Quantity(each, 5, 0), money(5_000), false)),
+                    ),
+                ),
+            )
+            applied(
+                f.execute(
+                    LocalStockRelationalCommandsV2.opening(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            id(), priorBasisId, Revision(0), listOf(LocalStockItemVersion(skuPrior, null)),
+                            listOf(LocalGoodsReceiptLine(id(), priorAlloc, id(), skuPrior, wh, Quantity(each, 5, 0), null, null, null, LocalReceiptDisposition.RELEASED, money(5_000))),
+                            "synthetic.prior.open",
+                        ),
+                    ),
+                ),
+            )
+            val secondBasisForPrior = id(); val secondAllocForPrior = id()
+            configure(
+                LocalConfigurationRequestV1.ApproveReceiving(
+                    LocalReceivingApprovalV1(
+                        secondBasisForPrior, LocalBasisKindV1.OPENING, null, at, null,
+                        listOf(LocalApprovedStockLineV1(secondAllocForPrior, skuPrior, wh, Quantity(each, 5, 0), money(5_000), false)),
+                    ),
+                ),
+            )
+            val conflictBatchReply = assertIs<MutationReply.Recorded>(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.PlanBatch(
+                            id(), secondBasisForPrior, Revision(0),
+                            listOf(LocalBulkOpeningSliceInputV1(id(), secondAllocForPrior, skuPrior, wh, Quantity(each, 2, 0), money(2_000))),
+                            emptyList(), "synthetic.conflict.batch",
+                        ),
+                    ),
+                ),
+            )
+            assertFalse(conflictBatchReply.committed)
+            assertEquals(
+                LocalBulkOpeningRefusalV1.EXISTING_STOCK_CONFLICTS_WITH_FIRST_ENTRY,
+                assertIs<LocalBulkOpeningResultV1.Refused>(LocalBulkOpeningCodec.decodeResult(conflictBatchReply.result)).reason,
+            )
+
+            // === Step 5: Cost authority & LAN_BUSINESS RPC gating ===
+            val noCostCreds = f.supervisorCredentials()
+            val qtyOnlyBatch = LocalBulkOpeningCodec.decodePage(
+                assertIs<ReadReply.Data>(
+                    f.readAs(noCostCreds, LocalBulkOpeningCodec.read(LocalBulkOpeningQueryV1(batchId = batchId, includeCosts = false))),
+                ).payload,
+            ).items.single()
+            assertEquals(LocalBulkOpeningBatchStatusV1.COMPLETED, qtyOnlyBatch.status)
+            assertNull(qtyOnlyBatch.totalOwnedValue, "Cost-unauthorized read must redact totalOwnedValue")
+            assertTrue(qtyOnlyBatch.chunks.all { it.chunkTotalValue == null && it.slices.all { s -> s.ownedValue == null } })
+            assertEquals(
+                ReadFailure.AUTHORIZATION_DENIED,
+                assertIs<ReadReply.Unavailable>(
+                    f.readAs(noCostCreds, LocalBulkOpeningCodec.read(LocalBulkOpeningQueryV1(batchId = batchId, includeCosts = true))),
+                ).reason,
+            )
+            val rpcRead = LocalBulkOpeningCodec.read(LocalBulkOpeningQueryV1(batchId = batchId, includeCosts = true))
+            assertEquals(
+                LocalMasterRpcAccessResult.ALLOWED,
+                f.authorizeRpcBusinessAs(f.credentials, LocalMasterRpcBusinessAccess.Read(rpcRead, LocalMasterRpcWorkflowProfile.LAN_BUSINESS)),
+            )
+            assertEquals(
+                LocalMasterRpcAccessResult.DENIED,
+                f.authorizeRpcBusinessAs(f.credentials, LocalMasterRpcBusinessAccess.Read(rpcRead, LocalMasterRpcWorkflowProfile.WAREHOUSES)),
+            )
+
+            // === Step 6: Final cold reopen — verify exact quantity & value conservation across both chunks ===
+            f.reopen()
+            val persistedBatch = LocalBulkOpeningCodec.decodePage(
+                assertIs<ReadReply.Data>(
+                    f.read(LocalBulkOpeningCodec.read(LocalBulkOpeningQueryV1(batchId = batchId, includeCosts = true))),
+                ).payload,
+            ).items.single()
+            assertEquals(LocalBulkOpeningBatchStatusV1.COMPLETED, persistedBatch.status)
+            assertEquals(2, persistedBatch.committedChunks.size)
+            assertEquals(money(42_000), persistedBatch.totalOwnedValue)
+            assertEquals(listOf(allocZero), persistedBatch.explicitZeroAllocations)
+
+            val costBulk = LocalStockQueries.decodeCosts(assertIs<ReadReply.Data>(f.read(LocalStockCommands.costs(skuBulk))).payload).rows.single()
+            assertEquals(Quantity(each, 36, 0), costBulk.quantity)
+            assertEquals(money(36_000), costBulk.carryingValue)
+            val costSecond = LocalStockQueries.decodeCosts(assertIs<ReadReply.Data>(f.read(LocalStockCommands.costs(skuSecond))).payload).rows.single()
+            assertEquals(Quantity(each, 6, 0), costSecond.quantity)
+            assertEquals(money(6_000), costSecond.carryingValue)
+            val qtyZero = LocalStockQueries.decodeQuantities(assertIs<ReadReply.Data>(f.read(LocalStockCommands.quantities(skuZero))).payload)
+            assertNull(qtyZero.itemStorageRevision, "Explicit ZERO allocation must leave zero stock rows")
+
+            // === Step 7: Direct opening continuation guard (cross-basis & unauthorized manual same-basis opening) ===
+            // Verified via rejection probe after unmodified cold reopen so exact LocalStockFailure codes are asserted cleanly.
+            f.reopenWithStockRejectionProbe()
+            val priorRev = checkNotNull(LocalStockQueries.decodeQuantities(assertIs<ReadReply.Data>(f.read(LocalStockCommands.quantities(skuPrior))).payload).itemStorageRevision)
+            f.captureProbeStockRejection = true
+            f.lastProbeStockFailure = null
+            val crossBasisOpeningReply = f.execute(
+                LocalStockRelationalCommandsV2.opening(
+                    op(),
+                    LocalGoodsReceiptRequest(
+                        id(), secondBasisForPrior, Revision(0), listOf(LocalStockItemVersion(skuPrior, priorRev)),
+                        listOf(LocalGoodsReceiptLine(id(), secondAllocForPrior, id(), skuPrior, wh, Quantity(each, 2, 0), null, null, null, LocalReceiptDisposition.RELEASED, money(2_000))),
+                        "synthetic.cross.basis.open",
+                    ),
+                ),
+            )
+            assertTrue(
+                crossBasisOpeningReply !is MutationReply.Recorded || !crossBasisOpeningReply.committed,
+                "Cross-basis second opening on established SKU must never commit, got: $crossBasisOpeningReply",
+            )
+            assertEquals(LocalStockFailure.OPENING_ALREADY_ESTABLISHED, f.lastProbeStockFailure)
+
+            // Same-basis manual second opening WITHOUT a planned continuation chunk receipt MUST ALSO BE REFUSED!
+            f.lastProbeStockFailure = null
+            val manualSameBasisReply = f.execute(
+                LocalStockRelationalCommandsV2.opening(
+                    op(),
+                    LocalGoodsReceiptRequest(
+                        id(), priorBasisId, Revision(0), listOf(LocalStockItemVersion(skuPrior, priorRev)),
+                        listOf(LocalGoodsReceiptLine(id(), priorAlloc, id(), skuPrior, wh, Quantity(each, 1, 0), null, null, null, LocalReceiptDisposition.RELEASED, money(1_000))),
+                        "synthetic.manual.same.basis.open",
+                    ),
+                ),
+            )
+            f.captureProbeStockRejection = false
+            assertTrue(
+                manualSameBasisReply !is MutationReply.Recorded || !manualSameBasisReply.committed,
+                "Unauthorized manual second opening on same basis must never commit, got: $manualSameBasisReply",
+            )
+            assertEquals(LocalStockFailure.OPENING_ALREADY_ESTABLISHED, f.lastProbeStockFailure)
+            val priorCostAfter = LocalStockQueries.decodeCosts(assertIs<ReadReply.Data>(f.read(LocalStockCommands.costs(skuPrior))).payload).rows.single()
+            assertEquals(Quantity(each, 5, 0), priorCostAfter.quantity)
+            assertEquals(money(5_000), priorCostAfter.carryingValue)
+        } finally {
+            f.close()
+        }
+    }
+
+    @Test
+    fun bulkOpeningListPaginatesCleanlyWithinStoredBytesCeiling() = runBlocking {
+        val f = FinancialResolverNativeFixture(extraOwnerActions = setOf(SecurityAction.CATALOG_READ))
+        try {
+            f.install()
+            val at = UtcInstant.parseCanonical("2026-10-23T08:00:00Z")
+            val each = id(); val wh = id(); val sku = id(); val productId = id(); val pubId = id()
+            val company = CompanyScope(f.scope.organizationId, f.scope.companyId)
+            suspend fun configure(request: LocalConfigurationRequestV1) =
+                applied(f.execute(MutationRequest(op(), LocalConfigurationProfile.COMMAND, LocalConfigurationCodec.encode(request))))
+
+            applied(f.execute(LocalStockRelationalCommandsV2.initializeFresh(op(), id(), "synthetic.paged141")))
+            val pub = LocalPublishedSkuV1(
+                company, pubId, sku, productId, Revision(1), Revision(1),
+                LocalNamesV1("Paged SKU", "صنف مفهرس"), "SKU-PAGED", emptyList(), each, 0,
+                LocalTrackingV1.LOT, LocalFulfillmentV1.RETAIL, false, true, true, true, emptyList(),
+                listOf(
+                    LocalPriceV1(
+                        id(), Revision(1), null, 0, Quantity(each, 1, 0), effectiveFrom = at,
+                        unitPrice = UnitPrice.parse(Currency.EGP, "50"), inclusion = TaxInclusion.EXCLUSIVE,
+                        tax = TaxSnapshot(id(), Revision(1), "EXEMPT", PercentageRate.parse("0")),
+                    ),
+                ),
+                unitDefinitions = listOf(CatalogUnit(each, Code.exact("EA"), UnitDimension.COUNT, 0)),
+                returnPromise = LocalRetailReturnPromiseV1(
+                    id(), Revision(1), "SYNTHETIC", "Synthetic 14d", "وعد", changeOfMindReceiptWindowDays = 14,
+                ),
+                productDefinition = LocalPublishedProductV1(
+                    productId, Revision(0), LocalNamesV1("Paged Product", "منتج مفهرس"),
+                    emptyList(), emptyList(), emptyList(), LocalProductStatusV1.ACTIVE,
+                ),
+                variantValues = emptyList(),
+            )
+            val signed = publish(
+                f, CompanyBusinessPublicationProposal(company, CompanyBusinessPublicationKind.CATALOG_SKU_V1, pubId, sku, LocalConfigurationCodec.canonicalPublication(pub)),
+            ).readNativeCompanySku()
+            configure(LocalConfigurationRequestV1.InstallCompanySku(signed))
+            configure(LocalConfigurationRequestV1.ConfigureWarehouse(null, LocalWarehouseV1(wh, LocalNamesV1("Main WH", "المخزن الرئيسي"), true)))
+
+            // Create 14 individually valid batches (~6-8 KiB each -> >85 KiB combined, exceeding 65,536 bytes).
+            val createdBatchIds = linkedSetOf<DomainId>()
+            repeat(14) {
+                val basisId = id()
+                val allocId = id()
+                val batchId = id()
+                configure(
+                    LocalConfigurationRequestV1.ApproveReceiving(
+                        LocalReceivingApprovalV1(
+                            basisId, LocalBasisKindV1.OPENING, null, at, null,
+                            listOf(LocalApprovedStockLineV1(allocId, sku, wh, Quantity(each, 32, 0), money(32_000), false)),
+                        ),
+                    ),
+                )
+                val slices = (1..16).map {
+                    LocalBulkOpeningSliceInputV1(
+                        id(), allocId, sku, wh, Quantity(each, 1, 0), money(1_000),
+                        lotId = id(), disposition = LocalReceiptDisposition.RELEASED,
+                    )
+                }
+                val reply = assertIs<MutationReply.Recorded>(
+                    f.execute(
+                        LocalBulkOpeningCodec.command(
+                            op(),
+                            LocalBulkOpeningRequestV1.PlanBatch(batchId, basisId, Revision(0), slices, emptyList(), "synthetic.page.batch"),
+                        ),
+                    ),
+                )
+                assertTrue(reply.committed, "Batch plan $batchId should commit")
+                createdBatchIds += batchId
+            }
+
+            // Enumerate all batches via cursor pagination without ever exceeding StoredBytes (65,536 bytes).
+            val enumerated = mutableListOf<DomainId>()
+            var cursor: DomainId? = null
+            var pages = 0
+            do {
+                val data = assertIs<ReadReply.Data>(
+                    f.read(LocalBulkOpeningCodec.read(LocalBulkOpeningQueryV1(after = cursor, limit = LocalBulkOpeningQueryV1.MAX_PAGE_SIZE, includeCosts = true))),
+                )
+                assertTrue(data.payload.size <= 65_536, "Page payload ${data.payload.size} exceeded StoredBytes ceiling")
+                val page = LocalBulkOpeningCodec.decodePage(data.payload)
+                assertTrue(page.items.isNotEmpty(), "Non-terminal page must contain at least one batch")
+                enumerated += page.items.map { it.batchId }
+                cursor = page.nextAfter
+                pages += 1
+                assertTrue(pages <= 20, "Pagination loop did not terminate cleanly")
+            } while (cursor != null)
+
+            assertTrue(pages >= 2, "Combined >65 KiB batch list must split across >= 2 pages, got $pages")
+            assertEquals(createdBatchIds.size, enumerated.size, "Must enumerate every batch without duplicates")
+            assertEquals(createdBatchIds, enumerated.toSet(), "Enumerated batch IDs must match created set exactly")
+        } finally {
+            f.close()
+        }
+    }
+
+    /**
+     * Regression for #141 Finding 2 (two-basis receipt-ID reservation):
+     * - Planning Batch A reserves every chunk receipt ID globally.
+     * - An otherwise valid opening on unrelated Basis B (or non-opening receiving) attempting to use
+     *   Batch A's Chunk 0 or Chunk 1 receipt ID is refused cleanly (SOURCE_ALREADY_USED) without
+     *   consuming the document ID or writing stock.
+     * - Batch A subsequently commits Chunk 0 and Chunk 1 and completes across cold reopen.
+     * - Planning a new batch whose deterministic Chunk 0 receipt ID is already occupied by an earlier
+     *   receipt is refused cleanly (ALREADY_EXISTS) without claiming the basis.
+     */
+    @Test
+    fun unrelatedOpeningBasisCannotConsumePlannedChunkReceiptId() = runBlocking {
+        val f = FinancialResolverNativeFixture(extraOwnerActions = setOf(SecurityAction.CATALOG_READ))
+        try {
+            f.install()
+            val at = UtcInstant.parseCanonical("2026-10-23T08:00:00Z")
+            val each = id(); val wh = id()
+            val skuA = id(); val skuB = id(); val skuC = id()
+            val company = CompanyScope(f.scope.organizationId, f.scope.companyId)
+            suspend fun configure(request: LocalConfigurationRequestV1) =
+                applied(f.execute(MutationRequest(op(), LocalConfigurationProfile.COMMAND, LocalConfigurationCodec.encode(request))))
+
+            applied(f.execute(LocalStockRelationalCommandsV2.initializeFresh(op(), id(), "synthetic.two.basis.141")))
+
+            suspend fun installSku(skuId: DomainId, code: String, tracking: LocalTrackingV1 = LocalTrackingV1.LOT) {
+                val productId = id(); val pubId = id()
+                val pub = LocalPublishedSkuV1(
+                    company, pubId, skuId, productId, Revision(1), Revision(1),
+                    LocalNamesV1("SKU $code", "صنف $code"), code, emptyList(), each, 0,
+                    tracking, LocalFulfillmentV1.RETAIL, false, true, true, true, emptyList(),
+                    listOf(
+                        LocalPriceV1(
+                            id(), Revision(1), null, 0, Quantity(each, 1, 0), effectiveFrom = at,
+                            unitPrice = UnitPrice.parse(Currency.EGP, "50"), inclusion = TaxInclusion.EXCLUSIVE,
+                            tax = TaxSnapshot(id(), Revision(1), "EXEMPT", PercentageRate.parse("0")),
+                        ),
+                    ),
+                    unitDefinitions = listOf(CatalogUnit(each, Code.exact("EA"), UnitDimension.COUNT, 0)),
+                    returnPromise = LocalRetailReturnPromiseV1(
+                        id(), Revision(1), "SYNTHETIC", "Synthetic 14d", "وعد", changeOfMindReceiptWindowDays = 14,
+                    ),
+                    productDefinition = LocalPublishedProductV1(
+                        productId, Revision(0), LocalNamesV1("Product $code", "منتج $code"),
+                        emptyList(), emptyList(), emptyList(), LocalProductStatusV1.ACTIVE,
+                    ),
+                    variantValues = emptyList(),
+                )
+                val signed = publish(
+                    f, CompanyBusinessPublicationProposal(company, CompanyBusinessPublicationKind.CATALOG_SKU_V1, pubId, skuId, LocalConfigurationCodec.canonicalPublication(pub)),
+                ).readNativeCompanySku()
+                configure(LocalConfigurationRequestV1.InstallCompanySku(signed))
+            }
+
+            installSku(skuA, "TB-A")
+            installSku(skuB, "TB-B", LocalTrackingV1.QUANTITY)
+            installSku(skuC, "TB-C", LocalTrackingV1.QUANTITY)
+            configure(LocalConfigurationRequestV1.ConfigureWarehouse(null, LocalWarehouseV1(wh, LocalNamesV1("Main WH", "المخزن الرئيسي"), true)))
+
+            // Approve unrelated Opening Basis A (skuA, 17 lot slices -> 2 chunks) and Opening Basis B (skuB).
+            val basisA = id(); val allocA = id()
+            val basisB = id(); val allocB = id()
+            configure(
+                LocalConfigurationRequestV1.ApproveReceiving(
+                    LocalReceivingApprovalV1(
+                        basisA, LocalBasisKindV1.OPENING, null, at, null,
+                        listOf(LocalApprovedStockLineV1(allocA, skuA, wh, Quantity(each, 17, 0), money(17_000), false)),
+                    ),
+                ),
+            )
+            configure(
+                LocalConfigurationRequestV1.ApproveReceiving(
+                    LocalReceivingApprovalV1(
+                        basisB, LocalBasisKindV1.OPENING, null, at, null,
+                        listOf(LocalApprovedStockLineV1(allocB, skuB, wh, Quantity(each, 5, 0), money(5_000), false)),
+                    ),
+                ),
+            )
+
+            val batchA = id()
+            val slicesA = (1..17).map {
+                LocalBulkOpeningSliceInputV1(
+                    id(), allocA, skuA, wh, Quantity(each, 1, 0), money(1_000),
+                    lotId = id(), disposition = LocalReceiptDisposition.RELEASED,
+                )
+            }
+            val planAReply = applied(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.PlanBatch(batchA, basisA, Revision(0), slicesA, emptyList(), "synthetic.batch.a"),
+                    ),
+                ),
+            )
+            val plannedA = assertIs<LocalBulkOpeningResultV1.Recorded>(LocalBulkOpeningCodec.decodeResult(planAReply.result)).batch
+            assertEquals(2, plannedA.chunks.size)
+            val chunk0ReceiptId = plannedA.chunks[0].chunkReceiptId
+            val chunk1ReceiptId = plannedA.chunks[1].chunkReceiptId
+
+            // Attack 1: Unrelated Basis B tries to consume Batch A's Chunk 0 receipt ID!
+            val stealChunk0Reply = assertIs<MutationReply.Recorded>(
+                f.execute(
+                    LocalStockRelationalCommandsV2.opening(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            chunk0ReceiptId, basisB, Revision(0), listOf(LocalStockItemVersion(skuB, null)),
+                            listOf(LocalGoodsReceiptLine(id(), allocB, id(), skuB, wh, Quantity(each, 2, 0), null, null, null, LocalReceiptDisposition.RELEASED, money(2_000))),
+                            "synthetic.steal.chunk0",
+                        ),
+                    ),
+                ),
+            )
+            assertFalse(stealChunk0Reply.committed, "Basis B must not consume Batch A's Chunk 0 receipt ID")
+            assertEquals("stock.source_already_used", stealChunk0Reply.code)
+
+            // Attack 2: Unrelated Basis B tries to consume Batch A's Chunk 1 receipt ID!
+            val stealChunk1Reply = assertIs<MutationReply.Recorded>(
+                f.execute(
+                    LocalStockRelationalCommandsV2.opening(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            chunk1ReceiptId, basisB, Revision(0), listOf(LocalStockItemVersion(skuB, null)),
+                            listOf(LocalGoodsReceiptLine(id(), allocB, id(), skuB, wh, Quantity(each, 2, 0), null, null, null, LocalReceiptDisposition.RELEASED, money(2_000))),
+                            "synthetic.steal.chunk1",
+                        ),
+                    ),
+                ),
+            )
+            assertFalse(stealChunk1Reply.committed, "Basis B must not consume Batch A's Chunk 1 receipt ID")
+            assertEquals("stock.source_already_used", stealChunk1Reply.code)
+            assertNull(
+                LocalStockQueries.decodeQuantities(assertIs<ReadReply.Data>(f.read(LocalStockCommands.quantities(skuB))).payload).itemStorageRevision,
+                "Refused theft attempts on Basis B must leave skuB untouched",
+            )
+
+            // Batch A MUST still commit both Chunk 0 and Chunk 1 and reach COMPLETED!
+            fun chunkRequest(chunk: LocalBulkOpeningChunkV1, skuARev: Revision?): LocalGoodsReceiptRequest =
+                LocalGoodsReceiptRequest(
+                    chunk.chunkReceiptId, basisA, Revision(0),
+                    listOf(LocalStockItemVersion(skuA, skuARev)),
+                    chunk.slices.map { s ->
+                        LocalGoodsReceiptLine(
+                            id(), s.allocationId, s.sourceId, s.skuId, s.warehouseId,
+                            s.quantity, null, s.lotId, s.expiresAt, s.disposition, checkNotNull(s.ownedValue),
+                            s.serialId, s.serialCode,
+                        )
+                    },
+                    plannedA.reasonCode,
+                )
+
+            applied(f.execute(LocalStockRelationalCommandsV2.opening(op(), chunkRequest(plannedA.chunks[0], null))))
+            applied(f.execute(LocalBulkOpeningCodec.command(op(), LocalBulkOpeningRequestV1.RecordChunkCommitted(batchA, Revision(1), 0, chunk0ReceiptId))))
+            val skuARevAfter0 = checkNotNull(
+                LocalStockQueries.decodeQuantities(assertIs<ReadReply.Data>(f.read(LocalStockCommands.quantities(skuA))).payload).itemStorageRevision,
+            )
+            applied(f.execute(LocalStockRelationalCommandsV2.opening(op(), chunkRequest(plannedA.chunks[1], skuARevAfter0))))
+            val completeA = applied(f.execute(LocalBulkOpeningCodec.command(op(), LocalBulkOpeningRequestV1.RecordChunkCommitted(batchA, Revision(2), 1, chunk1ReceiptId))))
+            assertEquals(
+                LocalBulkOpeningBatchStatusV1.COMPLETED,
+                assertIs<LocalBulkOpeningResultV1.Recorded>(LocalBulkOpeningCodec.decodeResult(completeA.result)).batch.status,
+            )
+
+            // Pre-existing receipt check during planning: Basis B legitimately posts a receipt whose ID
+            // matches a future batch's deterministic Chunk 0 receipt ID; planning that colliding batch
+            // on Basis C MUST refuse ALREADY_EXISTS without claiming Basis C!
+            val collidingBatchC = id()
+            val occupiedReceiptId = localBulkOpeningChunkReceiptId(collidingBatchC, 0)
+            applied(
+                f.execute(
+                    LocalStockRelationalCommandsV2.opening(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            occupiedReceiptId, basisB, Revision(0), listOf(LocalStockItemVersion(skuB, null)),
+                            listOf(LocalGoodsReceiptLine(id(), allocB, id(), skuB, wh, Quantity(each, 5, 0), null, null, null, LocalReceiptDisposition.RELEASED, money(5_000))),
+                            "synthetic.legit.basis.b",
+                        ),
+                    ),
+                ),
+            )
+            val basisC = id(); val allocC = id()
+            configure(
+                LocalConfigurationRequestV1.ApproveReceiving(
+                    LocalReceivingApprovalV1(
+                        basisC, LocalBasisKindV1.OPENING, null, at, null,
+                        listOf(LocalApprovedStockLineV1(allocC, skuC, wh, Quantity(each, 3, 0), money(3_000), false)),
+                    ),
+                ),
+            )
+            val collidingPlanReply = assertIs<MutationReply.Recorded>(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.PlanBatch(
+                            collidingBatchC, basisC, Revision(0),
+                            listOf(LocalBulkOpeningSliceInputV1(id(), allocC, skuC, wh, Quantity(each, 3, 0), money(3_000))),
+                            emptyList(), "synthetic.colliding.c",
+                        ),
+                    ),
+                ),
+            )
+            assertFalse(collidingPlanReply.committed)
+            assertEquals(
+                LocalBulkOpeningRefusalV1.ALREADY_EXISTS,
+                assertIs<LocalBulkOpeningResultV1.Refused>(LocalBulkOpeningCodec.decodeResult(collidingPlanReply.result)).reason,
+            )
+            // Basis C was NOT claimed -> a fresh batch ID succeeds cleanly on Basis C!
+            val freshBatchC = id()
+            applied(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.PlanBatch(
+                            freshBatchC, basisC, Revision(0),
+                            listOf(LocalBulkOpeningSliceInputV1(id(), allocC, skuC, wh, Quantity(each, 3, 0), money(3_000))),
+                            emptyList(), "synthetic.fresh.c",
+                        ),
+                    ),
+                ),
+            )
+
+            // Cold reopen must verify all recorded refusals and commits cleanly!
+            f.reopen()
+            val costA = LocalStockQueries.decodeCosts(assertIs<ReadReply.Data>(f.read(LocalStockCommands.costs(skuA))).payload).rows.single()
+            assertEquals(Quantity(each, 17, 0), costA.quantity)
+            assertEquals(money(17_000), costA.carryingValue)
+            val costB = LocalStockQueries.decodeCosts(assertIs<ReadReply.Data>(f.read(LocalStockCommands.costs(skuB))).payload).rows.single()
+            assertEquals(Quantity(each, 5, 0), costB.quantity)
+            assertEquals(money(5_000), costB.carryingValue)
+        } finally {
+            f.close()
+        }
+    }
+
+    /**
+     * Regression for #141 Finding 3 (exact-1-unit serial rule during planning):
+     * For an approved ceiling of 2 EACH on a SERIAL-tracked SKU, a single QUARANTINE slice with
+     * quantity 2 and one serial ID/code MUST be refused during planning (PLANNING_REJECTED)
+     * BEFORE claiming the basis, allowing a corrected 2 x 1-unit plan on the same basis to succeed.
+     */
+    @Test
+    fun serializedSliceAboveOneBaseUnitIsRefusedBeforeClaimingBasis() = runBlocking {
+        val f = FinancialResolverNativeFixture(extraOwnerActions = setOf(SecurityAction.CATALOG_READ))
+        try {
+            f.install()
+            val at = UtcInstant.parseCanonical("2026-10-23T08:00:00Z")
+            val each = id(); val wh = id(); val skuSer = id(); val productId = id(); val pubId = id()
+            val company = CompanyScope(f.scope.organizationId, f.scope.companyId)
+            suspend fun configure(request: LocalConfigurationRequestV1) =
+                applied(f.execute(MutationRequest(op(), LocalConfigurationProfile.COMMAND, LocalConfigurationCodec.encode(request))))
+
+            applied(f.execute(LocalStockRelationalCommandsV2.initializeFresh(op(), id(), "synthetic.serial.141")))
+            val pub = LocalPublishedSkuV1(
+                company, pubId, skuSer, productId, Revision(1), Revision(1),
+                LocalNamesV1("Serial SKU", "صنف تسلسلي"), "SKU-SER-141", emptyList(), each, 0,
+                LocalTrackingV1.SERIAL, LocalFulfillmentV1.RETAIL, false, true, true, true, emptyList(),
+                listOf(
+                    LocalPriceV1(
+                        id(), Revision(1), null, 0, Quantity(each, 1, 0), effectiveFrom = at,
+                        unitPrice = UnitPrice.parse(Currency.EGP, "500"), inclusion = TaxInclusion.EXCLUSIVE,
+                        tax = TaxSnapshot(id(), Revision(1), "EXEMPT", PercentageRate.parse("0")),
+                    ),
+                ),
+                unitDefinitions = listOf(CatalogUnit(each, Code.exact("EA"), UnitDimension.COUNT, 0)),
+                returnPromise = LocalRetailReturnPromiseV1(
+                    id(), Revision(1), "SYNTHETIC", "Synthetic 14d", "وعد", changeOfMindReceiptWindowDays = 14,
+                ),
+                productDefinition = LocalPublishedProductV1(
+                    productId, Revision(0), LocalNamesV1("Serial Product", "منتج تسلسلي"),
+                    emptyList(), emptyList(), emptyList(), LocalProductStatusV1.ACTIVE,
+                ),
+                variantValues = emptyList(),
+            )
+            val signed = publish(
+                f, CompanyBusinessPublicationProposal(company, CompanyBusinessPublicationKind.CATALOG_SKU_V1, pubId, skuSer, LocalConfigurationCodec.canonicalPublication(pub)),
+            ).readNativeCompanySku()
+            configure(LocalConfigurationRequestV1.InstallCompanySku(signed))
+            configure(LocalConfigurationRequestV1.ConfigureWarehouse(null, LocalWarehouseV1(wh, LocalNamesV1("Main WH", "المخزن الرئيسي"), true)))
+
+            val basisId = id(); val allocId = id()
+            configure(
+                LocalConfigurationRequestV1.ApproveReceiving(
+                    LocalReceivingApprovalV1(
+                        basisId, LocalBasisKindV1.OPENING, null, at, null,
+                        listOf(LocalApprovedStockLineV1(allocId, skuSer, wh, Quantity(each, 2, 0), money(20_000), false)),
+                    ),
+                ),
+            )
+
+            // Invalid plan: quantity=2 against a single serial ID/code in QUARANTINE.
+            val badBatchId = id()
+            val badReply = assertIs<MutationReply.Recorded>(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.PlanBatch(
+                            badBatchId, basisId, Revision(0),
+                            listOf(
+                                LocalBulkOpeningSliceInputV1(
+                                    id(), allocId, skuSer, wh, Quantity(each, 2, 0), money(20_000),
+                                    serialId = id(), serialCode = "SN-TWO-UNITS",
+                                    disposition = LocalReceiptDisposition.QUARANTINE,
+                                ),
+                            ),
+                            emptyList(), "synthetic.bad.serial.qty2",
+                        ),
+                    ),
+                ),
+            )
+            assertFalse(badReply.committed, "Quantity 2 on one serial must be refused during planning")
+            assertEquals(
+                LocalBulkOpeningRefusalV1.PLANNING_REJECTED,
+                assertIs<LocalBulkOpeningResultV1.Refused>(LocalBulkOpeningCodec.decodeResult(badReply.result)).reason,
+            )
+
+            // Corrected plan on the SAME basis: 2 x 1-unit slices with distinct serials MUST succeed!
+            val goodBatchId = id()
+            val ser1 = id(); val ser2 = id()
+            val goodReply = applied(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.PlanBatch(
+                            goodBatchId, basisId, Revision(0),
+                            listOf(
+                                LocalBulkOpeningSliceInputV1(
+                                    id(), allocId, skuSer, wh, Quantity(each, 1, 0), money(10_000),
+                                    serialId = ser1, serialCode = "SN-UNIT-1",
+                                    disposition = LocalReceiptDisposition.QUARANTINE,
+                                ),
+                                LocalBulkOpeningSliceInputV1(
+                                    id(), allocId, skuSer, wh, Quantity(each, 1, 0), money(10_000),
+                                    serialId = ser2, serialCode = "SN-UNIT-2",
+                                    disposition = LocalReceiptDisposition.QUARANTINE,
+                                ),
+                            ),
+                            emptyList(), "synthetic.good.serial.qty1",
+                        ),
+                    ),
+                ),
+            )
+            val planned = assertIs<LocalBulkOpeningResultV1.Recorded>(LocalBulkOpeningCodec.decodeResult(goodReply.result)).batch
+            val chunk0 = planned.chunks.single()
+            applied(
+                f.execute(
+                    LocalStockRelationalCommandsV2.opening(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            chunk0.chunkReceiptId, basisId, Revision(0),
+                            listOf(LocalStockItemVersion(skuSer, null)),
+                            chunk0.slices.map { s ->
+                                LocalGoodsReceiptLine(
+                                    id(), s.allocationId, s.sourceId, s.skuId, s.warehouseId,
+                                    s.quantity, null, s.lotId, s.expiresAt, s.disposition, checkNotNull(s.ownedValue),
+                                    s.serialId, s.serialCode,
+                                )
+                            },
+                            planned.reasonCode,
+                        ),
+                    ),
+                ),
+            )
+            val completed = applied(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.RecordChunkCommitted(goodBatchId, Revision(1), 0, chunk0.chunkReceiptId),
+                    ),
+                ),
+            )
+            assertEquals(
+                LocalBulkOpeningBatchStatusV1.COMPLETED,
+                assertIs<LocalBulkOpeningResultV1.Recorded>(LocalBulkOpeningCodec.decodeResult(completed.result)).batch.status,
+            )
+
+            f.reopen()
+            val costs = LocalStockQueries.decodeCosts(assertIs<ReadReply.Data>(f.read(LocalStockCommands.costs(skuSer))).payload).rows.single()
+            assertEquals(Quantity(each, 2, 0), costs.quantity)
+            assertEquals(money(20_000), costs.carryingValue)
+        } finally {
+            f.close()
+        }
+    }
+
+    @Serializable
+    private data class LegacyPr555BulkOpeningRecordWire(
+        val scope: BranchScope,
+        val batch: LocalBulkOpeningBatchV1,
+    )
+
+    /**
+     * Test-only PR #555 (`c34becf94`) bulk-opening command writer used exclusively to seed a real
+     * `#555`-format SQLite store (no conflicting-expiry check, no chunk receipt reservation claims)
+     * before upgrading onto 100% unmodified production handlers via `f.reopen()`.
+     */
+    private class LegacyPr555BulkOpeningWriter : MasterCommandHandler {
+        private val json = Json { encodeDefaults = true; explicitNulls = false }
+        override val key: CommandKey = LocalBulkOpeningCodec.COMMAND
+        override val writableKinds: Set<String> = setOf(LocalBulkOpeningCodec.KIND)
+        override val claimNamespaces: Set<String> = setOf(LocalBulkOpeningCodec.CLAIM_NAMESPACE)
+        override fun normalize(input: StoredBytes): StoredBytes = LocalBulkOpeningCodec.normalize(input)
+
+        override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedMutation {
+            val request = assertIs<LocalBulkOpeningRequestV1.PlanBatch>(LocalBulkOpeningCodec.decode(normalized))
+            val req = AuthorizationRequirement(
+                Permission(SecurityAction.INVENTORY_ADJUST, PermissionVerb.PERFORM),
+                context.scope,
+                ActionBinding(request.batchId, Revision(0), context.semanticDigest, context.operationId, "inventory.opening_batch.plan"),
+            )
+            val costReq = AuthorizationRequirement(
+                Permission(SecurityAction.INVENTORY_COST_READ, PermissionVerb.PERFORM),
+                context.scope,
+                checkNotNull(req.binding).copy(reasonCode = "inventory.opening_batch.cost_disclosure"),
+            )
+            val basisRow = checkNotNull(view.aggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.BASIS, request.basisId)))
+            val basisJson = basisRow.payload.copyBytes().decodeToString(throwOnInvalidSequence = true)
+            // Build ceilings directly from the single-line test opening basis matching #555's exact deterministic plan.
+            val slicesByAlloc = request.slices.groupBy { it.allocationId }
+            val ceilings = slicesByAlloc.map { (allocId, list) ->
+                val first = list.first()
+                OpeningAllocationCeiling(
+                    allocationId = allocId,
+                    skuId = first.skuId,
+                    warehouseId = first.warehouseId,
+                    maximumBaseQuantity = Quantity(first.quantity.unitId, list.sumOf { it.quantity.scaled }, first.quantity.scale),
+                    maximumOwnedValue = Money(Currency.EGP, list.sumOf { it.ownedValue.minor }),
+                    inspectionRequired = false,
+                )
+            }
+            check(basisJson.isNotEmpty())
+            val resources = buildSet {
+                add(RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, context.originalActorId))
+                add(RecoveryResourceKey(RecoveryResourceKind.STOCK, request.batchId))
+                add(RecoveryResourceKey(RecoveryResourceKind.PURCHASE_CUSTODY, request.batchId))
+                add(RecoveryResourceKey(RecoveryResourceKind.PO_ALLOWANCE, request.basisId))
+                for (slice in request.slices) {
+                    add(RecoveryResourceKey(RecoveryResourceKind.STOCK, slice.skuId))
+                    add(RecoveryResourceKey(RecoveryResourceKind.STOCK, slice.warehouseId))
+                    add(RecoveryResourceKey(RecoveryResourceKind.PO_ALLOWANCE, slice.allocationId))
+                }
+                for (zeroAlloc in request.explicitZeroAllocations) {
+                    add(RecoveryResourceKey(RecoveryResourceKind.PO_ALLOWANCE, zeroAlloc))
+                }
+            }
+            return object : PreparedMutation() {
+                override val requirement: AuthorizationRequirement = req
+                override val additionalRequirements: List<AuthorizationRequirement> = listOf(costReq)
+                override val allowsActionApproval: Boolean = false
+                override val affectedResources: Set<RecoveryResourceKey> = resources
+                override val recoveryHoldBarrierKinds: Set<RecoveryResourceKind> = setOf(
+                    RecoveryResourceKind.STOCK,
+                    RecoveryResourceKind.PO_ALLOWANCE,
+                    RecoveryResourceKind.PURCHASE_CUSTODY,
+                    RecoveryResourceKind.AUTHORIZATION,
+                )
+
+                override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome {
+                    val plan = assertIs<BulkOpeningPlanResult.Planned>(
+                        ResumableBulkOpeningPlanner.plan(
+                            batchId = request.batchId,
+                            scope = InventoryScope(context.scope.companyId, context.scope.branchId),
+                            basisId = request.basisId,
+                            basisRevision = request.expectedBasisRevision,
+                            ceilings = ceilings,
+                            positiveSlices = request.slices.map { it.toCountedSlice() },
+                            explicitZeroAllocations = request.explicitZeroAllocations.toSet(),
+                            existingStockSkuIds = emptySet(),
+                            resumeExistingBatch = false,
+                        ),
+                    ).plan
+                    val checkpoint = ResumableBulkOpeningPlanner.initialCheckpoint(plan)
+                    val inputBySource = request.slices.associateBy { it.sourceId }
+                    val chunks = plan.chunks.map { chunk ->
+                        LocalBulkOpeningChunkV1(
+                            chunkIndex = chunk.chunkIndex,
+                            chunkReceiptId = localBulkOpeningChunkReceiptId(request.batchId, chunk.chunkIndex),
+                            chunkDigest = chunk.chunkDigest,
+                            chunkTotalValue = chunk.chunkTotalValue,
+                            slices = chunk.slices.map { counted ->
+                                val raw = inputBySource.getValue(counted.sourceId)
+                                LocalBulkOpeningSliceViewV1(
+                                    sourceId = counted.sourceId,
+                                    allocationId = counted.allocationId,
+                                    skuId = counted.skuId,
+                                    warehouseId = counted.warehouseId,
+                                    quantity = counted.quantity,
+                                    ownedValue = counted.ownedValue,
+                                    lotId = counted.lotId,
+                                    expiresAt = raw.expiresAt,
+                                    serialId = counted.serialId,
+                                    serialCode = raw.serialCode,
+                                    disposition = raw.disposition,
+                                )
+                            },
+                        )
+                    }
+                    val batch = LocalBulkOpeningBatchV1(
+                        batchId = request.batchId,
+                        revision = Revision(1),
+                        basisId = request.basisId,
+                        basisRevision = request.expectedBasisRevision,
+                        reasonCode = request.reasonCode,
+                        planDigest = plan.planDigest,
+                        totalPositiveSlices = plan.totalPositiveSlices,
+                        totalOwnedValue = plan.totalOwnedValue,
+                        explicitZeroAllocations = plan.explicitZeroAllocations.sortedBy { it.value },
+                        chunks = chunks,
+                        committedChunks = emptyList(),
+                        status = if (checkpoint.isComplete) LocalBulkOpeningBatchStatusV1.COMPLETED else LocalBulkOpeningBatchStatusV1.IN_PROGRESS,
+                        plannedByActorId = context.originalActorId,
+                        plannedAt = recordedAt,
+                        updatedAt = recordedAt,
+                    )
+                    val recordPayload = StoredBytes(
+                        json.encodeToString(
+                            LegacyPr555BulkOpeningRecordWire.serializer(),
+                            LegacyPr555BulkOpeningRecordWire(context.scope, batch),
+                        ).encodeToByteArray(throwOnInvalidSequence = true),
+                    )
+                    val resultPayload = StoredBytes(
+                        json.encodeToString(
+                            LocalBulkOpeningResultV1.serializer(),
+                            LocalBulkOpeningResultV1.Recorded(batch),
+                        ).encodeToByteArray(throwOnInvalidSequence = true),
+                    )
+                    val claims = buildList {
+                        add(ClaimChange.Acquire(ClaimKey(LocalBulkOpeningCodec.CLAIM_NAMESPACE, "batch/${request.batchId.value}"), request.batchId))
+                        add(ClaimChange.Acquire(LocalStockStoreProfile.bulkOpeningBasisClaim(request.basisId), request.batchId))
+                        // Deliberately omits #557 bulkOpeningReceiptClaim, matching PR #555 (`c34becf94`) verbatim.
+                        for (chunk in chunks.drop(1)) {
+                            add(
+                                ClaimChange.Acquire(
+                                    LocalStockStoreProfile.bulkOpeningContinuationClaim(chunk.chunkReceiptId, request.basisId),
+                                    request.batchId,
+                                ),
+                            )
+                        }
+                    }
+                    return ProposedOutcome.Apply(
+                        resultPayload,
+                        listOf(
+                            AggregateChange(
+                                key = AggregateKey(LocalBulkOpeningCodec.KIND, request.batchId),
+                                expectedRevision = null,
+                                schema = LocalBulkOpeningCodec.SCHEMA,
+                                payload = recordPayload,
+                            ),
+                        ),
+                        claims,
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Regression for #141 Finding 1 (PR #555 -> #557 cold-upgrade compatibility):
+     * 1. Seeds an actual PR #555-format SQLite store containing a committed PlanBatch with two slices
+     *    of the same (SKU, lot) carrying different future expiries and NO receipts posted (plus a
+     *    separate valid multi-chunk #555 batch with Chunk 0 committed).
+     * 2. Cold-upgrades (`f.reopen()`) onto 100% unmodified production handlers -> succeeds OPERATIONAL.
+     * 3. Resumes Chunk 1 of the valid #555 batch cleanly on the upgraded Master.
+     * 4. Confirms a NEW live PlanBatch with conflicting future expiries on the same (SKU, lot) is
+     *    refused (PLANNING_REJECTED) without claiming its basis, while a corrected plan succeeds.
+     */
+    @Test
+    fun historicalPr555ConflictingExpiryPlanSurvivesColdUpgradeWhileNewLivePlansRefuse() = runBlocking {
+        val f = FinancialResolverNativeFixture(extraOwnerActions = setOf(SecurityAction.CATALOG_READ))
+        try {
+            f.install(
+                overrideCommands = { registry ->
+                    registry.commands.map { handler ->
+                        if (handler.key == LocalBulkOpeningCodec.COMMAND) LegacyPr555BulkOpeningWriter() else handler
+                    }
+                },
+            )
+            val at = UtcInstant.parseCanonical("2026-10-23T08:00:00Z")
+            val exp1 = UtcInstant.parseCanonical("2027-06-01T00:00:00Z")
+            val exp2 = UtcInstant.parseCanonical("2027-08-01T00:00:00Z")
+            val each = id(); val wh = id()
+            val skuLegacyConflict = id(); val skuLegacyResume = id(); val skuFresh = id(); val skuCompetingB = id()
+            val company = CompanyScope(f.scope.organizationId, f.scope.companyId)
+            suspend fun configure(request: LocalConfigurationRequestV1) =
+                applied(f.execute(MutationRequest(op(), LocalConfigurationProfile.COMMAND, LocalConfigurationCodec.encode(request))))
+
+            applied(f.execute(LocalStockRelationalCommandsV2.initializeFresh(op(), id(), "synthetic.pr555.upgrade")))
+
+            suspend fun installLotSku(skuId: DomainId, code: String) {
+                val productId = id(); val pubId = id()
+                val pub = LocalPublishedSkuV1(
+                    company, pubId, skuId, productId, Revision(1), Revision(1),
+                    LocalNamesV1("Lot SKU $code", "صنف $code"), code, emptyList(), each, 0,
+                    LocalTrackingV1.LOT, LocalFulfillmentV1.RETAIL, true, true, true, true, emptyList(),
+                    listOf(
+                        LocalPriceV1(
+                            id(), Revision(1), null, 0, Quantity(each, 1, 0), effectiveFrom = at,
+                            unitPrice = UnitPrice.parse(Currency.EGP, "50"), inclusion = TaxInclusion.EXCLUSIVE,
+                            tax = TaxSnapshot(id(), Revision(1), "EXEMPT", PercentageRate.parse("0")),
+                        ),
+                    ),
+                    unitDefinitions = listOf(CatalogUnit(each, Code.exact("EA"), UnitDimension.COUNT, 0)),
+                    returnPromise = LocalRetailReturnPromiseV1(
+                        id(), Revision(1), "SYNTHETIC", "Synthetic 14d", "وعد", changeOfMindReceiptWindowDays = 14,
+                    ),
+                    productDefinition = LocalPublishedProductV1(
+                        productId, Revision(0), LocalNamesV1("Lot Product $code", "منتج $code"),
+                        emptyList(), emptyList(), emptyList(), LocalProductStatusV1.ACTIVE,
+                    ),
+                    variantValues = emptyList(),
+                )
+                val signed = publish(
+                    f, CompanyBusinessPublicationProposal(company, CompanyBusinessPublicationKind.CATALOG_SKU_V1, pubId, skuId, LocalConfigurationCodec.canonicalPublication(pub)),
+                ).readNativeCompanySku()
+                configure(LocalConfigurationRequestV1.InstallCompanySku(signed))
+            }
+
+            installLotSku(skuLegacyConflict, "PR555-CONFLICT")
+            installLotSku(skuLegacyResume, "PR555-RESUME")
+            installLotSku(skuFresh, "PR557-FRESH")
+            installLotSku(skuCompetingB, "PR558-COMPETING-B")
+            configure(LocalConfigurationRequestV1.ConfigureWarehouse(null, LocalWarehouseV1(wh, LocalNamesV1("Main WH", "المخزن الرئيسي"), true)))
+
+            // 1. Seed PR #555 committed PlanBatch with conflicting future expiries on same (sku, lot) and NO receipts!
+            val legacyBasis = id(); val legacyAlloc = id(); val legacyBatch = id(); val sharedLot = id()
+            configure(
+                LocalConfigurationRequestV1.ApproveReceiving(
+                    LocalReceivingApprovalV1(
+                        legacyBasis, LocalBasisKindV1.OPENING, null, at, null,
+                        listOf(LocalApprovedStockLineV1(legacyAlloc, skuLegacyConflict, wh, Quantity(each, 2, 0), money(2_000), false)),
+                    ),
+                ),
+            )
+            applied(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.PlanBatch(
+                            legacyBatch, legacyBasis, Revision(0),
+                            listOf(
+                                LocalBulkOpeningSliceInputV1(id(), legacyAlloc, skuLegacyConflict, wh, Quantity(each, 1, 0), money(1_000), lotId = sharedLot, expiresAt = exp1),
+                                LocalBulkOpeningSliceInputV1(id(), legacyAlloc, skuLegacyConflict, wh, Quantity(each, 1, 0), money(1_000), lotId = sharedLot, expiresAt = exp2),
+                            ),
+                            emptyList(), "synthetic.pr555.conflict.plan",
+                        ),
+                    ),
+                ),
+            )
+
+            // 2. Also seed a valid 2-chunk PR #555 PlanBatch (no receipt-reservation claims) and commit Chunk 0 only.
+            val resumeBasis = id(); val resumeAlloc = id(); val resumeBatch = id()
+            configure(
+                LocalConfigurationRequestV1.ApproveReceiving(
+                    LocalReceivingApprovalV1(
+                        resumeBasis, LocalBasisKindV1.OPENING, null, at, null,
+                        listOf(LocalApprovedStockLineV1(resumeAlloc, skuLegacyResume, wh, Quantity(each, 17, 0), money(17_000), false)),
+                    ),
+                ),
+            )
+            val resumePlanReply = applied(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.PlanBatch(
+                            resumeBatch, resumeBasis, Revision(0),
+                            (1..17).map {
+                                LocalBulkOpeningSliceInputV1(id(), resumeAlloc, skuLegacyResume, wh, Quantity(each, 1, 0), money(1_000), lotId = id(), expiresAt = exp1)
+                            },
+                            emptyList(), "synthetic.pr555.resume.plan",
+                        ),
+                    ),
+                ),
+            )
+            val resumePlanned = assertIs<LocalBulkOpeningResultV1.Recorded>(LocalBulkOpeningCodec.decodeResult(resumePlanReply.result)).batch
+            val resumeChunk0 = resumePlanned.chunks[0]
+            val resumeChunk1 = resumePlanned.chunks[1]
+            applied(
+                f.execute(
+                    LocalStockRelationalCommandsV2.opening(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            resumeChunk0.chunkReceiptId, resumeBasis, Revision(0),
+                            listOf(LocalStockItemVersion(skuLegacyResume, null)),
+                            resumeChunk0.slices.map { s ->
+                                LocalGoodsReceiptLine(
+                                    id(), s.allocationId, s.sourceId, s.skuId, s.warehouseId,
+                                    s.quantity, null, s.lotId, s.expiresAt, s.disposition, checkNotNull(s.ownedValue),
+                                    s.serialId, s.serialCode,
+                                )
+                            },
+                            resumePlanned.reasonCode,
+                        ),
+                    ),
+                ),
+            )
+
+            // === COLD UPGRADE onto 100% unmodified production handlers ===
+            f.reopen()
+
+            // Verify the historical #555 conflicting-expiry plan (with 0 receipts) survived cold upgrade cleanly!
+            val upgradedConflict = LocalBulkOpeningCodec.decodePage(
+                assertIs<ReadReply.Data>(
+                    f.read(LocalBulkOpeningCodec.read(LocalBulkOpeningQueryV1(batchId = legacyBatch, includeCosts = true))),
+                ).payload,
+            ).items.single()
+            assertEquals(LocalBulkOpeningBatchStatusV1.IN_PROGRESS, upgradedConflict.status)
+            assertTrue(upgradedConflict.committedChunks.isEmpty())
+
+            // Regression (#141 Finding 1 after upgrade): an unrelated opening against competing Basis B
+            // for a fresh SKU MUST NOT consume an upgraded #555 batch's pending Chunk 0 or Chunk 1 receipt ID!
+            val competingBasisB = id(); val competingAllocB = id()
+            configure(
+                LocalConfigurationRequestV1.ApproveReceiving(
+                    LocalReceivingApprovalV1(
+                        competingBasisB, LocalBasisKindV1.OPENING, null, at, null,
+                        listOf(LocalApprovedStockLineV1(competingAllocB, skuCompetingB, wh, Quantity(each, 4, 0), money(4_000), false)),
+                    ),
+                ),
+            )
+            val stealLegacyChunk1Reply = assertIs<MutationReply.Recorded>(
+                f.execute(
+                    LocalStockRelationalCommandsV2.opening(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            resumeChunk1.chunkReceiptId, competingBasisB, Revision(0),
+                            listOf(LocalStockItemVersion(skuCompetingB, null)),
+                            listOf(
+                                LocalGoodsReceiptLine(
+                                    id(), competingAllocB, id(), skuCompetingB, wh, Quantity(each, 1, 0),
+                                    null, id(), exp1, LocalReceiptDisposition.RELEASED, money(1_000),
+                                ),
+                            ),
+                            "synthetic.steal.legacy.chunk1",
+                        ),
+                    ),
+                ),
+            )
+            assertFalse(stealLegacyChunk1Reply.committed, "Basis B must not consume upgraded #555 batch's pending Chunk 1 receipt ID")
+            assertEquals("stock.source_already_used", stealLegacyChunk1Reply.code)
+            val stealLegacyChunk0Reply = assertIs<MutationReply.Recorded>(
+                f.execute(
+                    LocalStockRelationalCommandsV2.opening(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            upgradedConflict.chunks[0].chunkReceiptId, competingBasisB, Revision(0),
+                            listOf(LocalStockItemVersion(skuCompetingB, null)),
+                            listOf(
+                                LocalGoodsReceiptLine(
+                                    id(), competingAllocB, id(), skuCompetingB, wh, Quantity(each, 1, 0),
+                                    null, id(), exp1, LocalReceiptDisposition.RELEASED, money(1_000),
+                                ),
+                            ),
+                            "synthetic.steal.legacy.chunk0",
+                        ),
+                    ),
+                ),
+            )
+            assertFalse(stealLegacyChunk0Reply.committed, "Basis B must not consume upgraded #555 batch's pending Chunk 0 receipt ID")
+            assertEquals("stock.source_already_used", stealLegacyChunk0Reply.code)
+            assertNull(
+                LocalStockQueries.decodeQuantities(assertIs<ReadReply.Data>(f.read(LocalStockCommands.quantities(skuCompetingB))).payload).itemStorageRevision,
+                "Refused competing Basis B receipts must leave skuCompetingB untouched",
+            )
+
+            // Verify the valid #555 2-chunk batch checkpoints Chunk 0 and completes Chunk 1 after upgrade!
+            applied(f.execute(LocalBulkOpeningCodec.command(op(), LocalBulkOpeningRequestV1.RecordChunkCommitted(resumeBatch, Revision(1), 0, resumeChunk0.chunkReceiptId))))
+            val resumeSkuRev = checkNotNull(
+                LocalStockQueries.decodeQuantities(assertIs<ReadReply.Data>(f.read(LocalStockCommands.quantities(skuLegacyResume))).payload).itemStorageRevision,
+            )
+            applied(
+                f.execute(
+                    LocalStockRelationalCommandsV2.opening(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            resumeChunk1.chunkReceiptId, resumeBasis, Revision(0),
+                            listOf(LocalStockItemVersion(skuLegacyResume, resumeSkuRev)),
+                            resumeChunk1.slices.map { s ->
+                                LocalGoodsReceiptLine(
+                                    id(), s.allocationId, s.sourceId, s.skuId, s.warehouseId,
+                                    s.quantity, null, s.lotId, s.expiresAt, s.disposition, checkNotNull(s.ownedValue),
+                                    s.serialId, s.serialCode,
+                                )
+                            },
+                            resumePlanned.reasonCode,
+                        ),
+                    ),
+                ),
+            )
+            val resumeCompleted = applied(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.RecordChunkCommitted(resumeBatch, Revision(2), 1, resumeChunk1.chunkReceiptId),
+                    ),
+                ),
+            )
+            assertEquals(
+                LocalBulkOpeningBatchStatusV1.COMPLETED,
+                assertIs<LocalBulkOpeningResultV1.Recorded>(LocalBulkOpeningCodec.decodeResult(resumeCompleted.result)).batch.status,
+            )
+
+            // Verify NEW live conflicting-expiry plans are STILL strictly refused without claiming the basis!
+            val freshBasis = id(); val freshAlloc = id(); val freshLot = id()
+            configure(
+                LocalConfigurationRequestV1.ApproveReceiving(
+                    LocalReceivingApprovalV1(
+                        freshBasis, LocalBasisKindV1.OPENING, null, at, null,
+                        listOf(LocalApprovedStockLineV1(freshAlloc, skuFresh, wh, Quantity(each, 2, 0), money(2_000), false)),
+                    ),
+                ),
+            )
+            val liveConflictReply = assertIs<MutationReply.Recorded>(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.PlanBatch(
+                            id(), freshBasis, Revision(0),
+                            listOf(
+                                LocalBulkOpeningSliceInputV1(id(), freshAlloc, skuFresh, wh, Quantity(each, 1, 0), money(1_000), lotId = freshLot, expiresAt = exp1),
+                                LocalBulkOpeningSliceInputV1(id(), freshAlloc, skuFresh, wh, Quantity(each, 1, 0), money(1_000), lotId = freshLot, expiresAt = exp2),
+                            ),
+                            emptyList(), "synthetic.live.conflict.refused",
+                        ),
+                    ),
+                ),
+            )
+            assertFalse(liveConflictReply.committed)
+            assertEquals(
+                LocalBulkOpeningRefusalV1.PLANNING_REJECTED,
+                assertIs<LocalBulkOpeningResultV1.Refused>(LocalBulkOpeningCodec.decodeResult(liveConflictReply.result)).reason,
+            )
+            // Corrected plan on the same fresh basis succeeds!
+            applied(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.PlanBatch(
+                            id(), freshBasis, Revision(0),
+                            listOf(
+                                LocalBulkOpeningSliceInputV1(id(), freshAlloc, skuFresh, wh, Quantity(each, 2, 0), money(2_000), lotId = freshLot, expiresAt = exp1),
+                            ),
+                            emptyList(), "synthetic.live.corrected",
+                        ),
+                    ),
+                ),
+            )
+
+            // Second cold reopen confirms both historical #555 records, refused competing Basis B attempts, and new commits replay cleanly!
+            f.reopen()
+            val resumeCosts = LocalStockQueries.decodeCosts(assertIs<ReadReply.Data>(f.read(LocalStockCommands.costs(skuLegacyResume))).payload).rows.single()
+            assertEquals(Quantity(each, 17, 0), resumeCosts.quantity)
+            assertEquals(money(17_000), resumeCosts.carryingValue)
+            assertNull(
+                LocalStockQueries.decodeQuantities(assertIs<ReadReply.Data>(f.read(LocalStockCommands.quantities(skuCompetingB))).payload).itemStorageRevision,
+                "Refused competing Basis B must still have zero stock after second cold reopen",
+            )
+        } finally {
+            f.close()
+        }
+    }
+
+    /**
+     * Regression for #141 Finding 2 (unpriced-arrival source conflict during bulk opening planning):
+     * 1. Records a genuine V2 unpriced arrival permanently claiming `heldArrivalSourceId`.
+     * 2. Attempts to plan a bulk opening batch on a fresh unused basis for a different fresh SKU
+     *    reusing `heldArrivalSourceId` -> MUST be refused (`PLANNING_REJECTED`) BEFORE claiming the basis.
+     * 3. Plans a corrected batch on the EXACT SAME basis with a fresh `sourceId`, posts Chunk 0,
+     *    confirms checkpoint to COMPLETED, and verifies clean cold reopen (`f.reopen()`).
+     */
+    @Test
+    fun unpricedArrivalSourceConflictIsRefusedBeforeClaimingOpeningBasis() = runBlocking {
+        val f = FinancialResolverNativeFixture(
+            extraOwnerActions = setOf(SecurityAction.PURCHASING_APPROVE, SecurityAction.CATALOG_READ),
+        )
+        try {
+            f.install()
+            val at = UtcInstant.parseCanonical("2026-10-23T08:00:00Z")
+            val each = id(); val wh = id(); val supplierId = id()
+            val skuArrival = id(); val productArrival = id(); val skuArrivalPubId = id()
+            val skuFreshOpen = id(); val productFreshOpen = id(); val skuFreshOpenPubId = id()
+            val catalogId = id(); val catalogReleasePubId = id()
+            val company = CompanyScope(f.scope.organizationId, f.scope.companyId)
+            suspend fun configure(request: LocalConfigurationRequestV1) =
+                applied(f.execute(MutationRequest(op(), LocalConfigurationProfile.COMMAND, LocalConfigurationCodec.encode(request))))
+
+            applied(f.execute(LocalStockRelationalCommandsV2.initializeFresh(op(), id(), "synthetic.arrival.conflict.141")))
+
+            fun buildPublishedSku(skuId: DomainId, productId: DomainId, pubId: DomainId, code: String): LocalPublishedSkuV1 =
+                LocalPublishedSkuV1(
+                    company, pubId, skuId, productId, Revision(1), Revision(1),
+                    LocalNamesV1("SKU $code", "صنف $code"), code, emptyList(), each, 0,
+                    LocalTrackingV1.QUANTITY, LocalFulfillmentV1.RETAIL, false, true, true, true, emptyList(),
+                    listOf(
+                        LocalPriceV1(
+                            id(), Revision(1), null, 0, Quantity(each, 1, 0), effectiveFrom = at,
+                            unitPrice = UnitPrice.parse(Currency.EGP, "50"), inclusion = TaxInclusion.EXCLUSIVE,
+                            tax = TaxSnapshot(id(), Revision(1), "EXEMPT", PercentageRate.parse("0")),
+                        ),
+                    ),
+                    unitDefinitions = listOf(CatalogUnit(each, Code.exact("EA"), UnitDimension.COUNT, 0)),
+                    returnPromise = LocalRetailReturnPromiseV1(
+                        id(), Revision(1), "SYNTHETIC", "Synthetic 14d", "وعد", changeOfMindReceiptWindowDays = 14,
+                    ),
+                    productDefinition = LocalPublishedProductV1(
+                        productId, Revision(0), LocalNamesV1("Product $code", "منتج $code"),
+                        emptyList(), emptyList(), emptyList(), LocalProductStatusV1.ACTIVE,
+                    ),
+                    variantValues = emptyList(),
+                )
+
+            val arrDef = buildPublishedSku(skuArrival, productArrival, skuArrivalPubId, "ARR-141")
+            val arrBytes = LocalConfigurationCodec.canonicalPublication(arrDef)
+            val arrDigest = sha256(arrBytes)
+            val signedArrSku = publish(
+                f, CompanyBusinessPublicationProposal(company, CompanyBusinessPublicationKind.CATALOG_SKU_V1, skuArrivalPubId, skuArrival, arrBytes),
+            ).readNativeCompanySku()
+            val openDef = buildPublishedSku(skuFreshOpen, productFreshOpen, skuFreshOpenPubId, "OPEN-141")
+            val signedOpenSku = publish(
+                f, CompanyBusinessPublicationProposal(company, CompanyBusinessPublicationKind.CATALOG_SKU_V1, skuFreshOpenPubId, skuFreshOpen, LocalConfigurationCodec.canonicalPublication(openDef)),
+            ).readNativeCompanySku()
+            val releaseDef = LocalPublishedCatalogReleaseV1(
+                company = company,
+                catalogId = catalogId,
+                publicationId = catalogReleasePubId,
+                revision = Revision(0),
+                previous = null,
+                members = listOf(
+                    LocalCatalogReleaseMemberV1(skuArrivalPubId, arrDigest, skuArrival, Revision(1), productArrival, Revision(0)),
+                ),
+            )
+            val signedRelease = publish(
+                f,
+                CompanyBusinessPublicationProposal(
+                    company,
+                    CompanyBusinessPublicationKind.CATALOG_RELEASE_V1,
+                    releaseDef.publicationId,
+                    releaseDef.catalogId,
+                    LocalCatalogReleaseCodecV1.canonicalPublication(releaseDef),
+                ),
+            ).readNativeCatalogRelease()
+
+            configure(LocalConfigurationRequestV1.InstallCompanySku(signedArrSku))
+            configure(LocalConfigurationRequestV1.InstallCompanySku(signedOpenSku))
+            applied(f.execute(LocalCatalogReleaseCodecV1.activate(op(), LocalActivateCatalogReleaseV1(signedRelease, null))))
+            configure(LocalConfigurationRequestV1.ConfigureWarehouse(null, LocalWarehouseV1(wh, LocalNamesV1("Main WH", "المخزن الرئيسي"), true)))
+            configure(LocalConfigurationRequestV1.ConfigureSupplier(null, LocalSupplierV1(supplierId, LocalNamesV1("Arrival Sup", "مورد وصول"), true)))
+
+            // Publish & activate signed purchasing policy allowing V2 unpriced arrival RECORD.
+            val catalogRef = PurchasingCatalogReferenceV1(catalogReleasePubId, Revision(0))
+            val skuRef = PurchasingSkuReferenceV1(skuArrival, Revision(1), productArrival, Revision(0), catalogRef)
+            val selection = PurchasingSelectionV1(
+                listOf(PurchasingSupplierReferenceV1(supplierId, Revision(1))),
+                PurchasingProductSelectionV1(listOf(skuRef), emptyList()),
+            )
+            val retentionClass = PurchasingRetentionClassV1(
+                classId = id(),
+                revision = Revision(1),
+                minimumRetentionSeconds = 31_536_000L,
+                obligations = listOf(PurchasingRetentionObligationV1.SUPPLIER_CLAIM),
+            )
+            val recordGrant = PurchasingAuthorityGrantV1.PolicyPublish(
+                id(), listOf(f.scope.branchId), PurchasingRuleActionV1.ARRIVAL_RECORD, selection, PurchasingLimitsV1.NoMonetaryEffect,
+            )
+            val noEvidence = PurchasingEvidenceRuleV1(
+                PurchasingEvidenceDecisionV1.NOT_REQUIRED,
+                listOf(PurchasingEvidencePurposeV1.SUPPLIER_DELIVERY),
+                listOf(PurchasingEvidenceMediaV1.PDF),
+                0, 1, retentionClass.classId, retentionClass.revision,
+            )
+            val recordRuleDef = PurchasingPolicyRuleV1(
+                id(), recordGrant.grantId, PurchasingRuleActionV1.ARRIVAL_RECORD, selection,
+                PurchasingLimitsV1.NoMonetaryEffect, noEvidence,
+                PurchasingApprovalRouteV1.Direct(PurchasingActorSelectionV1.CurrentBranchGrantees),
+                PurchasingAcquisitionProfileV1.NOT_APPLICABLE,
+            )
+            val policyProposal = LocalCompanyPolicyProposal(
+                expectedPredecessor = null,
+                validity = PurchasingValidityV1(UtcInstant.parseCanonical("2026-01-01T00:00:00Z"), null),
+                grants = listOf(recordGrant),
+                retentionClasses = listOf(retentionClass),
+                rules = listOf(recordRuleDef),
+            )
+            val policyPrepared = assertIs<LocalCompanyAuthorityResult.Value<LocalCompanyPolicyAction>>(
+                f.purchasingPolicies.prepare(policyProposal),
+            ).value
+            val policyPub = assertIs<LocalCompanyAuthorityResult.Value<LocalCompanyPolicyPublication>>(
+                f.purchasingPolicies.approve(policyPrepared, "head.one", "synthetic-head-pass-2026".toCharArray()),
+            ).value
+            val policyHex = policyPub.copyWireBytes().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+            applied(f.execute(LocalPurchasingPolicyCodecV1.activate(op(), LocalActivatePurchasingPolicyV1(null, policyHex))))
+
+            // Record genuine V2 unpriced arrival holding `heldArrivalSourceId`.
+            val heldArrivalSourceId = id()
+            val v2Source = LocalUnpricedArrivalCommandsV2.decodeSource(
+                assertIs<ReadReply.Data>(
+                    f.read(LocalUnpricedArrivalCommandsV2.source(LocalArrivalSourceQueryV2(LocalArrivalSourceKindV1.SUPPLIER, id = supplierId, supplierId = supplierId, action = LocalArrivalActionV1.RECORD, skuIds = listOf(skuArrival)))),
+                ).payload,
+            )
+            val v2Purchasing = assertNotNull(v2Source.purchasing)
+            val v2RecordRule = v2Purchasing.rules.single { it.action == LocalArrivalActionV1.RECORD }
+            val itemSel = LocalUnpricedArrivalCommandsV2.decodeSource(
+                assertIs<ReadReply.Data>(f.read(LocalUnpricedArrivalCommandsV2.source(LocalArrivalSourceQueryV2(LocalArrivalSourceKindV1.ITEM, id = skuArrival)))).payload,
+            ).items!!.single().selection
+            val whSel = LocalUnpricedArrivalCommandsV2.decodeSource(
+                assertIs<ReadReply.Data>(f.read(LocalUnpricedArrivalCommandsV2.source(LocalArrivalSourceQueryV2(LocalArrivalSourceKindV1.WAREHOUSE, id = wh)))).payload,
+            ).warehouses!!.single().selection
+            applied(
+                f.execute(
+                    LocalUnpricedArrivalCommandsV2.record(
+                        op(),
+                        LocalRecordUnpricedArrivalV2(
+                            arrivalId = id(),
+                            supplierId = supplierId,
+                            expectedSupplierRevision = Revision(1),
+                            expectedRequesterPolicyRevision = v2Source.requesterPolicyRevision,
+                            supplierDeliveryReference = "DN-141-ARR-CONFLICT",
+                            items = listOf(itemSel),
+                            warehouses = listOf(whSel),
+                            lines = listOf(
+                                LocalArrivalLineV2(
+                                    lineId = id(),
+                                    sourceId = heldArrivalSourceId,
+                                    custodyUnitId = id(),
+                                    skuId = skuArrival,
+                                    warehouseId = wh,
+                                    baseQuantity = Quantity(each, 3, 0),
+                                ),
+                            ),
+                            evidence = LocalArrivalEvidenceSelectionV2(
+                                observationReference = "obs.141.arr.source",
+                                policy = v2Purchasing.policy,
+                                catalog = v2Purchasing.catalog,
+                                ruleId = v2RecordRule.ruleId,
+                                documents = emptyList(),
+                                retention = v2RecordRule.retention,
+                            ),
+                            reasonCode = "arrival.record",
+                        ),
+                    ),
+                ),
+            )
+
+            // Approve a fresh unused opening basis for DIFFERENT fresh SKU `skuFreshOpen`.
+            val openBasisId = id(); val openAllocId = id()
+            configure(
+                LocalConfigurationRequestV1.ApproveReceiving(
+                    LocalReceivingApprovalV1(
+                        openBasisId, LocalBasisKindV1.OPENING, null, at, null,
+                        listOf(LocalApprovedStockLineV1(openAllocId, skuFreshOpen, wh, Quantity(each, 5, 0), money(5_000), false)),
+                    ),
+                ),
+            )
+
+            // Conflicting PlanBatch reusing `heldArrivalSourceId` MUST refuse BEFORE claiming `openBasisId`!
+            val badBatchId = id()
+            val badPlanReply = assertIs<MutationReply.Recorded>(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.PlanBatch(
+                            badBatchId, openBasisId, Revision(0),
+                            listOf(LocalBulkOpeningSliceInputV1(heldArrivalSourceId, openAllocId, skuFreshOpen, wh, Quantity(each, 5, 0), money(5_000))),
+                            emptyList(), "synthetic.bad.arrival.source",
+                        ),
+                    ),
+                ),
+            )
+            assertFalse(badPlanReply.committed, "Opening plan reusing an unpriced-arrival sourceId must be refused")
+            assertEquals(
+                LocalBulkOpeningRefusalV1.PLANNING_REJECTED,
+                assertIs<LocalBulkOpeningResultV1.Refused>(LocalBulkOpeningCodec.decodeResult(badPlanReply.result)).reason,
+            )
+
+            // Basis `openBasisId` remained free -> commit valid PlanBatch with fresh `freshSourceId`!
+            val goodBatchId = id()
+            val freshSourceId = id()
+            val goodPlanReply = applied(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.PlanBatch(
+                            goodBatchId, openBasisId, Revision(0),
+                            listOf(LocalBulkOpeningSliceInputV1(freshSourceId, openAllocId, skuFreshOpen, wh, Quantity(each, 5, 0), money(5_000))),
+                            emptyList(), "synthetic.good.fresh.source",
+                        ),
+                    ),
+                ),
+            )
+            val planned = assertIs<LocalBulkOpeningResultV1.Recorded>(LocalBulkOpeningCodec.decodeResult(goodPlanReply.result)).batch
+            val chunk0 = planned.chunks.single()
+
+            // Reverse order (#141 Finding 2 — Plan -> Arrival before Chunk 0):
+            // A valid V2 unpriced arrival on a different SKU trying to claim `freshSourceId` AFTER
+            // PlanBatch committed and BEFORE Chunk 0 posts MUST be refused (`arrival.source_already_used`),
+            // and the refusal MUST survive cold reopen before Chunk 0 is posted!
+            val stealSourceArrivalReply = assertIs<MutationReply.Recorded>(
+                f.execute(
+                    LocalUnpricedArrivalCommandsV2.record(
+                        op(),
+                        LocalRecordUnpricedArrivalV2(
+                            arrivalId = id(),
+                            supplierId = supplierId,
+                            expectedSupplierRevision = Revision(1),
+                            expectedRequesterPolicyRevision = v2Source.requesterPolicyRevision,
+                            supplierDeliveryReference = "DN-141-STEAL-PLANNED-SOURCE",
+                            items = listOf(itemSel),
+                            warehouses = listOf(whSel),
+                            lines = listOf(
+                                LocalArrivalLineV2(
+                                    lineId = id(),
+                                    sourceId = freshSourceId,
+                                    custodyUnitId = id(),
+                                    skuId = skuArrival,
+                                    warehouseId = wh,
+                                    baseQuantity = Quantity(each, 2, 0),
+                                ),
+                            ),
+                            evidence = LocalArrivalEvidenceSelectionV2(
+                                observationReference = "obs.141.steal.planned.source",
+                                policy = v2Purchasing.policy,
+                                catalog = v2Purchasing.catalog,
+                                ruleId = v2RecordRule.ruleId,
+                                documents = emptyList(),
+                                retention = v2RecordRule.retention,
+                            ),
+                            reasonCode = "arrival.record",
+                        ),
+                    ),
+                ),
+            )
+            assertFalse(stealSourceArrivalReply.committed, "V2 unpriced arrival must not claim a planned opening slice sourceId")
+            assertEquals("arrival.source_already_used", stealSourceArrivalReply.code)
+
+            // Cold reopen BETWEEN PlanBatch (+ refused arrival) and Chunk 0 receipt!
+            f.reopen()
+
+            // Now Chunk 0 MUST still post cleanly using `freshSourceId` and complete to COMPLETED!
+            applied(
+                f.execute(
+                    LocalStockRelationalCommandsV2.opening(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            chunk0.chunkReceiptId, openBasisId, Revision(0),
+                            listOf(LocalStockItemVersion(skuFreshOpen, null)),
+                            chunk0.slices.map { s ->
+                                LocalGoodsReceiptLine(
+                                    id(), s.allocationId, s.sourceId, s.skuId, s.warehouseId,
+                                    s.quantity, null, s.lotId, s.expiresAt, s.disposition, checkNotNull(s.ownedValue),
+                                    s.serialId, s.serialCode,
+                                )
+                            },
+                            planned.reasonCode,
+                        ),
+                    ),
+                ),
+            )
+            val completed = applied(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.RecordChunkCommitted(goodBatchId, Revision(1), 0, chunk0.chunkReceiptId),
+                    ),
+                ),
+            )
+            assertEquals(
+                LocalBulkOpeningBatchStatusV1.COMPLETED,
+                assertIs<LocalBulkOpeningResultV1.Recorded>(LocalBulkOpeningCodec.decodeResult(completed.result)).batch.status,
+            )
+
+            f.reopen()
+            val openCosts = LocalStockQueries.decodeCosts(assertIs<ReadReply.Data>(f.read(LocalStockCommands.costs(skuFreshOpen))).payload).rows.single()
+            assertEquals(Quantity(each, 5, 0), openCosts.quantity)
+            assertEquals(money(5_000), openCosts.carryingValue)
+        } finally {
+            f.close()
+        }
+    }
+
+    /**
+     * Regression for #141 Finding 1 (cold-upgrade replay of genuine PR #556 competing-batch refusal):
+     * 1. Seeds a PR #556 store with two planned batches A and B (no `receipt/` reservation claims).
+     * 2. Records a genuine #556 stock refusal where Batch B submits an opening using Batch A's
+     *    pending Chunk 0 receipt ID and #556 records `stock.basis_unavailable` via chunk checking.
+     * 3. Cold-upgrades (`f.reopen()`) onto 100% unmodified production handlers -> MUST open
+     *    OPERATIONAL, verifying the historical #556 `BASIS_UNAVAILABLE` refusal cleanly.
+     * 4. After upgrade, verifies a new attempt by Batch B using Batch A's pending Chunk 0 receipt ID
+     *    refuses with `stock.source_already_used`, and both Batch A and Batch B complete cleanly
+     *    across a second cold reopen.
+     */
+    @Test
+    fun historicalPr556CompetingBatchBasisUnavailableRefusalReplaysCleanlyAfterUpgrade() = runBlocking {
+        val f = FinancialResolverNativeFixture(extraOwnerActions = setOf(SecurityAction.CATALOG_READ))
+        try {
+            var legacyBatchAReceiptId: DomainId? = null
+            f.install(
+                overrideCommands = { registry ->
+                    registry.commands.map { handler ->
+                        when (handler.key) {
+                            LocalBulkOpeningCodec.COMMAND -> LegacyPr555BulkOpeningWriter()
+                            LocalStockRelationalProfileV2.COMMAND -> {
+                                val streaming = handler as MasterStreamingCommandHandler
+                                object : MasterStreamingCommandHandler {
+                                    override val key: CommandKey = streaming.key
+                                    override val writableKinds: Set<String> = streaming.writableKinds
+                                    override val claimNamespaces: Set<String> = streaming.claimNamespaces
+                                    override fun normalize(input: StoredBytes): StoredBytes = streaming.normalize(input)
+                                    override suspend fun prepare(
+                                        normalized: StoredBytes,
+                                        view: CommandReadView,
+                                        context: CommandContext,
+                                    ): PreparedStreamingMutation {
+                                        val inner = streaming.prepare(normalized, view, context)
+                                        val decoded = LocalStockRelationalCommandsV2.decode(normalized)
+                                        return object : PreparedStreamingMutation() {
+                                            override val requirement: AuthorizationRequirement = inner.requirement
+                                            override val additionalRequirements: List<AuthorizationRequirement> = inner.additionalRequirements
+                                            override val affectedResources: Set<RecoveryResourceKey> = inner.affectedResources
+                                            override val recoveryHoldBarrierKinds: Set<RecoveryResourceKind> = inner.recoveryHoldBarrierKinds
+                                            override val allowsActionApproval: Boolean = inner.allowsActionApproval
+                                            override val actionApprovalBusinessAttribution: ActionApprovalBusinessAttributionSupport = inner.actionApprovalBusinessAttribution
+                                            override val admissionRestriction: PreparedMutationAdmissionRestriction? = inner.admissionRestriction
+                                            override suspend fun propose(
+                                                authorization: AuthorizedAction,
+                                                recordedAt: UtcInstant,
+                                                sink: StreamedCommandSink,
+                                            ): StreamedMutationDecision {
+                                                // Emulate exact PR #556 order: before #557 added
+                                                // bulkOpeningDocumentReservationRefusal, an opening on Batch B
+                                                // carrying Batch A's pending receipt ID recorded BASIS_UNAVAILABLE.
+                                                if (decoded is LocalStockRelationalCommand.Receive &&
+                                                    decoded.opening &&
+                                                    decoded.request.receiptId == legacyBatchAReceiptId
+                                                ) {
+                                                    return StreamedMutationDecision.Reject(
+                                                        "stock.basis_unavailable",
+                                                        LocalStockCommandCodec.result(
+                                                            LocalStockResult(
+                                                                LocalStockResultKind.REJECTED,
+                                                                decoded.request.receiptId,
+                                                                emptyList(),
+                                                                LocalStockFailure.BASIS_UNAVAILABLE,
+                                                            ),
+                                                        ),
+                                                    )
+                                                }
+                                                return inner.propose(authorization, recordedAt, sink)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            else -> handler
+                        }
+                    }
+                },
+            )
+            val at = UtcInstant.parseCanonical("2026-10-23T08:00:00Z")
+            val each = id(); val wh = id()
+            val skuA = id(); val skuB = id()
+            val company = CompanyScope(f.scope.organizationId, f.scope.companyId)
+            suspend fun configure(request: LocalConfigurationRequestV1) =
+                applied(f.execute(MutationRequest(op(), LocalConfigurationProfile.COMMAND, LocalConfigurationCodec.encode(request))))
+
+            applied(f.execute(LocalStockRelationalCommandsV2.initializeFresh(op(), id(), "synthetic.pr556.replay.141")))
+
+            suspend fun installQtySku(skuId: DomainId, code: String) {
+                val productId = id(); val pubId = id()
+                val pub = LocalPublishedSkuV1(
+                    company, pubId, skuId, productId, Revision(1), Revision(1),
+                    LocalNamesV1("SKU $code", "صنف $code"), code, emptyList(), each, 0,
+                    LocalTrackingV1.QUANTITY, LocalFulfillmentV1.RETAIL, false, true, true, true, emptyList(),
+                    listOf(
+                        LocalPriceV1(
+                            id(), Revision(1), null, 0, Quantity(each, 1, 0), effectiveFrom = at,
+                            unitPrice = UnitPrice.parse(Currency.EGP, "50"), inclusion = TaxInclusion.EXCLUSIVE,
+                            tax = TaxSnapshot(id(), Revision(1), "EXEMPT", PercentageRate.parse("0")),
+                        ),
+                    ),
+                    unitDefinitions = listOf(CatalogUnit(each, Code.exact("EA"), UnitDimension.COUNT, 0)),
+                    returnPromise = LocalRetailReturnPromiseV1(
+                        id(), Revision(1), "SYNTHETIC", "Synthetic 14d", "وعد", changeOfMindReceiptWindowDays = 14,
+                    ),
+                    productDefinition = LocalPublishedProductV1(
+                        productId, Revision(0), LocalNamesV1("Product $code", "منتج $code"),
+                        emptyList(), emptyList(), emptyList(), LocalProductStatusV1.ACTIVE,
+                    ),
+                    variantValues = emptyList(),
+                )
+                val signed = publish(
+                    f, CompanyBusinessPublicationProposal(company, CompanyBusinessPublicationKind.CATALOG_SKU_V1, pubId, skuId, LocalConfigurationCodec.canonicalPublication(pub)),
+                ).readNativeCompanySku()
+                configure(LocalConfigurationRequestV1.InstallCompanySku(signed))
+            }
+
+            installQtySku(skuA, "PR556-A")
+            installQtySku(skuB, "PR556-B")
+            configure(LocalConfigurationRequestV1.ConfigureWarehouse(null, LocalWarehouseV1(wh, LocalNamesV1("Main WH", "المخزن الرئيسي"), true)))
+
+            val basisA = id(); val allocA = id(); val batchA = id()
+            val basisB = id(); val allocB = id(); val batchB = id()
+            configure(
+                LocalConfigurationRequestV1.ApproveReceiving(
+                    LocalReceivingApprovalV1(
+                        basisA, LocalBasisKindV1.OPENING, null, at, null,
+                        listOf(LocalApprovedStockLineV1(allocA, skuA, wh, Quantity(each, 3, 0), money(3_000), false)),
+                    ),
+                ),
+            )
+            configure(
+                LocalConfigurationRequestV1.ApproveReceiving(
+                    LocalReceivingApprovalV1(
+                        basisB, LocalBasisKindV1.OPENING, null, at, null,
+                        listOf(LocalApprovedStockLineV1(allocB, skuB, wh, Quantity(each, 4, 0), money(4_000), false)),
+                    ),
+                ),
+            )
+
+            // Plan both #556 batches (no `receipt/` reservation claims).
+            val plannedA = assertIs<LocalBulkOpeningResultV1.Recorded>(
+                LocalBulkOpeningCodec.decodeResult(
+                    applied(
+                        f.execute(
+                            LocalBulkOpeningCodec.command(
+                                op(),
+                                LocalBulkOpeningRequestV1.PlanBatch(
+                                    batchA, basisA, Revision(0),
+                                    listOf(LocalBulkOpeningSliceInputV1(id(), allocA, skuA, wh, Quantity(each, 3, 0), money(3_000))),
+                                    emptyList(), "synthetic.pr556.batch.a",
+                                ),
+                            ),
+                        ),
+                    ).result,
+                ),
+            ).batch
+            val plannedB = assertIs<LocalBulkOpeningResultV1.Recorded>(
+                LocalBulkOpeningCodec.decodeResult(
+                    applied(
+                        f.execute(
+                            LocalBulkOpeningCodec.command(
+                                op(),
+                                LocalBulkOpeningRequestV1.PlanBatch(
+                                    batchB, basisB, Revision(0),
+                                    listOf(LocalBulkOpeningSliceInputV1(id(), allocB, skuB, wh, Quantity(each, 4, 0), money(4_000))),
+                                    emptyList(), "synthetic.pr556.batch.b",
+                                ),
+                            ),
+                        ),
+                    ).result,
+                ),
+            ).batch
+            val chunkA0 = plannedA.chunks.single()
+            val chunkB0 = plannedB.chunks.single()
+            legacyBatchAReceiptId = chunkA0.chunkReceiptId
+
+            // Record genuine #556 refusal: Batch B submits an opening using Batch A's pending receipt ID
+            // -> #556 records BASIS_UNAVAILABLE!
+            val legacyRefusal = assertIs<MutationReply.Recorded>(
+                f.execute(
+                    LocalStockRelationalCommandsV2.opening(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            chunkA0.chunkReceiptId, basisB, Revision(0),
+                            listOf(LocalStockItemVersion(skuB, null)),
+                            chunkB0.slices.map { s ->
+                                LocalGoodsReceiptLine(
+                                    id(), s.allocationId, s.sourceId, s.skuId, s.warehouseId,
+                                    s.quantity, null, s.lotId, s.expiresAt, s.disposition, checkNotNull(s.ownedValue),
+                                    s.serialId, s.serialCode,
+                                )
+                            },
+                            plannedB.reasonCode,
+                        ),
+                    ),
+                ),
+            )
+            assertFalse(legacyRefusal.committed)
+            assertEquals("stock.basis_unavailable", legacyRefusal.code)
+
+            // === COLD UPGRADE onto 100% unmodified production handlers ===
+            f.reopen()
+
+            // Post-upgrade: a fresh attempt by Batch B using Batch A's pending receipt ID now refuses SOURCE_ALREADY_USED!
+            val postUpgradeRefusal = assertIs<MutationReply.Recorded>(
+                f.execute(
+                    LocalStockRelationalCommandsV2.opening(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            chunkA0.chunkReceiptId, basisB, Revision(0),
+                            listOf(LocalStockItemVersion(skuB, null)),
+                            chunkB0.slices.map { s ->
+                                LocalGoodsReceiptLine(
+                                    id(), s.allocationId, s.sourceId, s.skuId, s.warehouseId,
+                                    s.quantity, null, s.lotId, s.expiresAt, s.disposition, checkNotNull(s.ownedValue),
+                                    s.serialId, s.serialCode,
+                                )
+                            },
+                            plannedB.reasonCode,
+                        ),
+                    ),
+                ),
+            )
+            assertFalse(postUpgradeRefusal.committed)
+            assertEquals("stock.source_already_used", postUpgradeRefusal.code)
+
+            // Both Batch A and Batch B commit their own chunks and reach COMPLETED cleanly!
+            applied(
+                f.execute(
+                    LocalStockRelationalCommandsV2.opening(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            chunkA0.chunkReceiptId, basisA, Revision(0),
+                            listOf(LocalStockItemVersion(skuA, null)),
+                            chunkA0.slices.map { s ->
+                                LocalGoodsReceiptLine(
+                                    id(), s.allocationId, s.sourceId, s.skuId, s.warehouseId,
+                                    s.quantity, null, s.lotId, s.expiresAt, s.disposition, checkNotNull(s.ownedValue),
+                                    s.serialId, s.serialCode,
+                                )
+                            },
+                            plannedA.reasonCode,
+                        ),
+                    ),
+                ),
+            )
+            val completedA = applied(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.RecordChunkCommitted(batchA, Revision(1), 0, chunkA0.chunkReceiptId),
+                    ),
+                ),
+            )
+            assertEquals(
+                LocalBulkOpeningBatchStatusV1.COMPLETED,
+                assertIs<LocalBulkOpeningResultV1.Recorded>(LocalBulkOpeningCodec.decodeResult(completedA.result)).batch.status,
+            )
+
+            applied(
+                f.execute(
+                    LocalStockRelationalCommandsV2.opening(
+                        op(),
+                        LocalGoodsReceiptRequest(
+                            chunkB0.chunkReceiptId, basisB, Revision(0),
+                            listOf(LocalStockItemVersion(skuB, null)),
+                            chunkB0.slices.map { s ->
+                                LocalGoodsReceiptLine(
+                                    id(), s.allocationId, s.sourceId, s.skuId, s.warehouseId,
+                                    s.quantity, null, s.lotId, s.expiresAt, s.disposition, checkNotNull(s.ownedValue),
+                                    s.serialId, s.serialCode,
+                                )
+                            },
+                            plannedB.reasonCode,
+                        ),
+                    ),
+                ),
+            )
+            val completedB = applied(
+                f.execute(
+                    LocalBulkOpeningCodec.command(
+                        op(),
+                        LocalBulkOpeningRequestV1.RecordChunkCommitted(batchB, Revision(1), 0, chunkB0.chunkReceiptId),
+                    ),
+                ),
+            )
+            assertEquals(
+                LocalBulkOpeningBatchStatusV1.COMPLETED,
+                assertIs<LocalBulkOpeningResultV1.Recorded>(LocalBulkOpeningCodec.decodeResult(completedB.result)).batch.status,
+            )
+
+            // Second cold reopen verifies BOTH the historical #556 BASIS_UNAVAILABLE refusal, the
+            // post-upgrade SOURCE_ALREADY_USED refusal, and both completed batches!
+            f.reopen()
+            val costA = LocalStockQueries.decodeCosts(assertIs<ReadReply.Data>(f.read(LocalStockCommands.costs(skuA))).payload).rows.single()
+            assertEquals(Quantity(each, 3, 0), costA.quantity)
+            assertEquals(money(3_000), costA.carryingValue)
+            val costB = LocalStockQueries.decodeCosts(assertIs<ReadReply.Data>(f.read(LocalStockCommands.costs(skuB))).payload).rows.single()
+            assertEquals(Quantity(each, 4, 0), costB.quantity)
+            assertEquals(money(4_000), costB.carryingValue)
+        } finally {
+            f.close()
+        }
+    }
+}

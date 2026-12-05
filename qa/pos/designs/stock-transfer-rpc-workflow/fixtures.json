@@ -1,0 +1,899 @@
+{
+  "format_version": 1,
+  "design_version": "stock-transfer-rpc-workflow-v1",
+  "freeze_state": "FROZEN",
+  "frozen_at_utc": "2026-11-04T08:40:51Z",
+  "synthetic_data_only": true,
+  "fixture_time_utc": "2026-11-04T12:00:00Z",
+  "schema_note": "Descriptive acceptance fixtures, not a new application or wire schema. Existing public carriers, keys, identities, limits and retained formats must be used unchanged.",
+  "reset_rule": "Reset the complete independent synthetic state before each variant. Preserve unrelated original history and record the starting durable cut.",
+  "constants": {
+    "selected_profile": "STOCK_TRANSFERS",
+    "procedures": {
+      "read": "pos.stock-transfer.read/1",
+      "execute": "pos.stock-transfer.execute/1",
+      "lookup": "pos.stock-transfer.lookup/1"
+    },
+    "execute_command_key": "stock.normalized.write/2",
+    "admitted_body": "Transfer",
+    "original_carrier_version": "1",
+    "original_reinvoke_behavior": "NeverReinvoke",
+    "currency": "EGP",
+    "quantity_unit": "kg",
+    "allowed_quantity_fraction_digits": 3
+  },
+  "fixtures": {
+    "F-ST-RPC-BASE": {
+      "aliases": {
+        "O1": "10000000-0000-4000-8000-000000000001",
+        "C1": "20000000-0000-4000-8000-000000000001",
+        "C2": "20000000-0000-4000-8000-000000000002",
+        "B1": "30000000-0000-4000-8000-000000000001",
+        "B2": "30000000-0000-4000-8000-000000000002",
+        "B3": "30000000-0000-4000-8000-000000000003",
+        "W1": "40000000-0000-4000-8000-000000000001",
+        "W2": "40000000-0000-4000-8000-000000000002",
+        "W3": "40000000-0000-4000-8000-000000000003",
+        "W4": "40000000-0000-4000-8000-000000000004",
+        "W5": "40000000-0000-4000-8000-000000000005",
+        "W6": "40000000-0000-4000-8000-000000000006",
+        "E1": "50000000-0000-4000-8000-000000000001",
+        "E2": "50000000-0000-4000-8000-000000000002",
+        "E3": "50000000-0000-4000-8000-000000000003",
+        "E4": "50000000-0000-4000-8000-000000000004",
+        "D1": "60000000-0000-4000-8000-000000000001",
+        "D2": "60000000-0000-4000-8000-000000000002",
+        "D3": "60000000-0000-4000-8000-000000000003",
+        "D4": "60000000-0000-4000-8000-000000000004",
+        "D5": "60000000-0000-4000-8000-000000000005",
+        "SKU1": "70000000-0000-4000-8000-000000000001",
+        "SKU_MISSING": "70000000-0000-4000-8000-000000000099",
+        "LOT1": "80000000-0000-4000-8000-000000000001",
+        "LOT2": "80000000-0000-4000-8000-000000000002",
+        "OP1": "a0000000-0000-4000-8000-000000000001",
+        "OP_OTHER": "a0000000-0000-4000-8000-000000000002"
+      },
+      "scope": {
+        "O1": [
+          "C1",
+          "C2"
+        ],
+        "C1": [
+          "B1",
+          "B2"
+        ],
+        "C2": [
+          "B3"
+        ],
+        "original_branch": "B1"
+      },
+      "warehouses": [
+        {
+          "id": "W1",
+          "branch": "B1",
+          "active": true,
+          "role": "SOURCE"
+        },
+        {
+          "id": "W2",
+          "branch": "B1",
+          "active": true,
+          "role": "DESTINATION"
+        },
+        {
+          "id": "W3",
+          "branch": "B1",
+          "active": false
+        },
+        {
+          "id": "W4",
+          "branch": "B1",
+          "active": true
+        },
+        {
+          "id": "W5",
+          "branch": "B2",
+          "active": true
+        },
+        {
+          "id": "W6",
+          "branch": "B3",
+          "active": true
+        }
+      ],
+      "expected_destination_set": [
+        "W2",
+        "W4"
+      ],
+      "master": {
+        "device": "D1",
+        "branch": "B1",
+        "state": "CURRENT ACTIVE ORIGINAL MASTER"
+      },
+      "selected_client": {
+        "device": "D2",
+        "employee": "E1",
+        "branch": "B1",
+        "device_admitted": true,
+        "session": "CURRENT VALID",
+        "original_intent_custody": true
+      },
+      "sku": {
+        "id": "SKU1",
+        "barcode": "000123400007",
+        "unit": "kg",
+        "allowed_fraction_digits": 3,
+        "inventory_tracked": true
+      },
+      "source_position": {
+        "sku": "SKU1",
+        "warehouse": "W1",
+        "lot": "LOT1",
+        "ownership": "COMPANY OWNED",
+        "state": "RELEASED",
+        "exact_revision": "7",
+        "quantity": "12.500",
+        "reserved": "0.000",
+        "carrying_value_minor": "10000",
+        "average_unit_cost_egp": "8",
+        "expiry_utc": "2027-01-01T00:00:00Z",
+        "safe": true
+      },
+      "destination_position": {
+        "sku": "SKU1",
+        "warehouse": "W2",
+        "lot": "LOT2",
+        "ownership": "COMPANY OWNED",
+        "state": "RELEASED",
+        "quantity": "2.500",
+        "carrying_value_minor": "3000",
+        "average_unit_cost_egp": "12"
+      },
+      "normalized_storage_authority": "PRESENT AND ALREADY AUTHORIZED",
+      "original_operation": {
+        "operation": "OP1",
+        "actor": "E1",
+        "device": "D2",
+        "branch": "B1",
+        "profile": "STOCK_TRANSFERS",
+        "key": "stock.normalized.write/2",
+        "body_kind": "Transfer",
+        "source_sku": "SKU1",
+        "source_warehouse": "W1",
+        "source_lot": "LOT1",
+        "source_revision": "7",
+        "destination": "W2",
+        "quantity": "2.500",
+        "unit": "kg",
+        "reason": "Rebalance display stock"
+      },
+      "expected_transfer": {
+        "source_after": {
+          "quantity": "10.000",
+          "carrying_value_minor": "8000",
+          "average_unit_cost_egp": "8"
+        },
+        "destination_after": {
+          "quantity": "5.000",
+          "carrying_value_minor": "5000",
+          "average_unit_cost_egp": "10"
+        },
+        "moved": {
+          "quantity": "2.500",
+          "carrying_value_minor": "2000",
+          "original_lot": "LOT1",
+          "original_company_owned_custody": true
+        },
+        "combined_before_and_after": {
+          "quantity": "15.000",
+          "carrying_value_minor": "13000"
+        },
+        "arithmetic": [
+          "10000 minor / 12.500 kg = 800 minor/kg",
+          "2.500 kg * 800 minor/kg = 2000 minor",
+          "10000 - 2000 = 8000 minor",
+          "3000 + 2000 = 5000 minor",
+          "5000 minor / 5.000 kg = 1000 minor/kg"
+        ]
+      },
+      "rejection_invariant": {
+        "stock_delta": "0",
+        "carrying_value_delta_minor": "0",
+        "transfer_business_effects": 0,
+        "committed_success": false,
+        "audit_policy": "Existing safe production refusal policy; no invented refusal audit count",
+        "unrelated_history_unchanged": true
+      }
+    },
+    "F-ST-RPC-WIRE": {
+      "valid_procedure_carriers": "Use the unchanged appropriate bounded version-1 carrier for each exact fixed procedure.",
+      "profile_override_probe": "Present request-supplied NOT_STOCK_TRANSFERS, and separately every existing other trusted profile if supported by the public carrier. None may select or widen the fixed composition.",
+      "legacy_execute_recipe": "Use every existing public legacy Transfer command identity through the new execute attachment; all are excluded.",
+      "non_transfer_recipe": "Use every well-formed non-Transfer body actually defined for stock.normalized.write/2 by the existing public carrier; all are excluded.",
+      "incompatible_procedure": "pos.stock-transfer.execute/2",
+      "malformed_recipes": [
+        {
+          "id": "WIRE-TRUNCATED",
+          "input": "Truncate the valid serialized request by its final byte",
+          "expected": "Malformed refusal; no effects or successful empty result"
+        },
+        {
+          "id": "WIRE-IDENTIFIER",
+          "input": "Replace the source SKU identifier with not-a-domain-id",
+          "expected": "Bounded safe refusal"
+        },
+        {
+          "id": "WIRE-BYTES",
+          "input": "Exactly one byte above the published pinned carrier request-body limit",
+          "expected": "Bounded safe refusal"
+        },
+        {
+          "id": "WIRE-COUNT",
+          "input": "Exactly one item above the published carrier item-count limit where applicable",
+          "expected": "Bounded safe refusal"
+        },
+        {
+          "id": "WIRE-DEPTH",
+          "input": "Exactly one nesting level above the published decoding limit where applicable",
+          "expected": "Bounded safe refusal"
+        }
+      ],
+      "compatibility_recipe": "Compare all existing public supplier/warehouse/report route identities, normalized command identities and retained-format golden bytes before/after attachment, using their unchanged authoritative public baseline.",
+      "missing_public_baseline_rule": "If existing public identities/codecs/limits are not available, record the exact affected variant as BLOCKED during execution. Do not invent keys/bytes/limits or inspect implementation to manufacture an oracle."
+    },
+    "F-ST-RPC-READ": {
+      "allowed_families": [
+        "stock item",
+        "stock quantity",
+        "stock exact position",
+        "separately authorized stock cost",
+        "stock transfer detail",
+        "separately authorized transfer cost",
+        "normalized profile",
+        "separately authorized value history",
+        "configuration restricted to warehouses"
+      ],
+      "requests_recipe": "Use every applicable existing public read key in each listed family for SKU1/W1/OP1 and the fixed profile. A family is not a new generic query.",
+      "non_warehouse_config_recipe": "Request every actual non-warehouse configuration category through the stock-transfer read attachment.",
+      "unrelated_read_recipe": "Request an existing well-formed supplier or report read outside the allowlist through this attachment.",
+      "missing_item": "SKU_MISSING",
+      "missing_expected": "Explicit missing/unavailable/refused result; never an invented zero stock item/balance or successful empty substitute",
+      "quantity_only_expected": "Authorized SKU/position/quantity and permitted transfer-result projection; no cost/value/margin/export leakage",
+      "cost_reader_expected": "Separately authorized original carrying values; no adoption of E1 original retained intent"
+    },
+    "F-ST-RPC-INPUT": {
+      "variants": [
+        {
+          "id": "INPUT-ZERO",
+          "change": {
+            "quantity": "0.000"
+          },
+          "expected": "Refused; common zero-effects invariant"
+        },
+        {
+          "id": "INPUT-NEGATIVE",
+          "change": {
+            "quantity": "-1.000"
+          },
+          "expected": "Refused; common zero-effects invariant"
+        },
+        {
+          "id": "INPUT-PRECISION",
+          "change": {
+            "quantity": "2.5001"
+          },
+          "expected": "Refused for unsupported SKU precision; no silent rounding"
+        },
+        {
+          "id": "INPUT-SOURCEDEST",
+          "change": {
+            "destination": "W1"
+          },
+          "expected": "Excluded/refused; common zero-effects invariant"
+        },
+        {
+          "id": "INPUT-INACTIVEDEST",
+          "change": {
+            "destination": "W3"
+          },
+          "expected": "Excluded/refused; common zero-effects invariant"
+        },
+        {
+          "id": "INPUT-BRANCHDEST",
+          "change": {
+            "destination": "W5"
+          },
+          "expected": "Excluded/refused; common zero-effects invariant"
+        },
+        {
+          "id": "INPUT-COMPANYDEST",
+          "change": {
+            "destination": "W6"
+          },
+          "expected": "Excluded/refused; common zero-effects invariant"
+        },
+        {
+          "id": "INPUT-DESTCHANGED",
+          "change": "Deactivate W2 after immutable review",
+          "expected": "Refused at current authoritative boundary; no stale destination substitution"
+        },
+        {
+          "id": "INPUT-SOURCEHELD",
+          "change": {
+            "source_state": "HELD"
+          },
+          "expected": "Refused; company-owned RELEASED source requirement remains mandatory"
+        },
+        {
+          "id": "INPUT-SUPPLIERCUSTODY",
+          "change": {
+            "source_ownership": "SUPPLIER OWNED"
+          },
+          "expected": "Refused; common zero-effects invariant"
+        },
+        {
+          "id": "INPUT-STALE",
+          "change": "Advance actual exact source revision to 8 while retained review still asserts 7",
+          "expected": "Refused; no silent revision/position rebinding"
+        },
+        {
+          "id": "INPUT-MISSING",
+          "change": {
+            "source_sku": "SKU_MISSING"
+          },
+          "expected": "Explicit unavailable; no invented zero or initialization"
+        }
+      ],
+      "residual_reference": "Preserve all wider source availability, lot, custody, qualified serial, exact quantity, cost/residual and concurrency expectations from local-inventory-transfer-v1 unchanged; this is only the attachment supplement."
+    },
+    "F-ST-RPC-AUTH": {
+      "grants": {
+        "E1": {
+          "branch": "B1",
+          "quantity_source_sku": true,
+          "quantity_destination_sku": true,
+          "fresh_transfer_execute": true,
+          "current_original_result_recovery": true,
+          "source_cost": false,
+          "destination_cost": false,
+          "value_history": false,
+          "transfer_cost": false,
+          "export": false
+        },
+        "E2": {
+          "branch": "B1",
+          "quantity_source_sku": true,
+          "original_E1_intent_custody": false
+        },
+        "E3": {
+          "branch": "B2",
+          "same_human_as_E1": true,
+          "inherited_B1_access": false
+        },
+        "E4": {
+          "branch": "B1",
+          "quantity_source_sku": true,
+          "quantity_destination_sku": true,
+          "source_cost": true,
+          "destination_cost": true,
+          "value_history": true,
+          "transfer_cost": true,
+          "fresh_transfer_execute": false,
+          "original_E1_intent_custody": false
+        }
+      },
+      "wrong_authority_variants": [
+        {
+          "id": "AUTH-NOSESSION",
+          "input": "D2 admitted but no employee session"
+        },
+        {
+          "id": "AUTH-EXPIRED",
+          "input": "E1 session expired"
+        },
+        {
+          "id": "AUTH-REVOKED",
+          "input": "E1 session revoked"
+        },
+        {
+          "id": "AUTH-DISABLED",
+          "input": "E1 disabled"
+        },
+        {
+          "id": "AUTH-UNADMITTED",
+          "input": "D4 not admitted"
+        },
+        {
+          "id": "AUTH-RETIRED",
+          "input": "D5 retired"
+        },
+        {
+          "id": "AUTH-BRANCH",
+          "input": "E3/B2 requests B1 SKU/transfer by direct ID"
+        },
+        {
+          "id": "AUTH-COMPANY",
+          "input": "C2/B3 context requests C1 IDs"
+        },
+        {
+          "id": "AUTH-BODYACTOR",
+          "input": "Body supplies E1 while authenticated context is E2"
+        },
+        {
+          "id": "AUTH-OTHERACTOR",
+          "input": "E2 requests E1 retained result/ACK"
+        },
+        {
+          "id": "AUTH-OTHERDEVICE",
+          "input": "E1 on D3 with copied visible original IDs but no original D2 journal custody"
+        },
+        {
+          "id": "AUTH-SUCCESSOR",
+          "input": "New journal custodian with matching visible E1/D2/B1 coordinates but no original authenticated custody"
+        },
+        {
+          "id": "AUTH-TRANSPORTONLY",
+          "input": "Legitimate admitted transport with deliberately wrong original intent-journal custody"
+        }
+      ],
+      "wrong_authority_expected": "Current Master fails closed for unauthorized work/disclosure; no business effects or private original-result/cost leakage. Matching visible coordinates or transport cannot confer custody.",
+      "disclosure_variants": [
+        {
+          "id": "GRANT-EXECUTEONLYREMOVED",
+          "activation": "Remove E1 fresh transfer execute only; keep original custody, current source-SKU quantity and original-result recovery",
+          "expected": "Authorized exact retained-result projection remains obtainable by Lookup; no mutation grant/proposal needed; fresh transfer denied"
+        },
+        {
+          "id": "GRANT-SOURCEQUANTITYREMOVED",
+          "activation": "Remove E1 current quantity-read for original source SKU only",
+          "expected": "Retained-result disclosure denied; committed effects/original attribution preserved"
+        },
+        {
+          "id": "GRANT-RECOVERYREMOVED",
+          "activation": "Remove E1 current original-result recovery only",
+          "expected": "Retained-result disclosure denied; committed effects/original attribution preserved"
+        },
+        {
+          "id": "GRANT-COSTREMOVED",
+          "activation": "Grant E1 cost for opening a permitted sensitive view, then activate removal of cost only",
+          "expected": "Costs denied/filtered from direct queries, subscriptions and sensitive cached views; no business rollback"
+        }
+      ],
+      "activation_recipe": "Use authenticated local production activation of synthetic policy; no fake central service or central verification.",
+      "commit_cut_variants": [
+        {
+          "id": "CUT-REVOCATIONFIRST",
+          "action": "Hold business commit; activate relevant execute/session/device revocation before commit cut",
+          "expected": "Fresh transfer refuses with zero business effects"
+        },
+        {
+          "id": "CUT-COMMITFIRST",
+          "action": "Complete valid durable P01 commit before relevant revocation activates",
+          "expected": "Exactly P01 remains committed; no undo or replacement; subsequent boundaries use current grants"
+        }
+      ],
+      "ack_removal_uncertainty": "No standalone ACK grant-removal/presentation/retention-deletion rule is supplied. Do not infer one from execute or read removal."
+    },
+    "F-ST-RPC-INTENT": {
+      "original_identity": "F-ST-RPC-BASE.original_operation resolved through the stable UUID aliases",
+      "custody": "Original E1/D2/B1 authenticated native intent-journal custody; independently checked from device transport",
+      "pre_dispatch_rule": "Save exact original normalized operation durably before first dispatch",
+      "recovered_identity_expected": [
+        "same OP1",
+        "same E1",
+        "same D2",
+        "same B1",
+        "same STOCK_TRANSFERS",
+        "same stock.normalized.write/2",
+        "same Transfer body, revision, quantity, reason and destination"
+      ],
+      "valid_restart": "Original persisted journal/native identity reopens under current valid E1 session, source-SKU quantity and original-result recovery",
+      "forbidden_adoption": [
+        "E2",
+        "E1 on D3 without original custody",
+        "same-coordinate successor without original custody"
+      ],
+      "mismatches": [
+        {
+          "id": "INTENT-BODY",
+          "change": {
+            "quantity": "1.000"
+          }
+        },
+        {
+          "id": "INTENT-REVISION",
+          "change": {
+            "source_revision": "8"
+          }
+        },
+        {
+          "id": "INTENT-OPERATION",
+          "change": {
+            "operation": "OP_OTHER"
+          }
+        },
+        {
+          "id": "INTENT-KEY",
+          "change": "Use a different actual public command key with original OP1"
+        },
+        {
+          "id": "INTENT-PROFILE",
+          "change": {
+            "profile": "NOT_STOCK_TRANSFERS"
+          }
+        }
+      ],
+      "mismatch_expected": "No result adoption/replay/replacement; same retained recovery cannot be reclassified as fresh business work",
+      "ack_matching_recipe": "ACK exactly the genuinely retained displayed terminal result using its existing original identity/result reference and durable matching confirmation",
+      "ack_wrong_recipe": "Change original operation/profile/result reference independently; also submit notification ACK and attempt ACK for unresolved/nonterminal/unretained result",
+      "ack_expected": "Only known matching durable ACK clears the matching displayed genuinely retained terminal result; no additional stock/value/business effect or clearance of other pending evidence"
+    },
+    "F-ST-RPC-FAULT": {
+      "variants": [
+        {
+          "id": "FAULT-INTENTSAVE",
+          "boundary": "Client exact original intent save before dispatch",
+          "action": "Fail durable save",
+          "expected": "No dispatch or business effects; no claim retained intent"
+        },
+        {
+          "id": "FAULT-STOCKWRITE",
+          "boundary": "Master stock effects before durable commit",
+          "action": "Abort transaction",
+          "expected": "No business/result/audit/outbox commit or false success"
+        },
+        {
+          "id": "FAULT-RESULTWRITE",
+          "boundary": "Master original result before durable commit",
+          "action": "Abort transaction",
+          "expected": "No business/result/audit/outbox commit or false success"
+        },
+        {
+          "id": "FAULT-AUDITWRITE",
+          "boundary": "Master required audit before durable commit",
+          "action": "Abort transaction",
+          "expected": "No business/result/audit/outbox commit or false success"
+        },
+        {
+          "id": "FAULT-OUTBOXWRITE",
+          "boundary": "Master required outbox before durable commit",
+          "action": "Abort transaction",
+          "expected": "No business/result/audit/outbox commit or false success"
+        },
+        {
+          "id": "FAULT-COMMITCONFIRM",
+          "boundary": "Master durable commit confirmation",
+          "action": "Make confirmation unavailable",
+          "expected": "No false success; authoritative recovery finds either complete P01 plus original result/audit/outbox or no effects; preserve uncertainty until resolved"
+        },
+        {
+          "id": "FAULT-LOSTREQUEST",
+          "boundary": "Before Master receives original dispatch",
+          "action": "Drop request",
+          "expected": "No presumed terminal outcome/new operation; recover or safely resubmit only same original intent"
+        },
+        {
+          "id": "FAULT-LOSTREPLY",
+          "boundary": "After complete durable P01 commit, before Client receives reply",
+          "action": "Drop reply",
+          "expected": "Exactly P01 remains recoverable; no reinvocation/replacement"
+        },
+        {
+          "id": "FAULT-RESULTRETENTION",
+          "boundary": "Client receives terminal result but before durable retention",
+          "action": "Fail retention",
+          "expected": "Preserve original uncertainty; no claim genuinely retained result or ACK clearance"
+        },
+        {
+          "id": "FAULT-ACKSAVE",
+          "boundary": "Matching ACK durable save",
+          "action": "Fail persistence",
+          "expected": "No assumed durable ACK or displayed-result clearance; preserve original custody"
+        },
+        {
+          "id": "FAULT-ACKREPLY",
+          "boundary": "After durable matching ACK, before its reply is known",
+          "action": "Drop ACK reply",
+          "expected": "Resolve same original ACK; clear only after durable matching confirmation is known"
+        },
+        {
+          "id": "FAULT-RESTART",
+          "boundary": "After P01 commit and lost reply",
+          "action": "Actually terminate/reopen original Master and Client",
+          "expected": "Recover identical original result/actors/body/key/profile and P01 effects/outbox from genuine durable storage"
+        }
+      ],
+      "navigation_events_after_dispatch": [
+        "cancel waiting",
+        "Back",
+        "account switch",
+        "Client UI recreation",
+        "Client-master partition",
+        "reconnect to same original identities"
+      ],
+      "navigation_expected": "Preserve exact original custody/identity and uncertainty; no automatic rollback, replacement, fresh submit or disclosure to next actor",
+      "duplicate_delivery": "Repeat same original OP1/body/custody, including after restart; exactly one original effect set",
+      "duplicate_ack": "Repeat same matching durably confirmed ACK; no additional business effect",
+      "physical_limits": "Process restart evidence is separate from actual power/OS/device shutdown; unexecuted native lifecycle/physical variants remain unverified."
+    },
+    "F-ST-RPC-UI": {
+      "languages": [
+        {
+          "locale": "en",
+          "direction": "LTR"
+        },
+        {
+          "locale": "ar",
+          "direction": "RTL"
+        }
+      ],
+      "path": [
+        "Inventory item SKU1",
+        "exact current W1/LOT1/revision 7 position",
+        "active destination W2",
+        "exact quantity 2.500 kg and supplied reason",
+        "immutable review",
+        "durable original submit",
+        "original Lookup",
+        "matching durable ACK",
+        "refreshed quantity and separately authorized cost"
+      ],
+      "review_edit_recipe": "Edit quantity/reason before dispatch; new review must reflect edit. After retained dispatch, stale or duplicate UI callback may not rewrite or resubmit original intent.",
+      "input_adapters": [
+        "toolbar Back",
+        "tab change",
+        "Desktop Escape/Back",
+        "Android system/predictive Back",
+        "iOS Back gesture",
+        "programmatic completion"
+      ],
+      "states": [
+        {
+          "id": "UI-CLEAN",
+          "expected": "One permitted Back under original route/root policy; no business mutation"
+        },
+        {
+          "id": "UI-DIRTYREVIEW",
+          "expected": "Original leave guard/decision protects unsaved review; navigation never implicitly dispatches"
+        },
+        {
+          "id": "UI-UNKNOWN",
+          "expected": "Original pending custody/identity survives any permitted navigation; no replacement or false resolution"
+        },
+        {
+          "id": "UI-TERMINAL",
+          "expected": "Only matching durable ACK may clear its genuinely retained displayed terminal result"
+        },
+        {
+          "id": "UI-SWITCH",
+          "expected": "Next actor sees no previous actor private screen/tokens/costs; original unresolved attribution remains protected"
+        },
+        {
+          "id": "UI-RECREATE",
+          "expected": "Authentication and bounded authorized route restoration fail closed; no protected flash or operation replay"
+        }
+      ],
+      "exact_destination_set": [
+        "W2",
+        "W4"
+      ],
+      "missing_source_expected": "Actionable unavailable/missing feedback; no fictitious zero item/position",
+      "scope_limit": "No new public deep-link grammar, alternative navigation owner or new UX policy is prescribed; genuine installed/native gesture evidence remains required separately."
+    },
+    "F-ST-RPC-ABSENT": {
+      "change": "Use genuinely absent normalized-storage authority; do not delete or modify existing protected/legacy data.",
+      "attempted_path": "Same complete attachment workflow plus direct read/execute/lookup and original restart recovery",
+      "expected": [
+        "explicit normalized unavailability",
+        "no initialization/adoption",
+        "no fabricated zero item/balance",
+        "no legacy fallback",
+        "no business effects",
+        "original uncertainty/custody retained as applicable"
+      ],
+      "legacy_baseline_recipe": "Use a separate intact synthetic legacy fixture with unchanged authoritative public identities/carriers/retained bytes; invoke their own existing authorized routes.",
+      "residual_legacy_behavior": "Existing independent expected outcomes remain unchanged; absent baseline is a recorded gap, never invented compatibility success."
+    }
+  },
+  "execution_profiles": {
+    "support": {
+      "layers": [
+        "L0",
+        "L1"
+      ],
+      "evidence_label": "SUPPORT ONLY",
+      "native_qualification": false
+    },
+    "production": {
+      "layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "adapters": [
+        "actual protected same-device",
+        "actual original Master/selected-Client RPC"
+      ],
+      "required_services": [
+        "current authentic Master authority",
+        "production persistence/driver",
+        "authenticated current employee/session/admitted device",
+        "original authenticated durable Client intent-journal custody"
+      ],
+      "substitutions_not_qualification": [
+        "in-memory persistence",
+        "fake central service",
+        "mock RPC",
+        "UI screenshots",
+        "support probes",
+        "compilation"
+      ]
+    },
+    "networks": {
+      "N1": "WAN/central unavailable; LAN/master healthy",
+      "N2": "WAN/central unavailable and optional standby absent",
+      "N3": "Client-master partition/reconnect",
+      "N4": "duplicate/lost/reordered/malformed request/reply/ACK",
+      "N5": "durable storage/commit/retention failure and original process restart",
+      "N7": "actual local activated policy/session/device changes"
+    },
+    "platforms": [
+      "Windows MASTER and CLIENT",
+      "macOS MASTER and CLIENT",
+      "Android MASTER and CLIENT",
+      "iPhone MASTER and CLIENT",
+      "iPad MASTER and CLIENT"
+    ],
+    "minimum_os": "Final supported OS/CPU/model matrix must be recorded before each relevant native run; original T §4 starting candidates are not final product minima.",
+    "deferred_native_records": "Required emulator/simulator/physical/lifecycle runs have their own NOT RUN/BLOCKED/FAIL/PASS records; support/non-device results do not qualify them.",
+    "central": "Implementation and verification held; synthetic already-provisioned local data only"
+  },
+  "case_registry": [
+    {
+      "id": "ST-RPC-S01",
+      "group": "ST-RPC-GS1",
+      "layer": "SUPPORT ONLY",
+      "variants": [
+        "S01-FIXED",
+        "S01-PROFILE",
+        "S01-LEGACY",
+        "S01-NONTRANSFER",
+        "S01-CARRIER",
+        "S01-LIMITS",
+        "S01-COMPATIBILITY"
+      ]
+    },
+    {
+      "id": "ST-RPC-S02",
+      "group": "ST-RPC-GS1",
+      "layer": "SUPPORT ONLY",
+      "variants": [
+        "S02-ALLOWLIST",
+        "S02-WAREHOUSES",
+        "S02-NONWAREHOUSE",
+        "S02-UNRELATED",
+        "S02-MISSING",
+        "S02-MALFORMED",
+        "S02-QUANTITYCOST"
+      ]
+    },
+    {
+      "id": "ST-RPC-S03",
+      "group": "ST-RPC-GS2",
+      "layer": "SUPPORT ONLY",
+      "variants": [
+        "S03-SAVEFIRST",
+        "S03-UNCERTAINTY",
+        "S03-ORIGINALRECOVERY",
+        "S03-ADOPTION",
+        "S03-MISMATCH"
+      ]
+    },
+    {
+      "id": "ST-RPC-S04",
+      "group": "ST-RPC-GS2",
+      "layer": "SUPPORT ONLY",
+      "variants": [
+        "S04-MATCH",
+        "S04-MISMATCH",
+        "S04-NOTIFICATION",
+        "S04-NONTERMINAL",
+        "S04-RETENTION",
+        "S04-ACKFAIL",
+        "S04-ACKLOSS",
+        "S04-DUPLICATE"
+      ]
+    },
+    {
+      "id": "ST-RPC-S05",
+      "group": "ST-RPC-GS3",
+      "layer": "SUPPORT ONLY",
+      "variants": [
+        "S05-DESTINATIONS",
+        "S05-IMMUTABLE",
+        "S05-INPUT",
+        "S05-NAVIGATION",
+        "S05-SWITCH",
+        "S05-MISSING"
+      ]
+    },
+    {
+      "id": "ST-RPC-S06",
+      "group": "ST-RPC-GS3",
+      "layer": "SUPPORT ONLY",
+      "variants": [
+        "S06-QUANTITY",
+        "S06-COST",
+        "S06-NOMUTATION",
+        "S06-NOQUANTITY",
+        "S06-NORECOVERY",
+        "S06-OTHERACTOR"
+      ]
+    },
+    {
+      "id": "ST-RPC-P01",
+      "group": "ST-RPC-GP1",
+      "layer": "WHOLE PRODUCTION",
+      "variants": [
+        "P01-LOCAL",
+        "P01-SELECTEDRPC",
+        "P01-REFUSALS",
+        "P01-DISCLOSURE",
+        "P01-DUPLICATE"
+      ]
+    },
+    {
+      "id": "ST-RPC-P02",
+      "group": "ST-RPC-GP2",
+      "layer": "WHOLE PRODUCTION",
+      "variants": [
+        "P02-AUTHORITY",
+        "P02-CUSTODY",
+        "P02-REVOCATIONCUT",
+        "P02-NOMUTATION",
+        "P02-NOQUANTITY",
+        "P02-NORECOVERY",
+        "P02-COSTREMOVAL",
+        "P02-NOTIFICATION"
+      ]
+    },
+    {
+      "id": "ST-RPC-P03",
+      "group": "ST-RPC-GP3",
+      "layer": "WHOLE PRODUCTION",
+      "variants": [
+        "P03-SAVEFIRST",
+        "P03-ATOMICWRITES",
+        "P03-COMMITUNKNOWN",
+        "P03-LOSTREQUEST",
+        "P03-LOSTREPLY",
+        "P03-CANCELBACK",
+        "P03-RESTART",
+        "P03-RESULTRETENTION",
+        "P03-ACK",
+        "P03-DUPLICATE",
+        "P03-MISMATCH"
+      ]
+    },
+    {
+      "id": "ST-RPC-P04",
+      "group": "ST-RPC-GP4",
+      "layer": "WHOLE PRODUCTION",
+      "variants": [
+        "P04-ABSENT",
+        "P04-NOFALLBACK",
+        "P04-RESTART",
+        "P04-COMPATIBILITY"
+      ]
+    }
+  ],
+  "preserved_requirements": [
+    "local-inventory-transfer-v1 immutable prior expectations and residual obligations",
+    "whole production transfer/security/restart",
+    "required non-device integration #59",
+    "native composition #55/#56/#57",
+    "deferred runtime #63",
+    "owner acceptance #61"
+  ]
+}

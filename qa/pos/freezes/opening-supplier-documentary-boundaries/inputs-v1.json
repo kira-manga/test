@@ -1,0 +1,249 @@
+{
+  "version": "1.0.0",
+  "isolation": "Reset a wholly synthetic local dataset for each row. Fixed fixture identities are not reusable postings in a shared permanent branch history. No live data or central service.",
+  "common": {
+    "organization_id": "e567a673-2e7e-4a0f-9d60-911849d2d99d",
+    "company_id": "01cb8257-2c15-46be-a77d-4351bde5a20f",
+    "branch_id": "b48cbef5-12df-475c-8246-f0a075fe0d9d",
+    "supplier_a_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+    "supplier_b_id": "feb3ef72-847c-4956-a917-efb60e636849",
+    "actor_id": "1f292f7a-706f-40d4-bbe0-523b0306d0dc",
+    "evidence_uuid": "a13be7b9-d480-4855-9167-1d1994a82803",
+    "alternate_evidence_uuid": "92a2374a-752c-47f1-8c72-e5969f6771b3",
+    "source_identity": "original-opening-ledger-2026-A",
+    "source_reference": "SYN-OPEN-A-2026-010",
+    "source_date": "2026-10-20",
+    "amount": {
+      "currency": "EGP",
+      "minor": "125075"
+    },
+    "terms": "Payable on 2026-11-30; no opening payment.",
+    "media_type": "text/plain",
+    "access": [
+      "opening-obligation-create",
+      "current-purchasing-read",
+      "current-inventory-cost-read",
+      "authorized-original-recovery"
+    ]
+  },
+  "original_abc_amounts_unchanged": [
+    {
+      "label": "A",
+      "currency": "EGP",
+      "minor": "125075"
+    },
+    {
+      "label": "B",
+      "currency": "EGP",
+      "minor": "55270"
+    },
+    {
+      "label": "C",
+      "currency": "EGP",
+      "minor": "99655"
+    }
+  ],
+  "original_abc_total_minor": "280000",
+  "variants": [
+    {
+      "case_id": "OSD-BND-01",
+      "variant_id": "minimum-1-byte",
+      "fixture_id": "ascii-1",
+      "supplier_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+      "operation_id": "bb9bf447-ab7c-4bc5-a1ee-c1ce53f155db",
+      "obligation_id": "87a73df0-52f9-4ac7-a80a-fb987508a072",
+      "expected_classification": "ACCEPT_EXACT"
+    },
+    {
+      "case_id": "OSD-BND-01",
+      "variant_id": "maximum-ascii-4096",
+      "fixture_id": "ascii-4096",
+      "supplier_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+      "operation_id": "5a0c5d06-c111-4be6-b745-cd54a3585993",
+      "obligation_id": "5244b7c7-eb53-4f19-b862-a530fc0696a8",
+      "expected_classification": "ACCEPT_EXACT"
+    },
+    {
+      "case_id": "OSD-BND-02",
+      "variant_id": "unicode-4096",
+      "fixture_id": "unicode-4096",
+      "supplier_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+      "operation_id": "9e046d3c-75ff-42df-b92e-37db4f5ef7c0",
+      "obligation_id": "4c1e20be-b9ff-47d4-b580-a9f9b08a2389",
+      "expected_classification": "ACCEPT_EXACT"
+    },
+    {
+      "case_id": "OSD-BND-03",
+      "variant_id": "whitespace-newlines",
+      "fixture_id": "whitespace-newlines",
+      "supplier_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+      "operation_id": "8282bca6-fe1c-4aab-97bc-88a3dc392283",
+      "obligation_id": "9a4f0a7b-9f52-4a9c-9d4f-846b2e7fba69",
+      "expected_classification": "ACCEPT_EXACT"
+    },
+    {
+      "case_id": "OSD-BND-04",
+      "variant_id": "empty",
+      "fixture_id": "empty",
+      "supplier_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+      "operation_id": "8de36cb1-09b0-460c-a86a-df6f6b851790",
+      "obligation_id": "3dd62818-e6fe-47ff-949f-3171b7b215bb",
+      "expected_classification": "REFUSED_SAFE"
+    },
+    {
+      "case_id": "OSD-BND-04",
+      "variant_id": "isolated-continuation",
+      "fixture_id": "utf8-isolated-continuation",
+      "supplier_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+      "operation_id": "68fc346f-9f9a-4292-a152-93a87f173307",
+      "obligation_id": "0f105fda-a64f-4bce-908f-76da0c777c87",
+      "expected_classification": "REFUSED_SAFE"
+    },
+    {
+      "case_id": "OSD-BND-04",
+      "variant_id": "overlong",
+      "fixture_id": "utf8-overlong",
+      "supplier_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+      "operation_id": "1149e41f-539e-4220-9bf3-6fcb4af2cb4f",
+      "obligation_id": "183fae83-bb2e-4820-bf93-abc2a9d8da1b",
+      "expected_classification": "REFUSED_SAFE"
+    },
+    {
+      "case_id": "OSD-BND-04",
+      "variant_id": "truncated-supplementary",
+      "fixture_id": "utf8-truncated-supplementary",
+      "supplier_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+      "operation_id": "3ad60273-83fc-410f-9289-1f316bd34013",
+      "obligation_id": "408fa6bc-7201-407f-9e65-a6119b201ba2",
+      "expected_classification": "REFUSED_SAFE"
+    },
+    {
+      "case_id": "OSD-BND-04",
+      "variant_id": "surrogate-encoding",
+      "fixture_id": "utf8-surrogate-encoding",
+      "supplier_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+      "operation_id": "33820558-083c-46fa-86a7-cbb74a377fce",
+      "obligation_id": "95800abe-4091-4097-8583-334165c3ec81",
+      "expected_classification": "REFUSED_SAFE"
+    },
+    {
+      "case_id": "OSD-BND-04",
+      "variant_id": "unsupported-media-type",
+      "fixture_id": "ascii-1",
+      "supplier_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+      "operation_id": "0f746dcc-6c16-4fdc-8518-23a45420fa28",
+      "obligation_id": "114c7279-5376-451a-9e75-20edbd391812",
+      "expected_classification": "REFUSED_SAFE",
+      "media_type_override": "application/pdf"
+    },
+    {
+      "case_id": "OSD-BND-05",
+      "variant_id": "ascii-4097",
+      "fixture_id": "ascii-4097",
+      "supplier_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+      "operation_id": "75b62dcf-0907-4c81-887f-643f5ff23eb2",
+      "obligation_id": "94d45477-d15f-4c53-af54-c1cdcbc39c79",
+      "expected_classification": "REFUSED_SAFE"
+    },
+    {
+      "case_id": "OSD-BND-05",
+      "variant_id": "unicode-4097",
+      "fixture_id": "unicode-4097",
+      "supplier_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+      "operation_id": "c4efe65d-a0de-40b9-8de4-8763d7167b6a",
+      "obligation_id": "7c566294-f770-4ef4-af42-61f094c1fed1",
+      "expected_classification": "REFUSED_SAFE"
+    },
+    {
+      "case_id": "OSD-BND-06",
+      "variant_id": "supplier",
+      "fixture_id": "ascii-4096",
+      "supplier_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+      "intent_fixture_id": "c5e1e753-c05d-4ebb-81d6-1f1cfbe5f7df",
+      "single_field_change": {
+        "supplier_id": "feb3ef72-847c-4956-a917-efb60e636849"
+      },
+      "expected_classification": "CONFIRMATION_WITHDRAWN"
+    },
+    {
+      "case_id": "OSD-BND-06",
+      "variant_id": "evidence-uuid",
+      "fixture_id": "ascii-4096",
+      "supplier_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+      "intent_fixture_id": "b0cb4dc6-72a8-4013-b292-9acaa4ca44b3",
+      "single_field_change": {
+        "evidence_uuid": "92a2374a-752c-47f1-8c72-e5969f6771b3"
+      },
+      "expected_classification": "CONFIRMATION_WITHDRAWN"
+    },
+    {
+      "case_id": "OSD-BND-06",
+      "variant_id": "source-identity",
+      "fixture_id": "ascii-4096",
+      "supplier_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+      "intent_fixture_id": "29692dcb-5191-4654-be8f-ce9f9de2592d",
+      "single_field_change": {
+        "source_identity": "original-opening-ledger-2026-A-corrected"
+      },
+      "expected_classification": "CONFIRMATION_WITHDRAWN"
+    },
+    {
+      "case_id": "OSD-BND-06",
+      "variant_id": "source-reference",
+      "fixture_id": "ascii-4096",
+      "supplier_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+      "intent_fixture_id": "89fe7cb4-9c87-4e88-97af-394f79cef6ce",
+      "single_field_change": {
+        "source_reference": "SYN-OPEN-A-2026-011"
+      },
+      "expected_classification": "CONFIRMATION_WITHDRAWN"
+    },
+    {
+      "case_id": "OSD-BND-06",
+      "variant_id": "source-date",
+      "fixture_id": "ascii-4096",
+      "supplier_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+      "intent_fixture_id": "2bc126c0-d5d3-4183-b886-dde454abac2d",
+      "single_field_change": {
+        "source_date": "2026-10-21"
+      },
+      "expected_classification": "CONFIRMATION_WITHDRAWN"
+    },
+    {
+      "case_id": "OSD-BND-06",
+      "variant_id": "amount",
+      "fixture_id": "ascii-4096",
+      "supplier_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+      "intent_fixture_id": "883cafe9-fc7b-4278-94e7-070f7bf16297",
+      "single_field_change": {
+        "amount": {
+          "currency": "EGP",
+          "minor": "125076"
+        }
+      },
+      "expected_classification": "CONFIRMATION_WITHDRAWN"
+    },
+    {
+      "case_id": "OSD-BND-06",
+      "variant_id": "terms",
+      "fixture_id": "ascii-4096",
+      "supplier_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+      "intent_fixture_id": "6ce93123-810f-47f1-9893-aa89a5e6c00f",
+      "single_field_change": {
+        "terms": "Payable on 2026-12-31; no opening payment."
+      },
+      "expected_classification": "CONFIRMATION_WITHDRAWN"
+    },
+    {
+      "case_id": "OSD-BND-06",
+      "variant_id": "document",
+      "fixture_id": "ascii-4096",
+      "supplier_id": "6f6358e2-55b2-41d3-8f08-4e6074952918",
+      "intent_fixture_id": "910873a8-a7d5-49a7-aacb-6af1bb121166",
+      "single_field_change": {
+        "fixture_id": "ascii-4096-edited"
+      },
+      "expected_classification": "CONFIRMATION_WITHDRAWN"
+    }
+  ]
+}

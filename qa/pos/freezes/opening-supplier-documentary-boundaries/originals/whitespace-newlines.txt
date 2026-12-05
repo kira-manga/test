@@ -1,0 +1,9 @@
+ 	
+  ORIGINAL SOURCE 0007 	
+Supplier: موردReference: 000007
+Amount: EGP 1250.75
+Terms: due 2026-11-30
+Spelling: café | café
+
+End.	  
+ 	

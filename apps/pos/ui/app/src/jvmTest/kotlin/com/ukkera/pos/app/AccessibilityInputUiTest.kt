@@ -1,9 +1,11 @@
 package com.ukkera.pos.app
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -12,6 +14,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -28,8 +31,10 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -55,6 +60,8 @@ import com.ukkera.pos.app.navigation.AppRoute
 import com.ukkera.pos.app.navigation.SecurityRoot
 import com.ukkera.pos.app.training.TrainingWorkspace
 import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.LocalAppLanguage
+import com.ukkera.pos.app.ui.ScalarEditor
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -71,6 +78,40 @@ class AccessibilityInputUiTest {
 
     @After fun closeRuntime() {
         runtime?.let { app -> compose.runOnUiThread { app.close() } }
+    }
+
+    // Self-authored supporting regression for the shared editor's rendered semantics.
+    @Test fun workflowControlsExposeTheLocalizedValidationErrorAndClearIt() {
+        val language = mutableStateOf(AppLanguage.ENGLISH)
+        val invalid = mutableStateOf(true)
+        val quantity = LocalFormField.Scalar(LocalField.QUANTITY, LocalText("Quantity", "الكمية"), LocalInputKind.DECIMAL)
+        val choice = LocalFormField.Scalar(LocalField.CHANNEL, LocalText("Channel", "القناة"), LocalInputKind.CHOICE)
+        val confirmed = LocalFormField.Scalar(LocalField.INSPECTION_PASSED,
+            LocalText("Inspection passed", "اجتاز الفحص"), LocalInputKind.CHECKBOX)
+        compose.setContent {
+            val active = language.value
+            CompositionLocalProvider(LocalAppLanguage provides active, LocalLayoutDirection provides active.direction) {
+                Column {
+                    for (field in listOf(quantity, choice, confirmed)) {
+                        ScalarEditor(field, LocalDraftValue(), enabled = true, isError = invalid.value,
+                            chooseReference = {}, change = {})
+                    }
+                }
+            }
+        }
+        for ((active, message) in listOf(
+            AppLanguage.ENGLISH to "Enter a complete valid value. Do not use grouped numbers or round a monetary or quantity value.",
+            AppLanguage.ARABIC to "أدخل قيمة صحيحة مكتملة. لا تستخدم فواصل تجميع الأرقام ولا تقرّب قيمة مبلغ أو كمية.",
+        )) {
+            compose.runOnIdle { language.value = active }
+            val error = SemanticsMatcher.expectValue(SemanticsProperties.Error, message)
+            val quantityLabel = "${active.text(quantity.label)} *"
+            compose.onNode(hasSetTextAction() and hasText(quantityLabel)).assert(error)
+            compose.onNodeWithContentDescription(active.text(choice.label)).assert(error)
+            compose.onNode(hasClickAction() and hasText(active.text(confirmed.label))).assert(error)
+        }
+        compose.runOnIdle { invalid.value = false }
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error)).assertCountEquals(0)
     }
 
     @Test fun compactShortcutRestoresDisposedSearchAndEscapeKeepsDraftPolicy() {

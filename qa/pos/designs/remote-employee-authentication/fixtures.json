@@ -1,0 +1,405 @@
+{
+  "version": "remote-employee-authentication-v1",
+  "fixture_boundary": "synthetic semantic inputs and controlled observations; real tokens/identities must be issued/read by actual services where genuine integration is claimed",
+  "protocol": {
+    "exchange": "pos.auth.exchange/1",
+    "identity_only": "pos.session.current/1",
+    "actions": [
+      "LOGIN",
+      "REFRESH",
+      "CURRENT",
+      "LOGOUT"
+    ]
+  },
+  "requests": [
+    {
+      "id": "login",
+      "exchangeId": "00000000-0000-4000-8000-000000000401",
+      "action": "LOGIN",
+      "loginIdentifier": "staff-a",
+      "password": "SYNTHETIC-CREDENTIAL-A",
+      "deviceMoveConsent": false
+    },
+    {
+      "id": "refresh",
+      "exchangeId": "00000000-0000-4000-8000-000000000402",
+      "action": "REFRESH",
+      "bearer": "SYNTHETIC-REFRESH-ORIGINAL-A"
+    },
+    {
+      "id": "current",
+      "exchangeId": "00000000-0000-4000-8000-000000000403",
+      "action": "CURRENT",
+      "bearer": "SYNTHETIC-ACCESS-ORIGINAL-A"
+    },
+    {
+      "id": "logout",
+      "exchangeId": "00000000-0000-4000-8000-000000000404",
+      "action": "LOGOUT",
+      "bearer": "SYNTHETIC-ACCESS-ORIGINAL-A"
+    }
+  ],
+  "request_shape_failures": [
+    {
+      "id": "missing_exchange_uuid",
+      "base": "login",
+      "change": "exchangeId",
+      "value": null
+    },
+    {
+      "id": "malformed_exchange_uuid",
+      "base": "login",
+      "change": "exchangeId",
+      "value": "not-a-uuid"
+    },
+    {
+      "id": "missing_login",
+      "base": "login",
+      "change": "loginIdentifier",
+      "value": null
+    },
+    {
+      "id": "missing_password",
+      "base": "login",
+      "change": "password",
+      "value": null
+    },
+    {
+      "id": "missing_move_consent",
+      "base": "login",
+      "change": "deviceMoveConsent",
+      "value": null
+    },
+    {
+      "id": "login_bearer_conflict",
+      "base": "login",
+      "add": {
+        "bearer": "SYNTHETIC-ACCESS-ORIGINAL-A"
+      }
+    },
+    {
+      "id": "refresh_missing_bearer",
+      "base": "refresh",
+      "change": "bearer",
+      "value": null
+    },
+    {
+      "id": "current_login_conflict",
+      "base": "current",
+      "add": {
+        "loginIdentifier": "staff-a",
+        "password": "SYNTHETIC-CREDENTIAL-A"
+      }
+    },
+    {
+      "id": "logout_move_conflict",
+      "base": "logout",
+      "add": {
+        "deviceMoveConsent": true
+      }
+    },
+    {
+      "id": "unsupported_action",
+      "base": "current",
+      "change": "action",
+      "value": "BUSINESS_GRANT"
+    }
+  ],
+  "forbidden_request_authority_concepts": [
+    "actor",
+    "device",
+    "branch",
+    "connection_identity",
+    "trusted_peer",
+    "permission"
+  ],
+  "original_identity": {
+    "organizationId": "00000000-0000-4000-8000-000000000901",
+    "companyId": "00000000-0000-4000-8000-000000000902",
+    "branchId": "00000000-0000-4000-8000-000000000001",
+    "actorId": "00000000-0000-4000-8000-000000000101",
+    "deviceId": "00000000-0000-4000-8000-000000000201",
+    "sessionId": "00000000-0000-4000-8000-000000000301",
+    "generation": 7,
+    "admissionRevision": 3
+  },
+  "identity_only_result_concepts": [
+    "organizationId",
+    "companyId",
+    "branchId",
+    "actorId",
+    "deviceId",
+    "sessionId",
+    "generation",
+    "admissionRevision"
+  ],
+  "accounts": {
+    "account_a": {
+      "identity": "original_identity.actorId",
+      "branch": "original_identity.branchId",
+      "loginIdentifier": "staff-a",
+      "password": "SYNTHETIC-CREDENTIAL-A",
+      "enabled": true,
+      "policy": "one_interactive_session"
+    },
+    "account_b": {
+      "actorId": "00000000-0000-4000-8000-000000000102",
+      "branch": "original_identity.branchId",
+      "loginIdentifier": "staff-b",
+      "password": "SYNTHETIC-CREDENTIAL-B",
+      "enabled": true
+    },
+    "other_branch_account": {
+      "actorId": "00000000-0000-4000-8000-000000000103",
+      "branchId": "00000000-0000-4000-8000-000000000002",
+      "loginIdentifier": "staff-a",
+      "password": "SYNTHETIC-OTHER-BRANCH-CREDENTIAL",
+      "enabled": true
+    }
+  },
+  "devices": {
+    "device_a": "original_identity.deviceId",
+    "device_b": "00000000-0000-4000-8000-000000000202"
+  },
+  "physical_observations": {
+    "physical_a": {
+      "exact_owner_symbol": "sdk-physical-original-a",
+      "peer_symbol": "native-peer-key-a",
+      "generation": 7,
+      "controlled_current": true
+    },
+    "physical_b": {
+      "exact_owner_symbol": "sdk-physical-successor-b",
+      "peer_symbol": "native-peer-key-a",
+      "generation": 7,
+      "controlled_current": true
+    },
+    "warning": "symbols describe controlled observations only; actual evidence must come from the authenticated native callback"
+  },
+  "identity_refusals": [
+    "credential_missing",
+    "credential_invalid",
+    "credential_revoked",
+    "account_disabled",
+    "session_expired",
+    "wrong_purpose",
+    "different_employee",
+    "different_session",
+    "different_generation",
+    "different_device",
+    "different_branch",
+    "different_admission_revision",
+    "master_lifetime_retired"
+  ],
+  "physical_refusals": [
+    "peer_missing",
+    "peer_conflicting",
+    "peer_no_longer_current",
+    "physical_b_same_key_and_generation",
+    "descriptor_only",
+    "unscoped_handler"
+  ],
+  "lifetime_variants": [
+    {
+      "id": "trusted_finite_positive",
+      "sdk_lifetime_ms": 5000,
+      "native_current": true,
+      "expected": "eligible_only"
+    },
+    {
+      "id": "missing",
+      "sdk_lifetime_ms": null,
+      "expected": "refuse"
+    },
+    {
+      "id": "zero",
+      "sdk_lifetime_ms": 0,
+      "expected": "refuse"
+    },
+    {
+      "id": "infinite_or_inherited_default",
+      "sdk_lifetime_ms": "infinite",
+      "expected": "refuse"
+    },
+    {
+      "id": "native_expired_before_sdk_bound",
+      "sdk_lifetime_ms": 5000,
+      "native_current": false,
+      "expected": "refuse"
+    }
+  ],
+  "service_outcomes": [
+    "denied",
+    "unavailable",
+    "storage_uncertain"
+  ],
+  "secret_markers": [
+    "SYNTHETIC-CREDENTIAL-A",
+    "SYNTHETIC-CREDENTIAL-B",
+    "SYNTHETIC-ACCESS-ORIGINAL-A",
+    "SYNTHETIC-REFRESH-ORIGINAL-A",
+    "SYNTHETIC-PRIVATE-DEPENDENCY-DETAIL"
+  ],
+  "throttle_policy": {
+    "freeFailures": 1,
+    "initialDelayMillis": 1000,
+    "maximumDelayMillis": 8000,
+    "attemptTimeoutMillis": 5000
+  },
+  "throttle_dimensions": [
+    "account",
+    "device:00000000-0000-4000-8000-000000000201"
+  ],
+  "wrong_password_schedule": [
+    {
+      "failure": 1,
+      "complete_elapsed_ms": 100000,
+      "delay_ms": 0,
+      "next_eligible_elapsed_ms": 100000
+    },
+    {
+      "failure": 2,
+      "complete_elapsed_ms": 100000,
+      "delay_ms": 1000,
+      "next_eligible_elapsed_ms": 101000
+    },
+    {
+      "failure": 3,
+      "complete_elapsed_ms": 101000,
+      "delay_ms": 2000,
+      "next_eligible_elapsed_ms": 103000
+    },
+    {
+      "failure": 4,
+      "complete_elapsed_ms": 103000,
+      "delay_ms": 4000,
+      "next_eligible_elapsed_ms": 107000
+    },
+    {
+      "failure": 5,
+      "complete_elapsed_ms": 107000,
+      "delay_ms": 8000,
+      "next_eligible_elapsed_ms": 115000
+    },
+    {
+      "failure": 6,
+      "complete_elapsed_ms": 115000,
+      "delay_ms": 8000,
+      "next_eligible_elapsed_ms": 123000
+    }
+  ],
+  "valid_match_after_delay_elapsed_ms": 123000,
+  "renewal_observations": {
+    "old_session_id_symbol": "original_identity.sessionId",
+    "successor_session_id_symbol": "fresh_actual_issued_session_id_distinct_from_original",
+    "access_pair": "both_actual_issued_access_and_refresh_differ_from_original",
+    "unchanged": [
+      "employee",
+      "device",
+      "branch",
+      "work_lineage",
+      "original_work_deadline"
+    ],
+    "controlled_original_work_deadline_elapsed_ms": 160000,
+    "unrelated_client_clock_ms": 999000,
+    "same_physical_owner": "physical_a",
+    "binding_rule": "separate fresh successor authentication; never adoption by original binding"
+  },
+  "authority_changes": [
+    {
+      "change": "account_disable",
+      "applies": [
+        "login_completion",
+        "refresh",
+        "current",
+        "output"
+      ]
+    },
+    {
+      "change": "credential_reset",
+      "applies": [
+        "captured_login_completion"
+      ]
+    },
+    {
+      "change": "device_revocation",
+      "applies": [
+        "login_completion",
+        "refresh",
+        "current",
+        "control",
+        "output"
+      ]
+    },
+    {
+      "change": "original_session_revocation",
+      "applies": [
+        "refresh",
+        "current",
+        "output"
+      ]
+    },
+    {
+      "change": "relevant_generation_change",
+      "applies": [
+        "captured_attempt",
+        "original_binding"
+      ]
+    },
+    {
+      "change": "master_lifetime_retirement",
+      "applies": [
+        "login_completion",
+        "refresh",
+        "current",
+        "control",
+        "output"
+      ]
+    }
+  ],
+  "output_races": [
+    {
+      "id": "revocation_first",
+      "order": [
+        "service_success",
+        "authoritative_revocation",
+        "private_output_commit_attempt"
+      ],
+      "expected_private_commit_count": 0
+    },
+    {
+      "id": "output_first",
+      "order": [
+        "service_success",
+        "private_output_commit",
+        "authoritative_revocation"
+      ],
+      "expected_private_commit_count": 1,
+      "remote_receipt": "not_inferred"
+    }
+  ],
+  "persistence_fault_stages": [
+    "before_admission",
+    "after_durable_reservation",
+    "completion_before_commit_definite_failure",
+    "reservation_commit_unknown",
+    "completion_commit_unknown",
+    "revocation_commit_unknown",
+    "actual_commit_then_reply_lost"
+  ],
+  "network_profiles": [
+    "explicit_healthy_private_lan",
+    "wan_central_and_standby_absent",
+    "reply_lost",
+    "client_partition",
+    "native_permission_denied_or_revoked"
+  ],
+  "no_business_side_effects": [
+    "business_gateway_or_grant",
+    "cash_stock_order_mutation",
+    "business_operation_resubmission",
+    "master_teardown",
+    "cross_branch_authority",
+    "ordinary_secret_export"
+  ]
+}

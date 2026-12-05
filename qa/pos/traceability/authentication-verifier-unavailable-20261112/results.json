@@ -1,0 +1,179 @@
+{
+  "source_revision": "91089d1a8c55239105ba7960667950872004a137",
+  "clean_at_execution": true,
+  "source_recorded_at_utc": "2026-11-12T00:44:47.300422+00:00",
+  "verification_date_utc": "2026-11-12",
+  "scope": "Supporting REMP-R03 verifier-unavailability and REMP-R04 retained delay/match recovery, plus existing authentication regressions. Controlled negative synthetic pepper port; real JVM verifier, grouped Room and strict TCP. Not a native provider/ingress or whole-case qualification.",
+  "frozen_files": {
+    "qa/pos/designs/remote-employee-authentication/cases.md": "11733db43b1db894b73ded18006f0a6cdb86a653f0e94917826c16efc80ea46b",
+    "qa/pos/designs/remote-employee-authentication/fixtures.json": "922509c2936525d54f02e541bd9d521d825ab5451fd75dd5e00dec0ea5f7c9ee",
+    "qa/pos/contracts/LOCAL-AUTHENTICATION-STORAGE-BEHAVIOR-v1.md": "73a537145fe6227909a986578ecedaafcb066e307d09bc53793959fbcccd519b",
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/wiring/auth-v1/wiring-v3.json": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be"
+  },
+  "executor_files": {
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1Fixture.kt": "a725d20469987588db59faafa28e66269258b226c1c36082bb136ed3325b53be",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/AuthV1SyntheticPorts.kt": "bad9a4eda06fc6cde054e7b5ff8388b76a3dd4ceed585e63e1a1bd072f4a8c71",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpEndpoint.kt": "3d0bb179821478ea821e3e364549475e100be58ee766bd35fe4847d6a3ae181a",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpFrozenSlicesTest.kt": "d662a4d7f9fa3cc53eaede2b797abbe2ec25bc2d14242716e0bbc4a9d6899be4",
+    "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/independent/authroomtcp/RoomAuthenticationTcpVerifierFailureSlice.kt": "ccbb8b9d33c6163903a44af534114cef4c9d8bf889de2364c90d37bebc187091"
+  },
+  "command": "POS_DISPOSABLE_TCP_NAMESPACE=true ./gradlew :core:database:jvmTest --tests 'com.ukkera.pos.database.RoomAuthenticationTcpFrozenSlicesTest' --tests 'com.ukkera.pos.database.RoomAuthenticationReopenFrozenSlicesTest' --tests 'com.ukkera.pos.database.AuthV1StoredServiceFrozenSlicesTest' --tests 'com.ukkera.pos.database.RoomAuthenticationClientRetirementFrozenSlicesTest' --tests 'com.ukkera.pos.database.RoomAuthenticationObservationRaceFrozenSlicesTest' --tests 'com.ukkera.pos.database.RoomAdministrationClientRetirementFrozenSlicesTest' --console=plain",
+  "build_result": "BUILD SUCCESSFUL in 3m 15s",
+  "counts": {
+    "tests": 21,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "suite": "AuthV1StoredServiceFrozenSlicesTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "time_seconds": "31.258",
+      "sha256": "136c4fd6af0010bbe5edb20e51c57efc159562a7be5dc06879778139bfb0158b",
+      "methods": [
+        "unchangedFrozenHostSlicesThroughControlledStoredService[jvm]"
+      ]
+    },
+    {
+      "suite": "RoomAdministrationClientRetirementFrozenSlicesTest[jvm]",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "time_seconds": "7.468",
+      "sha256": "069cdd9f9ec8862fd84425c6ece00bd009024370f5634c23ab5375d0b32fa2c3",
+      "methods": [
+        "authI014AuthorizedNewerResolutionRequiresFreshLoginAndPreservesHistory[jvm]",
+        "stcS10_authI014ActualDisableRetiresOldRootAndRetainsOriginals[jvm]",
+        "stcS10_authI013ActualCredentialResetRetiresOldRootAndRetainsOriginals[jvm]",
+        "stcS10_scopedAdministrationDenialDoesNotEndTheCurrentEmployee[jvm]",
+        "authI013DelegatedFirstCredentialActivatesDisabledUWithoutChangingPriorActors[jvm]"
+      ]
+    },
+    {
+      "suite": "RoomAuthenticationClientRetirementFrozenSlicesTest[jvm]",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "time_seconds": "3.401",
+      "sha256": "9448198f709e4d6f453d121f9b90c4c7480219264e311408fb3639378c91a1e1",
+      "methods": [
+        "stcS01_reachableMasterLogoutRevokesActualTokensAndRetiresOldClientRoot[jvm]",
+        "stcS04_concurrentDenialCallersCannotRestoreTheLoggedOutRootOrEndOtherUser[jvm]",
+        "authV1E005_stcS10_explicitDeviceMoveKeepsSuccessorCurrentButCannotRebindOldRoot[jvm]",
+        "stcS09_externalRefreshRotationCannotRepairAnOldClientCredentialBinding[jvm]"
+      ]
+    },
+    {
+      "suite": "RoomAuthenticationObservationRaceFrozenSlicesTest[jvm]",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "time_seconds": "1.844",
+      "sha256": "c6c0407bbc955d7162cef709c0d2d5abbb5e8d76dbfb90f986f7363c51926452",
+      "methods": [
+        "stcS11_callerCancellationCannotDiscardActualSecondObservationDenial[jvm]",
+        "stcS10_logoutAfterCredentialAcquisitionRetiresBeforeAnotherObservation[jvm]"
+      ]
+    },
+    {
+      "suite": "RoomAuthenticationReopenFrozenSlicesTest[jvm]",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "time_seconds": "5.461",
+      "sha256": "01ecc9559a9e408f0a14277213bfe69cfdc19a50756bd36e52db9bac12b2282f",
+      "methods": [
+        "rempR10_rollbackAndNewBootCannotCreditRetainedDelay[jvm]",
+        "rempR10_retainedDelayAuditAndOldBearersAcrossServiceReopen[jvm]"
+      ]
+    },
+    {
+      "suite": "RoomAuthenticationTcpFrozenSlicesTest[jvm]",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "time_seconds": "36.961",
+      "sha256": "3e4e994797aafec94f1835b2ebe72a8e21b13b87ea1786179ea7df3923e8b4b2",
+      "methods": [
+        "rempR05_samePhysicalSuccessorBindingAndRetainedWorkLineage[jvm]",
+        "authV1I009_stcS10_explicitMoveOverTcpAndRoom[jvm]",
+        "rempR03_unavailablePepperCannotMatchOrResetProtectionOverTcpAndRoom[jvm]",
+        "rempR04_frozenPasswordDelayScheduleOverTcpAndRoom[jvm]",
+        "authV1_refreshWrongDeviceOverTcpAndRoom[jvm]",
+        "stcS01_loginCurrentLogoutOverTcpAndRoom[jvm]",
+        "stcS09_refreshRotationOverTcpAndRoom[jvm]"
+      ]
+    }
+  ],
+  "build_log_sha256": "20c39fc289e30e09fc1484af861cc139c90f2aed13519063bcc2519ca5db8d5f",
+  "retained_tcp_fixtures": [
+    {
+      "scenario": "renewal",
+      "observations_sha256": "cfd9a8d0dbfa2ed94c43315d3bec81857c5d56355b939674f75499897f17ea70",
+      "controlled_database_sha256": "6d9a29b628886ee558e9a4beef0ba026079dfa2ac84dae1590c2ee572a0c9de3",
+      "confirmed_grouped_close_records": 1
+    },
+    {
+      "scenario": "move",
+      "observations_sha256": "3dfed9e82684d202dbfbfd4f6b021fdc17d2d5bf351c14fcdc42b65e00f0e438",
+      "controlled_database_sha256": "4547d06cfb80d9f137e7e0281b82ab9c62cfa37805003b6c05845b5c3f7e6828",
+      "confirmed_grouped_close_records": 1
+    },
+    {
+      "scenario": "verifier-unavailable",
+      "observations_sha256": "69801b9a6065a99ad97f6b0d0da14223f9bbebb6b675d4b9eb923d58d185d95b",
+      "controlled_database_sha256": "70093fa5caa065044b91b890189c8a37ac23831088615b786adac47506908ab9",
+      "confirmed_grouped_close_records": 1,
+      "verifier_failure_snapshot_ids": [
+        "tcp-verifier-unavailable-verifier-unavailable-baseline",
+        "tcp-verifier-unavailable-verifier-unavailable-completed",
+        "tcp-verifier-unavailable-verifier-unavailable-blocked",
+        "tcp-verifier-unavailable-verifier-unavailable-blocked-before",
+        "tcp-verifier-unavailable-verifier-restored-current-match"
+      ]
+    },
+    {
+      "scenario": "throttle",
+      "observations_sha256": "d1c26c85461e4a2cade7136ea55b5f519ee4676217b7d594ad2dd372496c65e7",
+      "controlled_database_sha256": "2af7b3daab2af6ef2f6097a4c2fe07da5e475125c3edf0ae0f270b0a8ccff7db",
+      "confirmed_grouped_close_records": 1
+    },
+    {
+      "scenario": "wrong-device",
+      "observations_sha256": "47b44e4e0a8e449dfbde19c60f346719003a3383cfd495ab749ce58fa0d44003",
+      "controlled_database_sha256": "284d811b56ccb1d258f46f9e02fc2b3a6c2a03e5b61c51fdd7701947a5d71ac2",
+      "confirmed_grouped_close_records": 1
+    },
+    {
+      "scenario": "logout",
+      "observations_sha256": "032fd09165b6c6384ca9a630edd9cc0b8a7313b62c623ae836ca704b8986be27",
+      "controlled_database_sha256": "2a854748d979e5b79e631a6ab5e13f9a6df3c60087ed0c8c4f0a8ab38c8aafca",
+      "confirmed_grouped_close_records": 1
+    },
+    {
+      "scenario": "refresh",
+      "observations_sha256": "2f6df0b4cf9b208f4f786f02cf219852492a0023ea623223ff9bc408d082b128",
+      "controlled_database_sha256": "fd9d7c341c149bb4155efc00bc161386d15c252eb4f3153a7b38a544721bc53f",
+      "confirmed_grouped_close_records": 1
+    }
+  ],
+  "production_changed": false,
+  "frozen_expectations_changed": false,
+  "limits": [
+    "Synthetic provisioning, native-admission-to-SDK association, JCA keys and monotonic observations.",
+    "Negative KEY_UNAVAILABLE comes only from the synthetic pepper port; real PBKDF2/HMAC verifier is not replaced.",
+    "Retained unavailable-provider penalty is observed and required to be at least the frozen initial delay; no invented exact penalty.",
+    "No production native ingress/registry/original Host or Client owner, native key/provider lifetime, client journal adoption, populated business/custody baseline, genuine commit ambiguity, process crash/OS reboot, installed platform or owner acceptance.",
+    "Ephemeral JCA keys make retained ciphertext unsuitable as a reusable native-restart fixture."
+  ]
+}

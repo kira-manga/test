@@ -708,7 +708,6 @@ class AosfOriginalSetupFixtureTest {
         evidence.event("AOSF_B_PRODUCED_IN_THIS_FRESH_INSTALLATION", JSONObject()
             .put("acknowledgementOperationId", acknowledgement.operationId.value)
             .put("goLive", "ABSENT"))
-        sessions.destroyAll()
         owner.closeConfirmed()
         evidence.event("CONFIRMED_NATIVE_CLOSE", JSONObject()
             .put("closeConfirmedByProductionOwner", true).put("intentionalStopRequested", false))

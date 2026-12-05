@@ -187,6 +187,33 @@ public class LocalRpcFactoryOwner private constructor(
         assertServingHostRunning()
     }
 
+    /** Called by the retained original owner's refresh job after native settlement.
+     * Reconcile this SAME running Host; the SDK preserves unchanged peers/scopes.
+     * No native/Room loan or factory mutex spans SDK reconciliation/peer cleanup. */
+    internal suspend fun reloadServingHostTrust() {
+        currentCoroutineContext().ensureActive()
+        val retained = gate.withLock {
+            requireReady()
+            requireServingHost()
+            checkNotNull(role as? OwnedRole.Host).also {
+                check(it.state == RpcHostState.Running) { "Original RPC Host is not running" }
+            }
+        }
+        try {
+            retained.reloadTrustFromStore()
+            gate.withLock {
+                requireReady()
+                requireServingHost()
+                check(role === retained && retained.state == RpcHostState.Running) {
+                    "Original RPC Host is not running"
+                }
+            }
+        } catch (failure: Throwable) {
+            withContext(NonCancellable) { retireFailedOperation() }
+            throw failure
+        }
+    }
+
     /** Observe the exact SDK role, including when an original-owner startup result was cached. */
     internal suspend fun assertServingHostRunning() {
         currentCoroutineContext().ensureActive()
@@ -749,6 +776,7 @@ private sealed interface OwnedRole {
         val state: RpcHostState get() = value.state.value
         val trustedFingerprints: Set<PeerFingerprint> get() = value.trust.fingerprints().toSet()
         suspend fun start() { value.start() }
+        suspend fun reloadTrustFromStore() { value.reloadTrustFromStore() }
         suspend fun endpoint(): RpcEndpoint = value.endpoint()
         override suspend fun close() { value.close() }
     }

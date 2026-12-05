@@ -69,6 +69,20 @@ internal data class LocalPurchasingDocumentCompletionRetryDraft(
     override fun toString(): String = "LocalPurchasingDocumentCompletionRetryDraft([REDACTED])"
 }
 
+/** Session-scoped media preview display metadata; raw bytes live only in the fenced cache/asset and wipe on exit. */
+internal sealed interface LocalPurchasingDocumentMediaPreviewResult {
+    data class Loaded(
+        val documentId: DomainId,
+        val mimeType: String,
+        val byteCount: Int,
+        val cacheHit: Boolean,
+        val thumbnailWidthPx: Int? = null,
+        val thumbnailHeightPx: Int? = null,
+    ) : LocalPurchasingDocumentMediaPreviewResult
+
+    data class Unavailable(val documentId: DomainId) : LocalPurchasingDocumentMediaPreviewResult
+}
+
 /** Entry-private presentation, never included in an attachment continuation. */
 internal data class LocalPurchasingDocumentPresentation(
     val draft: LocalPurchasingDocumentDraft? = null,
@@ -80,6 +94,7 @@ internal data class LocalPurchasingDocumentPresentation(
     val saveResult: LocalPurchasingDocumentSourceResult? = null,
     val transfers: Map<DomainId, LocalPurchasingDocumentTransferResult> = emptyMap(),
     val download: LocalPurchasingDocumentDownloadResult? = null,
+    val mediaPreview: LocalPurchasingDocumentMediaPreviewResult? = null,
     val workingDocumentId: DomainId? = null,
     val completionRetry: LocalPurchasingDocumentCompletionRetryDraft? = null,
     val completionSaveResult: LocalPurchasingDocumentSourceResult? = null,

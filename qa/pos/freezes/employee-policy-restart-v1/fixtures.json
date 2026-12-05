@@ -1,0 +1,181 @@
+{
+  "design_version": "employee-policy-restart-candidate-v1",
+  "execution_status": "NOT_RUN",
+  "fixture_status": "UNBOUND",
+  "environment": {
+    "data": "isolated synthetic branch; no live financial, fiscal or central-service actions",
+    "currency": "EGP",
+    "receipt_time_zone_id": "Africa/Cairo",
+    "master": "one legitimately provisioned active Master; same device/branch/database/authority epoch on ordinary process restart",
+    "devices": ["D-F", "D-E", "D-A"],
+    "device_rule": "genuinely admitted native identities; employee identity is separate",
+    "network_profiles": ["WAN_OFF_LAN_HEALTHY", "CLIENT_PARTITION_THEN_RECONNECT", "EXISTING_ADMITTED_RPC_CONNECTION"]
+  },
+  "actors": {
+    "F": {
+      "meaning": "initially provisioned branch employee",
+      "credential": "established local credential through the supported initial provisioning/activation path",
+      "special_authority": "none inferred from being the founding account"
+    },
+    "E": {
+      "meaning": "branch employee created after initial provisioning was complete",
+      "credential": "established through supported delegated enrollment and local activation; verify genuine local login",
+      "initial_provisioning_rule": "E is absent from the original first-install fixture; direct account/policy row insertion is not enrollment evidence"
+    },
+    "A": {
+      "meaning": "separate named, locally authenticated administrator",
+      "grants": "explicit bounded company delegation for the particular branch account/policy/revocation actions used; separate explicit scoped result-recovery grant if exercised",
+      "special_authority": "no implicit company-wide, self-elevation, monetary write-off or Master replacement rights"
+    }
+  },
+  "policy_revision_rule": "P0/P1 are per-target recipe labels: P0[F]/P1[F] and P0[E]/P1[E] bind independently to each employee's genuine recorded compatible before/after policy. They do not imply one shared release, revision number or all-account transaction, and are not proposed wire values or an invented update API.",
+  "activation_scope": {
+    "required": "one supported complete policy activation unit for its declared target; each employee's currently activated complete policy is independently enforced and retained",
+    "cross_account_grouping": "UNBOUND: no input contract establishes that F/E belong to one package or activation transaction",
+    "intermediate_combinations": "If separate lawful target activations occur, P1[F] with P0[E] or P0[F] with P1[E] is valid and must survive restart as actually committed. After both activate, F is denied and E allowed.",
+    "central_scope": "Required checks use delegated local activation. Central-origin publication, backend/status verification and real central service execution remain held; no fake central service."
+  },
+  "policies": {
+    "P0": {
+      "F": {
+        "CUSTOMER_RECEIPT_RECORD/PERFORM/OWN": "ALLOW",
+        "RETURN_RECEIPT_LOOKUP/PERFORM": "ALLOW for the authorized original receipt projection only",
+        "CUSTOMER_RECEIPT_RECORD/PERFORM/ANY_OWNER": "NOT_GRANTED",
+        "cost_report": {"read": "ALLOW", "export": "ALLOW", "subscribe": "ALLOW"},
+        "quantity_report": "ALLOW"
+      },
+      "E": {
+        "CUSTOMER_RECEIPT_RECORD/PERFORM/OWN": "DENY",
+        "RETURN_RECEIPT_LOOKUP/PERFORM": "NOT_GRANTED",
+        "CUSTOMER_RECEIPT_RECORD/PERFORM/ANY_OWNER": "NOT_GRANTED",
+        "cost_report": {"read": "NOT_GRANTED", "export": "NOT_GRANTED", "subscribe": "NOT_GRANTED"},
+        "quantity_report": "ALLOW"
+      }
+    },
+    "P1": {
+      "F": {
+        "CUSTOMER_RECEIPT_RECORD/PERFORM/OWN": "EXPLICIT_DENY",
+        "RETURN_RECEIPT_LOOKUP/PERFORM": "ALLOW for the same bounded original receipt projection",
+        "CUSTOMER_RECEIPT_RECORD/PERFORM/ANY_OWNER": "NOT_GRANTED",
+        "cost_report": {"read": "DENY", "export": "DENY", "subscribe": "DENY"},
+        "quantity_report": "ALLOW"
+      },
+      "E": {
+        "CUSTOMER_RECEIPT_RECORD/PERFORM/OWN": "ALLOW within the existing company ceiling",
+        "RETURN_RECEIPT_LOOKUP/PERFORM": "NOT_GRANTED",
+        "CUSTOMER_RECEIPT_RECORD/PERFORM/ANY_OWNER": "NOT_GRANTED",
+        "cost_report": {"read": "NOT_GRANTED", "export": "NOT_GRANTED", "subscribe": "NOT_GRANTED"},
+        "quantity_report": "ALLOW"
+      }
+    },
+    "unchanged_constraints": "Explicit synthetic checkout/cash grants and A's bounded delegation remain unchanged. Neither policy grants arbitrary account creation, self-elevation, cross-scope access or Master replacement. Receipt read/write grants do not grant cost/report access. Exact report and policy representations require B01/B05."
+  },
+  "business_setup": {
+    "product": "one genuine stock-tracked normalized RETAIL product, base unit EACH, precision 0",
+    "opening_quantity_base_units": 20,
+    "opening_unit_cost_minor": 200,
+    "opening_stock_value_minor": 4000,
+    "unit_price_minor": 1000,
+    "synthetic_tax_and_charge_minor": 0,
+    "promotion_and_discount_minor": 0,
+    "opening_cash_per_distinct_drawer_minor": 10000,
+    "sales": [
+      {"label": "S-F", "collector": "F", "original_portion": "P-F", "quantity_base_units": 2, "paid_total_minor": 2000, "tender": "synthetic CASH attestation"},
+      {"label": "S-E", "collector": "E", "original_portion": "P-E", "quantity_base_units": 2, "paid_total_minor": 2000, "tender": "synthetic CASH attestation"}
+    ],
+    "setup_rule": "Use real supported opening, checkout and paid-Finalize workflows. Capture genuine immutable original result/provenance. Do not fabricate a sale, collector, Finalize result or native service. Separate drawers/cash sessions remain attributed to F/E."
+  },
+  "fixed_business_baseline_after_both_sales": {
+    "stock_quantity_base_units": 16,
+    "stock_value_minor": 3200,
+    "sale_count": 2,
+    "sales_total_minor": 4000,
+    "cash_tenders_total_minor": 4000,
+    "drawer_expected_cash_F_minor": 12000,
+    "drawer_expected_cash_E_minor": 12000,
+    "drawer_expected_cash_total_minor": 24000,
+    "return_entitlement_S_F_base_units": 2,
+    "return_entitlement_S_E_base_units": 2,
+    "return_or_refund_effect_count": 0,
+    "kitchen_effect_count": 0,
+    "customer_receipt_effect_rule": "Every receipt acceptance, denial, recovery and policy/session change leaves all of these values and original sales/tender/cash-session identities unchanged."
+  },
+  "receipt_requests": {
+    "R-F-0": {
+      "actor": "F",
+      "command": "sales.customer-receipt.write",
+      "version": 1,
+      "saleId": "S-F bound canonical ID",
+      "operationId": "a8ecb8e1-5d25-4c49-9ee3-051ae2c6a101",
+      "expectedHeadRevision": 0,
+      "receivedAt": "T-F-OBSERVED",
+      "receiptTimeZoneId": "Africa/Cairo",
+      "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+      "portions": [{"portionId": "P-F bound canonical ID", "quantity_base_units": 1, "unit": "EACH", "precision": 0}]
+    },
+    "R-F-1": {
+      "actor": "F",
+      "command": "sales.customer-receipt.write",
+      "version": 1,
+      "saleId": "S-F bound canonical ID",
+      "operationId": "a8ecb8e1-5d25-4c49-9ee3-051ae2c6a102",
+      "expectedHeadRevision": 1,
+      "receivedAt": "T-F-OBSERVED-SECOND",
+      "receiptTimeZoneId": "Africa/Cairo",
+      "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+      "portions": [{"portionId": "P-F bound canonical ID", "quantity_base_units": 1, "unit": "EACH", "precision": 0}]
+    },
+    "R-E-0": {
+      "actor": "E",
+      "command": "sales.customer-receipt.write",
+      "version": 1,
+      "saleId": "S-E bound canonical ID",
+      "operationId": "a8ecb8e1-5d25-4c49-9ee3-051ae2c6a103",
+      "expectedHeadRevision": 0,
+      "receivedAt": "T-E-OBSERVED",
+      "receiptTimeZoneId": "Africa/Cairo",
+      "observation": "CUSTOMER_RECEIVED_AT_COUNTER",
+      "portions": [{"portionId": "P-E bound canonical ID", "quantity_base_units": 1, "unit": "EACH", "precision": 0}]
+    }
+  },
+  "input_binding_rule": "These are semantic fixture recipes, not executable enrollment/policy/authentication payloads. Bind sale/portion/account/device IDs through supported production fixture setup; never trust a supplied actor. For each receipt, independently capture a genuine paid-Finalize instant, an explicit observed UTC instant at or after it, and a later actual Master commit instant. Freeze the exact canonical request and timestamps before dispatch and retain them through loss/restart. No current-time regeneration on retry. Version/freeze concrete fixtures before execution.",
+  "epr_06_histories": {
+    "H1_KNOWN_P1_CORRUPTION": {
+      "status": "NOT_RUN",
+      "proved_policy": "P1[F] and P1[E] already independently committed",
+      "proved_receipts": "R-F-0 and R-E-0 already committed; each head revision/event count 1/1, cumulative 1",
+      "fault_cut": "After those known commits, one current policy/account/admission/session dependency is made missing/corrupt/wrong-bound/unreadable; no activation or receipt is newly uncertain",
+      "uncertain_operation": null,
+      "allowed_result": "Dependent operations fail closed; no prior P1 or committed receipt becomes hypothetical P0/no-commit history; supported authentic recovery preserves original P1/result/revocation facts"
+    },
+    "H2_E_ENABLING_ACTIVATION_UNCERTAIN": {
+      "status": "NOT_RUN",
+      "proved_policy": "P1[F] committed; E's active complete policy is P0[E]",
+      "proved_receipts": "R-F-0 committed under earlier P0[F], head revision/event count 1/1 and cumulative 1; S-E genuine paid original exists but head/event absent and cumulative 0",
+      "uncertain_operation": "U-E-ACT: the original captured supported authorized local input/identity to activate P1[E]; no new API or revision value",
+      "fault_cut": "At that original activation's authoritative commit/outcome boundary before conclusive durable result",
+      "R_E_0_dispatch": "NEVER before activation uncertainty is resolved; no E receipt was precommitted",
+      "allowed_durable_outcomes_before_retry": [
+        "E remains at complete P0[E] without a P1[E] activation-success claim; E receipt head/event absent, cumulative 0",
+        "E reaches complete P1[E] with original durable activation facts; E receipt head/event still absent, cumulative 0",
+        "Unresolved/unreadable current activation; dependent work remains unavailable and no receipt is dispatched"
+      ],
+      "unchanged": "F's proved P1[F], original R-F-0 and all genuine paid-original/financial/stock/entitlement state"
+    },
+    "H3_E_FIRST_RECEIPT_UNCERTAIN": {
+      "status": "NOT_RUN",
+      "proved_policy": "P1[F] and P1[E] independently committed/readable; E currently authorized",
+      "proved_receipts": "R-F-0 committed; S-E genuine paid original exists but head/event absent and cumulative 0",
+      "uncertain_operation": "First dispatch of frozen R-E-0, a8ecb8e1-5d25-4c49-9ee3-051ae2c6a103, revision 0, quantity 1 EACH, original T-E-OBSERVED and explicit Africa/Cairo selection",
+      "fault_cut": "At R-E-0 business commit/outcome boundary before conclusive durable result/reply; strictly-before-commit control allows no-commit only",
+      "allowed_durable_outcomes_before_retry": [
+        "No committed receipt: E head/event absent, cumulative 0; no partial event/head/result/business-audit/outbox set",
+        "Original R-E-0 committed atomically: E head revision/event count 1/1, cumulative 1, original immutable result/time/zone/actor/provenance",
+        "Outcome/current dependency unavailable: retain exact original request/attestation unresolved, no inferred absence or replacement observation"
+      ],
+      "unchanged": "Both proved P1 policies, original R-F-0 and all genuine paid-original/financial/stock/entitlement state"
+    }
+  },
+  "case_isolation_rule": "Each case/variant/history receives independently created equivalent synthetic branch state; reuse inside a case only for its specified restart/recovery history. No state/result is borrowed from another case/history or an in-memory replacement. EPR-06 H1/H2/H3 have distinct proved states and must not be combined.",
+  "source_refs": ["POL §§1,2,7", "ARCH §§6,7,9,14,18.1", "BLUEPRINT §§4.1,4.2,5.1-5.4", "RECEIPT public write/read and recovery", "AUTH-STORAGE protected profiles", "RENEWAL existing API contract"]
+}

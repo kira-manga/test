@@ -1,0 +1,117 @@
+{
+  "schema": "new-source-non-inheriting-traceability/v1",
+  "utc": "2026-10-27T05:33:58.335570+00:00",
+  "metadata_author": "/root",
+  "base_git_commit": "f4a1677f924f8eb2f21f55a0e7c702c421e32013",
+  "source_fingerprint_sha256": "3200f75bb3c12d6a86b0b049dc12d703cbb4de7398d9af62f390f6274cf62796",
+  "source_input_count": 761,
+  "new_component_implementer_and_integrator": "/root",
+  "new_components": [
+    "Food financial forms and exact command/profile retention",
+    "Complete bounded collection/receipt/refund/claim projections",
+    "Canonical result interpretation and explicit ACK follow-up",
+    "Actual collection-lock protection in preparation UI/gateway"
+  ],
+  "existing_frozen_case_links": [
+    "COM-KIT-01-I",
+    "COM-KIT-01-E",
+    "COM-KIT-15-I",
+    "COM-KIT-15-E",
+    "COM-RET-12-I",
+    "COM-RET-12-E",
+    "COM-OWN-07-I",
+    "COM-OWN-07-E"
+  ],
+  "case_links_are_complete_coverage": false,
+  "frozen_suite": "qa/pos/freezes/commerce-v1",
+  "independent_designer_for_existing_commerce_cases": "/root/qa_commerce",
+  "frozen_hashes": {
+    "cases.json": "755831e35d5fb93bc2f48828d891b34f4147b103549a97fb05e5ee9716ea9d04",
+    "FREEZE-MANIFEST.json": "45b4e5cdf94f73fb51726acacfe96f742ca4a61d167ad425d5637a277a2eec0d",
+    "ISOLATION.md": "2cd1f621b6c7f19eba7903d314f5a92f04201c37ffeb6a37ae4be02b79cabfd5"
+  },
+  "new_test_cases_or_expected_values_authored": false,
+  "modified_test_inputs_assertions_or_expected_values": false,
+  "new_independent_test_design": "NONE; focused UI/journal/recovery coverage missing under solo instructions; unfinished restoration design untouched",
+  "independent_acceptance_executor": "NO_CURRENT_SOURCE_ACCEPTANCE_EXECUTION",
+  "existing_regression_executor": "/root",
+  "evidence": [
+    {
+      "repository_relative_local_packet": "apps/pos/.workspace/evidence/local-compile/20261027T052203.789241Z-2d1b14dab71d4ae49352bfb8a2b20785",
+      "verification_sha256": "09b12f4eb5071add7ab993c645143c6e6acfe05d186e6a5273e4133cfab89b10",
+      "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+      "application_acceptance": false,
+      "phases": [
+        {
+          "label": "essential-local-compile",
+          "status": "PASS",
+          "duration_seconds": 121.095
+        }
+      ],
+      "regressions": {}
+    },
+    {
+      "repository_relative_local_packet": "apps/pos/.workspace/evidence/local-only/20261027T052520.251343Z",
+      "verification_sha256": "4c03409f40466a9c21bb8a059e0d723a3a95a4b86f3591860a3945c0e7ee2936",
+      "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+      "application_acceptance": false,
+      "phases": [
+        {
+          "label": "host-regressions",
+          "status": "PASS",
+          "duration_seconds": 73.772
+        }
+      ],
+      "regressions": {
+        "domain/sales/jvmTest": {
+          "tests": 75,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "adapters/sales-store/jvmTest": {
+          "tests": 33,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "ui/app/jvmTest": {
+          "tests": 45,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    }
+  ],
+  "known_verification_blockers": [
+    "Genuine default native/Room operational runtime and protected client-journal/enrollment missing",
+    "Physical money variants/full remedies and food/retail capacity incomplete",
+    "No new gateway E2E/native/Room/LAN/device or complete independent food acceptance",
+    "Prior2 security expectations and461 database native-fixture failures remain open",
+    "Missing independent focused design/review and platform/peripheral qualification"
+  ],
+  "original_requirements": {
+    "features": 105,
+    "scenarios": 141,
+    "gates": 79,
+    "local_or_mixed_not_accepted": 318,
+    "central_only_deferred_not_pass": [
+      "Q-BE-01",
+      "Q-BE-02",
+      "Q-BE-03",
+      "Q-BE-04",
+      "Q-BE-05",
+      "Q-BE-06",
+      "Q-BE-07"
+    ]
+  },
+  "source_status_inheritance": "NONE",
+  "whole_case_implementers": "UNKNOWN where not separately established; component changes do not assign whole-case authorship",
+  "central_implementation_and_verification": "HELD_NOT_RUN",
+  "source_matrices_reused_for_structure_only": [
+    "qa/pos/traceability/current-23e532f-v1/STRUCTURAL-REFERENCES.json",
+    "qa/pos/traceability/current-23e532f-v1/FHD-REQUIREMENT-CASE.csv"
+  ],
+  "requirement_table_sha256": "21b4a284fd552df0c3af82d2c3348a8212e3d106e1146e06cd29f2090a707021"
+}

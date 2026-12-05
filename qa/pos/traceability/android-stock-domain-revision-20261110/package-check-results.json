@@ -1,0 +1,17 @@
+{
+  "source_revision": "9bf03ee1ceb315380ca8722e6c7a02cd63758c82",
+  "working_tree_dirty": false,
+  "result": "PASS_STOCK_DOMAIN_REVISION_COMPILATION_PACKAGING_AND_SIGNING_ONLY",
+  "commands": [
+    ":adapters:inventory-store:compileKotlinJvm :adapters:inventory-store:compileKotlinIosArm64 :adapters:inventory-store:compileKotlinIosSimulatorArm64",
+    ":apps:android:assembleLocalTesting (including fatal lint)",
+    ":apps:android-runtime-tests:assembleLocalTesting"
+  ],
+  "successful_builds": 3,
+  "task_summaries": [
+    "56 actionable tasks: 7 executed, 49 up-to-date",
+    "372 actionable tasks: 40 executed, 2 from cache, 330 up-to-date",
+    "263 actionable tasks: 23 executed, 2 from cache, 238 up-to-date"
+  ],
+  "limits": "Existing catalogue/inventory 581-method regression and both iOS inventory targets passed at this source. Signed domain revisions accept zero as defined by Revision; source/hash/signature/native history checks and positive aggregate generations retained. Klib/compilation/package verification does not establish native method/financial/platform, independent review or owner acceptance."
+}

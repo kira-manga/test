@@ -1,0 +1,63 @@
+case_id,whole_case_status,bounded_coverage,remaining
+FAA-001,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-002,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-003,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-004,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-005,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-006,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-007,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-008,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-009,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-010,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-011,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-012,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-013,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-014,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-015,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-016,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-017,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-018,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-019,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-020,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-021,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-022,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-023,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-024,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-025,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-026,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-027,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-028,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-029,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-030,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-031,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-032,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-033,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-034,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-035,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-036,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-037,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-038,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-039,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-040,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-041,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-042,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-043,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-044,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-045,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-046,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-047,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-048,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-049,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-050,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-051,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-052,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-053,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-054,NOT_RUN,PASS: canonical guarded restaurant/cafe staging and six malformed-codec slices only,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-055,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-056,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-057,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-058,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-059,NOT_RUN,PASS: form2 declaration and four form/activity staging slices only,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-060,NOT_RUN,PASS: form1/form2 canonical saved-data reconstruction under deferred lookup only,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-061,NOT_RUN,PASS: nine direct renderer methods; wrong-authoritative-revision remains UNBOUND,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified
+FAA-062,NOT_RUN,No new execution binding,Full frozen layers/variants and actual production native/persistence/RPC assertions remain unverified

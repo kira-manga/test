@@ -1,0 +1,150 @@
+{
+  "sourceFingerprint": "8b8c159fe5db5ef0e794422ba1d2d1fef82abd9982feea967934cf95004c4eff",
+  "sourceInputs": 906,
+  "baseCommit": "38f3b4ed5de6cb262b8872df9ec9353e37c471bb",
+  "integratorAndExecutor": "/root",
+  "implementation": {
+    "normalizedReturnSourcePredecessorAndWiring": "/root/normalized_checkout_delivery",
+    "foodServiceDetails": "/root/food_gateway_integration_delivery"
+  },
+  "sourceReview": {
+    "normalizedReturnTwoCorrectedFindings": "/root/employee_enrollment_ui_delivery",
+    "combinedIntegration": "/root",
+    "classification": "SOURCE_REVIEW_NOT_TEST_DESIGN_OR_ACCEPTANCE"
+  },
+  "testDesign": {
+    "testsOrExpectedResultChanges": "NONE",
+    "currentExecution": "UNCHANGED_HISTORICAL_REGRESSIONS_ONLY",
+    "focusedCompleteWorkflowAcceptance": "NOT_RUN",
+    "independentSupplierCredit": {
+      "designer": "/root/supplier_credit_test_design",
+      "implementer": "/root/supplier_credit_continuation",
+      "executor": "/root/supplier_credit_test_executor",
+      "freeze": "qa/pos/designs/supplier-credit-adjustment-v1/FREEZE.json",
+      "freezeSha256": "fd92b2b5c033e4f06ce8597c803fb189c1f8bfec6d18fa52c2e2d163dca8bb20",
+      "caseCount": 12,
+      "status": "FROZEN_BEFORE_EXECUTION_NOT_RUN",
+      "blockers": [
+        "Genuine advance/payment allocation and protected production fixture missing",
+        "No complete native runtime/LAN/restore acceptance",
+        "Five original-requirement owner decisions retained"
+      ]
+    }
+  },
+  "compile": {
+    "packet": "apps/pos/.workspace/evidence/local-compile/20261028T033250.207007Z-4f5fb7cb1bfd4e2d98e97c24320bfa9b",
+    "verificationSha256": "3ce116e933ddccff673bb90209d4a03989a5851c6d097156657390df7c2d241d",
+    "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+    "seconds": 245.829,
+    "sourcesUnchanged": true
+  },
+  "regressions": {
+    "packet": "apps/pos/.workspace/evidence/local-only/20261028T033820.471188Z",
+    "verificationSha256": "08064cd725a4cfb8e436605b7de5d5f0c4e7ced4ae486380944760b50c76a27e",
+    "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+    "seconds": 79.198,
+    "sourcesUnchanged": true,
+    "totals": {
+      "domain/pricing/jvmTest": {
+        "tests": 80,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "domain/inventory/jvmTest": {
+        "tests": 189,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "domain/sales/jvmTest": {
+        "tests": 75,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "adapters/sales-store/jvmTest": {
+        "tests": 33,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "adapters/inventory-store/jvmTest": {
+        "tests": 104,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "ui/app/jvmTest": {
+        "tests": 45,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "total": {
+      "tests": 526,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "packaging": {
+    "packet": "apps/pos/.workspace/evidence/local-compile/20261028T034032.137171Z-97933f5f1b914e8cbea827b22cdd5387",
+    "verificationSha256": "0907145a9eb19465436da47f1bf56e623e98a731cf5624bdc279dff89c054d91",
+    "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE",
+    "seconds": 114.318,
+    "sourcesUnchanged": true,
+    "artifactDirectory": "apps/pos/.workspace/delivery/android-local-testing/20261028T034228.993265Z",
+    "artifact": {
+      "status": "PACKAGED_NOT_EXECUTED_NOT_OWNER_READY",
+      "synthetic_data_only": true,
+      "package": "com.ukkera.pos.local.testing",
+      "debuggable": false,
+      "ordinary_production_services_and_native_checks": true,
+      "source_fingerprint_sha256": "8b8c159fe5db5ef0e794422ba1d2d1fef82abd9982feea967934cf95004c4eff",
+      "compile_packet": ".workspace/evidence/local-compile/20261028T034032.137171Z-97933f5f1b914e8cbea827b22cdd5387",
+      "compile_verification_sha256": "0907145a9eb19465436da47f1bf56e623e98a731cf5624bdc279dff89c054d91",
+      "unsigned_sha256": "30e5e28efcaf512aac82142266fb398f7bce8a36e9a21393c65b5b21d9cfac31",
+      "apk": "ukkera-pos-testing.apk",
+      "apk_sha256": "f9286d633473f7155b608dd83e8c046e95b80b64cf7882784f77b55a73ea7624",
+      "apk_bytes": 27011577,
+      "signature_report_sha256": "e9231c69e82f1a4dfa544fe88aa41e163210914c658a3b994f403d5439b31d2c",
+      "badging_report_sha256": "f3f5956b4df55d95263b6f8f336c879c121011c796686da9826712d562a2ba58",
+      "packaged_utc": "2026-10-28T03:42:28.993265+00:00",
+      "central_implementation_and_verification": "HELD_NOT_RUN",
+      "limits": "Local master requires Android12/API31+ and actual native admission. Packaging is not setup/checkout/native/device acceptance. No debug-key, test authority, fixture data or permissive verifier is injected."
+    },
+    "artifactMetadataSha256": "749b64c6914f7b15beb172cc73dbaf3b35e79a07a015add1587a1ad8ea90f826"
+  },
+  "preservedFailures": [
+    {
+      "packet": "apps/pos/.workspace/evidence/local-compile/20261028T033128.570492Z-f7ea14c0a71d4899a9c8fa2343afa900",
+      "reason": "HOST_MEMORY_RESERVE before source fingerprint; later compilation did not lower guards."
+    }
+  ],
+  "requirements": {
+    "register": "qa/pos/traceability/employee-food-refund-20261028/REQUIREMENT-STATUS.csv",
+    "sha256": "e69334618ec724c827397424fe163fa4a5d88be08fdb50c3f5280e0882425258",
+    "features": 105,
+    "originalScenarios": 141,
+    "additionalGates": 79,
+    "localMixedNotRun": 318,
+    "centralOnlyDeferredNotPass": 7,
+    "completePasses": 0
+  },
+  "remaining": [
+    "Exact-selected-CASE advanced entitlement only; multiple later acceptances and qualified rights/customer-delivery/CASE native history remain held",
+    "FOOD reference/seat-note editing is not managed table occupancy, channel change or delivery fulfillment",
+    "Supplier-credit, settlements, SDK/RPC and CASE history successor stages not integrated in this source",
+    "No owner/device/native/Room/LAN/restore/full workflow pass"
+  ],
+  "centralImplementationAndVerification": "HELD_PENDING_OWNER_HANDS_ON_APPROVAL",
+  "resourcePolicy": {
+    "memoryReserveBytes": 6442450944,
+    "diskReserveBytes": 4294967296,
+    "balloonResponse": "PAUSE_OWNED_BUILD_UNTIL_ACTUAL_MEMORY_RECOVERS",
+    "maximumPauseSeconds": 30,
+    "balloonPagesAreNotAvailableMemory": true
+  }
+}

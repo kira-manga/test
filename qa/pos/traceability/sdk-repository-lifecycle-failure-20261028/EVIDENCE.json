@@ -1,0 +1,89 @@
+{
+  "candidateCorrection": "New source recipe only: refuse any pre-existing destination at task-graph readiness, then require a real empty output directory in doFirst. Preserve Sync dependencies, real publications and separate no-replay source guard. Review before source materialization.",
+  "diagnosis": {
+    "actualDestinationEntries": [],
+    "diagnosticMethod": "Read-only local javap of actual Gradle execution JAR; failed producer log and destination inspection. Not a new Gradle run.",
+    "gradleJar": {
+      "bytes": 405928,
+      "path": "/root/.gradle/wrapper/dists/gradle-9.7.0-bin/d4tj7w02tcgubx9zk9hbippn6/gradle-9.7.0/lib/gradle-execution-9.7.0.jar",
+      "sha256": "6b2f2f8e343c821921fccfd7121195cefc019aea53845ea2349e708ccc485c40"
+    },
+    "observation": "The failed Sync destination is a real empty directory. Gradle 9.7 PreCreateOutputParentsStep.ensureOutput calls GFileUtils.mkdirs for a DIRECTORY before delegating task execution; doFirst existence-only refusal therefore rejects Gradle-created output."
+  },
+  "elapsedSeconds": 268.854813,
+  "failedTask": ":assembleUkkeraPosCompileRepository",
+  "failure": "Refuse repository replacement: use a fresh owned build copy and receipt",
+  "failureLocation": "gradle/ukkera-pos-compile-repository.init.gradle:42",
+  "finishedAtUtc": "2026-10-28T23:44:37.148887+00:00",
+  "gradleReportedActionableTasks": 156,
+  "gradleReportedDuration": "3m 3s",
+  "gradleReportedExecutedTasks": 156,
+  "issues": [
+    48,
+    16,
+    2
+  ],
+  "limits": [
+    "156 executed tasks includes the failed assembly; not a successful SDK build.",
+    "No SDK producer/repository/resolver receipt or SDK qualification.",
+    "Consumed 61db source/Git/output and this actual failure remain unchanged; no retry/replay.",
+    "Source materialization evidence from fdbdedd remains separate; it is not reclassified as producer success.",
+    "No application/device/native/RPC/whole independent-case execution or owner-ready claim.",
+    "Central implementation and verification HELD."
+  ],
+  "ownership": {
+    "implementationIntegrationExecution": "/root",
+    "linuxHostPolicySourceReviewer": "/root/backup_resume",
+    "priorMaterializerReviewer": "/root/unpriced_arrival_authority"
+  },
+  "processExitCode": 1,
+  "producerRunId": "fd2555d3349448aa920e310851aea5c0",
+  "rawEvidence": [
+    {
+      "bytes": 5649,
+      "path": "apps/pos/.workspace/sdk-builds/61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427/preparation/fd2555d3349448aa920e310851aea5c0/preparation.json",
+      "sha256": "69acd5a8da7ee5fa097c823152aec252bfb971f4a4e29c3b4a3f750a2bd309a2"
+    },
+    {
+      "bytes": 5502,
+      "path": "apps/pos/.workspace/sdk-builds/61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427/preparation/fd2555d3349448aa920e310851aea5c0/finalizing.json",
+      "sha256": "05954ed53ef3fff601e0a74d71d9788f7becf6aa08d9fcf9dadc135bc4f7e543"
+    },
+    {
+      "bytes": 2823,
+      "path": "apps/pos/.workspace/sdk-builds/61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427/preparation/fd2555d3349448aa920e310851aea5c0/launch.json",
+      "sha256": "28decbcdee1f06323918f83ca634a7a2888e10dbab5c53ee00e39a88a3d86919"
+    },
+    {
+      "bytes": 9517654,
+      "path": "apps/pos/.workspace/sdk-builds/61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427/preparation/fd2555d3349448aa920e310851aea5c0/request.json",
+      "sha256": "2f78160a48f1cdfd7ea4993ff2ffd158bc2307ce82063a789772c1d5dc3b8f92"
+    },
+    {
+      "bytes": 13189,
+      "path": "apps/pos/.workspace/sdk-builds/61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427/preparation/fd2555d3349448aa920e310851aea5c0/gradle.log",
+      "sha256": "1b34eb04deeb4551eda207308eaf14aca6d293dab91fbbbe1f440385fec27868"
+    },
+    {
+      "bytes": 6615653,
+      "path": "apps/pos/.workspace/sdk-builds/61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427/preparation/fd2555d3349448aa920e310851aea5c0/producer-observer.json",
+      "sha256": "17fd8850930907074cb8bbfb18af4b0f62b2de0e3598a335c5cba86b11c09fe3"
+    },
+    {
+      "bytes": 39756,
+      "path": "apps/pos/.workspace/sdk-builds/61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427/preparation/fd2555d3349448aa920e310851aea5c0/producer-buildsrc-observer.json",
+      "sha256": "a5a4039d3f2225b672792eb93dd903fca130bec683322bd21ff8b1150b33bd9c"
+    },
+    {
+      "bytes": 68819,
+      "path": "apps/pos/.workspace/sdk-builds/61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427/preparation/fd2555d3349448aa920e310851aea5c0/resources.json",
+      "sha256": "5f250605c5cb828a1e2dac2a16f1f340fab5490d28fa8704ec817b1a7cd765e1"
+    }
+  ],
+  "recordedAtUtc": "2026-10-28T23:57:34.711281+00:00",
+  "resourcePauses": [],
+  "schema": 1,
+  "sourceRecipeSha256": "61dbf3d154db562f5e3e350d9de4baae11eed785c6b940cbd743e9fc1da7e427",
+  "startedAtUtc": "2026-10-28T23:40:08.294074+00:00",
+  "status": "FAIL_PREPARATION_NOT_QUALIFICATION"
+}

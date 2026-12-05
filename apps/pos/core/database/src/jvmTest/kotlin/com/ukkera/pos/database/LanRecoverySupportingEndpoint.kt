@@ -141,7 +141,9 @@ internal object LanRecoverySupportingEndpoint {
                 original.os.openSdkIdentityStore(SelfOwnedNativeProfileV1.LIVE)
             }
             host.acquire(); host.start()
-            exchange.putText("master.$stage.port", host.endpoint().port.toString())
+            val actualEndpoint = host.endpoint()
+            check(actualEndpoint.address == lan.localAddress)
+            exchange.putText("master.$stage.port", actualEndpoint.port.toString())
             if (stage == "initial") {
                 // Establish the original Host and both current physical Clients before
                 // admitting local business/native-history writes, as in the original fixture.
@@ -244,7 +246,16 @@ internal object LanRecoverySupportingEndpoint {
             val heldRpc = DesktopOriginalRpcClientOwner.retainRecoverableExisting(lifetime, active, approved.originalPairingActionId, lan) {
                 platform.identityStore() }.also { rpc = it }
             target = null
-            heldRpc.acquire(); heldRpc.connect(RpcEndpoint("10.203.17.1", port))
+            heldRpc.acquire()
+            val address = if (LanDiscoverySupporting.relocating() && stage == "master-restart") {
+                val oldPort = exchange.awaitText("master.initial.port").toInt()
+                check(exchange.awaitText("other-host.address") == LanDiscoverySupporting.INITIAL_MASTER_ADDRESS &&
+                    exchange.awaitText("other-host.port").toInt() == oldPort)
+                LanDiscoverySupporting.refuseWrongHost(heldRpc, RpcEndpoint(LanDiscoverySupporting.INITIAL_MASTER_ADDRESS, oldPort))
+                exchange.putText("$role.old-endpoint.refused", "different-key-at-exact-former-master-ip-and-port")
+                LanDiscoverySupporting.RELOCATED_MASTER_ADDRESS
+            } else LanDiscoverySupporting.INITIAL_MASTER_ADDRESS
+            heldRpc.connect(RpcEndpoint(address, port))
             val actor = DomainId(exchange.awaitText("recovery.$role.actor"))
             val identity = LocalClientIdentity(scope, actor, approved.targetDeviceId)
             val source = checkNotNull(heldJournals.actorIntentSource(heldRpc))
@@ -278,7 +289,7 @@ internal object LanRecoverySupportingEndpoint {
                     check(findOriginal(journal, exchange).recorded == null)
                     heldGateway.closeAndAwait(); gateway = null
                     recordLanConnectExceptions(root, "client1-reconnect.jfr") {
-                        recoverAndConnect(heldRpc, RpcEndpoint("10.203.17.1", port), exchange)
+                        recoverAndConnect(heldRpc, RpcEndpoint(address, port), exchange)
                     }
                     directory = heldRpc.directoryClient(profile)
                     heldGateway = newGateway().also { gateway = it }

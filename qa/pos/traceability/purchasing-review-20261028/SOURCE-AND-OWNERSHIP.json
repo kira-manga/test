@@ -1,0 +1,133 @@
+{
+  "sourceFingerprint": "8cd89f5ce6d07e5351f8dc52289b582a5cad0bd8c0fee292bb5236a4500ff919",
+  "sourceInputs": 879,
+  "baseCommit": "baca2fecab8664199e81732a9bbbf7c8d1ccee4c",
+  "integratorAndExecutor": "/root",
+  "implementation": {
+    "closed-audited-supervisor-review-history": "/root/local_purchasing_runtime_delivery",
+    "original-PO-uncontested-invoice-match-and-UI": "/root/employee_enrollment_ui_delivery",
+    "combined-registry-dispatch": "/root"
+  },
+  "testDesign": {
+    "caseAndExpectedResultChanges": "NONE",
+    "historicalRegressions": "UNCHANGED_NOT_COMPLETE_INDEPENDENT_ACCEPTANCE",
+    "relatedIndependentDesigners": [
+      "/root/qa_commerce",
+      "/root/authentication_storage_test_design"
+    ],
+    "relatedFrozenPackets": [
+      "qa/pos/freezes/commerce-v1",
+      "qa/pos/freezes/local-authentication-storage-v1"
+    ],
+    "missingCoverage": "Focused native Review and uncontested-price full workflow/recovery cases remain required; no complete case is claimed."
+  },
+  "compile": {
+    "packet": "apps/pos/.workspace/evidence/local-compile/20261028T010316.275123Z-1bbd0b46c4ea45aeb0ac4ed593eb36ee",
+    "verificationSha256": "c02341f4a9cdb56b199177e0e44b327640764ce3597d9423776e6b8eefed1aed",
+    "seconds": 278.49,
+    "targets": [
+      ":adapters:app-gateway:compileKotlinJvm",
+      ":apps:desktop:compileKotlin",
+      ":apps:android:compileLocalTestingKotlin"
+    ],
+    "sourcesUnchanged": true,
+    "status": "PASS_LOCAL_COMPILE_ONLY_NOT_ACCEPTANCE"
+  },
+  "regressions": {
+    "packet": "apps/pos/.workspace/evidence/local-only/20261028T010847.436179Z",
+    "verificationSha256": "a1a1e8ed4ec50ddc25fdc3392b02cb4b41519448ec951813ac69d9864822042c",
+    "seconds": 78.654,
+    "sourcesUnchanged": true,
+    "status": "PASS_SELECTED_LOCAL_JVM_REGRESSIONS_NOT_APPLICATION_ACCEPTANCE",
+    "totals": {
+      "domain/inventory/jvmTest": {
+        "tests": 189,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "domain/sales/jvmTest": {
+        "tests": 75,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "adapters/sales-store/jvmTest": {
+        "tests": 33,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "adapters/inventory-store/jvmTest": {
+        "tests": 104,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "ui/app/jvmTest": {
+        "tests": 45,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  },
+  "packaging": {
+    "packet": "apps/pos/.workspace/evidence/local-compile/20261028T011752.509919Z-c45d029fb39e404eb7525379abc54500",
+    "seconds": 97.303,
+    "verificationSha256": "877996303d646c649c1797c740bbd4f7c49d68121155858b684edc93537afd82",
+    "artifactDirectory": "apps/pos/.workspace/delivery/android-local-testing/20261028T011932.253632Z",
+    "artifact": {
+      "status": "PACKAGED_NOT_EXECUTED_NOT_OWNER_READY",
+      "synthetic_data_only": true,
+      "package": "com.ukkera.pos.local.testing",
+      "debuggable": false,
+      "ordinary_production_services_and_native_checks": true,
+      "source_fingerprint_sha256": "8cd89f5ce6d07e5351f8dc52289b582a5cad0bd8c0fee292bb5236a4500ff919",
+      "compile_packet": ".workspace/evidence/local-compile/20261028T011752.509919Z-c45d029fb39e404eb7525379abc54500",
+      "compile_verification_sha256": "877996303d646c649c1797c740bbd4f7c49d68121155858b684edc93537afd82",
+      "unsigned_sha256": "8f40533d5058a405fd1733b5e490bc513b5edc7de0ddc182f9b801de8adfffa8",
+      "apk": "ukkera-pos-testing.apk",
+      "apk_sha256": "f3da99ead2ecb0e77463660b030ad623a35eef1027fcd8badf75c177d717f6f2",
+      "apk_bytes": 26716665,
+      "signature_report_sha256": "e9231c69e82f1a4dfa544fe88aa41e163210914c658a3b994f403d5439b31d2c",
+      "badging_report_sha256": "f3f5956b4df55d95263b6f8f336c879c121011c796686da9826712d562a2ba58",
+      "packaged_utc": "2026-10-28T01:19:32.253632+00:00",
+      "central_implementation_and_verification": "HELD_NOT_RUN",
+      "limits": "Local master requires Android12/API31+ and actual native admission. Packaging is not setup/checkout/native/device acceptance. No debug-key, test authority, fixture data or permissive verifier is injected."
+    }
+  },
+  "requirements": {
+    "register": "qa/pos/traceability/employee-food-refund-20261028/REQUIREMENT-STATUS.csv",
+    "registerSha256": "e69334618ec724c827397424fe163fa4a5d88be08fdb50c3f5280e0882425258",
+    "counts": {
+      "features": 105,
+      "originalScenarios": 141,
+      "additionalGates": 79,
+      "localMixedNotRun": 318,
+      "centralDeferredNotPassed": 7
+    },
+    "completeRequirementPasses": 0,
+    "statusChanges": "NONE: the referenced full register applies without duplicating its rows; build evidence is supplementary, not case evidence.",
+    "focusedRequirement": "Original PUR-07 / purchasing specification sections3,5; original recovery/audited authorization obligations remain NOT_RUN"
+  },
+  "unintegrated": [
+    "SDK/app/RPC/source-binding and retired SDK cleanup",
+    "employee native physical gate wrapper",
+    "signed original return promise capture",
+    "FOOD refund payouts",
+    "base-only actual native/Room close fix"
+  ],
+  "limits": [
+    "No native setup/login/checkout, real LAN, restart or complete independent acceptance on this cut",
+    "No supplier uplift approval/payment or generic rejection/approval-ID/Apply authority added",
+    "APK not installed or run this continuation; physical checks UNVERIFIED"
+  ],
+  "centralImplementationAndVerification": "HELD",
+  "resourcePolicy": {
+    "diskReserveBytes": 4294967296,
+    "memoryReserveBytes": 6442450944,
+    "heavyBuilds": 1
+  },
+  "ignoredEvidenceIsNotShipped": true
+}

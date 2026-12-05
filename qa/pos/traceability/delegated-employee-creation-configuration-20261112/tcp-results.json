@@ -1,0 +1,30 @@
+{
+  "source_revision": "dbb5c46167d4c32b4d5c5c424774b4f6122ef4b1",
+  "build_successful": true,
+  "scope": "Unchanged frozen supporting slices over genuine TCP and disposable namespaces; controlled trust/admission and Room fixtures, no native custody/creation proof.",
+  "counts": {
+    "tests": 15,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "name": "RoomAuthenticationTcpFrozenSlicesTest[jvm]",
+      "xml_sha256": "b896c7815a1ce5f456430a892988963cd4fd06143b12025b2cd140c8e868f81e",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "Dra09TcpNamespaceSupportingTest[jvm]",
+      "xml_sha256": "b35f51ddf72e101777d9c66a7d6e085a5a293e9eb842592a08698d27e8f5cb2f",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "build_outcome": "BUILD SUCCESSFUL in 1m 25s"
+}

@@ -1,0 +1,345 @@
+{
+  "run_id": 42784691760,
+  "source_revision": "0ea09405fd31d89853a7e8ecba088822feea5c63",
+  "result": "PASS",
+  "scope": "Three bounded activity/original-PID startup observations on API24/35/37 x86_64; zero instrumentation methods, no setup/ACK/LAN/permission-revocation/business acceptance.",
+  "apk": {
+    "bytes": 34202286,
+    "sha256": "f4a3e2598cbc84ec5a109c200b6b95dea6096db16cf190a69d8bbc74aa3bd3eb"
+  },
+  "artifacts": [
+    {
+      "artifact_id": 13749040891,
+      "artifact_name": "pos-android-native-startup-api24-x86_64-standard-42784691760-1",
+      "startup": {
+        "status": "BOUNDED_PROCESS_STARTUP_OBSERVED",
+        "source_revision": "0ea09405fd31d89853a7e8ecba088822feea5c63",
+        "expected_android_sdk": "24",
+        "observed_android_abi": "x86_64",
+        "observed_shell_page_size": "NOT_QUERIED",
+        "package": "com.ukkera.pos.local.testing",
+        "initial_pid": "4327",
+        "final_pid": "4327",
+        "sample_interval_seconds": 5,
+        "observed": {
+          "launch_command_succeeded": true,
+          "activity_launch_reported_ok": true,
+          "single_positive_initial_pid": true,
+          "same_pid_after_five_seconds": true
+        },
+        "instrumentation_methods_executed": 0,
+        "setup_authentication_lan_business_owner_acceptance": "NOT_RUN",
+        "limits": "Activity launch and the exact original PID at two observations only. No continuous-liveness, rendered-UI, setup, native custody, login, Master/Client or business acceptance claim."
+      },
+      "evidence": [
+        {
+          "file": "native-io-output/abi-list.txt",
+          "bytes": 11,
+          "sha256": "b60d4b586da62914e8a7e4a0ae8513e812596316395536c91f031440e1c3d976"
+        },
+        {
+          "file": "native-io-output/abi.txt",
+          "bytes": 7,
+          "sha256": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62"
+        },
+        {
+          "file": "native-io-output/api-level.txt",
+          "bytes": 3,
+          "sha256": "68ca3fba3b7e864770cb61aeb306d4bd4354b68ab4dd38450860c5d823e42a53"
+        },
+        {
+          "file": "native-io-output/app-package.txt",
+          "bytes": 6676,
+          "sha256": "0e4d9709053db7652ca942030e1749c31ece75963b666746f87cdbf5e974e52a"
+        },
+        {
+          "file": "native-io-output/app-signature.txt",
+          "bytes": 1040,
+          "sha256": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1"
+        },
+        {
+          "file": "native-io-output/crash-log.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "native-io-output/input-apk-sha256.txt",
+          "bytes": 214,
+          "sha256": "18c6b9b1e7bfcff0b9006aee36e48738a7319eb65d0336e315f46e65958e82c1"
+        },
+        {
+          "file": "native-io-output/process-exit.json",
+          "bytes": 136,
+          "sha256": "b6e44b2ab28cf89735d9a84cbf5d1e51a90fa904c47222b91192cfed490aafa6"
+        },
+        {
+          "file": "native-io-output/provenance.json",
+          "bytes": 598,
+          "sha256": "cdee7f2e373d250683df50664d9fd997a2f4f994aa5fb575636a58e4bb5247c8"
+        },
+        {
+          "file": "native-io-output/startup-activities.txt",
+          "bytes": 7493,
+          "sha256": "0af6dc7d75435528d769a204719d77ed30899b083c2dbb414433707685d29fec"
+        },
+        {
+          "file": "native-io-output/startup-launch.txt",
+          "bytes": 231,
+          "sha256": "1ca90c2f442ff5fa02f0ac23309c38f95dc2c834a97e9c741818be14abbc1c4c"
+        },
+        {
+          "file": "native-io-output/startup.json",
+          "bytes": 838,
+          "sha256": "368e825bc04514aa3475bf77042927ef71390b61cab967760eb33a99f78af27e"
+        },
+        {
+          "file": "native-io-output/summary.txt",
+          "bytes": 134,
+          "sha256": "5277ef4d92bcc17306bdf7783eb8a5332b13c5368d2dfc1dbe15aca3f0c0aff6"
+        },
+        {
+          "file": "native-io-output/test-package.txt",
+          "bytes": 1743,
+          "sha256": "1340fb08063a956a128e9fc164623546efa189c4d1e74cbb5573ff3fa66b1f1f"
+        },
+        {
+          "file": "native-io-output/test-signature.txt",
+          "bytes": 1023,
+          "sha256": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+        },
+        {
+          "file": "testing-inputs/apk-pair.json",
+          "bytes": 671,
+          "sha256": "498fe3a243f3fc2a0990b0d944d840ade6094ff953fbf1dbc188cf456135986d"
+        },
+        {
+          "file": "testing-inputs/artifact.json",
+          "bytes": 1232,
+          "sha256": "04e8914008eab3d1af0e4e741b16757b1c935a4aa40b248a9a21245ec36fcff1"
+        }
+      ]
+    },
+    {
+      "artifact_id": 13749530590,
+      "artifact_name": "pos-android-native-startup-api35-x86_64-standard-42784691760-1",
+      "startup": {
+        "status": "BOUNDED_PROCESS_STARTUP_OBSERVED",
+        "source_revision": "0ea09405fd31d89853a7e8ecba088822feea5c63",
+        "expected_android_sdk": "35",
+        "observed_android_abi": "x86_64",
+        "observed_shell_page_size": "NOT_QUERIED",
+        "package": "com.ukkera.pos.local.testing",
+        "initial_pid": "2593",
+        "final_pid": "2593",
+        "sample_interval_seconds": 5,
+        "observed": {
+          "launch_command_succeeded": true,
+          "activity_launch_reported_ok": true,
+          "single_positive_initial_pid": true,
+          "same_pid_after_five_seconds": true
+        },
+        "instrumentation_methods_executed": 0,
+        "setup_authentication_lan_business_owner_acceptance": "NOT_RUN",
+        "limits": "Activity launch and the exact original PID at two observations only. No continuous-liveness, rendered-UI, setup, native custody, login, Master/Client or business acceptance claim."
+      },
+      "evidence": [
+        {
+          "file": "native-io-output/abi-list.txt",
+          "bytes": 17,
+          "sha256": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14"
+        },
+        {
+          "file": "native-io-output/abi.txt",
+          "bytes": 7,
+          "sha256": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62"
+        },
+        {
+          "file": "native-io-output/api-level.txt",
+          "bytes": 3,
+          "sha256": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5"
+        },
+        {
+          "file": "native-io-output/app-package.txt",
+          "bytes": 8738,
+          "sha256": "bc08869aaaa3346899c7688676931ed59662965e7f49c12d48808512687c13fa"
+        },
+        {
+          "file": "native-io-output/app-signature.txt",
+          "bytes": 1040,
+          "sha256": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1"
+        },
+        {
+          "file": "native-io-output/crash-log.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "native-io-output/input-apk-sha256.txt",
+          "bytes": 214,
+          "sha256": "18c6b9b1e7bfcff0b9006aee36e48738a7319eb65d0336e315f46e65958e82c1"
+        },
+        {
+          "file": "native-io-output/process-exit.json",
+          "bytes": 136,
+          "sha256": "b6e44b2ab28cf89735d9a84cbf5d1e51a90fa904c47222b91192cfed490aafa6"
+        },
+        {
+          "file": "native-io-output/provenance.json",
+          "bytes": 598,
+          "sha256": "b05469bcedfbd8dadd9dc446c2623d2c65a46176f485b101f72465cf6ea1a73c"
+        },
+        {
+          "file": "native-io-output/startup-activities.txt",
+          "bytes": 30534,
+          "sha256": "460ab3b099ad547710db6c7068320ff70b030e71ee720aa689ec0dd91b67563e"
+        },
+        {
+          "file": "native-io-output/startup-launch.txt",
+          "bytes": 234,
+          "sha256": "befb6ca2a41cf557172809ea017c6d10bec72a22a6ef665e24c1e7abf1096aa8"
+        },
+        {
+          "file": "native-io-output/startup.json",
+          "bytes": 838,
+          "sha256": "c6c6e6e69f0dc341583ef715a009bafc58577666fdafe59906f246f692098976"
+        },
+        {
+          "file": "native-io-output/summary.txt",
+          "bytes": 134,
+          "sha256": "5277ef4d92bcc17306bdf7783eb8a5332b13c5368d2dfc1dbe15aca3f0c0aff6"
+        },
+        {
+          "file": "native-io-output/test-package.txt",
+          "bytes": 3651,
+          "sha256": "4a9892e454202bc394fb0591985e2e3cb2a8b9ba5c89277c190b5d067028e730"
+        },
+        {
+          "file": "native-io-output/test-signature.txt",
+          "bytes": 1023,
+          "sha256": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+        },
+        {
+          "file": "testing-inputs/apk-pair.json",
+          "bytes": 671,
+          "sha256": "498fe3a243f3fc2a0990b0d944d840ade6094ff953fbf1dbc188cf456135986d"
+        },
+        {
+          "file": "testing-inputs/artifact.json",
+          "bytes": 1232,
+          "sha256": "04e8914008eab3d1af0e4e741b16757b1c935a4aa40b248a9a21245ec36fcff1"
+        }
+      ]
+    },
+    {
+      "artifact_id": 13749501285,
+      "artifact_name": "pos-android-native-startup-api37.0-x86_64-standard-42784691760-1",
+      "startup": {
+        "status": "BOUNDED_PROCESS_STARTUP_OBSERVED",
+        "source_revision": "0ea09405fd31d89853a7e8ecba088822feea5c63",
+        "expected_android_sdk": "37",
+        "observed_android_abi": "x86_64",
+        "observed_shell_page_size": "NOT_QUERIED",
+        "package": "com.ukkera.pos.local.testing",
+        "initial_pid": "2874",
+        "final_pid": "2874",
+        "sample_interval_seconds": 5,
+        "observed": {
+          "launch_command_succeeded": true,
+          "activity_launch_reported_ok": true,
+          "single_positive_initial_pid": true,
+          "same_pid_after_five_seconds": true
+        },
+        "instrumentation_methods_executed": 0,
+        "setup_authentication_lan_business_owner_acceptance": "NOT_RUN",
+        "limits": "Activity launch and the exact original PID at two observations only. No continuous-liveness, rendered-UI, setup, native custody, login, Master/Client or business acceptance claim."
+      },
+      "evidence": [
+        {
+          "file": "native-io-output/abi-list.txt",
+          "bytes": 17,
+          "sha256": "79861d534dd25845f4329d0546f2202124ad6e6af060fdcd362e176faf1f0b14"
+        },
+        {
+          "file": "native-io-output/abi.txt",
+          "bytes": 7,
+          "sha256": "aaf631698ae5160ceb04a97681a14887fdcab47cd6e0f163c87485b3b1340b62"
+        },
+        {
+          "file": "native-io-output/api-level.txt",
+          "bytes": 3,
+          "sha256": "b58a3da5fde2680191877ec88a1aa7d06927cc3b30cdf0d0db8c39b488891576"
+        },
+        {
+          "file": "native-io-output/app-package.txt",
+          "bytes": 8907,
+          "sha256": "f1f9e6a135c6287cc81b2fd772f53bcfafe4639100a0a42a3245f64fb4ac6d55"
+        },
+        {
+          "file": "native-io-output/app-signature.txt",
+          "bytes": 1040,
+          "sha256": "b830e63a92a86f3db578bfd44ef51140504d167286ab9dd7240571d4a5ebd7c1"
+        },
+        {
+          "file": "native-io-output/crash-log.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "native-io-output/input-apk-sha256.txt",
+          "bytes": 214,
+          "sha256": "18c6b9b1e7bfcff0b9006aee36e48738a7319eb65d0336e315f46e65958e82c1"
+        },
+        {
+          "file": "native-io-output/process-exit.json",
+          "bytes": 136,
+          "sha256": "b6e44b2ab28cf89735d9a84cbf5d1e51a90fa904c47222b91192cfed490aafa6"
+        },
+        {
+          "file": "native-io-output/provenance.json",
+          "bytes": 598,
+          "sha256": "c1513925586c9725ea357984bc15454aee6f3ea8b38b682a8c8222dc1d582e5d"
+        },
+        {
+          "file": "native-io-output/startup-activities.txt",
+          "bytes": 28652,
+          "sha256": "f3f308ce3c48f634d430c715ceeb5bf82577c8d1d1111261d351f8d9dc166705"
+        },
+        {
+          "file": "native-io-output/startup-launch.txt",
+          "bytes": 234,
+          "sha256": "5851cd417c7063ad84c8f9417ea11c430ae9e862e3d133e275cd9b169b3a70ad"
+        },
+        {
+          "file": "native-io-output/startup.json",
+          "bytes": 838,
+          "sha256": "0de8918c60b9763b3472dda6f8a321fc5f5e047bd81196c63accece234dce39b"
+        },
+        {
+          "file": "native-io-output/summary.txt",
+          "bytes": 134,
+          "sha256": "5277ef4d92bcc17306bdf7783eb8a5332b13c5368d2dfc1dbe15aca3f0c0aff6"
+        },
+        {
+          "file": "native-io-output/test-package.txt",
+          "bytes": 3661,
+          "sha256": "eb219871bba860a581d27e1bc427730bd949e24aca0bbb2d23ca65301357a3b7"
+        },
+        {
+          "file": "native-io-output/test-signature.txt",
+          "bytes": 1023,
+          "sha256": "fbbd6746c27f47c272e57943ae8607e8cd240175899ed0c82336b66a65501006"
+        },
+        {
+          "file": "testing-inputs/apk-pair.json",
+          "bytes": 671,
+          "sha256": "498fe3a243f3fc2a0990b0d944d840ade6094ff953fbf1dbc188cf456135986d"
+        },
+        {
+          "file": "testing-inputs/artifact.json",
+          "bytes": 1232,
+          "sha256": "04e8914008eab3d1af0e4e741b16757b1c935a4aa40b248a9a21245ec36fcff1"
+        }
+      ]
+    }
+  ]
+}

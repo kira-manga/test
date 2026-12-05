@@ -1,0 +1,23 @@
+{
+  "id": "SETUP-DELIVERY-GO-LIVE",
+  "version": "1.0.2",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "test_authority": "SELF_AUTHORED_NOT_INDEPENDENT",
+  "original_inputs": {
+    "qa/pos/contracts/setup-acknowledgements-support-v1.md": "452e5799bbdec142e7b7b4224599f8f40e730f08b1862a9df8ab4ca7e6f99b2a",
+    "qa/pos/designs/setup-acknowledgements-support-v1/cases.md": "a1a1d4b17eb0634a9b84363a0b9fbaea07b1dc1e665b7524f9e8fce5e9268932"
+  },
+  "observations": [
+    "Fresh acknowledged native Master installation, with a genuinely enrolled read-only employee on the same admitted device. Neither login nor protected read creates a delivery acknowledgement or go-live. A current read-only account cannot perform either write.",
+    "The original responsible employee has the exact current setup actions. Missing prerequisites defer go-live without recording. Apply a head-signed branch activity, explicit configuration, no catalog import and zero opening stock and float on this genuinely empty original.",
+    "Once the authentic checkpoints settle, explicitly go live before delivery acknowledgement. Verify each fact's own identity, authorized employee, policy revision and original timestamp. A subsequent explicit delivery acknowledgement leaves the original go-live fact and saved installation unchanged.",
+    "Changed body with the original ID conflicts. Two fresh duplicate attempts defer without effects. Both same-ID retries return the identical original result.",
+    "After confirmed close, reopen only the original. A freshly authenticated employee recovers both original results with the original IDs and digests and sees the same saved projection. The read-only employee cannot recover through execute. Observe exactly one result, journal entry, audit and outbox intent for each completed action and zero for the refused operation IDs."
+  ],
+  "boundary": "Linux software-native fixture with actual protected Master, signed head publication, employee credentials, Room and cold original history. Settled outputs are retained solely for result comparison. No transport reply loss, full independent SAS qualification or physical-device operation is asserted.",
+  "supersedes": {
+    "path": "qa/pos/setup-delivery-go-live-supporting-v1.0.1.json",
+    "sha256": "8a2b5cd726ca8bb8475aac28ecba6cbc9aab14adb7cad76db2dfe7d53fc93481"
+  },
+  "fixture_revision": "The native-02 run stopped before installation because the frozen installation policy vocabulary omits BRANCH_ACTIVITY_ACTIVATE. Install using the existing revision-0 policy. Enroll the read-only account, then activate the responsible owner\u2019s exact actions through the genuine post-install named-head policy path. Record actual policy revision 1 for both committed facts. All distinct-action, refusal, original-result, cold and effect expectations remain."
+}

@@ -1,0 +1,664 @@
+{
+  "kind": "bounded JVM unit/regression observations; not native/Room/RPC acceptance",
+  "source": "current private serial implementation (containing commit); common/JVM inputs unchanged by subsequent Android-only review fixes",
+  "suites": [
+    {
+      "module": "core/security",
+      "suite": "NativeSerialPrivateRequestRepresentationSlicesTest[jvm]",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "lspr001MissingOriginAndOriginIdentityReuseCannotBecomeAccess[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lspr008FreshAccessIdsRetainExactOriginInsteadOfNewPublicationIdentity[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lspr001ExactOriginKeepsPinnedProposalAfterCallerBufferMutation[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lspr003CapsuleCopiesSuppliedAndReturnedRequestDependencyAndFactBuffers[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lspr003ChangedCompanyKindOrPublicationCannotUsePinnedOriginAnchor[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lspr008ClearingNativeOwnedDecodedCopyPreservesSuppliedOriginalAndCapsule[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lspr003ChangedEntityOrContentDoesNotCompareAsPinnedOriginal[jvm]",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "module": "core/security",
+      "suite": "ApprovalFinalBindingTest[jvm]",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "observationFromAnotherBootCannotServeAsFinalProtectedCheck[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "observationBeforeRecordedCutCannotServeAsFinalProtectedCheck[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "legacyNullDeclarationsRemainAbsent[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "sameApplyCoordinatesCanBePairedAsDataWithoutCreatingAuthority[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "changedContentCannotReceiveOriginalPair[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "changedActorCannotReceiveOriginalPair[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "observationFromAnotherIssuerCannotServeAsFinalProtectedCheck[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "anotherRequestCannotReceiveOriginalPair[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "unconsumedRejectionHasNoApplyWallPair[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "changedProtectedDeclarationCannotBePairedWithOriginalApply[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "anotherTargetOperationCannotReceiveOriginalPair[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "observationAtExpiryCannotServeAsFinalProtectedCheck[jvm]",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "module": "core/security",
+      "suite": "AuthorizationTest[jvm]",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "percentageCeilingUsesExactFloorWithoutOverflowOrRoundingUp[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "explicitDenyWinsRegardlessOfAllowOrder[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "unavailableAuthorityAndNullPrincipalFailClosed[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "kitchenTaskGrantsMustBeTargetScopedRatherThanBranchWide[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "activationRequiresNamedTargetedDelegationAndPreparedRecoveryAuthentication[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "companyAndBranchScopesNeverInheritOrganizationMembership[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "everyCallRechecksCurrentLocalRevocationGenerationAndAdmission[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "recoveryAndApprovalCredentialsCannotBeRepurposedAsInteractiveCashierSessions[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "omittedLimitsAndUnderdeclaredUseAreNotUnlimited[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "ownerPrivateResourcesNeedExplicitOtherOwnerGrantAndMetadata[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "authorizedActionIsExactlyBoundButNotAReusableApproval[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "bothAmountAndPercentageMustFitOneGrant[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "permissionVerbsAreIndependent[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "delegationCeilingCannotBeExpandedByEffectiveGrant[jvm]",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "module": "core/security",
+      "suite": "ProjectionAndRecoveryTest[jvm]",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "originalActorCanRecoverWithoutFreshMoneyGrantsButNotWithRevokedSession[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "everyOwnerPrivateReadPathDeniesAnotherOwner[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "admittedDeviceAndServiceCannotReadHumanPendingOperationOutcomes[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "returnsLookupIsLimitedSameBranchProjectionNotGeneralOtherOwnerAccess[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "exportIsSeparateAndQuantityProjectionNeverSerializesCostOrPrivateFields[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "explicitResultRecoveryDenyAlsoAppliesToTheOriginalActor[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "stepUpCredentialCannotExploitOriginalActorRecoveryException[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "subscriptionsAndCachedViewsReauthorizeAndCacheKeysPartitionSessions[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "supervisorNeedsExplicitScopedRecoveryPermissionAndDurableAudit[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "deliveryContactProjectionIsConfinedToTheStoredAssignedCourierAcrossEveryPath[jvm]",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "module": "core/database",
+      "suite": "ApprovalRetirementNoAdmissionEndpointSchedulingTest[jvm]",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "acceptedServiceWorkFinishesAfterCallerCancellationWithoutASecondDispatch[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "malformedBindingAndLegacyPrequeueRefusalCannotAcquireDedicatedEvidence[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "aQueuedAcceptedSubmissionAbandonedByStopIsGenericUnavailableNotRetroactiveNoAdmission[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "queueFullRefusesOnlyTheExactLiveSubmissionAndItNeverReachesTheServiceAfterDrain[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "stoppedEndpointRefusesBeforeQueueWithSameLiveAttemptAndNoLaterServiceWork[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "acceptedGenericDenialBusyAndUnavailableRemainTheirOwnResults[jvm]",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "module": "core/database",
+      "suite": "ApprovalHistoryCanonicalFrameSlicesTest[jvm]",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "profilePrefixRecognitionDoesNotValidateIncompleteCommandOrIssuanceEvidence[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "directCommandV1KeepsItsOwnProfileAndCannotBeDecodedAsAnApprovedEnvelope[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "legacyApprovalV1RemainsReadableHistoryButCannotCompleteEitherNewUseKind[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "approvalImageGrammarIsClosedToRevisionZeroInsertsAndOneConsumptionUpdate[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "noncanonicalWhitespaceFieldOrderAndDuplicateNamesCannotBeSilentlyNormalized[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "additiveEnvelopeRetainsExactExistingV1CommandStringBytesAndOriginalPolicyFields[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "unknownOuterUseApproverObservationImageAndRetainedCommandFieldsAreRejected[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "completeUseCannotOmitOrDefaultMandatoryV2ApproverIncarnationFields[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "requiredEnvelopeFieldsAndExplicitRejectedConsumptionNullsCannotBeOmitted[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "issuedConsumedAndEventStringsMustKeepTheirExactCanonicalSupportedProfiles[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "unknownUseKindsUnsupportedImageTagsAndNoncanonicalScalarTypesFailClosed[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "emptyMalformedUtf8TruncatedAndTrailingFramesNeverBecomeCompleteEvidence[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "oversizedOuterFramesAndEmbeddedV1CommandBytesAreRejectedWithoutTruncation[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "embeddedV1CommandBytesCannotBeReformattedBeforeJoiningTheApproval[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "unsupportedOuterAndRetainedCommandSchemasAreRejectedRatherThanDefaulted[jvm]",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "module": "core/database",
+      "suite": "ApprovalHistoryUseBindingSlicesTest[jvm]",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "inertTerminalRejectRetainsApprovalLocatorAndUnconsumedOriginalWithoutDirectFallback[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "originalRequirementIncludesActionDocumentRevisionOwnerReasonMoneyBaseAndContent[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "originalScopeAndTargetOperationCannotBeReboundByAConsistentReplacementCommandDto[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "appliedUseCannotOmitConsumedRecordConsumptionEventOrEitherOriginalImage[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "requestorActorSessionDeviceGenerationPolicyAndIncarnationRemainOriginal[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "appliedAndRejectedUseKindsCannotExchangeCommandPurposeOrConsumptionShape[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "originalConsumptionEventBindsKindTargetRequestorSessionAccountMomentAndRecordDigest[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "inertApplyRetainsOriginalRequestorApproverRequirementAndSameOperationConsumption[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "namedSelfRepresentationRetainsAAndAExactNamedActionAndOriginalPolicyNine[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "consumedRecordMustBeTheExactOriginalRevisionTransitionEvenWithMatchingReplacementImages[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "originalObservationRequiresSameIssuerBootAndStrictUnrenewedApprovalDeadline[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "rejectedUseCannotHideConsumedRecordEventLocatorEventBytesOrAnApprovalImage[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "exactApprovalLocatorCannotBeAbsentUnknownOrReplacedInEitherUseKind[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "eventLocatorAndOrderedImagesCannotBeSubstitutedDuplicatedOrPartiallyRetained[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "originalApproverCannotBeReplacedByAnotherPersonPolicyDeviceOrIncarnation[jvm]",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "module": "core/database",
+      "suite": "LocalSerialPrivateOriginAndPolicySlicesTest[jvm]",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "lspr005OtherBranchAccountCannotRecoverOriginalAccountResult[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lspr006CatalogRemovalDeniesPreparationAndAllowsOriginalRecoveryCapture[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lspr006MatchingRecoveryDenyPrevailsDespiteCatalogAndRecoveryAllows[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lspr002AbsentOriginCannotAuthorizeAnyPrivateAccess[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lspr002ChangedRequesterEvidenceCannotRepairOrAdoptOriginal[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lspr006CurrentEmployeeSessionAndDeviceDenialsOverrideOldAllowedSnapshot[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lspr005OtherEmployeeCatalogAndSupervisorGrantsCannotAdoptPrivateOrigin[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lspr003ChangedEntityAndContentRefuseAgainstPinnedOrigin[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lspr005FreshSessionAndMovedDeviceKeepOriginalAccountBinding[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lspr006RecoveryDenyForDifferentPublicationCannotDenyPinnedOriginal[jvm]",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "module": "adapters/app-gateway",
+      "suite": "CatalogReleaseFrozenGatewayMappingSlicesTest[jvm]",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "csr002OrderedCoordinatesAndLiteralSummaryInputsSurviveActualNormalizationAndStagingMapping[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "csr003EveryMissingMemberCoordinateRefusesAtTheActualCanonicalRequestBoundary[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "csr001And009ReleaseActionIsSeparateAndProjectsCatalogAdministerOnly[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "csr017And018RealStoredIntentMappingPreservesOriginalAcrossSerializableDeliveryStates[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "csr018SemanticCasOrderBodyAndActorMutationsDoNotBecomeTheSameSavedIntent[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "csr006NegativeAndInt64OverflowingReleaseScalarsCannotNormalizeOrWrap[jvm]",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "module": "adapters/app-gateway",
+      "suite": "LocalSerialRegistrationFrozenGatewaySlicesTest[jvm]",
+      "tests": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "lsr13And16_sameOriginalRepeatedStageOnlyLooksUpThatOriginalWhenUnqualified[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr14And17_savedOwnerCannotBeValidatedOrRetaggedAsAnotherActor[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr11And19_currentSessionRefusalNeverDefaultsToAnEmptyHistory[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr06And13_savedFormatKeepsExactOriginalActorRequestAndRawCode[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr16And19_unknownOriginalCannotBeAcknowledgedAsARecordedOutcome[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr13And16_unknownOriginalBlocksAFreshOperationBypass[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr10And11_latestActivationPermissionRefusesSubmitAndPreservesOriginal[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr21_missingInstalledActivationContractCannotEnableSubmit[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr11And17_wrongCurrentActorDeviceOrScopeReleasesNoPrivatePendingData[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr14And16_mismatchedLookupIdentityCannotReplaceTheRequestedOriginal[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr13_dispatchCheckpointFailurePreventsTheStateChangingSend[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr13And16_cancelledLookupKeepsTheOriginalAndDoesNotDispatch[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr01And10_genericStageCannotCreateAnUnsignedSerialActivation[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr05And06_caseAndLeadingZeroCandidatesHaveDistinctSemanticBytes[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr13And14_changedInputCannotReplaceAnExistingOriginal[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr11And17_retiredCredentialLifetimeDiscardsADelayedPendingProjection[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr11And17_missingCurrentCredentialsCannotRecoverOrAdoptTheOriginal[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr16_controlledNotRecordedAllowsOnlyTheSavedSameOriginalResubmission[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr10And13_readingPendingNeverAutomaticallySubmitsAnActivation[jvm]",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "module": "adapters/app-gateway",
+      "suite": "LocalSerialRegistrationFrozenClientCodecSlicesTest[jvm]",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "lsr21_unsupportedActivationVersionCannotValidateOrResetTheSavedOriginal[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr21_duplicateSemanticFieldIsNotAnExactCanonicalSavedCommand[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr12And14_editedCodeIntervalOrPublicationCannotReuseOldSavedSemanticIdentity[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr21e_separateObjectsMayRepeatMemberNamesWithoutRejectingOrdinaryJsonSyntax[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr21e_directActivationDecoderRejectsExistingDuplicateSemanticFieldInput[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr21e_directQueryDecoderRejectsEscapedEquivalentDuplicateMemberNames[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr21_numericCodeAndFractionalRevisionAreNotCoercedByClientNormalization[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr21_unknownFieldsTruncationAndInvalidUtf8NeverBecomeSavedCommands[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr21e_directQueryDecoderRejectsDuplicateRegistrationIdentityField[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr04And21_emptyOrMissingSerialIdentityAndMalformedIdentifierFailBeforeSavedEntryCreation[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr07And21_declaredRevisionExhaustionCannotWrapOrReuseAnIdentity[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr06And21_commandNormalizationKeepsExactStringIdentity[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr21e_directActivationDecoderRejectsEscapedEquivalentDuplicateMemberNames[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr21e_directResultDecoderRejectsDuplicateMemberNames[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "lsr21e_directReadDecoderRejectsDuplicateMemberNamesAtEachObjectScope[jvm]",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "module": "adapters/app-gateway",
+      "suite": "CatalogReleaseFrozenEncryptedIntentSlicesTest[jvm]",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "csr018ExactOriginalRestageIsIdempotentButSemanticMutationsConflictAcrossReopen[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "csr020And022NewerClientIntentNeverRewritesOriginalBodyOrderOrLiteralSummary[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "csr018DifferentClientOwnerCannotReopenAndRetagTheOriginalActor[jvm]",
+          "status": "PASS"
+        },
+        {
+          "name": "csr017CancelledClientWaitCloseAndReopenRetainTheExactDispatchedIntent[jvm]",
+          "status": "PASS"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "tests": 133,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  }
+}

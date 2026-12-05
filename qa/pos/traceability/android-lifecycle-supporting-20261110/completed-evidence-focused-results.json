@@ -1,0 +1,60 @@
+{
+  "based_on_revision": "5c25107ed3c3e249c38501a31c86c960efa3a6fa",
+  "source_description": "Allow fully validated completed lifecycle evidence at native history preparation; containing integration commit records exact source below. Existing tests/oracles unchanged.",
+  "result": "PASS_EXISTING_FOCUSED_REGRESSION_AND_ANDROID_COMPILATION",
+  "counts": {
+    "tests": 18,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "suite": "LocalMasterLifecycleEventCodecTest[jvm]",
+      "timestamp": "2026-11-10T12:27:38.250Z",
+      "xml_sha256": "5be30062e8e61163bacbfd151dc0d6bae863ef3950135d523e31dc4b7cfac305",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "RoomLocalMasterLifecycleDenialTest[jvm]",
+      "timestamp": "2026-11-10T12:27:38.375Z",
+      "xml_sha256": "d5216ca236ab452da05f80f29777da4d6a15b9f41b8cbc6f9f15f81780744c11",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "RoomLocalMasterLifecycleServiceTest[jvm]",
+      "timestamp": "2026-11-10T12:27:39.072Z",
+      "xml_sha256": "029efc1c22a88032d5d8d8c1d5661d6a8411395920763e313208556a0ba568e0",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "RuntimeMasterLifecycleEvidenceV2Test[jvm]",
+      "timestamp": "2026-11-10T12:27:39.717Z",
+      "xml_sha256": "fca53077753c3f1e2f9abff28f94d295f5cddcd715bb8f4f3360d7d647eec2cd",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "commands": [
+    ":core:database:jvmTest --tests com.ukkera.pos.database.independent.androidlifecycleresumev1.*",
+    ":apps:android:compileLocalTestingKotlin"
+  ],
+  "source_files": [
+    {
+      "file": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomRuntimeHistoryFrame.kt",
+      "sha256": "b4164337a7ce8db265d85c0126bfceecf3e9506ea2ea491d0f4d0a1f4d85e421"
+    }
+  ],
+  "limits": "Controlled JVM tests do not execute the genuine original-history frame. Native STOP/close remains unverified, pending changed-source signed packaging. No independent review or full lifecycle acceptance. Original shared 30000-ms native budget unchanged."
+}

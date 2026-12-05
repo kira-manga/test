@@ -1,0 +1,180 @@
+{
+  "packet_state": "DESIGNED_NOT_EXECUTED",
+  "lead_freeze": null,
+  "case_count": 32,
+  "original_scenario_count": 141,
+  "original_groups": {
+    "CASH": 12,
+    "OWN": 11,
+    "KIT": 15,
+    "STK": 9,
+    "PAY": 14,
+    "RET": 13,
+    "TAX": 9,
+    "REL": 10,
+    "CFG": 8,
+    "PRC": 6,
+    "CAT": 10,
+    "PUR": 16,
+    "UX": 8
+  },
+  "candidate_extent_counts": {
+    "ANDROID_LOCAL_PARTIAL_DESIGN": 58,
+    "NONCANDIDATE_LOCAL": 83
+  },
+  "named_quality_gate_count": 79,
+  "unnumbered_original_surface_count": 11,
+  "original_T_gate_count": 13,
+  "additional_trust_applicability_gate_count": 1,
+  "validation_scope": "Own packet structure, original requirements preservation, source archive hashes, and independently calculated fixture arithmetic only. No production source, app, build, Git, network, central or runtime tests.",
+  "runtime_acceptance_claim": false,
+  "designer_identity": "/root/android_checkout_test_design",
+  "integration_owner": "/root",
+  "implementer_identity": "LEAD_MUST_ASSIGN_SEPARATELY",
+  "executor_identity": "LEAD_MUST_ASSIGN_SEPARATELY",
+  "isolation": "Instruction-enforced, not OS sandbox. Exact permitted content inputs below; filename enumeration exposed excluded filenames as metadata only. No excluded bodies, implementation/diffs/tests/logs/reasoning/status, other designs/freezes, mirrors, root/app handoffs, Git/network/build/app/central/delegation.",
+  "excluded_content_not_read": [
+    "BACKEND_ARCHITECTURE_REVIEW.md",
+    "backend-review/generator-verification.json"
+  ],
+  "explicit_input_content_reads": [
+    {
+      "path": "qa/pos/AGENTS.md",
+      "bytes": 1739,
+      "sha256": "ed29f85aa0a14b887d5af4e7f2022340a4ec2691f31ecb524e4cadbee6bc94a6"
+    },
+    {
+      "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+      "bytes": 3210,
+      "sha256": "57944df26ae7823f4cc95cefe07eaa2247ce46f04ac1f0a4078455972ef4649d"
+    },
+    {
+      "path": "qa/pos/requirements/original-manifest.json",
+      "bytes": 3368,
+      "sha256": "526024d836052fdb9afc65c0bfd5386f4321844abfebbdac2de9b44578a31cf8"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-PHYSICAL-OBSERVATION-BEHAVIOR-v1.md",
+      "bytes": 6258,
+      "sha256": "2218ce9b3306d8ae9047c680a3f0a1039ae8a9970fba1be06bb0f94a4b295ddb"
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-READ-PUBLIC-BEHAVIOR-v1.1.md",
+      "bytes": 2758,
+      "sha256": "1f049864ff8e5e32530288f51a67f812b5944d511af72a944b4924ca04e088ae"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+      "bytes": 28478,
+      "sha256": "7200e4c06b0b1e045dd06deb0db99cc88383a05d9413fe10f415c98cfea1023b"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+      "bytes": 27227,
+      "sha256": "439aa019060d9c3d9a987732b077e74917c3fb9e87462547decd2c52f76adb60"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+      "bytes": 52836,
+      "sha256": "5a5b945435ef939ecc33c4e18c92bf1b92b8f67536807df9ccf25768527458ee"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_TEST_TRACEABILITY.csv",
+      "bytes": 88119,
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+      "bytes": 47570,
+      "sha256": "51b27996aea30fd61514e2fb58bc568e489d45c30541c166d0015d4d93412530"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md",
+      "bytes": 87355,
+      "sha256": "3ebcb32ffa8a7bd2f50911471efe44067293193c6350ef53744ef6c00768744d"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+      "bytes": 74709,
+      "sha256": "0c847fab4cb9f84bf6b247e25ec56282f35a8ca19d4ea88981b210fe2b931b61"
+    },
+    {
+      "path": "qa/pos/requirements/original/POS_OPEN_DECISIONS_REVIEW.md",
+      "bytes": 14941,
+      "sha256": "504b450c9c4f24fe3fba1fee0441b69a734a915d95a1ea29aab2de21bafce0a4"
+    }
+  ],
+  "own_output_reads_writes": [
+    {
+      "path": "qa/pos/designs/android-local-checkout-readiness-v1/README.md",
+      "bytes": 2576,
+      "sha256": "dd9a5ae652b9ef9a85e8ae637d3550c77b9fd7d9b6f37378cbd2f65291af76de"
+    },
+    {
+      "path": "qa/pos/designs/android-local-checkout-readiness-v1/applicability.csv",
+      "bytes": 147605,
+      "sha256": "8e50b01b7cc2aecfd91b4f8c6af9b8a4191fc076f342623a2e830844b0e5f7fc"
+    },
+    {
+      "path": "qa/pos/designs/android-local-checkout-readiness-v1/cases.json",
+      "bytes": 133625,
+      "sha256": "038412f9b9efc5b72e27ce5dbfae66bd7efbfb7b3d31a2b63b4b8d932f51d6bc"
+    },
+    {
+      "path": "qa/pos/designs/android-local-checkout-readiness-v1/cases.md",
+      "bytes": 54886,
+      "sha256": "cb0a575955d2c4da86b48b97fe7786c7590a2d9915b6ba9c6f5e8efb212a79b3"
+    },
+    {
+      "path": "qa/pos/designs/android-local-checkout-readiness-v1/design-data.py",
+      "bytes": 35985,
+      "sha256": "82805dbff0182ac35904307840d72f1cd3fab18b8821ec07c70a5d89b8da4e65"
+    },
+    {
+      "path": "qa/pos/designs/android-local-checkout-readiness-v1/execution.md",
+      "bytes": 8320,
+      "sha256": "e1e2d76e1c16ab719524cd421c60bc5282268d5ec3d497fd45a73efe58fc45a6"
+    },
+    {
+      "path": "qa/pos/designs/android-local-checkout-readiness-v1/fixture-identities.json",
+      "bytes": 5720,
+      "sha256": "7c49e35d1acdc1709598c4bc0032e7d59a598120629f2c63ddee7cbde7b4d542"
+    },
+    {
+      "path": "qa/pos/designs/android-local-checkout-readiness-v1/fixtures.md",
+      "bytes": 10928,
+      "sha256": "e7612dbc5f8f887d15300972369815a46cd3b8173d871069008a05412bfa9b33"
+    },
+    {
+      "path": "qa/pos/designs/android-local-checkout-readiness-v1/gates.csv",
+      "bytes": 72297,
+      "sha256": "ffec21ab2a88b80e99daa16143a736cc7c51b7a4ca2804e40cfea4167a201cf4"
+    },
+    {
+      "path": "qa/pos/designs/android-local-checkout-readiness-v1/inputs-and-isolation.md",
+      "bytes": 6930,
+      "sha256": "4c4fd7661f59c97b169aa634b0917a673bf4e1e2c3a5e0a8b9868415f3389afc"
+    },
+    {
+      "path": "qa/pos/designs/android-local-checkout-readiness-v1/manual-checklist.md",
+      "bytes": 4417,
+      "sha256": "73e34f2ea952702eb4690567ae3bc2c2be970889cfedc40965c2fbd76b51438b"
+    },
+    {
+      "path": "qa/pos/designs/android-local-checkout-readiness-v1/numeric-oracle.json",
+      "bytes": 2297,
+      "sha256": "3c12e7d6c0e4e1f141fda966fc8b84c6ceab026b3a2c5a32de2918f0eed6147d"
+    },
+    {
+      "path": "qa/pos/designs/android-local-checkout-readiness-v1/run-record-template.json",
+      "bytes": 1379,
+      "sha256": "061a405571547cb7b815b174d15dc32ee815be8abb6e0e60af7c2e02d1b1c355"
+    },
+    {
+      "path": "qa/pos/designs/android-local-checkout-readiness-v1/validation.json",
+      "bytes": 874,
+      "sha256": "cb911637594ccf6561a90f25237579da03d1cd7c4fd6a5f79b97651e632eb52b"
+    }
+  ],
+  "index_self_note": "This index is not self-hashed; lead freeze must hash/version every final packet file, including this index. Listed hashes are pre-freeze structural provenance only."
+}

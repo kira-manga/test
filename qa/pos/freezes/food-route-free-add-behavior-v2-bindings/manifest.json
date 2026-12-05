@@ -1,0 +1,104 @@
+{
+  "specification": "ukkera.food-route-free-add.acceptance/v2-bindings",
+  "bindingVersion": 1,
+  "status": "FROZEN_NOT_RUN",
+  "baseV2Directory": "qa/pos/freezes/food-route-free-add-behavior-v2",
+  "baseV2Files": [
+    {
+      "path": "README.md",
+      "bytes": 2864,
+      "sha256": "376cbde733a95bde603c0d6710b5ea7af4213a79c9b1cbcc4ad1a0a03ff55720"
+    },
+    {
+      "path": "cases.md",
+      "bytes": 38835,
+      "sha256": "cc8825a8350ab10567487b293461ef053fac1c31aa70dcc440c2c19d095c48ae"
+    },
+    {
+      "path": "fixtures.json",
+      "bytes": 24810,
+      "sha256": "84961e4972e8ad597d277bc9c1c97f456f76c4f8b3b0490acb14755f88f2f0fd"
+    },
+    {
+      "path": "assertions.json",
+      "bytes": 50104,
+      "sha256": "3a2eedf8f2d9a3fc2d89e7837bcb04d26c7647adcf0e6805c2306bd27a61f23d"
+    },
+    {
+      "path": "source-manifest.json",
+      "bytes": 3499,
+      "sha256": "d5269899a348e1de98f1503c5f8990befbb0e62590c8e98b3cde19f75afd6b0b"
+    },
+    {
+      "path": "freeze-manifest.json",
+      "bytes": 1641,
+      "sha256": "6472d531e2415323a87f76abd7e73fe01aaf44dacb5f59d535c1e0ac988bf8fd"
+    }
+  ],
+  "publicInputs": [
+    {
+      "path": "qa/pos/contracts/LOCAL-FOOD-GUARDED-ADD.md",
+      "bytes": 5858,
+      "sha256": "63d2502eecda76e2b7008026349d36742ccba317b194f3edff8791b446922de5",
+      "sections": [
+        "Public payload fields: selection bounds, line-anchor membership, homogeneity and optional-field encoding"
+      ]
+    },
+    {
+      "path": "qa/pos/contracts/FOOD-RECIPE-QUOTATION-ORIGINAL.md",
+      "bytes": 5051,
+      "sha256": "fdf46e926632ebfd961545f972bf3d42043f525444902ec3de2bdd083455c740",
+      "sections": [
+        "Literal-original capture and economics"
+      ]
+    },
+    {
+      "path": "qa/pos/contracts/LOCAL-FOOD-ROUTE-FREE-ADD.md",
+      "bytes": 8197,
+      "sha256": "284d01ace3b6427ffda20d4a78a348159fdd0953f1553d515252291ba3cef802",
+      "sections": [
+        "Compatibility and admission"
+      ]
+    },
+    {
+      "path": "qa/pos/contracts/FOOD-RECIPE-QUOTATION-WIRE.md",
+      "bytes": 4455,
+      "sha256": "928494563d6826f892cd925e93089d7d253488034f6b8d15242b81681c35fb87",
+      "sections": [
+        "Immutable quotation: selection fields and defaults"
+      ]
+    }
+  ],
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 3476,
+      "sha256": "f056b8289875bf3a5d388d47f909be8e7afb7a106322f52679ee3d1de1cf15d0"
+    },
+    {
+      "path": "fixtures-and-bindings.json",
+      "bytes": 46179,
+      "sha256": "a629a0ba046acff262d69ebef57880320f9d93838bc532c5e89c0c64af6af74a"
+    }
+  ],
+  "primaryChangedFields": 12,
+  "positiveBindingIds": [
+    "FQADD2-BINDING-001",
+    "FQADD2-BINDING-002",
+    "FQADD2-BINDING-003",
+    "FQADD2-BINDING-004",
+    "FQADD2-BINDING-005"
+  ],
+  "historicalNegativeInputIds": [
+    "FQADD2-BINDING-NEGATIVE-firstSelections",
+    "FQADD2-BINDING-NEGATIVE-secondSelections",
+    "FQADD2-BINDING-NEGATIVE-eightSelections"
+  ],
+  "preservation": {
+    "originalV2FilesAndHashes": "unchanged",
+    "originalV2AssertionsAndEconomicExpectations": "unchanged",
+    "correctionScope": "Only primary positive selection lineId bindings, plus separately named default/member-anchor representations; exact historical invalid arrays retained.",
+    "executionOutcomes": "NOT_RUN; no passing qualification claimed",
+    "corrections": "Retain this binding version and all prior files/outcomes; future corrections require separate versions."
+  }
+}

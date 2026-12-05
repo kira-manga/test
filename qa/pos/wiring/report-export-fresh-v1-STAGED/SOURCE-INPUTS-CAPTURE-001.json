@@ -1,0 +1,1141 @@
+{
+  "schema": "report-export-source-wiring-input-capture/v1",
+  "captured_utc": "2026-10-24T18:32:53.675881+00:00",
+  "phase_transition_sha256": "a4a1af1ce1e9e1102ad161430c709c6d25ebeb815ace92b7bb5b2fc4105110d0",
+  "baseline_source_manifest": {
+    "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-after-compile.json",
+    "bytes": 122641,
+    "sha256": "42e0573085a28def9254318eea5b980d562890c99dc2b11b4de5abd285a86436"
+  },
+  "baseline_source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+  "baseline_selected_production_files": [
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportWorkflow.kt",
+      "bytes": 13044,
+      "sha256": "5865c2002cffc3d7948040c345daf573002939cbfb748336c085eb0714e7b0d3",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportWorkflow.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalClientIntentJournal.kt",
+      "bytes": 11673,
+      "sha256": "e4b03d33bc91da58ed6513a3c7e64d3ef4d2520a580ed4cfbfde54e1e3eee4fc",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalClientIntentJournal.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointBranchGateway.kt",
+      "bytes": 31800,
+      "sha256": "d9ddbb5a01850516592b86e63fb0b542598dfbd0a37bf0c4f3bd96291b719e8d",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointBranchGateway.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+      "bytes": 22211,
+      "sha256": "217680ce2294c721e0c593fe7033ddc37ce9479478d5da3fe5d759ae936b9af7",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportContract.kt",
+      "bytes": 3777,
+      "sha256": "55f57b872e8b8f8194831a2b9b70efef8863761914ff5a57577925d374a455f2",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportContract.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportCsv.kt",
+      "bytes": 2544,
+      "sha256": "f36265b66a5d756a3003f6ebaa48c5c809b38fcfd00b8e6a7ea872a4b84ae5b6",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportCsv.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportContractV1.kt",
+      "bytes": 5484,
+      "sha256": "30f2998294bdd592a9af2565f6feae54c95d3a3fb9d22f6ab68b4c19018a410e",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportContractV1.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportHandlersV1.kt",
+      "bytes": 6023,
+      "sha256": "3f6ba78e93906bc06620458689e615486279ad59a8e688ffbb1ccf626f2809bb",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportHandlersV1.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportStorageV1.kt",
+      "bytes": 8560,
+      "sha256": "b34adde3da4c53c07e90e2a5e6d7e9319d26e5fc2f78566989e3b104ce644b54",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportStorageV1.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportReads.kt",
+      "bytes": 12500,
+      "sha256": "551dfc4f9a56bb98853f56c3b3bdaaa8e087d2a2a78fd6acf67cd52337162bd2",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportReads.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+      "bytes": 6188,
+      "sha256": "4ebaf0b0e35beab4a1bf3f4016c98577fd0e739ca9f867d068d8b918c552ebf0",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+      "bytes": 51007,
+      "sha256": "77b232a9387de71941a3ab6ca4590cc70beaa3c19651e33c5fa08c39234ed8d2",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CommandContract.kt",
+      "bytes": 13929,
+      "sha256": "6d18b2a2e7f52d133d4525373b161c1201f71765be03d6cb2ca39a97f69af0df",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CommandContract.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClient.kt",
+      "bytes": 5735,
+      "sha256": "8dd9491ea9ffa8e4cacfb40575f26be0d1beacc3313c20f583b616c4f99898ad",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClient.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+      "bytes": 32609,
+      "sha256": "2bc00124dc216d20a3cde1878c16667c09104b4da2d2e685437167a337d2d949",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt",
+      "bytes": 7641,
+      "sha256": "dd22a20602aebbd1dec7164c44d88a3868d097f596d15fb80ebdd54d7a7e906d",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ReadContract.kt",
+      "bytes": 3174,
+      "sha256": "3598d0b8d3ca617093ed04c018cb6bae0c076e909d2448c402957aee68a580af",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ReadContract.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Digest.kt",
+      "bytes": 2306,
+      "sha256": "d0bf9394d5844d6573a888a0d3479d4c407e5e877e265043df7de851969748bc",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Digest.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/security/src/commonMain/kotlin/com/ukkera/pos/security/ResultRecovery.kt",
+      "bytes": 5280,
+      "sha256": "3a19554b7bcf289cb144a2abb1219700c73ed6defe70980ca8012df5151a0125",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/ResultRecovery.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Scope.kt",
+      "bytes": 1029,
+      "sha256": "0636c9ec67e08304a59a78f6b8ea71b19f2d91eec421a04633b4df5412388880",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Scope.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt",
+      "bytes": 8521,
+      "sha256": "4dd43f7482009c4ed231998db0444f8081eafb86a646023a823788c7e82540a4",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportPresentation.kt",
+      "bytes": 2661,
+      "sha256": "c938e80ff34eb88f4e16afaf974037581d6673f4f1ed3df3fa68a8a6d79ccb03",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportPresentation.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "bytes": 23067,
+      "sha256": "8f85b882aab51e2f263a63e7085587cf1f316b7323b360e9124c03087582c88e",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "bytes": 43715,
+      "sha256": "02e900cd445944e311537d2dbd81a2cdb340bf0ea163aa663dd47f791a006f5a",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraRuntime.kt",
+      "bytes": 26611,
+      "sha256": "096b4898a8a3bab8ce4e8d5f2e6ebcc0f35ea14dec28a53d941e8bd9257bb327",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraRuntime.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/executions/commerce-v1/20261024T181029.841826Z-compile-5fa224c8dcf34ddfb2c2a5128c87c541/source-inputs/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalBranchReportScreen.kt",
+      "bytes": 17764,
+      "sha256": "f04bd085a628ff5922adfab35716bff9a9905df8cca38a680e69c23c2b0a0bfa",
+      "logical_production_path": "/root/projects/ukkera/ukkera-pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalBranchReportScreen.kt",
+      "source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+      "origin": "Immutable archived production source; not current-source or execution claim.",
+      "inspection": "Pinned before selected signature/body reads for harness wiring; not oracle authority."
+    }
+  ],
+  "candidate_stage_root": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2",
+  "candidate_stage_status": "STAGED_NOT_INTEGRATED_NOT_EXECUTED",
+  "candidate_stage_file_identities": [
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/AMENDMENT.md",
+      "bytes": 7844,
+      "sha256": "d38e10c62c716778ab452bad66661024f2f79026fe7b5f80ac6ca5177dbdb360",
+      "relative_path": "AMENDMENT.md",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ANDROID-SOURCE-EVIDENCE.json",
+      "bytes": 29100,
+      "sha256": "023291bdcab57952f7084eddf51c3e45e81ec47f00b0c8a6817af666f324f57a",
+      "relative_path": "ANDROID-SOURCE-EVIDENCE.json",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/HANDOFF.md",
+      "bytes": 9179,
+      "sha256": "00a89785f013a8706a6cd79881560d46affd7352082da35b258006f5721e86ab",
+      "relative_path": "HANDOFF.md",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/PUBLIC-BEHAVIOR.md",
+      "bytes": 12909,
+      "sha256": "11419cc68934413e09ce358802c4aa9cbe65e87961d995a5af3e33e66ad728b2",
+      "relative_path": "PUBLIC-BEHAVIOR.md",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/SCOPE.md",
+      "bytes": 4093,
+      "sha256": "8634f01b0ed1e7658c0c3b3f7fa410be714d260bbf809ded2eedaa47ed1a62e4",
+      "relative_path": "SCOPE.md",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_base/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+      "bytes": 22211,
+      "sha256": "217680ce2294c721e0c593fe7033ddc37ce9479478d5da3fe5d759ae936b9af7",
+      "relative_path": "_base/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_base/apps/android/src/main/AndroidManifest.xml",
+      "bytes": 799,
+      "sha256": "6c1768be321372bd8f07818d65af60c63923b13806c682b45040aabfdb294370",
+      "relative_path": "_base/apps/android/src/main/AndroidManifest.xml",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_base/apps/android/src/main/kotlin/com/ukkera/pos/android/MainActivity.kt",
+      "bytes": 1860,
+      "sha256": "7b9f48adc95ebfb13f81f51a799bbefe1b1563848a53a8011dddc244d1ccfbee",
+      "relative_path": "_base/apps/android/src/main/kotlin/com/ukkera/pos/android/MainActivity.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_base/apps/desktop/src/main/kotlin/com/ukkera/pos/desktop/Main.kt",
+      "bytes": 2214,
+      "sha256": "78e8875a8131878201fba959a765d113db5b7bf443da993ff2bd43814be5b8d1",
+      "relative_path": "_base/apps/desktop/src/main/kotlin/com/ukkera/pos/desktop/Main.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_base/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt",
+      "bytes": 8521,
+      "sha256": "4dd43f7482009c4ed231998db0444f8081eafb86a646023a823788c7e82540a4",
+      "relative_path": "_base/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_base/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "bytes": 23067,
+      "sha256": "8f85b882aab51e2f263a63e7085587cf1f316b7323b360e9124c03087582c88e",
+      "relative_path": "_base/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_base/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "bytes": 43715,
+      "sha256": "02e900cd445944e311537d2dbd81a2cdb340bf0ea163aa663dd47f791a006f5a",
+      "relative_path": "_base/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_base/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalBranchReportScreen.kt",
+      "bytes": 17764,
+      "sha256": "f04bd085a628ff5922adfab35716bff9a9905df8cca38a680e69c23c2b0a0bfa",
+      "relative_path": "_base/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalBranchReportScreen.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_base/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalWorkflowScreens.kt",
+      "bytes": 42077,
+      "sha256": "5faf6eb02a01bbc5ad6178b3ed551ecbf2d535181908908e27a3d1c711375e3d",
+      "relative_path": "_base/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalWorkflowScreens.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+      "bytes": 29772,
+      "sha256": "b0ffc6542bd32b144757beaf75f102b7465be01ddcaa00002edf81278aa1ebc6",
+      "relative_path": "_v1/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+      "bytes": 25867,
+      "sha256": "96a6a7e00d2696aa1cc6f56d8834aa907246e6902860d65c83f5aca0c2b94a9d",
+      "relative_path": "_v1/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/apps/android/src/main/AndroidManifest.xml",
+      "bytes": 1284,
+      "sha256": "7e3f57a5f39c46c64bda63f4ad2df0e48345cf992d71d9c92e3ce49e0f3d66e3",
+      "relative_path": "_v1/apps/android/src/main/AndroidManifest.xml",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/apps/android/src/main/kotlin/com/ukkera/pos/android/MainActivity.kt",
+      "bytes": 2441,
+      "sha256": "0077b0b3748f7699d5b6e7391470cf6a971e0c115c1efdb818f2b6b59d3f6f2b",
+      "relative_path": "_v1/apps/android/src/main/kotlin/com/ukkera/pos/android/MainActivity.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/apps/desktop/src/main/kotlin/com/ukkera/pos/desktop/Main.kt",
+      "bytes": 2566,
+      "sha256": "e141a33e6d5745480d0897f3867c6269ca9c90b1677c113fa9c60b9224d21087",
+      "relative_path": "_v1/apps/desktop/src/main/kotlin/com/ukkera/pos/desktop/Main.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportDocumentsProvider.kt",
+      "bytes": 5365,
+      "sha256": "454f866442df52c0ae729c75e3757c3a009cca7c9d38ae25b1351abd33dc2df6",
+      "relative_path": "_v1/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportDocumentsProvider.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportFiles.kt",
+      "bytes": 19583,
+      "sha256": "f53471714e59cf45b473f82b2faf43182dd57e6ff5900738baf41cccce2a415c",
+      "relative_path": "_v1/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportFiles.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt",
+      "bytes": 8723,
+      "sha256": "aa8feff879a5c4ece544aec1a16b5f932ebfaf7177ca762027aa2b5260725343",
+      "relative_path": "_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportExportPresentation.kt",
+      "bytes": 2233,
+      "sha256": "1fb9903be7311703b8c2f8366480e2015291fc34a120e3e7ed9bf62d7776dd83",
+      "relative_path": "_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportExportPresentation.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+      "bytes": 32338,
+      "sha256": "c3a72cb35012bcf67c239360574d1db3eae0b810d2d3d0f5b35992473d105dac",
+      "relative_path": "_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "bytes": 24124,
+      "sha256": "affe3cfeb76de72c3f4406f5e7669f05174a5b01e331340490811e5242c4d8c5",
+      "relative_path": "_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "bytes": 50920,
+      "sha256": "02a59644003770d15293fa512cda2854864df8e54073b98c51a754038f931aa7",
+      "relative_path": "_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalBranchReportScreen.kt",
+      "bytes": 37116,
+      "sha256": "37136a5e3d4de2e9d0b64cea6c3ad799ae9ee96e7529cdde6162d27c61988b7f",
+      "relative_path": "_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalBranchReportScreen.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalWorkflowScreens.kt",
+      "bytes": 42433,
+      "sha256": "061bab3f67d67c36bcffaf491373a5ad3fb8ea3722dc6eb569b70f7e6d9a12b1",
+      "relative_path": "_v1/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalWorkflowScreens.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/_v1/ui/app/src/jvmMain/kotlin/com/ukkera/pos/app/files/DesktopLocalBranchReportFiles.kt",
+      "bytes": 21094,
+      "sha256": "22905ffa15f020a2ba80acdb282a64cf3cc431e002641d5f2d3477c46a881ef0",
+      "relative_path": "_v1/ui/app/src/jvmMain/kotlin/com/ukkera/pos/app/files/DesktopLocalBranchReportFiles.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+      "bytes": 29731,
+      "sha256": "99cf4a658155e491c2f20329ce72c457bc4ee58b71725cea3739bd9506b759b6",
+      "relative_path": "adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportExportWorkflow.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+      "bytes": 25867,
+      "sha256": "96a6a7e00d2696aa1cc6f56d8834aa907246e6902860d65c83f5aca0c2b94a9d",
+      "relative_path": "adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointWorkflowGateway.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/amendment-base.sha256",
+      "bytes": 2236,
+      "sha256": "8dbd4a5058daeff897c9d2afbbd62f982ca91cfd3dccb0e4bc190cf1cc46dc8b",
+      "relative_path": "amendment-base.sha256",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/amendment-manifest.json",
+      "bytes": 13444,
+      "sha256": "b40f89618133b3f66b788d262932039d74232442a0deb41fb3969c643beb6ffc",
+      "relative_path": "amendment-manifest.json",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/amendment.patch",
+      "bytes": 39787,
+      "sha256": "0ea04ddfa4b7582bd14576fb834c2c8afd2b8dfbb54fd91a7717a10510695ece",
+      "relative_path": "amendment.patch",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/apps/android/src/main/AndroidManifest.xml",
+      "bytes": 1284,
+      "sha256": "7e3f57a5f39c46c64bda63f4ad2df0e48345cf992d71d9c92e3ce49e0f3d66e3",
+      "relative_path": "apps/android/src/main/AndroidManifest.xml",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/apps/android/src/main/kotlin/com/ukkera/pos/android/MainActivity.kt",
+      "bytes": 2441,
+      "sha256": "0077b0b3748f7699d5b6e7391470cf6a971e0c115c1efdb818f2b6b59d3f6f2b",
+      "relative_path": "apps/android/src/main/kotlin/com/ukkera/pos/android/MainActivity.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/apps/desktop/src/main/kotlin/com/ukkera/pos/desktop/Main.kt",
+      "bytes": 2566,
+      "sha256": "e141a33e6d5745480d0897f3867c6269ca9c90b1677c113fa9c60b9224d21087",
+      "relative_path": "apps/desktop/src/main/kotlin/com/ukkera/pos/desktop/Main.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/artifact.sha256",
+      "bytes": 16406,
+      "sha256": "3ef91528d379b27b0899c93508f1a02e6551e37df599268933c0b09286c984a3",
+      "relative_path": "artifact.sha256",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/base-manifest.json",
+      "bytes": 8058,
+      "sha256": "e933d7ecb2a21b86e9aa14fc10aee1485487b0ff9bdf06a8039f190c54354f50",
+      "relative_path": "base-manifest.json",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/base.sha256",
+      "bytes": 1289,
+      "sha256": "9dac419d0212776d8c4845a3ab4fa9bb5bd6d08e6b4c31d9a4f19bc7242c6fa1",
+      "relative_path": "base.sha256",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/changes.patch",
+      "bytes": 178293,
+      "sha256": "8c70f1c058e791bc7a794a8efdd04b6450d1d5ad2d9fa382322dbf885d4ba101",
+      "relative_path": "changes.patch",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/dependencies.sha256",
+      "bytes": 5727,
+      "sha256": "c0d05b4e2ac29d806b7fd25d10d91998de6cdfd1fb14253910d2a6a9c00b3539",
+      "relative_path": "dependencies.sha256",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/dependency-manifest.json",
+      "bytes": 29434,
+      "sha256": "40a7fdd935844cf5aedee18e2ad768712427fb6daf22d435b55f09d076f6c14c",
+      "relative_path": "dependency-manifest.json",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/dependency-snapshots.sha256",
+      "bytes": 5298,
+      "sha256": "deedfb6c95cc6baf49a3646498f5ebea366933eb9ed4ab9d4f91eaa1e31c3188",
+      "relative_path": "dependency-snapshots.sha256",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/contracts/BRANCH-REPORTS-V2-PUBLIC-CONTRACT.md",
+      "bytes": 5710,
+      "sha256": "28c2697343259910e323b793a5bfde5d9afb93cad1c1cba81a3bb9866001037f",
+      "relative_path": "inputs/contracts/BRANCH-REPORTS-V2-PUBLIC-CONTRACT.md",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/contracts/EXPORT-AUDIT-V2-PUBLIC-CONTRACT.md",
+      "bytes": 9691,
+      "sha256": "c6de620917cc5b509a8996286d550faaf3381e0fc2d510f4874defb0b07c6dee",
+      "relative_path": "inputs/contracts/EXPORT-AUDIT-V2-PUBLIC-CONTRACT.md",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/app-gateway/build.gradle.kts",
+      "bytes": 1242,
+      "sha256": "0ac5441dada3cb2c405c094784629b71f2e368b13879a065fc89b166342110ad",
+      "relative_path": "inputs/dependencies/adapters/app-gateway/build.gradle.kts",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportWorkflow.kt",
+      "bytes": 13044,
+      "sha256": "5865c2002cffc3d7948040c345daf573002939cbfb748336c085eb0714e7b0d3",
+      "relative_path": "inputs/dependencies/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalBranchReportWorkflow.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointBranchGateway.kt",
+      "bytes": 31800,
+      "sha256": "d9ddbb5a01850516592b86e63fb0b542598dfbd0a37bf0c4f3bd96291b719e8d",
+      "relative_path": "inputs/dependencies/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointBranchGateway.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalWorkflowMapping.kt",
+      "bytes": 32128,
+      "sha256": "a2721e5304873cd5b33efe306f35ed019dc7118be71313993fd057d06907cad9",
+      "relative_path": "inputs/dependencies/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalWorkflowMapping.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportContract.kt",
+      "bytes": 3777,
+      "sha256": "55f57b872e8b8f8194831a2b9b70efef8863761914ff5a57577925d374a455f2",
+      "relative_path": "inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportContract.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportCsv.kt",
+      "bytes": 2544,
+      "sha256": "f36265b66a5d756a3003f6ebaa48c5c809b38fcfd00b8e6a7ea872a4b84ae5b6",
+      "relative_path": "inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportCsv.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportContractV1.kt",
+      "bytes": 5484,
+      "sha256": "30f2998294bdd592a9af2565f6feae54c95d3a3fb9d22f6ab68b4c19018a410e",
+      "relative_path": "inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportContractV1.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportHandlersV1.kt",
+      "bytes": 6023,
+      "sha256": "3f6ba78e93906bc06620458689e615486279ad59a8e688ffbb1ccf626f2809bb",
+      "relative_path": "inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportHandlersV1.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportStorageV1.kt",
+      "bytes": 8560,
+      "sha256": "b34adde3da4c53c07e90e2a5e6d7e9319d26e5fc2f78566989e3b104ce644b54",
+      "relative_path": "inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportExportStorageV1.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportReads.kt",
+      "bytes": 12500,
+      "sha256": "551dfc4f9a56bb98853f56c3b3bdaaa8e087d2a2a78fd6acf67cd52337162bd2",
+      "relative_path": "inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalBranchReportReads.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+      "bytes": 6188,
+      "sha256": "4ebaf0b0e35beab4a1bf3f4016c98577fd0e739ca9f867d068d8b918c552ebf0",
+      "relative_path": "inputs/dependencies/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSalesServices.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/apps/android/build.gradle.kts",
+      "bytes": 623,
+      "sha256": "927486b784ad9f3a57b1794ecf1ad5260ce45e6369a09357b8de64b6d68035e7",
+      "relative_path": "inputs/dependencies/apps/android/build.gradle.kts",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/apps/desktop/build.gradle.kts",
+      "bytes": 1022,
+      "sha256": "826cd53d774907d26c81175fb55e89a1ea4c76c47d20c22a13558f8a543dc417",
+      "relative_path": "inputs/dependencies/apps/desktop/build.gradle.kts",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CommandContract.kt",
+      "bytes": 13929,
+      "sha256": "6d18b2a2e7f52d133d4525373b161c1201f71765be03d6cb2ca39a97f69af0df",
+      "relative_path": "inputs/dependencies/core/database/src/commonMain/kotlin/com/ukkera/pos/database/CommandContract.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClient.kt",
+      "bytes": 5735,
+      "sha256": "8dd9491ea9ffa8e4cacfb40575f26be0d1beacc3313c20f583b616c4f99898ad",
+      "relative_path": "inputs/dependencies/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterClient.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+      "bytes": 32609,
+      "sha256": "2bc00124dc216d20a3cde1878c16667c09104b4da2d2e685437167a337d2d949",
+      "relative_path": "inputs/dependencies/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt",
+      "bytes": 7641,
+      "sha256": "dd22a20602aebbd1dec7164c44d88a3868d097f596d15fb80ebdd54d7a7e906d",
+      "relative_path": "inputs/dependencies/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterSecurity.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ReadContract.kt",
+      "bytes": 3174,
+      "sha256": "3598d0b8d3ca617093ed04c018cb6bae0c076e909d2448c402957aee68a580af",
+      "relative_path": "inputs/dependencies/core/database/src/commonMain/kotlin/com/ukkera/pos/database/ReadContract.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/recovery/src/commonMain/kotlin/com/ukkera/pos/recovery/RecoveryAdmission.kt",
+      "bytes": 29834,
+      "sha256": "4cd9c0a1628f9a492ae5dce6ad07c19f9171e864a743bec8ebe8b631b3196a4c",
+      "relative_path": "inputs/dependencies/core/recovery/src/commonMain/kotlin/com/ukkera/pos/recovery/RecoveryAdmission.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Digest.kt",
+      "bytes": 2306,
+      "sha256": "d0bf9394d5844d6573a888a0d3479d4c407e5e877e265043df7de851969748bc",
+      "relative_path": "inputs/dependencies/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Digest.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/security/src/commonMain/kotlin/com/ukkera/pos/security/ResultRecovery.kt",
+      "bytes": 5280,
+      "sha256": "3a19554b7bcf289cb144a2abb1219700c73ed6defe70980ca8012df5151a0125",
+      "relative_path": "inputs/dependencies/core/security/src/commonMain/kotlin/com/ukkera/pos/security/ResultRecovery.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Scope.kt",
+      "bytes": 1029,
+      "sha256": "0636c9ec67e08304a59a78f6b8ea71b19f2d91eec421a04633b4df5412388880",
+      "relative_path": "inputs/dependencies/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Scope.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/types/src/commonMain/kotlin/com/ukkera/pos/types/BusinessTime.kt",
+      "bytes": 7048,
+      "sha256": "f8401f7e331a92ba95fb6fd3d0b1b33dd77b96f6b965e3e3b260c113988bdcc4",
+      "relative_path": "inputs/dependencies/core/types/src/commonMain/kotlin/com/ukkera/pos/types/BusinessTime.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/core/types/src/commonMain/kotlin/com/ukkera/pos/types/Identifiers.kt",
+      "bytes": 4633,
+      "sha256": "3f2caa32fb46f699006131e62fbeb24e77157a1e5fd73ea935d08998bc8e8e2f",
+      "relative_path": "inputs/dependencies/core/types/src/commonMain/kotlin/com/ukkera/pos/types/Identifiers.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/gradle/libs.versions.toml",
+      "bytes": 3241,
+      "sha256": "33e089b6fcde058b525dcbf550a846a41b1778cef19e5c29a290eabfa0765b62",
+      "relative_path": "inputs/dependencies/gradle/libs.versions.toml",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/ui/app/build.gradle.kts",
+      "bytes": 2276,
+      "sha256": "8adf1550dbb62e00128154bc842feb4f1def4961fe394c4eb7963f0ab28c8f08",
+      "relative_path": "inputs/dependencies/ui/app/build.gradle.kts",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportPresentation.kt",
+      "bytes": 2661,
+      "sha256": "c938e80ff34eb88f4e16afaf974037581d6673f4f1ed3df3fa68a8a6d79ccb03",
+      "relative_path": "inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportPresentation.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraApp.kt",
+      "bytes": 20451,
+      "sha256": "3479df063c42acf3f247d1dcec733074a32b57e61d5846db5724a94b51afb006",
+      "relative_path": "inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraApp.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraRuntime.kt",
+      "bytes": 26611,
+      "sha256": "096b4898a8a3bab8ce4e8d5f2e6ebcc0f35ea14dec28a53d941e8bd9257bb327",
+      "relative_path": "inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/UkkeraRuntime.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/navigation/AppNavigator.kt",
+      "bytes": 18141,
+      "sha256": "3e03ea3cb53815e28e3047469020100bf12dcc1e3d6809656c966f600d9cfd70",
+      "relative_path": "inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/navigation/AppNavigator.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/navigation/AppRoute.kt",
+      "bytes": 5247,
+      "sha256": "e67c9e9760e4cffad37d681f7dfa0c048df08a631e4e84ce2e878101c9ca3ef3",
+      "relative_path": "inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/navigation/AppRoute.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/Copy.kt",
+      "bytes": 21482,
+      "sha256": "2800d590ac1c414eda4a6c0858a54073f01b7f0cefac41ed7e25e1daf29d6965",
+      "relative_path": "inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/Copy.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/DesignSystem.kt",
+      "bytes": 11028,
+      "sha256": "99a9c50985f468bdfeff1bc87f3eb1357c53118dd407b6f9cc5dd304430355d0",
+      "relative_path": "inputs/dependencies/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/DesignSystem.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/HANDOFF.md",
+      "bytes": 6312,
+      "sha256": "fb807f79ebc44349b51e6e61ff45db7e5ff2359d882b0a035d7c13b546437720",
+      "relative_path": "inputs/export-v1/HANDOFF.md",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/PUBLIC-BEHAVIOR.md",
+      "bytes": 8239,
+      "sha256": "759aec9127984ae26e5d1d7df8df3ce003ff72532756b5853d8fd23221a58504",
+      "relative_path": "inputs/export-v1/PUBLIC-BEHAVIOR.md",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/SCOPE.md",
+      "bytes": 2616,
+      "sha256": "4209def355560a0b3addab551eec96ea473d5f06cdab6d0bdff87a8bbb5a9d2a",
+      "relative_path": "inputs/export-v1/SCOPE.md",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/artifact.sha256",
+      "bytes": 4737,
+      "sha256": "a4df567c413ce4ead27a5b774b5f153a27d98e2514e6da571c17b72004ed26a9",
+      "relative_path": "inputs/export-v1/artifact.sha256",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/base-manifest.json",
+      "bytes": 3241,
+      "sha256": "504f5fd504a49764e333dca5cb8e9463a82af34176c64a1528c319a4fdf48ab0",
+      "relative_path": "inputs/export-v1/base-manifest.json",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/changes.patch",
+      "bytes": 165328,
+      "sha256": "0d6af561128d786ecf3f5df955b4d65b67bae7080b0ace448dce593117284a92",
+      "relative_path": "inputs/export-v1/changes.patch",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/dependencies.sha256",
+      "bytes": 5361,
+      "sha256": "f9598425f6eb7132e8ef822169ad1ba22737f23153506eb3068968454dce600a",
+      "relative_path": "inputs/export-v1/dependencies.sha256",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/final-live-observations.json",
+      "bytes": 4135,
+      "sha256": "32a53bd69e94a848ee74bac6aa6d1cd1e3f0c03d582ed8e9fd669389a6fd1051",
+      "relative_path": "inputs/export-v1/final-live-observations.json",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/live-basis-observations.json",
+      "bytes": 2734,
+      "sha256": "8b5b9b77078d42c3e7209911f8930373059dcf4489a67c2cc2e820f1cd389577",
+      "relative_path": "inputs/export-v1/live-basis-observations.json",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/prerequisite-pins.sha256",
+      "bytes": 7017,
+      "sha256": "16aa0099c128f5f7bf8c6353f483fed0c973c90faa55901e6fa1daddd8e6dbb1",
+      "relative_path": "inputs/export-v1/prerequisite-pins.sha256",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/provenance.sha256",
+      "bytes": 738,
+      "sha256": "46621b0bb1f19e694cc45251f6a583b265e7d8f6f3f9fc361cb07d519f49c92e",
+      "relative_path": "inputs/export-v1/provenance.sha256",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/export-v1/source-manifest.json",
+      "bytes": 7428,
+      "sha256": "664c7dd414879eb717e24809801250effffcc44ec4cbc23f722697d2f5acf9ba",
+      "relative_path": "inputs/export-v1/source-manifest.json",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/integration/audit-integrated/RESULT.json",
+      "bytes": 2479,
+      "sha256": "eedc292132ef5dfb20a610e7d0e144a18660ef74161914423ffdcc9b877a2c7f",
+      "relative_path": "inputs/integration/audit-integrated/RESULT.json",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/integration/audit-integrated/source-after.json",
+      "bytes": 122294,
+      "sha256": "27ec4d9d220d62389873ba3352566d8849883dd7345a3c046df670e6df5085a4",
+      "relative_path": "inputs/integration/audit-integrated/source-after.json",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/integration/current-frozen/RESULT.json",
+      "bytes": 527,
+      "sha256": "d5e547ee4503e3e3af387ce45f55a591fbe3169baed8dff45d4a3d067fd6c040",
+      "relative_path": "inputs/integration/current-frozen/RESULT.json",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/integration/current-frozen/source-after.json",
+      "bytes": 122482,
+      "sha256": "7ce716f440dc03680a376a0f4f2b12755afd4f42c2a9b62447f99e6eb6fc6f18",
+      "relative_path": "inputs/integration/current-frozen/source-after.json",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/platform-source/CACHE-PROVENANCE.json",
+      "bytes": 5094,
+      "sha256": "7a8e2704a45304802b0a95deedc2e4f6e7786318d3943b955f2eadefc62747c5",
+      "relative_path": "inputs/platform-source/CACHE-PROVENANCE.json",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/platform-source/android-16.0.0_r1-FileOutputStream.java",
+      "bytes": 23640,
+      "sha256": "f16972f1f1d4b059e2a4d4fda1fb1d432f645e80f7c96d6fd4b2c719917ad139",
+      "relative_path": "inputs/platform-source/android-16.0.0_r1-FileOutputStream.java",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/platform-source/android-16.0.0_r1-Os.java",
+      "bytes": 48842,
+      "sha256": "3626c380001e14ccdc8a0cc84cec33ff38987d8a07a16b5c1441c7d50a5094ac",
+      "relative_path": "inputs/platform-source/android-16.0.0_r1-Os.java",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/platform-source/android-16.0.0_r1-OsConstants.java",
+      "bytes": 55600,
+      "sha256": "fb539b5ceebd52cfcd4f5e2eafebf7252b7ded3c7886eb9c22d74803cfa33dad",
+      "relative_path": "inputs/platform-source/android-16.0.0_r1-OsConstants.java",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/platform-source/android-7.0.0_r1-FileOutputStream.java",
+      "bytes": 16376,
+      "sha256": "a2ac1e58af935ea841dfa64bc97ea7c3dd1cd4709cbd74904b7549551da8ea55",
+      "relative_path": "inputs/platform-source/android-7.0.0_r1-FileOutputStream.java",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/platform-source/android-7.0.0_r1-Os.java",
+      "bytes": 28673,
+      "sha256": "f94be72dfc68ebac1c6242056132449efe6840a185c25213a3800a653d6310d8",
+      "relative_path": "inputs/platform-source/android-7.0.0_r1-Os.java",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/platform-source/android-7.0.0_r1-OsConstants.java",
+      "bytes": 39635,
+      "sha256": "75ebebfc5fc2c57d24896411e514c679fcc8c71bdd9207b1a72be441e8bb54cd",
+      "relative_path": "inputs/platform-source/android-7.0.0_r1-OsConstants.java",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/platform-source/android-7.0.0_r1-StructStat.java",
+      "bytes": 3089,
+      "sha256": "688f61776a9fa06ec2bfb90a97c6360950a0a15fa3ad44f601dcc40c4a490739",
+      "relative_path": "inputs/platform-source/android-7.0.0_r1-StructStat.java",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/platform-source/android-reference-Os.html",
+      "bytes": 2467085,
+      "sha256": "594d5085a27368bacc769791259035495fd1cfd94087dfd1255a4b644a373e2b",
+      "relative_path": "inputs/platform-source/android-reference-Os.html",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/platform-source/android-reference-OsConstants.html",
+      "bytes": 2684640,
+      "sha256": "c0cdad698dfa07bf76fe3bc79a565bd7a7091d30fedbe08c3706d7269042171e",
+      "relative_path": "inputs/platform-source/android-reference-OsConstants.html",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/review-v1/AOSP-CONTEXTIMPL-EVIDENCE.json",
+      "bytes": 7947,
+      "sha256": "23592e446717a0c30c18fbbf08d6ab21af1d88e19405bac5d4c3563f168b36b6",
+      "relative_path": "inputs/review-v1/AOSP-CONTEXTIMPL-EVIDENCE.json",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/review-v1/DELIVERY.json",
+      "bytes": 4946,
+      "sha256": "00764e25cb962aab8122baec28c44c333532645c28f24ee5a5b58f11ff5be06f",
+      "relative_path": "inputs/review-v1/DELIVERY.json",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/review-v1/REVIEW.md",
+      "bytes": 12719,
+      "sha256": "62e06a05b466dc329450dd126b625f7b88f71335eb67b2f0ff5e7045903355ff",
+      "relative_path": "inputs/review-v1/REVIEW.md",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs/review-v1/SEAL.sha256",
+      "bytes": 699,
+      "sha256": "019c4f600d1f7c64fa3de1ec7c5e1c9a5c2dcf091d538779db1b0ad5c92f3ff3",
+      "relative_path": "inputs/review-v1/SEAL.sha256",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/inputs-manifest.json",
+      "bytes": 36564,
+      "sha256": "b003c56ff5d2c3cb052b414ec5774cddf5a4bca77a2463979f5255981ed202e7",
+      "relative_path": "inputs-manifest.json",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/prerequisite-pins.sha256",
+      "bytes": 4719,
+      "sha256": "0bcda36603a15fbb264243f4c7e2e58a4b3820ec9d36c5286c9e2bb855066cef",
+      "relative_path": "prerequisite-pins.sha256",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/production-paths.txt",
+      "bytes": 1186,
+      "sha256": "6a2d8655681b215aca6e2ebec1ba53eb4655a86be9b81c032700abfc0fdebc05",
+      "relative_path": "production-paths.txt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/provenance.sha256",
+      "bytes": 863,
+      "sha256": "09a7009feaed2fa25f7220468d4f7a02daa44e9963ecdf2c5c07018ab69f2d02",
+      "relative_path": "provenance.sha256",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/source-integrity.txt",
+      "bytes": 1941,
+      "sha256": "7f8fac0d6789496009d70f4e4f578315dd2002316b7c7ad2571a919b90c41dfc",
+      "relative_path": "source-integrity.txt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/source-manifest.json",
+      "bytes": 18349,
+      "sha256": "1157b31e97fe4273ec9db22c9934c271bf0d6441674d4abf087e151b2e631ede",
+      "relative_path": "source-manifest.json",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/source-readback.json",
+      "bytes": 20041,
+      "sha256": "cea1463ae743072e919e3a5506fd6a57c1387eb7880cb4aacc2edc1392cce40d",
+      "relative_path": "source-readback.json",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/staged.sha256",
+      "bytes": 2176,
+      "sha256": "f9d1d7b33759ad88b044eac5899fdd2e5b71bb0b73e09ce268829e313c46c691",
+      "relative_path": "staged.sha256",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportDocumentsProvider.kt",
+      "bytes": 5365,
+      "sha256": "454f866442df52c0ae729c75e3757c3a009cca7c9d38ae25b1351abd33dc2df6",
+      "relative_path": "ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportDocumentsProvider.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportFiles.kt",
+      "bytes": 26242,
+      "sha256": "c0f33bc753d4ca60e634fe8063a54b8bfd98c3515506e90494d707c5274be830",
+      "relative_path": "ui/app/src/androidMain/kotlin/com/ukkera/pos/app/files/AndroidLocalBranchReportFiles.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt",
+      "bytes": 8723,
+      "sha256": "aa8feff879a5c4ece544aec1a16b5f932ebfaf7177ca762027aa2b5260725343",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/AppDependencies.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportExportPresentation.kt",
+      "bytes": 2233,
+      "sha256": "1fb9903be7311703b8c2f8366480e2015291fc34a120e3e7ed9bf62d7776dd83",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportExportPresentation.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+      "bytes": 36490,
+      "sha256": "fdc246ac4d81f32d961f13d93238d0726f9922f2aa05afa53cc0079d64792712",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalBranchReportFileDelivery.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "bytes": 24124,
+      "sha256": "affe3cfeb76de72c3f4406f5e7669f05174a5b01e331340490811e5242c4d8c5",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "bytes": 51041,
+      "sha256": "bc60ef9bde8dcb271c683f081502d728ebe18afacc4e8a0b80995ba27b00f85e",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalBranchReportScreen.kt",
+      "bytes": 37116,
+      "sha256": "37136a5e3d4de2e9d0b64cea6c3ad799ae9ee96e7529cdde6162d27c61988b7f",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalBranchReportScreen.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalWorkflowScreens.kt",
+      "bytes": 42433,
+      "sha256": "061bab3f67d67c36bcffaf491373a5ad3fb8ea3722dc6eb569b70f7e6d9a12b1",
+      "relative_path": "ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalWorkflowScreens.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    },
+    {
+      "absolute_path": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2/ui/app/src/jvmMain/kotlin/com/ukkera/pos/app/files/DesktopLocalBranchReportFiles.kt",
+      "bytes": 22759,
+      "sha256": "7e3a658f72817c24d81abad4838093cc1b86529fb7d11b4cf0da189cdb04ec3c",
+      "relative_path": "ui/app/src/jvmMain/kotlin/com/ukkera/pos/app/files/DesktopLocalBranchReportFiles.kt",
+      "inspection": "Opaque hash capture of sealed candidate inputs before selected wiring reads; stage is not integrated or executed; its claims are not independent expected outcomes."
+    }
+  ],
+  "purpose": "Stable source awareness for wiring only; no inferred contract/expected values and no execution. Eventual combined source must be independently recaptured and reviewed."
+}

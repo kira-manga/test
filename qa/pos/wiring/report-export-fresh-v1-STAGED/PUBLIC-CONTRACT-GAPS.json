@@ -1,0 +1,995 @@
+{
+  "created_utc": "2026-10-24T18:52:59.201632+00:00",
+  "scope": "LOCAL_ONLY",
+  "executor": "/root/qa_auth",
+  "designer": "/root/qa_export_fresh",
+  "status": "NOT_RUN",
+  "phase": "SOURCE_AWARE_EXECUTOR_WIRING_PLANNING_ONLY",
+  "freeze_manifest_sha256": "5229c64b140b9c93a76d4c1c06109b5ab06af2492ec98657b7548f937250c5fc",
+  "design_version": "report-export-fresh-v1.1-amendment-1",
+  "baseline_source_manifest_sha256": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+  "eventual_tested_combined_source_manifest": null,
+  "candidate_export_stage": "/root/projects/ukkera/ukkera-pos/.workspace/next-cut/local-branch-report-export-v2",
+  "candidate_stage_source_manifest_sha256": "1157b31e97fe4273ec9db22c9934c271bf0d6441674d4abf087e151b2e631ede",
+  "candidate_source_is_integration_or_execution_evidence": false,
+  "application_execution_count": 0,
+  "assertion_evaluation_count": 0,
+  "complete_case_pass_count": 0,
+  "complete_original_scenario_pass_count": 0,
+  "coverage_import": "NONE",
+  "central": "HELD_PENDING_OWNER_HANDS_ON_AND_EXPLICIT_APPROVAL",
+  "frozen_copy_rule": "All frozen_* JSON objects are exact value copies under original file SHA-256 + JSON pointer; no input, expected result, action order, variant, assertion, status or attribution inside them is modified.",
+  "schema": "report-export-public-contract-gap-ledger/v1",
+  "count": 24,
+  "dependencies": [
+    {
+      "dependency_id": "D-CSV",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/0",
+        "value_canonical_sha256": "54dfe68e1c68dfe56a08f5797840f8c81344aea355a9388fb028a4a8e5a2f1e7",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-CSV",
+        "kind": "PUBLIC_PROFILE",
+        "description": "Exact production UTF-8 CSV byte profile remains unspecified: header/metadata/row record grammar, ordering, escaping, line endings/BOM, null/cursor/time/revision representations, closed metric names. Freeze an independent byte oracle from an authorized behavior-only profile before encoder byte-golden/E2E byte-equality execution. Semantic exact minor-unit/cut/query oracles here already fixed. B-SMALL is caller-supplied native IO input, NOT a guessed encoder output.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-001",
+          "RXF-002",
+          "RXF-003",
+          "RXF-010",
+          "RXF-041",
+          "RXF-042",
+          "RXF-045",
+          "RXF-051",
+          "RXF-086"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-CSV"
+      ],
+      "executor_assessment_not_public_oracle": "Encoder path located only. No behavior-only header/record/escaping/line-ending/BOM/null/time/metric grammar or independent byte golden supplied; source output is not its own oracle.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-DIGEST",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/1",
+        "value_canonical_sha256": "552499aa923cdcca25c04af5bb374ab222b3d7756721b7ef25816fb0d651b147",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-DIGEST",
+        "kind": "PUBLIC_PROFILE",
+        "description": "Public ContentHash/contentDigest representation and accepted algorithm/version syntax need a behavior-only declaration. Required expected digest is independently calculated SHA-256 of exact bytes, per lead clarification; do not use production encode/hash output as its own expected value.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-032",
+          "RXF-033",
+          "RXF-034",
+          "RXF-040",
+          "RXF-081",
+          "RXF-084"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-EXPORT-COMMAND",
+        "R-NATIVE-PUBLISH"
+      ],
+      "executor_assessment_not_public_oracle": "PayloadDigest/source SHA-256 types are source observations only; accepted public ContentHash representation/version syntax still requires authorized declaration. Frozen blob SHA-256 values are not changed.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-NATIVE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/2",
+        "value_canonical_sha256": "36ea1029e25384f259dfa6f32c31b37029248c36ca02dbef25b44669a67e49b8",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-NATIVE",
+        "kind": "PUBLIC_PROFILE_AND_REAL_CAPABILITY",
+        "description": "Exact observable native receipt API/state fields, protected storage/recovery interface, durable-completion definition per platform, local-provider classification, destination identity binding, and conclusive pre-publication cancellation must be declared. Recovery must prove original actual delivered destination plus exact identities/source/digest/size, never only equal private spool. Current-owner/same-instance check immediately before disclosure; no atomic remote-role/file-IO guarantee invented. Clarify native chooser uniqueness behavior without weakening no overwrite or silently changing user-selected destination.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-001",
+          "RXF-002",
+          "RXF-009",
+          "RXF-010",
+          "RXF-011",
+          "RXF-012",
+          "RXF-013",
+          "RXF-014",
+          "RXF-015",
+          "RXF-016",
+          "RXF-017",
+          "RXF-025",
+          "RXF-026",
+          "RXF-027",
+          "RXF-028",
+          "RXF-029",
+          "RXF-030",
+          "RXF-031",
+          "RXF-032",
+          "RXF-033",
+          "RXF-035",
+          "RXF-038",
+          "RXF-039",
+          "RXF-040",
+          "RXF-041",
+          "RXF-042",
+          "RXF-050",
+          "RXF-053",
+          "RXF-054",
+          "RXF-055",
+          "RXF-056",
+          "RXF-057",
+          "RXF-060",
+          "RXF-061",
+          "RXF-062",
+          "RXF-063",
+          "RXF-064",
+          "RXF-065",
+          "RXF-066",
+          "RXF-067",
+          "RXF-068",
+          "RXF-069",
+          "RXF-070",
+          "RXF-082",
+          "RXF-083",
+          "RXF-084",
+          "RXF-085",
+          "RXF-087",
+          "RXF-089",
+          "RXF-094",
+          "RXF-095"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-NATIVE-JOURNAL",
+        "R-NATIVE-PUBLISH",
+        "R-NATIVE-RECOVERY",
+        "R-DESKTOP",
+        "R-ANDROID"
+      ],
+      "executor_assessment_not_public_oracle": "Concrete candidate native code found, not a public contract or installed qualification. Frozen Arabic name/native IDs/limit2 and Windows/macOS/API24-26/iOS gaps remain distinct. Actual destination identity/completion/cancellation/custody evidence is absent.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-METRICS",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/3",
+        "value_canonical_sha256": "4bc4760684bc0b5e69de7ae479675307af957927feb6a2356df3683cb9e112cd",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-METRICS",
+        "kind": "PUBLIC_PROFILE",
+        "description": "Page contract names the five sections and financial semantics, but not full closed metric-key/status/related-ID/null encodings or source-integrity unavailable discriminants. Freeze public field/status map, closing-cut versus post-disposition fields and exact meaning of reserved/pending metrics before wiring. No executor may infer money/category expectations from implementation rows.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-001",
+          "RXF-003",
+          "RXF-008",
+          "RXF-041",
+          "RXF-042",
+          "RXF-043",
+          "RXF-044",
+          "RXF-045",
+          "RXF-046",
+          "RXF-047",
+          "RXF-048",
+          "RXF-049",
+          "RXF-051",
+          "RXF-052",
+          "RXF-073",
+          "RXF-086"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-REPORT-READ",
+        "R-SOURCE-CASH",
+        "R-SOURCE-SALES",
+        "R-SOURCE-RETURN"
+      ],
+      "executor_assessment_not_public_oracle": "Source enum/projection is not public approval of closed keys/statuses/related-ID/null meaning. Exact frozen money/component and closing-cut oracles retained; no source-derived recategorization.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-ENCODING",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/4",
+        "value_canonical_sha256": "c711e59e93cbb6375b349bd09cdf54f4773f359476aa7a49334ac2325d5a5661",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-ENCODING",
+        "kind": "PUBLIC_PROFILE",
+        "description": "Public codec entry points/query/requests are known; exact canonical wire shape/error framing, integer/string/ContentHash syntax and constructible valid byte-boundary bodies are not. Provide behavior-only canonical serialization examples/schema. Do not claim an accepted 4096-byte boundary using invalid padding or unknown fields. Oversize rejection and no partial disclosure remain mandatory.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-007",
+          "RXF-008",
+          "RXF-016",
+          "RXF-019",
+          "RXF-081",
+          "RXF-086"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-REPORT-READ",
+        "R-EXPORT-COMMAND"
+      ],
+      "executor_assessment_not_public_oracle": "Public codec entry points and observed bounds located. Canonical accepted wire/body/error syntax and constructible exact valid boundary bodies remain unresolved; malformed padding cannot qualify a cap.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-ERRORS",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/5",
+        "value_canonical_sha256": "e074ccdfa18c865a6d1a47d54d24ab3b24c5ef27dc6c44a012748a50d85e1ad9",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-ERRORS",
+        "kind": "PUBLIC_PROFILE",
+        "description": "Freeze typed error/result discriminants for duplicate ExportId under new operation, current-access denial, missing export, wrong-owner non-disclosure, stale/no-op Finish and malformed inputs. A non-disclosing NotFound versus denial choice is not guessed; logical failure/no mutation oracles here are fixed. No raw exceptions/protected details.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-002",
+          "RXF-004",
+          "RXF-005",
+          "RXF-006",
+          "RXF-007",
+          "RXF-016",
+          "RXF-019",
+          "RXF-020",
+          "RXF-021",
+          "RXF-034",
+          "RXF-035",
+          "RXF-036",
+          "RXF-037",
+          "RXF-038",
+          "RXF-040",
+          "RXF-052",
+          "RXF-070",
+          "RXF-081",
+          "RXF-084",
+          "RXF-086",
+          "RXF-088",
+          "RXF-091",
+          "RXF-092",
+          "RXF-093",
+          "RXF-095"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-EXPORT-COMMAND",
+        "R-EXPORT-READ",
+        "R-OPERATION-RECOVERY"
+      ],
+      "executor_assessment_not_public_oracle": "Observed source enum includes NATIVE_RECEIPT_MISMATCH, NOT_FOUND, EXPORT_ID_EXISTS, OWNER_REQUIRED, REVISION_CONFLICT, TERMINAL_OR_UNSUPPORTED_TRANSITION, FILE_IDENTITY_CONFLICT. These are candidate wiring names, NOT frozen expected outputs. Lead-authorized behavior-only mapping required.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-RECOVERY-AUTH",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/6",
+        "value_canonical_sha256": "dd3c47fc1ef1d7e71d7d94e23ece1e92445618f1bfa71b1542dc666dbc967a64",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-RECOVERY-AUTH",
+        "kind": "PUBLIC_BINDING",
+        "description": "v1.1 resolves semantics: NEW Begin/Finish and dedicated export-ID READ retain current EXPORT/original-actor rules; exact already-recorded operation replay/operation-identity lookup returns immutable metadata to CURRENT enabled original actor after ordinary grant change, or expressly OPERATION_RESULT_RECOVERY-authorized scoped supervisor with durable recovery audit. Explicit recovery denial and stale/disabled/admission/tenant restrictions still apply. No new action/data/native publication grant. Exact public invocation/result/recovery-audit evidence mapping remains to be frozen; not a request for implementer algorithms. Pre-v1.1 interpretation and hashes are preserved in versions/pre-public-v1.1.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-006",
+          "RXF-012",
+          "RXF-013",
+          "RXF-014",
+          "RXF-018",
+          "RXF-022",
+          "RXF-023",
+          "RXF-024",
+          "RXF-025",
+          "RXF-028",
+          "RXF-029",
+          "RXF-036",
+          "RXF-061",
+          "RXF-083",
+          "RXF-085",
+          "RXF-087",
+          "RXF-088",
+          "RXF-089",
+          "RXF-091",
+          "RXF-092",
+          "RXF-093",
+          "RXF-094",
+          "RXF-095"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-OPERATION-RECOVERY",
+        "R-POLICY",
+        "R-PERSISTENCE"
+      ],
+      "executor_assessment_not_public_oracle": "Real lookup/exact replay and result.supervisor-read durable audit located; v1.1 semantic separation is preserved. Public invocation/result/audit-evidence details plus authentic policy/session/recovery-denial qualification remain.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-POLICY",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/7",
+        "value_canonical_sha256": "8bfb8406366f6ad4a15163be826b06e63ac2048afb42172fa3631f283170ff9c",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-POLICY",
+        "kind": "EXECUTION_BINDING",
+        "description": "Map frozen grant states/pending/atomic local activation inputs to actual authorized production policy/session boundaries using synthetic qualification provisioning. No fake central server/publication, permanent bearer authority or raw database permission bypass. Public expected before/after activation behavior is already fixed.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-004",
+          "RXF-006",
+          "RXF-009",
+          "RXF-010",
+          "RXF-011",
+          "RXF-046",
+          "RXF-074",
+          "RXF-079",
+          "RXF-080",
+          "RXF-083",
+          "RXF-089",
+          "RXF-091",
+          "RXF-092",
+          "RXF-093",
+          "RXF-094",
+          "RXF-095"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-POLICY",
+        "R-PROVISION"
+      ],
+      "executor_assessment_not_public_oracle": "Actual local activatePolicy and current Room auth route located, but prepared legitimate frozen grant inputs/current identities and race barriers are not installed. No fake central publisher.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-PROVISION",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/8",
+        "value_canonical_sha256": "c51d8676167853c7055e42ef8d4460897c40ad1bf6d038d54d55bdded04010fe",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-PROVISION",
+        "kind": "EXECUTION_BINDING",
+        "description": "A separately authorized versioned synthetic local qualification provisioning/clock/ID seam and actual upstream command input mapping are required. Use real durable domain services/ledgers and schema, not seeded report DTOs/demo/in-memory repositories or private production data. Missing original feature is a retained local gap, not permission to invent expected source facts.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-003",
+          "RXF-005",
+          "RXF-041",
+          "RXF-043",
+          "RXF-046",
+          "RXF-047",
+          "RXF-048",
+          "RXF-049",
+          "RXF-050",
+          "RXF-072",
+          "RXF-073",
+          "RXF-074",
+          "RXF-075",
+          "RXF-076",
+          "RXF-077"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-PROVISION",
+        "R-SOURCE-CATALOG",
+        "R-SOURCE-CASH",
+        "R-SOURCE-SALES",
+        "R-SOURCE-RETURN"
+      ],
+      "executor_assessment_not_public_oracle": "Real factory/initializer/command DTO families located, not a synthetic qualification environment. Need authorized IDs/clock/setup and genuine providers; native chooser cannot accept frozen IDs.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-PERSISTENCE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/9",
+        "value_canonical_sha256": "e9f1a4d7e28cd2737141d8b1cc1c9a38bc888640b26747fae6b522533aaf7d37",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-PERSISTENCE",
+        "kind": "EXECUTION_BINDING",
+        "description": "Executor must record exact actual production database driver/configuration, authenticated service/handler, read-only aggregate/result/audit/outbox/source observation mapping and fresh-process/connection evidence. This is wiring, not a license to derive or change business expected results. Designer has not inspected schema/source.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-002",
+          "RXF-018",
+          "RXF-020",
+          "RXF-023",
+          "RXF-024",
+          "RXF-029",
+          "RXF-030",
+          "RXF-032",
+          "RXF-037",
+          "RXF-038",
+          "RXF-050",
+          "RXF-052",
+          "RXF-054",
+          "RXF-060",
+          "RXF-061",
+          "RXF-062",
+          "RXF-069",
+          "RXF-085",
+          "RXF-092"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-PERSISTENCE"
+      ],
+      "executor_assessment_not_public_oracle": "Exact candidate tables/driver/config/source observation points mapped, but no actual opened DB, fresh connection/process, schema/driver observation or executable observer. Source metadata cannot close this dependency.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-FAULTS",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/10",
+        "value_canonical_sha256": "ebdfd62cc5984d9cba5025f1299834a6b54dbbd43b15e85600964a489f5ac115",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-FAULTS",
+        "kind": "EXECUTION_BINDING",
+        "description": "Map each fixed logical before/after-commit, source-read, native-disclosure and response barrier to an observable fault hook in the production path. Prove actual ordering with bounded coordination, not sleeps or mock repository returns. Save exact schedule and invalidate evidence if hook/path differs.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-023",
+          "RXF-024",
+          "RXF-027",
+          "RXF-030",
+          "RXF-037",
+          "RXF-038",
+          "RXF-039",
+          "RXF-042",
+          "RXF-052",
+          "RXF-060",
+          "RXF-067",
+          "RXF-069",
+          "RXF-082",
+          "RXF-087",
+          "RXF-088",
+          "RXF-095"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-FAULTS"
+      ],
+      "executor_assessment_not_public_oracle": "Internal hooks are not exposed by grouped real service; one frozen aggregate-before-result cut conflicts with captured write order. Actual native/response/supervisor-audit cuts need reviewed controls; no timing guesses or relabelled points.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-TRANSPORT",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/11",
+        "value_canonical_sha256": "43f17c2cdec2a2443c326814f3aebe2463ea6efcbe2f2aeb642cdb0a3603efa5",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-TRANSPORT",
+        "kind": "EXECUTION_BINDING_AND_PLATFORM",
+        "description": "Real protected same-device adapter and P2pKit admission/authenticated LAN RPC bindings must be recorded for named platform pairs. No unsupported loopback, fake RPC, central relay or in-memory substitute. Record actual production runtime/driver path before executing frozen assertions.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-053",
+          "RXF-054",
+          "RXF-055",
+          "RXF-058",
+          "RXF-059",
+          "RXF-093"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-TRANSPORT"
+      ],
+      "executor_assessment_not_public_oracle": "Real endpoint/interface candidate identified, but no qualified admitted LAN route/platform pair. Existing ports/health are not peers/auth/custody or real RPC evidence.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-ROUTES",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/12",
+        "value_canonical_sha256": "627e403306bd81e38939ae4017d74a4c482ec993158a1b59e8d1e16ce95eda22",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-ROUTES",
+        "kind": "PUBLIC_SURFACE_INVENTORY",
+        "description": "Provide assigned behavior-only inventory of actually exposed report/export/lookup/subscription/diagnostic routes and scoped projections. Do not invent unreachable negative endpoints to claim security coverage or inspect app routing during design.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-051",
+          "RXF-079"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-REPORT-READ",
+        "R-EXPORT-COMMAND",
+        "R-EXPORT-READ",
+        "R-OPERATION-RECOVERY",
+        "R-UI"
+      ],
+      "executor_assessment_not_public_oracle": "Known source boundaries catalogued only. No exhaustive approved public exposed read/export/lookup/subscription/diagnostic inventory; unreachable guessed endpoints cannot earn negative coverage.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-UI",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/13",
+        "value_canonical_sha256": "5e0b2c20e5c1aac91dd468892e7e59b155850b98546d5a21180c03e594492337",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-UI",
+        "kind": "PUBLIC_PROFILE_AND_DEVICE_GATE",
+        "description": "Actual semantic/accessibility control identifiers, approved Arabic/English wording, native chooser prompts and measurable accessibility/capacity profile are not provided. Fixed status/permission/no-duplicate/focus/RTL expectations may not be weakened; exact labels or numeric touch/contrast thresholds need authorized criteria rather than designer invention.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-001",
+          "RXF-008",
+          "RXF-009",
+          "RXF-010",
+          "RXF-012",
+          "RXF-013",
+          "RXF-014",
+          "RXF-015",
+          "RXF-016",
+          "RXF-017",
+          "RXF-022",
+          "RXF-025",
+          "RXF-026",
+          "RXF-027",
+          "RXF-028",
+          "RXF-030",
+          "RXF-031",
+          "RXF-035",
+          "RXF-039",
+          "RXF-044",
+          "RXF-049",
+          "RXF-053",
+          "RXF-055",
+          "RXF-056",
+          "RXF-057",
+          "RXF-058",
+          "RXF-059",
+          "RXF-064",
+          "RXF-065",
+          "RXF-066",
+          "RXF-067",
+          "RXF-068",
+          "RXF-069",
+          "RXF-070",
+          "RXF-071",
+          "RXF-080",
+          "RXF-082",
+          "RXF-083",
+          "RXF-084",
+          "RXF-087",
+          "RXF-089",
+          "RXF-094"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-UI"
+      ],
+      "executor_assessment_not_public_oracle": "Candidate controls/controller/Arabic-English strings exist but no authorized semantic/accessibility/wording/threshold map or installed observations. Fixed frozen names/query variants stay unchanged.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-PLATFORMS",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/14",
+        "value_canonical_sha256": "2c1302783d37a9416cf899eb26d741fae008d3e89b1f4b936cdb0d010c54acbf",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-PLATFORMS",
+        "kind": "EXTERNAL_GATE",
+        "description": "Named Windows/macOS architectures/installers, Android phone/tablet/provider/OS, physical iPhone/iPad/OS, production drivers, filesystem, storage/power behavior and assistive technology not supplied. All required platform/client/master/native runs remain NOT_RUN. No Linux/JVM/simulator-only evidence may replace them.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-055",
+          "RXF-056",
+          "RXF-057",
+          "RXF-058",
+          "RXF-059",
+          "RXF-060",
+          "RXF-062",
+          "RXF-064",
+          "RXF-065",
+          "RXF-066",
+          "RXF-068",
+          "RXF-071"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-PLATFORM",
+        "R-DESKTOP",
+        "R-ANDROID"
+      ],
+      "executor_assessment_not_public_oracle": "All25 pairs retained. Captured desktop gate Linux-only, Android API27+ client-only; none installed or qualified. Windows/macOS/physical iPhone/iPad and platform driver/OS/accessibility remain mandatory.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-IOS-PROFILE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/15",
+        "value_canonical_sha256": "49a29948688fb268adb09a20fd8b7546ee92ee58478218a8a3e017a39961568a",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-IOS-PROFILE",
+        "kind": "REQUIRED_NEW_PUBLIC_PROFILE",
+        "description": "Current destination enum only DESKTOP_LOCAL_FILE/ANDROID_LOCAL_DOCUMENT. Required iPhone/iPad native local delivery needs a separately authorized behavior-only profile and independent frozen extension; do not map iOS to Android, promise unsupported capabilities or mark requirement NOT_APPLICABLE. iPhone/iPad master roles remain required for other clients too.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-058",
+          "RXF-059",
+          "RXF-064",
+          "RXF-065",
+          "RXF-066"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-PLATFORM"
+      ],
+      "executor_assessment_not_public_oracle": "No iOS native destination/profile mapped. Required iPhone/iPad master/client and native obligations are retained, not N/A, Android-mapped or simulator-qualified.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-RECOVERY",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/16",
+        "value_canonical_sha256": "b36ec7db925f71edd309b361dc2d023181d2885bc846b13ab85e5ce107c410d1",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-RECOVERY",
+        "kind": "PUBLIC_PROFILE_AND_EXECUTION_BINDING",
+        "description": "Supported coherent LOCAL backup/checkpoint/restore, native receipt retention/migration, delegated local transfer/retirement and exact coverage manifests must be specified/available. No live DB file copying, assumed file replication, secret/key cloning or central recovery execution. Missing tail remains explicit, not automatically executed.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-061",
+          "RXF-062",
+          "RXF-063",
+          "RXF-085"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-LOCAL-RECOVERY",
+        "R-NATIVE-RECOVERY"
+      ],
+      "executor_assessment_not_public_oracle": "No coherent export+receipt local backup/restore/upgrade/transfer route qualified. Host ports do not prove it; native destination copying/key cloning/missing-tail replay cannot be assumed.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-WIDER-PROFILES",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/17",
+        "value_canonical_sha256": "054f99609e224e88bd5dd6988ca71fd8acf37619121bfc3413c2781e38996930",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-WIDER-PROFILES",
+        "kind": "REQUIRED_NEW_PUBLIC_PROFILES",
+        "description": "Required period/shift/business-calendar indexes/backfill, same-cut whole-report snapshots, tender details, inventory/cost/expiry, procurement, kitchen/incidents, adjustments/exchanges/deposits and local accounting reports need authentic source/permission/provenance profiles. Five current sections do not satisfy them. Freeze independent detailed extensions, retaining numeric original oracles and all141 obligations.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-071",
+          "RXF-072",
+          "RXF-073",
+          "RXF-074",
+          "RXF-075",
+          "RXF-076",
+          "RXF-077",
+          "RXF-078",
+          "RXF-079",
+          "RXF-080"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-WIDER"
+      ],
+      "executor_assessment_not_public_oracle": "All broader local source/report families and original141 obligations preserved. Five bounded document pages neither supply historical indexes/same-cut whole reports nor waive original local scope.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-TIMEZONE",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/18",
+        "value_canonical_sha256": "67bad1c2e1ef74aa5d1b6c4f726f2e5f827f4a188f8b370ada43aaeb172a262f",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-TIMEZONE",
+        "kind": "PUBLIC_EXECUTION_CONFIGURATION",
+        "description": "Fixture explicitly selects Africa/Cairo and04:00 operational cutoff on2026-01-15. Freeze qualified timezone data/version and actual authenticated posting provenance for a future period report. Do not substitute cash-session date or current wall clock for absent paid-document posting index.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-072"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-WIDER"
+      ],
+      "executor_assessment_not_public_oracle": "Frozen Africa/Cairo/04:00 event oracle retained; qualified timezone data version and actual posting provenance remain absent. No substitute cash-session date/current query time.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-ACCOUNTING",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/19",
+        "value_canonical_sha256": "6184ac2fd383e5f0c0183373a0fd919b941659a06d45d17405a81b2419c2aba2",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-ACCOUNTING",
+        "kind": "OWNER_BUSINESS_MAPPING",
+        "description": "Actual company account/tax/recognition mappings, fiscal-adjustment treatment and local batch format/version are not specified. No invented debit/credit labels, legal valuation or revenue-recognition decision. Preserve operational amounts/categories and require separately authorized independently designed mapping oracles.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-077",
+          "RXF-078"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-WIDER"
+      ],
+      "executor_assessment_not_public_oracle": "No company account/tax/recognition/versioned accounting mapping is inferred from operational source fields or sample money. Separate authorized public profile/independent design required.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-LEGAL",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/20",
+        "value_canonical_sha256": "3bc0aae58184b18f4474766a890e2e97875867a2939db475c75c99a5d61a3f85",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-LEGAL",
+        "kind": "OWNER_EXTERNAL_FACTS",
+        "description": "Launch legal entity/regime, product tax classification, legal rounding, retention and fiscal/provider credentials/environments remain unspecified. Illustrative14% fixtures are arithmetic examples, not legal rates. All affected external qualification NOT_RUN; no real terminal/provider or central action.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-078"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-WIDER",
+        "R-OWNER-CENTRAL-HOLD"
+      ],
+      "executor_assessment_not_public_oracle": "Illustrative14% arithmetic is not a legal tax/retention/provider decision; external/legal credentials/regime/approval remain unspecified and NOT_RUN.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-CAPACITY",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/21",
+        "value_canonical_sha256": "dba64ee06d52f1180e9d412d37a036b5094c1c0d1da5c0afe503d3828ad40e15",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-CAPACITY",
+        "kind": "PUBLIC_PLATFORM_PROFILE",
+        "description": "Named production hardware/load and platform memory budgets not frozen. Record retained resource counts and supplied bounds; do not manufacture numeric capacity claims or remove required platforms. Original Q-PERF targets remain retained gates, not measured facts.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-069"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-UI",
+        "R-NATIVE-PUBLISH",
+        "R-PLATFORM"
+      ],
+      "executor_assessment_not_public_oracle": "Source native bounds are candidate facts only. Exact100000-event RXF-069 schedule retained; no load/resource budget frozen or measured on named production hardware.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-OWNER-HANDSON",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/22",
+        "value_canonical_sha256": "7f94422d14410c16d8e362631334607e318c5576ce3f460da83e9ae30801d6ab",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-OWNER-HANDSON",
+        "kind": "OWNER_GATE",
+        "description": "Owner hands-on local testing and explicit approval have not occurred in this design. No local-complete/READY claim from design artifacts; executor unassigned and every case NOT_RUN.",
+        "status": "OPEN_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-090"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "OPEN_NOT_RUN",
+      "candidate_route_ids": [
+        "R-OWNER-CENTRAL-HOLD"
+      ],
+      "executor_assessment_not_public_oracle": "No owner hands-on approval or local READY claim. Executor identity here is a wiring-role assignment only; it does not resolve the frozen readiness gate.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    },
+    {
+      "dependency_id": "D-CENTRAL-HOLD",
+      "frozen_reference": {
+        "absolute_path": "/root/projects/ukkera/ukkera-pos-independent-qa/designs/report-export-fresh-v1/dependencies.json",
+        "sha256": "fb0b62c3aaaced07bc49cabc6266c625a5c71a5e59e8bb88dab222a7b3d6ace6",
+        "json_pointer": "/dependencies/23",
+        "value_canonical_sha256": "4fc3dd67b4c69862cd9322495632a16032e854ea7807677ff12e735c9e66ff77",
+        "canonicalization": "UTF-8 JSON, sort_keys=true, ensure_ascii=false, separators=(comma,colon); object identity only, not an oracle calculation."
+      },
+      "frozen_dependency": {
+        "id": "D-CENTRAL-HOLD",
+        "kind": "EXPLICIT_HOLD",
+        "description": "Both central implementation AND central verification remain HELD until owner local hands-on test and explicit approval. No central services/fakes, network, Git, remote push/publication/deployment/live migrations in this task. Mixed original scenarios retain all local obligations; central variants do not become passes.",
+        "status": "HELD_NOT_RUN",
+        "question_boundary": "Only public intended behavior/observable contract or legitimate execution environment; never implementer algorithms/reasoning.",
+        "affected_cases": [
+          "RXF-078",
+          "RXF-079",
+          "RXF-080",
+          "RXF-090"
+        ],
+        "resolution_rule": "Clarification that adds/changes inputs/expected results requires new independent version and lead freeze before execution. Executor wiring cannot alter or weaken current oracles."
+      },
+      "preserved_frozen_status": "HELD_NOT_RUN",
+      "candidate_route_ids": [
+        "R-OWNER-CENTRAL-HOLD"
+      ],
+      "executor_assessment_not_public_oracle": "Central implementation AND verification HELD. No central fake/server/network/build/deploy/traceability import; all mixed local requirements retained.",
+      "resolved_by_this_packet": false,
+      "resolution_authority": "Only authorized behavior-only/public contract or genuine qualification binding. Any new/changed input/expected outcome requires independent version and lead freeze; executor cannot amend."
+    }
+  ]
+}

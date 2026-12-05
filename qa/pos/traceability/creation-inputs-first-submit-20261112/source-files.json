@@ -1,0 +1,83 @@
+{
+  "commits": [
+    {
+      "role": "inputs",
+      "source_revision": "9734df2ea4843885cf476a1477786c75ed336e8c",
+      "parent_revision": "f83a6dc7e05c3a3faa2b9d4b50c32d471f49343f",
+      "files": [
+        {
+          "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointAdministrationGateway.kt",
+          "git_blob": "9120aee0d2e5a6293fa6824cd9aaebfe4c6677ba",
+          "sha256": "da5adbef56adf2ba7665044eff05e10e9f7dc1330646a2892cfb9b12c540794c"
+        },
+        {
+          "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointEmployeeCreationGateway.kt",
+          "git_blob": "c818c27d59a142cea9a881ea219eedf2ae82cd0c",
+          "sha256": "a9d812cf12c47c06220ffe2a76a227de50832196a96f458748f8b206e5dedbdf"
+        },
+        {
+          "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+          "git_blob": "5852f952fe8d45df381e231cef7527f71281a1e4",
+          "sha256": "dfeea0076fae50fc2d9b8cb766e1500bc80b758dddd0b4d891bc1d3860de7fd2"
+        },
+        {
+          "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAdministrationService.kt",
+          "git_blob": "18bd823ac999b2dda5156f20754e3a9eb06ab17f",
+          "sha256": "de6c765f65c902c98c08c545356db970ac933c1722412895659cb3f333df82f2"
+        },
+        {
+          "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalAdministration.kt",
+          "git_blob": "b12c282a56bcc50ed5063ae73fd7ea32e5d62fdf",
+          "sha256": "9b7af18f21ce7f7d253717b3052760f31f9aa8931e2f7f50a66a82330d7e7d81"
+        },
+        {
+          "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalEmployeeCreationPreparationV1.kt",
+          "git_blob": "1a3d3f37581cdc8b466b6de29946d717c0bb2ffc",
+          "sha256": "33d91829f1726d3b8a8b411fda481a38e980816bbd66b25a3b0c91d68be43c33"
+        },
+        {
+          "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalEmployeeCreationContracts.kt",
+          "git_blob": "e670377578aae9e63bb13cf2a4ab1d65f3f08ef9",
+          "sha256": "1a9b27ca64c593a5e2c2eb48bdec1f5d31f0c3e70c07451426b7a81191af8969"
+        }
+      ]
+    },
+    {
+      "role": "presentation",
+      "source_revision": "e7291f3eb2f15391d2918165542544f230c2de8c",
+      "parent_revision": "9734df2ea4843885cf476a1477786c75ed336e8c",
+      "files": [
+        {
+          "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalAdministrationController.kt",
+          "git_blob": "20a045f171f3e7f20946396a0ca87a1cfa75b5ad",
+          "sha256": "0944c216e054a275ad468ec276ae7a811c87a691250c920abd70bb1431dff731"
+        },
+        {
+          "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalEmployeeCreationWorkspace.kt",
+          "git_blob": "d55600678a1ea3d319f9ed64ddcf2a6e8809f645",
+          "sha256": "d95b68a6a726e44e051f855882adf7cb0252cfca2cbdb926dd8327d4e060f7c7"
+        },
+        {
+          "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalAdministrationScreen.kt",
+          "git_blob": "a5ffaec1862ffa0b14fd095d9c9d725542a25c91",
+          "sha256": "8f70e5c6874433595d1fe053d11bd1dffd9f3062261dedc914d07e92faa217dd"
+        },
+        {
+          "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalEmployeeCreationInputs.kt",
+          "git_blob": "bbf7bc32d491d0e0391c9fb470337a89a354666d",
+          "sha256": "fa7deedebec5c47380d5fcd64848d53f65e283da9024c203b40aefed5f85d4ed"
+        },
+        {
+          "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalEmployeeCreationPassword.kt",
+          "git_blob": "2beee57c2791996c60d0d591c9a5f7ad764c6a44",
+          "sha256": "b725d372f37800cf7092e6326aca5ea053b1ea5b87d8015eecba74df4ff990a6"
+        },
+        {
+          "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalEmployeeCreationRecoveryCard.kt",
+          "git_blob": "e92a2f4d518fca58b0e9969b1447be0370e5ee8d",
+          "sha256": "b313d99a9d29dc06b9cacb8b5fad8540a05455cdcf72df081c0ccf629810c9d8"
+        }
+      ]
+    }
+  ]
+}

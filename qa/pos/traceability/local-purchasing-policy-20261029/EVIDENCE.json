@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "date": "2026-10-29",
+  "baselineCommit": "829d438986841fa7d61207cd8083cb5b03f39582",
+  "classification": "REVIEWED_PURCHASING_POLICY_PREREQUISITE_COMPILE_ONLY_NOT_RECEIVING_ACCEPTANCE",
+  "sources": {
+    "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalCompanyPurchasingPolicies.kt": {
+      "sha256": "1c3b7d777e20c5cf773d4c334e7a3b12e714faed13e7cdda6e769fb82756eab0",
+      "bytes": 6299
+    },
+    "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalCompanyPurchasingPolicyValidation.kt": {
+      "sha256": "f37926cf5847ca057e79b353c8bcbd482f27a9da5376f04d6ddcfc5087173f23",
+      "bytes": 3462
+    },
+    "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidLocalCompanyAuthority.kt": {
+      "sha256": "63390d8dba57e5b621ba833d9fa6b8304d9cfdec1f5761c7adef0d454b984cbe",
+      "bytes": 61659,
+      "compiledSha256": "0d7d1fa0788ad925484ce6250c0c9a0a5102fe1aeecc094d8eb5487c2e450a73",
+      "differenceFromCompiledSource": "One trailing empty line removed; all preceding bytes identical."
+    },
+    "apps/pos/core/security/src/androidMain/kotlin/com/ukkera/pos/security/AndroidSelfOwnedInstallationOwner.kt": {
+      "sha256": "eb7d5ea2ec65342b88112958b0dc82118988cca4395d0c1a36257796660750ec",
+      "bytes": 79127
+    },
+    "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingPolicyContractV1.kt": {
+      "sha256": "22baf9787dbb84410f66fb59aee1d8ab189e8c051fc87396b59d34143f9a17f7",
+      "bytes": 7646
+    },
+    "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingPolicyStore.kt": {
+      "sha256": "61feebfd4079466784de0fc8e7d3a2232bf85977241936dbd7bca6ecc1589e29",
+      "bytes": 28517
+    },
+    "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingPolicyHistoryProducer.kt": {
+      "sha256": "959d515ff57f72e84734e3ca5a8930cf0eeb0154fe674477062e62c90b099506",
+      "bytes": 7434
+    },
+    "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchCommerceRegistry.kt": {
+      "sha256": "09f47cdc55be16f421606a8080c35277f3004eda0aec7de012dca79fea4cac24",
+      "bytes": 12777
+    },
+    "apps/pos/adapters/app-gateway/src/androidMain/kotlin/com/ukkera/pos/app/gateway/AndroidLocalBranchRuntime.kt": {
+      "sha256": "db8bbd33b499595cc9756309c870fdf02bf86139117cab5726c8cc548dbe4750",
+      "bytes": 18841
+    }
+  },
+  "review": {
+    "outcome": "No blocking source finding in the bounded increment",
+    "correctedFinding": "Caller cancellation no longer retires unrelated shared policy trust. Outside-slot native failures use existing native owner denial before trust retirement.",
+    "preservedBoundaries": [
+      "Original issuer/root/authenticated ledger",
+      "Current master employee/session/device authorization",
+      "Exact signed envelopes and immutable operation identity",
+      "Committed-original BEFORE/effect/resource history joins",
+      "UNQUALIFIED_SELECTORS and unavailable-native refusal"
+    ],
+    "runtimeVerification": "NOT_RUN"
+  },
+  "verification": {
+    "requestedTasks": {
+      ":adapters:catalog-store:compileKotlinJvm": "EXECUTED",
+      ":apps:android:compileLocalTestingKotlin": "EXECUTED"
+    },
+    "sourceFingerprintBeforeAndAfter": "899840db868537f9e101a028144f2ba9527f294b0ae28eaf8822e814e4bc2623",
+    "sourceStability": "Matching before/after compilation snapshots; one separately recorded post-compilation EOF formatting correction only.",
+    "externalDependenciesAndToolchains": "Not comprehensively fingerprinted",
+    "unitTests": "NOT_RUN",
+    "nativeProductionPersistenceAndRpc": "NOT_RUN",
+    "restartCancellationConcurrencyAndDeadlines": "NOT_RUN",
+    "appleAndInstalledDeviceChecks": "NOT_RUN"
+  },
+  "independentDesign": {
+    "version": "0.1.0-candidate",
+    "caseCount": 28,
+    "designState": "UNFROZEN",
+    "executionState": "NOT_RUN",
+    "sources": {
+      "qa/pos/designs/local-purchasing-policy-v1/README.md": {
+        "sha256": "a6d48c29bde65be7fe480a7e6260c100ce5935d69094a61d0557d7ef7252980a",
+        "bytes": 11692
+      },
+      "qa/pos/designs/local-purchasing-policy-v1/cases.md": {
+        "sha256": "8e2d514291c647594edfaafa3c2c81b0654d4c8b7c26ff033cfb71d0c21f7cb4",
+        "bytes": 41491
+      },
+      "qa/pos/designs/local-purchasing-policy-v1/fixtures.json": {
+        "sha256": "61371d3776ed95922bf63dc52b73618ed8883b4a927e8273d7f5f28ddac63ca1",
+        "bytes": 22650
+      },
+      "qa/pos/designs/local-purchasing-policy-v1/source-manifest.json": {
+        "sha256": "3fe6ea1809ef38d174b08c299691d493dbaad36850b8e337231b5f50cabaf9b3",
+        "bytes": 27818
+      }
+    },
+    "unresolvedBindings": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07"
+    ],
+    "completeCaseBindings": "Unavailable; no reduced or synthetic authority pass variants substituted",
+    "centralPortions": "CENTRAL_HELD"
+  },
+  "remaining": [
+    "Positive product-revision, documentary and arrival authority",
+    "Operational policy use and delivery/UI integration",
+    "Expired missed predecessor and complete release catch-up semantics",
+    "Native reopening for persisted rejection outcomes",
+    "Genuine JVM/Apple original native policy custody",
+    "Independent fixture/contract binding, freeze and production persistence/RPC tests"
+  ],
+  "developmentCompletion": false,
+  "ownerReadyBuild": false,
+  "centralImplementationAndVerification": "HELD"
+}

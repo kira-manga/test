@@ -1,0 +1,1213 @@
+{
+  "fixture_format": "food-activity-authority-design/v1",
+  "version": "1",
+  "status": "READY_FOR_FREEZE_NOT_FROZEN",
+  "execution_status": "NOT RUN",
+  "semantics": "Declarative synthetic test inputs and independent expected outcomes; these objects are not production source/evidence/permission grants or proposed business wire schemas.",
+  "reset_rule": "Reset a distinct isolated fixture to its known committed cut for every concrete variant. Stable IDs can repeat only across independent resets. Prerequisite Draft/Add/activation effects belong to the baseline cut; count deltas from the attempted operation.",
+  "ids": {
+    "organization": "10000000-0000-4000-8000-000000000001",
+    "otherOrganization": "10000000-0000-4000-8000-000000000002",
+    "company": "20000000-0000-4000-8000-000000000002",
+    "otherCompany": "20000000-0000-4000-8000-000000000001",
+    "foreignCompany": "20000000-0000-4000-8000-000000000003",
+    "branch": "30000000-0000-4000-8000-000000000021",
+    "siblingBranch": "30000000-0000-4000-8000-000000000022",
+    "otherCompanyBranch": "30000000-0000-4000-8000-000000000011",
+    "foreignBranch": "30000000-0000-4000-8000-000000000031",
+    "owner": "80000000-0000-4000-8000-000000000021",
+    "siblingAccountForSamePerson": "80000000-0000-4000-8000-000000000022",
+    "otherCashier": "80000000-0000-4000-8000-000000000023",
+    "administrator": "80000000-0000-4000-8000-000000000024",
+    "companyHead": "80000000-0000-4000-8000-000000000002",
+    "kitchenService": "80000000-0000-4000-8000-000000000025",
+    "auditObserver": "80000000-0000-4000-8000-000000000026",
+    "session": "90000000-0000-4000-8000-000000000021",
+    "secondSession": "90000000-0000-4000-8000-000000000022",
+    "ownerDevice": "a0000000-0000-4000-8000-000000000021",
+    "secondAdmittedDevice": "a0000000-0000-4000-8000-000000000022",
+    "unadmittedDevice": "a0000000-0000-4000-8000-000000000023",
+    "drawer": "e0000000-0000-4000-8000-000000000021",
+    "cashSession": "e0000000-0000-4000-8000-000000000022",
+    "burger": "c0000000-0000-4000-8000-000000000001",
+    "bread": "c0000000-0000-4000-8000-000000000002",
+    "meat": "c0000000-0000-4000-8000-000000000003",
+    "water": "c0000000-0000-4000-8000-000000000004",
+    "wrappingService": "c0000000-0000-4000-8000-000000000005",
+    "mixedCombo": "c0000000-0000-4000-8000-000000000006",
+    "recipe": "d0000000-0000-4000-8000-000000000001",
+    "emptyDraftOrder": "f0000000-0000-4000-8000-000000000001"
+  },
+  "native_fixture_requirements": [
+    "Provision real native original company ownership and a separately authenticated company-head publication lifecycle using synthetic accounts and native trust.",
+    "Sign and retain the exact listed domain bytes using the actual native Ed25519 mechanism. The envelope has a native explicit canonical key identity and lowercase 128-character hexadecimal signature. Valid syntax supplies no authentication.",
+    "Apply the selected authentic candidate through the real protected initial branch activity activation with a current explicit local activation grant, session and admitted device. Do not seed an accepting activity-source adapter or caller-created capability manifest.",
+    "Freeze the resulting native original fixture identity, exact envelope bytes and supported format/reader metadata before FOOD case execution. Missing native composition remains a documented prerequisite gap.",
+    "Current/original source reads must select actual native retained evidence. A test DTO assembled from this JSON or today's state cannot be accepted as literal original verification.",
+    "Historical formats without the new activity field require genuine compatible synthetic retained originals and original canonical request bytes/digests; no fictitious legacy version or signature is supplied."
+  ],
+  "publications": [
+    {
+      "fixture_id": "P-R7",
+      "definition": {
+        "company": {
+          "organizationId": "10000000-0000-4000-8000-000000000001",
+          "companyId": "20000000-0000-4000-8000-000000000002"
+        },
+        "publicationId": "50000000-0000-4000-8000-000000000001",
+        "profileId": "40000000-0000-4000-8000-000000000001",
+        "revision": "7",
+        "activities": [
+          "RESTAURANT"
+        ]
+      },
+      "canonical_definition_utf8": "{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]}",
+      "canonical_domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]}",
+      "native_signed_envelope": "REQUIRED: exact canonical envelope selected and retained through the real native original company owner; no signature/trust is fabricated in this design"
+    },
+    {
+      "fixture_id": "P-C7",
+      "definition": {
+        "company": {
+          "organizationId": "10000000-0000-4000-8000-000000000001",
+          "companyId": "20000000-0000-4000-8000-000000000002"
+        },
+        "publicationId": "50000000-0000-4000-8000-000000000002",
+        "profileId": "40000000-0000-4000-8000-000000000002",
+        "revision": "7",
+        "activities": [
+          "CAFE"
+        ]
+      },
+      "canonical_definition_utf8": "{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000002\",\"profileId\":\"40000000-0000-4000-8000-000000000002\",\"revision\":\"7\",\"activities\":[\"CAFE\"]}",
+      "canonical_domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000002\",\"profileId\":\"40000000-0000-4000-8000-000000000002\",\"revision\":\"7\",\"activities\":[\"CAFE\"]}",
+      "native_signed_envelope": "REQUIRED: exact canonical envelope selected and retained through the real native original company owner; no signature/trust is fabricated in this design"
+    },
+    {
+      "fixture_id": "P-BOTH7",
+      "definition": {
+        "company": {
+          "organizationId": "10000000-0000-4000-8000-000000000001",
+          "companyId": "20000000-0000-4000-8000-000000000002"
+        },
+        "publicationId": "50000000-0000-4000-8000-000000000003",
+        "profileId": "40000000-0000-4000-8000-000000000003",
+        "revision": "7",
+        "activities": [
+          "CAFE",
+          "RESTAURANT"
+        ]
+      },
+      "canonical_definition_utf8": "{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000003\",\"profileId\":\"40000000-0000-4000-8000-000000000003\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"RESTAURANT\"]}",
+      "canonical_domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000003\",\"profileId\":\"40000000-0000-4000-8000-000000000003\",\"revision\":\"7\",\"activities\":[\"CAFE\",\"RESTAURANT\"]}",
+      "native_signed_envelope": "REQUIRED: exact canonical envelope selected and retained through the real native original company owner; no signature/trust is fabricated in this design"
+    },
+    {
+      "fixture_id": "P-EMPTY0",
+      "definition": {
+        "company": {
+          "organizationId": "10000000-0000-4000-8000-000000000001",
+          "companyId": "20000000-0000-4000-8000-000000000002"
+        },
+        "publicationId": "50000000-0000-4000-8000-000000000004",
+        "profileId": "40000000-0000-4000-8000-000000000004",
+        "revision": "0",
+        "activities": []
+      },
+      "canonical_definition_utf8": "{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000004\",\"profileId\":\"40000000-0000-4000-8000-000000000004\",\"revision\":\"0\",\"activities\":[]}",
+      "canonical_domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000004\",\"profileId\":\"40000000-0000-4000-8000-000000000004\",\"revision\":\"0\",\"activities\":[]}",
+      "native_signed_envelope": "REQUIRED: exact canonical envelope selected and retained through the real native original company owner; no signature/trust is fabricated in this design"
+    },
+    {
+      "fixture_id": "P-OTHER7",
+      "definition": {
+        "company": {
+          "organizationId": "10000000-0000-4000-8000-000000000001",
+          "companyId": "20000000-0000-4000-8000-000000000002"
+        },
+        "publicationId": "50000000-0000-4000-8000-000000000005",
+        "profileId": "40000000-0000-4000-8000-000000000005",
+        "revision": "7",
+        "activities": [
+          "CLOTHING",
+          "SUPERMARKET"
+        ]
+      },
+      "canonical_definition_utf8": "{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000005\",\"profileId\":\"40000000-0000-4000-8000-000000000005\",\"revision\":\"7\",\"activities\":[\"CLOTHING\",\"SUPERMARKET\"]}",
+      "canonical_domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000005\",\"profileId\":\"40000000-0000-4000-8000-000000000005\",\"revision\":\"7\",\"activities\":[\"CLOTHING\",\"SUPERMARKET\"]}",
+      "native_signed_envelope": "REQUIRED: exact canonical envelope selected and retained through the real native original company owner; no signature/trust is fabricated in this design"
+    },
+    {
+      "fixture_id": "P-R8-UNAPPLIED",
+      "definition": {
+        "company": {
+          "organizationId": "10000000-0000-4000-8000-000000000001",
+          "companyId": "20000000-0000-4000-8000-000000000002"
+        },
+        "publicationId": "50000000-0000-4000-8000-000000000006",
+        "profileId": "40000000-0000-4000-8000-000000000001",
+        "revision": "8",
+        "activities": [
+          "CAFE"
+        ]
+      },
+      "canonical_definition_utf8": "{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000006\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"8\",\"activities\":[\"CAFE\"]}",
+      "canonical_domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000006\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"8\",\"activities\":[\"CAFE\"]}",
+      "native_signed_envelope": "REQUIRED: exact canonical envelope selected and retained through the real native original company owner; no signature/trust is fabricated in this design"
+    },
+    {
+      "fixture_id": "P-OTHER-COMPANY-R7",
+      "definition": {
+        "company": {
+          "organizationId": "10000000-0000-4000-8000-000000000001",
+          "companyId": "20000000-0000-4000-8000-000000000001"
+        },
+        "publicationId": "50000000-0000-4000-8000-000000000007",
+        "profileId": "40000000-0000-4000-8000-000000000007",
+        "revision": "7",
+        "activities": [
+          "RESTAURANT"
+        ]
+      },
+      "canonical_definition_utf8": "{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000001\"},\"publicationId\":\"50000000-0000-4000-8000-000000000007\",\"profileId\":\"40000000-0000-4000-8000-000000000007\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]}",
+      "canonical_domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000001\"},\"publicationId\":\"50000000-0000-4000-8000-000000000007\",\"profileId\":\"40000000-0000-4000-8000-000000000007\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]}",
+      "native_signed_envelope": "REQUIRED: exact canonical envelope selected and retained through the real native original company owner; no signature/trust is fabricated in this design"
+    },
+    {
+      "fixture_id": "P-FOREIGN-R7",
+      "definition": {
+        "company": {
+          "organizationId": "10000000-0000-4000-8000-000000000002",
+          "companyId": "20000000-0000-4000-8000-000000000003"
+        },
+        "publicationId": "50000000-0000-4000-8000-000000000008",
+        "profileId": "40000000-0000-4000-8000-000000000008",
+        "revision": "7",
+        "activities": [
+          "RESTAURANT"
+        ]
+      },
+      "canonical_definition_utf8": "{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000002\",\"companyId\":\"20000000-0000-4000-8000-000000000003\"},\"publicationId\":\"50000000-0000-4000-8000-000000000008\",\"profileId\":\"40000000-0000-4000-8000-000000000008\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]}",
+      "canonical_domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000002\",\"companyId\":\"20000000-0000-4000-8000-000000000003\"},\"publicationId\":\"50000000-0000-4000-8000-000000000008\",\"profileId\":\"40000000-0000-4000-8000-000000000008\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]}",
+      "native_signed_envelope": "REQUIRED: exact canonical envelope selected and retained through the real native original company owner; no signature/trust is fabricated in this design"
+    },
+    {
+      "fixture_id": "P-ALT-R7",
+      "definition": {
+        "company": {
+          "organizationId": "10000000-0000-4000-8000-000000000001",
+          "companyId": "20000000-0000-4000-8000-000000000002"
+        },
+        "publicationId": "50000000-0000-4000-8000-000000000009",
+        "profileId": "40000000-0000-4000-8000-000000000009",
+        "revision": "7",
+        "activities": [
+          "RESTAURANT"
+        ]
+      },
+      "canonical_definition_utf8": "{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000009\",\"profileId\":\"40000000-0000-4000-8000-000000000009\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]}",
+      "canonical_domain_content_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000009\",\"profileId\":\"40000000-0000-4000-8000-000000000009\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]}",
+      "native_signed_envelope": "REQUIRED: actual native signed and retained alternative; not branch-applied and never a substitute for an operation's P-R7 original."
+    }
+  ],
+  "applied_record_requirements": {
+    "branch_id": "30000000-0000-4000-8000-000000000021",
+    "selected_publication": "P-R7 unless the concrete variant selects another profile",
+    "company_revision": "7 for P-R7; 0 for P-EMPTY0",
+    "local_applied_revision": "1",
+    "original_activation_operation_id": "70000000-0000-4000-8000-000000000001",
+    "employee_actor": "80000000-0000-4000-8000-000000000024",
+    "activation_permission_policy_revision": "6",
+    "recorded_at_utc": "2026-10-30T10:00:00Z",
+    "source_content": "Exact authentic signed publication and original native evidence atomically retained with this branch's applied reference."
+  },
+  "source_states": [
+    {
+      "id": "S-ABSENT",
+      "observation": "No branch-applied state/reference. No authentic applied source authorizes FOOD.",
+      "exact_enabled_activities": null
+    },
+    {
+      "id": "S-EMPTY",
+      "observation": "Authentic explicitly applied P-EMPTY0 at B1, local applied revision 1, company revision 0.",
+      "publication": "P-EMPTY0",
+      "exact_enabled_activities": []
+    },
+    {
+      "id": "S-OTHER",
+      "observation": "Authentic explicitly applied P-OTHER7 at B1.",
+      "publication": "P-OTHER7",
+      "exact_enabled_activities": [
+        "CLOTHING",
+        "SUPERMARKET"
+      ]
+    },
+    {
+      "id": "S-R",
+      "observation": "Authentic explicitly applied P-R7 at B1.",
+      "publication": "P-R7",
+      "exact_enabled_activities": [
+        "RESTAURANT"
+      ]
+    },
+    {
+      "id": "S-C",
+      "observation": "Authentic explicitly applied P-C7 at B1.",
+      "publication": "P-C7",
+      "exact_enabled_activities": [
+        "CAFE"
+      ]
+    },
+    {
+      "id": "S-BOTH",
+      "observation": "Authentic explicitly applied P-BOTH7 at B1.",
+      "publication": "P-BOTH7",
+      "exact_enabled_activities": [
+        "CAFE",
+        "RESTAURANT"
+      ]
+    },
+    {
+      "id": "S-PUBLISHED-ONLY",
+      "observation": "P-R7 is authentically published but B1 has no branch-applied state.",
+      "publication": "P-R7",
+      "exact_enabled_activities": null
+    },
+    {
+      "id": "S-B2-ONLY",
+      "observation": "The sibling branch has authentically applied P-R7; B1 has no branch-applied state.",
+      "applied_branch_id": "30000000-0000-4000-8000-000000000022",
+      "publication": "P-R7",
+      "exact_enabled_activities": null
+    },
+    {
+      "id": "S-UNTRUSTED",
+      "observation": "Missing trustworthy native origin/signature/trust. Never treated as an enabling applied source.",
+      "exact_enabled_activities": null
+    },
+    {
+      "id": "S-CORRUPT",
+      "observation": "Corrupt/inconsistent retained or applied-reference evidence. Distinct integrity/unavailability condition, never ordinary absence or an accepting fallback.",
+      "exact_enabled_activities": null
+    }
+  ],
+  "kitchen_states": [
+    {
+      "id": "K-MISSING",
+      "description": "Applicable real kitchen execution support is unavailable before reservation/physical work; catalog/recipe/station/cache hints may exist but do not supply execution support."
+    },
+    {
+      "id": "K-SUPPORTED",
+      "description": "Actual required kitchen task/ingredient-issue execution is supported for one grill task per burger portion. Native source/history and Master/storage paths are real."
+    },
+    {
+      "id": "K-PRINT-FAIL-AFTER-COMMIT",
+      "description": "Required execution committed successfully; downstream printer reply is lost or printer becomes unavailable. This is not a rollback of the issue/task."
+    }
+  ],
+  "authorization": {
+    "baseline": "Current enabled B1 owner employee, live session, admitted B1 device, current explicit applicable operation and owner access; current permission-policy revision 8.",
+    "protected_read_observer": "Separately authorized B1 audit observer can inspect necessary original/ledger evidence for race assertions without granting it to a revoked actor.",
+    "operation_grants": [
+      "Draft",
+      "Add",
+      "Send",
+      "BeginCollection",
+      "necessary protected current read",
+      "necessary original recovery read"
+    ],
+    "missing_permission_rule": "The concrete negative variant removes only its applicable operation grant. Company signature, publication, activity activation, recipe/menu and device admission never replace it.",
+    "race_revocations": [
+      "operation_permission",
+      "employee_active_state",
+      "session",
+      "device_admission"
+    ],
+    "same_person_other_branch_rule": "B2 account is distinct from B1 owner even where linked to the same synthetic person.",
+    "secrets": "No credential verifiers, tokens, private keys or real customer data are included."
+  },
+  "catalog": {
+    "id": "F-BURGER",
+    "company_id": "20000000-0000-4000-8000-000000000002",
+    "product_id": "c0000000-0000-4000-8000-000000000001",
+    "recipe_id": "d0000000-0000-4000-8000-000000000001",
+    "recipe_revision": "12",
+    "price_revision": "5",
+    "quantity_unit": "PORTION",
+    "quantity_precision": 0,
+    "authentic_selection": {
+      "required_modifier_group": "size",
+      "exact_selected_options": [
+        "REGULAR"
+      ],
+      "excluded_options": [],
+      "notes": "Synthetic regular burger"
+    },
+    "components": [
+      {
+        "product_id": "c0000000-0000-4000-8000-000000000002",
+        "base_unit": "EA",
+        "quantity_per_portion": "1"
+      },
+      {
+        "product_id": "c0000000-0000-4000-8000-000000000003",
+        "base_unit": "GRAM",
+        "quantity_per_portion": "150"
+      }
+    ],
+    "price": {
+      "currency": "EGP",
+      "gross_unit_minor": "11400",
+      "inclusion": "INCLUSIVE",
+      "illustrative_tax_rate_numerator": "14",
+      "illustrative_tax_rate_denominator": "100",
+      "net_unit_minor": "10000",
+      "tax_unit_minor": "1400",
+      "discount_minor": "0",
+      "service_charge_minor": "0",
+      "delivery_charge_minor": "0"
+    },
+    "legal_scope": "Illustrative arithmetic fixture only; the 14% rate is not a legal tax selection.",
+    "quotation_expectations": [
+      {
+        "portions": "1",
+        "net_minor": "10000",
+        "tax_minor": "1400",
+        "gross_payable_minor": "11400",
+        "ingredient_bread": "1",
+        "ingredient_meat_grams": "150"
+      },
+      {
+        "portions": "2",
+        "net_minor": "20000",
+        "tax_minor": "2800",
+        "gross_payable_minor": "22800",
+        "ingredient_bread": "2",
+        "ingredient_meat_grams": "300"
+      },
+      {
+        "portions": "3",
+        "net_minor": "30000",
+        "tax_minor": "4200",
+        "gross_payable_minor": "34200",
+        "ingredient_bread": "3",
+        "ingredient_meat_grams": "450"
+      }
+    ],
+    "unavailable_or_invalid_selection_variants": [
+      "wrong_company_recipe",
+      "unauthenticated_catalog_source",
+      "missing_required_modifier",
+      "two_mutually_exclusive_size_options",
+      "quantity_0",
+      "quantity_minus_1",
+      "fractional_portion_0.5_with_precision_0",
+      "unsupported_unit_KG_for_PORTION",
+      "stale_expected_order_revision"
+    ],
+    "no_quote_rule": "An explicit empty draft has no quotation and no physical work. A quoted Add uses authentic selection and authoritative quantity/pricing; neither reserves nor issues ingredients."
+  },
+  "mixed_combo": {
+    "id": "F-MIXED",
+    "product_id": "c0000000-0000-4000-8000-000000000006",
+    "kind": "VIRTUAL",
+    "quantity": "1",
+    "selected_components": [
+      {
+        "product_id": "c0000000-0000-4000-8000-000000000001",
+        "quantity": "1",
+        "gross_allocation_minor": "11400",
+        "timing": "recipe ingredients on kitchen send"
+      },
+      {
+        "product_id": "c0000000-0000-4000-8000-000000000004",
+        "quantity": "1",
+        "gross_allocation_minor": "1140",
+        "timing": "retail collection reservation/finalization"
+      },
+      {
+        "product_id": "c0000000-0000-4000-8000-000000000005",
+        "quantity": "1",
+        "gross_allocation_minor": "1140",
+        "timing": "explicit non-stock service"
+      }
+    ],
+    "gross_payable_minor": "13680",
+    "net_minor": "12000",
+    "illustrative_tax_minor": "1680",
+    "initial_water_physical": "4",
+    "initial_water_reserved": "0",
+    "unsupported_kitchen_begin_collection": "No lock, reservation or collection for this unsent FOOD selection through its priced parent, retail component or service route."
+  },
+  "baseline": {
+    "id": "F-BASE",
+    "stock": {
+      "bread": {
+        "unit": "EA",
+        "physical": "10",
+        "reserved": "0",
+        "available": "10",
+        "carrying_value_minor": "1000"
+      },
+      "meat": {
+        "unit": "GRAM",
+        "physical": "1500",
+        "reserved": "0",
+        "available": "1500",
+        "carrying_value_minor": "3000"
+      }
+    },
+    "stock_state": "Owned, released, unexpired, unblocked; no existing reservation.",
+    "drawer_cash_minor": "100000",
+    "opening_float_already_recorded": true,
+    "new_orders_since_cut": 0,
+    "new_quotations_since_cut": 0,
+    "new_ingredient_issue_sets": 0,
+    "new_kitchen_tasks": 0,
+    "new_payments": 0,
+    "new_cash_movements": 0,
+    "new_collection_locks": 0,
+    "price_policy": "Preserve existing quoted lines; new additions use current effective price. No later price/config activation is needed for the basic cases.",
+    "channel": "DINE_IN unless explicitly TAKEAWAY or DELIVERY; channel-specific required details are supplied before the attempt."
+  },
+  "shortage_baseline": {
+    "id": "F-SHORT-MEAT",
+    "stock": {
+      "bread": {
+        "unit": "EA",
+        "physical": "10",
+        "reserved": "0",
+        "available": "10",
+        "carrying_value_minor": "1000"
+      },
+      "meat": {
+        "unit": "GRAM",
+        "physical": "250",
+        "reserved": "0",
+        "available": "250",
+        "carrying_value_minor": "500"
+      }
+    },
+    "selected_portions": "2",
+    "meat_required_grams": "300",
+    "meat_shortage_grams": "50",
+    "drawer_cash_minor": "100000"
+  },
+  "operation_ids": {
+    "Draft": "b0000000-0000-4000-8000-000000000001",
+    "Add": "b0000000-0000-4000-8000-000000000002",
+    "Send": "b0000000-0000-4000-8000-000000000003",
+    "BeginCollection": "b0000000-0000-4000-8000-000000000004",
+    "RecordCashPayment": "b0000000-0000-4000-8000-000000000005",
+    "Finalize": "b0000000-0000-4000-8000-000000000006",
+    "ConcurrentDraftB": "b0000000-0000-4000-8000-000000000101",
+    "ConcurrentAddB": "b0000000-0000-4000-8000-000000000102",
+    "FreshDeniedAfterRevocation": "b0000000-0000-4000-8000-000000000201",
+    "AddOne": "b0000000-0000-4000-8000-000000000007",
+    "LegacyCreateDraft": "b0000000-0000-4000-8000-000000000301",
+    "FreshLegacyCreateDraft": "b0000000-0000-4000-8000-000000000302"
+  },
+  "input_rules": {
+    "requested_activity": [
+      "RESTAURANT",
+      "CAFE"
+    ],
+    "Draft": {
+      "selection": "Explicit empty selection",
+      "channel": "DINE_IN",
+      "operation_id": "Draft"
+    },
+    "Add": {
+      "selection": "F-BURGER authentic regular option, exactly 2 portions",
+      "target": "Original owner draft",
+      "expected_revision": "Pin the immediately preceding authoritative order revision; do not assume an unspecified initial order revision number.",
+      "operation_id": "Add"
+    },
+    "Send": {
+      "selection": "Exactly the 2 quoted, unsent burger portions",
+      "expected_revision": "Pin the quoted order's authoritative revision.",
+      "operation_id": "Send"
+    },
+    "BeginCollection": {
+      "selection": "Quoted unsent 2-portion FOOD payable",
+      "locked_payable_minor": "22800",
+      "collecting_account": "Owner",
+      "cash_session": "Existing owner cash session",
+      "expected_revision": "Pin the quoted order's authoritative payable revision.",
+      "operation_id": "BeginCollection"
+    },
+    "RecordCashPayment": {
+      "cash_received_minor": "22800",
+      "change_given_minor": "0",
+      "external_tender_minor": "0",
+      "event": "Synthetic actual cash handed over once under the supported locked collection only.",
+      "operation_id": "RecordCashPayment"
+    },
+    "recovery": "Retain original operation ID, actor and literal canonical semantic request. Transient transport request/session/connection changes are not fresh business identities.",
+    "targets": "Native created order/portion/issue/task/result IDs are captured from actual committed outputs and compared literally on retry; they are not fabricated here.",
+    "historical_inputs": "Provision and freeze genuine supported older original request/record bytes separately. Do not infer a historical version number or retroactively insert new activity fields."
+  },
+  "outcome_oracles": {
+    "Z": {
+      "description": "Rejected/unavailable attempt: zero business deltas from the supplied baseline.",
+      "new_orders": 0,
+      "new_lines": 0,
+      "new_quotations": 0,
+      "changed_order_or_payable_revisions": 0,
+      "new_reservations": 0,
+      "new_ingredient_issue_sets": 0,
+      "new_ingredient_issue_value_minor": "0",
+      "new_stock_movements": 0,
+      "new_reversals": 0,
+      "new_waste_postings": 0,
+      "new_kitchen_tasks": 0,
+      "new_preparation_events": 0,
+      "new_kitchen_print_or_delivery_jobs": 0,
+      "new_collection_locks": 0,
+      "new_payments": 0,
+      "new_paid_sale_finalizations": 0,
+      "new_cash_movements": 0,
+      "new_customer_credit_or_balance": 0,
+      "stock_and_value": "Exact baseline physical/reserved/available quantities and carrying values remain unchanged.",
+      "money": "Exact baseline collected/payable/cash/refund/custody values remain unchanged; no payment request/physical-work instruction is authorized.",
+      "source_and_identity": "No activation/replacement/grant or original-source rewrite. Preserve pending original identity. Complete supported refusal/audit evidence is not a business effect."
+    },
+    "D0": {
+      "description": "One saved explicit empty FOOD draft under exact enabled activity and current authority; kitchen missing.",
+      "new_orders": 1,
+      "total_portions": "0",
+      "quotation": "NONE",
+      "gross_payable_minor": "0",
+      "collection_state": "UNPAID",
+      "preparation_state": "NOT_SENT",
+      "blocked_for_kitchen_execution": true,
+      "stock": {
+        "bread": {
+          "unit": "EA",
+          "physical": "10",
+          "reserved": "0",
+          "available": "10",
+          "carrying_value_minor": "1000"
+        },
+        "meat": {
+          "unit": "GRAM",
+          "physical": "1500",
+          "reserved": "0",
+          "available": "1500",
+          "carrying_value_minor": "3000"
+        }
+      },
+      "new_ingredient_issue_sets": 0,
+      "new_ingredient_issue_value_minor": "0",
+      "new_reversals": 0,
+      "new_waste_postings": 0,
+      "new_kitchen_tasks": 0,
+      "new_kitchen_print_or_delivery_jobs": 0,
+      "new_preparation_events": 0,
+      "new_payments": 0,
+      "new_paid_sale_finalizations": 0,
+      "new_cash_movements": 0,
+      "new_customer_credit_or_balance": 0,
+      "collected_minor": "0",
+      "drawer_cash_minor": "100000",
+      "new_collection_locks": 0
+    },
+    "D2": {
+      "description": "After one Add of 2 authentic regular burgers to D0 with kitchen missing.",
+      "new_orders": 0,
+      "total_portions": "2",
+      "quotation": "Authentic pinned selection and authoritative exact quote",
+      "net_minor": "20000",
+      "tax_minor": "2800",
+      "gross_payable_minor": "22800",
+      "collection_state": "UNPAID",
+      "preparation_state": "NOT_SENT",
+      "blocked_for_kitchen_execution": true,
+      "stock": {
+        "bread": {
+          "unit": "EA",
+          "physical": "10",
+          "reserved": "0",
+          "available": "10",
+          "carrying_value_minor": "1000"
+        },
+        "meat": {
+          "unit": "GRAM",
+          "physical": "1500",
+          "reserved": "0",
+          "available": "1500",
+          "carrying_value_minor": "3000"
+        }
+      },
+      "new_ingredient_issue_sets": 0,
+      "new_ingredient_issue_value_minor": "0",
+      "new_reversals": 0,
+      "new_waste_postings": 0,
+      "new_kitchen_tasks": 0,
+      "new_kitchen_print_or_delivery_jobs": 0,
+      "new_preparation_events": 0,
+      "new_payments": 0,
+      "new_paid_sale_finalizations": 0,
+      "new_cash_movements": 0,
+      "new_customer_credit_or_balance": 0,
+      "collected_minor": "0",
+      "drawer_cash_minor": "100000",
+      "new_collection_locks": 0
+    },
+    "D3": {
+      "description": "After an additional Add of 1 authentic regular burger to D2 with kitchen missing.",
+      "new_orders": 0,
+      "total_portions": "3",
+      "net_minor": "30000",
+      "tax_minor": "4200",
+      "gross_payable_minor": "34200",
+      "collection_state": "UNPAID",
+      "preparation_state": "NOT_SENT",
+      "blocked_for_kitchen_execution": true,
+      "stock": {
+        "bread": {
+          "unit": "EA",
+          "physical": "10",
+          "reserved": "0",
+          "available": "10",
+          "carrying_value_minor": "1000"
+        },
+        "meat": {
+          "unit": "GRAM",
+          "physical": "1500",
+          "reserved": "0",
+          "available": "1500",
+          "carrying_value_minor": "3000"
+        }
+      },
+      "new_ingredient_issue_sets": 0,
+      "new_ingredient_issue_value_minor": "0",
+      "new_reversals": 0,
+      "new_waste_postings": 0,
+      "new_kitchen_tasks": 0,
+      "new_kitchen_print_or_delivery_jobs": 0,
+      "new_preparation_events": 0,
+      "new_payments": 0,
+      "new_paid_sale_finalizations": 0,
+      "new_cash_movements": 0,
+      "new_customer_credit_or_balance": 0,
+      "collected_minor": "0",
+      "drawer_cash_minor": "100000",
+      "new_collection_locks": 0
+    },
+    "S2": {
+      "description": "Send 2 unsent burgers under K-SUPPORTED, before payment.",
+      "total_portions": "2",
+      "gross_payable_minor": "22800",
+      "collection_state": "UNPAID",
+      "stock": {
+        "bread": {
+          "unit": "EA",
+          "physical": "8",
+          "reserved": "0",
+          "available": "8",
+          "carrying_value_minor": "800"
+        },
+        "meat": {
+          "unit": "GRAM",
+          "physical": "1200",
+          "reserved": "0",
+          "available": "1200",
+          "carrying_value_minor": "2400"
+        }
+      },
+      "new_ingredient_issue_sets": 1,
+      "issue_quantity_bread": "2",
+      "issue_quantity_meat_grams": "300",
+      "new_ingredient_issue_value_minor": "800",
+      "new_kitchen_tasks": 2,
+      "task_portions": [
+        "1",
+        "1"
+      ],
+      "new_reservations": 0,
+      "new_collection_locks": 0,
+      "new_payments": 0,
+      "new_paid_sale_finalizations": 0,
+      "new_cash_movements": 0,
+      "collected_minor": "0",
+      "drawer_cash_minor": "100000",
+      "outbox": "Required durable kitchen delivery/printing and other command evidence share the commit; downstream availability does not authorize a second task/issue."
+    },
+    "C2": {
+      "description": "Begin collection of 2 unsent burgers under K-SUPPORTED; no actual payment yet.",
+      "gross_payable_minor": "22800",
+      "locked_payable_minor": "22800",
+      "new_collection_locks": 1,
+      "stock": {
+        "bread": {
+          "unit": "EA",
+          "physical": "10",
+          "reserved": "2",
+          "available": "8",
+          "carrying_value_minor": "1000"
+        },
+        "meat": {
+          "unit": "GRAM",
+          "physical": "1500",
+          "reserved": "300",
+          "available": "1200",
+          "carrying_value_minor": "3000"
+        }
+      },
+      "new_reservation_sets": 1,
+      "new_ingredient_issue_sets": 0,
+      "new_ingredient_issue_value_minor": "0",
+      "new_kitchen_tasks": 0,
+      "new_kitchen_print_or_delivery_jobs": 0,
+      "new_payments": 0,
+      "new_paid_sale_finalizations": 0,
+      "new_cash_movements": 0,
+      "collected_minor": "0",
+      "drawer_cash_minor": "100000"
+    },
+    "P2": {
+      "description": "One synthetic cash collection after C2 and before kitchen send.",
+      "gross_payable_minor": "22800",
+      "collected_minor": "22800",
+      "remaining_minor": "0",
+      "cash_received_minor": "22800",
+      "change_given_minor": "0",
+      "net_cash_effect_minor": "22800",
+      "drawer_cash_minor": "122800",
+      "external_tender_minor": "0",
+      "stock": {
+        "bread": {
+          "unit": "EA",
+          "physical": "10",
+          "reserved": "2",
+          "available": "8",
+          "carrying_value_minor": "1000"
+        },
+        "meat": {
+          "unit": "GRAM",
+          "physical": "1500",
+          "reserved": "300",
+          "available": "1200",
+          "carrying_value_minor": "3000"
+        }
+      },
+      "new_payments": 1,
+      "new_cash_movements": 1,
+      "new_ingredient_issue_sets": 0,
+      "new_ingredient_issue_value_minor": "0",
+      "new_kitchen_tasks": 0,
+      "preparation_state": "PAID_UNSENT; reserved ingredients persist without early issue"
+    },
+    "SP2": {
+      "description": "Send the paid unsent P2 selection; convert its own reservation once.",
+      "gross_payable_minor": "22800",
+      "collected_minor": "22800",
+      "drawer_cash_minor": "122800",
+      "stock": {
+        "bread": {
+          "unit": "EA",
+          "physical": "8",
+          "reserved": "0",
+          "available": "8",
+          "carrying_value_minor": "800"
+        },
+        "meat": {
+          "unit": "GRAM",
+          "physical": "1200",
+          "reserved": "0",
+          "available": "1200",
+          "carrying_value_minor": "2400"
+        }
+      },
+      "new_ingredient_issue_sets": 1,
+      "new_ingredient_issue_value_minor": "800",
+      "new_kitchen_tasks": 2,
+      "issue_quantity_bread": "2",
+      "issue_quantity_meat_grams": "300",
+      "new_payments_on_send": 0,
+      "new_cash_movements_on_send": 0,
+      "further_finalization": "Retain the same issue/task IDs and quantities; no second stock deduction or cash collection."
+    },
+    "D0_SUPPORTED": {
+      "description": "One saved explicit empty FOOD draft with exact activity/current authority and actual K-SUPPORTED; no quotation/physical/payment work.",
+      "new_orders": 1,
+      "total_portions": "0",
+      "quotation": "NONE",
+      "gross_payable_minor": "0",
+      "collection_state": "UNPAID",
+      "preparation_state": "NOT_SENT",
+      "blocked_for_kitchen_execution": false,
+      "stock": {
+        "bread": {
+          "unit": "EA",
+          "physical": "10",
+          "reserved": "0",
+          "available": "10",
+          "carrying_value_minor": "1000"
+        },
+        "meat": {
+          "unit": "GRAM",
+          "physical": "1500",
+          "reserved": "0",
+          "available": "1500",
+          "carrying_value_minor": "3000"
+        }
+      },
+      "new_ingredient_issue_sets": 0,
+      "new_ingredient_issue_value_minor": "0",
+      "new_reversals": 0,
+      "new_waste_postings": 0,
+      "new_kitchen_tasks": 0,
+      "new_kitchen_print_or_delivery_jobs": 0,
+      "new_preparation_events": 0,
+      "new_payments": 0,
+      "new_paid_sale_finalizations": 0,
+      "new_cash_movements": 0,
+      "new_customer_credit_or_balance": 0,
+      "collected_minor": "0",
+      "drawer_cash_minor": "100000",
+      "new_collection_locks": 0
+    }
+  },
+  "exact_arithmetic": {
+    "two_portions": "2 * 11400 = 22800 gross; 2 * 10000 = 20000 net; 2 * 1400 = 2800 tax.",
+    "three_portions": "3 * 11400 = 34200 gross; net 30000; tax 4200.",
+    "send": "Bread 10 - 2 = 8; meat 1500 - (2 * 150) = 1200 g.",
+    "reservation": "Physical stays 10 and 1500; available becomes 10 - 2 = 8 and 1500 - 300 = 1200 g.",
+    "issued_value": "Bread 2 * 100 = 200; meat 300 * 2 = 600; total issued 800 minor. Carrying values become 800 and 2400.",
+    "cash": "100000 + 22800 - 0 = 122800 minor; no cash is collected by Draft, Add, Send or BeginCollection.",
+    "mixed_combo": "11400 + 1140 + 1140 = 13680 gross; net 10000 + 1000 + 1000 = 12000; illustrative tax 1400 + 140 + 140 = 1680."
+  },
+  "guarded_empty_draft": {
+    "source": "LOCAL-FOOD-ACTIVITY-AUTHORITY.md — Initial guarded empty-draft integration",
+    "fixture_semantics": "Logical public-contract input bindings, not invented application wire field names.",
+    "food_stock_command_version": 2,
+    "new_request_discriminator": "ACTIVITY_PROTECTED",
+    "request_field": "request",
+    "nonrecursive_request_payload": {
+      "payload_type": "The existing empty-draft payload exactly, without another FOOD request wrapper or capability certificate.",
+      "order_id": "f0000000-0000-4000-8000-000000000001",
+      "exact_food_activity": "RESTAURANT; the separate CAFE variant changes only this exact activity.",
+      "service_details": "Existing valid DINE_IN empty-draft service details, with no items; record the exact existing payload representation as the fixture binding before execution."
+    },
+    "success_code": "food.order.draft_created",
+    "source_deferral_code": "CURRENT_SOURCE_UNAVAILABLE",
+    "source_deferral": "Nonrecording after current authorization/resource admission; no durable outcome/reserved operation identity/business effect from this deferral.",
+    "employee_permission": "Current explicit applicable FOOD Draft permission. Creating this authorized draft requires no new employee activity-activation grant.",
+    "old_request_discriminator": "CREATE_DRAFT",
+    "old_original": "Remains normalizable for exact original recovery and historical verification, preserving old request/result bytes and original identity. No new activity proof is retroactively inserted.",
+    "fresh_old_ingress": "Deferred; no fresh draft or legacy bypass. The exact code for an otherwise-valid-source old ingress is not independently named by the assigned text; do not invent a broad FOOD error mapping.",
+    "original_verification_requires": [
+      "captured applied activity row",
+      "captured company publication row",
+      "their exact native claims",
+      "their complete earlier activation original"
+    ],
+    "invalid_payload_vectors": [
+      "missing_request",
+      "recursive_ACTIVITY_PROTECTED_request",
+      "nested_CREATE_DRAFT_wrapper_in_request",
+      "caller_capability_certificate_instead_of_empty_draft_payload",
+      "missing_order_ID",
+      "invalid_exact_activity_FOOD"
+    ],
+    "current_source_deferral_vectors": [
+      "S-ABSENT",
+      "S-EMPTY",
+      "S-OTHER",
+      "S-C_for_RESTAURANT",
+      "S-UNTRUSTED"
+    ],
+    "old_original_fixture_gap": "Native old CREATE_DRAFT golden payload/record/proof bytes and current binding must be supplied and frozen; this package does not fabricate them.",
+    "current_client_intent_form_version": 2,
+    "legacy_client_intent_form_version": 1,
+    "staging_discriminator_rule": "Current form v2 always stages ACTIVITY_PROTECTED; legacy form v1 always stages unchanged CREATE_DRAFT. This is determined by saved public client intent form version, never source/capability presence. FOOD stock command remains v2 for both.",
+    "restoration_rule": "Preserve original saved form version, client/business identity and exact canonical original representation; both representations remain readable. Never silently convert legacy form v1 to current form v2 on retry/restart.",
+    "common_recorded_envelope_code": "committed",
+    "immutable_food_business_success_code": "food.order.draft_created",
+    "client_follow_up_rule": "Validate common envelope/business success as distinct meanings, exact saved order identity, actual recorded revision and empty portions before offering follow-up. Matching recorded rejection codes have no follow-up. Malformed/inconsistent details never authorize replay or a new operation."
+  },
+  "codec_only_signed_envelope": {
+    "canonical_utf8": "{\"definition\":{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]},\"signingKeyId\":\"60000000-0000-4000-8000-abcdef123456\",\"signatureHex\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "signature_trust": "Unauthenticated dummy signature for structural codec vectors only. It is not a native signed publication, trusted fixture or activity grant.",
+    "expected_definition_fixture": "P-R7",
+    "expected_signing_key_id": "60000000-0000-4000-8000-abcdef123456",
+    "expected_signature_hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "expected_structural_decode": "Exact definition/key/signature fields; no authenticated source, branch activation, employee grant or business effects."
+  },
+  "codec_vectors": [
+    {
+      "id": "CV-VALID-PUBLICATIONS",
+      "input": "Each of the nine exact canonical publications listed in publications, including empty/revision 0.",
+      "expected": "DECODE_EXACT_FIELDS_AND_ENCODE_EXACT_DOMAIN_BYTES"
+    },
+    {
+      "id": "CV-SET-ORDER",
+      "input_activity_orders": [
+        [
+          "RESTAURANT",
+          "CAFE"
+        ],
+        [
+          "CAFE",
+          "RESTAURANT"
+        ]
+      ],
+      "definition_fixture": "P-BOTH7",
+      "expected": "IDENTICAL_EXACT_CANONICAL_BYTES_WITH_ACTIVITIES_CAFE_RESTAURANT"
+    },
+    {
+      "id": "CV-IMMUTABILITY",
+      "input": "Construct from a mutable RESTAURANT collection, then mutate caller input and any returned collection.",
+      "expected": "ORIGINAL_RECORD_BYTES_EQUALITY_HASH_UNCHANGED"
+    },
+    {
+      "id": "CV-VALID-ENVELOPE",
+      "input_utf8": "{\"definition\":{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]},\"signingKeyId\":\"60000000-0000-4000-8000-abcdef123456\",\"signatureHex\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+      "expected": "STRUCTURAL_DECODE_ONLY_NO_TRUST"
+    },
+    {
+      "id": "CV-DOMAIN-MISSING-PREFIX",
+      "input_utf8": "{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-DOMAIN-WRONG-PREFIX",
+      "input_utf8": "not-the-activity-domain\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-DOMAIN-CRLF",
+      "input_utf8": "ukkera.company-activity-profile/v1\r\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-BOM",
+      "input_utf8": "﻿ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-TRAILING-LF",
+      "input_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]}\n",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-WHITESPACE",
+      "input_utf8": "ukkera.company-activity-profile/v1\n{ \"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-MISSING-ACTIVITIES",
+      "input_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\"}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-EXTRA-FIELD",
+      "input_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"],\"extra\":true}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-DUPLICATE-FIELD",
+      "input_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-DUPLICATE-ACTIVITY",
+      "input_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\",\"RESTAURANT\"]}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-UNKNOWN-ACTIVITY",
+      "input_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"FOOD\"]}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-LOWERCASE-ACTIVITY",
+      "input_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"restaurant\"]}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-NONCANONICAL-SET-ORDER",
+      "input_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\",\"CAFE\"]}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-REVISION-LEADING-ZERO",
+      "input_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"07\",\"activities\":[\"RESTAURANT\"]}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-REVISION-NEGATIVE",
+      "input_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"-1\",\"activities\":[\"RESTAURANT\"]}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-REVISION-NUMBER",
+      "input_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":7,\"activities\":[\"RESTAURANT\"]}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-REVISION-OVERFLOW",
+      "input_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"9223372036854775808\",\"activities\":[\"RESTAURANT\"]}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-UUID-NONCANONICAL",
+      "input_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-abcdefABCDEF\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-TRUNCATED",
+      "input_utf8": "ukkera.company-activity-profile/v1\n{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-INVALID-UTF8",
+      "input_bytes_hex": "c328",
+      "expected": "REFUSE_STRICT_UTF8_WITHOUT_REPAIR"
+    },
+    {
+      "id": "CV-DOMAIN-OVERSIZE",
+      "input_bytes": {
+        "byte_hex": "20",
+        "repeat_count": 49153
+      },
+      "expected": "REFUSE_BEFORE_PARSING_MAX_49152"
+    },
+    {
+      "id": "CV-ENVELOPE-OVERSIZE",
+      "input_bytes": {
+        "byte_hex": "20",
+        "repeat_count": 49153
+      },
+      "expected": "REFUSE_BEFORE_PARSING_MAX_49152"
+    },
+    {
+      "id": "CV-ENVELOPE-MISSING-KEY",
+      "input_utf8": "{\"definition\":{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]},\"signatureHex\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-ENVELOPE-KEY-UPPERCASE",
+      "input_utf8": "{\"definition\":{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]},\"signingKeyId\":\"60000000-0000-4000-8000-ABCDEF123456\",\"signatureHex\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-ENVELOPE-SIGNATURE-127",
+      "input_utf8": "{\"definition\":{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]},\"signingKeyId\":\"60000000-0000-4000-8000-abcdef123456\",\"signatureHex\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-ENVELOPE-SIGNATURE-UPPERCASE",
+      "input_utf8": "{\"definition\":{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]},\"signingKeyId\":\"60000000-0000-4000-8000-abcdef123456\",\"signatureHex\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-ENVELOPE-SIGNATURE-NONHEX",
+      "input_utf8": "{\"definition\":{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]},\"signingKeyId\":\"60000000-0000-4000-8000-abcdef123456\",\"signatureHex\":\"gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg\"}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-ENVELOPE-KEY-ORDER",
+      "input_utf8": "{\"signingKeyId\":\"60000000-0000-4000-8000-abcdef123456\",\"definition\":{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]},\"signatureHex\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-ENVELOPE-WHITESPACE",
+      "input_utf8": "{ \"definition\":{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]},\"signingKeyId\":\"60000000-0000-4000-8000-abcdef123456\",\"signatureHex\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+      "expected": "REFUSE"
+    },
+    {
+      "id": "CV-ENVELOPE-EXTRA-FIELD",
+      "input_utf8": "{\"definition\":{\"company\":{\"organizationId\":\"10000000-0000-4000-8000-000000000001\",\"companyId\":\"20000000-0000-4000-8000-000000000002\"},\"publicationId\":\"50000000-0000-4000-8000-000000000001\",\"profileId\":\"40000000-0000-4000-8000-000000000001\",\"revision\":\"7\",\"activities\":[\"RESTAURANT\"]},\"signingKeyId\":\"60000000-0000-4000-8000-abcdef123456\",\"signatureHex\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"extra\":true}",
+      "expected": "REFUSE"
+    }
+  ],
+  "supported_history_targets": {
+    "id": "F-OWNED-UNSENT",
+    "requirement": "Real compatible native retained owned unsent synthetic target, correct requested exact activity and current target revision, no payment/reservation/issue/task. Needed for negative Add/Send/BeginCollection against initial absent/empty/other fixtures.",
+    "policy_boundary": "No successful activity disable/replacement/draining transition is fabricated. Do not use a nonexistent target or fake repository as a substitute. Missing authentic historical fixture is blocked.",
+    "original": "Preserve the genuine original format/bytes/actor/evidence; it grants no fresh operation."
+  },
+  "source_contract_sha256": "97921e4c019bcf7c9ce045e0b602ea8fc572213dc0c7eac751d4641f6365653f",
+  "client_result_validation": {
+    "semantics": "Logical client-observable detail fixtures, not invented product wire field names or a presumed initial production order revision.",
+    "saved_client_intent_form_version": 2,
+    "saved_operation_id": "b0000000-0000-4000-8000-000000000001",
+    "saved_order_id": "f0000000-0000-4000-8000-000000000001",
+    "known_committed_record_revision": "7",
+    "revision_note": "7 is a representative fixed independent client-validation oracle input; real Master runs compare the exact actual recorded revision without assuming an initial revision number.",
+    "complete_success": {
+      "common_envelope_code": "committed",
+      "immutable_business_code": "food.order.draft_created",
+      "order_id": "f0000000-0000-4000-8000-000000000001",
+      "recorded_revision": "7",
+      "portions": []
+    },
+    "complete_success_expected": "Eligible for the intended follow-up check when all its existing prerequisites are valid; pin this exact recorded order/revision. No automatic new money/stock operation.",
+    "rejection_fixture_binding": "r is the exact supported native original FOOD rejection code, frozen with its original. No new rejection code is invented.",
+    "vectors": [
+      {
+        "id": "CR-VALID-SUCCESS",
+        "change": "None",
+        "expected": "FOLLOW_UP_ELIGIBLE_EXACT_SAVED_ORDER_RECORDED_REVISION"
+      },
+      {
+        "id": "CR-ENVELOPE-CONFUSED-WITH-BUSINESS",
+        "change": "Common envelope code food.order.draft_created instead of committed",
+        "expected": "NO_FOLLOW_UP_NO_REPLAY_NO_NEW_OPERATION"
+      },
+      {
+        "id": "CR-BUSINESS-CONFUSED-WITH-ENVELOPE",
+        "change": "Typed FOOD business code committed instead of food.order.draft_created",
+        "expected": "NO_FOLLOW_UP_NO_REPLAY_NO_NEW_OPERATION"
+      },
+      {
+        "id": "CR-WRONG-ORDER",
+        "change": "Result order f0000000-0000-4000-8000-000000000002 differs from saved order",
+        "expected": "NO_FOLLOW_UP_NO_REPLAY_NO_NEW_OPERATION"
+      },
+      {
+        "id": "CR-MISSING-ORDER",
+        "change": "Missing result order identity",
+        "expected": "NO_FOLLOW_UP_NO_REPLAY_NO_NEW_OPERATION"
+      },
+      {
+        "id": "CR-WRONG-REVISION",
+        "change": "Result revision 8 differs from the exact known recorded revision 7",
+        "expected": "NO_FOLLOW_UP_NO_REPLAY_NO_NEW_OPERATION"
+      },
+      {
+        "id": "CR-MISSING-REVISION",
+        "change": "Missing actual recorded revision",
+        "expected": "NO_FOLLOW_UP_NO_REPLAY_NO_NEW_OPERATION"
+      },
+      {
+        "id": "CR-NONEMPTY-PORTIONS",
+        "change": "Result has one portion instead of empty []",
+        "expected": "NO_FOLLOW_UP_NO_REPLAY_NO_NEW_OPERATION"
+      },
+      {
+        "id": "CR-MISSING-PORTIONS",
+        "change": "Missing typed empty portions",
+        "expected": "NO_FOLLOW_UP_NO_REPLAY_NO_NEW_OPERATION"
+      },
+      {
+        "id": "CR-MALFORMED-DETAILS",
+        "change": "Null/incorrectly typed details cannot establish saved order/revision/empty portions",
+        "expected": "NO_FOLLOW_UP_NO_REPLAY_NO_NEW_OPERATION"
+      },
+      {
+        "id": "CR-RECORDED-REJECTION-MATCH",
+        "change": "Genuine recorded rejection has common envelope code r and immutable business code r",
+        "expected": "PRESERVE_MATCHING_REJECTION_NO_FOLLOW_UP_NO_REPLAY_NO_NEW_OPERATION"
+      },
+      {
+        "id": "CR-RECORDED-REJECTION-MISMATCH",
+        "change": "Recorded rejection common envelope code r differs from immutable business code r2",
+        "expected": "NO_FOLLOW_UP_NO_REPLAY_NO_NEW_OPERATION"
+      }
+    ]
+  }
+}

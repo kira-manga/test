@@ -1,0 +1,31 @@
+{
+  "freezeVersion": "1",
+  "profileVersion": "1",
+  "status": "CANDIDATE_FROZEN",
+  "executionStatus": "NOT_RUN",
+  "caseCount": 4,
+  "goldenVectorCount": 4,
+  "hashAlgorithm": "SHA-256",
+  "files": {
+    ".gitignore": "3cc0a0c622293c9ae41d04d6b66be375dfbe82ca1a00ffda5ddcabc53b49de48",
+    "README.md": "a1b19ee85f62472f4482b04f491c09654345faba63e830e8285b0e72eb13f868",
+    "cases.md": "62c1eb17a9077d31f57decbbd367a5e5829b0b0a566a9629ffc971e03da9fdb2",
+    "goldens.json": "4f06536542ec8e416f92aead22b1108754bfca377ad3e964148bb7e8d929276f",
+    "source-manifest.json": "c70e8f9f18ae054c2797f619144261eaa81f4a7d62b0ac3613104207d22ae508"
+  },
+  "preservedOriginalV1Freeze": {
+    "path": "../freeze.json",
+    "sha256": "fa84bd1bf00d3ebd0cdbc10bba0d423cd0e0228b3bb533109242b6a471f29a86"
+  },
+  "frozenItems": [
+    "Assigned model contract digest/citations",
+    "Original F-BASE and revision selectors",
+    "Four canonical promise JSON strings",
+    "Four canonical descriptor JSON strings",
+    "Exact LF-prefixed SHA-256 expectations/byte counts",
+    "Four actions/assertions/expected outcomes and model-only scope"
+  ],
+  "widerCompatibility": "UNBOUND_WHOLE_SIGNED_SKU_NATIVE_AND_QUOTE",
+  "verificationClaim": "Design JSON/member/scalar consistency, independent domain digest agreement and frozen artifact hashes checked. No application or runtime test executed.",
+  "revisionRule": "Preserve original v1 and this profile. Corrections require a separately versioned independent rationale, new goldens and a new freeze before execution."
+}

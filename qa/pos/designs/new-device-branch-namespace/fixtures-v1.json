@@ -1,0 +1,584 @@
+{
+  "specification": "new-device-branch-namespace",
+  "version": "1.0.0",
+  "execution_state": "NOT RUN",
+  "case_ids": [
+    "NBN-01",
+    "NBN-02",
+    "NBN-03",
+    "NBN-04",
+    "NBN-05",
+    "NBN-06"
+  ],
+  "contract": "../../contracts/new-device-branch-namespace-v1.md",
+  "carrier_kind": "Requirements-only synthetic fixture notation; not an SDK snapshot, persisted-document schema or wire codec.",
+  "fixed_carrier": {
+    "format": "ukkera-pos.rpc.branch.v1:<organizationUuid>:<companyUuid>:<branchUuid>",
+    "prefix": "ukkera-pos.rpc.branch.v1",
+    "organizationUuid": "5b89b205-1a52-46b0-9a21-f95d3ba8f401",
+    "companyUuid": "c19682d4-c663-4cd2-8486-cc0c0f7a97a4",
+    "branches": {
+      "A": {
+        "branchUuid": "962f31cb-aa41-4a93-9f1b-458e5bdc7410",
+        "appId": "ukkera-pos.rpc.branch.v1:5b89b205-1a52-46b0-9a21-f95d3ba8f401:c19682d4-c663-4cd2-8486-cc0c0f7a97a4:962f31cb-aa41-4a93-9f1b-458e5bdc7410"
+      },
+      "B": {
+        "branchUuid": "92c84ae1-3c46-4f18-b701-1719da2b2510",
+        "appId": "ukkera-pos.rpc.branch.v1:5b89b205-1a52-46b0-9a21-f95d3ba8f401:c19682d4-c663-4cd2-8486-cc0c0f7a97a4:92c84ae1-3c46-4f18-b701-1719da2b2510"
+      }
+    },
+    "devices": {
+      "A": {
+        "deviceUuid": "768de8b6-0ad4-41a5-a235-0279f32ab0d4",
+        "privateName": "Tablet Cedar"
+      },
+      "B": {
+        "deviceUuid": "0f2c9d4a-9339-46bc-988b-ff052f9a36a7",
+        "privateName": "Tablet Birch"
+      }
+    },
+    "app_id_utf8_bytes": 135,
+    "byte_arithmetic": {
+      "prefix": 24,
+      "scope_separator_colons": 3,
+      "uuid_count": 3,
+      "bytes_per_uuid": 36,
+      "device_or_private_name_contribution": 0
+    },
+    "device_appended_utf8_bytes": 172,
+    "invariance_variants": [
+      {
+        "variant_id": "V-DERIVE-01",
+        "branch": "A",
+        "device": "A",
+        "privateName": "Tablet Cedar",
+        "expected_appId": "ukkera-pos.rpc.branch.v1:5b89b205-1a52-46b0-9a21-f95d3ba8f401:c19682d4-c663-4cd2-8486-cc0c0f7a97a4:962f31cb-aa41-4a93-9f1b-458e5bdc7410"
+      },
+      {
+        "variant_id": "V-DERIVE-02",
+        "branch": "A",
+        "device": "B",
+        "privateName": "Tablet Cedar",
+        "expected_appId": "ukkera-pos.rpc.branch.v1:5b89b205-1a52-46b0-9a21-f95d3ba8f401:c19682d4-c663-4cd2-8486-cc0c0f7a97a4:962f31cb-aa41-4a93-9f1b-458e5bdc7410"
+      },
+      {
+        "variant_id": "V-DERIVE-03",
+        "branch": "A",
+        "device": "A",
+        "privateName": "Tablet Birch",
+        "expected_appId": "ukkera-pos.rpc.branch.v1:5b89b205-1a52-46b0-9a21-f95d3ba8f401:c19682d4-c663-4cd2-8486-cc0c0f7a97a4:962f31cb-aa41-4a93-9f1b-458e5bdc7410"
+      },
+      {
+        "variant_id": "V-DERIVE-04",
+        "branch": "B",
+        "device": "A",
+        "privateName": "Tablet Cedar",
+        "expected_appId": "ukkera-pos.rpc.branch.v1:5b89b205-1a52-46b0-9a21-f95d3ba8f401:c19682d4-c663-4cd2-8486-cc0c0f7a97a4:92c84ae1-3c46-4f18-b701-1719da2b2510"
+      }
+    ],
+    "validity_prerequisites": [
+      "All other required fields and existing lifecycle guards use separately independently frozen valid inputs.",
+      "The fixed private-name labels may be used as positive inputs only when their eligibility is established by the existing public exact-validation contract; missing eligibility blocks that variant.",
+      "Capability-code vocabulary, authorizations, keys, PeerIds and QR bytes are not invented by this carrier."
+    ],
+    "retained_oracle_rule": "Compose this separately versioned new scope/AppId carrier with unchanged independently frozen lifecycle assertions. Retain earlier fixture versions and outcomes; new-carrier results never relabel earlier failures."
+  },
+  "invalid_app_id_variants_for_requested_branch_A": [
+    {
+      "variant_id": "V-APP-01",
+      "reason": "other branch",
+      "appId_present": true,
+      "appId": "ukkera-pos.rpc.branch.v1:5b89b205-1a52-46b0-9a21-f95d3ba8f401:c19682d4-c663-4cd2-8486-cc0c0f7a97a4:92c84ae1-3c46-4f18-b701-1719da2b2510",
+      "utf8_bytes": 135,
+      "namespace_eligible": false
+    },
+    {
+      "variant_id": "V-APP-02",
+      "reason": "device component appended",
+      "appId_present": true,
+      "appId": "ukkera-pos.rpc.branch.v1:5b89b205-1a52-46b0-9a21-f95d3ba8f401:c19682d4-c663-4cd2-8486-cc0c0f7a97a4:962f31cb-aa41-4a93-9f1b-458e5bdc7410:768de8b6-0ad4-41a5-a235-0279f32ab0d4",
+      "utf8_bytes": 172,
+      "namespace_eligible": false
+    },
+    {
+      "variant_id": "V-APP-03",
+      "reason": "leading ASCII space",
+      "appId_present": true,
+      "appId": " ukkera-pos.rpc.branch.v1:5b89b205-1a52-46b0-9a21-f95d3ba8f401:c19682d4-c663-4cd2-8486-cc0c0f7a97a4:962f31cb-aa41-4a93-9f1b-458e5bdc7410",
+      "utf8_bytes": 136,
+      "namespace_eligible": false
+    },
+    {
+      "variant_id": "V-APP-04",
+      "reason": "trailing ASCII space",
+      "appId_present": true,
+      "appId": "ukkera-pos.rpc.branch.v1:5b89b205-1a52-46b0-9a21-f95d3ba8f401:c19682d4-c663-4cd2-8486-cc0c0f7a97a4:962f31cb-aa41-4a93-9f1b-458e5bdc7410 ",
+      "utf8_bytes": 136,
+      "namespace_eligible": false
+    },
+    {
+      "variant_id": "V-APP-05",
+      "reason": "empty",
+      "appId_present": true,
+      "appId": "",
+      "utf8_bytes": 0,
+      "namespace_eligible": false
+    },
+    {
+      "variant_id": "V-APP-06",
+      "reason": "absent",
+      "appId_present": false,
+      "namespace_eligible": false,
+      "encoding_rule": "Omit the AppId under the actual public input contract; this notation is not a production field name."
+    }
+  ],
+  "invalid_scope_variants": [
+    {
+      "variant_id": "V-SCOPE-01",
+      "changed_field": "organizationUuid",
+      "reason": "empty",
+      "scope": {
+        "organizationUuid": "",
+        "companyUuid": "c19682d4-c663-4cd2-8486-cc0c0f7a97a4",
+        "branchUuid": "962f31cb-aa41-4a93-9f1b-458e5bdc7410"
+      },
+      "submission_allowed": false,
+      "controlled_preparation_calls": 0,
+      "controlled_native_acquisition_calls": 0
+    },
+    {
+      "variant_id": "V-SCOPE-02",
+      "changed_field": "organizationUuid",
+      "reason": "uppercase noncanonical",
+      "scope": {
+        "organizationUuid": "5B89B205-1A52-46B0-9A21-F95D3BA8F401",
+        "companyUuid": "c19682d4-c663-4cd2-8486-cc0c0f7a97a4",
+        "branchUuid": "962f31cb-aa41-4a93-9f1b-458e5bdc7410"
+      },
+      "submission_allowed": false,
+      "controlled_preparation_calls": 0,
+      "controlled_native_acquisition_calls": 0
+    },
+    {
+      "variant_id": "V-SCOPE-03",
+      "changed_field": "organizationUuid",
+      "reason": "malformed",
+      "scope": {
+        "organizationUuid": "not-a-uuid",
+        "companyUuid": "c19682d4-c663-4cd2-8486-cc0c0f7a97a4",
+        "branchUuid": "962f31cb-aa41-4a93-9f1b-458e5bdc7410"
+      },
+      "submission_allowed": false,
+      "controlled_preparation_calls": 0,
+      "controlled_native_acquisition_calls": 0
+    },
+    {
+      "variant_id": "V-SCOPE-04",
+      "changed_field": "companyUuid",
+      "reason": "empty",
+      "scope": {
+        "organizationUuid": "5b89b205-1a52-46b0-9a21-f95d3ba8f401",
+        "companyUuid": "",
+        "branchUuid": "962f31cb-aa41-4a93-9f1b-458e5bdc7410"
+      },
+      "submission_allowed": false,
+      "controlled_preparation_calls": 0,
+      "controlled_native_acquisition_calls": 0
+    },
+    {
+      "variant_id": "V-SCOPE-05",
+      "changed_field": "companyUuid",
+      "reason": "uppercase noncanonical",
+      "scope": {
+        "organizationUuid": "5b89b205-1a52-46b0-9a21-f95d3ba8f401",
+        "companyUuid": "C19682D4-C663-4CD2-8486-CC0C0F7A97A4",
+        "branchUuid": "962f31cb-aa41-4a93-9f1b-458e5bdc7410"
+      },
+      "submission_allowed": false,
+      "controlled_preparation_calls": 0,
+      "controlled_native_acquisition_calls": 0
+    },
+    {
+      "variant_id": "V-SCOPE-06",
+      "changed_field": "companyUuid",
+      "reason": "malformed",
+      "scope": {
+        "organizationUuid": "5b89b205-1a52-46b0-9a21-f95d3ba8f401",
+        "companyUuid": "not-a-uuid",
+        "branchUuid": "962f31cb-aa41-4a93-9f1b-458e5bdc7410"
+      },
+      "submission_allowed": false,
+      "controlled_preparation_calls": 0,
+      "controlled_native_acquisition_calls": 0
+    },
+    {
+      "variant_id": "V-SCOPE-07",
+      "changed_field": "branchUuid",
+      "reason": "empty",
+      "scope": {
+        "organizationUuid": "5b89b205-1a52-46b0-9a21-f95d3ba8f401",
+        "companyUuid": "c19682d4-c663-4cd2-8486-cc0c0f7a97a4",
+        "branchUuid": ""
+      },
+      "submission_allowed": false,
+      "controlled_preparation_calls": 0,
+      "controlled_native_acquisition_calls": 0
+    },
+    {
+      "variant_id": "V-SCOPE-08",
+      "changed_field": "branchUuid",
+      "reason": "uppercase noncanonical",
+      "scope": {
+        "organizationUuid": "5b89b205-1a52-46b0-9a21-f95d3ba8f401",
+        "companyUuid": "c19682d4-c663-4cd2-8486-cc0c0f7a97a4",
+        "branchUuid": "962F31CB-AA41-4A93-9F1B-458E5BDC7410"
+      },
+      "submission_allowed": false,
+      "controlled_preparation_calls": 0,
+      "controlled_native_acquisition_calls": 0
+    },
+    {
+      "variant_id": "V-SCOPE-09",
+      "changed_field": "branchUuid",
+      "reason": "malformed",
+      "scope": {
+        "organizationUuid": "5b89b205-1a52-46b0-9a21-f95d3ba8f401",
+        "companyUuid": "c19682d4-c663-4cd2-8486-cc0c0f7a97a4",
+        "branchUuid": "not-a-uuid"
+      },
+      "submission_allowed": false,
+      "controlled_preparation_calls": 0,
+      "controlled_native_acquisition_calls": 0
+    }
+  ],
+  "existing_invalid_required_input_prerequisite": "Use independently frozen invalid private-name/capability/other-required inputs with their unchanged exact validators. Invalid required input prevents submission and has 0 controlled preparation/acquisition calls; no new code vocabulary or validation policy is defined here.",
+  "exact_effect_expectations": {
+    "shared_invalid_new_target": {
+      "new_retained_intent_calls": 0,
+      "native_acquisition_calls": 0,
+      "automatic_correction_or_retry": false
+    },
+    "shared_incompatible_recovered_pending": {
+      "explicit_attempts": 2,
+      "new_replacement_intent_calls_per_attempt": 0,
+      "native_acquisition_calls_per_attempt": 0,
+      "existing_intent_unchanged": true,
+      "silent_retry_or_relabel": false
+    },
+    "shared_incompatible_new_follow_on_per_explicit_attempt": {
+      "new_response_attempt_marker_calls": 0,
+      "new_proof_attempt_marker_calls": 0,
+      "new_successor_intent_marker_calls": 0,
+      "existing_completed_data_and_markers_unchanged": true,
+      "new_response_proof_or_successor_authority": false
+    },
+    "master_namespace_ineligible": {
+      "new_sdk_bound_pairing_authority_calls": 0,
+      "new_head_approval_calls": 0,
+      "new_head_signature_calls": 0,
+      "new_admission_authority_calls": 0,
+      "retained_definition_inspectable_exact_data": true
+    },
+    "completed_historical_read_load_export": {
+      "read_available": true,
+      "export_available": true,
+      "completed_original_reply_readable": true,
+      "original_fields_appId_and_wire_bytes_unchanged": true,
+      "new_acquisition_calls": 0,
+      "new_intent_calls": 0,
+      "new_approval_calls": 0,
+      "new_signing_calls": 0,
+      "codec_rewrite_relabel_replacement_retry_or_upgrade": false,
+      "readability_grants_current_authority": false
+    },
+    "native_invalid_new_target": {
+      "new_retained_sdk_intent_effects": 0,
+      "new_key_construction_effects": 0,
+      "new_sdk_construction_effects": 0,
+      "new_signing_effects": 0
+    },
+    "native_incompatible_new_follow_on": {
+      "new_response_signing_effects": 0,
+      "new_successor_signing_effects": 0,
+      "completed_original_reply_readable_exact_data": true,
+      "regenerated_completed_reply_signature": false
+    },
+    "matching_namespace_control": {
+      "namespace_eligible": true,
+      "namespace_refusal": false,
+      "remaining_existing_guards_required": true,
+      "authority_granted_by_equality_alone": false,
+      "positive_acquisition_or_lifecycle_outcome": "Use the unchanged existing independently frozen oracle once all its valid prerequisites are met; no new success/count oracle is invented."
+    }
+  },
+  "master_namespace_matrix": [
+    {
+      "variant_id": "V-MASTER-01",
+      "requested_branch": "A",
+      "definition_appId_ref": "A",
+      "actual_retained_master_appId_ref": "A",
+      "namespace_eligible": true,
+      "remaining_guards_required": true
+    },
+    {
+      "variant_id": "V-MASTER-02",
+      "requested_branch": "A",
+      "definition_appId_ref": "B",
+      "actual_retained_master_appId_ref": "A",
+      "namespace_eligible": false
+    },
+    {
+      "variant_id": "V-MASTER-03",
+      "requested_branch": "A",
+      "definition_appId_ref": "A",
+      "actual_retained_master_appId_ref": "HISTORY-INCOMPATIBLE",
+      "namespace_eligible": false
+    },
+    {
+      "variant_id": "V-MASTER-04",
+      "requested_branch": "A",
+      "definition_appId_ref": "HISTORY-INCOMPATIBLE",
+      "actual_retained_master_appId_ref": "HISTORY-INCOMPATIBLE",
+      "namespace_eligible": false
+    },
+    {
+      "variant_id": "V-MASTER-05",
+      "requested_branch": "A",
+      "definition_appId_ref": "A",
+      "actual_retained_master_original_present": false,
+      "namespace_eligible": false
+    },
+    {
+      "variant_id": "V-MASTER-06",
+      "requested_branch": "A",
+      "definition_appId_present": false,
+      "actual_retained_master_appId_ref": "A",
+      "namespace_eligible": false
+    }
+  ],
+  "master_matrix_binding": "A/B reference the exact fixed AppIds. HISTORY-INCOMPATIBLE is the exact formerly chosen AppId of a valid captured incompatible Master original, not equal to A. Shared models exercise equality only; production variants need the actual retained original for each row. A candidate/model value or legacy missing original cannot establish native provenance.",
+  "existing_guard_negative_control": {
+    "variant_id": "V-MASTER-GUARD-01",
+    "namespace_matrix_row": "V-MASTER-01",
+    "changed_guard": "One existing branch/admission/possession/current-head/security guard using its independently frozen invalid fixture and unchanged oracle.",
+    "namespace_eligible": true,
+    "admission_or_new_authority_allowed": false
+  },
+  "dynamic_fixtures": {
+    "H-COMPLETE": {
+      "prerequisite": "Synthetic, valid captured completed historical original under its actual approved public codec/profile, with an exact formerly chosen AppId not equal to A; preserve the complete original fields and first canonical wire bytes before comparison.",
+      "prohibited": "Do not edit AppId inside a snapshot, fabricate opaque PeerId/key/QR, rewrite the codec, create a new incompatible acquisition or use readability as compatibility."
+    },
+    "H-PENDING": {
+      "prerequisite": "A valid retained synthetic SDK-bound intent with no acquired SDK identity. Preserve the incompatible historical subvariant exact; separately bind an otherwise-valid matching A subvariant.",
+      "expected_incompatible": "Each direct acquisition attempt refuses before new acquisition/replacement; existing intent remains exact.",
+      "expected_matching": "Namespace eligible only; unchanged existing lifecycle and guards apply."
+    },
+    "M0": {
+      "prerequisite": "Actual retained synthetic Master original(s) supplying A and a historical incompatible AppId for the applicable matrix rows. Absent-original row uses actual absence. Complete public fields and retained bytes stay exact.",
+      "limit": "Shared DATA fixtures are not evidence of actual native original custody or Master admission."
+    },
+    "D-INCOMPATIBLE": {
+      "prerequisite": "Structurally valid retained synthetic SDK-bound pairing definition with a known nonmatching AppId for requested branch A; other branch/head/possession/capability/history inputs satisfy their existing public fixture eligibility.",
+      "expected": "Original DATA remains inspectable. No NEW approval/signature/admission or shared response/proof/successor attempt marker is permitted."
+    },
+    "R-COMPLETE": {
+      "prerequisite": "Valid captured already-completed original reply associated with a known incompatible historical original under its actual public profile; retain exact original DATA before read/export.",
+      "expected": "Completed reply remains readable as original DATA without new response/successor signing. This is not permission to create a new reply."
+    }
+  },
+  "case_bindings": [
+    {
+      "id": "NBN-01",
+      "execution_state": "NOT RUN",
+      "gates": [
+        "Q-SEC-07"
+      ],
+      "contract_lines": [
+        7,
+        14
+      ],
+      "layers": [
+        "L1 shared DATA",
+        "L4 real editor separately"
+      ],
+      "variants": [
+        "V-DERIVE-01..04",
+        "V-SCOPE-01..09",
+        "existing invalid required input prerequisites"
+      ]
+    },
+    {
+      "id": "NBN-02",
+      "execution_state": "NOT RUN",
+      "gates": [
+        "Q-SEC-01",
+        "Q-SEC-07"
+      ],
+      "contract_lines": [
+        15,
+        19
+      ],
+      "layers": [
+        "L1 shared DATA/controlled gateway"
+      ],
+      "variants": [
+        "V-APP-01..06",
+        "exact matching A control"
+      ],
+      "negative_expectation": "shared_invalid_new_target"
+    },
+    {
+      "id": "NBN-03",
+      "execution_state": "NOT RUN",
+      "gates": [
+        "Q-SEC-09"
+      ],
+      "contract_lines": [
+        [
+          15,
+          19
+        ],
+        [
+          31,
+          35
+        ]
+      ],
+      "layers": [
+        "L1 shared recovery DATA/controlled gateway"
+      ],
+      "variants": [
+        "H-PENDING incompatible, two explicit attempts",
+        "H-PENDING matching A"
+      ],
+      "negative_expectation": "shared_incompatible_recovered_pending"
+    },
+    {
+      "id": "NBN-04",
+      "execution_state": "NOT RUN",
+      "gates": [
+        "Q-SEC-01",
+        "Q-SEC-09"
+      ],
+      "contract_lines": [
+        20,
+        27
+      ],
+      "layers": [
+        "L1 shared DATA/controlled gateway",
+        "L3 actual Master separately"
+      ],
+      "variants": [
+        "V-MASTER-01..06",
+        "V-MASTER-GUARD-01",
+        "D-INCOMPATIBLE"
+      ],
+      "negative_expectation": "master_namespace_ineligible"
+    },
+    {
+      "id": "NBN-05",
+      "execution_state": "NOT RUN",
+      "gates": [
+        "Q-SEC-09"
+      ],
+      "contract_lines": [
+        25,
+        35
+      ],
+      "layers": [
+        "L0/L1 historical codec DATA",
+        "L1 controlled gateway"
+      ],
+      "variants": [
+        "H-COMPLETE read/load/export",
+        "R-COMPLETE read",
+        "known incompatible NEW response",
+        "known incompatible NEW proof",
+        "known incompatible NEW successor intent"
+      ],
+      "expectations": [
+        "completed_historical_read_load_export",
+        "shared_incompatible_new_follow_on_per_explicit_attempt"
+      ]
+    },
+    {
+      "id": "NBN-06",
+      "execution_state": "NOT RUN",
+      "gates": [
+        "Q-SEC-01",
+        "Q-SEC-07",
+        "Q-SEC-09"
+      ],
+      "contract_lines": [
+        [
+          18,
+          19
+        ],
+        [
+          25,
+          35
+        ],
+        [
+          37,
+          40
+        ]
+      ],
+      "layers": [
+        "L2/L5 actual native production",
+        "L6 devices separately"
+      ],
+      "variants": [
+        "direct wrong B new target",
+        "known incompatible NEW native response",
+        "known incompatible NEW native successor",
+        "R-COMPLETE read"
+      ],
+      "expectations": [
+        "native_invalid_new_target",
+        "native_incompatible_new_follow_on"
+      ]
+    }
+  ],
+  "production_variant_rules": {
+    "platforms": [
+      "Windows",
+      "macOS",
+      "Android",
+      "iPhone",
+      "iPad"
+    ],
+    "controlled_data_network": "No live network prerequisite; controlled callbacks establish refusal ordering only.",
+    "N0_N1_N2": "Apply unchanged namespace refusal under applicable genuine production baseline and WAN/standby-unavailable profiles; loss of WAN/standby never authorizes mismatch. No central execution is authorized.",
+    "N4": "Duplicate or explicitly repeat incompatible requests, including after an unavailable/lost refusal response. Every attempt still has the same zero NEW effects; completed reply retrieval remains an exact read, never new signing.",
+    "N5": "Applicable real restart/lifecycle runs preserve completed original DATA/read/export, and an incompatible unacquired retained intent still refuses before acquisition. A controlled reload is not this result.",
+    "evidence": "Record actual applicable platform/minimum OS, source/artifact revision, prerequisites, actions, observed outcomes and limits in separate execution records. No network/restart/device result is asserted by this fixture."
+  },
+  "unresolved_public_facts": [
+    {
+      "id": "NBU-01",
+      "fact": "Existing exact private-name/capability/other-required-input vocabulary and eligible frozen carriers."
+    },
+    {
+      "id": "NBU-02",
+      "fact": "Complete public pending/completed original codec/schema/profile and valid historical fixture eligibility."
+    },
+    {
+      "id": "NBU-03",
+      "fact": "Public response/proof/successor and already-completed reply fixture eligibility."
+    },
+    {
+      "id": "NBU-04",
+      "fact": "Exact public rejection/error-code names; do not infer them from implementation."
+    },
+    {
+      "id": "NBU-05",
+      "fact": "Owner remedy for incompatible unacquired retained intent; no automatic correction, upgrade or retry is authorized."
+    },
+    {
+      "id": "NBU-06",
+      "fact": "Genuine production observability of native retained-intent/key/SDK/signing boundaries."
+    }
+  ],
+  "evidence_limit": "All cases/variants NOT RUN. Fixture arithmetic/schema consistency is not an application pass. Controlled zero calls do not establish native custody, actual storage effects, Master admission, live LAN/RPC, restart or device behavior. Genuine non-device production integration is #59; device execution is #63.",
+  "revision_policy": "Freeze before execution. Preserve this version and all prior fixtures/assertions/outcomes; a correction needs a separately versioned requirements-only rationale. Do not weaken expectations or overwrite historical results."
+}

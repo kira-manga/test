@@ -1,0 +1,534 @@
+{
+  "baseCommit": "7df8b0908aa834b6097ef2ea32e486fcc233f68a",
+  "sourceFingerprint": "b9a94c08e58029b71d23d7f3443fabcb7cdb93c8cbf13574464aa0cf30bb6e4e",
+  "sourceInputCount": 954,
+  "files": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalFoodPhysicalMapping.kt",
+      "before": "b8d8f92cf9b6d647b8d9d3ebbdd75bf125838eccecc630b56bf55adb7cc55a94",
+      "after": "27803c218029fa6d34787fc4d79168f63c515e5accd75b03d36fbe8226ea0f70",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalPurchasingAdvanceWorkflow.kt",
+      "before": null,
+      "after": "6d44bd73ad74540ee00c26654e7d4d6c79ad32f60c521df6cb49d29d8e73eb80",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalPurchasingCreditWorkflow.kt",
+      "before": "770a89a112e9fc401ac87332ea3f6c60b921f9ee46913f7bdccdb3081dc2b0cd",
+      "after": "ee3913d7f3ea1e0f411ca33d7f92e06081b30913081af9ae674f4bb1a82b3379",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalPurchasingIntent.kt",
+      "before": "e728eda3ef30b6e62f15dfb4662e1b012b4cb1d99411b69e32477ac345e3a7db",
+      "after": "3efc6ccbbe3cde2aa7a32d096678dee6eba971a793573a2b987da46239f7fb2f",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalPurchasingPresentation.kt",
+      "before": "cd8ecc7aeaf8ce11bd436700ecf5071f22f06dd0a1baa076b8b6d93e266ef0c2",
+      "after": "fa5c47b8b7892f277593aa8a390d4de6d0d68a2fda76ff3c404003304531084a",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalPurchasingWorkflow.kt",
+      "before": "de8b210bf54db3bd9132e2fcc5e563be0d11b5c616d6ee53573b63e96ea7e5f8",
+      "after": "156efc02099a045d29b1b36eef2e13bfbc83cc5bde7569cd30a0bfbc212c8680",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalRetailPhysicalGateway.kt",
+      "before": "3d00793529eaaeea8fc3cf80619d462ef996638baa1ca4a8dc946c51f6f45558",
+      "after": "efe0aa7d05f112cdfb5865c438ab40142aa814469e2cce7972c427faa31a5b2c",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalSupplierPhysicalMapping.kt",
+      "before": null,
+      "after": "86a5fa8b0e584ca3b4f72f717ef55212b271d5cafde2b4a2e53ac88e06152253",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalWorkflowLabels.kt",
+      "before": "bb62a19c1b9d9a9e8f8b64373469cc979611814856cedbaacacba5af0b566950",
+      "after": "e7d016ba72ae765e7f274ec33417f2332a4d37429722ce0e4b707712bc25dc18",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalWorkflowMapping.kt",
+      "before": "05c1724d2f22c1c1507e6123518ae4c6e95ad308754c059c31e7326517487395",
+      "after": "d829586f398d5618b3bc7b425e867b8b49a86814b05f1be65449d7f446886b13",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalBranchCommerceRegistry.kt",
+      "before": "daee5e00f3a42b32137edf444e00d9377f325a91f606d07ca62494c93fa447a0",
+      "after": "a40f31765bfa965ad8c1691c016835f75b664ae75c203166a8f30624119fad90",
+      "implementer": "/root",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingCommands.kt",
+      "before": "6b31c334fc691f82c5a445c03595ba078d1f93b50c6ede51e77c95691071329f",
+      "after": "ab5b02bcfed6ba9672fc1581366e2412d9b946e00458e865e5b7c856aff20b88",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingContract.kt",
+      "before": "6403cbc9ca215a6aa04f053b0b2e52ff58ee200693977b967b1206339f08f7c5",
+      "after": "edc8921b733971e2852b1bc4e1dddb6c7792f677e90faa48b006639134e0c896",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingCreditCommand.kt",
+      "before": "0cbabf6279266b77600b2c0b573180931800317d3235bd016bbed862c87d8ed8",
+      "after": "b5ed7763d398e429a36ac9988125f900347a5f457afb8785dfa573200a0dff06",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingCreditContract.kt",
+      "before": "a268dea6ab9f592b89c851145bcba609ec0d5def9082441b1a029c10e8faed11",
+      "after": "c597684eb184b1edec731bdcc285c3a238de2a78be0979ef4c2c42dacde3db88",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingCreditHistoryProducer.kt",
+      "before": "cb660d4ddc70cbd6c706f5ead3f8aefd2872be79575b1e9e5e204a48ba38e22a",
+      "after": "74c8ddeb6288826947c0553b2c9e2b9d5d3a1c1586a9bd0f1b3bde8f9e8c135a",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingCreditLedger.kt",
+      "before": "18a5e19a780b1ee34964bb50bba1d4f7ee1315fbbd78ca3ab71dc0cf3682b888",
+      "after": "b781485f9dd7e87326c4830e6fb1987868cb877a942a1f0a9eaa3f706096fc7c",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingCreditReads.kt",
+      "before": "a2d97117e50b3859aacd3796c0b4e8d86fc26759b3357ce3353221b3f442209d",
+      "after": "29784df785c5415216d150e6ced9375b5f1cc382f692a3a98e3e3ca8f2ca88a5",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingHistoryProducer.kt",
+      "before": "6086f35766d2b7998634df908d789194d1be5d08d8f2bfb5d12484a4e2950e0e",
+      "after": "e68d4e0116bb15321aafe042cd9e6d7829df439e00fe0f846bb273f97a933625",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingProducers.kt",
+      "before": "f58405b29bc6b2d0ac938a85388638857857c883c766fbae9f42e72ed6db5d59",
+      "after": "a21de6c6cd910b623feb1ffb07baed0ae1d4ed33763a3784ceefccea11b7d5d5",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingReads.kt",
+      "before": "fc84333e4cee2f3e7c0f577a5e8f7bb59d67e91f6d2c82b5cb4683d73f945e42",
+      "after": "b9519a69bb112cfa2668beeece16063f93ffed2181c4a4d88628014c3ad82907",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingRecords.kt",
+      "before": "e93b11dd30745089f998ea6227926ce6240b945e95e53ca087863e37dc1c6364",
+      "after": "b7489646d707cb65d412914b8ab578371bb134f825dcd9a58e0108503720b9cd",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalPurchasingRepository.kt",
+      "before": "3ee68f9ce402bd46ce27fe9f9d4a62c46482d24e31584c5f2dc9d90a6894275e",
+      "after": "0f72f5ef53b691ae330cebe4b5fda03058f049ecb1c6f022cb7acc2e07411d30",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalSupplierAdvanceHandler.kt",
+      "before": null,
+      "after": "73a6f4e4c930f233ed2a11b4b3c9bbce118396e8a4ff8ac2e546c8c3e104d9a2",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalSupplierCashHandler.kt",
+      "before": null,
+      "after": "2e0e006c3f6fdc8dec25fcf9d40b53fe3d58bbedfe045e9b5dc847711005df66",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": "Separately source-reviewed cross-module stable-local smart-cast correction; no behavior/oracle change."
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalSupplierCashInteractiveAuthorization.kt",
+      "before": null,
+      "after": "af32223e68f2627eec02c79ad399898cf226b8895d25f9ef6446214b41954282",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalSupplierCashNativeOriginalImport.kt",
+      "before": null,
+      "after": "7a61cec2d05afb1bdb232f526c28c880de386ab5b6f7f4a6a50b8c820363ed9d",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalSupplierSettlementContract.kt",
+      "before": null,
+      "after": "a2ce6ff63f96ea828907bb1f24d53fe16bb6959e339d90a088fccf12119ee3a6",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalSupplierSettlementEffects.kt",
+      "before": null,
+      "after": "a5e7b1702e660dc146f0cf183d4d7d270ad66e9811f4ba7bcbe8f3df16fae356",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalSupplierSettlementHistoryProducer.kt",
+      "before": null,
+      "after": "e9a0b726d895cd453eaadd06d0ca3da50450f237bb74f4dd46a8a749139bd614",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": "Separately source-reviewed cross-module stable-local smart-cast correction; no behavior/oracle change."
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalSupplierSettlementLedger.kt",
+      "before": null,
+      "after": "a826969ec5ab0c26d5e0e13af38b852bacbec3e032f5170b64fe445c3a3f1bf7",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalSupplierSettlementProducers.kt",
+      "before": null,
+      "after": "71222b85de06adea61449767085e110bf7b383ca6e1b242d268a4565a200f70e",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalSupplierSettlementReads.kt",
+      "before": null,
+      "after": "998259c6b254ab1cbdcbd257e1cde6b9b5514ee520f405ec9c5084314a2735eb",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalSupplierSettlementRecords.kt",
+      "before": null,
+      "after": "316165e1ea369b695c6858d23b5773b941183c63f390b1751288d770a703591d",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalSupplierSettlementSources.kt",
+      "before": null,
+      "after": "5ee5a01a29c1c24529c30b11f669370006bf1e30cd1e7c75c7cb34c616c03391",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/inventory-store/src/commonMain/kotlin/com/ukkera/pos/inventory/store/LocalStockCurrentFoodReservation.kt",
+      "before": null,
+      "after": "d818da07861c18e77d2baa6338561b33525d69ef1e128d30fe85a31c7d334589",
+      "implementer": "/root/food_financial_restart_delivery",
+      "sourceReviewer": "/root/food_financial_source_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/androidMain/kotlin/com/ukkera/pos/sales/store/AndroidOriginalRetailPhysicalRecording.kt",
+      "before": "0266065aa557252a8f51736501dd2b5dab6f4426f41aa4d5cd5035179bedcc17",
+      "after": "1fd4898d486482fb172b6620b60c9d324a399e67f03a863d8a8436a3e002dff7",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodCurrentFinancialHistory.kt",
+      "before": null,
+      "after": "2624f2a9ea85850e02d45b639f77e0e50ccd6146fd6b6c107d6c0a89a96dd036",
+      "implementer": "/root/food_financial_restart_delivery",
+      "sourceReviewer": "/root/food_financial_source_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodCurrentHistory.kt",
+      "before": "8ac5ffeae11a95d765d7ed190ac9a0c49da01def763c294ed774003868d81562",
+      "after": "250ff12fa18c5a9c1ae2350c716980a9fec9b34d9713112649283fa1988406fb",
+      "implementer": "/root/food_financial_restart_delivery",
+      "sourceReviewer": "/root/food_financial_source_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodOperationHistoryProducer.kt",
+      "before": "d032bee455aafebbf98095a33f79c706f6898343895cf3a6e288e163dab50946",
+      "after": "d83f924ecac5c74d884af323d3eae2faf28ba7fb1fa576b4dbb43db69361fa4e",
+      "implementer": "/root/food_financial_restart_delivery",
+      "sourceReviewer": "/root/food_financial_source_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalFoodStockBridge.kt",
+      "before": "1f0756d6422eb257f195cc8102745f9bb39aa4fbd6158d97f5b61fe15f255271",
+      "after": "f378aee003e731443bc7d3924890a998d8317a9b4c89dbbd373ad325b78fc7a7",
+      "implementer": "/root/food_financial_restart_delivery",
+      "sourceReviewer": "/root/food_financial_source_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalDomainOwners.kt",
+      "before": "907e8865cff68cb5715935b56991b6aff0e7f3a83c11b0a5863232441e5de91a",
+      "after": "1e0ca191fb0e81874c2c1ee2cb0f46a0d1dcc2215ece9567f43dc824a79ffb0c",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalJournalDelivery.kt",
+      "before": "0d64fce8fbee1ef9373ecc10cf64ab1f8dd1cd4846b4763c9a7b761730db74e9",
+      "after": "eac52ca9d3c8e39e8c78a9d19959aee465dc7fd53d6240226cfa3d3a2270fba8",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalPhysicalOriginalCapture.kt",
+      "before": "04a4ce0190d772b6f2c7eed550114204092d6988e1d82435569afd540c43c212",
+      "after": "ec8612bcc095cadd45c76ee4a92a5ac8c5ea9a5684c644e127a194b361cc78d7",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSupplierCashContract.kt",
+      "before": null,
+      "after": "1d0e69375164290592265251ba6f737bb0234fa05dca257242eed871b5b54167",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSupplierCashFacts.kt",
+      "before": null,
+      "after": "d4397670ed3da168ba370343374f0cb8a698b8a04b3688da095683491ee60cb9",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSupplierCashJournalDomain.kt",
+      "before": null,
+      "after": "b952a33d3600fa9b5db93e0ae61063561a039a76dd88c7fd21b3f0dfc1fdcffe",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/adapters/sales-store/src/commonMain/kotlin/com/ukkera/pos/sales/store/LocalSupplierCashStorage.kt",
+      "before": null,
+      "after": "81496cdb00ceb425c865358dbbda6538d63e0884cb3f665f9d33568b3cb72888",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/AtomicMasterStore.kt",
+      "before": "75362c284894d74187f28bf083caeb7f4ff1a6859a5a019ba975e884350a8125",
+      "after": "d661c9728e976f10ab5185ec62e7b573add6d95ec861d98637f0f3426daffe9a",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/NativeOriginalIntake.kt",
+      "before": "c03a5e460dc165fcc448a642252a13a7ab3785ab716a2cc59e13f64738f17ed6",
+      "after": "e4e8da09e8442fa060dee373a7b65746ac64b1c750786934ff19b5a9201639a4",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeBusinessHistoryJoin.kt",
+      "before": "ac2fa6d5f8fc48d5632ee960e86abbb3350dfc46dccedd43942e2196bea4b134",
+      "after": "c39b593edaaa9f9fd2fd5a9eec7e2aad9475d8aa5c3a3a2297789fd40cba246d",
+      "implementer": "/root/food_financial_restart_delivery",
+      "sourceReviewer": "/root/food_financial_source_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoricalFoodCurrentReservationSources.kt",
+      "before": null,
+      "after": "dd91bbb08d4dded4e3bdac90918bc03818a941521d622b389c070e19fd2de4ab",
+      "implementer": "/root/food_financial_restart_delivery",
+      "sourceReviewer": "/root/food_financial_source_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoricalFoodCurrentState.kt",
+      "before": "dfb9536d468701d948aed8dfd1642ce130f3d950b736639bee540d7872ca6760",
+      "after": "02427046e0f796bc32052df289bc29661b85b71c206723f11ab5e06f249cb8ed",
+      "implementer": "/root/food_financial_restart_delivery",
+      "sourceReviewer": "/root/food_financial_source_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryScanner.kt",
+      "before": "4771447e688b57cf814c2f2271de131239f55dcf1121a6f64f96fccd6a6d5e2d",
+      "after": "f5638b7ffa2ddd3749afd1bcd7ddba4f8ff758098daaf72b5dbb410690424f3d",
+      "implementer": "/root/food_financial_restart_delivery",
+      "sourceReviewer": "/root/food_financial_source_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/Authorization.kt",
+      "before": "20ed06d68e1c8ec2c269b31caa1446e8c070194afd841b7e631c1e3e9d354885",
+      "after": "56fe0184c9912d7c1a335c87dc9a19c274fe3e1c9839171f214dec4d1ff291e0",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/LocalBranchInstallationV2.kt",
+      "before": "4a5889918b49245d85167260f44d0b0cbb603b35664d99074c373a178ab4ddd2",
+      "after": "83391203bd2f9c384ef16d05af500e8f73599ecbbc1cc5fcf9fc6aadc3221f2b",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/domain/sales/src/commonMain/kotlin/com/ukkera/pos/sales/SupplierCashSettlements.kt",
+      "before": null,
+      "after": "ed3a8bd6957ecddcbc3111c2945ff151c343403a5a248158542465d807b38ed6",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalRetailPhysicalContracts.kt",
+      "before": "7fd1621630641fedfa3470d0570d099ae8048f7150e91bc0abc4d428c7a5160d",
+      "after": "88dad2d635f626bc0a2f9316c4e45616bab87a5a64244efa644581f8cdb6aff8",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalSupplierCashController.kt",
+      "before": null,
+      "after": "0803535667e43734b841c5e8408f9d3566bfaad345b2c6a16b3a0f7d4098b959",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowContracts.kt",
+      "before": "ea3f72d8b2bd8a7a47be38ca49964ee49ff4d899bd14852bb2070d0d6ddbe231",
+      "after": "b634ee53a150f21a6d92c40971666b3bd2a9bf5b9631f2ca9d1dd1f23d084714",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/LocalWorkflowController.kt",
+      "before": "28fc9ee2175feeb9366688ce4057f6a93f75b4a0ecb144e3e79c8ab2d44a9532",
+      "after": "092e4ae9ec103c0e91289ed6b10de90c17b827d41b0d657069a616e0ddca012a",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalSupplierCashPanel.kt",
+      "before": null,
+      "after": "46237ab461a004198debfd4dc46d3dca22571694697e8e61846478e9e8898d0a",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    },
+    {
+      "path": "apps/pos/ui/app/src/commonMain/kotlin/com/ukkera/pos/app/ui/LocalWorkflowScreens.kt",
+      "before": "ef6fb466adefd8785fb80ac6980c9826d479fbe98bc6c9d6d27e5b4e3707866a",
+      "after": "3679b9c2c704d8f4916612cf9546aa5c02233f197717962b8e4d96bb82693b07",
+      "implementer": "/root/supplier_settlement_delivery",
+      "sourceReviewer": "/root/supplier_settlement_review",
+      "correction": null
+    }
+  ],
+  "integrationRecords": [
+    {
+      "path": "apps/pos/.workspace/lead-supplier-integration-20261028/revision-001/manifest.json",
+      "sha256": "24dea7284478015ccf11c42dfee7eeec181e6c893e5e7aa22dd62d507a2eff31"
+    },
+    {
+      "path": "apps/pos/.workspace/lead-supplier-integration-20261028/revision-001/integration.json",
+      "sha256": "2a0e75664c76f5875a43d0582c3dbbe3588d65b2b18379008d7aab454e5c5674"
+    },
+    {
+      "path": "apps/pos/.workspace/lead-supplier-compiler-correction-20261028/integration.json",
+      "sha256": "7dc76077f739438f77b272c22bcd9c72613f8e98a26f398daf6f3a9951ab9a2d"
+    },
+    {
+      "path": "apps/pos/.workspace/food-financial-restart-continuation-20261028/seals/revision-001/manifest.json",
+      "sha256": "8dd0589d545f9405cd972a37e5263cf3a211bf18eaab5a2c2db84f82b5012bef"
+    },
+    {
+      "path": "apps/pos/.workspace/lead-food-financial-integration-20261028/integration.json",
+      "sha256": "b344240c679d73164a547133c2f25850636214674aa8b9897ada56a5ad6257bb"
+    }
+  ],
+  "limitations": "Source review and historical regression evidence are not independent application, native, durable restart or RPC acceptance."
+}

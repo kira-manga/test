@@ -1,0 +1,11 @@
+{
+  "id": "NDR-ROOT-ENDORSEMENT-GUARD",
+  "version": "1.0.0",
+  "classification": "Self-authored, NOT independent",
+  "expected": [
+    "Existing old root-domain guard expectations stay unchanged, including all ordinary root/delegation/ledger/unknown/truncated refusals.",
+    "Only exact readmission endorsement and explicit unsigned terminal domains are added through a separate strict decoder: exact new purpose, V4 readmission body, complete canonical proof/consent/approved-head or unsigned-disposition shape and EOF are mandatory. A matching prefix alone is insufficient for either new domain.",
+    "Canonical synthetic complete new messages pass DATA classification; old bodies relabelled as new, missing body, wrong purpose, trailing bytes and unknown new domains refuse STATE_UNCERTAIN. This DATA check is not a current native signer/head proof.",
+    "The unchanged genuine fresh replacement approval scenario must pass through the actual same source/current target/head/key checks, and still create no Master admission effect."
+  ]
+}

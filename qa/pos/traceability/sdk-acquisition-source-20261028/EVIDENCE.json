@@ -1,0 +1,187 @@
+{
+  "schema": "ukkera.sdk-acquisition-source-evidence/v1",
+  "observedAtUtc": "2026-10-28T22:41:45.993421+00:00",
+  "issues": [
+    48,
+    16,
+    2
+  ],
+  "baseCommit": "79ae40844487d1b52dbb86320f1c845d4339887e",
+  "implementation": {
+    "initialProposal": "/root/sdk_resume",
+    "correctionAndIntegration": "/root",
+    "sourceReviewer": "/root/backup_resume",
+    "reviewModel": "gpt-6.1-sol/max",
+    "testDesigner": null,
+    "testExecutor": null
+  },
+  "sourceRecipe": "43ad6f4356e7cdf0c149f9cca5af2bef00e50f012d79a95bf0f49492f90f5bb1",
+  "sdkSourceTarget": "library/p2p-rpc/src/commonMain/kotlin/dev/p2pkit/rpc/ScopedRpcSession.kt",
+  "materialization": {
+    "SDK_qualification": "HELD",
+    "central": "HELD",
+    "duration_seconds": 25.172,
+    "git_files": 4639,
+    "new_full_source_sha256": "3e2680fb678915eed4dfa390f181237588470e766e014d83e6d4c38fbc07f126",
+    "old_source_and_git_unchanged": true,
+    "operation_sha256": "24a0fe86039f89034167c61007315cff772809b0d3320c824c2b027465be5276",
+    "producer": "NOT_RUN",
+    "resourcePauses": [],
+    "resourcePolicy": {
+      "balloonPagesAreNotAvailableMemory": true,
+      "balloonResponse": "ABORT_NO_RESUME",
+      "diskReserveBytes": 4294967296,
+      "maximumPauseSeconds": 30,
+      "memoryReserveBytes": 2147483648
+    },
+    "retained_git_sha256": "2711d4036e8c07cea158140deafa5b04b3b88a0715caf6a64bfd79253f29350e",
+    "schema": "ukkera.fixed-source-copy/v1",
+    "sensitive_RPC": "HELD",
+    "source_files": 2482,
+    "source_recipe": "43ad6f4356e7cdf0c149f9cca5af2bef00e50f012d79a95bf0f49492f90f5bb1",
+    "status": "PASS_SOURCE_MATERIALIZATION_NOT_QUALIFICATION",
+    "written_files": 7121
+  },
+  "integration": {
+    "schema": "ukkera.reviewed-sdk-registration-integration/v1",
+    "lead": "/root",
+    "source_recipe": "43ad6f4356e7cdf0c149f9cca5af2bef00e50f012d79a95bf0f49492f90f5bb1",
+    "files": {
+      "integrations/p2pkit/compile-binding-43ad6f4356e7cdf0c149f9cca5af2bef00e50f012d79a95bf0f49492f90f5bb1.json": {
+        "sha256": "86d5ecfe9c51c63d437f2f4bd5555272624f73902f1e75c067944a6357a49981",
+        "bytes": 703,
+        "mode": 420
+      },
+      "integrations/p2pkit/compile-full-source-roster-43ad6f4356e7cdf0c149f9cca5af2bef00e50f012d79a95bf0f49492f90f5bb1.json": {
+        "sha256": "d3bd93d3e10cf440514bd4c4057c7169459251de05367617a38e0c89430d1f94",
+        "bytes": 556735,
+        "mode": 420
+      },
+      "integrations/p2pkit/compile-source-recipe-43ad6f4356e7cdf0c149f9cca5af2bef00e50f012d79a95bf0f49492f90f5bb1.json": {
+        "sha256": "5ecf646cc28a57a6fe79583cca28eaf74e76cb39ba7308d52d29748a8b42b5aa",
+        "bytes": 151480,
+        "mode": 420
+      },
+      "integrations/p2pkit/patches/sdk-scoped-acquisition-error-custody-43ad6f4356e7cdf0c149f9cca5af2bef00e50f012d79a95bf0f49492f90f5bb1.json": {
+        "sha256": "d95cd4594553f11cbc711ca0f25ecd47daa76b215429a764edf6ca9558566080",
+        "bytes": 2992,
+        "mode": 420
+      },
+      "integrations/p2pkit/patches/sdk-scoped-acquisition-error-custody-43ad6f4356e7cdf0c149f9cca5af2bef00e50f012d79a95bf0f49492f90f5bb1.patch": {
+        "sha256": "1287abd243e14f7007fcdb90e72485806080f310886a41b76d973872d8c78984",
+        "bytes": 2199,
+        "mode": 420
+      },
+      "tools/local_only_guard.gradle": {
+        "sha256": "2bd92b45e117ba85384617337bbb7658f71d4dd03c693390db8f9af6bdc1a086",
+        "bytes": 36293,
+        "mode": 384
+      },
+      "tools/p2pkit_compile_binding.py": {
+        "sha256": "6257d32a11e26e942fb4037c752056d0f93b63e2c60161ee363bc66bcc1379cb",
+        "bytes": 115759,
+        "mode": 493
+      },
+      "tools/p2pkit_observer_support.gradle": {
+        "sha256": "6aa28171d0afee057e523655d075aefb7b7fa9d89abbd4652db01b90fe851c74",
+        "bytes": 21904,
+        "mode": 420
+      },
+      "tools/p2pkit_prepare.py": {
+        "sha256": "a5924ca519a1e9235b268398f8ce9c38b898ca3e63f7aedb94c0734be29a732c",
+        "bytes": 38648,
+        "mode": 493
+      }
+    },
+    "materialization_result_sha256": "fded3c0902da76cfd80683bbfdd0a5a94c24b117afe239da166044690dcf60fc",
+    "python_syntax": "PASS",
+    "json_parse": "PASS",
+    "instrumentation_pins": "MATCH",
+    "actual_binding_status": "UNBOUND_NOT_EXECUTED_NOT_A_LOCAL_PRODUCTION_DEPENDENCY",
+    "actual_holds": {
+      "sensitiveRpc": "HELD",
+      "sdkQualification": "HELD",
+      "wholeProjectLockApiDependencySignatureReview": "REQUIRED_NOT_GRANTED",
+      "strictPublicSdkOverlayExecution": "REQUIRED_NOT_GRANTED",
+      "nativeDisclosurePlatformServiceQualification": "REQUIRED_NOT_GRANTED"
+    },
+    "materialized_registration": null,
+    "actual_receipts": {
+      "inputs": null,
+      "producer": null,
+      "repository": null,
+      "resolved": null,
+      "source": null
+    },
+    "SDK_producer": "NOT_RUN_AT_INTEGRATION",
+    "behavioral_verification": "NOT_RUN"
+  },
+  "reviewLimits": [
+    "SDK semantic delta received actual separate source review.",
+    "Final materializer was corrected after three reviewer findings; follow-up failed at provider token-rate limit. Lead-reviewed corrections only, not peer-approved final script.",
+    "Original SDK helper also failed twice at provider token-rate limit.",
+    "No new behavioral tests, independent acceptance, SDK producer/resolver or native/RPC qualification executed at this checkpoint."
+  ],
+  "preservedFailures": [
+    "Initial inert proposal builder KeyError: changed file absent from normalized 644-input subset; full source includes it. Failed before source writes.",
+    "Consumed d2 producer 83629f948e944789a93bcfe419bc512d HOST_MEMORY_RESERVE under historical 6-GiB policy."
+  ],
+  "requirements": {
+    "wholeAcceptancePasses": 0,
+    "localApplicableNotRun": 318,
+    "centralOnlyDeferredNotPass": 7,
+    "fullRows": 325
+  },
+  "references": {
+    "proposal-inputs.json": {
+      "localPath": "apps/pos/.workspace/sdk-acquisition-custody-20261028/proposal-inputs.json",
+      "sha256": "e93a94b7fc755d930141c0f31e972523fac94c5ee60ecede071fa7db326cc2b7",
+      "bytes": 12282
+    },
+    "SOURCE-REVIEW.json": {
+      "localPath": "apps/pos/.workspace/sdk-acquisition-custody-20261028/SOURCE-REVIEW.json",
+      "sha256": "8fcfd57029eb494ff71a82b9d9de1e11ece798e48d047a3bd39de3aea8511007",
+      "bytes": 1220
+    },
+    "sdk-source.patch": {
+      "localPath": "apps/pos/.workspace/sdk-acquisition-custody-20261028/sdk-source.patch",
+      "sha256": "1287abd243e14f7007fcdb90e72485806080f310886a41b76d973872d8c78984",
+      "bytes": 2199
+    },
+    "sdk-source-delta.json": {
+      "localPath": "apps/pos/.workspace/sdk-acquisition-custody-20261028/sdk-source-delta.json",
+      "sha256": "d95cd4594553f11cbc711ca0f25ecd47daa76b215429a764edf6ca9558566080",
+      "bytes": 2992
+    },
+    "MATERIALIZER-REVIEW-HISTORY.json": {
+      "localPath": "apps/pos/.workspace/sdk-acquisition-custody-20261028/MATERIALIZER-REVIEW-HISTORY.json",
+      "sha256": "c3e87294ef3b4e487637fb798f342f5db38da421666040fb60d94fd237dafe15",
+      "bytes": 895
+    },
+    "LEAD-COPY-DISPOSITION.json": {
+      "localPath": "apps/pos/.workspace/sdk-acquisition-custody-20261028/LEAD-COPY-DISPOSITION.json",
+      "sha256": "50a5bc92812a6e5b25296ee4711431356a7e75dcab006cabd30951ca669c18df",
+      "bytes": 846
+    },
+    "materialize-source-once.py": {
+      "localPath": "apps/pos/.workspace/sdk-acquisition-custody-20261028/materialize-source-once.py",
+      "sha256": "a0e0f5d46d0bf58caa96ce6ca2edd8169d1c4c6a967db8840fae559254cd3493",
+      "bytes": 21205
+    },
+    "MATERIALIZATION-OPERATION.json": {
+      "localPath": "apps/pos/.workspace/sdk-acquisition-custody-20261028/MATERIALIZATION-OPERATION.json",
+      "sha256": "24a0fe86039f89034167c61007315cff772809b0d3320c824c2b027465be5276",
+      "bytes": 3885
+    },
+    "MATERIALIZATION-RESULT.json": {
+      "localPath": "apps/pos/.workspace/sdk-acquisition-custody-20261028/MATERIALIZATION-RESULT.json",
+      "sha256": "fded3c0902da76cfd80683bbfdd0a5a94c24b117afe239da166044690dcf60fc",
+      "bytes": 11161
+    },
+    "REGISTRATION-INTEGRATION.json": {
+      "localPath": "apps/pos/.workspace/sdk-acquisition-custody-20261028/REGISTRATION-INTEGRATION.json",
+      "sha256": "fbceabd7c04c2129b8d3f8c891c2ac9a81b084e9a14acddcead6b4bb57347b8a",
+      "bytes": 3006
+    }
+  }
+}

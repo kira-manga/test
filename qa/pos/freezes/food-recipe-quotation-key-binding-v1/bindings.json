@@ -1,0 +1,304 @@
+{
+  "format_version": 1,
+  "freeze_id": "food-recipe-quotation-key-binding-v1",
+  "record_status": "NOT_RUN",
+  "execution_binding_status": "UNBOUND",
+  "parent_freeze_id": "food-recipe-quotation-v1",
+  "parent_frozen_content_sha256": "787d3fd17389cbf6beec2192fe0fc5b9ce19397a7bb526c7eb5bd6403c6da2a9",
+  "authority": "FOOD-RECIPE-QUOTATION-KEY-IDENTITIES.md public type clarification plus unchanged parent requirement/behavior inputs; no implementation observations",
+  "prior_gap": {
+    "record_status": "NOT_RUN",
+    "execution_binding_status": "UNBOUND",
+    "status": "UNBOUND",
+    "description": "Parent route-key labels had no executable DomainId UUID mapping; FRQ-010 also stated labels as literal field values. No prior run or pass is created."
+  },
+  "aliases": [
+    {
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "role_label": "hot.main",
+      "public_type": "DomainId",
+      "uuid": "01000000-0000-0000-0000-000000000001",
+      "authority": "synthetic identity only"
+    },
+    {
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "role_label": "drink.bar",
+      "public_type": "DomainId",
+      "uuid": "01000000-0000-0000-0000-000000000002",
+      "authority": "synthetic identity only"
+    },
+    {
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "role_label": "aux.key.3",
+      "public_type": "DomainId",
+      "uuid": "01000000-0000-0000-0000-000000000003",
+      "authority": "synthetic identity only"
+    },
+    {
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "role_label": "aux.key.4",
+      "public_type": "DomainId",
+      "uuid": "01000000-0000-0000-0000-000000000004",
+      "authority": "synthetic identity only"
+    },
+    {
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "role_label": "aux.key.5",
+      "public_type": "DomainId",
+      "uuid": "01000000-0000-0000-0000-000000000005",
+      "authority": "synthetic identity only"
+    },
+    {
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "role_label": "replacement.route",
+      "public_type": "DomainId",
+      "uuid": "01000000-0000-0000-0000-000000000099",
+      "authority": "synthetic identity only"
+    }
+  ],
+  "base_ordered_runtime_identity_expectation": {
+    "public_type": "List<DomainId>",
+    "ordered_uuid_values": [
+      "01000000-0000-0000-0000-000000000001",
+      "01000000-0000-0000-0000-000000000002"
+    ]
+  },
+  "field_binding_corrections": [
+    {
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "binding_id": "FRQK-001",
+      "parent_fixture_path": "/shape_quote/route_keys",
+      "prior_literal_values": [
+        "hot.main",
+        "drink.bar"
+      ],
+      "corrected_runtime_values": {
+        "public_type": "List<DomainId>",
+        "ordered_uuid_values": [
+          "01000000-0000-0000-0000-000000000001",
+          "01000000-0000-0000-0000-000000000002"
+        ]
+      },
+      "affected_subassertions": [
+        "FRQ-002 exact route-key value/order/round trip",
+        "FRQ-009 immutable route-key facts",
+        "shared PUBLIC constructor baseline route-key field binding"
+      ]
+    },
+    {
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "binding_id": "FRQK-002",
+      "parent_fixture_path": "/authentic_source/signed_route_keys",
+      "prior_literal_values": [
+        "hot.main",
+        "drink.bar"
+      ],
+      "corrected_runtime_values": {
+        "public_type": "List<DomainId>",
+        "ordered_uuid_values": [
+          "01000000-0000-0000-0000-000000000001",
+          "01000000-0000-0000-0000-000000000002"
+        ]
+      },
+      "affected_subassertions": [
+        "FRQ-010 exact signed route-key identity/order",
+        "all shared authentic-source route-key fact and immutability subassertions"
+      ],
+      "authentic_fixture_requirement": "Normal genuine signed recipe choice must contain these typed identities in this order; labels/UUIDs cannot establish signing trust or installed authority."
+    },
+    {
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "binding_id": "FRQK-003",
+      "parent_fixture_path": "/ordered_portions/caller_mutations_after_prepare/route_keys",
+      "prior_literal_values": [
+        "replacement.route"
+      ],
+      "corrected_runtime_values": {
+        "public_type": "List<DomainId>",
+        "ordered_uuid_values": [
+          "01000000-0000-0000-0000-000000000099"
+        ]
+      },
+      "affected_subassertions": [
+        "FRQ-015 route-key caller mutation binding"
+      ],
+      "expected_immutable_original_values": {
+        "public_type": "List<DomainId>",
+        "ordered_uuid_values": [
+          "01000000-0000-0000-0000-000000000001",
+          "01000000-0000-0000-0000-000000000002"
+        ]
+      },
+      "prohibited_captured_identity": "01000000-0000-0000-0000-000000000099"
+    }
+  ],
+  "cardinality_and_duplicate_bindings": [
+    {
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "parent_case_id": "FRQ-006",
+      "parent_variant_id": "route_keys-count-1",
+      "runtime_values": {
+        "public_type": "List<DomainId>",
+        "ordered_uuid_values": [
+          "01000000-0000-0000-0000-000000000001"
+        ]
+      },
+      "expected_result": "ACCEPT",
+      "other_inputs": "unchanged parent otherwise-valid fixture"
+    },
+    {
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "parent_case_id": "FRQ-006",
+      "parent_variant_id": "route_keys-count-4",
+      "runtime_values": {
+        "public_type": "List<DomainId>",
+        "ordered_uuid_values": [
+          "01000000-0000-0000-0000-000000000001",
+          "01000000-0000-0000-0000-000000000002",
+          "01000000-0000-0000-0000-000000000003",
+          "01000000-0000-0000-0000-000000000004"
+        ]
+      },
+      "expected_result": "ACCEPT",
+      "other_inputs": "unchanged parent otherwise-valid fixture"
+    },
+    {
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "parent_case_id": "FRQ-006",
+      "parent_variant_id": "route_keys-count-0",
+      "runtime_values": {
+        "public_type": "List<DomainId>",
+        "ordered_uuid_values": []
+      },
+      "expected_result": "REJECT",
+      "other_inputs": "unchanged parent otherwise-valid fixture"
+    },
+    {
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "parent_case_id": "FRQ-006",
+      "parent_variant_id": "route_keys-count-5",
+      "runtime_values": {
+        "public_type": "List<DomainId>",
+        "ordered_uuid_values": [
+          "01000000-0000-0000-0000-000000000001",
+          "01000000-0000-0000-0000-000000000002",
+          "01000000-0000-0000-0000-000000000003",
+          "01000000-0000-0000-0000-000000000004",
+          "01000000-0000-0000-0000-000000000005"
+        ]
+      },
+      "expected_result": "REJECT",
+      "other_inputs": "unchanged parent otherwise-valid fixture"
+    },
+    {
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "parent_case_id": "FRQ-006",
+      "parent_variant_id": "duplicate-route_keys",
+      "runtime_values": {
+        "public_type": "List<DomainId>",
+        "ordered_uuid_values": [
+          "01000000-0000-0000-0000-000000000001",
+          "01000000-0000-0000-0000-000000000001"
+        ]
+      },
+      "expected_result": "REJECT",
+      "other_inputs": "unchanged parent otherwise-valid fixture"
+    }
+  ],
+  "separately_versioned_exact_subassertion_corrections": [
+    {
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "correction_id": "FRQK-C001",
+      "parent_case_id": "FRQ-010",
+      "superseded_subassertion": "ordered signed route keys [hot.main,drink.bar] as literal runtime field values",
+      "corrected_expected_result": "ordered existing DomainId UUID identities, exactly as listed below",
+      "runtime_expected": {
+        "public_type": "List<DomainId>",
+        "ordered_uuid_values": [
+          "01000000-0000-0000-0000-000000000001",
+          "01000000-0000-0000-0000-000000000002"
+        ]
+      },
+      "unchanged_remainder": "Non-null authentic preparation, absent route/warehouse/station/execution acceptance, recipe/publication/SKU/quantity/text facts, scope/recovery resources, effective unit 11000, payable 22000, zero effects and no Send/BeginCollection capability."
+    },
+    {
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "correction_id": "FRQK-C002",
+      "parent_case_id": "FRQ-002",
+      "superseded_subassertion": "parent shape fixture route-key literal field values through exact serialization round trip",
+      "runtime_expected": {
+        "public_type": "List<DomainId>",
+        "ordered_uuid_values": [
+          "01000000-0000-0000-0000-000000000001",
+          "01000000-0000-0000-0000-000000000002"
+        ]
+      },
+      "unchanged_remainder": "Exact round trip of every other fact; route-key order preserved; no execution/payment fields or authority."
+    },
+    {
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "correction_id": "FRQK-C003",
+      "parent_case_ids": [
+        "FRQ-009",
+        "FRQ-015"
+      ],
+      "superseded_subassertion": "immutable route-key source/caller lists instantiated from unmapped role labels",
+      "runtime_expected": {
+        "public_type": "List<DomainId>",
+        "ordered_uuid_values": [
+          "01000000-0000-0000-0000-000000000001",
+          "01000000-0000-0000-0000-000000000002"
+        ]
+      },
+      "mutation_runtime_values": {
+        "public_type": "List<DomainId>",
+        "ordered_uuid_values": [
+          "01000000-0000-0000-0000-000000000099"
+        ]
+      },
+      "unchanged_remainder": "Captured original collections/facts and existing prices remain immutable; mutation/reordering cannot change original identity order; no loan reread or new authority."
+    },
+    {
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "correction_id": "FRQK-C004",
+      "parent_case_id": "FRQ-006",
+      "superseded_subassertion": "unspecified executable route-key identity generator for only the five route-key cardinality/duplicate variants",
+      "binding_reference": "cardinality_and_duplicate_bindings",
+      "unchanged_remainder": "ACCEPT/REJECT, uniqueness, count and retained order; all ingredient/modifier/reference cases unchanged."
+    }
+  ],
+  "supplement_sufficiency": {
+    "for_route_key_gap": true,
+    "separate_full_case_copy_required": false,
+    "reason": "The binding mappings and separately versioned exact literal subassertions are complete for this type clarification; parent remains immutable and unrun.",
+    "other_parent_bindings": "UNBOUND as before; no authentic source, native, legacy original or quantity-unit authority supplied."
+  },
+  "unchanged_oracles": [
+    "all four quotation identity vectors and their route-free seed",
+    "every quantity/revision/dimension/arithmetic result",
+    "all prices/tax/selection/note/provenance expectations",
+    "all other ID fields and publication-reference facts",
+    "signature/current source/membership authority and null-versus-thrown failures",
+    "immutable capture and zero business effects",
+    "Master authorization, absent fulfillment capabilities and unchanged existing routed formats/profiles/original/history behavior"
+  ],
+  "execution_results": null
+}

@@ -1,0 +1,18 @@
+{
+  "source_revision": "1bc40ebaadd56639c0378b9f19b848934358c3ff",
+  "review_kind": "IMPLEMENTER_SELF_REVIEW_NOT_INDEPENDENT",
+  "scope": [
+    "StockFrameWriterV2.text",
+    "StockFrameReaderV2.text"
+  ],
+  "findings": [],
+  "checks_by_source": [
+    "Writer refuses NUL before encoding, as before. Only code units <=127 use direct conversion; these map one-to-one to existing canonical UTF8 bytes.",
+    "Every nonASCII code unit uses the original strict encoder, including surrogate validation. Byte-length limits still use the original bytes(value, maximum) method.",
+    "Reader obtains bytes through the original length/bounds/cursor method before conversion. Only signed bytes >=0 use direct scalar mapping, covering exactly ASCII 0..127.",
+    "Any high-bit byte uses the original strict decoder; malformed UTF8, overlong forms and incomplete multibyte sequences are not routed to the ASCII branch.",
+    "Reader NUL refusal remains after decoding. Empty values and ASCII controls retain their previous behavior; downstream field validators still execute.",
+    "No normalization, frame tags, formats, hashes, authority, custody, frozen tests/executor or original unsplit shared30000-ms native work budget changes."
+  ],
+  "limits": "Mathematical/source review plus inherited regression checks; no independent UTF8 golden/negative qualification, native outcome or exit-cause proof. Required independent review remains open."
+}

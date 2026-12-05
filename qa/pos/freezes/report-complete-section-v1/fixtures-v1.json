@@ -1,0 +1,558 @@
+{
+  "schema": "requirements-only-semantic-fixtures/v1",
+  "designVersion": "RE32-DESIGN-v1",
+  "status": "FROZEN_NOT_RUN",
+  "identity": {
+    "exportId": "40000000-0000-4000-8000-000000000032",
+    "nativeReceiptId": "60000000-0000-4000-8000-000000000032",
+    "beginOperationId": "50000000-0000-4000-8000-000000000001",
+    "initialFinishOperationId": "50000000-0000-4000-8000-000000000002",
+    "recoveredPublishedFinishOperationId": "50000000-0000-4000-8000-000000000003",
+    "actorId": "20000000-0000-4000-8000-000000000001"
+  },
+  "resetRule": "Independent isolated synthetic reset before each variant; identities are not reused against an unreset production branch.",
+  "scope": {
+    "companyId": "10000000-0000-4000-8000-000000000001",
+    "branchId": "11000000-0000-4000-8000-000000000001",
+    "otherBranchId": "11000000-0000-4000-8000-000000000002",
+    "otherCompanyId": "10000000-0000-4000-8000-000000000002",
+    "otherActorId": "20000000-0000-4000-8000-000000000002",
+    "section": "SAFE_TRANSFERS",
+    "excludedSections": [
+      "CASH_SESSIONS",
+      "COLLECTIONS",
+      "PAID_SALES",
+      "ACCEPTED_RETURNS"
+    ],
+    "sessionLabel": "S1-current-enabled-original-actor-no-real-token",
+    "masterInstanceLabel": "M1-current-active-master",
+    "connectionLifetimeLabel": "CN1",
+    "authorityEpoch": "4",
+    "grantedCapabilities": [
+      "BRANCH_REPORT/PERFORM",
+      "BRANCH_REPORT/EXPORT"
+    ],
+    "nativeDestinations": [
+      "DESKTOP_LOCAL_FILE",
+      "ANDROID_LOCAL_DOCUMENT"
+    ]
+  },
+  "cuts": {
+    "displayedRevision": "7008",
+    "postBeginSourceRevision_R_B": "7009",
+    "changedRevision_R_NEW": "7010",
+    "observedAtFixture": "2026-10-30T12:00:00Z",
+    "productionBindingRule": "R_B is the actual observed authoritative cut after Begin. Exact common numeric values are fixtures, not a claim about global increments. All source/confirmation equality assertions bind to that actual cut. Logical audit revision0..2 is separate."
+  },
+  "F12": {
+    "semanticBusinessSetup": "Twelve actual coherent safe-custody transfers, sending and receiving records present, receiver acknowledgement absent; no invented sale/payment/refund.",
+    "displayedQuery": {
+      "section": "SAFE_TRANSFERS",
+      "after": "30000000-0000-4000-8000-000000000006",
+      "limit": 5,
+      "delivery": "VIEW"
+    },
+    "exportQuery": {
+      "section": "SAFE_TRANSFERS",
+      "after": "30000000-0000-4000-8000-000000000006",
+      "limit": 5,
+      "delivery": "EXPORT"
+    },
+    "sourceRows": [
+      {
+        "key": "30000000-0000-4000-8000-000000000001",
+        "logicalRevision": "1",
+        "transferAmount": {
+          "currency": "EGP",
+          "minor": "100"
+        },
+        "businessState": "actual posted safe transfer; receiver acknowledgement absent",
+        "acknowledgementPendingCount": 1
+      },
+      {
+        "key": "30000000-0000-4000-8000-000000000002",
+        "logicalRevision": "1",
+        "transferAmount": {
+          "currency": "EGP",
+          "minor": "200"
+        },
+        "businessState": "actual posted safe transfer; receiver acknowledgement absent",
+        "acknowledgementPendingCount": 1
+      },
+      {
+        "key": "30000000-0000-4000-8000-000000000003",
+        "logicalRevision": "1",
+        "transferAmount": {
+          "currency": "EGP",
+          "minor": "300"
+        },
+        "businessState": "actual posted safe transfer; receiver acknowledgement absent",
+        "acknowledgementPendingCount": 1
+      },
+      {
+        "key": "30000000-0000-4000-8000-000000000004",
+        "logicalRevision": "1",
+        "transferAmount": {
+          "currency": "EGP",
+          "minor": "400"
+        },
+        "businessState": "actual posted safe transfer; receiver acknowledgement absent",
+        "acknowledgementPendingCount": 1
+      },
+      {
+        "key": "30000000-0000-4000-8000-000000000005",
+        "logicalRevision": "1",
+        "transferAmount": {
+          "currency": "EGP",
+          "minor": "500"
+        },
+        "businessState": "actual posted safe transfer; receiver acknowledgement absent",
+        "acknowledgementPendingCount": 1
+      },
+      {
+        "key": "30000000-0000-4000-8000-000000000006",
+        "logicalRevision": "1",
+        "transferAmount": {
+          "currency": "EGP",
+          "minor": "600"
+        },
+        "businessState": "actual posted safe transfer; receiver acknowledgement absent",
+        "acknowledgementPendingCount": 1
+      },
+      {
+        "key": "30000000-0000-4000-8000-000000000007",
+        "logicalRevision": "1",
+        "transferAmount": {
+          "currency": "EGP",
+          "minor": "700"
+        },
+        "businessState": "actual posted safe transfer; receiver acknowledgement absent",
+        "acknowledgementPendingCount": 1
+      },
+      {
+        "key": "30000000-0000-4000-8000-000000000008",
+        "logicalRevision": "1",
+        "transferAmount": {
+          "currency": "EGP",
+          "minor": "800"
+        },
+        "businessState": "actual posted safe transfer; receiver acknowledgement absent",
+        "acknowledgementPendingCount": 1
+      },
+      {
+        "key": "30000000-0000-4000-8000-000000000009",
+        "logicalRevision": "1",
+        "transferAmount": {
+          "currency": "EGP",
+          "minor": "900"
+        },
+        "businessState": "actual posted safe transfer; receiver acknowledgement absent",
+        "acknowledgementPendingCount": 1
+      },
+      {
+        "key": "30000000-0000-4000-8000-000000000010",
+        "logicalRevision": "1",
+        "transferAmount": {
+          "currency": "EGP",
+          "minor": "1000"
+        },
+        "businessState": "actual posted safe transfer; receiver acknowledgement absent",
+        "acknowledgementPendingCount": 1
+      },
+      {
+        "key": "30000000-0000-4000-8000-000000000011",
+        "logicalRevision": "1",
+        "transferAmount": {
+          "currency": "EGP",
+          "minor": "1100"
+        },
+        "businessState": "actual posted safe transfer; receiver acknowledgement absent",
+        "acknowledgementPendingCount": 1
+      },
+      {
+        "key": "30000000-0000-4000-8000-000000000012",
+        "logicalRevision": "1",
+        "transferAmount": {
+          "currency": "EGP",
+          "minor": "1200"
+        },
+        "businessState": "actual posted safe transfer; receiver acknowledgement absent",
+        "acknowledgementPendingCount": 1
+      }
+    ],
+    "normalizedSemanticFieldNotice": "key, businessState and transferAmount are fixture descriptors, not invented wire/CSV field names. Public literal metric/status bindings remain unresolved.",
+    "expectedLedgerMinorTotal": "7800",
+    "legacyPages": [
+      {
+        "after": "30000000-0000-4000-8000-000000000006",
+        "limit": 5,
+        "rowKeys": [
+          "30000000-0000-4000-8000-000000000007",
+          "30000000-0000-4000-8000-000000000008",
+          "30000000-0000-4000-8000-000000000009",
+          "30000000-0000-4000-8000-000000000010",
+          "30000000-0000-4000-8000-000000000011"
+        ],
+        "nextAfter": "30000000-0000-4000-8000-000000000011"
+      },
+      {
+        "after": "30000000-0000-4000-8000-000000000011",
+        "limit": 5,
+        "rowKeys": [
+          "30000000-0000-4000-8000-000000000012"
+        ],
+        "nextAfter": null
+      }
+    ],
+    "completePages": [
+      {
+        "after": null,
+        "limit": 5,
+        "rowKeys": [
+          "30000000-0000-4000-8000-000000000001",
+          "30000000-0000-4000-8000-000000000002",
+          "30000000-0000-4000-8000-000000000003",
+          "30000000-0000-4000-8000-000000000004",
+          "30000000-0000-4000-8000-000000000005"
+        ],
+        "nextAfter": "30000000-0000-4000-8000-000000000005",
+        "branchRevision": "7009"
+      },
+      {
+        "after": "30000000-0000-4000-8000-000000000005",
+        "limit": 5,
+        "rowKeys": [
+          "30000000-0000-4000-8000-000000000006",
+          "30000000-0000-4000-8000-000000000007",
+          "30000000-0000-4000-8000-000000000008",
+          "30000000-0000-4000-8000-000000000009",
+          "30000000-0000-4000-8000-000000000010"
+        ],
+        "nextAfter": "30000000-0000-4000-8000-000000000010",
+        "branchRevision": "7009"
+      },
+      {
+        "after": "30000000-0000-4000-8000-000000000010",
+        "limit": 5,
+        "rowKeys": [
+          "30000000-0000-4000-8000-000000000011",
+          "30000000-0000-4000-8000-000000000012"
+        ],
+        "nextAfter": null,
+        "branchRevision": "7009"
+      }
+    ],
+    "confirmation": {
+      "delivery": "EXPORT",
+      "branchRevision": "7009",
+      "currentActor": true,
+      "currentMasterConnection": true,
+      "appendedDataRowCount": 0
+    },
+    "excludedSourceKeys": [
+      {
+        "branch": "otherBranch",
+        "section": "SAFE_TRANSFERS",
+        "key": "90000000-0000-4000-8000-000000000001"
+      },
+      {
+        "branch": "currentBranch",
+        "section": "PAID_SALES",
+        "key": "90000000-0000-4000-8000-000000000002"
+      },
+      {
+        "company": "otherCompany",
+        "section": "SAFE_TRANSFERS",
+        "key": "90000000-0000-4000-8000-000000000003"
+      }
+    ]
+  },
+  "F0": {
+    "section": "SAFE_TRANSFERS",
+    "sourceRows": [],
+    "page": {
+      "after": null,
+      "limit": 5,
+      "rowKeys": [],
+      "nextAfter": null,
+      "delivery": "EXPORT",
+      "branchRevision": "7009"
+    },
+    "requiresSeparateConfirmation": true,
+    "expectedBusinessDocumentCount": 0,
+    "expectedMetadataPreserved": true
+  },
+  "badCursors": {
+    "malformed": "not-a-domain-id",
+    "repeatedAfterSecondPage": "30000000-0000-4000-8000-000000000005",
+    "backwardAfterSecondPage": "30000000-0000-4000-8000-000000000004",
+    "cyclicNextSequence": [
+      "30000000-0000-4000-8000-000000000005",
+      "30000000-0000-4000-8000-000000000010",
+      "30000000-0000-4000-8000-000000000005"
+    ],
+    "expiredReadCode": "CURSOR_EXPIRED",
+    "expectedDestinationPublications": 0,
+    "expectedCompleteMarkers": 0,
+    "arbitraryValidUnissuedUUIDRejection": "NOT_ASSUMED"
+  },
+  "pageBudgets": {
+    "maxDataPages": 128,
+    "confirmationCountsAgainstDataPageBudget": false,
+    "publicPerPageQueryLimit": 1,
+    "rowIdRule": "30000000-0000-4000-8000- plus 12 zero-padded decimal digits for i (all canonical UUID hex characters)",
+    "F128": {
+      "rowCount": 128,
+      "dataPages": 128,
+      "lastDataPageTerminal": true,
+      "confirmationReadsSeparate": true,
+      "expectedKeys": [
+        "30000000-0000-4000-8000-000000000001",
+        "30000000-0000-4000-8000-000000000002",
+        "30000000-0000-4000-8000-000000000003",
+        "30000000-0000-4000-8000-000000000004",
+        "30000000-0000-4000-8000-000000000005",
+        "30000000-0000-4000-8000-000000000006",
+        "30000000-0000-4000-8000-000000000007",
+        "30000000-0000-4000-8000-000000000008",
+        "30000000-0000-4000-8000-000000000009",
+        "30000000-0000-4000-8000-000000000010",
+        "30000000-0000-4000-8000-000000000011",
+        "30000000-0000-4000-8000-000000000012",
+        "30000000-0000-4000-8000-000000000013",
+        "30000000-0000-4000-8000-000000000014",
+        "30000000-0000-4000-8000-000000000015",
+        "30000000-0000-4000-8000-000000000016",
+        "30000000-0000-4000-8000-000000000017",
+        "30000000-0000-4000-8000-000000000018",
+        "30000000-0000-4000-8000-000000000019",
+        "30000000-0000-4000-8000-000000000020",
+        "30000000-0000-4000-8000-000000000021",
+        "30000000-0000-4000-8000-000000000022",
+        "30000000-0000-4000-8000-000000000023",
+        "30000000-0000-4000-8000-000000000024",
+        "30000000-0000-4000-8000-000000000025",
+        "30000000-0000-4000-8000-000000000026",
+        "30000000-0000-4000-8000-000000000027",
+        "30000000-0000-4000-8000-000000000028",
+        "30000000-0000-4000-8000-000000000029",
+        "30000000-0000-4000-8000-000000000030",
+        "30000000-0000-4000-8000-000000000031",
+        "30000000-0000-4000-8000-000000000032",
+        "30000000-0000-4000-8000-000000000033",
+        "30000000-0000-4000-8000-000000000034",
+        "30000000-0000-4000-8000-000000000035",
+        "30000000-0000-4000-8000-000000000036",
+        "30000000-0000-4000-8000-000000000037",
+        "30000000-0000-4000-8000-000000000038",
+        "30000000-0000-4000-8000-000000000039",
+        "30000000-0000-4000-8000-000000000040",
+        "30000000-0000-4000-8000-000000000041",
+        "30000000-0000-4000-8000-000000000042",
+        "30000000-0000-4000-8000-000000000043",
+        "30000000-0000-4000-8000-000000000044",
+        "30000000-0000-4000-8000-000000000045",
+        "30000000-0000-4000-8000-000000000046",
+        "30000000-0000-4000-8000-000000000047",
+        "30000000-0000-4000-8000-000000000048",
+        "30000000-0000-4000-8000-000000000049",
+        "30000000-0000-4000-8000-000000000050",
+        "30000000-0000-4000-8000-000000000051",
+        "30000000-0000-4000-8000-000000000052",
+        "30000000-0000-4000-8000-000000000053",
+        "30000000-0000-4000-8000-000000000054",
+        "30000000-0000-4000-8000-000000000055",
+        "30000000-0000-4000-8000-000000000056",
+        "30000000-0000-4000-8000-000000000057",
+        "30000000-0000-4000-8000-000000000058",
+        "30000000-0000-4000-8000-000000000059",
+        "30000000-0000-4000-8000-000000000060",
+        "30000000-0000-4000-8000-000000000061",
+        "30000000-0000-4000-8000-000000000062",
+        "30000000-0000-4000-8000-000000000063",
+        "30000000-0000-4000-8000-000000000064",
+        "30000000-0000-4000-8000-000000000065",
+        "30000000-0000-4000-8000-000000000066",
+        "30000000-0000-4000-8000-000000000067",
+        "30000000-0000-4000-8000-000000000068",
+        "30000000-0000-4000-8000-000000000069",
+        "30000000-0000-4000-8000-000000000070",
+        "30000000-0000-4000-8000-000000000071",
+        "30000000-0000-4000-8000-000000000072",
+        "30000000-0000-4000-8000-000000000073",
+        "30000000-0000-4000-8000-000000000074",
+        "30000000-0000-4000-8000-000000000075",
+        "30000000-0000-4000-8000-000000000076",
+        "30000000-0000-4000-8000-000000000077",
+        "30000000-0000-4000-8000-000000000078",
+        "30000000-0000-4000-8000-000000000079",
+        "30000000-0000-4000-8000-000000000080",
+        "30000000-0000-4000-8000-000000000081",
+        "30000000-0000-4000-8000-000000000082",
+        "30000000-0000-4000-8000-000000000083",
+        "30000000-0000-4000-8000-000000000084",
+        "30000000-0000-4000-8000-000000000085",
+        "30000000-0000-4000-8000-000000000086",
+        "30000000-0000-4000-8000-000000000087",
+        "30000000-0000-4000-8000-000000000088",
+        "30000000-0000-4000-8000-000000000089",
+        "30000000-0000-4000-8000-000000000090",
+        "30000000-0000-4000-8000-000000000091",
+        "30000000-0000-4000-8000-000000000092",
+        "30000000-0000-4000-8000-000000000093",
+        "30000000-0000-4000-8000-000000000094",
+        "30000000-0000-4000-8000-000000000095",
+        "30000000-0000-4000-8000-000000000096",
+        "30000000-0000-4000-8000-000000000097",
+        "30000000-0000-4000-8000-000000000098",
+        "30000000-0000-4000-8000-000000000099",
+        "30000000-0000-4000-8000-000000000100",
+        "30000000-0000-4000-8000-000000000101",
+        "30000000-0000-4000-8000-000000000102",
+        "30000000-0000-4000-8000-000000000103",
+        "30000000-0000-4000-8000-000000000104",
+        "30000000-0000-4000-8000-000000000105",
+        "30000000-0000-4000-8000-000000000106",
+        "30000000-0000-4000-8000-000000000107",
+        "30000000-0000-4000-8000-000000000108",
+        "30000000-0000-4000-8000-000000000109",
+        "30000000-0000-4000-8000-000000000110",
+        "30000000-0000-4000-8000-000000000111",
+        "30000000-0000-4000-8000-000000000112",
+        "30000000-0000-4000-8000-000000000113",
+        "30000000-0000-4000-8000-000000000114",
+        "30000000-0000-4000-8000-000000000115",
+        "30000000-0000-4000-8000-000000000116",
+        "30000000-0000-4000-8000-000000000117",
+        "30000000-0000-4000-8000-000000000118",
+        "30000000-0000-4000-8000-000000000119",
+        "30000000-0000-4000-8000-000000000120",
+        "30000000-0000-4000-8000-000000000121",
+        "30000000-0000-4000-8000-000000000122",
+        "30000000-0000-4000-8000-000000000123",
+        "30000000-0000-4000-8000-000000000124",
+        "30000000-0000-4000-8000-000000000125",
+        "30000000-0000-4000-8000-000000000126",
+        "30000000-0000-4000-8000-000000000127",
+        "30000000-0000-4000-8000-000000000128"
+      ],
+      "validProductionFinalBytesMustBeAtMost": 65536
+    },
+    "F129": {
+      "rowCount": 129,
+      "acceptedDataPagesBeforeBudgetRejection": 128,
+      "page128NextAfter": "30000000-0000-4000-8000-000000000128",
+      "page129Dispatched": false,
+      "expectedDestinationPublications": 0,
+      "expectedCompleteMarkers": 0
+    }
+  },
+  "byteArithmetic": {
+    "purpose": "Independent common-layer UTF-8 size oracle only. These buffers are NOT valid report CSV, complete-marker schema or native business acceptance evidence.",
+    "metadataBlock": {
+      "recipe": "255 ASCII M characters followed by one LF",
+      "utf8Bytes": 256,
+      "unicodeCodePoints": 256
+    },
+    "vectors": [
+      {
+        "id": "F_BYTES_UNDER",
+        "dataRecipe": "32639 U+00E9 characters followed by one ASCII x",
+        "dataUtf8Bytes": 65279,
+        "dataCodePoints": 32640,
+        "finalUtf8Bytes": 65535,
+        "finalCodePoints": 32896,
+        "expectedEligibilityIfOtherChecksPass": "ACCEPT"
+      },
+      {
+        "id": "F_BYTES_EQUAL",
+        "dataRecipe": "32640 U+00E9 characters",
+        "dataUtf8Bytes": 65280,
+        "dataCodePoints": 32640,
+        "finalUtf8Bytes": 65536,
+        "finalCodePoints": 32896,
+        "expectedEligibilityIfOtherChecksPass": "ACCEPT"
+      },
+      {
+        "id": "F_BYTES_OVER",
+        "dataRecipe": "32640 U+00E9 characters followed by one ASCII x",
+        "dataUtf8Bytes": 65281,
+        "dataCodePoints": 32641,
+        "finalUtf8Bytes": 65537,
+        "finalCodePoints": 32897,
+        "expectedEligibilityIfOtherChecksPass": "REJECT_NO_PUBLICATION"
+      },
+      {
+        "id": "F_BYTES_METADATA_CROSSING",
+        "dataRecipe": "65536 ASCII x characters",
+        "dataUtf8Bytes": 65536,
+        "dataCodePoints": 65536,
+        "finalUtf8Bytes": 65792,
+        "finalCodePoints": 65792,
+        "expectedEligibilityIfOtherChecksPass": "REJECT_NO_PUBLICATION"
+      }
+    ],
+    "productionValidV2CsvBinding": "UNRESOLVED"
+  },
+  "failureSchedules": {
+    "lostBeginReply": {
+      "durableBeginCommit": true,
+      "nativePublicationCount": 0,
+      "recoveryMayRegenerate": false
+    },
+    "nativeUnknownBeforeSave": {
+      "nativePublicationCountBeforeRestart": 0,
+      "nativePublicationCountAfterAutomaticRecovery": 0,
+      "missingDestinationProvesCancellation": false
+    },
+    "nativeUnknownAfterSave": {
+      "nativePublicationCountBeforeRestart": 1,
+      "nativePublicationCountAfterAutomaticRecovery": 1,
+      "bytesRemainExactlyOriginal": true
+    },
+    "lostPublishedFinishReply": {
+      "nativePublicationCount": 1,
+      "auditStage": "PUBLISHED",
+      "auditLogicalRevision": 1,
+      "recoveryUsesOriginalFinishOperationId": true
+    },
+    "cancellations": [
+      "chooser-before-dispatch",
+      "durable-Begin-before-first-data-page",
+      "page1-response-before-page2-dispatch",
+      "terminal-spool-before-native-disclosure",
+      "native-UNKNOWN-with-controlled-count0",
+      "native-UNKNOWN-with-controlled-count1",
+      "verified-save-before-Finish-acknowledgement"
+    ]
+  },
+  "requiredProductionObservations": [
+    "Original identity/canonical bodies durably present before dispatch, from fresh process/connection.",
+    "Production source/claim/companion readers and authenticated actual Master EXPORT services.",
+    "Protected same-device adapter and actual admitted P2pKit RPC, including direct negative requests.",
+    "Durable audit/result/journal/outbox state, exact-replay duplicate absence, no financial/source effects.",
+    "Actual local native chooser, spool/receipt, final current-owner gate, destination byte count/hash and process restart.",
+    "Named Windows/macOS/Android binding; iPhone/iPad separately unverified until bound and physically qualified."
+  ],
+  "unresolvedBindings": [
+    "B_LEGACY literal pre-existing wire/reply/CSV bytes.",
+    "V2 CSV/version/complete-marker schema and exact valid production byte-boundary fixtures.",
+    "V2 sourceObservedAt choice when genuine source read times differ.",
+    "Literal SAFE_TRANSFERS status/metric header vocabulary.",
+    "Native/platform/provider bindings and public paging-size control for production128-page acceptance.",
+    "Literal new rejection surfaces for repeating cursor/page limit/final freshness."
+  ],
+  "caseIds": [
+    "RE32-001",
+    "RE32-002",
+    "RE32-003",
+    "RE32-004",
+    "RE32-005",
+    "RE32-006",
+    "RE32-007",
+    "RE32-008",
+    "RE32-009",
+    "RE32-010"
+  ]
+}
+

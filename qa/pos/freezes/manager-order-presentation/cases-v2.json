@@ -1,0 +1,1477 @@
+{
+  "version": "v2",
+  "freeze_required_before_execution": true,
+  "execution_status": "NOT_EXECUTED",
+  "scope": "#25 / LF-ORDER-02 / OWN-06 read-only retail manager target presentation prerequisite only",
+  "fixture_file": "fixtures-v2.json",
+  "oracle_conventions": "Labels such as PRESENT, NO_SUCCESS and classification strings are local test meanings, not invented production enum/error codes. Only NOT_IMPLEMENTED is an exact required error code. Logical fields and semantic record values do not assert undocumented wire spelling.",
+  "shared_assertion_sets": {
+    "RO": {
+      "new_mutation_forms": [],
+      "selectable_review_records": 0,
+      "review_initiated_command_calls": 0,
+      "review_initiated_command_staging": 0,
+      "review_initiated_client_journal_writes": 0,
+      "form_categories_forbidden": [
+        "edit",
+        "handoff",
+        "collection/payment",
+        "reassignment",
+        "any other mutation"
+      ],
+      "native_business_delta_required_but_not_proved_by_controlled_gateway": "zero order/owner revision, handoff, payment, stock, cash, journal, business audit or outbox changes; ordinary Master security-denial recording is permitted",
+      "review_initiated_automatic_pending_recovery_calls": 0,
+      "review_initiated_physical_control_invocations": 0,
+      "review_initiated_mutation_control_invocations": 0,
+      "original_identity_preservation": "Review never acknowledges/deletes durable originals or their original actor/operation/session/reference identities; originals remain available for separate recovery after leaving review."
+    },
+    "TARGET_DISPATCH": {
+      "manager_read_calls": 1,
+      "read_key": "sales.order.manager-review",
+      "version": 1,
+      "logical_field_set_exactly": [
+        "orderId"
+      ],
+      "orderId": "exact typed target from the case query",
+      "fields_not_sent": [
+        "employee",
+        "owner",
+        "branch",
+        "role",
+        "permission",
+        "revision",
+        "recipient",
+        "authority"
+      ],
+      "owner_private_read_v1_v2_fallback_calls": 0,
+      "handoff_or_food_fallback_calls": 0
+    },
+    "PRESENT": {
+      "continuation": null,
+      "exact_values": "Compare current owner, business revision, explicit stock profile, stored names/selections/quantities/unit prices/discounts/tax/payable and existing collection/sale/handoff references to the selected fixtures.records entry. Do not substitute catalog_decoys_not_original_quote.",
+      "forbidden_inferences": [
+        "transfer eligibility",
+        "reassignment permission from mere presence",
+        "creator history",
+        "prior collector identities",
+        "native cash custody",
+        "no unresolved payments"
+      ],
+      "bilingual_required_propositions": [
+        "review does not establish transfer eligibility",
+        "creator history is not supplied",
+        "earlier cash collectors/custody are not supplied",
+        "unresolved-payment facts are not supplied"
+      ],
+      "bilingual_wording_rule": "Assert the four meanings in both English and Arabic; exact localized wording is not specified by the contract.",
+      "published_order_level_target_summary_count": 1,
+      "detail_card_count_rule": "The singleton is the retail order-level target, not the number of rendered detail rows/cards. All supplied supported portions are accessible exactly once as detail; no artificial truncation. Every detail and summary is nonselectable."
+    },
+    "NO_SUCCESS": {
+      "private_review_records_published": 0,
+      "mutation_forms": 0,
+      "successful_empty_page": false,
+      "claim_no_retail_target_from_failure": false,
+      "owner_private_or_other_fallback_calls": 0,
+      "private_order_level_summaries_published": 0,
+      "private_portion_details_published": 0
+    },
+    "REFUSE_BEFORE_READ": {
+      "manager_read_calls": 0,
+      "private_review_records_published": 0,
+      "mutation_forms": 0,
+      "successful_empty_page": false,
+      "owner_private_or_other_fallback_calls": 0
+    },
+    "EMPTY": {
+      "private_review_records_published": 0,
+      "continuation": null,
+      "mutation_forms": 0,
+      "successful_empty_page": true,
+      "meaning": "no retail target is available",
+      "must_not_claim": [
+        "target is eligible for transfer",
+        "FOOD target was reviewed",
+        "all owner-private orders are absent"
+      ],
+      "order_level_target_summary_count": 0,
+      "portion_detail_count": 0
+    }
+  },
+  "cases": [
+    {
+      "id": "MP-v1-001",
+      "name": "Foreign-owner legacy recorded quote",
+      "layer": "controlled shared presentation / gateway",
+      "status": "NOT_EXECUTED",
+      "platforms": "shared Orders connection; both en/ar unless variant says otherwise",
+      "network": "controlled gateway; central and standby disconnected; no live service execution in design",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000401",
+        "selected_record_id": null,
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease active and current-attached"
+      },
+      "actions": [
+        "Open the manager query.",
+        "Release legacy_present.",
+        "Inspect the summary, record affordances and mutation-form inventory."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "TARGET_DISPATCH",
+          "PRESENT"
+        ],
+        "record": "legacy",
+        "owner_id": "00000000-0000-4000-8000-000000000102",
+        "business_revision": 17,
+        "profile": "LEGACY_BOUNDED",
+        "payable_minor": 34200,
+        "forbidden_repriced_payable_minor": 42750
+      },
+      "source_refs": [
+        "P:10-36",
+        "P:40-48",
+        "R:19-26",
+        "R:33-43",
+        "S:OWN-06",
+        "S:TAX-03"
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "MP-v1-002",
+      "name": "Foreign-owner normalized decimal quantity and settled references",
+      "layer": "controlled shared presentation / gateway",
+      "status": "NOT_EXECUTED",
+      "platforms": "shared Orders connection; both en/ar unless variant says otherwise",
+      "network": "controlled gateway; central and standby disconnected; no live service execution in design",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000402",
+        "selected_record_id": null,
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease active and current-attached"
+      },
+      "actions": [
+        "Open the manager query.",
+        "Release normalized_present.",
+        "Inspect recorded quantities, monetary components and reference IDs."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "TARGET_DISPATCH",
+          "PRESENT"
+        ],
+        "record": "normalized",
+        "owner_id": "00000000-0000-4000-8000-000000000102",
+        "business_revision": 23,
+        "profile": "NORMALIZED",
+        "fabric_quantity_numeric": "1.250",
+        "payable_minor": 21660,
+        "sale_reference_id": "00000000-0000-4000-8000-000000000701",
+        "forbidden_repriced_payable_minor": 25650
+      },
+      "source_refs": [
+        "P:23-45",
+        "R:22-26",
+        "R:39-43",
+        "S:STK-05",
+        "S:TAX-03",
+        "S:OWN-06"
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "MP-v1-003",
+      "name": "Exact target dispatch survives compatible selected ID and ambient authority decoys",
+      "layer": "controlled shared presentation / gateway",
+      "status": "NOT_EXECUTED",
+      "platforms": "shared Orders connection; both en/ar unless variant says otherwise",
+      "network": "controlled gateway; central and standby disconnected; no live service execution in design",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000401",
+        "selected_record_id": "00000000-0000-4000-8000-000000000401",
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease active and current-attached"
+      },
+      "actions": [
+        "Provide ambient manager title, another owner/recipient and generation decoys as client context, never as request fields.",
+        "Open the manager query and observe its actual typed gateway request.",
+        "Release legacy_present."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "TARGET_DISPATCH",
+          "PRESENT"
+        ],
+        "record": "legacy",
+        "exact_logical_request": {
+          "orderId": "00000000-0000-4000-8000-000000000401"
+        },
+        "request_type_rule": "orderId is the existing typed ID, not a scalar/object of an invented wire schema",
+        "manager_mode_retained": true
+      },
+      "source_refs": [
+        "P:10-25",
+        "R:8-18",
+        "R:47-50"
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "MP-v1-004",
+      "name": "Reject empty manager target",
+      "layer": "controlled shared presentation / gateway",
+      "status": "NOT_EXECUTED",
+      "platforms": "shared Orders connection; both en/ar unless variant says otherwise",
+      "network": "controlled gateway; central and standby disconnected; no live service execution in design",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:",
+        "selected_record_id": null,
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease active and current-attached"
+      },
+      "actions": [
+        "Attempt to open the empty target."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "REFUSE_BEFORE_READ"
+        ],
+        "classification": "invalid manager identifier; exact error code/wording unspecified"
+      },
+      "source_refs": [
+        "P:10-14",
+        "P:52-54",
+        "R:10-12"
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "MP-v1-005",
+      "name": "Reject conflicting selected record",
+      "layer": "controlled shared presentation / gateway",
+      "status": "NOT_EXECUTED",
+      "platforms": "shared Orders connection; both en/ar unless variant says otherwise",
+      "network": "controlled gateway; central and standby disconnected; no live service execution in design",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000401",
+        "selected_record_id": "00000000-0000-4000-8000-000000000404",
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease active and current-attached"
+      },
+      "actions": [
+        "Open the manager query with the different selected ID."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "REFUSE_BEFORE_READ"
+        ],
+        "classification": "target/selection conflict"
+      },
+      "source_refs": [
+        "P:10-14",
+        "P:52-54"
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "MP-v1-006",
+      "name": "Reject continuation cursor",
+      "layer": "controlled shared presentation / gateway",
+      "status": "NOT_EXECUTED",
+      "platforms": "shared Orders connection; both en/ar unless variant says otherwise",
+      "network": "controlled gateway; central and standby disconnected; no live service execution in design",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000401",
+        "selected_record_id": null,
+        "continuation_cursor": "cursor.v1.synthetic.01",
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease active and current-attached"
+      },
+      "actions": [
+        "Open the manager query with a nonempty continuation cursor."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "REFUSE_BEFORE_READ"
+        ],
+        "classification": "manager review has no continuation"
+      },
+      "source_refs": [
+        "P:10-14",
+        "R:22-24",
+        "P:52-54"
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "MP-v1-007",
+      "name": "Reject manager mode outside Orders",
+      "layer": "controlled shared presentation / gateway",
+      "status": "NOT_EXECUTED",
+      "platforms": "shared Orders connection; both en/ar unless variant says otherwise",
+      "network": "controlled gateway; central and standby disconnected; no live service execution in design",
+      "input": {
+        "workspace": "Checkout",
+        "query": "manager:00000000-0000-4000-8000-000000000401",
+        "selected_record_id": null,
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease active and current-attached"
+      },
+      "actions": [
+        "Attempt the same valid manager target in Checkout and every other actually supported non-Orders workspace."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "REFUSE_BEFORE_READ"
+        ],
+        "manager_mode_accepted": false
+      },
+      "source_refs": [
+        "P:10-14",
+        "P:52-54"
+      ],
+      "variants": [
+        {
+          "workspace": "Checkout"
+        },
+        {
+          "workspace": "every other installed non-Orders workspace",
+          "roster_gap": "G-03"
+        }
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "MP-v1-008",
+      "name": "Missing actual v1 installation is NOT_IMPLEMENTED",
+      "layer": "controlled shared presentation / gateway",
+      "status": "NOT_EXECUTED",
+      "platforms": "shared Orders connection; both en/ar unless variant says otherwise",
+      "network": "controlled gateway; central and standby disconnected; no live service execution in design",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000401",
+        "selected_record_id": null,
+        "continuation_cursor": null,
+        "installed_read": null,
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease active and current-attached"
+      },
+      "actions": [
+        "Attempt the manager query with a permitting current hint."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "REFUSE_BEFORE_READ"
+        ],
+        "required_error": "NOT_IMPLEMENTED"
+      },
+      "source_refs": [
+        "P:15-20",
+        "R:44-45"
+      ],
+      "variants": [
+        {
+          "roster": "no sales.order.manager-review"
+        },
+        {
+          "roster": "sales.order.manager-review exists at version 2 only; v1 absent"
+        },
+        {
+          "roster": "ordinary sales.order.read v1/v2 installed; manager-review v1 absent"
+        }
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "MP-v1-009",
+      "name": "Missing or insufficient client hint refuses early",
+      "layer": "controlled shared presentation / gateway",
+      "status": "NOT_EXECUTED",
+      "platforms": "shared Orders connection; both en/ar unless variant says otherwise",
+      "network": "controlled gateway; central and standby disconnected; no live service execution in design",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000401",
+        "selected_record_id": null,
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "variant below",
+        "lease": "manager_lease active and current-attached"
+      },
+      "actions": [
+        "Attempt the manager target for each single weak-hint variant."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "REFUSE_BEFORE_READ"
+        ],
+        "classification": "early permission refusal; not authorized empty"
+      },
+      "source_refs": [
+        "P:17-20",
+        "R:13-21",
+        "S:CFG-03"
+      ],
+      "variants": [
+        {
+          "hint": "missing"
+        },
+        {
+          "hint": "explicit ORDER_REASSIGN / PERFORM deny for target"
+        },
+        {
+          "hint": "manager title only"
+        },
+        {
+          "hint": "ORDER_READ grant only"
+        },
+        {
+          "hint": "ORDER_HANDOFF grant only"
+        },
+        {
+          "hint": "ORDER_REASSIGN / PERFORM allows normalized_target, but query is legacy_target"
+        }
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "MP-v1-010",
+      "name": "Stale allowing hint cannot turn Master denial into disclosure",
+      "layer": "controlled shared presentation / gateway",
+      "status": "NOT_EXECUTED",
+      "platforms": "shared Orders connection; both en/ar unless variant says otherwise",
+      "network": "controlled gateway; central and standby disconnected; no live service execution in design",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000401",
+        "selected_record_id": null,
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "cached allow at policy revision 42; Master now policy revision 43 denying target",
+        "lease": "manager_lease active and current-attached"
+      },
+      "actions": [
+        "Dispatch the real typed target through the controlled gateway.",
+        "Release denied."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "TARGET_DISPATCH",
+          "NO_SUCCESS"
+        ],
+        "authority_claim": "controlled denial propagation only; genuine current Master authority is INT-v1-002"
+      },
+      "source_refs": [
+        "P:17-20",
+        "P:37-39",
+        "R:13-18",
+        "S:CFG-05",
+        "OD:18-21"
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "MP-v1-011",
+      "name": "Unavailability and uncertainty are failure, never absence",
+      "layer": "controlled shared presentation / gateway",
+      "status": "NOT_EXECUTED",
+      "platforms": "shared Orders connection; both en/ar unless variant says otherwise",
+      "network": "controlled gateway; central and standby disconnected; no live service execution in design",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000401",
+        "selected_record_id": null,
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease active and current-attached"
+      },
+      "actions": [
+        "Dispatch the typed target.",
+        "Apply the specified failure without a valid result."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "TARGET_DISPATCH",
+          "NO_SUCCESS"
+        ],
+        "failure_distinguished_from_empty": true
+      },
+      "source_refs": [
+        "P:37-39",
+        "R:27-30",
+        "S:REL-03",
+        "OD:19"
+      ],
+      "variants": [
+        {
+          "gateway_outcome": "Master unavailable"
+        },
+        {
+          "gateway_outcome": "local link disconnected"
+        },
+        {
+          "gateway_outcome": "timeout with read outcome uncertain"
+        },
+        {
+          "gateway_outcome": "explicit uncertain read failure"
+        }
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "MP-v1-012",
+      "name": "Authorized empty singleton-shaped result reports no retail target",
+      "layer": "controlled shared presentation / gateway",
+      "status": "NOT_EXECUTED",
+      "platforms": "shared Orders connection; both en/ar unless variant says otherwise",
+      "network": "controlled gateway; central and standby disconnected; no live service execution in design",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000403",
+        "selected_record_id": null,
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease active and current-attached"
+      },
+      "actions": [
+        "Dispatch the exact absent target.",
+        "Release authorized_empty."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "TARGET_DISPATCH",
+          "EMPTY"
+        ],
+        "real_master_precondition_not_proved_by_reply": {
+          "target": "00000000-0000-4000-8000-000000000403",
+          "authorized_business_revision": 0
+        },
+        "languages": [
+          "en",
+          "ar"
+        ]
+      },
+      "source_refs": [
+        "P:23-25",
+        "P:37-45",
+        "R:27-30",
+        "R:13-18"
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "MP-v1-013",
+      "name": "Invalid binding or incomplete present response fails closed",
+      "layer": "controlled shared presentation / gateway",
+      "status": "NOT_EXECUTED",
+      "platforms": "shared Orders connection; both en/ar unless variant says otherwise",
+      "network": "controlled gateway; central and standby disconnected; no live service execution in design",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000401",
+        "selected_record_id": null,
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease active and current-attached"
+      },
+      "actions": [
+        "Dispatch the typed legacy target.",
+        "Release each independently malformed controlled result without publishing partial content."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "TARGET_DISPATCH",
+          "NO_SUCCESS"
+        ],
+        "partial_private_content_published": 0
+      },
+      "source_refs": [
+        "P:23-25",
+        "P:37-39",
+        "R:22-30",
+        "P:52-54"
+      ],
+      "variants": [
+        {
+          "response": "normalized_present singleton returned for legacy_target query"
+        },
+        {
+          "response": "two distinct LocalProfiledOrderV2 order-level targets (legacy and normalized) returned; not two portion details under one target"
+        },
+        {
+          "response": "same LocalProfiledOrderV2 order-level target duplicated twice; not multiple supported portion details"
+        },
+        {
+          "response": "legacy singleton plus continuation cursor cursor.v1.synthetic.01"
+        },
+        {
+          "response": "empty records plus continuation cursor cursor.v1.synthetic.01"
+        },
+        {
+          "response": "legacy singleton without explicit stock discriminator"
+        },
+        {
+          "response": "legacy singleton with stock discriminator UNKNOWN_PROFILE"
+        },
+        {
+          "response": "LEGACY_BOUNDED source represented with NORMALIZED discriminator"
+        },
+        {
+          "response": "present target whose recorded quote or required line value is absent/incomplete"
+        },
+        {
+          "response": "incomplete/non-result response envelope, not a valid empty result"
+        }
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "MP-v1-014",
+      "name": "FOOD-only content cannot be presented as retail manager review",
+      "layer": "controlled shared presentation / gateway",
+      "status": "NOT_EXECUTED",
+      "platforms": "shared Orders connection; both en/ar unless variant says otherwise",
+      "network": "controlled gateway; central and standby disconnected; no live service execution in design",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000405",
+        "selected_record_id": null,
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease active and current-attached"
+      },
+      "actions": [
+        "Dispatch the typed FOOD-only identifier.",
+        "Release an incompatible FOOD record as the controlled result."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "TARGET_DISPATCH",
+          "NO_SUCCESS"
+        ],
+        "food_records_or_task_fields_published": 0,
+        "cross_activity_review_claim": false,
+        "real_master_food_only_outcome": "INT-v1-004; precise status is not specified (G-05)"
+      },
+      "source_refs": [
+        "R:27-32",
+        "P:23-25",
+        "P:37-39",
+        "S:TAX-07"
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "MP-v1-015",
+      "name": "Reviewed record cannot select into an owner route",
+      "layer": "controlled shared presentation / gateway",
+      "status": "NOT_EXECUTED",
+      "platforms": "shared Orders connection; both en/ar unless variant says otherwise",
+      "network": "controlled gateway; central and standby disconnected; no live service execution in design",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000401",
+        "selected_record_id": null,
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease active and current-attached"
+      },
+      "actions": [
+        "Open manager target and release legacy_present.",
+        "Attempt record activation/selection using every provided touch and keyboard affordance."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "TARGET_DISPATCH",
+          "PRESENT"
+        ],
+        "record": "legacy",
+        "review_record_selectable": false,
+        "new_owner_private_route_dispatches_after_selection_attempt": 0,
+        "manager_query_retained": true,
+        "new_mutation_forms_after_selection_attempt": 0
+      },
+      "source_refs": [
+        "P:29-36",
+        "P:42-45",
+        "P:10-14",
+        "S:UX-05"
+      ],
+      "variants": [
+        {
+          "input_method": "touch"
+        },
+        {
+          "input_method": "keyboard"
+        }
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "MP-v1-016",
+      "name": "Lease retirement before a delayed reply prevents private publication",
+      "layer": "controlled shared presentation / gateway",
+      "status": "NOT_EXECUTED",
+      "platforms": "shared Orders connection; both en/ar unless variant says otherwise",
+      "network": "controlled gateway; central and standby disconnected; no live service execution in design",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000401",
+        "selected_record_id": null,
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease active and current-attached"
+      },
+      "actions": [
+        "Dispatch and hold legacy_present.",
+        "Retire manager_lease before releasing the response.",
+        "Release the delayed present response."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "TARGET_DISPATCH",
+          "NO_SUCCESS"
+        ],
+        "private_review_content_published_after_retirement": 0,
+        "retired_lease_empty_success": false
+      },
+      "source_refs": [
+        "P:37-39",
+        "P:46-48",
+        "S:OWN-02",
+        "S:UX-06"
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "MP-v1-017",
+      "name": "Current attachment changes before delayed reply",
+      "layer": "controlled shared presentation / gateway",
+      "status": "NOT_EXECUTED",
+      "platforms": "shared Orders connection; both en/ar unless variant says otherwise",
+      "network": "controlled gateway; central and standby disconnected; no live service execution in design",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000401",
+        "selected_record_id": null,
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease active and current-attached"
+      },
+      "actions": [
+        "Dispatch and hold legacy_present on manager_lease.",
+        "Retire/detach manager_lease and attach replacement_cashier_lease for ordinary_cashier_A.",
+        "Release the old lease response."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "TARGET_DISPATCH",
+          "NO_SUCCESS"
+        ],
+        "old_private_content_published_on_replacement_attachment": 0,
+        "old_manager_authority_inherited_by_replacement_actor": false
+      },
+      "source_refs": [
+        "P:46-48",
+        "P:37-39",
+        "S:OWN-02",
+        "S:UX-06"
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "MP-v1-018",
+      "name": "Pending review cancellation is propagated",
+      "layer": "controlled shared presentation / gateway",
+      "status": "NOT_EXECUTED",
+      "platforms": "shared Orders connection; both en/ar unless variant says otherwise",
+      "network": "controlled gateway; central and standby disconnected; no live service execution in design",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000401",
+        "selected_record_id": null,
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease active and current-attached"
+      },
+      "actions": [
+        "Dispatch a pending manager read.",
+        "Cancel the review request before reply.",
+        "Observe the gateway cancellation and caller outcome.",
+        "If a delayed present response is nevertheless delivered, inspect publication."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "TARGET_DISPATCH",
+          "NO_SUCCESS"
+        ],
+        "gateway_cancellation_requested": true,
+        "caller_outcome": "cancellation propagated through existing cancellation mechanism, not a successful result",
+        "late_private_review_content_published_after_cancellation": 0
+      },
+      "source_refs": [
+        "P:46-48",
+        "P:37-39",
+        "OD:19"
+      ],
+      "variants": [
+        {
+          "cancellation_origin": "caller cancels pending review"
+        },
+        {
+          "cancellation_origin": "gateway throws/signals existing cancellation"
+        }
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "MP-v1-019",
+      "name": "Already retired credential cannot disclose a new review",
+      "layer": "controlled shared presentation / gateway",
+      "status": "NOT_EXECUTED",
+      "platforms": "shared Orders connection; both en/ar unless variant says otherwise",
+      "network": "controlled gateway; central and standby disconnected; no live service execution in design",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000401",
+        "selected_record_id": null,
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease already retired and no longer current-attached"
+      },
+      "actions": [
+        "Attempt the manager target using the retired attachment."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "NO_SUCCESS"
+        ],
+        "retired_private_content_published": 0,
+        "exact_pre_dispatch_error_and_call_count": "existing guard details not specified; no successful result or private publication is permitted"
+      },
+      "source_refs": [
+        "P:37-39",
+        "P:46-48",
+        "S:OWN-02"
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "MP-v2-001",
+      "subrow_id": "V2-NAV-01",
+      "name": "Sole reassignment grant reaches Orders review",
+      "layer": "controlled shared navigation/controller/presentation gateway",
+      "status": "NOT_EXECUTED",
+      "frozen_design_version": "v2",
+      "platforms": "shared application; English and Arabic; actual installed platform qualification remains separate",
+      "network": "controlled gateway; synthetic local data; central and standby disconnected",
+      "input": {
+        "entry": "existing application navigation",
+        "permission_fixture": "sole_grant_navigation",
+        "target_query": "manager:00000000-0000-4000-8000-000000000401",
+        "current_attachment": "manager_lease"
+      },
+      "actions": [
+        "Expose the existing navigation using only the exact sole-grant fixture, with no owner-read, catalog or handoff grant.",
+        "Activate Orders and enter the exact manager target.",
+        "Release legacy_present."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "TARGET_DISPATCH",
+          "PRESENT"
+        ],
+        "record": "legacy",
+        "Orders_navigation_area_visible_and_reachable": true,
+        "additional_owner_read_catalog_handoff_grants_required": false,
+        "workspace_after_navigation": "Orders",
+        "target_query": "manager:00000000-0000-4000-8000-000000000401",
+        "permission_weakening_or_authority_in_request": false
+      },
+      "source_refs": [
+        "P:15-25",
+        "P:26-45",
+        "R:13-21"
+      ]
+    },
+    {
+      "id": "MP-v2-002",
+      "subrow_id": "V2-DETAILS-01",
+      "name": "One target summary and every supported portion detail",
+      "layer": "controlled shared navigation/controller/presentation gateway",
+      "status": "NOT_EXECUTED",
+      "frozen_design_version": "v2",
+      "platforms": "shared application; English and Arabic; actual installed platform qualification remains separate",
+      "network": "controlled gateway; synthetic local data; central and standby disconnected",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000406",
+        "selected_record_id": null,
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease active and current-attached",
+        "reply": "many_portions_present"
+      },
+      "actions": [
+        "Open the exact many-portions manager target.",
+        "Release one valid order-level result with all 31 frozen supported portions.",
+        "Traverse all review detail content using the supported scrolling/expansion affordances; inspect every ordinal.",
+        "Attempt activation of both the target summary and first/middle/last portion details."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "TARGET_DISPATCH",
+          "PRESENT"
+        ],
+        "record": "many_portions",
+        "order_level_target_summary_count": 1,
+        "continuation": null,
+        "accessible_supported_portion_count": 31,
+        "accessible_portion_id_set_exactly": [
+          "00000000-0000-4000-8000-000000002001",
+          "00000000-0000-4000-8000-000000002002",
+          "00000000-0000-4000-8000-000000002003",
+          "00000000-0000-4000-8000-000000002004",
+          "00000000-0000-4000-8000-000000002005",
+          "00000000-0000-4000-8000-000000002006",
+          "00000000-0000-4000-8000-000000002007",
+          "00000000-0000-4000-8000-000000002008",
+          "00000000-0000-4000-8000-000000002009",
+          "00000000-0000-4000-8000-000000002010",
+          "00000000-0000-4000-8000-000000002011",
+          "00000000-0000-4000-8000-000000002012",
+          "00000000-0000-4000-8000-000000002013",
+          "00000000-0000-4000-8000-000000002014",
+          "00000000-0000-4000-8000-000000002015",
+          "00000000-0000-4000-8000-000000002016",
+          "00000000-0000-4000-8000-000000002017",
+          "00000000-0000-4000-8000-000000002018",
+          "00000000-0000-4000-8000-000000002019",
+          "00000000-0000-4000-8000-000000002020",
+          "00000000-0000-4000-8000-000000002021",
+          "00000000-0000-4000-8000-000000002022",
+          "00000000-0000-4000-8000-000000002023",
+          "00000000-0000-4000-8000-000000002024",
+          "00000000-0000-4000-8000-000000002025",
+          "00000000-0000-4000-8000-000000002026",
+          "00000000-0000-4000-8000-000000002027",
+          "00000000-0000-4000-8000-000000002028",
+          "00000000-0000-4000-8000-000000002029",
+          "00000000-0000-4000-8000-000000002030",
+          "00000000-0000-4000-8000-000000002031"
+        ],
+        "no_missing_or_duplicate_portions": true,
+        "every_portion_values_equal": "fixtures-v2.json records.many_portions.supported_portions",
+        "required_detail_card_layout_or_simultaneously_visible_count": null,
+        "all_summary_and_detail_records_nonselectable": true,
+        "owner_private_dispatches_from_summary_or_detail_activation": 0,
+        "business_revision": 31,
+        "owner_id": "00000000-0000-4000-8000-000000000102",
+        "stock_profile": "NORMALIZED",
+        "payable_minor": 35340,
+        "forbidden_repriced_payable_minor": 42408
+      },
+      "source_refs": [
+        "P:23-36",
+        "R:22-26",
+        "P:40-45"
+      ]
+    },
+    {
+      "id": "MP-v2-003",
+      "subrow_id": "V2-DESELECT-01",
+      "name": "Null deselection retains manager query and originals",
+      "layer": "controlled shared navigation/controller/presentation gateway",
+      "status": "NOT_EXECUTED",
+      "frozen_design_version": "v2",
+      "platforms": "shared application; English and Arabic; actual installed platform qualification remains separate",
+      "network": "controlled gateway; synthetic local data; central and standby disconnected",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000401",
+        "selected_record_id": "00000000-0000-4000-8000-000000000401",
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease active and current-attached",
+        "durable_originals": "durable_client_originals_for_isolation_cases"
+      },
+      "actions": [
+        "Open the selected manager target and release legacy_present.",
+        "Clear the prior selection using the null-deselection action.",
+        "Observe query, selection, all journal/recovery callbacks and original-identity snapshots."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO"
+        ],
+        "selected_record_id_after": null,
+        "manager_query_after_exactly": "manager:00000000-0000-4000-8000-000000000401",
+        "owner_private_or_handoff_route_switch": false,
+        "review_values_remain_original": {
+          "owner_id": "00000000-0000-4000-8000-000000000102",
+          "business_revision": 17,
+          "payable_minor": 34200
+        },
+        "acknowledged_operation_ids": [],
+        "deleted_operation_ids": [],
+        "original_operation_ids_retained_exactly": [
+          "00000000-0000-4000-8000-000000001201",
+          "00000000-0000-4000-8000-000000001301"
+        ],
+        "original_actor_id_for_both_retained": "00000000-0000-4000-8000-000000000103",
+        "original_collection_and_cash_session_refs_retained": [
+          "00000000-0000-4000-8000-000000000601",
+          "00000000-0000-4000-8000-000000001101"
+        ],
+        "durable_originals_after_equal_before": true,
+        "any_refresh_dispatch_after_clear": "If refreshed, it remains exactly manager-review v1 with only typed legacy_target; no owner/private route. No refresh count is invented by the contract."
+      },
+      "source_refs": [
+        "P:29-36",
+        "P:42-45",
+        "S:OWN-02",
+        "S:UX-06"
+      ]
+    },
+    {
+      "id": "MP-v2-004",
+      "subrow_id": "V2-RECOVERY-01",
+      "name": "Pending originals do not auto-recover inside review",
+      "layer": "controlled shared navigation/controller/presentation gateway",
+      "status": "NOT_EXECUTED",
+      "frozen_design_version": "v2",
+      "platforms": "shared application; English and Arabic; actual installed platform qualification remains separate",
+      "network": "controlled gateway; synthetic local data; central and standby disconnected",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000401",
+        "selected_record_id": null,
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease active and current-attached",
+        "durable_originals": "durable_client_originals_for_isolation_cases",
+        "ordinary_recovery_capability": "observable controlled capability is available outside review"
+      },
+      "actions": [
+        "Enter manager review while the exact UNKNOWN and COMMITTED/unacknowledged durable originals already exist.",
+        "Allow entry/refresh/idle pending-recovery opportunities while review is active, including while its read reply is pending.",
+        "Release legacy_present; observe recovery and journal callbacks.",
+        "Leave review and inspect that the unchanged originals are still available to the separate recovery workflow, without executing that workflow."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "TARGET_DISPATCH",
+          "PRESENT"
+        ],
+        "record": "legacy",
+        "automatic_pending_recovery_calls_during_review": 0,
+        "acknowledged_operation_ids": [],
+        "deleted_operation_ids": [],
+        "durable_originals_after_equal_before": true,
+        "originals_available_for_separate_recovery_after_leaving": [
+          "00000000-0000-4000-8000-000000001201",
+          "00000000-0000-4000-8000-000000001301"
+        ],
+        "UNKNOWN_2500_not_changed_to_paid_or_absent": true,
+        "actual_recovery_execution_or_complete_payment_acceptance_claim": false
+      },
+      "source_refs": [
+        "P:40-45",
+        "P:37-39",
+        "R:33-43",
+        "S:UX-06"
+      ]
+    },
+    {
+      "id": "MP-v2-005",
+      "subrow_id": "V2-PHYSICAL-01",
+      "name": "Physical and mutation controls never run in review",
+      "layer": "controlled shared navigation/controller/presentation gateway",
+      "status": "NOT_EXECUTED",
+      "frozen_design_version": "v2",
+      "platforms": "shared application; English and Arabic; actual installed platform qualification remains separate",
+      "network": "controlled gateway; synthetic local data; central and standby disconnected",
+      "input": {
+        "workspace": "Orders",
+        "query": "manager:00000000-0000-4000-8000-000000000401",
+        "selected_record_id": null,
+        "continuation_cursor": null,
+        "installed_read": {
+          "key": "sales.order.manager-review",
+          "version": 1
+        },
+        "current_client_hint": "permits ORDER_REASSIGN / PERFORM for exact target",
+        "lease": "manager_lease active and current-attached",
+        "durable_originals": "durable_client_originals_for_isolation_cases",
+        "controlled_capabilities": "physical/mutation/staging/journal/recovery capabilities observable; no real hardware or mutation"
+      },
+      "actions": [
+        "Open manager review and release legacy_present.",
+        "Inspect all available review actions and attempt every provided touch/keyboard activation path for a physical or mutation control.",
+        "Observe capability calls and the durable-original snapshot without initiating real physical work."
+      ],
+      "expected": {
+        "assertion_sets": [
+          "RO",
+          "TARGET_DISPATCH",
+          "PRESENT"
+        ],
+        "record": "legacy",
+        "active_physical_or_mutation_controls_in_review": 0,
+        "physical_control_invocations": 0,
+        "mutation_control_invocations": 0,
+        "command_staging_calls": 0,
+        "client_journal_write_calls": 0,
+        "automatic_pending_recovery_calls": 0,
+        "acknowledged_operation_ids": [],
+        "deleted_operation_ids": [],
+        "durable_originals_after_equal_before": true,
+        "unsupported_affordance_rule": "Do not invent control names or APIs; enumerate actually provided capability categories during separate executor binding, and record unavailable coverage."
+      },
+      "source_refs": [
+        "P:29-31",
+        "P:40-45",
+        "R:33-35"
+      ]
+    }
+  ],
+  "integration_obligations": [
+    {
+      "id": "INT-v1-001",
+      "layer": "genuine production Master/native/admitted RPC and installed shared UI",
+      "status": "NOT_EXECUTED",
+      "requirement": "Exercise MP-v1-001/002/003/008/012 through the actual current read roster and same stock-loan facade used by retail reads. Decode actual typed request/result using the existing public contract; verify only orderId, manager-review v1, correct singleton/empty and no cursor, no owner-reader fallback.",
+      "fixture": "all exact IDs and recorded values in fixtures.json",
+      "roles_network": "master_A and both admitted same-branch clients; central and standby disconnected; each supported installed platform",
+      "not_satisfied_by": "a controlled installed-roster stub, reply fixture, domain/reducer test or a build",
+      "source_refs": [
+        "R:8-12",
+        "R:44-50",
+        "P:15-25",
+        "OD:18-21",
+        "S:REL-01"
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "INT-v1-002",
+      "layer": "actual current production Master authorization with trusted local identities/policies",
+      "status": "NOT_EXECUTED",
+      "requirement": "Use actual enabled/enrolled sessions/devices. Allow foreign owner only under current ORDER_REASSIGN / PERFORM bound to the exact target, business revision 17 or 23, normalized request digest and order.manager-review purpose. Absent target is revision 0. Raw generations 901/2097 never replace revisions. After legacy business revision 18, authority only bound to revision 17 is insufficient; require the current target-bound authorization. Activate denying policy revision 43 while a client retains allowing hint 42 and verify denial. Reject weak grants, separate-branch account substitution and company/branch leakage.",
+      "fixture": "authority, ids and actors in fixtures.json; current trusted provisioning must be genuine synthetic local provisioning",
+      "expected": "Authorized present response preserves fixtures; denied/invalid session/device/grant/branch produces no retail disclosure, no authorized-empty claim and no business mutation.",
+      "not_satisfied_by": "observing a synthetic authorizer argument or a controlled denied reply; no fabricated accepting security default",
+      "source_refs": [
+        "R:13-21",
+        "R:27-35",
+        "P:17-20",
+        "S:OWN-01",
+        "S:CFG-03",
+        "S:CFG-05",
+        "S:TAX-07",
+        "OD:10",
+        "OD:18-19"
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "INT-v1-003",
+      "layer": "real native durable persistence and client journal integration",
+      "status": "NOT_EXECUTED",
+      "requirement": "Provision genuine valid LEGACY_BOUNDED and NORMALIZED sources with the exact semantic business fixtures. Snapshot native business state before/after success, denial, empty, invalid result, retirement and cancellation. Require equality of order owners/revisions/quotes/collection-sale-handoff references, original collector/session/custody, unknown payment, stock and money. No new/changed command, handoff, payment, stock, cash, journal, business audit or outbox entries. The separate Master security-denial record may change.",
+      "exact_numeric_expectations": {
+        "legacy_payable_minor": 34200,
+        "normalized_payable_minor": 21660,
+        "earlier_drawer_cash_minor": 110000,
+        "review_cash_delta_minor": 0,
+        "review_stock_delta": "zero for every SKU"
+      },
+      "not_satisfied_by": "a gateway spy reporting zero command calls, in-memory persistence or a fabricated output history",
+      "source_refs": [
+        "R:22-35",
+        "R:39-50",
+        "P:29-45",
+        "S:OWN-06",
+        "OD:18-19"
+      ],
+      "frozen_design_version": "v2",
+      "public_clarification_addendum": "Actual native durable original identities must survive null deselection, suppressed automatic recovery and hidden physical/mutation controls; controlled callbacks alone do not prove durability."
+    },
+    {
+      "id": "INT-v1-004",
+      "layer": "production Master source validation and authorized absence",
+      "status": "NOT_EXECUTED",
+      "requirement": "Use genuinely absent retail target with revision-zero target authorization; return zero records/no continuation. Invalid, incomplete, incompatible or unjoined stored sources must fail closed, never masquerade as absent, legacy, eligible or repaired. Verify both explicit profiles and no source/quote repair writes. FOOD-only fixture must never expose FOOD/task data or claim cross-activity retail review; see G-05 for unspecified precise outcome.",
+      "fixture": "absent_retail_target and food_only_target IDs; valid source semantics frozen here; exact native invalid-row recipe requires an independently supplied public schema clarification (G-04)",
+      "not_satisfied_by": "an injected incomplete response alone; it tests presentation rejection but not Master native source handling",
+      "source_refs": [
+        "R:22-32",
+        "R:47-50",
+        "P:23-25",
+        "P:37-39"
+      ],
+      "frozen_design_version": "v2"
+    },
+    {
+      "id": "INT-v1-005",
+      "layer": "genuine admitted RPC, native restart, session lifetime and installed-device UI",
+      "status": "NOT_EXECUTED",
+      "requirement": "Repeat present/denied/empty and lifetime/cancellation cases over admitted local RPC. Drop a response and retry the identical typed target; do not add a command/operation field or mutate money/stock. Terminate/restart Master and client while a read is pending; retired/revoked credentials may not publish cached or delayed private data. Central/standby offline with healthy local Master must remain local; unavailable Master and uncertain reply are not absence. Exercise English/Arabic and provided touch/keyboard affordances on each supported installed platform; scanner route parity is required if that input can invoke this review.",
+      "not_satisfied_by": "controlled lease tokens, gateway timeouts, test totals or uninstalled shared UI rendering",
+      "source_refs": [
+        "P:37-48",
+        "P:55-57",
+        "S:OWN-02",
+        "S:REL-01",
+        "S:REL-03",
+        "S:REL-04",
+        "S:REL-07",
+        "S:UX-05",
+        "S:UX-06",
+        "OD:19-21"
+      ],
+      "frozen_design_version": "v2",
+      "public_clarification_addendum": "Installed navigation must be reachable under the sole grant. Verify full supported-portion access, nonselection, null deselection and review-isolation behavior through actual shared UI/RPC."
+    },
+    {
+      "id": "INT-v1-006",
+      "layer": "separate full OWN-06 business acceptance and actual production transition",
+      "status": "NOT_EXECUTED",
+      "requirement": "Manager reassignment of the absent employee order remains a separate current-authorized reason-bearing audited transition. Verify actual owner change, preserved creator and earlier collectors/cash sessions, current revision/grant, duplicate/retry/revocation/restart and relevant concurrency outcomes through genuine persistence/RPC. Neither a present manager review nor these controlled presentation cases authorize this transition or complete OWN-06.",
+      "exact_preservation_expectation": "The earlier collected legacy 100.00 remains attributed to Lina Earlier Collector and earlier_cash_session; existing drawer cash remains 1100.00. Normalized recorded external 216.60 retains its original actor and cash effect zero. Unknown 25.00 remains unknown until separately authorized actual resolution.",
+      "not_satisfied_by": "review UI, reused projection, no mutation forms, fabricated creator/custody history, fake authority, controlled handler/unit slices",
+      "source_refs": [
+        "R:3-4",
+        "R:39-50",
+        "P:3-6",
+        "P:40-45",
+        "P:55-57",
+        "S:OWN-06",
+        "S:CFG-02",
+        "OD:18-21"
+      ],
+      "frozen_design_version": "v2"
+    }
+  ],
+  "execution_record_required_per_case_and_variant": [
+    "frozen design version/hash",
+    "exact tested source revision",
+    "prepared synthetic fixture",
+    "layer/platform/roles/network",
+    "observed result",
+    "business-state side effects",
+    "evidence",
+    "PASS/FAIL/BLOCKED/UNRUN with gaps"
+  ],
+  "completion_rules": [
+    "No case or obligation executed during design.",
+    "Controlled gateway passes do not pass INT-v1-001 through INT-v1-006.",
+    "Unrun, blocked, failed or central-deferred checks are never passes.",
+    "Owner hands-on acceptance and separate central authorization remain outstanding.",
+    "Any oracle/fixture correction is a separately independently derived version retaining v1; no executor weakening.",
+    "v2 resolves a public cardinality ambiguity before execution, not an observed implementation failure. Preserve v1 and all target/no-disclosure/no-write oracles."
+  ],
+  "lineage": {
+    "retained_case_ids": [
+      "MP-v1-001",
+      "MP-v1-002",
+      "MP-v1-003",
+      "MP-v1-004",
+      "MP-v1-005",
+      "MP-v1-006",
+      "MP-v1-007",
+      "MP-v1-008",
+      "MP-v1-009",
+      "MP-v1-010",
+      "MP-v1-011",
+      "MP-v1-012",
+      "MP-v1-013",
+      "MP-v1-014",
+      "MP-v1-015",
+      "MP-v1-016",
+      "MP-v1-017",
+      "MP-v1-018",
+      "MP-v1-019"
+    ],
+    "base_freeze": "FREEZE-v1.json",
+    "rationale": "RATIONALE-v2.md",
+    "no_case_execution_before_revision": true
+  },
+  "public_clarification_subrow_mapping": [
+    {
+      "subrow_id": "V2-CARDINALITY-01",
+      "cases": [
+        "MP-v1-001",
+        "MP-v1-002",
+        "MP-v1-003",
+        "MP-v1-015",
+        "MP-v2-002"
+      ],
+      "source_refs": [
+        "P:32-34",
+        "R:22-24"
+      ],
+      "exact_expected": "PRESENT counts one order-level target summary, never total detail rows/cards; preserve singleton returned target and no continuation."
+    },
+    {
+      "subrow_id": "V2-NAV-01",
+      "case": "MP-v2-001",
+      "source_refs": [
+        "P:21-22"
+      ],
+      "exact_expected": "Sole target ORDER_REASSIGN/PERFORM grant exposes reachable Orders without owner-read/catalog/handoff grants."
+    },
+    {
+      "subrow_id": "V2-DETAILS-01",
+      "case": "MP-v2-002",
+      "source_refs": [
+        "P:32-34"
+      ],
+      "exact_expected": "One target summary; all 31 frozen supported portion identities/values accessible exactly once; every summary/detail nonselectable; no truncation or owner-route switch."
+    },
+    {
+      "subrow_id": "V2-DESELECT-01",
+      "case": "MP-v2-003",
+      "source_refs": [
+        "P:34-36"
+      ],
+      "exact_expected": "Null selection clears only selection; exact manager query and original IDs/actors/references/outcomes retained; ack/delete sets empty."
+    },
+    {
+      "subrow_id": "V2-RECOVERY-01",
+      "case": "MP-v2-004",
+      "source_refs": [
+        "P:43-45"
+      ],
+      "exact_expected": "Zero automatic pending recovery inside review; both original IDs unchanged and available after exit for separate recovery."
+    },
+    {
+      "subrow_id": "V2-PHYSICAL-01",
+      "case": "MP-v2-005",
+      "source_refs": [
+        "P:29-31",
+        "P:42-45"
+      ],
+      "exact_expected": "Zero enabled physical/mutation controls and invocations; zero command staging/client-journal writes; no original erasure."
+    }
+  ]
+}

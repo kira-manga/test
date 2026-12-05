@@ -1,0 +1,108 @@
+{
+  "format_version": 1,
+  "freeze_id": "food-recipe-quotation-key-binding-v1",
+  "frozen_utc": "2026-10-31T10:07:50.746687+00:00",
+  "specification_state": "FROZEN",
+  "record_status": "NOT_RUN",
+  "execution_binding_status": "UNBOUND",
+  "owning_issue": 28,
+  "parent_freeze_id": "food-recipe-quotation-v1",
+  "parent_frozen_content_sha256": "787d3fd17389cbf6beec2192fe0fc5b9ce19397a7bb526c7eb5bd6403c6da2a9",
+  "parent_freeze_json_sha256": "666a3a6069d8a7ebfa58d2c5fbdc435c1dd898c18c8f2ac6be6ec2c246fed7ed",
+  "prior_literal_binding_gap": "UNBOUND; no run/pass is retroactively created",
+  "scope": "Independent explicit DomainId UUID binding and exact route-key literal subassertion correction only.",
+  "frozen_content_sha256": "df1f4dc642cae470c56c2fee6e16de5bdde76fb5638f60d50cdde2b83e6c96be",
+  "identity_algorithm": "SHA-256 of UTF-8 JSON with keys sorted, compact separators, Unicode unescaped, containing freeze_id, approved_inputs and artifacts exactly as listed.",
+  "approved_inputs": [
+    {
+      "path": "qa/pos/freezes/food-recipe-quotation-v1/README.md",
+      "bytes": 5634,
+      "sha256": "8c519e8dd2f2acc80ef6e762071fcb867c114cf96f0e53286043dc55f35c91a5"
+    },
+    {
+      "path": "qa/pos/freezes/food-recipe-quotation-v1/cases.md",
+      "bytes": 21253,
+      "sha256": "a5b1b39e383080782c484fee9cebf00731eccfbccdad338ce696f1324110728e"
+    },
+    {
+      "path": "qa/pos/freezes/food-recipe-quotation-v1/fixtures.json",
+      "bytes": 52176,
+      "sha256": "8d5184018fe37d4d7313bc7164d17cbbf65c39a6229746d9f1a5b148216f460d"
+    },
+    {
+      "path": "qa/pos/freezes/food-recipe-quotation-v1/freeze.json",
+      "bytes": 8527,
+      "sha256": "666a3a6069d8a7ebfa58d2c5fbdc435c1dd898c18c8f2ac6be6ec2c246fed7ed"
+    },
+    {
+      "path": "qa/pos/contracts/FOOD-RECIPE-QUOTATION.md",
+      "bytes": 6309,
+      "sha256": "1d2ce29509812b6bf4ade047bbf969be8946edaa35118371b3c9e1b339e169bf"
+    },
+    {
+      "path": "qa/pos/contracts/FOOD-RECIPE-QUOTATION-KEY-IDENTITIES.md",
+      "bytes": 1552,
+      "sha256": "0c2bcb39158f28d2e62c8147bc71fc6dbfe23b43d1aeb019fda13659ddeef785"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "qa/pos/freezes/food-recipe-quotation-key-binding-v1/README.md",
+      "bytes": 4299,
+      "sha256": "db497fe1de1eb7c0b59bb038469105ad6730a1f5c2112a64a6e820899356f575"
+    },
+    {
+      "path": "qa/pos/freezes/food-recipe-quotation-key-binding-v1/bindings.json",
+      "bytes": 11652,
+      "sha256": "fc7058e368b1e82cab82123aa8f4120cd315fa76ef88fad12ae21f3492af807d"
+    }
+  ],
+  "superseded_subassertions": [
+    "FRQ-010 literal route-key result",
+    "FRQ-002 route-key field values in the shared shape fixture",
+    "FRQ-009/FRQ-015 route-key collection and mutation bindings",
+    "FRQ-006 five route-key cardinality/duplicate identity generators"
+  ],
+  "subassertion_records": [
+    {
+      "correction_id": "FRQK-C001",
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "correction_id": "FRQK-C002",
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "correction_id": "FRQK-C003",
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    },
+    {
+      "correction_id": "FRQK-C004",
+      "record_status": "NOT_RUN",
+      "execution_binding_status": "UNBOUND",
+      "source_revision": null,
+      "observed_result": null,
+      "evidence": null
+    }
+  ],
+  "unchanged_remainder": "Every other parent input, quantity, price, selection, authority, immutable-capture and compatibility oracle remains in force; all original files/old behavior input remain byte-identical.",
+  "execution": {
+    "record_status": "NOT_RUN",
+    "application_or_build_execution_performed": false,
+    "source_fixture_bound": false,
+    "result_count": 0
+  },
+  "preservation": "Preserve original freeze and input bytes. This separately versioned supplement fixes only typed route-key bindings and the specified literal subassertions."
+}

@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "mapping_version": "employee-login-native-supporting-v1.0.0",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "classification": "Self-authored source-bound supporting, NOT independent. Existing independent tests/oracles are not edited or claimed fully qualified.",
+  "source": "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/EmployeeLoginNativeSupportingTest.kt",
+  "requirements": [
+    "E3-035",
+    "LATS-01 current account/admission",
+    "existing AHT v1 native current/password/throttle",
+    "auth-v1 bounded safe refusal"
+  ],
+  "design_inputs": {
+    "qa/pos/designs/local-authentication-storage-v1/SPECIFICATION.md": "790fd8b355a78fb7ded5209752018f37a3a29e9cce04923397a3422447dd59a6",
+    "qa/pos/freezes/auth-v1/cases.json": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+    "qa/pos/authentication-native-history-supporting-v1.json": "6839c840a0df350d8435b324ef20d4dc480ea09f73bf8a48fa63899363457221"
+  },
+  "cases": [
+    {
+      "id": "ELN01",
+      "expected": "Real native original provisioning and current owned Room: actual password login Current matches exact original employee, branch, device and activated policy. Empty and1025-character passwords are refused before protected issuance/throttle/event changes; original valid session stays Current. These are probes of the existing implementation bound, NOT a new owner password/PIN policy."
+    },
+    {
+      "id": "ELN02",
+      "expected": "Actual authorized self-account disable; original access denied. Correct/wrong passwords cannot issue a session or reset protected throttle/issuance/event state. Confirmed close and existing-only same-OS reopening remains OPERATIONAL; disabled password and old access stay refused with exact protected rows preserved."
+    }
+  ],
+  "reuse": "AHT four genuine native cases plus unchanged frozen stored-service/reopen and32 persistent-throttle controls.",
+  "limits": [
+    "Linux SOFTWARE training custody, not hardware/platform acceptance",
+    "Controlled frozen clock/key fixtures retain their own limits",
+    "No complete independent authentication matrix, refresh, TCP physical lifetime or owner acceptance inferred"
+  ],
+  "frozen_utc": "2026-11-19T00:33:26.009096+00:00"
+}

@@ -1,0 +1,39 @@
+{
+  "id": "POS-SAFE-FLOAT-HISTORY-SUPPORTING",
+  "version": "1.0.0",
+  "status": "FROZEN_BEFORE_FIRST_EXECUTION",
+  "classification": "Self-authored, NOT independent",
+  "deliverable": "https://github.com/ukkera/kmp-apps/issues/86",
+  "scope": "Exact current safe-float Issue, Receive and Recall native history producer and minimum proof/registry integration. Exchange/deposit and full cold campaign #218 remain separate.",
+  "cases": [
+    {
+      "id": "SFH-01",
+      "given": "A safe custodian holds 50000 EGP minor units and another employee has an OPEN drawer with 50000 after a genuine counted drop/receipt",
+      "when": "Issue 20000 to that drawer, then its own custodian counts exactly 20000",
+      "expect": ["Issue changes only float/ledger/session-index and exact claims; safe availability becomes 30000 and drawer stays 50000", "Receive changes the exact float/ledger/drawer/movement; drawer becomes 70000, pay-ins increase 20000, and the float leaves the awaiting list", "Safe receipts and original drop remain immutable", "Whole original result, revisions, evidence actors, claims, resources and native BEFORE sources must match"]
+    },
+    {
+      "id": "SFH-02",
+      "given": "The same safe has 30000 available after SFH-01",
+      "when": "Issue another 10000, then the safe custodian recalls it before receipt",
+      "expect": ["Available safe cash becomes 20000 after issue and 30000 after recall", "Drawer stays 70000", "Issued total is 30000, recalled total is 10000, awaiting list is empty", "Only exact float/ledger recall writes occur; no drawer movement or replacement identity"]
+    },
+    {
+      "id": "SFH-03",
+      "when": "Count 19999 against an awaiting 20000 float, use stale revisions, reuse an allocated float ID, or overdraw the safe",
+      "expect": ["Derive the exact first typed refusal in installed evaluation order", "No business aggregate, claim, money or job effect", "Only the authenticated exact five nonbusiness rejection mutations may join", "Foreign actors fail current authorization and cannot borrow another custodian's permission"]
+    },
+    {
+      "id": "SFH-04",
+      "when": "Verify retained successful and refused originals after confirmed native close and existing-only reopen",
+      "expect": ["Required original sources and actor/session/policy/admission facts join chronologically", "Exact same originals/results are recoverable without a second effect", "No current-row substitution or recreated authority"]
+    },
+    {
+      "id": "SFH-05",
+      "when": "Change a recorded amount, custodian, receipt/recall evidence, claim destination, ordered literal effect, or a required source",
+      "expect": ["Deny producer completion or native operational admission", "Equal final balances or valid-looking rows cannot replace complete original proof", "No accepting default or fake historical CommandReadView"]
+    }
+  ],
+  "compatibility": ["Preserve sales.cash.safe-float.write v1 canonical bytes, schemas, operation IDs and result identity", "Keep sales.cash.control v1 and every original configuration rejection matcher unchanged", "Do not add enum members that invalidate frozen exhaustive test inputs", "History calculations produce inert values only and cannot mint SalesCommand, AuthorizedAction or native admission"],
+  "limits": "Targeted producer/implementation supporting checks, including Linux SOFTWARE native fixtures where executed; not independent frozen-case, TCP, real Windows/macOS/Android key or owner acceptance. Record executed subsets and unresolved failures accurately."
+}

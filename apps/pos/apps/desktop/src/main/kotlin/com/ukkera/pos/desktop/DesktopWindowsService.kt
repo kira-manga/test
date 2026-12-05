@@ -43,8 +43,10 @@ internal object DesktopWindowsService {
             }
             report(Winsvc.SERVICE_RUNNING, Winsvc.SERVICE_ACCEPT_STOP or Winsvc.SERVICE_ACCEPT_SHUTDOWN)
             stopped.await()
-            runCatching { host.stop() }
-            report(Winsvc.SERVICE_STOPPED, 0)
+            val stopOutcome = runCatching { host.stop() }.getOrElse {
+                DesktopMasterStopOutcome.Failed(it::class.simpleName ?: "StopException")
+            }
+            report(Winsvc.SERVICE_STOPPED, 0, exitCode = stopOutcome.serviceExitCode)
         }
     }
 

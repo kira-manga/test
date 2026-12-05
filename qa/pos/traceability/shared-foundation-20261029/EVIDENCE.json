@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "date": "2026-10-29",
+  "baselineCommit": "9798f5b279abecb3c84c12059deb60dbe7e01587",
+  "classification": "REVIEWED_INCREMENT_SELECTED_REGRESSIONS_AND_COMPILATION_NOT_FEATURE_ACCEPTANCE",
+  "sources": {
+    "apps/pos/adapters/catalog-store/src/commonMain/kotlin/com/ukkera/pos/catalog/store/LocalSupplierSettlementHistoryProducer.kt": {
+      "sha256": "549887dd9e083fca3be025ab2f4b9362a74ffe0cf60446ef86b40c3220702cf5",
+      "bytes": 16650
+    },
+    "apps/pos/adapters/recovery-store/build.gradle.kts": {
+      "sha256": "b53284239f03386d401371dca70290cc3d9698e8d1bf70af4efc5e43983c5f29",
+      "bytes": 1051
+    },
+    "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeBusinessHistoryJoin.kt": {
+      "sha256": "3f212b042eaccb9cbb41213c735a64332c678b108ac0b9a43f90e6f712eb3f30",
+      "bytes": 88110
+    },
+    "apps/pos/core/security/src/commonTest/kotlin/com/ukkera/pos/security/ProtectedLocalStorageTest.kt": {
+      "sha256": "4ad923608627bc556fb6782bd09aa26a4f15d7b739ff2810aa40d09ac2907d95",
+      "bytes": 28499
+    },
+    "apps/pos/tools/compile_local.py": {
+      "sha256": "9a19d3d1d767d0fb51e555ce99bd0da110af11f4b968ff17e3fb79eab573b4ec",
+      "bytes": 8344
+    },
+    "apps/pos/tools/p2pkit_compile_binding.py": {
+      "sha256": "3944f3858768fd04d9781015fd51ab97419a402d0c182cddc488f0abe9e082cd",
+      "bytes": 147172
+    },
+    "apps/pos/tools/p2pkit_prepare.py": {
+      "sha256": "f102ab49cca96b205117ccee4db21349b925133c8c4384f9df82030f9189378d",
+      "bytes": 44062
+    },
+    "apps/pos/tools/p2pkit_producer_observer.gradle": {
+      "sha256": "945b74ceef0077a183ffc51e7cb74f3a9e21e8517e644b2f165e0dee73e53e86",
+      "bytes": 56106
+    },
+    "apps/pos/tools/verify_local.py": {
+      "sha256": "19a4c42739ded9db7cd7f2e4d8d66dbd29b4b8915dd1eb3c05a7707d11fcf340",
+      "bytes": 80289
+    }
+  },
+  "verification": {
+    "sourceFingerprintBeforeAndAfter": "149e51391800dfdcc51abeda129f9af4f04786a1e8e13b5d4cc1dc0d72f81a29",
+    "sourceStability": "Matching before/after byte-and-mode snapshots, not continuous monitoring",
+    "requiredExternalDependencyBytes": "Not comprehensively fingerprinted",
+    "requestedTaskOutcomes": {
+      ":core:security:jvmTest": "EXECUTED",
+      ":core:security:testAndroidHostTest": "EXECUTED",
+      ":adapters:recovery-store:compileKotlinJvm": "UP-TO-DATE",
+      ":adapters:recovery-store:compileAndroidMain": "EXECUTED",
+      ":adapters:catalog-store:compileKotlinJvm": "EXECUTED",
+      ":adapters:catalog-store:compileAndroidMain": "EXECUTED",
+      ":adapters:local-master-host:compileKotlin": "EXECUTED"
+    },
+    "regressions": [
+      {
+        "target": ":core:security:jvmTest",
+        "class": "com.ukkera.pos.security.ProtectedLocalStorageTest",
+        "totals": {
+          "tests": 29,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "xmlSha256": "cbcce5d073ccd643f11aa99f9ed30d93e4ff00e68849073363605b198ab52601",
+        "wholeCaseStatus": "NOT_RUN",
+        "layer": "shared contract/regression host test, not production database/RPC or installed device"
+      },
+      {
+        "target": ":core:security:testAndroidHostTest",
+        "class": "com.ukkera.pos.security.ProtectedLocalStorageTest",
+        "totals": {
+          "tests": 29,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "xmlSha256": "c4e0c11ce72920f65d7375ad49eeb792d894d74a1b18ccd7f671d3b8657c0f87",
+        "wholeCaseStatus": "NOT_RUN",
+        "layer": "shared contract/regression host test, not production database/RPC or installed device"
+      }
+    ],
+    "pythonSyntax": "AST parsing passed for four changed Python tools; no SDK producer/collector execution"
+  },
+  "independentOracle": {
+    "case": "LAS-002",
+    "authoritySha256": {
+      "qa/pos/designs/protected-auth-storage-contract-v1/README.md": "10212505f9ea0c38d1b2664f8af4af891df8ba1953239a3ab5223b8e9c622ae8",
+      "qa/pos/designs/protected-auth-storage-contract-v1/cases.md": "8467a072b2ca2a3430bb3e3580d5c0dc2893669698f806c290f31edad6c1c195",
+      "qa/pos/designs/protected-auth-storage-contract-v1/fixtures.json": "25e989ee1d2ff91d353d0b3a9d4540c4c2f2b5a2c0f238f3f87a7f879f07783e",
+      "qa/pos/designs/protected-auth-storage-contract-v1/binding-questions.md": "af24e858307e0b11b691d2ebabf7f7042e0b1d495be07a8f453a707a0c09264e",
+      "qa/pos/contracts/LOCAL-AUTHENTICATION-STORAGE-BEHAVIOR-v1.md": "73a537145fe6227909a986578ecedaafcb066e307d09bc53793959fbcccd519b"
+    },
+    "selectionVersion": "protected-profile-regression-correction-1",
+    "frozenBeforeExecution": true,
+    "historicalFailureDisposition": "Preserved; obsolete exactly-five/ordinal assumption replaced using independent explicit wire identities; supported original assertions retained",
+    "methods": [
+      "tableProfilesKeepVersionedWireIdentitiesAndIndependentBudgets",
+      "typedKeysDeriveTheirTableRecordIdAndCompleteThrottleDimension",
+      "aadHasPinnedTwelveFieldOrderAndBigEndianFramingWithoutLossyCounters",
+      "aadSeparatesAllLogicalTablesEvenWhenScopeIdAndRevisionCoincide",
+      "aadSeparatesEachScopeComponentRecordIdentityAndRevision",
+      "aadSeparatesThrottleAccountDeviceAndOwnerAndBindsTheDimension",
+      "aadSeparatesPermittedKeyReferencesAndOwnsEachReturnedByteArray",
+      "plaintextBudgetsAreInclusiveAndRejectEmptyNegativeOrExcessSizes",
+      "envelopesEnforcePerTableCiphertextBudgetFullTagAndExactNonceLength",
+      "envelopeDefensivelyOwnsBothInputsAndEveryReturnedCopy",
+      "openedBytesHaveDefensiveOwnershipAndAnAbsoluteBound",
+      "byteResultDiagnosticsRedactContentsAndRecordCoordinates",
+      "unavailableDefaultDeniesEveryTableWithoutReturningPlaintextOrAnEnvelope",
+      "credentialRevisionZeroIsValidAndNullIsExplicitlyDistinctFromARecord",
+      "credentialBindingMustMatchEveryTenantActorAndCredentialRevisionComponent",
+      "accountKeepsAll256SessionsAndOwnsInputAndOutputStateCollections",
+      "accountRevalidatesHistoryAndIdentityEvenIfAnInputReadOnlyListWasMutated",
+      "exhaustedAccountAcceptsOnlyBothMaxDisabledAndEntirelyRevoked",
+      "existingReducerTerminalJumpFromLowRevisionIsAcceptedWithoutDroppingHistory",
+      "policyRetainsEveryGrantFieldOrderAndMeaningfulSameCompanyScope",
+      "policyAllowsExplicitEmptyGrantsButRejectsEveryOtherTenantWithoutRetagging",
+      "perActorPolicyRejectsAnotherNamedSubjectInsteadOfDroppingOrRetaggingTheGrant",
+      "policyAppliesGrantAndNestedTargetBoundsInsteadOfDroppingEntries",
+      "policyOwnsInputListNestedTargetSetsAndEveryReturnedSnapshot",
+      "admissionStoresOpaquePublicDescriptorsButRequiresOneForAnAdmittedRecord",
+      "publicDeviceDescriptorBoundsRejectEmptyWhitespaceUnicodeAndOverlongValues",
+      "deviceCapabilitiesHaveIndependentCountAndAsciiCodeBounds",
+      "admissionOwnsInputAndReturnedCapabilitySets",
+      "protectedPayloadDiagnosticsNeverExposeCredentialGrantOrDeviceDescriptors"
+    ]
+  },
+  "reviewConclusions": {
+    "recoveryTargets": "Existing shared policy exposed to Android and Apple target declarations; native JVM storage remains jvmMain. No blocking source finding.",
+    "nativeHistory": "Authentic future-operation absence matched to exact immutable Start reservations; strict earlier history retained. Supplier future-ID probe corrected after source review. No blocking source finding after correction.",
+    "protectedProfiles": "Frozen numeric budgets and ten explicit compatible identities; all 29 test methods retained, 22 bodies unchanged. Existing five-profile assertions retained where compatible with the additive contract.",
+    "sdkInputs": "Bounded original core JVM caller/lock/checksum/public API binding reviewed; no blocking source finding in this increment. Getter/lifecycle/SDK behavior unexecuted."
+  },
+  "notEstablished": [
+    "Whole LAS cases, protected SQLite/native-key/authentication acceptance",
+    "Genuine native history restart/reopen and retained supplier/retail/FOOD execution",
+    "Full backup/create/restore and recovered-writer admission",
+    "Apple compilation, native adapters or device acceptance",
+    "New SDK gate behavior, genuine SDK producer or accepted artifact receipt",
+    "Development completion of #48/#51/#54/#58 or complete local prototype"
+  ],
+  "sdkPriorEvidence": {
+    "record": "../sdk-resolved-edges-20261029/README.md",
+    "syntheticSlices": {
+      "passed": 38,
+      "failed": 3,
+      "wholeCasePasses": 0
+    },
+    "rerunForThisChange": false,
+    "instrumentationPins": "Unchanged; candidate tool drift remains fail-closed by source review"
+  },
+  "centralImplementationAndVerification": "HELD"
+}

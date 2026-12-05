@@ -375,22 +375,7 @@ internal class LocalConfigurationHistoryProducer(private val signatures: Company
             if (native.put(value.definition.publicationId, value) != null) return unavailable()
         }
         if (native[sku.publicationId] != signed) return unavailable()
-        val activated = mutableMapOf<DomainId, LocalSignedSkuV1>()
-        val publications = command.aggregates(LocalConfigurationProfile.PUBLICATION)
-        if (publications.size > CompanyBusinessPublicationProfileV1.MAXIMUM_PUBLICATIONS) return unavailable()
-        for (row in publications) {
-            val record = originalMember(command, row)
-            if (record.revision != Revision(0)) return unavailable()
-            val value = record.signedSku()
-            if (native[value.definition.publicationId] != value || activated.put(value.definition.publicationId, value) != null)
-                return unavailable()
-        }
-        val current = command.aggregates(LocalConfigurationProfile.SKU)
-        if (current.size > CompanyBusinessPublicationProfileV1.MAXIMUM_PUBLICATIONS) return unavailable()
-        for (row in current) {
-            val value = originalMember(command, row).signedSku()
-            if (activated[value.definition.publicationId] != value) return unavailable()
-        }
+        val activated = originalActivatedSkus(command, native) ?: return unavailable()
         if (previous != null && activated[previous.definition.publicationId] != previous) return unavailable()
         localCatalogUnitHistoryRejection(native.values.toList())?.let { return LocalCatalogUnitResolution(null, it) }
         localCatalogConversionRevisionRejection(sku, activated.values.map { it.definition })?.let {
@@ -399,11 +384,41 @@ internal class LocalConfigurationHistoryProducer(private val signatures: Company
         return LocalCatalogUnitResolution(sku.unitDefinitions.toList(), null)
     }
 
-    private suspend fun originalMember(command: BusinessOriginalProgram, row: StoredAggregate): ConfigurationRecord {
-        val source = command.aggregateSource(row.key) ?: error("Original catalog membership source unavailable")
-        check(source.row.key == row.key && source.row.revision == row.revision && source.row.digest == row.digest &&
-            source.row.schema == row.schema && source.row.payload == row.payload)
-        return decodeRecord(command.scope, source.row)
+    private suspend fun originalActivatedSkus(command: BusinessOriginalProgram, native: Map<DomainId, LocalSignedSkuV1>,
+        onVerified: (ConfigurationRecord) -> Unit = {}): Map<DomainId, LocalSignedSkuV1>? {
+        val limit = CompanyBusinessPublicationProfileV1.MAXIMUM_PUBLICATIONS
+        val activated = mutableMapOf<DomainId, LocalSignedSkuV1>()
+        var valid = true
+        command.forEachSourcedAggregate(LocalConfigurationProfile.PUBLICATION) { row ->
+            if (!valid) return@forEachSourcedAggregate
+            if (activated.size >= limit) {
+                valid = false
+                return@forEachSourcedAggregate
+            }
+            val record = decodeRecord(command.scope, row)
+            val signed = record.signedSku()
+            val publicationId = signed.definition.publicationId
+            valid = record.revision == Revision(0) && native[publicationId] == signed &&
+                activated.put(publicationId, signed) == null
+            if (valid) onVerified(record)
+        }
+        if (!valid) return null
+        var currentCount = 0
+        command.forEachSourcedAggregate(LocalConfigurationProfile.SKU) { row ->
+            if (!valid) return@forEachSourcedAggregate
+            if (currentCount >= limit) {
+                valid = false
+                return@forEachSourcedAggregate
+            }
+            currentCount++
+            val record = decodeRecord(command.scope, row)
+            val signed = record.signedSku()
+            valid = activated[signed.definition.publicationId] == signed
+            if (valid) onVerified(record)
+        }
+        // Each row and producer is checked on its active loan. Only bounded
+        // decoded membership is retained after the complete traversal.
+        return activated.takeIf { valid }
     }
 
     /** Complete original membership and exact earlier AFTER sources; no current owner registry. */
@@ -438,25 +453,7 @@ internal class LocalConfigurationHistoryProducer(private val signatures: Company
                 resources += priceResource(record.id); resources += priceResource(record.authorizedBy)
             }
         }
-        val activated = mutableMapOf<DomainId, LocalSignedSkuV1>()
-        val publications = command.aggregates(LocalConfigurationProfile.PUBLICATION)
-        if (publications.size > CompanyBusinessPublicationProfileV1.MAXIMUM_PUBLICATIONS) return unavailable()
-        for (row in publications) {
-            val record = originalMember(command, row)
-            if (record.revision != Revision(0)) return unavailable()
-            val value = record.signedSku()
-            if (native[value.definition.publicationId] != value || activated.put(value.definition.publicationId, value) != null)
-                return unavailable()
-            track(record)
-        }
-        val current = command.aggregates(LocalConfigurationProfile.SKU)
-        if (current.size > CompanyBusinessPublicationProfileV1.MAXIMUM_PUBLICATIONS) return unavailable()
-        for (row in current) {
-            val record = originalMember(command, row)
-            val value = record.signedSku()
-            if (activated[value.definition.publicationId] != value) return unavailable()
-            track(record)
-        }
+        val activated = originalActivatedSkus(command, native, ::track) ?: return unavailable()
         if (previous != null && activated[previous.definition.publicationId] != previous) return unavailable()
         val rejection = localCatalogProductActivationRejection(sku, previous?.definition, relevant)
         return LocalCatalogProductResolution(if (rejection == null) sku.productDefinition else null,

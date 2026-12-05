@@ -1,0 +1,27 @@
+{
+  "state": "REBOUND_BEFORE_EXECUTION_AFTER_HARNESS_COMPILE_FIX",
+  "created_at_utc": "2026-11-11T13:25:43.626560+00:00",
+  "base_revision": "418792d2c8c4a7914d91f10d1e8de0afd13bd3bf",
+  "working_tree_dirty": true,
+  "frozen_sources_sha256": {
+    "qa/pos/freezes/session-terminal-cleanup-v1/README.md": "0ae6d0344554a0cf1b81a3d0770be8e5deec8e633434371104d5de5cd1b53d02",
+    "qa/pos/freezes/session-terminal-cleanup-v1/cases.md": "0518f113ba660b3de29bfa9ffb5145028d00b3506da85d481f50d153ee881d7a",
+    "qa/pos/freezes/session-terminal-cleanup-v1/fixtures.json": "086206862cdcf58d2a42ea2cf7619ba9f0ce3154e2263ead2e51523f93d49768",
+    "qa/pos/designs/master-rpc-session-revocation/README.md": "3a4ebf33cb383aa1ea1f7c9895279ecefbafb7faaf7c7bab5bf291e958517ac5",
+    "qa/pos/designs/master-rpc-session-revocation/cases-v1.md": "0d72a2d9d74c9b8b7bfac994b612aa59ccd8820b87cd86d06a6dcf86d20de7a8",
+    "qa/pos/designs/master-rpc-session-revocation/fixtures-v1.json": "4cc99bc8d7af92a1f7268e7bf0d4c66e5ccd0ad196bde06fe9f861b2f4612aa4",
+    "qa/pos/designs/master-rpc-session-revocation/freeze-v1.json": "69a587e5a501f3bc03d8ac1bdf33b7e348176dd240cc1bfb9c6f831999273297"
+  },
+  "supporting_harness": {
+    "path": "apps/pos/adapters/app-gateway/src/jvmTest/kotlin/com/ukkera/pos/app/gateway/independent/sessionterminalv1/RetainedPreparedOriginalFrozenSlicesTest.kt",
+    "sha256": "8b75ceecb85aeb807b23eb08e6f432321940f24ebd05d74d93b15e26e8510b2f"
+  },
+  "assigned_observables": [
+    "STC-S10 terminal denial versus temporary observation failure",
+    "STC-S18 original retention, restricted to prepared ordinary-journal requests",
+    "MRSR-01 changed original client association refuses without successor substitution"
+  ],
+  "limits": "Implementer wiring of existing frozen observables, not independent test design. Two prepared Begin/Start rows with synthetic format-required selectors and zero revisions. No physical instruction/observation, protected financial capacity, Master authorization, financial application, original recovery or full frozen-case qualification.",
+  "predecessor": "preexecution-binding.json",
+  "change": "Specify BranchUiSession type parameter for the generic authenticated sign-in result. Frozen packets, assertions and production sources are unchanged. First attempt failed compilation; zero methods executed."
+}

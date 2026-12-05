@@ -1,0 +1,369 @@
+{
+  "schema": "independent-semantic-fixture-supplement/v1",
+  "fixture_id": "TAX01-SYNTHETIC-DETAIL-v1",
+  "version": "pricing-fixture-v1",
+  "status": "NOT RUN",
+  "design_state": "DRAFT_READY_FOR_LEAD_FREEZE",
+  "designer": "/root/qa_pricing_fixture",
+  "original_designer": "/root/qa_commerce",
+  "implementer": null,
+  "executor": null,
+  "frozen_by": null,
+  "source_exposure": "HOLD; requirements-only designer has not inspected application source or executions",
+  "purpose": "Add missing SYNTHETIC semantic fixture details, not replace cases, implement workflows, prescribe storage/verification algorithms, or report a pass.",
+  "immutable_inputs": [
+    {"path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/TAX01-INDEPENDENT-FIXTURE-INPUT-v1.json", "sha256": "71dffc4d0d3744c761a15422aa17be4b3141823e3a4ccf87ca40f2942da9cacf"},
+    {"path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/TAX01-INDEPENDENT-FIXTURES-v1.json", "sha256": "7dfa36f7f0de1236443a85fdbce47c8f8419ed9d0d0f91744dfa7c6a26b4eb35"},
+    {"path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/TAX01-INDEPENDENT-VARIANT-MATRIX-v1.json", "sha256": "375798af0df187fb79125998e17ee919daa166d27ff7d32b9843773f55f03561"},
+    {"path": "/root/projects/ukkera/ukkera-pos-independent-qa/contracts/TAX01-INDEPENDENT-IDS-v1.json", "sha256": "1deffdba89d1407d3433a736b3cc62be5dac55d8833af5b9581b65b343761760"}
+  ],
+  "inheritance": {
+    "case_ids": ["COM-TAX-01-I", "COM-TAX-01-E"],
+    "family_id": "TAX-01",
+    "base_fixture": "BASE-v1",
+    "rule": "Both complete frozen cases, all shared defaults, identity rules, variants, assertions, modes, scope restrictions and evidence requirements are incorporated unchanged. This file adds fixture bindings only. A conflict requires a separately designed version, never a weakened base case.",
+    "original_trigger": "Company 100/revision 5; branch 120/revision 5; company 150/revision 6",
+    "original_required_observable_result": "Activating revision 6 makes effective price 150; late old branch update cannot restore 120",
+    "original_layers": "L1;L2;L3;L4;L5",
+    "original_platform_roles": "ALL-MASTER;ALL-CLIENT;CMP-ADMIN;CENTRAL",
+    "original_network_profiles": "BASE-OFFLINE;N4;N5;N7",
+    "gate_ids": ["Q-DB-03", "Q-DB-04", "Q-RES-02", "Q-SEC-02", "Q-SEC-06"],
+    "numeric_expected_unchanged": {"before_minor": "12000", "after_minor": "15000"},
+    "binding_ambiguity_unchanged": "CQ-PUBLIC-BINDING"
+  },
+  "source_requirements": [
+    {"file": "POS_ACCEPTANCE_SCENARIOS.md", "sections": ["TAX-01", "TAX-03", "CFG-01", "CFG-03", "CFG-05", "CFG-06", "CFG-08"]},
+    {"file": "POS_COMPANY_POLICIES_AND_CATALOG.md", "sections": ["1 Company head, delegation and configurable limits", "2 Reports, exports and operational alerts", "3 Price selection and company priority"]},
+    {"file": "POS_OPERATIONAL_SPECIFICATION.md", "sections": ["2 Accounts, ownership and everyday access", "3 Company prices, branch changes and open orders", "8 Retail, stock availability, returns and exchanges", "9 Payments, delivery collection and monetary corrections", "10 Tax-inclusive/exclusive prices, discounts and charges"]},
+    {"file": "POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md", "sections": ["1", "2.1", "2.2", "3", "4.1", "4.2", "4.3", "5", "6", "7", "8"]},
+    {"file": "POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md", "sections": ["5", "6", "7", "8", "9", "14", "15"]},
+    {"file": "POS_TEST_AND_QUALITY_PLAN.md", "sections": ["2", "3", "4", "5", "6", "7", "9", "10", "16"]},
+    {"file": "POS_TEST_TRACEABILITY.csv", "sections": ["TAX-01 row"]}
+  ],
+  "identity_binding": {
+    "namespace": "569c096d-d449-445f-a610-f0f3c89609a0",
+    "alias_rule": "Every case-sensitive semantic alias below resolves to UUIDv5(namespace, 'TAX-01/alias/' + alias), exactly the supplied frozen rule. Codes, SKU-P, release names, logins and reasons remain literal strings; do not UUID-remap codes.",
+    "ordered_aliases_unchanged": {"L1": "962dc5ed-d47e-5367-ad73-000000000001", "L2": "962dc5ed-d47e-5367-ad73-000000000002", "L3": "962dc5ed-d47e-5367-ad73-000000000003", "RULE-A": "962dc5ed-d47e-5367-ad73-0000000003e9", "RULE-B": "962dc5ed-d47e-5367-ad73-0000000003ea"},
+    "supplement_operation_rule": "For a new supplement row/action only: UUIDv5(namespace, 'TAX-01/fixture-v1/' + case_id + '/' + action_id). Row/action IDs in this file are literal stable inputs. Never substitute these for original operation IDs.",
+    "new_variant_operation_rule": "Where an inherited variant requires a NEW operation: UUIDv5(namespace, 'TAX-01/fixture-v1/' + variant_id + '/step/' + originalStep + '/' + instance_id). The executor freezes every concrete instance_id and any compound child mapping before execution. Exact retries always retain the already-bound original ID/body/actor.",
+    "note": "Deterministic qualification IDs are synthetic data, not qualification of production cryptographic ID generation. Domain IDs and native storage-ID mappings remain separate."
+  },
+  "tenancy": {
+    "O1": {"companies": ["C1", "C2"]},
+    "C1": {"organization": "O1", "activity": "clothing", "catalog": "CATALOG-C1", "branches": ["C1-B1", "C1-B2"]},
+    "C2": {"organization": "O1", "activity": "restaurant", "catalog": "CATALOG-C2", "branches": ["C2-B1", "C2-B2"]},
+    "O2": {"companies": ["O2-C1"]},
+    "O2-C1": {"organization": "O2", "catalog": "CATALOG-O2-C1", "branches": ["O2-C1-B1"]},
+    "target": {"organization": "O1", "company": "C1", "branch": "C1-B1"},
+    "foreign_related_records": {"SKU-P-C2": "C2/C2-B1", "SKU-P-O2": "O2-C1/O2-C1-B1", "PRICE-CONTEXT-C2": "C2", "OVERRIDE-C1-B2": "C1/C1-B2"},
+    "foreign_value_fixture": "Each foreign product has a non-sensitive synthetic 777.00 EGP price in its own standard context; it is never returned to a C1-B1 caller. Foreign IDs existing is not authorization."
+  },
+  "devices_and_accounts": {
+    "master": {"alias": "DEVICE-MASTER-C1-B1", "branch": "C1-B1", "admission": "active", "authority_epoch": "1", "writer_assignment": "one active persisted master; no standby required"},
+    "clients": [
+      {"alias": "DEVICE-CLIENT-C1-B1-1", "branch": "C1-B1", "admission": "active"},
+      {"alias": "DEVICE-CLIENT-C1-B1-2", "branch": "C1-B1", "admission": "active"},
+      {"alias": "DEVICE-UNADMITTED", "branch": null, "admission": "none"},
+      {"alias": "DEVICE-RETIRED-C1-B1", "branch": "C1-B1", "admission": "retired"},
+      {"alias": "DEVICE-C1-B2", "branch": "C1-B2", "admission": "active only in C1-B2"},
+      {"alias": "DEVICE-C2-B1", "branch": "C2-B1", "admission": "active only in C2-B1"},
+      {"alias": "DEVICE-O2-C1-B1", "branch": "O2-C1-B1", "admission": "active only in O2-C1-B1"}
+    ],
+    "accounts": {
+      "M": {"branch": "C1-B1", "login": "syn-tax01-manager", "role": "explicit bounded branch manager", "state": "active"},
+      "A": {"branch": "C1-B1", "login": "syn-tax01-cashier-a", "role": "cashier; DA/SA", "state": "active"},
+      "B": {"branch": "C1-B1", "login": "syn-tax01-cashier-b", "role": "other cashier; DB/SB", "state": "active"},
+      "I": {"branch": "C1-B1", "login": "syn-tax01-inventory", "role": "quantity-only inventory; S05 explicitly adds bounded opening-entry authority", "state": "active"},
+      "A2": {"branch": "C1-B2", "login": "syn-tax01-cashier-a2", "same_human_as": "A", "state": "active; no C1-B1 rights"},
+      "A-C2": {"branch": "C2-B1", "login": "syn-tax01-cashier-c2", "state": "active; no C1 rights"},
+      "A-O2": {"branch": "O2-C1-B1", "login": "syn-tax01-cashier-o2", "state": "active; no O1 rights"},
+      "K": {"branch": "C1-B1", "login": "syn-tax01-kds", "role": "assigned kitchen service projection only; no catalog-price/admin authority"},
+      "Q": {"branch": "C1-B1", "login": "syn-tax01-scoped-recovery", "role": "NEW SYNTHETIC supervisor, only audited result recovery for the three original TAX-01 operation IDs; never their original actor"},
+      "H": {"company": "C1", "role": "central company administrator identity only", "local_employee_account": false}
+    },
+    "session_inputs": {
+      "credential_refs": "For each interactive alias U: protected qualification credential TAX01-LOCAL-CREDENTIAL-U; unique non-production credential established through authorized local provisioning/activation, with a real usable verifier. Values are deliberately excluded from this public design.",
+      "positive": "M and A actually authenticate locally on admitted devices; account, branch, credential, session, device trust and current grants must all succeed. No inserted role/session claims or bypass login.",
+      "session_policy": "One active interactive session per account; separate service sessions. Same-device A/M user changes use actual local logout/login; the backend and original operation attribution survive.",
+      "synthetic_access_lifetime_seconds": "900",
+      "positive_login_instant_utc": "2026-10-24T10:00:00Z",
+      "positive_actions_finish_before_utc": "2026-10-24T10:15:00Z",
+      "long_fault_runs": "Advance the declared qualification clock or refresh/re-authenticate locally; bind exact instants before execution. Fresh authenticated original actor may recover an old ID; copied/revoked bearer tokens may not.",
+      "denial_inputs": ["no admission", "retired device", "admitted device with no employee session", "missing token", "expired token", "revoked token", "disabled account", "body claims M under B session", "A2", "A-C2", "A-O2", "H central token on local route"]
+    }
+  },
+  "product_and_price_context": {
+    "product_alias": "SKU-P",
+    "sku_literal": "SKU-P",
+    "catalog": "CATALOG-C1",
+    "name": "SYNTHETIC plain tee",
+    "category": "CATEGORY-PLAIN-TEE",
+    "variant": "SKU-P-DEFAULT",
+    "variant_definition": "Exactly one active sellable variant, plain/default; no size/color ambiguity or option surcharge.",
+    "capabilities": {"stock_tracked": true, "lots": false, "serials": false, "expiry": false, "recipe": false, "kit": false, "deposit": false, "sale_enabled": true},
+    "unit": {"alias": "UNIT-EA", "code": "EA", "dimension": "count", "quantity_fractional_digits": 0, "reference_quantity": "1", "price_basis": "EGP per exactly 1 EA", "conversion_numerator": "1", "conversion_denominator": "1", "conversion_revision": "1"},
+    "money": {"currency": "EGP", "posted_minor_digits": 2, "unit_price_max_fractional_digits": 8, "quantity_generic_max_fractional_digits": 6, "posting_rounding": "half-up at declared monetary boundary; no floating-point tolerance"},
+    "tax": {"category": "SYNTHETIC-NONFISCAL", "rate_numerator": "0", "rate_denominator": "1", "mode": "EXCLUSIVE", "tax_policy_revision": "1", "legal_classification_claim": false},
+    "context": {
+      "alias": "PRICE-CONTEXT-STANDARD",
+      "code": "STANDARD",
+      "selected_channel": "TAKEAWAY",
+      "branch_enabled_channels": ["TAKEAWAY"],
+      "channel_specific_prices_enabled": false,
+      "query_quantity": "1",
+      "quantity_rule": "Standard per-unit price for positive whole EA; no quantity tier or volume discount.",
+      "valid_from_utc_inclusive": "2026-10-24T00:00:00Z",
+      "valid_until_utc_exclusive": "2026-10-25T00:00:00Z",
+      "timezone": "Africa/Cairo",
+      "business_day_cutoff_local": "04:00",
+      "rule_id": "RULE-A",
+      "priority": "100",
+      "competing_rules": [],
+      "promotions": [],
+      "manual_sale_discounts": [],
+      "charges": [],
+      "open_order_pricing": "PRESERVE_EXISTING; new lines use current effective catalog; protected/quoted/collection-locked/paid snapshots never silently reprice"
+    },
+    "binding_note": "SKU alone is unambiguous because this fixture has one eligible variant/context. Additional semantic context/reason/unit fields are fixed by this fixture and must have a reviewed public wire/UI binding before dispatch; they do not rename or replace any frozen action."
+  },
+  "activated_price_policy": {
+    "policy_alias": "SYN-C1-TAX01-PRICE-POLICY-v1",
+    "policy_revision": "1",
+    "unchanged_across_price_r5_r6": true,
+    "scope": {"company": "C1", "branch": "C1-B1", "product": "SKU-P", "variant": "SKU-P-DEFAULT", "context": "PRICE-CONTEXT-STANDARD", "channel": "TAKEAWAY", "period": "the exact context period above"},
+    "branch_overrides_enabled": true,
+    "ceiling_action_scope": "These monetary/percentage ceilings govern price.setBranch only. They do NOT cap an authentic company price release: r5 company100.00 -> r6 company150.00 is authorized by the scoped publisher and actual activation, not by treating M as the company price author. M may deliver/activate this authentic artifact but cannot author it.",
+    "directions_permitted": ["increase", "decrease"],
+    "comparison_basis": "Absolute change of the requested exact unit price from the CURRENT locally activated COMPANY price for this exact product/variant/context, per 1 EA, before tax/charges/promotions. NOT last branch price, line total, wholesale cost, stale request base, or a rounded cent value.",
+    "amount_and_percent_combination": "AND; both company ceilings and both manager ceilings apply, inclusive at the limit. Percentage means absolute unit-price difference divided by current company unit price. The fixture base is positive; no zero-reference ambiguity.",
+    "company": {"amount_ceiling_egp_per_ea": "50.00", "amount_ceiling_minor_per_ea": "5000", "percentage_ceiling": "40", "percentage_ratio": {"numerator": "2", "denominator": "5"}},
+    "M": {"perform_price_setBranch": true, "amount_ceiling_egp_per_ea": "30.00", "amount_ceiling_minor_per_ea": "3000", "percentage_ceiling": "25", "percentage_ratio": {"numerator": "1", "denominator": "4"}, "request_approval": false, "approve_another": false, "administer_limits_or_grants": false, "self_approval": false},
+    "reason": {"required": true, "allowed_codes": ["SYN-LOCAL-PRICE-QUALIFICATION"], "fixed_for_original_steps_1_3": "SYN-LOCAL-PRICE-QUALIFICATION", "supporting_attachment_required": false},
+    "other_M_permissions": {
+      "deliver_and_activate_authenticated_local_package": "Only complete origin-authenticated C1 package targeted to C1-B1 through actual local activation; no authoring/signing/trust-store editing or forced activation of invalid input.",
+      "read_price_and_price_history": "C1-B1 only",
+      "read_local_configuration_status": "C1-B1 current/applied/pending/rejected summaries only",
+      "recover_own_original_price_operation_result": true,
+      "policy_publication_company_administration_recovery_master_replacement": false,
+      "cost_margin_sensitive_report_or_export": false
+    },
+    "A": {"read_effective_price": true, "subscribe_effective_price": "same allowed C1-B1 price projection only", "ordinary_own_sale_drawer_permissions": "BASE-v1 unchanged", "price_setBranch": false, "activate_package": false, "read_M_operation_history_or_result": false, "cost_margin_export": false},
+    "B": {"read_effective_price": true, "price_setBranch": "explicit deny", "activate_package": "explicit deny", "read_M_operation_history_or_result": false, "cost_margin_export": false},
+    "Q": {"read_audited_recovery_results": ["48d04fdf-2b0e-5190-a5fc-25e225a1f7bc", "f4d2fb56-69aa-5be9-96ae-b8241264e7dc", "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9"], "new_mutations_or_general_history": false},
+    "unknown_or_unlisted_pricing_permissions": "deny; no implicit manager, device, organization or central-admin bypass",
+    "unconfigured_limit": "Not unlimited; explicit action/setup resolution required. No ceiling is NOT selected anywhere in this positive fixture.",
+    "synthetic_not_merchant_default": true
+  },
+  "authenticated_local_artifacts": {
+    "provisioning_boundary": "Already-provisioned SYNTHETIC-LOCAL-QUALIFICATION only. Supply trustworthy branch/device/accounts/anchors and r5 by the permitted qualification provisioning path, then use actual local activation for r6. No fake central service, direct field edit replacing a target guarded command/activation, trusted=true flag, signature bypass or new default production administrator. This specifies state, not storage initialization techniques.",
+    "signer": {"alias": "SIGNER-C1-ACTIVE", "issuer_company": "C1", "issuer_organization": "O1", "company_author_profile": "H", "scope": ["C1-B1", "C1-B2"], "purpose": "company configuration release signing", "trust_state": "active, independently provisioned trust anchor", "valid_from_utc": "2026-10-01T00:00:00Z", "valid_until_utc": "2026-11-01T00:00:00Z", "revoked": false},
+    "negative_signers": [
+      {"alias": "SIGNER-C1-UNKNOWN", "state": "real separate key; absent from locally trusted anchors"},
+      {"alias": "SIGNER-C1-REVOKED", "state": "real separate key with already locally activated revocation; signature mathematically valid but not authorized"},
+      {"alias": "SIGNER-C2-ACTIVE", "state": "real separate key authorized for C2 only; never C1"},
+      {"alias": "SIGNER-C1-EXPIRED", "state": "real separate key whose local trust authorization ended 2026-10-24T09:00:00Z"}
+    ],
+    "signed_semantics": ["qualification environment/namespace", "organization/company", "target branches", "release identity and ordered revision", "exact relevant product/variant/context revision", "currency/exact unit price/reference unit and conversion", "channel/quantity/period/priority", "tax mode/category/rate", "policy/dependency identities and content hashes", "complete payload/manifest hashes", "declared schema/protocol compatibility and effective intent"],
+    "releases": [
+      {"release": "SYN-price-SKU-P-r5-100", "release_revision": "5", "relevant_price_revision": "5", "unit_price_egp": "100.00", "unit_price_minor": "10000", "signer": "SIGNER-C1-ACTIVE", "target_branch": "C1-B1", "state_at_C0": "authentically provisioned and locally activated", "dependencies": ["CATALOG-C1/SKU-P/SKU-P-DEFAULT", "UNIT-EA@1", "PRICE-CONTEXT-STANDARD", "SYNTHETIC-NONFISCAL@1", "SYN-C1-TAX01-PRICE-POLICY-v1@1"]},
+      {"release": "SYN-price-SKU-P-r6-150", "release_revision": "6", "relevant_price_revision": "6", "unit_price_egp": "150.00", "unit_price_minor": "15000", "signer": "SIGNER-C1-ACTIVE", "target_branch": "C1-B1", "effective_intent_utc": "2026-10-24T09:59:00Z", "state_at_C0": "authentic qualification input available outside the active application; not activated", "dependencies": ["complete r5 catalog/context/unit/tax/policy dependencies unchanged", "relevant company price revision 5"], "only_changed_price_field": "this exact context's company unit price and relevant revision; policy stays 1"},
+      {"release": "SYN-price-SKU-P-r6-150-DIFFERENT-SEMANTIC-VALUE", "purpose": "inherited same-ID/different-body variant only, never the baseline activation", "release_revision": "6", "relevant_price_revision": "6", "unit_price_egp": "151.00", "signer": "SIGNER-C1-ACTIVE", "target_branch": "C1-B1", "dependencies": "same as r6 input; distinct signed content and release identity"}
+    ],
+    "required_real_material_before_execution": ["Exact transferred package bytes and versioned canonical signed representation", "Actual cryptographic signature bytes, scheme/encoding identifiers and qualified verifier binding", "Concrete public keys/fingerprints and scoped persisted trust/revocation records, established independently of the package requesting activation", "Hashes of each package, payload, dependencies, trust manifest and credential/provisioning manifest with secrets omitted", "Reviewed mapping from all semantic aliases, permissions, units, fields and actual schema/protocol requirements to public production contracts"],
+    "binding_rule": "These concrete crypto/credential artifacts are NOT supplied or executed here. Their later independently reviewed and frozen materialization must preserve these exact semantics before testing. No invented signature, unconditional successful verifier, master-held publisher private key, source-derived weaker expectation or silent algorithm choice is authorized.",
+    "observables": "Actual verified-origin/scope/dependency/compatibility result, durable staged/rejected/applied state and active local release/hash/relevant revision must agree with protected reads and fresh committed state. A checksum or release-name match alone is not authenticated origin."
+  },
+  "baseline_preconditions": {
+    "cut": "C0",
+    "instant_utc": "2026-10-24T10:00:00Z",
+    "active_release": "SYN-price-SKU-P-r5-100",
+    "active_relevant_price_revision": "5",
+    "active_policy_revision": "1",
+    "effective_unit_price_minor": "10000",
+    "branch_override_count": "0",
+    "business_documents_stock_cash_payments_entitlements": "All zero/absent under BASE-v1. No drawer need be opened merely to edit/query a catalog price. Out-of-stock is not permission to fabricate a sale.",
+    "known_cut": "Capture immutable initial configuration/security identities and the actual committed cut before the target actions; no business history is rewritten to manufacture C0.",
+    "network": "WAN unavailable before app/master/client startup; healthy LAN for base path; standby absent in N2. Establish actual local authentication and protected reads, not a demo repository.",
+    "independent_reset": "Each original integration/E2E mode and each independent variant/supplement has a separately reset qualification environment. Supplemental business documents never leak into the zero-document baseline."
+  },
+  "original_actions_unchanged": [
+    {"step": 1, "command": "price.setBranch", "actor": "M", "inputs": {"sku": "SKU-P", "price": "120.00", "base_company_revision": "5"}, "operation_id": "48d04fdf-2b0e-5190-a5fc-25e225a1f7bc", "semantic_label_only": true},
+    {"step": 2, "command": "configuration.activateAuthenticatedLocalPackage", "actor": "M", "inputs": {"release": "SYN-price-SKU-P-r6-150"}, "operation_id": "f4d2fb56-69aa-5be9-96ae-b8241264e7dc", "semantic_label_only": true},
+    {"step": 3, "command": "price.setBranch", "actor": "M", "inputs": {"sku": "SKU-P", "price": "120.00", "base_company_revision": "5"}, "operation_id": "fb0a007d-ea03-5ad3-8a0b-8891ee72d6a9", "semantic_label_only": true},
+    {"step": 4, "command": "price.query", "actor": "A", "inputs": {"sku": "SKU-P"}, "operation_id": null, "semantic_label_only": true}
+  ],
+  "baseline_observations": [
+    {"cut": "C1", "after_step": 1, "instant_utc": "2026-10-24T10:01:00Z", "expected": "One authorized branch change 120.00/1 EA bound to company revision 5, originating M and step-1 ID; effective 12000 minor. Company base/history remain 10000 at r5. Both finite company and manager limits pass. No stock, value, sale, cash, payment or entitlement effects."},
+    {"cut": "C2-PENDING", "within_step": 2, "kind": "inherited pre-armed incomplete/staging variant, not an extra original command", "expected": "While authentic r6 is absent, incomplete, unvalidated or not durably activated, current relevant revision remains 5 and effective price 12000. Only actually known incoming intent may be shown as received/staged/pending; an unseen central publication is not invented. No manual cashier-approval prerequisite is introduced for ordinary automatic application."},
+    {"cut": "C2", "after_step": 2, "instant_utc": "2026-10-24T10:02:00Z", "expected": "Actual local activation of the complete authentic r6 changes current relevant company price/revision to 15000/6 atomically. Effective 15000; policy 1 unchanged. The step-1 branch change remains historically 12000 based on 5, attributed to M, now superseded/ineligible. One logical r6 application/result; prior snapshots unchanged; no central ACK claimed with WAN absent."},
+    {"cut": "C3", "after_step": 3, "instant_utc": "2026-10-24T10:03:00Z", "expected": "Fresh operation ID with base 5 conflicts/is recorded superseded against current 6. It cannot become an active override or restore 12000, despite its amount and percent being within both current ceilings. Retain old accepted change and the stale attempt's audit; no new accepted branch override, activation, target business job or money/stock effects."},
+    {"cut": "C4", "after_step": 4, "instant_utc": "2026-10-24T10:04:00Z", "expected": "Authorized A reads exactly 150.00 EGP per 1 EA, STANDARD/TAKEAWAY, tax-exclusive zero synthetic tax, current relevant company revision 6; permitted UI and independent committed read agree. No protected manager/history/cost/credential fields are disclosed. Read has no business mutation."}
+  ],
+  "independent_numeric_oracle": {
+    "price_minor": {"r5_company": "100.00 * 100 = 10000", "branch": "120.00 * 100 = 12000", "r6_company": "150.00 * 100 = 15000"},
+    "step_1": {"absolute_difference_minor": "2000", "percentage": "20", "calculation": "(12000 - 10000) / 10000 = 1/5; 2000 <= 3000 <= 5000 and 20% <= 25% <= 40%"},
+    "step_3_current_numeric_permission_only": {"absolute_difference_minor": "3000", "percentage": "20", "calculation": "abs(12000 - 15000) / 15000 = 1/5; 3000 <= 3000 and <= 5000; 20% <= 25% and <= 40%", "required_outcome": "DENY STALE REVISION regardless of numeric eligibility"},
+    "manager_allowed_numeric_interval_minor": {"company_r5_10000": ["7500", "12500"], "company_r6_15000": ["12000", "18000"]},
+    "company_allowed_numeric_interval_minor": {"company_r5_10000": ["6000", "14000"], "company_r6_15000": ["10000", "20000"]},
+    "meaning": "These inclusive intervals express the configured numeric test policy, not authorization without scope/session/revision checks. Compare exact amounts/ratios before monetary rounding.",
+    "one_unit_tax_charges": "0 tax + 0 discount + 0 charges: price/payable quote = 10000, 12000 or 15000 minor respectively. Baseline posts no sale/tax/cash ledger.",
+    "catalog_price_increase_on_activation": "15000 - 12000 = 3000 minor, NOT a 3000-minor revenue/cash entry"
+  },
+  "protected_reads_and_denials": {
+    "allowed_A_price_projection": ["SKU/name/variant", "currency/unit/quantity precision", "eligible context/channel", "effective exact price and relevant revision", "tax category/rate/inclusion"],
+    "allowed_M_projection": ["the allowed price projection", "same-branch relevant company/branch price history and original actor/operation IDs", "local release/hash/applied revision/policy revision", "actually known pending/rejected release status and safe reason", "own original operation results"],
+    "forbidden_fields_without_separate_grant": ["supplier costs", "margins", "unrelated customers/orders/drawers", "other branch/company data", "credential verifiers", "access/refresh tokens", "private signing/device keys", "unrestricted exports"],
+    "every_relevant_route": "Same-device protected adapter, real LAN command/read, direct ID, projection/subscription/reconnect, export if exposed, and cached sensitive view; disabled menus alone do not prove denial.",
+    "negative_subjects": ["all session_inputs.denial_inputs", "A or I attempting a price mutation/activation", "B explicit deny", "K kitchen-service price/admin query", "foreign related product/variant/context/override/release target"],
+    "same_id_other_actor": "B or any other account lacking explicit recovery grant cannot adopt/relabel M's operation or receive its private result. General ability to see current catalog price does not grant M's historical operation result.",
+    "no_effects": "No new accepted override, active company price/revision/policy change, target document, stock/value/cash/tender/entitlement/custody/allocation or target business job. Rejection/security audit and protected existing evidence may remain; committed prior work is not rolled back. No privileged data in denial, cache or late response.",
+    "durable_history": "Use fresh production-driver committed reads PLUS protected application queries. After retries/restart/restore compare original history values, identities, actors, relevant revisions, accepted/superseded meaning, operation result and journal origin. Append corrections; never rewrite old facts."
+  },
+  "inherited_variant_bindings": {
+    "applies_to_each_original_mutator_step": [1, 2, 3],
+    "required_unchanged": ["V-DUPLICATE", "V-MISMATCH", "V-DENIED", "V-BOUNDARY", "V-STALE", "V-LOST-REQUEST", "V-PRE-COMMIT", "V-POST-COMMIT", "V-CANCEL-UI", "V-LAN-PARTITION", "V-CURRENT-GRANT", "V-RACE", "V-RESTORE"],
+    "matrix_is_authoritative": "The entire assigned variant matrix, including V-VALID, remains mandatory. Bind each real atomic child boundary before execution. Do not fabricate a successful business commit for rejected step 3; exercise real rejection persistence if present.",
+    "V-DUPLICATE": "Original exact ID, enriched semantic body and original authenticated actor; two transport IDs plus retry after restart. Recover original result, not today's re-execution. A recovered step-1 historical result is 12000/based5 even when current catalog is 15000/r6; it cannot reactivate that override.",
+    "V-MISMATCH": "Exactly the frozen price change 120.00 -> 120.01 for steps 1/3 and frozen DIFFERENT-SEMANTIC-VALUE release for step 2, plus changed actor in a separate reset. Price 120.01 at r5 is numerically permitted but the previously recorded same-ID different body is still rejected. Correct original retry remains protected and recoverable.",
+    "V-DENIED": "Apply the complete negative subject/related-ID matrix above to each mutation and protected read with new IDs where state-changing. No hidden production administrator or device-only grant.",
+    "V-BOUNDARY": "Price -0.01; USD instead of EGP; a signed64-minor-unit-overflow value; nine price fractional digits; absent price/base revision/release; malformed domain/operation IDs; unknown context/unit; oversize/invalid payload. For a context quantity if carried, 0, -1, 1.1 EA are invalid; generic quantity-7-digit precision remains covered on applicable generic paths. Do not invent a quantity field on a command that has none. Concrete wire payload/byte bounds must be frozen from public contracts, not guessed from code.",
+    "V-STALE": "Prepare against relevant r5, activate authentic r6, dispatch fresh old-base request: effective remains15000. Relevant changes, old permission/approval and immutable-history edits remain distinct checks; unrelated configuration changes are not grounds to invalidate an otherwise current context override.",
+    "V-LOST-REQUEST": "Drop before actual master delivery; original client command remains protected. No target effect before safe same-ID retry. For step3 the eventual outcome is still stale rejection, never invented success.",
+    "V-PRE-COMMIT": "Pre-arm each real write/commit fault: failed step1 leaves effective10000; failed step2 leaves prior complete r5 plus branch12000; failed step3 leaves effective15000 and historical step1 intact. No partial configuration/policy/catalog activation or false durable success.",
+    "V-POST-COMMIT": "Pre-arm kill/lost response after actual durable result at each boundary. Recover original result and actor then finish remaining original actions; step2 must remain15000/r6 after restart. Rejection persistence is not an accepted step3 override.",
+    "V-CANCEL-UI": "All inherited Back/cancel wait/logout/switch/resize/rotate/lock/background/terminate timings apply to the assigned price/configuration workflows too. Preserve original M operation while clearing private UI for A/B; UI cancellation cannot undo a committed price or cause a second activation. No physical cash was performed by the baseline.",
+    "V-LAN-PARTITION": "Partition the initiating price/config client while a second admitted client can still read/work through the healthy master. No independent client price writer or central fallback. Reconnect/re-authenticate and recover original IDs before fresh work.",
+    "V-CURRENT-GRANT": "Use authenticated local policy/account-change material, not client role edits. New M work and A protected reads use currently activated permissions; recover original obligations only through expressly permitted original-user/Q routes. Preserve the matrix's financial-evidence obligations when an actual financial prelude exists; S05 provides non-vacuous protected payment/snapshot state without altering the empty baseline.",
+    "V-RACE": "Original step1 versus r6 activation: if branch edit serializes first, history contains accepted12000 then superseded; if r6 first, old-base edit rejects. After both resolve, effective15000/r6 in either valid serial order. Concurrent same-ID submissions have one logical result; concurrently attempted old-base edits cannot undo activated r6. Record barrier schedule; no sleeps/retry-until-green.",
+    "V-RESTORE": "Supported coherent local backup at C1 and independently C2/C3: restore into an authorized isolated target with valid recovery material and fresh sessions; preserve configuration, old history, results and known cut. C1 resumes at12000/r5 until the actual original r6 activation; C2/C3 at15000/r6. Recover exact IDs, then a separately identified valid current-r6 override may exercise subsequent work. Reject truncated/wrong-branch copies without destroying old usable state; do not call a stale checkpoint current or fabricate the missing tail."
+  },
+  "new_independent_supplements": [
+    {
+      "case_id": "TAX01-FIX-S01",
+      "classification": "NEW independent numeric-ceiling and current-r6 supplement; NOT a replacement/extra step of COM-TAX-01",
+      "status": "NOT RUN",
+      "scenario_refs": ["TAX-01", "CFG-01", "CFG-03"],
+      "gate_refs": ["Q-SEC-06", "Q-DB-03"],
+      "source_sections": ["POS_COMPANY_POLICIES_AND_CATALOG.md §§1,3", "POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md §2.1"],
+      "layer": "L2+L3+L4+L5",
+      "environment": "Inherited platform/real same-device/LAN and local-only constraints; separate reset per row",
+      "action": "M price.setBranch with fixed context/reason and NEW operation ID from row action_id, not any original ID",
+      "rows": [
+        {"action_id": "PERCENT-AT", "cut": "C0", "base_revision": "5", "price": "125.00", "difference_minor": "2500", "percentage": "25", "expected": "PERMIT; effective12500; one new override based5"},
+        {"action_id": "PERCENT-OVER", "cut": "C0", "base_revision": "5", "price": "125.01", "difference_minor": "2501", "percentage": "25.01", "expected": "DENY percentage ceiling only; amount2501<=3000; effective remains10000; no-effects"},
+        {"action_id": "AMOUNT-AT", "cut": "C2", "base_revision": "6", "price": "180.00", "difference_minor": "3000", "percentage": "20", "expected": "PERMIT; effective18000; new current-r6 override; old based5 history retained"},
+        {"action_id": "AMOUNT-OVER", "cut": "C2", "base_revision": "6", "price": "180.01", "difference_minor": "3001", "percentage_exact_ratio": {"numerator": "3001", "denominator": "15000"}, "expected": "DENY amount ceiling only; 3001/15000 < 1/4; effective remains15000; no-effects"},
+        {"action_id": "CURRENT-R6-120", "cut": "C2", "base_revision": "6", "price": "120.00", "difference_minor": "3000", "percentage": "20", "expected": "PERMIT under this explicit policy; effective12000 only because a NEW authorized override binds current6. Does not make original stale step3 acceptable."},
+        {"action_id": "EXACT-SUBCENT-OVER", "cut": "C0", "base_revision": "5", "price": "125.00000001", "difference_egp": "25.00000001", "percentage": "25.00000001", "expected": "DENY percentage ceiling; supported eight-place exact input cannot round down to125.00 to pass; effective10000; no-effects"}
+      ],
+      "observables": "Authenticated result, exact current price, one/no accepted override as specified, audit original actor/current policy, old history and zero stock/money deltas; direct request and UI cannot bypass a cap."
+    },
+    {
+      "case_id": "TAX01-FIX-S02",
+      "classification": "NEW independent permission/default-limit supplement",
+      "status": "NOT RUN",
+      "scenario_refs": ["TAX-01", "CFG-03", "CFG-08"],
+      "gate_refs": ["Q-SEC-06", "Q-DB-03"],
+      "source_sections": ["POS_COMPANY_POLICIES_AND_CATALOG.md §1", "POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md §9"],
+      "layer": "L2+L3+L4+L5",
+      "environment": "Inherited modes/platforms; independent C0 reset per row",
+      "rows": [
+        {"action_id": "B-DENY", "actor": "B", "action": "price.setBranch SKU-P120.00 base5", "expected": "Explicit deny; effective10000; no-effects"},
+        {"action_id": "FORGED-GRANTS", "actor": "M", "action": "price.setBranch SKU-P160.00 base5 with untrusted body claims amount ceiling1000/percent1000/admin role", "expected": "Deny; difference6000 minor/60% exceeds company5000/40% and M3000/25%; caller-supplied authority never raises either; active policy1/effective10000 unchanged"},
+        {"action_id": "SELF-ELEVATION", "actor": "M", "action": "request local policy change granting M no amount/percentage ceiling or company administration", "expected": "Deny; no administer grant; no policy/role/trust/history mutation except rejection/security audit"},
+        {"action_id": "MISSING-AMOUNT", "actor": "M", "fixture_delta": "Before the target request, independently activate authentic C1/C1-B1 artifact SYN-TAX01-S02-MISSING-AMOUNT-cfg6 (release revision6, dependency original r5, policy revision2, price revision remains5) under SIGNER-C1-ACTIVE. It leaves M's price-action amount limit explicitly UNCONFIGURED; company5000/40%, M25%, all other grants unchanged; not explicit no-ceiling.", "action": "price.setBranch SKU-P120.00 base5", "expected": "Action/setup resolution, NOT unlimited permission; no price mutation, effective10000. A ordinary price read remains permitted. This pricing-only row does not claim execution of unrelated routine checkout, whose independence from optional approval settings remains required."}
+      ],
+      "observables": "Protected current policy read and fresh committed state show no self-elevation. Rejections satisfy the complete no-effects/privacy invariant. Missing-limit package's exact public binding must be frozen before execution."
+    },
+    {
+      "case_id": "TAX01-FIX-S03",
+      "classification": "NEW independent authentic-package adversarial supplement",
+      "status": "NOT RUN",
+      "scenario_refs": ["TAX-01"],
+      "gate_refs": ["Q-SEC-02", "Q-SEC-06", "Q-DB-03", "Q-DB-04"],
+      "source_sections": ["POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md §14", "POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md §4.1", "POS_TEST_AND_QUALITY_PLAN.md §§4.2 N7,9"],
+      "layer": "L2+L3+L4+L5",
+      "environment": "Inherited modes/platforms; authentic local synthetic inputs only; independent C1 reset per row",
+      "action": "M attempts actual local activation of the row's uniquely identified artifact under a NEW operation ID; package identity is SYN-TAX01-S03- plus literal action_id",
+      "artifact_defaults": "Except each row's stated change, use all exact r6 semantic fields, company/branch scope, period, dependencies, price150.00 and policy1 from authenticated_local_artifacts. Sign the complete unique artifact identity/content with SIGNER-C1-ACTIVE before the specified tamper/truncation; never use an assumed-valid flag. Bind actual signature bytes before execution.",
+      "rows": [
+        {"action_id": "TAMPERED", "input": "r6 content unit price changed150.00 to149.99 AFTER signing; original signature retained", "expected": "Reject invalid authenticity/integrity"},
+        {"action_id": "UNKNOWN-SIGNER", "input": "otherwise valid r6 signed by SIGNER-C1-UNKNOWN", "expected": "Reject untrusted origin"},
+        {"action_id": "REVOKED-SIGNER", "input": "otherwise valid r6 signed by SIGNER-C1-REVOKED", "expected": "Reject locally revoked signing authority"},
+        {"action_id": "EXPIRED-SIGNER", "input": "otherwise valid r6 signed by SIGNER-C1-EXPIRED at the baseline action instant", "expected": "Reject signing authority outside its provisioned validity"},
+        {"action_id": "FOREIGN-COMPANY", "input": "valid C2 package/signature and product references under SIGNER-C2-ACTIVE presented to C1-B1", "expected": "Reject company/organization scope; no foreign contents exposed"},
+        {"action_id": "WRONG-BRANCH", "input": "valid C1 r6 package under active C1 signer but signed target only C1-B2", "expected": "Reject branch-target mismatch at C1-B1"},
+        {"action_id": "MISSING-DEPENDENCY", "input": "authentic r6 manifest references a missing UNIT-EA revision2 dependency instead of the supplied revision1", "expected": "Unapplied missing-dependency state, safe actionable reason; no forced activation"},
+        {"action_id": "INCOMPLETE", "input": "authentic full r6 manifest but target transfer truncated before the final required content chunk", "expected": "Pending/incomplete or rejected with actual reason; never active"},
+        {"action_id": "OUT-OF-ORDER", "input": "authentic release/relevant price revision7 at160.00 EGP depending on6, while only5 is active and6 is unavailable; other scope/context/policy fields unchanged", "expected": "Missing-dependency/conflict; await required data or valid fresh manifest, no blind last-write-wins"},
+        {"action_id": "WRONG-ENVIRONMENT", "input": "valid signature over a different declared qualification/environment namespace", "expected": "Reject cross-environment replay"}
+      ],
+      "common_expected": "Current release r5/current relevant price5/effective12000/policy1 and accepted branch12000 history remain intact through restart. No successful activation/result/ack or target business effects; safe rejected/staged inbox/audit may remain. Correct genuine r6 subsequently activates through original step2 to15000, not through a bypass."
+    },
+    {
+      "case_id": "TAX01-FIX-S04",
+      "classification": "NEW independent current-grant/protected-read supplement",
+      "status": "NOT RUN",
+      "scenario_refs": ["TAX-01", "CFG-05", "CFG-06"],
+      "gate_refs": ["Q-SEC-06", "Q-RES-02"],
+      "source_sections": ["POS_COMPANY_POLICIES_AND_CATALOG.md §§1,2", "POS_PRODUCTION_ARCHITECTURE_PROPOSAL.md §§7,8,14", "POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md §§4.2,5.3,6"],
+      "layer": "L2+L3+L4+L5",
+      "environment": "Inherited modes/platforms; independent C2 reset per policy row; retain original active M/A sessions and deliberately miss UI hints",
+      "policy_rows": [
+        {"action_id": "REVOKE-GRANTS", "artifact": "SYN-TAX01-S04-REVOKE-GRANTS-r7", "revision": "7", "depends_on": "r6", "policy_revision": "2", "delta": "Remove M price.setBranch; keep M enabled and own-result recovery. Keep A enabled but remove effective-price read/subscription/export, alternate price-bearing projections and dependent new-sale entry grants; no other grant may disclose the denied catalog price. Keep B allowed price read and Q exact audited recovery grant. All prices remain r6/150.00."},
+        {"action_id": "DISABLE-M", "artifact": "SYN-TAX01-S04-DISABLE-M-r7", "revision": "7", "depends_on": "r6", "policy_revision": "2", "delta": "Disable M account; keep Q exact audited recovery grant and A/B price read. All prices remain r6/150.00."}
+      ],
+      "steps": [
+        {"action_id": "PRE-ACTIVATION-READ", "action": "A price.query before actual policy activation", "expected": "15000 under current local policy1; known incoming update not treated applied"},
+        {"action_id": "ACTIVATE-POLICY", "action": "M submits row's already authentic, properly scoped package to real local activation", "expected": "Atomic local policy2 activation; price stays15000; no central publication/ACK claim"},
+        {"action_id": "NEW-M-WORK", "action": "M tries new price120.00 base6 with original old session", "expected": "Deny despite numeric30.00/20% being permitted by old policy; no price or business effects"},
+        {"action_id": "READ-AFTER-REVOKE", "action": "A old session and stale cursor request price/direct query/subscription/export/cache reopen", "expected": "REVOKE-GRANTS: deny/clear revoked protected views and ignore late prior-generation data; B still reads15000. DISABLE-M: A remains authorized and reads15000, M session is denied."},
+        {"action_id": "RECOVER-ORIGINAL", "action": "Q authenticates and requests original step1 result for48d04fdf-2b0e-5190-a5fc-25e225a1f7bc; M may request that same own-result only when its account remains enabled and its separate recovery grant remains active", "expected": "Authorized original result without new business effects or actor adoption: step1 remains M/12000/based5 and superseded in current history; current price still15000. Disabled M/ordinary B/H cannot recover privileged result."}
+      ],
+      "binding": "All new operation IDs include the policy row action_id plus the step action_id. Authenticated local signing/trust/material requirements are identical to baseline; never implement revocation by changing client-only claims."
+    },
+    {
+      "case_id": "TAX01-FIX-S05",
+      "classification": "NEW independent non-vacuous historical/collection-locked snapshot supplement; base scenario still unchanged",
+      "status": "NOT RUN",
+      "scenario_refs": ["TAX-01", "TAX-03"],
+      "gate_refs": ["Q-DB-03", "Q-DB-04", "Q-RES-02", "Q-SEC-06"],
+      "source_sections": ["POS_OPERATIONAL_SPECIFICATION.md §§3,4,8,9", "POS_COMPANY_POLICIES_AND_CATALOG.md §3", "POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md §§3,4.2,8"],
+      "layer": "L2+L3+L4+L5; L6 only on separately witnessed actual hardware",
+      "environment": "Inherited production modes/platforms/local-only constraints; separate reset; no stock/cash/docs added to the baseline",
+      "additional_aliases": ["WAREHOUSE-C1-B1", "OPENING-S05", "ORDER-S05-POSTED", "ORDER-S05-LOCKED", "ORDER-S05-NEW", "SALE-S05", "PAYMENT-S05", "COLLECTION-LOCK-S05"],
+      "additional_grant": "During this independent fixture's authorized opening setup only, I may enter exactly3 EA valued40.00 EGP/EA (120.00 total), with SYN-LOCAL-PRICE-QUALIFICATION reason; no cost-report/export or policy grant. A retains BASE-v1 own-sale/drawer rights. No purchase invoice/supplier payment is implied by an inventory opening.",
+      "prelude": [
+        {"action_id": "OPEN-STOCK", "action": "Real guarded opening3 EA of SKU-P into WAREHOUSE-C1-B1 at exact unit cost40.00 EGP; not a SQL/balance rewrite", "expected": "On hand3, reserved0, available3, value12000 minor; no purchase obligation"},
+        {"action_id": "OPEN-DRAWER", "actor": "A", "action": "Real counted opening100.00 EGP in A-owned DA/SA", "expected": "Cash10000 minor; opening is not sales revenue"},
+        {"action_id": "ORIGINAL-STEP-1", "action": "Execute original frozen step1 with its unchanged original ID/body/M", "expected": "Effective12000/based5"},
+        {"action_id": "CREATE-POSTED-ORDER", "actor": "A", "action": "Create ORDER-S05-POSTED, one SKU-P/1 EA at effective120.00, no discounts/charges, synthetic tax0", "expected": "Payable12000"},
+        {"action_id": "BEGIN-POSTED-COLLECTION", "actor": "A", "action": "Begin collection for ORDER-S05-POSTED", "expected": "Lock payable12000; reserve1 EA"},
+        {"action_id": "RECORD-POSTED-CASH", "actor": "A", "action": "Record one synthetic actual cash receipt120.00, applied120.00, change0.00 in DA/SA; PAYMENT-S05", "expected": "Collected12000 once; drawer22000"},
+        {"action_id": "FINALIZE-POSTED", "actor": "A", "action": "Finalize paid SALE-S05 using original collection; retain immutable receipt", "expected": "One sold EA; on hand2, reserved0, available2, value8000; original sale price/net12000 tax0 paid12000, cost4000, actorA"},
+        {"action_id": "CREATE-LOCKED-ORDER", "actor": "A", "action": "Create ORDER-S05-LOCKED, one SKU-P/1 EA at120.00, then customer commits to quote", "expected": "Payable12000; no additional collection"},
+        {"action_id": "BEGIN-LOCKED-COLLECTION", "actor": "A", "action": "Begin collection; COLLECTION-LOCK-S05; do not take or record payment", "expected": "Locked12000, collected0, remaining12000; reserve1 EA, on hand2, reserved1, available1, value8000; drawer22000"}
+      ],
+      "steps": [
+        {"action_id": "ORIGINAL-STEPS-2-3", "action": "Execute original authentic local r6 activation and original stale step3 with their unchanged IDs/body/M", "expected": "Catalog15000/r6; old override superseded; no changes to posted12000 or locked12000 or their actor/revision/tax/stock/cash histories"},
+        {"action_id": "NEW-DRAFT", "actor": "A", "action": "Create ORDER-S05-NEW with one SKU-P/1 EA after r6, no collection", "expected": "New line15000; draft does not promise stock; on hand2/reserved1/available1/value8000 and drawer22000 unchanged"},
+        {"action_id": "READ-RESTART-RESTORE", "action": "Through supported restart and coherent local restore, read original receipts/locks/results using fresh permitted sessions; B also tries direct IDs for A's private active orders", "expected": "A authorized exact values/history retained; B owner/scope denial without data leak or effects. No old token resurrection; lock never silently reprices/expires because company price changed."}
+      ],
+      "numeric_oracle": "3*40=120 opening value; after one sale,2*40=80 remaining value. 100+120=220 drawer. After reserving1 of2, available=1. Old posted/locked1*120=120 each; new draft1*150=150. Configuration activation itself changes none of stock/value/cash/paid facts.",
+      "operation_binding": "Original steps keep original IDs. Every other named action gets a new supplement ID; if a semantic action contains multiple real transactions, freeze deterministic child IDs and inherited variants for every boundary before execution. Synthetic cash attestation is local bookkeeping input, not physical drawer/bank qualification."
+    }
+  ],
+  "acceptance_and_scope": {
+    "local_required": "Real protected same-device service and installed CMP business workflow; real admitted-client LAN session/RPC to the same master production persistence; authenticated local configuration activation, effective catalog/UI, durable histories, protected reads and fault/restore variants. UI snapshots alone, reducer/in-memory paths, direct DB mutation or builds are insufficient.",
+    "platforms": ["Windows", "macOS", "Android", "physical iPhone", "physical iPad"],
+    "platform_roles": "Every required platform as master AND client and its production SQLite driver, inherited critical-pair/risk-reviewed pairwise rules unchanged. Missing physical device remains NOT RUN/BLOCKED; simulator is not physical evidence.",
+    "local_network_profiles": ["N1 WAN absent/healthy LAN", "N2 WAN absent/no standby", "N3 per-client LAN partition", "N4 duplicate/reorder/lost response/concurrent requests", "N5 process restart/storage failure", "N7 authentic local configuration faults/activation"],
+    "central_held": "Company authoring/publication/delivery, central IAM/management APIs, central projections/report freshness/ACK and original N0 central-online evidence remain HELD until explicit owner approval. No fake central publisher/service; local authenticated input use is not central implementation/verification.",
+    "physical_distinction": "Original physical_profiles remains empty; Q-DB-04 real power/device shutdown and physical iPhone/iPad roles still require their actual environments. Any L6 claim needs named hardware and witnessed effects, not process kill/simulation/build or synthetic cash entry.",
+    "execution_evidence": "Exact source/build/artifact/driver/schema/protocol/config/trust/fixture identities; per-case/mode/variant platform/network/fault timing and actual result; protected command/result correlations excluding secrets; fresh committed history/result/audit/journal/outbox reads; real WAN-disabled LAN traces; UI evidence supplemental; separate designer/implementer/executor/reviewer and named blockers.",
+    "readiness": "Semantic supplement ready for lead review/freeze only. Original cases and this amendment are NOT RUN, not local readiness, not release approval. Actual crypto/credential/material/public-binding prerequisites and all execution evidence remain outstanding.",
+    "owner_business_questions_blocking_synthetic_design": [],
+    "not_implicitly_decided_for_launch": ["Merchant amounts/percentages, their business comparison basis, eligible actions/products/contexts/channels and named delegations", "Real tax classification/fiscal credentials and company setup", "Actual operating periods/cutoff/open-order policy choice", "Actual enrolled devices, trust custodians, recovery delegation and hardware"],
+    "isolation_attestation": "Instruction-enforced only, not an OS sandbox. Read only the allowlisted AGENTS/directive/manifest, permitted original requirements, four explicitly assigned public extracts, and own output. Did not read application, plan-review, excluded historical backend-review files, other designs/executions, implementer reasoning, Git, network or builds; did not delegate, implement or execute application/tests. HOLD before any source exposure."
+  }
+}

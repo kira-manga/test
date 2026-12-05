@@ -1,0 +1,596 @@
+{
+  "specification": "ukkera.food-route-free-add.acceptance/v2",
+  "status": "FROZEN_NOT_RUN",
+  "synthetic_only": true,
+  "binding_rules": {
+    "DRAFT": "Actual successful protected draft response: exact orderId and revision. No assumed starting generation; no repair or reread alias substitutes for that returned revision.",
+    "CATALOG": "Actual fixture current cursor/catalog revision after the specified signed recipe/SKU and pricing publications have been activated.",
+    "T_ORIGINAL": "Actual original Add recordedAt; initial 11000 price must apply at this time. Later 14000 activation occurs only after the first Add settled.",
+    "SOURCE_ROWS": "Actual current and immutable catalog/recipe/SKU/publication/signing/pricing/policy rows, including literal originals and actual native resources. See UNBOUND-02.",
+    "FIRST_ADD": "Exact successful result orderId/revision/added portion IDs and settled rows. Returned Add revision must equal the persisted revised order; it is never recomputed from an assumed draft generation.",
+    "SECOND_ADD": "Exact successful result/revision for the later-price Add, using FIRST_ADD.revision as its expected order revision.",
+    "CANCEL": "Actual successful cancellation response/read revision; unknown wire names stay UNBOUND-03.",
+    "BATCH_IDS_AND_BYTES": "Actual settled batch identities and bytes used solely for later invariance comparisons; first-capture numeric/source assertions remain independently specified.",
+    "QUOTATION_IDS": "Actual immutable quotation identities, constrained by distinct portion/publication affinity and preserved exactly on every recovery. Exact derivation stays UNBOUND-06.",
+    "LEGACY_ORIGINALS": "Actual separately supplied form1/form2 original operations and native rows from their legitimate compatibility path. No earlier frozen fixture is read or rewritten.",
+    "MIXED_NINE": "Actual owner-private order with eight authentic routed NOT_SENT portions and one quoted NOT_SENT portion, all 11000 each. The quoted portion is ninth beyond page size eight and its symbolic route has no usable current binding.",
+    "PUBLIC_ACTION_BINDINGS": "Workflow labels in assertions describe business actions, not invented RPC method signatures. Wire them only to actual protected production public actions, storage and LAN communication.",
+    "FRESH_CUT": "Independent durable baseline read from a fresh production connection immediately before the action. Compare business effects to this cut, not fixture-wide absolute totals after unrelated operations.",
+    "SOURCE_BINDING_RETENTION": "Record supplied identities/generations/bytes and native provenance as an immutable execution binding before dispatch. Do not alter expected outcomes. A contract correction requires a new separately versioned specification."
+  },
+  "baseline": {
+    "activity": "RESTAURANT",
+    "also_required_activity": "CAFE",
+    "service": {
+      "channel": "DINE_IN",
+      "reference": "Table Q2",
+      "seatNote": ""
+    },
+    "ownerId": "00000000-0000-4000-8000-00000000e001",
+    "otherEmployeeId": "00000000-0000-4000-8000-00000000e002",
+    "scope": {
+      "organizationId": "00000000-0000-4000-8000-00000000a001",
+      "companyId": "00000000-0000-4000-8000-00000000a002",
+      "branchId": "00000000-0000-4000-8000-00000000a003"
+    },
+    "otherScope": {
+      "organizationId": "00000000-0000-4000-8000-00000000b001",
+      "companyId": "00000000-0000-4000-8000-00000000b002",
+      "branchId": "00000000-0000-4000-8000-00000000b003"
+    },
+    "state": "unpaid open owner-private draft, no pending handoff; current permitted employee/session and admitted device; real exclusive Master writer",
+    "quotationInstallation": "explicit read v1 registered, installed true, normalized FOOD support installed, protected UI Add available",
+    "routing": "no applicable branch route, warehouse, station or kitchen delivery binding",
+    "ingredientStockBaseUnits": 0,
+    "moneyAndPhysicalBaseline": "No existing reservation, issue, kitchen task, collection, attempt, cash or sale effect for this order",
+    "tax": "explicit zero tax for these synthetic products",
+    "discounts": [],
+    "charges": [],
+    "currency": "EGP",
+    "initialUnitPriceMinor": 11000,
+    "laterUnitPriceMinor": 14000
+  },
+  "recipe": {
+    "recipeId": "00000000-0000-4000-8000-00000000a301",
+    "recipeDefinitionRevision": "11",
+    "outputSkuId": "00000000-0000-4000-8000-00000000a201",
+    "outputSkuDefinitionRevision": "7",
+    "pricingSkuId": "00000000-0000-4000-8000-00000000a201",
+    "ingredientSkuId": "00000000-0000-4000-8000-00000000a202",
+    "ingredientSkuDefinitionRevision": "9",
+    "choiceId": "00000000-0000-4000-8000-00000000a303",
+    "modifierIds": [],
+    "routeKeys": [
+      "00000000-0000-4000-8000-00000000a304"
+    ],
+    "yieldQuantity": {
+      "unitId": "00000000-0000-4000-8000-00000000a501",
+      "scaled": "10",
+      "scale": 0
+    },
+    "portionQuantity": {
+      "unitId": "00000000-0000-4000-8000-00000000a501",
+      "scaled": "1",
+      "scale": 0
+    },
+    "ingredients": [
+      {
+        "componentId": "00000000-0000-4000-8000-00000000a401",
+        "skuId": "00000000-0000-4000-8000-00000000a202",
+        "skuRevision": "9",
+        "quantityPerYield": {
+          "unitId": "00000000-0000-4000-8000-00000000a502",
+          "scaled": "1000",
+          "scale": 0
+        },
+        "requiredBaseQuantity": {
+          "unitId": "00000000-0000-4000-8000-00000000a502",
+          "scaled": "100",
+          "scale": 0
+        }
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-00000000a402",
+        "skuId": "00000000-0000-4000-8000-00000000a202",
+        "skuRevision": "9",
+        "quantityPerYield": {
+          "unitId": "00000000-0000-4000-8000-00000000a502",
+          "scaled": "500",
+          "scale": 0
+        },
+        "requiredBaseQuantity": {
+          "unitId": "00000000-0000-4000-8000-00000000a502",
+          "scaled": "50",
+          "scale": 0
+        }
+      }
+    ],
+    "distinctSelectedSkuIds": [
+      "00000000-0000-4000-8000-00000000a201",
+      "00000000-0000-4000-8000-00000000a202"
+    ],
+    "requiredBaseQuantityPerServing": 150,
+    "signature": "Actual canonical signed publication generated for this synthetic fixture with genuine pinned company/key trust. Do not use a signature or DTO as a native ownership substitute.",
+    "definitionRevisionWarning": "11/7/9 are chosen synthetic definition inputs, not immutable storage generations. Every source reference revision is separately bound to its actual immutable row generation."
+  },
+  "operations": {
+    "firstAdd": "00000000-0000-4000-8000-00000000d001",
+    "secondAdd": "00000000-0000-4000-8000-00000000d002",
+    "cancel": "00000000-0000-4000-8000-00000000d003",
+    "competingAdd": "00000000-0000-4000-8000-00000000d004",
+    "eightAdd": "00000000-0000-4000-8000-00000000d005"
+  },
+  "firstSelections": [
+    {
+      "portionId": "00000000-0000-4000-8000-00000000a102",
+      "itemId": "00000000-0000-4000-8000-00000000a201",
+      "recipeId": "00000000-0000-4000-8000-00000000a301",
+      "expectedRecipeRevision": "11",
+      "choiceId": "00000000-0000-4000-8000-00000000a303",
+      "modifierIds": [],
+      "quantity": {
+        "unitId": "00000000-0000-4000-8000-00000000a501",
+        "scaled": "1",
+        "scale": 0
+      },
+      "itemNote": "No salt",
+      "lineId": "00000000-0000-4000-8000-00000000a602",
+      "seatNote": "Seat 2"
+    },
+    {
+      "portionId": "00000000-0000-4000-8000-00000000a101",
+      "itemId": "00000000-0000-4000-8000-00000000a201",
+      "recipeId": "00000000-0000-4000-8000-00000000a301",
+      "expectedRecipeRevision": "11",
+      "choiceId": "00000000-0000-4000-8000-00000000a303",
+      "modifierIds": [],
+      "quantity": {
+        "unitId": "00000000-0000-4000-8000-00000000a501",
+        "scaled": "1",
+        "scale": 0
+      },
+      "itemNote": "Separate bowl",
+      "lineId": "00000000-0000-4000-8000-00000000a601",
+      "seatNote": "Seat 1"
+    }
+  ],
+  "secondSelections": [
+    {
+      "portionId": "00000000-0000-4000-8000-00000000a104",
+      "itemId": "00000000-0000-4000-8000-00000000a201",
+      "recipeId": "00000000-0000-4000-8000-00000000a301",
+      "expectedRecipeRevision": "11",
+      "choiceId": "00000000-0000-4000-8000-00000000a303",
+      "modifierIds": [],
+      "quantity": {
+        "unitId": "00000000-0000-4000-8000-00000000a501",
+        "scaled": "1",
+        "scale": 0
+      },
+      "itemNote": "Later addition",
+      "lineId": "00000000-0000-4000-8000-00000000a604",
+      "seatNote": "Seat 4"
+    },
+    {
+      "portionId": "00000000-0000-4000-8000-00000000a103",
+      "itemId": "00000000-0000-4000-8000-00000000a201",
+      "recipeId": "00000000-0000-4000-8000-00000000a301",
+      "expectedRecipeRevision": "11",
+      "choiceId": "00000000-0000-4000-8000-00000000a303",
+      "modifierIds": [],
+      "quantity": {
+        "unitId": "00000000-0000-4000-8000-00000000a501",
+        "scaled": "1",
+        "scale": 0
+      },
+      "itemNote": "",
+      "lineId": "00000000-0000-4000-8000-00000000a603",
+      "seatNote": ""
+    }
+  ],
+  "eightSelections": [
+    {
+      "portionId": "00000000-0000-4000-8000-00000000a701",
+      "itemId": "00000000-0000-4000-8000-00000000a201",
+      "recipeId": "00000000-0000-4000-8000-00000000a301",
+      "expectedRecipeRevision": "11",
+      "choiceId": "00000000-0000-4000-8000-00000000a303",
+      "modifierIds": [],
+      "quantity": {
+        "unitId": "00000000-0000-4000-8000-00000000a501",
+        "scaled": "1",
+        "scale": 0
+      },
+      "itemNote": "",
+      "lineId": "00000000-0000-4000-8000-00000000a801",
+      "seatNote": ""
+    },
+    {
+      "portionId": "00000000-0000-4000-8000-00000000a702",
+      "itemId": "00000000-0000-4000-8000-00000000a201",
+      "recipeId": "00000000-0000-4000-8000-00000000a301",
+      "expectedRecipeRevision": "11",
+      "choiceId": "00000000-0000-4000-8000-00000000a303",
+      "modifierIds": [],
+      "quantity": {
+        "unitId": "00000000-0000-4000-8000-00000000a501",
+        "scaled": "1",
+        "scale": 0
+      },
+      "itemNote": "",
+      "lineId": "00000000-0000-4000-8000-00000000a802",
+      "seatNote": ""
+    },
+    {
+      "portionId": "00000000-0000-4000-8000-00000000a703",
+      "itemId": "00000000-0000-4000-8000-00000000a201",
+      "recipeId": "00000000-0000-4000-8000-00000000a301",
+      "expectedRecipeRevision": "11",
+      "choiceId": "00000000-0000-4000-8000-00000000a303",
+      "modifierIds": [],
+      "quantity": {
+        "unitId": "00000000-0000-4000-8000-00000000a501",
+        "scaled": "1",
+        "scale": 0
+      },
+      "itemNote": "",
+      "lineId": "00000000-0000-4000-8000-00000000a803",
+      "seatNote": ""
+    },
+    {
+      "portionId": "00000000-0000-4000-8000-00000000a704",
+      "itemId": "00000000-0000-4000-8000-00000000a201",
+      "recipeId": "00000000-0000-4000-8000-00000000a301",
+      "expectedRecipeRevision": "11",
+      "choiceId": "00000000-0000-4000-8000-00000000a303",
+      "modifierIds": [],
+      "quantity": {
+        "unitId": "00000000-0000-4000-8000-00000000a501",
+        "scaled": "1",
+        "scale": 0
+      },
+      "itemNote": "",
+      "lineId": "00000000-0000-4000-8000-00000000a804",
+      "seatNote": ""
+    },
+    {
+      "portionId": "00000000-0000-4000-8000-00000000a705",
+      "itemId": "00000000-0000-4000-8000-00000000a201",
+      "recipeId": "00000000-0000-4000-8000-00000000a301",
+      "expectedRecipeRevision": "11",
+      "choiceId": "00000000-0000-4000-8000-00000000a303",
+      "modifierIds": [],
+      "quantity": {
+        "unitId": "00000000-0000-4000-8000-00000000a501",
+        "scaled": "1",
+        "scale": 0
+      },
+      "itemNote": "",
+      "lineId": "00000000-0000-4000-8000-00000000a805",
+      "seatNote": ""
+    },
+    {
+      "portionId": "00000000-0000-4000-8000-00000000a706",
+      "itemId": "00000000-0000-4000-8000-00000000a201",
+      "recipeId": "00000000-0000-4000-8000-00000000a301",
+      "expectedRecipeRevision": "11",
+      "choiceId": "00000000-0000-4000-8000-00000000a303",
+      "modifierIds": [],
+      "quantity": {
+        "unitId": "00000000-0000-4000-8000-00000000a501",
+        "scaled": "1",
+        "scale": 0
+      },
+      "itemNote": "",
+      "lineId": "00000000-0000-4000-8000-00000000a806",
+      "seatNote": ""
+    },
+    {
+      "portionId": "00000000-0000-4000-8000-00000000a707",
+      "itemId": "00000000-0000-4000-8000-00000000a201",
+      "recipeId": "00000000-0000-4000-8000-00000000a301",
+      "expectedRecipeRevision": "11",
+      "choiceId": "00000000-0000-4000-8000-00000000a303",
+      "modifierIds": [],
+      "quantity": {
+        "unitId": "00000000-0000-4000-8000-00000000a501",
+        "scaled": "1",
+        "scale": 0
+      },
+      "itemNote": "",
+      "lineId": "00000000-0000-4000-8000-00000000a807",
+      "seatNote": ""
+    },
+    {
+      "portionId": "00000000-0000-4000-8000-00000000a708",
+      "itemId": "00000000-0000-4000-8000-00000000a201",
+      "recipeId": "00000000-0000-4000-8000-00000000a301",
+      "expectedRecipeRevision": "11",
+      "choiceId": "00000000-0000-4000-8000-00000000a303",
+      "modifierIds": [],
+      "quantity": {
+        "unitId": "00000000-0000-4000-8000-00000000a501",
+        "scaled": "1",
+        "scale": 0
+      },
+      "itemNote": "",
+      "lineId": "00000000-0000-4000-8000-00000000a808",
+      "seatNote": ""
+    }
+  ],
+  "expectedNumeric": {
+    "firstBatchMinor": 22000,
+    "afterOneUnpaidCancellationPayableMinor": 11000,
+    "secondBatchMinor": 28000,
+    "bothUncancelledBatchesOrderMinor": 50000,
+    "eightBatchMinor": 88000,
+    "eightFoodAggregateWrites": 18,
+    "mixedNineOrderMinor": 99000,
+    "allNewPhysicalAndFinancialEffects": 0
+  },
+  "initialPreparationInFieldOrder": {
+    "portionId": "$PORTION_ID",
+    "revision": "0",
+    "status": "NOT_SENT",
+    "fulfillment": "NOT_HANDED_OVER",
+    "tasks": [],
+    "reservationId": null,
+    "issueId": null,
+    "issueRevision": null,
+    "sentAt": null,
+    "cancellationReasonId": null,
+    "cancellationRequestedAt": null,
+    "servedAt": null
+  },
+  "profileCodec": {
+    "requestUtf8": "{}",
+    "validResultsUtf8": [
+      "{\"installed\":true}",
+      "{\"installed\":false}"
+    ],
+    "ceilingUtf8Bytes": 2048,
+    "rejectedRequestsUtf8": [
+      "{ }",
+      " {}",
+      "{}\n",
+      "{\"extra\":1}",
+      "[]",
+      "null",
+      "{"
+    ],
+    "rejectedResultsUtf8": [
+      "{}",
+      "{\"installed\":\"true\"}",
+      "{\"installed\":null}",
+      "{\"installed\":1}",
+      "{\"installed\":true,\"extra\":1}",
+      "{\"installed\":true,\"installed\":false}",
+      "{\"installed\":true}x"
+    ],
+    "oversizedResultConstruction": "{\"installed\":true,\"extra\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+    "invalidUtf8ResultHex": "7b22696e7374616c6c6564223a747275657dff",
+    "invalidUnicodeResultUtf8": "{\"installed\":true,\"extra\":\"\\ud800\"}"
+  },
+  "storedWire": {
+    "ceilingUtf8Bytes": 28672,
+    "envelopeFieldOrder": [
+      "scope",
+      "kind",
+      "id",
+      "revision",
+      "operationId",
+      "body"
+    ],
+    "scopeFieldOrder": [
+      "organizationId",
+      "companyId",
+      "branchId"
+    ],
+    "quotationKind": "sales.food.recipe-quotation",
+    "quotationSchema": "sales.food.recipe-quotation/v1",
+    "quotationEnvelopeRevision": "1",
+    "quotationBodyFieldOrder": [
+      "type",
+      "orderId",
+      "priceBatchId",
+      "quotation"
+    ],
+    "quotationBodyType": "RECIPE_QUOTATION",
+    "portionKind": "sales.food.portion",
+    "portionSchema": "sales.food.portion/quotation-v1",
+    "portionInitialEnvelopeRevision": "1",
+    "portionBodyFieldOrder": [
+      "type",
+      "orderId",
+      "selection",
+      "priceBatchId",
+      "quotationId",
+      "preparation"
+    ],
+    "portionBodyType": "QUOTED_PORTION",
+    "portionEnvelopeRevisionRule": "preparation revision plus one",
+    "quotationFieldOrder": [
+      "quotationId",
+      "portionId",
+      "activity",
+      "channel",
+      "recipeId",
+      "recipeRevision",
+      "publicationId",
+      "outputSkuId",
+      "outputSkuRevision",
+      "choiceId",
+      "modifierIds",
+      "description",
+      "yieldQuantity",
+      "portionQuantity",
+      "pricingSkuId",
+      "ingredients",
+      "routeKeys",
+      "signedPublication",
+      "sources"
+    ],
+    "ingredientFieldOrder": [
+      "componentId",
+      "skuId",
+      "skuRevision",
+      "quantityPerYield",
+      "requiredBaseQuantity"
+    ],
+    "quantityFieldOrder": [
+      "unitId",
+      "scaled",
+      "scale"
+    ],
+    "sourceReferenceFieldOrder": [
+      "kind",
+      "id",
+      "revision",
+      "digest",
+      "authorizedBy",
+      "signingKeyId",
+      "operationId"
+    ],
+    "selectionFieldOrder": [
+      "portionId",
+      "itemId",
+      "recipeId",
+      "expectedRecipeRevision",
+      "choiceId",
+      "modifierIds",
+      "quantity",
+      "itemNote",
+      "lineId",
+      "seatNote"
+    ],
+    "selectionOmittedDefaults": {
+      "lineId": null,
+      "seatNote": ""
+    },
+    "selectionEmittedDefault": {
+      "itemNote": ""
+    },
+    "preparationFieldOrder": [
+      "portionId",
+      "revision",
+      "status",
+      "fulfillment",
+      "tasks",
+      "reservationId",
+      "issueId",
+      "issueRevision",
+      "sentAt",
+      "cancellationReasonId",
+      "cancellationRequestedAt",
+      "servedAt"
+    ],
+    "preparationOmittedDefault": "pickedUpAt",
+    "signedWrapperFieldOrder": [
+      "definition",
+      "signingKeyId",
+      "signatureHex"
+    ],
+    "signedDefinitionFieldOrder": [
+      "company",
+      "publicationId",
+      "recipeId",
+      "revision",
+      "outputSkuId",
+      "outputSkuRevision",
+      "yieldQuantity",
+      "portionQuantity",
+      "choices",
+      "active"
+    ],
+    "companyFieldOrder": [
+      "organizationId",
+      "companyId"
+    ],
+    "signedChoiceFieldOrder": [
+      "id",
+      "names",
+      "modifierIds",
+      "ingredients",
+      "routeKeys",
+      "pricingSkuId"
+    ],
+    "namesFieldOrder": [
+      "english",
+      "arabic"
+    ],
+    "signedIngredientFieldOrder": [
+      "componentId",
+      "skuId",
+      "skuRevision",
+      "quantityPerYield"
+    ],
+    "signatureMessagePrefixUtf8": "ukkera.company-food-recipe/v1\n",
+    "signatureHexLength": 128,
+    "digestHexLength": 64,
+    "noFields": [
+      "reference.generation",
+      "reference.fixtureDigest",
+      "selection.outputSkuRevision",
+      "selection.note"
+    ],
+    "unknownWireBindings": [
+      "UNBOUND-01",
+      "UNBOUND-02",
+      "UNBOUND-03",
+      "UNBOUND-05",
+      "UNBOUND-06"
+    ]
+  },
+  "unbound": [
+    {
+      "id": "UNBOUND-01",
+      "subject": "Normalized command outer framing",
+      "missing": "Exact stock-v2 outer canonical command framing/version envelope, concrete Add wire field spellings/encoding and gateway signatures are not supplied by these inputs.",
+      "rule": "Keep FOOD_ADD form3, sales.food.stock v2, ACTIVITY_PROTECTED_QUOTED_ADD and mandatory request as published. Fixture Add values are semantic inputs, not a fabricated wire DTO. Reuse the exact unchanged concrete Add payload through its legitimate public binding. Do not invent extra fields, a discriminator field name, envelope fields or hash bytes."
+    },
+    {
+      "id": "UNBOUND-02",
+      "subject": "Genuine source/native fixture acquisition",
+      "missing": "Exact native provisioning/recovery-loan APIs and actual catalog publication bytes, storage generations, source-reference kinds/order and custody identifiers are not supplied.",
+      "rule": "Acquire actual synthetic production rows and their original/native ownership. Reference revision equals the actual immutable storage generation; never alias a definition revision or supply generation zero/one by default. Missing legitimate fixture leaves its dependent integration case UNBOUND."
+    },
+    {
+      "id": "UNBOUND-03",
+      "subject": "Cancellation wire names and response fields",
+      "missing": "The assigned contracts require unpaid pre-send cancellation, but do not give its precise command, result fields or cancelled-status enum spelling.",
+      "rule": "Freeze the observable cancellation, preserved economics and absence of physical effects. Bind actual cancellation revision to its public returned value; portion envelope equals preparation revision plus one. Exact unknown wire names remain UNBOUND."
+    },
+    {
+      "id": "UNBOUND-04",
+      "subject": "Own-check and full-order summary response field names",
+      "missing": "Description/quantity/notes/preparation/totals and complete-order blocked summaries are required, but their exact response DTO field names are not supplied.",
+      "rule": "Assert the specified visible business values, privacy and full-order counts. Do not create an invented response DTO or infer permission from a summary."
+    },
+    {
+      "id": "UNBOUND-05",
+      "subject": "Existing PRICE_BATCH and legacy bytes",
+      "missing": "Exact PRICE_BATCH encoding/pricing-source serialization and form1/form2 original wire profiles are referenced as existing, but are not reproduced in the permitted inputs.",
+      "rule": "Use authentic existing native fixtures and literal recorded originals for byte-invariance comparisons. Numeric price expectations below are independent. Do not derive unknown encodings from implementation output and call them independent expected bytes."
+    },
+    {
+      "id": "UNBOUND-06",
+      "subject": "Quotation identity derivation and captured description",
+      "missing": "The quotation ID is required to be distinct and portion/publication-derived; the exact derivation algorithm and recipe-to-description rendering rule are not published here.",
+      "rule": "Freeze distinct identities, exact portion/publication affinity, literal saved description and retry invariance. Exact algorithm/rendering checks need a public binding rather than a guessed UUID algorithm or text template."
+    }
+  ],
+  "firstAddInputs": {
+    "wireBinding": "UNBOUND-01; these are semantic fixture inputs, not proposed wire field names",
+    "orderIdFromActualDraftResponse": "$DRAFT.orderId",
+    "expectedOrderRevisionFromActualDraftResponse": "$DRAFT.revision",
+    "expectedCatalogRevisionFromActualCursor": "$CATALOG.revision",
+    "orderedPortionSelections": "$firstSelections"
+  },
+  "secondAddInputs": {
+    "wireBinding": "UNBOUND-01; same unchanged concrete Add binding as firstAddInputs",
+    "orderIdFromActualDraftResponse": "$DRAFT.orderId",
+    "expectedOrderRevisionFromActualFirstAddResponse": "$FIRST_ADD.revision",
+    "expectedCatalogRevisionFromActualLaterCursor": "$CATALOG_AFTER_PRICE_ACTIVATION.revision",
+    "orderedPortionSelections": "$secondSelections"
+  }
+}

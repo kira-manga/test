@@ -1,0 +1,39 @@
+{
+  "format": "opening-independent-blocker-stage/v1",
+  "status": "SEALED_SOURCE_AWARE_MAPPING_ALL_22_NOT_RUN",
+  "owner": "/root/opening_stock_source_review",
+  "lead": "/root",
+  "stage": "apps/pos/.workspace/opening-inventory-execution-wiring-20261028",
+  "files_excluding_manifest_and_sums": [
+    {
+      "path": "README.md",
+      "bytes": 3105,
+      "sha256": "ffff765ab22b65e3ea1d6e29f698b697615a2d147f45cea7399b9c7d8d5ed34d"
+    },
+    {
+      "path": "blockers.json",
+      "bytes": 6067,
+      "sha256": "c8385a803d740773138200d3af0b9443331fc0c33c7fe7ca992fd709a98876da"
+    },
+    {
+      "path": "case-status.json",
+      "bytes": 19129,
+      "sha256": "e1d85f77d419aa3f053cb09c1a43ada8d83473521888b5c29d5b279d87993699"
+    },
+    {
+      "path": "frozen-binding.json",
+      "bytes": 2055,
+      "sha256": "5b359934cf876c8a23b98f1dc696ca02ea6221b278589e92b85ff700f3f7f8b9"
+    },
+    {
+      "path": "production-wiring.json",
+      "bytes": 8715,
+      "sha256": "db6f621cfb0b79b3d6616928c1ad61fbc94f9ce922d1351fba193e0015b34afa"
+    }
+  ],
+  "no_executable_harness": true,
+  "test_design_or_expected_outcomes_changed": false,
+  "compilation_test_native_device_business_execution": "NOT_RUN",
+  "original_unknown_states": "PRESERVED",
+  "seal_policy": "Read-only stage; corrections require a separately identified successor."
+}

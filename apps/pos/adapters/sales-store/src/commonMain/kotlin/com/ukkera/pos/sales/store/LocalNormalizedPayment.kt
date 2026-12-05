@@ -187,7 +187,11 @@ internal fun requireNormalizedPaymentDemand(collection: CollectionLock, stock: L
 
 /** Static qualification only; actual source/original identities still need the traversal below. */
 internal fun requireNormalizedPaymentStartOriginal(original: RetainedCommandEvidence,
-    tenderPolicies: HistoricalSalesTenderPolicySourceV1 = UnavailableHistoricalSalesTenderPolicySourceV1): LocalRetailJournalSlotV3 {
+    tenderPolicies: HistoricalSalesTenderPolicySourceV1 = UnavailableHistoricalSalesTenderPolicySourceV1): LocalRetailJournalSlotV3 =
+    requireNormalizedPaymentStartCut(original, tenderPolicies).first
+
+private fun requireNormalizedPaymentStartCut(original: RetainedCommandEvidence,
+    tenderPolicies: HistoricalSalesTenderPolicySourceV1): Pair<LocalRetailJournalSlotV3, StockReadObservations> {
     check(original.command == LocalFinancialJournalProfileV3.COLLECTION_COMMAND)
     val result = LocalFinancialResultCodecV3.decode(original.result) as? LocalFinancialResultV3.AttemptStarted
         ?: error("sales.stock.payment_start_required")
@@ -195,13 +199,12 @@ internal fun requireNormalizedPaymentStartOriginal(original: RetainedCommandEvid
         ?: error("sales.stock.payment_slot_missing")
     check(write.storageGeneration == Revision(1) && write.schema == LocalFinancialJournalProfileV3.SLOT_SCHEMA)
     val slot = localSalesDecode(write.payload, LocalRetailJournalSlotV3.serializer(), LocalFinancialJournalProfileV3.MAX_SLOT_BYTES)
-    requireRetailStartEvidenceV3(original, slot, tenderPolicies)
-    check(StockReadEvidenceV1.read(original) != null)
-    return slot
+    return slot to requireNormalizedRetailStartObservationsV3(original, slot, tenderPolicies)
 }
 
 /** Genuine original-pair equality, never a copied identity standing in for the owner's read. */
 private fun requireSamePaymentOriginal(actual: RetainedCommandEvidence, expected: RetainedCommandEvidence) {
+    if (actual === expected) return
     check(actual.scope == expected.scope && actual.operationId == expected.operationId && actual.originalActorId == expected.originalActorId &&
         actual.command == expected.command && actual.assignmentId == expected.assignmentId && actual.authorityEpoch == expected.authorityEpoch &&
         actual.sequence == expected.sequence && actual.recordedAt == expected.recordedAt && actual.semanticDigest == expected.semanticDigest &&
@@ -246,17 +249,7 @@ private class PaymentStreamedSources {
     suspend fun qualify(view: CommandReadView, originals: LocalStockOriginalRead) {
         try {
             for (group in groups.values) {
-                // Complete producer proof still precedes the selected-write proof. Every
-                // frame must return normally; a matching early write proves no completeness.
-                originals.requireProducer(view, commerceRepository(view), group.original)
-                val found = mutableSetOf<AggregateKey>()
-                group.original.frames { frame ->
-                    val write = (frame as? RetainedCommandFrameV2.Write)?.value ?: return@frames
-                    val row = group.rows[write.key] ?: return@frames
-                    check(found.add(write.key) && write.storageGeneration == row.generation &&
-                        write.schema == row.schema && write.payload == row.payload && write.payloadDigest == row.payloadHash)
-                }
-                check(found == group.rows.keys) { "sales.stock.payment_original_write_missing" }
+                originals.requirePaymentProducerWrites(view, commerceRepository(view), group.original, group.rows)
             }
         } finally { groups.clear() }
     }
@@ -269,6 +262,8 @@ private class NormalizedPaymentOriginView(val borrowed: CommandReadView, val tra
     override val originalSourceBudget: FinancialOriginalSourceBudget?
         get() = (borrowed as? OriginalSourceBudgetCarrier)?.originalSourceBudget
     override val commerceStock: LocalStockRepository get() = commerceRepository(borrowed)
+    override val commerceOriginalSources: LocalFinancialOriginalSourceServices?
+        get() = (borrowed as? CommerceStockView)?.commerceOriginalSources
     override val commerceTenderPolicies: HistoricalSalesTenderPolicySourceV1 get() = commerceTenderPolicies(borrowed)
     override val scope: BranchScope get() = borrowed.scope
     override suspend fun stockRelationalAccess(): StockRelationalAccess = borrowed.requireStockRelational()
@@ -277,10 +272,33 @@ private class NormalizedPaymentOriginView(val borrowed: CommandReadView, val tra
     override suspend fun aggregateKeys(kind: String, after: DomainId?, limit: Int): AggregateKeyPage = borrowed.aggregateKeys(kind, after, limit)
     override suspend fun claimKeys(namespace: String, prefix: String, after: String?, limit: Int): ClaimKeyPage = borrowed.claimKeys(namespace, prefix, after, limit)
     override suspend fun retainedCommand(operationId: OperationId): RetainedCommandEvidence? = borrowed.retainedCommand(operationId)
+    override suspend fun <T> withLegacyBusinessSources(operationId: OperationId,
+        use: suspend (RuntimeLegacyBusinessSourceGraph) -> T): T? = borrowed.withLegacyBusinessSources(operationId, use)
+    override suspend fun <T> withCurrentLegacyBusinessSources(key: AggregateKey,
+        use: suspend (RuntimeCurrentLegacyBusinessSources) -> T): T? = borrowed.withCurrentLegacyBusinessSources(key, use)
+    override suspend fun financialOriginalSources(operationId: OperationId): RuntimeHistoricalFinancialSources? =
+        borrowed.financialOriginalSources(operationId)
+    override suspend fun cashConfigurationOriginalSources(operationId: OperationId): RuntimeHistoricalCashConfigurationSources? =
+        borrowed.cashConfigurationOriginalSources(operationId)
     override suspend fun recordCommerceOriginal(row: StoredAggregate, original: RetainedStreamedCommand) = commerceRecordOriginal(borrowed, row, original)
     override suspend fun observeRecoveryResources(resources: Set<com.ukkera.pos.recovery.RecoveryResourceKey>) {
         (borrowed as? LocalCommerceResourceCollector)?.observeRecoveryResources(resources)
     }
+}
+
+/** Checks nested original evidence on the active loan without adding it to the caller's effects. */
+internal suspend fun <T> withoutCommerceSourceCapture(view: CommandReadView, read: suspend () -> T): T =
+    when (view) {
+        is CommerceLoan -> view.withoutSourceCapture(read)
+        is FoodReadView -> withoutCommerceSourceCapture(view.borrowed, read)
+        is NormalizedPaymentOriginView -> withoutCommerceSourceCapture(view.borrowed, read)
+        else -> read()
+    }
+
+internal fun commerceSourceOwner(view: CommandReadView): CommerceLoan? = when (view) {
+    is CommerceLoan -> view
+    is NormalizedPaymentOriginView -> commerceSourceOwner(view.borrowed)
+    else -> null
 }
 
 /**
@@ -299,7 +317,40 @@ private class NormalizedPaymentTraversal(private val borrowed: CommandReadView) 
     private var calls = 0
     private var bytes = 0L
     private var open = true
+    private var stockOriginals: LocalStockOriginalRead? = null
+    private var profileReader: RetainedOriginalReader? = null
+    private var drainedNodes = 0
+    private var legacyCollectionLinks = 0
     val view = NormalizedPaymentOriginView(borrowed, this)
+
+    suspend fun <T> use(read: suspend () -> T): T =
+        commerceRepository(view).withRelationalOriginalReadBatch(view, onDemand = true) { originals ->
+            check(open && stockOriginals == null)
+            stockOriginals = originals
+            try {
+                val result = read()
+                drain()
+                result
+            } finally {
+                profileReader?.let { reader ->
+                    reader.observeReadSite(RetainedOriginalReadSite.PAYMENT_TRAVERSAL)
+                    reader.observeReadSite(RetainedOriginalReadSite.PAYMENT_NODE, drainedNodes)
+                    reader.observeReadSite(RetainedOriginalReadSite.PAYMENT_LEGACY_COLLECTION_LINK, legacyCollectionLinks)
+                }
+                profileReader = null
+                stockOriginals = null
+                open = false
+                current = null
+                required.clear()
+                pending.clear()
+            }
+        }
+
+    suspend fun <T> withSharedStockOriginals(consume: suspend (LocalStockOriginalRead) -> T): T {
+        check(open && current == null)
+        return checkNotNull(stockOriginals).withSharedCompletedProducers(view, consume)
+    }
+
     private fun data(amount: Long) {
         check(open && amount >= 0)
         if (amount > 64L * 1_024 * 1_024 - bytes) throw NormalizedPaymentOriginCapacity()
@@ -309,7 +360,9 @@ private class NormalizedPaymentTraversal(private val borrowed: CommandReadView) 
         check(open)
         if (calls >= 4_096) throw NormalizedPaymentOriginCapacity()
         calls++
-        val actual = view.requireStockRelational().originals.read(id) ?: error("sales.stock.payment_original_missing")
+        val reader = view.requireStockRelational().originals
+        profileReader = reader
+        val actual = reader.read(id) ?: error("sales.stock.payment_original_missing")
         when (actual) {
             is RetainedOriginalV2.Legacy -> {
                 val value = actual.evidence
@@ -359,17 +412,28 @@ private class NormalizedPaymentTraversal(private val borrowed: CommandReadView) 
     }
     private suspend fun drain() {
         check(open && current == null)
+        val originals = checkNotNull(stockOriginals)
+        // Successive slot, collection and payment reads may use the same immutable
+        // stock producers. Keep their closed proofs on this exact loan and still
+        // run direct-source callbacks with the actual financial node current.
+        val reader = profileReader
+        if (reader == null) drainRequired(originals)
+        else reader.observeHistoricalPaymentProof { drainRequired(originals) }
+    }
+
+    private suspend fun drainRequired(originals: LocalStockOriginalRead) {
         while (pending.isNotEmpty()) {
-            val node = pending.removeFirst(); check(!node.complete && current == null); current = node
-            requireOne(node.original)
-            node.complete = true; current = null
+            val node = pending.removeFirst()
+            check(!node.complete && current == null)
+            current = node
+            drainedNodes++
+            originals.withPaymentNode(view) { requireOne(node.original, originals) }
+            node.complete = true
+            current = null
         }
         check(required.values.all { it.complete })
+        originals.completeBatch()
     }
-    suspend fun finish() {
-        try { drain() } finally { discard() }
-    }
-    fun discard() { open = false; current = null; required.clear(); pending.clear() }
     private suspend fun qualifyLink(owner: RetainedCommandEvidence, observed: StockReadObservations,
         row: StreamedSourceObservationV2.Current, streamed: PaymentStreamedSources) {
         val source = observed.current(commerceLinkKey(row.key)) ?: error("sales.stock.payment_link_source_missing")
@@ -388,6 +452,7 @@ private class NormalizedPaymentTraversal(private val borrowed: CommandReadView) 
                 val value = previous.evidence
                 check(row.key.kind == LocalSalesStoreProfile.COLLECTION_KIND && value.command == identity.command &&
                     value.operationId == identity.operationId && value.originalActorId == identity.originalActorId && value.semanticDigest == identity.semanticDigest)
+                legacyCollectionLinks++
                 require(value) // The whole prior financial producer is closed before finish returns.
                 requirePaymentSourceWrite(value, row); requirePaymentSourceWrite(value, source)
             }
@@ -423,22 +488,28 @@ private class NormalizedPaymentTraversal(private val borrowed: CommandReadView) 
         }
         return fact
     }
-    private suspend fun requireOne(owner: RetainedCommandEvidence): Unit =
-        commerceRepository(view).withRelationalOriginalRead(view) { originals -> requireOne(owner, originals) }
-
-    /** Keep stock completion within ONE financial graph node: callbacks enqueue any
-     * financial dependencies for this owner, never for a different queued owner. */
+    /** Direct-source callbacks enqueue dependencies for the financial node being verified. */
     private suspend fun requireOne(owner: RetainedCommandEvidence, stockOriginals: LocalStockOriginalRead) {
-        val observed = StockReadEvidenceV1.read(owner) ?: error("sales.stock.payment_read_required")
+        fun observations() = StockReadEvidenceV1.read(owner) ?: error("sales.stock.payment_read_required")
         // An exchange offset is its own closed producer; its observed collection sources are qualified below.
-        if (owner.command == LocalExchangeCodec.COMMAND) requireExchangeOriginal(owner)
-        else when (val result = LocalFinancialResultCodecV3.decode(owner.result)) {
+        val observed = if (owner.command == LocalExchangeCodec.COMMAND) {
+            val captured = observations()
+            requireExchangeOriginal(owner)
+            captured
+        } else when (val result = LocalFinancialResultCodecV3.decode(owner.result)) {
             is LocalFinancialResultV3.AttemptStarted -> {
-                val slot = requireNormalizedPaymentStartOriginal(owner, commerceTenderPolicies(view))
-                check(slot.target.kind == SalesRecordingKind.PAYMENT_ATTESTATION)
-                LocalStockPaymentObservations.requireOriginalStock(view, view.commerceStock, observed, owner, stockOriginals)
+                val (_, captured) = requireNormalizedPaymentStartCut(owner, commerceTenderPolicies(view))
+                val recorded = LocalStockPaymentObservations.recordedOriginalStock(view, captured, owner)
+                if (recorded == null)
+                    LocalStockPaymentObservations.requireOriginalStock(view, view.commerceStock, captured, owner, stockOriginals)
+                else {
+                    requireSamePaymentOriginal(recorded, owner)
+                    profileReader?.observeReadSite(RetainedOriginalReadSite.PAYMENT_RECORDED_STOCK_CUT)
+                }
+                captured
             }
             is LocalFinancialResultV3.Applied -> {
+                val captured = observations()
                 check(result.target.kind == SalesRecordingKind.PAYMENT_ATTESTATION && result.applicationOperationId == owner.operationId)
                 val (start, slot) = slot(owner, result.target)
                 val fact = fact(owner, start, slot, result.phase)
@@ -462,6 +533,7 @@ private class NormalizedPaymentTraversal(private val borrowed: CommandReadView) 
                     RetailApplicationParentV3(parentFact, parentApplication, requiredReference)
                 }
                 requireRetailApplicationOriginalV3(owner, fact, application, slot, parent, commerceTenderPolicies(view))
+                captured
             }
             else -> error("sales.stock.payment_producer_subtype")
         }
@@ -495,13 +567,21 @@ private class NormalizedPaymentTraversal(private val borrowed: CommandReadView) 
 /** Full actual-view qualifier, shared by current collection links, slot/native intake and Finalize sources. */
 internal suspend fun requireNormalizedPaymentOrigin(view: CommandReadView, expected: RetainedCommandEvidence) {
     check(view is CommerceStockView)
-    val active = (view as? NormalizedPaymentOriginView)?.traversal
-    val traversal = active ?: NormalizedPaymentTraversal(view)
-    val actual = (traversal.original(expected.operationId, owner = null) as? RetainedOriginalV2.Legacy)?.evidence
-        ?: error("sales.stock.payment_original_missing")
-    requireSamePaymentOriginal(actual, expected)
-    traversal.require(actual)
-    if (active == null) traversal.finish() else traversal.qualifyIfIdle()
+    val proofView = (view as? CommerceLoan)?.returnPaymentOriginals ?: view
+    val active = (proofView as? NormalizedPaymentOriginView)?.traversal
+    suspend fun select(traversal: NormalizedPaymentTraversal) {
+        val actual = (traversal.original(expected.operationId, owner = null) as? RetainedOriginalV2.Legacy)?.evidence
+            ?: error("sales.stock.payment_original_missing")
+        requireSamePaymentOriginal(actual, expected)
+        traversal.require(actual)
+    }
+    if (active == null) {
+        val traversal = NormalizedPaymentTraversal(view)
+        traversal.use { select(traversal) }
+    } else {
+        select(active)
+        active.qualifyIfIdle()
+    }
 }
 
 /** One collection-instruction authorization on the SAME active kernel writer loan.
@@ -512,7 +592,8 @@ internal suspend fun requireNormalizedPaymentOrigin(view: CommandReadView, expec
  * the private view and every proof entry are discarded before the requirement returns. */
 internal suspend fun withCollectionInstructionOriginalProof(view: CommandReadView,
     prepare: suspend (CommandReadView) -> PhysicalRetainedStartRequirement?): PhysicalRetainedStartRequirement? =
-    withNormalizedPaymentOriginalProof(view, prepare)
+    if (view is CommerceLoan) view.withReturnStockOriginals(prepare)
+    else withNormalizedPaymentOriginalProof(view, prepare)
 
 /** One existing native-payment import verification on the SAME writer loan. Each reader
  * still closes its required ancestry before returning. This scope shares only completed
@@ -520,13 +601,15 @@ internal suspend fun withCollectionInstructionOriginalProof(view: CommandReadVie
 internal suspend fun withNativePaymentOriginalProof(view: CommandReadView,
     verify: suspend (CommandReadView) -> Boolean): Boolean = withNormalizedPaymentOriginalProof(view, verify)
 
-private suspend fun <T> withNormalizedPaymentOriginalProof(view: CommandReadView,
+internal suspend fun <T> withPaymentStockOriginals(view: CommandReadView,
+    consume: suspend (LocalStockOriginalRead) -> T): T =
+    (view as NormalizedPaymentOriginView).traversal.withSharedStockOriginals(consume)
+
+/** One writer loan. Requested originals are still re-read and matched; only their completed
+ * immutable ancestry is shared, and the existing size and call bounds apply to the scope. */
+internal suspend fun <T> withNormalizedPaymentOriginalProof(view: CommandReadView,
     read: suspend (CommandReadView) -> T): T {
     check(view is CommerceStockView && view !is NormalizedPaymentOriginView)
     val traversal = NormalizedPaymentTraversal(view)
-    try {
-        val result = read(traversal.view)
-        traversal.finish()
-        return result
-    } finally { traversal.discard() }
+    return traversal.use { read(traversal.view) }
 }

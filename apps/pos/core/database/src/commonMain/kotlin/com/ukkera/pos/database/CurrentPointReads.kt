@@ -63,6 +63,89 @@ internal suspend fun readCurrentClaim(
     }
 }
 
+internal const val MAX_CURRENT_POINT_BATCH: Int = 100
+
+internal suspend fun readCurrentAggregates(
+    dao: MasterDao,
+    scope: BranchScope,
+    kind: String,
+    ids: List<DomainId>,
+    checkActive: () -> Unit,
+): Map<DomainId, StoredAggregate> {
+    requireProtocolName(kind)
+    require(ids.size <= MAX_CURRENT_POINT_BATCH) { "Aggregate batch exceeds supported bounds" }
+    if (ids.isEmpty()) return emptyMap()
+    val uniqueIds = ids.distinct()
+    val requested = uniqueIds.mapTo(LinkedHashSet(uniqueIds.size)) { it.value }
+    val idValues = uniqueIds.map { it.value }
+    val scopeKey = scope.storageKey()
+    val metadata = currentPointQuery(checkActive) {
+        dao.currentAggregatesMetadata(scopeKey, kind, idValues)
+    }
+    val metadataById = validateCurrentPoint {
+        check(metadata.size <= uniqueIds.size)
+        val map = LinkedHashMap<String, CurrentAggregateMetadataWithId>(metadata.size)
+        for (entry in metadata) {
+            val id = entry.boundedId
+            check(id != null && id in requested && entry.storageValid &&
+                entry.byteCount in 0L..MAX_STORED_BYTES.toLong() && map.put(id, entry) == null)
+        }
+        map
+    }
+    if (metadataById.isEmpty()) return emptyMap()
+    val rows = currentPointQuery(checkActive) {
+        dao.aggregates(scopeKey, kind, metadataById.keys.toList())
+    }
+    return validateCurrentPoint {
+        check(rows.size == metadataById.size)
+        val out = LinkedHashMap<DomainId, StoredAggregate>(rows.size)
+        for (row in rows) {
+            val meta = checkNotNull(metadataById[row.id])
+            check(row.scope == scopeKey && row.kind == kind && row.revision >= 1)
+            requireProtocolName(row.schema)
+            check(row.payload.size.toLong() == meta.byteCount)
+            val payload = StoredBytes(row.payload)
+            val digest = PayloadDigest(row.payloadHash)
+            check(sha256(payload.bytes()) == digest)
+            val id = DomainId(row.id)
+            val aggregate = StoredAggregate(AggregateKey(kind, id), Revision(row.revision), row.schema, payload, digest)
+            check(out.put(id, aggregate) == null)
+        }
+        check(out.size == metadataById.size)
+        out
+    }
+}
+
+internal suspend fun readCurrentClaims(
+    dao: MasterDao,
+    scope: BranchScope,
+    namespace: String,
+    keys: List<String>,
+    checkActive: () -> Unit,
+): Map<String, DomainId> {
+    requireProtocolName(namespace)
+    require(keys.size <= MAX_CURRENT_POINT_BATCH) { "Claim batch exceeds supported bounds" }
+    if (keys.isEmpty()) return emptyMap()
+    val uniqueKeys = keys.distinct()
+    for (k in uniqueKeys) ClaimKey(namespace, k)
+    val requested = uniqueKeys.toHashSet()
+    val scopeKey = scope.storageKey()
+    val rows = currentPointQuery(checkActive) {
+        dao.currentClaims(scopeKey, namespace, uniqueKeys)
+    }
+    return validateCurrentPoint {
+        check(rows.size <= uniqueKeys.size)
+        val out = LinkedHashMap<String, DomainId>(rows.size)
+        for (row in rows) {
+            val key = row.boundedKey
+            val owner = row.boundedOwnerId
+            check(key != null && key in requested && owner != null)
+            check(out.put(key, DomainId(owner)) == null)
+        }
+        out
+    }
+}
+
 private suspend fun <T> currentPointQuery(checkActive: () -> Unit, read: suspend () -> T): T {
     currentCoroutineContext().ensureActive()
     checkActive()

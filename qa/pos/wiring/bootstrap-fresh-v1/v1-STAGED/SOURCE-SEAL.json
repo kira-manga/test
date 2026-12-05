@@ -1,0 +1,130 @@
+{
+  "schema": "bootstrap-fresh-wiring-source-seal/v1",
+  "sealed_at_utc": "2026-10-24T18:31:24.722380+00:00",
+  "status": "SEALED_SOURCE_CANDIDATE_REVIEW_PENDING_NOT_RUN",
+  "write_boundary": "/root/projects/ukkera/ukkera-pos-independent-qa/wiring/bootstrap-fresh-v1/v1-STAGED",
+  "designer": "/root/qa_bootstrap_fresh",
+  "wiring_executor": "/root/qa_bootstrap_fresh (explicit post-freeze transition)",
+  "phase_transition_sha256": "cc30ef507a4c0f62162d9eee74e11d9837aa862a4bc94c03e15aec437e991048",
+  "freeze_sha256": "be1d50dc32096d01b44f25f035db96d1936dbc5a4d88a66235c54f6dfa97f609",
+  "lead_supplied_source_fingerprint": "23deba3603dca1ccba3007d3ae0603ff35cd68eff53c9ee5954be9863d37d9eb",
+  "full_source_fingerprint_independently_recomputed": false,
+  "source_read_manifest_sha256": "e88321bfcb3e6267ebd0a042f9965eebc418e25f62bb66de239132364a43b9e5",
+  "source_read_manifest_scope": "87 bounded production read/search inputs, not a complete tested source/runtime manifest",
+  "summary": {
+    "cases": 68,
+    "actions": 144,
+    "assertions": 202,
+    "original_scenario_rows": 141,
+    "partial_candidate_slices": 5,
+    "cases_with_partial_candidate_source": 4,
+    "targeted_frozen_actions": 6,
+    "targeted_frozen_assertions": 4,
+    "full_cases_executable_now": 0,
+    "cases_run": 0,
+    "actions_run": 0,
+    "assertions_run": 0,
+    "full_cases_passed": 0,
+    "full_assertions_passed": 0,
+    "frozen_dependencies_open": 14
+  },
+  "frozen_common_oracles_inputs_variants_actions_assertions": "UNCHANGED_ALL_NOT_RUN",
+  "original_scenario_rows_preserved": 141,
+  "production_component_implementers": "UNESTABLISHED",
+  "independent_reviewer": "DIFFERENT_AGENT_REQUIRED_UNASSIGNED",
+  "read_boundary_exceptions": "BFW-READ-01 metadata traversal and BFW-READ-02 test-inclusive search; inventory compaction limitation; explicit review disposition pending",
+  "native_qualification": "NOT_SUPPLIED_NOT_VERIFIED",
+  "approved_offline_artifact": "F-PKG_NOT_SUPPLIED",
+  "compilation_integration_execution": "NOT_RUN_NOT_PERFORMED",
+  "standalone_native_application_runner": "NOT_SUPPLIED",
+  "central_backend": "HELD_NOT_RUN",
+  "heavy_slot": "NOT_GRANTED",
+  "validation": "Static hashes/reference/JSON/call-marker checks only; independent source review and actual compilation/execution remain pending",
+  "files": {
+    "API-CATALOGUE.json": {
+      "sha256": "d746e3955c0d558f82b380453384204e0784966469af5d5745c1672db32d48f5",
+      "bytes": 7890
+    },
+    "CASE-BINDINGS.json": {
+      "sha256": "adf65d0a51df09345ac6f669a60f135501e63b071796068a05260cef7766d9cb",
+      "bytes": 633210
+    },
+    "CASE-BINDINGS.md": {
+      "sha256": "c1ec32550293d1643881ca2bd5f0d6818e4849ed19ce1926199edf9b30283ab8",
+      "bytes": 9054
+    },
+    "DEPENDENCIES.json": {
+      "sha256": "5e7280c34865802e9b9ac40c3f6498c85af72aaffda8e96e670d40d1128ff40f",
+      "bytes": 13138
+    },
+    "EVIDENCE-CONTRACT.md": {
+      "sha256": "2136a58a17891078003e06a59746c7fcd7fe6b1f235b7daeb19d1f01fe431156",
+      "bytes": 6256
+    },
+    "OWNERSHIP.json": {
+      "sha256": "f9f1d9afe168ad84861de2376e99b1a625a6389bc384a9e45eac2f1102e1b2ff",
+      "bytes": 2224
+    },
+    "PHASE-TRANSITION.json": {
+      "sha256": "cc30ef507a4c0f62162d9eee74e11d9837aa862a4bc94c03e15aec437e991048",
+      "bytes": 2361
+    },
+    "READ-INVENTORY.json": {
+      "sha256": "1c2c32d3f81fd1187c38e2d50693d6f5aafee5ae8d024e87b91dbca7273ab693",
+      "bytes": 15785
+    },
+    "README.md": {
+      "sha256": "a45545ecc6ed8a2c2b5735b0997f4090f1ece1dc4ce915947acde8ba492f0a1e",
+      "bytes": 6644
+    },
+    "REVIEW-GATE.md": {
+      "sha256": "bc9b49db61a713c750dd61e4b595331eaa88aff75617e86c9f76f834cfa5f1b2",
+      "bytes": 3979
+    },
+    "SLICE-PLAN.json": {
+      "sha256": "8d48e8a3e637d0cca95ec5330b335505c8c7aa5948aeb8de7e44cca91699a31b",
+      "bytes": 8703
+    },
+    "SOURCE-READ-MANIFEST.json": {
+      "sha256": "e88321bfcb3e6267ebd0a042f9965eebc418e25f62bb66de239132364a43b9e5",
+      "bytes": 57642
+    },
+    "STAGING-STATUS.json": {
+      "sha256": "9c757b957feb44aa20d77b500c24655ccef477efdf6eac09c561af8f6e68d54b",
+      "bytes": 1283
+    },
+    "STATIC-VALIDATION.json": {
+      "sha256": "8be3766b35cd55442ca2fa1a94257f980c7837a06b101bbdb6dbc89f1c025b7e",
+      "bytes": 1211
+    },
+    "VARIANT-RETENTION.json": {
+      "sha256": "4eecc87b20ef3b2010630940192c96384303642bafe3d2000a6f2e5a6bdd1423",
+      "bytes": 49262
+    },
+    "src/BootstrapFreshRoomWiring.kt": {
+      "sha256": "de37f4ca7ed0f1083d29e81564ab49c9bcfc916b6fc8188382da6d5cede311f6",
+      "bytes": 20205
+    },
+    "src/BootstrapHarnessRecords.kt": {
+      "sha256": "a829f049934d91f0a995c05895962380fd2f026ccb8f276f997a46d79161a438",
+      "bytes": 6663
+    },
+    "src/FrozenBootstrapInputs.kt": {
+      "sha256": "75f259a779d80b0e72c360d265d45e5f693fd1621863edb3145d4a5947b617c1",
+      "bytes": 10221
+    },
+    "tools/assemble_packet.py": {
+      "sha256": "555d93e5b6546a3d160a6f851be05c83d2756e75eb04b5cbde26604c44a78396",
+      "bytes": 35089
+    },
+    "tools/static_validate.py": {
+      "sha256": "9c3762840a5123ebe802af8aa2bfc93df54c5161a6acb38f9875892f2bdd4893",
+      "bytes": 11626
+    }
+  },
+  "payload_file_count": 20,
+  "total_files_including_seal_and_checksums": 22,
+  "self_hash_rule": "SOURCE-SEAL.json excluded from its own files map; SHA256SUMS includes the seal and payload, excludes itself",
+  "mode_note": "All packet files changed to 0444 and directories 0555 after creation; this is not OS-enforced immutability against privileged writers",
+  "handoff": "Read README.md, REVIEW-GATE.md, CASE-BINDINGS.json and SLICE-PLAN.json. Different-agent review, then explicit lead disposition; HOLD."
+}

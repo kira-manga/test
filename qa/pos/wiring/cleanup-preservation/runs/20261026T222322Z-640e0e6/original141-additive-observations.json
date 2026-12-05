@@ -1,0 +1,2959 @@
+{
+  "source": "qa/pos/freezes/cleanup-preservation-v1/ORIGINAL-141-APPLICABILITY.json",
+  "rows": [
+    {
+      "scenarioId": "CASH-01",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-006",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CASH-02",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CASH-03",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-006",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CASH-04",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-006",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CASH-05",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-006",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CASH-06",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CASH-07",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CASH-08",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-007",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CASH-09",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-006",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CASH-10",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CASH-11",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-006",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CASH-12",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "OWN-01",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-012",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "OWN-02",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-007",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        },
+        {
+          "case": "CP-012",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        },
+        {
+          "case": "CP-014",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "OWN-03",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-012",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "OWN-04",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-012",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "OWN-05",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "OWN-06",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "OWN-07",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "OWN-08",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "OWN-09",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "OWN-10",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-012",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "OWN-11",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "KIT-01",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-009",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "KIT-02",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-009",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "KIT-03",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-009",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "KIT-04",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-009",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "KIT-05",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "KIT-06",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-009",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "KIT-07",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "KIT-08",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-009",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "KIT-09",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-009",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "KIT-10",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "KIT-11",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "KIT-12",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-009",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "KIT-13",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "KIT-14",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "KIT-15",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-009",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "STK-01",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-008",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "STK-02",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-008",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "STK-03",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-008",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "STK-04",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-008",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "STK-05",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-008",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "STK-06",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-011",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "STK-07",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "STK-08",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-007",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "STK-09",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-010",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PAY-01",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-006",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PAY-02",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PAY-03",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-006",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PAY-04",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-005",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        },
+        {
+          "case": "CP-007",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PAY-05",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PAY-06",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PAY-07",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PAY-08",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PAY-09",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PAY-10",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PAY-11",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PAY-12",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PAY-13",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PAY-14",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "RET-01",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-006",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        },
+        {
+          "case": "CP-010",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "RET-02",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-010",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "RET-03",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-010",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "RET-04",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-004",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        },
+        {
+          "case": "CP-010",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "RET-05",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-010",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "RET-06",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-010",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "RET-07",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-010",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "RET-08",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "RET-09",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-004",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        },
+        {
+          "case": "CP-010",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "RET-10",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-010",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "RET-11",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "RET-12",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "RET-13",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "TAX-01",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "TAX-02",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "TAX-03",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "TAX-04",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-006",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "TAX-05",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "TAX-06",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "TAX-07",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-012",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "TAX-08",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "TAX-09",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-006",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "REL-01",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-006",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "REL-02",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "REL-03",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-007",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "REL-04",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-005",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        },
+        {
+          "case": "CP-007",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "REL-05",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-013",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "REL-06",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-013",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "REL-07",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-014",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "REL-08",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-003",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "STRUCTURAL_ONLY",
+          "behaviorEquivalenceClaimed": false
+        },
+        {
+          "case": "CP-004",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        },
+        {
+          "case": "CP-005",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        },
+        {
+          "case": "CP-013",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "REL-09",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-013",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "REL-10",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-007",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        },
+        {
+          "case": "CP-013",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CFG-01",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-012",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CFG-02",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-012",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CFG-03",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-012",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CFG-04",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CFG-05",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-012",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CFG-06",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-012",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CFG-07",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CFG-08",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PRC-01",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PRC-02",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PRC-03",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-010",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PRC-04",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PRC-05",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PRC-06",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CAT-01",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CAT-02",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-004",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        },
+        {
+          "case": "CP-011",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CAT-03",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-008",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CAT-04",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-008",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CAT-05",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CAT-06",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CAT-07",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CAT-08",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CAT-09",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-008",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "CAT-10",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PUR-01",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-011",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PUR-02",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-011",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PUR-03",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-011",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PUR-04",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PUR-05",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PUR-06",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PUR-07",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PUR-08",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-011",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PUR-09",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PUR-10",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PUR-11",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-011",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PUR-12",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-011",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PUR-13",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-011",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PUR-14",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PUR-15",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "PUR-16",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-011",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        },
+        {
+          "case": "CP-013",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "UX-01",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-014",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "UX-02",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-014",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "UX-03",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-014",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "UX-04",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-014",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "UX-05",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-014",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "UX-06",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-007",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        },
+        {
+          "case": "CP-014",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "UX-07",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-007",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        },
+        {
+          "case": "CP-012",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        },
+        {
+          "case": "CP-014",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    },
+    {
+      "scenarioId": "UX-08",
+      "originalExecutionStatus": "PRESERVED_NOT_MODIFIED",
+      "originalOracleChanged": false,
+      "gateReferences": [
+        {
+          "case": "CP-006",
+          "baseline": "BLOCKED",
+          "candidate": "BLOCKED",
+          "verdict": "COMPARISON_BLOCKED",
+          "evidenceType": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+          "behaviorEquivalenceClaimed": false
+        }
+      ],
+      "structuralRetentionObservation": {
+        "case": "CP-001",
+        "baseline": "PASS",
+        "candidate": "PASS",
+        "verdict": "PRESERVED_REQUIREMENTS_PASS",
+        "evidenceType": "STRUCTURAL_ONLY",
+        "behaviorEquivalenceClaimed": false
+      },
+      "businessAcceptanceAssigned": false
+    }
+  ]
+}

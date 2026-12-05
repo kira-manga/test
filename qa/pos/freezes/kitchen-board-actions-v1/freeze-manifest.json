@@ -1,0 +1,48 @@
+{
+  "specificationVersion": "kitchen-board-actions/v1",
+  "frozenDate": "2026-11-01",
+  "executionStatus": "NOT_RUN",
+  "testedSourceRevision": null,
+  "wholeCaseCount": 16,
+  "layerVariantCount": 77,
+  "caseIds": [
+    "KBA-001",
+    "KBA-002",
+    "KBA-003",
+    "KBA-004",
+    "KBA-005",
+    "KBA-006",
+    "KBA-007",
+    "KBA-008",
+    "KBA-009",
+    "KBA-010",
+    "KBA-011",
+    "KBA-012",
+    "KBA-013",
+    "KBA-014",
+    "KBA-015",
+    "KBA-016"
+  ],
+  "artifacts": [
+    {
+      "path": "README.md",
+      "sha256": "1cb504a5c3222d94370e4b25f7da30be7d8345e0de90b7ee92e3a058d3c9b6d4"
+    },
+    {
+      "path": "bindings.json",
+      "sha256": "2204d6257b157f3d5efdc81f2da97c6a77c0a51653e2ba5f9b4d90cf21855b68"
+    },
+    {
+      "path": "cases.md",
+      "sha256": "bf46fd8cd1d900a79b4f4ffa930ab280c548ab09dd0f4a214584015edd86ecbe"
+    },
+    {
+      "path": "fixtures.json",
+      "sha256": "b86ccb7bf1585139c5f6fc4dc3bd227dff597e62d11d8703ce1cb265038e55ca"
+    },
+    {
+      "path": "outcomes.csv",
+      "sha256": "739a5f3c433f86328817124302deac0f1d829322ed7b5998e6e291930df01faf"
+    }
+  ]
+}

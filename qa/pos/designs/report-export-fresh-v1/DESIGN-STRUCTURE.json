@@ -1,0 +1,15 @@
+{
+  "kind": "DESIGN_ARTIFACT_STRUCTURE_ONLY_NOT_APPLICATION_TEST_EVIDENCE",
+  "case_count": 95,
+  "explicit_action_count": 450,
+  "explicit_substep_count": 803,
+  "explicit_assertion_count": 453,
+  "original_scenario_rows_preserved": 141,
+  "original_gate_rows_retained": 79,
+  "master_client_pairs_retained": 25,
+  "all_case_statuses": "NOT_RUN",
+  "application_tests_executed": 0,
+  "builds_executed": 0,
+  "central_work_executed": 0,
+  "freeze_state": "HOLD_FOR_LEAD_VERSIONED_FREEZE"
+}

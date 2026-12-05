@@ -1,0 +1,18 @@
+{
+  "predecessor_revision": "dd6fe2696190d820c05226309bc0b6da6d5a7104",
+  "change": "Additive fixed diagnostics only. All predecessor test statements, assertions, expected values, fixtures, explicit opt-ins and deadlines retained.",
+  "files": [
+    {
+      "file": "apps/pos/apps/android/src/androidTest/kotlin/com/ukkera/pos/android/independent/coldoriginalstartv1/NativeColdOriginalTest.kt",
+      "predecessor_sha256": "470019417a23874c82478e580deae7c73f4c5a9c18837dd49688bec0f1d07abd",
+      "diagnostic_source_sha256": "fbc6fd4e8412ad741e7f41babd4e11e6cf2bc759b77536ab87f2587d93310650",
+      "removed_predecessor_lines": 0
+    },
+    {
+      "file": "apps/pos/apps/android/src/androidTest/kotlin/com/ukkera/pos/android/independent/coldoriginalstartv1/NativeColdOriginalPreparation.kt",
+      "predecessor_sha256": "ad2987e458ca6d3382f2ed390a8740d0812c000fb0d49c52102d17abed589901",
+      "diagnostic_source_sha256": "a40ce2827411219aab6e082bf225997ccaae4ac9174ccc988851a0853a546b52",
+      "removed_predecessor_lines": 0
+    }
+  ]
+}

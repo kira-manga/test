@@ -51,7 +51,7 @@ class AndroidLocalPurchasingDocumentFiles(context: Context) : LocalNativePurchas
     private val host = AtomicReference<Host?>(null)
     // A cancelled OS request stays outstanding until its actual result; a new request cannot
     // mistake a late result (including an Activity recreation result) for a new user's choice.
-    private val pending = AtomicReference<Request?>(null)
+    private val pending = LocalDocumentPickerSlot<Request>()
 
     private class Host(val activity: Activity, val launch: (Intent) -> Unit, val invalidated: () -> Unit) {
         val alive = AtomicBoolean(true)
@@ -93,12 +93,12 @@ class AndroidLocalPurchasingDocumentFiles(context: Context) : LocalNativePurchas
             resume = {
                 if (captured.alive.get() && deviceUnlocked()) {
                     captured.resumed.set(true)
-                    pending.get()?.takeIf { it.host === captured }?.let { deliver(it) }
+                    pending.current()?.takeIf { it.host === captured }?.let { deliver(it) }
                 } else end(captured)
             },
             pause = { captured.resumed.set(false) },
             pickerStop = {
-                val request = pending.get()
+                val request = pending.current()
                 captured.resumed.set(false)
                 captured.alive.get() && host.get() === captured && request != null && request.host === captured &&
                     request.launched && request.outstanding && request.continuation.isActive &&
@@ -121,7 +121,7 @@ class AndroidLocalPurchasingDocumentFiles(context: Context) : LocalNativePurchas
     /** Called by the same real registered launcher, including rejected late/recreated results. */
     fun onActivityResult(activity: Activity, resultCode: Int, data: Intent?) {
         check(Looper.myLooper() == Looper.getMainLooper())
-        val request = pending.get() ?: return
+        val request = pending.current() ?: return
         request.outstanding = false
         request.result = when {
             resultCode == Activity.RESULT_CANCELED -> NativeChoice.Cancelled
@@ -244,7 +244,7 @@ class AndroidLocalPurchasingDocumentFiles(context: Context) : LocalNativePurchas
             request = Request(captured, output, current, continuation, nativeCleanup.retain(this))
             continuation.invokeOnCancellation { main.post {
                 if (!request.outstanding) {
-                    pending.compareAndSet(request, null)
+                    pending.releaseCompleted(request)
                     discardOutput(request, request.result)
                 }
                 // A launched Activity result remains owned even though this wait ended.
@@ -254,7 +254,7 @@ class AndroidLocalPurchasingDocumentFiles(context: Context) : LocalNativePurchas
                     !continuation.isActive -> LocalPurchasingDocumentFileProblem.ACCESS_CHANGED
                     !hostCurrent(captured) -> LocalPurchasingDocumentFileProblem.NOT_BOUND
                     !safeCurrent(current) -> LocalPurchasingDocumentFileProblem.ACCESS_CHANGED
-                    !pending.compareAndSet(null, request) -> LocalPurchasingDocumentFileProblem.BUSY
+                    !pending.tryReserve(request) -> LocalPurchasingDocumentFileProblem.BUSY
                     else -> null
                 }
                 if (refusal != null) {
@@ -263,6 +263,14 @@ class AndroidLocalPurchasingDocumentFiles(context: Context) : LocalNativePurchas
                 } else try {
                     request.launched = true
                     captured.launch(intent)
+                } catch (failure: android.content.ActivityNotFoundException) {
+                    // Definitive synchronous no-handler refusal before any Activity started:
+                    // no result can arrive, so release the request slot and cleanup lease.
+                    request.launched = false
+                    request.outstanding = false
+                    pending.releaseDefinitiveNoHandler(request)
+                    request.cleanupLease.completed()
+                    if (continuation.isActive) continuation.resume(NativeChoice.Unavailable(documentProblem(failure)))
                 } catch (failure: Exception) {
                     // A throwing launch is not proof that a partially launched request ended.
                     // Retain the exact request, including a possible late Activity result.
@@ -287,7 +295,7 @@ class AndroidLocalPurchasingDocumentFiles(context: Context) : LocalNativePurchas
         val live = request.host.alive.get() && host.get() === request.host && safeCurrent(request.current)
         if (live && request.continuation.isActive && !request.host.resumed.get()) return
         if (!request.resultHandled.compareAndSet(false, true)) return
-        pending.compareAndSet(request, null)
+        pending.releaseCompleted(request)
         if (!live || !request.continuation.isActive || !hostCurrent(request.host)) {
             if (request.output && result is NativeChoice.File && request.continuation.isActive) {
                 discardOutput(request, result) { confirmed ->
@@ -311,7 +319,7 @@ class AndroidLocalPurchasingDocumentFiles(context: Context) : LocalNativePurchas
             captured.screenOff = null
             try { application.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) { /* already detached */ }
         }
-        pending.get()?.takeIf { it.host === captured }?.let { request ->
+        pending.current()?.takeIf { it.host === captured }?.let { request ->
             if (!request.outstanding) deliver(request)
             else if (request.continuation.isActive) request.continuation.resume(NativeChoice.Unavailable(LocalPurchasingDocumentFileProblem.ACCESS_CHANGED))
         }

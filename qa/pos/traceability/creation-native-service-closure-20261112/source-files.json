@@ -1,0 +1,46 @@
+{
+  "source_revision": "d71b6211d17f5bccd4d2a6da8d597804b22eb067",
+  "parent_revision": "e2f1794b646af72a713d2dce778e5dd1c805e378",
+  "files": [
+    {
+      "path": "apps/pos/adapters/app-gateway/src/commonMain/kotlin/com/ukkera/pos/app/gateway/LocalEndpointAdministrationGateway.kt",
+      "git_blob": "dd2f15cb7a9df4403c11d68d0903365ec9c7dcf4",
+      "sha256": "dd84bf0707cd3380384735302a6025836344d2958c2c2f9059209f58d469e5ff"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/LocalMasterEndpoint.kt",
+      "git_blob": "9ae899f6d45d029aef2878e5bb9f7e76ab4d4f22",
+      "sha256": "e3ce841c03daa1796efd83bd02a4b700ed192ba16b13ed3853ad07d387a2b5e5"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAdministrationService.kt",
+      "git_blob": "a4a2df6b3c867092fc756c4ae64c47e558f53294",
+      "sha256": "ca7d770be73f190ba82df490fe672b4b310269c60c98043dce2e9f1197a1dcd6"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalEmployeeCreationExecution.kt",
+      "git_blob": "9490d18b631da96f3d01aba7f5c85577cbd190eb",
+      "sha256": "0330bc2deab43c06d57bcd6adb30ee2a47fefd3629b90a05235e43a549494afb"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalEmployeeCreationFrame.kt",
+      "git_blob": "ea13eb75592ef14570a85fc6b584c5da918379c1",
+      "sha256": "9cc9be43368a4b12d66aaa87c60507089d4e39ed1cd257341192f09ec8f2b4e3"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomRuntimeHistoryOwner.kt",
+      "git_blob": "105b10a5db5da3c77843fef18422b3313cf4e783",
+      "sha256": "1970a5a108e9ec5d0dd79fc04b4b8e7bb768a7295bbc7d1dfa94b000153dc49e"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeEnrollmentHistoryJoin.kt",
+      "git_blob": "4633421ff57aa93a37b7af915f9ede61f8a308a0",
+      "sha256": "e2831bc3dd353499728f7171837e2c03343c909c9b7418e74277307e08024bf6"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryScanner.kt",
+      "git_blob": "aee482df6e60febeff9f5ec8a37fd83f67ce0e48",
+      "sha256": "7e5be4289a3f636796400b5f16d4e18732e6b126edd909ed89d0ddae131292ed"
+    }
+  ]
+}

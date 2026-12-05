@@ -1,0 +1,103 @@
+{
+  "sourceFingerprint": "f55e94cada33763cf2b8842765ee8f699473129ef60a11fc502ef2fc21fda4ea",
+  "baseCommit": "d78b86caad91875b4bac0bb4694f027a412f8d73",
+  "files": [
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAdministrationService.kt",
+      "sha256": "9d749fca2bd932c01a02d5b595d7e2dbb065a745755c927e96bccd5399c6bd3c",
+      "bytes": 25715,
+      "author": "/root/opening_stock_delivery",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "dedicated cancellation history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalAdministrationObservationFrame.kt",
+      "sha256": "f52a5eed3f0b905d7a6f51c8d502dbb11796eb8003892f3dc8120d3bd74864dc",
+      "bytes": 6430,
+      "author": "/root/opening_stock_delivery",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "dedicated cancellation history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomLocalSecurityStore.kt",
+      "sha256": "140bcb216209eba5aa024a218eb83be328b7e25d4ddfa52f65bf2d76d14065ad",
+      "bytes": 73297,
+      "author": "/root/opening_stock_delivery",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "dedicated cancellation history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RoomRuntimeHistoryFrame.kt",
+      "sha256": "35b7366658731baedcaef84117519da7efa76400cb3ff242d7487f332941f8b4",
+      "bytes": 59023,
+      "author": "/root/opening_stock_delivery",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "dedicated cancellation history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeOriginalAuthenticationReplay.kt",
+      "sha256": "442ec7a889ce1a77a5fff75ed1059ec4ee1a4a0eb22f50a170244508b7c875f6",
+      "bytes": 36713,
+      "author": "/root/opening_stock_delivery",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "dedicated cancellation history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeAuthenticationReplay.kt",
+      "sha256": "1cf05e89dbb44d5e0da6848c1a7f8d995ea1cc822d8b0dd144db29bc8fc963e4",
+      "bytes": 37217,
+      "author": "/root/opening_stock_delivery",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "dedicated cancellation history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeEmployeeEnrollmentHistoryJoin.kt",
+      "sha256": "6284232ad5eae293636b4d1683dc316fe7e50a50264a79310be95e7a9a2a1d7a",
+      "bytes": 37090,
+      "author": "/root/opening_stock_delivery",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "dedicated cancellation history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeHistoryScanner.kt",
+      "sha256": "aa85667850da8feca65f7ef0a4f33d90588238f6760197c11632333cda8f86c0",
+      "bytes": 151103,
+      "author": "/root/opening_stock_delivery",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "dedicated cancellation history"
+    },
+    {
+      "path": "apps/pos/core/security/src/commonMain/kotlin/com/ukkera/pos/security/NativeHistoryProtectedFinalDecision.kt",
+      "sha256": "d447856c6068e35b1a63e3a1c703e8aeadfa25388d9556e2fff8430773f7c7cf",
+      "bytes": 3131,
+      "author": "/root/opening_stock_delivery",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "dedicated cancellation history"
+    },
+    {
+      "path": "apps/pos/core/database/src/commonMain/kotlin/com/ukkera/pos/database/RuntimeAdministrationCancellationEvidence.kt",
+      "sha256": "9b1a401d85b6ecbb5ef19aaaa6db3b3f44e390b4cd1f7a49dee96d7647336748",
+      "bytes": 9356,
+      "author": "/root/opening_stock_delivery",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "dedicated cancellation history"
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_producer_observer.gradle",
+      "sha256": "e1398f4a05be3feb5f284ad28dc50c40096ae9e149c0c297bb2c16d32198cb08",
+      "bytes": 19808,
+      "author": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "actual sample-RPC Android owner map"
+    },
+    {
+      "path": "apps/pos/tools/p2pkit_compile_binding.py",
+      "sha256": "8f5d1b1abfc38a7e3ea11ed1a531525c8f73f39ea244752753604b471a5d2192",
+      "bytes": 73824,
+      "author": "/root/sdk_rpc_continuation",
+      "sourceReviewer": "/root/opening_stock_source_review",
+      "scope": "actual sample-RPC Android owner map"
+    }
+  ],
+  "meaning": "SOURCE_REVIEW_AND_EXACT_INTEGRATION_NOT_INDEPENDENT_ACCEPTANCE"
+}

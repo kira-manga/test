@@ -1,0 +1,364 @@
+{
+  "schema": "pos-native-diagnostic-publication-checks/v1",
+  "base_revision": "71f55cf9fb89c119e0b784dcd6be006adbe03770",
+  "comparison_baseline": "71f55cf9fb89c119e0b784dcd6be006adbe03770",
+  "source_files_sha256": {
+    ".github/workflows/pos-android-cold-original.yml": "7d8260a0c55f5af1c4b6ec87b0e57dca2599abdee3a5f7eaf6ca1bb9d57a944e",
+    ".github/workflows/pos-android-lifecycle.yml": "a5a65af4f8e739f3ce5e08f4e70960b5da81b59791ba737d21c83fd736ef62fa",
+    ".github/workflows/pos-android-native-io.yml": "3c32391d0fc137a6fe7b3dd9660263b5d05241c4388a64c4454aebd351aaa7b7",
+    ".github/workflows/pos-android-original-ack.yml": "51a25e44cc2a8f15962258c10dc20878ed8284237d7fcf8e7a0ee7b2151f458e",
+    ".github/workflows/pos-apple-compile.yml": "4b04697037d78de505ad4fc6fb9efae0fa74d19d863cd68bce46a31e7e9be32a",
+    ".github/workflows/pos-desktop-native.yml": "9e9f1a8d7e875c55c9f7a5c9e5622c3a52ae763a63464701837b20d8fa589233",
+    ".github/workflows/pos-ios-ipad-smoke.yml": "17c089009247085516e7c15e8f927f50d2c3b9e9124556a84e07dd668447f0f3",
+    ".github/workflows/pos-ios-native.yml": "8cc434ad43fb3a72f6df97d527312fd6971852cd1b695ce9d8faf43db869c540",
+    ".github/workflows/pos-ios-signing-config.yml": "c4f24ba9b5966ae3e59f6dd6627354098e1585dd7551532bd16bc881769ee7a5",
+    ".github/workflows/pos-macos-security-native.yml": "903d1126d37e3e5916033a4b0570155987e904f8144d2f391961a6a249170e94",
+    ".github/workflows/pos-stock-native.yml": "c6e40b70dafc2a81d962befabece21c077dc6262251ab84adab972ef65489942",
+    ".github/workflows/pos-windows-aead-native.yml": "337f63722117c1a16087217d5be0a90ac811e80e7b05656e5d9602802deb7853",
+    ".github/workflows/pos-windows-cng-capabilities.yml": "858244b364dd27ec7d8b7604c74e5919ca1e8cfa17517dae029cafabf567c303",
+    ".github/workflows/pos-windows-security-native.yml": "dfc316e8bb8517d6c219cec6995847615328ccf62bdfd04d396e46ffc254691d",
+    ".github/workflows/pos-windows-service-signing.yml": "b7c56fd2d07ae7b3bd4557a3ef5c5fd66edd4d6dd027028015c6d66d2a87b62f",
+    ".github/workflows/pos-windows-standard-security-native.yml": "bdc4c174797503b78297858bfc360136d9b7fb8a10a595f9397310f567982ea8",
+    "scripts/pos/artifact_manifest.py": "906f6f71e16495ea9b1f2a8a49d61f978a1732a06c96cf255498dbfdf5188346",
+    "scripts/pos/check_native_publication.py": "96325989ef3d2894b98e423946b8b5f9f4955fe5ffb264a0f8911e75f1194549",
+    "scripts/pos/publish_public_artifact.py": "db7b083c801c88ac7eef195f5fcdd35fba615e44b8f112878720a3c077a93fb0",
+    "scripts/pos/sanitize_diagnostics.py": "1471878c43f4225ee97cbc5e1f3e9be8cc3423bd8c98e34d07e328a8abb99cfe",
+    "scripts/pos/stage_native_diagnostics.py": "fc17ada43a7a61fc3ae08e558cc8ce57fba0be9dc93bcfb5e16508d6b402de29",
+    "scripts/pos/validate-config.sh": "b533579205bec7b0a4c2bf4f53debc10231a66050c19501490468b62f125ebc7",
+    "scripts/pos/validate_publication_workflows.rb": "10237e95cb034b0c8427a6f1051baee2ffd0e05f14986d17a968507aff4e3c54"
+  },
+  "preserved_predecessor_cases": [
+    {
+      "case": "valid-text-redacted",
+      "expected_publication": true,
+      "exit_status": 0,
+      "public_directory_created": true,
+      "candidate_unchanged": true
+    },
+    {
+      "case": "oversized-text-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "candidate_unchanged": true
+    },
+    {
+      "case": "invalid-utf8-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "candidate_unchanged": true
+    },
+    {
+      "case": "nul-text-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "candidate_unchanged": true
+    },
+    {
+      "case": "unsupported-content-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "candidate_unchanged": true
+    },
+    {
+      "case": "diagnostic-symlink-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "candidate_unchanged": true
+    },
+    {
+      "case": "forbidden-file-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "candidate_unchanged": true
+    },
+    {
+      "case": "invalid-png-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "candidate_unchanged": true
+    },
+    {
+      "case": "missing-manifest-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "candidate_unchanged": true
+    },
+    {
+      "case": "missing-diagnostics-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "candidate_unchanged": true
+    }
+  ],
+  "collector_cases": [
+    {
+      "case": "valid-diagnostics-xml-source-and-opaque-apk",
+      "expected_publication": true,
+      "exit_status": 0,
+      "public_directory_created": true,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 10
+    },
+    {
+      "case": "missing-diagnostic-result-and-package",
+      "expected_publication": true,
+      "exit_status": 0,
+      "public_directory_created": true,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 4
+    },
+    {
+      "case": "oversized-text-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 0
+    },
+    {
+      "case": "invalid-utf8-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 0
+    },
+    {
+      "case": "nul-text-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 0
+    },
+    {
+      "case": "unsupported-content-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 0
+    },
+    {
+      "case": "diagnostic-symlink-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 0
+    },
+    {
+      "case": "diagnostic-root-symlink-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 0
+    },
+    {
+      "case": "xml-symlink-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 0
+    },
+    {
+      "case": "forbidden-file-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 0
+    },
+    {
+      "case": "forbidden-directory-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 0
+    },
+    {
+      "case": "invalid-png-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 0
+    },
+    {
+      "case": "source-disagreement-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 0
+    },
+    {
+      "case": "source-marker-absent-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 0
+    },
+    {
+      "case": "destination-already-exists",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": true,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 0
+    },
+    {
+      "case": "source-output-overlap-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 0
+    },
+    {
+      "case": "duplicate-alias-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 0
+    },
+    {
+      "case": "selected-file-symlink-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 0
+    },
+    {
+      "case": "apk-symlink-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 0
+    },
+    {
+      "case": "unapproved-package-type-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 0
+    },
+    {
+      "case": "invalid-source-revision-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 0
+    },
+    {
+      "case": "source-marker-symlink-withheld",
+      "expected_publication": false,
+      "exit_status": 2,
+      "public_directory_created": false,
+      "original_inputs_unchanged": true,
+      "verified_checksums": 0
+    }
+  ],
+  "workflow_guard_mutations": [
+    {
+      "case": "ungated-upload",
+      "rejected": true
+    },
+    {
+      "case": "raw-upload-root",
+      "rejected": true
+    },
+    {
+      "case": "wrong-output-root",
+      "rejected": true
+    },
+    {
+      "case": "ignored-gate-failure",
+      "rejected": true
+    },
+    {
+      "case": "gate-only-after-success",
+      "rejected": true
+    },
+    {
+      "case": "traversal-upload-root",
+      "rejected": true
+    },
+    {
+      "case": "missing-gate",
+      "rejected": true
+    },
+    {
+      "case": "gate-after-upload",
+      "rejected": true
+    }
+  ],
+  "unchanged_execution_and_guard_workflows": [
+    "pos-android-cold-original.yml",
+    "pos-android-lifecycle.yml",
+    "pos-android-native-io.yml",
+    "pos-android-original-ack.yml",
+    "pos-apple-compile.yml",
+    "pos-desktop-native.yml",
+    "pos-ios-ipad-smoke.yml",
+    "pos-ios-native.yml",
+    "pos-ios-signing-config.yml",
+    "pos-macos-security-native.yml",
+    "pos-stock-native.yml",
+    "pos-windows-aead-native.yml",
+    "pos-windows-cng-capabilities.yml",
+    "pos-windows-security-native.yml",
+    "pos-windows-service-signing.yml",
+    "pos-windows-standard-security-native.yml"
+  ],
+  "stock_collection": "Existing XML directories/copy preserved; in-place sanitizer/manifest replaced with separate staged copy",
+  "limits": "Implementer local supporting checks with synthetic inputs and opaque package bytes. No independent/native/signature/OS/Actions/public-upload qualification; no full secret scanning. No POS build/test assertion/frozen expectation or visibility change.",
+  "execution_attempts": [
+    {
+      "attempt": "initial local collector checks",
+      "result": "PASS",
+      "predecessor_cases": 10,
+      "collector_cases": 20,
+      "workflow_mutations": 7,
+      "native_execution": false
+    },
+    {
+      "attempt": "reproducible checker startup",
+      "result": "HARNESS_ERROR",
+      "error": "Missing artifact_manifest import; failed before checks. Original attempt preserved locally; checker import corrected without changing expectations."
+    },
+    {
+      "attempt": "corrected reproducible checker",
+      "result": "PASS",
+      "predecessor_cases": 10,
+      "collector_cases": 22,
+      "workflow_mutations": 8
+    },
+    {
+      "attempt": "final formatted checker",
+      "result": "PASS",
+      "predecessor_cases": 10,
+      "collector_cases": 22,
+      "workflow_mutations": 8,
+      "note": "Formatting verified to preserve Python AST before the fresh execution."
+    }
+  ]
+}

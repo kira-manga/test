@@ -1,0 +1,1355 @@
+{
+  "specification": "food-guarded-add",
+  "version": "1",
+  "freezeState": "READY FOR FREEZE",
+  "data": "SYNTHETIC ONLY",
+  "testedRevision": null,
+  "fixtureFieldMeaning": "Control/projection names outside wireGoldens are specification data, not invented production APIs or durable row schemas.",
+  "ids": {
+    "organization": "81000000-0000-4000-8000-000000000001",
+    "company": "82000000-0000-4000-8000-000000000001",
+    "otherCompany": "82000000-0000-4000-8000-000000000002",
+    "branch": "83000000-0000-4000-8000-000000000001",
+    "otherBranch": "83000000-0000-4000-8000-000000000002",
+    "owner": "84000000-0000-4000-8000-000000000001",
+    "otherActor": "84000000-0000-4000-8000-000000000002",
+    "device": "85000000-0000-4000-8000-000000000001",
+    "secondDevice": "85000000-0000-4000-8000-000000000002",
+    "session": "86000000-0000-4000-8000-000000000001",
+    "restaurantOrder": "87000000-0000-4000-8000-000000000001",
+    "cafeOrder": "87000000-0000-4000-8000-000000000002",
+    "otherOrder": "87000000-0000-4000-8000-000000000003",
+    "addOperation": "88000000-0000-4000-8000-000000000101",
+    "secondAddOperation": "88000000-0000-4000-8000-000000000102",
+    "legacyStockOperation": "88000000-0000-4000-8000-000000000103",
+    "legacyFoodOperation": "88000000-0000-4000-8000-000000000104",
+    "activationOperation": "88000000-0000-4000-8000-000000000001",
+    "catalog": "89000000-0000-4000-8000-000000000001",
+    "item": "8a000000-0000-4000-8000-000000000001",
+    "measuredItem": "8a000000-0000-4000-8000-000000000002",
+    "bread": "8a000000-0000-4000-8000-000000000003",
+    "meat": "8a000000-0000-4000-8000-000000000004",
+    "recipe": "8b000000-0000-4000-8000-000000000001",
+    "measuredRecipe": "8b000000-0000-4000-8000-000000000002",
+    "choice": "8c000000-0000-4000-8000-000000000001",
+    "modifier": "8d000000-0000-4000-8000-000000000001",
+    "existingPortion": "8e000000-0000-4000-8000-000000000099",
+    "portion1": "8e000000-0000-4000-8000-000000000001",
+    "portion2": "8e000000-0000-4000-8000-000000000002",
+    "pieceUnit": "8f000000-0000-4000-8000-000000000001",
+    "gramUnit": "8f000000-0000-4000-8000-000000000002",
+    "kgUnit": "8f000000-0000-4000-8000-000000000003",
+    "warehouse": "90000000-0000-4000-8000-000000000001",
+    "station": "91000000-0000-4000-8000-000000000001",
+    "route": "92000000-0000-4000-8000-000000000001",
+    "line": "93000000-0000-4000-8000-000000000001",
+    "table": "94000000-0000-4000-8000-000000000001",
+    "activityPublication": "95000000-0000-4000-8000-000000000001",
+    "appliedActivityRow": "96000000-0000-4000-8000-000000000001",
+    "activityClaim": "97000000-0000-4000-8000-000000000001"
+  },
+  "revisions": {
+    "order": "7",
+    "catalog": "20",
+    "recipe": "3",
+    "appliedActivity": "5",
+    "activityPublication": "3",
+    "currentPrice": "6",
+    "formerPrice": "5",
+    "rendererOnlyRecordedRevision": "19",
+    "masterPostAddRevision": "UNBOUND — use and verify the actual durable recorded revision; do not derive it from a renderer or expected input",
+    "semanticDigestGolden": "UNBOUND — unchanged saved digest equality is mandatory"
+  },
+  "baseline": {
+    "currentAuthority": {
+      "owner": "84000000-0000-4000-8000-000000000001",
+      "device": "85000000-0000-4000-8000-000000000001",
+      "session": "86000000-0000-4000-8000-000000000001",
+      "admitted": true,
+      "enabledEmployee": true,
+      "activeSession": true,
+      "operationPermission": true
+    },
+    "activity": {
+      "company": "82000000-0000-4000-8000-000000000001",
+      "branch": "83000000-0000-4000-8000-000000000001",
+      "publication": "95000000-0000-4000-8000-000000000001",
+      "publicationRevision": "3",
+      "appliedRow": "96000000-0000-4000-8000-000000000001",
+      "appliedRevision": "5",
+      "activities": [
+        "RESTAURANT",
+        "CAFE"
+      ],
+      "authentic": true,
+      "claim": "97000000-0000-4000-8000-000000000001",
+      "completeEarlierActivationOriginal": "88000000-0000-4000-8000-000000000001"
+    },
+    "kitchenSendingSupported": false,
+    "quotePrerequisites": {
+      "authenticCatalog": "89000000-0000-4000-8000-000000000001",
+      "catalogRevision": "20",
+      "recipeRevision": "3",
+      "warehouse": "90000000-0000-4000-8000-000000000001",
+      "station": "91000000-0000-4000-8000-000000000001",
+      "route": "92000000-0000-4000-8000-000000000001",
+      "allPresentAndValid": true
+    },
+    "restaurantOrder": {
+      "orderId": "87000000-0000-4000-8000-000000000001",
+      "activity": "RESTAURANT",
+      "owner": "84000000-0000-4000-8000-000000000001",
+      "revision": "7",
+      "portions": [],
+      "paidMinor": "0",
+      "quotedMinor": "0",
+      "service": {
+        "kind": "DINE_IN",
+        "tableId": "94000000-0000-4000-8000-000000000001"
+      }
+    },
+    "cafeOrder": {
+      "orderId": "87000000-0000-4000-8000-000000000002",
+      "activity": "CAFE",
+      "owner": "84000000-0000-4000-8000-000000000001",
+      "revision": "7",
+      "portions": [
+        {
+          "portionId": "8e000000-0000-4000-8000-000000000099",
+          "quantity": "1",
+          "preparationState": "NOT_SENT",
+          "issueId": null,
+          "quotedMinor": "10000",
+          "priceRevision": "5"
+        }
+      ],
+      "paidMinor": "0",
+      "quotedMinor": "10000",
+      "service": {
+        "kind": "TAKEAWAY",
+        "pickupReference": "SYN-PICKUP-007"
+      }
+    },
+    "currentPrice": {
+      "currency": "EGP",
+      "unitMinor": "15000",
+      "companyRevision": "6",
+      "supersededBranchOverrideMinor": "12000",
+      "supersededBranchBaseRevision": "5",
+      "taxRate": "0",
+      "discountMinor": "0",
+      "chargeMinor": "0"
+    },
+    "burgerRecipePerWholePortion": {
+      "bread": "1",
+      "meatGrams": "150"
+    },
+    "measuredPrice": {
+      "currency": "EGP",
+      "unitMinorPerKg": "2500",
+      "quantityPrecision": 6,
+      "quantity": {
+        "scaled": "1250000",
+        "scale": 6
+      },
+      "exactQuantityKg": "1.25",
+      "expectedQuotedMinor": "3125"
+    },
+    "stockMoney": {
+      "bread": {
+        "onHand": "10",
+        "reserved": "0",
+        "available": "10",
+        "valueMinor": "1000"
+      },
+      "meat": {
+        "onHandGrams": "1500",
+        "reservedGrams": "0",
+        "availableGrams": "1500",
+        "valueMinor": "15000"
+      },
+      "cashMinor": "100000",
+      "collectionMinor": "0",
+      "saleMinor": "0",
+      "issuedBread": "0",
+      "issuedMeatGrams": "0",
+      "issueValueMinor": "0",
+      "kitchenTasks": 0
+    }
+  },
+  "requests": {
+    "guarded": {
+      "type": "ACTIVITY_PROTECTED_ADD",
+      "request": {
+        "orderId": "87000000-0000-4000-8000-000000000001",
+        "expectedOrderRevision": "7",
+        "expectedCatalogRevision": "20",
+        "portions": [
+          {
+            "portionId": "8e000000-0000-4000-8000-000000000001",
+            "itemId": "8a000000-0000-4000-8000-000000000001",
+            "recipeId": "8b000000-0000-4000-8000-000000000001",
+            "expectedRecipeRevision": "3",
+            "choiceId": "8c000000-0000-4000-8000-000000000001",
+            "modifierIds": [],
+            "quantity": {
+              "unitId": "8f000000-0000-4000-8000-000000000001",
+              "scaled": "1",
+              "scale": 0
+            },
+            "itemNote": "No salt"
+          },
+          {
+            "portionId": "8e000000-0000-4000-8000-000000000002",
+            "itemId": "8a000000-0000-4000-8000-000000000001",
+            "recipeId": "8b000000-0000-4000-8000-000000000001",
+            "expectedRecipeRevision": "3",
+            "choiceId": "8c000000-0000-4000-8000-000000000001",
+            "modifierIds": [],
+            "quantity": {
+              "unitId": "8f000000-0000-4000-8000-000000000001",
+              "scaled": "1",
+              "scale": 0
+            },
+            "itemNote": ""
+          }
+        ]
+      }
+    },
+    "optionalGuarded": {
+      "type": "ACTIVITY_PROTECTED_ADD",
+      "request": {
+        "orderId": "87000000-0000-4000-8000-000000000001",
+        "expectedOrderRevision": "7",
+        "expectedCatalogRevision": "20",
+        "portions": [
+          {
+            "portionId": "8e000000-0000-4000-8000-000000000001",
+            "itemId": "8a000000-0000-4000-8000-000000000001",
+            "recipeId": "8b000000-0000-4000-8000-000000000001",
+            "expectedRecipeRevision": "3",
+            "choiceId": "8c000000-0000-4000-8000-000000000001",
+            "modifierIds": [
+              "8d000000-0000-4000-8000-000000000001"
+            ],
+            "quantity": {
+              "unitId": "8f000000-0000-4000-8000-000000000001",
+              "scaled": "1",
+              "scale": 0
+            },
+            "itemNote": "No salt",
+            "lineId": "93000000-0000-4000-8000-000000000001",
+            "seatNote": "Seat 2"
+          },
+          {
+            "portionId": "8e000000-0000-4000-8000-000000000002",
+            "itemId": "8a000000-0000-4000-8000-000000000001",
+            "recipeId": "8b000000-0000-4000-8000-000000000001",
+            "expectedRecipeRevision": "3",
+            "choiceId": "8c000000-0000-4000-8000-000000000001",
+            "modifierIds": [],
+            "quantity": {
+              "unitId": "8f000000-0000-4000-8000-000000000001",
+              "scaled": "1",
+              "scale": 0
+            },
+            "itemNote": ""
+          }
+        ]
+      }
+    },
+    "onePortion": {
+      "base": "requests.guarded",
+      "portionsFromBaseIndexes": [
+        0
+      ]
+    },
+    "eightPortions": {
+      "base": "requests.guarded",
+      "portionTemplate": "requests.guarded.request.portions[1]",
+      "exactPortionIdsInOrder": [
+        "8e000000-0000-4000-8000-000000000001",
+        "8e000000-0000-4000-8000-000000000002",
+        "8e000000-0000-4000-8000-000000000003",
+        "8e000000-0000-4000-8000-000000000004",
+        "8e000000-0000-4000-8000-000000000005",
+        "8e000000-0000-4000-8000-000000000006",
+        "8e000000-0000-4000-8000-000000000007",
+        "8e000000-0000-4000-8000-000000000008"
+      ]
+    },
+    "measured": {
+      "type": "ACTIVITY_PROTECTED_ADD",
+      "request": {
+        "orderId": "87000000-0000-4000-8000-000000000001",
+        "expectedOrderRevision": "7",
+        "expectedCatalogRevision": "20",
+        "portions": [
+          {
+            "portionId": "8e000000-0000-4000-8000-000000000001",
+            "itemId": "8a000000-0000-4000-8000-000000000002",
+            "recipeId": "8b000000-0000-4000-8000-000000000002",
+            "expectedRecipeRevision": "3",
+            "choiceId": "8c000000-0000-4000-8000-000000000001",
+            "modifierIds": [],
+            "quantity": {
+              "unitId": "8f000000-0000-4000-8000-000000000003",
+              "scaled": "1250000",
+              "scale": 6
+            },
+            "itemNote": ""
+          }
+        ]
+      }
+    },
+    "highRevisionRoundTripOnly": {
+      "base": "requests.guarded",
+      "portionsFromBaseIndexes": [
+        0
+      ],
+      "overrides": {
+        "expectedOrderRevision": "9007199254740993",
+        "expectedCatalogRevision": "9007199254740994",
+        "expectedRecipeRevisionOnSelectedPortion": "9007199254740995"
+      }
+    },
+    "emptyPortions": {
+      "base": "requests.guarded",
+      "portions": []
+    },
+    "ninePortions": {
+      "base": "requests.guarded",
+      "portionTemplate": "requests.guarded.request.portions[1]",
+      "exactPortionIdsInOrder": [
+        "8e000000-0000-4000-8000-000000000001",
+        "8e000000-0000-4000-8000-000000000002",
+        "8e000000-0000-4000-8000-000000000003",
+        "8e000000-0000-4000-8000-000000000004",
+        "8e000000-0000-4000-8000-000000000005",
+        "8e000000-0000-4000-8000-000000000006",
+        "8e000000-0000-4000-8000-000000000007",
+        "8e000000-0000-4000-8000-000000000008",
+        "8e000000-0000-4000-8000-000000000009"
+      ]
+    },
+    "duplicatePortions": {
+      "base": "requests.guarded",
+      "portionsFromBaseIndexes": [
+        0,
+        0
+      ]
+    }
+  },
+  "wireGoldens": {
+    "guarded": "{\"type\":\"ACTIVITY_PROTECTED_ADD\",\"request\":{\"orderId\":\"87000000-0000-4000-8000-000000000001\",\"expectedOrderRevision\":\"7\",\"expectedCatalogRevision\":\"20\",\"portions\":[{\"portionId\":\"8e000000-0000-4000-8000-000000000001\",\"itemId\":\"8a000000-0000-4000-8000-000000000001\",\"recipeId\":\"8b000000-0000-4000-8000-000000000001\",\"expectedRecipeRevision\":\"3\",\"choiceId\":\"8c000000-0000-4000-8000-000000000001\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"8f000000-0000-4000-8000-000000000001\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"No salt\"},{\"portionId\":\"8e000000-0000-4000-8000-000000000002\",\"itemId\":\"8a000000-0000-4000-8000-000000000001\",\"recipeId\":\"8b000000-0000-4000-8000-000000000001\",\"expectedRecipeRevision\":\"3\",\"choiceId\":\"8c000000-0000-4000-8000-000000000001\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"8f000000-0000-4000-8000-000000000001\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\"}]}}",
+    "optionalGuarded": "{\"type\":\"ACTIVITY_PROTECTED_ADD\",\"request\":{\"orderId\":\"87000000-0000-4000-8000-000000000001\",\"expectedOrderRevision\":\"7\",\"expectedCatalogRevision\":\"20\",\"portions\":[{\"portionId\":\"8e000000-0000-4000-8000-000000000001\",\"itemId\":\"8a000000-0000-4000-8000-000000000001\",\"recipeId\":\"8b000000-0000-4000-8000-000000000001\",\"expectedRecipeRevision\":\"3\",\"choiceId\":\"8c000000-0000-4000-8000-000000000001\",\"modifierIds\":[\"8d000000-0000-4000-8000-000000000001\"],\"quantity\":{\"unitId\":\"8f000000-0000-4000-8000-000000000001\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"No salt\",\"lineId\":\"93000000-0000-4000-8000-000000000001\",\"seatNote\":\"Seat 2\"},{\"portionId\":\"8e000000-0000-4000-8000-000000000002\",\"itemId\":\"8a000000-0000-4000-8000-000000000001\",\"recipeId\":\"8b000000-0000-4000-8000-000000000001\",\"expectedRecipeRevision\":\"3\",\"choiceId\":\"8c000000-0000-4000-8000-000000000001\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"8f000000-0000-4000-8000-000000000001\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\"}]}}",
+    "legacyStock": "{\"type\":\"PREPARATION\",\"request\":{\"type\":\"ADD\",\"orderId\":\"87000000-0000-4000-8000-000000000001\",\"expectedOrderRevision\":\"7\",\"expectedCatalogRevision\":\"20\",\"portions\":[{\"portionId\":\"8e000000-0000-4000-8000-000000000001\",\"itemId\":\"8a000000-0000-4000-8000-000000000001\",\"recipeId\":\"8b000000-0000-4000-8000-000000000001\",\"expectedRecipeRevision\":\"3\",\"choiceId\":\"8c000000-0000-4000-8000-000000000001\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"8f000000-0000-4000-8000-000000000001\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"No salt\"},{\"portionId\":\"8e000000-0000-4000-8000-000000000002\",\"itemId\":\"8a000000-0000-4000-8000-000000000001\",\"recipeId\":\"8b000000-0000-4000-8000-000000000001\",\"expectedRecipeRevision\":\"3\",\"choiceId\":\"8c000000-0000-4000-8000-000000000001\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"8f000000-0000-4000-8000-000000000001\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\"}]}}",
+    "legacyFood": "{\"type\":\"ADD\",\"orderId\":\"87000000-0000-4000-8000-000000000001\",\"expectedOrderRevision\":\"7\",\"expectedCatalogRevision\":\"20\",\"portions\":[{\"portionId\":\"8e000000-0000-4000-8000-000000000001\",\"itemId\":\"8a000000-0000-4000-8000-000000000001\",\"recipeId\":\"8b000000-0000-4000-8000-000000000001\",\"expectedRecipeRevision\":\"3\",\"choiceId\":\"8c000000-0000-4000-8000-000000000001\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"8f000000-0000-4000-8000-000000000001\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"No salt\"},{\"portionId\":\"8e000000-0000-4000-8000-000000000002\",\"itemId\":\"8a000000-0000-4000-8000-000000000001\",\"recipeId\":\"8b000000-0000-4000-8000-000000000001\",\"expectedRecipeRevision\":\"3\",\"choiceId\":\"8c000000-0000-4000-8000-000000000001\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"8f000000-0000-4000-8000-000000000001\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"\"}]}",
+    "measured": "{\"type\":\"ACTIVITY_PROTECTED_ADD\",\"request\":{\"orderId\":\"87000000-0000-4000-8000-000000000001\",\"expectedOrderRevision\":\"7\",\"expectedCatalogRevision\":\"20\",\"portions\":[{\"portionId\":\"8e000000-0000-4000-8000-000000000001\",\"itemId\":\"8a000000-0000-4000-8000-000000000002\",\"recipeId\":\"8b000000-0000-4000-8000-000000000002\",\"expectedRecipeRevision\":\"3\",\"choiceId\":\"8c000000-0000-4000-8000-000000000001\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"8f000000-0000-4000-8000-000000000003\",\"scaled\":\"1250000\",\"scale\":6},\"itemNote\":\"\"}]}}",
+    "highRevision": "{\"type\":\"ACTIVITY_PROTECTED_ADD\",\"request\":{\"orderId\":\"87000000-0000-4000-8000-000000000001\",\"expectedOrderRevision\":\"9007199254740993\",\"expectedCatalogRevision\":\"9007199254740994\",\"portions\":[{\"portionId\":\"8e000000-0000-4000-8000-000000000001\",\"itemId\":\"8a000000-0000-4000-8000-000000000001\",\"recipeId\":\"8b000000-0000-4000-8000-000000000001\",\"expectedRecipeRevision\":\"9007199254740995\",\"choiceId\":\"8c000000-0000-4000-8000-000000000001\",\"modifierIds\":[],\"quantity\":{\"unitId\":\"8f000000-0000-4000-8000-000000000001\",\"scaled\":\"1\",\"scale\":0},\"itemNote\":\"No salt\"}]}}"
+  },
+  "savedVariants": [
+    {
+      "formVersion": 2,
+      "operationId": "88000000-0000-4000-8000-000000000101",
+      "actor": "84000000-0000-4000-8000-000000000001",
+      "command": {
+        "name": "sales.food.stock",
+        "version": 2
+      },
+      "wireGolden": "guarded",
+      "savedDigest": "OBSERVE_ON_FIRST_STAGE_AND_COMPARE_LITERAL_UNCHANGED"
+    },
+    {
+      "formVersion": 1,
+      "operationId": "88000000-0000-4000-8000-000000000103",
+      "actor": "84000000-0000-4000-8000-000000000001",
+      "command": {
+        "name": "sales.food.stock",
+        "version": 2
+      },
+      "wireGolden": "legacyStock",
+      "savedDigest": "OBSERVE_ON_FIRST_STAGE_AND_COMPARE_LITERAL_UNCHANGED"
+    },
+    {
+      "formVersion": 1,
+      "operationId": "88000000-0000-4000-8000-000000000104",
+      "actor": "84000000-0000-4000-8000-000000000001",
+      "command": {
+        "name": "sales.food.write",
+        "version": 1
+      },
+      "wireGolden": "legacyFood",
+      "savedDigest": "OBSERVE_ON_FIRST_STAGE_AND_COMPARE_LITERAL_UNCHANGED"
+    }
+  ],
+  "capabilityChangesAfterSaving": [
+    "kitchen sending unavailable to available",
+    "available to unavailable",
+    "normalized profile changes",
+    "current activity source unavailable",
+    "catalog/recipe publication changes",
+    "client account switch",
+    "process reconstruction"
+  ],
+  "malformedPayloads": [
+    "recursive ACTIVITY_PROTECTED_ADD wrapper",
+    "guarded request contains polymorphic type ADD",
+    "guarded request substitutes SEND, CREATE_DRAFT or activity/capability certificate",
+    "missing orderId, expectedOrderRevision, expectedCatalogRevision or portions",
+    "unknown outer discriminator",
+    "invalid/noncanonical UUID",
+    "revision numeric JSON token, negative, leading-zero decimal string, exponent string or greater than 9223372036854775807",
+    "quantity scaled numeric JSON token, fractional/exponent/NaN/infinity/leading-zero string",
+    "scale outside 0..6 or non-integer JSON token",
+    "missing required quantity unitId/scaled/scale"
+  ],
+  "quantityAndBounds": {
+    "admittedSelectionCount": [
+      1,
+      8
+    ],
+    "refusedSelectionCount": [
+      0,
+      9
+    ],
+    "refusedDuplicateIds": [
+      "8e000000-0000-4000-8000-000000000001",
+      "8e000000-0000-4000-8000-000000000001"
+    ],
+    "refusedPieceScaledValues": [
+      "0",
+      "-1"
+    ],
+    "refusedWholePieceFraction": {
+      "unitId": "8f000000-0000-4000-8000-000000000001",
+      "scaled": "1",
+      "scale": 1,
+      "allowedPrecision": 0
+    },
+    "refusedUnsupportedPrecision": {
+      "unitId": "8f000000-0000-4000-8000-000000000003",
+      "scaled": "12500001",
+      "scale": 7,
+      "allowedPrecision": 6
+    },
+    "checkedOverflowInput": {
+      "unitId": "8f000000-0000-4000-8000-000000000001",
+      "scaled": "9223372036854775807",
+      "scale": 0,
+      "unitMinor": "15000",
+      "expected": "refusal before business writes",
+      "errorCode": "UNBOUND"
+    },
+    "expectedQuoteMinor": {
+      "oneWholePortion": "15000",
+      "twoWholePortions": "30000",
+      "eightWholePortions": "120000",
+      "measuredOnePointTwoFiveKg": "3125"
+    },
+    "malformedErrorCode": "UNBOUND"
+  },
+  "resultProjection": {
+    "recorded": true,
+    "envelopeCode": "committed",
+    "businessCode": "food.order.added",
+    "orderId": "87000000-0000-4000-8000-000000000001",
+    "actualRecordedRevision": "19",
+    "portions": [
+      {
+        "portionId": "8e000000-0000-4000-8000-000000000001",
+        "preparationState": "NOT_SENT",
+        "issueId": null
+      },
+      {
+        "portionId": "8e000000-0000-4000-8000-000000000002",
+        "preparationState": "NOT_SENT",
+        "issueId": null
+      }
+    ]
+  },
+  "expectedRenderedFollowUp": {
+    "orderId": "87000000-0000-4000-8000-000000000001",
+    "recordedRevision": "19",
+    "portionIds": [
+      "8e000000-0000-4000-8000-000000000001",
+      "8e000000-0000-4000-8000-000000000002"
+    ],
+    "mutationDispatchCount": 0,
+    "independentMasterCommitEvidence": false
+  },
+  "matchingRecordedRejection": {
+    "recorded": true,
+    "envelopeCode": "REVISION_CONFLICT",
+    "businessCode": "REVISION_CONFLICT",
+    "followUpCount": 0,
+    "mutationDispatchCount": 0,
+    "note": "Renderer-only sample. Does not prescribe which actual Master refusals are recorded."
+  },
+  "malformedResultVariants": [
+    {
+      "change": "envelopeCode",
+      "value": "food.order.added",
+      "expectedFollowUpCount": 0,
+      "expectedNewMutationCount": 0,
+      "errorCode": "UNBOUND"
+    },
+    {
+      "change": "businessCode",
+      "value": "committed",
+      "expectedFollowUpCount": 0,
+      "expectedNewMutationCount": 0,
+      "errorCode": "UNBOUND"
+    },
+    {
+      "change": "orderId",
+      "value": "87000000-0000-4000-8000-000000000003",
+      "expectedFollowUpCount": 0,
+      "expectedNewMutationCount": 0,
+      "errorCode": "UNBOUND"
+    },
+    {
+      "change": "actualRecordedRevision",
+      "value": null,
+      "expectedFollowUpCount": 0,
+      "expectedNewMutationCount": 0,
+      "errorCode": "UNBOUND"
+    },
+    {
+      "change": "actualRecordedRevision",
+      "value": "-1",
+      "expectedFollowUpCount": 0,
+      "expectedNewMutationCount": 0,
+      "errorCode": "UNBOUND"
+    },
+    {
+      "change": "portions[*].portionId",
+      "value": [
+        "8e000000-0000-4000-8000-000000000002",
+        "8e000000-0000-4000-8000-000000000001"
+      ],
+      "expectedFollowUpCount": 0,
+      "expectedNewMutationCount": 0,
+      "errorCode": "UNBOUND"
+    },
+    {
+      "change": "portions[*].portionId",
+      "value": [
+        "8e000000-0000-4000-8000-000000000001"
+      ],
+      "expectedFollowUpCount": 0,
+      "expectedNewMutationCount": 0,
+      "errorCode": "UNBOUND"
+    },
+    {
+      "change": "portions[*].portionId",
+      "value": [
+        "8e000000-0000-4000-8000-000000000001",
+        "8e000000-0000-4000-8000-000000000099"
+      ],
+      "expectedFollowUpCount": 0,
+      "expectedNewMutationCount": 0,
+      "errorCode": "UNBOUND"
+    },
+    {
+      "change": "portions[0].preparationState",
+      "value": "SENT",
+      "expectedFollowUpCount": 0,
+      "expectedNewMutationCount": 0,
+      "errorCode": "UNBOUND"
+    },
+    {
+      "change": "portions[0].issueId",
+      "value": "98000000-0000-4000-8000-000000000001",
+      "expectedFollowUpCount": 0,
+      "expectedNewMutationCount": 0,
+      "errorCode": "UNBOUND"
+    },
+    {
+      "change": "recorded rejection codes",
+      "value": [
+        "REVISION_CONFLICT",
+        "OWNER_REQUIRED"
+      ],
+      "expectedFollowUpCount": 0,
+      "expectedNewMutationCount": 0,
+      "errorCode": "UNBOUND"
+    },
+    {
+      "change": "result details",
+      "value": null,
+      "expectedFollowUpCount": 0,
+      "expectedNewMutationCount": 0,
+      "errorCode": "UNBOUND"
+    }
+  ],
+  "malformedSavedVariants": [
+    "missing/unsupported saved Add form version",
+    "saved command key/version incompatible with guarded body",
+    "malformed or missing saved body",
+    "stored identity fields inconsistent with saved original",
+    "storage read unavailable",
+    "saved actor belongs to another current user"
+  ],
+  "expectedMutationDispatchOnAllFocusedCases": 0,
+  "integrationExpected": {
+    "masterSuccess": {
+      "restaurantAfterAdd": {
+        "totalPortions": 2,
+        "totalQuantity": "2",
+        "quotedMinor": "30000",
+        "paidMinor": "0",
+        "addedPortionIds": [
+          "8e000000-0000-4000-8000-000000000001",
+          "8e000000-0000-4000-8000-000000000002"
+        ],
+        "addedPreparationState": "NOT_SENT",
+        "addedIssueId": null
+      },
+      "cafeAfterAdd": {
+        "totalPortions": 3,
+        "totalQuantity": "3",
+        "preservedExistingQuotedMinor": "10000",
+        "addedQuotedMinor": "30000",
+        "quotedMinor": "40000",
+        "paidMinor": "0"
+      },
+      "common": {
+        "envelopeCode": "committed",
+        "businessCode": "food.order.added",
+        "originalActor": "84000000-0000-4000-8000-000000000001",
+        "exactActivityFromOrder": true,
+        "servicePreserved": true,
+        "itemNotesPreserved": true,
+        "stockMoney": "unchanged",
+        "capturedCurrentActivityOriginal": true,
+        "postAddRevision": "UNBOUND — exact actual durable revision must match the stored result and follow-up"
+      }
+    },
+    "activitySourceVariants": [
+      {
+        "observation": "absent",
+        "expectedCode": "CURRENT_SOURCE_UNAVAILABLE",
+        "recorded": false
+      },
+      {
+        "observation": "explicitly applied empty activities",
+        "expectedCode": "CURRENT_SOURCE_UNAVAILABLE",
+        "recorded": false
+      },
+      {
+        "observation": "only CAFE applied to RESTAURANT order",
+        "expectedCode": "CURRENT_SOURCE_UNAVAILABLE",
+        "recorded": false
+      },
+      {
+        "observation": "only RESTAURANT applied to CAFE order",
+        "expectedCode": "CURRENT_SOURCE_UNAVAILABLE",
+        "recorded": false
+      },
+      {
+        "observation": "requested current activity disabled",
+        "expectedCode": "CURRENT_SOURCE_UNAVAILABLE",
+        "recorded": false
+      },
+      {
+        "observation": "untrusted current activity source",
+        "expectedCode": "CURRENT_SOURCE_UNAVAILABLE",
+        "recorded": false
+      },
+      {
+        "observation": "authentic company publication not branch-applied",
+        "expectedCode": "CURRENT_SOURCE_UNAVAILABLE",
+        "recorded": false
+      },
+      {
+        "observation": "malformed/inconsistent retained evidence",
+        "expectedCode": "UNBOUND",
+        "ordinaryAbsence": false,
+        "acceptingFallback": false
+      }
+    ],
+    "refusalAndAuthorityRaces": {
+      "variants": [
+        "employee disabled",
+        "session expired/revoked",
+        "device not admitted",
+        "operation permission removed/denied",
+        "wrong owner",
+        "wrong company/branch",
+        "stale order/catalog/recipe revision",
+        "untrusted catalog/recipe selection",
+        "missing required route/warehouse/station",
+        "fresh form1 legacy bypass",
+        "authorization activation concurrent with Add commit"
+      ],
+      "expectedCode": "UNBOUND",
+      "noPartialBusinessEffects": true,
+      "currentAdmissionBeforeUnavailableSource": true,
+      "serialRaceResults": [
+        {
+          "winner": "revocation activation",
+          "addedPortions": 0,
+          "addedQuotedMinor": "0"
+        },
+        {
+          "winner": "authorized Add commit before revocation",
+          "addedPortions": 2,
+          "addedQuotedMinor": "30000",
+          "laterUnauthorizedFreshAdd": "refused"
+        }
+      ]
+    },
+    "stockMoneyAndPhysicalGuards": {
+      "blockedDirectRoutes": [
+        "Send",
+        "begin unsent collection/reservation",
+        "legacy/alternate exposed physical or payment route"
+      ],
+      "blockedExpectedCode": "UNBOUND",
+      "blockedExpectedStockMoney": "unchanged",
+      "supportAvailableControl": {
+        "selectedPortionIds": [
+          "8e000000-0000-4000-8000-000000000001",
+          "8e000000-0000-4000-8000-000000000002"
+        ],
+        "afterSend": {
+          "bread": {
+            "onHand": "8",
+            "reserved": "0",
+            "available": "8",
+            "valueMinor": "800"
+          },
+          "meat": {
+            "onHandGrams": "1200",
+            "reservedGrams": "0",
+            "availableGrams": "1200",
+            "valueMinor": "12000"
+          },
+          "cashMinor": "100000",
+          "collectionMinor": "0",
+          "saleMinor": "0",
+          "issuedBread": "2",
+          "issuedMeatGrams": "300",
+          "issueValueMinor": "3200",
+          "kitchenTasks": 2
+        },
+        "preCollectionBeforeSend": {
+          "bread": {
+            "onHand": "10",
+            "reserved": "2",
+            "available": "8",
+            "valueMinor": "1000"
+          },
+          "meat": {
+            "onHandGrams": "1500",
+            "reservedGrams": "300",
+            "availableGrams": "1200",
+            "valueMinor": "15000"
+          },
+          "cashMinor": "100000",
+          "collectionMinor": "0",
+          "issuedBread": "0",
+          "issuedMeatGrams": "0",
+          "issueValueMinor": "0",
+          "kitchenTasks": 0
+        },
+        "afterSendAndActualCashPayment": {
+          "bread": {
+            "onHand": "8",
+            "reserved": "0",
+            "available": "8",
+            "valueMinor": "800"
+          },
+          "meat": {
+            "onHandGrams": "1200",
+            "reservedGrams": "0",
+            "availableGrams": "1200",
+            "valueMinor": "12000"
+          },
+          "cashMinor": "130000",
+          "collectionMinor": "30000",
+          "issuedBread": "2",
+          "issuedMeatGrams": "300",
+          "issueValueMinor": "3200",
+          "kitchenTasks": 2
+        }
+      }
+    },
+    "originalRecovery": {
+      "newOriginal": [
+        "literal native-selected applied activity rows",
+        "literal publication rows",
+        "exact claims",
+        "complete earlier activation original",
+        "existing order/recipe/pricing lineage"
+      ],
+      "afterCurrentConfigurationChange": "verify the same literal original sources; do not synthesize a historical read view",
+      "legacyCommitted": "recover original body/actor/operation/digest/result without new activity evidence or effects",
+      "malformedRetainedEvidenceCode": "UNBOUND",
+      "newlyRevokedNonmonetaryDisclosure": "UNBOUND — owner decision",
+      "existingCheckDisableOrDrainingPolicy": "UNBOUND — owner decision"
+    },
+    "racesAndRecovery": {
+      "sameIdSamePayloadConcurrent": {
+        "addedPortions": 2,
+        "totalQuotedMinor": "30000",
+        "newAddOriginals": 1,
+        "stockMoney": "unchanged"
+      },
+      "distinctIdsSameExpectedRevisionConcurrent": {
+        "committedAdds": 1,
+        "addedPortions": 2,
+        "totalQuotedMinor": "30000",
+        "losingAddBusinessEffects": 0,
+        "refusalCode": "UNBOUND",
+        "secondCommandInput": {
+          "operationId": "88000000-0000-4000-8000-000000000102",
+          "expectedOrderRevision": "7",
+          "portionTemplate": "requests.guarded.request.portions[1]",
+          "exactPortionIdsInOrder": [
+            "8e000000-0000-4000-8000-000000000003",
+            "8e000000-0000-4000-8000-000000000004"
+          ]
+        }
+      },
+      "sameIdChangedPayloadOrActor": {
+        "expected": "conflict/access refusal; preserve the original",
+        "refusalCode": "UNBOUND",
+        "repeatedBusinessEffects": 0
+      },
+      "failureBeforeCommit": {
+        "committedAddition": false,
+        "stockMoney": "unchanged",
+        "falseSuccess": false
+      },
+      "failureAfterCommitBeforeResponse": {
+        "recoverSameOriginal": true,
+        "addedPortions": 2,
+        "quotedMinor": "30000",
+        "stockMoney": "unchanged"
+      },
+      "restartAndSupportedBackupRestore": {
+        "originalIdentityAndEvidencePreserved": true,
+        "originalActorPreserved": true,
+        "pendingIntentPreserved": true,
+        "repeatedBusinessEffects": 0,
+        "freshAuthenticationRequired": true
+      },
+      "corruptOrIncompleteRecovery": {
+        "fabricatedOriginal": false,
+        "fabricatedZeroLossClaim": false,
+        "errorCode": "UNBOUND"
+      }
+    },
+    "rpcOfflinePlatforms": {
+      "requiredBoundary": [
+        "protected same-device adapter",
+        "genuine admitted encrypted P2pKit LAN RPC",
+        "actual Master and production durable SQLite"
+      ],
+      "profiles": [
+        "N1",
+        "N2",
+        "N3",
+        "N4",
+        "N5",
+        "N7"
+      ],
+      "offlinePrecondition": "synthetically provisioned local branch; central implementation/execution not required or permitted",
+      "clientPartition": "private staged/pending original retained; no independent financial finalization",
+      "masterClientRoles": [
+        "Windows",
+        "macOS",
+        "Android",
+        "physical iPhone",
+        "physical iPad"
+      ],
+      "localeAndInput": [
+        "Arabic RTL",
+        "English LTR",
+        "touch",
+        "keyboard",
+        "scanner where applicable"
+      ],
+      "uiTransitions": [
+        "Back/cancel pending UI",
+        "logout/account switch",
+        "reconnect",
+        "process recreation"
+      ],
+      "automaticNewOperationOrRetagging": false,
+      "actualPlatformEvidence": "NOT_RUN"
+    }
+  },
+  "cases": [
+    {
+      "id": "GFA-001",
+      "status": "NOT_RUN",
+      "layer": "L1",
+      "sourceRefs": [
+        "G.WIRE"
+      ],
+      "fixture": "guarded",
+      "harnessBinding": "UNBOUND — executor binds public codec/client surface without changing these fixtures"
+    },
+    {
+      "id": "GFA-002",
+      "status": "NOT_RUN",
+      "layer": "L1",
+      "sourceRefs": [
+        "G.WIRE"
+      ],
+      "fixture": "optionalGuarded",
+      "harnessBinding": "UNBOUND — executor binds public codec/client surface without changing these fixtures"
+    },
+    {
+      "id": "GFA-003",
+      "status": "NOT_RUN",
+      "layer": "L1",
+      "sourceRefs": [
+        "G.REPRESENTATION",
+        "G.ADD"
+      ],
+      "fixture": "baseline",
+      "harnessBinding": "UNBOUND — executor binds public codec/client surface without changing these fixtures"
+    },
+    {
+      "id": "GFA-004",
+      "status": "NOT_RUN",
+      "layer": "L1",
+      "sourceRefs": [
+        "G.REPRESENTATION",
+        "G.PREVIEW",
+        "R.PROFILES"
+      ],
+      "fixture": "savedVariants",
+      "harnessBinding": "UNBOUND — executor binds public codec/client surface without changing these fixtures"
+    },
+    {
+      "id": "GFA-005",
+      "status": "NOT_RUN",
+      "layer": "L1",
+      "sourceRefs": [
+        "G.PREVIEW",
+        "O.PRICE",
+        "O.DECIMAL"
+      ],
+      "fixture": "baseline.currentPrice and baseline.measuredPrice",
+      "harnessBinding": "UNBOUND — executor binds public codec/client surface without changing these fixtures"
+    },
+    {
+      "id": "GFA-006",
+      "status": "NOT_RUN",
+      "layer": "L1",
+      "sourceRefs": [
+        "G.REPRESENTATION",
+        "A.ORIGINAL",
+        "O.VERSION"
+      ],
+      "fixture": "savedVariants",
+      "harnessBinding": "UNBOUND — executor binds public codec/client surface without changing these fixtures"
+    },
+    {
+      "id": "GFA-007",
+      "status": "NOT_RUN",
+      "layer": "L1",
+      "sourceRefs": [
+        "G.WIRE",
+        "O.DECIMAL",
+        "Q.SEC07"
+      ],
+      "fixture": "malformedPayloadInputs",
+      "harnessBinding": "UNBOUND — executor binds public codec/client surface without changing these fixtures"
+    },
+    {
+      "id": "GFA-008",
+      "status": "NOT_RUN",
+      "layer": "L1",
+      "sourceRefs": [
+        "G.WIRE",
+        "O.DECIMAL",
+        "O.PRICE"
+      ],
+      "fixture": "quantityAndBounds",
+      "harnessBinding": "UNBOUND — executor binds public codec/client surface without changing these fixtures"
+    },
+    {
+      "id": "GFA-009",
+      "status": "NOT_RUN",
+      "layer": "L1",
+      "sourceRefs": [
+        "G.RESULT"
+      ],
+      "fixture": "resultProjection",
+      "harnessBinding": "UNBOUND — executor binds public codec/client surface without changing these fixtures"
+    },
+    {
+      "id": "GFA-010",
+      "status": "NOT_RUN",
+      "layer": "L1",
+      "sourceRefs": [
+        "G.RESULT"
+      ],
+      "fixture": "matchingRecordedRejection",
+      "harnessBinding": "UNBOUND — executor binds public codec/client surface without changing these fixtures"
+    },
+    {
+      "id": "GFA-011",
+      "status": "NOT_RUN",
+      "layer": "L1",
+      "sourceRefs": [
+        "G.RESULT"
+      ],
+      "fixture": "malformedResultVariants",
+      "harnessBinding": "UNBOUND — executor binds public codec/client surface without changing these fixtures"
+    },
+    {
+      "id": "GFA-012",
+      "status": "NOT_RUN",
+      "layer": "L1",
+      "sourceRefs": [
+        "G.REPRESENTATION",
+        "G.RESULT",
+        "O.VERSION"
+      ],
+      "fixture": "malformedSavedInputs",
+      "harnessBinding": "UNBOUND — executor binds public codec/client surface without changing these fixtures"
+    },
+    {
+      "id": "GFA-013",
+      "status": "NOT_RUN",
+      "layer": "L2/L3/L4",
+      "sourceRefs": [
+        "G.ADD",
+        "A.CURRENT",
+        "O.PRICE",
+        "O.KITCHEN"
+      ],
+      "fixture": "integrationExpected.masterSuccess",
+      "harnessBinding": "UNBOUND — actual production integration, not supplied by this design"
+    },
+    {
+      "id": "GFA-014",
+      "status": "NOT_RUN",
+      "layer": "L2/L3/L5",
+      "sourceRefs": [
+        "G.ADD",
+        "A.CURRENT",
+        "A.ORIGINAL"
+      ],
+      "fixture": "integrationExpected.activitySourceVariants",
+      "harnessBinding": "UNBOUND — actual production integration, not supplied by this design"
+    },
+    {
+      "id": "GFA-015",
+      "status": "NOT_RUN",
+      "layer": "L2/L3/L5",
+      "sourceRefs": [
+        "G.ADD",
+        "A.CURRENT",
+        "O.COMMAND",
+        "Q.SEC06"
+      ],
+      "fixture": "integrationExpected.refusalAndAuthorityRaces",
+      "harnessBinding": "UNBOUND — actual production integration, not supplied by this design"
+    },
+    {
+      "id": "GFA-016",
+      "status": "NOT_RUN",
+      "layer": "L2/L3/L4",
+      "sourceRefs": [
+        "G.ADD",
+        "A.KITCHEN",
+        "O.KITCHEN"
+      ],
+      "fixture": "integrationExpected.stockMoneyAndPhysicalGuards",
+      "harnessBinding": "UNBOUND — actual production integration, not supplied by this design"
+    },
+    {
+      "id": "GFA-017",
+      "status": "NOT_RUN",
+      "layer": "L2/L3/L5",
+      "sourceRefs": [
+        "G.REPRESENTATION",
+        "A.ORIGINAL",
+        "O.VERSION"
+      ],
+      "fixture": "integrationExpected.originalRecovery",
+      "harnessBinding": "UNBOUND — actual production integration, not supplied by this design"
+    },
+    {
+      "id": "GFA-018",
+      "status": "NOT_RUN",
+      "layer": "L2/L3/L5",
+      "sourceRefs": [
+        "O.COMMAND",
+        "O.VERSION",
+        "Q.DB03",
+        "Q.RES02"
+      ],
+      "fixture": "integrationExpected.racesAndRecovery",
+      "harnessBinding": "UNBOUND — actual production integration, not supplied by this design"
+    },
+    {
+      "id": "GFA-019",
+      "status": "NOT_RUN",
+      "layer": "L3/L4/L5/L6",
+      "sourceRefs": [
+        "A.CURRENT",
+        "O.COMMAND",
+        "Q.SEC02",
+        "Q.NAV07"
+      ],
+      "fixture": "integrationExpected.rpcOfflinePlatforms",
+      "harnessBinding": "UNBOUND — actual production integration, not supplied by this design"
+    }
+  ],
+  "optionalDefaultConstructionInput": {
+    "base": "requests.guarded",
+    "eachPortionOverrides": {
+      "lineId": null,
+      "seatNote": ""
+    }
+  },
+  "malformedSavedInputs": [
+    {
+      "source": "savedVariants[0]",
+      "change": "formVersion",
+      "value": null,
+      "expectedNewMutationCount": 0
+    },
+    {
+      "source": "savedVariants[0]",
+      "change": "formVersion",
+      "value": 3,
+      "expectedNewMutationCount": 0
+    },
+    {
+      "source": "savedVariants[0]",
+      "change": "command",
+      "value": {
+        "name": "sales.food.write",
+        "version": 1
+      },
+      "expectedNewMutationCount": 0
+    },
+    {
+      "source": "savedVariants[0]",
+      "change": "savedBody",
+      "value": "{}",
+      "expectedNewMutationCount": 0
+    },
+    {
+      "source": "savedVariants[0]",
+      "change": "savedBody",
+      "value": null,
+      "expectedNewMutationCount": 0
+    },
+    {
+      "source": "savedVariants[0]",
+      "change": "currentActor",
+      "value": "84000000-0000-4000-8000-000000000002",
+      "expectedOriginalActor": "84000000-0000-4000-8000-000000000001",
+      "expectedNewMutationCount": 0
+    },
+    {
+      "source": "savedVariants[0]",
+      "change": "storageReadOutcome",
+      "value": "UNAVAILABLE",
+      "expectedNewMutationCount": 0
+    }
+  ],
+  "malformedPayloadInputs": [
+    {
+      "id": "W-01",
+      "base": "wireGoldens.guarded",
+      "edits": [
+        {
+          "path": "/request",
+          "valueFrom": "requests.guarded"
+        }
+      ],
+      "expected": "REFUSED",
+      "errorCode": "UNBOUND",
+      "mutationDispatchCount": 0
+    },
+    {
+      "id": "W-02",
+      "base": "wireGoldens.guarded",
+      "edits": [
+        {
+          "path": "/request/type",
+          "value": "ADD"
+        }
+      ],
+      "expected": "REFUSED",
+      "errorCode": "UNBOUND",
+      "mutationDispatchCount": 0
+    },
+    {
+      "id": "W-03",
+      "base": "wireGoldens.guarded",
+      "edits": [
+        {
+          "path": "/request",
+          "value": {
+            "type": "CREATE_DRAFT"
+          }
+        }
+      ],
+      "expected": "REFUSED",
+      "errorCode": "UNBOUND",
+      "mutationDispatchCount": 0
+    },
+    {
+      "id": "W-04",
+      "base": "wireGoldens.guarded",
+      "edits": [
+        {
+          "path": "/request",
+          "value": {
+            "type": "SEND"
+          }
+        }
+      ],
+      "expected": "REFUSED",
+      "errorCode": "UNBOUND",
+      "mutationDispatchCount": 0
+    },
+    {
+      "id": "W-05",
+      "base": "wireGoldens.guarded",
+      "edits": [
+        {
+          "path": "/request",
+          "value": {
+            "activity": "RESTAURANT",
+            "capability": true
+          }
+        }
+      ],
+      "expected": "REFUSED",
+      "errorCode": "UNBOUND",
+      "mutationDispatchCount": 0
+    },
+    {
+      "id": "W-06",
+      "base": "wireGoldens.guarded",
+      "edits": [
+        {
+          "path": "/request/orderId",
+          "remove": true
+        }
+      ],
+      "expected": "REFUSED",
+      "errorCode": "UNBOUND",
+      "mutationDispatchCount": 0
+    },
+    {
+      "id": "W-07",
+      "base": "wireGoldens.guarded",
+      "edits": [
+        {
+          "path": "/request/expectedOrderRevision",
+          "value": 7
+        }
+      ],
+      "expected": "REFUSED",
+      "errorCode": "UNBOUND",
+      "mutationDispatchCount": 0
+    },
+    {
+      "id": "W-08",
+      "base": "wireGoldens.guarded",
+      "edits": [
+        {
+          "path": "/request/portions/0/quantity/scaled",
+          "value": 1
+        }
+      ],
+      "expected": "REFUSED",
+      "errorCode": "UNBOUND",
+      "mutationDispatchCount": 0
+    },
+    {
+      "id": "W-09",
+      "base": "wireGoldens.guarded",
+      "edits": [
+        {
+          "path": "/request/portions/0/quantity/scaled",
+          "value": "1e0"
+        }
+      ],
+      "expected": "REFUSED",
+      "errorCode": "UNBOUND",
+      "mutationDispatchCount": 0
+    },
+    {
+      "id": "W-10",
+      "base": "wireGoldens.guarded",
+      "edits": [
+        {
+          "path": "/request/portions/0/quantity/scale",
+          "value": 7
+        }
+      ],
+      "expected": "REFUSED",
+      "errorCode": "UNBOUND",
+      "mutationDispatchCount": 0
+    },
+    {
+      "id": "W-11",
+      "base": "wireGoldens.guarded",
+      "edits": [
+        {
+          "path": "/request/orderId",
+          "value": "not-a-uuid"
+        }
+      ],
+      "expected": "REFUSED",
+      "errorCode": "UNBOUND",
+      "mutationDispatchCount": 0
+    },
+    {
+      "id": "W-12",
+      "base": "wireGoldens.guarded",
+      "edits": [
+        {
+          "path": "/type",
+          "value": "GFA_UNKNOWN"
+        }
+      ],
+      "expected": "REFUSED",
+      "errorCode": "UNBOUND",
+      "mutationDispatchCount": 0
+    },
+    {
+      "id": "W-13",
+      "base": "wireGoldens.guarded",
+      "edits": [
+        {
+          "path": "/request/expectedOrderRevision",
+          "value": "9223372036854775808"
+        }
+      ],
+      "expected": "REFUSED",
+      "errorCode": "UNBOUND",
+      "mutationDispatchCount": 0
+    },
+    {
+      "id": "W-14",
+      "base": "wireGoldens.guarded",
+      "edits": [
+        {
+          "path": "/request/portions/0/quantity/unitId",
+          "remove": true
+        }
+      ],
+      "expected": "REFUSED",
+      "errorCode": "UNBOUND",
+      "mutationDispatchCount": 0
+    }
+  ],
+  "inputVariantMeaning": "Base references and JSON-pointer edits deterministically specify exact test inputs. Apply each variant independently. These are fixture instructions, not production APIs."
+}

@@ -1,0 +1,20 @@
+{
+  "version": "resource-admission-candidate-supporting-v1.0.0",
+  "classification": "Self-authored, NOT independent",
+  "frozen_utc": "2026-11-19T03:22:53.445179+00:00",
+  "requirements": [
+    "qa/pos/contracts/local-rpc-authentication-current-v2.md",
+    "qa/pos/contracts/local-rpc-authentication-exchange-v1.md",
+    "qa/pos/designs/lan-master-client-v1/cases.json"
+  ],
+  "expected": [
+    "Unrelated metadata/account/policy writes do not reject the exact still-current new resource after actual fresh protected verification.",
+    "Pending candidate alone grants no capture, identity or result. Existing strict epoch APIs stay strict.",
+    "Matching session/account disable/credential change, policy, admission withdrawal/revision change and unknown writes retire the exact candidate before protected write and deny completion.",
+    "Exact original scope/actor/device/session/generation/admission/purpose and SDK object cannot be retargeted.",
+    "Foreign registration, explicit retirement, SDK expiry/revoke, cancellation and finite census exhaustion cannot be bypassed.",
+    "Continuously retained resource still fences matching policy after completion; independent other-actor scope remains active.",
+    "Genuine preexisting .2 TCP write-window scenario must pass all3 firstreads/Current/refresh, original renewal/replyloss/recovery and2updates/3applicationcloses."
+  ],
+  "limits": "Controlled DATA fence cases do not perform native principal verification; actual combined registry method must own the fresh protected read. TCP scenario uses Linux SOFTWARE native key stand-ins; installed/nativeOS/whole frozen campaigns remain separate."
+}

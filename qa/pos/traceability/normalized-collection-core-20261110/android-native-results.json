@@ -1,0 +1,153 @@
+{
+  "run_id": 42915474141,
+  "run_url": "https://github.com/kira-manga/test/actions/runs/42915474141",
+  "artifact_id": 13809242529,
+  "artifact_name": "pos-android-cold-original-api35-42915474141-1",
+  "source_revision": "80d30efa18fe030c2df3477c0d9aedc9a18a70e6",
+  "harness_revision": "5fb23f1b8b54399ec805946462cbd6b15f0dc049",
+  "result": "FAIL_START_STORAGE_UNCERTAIN_NATIVE_CLEANUP_UNCONFIRMED",
+  "methods_started": 1,
+  "methods_completed": 1,
+  "methods_passed": 0,
+  "method_failures": 1,
+  "method_errors": 0,
+  "apk_pair": {
+    "source_revision": "80d30efa18fe030c2df3477c0d9aedc9a18a70e6",
+    "runtime_tests_source_revision": "80d30efa18fe030c2df3477c0d9aedc9a18a70e6",
+    "signer_certificate_sha256": "54f974f83a806bd08dfebd647615e31c3c11866ba9f81a78774aee544dc9e08f",
+    "limits": "Source revisions are build provenance, not native or owner acceptance.",
+    "app": {
+      "filename": "ukkera-pos-testing.apk",
+      "sha256": "c5a1ff04cd8c4543d323c7b1b5b7826b85fe2d0aeeedf96d7c42fac4ba7d2ab2",
+      "bytes": 34251438
+    },
+    "runtime_tests": {
+      "filename": "ukkera-pos-runtime-tests.apk",
+      "sha256": "3213c7a0ef87e8c736bbcab99f58e9899dfa59d762312c8365d296f584bb9240",
+      "bytes": 5406403
+    }
+  },
+  "verified_app_and_executor_bytes": true,
+  "provenance": {
+    "harness_revision": "5fb23f1b8b54399ec805946462cbd6b15f0dc049",
+    "snapshot_source_revision": "80d30efa18fe030c2df3477c0d9aedc9a18a70e6",
+    "expected_apk_source_revision": "80d30efa18fe030c2df3477c0d9aedc9a18a70e6",
+    "expected_android_sdk": "35",
+    "expected_android_abi": "",
+    "expected_android_page_size": "",
+    "repository": "kira-manga/test",
+    "workflow": "POS Android cold original backend (manual, auxiliary)",
+    "run_id": "42915474141",
+    "run_attempt": "1",
+    "aot_compile_requested": "true",
+    "runner_os": "Linux",
+    "runner_arch": "X64",
+    "runner_image": "ubuntu26"
+  },
+  "process_exit": {
+    "package": "com.ukkera.pos.local.testing",
+    "records": [
+      {
+        "pid": 4291,
+        "reason": 10,
+        "subreason": 21,
+        "status": 0,
+        "importance": 125,
+        "pss": 0,
+        "rss": 0
+      }
+    ],
+    "command_exit_status": 0,
+    "observation": "OS_EXIT_RECORDS"
+  },
+  "request_progress": {
+    "INSTALL_SKU": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "CONFIGURE_WAREHOUSE": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "CONFIGURE_ROUTE": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "APPROVE_OPENING": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "INITIALIZE_STOCK": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "OPENING_STOCK": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "CONFIGURE_CUSTODIAN": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "CONFIGURE_DRAWER": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "OPEN_DRAWER": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "CREATE_ORDER": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "BEGIN_COLLECTION": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "RECORDED",
+      "deferred_reason": null
+    },
+    "ORIGINAL_START": {
+      "status": "REPLY_OBSERVED",
+      "reply_kind": "DEFERRED",
+      "deferred_reason": "STORAGE_UNCERTAIN"
+    }
+  },
+  "physical_start_phases": [
+    "PHYSICAL_START_AUTHENTICATION_ENTERED",
+    "PHYSICAL_START_AUTHENTICATION_RETURNED",
+    "PHYSICAL_START_PREFLIGHT_ENTERED",
+    "PHYSICAL_START_PREPARATION_ENTERED",
+    "PHYSICAL_START_PREPARATION_RETURNED",
+    "PHYSICAL_START_PREFLIGHT_RETURNED",
+    "PHYSICAL_START_NATIVE_ACQUIRE_ENTERED",
+    "PHYSICAL_START_NATIVE_ACQUIRE_RETURNED",
+    "PHYSICAL_START_COMMIT_ENTERED",
+    "PHYSICAL_START_PREPARATION_ENTERED",
+    "PHYSICAL_START_PREPARATION_RETURNED",
+    "PHYSICAL_START_COMMIT_RETURNED"
+  ],
+  "native_cleanup": [
+    {
+      "nativeCloseConfirmed": false,
+      "failureClass": "java.lang.IllegalStateException"
+    }
+  ],
+  "diagnostic_hashes": {
+    "cold-original.txt": "0ad9923a10f34164c675ebd7d73a1d064e8d5ddaedff97a60132751b7746db1c",
+    "cold-original-summary.json": "993bfd9ab0c69045fc114ea3338d6b446593df5d6a8a1722e1bb871b74dc7a7f",
+    "native-owner-log.txt": "33814a395b8ba82942c5ab9c4ce89f830a12203275665d7e1043f43a9a58906d",
+    "process-exit.json": "fca46cc60bfdf00fd6ed49f5391bdf437dcbe4b885363eb39e4dcf0b8ac7fef1",
+    "provenance.json": "d96ff5fecd49dee86db8bccfe3c1b245d17ffca71b01119877f977719607f8ff"
+  },
+  "limits": "Native acquisition and Start commit call both returned; no normalized getter SalesRuleViolation was reported. Start returned Deferred(STORAGE_UNCERTAIN). Final cleanup ran but native close was not confirmed. The original is unresolved; returning from the commit call does not prove SQL commit, rollback, native release or financial acceptance. Timing alone does not establish cause. Existing executor/frozen inputs/assertions/pass gates and original unsplit shared30000-ms native work budget unchanged. No independent qualification/review, platform/Epic completion or owner acceptance."
+}

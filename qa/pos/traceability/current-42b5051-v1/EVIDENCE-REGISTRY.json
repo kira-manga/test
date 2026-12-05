@@ -1,0 +1,183 @@
+{
+  "schema": "current-source-exact-evidence-registry/v1",
+  "source_fingerprint_sha256": "42b5051f566e19ffa01f2d218c1b3e72c74e541e17a69a13b6565c575c0c7069",
+  "artifacts": {
+    "build_lead_audit": {
+      "repository_path": "apps/pos/.workspace/evidence/local-delivery-20261025/build-audit-20261025T004656.031697Z/AUDIT.json",
+      "sha256": "3b0ba2023444da869ab6e9ba3d995d09ae3330c2a3f4651870db609eb6014012",
+      "bytes": 1619
+    },
+    "build_packet_manifest": {
+      "repository_path": "apps/pos/.workspace/evidence/local-delivery-20261025/20261025T003920.832912Z-ui-build-81eead95a48a41ce969b8774e081c003/packet-manifest.json",
+      "sha256": "b31862bb6f5c8426fb8486ebb9adc48e743ec3ea0d88a6359c74e46b758559fa",
+      "bytes": 144911
+    },
+    "build_verification": {
+      "repository_path": "apps/pos/.workspace/evidence/local-delivery-20261025/20261025T003920.832912Z-ui-build-81eead95a48a41ce969b8774e081c003/verification.json",
+      "sha256": "03393704b122e2f78290ff83b5f2ecd60fe3a953dbadd343f000ce164518aabd",
+      "bytes": 16636
+    },
+    "build_source_before": {
+      "repository_path": "apps/pos/.workspace/evidence/local-delivery-20261025/20261025T003920.832912Z-ui-build-81eead95a48a41ce969b8774e081c003/source-before.json",
+      "sha256": "f2b895f67d4b4d1cb79e6b1efb218aaed4554ff92fcedfb904eed78a4b6b9d21",
+      "bytes": 149260
+    },
+    "build_source_after": {
+      "repository_path": "apps/pos/.workspace/evidence/local-delivery-20261025/20261025T003920.832912Z-ui-build-81eead95a48a41ce969b8774e081c003/source-after.json",
+      "sha256": "f2b895f67d4b4d1cb79e6b1efb218aaed4554ff92fcedfb904eed78a4b6b9d21",
+      "bytes": 149260
+    },
+    "auth_lead_audit": {
+      "repository_path": "apps/pos/.workspace/evidence/local-delivery-20261025/auth-audit-20261025T010001.077832Z/AUDIT.json",
+      "sha256": "e10db7c46a563d03eaec6e29c38960e82dc24411a566c4fb45b4ce1c7ad3e9c4",
+      "bytes": 7510
+    },
+    "auth_operator_seal": {
+      "repository_path": "qa/pos/executions/auth-v1-readiness/20261025T005918.071346Z-executed-pair-operator-ca7b3a2f86dd431a859dbc64ee1ebdf4/SEAL.json",
+      "sha256": "3fdaa7c4f4c71a46d8abcc027ab71f9e8dae913e4749ddc1d75cedf3d9819dbd",
+      "bytes": 1246
+    },
+    "auth_actual_operator": {
+      "repository_path": "qa/pos/executions/auth-v1-readiness/20261025T005918.071346Z-executed-pair-operator-ca7b3a2f86dd431a859dbc64ee1ebdf4/ADMISSION.json",
+      "sha256": "ad5de4f088d30ba7c355b54e4c9ae1699ac127a1e4191de6eb22afa26a489f4a",
+      "bytes": 19661
+    },
+    "auth_companion_slice_links": {
+      "repository_path": "qa/pos/executions/auth-v1-readiness/20261025T005918.071346Z-executed-pair-operator-ca7b3a2f86dd431a859dbc64ee1ebdf4/SLICE-LINKS.json",
+      "sha256": "d6d5fe97af790029c57c1f738c06067f12cdff2547464e1b6a5fff88cc0b2f15",
+      "bytes": 58981
+    },
+    "auth_operator_integrity": {
+      "repository_path": "qa/pos/executions/auth-v1-readiness/20261025T005918.071346Z-executed-pair-operator-ca7b3a2f86dd431a859dbc64ee1ebdf4/PACKET-INTEGRITY.json",
+      "sha256": "028732efab8b051bdb6b34a2906b06f3f1e5bf43a343ccd87dfe10a957b97216",
+      "bytes": 1972
+    },
+    "auth_compile_packet_manifest": {
+      "repository_path": "qa/pos/executions/auth-v1/20261025T004953.073637Z-compile-c84f2785407545adb1506ebf717e7d93/packet-manifest.json",
+      "sha256": "f664fc7479b4e50ed47c3e84c6e50013ea6670b9673efa204cd1f8bb668d9dec",
+      "bytes": 904618
+    },
+    "auth_execute_packet_manifest": {
+      "repository_path": "qa/pos/executions/auth-v1/20261025T005425.871112Z-execute-2bd13cbccb9e465397799b9e183bdbb3/packet-manifest.json",
+      "sha256": "b3edcb092a5df2e16d9a771ae1c48babe8e73a9e9b1528f5553fb33642beba94",
+      "bytes": 157259
+    },
+    "auth_execution": {
+      "repository_path": "qa/pos/executions/auth-v1/20261025T005425.871112Z-execute-2bd13cbccb9e465397799b9e183bdbb3/execution.json",
+      "sha256": "796a2ee6e0d664da78d7e7de6095b8924629a8d7596aa66b6d08f223b4b8c547",
+      "bytes": 5589
+    },
+    "auth_results": {
+      "repository_path": "qa/pos/executions/auth-v1/20261025T005425.871112Z-execute-2bd13cbccb9e465397799b9e183bdbb3/results.json",
+      "sha256": "73ca3c498b2f1b8490ce01e95a61cc586ec2d73b1b87b0e954bf33a389ab901b",
+      "bytes": 225925
+    },
+    "auth_observations": {
+      "repository_path": "qa/pos/executions/auth-v1/20261025T005425.871112Z-execute-2bd13cbccb9e465397799b9e183bdbb3/observations.jsonl",
+      "sha256": "8597aba070b9135f4a7b073a479dbaf505556ea897ec0962411a2b6533a66563",
+      "bytes": 882372
+    },
+    "auth_frozen_cases": {
+      "repository_path": "qa/pos/executions/auth-v1/20261025T005425.871112Z-execute-2bd13cbccb9e465397799b9e183bdbb3/frozen/cases.json",
+      "sha256": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+      "bytes": 357737
+    },
+    "auth_wiring": {
+      "repository_path": "qa/pos/executions/auth-v1/20261025T005425.871112Z-execute-2bd13cbccb9e465397799b9e183bdbb3/wiring/wiring-v3.json",
+      "sha256": "9c6508917316935a42882019396c24a005434abd7b7f711e5ce4a624815236be",
+      "bytes": 236084
+    },
+    "auth_compile_source_before": {
+      "repository_path": "qa/pos/executions/auth-v1/20261025T004953.073637Z-compile-c84f2785407545adb1506ebf717e7d93/source-before.json",
+      "sha256": "0bf0f7dfb4a13049774ba5d7b39e76072b5ffe6e7d2ffee5786f1e41f73eeacb",
+      "bytes": 149260
+    },
+    "auth_compile_source_after": {
+      "repository_path": "qa/pos/executions/auth-v1/20261025T004953.073637Z-compile-c84f2785407545adb1506ebf717e7d93/source-after.json",
+      "sha256": "0bf0f7dfb4a13049774ba5d7b39e76072b5ffe6e7d2ffee5786f1e41f73eeacb",
+      "bytes": 149260
+    },
+    "auth_execute_source_before": {
+      "repository_path": "qa/pos/executions/auth-v1/20261025T005425.871112Z-execute-2bd13cbccb9e465397799b9e183bdbb3/source-before.json",
+      "sha256": "0bf0f7dfb4a13049774ba5d7b39e76072b5ffe6e7d2ffee5786f1e41f73eeacb",
+      "bytes": 149260
+    },
+    "auth_execute_source_after": {
+      "repository_path": "qa/pos/executions/auth-v1/20261025T005425.871112Z-execute-2bd13cbccb9e465397799b9e183bdbb3/source-after.json",
+      "sha256": "0bf0f7dfb4a13049774ba5d7b39e76072b5ffe6e7d2ffee5786f1e41f73eeacb",
+      "bytes": 149260
+    },
+    "historical_disposition": {
+      "repository_path": "qa/pos/traceability/historical-v4-LEAD-DISPOSITION.json",
+      "sha256": "6d1d60d9f1e22956df8c33552f92d7ecac7f3e1306b908f73d7dd07da068e380",
+      "bytes": 2191
+    },
+    "original_scope": {
+      "repository_path": "qa/pos/freezes/scope-v1/feature-register.json",
+      "sha256": "ea8b55a0b9e5ba43309ce6f925cae1e94aba19381432078c2dd1a4fff9c1a95f",
+      "bytes": 357323
+    },
+    "original_scenario_csv": {
+      "repository_path": "docs/pos/original-handoff/POS_TEST_TRACEABILITY.csv",
+      "sha256": "1b3c1f2d5e35b4968e8a0e6153af6d082f316775609f5c18331c68c2f8e89532",
+      "bytes": 88119
+    },
+    "auth_remaining": {
+      "repository_path": "qa/pos/executions/auth-v1/20261025T005425.871112Z-execute-2bd13cbccb9e465397799b9e183bdbb3/results.json",
+      "sha256": "73ca3c498b2f1b8490ce01e95a61cc586ec2d73b1b87b0e954bf33a389ab901b",
+      "bytes": 225925,
+      "json_pointer": "/global_not_run"
+    },
+    "current_source_candidate_sources": {
+      "repository_path": "apps/pos/.workspace/evidence/local-delivery-20261025/20261025T003920.832912Z-ui-build-81eead95a48a41ce969b8774e081c003/source-after.json",
+      "sha256": "f2b895f67d4b4d1cb79e6b1efb218aaed4554ff92fcedfb904eed78a4b6b9d21",
+      "bytes": 149260,
+      "json_pointer": "/candidateSources"
+    },
+    "frozen_platform_profiles": {
+      "repository_path": "qa/pos/traceability/historical-v4/joins/SOURCE-PLATFORM.csv",
+      "sha256": "b17417ccb27a8a7526573b3e64688019ba93600d706787b918a278046840cdc5",
+      "bytes": 10922
+    },
+    "frozen_auth-v1_suite": {
+      "repository_path": "qa/pos/freezes/auth-v1/cases.json",
+      "sha256": "e6fa22b836f7fd2c2face14d83544edd8554007faee6214c0ec36492a3c96100",
+      "bytes": 357737
+    },
+    "frozen_commerce_suite": {
+      "repository_path": "qa/pos/freezes/commerce-v1/cases.json",
+      "sha256": "755831e35d5fb93bc2f48828d891b34f4147b103549a97fb05e5ee9716ea9d04",
+      "bytes": 3358795
+    },
+    "frozen_scope-v1_suite": {
+      "repository_path": "qa/pos/freezes/scope-v1/resilience-cases.json",
+      "sha256": "7fe27415c96f1a9d64b37f2661de691656187ff1f7dfb7a13b855bca56a39959",
+      "bytes": 354434
+    },
+    "frozen_bootstrap-fresh-v1_suite": {
+      "repository_path": "qa/pos/designs/bootstrap-fresh-v1/cases.json",
+      "sha256": "720b75a252777ce8efc60c1c812dc56cd27beb8716fd9635d939987c222a648c",
+      "bytes": 155726
+    },
+    "frozen_report_suite": {
+      "repository_path": "qa/pos/designs/report-export-fresh-v1/cases.json",
+      "sha256": "63261404d55c4ea5b1de801719b8d07bcf6211896aadc15274971cf972a124d8",
+      "bytes": 1333657
+    },
+    "frozen_physical_suite": {
+      "repository_path": "qa/pos/freezes/physical-observation-v1/cases.json",
+      "sha256": "3ddafc9060fdf073342e53ce7043c69187c71a3ddbc3aa954a8e9c4ce85e5bb3",
+      "bytes": 398667
+    }
+  },
+  "auth_link_admission_basis": "Actual terminal packet plus separate lead audit EVIDENCE_CONSISTENT_PARTIAL_ONLY; not this metadata author self-approving execution.",
+  "sidecar_admission": "CANDIDATE_PENDING_SEPARATE_LEAD_METADATA_REVIEW_AND_INTEGRATION",
+  "preserved_pending_labels": "Companion/runner frozen pending or pre-execution labels remain byte-identical; the later separate lead audit is an additive reference.",
+  "helper_readback_scope": "Selected auth metadata/observations/results and all companion members rehashed; full4710 runtime/member audit is lead and operator evidence, not a claim this helper reran it.",
+  "packet_member_readback_reported_by_lead": {
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/executions/auth-v1/20261025T004953.073637Z-compile-c84f2785407545adb1506ebf717e7d93": 3960,
+    "/root/projects/ukkera/kmp-apps-pos/qa/pos/executions/auth-v1/20261025T005425.871112Z-execute-2bd13cbccb9e465397799b9e183bdbb3": 750
+  },
+  "auth_packet_storage_limit": "Runner regular files read-only; directories0700. Content-hash/create-once, not OS-immutable or hostile-root tamper-proof.",
+  "no_old_source_execution_transfer": true
+}

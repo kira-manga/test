@@ -1,0 +1,30 @@
+{
+  "date": "2026-11-09",
+  "source_revision": "65473f592f21a5da14eb40a000b339d32c6655ff",
+  "auxiliary_revision": "8376fec91188894a3451d3d7305313447d7fe253",
+  "workflow_run": 42695387189,
+  "attempt": 1,
+  "artifact_id": 13707729386,
+  "tests": 10,
+  "passed": 10,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "xml_sha256": "3978ed104ee9b95a10f9d0698b2a0aa39ba2848084c3104ced573fa26e09dbb5",
+  "evidence_files": {
+    "apps/pos/core/security/build/test-results/jvmTest/TEST-com.ukkera.pos.security.independent.windowsdpapi.WindowsDpapiSecureIdentityStoreNativeTest.xml": "3978ed104ee9b95a10f9d0698b2a0aa39ba2848084c3104ced573fa26e09dbb5",
+    "native-security-output/HARNESS-REVISION.txt": "2116c8a904ef07127fcd9b62cf6dbb1d93ff44855c780ba31d613ae616eaea29",
+    "native-security-output/SOURCE-REVISION.txt": "0fb8dda618bbaa1e9fd09653854de63d9acd4dd10e979cb7308e14783d7a4ead",
+    "native-security-output/gradle.txt": "c4e1264f6264cdae3576c27682103f714915005d4cb27793342710c15d741421",
+    "native-security-output/java.txt": "6a2d17d297877a1010b588281fbd36f0a378425cc04cfbc0bab5b93fef3c773f",
+    "native-security-output/profile-restoration.txt": "a065ac7d4c59d483aa5e02dea7a360cd11bcdc1fb0ed2151f1edf305edcb0fbb",
+    "native-security-output/profile.txt": "37feaad28a8daf71001cd8e7e5fb2018a927acb47aba8f07a0013ea8b52fd635",
+    "native-security-output/summary.txt": "2e6a5ccccf393c43d50c8526509a17c255b7ef3b56ba6bbe1a6f946add94da78",
+    "native-security-output/workflow.txt": "1745487486c55eeebd734064f9e1e2f1398392351f7f6a09f7634e591210937a"
+  },
+  "execution_context": "Disposable hosted Windows current-user account with administrative token; existing known-folder owner temporarily configured and restored; DACL unchanged",
+  "limits": [
+    "No ordinary nonadministrator-profile qualification",
+    "No other-user ACL, cross-process contention, crash/power-loss, native original or installed Master/Client qualification"
+  ]
+}

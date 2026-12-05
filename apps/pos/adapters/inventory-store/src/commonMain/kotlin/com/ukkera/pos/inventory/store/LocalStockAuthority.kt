@@ -205,6 +205,13 @@ public class LocalStockCountApprovalSnapshot internal constructor(
     public val recoveryResources: Set<RecoveryResourceKey> get() = resources.toSet()
 }
 
+/** Verified SKU tracking/expiry metadata derived directly from the signed SKU aggregate,
+ * independent of unit-definition publication completeness. */
+public data class LocalStockSkuTrackingPolicy(
+    public val tracking: StockTracking,
+    public val requiresExpiry: Boolean,
+)
+
 /**
  * Trusted process-composition port, not a remotely supplied verifier. Reads must use this view,
  * not cached sign-in claims or a central call. A pending/unavailable approval returns null. Storage
@@ -212,6 +219,8 @@ public class LocalStockCountApprovalSnapshot internal constructor(
  */
 public interface LocalStockAuthorityReader {
     public suspend fun item(view: CommandReadView, skuId: DomainId): LocalStockItemAuthority?
+    public suspend fun skuTrackingPolicy(view: CommandReadView, skuId: DomainId): LocalStockSkuTrackingPolicy? =
+        item(view, skuId)?.let { LocalStockSkuTrackingPolicy(it.tracking, it.requiresExpiry) }
     public suspend fun warehouse(view: CommandReadView, warehouseId: DomainId): LocalStockWarehouseAuthority?
     public suspend fun receivingBasis(view: CommandReadView, basisId: DomainId): LocalStockReceivingBasis?
     public suspend fun openingBasis(view: CommandReadView, basisId: DomainId): LocalStockReceivingBasis?
@@ -219,17 +228,97 @@ public interface LocalStockAuthorityReader {
     public suspend fun serialRegistration(view: CommandReadView, serialId: DomainId): LocalStockSerialRegistration? = null
 }
 
+/** Exact next uncommitted bulk-opening chunk bound to an opening basis inside the stock transaction. */
+public data class LocalStockBulkOpeningSliceAuthority(
+    public val sourceId: DomainId,
+    public val allocationId: DomainId,
+    public val skuId: DomainId,
+    public val warehouseId: DomainId,
+    public val quantity: Quantity,
+    public val ownedValue: Money,
+    public val lotId: DomainId?,
+    public val expiresAt: UtcInstant?,
+    public val serialId: DomainId?,
+    public val serialCode: String?,
+    public val disposition: LocalReceiptDisposition,
+)
+
+public class LocalStockBulkOpeningChunkAuthority(
+    public val scope: BranchScope,
+    public val batchId: DomainId,
+    public val basisId: DomainId,
+    public val basisRevision: Revision,
+    public val reasonCode: String,
+    public val chunkIndex: Int,
+    public val chunkReceiptId: DomainId,
+    slices: List<LocalStockBulkOpeningSliceAuthority>,
+    public val source: LocalStockSourceStamp,
+) {
+    init {
+        require(chunkIndex >= 0 && slices.isNotEmpty())
+        require(slices.map { it.sourceId }.distinct().size == slices.size)
+    }
+    public val slices: List<LocalStockBulkOpeningSliceAuthority> = localStockFrozen(slices)
+}
+
+public sealed interface LocalStockBulkOpeningBatchStateAuthority {
+    public val batchId: DomainId
+    public val source: LocalStockSourceStamp
+
+    public class NextChunk(
+        public val chunk: LocalStockBulkOpeningChunkAuthority,
+    ) : LocalStockBulkOpeningBatchStateAuthority {
+        override public val batchId: DomainId get() = chunk.batchId
+        override public val source: LocalStockSourceStamp get() = chunk.source
+    }
+
+    public class Completed(
+        override public val batchId: DomainId,
+        override public val source: LocalStockSourceStamp,
+    ) : LocalStockBulkOpeningBatchStateAuthority
+}
+
 /** Purpose-bound historical receiving source reader. Implementations decode the ACTUAL literal
  * retained inputs and full PO approval on original's owner loan; no fake CommandReadView, current
  * configuration re-read, caller DTO, accepting boolean or reusable authority capability. */
 public interface LocalStockRelationalAuthorityReader : LocalStockAuthorityReader {
     public suspend fun currentPurchaseOrder(view: CommandReadView, orderId: DomainId): LocalStockApprovedPurchaseOrderV1?
+    public suspend fun currentBulkOpeningBatchState(view: CommandReadView, basisId: DomainId): LocalStockBulkOpeningBatchStateAuthority? = null
+    public suspend fun currentBulkOpeningReceiptOwner(view: CommandReadView, documentId: DomainId): DomainId? = null
+    public suspend fun currentBulkOpeningSliceConflictOwner(
+        view: CommandReadView,
+        sourceIds: Set<DomainId> = emptySet(),
+        lineIds: Set<DomainId> = emptySet(),
+        serialIds: Set<DomainId> = emptySet(),
+        serialCodes: Set<String> = emptySet(),
+        skuLots: Set<Pair<DomainId, DomainId>> = emptySet(),
+        excludeBatchId: DomainId? = null,
+    ): DomainId? = null
+    public suspend fun currentBulkOpeningNextChunk(view: CommandReadView, basisId: DomainId): LocalStockBulkOpeningChunkAuthority? =
+        when (val state = currentBulkOpeningBatchState(view, basisId)) {
+            null -> null
+            is LocalStockBulkOpeningBatchStateAuthority.NextChunk -> state.chunk
+            is LocalStockBulkOpeningBatchStateAuthority.Completed -> throw LocalStockRejected(LocalStockFailure.OPENING_ALREADY_ESTABLISHED)
+        }
     public suspend fun retainedItem(original: com.ukkera.pos.database.RetainedStreamedCommand, skuId: DomainId): LocalStockItemAuthority
     public suspend fun retainedWarehouse(original: com.ukkera.pos.database.RetainedStreamedCommand, warehouseId: DomainId): LocalStockWarehouseAuthority
+    public suspend fun historicalWarehouse(command: com.ukkera.pos.database.RuntimeHistoricalCommand, warehouseId: DomainId): LocalStockWarehouseAuthority? = null
+    public suspend fun historicalBulkOpeningBatchState(command: com.ukkera.pos.database.RuntimeHistoricalCommand, basisId: DomainId): LocalStockBulkOpeningBatchStateAuthority? = null
+    public suspend fun historicalBulkOpeningReceiptOwner(command: com.ukkera.pos.database.RuntimeHistoricalCommand, documentId: DomainId): DomainId? = null
+    public suspend fun historicalBulkOpeningSliceConflictOwner(
+        command: com.ukkera.pos.database.RuntimeHistoricalCommand,
+        sourceIds: Set<DomainId> = emptySet(),
+        lineIds: Set<DomainId> = emptySet(),
+        serialIds: Set<DomainId> = emptySet(),
+        serialCodes: Set<String> = emptySet(),
+        skuLots: Set<Pair<DomainId, DomainId>> = emptySet(),
+        excludeBatchId: DomainId? = null,
+    ): DomainId? = null
     public suspend fun retainedBasis(original: com.ukkera.pos.database.RetainedStreamedCommand, basisId: DomainId): LocalStockReceivingBasis
     public suspend fun retainedSerialRegistration(original: com.ukkera.pos.database.RetainedStreamedCommand, serialId: DomainId): LocalStockSerialRegistration?
     public suspend fun retainedCountSurplus(original: com.ukkera.pos.database.RetainedStreamedCommand, basisId: DomainId): LocalCountSurplusBasis
     public suspend fun retainedPurchaseOrder(original: com.ukkera.pos.database.RetainedStreamedCommand, orderId: DomainId): LocalStockApprovedPurchaseOrderV1
+    public suspend fun retainedBulkOpeningNextChunk(original: com.ukkera.pos.database.RetainedStreamedCommand, basisId: DomainId): LocalStockBulkOpeningChunkAuthority? = null
     /** Expected exact permanent ownership keys derived from the real typed basis/PO, not grants.
      * Writer reads every key on its actual loan; producer compares literal before observations. */
     public fun receivingClaims(basis: LocalStockReceivingBasis, purchase: LocalStockApprovedPurchaseOrderV1?): List<com.ukkera.pos.database.StreamedSourceObservationV2.Claim>
@@ -302,33 +391,133 @@ internal suspend fun requireStockAuthoritySources(read: LocalStockRelationalRead
     }
 }
 
+/** Matches `LocalConfigurationProfile.SKU` in `catalog-store`. */
+internal const val SUPPLIER_RETURN_SKU_SOURCE_KIND: String = "local.catalog.sku"
+
 internal suspend fun requireStockSelectedPosition(
     read: LocalStockRelationalRead,
     repository: LocalStockRepository,
     authority: StockAllocationAuthorityV2Wire,
     position: com.ukkera.pos.inventory.StockPosition,
-) {
+    row: StockRelationalRecordV2? = null,
+): Boolean {
     val key = position.key
     localStockCheck(key.pool.skuId == authority.skuId && key.pool.warehouseId == authority.warehouseId &&
         position.onHand.unitId == authority.unitId && position.onHand.scale == authority.scale,
         LocalStockFailure.STORAGE_INCONSISTENT)
-    localStockCheck((authority.tracking == 3) == (key.serialId != null) &&
-        (authority.tracking != 2 || key.lotId != null) && (!authority.requiresExpiry || position.expiresAtEpochMillis != null),
-        LocalStockFailure.STORAGE_INCONSISTENT)
-    requireRelationalStockSerialPosition(read, repository, position)
+    localStockCheck((authority.tracking == 3) == (key.serialId != null), LocalStockFailure.STORAGE_INCONSISTENT)
+    val lotValid = authority.tracking != 2 || key.lotId != null
+    val expiryValid = !authority.requiresExpiry || position.expiresAtEpochMillis != null
+    val legacyMalformedReplacement = if (lotValid && expiryValid) {
+        false
+    } else {
+        localStockCheck(
+            row != null && isLegacyPre548MalformedSupplierReturnPosition(read, row, position),
+            LocalStockFailure.STORAGE_INCONSISTENT,
+        )
+        true
+    }
+    requireRelationalStockSerialPosition(read, repository, position, row)
+    return legacyMalformedReplacement
+}
+
+internal suspend fun isLegacyPre548MalformedSupplierReturnPosition(
+    read: LocalStockRelationalRead,
+    row: StockRelationalRecordV2,
+    position: com.ukkera.pos.inventory.StockPosition,
+): Boolean {
+    if (row.producer.command != LocalStockRelationalProfileV2.SUPPLIER_RETURN_COMMAND) return false
+    if (position.key.pool.ownership != com.ukkera.pos.inventory.StockOwnership.CompanyOwned) return false
+    if (position.key.custody != com.ukkera.pos.inventory.StockCustody.RELEASED &&
+        position.key.custody != com.ukkera.pos.inventory.StockCustody.QUARANTINE
+    ) return false
+    val original = read.retainedStockOriginal(row.producer.operationId)
+    var hasSkuSource = false
+    original.frames { frame ->
+        val obs = (frame as? com.ukkera.pos.database.RetainedCommandFrameV2.Source)?.value
+        val key = when (obs) {
+            is com.ukkera.pos.database.StreamedSourceObservationV2.Current -> obs.key
+            is com.ukkera.pos.database.StreamedSourceObservationV2.Aggregate -> obs.key
+            is com.ukkera.pos.database.StreamedSourceObservationV2.CurrentAbsent -> obs.key
+            else -> null
+        }
+        if (key?.kind == SUPPLIER_RETURN_SKU_SOURCE_KIND) hasSkuSource = true
+    }
+    return !hasSkuSource
+}
+
+internal suspend fun isLegacyPre548MalformedSupplierReturnPosition(
+    stock: LocalStockRelationalInspection,
+    row: StockRelationalRecordV2,
+    position: com.ukkera.pos.inventory.StockPosition,
+): Boolean {
+    if (row.producer.command != LocalStockRelationalProfileV2.SUPPLIER_RETURN_COMMAND) return false
+    if (position.key.pool.ownership != com.ukkera.pos.inventory.StockOwnership.CompanyOwned) return false
+    if (position.key.custody != com.ukkera.pos.inventory.StockCustody.RELEASED &&
+        position.key.custody != com.ukkera.pos.inventory.StockCustody.QUARANTINE
+    ) return false
+    var hasSkuSource = false
+    val retained = stock.originalObservingFrames(row.producer.operationId) { frame ->
+        val obs = (frame as? com.ukkera.pos.database.RetainedCommandFrameV2.Source)?.value
+        val key = when (obs) {
+            is com.ukkera.pos.database.StreamedSourceObservationV2.Current -> obs.key
+            is com.ukkera.pos.database.StreamedSourceObservationV2.Aggregate -> obs.key
+            is com.ukkera.pos.database.StreamedSourceObservationV2.CurrentAbsent -> obs.key
+            else -> null
+        }
+        if (key?.kind == SUPPLIER_RETURN_SKU_SOURCE_KIND) hasSkuSource = true
+    } as? com.ukkera.pos.database.RetainedOriginalV2.Streamed ?: return false
+    if (retained.evidence.identity.producer.command != LocalStockRelationalProfileV2.SUPPLIER_RETURN_COMMAND) return false
+    return !hasSkuSource
+}
+
+internal suspend fun isLegacyPre548MalformedSupplierReturnPosition(
+    source: com.ukkera.pos.database.RuntimeHistoricalAggregateSource,
+    row: StockRelationalRecordV2,
+    position: com.ukkera.pos.inventory.StockPosition,
+): Boolean {
+    if (row.producer.command != LocalStockRelationalProfileV2.SUPPLIER_RETURN_COMMAND) return false
+    if (position.key.pool.ownership != com.ukkera.pos.inventory.StockOwnership.CompanyOwned) return false
+    if (position.key.custody != com.ukkera.pos.inventory.StockCustody.RELEASED &&
+        position.key.custody != com.ukkera.pos.inventory.StockCustody.QUARANTINE
+    ) return false
+    val streamed = source.original as? com.ukkera.pos.database.RetainedOriginalV2.Streamed ?: return false
+    if (streamed.evidence.identity.producer.command != LocalStockRelationalProfileV2.SUPPLIER_RETURN_COMMAND) return false
+    var hasSkuSource = false
+    streamed.evidence.frames { frame ->
+        val obs = (frame as? com.ukkera.pos.database.RetainedCommandFrameV2.Source)?.value
+        val key = when (obs) {
+            is com.ukkera.pos.database.StreamedSourceObservationV2.Current -> obs.key
+            is com.ukkera.pos.database.StreamedSourceObservationV2.Aggregate -> obs.key
+            is com.ukkera.pos.database.StreamedSourceObservationV2.CurrentAbsent -> obs.key
+            else -> null
+        }
+        if (key?.kind == SUPPLIER_RETURN_SKU_SOURCE_KIND) hasSkuSource = true
+    }
+    return !hasSkuSource
 }
 
 internal suspend fun requireRelationalStockSerialPosition(
     read: LocalStockRelationalRead,
     repository: LocalStockRepository,
     position: com.ukkera.pos.inventory.StockPosition,
+    row: StockRelationalRecordV2? = null,
 ) {
     val key = position.key
     val serialId = key.serialId
     if (serialId != null) {
         // Qualification validity was checked when accepted, not silently renewed at checkout.
-        // The genuine serial origin and permanent code/identity claims remain mandatory.
-        val serial = stockSerial(repository, read.view, serialId) ?: inconsistentStock()
+        // The genuine serial origin and permanent code/identity claims remain mandatory,
+        // except for genuine historical pre-#539 supplier-return serialized replacements verified
+        // against their retained producer original.
+        val serial = stockSerial(repository, read.view, serialId)
+        if (serial == null) {
+            localStockCheck(
+                row != null && isLegacyPre539SupplierReturnSerialPosition(read, row, position),
+                LocalStockFailure.STORAGE_INCONSISTENT,
+            )
+            return
+        }
         requireStockSerialPosition(serial.value, position)
         // Pending qualification remains quarantined/unavailable, but does not hide other real
         // qualified serials from this COMPLETE SKU range. Do not renew old qualifications here.
@@ -343,4 +532,60 @@ internal suspend fun requireRelationalStockSerialPosition(
             for (resource in serialRegistrationResources(registration)) read.sink?.resource(resource)
         }
     }
+}
+
+internal suspend fun isLegacyPre539SupplierReturnSerialPosition(
+    read: LocalStockRelationalRead,
+    row: StockRelationalRecordV2,
+    position: com.ukkera.pos.inventory.StockPosition,
+): Boolean {
+    if (row.producer.command != LocalStockRelationalProfileV2.SUPPLIER_RETURN_COMMAND) return false
+    if (position.key.custody == com.ukkera.pos.inventory.StockCustody.RELEASED || position.serialRegistrationId != null) return false
+    val serialId = position.key.serialId ?: return false
+    val serialKey = LocalStockStoreProfile.serialKey(serialId)
+    if (read.access.aggregate(serialKey) != null) return false
+    if (read.claim(LocalStockStoreProfile.serialClaim(serialId)) != null) return false
+    val original = read.retainedStockOriginal(row.producer.operationId)
+    var hasSerialOriginWrite = false
+    var hasSkuWideRange = false
+    original.frames { frame ->
+        when (frame) {
+            is com.ukkera.pos.database.RetainedCommandFrameV2.Write ->
+                if (frame.value.key.kind == LocalStockStoreProfile.SERIAL_ORIGIN) hasSerialOriginWrite = true
+            is com.ukkera.pos.database.RetainedCommandFrameV2.Source -> {
+                val range = frame.value as? com.ukkera.pos.database.StreamedSourceObservationV2.StockRange
+                if (range?.query == com.ukkera.pos.database.StockQueryV2.SkuPositions(position.key.pool.skuId)) hasSkuWideRange = true
+            }
+            else -> Unit
+        }
+    }
+    return !hasSerialOriginWrite && !hasSkuWideRange
+}
+
+internal suspend fun isLegacyPre539SupplierReturnSerialPosition(
+    stock: LocalStockRelationalInspection,
+    row: StockRelationalRecordV2,
+    position: com.ukkera.pos.inventory.StockPosition,
+): Boolean {
+    if (row.producer.command != LocalStockRelationalProfileV2.SUPPLIER_RETURN_COMMAND) return false
+    if (position.key.custody == com.ukkera.pos.inventory.StockCustody.RELEASED || position.serialRegistrationId != null) return false
+    val serialId = position.key.serialId ?: return false
+    val serialKey = LocalStockStoreProfile.serialKey(serialId)
+    if (stock.source(serialKey) != null) return false
+    if (stock.observedClaim(LocalStockStoreProfile.serialClaim(serialId)) != null) return false
+    var hasSerialOriginWrite = false
+    var hasSkuWideRange = false
+    val retained = stock.originalObservingFrames(row.producer.operationId) { frame ->
+        when (frame) {
+            is com.ukkera.pos.database.RetainedCommandFrameV2.Write ->
+                if (frame.value.key.kind == LocalStockStoreProfile.SERIAL_ORIGIN) hasSerialOriginWrite = true
+            is com.ukkera.pos.database.RetainedCommandFrameV2.Source -> {
+                val range = frame.value as? com.ukkera.pos.database.StreamedSourceObservationV2.StockRange
+                if (range?.query == com.ukkera.pos.database.StockQueryV2.SkuPositions(position.key.pool.skuId)) hasSkuWideRange = true
+            }
+            else -> Unit
+        }
+    } as? com.ukkera.pos.database.RetainedOriginalV2.Streamed ?: return false
+    if (retained.evidence.identity.producer.command != LocalStockRelationalProfileV2.SUPPLIER_RETURN_COMMAND) return false
+    return !hasSerialOriginWrite && !hasSkuWideRange
 }

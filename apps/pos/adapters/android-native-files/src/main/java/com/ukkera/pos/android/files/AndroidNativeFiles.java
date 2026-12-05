@@ -68,6 +68,17 @@ public final class AndroidNativeFiles {
         synchronized (OWNERS) { return nativeCloseOnExec(owner(descriptor).getFd()); }
     }
 
+    /** Atomically move one entry between owned directories, refusing an existing destination. */
+    public static void moveNoReplace(FileDescriptor sourceDirectory, String source,
+            FileDescriptor targetDirectory, String target) throws IOException, ErrnoException {
+        byte[] sourceName = nameBytes(source);
+        byte[] targetName = nameBytes(target);
+        synchronized (OWNERS) {
+            nativeMoveNoReplace(owner(sourceDirectory).getFd(), sourceName,
+                    owner(targetDirectory).getFd(), targetName);
+        }
+    }
+
     private static ParcelFileDescriptor owner(FileDescriptor descriptor) throws IOException, ErrnoException {
         ParcelFileDescriptor owner = OWNERS.get(descriptor);
         if (owner == null || !descriptor.valid()) throw new IOException("native.file.not-owned");
@@ -107,6 +118,13 @@ public final class AndroidNativeFiles {
         }
     }
 
+    private static byte[] nameBytes(String name) throws IOException, ErrnoException {
+        if (name == null || name.indexOf('/') >= 0 || name.equals(".") || name.equals("..")) {
+            throw new IOException("native.file.invalid-name");
+        }
+        return pathBytes(name);
+    }
+
     private static byte[] pathBytes(String path) throws IOException, ErrnoException {
         if (path == null || path.isEmpty() || path.indexOf('\0') >= 0) throw new IOException("native.file.invalid-path");
         try {
@@ -124,6 +142,8 @@ public final class AndroidNativeFiles {
     private static native void nativeClose(int descriptor) throws IOException, ErrnoException;
     private static native int nativeStatusFlags(int descriptor) throws IOException, ErrnoException;
     private static native boolean nativeCloseOnExec(int descriptor) throws IOException, ErrnoException;
+    private static native void nativeMoveNoReplace(int sourceDirectory, byte[] source,
+        int targetDirectory, byte[] target) throws IOException, ErrnoException;
     private static native long nativeOpenDirectory(byte[] path) throws IOException, ErrnoException;
     private static native byte[] nativeNextName(long pointer) throws IOException, ErrnoException;
     private static native void nativeCloseDirectory(long pointer) throws IOException, ErrnoException;

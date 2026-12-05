@@ -1,0 +1,74 @@
+{
+  "run_id": 42781005981,
+  "source_revision": "53f496dab49cd36410be799c751674afc52391c5",
+  "auxiliary_revision": "8cc3d0799557bb234d04550359e3e5987b006335",
+  "artifact_id": 13745823959,
+  "result": "PASS",
+  "frozen_case": "E3-008-006",
+  "scope": "Actual SCM service with SID type none: native identity observer and production signing guard refuse before key creation. Bounded existing frozen negative slice, not complete case qualification.",
+  "stages": [
+    "actual-SCM-service-with-SID-type-none",
+    "native-service-observer-refused",
+    "production-signing-service-guard-refused",
+    "no-key-creation-invoked"
+  ],
+  "limits": "No multiple-service-SID, different-user impersonation, restart, cleanup-fault injection, full original ceremony, STORAGE/PEPPER, installed Master/Client or owner acceptance.",
+  "evidence": [
+    {
+      "file": "HARNESS-REVISION.txt",
+      "sha256": "770ec06d99343f0dc72df06868d70fa5b164909e11318e75b3b0d5bec763ca47"
+    },
+    {
+      "file": "SOURCE-REVISION.txt",
+      "sha256": "f15685d3933156b8fd5503d0391be129700b5f59d2d74b8eb3e0a2b6340d5b61"
+    },
+    {
+      "file": "child-exit.txt",
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+    },
+    {
+      "file": "child-pid.txt",
+      "sha256": "da9570a2a77104e59f0185cff795f508d23173949032cf0b90de9dfffaefaad3"
+    },
+    {
+      "file": "child-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "child-stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "service-create.txt",
+      "sha256": "596ccc911c1772735aac6a6b756a76d3d55bcecd006b980cf147090b2243fa7b"
+    },
+    {
+      "file": "service-delete.txt",
+      "sha256": "a9c96447fc6b3425a51815efe73c14f32460836f5f425455cb72f0f1655fb739"
+    },
+    {
+      "file": "service-launcher.cs",
+      "sha256": "e757ad0d433bbcb448cab1b568dd695248d3dcc6e5f5a88e0420f42573424897"
+    },
+    {
+      "file": "service-profile.txt",
+      "sha256": "676ed674316d706d3e99b8b672493bf7fdfe4f466753bf7d362debca85b1352c"
+    },
+    {
+      "file": "service-sidtype.txt",
+      "sha256": "278cae689d7dd61a74bc8dbc11f3adaa8bacd956b5cb627d958cd62e01eb7a03"
+    },
+    {
+      "file": "signing-result.txt",
+      "sha256": "6d1ea6574e951bf4d2d56eaec01633dd37519693947e8b2363a639a4465f1a27"
+    },
+    {
+      "file": "signing-stages.txt",
+      "sha256": "de3ebc073443c716a2038a85553e777cc086860ac6626a79b07879d85a31dfc3"
+    },
+    {
+      "file": "workflow.txt",
+      "sha256": "2d8afefd0aa12337bd11e6687927129d0ec6bddc5b1290e8b3287b32d277cdc9"
+    }
+  ]
+}

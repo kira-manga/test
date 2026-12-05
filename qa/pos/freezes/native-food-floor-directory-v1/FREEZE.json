@@ -1,0 +1,21 @@
+{
+  "version": "native-food-floor-directory-v1",
+  "designVersion": "native-food-floor-directory.1.0-draft",
+  "frozenAtUtc": "2026-10-31T01:59:47.623754+00:00",
+  "files": [
+    "README.md",
+    "cases.md",
+    "fixtures.json"
+  ],
+  "caseCount": 5,
+  "cases": [
+    "NFFD-001",
+    "NFFD-002",
+    "NFFD-003",
+    "NFFD-004",
+    "NFFD-005"
+  ],
+  "caseStatus": "NOT_RUN",
+  "boundScope": "Separately specified original-native allocation supplement for #29/#59",
+  "limitations": "Original whole FFD cases, raw history/audit/outbox, business sentinels, admitted RPC, faults/races/restore and installed UI/platform acceptance remain unqualified. Native bindings and execution are pending."
+}

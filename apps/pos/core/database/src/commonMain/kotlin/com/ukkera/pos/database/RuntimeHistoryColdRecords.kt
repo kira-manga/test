@@ -12,47 +12,179 @@ internal class RuntimeHistoryColdRecords private constructor(
     val session: SelfOwnedNativeHistoryReadSession,
     private val workspace: SelfOwnedNativeHistoryWorkspace,
     val memory: RuntimeHistoryColdMemory,
+    private val profile: RuntimeHistoryColdProfile?,
 ) {
     private var closed = false
     private val cursors = mutableSetOf<Cursor>()
+
+    private inline fun <T> readWorkspace(block: () -> T): T =
+        profile.observe(RuntimeHistoryColdIo.WORKSPACE_READ, block)
+
+    private inline fun <T> writeWorkspace(block: () -> T): T =
+        profile.observe(RuntimeHistoryColdIo.WORKSPACE_WRITE, block)
 
     suspend fun append(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
         sequence: Long, ordinal: Int, bytes: ByteArray) {
         active()
         val reservation = bytes.size.toLong() * 2 + CHUNK_RESERVATION
         memory.reserve(reservation)
-        try { workspace.append(partition, key, sequence, ordinal, bytes).clear() }
+        try { writeWorkspace { workspace.append(partition, key, sequence, ordinal, bytes) }.clear() }
+        finally { memory.release(reservation) }
+    }
+
+    suspend fun appendBatch(writes: List<SelfOwnedNativeHistoryDataEntry>) =
+        recordBatch(writes) { writeWorkspace { workspace.appendBatch(writes) } }
+
+    suspend fun matchesBatch(expected: List<SelfOwnedNativeHistoryDataEntry>): Boolean =
+        recordBatch(expected) { readWorkspace { workspace.matchesBatch(expected) } }
+
+    private suspend fun <T> recordBatch(entries: List<SelfOwnedNativeHistoryDataEntry>, use: suspend () -> T): T {
+        active()
+        val bytes = entries.sumOf { it.byteCount }
+        historyCapacityV2(entries.size in 1..SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT &&
+            bytes <= SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES)
+        val reservation = bytes * 2 + CHUNK_RESERVATION + entries.size * 256L
+        memory.reserve(reservation)
+        try { return use() }
         finally { memory.release(reservation) }
     }
 
     suspend fun exact(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
         sequence: Long, ordinal: Int): SelfOwnedNativeHistoryDataRecord? {
-        active(); return workspace.exact(partition, key, sequence, ordinal)
+        active(); return readWorkspace { workspace.exact(partition, key, sequence, ordinal) }
     }
 
     suspend fun floor(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
         beforeSequenceExclusive: Long): SelfOwnedNativeHistoryDataRecord? {
-        active(); return workspace.floor(partition, key, beforeSequenceExclusive)
+        active(); return readWorkspace { workspace.floor(partition, key, beforeSequenceExclusive) }
     }
 
-    suspend fun discardDerived(key: ByteArray) { active(); workspace.discardDerived(key) }
+    suspend fun <T> withExactPayload(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
+        sequence: Long, ordinal: Int, maximumBytes: Int, use: suspend (ByteArray) -> T): T? {
+        active()
+        historyCapacityV2(maximumBytes in 1..SelfOwnedNativeHistoryWorkspace.MAX_CHUNK_BYTES)
+        val reservation = maximumBytes.toLong() + CHUNK_RESERVATION
+        memory.reserve(reservation)
+        try {
+            val value = readWorkspace { workspace.readExactPayload(partition, key, sequence, ordinal, maximumBytes) } ?: return null
+            try {
+                historyShapeV2(value.sequence == sequence && value.ordinal == ordinal && value.bytes.size in 1..maximumBytes)
+                return use(value.bytes)
+            } finally { value.clear() }
+        } finally { memory.release(reservation) }
+    }
+
+    suspend fun <T> withFloorPayload(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
+        beforeSequenceExclusive: Long, maximumBytes: Int, use: suspend (SelfOwnedNativeHistoryDataPayload?) -> T): T {
+        active()
+        val reservation = maximumBytes.toLong() + CHUNK_RESERVATION
+        memory.reserve(reservation)
+        try {
+            val value = readWorkspace { workspace.readFloorPayload(partition, key, beforeSequenceExclusive, maximumBytes) }
+            try { return use(value) } finally { value?.clear() }
+        } finally { memory.release(reservation) }
+    }
+
+    suspend fun visitFloorPayloads(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
+        cuts: LongArray, maximumBytes: IntArray, use: (Int, SelfOwnedNativeHistoryDataPayload?) -> Unit) {
+        active()
+        val bytes = maximumBytes.sumOf { it.toLong() }
+        historyCapacityV2(cuts.size in 1..SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT &&
+            cuts.size == maximumBytes.size && maximumBytes.all { it > 0 } &&
+            bytes <= SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES)
+        val reservation = bytes + CHUNK_RESERVATION + 256L * cuts.size
+        memory.reserve(reservation)
+        try {
+            val values = readWorkspace { workspace.readFloorPayloads(partition, key, cuts, maximumBytes) }
+            try {
+                historyShapeV2(values.size == cuts.size)
+                values.forEachIndexed(use)
+            } finally { values.forEach { it?.clear() } }
+        } finally { memory.release(reservation) }
+    }
+
+    suspend fun visitKeyFloorPayloads(partition: SelfOwnedNativeHistoryDataPartition, keys: List<ByteArray>,
+        before: Long, bytes: Int, use: suspend (Int, SelfOwnedNativeHistoryDataPayload?) -> Unit) {
+        active()
+        val inputs = keys.sumOf { it.size.toLong() + bytes }
+        historyCapacityV2(keys.size in 1..SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT &&
+            bytes in 1..SelfOwnedNativeHistoryWorkspace.MAX_CHUNK_BYTES &&
+            inputs <= SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES)
+        val reservation = inputs + CHUNK_RESERVATION + 256L * keys.size
+        memory.reserve(reservation)
+        try {
+            val values = readWorkspace { workspace.readKeyFloorPayloads(partition, keys, before, bytes) }
+            try {
+                historyShapeV2(values.size == keys.size)
+                for ((index, value) in values.withIndex()) use(index, value)
+            } finally { values.forEach { it?.clear() } }
+        } finally { memory.release(reservation) }
+    }
+
+    suspend fun discardDerived(key: ByteArray) { active(); writeWorkspace { workspace.discardDerived(key) } }
+
+    suspend fun <T> withSmallPayload(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
+        sequence: Long, ordinal: Int?, bytes: Int, use: suspend (ByteArray?) -> T): T {
+        active()
+        historyCapacityV2(bytes in 0..SelfOwnedNativeHistoryWorkspace.MAX_CHUNK_BYTES)
+        val reservation = bytes.toLong() + CHUNK_RESERVATION
+        memory.reserve(reservation)
+        try {
+            val payload = readWorkspace { workspace.readSmallPayload(partition, key, sequence, ordinal, bytes) }
+            try {
+                historyShapeV2(payload == null || payload.size == bytes)
+                return use(payload)
+            } finally { payload?.fill(0) }
+        } finally { memory.release(reservation) }
+    }
+
+    suspend fun visitOrderedSmallPayloads(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
+        sequence: Long, firstOrdinal: Int, count: Int, bytes: Int, use: suspend (Int, ByteArray) -> Unit) {
+        active()
+        historyCapacityV2(count in 1..SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT &&
+            bytes in 1..SelfOwnedNativeHistoryWorkspace.MAX_CHUNK_BYTES &&
+            count.toLong() * bytes <= SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES)
+        val reservation = CHUNK_RESERVATION + count * (bytes * 2L + 256L)
+        memory.reserve(reservation)
+        try {
+            val values = readWorkspace { workspace.readOrderedSmallPayloads(partition, key, sequence, firstOrdinal, count, bytes) }
+                ?: throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.MALFORMED)
+            try {
+                historyShapeV2(values.size == count && values.all { it.size == bytes })
+                values.forEachIndexed { index, value -> use(firstOrdinal + index, value) }
+            } finally { values.forEach { it.fill(0) } }
+        } finally { memory.release(reservation) }
+    }
 
     /** The callback must not retain plaintext. Decoding has a separate caller-owned loan. */
     suspend fun <T> withPayload(record: SelfOwnedNativeHistoryDataRecord, use: suspend (ByteArray) -> T): T {
         active()
         historyCapacityV2(record.payloadBytes in 0..SelfOwnedNativeHistoryWorkspace.MAX_PAYLOAD_BYTES)
-        val reservation = record.payloadBytes.toLong() + CHUNK_RESERVATION
+        val chunkSize = SelfOwnedNativeHistoryWorkspace.MAX_CHUNK_BYTES
+        val batchChunks = SelfOwnedNativeHistoryWorkspace.MAX_BATCH_CHUNKS
+        val wholeBatch = record.chunkCount in 1..batchChunks
+        val extra = if (record.chunkCount > batchChunks) chunkSize * batchChunks else 0
+        val reservation = record.payloadBytes.toLong() + extra + CHUNK_RESERVATION
         memory.reserve(reservation)
         var bytes: ByteArray? = null
         try {
+            if (wholeBatch) {
+                val value = readWorkspace { workspace.readPayloadBatch(record, 0, record.chunkCount) }.also { bytes = it }
+                historyShapeV2(value.size == record.payloadBytes)
+                return use(value)
+            }
             val value = ByteArray(record.payloadBytes).also { bytes = it }
             var offset = 0
-            for (ordinal in 0 until record.chunkCount) {
+            var ordinal = 0
+            while (ordinal < record.chunkCount) {
                 active()
-                val chunk = workspace.readPayloadChunk(record, ordinal)
+                val count = minOf(batchChunks, record.chunkCount - ordinal)
+                val chunk = readWorkspace { workspace.readPayloadBatch(record, ordinal, count) }
                 try {
-                    historyShapeV2(chunk.size == minOf(SelfOwnedNativeHistoryWorkspace.MAX_CHUNK_BYTES, value.size - offset))
-                    chunk.copyInto(value, offset); offset += chunk.size
+                    historyShapeV2(chunk.size == minOf(chunkSize * count, value.size - offset))
+                    chunk.copyInto(value, offset)
+                    offset += chunk.size
+                    ordinal += count
                 } finally { chunk.fill(0) }
             }
             historyShapeV2(offset == value.size)
@@ -63,7 +195,7 @@ internal class RuntimeHistoryColdRecords private constructor(
     suspend fun openCursor(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray? = null): Cursor {
         active(); historyCapacityV2(cursors.size < 64)
         memory.reserve(PAGE_RESERVATION)
-        try { return Cursor(workspace.openCursor(partition, key)).also { cursors += it } }
+        try { return Cursor(readWorkspace { workspace.openCursor(partition, key) }).also { cursors += it } }
         catch (failure: Throwable) { memory.release(PAGE_RESERVATION); throw failure }
     }
 
@@ -80,7 +212,7 @@ internal class RuntimeHistoryColdRecords private constructor(
             if (ended) return null
             if (at == page.size) {
                 page.forEach { it.clear() }; page = emptyList(); at = 0
-                page = native.nextPage()
+                page = readWorkspace { native.nextPage() }
                 historyCapacityV2(page.size <= SelfOwnedNativeHistoryWorkspace.MAX_PAGE_RECORDS)
                 if (page.isEmpty()) { ended = true; return null }
             }
@@ -121,11 +253,12 @@ internal class RuntimeHistoryColdRecords private constructor(
             (SelfOwnedNativeHistoryWorkspace.MAX_KEY_BYTES * 3L + 256L)
 
         suspend fun open(session: SelfOwnedNativeHistoryReadSession,
-            memory: RuntimeHistoryColdMemory = RuntimeHistoryColdMemory()): RuntimeHistoryColdRecords {
+            memory: RuntimeHistoryColdMemory = RuntimeHistoryColdMemory(),
+            profile: RuntimeHistoryColdProfile? = null): RuntimeHistoryColdRecords {
             val workspace = session.openDataWorkspace()
             return try {
                 historyShapeV2(workspace.original === session.original)
-                RuntimeHistoryColdRecords(session, workspace, memory)
+                RuntimeHistoryColdRecords(session, workspace, memory, profile)
             } catch (failure: Throwable) {
                 withContext(NonCancellable) {
                     try { workspace.close() } catch (cleanup: Throwable) { if (cleanup !== failure) failure.addSuppressed(cleanup) }

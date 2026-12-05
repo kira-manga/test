@@ -1,0 +1,1492 @@
+{
+  "design_id": "cleanup-preservation-v1",
+  "design_version": 1,
+  "author": "/root/cleanup_test_design",
+  "role": "fresh independent requirements-only designer",
+  "status": "DRAFT_AWAITING_LEAD_FREEZE",
+  "created_date_utc": "2026-10-26",
+  "baseline_revision": "068fac7",
+  "candidate_revision": null,
+  "requirement_addendum": "Before further feature work comprehensively simplify/refactor the local POS, remove unnecessary in-process version suffixes and proven unused/duplicate code, preserve functionality/application behavior and all live persisted command/body/schema identities, old data interpretation, external responses/permissions, stock/money transitions and recovery obligations. Retain genuinely needed schema/serialization/API/wire/migration versions. Preserve original19/original141 and all frozen historical expectations. Central implementation AND testing remain held until owner approval after hands-on local testing.",
+  "independence": "No implementation/source/diffs/tests/logs/other designers/freezes or implementer reasoning inspected. Access discipline is instruction-enforced, not an OS sandbox. Designer is not the implementer or executor.",
+  "case_count": 14,
+  "scope_contract": {
+    "allowed_changes": "Internal in-process names/layout and demonstrated unreachable/duplicate implementation; required public/durable versioned identities stay stable.",
+    "forbidden_test_shortcuts": [
+      "Regenerating old goldens from candidate",
+      "Editing baseline to pass",
+      "Silently updating expected values to match implementation",
+      "Using fake repositories/central services or training as live integration evidence",
+      "Treating source comparisons or successful builds as business tests",
+      "Dropping original141 scenarios/platforms because this gate is smaller"
+    ],
+    "baseline_use": "Run the same frozen procedure independently on pristine baseline and candidate. Baseline output is a differential comparison input, not the sole oracle. Requirement-derived assertions remain mandatory. A baseline failure stays recorded; matching it is not a requirements PASS. If baseline cannot run, comparison is BLOCKED even if candidate separately passes some normative assertions.",
+    "hold": "No central implementation OR testing, fake central, live migration, push/publication/deployment. Central-only portions and N0 central reachability remain BLOCKED_OWNER_HOLD. Mixed scenarios retain all runnable local obligations.",
+    "finite_limit": "14 gate cases, 3 structural and 11 observable integration/business cases. This is a cleanup-preservation gate, not a replacement execution design for all141 or a local/production-readiness verdict.",
+    "original_evidence": "Original141 historical execution states are not inspected or reclassified by this design. Keep them unchanged; the separate applicability index records only this new gate NOT_RUN status."
+  },
+  "execution_binding_manifest_required": [
+    "Full resolved baseline 068fac7 commit, exact candidate commit/dirty diff identity, toolchain/dependency/config locks and artifact hashes; do not choose a different baseline",
+    "Lead freeze identity/hashes for this packet and earlier original oracles; distinct designer, implementer, executor, independent reviewer",
+    "Complete baseline fixture/schema/golden/contract and earlier-freeze inventory, exact paths/versions/hashes, source mapping, exhaustive exclusions with reasons",
+    "Actual route/command/field adapters and supported reader/writer/schema versions; map semantic labels without changing expected values",
+    "Synthetic fixture entity/operation IDs saved before first submission; exact seed/state/currency/timezone/clock, credentials provisioned outside evidence",
+    "Actual production local driver, protected same-device path and real RPC path; independent committed read/projection access",
+    "Fault barriers, scheduler/seed, bounded timeout, normal reservation expiry, supported old-version paths and negative unsupported version",
+    "Exact platform/device/OS/architecture/master-client pair, lifecycle/input/peripheral variants; missing runners/hardware explicitly listed",
+    "Only predeclared noncontractual ephemeral comparison exclusions; no post-result weakening"
+  ],
+  "shared_fixture_rules": {
+    "currency": "EGP, 2 minor digits. Numeric fixture text uses major units unless labelled otherwise; comparisons use exact integer minor units or declared exact quantity scales, never floating tolerance.",
+    "identity": "Each variant/reset is isolated. Executor allocates and freezes actual canonical UUIDs for semantic labels before initial submission; preserve the same IDs across baseline/candidate copies and retries. Distinct intentional actions use distinct IDs.",
+    "default_clock": "2026-10-26T10:00:00Z; branch timezone Africa/Cairo. Freeze actual legal eligibility dates and business-day cutoff so examples are eligible; illustrative 14% is not an asserted universal Egyptian tax rate.",
+    "tenancy": "Synthetic O1 with C1 clothing B1/B2 and C2 restaurant R1/R2, unrelated O2; separate branch accounts even for same person; A/B cashiers with distinct drawers; bounded manager, inventory, KDS, return and named recovery roles.",
+    "scope": "Each numeric fixture starts fresh. Use actual provisioned production-local behavior; any local qualification fixture is explicitly labelled and does not claim actual central enrollment. No default production administrator.",
+    "observe": "Inspect committed result plus fresh independent ledger/read projections: stable IDs, actors, stock/cost, cash/tenders, payable/refund due, entitlement, audit/journal/outbox and authorized UI as applicable. Business rejection permits append-only security/recovery audit but no rejected business effect.",
+    "frozen_corpus": "Existing approved historical fixtures/oracles are never rewritten. Synthetic baseline-seeded fixtures are created only through frozen production procedures; preserve their actual output even if failing requirements. No repairing a baseline fixture behind the reported revision.",
+    "differential_identity": "Exact ID/byte equality is mandatory for copied historical data, persisted commands, retries and recovered results. Independent newly created baseline/candidate fixture runs may use a pre-frozen semantic ID correspondence for genuinely generated result IDs; it must not hide a changed persisted identity, actor, effect count or cross-scope relation. No post-result ID exclusions."
+  },
+  "platform_matrix": {
+    "required_platforms": [
+      "Windows",
+      "macOS",
+      "Android",
+      "physical iPhone",
+      "physical iPad"
+    ],
+    "LOCAL_DRIVERS_AND_BOUNDARIES": "Run applicable L2 on each production platform driver/master. Exercise each exposed local mutation/read boundary: protected same-device adapter and real admitted-client LAN RPC. Freeze deterministic risk-based pairs for wider cases; every required variant not executed remains NOT_RUN/BLOCKED.",
+    "CORE_ALL_25_ORDERED_PAIRS": [
+      {
+        "master": "Windows",
+        "client": "Windows",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "Windows",
+        "client": "macOS",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "Windows",
+        "client": "Android",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "Windows",
+        "client": "iPhone",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "Windows",
+        "client": "iPad",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "macOS",
+        "client": "Windows",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "macOS",
+        "client": "macOS",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "macOS",
+        "client": "Android",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "macOS",
+        "client": "iPhone",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "macOS",
+        "client": "iPad",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "Android",
+        "client": "Windows",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "Android",
+        "client": "macOS",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "Android",
+        "client": "Android",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "Android",
+        "client": "iPhone",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "Android",
+        "client": "iPad",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "iPhone",
+        "client": "Windows",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "iPhone",
+        "client": "macOS",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "iPhone",
+        "client": "Android",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "iPhone",
+        "client": "iPhone",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "iPhone",
+        "client": "iPad",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "iPad",
+        "client": "Windows",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "iPad",
+        "client": "macOS",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "iPad",
+        "client": "Android",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "iPad",
+        "client": "iPhone",
+        "status": "NOT_RUN"
+      },
+      {
+        "master": "iPad",
+        "client": "iPad",
+        "status": "NOT_RUN"
+      }
+    ],
+    "one_device": "Additionally execute core and permission/replay guards with each master platform as a single-device protected-adapter branch. A same-OS LAN pair does not replace this variant.",
+    "lifecycle": "Payment uncertainty, recovery, role changes and mobile lifecycle require their explicit critical platform variants. Physical iPhone and iPad are distinct; unavailable hardware stays BLOCKED.",
+    "network": "N2 WAN/central absent, no standby; N4 duplicate/lost/reordered local delivery and controlled races; N5 process/storage/lifecycle faults where specified. N3 partition for CP-007, N6 recovery for CP-013, N7 local activation only for CP-012, N8 local peripheral uncertainty where specified. Original N0 and central portions remain held; do not relabel N2 as a full N0 pass."
+  },
+  "result_contract": {
+    "allowed_statuses": [
+      "NOT_RUN",
+      "PASS",
+      "FAIL",
+      "BLOCKED",
+      "INVALIDATED",
+      "NOT_APPLICABLE"
+    ],
+    "blocked_reason_codes": [
+      "BASELINE_UNAVAILABLE",
+      "HISTORICAL_CORPUS_MISSING",
+      "NO_PRODUCTION_LOCAL_PATH",
+      "MISSING_PLATFORM_OR_HARDWARE",
+      "MISSING_AUTHORIZED_FIXTURE",
+      "MISSING_FAULT_CONTROL",
+      "OWNER_CENTRAL_HOLD",
+      "UNRESOLVED_CONTRACT_OR_SCOPE"
+    ],
+    "records": "Per baseline/candidate, case/variant/platform/boundary/network/fault schedule store exact expected and actual results, ledger/checkpoint evidence, nonsecret fixture/artifact/revision identities and executor/reviewer. Preserve failures and skips; no retry-until-green overwrite.",
+    "differential_verdicts": [
+      "PRESERVED_REQUIREMENTS_PASS",
+      "CANDIDATE_REGRESSION",
+      "INHERITED_BASELINE_FAILURE_NOT_A_PASS",
+      "BASELINE_ONLY_FAILURE_CANDIDATE_NORMATIVE_PASS",
+      "COMPARISON_BLOCKED"
+    ],
+    "case_rollup": "PASS only when all required variants of that case pass. Structural PASS labelled STRUCTURAL_ONLY. Builds/installation are prerequisites. Required missing variants block full gate passage; NOT_APPLICABLE requires precise reviewer-approved scope and cannot remove a supported platform or original obligation.",
+    "release_limit": "Even all14 gate cases passing does not pass all141, central/physical/fiscal gates, or owner hands-on approval. Source/schema/config/artifact changes invalidate affected evidence and require rerun; changed assertions require a new independent design version."
+  },
+  "cases": [
+    {
+      "id": "CP-001",
+      "title": "Immutable requirements, historical oracles and original-141 inventory",
+      "classification": "STRUCTURAL_ONLY",
+      "test_layers": [
+        "L0"
+      ],
+      "original_scenario_ids": [],
+      "original_engineering_gate_ids": [],
+      "requirement_references": [
+        {
+          "path": "qa/pos/requirements/original-manifest.json",
+          "section": "All 19 entries"
+        },
+        {
+          "path": "qa/pos/requirements/OWNER-DIRECTIVE.md",
+          "section": "Test-design separation"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+          "section": "§16; §15 candidate changes"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "Completion evidence"
+        }
+      ],
+      "platform_variants": "HOST_FILESYSTEM_ONLY",
+      "network_failure_profiles": [
+        "NO_RUNTIME_OR_NETWORK"
+      ],
+      "prerequisites": [
+        "Access to the exact original manifest and all 19 archived files",
+        "Complete historical freeze inventory and hashes; missing inventory is BLOCKED, not an empty passing set"
+      ],
+      "variants": [
+        {
+          "id": "ARCHIVE_AND_FREEZES",
+          "fixture_and_inputs": {
+            "baseline_revision": "068fac7",
+            "original_file_count": 19,
+            "original_scenario_count": 141,
+            "corpus": "Original manifest plus every previously frozen design/oracle/fixture/evidence version in the declared local QA inventory; executor inventories actual paths without this designer reading them."
+          },
+          "procedure": [
+            "Before execution freeze the baseline/candidate revision identities, this packet and a complete inventory of original files and historical freezes. Resolve 068fac7 to its full revision, do not substitute another baseline.",
+            "Hash all 19 original archived files against the unmodified manifest, including the two files this designer was forbidden to inspect. Compare the acceptance-register ID set and original traceability ID set, each with exactly 141 unique IDs.",
+            "For each earlier freeze compare stored original bytes/hash and immutable expected outcomes with baseline and candidate archives. A moved artifact must have an explicit old-to-new mapping and byte-identical retained original. Check earlier evidence/revisions remain available, not overwritten.",
+            "Inspect the run inventory for synthetic-only inputs and the central implementation/testing hold. Changes to implementation invalidate affected old run evidence, not the original expected outcomes."
+          ],
+          "assertions_and_expected_outcomes": [
+            "Exactly 19 manifest entries and files with their original listed byte counts and SHA-256; no missing, extra substituted, truncated or changed original file.",
+            "Exactly the same 141 scenario IDs, original triggers and required outcomes, with no duplicate, merged, renamed, dropped or silently passed row. Structural validation does not change any business execution status.",
+            "Every historical frozen expectation/fixture version survives byte-for-byte. New versions are additive, separately approved/frozen and cannot retroactively make earlier failures pass.",
+            "No production data/credentials, remote test service, backend implementation/testing, push, publication, deployment or live migration is used. A build record never becomes a business PASS."
+          ],
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "execution_status": "NOT_RUN",
+      "failure_rule": "Any violated assertion is FAIL; a missing prerequisite is BLOCKED with its exact identity, never a substituted fake pass. Unattempted available variants remain NOT_RUN."
+    },
+    {
+      "id": "CP-002",
+      "title": "Complete cleanup inventory, justified versions and deletion safety review",
+      "classification": "STRUCTURAL_ONLY",
+      "test_layers": [
+        "L0"
+      ],
+      "original_scenario_ids": [],
+      "original_engineering_gate_ids": [
+        "Q-NAV-01",
+        "Q-DI-01",
+        "Q-DB-01"
+      ],
+      "requirement_references": [
+        {
+          "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+          "section": "§10 Versioning, migrations and compatibility; §11 final contract ownership paragraph"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+          "section": "§3 L0; §11 navigation/dependency gates"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_OPEN_DECISIONS_REVIEW.md",
+          "section": "§2 final paragraph: internal names/APIs may vary while rules remain"
+        }
+      ],
+      "platform_variants": "ALL_CONFIGURED_PLATFORM_SOURCE_SETS",
+      "network_failure_profiles": [
+        "NO_RUNTIME_OR_NETWORK"
+      ],
+      "prerequisites": [
+        "Owner-scoped complete local-POS inventory",
+        "Independent source reviewer; designer remains requirements-only",
+        "Documented registration/dynamic-entry and supported compatibility inventories"
+      ],
+      "variants": [
+        {
+          "id": "CLASSIFY_AND_MAP",
+          "fixture_and_inputs": {
+            "input": "Baseline/candidate complete configured local-POS source/build/resource/registration inventories and declared cleanup scope. No preselected rename/delete filenames are assumed.",
+            "inventory_classes": [
+              "version-looking in-process file/symbol names, including V/v/Version/revision-number suffixes",
+              "duplicate implementations or adapters and candidate removed code/resources",
+              "persisted/wire/schema/snapshot/hash/route identities and migration readers",
+              "platform/source-set, generated-code, DI, route, service, reflection and resource entry points"
+            ]
+          },
+          "procedure": [
+            "An independent executor/reviewer records a total baseline-to-candidate source/entry-point map: retained, internally renamed/moved, replaced by one equivalent live path, or removed as unreachable. Inspect configured source sets and runtime registrations, not just one host build.",
+            "Review every version-looking name in the declared local scope. Classify each as genuinely required externally/durably versioned, unnecessary in-process naming, or unresolved. Record exact reason and evidence. Keep required compatibility readers/aliases even if their names resemble duplicates.",
+            "For each claimed unused/duplicate removal check all configured platform entry points, DI/service/route/resource references, dynamic/reflective references, serialized identities and supported historical readers. A duplicated implementation is not safely removable until all former live entry points still bind to a single supported path.",
+            "Record exact excluded directories/generated inputs and why. An exclusion cannot conceal live code, a supported platform, historical compatibility or an earlier oracle. Review unresolved reachability rather than deleting speculatively."
+          ],
+          "assertions_and_expected_outcomes": [
+            "No live supported feature/entry point loses its path; no history reader, migration or needed contract version is removed merely for name cleanliness.",
+            "Every candidate unnecessary version suffix in the declared scope is removed or has an explicit requirements-based preservation reason; zero unclassified suffix/removal candidates. A blanket zero-version-token grep is NOT an acceptance rule.",
+            "Every deleted element has recorded reachability/duplication evidence covering supported source sets and dynamic boundaries. Compilation, zero textual references or fewer lines alone cannot prove unused status. Unprovable dynamic reachability is BLOCKED for that deletion.",
+            "No unsupported simultaneous framework/protocol/schema/dependency/business redesign is hidden in cleanup. Internal path/symbol changes are permitted and are not themselves regressions.",
+            "A structural PASS establishes inventory/review completeness only, not behavior equivalence or absolute mathematical proof that no dead code remains."
+          ],
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "execution_status": "NOT_RUN",
+      "failure_rule": "Any violated assertion is FAIL; a missing prerequisite is BLOCKED with its exact identity, never a substituted fake pass. Unattempted available variants remain NOT_RUN."
+    },
+    {
+      "id": "CP-003",
+      "title": "Historical contract corpus and stable external/durable identity comparison",
+      "classification": "STRUCTURAL_ONLY",
+      "test_layers": [
+        "L0"
+      ],
+      "original_scenario_ids": [
+        "REL-08"
+      ],
+      "original_engineering_gate_ids": [
+        "Q-DB-01",
+        "Q-DB-02",
+        "Q-NAV-01",
+        "Q-RES-13"
+      ],
+      "requirement_references": [
+        {
+          "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "Rows REL-08"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+          "section": "§2.1; §5.1; §5.3–5.4; §7; §10"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+          "section": "§7 permanent schema fixtures; §16 original outcomes"
+        }
+      ],
+      "platform_variants": "HOST_FILESYSTEM_AND_ALL_DECLARED_CONTRACT_TARGETS",
+      "network_failure_profiles": [
+        "NO_RUNTIME_OR_NETWORK"
+      ],
+      "prerequisites": [
+        "Frozen complete historical/schema/golden inventory and exact baseline source mapping",
+        "Previously approved oracle bytes available; no candidate-generated replacement oracle"
+      ],
+      "variants": [
+        {
+          "id": "FROZEN_CORPUS",
+          "fixture_and_inputs": {
+            "input": "All retained historical/schema/golden fixtures and published local contract/serializer/schema/route manifests at baseline, including pending commands, recorded bodies/results, receipts, snapshots, journal/outbox/inbox and backup manifests. Executor binds real paths and exact exclusions before comparison."
+          },
+          "procedure": [
+            "Freeze corpus membership, versions, hashes and source-to-contract mappings before executing either binary. Discover the complete inventory rather than cherry-picking candidate-supported examples. An empty or unverifiable claimed historical corpus is BLOCKED.",
+            "Compare archived fixture bytes and each externally/durably significant identity against the baseline: command/procedure names, operation/body type/discriminator, field names, enum wire tokens, versions, default/null and exact-scalar rules, schema/table/column/key identity, semantic-hash format, result/error contracts and supported reader/writer ranges. Include names derived from source class names if they are actually serialized.",
+            "Map moved source declarations to the same public/durable identity. Preserve original signed/hashed bytes and old schemas even where candidate readers use an explicit upcast. Do not regenerate goldens from candidate output.",
+            "Record allowed comparison exclusions field-by-field BEFORE running: only already noncontractual ephemeral connection IDs, bearer material, capture timestamp and explicitly nondeterministic presentation metadata. Do not exclude operation/actor IDs, saved bodies, digests, versions, monetary/quantity fields, statuses, permissions or historical timestamps."
+          ],
+          "assertions_and_expected_outcomes": [
+            "All original corpus bytes/hashes remain identical; exact contract identity and original supported reader range are unchanged by naming cleanup. Old persisted bodies/results remain available without edits.",
+            "Every baseline identity is mapped; absent/mismatched identity is FAIL, not accepted because a source name changed. Any genuine required schema/protocol change is outside this cleanup-only invariant and needs a new separately approved design/version.",
+            "No value normalization, array sorting, number coercion, default insertion, namespace stripping or removal of version fields hides a difference. Stable IDs in copied history must match exactly.",
+            "This inspection establishes only preserved material/declared identities. Decoder execution, data interpretation and runtime behavior are separately tested by CP-004/005 and later cases."
+          ],
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "execution_status": "NOT_RUN",
+      "failure_rule": "Any violated assertion is FAIL; a missing prerequisite is BLOCKED with its exact identity, never a substituted fake pass. Unattempted available variants remain NOT_RUN."
+    },
+    {
+      "id": "CP-004",
+      "title": "Open old stores and recover retained history without reinterpretation",
+      "classification": "OBSERVABLE_INTEGRATION",
+      "test_layers": [
+        "L2",
+        "L5"
+      ],
+      "original_scenario_ids": [
+        "REL-08",
+        "RET-04",
+        "RET-09",
+        "CAT-02"
+      ],
+      "original_engineering_gate_ids": [
+        "Q-DB-01",
+        "Q-DB-02",
+        "Q-DB-04",
+        "Q-DB-08",
+        "Q-RES-13"
+      ],
+      "requirement_references": [
+        {
+          "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "Rows REL-08 RET-04 RET-09 CAT-02"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+          "section": "§2.1; §3 persistence layout; §10"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+          "section": "§8.1 original return snapshots"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+          "section": "§7"
+        }
+      ],
+      "platform_variants": "LOCAL_DRIVERS_AND_BOUNDARIES",
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "prerequisites": [
+        "CP-003 frozen corpus; production SQLite drivers and supported-version matrix",
+        "Supported consistent checkpoint/copy path; baseline production fixture provisioning",
+        "Deterministic upgrade fault barriers; unsupported-version values frozen from public version ranges"
+      ],
+      "variants": [
+        {
+          "id": "H_RETAIL_UPGRADE",
+          "fixture_and_inputs": {
+            "id": "H-RETAIL",
+            "money_unit": "EGP major units; compare posted values as exact minor-unit strings",
+            "seed_steps": "On baseline through production commands: opening drawer 1000; tracked SKU barcode 00012345, 10 units at cost 20, selling price 100 tax 0; cash sale of 2 units for 200; accept 1 damaged return for 100 with refund explicitly still due; change current selling price to 150; checkpoint using the supported consistency mechanism.",
+            "frozen_expected_checkpoint": {
+              "sellable_quantity": "8",
+              "quarantine_quantity": "1",
+              "cash": "1200.00",
+              "original_sale_gross": "200.00",
+              "remaining_return_quantity": "1",
+              "remaining_return_amount": "100.00",
+              "refund_due": "100.00",
+              "original_issue_cost": "40.00",
+              "original_return_cost": "20.00",
+              "current_price": "150.00"
+            }
+          },
+          "procedure": [
+            "Create independent immutable copies of every supported historical/schema fixture, plus H-RETAIL. Validate baseline copies without repairing their expected values. Run candidate fresh-install and each supported direct/chained upgrade/open path against separate copies.",
+            "Read all retained records and documents from fresh production read connections/projections. Compare row identities/relationships, posted snapshots, exact scalars, original actors/timestamps, operation bodies/results, locks/obligations, credential usability and outbox identities to the frozen manifest.",
+            "For H-RETAIL look up the original sale/return and price. Attempt a return exceeding the remaining 1 unit and attempt ordinary editing of the old posted sale. Query again after rejection and after a fresh process restart."
+          ],
+          "assertions_and_expected_outcomes": [
+            "H-RETAIL values equal the checkpoint exactly, not current-price repricing: original sale remains 200, old refund due 100, one returnable unit worth 100, cash 1200, sellable 8 and quarantined 1. Original cost snapshots remain 40 for the two sold units and 20 for the returned unit.",
+            "No row/history/result/obligation is silently deleted, duplicated, defaulted into a different meaning or assigned a new actor/operation ID. No external payment or printer action is replayed by opening a store.",
+            "Excess return and posted-history edit are denied without stock, cash, entitlement or historical-document mutation; a security/recovery audit entry may be appended.",
+            "Candidate fresh schema and genuinely migrated schema agree where a migration exists. Same-schema opening is reported as compatibility, not a fictitious migration-history pass."
+          ],
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "UNSUPPORTED_OR_INTERRUPTED",
+          "fixture_and_inputs": {
+            "inputs": "Separate copies for each declared supported historical version; a deliberately unsupported declared schema/protocol version fixed in the binding manifest; corrupted copy; supported migration interruption points. Never alter the authoritative original corpus."
+          },
+          "procedure": [
+            "Open the unsupported/corrupt copies with candidate and attempt activation; interrupt a supported upgrade at pre-commit and post-commit/pre-open barriers, then restart.",
+            "Where an actual newer schema exists, try the older binary only on an isolated copy through the documented downgrade boundary. If schema did not change, record downgrade variant NOT_APPLICABLE with its precise same-schema reason, not a claimed successful downgrade."
+          ],
+          "assertions_and_expected_outcomes": [
+            "Unsupported/corrupt data refuses with actionable recovery/incompatibility status; no destructive reset, empty replacement branch or active partially migrated writer. Original usable state remains recoverable.",
+            "Interrupted migration either completes coherently or retains/rolls back to the prior coherent state; all H-RETAIL and corpus invariants still hold after recovery.",
+            "Unsupported downgrade refuses before business writes. Missing historic versions or fault facilities are explicitly BLOCKED, never invented legacy passes."
+          ],
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "execution_status": "NOT_RUN",
+      "failure_rule": "Any violated assertion is FAIL; a missing prerequisite is BLOCKED with its exact identity, never a substituted fake pass. Unattempted available variants remain NOT_RUN."
+    },
+    {
+      "id": "CP-005",
+      "title": "Old request replay, payload identity and mixed-version guards",
+      "classification": "OBSERVABLE_INTEGRATION",
+      "test_layers": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "original_scenario_ids": [
+        "REL-04",
+        "REL-08",
+        "PAY-04"
+      ],
+      "original_engineering_gate_ids": [
+        "Q-RES-02",
+        "Q-RES-13",
+        "Q-SEC-09",
+        "Q-DB-03"
+      ],
+      "requirement_references": [
+        {
+          "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "Rows REL-04 REL-08 PAY-04"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+          "section": "§5.1–5.4; §7 cross-epoch deduplication; §10"
+        }
+      ],
+      "platform_variants": "LOCAL_DRIVERS_AND_BOUNDARIES + BASELINE_CANDIDATE_VERSION_PAIRS",
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "prerequisites": [
+        "Exact actual historical request/result fixture; frozen identity-field mapping",
+        "Protected same-device and real local RPC paths, not fake repositories",
+        "Compatible version manifests and reliable after-commit response-loss barrier"
+      ],
+      "variants": [
+        {
+          "id": "REPLAY_AND_CONFLICT",
+          "fixture_and_inputs": {
+            "fixture": "Opening drawer 1000; SKU quantity 3, unit cost 20, selling price 100, tax 0. Cash sale of one unit under original actor A and one durable operation ID; 100 physically received.",
+            "request": "Freeze the actual complete serialized request/body/digest and original result from the baseline production boundary; operation ID is assigned before first submission and never replaced."
+          },
+          "procedure": [
+            "Commit on baseline and suppress the response after durable commit. Preserve the exact request and checkpoint. Recover once on baseline control and separately on candidate after compatible upgrade/restart using the same actor with fresh valid transport credentials and a new transient request ID.",
+            "Retry the original command twice and query its result from a fresh connection. Compare the stable external result projection with the original, excluding only pre-frozen noncontractual ephemeral fields.",
+            "Submit the same operation ID with quantity changed from 1 to 2; separately try the original ID from actor B without recovery delegation.",
+            "Exercise baseline-client/candidate-master and candidate-client/baseline-master only at their advertised common protocol, then an explicitly unsupported contract version fixed in the binding manifest. Never route to a central fallback."
+          ],
+          "assertions_and_expected_outcomes": [
+            "One sale worth 100, one stock decrement from 3 to 2, stock value 40, one net cash receipt 100 and drawer 1100; original actor, result/document/effect/outbox identities and saved command/digest remain unchanged. No new financial or kitchen job on replay.",
+            "Changed payload conflicts and unauthorized actor is denied without business mutation or private-result leakage; original saved result remains recoverable by its authorized actor.",
+            "Supported mixed-version requests preserve identical business/status/error contracts. Unsupported writes are rejected before reservation, collection prompt, cash/stock mutation or creating a second writer.",
+            "Any existing baseline defect is recorded as baseline FAIL and retained; a candidate matching a bad baseline is not a requirements PASS."
+          ],
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "execution_status": "NOT_RUN",
+      "failure_rule": "Any violated assertion is FAIL; a missing prerequisite is BLOCKED with its exact identity, never a substituted fake pass. Unattempted available variants remain NOT_RUN."
+    },
+    {
+      "id": "CP-006",
+      "title": "Offline core sale, tax, mixed tender, return and drawer reconciliation",
+      "classification": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "original_scenario_ids": [
+        "REL-01",
+        "CASH-01",
+        "CASH-03",
+        "CASH-04",
+        "CASH-05",
+        "CASH-09",
+        "CASH-11",
+        "PAY-01",
+        "PAY-03",
+        "RET-01",
+        "TAX-04",
+        "TAX-09",
+        "UX-08"
+      ],
+      "original_engineering_gate_ids": [
+        "Q-DB-04",
+        "Q-SEC-02"
+      ],
+      "requirement_references": [
+        {
+          "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "Rows REL-01 CASH-01 CASH-03 CASH-04 CASH-05 CASH-09 CASH-11 PAY-01 PAY-03 RET-01 TAX-04 TAX-09 UX-08"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+          "section": "§4; §8.1; §9–10"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+          "section": "§4.3 all 25 ordered platform pairs"
+        }
+      ],
+      "platform_variants": "CORE_ALL_25_ORDERED_PAIRS; ORIGINAL_CASH_VECTOR on every production local driver/master; physical peripherals separately blocked if absent",
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "prerequisites": [
+        "Frozen design and execution binding manifest",
+        "Unmodified identifiable baseline 068fac7 and candidate",
+        "Only synthetic isolated local fixtures; actual production boundary available"
+      ],
+      "variants": [
+        {
+          "id": "CORE_25_PAIRS",
+          "fixture_and_inputs": {
+            "fixture": "N2, already provisioned local account A, no standby. Opening cash 1000. SKU I: 2 units at cost 20, inclusive price 114 at illustrative 14%; SKU E: 2 units at cost 20, exclusive price 100 at 14%. No discounts/fees. Full-receipt return refunds the original net cash128 and external100; no tender-allocation policy is guessed and no alternate-method manager override is assumed.",
+            "inputs": [
+              "Sell I quantity 1 and E quantity 1",
+              "Record physical cash received 150 and synthetic externally confirmed tender 100; give actual cash change 22",
+              "Return both I quantity1 and E quantity1, inspected sellable; actually refund cash128 and record a synthetic cashier-confirmed external refund100, total228",
+              "Close counted cash1000, retain float500; acknowledge safe transfer500"
+            ]
+          },
+          "procedure": [
+            "On each ordered supported master/client platform pair log in, open the drawer, create and complete the sale via installed application and real boundary. Repeat critical commits with same ID after a lost reply, not a second physical collection.",
+            "Inspect receipt, committed stock/cost ledger, tender/cash ledger and separate reporting projections using a fresh authorized connection. Execute full same-selling-branch return without WAN; record actual synthetic external-refund confirmation separately from return acceptance.",
+            "Establish closing cut, submit the actual count, acknowledge the linked safe transfer twice, and attempt a new payment against the submitted closed session. Read the immutable close after restart."
+          ],
+          "assertions_and_expected_outcomes": [
+            "Sale net200.00, tax28.00, gross228.00. Cash tender net128.00 = 150.00 - 22.00; external100.00. No card change, duplicate tax, remaining amount or second receipt.",
+            "After sale I=1,E=1; after the full inspected return I=2,E=2. Original-return net200.00,tax28.00,gross228.00; original sale/actor remain unchanged. Cash refund128.00 and externally confirmed refund100.00 exhaust the original tender allocations without an alternate-method assumption. Returned stock restores original cost20.00 per SKU.",
+            "Drawer after sale1128.00, after cash refund1000.00; expected=actual closing1000.00, variance0, retained float500.00, one safe transfer500.00. External refund100.00 does not touch cash. Repeated acknowledgement creates no second transfer or revenue.",
+            "Reports distinguish original sales228.00, returns228.00, net gross0.00, net tax0.00, cash received150.00/change22.00/refund128.00, external collections100.00/refunds100.00, opening1000.00 and safe transfer500.00. No unpaid or refund-due obligation remains after actual confirmations.",
+            "Post-cut payment is rejected without cash/stock movement or reopening the close. A failing printer does not erase the committed sale; an identified reprint cannot create another sale. Physical printer qualification stays separate."
+          ],
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "ORIGINAL_CASH_VECTOR",
+          "fixture_and_inputs": {
+            "fixture": "Independent original F-CASH production-ledger fixture: opening 1000; actual customer cash receipts 5000; change 400; eligible actual cash refunds 200; authorized pay-in 100; pay-out 150; safe drop 3000; external tenders 4000. Each receipt/refund is backed by its own valid original document; freeze those document inputs before running.",
+            "inputs": [
+              "Count 2360",
+              "Retain 500",
+              "Acknowledge closing transfer twice"
+            ]
+          },
+          "procedure": [
+            "Use production cash/payment/return/transfer paths to establish the exact original vector; freeze and retain the source documents, not a direct edited balance.",
+            "Submit actual count and closing disposition, then replay acknowledgements and review without editing the submitted count."
+          ],
+          "assertions_and_expected_outcomes": [
+            "Expected cash = 1000+5000-400-200+100-150-3000 = 2350.00; actual 2360.00; overage 10.00; closing safe transfer 1860.00; external 4000.00 remains outside drawer cash.",
+            "No invented sale, employee debt, balancing expense, double subtraction of change, duplicate transfer or overwritten original count."
+          ],
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "execution_status": "NOT_RUN",
+      "failure_rule": "Any violated assertion is FAIL; a missing prerequisite is BLOCKED with its exact identity, never a substituted fake pass. Unattempted available variants remain NOT_RUN."
+    },
+    {
+      "id": "CP-007",
+      "title": "Unknown external outcome, partition and account switch preserve obligations",
+      "classification": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "original_scenario_ids": [
+        "PAY-04",
+        "STK-08",
+        "REL-03",
+        "REL-04",
+        "REL-10",
+        "CASH-08",
+        "OWN-02",
+        "UX-06",
+        "UX-07"
+      ],
+      "original_engineering_gate_ids": [
+        "Q-DB-03",
+        "Q-RES-02",
+        "Q-RES-04",
+        "Q-SEC-04",
+        "Q-NAV-07"
+      ],
+      "requirement_references": [
+        {
+          "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "Rows PAY-04 STK-08 REL-03 REL-04 REL-10 CASH-08 OWN-02 UX-06 UX-07"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+          "section": "§8 first paragraphs; §9; §4.3"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+          "section": "§5.3; §7"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+          "section": "§8 recovery UI"
+        }
+      ],
+      "platform_variants": "LOCAL_DRIVERS_AND_BOUNDARIES",
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "prerequisites": [
+        "Production commit/fault barriers and private recovery storage",
+        "Real client-master partition controls; external payment events synthetic only",
+        "Expiry policy and fault timings frozen before the run"
+      ],
+      "variants": [
+        {
+          "id": "BEFORE_VS_AFTER_COMMIT",
+          "fixture_and_inputs": {
+            "fixture": "Opening cash 1000; SKU 2 units at cost 20 and price 100 tax 0. A reserves 1 and records one synthetic external terminal success for 100. Original operation/attempt ID and attestation are durably saved on the initiating client.",
+            "schedules": [
+              "Storage unavailable before durable sale commit, after synthetic physical terminal success",
+              "Durable sale committed, reply lost, master killed before client learns outcome"
+            ],
+            "time_step": "Advance beyond the normal reservation expiry by exactly 1 second (expiry value frozen in binding); if no automatic expiry exists, advance 24 hours and label the non-expiring variant accurately."
+          },
+          "procedure": [
+            "For each schedule independently trigger failure, press Back, switch to user B and restart client/master using supported lifecycle. B must not see/adopt A private payment or be prompted to pay it again.",
+            "While outcome is unresolved, advance time as specified; from another client attempt to reserve 2 units, and attempt to close A drawer without resolving the pending collection.",
+            "Reauthenticate A or explicitly authorized recovery operator; recover/query/resubmit only the original operation as allowed after restoring storage. Never simulate another physical terminal charge.",
+            "Partition a client from a healthy master and try a new financial finalization. Confirm that another connected admitted client can still operate through the master; reconnect and recover pending IDs before new work."
+          ],
+          "assertions_and_expected_outcomes": [
+            "Before-commit schedule never reports paid-sale success and retains explicit attestation/obligation; no stock issue/cash receipt occurs before commit. The 1-unit uncertainty reservation is not released for another sale. After-commit schedule retains the original committed sale.",
+            "The competing 2-unit reservation is rejected in both schedules; no negative stock or double allocation. Drawer closing either recovers the original outcome first or retains an explicit controlled exception; no silently discarded payment.",
+            "After authorized resolution exactly one sale 100.00, one external attestation 100.00, cash unchanged at 1000.00, SKU on hand/sellable 1 and value 20.00; original actor/effect IDs retained, not B.",
+            "Disconnected client has no authoritative cash/stock/sale mutation; private drafts and protected unresolved evidence survive. No promotion by timeout, independent cached checkout or central fallback.",
+            "Back/account switch/process restart never creates a new charge, new kitchen ticket, fabricated bank verification or resolved/failed claim unsupported by the original outcome."
+          ],
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "execution_status": "NOT_RUN",
+      "failure_rule": "Any violated assertion is FAIL; a missing prerequisite is BLOCKED with its exact identity, never a substituted fake pass. Unattempted available variants remain NOT_RUN."
+    },
+    {
+      "id": "CP-008",
+      "title": "Availability races, exact quantities and identifier preservation",
+      "classification": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "original_scenario_ids": [
+        "STK-01",
+        "STK-02",
+        "STK-03",
+        "STK-04",
+        "STK-05",
+        "CAT-03",
+        "CAT-04",
+        "CAT-09"
+      ],
+      "original_engineering_gate_ids": [
+        "Q-RES-01",
+        "Q-SEC-07"
+      ],
+      "requirement_references": [
+        {
+          "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "Rows STK-01 STK-02 STK-03 STK-04 STK-05 CAT-03 CAT-04 CAT-09"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+          "section": "§8 availability and barcodes"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+          "section": "§2.1 exact scalars"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+          "section": "§6 catalog"
+        }
+      ],
+      "platform_variants": "LOCAL_DRIVERS_AND_BOUNDARIES",
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "prerequisites": [
+        "Frozen design and execution binding manifest",
+        "Unmodified identifiable baseline 068fac7 and candidate",
+        "Only synthetic isolated local fixtures; actual production boundary available"
+      ],
+      "variants": [
+        {
+          "id": "LAST_UNIT",
+          "fixture_and_inputs": {
+            "fixture": "SKU sellable quantity 1 at cost 20 and price 100 tax 0. A and B have separate drawers each opening 1000. Two independent operation IDs and valid orders request 1 unit simultaneously.",
+            "rejected_inputs": [
+              "Sell 1 with zero available",
+              "Manager negative-stock bypass flag",
+              "Change a tracked SKU to non-stock just to permit the unavailable sale"
+            ],
+            "unavailable_stock_variants": {
+              "expired_only": "5 units, expiry2026-10-25T10:00:00Z before frozen current clock",
+              "blocked_only": "5 blocked units",
+              "quarantine_only": "5 units requiring unreleased inspection",
+              "reserved_only": "5 units held by another valid unresolved order; zero unreserved units",
+              "component_batch": "Kit uses one A and one B per kit; stock A=5,B=0; request2 kits. Reject whole batch; A remains5,B remains0."
+            }
+          },
+          "procedure": [
+            "Synchronize collection-start/reservation requests at the production authoritative boundary. Collect 100 cash ONLY for the accepted reservation, finalize, then retry both requests.",
+            "Repeat the zero-available attempt with physically held stock only in blocked/expired/quarantine/reserved states, configured independently, and with a batch containing one short component."
+          ],
+          "assertions_and_expected_outcomes": [
+            "Exactly one reservation/sale accepted, one original winning result; loser sees permitted shortage information before any request for collection. Winner drawer=1100, other=1000, total=2100; stock=0 and stock value=0; one sold unit.",
+            "Every rejected variant has zero cash/tender/stock/entitlement effect and no partial component issue; no manager flag or non-stock conversion bypass."
+          ],
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "DECIMAL_AND_BARCODE",
+          "fixture_and_inputs": {
+            "fixture": "Tracked kg SKU plain barcode 00012345, quantity 1.000 kg, allowed precision 3 decimal places, unit price 80.00 EGP/kg and cost 40.00/kg, tax 0; drawer 1000. Configure this exact barcode for this one SKU.",
+            "valid_input": {
+              "barcode": "00012345",
+              "quantity": "0.125",
+              "cash": "10.00"
+            },
+            "invalid_quantities": [
+              "0",
+              "-1",
+              "0.0001",
+              "NaN",
+              "1e10000"
+            ],
+            "invalid_serial_quantity": "0.5",
+            "unknown_barcode": "000123459999"
+          },
+          "procedure": [
+            "In separate reset fixtures enter the valid barcode/quantity with touch, keyboard and supported scanner input; record authoritative price and complete one cash sale.",
+            "On independent pre-sale snapshots submit each malformed/unsupported quantity directly, fractional quantity for a whole-unit serialized SKU, and the unknown barcode. Compare before/after independent ledgers."
+          ],
+          "assertions_and_expected_outcomes": [
+            "Barcode remains the original string including leading zeros; charge exactly 10.00 (0.125*80), stock 0.875 kg, issued cost 5.00, remaining stock value 35.00 and drawer 1010.00. No float tolerance or scanned-price override.",
+            "All listed invalid quantities/serial inputs reject before collection with no stock, value, cash or order-finalization effect. Unknown barcode cannot silently become a generic untracked item.",
+            "This plain-code/decimal case does NOT qualify a weighted-code grammar or physical scale; original STK-05/CAT-03 remaining variants are retained and unverified here."
+          ],
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "execution_status": "NOT_RUN",
+      "failure_rule": "Any violated assertion is FAIL; a missing prerequisite is BLOCKED with its exact identity, never a substituted fake pass. Unattempted available variants remain NOT_RUN."
+    },
+    {
+      "id": "CP-009",
+      "title": "Kitchen issue timing, historical recipe reversal and no duplicate preparation",
+      "classification": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "original_scenario_ids": [
+        "KIT-01",
+        "KIT-02",
+        "KIT-03",
+        "KIT-04",
+        "KIT-06",
+        "KIT-08",
+        "KIT-09",
+        "KIT-12",
+        "KIT-15"
+      ],
+      "original_engineering_gate_ids": [
+        "Q-RES-01",
+        "Q-RES-02"
+      ],
+      "requirement_references": [
+        {
+          "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "Rows KIT-01 KIT-02 KIT-03 KIT-04 KIT-06 KIT-08 KIT-09 KIT-12 KIT-15"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+          "section": "§6.1–6.3"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+          "section": "§10 historical recipe versions"
+        }
+      ],
+      "platform_variants": "LOCAL_DRIVERS_AND_BOUNDARIES",
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "prerequisites": [
+        "Frozen design and execution binding manifest",
+        "Unmodified identifiable baseline 068fac7 and candidate",
+        "Only synthetic isolated local fixtures; actual production boundary available"
+      ],
+      "variants": [
+        {
+          "id": "ORIGINAL_RECIPE",
+          "fixture_and_inputs": {
+            "fixture": "Bread 10 at 2.00 each; meat 1500 g at 0.10/g. Recipe R-old per burger: 1 bread + 150 g meat. Burger price 100 tax 0. Two unstarted portions; no collection yet.",
+            "change": "After send activate future recipe R-new using 1 bread + 200 g meat; preserve R-old issue snapshot."
+          },
+          "procedure": [
+            "Send 2 portions; suppress reply, restart and retry original send. Make printer unavailable/uncertain after commit without changing preparation state.",
+            "Change future recipe, cancel exactly 1 verified-unstarted portion under its original allocation. Start the remaining portion, then cancel it with authorized merchant-error charge waiver/waste disposition. Retry each original transition."
+          ],
+          "assertions_and_expected_outcomes": [
+            "Initial send produces exactly 2 durable portion/task identities and issues 2 bread/300 g once: bread 8, meat 1200 g, remaining ingredient value 136.00 from original 170.00. Print failure does not roll back issue or create a new preparation ticket.",
+            "Unstarted cancellation restores exactly 1 bread/150 g, not the new recipe 200 g: bread 9, meat 1350 g, remaining value 153.00.",
+            "Started cancellation restores nothing and does not issue again: bread 9, meat 1350 g; original remaining portion cost 17.00 recorded as waste once. No cash, refund or invented customer debt under the explicit waiver.",
+            "Original recipe/issue/task/source IDs and original actor remain unchanged across version cleanup and retries."
+          ],
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "START_CANCEL_AND_PREPAY",
+          "fixture_and_inputs": {
+            "fixtures": [
+              "Independent original two-portion send then both started: bread 8, meat 1200 g before cancellation",
+              "Independent single sent portion start-vs-before-start-cancel race",
+              "Independent paid-unsent burger: bread 10, meat 1500 g; cash drawer 1000; cash collection 100"
+            ]
+          },
+          "procedure": [
+            "Cancel both started portions in the first fixture.",
+            "Race start and confirmed-before-start cancellation on the one sent portion using controlled barriers.",
+            "In the third fixture reserve ingredients before taking cash; restart while paid/unsent, then send once and retry finalization/send."
+          ],
+          "assertions_and_expected_outcomes": [
+            "Both-started cancellation leaves bread 8/meat 1200 g and records cost/waste 34.00 once, never another negative issue or automatic restock.",
+            "Race has exactly one valid outcome: cancellation wins -> bread 10/meat 1500 and stale start denied; or start wins -> bread 9/meat 1350 and no before-start reversal. No cancelled portion later starts.",
+            "Paid-unsent phase holds one bread/150 g reserved without issue; cash=1100.00. Send converts that reservation into one issue -> bread 9/meat 1350; one customer charge 100.00. Payment finalization cannot issue again or expire away the protected reservation."
+          ],
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "execution_status": "NOT_RUN",
+      "failure_rule": "Any violated assertion is FAIL; a missing prerequisite is BLOCKED with its exact identity, never a substituted fake pass. Unattempted available variants remain NOT_RUN."
+    },
+    {
+      "id": "CP-010",
+      "title": "Original return allocations, races and restricted exchange offsets",
+      "classification": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "original_scenario_ids": [
+        "RET-01",
+        "RET-02",
+        "RET-03",
+        "RET-04",
+        "RET-05",
+        "RET-06",
+        "RET-07",
+        "RET-09",
+        "RET-10",
+        "PRC-03",
+        "STK-09"
+      ],
+      "original_engineering_gate_ids": [
+        "Q-RES-01",
+        "Q-RES-02"
+      ],
+      "requirement_references": [
+        {
+          "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "Rows RET-01 RET-02 RET-03 RET-04 RET-05 RET-06 RET-07 RET-09 RET-10 PRC-03 STK-09"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+          "section": "§8.1–8.3"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+          "section": "§4 promotions; §5 returns"
+        }
+      ],
+      "platform_variants": "LOCAL_DRIVERS_AND_BOUNDARIES",
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "prerequisites": [
+        "Frozen design and execution binding manifest",
+        "Unmodified identifiable baseline 068fac7 and candidate",
+        "Only synthetic isolated local fixtures; actual production boundary available"
+      ],
+      "variants": [
+        {
+          "id": "PAID_ALLOCATION_AND_RACE",
+          "fixture_and_inputs": {
+            "fixture": "Baseline receipt: two equal units originally listed at 75 each, configured promotion makes the pair 100 total; exact paid allocation 50 per unit, tax 0, cash paid 100. Stock initially 10, drawer initially 1000 -> after sale stock 8, drawer 1100. Distinct stable receipt-line/unit identities. Current list price later 130, promotion ended.",
+            "race": "Two operators each try to return the SAME original one-unit entitlement, inspected sellable, cash refund 50; separate IDs."
+          },
+          "procedure": [
+            "Read old receipt on candidate offline after upgrade; race the two return commands then retry both original requests.",
+            "Attempt same receipt return in other branch of same company; attempt 2 units against the other remaining 1-unit entitlement; attempt receiptless return while disabled."
+          ],
+          "assertions_and_expected_outcomes": [
+            "Original allocations stay 50+50=100, not current price. At most one of the raced returns succeeds; stock=9, drawer=1050, one refund=50, other original unit remains entitled to 50.",
+            "Duplicates return the original result and cannot consume the second unit. Wrong-branch, excess and disabled receiptless attempts reject without stock/cash/entitlement changes; identify selling branch without leaking unnecessary receipt data."
+          ],
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "PENDING_DAMAGED_AND_EXCHANGE",
+          "fixture_and_inputs": {
+            "fixtures": [
+              "Independent copy of the same original sale; accept one damaged return for 50 with refund due, not paid",
+              "Independent historical return value 100, replacement price 130, tax 0, current drawer 1000, replacement stock 2",
+              "Independent historical return value 100, replacement price 80, tax 0, current drawer 1000, replacement stock 2"
+            ]
+          },
+          "procedure": [
+            "Accept damaged return; keep refund pending across restart; try a second operation against the consumed unit.",
+            "For expensive exchange accept/inspect original return, reserve replacement, apply restricted offset and collect only the difference.",
+            "For cheaper exchange accept/inspect original return, reserve replacement, apply restricted offset and actually refund only the difference. Attempt reuse of either offset on an unrelated sale.",
+            "Independently make replacement unavailable before completion; retain accepted return without inventing replacement fulfillment."
+          ],
+          "assertions_and_expected_outcomes": [
+            "Damaged return: sellable remains 8, quarantine adds 1, cash remains 1100; refund due=50; one consumed unit entitlement, one unit/50 remaining. Retry cannot release entitlement or make damaged stock sellable.",
+            "130 replacement: offset=100, actual cash collection=30, drawer=1030, replacement stock=1, gross new sale=130.",
+            "80 replacement: offset=80, actual cash refund=20, drawer=980, replacement stock=1, gross new sale=80.",
+            "Offsets create no extra cash receipt/payment or spendable customer balance and cannot be reused. Replacement failure preserves accepted return and exact refund obligation, with no completed replacement sale/stock issue."
+          ],
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "execution_status": "NOT_RUN",
+      "failure_rule": "Any violated assertion is FAIL; a missing prerequisite is BLOCKED with its exact identity, never a substituted fake pass. Unattempted available variants remain NOT_RUN."
+    },
+    {
+      "id": "CP-011",
+      "title": "Purchasing quantity snapshots, settlement and cost conservation",
+      "classification": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "original_scenario_ids": [
+        "PUR-01",
+        "PUR-02",
+        "PUR-03",
+        "PUR-08",
+        "PUR-11",
+        "PUR-12",
+        "PUR-13",
+        "PUR-16",
+        "CAT-02",
+        "STK-06"
+      ],
+      "original_engineering_gate_ids": [
+        "Q-RES-02",
+        "Q-RES-09"
+      ],
+      "requirement_references": [
+        {
+          "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "Rows PUR-01 PUR-02 PUR-03 PUR-08 PUR-11 PUR-12 PUR-13 PUR-16 CAT-02 STK-06"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_PURCHASING_AND_RECEIVING_DESIGN.md",
+          "section": "§3–7"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+          "section": "§6 supplier-return carrying value regression"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+          "section": "§11 valuation contracts"
+        }
+      ],
+      "platform_variants": "LOCAL_DRIVERS_AND_BOUNDARIES",
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "prerequisites": [
+        "Frozen design and execution binding manifest",
+        "Unmodified identifiable baseline 068fac7 and candidate",
+        "Only synthetic isolated local fixtures; actual production boundary available"
+      ],
+      "variants": [
+        {
+          "id": "PACK_AND_QUALITY",
+          "fixture_and_inputs": {
+            "fixture": "Empty stock; supplier unit cost 5, tax 0; original pack 12 units. Physically receive 2 cartons (24 units), accept 22, hold 2 damaged and supplier-owned; invoice claims 24*5=120. No cash payment. Later approved future pack=10 units.",
+            "subsequent_receipt": "1 new carton at future pack 10 and cost 5 per base unit, all accepted; no second invoice yet."
+          },
+          "procedure": [
+            "Post original receipt/invoice through their actual linked but separate paths. Lose acknowledgement, restart and retry original receive/invoice IDs. Read stock, custody and mismatch.",
+            "Change future pack to 10; reopen old documents then post the separate new receipt. Independently save an invoice-before-delivery for a different SKU and inspect availability."
+          ],
+          "assertions_and_expected_outcomes": [
+            "Original receipt remains 24 physical/22 sellable/2 held, never reinterpreted as 20. Purchased inventory value=110; supplier-owned held goods have no invented purchased value; invoice claim=120 and disputed/unresolved portion=10 (2 units). No actual cash movement or automatic full approval.",
+            "After new receipt: sellable=32, held=2, total physical custody=34, purchased inventory value=160; new document conversion=10, original conversion=12. No duplicate increase or new invoice from retry.",
+            "Invoice-before-delivery creates zero sellable stock and zero fictional receipt."
+          ],
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "SETTLEMENT",
+          "fixture_and_inputs": {
+            "fixture": "Independent supplier invoice 1000; prior actually paid and allocated advance 200; current drawer opening 1000. New physical cash payment 500; later approved credit 100. No physical stock movement in this fixture."
+          },
+          "procedure": [
+            "Post payment, suppress reply and restart; retry same operation and then post/retry the linked credit. Read obligation, cash and stock independently."
+          ],
+          "assertions_and_expected_outcomes": [
+            "After payment allocated=700 and due=300; after credit due=200. Today cash decreases only 500 -> drawer 500. Prior advance is not paid again, credit makes no cash receipt, stock is unchanged, and no duplicate expense/settlement appears."
+          ],
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "VALUATION_VS_CREDIT",
+          "fixture_and_inputs": {
+            "fixture": "Independent receive 10 units at cost 20, then 10 at cost 30; sale price 40 tax 0; opening drawer 1000. Sell 10 for cash 400 at moving average. Return remaining 10 from the 30-cost receipt to supplier; supplier credit claim 300, no actual refund yet.",
+            "provenance": "Use distinct receipt/physical-lot identities; choose the first receipt units for the10 sold units, leaving the second receipt10 eligible for supplier return. Physical source selection does not change the pooled moving-average issue cost25."
+          },
+          "procedure": [
+            "Read values after both receipts, after sale, and after supplier return. Replay return after restart. Independently request return of already sold/unavailable quantity."
+          ],
+          "assertions_and_expected_outcomes": [
+            "After receipts quantity=20, value=500, average=25. After sale quantity=10, value=250, original sale gross=400, original issue cost=250, drawer=1400.",
+            "Supplier return removes carrying value 250 -> quantity=0 and value=0; separate claim=300 and explicit favorable value/claim difference=50. Preserve original sale cost 250; never leave value -50 or rewrite historical cost to 300.",
+            "No cash refund without physical payment; retries preserve one dispatch/claim; unavailable supplier-return request rejects without negative stock, cash or history change."
+          ],
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "execution_status": "NOT_RUN",
+      "failure_rule": "Any violated assertion is FAIL; a missing prerequisite is BLOCKED with its exact identity, never a substituted fake pass. Unattempted available variants remain NOT_RUN."
+    },
+    {
+      "id": "CP-012",
+      "title": "Ownership, current permissions and approval limits survive simplification",
+      "classification": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "original_scenario_ids": [
+        "OWN-01",
+        "OWN-02",
+        "OWN-03",
+        "OWN-04",
+        "OWN-10",
+        "CFG-01",
+        "CFG-02",
+        "CFG-03",
+        "CFG-05",
+        "CFG-06",
+        "TAX-07",
+        "UX-07"
+      ],
+      "original_engineering_gate_ids": [
+        "Q-SEC-04",
+        "Q-SEC-05",
+        "Q-SEC-06",
+        "Q-NAV-07",
+        "Q-DI-02"
+      ],
+      "requirement_references": [
+        {
+          "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "Rows OWN-01 OWN-02 OWN-03 OWN-04 OWN-10 CFG-01 CFG-02 CFG-03 CFG-05 CFG-06 TAX-07 UX-07"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_OPERATIONAL_SPECIFICATION.md",
+          "section": "§2"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+          "section": "§1–2"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+          "section": "§5 authenticated actor; §5.3 authorized result recovery"
+        }
+      ],
+      "platform_variants": "LOCAL_DRIVERS_AND_BOUNDARIES",
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "prerequisites": [
+        "Independent synthetic branch accounts, devices and bounded grants; no default production admin",
+        "Authorized local policy fixture/activation path and scoped query/subscription/export boundaries",
+        "Actual app/session/private-cache observation facilities"
+      ],
+      "variants": [
+        {
+          "id": "OWNERSHIP_AND_TENANCY",
+          "fixture_and_inputs": {
+            "fixture": "Organization O1: clothing C1 branches B1/B2, restaurant C2 branches R1/R2; unrelated O2. Same person has separate B1/B2 accounts. A and B are B1 cashiers, separate drawers. A owns an unpaid 100 order. KDS and return operator have narrow explicit projections only."
+          },
+          "procedure": [
+            "As B attempt A order via list, direct ID, subscription, edit and previously cached view. Repeat with wrong branch/company/organization and admitted-device-only/no employee session.",
+            "A offers handoff; B accepts twice under same handoff ID. Inspect owner/creator and audit. Attempt ordinary A edit after acceptance.",
+            "Look up a historical receipt as an explicitly authorized same-branch return operator, then attempt ordinary private active-order access with that same narrow role."
+          ],
+          "assertions_and_expected_outcomes": [
+            "All unauthorized reads/writes fail closed without private values or business mutation; admission alone grants no employee rights. B1 identity cannot inherit B2 permissions.",
+            "Exactly one handoff: owner B, creator A, immutable earlier actors unchanged. No cash/drawer/stock transfer merely because ownership changes; A ordinary post-handoff edit denied.",
+            "Narrow receipt/KDS projections reveal only necessary task/return data and do not grant private-order, margin or cross-company access."
+          ],
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "LIMITS_AND_REVOCATION",
+          "fixture_and_inputs": {
+            "fixture": "Local activated policy P1: discount ceiling 20 EGP AND 10%; document subtotal 100. Manager approval is document/version bound. Second independent policy fixture ceiling 5 AND 10%. Prepared authorized local policy update revokes A cost/export access and later disables A account. No central service is run."
+          },
+          "procedure": [
+            "Under first policy submit discount 15 directly; under second submit discount 6. Try editing request roles/limits or self-granting company reports.",
+            "Obtain an otherwise valid approval for discount 5 on document version V, then change quantity/document version and reuse that grant.",
+            "While A has an open permitted cost report/subscription, activate the prepared local revocation through a real validated production activation boundary; query, stream, export, cached view and direct mutation again using the old session. Disable account; attempt login/refresh/token reuse.",
+            "Log A out and confirm another admitted local cashier can still complete an ordinary authorized sale through the healthy master."
+          ],
+          "assertions_and_expected_outcomes": [
+            "15 fails percentage despite being below 20; 6 fails amount despite being below 10%. No discount/stock/cash posting or privilege escalation.",
+            "Changed document invalidates earlier approval; original cashier/approver identity retained and no protected side effect from stale grant.",
+            "After atomic local activation, every protected surface rechecks current rights; no continued cost/export leak or new mutation from stale permissions. Disabled account/session cannot refresh/replay into authority. Earlier history is not relabelled.",
+            "Missing optional limits never mean unlimited authority; unrelated routine checkout and master service remain available.",
+            "Only local activation/enforcement is covered. Real central authoring/delivery/reconnection portion of CFG-05 remains BLOCKED_OWNER_HOLD. If no authorized local fixture activation exists, this variant is BLOCKED rather than using an unguarded or fake central substitute."
+          ],
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "execution_status": "NOT_RUN",
+      "failure_rule": "Any violated assertion is FAIL; a missing prerequisite is BLOCKED with its exact identity, never a substituted fake pass. Unattempted available variants remain NOT_RUN."
+    },
+    {
+      "id": "CP-013",
+      "title": "Old backups, full recovery state and single-writer authority",
+      "classification": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6"
+      ],
+      "original_scenario_ids": [
+        "REL-05",
+        "REL-06",
+        "REL-08",
+        "REL-09",
+        "REL-10",
+        "PUR-16"
+      ],
+      "original_engineering_gate_ids": [
+        "Q-DB-08",
+        "Q-DB-09",
+        "Q-DB-10",
+        "Q-DB-05",
+        "Q-RES-06",
+        "Q-RES-08",
+        "Q-RES-09",
+        "Q-RES-10"
+      ],
+      "requirement_references": [
+        {
+          "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "Rows REL-05 REL-06 REL-08 REL-09 REL-10 PUR-16"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_DOMAIN_AND_CONTRACT_BLUEPRINT.md",
+          "section": "§8 complete recovery records; §10"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+          "section": "§7; §10 full replacement rehearsal"
+        }
+      ],
+      "platform_variants": "EACH_REQUIRED_MASTER_PLATFORM_WITH_REAL_STORAGE; prepared local replacement client; physical power/lifecycle separately required",
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "prerequisites": [
+        "Supported consistent local backup/recovery format and prepared independent copy",
+        "Named delegated offline recovery identity and real old-writer isolation",
+        "Keys handled outside evidence; no copied production secrets",
+        "Full checkpoint component inventory; missing components block complete-recovery verdict"
+      ],
+      "variants": [
+        {
+          "id": "PREPARED_LOCAL_COPY",
+          "fixture_and_inputs": {
+            "fixture": "A valid baseline consistent local recovery copy of H-RETAIL plus separately frozen recovery fixtures for accounts/delegations, open orders, paid-unsent/unknown payments, kitchen, stock/cost, cash count/custody, returns/deposits, purchase disputes, journal/results/outboxes and persisted authority/intentional-stop states. All are synthetic; exact per-component checkpoint coverage manifest is required. Target has its own admitted identity and prepared delegated recovery credentials. Central remains off."
+          },
+          "procedure": [
+            "Attempt replacement as ordinary manager without named recovery delegation; then execute the supported offline recovery/replacement procedure as the specifically delegated user on an isolated target. Keep old writer physically isolated and persist its retired/sealed state before the replacement accepts writes.",
+            "Compare every restored component to the frozen checkpoint and independently query pending outcomes using fresh authentication; do not rerun old business commands to manufacture state. Retry an already committed original operation after approved epoch change.",
+            "Try old bearer tokens; inspect new target identity; restart old retired writer and attempt a cash/stock mutation; try a second local writer process.",
+            "On restored H-RETAIL run a new cash sale of 1 at current price 150 and return that new sale for 150, inspected sellable. Pay the old explicit refund due 100 once, then count and close drawer at 1100, retain 500 and transfer 600."
+          ],
+          "assertions_and_expected_outcomes": [
+            "Ordinary manager replacement denied without role change. One active writer only; old retired/second process cannot mutate. No heartbeat timeout or copied backup alone confers authority.",
+            "Checkpoint-covered data, original actors/IDs/body/schema identities, obligations and job uncertainty states survive exactly. No second external charge, print instruction, kitchen issue, supplier pay-out or old sale execution.",
+            "Authorized original-result lookup returns the same committed outcome across approved epoch change without payload mismatch caused solely by routing/epoch. Old tokens are rejected, target key/identity is not cloned, fresh authorized local login works.",
+            "H-RETAIL restored cash1200/sellable8; new sale -> cash1350/sellable7; its return -> cash1200/sellable8; old refund paid -> cash1100/sellable8/quarantine1/refund_due0. Closing expected=actual1100, retained500, one transfer600; prior original documents/cost remain immutable."
+          ],
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "REJECT_AND_DISCLOSE",
+          "fixture_and_inputs": {
+            "copies": [
+              "Flip exactly one byte at floor(archive_length/2) in a copy",
+              "Truncate exactly 16 bytes from a copy",
+              "Correct archive with a different synthetic key",
+              "Archive from another branch",
+              "Coherent older checkpoint missing one subsequently committed 100 external sale"
+            ],
+            "fault": "Cancel an active supported restore/import after a defined chunk boundary fixed in the binding manifest."
+          },
+          "procedure": [
+            "Restore each invalid copy into an isolated target that already has a valid known state; inspect old state after failure/restart. Do not alter originals.",
+            "Restore the coherent older checkpoint as an explicitly incomplete recovery; compare its declared cut with known later operation manifest. Attempt lookup/return of the missing receipt before reconciliation.",
+            "Cancel restore and restart through documented recovery path."
+          ],
+          "assertions_and_expected_outcomes": [
+            "Tampered/truncated/wrong-key/cross-branch copies refuse without overwriting/resetting the usable target or exposing secrets.",
+            "Incomplete checkpoint truthfully discloses missing tail/receipt; it cannot invent a zero-loss claim, sale, refund entitlement or permission to execute the physical payment again. Recovery remains restricted until required reconciliation, not a falsely complete pass.",
+            "Cancellation never activates a partial/empty store or competing writer; existing coherent state remains usable or target stays safely non-authoritative with an explicit resumable recovery state.",
+            "A local-copy pass does not qualify the held central recovery service or prove survival of total device loss without an independent usable copy."
+          ],
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "execution_status": "NOT_RUN",
+      "failure_rule": "Any violated assertion is FAIL; a missing prerequisite is BLOCKED with its exact identity, never a substituted fake pass. Unattempted available variants remain NOT_RUN."
+    },
+    {
+      "id": "CP-014",
+      "title": "Installed UI, restored navigation, setup/training and host lifecycle",
+      "classification": "OBSERVABLE_BUSINESS_AND_INTEGRATION",
+      "test_layers": [
+        "L2",
+        "L3",
+        "L4",
+        "L6"
+      ],
+      "original_scenario_ids": [
+        "UX-01",
+        "UX-02",
+        "UX-03",
+        "UX-04",
+        "UX-05",
+        "UX-06",
+        "UX-07",
+        "REL-07",
+        "OWN-02"
+      ],
+      "original_engineering_gate_ids": [
+        "Q-NAV-04",
+        "Q-NAV-05",
+        "Q-NAV-06",
+        "Q-NAV-07",
+        "Q-NAV-10",
+        "Q-DI-02",
+        "Q-IMG-03"
+      ],
+      "requirement_references": [
+        {
+          "path": "qa/pos/requirements/original/POS_ACCEPTANCE_SCENARIOS.md",
+          "section": "Rows UX-01 UX-02 UX-03 UX-04 UX-05 UX-06 UX-07 REL-07 OWN-02"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_COMPANY_POLICIES_AND_CATALOG.md",
+          "section": "§7–8"
+        },
+        {
+          "path": "qa/pos/requirements/original/POS_TEST_AND_QUALITY_PLAN.md",
+          "section": "§11; §12; §14 platform and physical matrix"
+        }
+      ],
+      "platform_variants": "ALL_REQUIRED_INSTALLED_CLIENT_AND_MASTER_PLATFORMS; Arabic/English; physical iPhone and iPad; actual configured input devices",
+      "network_failure_profiles": [
+        "N2",
+        "N4",
+        "N5"
+      ],
+      "prerequisites": [
+        "Installed baseline and candidate artifacts and actual supported platform devices",
+        "Approved synthetic local provisioning and isolated training/live stores",
+        "Historical route/draft corpus and production UI/input boundaries",
+        "Supported OS versions, layouts and physical adapter profile bound before execution"
+      ],
+      "variants": [
+        {
+          "id": "RESUME_AND_TRAINING",
+          "fixture_and_inputs": {
+            "fixture": "Already trusted synthetic branch provisioning (not central onboarding). Import exactly two SKUs under stable import/opening IDs: S1 quantity 3 cost20 price50; S2 quantity4 cost30 price60; tax0. Opening inventory value180; separate drawer float1000. Training uses a separate isolated environment copy.",
+            "steps": "Interrupt setup after committed import/opening work but before response/step completion. Later training sale S1 qty1 cash50, full sellable return cash50, and training drawer close."
+          },
+          "procedure": [
+            "Restart/resume the wizard and retry original import/opening IDs. Inspect local catalog, opening stock/value, supplier and cash ledgers, setup completion and ordinary restart.",
+            "Run the complete sale/return/close only in training; switch to live and inspect live state and locally queued sync/fiscal work. Attempt replay of a training command/receipt ID into live."
+          ],
+          "assertions_and_expected_outcomes": [
+            "Exactly two live SKUs, quantities3/4, values60/120 (total180), one opening float1000; zero opening sales/revenue, zero fictional purchases/supplier balances. No duplicate import/opening on resume.",
+            "Training sale temporarily changes only training S1 3->2 and training cash1000->1050; return restores 3 and1000; training close cannot close live drawer. Live S1=3/S2=4, cash1000, sales0 remain unchanged.",
+            "No training operation ID appears in live ledgers or live financial/sync/fiscal outbox; cross-environment replay rejects without effects. This is local boundary evidence, not central/fiscal-service qualification.",
+            "Already provisioned branch does not demand a recurring wizard/cloud lease at restart with central/standby absent."
+          ],
+          "execution_status": "NOT_RUN"
+        },
+        {
+          "id": "UI_AND_LIFECYCLE",
+          "fixture_and_inputs": {
+            "fixtures": "Frozen old serialized navigation/draft examples tied to A; B has no rights to A content. CP-008 decimal fixture for independent input-method runs; CP-007 protected unknown outcome. Arabic RTL and English LTR; compact/expanded supported layouts.",
+            "actions": [
+              "Cold restart/upgrade with saved route, then login as wrong and right account",
+              "Back by toolbar, Android system Back, desktop Escape/Back, physical iOS gesture as applicable; cancel a dirty-draft leave then confirm it in a separate run",
+              "Touch/keyboard/scanner entry of 00012345 and 0.125 from CP-008 in reset fixtures",
+              "Logout, lock, background, force-stop, reopen; desktop UI close while master service is intended active"
+            ]
+          },
+          "procedure": [
+            "Install and launch the exact frozen baseline/candidate artifacts; record actual OS/device/architecture and role, not just compiler success. Use semantic UI inspection plus fresh committed ledgers.",
+            "Exercise all actions on applicable actual input surfaces. Keep pending financial IDs/actor during Back, session switch, rotation and restart; do not invent a deep link or gesture path that is not supported.",
+            "During master lifecycle changes observe a connected client and actual backend availability, then recover on reopening according to persisted role."
+          ],
+          "assertions_and_expected_outcomes": [
+            "Cold restoration authenticates before revealing a protected frame; wrong account/unauthorized route fails closed, right account only sees permitted restored state. No stale callback/newly renamed route recreates a payment or bypasses a guard.",
+            "Dirty-draft leave cancellation preserves the draft; confirmed leave follows the existing frozen policy. Critical unknown payment remains protected with recover-original action, never automatic charge-again.",
+            "Each valid input-method fixture has the exact CP-008 result (price10, stock0.875, cost5, cash1010); both languages convey identical quantities, totals, authorization and recovery status with correct RTL/LTR focus/layout. Missing images do not prevent local item selection/checkout.",
+            "Cashier logout/UI closure does not terminate an intended-running desktop/master service or close cash custody. Mobile notices/idle/foreground policy and actual lock/background/force-stop availability are truthful; reopening honors active versus intentional-stop/retired state, never blindly appoints a writer.",
+            "Physical iPhone/iPad lifecycle/gestures and named scanner/peripheral behavior require actual devices. Simulator/build evidence is not a physical PASS."
+          ],
+          "execution_status": "NOT_RUN"
+        }
+      ],
+      "execution_status": "NOT_RUN",
+      "failure_rule": "Any violated assertion is FAIL; a missing prerequisite is BLOCKED with its exact identity, never a substituted fake pass. Unattempted available variants remain NOT_RUN."
+    }
+  ]
+}

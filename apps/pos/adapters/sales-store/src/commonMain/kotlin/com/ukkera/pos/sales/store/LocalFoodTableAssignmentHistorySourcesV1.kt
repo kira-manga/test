@@ -85,7 +85,7 @@ private suspend fun requireFoodTableAssignmentHistoricalFoodWriter(command: Runt
     val result = when (original) {
         is RetainedOriginalV2.Streamed -> {
             val identity = original.evidence.identity
-            check(identity.scope == command.scope && identity.producer.command == StockStreamingCommandsV2.FOOD)
+            check(identity.scope == command.scope && identity.producer.command in StockStreamingCommandsV2.foodWriters)
             identity.producer.operationId to identity.producer.originalActorId
         }
         is RetainedOriginalV2.Legacy -> {

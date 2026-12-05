@@ -106,6 +106,12 @@ public class LocalMasterRpcPeerRegistration internal constructor(
         session: RpcApplicationSession, original: LocalEmployeePrincipal): Boolean =
         registry.retainResourceApplicationSession(this, epoch, session, original)
 
+    /** A new query scope stages denial metadata, then this registry performs a fresh
+     * protected native principal read. No caller-supplied currentness or permission. */
+    public suspend fun retainVerifiedQueryApplicationSession(credentials: LocalGatewayCredentials,
+        session: RpcApplicationSession, peer: LocalMasterRpcRegisteredPeer, original: LocalEmployeePrincipal): Boolean =
+        registry.retainVerifiedQueryApplicationSession(this, credentials, session, peer, original)
+
     /** Private Host exchange only: exact admitted device, not a supplied employee identity. */
     public suspend fun retainAuthenticationExchangeSession(epoch: LocalMasterRpcSessionEpoch,
         session: RpcApplicationSession, peer: LocalMasterRpcRegisteredPeer): Boolean =
@@ -274,7 +280,14 @@ internal class LocalMasterRpcPeerRegistry(
     internal suspend fun retainApplicationSession(token: LocalMasterRpcPeerRegistration,
         epoch: LocalMasterRpcSessionEpoch, session: RpcApplicationSession, original: LocalEmployeePrincipal): Boolean {
         currentCoroutineContext().ensureActive()
-        if (!ownsCurrent(token) || original.scope != owner.originalScope) return false
+        if (!ownsCurrent(token)) {
+            reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.RESOURCE_REGISTRATION_DENIED, null)
+            return false
+        }
+        if (original.scope != owner.originalScope) {
+            reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.RESOURCE_IDENTITY_CONFLICT, null)
+            return false
+        }
         val identity = LocalMasterRpcSessionIdentity(original.scope, original.actorId, original.deviceId,
             original.sessionId, original.sessionGeneration, original.admissionRevision, original.authenticationPurpose)
         val retained = sessionFence.retainApplicationSession(token, epoch, session, identity)
@@ -285,12 +298,41 @@ internal class LocalMasterRpcPeerRegistry(
     internal suspend fun retainResourceApplicationSession(token: LocalMasterRpcPeerRegistration,
         epoch: LocalMasterRpcSessionEpoch, session: RpcApplicationSession, original: LocalEmployeePrincipal): Boolean {
         currentCoroutineContext().ensureActive()
-        if (!ownsCurrent(token) || original.scope != owner.originalScope) return false
+        if (!ownsCurrent(token)) {
+            reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.RESOURCE_REGISTRATION_DENIED, null)
+            return false
+        }
+        if (original.scope != owner.originalScope) {
+            reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.RESOURCE_IDENTITY_CONFLICT, null)
+            return false
+        }
         val identity = LocalMasterRpcSessionIdentity(original.scope, original.actorId, original.deviceId,
             original.sessionId, original.sessionGeneration, original.admissionRevision, original.authenticationPurpose)
         val retained = sessionFence.retainResourceApplicationSession(token, epoch, session, identity)
         currentCoroutineContext().ensureActive()
         return retained && ownsCurrent(token)
+    }
+
+    internal suspend fun retainVerifiedQueryApplicationSession(token: LocalMasterRpcPeerRegistration,
+        credentials: LocalGatewayCredentials, session: RpcApplicationSession,
+        peer: LocalMasterRpcRegisteredPeer, original: LocalEmployeePrincipal): Boolean {
+        currentCoroutineContext().ensureActive()
+        if (!ownsCurrent(token) || peer.registry !== this || !peer.isCurrent() ||
+            credentials.connectionId != peer.nativePeer.connectionId || session.peer != peer.physicalSession.peer.fingerprint ||
+            original.scope != owner.originalScope || original.scope != peer.nativePeer.scope ||
+            original.deviceId != peer.nativePeer.deviceId || original.authenticationPurpose != AuthenticationPurpose.INTERACTIVE) return false
+        val candidate = LocalMasterRpcSessionIdentity(original.scope, original.actorId, original.deviceId,
+            original.sessionId, original.sessionGeneration, original.admissionRevision, original.authenticationPurpose)
+        if (!sessionFence.prepareResourceApplicationSession(token, session, candidate)) return false
+        // Earlier mutations have settled before this actual writer-owned native read;
+        // later relevant mutations select and retire the candidate before their writes.
+        val fresh = authenticateResourceBinding(token, credentials)?.consume(credentials)?.first ?: return false
+        val verified = LocalMasterRpcSessionIdentity(fresh.scope, fresh.actorId, fresh.deviceId,
+            fresh.sessionId, fresh.sessionGeneration, fresh.admissionRevision, fresh.authenticationPurpose)
+        if (!ownsCurrent(token) || !peer.isCurrent() || verified != candidate) return false
+        val completed = sessionFence.completeResourceApplicationSession(token, session, verified)
+        currentCoroutineContext().ensureActive()
+        return completed && ownsCurrent(token) && peer.isCurrent()
     }
 
     internal suspend fun existingIdentitySessionCurrent(token: LocalMasterRpcPeerRegistration,
@@ -419,19 +461,16 @@ internal class LocalMasterRpcPeerRegistry(
         currentCoroutineContext().ensureActive()
         if (!ownsCurrent(token)) return false
         val endpoint = token.client as? LocalMasterEndpoint ?: return false
-        if (access.profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
-            val exactPeer = peer ?: return false
-            val retained = changesResource(token, credentials, exactPeer, resourceSession ?: return false) ?: return false
-            val allowed = endpoint.authorizeRpcBusinessOriginal(credentials, access, requireRecovery, retained) ==
-                LocalMasterRpcAccessResult.ALLOWED
-            currentCoroutineContext().ensureActive()
-            return allowed && ownsCurrent(token) && exactPeer.isCurrent() && retained.current()
-        }
+        val exactPeer = peer ?: return false
+        val exactSession = resourceSession ?: return false
+        val retained = changesResource(token, credentials, exactPeer, exactSession) ?: return false
         val audience = if (access.profile == LocalMasterRpcWorkflowProfile.KITCHEN)
-            kitchenAudience(token, peer, resourceSession, access) ?: return false else null
-        val allowed = endpoint.authorizeRpcBusiness(credentials, access, requireRecovery, audience) == LocalMasterRpcAccessResult.ALLOWED
+            kitchenAudience(token, exactPeer, exactSession, access) ?: return false else null
+        val allowed = endpoint.authorizeRpcBusinessOriginal(credentials, access, requireRecovery, retained, audience) ==
+            LocalMasterRpcAccessResult.ALLOWED
         currentCoroutineContext().ensureActive()
-        return allowed && ownsCurrent(token) && (audience == null || audience.current())
+        return allowed && ownsCurrent(token) && exactPeer.isCurrent() && retained.current() &&
+            (audience == null || audience.current())
     }
 
     internal suspend fun readBusiness(token: LocalMasterRpcPeerRegistration,
@@ -450,18 +489,17 @@ internal class LocalMasterRpcPeerRegistry(
         expectedCut: LocalMasterChangeCursorV1?, peer: LocalMasterRpcRegisteredPeer,
         session: RpcApplicationSession): LocalMasterChangesReplyV1 {
         currentCoroutineContext().ensureActive()
-        if (!ownsCurrent(token) || peer.registry !== this || !peer.isCurrent() || !session.isActive)
-            return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+        val retained = changesResource(token, credentials, peer, session)
+            ?: return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         val endpoint = token.client as? LocalMasterEndpoint
             ?: return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         val audience = if (profile == LocalMasterRpcWorkflowProfile.KITCHEN)
             kitchenAudience(token, peer, session, LocalMasterRpcBusinessAccess.Read(selection, profile))
                 ?: return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
             else null
-        val result = if (audience == null) endpoint.snapshot(credentials, profile, selection, expectedCut)
-            else endpoint.snapshotRpcBusiness(credentials, profile, selection, expectedCut, audience)
+        val result = endpoint.snapshotRpcOriginal(credentials, profile, selection, expectedCut, retained, audience)
         currentCoroutineContext().ensureActive()
-        return if (ownsCurrent(token) && peer.isCurrent() && session.isActive && (audience == null || audience.current())) result
+        return if (ownsCurrent(token) && peer.isCurrent() && retained.current() && (audience == null || audience.current())) result
             else LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
     }
 
@@ -470,18 +508,17 @@ internal class LocalMasterRpcPeerRegistry(
         cursor: LocalMasterChangeCursorV1, peer: LocalMasterRpcRegisteredPeer,
         session: RpcApplicationSession): LocalMasterChangesReplyV1 {
         currentCoroutineContext().ensureActive()
-        if (!ownsCurrent(token) || peer.registry !== this || !peer.isCurrent() || !session.isActive)
-            return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+        val retained = changesResource(token, credentials, peer, session)
+            ?: return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         val endpoint = token.client as? LocalMasterEndpoint
             ?: return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         val audience = if (profile == LocalMasterRpcWorkflowProfile.KITCHEN)
             kitchenAudience(token, peer, session, LocalMasterRpcBusinessAccess.Read(selection, profile))
                 ?: return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
             else null
-        val result = if (audience == null) endpoint.pull(credentials, profile, selection, cursor)
-            else endpoint.pullRpcBusiness(credentials, profile, selection, cursor, audience)
+        val result = endpoint.pullRpcOriginal(credentials, profile, selection, cursor, retained, audience)
         currentCoroutineContext().ensureActive()
-        return if (ownsCurrent(token) && peer.isCurrent() && session.isActive && (audience == null || audience.current())) result
+        return if (ownsCurrent(token) && peer.isCurrent() && retained.current() && (audience == null || audience.current())) result
             else LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
     }
 

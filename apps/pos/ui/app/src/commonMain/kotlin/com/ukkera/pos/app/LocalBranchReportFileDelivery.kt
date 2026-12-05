@@ -44,6 +44,7 @@ data class LocalBranchReportFileQuery(val section: String, val after: DomainId? 
     @EncodeDefault(EncodeDefault.Mode.NEVER) val selectedSaleId: DomainId? = null) {
     init {
         val source = LocalBranchReportSection.valueOf(section)
+        require(source != LocalBranchReportSection.WHOLE_PERIOD_SUMMARY)
         require(when (profile) {
             null -> source != LocalBranchReportSection.PAYMENT_CORRECTIONS && source != LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS
             LocalBranchReportFileProfile.FOOD_REFUND_PAYOUT_V2 -> source == LocalBranchReportSection.FOOD_REFUND_OBLIGATIONS

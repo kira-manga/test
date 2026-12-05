@@ -191,7 +191,7 @@ private suspend fun foodCashFinancialBeforeCollection(sources: LocalCommerceOrig
     val value = when (before.row.schema) {
         foodStockSchema(kind) -> {
             val original = (before.original as? RetainedOriginalV2.Streamed)?.evidence ?: return null
-            if (original.identity.producer.command != StockStreamingCommandsV2.FOOD) return null
+            if (original.identity.producer.command !in StockStreamingCommandsV2.foodWriters) return null
             foodStockReadDocument(original, before.row.payload)
         }
         foodFinancialSchemaV2(kind) -> {

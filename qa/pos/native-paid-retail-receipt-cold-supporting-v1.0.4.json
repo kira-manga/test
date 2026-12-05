@@ -1,0 +1,9 @@
+{
+  "id": "native-paid-retail-receipt-cold-supporting-v1.0.4",
+  "extends": "native-paid-retail-receipt-cold-supporting-v1.0.3",
+  "classification": "Self-authored supporting, not independent",
+  "reservation_id": "533123ac-968a-4fdc-9f2e-7a934f4359f4",
+  "expected_retained_demand_traversal_ordinals": [1, 0],
+  "reason": "Use the reservation whose actual native retained frames reproduced the pre-payment failure. The two immutable demand lines retain their own ordinals. Their frame traversal order is independent of the quoted order.",
+  "expected": "Both original demand lines qualify exactly once at their respective ordinals. The original payment, paid sale and receipt expectations remain identical."
+}
